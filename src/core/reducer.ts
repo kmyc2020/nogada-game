@@ -8,6 +8,7 @@ import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
+import { depositCap, isBankUnlocked } from './bank';
 import { removeFromInventory } from './inventory';
 import { addSalePressure, isSpoiled, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
@@ -85,6 +86,25 @@ const handlers: HandlerTable = {
       revenue: quote.net,
       fee: quote.fee,
     });
+  },
+  'bank/deposit': (draft, { amount }, ctx) => {
+    if (!isBankUnlocked(ctx.before, ctx.data)) return ctx.reject('locked');
+    if (!Number.isInteger(amount) || amount <= 0) return ctx.reject('invalid-amount');
+    if (amount > draft.player.money) return ctx.reject('not-enough-money');
+    if (draft.bank.deposit + amount > depositCap(ctx.before, ctx.data)) {
+      return ctx.reject('deposit-cap');
+    }
+    draft.player.money -= amount;
+    draft.bank.deposit += amount;
+    ctx.emit({ type: 'bank/deposited', amount, balance: draft.bank.deposit });
+  },
+  'bank/withdraw': (draft, { amount }, ctx) => {
+    if (!isBankUnlocked(ctx.before, ctx.data)) return ctx.reject('locked');
+    if (!Number.isInteger(amount) || amount <= 0) return ctx.reject('invalid-amount');
+    if (amount > draft.bank.deposit) return ctx.reject('not-enough-deposit');
+    draft.bank.deposit -= amount;
+    draft.player.money += amount;
+    ctx.emit({ type: 'bank/withdrew', amount, balance: draft.bank.deposit });
   },
 };
 

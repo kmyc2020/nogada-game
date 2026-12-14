@@ -17,12 +17,16 @@ export type RejectReason =
   | 'no-active-job'
   | 'unknown-item'
   | 'not-enough-items'
-  | 'spoiled';
+  | 'spoiled'
+  | 'deposit-cap'
+  | 'not-enough-deposit';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'day/settled'; report: DayReport }
+  | { type: 'bank/deposited'; amount: number; balance: number }
+  | { type: 'bank/withdrew'; amount: number; balance: number }
   | {
       type: 'market/sold';
       regionId: string;
