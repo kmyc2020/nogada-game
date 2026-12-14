@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+sim/out/
+*.local
+.DS_Store
+*.log

@@ -9,11 +9,10 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
-- M0-02 계획 문서 3종 작성: `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md` (2026-12-14, 세션 브랜치와 main에 push)
+- M1-01 프로젝트 골격 (2026-12-14): Vite 8 + Preact 11 + TypeScript 7(strict), §7.1 폴더(.gitkeep), 스크립트 dev·build·preview·typecheck·format·format:check, `.nvmrc`(22)·engines, Prettier, `base: ./`. typecheck·build·format:check 통과, 360×640·1280×800에서 제목 표시·가로 넘침 없음 확인(스크린샷)
 
 ## 진행 중인 작업과 상태
-- 작업: M1-01 프로젝트 골격 — 시작
-- 브랜치: claude/gallant-maxwell-svzv1u
+- 없음
 
 <!--
 작업 도중 멈출 때는 아래 형식으로 적는다.
@@ -26,7 +25,7 @@
 -->
 
 ## 다음 할 일
-1. M1-01 프로젝트 골격 완료 → M1-02 검사 도구(Vitest·Playwright·check 스크립트)
+1. M1-02 검사 도구: Vitest, Playwright(desktop·mobile·small, `PW_CHROMIUM_PATH`), `npm run check`·`npm run e2e`. Vite 8과 호환되는 Vitest 버전을 먼저 확인할 것
 2. M1-03(배포) 차례가 되면 사용자 작업 B-1·B-2가 끝났는지 확인한다. 안 끝났으면 M1-03을 보류로 적고 M1-04로 넘어갔다가, 끝나면 돌아온다.
 
 ## 막힌 문제와 결정 필요 사항
@@ -40,6 +39,9 @@
 
 ### C. 막힌 문제
 - 없음
+
+### D. 참고 (조치 불필요)
+- `npm audit`: 개발 의존성 `@preact/preset-vite`가 쓰는 `vite-prerender-plugin` 경로에 moderate 5건. 사전 렌더링 기능을 쓰지 않고 배포 번들에 포함되지 않음. preset 업데이트 시 재확인
 
 ## 브랜치 메모
 main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / 폐기)를 적는다.
@@ -55,3 +57,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M0-01] 사전 질문 4건 확정: 배포(저장소 public 전환 + GitHub Pages), 세션 이어받기(main 직접 push 허용), 게임 시간(행동 기반 하루), 분량(엔딩 + 자유 플레이). 저장소가 private + GitHub Free로 보여 Pages를 쓰려면 public 전환이 필요함을 확인.
 - [M0-02] `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md` 작성 → `claude/gallant-maxwell-svzv1u`와 main에 push.
 - [M0-03] 사용자가 계획(§10.1 1~8번)을 제안대로 승인. M1-01 시작.
+- [M1-01] 프로젝트 골격 완료(typecheck·build·format:check 통과, 모바일·PC 스크린샷 확인). `npm run check`는 M1-02에서 생기므로 이번 main push는 위 세 검사로 대신함. 브랜치 claude/gallant-maxwell-svzv1u → main
