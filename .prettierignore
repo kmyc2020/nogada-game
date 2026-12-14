@@ -7,3 +7,4 @@ sim/out/
 package-lock.json
 # 문서는 표 정렬 변경을 피하려고 포맷 대상에서 뺀다.
 *.md
+tests/fixtures/

@@ -1,0 +1,204 @@
+/**
+ * 저장 파일 봉투·내보내기 코드·불러오기 검증 (PLAN §7.7). 순수 함수.
+ *
+ *   SaveFile  { format: 'nogada-save', saveVersion, appVersion, savedAt, state }
+ *   코드      NG1.<base64url(deflate(JSON))>.<CRC32(압축 바이트) 16진수 8자리>
+ *   불러오기  형식 판별 → (코드) 체크섬 → 압축 해제 → JSON → 봉투 검증 → 마이그레이션 → 상태 검증 → 데이터 참조 검사
+ */
+import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
+import { z } from 'zod';
+import type { GameData } from '../../data';
+import { SAVE_VERSION, type GameState } from '../state';
+import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
+import { MigrationError, migrateState, type Migration } from './migrations';
+import { gameStateSchema } from './stateSchema';
+
+export const SAVE_FORMAT = 'nogada-save';
+export const CODE_PREFIX = 'NG1';
+
+export interface SaveFile {
+  format: typeof SAVE_FORMAT;
+  saveVersion: number;
+  appVersion: string;
+  /** 저장한 실제 시각(ms). 참고용이며 게임 규칙에는 쓰지 않는다 */
+  savedAt: number;
+  state: GameState;
+}
+
+export function makeSaveFile(state: GameState, appVersion: string, savedAt: number): SaveFile {
+  return { format: SAVE_FORMAT, saveVersion: SAVE_VERSION, appVersion, savedAt, state };
+}
+
+/** 사람이 읽을 수 있는 JSON(파일 내보내기용) */
+export function saveFileToJson(file: SaveFile, pretty = true): string {
+  return JSON.stringify(file, null, pretty ? 1 : undefined);
+}
+
+/** 짧은 문자열 코드(메신저·메모로 옮기기용) */
+export function encodeSaveCode(file: SaveFile): string {
+  const packed = deflateSync(strToU8(JSON.stringify(file)), { level: 9 });
+  return `${CODE_PREFIX}.${toBase64Url(packed)}.${crc32Hex(packed)}`;
+}
+
+export type LoadErrorCode =
+  | 'empty'
+  | 'unknown-format'
+  | 'checksum'
+  | 'corrupt'
+  | 'not-a-save'
+  | 'newer-version'
+  | 'invalid-state';
+
+export type LoadResult =
+  | { ok: true; file: SaveFile; migratedFrom: number }
+  | { ok: false; code: LoadErrorCode; detail?: string };
+
+const envelopeSchema = z.object({
+  format: z.literal(SAVE_FORMAT),
+  saveVersion: z.number().int().positive(),
+  appVersion: z.string(),
+  savedAt: z.number(),
+  state: z.unknown(),
+});
+
+const fail = (code: LoadErrorCode, detail?: string): LoadResult =>
+  detail === undefined ? { ok: false, code } : { ok: false, code, detail };
+
+function decodeCode(text: string): { json: string } | LoadResult {
+  const parts = text.split('.');
+  if (parts.length !== 3 || parts[0] !== CODE_PREFIX) return fail('unknown-format');
+  const [, payload, checksum] = parts as [string, string, string];
+  const bytes = fromBase64Url(payload);
+  if (!bytes) return fail('corrupt', 'base64');
+  if (crc32Hex(bytes) !== checksum.toLowerCase()) return fail('checksum');
+  try {
+    return { json: strFromU8(inflateSync(bytes)) };
+  } catch {
+    return fail('corrupt', 'inflate');
+  }
+}
+
+/** 상태가 데이터의 ID를 올바르게 참조하는지. ID는 지우지 않으므로 모르는 ID는 손상이나 더 새로운 버전이다 */
+export function findStateProblems(state: GameState, data: GameData): string[] {
+  const problems: string[] = [];
+  const { calendar } = data.game;
+  if (!data.gradeById[state.player.gradeId]) problems.push(`등급 ${state.player.gradeId}`);
+  if (!data.regionById[state.player.regionId]) problems.push(`지역 ${state.player.regionId}`);
+  if (state.clock.hour < calendar.dayStartHour || state.clock.hour > calendar.dayEndHour) {
+    problems.push(`시각 ${state.clock.hour}`);
+  }
+  for (const id of state.tools.owned) if (!data.toolById[id]) problems.push(`도구 ${id}`);
+  for (const [slot, id] of Object.entries(state.tools.equipped)) {
+    const tool = data.toolById[id];
+    if (!data.slotById[slot] || !tool || tool.slot !== slot || !state.tools.owned.includes(id)) {
+      problems.push(`장착 ${slot}=${id}`);
+    }
+  }
+  for (const lot of state.inventory)
+    if (!data.itemById[lot.itemId]) problems.push(`물건 ${lot.itemId}`);
+  for (const [regionId, cells] of Object.entries(state.market)) {
+    if (!data.regionById[regionId]) problems.push(`시세 지역 ${regionId}`);
+    for (const itemId of Object.keys(cells)) {
+      if (!data.itemById[itemId]) problems.push(`시세 물건 ${itemId}`);
+    }
+  }
+  const active = state.jobs.active;
+  if (active && (!data.jobById[active.jobId] || !data.zoneById[active.zoneId])) {
+    problems.push(`진행 중인 판 ${active.jobId}/${active.zoneId}`);
+  }
+  return problems;
+}
+
+/**
+ * 붙여넣은 코드나 파일 내용을 읽는다. 실패해도 예외를 던지지 않고 이유 코드를 돌려준다.
+ * 성공하면 최신 저장 버전으로 올라온 SaveFile을 돌려준다(현재 저장은 건드리지 않는다).
+ */
+export function readSaveText(
+  text: string,
+  data: GameData,
+  migrations?: Readonly<Record<number, Migration>>,
+): LoadResult {
+  const trimmed = text.trim();
+  if (trimmed === '') return fail('empty');
+
+  let json: string;
+  if (trimmed.startsWith('{')) json = trimmed;
+  else if (trimmed.startsWith(`${CODE_PREFIX}.`)) {
+    const decoded = decodeCode(trimmed.replace(/\s+/g, ''));
+    if (!('json' in decoded)) return decoded;
+    json = decoded.json;
+  } else return fail('unknown-format');
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return fail('corrupt', 'json');
+  }
+
+  const envelope = envelopeSchema.safeParse(raw);
+  if (!envelope.success) return fail('not-a-save');
+
+  let migrated: unknown;
+  try {
+    migrated = migrateState(envelope.data.state, envelope.data.saveVersion, migrations);
+  } catch (error) {
+    if (error instanceof MigrationError && error.code === 'newer-version') {
+      return fail('newer-version');
+    }
+    return fail('invalid-state', error instanceof Error ? error.message : String(error));
+  }
+
+  const parsed = gameStateSchema.safeParse(migrated);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return fail('invalid-state', first ? `${first.path.join('.')}: ${first.message}` : undefined);
+  }
+  const state = parsed.data;
+  state.meta.saveVersion = SAVE_VERSION;
+  const problems = findStateProblems(state, data);
+  if (problems.length > 0) return fail('invalid-state', problems.join(', '));
+
+  return {
+    ok: true,
+    migratedFrom: envelope.data.saveVersion,
+    file: {
+      format: SAVE_FORMAT,
+      saveVersion: SAVE_VERSION,
+      appVersion: envelope.data.appVersion,
+      savedAt: envelope.data.savedAt,
+      state,
+    },
+  };
+}
+
+/** 불러오기 전에 보여 줄 요약 */
+export interface SavePreview {
+  day: number;
+  money: number;
+  deposit: number;
+  gradeId: string;
+  savedAt: number;
+  appVersion: string;
+}
+
+export function previewOf(file: SaveFile): SavePreview {
+  const { state } = file;
+  return {
+    day: state.clock.day,
+    money: state.player.money,
+    deposit: state.bank.deposit,
+    gradeId: state.player.gradeId,
+    savedAt: file.savedAt,
+    appVersion: file.appVersion,
+  };
+}
+
+/** 내보내기 파일 이름: nogada-save-<일차>일-<YYYYMMDD>.json (날짜는 호출하는 쪽이 넘긴다) */
+export function exportFileName(
+  file: SaveFile,
+  localDate: { y: number; m: number; d: number },
+): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `nogada-save-${file.state.clock.day}일-${localDate.y}${pad(localDate.m)}${pad(localDate.d)}.json`;
+}

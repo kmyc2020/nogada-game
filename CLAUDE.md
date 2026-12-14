@@ -37,7 +37,7 @@
 5. **PC와 모바일 양쪽 동작 확인**: 마우스·키보드와 터치, PC 가로와 모바일 세로 양쪽에서 동작해야 완료다. 세션에서는 Playwright `desktop`·`mobile` 프로젝트로 확인하고, 실기기 확인은 마일스톤 끝에 사용자에게 요청해 PROGRESS.md에 기록한다.
 6. **콘텐츠는 데이터 파일에**: 아이템·노가다·도구·상점·지역·등급과 밸런스 수치는 `src/data/*.json`에 둔다. 코드에 콘텐츠 이름이나 밸런스 수치를 하드코딩하지 않는다. 데이터를 바꾸면 `npm run validate:data`.
 7. **코어는 순수하게**: `src/core/`는 DOM·window·localStorage·`Date.now()`·`Math.random()`을 쓰지 않는다. 난수는 `core/rng`(시드 기반)만 쓴다. 미니게임은 성과만 돌려주고 보상은 코어가 계산한다.
-8. **저장 호환성**: GameState 구조를 바꾸면 저장 버전을 올리고 마이그레이션과 fixture 테스트를 추가한다. 배포된 데이터 ID는 바꾸거나 지우지 않는다(`deprecated` 처리).
+8. **저장 호환성**: GameState 구조를 바꾸면 저장 버전을 올리고 마이그레이션과 fixture 테스트를 추가한다. 순서: 구조를 바꾸기 **전에** `npx tsx scripts/make-save-fixture.ts`로 현재 버전 fixture(`tests/fixtures/saves/v<n>.json`)를 남긴다 → `SAVE_VERSION`을 올리고 `src/core/save/migrations.ts`에 변환 추가 → 저장 스키마(`stateSchema.ts`) 갱신. 기존 fixture 파일은 고치지 않는다. 배포된 데이터 ID는 바꾸거나 지우지 않는다(`deprecated` 처리).
 9. **밸런스 수치를 바꾸면** `npm run sim:quick`으로 목표치를 확인한다. 목표치 자체나 큰 조정은 근거와 함께 `docs/BALANCE.md`에 기록한다.
 10. **의존성 추가**는 꼭 필요할 때만 하고, PLAN.md §6.3 표에 이유와 함께 적는다.
 11. **계획 변경**: 설계를 바꿔야 하면 PLAN.md를 고치고 §11 변경 이력에 적는다. 범위·핵심 규칙이 바뀌는 변경은 사용자 승인을 먼저 받는다.

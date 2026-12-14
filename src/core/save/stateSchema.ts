@@ -1,0 +1,80 @@
+/**
+ * 저장된 GameState의 형식 검증(zod). 불러오기·백업 복구 때 마이그레이션 뒤에 쓴다.
+ * `z.ZodType<GameState>`로 선언해 GameState 타입과 어긋나면 타입 검사에서 걸린다.
+ */
+import { z } from 'zod';
+import type { GameEvent } from '../events';
+import type { GameState } from '../state';
+
+const int = z.number().int();
+const nonNeg = z.number().int().nonnegative();
+const finite = z.number().refine(Number.isFinite, '유한한 수여야 합니다');
+
+const lotSchema = z.strictObject({
+  itemId: z.string(),
+  qty: z.number().int().positive(),
+  age: nonNeg,
+  quality: nonNeg,
+});
+
+const marketCellSchema = z.strictObject({
+  x: finite,
+  pressure: finite.refine((v) => v >= 0),
+  history: z.array(finite),
+});
+
+const dayReportSchema = z.strictObject({
+  day: z.number().int().positive(),
+  earned: nonNeg,
+  spent: nonNeg,
+  spoiled: z.array(z.strictObject({ itemId: z.string(), qty: nonNeg })),
+  interest: nonNeg,
+  money: int,
+  deposit: nonNeg,
+  next: z.strictObject({
+    day: z.number().int().positive(),
+    seasonId: z.string(),
+    isMarketDay: z.boolean(),
+  }),
+});
+
+/** 로그 이벤트는 종류가 많고 화면 표시용이라 'type 문자열이 있는 객체'만 확인한다 */
+const eventSchema = z.custom<GameEvent>(
+  (v) => typeof v === 'object' && v !== null && typeof (v as { type?: unknown }).type === 'string',
+  '이벤트 형식이 아닙니다',
+);
+
+export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
+  meta: z.strictObject({
+    saveVersion: z.number().int().positive(),
+    seed: z.string().min(1),
+    createdAt: finite,
+    debugUsed: z.boolean(),
+  }),
+  clock: z.strictObject({ day: z.number().int().positive(), hour: nonNeg }),
+  player: z.strictObject({
+    gradeId: z.string(),
+    /** 파산(음수 현금)도 허용한다 */
+    money: int,
+    regionId: z.string(),
+    reputation: finite,
+  }),
+  inventory: z.array(lotSchema),
+  tools: z.strictObject({
+    owned: z.array(z.string()),
+    equipped: z.record(z.string(), z.string()),
+  }),
+  bank: z.strictObject({ deposit: nonNeg }),
+  today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
+  lastReport: dayReportSchema.nullable(),
+  market: z.record(z.string(), z.record(z.string(), marketCellSchema)),
+  jobs: z.strictObject({
+    active: z
+      .strictObject({ jobId: z.string(), zoneId: z.string(), day: int, hour: int })
+      .nullable(),
+    mastery: z.record(z.string(), finite),
+  }),
+  flags: z.record(z.string(), z.literal(true)),
+  stats: z.record(z.string(), finite),
+  log: z.array(eventSchema),
+});

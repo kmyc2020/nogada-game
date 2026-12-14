@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-09 저장 (2026-12-14): `core/save/` — SaveFile 봉투, `NG1.` 코드(deflate + base64url + CRC32), `readSaveText`(형식 판별 → 체크섬 → 압축 해제 → 봉투 → 마이그레이션 → zod 상태 검증 → 데이터 참조 검사, 실패 이유 코드), 마이그레이션 틀, 미리보기·파일 이름. `store/` — localStorage 슬롯(접두어, 백업 3개 돌리기, 손상 감지), 자동 저장(1초 묶음·정산 즉시·visibilitychange·pagehide), `createGameStore`(dispatch·구독·상태 교체 시 백업), `browser.ts`(persist 요청·클립보드·공유/다운로드). fixture `tests/fixtures/saves/v1.json`과 생성 스크립트. **아직 UI에 연결 안 됨(M1-10)**
 - M1-08 은행(자유예금) (2026-12-14): `core/bank.ts` — 해금 조건, 등급별 한도(`bank.depositCap` 능력치), 구간별 하루 이자(내림, 예금에 복리), 정산 5단계(이자 → 리포트·통계). `bank/deposit`·`bank/withdraw` 액션과 거부 사유(`deposit-cap`·`not-enough-deposit` 등)
 - M1-07 시세 모델 (2026-12-14): `core/market.ts` — 시세 P = 기준가 × 지역 배율 × 장날 배율 × clamp(exp(X)), 새 게임 시세 초기화(`initMarket`, 정상 분포), 시장 깊이(분류·장날), 판매 포화 적분 수입 `quoteSale`(화면 예상 수입과 실제 판매가 같은 함수), `market/sell` 액션(묶음 지정, 수수료, 통계), 정산 7단계(압력 회복 → 평균 회귀 변동 → 다음 날 시세 기록, 7일 유지). 시세 변동이 플레이어 행동과 무관함을 테스트로 확인
 - M1-06 시간과 일일 정산 (2026-12-14): `core/time.ts` — 달력(계절·해·장날·다음 장날까지), 활동 시간(`canSpendHours`·`spendHours`), 돈 흐름 기록(`earn`·`spend` → `today` 누계), 정산 파이프라인(`SETTLE_STEPS`, 번호 순 실행, 단계별 파생 난수 `ctx.rng(용도, 키)`), 신선도 단계(나이 증가·부패 폐기·묶음 병합), 리포트(`lastReport`, `day/settled` 이벤트). `day/sleep` 액션(진행 중인 판이 있으면 거부)
@@ -32,8 +33,8 @@
 -->
 
 ## 다음 할 일
-1. M1-09 저장 (fflate 설치. `core/save/`: SaveFile 봉투·zod 상태 검증·마이그레이션 틀·`NG1.` 코드 인코딩(base64url+deflate+CRC32) / `store/`: localStorage 자동 저장·백업 3개·visibilitychange·pagehide·persist 요청 / 왕복·손상·마이그레이션 fixture 테스트)
-2. M1-10 UI 골격과 반응형 레이아웃
+1. M1-10 UI 골격과 반응형 레이아웃 (상태줄, 모바일 하단 탭 / PC 사이드 메뉴, 해시 라우팅, 화면 틀 5개, `useGame` 훅으로 `createGameStore` 연결, 시작 시 저장 불러오기·손상 시 백업 복구 안내, 6개 해상도 넘침 E2E, 새로고침 후 이어짐 E2E)
+2. M1-11 미니게임 엔진
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -73,3 +74,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-06] 시간과 일일 정산 완료: `npm run check` 통과(단위 테스트 117개). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-07] 시세 모델 완료: `npm run check` 통과(단위 테스트 140개). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-08] 은행(자유예금) 완료: `npm run check` 통과(단위 테스트 154개). 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-09] 저장 완료: fflate 추가, `npm run check` 통과(단위 테스트 193개). CLAUDE.md 규칙 8에 fixture 절차 추가. 브랜치 claude/gallant-maxwell-svzv1u → main

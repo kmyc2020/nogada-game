@@ -1,0 +1,212 @@
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../../data';
+import type { Action } from '../actions';
+import { reduce } from '../reducer';
+import { createInitialState, SAVE_VERSION, type GameState } from '../state';
+import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
+import {
+  encodeSaveCode,
+  exportFileName,
+  makeSaveFile,
+  previewOf,
+  readSaveText,
+  saveFileToJson,
+  type LoadErrorCode,
+  type SaveFile,
+} from './index';
+import { migrateState, MigrationError } from './migrations';
+
+const data = getGameData();
+
+/** 여러 행동을 거친 상태(재고·예금·시세·로그·리포트가 채워짐) */
+function playedState(): GameState {
+  let s = structuredClone(createInitialState(data, { seed: 'save-test', now: 123 }));
+  s.inventory.push({ itemId: 'fish.goby', qty: 10, age: 0, quality: 0 });
+  s.player.money = 3000;
+  const actions: Action[] = [
+    { type: 'market/sell', itemId: 'fish.goby', age: 0, qty: 4 },
+    { type: 'bank/deposit', amount: 2000 },
+    { type: 'day/sleep' },
+    { type: 'day/sleep' },
+  ];
+  for (const a of actions) s = reduce(s, a, data).state;
+  return s;
+}
+
+const file = (): SaveFile => makeSaveFile(playedState(), '0.1.0', 1_800_000_000_000);
+
+describe('바이트 도구', () => {
+  it('base64url 왕복(모든 길이 나머지)', () => {
+    for (let n = 0; n < 40; n++) {
+      const bytes = Uint8Array.from({ length: n }, (_, i) => (i * 97 + n * 13) & 255);
+      const text = toBase64Url(bytes);
+      expect(text).toMatch(/^[A-Za-z0-9_-]*$/);
+      expect(fromBase64Url(text)).toEqual(bytes);
+    }
+    expect(fromBase64Url('ab+c')).toBeNull();
+    expect(fromBase64Url('abcde')).toBeNull();
+  });
+
+  it('CRC32 표준 검사값', () => {
+    expect(crc32Hex(new TextEncoder().encode('123456789'))).toBe('cbf43926');
+  });
+});
+
+describe('저장 왕복', () => {
+  it('코드로 내보내고 불러오면 상태가 완전히 같다', () => {
+    const f = file();
+    const code = encodeSaveCode(f);
+    expect(code).toMatch(/^NG1\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/);
+    const result = readSaveText(code, data);
+    expect(result).toMatchObject({ ok: true, migratedFrom: SAVE_VERSION });
+    if (!result.ok) return;
+    expect(result.file).toEqual(f);
+  });
+
+  it('JSON 파일로 내보내고 불러와도 같다', () => {
+    const f = file();
+    const result = readSaveText(saveFileToJson(f), data);
+    expect(result.ok && result.file).toEqual(f);
+  });
+
+  it('메신저가 넣은 줄바꿈·공백이 섞여도 읽는다', () => {
+    const code = encodeSaveCode(file());
+    const wrapped = `  ${code.match(/.{1,40}/g)!.join('\n')}  \n`;
+    expect(readSaveText(wrapped, data).ok).toBe(true);
+  });
+
+  it('코드는 메신저로 옮길 만한 길이(수 KB)다', () => {
+    expect(encodeSaveCode(file()).length).toBeLessThan(8000);
+  });
+
+  it('미리보기와 파일 이름', () => {
+    const f = file();
+    expect(previewOf(f)).toEqual({
+      day: 3,
+      money: f.state.player.money,
+      deposit: f.state.bank.deposit,
+      gradeId: 'grade.g1',
+      savedAt: 1_800_000_000_000,
+      appVersion: '0.1.0',
+    });
+    expect(exportFileName(f, { y: 2026, m: 3, d: 7 })).toBe('nogada-save-3일-20260307.json');
+  });
+});
+
+describe('손상·잘못된 입력은 거부한다', () => {
+  const makeCode = (): string => encodeSaveCode(file());
+  const makeJson = (): Record<string, unknown> & { state: GameState } =>
+    JSON.parse(saveFileToJson(file())) as Record<string, unknown> & { state: GameState };
+
+  const cases: [string, () => string, LoadErrorCode][] = [
+    ['빈 입력', () => '   ', 'empty'],
+    ['모르는 형식', () => 'hello', 'unknown-format'],
+    ['다른 코드 버전', () => makeCode().replace(/^NG1/, 'NG9'), 'unknown-format'],
+    ['조각 수가 틀림', () => `${makeCode()}.x`, 'unknown-format'],
+    [
+      '내용 한 글자 바뀜',
+      () => {
+        const c = makeCode();
+        const i = 20;
+        return c.slice(0, i) + (c[i] === 'A' ? 'B' : 'A') + c.slice(i + 1);
+      },
+      'checksum',
+    ],
+    ['체크섬 바뀜', () => makeCode().replace(/\.[0-9a-f]{8}$/, '.00000000'), 'checksum'],
+    [
+      '중간이 잘림',
+      () => {
+        const [p, payload, sum] = makeCode().split('.') as [string, string, string];
+        return `${p}.${payload.slice(0, payload.length - 10)}.${sum}`;
+      },
+      'checksum',
+    ],
+    ['깨진 JSON', () => '{"format": "nogada-save", ', 'corrupt'],
+    ['저장 파일이 아닌 JSON', () => '{"hello": 1}', 'not-a-save'],
+    [
+      '더 새로운 저장 버전',
+      () => JSON.stringify({ ...makeJson(), saveVersion: SAVE_VERSION + 1 }),
+      'newer-version',
+    ],
+    [
+      '상태 형식 오류(현금이 문자열)',
+      () => {
+        const j = makeJson();
+        (j.state.player as { money: unknown }).money = '100';
+        return JSON.stringify(j);
+      },
+      'invalid-state',
+    ],
+    [
+      '모르는 필드',
+      () => {
+        const j = makeJson();
+        (j.state as unknown as Record<string, unknown>).cheat = true;
+        return JSON.stringify(j);
+      },
+      'invalid-state',
+    ],
+    [
+      '없는 물건 ID',
+      () => {
+        const j = makeJson();
+        j.state.inventory.push({ itemId: 'fish.whale', qty: 1, age: 0, quality: 0 });
+        return JSON.stringify(j);
+      },
+      'invalid-state',
+    ],
+    [
+      '가지지 않은 도구를 장착',
+      () => {
+        const j = makeJson();
+        j.state.tools.equipped['slot.rod'] = 'tool.rod.carbon';
+        return JSON.stringify(j);
+      },
+      'invalid-state',
+    ],
+  ];
+  it.each(cases)('%s → %s', (_, make, expected) => {
+    expect(readSaveText(make(), data)).toMatchObject({ ok: false, code: expected });
+  });
+});
+
+describe('마이그레이션', () => {
+  const v1 = { meta: { saveVersion: 1 }, a: 1 };
+  const chain = {
+    1: (s: Record<string, unknown>) => ({ ...s, b: 2 }),
+    2: (s: Record<string, unknown>) => ({ ...s, a: (s.a as number) + 10 }),
+  };
+
+  it('버전 순서대로 차례로 적용한다', () => {
+    expect(migrateState(v1, 1, chain, 3)).toEqual({ meta: { saveVersion: 1 }, a: 11, b: 2 });
+    expect(migrateState(v1, 2, chain, 3)).toEqual({ meta: { saveVersion: 1 }, a: 11 });
+    expect(migrateState(v1, 3, chain, 3)).toBe(v1);
+  });
+
+  it('변환이 빠졌거나 더 새로운 버전이면 오류', () => {
+    expect(() => migrateState(v1, 1, { 1: chain[1] }, 3)).toThrow(MigrationError);
+    expect(() => migrateState(v1, 4, chain, 3)).toThrow(/더 새로운/);
+    expect(() => migrateState(v1, 0, chain, 3)).toThrow(MigrationError);
+  });
+
+  it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
+    const fixtures = import.meta.glob('../../../tests/fixtures/saves/*.json', {
+      eager: true,
+      query: '?raw',
+      import: 'default',
+    }) as Record<string, string>;
+    const entries = Object.entries(fixtures);
+    expect(entries.length).toBeGreaterThanOrEqual(1);
+    for (const [path, text] of entries) {
+      const result = readSaveText(text, data);
+      expect(result.ok, `${path}: ${JSON.stringify(result)}`).toBe(true);
+      if (result.ok) {
+        expect(result.file.saveVersion).toBe(SAVE_VERSION);
+        expect(result.file.state.meta.saveVersion).toBe(SAVE_VERSION);
+        // 불러온 저장으로 계속 플레이할 수 있다
+        const next = reduce(result.file.state, { type: 'day/sleep' }, data);
+        expect(next.events[0]?.type).toBe('day/settled');
+      }
+    }
+  });
+});

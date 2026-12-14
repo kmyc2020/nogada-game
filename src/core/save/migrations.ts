@@ -1,0 +1,51 @@
+/**
+ * 저장 마이그레이션. `MIGRATIONS[n]`은 저장 버전 n의 상태를 n+1로 바꾼다.
+ * GameState 구조를 바꿀 때마다: SAVE_VERSION을 올리고, 여기에 변환을 추가하고,
+ * 이전 버전 fixture(`tests/fixtures/saves/v<n>.json`)를 남겨 테스트가 최신까지 올라오는지 확인한다.
+ */
+import { SAVE_VERSION } from '../state';
+
+export type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
+
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 예) 1: (s) => ({ ...s, meta: { ...(s.meta as object), saveVersion: 2 }, newField: 0 }),
+};
+
+export class MigrationError extends Error {
+  constructor(
+    readonly code: 'newer-version' | 'missing-migration' | 'bad-version',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'MigrationError';
+  }
+}
+
+/** fromVersion의 상태를 최신 버전(SAVE_VERSION)까지 차례로 올린다 */
+export function migrateState(
+  state: unknown,
+  fromVersion: number,
+  migrations: Readonly<Record<number, Migration>> = MIGRATIONS,
+  latest: number = SAVE_VERSION,
+): unknown {
+  if (!Number.isInteger(fromVersion) || fromVersion < 1) {
+    throw new MigrationError('bad-version', `잘못된 저장 버전: ${fromVersion}`);
+  }
+  if (fromVersion > latest) {
+    throw new MigrationError(
+      'newer-version',
+      `더 새로운 버전(${fromVersion})의 저장입니다. 게임을 새로고침해 최신 버전으로 열어 주세요`,
+    );
+  }
+  let current = state;
+  for (let v = fromVersion; v < latest; v++) {
+    const step = migrations[v];
+    if (!step)
+      throw new MigrationError('missing-migration', `버전 ${v} → ${v + 1} 변환이 없습니다`);
+    if (typeof current !== 'object' || current === null) {
+      throw new MigrationError('bad-version', '저장 상태가 객체가 아닙니다');
+    }
+    current = step(current as Record<string, unknown>);
+  }
+  return current;
+}
