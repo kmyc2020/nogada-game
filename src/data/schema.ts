@@ -71,6 +71,13 @@ export const gameSchema = z.strictObject({
     regionId: contentId,
     tools: z.array(contentId),
   }),
+  /** 순자산 계산 계수 (PLAN §4.6) */
+  netWorth: z.strictObject({
+    /** 재고 평가 = 시세 × 신선도 × 이 비율 */
+    inventoryRatio: ratio,
+    /** 도구 장부가 = 구입가 × 이 비율 */
+    toolBookValueRatio: ratio,
+  }),
 });
 export type GameConfig = z.infer<typeof gameSchema>;
 

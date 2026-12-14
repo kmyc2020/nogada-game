@@ -1,0 +1,24 @@
+/**
+ * reducer가 내보내는 이벤트: 정산 리포트·알림·로그용 출력.
+ * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
+ */
+
+/** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
+export type RejectReason =
+  | 'unknown-tool'
+  | 'tool-not-owned'
+  | 'not-enough-money'
+  | 'not-enough-time'
+  | 'locked'
+  | 'invalid-amount'
+  | 'job-in-progress'
+  | 'no-active-job';
+
+export type GameEvent =
+  | { type: 'action/rejected'; action: string; reason: RejectReason }
+  | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null };
+
+/** 상태 로그에 남기지 않는 이벤트(거부 등) */
+export function isLoggable(event: GameEvent): boolean {
+  return event.type !== 'action/rejected';
+}

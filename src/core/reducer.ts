@@ -1,0 +1,82 @@
+/**
+ * reduce(state, action, data) → { state, events }
+ * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
+ * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
+ */
+import { produce } from 'immer';
+import type { GameData } from '../data';
+import type { Action, ActionType } from './actions';
+import { isLoggable, type GameEvent, type RejectReason } from './events';
+import { LOG_LIMIT, type GameState } from './state';
+
+export interface ReduceResult {
+  state: GameState;
+  events: GameEvent[];
+}
+
+export interface HandlerContext {
+  data: GameData;
+  /** 변경 전 상태(읽기 전용). selector를 쓸 때 사용 */
+  before: GameState;
+  emit(event: GameEvent): void;
+  /** 액션을 거부한다(던진 뒤 draft 변경은 모두 버려진다). 좁히기를 위해 `return ctx.reject(...)`로 쓴다 */
+  reject(reason: RejectReason): never;
+}
+
+type Handler<A extends Action> = (draft: GameState, action: A, ctx: HandlerContext) => void;
+type HandlerTable = { [T in ActionType]: Handler<Extract<Action, { type: T }>> };
+
+class ActionRejected extends Error {
+  constructor(readonly reason: RejectReason) {
+    super(reason);
+  }
+}
+
+const handlers: HandlerTable = {
+  'tool/equip': (draft, action, ctx) => {
+    const tool = ctx.data.toolById[action.toolId];
+    if (!tool) return ctx.reject('unknown-tool');
+    if (!draft.tools.owned.includes(tool.id)) return ctx.reject('tool-not-owned');
+    const previous = draft.tools.equipped[tool.slot] ?? null;
+    if (previous === tool.id) return;
+    draft.tools.equipped[tool.slot] = tool.id;
+    ctx.emit({
+      type: 'tool/equipped',
+      slotId: tool.slot,
+      toolId: tool.id,
+      previousToolId: previous,
+    });
+  },
+};
+
+export function reduce(state: GameState, action: Action, data: GameData): ReduceResult {
+  const events: GameEvent[] = [];
+  const ctx: HandlerContext = {
+    data,
+    before: state,
+    emit: (event) => events.push(event),
+    reject: (reason) => {
+      throw new ActionRejected(reason);
+    },
+  };
+  const handler = handlers[action.type] as Handler<Action>;
+  try {
+    const next = produce(state, (draft) => {
+      handler(draft, action, ctx);
+      const logged = events.filter(isLoggable);
+      if (logged.length > 0) {
+        draft.log.push(...logged);
+        if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
+      }
+    });
+    return { state: next, events };
+  } catch (error) {
+    if (error instanceof ActionRejected) {
+      return {
+        state,
+        events: [{ type: 'action/rejected', action: action.type, reason: error.reason }],
+      };
+    }
+    throw error;
+  }
+}

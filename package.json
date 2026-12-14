@@ -21,6 +21,7 @@
     "validate:data": "tsx scripts/validate-data.ts"
   },
   "dependencies": {
+    "immer": "^11.2.14",
     "preact": "^11.3.0",
     "zod": "^4.6.7"
   },

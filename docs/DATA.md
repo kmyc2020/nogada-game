@@ -80,6 +80,8 @@
 | `start.gradeId` | 시작 등급(첫 등급이어야 함) |
 | `start.regionId` | 시작 지역 |
 | `start.tools[]` | 처음 가진(장착한) 도구. 슬롯마다 하나 |
+| `netWorth.inventoryRatio` | 순자산 계산 때 재고 평가 비율(시세 × 신선도 × 이 값) |
+| `netWorth.toolBookValueRatio` | 순자산 계산 때 도구 장부가 비율(구입가 × 이 값) |
 
 ### `items.json` — 물건
 

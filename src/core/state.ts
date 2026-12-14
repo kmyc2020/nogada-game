@@ -1,0 +1,109 @@
+/**
+ * GameState: JSON으로 직렬화할 수 있는 순수 데이터만 담는다(클래스·Date·함수 금지).
+ * 파생값(순자산·해금·능력치)은 저장하지 않고 selector로 계산한다.
+ * 구조를 바꾸면 SAVE_VERSION을 올리고 저장 마이그레이션과 fixture 테스트를 추가한다(CLAUDE.md 규칙 8).
+ */
+import type { GameData } from '../data';
+import type { GameEvent } from './events';
+
+export const SAVE_VERSION = 1;
+
+/** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
+export interface Lot {
+  itemId: string;
+  qty: number;
+  /** 얻은 뒤 지난 일수(신선도) */
+  age: number;
+  /** 품질 단계. 0 = 보통 (제작품 품질은 M3) */
+  quality: number;
+}
+
+/** 지역·품목별 시세 상태 (M1-07) */
+export interface MarketCell {
+  /** 평균 회귀 무작위 변동 X (시세 = 기준 × exp(X)) */
+  x: number;
+  /** 최근 판매 압력 Q */
+  pressure: number;
+  /** 최근 시세 기록(오래된 것부터, 냥) */
+  history: number[];
+}
+
+export interface ActiveJob {
+  jobId: string;
+  zoneId: string;
+  day: number;
+  hour: number;
+}
+
+export interface GameState {
+  meta: {
+    saveVersion: number;
+    seed: string;
+    /** 새 게임을 만든 실제 시각(ms). 참고용이며 게임 규칙에는 쓰지 않는다 */
+    createdAt: number;
+    /** 디버그 기능을 쓴 적이 있으면 true (기록·통계 구분용) */
+    debugUsed: boolean;
+  };
+  clock: {
+    /** 1부터 */
+    day: number;
+    /** 활동 시각(시). dayStartHour ~ dayEndHour */
+    hour: number;
+  };
+  player: {
+    gradeId: string;
+    money: number;
+    regionId: string;
+    reputation: number;
+  };
+  inventory: Lot[];
+  tools: {
+    owned: string[];
+    /** 슬롯 ID → 도구 ID */
+    equipped: Record<string, string>;
+  };
+  bank: { deposit: number };
+  /** 지역 ID → 물건 ID → 시세 상태 */
+  market: Record<string, Record<string, MarketCell>>;
+  jobs: {
+    active: ActiveJob | null;
+    /** 노가다 ID → 숙련 경험치 (M2) */
+    mastery: Record<string, number>;
+  };
+  /** 일회성 사건·완공 기록 */
+  flags: Record<string, true>;
+  /** 누적 통계(수입·판 기록·도감) */
+  stats: Record<string, number>;
+  /** 최근 이벤트(개수 상한 LOG_LIMIT) */
+  log: GameEvent[];
+}
+
+export const LOG_LIMIT = 100;
+
+export interface NewGameOptions {
+  seed: string;
+  /** 실제 시각(ms). core는 Date.now()를 쓰지 않으므로 호출하는 쪽이 넘긴다 */
+  now: number;
+}
+
+export function createInitialState(data: GameData, { seed, now }: NewGameOptions): GameState {
+  const { start, calendar } = data.game;
+  const equipped: Record<string, string> = {};
+  for (const toolId of start.tools) {
+    const tool = data.toolById[toolId];
+    if (tool) equipped[tool.slot] = toolId;
+  }
+  return {
+    meta: { saveVersion: SAVE_VERSION, seed, createdAt: now, debugUsed: false },
+    clock: { day: 1, hour: calendar.dayStartHour },
+    player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
+    inventory: [],
+    tools: { owned: [...start.tools], equipped },
+    bank: { deposit: 0 },
+    market: {},
+    jobs: { active: null, mastery: {} },
+    flags: {},
+    stats: {},
+    log: [],
+  };
+}
