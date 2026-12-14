@@ -66,6 +66,8 @@ export interface Scene<Result> {
   render(g: CanvasRenderingContext2D, view: StageView): void;
   /** 지금까지의 성과. '지금 끝내기'와 테스트 훅이 쓴다 */
   currentResult(): Result;
+  /** 테스트용 내부 상태(단계·장력 등). 게임 규칙에는 쓰지 않는다 */
+  inspect?(): Readonly<Record<string, unknown>>;
 }
 
 export interface MinigameOptions {
@@ -82,6 +84,8 @@ export interface MinigameHandle<Result> {
   /** 판을 지금 끝낸다. result를 주면 그 성과로(테스트 훅), 없으면 지금까지의 성과로 */
   finishNow(result?: Result): void;
   destroy(): void;
+  /** 테스트용 내부 상태(장면이 제공할 때만) */
+  inspect(): Readonly<Record<string, unknown>> | null;
   /** 성과만 전달한다(보상 계산은 코어). 이미 끝났으면 바로 부른다 */
   onFinish(cb: (result: Result) => void): void;
   onPauseChange(cb: (paused: boolean) => void): void;

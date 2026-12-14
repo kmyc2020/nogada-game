@@ -1,0 +1,408 @@
+/**
+ * 나루 낚시 미니게임 (PLAN §4.3 ①): 던지기 → 입질 기다리기 → 챔질 → 릴 감기.
+ * 조작은 '누르기·떼기' 하나(마우스 왼쪽 버튼 / 화면 터치 / Space).
+ *
+ * 판 계획(어종·입질 대기·건드림·고기 힘 무늬)은 코어가 정하고, 여기서는 플레이해서 성과만 만든다.
+ * 판정 수치는 계획(plan.params·plan.rod)에서 읽는다. 여기 있는 상수는 연출용이다.
+ */
+import {
+  biteWaitSec,
+  catchFor,
+  EMPTY_FISHING_RESULT,
+  type FishingCatchOption,
+  type FishingPlan,
+  type FishingResult,
+} from '../../core/jobs/fishing';
+import { createRng, type Rng } from '../../core/rng';
+import { defineMinigame } from '../engine/host';
+import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
+
+/** 연출 시간(ms) */
+const FLY_MS = 450;
+const NIBBLE_MS = 280;
+const OUTCOME_MS = 1200;
+/** 힘이 모자란 고기를 건 뒤 줄이 끊어지기까지(ms) */
+const TOO_STRONG_MS = 1500;
+
+/** 화면 배치(논리 px) */
+const SEA_TOP = 210;
+const SHORE_Y = 520;
+const ROD_TIP = { x: 92, y: 470 };
+
+type Outcome = 'caught' | 'spooked' | 'missed' | 'broke' | 'escaped' | 'tooStrong' | 'noBait';
+
+type Phase =
+  | { kind: 'ready' }
+  | { kind: 'charging'; start: number }
+  | { kind: 'flying'; start: number }
+  | { kind: 'waiting'; biteAt: number; nibbles: number[] }
+  | { kind: 'bite'; biteAt: number }
+  | {
+      kind: 'reeling';
+      fish: FishingCatchOption;
+      tooStrong: boolean;
+      since: number;
+      tension: number;
+      progress: number;
+      slackMs: number;
+      surging: boolean;
+      nextSwitch: number;
+      rng: Rng;
+    }
+  | { kind: 'outcome'; outcome: Outcome; until: number; fish?: FishingCatchOption };
+
+/** 힘 게이지: 0에서 올라 1을 찍고 내려오는 삼각파 */
+export function castGauge(elapsedMs: number, cycleSec: number): number {
+  const p = (elapsedMs / (cycleSec * 1000)) % 1;
+  return p < 0.5 ? p * 2 : 2 - p * 2;
+}
+
+export function createFishingScene(
+  plan: FishingPlan,
+  ctx: SceneContext<FishingResult>,
+): Scene<FishingResult> {
+  const { params, rod } = plan;
+  const result: FishingResult = {
+    ...EMPTY_FISHING_RESULT,
+    catches: [],
+  };
+  let now = 0;
+  let phase: Phase = { kind: 'ready' };
+  let distance = 0;
+  let castIndex = -1;
+  const label = (key: string, fish?: FishingCatchOption) =>
+    (ctx.labels[key] ?? key)
+      .replace('{fish}', fish ? `${fish.emoji} ${fish.name}` : '')
+      .replace('{n}', String(result.catches.length));
+
+  const snapshot = (): FishingResult => ({
+    ...result,
+    catches: result.catches.map((c) => ({ ...c })),
+  });
+
+  const end = (outcome: Outcome, at: number, fish?: FishingCatchOption) => {
+    if (outcome === 'spooked') result.spooked += 1;
+    else if (outcome === 'missed') result.missed += 1;
+    else if (outcome === 'broke' || outcome === 'tooStrong') result.broke += 1;
+    else if (outcome === 'escaped') result.escaped += 1;
+    phase = fish
+      ? { kind: 'outcome', outcome, until: at + OUTCOME_MS, fish }
+      : { kind: 'outcome', outcome, until: at + OUTCOME_MS };
+  };
+
+  const cast = (at: number, gauge: number) => {
+    if (castIndex + 1 >= plan.casts.length) {
+      end('noBait', at);
+      return;
+    }
+    castIndex += 1;
+    result.casts += 1;
+    distance = gauge;
+    phase = { kind: 'flying', start: at };
+  };
+
+  const startWaiting = (at: number) => {
+    const c = plan.casts[castIndex]!;
+    const wait = biteWaitSec(plan, c, distance) * 1000;
+    phase = { kind: 'waiting', biteAt: at + wait, nibbles: c.nibbles.map((f) => at + f * wait) };
+  };
+
+  const hook = (at: number) => {
+    const c = plan.casts[castIndex]!;
+    const fish = catchFor(plan.catches, distance, c.catchRoll);
+    const rng = createRng('fishing.pull', c.pullSeed);
+    phase = {
+      kind: 'reeling',
+      fish,
+      tooStrong: fish.power > rod.maxPower,
+      since: at,
+      tension: (plan.safeLow + plan.safeHigh) / 2,
+      progress: 0,
+      slackMs: 0,
+      surging: false,
+      nextSwitch: at + rng.range(params.pullCalmSec[0], params.pullCalmSec[1]) * 1000,
+      rng,
+    };
+  };
+
+  /** 이번 간격의 입력 하나를 처리한다 */
+  const onEvent = (e: InputEvent) => {
+    switch (phase.kind) {
+      case 'ready':
+        if (e.type === 'press') phase = { kind: 'charging', start: e.t };
+        break;
+      case 'charging':
+        if (e.type === 'release') {
+          if (e.cancelled) phase = { kind: 'ready' };
+          else cast(e.t, castGauge(e.t - phase.start, params.castCycleSec));
+        }
+        break;
+      case 'flying':
+      case 'waiting':
+        // 건드림이든 그냥 기다릴 때든, 진짜 입질 전에 당기면 고기가 달아난다
+        if (e.type === 'press') end('spooked', e.t);
+        break;
+      case 'bite':
+        if (e.type === 'press') {
+          if (e.t <= phase.biteAt + rod.hookWindowMs) hook(e.t);
+          else end('missed', e.t);
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
+  const updateReel = (dtMs: number, input: InputFrame) => {
+    if (phase.kind !== 'reeling') return;
+    const p = phase;
+    const dt = dtMs / 1000;
+    if (p.tooStrong) {
+      p.tension = Math.min(rod.tensionMax, p.tension + params.tensionRisePerSec * dt);
+      if (now - p.since >= TOO_STRONG_MS) end('tooStrong', now, p.fish);
+      return;
+    }
+    if (now >= p.nextSwitch) {
+      p.surging = !p.surging;
+      const [lo, hi] = p.surging ? params.pullSurgeSec : params.pullCalmSec;
+      p.nextSwitch = now + p.rng.range(lo, hi) * 1000;
+    }
+    const pull = p.surging ? params.pullPerPowerPerSec * p.fish.power : 0;
+    const reel = input.isDown ? params.tensionRisePerSec : -params.tensionFallPerSec;
+    p.tension = Math.max(0, p.tension + (reel + pull) * dt);
+    if (p.tension >= rod.tensionMax) {
+      end('broke', now, p.fish);
+      return;
+    }
+    if (p.tension < plan.safeLow) {
+      p.slackMs += dtMs;
+      if (p.slackMs >= params.slackEscapeSec * 1000) {
+        end('escaped', now, p.fish);
+        return;
+      }
+    } else {
+      p.slackMs = 0;
+      if (p.tension <= plan.safeHigh) {
+        const slow = 1 + params.progressSlowPerPower * (p.fish.power - 1);
+        p.progress += ((params.reelProgressPerSec * rod.reelSpeed) / slow) * dt;
+      }
+    }
+    if (p.progress >= 1) {
+      result.catches.push({ castIndex, distance, itemId: p.fish.itemId });
+      end('caught', now, p.fish);
+    }
+  };
+
+  return {
+    update(dtMs, input, t) {
+      now = t;
+      for (const e of input.events) onEvent(e);
+      if (phase.kind === 'flying' && now - phase.start >= FLY_MS)
+        startWaiting(phase.start + FLY_MS);
+      if (phase.kind === 'waiting' && now >= phase.biteAt)
+        phase = { kind: 'bite', biteAt: phase.biteAt };
+      if (phase.kind === 'bite' && now > phase.biteAt + rod.hookWindowMs) end('missed', now);
+      updateReel(dtMs, input);
+      if (phase.kind === 'outcome' && now >= phase.until) phase = { kind: 'ready' };
+      if (now >= plan.roundMs) ctx.finish(snapshot());
+    },
+
+    render(g, view) {
+      drawScene(g, view);
+      drawHud(g, view);
+    },
+
+    currentResult: snapshot,
+
+    inspect: () => ({
+      phase: phase.kind,
+      now,
+      castIndex,
+      distance,
+      gauge: phase.kind === 'charging' ? castGauge(now - phase.start, params.castCycleSec) : null,
+      tension: phase.kind === 'reeling' ? phase.tension : null,
+      progress: phase.kind === 'reeling' ? phase.progress : null,
+      outcome: phase.kind === 'outcome' ? phase.outcome : null,
+      caught: result.catches.length,
+    }),
+  };
+
+  // ── 그리기 ────────────────────────────────────────
+
+  function bobberPos() {
+    return { x: 130 + distance * 190, y: SHORE_Y - 40 - distance * 230 };
+  }
+
+  function drawScene(g: CanvasRenderingContext2D, view: StageView) {
+    // 하늘·바다·나루
+    g.fillStyle = '#d7ebf2';
+    g.fillRect(0, 0, view.width, SEA_TOP);
+    const sea = g.createLinearGradient(0, SEA_TOP, 0, SHORE_Y);
+    sea.addColorStop(0, '#3f7f9e');
+    sea.addColorStop(1, '#79b2c8');
+    g.fillStyle = sea;
+    g.fillRect(0, SEA_TOP, view.width, SHORE_Y - SEA_TOP);
+    g.fillStyle = '#8a6a4a';
+    g.fillRect(0, SHORE_Y, view.width, view.height - SHORE_Y);
+    g.fillStyle = '#6f5238';
+    for (let x = 0; x < view.width; x += 40) g.fillRect(x, SHORE_Y, 3, view.height - SHORE_Y);
+
+    // 낚시꾼(도형)
+    g.fillStyle = '#2b2b2b';
+    g.beginPath();
+    g.arc(52, SHORE_Y - 58, 12, 0, Math.PI * 2);
+    g.fill();
+    g.fillRect(42, SHORE_Y - 46, 20, 40);
+    g.strokeStyle = '#5a4630';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(60, SHORE_Y - 30);
+    g.lineTo(ROD_TIP.x, ROD_TIP.y);
+    g.stroke();
+
+    const k = phase.kind;
+    if (k === 'ready' || k === 'charging' || (k === 'outcome' && phase.outcome === 'noBait')) {
+      return;
+    }
+    // 줄과 찌
+    let { x, y } = bobberPos();
+    if (k === 'flying') {
+      const f = Math.min(1, (now - phase.start) / FLY_MS);
+      x = ROD_TIP.x + (x - ROD_TIP.x) * f;
+      y = ROD_TIP.y + (y - ROD_TIP.y) * f - Math.sin(f * Math.PI) * 80;
+    }
+    let sink = 0;
+    if (k === 'waiting' && phase.nibbles.some((t) => now >= t && now < t + NIBBLE_MS)) {
+      y += Math.sin(now / 25) * 3;
+    }
+    if (k === 'bite') sink = 7;
+    if (k === 'reeling') {
+      const f = Math.min(1, phase.progress);
+      x += (ROD_TIP.x + 30 - x) * f;
+      y += (SHORE_Y - 10 - y) * f;
+      sink = 7 + Math.sin(now / 60) * 2;
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.8)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(ROD_TIP.x, ROD_TIP.y);
+    g.lineTo(x, y + sink);
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(x, y + sink, 7, 0, Math.PI * 2);
+    g.fill();
+    if (sink < 5) {
+      g.fillStyle = '#d0402b';
+      g.beginPath();
+      g.arc(x, y, 7, Math.PI, Math.PI * 2);
+      g.fill();
+    }
+    if (k === 'bite') {
+      g.fillStyle = '#c0582b';
+      g.font = 'bold 28px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('!', x, y - 18);
+      g.textAlign = 'start';
+    }
+    if (k === 'reeling') {
+      g.font = '24px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(phase.fish.emoji || '🐟', x, y + 34);
+      g.textAlign = 'start';
+    }
+  }
+
+  function drawHud(g: CanvasRenderingContext2D, view: StageView) {
+    const w = view.width;
+    // 남은 시간
+    const left = Math.max(0, 1 - now / plan.roundMs);
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.fillRect(16, 14, w - 32, 8);
+    g.fillStyle = '#2f6f8f';
+    g.fillRect(16, 14, (w - 32) * left, 8);
+
+    // 바구니
+    g.fillStyle = '#2b2b2b';
+    g.font = '16px system-ui, sans-serif';
+    g.textBaseline = 'top';
+    g.fillText(label('basket'), 16, 32);
+    const emojis = result.catches
+      .slice(-8)
+      .map((c) => plan.catches.find((o) => o.itemId === c.itemId)?.emoji ?? '🐟')
+      .join('');
+    g.fillText(emojis, 16, 54);
+
+    // 장력·진행
+    if (phase.kind === 'reeling') {
+      const p = phase;
+      const barX = 16;
+      const barW = w - 32;
+      const scale = barW / rod.tensionMax;
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.fillRect(barX, 90, barW, 18);
+      g.fillStyle = '#9ccf9a';
+      g.fillRect(barX + plan.safeLow * scale, 90, (plan.safeHigh - plan.safeLow) * scale, 18);
+      g.fillStyle = p.tension > plan.safeHigh ? '#c0402b' : '#2b2b2b';
+      g.fillRect(barX + Math.min(rod.tensionMax, p.tension) * scale - 2, 86, 4, 26);
+      g.fillStyle = '#2b2b2b';
+      g.font = '13px system-ui, sans-serif';
+      g.fillText(label('tension'), barX, 114);
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.fillRect(barX, 136, barW, 10);
+      g.fillStyle = '#c0582b';
+      g.fillRect(barX, 136, barW * Math.min(1, p.progress), 10);
+    }
+
+    // 힘 게이지
+    if (phase.kind === 'charging') {
+      const gauge = castGauge(now - phase.start, params.castCycleSec);
+      g.fillStyle = 'rgba(255,255,255,0.8)';
+      g.fillRect(40, 580, w - 80, 16);
+      g.fillStyle = '#c0582b';
+      g.fillRect(40, 580, (w - 80) * gauge, 16);
+      g.fillStyle = '#ffffff';
+      g.font = '13px system-ui, sans-serif';
+      g.fillText(label('near'), 40, 600);
+      g.textAlign = 'end';
+      g.fillText(label('far'), w - 40, 600);
+      g.textAlign = 'start';
+    }
+
+    // 안내 문구
+    const message = messageFor();
+    if (message) {
+      g.font = 'bold 18px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const y = 172;
+      const width = Math.min(w - 24, g.measureText(message).width + 28);
+      g.fillStyle = 'rgba(255,250,240,0.92)';
+      g.fillRect((w - width) / 2, y - 18, width, 36);
+      g.fillStyle = phase.kind === 'bite' ? '#c0402b' : '#2b2b2b';
+      g.fillText(message, w / 2, y);
+      g.textAlign = 'start';
+      g.textBaseline = 'alphabetic';
+    }
+  }
+
+  function messageFor(): string {
+    switch (phase.kind) {
+      case 'ready':
+        return label('ready');
+      case 'charging':
+        return label('charging');
+      case 'flying':
+      case 'waiting':
+        return label('waiting');
+      case 'bite':
+        return label('bite');
+      case 'reeling':
+        return label(phase.tooStrong ? 'tooStrongHold' : 'reeling');
+      case 'outcome':
+        return label(phase.outcome, phase.fish);
+    }
+  }
+}
+
+export const fishingMinigame = defineMinigame('job.fishing', createFishingScene);

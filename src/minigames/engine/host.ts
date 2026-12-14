@@ -157,6 +157,7 @@ function runScene<Result>(
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     finishNow: (value) => finish(value === undefined ? scene.currentResult() : value),
+    inspect: () => scene.inspect?.() ?? null,
     destroy() {
       if (destroyed) return;
       destroyed = true;

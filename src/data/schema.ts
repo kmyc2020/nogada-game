@@ -262,6 +262,14 @@ export const fishingSchema = z.strictObject({
     reelProgressPerSec: positive,
     /** 장력이 안전 구간 아래로 이만큼 머물면 고기가 달아난다(초) */
     slackEscapeSec: positive,
+    /** 고기가 세게 당길 때 초당 더해지는 장력(고기 힘 1당) */
+    pullPerPowerPerSec: z.number().nonnegative(),
+    /** 고기가 잠잠한 시간(초) 구간 */
+    pullCalmSec: range(positive),
+    /** 고기가 세게 당기는 시간(초) 구간 */
+    pullSurgeSec: range(positive),
+    /** 고기 힘이 1 늘 때마다 진행 속도가 느려지는 정도(진행 속도 ÷ (1 + 값 × (힘 − 1))) */
+    progressSlowPerPower: z.number().nonnegative(),
   }),
   zones: z
     .array(

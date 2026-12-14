@@ -528,3 +528,55 @@ a.button {
   overscroll-behavior: none;
   overflow: hidden;
 }
+
+/* 고르기(라디오) 목록: 줄 전체가 44px 터치 대상 */
+.choice {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: var(--touch-min);
+  padding: 0 var(--space);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.choice__item input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.choice__item .muted {
+  margin-left: auto;
+  font-size: 0.875rem;
+}
+
+.choice__item.is-locked {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.howto summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-primary);
+}
+
+.howto ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+}

@@ -23,14 +23,6 @@ export function ScreenFrame({ route, children }: { route: Route; children?: Comp
 
 const ComingSoon = () => <p class="card muted">{text.screens.comingSoon}</p>;
 
-export function WorkScreen() {
-  return (
-    <ScreenFrame route="work">
-      <ComingSoon />
-    </ScreenFrame>
-  );
-}
-
 export function MarketScreen() {
   return (
     <ScreenFrame route="market">

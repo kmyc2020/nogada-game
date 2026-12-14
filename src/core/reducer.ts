@@ -9,10 +9,12 @@ import type { Action, ActionType } from './actions';
 import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
 import { depositCap, isBankUnlocked } from './bank';
-import { removeFromInventory } from './inventory';
+import { addToInventory, removeFromInventory } from './inventory';
+import { checkFishingResult, fishingPlanFor, fishingRewards } from './jobs/fishing';
+import { isUnlocked } from './progression';
 import { addSalePressure, isSpoiled, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
-import { earn, settleDay } from './time';
+import { canSpendHours, earn, settleDay, spendHours } from './time';
 
 export interface ReduceResult {
   state: GameState;
@@ -42,6 +44,8 @@ const handlers: HandlerTable = {
     const tool = ctx.data.toolById[action.toolId];
     if (!tool) return ctx.reject('unknown-tool');
     if (!draft.tools.owned.includes(tool.id)) return ctx.reject('tool-not-owned');
+    // 판 계획이 장착 도구로 정해지므로 판 도중에는 바꿀 수 없다
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
     const previous = draft.tools.equipped[tool.slot] ?? null;
     if (previous === tool.id) return;
     draft.tools.equipped[tool.slot] = tool.id;
@@ -105,6 +109,47 @@ const handlers: HandlerTable = {
     draft.bank.deposit -= amount;
     draft.player.money += amount;
     ctx.emit({ type: 'bank/withdrew', amount, balance: draft.bank.deposit });
+  },
+  'job/start': (draft, { jobId, zoneId }, ctx) => {
+    const { data, before } = ctx;
+    const job = data.jobById[jobId];
+    if (!job) return ctx.reject('unknown-job');
+    const zone = data.zoneById[zoneId];
+    // 구역은 지금 낚시에만 있다(노가다가 늘면 노가다별 구역 표로 바꾼다)
+    if (!zone || jobId !== data.jobs.fishing.id) return ctx.reject('unknown-zone');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (!isUnlocked(before, data, job.unlock) || !isUnlocked(before, data, zone.unlock)) {
+      return ctx.reject('locked');
+    }
+    if (zone.region !== draft.player.regionId) return ctx.reject('locked');
+    if (!draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (!canSpendHours(before, data, data.jobs.fishing.round.hours)) {
+      return ctx.reject('not-enough-time');
+    }
+    draft.jobs.active = { jobId, zoneId, day: draft.clock.day, hour: draft.clock.hour };
+    ctx.emit({ type: 'job/started', jobId, zoneId });
+  },
+  'job/complete': (draft, { result }, ctx) => {
+    const active = draft.jobs.active;
+    if (!active) return ctx.reject('no-active-job');
+    const plan = fishingPlanFor(ctx.before, ctx.data);
+    if (!plan || !checkFishingResult(plan, result).ok) return ctx.reject('invalid-result');
+    const items = [...fishingRewards(plan, result)].map(([itemId, qty]) => ({ itemId, qty }));
+    for (const { itemId, qty } of items) {
+      addToInventory(draft.inventory, itemId, qty);
+      draft.stats[`caught.${itemId}`] = (draft.stats[`caught.${itemId}`] ?? 0) + qty;
+    }
+    const hours = ctx.data.jobs.fishing.round.hours;
+    spendHours(draft, ctx.data, hours);
+    draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
+    draft.jobs.active = null;
+    ctx.emit({ type: 'job/completed', jobId: active.jobId, zoneId: active.zoneId, items, hours });
+  },
+  'job/cancel': (draft, _action, ctx) => {
+    const active = draft.jobs.active;
+    if (!active) return ctx.reject('no-active-job');
+    draft.jobs.active = null;
+    ctx.emit({ type: 'job/cancelled', jobId: active.jobId });
   },
 };
 

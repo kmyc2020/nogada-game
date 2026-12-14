@@ -16,6 +16,10 @@ export interface NogadaTestApi {
     finish(result?: unknown): boolean;
     pause(): boolean;
     isPaused(): boolean;
+    /** 진행 중인 판의 계획(미니게임에 넘긴 그대로) */
+    plan(): unknown;
+    /** 장면 내부 상태(단계·장력 등) */
+    inspect(): Readonly<Record<string, unknown>> | null;
   };
 }
 
@@ -25,6 +29,8 @@ export interface ActiveMinigame {
   finish(result?: unknown): void;
   pause(): void;
   isPaused(): boolean;
+  plan: unknown;
+  inspect(): Readonly<Record<string, unknown>> | null;
 }
 
 let activeMinigame: ActiveMinigame | null = null;
@@ -62,6 +68,8 @@ export function installTestHooks(game: GameStore): () => void {
         return true;
       },
       isPaused: () => activeMinigame?.isPaused() ?? false,
+      plan: () => activeMinigame?.plan ?? null,
+      inspect: () => activeMinigame?.inspect() ?? null,
     },
   };
   return () => {

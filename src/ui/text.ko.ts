@@ -1,4 +1,27 @@
 // UI 공용 문구. 콘텐츠(물건·지역·등급 등) 이름은 src/data/*.json에 둔다.
+import type { RejectReason } from '../core/events';
+
+/** 액션이 거부된 이유 → 화면 문구 */
+const reject: Record<RejectReason, string> = {
+  'unknown-tool': '없는 도구입니다.',
+  'tool-not-owned': '가지고 있지 않은 도구입니다.',
+  'not-enough-money': '돈이 모자랍니다.',
+  'not-enough-time': '오늘 남은 시간이 모자랍니다.',
+  locked: '아직 열리지 않았습니다.',
+  'invalid-amount': '수량이 올바르지 않습니다.',
+  'job-in-progress': '진행 중인 판이 있습니다.',
+  'no-active-job': '진행 중인 판이 없습니다.',
+  'unknown-item': '없는 물건입니다.',
+  'not-enough-items': '물건이 모자랍니다.',
+  spoiled: '상한 물건은 팔 수 없습니다.',
+  'deposit-cap': '예금 한도를 넘습니다.',
+  'not-enough-deposit': '예금이 모자랍니다.',
+  'unknown-job': '없는 노가다입니다.',
+  'unknown-zone': '없는 구역입니다.',
+  'no-tool': '장착한 도구가 없습니다.',
+  'invalid-result': '판 결과가 올바르지 않아 반영하지 못했습니다.',
+};
+
 export const text = {
   gameTitle: '물빛나루 장돌뱅이',
   gameSubtitle: '노가다로 벌고, 굴려서 불리고, 장터의 어른이 되자',
@@ -66,6 +89,66 @@ export const text = {
   },
 
   buildInfoLabel: '버전',
+
+  reject,
+
+  work: {
+    roundInfo: (seconds: number, hours: number) => `한 판 ${seconds}초 · 게임 시간 ${hours}시간`,
+    tool: '장착한 도구',
+    noTool: '없음',
+    zone: '낚시 자리',
+    zoneLocked: (grade: string) => `'${grade}' 등급부터`,
+    locked: '잠김',
+    start: (hours: number) => `한 판 하기 (${hours}시간)`,
+    noTime: '오늘은 해가 졌습니다. 잠자고 내일 이어 하세요.',
+    howTo: '하는 법',
+    pending:
+      '끝내지 못한 판이 있습니다(새로고침 등). 같은 판을 다시 시작하거나, 시간을 쓰지 않고 그만둘 수 있습니다.',
+    resume: '다시 시작',
+    cancel: '그만두기',
+    resultTitle: '방금 판 결과',
+    resultNothing: '아무것도 낚지 못했습니다.',
+    resultItem: (label: string, qty: number) => `${label} ${qty}마리`,
+    resultCasts: '던진 횟수',
+    resultFails: '놓친 것',
+    resultFailDetail: (spooked: number, missed: number, broke: number, escaped: number) =>
+      `조급함 ${spooked} · 늦음 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
+    resultSell: '잡은 고기는 장터에서 팝니다. 날이 지날수록 신선도가 떨어집니다.',
+    sleepTitle: '하루 마치기',
+    sleepHelp: '잠자면 하루를 정산하고 다음 날 아침 8시로 넘어갑니다. 남은 시간은 사라집니다.',
+    sleep: '잠자기',
+    slept: (day: number) => `${day}일차 아침이 밝았습니다.`,
+  },
+
+  fishing: {
+    title: '나루 낚시',
+    steps: [
+      '누르고 있으면 힘 게이지가 오르내립니다. 떼는 순간의 힘만큼 멀리 던집니다. 멀리 던질수록 큰 고기가 잘 물지만 오래 기다립니다.',
+      '찌가 살짝 떨리는 건 건드림입니다. 참으세요. 찌가 쑥 잠기고 ‘!’가 뜨면 바로 누르세요.',
+      '누르면 감기(장력↑), 떼면 풀기(장력↓). 장력을 초록 구간에 두면 고기가 끌려옵니다. 너무 세면 줄이 끊어지고, 너무 느슨하면 달아납니다.',
+    ],
+    helpPointer: '마우스 왼쪽 버튼 또는 Space: 누르기·떼기 · Esc: 일시정지',
+    helpTouch: '화면 아무 곳이나 누르기·떼기',
+    labels: {
+      basket: '바구니 {n}마리',
+      ready: '누르고 있다가 떼면 던져요',
+      charging: '떼면 던집니다',
+      waiting: '찌를 보세요… 쑥 잠기면 누르기',
+      bite: '지금 누르세요!',
+      reeling: '누르면 감기 · 떼면 풀기',
+      tooStrongHold: '너무 힘센 고기예요!',
+      caught: '{fish} 낚았다!',
+      spooked: '너무 일찍 당겼어요',
+      missed: '입질을 놓쳤어요',
+      broke: '줄이 끊어졌어요',
+      escaped: '줄이 느슨해 달아났어요',
+      tooStrong: '낚싯대가 못 버텨요 — 더 좋은 낚싯대가 필요해요',
+      noBait: '오늘 이 판은 여기까지예요',
+      tension: '장력 (초록 구간 유지)',
+      near: '가까이',
+      far: '멀리',
+    },
+  },
 
   /** 미니게임 공통 틀 */
   minigame: {

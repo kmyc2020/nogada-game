@@ -19,7 +19,11 @@ export type RejectReason =
   | 'not-enough-items'
   | 'spoiled'
   | 'deposit-cap'
-  | 'not-enough-deposit';
+  | 'not-enough-deposit'
+  | 'unknown-job'
+  | 'unknown-zone'
+  | 'no-tool'
+  | 'invalid-result';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -27,6 +31,16 @@ export type GameEvent =
   | { type: 'day/settled'; report: DayReport }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }
+  | { type: 'job/started'; jobId: string; zoneId: string }
+  | {
+      type: 'job/completed';
+      jobId: string;
+      zoneId: string;
+      /** 얻은 물건(계획의 어종 순서) */
+      items: { itemId: string; qty: number }[];
+      hours: number;
+    }
+  | { type: 'job/cancelled'; jobId: string }
   | {
       type: 'market/sold';
       regionId: string;

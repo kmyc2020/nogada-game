@@ -47,6 +47,8 @@ export function MinigamePlayer<Plan, Result>(props: Props<Plan, Result>) {
       finish: (result) => handle.finishNow(result as Result | undefined),
       pause: () => handle.pause(),
       isPaused: () => handle.paused,
+      plan,
+      inspect: () => handle.inspect(),
     });
     host.focus({ preventScroll: true });
 

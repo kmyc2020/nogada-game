@@ -7,14 +7,18 @@
   "round": { "seconds": 40, "hours": 1 },
   "params": {
     "castCycleSec": 1.4,
-    "biteWaitSec": [2, 6],
-    "farWaitBonusSec": 3,
+    "biteWaitSec": [1.5, 4.5],
+    "farWaitBonusSec": 2,
     "nibbleCount": [0, 3],
     "tensionRisePerSec": 60,
     "tensionFallPerSec": 80,
     "safeTensionRatio": [0.35, 0.85],
-    "reelProgressPerSec": 0.25,
-    "slackEscapeSec": 2.5
+    "reelProgressPerSec": 0.35,
+    "slackEscapeSec": 2.5,
+    "pullPerPowerPerSec": 12,
+    "pullCalmSec": [0.5, 1.4],
+    "pullSurgeSec": [0.3, 0.8],
+    "progressSlowPerPower": 0.25
   },
   "zones": [
     {

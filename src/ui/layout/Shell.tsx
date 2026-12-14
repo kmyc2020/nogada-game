@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useRoute, type Route } from '../router';
 import { LabScreen } from '../screens/LabScreen';
-import { AssetsScreen, MarketScreen, MoreScreen, TownScreen, WorkScreen } from '../screens/Screens';
+import { AssetsScreen, MarketScreen, MoreScreen, TownScreen } from '../screens/Screens';
+import { WorkScreen } from '../screens/WorkScreen';
 import { text } from '../text.ko';
 import { NavMenu } from './NavMenu';
 import { SidePanel } from './SidePanel';
