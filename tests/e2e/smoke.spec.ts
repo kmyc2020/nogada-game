@@ -23,3 +23,8 @@ test('입력 장치가 프로젝트 설정과 맞다', async ({ page }, testInfo
   const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0);
   expect(hasTouch).toBe(testInfo.project.name !== 'desktop');
 });
+
+test('빌드 정보(버전·커밋 해시)가 보인다', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByTestId('build-info')).toHaveText(/^v\d+\.\d+\.\d+ · [0-9a-z]{5,7} · /);
+});
