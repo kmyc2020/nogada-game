@@ -1,15 +1,21 @@
 import { useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { fishingPlanFor, type FishingPlan, type FishingResult } from '../../core/jobs/fishing';
-import { isUnlocked } from '../../core/progression';
+import { isSpoiled } from '../../core/market';
+import { isUnlocked, promotionBlock } from '../../core/progression';
 import { hoursLeft } from '../../core/selectors';
 import { fishingMinigame } from '../../minigames/fishing';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
+import { spoilingTomorrow } from '../components/DayReportDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
+import { formatMoney } from '../format';
+import { hrefOf } from '../router';
+import { useOverlays } from '../uiContext';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
 
 const t = text.work;
+const tt = text.today;
 const tf = text.fishing;
 
 interface RoundSummary {
@@ -20,7 +26,7 @@ interface RoundSummary {
 const coarsePointer = () =>
   typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** 일터: 노가다 고르기 → 한 판 → 결과. 하루 마치기(잠자기)도 여기서 한다(M1-15에서 홈으로 옮김) */
+/** 일터(첫 화면): 오늘 요약·잠자기, 노가다 고르기 → 한 판 → 결과 */
 export function WorkScreen() {
   const { game, data } = useGameContext();
   const v = useGame((s, d) => {
@@ -87,12 +93,6 @@ export function WorkScreen() {
     });
   };
 
-  const sleep = () => {
-    if (showRejection(game.dispatch({ type: 'day/sleep' }))) return;
-    setSummary(null);
-    setNotice(t.slept(game.getState().clock.day));
-  };
-
   const canStart = !v.active && zone !== null && v.hoursLeft >= job.round.hours && !!v.rod;
 
   return (
@@ -120,6 +120,13 @@ export function WorkScreen() {
           </div>
         </section>
       )}
+
+      <TodayCard
+        onSlept={() => {
+          setSummary(null);
+          setNotice(null);
+        }}
+      />
 
       {summary && <RoundSummaryCard summary={summary} />}
 
@@ -171,22 +178,6 @@ export function WorkScreen() {
         </details>
       </section>
 
-      <section class="card stack">
-        <h2 class="card__title">{t.sleepTitle}</h2>
-        <p class="muted">{t.sleepHelp}</p>
-        <div class="button-row">
-          <button
-            type="button"
-            class="button"
-            disabled={!!v.active}
-            onClick={sleep}
-            data-testid="sleep"
-          >
-            {t.sleep}
-          </button>
-        </div>
-      </section>
-
       {plan && (
         <MinigamePlayer
           module={fishingMinigame}
@@ -223,6 +214,125 @@ function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
         <dd>{fails === 0 ? 0 : t.resultFailDetail(r.spooked, r.missed, r.broke, r.escaped)}</dd>
       </dl>
       {summary.items.length > 0 && <p class="muted">{t.resultSell}</p>}
+    </section>
+  );
+}
+
+/** 오늘 카드: 남은 시간·오늘 수입과 지출·할 일 힌트·잠자기(남은 시간이 있으면 한 번 더 묻는다) */
+function TodayCard({ onSlept }: { onSlept(): void }) {
+  const { game, data } = useGameContext();
+  const overlays = useOverlays();
+  const [confirming, setConfirming] = useState(false);
+  const v = useGame((s, d) => {
+    const sellable = s.inventory
+      .filter((lot) => !isSpoiled(d, lot.itemId, lot.age))
+      .reduce((n, lot) => n + lot.qty, 0);
+    return {
+      day: s.clock.day,
+      hoursLeft: hoursLeft(s, d),
+      earned: s.today.earned,
+      spent: s.today.spent,
+      busy: !!s.jobs.active,
+      hasReport: !!s.lastReport,
+      sellable,
+      spoilSoon: spoilingTomorrow(s, d),
+      promotable: promotionBlock(s, d) === null,
+    };
+  }, jsonEqual);
+  const { dayStartHour, dayEndHour } = data.game.calendar;
+  const total = dayEndHour - dayStartHour;
+  const dayOver = v.hoursLeft < data.jobs.fishing.round.hours;
+
+  const sleep = () => {
+    setConfirming(false);
+    const events = game.dispatch({ type: 'day/sleep' });
+    const settled = events.find((e) => e.type === 'day/settled');
+    if (settled?.type !== 'day/settled') return;
+    onSlept();
+    overlays.openReport(settled.report);
+  };
+
+  return (
+    <section class={`card stack${dayOver ? ' notice--warn' : ''}`} data-testid="today">
+      <h2 class="card__title">{tt.title(v.day)}</h2>
+      <div class="progress-line">
+        <div class="row">
+          <span>{tt.hours}</span>
+          <span data-testid="today-hours">{tt.hoursValue(v.hoursLeft, total)}</span>
+        </div>
+        <progress class="progress" max={total} value={v.hoursLeft} aria-label={tt.hours} />
+      </div>
+      <dl class="kv">
+        <dt>{tt.earned}</dt>
+        <dd data-testid="today-earned">{formatMoney(v.earned)}</dd>
+        <dt>{tt.spent}</dt>
+        <dd>{formatMoney(v.spent)}</dd>
+      </dl>
+      {(v.spoilSoon > 0 || v.sellable > 0 || v.promotable) && (
+        <ul class="today__hints" data-testid="today-hints">
+          {v.spoilSoon > 0 && (
+            <li>
+              <a href={hrefOf('market')}>{tt.hintSpoil(v.spoilSoon)}</a>
+            </li>
+          )}
+          {v.spoilSoon === 0 && v.sellable > 0 && (
+            <li>
+              <a href={hrefOf('market')}>{tt.hintSell(v.sellable)}</a>
+            </li>
+          )}
+          {v.promotable && (
+            <li>
+              <a href={hrefOf('town')}>{tt.hintPromote}</a>
+            </li>
+          )}
+        </ul>
+      )}
+      {dayOver ? <p>{tt.dayOver}</p> : <p class="muted">{tt.sleepHelp(dayStartHour)}</p>}
+      {confirming ? (
+        <div class="stack confirm-box" data-testid="sleep-confirm">
+          <p>
+            <strong>{tt.sleepConfirm(v.hoursLeft)}</strong>
+          </p>
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              onClick={sleep}
+              data-testid="sleep-yes"
+            >
+              {tt.sleepYes}
+            </button>
+            <button type="button" class="button" onClick={() => setConfirming(false)}>
+              {tt.sleepNo}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div class="button-row">
+          <button
+            type="button"
+            class={`button${dayOver ? ' button--primary' : ''}`}
+            disabled={v.busy}
+            onClick={() => (dayOver ? sleep() : setConfirming(true))}
+            data-testid="sleep"
+          >
+            {tt.sleep}
+          </button>
+          {v.hasReport && (
+            <button
+              type="button"
+              class="button"
+              onClick={() => {
+                const report = game.getState().lastReport;
+                if (report) overlays.openReport(report);
+              }}
+              data-testid="last-report"
+            >
+              {tt.lastReport}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

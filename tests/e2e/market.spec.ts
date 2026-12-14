@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fishWithInjectedResult, gameState } from './helpers';
+import { fishWithInjectedResult, gameState, sleepViaUi } from './helpers';
 
 test('잡은 고기를 수량을 골라 팔고, 예상 수입만큼 돈이 들어온다', async ({ page }) => {
   await page.goto('./?test=1#/work');
@@ -57,8 +57,9 @@ test('많이 팔면 그 물건이 시세판에 많이 풀림으로 표시된다'
 
 test('하루 지난 고기는 신선도가 떨어진 묶음으로 따로 보이고, 장날이 표시된다', async ({ page }) => {
   await page.goto('./?test=1#/work');
-  await fishWithInjectedResult(page, 2);
-  await page.getByTestId('sleep').click();
+  const isFish = (id: string) => id.startsWith('fish.');
+  await fishWithInjectedResult(page, 2, isFish);
+  await sleepViaUi(page);
   await expect(page.getByTestId('status-day')).toHaveText('2일차');
   await fishWithInjectedResult(page, 4);
   await page.getByTestId('nav-market').click();

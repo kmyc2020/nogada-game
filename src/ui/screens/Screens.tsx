@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
 import { hrefOf, type Route } from '../router';
 import { text } from '../text.ko';
+import { useOverlays } from '../uiContext';
 import { SaveMenu } from './SaveMenu';
 
 export function ScreenFrame({ route, children }: { route: Route; children?: ComponentChildren }) {
@@ -25,6 +26,7 @@ export function MoreScreen() {
   return (
     <ScreenFrame route="more">
       <SaveMenu now={() => Date.now()} />
+      <IntroAgain />
       <section class="card stack">
         <h2 class="card__title">{text.lab.linkTitle}</h2>
         <p class="muted">{text.lab.linkHelp}</p>
@@ -38,5 +40,20 @@ export function MoreScreen() {
         {formatBuildInfo(buildInfo)}
       </p>
     </ScreenFrame>
+  );
+}
+
+function IntroAgain() {
+  const { openIntro } = useOverlays();
+  return (
+    <section class="card stack">
+      <h2 class="card__title">{text.intro.againTitle}</h2>
+      <p class="muted">{text.intro.againHelp}</p>
+      <div class="button-row">
+        <button type="button" class="button" onClick={openIntro} data-testid="intro-again">
+          {text.intro.again}
+        </button>
+      </div>
+    </section>
   );
 }

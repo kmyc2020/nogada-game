@@ -1,0 +1,136 @@
+import { dayInSeason, daysUntilMarketDay, seasonOf } from '../../core/calendar';
+import { freshnessMultiplier, marketCell } from '../../core/market';
+import type { DayReport, GameState } from '../../core/state';
+import type { GameData } from '../../data';
+import { useGame, useGameContext } from '../../store/useGame';
+import { formatMoney } from '../format';
+import { text } from '../text.ko';
+import { Dialog } from './Dialog';
+
+const t = text.report;
+
+/** 시세가 이만큼(비율) 넘게 바뀐 물건만 보여 준다 */
+const PRICE_NOTE_MIN = 0.03;
+const PRICE_NOTE_MAX_ROWS = 4;
+
+/** 정산 리포트: 하루를 마치면 전면으로 보여 준다(어제 정산 다시 보기도 같은 창) */
+export function DayReportDialog({ report, onClose }: { report: DayReport; onClose(): void }) {
+  const { data } = useGameContext();
+  const state = useGame((s) => s);
+  const net = report.earned - report.spent + report.interest;
+  const season = seasonOf(data, report.next.day);
+  const prices = priceChanges(state, data);
+  const spoilSoon = spoilingTomorrow(state, data);
+  const isLatest = state.clock.day === report.next.day;
+
+  return (
+    <Dialog label={t.title(report.day)} testId="day-report" onClose={onClose}>
+      <h2 class="dialog__title">{t.title(report.day)}</h2>
+      <dl class="kv">
+        <dt>{t.earned}</dt>
+        <dd data-testid="report-earned">{formatMoney(report.earned)}</dd>
+        <dt>{t.spent}</dt>
+        <dd data-testid="report-spent">{formatMoney(report.spent)}</dd>
+        <dt>{t.interest}</dt>
+        <dd data-testid="report-interest">{formatMoney(report.interest)}</dd>
+        <dt>
+          <strong>{t.net}</strong>
+        </dt>
+        <dd>
+          <strong class={net < 0 ? 'down' : undefined} data-testid="report-net">
+            {net > 0 ? '+' : ''}
+            {formatMoney(net)}
+          </strong>
+        </dd>
+        <dt>{t.money}</dt>
+        <dd>{formatMoney(report.money)}</dd>
+        <dt>{t.deposit}</dt>
+        <dd>{formatMoney(report.deposit)}</dd>
+      </dl>
+
+      {report.spoiled.length > 0 && (
+        <p class="notice notice--warn" data-testid="report-spoiled">
+          {t.spoiled}:{' '}
+          {report.spoiled
+            .map(({ itemId, qty }) => t.spoiledItem(data.itemById[itemId]?.name ?? itemId, qty))
+            .join(', ')}
+        </p>
+      )}
+
+      <h3 class="section-title">{t.next}</h3>
+      <p data-testid="report-next">
+        {t.nextLine(
+          report.next.day,
+          `${season.emoji} ${season.name}`,
+          dayInSeason(data, report.next.day),
+        )}
+      </p>
+      <p class={report.next.isMarketDay ? 'accent' : 'muted'}>
+        {report.next.isMarketDay
+          ? t.marketDay
+          : t.marketDayIn(daysUntilMarketDay(data, report.next.day))}
+      </p>
+
+      {isLatest && (
+        <>
+          <h3 class="section-title">{t.pricesTitle}</h3>
+          {prices.length === 0 ? (
+            <p class="muted">{t.noPriceChange}</p>
+          ) : (
+            <ul class="plain-list" data-testid="report-prices">
+              {prices.map((p) => (
+                <li key={p.itemId} class="row">
+                  <span>{p.label}</span>
+                  <span class={p.change > 0 ? 'up' : 'down'}>
+                    {p.change > 0 ? '▲' : '▼'} {Math.abs(Math.round(p.change * 100))}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {spoilSoon > 0 && <p class="notice notice--warn">{t.spoilSoon(spoilSoon)}</p>}
+        </>
+      )}
+
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={onClose}
+          data-testid="report-close"
+          data-autofocus
+        >
+          {isLatest ? t.start(report.next.day) : t.close}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** 오늘(현재 지역) 시세가 어제보다 크게 바뀐 물건, 변화가 큰 순 */
+function priceChanges(state: GameState, data: GameData) {
+  const regionId = state.player.regionId;
+  const rows: { itemId: string; label: string; change: number }[] = [];
+  for (const item of data.items) {
+    if (item.deprecated) continue;
+    const history = marketCell(state, regionId, item.id)?.history;
+    if (!history || history.length < 2) continue;
+    const today = history[history.length - 1]!;
+    const yesterday = history[history.length - 2]!;
+    if (yesterday <= 0) continue;
+    const change = (today - yesterday) / yesterday;
+    if (Math.abs(change) < PRICE_NOTE_MIN) continue;
+    rows.push({ itemId: item.id, label: `${item.emoji} ${item.name}`, change });
+  }
+  return rows.sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, PRICE_NOTE_MAX_ROWS);
+}
+
+/** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수 */
+export function spoilingTomorrow(state: GameState, data: GameData): number {
+  let n = 0;
+  for (const lot of state.inventory) {
+    if (data.itemById[lot.itemId]?.perish === undefined) continue;
+    if (freshnessMultiplier(data, lot.itemId, lot.age + 1) === 0) n += lot.qty;
+  }
+  return n;
+}

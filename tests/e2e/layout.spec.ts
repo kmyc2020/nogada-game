@@ -68,6 +68,8 @@ test('메뉴 터치 대상은 44px 이상', async ({ page }) => {
 
 test('메뉴로 화면을 옮기고, 새로고침·뒤로 가기가 화면 단위로 동작한다', async ({ page }) => {
   await page.goto('./');
+  // 첫 실행이라 처음 안내가 뜬다(테스트 모드가 아님)
+  await page.getByTestId('intro-skip').click();
   await page.getByTestId('nav-market').click();
   await expect(page).toHaveURL(/#\/market$/);
   await expect(page.getByTestId('screen-market')).toBeVisible();

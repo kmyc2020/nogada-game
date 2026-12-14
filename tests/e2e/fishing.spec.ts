@@ -170,7 +170,10 @@ test('잠긴 자리는 고를 수 없고, 해가 지면 시작할 수 없으며,
   await expect(page.getByTestId('fishing-start')).toBeDisabled();
   await expect(page.getByText('오늘은 해가 졌습니다')).toBeVisible();
 
+  // 해가 졌으면 묻지 않고 바로 잔다 → 정산 리포트
   await page.getByTestId('sleep').click();
+  await expect(page.getByTestId('day-report')).toContainText('1일차 정산');
+  await page.getByTestId('report-close').click();
   await expect(page.getByTestId('status-day')).toHaveText('2일차');
   await expect(page.getByTestId('fishing-start')).toBeEnabled();
 });

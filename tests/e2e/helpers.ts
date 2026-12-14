@@ -16,7 +16,11 @@ export async function waitForMinigame(page: Page, id: string) {
  * 일터에서 낚시 한 판을 시작하고, 판 계획으로 가능한 성과(가까이 던져 count마리)를 주입해 끝낸다.
  * 실제 입력 경로는 fishing.spec.ts가 따로 검증한다.
  */
-export async function fishWithInjectedResult(page: Page, count: number) {
+export async function fishWithInjectedResult(
+  page: Page,
+  count: number,
+  accept: (itemId: string) => boolean = () => true,
+) {
   await page.getByTestId('nav-work').click();
   await page.getByTestId('fishing-start').click();
   await waitForMinigame(page, 'job.fishing');
@@ -24,7 +28,7 @@ export async function fishWithInjectedResult(page: Page, count: number) {
   const catches: FishingResult['catches'] = [];
   for (let i = 0; i < plan.casts.length && catches.length < count; i++) {
     const option = catchFor(plan.catches, 0, plan.casts[i]!.catchRoll);
-    if (option.power <= plan.rod.maxPower) {
+    if (option.power <= plan.rod.maxPower && accept(option.itemId)) {
       catches.push({ castIndex: i, distance: 0, itemId: option.itemId });
     }
   }
@@ -40,4 +44,17 @@ export async function fishWithInjectedResult(page: Page, count: number) {
   await expect(page.getByTestId('play')).toHaveCount(0);
   await expect(page.getByTestId('round-summary')).toBeVisible();
   return catches.map((c) => c.itemId);
+}
+
+/** 일터의 오늘 카드에서 잠자기(남은 시간이 있으면 확인) → 정산 리포트를 닫는다 */
+export async function sleepViaUi(page: Page) {
+  await page.getByTestId('nav-work').click();
+  await page.getByTestId('sleep').click();
+  const confirm = page.getByTestId('sleep-confirm');
+  const report = page.getByTestId('day-report');
+  await expect(confirm.or(report)).toBeVisible();
+  if (await confirm.isVisible()) await page.getByTestId('sleep-yes').click();
+  await expect(report).toBeVisible();
+  await page.getByTestId('report-close').click();
+  await expect(report).toHaveCount(0);
 }

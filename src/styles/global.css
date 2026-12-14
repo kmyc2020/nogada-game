@@ -670,11 +670,11 @@ a.button {
   color: var(--color-accent);
 }
 
-.prices .up {
+.up {
   color: #b23b2b;
 }
 
-.prices .down {
+.down {
   color: #2f5f8f;
 }
 
@@ -742,4 +742,76 @@ a.button {
 
 .stepper__input--wide {
   width: 8rem;
+}
+
+/* 화면 위 창(정산 리포트·처음 안내) */
+.dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: calc(env(safe-area-inset-top) + var(--space))
+    calc(env(safe-area-inset-right) + var(--space)) calc(env(safe-area-inset-bottom) + var(--space))
+    calc(env(safe-area-inset-left) + var(--space));
+  background: rgb(30 30 30 / 0.45);
+}
+
+.dialog__panel {
+  width: min(100%, 480px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--space) * 2);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.25);
+}
+
+.dialog__panel p {
+  margin: 0;
+}
+
+.dialog__title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.dialog__panel .section-title {
+  margin: var(--space) 0 0;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+}
+
+.intro__step {
+  font-size: 0.875rem;
+}
+
+.intro__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.intro__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-line);
+}
+
+.intro__dot.is-current {
+  background: var(--color-primary);
+}
+
+.intro__load {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: var(--color-primary);
+}
+
+.today__hints {
+  margin: 0;
+  padding-left: 1.25rem;
 }

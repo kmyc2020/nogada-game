@@ -103,7 +103,7 @@ export const text = {
     zoneLocked: (grade: string) => `'${grade}' 등급부터`,
     locked: '잠김',
     start: (hours: number) => `한 판 하기 (${hours}시간)`,
-    noTime: '오늘은 해가 졌습니다. 잠자고 내일 이어 하세요.',
+    noTime: '남은 시간이 모자라 한 판을 할 수 없습니다.',
     howTo: '하는 법',
     pending:
       '끝내지 못한 판이 있습니다(새로고침 등). 같은 판을 다시 시작하거나, 시간을 쓰지 않고 그만둘 수 있습니다.',
@@ -117,10 +117,94 @@ export const text = {
     resultFailDetail: (spooked: number, missed: number, broke: number, escaped: number) =>
       `조급함 ${spooked} · 늦음 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
     resultSell: '잡은 고기는 장터에서 팝니다. 날이 지날수록 신선도가 떨어집니다.',
-    sleepTitle: '하루 마치기',
-    sleepHelp: '잠자면 하루를 정산하고 다음 날 아침 8시로 넘어갑니다. 남은 시간은 사라집니다.',
+  },
+
+  today: {
+    title: (day: number) => `오늘 · ${day}일차`,
+    hours: '남은 시간',
+    hoursValue: (left: number, total: number) => `${left} / ${total}시간`,
+    earned: '오늘 번 돈',
+    spent: '오늘 쓴 돈',
+    dayOver: '오늘은 해가 졌습니다. 잠자고 내일 이어 하세요.',
+    hintSell: (n: number) => `팔 수 있는 물건 ${n}개가 있습니다 → 장터`,
+    hintPromote: '등급 심사를 받을 수 있습니다 → 마을',
+    hintSpoil: (n: number) => `내일이면 상하는 물건 ${n}개 → 오늘 파세요`,
+    sleepHelp: (hour: number) =>
+      `잠자면 하루를 정산하고 다음 날 아침 ${hour}시로 넘어갑니다. 남은 시간은 사라집니다.`,
     sleep: '잠자기',
-    slept: (day: number) => `${day}일차 아침이 밝았습니다.`,
+    sleepConfirm: (hours: number) => `아직 ${hours}시간 남았습니다. 그래도 하루를 마칠까요?`,
+    sleepYes: '네, 잠자기',
+    sleepNo: '더 일하기',
+    lastReport: '어제 정산 보기',
+  },
+
+  report: {
+    title: (day: number) => `${day}일차 정산`,
+    earned: '번 돈',
+    spent: '쓴 돈',
+    interest: '예금 이자',
+    net: '하루 손익',
+    spoiled: '상해서 버린 물건',
+    spoiledItem: (name: string, qty: number) => `${name} ${qty}개`,
+    money: '현금',
+    deposit: '예금',
+    pricesTitle: '오늘 시세 변화',
+    priceLine: (name: string, change: string) => `${name} ${change}`,
+    noPriceChange: '시세 변화가 거의 없습니다.',
+    next: '오늘',
+    nextLine: (day: number, season: string, dayInSeason: number) =>
+      `${day}일차 · ${season} ${dayInSeason}일`,
+    marketDay: '오늘은 장날입니다! 값이 오르고, 많이 팔아도 덜 떨어집니다.',
+    marketDayIn: (days: number) => `다음 장날까지 ${days}일`,
+    spoilSoon: (n: number) => `오늘 안 팔면 상하는 물건이 ${n}개 있습니다.`,
+    start: (day: number) => `${day}일차 시작`,
+    close: '닫기',
+  },
+
+  intro: {
+    label: '처음 안내',
+    pages: [
+      {
+        title: '물빛나루에 오신 것을 환영합니다',
+        body: [
+          '빈손으로 나루터 마을에 온 장돌뱅이가 되어 봅니다.',
+          '노가다로 돈을 벌고, 장터에서 팔고, 돈을 굴려서 장터의 어른이 되는 게임입니다.',
+        ],
+      },
+      {
+        title: '하루는 행동으로 흐릅니다',
+        body: [
+          '하루에 쓸 수 있는 시간은 아침부터 저녁까지 정해져 있고, 노가다 한 판마다 시간이 듭니다.',
+          '실제 시간과는 상관없습니다. 언제 꺼도 그대로 이어 할 수 있습니다.',
+          '시간을 다 쓰면 잠자기로 하루를 마치고 정산을 받습니다.',
+        ],
+      },
+      {
+        title: '잡고, 팔고',
+        body: [
+          '일터에서 낚시를 하고, 잡은 고기는 장터에서 팝니다.',
+          '한꺼번에 많이 팔면 값이 떨어집니다. 나눠 팔거나 값이 오르는 장날을 노려 보세요.',
+          '생선은 날마다 신선도가 떨어지고, 며칠 지나면 상합니다.',
+        ],
+      },
+      {
+        title: '불리고, 오르고',
+        body: [
+          '마을 은행에 돈을 맡기면 날마다 이자가 붙습니다.',
+          '순자산이 차면 마을에서 등급 심사를 받아 새 낚시 자리와 좋은 도구를 엽니다.',
+          '진행은 이 기기에 자동으로 저장됩니다. 다른 기기로 옮기려면 더보기에서 저장 코드를 내보내세요.',
+        ],
+      },
+    ],
+    prev: '이전',
+    next: '다음',
+    skip: '건너뛰기',
+    start: '시작하기',
+    haveSave: '다른 기기의 저장이 있나요? 불러오기',
+    step: (i: number, n: number) => `${i} / ${n}`,
+    again: '처음 안내 다시 보기',
+    againTitle: '처음 안내',
+    againHelp: '게임의 흐름을 다시 봅니다.',
   },
 
   town: {
