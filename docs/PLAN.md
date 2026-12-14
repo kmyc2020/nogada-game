@@ -1,6 +1,6 @@
 # 물빛나루 장돌뱅이 (가제) — 개발 계획서
 
-> **상태: M0 계획 수립 완료 · 사용자 승인 대기** (승인 전에는 구현하지 않는다)
+> **상태: 계획 승인 완료(2026-12-14) · M1 진행 중**
 > 최초 작성 2026-12-14 · 관련 문서: `CLAUDE.md`(세션 작업 규칙), `PROGRESS.md`(진행 상태)
 > 이 문서의 수치는 모두 **초기 설계값**이다. 실제 값은 `src/data/*.json`에 두고 경제 시뮬레이션(§5.6)으로 확정한다.
 > 세션은 이 문서를 매번 전부 읽을 필요 없이, 맡은 작업의 마일스톤(§8)과 관련 설계 절만 읽으면 된다.
@@ -788,7 +788,7 @@ interface MinigameHandle<Result> {
 ### M0 — 계획 수립 ✅
 - [x] M0-01 사전 질문으로 큰 결정 확정(배포, 세션 이어받기, 게임 시간, 분량)
 - [x] M0-02 `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md` 작성
-- [ ] M0-03 사용자 승인 (§10.1)
+- [x] M0-03 사용자 승인 (§10.1 1~8번 제안대로 승인, 2026-12-14)
 
 ### M1 — 핵심 루프 최소 버전 (목표 `v0.1.0`)
 
@@ -820,7 +820,7 @@ interface MinigameHandle<Result> {
 10. 첫 로드 JS 200KB(gzip) 이하.
 
 **작업 목록**
-- [ ] **M1-01 프로젝트 골격** — Vite + Preact + TypeScript(strict), §7.1 폴더, npm 스크립트(dev·build·preview·typecheck·test), `.gitignore`, Node 버전 고정(`.nvmrc`·engines), Prettier. 완료: `npm run build` 성공, 빈 화면에 제목 표시.
+- [ ] **M1-01 프로젝트 골격** — Vite + Preact + TypeScript(strict), §7.1 폴더, npm 스크립트(dev·build·preview·typecheck·format; test는 M1-02), `.gitignore`, Node 버전 고정(`.nvmrc`·engines), Prettier. 완료: `npm run build` 성공, 빈 화면에 제목 표시.
 - [ ] **M1-02 검사 도구** — Vitest, Playwright(desktop·mobile·small 프로젝트, 클라우드 세션용 Chromium 경로 처리), `npm run check`·`npm run e2e` 통합 스크립트. 완료: 샘플 단위·E2E 테스트 통과.
 - [ ] **M1-03 배포 파이프라인** *(선행: 사용자 작업 B-1·B-2)* — `.github/workflows/deploy.yml`, Vite `base: './'`, 버전·커밋 해시 표시. 완료: Actions 성공, Pages 주소에서 골격 화면이 PC·폰으로 열림(사용자 확인).
 - [ ] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
@@ -991,3 +991,4 @@ interface MinigameHandle<Result> {
 | 날짜 | 내용 |
 |---|---|
 | 2026-12-14 | 최초 작성(M0). 사전 질문 4건 반영: public 전환 + GitHub Pages, main 직접 push 허용, 행동 기반 하루, 엔딩 + 자유 플레이 |
+| 2026-12-14 | 사용자가 §10.1 1~8번을 제안대로 승인. M1-01의 test 스크립트는 Vitest를 설치하는 M1-02로 옮김 |
