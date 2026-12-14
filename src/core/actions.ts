@@ -5,6 +5,8 @@
 export type Action =
   | { type: 'tool/equip'; toolId: string }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
-  | { type: 'day/sleep' };
+  | { type: 'day/sleep' }
+  /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */
+  | { type: 'market/sell'; itemId: string; age: number; quality?: number; qty: number };
 
 export type ActionType = Action['type'];

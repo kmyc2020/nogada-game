@@ -5,6 +5,7 @@
  */
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
+import { initMarket } from './market';
 
 export const SAVE_VERSION = 1;
 
@@ -124,7 +125,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     bank: { deposit: 0 },
     today: { earned: 0, spent: 0 },
     lastReport: null,
-    market: {},
+    market: initMarket(data, seed),
     jobs: { active: null, mastery: {} },
     flags: {},
     stats: {},

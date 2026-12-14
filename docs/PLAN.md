@@ -551,6 +551,8 @@ nogada-game/
 │  │  ├─ reducer.ts         # 액션 → 새 상태 + 이벤트
 │  │  ├─ rng.ts             # 시드 기반 파생 난수
 │  │  ├─ time.ts            # 활동 시간·일일 정산
+│  │  ├─ calendar.ts        # 계절·장날 달력
+│  │  ├─ settlement.ts      # 정산 단계 목록(순서)
 │  │  ├─ market.ts          # 시세·포화·신선도
 │  │  ├─ bank.ts            # 예금 (대출은 M3)
 │  │  ├─ progression.ts     # 등급·해금·능력치 계산
@@ -829,7 +831,7 @@ interface MinigameHandle<Result> {
 - [x] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
 - [x] **M1-05 코어 상태·액션·난수** — GameState와 초기 상태, reducer(immer), 파생 난수, 조건·효과 DSL 평가기, selector(순자산·능력치·해금). 완료: 단위 테스트.
 - [x] **M1-06 시간과 일일 정산** — 활동 시간과 행동별 소모, 잠자기, 정산 파이프라인(M1 범위: 신선도·이자·시세), 정산 리포트 이벤트. 완료: 정산 순서와 결정론(같은 시드 → 같은 결과) 테스트.
-- [ ] **M1-07 시세 모델** — 기준가·장날·평균 회귀 변동·판매 포화(적분 수입)·포화 회복, 7일 기록. 완료: 공식 단위 테스트, 대량 판매 시 수입 체감 확인.
+- [x] **M1-07 시세 모델** — 기준가·장날·평균 회귀 변동·판매 포화(적분 수입)·포화 회복, 7일 기록. 완료: 공식 단위 테스트, 대량 판매 시 수입 체감 확인.
 - [ ] **M1-08 은행(자유예금)** — 입출금, 구간별 이자, 등급별 한도. 완료: 단위 테스트.
 - [ ] **M1-09 저장** — 자동 저장(키 접두어, 백업 3개, visibilitychange·pagehide), 저장 버전·마이그레이션 틀, 내보내기/불러오기(fflate + base64url + CRC32, 텍스트·파일·공유), 손상 처리, `navigator.storage.persist()` 요청. 완료: 왕복·손상·마이그레이션 테스트.
 - [ ] **M1-10 UI 골격과 반응형 레이아웃** — 상태줄, 모바일 하단 탭 / PC 사이드 메뉴, 해시 라우팅, 화면 틀(일터·장터·재산·마을·더보기), safe-area·`100dvh`. 완료: 6개 해상도 넘침 검사 통과.
@@ -998,3 +1000,4 @@ interface MinigameHandle<Result> {
 | 2026-12-14 | M1-04: 달력·시작 상태를 담는 `game.json` 추가, 능력치 ID의 camelCase 허용, 데이터 폴더에 `validate.ts`·`raw.ts` 추가. 낚시 데이터는 `catches[].weightNear/weightFar`(던진 거리별 가중치)·`power` 구조로 정함 |
 | 2026-12-14 | M1-05: 순자산 계수(재고 평가 비율 0.8·도구 장부가 비율 0.5)를 `game.json` `netWorth`로 데이터화. 난수 정규분포는 엔진 간 결정론을 위해 log·cos 대신 균등 12개 합(Irwin–Hall)으로 근사. core 순수성(금지 API)을 `scripts/core-purity.test.ts`가 자동 검사 |
 | 2026-12-14 | M1-06: GameState에 `today`(하루 수입·지출 누계)와 `lastReport`(최근 정산 리포트) 추가(저장 기능 전이라 마이그레이션 불필요). 정산은 번호 붙은 단계 목록(`SETTLE_STEPS`)으로 구성하고 M1-07·M1-08이 시세·이자 단계를 끼워 넣는다. 진행 중인 판이 있으면 잠자기 거부 |
+| 2026-12-14 | M1-07: 새 게임의 첫 시세 변동값은 정상 분포에서 시드로 뽑음(첫날부터 시세가 다름). 시세 기록은 그날 화면에 보인 값(장날 배율 포함). 모듈 순환을 피하려고 달력(`calendar.ts`)과 정산 단계 목록(`settlement.ts`)을 분리 |

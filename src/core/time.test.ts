@@ -1,21 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { reduce } from './reducer';
-import { createInitialState, type GameState } from './state';
 import {
-  canSpendHours,
   dayInSeason,
   daysUntilMarketDay,
-  earn,
   isMarketDay,
   seasonIndex,
   seasonOf,
-  settleDay,
-  spend,
-  spendHours,
   yearOf,
-  type SettleStep,
-} from './time';
+} from './calendar';
+import { reduce } from './reducer';
+import { createInitialState, type GameState } from './state';
+import { SETTLE_STEPS } from './settlement';
+import { canSpendHours, earn, settleDay, spend, spendHours, type SettleStep } from './time';
 
 const data = getGameData();
 const fresh = (seed = 't') => createInitialState(data, { seed, now: 0 });
@@ -127,10 +123,10 @@ describe('잠자기와 일일 정산', () => {
       { itemId: 'junk.driftwood', qty: 1, age: 0, quality: 0 },
       { itemId: 'fish.goby', qty: 1, age: 1, quality: 0 },
     ];
-    settleDay(s, data); // 망둥어 1 → 2일
+    settleDay(s, data, SETTLE_STEPS); // 망둥어 1 → 2일
     // 같은 2일짜리가 따로 들어온 상황(예: 이후 작업의 다른 경로)
     s.inventory.push({ itemId: 'fish.goby', qty: 2, age: 2, quality: 0 });
-    settleDay(s, data);
+    settleDay(s, data, SETTLE_STEPS);
     expect(s.inventory.filter((l) => l.itemId === 'fish.goby')).toEqual([
       { itemId: 'fish.goby', qty: 3, age: 3, quality: 0 },
     ]);

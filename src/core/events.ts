@@ -14,12 +14,26 @@ export type RejectReason =
   | 'locked'
   | 'invalid-amount'
   | 'job-in-progress'
-  | 'no-active-job';
+  | 'no-active-job'
+  | 'unknown-item'
+  | 'not-enough-items'
+  | 'spoiled';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
-  | { type: 'day/settled'; report: DayReport };
+  | { type: 'day/settled'; report: DayReport }
+  | {
+      type: 'market/sold';
+      regionId: string;
+      itemId: string;
+      age: number;
+      quality: number;
+      qty: number;
+      /** 실제로 받은 돈(수수료 뺀 값) */
+      revenue: number;
+      fee: number;
+    };
 
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */
 export function isLoggable(event: GameEvent): boolean {

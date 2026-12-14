@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getGameData, loadGameData } from '../data';
 import { rawGameData } from '../data/raw';
 import type { RawGameData } from '../data/schema';
+import { referencePrice } from './market';
 import {
   activeEffects,
   computeStats,
@@ -123,7 +124,8 @@ describe('순자산', () => {
       s.inventory.push({ itemId: 'fish.goby', qty: 5, age: 9, quality: 0 }); // 상함
     });
     const ratio = data.game.netWorth.inventoryRatio;
-    expect(inventoryValue(s, data)).toBe(Math.floor(30 * ratio * 10 + 30 * 0.7 * ratio * 10));
+    const p = referencePrice(s, data, s.player.regionId, 'fish.mackerel');
+    expect(inventoryValue(s, data)).toBe(Math.floor(p * ratio * 10 + p * 0.7 * ratio * 10));
     expect(toolBookValue(s, data)).toBe(1200 * data.game.netWorth.toolBookValueRatio);
     expect(netWorth(s, data)).toBe(1000 + 500 + inventoryValue(s, data) + toolBookValue(s, data));
     expect(itemCount(s, 'fish.mackerel')).toBe(20);

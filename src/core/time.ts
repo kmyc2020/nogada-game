@@ -5,45 +5,9 @@
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
+import { isMarketDay, seasonOf } from './calendar';
 import { deriveRng, type Rng } from './rng';
 import type { DayReport, GameState } from './state';
-
-// ── 달력 ───────────────────────────────────────────────────
-
-/** 0부터 시작하는 계절 순번(해가 바뀌면 다시 0) */
-export function seasonIndex(data: GameData, day: number): number {
-  const { seasonLength, seasons } = data.game.calendar;
-  return Math.floor((day - 1) / seasonLength) % seasons.length;
-}
-
-export function seasonOf(data: GameData, day: number) {
-  const season = data.game.calendar.seasons[seasonIndex(data, day)];
-  if (!season) throw new Error('계절 데이터가 없습니다');
-  return season;
-}
-
-/** 계절 안에서 몇째 날인지(1부터) */
-export function dayInSeason(data: GameData, day: number): number {
-  return ((day - 1) % data.game.calendar.seasonLength) + 1;
-}
-
-/** 몇 번째 해인지(1부터) */
-export function yearOf(data: GameData, day: number): number {
-  const { seasonLength, seasons } = data.game.calendar;
-  return Math.floor((day - 1) / (seasonLength * seasons.length)) + 1;
-}
-
-export function isMarketDay(data: GameData, day: number): boolean {
-  const { interval, firstDay } = data.market.marketDay;
-  return day >= firstDay && (day - firstDay) % interval === 0;
-}
-
-/** 다음 장날까지 남은 일수(오늘이 장날이면 0) */
-export function daysUntilMarketDay(data: GameData, day: number): number {
-  const { interval, firstDay } = data.market.marketDay;
-  if (day <= firstDay) return firstDay - day;
-  return (interval - ((day - firstDay) % interval)) % interval;
-}
 
 // ── 활동 시간 ──────────────────────────────────────────────
 
@@ -97,7 +61,7 @@ export interface SettleStep {
 }
 
 /** 4. 신선도 감소·부패: 경과 일수를 하루 늘리고, 상한 물건은 버린다 */
-const ageInventory: SettleStep = {
+export const freshnessStep: SettleStep = {
   order: 4,
   name: '신선도',
   run(draft, { data, report }) {
@@ -126,17 +90,11 @@ const ageInventory: SettleStep = {
   },
 };
 
-/**
- * 정산 순서 (PLAN §4.2). 번호 순서대로 실행한다.
- * 1 가게 자동 판매(M3) · 2 일꾼 생산(M4) · 3 작물 성장(M3) · 4 신선도 · 5 이자(M1-08)
- * 6 임대료·임금(M3~) · 7 시세 갱신(M1-07) · 8 날씨·소문(M2) · 9 의뢰(M2) · 10 리포트
- */
-export const SETTLE_STEPS: readonly SettleStep[] = [ageInventory];
-
+/** 정산 단계를 번호 순으로 실행하고 다음 날로 넘어간다. 기본 단계 목록은 settlement.ts */
 export function settleDay(
   draft: GameState,
   data: GameData,
-  steps: readonly SettleStep[] = SETTLE_STEPS,
+  steps: readonly SettleStep[],
 ): GameEvent[] {
   const day = draft.clock.day;
   const report: DayReport = {

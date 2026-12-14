@@ -8,7 +8,10 @@ import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
-import { settleDay } from './time';
+import { removeFromInventory } from './inventory';
+import { addSalePressure, isSpoiled, quoteSale } from './market';
+import { SETTLE_STEPS } from './settlement';
+import { earn, settleDay } from './time';
 
 export interface ReduceResult {
   state: GameState;
@@ -50,7 +53,38 @@ const handlers: HandlerTable = {
   },
   'day/sleep': (draft, _action, ctx) => {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
-    for (const event of settleDay(draft, ctx.data)) ctx.emit(event);
+    for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
+  },
+  'market/sell': (draft, action, ctx) => {
+    const { data } = ctx;
+    const { itemId, age } = action;
+    const quality = action.quality ?? 0;
+    if (!data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (!Number.isInteger(action.qty) || action.qty <= 0) return ctx.reject('invalid-amount');
+    if (isSpoiled(data, itemId, age)) return ctx.reject('spoiled');
+    const regionId = draft.player.regionId;
+    const quote = quoteSale(ctx.before, data, itemId, age, action.qty, regionId);
+    const removed = removeFromInventory(
+      draft.inventory,
+      itemId,
+      action.qty,
+      (lot) => lot.age === age && lot.quality === quality,
+    );
+    if (!removed) return ctx.reject('not-enough-items');
+    addSalePressure(draft, data, regionId, itemId, action.qty);
+    earn(draft, quote.net);
+    draft.stats['income.market'] = (draft.stats['income.market'] ?? 0) + quote.net;
+    draft.stats['sold.units'] = (draft.stats['sold.units'] ?? 0) + action.qty;
+    ctx.emit({
+      type: 'market/sold',
+      regionId,
+      itemId,
+      age,
+      quality,
+      qty: action.qty,
+      revenue: quote.net,
+      fee: quote.fee,
+    });
   },
 };
 
