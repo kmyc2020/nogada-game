@@ -28,6 +28,24 @@ export interface MarketCell {
   history: number[];
 }
 
+/** 하루 정산 결과. 정산 리포트 화면이 보여 준다 */
+export interface DayReport {
+  /** 끝난 날 */
+  day: number;
+  /** 그날 번 돈·쓴 돈(냥) */
+  earned: number;
+  spent: number;
+  /** 정산 때 상해서 버린 물건 */
+  spoiled: { itemId: string; qty: number }[];
+  /** 예금 이자(냥) — M1-08 */
+  interest: number;
+  /** 정산 뒤 현금·예금 */
+  money: number;
+  deposit: number;
+  /** 다음 날 정보 */
+  next: { day: number; seasonId: string; isMarketDay: boolean };
+}
+
 export interface ActiveJob {
   jobId: string;
   zoneId: string;
@@ -63,6 +81,10 @@ export interface GameState {
     equipped: Record<string, string>;
   };
   bank: { deposit: number };
+  /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
+  today: { earned: number; spent: number };
+  /** 가장 최근 정산 리포트(첫날에는 null) */
+  lastReport: DayReport | null;
   /** 지역 ID → 물건 ID → 시세 상태 */
   market: Record<string, Record<string, MarketCell>>;
   jobs: {
@@ -100,6 +122,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     inventory: [],
     tools: { owned: [...start.tools], equipped },
     bank: { deposit: 0 },
+    today: { earned: 0, spent: 0 },
+    lastReport: null,
     market: {},
     jobs: { active: null, mastery: {} },
     flags: {},

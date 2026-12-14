@@ -3,6 +3,8 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
+import type { DayReport } from './state';
+
 /** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
 export type RejectReason =
   | 'unknown-tool'
@@ -16,7 +18,8 @@ export type RejectReason =
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
-  | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null };
+  | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
+  | { type: 'day/settled'; report: DayReport };
 
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */
 export function isLoggable(event: GameEvent): boolean {

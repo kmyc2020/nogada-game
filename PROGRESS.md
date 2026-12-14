@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-06 시간과 일일 정산 (2026-12-14): `core/time.ts` — 달력(계절·해·장날·다음 장날까지), 활동 시간(`canSpendHours`·`spendHours`), 돈 흐름 기록(`earn`·`spend` → `today` 누계), 정산 파이프라인(`SETTLE_STEPS`, 번호 순 실행, 단계별 파생 난수 `ctx.rng(용도, 키)`), 신선도 단계(나이 증가·부패 폐기·묶음 병합), 리포트(`lastReport`, `day/settled` 이벤트). `day/sleep` 액션(진행 중인 판이 있으면 거부)
 - M1-05 코어 상태·액션·난수 (2026-12-14): `src/core/` — `state.ts`(GameState·초기 상태·SAVE_VERSION 1), `actions.ts`·`events.ts`(현재 `tool/equip`만; 작업마다 추가), `reducer.ts`(immer, 처리기 표, `return ctx.reject(사유)`로 거부 → 상태 불변 + `action/rejected` 이벤트, 로그 상한 100), `rng.ts`(cyrb128 + sfc32 파생 난수, `deriveRng(시드, 용도, 일, 시, 키)`), `dsl.ts`(조건·효과 평가), `progression.ts`(등급·능력치·해금), `selectors.ts`(순자산·재고 평가·남은 시간), `inventory.ts`, `market.ts`(신선도·기준 시세만; 나머지는 M1-07). core 순수성 자동 검사 추가
 - M1-04 데이터 스키마와 검증 (2026-12-14): `src/data/` JSON 9개(game·items·regions·grades·tools·stats·market·bank·jobs/fishing, M1 초기 콘텐츠 표 반영), zod 스키마(`schema.ts`, 조건·효과 DSL 포함), 교차참조 검증(`validate.ts`: 없는 ID·중복·접두어·deprecated 참조·등급 순서/순환·코어 필수 능력치 `core/statIds.ts`·구간·이율 구간 등), 로더(`index.ts` `getGameData()`), `npm run validate:data`(tsx)를 check에 포함, `docs/DATA.md`. 일부러 틀린 데이터 28종이 걸리는 테스트 + 새 어종 추가가 코드 수정 없이 반영되는 테스트
 - M1-03 배포 파이프라인 (2026-12-14): `.github/workflows/deploy.yml`(main push 시 check → E2E → Pages 배포, 문서만 바뀌면 생략, 수동 실행 가능). 첫 화면 하단에 `v버전 · 커밋 해시 · 빌드 시각` 표시(Vite define). Actions 첫 실행 성공(약 70초, 커밋 5a6ad67). 배포 주소 https://kmyc2020.github.io/nogada-game/ — 사용자 PC·폰 확인 대기(B-4)
@@ -29,8 +30,8 @@
 -->
 
 ## 다음 할 일
-1. M1-06 시간과 일일 정산 (`core/time.ts`: 시간 소모, `day/sleep` 액션, 정산 파이프라인 — M1 범위는 신선도·이자·시세, 정산 리포트 이벤트)
-2. M1-07 시세 모델
+1. M1-07 시세 모델 (`core/market.ts`: 시세 초기화·평균 회귀 변동·장날·판매 포화 적분 수입·포화 회복·7일 기록, `market/sell` 액션, `SETTLE_STEPS`에 order 7 단계 추가)
+2. M1-08 은행(자유예금) (order 5 이자 단계)
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -67,3 +68,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-03] 배포 파이프라인 완료: workflow push 정상(R7 해소), Actions 실행 성공 → Pages 배포. 사용자 화면 확인 요청(B-4). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-04] 데이터 스키마와 검증 완료: zod·tsx 추가, `npm run check` 통과(단위 테스트 47개). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-05] 코어 상태·액션·난수 완료: immer 추가, `npm run check` 통과(단위 테스트 104개). 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-06] 시간과 일일 정산 완료: `npm run check` 통과(단위 테스트 117개). 브랜치 claude/gallant-maxwell-svzv1u → main

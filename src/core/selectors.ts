@@ -39,7 +39,4 @@ export function itemCount(state: GameState, itemId: string): number {
   return n;
 }
 
-/** 하루에 남은 활동 시간(시) */
-export function hoursLeft(state: GameState, data: GameData): number {
-  return Math.max(0, data.game.calendar.dayEndHour - state.clock.hour);
-}
+export { hoursLeftOf as hoursLeft } from './time';

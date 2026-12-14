@@ -8,6 +8,7 @@ import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
+import { settleDay } from './time';
 
 export interface ReduceResult {
   state: GameState;
@@ -46,6 +47,10 @@ const handlers: HandlerTable = {
       toolId: tool.id,
       previousToolId: previous,
     });
+  },
+  'day/sleep': (draft, _action, ctx) => {
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    for (const event of settleDay(draft, ctx.data)) ctx.emit(event);
   },
 };
 
