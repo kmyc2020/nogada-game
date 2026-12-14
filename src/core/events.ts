@@ -3,6 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
+import type { Unlocks } from './progression';
 import type { DayReport } from './state';
 
 /** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
@@ -23,11 +24,23 @@ export type RejectReason =
   | 'unknown-job'
   | 'unknown-zone'
   | 'no-tool'
-  | 'invalid-result';
+  | 'invalid-result'
+  | 'already-owned'
+  | 'max-grade'
+  | 'requirements-not-met';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
+  | { type: 'tool/bought'; toolId: string; price: number }
+  | {
+      type: 'grade/promoted';
+      fromGradeId: string;
+      gradeId: string;
+      fee: number;
+      /** 이번 승급으로 새로 열린 것 */
+      unlocks: Unlocks;
+    }
   | { type: 'day/settled'; report: DayReport }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }

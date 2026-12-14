@@ -9,6 +9,8 @@ export interface NogadaTestApi {
   getState: GameStore['getState'];
   /** 대기 중인 자동 저장을 바로 쓴다 */
   flush: GameStore['flush'];
+  /** 상태를 통째로 바꾼다(돈·등급 준비용. 화면은 새 상태로 다시 그린다) */
+  replaceState: GameStore['replaceState'];
   minigame: {
     /** 진행 중인 미니게임 ID(없으면 null) */
     active(): string | null;
@@ -55,6 +57,7 @@ export function installTestHooks(game: GameStore): () => void {
     dispatch: game.dispatch,
     getState: game.getState,
     flush: game.flush,
+    replaceState: game.replaceState,
     minigame: {
       active: () => activeMinigame?.id ?? null,
       finish(result) {

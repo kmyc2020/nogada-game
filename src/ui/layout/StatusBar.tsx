@@ -41,7 +41,7 @@ export function StatusBar() {
         <span class="statusbar__money" data-testid="status-money" aria-label={text.status.money}>
           💰 {formatMoney(v.money)}
         </span>
-        <span class="badge" aria-label={text.status.grade}>
+        <span class="badge" aria-label={text.status.grade} data-testid="status-grade">
           🎖️ {v.grade}
         </span>
       </div>

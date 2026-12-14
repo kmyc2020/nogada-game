@@ -56,3 +56,92 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
 export function isUnlocked(state: GameState, data: GameData, condition: Condition): boolean {
   return evaluateCondition(condition, conditionContext(state, data));
 }
+
+// ── 승급 심사 ──────────────────────────────────────────────
+
+/** 조건 한 줄의 진행도(화면 표시용). 수치 조건은 current/target, 나머지는 충족 여부만 */
+export type ConditionProgress =
+  | { kind: 'netWorth' | 'money'; current: number; target: number; met: boolean }
+  | { kind: 'stat'; statId: string; current: number; target: number; met: boolean }
+  | { kind: 'grade'; gradeId: string; met: boolean }
+  | { kind: 'flag'; flagId: string; met: boolean }
+  | { kind: 'other'; met: boolean };
+
+/** 조건을 줄 단위로 펼친다. 최상위 all은 풀어서 각 조건을 한 줄씩, any·not은 한 줄로 */
+export function conditionProgress(
+  state: GameState,
+  data: GameData,
+  condition: Condition | undefined,
+): ConditionProgress[] {
+  if (!condition) return [];
+  const ctx = conditionContext(state, data);
+  const lines: ConditionProgress[] = [];
+  const visit = (c: Condition) => {
+    const met = evaluateCondition(c, ctx);
+    if ('all' in c) for (const child of c.all) visit(child);
+    else if ('netWorth' in c)
+      lines.push({ kind: 'netWorth', current: ctx.netWorth(), target: c.netWorth, met });
+    else if ('money' in c)
+      lines.push({ kind: 'money', current: ctx.money(), target: c.money, met });
+    else if ('stat' in c)
+      lines.push({ kind: 'stat', statId: c.stat, current: ctx.stat(c.stat), target: c.min, met });
+    else if ('grade' in c) lines.push({ kind: 'grade', gradeId: c.grade, met });
+    else if ('flag' in c) lines.push({ kind: 'flag', flagId: c.flag, met });
+    else lines.push({ kind: 'other', met });
+  };
+  visit(condition);
+  return lines;
+}
+
+export type PromotionBlock = 'max-grade' | 'requirements-not-met' | 'not-enough-money';
+
+/** 다음 등급 심사를 받을 수 있는지. 조건을 먼저 보고, 그다음 심사비를 본다 */
+export function promotionBlock(state: GameState, data: GameData): PromotionBlock | null {
+  const next = nextGrade(state, data);
+  if (!next) return 'max-grade';
+  if (next.requires && !isUnlocked(state, data, next.requires)) return 'requirements-not-met';
+  if (state.player.money < next.fee) return 'not-enough-money';
+  return null;
+}
+
+// ── 해금 비교 ──────────────────────────────────────────────
+
+/** 두 상태 사이에 새로 열린 것들(승급 알림용) */
+export interface Unlocks {
+  regions: string[];
+  jobs: string[];
+  zones: string[];
+  tools: string[];
+  bank: boolean;
+  /** 값이 바뀐 능력치 */
+  stats: { statId: string; from: number; to: number }[];
+}
+
+export function unlocksBetween(before: GameState, after: GameState, data: GameData): Unlocks {
+  const opened = (
+    list: readonly { id: string; unlock: Condition; deprecated?: boolean | undefined }[],
+  ) =>
+    list
+      .filter(
+        (x) =>
+          !x.deprecated && !isUnlocked(before, data, x.unlock) && isUnlocked(after, data, x.unlock),
+      )
+      .map((x) => x.id);
+  const from = computeStats(before, data);
+  const to = computeStats(after, data);
+  const stats: Unlocks['stats'] = [];
+  for (const s of data.stats) {
+    const a = from[s.id] ?? s.default;
+    const b = to[s.id] ?? s.default;
+    if (a !== b) stats.push({ statId: s.id, from: a, to: b });
+  }
+  const bankCondition = data.bank.deposit.unlock;
+  return {
+    regions: opened(data.regions),
+    jobs: opened(Object.values(data.jobById)),
+    zones: opened(Object.values(data.zoneById)),
+    tools: opened(data.tools),
+    bank: !isUnlocked(before, data, bankCondition) && isUnlocked(after, data, bankCondition),
+    stats,
+  };
+}

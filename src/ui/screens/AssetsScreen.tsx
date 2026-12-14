@@ -1,0 +1,92 @@
+import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
+import { jsonEqual, useGame } from '../../store/useGame';
+import { formatMoney } from '../format';
+import { hrefOf } from '../router';
+import { text } from '../text.ko';
+import { ScreenFrame } from './Screens';
+
+const t = text.assets;
+
+const sumStats = (stats: Record<string, number>, prefix: string) =>
+  Object.entries(stats)
+    .filter(([k]) => k.startsWith(prefix))
+    .reduce((n, [, v]) => n + v, 0);
+
+/** 재산: 순자산 내역, 가진 도구, 기록 */
+export function AssetsScreen() {
+  const v = useGame(
+    (s, d) => ({
+      cash: s.player.money,
+      deposit: s.bank.deposit,
+      inventory: inventoryValue(s, d),
+      tools: toolBookValue(s, d),
+      total: netWorth(s, d),
+      owned: s.tools.owned.map((id) => ({
+        id,
+        label: `${d.toolById[id]?.emoji ?? ''} ${d.toolById[id]?.name ?? id}`.trim(),
+        equipped: Object.values(s.tools.equipped).includes(id),
+      })),
+      rounds: sumStats(s.stats, 'rounds.'),
+      caught: sumStats(s.stats, 'caught.'),
+      marketIncome: s.stats['income.market'] ?? 0,
+      interest: s.stats['income.interest'] ?? 0,
+    }),
+    jsonEqual,
+  );
+
+  return (
+    <ScreenFrame route="assets">
+      <section class="card stack" data-testid="net-worth">
+        <h2 class="card__title">{t.netWorthTitle}</h2>
+        <dl class="kv">
+          <dt>{t.cash}</dt>
+          <dd>{formatMoney(v.cash)}</dd>
+          <dt>{t.deposit}</dt>
+          <dd>{formatMoney(v.deposit)}</dd>
+          <dt>{t.inventory}</dt>
+          <dd>{formatMoney(v.inventory)}</dd>
+          <dt>{t.tools}</dt>
+          <dd>{formatMoney(v.tools)}</dd>
+          <dt>
+            <strong>{t.total}</strong>
+          </dt>
+          <dd>
+            <strong data-testid="net-worth-total">{formatMoney(v.total)}</strong>
+          </dd>
+        </dl>
+        <p class="muted">{t.netWorthHelp}</p>
+        <div class="button-row">
+          <a class="button" href={hrefOf('town')}>
+            {t.toTown}
+          </a>
+        </div>
+      </section>
+
+      <section class="card stack">
+        <h2 class="card__title">{t.toolsTitle}</h2>
+        <ul class="plain-list">
+          {v.owned.map((tool) => (
+            <li key={tool.id} class="row">
+              <span>{tool.label}</span>
+              {tool.equipped && <span class="badge badge--accent">{t.equipped}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="card stack">
+        <h2 class="card__title">{t.recordsTitle}</h2>
+        <dl class="kv">
+          <dt>{t.rounds}</dt>
+          <dd>{v.rounds}</dd>
+          <dt>{t.caught}</dt>
+          <dd>{v.caught}</dd>
+          <dt>{t.marketIncome}</dt>
+          <dd>{formatMoney(v.marketIncome)}</dd>
+          <dt>{t.interest}</dt>
+          <dd>{formatMoney(v.interest)}</dd>
+        </dl>
+      </section>
+    </ScreenFrame>
+  );
+}

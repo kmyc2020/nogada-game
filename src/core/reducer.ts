@@ -11,10 +11,10 @@ import { LOG_LIMIT, type GameState } from './state';
 import { depositCap, isBankUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { checkFishingResult, fishingPlanFor, fishingRewards } from './jobs/fishing';
-import { isUnlocked } from './progression';
+import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
 import { addSalePressure, isSpoiled, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
-import { canSpendHours, earn, settleDay, spendHours } from './time';
+import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 
 export interface ReduceResult {
   state: GameState;
@@ -54,6 +54,47 @@ const handlers: HandlerTable = {
       slotId: tool.slot,
       toolId: tool.id,
       previousToolId: previous,
+    });
+  },
+  'tool/buy': (draft, { toolId, equip }, ctx) => {
+    const { data, before } = ctx;
+    const tool = data.toolById[toolId];
+    if (!tool) return ctx.reject('unknown-tool');
+    if (draft.tools.owned.includes(tool.id)) return ctx.reject('already-owned');
+    if (tool.deprecated || !isUnlocked(before, data, tool.unlock)) return ctx.reject('locked');
+    if (draft.player.money < tool.price) return ctx.reject('not-enough-money');
+    if (equip && draft.jobs.active) return ctx.reject('job-in-progress');
+    spend(draft, tool.price);
+    draft.tools.owned.push(tool.id);
+    draft.stats['spent.tools'] = (draft.stats['spent.tools'] ?? 0) + tool.price;
+    ctx.emit({ type: 'tool/bought', toolId: tool.id, price: tool.price });
+    if (equip) {
+      const previous = draft.tools.equipped[tool.slot] ?? null;
+      draft.tools.equipped[tool.slot] = tool.id;
+      ctx.emit({
+        type: 'tool/equipped',
+        slotId: tool.slot,
+        toolId: tool.id,
+        previousToolId: previous,
+      });
+    }
+  },
+  'grade/promote': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = promotionBlock(before, data);
+    if (block) return ctx.reject(block);
+    const next = nextGrade(before, data)!;
+    spend(draft, next.fee);
+    draft.stats['spent.fees'] = (draft.stats['spent.fees'] ?? 0) + next.fee;
+    const fromGradeId = draft.player.gradeId;
+    draft.player.gradeId = next.id;
+    const after = { ...before, player: { ...before.player, gradeId: next.id } };
+    ctx.emit({
+      type: 'grade/promoted',
+      fromGradeId,
+      gradeId: next.id,
+      fee: next.fee,
+      unlocks: unlocksBetween(before, after, data),
     });
   },
   'day/sleep': (draft, _action, ctx) => {

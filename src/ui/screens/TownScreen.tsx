@@ -1,0 +1,445 @@
+import { useState } from 'preact/hooks';
+import { dailyInterest, depositCap, depositRoom, isBankUnlocked } from '../../core/bank';
+import type { GameEvent } from '../../core/events';
+import {
+  conditionProgress,
+  currentGrade,
+  isUnlocked,
+  nextGrade,
+  promotionBlock,
+  unlocksBetween,
+  type ConditionProgress,
+  type Unlocks,
+} from '../../core/progression';
+import type { GameState } from '../../core/state';
+import type { Condition, Effect, GameData, ToolDef } from '../../data';
+import { useGame, useGameContext } from '../../store/useGame';
+import { formatKoreanNumber, formatMoney } from '../format';
+import { text } from '../text.ko';
+import { ScreenFrame } from './Screens';
+
+const t = text.town;
+
+type Notice = { message: string; lines?: string[]; celebrate?: boolean };
+
+/** 마을: 등급 심사, 도구점, 은행(자유예금) */
+export function TownScreen() {
+  const { data } = useGameContext();
+  const state = useGame((s) => s);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  /** 거부면 문구를 보여 주고 true */
+  const rejected = (events: GameEvent[]) => {
+    const r = events.find((e) => e.type === 'action/rejected');
+    if (r) setNotice({ message: text.reject[r.reason] });
+    return !!r;
+  };
+
+  return (
+    <ScreenFrame route="town">
+      {notice && (
+        <div
+          class={`notice${notice.celebrate ? ' notice--celebrate' : ''}`}
+          role="status"
+          data-testid="town-notice"
+        >
+          <p>{notice.celebrate ? <strong>{notice.message}</strong> : notice.message}</p>
+          {notice.lines && notice.lines.length > 0 && (
+            <ul class="plain-list" data-testid="unlock-list">
+              {notice.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <GradeCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+    </ScreenFrame>
+  );
+}
+
+interface CardProps {
+  state: GameState;
+  data: GameData;
+  rejected(events: GameEvent[]): boolean;
+  onNotice(notice: Notice | null): void;
+}
+
+// ── 등급 심사 ──────────────────────────────────────────────
+
+function GradeCard({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const grade = currentGrade(state, data);
+  const next = nextGrade(state, data);
+  const block = promotionBlock(state, data);
+
+  const promote = () => {
+    const events = game.dispatch({ type: 'grade/promote' });
+    if (rejected(events)) return;
+    const done = events.find((e) => e.type === 'grade/promoted');
+    if (done?.type !== 'grade/promoted') return;
+    onNotice({
+      message: t.promoted(data.gradeById[done.gradeId]?.name ?? done.gradeId),
+      lines: describeUnlocks(done.unlocks, data),
+      celebrate: true,
+    });
+  };
+
+  return (
+    <section class="card stack" data-testid="grade-card">
+      <h2 class="card__title">{t.gradeTitle}</h2>
+      <dl class="kv">
+        <dt>{t.gradeNow}</dt>
+        <dd data-testid="grade-now">{grade.name}</dd>
+        {next && (
+          <>
+            <dt>{t.gradeNext}</dt>
+            <dd data-testid="grade-next">{next.name}</dd>
+          </>
+        )}
+      </dl>
+      {!next ? (
+        <p class="muted">{t.gradeTop}</p>
+      ) : (
+        <>
+          <h3 class="section-title">{t.requirements}</h3>
+          <ConditionLines lines={conditionProgress(state, data, next.requires)} data={data} />
+          <dl class="kv">
+            <dt>{t.fee}</dt>
+            <dd>{formatMoney(next.fee)}</dd>
+          </dl>
+          <p class="muted">{t.feeHelp}</p>
+          <NextUnlocks state={state} data={data} nextGradeId={next.id} />
+          {block && block !== 'max-grade' && (
+            <p class="muted" data-testid="promote-blocked">
+              {t.blocked[block]}
+            </p>
+          )}
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={block !== null}
+              onClick={promote}
+              data-testid="promote"
+            >
+              {t.promote(formatMoney(next.fee))}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ConditionLines({ lines, data }: { lines: ConditionProgress[]; data: GameData }) {
+  if (lines.length === 0) return <p class="muted">{t.noRequirements}</p>;
+  return (
+    <ul class="plain-list stack" data-testid="requirements">
+      {lines.map((line, i) => (
+        <li key={i} class="progress-line">
+          {'current' in line ? (
+            <>
+              <div class="row row--wrap">
+                <span>{conditionLabel(line, data)}</span>
+                <span class={line.met ? 'accent' : 'muted'}>
+                  {t.progress(formatAmount(line), formatTarget(line))}
+                </span>
+              </div>
+              <progress
+                class="progress"
+                max={line.target}
+                value={Math.max(0, Math.min(line.current, line.target))}
+                aria-label={conditionLabel(line, data)}
+              />
+            </>
+          ) : (
+            <div class="row row--wrap">
+              <span>{conditionLabel(line, data)}</span>
+              <span class={line.met ? 'accent' : 'muted'}>{line.met ? t.met : '—'}</span>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function conditionLabel(line: ConditionProgress, data: GameData): string {
+  switch (line.kind) {
+    case 'netWorth':
+      return t.netWorth;
+    case 'money':
+      return t.money;
+    case 'stat':
+      return data.statById[line.statId]?.name ?? line.statId;
+    case 'grade':
+      return t.gradeAtLeast(data.gradeById[line.gradeId]?.name ?? line.gradeId);
+    case 'flag':
+      return t.flag;
+    default:
+      return t.other;
+  }
+}
+
+const isMoneyLine = (line: ConditionProgress) => line.kind === 'netWorth' || line.kind === 'money';
+const formatAmount = (line: ConditionProgress) =>
+  'current' in line
+    ? isMoneyLine(line)
+      ? formatKoreanNumber(Math.floor(line.current))
+      : formatStat(line.current)
+    : '';
+const formatTarget = (line: ConditionProgress) =>
+  'target' in line ? (isMoneyLine(line) ? formatMoney(line.target) : formatStat(line.target)) : '';
+
+function NextUnlocks({
+  state,
+  data,
+  nextGradeId,
+}: {
+  state: GameState;
+  data: GameData;
+  nextGradeId: string;
+}) {
+  const after: GameState = { ...state, player: { ...state.player, gradeId: nextGradeId } };
+  const lines = describeUnlocks(unlocksBetween(state, after, data), data);
+  if (lines.length === 0) return null;
+  return (
+    <>
+      <h3 class="section-title">{t.opens}</h3>
+      <ul class="plain-list" data-testid="next-unlocks">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** 새로 열린 것 → 알림 문구 줄 */
+export function describeUnlocks(u: Unlocks, data: GameData): string[] {
+  return [
+    ...u.regions.map((id) => t.unlockRegion(data.regionById[id]?.name ?? id)),
+    ...u.jobs.map((id) => t.unlockJob(data.jobById[id]?.name ?? id)),
+    ...u.zones.map((id) => t.unlockZone(data.zoneById[id]?.name ?? id)),
+    ...u.tools.map((id) => t.unlockTool(data.toolById[id]?.name ?? id)),
+    ...(u.bank ? [t.unlockBank] : []),
+    ...u.stats.map(({ statId, from, to }) => {
+      const stat = data.statById[statId];
+      const fmt = stat?.unit === '냥' ? formatMoney : formatStat;
+      return t.unlockStat(stat?.name ?? statId, fmt(from), fmt(to));
+    }),
+  ];
+}
+
+/** 능력치 값: 정수는 그대로, 아니면 소수 둘째 자리까지 */
+function formatStat(value: number): string {
+  return Number.isInteger(value)
+    ? formatKoreanNumber(value)
+    : String(Math.round(value * 100) / 100);
+}
+
+// ── 도구점 ─────────────────────────────────────────────────
+
+function ToolShop({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const buy = (tool: ToolDef) => {
+    const events = game.dispatch({ type: 'tool/buy', toolId: tool.id, equip: true });
+    if (!rejected(events)) onNotice({ message: t.bought(tool.name) });
+  };
+  const equip = (tool: ToolDef) => {
+    const events = game.dispatch({ type: 'tool/equip', toolId: tool.id });
+    if (!rejected(events)) onNotice({ message: t.equippedNotice(tool.name) });
+  };
+
+  return (
+    <section class="stack" data-testid="tool-shop">
+      <h2 class="section-title">{t.shopTitle}</h2>
+      <p class="muted">{t.shopHelp}</p>
+      {data.slots.map((slot) => (
+        <div key={slot.id} class="stack">
+          {data.tools
+            .filter((tool) => tool.slot === slot.id)
+            .filter((tool) => !tool.deprecated || state.tools.owned.includes(tool.id))
+            .sort((a, b) => a.tier - b.tier)
+            .map((tool) => (
+              <ToolRow
+                key={tool.id}
+                tool={tool}
+                state={state}
+                data={data}
+                onBuy={() => buy(tool)}
+                onEquip={() => equip(tool)}
+              />
+            ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function ToolRow({
+  tool,
+  state,
+  data,
+  onBuy,
+  onEquip,
+}: {
+  tool: ToolDef;
+  state: GameState;
+  data: GameData;
+  onBuy(): void;
+  onEquip(): void;
+}) {
+  const owned = state.tools.owned.includes(tool.id);
+  const equipped = state.tools.equipped[tool.slot] === tool.id;
+  const unlocked = isUnlocked(state, data, tool.unlock);
+  const affordable = state.player.money >= tool.price;
+  const busy = !!state.jobs.active;
+  return (
+    <article class="card stack" data-testid={`tool-${tool.id}`}>
+      <div class="row row--wrap">
+        <strong>
+          {tool.emoji} {tool.name}
+        </strong>
+        <span class="muted">{t.tier(tool.tier)}</span>
+      </div>
+      <p class="muted">{effectsLabel(tool.effects, data)}</p>
+      <div class="row row--wrap">
+        <span>{owned ? t.owned : formatMoney(tool.price)}</span>
+        {equipped ? (
+          <span class="badge badge--accent" data-testid="tool-equipped">
+            {t.equipped}
+          </span>
+        ) : owned ? (
+          <button type="button" class="button" disabled={busy} onClick={onEquip}>
+            {t.equip}
+          </button>
+        ) : !unlocked ? (
+          <span class="muted" data-testid="tool-locked">
+            {lockLabel(tool.unlock, data)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            class="button button--primary"
+            disabled={!affordable || busy}
+            onClick={onBuy}
+            data-testid="tool-buy"
+          >
+            {affordable ? t.buy(formatMoney(tool.price)) : t.noMoney}
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function effectsLabel(effects: Effect[], data: GameData): string {
+  if (effects.length === 0) return t.noEffect;
+  return effects
+    .map((e) => {
+      const name = data.statById[e.stat]?.name ?? e.stat;
+      return 'add' in e ? `${name} ${e.add >= 0 ? '+' : ''}${e.add}` : `${name} ×${e.mul}`;
+    })
+    .join(' · ');
+}
+
+function lockLabel(condition: Condition, data: GameData): string {
+  if ('grade' in condition) {
+    const grade = data.gradeById[condition.grade];
+    if (grade) return t.lockedUntil(grade.name);
+  }
+  return t.locked;
+}
+
+// ── 은행 ───────────────────────────────────────────────────
+
+function BankCard({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const [amount, setAmount] = useState(0);
+  if (!isBankUnlocked(state, data)) {
+    return (
+      <section class="card stack" data-testid="bank-card">
+        <h2 class="card__title">{t.bankTitle}</h2>
+        <p class="muted">{t.bankLocked}</p>
+      </section>
+    );
+  }
+  const cap = depositCap(state, data);
+  const deposit = state.bank.deposit;
+  const n = Math.max(0, Math.floor(amount) || 0);
+  const rates = data.bank.deposit.tiers
+    .map((tier) => {
+      const pct = String(Math.round(tier.dailyRate * 1000) / 10);
+      return tier.upTo === null ? t.rateRest(pct) : t.rateUpTo(pct, formatMoney(tier.upTo));
+    })
+    .join(', ');
+
+  const run = (type: 'bank/deposit' | 'bank/withdraw') => {
+    const events = game.dispatch({ type, amount: n });
+    if (rejected(events)) return;
+    onNotice({
+      message: type === 'bank/deposit' ? t.deposited(formatMoney(n)) : t.withdrew(formatMoney(n)),
+    });
+    setAmount(0);
+  };
+
+  return (
+    <section class="card stack" data-testid="bank-card">
+      <h2 class="card__title">{t.bankTitle}</h2>
+      <dl class="kv">
+        <dt>{t.deposit}</dt>
+        <dd data-testid="bank-deposit-balance">{formatMoney(deposit)}</dd>
+        <dt>{t.cap}</dt>
+        <dd data-testid="bank-cap">{formatMoney(cap)}</dd>
+        <dt>{t.tonight}</dt>
+        <dd>{formatMoney(dailyInterest(data, deposit, cap))}</dd>
+      </dl>
+      <p class="muted">{t.rates(rates)}</p>
+      <label class="field" for="bank-amount">
+        <span class="field__label">{t.amount}</span>
+      </label>
+      <div class="stepper">
+        <input
+          id="bank-amount"
+          class="stepper__input stepper__input--wide"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={n}
+          data-testid="bank-amount"
+          onInput={(e) => setAmount(Number(e.currentTarget.value))}
+        />
+        <button type="button" class="button" onClick={() => setAmount(depositRoom(state, data))}>
+          {t.fillDeposit}
+        </button>
+        <button type="button" class="button" onClick={() => setAmount(deposit)}>
+          {t.fillWithdraw}
+        </button>
+      </div>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          disabled={n <= 0}
+          onClick={() => run('bank/deposit')}
+          data-testid="bank-deposit"
+        >
+          {t.depositButton}
+        </button>
+        <button
+          type="button"
+          class="button"
+          disabled={n <= 0}
+          onClick={() => run('bank/withdraw')}
+          data-testid="bank-withdraw"
+        >
+          {t.withdrawButton}
+        </button>
+      </div>
+    </section>
+  );
+}

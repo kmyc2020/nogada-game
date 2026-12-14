@@ -6,6 +6,10 @@ import type { FishingResult } from './jobs/fishing';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
+  /** 도구를 산다. equip이면 사자마자 장착한다(판 도중에는 거부) */
+  | { type: 'tool/buy'; toolId: string; equip?: boolean }
+  /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */
+  | { type: 'grade/promote' }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
   | { type: 'day/sleep' }
   /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */
