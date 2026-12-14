@@ -32,6 +32,11 @@ export const text = {
     assets: { title: '재산', intro: '가진 물건과 예금, 도구를 봅니다.' },
     town: { title: '마을', intro: '은행과 가게, 의뢰가 있는 곳입니다.' },
     more: { title: '더보기', intro: '저장·불러오기와 설정입니다.' },
+    lab: {
+      title: '입력 연습',
+      intro:
+        '미니게임 조작(누르기·떼기·길게 누르기·좌우 끌기)이 이 기기에서 잘 되는지 확인합니다. 보상은 없습니다.',
+    },
     comingSoon: '곧 열립니다.',
   },
 
@@ -61,6 +66,41 @@ export const text = {
   },
 
   buildInfoLabel: '버전',
+
+  /** 미니게임 공통 틀 */
+  minigame: {
+    pause: '일시정지',
+    pausedTitle: '잠시 멈춤',
+    pausedBody: '화면을 벗어나면 자동으로 멈춥니다. 남은 시간은 그대로입니다.',
+    resume: '계속하기',
+    finishNow: '지금 끝내기',
+    stageLabel: '미니게임 화면',
+  },
+
+  lab: {
+    linkTitle: '조작 확인',
+    linkHelp: '미니게임 입력이 이 기기에서 잘 되는지 연습 화면에서 확인할 수 있습니다.',
+    linkButton: '입력 연습 열기',
+    start: '연습 시작',
+    gameTitle: '입력 연습',
+    help: '마우스 왼쪽 버튼 · 화면 터치 · Space로 누르고, 누른 채 좌우로 끌거나 ←·→ 키를 눌러 보세요. Esc는 일시정지.',
+    resultTitle: '지난 연습 결과',
+    labels: {
+      presses: '누름',
+      taps: '탭',
+      longPresses: '길게 누름',
+      drag: '끌기',
+      hint: '누르고, 떼고, 끌어 보세요',
+    },
+    result: {
+      presses: '누름',
+      taps: '탭',
+      longPresses: '길게 누름',
+      cancels: '취소된 누름',
+      dragDistance: '끈 거리',
+      maxHoldMs: '가장 길게 누른 시간(ms)',
+    },
+  },
 
   save: {
     title: '저장',

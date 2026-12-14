@@ -1,0 +1,94 @@
+/**
+ * 미니게임 엔진 공용 타입 (PLAN §7.5)
+ *
+ * 미니게임은 판 계획(Plan)을 받아 플레이하고 성과(Result)만 돌려준다.
+ * 돈·보상 계산과 게임 상태 변경은 하지 않는다(코어가 한다).
+ * 미니게임은 입력 장치 종류를 모른다: 마우스·터치·펜·키보드는 추상 입력(InputFrame)으로 바뀐다.
+ */
+
+/** 논리 해상도(9:16). 판정·물리는 이 좌표계로 계산해 화면 크기와 무관하게 같다. */
+export const LOGICAL_WIDTH = 360;
+export const LOGICAL_HEIGHT = 640;
+
+/** 시각은 모두 '판 시간'(ms, 일시정지 시간 제외, 판 시작 = 0) */
+export type InputEvent =
+  | { type: 'press'; t: number; x: number; y: number }
+  | { type: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
+  | { type: 'tap'; t: number; x: number; y: number }
+  | { type: 'longpress'; t: number; x: number; y: number };
+
+/** 고정 간격 한 번(1/60초)에 전달되는 입력 */
+export interface InputFrame {
+  /** 이번 간격 동안 생긴 입력(시각 순) */
+  readonly events: readonly InputEvent[];
+  /** 지금 누르고 있는지(주 버튼) */
+  readonly isDown: boolean;
+  /** 누르고 있으면 누른 지 얼마나 됐는지(ms), 아니면 0 */
+  readonly heldMs: number;
+  /** 마지막 포인터 위치(논리 좌표). 키보드만 쓰면 스테이지 가운데 */
+  readonly x: number;
+  readonly y: number;
+  /** 이번 간격 동안 누른 채 좌우로 끈 거리(논리 px, 오른쪽 +) */
+  readonly dragDx: number;
+  /** 키보드 좌우 방향(←: -1, →: +1) */
+  readonly axis: -1 | 0 | 1;
+}
+
+export interface StageView {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** 캔버스 스테이지: 논리 해상도로 그리면 화면에 맞춰 확대·축소된다 */
+export interface Stage extends StageView {
+  readonly host: HTMLElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+  /** 브라우저 좌표 → 논리 좌표 */
+  toLogical(clientX: number, clientY: number): { x: number; y: number };
+  /** 그리기 전에 변환 행렬을 논리 좌표계로 맞춘다 */
+  beginFrame(): void;
+  destroy(): void;
+}
+
+/** 장면이 엔진에 요청할 수 있는 것 */
+export interface SceneContext<Result> {
+  /** 판을 끝낸다(한 번만 유효) */
+  finish(result: Result): void;
+  /** 화면에 그릴 문구(UI 문구는 text.ko.ts에서 넘겨받는다) */
+  readonly labels: Readonly<Record<string, string>>;
+}
+
+/** 미니게임 본체: 고정 간격 갱신 + 그리기 */
+export interface Scene<Result> {
+  /** dtMs = 고정 간격, now = 이번 간격이 끝나는 판 시간 */
+  update(dtMs: number, input: InputFrame, now: number): void;
+  render(g: CanvasRenderingContext2D, view: StageView): void;
+  /** 지금까지의 성과. '지금 끝내기'와 테스트 훅이 쓴다 */
+  currentResult(): Result;
+}
+
+export interface MinigameOptions {
+  labels?: Readonly<Record<string, string>>;
+  /** 화면이 숨겨지면 자동 일시정지(기본 true) */
+  autoPause?: boolean;
+}
+
+export interface MinigameHandle<Result> {
+  readonly paused: boolean;
+  readonly finished: boolean;
+  pause(): void;
+  resume(): void;
+  /** 판을 지금 끝낸다. result를 주면 그 성과로(테스트 훅), 없으면 지금까지의 성과로 */
+  finishNow(result?: Result): void;
+  destroy(): void;
+  /** 성과만 전달한다(보상 계산은 코어). 이미 끝났으면 바로 부른다 */
+  onFinish(cb: (result: Result) => void): void;
+  onPauseChange(cb: (paused: boolean) => void): void;
+}
+
+export interface MinigameModule<Plan, Result> {
+  /** 노가다 ID와 같게 둔다(예: 'job.fishing') */
+  readonly id: string;
+  mount(stage: Stage, plan: Plan, opts?: MinigameOptions): MinigameHandle<Result>;
+}

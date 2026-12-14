@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-11 미니게임 엔진 (2026-12-14): `src/minigames/engine/` — `types.ts`(Stage·Scene·InputFrame·MinigameModule/Handle, 논리 해상도 360×640), `stepper.ts`(고정 간격 1/60초 시계, 입력 시각 → 판 시간), `input.ts`(포인터·키보드 → 누름·뗌·탭·길게 누르기·끌기 변위·방향, 주 버튼 하나, pointercancel = 취소된 뗌), `stage.ts`(비율 맞춤·DPR 최대 2), `host.ts`(`defineMinigame`, 루프·일시정지·화면 숨김 자동 정지·결과 전달). UI: `components/MinigamePlayer.tsx`(전체 화면 판, 일시정지·계속·지금 끝내기, Esc), 입력 연습 화면 `#/lab`(더보기 → 조작 확인), 테스트 훅 `__nogadaTest.minigame`(active·finish(성과 주입)·pause·isPaused). E2E: 스테이지 맞춤·DPR, 마우스(클릭·오른쪽 무시·길게·끌기·Space), 터치(탭·CDP 끌기), 일시정지(버튼·Esc·화면 숨김, 멈춘 동안 입력 무시), 성과 주입
 - M1-19 저장 화면 (2026-12-14): 더보기 → 저장 메뉴(`ui/screens/SaveMenu.tsx`) — 코드 복사(실패 시 코드 상자 전체 선택), 파일 내보내기(터치 기기 공유 시트 / PC 다운로드, ASCII 파일 이름), 불러오기(붙여넣기·파일 선택 → 미리보기 → 바꾸기, 실패 이유 문구), 자동 백업 목록과 되돌리기(미리보기 확인), 새 게임(2단계 확인, 직전 진행은 백업으로), 마지막 내보내기 후 경과 안내(`store/settings.ts`). E2E: 코드 왕복 상태 동일(desktop·mobile·small), 잘린 코드 거부, 파일 내보내기 → 불러오기(desktop), 새 게임 → 백업 복구
 - M1-10 UI 골격과 반응형 레이아웃 (2026-12-14): `store/boot.ts`(저장 불러오기/새 게임/손상 시 복구 대기, 저장소 불가 감지), `store/useGame.ts`(컨텍스트·`useGame(selector, isEqual)`·shallowEqual·jsonEqual), `ui/router.ts`(해시 라우팅), `ui/layout/`(Shell·StatusBar·NavMenu·SidePanel — 768 미만 하단 탭 / 768~1023 왼쪽 메뉴 / 1024 이상 오른쪽 패널), 화면 틀 5개, 손상 저장 복구 화면, `?test=1` 테스트 훅. E2E: 6개 해상도 × 5화면 넘침 없음, 탭 44px, 새로고침·뒤로 가기, 새로고침 후 이어짐, 숨김 시 즉시 저장, 손상 저장 복구. 360×640·1280×800 스크린샷 확인. 번들 JS 56KB(gzip)
 - M1-09 저장 (2026-12-14): `core/save/` — SaveFile 봉투, `NG1.` 코드(deflate + base64url + CRC32), `readSaveText`(형식 판별 → 체크섬 → 압축 해제 → 봉투 → 마이그레이션 → zod 상태 검증 → 데이터 참조 검사, 실패 이유 코드), 마이그레이션 틀, 미리보기·파일 이름. `store/` — localStorage 슬롯(접두어, 백업 3개 돌리기, 손상 감지), 자동 저장(1초 묶음·정산 즉시·visibilitychange·pagehide), `createGameStore`(dispatch·구독·상태 교체 시 백업), `browser.ts`(persist 요청·클립보드·공유/다운로드). fixture `tests/fixtures/saves/v1.json`과 생성 스크립트. **아직 UI에 연결 안 됨(M1-10)**
@@ -35,8 +36,8 @@
 -->
 
 ## 다음 할 일
-1. M1-11 미니게임 엔진
-2. M1-12 낚시 미니게임
+1. M1-12 낚시 미니게임 (판 계획 core/jobs/fishing.ts → 장면 minigames/fishing → job/start·job/complete)
+2. M1-13 장터 화면
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -45,7 +46,7 @@
 ### B. 사용자 작업 필요
 - [x] B-1 저장소 public 전환 (2026-12-14 확인: visibility=public) (M1-03 전) — Settings → General → Danger Zone → Change repository visibility
 - [x] B-2 (사용자 완료 보고, 2026-12-14) Settings → Pages → Build and deployment → Source를 "GitHub Actions"로 (B-1 후)
-- [ ] B-4 배포판 확인: PC와 폰에서 https://kmyc2020.github.io/nogada-game/ 를 열어 제목과 하단 커밋 해시가 보이는지 확인 (M1-03 완료 조건의 사용자 확인 부분)
+- [ ] B-4 배포판 확인: PC와 폰에서 https://kmyc2020.github.io/nogada-game/ 를 열어 제목과 하단 커밋 해시가 보이는지 확인 (M1-03 완료 조건의 사용자 확인 부분). 가능하면 더보기 → **입력 연습 열기**에서 폰 터치(탭·길게 누르기·좌우 끌기)와 PC 마우스·Space가 잘 세어지는지도 확인(M1-11, 위험 R2 조기 확인)
 - [ ] B-3 (선택) 세션 환경 네트워크 허용 목록에 `kmyc2020.github.io` 추가 — 세션이 배포 화면을 직접 확인하게 하려면
 
 ### C. 막힌 문제
@@ -79,3 +80,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-09] 저장 완료: fflate 추가, `npm run check` 통과(단위 테스트 193개). CLAUDE.md 규칙 8에 fixture 절차 추가. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-10] UI 골격과 반응형 레이아웃 완료: `npm run check`(201개)·`npm run e2e`(30 통과, desktop 전용 12 건너뜀) 통과. PLAN에 M1-19 저장 화면 추가. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-19] 저장 화면 완료: `npm run check`(201개)·`npm run e2e`(40 통과, 14 건너뜀) 통과. 참고: Playwright 출력 경로에 한글이 있으면 `setInputFiles(경로)`가 무시되어 E2E는 파일 내용을 버퍼로 넘김. 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-11] 미니게임 엔진 완료: `npm run check`(220개)·`npm run e2e`(52 통과, 17 건너뜀) 통과. 360×640·1280×800 스크린샷 확인. 브랜치 claude/gallant-maxwell-svzv1u → main

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useRoute, type Route } from '../router';
+import { LabScreen } from '../screens/LabScreen';
 import { AssetsScreen, MarketScreen, MoreScreen, TownScreen, WorkScreen } from '../screens/Screens';
 import { text } from '../text.ko';
 import { NavMenu } from './NavMenu';
@@ -12,6 +13,7 @@ const SCREENS: Record<Route, () => preact.JSX.Element> = {
   assets: AssetsScreen,
   town: TownScreen,
   more: MoreScreen,
+  lab: LabScreen,
 };
 
 /**

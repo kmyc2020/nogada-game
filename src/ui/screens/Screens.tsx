@@ -1,10 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
-import type { Route } from '../router';
+import { hrefOf, type Route } from '../router';
 import { text } from '../text.ko';
 import { SaveMenu } from './SaveMenu';
 
-function ScreenFrame({ route, children }: { route: Route; children?: ComponentChildren }) {
+export function ScreenFrame({ route, children }: { route: Route; children?: ComponentChildren }) {
   const t = text.screens[route];
   return (
     <section
@@ -59,6 +59,15 @@ export function MoreScreen() {
   return (
     <ScreenFrame route="more">
       <SaveMenu now={() => Date.now()} />
+      <section class="card stack">
+        <h2 class="card__title">{text.lab.linkTitle}</h2>
+        <p class="muted">{text.lab.linkHelp}</p>
+        <div class="button-row">
+          <a class="button" href={hrefOf('lab')} data-testid="lab-link">
+            {text.lab.linkButton}
+          </a>
+        </div>
+      </section>
       <p class="build-info" data-testid="build-info" aria-label={text.buildInfoLabel}>
         {formatBuildInfo(buildInfo)}
       </p>

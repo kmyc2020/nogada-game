@@ -1,6 +1,6 @@
 /**
  * E2E 테스트 훅: 주소에 `?test=1`이 있을 때만 window.__nogadaTest를 연다.
- * E2E가 시간·실력에 흔들리지 않게 상태를 직접 조작한다(미니게임 성과 주입은 M1-11).
+ * E2E가 시간·실력에 흔들리지 않게 상태를 직접 조작하고, 진행 중인 미니게임에 성과를 주입해 즉시 끝낸다.
  */
 import type { GameStore } from '../store/gameStore';
 
@@ -9,6 +9,28 @@ export interface NogadaTestApi {
   getState: GameStore['getState'];
   /** 대기 중인 자동 저장을 바로 쓴다 */
   flush: GameStore['flush'];
+  minigame: {
+    /** 진행 중인 미니게임 ID(없으면 null) */
+    active(): string | null;
+    /** 판을 즉시 끝낸다. result를 주면 그 성과로, 없으면 지금까지의 성과로. 진행 중인 판이 없으면 false */
+    finish(result?: unknown): boolean;
+    pause(): boolean;
+    isPaused(): boolean;
+  };
+}
+
+/** 진행 중인 미니게임(MinigamePlayer가 등록한다) */
+export interface ActiveMinigame {
+  id: string;
+  finish(result?: unknown): void;
+  pause(): void;
+  isPaused(): boolean;
+}
+
+let activeMinigame: ActiveMinigame | null = null;
+
+export function setActiveMinigame(minigame: ActiveMinigame | null): void {
+  activeMinigame = minigame;
 }
 
 declare global {
@@ -23,7 +45,25 @@ export function isTestMode(): boolean {
 
 export function installTestHooks(game: GameStore): () => void {
   if (!isTestMode()) return () => {};
-  window.__nogadaTest = { dispatch: game.dispatch, getState: game.getState, flush: game.flush };
+  window.__nogadaTest = {
+    dispatch: game.dispatch,
+    getState: game.getState,
+    flush: game.flush,
+    minigame: {
+      active: () => activeMinigame?.id ?? null,
+      finish(result) {
+        if (!activeMinigame) return false;
+        activeMinigame.finish(result);
+        return true;
+      },
+      pause() {
+        if (!activeMinigame) return false;
+        activeMinigame.pause();
+        return true;
+      },
+      isPaused: () => activeMinigame?.isPaused() ?? false,
+    },
+  };
   return () => {
     delete window.__nogadaTest;
   };

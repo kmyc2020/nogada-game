@@ -1,0 +1,251 @@
+/**
+ * 입력 추적 (순수). 포인터(마우스·터치·펜)와 키보드의 원시 입력을 실제 시각과 함께 받아 두었다가,
+ * 고정 간격마다 그 간격에 해당하는 추상 입력(InputFrame)으로 꺼내 준다.
+ *
+ * - 주 버튼은 하나다: 포인터 하나 또는 동작 키 하나가 누르고 있는 동안 다른 입력원은 무시한다.
+ * - 누름·뗌·탭·길게 누르기·좌우 끌기 변위·키보드 방향을 만든다.
+ * - pointercancel(전화 수신, 시스템 제스처 등)은 '취소된 뗌'으로 바꿔 눌린 채 멈추지 않게 한다.
+ */
+import type { InputEvent, InputFrame } from './types';
+
+export interface InputConfig {
+  /** 이 시간 안에 떼고 거의 움직이지 않았으면 탭(ms) */
+  tapMaxMs: number;
+  /** 탭으로 인정하는 최대 이동 거리(논리 px) */
+  tapSlop: number;
+  /** 이 시간 넘게 누르면 길게 누르기(ms) */
+  longPressMs: number;
+  /** 키보드만 쓸 때의 위치(스테이지 가운데) */
+  centerX: number;
+  centerY: number;
+}
+
+export const DEFAULT_INPUT_CONFIG: InputConfig = {
+  tapMaxMs: 300,
+  tapSlop: 12,
+  longPressMs: 500,
+  centerX: 180,
+  centerY: 320,
+};
+
+export type ActionKey = 'action' | 'left' | 'right';
+
+/** 키보드 → 추상 키. 다른 키는 무시한다 */
+export function mapKey(key: string): ActionKey | null {
+  switch (key) {
+    case ' ':
+    case 'Spacebar':
+    case 'Enter':
+      return 'action';
+    case 'ArrowLeft':
+    case 'a':
+    case 'A':
+      return 'left';
+    case 'ArrowRight':
+    case 'd':
+    case 'D':
+      return 'right';
+    default:
+      return null;
+  }
+}
+
+/** 큐에 쌓이는 내부 기록(실제 시각) */
+type Queued =
+  | { kind: 'press'; t: number; x: number; y: number }
+  | { kind: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
+  | { kind: 'tap'; t: number; x: number; y: number }
+  | { kind: 'longpress'; t: number; x: number; y: number }
+  | { kind: 'move'; t: number; x: number; y: number; dx: number };
+
+type Source = { type: 'pointer'; id: number } | { type: 'key' };
+
+interface Hold {
+  source: Source;
+  t: number;
+  startX: number;
+  startY: number;
+  maxDist: number;
+  longFired: boolean;
+}
+
+export class InputTracker {
+  private queue: Queued[] = [];
+  private hold: Hold | null = null;
+  private x: number;
+  private y: number;
+  private left = false;
+  private right = false;
+  /** 마지막에 눌린 방향(둘 다 누르면 나중 것) */
+  private lastDir: -1 | 1 = 1;
+  /**
+   * 꺼낸 입력 기준의 상태. 밀린 간격을 따라잡을 때도 각 간격은 그 시각의 상태를 본다
+   * (실제로는 이미 뗐어도 뗀 시각 전 간격에서는 누르고 있는 것으로).
+   */
+  private frame = { down: false, downAt: 0, x: 0, y: 0 };
+
+  constructor(readonly config: InputConfig = DEFAULT_INPUT_CONFIG) {
+    this.x = config.centerX;
+    this.y = config.centerY;
+    this.frame.x = config.centerX;
+    this.frame.y = config.centerY;
+  }
+
+  // ── 포인터 ─────────────────────────────────────────
+
+  /** 받아들였으면 true(다른 입력원이 누르고 있으면 false) */
+  pointerDown(id: number, x: number, y: number, t: number): boolean {
+    if (this.hold) return false;
+    this.x = x;
+    this.y = y;
+    this.startHold({ type: 'pointer', id }, t, x, y);
+    return true;
+  }
+
+  pointerMove(id: number, x: number, y: number, t: number): void {
+    const hold = this.hold;
+    if (hold && !isPointer(hold.source, id)) return;
+    if (x === this.x && y === this.y) return;
+    // 누르지 않은 채 움직이는 마우스도 위치는 따라간다(변위는 누른 채일 때만)
+    this.queue.push({ kind: 'move', t, x, y, dx: hold ? x - this.x : 0 });
+    if (hold) {
+      hold.maxDist = Math.max(hold.maxDist, Math.hypot(x - hold.startX, y - hold.startY));
+    }
+    this.x = x;
+    this.y = y;
+  }
+
+  pointerUp(id: number, x: number, y: number, t: number): void {
+    if (!this.hold || !isPointer(this.hold.source, id)) return;
+    this.pointerMove(id, x, y, t);
+    this.endHold(t, false);
+  }
+
+  pointerCancel(id: number, t: number): void {
+    if (!this.hold || !isPointer(this.hold.source, id)) return;
+    this.endHold(t, true);
+  }
+
+  // ── 키보드 ─────────────────────────────────────────
+
+  keyDown(key: ActionKey, t: number): void {
+    if (key === 'left') {
+      this.left = true;
+      this.lastDir = -1;
+    } else if (key === 'right') {
+      this.right = true;
+      this.lastDir = 1;
+    } else if (!this.hold) {
+      this.startHold({ type: 'key' }, t, this.x, this.y);
+    }
+  }
+
+  keyUp(key: ActionKey, t: number): void {
+    if (key === 'left') this.left = false;
+    else if (key === 'right') this.right = false;
+    else if (this.hold?.source.type === 'key') this.endHold(t, false);
+  }
+
+  /** 창이 포커스를 잃었을 때 등: 눌린 것을 모두 푼다(취소) */
+  releaseAll(t: number): void {
+    this.left = false;
+    this.right = false;
+    if (this.hold) this.endHold(t, true);
+  }
+
+  /** 일시정지·재개 때: 쌓인 입력을 버리고 눌린 것을 조용히 푼다 */
+  reset(): void {
+    this.queue = [];
+    this.hold = null;
+    this.left = false;
+    this.right = false;
+    this.frame.down = false;
+  }
+
+  // ── 간격마다 꺼내기 ────────────────────────────────
+
+  /** 실제 시각 realEnd까지의 입력을 꺼내 판 시간으로 바꾼다 */
+  drain(realEnd: number, toSim: (realTime: number) => number): InputFrame {
+    this.checkLongPress(realEnd);
+    const taken: Queued[] = [];
+    const rest: Queued[] = [];
+    for (const q of this.queue) (q.t <= realEnd ? taken : rest).push(q);
+    this.queue = rest;
+    // 안정 정렬: 같은 시각이면 들어온 순서(누름 → 뗌 → 탭)
+    taken.sort((a, b) => a.t - b.t);
+
+    const events: InputEvent[] = [];
+    const frame = this.frame;
+    let dragDx = 0;
+    for (const q of taken) {
+      frame.x = q.x;
+      frame.y = q.y;
+      if (q.kind === 'move') {
+        dragDx += q.dx;
+        continue;
+      }
+      if (q.kind === 'press') {
+        frame.down = true;
+        frame.downAt = q.t;
+      } else if (q.kind === 'release') frame.down = false;
+      const t = toSim(q.t);
+      if (q.kind === 'release') {
+        events.push({
+          type: 'release',
+          t,
+          x: q.x,
+          y: q.y,
+          heldMs: q.heldMs,
+          cancelled: q.cancelled,
+        });
+      } else events.push({ type: q.kind, t, x: q.x, y: q.y });
+    }
+    const axis = this.left && this.right ? this.lastDir : this.left ? -1 : this.right ? 1 : 0;
+    return {
+      events,
+      isDown: frame.down,
+      heldMs: frame.down ? Math.max(0, realEnd - frame.downAt) : 0,
+      x: frame.x,
+      y: frame.y,
+      dragDx,
+      axis,
+    };
+  }
+
+  // ── 내부 ───────────────────────────────────────────
+
+  private startHold(source: Source, t: number, x: number, y: number) {
+    this.hold = { source, t, startX: x, startY: y, maxDist: 0, longFired: false };
+    this.queue.push({ kind: 'press', t, x, y });
+  }
+
+  private endHold(t: number, cancelled: boolean) {
+    const hold = this.hold;
+    if (!hold) return;
+    this.checkLongPress(t);
+    const heldMs = Math.max(0, t - hold.t);
+    this.queue.push({ kind: 'release', t, x: this.x, y: this.y, heldMs, cancelled });
+    if (
+      !cancelled &&
+      heldMs <= this.config.tapMaxMs &&
+      hold.maxDist <= this.config.tapSlop &&
+      !hold.longFired
+    ) {
+      this.queue.push({ kind: 'tap', t, x: this.x, y: this.y });
+    }
+    this.hold = null;
+  }
+
+  private checkLongPress(until: number) {
+    const hold = this.hold;
+    if (!hold || hold.longFired) return;
+    const at = hold.t + this.config.longPressMs;
+    if (until < at || hold.maxDist > this.config.tapSlop) return;
+    hold.longFired = true;
+    this.queue.push({ kind: 'longpress', t: at, x: this.x, y: this.y });
+  }
+}
+
+function isPointer(source: Source, id: number): boolean {
+  return source.type === 'pointer' && source.id === id;
+}

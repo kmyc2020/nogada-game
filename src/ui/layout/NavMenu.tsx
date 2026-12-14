@@ -1,7 +1,7 @@
-import { hrefOf, ROUTES, type Route } from '../router';
+import { hrefOf, NAV_ROUTES, type NavRoute, type Route } from '../router';
 import { text } from '../text.ko';
 
-const ICONS: Record<Route, string> = {
+const ICONS: Record<NavRoute, string> = {
   work: '🎣',
   market: '🏪',
   assets: '💰',
@@ -15,7 +15,7 @@ export function NavMenu({ route }: { route: Route }) {
     <nav class="nav" aria-label={text.nav.label}>
       <div class="nav__title">{text.gameTitle}</div>
       <ul class="nav__list">
-        {ROUTES.map((r) => (
+        {NAV_ROUTES.map((r) => (
           <li key={r}>
             <a
               class="nav__link"

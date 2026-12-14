@@ -10,6 +10,7 @@ describe('해시 라우팅', () => {
     ['#market', 'market'],
     ['#/more/save', 'more'],
     ['#/town?x=1', 'town'],
+    ['#/lab', 'lab'],
     ['#/nowhere', 'work'],
   ])('%s → %s', (hash, route) => expect(parseHash(hash)).toBe(route));
 });

@@ -441,3 +441,90 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* ── 미니게임 판 (PLAN §7.5·§7.6) ──────────────────────── */
+.play {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--color-bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.play__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: calc(var(--space) / 2) var(--space);
+}
+
+.play__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.play__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage__canvas {
+  display: block;
+  border-radius: 4px;
+}
+
+.play__help {
+  margin: 0;
+  padding: calc(var(--space) / 2) var(--space) var(--space);
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.play__paused {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--space) * 2);
+  background: rgb(43 43 43 / 45%);
+}
+
+.play__paused .card {
+  max-width: 360px;
+  width: 100%;
+}
+
+/* 낮은 화면(작은 폰 세로·폰 가로)에서는 안내 줄을 숨겨 스테이지를 키운다. 조작 안내는 판 안에서도 보인다 */
+@media (max-height: 720px) {
+  .play__help {
+    display: none;
+  }
+}
+
+/* 판 중에는 당겨서 새로고침·뒤 화면 스크롤 방지 */
+.is-playing,
+.is-playing body {
+  overscroll-behavior: none;
+  overflow: hidden;
+}
