@@ -1,0 +1,43 @@
+{
+  "slots": [{ "id": "slot.rod", "name": "낚싯대", "job": "job.fishing" }],
+  "tools": [
+    {
+      "id": "tool.rod.bamboo",
+      "name": "대나무 낚싯대",
+      "emoji": "🎋",
+      "slot": "slot.rod",
+      "tier": 1,
+      "price": 0,
+      "unlock": { "grade": "grade.g1" },
+      "effects": [],
+      "note": "시작할 때 받는 기본 낚싯대. 효과는 능력치 기본값 그대로"
+    },
+    {
+      "id": "tool.rod.fiberglass",
+      "name": "유리섬유 낚싯대",
+      "emoji": "🎣",
+      "slot": "slot.rod",
+      "tier": 2,
+      "price": 1200,
+      "unlock": { "grade": "grade.g1" },
+      "effects": [
+        { "stat": "fishing.tensionMax", "mul": 1.2 },
+        { "stat": "fishing.maxPower", "add": 1 }
+      ]
+    },
+    {
+      "id": "tool.rod.carbon",
+      "name": "카본 낚싯대",
+      "emoji": "🎣",
+      "slot": "slot.rod",
+      "tier": 3,
+      "price": 6000,
+      "unlock": { "grade": "grade.g2" },
+      "effects": [
+        { "stat": "fishing.tensionMax", "mul": 1.45 },
+        { "stat": "fishing.maxPower", "add": 3 },
+        { "stat": "fishing.reelSpeed", "mul": 1.2 }
+      ]
+    }
+  ]
+}

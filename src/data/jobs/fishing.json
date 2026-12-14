@@ -1,0 +1,51 @@
+{
+  "id": "job.fishing",
+  "name": "나루 낚시",
+  "emoji": "🎣",
+  "unlock": { "grade": "grade.g1" },
+  "toolSlot": "slot.rod",
+  "round": { "seconds": 40, "hours": 1 },
+  "params": {
+    "castCycleSec": 1.4,
+    "biteWaitSec": [2, 6],
+    "farWaitBonusSec": 3,
+    "nibbleCount": [0, 3],
+    "tensionRisePerSec": 60,
+    "tensionFallPerSec": 80,
+    "safeTensionRatio": [0.35, 0.85],
+    "reelProgressPerSec": 0.25,
+    "slackEscapeSec": 2.5
+  },
+  "zones": [
+    {
+      "id": "zone.dock",
+      "name": "나루터 앞",
+      "region": "region.mulbitnaru",
+      "unlock": { "grade": "grade.g1" },
+      "catches": [
+        { "item": "fish.goby", "weightNear": 40, "weightFar": 20, "power": 1 },
+        { "item": "fish.horse_mackerel", "weightNear": 25, "weightFar": 22, "power": 1 },
+        { "item": "fish.mackerel", "weightNear": 14, "weightFar": 20, "power": 2 },
+        { "item": "fish.rockfish", "weightNear": 6, "weightFar": 14, "power": 3 },
+        { "item": "fish.black_rockfish", "weightNear": 2, "weightFar": 8, "power": 4 },
+        { "item": "junk.old_sandal", "weightNear": 8, "weightFar": 4, "power": 1 },
+        { "item": "junk.driftwood", "weightNear": 5, "weightFar": 4, "power": 1 }
+      ]
+    },
+    {
+      "id": "zone.breakwater",
+      "name": "방파제 끝",
+      "region": "region.mulbitnaru",
+      "unlock": { "grade": "grade.g2" },
+      "catches": [
+        { "item": "fish.mackerel", "weightNear": 30, "weightFar": 18, "power": 2 },
+        { "item": "fish.rockfish", "weightNear": 24, "weightFar": 18, "power": 3 },
+        { "item": "fish.black_rockfish", "weightNear": 16, "weightFar": 16, "power": 4 },
+        { "item": "fish.sea_bass", "weightNear": 8, "weightFar": 14, "power": 4 },
+        { "item": "fish.black_porgy", "weightNear": 4, "weightFar": 9, "power": 5 },
+        { "item": "fish.red_seabream", "weightNear": 1, "weightFar": 4, "power": 6 },
+        { "item": "junk.driftwood", "weightNear": 4, "weightFar": 3, "power": 1 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "fishing.tensionMax",
+    "name": "장력 한계",
+    "default": 100,
+    "note": "릴 감기에서 줄이 끊기는 장력"
+  },
+  {
+    "id": "fishing.reelSpeed",
+    "name": "감기 속도",
+    "default": 1,
+    "note": "진행 게이지가 차는 속도 배율"
+  },
+  {
+    "id": "fishing.maxPower",
+    "name": "감당하는 고기 힘",
+    "default": 3,
+    "note": "이보다 힘센 고기는 끌어올릴 수 없다"
+  },
+  { "id": "fishing.hookWindowMs", "name": "챔질 판정 폭", "default": 350, "unit": "ms" },
+  {
+    "id": "bank.depositCap",
+    "name": "예금 한도",
+    "default": 0,
+    "unit": "냥",
+    "note": "등급 효과로 더해진다"
+  }
+]

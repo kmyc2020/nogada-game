@@ -1,0 +1,12 @@
+[
+  {
+    "id": "region.mulbitnaru",
+    "name": "물빛나루",
+    "emoji": "⛵",
+    "description": "강이 바다와 만나는 나루터 마을. 장터와 은행이 있다.",
+    "unlock": { "grade": "grade.g1" },
+    "jobs": ["job.fishing"],
+    "priceMultipliers": {},
+    "travel": []
+  }
+]

@@ -1,0 +1,308 @@
+/**
+ * 콘텐츠 데이터(JSON)의 zod 스키마.
+ * 형식 검사만 한다. ID 참조·중복·순환 같은 파일 사이의 검사는 `validate.ts`가 한다.
+ * 필드 설명은 `docs/DATA.md`.
+ */
+import { z } from 'zod';
+
+/** 콘텐츠 ID: `분류.이름` — 영문 소문자·숫자·밑줄, 점으로 구분, 두 마디 이상. 예) `fish.black_rockfish` */
+export const CONTENT_ID_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+/** 능력치 ID: 코어 규칙 이름이라 마디 안에서 camelCase를 허용한다. 예) `fishing.tensionMax` */
+export const STAT_ID_PATTERN = /^[a-z][a-z0-9]*(\.[a-z][a-zA-Z0-9]*)+$/;
+
+const contentId = z
+  .string()
+  .regex(CONTENT_ID_PATTERN, 'ID는 `분류.이름` 형식의 영문 소문자여야 합니다');
+const statId = z.string().regex(STAT_ID_PATTERN, '능력치 ID 형식이 아닙니다');
+/** 사전(record)의 키로 쓰는 짧은 이름. 예) 시장 분류 `fish`, 신선도 유형 `fresh` */
+const key = z.string().regex(/^[a-z][a-z0-9_]*$/, '영문 소문자·숫자·밑줄만 쓸 수 있습니다');
+const name = z.string().min(1).max(40);
+const emoji = z.string().min(1).max(16);
+const note = z.string().optional();
+const money = z.number().int().nonnegative();
+const positive = z.number().positive();
+const ratio = z.number().min(0).max(1);
+/** [최소, 최대] 구간 */
+const range = (item: z.ZodNumber) =>
+  z.tuple([item, item]).refine(([lo, hi]) => lo <= hi, '구간의 앞 값이 뒤 값보다 클 수 없습니다');
+
+// ── 조건 DSL ───────────────────────────────────────────────
+export type Condition =
+  | { grade: string }
+  | { netWorth: number }
+  | { money: number }
+  | { flag: string }
+  | { stat: string; min: number }
+  | { all: Condition[] }
+  | { any: Condition[] }
+  | { not: Condition };
+
+export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
+  z.union([
+    z.strictObject({ grade: contentId }),
+    z.strictObject({ netWorth: money }),
+    z.strictObject({ money: money }),
+    z.strictObject({ flag: contentId }),
+    z.strictObject({ stat: statId, min: z.number() }),
+    z.strictObject({ all: z.array(conditionSchema).min(1) }),
+    z.strictObject({ any: z.array(conditionSchema).min(1) }),
+    z.strictObject({ not: conditionSchema }),
+  ]),
+);
+
+// ── 효과 DSL ───────────────────────────────────────────────
+export const effectSchema = z.union([
+  z.strictObject({ stat: statId, add: z.number() }),
+  z.strictObject({ stat: statId, mul: positive }),
+]);
+export type Effect = z.infer<typeof effectSchema>;
+
+// ── game.json ──────────────────────────────────────────────
+export const gameSchema = z.strictObject({
+  calendar: z.strictObject({
+    dayStartHour: z.number().int().min(0).max(23),
+    dayEndHour: z.number().int().min(1).max(24),
+    seasonLength: z.number().int().positive(),
+    seasons: z.array(z.strictObject({ id: contentId, name, emoji, note })).min(1),
+  }),
+  start: z.strictObject({
+    money,
+    gradeId: contentId,
+    regionId: contentId,
+    tools: z.array(contentId),
+  }),
+});
+export type GameConfig = z.infer<typeof gameSchema>;
+
+// ── items.json ─────────────────────────────────────────────
+export const itemSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/i)
+    .optional(),
+  /** 시장 분류(market.json `categories`의 키). ID의 첫 마디와 같아야 한다 */
+  category: key,
+  /** 기준가(냥) */
+  basePrice: z.number().int().positive(),
+  /** 신선도 유형(market.json `freshness`의 키). 없으면 상하지 않는다 */
+  perish: key.optional(),
+  /** 창고에서 차지하는 부피 */
+  volume: z.number().int().positive(),
+  tags: z.array(key),
+  deprecated: z.boolean().optional(),
+  note,
+});
+export const itemsSchema = z.array(itemSchema).min(1);
+export type ItemDef = z.infer<typeof itemSchema>;
+
+// ── regions.json ───────────────────────────────────────────
+export const regionSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  description: z.string(),
+  unlock: conditionSchema,
+  /** 이 지역에서 할 수 있는 노가다 */
+  jobs: z.array(contentId),
+  /** 시장 분류별 지역 시세 배율(없으면 1) */
+  priceMultipliers: z.record(key, positive),
+  travel: z.array(
+    z.strictObject({
+      to: contentId,
+      hours: z.number().int().positive(),
+      fare: money,
+    }),
+  ),
+  deprecated: z.boolean().optional(),
+  note,
+});
+export const regionsSchema = z.array(regionSchema).min(1);
+export type RegionDef = z.infer<typeof regionSchema>;
+
+// ── grades.json ────────────────────────────────────────────
+export const gradeSchema = z.strictObject({
+  id: contentId,
+  name,
+  /** 1부터 1씩 커지는 순서 */
+  order: z.number().int().positive(),
+  /** 승급 심사비(냥) */
+  fee: money,
+  /** 승급 조건. 첫 등급에는 두지 않는다 */
+  requires: conditionSchema.optional(),
+  /** 이 등급에 오르면 생기는 효과. 이후 등급에서도 누적된다 */
+  effects: z.array(effectSchema),
+  note,
+});
+export const gradesSchema = z.array(gradeSchema).min(1);
+export type GradeDef = z.infer<typeof gradeSchema>;
+
+// ── tools.json ─────────────────────────────────────────────
+export const toolSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  slot: contentId,
+  /** 같은 슬롯 안에서의 단계(1부터) */
+  tier: z.number().int().positive(),
+  price: money,
+  unlock: conditionSchema,
+  /** 장착했을 때의 효과 */
+  effects: z.array(effectSchema),
+  deprecated: z.boolean().optional(),
+  note,
+});
+export const toolsFileSchema = z.strictObject({
+  slots: z.array(z.strictObject({ id: contentId, name, job: contentId, note })).min(1),
+  tools: z.array(toolSchema).min(1),
+});
+export type ToolDef = z.infer<typeof toolSchema>;
+export type ToolsFile = z.infer<typeof toolsFileSchema>;
+
+// ── stats.json ─────────────────────────────────────────────
+export const statSchema = z.strictObject({
+  id: statId,
+  name,
+  default: z.number(),
+  unit: z.string().optional(),
+  note,
+});
+export const statsSchema = z.array(statSchema).min(1);
+export type StatDef = z.infer<typeof statSchema>;
+
+// ── market.json ────────────────────────────────────────────
+export const marketSchema = z.strictObject({
+  /** 판매 수수료(장세) 비율 */
+  fee: ratio,
+  /** 기본 시장 깊이 D (판매 포화 공식) */
+  baseDepth: positive,
+  /** 하루 정산 때 판매 압력이 줄어드는 비율 ρ */
+  pressureRecovery: ratio,
+  /** 시세 기록을 남기는 일수 */
+  historyDays: z.number().int().positive(),
+  /** 무작위 변동 배율 exp(X)의 [최소, 최대] */
+  priceFactorRange: range(positive),
+  marketDay: z.strictObject({
+    interval: z.number().int().positive(),
+    firstDay: z.number().int().positive(),
+    priceMultiplier: positive,
+    depthMultiplier: positive,
+  }),
+  categories: z.record(
+    key,
+    z.strictObject({
+      name,
+      /** 변동성 σ */
+      volatility: z.number().min(0).max(1),
+      /** 평균 회귀 속도 θ */
+      meanReversion: ratio,
+      /** 시장 깊이 배율(없으면 1) */
+      depthMultiplier: positive.optional(),
+      note,
+    }),
+  ),
+  freshness: z.record(
+    key,
+    z.strictObject({
+      name,
+      /** 경과 일수별 가격 배율. 길이를 넘으면 상한다 */
+      multipliers: z.array(z.number().gt(0).max(1)).min(1),
+      note,
+    }),
+  ),
+});
+export type MarketConfig = z.infer<typeof marketSchema>;
+
+// ── bank.json ──────────────────────────────────────────────
+export const bankSchema = z.strictObject({
+  deposit: z.strictObject({
+    unlock: conditionSchema,
+    /** 잔액 구간별 일 이율. upTo가 null인 마지막 구간은 위로 끝이 없다 */
+    tiers: z
+      .array(z.strictObject({ upTo: money.nullable(), dailyRate: z.number().min(0).max(0.1) }))
+      .min(1),
+  }),
+});
+export type BankConfig = z.infer<typeof bankSchema>;
+
+// ── jobs/fishing.json ──────────────────────────────────────
+export const fishingSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  toolSlot: contentId,
+  round: z.strictObject({
+    seconds: z.number().int().positive(),
+    hours: z.number().int().positive(),
+  }),
+  params: z.strictObject({
+    /** 던지기 힘 게이지가 한 번 오르내리는 시간(초) */
+    castCycleSec: positive,
+    /** 입질까지 기다리는 시간(초) 구간 — 가장 가까이 던졌을 때 */
+    biteWaitSec: range(z.number().nonnegative()),
+    /** 가장 멀리 던졌을 때 더해지는 기다림(초) */
+    farWaitBonusSec: z.number().nonnegative(),
+    /** 진짜 입질 전 '건드림' 횟수 구간 */
+    nibbleCount: range(z.number().int().nonnegative()),
+    tensionRisePerSec: positive,
+    tensionFallPerSec: positive,
+    /** 안전 장력 구간(장력 한계에 대한 비율) */
+    safeTensionRatio: range(ratio),
+    /** 안전 구간에서 진행 게이지가 차는 속도(1 = 가득) */
+    reelProgressPerSec: positive,
+    /** 장력이 안전 구간 아래로 이만큼 머물면 고기가 달아난다(초) */
+    slackEscapeSec: positive,
+  }),
+  zones: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        /** 잡히는 것. 던진 거리(0~1)에 따라 weightNear → weightFar로 가중치가 바뀐다 */
+        catches: z
+          .array(
+            z.strictObject({
+              item: contentId,
+              weightNear: z.number().nonnegative(),
+              weightFar: z.number().nonnegative(),
+              /** 고기 힘(낚싯대의 '감당하는 고기 힘'과 비교) */
+              power: z.number().int().positive(),
+            }),
+          )
+          .min(1),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type FishingConfig = z.infer<typeof fishingSchema>;
+export type FishingZone = FishingConfig['zones'][number];
+
+/** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
+export interface RawGameData {
+  game: unknown;
+  items: unknown;
+  regions: unknown;
+  grades: unknown;
+  tools: unknown;
+  stats: unknown;
+  market: unknown;
+  bank: unknown;
+  jobs: { fishing: unknown };
+}
+
+export const FILE_SCHEMAS = {
+  game: gameSchema,
+  items: itemsSchema,
+  regions: regionsSchema,
+  grades: gradesSchema,
+  tools: toolsFileSchema,
+  stats: statsSchema,
+  market: marketSchema,
+  bank: bankSchema,
+} as const;

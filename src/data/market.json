@@ -1,0 +1,15 @@
+{
+  "fee": 0.03,
+  "baseDepth": 30,
+  "pressureRecovery": 0.5,
+  "historyDays": 7,
+  "priceFactorRange": [0.4, 2.5],
+  "marketDay": { "interval": 5, "firstDay": 5, "priceMultiplier": 1.2, "depthMultiplier": 1.5 },
+  "categories": {
+    "fish": { "name": "생선", "volatility": 0.08, "meanReversion": 0.25 },
+    "junk": { "name": "잡동사니", "volatility": 0.02, "meanReversion": 0.5, "depthMultiplier": 0.5 }
+  },
+  "freshness": {
+    "fresh": { "name": "신선 식품", "multipliers": [1, 0.9, 0.7, 0.4] }
+  }
+}

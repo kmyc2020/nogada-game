@@ -1,0 +1,296 @@
+import { describe, expect, it } from 'vitest';
+import { REQUIRED_STAT_IDS } from '../core/statIds';
+import { DataValidationError, getGameData, loadGameData } from './index';
+import { rawGameData } from './raw';
+import type { RawGameData } from './schema';
+import { validateGameData, type DataIssue } from './validate';
+
+/** 원본을 깊은 복사해 일부만 망가뜨린 데이터(테스트 fixture)를 만든다. JSON 원본은 건드리지 않는다 */
+type Loose = any;
+function broken(mutate: (raw: Loose) => void): RawGameData {
+  const copy = structuredClone(rawGameData) as Loose;
+  mutate(copy);
+  return copy as RawGameData;
+}
+
+function issuesOf(raw: RawGameData): DataIssue[] {
+  const result = validateGameData(raw);
+  return result.ok ? [] : result.issues;
+}
+
+describe('기본 콘텐츠 데이터', () => {
+  it('검증을 통과한다', () => {
+    const result = validateGameData(rawGameData);
+    if (!result.ok) throw new Error(JSON.stringify(result.issues, null, 2));
+    expect(result.data.items.length).toBeGreaterThan(0);
+  });
+
+  it('코어가 요구하는 능력치가 모두 있다', () => {
+    const data = getGameData();
+    for (const id of REQUIRED_STAT_IDS) expect(data.statById[id]).toBeDefined();
+  });
+
+  it('등급은 order 순으로 정렬되고 색인으로 찾을 수 있다', () => {
+    const data = getGameData();
+    expect(data.grades.map((g) => g.order)).toEqual(data.grades.map((_, i) => i + 1));
+    expect(data.gradeById['grade.g2']?.name).toBe('좌판상');
+    expect(data.zoneById['zone.dock']?.region).toBe('region.mulbitnaru');
+    expect(data.jobById['job.fishing']?.toolSlot).toBe('slot.rod');
+  });
+
+  it('M1 초기 콘텐츠 표(PLAN §8 M1)와 기준가가 맞다', () => {
+    const price = (id: string) => getGameData().itemById[id]?.basePrice;
+    expect(price('fish.goby')).toBe(12);
+    expect(price('fish.mackerel')).toBe(30);
+    expect(price('fish.red_seabream')).toBe(320);
+    expect(getGameData().toolById['tool.rod.carbon']?.price).toBe(6000);
+  });
+
+  it('검증은 원본 JSON 객체를 바꾸지 않는다', () => {
+    const before = JSON.stringify(rawGameData);
+    validateGameData(rawGameData);
+    expect(JSON.stringify(rawGameData)).toBe(before);
+  });
+});
+
+describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
+  const cases: {
+    name: string;
+    mutate: (raw: Loose) => void;
+    file: string;
+    message: RegExp;
+  }[] = [
+    {
+      name: '필수 필드 누락',
+      mutate: (r) => delete r.items[0].basePrice,
+      file: 'items.json',
+      message: /./,
+    },
+    {
+      name: '모르는 필드(오타)',
+      mutate: (r) => (r.items[0].basePirce = 10),
+      file: 'items.json',
+      message: /./,
+    },
+    {
+      name: '잘못된 ID 형식',
+      mutate: (r) => (r.items[0].id = 'Fish-Goby'),
+      file: 'items.json',
+      message: /분류\.이름/,
+    },
+    {
+      name: '음수 기준가',
+      mutate: (r) => (r.items[0].basePrice = -5),
+      file: 'items.json',
+      message: /./,
+    },
+    {
+      name: '중복 ID',
+      mutate: (r) => r.items.push({ ...r.items[0] }),
+      file: 'items.json',
+      message: /중복/,
+    },
+    {
+      name: '분류와 ID 첫 마디 불일치',
+      mutate: (r) => (r.items[0].category = 'junk'),
+      file: 'items.json',
+      message: /첫 마디/,
+    },
+    {
+      name: '없는 시장 분류',
+      mutate: (r) => {
+        r.items[0].id = 'gem.ruby';
+        r.items[0].category = 'gem';
+        r.jobs.fishing.zones[0].catches[0].item = 'gem.ruby';
+      },
+      file: 'items.json',
+      message: /시장 분류/,
+    },
+    {
+      name: '없는 신선도 유형',
+      mutate: (r) => (r.items[0].perish = 'frozen'),
+      file: 'items.json',
+      message: /신선도 유형/,
+    },
+    {
+      name: '낚시 구역이 없는 물건을 참조',
+      mutate: (r) => (r.jobs.fishing.zones[0].catches[0].item = 'fish.whale'),
+      file: 'jobs/fishing.json',
+      message: /없는 물건.*fish\.whale/,
+    },
+    {
+      name: '낚시 구역이 deprecated 물건을 참조',
+      mutate: (r) => (r.items[0].deprecated = true),
+      file: 'jobs/fishing.json',
+      message: /deprecated/,
+    },
+    {
+      name: '도구 효과가 없는 능력치를 참조',
+      mutate: (r) => r.tools.tools[1].effects.push({ stat: 'fishing.luck', add: 1 }),
+      file: 'tools.json',
+      message: /없는 능력치.*fishing\.luck/,
+    },
+    {
+      name: '해금 조건이 없는 등급을 참조',
+      mutate: (r) => (r.tools.tools[2].unlock = { grade: 'grade.g9' }),
+      file: 'tools.json',
+      message: /없는 등급.*grade\.g9/,
+    },
+    {
+      name: '중첩 조건 안의 잘못된 참조',
+      mutate: (r) =>
+        (r.tools.tools[2].unlock = {
+          all: [{ grade: 'grade.g1' }, { any: [{ not: { stat: 'fishing.nope', min: 1 } }] }],
+        }),
+      file: 'tools.json',
+      message: /fishing\.nope/,
+    },
+    {
+      name: '알 수 없는 조건 형식',
+      mutate: (r) => (r.tools.tools[2].unlock = { level: 3 }),
+      file: 'tools.json',
+      message: /./,
+    },
+    {
+      name: '같은 슬롯·같은 단계',
+      mutate: (r) => (r.tools.tools[2].tier = 2),
+      file: 'tools.json',
+      message: /같은 단계/,
+    },
+    {
+      name: '승급 조건 순환(자기보다 높은 등급 요구)',
+      mutate: (r) => (r.grades[1].requires = { grade: 'grade.g2' }),
+      file: 'grades.json',
+      message: /순환/,
+    },
+    {
+      name: '등급 순서에 빈틈',
+      mutate: (r) => (r.grades[1].order = 3),
+      file: 'grades.json',
+      message: /빈틈/,
+    },
+    {
+      name: '첫 등급에 승급 조건',
+      mutate: (r) => (r.grades[0].requires = { money: 1 }),
+      file: 'grades.json',
+      message: /첫 등급/,
+    },
+    {
+      name: '코어 필수 능력치 삭제',
+      mutate: (r) => (r.stats = r.stats.filter((s: Loose) => s.id !== 'bank.depositCap')),
+      file: 'stats.json',
+      message: /bank\.depositCap/,
+    },
+    {
+      name: '구역의 지역이 없음',
+      mutate: (r) => (r.jobs.fishing.zones[1].region = 'region.nowhere'),
+      file: 'jobs/fishing.json',
+      message: /없는 지역/,
+    },
+    {
+      name: '구역 가중치 합이 0',
+      mutate: (r) => {
+        for (const c of r.jobs.fishing.zones[0].catches) c.weightFar = 0;
+      },
+      file: 'jobs/fishing.json',
+      message: /합/,
+    },
+    {
+      name: '신선도 배율이 날이 갈수록 커짐',
+      mutate: (r) => (r.market.freshness.fresh.multipliers = [1, 0.7, 0.9]),
+      file: 'market.json',
+      message: /커질 수 없/,
+    },
+    {
+      name: '예금 이율 구간 순서 오류',
+      mutate: (r) =>
+        (r.bank.deposit.tiers = [
+          { upTo: 10000, dailyRate: 0.005 },
+          { upTo: 5000, dailyRate: 0.004 },
+          { upTo: null, dailyRate: 0.003 },
+        ]),
+      file: 'bank.json',
+      message: /앞 구간보다/,
+    },
+    {
+      name: '시작 도구가 없는 ID',
+      mutate: (r) => (r.game.start.tools = ['tool.rod.golden']),
+      file: 'game.json',
+      message: /없는 도구/,
+    },
+    {
+      name: '시작 등급이 첫 등급이 아님',
+      mutate: (r) => (r.game.start.gradeId = 'grade.g2'),
+      file: 'game.json',
+      message: /첫 등급/,
+    },
+    {
+      name: '하루 끝 시각이 시작보다 이름',
+      mutate: (r) => (r.game.calendar.dayEndHour = 6),
+      file: 'game.json',
+      message: /늦어야/,
+    },
+    {
+      name: '구간 [최소, 최대]가 뒤집힘',
+      mutate: (r) => (r.jobs.fishing.params.biteWaitSec = [6, 2]),
+      file: 'jobs/fishing.json',
+      message: /구간/,
+    },
+    {
+      name: '지역이 없는 노가다를 참조',
+      mutate: (r) => r.regions[0].jobs.push('job.mining'),
+      file: 'regions.json',
+      message: /없는 노가다.*job\.mining/,
+    },
+  ];
+
+  it.each(cases)('$name', ({ mutate, file, message }) => {
+    const issues = issuesOf(broken(mutate));
+    expect(issues.length).toBeGreaterThan(0);
+    const match = issues.find((i) => i.file === file && message.test(i.message));
+    expect(
+      match,
+      `기대한 문제가 없습니다. 실제:\n${JSON.stringify(issues, null, 2)}`,
+    ).toBeDefined();
+  });
+
+  it('문제 위치(path)를 알려 준다', () => {
+    const issues = issuesOf(broken((r) => (r.jobs.fishing.zones[0].catches[2].item = 'fish.none')));
+    expect(issues).toContainEqual(
+      expect.objectContaining({ file: 'jobs/fishing.json', path: 'zones[0].catches[2].item' }),
+    );
+  });
+
+  it('로더는 잘못된 데이터에서 예외를 던진다', () => {
+    expect(() => loadGameData(broken((r) => (r.items[0].basePrice = 0)))).toThrow(
+      DataValidationError,
+    );
+  });
+});
+
+describe('콘텐츠 추가는 코드 수정 없이 반영된다', () => {
+  it('새 어종을 물건과 구역 확률표에 넣으면 검증을 통과하고 색인에 나타난다', () => {
+    const data = loadGameData(
+      broken((r) => {
+        r.items.push({
+          id: 'fish.flounder',
+          name: '가자미',
+          emoji: '🐟',
+          category: 'fish',
+          basePrice: 55,
+          perish: 'fresh',
+          volume: 1,
+          tags: ['sea'],
+        });
+        r.jobs.fishing.zones[0].catches.push({
+          item: 'fish.flounder',
+          weightNear: 5,
+          weightFar: 7,
+          power: 2,
+        });
+      }),
+    );
+    expect(data.itemById['fish.flounder']?.basePrice).toBe(55);
+    expect(data.zoneById['zone.dock']?.catches.some((c) => c.item === 'fish.flounder')).toBe(true);
+  });
+});

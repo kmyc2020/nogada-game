@@ -1,0 +1,100 @@
+[
+  {
+    "id": "fish.goby",
+    "name": "망둥어",
+    "emoji": "🐟",
+    "category": "fish",
+    "basePrice": 12,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea", "dock"]
+  },
+  {
+    "id": "fish.horse_mackerel",
+    "name": "전갱이",
+    "emoji": "🐟",
+    "category": "fish",
+    "basePrice": 20,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea"]
+  },
+  {
+    "id": "fish.mackerel",
+    "name": "고등어",
+    "emoji": "🐟",
+    "category": "fish",
+    "basePrice": 30,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea"]
+  },
+  {
+    "id": "fish.rockfish",
+    "name": "볼락",
+    "emoji": "🐠",
+    "category": "fish",
+    "basePrice": 45,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea", "rock"]
+  },
+  {
+    "id": "fish.black_rockfish",
+    "name": "우럭",
+    "emoji": "🐠",
+    "category": "fish",
+    "basePrice": 70,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea", "rock"]
+  },
+  {
+    "id": "fish.sea_bass",
+    "name": "농어",
+    "emoji": "🐟",
+    "category": "fish",
+    "basePrice": 120,
+    "perish": "fresh",
+    "volume": 2,
+    "tags": ["sea"]
+  },
+  {
+    "id": "fish.black_porgy",
+    "name": "감성돔",
+    "emoji": "🐠",
+    "category": "fish",
+    "basePrice": 200,
+    "perish": "fresh",
+    "volume": 2,
+    "tags": ["sea", "rock"]
+  },
+  {
+    "id": "fish.red_seabream",
+    "name": "참돔",
+    "emoji": "🐡",
+    "category": "fish",
+    "basePrice": 320,
+    "perish": "fresh",
+    "volume": 2,
+    "tags": ["sea", "rare"]
+  },
+  {
+    "id": "junk.old_sandal",
+    "name": "헌 짚신",
+    "emoji": "🩴",
+    "category": "junk",
+    "basePrice": 2,
+    "volume": 1,
+    "tags": []
+  },
+  {
+    "id": "junk.driftwood",
+    "name": "떠내려온 나무",
+    "emoji": "🪵",
+    "category": "junk",
+    "basePrice": 5,
+    "volume": 1,
+    "tags": []
+  }
+]

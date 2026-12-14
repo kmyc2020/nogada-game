@@ -1,0 +1,19 @@
+{
+  "calendar": {
+    "dayStartHour": 8,
+    "dayEndHour": 20,
+    "seasonLength": 20,
+    "seasons": [
+      { "id": "season.spring", "name": "봄", "emoji": "🌸" },
+      { "id": "season.summer", "name": "여름", "emoji": "☀️" },
+      { "id": "season.autumn", "name": "가을", "emoji": "🍂" },
+      { "id": "season.winter", "name": "겨울", "emoji": "❄️" }
+    ]
+  },
+  "start": {
+    "money": 200,
+    "gradeId": "grade.g1",
+    "regionId": "region.mulbitnaru",
+    "tools": ["tool.rod.bamboo"]
+  }
+}

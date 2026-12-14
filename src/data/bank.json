@@ -1,0 +1,9 @@
+{
+  "deposit": {
+    "unlock": { "grade": "grade.g1" },
+    "tiers": [
+      { "upTo": 10000, "dailyRate": 0.005 },
+      { "upTo": null, "dailyRate": 0.003 }
+    ]
+  }
+}

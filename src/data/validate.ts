@@ -1,0 +1,498 @@
+/**
+ * 콘텐츠 데이터 검증과 GameData 생성.
+ * 1단계: 파일별 zod 스키마(형식)  2단계: 교차참조(없는 ID, 중복, 분류 규칙, 순서·순환, 코어 필수 능력치).
+ * 순수 함수라 게임·시뮬레이터·검증 스크립트·테스트가 같이 쓴다.
+ */
+import type { z } from 'zod';
+import { REQUIRED_STAT_IDS } from '../core/statIds';
+import {
+  FILE_SCHEMAS,
+  fishingSchema,
+  type BankConfig,
+  type Condition,
+  type Effect,
+  type FishingConfig,
+  type FishingZone,
+  type GameConfig,
+  type GradeDef,
+  type ItemDef,
+  type MarketConfig,
+  type RawGameData,
+  type RegionDef,
+  type StatDef,
+  type ToolDef,
+  type ToolsFile,
+} from './schema';
+
+export interface DataIssue {
+  /** 문제가 있는 파일. 예) `items.json`, `jobs/fishing.json` */
+  file: string;
+  /** 파일 안의 위치. 예) `[3].category`, `zones[0].catches[2].item` */
+  path: string;
+  message: string;
+}
+
+export interface JobDef {
+  id: string;
+  name: string;
+  emoji: string;
+  unlock: Condition;
+  toolSlot: string;
+}
+
+export type SlotDef = ToolsFile['slots'][number];
+
+/** 검증을 통과한 콘텐츠 데이터와 ID 색인 */
+export interface GameData {
+  game: GameConfig;
+  items: readonly ItemDef[];
+  itemById: Readonly<Record<string, ItemDef>>;
+  regions: readonly RegionDef[];
+  regionById: Readonly<Record<string, RegionDef>>;
+  /** order 오름차순 */
+  grades: readonly GradeDef[];
+  gradeById: Readonly<Record<string, GradeDef>>;
+  slots: readonly SlotDef[];
+  slotById: Readonly<Record<string, SlotDef>>;
+  tools: readonly ToolDef[];
+  toolById: Readonly<Record<string, ToolDef>>;
+  stats: readonly StatDef[];
+  statById: Readonly<Record<string, StatDef>>;
+  market: MarketConfig;
+  bank: BankConfig;
+  jobs: { fishing: FishingConfig };
+  jobById: Readonly<Record<string, JobDef>>;
+  zoneById: Readonly<Record<string, FishingZone>>;
+}
+
+export type ValidationResult = { ok: true; data: GameData } | { ok: false; issues: DataIssue[] };
+
+const FILE_NAMES = {
+  game: 'game.json',
+  items: 'items.json',
+  regions: 'regions.json',
+  grades: 'grades.json',
+  tools: 'tools.json',
+  stats: 'stats.json',
+  market: 'market.json',
+  bank: 'bank.json',
+  fishing: 'jobs/fishing.json',
+} as const;
+
+function formatPath(path: readonly PropertyKey[]): string {
+  let out = '';
+  for (const part of path) {
+    if (typeof part === 'number') out += `[${part}]`;
+    else out += out === '' ? String(part) : `.${String(part)}`;
+  }
+  return out === '' ? '(파일 전체)' : out;
+}
+
+function parseFile<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+  file: string,
+  issues: DataIssue[],
+): z.infer<S> | undefined {
+  const result = schema.safeParse(value);
+  if (result.success) return result.data;
+  for (const issue of result.error.issues) {
+    issues.push({ file, path: formatPath(issue.path), message: issue.message });
+  }
+  return undefined;
+}
+
+function indexById<T extends { id: string }>(
+  list: readonly T[],
+  file: string,
+  pathOf: (index: number) => string,
+  issues: DataIssue[],
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  list.forEach((entry, index) => {
+    if (Object.hasOwn(out, entry.id)) {
+      issues.push({ file, path: pathOf(index), message: `ID가 중복됩니다: ${entry.id}` });
+      return;
+    }
+    out[entry.id] = entry;
+  });
+  return out;
+}
+
+/** 조건 트리에서 참조하는 ID를 모은다 */
+function collectConditionRefs(
+  condition: Condition,
+  out: { grades: string[]; stats: string[] } = { grades: [], stats: [] },
+) {
+  if ('grade' in condition) out.grades.push(condition.grade);
+  else if ('stat' in condition) out.stats.push(condition.stat);
+  else if ('all' in condition) condition.all.forEach((c) => collectConditionRefs(c, out));
+  else if ('any' in condition) condition.any.forEach((c) => collectConditionRefs(c, out));
+  else if ('not' in condition) collectConditionRefs(condition.not, out);
+  return out;
+}
+
+export function validateGameData(raw: RawGameData): ValidationResult {
+  const issues: DataIssue[] = [];
+
+  // ── 1단계: 파일별 형식 ──
+  const game = parseFile(FILE_SCHEMAS.game, raw.game, FILE_NAMES.game, issues);
+  const items = parseFile(FILE_SCHEMAS.items, raw.items, FILE_NAMES.items, issues);
+  const regions = parseFile(FILE_SCHEMAS.regions, raw.regions, FILE_NAMES.regions, issues);
+  const grades = parseFile(FILE_SCHEMAS.grades, raw.grades, FILE_NAMES.grades, issues);
+  const toolsFile = parseFile(FILE_SCHEMAS.tools, raw.tools, FILE_NAMES.tools, issues);
+  const stats = parseFile(FILE_SCHEMAS.stats, raw.stats, FILE_NAMES.stats, issues);
+  const market = parseFile(FILE_SCHEMAS.market, raw.market, FILE_NAMES.market, issues);
+  const bank = parseFile(FILE_SCHEMAS.bank, raw.bank, FILE_NAMES.bank, issues);
+  const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
+
+  if (
+    !game ||
+    !items ||
+    !regions ||
+    !grades ||
+    !toolsFile ||
+    !stats ||
+    !market ||
+    !bank ||
+    !fishing ||
+    issues.length > 0
+  ) {
+    return { ok: false, issues };
+  }
+
+  // ── 2단계: 교차참조 ──
+  const push = (file: string, path: string, message: string) =>
+    issues.push({ file, path, message });
+
+  const itemById = indexById(items, FILE_NAMES.items, (i) => `[${i}].id`, issues);
+  const regionById = indexById(regions, FILE_NAMES.regions, (i) => `[${i}].id`, issues);
+  const gradeById = indexById(grades, FILE_NAMES.grades, (i) => `[${i}].id`, issues);
+  const slotById = indexById(toolsFile.slots, FILE_NAMES.tools, (i) => `slots[${i}].id`, issues);
+  const toolById = indexById(toolsFile.tools, FILE_NAMES.tools, (i) => `tools[${i}].id`, issues);
+  const statById = indexById(stats, FILE_NAMES.stats, (i) => `[${i}].id`, issues);
+  const zoneById = indexById(fishing.zones, FILE_NAMES.fishing, (i) => `zones[${i}].id`, issues);
+  indexById(game.calendar.seasons, FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`, issues);
+
+  const jobList: JobDef[] = [
+    {
+      id: fishing.id,
+      name: fishing.name,
+      emoji: fishing.emoji,
+      unlock: fishing.unlock,
+      toolSlot: fishing.toolSlot,
+    },
+  ];
+  const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
+
+  // 분류 접두어: ID의 첫 마디가 종류를 나타낸다
+  const prefixChecks: [readonly { id: string }[], string, string, (i: number) => string][] = [
+    [regions, 'region', FILE_NAMES.regions, (i) => `[${i}].id`],
+    [grades, 'grade', FILE_NAMES.grades, (i) => `[${i}].id`],
+    [toolsFile.slots, 'slot', FILE_NAMES.tools, (i) => `slots[${i}].id`],
+    [toolsFile.tools, 'tool', FILE_NAMES.tools, (i) => `tools[${i}].id`],
+    [fishing.zones, 'zone', FILE_NAMES.fishing, (i) => `zones[${i}].id`],
+    [jobList, 'job', FILE_NAMES.fishing, () => 'id'],
+    [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
+  ];
+  for (const [list, prefix, file, pathOf] of prefixChecks) {
+    list.forEach((entry, i) => {
+      if (!entry.id.startsWith(`${prefix}.`)) {
+        push(file, pathOf(i), `ID는 '${prefix}.'로 시작해야 합니다: ${entry.id}`);
+      }
+    });
+  }
+
+  // 모든 콘텐츠 ID는 서로 달라야 한다(종류가 달라도)
+  const globalSeen = new Map<string, string>();
+  const allIds: [string, string][] = [
+    ...items.map((x) => [x.id, FILE_NAMES.items] as [string, string]),
+    ...regions.map((x) => [x.id, FILE_NAMES.regions] as [string, string]),
+    ...grades.map((x) => [x.id, FILE_NAMES.grades] as [string, string]),
+    ...toolsFile.slots.map((x) => [x.id, FILE_NAMES.tools] as [string, string]),
+    ...toolsFile.tools.map((x) => [x.id, FILE_NAMES.tools] as [string, string]),
+    ...fishing.zones.map((x) => [x.id, FILE_NAMES.fishing] as [string, string]),
+    ...jobList.map((x) => [x.id, FILE_NAMES.fishing] as [string, string]),
+    ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
+  ];
+  for (const [id, file] of allIds) {
+    const prev = globalSeen.get(id);
+    if (prev !== undefined && prev !== file) {
+      push(file, '(ID)', `다른 파일(${prev})에서 이미 쓰는 ID입니다: ${id}`);
+    }
+    globalSeen.set(id, file);
+  }
+
+  // 참조 검사 도우미
+  const checkCondition = (condition: Condition, file: string, path: string) => {
+    const refs = collectConditionRefs(condition);
+    for (const g of refs.grades) {
+      if (!gradeById[g]) push(file, path, `없는 등급을 참조합니다: ${g}`);
+    }
+    for (const s of refs.stats) {
+      if (!statById[s]) push(file, path, `없는 능력치를 참조합니다: ${s}`);
+    }
+  };
+  const checkEffects = (effects: readonly Effect[], file: string, path: string) => {
+    effects.forEach((e, i) => {
+      if (!statById[e.stat]) push(file, `${path}[${i}].stat`, `없는 능력치입니다: ${e.stat}`);
+    });
+  };
+  const checkItemRef = (id: string, file: string, path: string) => {
+    const item = itemById[id];
+    if (!item) push(file, path, `없는 물건을 참조합니다: ${id}`);
+    else if (item.deprecated) push(file, path, `더 이상 쓰지 않는(deprecated) 물건입니다: ${id}`);
+  };
+
+  // stats
+  for (const id of REQUIRED_STAT_IDS) {
+    if (!statById[id])
+      push(FILE_NAMES.stats, '(파일 전체)', `코어 규칙에 필요한 능력치가 없습니다: ${id}`);
+  }
+
+  // items
+  items.forEach((item, i) => {
+    const prefix = item.id.split('.')[0];
+    if (prefix !== item.category) {
+      push(
+        FILE_NAMES.items,
+        `[${i}].id`,
+        `ID의 첫 마디(${prefix})와 분류(${item.category})가 같아야 합니다`,
+      );
+    }
+    if (!market.categories[item.category]) {
+      push(
+        FILE_NAMES.items,
+        `[${i}].category`,
+        `market.json에 없는 시장 분류입니다: ${item.category}`,
+      );
+    }
+    if (item.perish !== undefined && !market.freshness[item.perish]) {
+      push(
+        FILE_NAMES.items,
+        `[${i}].perish`,
+        `market.json에 없는 신선도 유형입니다: ${item.perish}`,
+      );
+    }
+  });
+
+  // market
+  const [factorLo, factorHi] = market.priceFactorRange;
+  if (factorLo > 1 || factorHi < 1) {
+    push(FILE_NAMES.market, 'priceFactorRange', '변동 배율 구간은 1을 포함해야 합니다');
+  }
+  for (const [key, profile] of Object.entries(market.freshness)) {
+    profile.multipliers.forEach((m, i) => {
+      const prev = profile.multipliers[i - 1];
+      if (prev !== undefined && m > prev) {
+        push(
+          FILE_NAMES.market,
+          `freshness.${key}.multipliers[${i}]`,
+          '신선도 배율은 날이 갈수록 커질 수 없습니다',
+        );
+      }
+    });
+  }
+
+  // bank
+  const tiers = bank.deposit.tiers;
+  checkCondition(bank.deposit.unlock, FILE_NAMES.bank, 'deposit.unlock');
+  tiers.forEach((tier, i) => {
+    const isLast = i === tiers.length - 1;
+    if (isLast && tier.upTo !== null) {
+      push(
+        FILE_NAMES.bank,
+        `deposit.tiers[${i}].upTo`,
+        '마지막 구간의 upTo는 null(끝 없음)이어야 합니다',
+      );
+    }
+    if (!isLast && tier.upTo === null) {
+      push(
+        FILE_NAMES.bank,
+        `deposit.tiers[${i}].upTo`,
+        '마지막이 아닌 구간에는 upTo가 있어야 합니다',
+      );
+    }
+    const prev = tiers[i - 1];
+    if (prev && prev.upTo !== null && tier.upTo !== null && tier.upTo <= prev.upTo) {
+      push(FILE_NAMES.bank, `deposit.tiers[${i}].upTo`, '구간 upTo는 앞 구간보다 커야 합니다');
+    }
+  });
+
+  // grades: order는 1부터 빈틈없이, 승급 조건은 더 낮은 등급만 참조(순환 방지)
+  const sortedGrades = [...grades].sort((a, b) => a.order - b.order);
+  sortedGrades.forEach((grade, i) => {
+    const index = grades.indexOf(grade);
+    if (grade.order !== i + 1) {
+      push(
+        FILE_NAMES.grades,
+        `[${index}].order`,
+        `등급 순서는 1부터 빈틈없이 이어져야 합니다(기대값 ${i + 1}, 실제 ${grade.order})`,
+      );
+    }
+    checkEffects(grade.effects, FILE_NAMES.grades, `[${index}].effects`);
+    if (i === 0) {
+      if (grade.requires)
+        push(FILE_NAMES.grades, `[${index}].requires`, '첫 등급에는 승급 조건을 둘 수 없습니다');
+      return;
+    }
+    if (!grade.requires) {
+      push(FILE_NAMES.grades, `[${index}].requires`, '첫 등급이 아니면 승급 조건이 있어야 합니다');
+      return;
+    }
+    checkCondition(grade.requires, FILE_NAMES.grades, `[${index}].requires`);
+    for (const ref of collectConditionRefs(grade.requires).grades) {
+      const target = gradeById[ref];
+      if (target && target.order >= grade.order) {
+        push(
+          FILE_NAMES.grades,
+          `[${index}].requires`,
+          `승급 조건이 같거나 더 높은 등급(${ref})을 요구합니다(순환)`,
+        );
+      }
+    }
+  });
+
+  // slots·tools
+  toolsFile.slots.forEach((slot, i) => {
+    if (!jobById[slot.job])
+      push(FILE_NAMES.tools, `slots[${i}].job`, `없는 노가다를 참조합니다: ${slot.job}`);
+  });
+  const tierSeen = new Set<string>();
+  toolsFile.tools.forEach((tool, i) => {
+    if (!slotById[tool.slot])
+      push(FILE_NAMES.tools, `tools[${i}].slot`, `없는 슬롯입니다: ${tool.slot}`);
+    const tierKey = `${tool.slot}#${tool.tier}`;
+    if (tierSeen.has(tierKey))
+      push(
+        FILE_NAMES.tools,
+        `tools[${i}].tier`,
+        `같은 슬롯에 같은 단계가 이미 있습니다: ${tool.slot} ${tool.tier}단계`,
+      );
+    tierSeen.add(tierKey);
+    checkCondition(tool.unlock, FILE_NAMES.tools, `tools[${i}].unlock`);
+    checkEffects(tool.effects, FILE_NAMES.tools, `tools[${i}].effects`);
+  });
+
+  // regions
+  regions.forEach((region, i) => {
+    checkCondition(region.unlock, FILE_NAMES.regions, `[${i}].unlock`);
+    region.jobs.forEach((job, j) => {
+      if (!jobById[job])
+        push(FILE_NAMES.regions, `[${i}].jobs[${j}]`, `없는 노가다를 참조합니다: ${job}`);
+    });
+    for (const key of Object.keys(region.priceMultipliers)) {
+      if (!market.categories[key])
+        push(FILE_NAMES.regions, `[${i}].priceMultipliers.${key}`, `없는 시장 분류입니다: ${key}`);
+    }
+    region.travel.forEach((t, j) => {
+      if (!regionById[t.to])
+        push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, `없는 지역입니다: ${t.to}`);
+      if (t.to === region.id)
+        push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, '자기 자신으로는 이동할 수 없습니다');
+    });
+  });
+
+  // jobs/fishing
+  checkCondition(fishing.unlock, FILE_NAMES.fishing, 'unlock');
+  const fishingSlot = slotById[fishing.toolSlot];
+  if (!fishingSlot) push(FILE_NAMES.fishing, 'toolSlot', `없는 슬롯입니다: ${fishing.toolSlot}`);
+  else if (fishingSlot.job !== fishing.id)
+    push(
+      FILE_NAMES.fishing,
+      'toolSlot',
+      `슬롯 ${fishing.toolSlot}은 다른 노가다(${fishingSlot.job})의 것입니다`,
+    );
+  fishing.zones.forEach((zone, i) => {
+    const path = `zones[${i}]`;
+    checkCondition(zone.unlock, FILE_NAMES.fishing, `${path}.unlock`);
+    const region = regionById[zone.region];
+    if (!region) push(FILE_NAMES.fishing, `${path}.region`, `없는 지역입니다: ${zone.region}`);
+    else if (!region.jobs.includes(fishing.id))
+      push(
+        FILE_NAMES.fishing,
+        `${path}.region`,
+        `지역 ${zone.region}의 jobs에 ${fishing.id}가 없습니다`,
+      );
+    const seen = new Set<string>();
+    let near = 0;
+    let far = 0;
+    zone.catches.forEach((c, j) => {
+      checkItemRef(c.item, FILE_NAMES.fishing, `${path}.catches[${j}].item`);
+      if (seen.has(c.item))
+        push(
+          FILE_NAMES.fishing,
+          `${path}.catches[${j}].item`,
+          `같은 구역에 같은 물건이 두 번 있습니다: ${c.item}`,
+        );
+      seen.add(c.item);
+      near += c.weightNear;
+      far += c.weightFar;
+    });
+    if (near <= 0 || far <= 0)
+      push(
+        FILE_NAMES.fishing,
+        `${path}.catches`,
+        'weightNear·weightFar 합이 각각 0보다 커야 합니다',
+      );
+  });
+
+  // game
+  const { calendar, start } = game;
+  if (calendar.dayEndHour <= calendar.dayStartHour)
+    push(FILE_NAMES.game, 'calendar.dayEndHour', '하루 끝 시각은 시작 시각보다 늦어야 합니다');
+  const firstGrade = sortedGrades[0];
+  if (!gradeById[start.gradeId])
+    push(FILE_NAMES.game, 'start.gradeId', `없는 등급입니다: ${start.gradeId}`);
+  else if (firstGrade && start.gradeId !== firstGrade.id)
+    push(FILE_NAMES.game, 'start.gradeId', `시작 등급은 첫 등급(${firstGrade.id})이어야 합니다`);
+  if (!regionById[start.regionId])
+    push(FILE_NAMES.game, 'start.regionId', `없는 지역입니다: ${start.regionId}`);
+  const startSlots = new Set<string>();
+  start.tools.forEach((id, i) => {
+    const tool = toolById[id];
+    if (!tool) {
+      push(FILE_NAMES.game, `start.tools[${i}]`, `없는 도구입니다: ${id}`);
+      return;
+    }
+    if (tool.deprecated)
+      push(FILE_NAMES.game, `start.tools[${i}]`, `더 이상 쓰지 않는(deprecated) 도구입니다: ${id}`);
+    if (startSlots.has(tool.slot))
+      push(
+        FILE_NAMES.game,
+        `start.tools[${i}]`,
+        `같은 슬롯(${tool.slot})의 도구를 두 개 줄 수 없습니다`,
+      );
+    startSlots.add(tool.slot);
+  });
+
+  if (issues.length > 0) return { ok: false, issues };
+
+  return {
+    ok: true,
+    data: {
+      game,
+      items,
+      itemById,
+      regions,
+      regionById,
+      grades: sortedGrades,
+      gradeById,
+      slots: toolsFile.slots,
+      slotById,
+      tools: toolsFile.tools,
+      toolById,
+      stats,
+      statById,
+      market,
+      bank,
+      jobs: { fishing },
+      jobById,
+      zoneById,
+    },
+  };
+}
+
+export function formatIssues(issues: readonly DataIssue[]): string {
+  return issues.map((i) => `- ${i.file} ${i.path}: ${i.message}`).join('\n');
+}

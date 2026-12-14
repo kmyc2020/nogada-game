@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-04 데이터 스키마와 검증 (2026-12-14): `src/data/` JSON 9개(game·items·regions·grades·tools·stats·market·bank·jobs/fishing, M1 초기 콘텐츠 표 반영), zod 스키마(`schema.ts`, 조건·효과 DSL 포함), 교차참조 검증(`validate.ts`: 없는 ID·중복·접두어·deprecated 참조·등급 순서/순환·코어 필수 능력치 `core/statIds.ts`·구간·이율 구간 등), 로더(`index.ts` `getGameData()`), `npm run validate:data`(tsx)를 check에 포함, `docs/DATA.md`. 일부러 틀린 데이터 28종이 걸리는 테스트 + 새 어종 추가가 코드 수정 없이 반영되는 테스트
 - M1-03 배포 파이프라인 (2026-12-14): `.github/workflows/deploy.yml`(main push 시 check → E2E → Pages 배포, 문서만 바뀌면 생략, 수동 실행 가능). 첫 화면 하단에 `v버전 · 커밋 해시 · 빌드 시각` 표시(Vite define). Actions 첫 실행 성공(약 70초, 커밋 5a6ad67). 배포 주소 https://kmyc2020.github.io/nogada-game/ — 사용자 PC·폰 확인 대기(B-4)
 - M1-02 검사 도구 (2026-12-14): Vitest 5(`vitest.config.ts`, node 환경, `*.test.ts`), Playwright 1.66(`playwright.config.ts`: desktop 1280×800 / mobile Pixel 7 / small 360×640 터치, 미리 설치된 Chromium 자동 사용, trace off, 미리보기 서버 4173), `tsconfig.node.json`(설정·테스트·스크립트·시뮬용). 스크립트 `test`·`e2e`·`check`(= typecheck + format:check + test + build). 샘플: `src/ui/format.ts` 한국식 숫자 표기 + 단위 테스트 11개, E2E 스모크 2개 × 3프로젝트 통과
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
@@ -27,8 +28,8 @@
 -->
 
 ## 다음 할 일
-1. M1-04 데이터 스키마와 검증
-2. M1-05 코어 상태·액션·난수
+1. M1-05 코어 상태·액션·난수 (immer 설치, GameState·reducer·파생 난수·DSL 평가기·selector)
+2. M1-06 시간과 일일 정산
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -63,3 +64,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-01] 프로젝트 골격 완료(typecheck·build·format:check 통과, 모바일·PC 스크린샷 확인). `npm run check`는 M1-02에서 생기므로 이번 main push는 위 세 검사로 대신함. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-02] 검사 도구 완료: `npm run check`·`npm run e2e`(3프로젝트 6개) 통과. 사용자 B-1(public 전환)·B-2(Pages 설정) 완료 확인. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-03] 배포 파이프라인 완료: workflow push 정상(R7 해소), Actions 실행 성공 → Pages 배포. 사용자 화면 확인 요청(B-4). 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-04] 데이터 스키마와 검증 완료: zod·tsx 추가, `npm run check` 통과(단위 테스트 47개). 브랜치 claude/gallant-maxwell-svzv1u → main

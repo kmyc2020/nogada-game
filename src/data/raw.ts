@@ -1,0 +1,23 @@
+/** 콘텐츠 JSON 원본 묶음. 빌드에 포함되므로 런타임 로드 실패가 없다. */
+import bank from './bank.json';
+import game from './game.json';
+import grades from './grades.json';
+import items from './items.json';
+import fishing from './jobs/fishing.json';
+import market from './market.json';
+import regions from './regions.json';
+import stats from './stats.json';
+import tools from './tools.json';
+import type { RawGameData } from './schema';
+
+export const rawGameData: RawGameData = {
+  game,
+  items,
+  regions,
+  grades,
+  tools,
+  stats,
+  market,
+  bank,
+  jobs: { fishing },
+};

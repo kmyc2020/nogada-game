@@ -17,16 +17,19 @@
     "e2e": "npm run build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run format:check && npm run test && npm run build"
+    "check": "npm run typecheck && npm run format:check && npm run validate:data && npm run test && npm run build",
+    "validate:data": "tsx scripts/validate-data.ts"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^22.20.8",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"

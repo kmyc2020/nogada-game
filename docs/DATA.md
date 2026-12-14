@@ -1,0 +1,179 @@
+# DATA — 콘텐츠 데이터 형식
+
+게임의 콘텐츠(물건·노가다·도구·지역·등급)와 밸런스 수치는 모두 `src/data/*.json`에 있다. 코드는 규칙만 알고, 이름과 숫자는 데이터에서 읽는다.
+
+- 형식 정의: `src/data/schema.ts`(zod) — 이 문서와 다르면 스키마가 기준이다.
+- 교차참조 검사: `src/data/validate.ts` — 없는 ID, 중복, 분류 규칙, 등급 순서·순환, 코어 필수 능력치.
+- 검사 명령: `npm run validate:data` (`npm run check`에 포함). 단위 테스트 `src/data/validate.test.ts`가 일부러 틀린 데이터가 걸리는지 확인한다.
+- JSON에는 주석을 쓸 수 없으므로, 설명이 필요하면 `"note"` 필드를 쓴다(대부분의 항목에 허용).
+- 모든 객체는 **정의된 필드만** 허용한다. 필드 이름 오타는 검증에서 걸린다.
+
+## 단위
+
+| 대상 | 단위 |
+|---|---|
+| 돈(가격·심사비·운임·한도) | 냥, 정수 |
+| 게임 시간 | 시(hour, 정수). 하루 활동 시간은 `game.json`의 `dayStartHour`~`dayEndHour` |
+| 기간 | 일(day, 정수) |
+| 미니게임 실제 시간 | 초(`…Sec`) 또는 밀리초(`…Ms`) |
+| 비율·확률 | 0~1 실수 (예: 수수료 0.03 = 3%) |
+| 이율 | 하루 기준 (`dailyRate` 0.005 = 하루 0.5%) |
+
+## ID 규칙
+
+- 콘텐츠 ID: `분류.이름` — 영문 소문자·숫자·밑줄, 점으로 구분, 두 마디 이상. 예) `fish.black_rockfish`, `tool.rod.carbon`, `zone.dock`.
+- 첫 마디는 종류를 나타낸다.
+
+  | 종류 | 접두어 | 예 |
+  |---|---|---|
+  | 물건 | 시장 분류와 같음 (`fish`, `junk` …) | `fish.goby` |
+  | 지역 | `region.` | `region.mulbitnaru` |
+  | 등급 | `grade.` | `grade.g2` |
+  | 도구 슬롯 | `slot.` | `slot.rod` |
+  | 도구 | `tool.` | `tool.rod.fiberglass` |
+  | 노가다 | `job.` | `job.fishing` |
+  | 노가다 구역 | `zone.` | `zone.breakwater` |
+  | 계절 | `season.` | `season.spring` |
+
+- 능력치 ID: 코어 규칙의 이름이라 마디 안에서 camelCase를 허용한다. 예) `fishing.tensionMax`, `bank.depositCap`.
+- 모든 콘텐츠 ID는 종류가 달라도 서로 겹치면 안 된다.
+- **한 번 배포된 ID는 바꾸거나 지우지 않는다.** 저장 파일이 ID를 참조하기 때문이다. 더 쓰지 않을 항목은 `"deprecated": true`를 붙이고(물건·지역·도구), 필요하면 저장 마이그레이션을 추가한다. 다른 콘텐츠가 deprecated 항목을 새로 참조하면 검증에서 걸린다.
+- 시장 분류(`fish`)·신선도 유형(`fresh`)처럼 사전의 키로 쓰는 짧은 이름은 영문 소문자·숫자·밑줄 한 마디다.
+
+## 조건 DSL (`unlock`, `requires`)
+
+| 형식 | 뜻 |
+|---|---|
+| `{ "grade": "grade.g2" }` | 그 등급 **이상** |
+| `{ "netWorth": 4000 }` | 순자산 4,000냥 이상 |
+| `{ "money": 1000 }` | 현금 1,000냥 이상 |
+| `{ "flag": "flag.bridge_built" }` | 그 기록(일회성 사건·완공)이 있음 |
+| `{ "stat": "fishing.maxPower", "min": 4 }` | 현재 능력치가 4 이상 |
+| `{ "all": [ … ] }` | 모두 참 |
+| `{ "any": [ … ] }` | 하나 이상 참 |
+| `{ "not": { … } }` | 거짓 |
+
+- 해금 여부는 저장하지 않고 이 조건으로 매번 계산한다. 그래서 나중에 해금 항목을 추가해도 기존 저장에 자동 반영된다.
+- 순자산 = 현금 + 예금 + 재고 평가액 + 도구 장부가(구입가의 50%) − 대출 (PLAN §4.6).
+
+## 효과 DSL (`effects`)
+
+| 형식 | 뜻 |
+|---|---|
+| `{ "stat": "fishing.maxPower", "add": 1 }` | 더하기 |
+| `{ "stat": "fishing.tensionMax", "mul": 1.2 }` | 곱하기 |
+
+- 최종 능력치 = `(기본값 + Σadd) × Πmul`.
+- 효과의 출처: 장착한 도구, 지금까지 오른 모든 등급(누적), (이후) 숙련도·설비·마을 사업.
+- 능력치의 **의미**는 코어 규칙이 정한다(`src/core/statIds.ts`). 데이터는 기본값과 변화량만 정한다.
+
+## 파일별 필드
+
+### `game.json` — 달력과 시작 상태
+
+| 필드 | 설명 |
+|---|---|
+| `calendar.dayStartHour` / `dayEndHour` | 하루 활동 시간(08~20 → 12시간) |
+| `calendar.seasonLength` | 계절 하나의 일수 |
+| `calendar.seasons[]` | `{ id, name, emoji }` 순서대로 돈다 |
+| `start.money` | 시작 현금 |
+| `start.gradeId` | 시작 등급(첫 등급이어야 함) |
+| `start.regionId` | 시작 지역 |
+| `start.tools[]` | 처음 가진(장착한) 도구. 슬롯마다 하나 |
+
+### `items.json` — 물건
+
+| 필드 | 설명 |
+|---|---|
+| `id`, `name`, `emoji` | ID, 표시 이름, 그림 |
+| `color` | (선택) `#rrggbb`. 같은 그림을 쓰는 물건을 구분할 때 |
+| `category` | 시장 분류(`market.json`의 `categories` 키). ID 첫 마디와 같다 |
+| `basePrice` | 기준가(냥) |
+| `perish` | (선택) 신선도 유형(`market.json`의 `freshness` 키). 없으면 상하지 않는다 |
+| `volume` | 창고 부피 |
+| `tags[]` | 분류 보조(의뢰·사건 조건용) |
+| `deprecated` | (선택) 더 쓰지 않음 |
+
+### `regions.json` — 지역
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 해금 조건 |
+| `jobs[]` | 이 지역에서 할 수 있는 노가다 ID |
+| `priceMultipliers` | 시장 분류별 지역 시세 배율 `{ "fish": 0.9 }` (없는 분류는 1) |
+| `travel[]` | `{ to, hours, fare }` 다른 지역으로 이동하는 데 드는 시간·운임 |
+
+### `grades.json` — 등급
+
+| 필드 | 설명 |
+|---|---|
+| `order` | 1부터 빈틈없이 |
+| `fee` | 승급 심사비(냥) |
+| `requires` | 승급 조건. 첫 등급에는 없고, 나머지는 필수. 자기보다 높거나 같은 등급을 요구할 수 없다(순환 방지) |
+| `effects[]` | 이 등급에 오르면 생기는 효과(누적) |
+
+### `tools.json` — 도구 슬롯과 도구
+
+| 필드 | 설명 |
+|---|---|
+| `slots[]` | `{ id, name, job }` 슬롯과 그 슬롯을 쓰는 노가다 |
+| `tools[].slot` | 장착 슬롯 |
+| `tools[].tier` | 같은 슬롯 안의 단계(겹치면 안 됨) |
+| `tools[].price` | 가격(냥). 시작 지급 도구는 0 |
+| `tools[].unlock` | 구매 가능 조건 |
+| `tools[].effects[]` | 장착했을 때의 효과 |
+
+### `stats.json` — 능력치
+
+`{ id, name, default, unit?, note? }`. `src/core/statIds.ts`의 `STAT`에 있는 ID는 반드시 있어야 한다.
+
+### `market.json` — 시세 모델 (PLAN §5.3)
+
+| 필드 | 설명 |
+|---|---|
+| `fee` | 판매 수수료(장세) 비율 |
+| `baseDepth` | 시장 깊이 D. 클수록 많이 팔아도 값이 덜 떨어진다 |
+| `pressureRecovery` | 정산 때 판매 압력이 줄어드는 비율 ρ (0.5 = 하루에 절반 회복) |
+| `historyDays` | 시세 추이를 기록하는 일수 |
+| `priceFactorRange` | 무작위 변동 배율 exp(X)의 [최소, 최대]. 1을 포함해야 한다 |
+| `marketDay` | 장날: `interval`일마다, `firstDay`부터. 시세 배율 `priceMultiplier`, 깊이 배율 `depthMultiplier` |
+| `categories.<분류>` | `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ), (선택) 깊이 배율 `depthMultiplier` |
+| `freshness.<유형>` | `multipliers[]` 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다 |
+
+### `bank.json` — 은행
+
+| 필드 | 설명 |
+|---|---|
+| `deposit.unlock` | 자유예금 해금 조건 |
+| `deposit.tiers[]` | `{ upTo, dailyRate }` 잔액 구간별 하루 이율. `upTo`는 커지는 순서, 마지막만 `null`(끝 없음) |
+
+예금 한도는 능력치 `bank.depositCap`(등급 효과로 늘어남)이 정한다.
+
+### `jobs/fishing.json` — 나루 낚시
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 노가다 해금 조건 |
+| `toolSlot` | 이 노가다가 쓰는 도구 슬롯(슬롯의 `job`과 서로 맞아야 함) |
+| `round` | `seconds` 한 판의 실제 시간, `hours` 소모하는 게임 시간 |
+| `params` | 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간). 구간 값은 `[최소, 최대]` |
+| `zones[]` | 낚시 구역: `region`, `unlock`, `catches[]` |
+| `zones[].catches[]` | `{ item, weightNear, weightFar, power }` — 던진 거리 0(가까이)~1(멀리)에 따라 가중치가 `weightNear`→`weightFar`로 바뀐다. `power`가 낚싯대의 `fishing.maxPower`보다 크면 끌어올릴 수 없다 |
+
+## 콘텐츠 추가 절차
+
+예: 새 어종 가자미를 나루터 앞에 추가한다.
+
+1. `items.json`에 물건을 추가한다.
+   ```json
+   { "id": "fish.flounder", "name": "가자미", "emoji": "🐟", "category": "fish",
+     "basePrice": 55, "perish": "fresh", "volume": 1, "tags": ["sea"] }
+   ```
+2. `jobs/fishing.json`의 `zone.dock` `catches`에 추가한다.
+   ```json
+   { "item": "fish.flounder", "weightNear": 5, "weightFar": 7, "power": 2 }
+   ```
+3. `npm run validate:data` → (M1-16 이후) `npm run sim:quick`으로 밸런스 목표치 확인.
+4. 커밋. 코드 수정은 필요 없다.
+
+새 종류의 파일(예: `events.json`)이나 새 필드를 추가할 때는 `schema.ts`·`validate.ts`·`raw.ts`와 이 문서를 함께 고친다.

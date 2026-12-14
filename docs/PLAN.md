@@ -561,8 +561,10 @@ nogada-game/
 │  │  └─ (이후) shop.ts · orders.ts · workers.ts · projects.ts
 │  ├─ data/                 # 콘텐츠 JSON + 스키마
 │  │  ├─ schema.ts          # zod 스키마
+│  │  ├─ validate.ts        # 교차참조 검증 → GameData
+│  │  ├─ raw.ts             # JSON 원본 묶음
 │  │  ├─ index.ts           # 로더 (GameData 생성·검증)
-│  │  ├─ items.json · regions.json · grades.json · tools.json · stats.json
+│  │  ├─ game.json · items.json · regions.json · grades.json · tools.json · stats.json
 │  │  ├─ market.json · bank.json · (이후) events.json · orders.json …
 │  │  └─ jobs/fishing.json · (이후) delivery.json · mining.json …
 │  ├─ minigames/            # 캔버스 미니게임 (UI 프레임워크 비의존)
@@ -632,6 +634,7 @@ interface GameState {
 
   | 파일 | 내용 |
   |---|---|
+  | `game.json` | 달력(하루 활동 시간·계절)과 시작 상태(현금·등급·지역·도구) |
   | `items.json` | 모든 물건(원재료·제품·소모품): 이름, 이모지, 분류, 기준가, 부패 유형, 부피, 태그 |
   | `regions.json` | 지역, 이동 시간·운임, 지역 시세 배율, 가능한 노가다 |
   | `grades.json` | 등급, 승급 조건, 심사비, 등급 효과(예금 한도 등) |
@@ -642,7 +645,7 @@ interface GameState {
   | `jobs/*.json` | 노가다별 파라미터·확률표·판정 폭 |
   | (이후) `events.json` · `orders.json` · `shop.json` · `workers.json` · `facilities.json` · `projects.json` | 해당 시스템 |
 
-- **ID 규칙**: `분류.이름` 형식의 영문 소문자(예: `fish.mackerel`, `zone.dock`, `tool.rod.bamboo`, `grade.g2`). 한 번 배포된 ID는 바꾸거나 지우지 않는다 → 필요하면 `"deprecated": true` + 저장 마이그레이션.
+- **ID 규칙**: `분류.이름` 형식의 영문 소문자(예: `fish.mackerel`, `zone.dock`, `tool.rod.bamboo`, `grade.g2`). 능력치 ID만 마디 안 camelCase 허용(`fishing.tensionMax`). 상세는 `docs/DATA.md`. 한 번 배포된 ID는 바꾸거나 지우지 않는다 → 필요하면 `"deprecated": true` + 저장 마이그레이션.
 - **해금은 콘텐츠 쪽에 둔다**: 구역·도구·노가다 등 각 항목이 자기 `unlock` 조건을 가진다(한 곳에서만 관리). 등급 화면의 '이번 등급에서 열리는 것'은 조건을 훑어서 계산한다.
 - **예시**
 
@@ -823,7 +826,7 @@ interface MinigameHandle<Result> {
 - [x] **M1-01 프로젝트 골격** — Vite + Preact + TypeScript(strict), §7.1 폴더, npm 스크립트(dev·build·preview·typecheck·format; test는 M1-02), `.gitignore`, Node 버전 고정(`.nvmrc`·engines), Prettier. 완료: `npm run build` 성공, 빈 화면에 제목 표시.
 - [x] **M1-02 검사 도구** — Vitest, Playwright(desktop·mobile·small 프로젝트, 클라우드 세션용 Chromium 경로 처리), `npm run check`·`npm run e2e` 통합 스크립트. 완료: 샘플 단위·E2E 테스트 통과.
 - [x] **M1-03 배포 파이프라인** *(선행: 사용자 작업 B-1·B-2)* — `.github/workflows/deploy.yml`, Vite `base: './'`, 버전·커밋 해시 표시. 완료: Actions 성공, Pages 주소에서 골격 화면이 PC·폰으로 열림(사용자 확인).
-- [ ] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
+- [x] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
 - [ ] **M1-05 코어 상태·액션·난수** — GameState와 초기 상태, reducer(immer), 파생 난수, 조건·효과 DSL 평가기, selector(순자산·능력치·해금). 완료: 단위 테스트.
 - [ ] **M1-06 시간과 일일 정산** — 활동 시간과 행동별 소모, 잠자기, 정산 파이프라인(M1 범위: 신선도·이자·시세), 정산 리포트 이벤트. 완료: 정산 순서와 결정론(같은 시드 → 같은 결과) 테스트.
 - [ ] **M1-07 시세 모델** — 기준가·장날·평균 회귀 변동·판매 포화(적분 수입)·포화 회복, 7일 기록. 완료: 공식 단위 테스트, 대량 판매 시 수입 체감 확인.
@@ -992,3 +995,4 @@ interface MinigameHandle<Result> {
 |---|---|
 | 2026-12-14 | 최초 작성(M0). 사전 질문 4건 반영: public 전환 + GitHub Pages, main 직접 push 허용, 행동 기반 하루, 엔딩 + 자유 플레이 |
 | 2026-12-14 | 사용자가 §10.1 1~8번을 제안대로 승인. M1-01의 test 스크립트는 Vitest를 설치하는 M1-02로 옮김 |
+| 2026-12-14 | M1-04: 달력·시작 상태를 담는 `game.json` 추가, 능력치 ID의 camelCase 허용, 데이터 폴더에 `validate.ts`·`raw.ts` 추가. 낚시 데이터는 `catches[].weightNear/weightFar`(던진 거리별 가중치)·`power` 구조로 정함 |
