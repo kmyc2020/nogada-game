@@ -31,3 +31,8 @@ export function formatKoreanNumber(value: number): string {
     .map((p) => `${groupFormatter.format(p.q)}${p.label}`);
   return sign + shown.join(' ');
 }
+
+/** 돈 표시: 12345 → "1만 2,345냥" */
+export function formatMoney(value: number): string {
+  return `${formatKoreanNumber(value)}냥`;
+}

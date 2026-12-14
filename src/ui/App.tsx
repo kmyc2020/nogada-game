@@ -1,15 +1,57 @@
-import { buildInfo, formatBuildInfo } from './buildInfo';
-import { text } from './text.ko';
+import { useEffect, useState } from 'preact/hooks';
+import { getGameData } from '../data';
+import { bootGame, newGameState, type BootDeps, type BootResult } from '../store/boot';
+import { browserAutosaveEnv, browserStore, requestPersistentStorage } from '../store/browser';
+import { GameContext } from '../store/useGame';
+import { buildInfo } from './buildInfo';
+import { Shell } from './layout/Shell';
+import { RecoveryScreen } from './screens/RecoveryScreen';
+import { installTestHooks } from './testHooks';
+
+function browserDeps(): BootDeps {
+  return {
+    data: getGameData(),
+    store: browserStore(),
+    env: browserAutosaveEnv,
+    appVersion: buildInfo.version,
+    now: () => Date.now(),
+    randomSeed: () => Math.floor(Math.random() * 2 ** 32),
+  };
+}
 
 export function App() {
+  const [deps] = useState(browserDeps);
+  const [boot, setBoot] = useState<BootResult>(() => bootGame(deps));
+
+  useEffect(() => {
+    void requestPersistentStorage();
+  }, []);
+
+  useEffect(() => {
+    if (boot.kind !== 'ready') return;
+    const uninstall = installTestHooks(boot.game);
+    return () => {
+      uninstall();
+      boot.game.dispose();
+    };
+  }, [boot]);
+
+  if (boot.kind === 'corrupt') {
+    return (
+      <RecoveryScreen
+        boot={boot}
+        onNewGame={() => setBoot(boot.start(newGameState(deps)))}
+        onRestore={(index) => {
+          const backup = boot.backups.find((b) => b.index === index);
+          if (backup?.result.ok) setBoot(boot.start(backup.result.file.state));
+        }}
+      />
+    );
+  }
+
   return (
-    <main class="splash">
-      <h1 class="splash__title">{text.gameTitle}</h1>
-      <p class="splash__subtitle">{text.gameSubtitle}</p>
-      <p class="splash__notice">{text.buildingNotice}</p>
-      <footer class="build-info" data-testid="build-info">
-        {formatBuildInfo(buildInfo)}
-      </footer>
-    </main>
+    <GameContext.Provider value={{ game: boot.game, data: deps.data }}>
+      <Shell storageOk={boot.storageOk} />
+    </GameContext.Provider>
   );
 }

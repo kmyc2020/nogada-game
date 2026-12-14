@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'preact/hooks';
+import { useRoute, type Route } from '../router';
+import { AssetsScreen, MarketScreen, MoreScreen, TownScreen, WorkScreen } from '../screens/Screens';
+import { text } from '../text.ko';
+import { NavMenu } from './NavMenu';
+import { SidePanel } from './SidePanel';
+import { StatusBar } from './StatusBar';
+
+const SCREENS: Record<Route, () => preact.JSX.Element> = {
+  work: WorkScreen,
+  market: MarketScreen,
+  assets: AssetsScreen,
+  town: TownScreen,
+  more: MoreScreen,
+};
+
+/**
+ * 반응형 틀 (PLAN §7.6)
+ *  - 768px 미만: 상태줄 + 본문 + 하단 탭
+ *  - 768~1023px: 왼쪽 메뉴 + (상태줄·본문)
+ *  - 1024px 이상: 왼쪽 메뉴 + (상태줄·본문) + 오른쪽 패널
+ */
+export function Shell({ storageOk }: { storageOk: boolean }) {
+  const route = useRoute();
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [route]);
+  const Screen = SCREENS[route];
+  return (
+    <div class="shell">
+      <StatusBar />
+      <NavMenu route={route} />
+      <main class="content" ref={mainRef} id="main">
+        <div class="content__inner">
+          {!storageOk && (
+            <p class="notice notice--warn" role="alert">
+              {text.boot.storageWarning}
+            </p>
+          )}
+          <Screen />
+        </div>
+      </main>
+      <SidePanel />
+    </div>
+  );
+}
