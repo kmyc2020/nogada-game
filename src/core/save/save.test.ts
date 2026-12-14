@@ -89,7 +89,7 @@ describe('저장 왕복', () => {
       savedAt: 1_800_000_000_000,
       appVersion: '0.1.0',
     });
-    expect(exportFileName(f, { y: 2026, m: 3, d: 7 })).toBe('nogada-save-3일-20260307.json');
+    expect(exportFileName(f, { y: 2026, m: 3, d: 7 })).toBe('nogada-save-day3-20260307.json');
   });
 });
 

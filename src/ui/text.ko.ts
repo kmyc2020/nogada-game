@@ -61,4 +61,62 @@ export const text = {
   },
 
   buildInfoLabel: '버전',
+
+  save: {
+    title: '저장',
+    lastExport: (days: number | null) =>
+      days === null
+        ? '아직 저장을 내보낸 적이 없습니다. 기기를 옮기거나 브라우저가 저장을 지울 때를 대비해 가끔 내보내 두세요.'
+        : days === 0
+          ? '오늘 저장을 내보냈습니다.'
+          : `마지막으로 내보낸 지 ${days}일 지났습니다.`,
+    exportTitle: '내보내기',
+    exportHelp:
+      '코드를 복사해 메신저·메모로 옮기거나, 파일로 저장하세요. 다른 기기의 불러오기에 넣으면 이어서 할 수 있습니다.',
+    copyCode: '저장 코드 복사',
+    exportFile: '파일로 내보내기',
+    codeLabel: '저장 코드',
+    copied: '저장 코드를 복사했습니다.',
+    copyFallback: '자동 복사가 안 됩니다. 아래 코드를 길게 눌러(또는 Ctrl+C) 복사하세요.',
+    fileShared: '저장 파일을 공유했습니다.',
+    fileDownloaded: '저장 파일을 내려받았습니다.',
+    importTitle: '불러오기',
+    importHelp: '저장 코드를 붙여넣거나 저장 파일을 고르세요. 바꾸기 전에 내용을 보여 드립니다.',
+    pasteLabel: '저장 코드 붙여넣기',
+    pastePlaceholder: 'NG1. 으로 시작하는 코드',
+    read: '코드 읽기',
+    chooseFile: '파일 고르기',
+    previewTitle: '불러올 저장',
+    previewDay: (day: number) => `${day}일차`,
+    previewMoney: '현금',
+    previewDeposit: '예금',
+    previewGrade: '등급',
+    previewSavedAt: '저장한 때',
+    previewVersion: '버전',
+    replace: '이 저장으로 바꾸기',
+    replaceNote: '지금 진행 상황은 백업으로 옮겨 둡니다.',
+    cancel: '취소',
+    loaded: '불러왔습니다.',
+    errors: {
+      empty: '내용이 비어 있습니다.',
+      'unknown-format':
+        '저장 코드나 저장 파일이 아닙니다. NG1. 으로 시작하는 코드 전체를 넣었는지 확인하세요.',
+      checksum: '코드가 잘렸거나 바뀌었습니다. 코드 전체를 다시 복사해 주세요.',
+      corrupt: '저장 내용이 손상되어 읽을 수 없습니다.',
+      'not-a-save': '이 게임의 저장 파일이 아닙니다.',
+      'newer-version':
+        '더 새로운 버전에서 만든 저장입니다. 새로고침해 최신 버전으로 연 뒤 다시 시도하세요.',
+      'invalid-state': '저장 내용이 올바르지 않습니다.',
+    },
+    backupsTitle: '자동 백업',
+    backupsHelp: '하루를 마칠 때마다 직전 저장을 백업합니다(최근 3개).',
+    noBackups: '아직 백업이 없습니다.',
+    restore: '이 백업으로 되돌리기',
+    newGameTitle: '새 게임',
+    newGameHelp: '처음부터 다시 시작합니다. 지금 진행 상황은 백업으로 옮겨 둡니다.',
+    newGame: '새 게임 시작',
+    newGameConfirm: '정말 처음부터 시작할까요?',
+    confirm: '네, 시작합니다',
+    started: '새 게임을 시작했습니다.',
+  },
 } as const;

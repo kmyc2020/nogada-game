@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+// window.__nogadaTest 타입
+import type {} from '../../src/ui/testHooks';
+
+/** 며칠 진행해 상태를 바꾼다(예금·정산·시세 변화) */
+async function playSomeDays(page: Page) {
+  await page.goto('./?test=1#/more');
+  await expect(page.getByTestId('save-menu')).toBeVisible();
+  await page.evaluate(() => {
+    const t = window.__nogadaTest!;
+    t.dispatch({ type: 'bank/deposit', amount: 150 });
+    t.dispatch({ type: 'day/sleep' });
+    t.dispatch({ type: 'day/sleep' });
+  });
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+  return page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+}
+
+async function startNewGame(page: Page) {
+  await page.getByRole('button', { name: '새 게임 시작' }).click();
+  await page.getByRole('button', { name: '네, 시작합니다' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('1일차');
+}
+
+test('코드 내보내기 → 새 게임 → 코드 불러오기 → 상태가 완전히 같다', async ({ page }) => {
+  const before = await playSomeDays(page);
+
+  await page.getByRole('button', { name: '저장 코드 복사' }).click();
+  const code = await page.getByTestId('export-code').inputValue();
+  expect(code).toMatch(/^NG1\./);
+  await expect(page.getByTestId('last-export')).toHaveText('오늘 저장을 내보냈습니다.');
+
+  await startNewGame(page);
+
+  await page.getByTestId('import-code').fill(code);
+  await page.getByRole('button', { name: '코드 읽기' }).click();
+  await expect(page.getByTestId('save-preview')).toContainText('3일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+
+  const after = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+  expect(after).toBe(before);
+
+  // 새로고침해도 불러온 저장에서 이어진다
+  await page.reload();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+});
+
+test('잘린 코드는 거부하고 지금 진행은 그대로 둔다', async ({ page }) => {
+  const before = await playSomeDays(page);
+  await page.getByRole('button', { name: '저장 코드 복사' }).click();
+  const code = await page.getByTestId('export-code').inputValue();
+
+  await page.getByTestId('import-code').fill(code.slice(0, code.length - 30));
+  await page.getByRole('button', { name: '코드 읽기' }).click();
+  await expect(page.getByTestId('import-error')).toBeVisible();
+  await expect(page.getByTestId('save-preview')).toHaveCount(0);
+  const after = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+  expect(after).toBe(before);
+});
+
+test('파일로 내보내고 파일로 불러온다', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', '다운로드는 desktop에서 확인(모바일은 공유 시트)');
+  const before = await playSomeDays(page);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: '파일로 내보내기' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^nogada-save-day3-\d{8}\.json$/);
+  const path = testInfo.outputPath('save.json');
+  await file.saveAs(path);
+  const bytes = readFileSync(path);
+  expect(JSON.parse(bytes.toString('utf8')).format).toBe('nogada-save');
+
+  await startNewGame(page);
+  // 출력 경로에 한글(테스트 제목)이 들어가면 Chromium이 경로 지정 파일을 무시하므로 내용으로 넘긴다.
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: bytes });
+  await expect(page.getByTestId('save-preview')).toContainText('3일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  const after = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+  expect(after).toBe(before);
+});
+
+test('새 게임은 확인을 거치고, 이전 진행은 백업에서 되돌릴 수 있다', async ({ page }) => {
+  await playSomeDays(page);
+  await page.getByRole('button', { name: '새 게임 시작' }).click();
+  await page.getByRole('button', { name: '취소' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+
+  await startNewGame(page);
+  // 백업 1 = 새 게임 직전(3일차)
+  await page.getByRole('button', { name: '이 백업으로 되돌리기' }).first().click();
+  await expect(page.getByTestId('save-preview')).toContainText('3일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+});

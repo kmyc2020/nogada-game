@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
 import type { Route } from '../router';
 import { text } from '../text.ko';
+import { SaveMenu } from './SaveMenu';
 
 function ScreenFrame({ route, children }: { route: Route; children?: ComponentChildren }) {
   const t = text.screens[route];
@@ -57,7 +58,7 @@ export function TownScreen() {
 export function MoreScreen() {
   return (
     <ScreenFrame route="more">
-      <ComingSoon />
+      <SaveMenu now={() => Date.now()} />
       <p class="build-info" data-testid="build-info" aria-label={text.buildInfoLabel}>
         {formatBuildInfo(buildInfo)}
       </p>

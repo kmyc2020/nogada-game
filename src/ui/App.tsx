@@ -50,7 +50,15 @@ export function App() {
   }
 
   return (
-    <GameContext.Provider value={{ game: boot.game, data: deps.data }}>
+    <GameContext.Provider
+      value={{
+        game: boot.game,
+        data: deps.data,
+        store: boot.store,
+        storageOk: boot.storageOk,
+        createNewGame: () => newGameState(deps),
+      }}
+    >
       <Shell storageOk={boot.storageOk} />
     </GameContext.Provider>
   );

@@ -35,6 +35,8 @@ export type BootResult =
       source: 'loaded' | 'new';
       /** false면 저장되지 않는 환경(시크릿 모드 등) */
       storageOk: boolean;
+      /** 실제로 쓰는 저장소(저장소를 못 쓰면 메모리 저장소) */
+      store: KeyValueStore;
     }
   | {
       kind: 'corrupt';
@@ -66,6 +68,7 @@ export function bootGame(deps: BootDeps): BootResult {
       game: createGameStore(deps.data, state, persistence),
       source,
       storageOk,
+      store,
     }) as const;
 
   const main = readMainSave(store, deps.data);

@@ -6,10 +6,16 @@ import type { GameEvent } from '../core/events';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 import type { GameStore } from './gameStore';
+import type { KeyValueStore } from './storage';
 
 export interface GameContextValue {
   game: GameStore;
   data: GameData;
+  /** 실제로 쓰는 저장소(백업·설정 읽기용) */
+  store: KeyValueStore;
+  storageOk: boolean;
+  /** 새 게임 상태 만들기(시드·시각은 브라우저에서) */
+  createNewGame(): GameState;
 }
 
 export const GameContext = createContext<GameContextValue | null>(null);

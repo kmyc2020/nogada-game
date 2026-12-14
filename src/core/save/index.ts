@@ -194,11 +194,12 @@ export function previewOf(file: SaveFile): SavePreview {
   };
 }
 
-/** 내보내기 파일 이름: nogada-save-<일차>일-<YYYYMMDD>.json (날짜는 호출하는 쪽이 넘긴다) */
+/** 내보내기 파일 이름: nogada-save-day<일차>-<YYYYMMDD>.json (날짜는 호출하는 쪽이 넘긴다) */
 export function exportFileName(
   file: SaveFile,
   localDate: { y: number; m: number; d: number },
 ): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `nogada-save-${file.state.clock.day}일-${localDate.y}${pad(localDate.m)}${pad(localDate.d)}.json`;
+  // 브라우저에 따라 한글 파일 이름을 버리고 "download"로 바꾸므로 ASCII만 쓴다
+  return `nogada-save-day${file.state.clock.day}-${localDate.y}${pad(localDate.m)}${pad(localDate.d)}.json`;
 }

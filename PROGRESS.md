@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-19 저장 화면 (2026-12-14): 더보기 → 저장 메뉴(`ui/screens/SaveMenu.tsx`) — 코드 복사(실패 시 코드 상자 전체 선택), 파일 내보내기(터치 기기 공유 시트 / PC 다운로드, ASCII 파일 이름), 불러오기(붙여넣기·파일 선택 → 미리보기 → 바꾸기, 실패 이유 문구), 자동 백업 목록과 되돌리기(미리보기 확인), 새 게임(2단계 확인, 직전 진행은 백업으로), 마지막 내보내기 후 경과 안내(`store/settings.ts`). E2E: 코드 왕복 상태 동일(desktop·mobile·small), 잘린 코드 거부, 파일 내보내기 → 불러오기(desktop), 새 게임 → 백업 복구
 - M1-10 UI 골격과 반응형 레이아웃 (2026-12-14): `store/boot.ts`(저장 불러오기/새 게임/손상 시 복구 대기, 저장소 불가 감지), `store/useGame.ts`(컨텍스트·`useGame(selector, isEqual)`·shallowEqual·jsonEqual), `ui/router.ts`(해시 라우팅), `ui/layout/`(Shell·StatusBar·NavMenu·SidePanel — 768 미만 하단 탭 / 768~1023 왼쪽 메뉴 / 1024 이상 오른쪽 패널), 화면 틀 5개, 손상 저장 복구 화면, `?test=1` 테스트 훅. E2E: 6개 해상도 × 5화면 넘침 없음, 탭 44px, 새로고침·뒤로 가기, 새로고침 후 이어짐, 숨김 시 즉시 저장, 손상 저장 복구. 360×640·1280×800 스크린샷 확인. 번들 JS 56KB(gzip)
 - M1-09 저장 (2026-12-14): `core/save/` — SaveFile 봉투, `NG1.` 코드(deflate + base64url + CRC32), `readSaveText`(형식 판별 → 체크섬 → 압축 해제 → 봉투 → 마이그레이션 → zod 상태 검증 → 데이터 참조 검사, 실패 이유 코드), 마이그레이션 틀, 미리보기·파일 이름. `store/` — localStorage 슬롯(접두어, 백업 3개 돌리기, 손상 감지), 자동 저장(1초 묶음·정산 즉시·visibilitychange·pagehide), `createGameStore`(dispatch·구독·상태 교체 시 백업), `browser.ts`(persist 요청·클립보드·공유/다운로드). fixture `tests/fixtures/saves/v1.json`과 생성 스크립트. **아직 UI에 연결 안 됨(M1-10)**
 - M1-08 은행(자유예금) (2026-12-14): `core/bank.ts` — 해금 조건, 등급별 한도(`bank.depositCap` 능력치), 구간별 하루 이자(내림, 예금에 복리), 정산 5단계(이자 → 리포트·통계). `bank/deposit`·`bank/withdraw` 액션과 거부 사유(`deposit-cap`·`not-enough-deposit` 등)
@@ -34,8 +35,8 @@
 -->
 
 ## 다음 할 일
-1. M1-19 저장 화면 (더보기: 코드 복사·파일 내보내기·불러오기 미리보기·백업 복구·새 게임 — PLAN에 추가한 작업)
-2. M1-11 미니게임 엔진
+1. M1-11 미니게임 엔진
+2. M1-12 낚시 미니게임
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -77,3 +78,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-08] 은행(자유예금) 완료: `npm run check` 통과(단위 테스트 154개). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-09] 저장 완료: fflate 추가, `npm run check` 통과(단위 테스트 193개). CLAUDE.md 규칙 8에 fixture 절차 추가. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-10] UI 골격과 반응형 레이아웃 완료: `npm run check`(201개)·`npm run e2e`(30 통과, desktop 전용 12 건너뜀) 통과. PLAN에 M1-19 저장 화면 추가. 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-19] 저장 화면 완료: `npm run check`(201개)·`npm run e2e`(40 통과, 14 건너뜀) 통과. 참고: Playwright 출력 경로에 한글이 있으면 `setInputFiles(경로)`가 무시되어 E2E는 파일 내용을 버퍼로 넘김. 브랜치 claude/gallant-maxwell-svzv1u → main

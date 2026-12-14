@@ -349,3 +349,95 @@ a {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.section-title {
+  margin: calc(var(--space) * 1.5) 0 0;
+  font-size: 1.25rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button--danger {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-primary-ink);
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field__label {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.code-box {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space);
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--radius) / 2);
+  background: #fff;
+  font:
+    0.8125rem/1.4 ui-monospace,
+    'SFMono-Regular',
+    Menlo,
+    Consolas,
+    monospace;
+  /* iOS는 16px 미만 입력란에 초점이 가면 화면을 확대한다 */
+  font-size: max(16px, 0.8125rem);
+  word-break: break-all;
+  resize: vertical;
+}
+
+.confirm-box {
+  padding: calc(var(--space) * 1.5);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px calc(var(--space) * 2);
+  margin: 0;
+}
+
+.kv dt {
+  color: var(--color-muted);
+}
+
+.kv dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
