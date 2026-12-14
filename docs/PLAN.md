@@ -822,7 +822,7 @@ interface MinigameHandle<Result> {
 **작업 목록**
 - [x] **M1-01 프로젝트 골격** — Vite + Preact + TypeScript(strict), §7.1 폴더, npm 스크립트(dev·build·preview·typecheck·format; test는 M1-02), `.gitignore`, Node 버전 고정(`.nvmrc`·engines), Prettier. 완료: `npm run build` 성공, 빈 화면에 제목 표시.
 - [x] **M1-02 검사 도구** — Vitest, Playwright(desktop·mobile·small 프로젝트, 클라우드 세션용 Chromium 경로 처리), `npm run check`·`npm run e2e` 통합 스크립트. 완료: 샘플 단위·E2E 테스트 통과.
-- [ ] **M1-03 배포 파이프라인** *(선행: 사용자 작업 B-1·B-2)* — `.github/workflows/deploy.yml`, Vite `base: './'`, 버전·커밋 해시 표시. 완료: Actions 성공, Pages 주소에서 골격 화면이 PC·폰으로 열림(사용자 확인).
+- [x] **M1-03 배포 파이프라인** *(선행: 사용자 작업 B-1·B-2)* — `.github/workflows/deploy.yml`, Vite `base: './'`, 버전·커밋 해시 표시. 완료: Actions 성공, Pages 주소에서 골격 화면이 PC·폰으로 열림(사용자 확인).
 - [ ] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
 - [ ] **M1-05 코어 상태·액션·난수** — GameState와 초기 상태, reducer(immer), 파생 난수, 조건·효과 DSL 평가기, selector(순자산·능력치·해금). 완료: 단위 테스트.
 - [ ] **M1-06 시간과 일일 정산** — 활동 시간과 행동별 소모, 잠자기, 정산 파이프라인(M1 범위: 신선도·이자·시세), 정산 리포트 이벤트. 완료: 정산 순서와 결정론(같은 시드 → 같은 결과) 테스트.
@@ -949,7 +949,7 @@ interface MinigameHandle<Result> {
 | R4 | 범위 과다(노가다 6종 + 돈 불리기 다수) | 중 | 높음 | 마일스톤마다 플레이 가능한 상태로 마감, M3 종료 시 M4~M6 범위 재평가, 확장 후보 분리 |
 | R5 | 세션 중단으로 작업 유실·중복 | 중 | 중 | 작업 단위 커밋·즉시 push, 긴 작업은 하위 단계마다 WIP push, PROGRESS.md, 재개 절차의 미병합 브랜치 점검 |
 | R6 | main 직접 push로 깨진 빌드가 배포됨 | 중 | 중 | push 전 `npm run check`, CI에서 검사 실패 시 배포 중단(직전 배포 유지), 저장 마이그레이션 테스트 |
-| R7 | 세션의 GitHub 연동에 workflow 파일 쓰기 권한이 없음 | 중 | 미확인 | M1-03에서 확인, 안 되면 사용자가 웹에서 파일 생성 |
+| R7 | 세션의 GitHub 연동에 workflow 파일 쓰기 권한이 없음 | 중 | 해소(2026-12-14) | M1-03에서 workflow 파일 push가 정상 반영됨 |
 | R8 | public 전환으로 소스·문서·커밋 이력 공개 | 낮음 | 확정 | 비밀 정보 커밋 금지 규칙, 전환 전 이력 점검 |
 | R9 | 이모지가 OS마다 다르게 보이거나 빠짐 | 낮음 | 높음 | Unicode 13 이하만 사용. 이모지는 데이터 필드이므로 필요하면 SVG 아이콘 세트로 교체(라이선스 표기) |
 | R10 | GitHub Pages 캐시로 구버전이 보임 | 낮음 | 높음 | 설정 화면에 버전·커밋 해시 표시, 새로고침 안내 |

@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-03 배포 파이프라인 (2026-12-14): `.github/workflows/deploy.yml`(main push 시 check → E2E → Pages 배포, 문서만 바뀌면 생략, 수동 실행 가능). 첫 화면 하단에 `v버전 · 커밋 해시 · 빌드 시각` 표시(Vite define). Actions 첫 실행 성공(약 70초, 커밋 5a6ad67). 배포 주소 https://kmyc2020.github.io/nogada-game/ — 사용자 PC·폰 확인 대기(B-4)
 - M1-02 검사 도구 (2026-12-14): Vitest 5(`vitest.config.ts`, node 환경, `*.test.ts`), Playwright 1.66(`playwright.config.ts`: desktop 1280×800 / mobile Pixel 7 / small 360×640 터치, 미리 설치된 Chromium 자동 사용, trace off, 미리보기 서버 4173), `tsconfig.node.json`(설정·테스트·스크립트·시뮬용). 스크립트 `test`·`e2e`·`check`(= typecheck + format:check + test + build). 샘플: `src/ui/format.ts` 한국식 숫자 표기 + 단위 테스트 11개, E2E 스모크 2개 × 3프로젝트 통과
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
 
@@ -26,7 +27,8 @@
 -->
 
 ## 다음 할 일
-1. M1-03 배포 파이프라인 (B-1·B-2 완료됨). workflow 파일 push가 거부되면 사용자에게 웹에서 파일 생성 요청
+1. M1-04 데이터 스키마와 검증
+2. M1-05 코어 상태·액션·난수
 
 ## 막힌 문제와 결정 필요 사항
 ### A. 사용자 승인 대기
@@ -35,6 +37,7 @@
 ### B. 사용자 작업 필요
 - [x] B-1 저장소 public 전환 (2026-12-14 확인: visibility=public) (M1-03 전) — Settings → General → Danger Zone → Change repository visibility
 - [x] B-2 (사용자 완료 보고, 2026-12-14) Settings → Pages → Build and deployment → Source를 "GitHub Actions"로 (B-1 후)
+- [ ] B-4 배포판 확인: PC와 폰에서 https://kmyc2020.github.io/nogada-game/ 를 열어 제목과 하단 커밋 해시가 보이는지 확인 (M1-03 완료 조건의 사용자 확인 부분)
 - [ ] B-3 (선택) 세션 환경 네트워크 허용 목록에 `kmyc2020.github.io` 추가 — 세션이 배포 화면을 직접 확인하게 하려면
 
 ### C. 막힌 문제
@@ -59,3 +62,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M0-03] 사용자가 계획(§10.1 1~8번)을 제안대로 승인. M1-01 시작.
 - [M1-01] 프로젝트 골격 완료(typecheck·build·format:check 통과, 모바일·PC 스크린샷 확인). `npm run check`는 M1-02에서 생기므로 이번 main push는 위 세 검사로 대신함. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-02] 검사 도구 완료: `npm run check`·`npm run e2e`(3프로젝트 6개) 통과. 사용자 B-1(public 전환)·B-2(Pages 설정) 완료 확인. 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-03] 배포 파이프라인 완료: workflow push 정상(R7 해소), Actions 실행 성공 → Pages 배포. 사용자 화면 확인 요청(B-4). 브랜치 claude/gallant-maxwell-svzv1u → main
