@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+
+// 모든 프로젝트(desktop·mobile·small)에서 첫 화면이 오류 없이 뜨고 가로로 넘치지 않는지 확인한다.
+test('첫 화면이 열리고 제목이 보인다', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('물빛나루 장돌뱅이');
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('입력 장치가 프로젝트 설정과 맞다', async ({ page }, testInfo) => {
+  await page.goto('./');
+  const hasTouch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  expect(hasTouch).toBe(testInfo.project.name !== 'desktop');
+});

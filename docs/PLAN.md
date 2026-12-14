@@ -821,7 +821,7 @@ interface MinigameHandle<Result> {
 
 **작업 목록**
 - [x] **M1-01 프로젝트 골격** — Vite + Preact + TypeScript(strict), §7.1 폴더, npm 스크립트(dev·build·preview·typecheck·format; test는 M1-02), `.gitignore`, Node 버전 고정(`.nvmrc`·engines), Prettier. 완료: `npm run build` 성공, 빈 화면에 제목 표시.
-- [ ] **M1-02 검사 도구** — Vitest, Playwright(desktop·mobile·small 프로젝트, 클라우드 세션용 Chromium 경로 처리), `npm run check`·`npm run e2e` 통합 스크립트. 완료: 샘플 단위·E2E 테스트 통과.
+- [x] **M1-02 검사 도구** — Vitest, Playwright(desktop·mobile·small 프로젝트, 클라우드 세션용 Chromium 경로 처리), `npm run check`·`npm run e2e` 통합 스크립트. 완료: 샘플 단위·E2E 테스트 통과.
 - [ ] **M1-03 배포 파이프라인** *(선행: 사용자 작업 B-1·B-2)* — `.github/workflows/deploy.yml`, Vite `base: './'`, 버전·커밋 해시 표시. 완료: Actions 성공, Pages 주소에서 골격 화면이 PC·폰으로 열림(사용자 확인).
 - [ ] **M1-04 데이터 스키마와 검증** — zod 스키마(items·regions·grades·tools·stats·market·bank·jobs/fishing), 로더, `validate:data`(교차참조 포함), `docs/DATA.md` 초안. 완료: 일부러 틀린 데이터 fixture가 검증에서 걸리는 테스트.
 - [ ] **M1-05 코어 상태·액션·난수** — GameState와 초기 상태, reducer(immer), 파생 난수, 조건·효과 DSL 평가기, selector(순자산·능력치·해금). 완료: 단위 테스트.

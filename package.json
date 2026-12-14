@@ -11,17 +11,24 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "npm run build && playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm run format:check && npm run test && npm run build"
   },
   "dependencies": {
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^22.20.8",
     "prettier": "^3.10.3",
     "typescript": "^7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }
