@@ -120,6 +120,42 @@ export const text = {
     slept: (day: number) => `${day}일차 아침이 밝았습니다.`,
   },
 
+  market: {
+    where: (region: string) => `${region} 장터`,
+    marketDayToday: '오늘은 장날: 값이 오르고, 많이 팔아도 덜 떨어집니다.',
+    marketDayIn: (days: number) => `다음 장날까지 ${days}일`,
+    fee: (percent: number) => `판매 수수료 ${percent}%`,
+    sellTitle: '내 물건 팔기',
+    nothingToSell: '팔 물건이 없습니다. 일터에서 낚시를 해 보세요.',
+    owned: (n: number) => `${n}개 있음`,
+    age: (days: number) => (days === 0 ? '오늘 잡음' : `${days}일 지남`),
+    freshness: (percent: number) => `신선도 ${percent}%`,
+    unitNow: (price: string) => `지금 개당 ${price}`,
+    sell: '팔기',
+    close: '닫기',
+    qtyLabel: '팔 수량',
+    less: '하나 덜',
+    more: '하나 더',
+    all: '전부',
+    preview: '예상 수입',
+    previewDetail: (avg: string, last: string, fee: string) =>
+      `개당 평균 ${avg} · 마지막 한 개 ${last} · 수수료 ${fee}`,
+    saturation: (percent: number) =>
+      `한꺼번에 많이 팔면 값이 떨어집니다: 시세의 ${percent}%만 받습니다. 나눠 팔면(다음 날, 장날) 더 받을 수 있어요.`,
+    confirm: (qty: number, money: string) => `${qty}개 팔기 (${money})`,
+    sold: (name: string, qty: number, money: string) =>
+      `${name} ${qty}개를 팔아 ${money}을 받았습니다.`,
+    pricesTitle: '오늘 시세',
+    pricesHelp: '시세는 날마다 조금씩 오르내리고, 많이 팔린 물건은 하루에 절반씩 회복합니다.',
+    colItem: '물건',
+    colPrice: '오늘',
+    colChange: '어제보다',
+    colTrend: '7일',
+    trendLabel: (values: string) => `최근 시세: ${values}`,
+    flooded: (percent: number) => `많이 풀림 −${percent}%`,
+    noChange: '—',
+  },
+
   fishing: {
     title: '나루 낚시',
     steps: [

@@ -9,6 +9,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M1-13 장터 화면 (2026-12-14): `ui/screens/MarketScreen.tsx` — 지역 장터·장날/다음 장날·수수료, 재고 묶음 카드(신선도·지금 개당 값), 판매 패널(수량 −/+/전부/입력, 예상 수입·개당 평균·마지막 한 개·수수료, 포화 경고, 판매 후 안내), 시세판(오늘·어제 대비·7일 추이 선·많이 풀림). E2E: 수량 골라 팔기(예상 수입 = 실제 수입), 많이 풀림 표시, 신선도별 묶음·장날, 빈 재고 안내. E2E 도우미 `tests/e2e/helpers.ts`
 - M1-12 나루 낚시 (2026-12-14): 코어 `core/jobs/fishing.ts`(판 계획·`catchFor`·`biteWaitSec`·`checkFishingResult`·`fishingRewards`), 액션 `job/start`·`job/complete`·`job/cancel`과 거부 사유(`unknown-job`·`unknown-zone`·`no-tool`·`invalid-result`), 거부 문구 표(`text.reject`). 장면 `minigames/fishing`(던지기 힘 게이지 → 건드림·진짜 입질 → 챔질 판정 창 → 장력·진행·느슨함·줄 끊김, 낚싯대가 못 버티는 고기 처리, `inspect()` 테스트 훅). 일터 화면(`ui/screens/WorkScreen.tsx`: 자리 고르기·잠긴 자리 조건·한 판·결과 카드·끊긴 판 다시 시작/그만두기·임시 잠자기). 단위: 코어 33개 + 장면 봇 7개(잘하는 봇의 성과가 코어 검증 통과, 결정성, 조급함·늦음·끊김·달아남). E2E: 실제 입력(마우스·Space·터치)으로 한 마리 낚기, 빈손 판, 새로고침 후 같은 판, 잠긴 자리·해 짐·잠자기
 - M1-11 미니게임 엔진 (2026-12-14): `src/minigames/engine/` — `types.ts`(Stage·Scene·InputFrame·MinigameModule/Handle, 논리 해상도 360×640), `stepper.ts`(고정 간격 1/60초 시계, 입력 시각 → 판 시간), `input.ts`(포인터·키보드 → 누름·뗌·탭·길게 누르기·끌기 변위·방향, 주 버튼 하나, pointercancel = 취소된 뗌), `stage.ts`(비율 맞춤·DPR 최대 2), `host.ts`(`defineMinigame`, 루프·일시정지·화면 숨김 자동 정지·결과 전달). UI: `components/MinigamePlayer.tsx`(전체 화면 판, 일시정지·계속·지금 끝내기, Esc), 입력 연습 화면 `#/lab`(더보기 → 조작 확인), 테스트 훅 `__nogadaTest.minigame`(active·finish(성과 주입)·pause·isPaused). E2E: 스테이지 맞춤·DPR, 마우스(클릭·오른쪽 무시·길게·끌기·Space), 터치(탭·CDP 끌기), 일시정지(버튼·Esc·화면 숨김, 멈춘 동안 입력 무시), 성과 주입
 - M1-19 저장 화면 (2026-12-14): 더보기 → 저장 메뉴(`ui/screens/SaveMenu.tsx`) — 코드 복사(실패 시 코드 상자 전체 선택), 파일 내보내기(터치 기기 공유 시트 / PC 다운로드, ASCII 파일 이름), 불러오기(붙여넣기·파일 선택 → 미리보기 → 바꾸기, 실패 이유 문구), 자동 백업 목록과 되돌리기(미리보기 확인), 새 게임(2단계 확인, 직전 진행은 백업으로), 마지막 내보내기 후 경과 안내(`store/settings.ts`). E2E: 코드 왕복 상태 동일(desktop·mobile·small), 잘린 코드 거부, 파일 내보내기 → 불러오기(desktop), 새 게임 → 백업 복구
@@ -37,8 +38,8 @@
 -->
 
 ## 다음 할 일
-1. M1-13 장터 화면 (오늘 시세·7일 추이, 신선도별 재고, 수량 선택 판매 + 예상 수입, 장날)
-2. M1-14 도구와 승급
+1. M1-14 도구와 승급 (낚싯대 구매·장착, 등급 심사·심사비, G2 해금, 해금 알림)
+2. M1-15 하루 흐름과 첫 실행
 - 밸런스 메모(M1-16에서 확인): 완벽 봇 기준 나루터 앞 판당 약 4마리·기준가 합 약 80냥(가까이 0.2 기준 4.25마리, 멀리 0.8 기준 3.3마리 — 대나무 낚싯대로는 멀리 던져도 이득이 적음). 첫날 수입 목표 700~1,000냥(보통 실력)과 비교해 조정
 
 ## 막힌 문제와 결정 필요 사항
@@ -84,3 +85,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-19] 저장 화면 완료: `npm run check`(201개)·`npm run e2e`(40 통과, 14 건너뜀) 통과. 참고: Playwright 출력 경로에 한글이 있으면 `setInputFiles(경로)`가 무시되어 E2E는 파일 내용을 버퍼로 넘김. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-11] 미니게임 엔진 완료: `npm run check`(220개)·`npm run e2e`(52 통과, 17 건너뜀) 통과. 360×640·1280×800 스크린샷 확인. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-12] 나루 낚시 완료: `npm run check`(261개)·`npm run e2e`(65 통과, 22 건너뜀) 통과. 번들 JS 72.5KB(gzip). 360×640·1280×800 스크린샷 확인. 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M1-13] 장터 화면 완료: `npm run check`(261개)·`npm run e2e`(77 통과, 22 건너뜀) 통과. 360×640·1280×800 스크린샷 확인. 브랜치 claude/gallant-maxwell-svzv1u → main

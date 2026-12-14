@@ -580,3 +580,99 @@ a.button {
   display: grid;
   gap: 4px;
 }
+
+/* ── 장터 ───────────────────────────────────────────── */
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: center;
+}
+
+.stepper .button {
+  min-width: var(--touch-min);
+  font-size: 1.125rem;
+}
+
+.stepper__input {
+  width: 5.5rem;
+  min-height: var(--touch-min);
+  padding: 0 var(--space);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sell__preview {
+  padding: var(--space) calc(var(--space) * 1.5);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.sell__preview p {
+  margin: 4px 0 0;
+}
+
+.prices {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.prices th,
+.prices td {
+  padding: 6px 4px;
+  border-top: 1px solid var(--color-line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.prices thead th {
+  border-top: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.prices th[scope='row'],
+.prices thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.prices__flooded {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-accent);
+}
+
+.prices .up {
+  color: #b23b2b;
+}
+
+.prices .down {
+  color: #2f5f8f;
+}
+
+.spark {
+  vertical-align: middle;
+}
+
+.spark polyline {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.5;
+}
+
+.spark circle {
+  fill: var(--color-accent);
+}
+
+.accent {
+  color: var(--color-accent);
+  font-weight: 600;
+}
