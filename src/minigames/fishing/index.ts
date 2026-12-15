@@ -1,6 +1,7 @@
 /**
  * 나루 낚시 미니게임 (PLAN §4.3 ①): 던지기 → 입질 기다리기 → 챔질 → 릴 감기.
  * 조작은 '누르기·떼기' 하나(마우스 왼쪽 버튼 / 화면 터치 / Space).
+ * 한 판 = 미끼 N개. 실시간 제한이 없고, 마지막 미끼의 결과가 나와야 판이 끝난다.
  *
  * 판 계획(어종·입질 대기·건드림·고기 힘 무늬)은 코어가 정하고, 여기서는 플레이해서 성과만 만든다.
  * 판정 수치는 계획(plan.params·plan.rod)에서 읽는다. 여기 있는 상수는 연출용이다.
@@ -21,6 +22,8 @@ import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../
 const FLY_MS = 450;
 const NIBBLE_MS = 280;
 const OUTCOME_MS = 1200;
+/** 너무 일찍 당겼을 때 안내를 보여 주는 시간(ms) */
+const EARLY_NOTE_MS = 1000;
 /** 힘이 모자란 고기를 건 뒤 줄이 끊어지기까지(ms) */
 const TOO_STRONG_MS = 1500;
 
@@ -29,7 +32,7 @@ const SEA_TOP = 210;
 const SHORE_Y = 520;
 const ROD_TIP = { x: 92, y: 470 };
 
-type Outcome = 'caught' | 'spooked' | 'missed' | 'broke' | 'escaped' | 'tooStrong' | 'noBait';
+type Outcome = 'caught' | 'missed' | 'broke' | 'escaped' | 'tooStrong';
 
 type Phase =
   | { kind: 'ready' }
@@ -70,10 +73,14 @@ export function createFishingScene(
   let phase: Phase = { kind: 'ready' };
   let distance = 0;
   let castIndex = -1;
+  let earlyUntil = -1;
+  let finished = false;
+  const baitLeft = () => plan.casts.length - (castIndex + 1);
   const label = (key: string, fish?: FishingCatchOption) =>
     (ctx.labels[key] ?? key)
       .replace('{fish}', fish ? `${fish.emoji} ${fish.name}` : '')
-      .replace('{n}', String(result.catches.length));
+      .replace('{n}', String(result.catches.length))
+      .replace('{bait}', String(baitLeft()));
 
   const snapshot = (): FishingResult => ({
     ...result,
@@ -81,8 +88,7 @@ export function createFishingScene(
   });
 
   const end = (outcome: Outcome, at: number, fish?: FishingCatchOption) => {
-    if (outcome === 'spooked') result.spooked += 1;
-    else if (outcome === 'missed') result.missed += 1;
+    if (outcome === 'missed') result.missed += 1;
     else if (outcome === 'broke' || outcome === 'tooStrong') result.broke += 1;
     else if (outcome === 'escaped') result.escaped += 1;
     phase = fish
@@ -91,10 +97,7 @@ export function createFishingScene(
   };
 
   const cast = (at: number, gauge: number) => {
-    if (castIndex + 1 >= plan.casts.length) {
-      end('noBait', at);
-      return;
-    }
+    if (baitLeft() <= 0) return;
     castIndex += 1;
     result.casts += 1;
     distance = gauge;
@@ -137,10 +140,14 @@ export function createFishingScene(
           else cast(e.t, castGauge(e.t - phase.start, params.castCycleSec));
         }
         break;
-      case 'flying':
       case 'waiting':
-        // 건드림이든 그냥 기다릴 때든, 진짜 입질 전에 당기면 고기가 달아난다
-        if (e.type === 'press') end('spooked', e.t);
+        // 진짜 입질 전에 당기면 고기가 잠깐 경계한다: 입질이 조금 늦어질 뿐 미끼는 그대로
+        if (e.type === 'press') {
+          const delay = params.earlyPressDelaySec * 1000;
+          phase.biteAt += delay;
+          phase.nibbles = phase.nibbles.filter((n) => n > e.t).map((n) => n + delay);
+          earlyUntil = e.t + EARLY_NOTE_MS;
+        }
         break;
       case 'bite':
         if (e.type === 'press') {
@@ -203,8 +210,13 @@ export function createFishingScene(
         phase = { kind: 'bite', biteAt: phase.biteAt };
       if (phase.kind === 'bite' && now > phase.biteAt + rod.hookWindowMs) end('missed', now);
       updateReel(dtMs, input);
-      if (phase.kind === 'outcome' && now >= phase.until) phase = { kind: 'ready' };
-      if (now >= plan.roundMs) ctx.finish(snapshot());
+      if (phase.kind === 'outcome' && now >= phase.until) {
+        if (baitLeft() > 0) phase = { kind: 'ready' };
+        else if (!finished) {
+          finished = true;
+          ctx.finish(snapshot());
+        }
+      }
     },
 
     render(g, view) {
@@ -224,6 +236,8 @@ export function createFishingScene(
       progress: phase.kind === 'reeling' ? phase.progress : null,
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
+      baitLeft: baitLeft(),
+      biteAt: phase.kind === 'waiting' || phase.kind === 'bite' ? phase.biteAt : null,
     }),
   };
 
@@ -261,9 +275,7 @@ export function createFishingScene(
     g.stroke();
 
     const k = phase.kind;
-    if (k === 'ready' || k === 'charging' || (k === 'outcome' && phase.outcome === 'noBait')) {
-      return;
-    }
+    if (k === 'ready' || k === 'charging') return;
     // 줄과 찌
     let { x, y } = bobberPos();
     if (k === 'flying') {
@@ -299,10 +311,17 @@ export function createFishingScene(
       g.fill();
     }
     if (k === 'bite') {
-      g.fillStyle = '#c0582b';
-      g.font = 'bold 28px system-ui, sans-serif';
+      // 물결이 퍼지고 큰 '!'가 뜬다: 곁눈으로도 알아볼 수 있게
+      const f = ((now - phase.biteAt) % 600) / 600;
+      g.strokeStyle = `rgba(255,255,255,${1 - f})`;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(x, y + sink, 10 + f * 34, 4 + f * 12, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = '#c0402b';
+      g.font = 'bold 44px system-ui, sans-serif';
       g.textAlign = 'center';
-      g.fillText('!', x, y - 18);
+      g.fillText('!', x, y - 22);
       g.textAlign = 'start';
     }
     if (k === 'reeling') {
@@ -315,23 +334,37 @@ export function createFishingScene(
 
   function drawHud(g: CanvasRenderingContext2D, view: StageView) {
     const w = view.width;
-    // 남은 시간
-    const left = Math.max(0, 1 - now / plan.roundMs);
-    g.fillStyle = 'rgba(255,255,255,0.6)';
-    g.fillRect(16, 14, w - 32, 8);
-    g.fillStyle = '#2f6f8f';
-    g.fillRect(16, 14, (w - 32) * left, 8);
+    // 남은 미끼: 채운 동그라미 = 남은 것
+    g.textBaseline = 'middle';
+    g.fillStyle = '#2b2b2b';
+    g.font = '14px system-ui, sans-serif';
+    g.textAlign = 'end';
+    g.fillText(label('bait'), w - 16 - plan.casts.length * 18, 20);
+    g.textAlign = 'start';
+    plan.casts.forEach((_, i) => {
+      const x = w - 16 - (plan.casts.length - 1 - i) * 18 - 7;
+      g.beginPath();
+      g.arc(x, 20, 6, 0, Math.PI * 2);
+      if (i > castIndex) {
+        g.fillStyle = '#c0582b';
+        g.fill();
+      } else {
+        g.strokeStyle = '#6b6457';
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
+    });
 
     // 바구니
     g.fillStyle = '#2b2b2b';
     g.font = '16px system-ui, sans-serif';
     g.textBaseline = 'top';
-    g.fillText(label('basket'), 16, 32);
+    g.fillText(label('basket'), 16, 10);
     const emojis = result.catches
       .slice(-8)
       .map((c) => plan.catches.find((o) => o.itemId === c.itemId)?.emoji ?? '🐟')
       .join('');
-    g.fillText(emojis, 16, 54);
+    g.fillText(emojis, 16, 32);
 
     // 장력·진행
     if (phase.kind === 'reeling') {
@@ -393,8 +426,9 @@ export function createFishingScene(
       case 'charging':
         return label('charging');
       case 'flying':
-      case 'waiting':
         return label('waiting');
+      case 'waiting':
+        return now < earlyUntil ? label('tooEarly') : label('waiting');
       case 'bite':
         return label('bite');
       case 'reeling':

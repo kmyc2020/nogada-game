@@ -134,7 +134,7 @@ export function WorkScreen() {
         <h2 class="card__title">
           {job.emoji} {tf.title}
         </h2>
-        <p class="muted">{t.roundInfo(job.round.seconds, job.round.hours)}</p>
+        <p class="muted">{t.roundInfo(job.round.casts, job.round.hours)}</p>
         <dl class="kv">
           <dt>{t.tool}</dt>
           <dd data-testid="equipped-rod">{v.rod ?? t.noTool}</dd>
@@ -194,7 +194,7 @@ export function WorkScreen() {
 
 function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
   const r = summary.result;
-  const fails = r.spooked + r.missed + r.broke + r.escaped;
+  const fails = r.missed + r.broke + r.escaped;
   return (
     <section class="card stack" data-testid="round-summary" role="status">
       <h2 class="card__title">{t.resultTitle}</h2>
@@ -211,7 +211,7 @@ function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
         <dt>{t.resultCasts}</dt>
         <dd data-testid="round-casts">{r.casts}</dd>
         <dt>{t.resultFails}</dt>
-        <dd>{fails === 0 ? 0 : t.resultFailDetail(r.spooked, r.missed, r.broke, r.escaped)}</dd>
+        <dd>{fails === 0 ? 0 : t.resultFailDetail(r.missed, r.broke, r.escaped)}</dd>
       </dl>
       {summary.items.length > 0 && <p class="muted">{t.resultSell}</p>}
     </section>

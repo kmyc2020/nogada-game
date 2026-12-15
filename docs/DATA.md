@@ -157,8 +157,8 @@
 |---|---|
 | `unlock` | 노가다 해금 조건 |
 | `toolSlot` | 이 노가다가 쓰는 도구 슬롯(슬롯의 `job`과 서로 맞아야 함) |
-| `round` | `seconds` 한 판의 실제 시간, `hours` 소모하는 게임 시간 |
-| `params` | 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` |
+| `round` | `casts` 한 판에 던질 수 있는 횟수(미끼 수, 실시간 제한 없음), `hours` 소모하는 게임 시간 |
+| `params` | 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 이른 챔질 때 입질이 늦어지는 시간(`earlyPressDelaySec`), 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` |
 | `zones[]` | 낚시 구역: `region`, `unlock`, `catches[]` |
 | `zones[].catches[]` | `{ item, weightNear, weightFar, power }` — 던진 거리 0(가까이)~1(멀리)에 따라 가중치가 `weightNear`→`weightFar`로 바뀐다. `power`가 낚싯대의 `fishing.maxPower`보다 크면 끌어올릴 수 없다 |
 

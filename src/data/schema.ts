@@ -242,7 +242,8 @@ export const fishingSchema = z.strictObject({
   unlock: conditionSchema,
   toolSlot: contentId,
   round: z.strictObject({
-    seconds: z.number().int().positive(),
+    /** 한 판에 던질 수 있는 횟수(미끼 수). 실시간 제한은 없다 */
+    casts: z.number().int().positive(),
     hours: z.number().int().positive(),
   }),
   params: z.strictObject({
@@ -252,8 +253,10 @@ export const fishingSchema = z.strictObject({
     biteWaitSec: range(z.number().nonnegative()),
     /** 가장 멀리 던졌을 때 더해지는 기다림(초) */
     farWaitBonusSec: z.number().nonnegative(),
-    /** 진짜 입질 전 '건드림' 횟수 구간 */
+    /** 진짜 입질 전 '건드림'(곧 문다는 예고) 횟수 구간 */
     nibbleCount: range(z.number().int().nonnegative()),
+    /** 진짜 입질 전에 당기면 입질이 늦어지는 시간(초). 미끼는 잃지 않는다 */
+    earlyPressDelaySec: z.number().nonnegative(),
     tensionRisePerSec: positive,
     tensionFallPerSec: positive,
     /** 안전 장력 구간(장력 한계에 대한 비율) */

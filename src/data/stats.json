@@ -17,7 +17,13 @@
     "default": 3,
     "note": "이보다 힘센 고기는 끌어올릴 수 없다"
   },
-  { "id": "fishing.hookWindowMs", "name": "챔질 판정 폭", "default": 350, "unit": "ms" },
+  {
+    "id": "fishing.hookWindowMs",
+    "name": "챔질 여유",
+    "default": 1200,
+    "unit": "ms",
+    "note": "진짜 입질 뒤 이 시간 안에 누르면 챔질 성공"
+  },
   {
     "id": "bank.depositCap",
     "name": "예금 한도",

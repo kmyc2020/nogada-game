@@ -11,7 +11,6 @@ import {
   EMPTY_FISHING_RESULT,
   fishingPlanFor,
   makeFishingPlan,
-  maxCastsFor,
   type FishingPlan,
   type FishingResult,
 } from './fishing';
@@ -48,8 +47,8 @@ describe('낚시 판 계획', () => {
     const a = makeFishingPlan(s, data, DOCK, 1, 8);
     expect(makeFishingPlan(s, data, DOCK, 1, 8)).toEqual(a);
     expect(makeFishingPlan(s, data, DOCK, 1, 9).casts).not.toEqual(a.casts);
-    expect(a.casts).toHaveLength(maxCastsFor(data.jobs.fishing));
-    expect(a.roundMs).toBe(data.jobs.fishing.round.seconds * 1000);
+    // 한 판 = 미끼 수만큼 던지기
+    expect(a.casts).toHaveLength(data.jobs.fishing.round.casts);
   });
 
   it('건드림 횟수는 데이터 구간 안이고 시각은 오름차순으로 대기 시간 안에 있다', () => {
@@ -105,7 +104,7 @@ describe('낚시 성과 검증', () => {
 
   it.each<[string, (r: FishingResult) => unknown]>([
     ['객체가 아님', () => 'x'],
-    ['음수 횟수', (r) => ({ ...r, spooked: -1 })],
+    ['음수 횟수', (r) => ({ ...r, missed: -1 })],
     ['정수가 아닌 횟수', (r) => ({ ...r, casts: 1.5 })],
     ['계획보다 많이 던짐', (r) => ({ ...r, casts: plan.casts.length + 1 })],
     ['결과 수가 던진 횟수보다 많음', (r) => ({ ...r, broke: 5 })],
@@ -118,25 +117,34 @@ describe('낚시 성과 검증', () => {
     expect(checkFishingResult(plan, mutate(base)).ok).toBe(false);
   });
 
-  it('판 시간 안에 불가능한 수는 거부한다', () => {
-    const casts = plan.casts.length;
-    const many = caught(plan, casts, 1);
-    expect(checkFishingResult(plan, many)).toMatchObject({ ok: false });
+  it('시간 제한이 없으니 미끼를 다 써서 모두 낚아도 통과한다', () => {
+    const catches = plan.casts
+      .map((c, castIndex) => ({
+        castIndex,
+        distance: 0,
+        itemId: catchFor(plan.catches, 0, c.catchRoll),
+      }))
+      .filter((c) => c.itemId.power <= plan.rod.maxPower)
+      .map((c) => ({ ...c, itemId: c.itemId.itemId }));
+    const all: FishingResult = { ...EMPTY_FISHING_RESULT, casts: plan.casts.length, catches };
+    expect(checkFishingResult(plan, all)).toEqual({ ok: true });
   });
 
   it('낚싯대가 감당할 수 없는 고기는 거부한다', () => {
-    // 우럭(힘 4)이 나오는 던지기를 찾는다: 대나무 낚싯대(힘 3)로는 못 낚는다
-    const index = plan.casts.findIndex(
-      (c) => catchFor(plan.catches, 1, c.catchRoll).itemId === 'fish.black_rockfish',
-    );
-    expect(index).toBeGreaterThanOrEqual(0);
+    // 첫 던지기를 멀리 던지면 우럭(힘 4)이 무는 값으로 바꾼다: 대나무 낚싯대(힘 3)로는 못 낚는다
+    const roll = Array.from({ length: 1000 }, (_, i) => i / 1000).find(
+      (r) => catchFor(plan.catches, 1, r).itemId === 'fish.black_rockfish',
+    )!;
+    const index = 0;
+    const casts = plan.casts.map((c, i) => (i === index ? { ...c, catchRoll: roll } : c));
+    const plan2 = { ...plan, casts };
     const result: FishingResult = {
       ...EMPTY_FISHING_RESULT,
       casts: index + 1,
       catches: [{ castIndex: index, distance: 1, itemId: 'fish.black_rockfish' }],
     };
-    expect(checkFishingResult(plan, result)).toMatchObject({ ok: false });
-    expect(checkFishingResult({ ...plan, rod: { ...plan.rod, maxPower: 4 } }, result).ok).toBe(
+    expect(checkFishingResult(plan2, result)).toMatchObject({ ok: false });
+    expect(checkFishingResult({ ...plan2, rod: { ...plan.rod, maxPower: 4 } }, result).ok).toBe(
       true,
     );
   });

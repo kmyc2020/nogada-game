@@ -101,7 +101,7 @@ for (const device of ['mouse', 'space', 'touch'] as const) {
     await expect(page.getByTestId('equipped-rod')).toHaveText('대나무 낚싯대');
     await startRound(page);
     await catchOne(page, device);
-    // 판을 지금까지의 성과로 끝낸다(남은 시간을 기다리지 않음)
+    // 판을 지금까지의 성과로 끝낸다(남은 미끼를 쓰지 않음)
     await page.evaluate(() => window.__nogadaTest!.minigame.finish());
     await expect(page.getByTestId('play')).toHaveCount(0);
     await expect(page.getByTestId('round-items')).toBeVisible();
@@ -114,6 +114,66 @@ for (const device of ['mouse', 'space', 'touch'] as const) {
     await expect(page.getByTestId('status-clock')).toContainText('9시');
   });
 }
+
+test('미끼를 다 쓰면 판이 저절로 끝난다: 시간 제한 없음, 느린 챔질(0.7초)도 성공', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', '마우스 한 장치로 충분(터치 경로는 위에서 확인)');
+  test.setTimeout(120_000);
+  await openWork(page);
+  await expect(page.getByTestId('job-fishing')).toContainText('미끼 5개');
+  await startRound(page);
+  const { press, release } = await controller(page, 'mouse');
+  const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as {
+    safeLow: number;
+    safeHigh: number;
+    casts: unknown[];
+  };
+  const mid = (plan.safeLow + plan.safeHigh) / 2;
+  let down = false;
+  const set = async (want: boolean) => {
+    if (want === down) return;
+    down = want;
+    await (want ? press() : release());
+  };
+  let biteSeen: number | null = null;
+  const deadline = Date.now() + 100_000;
+  for (;;) {
+    const v = (await page.evaluate(() => window.__nogadaTest!.minigame.inspect())) as
+      (View & { baitLeft: number }) | null;
+    if (!v) break; // 판이 끝났다
+    if (Date.now() > deadline) throw new Error(`시간 초과: ${JSON.stringify(v)}`);
+    if (v.phase !== 'bite') biteSeen = null;
+    switch (v.phase) {
+      case 'ready':
+        await set(true);
+        break;
+      case 'charging':
+        if ((v.gauge ?? 0) >= 0.12) await set(false);
+        break;
+      case 'bite':
+        // 사람처럼 늦게 반응한다
+        biteSeen ??= Date.now();
+        if (Date.now() - biteSeen >= 700) await set(true);
+        break;
+      case 'reeling': {
+        const tension = v.tension ?? mid;
+        await set(down ? tension < mid + 10 : tension < mid - 10);
+        break;
+      }
+      default:
+        await set(false);
+    }
+  }
+  await set(false);
+  await expect(page.getByTestId('play')).toHaveCount(0);
+  await expect(page.getByTestId('round-casts')).toHaveText(String(plan.casts.length));
+  const s = await state(page);
+  expect(s.clock.hour).toBe(9);
+  expect(s.stats['rounds.job.fishing']).toBe(1);
+  // 입질을 놓친 것이 없어야 한다(느린 반응도 챔질 여유 안)
+  await expect(page.getByTestId('round-summary')).not.toContainText('입질 놓침 1');
+});
 
 test('빈손으로 끝내도 1시간이 지나고, 결과가 보인다', async ({ page }) => {
   await openWork(page);
@@ -163,7 +223,7 @@ test('잠긴 자리는 고를 수 없고, 해가 지면 시작할 수 없으며,
       t.dispatch({ type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' });
       t.dispatch({
         type: 'job/complete',
-        result: { casts: 0, catches: [], spooked: 0, missed: 0, broke: 0, escaped: 0 },
+        result: { casts: 0, catches: [], missed: 0, broke: 0, escaped: 0 },
       });
     });
   }

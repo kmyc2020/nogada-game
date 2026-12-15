@@ -22,7 +22,8 @@
       "unlock": { "grade": "grade.g1" },
       "effects": [
         { "stat": "fishing.tensionMax", "mul": 1.2 },
-        { "stat": "fishing.maxPower", "add": 1 }
+        { "stat": "fishing.maxPower", "add": 1 },
+        { "stat": "fishing.hookWindowMs", "add": 200 }
       ]
     },
     {
@@ -36,7 +37,8 @@
       "effects": [
         { "stat": "fishing.tensionMax", "mul": 1.45 },
         { "stat": "fishing.maxPower", "add": 3 },
-        { "stat": "fishing.reelSpeed", "mul": 1.2 }
+        { "stat": "fishing.reelSpeed", "mul": 1.2 },
+        { "stat": "fishing.hookWindowMs", "add": 400 }
       ]
     }
   ]

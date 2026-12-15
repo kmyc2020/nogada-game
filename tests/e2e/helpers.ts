@@ -35,7 +35,6 @@ export async function fishWithInjectedResult(
   const result: FishingResult = {
     casts: (catches[catches.length - 1]?.castIndex ?? -1) + 1,
     catches,
-    spooked: 0,
     missed: 0,
     broke: 0,
     escaped: 0,

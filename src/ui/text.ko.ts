@@ -96,7 +96,8 @@ export const text = {
   reject,
 
   work: {
-    roundInfo: (seconds: number, hours: number) => `한 판 ${seconds}초 · 게임 시간 ${hours}시간`,
+    roundInfo: (casts: number, hours: number) =>
+      `한 판에 미끼 ${casts}개 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
     tool: '장착한 도구',
     noTool: '없음',
     zone: '낚시 자리',
@@ -114,8 +115,8 @@ export const text = {
     resultItem: (label: string, qty: number) => `${label} ${qty}마리`,
     resultCasts: '던진 횟수',
     resultFails: '놓친 것',
-    resultFailDetail: (spooked: number, missed: number, broke: number, escaped: number) =>
-      `조급함 ${spooked} · 늦음 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
+    resultFailDetail: (missed: number, broke: number, escaped: number) =>
+      `입질 놓침 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
     resultSell: '잡은 고기는 장터에서 팝니다. 날이 지날수록 신선도가 떨어집니다.',
   },
 
@@ -326,8 +327,9 @@ export const text = {
     title: '나루 낚시',
     steps: [
       '누르고 있으면 힘 게이지가 오르내립니다. 떼는 순간의 힘만큼 멀리 던집니다. 멀리 던질수록 큰 고기가 잘 물지만 오래 기다립니다.',
-      '찌가 살짝 떨리는 건 건드림입니다. 참으세요. 찌가 쑥 잠기고 ‘!’가 뜨면 바로 누르세요.',
+      '찌가 살짝 떨리면 곧 뭅니다. 찌가 쑥 잠기고 ‘!’가 뜨면 누르세요(1초 남짓 여유가 있습니다). 일찍 눌러도 미끼는 잃지 않고 입질이 조금 늦어질 뿐입니다.',
       '누르면 감기(장력↑), 떼면 풀기(장력↓). 장력을 초록 구간에 두면 고기가 끌려옵니다. 너무 세면 줄이 끊어지고, 너무 느슨하면 달아납니다.',
+      '미끼를 다 쓰면 한 판이 끝납니다. 시간 제한은 없으니 마지막 고기까지 천천히 감으세요.',
     ],
     helpPointer: '마우스 왼쪽 버튼 또는 Space: 누르기·떼기 · Esc: 일시정지',
     helpTouch: '화면 아무 곳이나 누르기·떼기',
@@ -336,16 +338,16 @@ export const text = {
       ready: '누르고 있다가 떼면 던져요',
       charging: '떼면 던집니다',
       waiting: '찌를 보세요… 쑥 잠기면 누르기',
+      tooEarly: '아직이에요 — 고기가 잠깐 경계해요',
+      bait: '미끼',
       bite: '지금 누르세요!',
       reeling: '누르면 감기 · 떼면 풀기',
       tooStrongHold: '너무 힘센 고기예요!',
       caught: '{fish} 낚았다!',
-      spooked: '너무 일찍 당겼어요',
       missed: '입질을 놓쳤어요',
       broke: '줄이 끊어졌어요',
       escaped: '줄이 느슨해 달아났어요',
       tooStrong: '낚싯대가 못 버텨요 — 더 좋은 낚싯대가 필요해요',
-      noBait: '오늘 이 판은 여기까지예요',
       tension: '장력 (초록 구간 유지)',
       near: '가까이',
       far: '멀리',

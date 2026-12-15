@@ -35,8 +35,6 @@ export interface FishingCast {
 export interface FishingPlan {
   jobId: string;
   zoneId: string;
-  /** 한 판의 실제 시간(ms) */
-  roundMs: number;
   params: FishingConfig['params'];
   /** 장착한 낚싯대가 반영된 능력치 */
   rod: { tensionMax: number; reelSpeed: number; maxPower: number; hookWindowMs: number };
@@ -44,6 +42,7 @@ export interface FishingPlan {
   safeLow: number;
   safeHigh: number;
   catches: FishingCatchOption[];
+  /** 던지기마다 미리 정한 값. 길이 = 한 판의 미끼 수 */
   casts: FishingCast[];
 }
 
@@ -57,14 +56,12 @@ export interface FishingCatch {
 
 /** 미니게임 성과 */
 export interface FishingResult {
-  /** 던진 횟수 */
+  /** 던진 횟수(쓴 미끼) */
   casts: number;
   catches: FishingCatch[];
-  /** 건드림·기다림 중에 너무 일찍 챔질함 */
-  spooked: number;
   /** 진짜 입질에 늦음 */
   missed: number;
-  /** 줄이 끊어짐 */
+  /** 줄이 끊어짐(낚싯대가 못 버틴 고기 포함) */
   broke: number;
   /** 느슨해서 놓침 */
   escaped: number;
@@ -73,17 +70,10 @@ export interface FishingResult {
 export const EMPTY_FISHING_RESULT: FishingResult = {
   casts: 0,
   catches: [],
-  spooked: 0,
   missed: 0,
   broke: 0,
   escaped: 0,
 };
-
-/** 계획에 넣을 최대 던지기 횟수: 가장 짧은 입질 대기로 판 내내 던져도 모자라지 않게 */
-export function maxCastsFor(config: FishingConfig): number {
-  const minWait = Math.max(0.5, config.params.biteWaitSec[0]);
-  return Math.ceil(config.round.seconds / minWait) + 1;
-}
 
 /** 진행 중인 판(state.jobs.active)의 계획. 진행 중인 낚시 판이 없으면 null */
 export function fishingPlanFor(state: GameState, data: GameData): FishingPlan | null {
@@ -114,7 +104,7 @@ export function makeFishingPlan(
   const rng = deriveRng(state.meta.seed, config.id, day, hour, zoneId);
   const [nibbleMin, nibbleMax] = config.params.nibbleCount;
   const casts: FishingCast[] = [];
-  for (let i = 0; i < maxCastsFor(config); i++) {
+  for (let i = 0; i < config.round.casts; i++) {
     const catchRoll = rng.next();
     const waitRoll = rng.next();
     const count = rng.int(nibbleMin, nibbleMax);
@@ -129,7 +119,6 @@ export function makeFishingPlan(
   return {
     jobId: config.id,
     zoneId,
-    roundMs: config.round.seconds * 1000,
     params: config.params,
     rod,
     safeLow: rod.tensionMax * config.params.safeTensionRatio[0],
@@ -181,7 +170,7 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
   const bad = (problem: string): FishingResultCheck => ({ ok: false, problem });
   if (typeof result !== 'object' || result === null) return bad('성과가 객체가 아님');
   const r = result as Partial<Record<keyof FishingResult, unknown>>;
-  const counts = ['casts', 'spooked', 'missed', 'broke', 'escaped'] as const;
+  const counts = ['casts', 'missed', 'broke', 'escaped'] as const;
   for (const key of counts) {
     const v = r[key];
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 0)
@@ -191,12 +180,11 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
   if (casts > plan.casts.length) return bad('던진 횟수가 계획보다 많음');
   if (!Array.isArray(r.catches)) return bad('catches가 배열이 아님');
   const catches = r.catches as unknown[];
-  const failed = (r.spooked as number) + (r.missed as number) + (r.broke as number);
+  const failed = (r.missed as number) + (r.broke as number);
   if (catches.length + failed + (r.escaped as number) > casts)
     return bad('결과 수가 던진 횟수보다 많음');
 
   let last = -1;
-  let minSeconds = 0;
   for (const raw of catches) {
     if (typeof raw !== 'object' || raw === null) return bad('잡은 것이 객체가 아님');
     const c = raw as Partial<Record<keyof FishingCatch, unknown>>;
@@ -210,10 +198,8 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
     const expected = catchFor(plan.catches, distance, cast.catchRoll);
     if (c.itemId !== expected.itemId) return bad('계획과 다른 어종');
     if (expected.power > plan.rod.maxPower) return bad('낚싯대가 감당할 수 없는 고기');
-    minSeconds += biteWaitSec(plan, cast, distance);
     last = index;
   }
-  if (minSeconds > plan.roundMs / 1000 + 1e-9) return bad('판 시간 안에 불가능한 수');
   return { ok: true };
 }
 

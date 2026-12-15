@@ -21,7 +21,8 @@ function play(plan: FishingPlan, bot: Bot): FishingResult {
   const scene = createFishingScene(plan, { finish: (r) => (finished = r), labels: {} });
   let down = false;
   let downAt = 0;
-  for (let t = STEP; t < plan.roundMs + 2000 && !finished; t += STEP) {
+  // 판에는 시간 제한이 없다: 봇이 멈추지 않는 한 미끼를 다 쓰면 끝난다(안전장치 10분)
+  for (let t = STEP; t < 600_000 && !finished; t += STEP) {
     const want = bot(scene.inspect!(), down);
     const events: InputEvent[] = [];
     if (want && !down) {
@@ -53,9 +54,12 @@ function play(plan: FishingPlan, bot: Bot): FishingResult {
   return finished!;
 }
 
-/** 원하는 거리에서 떼고, 입질에 바로 챔질하고, 장력을 안전 구간 가운데에 두는 봇 */
+/**
+ * 원하는 거리에서 떼고, 입질 뒤 reactMs 만에 챔질하고, 장력을 안전 구간 가운데에 두는 봇.
+ * 판정이 반응 속도에 좌우되지 않는지 보려고 반응 시간을 바꿔 본다.
+ */
 const skilled =
-  (target: number): Bot =>
+  (target: number, reactMs = 0): Bot =>
   (v, down) => {
     switch (v.phase) {
       case 'ready':
@@ -63,7 +67,7 @@ const skilled =
       case 'charging':
         return !((v.gauge as number) >= target);
       case 'bite':
-        return true;
+        return (v.now as number) >= (v.biteAt as number) + reactMs;
       case 'reeling': {
         const mid = (plan.safeLow + plan.safeHigh) / 2;
         const tension = v.tension as number;
@@ -96,7 +100,12 @@ describe('낚시 장면', () => {
     for (const target of [0.1, 0.5, 0.9]) {
       const result = play(plan, skilled(target));
       expect(result.catches.length).toBeGreaterThanOrEqual(2);
-      expect(result.spooked + result.missed).toBe(0);
+      expect(result.missed).toBe(0);
+      // 미끼를 다 쓰고, 던질 때마다 결과가 하나씩 난다(판 끝에서 끊기는 시도가 없다)
+      expect(result.casts).toBe(plan.casts.length);
+      expect(result.catches.length + result.missed + result.broke + result.escaped).toBe(
+        plan.casts.length,
+      );
       expect(checkFishingResult(plan, result)).toEqual({ ok: true });
       for (const c of result.catches) expect(Math.abs(c.distance - target)).toBeLessThan(0.05);
     }
@@ -106,18 +115,32 @@ describe('낚시 장면', () => {
     expect(play(plan, skilled(0.5))).toEqual(play(plan, skilled(0.5)));
   });
 
-  it('기다리는 중에 누르면 고기가 달아난다(건드림·조급함)', () => {
-    let pressedEarly = false;
-    const result = play(plan, (v) => {
-      if (v.phase === 'ready') return true;
-      if (v.phase === 'charging') return (v.gauge as number) < 0.3;
-      if (v.phase === 'waiting' && !pressedEarly && (v.now as number) > 3000) {
-        pressedEarly = true;
+  it('반응이 느려도(입질 뒤 0.9초) 챔질에 성공한다', () => {
+    const result = play(plan, skilled(0.3, 900));
+    expect(result.missed).toBe(0);
+    expect(result.catches.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('기다리는 중에 일찍 누르면 입질이 늦어질 뿐 미끼를 잃지 않는다', () => {
+    let pressedAt: number | null = null;
+    let biteBefore = 0;
+    let biteAfter = 0;
+    const base = skilled(0.3);
+    const result = play(plan, (v, down) => {
+      if (v.phase === 'waiting' && (v.castIndex as number) === 0 && pressedAt === null) {
+        pressedAt = v.now as number;
+        biteBefore = v.biteAt as number;
         return true;
       }
-      return false;
+      if (v.phase === 'waiting' && pressedAt !== null && biteAfter === 0) {
+        biteAfter = v.biteAt as number;
+        return false;
+      }
+      return base(v, down);
     });
-    expect(result.spooked).toBeGreaterThanOrEqual(1);
+    expect(biteAfter - biteBefore).toBeCloseTo(data.jobs.fishing.params.earlyPressDelaySec * 1000);
+    expect(result.casts).toBe(plan.casts.length);
+    expect(result.missed).toBe(0);
     expect(checkFishingResult(plan, result).ok).toBe(true);
   });
 
@@ -131,7 +154,7 @@ describe('낚시 장면', () => {
 
     const greedy = play(plan, (v) => {
       if (v.phase === 'charging') return (v.gauge as number) < 0.3;
-      return v.phase !== 'waiting' && v.phase !== 'flying';
+      return v.phase === 'ready' || v.phase === 'bite' || v.phase === 'reeling';
     });
     expect(greedy.broke).toBeGreaterThanOrEqual(1);
     expect(greedy.catches).toEqual([]);
