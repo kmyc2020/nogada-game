@@ -4,12 +4,43 @@
   "pressureRecovery": 0.5,
   "historyDays": 7,
   "priceFactorRange": [0.4, 2.5],
-  "marketDay": { "interval": 5, "firstDay": 5, "priceMultiplier": 1.2, "depthMultiplier": 1.5 },
+  "marketDay": {
+    "interval": 5,
+    "firstDay": 5,
+    "priceMultiplier": 1.2,
+    "depthMultiplier": 1.5
+  },
   "categories": {
-    "fish": { "name": "생선", "volatility": 0.08, "meanReversion": 0.25 },
-    "junk": { "name": "잡동사니", "volatility": 0.02, "meanReversion": 0.5, "depthMultiplier": 0.5 }
+    "fish": {
+      "name": "생선",
+      "volatility": 0.08,
+      "meanReversion": 0.25
+    },
+    "junk": {
+      "name": "잡동사니",
+      "volatility": 0.02,
+      "meanReversion": 0.5,
+      "depthMultiplier": 0.5
+    },
+    "ore": {
+      "name": "광석",
+      "volatility": 0.04,
+      "meanReversion": 0.15,
+      "depthMultiplier": 1.5,
+      "note": "썩지 않아 쟁여 두기 좋다. 시세가 느리게 움직인다"
+    },
+    "gem": {
+      "name": "보석 원석",
+      "volatility": 0.06,
+      "meanReversion": 0.2,
+      "depthMultiplier": 0.4,
+      "note": "비싸지만 사는 사람이 적어 많이 팔면 값이 빨리 떨어진다"
+    }
   },
   "freshness": {
-    "fresh": { "name": "신선 식품", "multipliers": [1, 0.9, 0.7, 0.4] }
+    "fresh": {
+      "name": "신선 식품",
+      "multipliers": [1, 0.9, 0.7, 0.4]
+    }
   }
 }

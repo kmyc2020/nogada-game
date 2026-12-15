@@ -10,7 +10,7 @@ import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
 import { depositCap, isBankUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
-import { checkFishingResult, fishingPlanFor, fishingRewards } from './jobs/fishing';
+import { jobRules, jobSite } from './jobs';
 import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
 import { addSalePressure, isSpoiled, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
@@ -155,16 +155,15 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const job = data.jobById[jobId];
     if (!job) return ctx.reject('unknown-job');
-    const zone = data.zoneById[zoneId];
-    // 구역은 지금 낚시에만 있다(노가다가 늘면 노가다별 구역 표로 바꾼다)
-    if (!zone || jobId !== data.jobs.fishing.id) return ctx.reject('unknown-zone');
+    const zone = jobSite(data, jobId, zoneId);
+    if (!zone) return ctx.reject('unknown-zone');
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     if (!isUnlocked(before, data, job.unlock) || !isUnlocked(before, data, zone.unlock)) {
       return ctx.reject('locked');
     }
     if (zone.region !== draft.player.regionId) return ctx.reject('locked');
-    if (!draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-    if (!canSpendHours(before, data, data.jobs.fishing.round.hours)) {
+    if (job.toolSlot && !draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (!canSpendHours(before, data, job.hours)) {
       return ctx.reject('not-enough-time');
     }
     draft.jobs.active = { jobId, zoneId, day: draft.clock.day, hour: draft.clock.hour };
@@ -173,14 +172,17 @@ const handlers: HandlerTable = {
   'job/complete': (draft, { result }, ctx) => {
     const active = draft.jobs.active;
     if (!active) return ctx.reject('no-active-job');
-    const plan = fishingPlanFor(ctx.before, ctx.data);
-    if (!plan || !checkFishingResult(plan, result).ok) return ctx.reject('invalid-result');
-    const items = [...fishingRewards(plan, result)].map(([itemId, qty]) => ({ itemId, qty }));
+    const rules = jobRules(ctx.data, active.jobId);
+    const job = ctx.data.jobById[active.jobId];
+    const rewards = rules?.rewards(ctx.before, ctx.data, result);
+    if (!rules || !job || !rewards) return ctx.reject('invalid-result');
+    const items = [...rewards].map(([itemId, qty]) => ({ itemId, qty }));
     for (const { itemId, qty } of items) {
       addToInventory(draft.inventory, itemId, qty);
-      draft.stats[`caught.${itemId}`] = (draft.stats[`caught.${itemId}`] ?? 0) + qty;
+      const key = `${rules.statPrefix}${itemId}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
-    const hours = ctx.data.jobs.fishing.round.hours;
+    const hours = job.hours;
     spendHours(draft, ctx.data, hours);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;

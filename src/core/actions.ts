@@ -2,7 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
-import type { FishingResult } from './jobs/fishing';
+import type { JobResult } from './jobs';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
@@ -17,10 +17,10 @@ export type Action =
   /** 자유예금 넣기·빼기(냥, 정수). 현금 이동이므로 하루 수입·지출에 넣지 않는다 */
   | { type: 'bank/deposit'; amount: number }
   | { type: 'bank/withdraw'; amount: number }
-  /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다 */
+  /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */
   | { type: 'job/start'; jobId: string; zoneId: string }
   /** 진행 중인 판을 성과로 끝낸다: 검증 → 보상 → 시간 소모 */
-  | { type: 'job/complete'; result: FishingResult }
+  | { type: 'job/complete'; result: JobResult }
   /** 진행 중인 판을 없던 일로 한다(새로고침 등으로 끊긴 판). 시간을 쓰지 않고, 다시 시작하면 같은 판이 나온다 */
   | { type: 'job/cancel' };
 

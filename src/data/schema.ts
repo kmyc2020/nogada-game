@@ -301,6 +301,52 @@ export const fishingSchema = z.strictObject({
 export type FishingConfig = z.infer<typeof fishingSchema>;
 export type FishingZone = FishingConfig['zones'][number];
 
+// ── jobs/mining.json ───────────────────────────────────────
+export const miningSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  /** 도구 슬롯(곡괭이 등은 M2). 없으면 도구 없이 한다 */
+  toolSlot: contentId.optional(),
+  round: z.strictObject({
+    hours: z.number().int().positive(),
+  }),
+  params: z.strictObject({
+    /** 바위판 한 변의 칸 수 */
+    size: z.number().int().min(3).max(10),
+    /** 한 판의 곡괭이질 횟수(곡괭이 힘) */
+    strokes: z.number().int().positive(),
+    /** 단단한 바위를 깨는 데 드는 곡괭이질 수 */
+    hardHits: z.number().int().min(2),
+    /** 낙석이 나면 그 판에 캔 것 중 남기는 비율(내림) */
+    rockfallKeepRatio: ratio,
+    /** 시작할 때 미리 파 놓은 안전한 칸 수(첫 단서) */
+    startRevealed: z.number().int().nonnegative(),
+  }),
+  layers: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        /** 광석 칸 수 구간 */
+        oreCount: range(z.number().int().nonnegative()),
+        /** 금 간 칸(건드리면 낙석) 수 구간 */
+        crackCount: range(z.number().int().nonnegative()),
+        /** 광석·빈 바위 칸이 단단할 확률 */
+        hardRatio: ratio,
+        /** 광석 칸에 들어갈 물건과 가중치 */
+        ores: z.array(z.strictObject({ item: contentId, weight: positive })).min(1),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type MiningConfig = z.infer<typeof miningSchema>;
+export type MiningLayer = MiningConfig['layers'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -311,7 +357,7 @@ export interface RawGameData {
   stats: unknown;
   market: unknown;
   bank: unknown;
-  jobs: { fishing: unknown };
+  jobs: { fishing: unknown; mining: unknown };
 }
 
 export const FILE_SCHEMAS = {

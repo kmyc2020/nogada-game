@@ -1,0 +1,49 @@
+{
+  "id": "job.mining",
+  "name": "광맥 캐기",
+  "emoji": "⛏️",
+  "unlock": {
+    "grade": "grade.g1"
+  },
+  "round": {
+    "hours": 1
+  },
+  "params": {
+    "size": 6,
+    "strokes": 14,
+    "hardHits": 2,
+    "rockfallKeepRatio": 0.5,
+    "startRevealed": 1
+  },
+  "layers": [
+    {
+      "id": "mine.backhill",
+      "name": "뒷산 얕은 층",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "oreCount": [6, 8],
+      "crackCount": [2, 3],
+      "hardRatio": 0.3,
+      "ores": [
+        {
+          "item": "ore.coal",
+          "weight": 40
+        },
+        {
+          "item": "ore.copper",
+          "weight": 30
+        },
+        {
+          "item": "ore.iron",
+          "weight": 22
+        },
+        {
+          "item": "gem.amethyst",
+          "weight": 8
+        }
+      ]
+    }
+  ]
+}

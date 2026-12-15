@@ -96,5 +96,41 @@
     "basePrice": 5,
     "volume": 1,
     "tags": []
+  },
+  {
+    "id": "ore.coal",
+    "name": "석탄",
+    "emoji": "🪨",
+    "category": "ore",
+    "basePrice": 12,
+    "volume": 1,
+    "tags": ["mine"]
+  },
+  {
+    "id": "ore.copper",
+    "name": "구리 광석",
+    "emoji": "🟠",
+    "category": "ore",
+    "basePrice": 18,
+    "volume": 1,
+    "tags": ["mine"]
+  },
+  {
+    "id": "ore.iron",
+    "name": "철광석",
+    "emoji": "⚙️",
+    "category": "ore",
+    "basePrice": 26,
+    "volume": 1,
+    "tags": ["mine"]
+  },
+  {
+    "id": "gem.amethyst",
+    "name": "자수정 원석",
+    "emoji": "💎",
+    "category": "gem",
+    "basePrice": 90,
+    "volume": 1,
+    "tags": ["mine"]
   }
 ]

@@ -13,5 +13,5 @@ if (!result.ok) {
 const d = result.data;
 console.log(
   `데이터 검증 통과: 물건 ${d.items.length} · 지역 ${d.regions.length} · 등급 ${d.grades.length} · ` +
-    `도구 ${d.tools.length} · 능력치 ${d.stats.length} · 낚시 구역 ${d.jobs.fishing.zones.length}`,
+    `도구 ${d.tools.length} · 능력치 ${d.stats.length} · 낚시 구역 ${d.jobs.fishing.zones.length} · 광맥 층 ${d.jobs.mining.layers.length}`,
 );
