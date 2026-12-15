@@ -283,7 +283,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     } else {
       sellBalanced();
       tryPromote();
-      if (promotionBlock(state, data) === 'requirements-not-met') tryBuyTools();
+      // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
+      const block = promotionBlock(state, data);
+      if (block === 'requirements-not-met' || block === 'max-grade') tryBuyTools();
       depositSurplus();
     }
     rec.earnedByDay.push(state.today.earned);
