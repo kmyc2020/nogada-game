@@ -293,6 +293,10 @@ a {
   border-radius: var(--radius);
 }
 
+.round-summary {
+  scroll-margin-top: var(--space);
+}
+
 .card__title {
   margin: 0 0 var(--space);
   font-size: 1rem;

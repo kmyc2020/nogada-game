@@ -32,7 +32,8 @@
   | 도구 슬롯 | `slot.` | `slot.rod` |
   | 도구 | `tool.` | `tool.rod.fiberglass` |
   | 노가다 | `job.` | `job.fishing` |
-  | 노가다 구역 | `zone.` | `zone.breakwater` |
+  | 낚시 구역 | `zone.` | `zone.breakwater` |
+  | 광맥 층 | `mine.` | `mine.backhill` |
   | 계절 | `season.` | `season.spring` |
 
 - 능력치 ID: 코어 규칙의 이름이라 마디 안에서 camelCase를 허용한다. 예) `fishing.tensionMax`, `bank.depositCap`.
@@ -161,6 +162,23 @@
 | `params` | 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 이른 챔질 때 입질이 늦어지는 시간(`earlyPressDelaySec`), 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` |
 | `zones[]` | 낚시 구역: `region`, `unlock`, `catches[]` |
 | `zones[].catches[]` | `{ item, weightNear, weightFar, power }` — 던진 거리 0(가까이)~1(멀리)에 따라 가중치가 `weightNear`→`weightFar`로 바뀐다. `power`가 낚싯대의 `fishing.maxPower`보다 크면 끌어올릴 수 없다 |
+
+### `jobs/mining.json` — 광맥 캐기
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 노가다 해금 조건 |
+| `toolSlot` | (선택) 곡괭이 슬롯. M1 기본판은 도구 없이 캔다 |
+| `round.hours` | 한 판에 소모하는 게임 시간(실시간 제한 없음) |
+| `params.size` | 바위판 한 변의 칸 수(정사각형) |
+| `params.strokes` | 한 판의 곡괭이 힘(칠 수 있는 횟수) |
+| `params.hardHits` | 단단한 돌을 깨는 데 필요한 횟수 |
+| `params.rockfallKeepRatio` | 낙석 때 남기는 비율(캔 순서 앞에서부터, 올림) |
+| `params.startRevealed` | 판을 시작할 때 미리 파 놓은 안전한 칸 수(숫자 단서가 있는 칸을 먼저 고른다) |
+| `layers[]` | 광맥 층: `region`(지역의 `jobs`에 `job.mining`이 있어야 함), `unlock`, `oreCount`·`crackCount`(구간 `[최소, 최대]`), `hardRatio`(금 가지 않은 칸이 단단할 확률), `ores[]` |
+| `layers[].ores[]` | `{ item, weight }` — 광석 칸마다 가중치로 고른다. 광맥 물건은 상하지 않아야 한다(`perish` 없음) |
+
+판의 숫자 단서 = 이웃 8칸의 광석 수, 가는 금 무늬 = 그 칸이나 이웃 8칸에 금 간 칸(무늬 없는 칸은 안전). `oreCount`·`crackCount`의 최댓값과 `startRevealed`의 합은 판 칸 수를 넘을 수 없다.
 
 ## 콘텐츠 추가 절차
 

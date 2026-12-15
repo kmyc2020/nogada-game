@@ -69,6 +69,21 @@ describe('저장 왕복', () => {
     expect(result.ok && result.file).toEqual(f);
   });
 
+  it('진행 중인 판(낚시·광맥)이 있는 저장도 읽고, 자리와 노가다가 어긋나면 거부한다', () => {
+    for (const [jobId, zoneId] of [
+      ['job.fishing', 'zone.dock'],
+      ['job.mining', 'mine.backhill'],
+    ] as const) {
+      const s = reduce(playedState(), { type: 'job/start', jobId, zoneId }, data).state;
+      expect(s.jobs.active?.jobId).toBe(jobId);
+      const f = makeSaveFile(s, '0.1.0', 1);
+      expect(readSaveText(encodeSaveCode(f), data).ok).toBe(true);
+      const wrong = structuredClone(f);
+      wrong.state.jobs.active!.zoneId = jobId === 'job.mining' ? 'zone.dock' : 'mine.backhill';
+      expect(readSaveText(saveFileToJson(wrong), data).ok).toBe(false);
+    }
+  });
+
   it('메신저가 넣은 줄바꿈·공백이 섞여도 읽는다', () => {
     const code = encodeSaveCode(file());
     const wrapped = `  ${code.match(/.{1,40}/g)!.join('\n')}  \n`;

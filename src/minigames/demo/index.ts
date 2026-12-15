@@ -58,7 +58,7 @@ export const demoMinigame = defineMinigame<DemoPlan, DemoResult>('demo.input', (
         } else if (e.type === 'longpress') {
           result.longPresses += 1;
           longHeld = true;
-        } else {
+        } else if (e.type === 'release') {
           if (e.cancelled) result.cancels += 1;
           result.maxHoldMs = Math.max(result.maxHoldMs, Math.round(e.heldMs));
           longHeld = false;

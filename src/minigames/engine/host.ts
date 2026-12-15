@@ -88,8 +88,13 @@ function runScene<Result>(
   const accepts = () => !paused && !result && !destroyed;
   const onPointerDown = (e: PointerEvent) => {
     if (!accepts()) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
     const p = stage.toLogical(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse' && e.button === 2) {
+      input.secondary(p.x, p.y, e.timeStamp);
+      e.preventDefault();
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (input.pointerDown(e.pointerId, p.x, p.y, e.timeStamp)) {
       try {
         host.setPointerCapture(e.pointerId);
@@ -114,7 +119,7 @@ function runScene<Result>(
     const key = mapKey(e.key);
     if (!key || !accepts() || isFormTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    if (!e.repeat) input.keyDown(key, e.timeStamp);
+    input.keyDown(key, e.timeStamp, e.repeat);
   };
   const onKeyUp = (e: KeyboardEvent) => {
     const key = mapKey(e.key);

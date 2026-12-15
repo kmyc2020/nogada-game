@@ -166,7 +166,7 @@ describe('입력 추적', () => {
     input.keyDown('left', 0);
     input.releaseAll(40);
     const f = drain(input, 50);
-    expect(types(f)).toEqual(['press', 'release']);
+    expect(types(f)).toEqual(['press', 'command', 'release']);
     expect(f.axis).toBe(0);
 
     input.pointerDown(1, 0, 0, 60);
@@ -174,6 +174,47 @@ describe('입력 추적', () => {
     const g = drain(input, 70);
     expect(g.events).toEqual([]);
     expect(g.isDown).toBe(false);
+  });
+
+  it('방향키·표시 키는 명령으로 준다: 방향은 누르고 있으면 반복, 표시는 한 번', () => {
+    expect(mapKey('ArrowUp')).toBe('up');
+    expect(mapKey('s')).toBe('down');
+    expect(mapKey('f')).toBe('mark');
+    expect(mapKey('M')).toBe('mark');
+    const input = new InputTracker();
+    input.keyDown('up', 0);
+    input.keyDown('up', 30, true);
+    input.keyDown('mark', 40);
+    input.keyDown('mark', 50, true);
+    input.keyDown('left', 60);
+    const f = drain(input, 70);
+    expect(f.events.map((e) => (e.type === 'command' ? e.command : e.type))).toEqual([
+      'up',
+      'up',
+      'mark',
+      'left',
+    ]);
+    expect(f.axis).toBe(-1);
+    // 방향 명령은 누르기를 만들지 않는다
+    expect(f.isDown).toBe(false);
+  });
+
+  it('동작 키로 만든 탭·길게 누르기는 byKey, 오른쪽 버튼은 보조 동작', () => {
+    const input = new InputTracker();
+    input.keyDown('action', 0);
+    input.keyUp('action', 50);
+    input.pointerDown(1, 10, 20, 100);
+    input.pointerUp(1, 10, 20, 150);
+    const f = drain(input, 160);
+    const taps = f.events.filter((e) => e.type === 'tap');
+    expect(taps.map((e) => e.type === 'tap' && e.byKey === true)).toEqual([true, false]);
+    input.keyDown('action', 200);
+    const g = drain(input, 200 + DEFAULT_INPUT_CONFIG.longPressMs + 10);
+    expect(g.events.find((e) => e.type === 'longpress')).toMatchObject({ byKey: true });
+    input.keyUp('action', 800);
+    drain(input, 810);
+    input.secondary(30, 40, 900);
+    expect(drain(input, 910).events).toEqual([{ type: 'secondary', t: 900, x: 30, y: 40 }]);
   });
 
   it('입력 시각을 판 시간으로 바꿔 준다', () => {

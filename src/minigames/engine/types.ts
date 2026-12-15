@@ -14,8 +14,16 @@ export const LOGICAL_HEIGHT = 640;
 export type InputEvent =
   | { type: 'press'; t: number; x: number; y: number }
   | { type: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
-  | { type: 'tap'; t: number; x: number; y: number }
-  | { type: 'longpress'; t: number; x: number; y: number };
+  /** byKey: 동작 키(Space·Enter)로 누른 것. 칸을 고르는 게임은 위치 대신 커서를 쓴다 */
+  | { type: 'tap'; t: number; x: number; y: number; byKey?: boolean }
+  | { type: 'longpress'; t: number; x: number; y: number; byKey?: boolean }
+  /** 보조 동작: 마우스 오른쪽 버튼(위치 있음) */
+  | { type: 'secondary'; t: number; x: number; y: number }
+  /** 키보드 명령: 방향키(누르고 있으면 반복)·표시 키 */
+  | { type: 'command'; t: number; command: Command };
+
+/** 키보드 명령. 좌우는 axis로도 들어온다 */
+export type Command = 'up' | 'down' | 'left' | 'right' | 'mark';
 
 /** 고정 간격 한 번(1/60초)에 전달되는 입력 */
 export interface InputFrame {

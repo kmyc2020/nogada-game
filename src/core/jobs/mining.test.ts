@@ -69,14 +69,16 @@ describe('광맥 판 계획', () => {
     }
   });
 
-  it('숫자 단서와 균열 무늬는 이웃 8칸을 센다', () => {
+  it('숫자 단서는 이웃 8칸의 광석, 금 무늬는 자신과 이웃의 금 간 칸을 본다(무늬 없는 칸은 안전)', () => {
     expect(neighbors(6, 0).sort((a, b) => a - b)).toEqual([1, 6, 7]);
     expect(neighbors(6, 14)).toHaveLength(8);
     const plan = makeMiningPlan(fresh(), data, LAYER, 1, 8);
     for (let i = 0; i < plan.cells.length; i++) {
       const n = neighbors(plan.size, i);
       expect(oreAround(plan.size, plan.cells, i)).toBe(n.filter((j) => plan.cells[j]!.ore).length);
-      expect(crackNearby(plan.size, plan.cells, i)).toBe(n.some((j) => plan.cells[j]!.cracked));
+      expect(crackNearby(plan.size, plan.cells, i)).toBe(
+        plan.cells[i]!.cracked || n.some((j) => plan.cells[j]!.cracked),
+      );
     }
   });
 });
@@ -91,7 +93,6 @@ describe('광맥 성과 재생', () => {
     const r = replayMining(plan, hits);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const oreTotal = plan.cells.filter((c) => c.ore).length;
     const dugOres = plan.cells.filter((c, i) => c.ore && r.replay.dug[i]).length;
     expect(r.replay.collected).toHaveLength(dugOres);
     expect(dugOres).toBeGreaterThan(0);
@@ -110,7 +111,7 @@ describe('광맥 성과 재생', () => {
 
   it('곡괭이 힘을 다 쓰거나 광석을 다 캐면 판이 끝나고, 그 뒤에 치면 거부한다', () => {
     const empties = plan.cells
-      .map((c, i) => i)
+      .map((_, i) => i)
       .filter((i) => !plan.cells[i]!.cracked && !plan.revealed.includes(i));
     const hits: number[] = [];
     for (const i of empties) {
@@ -135,7 +136,7 @@ describe('광맥 성과 재생', () => {
     expect(r.replay.over).toBe(true);
     const n = r.replay.collected.length;
     expect(r.replay.kept).toEqual(
-      r.replay.collected.slice(0, Math.floor(n * plan.rockfallKeepRatio)),
+      r.replay.collected.slice(0, Math.ceil(n * plan.rockfallKeepRatio)),
     );
   });
 

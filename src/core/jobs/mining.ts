@@ -137,9 +137,12 @@ export function oreAround(size: number, cells: readonly MiningCell[], index: num
   return neighbors(size, index).filter((n) => cells[n]!.ore !== null).length;
 }
 
-/** 이웃에 금 간 칸이 있으면 이 칸에 가는 균열 무늬가 보인다 */
+/**
+ * 가는 금 무늬: 이 칸 자신이나 이웃 8칸에 금 간 칸이 있으면 보인다.
+ * 그래서 무늬가 없는 칸은 반드시 안전하다(금 간 칸 자신도 무늬를 띤다).
+ */
 export function crackNearby(size: number, cells: readonly MiningCell[], index: number): boolean {
-  return neighbors(size, index).some((n) => cells[n]!.cracked);
+  return cells[index]!.cracked || neighbors(size, index).some((n) => cells[n]!.cracked);
 }
 
 /** 곡괭이질 순서를 계획 위에서 다시 친 결과 */
@@ -207,7 +210,7 @@ export function replayMining(plan: MiningPlan, hits: unknown): MiningReplayResul
   const keep =
     r.rockfallAt === null
       ? r.collected.length
-      : Math.floor(r.collected.length * plan.rockfallKeepRatio);
+      : Math.ceil(r.collected.length * plan.rockfallKeepRatio);
   r.kept = r.collected.slice(0, keep);
   return { ok: true, replay: r };
 }

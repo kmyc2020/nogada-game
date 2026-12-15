@@ -28,6 +28,7 @@ export function AssetsScreen() {
       })),
       rounds: sumStats(s.stats, 'rounds.'),
       caught: sumStats(s.stats, 'caught.'),
+      mined: sumStats(s.stats, 'mined.'),
       marketIncome: s.stats['income.market'] ?? 0,
       interest: s.stats['income.interest'] ?? 0,
     }),
@@ -81,6 +82,8 @@ export function AssetsScreen() {
           <dd>{v.rounds}</dd>
           <dt>{t.caught}</dt>
           <dd>{v.caught}</dd>
+          <dt>{t.mined}</dt>
+          <dd data-testid="stat-mined">{v.mined}</dd>
           <dt>{t.marketIncome}</dt>
           <dd>{formatMoney(v.marketIncome)}</dd>
           <dt>{t.interest}</dt>

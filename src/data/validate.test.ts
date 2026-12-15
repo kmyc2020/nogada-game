@@ -99,9 +99,9 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
     {
       name: '없는 시장 분류',
       mutate: (r) => {
-        r.items[0].id = 'gem.ruby';
-        r.items[0].category = 'gem';
-        r.jobs.fishing.zones[0].catches[0].item = 'gem.ruby';
+        r.items[0].id = 'shell.clam';
+        r.items[0].category = 'shell';
+        r.jobs.fishing.zones[0].catches[0].item = 'shell.clam';
       },
       file: 'items.json',
       message: /시장 분류/,
@@ -237,10 +237,29 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /구간/,
     },
     {
+      name: '광맥 층의 광석이 상하는 물건',
+      mutate: (r) => (r.jobs.mining.layers[0].ores[0].item = 'fish.goby'),
+      file: 'jobs/mining.json',
+      message: /상하지 않아야/,
+    },
+    {
+      name: '광맥 판에 광석·금 간 칸이 다 들어가지 않음',
+      mutate: (r) => (r.jobs.mining.layers[0].oreCount = [30, 34]),
+      file: 'jobs/mining.json',
+      message: /다 들어가지 않습니다/,
+    },
+    {
+      name: '광맥 층의 지역에 광맥 캐기가 없음',
+      mutate: (r) =>
+        (r.regions[0].jobs = r.regions[0].jobs.filter((j: string) => j !== 'job.mining')),
+      file: 'jobs/mining.json',
+      message: /jobs에 job\.mining가 없습니다/,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
-      mutate: (r) => r.regions[0].jobs.push('job.mining'),
+      mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',
-      message: /없는 노가다.*job\.mining/,
+      message: /없는 노가다.*job\.logging/,
     },
   ];
 

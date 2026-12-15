@@ -8,6 +8,7 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { z } from 'zod';
 import type { GameData } from '../../data';
+import { jobSite } from '../jobs';
 import { SAVE_VERSION, type GameState } from '../state';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
 import { MigrationError, migrateState, type Migration } from './migrations';
@@ -103,7 +104,7 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     }
   }
   const active = state.jobs.active;
-  if (active && (!data.jobById[active.jobId] || !data.zoneById[active.zoneId])) {
+  if (active && (!data.jobById[active.jobId] || !jobSite(data, active.jobId, active.zoneId))) {
     problems.push(`진행 중인 판 ${active.jobId}/${active.zoneId}`);
   }
   return problems;

@@ -4,9 +4,10 @@
  *
  * - 주 버튼은 하나다: 포인터 하나 또는 동작 키 하나가 누르고 있는 동안 다른 입력원은 무시한다.
  * - 누름·뗌·탭·길게 누르기·좌우 끌기 변위·키보드 방향을 만든다.
+ * - 마우스 오른쪽 버튼은 보조 동작(secondary), 방향키·표시 키는 명령(command)으로도 준다.
  * - pointercancel(전화 수신, 시스템 제스처 등)은 '취소된 뗌'으로 바꿔 눌린 채 멈추지 않게 한다.
  */
-import type { InputEvent, InputFrame } from './types';
+import type { Command, InputEvent, InputFrame } from './types';
 
 export interface InputConfig {
   /** 이 시간 안에 떼고 거의 움직이지 않았으면 탭(ms) */
@@ -28,7 +29,7 @@ export const DEFAULT_INPUT_CONFIG: InputConfig = {
   centerY: 320,
 };
 
-export type ActionKey = 'action' | 'left' | 'right';
+export type ActionKey = 'action' | Command;
 
 /** 키보드 → 추상 키. 다른 키는 무시한다 */
 export function mapKey(key: string): ActionKey | null {
@@ -45,6 +46,19 @@ export function mapKey(key: string): ActionKey | null {
     case 'd':
     case 'D':
       return 'right';
+    case 'ArrowUp':
+    case 'w':
+    case 'W':
+      return 'up';
+    case 'ArrowDown':
+    case 's':
+    case 'S':
+      return 'down';
+    case 'f':
+    case 'F':
+    case 'm':
+    case 'M':
+      return 'mark';
     default:
       return null;
   }
@@ -54,8 +68,10 @@ export function mapKey(key: string): ActionKey | null {
 type Queued =
   | { kind: 'press'; t: number; x: number; y: number }
   | { kind: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
-  | { kind: 'tap'; t: number; x: number; y: number }
-  | { kind: 'longpress'; t: number; x: number; y: number }
+  | { kind: 'tap'; t: number; x: number; y: number; byKey: boolean }
+  | { kind: 'longpress'; t: number; x: number; y: number; byKey: boolean }
+  | { kind: 'secondary'; t: number; x: number; y: number }
+  | { kind: 'command'; t: number; x: number; y: number; command: Command }
   | { kind: 'move'; t: number; x: number; y: number; dx: number };
 
 type Source = { type: 'pointer'; id: number } | { type: 'key' };
@@ -102,6 +118,13 @@ export class InputTracker {
     return true;
   }
 
+  /** 마우스 오른쪽 버튼: 누르기 상태와 상관없는 한 번짜리 보조 동작 */
+  secondary(x: number, y: number, t: number): void {
+    this.x = x;
+    this.y = y;
+    this.queue.push({ kind: 'secondary', t, x, y });
+  }
+
   pointerMove(id: number, x: number, y: number, t: number): void {
     const hold = this.hold;
     if (hold && !isPointer(hold.source, id)) return;
@@ -128,14 +151,19 @@ export class InputTracker {
 
   // ── 키보드 ─────────────────────────────────────────
 
-  keyDown(key: ActionKey, t: number): void {
+  /** repeat: 키를 누르고 있어 반복된 입력. 방향 명령만 다시 내고 나머지는 무시한다 */
+  keyDown(key: ActionKey, t: number, repeat = false): void {
+    if (key !== 'action' && (!repeat || key !== 'mark')) {
+      this.queue.push({ kind: 'command', t, x: this.x, y: this.y, command: key });
+    }
+    if (repeat) return;
     if (key === 'left') {
       this.left = true;
       this.lastDir = -1;
     } else if (key === 'right') {
       this.right = true;
       this.lastDir = 1;
-    } else if (!this.hold) {
+    } else if (key === 'action' && !this.hold) {
       this.startHold({ type: 'key' }, t, this.x, this.y);
     }
   }
@@ -189,7 +217,12 @@ export class InputTracker {
         frame.downAt = q.t;
       } else if (q.kind === 'release') frame.down = false;
       const t = toSim(q.t);
-      if (q.kind === 'release') {
+      if (q.kind === 'command') {
+        events.push({ type: 'command', t, command: q.command });
+      } else if (q.kind === 'tap' || q.kind === 'longpress') {
+        const e = { type: q.kind, t, x: q.x, y: q.y } as const;
+        events.push(q.byKey ? { ...e, byKey: true } : e);
+      } else if (q.kind === 'release') {
         events.push({
           type: 'release',
           t,
@@ -231,7 +264,8 @@ export class InputTracker {
       hold.maxDist <= this.config.tapSlop &&
       !hold.longFired
     ) {
-      this.queue.push({ kind: 'tap', t, x: this.x, y: this.y });
+      const byKey = hold.source.type === 'key';
+      this.queue.push({ kind: 'tap', t, x: this.x, y: this.y, byKey });
     }
     this.hold = null;
   }
@@ -242,7 +276,8 @@ export class InputTracker {
     const at = hold.t + this.config.longPressMs;
     if (until < at || hold.maxDist > this.config.tapSlop) return;
     hold.longFired = true;
-    this.queue.push({ kind: 'longpress', t: at, x: this.x, y: this.y });
+    const byKey = hold.source.type === 'key';
+    this.queue.push({ kind: 'longpress', t: at, x: this.x, y: this.y, byKey });
   }
 }
 

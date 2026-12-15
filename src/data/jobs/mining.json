@@ -24,7 +24,7 @@
         "grade": "grade.g1"
       },
       "oreCount": [6, 8],
-      "crackCount": [2, 3],
+      "crackCount": [1, 2],
       "hardRatio": 0.3,
       "ores": [
         {

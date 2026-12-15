@@ -1,10 +1,19 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { fishingPlanFor, type FishingPlan, type FishingResult } from '../../core/jobs/fishing';
+import {
+  miningPlanFor,
+  replayMining,
+  type MiningPlan,
+  type MiningResult,
+} from '../../core/jobs/mining';
 import { isSpoiled } from '../../core/market';
 import { isUnlocked, promotionBlock } from '../../core/progression';
 import { hoursLeft } from '../../core/selectors';
+import type { GameState } from '../../core/state';
+import type { Condition, GameData } from '../../data';
 import { fishingMinigame } from '../../minigames/fishing';
+import { miningMinigame } from '../../minigames/mining';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { spoilingTomorrow } from '../components/DayReportDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
@@ -17,43 +26,79 @@ import { ScreenFrame } from './Screens';
 const t = text.work;
 const tt = text.today;
 const tf = text.fishing;
+const tm = text.mining;
+
+/** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
+type Playing = { kind: 'fishing'; plan: FishingPlan } | { kind: 'mining'; plan: MiningPlan };
 
 interface RoundSummary {
   items: { label: string; qty: number }[];
-  result: FishingResult;
+  /** 노가다별 판 요약(던진 횟수·곡괭이질 등) */
+  details: { label: string; value: string | number; testid?: string }[];
+  nothing: string;
+  sell: string;
+  /** 물건 수 단위: 고기는 마리, 광석은 개 */
+  itemText: (label: string, qty: number) => string;
+}
+
+interface SiteView {
+  id: string;
+  name: string;
+  unlocked: boolean;
+  lockLabel: string;
 }
 
 const coarsePointer = () =>
   typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** 일터(첫 화면): 오늘 요약·잠자기, 노가다 고르기 → 한 판 → 결과 */
+function lockLabel(d: GameData, unlock: Condition): string {
+  const grade = 'grade' in unlock ? d.gradeById[unlock.grade as string] : undefined;
+  return grade ? t.zoneLocked(grade.name) : t.locked;
+}
+
+function sitesFor(
+  s: GameState,
+  d: GameData,
+  sites: readonly { id: string; name: string; region: string; unlock: Condition }[],
+): SiteView[] {
+  return sites
+    .filter((z) => z.region === s.player.regionId)
+    .map((z) => ({
+      id: z.id,
+      name: z.name,
+      unlocked: isUnlocked(s, d, z.unlock),
+      lockLabel: lockLabel(d, z.unlock),
+    }));
+}
+
+/** 오늘 남은 시간으로 아무 노가다도 한 판 할 수 없는지 */
+export function noRoundLeft(s: GameState, d: GameData): boolean {
+  const shortest = Math.min(...d.jobList.map((j) => j.hours));
+  return hoursLeft(s, d) < shortest;
+}
+
+/** 일터(첫 화면): 오늘 요약·잠자기, 노가다 고르기(낚시·광맥) → 한 판 → 결과 */
 export function WorkScreen() {
   const { game, data } = useGameContext();
   const v = useGame((s, d) => {
-    const job = d.jobs.fishing;
-    const rodId = s.tools.equipped[job.toolSlot];
+    const rodId = s.tools.equipped[d.jobs.fishing.toolSlot];
     return {
       hoursLeft: hoursLeft(s, d),
       active: s.jobs.active,
       rod: rodId ? (d.toolById[rodId]?.name ?? rodId) : null,
-      zones: job.zones
-        .filter((z) => z.region === s.player.regionId)
-        .map((z) => {
-          const grade = 'grade' in z.unlock ? d.gradeById[z.unlock.grade as string] : undefined;
-          return {
-            id: z.id,
-            name: z.name,
-            unlocked: isUnlocked(s, d, z.unlock),
-            lockLabel: grade ? t.zoneLocked(grade.name) : t.locked,
-          };
-        }),
+      fishingOpen: isUnlocked(s, d, d.jobs.fishing.unlock),
+      miningOpen: isUnlocked(s, d, d.jobs.mining.unlock),
+      zones: sitesFor(s, d, d.jobs.fishing.zones),
+      layers: sitesFor(s, d, d.jobs.mining.layers),
     };
   }, jsonEqual);
-  const job = data.jobs.fishing;
-  const firstOpen = v.zones.find((z) => z.unlocked)?.id ?? null;
-  const [zoneId, setZoneId] = useState<string | null>(firstOpen);
-  const zone = v.zones.find((z) => z.id === zoneId && z.unlocked) ? zoneId : firstOpen;
-  const [plan, setPlan] = useState<FishingPlan | null>(null);
+  const fishing = data.jobs.fishing;
+  const mining = data.jobs.mining;
+  const [zoneId, setZoneId] = useState<string | null>(null);
+  const [layerId, setLayerId] = useState<string | null>(null);
+  const zone = pickSite(v.zones, zoneId);
+  const layer = pickSite(v.layers, layerId);
+  const [playing, setPlaying] = useState<Playing | null>(null);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -63,29 +108,39 @@ export function WorkScreen() {
     return !!rejected;
   };
 
+  /** 진행 중인 판(state.jobs.active)을 띄운다 */
   const play = () => {
-    const next = fishingPlanFor(game.getState(), data);
+    const state = game.getState();
+    const jobId = state.jobs.active?.jobId;
+    let next: Playing | null = null;
+    if (jobId === fishing.id) {
+      const plan = fishingPlanFor(state, data);
+      if (plan) next = { kind: 'fishing', plan };
+    } else if (jobId === mining.id) {
+      const plan = miningPlanFor(state, data);
+      if (plan) next = { kind: 'mining', plan };
+    }
     if (next) {
       setSummary(null);
       setNotice(null);
-      setPlan(next);
+      setPlaying(next);
     }
   };
 
-  const start = () => {
-    if (!zone) return;
-    if (showRejection(game.dispatch({ type: 'job/start', jobId: job.id, zoneId: zone }))) return;
+  const start = (jobId: string, siteId: string | null) => {
+    if (!siteId) return;
+    if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
     play();
   };
 
-  const finish = (result: FishingResult) => {
-    setPlan(null);
+  const complete = (result: FishingResult | MiningResult, base: Omit<RoundSummary, 'items'>) => {
+    setPlaying(null);
     const events = game.dispatch({ type: 'job/complete', result });
     if (showRejection(events)) return;
     const done = events.find((e) => e.type === 'job/completed');
     if (done?.type !== 'job/completed') return;
     setSummary({
-      result,
+      ...base,
       items: done.items.map(({ itemId, qty }) => {
         const item = data.itemById[itemId];
         return { label: `${item?.emoji ?? ''} ${item?.name ?? itemId}`.trim(), qty };
@@ -93,7 +148,45 @@ export function WorkScreen() {
     });
   };
 
-  const canStart = !v.active && zone !== null && v.hoursLeft >= job.round.hours && !!v.rod;
+  const finishFishing = (r: FishingResult) =>
+    complete(r, {
+      nothing: t.resultNothing,
+      sell: t.resultSell,
+      itemText: t.resultItem,
+      details: [
+        { label: t.resultCasts, value: r.casts, testid: 'round-casts' },
+        {
+          label: t.resultFails,
+          value:
+            r.missed + r.broke + r.escaped === 0
+              ? 0
+              : t.resultFailDetail(r.missed, r.broke, r.escaped),
+        },
+      ],
+    });
+
+  const finishMining = (plan: MiningPlan) => (r: MiningResult) => {
+    const replay = replayMining(plan, r.hits);
+    const lost = replay.ok ? replay.replay.collected.length - replay.replay.kept.length : 0;
+    const used = replay.ok ? replay.replay.strokesUsed : r.hits.length;
+    complete(r, {
+      nothing: t.miningNothing,
+      sell: t.miningSell,
+      itemText: t.resultItemCount,
+      details: [
+        {
+          label: t.resultStrokes,
+          value: t.strokesValue(used, plan.strokes),
+          testid: 'round-strokes',
+        },
+        ...(replay.ok && replay.replay.rockfallAt !== null
+          ? [{ label: t.resultRockfall, value: t.rockfallLost(lost), testid: 'round-rockfall' }]
+          : []),
+      ],
+    });
+  };
+
+  const free = !v.active && !playing;
 
   return (
     <ScreenFrame route="work">
@@ -103,7 +196,7 @@ export function WorkScreen() {
         </p>
       )}
 
-      {v.active && !plan && (
+      {v.active && !playing && (
         <section class="card stack notice--warn" data-testid="job-pending">
           <p>{t.pending}</p>
           <div class="button-row">
@@ -130,90 +223,166 @@ export function WorkScreen() {
 
       {summary && <RoundSummaryCard summary={summary} />}
 
-      <section class="card stack" data-testid="job-fishing">
-        <h2 class="card__title">
-          {job.emoji} {tf.title}
-        </h2>
-        <p class="muted">{t.roundInfo(job.round.casts, job.round.hours)}</p>
-        <dl class="kv">
-          <dt>{t.tool}</dt>
-          <dd data-testid="equipped-rod">{v.rod ?? t.noTool}</dd>
-        </dl>
-        <fieldset class="choice">
-          <legend class="field__label">{t.zone}</legend>
-          {v.zones.map((z) => (
-            <label key={z.id} class={`choice__item${z.unlocked ? '' : ' is-locked'}`}>
-              <input
-                type="radio"
-                name="fishing-zone"
-                value={z.id}
-                checked={zone === z.id}
-                disabled={!z.unlocked}
-                onChange={() => setZoneId(z.id)}
-              />
-              <span>{z.name}</span>
-              {!z.unlocked && <span class="muted">{z.lockLabel}</span>}
-            </label>
-          ))}
-        </fieldset>
-        {v.hoursLeft < job.round.hours && <p class="muted">{t.noTime}</p>}
-        <div class="button-row">
-          <button
-            type="button"
-            class="button button--primary"
-            disabled={!canStart}
-            onClick={start}
-            data-testid="fishing-start"
-          >
-            {t.start(job.round.hours)}
-          </button>
-        </div>
-        <details class="howto">
-          <summary>{t.howTo}</summary>
-          <ol>
-            {tf.steps.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </details>
-      </section>
+      {v.fishingOpen && (
+        <section class="card stack" data-testid="job-fishing">
+          <h2 class="card__title">
+            {fishing.emoji} {tf.title}
+          </h2>
+          <p class="muted">{t.roundInfo(fishing.round.casts, fishing.round.hours)}</p>
+          <dl class="kv">
+            <dt>{t.tool}</dt>
+            <dd data-testid="equipped-rod">{v.rod ?? t.noTool}</dd>
+          </dl>
+          <SitePicker
+            legend={t.zone}
+            name="fishing-zone"
+            sites={v.zones}
+            value={zone}
+            onChange={setZoneId}
+          />
+          {v.hoursLeft < fishing.round.hours && <p class="muted">{t.noTime}</p>}
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={!free || zone === null || v.hoursLeft < fishing.round.hours || !v.rod}
+              onClick={() => start(fishing.id, zone)}
+              data-testid="fishing-start"
+            >
+              {t.start(fishing.round.hours)}
+            </button>
+          </div>
+          <HowTo steps={tf.steps} />
+        </section>
+      )}
 
-      {plan && (
+      {v.miningOpen && (
+        <section class="card stack" data-testid="job-mining">
+          <h2 class="card__title">
+            {mining.emoji} {tm.title}
+          </h2>
+          <p class="muted">{t.miningRoundInfo(mining.params.strokes, mining.round.hours)}</p>
+          <SitePicker
+            legend={t.layer}
+            name="mining-layer"
+            sites={v.layers}
+            value={layer}
+            onChange={setLayerId}
+          />
+          {v.hoursLeft < mining.round.hours && <p class="muted">{t.noTime}</p>}
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={!free || layer === null || v.hoursLeft < mining.round.hours}
+              onClick={() => start(mining.id, layer)}
+              data-testid="mining-start"
+            >
+              {t.start(mining.round.hours)}
+            </button>
+          </div>
+          <HowTo steps={tm.steps} />
+        </section>
+      )}
+
+      {playing?.kind === 'fishing' && (
         <MinigamePlayer
           module={fishingMinigame}
-          plan={plan}
+          plan={playing.plan}
           title={tf.title}
           help={coarsePointer() ? tf.helpTouch : tf.helpPointer}
           labels={tf.labels}
-          onFinish={finish}
+          onFinish={finishFishing}
+        />
+      )}
+      {playing?.kind === 'mining' && (
+        <MinigamePlayer
+          module={miningMinigame}
+          plan={playing.plan}
+          title={tm.title}
+          help={coarsePointer() ? tm.helpTouch : tm.helpPointer}
+          labels={tm.labels}
+          onFinish={finishMining(playing.plan)}
         />
       )}
     </ScreenFrame>
   );
 }
 
-function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
-  const r = summary.result;
-  const fails = r.missed + r.broke + r.escaped;
+/** 고른 자리가 열려 있으면 그것, 아니면 처음 열린 자리 */
+function pickSite(sites: SiteView[], chosen: string | null): string | null {
+  if (chosen && sites.some((z) => z.id === chosen && z.unlocked)) return chosen;
+  return sites.find((z) => z.unlocked)?.id ?? null;
+}
+
+function SitePicker(props: {
+  legend: string;
+  name: string;
+  sites: SiteView[];
+  value: string | null;
+  onChange(id: string): void;
+}) {
   return (
-    <section class="card stack" data-testid="round-summary" role="status">
+    <fieldset class="choice">
+      <legend class="field__label">{props.legend}</legend>
+      {props.sites.map((z) => (
+        <label key={z.id} class={`choice__item${z.unlocked ? '' : ' is-locked'}`}>
+          <input
+            type="radio"
+            name={props.name}
+            value={z.id}
+            checked={props.value === z.id}
+            disabled={!z.unlocked}
+            onChange={() => props.onChange(z.id)}
+          />
+          <span>{z.name}</span>
+          {!z.unlocked && <span class="muted">{z.lockLabel}</span>}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function HowTo({ steps }: { steps: readonly string[] }) {
+  return (
+    <details class="howto">
+      <summary>{t.howTo}</summary>
+      <ol>
+        {steps.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
+  const ref = useRef<HTMLElement>(null);
+  // 판을 시작한 카드는 아래쪽에 있을 수 있다: 결과가 보이도록 끌어올린다
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: 'start' });
+  }, [summary]);
+  return (
+    <section ref={ref} class="card stack round-summary" data-testid="round-summary" role="status">
       <h2 class="card__title">{t.resultTitle}</h2>
       {summary.items.length === 0 ? (
-        <p>{t.resultNothing}</p>
+        <p>{summary.nothing}</p>
       ) : (
         <ul class="plain-list" data-testid="round-items">
           {summary.items.map((item) => (
-            <li key={item.label}>{t.resultItem(item.label, item.qty)}</li>
+            <li key={item.label}>{summary.itemText(item.label, item.qty)}</li>
           ))}
         </ul>
       )}
       <dl class="kv">
-        <dt>{t.resultCasts}</dt>
-        <dd data-testid="round-casts">{r.casts}</dd>
-        <dt>{t.resultFails}</dt>
-        <dd>{fails === 0 ? 0 : t.resultFailDetail(r.missed, r.broke, r.escaped)}</dd>
+        {summary.details.map((d) => [
+          <dt key={`${d.label}-t`}>{d.label}</dt>,
+          <dd key={`${d.label}-d`} data-testid={d.testid}>
+            {d.value}
+          </dd>,
+        ])}
       </dl>
-      {summary.items.length > 0 && <p class="muted">{t.resultSell}</p>}
+      {summary.items.length > 0 && <p class="muted">{summary.sell}</p>}
     </section>
   );
 }
@@ -237,11 +406,12 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
       sellable,
       spoilSoon: spoilingTomorrow(s, d),
       promotable: promotionBlock(s, d) === null,
+      noRound: noRoundLeft(s, d),
     };
   }, jsonEqual);
   const { dayStartHour, dayEndHour } = data.game.calendar;
   const total = dayEndHour - dayStartHour;
-  const dayOver = v.hoursLeft < data.jobs.fishing.round.hours;
+  const dayOver = v.noRound;
 
   const sleep = () => {
     setConfirming(false);
