@@ -1,0 +1,49 @@
+/**
+ * 경제 시뮬레이션 실행: `npm run sim`(전체) / `npm run sim:quick`(빠른 모드, npm run check에 포함)
+ *   --seeds N  --days N  로 덮어쓸 수 있다.
+ * 결과: sim/out/summary.md, sim/out/networth.csv. 목표치를 하나라도 어기면 종료 코드 1.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getGameData } from '../src/data';
+import { evaluate, runSim } from './evaluate';
+import { netWorthCsv, summaryMarkdown } from './report';
+import { profiles, targets } from './schema';
+
+const args = process.argv.slice(2);
+const quick = args.includes('--quick');
+const numberArg = (name: string, fallback: number) => {
+  const i = args.indexOf(name);
+  const v = i >= 0 ? Number(args[i + 1]) : NaN;
+  return Number.isInteger(v) && v > 0 ? v : fallback;
+};
+// 빠른 모드: G2 판정에 필요한 만큼. 전체 모드: M1 콘텐츠 기준 60일(콘텐츠가 늘면 150일)
+const seeds = numberArg('--seeds', quick ? 20 : 200);
+const days = numberArg('--days', quick ? 16 : 60);
+
+const data = getGameData();
+const started = performance.now();
+const result = runSim(data, { seeds, days, profiles, hourlyRounds: quick ? 60 : 300 });
+const checks = evaluate(data, result, targets);
+const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+
+const outDir = join(dirname(fileURLToPath(import.meta.url)), 'out');
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, 'summary.md'), summaryMarkdown(data, result, checks, profiles));
+writeFileSync(join(outDir, 'networth.csv'), netWorthCsv(result));
+
+const failed = checks.filter((c) => !c.pass);
+for (const c of checks) {
+  const value = Number.isFinite(c.value) ? Number(c.value.toFixed(3)) : c.value;
+  console.log(`${c.pass ? '통과' : '실패'}  ${c.target.label}: ${value}`);
+}
+console.log(
+  `시뮬 ${quick ? '빠른 모드' : '전체'}: 시드 ${seeds} × ${days}일, ${result.runs.length}회, ${elapsed}초 → sim/out/summary.md`,
+);
+if (failed.length > 0) {
+  console.error(
+    `목표치 ${failed.length}개 실패. 근거 없이 목표를 바꾸지 말고 docs/BALANCE.md를 보세요.`,
+  );
+  process.exit(1);
+}

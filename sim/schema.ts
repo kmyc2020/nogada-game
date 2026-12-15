@@ -1,0 +1,61 @@
+/** 시뮬레이션 설정 파일(프로필·목표치) 스키마 */
+import { z } from 'zod';
+import profilesJson from './profiles.json';
+import targetsJson from './targets.json';
+
+const ratio = z.number().min(0).max(1);
+
+export const profileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  fishing: z.object({
+    distance: ratio,
+    distanceJitter: ratio,
+    landRate: ratio,
+    landPenaltyPerPower: ratio,
+  }),
+  mining: z.object({ randomPickRate: ratio, crackCaution: ratio }),
+  /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
+  secondsPerRound: z.record(z.string(), z.number().positive()),
+  /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */
+  dayOverheadSec: z.number().nonnegative(),
+});
+
+export type Profile = z.infer<typeof profileSchema>;
+
+export const BOT_IDS = ['labor', 'balanced'] as const;
+export type BotId = (typeof BOT_IDS)[number];
+
+export const METRICS = [
+  'g2Day.median',
+  'g2Day.p90',
+  'g2Day.reachRate',
+  'day1Earned.median',
+  'interestShare.max',
+  'jobHourlyRatio',
+  'rodPayback.min',
+  'rodPayback.max',
+  'invariantViolations',
+] as const;
+export type Metric = (typeof METRICS)[number];
+
+export const targetSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  metric: z.enum(METRICS),
+  bot: z.enum(BOT_IDS).optional(),
+  profile: z.string().optional(),
+  grade: z.string().optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+});
+
+export type Target = z.infer<typeof targetSchema>;
+
+export const profiles: Profile[] = z
+  .object({ profiles: z.array(profileSchema).min(1) })
+  .parse(profilesJson).profiles;
+
+export const targets: Target[] = z
+  .object({ targets: z.array(targetSchema) })
+  .parse(targetsJson).targets;

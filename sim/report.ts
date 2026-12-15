@@ -1,0 +1,186 @@
+/** 시뮬레이션 리포트: sim/out/summary.md 와 순자산 곡선 CSV */
+import type { GameData } from '../src/data';
+import {
+  gradeDay,
+  group,
+  interestShare,
+  quantile,
+  secondGradeId,
+  type SimResult,
+  type TargetCheck,
+} from './evaluate';
+import { BOT_IDS, type Profile } from './schema';
+
+const BOT_NAMES: Record<string, string> = { labor: '노동형', balanced: '균형형' };
+
+const fmt = (v: number, digits = 0) =>
+  Number.isFinite(v) ? v.toLocaleString('ko-KR', { maximumFractionDigits: digits }) : '—';
+const pct = (v: number) => (Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : '—');
+
+export function summaryMarkdown(
+  data: GameData,
+  result: SimResult,
+  checks: readonly TargetCheck[],
+  profiles: readonly Profile[],
+): string {
+  const g2 = secondGradeId(data);
+  const g2Name = data.gradeById[g2]?.name ?? g2;
+  const { seeds, days } = result.options;
+  const lines: string[] = [];
+  const failed = checks.filter((c) => !c.pass).length;
+  lines.push('# 경제 시뮬레이션 요약', '');
+  lines.push(
+    `시드 ${seeds}개 × ${days}일 × 봇 ${BOT_IDS.length}종 × 숙련 ${profiles.length}종 = ${result.runs.length}회 실행. ` +
+      `목표 ${checks.length}개 중 ${checks.length - failed}개 통과${failed ? ` · **${failed}개 실패**` : ''}.`,
+    '',
+  );
+
+  lines.push('## 목표치 판정', '', '| 결과 | 목표 | 기준 | 값 |', '|---|---|---|---|');
+  for (const c of checks) {
+    const range = [
+      c.target.min !== undefined ? `≥ ${c.target.min}` : '',
+      c.target.max !== undefined ? `≤ ${c.target.max}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const value = c.target.metric.includes('Share') ? pct(c.value) : fmt(c.value, 2);
+    lines.push(`| ${c.pass ? '통과' : '**실패**'} | ${c.target.label} | ${range} | ${value} |`);
+  }
+
+  lines.push(
+    '',
+    `## 봇 × 숙련`,
+    '',
+    `${g2Name} 도달일은 중앙값(10%~90%), 못 오른 실행은 '—'. 하루 수입은 2일차부터 마지막 날까지 평균. 실제 시간은 ${g2Name}까지 걸린 플레이 시간 추정(중앙값).`,
+    '',
+    `| 봇 | 숙련 | ${g2Name} 도달일 | 도달률 | 첫날 수입 | 하루 수입 | 5일차 순자산 | 마지막 날 순자산 | 이자 비중 | 낚시:광맥 판 | 도구 구매 | ${g2Name}까지 실제 시간 | 거부 |`,
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+  );
+  for (const profile of profiles) {
+    for (const bot of BOT_IDS) {
+      const runs = group(result, bot, profile.id);
+      if (runs.length === 0) continue;
+      const g2Days = runs.map((r) => gradeDay(r, g2));
+      const reached = g2Days.filter(Number.isFinite).length;
+      const daily = runs.map((r) => {
+        const rest = r.earnedByDay.slice(1);
+        return rest.length ? rest.reduce((a, b) => a + b, 0) / rest.length : 0;
+      });
+      const fish = runs.reduce((n, r) => n + (r.rounds[data.jobs.fishing.id] ?? 0), 0);
+      const mine = runs.reduce((n, r) => n + (r.rounds[data.jobs.mining.id] ?? 0), 0);
+      const buys = new Map<string, number[]>();
+      for (const r of runs)
+        for (const b of r.toolBuys) buys.set(b.toolId, [...(buys.get(b.toolId) ?? []), b.day]);
+      const buyText =
+        [...buys]
+          .map(
+            ([id, ds]) =>
+              `${data.toolById[id]?.name ?? id} ${Math.round((ds.length / runs.length) * 100)}%(중앙 ${fmt(quantile(ds, 0.5))}일)`,
+          )
+          .join(', ') || '없음';
+      const minutes = runs
+        .map((r) => r.realSecondsToGrade[g2])
+        .filter((v): v is number => v !== undefined)
+        .map((s) => s / 60);
+      const rejects = runs.reduce(
+        (n, r) => n + Object.values(r.rejections).reduce((a, b) => a + b, 0),
+        0,
+      );
+      const total = fish + mine;
+      lines.push(
+        `| ${BOT_NAMES[bot] ?? bot} | ${profile.name} | ${fmt(quantile(g2Days, 0.5), 1)} (${fmt(quantile(g2Days, 0.1))}~${fmt(quantile(g2Days, 0.9))}) | ${pct(reached / runs.length)} | ` +
+          `${fmt(
+            quantile(
+              runs.map((r) => r.earnedByDay[0] ?? 0),
+              0.5,
+            ),
+          )} | ${fmt(quantile(daily, 0.5))} | ` +
+          `${fmt(
+            quantile(
+              runs.map((r) => r.netWorthByDay[4] ?? NaN),
+              0.5,
+            ),
+          )} | ${fmt(
+            quantile(
+              runs.map((r) => r.netWorthByDay[r.netWorthByDay.length - 1] ?? 0),
+              0.5,
+            ),
+          )} | ` +
+          `${pct(quantile(runs.map(interestShare), 0.5))} | ${total ? `${Math.round((fish / total) * 100)}:${Math.round((mine / total) * 100)}` : '—'} | ${buyText} | ` +
+          `${minutes.length ? `${fmt(quantile(minutes, 0.5))}분` : '—'} | ${rejects} |`,
+      );
+    }
+  }
+
+  lines.push(
+    '',
+    '## 노가다별 시간당 산출(기준가 합 ÷ 게임 시간, 시작 도구)',
+    '',
+    '시세·판매 포화와 무관한 순수 비교. 같은 등급에서 노가다마다 가장 좋은 자리끼리 견준다.',
+    '',
+    '| 등급 | 자리 | ' + profiles.map((p) => p.name).join(' | ') + ' |',
+    '|---|---|' + profiles.map(() => '---').join('|') + '|',
+  );
+  const siteName = (id: string) => data.zoneById[id]?.name ?? data.layerById[id]?.name ?? id;
+  const keys = [...new Set(result.hourly.map((h) => `${h.gradeId}|${h.siteId}`))];
+  for (const key of keys) {
+    const [gradeId, siteId] = key.split('|') as [string, string];
+    const cells = profiles.map((p) => {
+      const row = result.hourly.find(
+        (h) => h.profile === p.id && h.gradeId === gradeId && h.siteId === siteId,
+      );
+      return row ? fmt(row.valuePerHour) : '—';
+    });
+    lines.push(
+      `| ${data.gradeById[gradeId]?.name ?? gradeId} | ${siteName(siteId)} | ${cells.join(' | ')} |`,
+    );
+  }
+
+  const normal = profiles.find((p) => p.id === 'normal') ?? profiles[0]!;
+  lines.push(
+    '',
+    `## 낚싯대 회수 기간(${normal.name}, 하루 내내 낚시한다고 볼 때)`,
+    '',
+    '| 낚싯대 | 값 | 가장 득 보는 자리 | 판당 기대 산출 증가 | 회수 기간 |',
+    '|---|---|---|---|---|',
+  );
+  for (const r of result.rodPaybacks.filter((x) => x.profile === normal.id)) {
+    lines.push(
+      `| ${r.name} | ${fmt(r.price)}냥 | ${r.zone} | ${fmt(r.gain, 1)}냥 | ${fmt(r.payback, 1)}일 |`,
+    );
+  }
+
+  const violations = result.runs.flatMap((r) =>
+    r.invariantViolations.map((v) => `${r.bot}/${r.profile}/${r.seed}: ${v}`),
+  );
+  lines.push(
+    '',
+    '## 불변식 위반',
+    '',
+    violations.length
+      ? violations
+          .slice(0, 20)
+          .map((v) => `- ${v}`)
+          .join('\n')
+      : '없음',
+    '',
+  );
+  return lines.join('\n');
+}
+
+/** 날마다 순자산 분위수(봇·숙련별) */
+export function netWorthCsv(result: SimResult): string {
+  const rows = ['day,bot,profile,p10,p50,p90'];
+  const combos = [...new Set(result.runs.map((r) => `${r.bot}|${r.profile}`))];
+  for (const combo of combos) {
+    const [bot, profile] = combo.split('|') as [string, string];
+    const runs = result.runs.filter((r) => r.bot === bot && r.profile === profile);
+    for (let d = 0; d < result.options.days; d++) {
+      const v = runs.map((r) => r.netWorthByDay[d] ?? 0);
+      rows.push(
+        `${d + 1},${bot},${profile},${Math.round(quantile(v, 0.1))},${Math.round(quantile(v, 0.5))},${Math.round(quantile(v, 0.9))}`,
+      );
+    }
+  }
+  return rows.join('\n') + '\n';
+}

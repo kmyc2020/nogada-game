@@ -1,0 +1,44 @@
+{
+  "note": "숙련 프로필: 미니게임 성과 모델(추정값). M1-17 플레이 기록으로 보정한다. 시간은 실제 플레이 초.",
+  "profiles": [
+    {
+      "id": "novice",
+      "name": "초보",
+      "fishing": {
+        "distance": 0.25,
+        "distanceJitter": 0.15,
+        "landRate": 0.6,
+        "landPenaltyPerPower": 0.1
+      },
+      "mining": { "randomPickRate": 0.35, "crackCaution": 0.6 },
+      "secondsPerRound": { "job.fishing": 60, "job.mining": 80 },
+      "dayOverheadSec": 90
+    },
+    {
+      "id": "normal",
+      "name": "보통",
+      "fishing": {
+        "distance": 0.4,
+        "distanceJitter": 0.15,
+        "landRate": 0.8,
+        "landPenaltyPerPower": 0.06
+      },
+      "mining": { "randomPickRate": 0.15, "crackCaution": 1 },
+      "secondsPerRound": { "job.fishing": 50, "job.mining": 65 },
+      "dayOverheadSec": 60
+    },
+    {
+      "id": "expert",
+      "name": "고수",
+      "fishing": {
+        "distance": 0.6,
+        "distanceJitter": 0.1,
+        "landRate": 0.95,
+        "landPenaltyPerPower": 0.02
+      },
+      "mining": { "randomPickRate": 0, "crackCaution": 1 },
+      "secondsPerRound": { "job.fishing": 45, "job.mining": 50 },
+      "dayOverheadSec": 40
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "note": "밸런스 목표치(PLAN §5.6). 목표를 바꾸면 docs/BALANCE.md에 근거를 적는다. metric은 sim/evaluate.ts 참고.",
+  "targets": [
+    {
+      "id": "g2.balanced.normal",
+      "label": "균형형·보통: G2 도달일 중앙값",
+      "metric": "g2Day.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "min": 5,
+      "max": 9
+    },
+    {
+      "id": "g2.balanced.novice",
+      "label": "균형형·초보: G2 도달일 중앙값",
+      "metric": "g2Day.median",
+      "bot": "balanced",
+      "profile": "novice",
+      "max": 12
+    },
+    {
+      "id": "g2.labor.novice.reach",
+      "label": "노동형·초보: 투자 없이도 G2에 도달하는 비율(막힘 없음)",
+      "metric": "g2Day.reachRate",
+      "bot": "labor",
+      "profile": "novice",
+      "min": 1
+    },
+    {
+      "id": "day1.labor.normal",
+      "label": "노동형·보통: 첫날 수입 중앙값(냥)",
+      "metric": "day1Earned.median",
+      "bot": "labor",
+      "profile": "normal",
+      "min": 700,
+      "max": 1000
+    },
+    {
+      "id": "interest.share",
+      "label": "예금 이자의 소득 비중(모든 봇·숙련 중 최대)",
+      "metric": "interestShare.max",
+      "max": 0.15
+    },
+    {
+      "id": "jobs.hourly.g1",
+      "label": "G1 노가다별 시간당 수입 최대÷최소(보통)",
+      "metric": "jobHourlyRatio",
+      "profile": "normal",
+      "grade": "grade.g1",
+      "max": 1.6
+    },
+    {
+      "id": "rod.payback.max",
+      "label": "낚싯대 단계별 회수 기간 최대(보통, 일)",
+      "metric": "rodPayback.max",
+      "profile": "normal",
+      "max": 10
+    },
+    {
+      "id": "rod.payback.min",
+      "label": "낚싯대 단계별 회수 기간 최소(보통, 일)",
+      "metric": "rodPayback.min",
+      "profile": "normal",
+      "min": 1.5
+    },
+    {
+      "id": "invariants",
+      "label": "불변식 위반(NaN·음수 돈·음수 재고)",
+      "metric": "invariantViolations",
+      "max": 0
+    }
+  ]
+}

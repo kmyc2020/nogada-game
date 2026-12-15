@@ -17,8 +17,10 @@
     "e2e": "npm run build && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run format:check && npm run validate:data && npm run test && npm run build",
-    "validate:data": "tsx scripts/validate-data.ts"
+    "check": "npm run typecheck && npm run format:check && npm run validate:data && npm run test && npm run sim:quick && npm run build",
+    "validate:data": "tsx scripts/validate-data.ts",
+    "sim": "tsx sim/cli.ts",
+    "sim:quick": "tsx sim/cli.ts --quick"
   },
   "dependencies": {
     "fflate": "^0.8.4",

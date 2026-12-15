@@ -1,0 +1,161 @@
+/**
+ * 몬테카를로 집계와 목표치 판정.
+ * runSim → 봇 × 숙련 × 시드 실행 결과, evaluate → targets.json 판정(하나라도 어기면 실패).
+ */
+import type { GameData } from '../src/data';
+import { jobHourly, rodPaybacks, runOne, type RunRecord } from './run';
+import { BOT_IDS, type BotId, type Profile, type Target } from './schema';
+
+export interface SimOptions {
+  seeds: number;
+  days: number;
+  profiles: Profile[];
+  bots?: readonly BotId[];
+  /** 노가다별 시간당 수입을 잴 판 수 */
+  hourlyRounds?: number;
+}
+
+export interface HourlyRow {
+  profile: string;
+  gradeId: string;
+  jobId: string;
+  siteId: string;
+  valuePerHour: number;
+}
+
+export interface SimResult {
+  options: { seeds: number; days: number };
+  runs: RunRecord[];
+  hourly: HourlyRow[];
+  rodPaybacks: ReturnType<typeof rodPaybacks>;
+}
+
+export function runSim(data: GameData, opts: SimOptions): SimResult {
+  const runs: RunRecord[] = [];
+  for (const profile of opts.profiles) {
+    for (const bot of opts.bots ?? BOT_IDS) {
+      for (let k = 0; k < opts.seeds; k++) {
+        runs.push(runOne(data, { bot, profile, seed: `sim-${k}`, days: opts.days }));
+      }
+    }
+  }
+  const hourly: HourlyRow[] = [];
+  for (const profile of opts.profiles) {
+    for (const grade of data.grades) {
+      for (const row of jobHourly(data, profile, grade.id, opts.hourlyRounds ?? 60)) {
+        hourly.push({ profile: profile.id, gradeId: grade.id, ...row });
+      }
+    }
+  }
+  const paybacks = opts.profiles.flatMap((p) => rodPaybacks(data, p));
+  return { options: { seeds: opts.seeds, days: opts.days }, runs, hourly, rodPaybacks: paybacks };
+}
+
+// ── 통계 ────────────────────────────────────────────────
+
+/** 분위수(선형 보간). 무한대(도달 못 함)는 그대로 크게 취급한다 */
+export function quantile(values: readonly number[], q: number): number {
+  if (values.length === 0) return NaN;
+  const sorted = [...values].sort((a, b) => a - b);
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  const a = sorted[lo]!;
+  const b = sorted[hi]!;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return lo === hi ? a : b;
+  return a + (b - a) * (pos - lo);
+}
+
+export function group(result: SimResult, bot: BotId, profile: string): RunRecord[] {
+  return result.runs.filter((r) => r.bot === bot && r.profile === profile);
+}
+
+/** 등급에 처음 오른 날(못 오르면 Infinity) */
+export const gradeDay = (r: RunRecord, gradeId: string) => r.gradeDays[gradeId] ?? Infinity;
+
+export const interestShare = (r: RunRecord) => {
+  const total = r.incomeMarket + r.incomeInterest;
+  return total > 0 ? r.incomeInterest / total : 0;
+};
+
+/** 판정에 쓰는 두 번째 등급(M1: G2) */
+export function secondGradeId(data: GameData): string {
+  const sorted = [...data.grades].sort((a, b) => a.order - b.order);
+  return (sorted[1] ?? sorted[0]!).id;
+}
+
+export function metricValue(data: GameData, result: SimResult, t: Target): number {
+  const runs =
+    t.bot && t.profile
+      ? group(result, t.bot, t.profile)
+      : result.runs.filter(
+          (r) => (!t.bot || r.bot === t.bot) && (!t.profile || r.profile === t.profile),
+        );
+  const g2 = secondGradeId(data);
+  switch (t.metric) {
+    case 'g2Day.median':
+      return quantile(
+        runs.map((r) => gradeDay(r, g2)),
+        0.5,
+      );
+    case 'g2Day.p90':
+      return quantile(
+        runs.map((r) => gradeDay(r, g2)),
+        0.9,
+      );
+    case 'g2Day.reachRate':
+      return runs.length
+        ? runs.filter((r) => Number.isFinite(gradeDay(r, g2))).length / runs.length
+        : 0;
+    case 'day1Earned.median':
+      return quantile(
+        runs.map((r) => r.earnedByDay[0] ?? 0),
+        0.5,
+      );
+    case 'interestShare.max':
+      return Math.max(0, ...runs.map(interestShare));
+    case 'jobHourlyRatio': {
+      const rows = result.hourly.filter(
+        (h) => (!t.profile || h.profile === t.profile) && (!t.grade || h.gradeId === t.grade),
+      );
+      // 노가다마다 가장 좋은 자리로 비교한다
+      const best = new Map<string, number>();
+      for (const h of rows) best.set(h.jobId, Math.max(best.get(h.jobId) ?? 0, h.valuePerHour));
+      const values = [...best.values()];
+      if (values.length < 2) return 1;
+      const min = Math.min(...values);
+      return min > 0 ? Math.max(...values) / min : Infinity;
+    }
+    case 'rodPayback.max':
+    case 'rodPayback.min': {
+      const values = result.rodPaybacks
+        .filter((r) => !t.profile || r.profile === t.profile)
+        .map((r) => r.payback);
+      if (values.length === 0) return NaN;
+      return t.metric === 'rodPayback.max' ? Math.max(...values) : Math.min(...values);
+    }
+    case 'invariantViolations':
+      return runs.reduce((n, r) => n + r.invariantViolations.length, 0);
+  }
+}
+
+export interface TargetCheck {
+  target: Target;
+  value: number;
+  pass: boolean;
+}
+
+export function evaluate(
+  data: GameData,
+  result: SimResult,
+  targets: readonly Target[],
+): TargetCheck[] {
+  return targets.map((target) => {
+    const value = metricValue(data, result, target);
+    const pass =
+      !Number.isNaN(value) &&
+      (target.min === undefined || value >= target.min) &&
+      (target.max === undefined || value <= target.max);
+    return { target, value, pass };
+  });
+}
