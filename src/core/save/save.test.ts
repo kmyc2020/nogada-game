@@ -204,12 +204,82 @@ describe('마이그레이션', () => {
     expect(() => migrateState(v1, 0, chain, 3)).toThrow(MigrationError);
   });
 
+  const fixtures = import.meta.glob('../../../tests/fixtures/saves/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  }) as Record<string, string>;
+  const fixtureOf = (version: number) => {
+    const entry = Object.entries(fixtures).find(([path]) => path.endsWith(`/v${version}.json`));
+    if (!entry) throw new Error(`fixture v${version}.json이 없습니다`);
+    const result = readSaveText(entry[1], data);
+    if (!result.ok) throw new Error(`fixture v${version}: ${JSON.stringify(result)}`);
+    return { raw: JSON.parse(entry[1]) as SaveFile, state: result.file.state };
+  };
+
+  it('지난 모든 저장 버전의 fixture가 있고, 최신보다 새 fixture는 없다', () => {
+    const versions = Object.keys(fixtures)
+      .map((path) => Number(/\/v(\d+)\.json$/.exec(path)?.[1]))
+      .sort((a, b) => a - b);
+    const expected = Array.from({ length: SAVE_VERSION - 1 }, (_, i) => i + 1);
+    // 최신 버전 fixture는 다음 구조 변경 직전에 만든다(있어도 됨)
+    expect(versions.filter((v) => v < SAVE_VERSION)).toEqual(expected);
+    expect(versions.every((v) => v <= SAVE_VERSION)).toBe(true);
+    for (const v of versions) expect(fixtureOf(v).raw.saveVersion).toBe(v);
+  });
+
+  it('마이그레이션한 상태는 새 게임 상태와 같은 모양(빠진 필드 없음)이다', () => {
+    const fresh = reduce(
+      createInitialState(data, { seed: 'shape', now: 0 }),
+      { type: 'day/sleep' },
+      data,
+    ).state;
+    const shape = (o: object) => Object.keys(o).sort();
+    for (const v of [1, 2, 3]) {
+      const { state } = fixtureOf(v);
+      expect(shape(state), `v${v}`).toEqual(shape(fresh));
+      for (const key of ['meta', 'player', 'bank', 'quests', 'jobs', 'today'] as const) {
+        expect(shape(state[key]), `v${v}.${key}`).toEqual(shape(fresh[key]));
+      }
+      expect(shape(state.lastReport!), `v${v}.lastReport`).toEqual(shape(fresh.lastReport!));
+    }
+  });
+
+  it('옛 저장의 내용(돈·재고·정기예금·맡은 의뢰)은 그대로 남고 계속 쓸 수 있다', () => {
+    for (const v of [1, 2, 3]) {
+      const { raw, state } = fixtureOf(v);
+      expect(state.player.money).toBe(raw.state.player.money);
+      expect(state.inventory).toEqual(raw.state.inventory);
+      expect(state.clock).toEqual(raw.state.clock);
+      expect(state.jobs.recent).toEqual({});
+    }
+    // v2: 정기예금 계좌가 남고 만기에 원금 + 이자를 받는다
+    const v2 = fixtureOf(2).state;
+    expect(v2.bank.terms).toHaveLength(1);
+    const term = v2.bank.terms[0]!;
+    let s = v2;
+    let paid = 0;
+    while (s.clock.day < term.startDay + term.days) {
+      const r = reduce(s, { type: 'day/sleep' }, data);
+      s = r.state;
+      for (const e of r.events) {
+        if (e.type === 'day/settled') {
+          paid += e.report.termsMatured.reduce((n, t) => n + t.amount + t.interest, 0);
+        }
+      }
+    }
+    expect(s.bank.terms).toHaveLength(0);
+    expect(paid).toBeGreaterThan(term.amount);
+    // v3: 맡은 의뢰가 남고 물건을 채우면 납품된다
+    const v3 = structuredClone(fixtureOf(3).state);
+    expect(v3.quests.active).toHaveLength(1);
+    const quest = v3.quests.active[0]!;
+    v3.inventory.push({ itemId: quest.itemId, qty: quest.qty, age: 0, quality: 0 });
+    const delivered = reduce(v3, { type: 'quest/deliver', questId: quest.id }, data);
+    expect(delivered.events.map((e) => e.type)).toContain('quest/delivered');
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
-    const fixtures = import.meta.glob('../../../tests/fixtures/saves/*.json', {
-      eager: true,
-      query: '?raw',
-      import: 'default',
-    }) as Record<string, string>;
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);
     for (const [path, text] of entries) {

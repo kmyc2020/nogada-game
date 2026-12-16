@@ -97,3 +97,22 @@ test('새 게임은 확인을 거치고, 이전 진행은 백업에서 되돌릴
   await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
   await expect(page.getByTestId('status-day')).toHaveText('3일차');
 });
+
+test('예전 버전(v1) 저장 파일도 불러와 최신 버전으로 이어 한다', async ({ page }) => {
+  const bytes = readFileSync(new URL('../fixtures/saves/v1.json', import.meta.url));
+  const old = JSON.parse(bytes.toString('utf8')) as { state: { player: { money: number } } };
+  await page.goto('./?test=1#/more');
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: 'v1.json', mimeType: 'application/json', buffer: bytes });
+  await expect(page.getByTestId('save-preview')).toContainText('3일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+  const s = await page.evaluate(() => window.__nogadaTest!.getState());
+  expect(s.meta.saveVersion).toBeGreaterThan(1);
+  expect(s.player.money).toBe(old.state.player.money);
+  expect(s.bank.terms).toEqual([]);
+  // 불러온 저장으로 계속 플레이할 수 있다
+  await page.getByTestId('nav-work').click();
+  await expect(page.getByTestId('job-fishing')).toBeVisible();
+});
