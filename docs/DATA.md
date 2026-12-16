@@ -34,6 +34,9 @@
   | 노가다 | `job.` | `job.fishing` |
   | 낚시 구역 | `zone.` | `zone.breakwater` |
   | 광맥 층 | `mine.` | `mine.backhill` |
+  | 짐 일감 | `errand.` | `errand.rice_sacks` |
+  | 좌판 자리 | `stall.` | `stall.ferry_market` |
+  | 흥정 손님 유형 | `customer.` | `customer.cook` |
   | 계절 | `season.` | `season.spring` |
 
 - 능력치 ID: 코어 규칙의 이름이라 마디 안에서 camelCase를 허용한다. 예) `fishing.tensionMax`, `bank.depositCap`.
@@ -204,6 +207,23 @@
 | `errands[]` | 일감: `region`, `unlock`(보통 `carry.capacity` 능력치 조건), `boxes`, `payPerBox`(냥), `wobble`(흔들림 배율), `bumps`·`slopes`(턱·비탈 개수 구간 `[최소, 최대]`) |
 
 능력치 `carry.stability`는 기우는 세기·흔들림·비탈을, `carry.grip`은 턱 충격을 나눈다. `carry.capacity`는 일감 해금에만 쓴다. 품삯은 돈으로 바로 받는다(장터 판매 포화 없음).
+
+### `jobs/haggle.json` — 좌판 흥정 (M2-04)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 노가다 해금 조건(G2) |
+| `toolSlot` | (선택) 진열대는 능력치로만 작용하므로 비워 둔다 |
+| `round.hours` | 한 판에 소모하는 게임 시간 |
+| `params.customers` | 한 판에 오는 손님 수 구간. 능력치 `haggle.customers`를 더한다 |
+| `params.marketDayCustomers` | 장날에 더 오는 손님 수 |
+| `params.priceMin`·`priceMax` | 값 슬라이더 범위(손님이 왔을 때 장터 값에 대한 배율) |
+| `params.startPrice` | 손님이 오면 처음 놓이는 값(배율, 범위 안) |
+| `params.bands` | 반응 구간 `[a, b]`(1 < a < b): 부른 값 ÷ 지불 의사가 a 이하면 '조금 비싸다', b 이하면 '비싸다', 넘으면 '너무 비싸다' |
+| `stalls[]` | 좌판 자리: `id`, `name`, `region`(지역의 `jobs`에 `job.haggle`이 있어야 함), `unlock` |
+| `customers[]` | 손님 유형: `name`, `emoji`, `weight`(나타나는 비중), `greeting`(와서 하는 말 — 유형의 힌트), `hint`(설명), `wtp`(지불 의사 배율 구간), `qty`(사려는 개수 구간), `patience`(버티는 횟수), `counterStart`·`counterStep`(역제안 = 지불 의사 × (start + step × (버틴 횟수 − 1)), 지불 의사를 넘지 않음), `walkAway`(부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어듦, 1보다 커야 함), `prefers`(시장 분류 → 고르는 비중, 없는 분류는 1, 0이면 보지 않음) |
+
+손님의 숨은 지불 의사(개당) = 손님이 왔을 때의 장터 값(오늘 시세 × 신선도 × 판매 포화) × `wtp` 구간에서 뽑은 배율(내림, 최소 1). 판 물건은 장터에 판 것처럼 판매 압력을 더하므로 같은 판의 다음 손님 장터 값도 내려간다. 장터 수수료는 없다. 능력치 `haggle.slots`는 진열 칸 수다.
 
 ## 콘텐츠 추가 절차
 

@@ -8,7 +8,15 @@ import {
   type MiningPlan,
   type MiningResult,
 } from '../../core/jobs/mining';
-import { isSpoiled } from '../../core/market';
+import {
+  defaultDisplay,
+  hagglePlanFor,
+  lotKey,
+  type HaggleLotKey,
+  type HagglePlan,
+  type HaggleResult,
+} from '../../core/jobs/haggle';
+import { isSpoiled, quoteSale } from '../../core/market';
 import { isUnlocked, promotionBlock, statValue } from '../../core/progression';
 import { STAT } from '../../core/statIds';
 import { hoursLeft } from '../../core/selectors';
@@ -17,14 +25,18 @@ import type { Condition, GameData } from '../../data';
 import { carryMinigame } from '../../minigames/carry';
 import { fishingMinigame } from '../../minigames/fishing';
 import { miningMinigame } from '../../minigames/mining';
+import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
 import {
   appendPlayRecord,
   carryPerf,
   fishingPerf,
+  hagglePerf,
   makePlayRecord,
   miningPerf,
   type PlayPerf,
 } from '../../store/playLog';
+import { readSettings, writeSettings } from '../../store/settings';
+import type { KeyValueStore } from '../../store/storage';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
@@ -40,12 +52,14 @@ const tt = text.today;
 const tf = text.fishing;
 const tm = text.mining;
 const tc = text.carry;
+const th = text.haggle;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
 type Playing =
   | { kind: 'fishing'; plan: FishingPlan }
   | { kind: 'mining'; plan: MiningPlan }
-  | { kind: 'carry'; plan: CarryPlan };
+  | { kind: 'carry'; plan: CarryPlan }
+  | { kind: 'haggle'; setup: HaggleSetup };
 
 interface RoundSummary {
   items: { label: string; qty: number }[];
@@ -101,6 +115,51 @@ function sitesFor(
     }));
 }
 
+/** 진열로 고를 수 있는 묶음(상하지 않은 것), 지금 장터 값이 비싼 것부터 */
+interface SellLot extends HaggleLotKey {
+  qty: number;
+  label: string;
+  price: number;
+}
+
+function sellLots(s: GameState, d: GameData): SellLot[] {
+  return s.inventory
+    .filter((l) => l.qty > 0 && !isSpoiled(d, l.itemId, l.age))
+    .map((l) => {
+      const item = d.itemById[l.itemId];
+      return {
+        itemId: l.itemId,
+        age: l.age,
+        quality: l.quality,
+        qty: l.qty,
+        label: `${item?.emoji ?? ''} ${item?.name ?? l.itemId}`.trim(),
+        price: Math.round(quoteSale(s, d, l.itemId, l.age, 1).firstUnit),
+      };
+    })
+    .sort((a, b) => b.price - a.price || a.age - b.age);
+}
+
+/** 고른 진열 중 아직 가진 것만(칸 수까지). 고른 적이 없거나 고른 것이 다 없어졌으면 값나가는 것부터 */
+function effectiveDisplay(
+  chosen: HaggleLotKey[] | null | undefined,
+  lots: readonly HaggleLotKey[],
+  slots: number,
+  fallback: () => HaggleLotKey[],
+): HaggleLotKey[] {
+  const have = new Set(lots.map(lotKey));
+  if (chosen) {
+    const valid = chosen.filter((k) => have.has(lotKey(k))).slice(0, slots);
+    if (valid.length > 0 || chosen.length === 0) return valid;
+  }
+  return fallback();
+}
+
+function displayFromSettings(store: KeyValueStore, plan: HagglePlan): HaggleLotKey[] {
+  return effectiveDisplay(readSettings(store).haggleDisplay, plan.lots, plan.slots, () =>
+    defaultDisplay(plan),
+  );
+}
+
 /** 오늘 남은 시간으로 아무 노가다도 한 판 할 수 없는지 */
 export function noRoundLeft(s: GameState, d: GameData): boolean {
   const shortest = Math.min(...d.jobList.map((j) => j.hours));
@@ -134,6 +193,15 @@ export function WorkScreen() {
           .filter((l) => l.itemId === d.jobs.mining.params.blastItem)
           .reduce((n, l) => n + l.qty, 0),
       },
+      haggleOpen: isUnlocked(s, d, d.jobs.haggle.unlock),
+      stalls: sitesFor(s, d, d.jobs.haggle.stalls),
+      haggleSlots: Math.max(1, Math.floor(statValue(s, d, STAT.haggleSlots))),
+      haggleCustomers: (() => {
+        const [lo, hi] = d.jobs.haggle.params.customers;
+        const extra = Math.max(0, Math.floor(statValue(s, d, STAT.haggleCustomers)));
+        return lo === hi ? `${lo + extra}` : `${lo + extra}~${hi + extra}`;
+      })(),
+      sellLots: isUnlocked(s, d, d.jobs.haggle.unlock) ? sellLots(s, d) : [],
       carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
       capacity: statValue(s, d, STAT.carryCapacity),
       errands: sitesFor(s, d, d.jobs.carry.errands).map((z) => {
@@ -146,12 +214,33 @@ export function WorkScreen() {
   const fishing = data.jobs.fishing;
   const mining = data.jobs.mining;
   const carry = data.jobs.carry;
+  const haggle = data.jobs.haggle;
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [layerId, setLayerId] = useState<string | null>(null);
   const zone = pickSite(v.zones, zoneId);
   const layer = pickSite(v.layers, layerId);
   const [errandId, setErrandId] = useState<string | null>(null);
   const errand = pickSite(v.errands, errandId);
+  const [stallId, setStallId] = useState<string | null>(null);
+  const stall = pickSite(v.stalls, stallId);
+  const [displayChoice, setDisplayChoice] = useState<HaggleLotKey[] | null>(
+    () => readSettings(store).haggleDisplay ?? null,
+  );
+  const display = effectiveDisplay(displayChoice, v.sellLots, v.haggleSlots, () =>
+    v.sellLots
+      .slice(0, v.haggleSlots)
+      .map(({ itemId, age, quality }) => ({ itemId, age, quality })),
+  );
+  const toggleDisplay = (key: HaggleLotKey) => {
+    const k = lotKey(key);
+    const next = display.some((d) => lotKey(d) === k)
+      ? display.filter((d) => lotKey(d) !== k)
+      : display.length < v.haggleSlots
+        ? [...display, { itemId: key.itemId, age: key.age, quality: key.quality }]
+        : display;
+    setDisplayChoice(next);
+    writeSettings(store, { haggleDisplay: next });
+  };
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -176,6 +265,20 @@ export function WorkScreen() {
     } else if (jobId === carry.id) {
       const plan = carryPlanFor(state, data);
       if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === haggle.id) {
+      const plan = hagglePlanFor(state, data);
+      if (plan) {
+        const items = Object.fromEntries(
+          plan.lots.map((l) => {
+            const item = data.itemById[l.itemId];
+            return [l.itemId, { name: item?.name ?? l.itemId, emoji: item?.emoji ?? '📦' }];
+          }),
+        );
+        next = {
+          kind: 'haggle',
+          setup: { plan, display: displayFromSettings(store, plan), items },
+        };
+      }
     }
     if (next) {
       setSummary(null);
@@ -186,12 +289,14 @@ export function WorkScreen() {
 
   const start = (jobId: string, siteId: string | null) => {
     if (!siteId) return;
+    // 흥정은 고른 진열을 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같은 진열)
+    if (jobId === haggle.id) writeSettings(store, { haggleDisplay: display });
     if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
     play();
   };
 
   const complete = (
-    result: FishingResult | MiningResult | CarryResult,
+    result: FishingResult | MiningResult | CarryResult | HaggleResult,
     base: Omit<RoundSummary, 'items'>,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
@@ -217,7 +322,7 @@ export function WorkScreen() {
     );
     setSummary({
       ...base,
-      items: done.items.map(({ itemId, qty }) => {
+      items: (done.sold ?? done.items).map(({ itemId, qty }) => {
         const item = data.itemById[itemId];
         return { label: `${item?.emoji ?? ''} ${item?.name ?? itemId}`.trim(), qty };
       }),
@@ -297,6 +402,33 @@ export function WorkScreen() {
               testid: 'round-delivered',
             },
             { label: t.resultPay, value: formatMoney(perf.pay), testid: 'round-pay' },
+          ],
+        },
+        { elapsedMs, perf },
+      );
+    };
+
+  const finishHaggle =
+    (setup: HaggleSetup) =>
+    (r: HaggleResult, { elapsedMs }: { elapsedMs: number }) => {
+      const perf = hagglePerf(setup.plan, r);
+      complete(
+        r,
+        {
+          nothing: t.haggleNothing,
+          sell: t.hagglePaid,
+          itemText: t.resultItemCount,
+          details: [
+            {
+              label: t.resultHaggleMoney,
+              value: formatMoney(perf.money),
+              testid: 'round-haggle-money',
+            },
+            {
+              label: t.resultCustomers,
+              value: t.customersValue(perf.deals, perf.customers),
+              testid: 'round-customers',
+            },
           ],
         },
         { elapsedMs, perf },
@@ -444,6 +576,46 @@ export function WorkScreen() {
         </section>
       )}
 
+      {v.haggleOpen && (
+        <section class="card stack" data-testid="job-haggle">
+          <h2 class="card__title">
+            {haggle.emoji} {th.title}
+          </h2>
+          <p class="muted">{t.haggleRoundInfo(haggle.round.hours)}</p>
+          <p class="muted" data-testid="haggle-slots">
+            {t.haggleSlots(v.haggleSlots, v.haggleCustomers)}
+          </p>
+          <SitePicker
+            legend={t.stall}
+            name="haggle-stall"
+            sites={v.stalls}
+            value={stall}
+            onChange={setStallId}
+          />
+          <DisplayPicker
+            lots={v.sellLots}
+            display={display}
+            slots={v.haggleSlots}
+            onToggle={toggleDisplay}
+          />
+          {v.hoursLeft < haggle.round.hours && <p class="muted">{t.noTime}</p>}
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={
+                !free || stall === null || display.length === 0 || v.hoursLeft < haggle.round.hours
+              }
+              onClick={() => start(haggle.id, stall)}
+              data-testid="haggle-start"
+            >
+              {t.start(haggle.round.hours)}
+            </button>
+          </div>
+          <HowTo steps={th.steps} />
+        </section>
+      )}
+
       {playing?.kind === 'fishing' && (
         <MinigamePlayer
           module={fishingMinigame}
@@ -474,7 +646,66 @@ export function WorkScreen() {
           onFinish={finishCarry(playing.plan)}
         />
       )}
+      {playing?.kind === 'haggle' && (
+        <MinigamePlayer
+          module={haggleMinigame}
+          plan={playing.setup}
+          title={th.title}
+          help={coarsePointer() ? th.helpTouch : th.helpPointer}
+          labels={th.labels}
+          onFinish={finishHaggle(playing.setup)}
+        />
+      )}
     </ScreenFrame>
+  );
+}
+
+/** 흥정 진열 고르기: 가진 묶음마다 체크 상자(칸이 차면 나머지는 잠김) */
+function DisplayPicker(props: {
+  lots: SellLot[];
+  display: HaggleLotKey[];
+  slots: number;
+  onToggle(key: HaggleLotKey): void;
+}) {
+  const chosen = new Set(props.display.map(lotKey));
+  const full = props.display.length >= props.slots;
+  if (props.lots.length === 0) {
+    return (
+      <p class="muted" data-testid="display-empty">
+        {t.displayEmpty}
+      </p>
+    );
+  }
+  return (
+    <fieldset class="choice" data-testid="haggle-display">
+      <legend class="field__label">{t.displayLegend(props.display.length, props.slots)}</legend>
+      {props.lots.map((lot) => {
+        const k = lotKey(lot);
+        const on = chosen.has(k);
+        return (
+          <label key={k} class={`choice__item${!on && full ? ' is-locked' : ''}`}>
+            <input
+              type="checkbox"
+              checked={on}
+              disabled={!on && full}
+              onChange={() => props.onToggle(lot)}
+              data-testid={`display-${lot.itemId}-${lot.age}`}
+            />
+            <span class="choice__text">
+              <span>
+                {t.displayLot(
+                  lot.label,
+                  lot.qty,
+                  lot.age > 0 ? text.market.age(lot.age) : '',
+                  lot.price,
+                )}
+              </span>
+            </span>
+          </label>
+        );
+      })}
+      {props.display.length === 0 && <p class="muted">{t.displayNeed}</p>}
+    </fieldset>
   );
 }
 

@@ -5,6 +5,7 @@
  */
 import { carryPay, type CarryPlan, type CarryResult } from '../core/jobs/carry';
 import type { FishingResult } from '../core/jobs/fishing';
+import { replayHaggle, type HagglePlan, type HaggleResult } from '../core/jobs/haggle';
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
 import type { GameState } from '../core/state';
 import { KEY_PREFIX, type KeyValueStore } from './storage';
@@ -46,7 +47,23 @@ export interface CarryPerf {
   pay: number;
 }
 
-export type PlayPerf = FishingPerf | MiningPerf | CarryPerf;
+export interface HagglePerf {
+  kind: 'haggle';
+  customers: number;
+  /** 판 손님·떠난 손님·보낸 손님 수 */
+  deals: number;
+  walkouts: number;
+  passed: number;
+  /** 부르기 횟수 */
+  offers: number;
+  money: number;
+  /** 판 물건의 장터 값 합(손님이 왔을 때 값, 반올림) */
+  marketValue: number;
+  /** 판 값 합 ÷ 판 손님의 숨은 지불 의사 합(흥정 솜씨, 0~1) */
+  wtpShare: number;
+}
+
+export type PlayPerf = FishingPerf | MiningPerf | CarryPerf | HagglePerf;
 
 export interface PlayRecord {
   v: number;
@@ -114,6 +131,25 @@ export function carryPerf(plan: CarryPlan, r: CarryResult): CarryPerf {
     boxes: plan.boxes,
     delivered: r.delivered,
     pay: carryPay(plan, r),
+  };
+}
+
+export function hagglePerf(plan: HagglePlan, r: HaggleResult): HagglePerf {
+  const replay = replayHaggle(plan, r);
+  const visits = replay.ok ? replay.session.visits : [];
+  const sold = visits.filter((v) => v.status === 'sold');
+  const paid = sold.reduce((n, v) => n + v.price * v.qty, 0);
+  const wtp = sold.reduce((n, v) => n + v.wtp * v.qty, 0);
+  return {
+    kind: 'haggle',
+    customers: plan.customers.length,
+    deals: sold.length,
+    walkouts: visits.filter((v) => v.status === 'left').length,
+    passed: visits.filter((v) => v.status === 'passed').length,
+    offers: r.moves.filter((m) => m.kind === 'offer').length,
+    money: replay.ok ? replay.session.money : 0,
+    marketValue: Math.round(sold.reduce((n, v) => n + v.marketPrice * v.qty, 0)),
+    wtpShare: wtp > 0 ? Math.round((paid / wtp) * 1000) / 1000 : 0,
   };
 }
 

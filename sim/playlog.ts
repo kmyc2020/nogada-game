@@ -27,6 +27,16 @@ export interface JobSummary {
     perfectRate: number;
     payPerRound: number;
   };
+  haggle?: {
+    /** 판 손님 / 온 손님 */
+    dealRate: number;
+    walkoutRate: number;
+    /** 판 값 ÷ 장터 값 */
+    premium: number;
+    /** 판 값 ÷ 숨은 지불 의사 */
+    wtpShare: number;
+    moneyPerRound: number;
+  };
   mining?: {
     /** 캔 광석 / 묻힌 광석 칸 */
     collectRate: number;
@@ -90,6 +100,17 @@ export function summarizePlayLog(records: readonly PlayRecord[]): JobSummary[] {
         payPerRound: sum(carry.map((p) => p.pay)) / carry.length,
       };
     }
+    const haggle = rs.flatMap((r) => (r.perf.kind === 'haggle' ? [r.perf] : []));
+    if (haggle.length > 0) {
+      const customers = sum(haggle.map((p) => p.customers));
+      summary.haggle = {
+        dealRate: ratio(sum(haggle.map((p) => p.deals)), customers),
+        walkoutRate: ratio(sum(haggle.map((p) => p.walkouts)), customers),
+        premium: ratio(sum(haggle.map((p) => p.money)), sum(haggle.map((p) => p.marketValue))),
+        wtpShare: mean(haggle.map((p) => p.wtpShare)),
+        moneyPerRound: sum(haggle.map((p) => p.money)) / haggle.length,
+      };
+    }
     return summary;
   });
 }
@@ -134,6 +155,12 @@ export function playLogMarkdown(
       const c = s.carry;
       lines.push(
         `- 배달한 상자/진 상자: ${pct(c.deliverRate)}, 다 나른 판 ${pct(c.perfectRate)}, 판당 품삯 ${num(c.payPerRound)}냥`,
+      );
+    }
+    if (s.haggle) {
+      const h = s.haggle;
+      lines.push(
+        `- 판 손님 ${pct(h.dealRate)}, 떠난 손님 ${pct(h.walkoutRate)}, 장터 값 대비 ${pct(h.premium)}, 지불 의사 대비 ${pct(h.wtpShare)}, 판당 ${num(h.moneyPerRound)}냥`,
       );
     }
     lines.push('');

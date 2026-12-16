@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../../data';
+import { addToInventory } from '../../core/inventory';
+import {
+  checkHaggleResult,
+  makeHagglePlan,
+  replayHaggle,
+  type HaggleLotKey,
+  type HaggleResult,
+} from '../../core/jobs/haggle';
+import { createInitialState } from '../../core/state';
+import type { InputEvent, InputFrame } from '../engine/types';
+import { createHaggleScene, HAGGLE_LAYOUT as L, type HaggleSetup } from './index';
+
+const data = getGameData();
+const STEP = 1000 / 60;
+
+function setupFor(hour = 8): HaggleSetup {
+  const s = createInitialState(data, { seed: 'haggle-scene', now: 0 });
+  s.player.gradeId = 'grade.g2';
+  addToInventory(s.inventory, 'fish.rockfish', 6);
+  addToInventory(s.inventory, 'ore.iron', 8);
+  const plan = makeHagglePlan(s, data, 'stall.ferry_market', 2, hour);
+  const display: HaggleLotKey[] = [
+    { itemId: 'fish.rockfish', age: 0, quality: 0 },
+    { itemId: 'ore.iron', age: 0, quality: 0 },
+  ];
+  const items = Object.fromEntries(data.items.map((i) => [i.id, { name: i.name, emoji: i.emoji }]));
+  return { plan, display, items };
+}
+
+function frame(over: Partial<InputFrame> = {}): InputFrame {
+  return {
+    events: [],
+    isDown: false,
+    heldMs: 0,
+    x: 180,
+    y: 320,
+    dragDx: 0,
+    moveDx: 0,
+    axis: 0,
+    ...over,
+  };
+}
+
+function harness(setup = setupFor()) {
+  let finished: HaggleResult | null = null;
+  const scene = createHaggleScene(setup, { finish: (r) => (finished = r), labels: {} });
+  let t = 0;
+  const step = (over: Partial<InputFrame> = {}) => {
+    t += STEP;
+    scene.update(STEP, frame(over), t);
+  };
+  const send = (...events: InputEvent[]) => step({ events });
+  const tapAt = (r: { x: number; y: number; w: number; h: number }) =>
+    send({ type: 'tap', t, x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  const key = () => send({ type: 'tap', t, x: 0, y: 0, byKey: true });
+  const cmd = (command: 'left' | 'right' | 'up' | 'down' | 'mark' | 'tool') =>
+    send({ type: 'command', t, command });
+  const info = () => scene.inspect!() as Record<string, unknown>;
+  return { scene, step, send, tapAt, key, cmd, info, result: () => finished, setup };
+}
+
+describe('흥정 장면', () => {
+  it('처음 값은 장터 값 × startPrice, ←→는 1냥, ↑↓는 5%씩', () => {
+    const h = harness();
+    const i0 = h.info();
+    expect(i0.phase).toBe('bargain');
+    const market = i0.marketPrice as number;
+    expect(i0.price).toBe(Math.round(market * h.setup.plan.startPrice));
+    h.cmd('right');
+    expect(h.info().price).toBe((i0.price as number) + 1);
+    h.cmd('left');
+    h.cmd('left');
+    expect(h.info().price).toBe((i0.price as number) - 1);
+    h.cmd('up');
+    expect(h.info().price).toBe((i0.price as number) - 1 + Math.max(1, Math.round(market * 0.05)));
+  });
+
+  it('슬라이더를 끌면 값이 바뀌고, 범위 밖으로 나가지 않는다', () => {
+    const h = harness();
+    const s = L.slider;
+    h.step({ events: [{ type: 'press', t: 0, x: s.x + 1, y: s.y + s.h / 2 }], isDown: true });
+    h.step({ isDown: true, x: s.x - 100, y: s.y });
+    const low = h.info().price as number;
+    h.step({ isDown: true, x: s.x + s.w + 100, y: s.y });
+    const high = h.info().price as number;
+    expect(high).toBeGreaterThan(low);
+    const market = h.info().marketPrice as number;
+    expect(low).toBe(Math.max(1, Math.floor(market * h.setup.plan.priceMin)));
+    expect(high).toBe(Math.ceil(market * h.setup.plan.priceMax));
+    h.send({ type: 'release', t: 0, x: 0, y: 0, heldMs: 100, cancelled: false });
+    h.step({ x: s.x + 1, y: s.y });
+    expect(h.info().price).toBe(high);
+  });
+
+  it('너무 비싸게 부르면 역제안이 나오고, 받으면 팔린다(버튼·F 키)', () => {
+    const h = harness();
+    const s = L.slider;
+    h.send({ type: 'press', t: 0, x: s.x + s.w, y: s.y + s.h / 2 });
+    h.send({ type: 'release', t: 0, x: 0, y: 0, heldMs: 50, cancelled: false });
+    h.tapAt(L.offer);
+    const after = h.info();
+    if (after.status === 'bargain') {
+      expect(after.counter).not.toBeNull();
+      expect(after.reaction).toBe('outrageous');
+      h.cmd('mark');
+      expect(h.info().status).toBe('sold');
+      expect(h.info().phase).toBe('outcome');
+      expect(h.info().money).toBe((after.counter as number) * (after.qty as number));
+    } else {
+      expect(after.status).toBe('left');
+    }
+  });
+
+  it('끝까지 하면 결과가 코어 검증을 통과하고, 장면의 판 돈과 재생 결과가 같다', () => {
+    for (const hour of [8, 11, 15]) {
+      const h = harness(setupFor(hour));
+      for (let k = 0; k < 200 && !h.result(); k++) {
+        const i = h.info();
+        if (i.phase === 'bargain') {
+          // 값을 조금 내려 가며 부르고, 역제안이 있으면 받는다
+          if (i.counter !== null && k % 2 === 1) h.cmd('mark');
+          else h.key();
+        } else {
+          h.key();
+        }
+        h.step();
+      }
+      const r = h.result();
+      expect(r).not.toBeNull();
+      expect(checkHaggleResult(h.setup.plan, r).ok).toBe(true);
+      const replay = replayHaggle(h.setup.plan, r);
+      expect(replay.ok && replay.session.money).toBe(h.info().money);
+    }
+  });
+
+  it('보내기(B 키)는 팔지 않고 다음 손님으로', () => {
+    const h = harness();
+    h.cmd('tool');
+    expect(h.info().status).toBe('passed');
+    expect(h.info().phase).toBe('outcome');
+    h.tapAt(L.next);
+    expect(h.info().shown).toBe(1);
+  });
+
+  it('중간에 끝내도 그때까지의 기록이 검증을 통과한다', () => {
+    const h = harness();
+    h.key();
+    const r = h.scene.currentResult();
+    expect(r.moves).toHaveLength(1);
+    expect(checkHaggleResult(h.setup.plan, r).ok).toBe(true);
+  });
+});

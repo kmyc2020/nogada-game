@@ -1,19 +1,36 @@
 /** 기기별 설정(저장과 별개, 내보내기에 포함하지 않는다) */
+import type { HaggleLotKey } from '../core/jobs/haggle';
 import { SETTINGS_KEY, type KeyValueStore } from './storage';
 
 export interface Settings {
   /** 마지막으로 저장을 내보낸 실제 시각(ms) */
   lastExportAt?: number;
+  /** 좌판 흥정에서 마지막으로 고른 진열(새로고침 뒤 같은 판을 이어 할 때도 쓴다) */
+  haggleDisplay?: HaggleLotKey[];
 }
+
+const isLotKey = (x: unknown): x is HaggleLotKey =>
+  typeof x === 'object' &&
+  x !== null &&
+  typeof (x as HaggleLotKey).itemId === 'string' &&
+  Number.isInteger((x as HaggleLotKey).age) &&
+  Number.isInteger((x as HaggleLotKey).quality);
 
 export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const lastExportAt = (raw as { lastExportAt?: unknown }).lastExportAt;
-    return typeof lastExportAt === 'number' && Number.isFinite(lastExportAt)
-      ? { lastExportAt }
-      : {};
+    const { lastExportAt, haggleDisplay } = raw as Record<string, unknown>;
+    const out: Settings = {};
+    if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
+      out.lastExportAt = lastExportAt;
+    if (Array.isArray(haggleDisplay) && haggleDisplay.every(isLotKey))
+      out.haggleDisplay = haggleDisplay.map(({ itemId, age, quality }) => ({
+        itemId,
+        age,
+        quality,
+      }));
+    return out;
   } catch {
     return {};
   }
