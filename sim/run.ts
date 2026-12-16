@@ -21,6 +21,11 @@ import { createInitialState, type GameState } from '../src/core/state';
 import { expectedFishingValue, fishingResultFor, miningResultFor } from './model';
 import type { BotId, Profile } from './schema';
 
+/** 물건을 만드는 노가다가 아니라 파는 노가다(좌판 흥정). 봇의 흥정 판매는 M2-11에서 넣는다 */
+function isSellingJob(data: GameData, jobId: string): boolean {
+  return jobId === data.jobs.haggle.id;
+}
+
 export interface RunOptions {
   bot: BotId;
   profile: Profile;
@@ -113,6 +118,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const sites = (): Site[] =>
     data.jobList
+      .filter((job) => !isSellingJob(data, job.id))
       .filter((job) => isUnlocked(state, data, job.unlock))
       .filter((job) => !job.toolSlot || state.tools.equipped[job.toolSlot])
       .flatMap((job) =>
@@ -355,7 +361,7 @@ export function jobHourly(
   base.player.gradeId = gradeId;
   const out: { jobId: string; siteId: string; valuePerHour: number }[] = [];
   for (const job of data.jobList) {
-    if (!isUnlocked(base, data, job.unlock)) continue;
+    if (isSellingJob(data, job.id) || !isUnlocked(base, data, job.unlock)) continue;
     for (const site of jobRules(data, job.id)?.sites(data) ?? []) {
       if (!isUnlocked(base, data, site.unlock)) continue;
       let value = 0;

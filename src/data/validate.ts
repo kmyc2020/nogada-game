@@ -10,15 +10,19 @@ import {
   fishingSchema,
   miningSchema,
   carrySchema,
+  haggleSchema,
   type BankConfig,
   type CarryConfig,
   type CarryErrand,
+  type CustomerType,
   type Condition,
   type Effect,
   type FishingConfig,
   type FishingZone,
   type GameConfig,
   type GradeDef,
+  type HaggleConfig,
+  type HaggleStall,
   type ItemDef,
   type MarketConfig,
   type MiningConfig,
@@ -73,7 +77,7 @@ export interface GameData {
   statById: Readonly<Record<string, StatDef>>;
   market: MarketConfig;
   bank: BankConfig;
-  jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig };
+  jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
   /** 노가다 목록(화면 표시 순서) */
   jobList: readonly JobDef[];
   jobById: Readonly<Record<string, JobDef>>;
@@ -82,6 +86,9 @@ export interface GameData {
   layerById: Readonly<Record<string, MiningLayer>>;
   /** 짐 나르기 일감 */
   errandById: Readonly<Record<string, CarryErrand>>;
+  /** 좌판 흥정 자리 */
+  stallById: Readonly<Record<string, HaggleStall>>;
+  customerTypeById: Readonly<Record<string, CustomerType>>;
 }
 
 export type ValidationResult = { ok: true; data: GameData } | { ok: false; issues: DataIssue[] };
@@ -98,6 +105,7 @@ const FILE_NAMES = {
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
+  haggle: 'jobs/haggle.json',
 } as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -168,6 +176,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
+  const haggle = parseFile(haggleSchema, raw.jobs.haggle, FILE_NAMES.haggle, issues);
 
   if (
     !game ||
@@ -181,6 +190,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !fishing ||
     !mining ||
     !carry ||
+    !haggle ||
     issues.length > 0
   ) {
     return { ok: false, issues };
@@ -199,6 +209,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const zoneById = indexById(fishing.zones, FILE_NAMES.fishing, (i) => `zones[${i}].id`, issues);
   const layerById = indexById(mining.layers, FILE_NAMES.mining, (i) => `layers[${i}].id`, issues);
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
+  const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
+  const customerTypeById = indexById(
+    haggle.customers,
+    FILE_NAMES.haggle,
+    (i) => `customers[${i}].id`,
+    issues,
+  );
   indexById(game.calendar.seasons, FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`, issues);
 
   const jobList: JobDef[] = [
@@ -226,6 +243,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ...(carry.toolSlot ? { toolSlot: carry.toolSlot } : {}),
       hours: carry.round.hours,
     },
+    {
+      id: haggle.id,
+      name: haggle.name,
+      emoji: haggle.emoji,
+      unlock: haggle.unlock,
+      ...(haggle.toolSlot ? { toolSlot: haggle.toolSlot } : {}),
+      hours: haggle.round.hours,
+    },
   ];
   const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
 
@@ -238,6 +263,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [fishing.zones, 'zone', FILE_NAMES.fishing, (i) => `zones[${i}].id`],
     [mining.layers, 'mine', FILE_NAMES.mining, (i) => `layers[${i}].id`],
     [carry.errands, 'errand', FILE_NAMES.carry, (i) => `errands[${i}].id`],
+    [haggle.stalls, 'stall', FILE_NAMES.haggle, (i) => `stalls[${i}].id`],
+    [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
   ];
@@ -260,6 +287,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...fishing.zones.map((x) => [x.id, FILE_NAMES.fishing] as [string, string]),
     ...mining.layers.map((x) => [x.id, FILE_NAMES.mining] as [string, string]),
     ...carry.errands.map((x) => [x.id, FILE_NAMES.carry] as [string, string]),
+    ...haggle.stalls.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
+    ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
   ];
@@ -586,6 +615,52 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       );
   });
 
+  // jobs/haggle
+  checkCondition(haggle.unlock, FILE_NAMES.haggle, 'unlock');
+  if (haggle.toolSlot) {
+    const slot = slotById[haggle.toolSlot];
+    if (!slot) push(FILE_NAMES.haggle, 'toolSlot', `없는 슬롯입니다: ${haggle.toolSlot}`);
+    else if (slot.job !== haggle.id)
+      push(
+        FILE_NAMES.haggle,
+        'toolSlot',
+        `슬롯 ${haggle.toolSlot}은 다른 노가다(${slot.job})의 것입니다`,
+      );
+  }
+  {
+    const hp = haggle.params;
+    if (hp.priceMin >= hp.priceMax)
+      push(FILE_NAMES.haggle, 'params.priceMin', '값 고르기 최소 배율은 최대보다 작아야 합니다');
+    if (hp.startPrice < hp.priceMin || hp.startPrice > hp.priceMax)
+      push(FILE_NAMES.haggle, 'params.startPrice', '처음 값은 값 고르기 범위 안이어야 합니다');
+    if (hp.bands[0] <= 1 || hp.bands[1] <= hp.bands[0])
+      push(FILE_NAMES.haggle, 'params.bands', '반응 구간은 1 < [0] < [1] 이어야 합니다');
+  }
+  haggle.stalls.forEach((stall, i) => {
+    const path = `stalls[${i}]`;
+    checkCondition(stall.unlock, FILE_NAMES.haggle, `${path}.unlock`);
+    const region = regionById[stall.region];
+    if (!region) push(FILE_NAMES.haggle, `${path}.region`, `없는 지역입니다: ${stall.region}`);
+    else if (!region.jobs.includes(haggle.id))
+      push(
+        FILE_NAMES.haggle,
+        `${path}.region`,
+        `지역 ${stall.region}의 jobs에 ${haggle.id}가 없습니다`,
+      );
+  });
+  const categoryIds = new Set(Object.keys(market.categories));
+  haggle.customers.forEach((c, i) => {
+    const path = `customers[${i}]`;
+    if (c.walkAway <= 1)
+      push(FILE_NAMES.haggle, `${path}.walkAway`, '떠나는 배율은 1보다 커야 합니다');
+    for (const category of Object.keys(c.prefers)) {
+      if (!categoryIds.has(category))
+        push(FILE_NAMES.haggle, `${path}.prefers`, `없는 시장 분류입니다: ${category}`);
+    }
+    if (Object.keys(c.prefers).length > 0 && Object.values(c.prefers).every((w) => w === 0))
+      push(FILE_NAMES.haggle, `${path}.prefers`, '아무것도 보지 않는 손님입니다');
+  });
+
   // game
   const { calendar, start } = game;
   if (calendar.dayEndHour <= calendar.dayStartHour)
@@ -637,12 +712,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       statById,
       market,
       bank,
-      jobs: { fishing, mining, carry },
+      jobs: { fishing, mining, carry, haggle },
       jobList,
       jobById,
       zoneById,
       layerById,
       errandById,
+      stallById,
+      customerTypeById,
     },
   };
 }

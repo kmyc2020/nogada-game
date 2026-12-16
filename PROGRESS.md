@@ -36,7 +36,11 @@
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
 
 ## 진행 중인 작업과 상태
-- 없음 (다음: M2-04 좌판 흥정)
+- 작업: M2-04 좌판 흥정
+- 브랜치: `claude/gallant-maxwell-svzv1u` (main 반영: 아니오)
+- 끝난 부분: 데이터 `jobs/haggle.json`(좌판 1·손님 유형 5), 진열대 도구 2·능력치 `haggle.slots`·`haggle.customers`, 스키마·교차 검증, 코어 `core/jobs/haggle.ts`(판 계획·진열 확인·흥정 진행·재생 검증·판매 목록), `JobReward.sell`(reducer가 재고에서 빼고 판매 압력을 더함), 승급 알림에 좌판 자리, 시뮬은 흥정을 건너뜀(M2-11). 단위 +19
+- 남은 부분: 장면 `minigames/haggle`(손님·말풍선·값 슬라이더·−/+·부르기·받기·보내기, ←→ Enter), 일터 흥정 카드와 진열 고르기, 문구, E2E, 문서
+- 다음에 바로 할 일: `src/minigames/haggle/index.ts` 작성
 
 <!--
 작업 도중 멈출 때는 아래 형식으로 적는다.

@@ -434,6 +434,76 @@ export const carrySchema = z.strictObject({
 export type CarryConfig = z.infer<typeof carrySchema>;
 export type CarryErrand = CarryConfig['errands'][number];
 
+// ── jobs/haggle.json ───────────────────────────────────────
+export const haggleSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  /** 흥정은 도구 없이도 한다(진열대는 능력치만 바꾼다) */
+  toolSlot: contentId.optional(),
+  round: z.strictObject({
+    hours: z.number().int().positive(),
+  }),
+  params: z.strictObject({
+    /** 한 판에 오는 손님 수 구간(능력치 haggle.customers를 더한다) */
+    customers: range(z.number().int().min(1).max(12)),
+    /** 장날에 더 오는 손님 수 */
+    marketDayCustomers: z.number().int().nonnegative(),
+    /** 값 고르기 범위(오늘 장터 값에 대한 배율) */
+    priceMin: positive,
+    priceMax: positive,
+    /** 손님이 왔을 때 처음 놓이는 값(배율) */
+    startPrice: positive,
+    /** 손님 반응 구간: 부른 값 ÷ 지불 의사가 [0]까지 '조금 비싸다', [1]까지 '비싸다', 넘으면 '너무 비싸다' */
+    bands: z.tuple([positive, positive]),
+  }),
+  /** 좌판 자리 */
+  stalls: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        note,
+      }),
+    )
+    .min(1),
+  /** 손님 유형 */
+  customers: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        /** 나타나는 비중 */
+        weight: positive,
+        /** 손님이 와서 하는 말(유형의 힌트) */
+        greeting: z.string().min(1).max(80),
+        /** 도움말에 보이는 유형 설명 */
+        hint: z.string().min(1).max(120),
+        /** 숨은 최대 지불 의사 = 오늘 장터 값 × 이 구간의 고른 값 */
+        wtp: range(positive),
+        /** 사려는 개수 구간 */
+        qty: range(z.number().int().min(1).max(20)),
+        /** 비싸다고 버티는 횟수(0이 되면 떠난다) */
+        patience: z.number().int().min(1).max(6),
+        /** 첫 역제안 = 지불 의사 × counterStart, 한 번 더 버틸 때마다 counterStep씩 오른다(지불 의사를 넘지 않음) */
+        counterStart: z.number().positive().max(1),
+        counterStep: z.number().nonnegative().max(1),
+        /** 부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어든다 */
+        walkAway: positive,
+        /** 시장 분류 → 고르는 비중. 없는 분류는 1, 0이면 보지 않는다 */
+        prefers: z.record(z.string(), z.number().nonnegative()),
+      }),
+    )
+    .min(1),
+});
+export type HaggleConfig = z.infer<typeof haggleSchema>;
+export type HaggleStall = HaggleConfig['stalls'][number];
+export type CustomerType = HaggleConfig['customers'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -444,7 +514,7 @@ export interface RawGameData {
   stats: unknown;
   market: unknown;
   bank: unknown;
-  jobs: { fishing: unknown; mining: unknown; carry: unknown };
+  jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
 }
 
 export const FILE_SCHEMAS = {

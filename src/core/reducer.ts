@@ -198,6 +198,18 @@ const handlers: HandlerTable = {
       if (!removeFromInventory(draft.inventory, itemId, qty)) return ctx.reject('invalid-result');
       draft.stats[`used.${itemId}`] = (draft.stats[`used.${itemId}`] ?? 0) + qty;
     }
+    const sold = rewards.sell ?? [];
+    for (const lot of sold) {
+      const removed = removeFromInventory(
+        draft.inventory,
+        lot.itemId,
+        lot.qty,
+        (l) => l.age === lot.age && l.quality === lot.quality,
+      );
+      if (!removed) return ctx.reject('invalid-result');
+      addSalePressure(draft, ctx.data, draft.player.regionId, lot.itemId, lot.qty);
+      draft.stats['sold.units'] = (draft.stats['sold.units'] ?? 0) + lot.qty;
+    }
     for (const [key, n] of Object.entries(rewards.stats ?? {})) {
       draft.stats[key] = (draft.stats[key] ?? 0) + n;
     }
@@ -221,6 +233,7 @@ const handlers: HandlerTable = {
       items,
       ...(money > 0 ? { money } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
+      ...(sold.length > 0 ? { sold } : {}),
       hours,
     });
   },

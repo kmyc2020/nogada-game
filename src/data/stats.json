@@ -77,5 +77,17 @@
     "default": 0,
     "unit": "번",
     "note": "한 판에서 금 간 돌을 건드려도 낙석을 막아 주는 횟수"
+  },
+  {
+    "id": "haggle.slots",
+    "name": "진열 칸",
+    "default": 3,
+    "note": "좌판 흥정에서 한 판에 늘어놓는 물건 묶음 수"
+  },
+  {
+    "id": "haggle.customers",
+    "name": "더 오는 손님",
+    "default": 0,
+    "note": "좌판 흥정 한 판에 더 찾아오는 손님 수"
   }
 ]

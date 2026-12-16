@@ -13,8 +13,9 @@ import {
   type MiningResult,
 } from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
+import { haggleSales, hagglePlanFor, replayHaggle, type HaggleResult } from './haggle';
 
-export type JobResult = FishingResult | MiningResult | CarryResult;
+export type JobResult = FishingResult | MiningResult | CarryResult | HaggleResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
 export interface JobReward {
@@ -24,6 +25,8 @@ export interface JobReward {
   stats?: Record<string, number>;
   /** 이 판에서 쓴 소모품(재고에서 뺀다) */
   consume?: Map<string, number>;
+  /** 이 판에서 손님에게 판 묶음(재고에서 빼고 판매 압력을 더한다. 받은 돈은 money에 들어 있다) */
+  sell?: { itemId: string; age: number; quality: number; qty: number }[];
 }
 
 export interface JobSite {
@@ -86,10 +89,35 @@ const carry: JobRules = {
   statPrefix: 'carried.',
 };
 
+const haggle: JobRules = {
+  sites: (data) => data.jobs.haggle.stalls,
+  rewards(state, data, result) {
+    const plan = hagglePlanFor(state, data);
+    if (!plan) return null;
+    const replay = replayHaggle(plan, result);
+    if (!replay.ok) return null;
+    const { session } = replay;
+    const sales = haggleSales(session);
+    const count = (status: string) => session.visits.filter((v) => v.status === status).length;
+    return {
+      items: new Map(),
+      money: session.money,
+      sell: sales.map(({ itemId, age, quality, qty }) => ({ itemId, age, quality, qty })),
+      stats: {
+        'haggle.customers': session.visits.length,
+        'haggle.deals': count('sold'),
+        'haggle.walkouts': count('left'),
+      },
+    };
+  },
+  statPrefix: 'haggled.',
+};
+
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
   if (jobId === data.jobs.carry.id) return carry;
+  if (jobId === data.jobs.haggle.id) return haggle;
   return undefined;
 }
 

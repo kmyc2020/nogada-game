@@ -144,6 +144,7 @@ export function unlocksBetween(before: GameState, after: GameState, data: GameDa
       ...Object.values(data.zoneById),
       ...Object.values(data.layerById),
       ...Object.values(data.errandById),
+      ...Object.values(data.stallById),
     ]),
     tools: opened(data.tools),
     bank: !isUnlocked(before, data, bankCondition) && isUnlocked(after, data, bankCondition),

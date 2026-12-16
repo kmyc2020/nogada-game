@@ -29,6 +29,11 @@
       "id": "slot.helmet",
       "name": "안전모",
       "job": "job.mining"
+    },
+    {
+      "id": "slot.stall",
+      "name": "진열대",
+      "job": "job.haggle"
     }
   ],
   "tools": [
@@ -265,6 +270,46 @@
           "add": 1
         }
       ]
+    },
+    {
+      "id": "tool.stall.shelf",
+      "name": "나무 진열대",
+      "emoji": "🪵",
+      "slot": "slot.stall",
+      "tier": 1,
+      "price": 1200,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "haggle.slots",
+          "add": 1
+        }
+      ],
+      "note": "물건을 한 칸 더 늘어놓습니다."
+    },
+    {
+      "id": "tool.stall.awning",
+      "name": "차양 친 진열대",
+      "emoji": "⛱️",
+      "slot": "slot.stall",
+      "tier": 2,
+      "price": 4500,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "haggle.slots",
+          "add": 2
+        },
+        {
+          "stat": "haggle.customers",
+          "add": 1
+        }
+      ],
+      "note": "그늘이 있어 손님이 한 명 더 들르고, 두 칸 더 늘어놓습니다."
     }
   ],
   "supplies": [

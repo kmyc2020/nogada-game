@@ -256,6 +256,31 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /jobs에 job\.mining가 없습니다/,
     },
     {
+      name: '흥정 손님이 없는 시장 분류를 좋아함',
+      mutate: (r) => (r.jobs.haggle.customers[0].prefers = { cloth: 2 }),
+      file: 'jobs/haggle.json',
+      message: /없는 시장 분류.*cloth/,
+    },
+    {
+      name: '흥정 반응 구간 순서가 틀림',
+      mutate: (r) => (r.jobs.haggle.params.bands = [1.3, 1.1]),
+      file: 'jobs/haggle.json',
+      message: /반응 구간/,
+    },
+    {
+      name: '흥정 처음 값이 범위 밖',
+      mutate: (r) => (r.jobs.haggle.params.startPrice = 3),
+      file: 'jobs/haggle.json',
+      message: /처음 값/,
+    },
+    {
+      name: '좌판 자리의 지역에 흥정이 없음',
+      mutate: (r) =>
+        (r.regions[0].jobs = r.regions[0].jobs.filter((j: string) => j !== 'job.haggle')),
+      file: 'jobs/haggle.json',
+      message: /jobs에 job\.haggle가 없습니다/,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
       mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',

@@ -1,0 +1,433 @@
+/**
+ * 좌판 흥정 규칙(PLAN §4.3 ④, M2-04): 판 계획, 흥정 진행(장면·시뮬·테스트·검증이 같이 쓴다), 보상.
+ *
+ * - 한 판에 손님이 차례로 온다. 판 안에 실시간 제한은 없다: 손님은 플레이어가 값을 부를 때까지 기다린다.
+ * - 손님마다 숨은 최대 지불 의사 W = 지금 장터 값 × 유형별 배율. 부른 값 ≤ W면 산다.
+ *   비싸면 반응(조금 비싸다·비싸다·너무 비싸다)으로 얼마나 넘었는지 알려 주고, 인내심이 줄고, 역제안을 한다.
+ *   역제안은 W보다 낮게 시작해서 버틸수록 W 쪽으로 오른다. 인내심이 0이 되면 떠난다.
+ * - 진열(어떤 묶음을 늘어놓을지)은 판을 시작할 때 고르고 성과와 함께 돌려준다. 판 도중에는 재고가 바뀌지 않으므로
+ *   마감 때 검증해도 같다.
+ * - 판 물건은 장터에 판 것처럼 판매 압력을 더한다. 그래서 장터에 많이 풀린 물건은 손님도 덜 쳐준다(포화를 피하는 통로가 아니다).
+ */
+import type { GameData } from '../../data';
+import { isMarketDay } from '../calendar';
+import { freshnessMultiplier, isSpoiled, marketCell, marketDepth, referencePrice } from '../market';
+import { statValue } from '../progression';
+import { deriveRng } from '../rng';
+import type { GameState } from '../state';
+import { STAT } from '../statIds';
+
+/** 재고 묶음을 가리키는 열쇠 */
+export interface HaggleLotKey {
+  itemId: string;
+  age: number;
+  quality: number;
+}
+
+/** 판을 시작할 때 가진 묶음(상한 것 제외)과 그 값 */
+export interface HaggleLot extends HaggleLotKey {
+  qty: number;
+  /** 시장 분류(손님 취향) */
+  category: string;
+  /** 오늘 장터 값 × 신선도(판매 압력 반영 전, 실수) */
+  unitPrice: number;
+}
+
+export interface HaggleCustomer {
+  typeId: string;
+  name: string;
+  emoji: string;
+  greeting: string;
+  /** 숨은 지불 의사 배율 */
+  mult: number;
+  /** 사려는 개수 */
+  want: number;
+  patience: number;
+  counterStart: number;
+  counterStep: number;
+  walkAway: number;
+  prefers: Readonly<Record<string, number>>;
+  /** 진열에서 물건을 고르는 난수 [0, 1) */
+  pick: number;
+}
+
+export interface HagglePlan {
+  jobId: string;
+  stallId: string;
+  stallName: string;
+  /** 진열 칸 수 */
+  slots: number;
+  customers: HaggleCustomer[];
+  lots: HaggleLot[];
+  /** 물건별 판을 시작할 때의 판매 압력과 시장 깊이 */
+  markets: Record<string, { pressure: number; depth: number }>;
+  priceMin: number;
+  priceMax: number;
+  startPrice: number;
+  bands: readonly [number, number];
+}
+
+export type HaggleMove = { kind: 'offer'; price: number } | { kind: 'accept' } | { kind: 'pass' };
+
+/** 미니게임 성과: 늘어놓은 묶음과 흥정 기록(차례대로) */
+export interface HaggleResult {
+  display: HaggleLotKey[];
+  moves: HaggleMove[];
+}
+
+/** 손님 반응: 산다 / 조금 비싸다 / 비싸다 / 너무 비싸다 */
+export type HaggleReaction = 'deal' | 'slightly' | 'high' | 'outrageous';
+
+export type HaggleVisitStatus = 'bargain' | 'sold' | 'left' | 'passed' | 'nothing';
+
+export interface HaggleVisit {
+  customer: number;
+  /** 고른 진열 칸(살 게 없으면 -1) */
+  slot: number;
+  qty: number;
+  /** 숨은 지불 의사(개당 냥) */
+  wtp: number;
+  /** 손님이 온 때의 장터 값(개당, 실수) — 화면 안내용 */
+  marketPrice: number;
+  /** 비싸다고 한 횟수 */
+  offers: number;
+  patienceLeft: number;
+  /** 지금 손님이 내놓은 값(개당) */
+  counter: number | null;
+  lastOffer: number | null;
+  lastReaction: HaggleReaction | null;
+  status: HaggleVisitStatus;
+  /** 판 값(개당) */
+  price: number;
+}
+
+export interface HaggleSession {
+  plan: HagglePlan;
+  /** 진열 칸 → plan.lots 인덱스 */
+  display: number[];
+  /** 진열 칸별 남은 수량 */
+  left: number[];
+  /** 이 판에서 판 수량(물건별) */
+  sold: Record<string, number>;
+  visits: HaggleVisit[];
+  /** 지금 손님(visits 인덱스). 다 끝났으면 visits.length와 같다 */
+  current: number;
+  money: number;
+  done: boolean;
+}
+
+export const lotKey = (l: HaggleLotKey) => `${l.itemId}@${l.age}@${l.quality}`;
+
+/** 진행 중인 판(state.jobs.active)의 계획. 진행 중인 흥정 판이 없으면 null */
+export function hagglePlanFor(state: GameState, data: GameData): HagglePlan | null {
+  const active = state.jobs.active;
+  if (!active || active.jobId !== data.jobs.haggle.id) return null;
+  return makeHagglePlan(state, data, active.zoneId, active.day, active.hour);
+}
+
+export function makeHagglePlan(
+  state: GameState,
+  data: GameData,
+  stallId: string,
+  day: number,
+  hour: number,
+): HagglePlan {
+  const config = data.jobs.haggle;
+  const stall = data.stallById[stallId];
+  if (!stall) throw new Error(`알 수 없는 좌판: ${stallId}`);
+  const p = config.params;
+  const rng = deriveRng(state.meta.seed, config.id, day, hour, stallId);
+
+  const count =
+    rng.int(p.customers[0], p.customers[1]) +
+    Math.max(0, Math.floor(statValue(state, data, STAT.haggleCustomers))) +
+    (isMarketDay(data, day) ? p.marketDayCustomers : 0);
+  const types = config.customers;
+  const weights = types.map((t) => t.weight);
+  const customers: HaggleCustomer[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = types[Math.max(0, rng.weightedIndex(weights))]!;
+    customers.push({
+      typeId: t.id,
+      name: t.name,
+      emoji: t.emoji,
+      greeting: t.greeting,
+      mult: rng.range(t.wtp[0], t.wtp[1]),
+      want: rng.int(t.qty[0], t.qty[1]),
+      patience: t.patience,
+      counterStart: t.counterStart,
+      counterStep: t.counterStep,
+      walkAway: t.walkAway,
+      prefers: t.prefers,
+      pick: rng.next(),
+    });
+  }
+
+  const region = stall.region;
+  const lots: HaggleLot[] = [];
+  const markets: HagglePlan['markets'] = {};
+  for (const lot of state.inventory) {
+    const item = data.itemById[lot.itemId];
+    if (!item || lot.qty <= 0 || isSpoiled(data, lot.itemId, lot.age)) continue;
+    lots.push({
+      itemId: lot.itemId,
+      age: lot.age,
+      quality: lot.quality,
+      qty: lot.qty,
+      category: item.category,
+      unitPrice:
+        referencePrice(state, data, region, lot.itemId) *
+        freshnessMultiplier(data, lot.itemId, lot.age),
+    });
+    markets[lot.itemId] ??= {
+      pressure: marketCell(state, region, lot.itemId)?.pressure ?? 0,
+      depth: marketDepth(data, lot.itemId, day),
+    };
+  }
+
+  return {
+    jobId: config.id,
+    stallId,
+    stallName: stall.name,
+    slots: Math.max(1, Math.floor(statValue(state, data, STAT.haggleSlots))),
+    customers,
+    lots,
+    markets,
+    priceMin: p.priceMin,
+    priceMax: p.priceMax,
+    startPrice: p.startPrice,
+    bands: p.bands,
+  };
+}
+
+// ── 흥정 진행 ─────────────────────────────────────────────
+
+export type HaggleStart = { ok: true; session: HaggleSession } | { ok: false; problem: string };
+
+/** 진열을 확인하고 첫 손님을 맞는다 */
+export function startHaggle(plan: HagglePlan, display: readonly HaggleLotKey[]): HaggleStart {
+  const bad = (problem: string): HaggleStart => ({ ok: false, problem });
+  if (!Array.isArray(display)) return bad('진열이 배열이 아님');
+  if (display.length < 1) return bad('진열이 비었음');
+  if (display.length > plan.slots) return bad('진열 칸보다 많이 늘어놓음');
+  const index = new Map(plan.lots.map((l, i) => [lotKey(l), i]));
+  const slots: number[] = [];
+  for (const d of display) {
+    if (
+      typeof d !== 'object' ||
+      d === null ||
+      typeof d.itemId !== 'string' ||
+      typeof d.age !== 'number' ||
+      typeof d.quality !== 'number'
+    )
+      return bad('진열 묶음이 올바르지 않음');
+    const i = index.get(lotKey(d));
+    if (i === undefined) return bad('가지지 않은 묶음을 늘어놓음');
+    if (slots.includes(i)) return bad('같은 묶음을 두 번 늘어놓음');
+    slots.push(i);
+  }
+  const session: HaggleSession = {
+    plan,
+    display: slots,
+    left: slots.map((i) => plan.lots[i]!.qty),
+    sold: {},
+    visits: [],
+    current: 0,
+    money: 0,
+    done: false,
+  };
+  arrive(session);
+  return { ok: true, session };
+}
+
+/** 진열 칸의 지금 장터 값(개당, 이 판에서 판 만큼 판매 압력 반영) */
+export function slotMarketPrice(session: HaggleSession, slot: number): number {
+  const lot = session.plan.lots[session.display[slot] ?? -1];
+  if (!lot) return 0;
+  const m = session.plan.markets[lot.itemId] ?? { pressure: 0, depth: 1 };
+  const sold = session.sold[lot.itemId] ?? 0;
+  return lot.unitPrice * Math.exp(-(m.pressure + sold) / m.depth);
+}
+
+export function slotLot(session: HaggleSession, slot: number): HaggleLot | undefined {
+  return session.plan.lots[session.display[slot] ?? -1];
+}
+
+/** 지금 흥정 중인 손님(없으면 null) */
+export function currentVisit(session: HaggleSession): HaggleVisit | null {
+  const v = session.visits[session.current];
+  return v && v.status === 'bargain' ? v : null;
+}
+
+/** 다음 손님을 맞는다. 살 게 없는 손님은 지나간다 */
+function arrive(session: HaggleSession): void {
+  const { plan } = session;
+  while (session.visits.length < plan.customers.length) {
+    const ci = session.visits.length;
+    const c = plan.customers[ci]!;
+    const weights = session.display.map((lotIndex, slot) => {
+      if ((session.left[slot] ?? 0) <= 0) return 0;
+      const lot = plan.lots[lotIndex]!;
+      return c.prefers[lot.category] ?? 1;
+    });
+    const total = weights.reduce((a, b) => a + b, 0);
+    let slot = -1;
+    if (total > 0) {
+      let acc = 0;
+      const target = c.pick * total;
+      for (let s = 0; s < weights.length; s++) {
+        acc += weights[s]!;
+        if (weights[s]! > 0 && target < acc) {
+          slot = s;
+          break;
+        }
+      }
+      for (let s = weights.length - 1; slot < 0 && s >= 0; s--) if (weights[s]! > 0) slot = s;
+    }
+    const marketPrice = slot >= 0 ? slotMarketPrice(session, slot) : 0;
+    const visit: HaggleVisit = {
+      customer: ci,
+      slot,
+      qty: slot >= 0 ? Math.min(c.want, session.left[slot]!) : 0,
+      wtp: slot >= 0 ? Math.max(1, Math.floor(marketPrice * c.mult)) : 0,
+      marketPrice,
+      offers: 0,
+      patienceLeft: c.patience,
+      counter: null,
+      lastOffer: null,
+      lastReaction: null,
+      status: slot >= 0 ? 'bargain' : 'nothing',
+      price: 0,
+    };
+    session.visits.push(visit);
+    session.current = ci;
+    if (visit.status === 'bargain') return;
+  }
+  session.current = session.visits.length;
+  session.done = true;
+}
+
+function settle(session: HaggleSession, visit: HaggleVisit, price: number): void {
+  const lot = slotLot(session, visit.slot)!;
+  visit.status = 'sold';
+  visit.price = price;
+  session.money += price * visit.qty;
+  session.left[visit.slot] = (session.left[visit.slot] ?? 0) - visit.qty;
+  session.sold[lot.itemId] = (session.sold[lot.itemId] ?? 0) + visit.qty;
+}
+
+export type HaggleStep =
+  | { ok: true; visit: HaggleVisit; reaction: HaggleReaction | null }
+  | { ok: false; problem: string };
+
+/** 값 부르기·역제안 받기·보내기 한 번. session을 고친다(거부하면 그대로) */
+export function applyHaggleMove(session: HaggleSession, move: HaggleMove): HaggleStep {
+  const bad = (problem: string): HaggleStep => ({ ok: false, problem });
+  const visit = currentVisit(session);
+  if (!visit) return bad('흥정할 손님이 없음');
+  if (typeof move !== 'object' || move === null) return bad('흥정 기록이 올바르지 않음');
+  const c = session.plan.customers[visit.customer]!;
+  let reaction: HaggleReaction | null = null;
+  if (move.kind === 'offer') {
+    const price = move.price;
+    if (!Number.isInteger(price) || price < 1 || price > 10_000_000)
+      return bad('부른 값이 올바르지 않음');
+    visit.lastOffer = price;
+    if (price <= visit.wtp) {
+      reaction = 'deal';
+      visit.lastReaction = reaction;
+      settle(session, visit, price);
+    } else {
+      const ratio = price / visit.wtp;
+      const [b0, b1] = session.plan.bands;
+      reaction = ratio <= b0 ? 'slightly' : ratio <= b1 ? 'high' : 'outrageous';
+      visit.lastReaction = reaction;
+      visit.offers += 1;
+      visit.patienceLeft -= ratio > c.walkAway ? 2 : 1;
+      if (visit.patienceLeft <= 0) {
+        visit.status = 'left';
+        visit.counter = null;
+      } else {
+        const share = Math.min(1, c.counterStart + c.counterStep * (visit.offers - 1));
+        const next = Math.max(1, Math.floor(visit.wtp * share));
+        visit.counter = Math.max(visit.counter ?? 0, next);
+      }
+    }
+  } else if (move.kind === 'accept') {
+    if (visit.counter === null) return bad('받을 역제안이 없음');
+    reaction = 'deal';
+    visit.lastReaction = reaction;
+    settle(session, visit, visit.counter);
+  } else if (move.kind === 'pass') {
+    visit.status = 'passed';
+  } else {
+    return bad('알 수 없는 흥정 기록');
+  }
+  if (visit.status !== 'bargain') arrive(session);
+  return { ok: true, visit, reaction };
+}
+
+export type HaggleReplay = { ok: true; session: HaggleSession } | { ok: false; problem: string };
+
+/** 성과를 처음부터 다시 진행해 본다(검증·보상 계산) */
+export function replayHaggle(plan: HagglePlan, result: unknown): HaggleReplay {
+  if (typeof result !== 'object' || result === null)
+    return { ok: false, problem: '성과가 객체가 아님' };
+  const r = result as Partial<Record<keyof HaggleResult, unknown>>;
+  if (!Array.isArray(r.moves)) return { ok: false, problem: 'moves가 배열이 아님' };
+  const start = startHaggle(plan, r.display as HaggleLotKey[]);
+  if (!start.ok) return start;
+  for (const move of r.moves as HaggleMove[]) {
+    const step = applyHaggleMove(start.session, move);
+    if (!step.ok) return step;
+  }
+  return { ok: true, session: start.session };
+}
+
+export function checkHaggleResult(
+  plan: HagglePlan,
+  result: unknown,
+): { ok: true } | { ok: false; problem: string } {
+  const replay = replayHaggle(plan, result);
+  return replay.ok ? { ok: true } : replay;
+}
+
+export interface HaggleSale extends HaggleLotKey {
+  qty: number;
+  /** 받은 돈(냥) */
+  money: number;
+}
+
+/** 판 묶음별 수량과 받은 돈 */
+export function haggleSales(session: HaggleSession): HaggleSale[] {
+  const out = new Map<string, HaggleSale>();
+  for (const v of session.visits) {
+    if (v.status !== 'sold') continue;
+    const lot = slotLot(session, v.slot)!;
+    const key = lotKey(lot);
+    const sale = out.get(key) ?? {
+      itemId: lot.itemId,
+      age: lot.age,
+      quality: lot.quality,
+      qty: 0,
+      money: 0,
+    };
+    sale.qty += v.qty;
+    sale.money += v.qty * v.price;
+    out.set(key, sale);
+  }
+  return [...out.values()];
+}
+
+/** 화면이 처음 늘어놓을 진열: 지금 장터 값 × 수량이 큰 묶음부터 */
+export function defaultDisplay(plan: HagglePlan): HaggleLotKey[] {
+  return plan.lots
+    .map((l) => {
+      const m = plan.markets[l.itemId] ?? { pressure: 0, depth: 1 };
+      return { l, v: l.unitPrice * Math.exp(-m.pressure / m.depth) * Math.min(l.qty, 4) };
+    })
+    .filter((x) => x.v > 0)
+    .sort((a, b) => b.v - a.v)
+    .slice(0, plan.slots)
+    .map(({ l }) => ({ itemId: l.itemId, age: l.age, quality: l.quality }));
+}

@@ -57,6 +57,8 @@ export type GameEvent =
       money?: number;
       /** 쓴 소모품(화약 등). 없으면 생략 */
       consumed?: { itemId: string; qty: number }[];
+      /** 손님에게 판 묶음(좌판 흥정). 없으면 생략 */
+      sold?: { itemId: string; age: number; quality: number; qty: number }[];
       hours: number;
     }
   | { type: 'job/cancelled'; jobId: string }

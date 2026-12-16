@@ -16,6 +16,8 @@ export const STAT = {
   miningHardHitsCut: 'mining.hardHitsCut',
   miningLantern: 'mining.lantern',
   miningHelmets: 'mining.helmets',
+  haggleSlots: 'haggle.slots',
+  haggleCustomers: 'haggle.customers',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

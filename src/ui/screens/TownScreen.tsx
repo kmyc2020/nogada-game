@@ -227,6 +227,7 @@ export function describeUnlocks(u: Unlocks, data: GameData): string[] {
     ...u.zones.map((id) => {
       if (data.layerById[id]) return t.unlockLayer(data.layerById[id].name);
       if (data.errandById[id]) return t.unlockErrand(data.errandById[id].name);
+      if (data.stallById[id]) return t.unlockStall(data.stallById[id].name);
       return t.unlockZone(data.zoneById[id]?.name ?? id);
     }),
     ...u.tools.map((id) => t.unlockTool(data.toolById[id]?.name ?? id)),
