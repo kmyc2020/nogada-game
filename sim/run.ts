@@ -19,9 +19,11 @@ import { isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
-import { storageFree } from '../src/core/storage';
+import { storageCapacity, storageFree, storageUsed } from '../src/core/storage';
+import { STAT } from '../src/core/statIds';
 import { createInitialState, type GameState } from '../src/core/state';
 import { expectedFishingValue, fishingResultFor, miningResultFor } from './model';
+import { bestSite, estimateCache, roundValue, withItem, withTool } from './estimate';
 import type { BotId, Profile } from './schema';
 
 /** 물건을 만드는 노가다가 아니라 파는 노가다(좌판 흥정). 봇의 흥정 판매는 M2-11에서 넣는다 */
@@ -52,6 +54,8 @@ export interface RunRecord {
   incomeInterest: number;
   /** 의뢰 보수와 완료·실패 건수(M2-08) */
   incomeQuests: number;
+  /** 미끼·화약에 쓴 돈 */
+  spentSupplies: number;
   questsDone: number;
   questsFailed: number;
   /** 노가다 ID → 판 수 */
@@ -96,6 +100,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeWage: 0,
     incomeInterest: 0,
     incomeQuests: 0,
+    spentSupplies: 0,
     questsDone: 0,
     questsFailed: 0,
     rounds: {},
@@ -184,13 +189,79 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     return v / site.hours;
   };
 
+  const estimate = estimateCache(data, profile);
+  /** 소모품을 사서 쓸 만한지: 한 판 기대 가치 증가 − 값 (투자형 봇만) */
+  const buySupply = (itemId: string, qty: number) => {
+    const price = data.supplyByItem[itemId]?.price ?? 0;
+    if (qty <= 0 || state.player.money - price * qty < RESERVE) return false;
+    for (const e of act({ type: 'supply/buy', itemId, qty })) {
+      if (e.type === 'supply/bought') {
+        rec.spentSupplies += price * qty;
+        return true;
+      }
+    }
+    return false;
+  };
+  const owned = (itemId: string) => heldQty(itemId);
+  /** 낚시 자리에서 쓸 미끼(값어치가 값보다 크면). 없으면 null */
+  const chooseBait = (zoneId: string): string | null => {
+    if (bot === 'labor') return null;
+    let best: { item: string; gain: number } | null = null;
+    for (const b of data.jobs.fishing.baits) {
+      const supply = data.supplyByItem[b.item];
+      if (!supply || !isUnlocked(state, data, supply.unlock)) continue;
+      const gain = estimate(state, `bait:${zoneId}:${b.item}`, () => {
+        const plain = roundValue(data, state, profile, data.jobs.fishing.id, zoneId, 8);
+        const baited = roundValue(data, state, profile, data.jobs.fishing.id, zoneId, 8, b.item);
+        return baited - plain - supply.price;
+      });
+      if (gain > 0 && (!best || gain > best.gain)) best = { item: b.item, gain };
+    }
+    if (!best) return null;
+    if (owned(best.item) === 0 && !buySupply(best.item, 1)) return null;
+    return best.item;
+  };
+  /** 광맥 판 전에 화약을 채울지(값보다 더 캐면) */
+  const stockDynamite = (layerId: string) => {
+    if (bot === 'labor') return;
+    const p = data.jobs.mining.params;
+    const supply = data.supplyByItem[p.blastItem];
+    if (!supply || !isUnlocked(state, data, supply.unlock)) return;
+    const gain = estimate(state, `blast:${layerId}`, () => {
+      const without = roundValue(
+        data,
+        withItem(state, p.blastItem, 0),
+        profile,
+        data.jobs.mining.id,
+        layerId,
+        8,
+      );
+      const withBlasts = roundValue(
+        data,
+        withItem(state, p.blastItem, p.maxBlasts),
+        profile,
+        data.jobs.mining.id,
+        layerId,
+        8,
+      );
+      return withBlasts - without - supply.price * p.maxBlasts;
+    });
+    if (gain > 0) buySupply(p.blastItem, p.maxBlasts - owned(p.blastItem));
+  };
+
   const playRound = (site: Site) => {
+    const bait = site.jobId === data.jobs.fishing.id ? chooseBait(site.siteId) : null;
+    if (site.jobId === data.jobs.mining.id) stockDynamite(site.siteId);
     const events = act({ type: 'job/start', jobId: site.jobId, zoneId: site.siteId });
     if (!events.some((e) => e.type === 'job/started')) return false;
     const rng = createRng('sim.round', seed, state.clock.day, state.clock.hour, profile.id);
     let result;
     if (site.jobId === data.jobs.fishing.id) {
-      result = fishingResultFor(data, fishingPlanFor(state, data)!, profile, rng);
+      const plan = fishingPlanFor(state, data, bait && owned(bait) > 0 ? bait : null)!;
+      result = {
+        ...fishingResultFor(data, plan, profile, rng),
+        ...(plan.bait ? { bait: plan.bait } : {}),
+      };
     } else if (site.jobId === data.jobs.carry.id) {
       result = playCarry(carryPlanFor(state, data)!, profile.carry, rng);
     } else {
@@ -275,53 +346,72 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (promotionBlock(state, data) === null) act({ type: 'grade/promote' });
   };
 
-  /** 균형형: 낚싯대 다음 단계를 회수 기간이 짧으면 산다 */
+  /**
+   * 균형형: 노가다 도구(낚싯대·곡괭이·등불·안전모·짐 도구·신발)를 회수 기간이 짧으면 산다.
+   * 그 노가다의 가장 좋은 자리에서 시간당 가치가 얼마나 느는지 × 하루에 그 노가다를 하는 시간.
+   * 하루 판 중 그 노가다 비중이 작아도, 도구를 사면 다른 노가다만큼 나아지면 1/4은 한다고 본다.
+   */
+  const SAMPLES = 10;
   const tryBuyTools = () => {
-    const slot = data.jobs.fishing.toolSlot;
-    const fishingRounds = rec.rounds[data.jobs.fishing.id] ?? 0;
     const allRounds = Object.values(rec.rounds).reduce((a, b) => a + b, 0);
     if (allRounds === 0) return;
-    const share = fishingRounds / allRounds;
-    const zone = sites()
-      .filter((s) => s.jobId === data.jobs.fishing.id)
-      .sort((a, b) => siteValuePerHour(b) - siteValuePerHour(a))[0];
-    if (!zone) return;
-    const current = makeFishingPlan(state, data, zone.siteId, state.clock.day, state.clock.hour);
-    const before = expectedFishingValue(data, current, profile);
-    const candidates = data.tools.filter(
-      (t) =>
-        t.slot === slot &&
-        !state.tools.owned.includes(t.id) &&
-        isUnlocked(state, data, t.unlock) &&
-        t.price > 0,
+    const { dayStartHour, dayEndHour } = data.game.calendar;
+    const hoursPerDay = dayEndHour - dayStartHour;
+    const jobIds = [data.jobs.fishing.id, data.jobs.mining.id, data.jobs.carry.id];
+    const current = new Map(
+      jobIds.map((jobId) => [
+        jobId,
+        estimate(state, `best:${jobId}`, () => bestSite(data, state, profile, jobId, SAMPLES)),
+      ]),
     );
+    const topNow = Math.max(0, ...[...current.values()].map((b) => b?.perHour ?? 0));
     let best: { id: string; price: number; payback: number } | null = null;
-    for (const tool of candidates) {
-      const trial = structuredClone(state);
-      trial.tools.owned.push(tool.id);
-      trial.tools.equipped[slot] = tool.id;
-      const after = expectedFishingValue(
-        data,
-        makeFishingPlan(trial, data, zone.siteId, state.clock.day, state.clock.hour),
-        profile,
+    for (const tool of data.tools) {
+      const slot = data.slotById[tool.slot];
+      if (!slot?.job || !jobIds.includes(slot.job)) continue;
+      if (tool.price <= 0 || state.tools.owned.includes(tool.id)) continue;
+      if (!isUnlocked(state, data, tool.unlock)) continue;
+      const before = current.get(slot.job);
+      if (!before) continue;
+      const after = estimate(state, `tool:${tool.id}`, () =>
+        bestSite(data, withTool(state, tool.slot, tool.id), profile, slot.job!, SAMPLES),
       );
-      const roundsPerDay = data.game.calendar.dayEndHour - data.game.calendar.dayStartHour;
-      const gainPerDay = (after - before) * roundsPerDay * Math.max(share, 0.25);
+      if (!after) continue;
+      const share = (rec.rounds[slot.job] ?? 0) / allRounds;
+      const useShare = after.perHour >= topNow * 0.9 ? Math.max(share, 0.25) : share;
+      const gainPerDay = (after.perHour - before.perHour) * hoursPerDay * useShare;
       if (gainPerDay <= 0) continue;
       const payback = tool.price / gainPerDay;
       if (payback <= MAX_PAYBACK_DAYS && (!best || payback < best.payback)) {
         best = { id: tool.id, price: tool.price, payback };
       }
     }
-    if (!best) return;
+    if (best) buyTool(best.id, best.price);
+  };
+  const buyTool = (toolId: string, price: number) => {
     const cash = state.player.money + state.bank.deposit;
-    if (cash - best.price < RESERVE) return;
-    const need = best.price - state.player.money;
+    if (cash - price < RESERVE) return false;
+    const need = price - state.player.money;
     if (need > 0) act({ type: 'bank/withdraw', amount: need });
-    const bought = act({ type: 'tool/buy', toolId: best.id, equip: true });
-    if (bought.some((e) => e.type === 'tool/bought')) {
-      rec.toolBuys.push({ toolId: best.id, day: state.clock.day });
-    }
+    const bought = act({ type: 'tool/buy', toolId, equip: true });
+    if (!bought.some((e) => e.type === 'tool/bought')) return false;
+    rec.toolBuys.push({ toolId, day: state.clock.day });
+    return true;
+  };
+  /** 창고가 70% 넘게 차 있으면 다음 창고 도구를 산다 */
+  const tryBuyStorage = () => {
+    if (storageUsed(state, data) < storageCapacity(state, data) * 0.7) return;
+    // 창고 용량을 늘리는 도구 중 아직 없는 가장 싼 것
+    const next = data.tools
+      .filter(
+        (t) =>
+          t.effects.some((e) => e.stat === STAT.storageCapacity) &&
+          t.price > 0 &&
+          !state.tools.owned.includes(t.id) &&
+          isUnlocked(state, data, t.unlock),
+      )
+      .sort((a, b) => a.price - b.price)[0];
+    if (next) buyTool(next.id, next.price);
   };
 
   const depositSurplus = () => {
@@ -400,7 +490,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       tryPromote();
       // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
       const block = promotionBlock(state, data);
-      if (block === 'requirements-not-met' || block === 'max-grade') tryBuyTools();
+      if (block === 'requirements-not-met' || block === 'max-grade') {
+        tryBuyTools();
+        tryBuyStorage();
+      }
       depositSurplus();
     }
     rec.earnedByDay.push(state.today.earned);
