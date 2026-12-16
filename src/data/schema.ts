@@ -252,8 +252,28 @@ export const bankSchema = z.strictObject({
       .array(z.strictObject({ upTo: money.nullable(), dailyRate: z.number().min(0).max(0.1) }))
       .min(1),
   }),
+  /** 정기예금(M2-07): 만기까지 묶는 대신 이율이 높다(단리, 만기에 현금으로). 중도 해지는 원금만 */
+  term: z.strictObject({
+    unlock: conditionSchema,
+    /** 한 계좌의 최소 금액 */
+    minAmount: money,
+    /** 동시에 가질 수 있는 계좌 수 */
+    maxAccounts: z.number().int().positive(),
+    products: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          days: z.number().int().positive(),
+          dailyRate: z.number().min(0).max(0.1),
+          note,
+        }),
+      )
+      .min(1),
+  }),
 });
 export type BankConfig = z.infer<typeof bankSchema>;
+export type TermProduct = BankConfig['term']['products'][number];
 
 // ── jobs/fishing.json ──────────────────────────────────────
 export const fishingSchema = z.strictObject({

@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -38,13 +38,28 @@ export interface DayReport {
   spent: number;
   /** 정산 때 상해서 버린 물건 */
   spoiled: { itemId: string; qty: number }[];
-  /** 예금 이자(냥) — M1-08 */
+  /** 예금 이자(냥, 만기된 정기예금 이자 포함) — M1-08 */
   interest: number;
+  /** 이날 만기된 정기예금(원금·이자는 현금으로) — M2-07 */
+  termsMatured: { productId: string; amount: number; interest: number }[];
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
   /** 다음 날 정보 */
   next: { day: number; seasonId: string; isMarketDay: boolean };
+}
+
+/** 정기예금 한 계좌 (M2-07). 이율은 가입할 때의 값을 남긴다(데이터를 바꿔도 이미 든 계좌는 그대로) */
+export interface TermDeposit {
+  /** 계좌 번호(1부터, 해지·만기 뒤에도 다시 쓰지 않는다) */
+  id: number;
+  productId: string;
+  amount: number;
+  /** 하루 이율(단리) */
+  dailyRate: number;
+  days: number;
+  /** 가입한 날. 이날부터 days번째 정산(startDay + days − 1일의 정산)에서 만기 */
+  startDay: number;
 }
 
 export interface ActiveJob {
@@ -81,7 +96,7 @@ export interface GameState {
     /** 슬롯 ID → 도구 ID */
     equipped: Record<string, string>;
   };
-  bank: { deposit: number };
+  bank: { deposit: number; terms: TermDeposit[]; nextTermId: number };
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
   today: { earned: number; spent: number };
   /** 가장 최근 정산 리포트(첫날에는 null) */
@@ -122,7 +137,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
     inventory: [],
     tools: { owned: [...start.tools], equipped },
-    bank: { deposit: 0 },
+    bank: { deposit: 0, terms: [], nextTermId: 1 },
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),

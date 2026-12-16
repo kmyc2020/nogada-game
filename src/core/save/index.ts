@@ -103,6 +103,9 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
       if (!data.itemById[itemId]) problems.push(`시세 물건 ${itemId}`);
     }
   }
+  for (const term of state.bank.terms) {
+    if (!data.termProductById[term.productId]) problems.push(`정기예금 ${term.productId}`);
+  }
   const active = state.jobs.active;
   if (active && (!data.jobById[active.jobId] || !jobSite(data, active.jobId, active.zoneId))) {
     problems.push(`진행 중인 판 ${active.jobId}/${active.zoneId}`);

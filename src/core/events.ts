@@ -30,7 +30,9 @@ export type RejectReason =
   | 'requirements-not-met'
   | 'unknown-grade'
   | 'weather-closed'
-  | 'storage-full';
+  | 'storage-full'
+  | 'term-limit'
+  | 'unknown-term';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -48,6 +50,8 @@ export type GameEvent =
   | { type: 'day/settled'; report: DayReport }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }
+  | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }
+  | { type: 'bank/term-cancelled'; termId: number; amount: number }
   | { type: 'job/started'; jobId: string; zoneId: string }
   | {
       type: 'job/completed';

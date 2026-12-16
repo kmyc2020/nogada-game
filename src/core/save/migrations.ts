@@ -8,7 +8,16 @@ import { SAVE_VERSION } from '../state';
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
-  // 예) 1: (s) => ({ ...s, meta: { ...(s.meta as object), saveVersion: 2 }, newField: 0 }),
+  // 1 → 2 (M2-07 정기예금): bank에 정기예금 계좌 목록과 다음 계좌 번호
+  1: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 2 },
+    bank: { ...(s.bank as object), terms: [], nextTermId: 1 },
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), termsMatured: [] }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {

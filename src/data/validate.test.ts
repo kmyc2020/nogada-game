@@ -338,6 +338,24 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /없는 시장 분류.*cloth/,
     },
     {
+      name: '정기예금 기간 순서가 뒤집힘',
+      mutate: (r) => r.bank.term.products.reverse(),
+      file: 'bank.json',
+      message: /기간이 긴 순서/,
+    },
+    {
+      name: '정기예금 이율이 자유예금보다 낮음',
+      mutate: (r) => (r.bank.term.products[0].dailyRate = 0.001),
+      file: 'bank.json',
+      message: /자유예금의 가장 높은 이율/,
+    },
+    {
+      name: '정기예금 상품 ID 접두어가 틀림',
+      mutate: (r) => (r.bank.term.products[0].id = 'deposit.week'),
+      file: 'bank.json',
+      message: /term\./,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
       mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',

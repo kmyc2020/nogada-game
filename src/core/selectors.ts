@@ -22,11 +22,12 @@ export function toolBookValue(state: GameState, data: GameData): number {
   return Math.floor(total);
 }
 
-/** 순자산 = 현금 + 예금 + 재고 평가액 + 도구 장부가 (− 대출: M3) */
+/** 순자산 = 현금 + 예금(자유·정기 원금) + 재고 평가액 + 도구 장부가 (− 대출: M3) */
 export function netWorth(state: GameState, data: GameData): number {
   return (
     state.player.money +
     state.bank.deposit +
+    state.bank.terms.reduce((n, t) => n + t.amount, 0) +
     inventoryValue(state, data) +
     toolBookValue(state, data)
   );

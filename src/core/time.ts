@@ -103,6 +103,7 @@ export function settleDay(
     spent: 0,
     spoiled: [],
     interest: 0,
+    termsMatured: [],
     money: 0,
     deposit: 0,
     next: { day: day + 1, seasonId: '', isMarketDay: false },

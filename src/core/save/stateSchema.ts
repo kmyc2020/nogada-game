@@ -30,6 +30,9 @@ const dayReportSchema = z.strictObject({
   spent: nonNeg,
   spoiled: z.array(z.strictObject({ itemId: z.string(), qty: nonNeg })),
   interest: nonNeg,
+  termsMatured: z.array(
+    z.strictObject({ productId: z.string(), amount: nonNeg, interest: nonNeg }),
+  ),
   money: int,
   deposit: nonNeg,
   next: z.strictObject({
@@ -65,7 +68,20 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     owned: z.array(z.string()),
     equipped: z.record(z.string(), z.string()),
   }),
-  bank: z.strictObject({ deposit: nonNeg }),
+  bank: z.strictObject({
+    deposit: nonNeg,
+    terms: z.array(
+      z.strictObject({
+        id: z.number().int().positive(),
+        productId: z.string(),
+        amount: z.number().int().positive(),
+        dailyRate: z.number().min(0).max(0.1),
+        days: z.number().int().positive(),
+        startDay: z.number().int().positive(),
+      }),
+    ),
+    nextTermId: z.number().int().positive(),
+  }),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
   lastReport: dayReportSchema.nullable(),
   market: z.record(z.string(), z.record(z.string(), marketCellSchema)),

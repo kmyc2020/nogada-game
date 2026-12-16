@@ -1,9 +1,44 @@
 {
   "deposit": {
-    "unlock": { "grade": "grade.g1" },
+    "unlock": {
+      "grade": "grade.g1"
+    },
     "tiers": [
-      { "upTo": 10000, "dailyRate": 0.005 },
-      { "upTo": null, "dailyRate": 0.003 }
+      {
+        "upTo": 10000,
+        "dailyRate": 0.005
+      },
+      {
+        "upTo": null,
+        "dailyRate": 0.003
+      }
+    ]
+  },
+  "term": {
+    "unlock": {
+      "grade": "grade.g2"
+    },
+    "minAmount": 1000,
+    "maxAccounts": 3,
+    "products": [
+      {
+        "id": "term.week",
+        "name": "7일 정기예금",
+        "days": 7,
+        "dailyRate": 0.006
+      },
+      {
+        "id": "term.fortnight",
+        "name": "14일 정기예금",
+        "days": 14,
+        "dailyRate": 0.007
+      },
+      {
+        "id": "term.month",
+        "name": "28일 정기예금",
+        "days": 28,
+        "dailyRate": 0.008
+      }
     ]
   }
 }

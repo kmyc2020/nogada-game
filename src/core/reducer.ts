@@ -8,7 +8,7 @@ import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
-import { depositCap, isBankUnlocked } from './bank';
+import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
 import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
@@ -177,9 +177,7 @@ const handlers: HandlerTable = {
     if (!isBankUnlocked(ctx.before, ctx.data)) return ctx.reject('locked');
     if (!Number.isInteger(amount) || amount <= 0) return ctx.reject('invalid-amount');
     if (amount > draft.player.money) return ctx.reject('not-enough-money');
-    if (draft.bank.deposit + amount > depositCap(ctx.before, ctx.data)) {
-      return ctx.reject('deposit-cap');
-    }
+    if (amount > capRoom(ctx.before, ctx.data)) return ctx.reject('deposit-cap');
     draft.player.money -= amount;
     draft.bank.deposit += amount;
     ctx.emit({ type: 'bank/deposited', amount, balance: draft.bank.deposit });
@@ -191,6 +189,37 @@ const handlers: HandlerTable = {
     draft.bank.deposit -= amount;
     draft.player.money += amount;
     ctx.emit({ type: 'bank/withdrew', amount, balance: draft.bank.deposit });
+  },
+  'bank/term-open': (draft, { productId, amount }, ctx) => {
+    const { data, before } = ctx;
+    const product = data.termProductById[productId];
+    if (!product) return ctx.reject('unknown-term');
+    if (!isTermUnlocked(before, data)) return ctx.reject('locked');
+    if (!Number.isInteger(amount) || amount < data.bank.term.minAmount) {
+      return ctx.reject('invalid-amount');
+    }
+    if (draft.bank.terms.length >= data.bank.term.maxAccounts) return ctx.reject('term-limit');
+    if (amount > draft.player.money) return ctx.reject('not-enough-money');
+    if (amount > capRoom(before, data)) return ctx.reject('deposit-cap');
+    const termId = draft.bank.nextTermId;
+    draft.bank.nextTermId += 1;
+    draft.player.money -= amount;
+    draft.bank.terms.push({
+      id: termId,
+      productId,
+      amount,
+      dailyRate: product.dailyRate,
+      days: product.days,
+      startDay: draft.clock.day,
+    });
+    ctx.emit({ type: 'bank/term-opened', termId, productId, amount });
+  },
+  'bank/term-cancel': (draft, { termId }, ctx) => {
+    const index = draft.bank.terms.findIndex((t) => t.id === termId);
+    if (index < 0) return ctx.reject('unknown-term');
+    const [term] = draft.bank.terms.splice(index, 1);
+    draft.player.money += term!.amount;
+    ctx.emit({ type: 'bank/term-cancelled', termId, amount: term!.amount });
   },
   'job/start': (draft, { jobId, zoneId }, ctx) => {
     const { data, before } = ctx;

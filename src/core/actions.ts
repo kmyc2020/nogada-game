@@ -21,6 +21,10 @@ export type Action =
   /** 자유예금 넣기·빼기(냥, 정수). 현금 이동이므로 하루 수입·지출에 넣지 않는다 */
   | { type: 'bank/deposit'; amount: number }
   | { type: 'bank/withdraw'; amount: number }
+  /** 정기예금 가입(현금에서, G2). 이율은 가입할 때의 값으로 고정 */
+  | { type: 'bank/term-open'; productId: string; amount: number }
+  /** 정기예금 중도 해지: 원금만 현금으로 */
+  | { type: 'bank/term-cancel'; termId: number }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */
   | { type: 'job/start'; jobId: string; zoneId: string }
   /** 진행 중인 판을 성과로 끝낸다: 검증 → 보상 → 시간 소모 */

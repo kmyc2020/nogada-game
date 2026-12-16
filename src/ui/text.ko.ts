@@ -12,6 +12,8 @@ const reject: Record<RejectReason, string> = {
   'job-in-progress': '진행 중인 판이 있습니다.',
   'weather-closed': '오늘은 날씨 때문에 이 노가다를 할 수 없습니다.',
   'storage-full': '창고가 가득 찼습니다. 물건을 팔거나 창고를 늘리세요.',
+  'term-limit': '정기예금 계좌를 더 만들 수 없습니다.',
+  'unknown-term': '없는 정기예금입니다.',
   'no-active-job': '진행 중인 판이 없습니다.',
   'unknown-item': '없는 물건입니다.',
   'not-enough-items': '물건이 모자랍니다.',

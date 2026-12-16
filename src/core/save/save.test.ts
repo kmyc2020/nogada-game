@@ -132,7 +132,7 @@ describe('손상·잘못된 입력은 거부한다', () => {
       '중간이 잘림',
       () => {
         const [p, payload, sum] = makeCode().split('.') as [string, string, string];
-        return `${p}.${payload.slice(0, payload.length - 10)}.${sum}`;
+        return `${p}.${payload.slice(0, payload.length - 12)}.${sum}`;
       },
       'checksum',
     ],

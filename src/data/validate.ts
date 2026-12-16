@@ -32,6 +32,7 @@ import {
   type RegionDef,
   type StatDef,
   type SupplyDef,
+  type TermProduct,
   type WeatherDef,
   type WorldConfig,
   type ToolDef,
@@ -95,6 +96,7 @@ export interface GameData {
   errandById: Readonly<Record<string, CarryErrand>>;
   /** 좌판 흥정 자리 */
   stallById: Readonly<Record<string, HaggleStall>>;
+  termProductById: Readonly<Record<string, TermProduct>>;
   customerTypeById: Readonly<Record<string, CustomerType>>;
 }
 
@@ -220,6 +222,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const layerById = indexById(mining.layers, FILE_NAMES.mining, (i) => `layers[${i}].id`, issues);
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
+  const termProductById = indexById(
+    bank.term.products,
+    FILE_NAMES.bank,
+    (i) => `term.products[${i}].id`,
+    issues,
+  );
   const customerTypeById = indexById(
     haggle.customers,
     FILE_NAMES.haggle,
@@ -287,6 +295,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [mining.layers, 'mine', FILE_NAMES.mining, (i) => `layers[${i}].id`],
     [carry.errands, 'errand', FILE_NAMES.carry, (i) => `errands[${i}].id`],
     [haggle.stalls, 'stall', FILE_NAMES.haggle, (i) => `stalls[${i}].id`],
+    [bank.term.products, 'term', FILE_NAMES.bank, (i) => `term.products[${i}].id`],
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
@@ -314,6 +323,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...mining.layers.map((x) => [x.id, FILE_NAMES.mining] as [string, string]),
     ...carry.errands.map((x) => [x.id, FILE_NAMES.carry] as [string, string]),
     ...haggle.stalls.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
+    ...bank.term.products.map((x) => [x.id, FILE_NAMES.bank] as [string, string]),
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
@@ -422,6 +432,26 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const prev = tiers[i - 1];
     if (prev && prev.upTo !== null && tier.upTo !== null && tier.upTo <= prev.upTo) {
       push(FILE_NAMES.bank, `deposit.tiers[${i}].upTo`, '구간 upTo는 앞 구간보다 커야 합니다');
+    }
+  });
+
+  checkCondition(bank.term.unlock, FILE_NAMES.bank, 'term.unlock');
+  const topFreeRate = Math.max(...tiers.map((t) => t.dailyRate));
+  bank.term.products.forEach((p, i) => {
+    const prev = bank.term.products[i - 1];
+    if (prev && (p.days <= prev.days || p.dailyRate < prev.dailyRate)) {
+      push(
+        FILE_NAMES.bank,
+        `term.products[${i}]`,
+        '정기예금은 기간이 긴 순서로, 길수록 이율이 같거나 높아야 합니다',
+      );
+    }
+    if (p.dailyRate <= topFreeRate) {
+      push(
+        FILE_NAMES.bank,
+        `term.products[${i}].dailyRate`,
+        '정기예금 이율은 자유예금의 가장 높은 이율보다 높아야 합니다(묶어 둘 이유)',
+      );
     }
   });
 
@@ -833,6 +863,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       layerById,
       errandById,
       stallById,
+      termProductById,
       customerTypeById,
     },
   };
