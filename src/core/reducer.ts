@@ -12,7 +12,7 @@ import { depositCap, isBankUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
 import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
-import { addSalePressure, isSpoiled, quoteSale } from './market';
+import { addSalePressure, isSpoiled, MARKET_FROZEN_FLAG, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 
@@ -187,6 +187,30 @@ const handlers: HandlerTable = {
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;
     ctx.emit({ type: 'job/completed', jobId: active.jobId, zoneId: active.zoneId, items, hours });
+  },
+  'debug/grant': (draft, { money, items }, ctx) => {
+    const amount = money ?? 0;
+    if (!Number.isInteger(amount) || amount < 0) return ctx.reject('invalid-amount');
+    for (const { itemId, qty } of items ?? []) {
+      if (!ctx.data.itemById[itemId]) return ctx.reject('unknown-item');
+      if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
+    }
+    draft.player.money += amount;
+    for (const { itemId, qty } of items ?? []) addToInventory(draft.inventory, itemId, qty);
+    draft.meta.debugUsed = true;
+    ctx.emit({ type: 'debug/applied', action: 'debug/grant' });
+  },
+  'debug/market-freeze': (draft, { frozen }, ctx) => {
+    if (frozen) draft.flags[MARKET_FROZEN_FLAG] = true;
+    else delete draft.flags[MARKET_FROZEN_FLAG];
+    draft.meta.debugUsed = true;
+    ctx.emit({ type: 'debug/applied', action: 'debug/market-freeze' });
+  },
+  'debug/set-grade': (draft, { gradeId }, ctx) => {
+    if (!ctx.data.gradeById[gradeId]) return ctx.reject('unknown-grade');
+    draft.player.gradeId = gradeId;
+    draft.meta.debugUsed = true;
+    ctx.emit({ type: 'debug/applied', action: 'debug/set-grade' });
   },
   'job/cancel': (draft, _action, ctx) => {
     const active = draft.jobs.active;

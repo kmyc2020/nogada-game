@@ -27,7 +27,8 @@ export type RejectReason =
   | 'invalid-result'
   | 'already-owned'
   | 'max-grade'
-  | 'requirements-not-met';
+  | 'requirements-not-met'
+  | 'unknown-grade';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -54,6 +55,7 @@ export type GameEvent =
       hours: number;
     }
   | { type: 'job/cancelled'; jobId: string }
+  | { type: 'debug/applied'; action: string }
   | {
       type: 'market/sold';
       regionId: string;

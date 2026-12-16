@@ -159,6 +159,9 @@ function runScene<Result>(
     get finished() {
       return result !== null;
     },
+    get elapsedMs() {
+      return stepper.simTime;
+    },
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     finishNow: (value) => finish(value === undefined ? scene.currentResult() : value),

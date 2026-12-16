@@ -14,7 +14,16 @@ import type { GameState } from '../../core/state';
 import type { Condition, GameData } from '../../data';
 import { fishingMinigame } from '../../minigames/fishing';
 import { miningMinigame } from '../../minigames/mining';
+import {
+  appendPlayRecord,
+  fishingPerf,
+  makePlayRecord,
+  miningPerf,
+  type FishingPerf,
+  type MiningPerf,
+} from '../../store/playLog';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
+import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { formatMoney } from '../format';
@@ -79,7 +88,7 @@ export function noRoundLeft(s: GameState, d: GameData): boolean {
 
 /** 일터(첫 화면): 오늘 요약·잠자기, 노가다 고르기(낚시·광맥) → 한 판 → 결과 */
 export function WorkScreen() {
-  const { game, data } = useGameContext();
+  const { game, data, store } = useGameContext();
   const v = useGame((s, d) => {
     const rodId = s.tools.equipped[d.jobs.fishing.toolSlot];
     return {
@@ -133,12 +142,31 @@ export function WorkScreen() {
     play();
   };
 
-  const complete = (result: FishingResult | MiningResult, base: Omit<RoundSummary, 'items'>) => {
+  const complete = (
+    result: FishingResult | MiningResult,
+    base: Omit<RoundSummary, 'items'>,
+    record: { elapsedMs: number; perf: FishingPerf | MiningPerf },
+  ) => {
     setPlaying(null);
+    const before = game.getState();
     const events = game.dispatch({ type: 'job/complete', result });
     if (showRejection(events)) return;
     const done = events.find((e) => e.type === 'job/completed');
     if (done?.type !== 'job/completed') return;
+    appendPlayRecord(
+      store,
+      makePlayRecord({
+        before,
+        toolSlot: data.jobById[done.jobId]?.toolSlot,
+        jobId: done.jobId,
+        siteId: done.zoneId,
+        elapsedMs: record.elapsedMs,
+        perf: record.perf,
+        items: done.items,
+        at: Date.now(),
+        appVersion: buildInfo.version,
+      }),
+    );
     setSummary({
       ...base,
       items: done.items.map(({ itemId, qty }) => {
@@ -148,43 +176,53 @@ export function WorkScreen() {
     });
   };
 
-  const finishFishing = (r: FishingResult) =>
-    complete(r, {
-      nothing: t.resultNothing,
-      sell: t.resultSell,
-      itemText: t.resultItem,
-      details: [
-        { label: t.resultCasts, value: r.casts, testid: 'round-casts' },
-        {
-          label: t.resultFails,
-          value:
-            r.missed + r.broke + r.escaped === 0
-              ? 0
-              : t.resultFailDetail(r.missed, r.broke, r.escaped),
-        },
-      ],
-    });
+  const finishFishing = (r: FishingResult, { elapsedMs }: { elapsedMs: number }) =>
+    complete(
+      r,
+      {
+        nothing: t.resultNothing,
+        sell: t.resultSell,
+        itemText: t.resultItem,
+        details: [
+          { label: t.resultCasts, value: r.casts, testid: 'round-casts' },
+          {
+            label: t.resultFails,
+            value:
+              r.missed + r.broke + r.escaped === 0
+                ? 0
+                : t.resultFailDetail(r.missed, r.broke, r.escaped),
+          },
+        ],
+      },
+      { elapsedMs, perf: fishingPerf(r) },
+    );
 
-  const finishMining = (plan: MiningPlan) => (r: MiningResult) => {
-    const replay = replayMining(plan, r.hits);
-    const lost = replay.ok ? replay.replay.collected.length - replay.replay.kept.length : 0;
-    const used = replay.ok ? replay.replay.strokesUsed : r.hits.length;
-    complete(r, {
-      nothing: t.miningNothing,
-      sell: t.miningSell,
-      itemText: t.resultItemCount,
-      details: [
+  const finishMining =
+    (plan: MiningPlan) =>
+    (r: MiningResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayMining(plan, r.hits);
+      const lost = replay.ok ? replay.replay.collected.length - replay.replay.kept.length : 0;
+      const used = replay.ok ? replay.replay.strokesUsed : r.hits.length;
+      complete(
+        r,
         {
-          label: t.resultStrokes,
-          value: t.strokesValue(used, plan.strokes),
-          testid: 'round-strokes',
+          nothing: t.miningNothing,
+          sell: t.miningSell,
+          itemText: t.resultItemCount,
+          details: [
+            {
+              label: t.resultStrokes,
+              value: t.strokesValue(used, plan.strokes),
+              testid: 'round-strokes',
+            },
+            ...(replay.ok && replay.replay.rockfallAt !== null
+              ? [{ label: t.resultRockfall, value: t.rockfallLost(lost), testid: 'round-rockfall' }]
+              : []),
+          ],
         },
-        ...(replay.ok && replay.replay.rockfallAt !== null
-          ? [{ label: t.resultRockfall, value: t.rockfallLost(lost), testid: 'round-rockfall' }]
-          : []),
-      ],
-    });
-  };
+        { elapsedMs, perf: miningPerf(plan, r) },
+      );
+    };
 
   const free = !v.active && !playing;
 

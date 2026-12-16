@@ -12,7 +12,8 @@ interface Props<Plan, Result> {
   title: string;
   help: string;
   labels?: Readonly<Record<string, string>>;
-  onFinish(result: Result): void;
+  /** elapsedMs: 판이 흐른 시간(일시정지 제외) — 플레이 기록용 */
+  onFinish(result: Result, info: { elapsedMs: number }): void;
 }
 
 /**
@@ -39,7 +40,7 @@ export function MinigamePlayer<Plan, Result>(props: Props<Plan, Result>) {
     handle.onPauseChange(setPaused);
     handle.onFinish((result) => {
       setActiveMinigame(null);
-      onFinishRef.current(result);
+      onFinishRef.current(result, { elapsedMs: Math.round(handle.elapsedMs) });
     });
     setPaused(handle.paused);
     setActiveMinigame({

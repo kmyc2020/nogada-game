@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DayReport } from '../../core/state';
 import { DayReportDialog } from '../components/DayReportDialog';
+import { DebugPanel, isDebugMode } from '../components/DebugPanel';
 import { IntroDialog } from '../components/IntroDialog';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { useRoute, type Route } from '../router';
@@ -38,6 +39,7 @@ export function Shell({ storageOk, firstRun }: { storageOk: boolean; firstRun: b
     () => ({ openReport: setReport, openIntro: () => setIntro(true) }),
     [],
   );
+  const [debug] = useState(isDebugMode);
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
@@ -62,6 +64,7 @@ export function Shell({ storageOk, firstRun }: { storageOk: boolean; firstRun: b
       </div>
       {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
       {intro && <IntroDialog onClose={() => setIntro(false)} />}
+      {debug && <DebugPanel />}
     </UiContext.Provider>
   );
 }

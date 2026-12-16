@@ -87,6 +87,8 @@ export interface MinigameOptions {
 export interface MinigameHandle<Result> {
   readonly paused: boolean;
   readonly finished: boolean;
+  /** 판이 흐른 시간(ms, 일시정지 제외). 플레이 기록용 */
+  readonly elapsedMs: number;
   pause(): void;
   resume(): void;
   /** 판을 지금 끝낸다. result를 주면 그 성과로(테스트 훅), 없으면 지금까지의 성과로 */

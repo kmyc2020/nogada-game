@@ -8,6 +8,7 @@ import { createRng } from '../src/core/rng';
 import { createInitialState } from '../src/core/state';
 import { evaluate, quantile, runSim } from './evaluate';
 import { fishingResultFor, miningResultFor } from './model';
+import { playLogMarkdown, summarizePlayLog } from './playlog';
 import { runOne } from './run';
 import { profiles, targets } from './schema';
 
@@ -102,5 +103,83 @@ describe('목표치 판정', () => {
       rod.price *= 5;
     });
     expect(failedIds(pricey)).toContain('rod.payback.max');
+  });
+});
+
+describe('플레이 기록 요약', () => {
+  const base = {
+    v: 1,
+    at: 0,
+    appVersion: '0',
+    siteId: 's',
+    day: 1,
+    hour: 8,
+    gradeId: 'grade.g1',
+    toolId: null,
+    debug: false,
+    items: [],
+  };
+  it('노가다별로 시간·성공률을 묶는다', () => {
+    const [fishing, mining] = summarizePlayLog([
+      {
+        ...base,
+        jobId: 'job.fishing',
+        elapsedMs: 40_000,
+        perf: {
+          kind: 'fishing',
+          casts: 5,
+          caught: 3,
+          missed: 1,
+          broke: 1,
+          escaped: 0,
+          distances: [0.2, 0.4, 0.6],
+        },
+      },
+      {
+        ...base,
+        jobId: 'job.fishing',
+        elapsedMs: 60_000,
+        debug: true,
+        perf: {
+          kind: 'fishing',
+          casts: 5,
+          caught: 3,
+          missed: 1,
+          broke: 0,
+          escaped: 1,
+          distances: [0.4, 0.4, 0.4],
+        },
+      },
+      {
+        ...base,
+        jobId: 'job.mining',
+        elapsedMs: 70_000,
+        perf: {
+          kind: 'mining',
+          strokes: 20,
+          strokesUsed: 10,
+          oreCells: 8,
+          collected: 4,
+          kept: 2,
+          rockfall: true,
+        },
+      },
+    ]);
+    expect(fishing).toMatchObject({
+      jobId: 'job.fishing',
+      rounds: 2,
+      debugRounds: 1,
+      secondsMedian: 50,
+    });
+    expect(fishing!.fishing!.landRate).toBeCloseTo(0.75);
+    expect(fishing!.fishing!.missRate).toBeCloseTo(0.2);
+    expect(fishing!.fishing!.meanDistance).toBeCloseTo(0.4);
+    expect(mining!.mining).toEqual({
+      collectRate: 0.5,
+      rockfallRate: 1,
+      strokesUsedRate: 0.5,
+      keptPerRound: 2,
+    });
+    expect(playLogMarkdown([fishing!, mining!], profiles)).toContain('끌어올린 비율: 75%');
   });
 });

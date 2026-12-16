@@ -20,7 +20,8 @@
     "check": "npm run typecheck && npm run format:check && npm run validate:data && npm run test && npm run sim:quick && npm run build",
     "validate:data": "tsx scripts/validate-data.ts",
     "sim": "tsx sim/cli.ts",
-    "sim:quick": "tsx sim/cli.ts --quick"
+    "sim:quick": "tsx sim/cli.ts --quick",
+    "playlog": "tsx sim/playlog-cli.ts"
   },
   "dependencies": {
     "fflate": "^0.8.4",

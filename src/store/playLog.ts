@@ -1,0 +1,176 @@
+/**
+ * 플레이 기록: 판마다 걸린 시간과 성과를 이 기기에만 남긴다(PLAN M1-17).
+ * 시뮬레이터 성과 모델(sim/profiles.json)을 실제 플레이에 맞춰 보정하는 데 쓴다.
+ * 저장과 별개이며 내보내기 파일에 들어가지 않는다. 서버로 보내지 않는다.
+ */
+import type { FishingResult } from '../core/jobs/fishing';
+import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
+import type { GameState } from '../core/state';
+import { KEY_PREFIX, type KeyValueStore } from './storage';
+
+export const PLAY_LOG_KEY = `${KEY_PREFIX}playlog`;
+/** 기록 개수 상한(오래된 것부터 지운다) */
+export const PLAY_LOG_LIMIT = 500;
+export const PLAY_LOG_VERSION = 1;
+
+export interface FishingPerf {
+  kind: 'fishing';
+  casts: number;
+  caught: number;
+  missed: number;
+  broke: number;
+  escaped: number;
+  /** 잡은 고기마다 던진 거리(0~1, 소수 둘째 자리) */
+  distances: number[];
+}
+
+export interface MiningPerf {
+  kind: 'mining';
+  strokes: number;
+  strokesUsed: number;
+  /** 판에 묻힌 광석 칸 수 */
+  oreCells: number;
+  collected: number;
+  kept: number;
+  rockfall: boolean;
+}
+
+export interface PlayRecord {
+  v: number;
+  /** 실제 시각(ms) */
+  at: number;
+  appVersion: string;
+  jobId: string;
+  siteId: string;
+  day: number;
+  hour: number;
+  gradeId: string;
+  /** 장착 도구(낚싯대 등). 도구가 없는 노가다는 null */
+  toolId: string | null;
+  /** 판이 흐른 시간(ms, 일시정지 제외) */
+  elapsedMs: number;
+  /** 디버그 기능을 쓴 저장에서 한 판인지 */
+  debug: boolean;
+  perf: FishingPerf | MiningPerf;
+  items: { itemId: string; qty: number }[];
+}
+
+export function fishingPerf(r: FishingResult): FishingPerf {
+  return {
+    kind: 'fishing',
+    casts: r.casts,
+    caught: r.catches.length,
+    missed: r.missed,
+    broke: r.broke,
+    escaped: r.escaped,
+    distances: r.catches.map((c) => Math.round(c.distance * 100) / 100),
+  };
+}
+
+export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
+  const oreCells = plan.cells.filter((c) => c.ore !== null).length;
+  const replay = replayMining(plan, r.hits);
+  if (!replay.ok) {
+    return {
+      kind: 'mining',
+      strokes: plan.strokes,
+      strokesUsed: r.hits.length,
+      oreCells,
+      collected: 0,
+      kept: 0,
+      rockfall: false,
+    };
+  }
+  const { strokesUsed, collected, kept, rockfallAt } = replay.replay;
+  return {
+    kind: 'mining',
+    strokes: plan.strokes,
+    strokesUsed,
+    oreCells,
+    collected: collected.length,
+    kept: kept.length,
+    rockfall: rockfallAt !== null,
+  };
+}
+
+/**
+ * 판을 시작하기 직전 상태(before)로 기록 한 줄을 만든다.
+ * 판이 끝나면 시각이 지나므로 날짜·시각·등급은 시작 때 것을 쓴다.
+ */
+export function makePlayRecord(input: {
+  before: GameState;
+  toolSlot: string | undefined;
+  jobId: string;
+  siteId: string;
+  elapsedMs: number;
+  perf: FishingPerf | MiningPerf;
+  items: { itemId: string; qty: number }[];
+  at: number;
+  appVersion: string;
+}): PlayRecord {
+  const { before } = input;
+  return {
+    v: PLAY_LOG_VERSION,
+    at: input.at,
+    appVersion: input.appVersion,
+    jobId: input.jobId,
+    siteId: input.siteId,
+    day: before.clock.day,
+    hour: before.clock.hour,
+    gradeId: before.player.gradeId,
+    toolId: input.toolSlot ? (before.tools.equipped[input.toolSlot] ?? null) : null,
+    elapsedMs: Math.max(0, Math.round(input.elapsedMs)),
+    debug: before.meta.debugUsed,
+    perf: input.perf,
+    items: input.items.map(({ itemId, qty }) => ({ itemId, qty })),
+  };
+}
+
+function isRecord(x: unknown): x is PlayRecord {
+  if (typeof x !== 'object' || x === null) return false;
+  const r = x as Partial<PlayRecord>;
+  return (
+    typeof r.jobId === 'string' &&
+    typeof r.elapsedMs === 'number' &&
+    typeof r.perf === 'object' &&
+    r.perf !== null
+  );
+}
+
+/** 저장된 기록을 읽는다. 깨진 항목은 건너뛴다 */
+export function readPlayLog(store: KeyValueStore): PlayRecord[] {
+  try {
+    const raw = JSON.parse(store.getItem(PLAY_LOG_KEY) ?? '[]') as unknown;
+    return Array.isArray(raw) ? raw.filter(isRecord) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 한 줄 덧붙인다. 상한을 넘으면 오래된 것부터 버린다. 저장 실패는 무시한다(게임 진행에 영향 없음) */
+export function appendPlayRecord(store: KeyValueStore, record: PlayRecord): number {
+  const log = [...readPlayLog(store), record].slice(-PLAY_LOG_LIMIT);
+  try {
+    store.setItem(PLAY_LOG_KEY, JSON.stringify(log));
+  } catch {
+    // 용량 초과 등: 기록은 부가 기능이라 조용히 넘어간다
+  }
+  return log.length;
+}
+
+export function clearPlayLog(store: KeyValueStore): void {
+  try {
+    store.removeItem(PLAY_LOG_KEY);
+  } catch {
+    // 무시
+  }
+}
+
+/** 내보내기 파일 내용(JSON) */
+export function playLogJson(records: readonly PlayRecord[], appVersion: string): string {
+  return JSON.stringify(
+    { kind: 'nogada-game/playlog', version: PLAY_LOG_VERSION, appVersion, records },
+    null,
+    1,
+  );
+}

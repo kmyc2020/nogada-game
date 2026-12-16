@@ -3,6 +3,7 @@ import { buildInfo, formatBuildInfo } from '../buildInfo';
 import { hrefOf, type Route } from '../router';
 import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
+import { PlayLogSection } from './PlayLogSection';
 import { SaveMenu } from './SaveMenu';
 
 export function ScreenFrame({ route, children }: { route: Route; children?: ComponentChildren }) {
@@ -27,6 +28,7 @@ export function MoreScreen() {
     <ScreenFrame route="more">
       <SaveMenu now={() => Date.now()} />
       <IntroAgain />
+      <PlayLogSection />
       <section class="card stack">
         <h2 class="card__title">{text.lab.linkTitle}</h2>
         <p class="muted">{text.lab.linkHelp}</p>

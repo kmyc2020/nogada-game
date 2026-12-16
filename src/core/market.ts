@@ -218,6 +218,9 @@ export function initMarket(
  * 7. 시세 갱신: 판매 압력 회복 → 평균 회귀 무작위 변동 → 다음 날 시세 기록.
  * 난수는 (시드, 날짜, 지역, 물건)으로만 정해져 플레이어 행동과 무관하다.
  */
+/** 디버그 '시세 고정' 깃발(state.flags). 켜져 있으면 정산 때 시세 변동(X)을 멈춘다 */
+export const MARKET_FROZEN_FLAG = 'debug.marketFrozen';
+
 export const marketStep: SettleStep = {
   order: 7,
   name: '시세',
@@ -232,7 +235,7 @@ export const marketStep: SettleStep = {
         const category = data.market.categories[item.category];
         cell.pressure *= keepPressure;
         if (cell.pressure < 1e-6) cell.pressure = 0;
-        if (category) {
+        if (category && !draft.flags[MARKET_FROZEN_FLAG]) {
           const eps = rng('market', `${region.id}|${item.id}`).normal();
           cell.x = clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps);
         }

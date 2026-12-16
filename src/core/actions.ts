@@ -22,6 +22,13 @@ export type Action =
   /** 진행 중인 판을 성과로 끝낸다: 검증 → 보상 → 시간 소모 */
   | { type: 'job/complete'; result: JobResult }
   /** 진행 중인 판을 없던 일로 한다(새로고침 등으로 끊긴 판). 시간을 쓰지 않고, 다시 시작하면 같은 판이 나온다 */
-  | { type: 'job/cancel' };
+  | { type: 'job/cancel' }
+  // ── 디버그(?debug=1). 쓰면 meta.debugUsed가 켜진다(기록·통계 구분용) ──
+  /** 돈·물건을 준다(물건은 오늘 얻은 것으로) */
+  | { type: 'debug/grant'; money?: number; items?: { itemId: string; qty: number }[] }
+  /** 시세 변동을 멈추거나 다시 움직이게 한다(판매 포화 회복은 그대로) */
+  | { type: 'debug/market-freeze'; frozen: boolean }
+  /** 등급을 바로 바꾼다(심사·심사비 없이) */
+  | { type: 'debug/set-grade'; gradeId: string };
 
 export type ActionType = Action['type'];

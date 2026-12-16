@@ -23,6 +23,7 @@ const reject: Record<RejectReason, string> = {
   'already-owned': '이미 가지고 있는 도구입니다.',
   'max-grade': '이미 가장 높은 등급입니다.',
   'requirements-not-met': '아직 심사 조건을 채우지 못했습니다.',
+  'unknown-grade': '없는 등급입니다.',
 };
 
 export const text = {
@@ -494,5 +495,40 @@ export const text = {
     newGameConfirm: '정말 처음부터 시작할까요?',
     confirm: '네, 시작합니다',
     started: '새 게임을 시작했습니다.',
+  },
+  playLog: {
+    title: '플레이 기록',
+    help: '판마다 걸린 시간과 성과를 이 기기에만 남깁니다(최근 500판). 밸런스 조정에 쓰도록 파일로 내보낼 수 있습니다. 저장 파일에는 들어가지 않고 어디로도 보내지 않습니다.',
+    count: (n: number) => `기록 ${n}판`,
+    exportButton: '기록 내보내기',
+    clear: '기록 지우기',
+    clearConfirm: '플레이 기록을 모두 지울까요? 게임 진행에는 영향이 없습니다.',
+    confirm: '네, 지웁니다',
+    cancel: '취소',
+    exported: '기록 파일을 만들었습니다.',
+    cleared: '기록을 지웠습니다.',
+    empty: '아직 기록이 없습니다. 노가다를 한 판 하면 남습니다.',
+  },
+
+  debug: {
+    open: '디버그',
+    title: '디버그 패널',
+    warning: '시험용 기능입니다. 쓰면 이 저장에 디버그 사용 표시가 남습니다.',
+    used: '이 저장은 디버그 기능을 쓴 적이 있습니다.',
+    money: '돈 주기',
+    giveMoney: (amount: string) => `+${amount}`,
+    item: '물건 주기',
+    itemLabel: '물건',
+    qtyLabel: '수량',
+    giveItem: '주기',
+    days: '날 넘기기',
+    skipDays: (n: number) => `${n}일 자기`,
+    market: '시세',
+    freeze: '시세 변동 멈추기',
+    grade: '등급 바꾸기',
+    gradeLabel: '등급',
+    setGrade: '바꾸기',
+    close: '닫기',
+    done: '적용했습니다.',
   },
 } as const;
