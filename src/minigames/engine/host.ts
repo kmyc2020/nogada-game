@@ -115,6 +115,7 @@ function runScene<Result>(
     input.pointerUp(e.pointerId, p.x, p.y, e.timeStamp);
   };
   const onPointerCancel = (e: PointerEvent) => input.pointerCancel(e.pointerId, e.timeStamp);
+  const onPointerLeave = (e: PointerEvent) => input.pointerLeave(e.pointerId);
   const onKeyDown = (e: KeyboardEvent) => {
     const key = mapKey(e.key);
     if (!key || !accepts() || isFormTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -137,6 +138,7 @@ function runScene<Result>(
   host.addEventListener('pointerup', onPointerUp);
   host.addEventListener('pointercancel', onPointerCancel);
   host.addEventListener('lostpointercapture', onPointerCancel);
+  host.addEventListener('pointerleave', onPointerLeave);
   host.addEventListener('contextmenu', preventMenu);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
@@ -175,6 +177,7 @@ function runScene<Result>(
       host.removeEventListener('pointerup', onPointerUp);
       host.removeEventListener('pointercancel', onPointerCancel);
       host.removeEventListener('lostpointercapture', onPointerCancel);
+      host.removeEventListener('pointerleave', onPointerLeave);
       host.removeEventListener('contextmenu', preventMenu);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

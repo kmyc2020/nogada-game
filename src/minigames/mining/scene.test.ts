@@ -32,7 +32,7 @@ function center(i: number) {
 }
 
 function frame(events: InputEvent[]): InputFrame {
-  return { events, isDown: false, heldMs: 0, x: 180, y: 320, dragDx: 0, axis: 0 };
+  return { events, isDown: false, heldMs: 0, x: 180, y: 320, dragDx: 0, moveDx: 0, axis: 0 };
 }
 
 /** 장면을 만들고, 간격마다 이벤트 묶음을 넣는 도우미 */

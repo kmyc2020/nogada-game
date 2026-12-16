@@ -38,6 +38,12 @@ export interface InputFrame {
   readonly y: number;
   /** 이번 간격 동안 누른 채 좌우로 끈 거리(논리 px, 오른쪽 +) */
   readonly dragDx: number;
+  /**
+   * 이번 간격 동안 포인터가 좌우로 움직인 거리(논리 px, 오른쪽 +).
+   * 끌기(dragDx)에 더해 버튼을 누르지 않고 움직인 마우스도 들어간다 — 마우스는 그냥 움직이고,
+   * 터치는 화면 아무 곳에서나 끄는 상대 이동(PLAN M2-01). 포인터가 판 밖으로 나갔다 들어오면 그 사이는 세지 않는다
+   */
+  readonly moveDx: number;
   /** 키보드 좌우 방향(←: -1, →: +1) */
   readonly axis: -1 | 0 | 1;
 }

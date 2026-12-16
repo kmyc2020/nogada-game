@@ -46,6 +46,7 @@ function play(plan: FishingPlan, bot: Bot): FishingResult {
       x: 180,
       y: 320,
       dragDx: 0,
+      moveDx: 0,
       axis: 0,
     };
     scene.update(STEP, frame, t);

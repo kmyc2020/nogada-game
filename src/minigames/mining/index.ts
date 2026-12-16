@@ -19,6 +19,7 @@ import {
   type MiningReplay,
   type MiningResult,
 } from '../../core/jobs/mining';
+import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -35,18 +36,9 @@ const BOARD_SIDE = 12;
 const GAP = 3;
 const BUTTON_H = 52;
 
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+export type { Rect } from '../engine/grid';
 
-export interface MiningLayout {
-  x0: number;
-  y0: number;
-  cell: number;
-  gap: number;
+export interface MiningLayout extends Grid {
   markButton: Rect;
   quitButton: Rect;
 }
@@ -61,6 +53,8 @@ export function miningLayout(size: number, width = 360): MiningLayout {
   return {
     x0,
     y0: BOARD_TOP,
+    cols: size,
+    rows: size,
     cell,
     gap: GAP,
     markButton: { x: x0, y: buttonsY, w: half, h: BUTTON_H },
@@ -157,19 +151,8 @@ export function createMiningScene(
     else marks.add(i);
   };
 
-  const cellAt = (x: number, y: number): number | null => {
-    const step = layout.cell + layout.gap;
-    const cx = Math.floor((x - layout.x0) / step);
-    const cy = Math.floor((y - layout.y0) / step);
-    if (cx < 0 || cy < 0 || cx >= size || cy >= size) return null;
-    // 칸 사이 틈은 무시
-    if (x - layout.x0 - cx * step > layout.cell || y - layout.y0 - cy * step > layout.cell)
-      return null;
-    return cy * size + cx;
-  };
-
-  const inside = (r: Rect, x: number, y: number) =>
-    x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  const cellAt = (x: number, y: number): number | null => gridCellAt(layout, x, y);
+  const inside = inRect;
 
   const quit = (at: number) => {
     if (overAt !== null) return;
@@ -181,12 +164,6 @@ export function createMiningScene(
       quitUntil = at + QUIT_CONFIRM_MS;
       say('quitConfirm', at);
     }
-  };
-
-  const moveCursor = (dx: number, dy: number) => {
-    const x = Math.min(size - 1, Math.max(0, (cursor % size) + dx));
-    const y = Math.min(size - 1, Math.max(0, Math.floor(cursor / size) + dy));
-    cursor = y * size + x;
   };
 
   const onEvent = (e: InputEvent) => {
@@ -223,10 +200,7 @@ export function createMiningScene(
       case 'command':
         keyboardUsed = true;
         if (e.command === 'mark') toggleMark(cursor);
-        else if (e.command === 'up') moveCursor(0, -1);
-        else if (e.command === 'down') moveCursor(0, 1);
-        else if (e.command === 'left') moveCursor(-1, 0);
-        else moveCursor(1, 0);
+        else cursor = stepCursor(layout, cursor, e.command);
         return;
       default:
         return;

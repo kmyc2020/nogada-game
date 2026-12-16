@@ -119,6 +119,43 @@ describe('입력 추적', () => {
     expect([f.x, f.y]).toEqual([50, 60]);
   });
 
+  it('moveDx: 누르지 않은 마우스 움직임과 끌기를 모두 센다(판에 들어온 첫 움직임은 위치만)', () => {
+    const input = new InputTracker();
+    input.pointerMove(1, 50, 60, 10); // 판에 막 들어옴: 변위 없음
+    input.pointerMove(1, 80, 60, 12);
+    input.pointerMove(1, 70, 60, 14);
+    let f = drain(input, 20);
+    expect(f.moveDx).toBe(20);
+    expect(f.dragDx).toBe(0);
+    input.pointerDown(1, 70, 60, 30);
+    input.pointerMove(1, 100, 60, 32);
+    f = drain(input, 40);
+    expect(f.moveDx).toBe(30);
+    expect(f.dragDx).toBe(30);
+    input.pointerUp(1, 100, 60, 50);
+    // 판 밖으로 나갔다 다른 곳으로 들어오면 그 사이 거리는 세지 않는다
+    input.pointerLeave(1);
+    input.pointerMove(1, 300, 60, 60);
+    input.pointerMove(1, 290, 60, 62);
+    f = drain(input, 70);
+    expect(f.moveDx).toBe(-10);
+  });
+
+  it('moveDx: 터치는 누를 때 위치로 뛰는 거리를 세지 않는다', () => {
+    const input = new InputTracker();
+    input.pointerDown(2, 100, 300, 0);
+    input.pointerMove(2, 110, 300, 5);
+    input.pointerUp(2, 110, 300, 10);
+    input.pointerDown(3, 250, 300, 20); // 다른 곳을 새로 누름
+    input.pointerMove(2 + 1, 240, 300, 25);
+    const f = drain(input, 30);
+    expect(f.moveDx).toBe(0); // +10 − 10
+    // 일시정지(reset) 뒤 첫 움직임도 위치만
+    input.reset();
+    input.pointerMove(9, 10, 10, 40);
+    expect(drain(input, 50).moveDx).toBe(0);
+  });
+
   it('pointercancel은 취소된 뗌이 되어 눌린 채 멈추지 않는다', () => {
     const input = new InputTracker();
     input.pointerDown(1, 0, 0, 0);

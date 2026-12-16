@@ -72,7 +72,7 @@ type Queued =
   | { kind: 'longpress'; t: number; x: number; y: number; byKey: boolean }
   | { kind: 'secondary'; t: number; x: number; y: number }
   | { kind: 'command'; t: number; x: number; y: number; command: Command }
-  | { kind: 'move'; t: number; x: number; y: number; dx: number };
+  | { kind: 'move'; t: number; x: number; y: number; dx: number; moveDx: number };
 
 type Source = { type: 'pointer'; id: number } | { type: 'key' };
 
@@ -99,6 +99,8 @@ export class InputTracker {
    * (실제로는 이미 뗐어도 뗀 시각 전 간격에서는 누르고 있는 것으로).
    */
   private frame = { down: false, downAt: 0, x: 0, y: 0 };
+  /** 마지막 위치가 실제 포인터 위치인지(판 밖으로 나갔다 오면 false → 다음 움직임은 변위 없이 위치만) */
+  private tracked = false;
 
   constructor(readonly config: InputConfig = DEFAULT_INPUT_CONFIG) {
     this.x = config.centerX;
@@ -114,6 +116,7 @@ export class InputTracker {
     if (this.hold) return false;
     this.x = x;
     this.y = y;
+    this.tracked = true;
     this.startHold({ type: 'pointer', id }, t, x, y);
     return true;
   }
@@ -128,9 +131,11 @@ export class InputTracker {
   pointerMove(id: number, x: number, y: number, t: number): void {
     const hold = this.hold;
     if (hold && !isPointer(hold.source, id)) return;
-    if (x === this.x && y === this.y) return;
-    // 누르지 않은 채 움직이는 마우스도 위치는 따라간다(변위는 누른 채일 때만)
-    this.queue.push({ kind: 'move', t, x, y, dx: hold ? x - this.x : 0 });
+    if (x === this.x && y === this.y && this.tracked) return;
+    // 누르지 않은 채 움직이는 마우스도 위치는 따라간다(끌기 변위는 누른 채일 때만)
+    const moveDx = this.tracked ? x - this.x : 0;
+    this.queue.push({ kind: 'move', t, x, y, dx: hold ? moveDx : 0, moveDx });
+    this.tracked = true;
     if (hold) {
       hold.maxDist = Math.max(hold.maxDist, Math.hypot(x - hold.startX, y - hold.startY));
     }
@@ -142,6 +147,12 @@ export class InputTracker {
     if (!this.hold || !isPointer(this.hold.source, id)) return;
     this.pointerMove(id, x, y, t);
     this.endHold(t, false);
+  }
+
+  /** 포인터가 판 밖으로 나갔다(누르고 있지 않을 때). 다시 들어온 첫 움직임은 변위로 세지 않는다 */
+  pointerLeave(id: number): void {
+    if (this.hold && isPointer(this.hold.source, id)) return;
+    this.tracked = false;
   }
 
   pointerCancel(id: number, t: number): void {
@@ -188,6 +199,7 @@ export class InputTracker {
     this.left = false;
     this.right = false;
     this.frame.down = false;
+    this.tracked = false;
   }
 
   // ── 간격마다 꺼내기 ────────────────────────────────
@@ -205,11 +217,13 @@ export class InputTracker {
     const events: InputEvent[] = [];
     const frame = this.frame;
     let dragDx = 0;
+    let moveDx = 0;
     for (const q of taken) {
       frame.x = q.x;
       frame.y = q.y;
       if (q.kind === 'move') {
         dragDx += q.dx;
+        moveDx += q.moveDx;
         continue;
       }
       if (q.kind === 'press') {
@@ -241,6 +255,7 @@ export class InputTracker {
       x: frame.x,
       y: frame.y,
       dragDx,
+      moveDx,
       axis,
     };
   }
