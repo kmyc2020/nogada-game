@@ -33,6 +33,10 @@ export function AssetsScreen() {
       mined: sumStats(s.stats, 'mined.'),
       marketIncome: s.stats['income.market'] ?? 0,
       interest: s.stats['income.interest'] ?? 0,
+      questsDone: s.stats['quests.completed'] ?? 0,
+      questsFailed: s.stats['quests.failed'] ?? 0,
+      questIncome: s.stats['income.quests'] ?? 0,
+      reputation: s.player.reputation,
     }),
     jsonEqual,
   );
@@ -96,6 +100,12 @@ export function AssetsScreen() {
           <dd>{formatMoney(v.marketIncome)}</dd>
           <dt>{t.interest}</dt>
           <dd>{formatMoney(v.interest)}</dd>
+          <dt>{t.quests}</dt>
+          <dd data-testid="stat-quests">{t.questsValue(v.questsDone, v.questsFailed)}</dd>
+          <dt>{t.questIncome}</dt>
+          <dd>{formatMoney(v.questIncome)}</dd>
+          <dt>{t.reputation}</dt>
+          <dd data-testid="stat-reputation">{v.reputation}</dd>
         </dl>
       </section>
     </ScreenFrame>

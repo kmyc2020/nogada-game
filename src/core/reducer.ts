@@ -24,12 +24,7 @@ import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
-import {
-  changeReputation,
-  failQuest,
-  isQuestBoardUnlocked,
-  questBoard,
-} from './quests';
+import { changeReputation, failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 
 export interface ReduceResult {
   state: GameState;

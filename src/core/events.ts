@@ -56,7 +56,13 @@ export type GameEvent =
   | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }
   | { type: 'bank/term-cancelled'; termId: number; amount: number }
   | { type: 'quest/accepted'; questId: number; templateId: string; dueDay: number }
-  | { type: 'quest/delivered'; questId: number; templateId: string; reward: number; reputation: number }
+  | {
+      type: 'quest/delivered';
+      questId: number;
+      templateId: string;
+      reward: number;
+      reputation: number;
+    }
   | { type: 'quest/abandoned'; questId: number; templateId: string; reputation: number }
   | { type: 'job/started'; jobId: string; zoneId: string }
   | {

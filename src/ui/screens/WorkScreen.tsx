@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { canDeliver, deliverableQuests } from '../../core/quests';
 import type { GameEvent } from '../../core/events';
 import {
   carryPayPerBox,
@@ -933,6 +934,9 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
       spoilSoon: spoilingTomorrow(s, d),
       promotable: promotionBlock(s, d) === null,
       noRound: noRoundLeft(s, d),
+      questReady: deliverableQuests(s, d).length,
+      questDue: s.quests.active.filter((q) => q.dueDay <= s.clock.day && !canDeliver(s, d, q))
+        .length,
     };
   }, jsonEqual);
   const { dayStartHour, dayEndHour } = data.game.calendar;
@@ -966,7 +970,11 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
         <dt>{tt.spent}</dt>
         <dd>{formatMoney(v.spent)}</dd>
       </dl>
-      {(v.spoilSoon > 0 || v.sellable > 0 || v.promotable) && (
+      {(v.spoilSoon > 0 ||
+        v.sellable > 0 ||
+        v.promotable ||
+        v.questReady > 0 ||
+        v.questDue > 0) && (
         <ul class="today__hints" data-testid="today-hints">
           {v.spoilSoon > 0 && (
             <li>
@@ -976,6 +984,16 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
           {v.spoilSoon === 0 && v.sellable > 0 && (
             <li>
               <a href={hrefOf('market')}>{tt.hintSell(v.sellable)}</a>
+            </li>
+          )}
+          {v.questReady > 0 && (
+            <li>
+              <a href={hrefOf('town')}>{tt.hintQuestReady(v.questReady)}</a>
+            </li>
+          )}
+          {v.questDue > 0 && (
+            <li>
+              <a href={hrefOf('town')}>{tt.hintQuestDue(v.questDue)}</a>
             </li>
           )}
           {v.promotable && (

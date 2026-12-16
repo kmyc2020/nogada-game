@@ -66,6 +66,20 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </ul>
       )}
 
+      {report.questsFailed.length > 0 && (
+        <ul class="plain-list notice notice--warn" data-testid="report-quests-failed">
+          {report.questsFailed.map((f, i) => {
+            const tpl = data.questTemplateById[f.templateId];
+            const client = tpl ? (data.questClientById[tpl.client]?.name ?? tpl.client) : '';
+            return (
+              <li key={i}>
+                {t.questFailed(client, data.itemById[f.itemId]?.name ?? f.itemId, f.qty)}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       {report.spoiled.length > 0 && (
         <p class="notice notice--warn" data-testid="report-spoiled">
           {t.spoiled}:{' '}

@@ -198,6 +198,8 @@ export const text = {
     dayOver: '오늘은 해가 졌습니다. 잠자고 내일 이어 하세요.',
     hintSell: (n: number) => `팔 수 있는 물건 ${n}개가 있습니다 → 장터`,
     hintPromote: '등급 심사를 받을 수 있습니다 → 마을',
+    hintQuestReady: (n: number) => `납품할 수 있는 의뢰 ${n}건 → 마을`,
+    hintQuestDue: (n: number) => `오늘 밤이 기한인 의뢰 ${n}건이 남았습니다 → 마을`,
     hintSpoil: (n: number) => `내일이면 상하는 물건 ${n}개 → 오늘 파세요`,
     sleepHelp: (hour: number) =>
       `잠자면 하루를 정산하고 다음 날 아침 ${hour}시로 넘어갑니다. 남은 시간은 사라집니다.`,
@@ -235,6 +237,8 @@ export const text = {
     earned: '번 돈',
     spent: '쓴 돈',
     interest: '예금 이자',
+    questFailed: (client: string, item: string, qty: number) =>
+      `${client}의 ${item} ${qty}개 의뢰를 기한 안에 못 해 평판이 내려갔습니다.`,
     termMatured: (name: string, money: string, interest: string) =>
       `${name} 만기: 원금 ${money}과 이자 ${interest}을 현금으로 받았습니다.`,
     net: '하루 손익',
@@ -392,6 +396,34 @@ export const text = {
     termCancelConfirm: '이자 없이 해지',
     termCancelKeep: '그대로 두기',
     termCancelled: (money: string) => `${money}을 돌려받았습니다. 이자는 없습니다.`,
+    questTitle: '의뢰 게시판',
+    questLocked: '아직 의뢰를 맡을 수 없습니다.',
+    questIntro:
+      '기한 안에 물건을 가져다주면 장터보다 높은 보수를 현금으로 받고 평판이 오릅니다. 기한을 넘기거나 포기하면 벌금은 없지만 평판이 내려갑니다. 맡고 납품하는 데는 시간이 들지 않습니다.',
+    reputation: (n: number) => `평판 ${n}`,
+    questBoardTitle: '오늘 붙은 의뢰',
+    questNoOffers: '오늘 남은 의뢰가 없습니다. 내일 새 의뢰가 붙습니다.',
+    questOffer: (item: string, qty: number) => `${item} ${qty}개`,
+    questTerms: (days: number, dueDay: number, reward: string) =>
+      `${days}일 안에(${dueDay}일째 밤까지) · 보수 ${reward}`,
+    questVsMarket: (percent: number) =>
+      percent >= 0 ? `지금 장터 값보다 약 ${percent}% 더` : `지금 장터 값보다 약 ${-percent}% 덜`,
+    questAccept: '맡기',
+    questAccepted: (client: string, day: number) =>
+      `${client}의 의뢰를 맡았습니다. ${day}일째 밤까지 가져다주세요.`,
+    questActiveTitle: (n: number, max: number) => `맡은 의뢰 (${n}/${max})`,
+    questNone: '맡은 의뢰가 없습니다.',
+    questFull: '맡을 수 있는 의뢰를 다 채웠습니다. 하나를 끝내면 더 맡을 수 있습니다.',
+    questHave: (have: number, need: number) => `가진 것 ${have} / ${need}개`,
+    questDue: (dueDay: number, left: number) =>
+      left === 0 ? '오늘 밤까지' : `${dueDay}일째 밤까지(${left}일 남음)`,
+    questDeliver: (reward: string) => `납품하고 ${reward} 받기`,
+    questDelivered: (reward: string, reputation: number) =>
+      `납품했습니다. ${reward}을 받았고 평판이 ${reputation}이 되었습니다.`,
+    questAbandon: '포기',
+    questAbandonConfirm: '평판을 잃고 포기',
+    questKeep: '계속 하기',
+    questAbandoned: (reputation: number) => `의뢰를 포기했습니다. 평판 ${reputation}`,
   },
 
   assets: {
@@ -413,6 +445,10 @@ export const text = {
     mined: '캔 광석',
     marketIncome: '장터 판매 수입',
     interest: '받은 이자',
+    quests: '의뢰',
+    questsValue: (done: number, failed: number) => `완료 ${done}건 · 실패 ${failed}건`,
+    questIncome: '의뢰 보수',
+    reputation: '평판',
   },
 
   market: {

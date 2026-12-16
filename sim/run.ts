@@ -6,6 +6,7 @@ import { isJobClosedByWeather } from '../src/core/world';
 import type { GameData } from '../src/data';
 import type { Action } from '../src/core/actions';
 import { depositRoom, isTermUnlocked } from '../src/core/bank';
+import { canDeliver, deliverableQty, openOffers } from '../src/core/quests';
 import type { GameEvent } from '../src/core/events';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
@@ -48,6 +49,10 @@ export interface RunRecord {
   /** 노가다 품삯으로 바로 받은 돈(짐 나르기 등) */
   incomeWage: number;
   incomeInterest: number;
+  /** 의뢰 보수와 완료·실패 건수(M2-08) */
+  incomeQuests: number;
+  questsDone: number;
+  questsFailed: number;
   /** 노가다 ID → 판 수 */
   rounds: Record<string, number>;
   /** 노가다 ID → 판 산출의 기준가 합 */
@@ -89,6 +94,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeMarket: 0,
     incomeWage: 0,
     incomeInterest: 0,
+    incomeQuests: 0,
+    questsDone: 0,
+    questsFailed: 0,
     rounds: {},
     roundValue: {},
     realSeconds: 0,
@@ -146,6 +154,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     );
   };
 
+  /** 맡은 의뢰에 모자란 수량과 그 보수 단가(가장 비싼 의뢰 기준) */
+  const questShortfall = (itemId: string): { qty: number; unit: number } => {
+    const quests = state.quests.active.filter((q) => q.itemId === itemId);
+    if (quests.length === 0) return { qty: 0, unit: 0 };
+    const need = quests.reduce((n, q) => n + q.qty, 0) - deliverableQty(state, data, itemId);
+    return { qty: Math.max(0, need), unit: Math.max(...quests.map((q) => q.reward / q.qty)) };
+  };
   const siteValuePerHour = (site: Site): number => {
     const ema = yieldEma.get(site.siteId);
     if (!ema) {
@@ -157,7 +172,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       return Infinity; // 안 해 본 자리는 먼저 해 본다
     }
     let v = 0;
-    for (const [itemId, qty] of ema) v += qty * unitValue(itemId, qty);
+    for (const [itemId, qty] of ema) {
+      // 맡은 의뢰에 아직 모자란 몫은 의뢰 보수 단가로 친다(의뢰를 채우러 그 자리로 간다)
+      const need = questShortfall(itemId);
+      const forQuest = Math.min(qty, need.qty);
+      v += forQuest * need.unit + (qty - forQuest) * unitValue(itemId, qty - forQuest);
+    }
     return v / site.hours;
   };
 
@@ -216,18 +236,27 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 균형형: 상하는 물건은 다 팔고, 썩지 않는 물건은 값이 많이 떨어지기 전까지만 판다 */
   const sellBalanced = () => {
     const holdRatio = isMarketDayToday() ? HOLD_RATIO_MARKET_DAY : HOLD_RATIO;
-    for (const lot of [...state.inventory]) {
+    // 맡은 의뢰에 쓸 몫은 남긴다(새것부터 남기도록 새 묶음부터 본다)
+    const reserve: Record<string, number> = {};
+    for (const quest of state.quests.active)
+      reserve[quest.itemId] = (reserve[quest.itemId] ?? 0) + quest.qty;
+    const lots = [...state.inventory].sort((a, b) => a.age - b.age);
+    for (const lot of lots) {
       const item = data.itemById[lot.itemId];
       if (!item || isSpoiled(data, lot.itemId, lot.age)) continue;
+      const keep = Math.min(lot.qty, reserve[lot.itemId] ?? 0);
+      if (keep > 0) reserve[lot.itemId]! -= keep;
+      const qty = lot.qty - keep;
+      if (qty <= 0) continue;
       if (item.perish !== undefined) {
-        sell(lot.itemId, lot.age, lot.qty);
+        sell(lot.itemId, lot.age, qty);
         continue;
       }
       const pressure = marketCell(state, state.player.regionId, lot.itemId)?.pressure ?? 0;
       const depth = marketDepth(data, lot.itemId, state.clock.day);
       // 한계 단가 비율 exp(−(Q+q−1)/D) ≥ holdRatio 인 최대 q
       const q = Math.floor(-depth * Math.log(holdRatio) - pressure + 1);
-      sell(lot.itemId, lot.age, Math.min(lot.qty, Math.max(0, q)));
+      sell(lot.itemId, lot.age, Math.min(qty, Math.max(0, q)));
     }
   };
 
@@ -307,7 +336,51 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
 
   const minHours = Math.min(...data.jobList.map((j) => j.hours));
+  /** 지금 열린 낚시 자리·광맥 층에서 나오는 물건 */
+  const producible = (): Set<string> => {
+    const out = new Set<string>();
+    for (const zone of data.jobs.fishing.zones)
+      if (isUnlocked(state, data, zone.unlock)) zone.catches.forEach((c) => out.add(c.item));
+    for (const layer of data.jobs.mining.layers)
+      if (isUnlocked(state, data, layer.unlock)) layer.ores.forEach((o) => out.add(o.item));
+    return out;
+  };
+  // 의뢰(균형형): 만들 수 있는 물건의 의뢰를 맡고, 팔기 전에 납품할 수 있는 것부터 납품한다
+  // 봇은 판을 고를 때 의뢰를 보지 않으므로, 지금까지의 산출(EMA)로 기한 안에 모을 수 있어 보이는 것만 맡는다
+  const QUEST_ROUND_SHARE = 0.4;
+  const acceptQuests = () => {
+    const can = producible();
+    const { dayStartHour, dayEndHour } = data.game.calendar;
+    const roundsPerDay = (dayEndHour - dayStartHour) / minHours;
+    for (const offer of openOffers(state, data)) {
+      if (state.quests.active.length >= data.quests.maxActive) break;
+      if (!can.has(offer.itemId)) continue;
+      const have = state.inventory
+        .filter((l) => l.itemId === offer.itemId && !isSpoiled(data, l.itemId, l.age))
+        .reduce((n, l) => n + l.qty, 0);
+      const reserved = state.quests.active
+        .filter((q) => q.itemId === offer.itemId)
+        .reduce((n, q) => n + q.qty, 0);
+      const perRound = Math.max(0, ...[...yieldEma.values()].map((m) => m.get(offer.itemId) ?? 0));
+      const expected = perRound * roundsPerDay * QUEST_ROUND_SHARE * offer.days;
+      if (have - reserved + expected >= offer.qty) act({ type: 'quest/accept', key: offer.key });
+    }
+  };
+  const deliverQuests = () => {
+    for (const quest of [...state.quests.active]) {
+      if (!canDeliver(state, data, quest)) continue;
+      const done = act({ type: 'quest/deliver', questId: quest.id }).find(
+        (e) => e.type === 'quest/delivered',
+      );
+      if (done?.type === 'quest/delivered') {
+        rec.incomeQuests += done.reward;
+        rec.questsDone += 1;
+      }
+    }
+  };
+
   for (let day = 1; day <= opts.days; day++) {
+    if (bot !== 'labor') acceptQuests();
     // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판
     while (hoursLeft(state, data) >= minHours) {
       const options = sites().filter((s) => s.hours <= hoursLeft(state, data));
@@ -319,6 +392,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       sellAll();
       tryPromote();
     } else {
+      deliverQuests();
       sellBalanced();
       tryPromote();
       // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
@@ -329,7 +403,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     rec.earnedByDay.push(state.today.earned);
     rec.realSeconds += profile.dayOverheadSec;
     const slept = act({ type: 'day/sleep' }).find((e) => e.type === 'day/settled');
-    if (slept?.type === 'day/settled') rec.incomeInterest += slept.report.interest;
+    if (slept?.type === 'day/settled') {
+      rec.incomeInterest += slept.report.interest;
+      rec.questsFailed += slept.report.questsFailed.length;
+    }
     rec.netWorthByDay.push(netWorth(state, data));
   }
   return rec;

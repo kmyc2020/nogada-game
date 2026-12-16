@@ -433,6 +433,12 @@ a {
   resize: vertical;
 }
 
+/* 의뢰·정기예금처럼 여러 줄짜리 목록 항목 사이 구분선 */
+.quest + .quest {
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--space);
+}
+
 .confirm-box {
   padding: calc(var(--space) * 1.5);
   border: 1px dashed var(--color-line);

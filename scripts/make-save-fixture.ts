@@ -33,7 +33,8 @@ const actions: Action[] = [
 for (const action of actions) {
   const r = reduce(state, action, data);
   const rejected = r.events.find((e) => e.type === 'action/rejected');
-  if (rejected) throw new Error(`fixture 액션이 거부됨: ${action.type} ${JSON.stringify(rejected)}`);
+  if (rejected)
+    throw new Error(`fixture 액션이 거부됨: ${action.type} ${JSON.stringify(rejected)}`);
   state = r.state;
 }
 

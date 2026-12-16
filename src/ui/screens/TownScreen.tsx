@@ -10,6 +10,8 @@ import {
   termMaturityDay,
 } from '../../core/bank';
 import type { GameEvent } from '../../core/events';
+import { referencePrice } from '../../core/market';
+import { deliverableQty, isQuestBoardUnlocked, openOffers } from '../../core/quests';
 import {
   conditionProgress,
   currentGrade,
@@ -31,7 +33,7 @@ const t = text.town;
 
 type Notice = { message: string; lines?: string[]; celebrate?: boolean };
 
-/** 마을: 등급 심사, 도구점, 은행(자유예금·정기예금) */
+/** 마을: 등급 심사, 의뢰 게시판, 도구점, 은행(자유예금·정기예금) */
 export function TownScreen() {
   const { data } = useGameContext();
   const state = useGame((s) => s);
@@ -63,6 +65,7 @@ export function TownScreen() {
         </div>
       )}
       <GradeCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <QuestCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <SupplyShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
@@ -644,7 +647,7 @@ function TermCard({ state, data, rejected, onNotice }: CardProps) {
             const due = termMaturityDay(x);
             const name = data.termProductById[x.productId]?.name ?? x.productId;
             return (
-              <li key={x.id} class="stack" data-testid={`term-${x.id}`}>
+              <li key={x.id} class="stack quest" data-testid={`term-${x.id}`}>
                 <div class="row">
                   <span>{t.termRow(name, formatMoney(x.amount))}</span>
                   {cancelling !== x.id && (
@@ -673,6 +676,166 @@ function TermCard({ state, data, rejected, onNotice }: CardProps) {
                     </button>
                     <button type="button" class="button" onClick={() => setCancelling(null)}>
                       {t.termCancelKeep}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// ── 의뢰 게시판 ────────────────────────────────────────────
+
+function QuestCard({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const [abandoning, setAbandoning] = useState<number | null>(null);
+  if (!isQuestBoardUnlocked(state, data)) {
+    return (
+      <section class="card stack" data-testid="quest-card">
+        <h2 class="card__title">{t.questTitle}</h2>
+        <p class="muted">{t.questLocked}</p>
+      </section>
+    );
+  }
+  const q = data.quests;
+  const day = state.clock.day;
+  const offers = openOffers(state, data);
+  const active = state.quests.active;
+  const full = active.length >= q.maxActive;
+  const itemLabel = (itemId: string) => {
+    const item = data.itemById[itemId];
+    return item ? `${item.emoji} ${item.name}` : itemId;
+  };
+  const clientLabel = (clientId: string) => {
+    const c = data.questClientById[clientId];
+    return c ? `${c.emoji} ${c.name}` : clientId;
+  };
+  const clientName = (clientId: string) => data.questClientById[clientId]?.name ?? clientId;
+
+  const accept = (key: string, clientId: string, days: number) => {
+    const events = game.dispatch({ type: 'quest/accept', key });
+    if (rejected(events)) return;
+    onNotice({ message: t.questAccepted(clientName(clientId), day + days - 1) });
+  };
+  const deliver = (questId: number) => {
+    const events = game.dispatch({ type: 'quest/deliver', questId });
+    if (rejected(events)) return;
+    const e = events.find((x) => x.type === 'quest/delivered');
+    if (e?.type === 'quest/delivered') {
+      onNotice({ message: t.questDelivered(formatMoney(e.reward), e.reputation) });
+    }
+  };
+  const abandon = (questId: number) => {
+    const events = game.dispatch({ type: 'quest/abandon', questId });
+    setAbandoning(null);
+    if (rejected(events)) return;
+    const e = events.find((x) => x.type === 'quest/abandoned');
+    if (e?.type === 'quest/abandoned') onNotice({ message: t.questAbandoned(e.reputation) });
+  };
+
+  return (
+    <section class="card stack" data-testid="quest-card">
+      <div class="row">
+        <h2 class="card__title">{t.questTitle}</h2>
+        <span class="badge" data-testid="reputation">
+          {t.reputation(state.player.reputation)}
+        </span>
+      </div>
+      <p class="muted">{t.questIntro}</p>
+
+      <h3 class="section-title">{t.questBoardTitle}</h3>
+      {offers.length === 0 ? (
+        <p class="muted">{t.questNoOffers}</p>
+      ) : (
+        <ul class="plain-list stack" data-testid="quest-offers">
+          {offers.map((o) => {
+            const market = o.qty * referencePrice(state, data, state.player.regionId, o.itemId);
+            const vs = market > 0 ? Math.round((o.reward / market - 1) * 100) : 0;
+            return (
+              <li key={o.key} class="stack quest" data-testid={`offer-${o.templateId}`}>
+                <div class="row">
+                  <span>
+                    <span class="muted">{clientLabel(o.clientId)}</span>
+                    <br />
+                    <strong>{t.questOffer(itemLabel(o.itemId), o.qty)}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    class="button button--primary"
+                    disabled={full}
+                    onClick={() => accept(o.key, o.clientId, o.days)}
+                    data-testid="offer-accept"
+                  >
+                    {t.questAccept}
+                  </button>
+                </div>
+                <span class="muted">
+                  {t.questTerms(o.days, day + o.days - 1, formatMoney(o.reward))} ·{' '}
+                  {t.questVsMarket(vs)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {full && offers.length > 0 && <p class="muted">{t.questFull}</p>}
+
+      <h3 class="section-title">{t.questActiveTitle(active.length, q.maxActive)}</h3>
+      {active.length === 0 ? (
+        <p class="muted">{t.questNone}</p>
+      ) : (
+        <ul class="plain-list stack" data-testid="quest-active">
+          {active.map((quest) => {
+            const have = deliverableQty(state, data, quest.itemId);
+            const ready = have >= quest.qty;
+            const left = Math.max(0, quest.dueDay - day);
+            return (
+              <li key={quest.id} class="stack quest" data-testid={`quest-${quest.id}`}>
+                <span>
+                  <span class="muted">{clientLabel(quest.clientId)}</span>
+                  <br />
+                  <strong>{t.questOffer(itemLabel(quest.itemId), quest.qty)}</strong>
+                </span>
+                <span class={left === 0 ? 'accent' : 'muted'} data-testid="quest-due">
+                  {t.questDue(quest.dueDay, left)} ·{' '}
+                  {t.questHave(Math.min(have, quest.qty), quest.qty)}
+                </span>
+                {abandoning === quest.id ? (
+                  <div class="button-row">
+                    <button
+                      type="button"
+                      class="button button--danger"
+                      onClick={() => abandon(quest.id)}
+                      data-testid="quest-abandon-confirm"
+                    >
+                      {t.questAbandonConfirm}
+                    </button>
+                    <button type="button" class="button" onClick={() => setAbandoning(null)}>
+                      {t.questKeep}
+                    </button>
+                  </div>
+                ) : (
+                  <div class="button-row">
+                    <button
+                      type="button"
+                      class="button button--primary"
+                      disabled={!ready}
+                      onClick={() => deliver(quest.id)}
+                      data-testid="quest-deliver"
+                    >
+                      {t.questDeliver(formatMoney(quest.reward))}
+                    </button>
+                    <button
+                      type="button"
+                      class="button"
+                      onClick={() => setAbandoning(quest.id)}
+                      data-testid="quest-abandon"
+                    >
+                      {t.questAbandon}
                     </button>
                   </div>
                 )}

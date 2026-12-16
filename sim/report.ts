@@ -53,8 +53,8 @@ export function summaryMarkdown(
     '',
     `${g2Name} 도달일은 중앙값(10%~90%), 못 오른 실행은 '—'. 하루 수입은 2일차부터 마지막 날까지 평균. 실제 시간은 ${g2Name}까지 걸린 플레이 시간 추정(중앙값).`,
     '',
-    `| 봇 | 숙련 | ${g2Name} 도달일 | 도달률 | 첫날 수입 | 하루 수입 | 5일차 순자산 | 마지막 날 순자산 | 이자 비중 | 낚시:광맥 판 | 도구 구매 | ${g2Name}까지 실제 시간 | 거부 |`,
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    `| 봇 | 숙련 | ${g2Name} 도달일 | 도달률 | 첫날 수입 | 하루 수입 | 5일차 순자산 | 마지막 날 순자산 | 이자 비중 | 의뢰 완료·실패(중앙) | 낚시:광맥 판 | 도구 구매 | ${g2Name}까지 실제 시간 | 거부 |`,
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
   );
   for (const profile of profiles) {
     for (const bot of BOT_IDS) {
@@ -106,7 +106,17 @@ export function summaryMarkdown(
               0.5,
             ),
           )} | ` +
-          `${pct(quantile(runs.map(interestShare), 0.5))} | ${total ? `${Math.round((fish / total) * 100)}:${Math.round((mine / total) * 100)}` : '—'} | ${buyText} | ` +
+          `${pct(quantile(runs.map(interestShare), 0.5))} | ${fmt(
+            quantile(
+              runs.map((r) => r.questsDone),
+              0.5,
+            ),
+          )}·${fmt(
+            quantile(
+              runs.map((r) => r.questsFailed),
+              0.5,
+            ),
+          )} | ${total ? `${Math.round((fish / total) * 100)}:${Math.round((mine / total) * 100)}` : '—'} | ${buyText} | ` +
           `${minutes.length ? `${fmt(quantile(minutes, 0.5))}분` : '—'} | ${rejects} |`,
       );
     }

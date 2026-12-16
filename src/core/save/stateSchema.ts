@@ -34,7 +34,11 @@ const dayReportSchema = z.strictObject({
     z.strictObject({ productId: z.string(), amount: nonNeg, interest: nonNeg }),
   ),
   questsFailed: z.array(
-    z.strictObject({ templateId: z.string(), itemId: z.string(), qty: z.number().int().positive() }),
+    z.strictObject({
+      templateId: z.string(),
+      itemId: z.string(),
+      qty: z.number().int().positive(),
+    }),
   ),
   money: int,
   deposit: nonNeg,
