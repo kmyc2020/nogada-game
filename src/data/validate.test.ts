@@ -356,6 +356,36 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /term\./,
     },
     {
+      name: '의뢰 틀이 없는 의뢰인을 참조',
+      mutate: (r) => (r.quests.templates[0].client = 'client.nobody'),
+      file: 'quests.json',
+      message: /없는 의뢰인.*client\.nobody/,
+    },
+    {
+      name: '의뢰 틀이 없는 물건을 참조',
+      mutate: (r) => (r.quests.templates[0].item = 'fish.whale'),
+      file: 'quests.json',
+      message: /없는 물건.*fish\.whale/,
+    },
+    {
+      name: '의뢰 보수가 기준가보다 낮음',
+      mutate: (r) => (r.quests.templates[0].rewardMul = [0.9, 1.2]),
+      file: 'quests.json',
+      message: /1보다 커야/,
+    },
+    {
+      name: '의뢰 틀 ID 접두어가 틀림',
+      mutate: (r) => (r.quests.templates[0].id = 'job.goby'),
+      file: 'quests.json',
+      message: /quest\./,
+    },
+    {
+      name: '평판 범위가 0을 포함하지 않음',
+      mutate: (r) => (r.quests.reputation.min = 5),
+      file: 'quests.json',
+      message: /0을 포함/,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
       mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',

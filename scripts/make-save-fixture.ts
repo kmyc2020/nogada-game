@@ -19,15 +19,23 @@ state.inventory.push(
   { itemId: 'fish.mackerel', qty: 4, age: 0, quality: 0 },
   { itemId: 'junk.driftwood', qty: 1, age: 0, quality: 0 },
 );
-state.player.money = 2000;
+state.player.money = 4000;
+// v2부터: 좌판상이 되어 정기예금 한 계좌를 든 상태
+state.player.gradeId = 'grade.g2';
 const actions: Action[] = [
   { type: 'market/sell', itemId: 'fish.goby', age: 0, qty: 8 },
   { type: 'bank/deposit', amount: 1500 },
+  { type: 'bank/term-open', productId: 'term.month', amount: 1000 },
   { type: 'day/sleep' },
   { type: 'market/sell', itemId: 'fish.mackerel', age: 1, qty: 2 },
   { type: 'day/sleep' },
 ];
-for (const action of actions) state = reduce(state, action, data).state;
+for (const action of actions) {
+  const r = reduce(state, action, data);
+  const rejected = r.events.find((e) => e.type === 'action/rejected');
+  if (rejected) throw new Error(`fixture 액션이 거부됨: ${action.type} ${JSON.stringify(rejected)}`);
+  state = r.state;
+}
 
 const file = makeSaveFile(state, '0.0.0', Date.UTC(2026, 11, 14, 12));
 const path = join(import.meta.dirname, '..', 'tests', 'fixtures', 'saves', `v${SAVE_VERSION}.json`);

@@ -12,6 +12,7 @@ import regions from './regions.json';
 import stats from './stats.json';
 import tools from './tools.json';
 import world from './world.json';
+import quests from './quests.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -24,5 +25,6 @@ export const rawGameData: RawGameData = {
   market,
   bank,
   world,
+  quests,
   jobs: { fishing, mining, carry, haggle },
 };

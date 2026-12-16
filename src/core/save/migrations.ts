@@ -18,6 +18,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), termsMatured: [] }
         : s.lastReport,
   }),
+  // 2 → 3 (M2-08 의뢰 게시판): 맡은 의뢰 목록, 정산 리포트의 실패한 의뢰
+  2: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 3 },
+    quests: { active: [], taken: [], nextId: 1 },
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), questsFailed: [] }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {

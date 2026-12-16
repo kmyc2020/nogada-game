@@ -275,6 +275,46 @@ export const bankSchema = z.strictObject({
 export type BankConfig = z.infer<typeof bankSchema>;
 export type TermProduct = BankConfig['term']['products'][number];
 
+// ── quests.json: 의뢰 게시판 (M2-08) ──────────────────────
+export const questsSchema = z.strictObject({
+  unlock: conditionSchema,
+  /** 하루에 게시판에 붙는 의뢰 수 [최소, 최대] */
+  perDay: range(z.number().int().nonnegative()),
+  /** 동시에 맡을 수 있는 의뢰 수 */
+  maxActive: z.number().int().positive(),
+  /** 보수를 이 단위(냥)로 반올림 */
+  rewardRound: z.number().int().positive(),
+  /** 평판 변화와 범위 */
+  reputation: z.strictObject({
+    complete: z.number().int().nonnegative(),
+    fail: z.number().int().nonpositive(),
+    min: z.number().int(),
+    max: z.number().int(),
+  }),
+  clients: z.array(z.strictObject({ id: contentId, name, emoji, note })).min(1),
+  /** 의뢰 틀. 하루 게시판은 해금된 틀에서 가중치로 겹치지 않게 뽑는다 */
+  templates: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        client: contentId,
+        item: contentId,
+        unlock: conditionSchema,
+        weight: positive,
+        qty: range(z.number().int().positive()),
+        /** 기한(일). 맡은 날을 1일째로 센다 */
+        days: range(z.number().int().positive()),
+        /** 보수 = 수량 × 지역 기준가 × 이 배율 */
+        rewardMul: range(positive),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type QuestsConfig = z.infer<typeof questsSchema>;
+export type QuestTemplate = QuestsConfig['templates'][number];
+export type QuestClient = QuestsConfig['clients'][number];
+
 // ── jobs/fishing.json ──────────────────────────────────────
 export const fishingSchema = z.strictObject({
   id: contentId,
@@ -646,6 +686,7 @@ export interface RawGameData {
   market: unknown;
   bank: unknown;
   world: unknown;
+  quests: unknown;
   jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
 }
 
@@ -659,4 +700,5 @@ export const FILE_SCHEMAS = {
   market: marketSchema,
   bank: bankSchema,
   world: worldSchema,
+  quests: questsSchema,
 } as const;

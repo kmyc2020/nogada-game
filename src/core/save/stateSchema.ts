@@ -33,6 +33,9 @@ const dayReportSchema = z.strictObject({
   termsMatured: z.array(
     z.strictObject({ productId: z.string(), amount: nonNeg, interest: nonNeg }),
   ),
+  questsFailed: z.array(
+    z.strictObject({ templateId: z.string(), itemId: z.string(), qty: z.number().int().positive() }),
+  ),
   money: int,
   deposit: nonNeg,
   next: z.strictObject({
@@ -81,6 +84,22 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
       }),
     ),
     nextTermId: z.number().int().positive(),
+  }),
+  quests: z.strictObject({
+    active: z.array(
+      z.strictObject({
+        id: z.number().int().positive(),
+        templateId: z.string(),
+        clientId: z.string(),
+        itemId: z.string(),
+        qty: z.number().int().positive(),
+        reward: nonNeg,
+        acceptedDay: z.number().int().positive(),
+        dueDay: z.number().int().positive(),
+      }),
+    ),
+    taken: z.array(z.string()),
+    nextId: z.number().int().positive(),
   }),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
   lastReport: dayReportSchema.nullable(),

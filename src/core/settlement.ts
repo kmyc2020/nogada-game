@@ -5,6 +5,12 @@
  */
 import { interestStep } from './bank';
 import { marketStep } from './market';
+import { questStep } from './quests';
 import { freshnessStep, type SettleStep } from './time';
 
-export const SETTLE_STEPS: readonly SettleStep[] = [freshnessStep, interestStep, marketStep];
+export const SETTLE_STEPS: readonly SettleStep[] = [
+  freshnessStep,
+  interestStep,
+  marketStep,
+  questStep,
+];

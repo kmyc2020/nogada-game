@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -42,6 +42,8 @@ export interface DayReport {
   interest: number;
   /** 이날 만기된 정기예금(원금·이자는 현금으로) — M2-07 */
   termsMatured: { productId: string; amount: number; interest: number }[];
+  /** 이날 기한이 지나 실패한 의뢰 — M2-08 */
+  questsFailed: { templateId: string; itemId: string; qty: number }[];
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
@@ -60,6 +62,24 @@ export interface TermDeposit {
   days: number;
   /** 가입한 날. 이날부터 days번째 정산(startDay + days − 1일의 정산)에서 만기 */
   startDay: number;
+}
+
+/**
+ * 맡은 의뢰 하나 (M2-08). 게시판의 의뢰는 시드와 날짜로 정해지고, 맡을 때 내용(수량·보수·기한)을
+ * 그대로 적어 둔다(데이터를 바꿔도 이미 맡은 의뢰는 그대로)
+ */
+export interface Quest {
+  /** 의뢰 번호(1부터, 다시 쓰지 않는다) */
+  id: number;
+  templateId: string;
+  clientId: string;
+  itemId: string;
+  qty: number;
+  /** 납품하면 받는 냥 */
+  reward: number;
+  acceptedDay: number;
+  /** 이날 정산까지 납품하지 않으면 실패 */
+  dueDay: number;
 }
 
 export interface ActiveJob {
@@ -97,6 +117,8 @@ export interface GameState {
     equipped: Record<string, string>;
   };
   bank: { deposit: number; terms: TermDeposit[]; nextTermId: number };
+  /** 의뢰 (M2-08): 맡은 의뢰, 오늘 게시판에서 이미 맡은 의뢰의 키(정산 때 비움), 다음 번호 */
+  quests: { active: Quest[]; taken: string[]; nextId: number };
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
   today: { earned: number; spent: number };
   /** 가장 최근 정산 리포트(첫날에는 null) */
@@ -138,6 +160,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     inventory: [],
     tools: { owned: [...start.tools], equipped },
     bank: { deposit: 0, terms: [], nextTermId: 1 },
+    quests: { active: [], taken: [], nextId: 1 },
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),

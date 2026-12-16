@@ -24,6 +24,12 @@ import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
+import {
+  changeReputation,
+  failQuest,
+  isQuestBoardUnlocked,
+  questBoard,
+} from './quests';
 
 export interface ReduceResult {
   state: GameState;
@@ -220,6 +226,64 @@ const handlers: HandlerTable = {
     const [term] = draft.bank.terms.splice(index, 1);
     draft.player.money += term!.amount;
     ctx.emit({ type: 'bank/term-cancelled', termId, amount: term!.amount });
+  },
+  'quest/accept': (draft, { key }, ctx) => {
+    const { data, before } = ctx;
+    if (!isQuestBoardUnlocked(before, data)) return ctx.reject('locked');
+    const offer = questBoard(before, data).find((o) => o.key === key);
+    if (!offer) return ctx.reject('unknown-quest');
+    if (draft.quests.taken.includes(key)) return ctx.reject('quest-taken');
+    if (draft.quests.active.length >= data.quests.maxActive) return ctx.reject('quest-limit');
+    const day = draft.clock.day;
+    const quest = {
+      id: draft.quests.nextId,
+      templateId: offer.templateId,
+      clientId: offer.clientId,
+      itemId: offer.itemId,
+      qty: offer.qty,
+      reward: offer.reward,
+      acceptedDay: day,
+      dueDay: day + offer.days - 1,
+    };
+    draft.quests.nextId += 1;
+    draft.quests.active.push(quest);
+    draft.quests.taken.push(key);
+    ctx.emit({
+      type: 'quest/accepted',
+      questId: quest.id,
+      templateId: quest.templateId,
+      dueDay: quest.dueDay,
+    });
+  },
+  'quest/deliver': (draft, { questId }, ctx) => {
+    const { data } = ctx;
+    const quest = draft.quests.active.find((q) => q.id === questId);
+    if (!quest) return ctx.reject('unknown-quest');
+    const { itemId, qty, reward, templateId } = quest;
+    const removed = removeFromInventory(
+      draft.inventory,
+      itemId,
+      qty,
+      (lot) => !isSpoiled(data, itemId, lot.age),
+    );
+    if (!removed) return ctx.reject('not-enough-items');
+    draft.quests.active = draft.quests.active.filter((q) => q.id !== questId);
+    earn(draft, reward);
+    draft.stats['income.quests'] = (draft.stats['income.quests'] ?? 0) + reward;
+    draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
+    const reputation = changeReputation(draft, data, data.quests.reputation.complete);
+    ctx.emit({ type: 'quest/delivered', questId, templateId, reward, reputation });
+  },
+  'quest/abandon': (draft, { questId }, ctx) => {
+    const quest = draft.quests.active.find((q) => q.id === questId);
+    if (!quest) return ctx.reject('unknown-quest');
+    failQuest(draft, ctx.data, quest);
+    ctx.emit({
+      type: 'quest/abandoned',
+      questId,
+      templateId: quest.templateId,
+      reputation: draft.player.reputation,
+    });
   },
   'job/start': (draft, { jobId, zoneId }, ctx) => {
     const { data, before } = ctx;

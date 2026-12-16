@@ -26,6 +26,9 @@ import {
   type HaggleStall,
   type ItemDef,
   type MarketConfig,
+  type QuestClient,
+  type QuestsConfig,
+  type QuestTemplate,
   type MiningConfig,
   type MiningLayer,
   type RawGameData,
@@ -83,6 +86,10 @@ export interface GameData {
   bank: BankConfig;
   /** 날씨·사건·소문 */
   world: WorldConfig;
+  /** 의뢰 게시판 */
+  quests: QuestsConfig;
+  questTemplateById: Readonly<Record<string, QuestTemplate>>;
+  questClientById: Readonly<Record<string, QuestClient>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
   eventById: Readonly<Record<string, EventDef>>;
   jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
@@ -112,6 +119,7 @@ const FILE_NAMES = {
   market: 'market.json',
   bank: 'bank.json',
   world: 'world.json',
+  quests: 'quests.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -184,6 +192,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const market = parseFile(FILE_SCHEMAS.market, raw.market, FILE_NAMES.market, issues);
   const bank = parseFile(FILE_SCHEMAS.bank, raw.bank, FILE_NAMES.bank, issues);
   const world = parseFile(FILE_SCHEMAS.world, raw.world, FILE_NAMES.world, issues);
+  const quests = parseFile(FILE_SCHEMAS.quests, raw.quests, FILE_NAMES.quests, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -199,6 +208,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !market ||
     !bank ||
     !world ||
+    !quests ||
     !fishing ||
     !mining ||
     !carry ||
@@ -226,6 +236,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     bank.term.products,
     FILE_NAMES.bank,
     (i) => `term.products[${i}].id`,
+    issues,
+  );
+  const questTemplateById = indexById(
+    quests.templates,
+    FILE_NAMES.quests,
+    (i) => `templates[${i}].id`,
+    issues,
+  );
+  const questClientById = indexById(
+    quests.clients,
+    FILE_NAMES.quests,
+    (i) => `clients[${i}].id`,
     issues,
   );
   const customerTypeById = indexById(
@@ -297,6 +319,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [haggle.stalls, 'stall', FILE_NAMES.haggle, (i) => `stalls[${i}].id`],
     [bank.term.products, 'term', FILE_NAMES.bank, (i) => `term.products[${i}].id`],
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
+    [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
+    [quests.clients, 'client', FILE_NAMES.quests, (i) => `clients[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
     [world.weather.kinds, 'weather', FILE_NAMES.world, (i) => `weather.kinds[${i}].id`],
@@ -325,6 +349,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...haggle.stalls.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...bank.term.products.map((x) => [x.id, FILE_NAMES.bank] as [string, string]),
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
+    ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
+    ...quests.clients.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
     ...world.weather.kinds.map((x) => [x.id, FILE_NAMES.world] as [string, string]),
@@ -436,6 +462,31 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   checkCondition(bank.term.unlock, FILE_NAMES.bank, 'term.unlock');
+
+  // quests: 의뢰 틀의 의뢰인·물건, 보수는 기준가보다 높게, 평판 범위
+  checkCondition(quests.unlock, FILE_NAMES.quests, 'unlock');
+  if (quests.reputation.min > 0 || quests.reputation.max < 0) {
+    push(FILE_NAMES.quests, 'reputation', '평판 범위는 처음 값 0을 포함해야 합니다');
+  }
+  quests.templates.forEach((tpl, i) => {
+    const path = `templates[${i}]`;
+    checkCondition(tpl.unlock, FILE_NAMES.quests, `${path}.unlock`);
+    if (!questClientById[tpl.client]) {
+      push(FILE_NAMES.quests, `${path}.client`, `없는 의뢰인입니다: ${tpl.client}`);
+    }
+    const item = itemById[tpl.item];
+    if (!item) push(FILE_NAMES.quests, `${path}.item`, `없는 물건입니다: ${tpl.item}`);
+    else if (item.deprecated) {
+      push(FILE_NAMES.quests, `${path}.item`, `더 쓰지 않는(deprecated) 물건입니다: ${tpl.item}`);
+    }
+    if (tpl.rewardMul[0] <= 1) {
+      push(
+        FILE_NAMES.quests,
+        `${path}.rewardMul`,
+        '의뢰 보수 배율은 1보다 커야 합니다(장터보다 높은 보수)',
+      );
+    }
+  });
   const topFreeRate = Math.max(...tiers.map((t) => t.dailyRate));
   bank.term.products.forEach((p, i) => {
     const prev = bank.term.products[i - 1];
@@ -865,6 +916,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       stallById,
       termProductById,
       customerTypeById,
+      quests,
+      questTemplateById,
+      questClientById,
     },
   };
 }
