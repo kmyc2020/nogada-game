@@ -41,7 +41,7 @@ import { isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
-import { storageCapacity, storageFree, storageUsed } from '../src/core/storage';
+import { canStore, storageCapacity, storageFree, storageUsed } from '../src/core/storage';
 import { STAT } from '../src/core/statIds';
 import { createInitialState, type GameState } from '../src/core/state';
 import { expectedFishingValue, fishingResultFor, miningResultFor } from './model';
@@ -58,6 +58,8 @@ export interface RunOptions {
   profile: Profile;
   seed: string;
   days: number;
+  /** 이 날 아침에 현금·예금·정기예금·재고·맡은 의뢰를 모두 잃는다(파산 복구 측정, 도구·등급은 남김) */
+  bankruptOnDay?: number;
 }
 
 export interface RunRecord {
@@ -99,9 +101,17 @@ export interface RunRecord {
   /** 거부된 행동(봇 판단 오류 진단용) */
   rejections: Record<string, number>;
   invariantViolations: string[];
+  /** 파산 뒤 하루 수입이 기준을 처음 넘은 날까지 일수(파산한 날 = 1일째, 못 넘으면 Infinity, 파산 없으면 생략) */
+  recoveryDays?: number;
 }
 
 const RESERVE = 300;
+/** 파산 복구 기준 하루 수입(냥) — PLAN §5.6 '3일 안에 하루 수입 1천 냥 회복' */
+export const RECOVERY_INCOME = 1000;
+/** 파산 복구를 재는 날(G2에 오른 뒤, 도구를 몇 개 산 무렵) */
+export const RECOVERY_BANKRUPT_DAY = 10;
+/** 파산 뒤 지켜보는 일수 */
+export const RECOVERY_WATCH_DAYS = 6;
 /** 균형형이 도구를 사는 회수 기간 한도(일) */
 const MAX_PAYBACK_DAYS = 6;
 /** 균형형이 썩지 않는 물건을 나눠 팔 때, 남은 값이 이 비율 밑이면 다음 날로 미룬다 */
@@ -231,6 +241,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const buySupply = (itemId: string, qty: number) => {
     const price = data.supplyByItem[itemId]?.price ?? 0;
     if (qty <= 0 || state.player.money - price * qty < RESERVE) return false;
+    // 산 뒤에도 창고에 한 칸은 남아야 판을 시작할 수 있다
+    if (!canStore(state, data, itemId, qty + 1)) return false;
     for (const e of act({ type: 'supply/buy', itemId, qty })) {
       if (e.type === 'supply/bought') {
         rec.spentSupplies += price * qty;
@@ -783,6 +795,16 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
 
   for (let day = 1; day <= opts.days; day++) {
+    if (day === opts.bankruptOnDay) {
+      const broke = structuredClone(state);
+      broke.player.money = 0;
+      broke.bank.deposit = 0;
+      broke.bank.terms = [];
+      broke.inventory = [];
+      broke.quests.active = [];
+      state = broke;
+      held.clear();
+    }
     if (bot === 'random') {
       randomDay();
     } else {
@@ -825,6 +847,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       rec.questsFailed += slept.report.questsFailed.length;
     }
     rec.netWorthByDay.push(netWorth(state, data));
+  }
+  if (opts.bankruptOnDay !== undefined) {
+    const after = rec.earnedByDay.slice(opts.bankruptOnDay - 1);
+    const k = after.findIndex((e) => e >= RECOVERY_INCOME);
+    rec.recoveryDays = k >= 0 ? k + 1 : Infinity;
   }
   return rec;
 }

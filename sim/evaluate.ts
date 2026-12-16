@@ -3,7 +3,14 @@
  * runSim → 봇 × 숙련 × 시드 실행 결과, evaluate → targets.json 판정(하나라도 어기면 실패).
  */
 import type { GameData } from '../src/data';
-import { jobHourly, rodPaybacks, runOne, type RunRecord } from './run';
+import {
+  jobHourly,
+  RECOVERY_BANKRUPT_DAY,
+  RECOVERY_WATCH_DAYS,
+  rodPaybacks,
+  runOne,
+  type RunRecord,
+} from './run';
 import { BOT_IDS, type BotId, type Profile, type Target } from './schema';
 
 export interface SimOptions {
@@ -13,6 +20,8 @@ export interface SimOptions {
   bots?: readonly BotId[];
   /** 봇별 시드 수(없으면 seeds). 빠른 모드에서 보조 봇을 줄일 때 */
   seedsByBot?: Partial<Record<BotId, number>>;
+  /** 파산 복구 측정 시드 수(없으면 seeds) */
+  recoverySeeds?: number;
   /** 노가다별 시간당 수입을 잴 판 수 */
   hourlyRounds?: number;
 }
@@ -30,6 +39,8 @@ export interface SimResult {
   runs: RunRecord[];
   hourly: HourlyRow[];
   rodPaybacks: ReturnType<typeof rodPaybacks>;
+  /** 파산 복구 측정(균형형, RECOVERY_BANKRUPT_DAY일 아침에 파산) */
+  recovery: RunRecord[];
 }
 
 export function runSim(data: GameData, opts: SimOptions): SimResult {
@@ -50,7 +61,27 @@ export function runSim(data: GameData, opts: SimOptions): SimResult {
     }
   }
   const paybacks = opts.profiles.flatMap((p) => rodPaybacks(data, p));
-  return { options: { seeds: opts.seeds, days: opts.days }, runs, hourly, rodPaybacks: paybacks };
+  const recovery: RunRecord[] = [];
+  for (const profile of opts.profiles) {
+    for (let k = 0; k < (opts.recoverySeeds ?? opts.seeds); k++) {
+      recovery.push(
+        runOne(data, {
+          bot: 'balanced',
+          profile,
+          seed: `sim-${k}`,
+          days: RECOVERY_BANKRUPT_DAY + RECOVERY_WATCH_DAYS - 1,
+          bankruptOnDay: RECOVERY_BANKRUPT_DAY,
+        }),
+      );
+    }
+  }
+  return {
+    options: { seeds: opts.seeds, days: opts.days },
+    runs,
+    hourly,
+    rodPaybacks: paybacks,
+    recovery,
+  };
 }
 
 // ── 통계 ────────────────────────────────────────────────
@@ -118,6 +149,22 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
       );
     case 'interestShare.max':
       return Math.max(0, ...runs.map(interestShare));
+    case 'recoveryDays.median':
+    case 'recoveryDays.p90': {
+      const days = result.recovery
+        .filter((r) => !t.profile || r.profile === t.profile)
+        .map((r) => r.recoveryDays ?? Infinity);
+      return quantile(days, t.metric === 'recoveryDays.median' ? 0.5 : 0.9);
+    }
+    case 'interestShare.p90max': {
+      // 봇·숙련 묶음마다 상위 10%(p90)를 보고 그중 최대 — 실행 수가 늘수록 커지는 단일 최댓값 대신
+      const groups = new Map<string, number[]>();
+      for (const r of runs) {
+        const key = `${r.bot}|${r.profile}`;
+        groups.set(key, [...(groups.get(key) ?? []), interestShare(r)]);
+      }
+      return Math.max(0, ...[...groups.values()].map((v) => quantile(v, 0.9)));
+    }
     case 'jobHourlyRatio': {
       const rows = result.hourly.filter(
         (h) => (!t.profile || h.profile === t.profile) && (!t.grade || h.gradeId === t.grade),

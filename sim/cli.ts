@@ -31,6 +31,7 @@ const result = runSim(data, {
   days,
   profiles,
   hourlyRounds: quick ? 60 : 300,
+  recoverySeeds: quick ? half : 50,
   ...(quick ? { seedsByBot: { saver: half, trader: half, random: half } } : {}),
 });
 const checks = evaluate(data, result, targets);

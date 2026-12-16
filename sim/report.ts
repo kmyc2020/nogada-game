@@ -9,6 +9,7 @@ import {
   type SimResult,
   type TargetCheck,
 } from './evaluate';
+import { RECOVERY_BANKRUPT_DAY, RECOVERY_INCOME } from './run';
 import { BOT_IDS, type Profile } from './schema';
 
 const BOT_NAMES: Record<string, string> = {
@@ -149,6 +150,25 @@ export function summaryMarkdown(
           `${med((r) => r.tradeBought)} → ${med((r) => r.tradeSold)} | ${med((r) => r.spentSupplies)} | ${med((r) => r.quickRounds)} |`,
       );
     }
+  }
+
+  lines.push(
+    '',
+    `## 파산 복구(균형형, ${RECOVERY_BANKRUPT_DAY}일째 아침에 현금·예금·정기예금·재고·맡은 의뢰를 잃음)`,
+    '',
+    `도구·등급은 남는다. 하루 수입이 ${fmt(RECOVERY_INCOME)}냥을 처음 넘은 날까지 일수(파산한 날 = 1일째).`,
+    '',
+    '| 숙련 | 실행 | 중앙값 | 상위 10% | 지켜본 날 안에 회복 |',
+    '|---|---|---|---|---|',
+  );
+  for (const profile of profiles) {
+    const days = result.recovery
+      .filter((r) => r.profile === profile.id)
+      .map((r) => r.recoveryDays ?? Infinity);
+    if (days.length === 0) continue;
+    lines.push(
+      `| ${profile.name} | ${days.length} | ${fmt(quantile(days, 0.5))}일 | ${fmt(quantile(days, 0.9))}일 | ${pct(days.filter(Number.isFinite).length / days.length)} |`,
+    );
   }
 
   lines.push(

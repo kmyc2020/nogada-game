@@ -107,6 +107,20 @@ describe('실행기', () => {
     expect(a.quickRounds).toBeGreaterThan(0);
   });
 
+  it('파산 날 아침에 현금·예금·재고를 잃고, 회복 일수를 센다', () => {
+    const r = runOne(data, {
+      bot: 'balanced',
+      profile: normal,
+      seed: 'broke',
+      days: 12,
+      bankruptOnDay: 10,
+    });
+    expect(r.netWorthByDay[9]!).toBeLessThan(r.netWorthByDay[8]!);
+    expect(r.recoveryDays).toBeGreaterThanOrEqual(1);
+    expect(r.invariantViolations).toEqual([]);
+    expect(r.rejections).toEqual({});
+  });
+
   it('저축형은 도구를 사지 않고, 매매형은 흥정한다', () => {
     const saver = runOne(data, { bot: 'saver', profile: normal, seed: 'kind', days: 12 });
     expect(saver.toolBuys).toEqual([]);
@@ -139,6 +153,19 @@ describe('목표치 판정', () => {
       const failed = failedIds(inflated);
       expect(failed).toContain('g2.balanced.normal');
       expect(failed).toContain('day1.labor.normal');
+    },
+    SIM_TIMEOUT,
+  );
+
+  it(
+    '물건 값을 1/4로 깎으면 파산 복구 목표에서 걸린다',
+    () => {
+      const cheap = tweak((raw) => {
+        for (const item of raw.items)
+          if (!item.id.startsWith('supply.'))
+            item.basePrice = Math.max(1, Math.round(item.basePrice / 4));
+      });
+      expect(failedIds(cheap)).toContain('recovery.normal');
     },
     SIM_TIMEOUT,
   );
