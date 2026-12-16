@@ -7,6 +7,8 @@ export interface Settings {
   lastExportAt?: number;
   /** 좌판 흥정에서 마지막으로 고른 진열(새로고침 뒤 같은 판을 이어 할 때도 쓴다) */
   haggleDisplay?: HaggleLotKey[];
+  /** 낚시에서 마지막으로 고른 미끼(소모품 물건 ID, null = 미끼 없이) */
+  fishingBait?: string | null;
 }
 
 const isLotKey = (x: unknown): x is HaggleLotKey =>
@@ -20,7 +22,7 @@ export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const { lastExportAt, haggleDisplay } = raw as Record<string, unknown>;
+    const { lastExportAt, haggleDisplay, fishingBait } = raw as Record<string, unknown>;
     const out: Settings = {};
     if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
       out.lastExportAt = lastExportAt;
@@ -30,6 +32,7 @@ export function readSettings(store: KeyValueStore): Settings {
         age,
         quality,
       }));
+    if (fishingBait === null || typeof fishingBait === 'string') out.fishingBait = fishingBait;
     return out;
   } catch {
     return {};

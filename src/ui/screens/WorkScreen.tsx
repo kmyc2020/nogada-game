@@ -6,7 +6,13 @@ import {
   type CarryPlan,
   type CarryResult,
 } from '../../core/jobs/carry';
-import { fishingPlanFor, type FishingPlan, type FishingResult } from '../../core/jobs/fishing';
+import {
+  canUseBait,
+  fishingPlanFor,
+  type FishingPlan,
+  type FishingResult,
+} from '../../core/jobs/fishing';
+import { storageCapacity, storageFree, storageUsed } from '../../core/storage';
 import {
   miningPlanFor,
   replayMining,
@@ -201,6 +207,25 @@ export function WorkScreen() {
           .reduce((n, l) => n + l.qty, 0),
       },
       haggleOpen: isUnlocked(s, d, d.jobs.haggle.unlock),
+      storageFull: storageFree(s, d) <= 0,
+      storageUsed: storageUsed(s, d),
+      storageCap: storageCapacity(s, d),
+      baits: d.jobs.fishing.baits
+        .map((b) => {
+          const item = d.itemById[b.item];
+          const supply = d.supplyByItem[b.item];
+          const owned = s.inventory
+            .filter((l) => l.itemId === b.item)
+            .reduce((n, l) => n + l.qty, 0);
+          return {
+            id: b.item,
+            label: `${item?.emoji ?? ''} ${item?.name ?? b.item}`.trim(),
+            note: item?.note ?? '',
+            owned,
+            visible: owned > 0 || (!!supply && isUnlocked(s, d, supply.unlock)),
+          };
+        })
+        .filter((b) => b.visible),
       fishingCasts:
         d.jobs.fishing.round.casts +
         Math.max(0, Math.round(statValue(s, d, STAT.fishingExtraCasts))),
@@ -241,6 +266,10 @@ export function WorkScreen() {
   const [errandId, setErrandId] = useState<string | null>(null);
   const errand = pickSite(v.errands, errandId);
   const [stallId, setStallId] = useState<string | null>(null);
+  const [baitChoice, setBaitChoice] = useState<string | null>(
+    () => readSettings(store).fishingBait ?? null,
+  );
+  const bait = v.baits.some((b) => b.id === baitChoice && b.owned > 0) ? baitChoice : null;
   const stall = pickSite(v.stalls, stallId);
   const [displayChoice, setDisplayChoice] = useState<HaggleLotKey[] | null>(
     () => readSettings(store).haggleDisplay ?? null,
@@ -276,7 +305,13 @@ export function WorkScreen() {
     const jobId = state.jobs.active?.jobId;
     let next: Playing | null = null;
     if (jobId === fishing.id) {
-      const plan = fishingPlanFor(state, data);
+      // 고른 미끼는 기기 설정에 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같은 미끼)
+      const chosen = readSettings(store).fishingBait ?? null;
+      const plan = fishingPlanFor(
+        state,
+        data,
+        chosen && canUseBait(state, data, chosen) ? chosen : null,
+      );
       if (plan) next = { kind: 'fishing', plan };
     } else if (jobId === mining.id) {
       const plan = miningPlanFor(state, data);
@@ -310,6 +345,7 @@ export function WorkScreen() {
     if (!siteId) return;
     // 흥정은 고른 진열을 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같은 진열)
     if (jobId === haggle.id) writeSettings(store, { haggleDisplay: display });
+    if (jobId === fishing.id) writeSettings(store, { fishingBait: bait });
     if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
     play();
   };
@@ -513,6 +549,53 @@ export function WorkScreen() {
             value={zone}
             onChange={setZoneId}
           />
+          {v.baits.length > 0 && (
+            <fieldset class="choice" data-testid="fishing-bait">
+              <legend class="field__label">{t.bait}</legend>
+              <label class="choice__item">
+                <input
+                  type="radio"
+                  name="fishing-bait"
+                  checked={bait === null}
+                  onChange={() => {
+                    setBaitChoice(null);
+                    writeSettings(store, { fishingBait: null });
+                  }}
+                  data-testid="bait-none"
+                />
+                <span class="choice__text">
+                  <span>{t.noBait}</span>
+                </span>
+              </label>
+              {v.baits.map((b) => (
+                <label key={b.id} class={`choice__item${b.owned > 0 ? '' : ' is-locked'}`}>
+                  <input
+                    type="radio"
+                    name="fishing-bait"
+                    checked={bait === b.id}
+                    disabled={b.owned <= 0}
+                    onChange={() => {
+                      setBaitChoice(b.id);
+                      writeSettings(store, { fishingBait: b.id });
+                    }}
+                    data-testid={`bait-${b.id}`}
+                  />
+                  <span class="choice__text">
+                    <span>
+                      {b.label} · {t.baitOwned(b.owned)}
+                    </span>
+                    <span class="choice__detail">{b.note}</span>
+                  </span>
+                </label>
+              ))}
+              <p class="muted">{t.baitHelp}</p>
+            </fieldset>
+          )}
+          {v.storageFull && (
+            <p class="notice notice--warn" data-testid="fishing-storage-full">
+              {t.storageFull(v.storageUsed, v.storageCap)}
+            </p>
+          )}
           {v.hoursLeft < fishing.round.hours && <p class="muted">{t.noTime}</p>}
           <div class="button-row">
             <button
@@ -523,7 +606,8 @@ export function WorkScreen() {
                 zone === null ||
                 v.hoursLeft < fishing.round.hours ||
                 !v.rod ||
-                !!v.fishingClosed
+                !!v.fishingClosed ||
+                v.storageFull
               }
               onClick={() => start(fishing.id, zone)}
               data-testid="fishing-start"
@@ -558,12 +642,19 @@ export function WorkScreen() {
             value={layer}
             onChange={setLayerId}
           />
+          {v.storageFull && (
+            <p class="notice notice--warn" data-testid="mining-storage-full">
+              {t.storageFull(v.storageUsed, v.storageCap)}
+            </p>
+          )}
           {v.hoursLeft < mining.round.hours && <p class="muted">{t.noTime}</p>}
           <div class="button-row">
             <button
               type="button"
               class="button button--primary"
-              disabled={!free || layer === null || v.hoursLeft < mining.round.hours}
+              disabled={
+                !free || layer === null || v.hoursLeft < mining.round.hours || v.storageFull
+              }
               onClick={() => start(mining.id, layer)}
               data-testid="mining-start"
             >

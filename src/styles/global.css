@@ -832,6 +832,27 @@ a.button {
   padding-left: 1.25rem;
 }
 
+.buy-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.buy-list__item {
+  padding: calc(var(--space) * 0.5) 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.buy-list__item:first-child {
+  border-top: none;
+}
+
+.buy-list__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space);
+}
+
 .news-list {
   margin: 0;
   padding-left: 1.25rem;

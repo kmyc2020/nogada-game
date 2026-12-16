@@ -125,7 +125,7 @@
 
 | 필드 | 설명 |
 |---|---|
-| `slots[]` | `{ id, name, job }` 슬롯과 그 슬롯을 쓰는 노가다 |
+| `slots[]` | `{ id, name, job? }` 슬롯과 그 슬롯을 쓰는 노가다(창고처럼 노가다와 무관하면 `job`을 비운다) |
 | `tools[].slot` | 장착 슬롯 |
 | `tools[].tier` | 같은 슬롯 안의 단계(겹치면 안 됨) |
 | `tools[].price` | 가격(냥). 시작 지급 도구는 0 |
@@ -137,6 +137,8 @@
 
 `{ id, name, default, unit?, note? }`. `src/core/statIds.ts`의 `STAT`에 있는 ID는 반드시 있어야 한다.
 
+`storage.capacity`(M2-06)는 창고 칸 수다. 쓰는 칸 = 가진 물건의 `volume` × 수량의 합. 칸이 다 차면 장터 사들이기·소모품 사기·물건이 나오는 노가다(낚시·광맥)를 시작할 수 없다(이미 가진 물건을 버리지는 않는다).
+
 ### `market.json` — 시세 모델 (PLAN §5.3)
 
 | 필드 | 설명 |
@@ -147,6 +149,7 @@
 | `historyDays` | 시세 추이를 기록하는 일수 |
 | `priceFactorRange` | 무작위 변동 배율 exp(X)의 [최소, 최대]. 1을 포함해야 한다 |
 | `marketDay` | 장날: `interval`일마다, `firstDay`부터. 시세 배율 `priceMultiplier`, 깊이 배율 `depthMultiplier` |
+| `buy` | 장터 사들이기(M2-06): `unlock`, `spread`(사는 값이 파는 값보다 비싼 비율), `categories`(사들일 수 있는 시장 분류). 한계 단가 = 시세 × (1 + spread) × exp(−압력 / 깊이), 사면 압력이 그만큼 줄어(음수 가능) 사는 값·파는 값이 함께 오른다 |
 | `categories.<분류>` | `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ), (선택) 깊이 배율 `depthMultiplier` |
 | `freshness.<유형>` | `multipliers[]` 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다 |
 
@@ -169,6 +172,10 @@
 | `params` | 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 이른 챔질 때 입질이 늦어지는 시간(`earlyPressDelaySec`), 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` |
 | `zones[]` | 낚시 구역: `region`, `unlock`, `catches[]` |
 | `zones[].catches[]` | `{ item, weightNear, weightFar, power }` — 던진 거리 0(가까이)~1(멀리)에 따라 가중치가 `weightNear`→`weightFar`로 바뀐다. `power`가 낚싯대의 `fishing.maxPower`보다 크면 끌어올릴 수 없다 |
+
+#### 미끼 `baits[]` (M2-06)
+
+`{ item, catches[] }`. `item`은 `tools.json supplies`의 낚시(`job.fishing`) 소모품이어야 하고, 낚시 소모품은 모두 미끼 정의가 있어야 한다. `catches[]`는 `{ item, mul }`·`{ category, mul }`·`{ minPower, mul }`(고기 힘이 이 이상) 중 하나로 고른 어종의 가중치 배율이며 겹치면 곱한다. 한 판에 미끼 한 통을 쓰고, 미끼는 판 성과(`bait`)로 돌려주면 코어가 그 미끼의 계획으로 검증한다.
 
 ### `jobs/mining.json` — 광맥 캐기
 

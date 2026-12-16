@@ -1,3 +1,4 @@
+import { storageCapacity, storageUsed } from '../../core/storage';
 import { jsonEqual, useGame } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -16,6 +17,8 @@ export function SidePanel() {
           perish: item?.perish !== undefined,
         };
       }),
+      used: storageUsed(s, data),
+      cap: storageCapacity(s, data),
       report: s.lastReport && { earned: s.lastReport.earned, spent: s.lastReport.spent },
     }),
     jsonEqual,
@@ -24,6 +27,9 @@ export function SidePanel() {
     <aside class="panel" aria-label={text.panel.label}>
       <section class="card">
         <h2 class="card__title">{text.panel.inventory}</h2>
+        <p class={v.used >= v.cap ? 'notice notice--warn' : 'muted'} data-testid="panel-storage">
+          {text.panel.storage(v.used, v.cap)}
+        </p>
         {v.lots.length === 0 ? (
           <p class="muted">{text.panel.inventoryEmpty}</p>
         ) : (

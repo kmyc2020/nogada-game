@@ -2,11 +2,15 @@ import { useState } from 'preact/hooks';
 import { daysUntilMarketDay, isMarketDay } from '../../core/calendar';
 import {
   freshnessMultiplier,
+  isBuyable,
   isSpoiled,
   marketCell,
   marketDepth,
+  quoteBuy,
   quoteSale,
 } from '../../core/market';
+import { isUnlocked } from '../../core/progression';
+import { storageCapacity, storageFree, storageUsed } from '../../core/storage';
 import type { GameState, Lot } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -38,6 +42,18 @@ export function MarketScreen() {
           {isMarketDay(data, day) ? t.marketDayToday : t.marketDayIn(daysUntilMarketDay(data, day))}
         </p>
         <p class="muted">{t.fee(percent(data.market.fee))}</p>
+        <p
+          class={storageFree(state, data) <= 0 ? 'notice notice--warn' : 'muted'}
+          data-testid="market-storage"
+        >
+          {t.storage(storageUsed(state, data), storageCapacity(state, data))}
+          {storageFree(state, data) <= 0 && (
+            <>
+              <br />
+              {t.storageFull}
+            </>
+          )}
+        </p>
       </section>
 
       <section class="card stack" data-testid="market-news">
@@ -76,6 +92,20 @@ export function MarketScreen() {
           ))
         )}
       </section>
+
+      <BuySection
+        state={state}
+        data={data}
+        openItem={openKey?.startsWith('buy:') ? openKey.slice(4) : null}
+        onToggle={(itemId) => {
+          setNotice(null);
+          setOpenKey(openKey === `buy:${itemId}` ? null : `buy:${itemId}`);
+        }}
+        onBought={(message) => {
+          setNotice(message);
+          setOpenKey(null);
+        }}
+      />
 
       <PriceBoard state={state} data={data} />
     </ScreenFrame>
@@ -244,6 +274,177 @@ function SellPanel({
   );
 }
 
+function BuySection(props: {
+  state: GameState;
+  data: GameData;
+  openItem: string | null;
+  onToggle(itemId: string): void;
+  onBought(message: string): void;
+}) {
+  const { state, data } = props;
+  const { buy } = data.market;
+  if (!isUnlocked(state, data, buy.unlock)) {
+    const grade = 'grade' in buy.unlock ? data.gradeById[buy.unlock.grade]?.name : undefined;
+    return grade ? (
+      <p class="card muted" data-testid="buy-locked">
+        {t.buyLocked(grade)}
+      </p>
+    ) : null;
+  }
+  const items = data.items.filter((item) => isBuyable(state, data, item.id));
+  return (
+    <section class="card stack" data-testid="buy-section">
+      <h2 class="card__title">{t.buyTitle}</h2>
+      <p class="muted">{t.buyHelp(percent(buy.spread))}</p>
+      <ul class="buy-list">
+        {items.map((item) => {
+          const first = quoteBuy(state, data, item.id, 1);
+          const open = props.openItem === item.id;
+          return (
+            <li key={item.id} class="buy-list__item stack" data-testid={`buy-${item.id}`}>
+              <div class="row">
+                <strong>{itemLabel(data, item.id)}</strong>
+                <span class="buy-list__end">
+                  <span class="muted">{t.buyUnit(formatMoney(Math.round(first.firstUnit)))}</span>
+                  {!open && (
+                    <button
+                      type="button"
+                      class="button"
+                      onClick={() => props.onToggle(item.id)}
+                      data-testid="buy-open"
+                    >
+                      {t.buyOpen}
+                    </button>
+                  )}
+                </span>
+              </div>
+              {open && (
+                <BuyPanel
+                  itemId={item.id}
+                  state={state}
+                  data={data}
+                  onToggle={() => props.onToggle(item.id)}
+                  onBought={props.onBought}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function BuyPanel({
+  itemId,
+  state,
+  data,
+  onToggle,
+  onBought,
+}: {
+  itemId: string;
+  state: GameState;
+  data: GameData;
+  onToggle(): void;
+  onBought(message: string): void;
+}) {
+  const { game } = useGameContext();
+  const volume = data.itemById[itemId]?.volume ?? 1;
+  const room = Math.max(0, Math.floor(storageFree(state, data) / volume));
+  // 돈으로 살 수 있는 최대 수량(창고 칸 안에서)
+  let affordable = 0;
+  while (
+    affordable < room &&
+    quoteBuy(state, data, itemId, affordable + 1).cost <= state.player.money
+  ) {
+    affordable++;
+  }
+  const max = Math.max(1, affordable);
+  const [qty, setQty] = useState(1);
+  const n = Math.min(max, Math.max(1, Math.floor(qty) || 1));
+  const quote = quoteBuy(state, data, itemId, n);
+  const inputId = `buy-qty-${itemId}`;
+
+  const confirm = () => {
+    const events = game.dispatch({ type: 'market/buy', itemId, qty: n });
+    const rejected = events.find((e) => e.type === 'action/rejected');
+    if (rejected) {
+      onBought(text.reject[rejected.reason]);
+      return;
+    }
+    const bought = events.find((e) => e.type === 'market/bought');
+    if (bought?.type === 'market/bought') {
+      onBought(t.bought(itemLabel(data, itemId), bought.qty, formatMoney(bought.cost)));
+    }
+  };
+
+  return (
+    <div class="stack sell" data-testid="buy-panel">
+      <label class="field" for={inputId}>
+        <span class="field__label">{t.buyQtyLabel}</span>
+      </label>
+      <div class="stepper">
+        <button
+          type="button"
+          class="button"
+          aria-label={t.less}
+          disabled={n <= 1}
+          onClick={() => setQty(n - 1)}
+        >
+          −
+        </button>
+        <input
+          id={inputId}
+          class="stepper__input"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={max}
+          value={n}
+          data-testid="buy-qty"
+          onInput={(e) => setQty(Number(e.currentTarget.value))}
+        />
+        <button
+          type="button"
+          class="button"
+          aria-label={t.more}
+          disabled={n >= max}
+          onClick={() => setQty(n + 1)}
+        >
+          +
+        </button>
+      </div>
+      <div class="sell__preview" aria-live="polite">
+        <div class="row">
+          <span>{t.buyPreview}</span>
+          <strong data-testid="buy-preview">{formatMoney(quote.cost)}</strong>
+        </div>
+        <p class="muted">
+          {t.buyPreviewDetail(
+            formatMoney(Math.round(quote.averageUnit)),
+            formatMoney(Math.round(quote.lastUnit)),
+          )}
+        </p>
+        {room <= 0 && <p class="notice notice--warn">{t.storageFull}</p>}
+      </div>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={confirm}
+          disabled={affordable < 1}
+          data-testid="buy-confirm"
+        >
+          {t.buyConfirm(n, formatMoney(quote.cost))}
+        </button>
+        <button type="button" class="button" onClick={onToggle}>
+          {t.close}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
   const regionId = state.player.regionId;
   const day = state.clock.day;
@@ -279,6 +480,9 @@ function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
                   {item.emoji} {item.name}
                   {flooded >= 0.05 && (
                     <span class="prices__flooded">{t.flooded(percent(flooded))}</span>
+                  )}
+                  {flooded <= -0.05 && (
+                    <span class="prices__flooded">{t.boughtUp(percent(-flooded))}</span>
                   )}
                 </th>
                 <td>{formatMoney(today)}</td>
