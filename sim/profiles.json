@@ -21,10 +21,18 @@
         "overshoot": 0.5,
         "aimNoise": 0.12
       },
+      "haggle": {
+        "ask": 1.15,
+        "askJitter": 0.05,
+        "step": 0.05,
+        "take": 1.05,
+        "avoidGouge": false
+      },
       "secondsPerRound": {
         "job.fishing": 60,
         "job.mining": 80,
-        "job.carry": 45
+        "job.carry": 45,
+        "job.haggle": 90
       },
       "dayOverheadSec": 90
     },
@@ -48,10 +56,18 @@
         "overshoot": 0.8,
         "aimNoise": 0.08
       },
+      "haggle": {
+        "ask": 1.22,
+        "askJitter": 0.05,
+        "step": 0.04,
+        "take": 1.1,
+        "avoidGouge": true
+      },
       "secondsPerRound": {
         "job.fishing": 50,
         "job.mining": 65,
-        "job.carry": 40
+        "job.carry": 40,
+        "job.haggle": 75
       },
       "dayOverheadSec": 60
     },
@@ -75,10 +91,18 @@
         "overshoot": 0.9,
         "aimNoise": 0.05
       },
+      "haggle": {
+        "ask": 1.24,
+        "askJitter": 0.02,
+        "step": 0.03,
+        "take": 1.12,
+        "avoidGouge": true
+      },
       "secondsPerRound": {
         "job.fishing": 45,
         "job.mining": 50,
-        "job.carry": 38
+        "job.carry": 38,
+        "job.haggle": 60
       },
       "dayOverheadSec": 40
     }

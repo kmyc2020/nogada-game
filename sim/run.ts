@@ -2,7 +2,12 @@
  * 경제 시뮬레이션 실행기: 봇이 게임과 같은 코어(reduce)와 같은 데이터로 하루하루를 산다.
  * 미니게임 대신 숙련 프로필의 성과 모델(model.ts)이 성과를 만들고, 코어가 그 성과를 검증·보상한다.
  */
-import { isJobClosedByWeather } from '../src/core/world';
+import {
+  eventPriceMultiplier,
+  isJobClosedByWeather,
+  rumorsOn,
+  sourceReliability,
+} from '../src/core/world';
 import type { GameData } from '../src/data';
 import type { Action } from '../src/core/actions';
 import { depositRoom, isTermUnlocked } from '../src/core/bank';
@@ -14,7 +19,24 @@ import { carryPay, carryPlanFor, makeCarryPlan } from '../src/core/jobs/carry';
 import { playCarry } from './carryBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
-import { isSpoiled, marketCell, marketDepth, referencePrice } from '../src/core/market';
+import {
+  isBuyable,
+  isSpoiled,
+  marketCell,
+  marketDepth,
+  quoteBuy,
+  quoteSale,
+  referencePrice,
+} from '../src/core/market';
+import {
+  defaultDisplay,
+  hagglePlanFor,
+  haggleSales,
+  replayHaggle,
+  type HagglePlan,
+} from '../src/core/jobs/haggle';
+import { isQuickUnlocked, quickExpectation } from '../src/core/mastery';
+import { nextAskMul, playHaggle } from './haggleBot';
 import { isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
@@ -26,7 +48,7 @@ import { expectedFishingValue, fishingResultFor, miningResultFor } from './model
 import { bestSite, estimateCache, roundValue, withItem, withTool } from './estimate';
 import type { BotId, Profile } from './schema';
 
-/** 물건을 만드는 노가다가 아니라 파는 노가다(좌판 흥정). 봇의 흥정 판매는 M2-11에서 넣는다 */
+/** 물건을 만드는 노가다가 아니라 파는 노가다(좌판 흥정). 흥정은 매매형·무작위형만 한다 */
 function isSellingJob(data: GameData, jobId: string): boolean {
   return jobId === data.jobs.haggle.id;
 }
@@ -56,6 +78,14 @@ export interface RunRecord {
   incomeQuests: number;
   /** 미끼·화약에 쓴 돈 */
   spentSupplies: number;
+  /** 좌판 흥정으로 받은 돈과, 같은 물건을 장터에 팔았을 때보다 더 받은 몫(M2-11) */
+  incomeHaggle: number;
+  hagglePremium: number;
+  /** 매매형: 소문을 보고 사들인 데 쓴 돈과 그 물건을 판 돈 */
+  tradeBought: number;
+  tradeSold: number;
+  /** 빠른 작업 판 수(무작위형) */
+  quickRounds: number;
   questsDone: number;
   questsFailed: number;
   /** 노가다 ID → 판 수 */
@@ -101,6 +131,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeInterest: 0,
     incomeQuests: 0,
     spentSupplies: 0,
+    incomeHaggle: 0,
+    hagglePremium: 0,
+    tradeBought: 0,
+    tradeSold: 0,
+    quickRounds: 0,
     questsDone: 0,
     questsFailed: 0,
     rounds: {},
@@ -190,6 +225,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
 
   const estimate = estimateCache(data, profile);
+  /** 도구·소모품에 투자하는 봇(저축형은 도구를 사지 않는다) */
+  const invests = bot === 'balanced' || bot === 'trader';
   /** 소모품을 사서 쓸 만한지: 한 판 기대 가치 증가 − 값 (투자형 봇만) */
   const buySupply = (itemId: string, qty: number) => {
     const price = data.supplyByItem[itemId]?.price ?? 0;
@@ -205,7 +242,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const owned = (itemId: string) => heldQty(itemId);
   /** 낚시 자리에서 쓸 미끼(값어치가 값보다 크면). 없으면 null */
   const chooseBait = (zoneId: string): string | null => {
-    if (bot === 'labor') return null;
+    if (!invests) return null;
     let best: { item: string; gain: number } | null = null;
     for (const b of data.jobs.fishing.baits) {
       const supply = data.supplyByItem[b.item];
@@ -223,7 +260,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
   /** 광맥 판 전에 화약을 채울지(값보다 더 캐면) */
   const stockDynamite = (layerId: string) => {
-    if (bot === 'labor') return;
+    if (!invests) return;
     const p = data.jobs.mining.params;
     const supply = data.supplyByItem[p.blastItem];
     if (!supply || !isUnlocked(state, data, supply.unlock)) return;
@@ -314,6 +351,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const reserve: Record<string, number> = {};
     for (const quest of state.quests.active)
       reserve[quest.itemId] = (reserve[quest.itemId] ?? 0) + quest.qty;
+    for (const [itemId, h] of held) reserve[itemId] = (reserve[itemId] ?? 0) + h.qty;
     const lots = [...state.inventory].sort((a, b) => a.age - b.age);
     for (const lot of lots) {
       const item = data.itemById[lot.itemId];
@@ -472,29 +510,312 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
   };
 
-  for (let day = 1; day <= opts.days; day++) {
-    if (bot !== 'labor') acceptQuests();
-    // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판
-    while (hoursLeft(state, data) >= minHours) {
-      const options = sites().filter((s) => s.hours <= hoursLeft(state, data));
-      if (options.length === 0) break;
-      options.sort((a, b) => siteValuePerHour(b) - siteValuePerHour(a));
-      if (!playRound(options[0]!)) break;
-    }
-    if (bot === 'labor') {
-      sellAll();
-      tryPromote();
-    } else {
-      deliverQuests();
-      sellBalanced();
-      tryPromote();
-      // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
-      const block = promotionBlock(state, data);
-      if (block === 'requirements-not-met' || block === 'max-grade') {
-        tryBuyTools();
-        tryBuyStorage();
+  // ── 매매형(M2-11): 소문을 보고 썩지 않는 물건을 사 두었다가 사건 때 팔고, 좌판 흥정으로 판다 ──
+  /** 소문을 보고 사들인 물건: 물건 ID → 수량·쓴 돈·산 날 */
+  const held = new Map<string, { qty: number; cost: number; day: number }>();
+  /** 소문을 믿는 최소 출처 신뢰도, 산 뒤 기다리는 최대 일수 */
+  const TRUST = 0.6;
+  const HOLD_DAYS = 8;
+  /** 기대 판매값에 대한 안전 여유(나눠 팔 때 값이 떨어지는 몫) */
+  const TRADE_MARGIN = 1;
+  const speculate = () => {
+    const day = state.clock.day;
+    const region = state.player.regionId;
+    for (const rumor of rumorsOn(data, state.meta.seed, day)) {
+      const trust = sourceReliability(data, rumor.sourceId);
+      if (trust < TRUST || rumor.day <= day) continue;
+      for (const p of rumor.def.prices) {
+        if (p.mul <= 1) continue;
+        const items =
+          'item' in p
+            ? [p.item]
+            : data.items.filter((i) => i.category === p.category).map((i) => i.id);
+        for (const itemId of items) {
+          const item = data.itemById[itemId];
+          if (!item || item.perish !== undefined || held.has(itemId)) continue;
+          if (!isBuyable(state, data, itemId)) continue;
+          // 사건 날 받을 만한 값의 기대값(헛소문이면 값이 그대로)보다 한계 단가가 싼 만큼만 산다
+          const expected =
+            referencePrice(state, data, region, itemId) * (trust * p.mul + (1 - trust));
+          const room = Math.floor(storageFree(state, data) / Math.max(1, item.volume ?? 1));
+          let qty = 0;
+          while (qty < room) {
+            const q = quoteBuy(state, data, itemId, qty + 1);
+            if (q.lastUnit > expected * (1 - data.market.fee) * TRADE_MARGIN) break;
+            if (q.cost > state.player.money + state.bank.deposit - RESERVE) break;
+            qty += 1;
+          }
+          if (qty <= 0) continue;
+          const cost = quoteBuy(state, data, itemId, qty).cost;
+          if (cost > state.player.money)
+            act({ type: 'bank/withdraw', amount: cost - state.player.money });
+          for (const e of act({ type: 'market/buy', itemId, qty })) {
+            if (e.type === 'market/bought') {
+              held.set(itemId, { qty, cost: e.cost, day });
+              rec.tradeBought += e.cost;
+            }
+          }
+        }
       }
-      depositSurplus();
+    }
+  };
+  /** 사 둔 물건: 사건으로 값이 오르면 산 값 이상인 만큼 팔고, 너무 오래 기다렸으면 다 판다 */
+  const sellHeld = () => {
+    for (const [itemId, h] of [...held]) {
+      const boosted = eventPriceMultiplier(data, state.meta.seed, state.clock.day, itemId) > 1;
+      const stale = state.clock.day - h.day >= HOLD_DAYS;
+      if (!boosted && !stale) continue;
+      const unitCost = h.cost / h.qty;
+      let want = h.qty;
+      if (!stale) {
+        want = 0;
+        while (want < h.qty) {
+          const q = quoteSale(state, data, itemId, 0, want + 1);
+          if (q.lastUnit * (1 - data.market.fee) < unitCost) break;
+          want += 1;
+        }
+      }
+      let sold = 0;
+      for (const lot of state.inventory.filter((l) => l.itemId === itemId)) {
+        const n = Math.min(lot.qty, want - sold);
+        if (n <= 0) break;
+        for (const e of act({ type: 'market/sell', itemId, age: lot.age, qty: n })) {
+          if (e.type === 'market/sold') {
+            rec.incomeMarket += e.revenue;
+            rec.tradeSold += e.revenue;
+            sold += n;
+          }
+        }
+      }
+      const left = h.qty - sold;
+      if (left <= 0) held.delete(itemId);
+      else if (sold > 0) held.set(itemId, { qty: left, cost: h.cost * (left / h.qty), day: h.day });
+    }
+  };
+
+  /** 흥정 웃돈(장터에 팔았을 때보다 더 받은 돈)의 지수 평균. 처음에는 한 번 해 본다 */
+  const haggleEma = { premium: Infinity };
+  /** 지난 판들로 배운 처음 부르는 값 배율 */
+  let haggleAsk = profile.haggle.ask;
+  /** 마지막으로 흥정한 날. 웃돈이 작아 보여도 이만큼 지나면 다시 해 본다(감을 다시 잡는다) */
+  let lastHaggleDay = -Infinity;
+  const HAGGLE_RETRY_DAYS = 3;
+  /** 흥정으로 판 묶음을 같은 때 장터에 팔았다면 받았을 돈 */
+  const haggleMarketValue = (plan: HagglePlan, result: unknown): number => {
+    const replay = replayHaggle(plan, result);
+    if (!replay.ok) return 0;
+    return haggleSales(replay.session).reduce(
+      (n, sale) => n + quoteSale(state, data, sale.itemId, sale.age, sale.qty).net,
+      0,
+    );
+  };
+  /** 흥정 판 하나: 장터 값 × 수량이 큰 묶음부터 늘어놓는다(맡은 의뢰·사 둔 물건은 빼고) */
+  const playHaggleRound = (stallId: string): boolean => {
+    const job = data.jobs.haggle;
+    const events = act({ type: 'job/start', jobId: job.id, zoneId: stallId });
+    if (!events.some((e) => e.type === 'job/started')) return false;
+    const plan = hagglePlanFor(state, data)!;
+    const keep = new Set([...held.keys(), ...state.quests.active.map((q) => q.itemId)]);
+    const display = defaultDisplay(plan).filter((l) => !keep.has(l.itemId));
+    if (display.length === 0) {
+      act({ type: 'job/cancel' });
+      return false;
+    }
+    const rng = createRng('sim.haggle', seed, state.clock.day, state.clock.hour, profile.id);
+    const result = playHaggle(plan, display, profile.haggle, rng, haggleAsk);
+    const marketValue = haggleMarketValue(plan, result);
+    const replay = replayHaggle(plan, result);
+    if (replay.ok) haggleAsk = nextAskMul(haggleAsk, replay.session.visits, plan);
+    const done = act({ type: 'job/complete', result }).find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') {
+      act({ type: 'job/cancel' });
+      return false;
+    }
+    const money = done.money ?? 0;
+    const premium = money - marketValue;
+    rec.rounds[job.id] = (rec.rounds[job.id] ?? 0) + 1;
+    rec.realSeconds += profile.secondsPerRound[job.id] ?? 60;
+    rec.incomeHaggle += money;
+    lastHaggleDay = state.clock.day;
+    rec.hagglePremium += premium;
+    haggleEma.premium = Number.isFinite(haggleEma.premium)
+      ? haggleEma.premium * 0.7 + premium * 0.3
+      : premium;
+    return true;
+  };
+  /** 흥정할 자리: 팔 물건이 넉넉하고, 흥정 웃돈(시간당)이 노가다 한 판의 0.8배 이상이면 */
+  const haggleStall = (): string | null => {
+    const job = data.jobs.haggle;
+    if (bot !== 'trader' || !isUnlocked(state, data, job.unlock)) return null;
+    if (hoursLeft(state, data) < job.round.hours) return null;
+    const stall = job.stalls.find(
+      (s) => s.region === state.player.regionId && isUnlocked(state, data, s.unlock),
+    );
+    if (!stall) return null;
+    const goods = state.inventory
+      .filter((l) => !isSpoiled(data, l.itemId, l.age) && !held.has(l.itemId))
+      .reduce((n, l) => n + l.qty * (data.itemById[l.itemId]?.basePrice ?? 0), 0);
+    if (goods < 300) return null;
+    const bestJob = Math.max(0, ...sites().map(siteValuePerHour).filter(Number.isFinite));
+    if (state.clock.day - lastHaggleDay >= HAGGLE_RETRY_DAYS) return stall.id;
+    return haggleEma.premium / job.round.hours >= bestJob * 0.8 ? stall.id : null;
+  };
+
+  // ── 저축형(M2-11): 도구를 사지 않고 남는 돈을 모두 예금, 다음 심사비만 자유예금에 두고 정기예금으로 묶는다 ──
+  const depositAll = () => {
+    const amount = Math.min(state.player.money - RESERVE, depositRoom(state, data));
+    if (amount > 0) act({ type: 'bank/deposit', amount });
+    const term = data.bank.term;
+    const longest = term.products[term.products.length - 1];
+    if (!longest || !isTermUnlocked(state, data)) return;
+    if (state.bank.terms.length >= term.maxAccounts) return;
+    const keep = nextGrade(state, data)?.fee ?? 0;
+    const lock = state.bank.deposit - keep;
+    if (lock < term.minAmount) return;
+    act({ type: 'bank/withdraw', amount: lock });
+    act({ type: 'bank/term-open', productId: longest.id, amount: lock });
+  };
+
+  // ── 무작위형(M2-11): 하루 동안 아무 행동이나 골라 한다. 거부는 괜찮고, 불변식만 지키는지 본다 ──
+  const RANDOM_ACTIONS_PER_DAY = 40;
+  /** 행동 목록 순서대로의 가중치(나머지는 1): 판, 빠른 작업, 흥정, 팔기 … 승급 */
+  const RANDOM_WEIGHTS = [8, 3, 3, 6, 1, 1, 1, 1, 2, 1, 1, 1, 2, 2, 3, 1];
+  const randomDay = () => {
+    const rng = createRng('sim.random', seed, state.clock.day, profile.id);
+    const pickLot = () => rng.pick(state.inventory);
+    const allSites = (): Site[] =>
+      data.jobList
+        .filter((job) => !isSellingJob(data, job.id))
+        .flatMap((job) =>
+          (jobRules(data, job.id)?.sites(data) ?? []).map((s) => ({
+            jobId: job.id,
+            siteId: s.id,
+            hours: job.hours,
+          })),
+        );
+    const moves: (() => void)[] = [
+      // 노가다 한 판(열린 자리 중 아무거나, 가끔은 안 열린 자리를 시도)
+      () => {
+        const list = rng.chance(0.9) ? sites() : allSites();
+        const site = rng.pick(list);
+        if (site) playRound(site);
+      },
+      () => {
+        const site = rng.pick(sites());
+        if (!site) return;
+        if (isQuickUnlocked(state, data, site.jobId) && rng.chance(0.8)) {
+          if (!quickExpectation(state, data, site.jobId, site.siteId)) return;
+        }
+        const done = act({ type: 'job/quick', jobId: site.jobId, zoneId: site.siteId }).find(
+          (e) => e.type === 'job/completed',
+        );
+        if (done) rec.quickRounds += 1;
+      },
+      () => {
+        const stall = data.jobs.haggle.stalls.find((s) => s.region === state.player.regionId);
+        if (stall) playHaggleRound(stall.id);
+      },
+      () => {
+        const lot = pickLot();
+        if (lot) sell(lot.itemId, lot.age, rng.int(1, lot.qty + 1));
+      },
+      () => {
+        const item = rng.pick(data.items);
+        if (item) act({ type: 'market/buy', itemId: item.id, qty: rng.int(1, 5) });
+      },
+      () => {
+        const supply = rng.pick(data.supplies);
+        if (supply) buySupply(supply.item, rng.int(1, 3));
+      },
+      () => {
+        const tool = rng.pick(data.tools);
+        if (tool) act({ type: 'tool/buy', toolId: tool.id, equip: rng.chance(0.5) });
+      },
+      () => {
+        const id = rng.pick(state.tools.owned);
+        if (id) act({ type: 'tool/equip', toolId: id });
+      },
+      () => act({ type: 'bank/deposit', amount: rng.int(0, Math.max(0, state.player.money)) }),
+      () => act({ type: 'bank/withdraw', amount: rng.int(0, Math.max(0, state.bank.deposit)) }),
+      () => {
+        const product = rng.pick(data.bank.term.products);
+        const amount = rng.int(0, Math.max(0, state.player.money));
+        if (product) act({ type: 'bank/term-open', productId: product.id, amount });
+      },
+      () => {
+        const term = rng.pick(state.bank.terms);
+        if (term) act({ type: 'bank/term-cancel', termId: term.id });
+      },
+      () => {
+        const offer = rng.pick(openOffers(state, data));
+        if (offer) act({ type: 'quest/accept', key: offer.key });
+      },
+      () => {
+        const quest = rng.pick(state.quests.active);
+        if (!quest) return;
+        if (rng.chance(0.7)) {
+          const done = act({ type: 'quest/deliver', questId: quest.id }).find(
+            (e) => e.type === 'quest/delivered',
+          );
+          if (done?.type === 'quest/delivered') {
+            rec.incomeQuests += done.reward;
+            rec.questsDone += 1;
+          }
+        } else act({ type: 'quest/abandon', questId: quest.id });
+      },
+      () => act({ type: 'grade/promote' }),
+      // 판을 시작했다가 그만둔다(새로고침으로 끊긴 판)
+      () => {
+        const site = rng.pick(sites());
+        if (!site) return;
+        act({ type: 'job/start', jobId: site.jobId, zoneId: site.siteId });
+        act({ type: 'job/cancel' });
+      },
+    ];
+    // 노가다·팔기·승급을 자주 골라야 뒤 등급의 기능(흥정·빠른 작업·정기예금)까지 닿는다
+    const weights = moves.map((_, i) => RANDOM_WEIGHTS[i] ?? 1);
+    for (let k = 0; k < RANDOM_ACTIONS_PER_DAY; k++) {
+      if (hoursLeft(state, data) < minHours && rng.chance(0.5)) break;
+      moves[rng.weightedIndex(weights)]!();
+    }
+    // 무작위로 고른 행동이 판을 연 채로 남기지 않는다
+    if (state.jobs.active) act({ type: 'job/cancel' });
+  };
+
+  for (let day = 1; day <= opts.days; day++) {
+    if (bot === 'random') {
+      randomDay();
+    } else {
+      if (bot !== 'labor') acceptQuests();
+      if (bot === 'trader') speculate();
+      // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
+      while (hoursLeft(state, data) >= minHours) {
+        if (hoursLeft(state, data) <= data.jobs.haggle.round.hours * 2) {
+          const stall = haggleStall();
+          if (stall && playHaggleRound(stall)) continue;
+        }
+        const options = sites().filter((s) => s.hours <= hoursLeft(state, data));
+        if (options.length === 0) break;
+        options.sort((a, b) => siteValuePerHour(b) - siteValuePerHour(a));
+        if (!playRound(options[0]!)) break;
+      }
+      if (bot === 'labor') {
+        sellAll();
+        tryPromote();
+      } else {
+        deliverQuests();
+        if (bot === 'trader') sellHeld();
+        sellBalanced();
+        tryPromote();
+        // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
+        const block = promotionBlock(state, data);
+        if (invests && (block === 'requirements-not-met' || block === 'max-grade')) {
+          tryBuyTools();
+          tryBuyStorage();
+        }
+        if (bot === 'saver') depositAll();
+        else depositSurplus();
+      }
     }
     rec.earnedByDay.push(state.today.earned);
     rec.realSeconds += profile.dayOverheadSec;
@@ -521,8 +842,8 @@ function checkInvariants(state: GameState, data: GameData, action: Action, out: 
   }
   for (const cells of Object.values(state.market)) {
     for (const [itemId, cell] of Object.entries(cells)) {
-      if (!Number.isFinite(cell.x) || !Number.isFinite(cell.pressure) || cell.pressure < 0)
-        bad(`시세 ${itemId}`);
+      // 판매 압력은 사들이면(M2-06) 음수가 될 수 있다 — 유한하기만 하면 된다
+      if (!Number.isFinite(cell.x) || !Number.isFinite(cell.pressure)) bad(`시세 ${itemId}`);
     }
   }
   const { dayStartHour, dayEndHour } = data.game.calendar;

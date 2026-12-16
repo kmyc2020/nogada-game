@@ -11,7 +11,13 @@ import {
 } from './evaluate';
 import { BOT_IDS, type Profile } from './schema';
 
-const BOT_NAMES: Record<string, string> = { labor: '노동형', balanced: '균형형' };
+const BOT_NAMES: Record<string, string> = {
+  labor: '노동형',
+  balanced: '균형형',
+  saver: '저축형',
+  trader: '매매형',
+  random: '무작위형',
+};
 
 const fmt = (v: number, digits = 0) =>
   Number.isFinite(v) ? v.toLocaleString('ko-KR', { maximumFractionDigits: digits }) : '—';
@@ -30,7 +36,7 @@ export function summaryMarkdown(
   const failed = checks.filter((c) => !c.pass).length;
   lines.push('# 경제 시뮬레이션 요약', '');
   lines.push(
-    `시드 ${seeds}개 × ${days}일 × 봇 ${BOT_IDS.length}종 × 숙련 ${profiles.length}종 = ${result.runs.length}회 실행. ` +
+    `시드 ${seeds}개(보조 봇은 더 적을 수 있음) × ${days}일 × 봇 ${BOT_IDS.length}종 × 숙련 ${profiles.length}종 = ${result.runs.length}회 실행. ` +
       `목표 ${checks.length}개 중 ${checks.length - failed}개 통과${failed ? ` · **${failed}개 실패**` : ''}.`,
     '',
   );
@@ -118,6 +124,29 @@ export function summaryMarkdown(
             ),
           )} | ${total ? `${Math.round((fish / total) * 100)}:${Math.round((mine / total) * 100)}` : '—'} | ${buyText} | ` +
           `${minutes.length ? `${fmt(quantile(minutes, 0.5))}분` : '—'} | ${rejects} |`,
+      );
+    }
+  }
+
+  lines.push(
+    '',
+    '## 수입원(실행마다 마지막 날까지 합한 값의 중앙값, 냥)',
+    '',
+    '흥정 웃돈 = 흥정으로 받은 돈 − 같은 물건을 그때 장터에 팔았다면 받았을 돈. 소문 매매 = 사들인 데 쓴 돈 → 그 물건을 판 돈.',
+    '',
+    '| 봇 | 숙련 | 장터 판매 | 품삯 | 의뢰 | 이자 | 흥정 수입 | 흥정 웃돈 | 흥정 판 | 소문 매매 | 소모품 | 빠른 작업 판 |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|',
+  );
+  for (const profile of profiles) {
+    for (const bot of BOT_IDS) {
+      const runs = group(result, bot, profile.id);
+      if (runs.length === 0) continue;
+      const med = (f: (r: (typeof runs)[number]) => number) => fmt(quantile(runs.map(f), 0.5));
+      lines.push(
+        `| ${BOT_NAMES[bot] ?? bot} | ${profile.name} | ${med((r) => r.incomeMarket)} | ${med((r) => r.incomeWage)} | ` +
+          `${med((r) => r.incomeQuests)} | ${med((r) => r.incomeInterest)} | ${med((r) => r.incomeHaggle)} | ` +
+          `${med((r) => r.hagglePremium)} | ${med((r) => r.rounds[data.jobs.haggle.id] ?? 0)} | ` +
+          `${med((r) => r.tradeBought)} → ${med((r) => r.tradeSold)} | ${med((r) => r.spentSupplies)} | ${med((r) => r.quickRounds)} |`,
       );
     }
   }

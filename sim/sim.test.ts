@@ -4,10 +4,18 @@ import { rawGameData } from '../src/data/raw';
 import type { RawGameData } from '../src/data/schema';
 import { checkFishingResult, makeFishingPlan } from '../src/core/jobs/fishing';
 import { checkMiningResult, makeMiningPlan } from '../src/core/jobs/mining';
+import {
+  defaultDisplay,
+  haggleSales,
+  isGouge,
+  makeHagglePlan,
+  replayHaggle,
+} from '../src/core/jobs/haggle';
 import { createRng } from '../src/core/rng';
 import { createInitialState } from '../src/core/state';
 import { evaluate, quantile, runSim } from './evaluate';
 import { fishingResultFor, miningResultFor } from './model';
+import { playHaggle } from './haggleBot';
 import { playLogMarkdown, summarizePlayLog } from './playlog';
 import { runOne } from './run';
 import { profiles, targets } from './schema';
@@ -32,8 +40,13 @@ const small = (d: GameData) =>
     seeds: 3,
     days: 10,
     profiles: profiles.filter((p) => p.id !== 'expert'),
+    // 무작위형은 불변식 점검용이라 판정 테스트에서는 뺀다(따로 테스트한다)
+    bots: ['labor', 'balanced', 'saver', 'trader'],
     hourlyRounds: 20,
   });
+
+/** 작은 시뮬을 돌리는 판정 테스트의 시간 한도(ms) */
+const SIM_TIMEOUT = 30_000;
 
 const failedIds = (d: GameData) =>
   evaluate(d, small(d), targets)
@@ -43,7 +56,23 @@ const failedIds = (d: GameData) =>
 describe('성과 모델', () => {
   it('모델이 만든 성과는 코어 검증을 통과한다(모든 숙련)', () => {
     const s = createInitialState(data, { seed: 'model', now: 0 });
+    s.inventory.push({ itemId: 'ore.iron', age: 0, quality: 0, qty: 20 });
+    s.inventory.push({ itemId: 'gem.amethyst', age: 0, quality: 0, qty: 3 });
     for (const p of profiles) {
+      for (let k = 0; k < 10; k++) {
+        const rng = createRng('test.haggle', p.id, k);
+        const hp = makeHagglePlan(s, data, data.jobs.haggle.stalls[0]!.id, 1, 8 + k);
+        const result = playHaggle(hp, defaultDisplay(hp), p.haggle, rng);
+        const replay = replayHaggle(hp, result);
+        expect(replay.ok).toBe(true);
+        if (!replay.ok) continue;
+        expect(haggleSales(replay.session).length).toBeGreaterThan(0);
+        // 바가지를 피하는 숙련은 빨간 눈금 이상으로 팔지 않는다
+        if (p.haggle.avoidGouge) {
+          for (const v of replay.session.visits.filter((x) => x.status === 'sold'))
+            expect(isGouge(hp, v)).toBe(false);
+        }
+      }
       for (let k = 0; k < 10; k++) {
         const rng = createRng('test', p.id, k);
         const fp = makeFishingPlan(s, data, 'zone.dock', 1, 8 + k);
@@ -57,7 +86,7 @@ describe('성과 모델', () => {
 
 describe('실행기', () => {
   it('같은 시드면 같은 결과, 불변식 위반·거부된 행동이 없다', () => {
-    for (const bot of ['labor', 'balanced'] as const) {
+    for (const bot of ['labor', 'balanced', 'saver', 'trader'] as const) {
       const a = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
       const b = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
       expect(a).toEqual(b);
@@ -68,6 +97,23 @@ describe('실행기', () => {
     }
   });
 
+  it('무작위형: 같은 시드면 같은 결과, 거부는 있어도 불변식은 지키며 뒤 등급 기능까지 닿는다', () => {
+    const a = runOne(data, { bot: 'random', profile: normal, seed: 'rnd', days: 16 });
+    const b = runOne(data, { bot: 'random', profile: normal, seed: 'rnd', days: 16 });
+    expect(a).toEqual(b);
+    expect(a.invariantViolations).toEqual([]);
+    expect(Object.keys(a.rejections).length).toBeGreaterThan(5);
+    expect(a.rounds[data.jobs.haggle.id] ?? 0).toBeGreaterThan(0);
+    expect(a.quickRounds).toBeGreaterThan(0);
+  });
+
+  it('저축형은 도구를 사지 않고, 매매형은 흥정한다', () => {
+    const saver = runOne(data, { bot: 'saver', profile: normal, seed: 'kind', days: 12 });
+    expect(saver.toolBuys).toEqual([]);
+    const trader = runOne(data, { bot: 'trader', profile: normal, seed: 'kind', days: 12 });
+    expect(trader.rounds[data.jobs.haggle.id] ?? 0).toBeGreaterThan(0);
+  });
+
   it('분위수: 도달 못 한 실행(무한대)은 큰 값으로 취급한다', () => {
     expect(quantile([1, 2, 3], 0.5)).toBe(2);
     expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
@@ -76,34 +122,50 @@ describe('실행기', () => {
 });
 
 describe('목표치 판정', () => {
-  it('지금 데이터는 판정에 쓰는 주요 목표를 통과한다', () => {
-    expect(failedIds(data)).toEqual([]);
-  });
+  it(
+    '지금 데이터는 판정에 쓰는 주요 목표를 통과한다',
+    () => {
+      expect(failedIds(data)).toEqual([]);
+    },
+    SIM_TIMEOUT,
+  );
 
-  it('물건 값을 4배로 부풀리면 G2 도달일·첫날 수입 목표에서 걸린다', () => {
-    const inflated = tweak((raw) => {
-      for (const item of raw.items) if (!item.id.startsWith('supply.')) item.basePrice *= 4;
-    });
-    const failed = failedIds(inflated);
-    expect(failed).toContain('g2.balanced.normal');
-    expect(failed).toContain('day1.labor.normal');
-  });
+  it(
+    '물건 값을 4배로 부풀리면 G2 도달일·첫날 수입 목표에서 걸린다',
+    () => {
+      const inflated = tweak((raw) => {
+        for (const item of raw.items) if (!item.id.startsWith('supply.')) item.basePrice *= 4;
+      });
+      const failed = failedIds(inflated);
+      expect(failed).toContain('g2.balanced.normal');
+      expect(failed).toContain('day1.labor.normal');
+    },
+    SIM_TIMEOUT,
+  );
 
-  it('광석 값만 3배로 올리면 노가다별 시간당 수입 균형 목표에서 걸린다', () => {
-    const ore = tweak((raw) => {
-      for (const item of raw.items)
-        if (item.id.startsWith('ore.') || item.id.startsWith('gem.')) item.basePrice *= 3;
-    });
-    expect(failedIds(ore)).toContain('jobs.hourly.g1');
-  });
+  it(
+    '광석 값만 3배로 올리면 노가다별 시간당 수입 균형 목표에서 걸린다',
+    () => {
+      const ore = tweak((raw) => {
+        for (const item of raw.items)
+          if (item.id.startsWith('ore.') || item.id.startsWith('gem.')) item.basePrice *= 3;
+      });
+      expect(failedIds(ore)).toContain('jobs.hourly.g1');
+    },
+    SIM_TIMEOUT,
+  );
 
-  it('유리섬유 낚싯대가 터무니없이 비싸면 회수 기간 목표에서 걸린다', () => {
-    const pricey = tweak((raw) => {
-      const rod = raw.tools.tools.find((t) => t.id === 'tool.rod.fiberglass')!;
-      rod.price *= 5;
-    });
-    expect(failedIds(pricey)).toContain('rod.payback.max');
-  });
+  it(
+    '유리섬유 낚싯대가 터무니없이 비싸면 회수 기간 목표에서 걸린다',
+    () => {
+      const pricey = tweak((raw) => {
+        const rod = raw.tools.tools.find((t) => t.id === 'tool.rod.fiberglass')!;
+        rod.price *= 5;
+      });
+      expect(failedIds(pricey)).toContain('rod.payback.max');
+    },
+    SIM_TIMEOUT,
+  );
 });
 
 describe('플레이 기록 요약', () => {

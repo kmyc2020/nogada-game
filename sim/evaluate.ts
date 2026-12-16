@@ -11,6 +11,8 @@ export interface SimOptions {
   days: number;
   profiles: Profile[];
   bots?: readonly BotId[];
+  /** 봇별 시드 수(없으면 seeds). 빠른 모드에서 보조 봇을 줄일 때 */
+  seedsByBot?: Partial<Record<BotId, number>>;
   /** 노가다별 시간당 수입을 잴 판 수 */
   hourlyRounds?: number;
 }
@@ -34,7 +36,7 @@ export function runSim(data: GameData, opts: SimOptions): SimResult {
   const runs: RunRecord[] = [];
   for (const profile of opts.profiles) {
     for (const bot of opts.bots ?? BOT_IDS) {
-      for (let k = 0; k < opts.seeds; k++) {
+      for (let k = 0; k < (opts.seedsByBot?.[bot] ?? opts.seeds); k++) {
         runs.push(runOne(data, { bot, profile, seed: `sim-${k}`, days: opts.days }));
       }
     }
@@ -73,8 +75,10 @@ export function group(result: SimResult, bot: BotId, profile: string): RunRecord
 /** 등급에 처음 오른 날(못 오르면 Infinity) */
 export const gradeDay = (r: RunRecord, gradeId: string) => r.gradeDays[gradeId] ?? Infinity;
 
+export const finalNetWorth = (r: RunRecord) => r.netWorthByDay[r.netWorthByDay.length - 1] ?? 0;
+
 export const interestShare = (r: RunRecord) => {
-  const total = r.incomeMarket + r.incomeWage + r.incomeInterest + r.incomeQuests;
+  const total = r.incomeMarket + r.incomeWage + r.incomeInterest + r.incomeQuests + r.incomeHaggle;
   return total > 0 ? r.incomeInterest / total : 0;
 };
 
@@ -136,6 +140,26 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
     }
     case 'invariantViolations':
       return runs.reduce((n, r) => n + r.invariantViolations.length, 0);
+    case 'netWorthVsBalanced.median': {
+      // 이 봇의 마지막 날 순자산 중앙값 ÷ 같은 숙련 균형형의 중앙값(전략 우위 감지)
+      const base = quantile(
+        group(result, 'balanced', t.profile ?? 'normal').map(finalNetWorth),
+        0.5,
+      );
+      return base > 0 ? quantile(runs.map(finalNetWorth), 0.5) / base : NaN;
+    }
+    case 'g2DayVsBalanced.min': {
+      // 무작위형을 뺀 봇마다 G2 도달일 중앙값 ÷ 균형형 중앙값의 최소(너무 빨리 오르는 전략 감지)
+      const profile = t.profile ?? 'normal';
+      const median = (bot: BotId) =>
+        quantile(
+          group(result, bot, profile).map((r) => gradeDay(r, g2)),
+          0.5,
+        );
+      const base = median('balanced');
+      const others = BOT_IDS.filter((b) => b !== 'balanced' && b !== 'random');
+      return Math.min(...others.map((b) => median(b) / base));
+    }
   }
 }
 

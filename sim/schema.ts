@@ -23,6 +23,14 @@ export const profileSchema = z.object({
     overshoot: z.number().nonnegative(),
     aimNoise: z.number().nonnegative(),
   }),
+  /** 좌판 흥정 봇(sim/haggleBot.ts) */
+  haggle: z.object({
+    ask: z.number().positive(),
+    askJitter: ratio,
+    step: ratio,
+    take: z.number().positive(),
+    avoidGouge: z.boolean(),
+  }),
   /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
   secondsPerRound: z.record(z.string(), z.number().positive()),
   /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */
@@ -31,7 +39,7 @@ export const profileSchema = z.object({
 
 export type Profile = z.infer<typeof profileSchema>;
 
-export const BOT_IDS = ['labor', 'balanced'] as const;
+export const BOT_IDS = ['labor', 'balanced', 'saver', 'trader', 'random'] as const;
 export type BotId = (typeof BOT_IDS)[number];
 
 export const METRICS = [
@@ -44,6 +52,8 @@ export const METRICS = [
   'rodPayback.min',
   'rodPayback.max',
   'invariantViolations',
+  'netWorthVsBalanced.median',
+  'g2DayVsBalanced.min',
 ] as const;
 export type Metric = (typeof METRICS)[number];
 

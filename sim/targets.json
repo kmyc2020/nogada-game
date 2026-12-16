@@ -64,6 +64,30 @@
       "min": 1.5
     },
     {
+      "id": "dominance.trader",
+      "label": "매매형·보통: 마지막 날 순자산 ÷ 균형형(흥정·소문 매매가 압도하지 않음)",
+      "metric": "netWorthVsBalanced.median",
+      "bot": "trader",
+      "profile": "normal",
+      "max": 1.5
+    },
+    {
+      "id": "dominance.saver",
+      "label": "저축형·보통: 마지막 날 순자산 ÷ 균형형(예금만으로는 앞서지 못하되 버틸 만함)",
+      "metric": "netWorthVsBalanced.median",
+      "bot": "saver",
+      "profile": "normal",
+      "min": 0.5,
+      "max": 1
+    },
+    {
+      "id": "dominance.g2",
+      "label": "보통: 다른 전략의 G2 도달일 ÷ 균형형(최소, 지름길 없음)",
+      "metric": "g2DayVsBalanced.min",
+      "profile": "normal",
+      "min": 0.7
+    },
+    {
       "id": "invariants",
       "label": "불변식 위반(NaN·음수 돈·음수 재고)",
       "metric": "invariantViolations",

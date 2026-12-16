@@ -24,7 +24,15 @@ const days = numberArg('--days', quick ? 16 : 60);
 
 const data = getGameData();
 const started = performance.now();
-const result = runSim(data, { seeds, days, profiles, hourlyRounds: quick ? 60 : 300 });
+// 빠른 모드는 check마다 돌므로, 판정 핵심(노동형·균형형) 밖의 봇은 시드를 절반만 쓴다
+const half = Math.max(1, Math.round(seeds / 2));
+const result = runSim(data, {
+  seeds,
+  days,
+  profiles,
+  hourlyRounds: quick ? 60 : 300,
+  ...(quick ? { seedsByBot: { saver: half, trader: half, random: half } } : {}),
+});
 const checks = evaluate(data, result, targets);
 const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
