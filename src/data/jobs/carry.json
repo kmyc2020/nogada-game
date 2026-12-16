@@ -1,0 +1,90 @@
+{
+  "id": "job.carry",
+  "name": "짐 나르기",
+  "emoji": "📦",
+  "unlock": {
+    "grade": "grade.g1"
+  },
+  "round": {
+    "hours": 1
+  },
+  "params": {
+    "walkSec": 30,
+    "gravity": 2.4,
+    "gravityPerBox": 0.08,
+    "damping": 1.5,
+    "dropLean": 0.55,
+    "pointerSensitivity": 0.006,
+    "keySpeed": 1.4,
+    "swayAccel": 0.55,
+    "bumpImpulse": 1.0,
+    "slopeAccel": 0.66,
+    "warnSec": 2,
+    "recoverSec": 1,
+    "fullBonusRatio": 0.2
+  },
+  "errands": [
+    {
+      "id": "errand.fish_crates",
+      "name": "생선 상자 (나루터 → 장터)",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "boxes": 3,
+      "payPerBox": 11,
+      "wobble": 0.8,
+      "bumps": [1, 2],
+      "slopes": [0, 1]
+    },
+    {
+      "id": "errand.rice_sacks",
+      "name": "쌀가마 (장터 → 객줏집)",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "stat": "carry.capacity",
+        "min": 5
+      },
+      "boxes": 5,
+      "payPerBox": 9,
+      "wobble": 1,
+      "bumps": [2, 3],
+      "slopes": [1, 1]
+    },
+    {
+      "id": "errand.firewood",
+      "name": "장작 짐 (뒷산 → 대장간)",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "stat": "carry.capacity",
+        "min": 7
+      },
+      "boxes": 7,
+      "payPerBox": 8,
+      "wobble": 1.15,
+      "bumps": [3, 4],
+      "slopes": [1, 2]
+    },
+    {
+      "id": "errand.merchant_cargo",
+      "name": "객주 짐 (나루터 → 객주)",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "stat": "carry.capacity",
+            "min": 10
+          }
+        ]
+      },
+      "boxes": 10,
+      "payPerBox": 8,
+      "wobble": 1.3,
+      "bumps": [3, 5],
+      "slopes": [1, 2]
+    }
+  ]
+}

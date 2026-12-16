@@ -74,7 +74,7 @@ export function group(result: SimResult, bot: BotId, profile: string): RunRecord
 export const gradeDay = (r: RunRecord, gradeId: string) => r.gradeDays[gradeId] ?? Infinity;
 
 export const interestShare = (r: RunRecord) => {
-  const total = r.incomeMarket + r.incomeInterest;
+  const total = r.incomeMarket + r.incomeWage + r.incomeInterest;
   return total > 0 ? r.incomeInterest / total : 0;
 };
 

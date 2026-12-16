@@ -30,5 +30,24 @@
     "default": 0,
     "unit": "냥",
     "note": "등급 효과로 더해진다"
+  },
+  {
+    "id": "carry.capacity",
+    "name": "질 수 있는 짐",
+    "default": 5,
+    "unit": "상자",
+    "note": "이보다 많은 상자를 지는 일감은 맡을 수 없다"
+  },
+  {
+    "id": "carry.stability",
+    "name": "짐 안정성",
+    "default": 1,
+    "note": "흔들림·기우는 힘을 이 값으로 나눈다"
+  },
+  {
+    "id": "carry.grip",
+    "name": "발 디딤",
+    "default": 1,
+    "note": "길의 턱에서 받는 충격을 이 값으로 나눈다"
   }
 ]

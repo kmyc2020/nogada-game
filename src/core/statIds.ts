@@ -9,6 +9,9 @@ export const STAT = {
   fishingMaxPower: 'fishing.maxPower',
   fishingHookWindowMs: 'fishing.hookWindowMs',
   bankDepositCap: 'bank.depositCap',
+  carryCapacity: 'carry.capacity',
+  carryStability: 'carry.stability',
+  carryGrip: 'carry.grip',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

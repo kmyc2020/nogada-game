@@ -15,6 +15,14 @@ export const profileSchema = z.object({
     landPenaltyPerPower: ratio,
   }),
   mining: z.object({ randomPickRate: ratio, crackCaution: ratio }),
+  /** 짐 나르기 받치기 봇 숙련(sim/carryBot.ts) */
+  carry: z.object({
+    reactionMs: z.number().nonnegative(),
+    maxSpeed: z.number().positive(),
+    lookahead: z.number().nonnegative(),
+    overshoot: z.number().nonnegative(),
+    aimNoise: z.number().nonnegative(),
+  }),
   /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
   secondsPerRound: z.record(z.string(), z.number().positive()),
   /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */

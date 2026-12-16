@@ -6,8 +6,17 @@ import type { Condition, GameData } from '../../data';
 import type { GameState } from '../state';
 import { checkFishingResult, fishingPlanFor, fishingRewards, type FishingResult } from './fishing';
 import { checkMiningResult, miningPlanFor, miningRewards, type MiningResult } from './mining';
+import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
 
-export type JobResult = FishingResult | MiningResult;
+export type JobResult = FishingResult | MiningResult | CarryResult;
+
+/** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
+export interface JobReward {
+  items: Map<string, number>;
+  money: number;
+  /** 더할 누적 통계(나른 상자 수 등) */
+  stats?: Record<string, number>;
+}
 
 export interface JobSite {
   id: string;
@@ -19,8 +28,8 @@ export interface JobSite {
 export interface JobRules {
   /** 이 노가다를 할 수 있는 곳(낚시 자리·광맥 층) */
   sites(data: GameData): readonly JobSite[];
-  /** 진행 중인 판의 성과 → 얻는 물건. 계획과 맞지 않는 성과면 null */
-  rewards(state: GameState, data: GameData, result: unknown): Map<string, number> | null;
+  /** 진행 중인 판의 성과 → 보상. 계획과 맞지 않는 성과면 null */
+  rewards(state: GameState, data: GameData, result: unknown): JobReward | null;
   /** 얻은 물건 통계 접두어(예: caught.fish.goby) */
   statPrefix: string;
 }
@@ -30,7 +39,7 @@ const fishing: JobRules = {
   rewards(state, data, result) {
     const plan = fishingPlanFor(state, data);
     if (!plan || !checkFishingResult(plan, result).ok) return null;
-    return fishingRewards(plan, result as FishingResult);
+    return { items: fishingRewards(plan, result as FishingResult), money: 0 };
   },
   statPrefix: 'caught.',
 };
@@ -40,14 +49,30 @@ const mining: JobRules = {
   rewards(state, data, result) {
     const plan = miningPlanFor(state, data);
     if (!plan || !checkMiningResult(plan, result).ok) return null;
-    return miningRewards(plan, result as MiningResult);
+    return { items: miningRewards(plan, result as MiningResult), money: 0 };
   },
   statPrefix: 'mined.',
+};
+
+const carry: JobRules = {
+  sites: (data) => data.jobs.carry.errands,
+  rewards(state, data, result) {
+    const plan = carryPlanFor(state, data);
+    if (!plan || !checkCarryResult(plan, result).ok) return null;
+    const r = result as CarryResult;
+    return {
+      items: new Map(),
+      money: carryPay(plan, r),
+      stats: { 'carried.boxes': r.delivered, 'carried.dropped': r.drops.length },
+    };
+  },
+  statPrefix: 'carried.',
 };
 
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
+  if (jobId === data.jobs.carry.id) return carry;
   return undefined;
 }
 

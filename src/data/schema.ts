@@ -347,6 +347,71 @@ export const miningSchema = z.strictObject({
 export type MiningConfig = z.infer<typeof miningSchema>;
 export type MiningLayer = MiningConfig['layers'][number];
 
+// ── jobs/carry.json ────────────────────────────────────────
+export const carrySchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  /** 짐 나르기는 도구 없이도 한다(지게·신발은 능력치만 바꾼다) */
+  toolSlot: contentId.optional(),
+  round: z.strictObject({
+    hours: z.number().int().positive(),
+  }),
+  /** 균형 물리(단위: 기울기 rad, 시간 초). 판정 폭은 실기기 확인 뒤 조정한다 */
+  params: z.strictObject({
+    /** 길을 다 걷는 시간(판 길이). 실시간 제한이 아니라 길의 길이다 */
+    walkSec: positive,
+    /** 받침에서 벗어난 기울기가 스스로 커지는 세기(1/s²) */
+    gravity: positive,
+    /** 상자 하나가 3개보다 많을 때마다 gravity에 더하는 비율 */
+    gravityPerBox: z.number().nonnegative(),
+    /** 기울어지는 속도가 줄어드는 비율(1/s) */
+    damping: z.number().nonnegative(),
+    /** 받침과 짐의 기울기 차이가 이보다 크면 맨 위 상자가 떨어진다(rad) */
+    dropLean: positive,
+    /** 포인터 1px(논리) 이동 = 받침 이동(rad) */
+    pointerSensitivity: positive,
+    /** ←·→ 키를 누르고 있을 때 받침 이동 속도(rad/s) */
+    keySpeed: positive,
+    /** 걸음 흔들림 세기(rad/s²) */
+    swayAccel: z.number().nonnegative(),
+    /** 길의 턱을 밟을 때 기울기 속도 변화(rad/s) */
+    bumpImpulse: z.number().nonnegative(),
+    /** 비탈에서 한쪽으로 미는 세기(rad/s²) */
+    slopeAccel: z.number().nonnegative(),
+    /** 턱·비탈을 미리 보여 주는 시간(초) */
+    warnSec: z.number().nonnegative(),
+    /** 상자가 떨어진 뒤 흔들림 없이 다시 추스르는 시간(초) */
+    recoverSec: z.number().nonnegative(),
+    /** 상자를 하나도 떨어뜨리지 않으면 보수에 더하는 비율 */
+    fullBonusRatio: z.number().nonnegative(),
+  }),
+  errands: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        /** 지는 상자 수(능력치 carry.capacity 이하여야 맡을 수 있다) */
+        boxes: z.number().int().min(1).max(20),
+        /** 배달한 상자 하나당 보수(냥) */
+        payPerBox: money,
+        /** 흔들림 배율 */
+        wobble: positive,
+        /** 길의 턱 수 구간 */
+        bumps: range(z.number().int().nonnegative()),
+        /** 비탈 수 구간 */
+        slopes: range(z.number().int().nonnegative()),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type CarryConfig = z.infer<typeof carrySchema>;
+export type CarryErrand = CarryConfig['errands'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -357,7 +422,7 @@ export interface RawGameData {
   stats: unknown;
   market: unknown;
   bank: unknown;
-  jobs: { fishing: unknown; mining: unknown };
+  jobs: { fishing: unknown; mining: unknown; carry: unknown };
 }
 
 export const FILE_SCHEMAS = {

@@ -10,8 +10,22 @@
         "landRate": 0.6,
         "landPenaltyPerPower": 0.1
       },
-      "mining": { "randomPickRate": 0.35, "crackCaution": 0.6 },
-      "secondsPerRound": { "job.fishing": 60, "job.mining": 80 },
+      "mining": {
+        "randomPickRate": 0.35,
+        "crackCaution": 0.6
+      },
+      "carry": {
+        "reactionMs": 500,
+        "maxSpeed": 1,
+        "lookahead": 0.2,
+        "overshoot": 0.5,
+        "aimNoise": 0.12
+      },
+      "secondsPerRound": {
+        "job.fishing": 60,
+        "job.mining": 80,
+        "job.carry": 45
+      },
       "dayOverheadSec": 90
     },
     {
@@ -23,8 +37,22 @@
         "landRate": 0.8,
         "landPenaltyPerPower": 0.06
       },
-      "mining": { "randomPickRate": 0.15, "crackCaution": 1 },
-      "secondsPerRound": { "job.fishing": 50, "job.mining": 65 },
+      "mining": {
+        "randomPickRate": 0.15,
+        "crackCaution": 1
+      },
+      "carry": {
+        "reactionMs": 350,
+        "maxSpeed": 1.5,
+        "lookahead": 0.3,
+        "overshoot": 0.8,
+        "aimNoise": 0.08
+      },
+      "secondsPerRound": {
+        "job.fishing": 50,
+        "job.mining": 65,
+        "job.carry": 40
+      },
       "dayOverheadSec": 60
     },
     {
@@ -36,8 +64,22 @@
         "landRate": 0.95,
         "landPenaltyPerPower": 0.02
       },
-      "mining": { "randomPickRate": 0, "crackCaution": 1 },
-      "secondsPerRound": { "job.fishing": 45, "job.mining": 50 },
+      "mining": {
+        "randomPickRate": 0,
+        "crackCaution": 1
+      },
+      "carry": {
+        "reactionMs": 250,
+        "maxSpeed": 2,
+        "lookahead": 0.35,
+        "overshoot": 0.9,
+        "aimNoise": 0.05
+      },
+      "secondsPerRound": {
+        "job.fishing": 45,
+        "job.mining": 50,
+        "job.carry": 38
+      },
       "dayOverheadSec": 40
     }
   ]

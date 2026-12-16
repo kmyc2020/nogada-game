@@ -110,6 +110,7 @@ export function promotionBlock(state: GameState, data: GameData): PromotionBlock
 export interface Unlocks {
   regions: string[];
   jobs: string[];
+  /** 노가다를 하는 곳(낚시 자리·광맥 층·짐 일감) */
   zones: string[];
   tools: string[];
   bank: boolean;
@@ -139,7 +140,11 @@ export function unlocksBetween(before: GameState, after: GameState, data: GameDa
   return {
     regions: opened(data.regions),
     jobs: opened(Object.values(data.jobById)),
-    zones: opened(Object.values(data.zoneById)),
+    zones: opened([
+      ...Object.values(data.zoneById),
+      ...Object.values(data.layerById),
+      ...Object.values(data.errandById),
+    ]),
     tools: opened(data.tools),
     bank: !isUnlocked(before, data, bankCondition) && isUnlocked(after, data, bankCondition),
     stats,

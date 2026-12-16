@@ -5,6 +5,7 @@ import grades from './grades.json';
 import items from './items.json';
 import fishing from './jobs/fishing.json';
 import mining from './jobs/mining.json';
+import carry from './jobs/carry.json';
 import market from './market.json';
 import regions from './regions.json';
 import stats from './stats.json';
@@ -20,5 +21,5 @@ export const rawGameData: RawGameData = {
   stats,
   market,
   bank,
-  jobs: { fishing, mining },
+  jobs: { fishing, mining, carry },
 };

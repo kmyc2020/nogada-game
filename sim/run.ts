@@ -8,6 +8,8 @@ import { depositRoom } from '../src/core/bank';
 import type { GameEvent } from '../src/core/events';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
+import { carryPay, carryPlanFor, makeCarryPlan } from '../src/core/jobs/carry';
+import { playCarry } from './carryBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
 import { isSpoiled, marketCell, marketDepth, referencePrice } from '../src/core/market';
@@ -37,6 +39,8 @@ export interface RunRecord {
   /** 날마다 정산 뒤 순자산 */
   netWorthByDay: number[];
   incomeMarket: number;
+  /** 노가다 품삯으로 바로 받은 돈(짐 나르기 등) */
+  incomeWage: number;
   incomeInterest: number;
   /** 노가다 ID → 판 수 */
   rounds: Record<string, number>;
@@ -57,6 +61,8 @@ const MAX_PAYBACK_DAYS = 6;
 /** 균형형이 썩지 않는 물건을 나눠 팔 때, 남은 값이 이 비율 밑이면 다음 날로 미룬다 */
 const HOLD_RATIO = 0.75;
 const HOLD_RATIO_MARKET_DAY = 0.6;
+/** 판 산출 기록에서 바로 받은 돈(품삯)을 나타내는 가짜 물건 ID — 1개 = 1냥 */
+const MONEY_KEY = '$money';
 
 interface Site {
   jobId: string;
@@ -75,6 +81,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     earnedByDay: [],
     netWorthByDay: [],
     incomeMarket: 0,
+    incomeWage: 0,
     incomeInterest: 0,
     rounds: {},
     roundValue: {},
@@ -119,6 +126,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   /** 지금 팔면 1개에 받을 만한 값. 노동형은 기준가만 본다 */
   const unitValue = (itemId: string, extra: number) => {
+    if (itemId === MONEY_KEY) return 1;
     if (bot === 'labor') return data.itemById[itemId]?.basePrice ?? 0;
     const region = state.player.regionId;
     const pressure = marketCell(state, region, itemId)?.pressure ?? 0;
@@ -132,7 +140,14 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const siteValuePerHour = (site: Site): number => {
     const ema = yieldEma.get(site.siteId);
-    if (!ema) return Infinity; // 안 해 본 자리는 먼저 해 본다
+    if (!ema) {
+      // 품삯 일은 보수가 미리 보이므로 해 보지 않고도 어림한다(다 나른다고 보고 조금 깎는다)
+      if (site.jobId === data.jobs.carry.id) {
+        const plan = makeCarryPlan(state, data, site.siteId, state.clock.day, state.clock.hour);
+        return (carryPay(plan, { delivered: plan.boxes, drops: [] }) * 0.9) / site.hours;
+      }
+      return Infinity; // 안 해 본 자리는 먼저 해 본다
+    }
     let v = 0;
     for (const [itemId, qty] of ema) v += qty * unitValue(itemId, qty);
     return v / site.hours;
@@ -145,6 +160,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     let result;
     if (site.jobId === data.jobs.fishing.id) {
       result = fishingResultFor(data, fishingPlanFor(state, data)!, profile, rng);
+    } else if (site.jobId === data.jobs.carry.id) {
+      result = playCarry(carryPlanFor(state, data)!, profile.carry, rng);
     } else {
       result = miningResultFor(miningPlanFor(state, data)!, profile, rng);
     }
@@ -156,9 +173,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     rec.rounds[site.jobId] = (rec.rounds[site.jobId] ?? 0) + 1;
     rec.realSeconds += profile.secondsPerRound[site.jobId] ?? 60;
     const got = new Map(done.items.map((i) => [i.itemId, i.qty]));
+    if (done.money) {
+      got.set(MONEY_KEY, done.money);
+      rec.incomeWage += done.money;
+    }
     for (const [itemId, qty] of got) {
-      rec.roundValue[site.jobId] =
-        (rec.roundValue[site.jobId] ?? 0) + qty * (data.itemById[itemId]?.basePrice ?? 0);
+      const unit = itemId === MONEY_KEY ? 1 : (data.itemById[itemId]?.basePrice ?? 0);
+      rec.roundValue[site.jobId] = (rec.roundValue[site.jobId] ?? 0) + qty * unit;
     }
     const ema = yieldEma.get(site.siteId) ?? new Map<string, number>();
     const keys = new Set([...ema.keys(), ...got.keys()]);
@@ -342,7 +363,11 @@ export function jobHourly(
         const state = { ...base, meta: { ...base.meta, seed: `sim.hourly.${k}` } };
         const rng = createRng('sim.hourly', k, site.id, profile.id);
         let items: Map<string, number>;
-        if (job.id === data.jobs.fishing.id) {
+        if (job.id === data.jobs.carry.id) {
+          const plan = makeCarryPlan(state, data, site.id, 1, data.game.calendar.dayStartHour);
+          value += carryPay(plan, playCarry(plan, profile.carry, rng));
+          continue;
+        } else if (job.id === data.jobs.fishing.id) {
           const plan = makeFishingPlan(state, data, site.id, 1, data.game.calendar.dayStartHour);
           items = fishingRewards(plan, fishingResultFor(data, plan, profile, rng));
         } else {

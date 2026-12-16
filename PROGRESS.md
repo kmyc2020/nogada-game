@@ -34,7 +34,12 @@
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
 
 ## 진행 중인 작업과 상태
-- 없음 (M2-01 완료, 다음은 M2-02)
+- 작업: M2-02 짐 나르기
+- 브랜치: `claude/gallant-maxwell-svzv1u` (main 반영: 아니오 — 장면이 없어 작업 화면에서 짐 나르기를 시작할 수 없음)
+- 끝난 부분: 데이터(`src/data/jobs/carry.json` 일감 4개, 지게·손수레·짚신·장화, 능력치 3개)·검증, 코어 `src/core/jobs/carry.ts`(계획·물리·검증·보수), 보수형 노가다 보상(`JobReward.money`, `job/completed.money`), 승급 해금 표시, 시뮬 성과 봇 `sim/carryBot.ts`·프로필 `carry` 숙련·`incomeWage`. 품삯 1차 조정(상자당 11/9/8/8냥), sim:quick 9/9 통과, check 통과
+- 남은 부분: ② 장면 `src/minigames/carry`(자동 걷기, 기울기 그림, moveDx·끌기·←→ 받치기, 턱·비탈 예고, HUD, inspect, 장면 봇 테스트) ③ 작업 화면 일감 고르기·결과 품삯 표시, 플레이 기록 carry 성과, 도구 가게 새 칸, 문구, 실제 입력 E2E(desktop·mobile), 스크린샷, 문서(DATA·BALANCE·PLAN·PROGRESS)
+- 깨진 테스트·알려진 문제: 없음
+- 다음에 바로 할 일: `src/minigames/mining/index.ts`를 본떠 `src/minigames/carry/index.ts` 작성
 
 <!--
 작업 도중 멈출 때는 아래 형식으로 적는다.

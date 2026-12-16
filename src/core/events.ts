@@ -52,6 +52,8 @@ export type GameEvent =
       zoneId: string;
       /** 얻은 물건(계획의 어종 순서) */
       items: { itemId: string; qty: number }[];
+      /** 바로 받은 돈(짐 나르기 보수). 없으면 0 */
+      money?: number;
       hours: number;
     }
   | { type: 'job/cancelled'; jobId: string }

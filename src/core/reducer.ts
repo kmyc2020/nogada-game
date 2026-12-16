@@ -176,7 +176,15 @@ const handlers: HandlerTable = {
     const job = ctx.data.jobById[active.jobId];
     const rewards = rules?.rewards(ctx.before, ctx.data, result);
     if (!rules || !job || !rewards) return ctx.reject('invalid-result');
-    const items = [...rewards].map(([itemId, qty]) => ({ itemId, qty }));
+    const items = [...rewards.items].map(([itemId, qty]) => ({ itemId, qty }));
+    const money = rewards.money;
+    for (const [key, n] of Object.entries(rewards.stats ?? {})) {
+      draft.stats[key] = (draft.stats[key] ?? 0) + n;
+    }
+    if (money > 0) {
+      earn(draft, money);
+      draft.stats[`earned.${active.jobId}`] = (draft.stats[`earned.${active.jobId}`] ?? 0) + money;
+    }
     for (const { itemId, qty } of items) {
       addToInventory(draft.inventory, itemId, qty);
       const key = `${rules.statPrefix}${itemId}`;
@@ -186,7 +194,14 @@ const handlers: HandlerTable = {
     spendHours(draft, ctx.data, hours);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;
-    ctx.emit({ type: 'job/completed', jobId: active.jobId, zoneId: active.zoneId, items, hours });
+    ctx.emit({
+      type: 'job/completed',
+      jobId: active.jobId,
+      zoneId: active.zoneId,
+      items,
+      ...(money > 0 ? { money } : {}),
+      hours,
+    });
   },
   'debug/grant': (draft, { money, items }, ctx) => {
     const amount = money ?? 0;

@@ -1,5 +1,21 @@
 {
-  "slots": [{ "id": "slot.rod", "name": "낚싯대", "job": "job.fishing" }],
+  "slots": [
+    {
+      "id": "slot.rod",
+      "name": "낚싯대",
+      "job": "job.fishing"
+    },
+    {
+      "id": "slot.carrier",
+      "name": "짐 도구",
+      "job": "job.carry"
+    },
+    {
+      "id": "slot.shoes",
+      "name": "신발",
+      "job": "job.carry"
+    }
+  ],
   "tools": [
     {
       "id": "tool.rod.bamboo",
@@ -8,7 +24,9 @@
       "slot": "slot.rod",
       "tier": 1,
       "price": 0,
-      "unlock": { "grade": "grade.g1" },
+      "unlock": {
+        "grade": "grade.g1"
+      },
       "effects": [],
       "note": "시작할 때 받는 기본 낚싯대. 효과는 능력치 기본값 그대로"
     },
@@ -19,11 +37,22 @@
       "slot": "slot.rod",
       "tier": 2,
       "price": 800,
-      "unlock": { "grade": "grade.g1" },
+      "unlock": {
+        "grade": "grade.g1"
+      },
       "effects": [
-        { "stat": "fishing.tensionMax", "mul": 1.2 },
-        { "stat": "fishing.maxPower", "add": 1 },
-        { "stat": "fishing.hookWindowMs", "add": 200 }
+        {
+          "stat": "fishing.tensionMax",
+          "mul": 1.2
+        },
+        {
+          "stat": "fishing.maxPower",
+          "add": 1
+        },
+        {
+          "stat": "fishing.hookWindowMs",
+          "add": 200
+        }
       ]
     },
     {
@@ -33,12 +62,104 @@
       "slot": "slot.rod",
       "tier": 3,
       "price": 6000,
-      "unlock": { "grade": "grade.g2" },
+      "unlock": {
+        "grade": "grade.g2"
+      },
       "effects": [
-        { "stat": "fishing.tensionMax", "mul": 1.45 },
-        { "stat": "fishing.maxPower", "add": 3 },
-        { "stat": "fishing.reelSpeed", "mul": 1.2 },
-        { "stat": "fishing.hookWindowMs", "add": 400 }
+        {
+          "stat": "fishing.tensionMax",
+          "mul": 1.45
+        },
+        {
+          "stat": "fishing.maxPower",
+          "add": 3
+        },
+        {
+          "stat": "fishing.reelSpeed",
+          "mul": 1.2
+        },
+        {
+          "stat": "fishing.hookWindowMs",
+          "add": 400
+        }
+      ]
+    },
+    {
+      "id": "tool.carrier.jige",
+      "name": "지게",
+      "emoji": "🪵",
+      "slot": "slot.carrier",
+      "tier": 1,
+      "price": 700,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "effects": [
+        {
+          "stat": "carry.capacity",
+          "add": 2
+        },
+        {
+          "stat": "carry.stability",
+          "mul": 1.15
+        }
+      ],
+      "note": "장작 짐(7상자)을 맡을 수 있게 된다"
+    },
+    {
+      "id": "tool.carrier.cart",
+      "name": "손수레",
+      "emoji": "🛒",
+      "slot": "slot.carrier",
+      "tier": 2,
+      "price": 5000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "carry.capacity",
+          "add": 5
+        },
+        {
+          "stat": "carry.stability",
+          "mul": 1.35
+        }
+      ],
+      "note": "객주 짐(10상자)을 맡을 수 있게 된다"
+    },
+    {
+      "id": "tool.shoes.straw",
+      "name": "짚신",
+      "emoji": "🩴",
+      "slot": "slot.shoes",
+      "tier": 1,
+      "price": 300,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "effects": [
+        {
+          "stat": "carry.grip",
+          "mul": 1.4
+        }
+      ]
+    },
+    {
+      "id": "tool.shoes.boots",
+      "name": "장화",
+      "emoji": "🥾",
+      "slot": "slot.shoes",
+      "tier": 2,
+      "price": 1800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "carry.grip",
+          "mul": 2
+        }
       ]
     }
   ]

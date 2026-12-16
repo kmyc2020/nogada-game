@@ -223,7 +223,11 @@ export function describeUnlocks(u: Unlocks, data: GameData): string[] {
   return [
     ...u.regions.map((id) => t.unlockRegion(data.regionById[id]?.name ?? id)),
     ...u.jobs.map((id) => t.unlockJob(data.jobById[id]?.name ?? id)),
-    ...u.zones.map((id) => t.unlockZone(data.zoneById[id]?.name ?? id)),
+    ...u.zones.map((id) => {
+      if (data.layerById[id]) return t.unlockLayer(data.layerById[id].name);
+      if (data.errandById[id]) return t.unlockErrand(data.errandById[id].name);
+      return t.unlockZone(data.zoneById[id]?.name ?? id);
+    }),
     ...u.tools.map((id) => t.unlockTool(data.toolById[id]?.name ?? id)),
     ...(u.bank ? [t.unlockBank] : []),
     ...u.stats.map(({ statId, from, to }) => {

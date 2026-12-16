@@ -246,6 +246,8 @@ export const text = {
     } as Record<string, string>,
     promoted: (grade: string) => `'${grade}'(으)로 올랐습니다!`,
     unlockZone: (name: string) => `새 낚시 자리: ${name}`,
+    unlockLayer: (name: string) => `새 광맥: ${name}`,
+    unlockErrand: (name: string) => `새 짐 일감: ${name}`,
     unlockTool: (name: string) => `새 도구: ${name}`,
     unlockRegion: (name: string) => `새 지역: ${name}`,
     unlockJob: (name: string) => `새 노가다: ${name}`,

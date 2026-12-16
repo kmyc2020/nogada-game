@@ -147,7 +147,7 @@ describe('승급 심사', () => {
           regions: [],
           jobs: [],
           zones: ['zone.breakwater'],
-          tools: ['tool.rod.carbon'],
+          tools: ['tool.rod.carbon', 'tool.carrier.cart', 'tool.shoes.boots'],
           bank: false,
           stats: [{ statId: 'bank.depositCap', from: 5000, to: 30_000 }],
         },

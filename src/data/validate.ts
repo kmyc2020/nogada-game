@@ -9,7 +9,10 @@ import {
   FILE_SCHEMAS,
   fishingSchema,
   miningSchema,
+  carrySchema,
   type BankConfig,
+  type CarryConfig,
+  type CarryErrand,
   type Condition,
   type Effect,
   type FishingConfig,
@@ -66,13 +69,15 @@ export interface GameData {
   statById: Readonly<Record<string, StatDef>>;
   market: MarketConfig;
   bank: BankConfig;
-  jobs: { fishing: FishingConfig; mining: MiningConfig };
+  jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig };
   /** 노가다 목록(화면 표시 순서) */
   jobList: readonly JobDef[];
   jobById: Readonly<Record<string, JobDef>>;
   zoneById: Readonly<Record<string, FishingZone>>;
   /** 광맥 층 */
   layerById: Readonly<Record<string, MiningLayer>>;
+  /** 짐 나르기 일감 */
+  errandById: Readonly<Record<string, CarryErrand>>;
 }
 
 export type ValidationResult = { ok: true; data: GameData } | { ok: false; issues: DataIssue[] };
@@ -88,6 +93,7 @@ const FILE_NAMES = {
   bank: 'bank.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
+  carry: 'jobs/carry.json',
 } as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -157,6 +163,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const bank = parseFile(FILE_SCHEMAS.bank, raw.bank, FILE_NAMES.bank, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
+  const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
 
   if (
     !game ||
@@ -169,6 +176,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !bank ||
     !fishing ||
     !mining ||
+    !carry ||
     issues.length > 0
   ) {
     return { ok: false, issues };
@@ -186,6 +194,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const statById = indexById(stats, FILE_NAMES.stats, (i) => `[${i}].id`, issues);
   const zoneById = indexById(fishing.zones, FILE_NAMES.fishing, (i) => `zones[${i}].id`, issues);
   const layerById = indexById(mining.layers, FILE_NAMES.mining, (i) => `layers[${i}].id`, issues);
+  const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   indexById(game.calendar.seasons, FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`, issues);
 
   const jobList: JobDef[] = [
@@ -205,6 +214,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ...(mining.toolSlot ? { toolSlot: mining.toolSlot } : {}),
       hours: mining.round.hours,
     },
+    {
+      id: carry.id,
+      name: carry.name,
+      emoji: carry.emoji,
+      unlock: carry.unlock,
+      ...(carry.toolSlot ? { toolSlot: carry.toolSlot } : {}),
+      hours: carry.round.hours,
+    },
   ];
   const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
 
@@ -216,6 +233,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [toolsFile.tools, 'tool', FILE_NAMES.tools, (i) => `tools[${i}].id`],
     [fishing.zones, 'zone', FILE_NAMES.fishing, (i) => `zones[${i}].id`],
     [mining.layers, 'mine', FILE_NAMES.mining, (i) => `layers[${i}].id`],
+    [carry.errands, 'errand', FILE_NAMES.carry, (i) => `errands[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
   ];
@@ -237,6 +255,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...toolsFile.tools.map((x) => [x.id, FILE_NAMES.tools] as [string, string]),
     ...fishing.zones.map((x) => [x.id, FILE_NAMES.fishing] as [string, string]),
     ...mining.layers.map((x) => [x.id, FILE_NAMES.mining] as [string, string]),
+    ...carry.errands.map((x) => [x.id, FILE_NAMES.carry] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
   ];
@@ -514,6 +533,33 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   });
 
+  // jobs/carry
+  checkCondition(carry.unlock, FILE_NAMES.carry, 'unlock');
+  if (carry.toolSlot) {
+    const slot = slotById[carry.toolSlot];
+    if (!slot) push(FILE_NAMES.carry, 'toolSlot', `없는 슬롯입니다: ${carry.toolSlot}`);
+    else if (slot.job !== carry.id)
+      push(
+        FILE_NAMES.carry,
+        'toolSlot',
+        `슬롯 ${carry.toolSlot}은 다른 노가다(${slot.job})의 것입니다`,
+      );
+  }
+  if (carry.params.dropLean >= Math.PI / 2)
+    push(FILE_NAMES.carry, 'params.dropLean', '떨어지는 기울기는 90도(π/2)보다 작아야 합니다');
+  carry.errands.forEach((errand, i) => {
+    const path = `errands[${i}]`;
+    checkCondition(errand.unlock, FILE_NAMES.carry, `${path}.unlock`);
+    const region = regionById[errand.region];
+    if (!region) push(FILE_NAMES.carry, `${path}.region`, `없는 지역입니다: ${errand.region}`);
+    else if (!region.jobs.includes(carry.id))
+      push(
+        FILE_NAMES.carry,
+        `${path}.region`,
+        `지역 ${errand.region}의 jobs에 ${carry.id}가 없습니다`,
+      );
+  });
+
   // game
   const { calendar, start } = game;
   if (calendar.dayEndHour <= calendar.dayStartHour)
@@ -563,11 +609,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       statById,
       market,
       bank,
-      jobs: { fishing, mining },
+      jobs: { fishing, mining, carry },
       jobList,
       jobById,
       zoneById,
       layerById,
+      errandById,
     },
   };
 }
