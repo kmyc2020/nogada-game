@@ -28,6 +28,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), questsFailed: [] }
         : s.lastReport,
   }),
+  // 3 → 4 (M2-09 숙련도·빠른 작업): 자리별 최근 판 기록
+  3: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 4 },
+    jobs: { ...(s.jobs as object), recent: {} },
+  }),
 };
 
 export class MigrationError extends Error {

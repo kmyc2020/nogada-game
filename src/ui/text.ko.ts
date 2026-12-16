@@ -17,6 +17,7 @@ const reject: Record<RejectReason, string> = {
   'unknown-quest': '그 의뢰를 찾을 수 없습니다.',
   'quest-taken': '이미 맡은 의뢰입니다.',
   'quest-limit': '맡을 수 있는 의뢰 수를 다 채웠습니다. 먼저 하나를 끝내세요.',
+  'no-recent': '빠른 작업은 이 자리에서 직접 몇 판을 해 본 뒤에 할 수 있습니다.',
   'no-active-job': '진행 중인 판이 없습니다.',
   'unknown-item': '없는 물건입니다.',
   'not-enough-items': '물건이 모자랍니다.',

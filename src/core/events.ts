@@ -35,7 +35,8 @@ export type RejectReason =
   | 'unknown-term'
   | 'unknown-quest'
   | 'quest-taken'
-  | 'quest-limit';
+  | 'quest-limit'
+  | 'no-recent';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -55,6 +56,7 @@ export type GameEvent =
   | { type: 'bank/withdrew'; amount: number; balance: number }
   | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }
   | { type: 'bank/term-cancelled'; termId: number; amount: number }
+  | { type: 'mastery/leveled'; jobId: string; level: number; name: string; quick: boolean }
   | { type: 'quest/accepted'; questId: number; templateId: string; dueDay: number }
   | {
       type: 'quest/delivered';
@@ -78,6 +80,8 @@ export type GameEvent =
       /** 손님에게 판 묶음(좌판 흥정). 없으면 생략 */
       sold?: { itemId: string; age: number; quality: number; qty: number }[];
       hours: number;
+      /** 빠른 작업으로 받은 판(M2-09) */
+      quick?: true;
     }
   | { type: 'job/cancelled'; jobId: string }
   | { type: 'debug/applied'; action: string }

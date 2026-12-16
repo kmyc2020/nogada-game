@@ -108,5 +108,17 @@
     "default": 100,
     "unit": "칸",
     "note": "가진 물건 부피의 합 한도. 넘으면 사거나 노가다로 물건을 얻을 수 없다"
+  },
+  {
+    "id": "haggle.priceMul",
+    "name": "손님이 쳐 주는 값",
+    "default": 1,
+    "note": "좌판 흥정 손님의 지불 의사 배율(평판·숙련)"
+  },
+  {
+    "id": "quests.rewardMul",
+    "name": "의뢰 보수 배율",
+    "default": 1,
+    "note": "게시판 의뢰 보수 배율(평판)"
   }
 ]

@@ -26,6 +26,9 @@ import {
   type HaggleStall,
   type ItemDef,
   type MarketConfig,
+  type MasteryConfig,
+  type MasteryLevel,
+  type ReputationConfig,
   type QuestClient,
   type QuestsConfig,
   type QuestTemplate,
@@ -90,6 +93,11 @@ export interface GameData {
   quests: QuestsConfig;
   questTemplateById: Readonly<Record<string, QuestTemplate>>;
   questClientById: Readonly<Record<string, QuestClient>>;
+  /** 평판 범위와 단계(min 오름차순) */
+  reputation: ReputationConfig;
+  /** 숙련도: 빠른 작업 설정과 노가다별 단계(노가다 ID → 단계, xp 오름차순) */
+  mastery: MasteryConfig;
+  masteryLevelsByJob: Readonly<Record<string, readonly MasteryLevel[]>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
   eventById: Readonly<Record<string, EventDef>>;
   jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
@@ -120,6 +128,8 @@ const FILE_NAMES = {
   bank: 'bank.json',
   world: 'world.json',
   quests: 'quests.json',
+  reputation: 'reputation.json',
+  mastery: 'mastery.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -193,6 +203,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const bank = parseFile(FILE_SCHEMAS.bank, raw.bank, FILE_NAMES.bank, issues);
   const world = parseFile(FILE_SCHEMAS.world, raw.world, FILE_NAMES.world, issues);
   const quests = parseFile(FILE_SCHEMAS.quests, raw.quests, FILE_NAMES.quests, issues);
+  const reputation = parseFile(
+    FILE_SCHEMAS.reputation,
+    raw.reputation,
+    FILE_NAMES.reputation,
+    issues,
+  );
+  const mastery = parseFile(FILE_SCHEMAS.mastery, raw.mastery, FILE_NAMES.mastery, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -209,6 +226,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !bank ||
     !world ||
     !quests ||
+    !reputation ||
+    !mastery ||
     !fishing ||
     !mining ||
     !carry ||
@@ -321,6 +340,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
     [quests.clients, 'client', FILE_NAMES.quests, (i) => `clients[${i}].id`],
+    [reputation.tiers, 'rep', FILE_NAMES.reputation, (i) => `tiers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
     [world.weather.kinds, 'weather', FILE_NAMES.world, (i) => `weather.kinds[${i}].id`],
@@ -351,6 +371,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...quests.clients.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
+    ...reputation.tiers.map((x) => [x.id, FILE_NAMES.reputation] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
     ...world.weather.kinds.map((x) => [x.id, FILE_NAMES.world] as [string, string]),
@@ -465,9 +486,65 @@ export function validateGameData(raw: RawGameData): ValidationResult {
 
   // quests: 의뢰 틀의 의뢰인·물건, 보수는 기준가보다 높게, 평판 범위
   checkCondition(quests.unlock, FILE_NAMES.quests, 'unlock');
-  if (quests.reputation.min > 0 || quests.reputation.max < 0) {
-    push(FILE_NAMES.quests, 'reputation', '평판 범위는 처음 값 0을 포함해야 합니다');
+
+  // reputation: 범위는 0을 포함, 단계는 min 오름차순이고 첫 단계가 범위의 맨 아래
+  indexById(reputation.tiers, FILE_NAMES.reputation, (i) => `tiers[${i}].id`, issues);
+  if (reputation.min > 0 || reputation.max < 0 || reputation.min >= reputation.max) {
+    push(FILE_NAMES.reputation, 'min', '평판 범위는 처음 값 0을 포함해야 합니다');
   }
+  reputation.tiers.forEach((tier, i) => {
+    const prev = reputation.tiers[i - 1];
+    if (i === 0 && tier.min !== reputation.min) {
+      push(
+        FILE_NAMES.reputation,
+        `tiers[0].min`,
+        '첫 단계의 min은 평판 범위의 min과 같아야 합니다',
+      );
+    }
+    if (prev && tier.min <= prev.min) {
+      push(FILE_NAMES.reputation, `tiers[${i}].min`, '평판 단계는 min이 커지는 순서여야 합니다');
+    }
+    if (tier.min > reputation.max) {
+      push(FILE_NAMES.reputation, `tiers[${i}].min`, '평판 범위를 넘는 단계입니다');
+    }
+    checkEffects(tier.effects, FILE_NAMES.reputation, `tiers[${i}].effects`);
+  });
+
+  // mastery: 노가다마다 한 번, 경험치 오름차순, 빠른 작업은 물건·품삯을 버는 노가다만
+  const masteryLevelsByJob: Record<string, readonly MasteryLevel[]> = {};
+  if (mastery.quick.minRecent > mastery.quick.recentRounds) {
+    push(FILE_NAMES.mastery, 'quick.minRecent', 'minRecent는 recentRounds보다 클 수 없습니다');
+  }
+  mastery.jobs.forEach((entry, i) => {
+    const path = `jobs[${i}]`;
+    if (!jobById[entry.job])
+      push(FILE_NAMES.mastery, `${path}.job`, `없는 노가다입니다: ${entry.job}`);
+    if (masteryLevelsByJob[entry.job]) {
+      push(FILE_NAMES.mastery, `${path}.job`, `숙련 단계가 두 번 정의됐습니다: ${entry.job}`);
+    }
+    masteryLevelsByJob[entry.job] = entry.levels;
+    entry.levels.forEach((level, j) => {
+      const prev = entry.levels[j - 1];
+      if (prev && level.xp <= prev.xp) {
+        push(
+          FILE_NAMES.mastery,
+          `${path}.levels[${j}].xp`,
+          '숙련 단계는 경험치가 커지는 순서여야 합니다',
+        );
+      }
+      if (level.quick && entry.job === haggle.id) {
+        push(
+          FILE_NAMES.mastery,
+          `${path}.levels[${j}].quick`,
+          '파는 노가다(좌판 흥정)에는 빠른 작업을 열 수 없습니다',
+        );
+      }
+      checkEffects(level.effects, FILE_NAMES.mastery, `${path}.levels[${j}].effects`);
+    });
+    if (entry.levels.filter((l) => l.quick).length > 1) {
+      push(FILE_NAMES.mastery, `${path}.levels`, '빠른 작업은 한 단계에서만 엽니다');
+    }
+  });
   quests.templates.forEach((tpl, i) => {
     const path = `templates[${i}]`;
     checkCondition(tpl.unlock, FILE_NAMES.quests, `${path}.unlock`);
@@ -919,6 +996,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       quests,
       questTemplateById,
       questClientById,
+      reputation,
+      mastery,
+      masteryLevelsByJob,
     },
   };
 }

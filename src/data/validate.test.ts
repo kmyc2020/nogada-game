@@ -381,9 +381,33 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
     },
     {
       name: '평판 범위가 0을 포함하지 않음',
-      mutate: (r) => (r.quests.reputation.min = 5),
-      file: 'quests.json',
+      mutate: (r) => (r.reputation.min = 5),
+      file: 'reputation.json',
       message: /0을 포함/,
+    },
+    {
+      name: '평판 단계 순서가 뒤집힘',
+      mutate: (r) => r.reputation.tiers.splice(1, 0, r.reputation.tiers.pop()),
+      file: 'reputation.json',
+      message: /커지는 순서/,
+    },
+    {
+      name: '숙련 단계 경험치 순서가 뒤집힘',
+      mutate: (r) => r.mastery.jobs[0].levels.reverse(),
+      file: 'mastery.json',
+      message: /경험치가 커지는 순서/,
+    },
+    {
+      name: '좌판 흥정에 빠른 작업을 엶',
+      mutate: (r) => (r.mastery.jobs[3].levels[1].quick = true),
+      file: 'mastery.json',
+      message: /빠른 작업을 열 수 없습니다/,
+    },
+    {
+      name: '숙련 단계가 없는 노가다를 참조',
+      mutate: (r) => (r.mastery.jobs[0].job = 'job.logging'),
+      file: 'mastery.json',
+      message: /없는 노가다.*job\.logging/,
     },
     {
       name: '지역이 없는 노가다를 참조',

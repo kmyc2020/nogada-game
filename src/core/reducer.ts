@@ -24,7 +24,9 @@ import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
-import { changeReputation, failQuest, isQuestBoardUnlocked, questBoard } from './quests';
+import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
+import { changeReputation } from './reputation';
+import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 
 export interface ReduceResult {
   state: GameState;
@@ -47,6 +49,28 @@ class ActionRejected extends Error {
   constructor(readonly reason: RejectReason) {
     super(reason);
   }
+}
+
+/** job/start·job/quick 공통 검사. 통과하면 노가다·규칙·자리를 돌려준다 */
+function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
+  const { data, before } = ctx;
+  const job = data.jobById[jobId];
+  if (!job) return ctx.reject('unknown-job');
+  const rules = jobRules(data, jobId);
+  const zone = jobSite(data, jobId, zoneId);
+  if (!zone || !rules) return ctx.reject('unknown-zone');
+  if (before.jobs.active) return ctx.reject('job-in-progress');
+  if (!isUnlocked(before, data, job.unlock) || !isUnlocked(before, data, zone.unlock)) {
+    return ctx.reject('locked');
+  }
+  if (zone.region !== before.player.regionId) return ctx.reject('locked');
+  if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+  if (rules.producesItems && storageFree(before, data) <= 0) return ctx.reject('storage-full');
+  if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
+    return ctx.reject('weather-closed');
+  }
+  if (!canSpendHours(before, data, job.hours)) return ctx.reject('not-enough-time');
+  return { job, rules, zone };
 }
 
 const handlers: HandlerTable = {
@@ -254,6 +278,8 @@ const handlers: HandlerTable = {
     const { data } = ctx;
     const quest = draft.quests.active.find((q) => q.id === questId);
     if (!quest) return ctx.reject('unknown-quest');
+    // 판 계획(흥정 진열·지불 의사)이 재고·평판으로 정해지므로 판 도중에는 납품하지 않는다
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
     const { itemId, qty, reward, templateId } = quest;
     const removed = removeFromInventory(
       draft.inventory,
@@ -272,6 +298,7 @@ const handlers: HandlerTable = {
   'quest/abandon': (draft, { questId }, ctx) => {
     const quest = draft.quests.active.find((q) => q.id === questId);
     if (!quest) return ctx.reject('unknown-quest');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
     failQuest(draft, ctx.data, quest);
     ctx.emit({
       type: 'quest/abandoned',
@@ -281,28 +308,37 @@ const handlers: HandlerTable = {
     });
   },
   'job/start': (draft, { jobId, zoneId }, ctx) => {
-    const { data, before } = ctx;
-    const job = data.jobById[jobId];
-    if (!job) return ctx.reject('unknown-job');
-    const zone = jobSite(data, jobId, zoneId);
-    if (!zone) return ctx.reject('unknown-zone');
-    if (draft.jobs.active) return ctx.reject('job-in-progress');
-    if (!isUnlocked(before, data, job.unlock) || !isUnlocked(before, data, zone.unlock)) {
-      return ctx.reject('locked');
-    }
-    if (zone.region !== draft.player.regionId) return ctx.reject('locked');
-    if (job.toolSlot && !draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-    if (jobRules(data, jobId)?.producesItems && storageFree(before, data) <= 0) {
-      return ctx.reject('storage-full');
-    }
-    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
-      return ctx.reject('weather-closed');
-    }
-    if (!canSpendHours(before, data, job.hours)) {
-      return ctx.reject('not-enough-time');
-    }
+    checkJobStart(ctx, jobId, zoneId);
     draft.jobs.active = { jobId, zoneId, day: draft.clock.day, hour: draft.clock.hour };
     ctx.emit({ type: 'job/started', jobId, zoneId });
+  },
+  'job/quick': (draft, { jobId, zoneId }, ctx) => {
+    const { data, before } = ctx;
+    const { job, rules } = checkJobStart(ctx, jobId, zoneId);
+    if (!isQuickUnlocked(before, data, jobId)) return ctx.reject('locked');
+    const reward = quickReward(before, data, jobId, zoneId);
+    if (!reward) return ctx.reject('no-recent');
+    const items = [...reward.items].map(([itemId, qty]) => ({ itemId, qty }));
+    for (const { itemId, qty } of items) {
+      addToInventory(draft.inventory, itemId, qty);
+      const key = `${rules.statPrefix}${itemId}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) + qty;
+    }
+    if (reward.money > 0) {
+      earn(draft, reward.money);
+      draft.stats[`earned.${jobId}`] = (draft.stats[`earned.${jobId}`] ?? 0) + reward.money;
+    }
+    spendHours(draft, data, job.hours);
+    draft.stats[`quick.${jobId}`] = (draft.stats[`quick.${jobId}`] ?? 0) + 1;
+    ctx.emit({
+      type: 'job/completed',
+      jobId,
+      zoneId,
+      items,
+      ...(reward.money > 0 ? { money: reward.money } : {}),
+      hours: job.hours,
+      quick: true,
+    });
   },
   'job/complete': (draft, { result }, ctx) => {
     const active = draft.jobs.active;
@@ -334,6 +370,7 @@ const handlers: HandlerTable = {
     for (const [key, n] of Object.entries(rewards.stats ?? {})) {
       draft.stats[key] = (draft.stats[key] ?? 0) + n;
     }
+    if (rewards.reputation) changeReputation(draft, ctx.data, rewards.reputation);
     if (money > 0) {
       earn(draft, money);
       draft.stats[`earned.${active.jobId}`] = (draft.stats[`earned.${active.jobId}`] ?? 0) + money;
@@ -347,6 +384,16 @@ const handlers: HandlerTable = {
     spendHours(draft, ctx.data, hours);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;
+    // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 판은 빠른 작업 기준으로 남긴다
+    const levelBefore = masteryLevel(ctx.before, ctx.data, active.jobId);
+    draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
+    if (consumed.length === 0 && sold.length === 0) {
+      recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
+        items: Object.fromEntries(items.map(({ itemId, qty }) => [itemId, qty])),
+        money,
+      });
+    }
+    const levelAfter = masteryLevel(draft, ctx.data, active.jobId);
     ctx.emit({
       type: 'job/completed',
       jobId: active.jobId,
@@ -357,6 +404,16 @@ const handlers: HandlerTable = {
       ...(sold.length > 0 ? { sold } : {}),
       hours,
     });
+    if (levelAfter > levelBefore) {
+      const level = ctx.data.masteryLevelsByJob[active.jobId]![levelAfter - 1]!;
+      ctx.emit({
+        type: 'mastery/leveled',
+        jobId: active.jobId,
+        level: levelAfter,
+        name: level.name,
+        quick: !!level.quick,
+      });
+    }
   },
   'debug/grant': (draft, { money, items }, ctx) => {
     const amount = money ?? 0;

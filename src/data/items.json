@@ -67,7 +67,7 @@
     "basePrice": 200,
     "perish": "fresh",
     "volume": 2,
-    "tags": ["sea", "rock"]
+    "tags": ["sea", "rock", "rare"]
   },
   {
     "id": "fish.red_seabream",
@@ -140,7 +140,7 @@
     "category": "gem",
     "basePrice": 90,
     "volume": 1,
-    "tags": ["mine"]
+    "tags": ["mine", "rare"]
   },
   {
     "id": "gem.jade",
@@ -149,7 +149,7 @@
     "category": "gem",
     "basePrice": 130,
     "volume": 1,
-    "tags": ["mine", "deep"]
+    "tags": ["mine", "deep", "rare"]
   },
   {
     "id": "supply.dynamite",

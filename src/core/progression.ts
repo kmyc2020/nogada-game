@@ -1,5 +1,7 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
 import type { Condition, Effect, GameData, GradeDef } from '../data';
+import { masteryEffects } from './mastery';
+import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
 import type { GameState } from './state';
@@ -26,6 +28,8 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
     if (tool) effects.push(...tool.effects);
   }
   effects.push(...weatherOn(data, state.meta.seed, state.clock.day).effects);
+  effects.push(...reputationTier(state, data).effects);
+  effects.push(...masteryEffects(state, data));
   return effects;
 }
 

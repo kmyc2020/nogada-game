@@ -1,0 +1,55 @@
+{
+  "min": -100,
+  "max": 100,
+  "tiers": [
+    {
+      "id": "rep.distrusted",
+      "name": "못 미더운 장꾼",
+      "min": -100,
+      "effects": [
+        { "stat": "haggle.customers", "add": -1 },
+        { "stat": "haggle.priceMul", "mul": 0.95 },
+        { "stat": "quests.rewardMul", "mul": 0.9 }
+      ],
+      "note": "손님이 한 명 덜 오고 값을 덜 쳐 주며, 의뢰 보수가 10% 깎인다"
+    },
+    {
+      "id": "rep.plain",
+      "name": "보통 장꾼",
+      "min": -15,
+      "effects": []
+    },
+    {
+      "id": "rep.trusted",
+      "name": "믿을 만한 장꾼",
+      "min": 15,
+      "effects": [
+        { "stat": "haggle.priceMul", "mul": 1.03 },
+        { "stat": "quests.rewardMul", "mul": 1.05 }
+      ],
+      "note": "손님이 값을 3% 더 쳐 주고, 의뢰 보수가 5% 오른다"
+    },
+    {
+      "id": "rep.known",
+      "name": "이름난 장꾼",
+      "min": 40,
+      "effects": [
+        { "stat": "haggle.customers", "add": 1 },
+        { "stat": "haggle.priceMul", "mul": 1.05 },
+        { "stat": "quests.rewardMul", "mul": 1.1 }
+      ],
+      "note": "손님이 한 명 더 오고 값을 5% 더 쳐 주며, 의뢰 보수가 10% 오른다"
+    },
+    {
+      "id": "rep.elder",
+      "name": "장터의 어른",
+      "min": 75,
+      "effects": [
+        { "stat": "haggle.customers", "add": 1 },
+        { "stat": "haggle.priceMul", "mul": 1.08 },
+        { "stat": "quests.rewardMul", "mul": 1.15 }
+      ],
+      "note": "손님이 한 명 더 오고 값을 8% 더 쳐 주며, 의뢰 보수가 15% 오른다"
+    }
+  ]
+}

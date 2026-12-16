@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -82,6 +82,14 @@ export interface Quest {
   dueDay: number;
 }
 
+/** 직접 한 판 하나의 산출(빠른 작업 기준, M2-09) */
+export interface RecentRound {
+  /** 물건 ID → 수량 */
+  items: Record<string, number>;
+  /** 바로 받은 품삯(냥) */
+  money: number;
+}
+
 export interface ActiveJob {
   jobId: string;
   zoneId: string;
@@ -127,8 +135,10 @@ export interface GameState {
   market: Record<string, Record<string, MarketCell>>;
   jobs: {
     active: ActiveJob | null;
-    /** 노가다 ID → 숙련 경험치 (M2) */
+    /** 노가다 ID → 숙련 경험치 (M2-09: 직접 끝낸 판 하나에 1) */
     mastery: Record<string, number>;
+    /** `노가다/자리` → 소모품 없이 직접 한 최근 판들(빠른 작업 기준, M2-09) */
+    recent: Record<string, RecentRound[]>;
   };
   /** 일회성 사건·완공 기록 */
   flags: Record<string, true>;
@@ -164,7 +174,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),
-    jobs: { active: null, mastery: {} },
+    jobs: { active: null, mastery: {}, recent: {} },
     flags: {},
     stats: {},
     log: [],

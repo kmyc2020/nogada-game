@@ -113,6 +113,15 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
       .strictObject({ jobId: z.string(), zoneId: z.string(), day: int, hour: int })
       .nullable(),
     mastery: z.record(z.string(), finite),
+    recent: z.record(
+      z.string(),
+      z.array(
+        z.strictObject({
+          items: z.record(z.string(), z.number().int().nonnegative()),
+          money: nonNeg,
+        }),
+      ),
+    ),
   }),
   flags: z.record(z.string(), z.literal(true)),
   stats: z.record(z.string(), finite),

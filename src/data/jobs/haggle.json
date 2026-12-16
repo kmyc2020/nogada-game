@@ -14,7 +14,11 @@
     "priceMin": 0.5,
     "priceMax": 2.5,
     "startPrice": 1.2,
-    "bands": [1.1, 1.3]
+    "bands": [1.1, 1.3],
+    "gouge": {
+      "ratio": 1.25,
+      "reputation": -1
+    }
   },
   "stalls": [
     {

@@ -284,12 +284,10 @@ export const questsSchema = z.strictObject({
   maxActive: z.number().int().positive(),
   /** 보수를 이 단위(냥)로 반올림 */
   rewardRound: z.number().int().positive(),
-  /** 평판 변화와 범위 */
+  /** 평판 변화(범위는 reputation.json) */
   reputation: z.strictObject({
     complete: z.number().int().nonnegative(),
     fail: z.number().int().nonpositive(),
-    min: z.number().int(),
-    max: z.number().int(),
   }),
   clients: z.array(z.strictObject({ id: contentId, name, emoji, note })).min(1),
   /** 의뢰 틀. 하루 게시판은 해금된 틀에서 가중치로 겹치지 않게 뽑는다 */
@@ -314,6 +312,61 @@ export const questsSchema = z.strictObject({
 export type QuestsConfig = z.infer<typeof questsSchema>;
 export type QuestTemplate = QuestsConfig['templates'][number];
 export type QuestClient = QuestsConfig['clients'][number];
+
+// ── reputation.json: 평판 범위와 단계 (M2-09) ─────────────
+export const reputationSchema = z.strictObject({
+  min: z.number().int(),
+  max: z.number().int(),
+  /** min 오름차순. 첫 단계의 min은 범위의 min과 같아야 한다. 단계 효과는 그 단계에 있을 때만 적용 */
+  tiers: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        min: z.number().int(),
+        effects: z.array(effectSchema),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type ReputationConfig = z.infer<typeof reputationSchema>;
+export type ReputationTier = ReputationConfig['tiers'][number];
+
+// ── mastery.json: 숙련도와 빠른 작업 (M2-09) ──────────────
+export const masterySchema = z.strictObject({
+  /** 빠른 작업: 최근 직접 한 판(소모품을 쓰지 않은 판) 평균의 ratio배를 바로 받는다 */
+  quick: z.strictObject({
+    ratio: z.number().positive().max(1),
+    /** 기억하는 최근 판 수(자리마다) */
+    recentRounds: z.number().int().positive(),
+    /** 빠른 작업에 필요한 최근 판 수 */
+    minRecent: z.number().int().positive(),
+    /** 이 태그가 붙은 물건(희귀품)은 빠른 작업으로 얻지 않는다 */
+    excludeTags: z.array(key),
+  }),
+  jobs: z
+    .array(
+      z.strictObject({
+        job: contentId,
+        /** 경험치 오름차순. 단계 효과는 쌓인다. quick이 true인 단계부터 빠른 작업 */
+        levels: z
+          .array(
+            z.strictObject({
+              xp: z.number().int().positive(),
+              name,
+              quick: z.boolean().optional(),
+              effects: z.array(effectSchema),
+              note,
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+export type MasteryConfig = z.infer<typeof masterySchema>;
+export type MasteryLevel = MasteryConfig['jobs'][number]['levels'][number];
 
 // ── jobs/fishing.json ──────────────────────────────────────
 export const fishingSchema = z.strictObject({
@@ -549,6 +602,8 @@ export const haggleSchema = z.strictObject({
     startPrice: positive,
     /** 손님 반응 구간: 부른 값 ÷ 지불 의사가 [0]까지 '조금 비싸다', [1]까지 '비싸다', 넘으면 '너무 비싸다' */
     bands: z.tuple([positive, positive]),
+    /** 바가지(M2-09): 오늘 장터 값의 ratio배 이상에 팔면 손님 한 명마다 평판이 reputation만큼 바뀐다 */
+    gouge: z.strictObject({ ratio: positive, reputation: z.number().int().nonpositive() }),
   }),
   /** 좌판 자리 */
   stalls: z
@@ -687,6 +742,8 @@ export interface RawGameData {
   bank: unknown;
   world: unknown;
   quests: unknown;
+  reputation: unknown;
+  mastery: unknown;
   jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
 }
 
@@ -701,4 +758,6 @@ export const FILE_SCHEMAS = {
   bank: bankSchema,
   world: worldSchema,
   quests: questsSchema,
+  reputation: reputationSchema,
+  mastery: masterySchema,
 } as const;

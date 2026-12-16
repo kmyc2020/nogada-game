@@ -1,0 +1,153 @@
+{
+  "quick": {
+    "ratio": 0.8,
+    "recentRounds": 5,
+    "minRecent": 3,
+    "excludeTags": ["rare"]
+  },
+  "jobs": [
+    {
+      "job": "job.fishing",
+      "levels": [
+        {
+          "xp": 8,
+          "name": "손에 익음",
+          "effects": [
+            {
+              "stat": "fishing.hookWindowMs",
+              "add": 100
+            }
+          ]
+        },
+        {
+          "xp": 25,
+          "name": "능숙함",
+          "quick": true,
+          "effects": [
+            {
+              "stat": "fishing.reelSpeed",
+              "mul": 1.05
+            }
+          ]
+        },
+        {
+          "xp": 60,
+          "name": "물때를 앎",
+          "effects": [
+            {
+              "stat": "fishing.extraCasts",
+              "add": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": "job.mining",
+      "levels": [
+        {
+          "xp": 8,
+          "name": "손에 익음",
+          "effects": [
+            {
+              "stat": "mining.lantern",
+              "add": 1
+            }
+          ]
+        },
+        {
+          "xp": 25,
+          "name": "능숙함",
+          "quick": true,
+          "effects": [
+            {
+              "stat": "mining.extraStrokes",
+              "add": 1
+            }
+          ]
+        },
+        {
+          "xp": 60,
+          "name": "돌결을 앎",
+          "effects": [
+            {
+              "stat": "mining.extraStrokes",
+              "add": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": "job.carry",
+      "levels": [
+        {
+          "xp": 8,
+          "name": "손에 익음",
+          "effects": [
+            {
+              "stat": "carry.grip",
+              "mul": 1.05
+            }
+          ]
+        },
+        {
+          "xp": 25,
+          "name": "능숙함",
+          "quick": true,
+          "effects": [
+            {
+              "stat": "carry.stability",
+              "mul": 1.05
+            }
+          ]
+        },
+        {
+          "xp": 60,
+          "name": "길을 앎",
+          "effects": [
+            {
+              "stat": "carry.payMul",
+              "mul": 1.05
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": "job.haggle",
+      "levels": [
+        {
+          "xp": 8,
+          "name": "손에 익음",
+          "effects": [
+            {
+              "stat": "haggle.priceMul",
+              "mul": 1.02
+            }
+          ]
+        },
+        {
+          "xp": 25,
+          "name": "능숙함",
+          "effects": [
+            {
+              "stat": "haggle.slots",
+              "add": 1
+            }
+          ]
+        },
+        {
+          "xp": 60,
+          "name": "사람을 앎",
+          "effects": [
+            {
+              "stat": "haggle.customers",
+              "add": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

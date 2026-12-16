@@ -21,6 +21,8 @@ export const STAT = {
   haggleSlots: 'haggle.slots',
   haggleCustomers: 'haggle.customers',
   storageCapacity: 'storage.capacity',
+  hagglePriceMul: 'haggle.priceMul',
+  questsRewardMul: 'quests.rewardMul',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

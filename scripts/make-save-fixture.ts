@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import type { Action } from '../src/core/actions.ts';
 import { reduce } from '../src/core/reducer.ts';
 import { makeSaveFile, saveFileToJson } from '../src/core/save/index.ts';
+import { questBoard } from '../src/core/quests.ts';
 import { createInitialState, SAVE_VERSION } from '../src/core/state.ts';
 import { getGameData } from '../src/data/index.ts';
 
@@ -26,6 +27,8 @@ const actions: Action[] = [
   { type: 'market/sell', itemId: 'fish.goby', age: 0, qty: 8 },
   { type: 'bank/deposit', amount: 1500 },
   { type: 'bank/term-open', productId: 'term.month', amount: 1000 },
+  // v3부터: 오늘 게시판의 첫 의뢰를 맡는다
+  { type: 'quest/accept', key: questBoard(state, data)[0]!.key },
   { type: 'day/sleep' },
   { type: 'market/sell', itemId: 'fish.mackerel', age: 1, qty: 2 },
   { type: 'day/sleep' },

@@ -65,6 +65,8 @@ export interface HagglePlan {
   priceMax: number;
   startPrice: number;
   bands: readonly [number, number];
+  /** 바가지 기준(M2-09): 장터 값의 ratio배 이상에 팔면 손님마다 평판이 reputation만큼 */
+  gouge: { ratio: number; reputation: number };
 }
 
 export type HaggleMove = { kind: 'offer'; price: number } | { kind: 'accept' } | { kind: 'pass' };
@@ -145,6 +147,8 @@ export function makeHagglePlan(
       Math.round(statValue(state, data, STAT.haggleCustomers)) +
       (isMarketDay(data, day) ? p.marketDayCustomers : 0),
   );
+  // 평판·숙련이 손님이 쳐 주는 값을 바꾼다
+  const priceMul = statValue(state, data, STAT.hagglePriceMul);
   const types = config.customers;
   const weights = types.map((t) => t.weight);
   const customers: HaggleCustomer[] = [];
@@ -155,7 +159,7 @@ export function makeHagglePlan(
       name: t.name,
       emoji: t.emoji,
       greeting: t.greeting,
-      mult: rng.range(t.wtp[0], t.wtp[1]),
+      mult: rng.range(t.wtp[0], t.wtp[1]) * priceMul,
       want: rng.int(t.qty[0], t.qty[1]),
       patience: t.patience,
       counterStart: t.counterStart,
@@ -200,7 +204,13 @@ export function makeHagglePlan(
     priceMax: p.priceMax,
     startPrice: p.startPrice,
     bands: p.bands,
+    gouge: p.gouge,
   };
+}
+
+/** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상 */
+export function isGouge(plan: HagglePlan, visit: Pick<HaggleVisit, 'marketPrice' | 'price'>) {
+  return visit.marketPrice > 0 && visit.price >= visit.marketPrice * plan.gouge.ratio;
 }
 
 // ── 흥정 진행 ─────────────────────────────────────────────

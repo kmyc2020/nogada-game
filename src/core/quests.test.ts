@@ -202,11 +202,11 @@ describe('기한', () => {
 
   it('평판은 범위 안으로 잘린다', () => {
     const s = fresh();
-    s.player.reputation = q.reputation.min;
+    s.player.reputation = data.reputation.min;
     const [offer] = questBoard(s, data);
     const t = accept(s, offer!).state;
     expect(reduce(t, { type: 'quest/abandon', questId: 1 }, data).state.player.reputation).toBe(
-      q.reputation.min,
+      data.reputation.min,
     );
   });
 });

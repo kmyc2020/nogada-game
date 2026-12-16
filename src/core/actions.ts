@@ -29,6 +29,8 @@ export type Action =
   | { type: 'quest/accept'; key: string }
   | { type: 'quest/deliver'; questId: number }
   | { type: 'quest/abandon'; questId: number }
+  /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
+  | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */
   | { type: 'job/start'; jobId: string; zoneId: string }
   /** 진행 중인 판을 성과로 끝낸다: 검증 → 보상 → 시간 소모 */

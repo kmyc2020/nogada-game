@@ -3,14 +3,16 @@
  *   게시판: 날마다 perDay 범위의 의뢰가 붙는다. 저장 시드 + 날짜로 정해지고(상태에 쌓지 않음),
  *     해금된 의뢰 틀에서 가중치로 겹치지 않게 뽑는다. 수량·기한·보수는 틀마다 따로 정해져
  *     등급이 바뀌어 다른 틀이 섞여도 같은 틀의 의뢰는 그날 같은 내용이다.
- *   보수 = 수량 × 지역 기준가 × 배율(틀의 구간), rewardRound 단위 반올림.
+ *   보수 = 수량 × 지역 기준가 × 배율(틀의 구간) × 능력치 quests.rewardMul(평판), rewardRound 단위 반올림.
  *   맡으면 내용을 상태에 적어 두고, 기한(맡은 날을 1일째로 센 days일째) 정산까지 납품해야 한다.
  *   납품: 상하지 않은 재고에서 오래된 것부터 꺼내고 보수를 현금으로, 평판 +complete.
  *   실패(기한 지남·포기): 평판 +fail(음수). 벌금은 없다.
  */
 import type { GameData, QuestTemplate } from '../data';
 import { regionalBasePrice, isSpoiled } from './market';
-import { isUnlocked } from './progression';
+import { isUnlocked, statValue } from './progression';
+import { changeReputation } from './reputation';
+import { STAT } from './statIds';
 import { deriveRng } from './rng';
 import type { GameState, Quest } from './state';
 import type { SettleStep } from './time';
@@ -34,7 +36,13 @@ export function isQuestBoardUnlocked(state: GameState, data: GameData): boolean 
 
 const roundTo = (value: number, unit: number) => Math.max(unit, Math.round(value / unit) * unit);
 
-function offerFrom(state: GameState, data: GameData, tpl: QuestTemplate, day: number): QuestOffer {
+function offerFrom(
+  state: GameState,
+  data: GameData,
+  tpl: QuestTemplate,
+  day: number,
+  rewardMul: number,
+): QuestOffer {
   const rng = deriveRng(state.meta.seed, 'quests.offer', day, 0, tpl.id);
   const qty = rng.int(tpl.qty[0], tpl.qty[1]);
   const days = rng.int(tpl.days[0], tpl.days[1]);
@@ -47,7 +55,7 @@ function offerFrom(state: GameState, data: GameData, tpl: QuestTemplate, day: nu
     itemId: tpl.item,
     qty,
     days,
-    reward: roundTo(qty * unit * mul, data.quests.rewardRound),
+    reward: roundTo(qty * unit * mul * rewardMul, data.quests.rewardRound),
   };
 }
 
@@ -61,11 +69,12 @@ export function questBoard(state: GameState, data: GameData): QuestOffer[] {
   const rng = deriveRng(state.meta.seed, 'quests.board', day, 0);
   const count = rng.int(data.quests.perDay[0], data.quests.perDay[1]);
   const offers: QuestOffer[] = [];
+  const rewardMul = statValue(state, data, STAT.questsRewardMul);
   while (offers.length < count && pool.length > 0) {
     const index = rng.weightedIndex(pool.map((tpl) => tpl.weight));
     if (index < 0) break;
     const [tpl] = pool.splice(index, 1);
-    offers.push(offerFrom(state, data, tpl!, day));
+    offers.push(offerFrom(state, data, tpl!, day, rewardMul));
   }
   return offers;
 }
@@ -89,13 +98,6 @@ export function canDeliver(state: GameState, data: GameData, quest: Quest): bool
 /** 오늘 납품할 수 있는 맡은 의뢰 수(화면 힌트) */
 export function deliverableQuests(state: GameState, data: GameData): Quest[] {
   return state.quests.active.filter((q) => canDeliver(state, data, q));
-}
-
-/** 평판을 바꾸고 범위 안으로 자른다. 바뀐 뒤 값을 돌려준다 */
-export function changeReputation(draft: GameState, data: GameData, delta: number): number {
-  const { min, max } = data.quests.reputation;
-  draft.player.reputation = Math.min(max, Math.max(min, draft.player.reputation + delta));
-  return draft.player.reputation;
 }
 
 /** 의뢰 실패를 기록한다(기한 지남·포기 공통) */

@@ -20,7 +20,7 @@ import {
   type MiningResult,
 } from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
-import { haggleSales, hagglePlanFor, replayHaggle, type HaggleResult } from './haggle';
+import { haggleSales, hagglePlanFor, isGouge, replayHaggle, type HaggleResult } from './haggle';
 
 export type JobResult = FishingResult | MiningResult | CarryResult | HaggleResult;
 
@@ -34,6 +34,8 @@ export interface JobReward {
   consume?: Map<string, number>;
   /** 이 판에서 손님에게 판 묶음(재고에서 빼고 판매 압력을 더한다. 받은 돈은 money에 들어 있다) */
   sell?: { itemId: string; age: number; quality: number; qty: number }[];
+  /** 평판 변화(좌판 흥정 바가지, M2-09) */
+  reputation?: number;
 }
 
 export interface JobSite {
@@ -118,6 +120,7 @@ const haggle: JobRules = {
     const { session } = replay;
     const sales = haggleSales(session);
     const count = (status: string) => session.visits.filter((v) => v.status === status).length;
+    const gouges = session.visits.filter((v) => v.status === 'sold' && isGouge(plan, v)).length;
     return {
       items: new Map(),
       money: session.money,
@@ -126,7 +129,9 @@ const haggle: JobRules = {
         'haggle.customers': session.visits.length,
         'haggle.deals': count('sold'),
         'haggle.walkouts': count('left'),
+        ...(gouges > 0 ? { 'haggle.gouges': gouges } : {}),
       },
+      ...(gouges > 0 ? { reputation: gouges * plan.gouge.reputation } : {}),
     };
   },
   statPrefix: 'haggled.',
