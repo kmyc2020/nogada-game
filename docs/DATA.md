@@ -180,6 +180,27 @@
 
 판의 숫자 단서 = 이웃 8칸의 광석 수, 가는 금 무늬 = 그 칸이나 이웃 8칸에 금 간 칸(무늬 없는 칸은 안전). `oreCount`·`crackCount`의 최댓값과 `startRevealed`의 합은 판 칸 수를 넘을 수 없다.
 
+### `jobs/carry.json` — 짐 나르기 (M2-02)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 노가다 해금 조건 |
+| `toolSlot` | (선택) 도구 슬롯. 지게·신발은 능력치로만 작용하므로 비워 둔다 |
+| `round.hours` | 한 판에 소모하는 게임 시간 |
+| `params.walkSec` | 길을 걷는 실제 시간(초). 판의 길이이며 넘어져도 판이 끝나지 않는다 |
+| `params.gravity`·`gravityPerBox` | 받침에서 벗어난 만큼 더 기우는 세기(rad/s² per rad), 상자 3개를 넘는 상자마다 늘어나는 비율 |
+| `params.damping` | 기울기 속도 감쇠 |
+| `params.dropLean` | 받침과 짐의 기울기 차이(rad)가 이 값을 넘으면 맨 위 상자 하나가 떨어진다(π/2 미만) |
+| `params.pointerSensitivity` | 마우스·끌기 1 논리 px당 받침 이동(rad) |
+| `params.keySpeed` | ←·→ 키를 누르는 동안의 받침 이동 속도(rad/s) |
+| `params.swayAccel`·`bumpImpulse`·`slopeAccel` | 걸음 흔들림 가속도, 턱 한 번의 기울기 속도 변화, 비탈의 일정한 가속도 |
+| `params.warnSec` | 턱·비탈을 미리 알려 주는 시간 |
+| `params.recoverSec` | 상자가 떨어진 뒤 추스르는 시간(흔들림 없음) |
+| `params.fullBonusRatio` | 하나도 안 떨어뜨렸을 때 덤 = 상자 수 × 상자당 품삯 × 이 비율(반올림) |
+| `errands[]` | 일감: `region`, `unlock`(보통 `carry.capacity` 능력치 조건), `boxes`, `payPerBox`(냥), `wobble`(흔들림 배율), `bumps`·`slopes`(턱·비탈 개수 구간 `[최소, 최대]`) |
+
+능력치 `carry.stability`는 기우는 세기·흔들림·비탈을, `carry.grip`은 턱 충격을 나눈다. `carry.capacity`는 일감 해금에만 쓴다. 품삯은 돈으로 바로 받는다(장터 판매 포화 없음).
+
 ## 콘텐츠 추가 절차
 
 예: 새 어종 가자미를 나루터 앞에 추가한다.

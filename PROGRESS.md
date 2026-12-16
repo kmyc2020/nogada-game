@@ -2,7 +2,7 @@
 
 > 새 세션은 `CLAUDE.md`의 재개 절차대로 이 파일의 **진행 중인 작업과 상태**, **다음 할 일**과 `git log --oneline -15`를 먼저 확인한다.
 > 작업 하나를 끝낼 때마다, 세션을 끝낼 때, 사용 한도가 다가올 때 이 파일을 갱신하고 커밋·push한다.
-> 최종 갱신: 2026-12-16 · M1 마감(실기기 확인 대기) → M2 · 세션 브랜치 `claude/gallant-maxwell-svzv1u`
+> 최종 갱신: 2026-12-16 · M2 진행 중(M2-02 완료) · 세션 브랜치 `claude/gallant-maxwell-svzv1u`
 
 ## 현재 마일스톤
 **M1 핵심 루프 최소 버전** (`docs/PLAN.md` §8) — 세션 작업 완료(앱 버전 0.1.0, 배포판 `v0.1.0 · fcf9da8` 확인), 완료 기준 9번(사용자 실기기 확인, B-5)과 태그(B-6)만 남음
@@ -10,6 +10,7 @@
 - M0 계획 수립 완료, 2026-12-14 사용자 승인
 
 ## 마지막으로 완료한 작업
+- M2-02 짐 나르기 (2026-12-16): 데이터 `jobs/carry.json`(일감 4개)·도구 4개(지게·손수레·짚신·장화)·능력치 3개, 코어 `core/jobs/carry.ts`(계획·균형 물리·검증·품삯), 노가다 보상에 돈(`JobReward.money`), 장면 `minigames/carry`(자동 걷기, 마우스 이동·끌기·←→로 받치기, 넘어짐 게이지, 턱·비탈 예고, 떨어지는 상자, 길가 풍경), 일터 짐 나르기 카드(일감별 상자·품삯·덤, 잠금 조건 설명), 도구 가게 칸 제목, 플레이 기록 carry 성과, 시뮬 받치기 봇(`sim/carryBot.ts`)·품삯 소득 집계. 품삯 1차 조정(상자당 11/9/8/8냥) 뒤 sim:quick 9/9. 단위 테스트 +20(345), E2E 3개(마우스·키보드·터치 실제 입력)
 - M2-01 미니게임 엔진 확장 (2026-12-16): 상대 끌기(`dragDx`)·길게 누르기·키보드 방향 명령은 M1-11/M1-21에서 이미 구현. 추가: `InputFrame.moveDx`(누르지 않은 마우스 움직임 + 끌기, 판 밖에서 들어온 첫 움직임·누를 때 위치로 뛰는 거리·일시정지 뒤 첫 움직임은 세지 않음, 호스트 `pointerleave` 연결), 공용 격자 도우미 `engine/grid.ts`(`gridCellAt`·`gridCellRect`·`gridCellCenter`·`stepCursor`·`inRect`)로 광맥 장면의 칸 판정·커서 이동을 옮김. 단위 5개
 - M1-18 M1 마감 (2026-12-16): 완료 기준 점검 — 1 check 통과, 2 시나리오 E2E(`tests/e2e/scenario.spec.ts`, desktop·mobile·small), 3 낚시·광맥 실제 입력 E2E, 4 6개 해상도 넘침 검사·주요 화면 스크린샷, 5 저장 왕복·손상·새로고침, 6 콘텐츠 분리 테스트, 7 시뮬 G2 5일(초보 6일)·불변식 0, 8 배포판 하단 해시 = main HEAD(세션이 직접 확인), 10 JS 90KB(gzip). 밸런스 1차: 유리섬유 낚싯대 800냥(회수 6.1일, 초보 균형형도 G1에서 구매). README(플레이 주소·하는 법·조작). 버전 0.1.0(태그 push는 세션 정책으로 거절 → B-6). 9번 실기기 확인은 B-5로 사용자에게 요청
 - M1-17 디버그 패널과 플레이 기록 (2026-12-16): `?debug=1`이면 떠 있는 '디버그' 버튼 → 패널(돈 +1천/1만/10만, 물건·수량 주기, 1일/5일 자기, 시세 변동 멈추기, 등급 바꾸기). 코어 액션 `debug/grant`·`debug/market-freeze`·`debug/set-grade`(`meta.debugUsed` 표시, 거부 사유 `unknown-grade`). 플레이 기록 `store/playLog.ts`(판마다 시작 시점·도구·판 시간·성과·얻은 물건, 최근 500판, `nogada-game/playlog`) — 더보기 '플레이 기록'에서 내보내기·지우기, `npm run playlog -- <파일>`로 sim 프로필과 견준 요약(`sim/playlog.ts`). 엔진 핸들에 `elapsedMs`(일시정지 제외 판 시간). 단위 10개, E2E 2개 × 3프로젝트
@@ -34,12 +35,7 @@
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
 
 ## 진행 중인 작업과 상태
-- 작업: M2-02 짐 나르기
-- 브랜치: `claude/gallant-maxwell-svzv1u` (main 반영: 아니오 — 장면이 없어 작업 화면에서 짐 나르기를 시작할 수 없음)
-- 끝난 부분: 데이터(`src/data/jobs/carry.json` 일감 4개, 지게·손수레·짚신·장화, 능력치 3개)·검증, 코어 `src/core/jobs/carry.ts`(계획·물리·검증·보수), 보수형 노가다 보상(`JobReward.money`, `job/completed.money`), 승급 해금 표시, 시뮬 성과 봇 `sim/carryBot.ts`·프로필 `carry` 숙련·`incomeWage`. 품삯 1차 조정(상자당 11/9/8/8냥), sim:quick 9/9 통과, check 통과
-- 남은 부분: ② 장면 `src/minigames/carry`(자동 걷기, 기울기 그림, moveDx·끌기·←→ 받치기, 턱·비탈 예고, HUD, inspect, 장면 봇 테스트) ③ 작업 화면 일감 고르기·결과 품삯 표시, 플레이 기록 carry 성과, 도구 가게 새 칸, 문구, 실제 입력 E2E(desktop·mobile), 스크린샷, 문서(DATA·BALANCE·PLAN·PROGRESS)
-- 깨진 테스트·알려진 문제: 없음
-- 다음에 바로 할 일: `src/minigames/mining/index.ts`를 본떠 `src/minigames/carry/index.ts` 작성
+- 없음 (M2-02 완료, 다음은 M2-03)
 
 <!--
 작업 도중 멈출 때는 아래 형식으로 적는다.
@@ -52,7 +48,7 @@
 -->
 
 ## 다음 할 일
-1. M2-02 짐 나르기(균형 물리, 일감 선택, 보수, 지게·신발) → M2-03 광맥 도구 … (PLAN §8 M2 순서). 짐 나르기는 사용자 피드백 원칙(판 안 실시간 제한 없음·반응 속도만으로 성패 금지)을 지켜 느긋한 균형(넘어지면 위 상자 하나만 떨어지고 계속)으로 설계
+1. M2-03 광맥 캐기 도구(곡괭이·등불·안전모·화약), 깊은 층 → M2-04 좌판 흥정 … (PLAN §8 M2 순서). 새 미니게임도 사용자 피드백 원칙(판 안 실시간 제한 없음·반응 속도만으로 성패 금지)을 지킨다
 - 사용자 실기기 확인(B-5)·플레이 소감이 오면 M2 작업보다 먼저 반영한다
 - 사용자 플레이 피드백 때 더보기 → 플레이 기록 내보내기 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json`을 보정한다
 - 결정 필요(A-2): 하루 실제 플레이 시간이 계획(6분)보다 긴 11~14분 추정 — `docs/BALANCE.md` §4-2
@@ -117,3 +113,4 @@ main에 합쳐지지 않은 `claude/*` 브랜치의 상태(이어받을 것 / �
 - [M1-17] 디버그 패널과 플레이 기록 완료: `npm run check`(빠른 시뮬 9/9)·`npm run e2e`(108 통과, 33 건너뜀) 통과. 360×640·1280×800 스크린샷 확인. 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M1-18] M1 마감: 시나리오 E2E 추가, 유리섬유 800냥(전체 시뮬 9/9), README, 버전 0.1.0·태그 v0.1.0, 배포판 해시 직접 확인. `npm run check`·`npm run e2e` 통과. 실기기 확인 요청(B-5). 브랜치 claude/gallant-maxwell-svzv1u → main
 - [M2-01] 미니게임 엔진 확장 완료: `npm run check`(325개) 통과, 광맥·낚시·엔진 E2E 통과. 태그 v0.1.0 push는 403 거절 → B-6. 브랜치 claude/gallant-maxwell-svzv1u → main
+- [M2-02] 짐 나르기 완료: 데이터·코어·장면·일터 UI·도구 가게·플레이 기록·시뮬 받치기 봇, 품삯 1차 조정(11/9/8/8냥, 시간당 낚시의 약 70%), check·E2E 통과. 브랜치 claude/gallant-maxwell-svzv1u → main

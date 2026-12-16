@@ -20,6 +20,13 @@ export interface JobSummary {
     meanDistance: number;
     caughtPerRound: number;
   };
+  carry?: {
+    /** 배달한 상자 / 진 상자 */
+    deliverRate: number;
+    /** 하나도 안 떨어뜨린 판 비율 */
+    perfectRate: number;
+    payPerRound: number;
+  };
   mining?: {
     /** 캔 광석 / 묻힌 광석 칸 */
     collectRate: number;
@@ -75,6 +82,14 @@ export function summarizePlayLog(records: readonly PlayRecord[]): JobSummary[] {
         keptPerRound: sum(mining.map((p) => p.kept)) / mining.length,
       };
     }
+    const carry = rs.flatMap((r) => (r.perf.kind === 'carry' ? [r.perf] : []));
+    if (carry.length > 0) {
+      summary.carry = {
+        deliverRate: ratio(sum(carry.map((p) => p.delivered)), sum(carry.map((p) => p.boxes))),
+        perfectRate: carry.filter((p) => p.delivered === p.boxes).length / carry.length,
+        payPerRound: sum(carry.map((p) => p.pay)) / carry.length,
+      };
+    }
     return summary;
   });
 }
@@ -113,6 +128,12 @@ export function playLogMarkdown(
       lines.push(`- 캔 광석/묻힌 광석: ${pct(m.collectRate)}, 낙석 ${pct(m.rockfallRate)}`);
       lines.push(
         `- 곡괭이 힘 사용: ${pct(m.strokesUsedRate)}, 판당 남은 광석 ${num(m.keptPerRound)}개`,
+      );
+    }
+    if (s.carry) {
+      const c = s.carry;
+      lines.push(
+        `- 배달한 상자/진 상자: ${pct(c.deliverRate)}, 다 나른 판 ${pct(c.perfectRate)}, 판당 품삯 ${num(c.payPerRound)}냥`,
       );
     }
     lines.push('');

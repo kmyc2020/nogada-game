@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
+import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
 import { fishingPlanFor, type FishingPlan, type FishingResult } from '../../core/jobs/fishing';
 import {
   miningPlanFor,
@@ -8,19 +9,21 @@ import {
   type MiningResult,
 } from '../../core/jobs/mining';
 import { isSpoiled } from '../../core/market';
-import { isUnlocked, promotionBlock } from '../../core/progression';
+import { isUnlocked, promotionBlock, statValue } from '../../core/progression';
+import { STAT } from '../../core/statIds';
 import { hoursLeft } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { Condition, GameData } from '../../data';
+import { carryMinigame } from '../../minigames/carry';
 import { fishingMinigame } from '../../minigames/fishing';
 import { miningMinigame } from '../../minigames/mining';
 import {
   appendPlayRecord,
+  carryPerf,
   fishingPerf,
   makePlayRecord,
   miningPerf,
-  type FishingPerf,
-  type MiningPerf,
+  type PlayPerf,
 } from '../../store/playLog';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
@@ -36,9 +39,13 @@ const t = text.work;
 const tt = text.today;
 const tf = text.fishing;
 const tm = text.mining;
+const tc = text.carry;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
-type Playing = { kind: 'fishing'; plan: FishingPlan } | { kind: 'mining'; plan: MiningPlan };
+type Playing =
+  | { kind: 'fishing'; plan: FishingPlan }
+  | { kind: 'mining'; plan: MiningPlan }
+  | { kind: 'carry'; plan: CarryPlan };
 
 interface RoundSummary {
   items: { label: string; qty: number }[];
@@ -55,14 +62,28 @@ interface SiteView {
   name: string;
   unlocked: boolean;
   lockLabel: string;
+  /** 자리 설명(짐 일감: 상자 수·품삯) */
+  detail?: string;
 }
 
 const coarsePointer = () =>
   typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
+/** 열리는 조건을 읽을 수 있는 말로(등급·능력치). 모르는 조건은 '잠김' */
 function lockLabel(d: GameData, unlock: Condition): string {
-  const grade = 'grade' in unlock ? d.gradeById[unlock.grade as string] : undefined;
-  return grade ? t.zoneLocked(grade.name) : t.locked;
+  const parts: string[] = [];
+  const walk = (c: Condition) => {
+    if ('all' in c) c.all.forEach(walk);
+    else if ('grade' in c) {
+      const grade = d.gradeById[c.grade];
+      if (grade) parts.push(t.zoneLocked(grade.name));
+    } else if ('stat' in c) {
+      const stat = d.statById[c.stat];
+      if (stat) parts.push(t.statLocked(stat.name, c.min, stat.unit ?? ''));
+    }
+  };
+  walk(unlock);
+  return parts.length > 0 ? parts.join(t.lockJoin) : t.locked;
 }
 
 function sitesFor(
@@ -99,14 +120,24 @@ export function WorkScreen() {
       miningOpen: isUnlocked(s, d, d.jobs.mining.unlock),
       zones: sitesFor(s, d, d.jobs.fishing.zones),
       layers: sitesFor(s, d, d.jobs.mining.layers),
+      carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
+      capacity: statValue(s, d, STAT.carryCapacity),
+      errands: sitesFor(s, d, d.jobs.carry.errands).map((z) => {
+        const e = d.errandById[z.id]!;
+        const bonus = Math.round(e.boxes * e.payPerBox * d.jobs.carry.params.fullBonusRatio);
+        return { ...z, detail: t.errandInfo(e.boxes, e.payPerBox, bonus) };
+      }),
     };
   }, jsonEqual);
   const fishing = data.jobs.fishing;
   const mining = data.jobs.mining;
+  const carry = data.jobs.carry;
   const [zoneId, setZoneId] = useState<string | null>(null);
   const [layerId, setLayerId] = useState<string | null>(null);
   const zone = pickSite(v.zones, zoneId);
   const layer = pickSite(v.layers, layerId);
+  const [errandId, setErrandId] = useState<string | null>(null);
+  const errand = pickSite(v.errands, errandId);
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -128,6 +159,9 @@ export function WorkScreen() {
     } else if (jobId === mining.id) {
       const plan = miningPlanFor(state, data);
       if (plan) next = { kind: 'mining', plan };
+    } else if (jobId === carry.id) {
+      const plan = carryPlanFor(state, data);
+      if (plan) next = { kind: 'carry', plan };
     }
     if (next) {
       setSummary(null);
@@ -143,9 +177,9 @@ export function WorkScreen() {
   };
 
   const complete = (
-    result: FishingResult | MiningResult,
+    result: FishingResult | MiningResult | CarryResult,
     base: Omit<RoundSummary, 'items'>,
-    record: { elapsedMs: number; perf: FishingPerf | MiningPerf },
+    record: { elapsedMs: number; perf: PlayPerf },
   ) => {
     setPlaying(null);
     const before = game.getState();
@@ -221,6 +255,29 @@ export function WorkScreen() {
           ],
         },
         { elapsedMs, perf: miningPerf(plan, r) },
+      );
+    };
+
+  const finishCarry =
+    (plan: CarryPlan) =>
+    (r: CarryResult, { elapsedMs }: { elapsedMs: number }) => {
+      const perf = carryPerf(plan, r);
+      complete(
+        r,
+        {
+          nothing: perf.pay > 0 ? t.carryPaid : t.carryNothing,
+          sell: '',
+          itemText: t.resultItemCount,
+          details: [
+            {
+              label: t.resultDelivered,
+              value: t.deliveredValue(r.delivered, plan.boxes),
+              testid: 'round-delivered',
+            },
+            { label: t.resultPay, value: formatMoney(perf.pay), testid: 'round-pay' },
+          ],
+        },
+        { elapsedMs, perf },
       );
     };
 
@@ -323,6 +380,38 @@ export function WorkScreen() {
         </section>
       )}
 
+      {v.carryOpen && (
+        <section class="card stack" data-testid="job-carry">
+          <h2 class="card__title">
+            {carry.emoji} {tc.title}
+          </h2>
+          <p class="muted">{t.carryRoundInfo(carry.round.hours)}</p>
+          <p class="muted" data-testid="carry-capacity">
+            {t.capacity(v.capacity)}
+          </p>
+          <SitePicker
+            legend={t.errand}
+            name="carry-errand"
+            sites={v.errands}
+            value={errand}
+            onChange={setErrandId}
+          />
+          {v.hoursLeft < carry.round.hours && <p class="muted">{t.noTime}</p>}
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={!free || errand === null || v.hoursLeft < carry.round.hours}
+              onClick={() => start(carry.id, errand)}
+              data-testid="carry-start"
+            >
+              {t.start(carry.round.hours)}
+            </button>
+          </div>
+          <HowTo steps={tc.steps} />
+        </section>
+      )}
+
       {playing?.kind === 'fishing' && (
         <MinigamePlayer
           module={fishingMinigame}
@@ -341,6 +430,16 @@ export function WorkScreen() {
           help={coarsePointer() ? tm.helpTouch : tm.helpPointer}
           labels={tm.labels}
           onFinish={finishMining(playing.plan)}
+        />
+      )}
+      {playing?.kind === 'carry' && (
+        <MinigamePlayer
+          module={carryMinigame}
+          plan={playing.plan}
+          title={tc.title}
+          help={coarsePointer() ? tc.helpTouch : tc.helpPointer}
+          labels={tc.labels}
+          onFinish={finishCarry(playing.plan)}
         />
       )}
     </ScreenFrame>
@@ -373,8 +472,12 @@ function SitePicker(props: {
             disabled={!z.unlocked}
             onChange={() => props.onChange(z.id)}
           />
-          <span>{z.name}</span>
-          {!z.unlocked && <span class="muted">{z.lockLabel}</span>}
+          <span class="choice__text">
+            <span>{z.name}</span>
+            {z.detail && <span class="choice__detail">{z.detail}</span>}
+            {z.detail && !z.unlocked && <span class="choice__detail">{z.lockLabel}</span>}
+          </span>
+          {!z.detail && !z.unlocked && <span class="muted">{z.lockLabel}</span>}
         </label>
       ))}
     </fieldset>
@@ -420,7 +523,7 @@ function RoundSummaryCard({ summary }: { summary: RoundSummary }) {
           </dd>,
         ])}
       </dl>
-      {summary.items.length > 0 && <p class="muted">{summary.sell}</p>}
+      {summary.items.length > 0 && summary.sell && <p class="muted">{summary.sell}</p>}
     </section>
   );
 }

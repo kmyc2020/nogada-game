@@ -214,7 +214,7 @@ test('잠긴 자리는 고를 수 없고, 해가 지면 시작할 수 없으며,
   await openWork(page);
   const breakwater = page.getByRole('radio', { name: /방파제 끝/ });
   await expect(breakwater).toBeDisabled();
-  await expect(page.getByText("'좌판상' 등급부터")).toBeVisible();
+  await expect(page.getByTestId('job-fishing').getByText("'좌판상' 등급부터")).toBeVisible();
 
   // 남은 시간을 다 쓴다(빈 판 12번)
   for (let i = 0; i < 12; i++) {

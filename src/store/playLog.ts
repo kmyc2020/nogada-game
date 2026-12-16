@@ -3,6 +3,7 @@
  * 시뮬레이터 성과 모델(sim/profiles.json)을 실제 플레이에 맞춰 보정하는 데 쓴다.
  * 저장과 별개이며 내보내기 파일에 들어가지 않는다. 서버로 보내지 않는다.
  */
+import { carryPay, type CarryPlan, type CarryResult } from '../core/jobs/carry';
 import type { FishingResult } from '../core/jobs/fishing';
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
 import type { GameState } from '../core/state';
@@ -35,6 +36,15 @@ export interface MiningPerf {
   rockfall: boolean;
 }
 
+export interface CarryPerf {
+  kind: 'carry';
+  boxes: number;
+  delivered: number;
+  pay: number;
+}
+
+export type PlayPerf = FishingPerf | MiningPerf | CarryPerf;
+
 export interface PlayRecord {
   v: number;
   /** 실제 시각(ms) */
@@ -51,7 +61,7 @@ export interface PlayRecord {
   elapsedMs: number;
   /** 디버그 기능을 쓴 저장에서 한 판인지 */
   debug: boolean;
-  perf: FishingPerf | MiningPerf;
+  perf: PlayPerf;
   items: { itemId: string; qty: number }[];
 }
 
@@ -93,6 +103,15 @@ export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
   };
 }
 
+export function carryPerf(plan: CarryPlan, r: CarryResult): CarryPerf {
+  return {
+    kind: 'carry',
+    boxes: plan.boxes,
+    delivered: r.delivered,
+    pay: carryPay(plan, r),
+  };
+}
+
 /**
  * 판을 시작하기 직전 상태(before)로 기록 한 줄을 만든다.
  * 판이 끝나면 시각이 지나므로 날짜·시각·등급은 시작 때 것을 쓴다.
@@ -103,7 +122,7 @@ export function makePlayRecord(input: {
   jobId: string;
   siteId: string;
   elapsedMs: number;
-  perf: FishingPerf | MiningPerf;
+  perf: PlayPerf;
   items: { itemId: string; qty: number }[];
   at: number;
   appVersion: string;

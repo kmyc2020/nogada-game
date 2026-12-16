@@ -585,6 +585,18 @@ a.button {
   font-size: 0.875rem;
 }
 
+.choice__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.choice__detail {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
 .choice__item.is-locked {
   cursor: default;
   opacity: 0.7;
@@ -865,4 +877,10 @@ a.button {
 .check input {
   width: 22px;
   height: 22px;
+}
+
+.slot-title {
+  margin: var(--space) 0 0;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
 }

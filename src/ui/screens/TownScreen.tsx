@@ -263,7 +263,8 @@ function ToolShop({ state, data, rejected, onNotice }: CardProps) {
       <h2 class="section-title">{t.shopTitle}</h2>
       <p class="muted">{t.shopHelp}</p>
       {data.slots.map((slot) => (
-        <div key={slot.id} class="stack">
+        <div key={slot.id} class="stack" data-testid={`tool-slot-${slot.id}`}>
+          <h3 class="slot-title">{slot.name}</h3>
           {data.tools
             .filter((tool) => tool.slot === slot.id)
             .filter((tool) => !tool.deprecated || state.tools.owned.includes(tool.id))
