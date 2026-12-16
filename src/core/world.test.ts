@@ -37,6 +37,17 @@ function stateOn(seed: string, day: number, gradeId?: string): GameState {
 }
 
 describe('날씨', () => {
+  it('새 게임 처음 며칠은 정한 날씨이고 사건이 없다', () => {
+    const { calm } = data.world;
+    expect(calm.days).toBeGreaterThan(0);
+    for (let k = 0; k < 50; k++) {
+      for (let day = 1; day <= calm.days; day++) {
+        expect(weatherOn(data, `calm-${k}`, day).id).toBe(calm.weather);
+        expect(eventsOn(data, `calm-${k}`, day)).toEqual([]);
+      }
+    }
+  });
+
   it('같은 시드·날이면 늘 같고, 시드가 다르면 달라진다', () => {
     const a = Array.from({ length: 30 }, (_, i) => weatherOn(data, 'w', i + 1).id);
     expect(a).toEqual(Array.from({ length: 30 }, (_, i) => weatherOn(data, 'w', i + 1).id));

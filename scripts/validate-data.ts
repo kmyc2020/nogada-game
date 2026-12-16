@@ -13,5 +13,5 @@ if (!result.ok) {
 const d = result.data;
 console.log(
   `데이터 검증 통과: 물건 ${d.items.length} · 지역 ${d.regions.length} · 등급 ${d.grades.length} · ` +
-    `도구 ${d.tools.length} · 능력치 ${d.stats.length} · 낚시 구역 ${d.jobs.fishing.zones.length} · 광맥 층 ${d.jobs.mining.layers.length} · 짐 일감 ${d.jobs.carry.errands.length} · 좌판 ${d.jobs.haggle.stalls.length} · 손님 유형 ${d.jobs.haggle.customers.length}`,
+    `도구 ${d.tools.length} · 능력치 ${d.stats.length} · 낚시 구역 ${d.jobs.fishing.zones.length} · 광맥 층 ${d.jobs.mining.layers.length} · 짐 일감 ${d.jobs.carry.errands.length} · 좌판 ${d.jobs.haggle.stalls.length} · 손님 유형 ${d.jobs.haggle.customers.length} · 날씨 ${d.world.weather.kinds.length} · 사건 ${d.world.events.kinds.length}`,
 );

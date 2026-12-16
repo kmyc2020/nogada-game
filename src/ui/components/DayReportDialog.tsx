@@ -1,11 +1,14 @@
 import { dayInSeason, daysUntilMarketDay, seasonOf } from '../../core/calendar';
 import { freshnessMultiplier, marketCell } from '../../core/market';
+import { eventsOn, rumorsOn } from '../../core/world';
+import { hrefOf } from '../router';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { Dialog } from './Dialog';
+import { ForecastLine, WeatherLine } from './WorldNews';
 
 const t = text.report;
 
@@ -70,6 +73,9 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           ? t.marketDay
           : t.marketDayIn(daysUntilMarketDay(data, report.next.day))}
       </p>
+      <WeatherLine data={data} seed={state.meta.seed} day={report.next.day} />
+      {isLatest && <ForecastLine data={data} seed={state.meta.seed} day={report.next.day} />}
+      {isLatest && <RumorNote state={state} data={data} />}
 
       {isLatest && (
         <>
@@ -108,6 +114,19 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
 }
 
 /** 오늘(현재 지역) 시세가 어제보다 크게 바뀐 물건, 변화가 큰 순 */
+/** 새로 들리는 소문·이어지는 사건이 있으면 장터 소식으로 안내 */
+function RumorNote({ state, data }: { state: GameState; data: GameData }) {
+  const day = state.clock.day;
+  const n =
+    eventsOn(data, state.meta.seed, day).length + rumorsOn(data, state.meta.seed, day).length;
+  if (n === 0) return null;
+  return (
+    <p data-testid="report-news">
+      <a href={hrefOf('market')}>{t.newsHint(n)}</a>
+    </p>
+  );
+}
+
 function priceChanges(state: GameState, data: GameData) {
   const regionId = state.player.regionId;
   const rows: { itemId: string; label: string; change: number }[] = [];

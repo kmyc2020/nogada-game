@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
-import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
+import {
+  carryPayPerBox,
+  carryPlanFor,
+  type CarryPlan,
+  type CarryResult,
+} from '../../core/jobs/carry';
 import { fishingPlanFor, type FishingPlan, type FishingResult } from '../../core/jobs/fishing';
 import {
   miningPlanFor,
@@ -19,6 +24,7 @@ import {
 import { isSpoiled, quoteSale } from '../../core/market';
 import { isUnlocked, promotionBlock, statValue } from '../../core/progression';
 import { STAT } from '../../core/statIds';
+import { isJobClosedByWeather, weatherOn } from '../../core/world';
 import { hoursLeft } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { Condition, GameData } from '../../data';
@@ -41,6 +47,7 @@ import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
+import { ForecastLine, WeatherLine } from '../components/WorldNews';
 import { formatMoney } from '../format';
 import { hrefOf } from '../router';
 import { useOverlays } from '../uiContext';
@@ -194,20 +201,32 @@ export function WorkScreen() {
           .reduce((n, l) => n + l.qty, 0),
       },
       haggleOpen: isUnlocked(s, d, d.jobs.haggle.unlock),
+      fishingCasts:
+        d.jobs.fishing.round.casts +
+        Math.max(0, Math.round(statValue(s, d, STAT.fishingExtraCasts))),
+      fishingClosed: isJobClosedByWeather(d, s.meta.seed, s.clock.day, d.jobs.fishing.id)
+        ? (() => {
+            const w = weatherOn(d, s.meta.seed, s.clock.day);
+            return `${w.emoji} ${w.name}`;
+          })()
+        : null,
       stalls: sitesFor(s, d, d.jobs.haggle.stalls),
       haggleSlots: Math.max(1, Math.floor(statValue(s, d, STAT.haggleSlots))),
       haggleCustomers: (() => {
         const [lo, hi] = d.jobs.haggle.params.customers;
-        const extra = Math.max(0, Math.floor(statValue(s, d, STAT.haggleCustomers)));
-        return lo === hi ? `${lo + extra}` : `${lo + extra}~${hi + extra}`;
+        const extra = Math.round(statValue(s, d, STAT.haggleCustomers));
+        const a = Math.max(1, lo + extra);
+        const b = Math.max(1, hi + extra);
+        return a === b ? `${a}` : `${a}~${b}`;
       })(),
       sellLots: isUnlocked(s, d, d.jobs.haggle.unlock) ? sellLots(s, d) : [],
       carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
       capacity: statValue(s, d, STAT.carryCapacity),
       errands: sitesFor(s, d, d.jobs.carry.errands).map((z) => {
         const e = d.errandById[z.id]!;
-        const bonus = Math.round(e.boxes * e.payPerBox * d.jobs.carry.params.fullBonusRatio);
-        return { ...z, detail: t.errandInfo(e.boxes, e.payPerBox, bonus) };
+        const pay = carryPayPerBox(s, d, e.payPerBox);
+        const bonus = Math.round(e.boxes * pay * d.jobs.carry.params.fullBonusRatio);
+        return { ...z, detail: t.errandInfo(e.boxes, pay, bonus) };
       }),
     };
   }, jsonEqual);
@@ -477,7 +496,12 @@ export function WorkScreen() {
           <h2 class="card__title">
             {fishing.emoji} {tf.title}
           </h2>
-          <p class="muted">{t.roundInfo(fishing.round.casts, fishing.round.hours)}</p>
+          <p class="muted">{t.roundInfo(v.fishingCasts, fishing.round.hours)}</p>
+          {v.fishingClosed && (
+            <p class="notice notice--warn" data-testid="fishing-closed">
+              {text.world.closedNotice(v.fishingClosed)}
+            </p>
+          )}
           <dl class="kv">
             <dt>{t.tool}</dt>
             <dd data-testid="equipped-rod">{v.rod ?? t.noTool}</dd>
@@ -494,7 +518,13 @@ export function WorkScreen() {
             <button
               type="button"
               class="button button--primary"
-              disabled={!free || zone === null || v.hoursLeft < fishing.round.hours || !v.rod}
+              disabled={
+                !free ||
+                zone === null ||
+                v.hoursLeft < fishing.round.hours ||
+                !v.rod ||
+                !!v.fishingClosed
+              }
               onClick={() => start(fishing.id, zone)}
               data-testid="fishing-start"
             >
@@ -802,6 +832,7 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
       .reduce((n, lot) => n + lot.qty, 0);
     return {
       day: s.clock.day,
+      seed: s.meta.seed,
       hoursLeft: hoursLeft(s, d),
       earned: s.today.earned,
       spent: s.today.spent,
@@ -836,6 +867,8 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
         </div>
         <progress class="progress" max={total} value={v.hoursLeft} aria-label={tt.hours} />
       </div>
+      <WeatherLine data={data} seed={v.seed} day={v.day} />
+      <ForecastLine data={data} seed={v.seed} day={v.day} />
       <dl class="kv">
         <dt>{tt.earned}</dt>
         <dd data-testid="today-earned">{formatMoney(v.earned)}</dd>

@@ -1,6 +1,7 @@
 import { daysUntilMarketDay, dayInSeason, isMarketDay, seasonOf } from '../../core/calendar';
 import { currentGrade } from '../../core/progression';
 import { hoursLeftOf } from '../../core/time';
+import { weatherOn } from '../../core/world';
 import { shallowEqual, useGame } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -14,6 +15,10 @@ export function StatusBar() {
       season: `${season.emoji} ${text.status.seasonDay(season.name, dayInSeason(data, s.clock.day))}`,
       marketDay: isMarketDay(data, s.clock.day),
       marketIn: daysUntilMarketDay(data, s.clock.day),
+      weather: (() => {
+        const w = weatherOn(data, s.meta.seed, s.clock.day);
+        return `${w.emoji} ${w.name}`;
+      })(),
       hour: s.clock.hour,
       left: hoursLeftOf(s, data),
       money: s.player.money,
@@ -25,6 +30,9 @@ export function StatusBar() {
       <div class="statusbar__group">
         <strong data-testid="status-day">{text.status.day(v.day)}</strong>
         <span>{v.season}</span>
+        <span aria-label={text.status.weather} data-testid="status-weather">
+          {v.weather}
+        </span>
         {v.marketDay ? (
           <span class="badge badge--accent">{text.status.marketDay}</span>
         ) : (

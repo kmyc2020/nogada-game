@@ -691,6 +691,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   // world
+  if (!weatherById[world.calm.weather])
+    push(FILE_NAMES.world, 'calm.weather', `없는 날씨입니다: ${world.calm.weather}`);
   world.weather.kinds.forEach((w, i) => {
     checkEffects(w.effects, FILE_NAMES.world, `weather.kinds[${i}].effects`);
     (w.closes ?? []).forEach((jobId, j) => {

@@ -51,6 +51,7 @@ export const text = {
     clock: (hour: number) => `${hour}시`,
     hoursLeft: (hours: number) => `${hours}시간 남음`,
     dayOver: '해가 졌어요',
+    weather: '날씨',
     money: '현금',
     grade: '등급',
   },
@@ -194,7 +195,29 @@ export const text = {
     lastReport: '어제 정산 보기',
   },
 
+  world: {
+    weatherLabel: '오늘 날씨',
+    weather: (emoji: string, name: string) => `${emoji} ${name}`,
+    forecastLabel: '내일 예보',
+    forecast: (emoji: string, name: string, accuracy: number) =>
+      `${emoji} ${name} (예보가 맞을 확률 ${accuracy}%)`,
+    newsTitle: '장터 소식',
+    newsHelp:
+      '사건은 며칠 동안 시세를 움직입니다. 소문은 앞으로 생길 일을 미리 알려 주지만 헛소문도 섞여 있으니 출처의 믿을 만한 정도를 보고 판단하세요.',
+    eventsTitle: '지금 일어난 일',
+    noEvents: '지금은 시세를 흔드는 큰일이 없습니다.',
+    eventLeft: (days: number) => (days <= 1 ? '오늘까지' : `${days}일 더 이어짐`),
+    rumorsTitle: '들리는 소문',
+    noRumors: '아직 들리는 소문이 없습니다.',
+    rumorWhen: (days: number) => (days <= 1 ? '내일쯤' : `${days}일 뒤쯤`),
+    rumorSource: (source: string, reliability: number) =>
+      `${source} · 맞을 확률 약 ${reliability}%`,
+    closedNotice: (weather: string) => `${weather} 때문에 오늘은 할 수 없습니다.`,
+    closedBadge: '오늘 쉼',
+  },
+
   report: {
+    newsHint: (n: number) => `장터 소식 ${n}건 — 장터에서 확인하기`,
     title: (day: number) => `${day}일차 정산`,
     earned: '번 돈',
     spent: '쓴 돈',

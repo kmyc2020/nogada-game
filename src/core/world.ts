@@ -1,6 +1,7 @@
 /**
  * 날씨·사건·소문 (PLAN §4.5, M2-05).
  *
+ * 새 게임 처음 calm.days일은 정한 날씨로 고정하고 사건이 없다(처음 배우는 동안 흔들리지 않게).
  * 모두 저장 시드와 날짜만으로 정해진다(상태에 저장하지 않는다). 그래서 같은 날을 몇 번 계산해도 같고,
  * 저장 구조를 바꾸지 않는다. 플레이어 행동은 날씨·사건에 영향을 주지 않는다.
  *
@@ -20,6 +21,8 @@ const rngFor = (seed: string, purpose: string, day: number, key: string | number
 // ── 날씨 ───────────────────────────────────────────────────
 
 export function weatherOn(data: GameData, seed: string, day: number): WeatherDef {
+  const { calm } = data.world;
+  if (day <= calm.days) return data.weatherById[calm.weather] ?? data.world.weather.kinds[0]!;
   const kinds = data.world.weather.kinds;
   const weights = data.world.weather.seasons[seasonOf(data, day).id] ?? {};
   const index = rngFor(seed, 'weather', day).weightedIndex(kinds.map((k) => weights[k.id] ?? 0));
@@ -57,7 +60,7 @@ export interface WorldEvent {
 
 /** day에 새로 시작하는 사건(없으면 null) */
 export function eventStartingOn(data: GameData, seed: string, day: number): WorldEvent | null {
-  if (day < 1) return null;
+  if (day <= Math.max(0, data.world.calm.days)) return null;
   const { startChance, kinds } = data.world.events;
   const rng = rngFor(seed, 'event', day);
   if (!rng.chance(startChance)) return null;

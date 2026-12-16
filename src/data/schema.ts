@@ -506,6 +506,8 @@ export type CustomerType = HaggleConfig['customers'][number];
 
 // ── world.json: 날씨·사건·소문 (M2-05) ────────────────────
 export const worldSchema = z.strictObject({
+  /** 새 게임 처음 며칠: 정한 날씨로 고정하고 사건을 일으키지 않는다(처음 배우는 동안 흔들리지 않게) */
+  calm: z.strictObject({ days: z.number().int().min(0), weather: contentId }),
   weather: z.strictObject({
     /** 내일 예보가 맞을 확률 */
     forecastAccuracy: ratio,

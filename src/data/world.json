@@ -1,4 +1,5 @@
 {
+  "calm": { "days": 3, "weather": "weather.clear" },
   "weather": {
     "forecastAccuracy": 0.8,
     "kinds": [

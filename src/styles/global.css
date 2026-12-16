@@ -832,6 +832,13 @@ a.button {
   padding-left: 1.25rem;
 }
 
+.news-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: calc(var(--space) * 0.75);
+}
+
 /* ── 디버그 패널(?debug=1) ─────────────────────────────── */
 .debug-fab {
   position: fixed;

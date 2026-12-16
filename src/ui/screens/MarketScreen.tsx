@@ -12,6 +12,7 @@ import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { NewsList } from '../components/WorldNews';
 import { ScreenFrame } from './Screens';
 
 const t = text.market;
@@ -37,6 +38,12 @@ export function MarketScreen() {
           {isMarketDay(data, day) ? t.marketDayToday : t.marketDayIn(daysUntilMarketDay(data, day))}
         </p>
         <p class="muted">{t.fee(percent(data.market.fee))}</p>
+      </section>
+
+      <section class="card stack" data-testid="market-news">
+        <h2 class="card__title">{text.world.newsTitle}</h2>
+        <p class="muted">{text.world.newsHelp}</p>
+        <NewsList data={data} seed={state.meta.seed} day={day} />
       </section>
 
       {notice && (

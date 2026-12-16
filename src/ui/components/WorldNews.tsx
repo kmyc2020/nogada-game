@@ -1,0 +1,77 @@
+import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
+import type { GameData } from '../../data';
+import { text } from '../text.ko';
+
+const t = text.world;
+const percent = (x: number) => Math.round(x * 100);
+
+/** 오늘 날씨와 그 효과 설명 */
+export function WeatherLine({ data, seed, day }: { data: GameData; seed: string; day: number }) {
+  const w = weatherOn(data, seed, day);
+  return (
+    <p data-testid="weather-today" data-weather={w.id}>
+      <strong>
+        {t.weatherLabel}: {t.weather(w.emoji, w.name)}
+      </strong>
+      <br />
+      <span class="muted">{w.note}</span>
+    </p>
+  );
+}
+
+/** 내일 예보(맞을 확률을 함께 보여 준다) */
+export function ForecastLine({ data, seed, day }: { data: GameData; seed: string; day: number }) {
+  const f = forecastFor(data, seed, day);
+  return (
+    <p class="muted" data-testid="weather-forecast" data-weather={f.id}>
+      {t.forecastLabel}: {t.forecast(f.emoji, f.name, percent(data.world.weather.forecastAccuracy))}
+    </p>
+  );
+}
+
+/** 지금 일어난 사건과 들리는 소문 */
+export function NewsList({ data, seed, day }: { data: GameData; seed: string; day: number }) {
+  const events = eventsOn(data, seed, day);
+  const rumors = rumorsOn(data, seed, day);
+  const sourceName = (id: string) => data.world.rumors.sources.find((s) => s.id === id)?.name ?? id;
+  return (
+    <div class="stack" data-testid="world-news">
+      <h3 class="section-title">{t.eventsTitle}</h3>
+      {events.length === 0 ? (
+        <p class="muted">{t.noEvents}</p>
+      ) : (
+        <ul class="news-list" data-testid="news-events">
+          {events.map((ev) => (
+            <li key={`${ev.def.id}-${ev.start}`} data-event={ev.def.id}>
+              <strong>
+                {ev.def.emoji} {ev.def.name}
+              </strong>{' '}
+              <span class="badge">{t.eventLeft(ev.start + ev.days - day)}</span>
+              <br />
+              {ev.def.news}
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3 class="section-title">{t.rumorsTitle}</h3>
+      {rumors.length === 0 ? (
+        <p class="muted">{t.noRumors}</p>
+      ) : (
+        <ul class="news-list" data-testid="news-rumors">
+          {rumors.map((r) => (
+            <li key={`${r.def.id}-${r.day}-${r.heard}`}>
+              <span class="badge">{t.rumorWhen(r.day - day)}</span> {r.def.rumor}
+              <br />
+              <span class="muted">
+                {t.rumorSource(
+                  sourceName(r.sourceId),
+                  percent(sourceReliability(data, r.sourceId)),
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

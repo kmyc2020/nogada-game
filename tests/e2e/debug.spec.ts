@@ -11,6 +11,8 @@ test('디버그 패널(?debug=1): 돈·물건 주기, 시세 멈추고 날 넘�
   await expect(page.getByTestId('debug-open')).toHaveCount(0);
 
   await page.goto('./?test=1&debug=1#/work');
+  // 새 페이지가 뜬 뒤(디버그 버튼이 보인 뒤)에 테스트 훅을 읽는다
+  await expect(page.getByTestId('debug-open')).toBeVisible();
   const s0 = await gameState(page);
   expect(s0.meta.debugUsed).toBe(false);
   await page.getByTestId('debug-open').click();

@@ -38,6 +38,9 @@
   | 좌판 자리 | `stall.` | `stall.ferry_market` |
   | 흥정 손님 유형 | `customer.` | `customer.cook` |
   | 계절 | `season.` | `season.spring` |
+  | 날씨 | `weather.` | `weather.rain` |
+  | 사건 | `event.` | `event.feast` |
+  | 소문 출처 | `source.` | `source.traders` |
 
 - 능력치 ID: 코어 규칙의 이름이라 마디 안에서 camelCase를 허용한다. 예) `fishing.tensionMax`, `bank.depositCap`.
 - 모든 콘텐츠 ID는 종류가 달라도 서로 겹치면 안 된다.
@@ -224,6 +227,25 @@
 | `customers[]` | 손님 유형: `name`, `emoji`, `weight`(나타나는 비중), `greeting`(와서 하는 말 — 유형의 힌트), `hint`(설명), `wtp`(지불 의사 배율 구간), `qty`(사려는 개수 구간), `patience`(버티는 횟수), `counterStart`·`counterStep`(역제안 = 지불 의사 × (start + step × (버틴 횟수 − 1)), 지불 의사를 넘지 않음), `walkAway`(부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어듦, 1보다 커야 함), `prefers`(시장 분류 → 고르는 비중, 없는 분류는 1, 0이면 보지 않음) |
 
 손님의 숨은 지불 의사(개당) = 손님이 왔을 때의 장터 값(오늘 시세 × 신선도 × 판매 포화) × `wtp` 구간에서 뽑은 배율(내림, 최소 1). 판 물건은 장터에 판 것처럼 판매 압력을 더하므로 같은 판의 다음 손님 장터 값도 내려간다. 장터 수수료는 없다. 능력치 `haggle.slots`는 진열 칸 수다.
+
+### `world.json` — 날씨·사건·소문 (M2-05)
+
+모두 저장 시드와 날짜만으로 정해지고 저장하지 않는다(같은 저장이면 같은 날 같은 날씨·사건·소문). 플레이어 행동은 영향을 주지 않는다.
+
+| 필드 | 설명 |
+|---|---|
+| `calm.days`·`calm.weather` | 새 게임 처음 며칠은 이 날씨로 고정하고 사건을 일으키지 않는다 |
+| `weather.forecastAccuracy` | 내일 예보가 맞을 확률(틀리면 다른 날씨 하나를 말함). 화면에 그대로 보여 준다 |
+| `weather.kinds[]` | 날씨: `name`, `emoji`, `effects`(그날 적용되는 능력치 효과 — 효과 DSL), `closes`(그날 할 수 없는 노가다 ID), `note`(화면 설명) |
+| `weather.seasons` | 계절 ID → 날씨 ID → 비중. 모든 계절이 있어야 하고 비중이 모두 0이면 안 된다 |
+| `events.startChance` | 날마다 새 사건이 시작할 확률(여러 사건이 겹칠 수 있음) |
+| `events.kinds[]` | 사건: `name`, `emoji`, `weight`(고르는 비중), `duration`(이어지는 일수 구간), `prices`(`{item, mul}` 또는 `{category, mul}` — 그 기간 시세 배율, 겹치면 곱), `news`(일어났을 때 문구), `rumor`(소문 문구) |
+| `rumors.leadDays` | 진짜 소문이 사건보다 며칠 먼저 도는지 구간 |
+| `rumors.chance` | 사건이 소문으로 미리 알려질 확률 |
+| `rumors.falseChance` | 날마다 헛소문이 생길 확률 |
+| `rumors.sources[]` | 출처: `name`, `trueWeight`(진짜 소문이 이 출처로 도는 비중), `falseWeight`(헛소문 비중). 화면의 '맞을 확률'은 이 값들로 계산한다 |
+
+날씨 효과에 쓰는 능력치: `fishing.extraCasts`(낚시 미끼 추가), `carry.payMul`(짐 품삯 배율), `carry.stability`, `haggle.customers`(음수면 손님이 줄되 최소 1명).
 
 ## 콘텐츠 추가 절차
 

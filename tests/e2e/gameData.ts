@@ -1,0 +1,38 @@
+/**
+ * E2E에서 쓰는 게임 데이터. Playwright(Node)는 JSON import에 속성이 필요해 src/data/raw.ts를 못 쓰므로
+ * 같은 파일들을 직접 읽어 같은 검증을 거친다.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { RawGameData } from '../../src/data/schema';
+import { formatIssues, validateGameData, type GameData } from '../../src/data/validate';
+
+const read = (name: string): unknown =>
+  JSON.parse(
+    readFileSync(fileURLToPath(new URL(`../../src/data/${name}`, import.meta.url)), 'utf8'),
+  );
+
+function load(): GameData {
+  const raw = {
+    game: read('game.json'),
+    items: read('items.json'),
+    regions: read('regions.json'),
+    grades: read('grades.json'),
+    tools: read('tools.json'),
+    stats: read('stats.json'),
+    market: read('market.json'),
+    bank: read('bank.json'),
+    world: read('world.json'),
+    jobs: {
+      fishing: read('jobs/fishing.json'),
+      mining: read('jobs/mining.json'),
+      carry: read('jobs/carry.json'),
+      haggle: read('jobs/haggle.json'),
+    },
+  } as RawGameData;
+  const r = validateGameData(raw);
+  if (!r.ok) throw new Error(formatIssues(r.issues));
+  return r.data;
+}
+
+export const e2eData = load();
