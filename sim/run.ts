@@ -2,6 +2,7 @@
  * 경제 시뮬레이션 실행기: 봇이 게임과 같은 코어(reduce)와 같은 데이터로 하루하루를 산다.
  * 미니게임 대신 숙련 프로필의 성과 모델(model.ts)이 성과를 만들고, 코어가 그 성과를 검증·보상한다.
  */
+import { isJobClosedByWeather } from '../src/core/world';
 import type { GameData } from '../src/data';
 import type { Action } from '../src/core/actions';
 import { depositRoom } from '../src/core/bank';
@@ -119,6 +120,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const sites = (): Site[] =>
     data.jobList
       .filter((job) => !isSellingJob(data, job.id))
+      .filter((job) => !isJobClosedByWeather(data, state.meta.seed, state.clock.day, job.id))
       .filter((job) => isUnlocked(state, data, job.unlock))
       .filter((job) => !job.toolSlot || state.tools.equipped[job.toolSlot])
       .flatMap((job) =>

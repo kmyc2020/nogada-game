@@ -10,6 +10,7 @@ const reject: Record<RejectReason, string> = {
   locked: '아직 열리지 않았습니다.',
   'invalid-amount': '수량이 올바르지 않습니다.',
   'job-in-progress': '진행 중인 판이 있습니다.',
+  'weather-closed': '오늘은 날씨 때문에 이 노가다를 할 수 없습니다.',
   'no-active-job': '진행 중인 판이 없습니다.',
   'unknown-item': '없는 물건입니다.',
   'not-enough-items': '물건이 모자랍니다.',

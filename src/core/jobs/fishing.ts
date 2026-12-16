@@ -6,7 +6,7 @@
  * 이 파일은 미니게임과 시뮬레이터도 쓰는 순수 함수만 담는다.
  */
 import type { FishingConfig, GameData } from '../../data';
-import { computeStats } from '../progression';
+import { computeStats, statValue } from '../progression';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -104,7 +104,10 @@ export function makeFishingPlan(
   const rng = deriveRng(state.meta.seed, config.id, day, hour, zoneId);
   const [nibbleMin, nibbleMax] = config.params.nibbleCount;
   const casts: FishingCast[] = [];
-  for (let i = 0; i < config.round.casts; i++) {
+  // 비 오는 날 등 능력치로 미끼를 더 쓴다(뒤에 붙으므로 앞의 미끼는 그대로)
+  const castCount =
+    config.round.casts + Math.max(0, Math.round(statValue(state, data, STAT.fishingExtraCasts)));
+  for (let i = 0; i < castCount; i++) {
     const catchRoll = rng.next();
     const waitRoll = rng.next();
     const count = rng.int(nibbleMin, nibbleMax);

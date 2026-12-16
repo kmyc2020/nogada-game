@@ -281,6 +281,39 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /jobs에 job\.haggle가 없습니다/,
     },
     {
+      name: '날씨가 없는 노가다를 닫음',
+      mutate: (r) => (r.world.weather.kinds[3].closes = ['job.logging']),
+      file: 'world.json',
+      message: /없는 노가다.*job\.logging/,
+    },
+    {
+      name: '계절의 날씨 비중이 빠짐',
+      mutate: (r) => delete r.world.weather.seasons['season.winter'],
+      file: 'world.json',
+      message: /season\.winter.*날씨 비중이 없습니다/,
+    },
+    {
+      name: '날씨 비중이 모두 0',
+      mutate: (r) => {
+        const w = r.world.weather.seasons['season.spring'];
+        for (const k of Object.keys(w)) w[k] = 0;
+      },
+      file: 'world.json',
+      message: /모두 0/,
+    },
+    {
+      name: '사건이 없는 물건 시세를 바꿈',
+      mutate: (r) => (r.world.events.kinds[0].prices = [{ item: 'fish.whale', mul: 2 }]),
+      file: 'world.json',
+      message: /없는 물건.*fish\.whale/,
+    },
+    {
+      name: '날씨 효과가 없는 능력치를 씀',
+      mutate: (r) => r.world.weather.kinds[2].effects.push({ stat: 'fishing.luck', add: 1 }),
+      file: 'world.json',
+      message: /fishing\.luck/,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
       mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',

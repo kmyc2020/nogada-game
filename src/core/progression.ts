@@ -3,6 +3,7 @@ import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
 import type { GameState } from './state';
+import { weatherOn } from './world';
 
 export function currentGrade(state: GameState, data: GameData): GradeDef {
   const grade = data.gradeById[state.player.gradeId];
@@ -15,7 +16,7 @@ export function nextGrade(state: GameState, data: GameData): GradeDef | undefine
   return data.grades[currentGrade(state, data).order];
 }
 
-/** 현재 적용 중인 효과: 지금까지 오른 모든 등급 + 장착한 도구 */
+/** 현재 적용 중인 효과: 지금까지 오른 모든 등급 + 장착한 도구 + 오늘 날씨 */
 export function activeEffects(state: GameState, data: GameData): Effect[] {
   const order = currentGrade(state, data).order;
   const effects: Effect[] = [];
@@ -24,6 +25,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
     const tool = data.toolById[toolId];
     if (tool) effects.push(...tool.effects);
   }
+  effects.push(...weatherOn(data, state.meta.seed, state.clock.day).effects);
   return effects;
 }
 

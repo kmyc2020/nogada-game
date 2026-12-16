@@ -504,6 +504,83 @@ export type HaggleConfig = z.infer<typeof haggleSchema>;
 export type HaggleStall = HaggleConfig['stalls'][number];
 export type CustomerType = HaggleConfig['customers'][number];
 
+// ── world.json: 날씨·사건·소문 (M2-05) ────────────────────
+export const worldSchema = z.strictObject({
+  weather: z.strictObject({
+    /** 내일 예보가 맞을 확률 */
+    forecastAccuracy: ratio,
+    kinds: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          /** 그날 적용되는 능력치 효과 */
+          effects: z.array(effectSchema),
+          /** 그날 할 수 없는 노가다 */
+          closes: z.array(contentId).optional(),
+          /** 플레이어에게 보이는 설명 */
+          note: z.string().min(1).max(160),
+        }),
+      )
+      .min(1),
+    /** 계절 ID → 날씨 ID → 비중 */
+    seasons: z.record(z.string(), z.record(z.string(), z.number().nonnegative())),
+  }),
+  events: z.strictObject({
+    /** 하루에 사건이 새로 시작될 확률 */
+    startChance: ratio,
+    kinds: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          weight: positive,
+          /** 이어지는 일수 구간 */
+          duration: range(z.number().int().min(1).max(10)),
+          /** 시세 배율: 시장 분류 또는 물건 하나 */
+          prices: z
+            .array(
+              z.union([
+                z.strictObject({ category: z.string(), mul: positive }),
+                z.strictObject({ item: contentId, mul: positive }),
+              ]),
+            )
+            .min(1),
+          /** 사건이 일어난 동안 장터 소식 */
+          news: z.string().min(1).max(120),
+          /** 미리 도는 소문 */
+          rumor: z.string().min(1).max(120),
+        }),
+      )
+      .min(1),
+  }),
+  rumors: z.strictObject({
+    /** 사건 며칠 전에 소문이 도는지 구간 */
+    leadDays: range(z.number().int().min(1).max(7)),
+    /** 진짜 사건이 소문으로 미리 도는 확률 */
+    chance: ratio,
+    /** 하루에 헛소문이 생기는 확률 */
+    falseChance: ratio,
+    /** 소문 출처: 진짜·헛소문이 이 출처로 도는 비중(출처별 신뢰도는 이 값들로 계산된다) */
+    sources: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          trueWeight: z.number().nonnegative(),
+          falseWeight: z.number().nonnegative(),
+        }),
+      )
+      .min(1),
+  }),
+});
+export type WorldConfig = z.infer<typeof worldSchema>;
+export type WeatherDef = WorldConfig['weather']['kinds'][number];
+export type EventDef = WorldConfig['events']['kinds'][number];
+export type RumorSourceDef = WorldConfig['rumors']['sources'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -514,6 +591,7 @@ export interface RawGameData {
   stats: unknown;
   market: unknown;
   bank: unknown;
+  world: unknown;
   jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
 }
 
@@ -526,4 +604,5 @@ export const FILE_SCHEMAS = {
   stats: statsSchema,
   market: marketSchema,
   bank: bankSchema,
+  world: worldSchema,
 } as const;

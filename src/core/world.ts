@@ -1,0 +1,204 @@
+/**
+ * 날씨·사건·소문 (PLAN §4.5, M2-05).
+ *
+ * 모두 저장 시드와 날짜만으로 정해진다(상태에 저장하지 않는다). 그래서 같은 날을 몇 번 계산해도 같고,
+ * 저장 구조를 바꾸지 않는다. 플레이어 행동은 날씨·사건에 영향을 주지 않는다.
+ *
+ * - 날씨: 날마다 계절별 비중으로 하나. 그날 능력치 효과(비: 미끼 +1 등)와 닫히는 노가다(폭풍: 낚시)가 있다.
+ *   내일 예보는 forecastAccuracy 확률로 맞고, 틀리면 다른 날씨 하나를 말한다.
+ * - 사건: 날마다 startChance로 새 사건이 시작되어 duration일 이어진다(겹칠 수 있다). 시세에 배율을 곱한다.
+ * - 소문: 진짜 사건은 chance 확률로 leadDays일 전에 소문이 된다. 날마다 falseChance로 헛소문이 생긴다.
+ *   소문마다 출처가 있고, 출처의 신뢰도(진짜일 확률)는 데이터 값으로 계산해 화면에 그대로 보여 준다.
+ */
+import type { EventDef, GameData, WeatherDef } from '../data';
+import { seasonOf } from './calendar';
+import { createRng } from './rng';
+
+const rngFor = (seed: string, purpose: string, day: number, key: string | number = '') =>
+  createRng(seed, 'world', purpose, day, key);
+
+// ── 날씨 ───────────────────────────────────────────────────
+
+export function weatherOn(data: GameData, seed: string, day: number): WeatherDef {
+  const kinds = data.world.weather.kinds;
+  const weights = data.world.weather.seasons[seasonOf(data, day).id] ?? {};
+  const index = rngFor(seed, 'weather', day).weightedIndex(kinds.map((k) => weights[k.id] ?? 0));
+  return kinds[Math.max(0, index)]!;
+}
+
+/** day에 보는 내일(day + 1) 예보. 맞을 확률 forecastAccuracy */
+export function forecastFor(data: GameData, seed: string, day: number): WeatherDef {
+  const actual = weatherOn(data, seed, day + 1);
+  const rng = rngFor(seed, 'forecast', day);
+  if (rng.chance(data.world.weather.forecastAccuracy)) return actual;
+  const others = data.world.weather.kinds.filter((k) => k.id !== actual.id);
+  return rng.pick(others) ?? actual;
+}
+
+/** 그날 날씨 때문에 할 수 없는 노가다인지 */
+export function isJobClosedByWeather(
+  data: GameData,
+  seed: string,
+  day: number,
+  jobId: string,
+): boolean {
+  return (weatherOn(data, seed, day).closes ?? []).includes(jobId);
+}
+
+// ── 사건 ───────────────────────────────────────────────────
+
+export interface WorldEvent {
+  def: EventDef;
+  /** 시작한 날 */
+  start: number;
+  /** 이어지는 일수 */
+  days: number;
+}
+
+/** day에 새로 시작하는 사건(없으면 null) */
+export function eventStartingOn(data: GameData, seed: string, day: number): WorldEvent | null {
+  if (day < 1) return null;
+  const { startChance, kinds } = data.world.events;
+  const rng = rngFor(seed, 'event', day);
+  if (!rng.chance(startChance)) return null;
+  const def = kinds[Math.max(0, rng.weightedIndex(kinds.map((k) => k.weight)))]!;
+  return { def, start: day, days: rng.int(def.duration[0], def.duration[1]) };
+}
+
+const maxDuration = (data: GameData) =>
+  Math.max(...data.world.events.kinds.map((k) => k.duration[1]));
+
+/** 같은 시드·날의 사건 목록은 시세 계산마다 다시 쓰이므로 조금 기억해 둔다(결과는 늘 같다) */
+const eventCache = new Map<string, WorldEvent[]>();
+const EVENT_CACHE_LIMIT = 64;
+const cacheOwner = new WeakMap<GameData, number>();
+let nextDataId = 1;
+
+/** day에 이어지고 있는 사건들(시작한 날 순) */
+export function eventsOn(data: GameData, seed: string, day: number): WorldEvent[] {
+  let dataId = cacheOwner.get(data);
+  if (dataId === undefined) {
+    dataId = nextDataId++;
+    cacheOwner.set(data, dataId);
+  }
+  const key = `${dataId}|${seed}|${day}`;
+  const hit = eventCache.get(key);
+  if (hit) return hit;
+  const out = computeEventsOn(data, seed, day);
+  if (eventCache.size >= EVENT_CACHE_LIMIT) eventCache.delete(eventCache.keys().next().value!);
+  eventCache.set(key, out);
+  return out;
+}
+
+function computeEventsOn(data: GameData, seed: string, day: number): WorldEvent[] {
+  const out: WorldEvent[] = [];
+  for (let s = day - maxDuration(data) + 1; s <= day; s++) {
+    const ev = eventStartingOn(data, seed, s);
+    if (ev && day < ev.start + ev.days) out.push(ev);
+  }
+  return out;
+}
+
+/** 사건이 시세에 곱하는 배율(그날 이어지는 사건의 곱) */
+export function eventPriceMultiplier(
+  data: GameData,
+  seed: string,
+  day: number,
+  itemId: string,
+): number {
+  const category = data.itemById[itemId]?.category;
+  let mul = 1;
+  for (const ev of eventsOn(data, seed, day)) {
+    for (const p of ev.def.prices) {
+      if ('item' in p ? p.item === itemId : p.category === category) mul *= p.mul;
+    }
+  }
+  return mul;
+}
+
+// ── 소문 ───────────────────────────────────────────────────
+
+export interface Rumor {
+  /** 소문이 말하는 사건 */
+  def: EventDef;
+  /** 소문이 말하는 시작 날 */
+  day: number;
+  /** 소문이 돌기 시작한 날 */
+  heard: number;
+  sourceId: string;
+  /** 진짜인지(화면에 보여 주지 않는다. 테스트·시뮬용) */
+  isTrue: boolean;
+}
+
+function pickSource(data: GameData, rng: ReturnType<typeof createRng>, truthful: boolean) {
+  const sources = data.world.rumors.sources;
+  const weights = sources.map((s) => (truthful ? s.trueWeight : s.falseWeight));
+  return sources[Math.max(0, rng.weightedIndex(weights))]!.id;
+}
+
+/** start에 시작하는 진짜 사건의 소문(소문이 안 나면 null) */
+function trueRumor(data: GameData, seed: string, ev: WorldEvent): Rumor | null {
+  const { leadDays, chance } = data.world.rumors;
+  const rng = rngFor(seed, 'rumor.true', ev.start);
+  if (!rng.chance(chance)) return null;
+  const lead = rng.int(leadDays[0], leadDays[1]);
+  return {
+    def: ev.def,
+    day: ev.start,
+    heard: ev.start - lead,
+    sourceId: pickSource(data, rng, true),
+    isTrue: true,
+  };
+}
+
+/** heard에 생기는 헛소문(없으면 null). 말한 날에 같은 사건이 실제로 시작하면 진짜로 본다 */
+function falseRumor(data: GameData, seed: string, heard: number): Rumor | null {
+  const { leadDays, falseChance } = data.world.rumors;
+  const rng = rngFor(seed, 'rumor.false', heard);
+  if (!rng.chance(falseChance)) return null;
+  const kinds = data.world.events.kinds;
+  const def = kinds[Math.max(0, rng.weightedIndex(kinds.map((k) => k.weight)))]!;
+  const day = heard + rng.int(leadDays[0], leadDays[1]);
+  const real = eventStartingOn(data, seed, day);
+  return {
+    def,
+    day,
+    heard,
+    sourceId: pickSource(data, rng, false),
+    isTrue: real?.def.id === def.id,
+  };
+}
+
+/** day에 들리는 소문들: 이미 돈 소문 중 말한 날이 아직 오지 않은 것(말한 날 순) */
+export function rumorsOn(data: GameData, seed: string, day: number): Rumor[] {
+  const maxLead = data.world.rumors.leadDays[1];
+  const out: Rumor[] = [];
+  for (let start = day + 1; start <= day + maxLead; start++) {
+    const ev = eventStartingOn(data, seed, start);
+    if (!ev) continue;
+    const r = trueRumor(data, seed, ev);
+    if (r && r.heard <= day) out.push(r);
+  }
+  for (let heard = day - maxLead + 1; heard <= day; heard++) {
+    const r = falseRumor(data, seed, heard);
+    if (r && r.day > day && !out.some((o) => o.def.id === r.def.id && o.day === r.day)) out.push(r);
+  }
+  return out.sort((a, b) => a.day - b.day || a.heard - b.heard);
+}
+
+/**
+ * 출처의 신뢰도 = 그 출처로 도는 소문이 진짜일 확률(데이터 값으로 계산).
+ * 진짜 소문이 생기는 비율 = startChance × chance × 출처 비중,
+ * 헛소문이 생기는 비율 = falseChance × 출처 비중(헛소문이 우연히 맞는 경우는 작아서 무시).
+ */
+export function sourceReliability(data: GameData, sourceId: string): number {
+  const { rumors, events } = data.world;
+  const totalTrue = rumors.sources.reduce((n, s) => n + s.trueWeight, 0);
+  const totalFalse = rumors.sources.reduce((n, s) => n + s.falseWeight, 0);
+  const source = rumors.sources.find((s) => s.id === sourceId);
+  if (!source) return 0;
+  const t =
+    totalTrue > 0 ? events.startChance * rumors.chance * (source.trueWeight / totalTrue) : 0;
+  const f = totalFalse > 0 ? rumors.falseChance * (source.falseWeight / totalFalse) : 0;
+  return t + f > 0 ? t / (t + f) : 0;
+}

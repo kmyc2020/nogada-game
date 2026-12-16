@@ -14,10 +14,13 @@ import { reduce } from './reducer';
 import { SETTLE_STEPS } from './settlement';
 import { createInitialState, type GameState } from './state';
 import { settleDay } from './time';
+import { quietSeed } from './testing/quietSeed';
 
 const data = getGameData();
 const REGION = 'region.mulbitnaru';
-const fresh = (seed = 'm') => createInitialState(data, { seed, now: 0 });
+/** 처음 열흘 동안 사건이 없는 시드(공식 검산용) */
+const SEED = quietSeed(data, 10);
+const fresh = (seed = SEED) => createInitialState(data, { seed, now: 0 });
 
 /** 시세 변동을 0으로 고정한 상태(공식 검산용) */
 function flat(seed = 'flat'): GameState {
@@ -33,10 +36,10 @@ function withFish(s: GameState, itemId: string, qty: number, age = 0): GameState
 
 describe('시세 공식', () => {
   it('기준가 × 장날 배율 × exp(X), 변동 배율은 구간으로 제한', () => {
-    expect(priceOn(data, REGION, 'fish.mackerel', 0, 1)).toBe(30);
+    expect(priceOn(data, SEED, REGION, 'fish.mackerel', 0, 1)).toBe(30);
     expect(isMarketDay(data, 5)).toBe(true);
-    expect(priceOn(data, REGION, 'fish.mackerel', 0, 5)).toBeCloseTo(36);
-    expect(priceOn(data, REGION, 'fish.mackerel', Math.log(1.1), 1)).toBeCloseTo(33);
+    expect(priceOn(data, SEED, REGION, 'fish.mackerel', 0, 5)).toBeCloseTo(36);
+    expect(priceOn(data, SEED, REGION, 'fish.mackerel', Math.log(1.1), 1)).toBeCloseTo(33);
     expect(priceFactor(data, 10)).toBe(data.market.priceFactorRange[1]);
     expect(priceFactor(data, -10)).toBe(data.market.priceFactorRange[0]);
   });
@@ -57,7 +60,7 @@ describe('새 게임 시세', () => {
       const cell = a[REGION]![item.id]!;
       expect(cell.pressure).toBe(0);
       expect(cell.history).toHaveLength(1);
-      expect(cell.history[0]).toBe(Math.round(priceOn(data, REGION, item.id, cell.x, 1)));
+      expect(cell.history[0]).toBe(Math.round(priceOn(data, 'seed-a', REGION, item.id, cell.x, 1)));
     }
   });
 

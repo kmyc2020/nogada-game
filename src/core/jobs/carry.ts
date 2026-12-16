@@ -72,6 +72,11 @@ export interface CarryResult {
 
 export const EMPTY_CARRY_RESULT: CarryResult = { delivered: 0, drops: [] };
 
+/** 오늘의 상자당 품삯(궂은 날 품삯 배율 반영, 반올림) */
+export function carryPayPerBox(state: GameState, data: GameData, base: number): number {
+  return Math.round(base * Math.max(0, statValue(state, data, STAT.carryPayMul)));
+}
+
 /** 진행 중인 판(state.jobs.active)의 계획. 진행 중인 짐 나르기 판이 없으면 null */
 export function carryPlanFor(state: GameState, data: GameData): CarryPlan | null {
   const active = state.jobs.active;
@@ -130,7 +135,7 @@ export function makeCarryPlan(
     errandId,
     errandName: errand.name,
     boxes: errand.boxes,
-    payPerBox: errand.payPerBox,
+    payPerBox: carryPayPerBox(state, data, errand.payPerBox),
     fullBonusRatio: p.fullBonusRatio,
     walkMs,
     physics: {

@@ -1,0 +1,151 @@
+{
+  "weather": {
+    "forecastAccuracy": 0.8,
+    "kinds": [
+      {
+        "id": "weather.clear",
+        "name": "맑음",
+        "emoji": "☀️",
+        "effects": [],
+        "note": "별다른 일 없이 일하기 좋은 날입니다."
+      },
+      {
+        "id": "weather.cloudy",
+        "name": "흐림",
+        "emoji": "☁️",
+        "effects": [],
+        "note": "구름이 끼었지만 일에는 지장이 없습니다."
+      },
+      {
+        "id": "weather.rain",
+        "name": "비",
+        "emoji": "🌧️",
+        "effects": [
+          { "stat": "fishing.extraCasts", "add": 1 },
+          { "stat": "carry.stability", "mul": 0.85 },
+          { "stat": "carry.payMul", "mul": 1.25 },
+          { "stat": "haggle.customers", "add": -1 }
+        ],
+        "note": "고기가 잘 물어 미끼를 하나 더 씁니다. 길이 미끄러워 짐이 더 흔들리는 대신 품삯이 25% 오릅니다. 장터 손님은 한 명 줄어듭니다."
+      },
+      {
+        "id": "weather.storm",
+        "name": "폭풍",
+        "emoji": "🌪️",
+        "closes": ["job.fishing"],
+        "effects": [
+          { "stat": "carry.stability", "mul": 0.75 },
+          { "stat": "carry.payMul", "mul": 1.5 },
+          { "stat": "haggle.customers", "add": -2 }
+        ],
+        "note": "배를 띄울 수 없어 낚시를 못 합니다. 짐은 많이 흔들리지만 품삯이 50% 오릅니다. 광맥은 굴 안이라 그대로입니다."
+      }
+    ],
+    "seasons": {
+      "season.spring": {
+        "weather.clear": 45,
+        "weather.cloudy": 25,
+        "weather.rain": 25,
+        "weather.storm": 5
+      },
+      "season.summer": {
+        "weather.clear": 40,
+        "weather.cloudy": 20,
+        "weather.rain": 30,
+        "weather.storm": 10
+      },
+      "season.autumn": {
+        "weather.clear": 50,
+        "weather.cloudy": 25,
+        "weather.rain": 20,
+        "weather.storm": 5
+      },
+      "season.winter": {
+        "weather.clear": 45,
+        "weather.cloudy": 35,
+        "weather.rain": 15,
+        "weather.storm": 5
+      }
+    }
+  },
+  "events": {
+    "startChance": 0.18,
+    "kinds": [
+      {
+        "id": "event.good_catch",
+        "name": "풍어",
+        "emoji": "🐟",
+        "weight": 3,
+        "duration": [2, 3],
+        "prices": [{ "category": "fish", "mul": 0.8 }],
+        "news": "고깃배마다 만선이라 생선이 넘쳐 생선 값이 내렸습니다.",
+        "rumor": "먼바다에 큰 고기 떼가 몰려온다는 말이 돌아요. 곧 생선이 흔해질지도요."
+      },
+      {
+        "id": "event.feast",
+        "name": "마을 잔치",
+        "emoji": "🎉",
+        "weight": 3,
+        "duration": [2, 3],
+        "prices": [{ "category": "fish", "mul": 1.25 }],
+        "news": "혼례 잔치 준비로 생선을 찾는 집이 많아 생선 값이 올랐습니다.",
+        "rumor": "윗마을에 큰 혼례가 있다던데요. 잔칫상에 생선이 많이 들 거예요."
+      },
+      {
+        "id": "event.mine_accident",
+        "name": "광산 사고",
+        "emoji": "⚠️",
+        "weight": 2,
+        "duration": [2, 4],
+        "prices": [
+          { "category": "ore", "mul": 1.3 },
+          { "category": "gem", "mul": 1.1 }
+        ],
+        "news": "이웃 고을 갱도가 무너져 광석이 귀해졌습니다.",
+        "rumor": "이웃 고을 갱도에 물이 샌다는 소문이에요. 무너지면 광석이 귀해지겠지요."
+      },
+      {
+        "id": "event.smithy_order",
+        "name": "대장간 큰 주문",
+        "emoji": "⚒️",
+        "weight": 2,
+        "duration": [3, 4],
+        "prices": [
+          { "item": "ore.iron", "mul": 1.4 },
+          { "item": "ore.copper", "mul": 1.25 }
+        ],
+        "news": "관아에서 농기구를 잔뜩 주문해 철광석·구리 광석 값이 올랐습니다.",
+        "rumor": "관아가 농기구를 새로 들인다는 말이 있어요. 대장간이 바빠질 거래요."
+      },
+      {
+        "id": "event.foreign_merchant",
+        "name": "외지 상인",
+        "emoji": "🧳",
+        "weight": 2,
+        "duration": [2, 3],
+        "prices": [{ "category": "gem", "mul": 1.35 }],
+        "news": "먼 데서 온 상인이 원석을 비싸게 사 갑니다.",
+        "rumor": "보석을 찾는 외지 상인이 이리로 오고 있대요."
+      }
+    ]
+  },
+  "rumors": {
+    "leadDays": [1, 3],
+    "chance": 0.75,
+    "falseChance": 0.12,
+    "sources": [
+      {
+        "id": "source.traders",
+        "name": "장꾼들 말",
+        "trueWeight": 0.6,
+        "falseWeight": 0.25
+      },
+      {
+        "id": "source.gossip",
+        "name": "뜬소문",
+        "trueWeight": 0.4,
+        "falseWeight": 0.75
+      }
+    ]
+  }
+}

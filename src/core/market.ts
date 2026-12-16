@@ -1,7 +1,7 @@
 /**
  * 장터 시세 모델 (PLAN §5.3)
  *
- *   시세      P = 기준가 × 지역 배율 × 장날 배율 × clamp(exp(X))        (계절·사건 배율은 M2~M3)
+ *   시세      P = 기준가 × 지역 배율 × 장날 배율 × 사건 배율 × clamp(exp(X))   (계절 배율은 M3)
  *   변동      X(d+1) = (1 − θ)·X(d) + σ·ε,  ε ~ N(0,1) 시드 난수 → 플레이어 행동과 무관
  *   판매 포화 q개를 한 번에 팔 때 수입 R = P·f·D·(e^(−Q/D) − e^(−(Q+q)/D))·(1 − 수수료)
  *             f 신선도 배율, Q 최근 판매 압력(판 수량만큼 증가), D 시장 깊이
@@ -12,6 +12,7 @@ import { isMarketDay } from './calendar';
 import { createRng } from './rng';
 import type { GameState, MarketCell } from './state';
 import type { SettleStep } from './time';
+import { eventPriceMultiplier } from './world';
 
 // ── 신선도 ─────────────────────────────────────────────────
 
@@ -61,16 +62,22 @@ export function regionalBasePrice(data: GameData, regionId: string, itemId: stri
   return item.basePrice * regional;
 }
 
-/** 특정 날의 시세(실수, 포화·신선도·수수료 반영 전) */
+/** 특정 날의 시세(실수, 포화·신선도·수수료 반영 전). 사건 배율은 저장 시드로 정해진다 */
 export function priceOn(
   data: GameData,
+  seed: string,
   regionId: string,
   itemId: string,
   x: number,
   day: number,
 ): number {
   const marketDay = isMarketDay(data, day) ? data.market.marketDay.priceMultiplier : 1;
-  return regionalBasePrice(data, regionId, itemId) * marketDay * priceFactor(data, x);
+  return (
+    regionalBasePrice(data, regionId, itemId) *
+    marketDay *
+    eventPriceMultiplier(data, seed, day, itemId) *
+    priceFactor(data, x)
+  );
 }
 
 export function marketCell(
@@ -89,7 +96,7 @@ export function referencePrice(
   itemId: string,
 ): number {
   const x = marketCell(state, regionId, itemId)?.x ?? 0;
-  return priceOn(data, regionId, itemId, x, state.clock.day);
+  return priceOn(data, state.meta.seed, regionId, itemId, x, state.clock.day);
 }
 
 /** 화면에 보여 줄 오늘 시세(냥, 반올림) */
@@ -170,7 +177,14 @@ export function addSalePressure(
   qty: number,
 ): void {
   const region = (draft.market[regionId] ??= {});
-  const cell = (region[itemId] ??= newCell(data, regionId, itemId, 0, draft.clock.day));
+  const cell = (region[itemId] ??= newCell(
+    data,
+    draft.meta.seed,
+    regionId,
+    itemId,
+    0,
+    draft.clock.day,
+  ));
   cell.pressure += qty;
 }
 
@@ -178,12 +192,17 @@ export function addSalePressure(
 
 function newCell(
   data: GameData,
+  seed: string,
   regionId: string,
   itemId: string,
   x: number,
   day: number,
 ): MarketCell {
-  return { x, pressure: 0, history: [Math.round(priceOn(data, regionId, itemId, x, day))] };
+  return {
+    x,
+    pressure: 0,
+    history: [Math.round(priceOn(data, seed, regionId, itemId, x, day))],
+  };
 }
 
 /** 정상 상태에서의 X 표준편차: σ / √(1 − (1 − θ)²) */
@@ -207,7 +226,7 @@ export function initMarket(
       const category = data.market.categories[item.category];
       const sd = category ? stationarySd(category.volatility, category.meanReversion) : 0;
       const eps = createRng(seed, 'market.init', region.id, item.id).normal();
-      cells[item.id] = newCell(data, region.id, item.id, clampX(data, sd * eps), day);
+      cells[item.id] = newCell(data, seed, region.id, item.id, clampX(data, sd * eps), day);
     }
     market[region.id] = cells;
   }
@@ -231,7 +250,8 @@ export const marketStep: SettleStep = {
       const cells = (draft.market[region.id] ??= {});
       for (const item of data.items) {
         if (item.deprecated) continue;
-        const cell = (cells[item.id] ??= newCell(data, region.id, item.id, 0, day));
+        const seed = draft.meta.seed;
+        const cell = (cells[item.id] ??= newCell(data, seed, region.id, item.id, 0, day));
         const category = data.market.categories[item.category];
         cell.pressure *= keepPressure;
         if (cell.pressure < 1e-6) cell.pressure = 0;
@@ -239,7 +259,7 @@ export const marketStep: SettleStep = {
           const eps = rng('market', `${region.id}|${item.id}`).normal();
           cell.x = clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps);
         }
-        cell.history.push(Math.round(priceOn(data, region.id, item.id, cell.x, nextDay)));
+        cell.history.push(Math.round(priceOn(data, seed, region.id, item.id, cell.x, nextDay)));
         const extra = cell.history.length - data.market.historyDays;
         if (extra > 0) cell.history.splice(0, extra);
       }

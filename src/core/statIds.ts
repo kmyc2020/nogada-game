@@ -12,6 +12,8 @@ export const STAT = {
   carryCapacity: 'carry.capacity',
   carryStability: 'carry.stability',
   carryGrip: 'carry.grip',
+  carryPayMul: 'carry.payMul',
+  fishingExtraCasts: 'fishing.extraCasts',
   miningExtraStrokes: 'mining.extraStrokes',
   miningHardHitsCut: 'mining.hardHitsCut',
   miningLantern: 'mining.lantern',

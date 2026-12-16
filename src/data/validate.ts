@@ -20,6 +20,7 @@ import {
   type FishingConfig,
   type FishingZone,
   type GameConfig,
+  type EventDef,
   type GradeDef,
   type HaggleConfig,
   type HaggleStall,
@@ -31,6 +32,8 @@ import {
   type RegionDef,
   type StatDef,
   type SupplyDef,
+  type WeatherDef,
+  type WorldConfig,
   type ToolDef,
   type ToolsFile,
 } from './schema';
@@ -77,6 +80,10 @@ export interface GameData {
   statById: Readonly<Record<string, StatDef>>;
   market: MarketConfig;
   bank: BankConfig;
+  /** 날씨·사건·소문 */
+  world: WorldConfig;
+  weatherById: Readonly<Record<string, WeatherDef>>;
+  eventById: Readonly<Record<string, EventDef>>;
   jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
   /** 노가다 목록(화면 표시 순서) */
   jobList: readonly JobDef[];
@@ -102,6 +109,7 @@ const FILE_NAMES = {
   stats: 'stats.json',
   market: 'market.json',
   bank: 'bank.json',
+  world: 'world.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -173,6 +181,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const stats = parseFile(FILE_SCHEMAS.stats, raw.stats, FILE_NAMES.stats, issues);
   const market = parseFile(FILE_SCHEMAS.market, raw.market, FILE_NAMES.market, issues);
   const bank = parseFile(FILE_SCHEMAS.bank, raw.bank, FILE_NAMES.bank, issues);
+  const world = parseFile(FILE_SCHEMAS.world, raw.world, FILE_NAMES.world, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -187,6 +196,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !stats ||
     !market ||
     !bank ||
+    !world ||
     !fishing ||
     !mining ||
     !carry ||
@@ -216,6 +226,19 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     (i) => `customers[${i}].id`,
     issues,
   );
+  const weatherById = indexById(
+    world.weather.kinds,
+    FILE_NAMES.world,
+    (i) => `weather.kinds[${i}].id`,
+    issues,
+  );
+  const eventById = indexById(
+    world.events.kinds,
+    FILE_NAMES.world,
+    (i) => `events.kinds[${i}].id`,
+    issues,
+  );
+  indexById(world.rumors.sources, FILE_NAMES.world, (i) => `rumors.sources[${i}].id`, issues);
   indexById(game.calendar.seasons, FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`, issues);
 
   const jobList: JobDef[] = [
@@ -267,6 +290,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
+    [world.weather.kinds, 'weather', FILE_NAMES.world, (i) => `weather.kinds[${i}].id`],
+    [world.events.kinds, 'event', FILE_NAMES.world, (i) => `events.kinds[${i}].id`],
+    [world.rumors.sources, 'source', FILE_NAMES.world, (i) => `rumors.sources[${i}].id`],
   ];
   for (const [list, prefix, file, pathOf] of prefixChecks) {
     list.forEach((entry, i) => {
@@ -291,6 +317,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
+    ...world.weather.kinds.map((x) => [x.id, FILE_NAMES.world] as [string, string]),
+    ...world.events.kinds.map((x) => [x.id, FILE_NAMES.world] as [string, string]),
+    ...world.rumors.sources.map((x) => [x.id, FILE_NAMES.world] as [string, string]),
   ];
   for (const [id, file] of allIds) {
     const prev = globalSeen.get(id);
@@ -661,6 +690,50 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(FILE_NAMES.haggle, `${path}.prefers`, '아무것도 보지 않는 손님입니다');
   });
 
+  // world
+  world.weather.kinds.forEach((w, i) => {
+    checkEffects(w.effects, FILE_NAMES.world, `weather.kinds[${i}].effects`);
+    (w.closes ?? []).forEach((jobId, j) => {
+      if (!jobById[jobId])
+        push(FILE_NAMES.world, `weather.kinds[${i}].closes[${j}]`, `없는 노가다입니다: ${jobId}`);
+    });
+  });
+  for (const season of game.calendar.seasons) {
+    const weights = world.weather.seasons[season.id];
+    if (!weights) {
+      push(FILE_NAMES.world, 'weather.seasons', `계절 ${season.id}의 날씨 비중이 없습니다`);
+      continue;
+    }
+    for (const id of Object.keys(weights)) {
+      if (!weatherById[id])
+        push(FILE_NAMES.world, `weather.seasons.${season.id}`, `없는 날씨입니다: ${id}`);
+    }
+    if (Object.values(weights).every((w) => w <= 0))
+      push(FILE_NAMES.world, `weather.seasons.${season.id}`, '날씨 비중이 모두 0입니다');
+  }
+  for (const id of Object.keys(world.weather.seasons)) {
+    if (!game.calendar.seasons.some((s) => s.id === id))
+      push(FILE_NAMES.world, 'weather.seasons', `없는 계절입니다: ${id}`);
+  }
+  const worldCategories = new Set(Object.keys(market.categories));
+  world.events.kinds.forEach((ev, i) => {
+    ev.prices.forEach((p, j) => {
+      const path = `events.kinds[${i}].prices[${j}]`;
+      if ('item' in p) {
+        if (!itemById[p.item]) push(FILE_NAMES.world, path, `없는 물건입니다: ${p.item}`);
+      } else if (!worldCategories.has(p.category)) {
+        push(FILE_NAMES.world, path, `없는 시장 분류입니다: ${p.category}`);
+      }
+    });
+  });
+  {
+    const sources = world.rumors.sources;
+    if (sources.every((s) => s.trueWeight <= 0))
+      push(FILE_NAMES.world, 'rumors.sources', '진짜 소문을 전하는 출처가 없습니다');
+    if (world.rumors.falseChance > 0 && sources.every((s) => s.falseWeight <= 0))
+      push(FILE_NAMES.world, 'rumors.sources', '헛소문을 전하는 출처가 없습니다');
+  }
+
   // game
   const { calendar, start } = game;
   if (calendar.dayEndHour <= calendar.dayStartHour)
@@ -712,6 +785,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       statById,
       market,
       bank,
+      world,
+      weatherById,
+      eventById,
       jobs: { fishing, mining, carry, haggle },
       jobList,
       jobById,

@@ -28,7 +28,8 @@ export type RejectReason =
   | 'already-owned'
   | 'max-grade'
   | 'requirements-not-met'
-  | 'unknown-grade';
+  | 'unknown-grade'
+  | 'weather-closed';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }

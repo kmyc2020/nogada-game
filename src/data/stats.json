@@ -89,5 +89,17 @@
     "name": "더 오는 손님",
     "default": 0,
     "note": "좌판 흥정 한 판에 더 찾아오는 손님 수"
+  },
+  {
+    "id": "fishing.extraCasts",
+    "name": "더 쓰는 미끼",
+    "default": 0,
+    "note": "낚시 한 판에 더 쓰는 미끼 수(비 오는 날 등)"
+  },
+  {
+    "id": "carry.payMul",
+    "name": "품삯 배율",
+    "default": 1,
+    "note": "짐 나르기 상자당 품삯 배율(궂은 날 등)"
   }
 ]

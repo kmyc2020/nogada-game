@@ -15,6 +15,7 @@ import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progres
 import { addSalePressure, isSpoiled, MARKET_FROZEN_FLAG, quoteSale } from './market';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
+import { isJobClosedByWeather } from './world';
 
 export interface ReduceResult {
   state: GameState;
@@ -177,6 +178,9 @@ const handlers: HandlerTable = {
     }
     if (zone.region !== draft.player.regionId) return ctx.reject('locked');
     if (job.toolSlot && !draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
+      return ctx.reject('weather-closed');
+    }
     if (!canSpendHours(before, data, job.hours)) {
       return ctx.reject('not-enough-time');
     }

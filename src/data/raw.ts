@@ -11,6 +11,7 @@ import market from './market.json';
 import regions from './regions.json';
 import stats from './stats.json';
 import tools from './tools.json';
+import world from './world.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -22,5 +23,6 @@ export const rawGameData: RawGameData = {
   stats,
   market,
   bank,
+  world,
   jobs: { fishing, mining, carry, haggle },
 };

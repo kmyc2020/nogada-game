@@ -138,10 +138,13 @@ export function makeHagglePlan(
   const p = config.params;
   const rng = deriveRng(state.meta.seed, config.id, day, hour, stallId);
 
-  const count =
+  // 진열대는 손님을 늘리고, 궂은 날씨는 줄인다(최소 1명)
+  const count = Math.max(
+    1,
     rng.int(p.customers[0], p.customers[1]) +
-    Math.max(0, Math.floor(statValue(state, data, STAT.haggleCustomers))) +
-    (isMarketDay(data, day) ? p.marketDayCustomers : 0);
+      Math.round(statValue(state, data, STAT.haggleCustomers)) +
+      (isMarketDay(data, day) ? p.marketDayCustomers : 0),
+  );
   const types = config.customers;
   const weights = types.map((t) => t.weight);
   const customers: HaggleCustomer[] = [];
