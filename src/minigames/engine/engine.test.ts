@@ -218,6 +218,7 @@ describe('입력 추적', () => {
     expect(mapKey('s')).toBe('down');
     expect(mapKey('f')).toBe('mark');
     expect(mapKey('M')).toBe('mark');
+    expect(mapKey('b')).toBe('tool');
     const input = new InputTracker();
     input.keyDown('up', 0);
     input.keyDown('up', 30, true);

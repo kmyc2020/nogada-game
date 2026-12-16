@@ -5,16 +5,20 @@
  * - 판 돌에 적힌 숫자 = 이웃 8칸에 묻힌 광석 수. 가는 금 무늬 = 이 돌이나 이웃이 금 간 돌(무늬 없으면 안전).
  * - 금 간 돌을 치면 낙석: 판이 끝나고 캔 것의 일부만 남는다. 단단한 돌은 여러 번 쳐야 깨진다.
  * - 조작: 누르기(탭·클릭)=파기, 길게 누르기·오른쪽 클릭·표시 모드·F 키=표시, 방향키+Space=키보드.
+ * - 도구(M2-03): 안전모가 있으면 금 간 돌 한 번은 낙석 없이 무너진다. 화약은 '화약' 버튼(B 키)으로
+ *   화약 모드에서 칸을 고르면 3×3 범위가 보이고, 같은 칸을 한 번 더 누르면(키보드는 Space) 터진다.
  *
  * 판 계획(광석·금·단단함 배치)은 코어가 정하고, 여기서는 친 칸 순서(성과)만 만든다.
  * 캔 것·낙석 계산은 코어의 재생(replayMining)을 그대로 쓴다(화면과 보상이 어긋나지 않게).
  */
 import {
+  blastArea,
   crackNearby,
   EMPTY_MINING_RESULT,
   hitsNeeded,
   oreAround,
   replayMining,
+  type MiningBlast,
   type MiningPlan,
   type MiningReplay,
   type MiningResult,
@@ -40,16 +44,20 @@ export type { Rect } from '../engine/grid';
 
 export interface MiningLayout extends Grid {
   markButton: Rect;
+  /** 화약 버튼(이 판에 쓸 화약이 없으면 null) */
+  blastButton: Rect | null;
   quitButton: Rect;
 }
 
 /** 판 크기에 맞춘 배치. 테스트(E2E)도 이 값으로 칸 위치를 찾는다 */
-export function miningLayout(size: number, width = 360): MiningLayout {
+export function miningLayout(size: number, width = 360, withBlast = false): MiningLayout {
   const cell = Math.floor((width - BOARD_SIDE * 2 - GAP * (size - 1)) / size);
   const boardW = cell * size + GAP * (size - 1);
   const x0 = Math.round((width - boardW) / 2);
   const buttonsY = BOARD_TOP + boardW + 20;
-  const half = (boardW - 12) / 2;
+  const n = withBlast ? 3 : 2;
+  const w = (boardW - 12 * (n - 1)) / n;
+  const at = (k: number): Rect => ({ x: x0 + k * (w + 12), y: buttonsY, w, h: BUTTON_H });
   return {
     x0,
     y0: BOARD_TOP,
@@ -57,8 +65,9 @@ export function miningLayout(size: number, width = 360): MiningLayout {
     rows: size,
     cell,
     gap: GAP,
-    markButton: { x: x0, y: buttonsY, w: half, h: BUTTON_H },
-    quitButton: { x: x0 + half + 12, y: buttonsY, w: half, h: BUTTON_H },
+    markButton: at(0),
+    blastButton: withBlast ? at(1) : null,
+    quitButton: at(n - 1),
   };
 }
 
@@ -72,18 +81,28 @@ type Note =
   | 'rockfall'
   | 'tired'
   | 'allFound'
-  | 'quit';
+  | 'quit'
+  | 'helmetSaved'
+  | 'blasted'
+  | 'blastConfirm'
+  | 'noStrokes'
+  | 'strokesOut';
+
+type Mode = 'dig' | 'mark' | 'blast';
 
 export function createMiningScene(
   plan: MiningPlan,
   ctx: SceneContext<MiningResult>,
 ): Scene<MiningResult> {
   const { size } = plan;
-  const layout = miningLayout(size);
+  const layout = miningLayout(size, 360, plan.blasts > 0);
   const hits: number[] = [];
-  let replay: MiningReplay = replayOf(hits);
+  const blasts: MiningBlast[] = [];
+  let replay: MiningReplay = replayOf();
   const marks = new Set<number>();
-  let markMode = false;
+  let mode: Mode = 'dig';
+  /** 화약 모드에서 처음 고른 칸(같은 칸을 한 번 더 누르면 터진다) */
+  let blastPick: number | null = null;
   let cursor = firstCursor();
   let keyboardUsed = false;
   let now = 0;
@@ -93,8 +112,8 @@ export function createMiningScene(
   let quitByPlayer = false;
   let finished = false;
 
-  function replayOf(list: number[]): MiningReplay {
-    const r = replayMining(plan, list);
+  function replayOf(): MiningReplay {
+    const r = replayMining(plan, hits, blasts);
     // 장면은 가능한 칸만 치므로 실패하지 않는다
     if (!r.ok) throw new Error(r.problem);
     return r.replay;
@@ -110,39 +129,80 @@ export function createMiningScene(
     (ctx.labels[key] ?? key)
       .replace('{n}', String(replay.kept.length))
       .replace('{left}', String(replay.strokesLeft))
+      .replace('{blasts}', String(replay.blastsLeft))
+      .replace('{got}', String(noteCount))
       .replace('{total}', String(plan.strokes))
       .replace(
         '{ore}',
         note?.ore ? `${oreOf(note.ore)?.emoji ?? ''} ${oreOf(note.ore)?.name ?? ''}` : '',
       );
 
+  let noteCount = 0;
   const say = (kind: Note, at: number, ore?: string) => {
     note = ore ? { kind, until: at + NOTE_MS, ore } : { kind, until: at + NOTE_MS };
   };
 
-  const snapshot = (): MiningResult => ({ ...EMPTY_MINING_RESULT, hits: [...hits] });
+  const snapshot = (): MiningResult =>
+    blasts.length > 0
+      ? { ...EMPTY_MINING_RESULT, hits: [...hits], blasts: blasts.map((b) => ({ ...b })) }
+      : { ...EMPTY_MINING_RESULT, hits: [...hits] };
 
-  const dig = (i: number, at: number) => {
-    if (overAt !== null) return;
-    if (replay.dug[i]) return say('alreadyDug', at);
-    if (marks.has(i)) return say('marked', at);
-    hits.push(i);
-    const before = replay.collected.length;
-    replay = replayOf(hits);
+  /** 한 수를 둔 뒤: 낙석·끝·힘 소진 안내 */
+  const afterMove = (at: number) => {
     if (replay.rockfallAt !== null) {
       say('rockfall', at);
       overAt = at;
       return;
     }
-    if (replay.collected.length > before)
-      say('found', at, replay.collected[replay.collected.length - 1]);
-    else if (!replay.dug[i]) say('hardHit', at);
-    else say('empty', at);
     if (replay.over) {
       const allFound = replay.collected.length >= plan.cells.filter((c) => c.ore).length;
       say(allFound ? 'allFound' : 'tired', at);
       overAt = at;
+      return;
     }
+    if (replay.strokesLeft <= 0 && note?.kind !== 'helmetSaved') say('strokesOut', at);
+  };
+
+  const dig = (i: number, at: number) => {
+    if (overAt !== null) return;
+    if (replay.dug[i]) return say('alreadyDug', at);
+    if (marks.has(i)) return say('marked', at);
+    if (replay.strokesLeft <= 0) return say('noStrokes', at);
+    hits.push(i);
+    const before = replay.collected.length;
+    const savesBefore = replay.helmetSaves.length;
+    replay = replayOf();
+    if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
+    else if (replay.collected.length > before)
+      say('found', at, replay.collected[replay.collected.length - 1]);
+    else if (!replay.dug[i]) say('hardHit', at);
+    else say('empty', at);
+    afterMove(at);
+  };
+
+  const setMode = (next: Mode) => {
+    mode = mode === next ? 'dig' : next;
+    blastPick = null;
+  };
+
+  const blast = (i: number, at: number) => {
+    if (overAt !== null || replay.blastsLeft <= 0) return;
+    blasts.push({ cell: i, after: hits.length });
+    const before = replay.collected.length;
+    const savesBefore = replay.helmetSaves.length;
+    replay = replayOf();
+    noteCount = replay.collected.length - before;
+    mode = 'dig';
+    blastPick = null;
+    say(replay.helmetSaves.length > savesBefore ? 'helmetSaved' : 'blasted', at);
+    afterMove(at);
+  };
+
+  /** 화약 모드에서 칸 고르기: 처음엔 범위를 보여 주고, 같은 칸을 다시 고르면 터뜨린다 */
+  const pickBlast = (i: number, at: number) => {
+    if (blastPick === i) return blast(i, at);
+    blastPick = i;
+    say('blastConfirm', at);
   };
 
   const toggleMark = (i: number) => {
@@ -171,19 +231,22 @@ export function createMiningScene(
       case 'tap': {
         if (e.byKey) {
           keyboardUsed = true;
-          if (markMode) toggleMark(cursor);
+          if (mode === 'mark') toggleMark(cursor);
+          else if (mode === 'blast') blast(cursor, e.t);
           else dig(cursor, e.t);
           return;
         }
-        if (inside(layout.markButton, e.x, e.y)) {
-          markMode = !markMode;
+        if (inside(layout.markButton, e.x, e.y)) return setMode('mark');
+        if (layout.blastButton && inside(layout.blastButton, e.x, e.y)) {
+          if (replay.blastsLeft > 0 && overAt === null) setMode('blast');
           return;
         }
         if (inside(layout.quitButton, e.x, e.y)) return quit(e.t);
         const i = cellAt(e.x, e.y);
         if (i === null) return;
         cursor = i;
-        if (markMode) toggleMark(i);
+        if (mode === 'mark') toggleMark(i);
+        else if (mode === 'blast') pickBlast(i, e.t);
         else dig(i, e.t);
         return;
       }
@@ -200,7 +263,9 @@ export function createMiningScene(
       case 'command':
         keyboardUsed = true;
         if (e.command === 'mark') toggleMark(cursor);
-        else cursor = stepCursor(layout, cursor, e.command);
+        else if (e.command === 'tool') {
+          if (replay.blastsLeft > 0 && overAt === null) setMode('blast');
+        } else cursor = stepCursor(layout, cursor, e.command);
         return;
       default:
         return;
@@ -237,7 +302,13 @@ export function createMiningScene(
       dug: replay.dug.filter(Boolean).length,
       hits: hits.length,
       marks: [...marks].sort((a, b) => a - b),
-      markMode,
+      markMode: mode === 'mark',
+      blastMode: mode === 'blast',
+      blastPick,
+      blastsLeft: replay.blastsLeft,
+      blastsUsed: replay.blastsUsed,
+      helmetsLeft: replay.helmetsLeft,
+      helmetSaves: [...replay.helmetSaves],
       cursor,
       note: note && now < note.until ? note.kind : null,
       layout,
@@ -266,7 +337,11 @@ export function createMiningScene(
       if (replay.dug[i]) {
         g.fillStyle = '#efe4cf';
         g.fillRect(x, y, cell, cell);
-        if (c.ore) {
+        if (c.cracked) {
+          // 안전모가 막아 무너진 금 간 돌
+          g.font = `${Math.round(cell * 0.5)}px system-ui, sans-serif`;
+          g.fillText('🪨', x + cell / 2, y + cell / 2 + 1);
+        } else if (c.ore) {
           g.font = `${Math.round(cell * 0.55)}px system-ui, sans-serif`;
           g.fillText(oreOf(c.ore)?.emoji ?? '◆', x + cell / 2, y + cell / 2 + 1);
         } else {
@@ -311,6 +386,21 @@ export function createMiningScene(
         g.globalAlpha = 1;
       }
     }
+    // 화약 범위 미리보기: 고른 칸(키보드는 커서) 둘레
+    const preview =
+      mode === 'blast' && !over ? (blastPick ?? (keyboardUsed ? cursor : null)) : null;
+    if (preview !== null) {
+      for (const j of blastArea(plan, preview)) {
+        const x = x0 + (j % size) * (cell + gap);
+        const y = y0 + Math.floor(j / size) * (cell + gap);
+        g.fillStyle = 'rgba(232,96,48,0.35)';
+        g.fillRect(x, y, cell, cell);
+      }
+      const x = x0 + (preview % size) * (cell + gap);
+      const y = y0 + Math.floor(preview / size) * (cell + gap);
+      g.font = `${Math.round(cell * 0.5)}px system-ui, sans-serif`;
+      g.fillText('🧨', x + cell / 2, y + cell / 2 + 1);
+    }
     if (keyboardUsed && !over) {
       const x = x0 + (cursor % size) * (cell + gap);
       const y = y0 + Math.floor(cursor / size) * (cell + gap);
@@ -354,7 +444,17 @@ export function createMiningScene(
       g.textBaseline = 'middle';
       g.fillText(text, r.x + r.w / 2, r.y + r.h / 2);
     };
-    button(layout.markButton, label(markMode ? 'markModeOn' : 'markModeOff'), markMode);
+    button(
+      layout.markButton,
+      label(mode === 'mark' ? 'markModeOn' : 'markModeOff'),
+      mode === 'mark',
+    );
+    if (layout.blastButton)
+      button(
+        layout.blastButton,
+        label(mode === 'blast' ? 'blastModeOn' : 'blastModeOff'),
+        mode === 'blast',
+      );
     button(layout.quitButton, label('quitButton'), now < quitUntil && overAt === null);
     // 범례
     g.fillStyle = '#2b2b2b';
@@ -392,6 +492,20 @@ export function createMiningScene(
     g.fillRect(w - 16 - barW, 34, barW, 10);
     g.fillStyle = '#c0582b';
     g.fillRect(w - 16 - barW, 34, (barW * replay.strokesLeft) / plan.strokes, 10);
+    // 안전모·화약 남은 수
+    const gear = [
+      plan.helmets > 0 ? `⛑️ ${replay.helmetsLeft}` : '',
+      plan.blasts > 0 ? `🧨 ${replay.blastsLeft}` : '',
+    ]
+      .filter(Boolean)
+      .join('  ');
+    if (gear) {
+      g.textAlign = 'end';
+      g.font = '14px system-ui, sans-serif';
+      g.fillStyle = '#2b2b2b';
+      g.fillText(gear, w - 16, 52);
+      g.textAlign = 'start';
+    }
 
     const message = messageFor();
     if (message) {
@@ -411,7 +525,9 @@ export function createMiningScene(
 
   function messageFor(): string {
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
-    return label(markMode ? 'readyMark' : 'ready');
+    if (mode === 'blast') return label('readyBlast');
+    if (mode === 'mark') return label('readyMark');
+    return label(replay.strokesLeft <= 0 ? 'strokesOut' : 'ready');
   }
 }
 

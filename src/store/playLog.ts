@@ -34,6 +34,9 @@ export interface MiningPerf {
   collected: number;
   kept: number;
   rockfall: boolean;
+  /** 쓴 화약·안전모가 막은 낙석(M2-03, 없으면 0) */
+  blastsUsed?: number;
+  helmetSaves?: number;
 }
 
 export interface CarryPerf {
@@ -79,7 +82,7 @@ export function fishingPerf(r: FishingResult): FishingPerf {
 
 export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
   const oreCells = plan.cells.filter((c) => c.ore !== null).length;
-  const replay = replayMining(plan, r.hits);
+  const replay = replayMining(plan, r.hits, r.blasts ?? []);
   if (!replay.ok) {
     return {
       kind: 'mining',
@@ -91,7 +94,7 @@ export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
       rockfall: false,
     };
   }
-  const { strokesUsed, collected, kept, rockfallAt } = replay.replay;
+  const { strokesUsed, collected, kept, rockfallAt, blastsUsed, helmetSaves } = replay.replay;
   return {
     kind: 'mining',
     strokes: plan.strokes,
@@ -100,6 +103,8 @@ export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
     collected: collected.length,
     kept: kept.length,
     rockfall: rockfallAt !== null,
+    blastsUsed,
+    helmetSaves: helmetSaves.length,
   };
 }
 

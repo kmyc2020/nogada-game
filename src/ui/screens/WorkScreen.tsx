@@ -119,7 +119,21 @@ export function WorkScreen() {
       fishingOpen: isUnlocked(s, d, d.jobs.fishing.unlock),
       miningOpen: isUnlocked(s, d, d.jobs.mining.unlock),
       zones: sitesFor(s, d, d.jobs.fishing.zones),
-      layers: sitesFor(s, d, d.jobs.mining.layers),
+      layers: sitesFor(s, d, d.jobs.mining.layers).map((z) => {
+        const layer = d.layerById[z.id]!;
+        const p = d.jobs.mining.params;
+        const size = layer.size ?? p.size;
+        const strokes =
+          (layer.strokes ?? p.strokes) + Math.round(statValue(s, d, STAT.miningExtraStrokes));
+        return { ...z, detail: t.layerInfo(size, strokes) };
+      }),
+      miningGear: {
+        lantern: Math.round(statValue(s, d, STAT.miningLantern)),
+        helmets: Math.round(statValue(s, d, STAT.miningHelmets)),
+        dynamite: s.inventory
+          .filter((l) => l.itemId === d.jobs.mining.params.blastItem)
+          .reduce((n, l) => n + l.qty, 0),
+      },
       carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
       capacity: statValue(s, d, STAT.carryCapacity),
       errands: sitesFor(s, d, d.jobs.carry.errands).map((z) => {
@@ -234,7 +248,9 @@ export function WorkScreen() {
   const finishMining =
     (plan: MiningPlan) =>
     (r: MiningResult, { elapsedMs }: { elapsedMs: number }) => {
-      const replay = replayMining(plan, r.hits);
+      const replay = replayMining(plan, r.hits, r.blasts ?? []);
+      const blastsUsed = replay.ok ? replay.replay.blastsUsed : 0;
+      const saves = replay.ok ? replay.replay.helmetSaves.length : 0;
       const lost = replay.ok ? replay.replay.collected.length - replay.replay.kept.length : 0;
       const used = replay.ok ? replay.replay.strokesUsed : r.hits.length;
       complete(
@@ -251,6 +267,12 @@ export function WorkScreen() {
             },
             ...(replay.ok && replay.replay.rockfallAt !== null
               ? [{ label: t.resultRockfall, value: t.rockfallLost(lost), testid: 'round-rockfall' }]
+              : []),
+            ...(blastsUsed > 0
+              ? [{ label: t.resultBlasts, value: t.countValue(blastsUsed), testid: 'round-blasts' }]
+              : []),
+            ...(saves > 0
+              ? [{ label: t.resultHelmet, value: t.countValue(saves), testid: 'round-helmet' }]
               : []),
           ],
         },
@@ -356,7 +378,17 @@ export function WorkScreen() {
           <h2 class="card__title">
             {mining.emoji} {tm.title}
           </h2>
-          <p class="muted">{t.miningRoundInfo(mining.params.strokes, mining.round.hours)}</p>
+          <p class="muted">{t.miningRoundInfo(mining.round.hours)}</p>
+          {(v.miningGear.lantern > 0 || v.miningGear.helmets > 0 || v.miningGear.dynamite > 0) && (
+            <p class="muted" data-testid="mining-gear">
+              {t.miningGear(
+                v.miningGear.lantern,
+                v.miningGear.helmets,
+                Math.min(v.miningGear.dynamite, mining.params.maxBlasts),
+                v.miningGear.dynamite,
+              )}
+            </p>
+          )}
           <SitePicker
             legend={t.layer}
             name="mining-layer"

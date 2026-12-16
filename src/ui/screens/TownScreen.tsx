@@ -55,6 +55,7 @@ export function TownScreen() {
       )}
       <GradeCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <SupplyShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
     </ScreenFrame>
   );
@@ -281,6 +282,62 @@ function ToolShop({ state, data, rejected, onNotice }: CardProps) {
             ))}
         </div>
       ))}
+    </section>
+  );
+}
+
+/** 소모품(화약 등): 1개·5개씩 산다 */
+function SupplyShop({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const supplies = data.supplies.filter((sp) => !sp.deprecated);
+  if (supplies.length === 0) return null;
+  const busy = !!state.jobs.active;
+  return (
+    <section class="stack" data-testid="supply-shop">
+      <h2 class="section-title">{t.suppliesTitle}</h2>
+      <p class="muted">{t.suppliesHelp}</p>
+      {supplies.map((sp) => {
+        const item = data.itemById[sp.item]!;
+        const have = state.inventory
+          .filter((l) => l.itemId === sp.item)
+          .reduce((n, l) => n + l.qty, 0);
+        const unlocked = isUnlocked(state, data, sp.unlock);
+        const buy = (qty: number) => {
+          const events = game.dispatch({ type: 'supply/buy', itemId: sp.item, qty });
+          if (!rejected(events)) onNotice({ message: t.boughtSupply(item.name, qty) });
+        };
+        return (
+          <article key={sp.item} class="card stack" data-testid={`supply-${sp.item}`}>
+            <div class="row row--wrap">
+              <strong>
+                {item.emoji} {item.name}
+              </strong>
+              <span class="muted" data-testid="supply-have">
+                {t.haveQty(have)}
+              </span>
+            </div>
+            {item.note && <p class="muted">{item.note}</p>}
+            {!unlocked ? (
+              <span class="muted">{lockLabel(sp.unlock, data)}</span>
+            ) : (
+              <div class="button-row">
+                {[1, 5].map((qty) => (
+                  <button
+                    key={qty}
+                    type="button"
+                    class="button"
+                    disabled={busy || state.player.money < sp.price * qty}
+                    onClick={() => buy(qty)}
+                    data-testid={`supply-buy-${qty}`}
+                  >
+                    {t.buySupply(qty, formatMoney(sp.price * qty))}
+                  </button>
+                ))}
+              </div>
+            )}
+          </article>
+        );
+      })}
     </section>
   );
 }

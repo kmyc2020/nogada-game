@@ -121,7 +121,10 @@ export function summaryMarkdown(
     '| 등급 | 자리 | ' + profiles.map((p) => p.name).join(' | ') + ' |',
     '|---|---|' + profiles.map(() => '---').join('|') + '|',
   );
-  const siteName = (id: string) => data.zoneById[id]?.name ?? data.layerById[id]?.name ?? id;
+  const siteName = (id: string) =>
+    data.zoneById[id]?.name ??
+    data.layerById[id]?.name ??
+    (data.errandById[id] ? `짐 나르기 · ${data.errandById[id].name}` : id);
   const keys = [...new Set(result.hourly.map((h) => `${h.gradeId}|${h.siteId}`))];
   for (const key of keys) {
     const [gradeId, siteId] = key.split('|') as [string, string];

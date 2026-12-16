@@ -125,6 +125,7 @@
 | `tools[].price` | 가격(냥). 시작 지급 도구는 0 |
 | `tools[].unlock` | 구매 가능 조건 |
 | `tools[].effects[]` | 장착했을 때의 효과 |
+| `supplies[]` | 마을에서 파는 소모품 `{ item, price, job, unlock }`(M2-03). 산 것은 재고에 들어가고 노가다에서 쓰면 줄어든다. `price`는 물건의 `basePrice`(되파는 기준가)보다 비싸야 하고, 물건은 상하지 않아야 한다 |
 
 ### `stats.json` — 능력치
 
@@ -174,9 +175,12 @@
 | `params.strokes` | 한 판의 곡괭이 힘(칠 수 있는 횟수) |
 | `params.hardHits` | 단단한 돌을 깨는 데 필요한 횟수 |
 | `params.rockfallKeepRatio` | 낙석 때 남기는 비율(캔 순서 앞에서부터, 올림) |
-| `params.startRevealed` | 판을 시작할 때 미리 파 놓은 안전한 칸 수(숫자 단서가 있는 칸을 먼저 고른다) |
-| `layers[]` | 광맥 층: `region`(지역의 `jobs`에 `job.mining`이 있어야 함), `unlock`, `oreCount`·`crackCount`(구간 `[최소, 최대]`), `hardRatio`(금 가지 않은 칸이 단단할 확률), `ores[]` |
+| `params.startRevealed` | 판을 시작할 때 미리 파 놓은 안전한 칸 수(숫자 단서가 있는 칸을 먼저 고른다). 능력치 `mining.lantern`(등불)만큼 더한다 |
+| `params.blastItem`·`blastRadius`·`maxBlasts` | 화약으로 쓰는 물건, 무너뜨리는 반경(1 = 3×3), 한 판에 쓸 수 있는 최대 수(가진 수가 적으면 가진 만큼) |
+| `layers[]` | 광맥 층: `region`(지역의 `jobs`에 `job.mining`이 있어야 함), `unlock`, `size`·`strokes`(선택, 없으면 `params` 값), `oreCount`·`crackCount`(구간 `[최소, 최대]`), `hardRatio`(금 가지 않은 칸이 단단할 확률), `ores[]` |
 | `layers[].ores[]` | `{ item, weight }` — 광석 칸마다 가중치로 고른다. 광맥 물건은 상하지 않아야 한다(`perish` 없음) |
+
+도구 능력치(M2-03): `mining.extraStrokes`(곡괭이 힘에 더함), `mining.hardHitsCut`(단단한 돌을 덜 침, 최소 1번), `mining.lantern`(미리 판 칸), `mining.helmets`(한 판에 낙석을 막는 횟수 — 막은 금 간 돌은 무너진 빈 칸이 된다). 화약은 범위 안의 금 간 돌이 아닌 칸을 모두 깨고(단단한 돌 포함, 곡괭이질 없음) 그다음 범위 안의 금 간 돌을 건드린다(안전모가 없으면 낙석). 곡괭이 힘을 다 써도 화약이 남으면 판이 이어진다.
 
 판의 숫자 단서 = 이웃 8칸의 광석 수, 가는 금 무늬 = 그 칸이나 이웃 8칸에 금 간 칸(무늬 없는 칸은 안전). `oreCount`·`crackCount`의 최댓값과 `startRevealed`의 합은 판 칸 수를 넘을 수 없다.
 

@@ -106,8 +106,20 @@ export const text = {
     noTool: '없음',
     zone: '낚시 자리',
     layer: '광맥 층',
-    miningRoundInfo: (strokes: number, hours: number) =>
-      `한 판에 곡괭이질 ${strokes}번 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
+    miningRoundInfo: (hours: number) =>
+      `곡괭이 힘을 다 쓸 때까지 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
+    layerInfo: (size: number, strokes: number) => `${size}×${size} 바위판 · 곡괭이질 ${strokes}번`,
+    miningGear: (lantern: number, helmets: number, blasts: number, owned: number) =>
+      [
+        lantern > 0 ? `등불: 미리 판 칸 +${lantern}` : '',
+        helmets > 0 ? `안전모: 낙석 ${helmets}번 막기` : '',
+        owned > 0 ? `화약 ${owned}개(한 판에 ${blasts}개까지)` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    resultBlasts: '쓴 화약',
+    resultHelmet: '안전모가 막은 낙석',
+    countValue: (n: number) => `${n}번`,
     zoneLocked: (grade: string) => `'${grade}' 등급부터`,
     statLocked: (stat: string, min: number, unit: string) => `${stat} ${min}${unit} 이상`,
     lockJoin: ' · ',
@@ -268,7 +280,13 @@ export const text = {
     unlockStat: (name: string, from: string, to: string) => `${name} ${from} → ${to}`,
     shopTitle: '도구점',
     shopHelp:
-      '좋은 도구일수록 힘센 고기를 견디고 빨리 감습니다. 산 도구는 산 값의 절반으로 순자산에 잡힙니다.',
+      '좋은 도구는 노가다를 더 쉽고 넉넉하게 해 줍니다(효과는 도구마다 적혀 있습니다). 산 도구는 산 값의 절반으로 순자산에 잡힙니다.',
+    suppliesTitle: '소모품',
+    suppliesHelp:
+      '쓰면 없어지는 물건입니다. 짐(재고)에 들어가고, 장터에 되팔 수는 있지만 값이 낮습니다.',
+    haveQty: (n: number) => `가진 것 ${n}개`,
+    buySupply: (qty: number, price: string) => `${qty}개 (${price})`,
+    boughtSupply: (name: string, qty: number) => `${name} ${qty}개를 샀습니다.`,
     tier: (n: number) => `${n}단계`,
     noEffect: '기본 성능',
     equipped: '장착 중',
@@ -392,9 +410,11 @@ export const text = {
       '가는 금 무늬가 있는 돌은 그 돌이나 둘레 어딘가가 금 간 돌입니다(무늬가 없는 돌은 안전합니다). 금 간 돌을 치면 낙석이 나서 판이 끝나고 캔 것의 일부를 놓칩니다.',
       '위험해 보이는 돌은 표시해 두세요: 길게 누르기, 오른쪽 클릭, ‘표시 모드’, F 키. 표시한 돌은 실수로 눌러도 파지 않습니다.',
       '굵은 테두리의 단단한 돌은 여러 번 쳐야 깨집니다(아래 칸 표시). 곡괭이 힘을 다 쓰거나 광석을 다 캐면 한 판이 끝납니다.',
+      '마을에서 도구를 사면 좋아집니다: 곡괭이(곡괭이 힘·단단한 돌), 등불(처음부터 파 놓은 칸), 안전모(낙석 한 번 막기).',
+      '화약(좌판상부터, 마을 소모품)은 ‘화약’ 버튼이나 B 키로 고른 칸 둘레 3×3을 곡괭이질 없이 무너뜨립니다. 같은 칸을 한 번 더 누르면 터지고, 범위에 금 간 돌이 있으면 낙석이 납니다.',
     ],
     helpPointer:
-      '클릭: 파기 · 오른쪽 클릭: 표시 · 방향키로 고르고 Space: 파기, F: 표시 · Esc: 일시정지',
+      '클릭: 파기 · 오른쪽 클릭: 표시 · 방향키로 고르고 Space: 파기, F: 표시, B: 화약 · Esc: 일시정지',
     helpTouch: '누르기: 파기 · 길게 누르기 또는 ‘표시 모드’: 표시',
     labels: {
       basket: '캔 광석 {n}개',
@@ -414,6 +434,14 @@ export const text = {
       markModeOff: '🚩 표시 모드',
       markModeOn: '🚩 표시 모드 켬',
       quitButton: '그만 캐기',
+      blastModeOff: '🧨 화약 {blasts}',
+      blastModeOn: '🧨 화약 모드',
+      readyBlast: '터뜨릴 칸을 고르세요(3×3)',
+      blastConfirm: '같은 칸을 한 번 더 누르면 터집니다',
+      blasted: '쾅! 광석 {got}개를 캤어요',
+      helmetSaved: '안전모 덕에 낙석을 막았어요!',
+      noStrokes: '곡괭이 힘을 다 썼어요',
+      strokesOut: '곡괭이 힘을 다 썼어요 — 화약을 쓰거나 그만 캐세요',
       legendNumber: '숫자: 둘레 8칸의 광석 수',
       legendCrack: '금 무늬: 이 돌이나 둘레에 금 간 돌 · 무늬 없으면 안전',
     },
