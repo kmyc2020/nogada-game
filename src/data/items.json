@@ -125,6 +125,15 @@
     "tags": ["mine"]
   },
   {
+    "id": "ore.silver",
+    "name": "은광석",
+    "emoji": "🪨",
+    "category": "ore",
+    "basePrice": 34,
+    "volume": 1,
+    "tags": ["mine", "deep"]
+  },
+  {
     "id": "gem.amethyst",
     "name": "자수정 원석",
     "emoji": "💎",
@@ -132,5 +141,24 @@
     "basePrice": 90,
     "volume": 1,
     "tags": ["mine"]
+  },
+  {
+    "id": "gem.jade",
+    "name": "옥 원석",
+    "emoji": "💚",
+    "category": "gem",
+    "basePrice": 130,
+    "volume": 1,
+    "tags": ["mine", "deep"]
+  },
+  {
+    "id": "supply.dynamite",
+    "name": "화약",
+    "emoji": "🧨",
+    "category": "supply",
+    "basePrice": 12,
+    "volume": 1,
+    "tags": ["mining", "consumable"],
+    "note": "광맥 캐기에서 3×3을 한 번에 무너뜨린다. 마을에서 사고, 장터에 되팔면 값이 낮다"
   }
 ]

@@ -12,6 +12,10 @@ export const STAT = {
   carryCapacity: 'carry.capacity',
   carryStability: 'carry.stability',
   carryGrip: 'carry.grip',
+  miningExtraStrokes: 'mining.extraStrokes',
+  miningHardHitsCut: 'mining.hardHitsCut',
+  miningLantern: 'mining.lantern',
+  miningHelmets: 'mining.helmets',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

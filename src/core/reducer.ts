@@ -79,6 +79,20 @@ const handlers: HandlerTable = {
       });
     }
   },
+  'supply/buy': (draft, { itemId, qty }, ctx) => {
+    const { data, before } = ctx;
+    const supply = data.supplyByItem[itemId];
+    if (!supply || !data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (supply.deprecated || !isUnlocked(before, data, supply.unlock)) return ctx.reject('locked');
+    if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    const price = supply.price * qty;
+    if (draft.player.money < price) return ctx.reject('not-enough-money');
+    spend(draft, price);
+    addToInventory(draft.inventory, itemId, qty);
+    draft.stats['spent.supplies'] = (draft.stats['spent.supplies'] ?? 0) + price;
+    ctx.emit({ type: 'supply/bought', itemId, qty, price });
+  },
   'grade/promote': (draft, _action, ctx) => {
     const { data, before } = ctx;
     const block = promotionBlock(before, data);
@@ -178,6 +192,12 @@ const handlers: HandlerTable = {
     if (!rules || !job || !rewards) return ctx.reject('invalid-result');
     const items = [...rewards.items].map(([itemId, qty]) => ({ itemId, qty }));
     const money = rewards.money;
+    const consumed = [...(rewards.consume ?? [])].map(([itemId, qty]) => ({ itemId, qty }));
+    for (const { itemId, qty } of consumed) {
+      // 계획이 가진 수만큼만 쓰게 하므로 모자랄 수 없다(모자라면 성과를 받지 않는다)
+      if (!removeFromInventory(draft.inventory, itemId, qty)) return ctx.reject('invalid-result');
+      draft.stats[`used.${itemId}`] = (draft.stats[`used.${itemId}`] ?? 0) + qty;
+    }
     for (const [key, n] of Object.entries(rewards.stats ?? {})) {
       draft.stats[key] = (draft.stats[key] ?? 0) + n;
     }
@@ -200,6 +220,7 @@ const handlers: HandlerTable = {
       zoneId: active.zoneId,
       items,
       ...(money > 0 ? { money } : {}),
+      ...(consumed.length > 0 ? { consumed } : {}),
       hours,
     });
   },

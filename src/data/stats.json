@@ -49,5 +49,33 @@
     "name": "발 디딤",
     "default": 1,
     "note": "길의 턱에서 받는 충격을 이 값으로 나눈다"
+  },
+  {
+    "id": "mining.extraStrokes",
+    "name": "곡괭이 힘 더하기",
+    "default": 0,
+    "unit": "번",
+    "note": "한 판의 곡괭이질 횟수에 더한다"
+  },
+  {
+    "id": "mining.hardHitsCut",
+    "name": "단단한 돌 덜 치기",
+    "default": 0,
+    "unit": "번",
+    "note": "단단한 돌을 깨는 데 드는 곡괭이질을 줄인다(최소 1번)"
+  },
+  {
+    "id": "mining.lantern",
+    "name": "등불로 보이는 칸",
+    "default": 0,
+    "unit": "칸",
+    "note": "판을 시작할 때 미리 파 놓은 안전한 칸에 더한다"
+  },
+  {
+    "id": "mining.helmets",
+    "name": "낙석 막기",
+    "default": 0,
+    "unit": "번",
+    "note": "한 판에서 금 간 돌을 건드려도 낙석을 막아 주는 횟수"
   }
 ]

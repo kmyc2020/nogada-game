@@ -14,6 +14,21 @@
       "id": "slot.shoes",
       "name": "신발",
       "job": "job.carry"
+    },
+    {
+      "id": "slot.pickaxe",
+      "name": "곡괭이",
+      "job": "job.mining"
+    },
+    {
+      "id": "slot.lamp",
+      "name": "등불",
+      "job": "job.mining"
+    },
+    {
+      "id": "slot.helmet",
+      "name": "안전모",
+      "job": "job.mining"
     }
   ],
   "tools": [
@@ -161,6 +176,106 @@
           "mul": 2
         }
       ]
+    },
+    {
+      "id": "tool.pickaxe.iron",
+      "name": "쇠 곡괭이",
+      "emoji": "⛏️",
+      "slot": "slot.pickaxe",
+      "tier": 1,
+      "price": 600,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": 3
+        }
+      ]
+    },
+    {
+      "id": "tool.pickaxe.steel",
+      "name": "강철 곡괭이",
+      "emoji": "⛏️",
+      "slot": "slot.pickaxe",
+      "tier": 2,
+      "price": 3500,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": 5
+        },
+        {
+          "stat": "mining.hardHitsCut",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.lamp.oil",
+      "name": "기름 등잔",
+      "emoji": "🪔",
+      "slot": "slot.lamp",
+      "tier": 1,
+      "price": 450,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "effects": [
+        {
+          "stat": "mining.lantern",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "tool.lamp.kerosene",
+      "name": "남포등",
+      "emoji": "🏮",
+      "slot": "slot.lamp",
+      "tier": 2,
+      "price": 2000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "mining.lantern",
+          "add": 4
+        }
+      ]
+    },
+    {
+      "id": "tool.helmet.leather",
+      "name": "가죽 안전모",
+      "emoji": "⛑️",
+      "slot": "slot.helmet",
+      "tier": 1,
+      "price": 1500,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "mining.helmets",
+          "add": 1
+        }
+      ]
+    }
+  ],
+  "supplies": [
+    {
+      "item": "supply.dynamite",
+      "price": 30,
+      "job": "job.mining",
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "note": "광맥 판에서 쓴 만큼 줄어든다"
     }
   ]
 }

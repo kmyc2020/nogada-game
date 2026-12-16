@@ -26,6 +26,7 @@ import {
   type RawGameData,
   type RegionDef,
   type StatDef,
+  type SupplyDef,
   type ToolDef,
   type ToolsFile,
 } from './schema';
@@ -65,6 +66,9 @@ export interface GameData {
   slotById: Readonly<Record<string, SlotDef>>;
   tools: readonly ToolDef[];
   toolById: Readonly<Record<string, ToolDef>>;
+  /** 마을에서 파는 소모품 */
+  supplies: readonly SupplyDef[];
+  supplyByItem: Readonly<Record<string, SupplyDef>>;
   stats: readonly StatDef[];
   statById: Readonly<Record<string, StatDef>>;
   market: MarketConfig;
@@ -402,6 +406,26 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!jobById[slot.job])
       push(FILE_NAMES.tools, `slots[${i}].job`, `없는 노가다를 참조합니다: ${slot.job}`);
   });
+  const supplyByItem: Record<string, SupplyDef> = {};
+  toolsFile.supplies.forEach((supply, i) => {
+    const path = `supplies[${i}]`;
+    checkItemRef(supply.item, FILE_NAMES.tools, `${path}.item`);
+    if (supplyByItem[supply.item])
+      push(FILE_NAMES.tools, `${path}.item`, `같은 물건을 두 번 팝니다: ${supply.item}`);
+    supplyByItem[supply.item] = supply;
+    if (!jobById[supply.job])
+      push(FILE_NAMES.tools, `${path}.job`, `없는 노가다를 참조합니다: ${supply.job}`);
+    if (itemById[supply.item]?.perish !== undefined)
+      push(FILE_NAMES.tools, `${path}.item`, '소모품은 상하지 않아야 합니다');
+    const resale = itemById[supply.item]?.basePrice ?? 0;
+    if (resale >= supply.price)
+      push(
+        FILE_NAMES.tools,
+        `${path}.price`,
+        '사는 값이 되파는 기준가보다 비싸야 합니다(사고팔아 돈이 불어나지 않게)',
+      );
+    checkCondition(supply.unlock, FILE_NAMES.tools, `${path}.unlock`);
+  });
   const tierSeen = new Set<string>();
   toolsFile.tools.forEach((tool, i) => {
     if (!slotById[tool.slot])
@@ -495,6 +519,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   }
   if (mining.params.startRevealed >= mining.params.size * mining.params.size)
     push(FILE_NAMES.mining, 'params.startRevealed', '미리 판 칸이 판 전체보다 많을 수 없습니다');
+  checkItemRef(mining.params.blastItem, FILE_NAMES.mining, 'params.blastItem');
   mining.layers.forEach((layer, i) => {
     const path = `layers[${i}]`;
     checkCondition(layer.unlock, FILE_NAMES.mining, `${path}.unlock`);
@@ -506,7 +531,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         `${path}.region`,
         `지역 ${layer.region}의 jobs에 ${mining.id}가 없습니다`,
       );
-    const cells = mining.params.size * mining.params.size;
+    const size = layer.size ?? mining.params.size;
+    const cells = size * size;
     if (layer.oreCount[1] + layer.crackCount[1] + mining.params.startRevealed > cells)
       push(
         FILE_NAMES.mining,
@@ -605,6 +631,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       slotById,
       tools: toolsFile.tools,
       toolById,
+      supplies: toolsFile.supplies,
+      supplyByItem,
       stats,
       statById,
       market,

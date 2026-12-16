@@ -13,7 +13,10 @@
     "strokes": 14,
     "hardHits": 2,
     "rockfallKeepRatio": 0.5,
-    "startRevealed": 1
+    "startRevealed": 1,
+    "blastItem": "supply.dynamite",
+    "blastRadius": 1,
+    "maxBlasts": 3
   },
   "layers": [
     {
@@ -44,6 +47,46 @@
           "weight": 8
         }
       ]
+    },
+    {
+      "id": "mine.pinepass",
+      "name": "솔재 깊은 층",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "size": 8,
+      "strokes": 16,
+      "oreCount": [9, 11],
+      "crackCount": [3, 4],
+      "hardRatio": 0.4,
+      "ores": [
+        {
+          "item": "ore.coal",
+          "weight": 22
+        },
+        {
+          "item": "ore.copper",
+          "weight": 26
+        },
+        {
+          "item": "ore.iron",
+          "weight": 24
+        },
+        {
+          "item": "ore.silver",
+          "weight": 18
+        },
+        {
+          "item": "gem.amethyst",
+          "weight": 6
+        },
+        {
+          "item": "gem.jade",
+          "weight": 4
+        }
+      ],
+      "note": "판이 넓고(8×8) 금 간 돌이 많다. 은광석·옥 원석이 나온다"
     }
   ]
 }

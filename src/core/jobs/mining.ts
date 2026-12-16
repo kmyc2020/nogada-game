@@ -1,5 +1,8 @@
 /**
- * 광맥 캐기: 판 계획(바위판) · 성과 재생 검증 · 보상 (PLAN §4.3 ③, M1 기본판)
+ * 광맥 캐기: 판 계획(바위판) · 성과 재생 검증 · 보상 (PLAN §4.3 ③, M1 기본판 + M2-03 도구)
+ *
+ * 도구(M2-03)는 능력치로 작용한다: 곡괭이 = 곡괭이 힘·단단한 돌, 등불 = 미리 판 칸, 안전모 = 낙석 막기.
+ * 화약은 재고의 소모품이다: 한 판에 maxBlasts개까지, 가진 만큼 쓸 수 있고 쓴 만큼 줄어든다.
  *
  * 바위판은 (시드, 날짜, 시각, 층)으로 정해진다(다시 시작해도 같은 판).
  * 미니게임의 성과는 '어느 칸을 몇 번째로 쳤는가'(곡괭이질 순서)뿐이고,
@@ -7,8 +10,10 @@
  * 그래서 불가능한 성과는 만들 수 없고, 화면과 코어의 결과가 어긋나지 않는다.
  */
 import type { GameData } from '../../data';
+import { statValue } from '../progression';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
+import { STAT } from '../statIds';
 
 export interface MiningCell {
   /** 광석이면 물건 ID */
@@ -37,11 +42,26 @@ export interface MiningPlan {
   /** 시작할 때 이미 파 놓은 칸(안전한 빈 칸) */
   revealed: number[];
   ores: MiningOreOption[];
+  /** 낙석을 막아 주는 횟수(안전모) */
+  helmets: number;
+  /** 이 판에 쓸 수 있는 화약 수(가진 것과 한 판 한도 중 작은 것) */
+  blasts: number;
+  /** 화약이 무너뜨리는 반경(1 = 3×3) */
+  blastRadius: number;
+  /** 화약으로 쓰는 물건 */
+  blastItem: string;
 }
 
-/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나) */
+/** 화약 한 번: 어느 칸을 중심으로, 곡괭이질 몇 번을 한 뒤에 터뜨렸는지 */
+export interface MiningBlast {
+  cell: number;
+  after: number;
+}
+
+/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나)와 화약을 쓴 때·곳 */
 export interface MiningResult {
   hits: number[];
+  blasts?: MiningBlast[];
 }
 
 export const EMPTY_MINING_RESULT: MiningResult = { hits: [] };
@@ -63,7 +83,22 @@ export function makeMiningPlan(
   const config = data.jobs.mining;
   const layer = data.layerById[layerId];
   if (!layer) throw new Error(`알 수 없는 광맥 층: ${layerId}`);
-  const { size, strokes, hardHits, rockfallKeepRatio, startRevealed } = config.params;
+  const p = config.params;
+  const size = layer.size ?? p.size;
+  const strokes =
+    (layer.strokes ?? p.strokes) +
+    Math.max(0, Math.round(statValue(state, data, STAT.miningExtraStrokes)));
+  const hardHits = Math.max(
+    1,
+    p.hardHits - Math.round(statValue(state, data, STAT.miningHardHitsCut)),
+  );
+  const rockfallKeepRatio = p.rockfallKeepRatio;
+  const startRevealed =
+    p.startRevealed + Math.max(0, Math.round(statValue(state, data, STAT.miningLantern)));
+  const helmets = Math.max(0, Math.round(statValue(state, data, STAT.miningHelmets)));
+  const owned = state.inventory
+    .filter((l) => l.itemId === p.blastItem)
+    .reduce((n, l) => n + l.qty, 0);
   const rng = deriveRng(state.meta.seed, config.id, day, hour, layerId);
   const total = size * size;
   const cells: MiningCell[] = Array.from({ length: total }, () => ({
@@ -113,7 +148,22 @@ export function makeMiningPlan(
       const item = data.itemById[o.item];
       return { itemId: o.item, name: item?.name ?? o.item, emoji: item?.emoji ?? '' };
     }),
+    helmets,
+    blasts: Math.min(p.maxBlasts, owned),
+    blastRadius: p.blastRadius,
+    blastItem: p.blastItem,
   };
+}
+
+/** 화약이 무너뜨리는 칸(중심 포함, 판 밖은 뺀다) */
+export function blastArea(plan: MiningPlan, center: number): number[] {
+  const { size, blastRadius: r } = plan;
+  const cx = center % size;
+  const cy = Math.floor(center / size);
+  const out: number[] = [];
+  for (let y = Math.max(0, cy - r); y <= Math.min(size - 1, cy + r); y++)
+    for (let x = Math.max(0, cx - r); x <= Math.min(size - 1, cx + r); x++) out.push(y * size + x);
+  return out;
 }
 
 /** 이웃 8칸의 index */
@@ -159,8 +209,13 @@ export interface MiningReplay {
   kept: string[];
   strokesUsed: number;
   strokesLeft: number;
-  /** 판이 끝났는지(낙석·곡괭이 힘 소진·광석을 다 캠) */
+  /** 판이 끝났는지(낙석·곡괭이 힘과 화약을 다 씀·광석을 다 캠) */
   over: boolean;
+  helmetsLeft: number;
+  /** 안전모가 낙석을 막은 금 간 칸(막은 순서) */
+  helmetSaves: number[];
+  blastsUsed: number;
+  blastsLeft: number;
 }
 
 export type MiningReplayResult =
@@ -171,9 +226,14 @@ export function hitsNeeded(plan: MiningPlan, index: number): number {
   return plan.cells[index]!.hard ? plan.hardHits : 1;
 }
 
-export function replayMining(plan: MiningPlan, hits: unknown): MiningReplayResult {
+export function replayMining(
+  plan: MiningPlan,
+  hits: unknown,
+  blasts: unknown = [],
+): MiningReplayResult {
   const bad = (problem: string): MiningReplayResult => ({ ok: false, problem });
   if (!Array.isArray(hits)) return bad('hits가 배열이 아님');
+  if (!Array.isArray(blasts)) return bad('blasts가 배열이 아님');
   const total = plan.size * plan.size;
   const r: MiningReplay = {
     hitsOn: Array.from({ length: total }, () => 0),
@@ -184,29 +244,94 @@ export function replayMining(plan: MiningPlan, hits: unknown): MiningReplayResul
     strokesUsed: 0,
     strokesLeft: plan.strokes,
     over: false,
+    helmetsLeft: plan.helmets,
+    helmetSaves: [],
+    blastsUsed: 0,
+    blastsLeft: plan.blasts,
   };
   for (const i of plan.revealed) r.dug[i] = true;
   const oreTotal = plan.cells.filter((c) => c.ore !== null).length;
-  for (const raw of hits as unknown[]) {
+  const validCell = (raw: unknown): raw is number =>
+    typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < total;
+
+  /** 금 간 칸을 건드렸을 때: 안전모가 있으면 막고(칸은 무너진 빈 칸이 된다), 없으면 낙석 */
+  const touchCrack = (i: number) => {
+    if (r.helmetsLeft > 0) {
+      r.helmetsLeft -= 1;
+      r.helmetSaves.push(i);
+      r.dug[i] = true;
+      return;
+    }
+    r.rockfallAt = i;
+    r.over = true;
+  };
+  const checkOver = () => {
+    if ((r.strokesLeft <= 0 && r.blastsLeft <= 0) || r.collected.length >= oreTotal) r.over = true;
+  };
+
+  const blastList = blasts as unknown[];
+  let nextBlast = 0;
+  let lastAfter = 0;
+  const applyBlastsAt = (k: number): string | null => {
+    while (nextBlast < blastList.length) {
+      const raw = blastList[nextBlast] as Partial<MiningBlast> | null;
+      if (typeof raw !== 'object' || raw === null) return '화약 기록이 객체가 아님';
+      const { cell, after } = raw;
+      if (typeof after !== 'number' || !Number.isInteger(after) || after < lastAfter)
+        return '화약 순서가 올바르지 않음';
+      if (after > k) return null;
+      if (after < k) return '화약 순서가 올바르지 않음';
+      if (!validCell(cell)) return '화약 칸 번호가 올바르지 않음';
+      if (r.over) return '판이 끝난 뒤에 화약을 썼음';
+      if (r.blastsLeft <= 0) return '가진 화약보다 많이 썼음';
+      lastAfter = after;
+      nextBlast += 1;
+      r.blastsLeft -= 1;
+      r.blastsUsed += 1;
+      const area = blastArea(plan, cell);
+      for (const i of area) {
+        const c = plan.cells[i]!;
+        if (r.dug[i] || c.cracked) continue;
+        r.dug[i] = true;
+        if (c.ore) r.collected.push(c.ore);
+      }
+      for (const i of area) {
+        if (r.over) break;
+        if (!r.dug[i] && plan.cells[i]!.cracked) touchCrack(i);
+      }
+      if (!r.over) checkOver();
+    }
+    return null;
+  };
+
+  const list = hits as unknown[];
+  for (let k = 0; k <= list.length; k++) {
+    const problem = applyBlastsAt(k);
+    if (problem) return bad(problem);
+    if (k === list.length) break;
+    const raw = list[k];
     if (r.over) return bad('판이 끝난 뒤에 쳤음');
-    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= total)
-      return bad('칸 번호가 올바르지 않음');
+    if (!validCell(raw)) return bad('칸 번호가 올바르지 않음');
     if (r.dug[raw]) return bad('이미 판 칸을 쳤음');
+    if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
     const cell = plan.cells[raw]!;
     r.strokesUsed += 1;
     r.strokesLeft -= 1;
     r.hitsOn[raw]! += 1;
     if (cell.cracked) {
-      r.rockfallAt = raw;
-      r.over = true;
-      break;
-    }
-    if (r.hitsOn[raw]! >= hitsNeeded(plan, raw)) {
+      touchCrack(raw);
+      if (r.over) break;
+    } else if (r.hitsOn[raw]! >= hitsNeeded(plan, raw)) {
       r.dug[raw] = true;
       if (cell.ore) r.collected.push(cell.ore);
     }
-    if (r.strokesLeft <= 0 || r.collected.length >= oreTotal) r.over = true;
+    checkOver();
   }
+  if (r.rockfallAt !== null && nextBlast < blastList.length) {
+    // 낙석으로 끝난 뒤의 화약 기록은 받아들이지 않는다
+    return bad('판이 끝난 뒤에 화약을 썼음');
+  }
+  if (nextBlast < blastList.length) return bad('화약 순서가 올바르지 않음');
   const keep =
     r.rockfallAt === null
       ? r.collected.length
@@ -220,13 +345,14 @@ export type MiningResultCheck = { ok: true } | { ok: false; problem: string };
 export function checkMiningResult(plan: MiningPlan, result: unknown): MiningResultCheck {
   if (typeof result !== 'object' || result === null)
     return { ok: false, problem: '성과가 객체가 아님' };
-  const replay = replayMining(plan, (result as { hits?: unknown }).hits);
+  const r = result as { hits?: unknown; blasts?: unknown };
+  const replay = replayMining(plan, r.hits, r.blasts ?? []);
   return replay.ok ? { ok: true } : replay;
 }
 
 /** 성과 → 얻는 물건(물건 ID → 개수, 층의 광석 순서). 검증을 통과한 성과만 넘긴다 */
 export function miningRewards(plan: MiningPlan, result: MiningResult): Map<string, number> {
-  const replay = replayMining(plan, result.hits);
+  const replay = replayMining(plan, result.hits, result.blasts ?? []);
   if (!replay.ok) throw new Error(replay.problem);
   const out = new Map<string, number>();
   for (const option of plan.ores) {

@@ -5,7 +5,13 @@
 import type { Condition, GameData } from '../../data';
 import type { GameState } from '../state';
 import { checkFishingResult, fishingPlanFor, fishingRewards, type FishingResult } from './fishing';
-import { checkMiningResult, miningPlanFor, miningRewards, type MiningResult } from './mining';
+import {
+  checkMiningResult,
+  miningPlanFor,
+  miningRewards,
+  replayMining,
+  type MiningResult,
+} from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
 
 export type JobResult = FishingResult | MiningResult | CarryResult;
@@ -16,6 +22,8 @@ export interface JobReward {
   money: number;
   /** 더할 누적 통계(나른 상자 수 등) */
   stats?: Record<string, number>;
+  /** 이 판에서 쓴 소모품(재고에서 뺀다) */
+  consume?: Map<string, number>;
 }
 
 export interface JobSite {
@@ -49,7 +57,16 @@ const mining: JobRules = {
   rewards(state, data, result) {
     const plan = miningPlanFor(state, data);
     if (!plan || !checkMiningResult(plan, result).ok) return null;
-    return { items: miningRewards(plan, result as MiningResult), money: 0 };
+    const r = result as MiningResult;
+    const replay = replayMining(plan, r.hits, r.blasts ?? []);
+    const used = replay.ok ? replay.replay.blastsUsed : 0;
+    const saves = replay.ok ? replay.replay.helmetSaves.length : 0;
+    return {
+      items: miningRewards(plan, r),
+      money: 0,
+      ...(used > 0 ? { consume: new Map([[plan.blastItem, used]]) } : {}),
+      ...(saves > 0 ? { stats: { 'mining.helmetSaves': saves } } : {}),
+    };
   },
   statPrefix: 'mined.',
 };

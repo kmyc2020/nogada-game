@@ -82,7 +82,7 @@ describe('목표치 판정', () => {
 
   it('물건 값을 4배로 부풀리면 G2 도달일·첫날 수입 목표에서 걸린다', () => {
     const inflated = tweak((raw) => {
-      for (const item of raw.items) item.basePrice *= 4;
+      for (const item of raw.items) if (!item.id.startsWith('supply.')) item.basePrice *= 4;
     });
     const failed = failedIds(inflated);
     expect(failed).toContain('g2.balanced.normal');

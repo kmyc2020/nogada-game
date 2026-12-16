@@ -161,10 +161,22 @@ export const toolSchema = z.strictObject({
   deprecated: z.boolean().optional(),
   note,
 });
+/** 마을에서 파는 소모품(화약 등). 산 것은 재고에 들어가고, 노가다에서 쓰면 줄어든다 */
+export const supplySchema = z.strictObject({
+  item: contentId,
+  price: z.number().int().positive(),
+  /** 이 소모품을 쓰는 노가다 */
+  job: contentId,
+  unlock: conditionSchema,
+  deprecated: z.boolean().optional(),
+  note,
+});
 export const toolsFileSchema = z.strictObject({
   slots: z.array(z.strictObject({ id: contentId, name, job: contentId, note })).min(1),
   tools: z.array(toolSchema).min(1),
+  supplies: z.array(supplySchema).default([]),
 });
+export type SupplyDef = z.infer<typeof supplySchema>;
 export type ToolDef = z.infer<typeof toolSchema>;
 export type ToolsFile = z.infer<typeof toolsFileSchema>;
 
@@ -323,6 +335,12 @@ export const miningSchema = z.strictObject({
     rockfallKeepRatio: ratio,
     /** 시작할 때 미리 파 놓은 안전한 칸 수(첫 단서) */
     startRevealed: z.number().int().nonnegative(),
+    /** 화약으로 쓰는 물건(재고에서 줄어든다) */
+    blastItem: contentId,
+    /** 화약이 무너뜨리는 반경(1 = 3×3) */
+    blastRadius: z.number().int().min(1).max(2),
+    /** 한 판에 쓸 수 있는 화약 수 */
+    maxBlasts: z.number().int().nonnegative(),
   }),
   layers: z
     .array(
@@ -331,6 +349,10 @@ export const miningSchema = z.strictObject({
         name,
         region: contentId,
         unlock: conditionSchema,
+        /** 이 층의 판 한 변 칸 수(없으면 params.size) */
+        size: z.number().int().min(3).max(10).optional(),
+        /** 이 층의 기본 곡괭이 힘(없으면 params.strokes) */
+        strokes: z.number().int().positive().optional(),
         /** 광석 칸 수 구간 */
         oreCount: range(z.number().int().nonnegative()),
         /** 금 간 칸(건드리면 낙석) 수 구간 */

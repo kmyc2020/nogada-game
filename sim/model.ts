@@ -14,10 +14,12 @@ import {
   type FishingResult,
 } from '../src/core/jobs/fishing';
 import {
+  blastArea,
   crackNearby,
   neighbors,
   oreAround,
   replayMining,
+  type MiningBlast,
   type MiningPlan,
   type MiningResult,
 } from '../src/core/jobs/mining';
@@ -84,22 +86,13 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
   const m = profile.mining;
   const { size, cells } = plan;
   const hits: number[] = [];
+  const blasts: MiningBlast[] = [];
   for (;;) {
-    const r = replayMining(plan, hits);
+    const r = replayMining(plan, hits, blasts);
     if (!r.ok) throw new Error(`광맥 봇이 불가능한 수를 둠: ${r.problem}`);
     const rep = r.replay;
     if (rep.over) break;
     const open = cells.map((_, i) => i).filter((i) => !rep.dug[i]);
-    // 치다 만 단단한 돌은 마저 깬다
-    const partial = open.find((i) => (rep.hitsOn[i] ?? 0) > 0);
-    if (partial !== undefined) {
-      hits.push(partial);
-      continue;
-    }
-    if (rng.chance(m.randomPickRate)) {
-      hits.push(rng.pick(open)!);
-      continue;
-    }
     // 보이는 단서만 쓴다: 판 칸의 숫자, 금 무늬, 단단한 돌 겉모습
     const score = (i: number) => {
       let s = 0.2;
@@ -114,6 +107,34 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
       if (cells[i]!.hard) s -= 0.1;
       return s;
     };
+
+    if (rep.strokesLeft <= 0) {
+      // 곡괭이 힘을 다 쓰면 남은 화약을 단서가 가장 좋은 곳에 쓴다(금 무늬가 보이는 곳은 주의한 만큼 피한다)
+      let center = open[0]!;
+      let centerScore = -Infinity;
+      for (const c of cells.keys()) {
+        const area = blastArea(plan, c).filter((i) => !rep.dug[i]);
+        if (area.length === 0) continue;
+        const risky = area.some((i) => crackNearby(size, cells, i));
+        const v = area.reduce((a, i) => a + score(i), 0) - (risky ? 5 * m.crackCaution : 0);
+        if (v > centerScore) {
+          center = c;
+          centerScore = v;
+        }
+      }
+      blasts.push({ cell: center, after: hits.length });
+      continue;
+    }
+    // 치다 만 단단한 돌은 마저 깬다
+    const partial = open.find((i) => (rep.hitsOn[i] ?? 0) > 0);
+    if (partial !== undefined) {
+      hits.push(partial);
+      continue;
+    }
+    if (rng.chance(m.randomPickRate)) {
+      hits.push(rng.pick(open)!);
+      continue;
+    }
     let best = open[0]!;
     let bestScore = -Infinity;
     for (const i of open) {
@@ -125,5 +146,5 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
     }
     hits.push(best);
   }
-  return { hits };
+  return blasts.length > 0 ? { hits, blasts } : { hits };
 }

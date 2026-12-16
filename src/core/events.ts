@@ -34,6 +34,7 @@ export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number }
+  | { type: 'supply/bought'; itemId: string; qty: number; price: number }
   | {
       type: 'grade/promoted';
       fromGradeId: string;
@@ -54,6 +55,8 @@ export type GameEvent =
       items: { itemId: string; qty: number }[];
       /** 바로 받은 돈(짐 나르기 보수). 없으면 0 */
       money?: number;
+      /** 쓴 소모품(화약 등). 없으면 생략 */
+      consumed?: { itemId: string; qty: number }[];
       hours: number;
     }
   | { type: 'job/cancelled'; jobId: string }

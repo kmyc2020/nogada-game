@@ -8,6 +8,8 @@ export type Action =
   | { type: 'tool/equip'; toolId: string }
   /** 도구를 산다. equip이면 사자마자 장착한다(판 도중에는 거부) */
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
+  /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
+  | { type: 'supply/buy'; itemId: string; qty: number }
   /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */
   | { type: 'grade/promote' }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */

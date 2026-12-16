@@ -146,8 +146,11 @@ describe('승급 심사', () => {
         unlocks: {
           regions: [],
           jobs: [],
-          zones: ['zone.breakwater'],
-          tools: ['tool.rod.carbon', 'tool.carrier.cart', 'tool.shoes.boots'],
+          zones: ['zone.breakwater', 'mine.pinepass'],
+          // G2에서 열리는 도구는 데이터가 정한다
+          tools: data.tools
+            .filter((t) => 'grade' in t.unlock && t.unlock.grade === 'grade.g2')
+            .map((t) => t.id),
           bank: false,
           stats: [{ statId: 'bank.depositCap', from: 5000, to: 30_000 }],
         },

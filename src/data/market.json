@@ -35,6 +35,13 @@
       "meanReversion": 0.2,
       "depthMultiplier": 0.4,
       "note": "비싸지만 사는 사람이 적어 많이 팔면 값이 빨리 떨어진다"
+    },
+    "supply": {
+      "name": "소모품",
+      "volatility": 0.02,
+      "meanReversion": 0.5,
+      "depthMultiplier": 0.5,
+      "note": "노가다에 쓰는 물건. 장터에 되팔 수는 있지만 사는 값보다 훨씬 낮다"
     }
   },
   "freshness": {
