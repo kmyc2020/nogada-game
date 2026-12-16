@@ -16,6 +16,8 @@ export type Action =
   | { type: 'day/sleep' }
   /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */
   | { type: 'market/sell'; itemId: string; age: number; quality?: number; qty: number }
+  /** 현재 지역 장터에서 qty개를 사들인다(G2, 스프레드). 산 것은 오늘 들어온 신선한 묶음 */
+  | { type: 'market/buy'; itemId: string; qty: number }
   /** 자유예금 넣기·빼기(냥, 정수). 현금 이동이므로 하루 수입·지출에 넣지 않는다 */
   | { type: 'bank/deposit'; amount: number }
   | { type: 'bank/withdraw'; amount: number }

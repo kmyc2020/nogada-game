@@ -34,6 +34,11 @@
       "id": "slot.stall",
       "name": "진열대",
       "job": "job.haggle"
+    },
+    {
+      "id": "slot.storage",
+      "name": "창고",
+      "note": "가진 물건을 쌓아 둘 곳. 칸이 넘치면 새로 사거나 노가다로 물건을 얻을 수 없습니다."
     }
   ],
   "tools": [
@@ -310,6 +315,42 @@
         }
       ],
       "note": "그늘이 있어 손님이 한 명 더 들르고, 두 칸 더 늘어놓습니다."
+    },
+    {
+      "id": "tool.storage.shed",
+      "name": "헛간",
+      "emoji": "🛖",
+      "slot": "slot.storage",
+      "tier": 1,
+      "price": 1500,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "storage.capacity",
+          "add": 100
+        }
+      ],
+      "note": "물건을 100칸 더 쌓아 둡니다."
+    },
+    {
+      "id": "tool.storage.barn",
+      "name": "곳간",
+      "emoji": "🏚️",
+      "slot": "slot.storage",
+      "tier": 2,
+      "price": 6000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "storage.capacity",
+          "add": 300
+        }
+      ],
+      "note": "물건을 300칸 더 쌓아 둡니다. 장날까지 넉넉히 쟁일 수 있습니다."
     }
   ],
   "supplies": [
@@ -321,6 +362,24 @@
         "grade": "grade.g2"
       },
       "note": "광맥 판에서 쓴 만큼 줄어든다"
+    },
+    {
+      "item": "supply.worm",
+      "price": 6,
+      "job": "job.fishing",
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "note": "낚시 판에서 고르면 한 통 줄어든다"
+    },
+    {
+      "item": "supply.shrimp",
+      "price": 20,
+      "job": "job.fishing",
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "note": "낚시 판에서 고르면 한 통 줄어든다"
     }
   ]
 }

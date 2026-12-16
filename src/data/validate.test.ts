@@ -314,6 +314,30 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /fishing\.luck/,
     },
     {
+      name: '미끼가 낚시 소모품이 아님',
+      mutate: (r) => (r.jobs.fishing.baits[0].item = 'supply.dynamite'),
+      file: 'jobs/fishing.json',
+      message: /낚시용 소모품/,
+    },
+    {
+      name: '낚시 소모품에 미끼 정의가 없음',
+      mutate: (r) => r.jobs.fishing.baits.pop(),
+      file: 'tools.json',
+      message: /baits에 없습니다/,
+    },
+    {
+      name: '미끼가 없는 시장 분류를 고름',
+      mutate: (r) => r.jobs.fishing.baits[0].catches.push({ category: 'cloth', mul: 2 }),
+      file: 'jobs/fishing.json',
+      message: /없는 시장 분류.*cloth/,
+    },
+    {
+      name: '사들이기 분류가 없음',
+      mutate: (r) => r.market.buy.categories.push('cloth'),
+      file: 'market.json',
+      message: /없는 시장 분류.*cloth/,
+    },
+    {
       name: '지역이 없는 노가다를 참조',
       mutate: (r) => r.regions[0].jobs.push('job.logging'),
       file: 'regions.json',

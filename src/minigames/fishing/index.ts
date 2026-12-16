@@ -68,6 +68,7 @@ export function createFishingScene(
   const result: FishingResult = {
     ...EMPTY_FISHING_RESULT,
     catches: [],
+    ...(plan.bait ? { bait: plan.bait } : {}),
   };
   let now = 0;
   let phase: Phase = { kind: 'ready' };

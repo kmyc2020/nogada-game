@@ -29,7 +29,8 @@ export type RejectReason =
   | 'max-grade'
   | 'requirements-not-met'
   | 'unknown-grade'
-  | 'weather-closed';
+  | 'weather-closed'
+  | 'storage-full';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -64,6 +65,7 @@ export type GameEvent =
     }
   | { type: 'job/cancelled'; jobId: string }
   | { type: 'debug/applied'; action: string }
+  | { type: 'market/bought'; regionId: string; itemId: string; qty: number; cost: number }
   | {
       type: 'market/sold';
       regionId: string;

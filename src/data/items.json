@@ -160,5 +160,25 @@
     "volume": 1,
     "tags": ["mining", "consumable"],
     "note": "광맥 캐기에서 고른 칸 둘레 3×3을 곡괭이질 없이 한 번에 무너뜨립니다."
+  },
+  {
+    "id": "supply.worm",
+    "name": "갯지렁이",
+    "emoji": "🪱",
+    "category": "supply",
+    "basePrice": 4,
+    "volume": 1,
+    "tags": ["fishing", "consumable"],
+    "note": "낚시 한 판에 한 통. 잡동사니가 덜 걸리고 고등어·볼락이 잘 뭅니다."
+  },
+  {
+    "id": "supply.shrimp",
+    "name": "새우 미끼",
+    "emoji": "🦐",
+    "category": "supply",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["fishing", "consumable"],
+    "note": "낚시 한 판에 한 통. 힘센 큰 고기가 두 배로 잘 뭅니다(낚싯대가 버텨야 합니다)."
   }
 ]

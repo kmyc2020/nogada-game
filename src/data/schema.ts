@@ -172,7 +172,8 @@ export const supplySchema = z.strictObject({
   note,
 });
 export const toolsFileSchema = z.strictObject({
-  slots: z.array(z.strictObject({ id: contentId, name, job: contentId, note })).min(1),
+  /** job: 그 노가다에 쓰는 도구 칸(창고처럼 노가다와 무관하면 비움) */
+  slots: z.array(z.strictObject({ id: contentId, name, job: contentId.optional(), note })).min(1),
   tools: z.array(toolSchema).min(1),
   supplies: z.array(supplySchema).default([]),
 });
@@ -208,6 +209,14 @@ export const marketSchema = z.strictObject({
     firstDay: z.number().int().positive(),
     priceMultiplier: positive,
     depthMultiplier: positive,
+  }),
+  /** 장터 사들이기(PLAN §5.3): 단가 = 시세 × (1 + spread) × exp(−압력 / 깊이), 사면 압력이 줄어 값이 오른다 */
+  buy: z.strictObject({
+    unlock: conditionSchema,
+    /** 사는 값이 파는 값보다 비싼 비율(바로 되팔면 손해) */
+    spread: z.number().min(0).max(2),
+    /** 사들일 수 있는 시장 분류 */
+    categories: z.array(key).min(1),
   }),
   categories: z.record(
     key,
@@ -309,8 +318,31 @@ export const fishingSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** 미끼(소모품): 한 판에 한 통을 쓰고, 그 판에 무는 것의 가중치를 바꾼다 */
+  baits: z
+    .array(
+      z.strictObject({
+        /** 소모품 물건 ID(tools.json supplies에 있어야 함) */
+        item: contentId,
+        /** 가중치 배율. 물건·시장 분류·고기 힘(이상) 중 하나로 고른다. 겹치면 곱한다 */
+        catches: z
+          .array(
+            z.union([
+              z.strictObject({ item: contentId, mul: z.number().nonnegative() }),
+              z.strictObject({ category: key, mul: z.number().nonnegative() }),
+              z.strictObject({
+                minPower: z.number().int().positive(),
+                mul: z.number().nonnegative(),
+              }),
+            ]),
+          )
+          .min(1),
+      }),
+    )
+    .default([]),
 });
 export type FishingConfig = z.infer<typeof fishingSchema>;
+export type FishingBait = FishingConfig['baits'][number];
 export type FishingZone = FishingConfig['zones'][number];
 
 // ── jobs/mining.json ───────────────────────────────────────

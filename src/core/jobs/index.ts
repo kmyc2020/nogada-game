@@ -4,7 +4,14 @@
  */
 import type { Condition, GameData } from '../../data';
 import type { GameState } from '../state';
-import { checkFishingResult, fishingPlanFor, fishingRewards, type FishingResult } from './fishing';
+import {
+  canUseBait,
+  checkFishingResult,
+  fishingPlanFor,
+  fishingResultBait,
+  fishingRewards,
+  type FishingResult,
+} from './fishing';
 import {
   checkMiningResult,
   miningPlanFor,
@@ -43,16 +50,26 @@ export interface JobRules {
   rewards(state: GameState, data: GameData, result: unknown): JobReward | null;
   /** 얻은 물건 통계 접두어(예: caught.fish.goby) */
   statPrefix: string;
+  /** 판에서 물건이 나오는지(창고가 차 있으면 시작할 수 없다) */
+  producesItems: boolean;
 }
 
 const fishing: JobRules = {
   sites: (data) => data.jobs.fishing.zones,
   rewards(state, data, result) {
-    const plan = fishingPlanFor(state, data);
+    const bait = fishingResultBait(result);
+    if (bait === undefined) return null;
+    if (bait !== null && !canUseBait(state, data, bait)) return null;
+    const plan = fishingPlanFor(state, data, bait);
     if (!plan || !checkFishingResult(plan, result).ok) return null;
-    return { items: fishingRewards(plan, result as FishingResult), money: 0 };
+    return {
+      items: fishingRewards(plan, result as FishingResult),
+      money: 0,
+      ...(bait ? { consume: new Map([[bait, 1]]) } : {}),
+    };
   },
   statPrefix: 'caught.',
+  producesItems: true,
 };
 
 const mining: JobRules = {
@@ -72,6 +89,7 @@ const mining: JobRules = {
     };
   },
   statPrefix: 'mined.',
+  producesItems: true,
 };
 
 const carry: JobRules = {
@@ -87,6 +105,7 @@ const carry: JobRules = {
     };
   },
   statPrefix: 'carried.',
+  producesItems: false,
 };
 
 const haggle: JobRules = {
@@ -111,6 +130,7 @@ const haggle: JobRules = {
     };
   },
   statPrefix: 'haggled.',
+  producesItems: false,
 };
 
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {

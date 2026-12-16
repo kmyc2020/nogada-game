@@ -12,7 +12,15 @@ import { depositCap, isBankUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
 import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
-import { addSalePressure, isSpoiled, MARKET_FROZEN_FLAG, quoteSale } from './market';
+import {
+  addSalePressure,
+  isBuyable,
+  isSpoiled,
+  MARKET_FROZEN_FLAG,
+  quoteBuy,
+  quoteSale,
+} from './market';
+import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
@@ -89,6 +97,7 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     const price = supply.price * qty;
     if (draft.player.money < price) return ctx.reject('not-enough-money');
+    if (!canStore(before, data, itemId, qty)) return ctx.reject('storage-full');
     spend(draft, price);
     addToInventory(draft.inventory, itemId, qty);
     draft.stats['spent.supplies'] = (draft.stats['spent.supplies'] ?? 0) + price;
@@ -115,6 +124,23 @@ const handlers: HandlerTable = {
   'day/sleep': (draft, _action, ctx) => {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
+  },
+  'market/buy': (draft, { itemId, qty }, ctx) => {
+    const { data, before } = ctx;
+    if (!data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (!isBuyable(before, data, itemId)) return ctx.reject('locked');
+    if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (!canStore(before, data, itemId, qty)) return ctx.reject('storage-full');
+    const regionId = draft.player.regionId;
+    const { cost } = quoteBuy(before, data, itemId, qty, regionId);
+    if (draft.player.money < cost) return ctx.reject('not-enough-money');
+    spend(draft, cost);
+    addToInventory(draft.inventory, itemId, qty);
+    addSalePressure(draft, data, regionId, itemId, -qty);
+    draft.stats['spent.market'] = (draft.stats['spent.market'] ?? 0) + cost;
+    draft.stats['bought.units'] = (draft.stats['bought.units'] ?? 0) + qty;
+    ctx.emit({ type: 'market/bought', regionId, itemId, qty, cost });
   },
   'market/sell': (draft, action, ctx) => {
     const { data } = ctx;
@@ -178,6 +204,9 @@ const handlers: HandlerTable = {
     }
     if (zone.region !== draft.player.regionId) return ctx.reject('locked');
     if (job.toolSlot && !draft.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (jobRules(data, jobId)?.producesItems && storageFree(before, data) <= 0) {
+      return ctx.reject('storage-full');
+    }
     if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
       return ctx.reject('weather-closed');
     }

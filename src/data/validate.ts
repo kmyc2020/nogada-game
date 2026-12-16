@@ -461,7 +461,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
 
   // slots·tools
   toolsFile.slots.forEach((slot, i) => {
-    if (!jobById[slot.job])
+    if (slot.job !== undefined && !jobById[slot.job])
       push(FILE_NAMES.tools, `slots[${i}].job`, `없는 노가다를 참조합니다: ${slot.job}`);
   });
   const supplyByItem: Record<string, SupplyDef> = {};
@@ -561,6 +561,42 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         `${path}.catches`,
         'weightNear·weightFar 합이 각각 0보다 커야 합니다',
       );
+  });
+
+  const baitSeen = new Set<string>();
+  fishing.baits.forEach((bait, i) => {
+    const path = `baits[${i}]`;
+    checkItemRef(bait.item, FILE_NAMES.fishing, `${path}.item`);
+    if (baitSeen.has(bait.item))
+      push(FILE_NAMES.fishing, `${path}.item`, `같은 미끼가 두 번 있습니다: ${bait.item}`);
+    baitSeen.add(bait.item);
+    if (supplyByItem[bait.item]?.job !== fishing.id)
+      push(
+        FILE_NAMES.fishing,
+        `${path}.item`,
+        `낚시용 소모품(tools.json supplies, job ${fishing.id})이 아닙니다: ${bait.item}`,
+      );
+    bait.catches.forEach((c, j) => {
+      const p = `${path}.catches[${j}]`;
+      if ('item' in c) checkItemRef(c.item, FILE_NAMES.fishing, `${p}.item`);
+      else if ('category' in c && !market.categories[c.category])
+        push(FILE_NAMES.fishing, `${p}.category`, `없는 시장 분류입니다: ${c.category}`);
+    });
+  });
+  toolsFile.supplies.forEach((supply, i) => {
+    if (supply.job === fishing.id && !baitSeen.has(supply.item))
+      push(
+        FILE_NAMES.tools,
+        `supplies[${i}].item`,
+        `낚시 소모품인데 jobs/fishing.json baits에 없습니다: ${supply.item}`,
+      );
+  });
+
+  // market.buy
+  checkCondition(market.buy.unlock, FILE_NAMES.market, 'buy.unlock');
+  market.buy.categories.forEach((c, i) => {
+    if (!market.categories[c])
+      push(FILE_NAMES.market, `buy.categories[${i}]`, `없는 시장 분류입니다: ${c}`);
   });
 
   // jobs/mining

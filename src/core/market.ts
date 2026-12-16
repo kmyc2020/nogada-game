@@ -12,6 +12,7 @@ import { isMarketDay } from './calendar';
 import { createRng } from './rng';
 import type { GameState, MarketCell } from './state';
 import type { SettleStep } from './time';
+import { isUnlocked } from './progression';
 import { eventPriceMultiplier } from './world';
 
 // ── 신선도 ─────────────────────────────────────────────────
@@ -168,7 +169,52 @@ export function quoteSale(
   };
 }
 
-/** draft에 판매 압력을 더한다(시세 상태가 없으면 만든다) */
+/** 장터에서 사들일 수 있는 물건인지(분류·해금) */
+export function isBuyable(state: GameState, data: GameData, itemId: string): boolean {
+  const item = data.itemById[itemId];
+  if (!item || item.deprecated) return false;
+  const { buy } = data.market;
+  return buy.categories.includes(item.category) && isUnlocked(state, data, buy.unlock);
+}
+
+export interface BuyQuote {
+  qty: number;
+  /** 내는 돈(올림) */
+  cost: number;
+  averageUnit: number;
+  /** 첫 개·마지막 개의 한계 단가 */
+  firstUnit: number;
+  lastUnit: number;
+}
+
+/**
+ * qty개를 사들일 때 값(PLAN §5.3): 한계 단가 = 시세 × (1 + 스프레드) × exp(−압력 / 깊이).
+ * 사들이면 압력이 qty만큼 줄어(음수로도) 값이 오른다. 사서 바로 팔면 스프레드와 수수료만큼 손해다.
+ */
+export function quoteBuy(
+  state: GameState,
+  data: GameData,
+  itemId: string,
+  qty: number,
+  regionId: string = state.player.regionId,
+): BuyQuote {
+  const price = referencePrice(state, data, regionId, itemId) * (1 + data.market.buy.spread);
+  const depth = marketDepth(data, itemId, state.clock.day);
+  const pressure = marketCell(state, regionId, itemId)?.pressure ?? 0;
+  const before = Math.exp(-pressure / depth);
+  const after = Math.exp(-(pressure - qty) / depth);
+  const raw = qty > 0 ? price * depth * (after - before) : 0;
+  const cost = Math.ceil(raw - 1e-9);
+  return {
+    qty,
+    cost,
+    averageUnit: qty > 0 ? cost / qty : 0,
+    firstUnit: price * before,
+    lastUnit: price * Math.exp(-(pressure - Math.max(0, qty - 1)) / depth),
+  };
+}
+
+/** draft에 판매 압력을 더한다(사들일 때는 음수. 시세 상태가 없으면 만든다) */
 export function addSalePressure(
   draft: GameState,
   data: GameData,
@@ -254,7 +300,7 @@ export const marketStep: SettleStep = {
         const cell = (cells[item.id] ??= newCell(data, seed, region.id, item.id, 0, day));
         const category = data.market.categories[item.category];
         cell.pressure *= keepPressure;
-        if (cell.pressure < 1e-6) cell.pressure = 0;
+        if (Math.abs(cell.pressure) < 1e-6) cell.pressure = 0;
         if (category && !draft.flags[MARKET_FROZEN_FLAG]) {
           const eps = rng('market', `${region.id}|${item.id}`).normal();
           cell.x = clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps);

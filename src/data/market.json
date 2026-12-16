@@ -10,6 +10,11 @@
     "priceMultiplier": 1.2,
     "depthMultiplier": 1.5
   },
+  "buy": {
+    "unlock": { "grade": "grade.g2" },
+    "spread": 0.15,
+    "categories": ["fish", "ore", "gem"]
+  },
   "categories": {
     "fish": {
       "name": "생선",

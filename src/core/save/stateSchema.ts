@@ -19,7 +19,8 @@ const lotSchema = z.strictObject({
 
 const marketCellSchema = z.strictObject({
   x: finite,
-  pressure: finite.refine((v) => v >= 0),
+  /** 판매 압력(사들이면 음수) */
+  pressure: finite,
   history: z.array(finite),
 });
 

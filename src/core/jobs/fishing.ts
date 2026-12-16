@@ -5,7 +5,7 @@
  * 미니게임은 계획을 플레이해 성과만 돌려주고, 코어는 성과를 계획과 대조해 불가능한 결과를 거부한다.
  * 이 파일은 미니게임과 시뮬레이터도 쓰는 순수 함수만 담는다.
  */
-import type { FishingConfig, GameData } from '../../data';
+import type { FishingBait, FishingConfig, GameData } from '../../data';
 import { computeStats, statValue } from '../progression';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
@@ -42,6 +42,8 @@ export interface FishingPlan {
   safeLow: number;
   safeHigh: number;
   catches: FishingCatchOption[];
+  /** 이 판에 쓰는 미끼(소모품 물건 ID, 없으면 null). 무는 것의 가중치에 이미 반영되어 있다 */
+  bait: string | null;
   /** 던지기마다 미리 정한 값. 길이 = 한 판의 미끼 수 */
   casts: FishingCast[];
 }
@@ -65,6 +67,8 @@ export interface FishingResult {
   broke: number;
   /** 느슨해서 놓침 */
   escaped: number;
+  /** 쓴 미끼(소모품 물건 ID). 없거나 null이면 미끼 없이 */
+  bait?: string | null;
 }
 
 export const EMPTY_FISHING_RESULT: FishingResult = {
@@ -76,11 +80,55 @@ export const EMPTY_FISHING_RESULT: FishingResult = {
 };
 
 /** 진행 중인 판(state.jobs.active)의 계획. 진행 중인 낚시 판이 없으면 null */
-export function fishingPlanFor(state: GameState, data: GameData): FishingPlan | null {
+export function fishingPlanFor(
+  state: GameState,
+  data: GameData,
+  bait: string | null = null,
+): FishingPlan | null {
   const active = state.jobs.active;
   const config = data.jobs.fishing;
   if (!active || active.jobId !== config.id) return null;
-  return makeFishingPlan(state, data, active.zoneId, active.day, active.hour);
+  return makeFishingPlan(state, data, active.zoneId, active.day, active.hour, bait);
+}
+
+export function baitDef(data: GameData, itemId: string): FishingBait | undefined {
+  return data.jobs.fishing.baits.find((b) => b.item === itemId);
+}
+
+/** 미끼를 쓸 수 있는지: 낚시 미끼이고 한 통 이상 가졌다 */
+export function canUseBait(state: GameState, data: GameData, itemId: string): boolean {
+  if (!baitDef(data, itemId)) return false;
+  return state.inventory.some((l) => l.itemId === itemId && l.qty > 0);
+}
+
+/** 성과의 미끼 칸: 없으면 null, 문자열이면 그 값, 그 밖의 값이면 undefined(잘못된 성과) */
+export function fishingResultBait(result: unknown): string | null | undefined {
+  if (typeof result !== 'object' || result === null) return null;
+  const bait = (result as { bait?: unknown }).bait;
+  if (bait === undefined || bait === null) return null;
+  return typeof bait === 'string' ? bait : undefined;
+}
+
+/** 미끼가 어종 하나의 가중치에 곱하는 배율 */
+function baitMultiplier(
+  data: GameData,
+  bait: FishingBait | undefined,
+  itemId: string,
+  power: number,
+): number {
+  if (!bait) return 1;
+  const category = data.itemById[itemId]?.category;
+  let mul = 1;
+  for (const c of bait.catches) {
+    const hit =
+      'item' in c
+        ? c.item === itemId
+        : 'category' in c
+          ? c.category === category
+          : power >= c.minPower;
+    if (hit) mul *= c.mul;
+  }
+  return mul;
 }
 
 export function makeFishingPlan(
@@ -89,8 +137,11 @@ export function makeFishingPlan(
   zoneId: string,
   day: number,
   hour: number,
+  baitItem: string | null = null,
 ): FishingPlan {
   const config = data.jobs.fishing;
+  const bait = baitItem ? baitDef(data, baitItem) : undefined;
+  if (baitItem && !bait) throw new Error(`알 수 없는 미끼: ${baitItem}`);
   const zone = data.zoneById[zoneId];
   if (!zone) throw new Error(`알 수 없는 낚시 구역: ${zoneId}`);
   const stats = computeStats(state, data);
@@ -128,15 +179,17 @@ export function makeFishingPlan(
     safeHigh: rod.tensionMax * config.params.safeTensionRatio[1],
     catches: zone.catches.map((c) => {
       const item = data.itemById[c.item];
+      const mul = baitMultiplier(data, bait, c.item, c.power);
       return {
         itemId: c.item,
         name: item?.name ?? c.item,
         emoji: item?.emoji ?? '',
         power: c.power,
-        weightNear: c.weightNear,
-        weightFar: c.weightFar,
+        weightNear: c.weightNear * mul,
+        weightFar: c.weightFar * mul,
       };
     }),
+    bait: bait ? bait.item : null,
     casts,
   };
 }
