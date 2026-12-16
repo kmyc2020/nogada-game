@@ -83,7 +83,7 @@ export interface RunRecord {
   /** 좌판 흥정으로 받은 돈과, 같은 물건을 장터에 팔았을 때보다 더 받은 몫(M2-11) */
   incomeHaggle: number;
   hagglePremium: number;
-  /** 매매형: 소문을 보고 사들인 데 쓴 돈과 그 물건을 판 돈 */
+  /** 매매형: 소문을 보고 사들인 데 쓴 돈과 그 물건을 판 돈(헛소문으로 보통 재고로 돌린 몫은 그때 시세) */
   tradeBought: number;
   tradeSold: number;
   /** 빠른 작업 판 수(무작위형) */
@@ -523,11 +523,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
 
   // ── 매매형(M2-11): 소문을 보고 썩지 않는 물건을 사 두었다가 사건 때 팔고, 좌판 흥정으로 판다 ──
-  /** 소문을 보고 사들인 물건: 물건 ID → 수량·쓴 돈·산 날 */
-  const held = new Map<string, { qty: number; cost: number; day: number }>();
-  /** 소문을 믿는 최소 출처 신뢰도, 산 뒤 기다리는 최대 일수 */
+  /** 소문을 보고 사들인 물건: 물건 ID → 수량·쓴 돈·소문의 사건 날 */
+  const held = new Map<string, { qty: number; cost: number; eventDay: number }>();
+  /** 소문을 믿는 최소 출처 신뢰도 */
   const TRUST = 0.6;
-  const HOLD_DAYS = 8;
   /** 기대 판매값에 대한 안전 여유(나눠 팔 때 값이 떨어지는 몫) */
   const TRADE_MARGIN = 1;
   const speculate = () => {
@@ -563,7 +562,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
             act({ type: 'bank/withdraw', amount: cost - state.player.money });
           for (const e of act({ type: 'market/buy', itemId, qty })) {
             if (e.type === 'market/bought') {
-              held.set(itemId, { qty, cost: e.cost, day });
+              held.set(itemId, { qty, cost: e.cost, eventDay: rumor.day });
               rec.tradeBought += e.cost;
             }
           }
@@ -571,21 +570,27 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
   };
-  /** 사 둔 물건: 사건으로 값이 오르면 산 값 이상인 만큼 팔고, 너무 오래 기다렸으면 다 판다 */
+  /**
+   * 사 둔 물건: 사건으로 값이 오른 날 산 값 이상인 만큼 판다.
+   * 사건 날이 지났는데 값이 오르지 않았으면(헛소문) 따로 두지 않고 보통 재고로 돌려 나눠 판다.
+   */
   const sellHeld = () => {
     for (const [itemId, h] of [...held]) {
       const boosted = eventPriceMultiplier(data, state.meta.seed, state.clock.day, itemId) > 1;
-      const stale = state.clock.day - h.day >= HOLD_DAYS;
-      if (!boosted && !stale) continue;
-      const unitCost = h.cost / h.qty;
-      let want = h.qty;
-      if (!stale) {
-        want = 0;
-        while (want < h.qty) {
-          const q = quoteSale(state, data, itemId, 0, want + 1);
-          if (q.lastUnit * (1 - data.market.fee) < unitCost) break;
-          want += 1;
+      if (!boosted) {
+        if (state.clock.day >= h.eventDay) {
+          // 손익 집계: 보통 재고로 돌리는 몫은 그때 장터에 판다면 받을 값으로 친다
+          rec.tradeSold += quoteSale(state, data, itemId, 0, Math.min(h.qty, heldQty(itemId))).net;
+          held.delete(itemId);
         }
+        continue;
+      }
+      const unitCost = h.cost / h.qty;
+      let want = 0;
+      while (want < h.qty) {
+        const q = quoteSale(state, data, itemId, 0, want + 1);
+        if (q.lastUnit * (1 - data.market.fee) < unitCost) break;
+        want += 1;
       }
       let sold = 0;
       for (const lot of state.inventory.filter((l) => l.itemId === itemId)) {
@@ -601,7 +606,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
       const left = h.qty - sold;
       if (left <= 0) held.delete(itemId);
-      else if (sold > 0) held.set(itemId, { qty: left, cost: h.cost * (left / h.qty), day: h.day });
+      else if (sold > 0) held.set(itemId, { ...h, qty: left, cost: h.cost * (left / h.qty) });
     }
   };
 
