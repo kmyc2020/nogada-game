@@ -627,7 +627,8 @@ interface GameState {
   bank: { deposit: number; terms: TermDeposit[]; nextTermId: number }; // 정기예금(M2-07, 저장 v2). 대출은 M3
   quests: { active: Quest[]; taken: string[]; nextId: number };     // 맡은 의뢰(M2-08, 저장 v3). 게시판은 시드+날짜로 계산
   market: Record<string, Record<string, MarketCell>>; // 지역 → 품목 → { x, pressure, history }
-  jobs: { active: { jobId: string; day: number; hour: number } | null; mastery: Record<string, number> };
+  jobs: { active: { jobId: string; day: number; hour: number } | null; mastery: Record<string, number>;
+          recent: Record<string, RecentRound[]> };   // 자리별 최근 직접 판(빠른 작업 기준, M2-09, 저장 v4)
   flags: Record<string, true>;                        // 일회성 사건·완공 기록
   stats: Record<string, number>;                      // 누적 통계(수입·판 기록·도감)
   log: GameEvent[];                                   // 최근 이벤트(개수 상한)
@@ -869,7 +870,7 @@ interface MinigameHandle<Result> {
 - [x] M2-06 장터 사들이기·스프레드, 창고 용량, 미끼 소모품
 - [x] M2-07 정기예금
 - [x] M2-08 의뢰 게시판(생성 규칙, 기한, 평판)
-- [ ] M2-09 평판·숙련도·빠른 작업
+- [x] M2-09 평판·숙련도·빠른 작업
 - [ ] M2-10 저장 v2 + 마이그레이션 + fixture
 - [ ] M2-11 시뮬 확장(새 노가다 성과 모델, 저축형·매매형·무작위형 봇, 목표치 추가)
 - [ ] M2-12 M2 마감(밸런스 조정, E2E, `v0.2.0`, 실기기 확인 요청)
@@ -1024,6 +1025,7 @@ interface MinigameHandle<Result> {
 | 2026-12-16 | M1-17: 디버그 패널은 주소에 `?debug=1`이 있을 때만(떠 있는 '디버그' 버튼). 돈 주기·물건 주기·날 넘기기(보통 잠자기 반복)·시세 변동 멈추기(`flags['debug.marketFrozen']`, 정산 때 X 갱신만 건너뜀, 판매 포화 회복은 그대로)·등급 바꾸기. 코어 액션 `debug/grant`·`debug/market-freeze`·`debug/set-grade`는 `meta.debugUsed`를 켠다(저장 구조 변화 없음). 플레이 기록: 판마다 시작 날짜·시각·등급·도구·판 시간(일시정지 제외)·성과(낚시: 던짐·잡음·놓침·끊김·달아남·거리 / 광맥: 곡괭이질·묻힌 광석·캔 것·남은 것·낙석)·얻은 물건을 이 기기의 `nogada-game/playlog`에 최근 500판까지. 저장 파일과 별개, 외부 전송 없음. 더보기에서 내보내기·지우기, `npm run playlog -- <파일>`로 sim 프로필과 견준 요약 |
 | 2026-12-16 | M1-18: M1 마감. 밸런스 1차 — 유리섬유 낚싯대 1,200 → 800냥(G1 안의 첫 성장 단계, 회수 9.2 → 6.1일, G2 도달일 불변; `docs/BALANCE.md`). M1 완료 기준 2번 시나리오를 한 E2E로 묶음(`tests/e2e/scenario.spec.ts`: 낚시 → 판매 → 예금 → 잠자기 → 낚싯대 → 승급 → 코드 내보내기 → 새 게임 → 불러오기 → 상태 동일, 승급용 돈만 디버그 패널로). README에 플레이 주소·하는 법·조작. 앱 버전 0.1.0, 태그 `v0.1.0`. 완료 기준 9번(사용자 실기기 확인)은 사용자 플레이 후 기록 |
 | 2026-12-16 | M2-01: 엔진 입력에 `moveDx`(마우스는 누르지 않고 움직여도, 터치는 화면 아무 곳에서 끌어서 좌우 상대 이동 — 짐 나르기용) 추가, 격자 입력을 공용 도우미 `minigames/engine/grid.ts`로 분리(광맥 장면이 사용). 끌기·길게 누르기·방향 명령은 M1에서 이미 구현 |
+| 2026-12-16 | M2-09: 평판 단계(`src/data/reputation.json`: 범위 −100~100, 단계 5개 — 못 미더운 −100 / 보통 −15 / 믿을 만한 15 / 이름난 40 / 장터의 어른 75, **지금 단계의 효과만** 적용: 흥정 손님 수 `haggle.customers`·지불 의사 배율 `haggle.priceMul`·새 의뢰 보수 배율 `quests.rewardMul`). 평판 범위는 `quests.json`에서 `reputation.json`으로 옮김. 좌판 바가지(`params.gouge`: 장터 값 × 1.25 이상에 판 거래마다 평판 −1, 흥정 화면이 붉게 경고). 숙련도(`src/data/mastery.json`): 경험치 = 직접 끝낸 판 수, 노가다마다 8·25·60판에 단계(효과 누적), 낚시·광맥·짐은 25판 '능숙함'부터 **빠른 작업** — 그 자리에서 소모품 없이 직접 한 최근 판(최대 5판, 최소 3판)의 평균 × 0.8을 미니게임 없이 같은 시간에 받음, 희귀품(`rare` 태그) 제외, 경험치 없음, 소수점은 시드 난수로 올림. 흥정은 빠른 작업 없음(사람 읽기가 재미의 중심). **저장 v4**: `jobs.recent`(v3 → v4 마이그레이션, fixture `v3.json`에 맡은 의뢰 포함). 액션 `job/quick`, 거부 `no-recent`, 이벤트 `mastery/leveled`. 판 도중 의뢰 납품·포기 금지(흥정 계획이 재고·평판으로 정해짐). 봇의 빠른 작업·흥정은 M2-11에서 |
 | 2026-12-16 | M2-08: 의뢰 게시판(G1, `src/data/quests.json`). 게시판은 저장 시드 + 날짜로 정해지는 2~4건(해금된 틀에서 가중치로, 같은 틀은 등급과 무관하게 같은 내용)이라 저장하지 않고, 맡은 의뢰만 내용을 적어 둔다(**저장 v3**: `quests.active[]`·`taken`·`nextId`, 정산 리포트 `questsFailed` — v2 → v3 마이그레이션, fixture `v2.json`에 정기예금 계좌 포함). 보수 = 수량 × 지역 기준가 × 1.3~1.8배. 동시에 3건, 기한 2~5일(맡은 날이 1일째). 납품은 상하지 않은 재고에서 오래된 것부터, 시간 0. 기한 날 정산(9단계 '의뢰')까지 못 하거나 포기하면 평판 −5(벌금 없음), 납품하면 +3, 평판 범위 −100~100(`player.reputation`, 효과는 M2-09). 의뢰인 6곳·틀 12개(G1 8, G2 4). 액션 `quest/accept`·`quest/deliver`·`quest/abandon`, 거부 `unknown-quest`·`quest-taken`·`quest-limit`. 화면: 마을 의뢰 게시판 카드(장터 값 대비 표시), 오늘 카드 납품·기한 안내, 정산 리포트 실패 안내, 재산 기록. 균형형 봇이 의뢰를 맡고 모자란 몫을 보수 단가로 쳐서 자리를 고름 |
 | 2026-12-16 | M2-07: 정기예금(G2). `bank.json term`: 7일 하루 0.6%·14일 0.7%·28일 0.8%(단리, 만기에 한 번), 최소 1,000냥, 계좌 3개. 이율·기간은 가입 때 계좌에 적어 둠. 만기 정산(이자 단계)에서 원금 + 이자를 현금으로(리포트 `termsMatured`), 중도 해지는 원금만. 예금 한도는 자유예금 + 정기예금 원금이 함께 씀. 순자산에 원금 포함. **저장 v2**: `bank.terms[]`·`bank.nextTermId`, 정산 리포트 `termsMatured` — v1 → v2 마이그레이션, fixture `v1.json`. 액션 `bank/term-open`·`bank/term-cancel`, 거부 사유 `term-limit`·`unknown-term`. 균형형 봇이 자유예금 절반을 28일 상품에 묶음(이자 비중의 위쪽 끝, 전체 시뮬 최대 9.0%). 정산 리포트 '하루 손익'이 이자를 두 번 더하던 표시 오류도 고침 |
 | 2026-12-16 | M2-06: 장터 사들이기(G2, 생선·광석·보석, 스프레드 15%) — 사면 판매 압력이 줄어(음수 허용) 사는 값·파는 값이 함께 오른다(§5.3 'exp(Q_buy/D)'를 판매 압력 하나로 합침, 저장 스키마는 압력 음수만 허용하고 구조 변화 없음). 창고 용량 = 능력치 `storage.capacity`(100칸), 쓰는 칸 = 부피 × 수량. 칸이 다 차면 사들이기·소모품 사기·물건이 나오는 노가다 시작을 거부(`storage-full`)하고, 이미 가진 물건·판 성과는 버리지 않는다. 도구 칸 '창고'(노가다와 무관한 칸 — `slots[].job` 선택)에 헛간·곳간. 낚시 미끼 소모품(갯지렁이 G1·새우 G2): 한 판에 한 통, 어종 가중치 배율(`jobs/fishing.json baits`). 미끼는 판 성과(`bait`)로 돌려주면 코어가 그 미끼의 계획으로 검증하고 한 통을 뺀다(고른 미끼는 기기 설정에 남김 — 흥정 진열과 같은 방식, 저장 구조 변화 없음). 흥정 차익(BALANCE §4-8)은 측정 후 허용 |

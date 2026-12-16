@@ -29,6 +29,15 @@ import {
   type HaggleResult,
 } from '../../core/jobs/haggle';
 import { isSpoiled, quoteSale } from '../../core/market';
+import {
+  isQuickUnlocked,
+  masteryLevel,
+  masteryXp,
+  nextMasteryLevel,
+  quickExpectation,
+  quickLevel,
+  recentRounds,
+} from '../../core/mastery';
 import { isUnlocked, promotionBlock, statValue } from '../../core/progression';
 import { STAT } from '../../core/statIds';
 import { isJobClosedByWeather, weatherOn } from '../../core/world';
@@ -300,6 +309,40 @@ export function WorkScreen() {
     return !!rejected;
   };
 
+  /** 숙련 단계가 오르면 알린다 */
+  const showLeveled = (events: GameEvent[]) => {
+    const leveled = events.find((e) => e.type === 'mastery/leveled');
+    if (leveled?.type !== 'mastery/leveled') return;
+    const job = data.jobById[leveled.jobId]?.name ?? leveled.jobId;
+    setNotice(t.masteryLeveled(job, leveled.name) + (leveled.quick ? t.masteryQuickOpen : ''));
+  };
+
+  /** 빠른 작업: 미니게임 없이 최근 판 평균으로 바로 받는다 */
+  const quick = (jobId: string, siteId: string | null) => {
+    if (!siteId) return;
+    setNotice(null);
+    const events = game.dispatch({ type: 'job/quick', jobId, zoneId: siteId });
+    if (showRejection(events)) return;
+    const done = events.find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') return;
+    const details: RoundSummary['details'] = [
+      { label: t.resultMethod, value: t.resultQuick, testid: 'round-quick' },
+    ];
+    if (done.money) {
+      details.push({ label: t.resultPay, value: formatMoney(done.money), testid: 'round-pay' });
+    }
+    setSummary({
+      nothing: done.money ? t.carryPaid : t.quickNothing,
+      sell: '',
+      itemText: jobId === fishing.id ? t.resultItem : t.resultItemCount,
+      details,
+      items: done.items.map(({ itemId, qty }) => {
+        const item = data.itemById[itemId];
+        return { label: `${item?.emoji ?? ''} ${item?.name ?? itemId}`.trim(), qty };
+      }),
+    });
+  };
+
   /** 진행 중인 판(state.jobs.active)을 띄운다 */
   const play = () => {
     const state = game.getState();
@@ -360,6 +403,7 @@ export function WorkScreen() {
     const before = game.getState();
     const events = game.dispatch({ type: 'job/complete', result });
     if (showRejection(events)) return;
+    showLeveled(events);
     const done = events.find((e) => e.type === 'job/completed');
     if (done?.type !== 'job/completed') return;
     appendPlayRecord(
@@ -616,6 +660,20 @@ export function WorkScreen() {
               {t.start(fishing.round.hours)}
             </button>
           </div>
+          <MasteryPanel
+            jobId={fishing.id}
+            siteId={zone}
+            hours={fishing.round.hours}
+            disabled={
+              !free ||
+              zone === null ||
+              v.hoursLeft < fishing.round.hours ||
+              !v.rod ||
+              !!v.fishingClosed ||
+              v.storageFull
+            }
+            onQuick={() => quick(fishing.id, zone)}
+          />
           <HowTo steps={tf.steps} />
         </section>
       )}
@@ -662,6 +720,13 @@ export function WorkScreen() {
               {t.start(mining.round.hours)}
             </button>
           </div>
+          <MasteryPanel
+            jobId={mining.id}
+            siteId={layer}
+            hours={mining.round.hours}
+            disabled={!free || layer === null || v.hoursLeft < mining.round.hours || v.storageFull}
+            onQuick={() => quick(mining.id, layer)}
+          />
           <HowTo steps={tm.steps} />
         </section>
       )}
@@ -694,6 +759,13 @@ export function WorkScreen() {
               {t.start(carry.round.hours)}
             </button>
           </div>
+          <MasteryPanel
+            jobId={carry.id}
+            siteId={errand}
+            hours={carry.round.hours}
+            disabled={!free || errand === null || v.hoursLeft < carry.round.hours}
+            onQuick={() => quick(carry.id, errand)}
+          />
           <HowTo steps={tc.steps} />
         </section>
       )}
@@ -734,6 +806,7 @@ export function WorkScreen() {
               {t.start(haggle.round.hours)}
             </button>
           </div>
+          <MasteryPanel jobId={haggle.id} siteId={stall} hours={haggle.round.hours} />
           <HowTo steps={th.steps} />
         </section>
       )}
@@ -779,6 +852,101 @@ export function WorkScreen() {
         />
       )}
     </ScreenFrame>
+  );
+}
+
+/** 기대 수량 표시: 소수 첫째 자리까지 */
+const approx = (n: number) => Math.round(n * 10) / 10;
+
+/**
+ * 숙련 줄과 빠른 작업(M2-09). 숙련 단계·다음 단계까지 남은 판,
+ * 빠른 작업이 있는 노가다면 고른 자리의 기대 보상과 버튼을 보여 준다.
+ */
+function MasteryPanel(props: {
+  jobId: string;
+  siteId: string | null;
+  hours: number;
+  /** 빠른 작업이 없는 노가다(흥정)는 넘기지 않는다 */
+  disabled?: boolean;
+  onQuick?(): void;
+}) {
+  const { jobId, siteId } = props;
+  const m = useGame((s, d) => {
+    const level = masteryLevel(s, d, jobId);
+    const levels = d.masteryLevelsByJob[jobId] ?? [];
+    const next = nextMasteryLevel(s, d, jobId);
+    const xp = masteryXp(s, jobId);
+    const quickAt = quickLevel(d, jobId);
+    const expect = siteId ? quickExpectation(s, d, jobId, siteId) : null;
+    return {
+      xp,
+      name: level > 0 ? levels[level - 1]!.name : null,
+      next: next ? { name: next.name, rounds: next.xp - xp } : null,
+      quickAt: quickAt ? { name: quickAt.name, xp: quickAt.xp } : null,
+      quickOpen: isQuickUnlocked(s, d, jobId),
+      recent: siteId ? recentRounds(s, jobId, siteId).length : 0,
+      expect: expect
+        ? {
+            items: [...expect.items]
+              .filter(([, qty]) => qty >= 0.05)
+              .map(([itemId, qty]) => {
+                const item = d.itemById[itemId];
+                return {
+                  label: `${item?.emoji ?? ''} ${item?.name ?? itemId}`.trim(),
+                  qty: approx(qty),
+                };
+              }),
+            money: Math.floor(expect.money),
+          }
+        : null,
+    };
+  }, jsonEqual);
+  const { data } = useGameContext();
+  const { ratio, minRecent } = data.mastery.quick;
+  return (
+    <div class="stack mastery" data-testid={`mastery-${jobId}`}>
+      <p data-testid="mastery-level">
+        <strong>{t.mastery}</strong> {t.masteryValue(m.name ?? t.masteryNone, m.xp)}
+        {' · '}
+        {m.next ? t.masteryNext(m.next.name, m.next.rounds) : t.masteryMax}
+      </p>
+      {m.name === null && <p class="muted">{t.masteryHelp}</p>}
+      {m.quickAt && !m.quickOpen && (
+        <p class="muted" data-testid="quick-locked">
+          {t.quickLocked(m.quickAt.name, m.quickAt.xp)}
+        </p>
+      )}
+      {m.quickAt && m.quickOpen && props.onQuick && (
+        <>
+          {m.expect ? (
+            <>
+              <p class="muted" data-testid="quick-preview">
+                {t.quickPreview(m.recent, Math.round(ratio * 100))}{' '}
+                {[
+                  ...m.expect.items.map((i) => t.quickExpect(i.label, i.qty)),
+                  ...(m.expect.money > 0 ? [t.quickMoney(formatMoney(m.expect.money))] : []),
+                ].join(' · ') || t.quickNothing}
+              </p>
+              <div class="button-row">
+                <button
+                  type="button"
+                  class="button"
+                  disabled={!!props.disabled}
+                  onClick={props.onQuick}
+                  data-testid={`quick-${jobId}`}
+                >
+                  {t.quick(props.hours)}
+                </button>
+              </div>
+            </>
+          ) : (
+            <p class="muted" data-testid="quick-need">
+              {t.quickNeedRecent(m.recent, minRecent)}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

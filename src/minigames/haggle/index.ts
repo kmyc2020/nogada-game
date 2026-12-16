@@ -10,6 +10,7 @@
 import {
   applyHaggleMove,
   currentVisit,
+  isGouge,
   slotLot,
   startHaggle,
   type HaggleLotKey,
@@ -373,8 +374,11 @@ export function createHaggleScene(
     g.font = 'bold 24px system-ui, sans-serif';
     g.fillText(label('price', { price }), w / 2, L.priceY);
     g.font = '13px system-ui, sans-serif';
-    g.fillStyle = '#6b5b45';
-    g.fillText(label('priceDetail', { pct, total: price * v.qty }), w / 2, L.priceY + 28);
+    // 바가지 값이면 붉게 경고한다(이 값에 팔면 평판이 내려간다)
+    const gouge = isGouge(setup.plan, { marketPrice: v.marketPrice, price });
+    g.fillStyle = gouge ? '#b3261e' : '#6b5b45';
+    const detail = label('priceDetail', { pct, total: price * v.qty });
+    g.fillText(gouge ? `${detail} · ${label('gouge')}` : detail, w / 2, L.priceY + 28);
     // 슬라이더
     const { lo, hi } = priceRange(v);
     const s = L.slider;
@@ -384,6 +388,12 @@ export function createHaggleScene(
     const marketX = s.x + ((v.marketPrice - lo) / (hi - lo)) * s.w;
     g.fillStyle = '#4f7cac';
     g.fillRect(marketX - 1, mid - 12, 2, 24);
+    // 바가지 경계(이 값부터 평판이 내려간다)
+    const gougeX = s.x + ((v.marketPrice * setup.plan.gouge.ratio - lo) / (hi - lo)) * s.w;
+    if (gougeX > s.x && gougeX < s.x + s.w) {
+      g.fillStyle = '#b3261e';
+      g.fillRect(gougeX - 1, mid - 8, 2, 16);
+    }
     const knobX = s.x + ((price - lo) / (hi - lo)) * s.w;
     g.beginPath();
     g.arc(knobX, mid, 14, 0, Math.PI * 2);
@@ -470,6 +480,7 @@ export function createHaggleScene(
         counter: v?.counter ?? null,
         patienceLeft: v?.patienceLeft ?? 0,
         marketPrice: v?.marketPrice ?? 0,
+        gouge: !!v && isGouge(plan, { marketPrice: v.marketPrice, price }),
         reaction,
         current: session ? (currentVisit(session)?.customer ?? null) : null,
       };

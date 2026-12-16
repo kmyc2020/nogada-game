@@ -12,6 +12,7 @@ import {
 import type { GameEvent } from '../../core/events';
 import { referencePrice } from '../../core/market';
 import { deliverableQty, isQuestBoardUnlocked, openOffers } from '../../core/quests';
+import { nextReputationTier, reputationTier } from '../../core/reputation';
 import {
   conditionProgress,
   currentGrade,
@@ -24,7 +25,7 @@ import {
 } from '../../core/progression';
 import type { GameState } from '../../core/state';
 import type { Condition, Effect, GameData, ToolDef } from '../../data';
-import { useGame, useGameContext } from '../../store/useGame';
+import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
@@ -746,6 +747,7 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
         </span>
       </div>
       <p class="muted">{t.questIntro}</p>
+      <ReputationLine />
 
       <h3 class="section-title">{t.questBoardTitle}</h3>
       {offers.length === 0 ? (
@@ -845,5 +847,31 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
         </ul>
       )}
     </section>
+  );
+}
+
+/** 평판 단계와 그 효과, 다음 단계까지 남은 평판(M2-09) */
+function ReputationLine() {
+  const { data } = useGameContext();
+  const v = useGame((s, d) => {
+    const tier = reputationTier(s, d);
+    const next = nextReputationTier(s, d);
+    return {
+      name: tier.name,
+      note: tier.note ?? null,
+      next: next ? { name: next.name, need: next.min - s.player.reputation } : null,
+    };
+  }, jsonEqual);
+  const gouge = Math.round((data.jobs.haggle.params.gouge.ratio - 1) * 100);
+  return (
+    <div class="stack" data-testid="reputation-tier">
+      <p>
+        <strong>{t.reputationTier(v.name)}</strong> · {v.note ?? t.reputationPlain}
+      </p>
+      <p class="muted" data-testid="reputation-next">
+        {v.next ? t.reputationNext(v.next.name, v.next.need) : t.reputationTop}
+      </p>
+      <p class="muted">{t.reputationHow(gouge)}</p>
+    </div>
   );
 }

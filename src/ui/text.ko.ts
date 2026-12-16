@@ -188,6 +188,27 @@ export const text = {
     resultFailDetail: (missed: number, broke: number, escaped: number) =>
       `입질 놓침 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
     resultSell: '잡은 고기는 장터에서 팝니다. 날이 지날수록 신선도가 떨어집니다.',
+    mastery: '숙련',
+    masteryNone: '아직 없음',
+    masteryValue: (name: string, xp: number) => `${name} · 경험 ${xp}판`,
+    masteryNext: (name: string, rounds: number) => `'${name}'까지 ${rounds}판`,
+    masteryMax: '가장 높은 단계',
+    masteryHelp:
+      '직접 한 판마다 숙련이 쌓이고, 단계가 오르면 그 노가다가 조금씩 쉬워집니다(빠른 작업은 숙련이 쌓이지 않음).',
+    quick: (hours: number) => `빠른 작업 (${hours}시간)`,
+    quickLocked: (name: string, xp: number) =>
+      `숙련이 '${name}'(${xp}판)이 되면 미니게임 없이 하는 빠른 작업이 열립니다.`,
+    quickNeedRecent: (have: number, need: number) =>
+      `빠른 작업은 이 자리에서 소모품 없이 직접 한 최근 판을 기준으로 합니다. 이 자리 기록 ${have}/${need}판.`,
+    quickPreview: (rounds: number, percent: number) =>
+      `이 자리 최근 ${rounds}판 평균의 ${percent}%를 바로 받습니다(희귀한 것은 빼고).`,
+    quickExpect: (label: string, qty: number) => `${label} 약 ${qty}`,
+    quickMoney: (money: string) => `품삯 약 ${money}`,
+    quickNothing: '받을 것이 거의 없습니다.',
+    resultMethod: '방식',
+    resultQuick: '빠른 작업',
+    masteryLeveled: (job: string, name: string) => `${job} 숙련이 '${name}' 단계가 되었습니다.`,
+    masteryQuickOpen: ' 이제 빠른 작업을 할 수 있습니다.',
   },
 
   today: {
@@ -402,6 +423,12 @@ export const text = {
     questIntro:
       '기한 안에 물건을 가져다주면 장터보다 높은 보수를 현금으로 받고 평판이 오릅니다. 기한을 넘기거나 포기하면 벌금은 없지만 평판이 내려갑니다. 맡고 납품하는 데는 시간이 들지 않습니다.',
     reputation: (n: number) => `평판 ${n}`,
+    reputationTier: (name: string) => `평판 단계: ${name}`,
+    reputationPlain: '덤으로 붙는 것도, 깎이는 것도 없습니다.',
+    reputationNext: (name: string, need: number) => `'${name}'까지 평판 ${need}이 남았습니다.`,
+    reputationTop: '가장 높은 단계입니다.',
+    reputationHow: (gougePercent: number) =>
+      `평판은 의뢰를 납품하면 오르고, 의뢰를 놓치거나 포기하거나 좌판에서 장터 값보다 ${gougePercent}% 넘게 받으면 내려갑니다.`,
     questBoardTitle: '오늘 붙은 의뢰',
     questNoOffers: '오늘 남은 의뢰가 없습니다. 내일 새 의뢰가 붙습니다.',
     questOffer: (item: string, qty: number) => `${item} ${qty}개`,
@@ -450,6 +477,7 @@ export const text = {
     questsValue: (done: number, failed: number) => `완료 ${done}건 · 실패 ${failed}건`,
     questIncome: '의뢰 보수',
     reputation: '평판',
+    reputationValue: (n: number, tier: string) => `${n} (${tier})`,
   },
 
   market: {
@@ -610,7 +638,7 @@ export const text = {
     title: '좌판 흥정',
     steps: [
       '늘어놓을 물건을 고르고 시작하면 손님이 한 명씩 옵니다. 손님은 진열에서 마음에 드는 것 하나를 고릅니다.',
-      '값을 정해 부르세요: 슬라이더를 끌거나 −/+ 버튼, ←·→(1냥)·↑·↓(장터 값의 5%). 파란 눈금이 지금 장터 값입니다.',
+      '값을 정해 부르세요: 슬라이더를 끌거나 −/+ 버튼, ←·→(1냥)·↑·↓(장터 값의 5%). 파란 눈금이 지금 장터 값, 빨간 눈금부터는 바가지라 그 값에 팔면 평판이 내려갑니다.',
       '손님마다 숨은 최대 지불 의사가 있습니다. 그 아래로 부르면 바로 사고, 넘으면 얼마나 비싼지 말하고 값을 되부릅니다.',
       '되부른 값을 받거나(받기·F) 다시 부를 수 있습니다. 실랑이할수록 손님 값이 조금씩 오르지만, 인내심(●)이 다 떨어지면 떠납니다.',
       '손님 말투와 옷차림이 성격의 힌트입니다. 나들이꾼은 후하고, 어르신은 깐깐합니다. 시간 제한은 없습니다.',
@@ -627,11 +655,12 @@ export const text = {
       want: '{item} {qty}개를 보네요 · 장터 값 {market}냥',
       price: '개당 {price}냥',
       priceDetail: '장터 값의 {pct}% · 모두 {total}냥',
+      gouge: '바가지(평판↓)',
       offer: '부르기',
       accept: '{counter}냥에 받기',
       noCounter: '되부른 값 없음',
       pass: '보내기',
-      marketMark: '파란 눈금 = 장터 값',
+      marketMark: '파랑 = 장터 값 · 빨강 = 바가지',
       deal: '좋소, 개당 {price}냥에 가져가겠소.',
       slightly: '조금만 깎아 주오. {counter}냥이면 어떻소?',
       high: '비싸구먼. {counter}냥이면 사겠소.',

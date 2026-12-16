@@ -1,4 +1,5 @@
 import { termTotal } from '../../core/bank';
+import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import { jsonEqual, useGame } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -37,6 +38,7 @@ export function AssetsScreen() {
       questsFailed: s.stats['quests.failed'] ?? 0,
       questIncome: s.stats['income.quests'] ?? 0,
       reputation: s.player.reputation,
+      reputationTier: reputationTier(s, d).name,
     }),
     jsonEqual,
   );
@@ -105,7 +107,7 @@ export function AssetsScreen() {
           <dt>{t.questIncome}</dt>
           <dd>{formatMoney(v.questIncome)}</dd>
           <dt>{t.reputation}</dt>
-          <dd data-testid="stat-reputation">{v.reputation}</dd>
+          <dd data-testid="stat-reputation">{t.reputationValue(v.reputation, v.reputationTier)}</dd>
         </dl>
       </section>
     </ScreenFrame>

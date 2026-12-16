@@ -19,6 +19,7 @@ import { isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
+import { storageFree } from '../src/core/storage';
 import { createInitialState, type GameState } from '../src/core/state';
 import { expectedFishingValue, fishingResultFor, miningResultFor } from './model';
 import type { BotId, Profile } from './schema';
@@ -131,6 +132,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       .filter((job) => !isJobClosedByWeather(data, state.meta.seed, state.clock.day, job.id))
       .filter((job) => isUnlocked(state, data, job.unlock))
       .filter((job) => !job.toolSlot || state.tools.equipped[job.toolSlot])
+      // 창고가 차면 물건이 나오는 노가다는 시작할 수 없다(코어가 거부)
+      .filter((job) => !jobRules(data, job.id)?.producesItems || storageFree(state, data) > 0)
       .flatMap((job) =>
         (jobRules(data, job.id)?.sites(data) ?? [])
           .filter((s) => s.region === state.player.regionId && isUnlocked(state, data, s.unlock))

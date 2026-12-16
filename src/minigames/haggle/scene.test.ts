@@ -77,6 +77,16 @@ describe('흥정 장면', () => {
     expect(h.info().price).toBe((i0.price as number) - 1 + Math.max(1, Math.round(market * 0.05)));
   });
 
+  it('장터 값 × gouge.ratio 이상을 부르면 바가지로 표시한다', () => {
+    const h = harness();
+    const market = h.info().marketPrice as number;
+    expect(h.info().gouge).toBe(false);
+    while ((h.info().price as number) < market * h.setup.plan.gouge.ratio) h.cmd('right');
+    expect(h.info().gouge).toBe(true);
+    h.cmd('left');
+    expect(h.info().gouge).toBe((h.info().price as number) >= market * h.setup.plan.gouge.ratio);
+  });
+
   it('슬라이더를 끌면 값이 바뀌고, 범위 밖으로 나가지 않는다', () => {
     const h = harness();
     const s = L.slider;
