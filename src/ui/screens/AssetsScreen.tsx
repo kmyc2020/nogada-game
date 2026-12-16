@@ -1,3 +1,4 @@
+import { termTotal } from '../../core/bank';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import { jsonEqual, useGame } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -18,6 +19,7 @@ export function AssetsScreen() {
     (s, d) => ({
       cash: s.player.money,
       deposit: s.bank.deposit,
+      terms: termTotal(s),
       inventory: inventoryValue(s, d),
       tools: toolBookValue(s, d),
       total: netWorth(s, d),
@@ -44,6 +46,12 @@ export function AssetsScreen() {
           <dd>{formatMoney(v.cash)}</dd>
           <dt>{t.deposit}</dt>
           <dd>{formatMoney(v.deposit)}</dd>
+          {v.terms > 0 && (
+            <>
+              <dt>{t.terms}</dt>
+              <dd data-testid="assets-terms">{formatMoney(v.terms)}</dd>
+            </>
+          )}
           <dt>{t.inventory}</dt>
           <dd>{formatMoney(v.inventory)}</dd>
           <dt>{t.tools}</dt>

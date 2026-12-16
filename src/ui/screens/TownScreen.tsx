@@ -1,5 +1,14 @@
 import { useState } from 'preact/hooks';
-import { dailyInterest, depositCap, depositRoom, isBankUnlocked } from '../../core/bank';
+import {
+  capRoom,
+  dailyInterest,
+  depositCap,
+  depositRoom,
+  isBankUnlocked,
+  isTermUnlocked,
+  termInterest,
+  termMaturityDay,
+} from '../../core/bank';
 import type { GameEvent } from '../../core/events';
 import {
   conditionProgress,
@@ -22,7 +31,7 @@ const t = text.town;
 
 type Notice = { message: string; lines?: string[]; celebrate?: boolean };
 
-/** 마을: 등급 심사, 도구점, 은행(자유예금) */
+/** 마을: 등급 심사, 도구점, 은행(자유예금·정기예금) */
 export function TownScreen() {
   const { data } = useGameContext();
   const state = useGame((s) => s);
@@ -57,6 +66,7 @@ export function TownScreen() {
       <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <SupplyShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <TermCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
     </ScreenFrame>
   );
 }
@@ -503,6 +513,174 @@ function BankCard({ state, data, rejected, onNotice }: CardProps) {
           {t.withdrawButton}
         </button>
       </div>
+    </section>
+  );
+}
+
+// ── 정기예금 ───────────────────────────────────────────────
+
+const percentOf = (rate: number) => String(Math.round(rate * 1000) / 10);
+
+function TermCard({ state, data, rejected, onNotice }: CardProps) {
+  const { game } = useGameContext();
+  const term = data.bank.term;
+  const [productId, setProductId] = useState(term.products[0]?.id ?? '');
+  const [amount, setAmount] = useState(term.minAmount);
+  const [cancelling, setCancelling] = useState<number | null>(null);
+  if (!isBankUnlocked(state, data)) return null;
+  if (!isTermUnlocked(state, data)) {
+    const grade = 'grade' in term.unlock ? data.gradeById[term.unlock.grade]?.name : undefined;
+    return (
+      <section class="card stack" data-testid="term-card">
+        <h2 class="card__title">{t.termTitle}</h2>
+        <p class="muted" data-testid="term-locked">
+          {grade ? t.termLocked(grade) : t.locked}
+        </p>
+      </section>
+    );
+  }
+
+  const product = data.termProductById[productId] ?? term.products[0]!;
+  const n = Math.max(0, Math.floor(amount) || 0);
+  const day = state.clock.day;
+  const room = Math.min(capRoom(state, data), state.player.money);
+  const full = state.bank.terms.length >= term.maxAccounts;
+  const preview = { amount: n, dailyRate: product.dailyRate, days: product.days };
+
+  const open = () => {
+    const events = game.dispatch({ type: 'bank/term-open', productId: product.id, amount: n });
+    if (rejected(events)) return;
+    onNotice({
+      message: t.termOpened(
+        product.name,
+        formatMoney(n),
+        termMaturityDay({ startDay: day, days: product.days }),
+      ),
+    });
+    setAmount(term.minAmount);
+  };
+  const cancel = (termId: number) => {
+    const target = state.bank.terms.find((x) => x.id === termId);
+    const events = game.dispatch({ type: 'bank/term-cancel', termId });
+    setCancelling(null);
+    if (rejected(events) || !target) return;
+    onNotice({ message: t.termCancelled(formatMoney(target.amount)) });
+  };
+
+  return (
+    <section class="card stack" data-testid="term-card">
+      <h2 class="card__title">{t.termTitle}</h2>
+      <p class="muted">{t.termIntro}</p>
+
+      <fieldset class="choice" data-testid="term-products">
+        <legend class="field__label">{t.termPick}</legend>
+        {term.products.map((p) => (
+          <label key={p.id} class="choice__item">
+            <input
+              type="radio"
+              name="term-product"
+              checked={p.id === product.id}
+              onChange={() => setProductId(p.id)}
+              data-testid={`term-product-${p.id}`}
+            />
+            <span class="choice__text">
+              <span>
+                {p.name} · {t.termProduct(percentOf(p.dailyRate))}
+              </span>
+              <span class="choice__detail">
+                {t.termExample(
+                  formatMoney(
+                    termInterest({ amount: 10_000, dailyRate: p.dailyRate, days: p.days }),
+                  ),
+                )}
+              </span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      <label class="field" for="term-amount">
+        <span class="field__label">{t.termAmount(formatMoney(term.minAmount))}</span>
+      </label>
+      <div class="stepper">
+        <input
+          id="term-amount"
+          class="stepper__input stepper__input--wide"
+          type="number"
+          inputMode="numeric"
+          min={term.minAmount}
+          value={n}
+          data-testid="term-amount"
+          onInput={(e) => setAmount(Number(e.currentTarget.value))}
+        />
+        <button type="button" class="button" onClick={() => setAmount(room)}>
+          {t.termFill}
+        </button>
+      </div>
+      <p class="muted" data-testid="term-preview">
+        {t.termPreview(
+          termMaturityDay({ startDay: day, days: product.days }),
+          formatMoney(termInterest(preview)),
+        )}
+      </p>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          disabled={n < term.minAmount || full}
+          onClick={open}
+          data-testid="term-open"
+        >
+          {t.termOpen}
+        </button>
+      </div>
+
+      <h3 class="section-title">{t.termAccounts(state.bank.terms.length, term.maxAccounts)}</h3>
+      {state.bank.terms.length === 0 ? (
+        <p class="muted">{t.termNone}</p>
+      ) : (
+        <ul class="plain-list stack" data-testid="term-list">
+          {state.bank.terms.map((x) => {
+            const due = termMaturityDay(x);
+            const name = data.termProductById[x.productId]?.name ?? x.productId;
+            return (
+              <li key={x.id} class="stack" data-testid={`term-${x.id}`}>
+                <div class="row">
+                  <span>{t.termRow(name, formatMoney(x.amount))}</span>
+                  {cancelling !== x.id && (
+                    <button
+                      type="button"
+                      class="button"
+                      onClick={() => setCancelling(x.id)}
+                      data-testid={`term-cancel-${x.id}`}
+                    >
+                      {t.termCancel}
+                    </button>
+                  )}
+                </div>
+                <span class="muted">
+                  {t.termDue(due, Math.max(0, due - day), formatMoney(termInterest(x)))}
+                </span>
+                {cancelling === x.id && (
+                  <div class="button-row">
+                    <button
+                      type="button"
+                      class="button button--danger"
+                      onClick={() => cancel(x.id)}
+                      data-testid={`term-cancel-confirm-${x.id}`}
+                    >
+                      {t.termCancelConfirm}
+                    </button>
+                    <button type="button" class="button" onClick={() => setCancelling(null)}>
+                      {t.termCancelKeep}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

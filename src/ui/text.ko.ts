@@ -232,6 +232,8 @@ export const text = {
     earned: '번 돈',
     spent: '쓴 돈',
     interest: '예금 이자',
+    termMatured: (name: string, money: string, interest: string) =>
+      `${name} 만기: 원금 ${money}과 이자 ${interest}을 현금으로 받았습니다.`,
     net: '하루 손익',
     spoiled: '상해서 버린 물건',
     spoiledItem: (name: string, qty: number) => `${name} ${qty}개`,
@@ -363,6 +365,30 @@ export const text = {
     withdrawButton: '빼기',
     deposited: (money: string) => `${money}을 맡겼습니다.`,
     withdrew: (money: string) => `${money}을 찾았습니다.`,
+    termTitle: '나루 은행 · 정기예금',
+    termLocked: (grade: string) => `'${grade}' 등급부터 정기예금에 들 수 있습니다.`,
+    termIntro:
+      '정한 날수만큼 묶어 두면 자유예금보다 높은 이자를 만기 밤에 원금과 함께 현금으로 받습니다. 중도 해지하면 원금만 돌려받습니다. 예금 한도는 자유예금과 함께 씁니다.',
+    termProduct: (percent: string) => `하루 ${percent}%`,
+    termExample: (interest: string) => `1만 냥이면 이자 ${interest}`,
+    termPick: '상품',
+    termAmount: (min: string) => `맡길 금액(냥, 최소 ${min})`,
+    termFill: '넣을 수 있는 만큼',
+    termPreview: (day: number, interest: string) => `${day}일째 밤 만기 · 이자 ${interest}`,
+    termOpen: '가입하기',
+    termOpened: (name: string, money: string, day: number) =>
+      `${name}에 ${money}을 맡겼습니다. ${day}일째 밤에 찾습니다.`,
+    termAccounts: (n: number, max: number) => `내 정기예금 (${n}/${max})`,
+    termNone: '든 정기예금이 없습니다.',
+    termRow: (name: string, money: string) => `${name} · ${money}`,
+    termDue: (day: number, left: number, interest: string) =>
+      left === 0
+        ? `오늘 밤 만기 · 이자 ${interest}`
+        : `${day}일째 밤 만기(${left}일 남음) · 이자 ${interest}`,
+    termCancel: '해지',
+    termCancelConfirm: '이자 없이 해지',
+    termCancelKeep: '그대로 두기',
+    termCancelled: (money: string) => `${money}을 돌려받았습니다. 이자는 없습니다.`,
   },
 
   assets: {
@@ -371,6 +397,7 @@ export const text = {
       '등급 심사는 순자산을 봅니다. 재고는 지금 시세·신선도로, 도구는 산 값의 절반으로 칩니다.',
     cash: '현금',
     deposit: '예금',
+    terms: '정기예금(원금)',
     inventory: '재고 평가액',
     tools: '도구 장부가',
     total: '합계',

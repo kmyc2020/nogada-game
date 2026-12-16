@@ -5,7 +5,7 @@
 import { isJobClosedByWeather } from '../src/core/world';
 import type { GameData } from '../src/data';
 import type { Action } from '../src/core/actions';
-import { depositRoom } from '../src/core/bank';
+import { depositRoom, isTermUnlocked } from '../src/core/bank';
 import type { GameEvent } from '../src/core/events';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
@@ -295,6 +295,15 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const depositSurplus = () => {
     const amount = Math.min(state.player.money - RESERVE, depositRoom(state, data));
     if (amount > 0) act({ type: 'bank/deposit', amount });
+    // 정기예금: 자유예금의 절반을 가장 긴 상품으로 묶는다(이자 비중의 위쪽 끝을 재려고)
+    const term = data.bank.term;
+    const longest = term.products[term.products.length - 1];
+    if (!longest || !isTermUnlocked(state, data)) return;
+    if (state.bank.terms.length >= term.maxAccounts) return;
+    const lock = Math.floor(state.bank.deposit / 2);
+    if (lock < term.minAmount * 2) return;
+    act({ type: 'bank/withdraw', amount: lock });
+    act({ type: 'bank/term-open', productId: longest.id, amount: lock });
   };
 
   const minHours = Math.min(...data.jobList.map((j) => j.hours));

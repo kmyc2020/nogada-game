@@ -20,7 +20,8 @@ const PRICE_NOTE_MAX_ROWS = 4;
 export function DayReportDialog({ report, onClose }: { report: DayReport; onClose(): void }) {
   const { data } = useGameContext();
   const state = useGame((s) => s);
-  const net = report.earned - report.spent + report.interest;
+  // report.earned에는 이자가 이미 들어 있다: 번 돈 줄은 이자를 뺀 몫만 보여 준다
+  const net = report.earned - report.spent;
   const season = seasonOf(data, report.next.day);
   const prices = priceChanges(state, data);
   const spoilSoon = spoilingTomorrow(state, data);
@@ -31,7 +32,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       <h2 class="dialog__title">{t.title(report.day)}</h2>
       <dl class="kv">
         <dt>{t.earned}</dt>
-        <dd data-testid="report-earned">{formatMoney(report.earned)}</dd>
+        <dd data-testid="report-earned">{formatMoney(report.earned - report.interest)}</dd>
         <dt>{t.spent}</dt>
         <dd data-testid="report-spent">{formatMoney(report.spent)}</dd>
         <dt>{t.interest}</dt>
@@ -50,6 +51,20 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         <dt>{t.deposit}</dt>
         <dd>{formatMoney(report.deposit)}</dd>
       </dl>
+
+      {report.termsMatured.length > 0 && (
+        <ul class="plain-list notice" data-testid="report-terms">
+          {report.termsMatured.map((m, i) => (
+            <li key={i}>
+              {t.termMatured(
+                data.termProductById[m.productId]?.name ?? m.productId,
+                formatMoney(m.amount),
+                formatMoney(m.interest),
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {report.spoiled.length > 0 && (
         <p class="notice notice--warn" data-testid="report-spoiled">
