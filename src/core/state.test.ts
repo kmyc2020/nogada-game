@@ -126,7 +126,11 @@ describe('순자산', () => {
     const ratio = data.game.netWorth.inventoryRatio;
     const p = referencePrice(s, data, s.player.regionId, 'fish.mackerel');
     expect(inventoryValue(s, data)).toBe(Math.floor(p * ratio * 10 + p * 0.7 * ratio * 10));
-    expect(toolBookValue(s, data)).toBe(1200 * data.game.netWorth.toolBookValueRatio);
+    expect(toolBookValue(s, data)).toBe(
+      Math.floor(
+        data.toolById['tool.rod.fiberglass']!.price * data.game.netWorth.toolBookValueRatio,
+      ),
+    );
     expect(netWorth(s, data)).toBe(1000 + 500 + inventoryValue(s, data) + toolBookValue(s, data));
     expect(itemCount(s, 'fish.mackerel')).toBe(20);
   });

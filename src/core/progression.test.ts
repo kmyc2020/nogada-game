@@ -24,13 +24,14 @@ const withMoney = (money: number): GameState => {
 describe('도구 구매', () => {
   it('열린 도구를 사면 돈이 빠지고(오늘 쓴 돈에 들어감) 가진 도구에 더해진다', () => {
     const s0 = withMoney(2000);
+    const price = data.toolById['tool.rod.fiberglass']!.price;
     const { state, events } = reduce(s0, { type: 'tool/buy', toolId: 'tool.rod.fiberglass' }, data);
-    expect(events).toEqual([{ type: 'tool/bought', toolId: 'tool.rod.fiberglass', price: 1200 }]);
-    expect(state.player.money).toBe(800);
-    expect(state.today.spent).toBe(s0.today.spent + 1200);
+    expect(events).toEqual([{ type: 'tool/bought', toolId: 'tool.rod.fiberglass', price }]);
+    expect(state.player.money).toBe(2000 - price);
+    expect(state.today.spent).toBe(s0.today.spent + price);
     expect(state.tools.owned).toContain('tool.rod.fiberglass');
     expect(state.tools.equipped['slot.rod']).toBe('tool.rod.bamboo');
-    expect(state.stats['spent.tools']).toBe(1200);
+    expect(state.stats['spent.tools']).toBe(price);
   });
 
   it('equip이면 사자마자 장착한다', () => {
@@ -48,14 +49,20 @@ describe('도구 구매', () => {
     const s0 = withMoney(2000);
     const { state } = reduce(s0, { type: 'tool/buy', toolId: 'tool.rod.fiberglass' }, data);
     const ratio = data.game.netWorth.toolBookValueRatio;
-    expect(netWorth(state, data)).toBe(netWorth(s0, data) - 1200 + Math.floor(1200 * ratio));
+    const price = data.toolById['tool.rod.fiberglass']!.price;
+    expect(netWorth(state, data)).toBe(netWorth(s0, data) - price + Math.floor(price * ratio));
   });
 
   it.each([
     ['없는 도구', 'tool.rod.nope', 10_000, 'unknown-tool'],
     ['이미 가진 도구', 'tool.rod.bamboo', 10_000, 'already-owned'],
     ['등급이 모자란 도구', 'tool.rod.carbon', 10_000, 'locked'],
-    ['돈이 모자람', 'tool.rod.fiberglass', 1199, 'not-enough-money'],
+    [
+      '돈이 모자람',
+      'tool.rod.fiberglass',
+      data.toolById['tool.rod.fiberglass']!.price - 1,
+      'not-enough-money',
+    ],
   ] as const)('%s → 거부', (_name, toolId, money, reason) => {
     const s0 = withMoney(money);
     const r = reduce(s0, { type: 'tool/buy', toolId }, data);

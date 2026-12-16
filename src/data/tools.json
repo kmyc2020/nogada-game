@@ -18,7 +18,7 @@
       "emoji": "🎣",
       "slot": "slot.rod",
       "tier": 2,
-      "price": 1200,
+      "price": 800,
       "unlock": { "grade": "grade.g1" },
       "effects": [
         { "stat": "fishing.tensionMax", "mul": 1.2 },

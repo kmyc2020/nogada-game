@@ -26,7 +26,7 @@ test('낚싯대를 사서 장착하면 돈이 빠지고 일터에 새 낚싯대�
     shop.getByTestId('tool-tool.rod.fiberglass').getByTestId('tool-equipped'),
   ).toBeVisible();
   const s = await gameState(page);
-  expect(s.player.money).toBe(300);
+  expect(s.player.money).toBe(700);
   expect(s.tools.equipped['slot.rod']).toBe('tool.rod.fiberglass');
 
   // 예전 낚싯대로 되돌려 장착할 수 있다
