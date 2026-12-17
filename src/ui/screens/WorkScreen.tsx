@@ -57,11 +57,12 @@ import {
   miningPerf,
   type PlayPerf,
 } from '../../store/playLog';
-import { readSettings, writeSettings } from '../../store/settings';
+import { hasSeenGuide, markGuideSeen, readSettings, writeSettings } from '../../store/settings';
 import type { KeyValueStore } from '../../store/storage';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
+import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { ForecastLine, WeatherLine } from '../components/WorldNews';
 import { formatMoney } from '../format';
@@ -302,6 +303,8 @@ export function WorkScreen() {
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [summary, setSummary] = useState<RoundSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 열린 노가다 안내: 처음 시작할 때(start에 자리) 또는 '하는 법'으로 다시 보기(start 없음) */
+  const [guide, setGuide] = useState<{ jobId: string; start?: string } | null>(null);
 
   const showRejection = (events: GameEvent[]) => {
     const rejected = events.find((e) => e.type === 'action/rejected');
@@ -387,6 +390,15 @@ export function WorkScreen() {
 
   const start = (jobId: string, siteId: string | null) => {
     if (!siteId) return;
+    // 처음 하는 노가다는 시작 전에 안내를 띄운다(M2-15)
+    if (guidesOnStart() && !hasSeenGuide(store, jobId)) {
+      setGuide({ jobId, start: siteId });
+      return;
+    }
+    begin(jobId, siteId);
+  };
+
+  const begin = (jobId: string, siteId: string) => {
     // 흥정은 고른 진열을 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같은 진열)
     if (jobId === haggle.id) writeSettings(store, { haggleDisplay: display });
     if (jobId === fishing.id) writeSettings(store, { fishingBait: bait });
@@ -674,7 +686,7 @@ export function WorkScreen() {
             }
             onQuick={() => quick(fishing.id, zone)}
           />
-          <HowTo steps={tf.steps} />
+          <HowTo testId="fishing-guide" onOpen={() => setGuide({ jobId: fishing.id })} />
         </section>
       )}
 
@@ -727,7 +739,7 @@ export function WorkScreen() {
             disabled={!free || layer === null || v.hoursLeft < mining.round.hours || v.storageFull}
             onQuick={() => quick(mining.id, layer)}
           />
-          <HowTo steps={tm.steps} />
+          <HowTo testId="mining-guide" onOpen={() => setGuide({ jobId: mining.id })} />
         </section>
       )}
 
@@ -766,7 +778,7 @@ export function WorkScreen() {
             disabled={!free || errand === null || v.hoursLeft < carry.round.hours}
             onQuick={() => quick(carry.id, errand)}
           />
-          <HowTo steps={tc.steps} />
+          <HowTo testId="carry-guide" onOpen={() => setGuide({ jobId: carry.id })} />
         </section>
       )}
 
@@ -807,7 +819,7 @@ export function WorkScreen() {
             </button>
           </div>
           <MasteryPanel jobId={haggle.id} siteId={stall} hours={haggle.round.hours} />
-          <HowTo steps={th.steps} />
+          <HowTo testId="haggle-guide" onOpen={() => setGuide({ jobId: haggle.id })} />
         </section>
       )}
 
@@ -849,6 +861,24 @@ export function WorkScreen() {
           help={coarsePointer() ? th.helpTouch : th.helpPointer}
           labels={th.labels}
           onFinish={finishHaggle(playing.setup)}
+        />
+      )}
+      {guide && (
+        <JobGuideDialog
+          jobId={guide.jobId}
+          emoji={data.jobById[guide.jobId]?.emoji ?? ''}
+          onClose={() => {
+            if (guide.start !== undefined) markGuideSeen(store, guide.jobId);
+            setGuide(null);
+          }}
+          {...(guide.start !== undefined && {
+            onStart: () => {
+              const { jobId, start: siteId } = guide;
+              markGuideSeen(store, jobId);
+              setGuide(null);
+              if (siteId !== undefined) begin(jobId, siteId);
+            },
+          })}
         />
       )}
     </ScreenFrame>
@@ -1037,16 +1067,14 @@ function SitePicker(props: {
   );
 }
 
-function HowTo({ steps }: { steps: readonly string[] }) {
+/** 노가다 카드의 '하는 법': 시작 전 안내 창을 다시 연다 */
+function HowTo({ testId, onOpen }: { testId: string; onOpen(): void }) {
   return (
-    <details class="howto">
-      <summary>{t.howTo}</summary>
-      <ol>
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-    </details>
+    <div class="button-row">
+      <button type="button" class="button" onClick={onOpen} data-testid={testId}>
+        {t.howTo}
+      </button>
+    </div>
   );
 }
 

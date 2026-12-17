@@ -9,6 +9,8 @@ export interface Settings {
   haggleDisplay?: HaggleLotKey[];
   /** 낚시에서 마지막으로 고른 미끼(소모품 물건 ID, null = 미끼 없이) */
   fishingBait?: string | null;
+  /** 시작 전 안내를 이미 본 노가다 ID(M2-15) */
+  seenGuides?: string[];
 }
 
 const isLotKey = (x: unknown): x is HaggleLotKey =>
@@ -22,7 +24,7 @@ export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const { lastExportAt, haggleDisplay, fishingBait } = raw as Record<string, unknown>;
+    const { lastExportAt, haggleDisplay, fishingBait, seenGuides } = raw as Record<string, unknown>;
     const out: Settings = {};
     if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
       out.lastExportAt = lastExportAt;
@@ -33,6 +35,8 @@ export function readSettings(store: KeyValueStore): Settings {
         quality,
       }));
     if (fishingBait === null || typeof fishingBait === 'string') out.fishingBait = fishingBait;
+    if (Array.isArray(seenGuides) && seenGuides.every((x) => typeof x === 'string'))
+      out.seenGuides = [...seenGuides];
     return out;
   } catch {
     return {};
@@ -47,4 +51,15 @@ export function writeSettings(store: KeyValueStore, patch: Partial<Settings>): S
     // 설정 저장 실패는 무시한다
   }
   return next;
+}
+
+/** 노가다 시작 전 안내를 이미 봤는지 */
+export function hasSeenGuide(store: KeyValueStore, jobId: string): boolean {
+  return readSettings(store).seenGuides?.includes(jobId) ?? false;
+}
+
+/** 노가다 시작 전 안내를 본 것으로 남긴다 */
+export function markGuideSeen(store: KeyValueStore, jobId: string): void {
+  const seen = readSettings(store).seenGuides ?? [];
+  if (!seen.includes(jobId)) writeSettings(store, { seenGuides: [...seen, jobId] });
 }

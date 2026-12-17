@@ -918,3 +918,45 @@ a.button {
   font-size: 0.9375rem;
   color: var(--color-muted);
 }
+
+/* ── 노가다 시작 전 안내(M2-15) ─────────────────────── */
+.guide__part {
+  display: grid;
+  gap: 4px;
+}
+
+.guide__head {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
+}
+
+.guide__part p {
+  margin: 0;
+}
+
+.guide__list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+}
+
+.guide__controls {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space);
+}
+
+.guide__controls dt {
+  font-weight: 700;
+}
+
+.guide__controls dd {
+  margin: 0;
+}
+
+.guide__tip {
+  margin: 0;
+}

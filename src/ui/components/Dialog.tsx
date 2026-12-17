@@ -20,7 +20,8 @@ export function Dialog(props: {
     const target =
       panel?.querySelector<HTMLElement>('[data-autofocus]') ??
       panel?.querySelector<HTMLElement>('button');
-    target?.focus();
+    // 창 위쪽(제목)부터 보이게 초점을 옮겨도 스크롤하지 않는다
+    target?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
