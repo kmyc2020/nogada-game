@@ -5,6 +5,7 @@
  * 미니게임은 계획을 플레이해 성과만 돌려주고, 코어는 성과를 계획과 대조해 불가능한 결과를 거부한다.
  * 이 파일은 미니게임과 시뮬레이터도 쓰는 순수 함수만 담는다.
  */
+import { seasonCatchMultiplier } from '../calendar';
 import type { FishingBait, FishingConfig, GameData } from '../../data';
 import { computeStats, statValue } from '../progression';
 import { deriveRng } from '../rng';
@@ -179,7 +180,9 @@ export function makeFishingPlan(
     safeHigh: rod.tensionMax * config.params.safeTensionRatio[1],
     catches: zone.catches.map((c) => {
       const item = data.itemById[c.item];
-      const mul = baitMultiplier(data, bait, c.item, c.power);
+      // 미끼 배율 × 제철 배율(M3-01, 판을 시작한 날의 계절)
+      const mul =
+        baitMultiplier(data, bait, c.item, c.power) * seasonCatchMultiplier(data, day, c.item);
       return {
         itemId: c.item,
         name: item?.name ?? c.item,

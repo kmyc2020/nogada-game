@@ -912,6 +912,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(FILE_NAMES.world, 'weather.seasons', `없는 계절입니다: ${id}`);
   }
   const worldCategories = new Set(Object.keys(market.categories));
+  game.calendar.seasons.forEach((season, i) => {
+    season.prices.forEach((p, j) => {
+      const path = `calendar.seasons[${i}].prices[${j}]`;
+      if ('item' in p) {
+        if (!itemById[p.item]) push(FILE_NAMES.game, path, `없는 물건입니다: ${p.item}`);
+      } else if (!worldCategories.has(p.category)) {
+        push(FILE_NAMES.game, path, `없는 시장 분류입니다: ${p.category}`);
+      }
+    });
+    season.catches.forEach((c, j) => {
+      const path = `calendar.seasons[${i}].catches[${j}]`;
+      if (!itemById[c.item]) push(FILE_NAMES.game, path, `없는 물건입니다: ${c.item}`);
+    });
+  });
   world.events.kinds.forEach((ev, i) => {
     ev.prices.forEach((p, j) => {
       const path = `events.kinds[${i}].prices[${j}]`;

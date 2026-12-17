@@ -8,7 +8,7 @@
  *   회복      정산 때 Q ← Q·(1 − ρ)
  */
 import type { GameData } from '../data';
-import { isMarketDay } from './calendar';
+import { isMarketDay, seasonPriceMultiplier } from './calendar';
 import { createRng } from './rng';
 import type { GameState, MarketCell } from './state';
 import type { SettleStep } from './time';
@@ -76,6 +76,7 @@ export function priceOn(
   return (
     regionalBasePrice(data, regionId, itemId) *
     marketDay *
+    seasonPriceMultiplier(data, day, itemId) *
     eventPriceMultiplier(data, seed, day, itemId) *
     priceFactor(data, x)
   );

@@ -63,7 +63,31 @@ export const gameSchema = z.strictObject({
     dayStartHour: z.number().int().min(0).max(23),
     dayEndHour: z.number().int().min(1).max(24),
     seasonLength: z.number().int().positive(),
-    seasons: z.array(z.strictObject({ id: contentId, name, emoji, note })).min(1),
+    seasons: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          /** 플레이어에게 보이는 계절 설명(M3-01): 무엇이 잘 잡히고 무엇이 비싸지는지 */
+          desc: z.string().min(1).max(200),
+          /** 계절 시세 배율: 시장 분류 또는 물건 하나(겹치면 곱한다) */
+          prices: z
+            .array(
+              z.union([
+                z.strictObject({ category: z.string(), mul: z.number().positive() }),
+                z.strictObject({ item: contentId, mul: z.number().positive() }),
+              ]),
+            )
+            .default([]),
+          /** 제철 어종: 낚시 가중치 배율 */
+          catches: z
+            .array(z.strictObject({ item: contentId, mul: z.number().positive() }))
+            .default([]),
+          note,
+        }),
+      )
+      .min(1),
   }),
   start: z.strictObject({
     money,

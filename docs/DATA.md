@@ -82,7 +82,7 @@
 |---|---|
 | `calendar.dayStartHour` / `dayEndHour` | 하루 활동 시간(08~20 → 12시간) |
 | `calendar.seasonLength` | 계절 하나의 일수 |
-| `calendar.seasons[]` | `{ id, name, emoji }` 순서대로 돈다 |
+| `calendar.seasons[]` | `{ id, name, emoji, desc, prices[], catches[] }` 순서대로 돈다(M3-01). `desc`는 플레이어에게 보이는 계절 설명(필수). `prices[]`는 계절 시세 배율 `{ category, mul }`·`{ item, mul }`(겹치면 곱함, 시세 공식의 S). `catches[]`는 제철 어종 `{ item, mul }` — 그 계절에 시작한 낚시 판의 어종 가중치에 곱한다 |
 | `start.money` | 시작 현금 |
 | `start.gradeId` | 시작 등급(첫 등급이어야 함) |
 | `start.regionId` | 시작 지역 |

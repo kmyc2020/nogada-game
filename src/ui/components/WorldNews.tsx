@@ -1,9 +1,33 @@
 import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
+import { dayInSeason, daysUntilNextSeason, seasonIndex, seasonOf } from '../../core/calendar';
 import type { GameData } from '../../data';
 import { text } from '../text.ko';
 
 const t = text.world;
 const percent = (x: number) => Math.round(x * 100);
+
+/** 오늘 계절·다음 계절까지 남은 날과 계절 설명(M3-01) */
+export function SeasonLine({ data, day }: { data: GameData; day: number }) {
+  const season = seasonOf(data, day);
+  const seasons = data.game.calendar.seasons;
+  const next = seasons[(seasonIndex(data, day) + 1) % seasons.length]!;
+  return (
+    <p data-testid="season-today" data-season={season.id}>
+      <strong>
+        {t.seasonLabel}:{' '}
+        {t.season(
+          season.emoji,
+          season.name,
+          dayInSeason(data, day),
+          next.name,
+          daysUntilNextSeason(data, day),
+        )}
+      </strong>
+      <br />
+      <span class="muted">{season.desc}</span>
+    </p>
+  );
+}
 
 /** 오늘 날씨와 그 효과 설명 */
 export function WeatherLine({ data, seed, day }: { data: GameData; seed: string; day: number }) {

@@ -97,6 +97,11 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           dayInSeason(data, report.next.day),
         )}
       </p>
+      {report.next.day > 1 && dayInSeason(data, report.next.day) === 1 && (
+        <p class="notice" data-testid="report-season">
+          <strong>{text.world.seasonStarts(season.emoji, season.name)}</strong> {season.desc}
+        </p>
+      )}
       <p class={report.next.isMarketDay ? 'accent' : 'muted'}>
         {report.next.isMarketDay
           ? t.marketDay

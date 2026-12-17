@@ -1,3 +1,4 @@
+import { seasonPriceMultiplier } from '../../core/calendar';
 import { useState } from 'preact/hooks';
 import { daysUntilMarketDay, isMarketDay } from '../../core/calendar';
 import {
@@ -16,7 +17,7 @@ import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
-import { NewsList } from '../components/WorldNews';
+import { NewsList, SeasonLine } from '../components/WorldNews';
 import { ScreenFrame } from './Screens';
 
 const t = text.market;
@@ -59,6 +60,7 @@ export function MarketScreen() {
       <section class="card stack" data-testid="market-news">
         <h2 class="card__title">{text.world.newsTitle}</h2>
         <p class="muted">{text.world.newsHelp}</p>
+        <SeasonLine data={data} day={day} />
         <NewsList data={data} seed={state.meta.seed} day={day} />
       </section>
 
@@ -456,7 +458,8 @@ function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
       const today = history[history.length - 1] ?? 0;
       const yesterday = history.length > 1 ? history[history.length - 2]! : null;
       const flooded = 1 - Math.exp(-cell.pressure / marketDepth(data, item.id, day));
-      return { item, history, today, yesterday, flooded };
+      const seasonal = Math.round((seasonPriceMultiplier(data, day, item.id) - 1) * 100);
+      return { item, history, today, yesterday, flooded, seasonal };
     });
   return (
     <section class="card stack" data-testid="price-board">
@@ -472,7 +475,7 @@ function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ item, history, today, yesterday, flooded }) => {
+          {rows.map(({ item, history, today, yesterday, flooded, seasonal }) => {
             const change = yesterday ? (today - yesterday) / yesterday : null;
             return (
               <tr key={item.id} data-testid={`price-${item.id}`}>
@@ -480,6 +483,11 @@ function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
                   {item.emoji} {item.name}
                   {flooded >= 0.05 && (
                     <span class="prices__flooded">{t.flooded(percent(flooded))}</span>
+                  )}
+                  {seasonal !== 0 && (
+                    <span class="prices__flooded" data-testid="price-seasonal">
+                      {t.seasonal(seasonal)}
+                    </span>
                   )}
                   {flooded <= -0.05 && (
                     <span class="prices__flooded">{t.boughtUp(percent(-flooded))}</span>

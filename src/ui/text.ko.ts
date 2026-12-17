@@ -247,6 +247,11 @@ export const text = {
   },
 
   world: {
+    seasonLabel: '계절',
+    season: (emoji: string, name: string, dayIn: number, next: string, left: number) =>
+      `${emoji} ${name} ${dayIn}일째 · ${next}까지 ${left}일`,
+    seasonCatches: (names: string) => `제철 고기: ${names} (잘 잡힙니다)`,
+    seasonStarts: (emoji: string, name: string) => `내일부터 ${emoji} ${name}입니다.`,
     weatherLabel: '오늘 날씨',
     weather: (emoji: string, name: string) => `${emoji} ${name}`,
     forecastLabel: '내일 예보',
@@ -530,6 +535,8 @@ export const text = {
     colTrend: '7일',
     trendLabel: (values: string) => `최근 시세: ${values}`,
     flooded: (percent: number) => `많이 풀림 −${percent}%`,
+    seasonal: (percent: number) =>
+      percent > 0 ? `계절 값 +${percent}%` : `계절 값 −${Math.abs(percent)}%`,
     boughtUp: (percent: number) => `많이 사 감 +${percent}%`,
     storage: (used: number, cap: number) => `창고 ${used} / ${cap}칸`,
     storageFull: '창고가 가득 찼습니다. 물건을 팔거나 마을 도구점에서 창고를 늘리세요.',

@@ -7,22 +7,89 @@
       {
         "id": "season.spring",
         "name": "봄",
-        "emoji": "🌸"
+        "emoji": "🌸",
+        "desc": "볼락·조피볼락이 제철이라 잘 잡힙니다. 시세는 평소대로입니다.",
+        "prices": [],
+        "catches": [
+          {
+            "item": "fish.rockfish",
+            "mul": 1.5
+          },
+          {
+            "item": "fish.black_rockfish",
+            "mul": 1.5
+          }
+        ]
       },
       {
         "id": "season.summer",
         "name": "여름",
-        "emoji": "☀️"
+        "emoji": "☀️",
+        "desc": "전갱이·고등어가 떼로 몰려 잘 잡힙니다. 생선이 흔하고 빨리 상해 생선값이 조금 내립니다.",
+        "prices": [
+          {
+            "category": "fish",
+            "mul": 0.9
+          }
+        ],
+        "catches": [
+          {
+            "item": "fish.horse_mackerel",
+            "mul": 1.4
+          },
+          {
+            "item": "fish.mackerel",
+            "mul": 1.4
+          }
+        ]
       },
       {
         "id": "season.autumn",
         "name": "가을",
-        "emoji": "🍂"
+        "emoji": "🍂",
+        "desc": "농어·감성돔이 살이 올라 잘 잡히고, 겨울 준비로 생선값이 조금 오릅니다.",
+        "prices": [
+          {
+            "category": "fish",
+            "mul": 1.1
+          }
+        ],
+        "catches": [
+          {
+            "item": "fish.sea_bass",
+            "mul": 1.5
+          },
+          {
+            "item": "fish.black_porgy",
+            "mul": 1.4
+          }
+        ]
       },
       {
         "id": "season.winter",
         "name": "겨울",
-        "emoji": "❄️"
+        "emoji": "❄️",
+        "desc": "참돔이 제철이고 망둥이는 드뭅니다. 잡히는 생선이 적어 생선값이 오르고, 땔감용 석탄은 값이 크게 뜁니다.",
+        "prices": [
+          {
+            "category": "fish",
+            "mul": 1.15
+          },
+          {
+            "item": "ore.coal",
+            "mul": 1.4
+          }
+        ],
+        "catches": [
+          {
+            "item": "fish.red_seabream",
+            "mul": 1.5
+          },
+          {
+            "item": "fish.goby",
+            "mul": 0.5
+          }
+        ]
       }
     ]
   },

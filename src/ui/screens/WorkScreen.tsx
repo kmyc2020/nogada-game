@@ -1,3 +1,4 @@
+import { seasonOf } from '../../core/calendar';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { canDeliver, deliverableQuests } from '../../core/quests';
 import type { GameEvent } from '../../core/events';
@@ -64,7 +65,7 @@ import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
 import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
-import { ForecastLine, WeatherLine } from '../components/WorldNews';
+import { ForecastLine, SeasonLine, WeatherLine } from '../components/WorldNews';
 import { formatMoney } from '../format';
 import { hrefOf } from '../router';
 import { useOverlays } from '../uiContext';
@@ -198,6 +199,10 @@ export function WorkScreen() {
     return {
       hoursLeft: hoursLeft(s, d),
       active: s.jobs.active,
+      seasonCatches: seasonOf(d, s.clock.day)
+        .catches.filter((c) => c.mul > 1)
+        .map((c) => `${d.itemById[c.item]?.emoji ?? ''}${d.itemById[c.item]?.name ?? c.item}`)
+        .join('·'),
       rod: rodId ? (d.toolById[rodId]?.name ?? rodId) : null,
       fishingOpen: isUnlocked(s, d, d.jobs.fishing.unlock),
       miningOpen: isUnlocked(s, d, d.jobs.mining.unlock),
@@ -590,6 +595,11 @@ export function WorkScreen() {
             {fishing.emoji} {tf.title}
           </h2>
           <p class="muted">{t.roundInfo(v.fishingCasts, fishing.round.hours)}</p>
+          {v.seasonCatches && (
+            <p class="muted" data-testid="fishing-season">
+              {text.world.seasonCatches(v.seasonCatches)}
+            </p>
+          )}
           {v.fishingClosed && (
             <p class="notice notice--warn" data-testid="fishing-closed">
               {text.world.closedNotice(v.fishingClosed)}
@@ -1158,6 +1168,7 @@ function TodayCard({ onSlept }: { onSlept(): void }) {
         </div>
         <progress class="progress" max={total} value={v.hoursLeft} aria-label={tt.hours} />
       </div>
+      <SeasonLine data={data} day={v.day} />
       <WeatherLine data={data} seed={v.seed} day={v.day} />
       <ForecastLine data={data} seed={v.seed} day={v.day} />
       <dl class="kv">
