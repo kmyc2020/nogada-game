@@ -55,11 +55,11 @@ function playByMouse(h: ReturnType<typeof harness>, p: CarryPlan) {
     prevOff = v.off;
     history.push({ off: v.off, vel });
     const seen = history[Math.max(0, history.length - 1 - 18)]!;
-    // 받침을 옮길 양(rad) → 마우스 거리(px)
-    const want = seen.off * 1.8 + seen.vel * 0.3;
+    // 기운 반대쪽으로 미는 양(rad) → 마우스 거리(px)
+    const want = -(seen.off * 1.8 + seen.vel * 0.3);
     const maxStep = (1.5 * STEP) / 1000;
-    const delta = Math.max(-maxStep, Math.min(maxStep, want));
-    h.step({ moveDx: delta / p.physics.pointerSensitivity });
+    const push = Math.max(-maxStep, Math.min(maxStep, want));
+    h.step({ moveDx: push / p.physics.pointerSensitivity });
   }
 }
 
@@ -74,23 +74,32 @@ describe('짐 나르기 장면', () => {
     expect(h.view().t).toBeGreaterThan(0);
   });
 
-  it('방향키로도 출발하고, 키를 누르는 동안 받침이 그쪽으로 옮겨진다', () => {
+  it('방향키로도 출발하고, → 키를 누르는 동안 짐이 오른쪽으로 밀린다(받침은 반대로)', () => {
     const h = harness();
     h.step({ axis: 1 });
     expect(h.view().phase).toBe('walking');
     const before = h.view().support as number;
     for (let k = 0; k < 30; k++) h.step({ axis: 1 });
     const moved = (h.view().support as number) - before;
-    expect(moved).toBeCloseTo((plan.physics.keySpeed * 30 * STEP) / 1000, 5);
+    expect(moved).toBeCloseTo(-(plan.physics.keySpeed * 30 * STEP) / 1000, 5);
   });
 
-  it('마우스·끌기 이동(moveDx)이 감도만큼 받침을 옮긴다', () => {
+  it('미는 쪽으로 짐이 기운다: 오른쪽으로 기운 짐은 ←로 밀면 바로 선다', () => {
+    const h = harness();
+    h.start();
+    const before = h.view().off;
+    h.step({ moveDx: -10 });
+    // 받침이 오른쪽으로 옮겨진 만큼 짐과 받침의 기울기 차(off)가 왼쪽으로 줄어든다
+    expect(h.view().off - before).toBeLessThan(-9 * plan.physics.pointerSensitivity);
+  });
+
+  it('마우스·끌기 이동(moveDx)이 감도만큼 받침을 반대로 옮긴다', () => {
     const h = harness();
     h.start();
     const before = h.view().support as number;
     h.step({ moveDx: 10 });
     expect((h.view().support as number) - before).toBeCloseTo(
-      10 * plan.physics.pointerSensitivity,
+      -10 * plan.physics.pointerSensitivity,
       6,
     );
   });
@@ -139,8 +148,8 @@ describe('짐 나르기 장면', () => {
     h.start();
     let warned = false;
     while ((h.view().t as number) < bump.atMs && !h.result()) {
-      // 넘어지지 않게 받침을 짐 밑에 바로 붙인다(경고만 본다)
-      h.step({ moveDx: (h.view().off as number) / plan.physics.pointerSensitivity });
+      // 넘어지지 않게 기운 만큼 바로 반대로 민다(경고만 본다)
+      h.step({ moveDx: -(h.view().off as number) / plan.physics.pointerSensitivity });
       if (h.view().message === (bump.dir > 0 ? 'bumpRight' : 'bumpLeft')) warned = true;
     }
     expect(warned).toBe(true);

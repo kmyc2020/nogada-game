@@ -26,7 +26,7 @@ async function startCarry(page: Page) {
 }
 
 /**
- * 받치는 사람 흉내: 짐이 기운 만큼 받침을 옮긴다.
+ * 받치는 사람 흉내: 짐이 기운 만큼 반대쪽으로 민다(M2-13).
  * move(dxPx)로 실제 포인터를 움직이고, 길 끝에 닿을 때까지 되풀이한다.
  */
 async function balanceUntilDone(
@@ -42,8 +42,8 @@ async function balanceUntilDone(
       await page.waitForTimeout(30);
       continue;
     }
-    // 기운 만큼 받침을 옮긴다(rad → 논리 px → 화면 px)
-    const px = (v.off / plan.physics.pointerSensitivity) * scale;
+    // 기운 만큼 반대쪽으로 민다(rad → 논리 px → 화면 px)
+    const px = (-v.off / plan.physics.pointerSensitivity) * scale;
     await move(Math.max(-30, Math.min(30, px)));
   }
 }
@@ -60,7 +60,7 @@ async function expectPaid(page: Page, before: { player: { money: number } }) {
   expect(s.player.money - before.player.money).toBe(s.stats['earned.job.carry']);
 }
 
-test('마우스: 클릭으로 출발하고 마우스를 좌우로 움직여 받친다 → 품삯을 받는다', async ({
+test('마우스: 클릭으로 출발하고 마우스를 기운 반대쪽으로 움직여 민다 → 품삯을 받는다', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'desktop', '마우스는 desktop');
@@ -86,21 +86,24 @@ test('마우스: 클릭으로 출발하고 마우스를 좌우로 움직여 받�
   await expectPaid(page, before);
 });
 
-test('키보드: Space로 출발, ←·→로 받치고, 중간에 끝내면 품삯이 없다', async ({ page }, info) => {
+test('키보드: Space로 출발, ←·→로 그쪽으로 밀고, 중간에 끝내면 품삯이 없다', async ({
+  page,
+}, info) => {
   test.skip(info.project.name !== 'desktop', '키보드는 desktop');
   const { before } = await startCarry(page);
   await page.keyboard.press(' ');
   await expect.poll(async () => (await inspect(page))?.phase).toBe('walking');
+  // → 를 누르면 짐을 오른쪽으로 민다 = 받침은 왼쪽으로(물리 내부 값)
   const s0 = (await inspect(page))!.support;
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(250);
   await page.keyboard.up('ArrowRight');
-  await expect.poll(async () => (await inspect(page))!.support).toBeGreaterThan(s0 + 0.05);
+  await expect.poll(async () => (await inspect(page))!.support).toBeLessThan(s0 - 0.05);
   const s1 = (await inspect(page))!.support;
   await page.keyboard.down('ArrowLeft');
   await page.waitForTimeout(250);
   await page.keyboard.up('ArrowLeft');
-  await expect.poll(async () => (await inspect(page))!.support).toBeLessThan(s1 - 0.05);
+  await expect.poll(async () => (await inspect(page))!.support).toBeGreaterThan(s1 + 0.05);
   // Esc → 일시정지 → 지금 끝내기
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '지금 끝내기' }).click();
@@ -111,7 +114,7 @@ test('키보드: Space로 출발, ←·→로 받치고, 중간에 끝내면 품
   expect(s.clock.hour).toBe(before.clock.hour + 1);
 });
 
-test('터치: 화면을 누르면 출발하고, 아무 곳에서 좌우로 끌어 받친다 → 품삯을 받는다', async ({
+test('터치: 화면을 누르면 출발하고, 아무 곳에서 기운 반대쪽으로 끌어 민다 → 품삯을 받는다', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'desktop', '터치는 mobile·small');

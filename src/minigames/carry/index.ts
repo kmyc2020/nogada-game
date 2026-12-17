@@ -92,7 +92,10 @@ export function createCarryScene(
       phase = 'walking';
     }
     if (phase === 'walking') {
-      const delta = input.moveDx * ph.pointerSensitivity + (input.axis * ph.keySpeed * dtMs) / 1000;
+      // 플레이어는 짐을 미는 쪽을 입력한다(M2-13): 오른쪽으로 기울면 왼쪽(←·왼쪽으로 끌기)으로 밀어 세운다.
+      // 물리에서는 받침이 미는 쪽의 반대로 옮겨지는 것과 같다(짐과 받침의 상대 기울기만 판정).
+      const push = input.moveDx * ph.pointerSensitivity + (input.axis * ph.keySpeed * dtMs) / 1000;
+      const delta = -push;
       const before = body.boxes;
       const prevOff = off();
       body = stepCarry(plan, body, dtMs, delta);
@@ -116,7 +119,8 @@ export function createCarryScene(
 
   // ── 그리기 ──────────────────────────────────────────────
 
-  const porterX = () => PORTER_X + Math.max(-40, Math.min(40, (body.support - supportAvg) * 90));
+  /** 짐꾼은 미는 쪽으로 몸을 조금 옮긴다(받침의 반대 방향) */
+  const porterX = () => PORTER_X - Math.max(-40, Math.min(40, (body.support - supportAvg) * 90));
   const boxSize = () => {
     const h = Math.min(46, Math.floor(236 / Math.max(plan.boxes, 1)));
     return { w: Math.min(84, Math.round(h * 1.6)), h };
