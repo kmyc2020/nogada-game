@@ -41,7 +41,8 @@ export type RejectReason =
   | 'out-of-season'
   | 'no-free-plot'
   | 'nothing-to-harvest'
-  | 'nothing-to-tend';
+  | 'nothing-to-tend'
+  | 'no-facility';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }

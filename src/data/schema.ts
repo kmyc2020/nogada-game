@@ -778,6 +778,49 @@ export const farmcareSchema = z.strictObject({
 });
 export type FarmcareConfig = z.infer<typeof farmcareSchema>;
 
+// ── jobs/workshop.json: 공방 (M3-04) ───────────────────────
+export const workshopSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  round: z.strictObject({
+    hours: z.number().int().positive(),
+  }),
+  /** 공방 설비: 도구 칸 하나와, 그 칸 도구가 정하는 묶음 수 능력치 */
+  facilities: z
+    .array(
+      z.strictObject({
+        slot: contentId,
+        batchStat: z.string().min(1),
+      }),
+    )
+    .min(1),
+  /** 레시피: 재료 → 제품. 한 판에 (설비 묶음 수)만큼 되풀이한다 */
+  recipes: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        /** 쓰는 설비(도구 칸 ID) */
+        facility: contentId,
+        region: contentId,
+        unlock: conditionSchema,
+        inputs: z
+          .array(z.strictObject({ item: contentId, qty: z.number().int().positive() }))
+          .min(1),
+        output: z.strictObject({ item: contentId, qty: z.number().int().positive() }),
+        /** 플레이어에게 보이는 설명 */
+        desc: z.string().min(1).max(200),
+        deprecated: z.boolean().optional(),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type WorkshopConfig = z.infer<typeof workshopSchema>;
+export type RecipeDef = WorkshopConfig['recipes'][number];
+
 // ── world.json: 날씨·사건·소문 (M2-05) ────────────────────
 export const worldSchema = z.strictObject({
   /** 새 게임 처음 며칠: 정한 날씨로 고정하고 사건을 일으키지 않는다(처음 배우는 동안 흔들리지 않게) */
@@ -878,6 +921,7 @@ export interface RawGameData {
     carry: unknown;
     haggle: unknown;
     farmcare: unknown;
+    workshop: unknown;
   };
 }
 

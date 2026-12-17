@@ -56,6 +56,12 @@
       "meanReversion": 0.3,
       "depthMultiplier": 1.2,
       "note": "밭에서 거둔 작물. 계절마다 나는 것이 다르다"
+    },
+    "craft": {
+      "name": "가공품",
+      "volatility": 0.05,
+      "meanReversion": 0.25,
+      "depthMultiplier": 1
     }
   },
   "freshness": {
@@ -80,6 +86,10 @@
     {
       "name": "특상품",
       "mul": 1.6
+    },
+    {
+      "name": "명품",
+      "mul": 1.8
     }
   ]
 }

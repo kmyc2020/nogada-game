@@ -37,6 +37,7 @@ const reject: Record<RejectReason, string> = {
   'no-free-plot': '빈 밭 칸이 모자랍니다.',
   'nothing-to-harvest': '아직 거둘 작물이 없습니다.',
   'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
+  'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
 };
 
 export const text = {
@@ -735,6 +736,28 @@ export const text = {
     },
   },
 
+  workshop: {
+    title: '공방 작업',
+    /** 시작 전 안내(M2-15): 목표 한 줄·핵심 몇 줄·팁 */
+    guide: {
+      goal: '레시피의 차례마다 눈금을 목표 구간에 맞춰 좋은 품질의 가공품을 만듭니다. 시간 제한은 없습니다.',
+      points: [
+        '차례마다 손질 3가지 중 하나를 고르면 눈금이 정해진 만큼 움직입니다.',
+        '손질 뒤에는 바람·식음처럼 저절로 변하는 양이 더해집니다. 판 위에 차례마다 미리 보입니다.',
+        '차례마다 눈금이 목표 구간 안에 들수록 품질이 오릅니다(보통·상품·특상품·명품).',
+      ],
+      tip: '두세 차례 앞을 보고 고르세요. 건어물·김치·오이지는 상하지 않아 시세가 좋을 때 팔 수 있습니다.',
+    },
+    steps: [
+      '마을 도구점에서 설비(건조대·부엌)를 사면 공방 작업을 할 수 있습니다. 좋은 설비일수록 한 판에 여러 묶음을 만듭니다.',
+      '레시피를 고르고 재료를 갖추면 시작합니다. 상한 재료는 쓰지 않습니다.',
+      '차례마다 손질 3가지 중 하나를 고릅니다. 눈금이 정해진 만큼 움직이고, 그 차례의 저절로 변하는 양이 더해집니다.',
+      '눈금이 그 차례의 목표 구간 안이면 만점, 벗어난 만큼 점수가 깎입니다. 모든 차례의 평균이 품질을 정합니다.',
+    ],
+    helpPointer: '클릭 또는 1·2·3(←·↓·→): 손질 고르기 · Esc: 일시정지',
+    helpTouch: '손질 버튼 누르기',
+  },
+
   carry: {
     title: '짐 나르기',
     /** 시작 전 안내(M2-15): 목표 한 줄·핵심 몇 줄·팁 */
@@ -961,6 +984,7 @@ export const jobTexts: Readonly<Record<string, JobText>> = {
   'job.carry': text.carry,
   'job.haggle': text.haggle,
   'job.farmcare': text.farmcare,
+  'job.workshop': text.workshop,
 };
 
 export interface JobText {

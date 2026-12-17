@@ -239,5 +239,87 @@
     "perish": "produce",
     "volume": 1,
     "tags": ["farm"]
+  },
+  {
+    "id": "craft.dried_mackerel",
+    "name": "말린 고등어",
+    "emoji": "🐟",
+    "color": "#8a6a3a",
+    "category": "craft",
+    "basePrice": 82,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.dried_rockfish",
+    "name": "우럭 건어",
+    "emoji": "🐟",
+    "color": "#6b5a4a",
+    "category": "craft",
+    "basePrice": 290,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.dried_goby",
+    "name": "망둥어 포",
+    "emoji": "🐟",
+    "color": "#a08a5a",
+    "category": "craft",
+    "basePrice": 65,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.dried_radish",
+    "name": "무말랭이",
+    "emoji": "🥕",
+    "color": "#e8d9b0",
+    "category": "craft",
+    "basePrice": 165,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.kimchi",
+    "name": "김치",
+    "emoji": "🥬",
+    "color": "#c0402b",
+    "category": "craft",
+    "basePrice": 290,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.cucumber_pickle",
+    "name": "오이지",
+    "emoji": "🥒",
+    "color": "#8a9a3a",
+    "category": "craft",
+    "basePrice": 172,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.spinach_namul",
+    "name": "시금치나물",
+    "emoji": "🥬",
+    "color": "#3a7a3a",
+    "category": "craft",
+    "basePrice": 113,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.potato_pancake",
+    "name": "감자전",
+    "emoji": "🥔",
+    "color": "#d9b45a",
+    "category": "craft",
+    "basePrice": 82,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["craft"]
   }
 ]

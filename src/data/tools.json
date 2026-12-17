@@ -47,6 +47,18 @@
       "name": "창고",
       "desc": "가진 물건을 쌓아 두는 곳입니다. 칸이 넘치면 물건을 사거나 노가다로 얻을 수 없습니다.",
       "note": "가진 물건을 쌓아 둘 곳. 칸이 넘치면 새로 사거나 노가다로 물건을 얻을 수 없습니다."
+    },
+    {
+      "id": "slot.rack",
+      "name": "건조대",
+      "job": "job.workshop",
+      "desc": "생선·채소를 말려 상하지 않는 가공품을 만드는 공방 설비입니다. 좋은 건조대일수록 한 판에 여러 묶음을 말립니다."
+    },
+    {
+      "id": "slot.kitchen",
+      "name": "부엌",
+      "job": "job.workshop",
+      "desc": "채소로 김치·장아찌·반찬을 만드는 공방 설비입니다. 좋은 부엌일수록 한 판에 여러 묶음을 만듭니다."
     }
   ],
   "tools": [
@@ -379,6 +391,78 @@
         }
       ],
       "note": "물건을 300칸 더 쌓아 둡니다. 장날까지 넉넉히 쟁일 수 있습니다."
+    },
+    {
+      "id": "tool.rack.bamboo",
+      "name": "대발 건조대",
+      "emoji": "🎐",
+      "slot": "slot.rack",
+      "tier": 1,
+      "desc": "대나무 발을 엮은 건조대입니다. 공방에서 건어물·무말랭이를 한 판에 한 묶음씩 말릴 수 있게 됩니다.",
+      "price": 2500,
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "effects": [
+        {
+          "stat": "workshop.rackBatch",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.rack.shed",
+      "name": "덕장",
+      "emoji": "🏕️",
+      "slot": "slot.rack",
+      "tier": 2,
+      "desc": "지붕을 얹은 큰 건조장입니다. 한 판에 두 묶음을 말려 같은 시간에 두 배를 만듭니다.",
+      "price": 7000,
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "effects": [
+        {
+          "stat": "workshop.rackBatch",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "id": "tool.kitchen.pot",
+      "name": "무쇠솥 부엌",
+      "emoji": "🍲",
+      "slot": "slot.kitchen",
+      "tier": 1,
+      "desc": "솥 하나 걸린 부엌입니다. 공방에서 김치·오이지·나물·전을 한 판에 한 묶음씩 만들 수 있게 됩니다.",
+      "price": 3500,
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "effects": [
+        {
+          "stat": "workshop.kitchenBatch",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.kitchen.big",
+      "name": "큰 부엌",
+      "emoji": "🏠",
+      "slot": "slot.kitchen",
+      "tier": 2,
+      "desc": "아궁이가 둘인 큰 부엌입니다. 한 판에 두 묶음을 만들어 같은 시간에 두 배를 만듭니다.",
+      "price": 9000,
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "effects": [
+        {
+          "stat": "workshop.kitchenBatch",
+          "add": 2
+        }
+      ]
     }
   ],
   "supplies": [

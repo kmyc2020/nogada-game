@@ -153,7 +153,7 @@
 | `buy` | 장터 사들이기(M2-06): `unlock`, `spread`(사는 값이 파는 값보다 비싼 비율), `categories`(사들일 수 있는 시장 분류). 한계 단가 = 시세 × (1 + spread) × exp(−압력 / 깊이), 사면 압력이 그만큼 줄어(음수 가능) 사는 값·파는 값이 함께 오른다 |
 | `categories.<분류>` | `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ), (선택) 깊이 배율 `depthMultiplier` |
 | `freshness.<유형>` | `multipliers[]` 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다 |
-| `quality[]` | (M3-02) 품질 단계 `{ name, multiplier }`. 0번이 보통(배율 1). 재고 묶음의 `quality` 번호로 판매값·재고 가치·흥정 지불 의사에 곱한다 |
+| `quality[]` | (M3-02) 품질 단계 `{ name, mul }`: 보통 1 · 상품 1.3 · 특상품 1.6 · 명품 1.8(M3-04, 공방만 닿음). 0번이 보통(배율 1). 재고 묶음의 `quality` 번호로 판매값·재고 가치·흥정 지불 의사에 곱한다 |
 
 ### `farm.json` — 농사 (M3-02)
 
@@ -251,6 +251,16 @@
 | `params.bigWeedTaps` | 큰 잡초를 뽑는 데 드는 손 수 |
 | `params.penalty` | 끝난 밭의 칸마다 피해(마른 흙·싹·큰 잡초·갉힌 횟수당·남은 벌레, 칸당 최대 1). 점수 = 1 − 피해 합 ÷ 아무것도 안 했을 때의 피해 합 |
 | `fields[]` | 돌볼 밭 `{ id(field.*), name, region, unlock }`. 지역의 `jobs`에 `job.farmcare`가 있어야 한다 |
+
+### `jobs/workshop.json` — 공방 (M3-04)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock`, `round.hours` | 열 조건, 한 판에 드는 게임 시간 |
+| `facilities[]` | `{ slot, batchStat }` 공방 설비. `slot`은 `tools.json`의 칸(그 칸의 `job`이 `job.workshop`), `batchStat`은 그 칸 도구가 올리는 능력치 = 한 판에 되풀이하는 레시피 묶음 수(0이면 설비 없음) |
+| `recipes[]` | `{ id(recipe.*), name, facility(칸 ID), region, unlock, inputs[{item, qty}], output{item, qty}, desc }` — 한 묶음의 재료와 제품. 한 판은 설비 묶음 수와 재료가 허락하는 수 중 작은 만큼 만든다. 상한 재료는 쓰지 않는다. 제품은 재료와 달라야 하고, 기준가 부가가치(제품 ÷ 재료)는 1.1~1.6(단위 테스트가 확인) |
+
+레시피는 데이터만 더하면 새 제품을 만들 수 있다(코드 수정 없음 — `core/workshop.test.ts`).
 
 ### `jobs/haggle.json` — 좌판 흥정 (M2-04)
 

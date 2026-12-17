@@ -126,5 +126,17 @@
     "name": "밭 칸",
     "default": 0,
     "note": "한꺼번에 심을 수 있는 밭 칸 수"
+  },
+  {
+    "id": "workshop.rackBatch",
+    "name": "건조대 묶음",
+    "default": 0,
+    "note": "건조대에서 한 판에 만드는 레시피 묶음 수(0이면 건조대 없음)"
+  },
+  {
+    "id": "workshop.kitchenBatch",
+    "name": "부엌 묶음",
+    "default": 0,
+    "note": "부엌에서 한 판에 만드는 레시피 묶음 수(0이면 부엌 없음)"
   }
 ]

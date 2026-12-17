@@ -1,0 +1,187 @@
+{
+  "id": "job.workshop",
+  "name": "공방 작업",
+  "emoji": "🛠️",
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "round": {
+    "hours": 1
+  },
+  "facilities": [
+    {
+      "slot": "slot.rack",
+      "batchStat": "workshop.rackBatch"
+    },
+    {
+      "slot": "slot.kitchen",
+      "batchStat": "workshop.kitchenBatch"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "recipe.dried_mackerel",
+      "name": "고등어 말리기",
+      "facility": "slot.rack",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "fish.mackerel",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "craft.dried_mackerel",
+        "qty": 2
+      },
+      "desc": "고등어 4마리로 말린 고등어 2손. 상하지 않아 시세 좋을 때 팔 수 있습니다."
+    },
+    {
+      "id": "recipe.dried_rockfish",
+      "name": "우럭 말리기",
+      "facility": "slot.rack",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "fish.black_rockfish",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "craft.dried_rockfish",
+        "qty": 1
+      },
+      "desc": "우럭 3마리로 우럭 건어 1마리."
+    },
+    {
+      "id": "recipe.dried_goby",
+      "name": "망둥어 포 뜨기",
+      "facility": "slot.rack",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "fish.goby",
+          "qty": 8
+        }
+      ],
+      "output": {
+        "item": "craft.dried_goby",
+        "qty": 2
+      },
+      "desc": "흔한 망둥어 8마리로 포 2장. 싼 고기를 쓸모 있게 만듭니다."
+    },
+    {
+      "id": "recipe.dried_radish",
+      "name": "무말랭이",
+      "facility": "slot.rack",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.radish",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "craft.dried_radish",
+        "qty": 2
+      },
+      "desc": "무 4개로 무말랭이 2봉."
+    },
+    {
+      "id": "recipe.kimchi",
+      "name": "김치 담그기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.cabbage",
+          "qty": 2
+        },
+        {
+          "item": "crop.radish",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "craft.kimchi",
+        "qty": 2
+      },
+      "desc": "배추 2포기와 무 1개로 김치 2통. 상하지 않습니다."
+    },
+    {
+      "id": "recipe.cucumber_pickle",
+      "name": "오이지 담그기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.cucumber",
+          "qty": 5
+        }
+      ],
+      "output": {
+        "item": "craft.cucumber_pickle",
+        "qty": 2
+      },
+      "desc": "오이 5개로 오이지 2단지."
+    },
+    {
+      "id": "recipe.spinach_namul",
+      "name": "시금치나물",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.spinach",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "craft.spinach_namul",
+        "qty": 2
+      },
+      "desc": "시금치 3단으로 나물 2접시. 빨리 상하니 바로 파세요."
+    },
+    {
+      "id": "recipe.potato_pancake",
+      "name": "감자전 부치기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.potato",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "craft.potato_pancake",
+        "qty": 3
+      },
+      "desc": "감자 4개로 감자전 3장. 빨리 상하니 바로 파세요."
+    }
+  ]
+}

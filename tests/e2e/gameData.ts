@@ -33,6 +33,7 @@ function load(): GameData {
       carry: read('jobs/carry.json'),
       haggle: read('jobs/haggle.json'),
       farmcare: read('jobs/farmcare.json'),
+      workshop: read('jobs/workshop.json'),
     },
   } as RawGameData;
   const r = validateGameData(raw);
