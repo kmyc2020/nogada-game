@@ -155,6 +155,7 @@ describe('콘텐츠 추가가 코드 수정 없이 규칙에 반영된다', () =
       emoji: '🎣',
       slot: 'slot.rod',
       tier: 9,
+      desc: '시험용 도구',
       price: 10,
       unlock: { grade: 'grade.g1' },
       effects: [{ stat: 'fishing.maxPower', add: 10 }],

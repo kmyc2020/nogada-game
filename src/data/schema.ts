@@ -154,6 +154,8 @@ export const toolSchema = z.strictObject({
   slot: contentId,
   /** 같은 슬롯 안에서의 단계(1부터) */
   tier: z.number().int().positive(),
+  /** 플레이어에게 보이는 설명: 이 도구가 무엇을 얼마나 좋게 하는지(M2-16) */
+  desc: z.string().min(1).max(200),
   price: money,
   unlock: conditionSchema,
   /** 장착했을 때의 효과 */
@@ -167,13 +169,26 @@ export const supplySchema = z.strictObject({
   price: z.number().int().positive(),
   /** 이 소모품을 쓰는 노가다 */
   job: contentId,
+  /** 플레이어에게 보이는 설명: 어떻게 쓰고 무엇이 좋은지(M2-16) */
+  desc: z.string().min(1).max(200),
   unlock: conditionSchema,
   deprecated: z.boolean().optional(),
   note,
 });
 export const toolsFileSchema = z.strictObject({
   /** job: 그 노가다에 쓰는 도구 칸(창고처럼 노가다와 무관하면 비움) */
-  slots: z.array(z.strictObject({ id: contentId, name, job: contentId.optional(), note })).min(1),
+  /** desc: 플레이어에게 보이는 설명 — 어느 노가다에 쓰고 무엇이 좋아지는지(M2-16) */
+  slots: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        job: contentId.optional(),
+        desc: z.string().min(1).max(200),
+        note,
+      }),
+    )
+    .min(1),
   tools: z.array(toolSchema).min(1),
   supplies: z.array(supplySchema).default([]),
 });

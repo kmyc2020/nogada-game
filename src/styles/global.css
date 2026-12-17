@@ -960,3 +960,18 @@ a.button {
 .guide__tip {
   margin: 0;
 }
+
+/* ── 도구·소모품 설명(M2-16) ────────────────────────── */
+.stack--tight {
+  gap: 2px;
+}
+
+.tool-desc,
+.tool-effects {
+  margin: 0;
+}
+
+.tool-effects,
+.asset-desc {
+  font-size: 0.8125rem;
+}

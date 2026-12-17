@@ -281,6 +281,9 @@ function ToolShop({ state, data, rejected, onNotice }: CardProps) {
       {data.slots.map((slot) => (
         <div key={slot.id} class="stack" data-testid={`tool-slot-${slot.id}`}>
           <h3 class="slot-title">{slot.name}</h3>
+          <p class="muted" data-testid="slot-desc">
+            {usedFor(slot.job, data)} · {slot.desc}
+          </p>
           {data.tools
             .filter((tool) => tool.slot === slot.id)
             .filter((tool) => !tool.deprecated || state.tools.owned.includes(tool.id))
@@ -331,7 +334,10 @@ function SupplyShop({ state, data, rejected, onNotice }: CardProps) {
                 {t.haveQty(have)}
               </span>
             </div>
-            {item.note && <p class="muted">{item.note}</p>}
+            <p class="tool-desc" data-testid="supply-desc">
+              {sp.desc}
+            </p>
+            <p class="muted">{usedFor(sp.job, data)}</p>
             {!unlocked ? (
               <span class="muted">{lockLabel(sp.unlock, data)}</span>
             ) : (
@@ -383,7 +389,12 @@ function ToolRow({
         </strong>
         <span class="muted">{t.tier(tool.tier)}</span>
       </div>
-      <p class="muted">{effectsLabel(tool.effects, data)}</p>
+      <p class="tool-desc" data-testid="tool-desc">
+        {tool.desc}
+      </p>
+      <p class="muted tool-effects">
+        {t.effectsHead} · {effectsLabel(tool.effects, data)}
+      </p>
       <div class="row row--wrap">
         <span>{owned ? t.owned : formatMoney(tool.price)}</span>
         {equipped ? (
@@ -412,6 +423,12 @@ function ToolRow({
       </div>
     </article>
   );
+}
+
+/** 도구 칸·소모품을 쓰는 노가다: 데이터의 노가다 이름(없으면 모든 노가다) */
+function usedFor(jobId: string | undefined, data: GameData): string {
+  const job = jobId ? data.jobById[jobId] : undefined;
+  return job ? t.usedFor(`${job.emoji} ${job.name}`) : t.usedForAll;
 }
 
 function effectsLabel(effects: Effect[], data: GameData): string {

@@ -427,6 +427,16 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
     ).toBeDefined();
   });
 
+  it.each([
+    ['도구', (r: Loose): void => void delete r.tools.tools[2].desc, 'tools[2].desc'],
+    ['소모품', (r: Loose): void => void delete r.tools.supplies[0].desc, 'supplies[0].desc'],
+    ['도구 칸', (r: Loose): void => void delete r.tools.slots[4].desc, 'slots[4].desc'],
+    ['빈 도구 설명', (r: Loose): void => void (r.tools.tools[0].desc = ''), 'tools[0].desc'],
+  ] as const)('%s 설명(desc)이 없으면 검증에 실패한다(M2-16)', (_name, mutate, path) => {
+    const issues = issuesOf(broken(mutate));
+    expect(issues).toContainEqual(expect.objectContaining({ file: 'tools.json', path }));
+  });
+
   it('문제 위치(path)를 알려 준다', () => {
     const issues = issuesOf(broken((r) => (r.jobs.fishing.zones[0].catches[2].item = 'fish.none')));
     expect(issues).toContainEqual(

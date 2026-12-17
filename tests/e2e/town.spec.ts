@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { e2eData as gameData } from './gameData';
 import { gameState } from './helpers';
 
 /** 테스트 훅으로 현금을 정해 둔다(돈 벌기는 market·fishing 테스트가 따로 검증한다) */
@@ -101,4 +102,34 @@ test('은행에 돈을 넣고 빼면 예금과 현금이 바뀌고, 한도를 �
   await page.getByTestId('nav-assets').click();
   await expect(page.getByTestId('net-worth')).toContainText('2,000냥');
   await expect(page.getByTestId('net-worth-total')).toHaveText('7,000냥');
+});
+
+test('도구점·소모품·재산 화면에 도구가 어디에 쓰이고 무엇이 좋은지 설명이 보인다(M2-16)', async ({
+  page,
+}) => {
+  await page.goto('./?test=1#/town');
+  const shop = page.getByTestId('tool-shop');
+  // 등불 칸: 광맥 캐기에 쓰고, 무엇을 하는지
+  const lampSlot = shop.getByTestId('tool-slot-slot.lamp');
+  await expect(lampSlot.getByTestId('slot-desc')).toContainText('쓰는 곳: ⛏️ 광맥 캐기');
+  await expect(lampSlot.getByTestId('slot-desc')).toContainText('숫자 단서');
+  const oil = gameData.toolById['tool.lamp.oil']!;
+  await expect(shop.getByTestId('tool-tool.lamp.oil').getByTestId('tool-desc')).toHaveText(
+    oil.desc,
+  );
+  // 모든 도구 카드에 설명이 있다
+  for (const tool of gameData.tools.filter((x) => !x.deprecated)) {
+    await expect(shop.getByTestId(`tool-${tool.id}`).getByTestId('tool-desc')).toHaveText(
+      tool.desc,
+    );
+  }
+  // 소모품: 설명과 쓰는 곳
+  const worm = page.getByTestId('supply-supply.worm');
+  await expect(worm.getByTestId('supply-desc')).toContainText('고등어');
+  await expect(worm).toContainText('쓰는 곳: ');
+  // 재산: 가진 도구의 설명
+  await page.getByTestId('nav-assets').click();
+  await expect(page.getByTestId('owned-tool.rod.bamboo')).toContainText(
+    gameData.toolById['tool.rod.bamboo']!.desc,
+  );
 });

@@ -28,6 +28,7 @@ export function AssetsScreen() {
         id,
         label: `${d.toolById[id]?.emoji ?? ''} ${d.toolById[id]?.name ?? id}`.trim(),
         equipped: Object.values(s.tools.equipped).includes(id),
+        desc: d.toolById[id]?.desc ?? '',
       })),
       rounds: sumStats(s.stats, 'rounds.'),
       caught: sumStats(s.stats, 'caught.'),
@@ -81,9 +82,12 @@ export function AssetsScreen() {
         <h2 class="card__title">{t.toolsTitle}</h2>
         <ul class="plain-list">
           {v.owned.map((tool) => (
-            <li key={tool.id} class="row">
-              <span>{tool.label}</span>
-              {tool.equipped && <span class="badge badge--accent">{t.equipped}</span>}
+            <li key={tool.id} class="stack stack--tight" data-testid={`owned-${tool.id}`}>
+              <div class="row">
+                <span>{tool.label}</span>
+                {tool.equipped && <span class="badge badge--accent">{t.equipped}</span>}
+              </div>
+              {tool.desc && <span class="muted asset-desc">{tool.desc}</span>}
             </li>
           ))}
         </ul>
