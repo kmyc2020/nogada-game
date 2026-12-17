@@ -11,6 +11,7 @@ import {
 import type { GameData } from '../src/data';
 import type { Action } from '../src/core/actions';
 import { depositRoom, isTermUnlocked } from '../src/core/bank';
+import { borrowRoom, isLoanUnlocked, loanOwed } from '../src/core/loan';
 import { canDeliver, deliverableQty, openOffers } from '../src/core/quests';
 import type { GameEvent } from '../src/core/events';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
@@ -121,6 +122,9 @@ export interface RunRecord {
   shopDays: number;
   incomeShop: number;
   shopUpkeep: number;
+  /** 대출(M3-08, 차입형): 빌린 돈 합계와 낸 이자 */
+  borrowed: number;
+  loanInterest: number;
   /** 빠른 작업 판 수(무작위형) */
   quickRounds: number;
   questsDone: number;
@@ -190,6 +194,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     shopDays: 0,
     incomeShop: 0,
     shopUpkeep: 0,
+    borrowed: 0,
+    loanInterest: 0,
     quickRounds: 0,
     questsDone: 0,
     questsFailed: 0,
@@ -295,7 +301,27 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const estimate = estimateCache(data, profile);
   /** 도구·소모품에 투자하는 봇(저축형은 도구를 사지 않는다) */
-  const invests = bot === 'balanced' || bot === 'trader';
+  const invests = bot === 'balanced' || bot === 'trader' || bot === 'leverage';
+  /** 차입형(M3-10): 균형형과 같지만 현금이 모자라면 대출로 도구·설비를 앞당겨 사고, 남는 돈으로 먼저 갚는다 */
+  const borrows = bot === 'leverage';
+  /** 차입형은 회수 기간이 두 배인 투자까지 한다(빚을 내서라도 공격적으로) */
+  const paybackMul = borrows ? 2 : 1;
+  const borrowFor = (need: number) => {
+    if (!borrows || need <= 0 || !isLoanUnlocked(state, data)) return;
+    const amount = Math.max(data.bank.loan.minAmount, Math.ceil(need));
+    if (amount > borrowRoom(state, data)) return;
+    if (act({ type: 'bank/borrow', amount }).some((e) => e.type === 'bank/borrowed'))
+      rec.borrowed += amount;
+  };
+  const repayLoan = () => {
+    const owed = loanOwed(state.bank.loan);
+    if (owed <= 0) return;
+    const amount = Math.min(owed, state.player.money + state.bank.deposit - RESERVE);
+    if (amount <= 0) return;
+    const need = amount - state.player.money;
+    if (need > 0) act({ type: 'bank/withdraw', amount: need });
+    act({ type: 'bank/repay', amount });
+  };
   /** 소모품을 사서 쓸 만한지: 한 판 기대 가치 증가 − 값 (투자형 봇만) */
   const buySupply = (itemId: string, qty: number) => {
     const price = data.supplyByItem[itemId]?.price ?? 0;
@@ -558,13 +584,14 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const gainPerDay = (after.perHour - before.perHour) * hoursPerDay * useShare;
       if (gainPerDay <= 0) continue;
       const payback = tool.price / gainPerDay;
-      if (payback <= MAX_PAYBACK_DAYS && (!best || payback < best.payback)) {
+      if (payback <= MAX_PAYBACK_DAYS * paybackMul && (!best || payback < best.payback)) {
         best = { id: tool.id, price: tool.price, payback };
       }
     }
     if (best) buyTool(best.id, best.price);
   };
   const buyTool = (toolId: string, price: number) => {
+    borrowFor(price + RESERVE - state.player.money - state.bank.deposit);
     const cash = state.player.money + state.bank.deposit;
     if (cash - price < RESERVE) return false;
     const need = price - state.player.money;
@@ -757,7 +784,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         }
         if (gainPerDay <= 0) continue;
         const payback = tool.price / gainPerDay;
-        if (payback <= FACILITY_PAYBACK_DAYS && (!best || payback < best.payback))
+        if (payback <= FACILITY_PAYBACK_DAYS * paybackMul && (!best || payback < best.payback))
           best = { id: tool.id, price: tool.price, payback };
       }
     }
@@ -1185,6 +1212,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
           tryBuyFacility();
           tryBuyStorage();
         }
+        if (borrows) repayLoan();
         if (bot === 'saver') depositAll();
         else depositSurplus();
       }
@@ -1196,6 +1224,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (slept?.type === 'day/settled') {
       rec.incomeInterest += slept.report.interest;
       rec.questsFailed += slept.report.questsFailed.length;
+      rec.loanInterest += slept.report.loanInterest;
       const shop = slept.report.shop;
       if (shop) {
         rec.shopDays += 1;

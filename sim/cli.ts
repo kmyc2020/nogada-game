@@ -32,7 +32,7 @@ const result = runSim(data, {
   profiles,
   hourlyRounds: quick ? 60 : 300,
   recoverySeeds: quick ? half : 50,
-  ...(quick ? { seedsByBot: { saver: half, trader: half, random: half } } : {}),
+  ...(quick ? { seedsByBot: { saver: half, trader: half, random: half, leverage: 0 } } : {}),
 });
 // 시뮬이 짧으면(빠른 모드) 긴 기간이 필요한 목표는 건너뛴다
 const skipped = targets.filter((t) => !isJudged(t, days));

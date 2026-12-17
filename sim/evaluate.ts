@@ -253,7 +253,10 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
           0.5,
         );
       const base = median('balanced');
-      const others = BOT_IDS.filter((b) => b !== 'balanced' && b !== 'random');
+      // 이번 시뮬에서 돌리지 않은 봇(빠른 모드의 차입형 등)은 뺀다
+      const others = BOT_IDS.filter(
+        (b) => b !== 'balanced' && b !== 'random' && group(result, b, profile).length > 0,
+      );
       return Math.min(...others.map((b) => median(b) / base));
     }
   }

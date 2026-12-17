@@ -43,7 +43,7 @@ export const profileSchema = z.object({
 
 export type Profile = z.infer<typeof profileSchema>;
 
-export const BOT_IDS = ['labor', 'balanced', 'saver', 'trader', 'random'] as const;
+export const BOT_IDS = ['labor', 'balanced', 'saver', 'trader', 'leverage', 'random'] as const;
 export type BotId = (typeof BOT_IDS)[number];
 
 export const METRICS = [

@@ -217,6 +217,13 @@ describe('마이그레이션', () => {
     return { raw: JSON.parse(entry[1]) as SaveFile, state: result.file.state };
   };
 
+  /** fixture가 있는 지난 버전 전부(M3-10: v1~v3만 보던 것을 넓힘) */
+  const pastVersions = () =>
+    Object.keys(fixtures)
+      .map((path) => Number(/\/v(\d+)\.json$/.exec(path)?.[1]))
+      .filter((v) => v < SAVE_VERSION)
+      .sort((a, b) => a - b);
+
   it('지난 모든 저장 버전의 fixture가 있고, 최신보다 새 fixture는 없다', () => {
     const versions = Object.keys(fixtures)
       .map((path) => Number(/\/v(\d+)\.json$/.exec(path)?.[1]))
@@ -235,10 +242,19 @@ describe('마이그레이션', () => {
       data,
     ).state;
     const shape = (o: object) => Object.keys(o).sort();
-    for (const v of [1, 2, 3]) {
+    for (const v of pastVersions()) {
       const { state } = fixtureOf(v);
       expect(shape(state), `v${v}`).toEqual(shape(fresh));
-      for (const key of ['meta', 'player', 'bank', 'quests', 'jobs', 'today'] as const) {
+      for (const key of [
+        'meta',
+        'player',
+        'bank',
+        'quests',
+        'jobs',
+        'today',
+        'farm',
+        'shop',
+      ] as const) {
         expect(shape(state[key]), `v${v}.${key}`).toEqual(shape(fresh[key]));
       }
       expect(shape(state.lastReport!), `v${v}.lastReport`).toEqual(shape(fresh.lastReport!));
@@ -246,12 +262,12 @@ describe('마이그레이션', () => {
   });
 
   it('옛 저장의 내용(돈·재고·정기예금·맡은 의뢰)은 그대로 남고 계속 쓸 수 있다', () => {
-    for (const v of [1, 2, 3]) {
+    for (const v of pastVersions()) {
       const { raw, state } = fixtureOf(v);
-      expect(state.player.money).toBe(raw.state.player.money);
-      expect(state.inventory).toEqual(raw.state.inventory);
-      expect(state.clock).toEqual(raw.state.clock);
-      expect(state.jobs.recent).toEqual({});
+      expect(state.player.money, `v${v}`).toBe(raw.state.player.money);
+      expect(state.inventory, `v${v}`).toEqual(raw.state.inventory);
+      expect(state.clock, `v${v}`).toEqual(raw.state.clock);
+      if (v < 4) expect(state.jobs.recent).toEqual({});
     }
     // v2: 정기예금 계좌가 남고 만기에 원금 + 이자를 받는다
     const v2 = fixtureOf(2).state;

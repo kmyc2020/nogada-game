@@ -17,6 +17,7 @@ const BOT_NAMES: Record<string, string> = {
   balanced: '균형형',
   saver: '저축형',
   trader: '매매형',
+  leverage: '차입형',
   random: '무작위형',
 };
 
@@ -161,8 +162,8 @@ export function summaryMarkdown(
       '',
       '가공품 가치 = 만든 가공품의 기준가 × 품질 배율. 가게 판매 = 점원이 판 돈(임대료·일당은 따로).',
       '',
-      `| 봇 | 숙련 | ${g3.name} 도달일 | 도달률 | 밭 거둔 칸 | 공방 판 | 가공품 가치 | 가게 연 날 | 가게 판매 | 가게 비용 |`,
-      '|---|---|---|---|---|---|---|---|---|---|',
+      `| 봇 | 숙련 | ${g3.name} 도달일 | 도달률 | 밭 거둔 칸 | 공방 판 | 가공품 가치 | 가게 연 날 | 가게 판매 | 가게 비용 | 빌린 돈 | 대출 이자 |`,
+      '|---|---|---|---|---|---|---|---|---|---|---|---|',
     );
     for (const profile of profiles) {
       for (const bot of BOT_IDS) {
@@ -174,7 +175,8 @@ export function summaryMarkdown(
         lines.push(
           `| ${BOT_NAMES[bot] ?? bot} | ${profile.name} | ${fmt(quantile(days, 0.5), 1)} (${fmt(quantile(days, 0.1))}~${fmt(quantile(days, 0.9))}) | ${pct(reached / runs.length)} | ` +
             `${med((r) => r.farmHarvests)} | ${med((r) => r.craftRounds)} | ${med((r) => r.craftValue)} | ` +
-            `${med((r) => r.shopDays)} | ${med((r) => r.incomeShop)} | ${med((r) => r.shopUpkeep)} |`,
+            `${med((r) => r.shopDays)} | ${med((r) => r.incomeShop)} | ${med((r) => r.shopUpkeep)} | ` +
+            `${med((r) => r.borrowed)} | ${med((r) => r.loanInterest)} |`,
         );
       }
     }

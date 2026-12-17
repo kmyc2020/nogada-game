@@ -116,3 +116,27 @@ test('예전 버전(v1) 저장 파일도 불러와 최신 버전으로 이어 �
   await page.getByTestId('nav-work').click();
   await expect(page.getByTestId('job-fishing')).toBeVisible();
 });
+
+test('M2 마지막 저장(v4)을 불러오면 밭·가게·대출이 빈 채로 이어 하고, 맡은 의뢰는 남는다(M3-10)', async ({
+  page,
+}) => {
+  const bytes = readFileSync(new URL('../fixtures/saves/v4.json', import.meta.url));
+  const old = JSON.parse(bytes.toString('utf8')) as {
+    state: { player: { money: number }; quests: { active: unknown[] } };
+  };
+  await page.goto('./?test=1#/more');
+  await page
+    .getByTestId('import-file')
+    .setInputFiles({ name: 'v4.json', mimeType: 'application/json', buffer: bytes });
+  await expect(page.getByTestId('save-preview')).toContainText('3일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('3일차');
+  const s = await page.evaluate(() => window.__nogadaTest!.getState());
+  expect(s.player.money).toBe(old.state.player.money);
+  expect(s.quests.active).toHaveLength(old.state.quests.active.length);
+  expect(s.farm.plantings).toEqual([]);
+  expect(s.shop.spotId).toBeNull();
+  expect(s.bank.loan).toBeNull();
+  await page.getByTestId('nav-town').click();
+  await expect(page.getByTestId('grade-now')).toHaveText('좌판상');
+});
