@@ -7,6 +7,7 @@ import { carryPay, type CarryPlan, type CarryResult } from '../core/jobs/carry';
 import type { FishingResult } from '../core/jobs/fishing';
 import { replayHaggle, type HagglePlan, type HaggleResult } from '../core/jobs/haggle';
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
+import { replayFarmcare, type FarmcarePlan, type FarmcareResult } from '../core/jobs/farmcare';
 import type { GameState } from '../core/state';
 import { KEY_PREFIX, type KeyValueStore } from './storage';
 
@@ -63,7 +64,16 @@ export interface HagglePerf {
   wtpShare: number;
 }
 
-export type PlayPerf = FishingPerf | MiningPerf | CarryPerf | HagglePerf;
+export interface FarmcarePerf {
+  kind: 'farmcare';
+  actions: number;
+  /** 쓴 손 수 */
+  used: number;
+  /** 돌봄 점수 0~1 */
+  care: number;
+}
+
+export type PlayPerf = FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf;
 
 export interface PlayRecord {
   v: number;
@@ -150,6 +160,16 @@ export function hagglePerf(plan: HagglePlan, r: HaggleResult): HagglePerf {
     money: replay.ok ? replay.session.money : 0,
     marketValue: Math.round(sold.reduce((n, v) => n + v.marketPrice * v.qty, 0)),
     wtpShare: wtp > 0 ? Math.round((paid / wtp) * 1000) / 1000 : 0,
+  };
+}
+
+export function farmcarePerf(plan: FarmcarePlan, r: FarmcareResult): FarmcarePerf {
+  const replay = replayFarmcare(plan, r);
+  return {
+    kind: 'farmcare',
+    actions: plan.actions,
+    used: r.taps.length,
+    care: replay.ok ? replay.replay.care : 0,
   };
 }
 

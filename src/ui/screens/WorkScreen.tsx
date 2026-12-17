@@ -49,6 +49,13 @@ import { carryMinigame } from '../../minigames/carry';
 import { fishingMinigame } from '../../minigames/fishing';
 import { miningMinigame } from '../../minigames/mining';
 import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
+import { farmcareMinigame } from '../../minigames/farmcare';
+import {
+  farmcarePlanFor,
+  replayFarmcare,
+  type FarmcarePlan,
+  type FarmcareResult,
+} from '../../core/jobs/farmcare';
 import {
   appendPlayRecord,
   carryPerf,
@@ -56,6 +63,7 @@ import {
   hagglePerf,
   makePlayRecord,
   miningPerf,
+  farmcarePerf,
   type PlayPerf,
 } from '../../store/playLog';
 import { hasSeenGuide, markGuideSeen, readSettings, writeSettings } from '../../store/settings';
@@ -79,13 +87,15 @@ const tf = text.fishing;
 const tm = text.mining;
 const tc = text.carry;
 const th = text.haggle;
+const tfc = text.farmcare;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
 type Playing =
   | { kind: 'fishing'; plan: FishingPlan }
   | { kind: 'mining'; plan: MiningPlan }
   | { kind: 'carry'; plan: CarryPlan }
-  | { kind: 'haggle'; setup: HaggleSetup };
+  | { kind: 'haggle'; setup: HaggleSetup }
+  | { kind: 'farmcare'; plan: FarmcarePlan };
 
 interface RoundSummary {
   items: { label: string; qty: number }[];
@@ -374,6 +384,9 @@ export function WorkScreen() {
     } else if (jobId === carry.id) {
       const plan = carryPlanFor(state, data);
       if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === data.jobs.farmcare.id) {
+      const plan = farmcarePlanFor(state, data);
+      if (plan) next = { kind: 'farmcare', plan };
     } else if (jobId === haggle.id) {
       const plan = hagglePlanFor(state, data);
       if (plan) {
@@ -415,7 +428,7 @@ export function WorkScreen() {
   };
 
   const complete = (
-    result: FishingResult | MiningResult | CarryResult | HaggleResult,
+    result: FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult,
     base: Omit<RoundSummary, 'items'>,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
@@ -552,6 +565,30 @@ export function WorkScreen() {
           ],
         },
         { elapsedMs, perf },
+      );
+    };
+
+  const finishFarmcare =
+    (plan: FarmcarePlan) =>
+    (r: FarmcareResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayFarmcare(plan, r);
+      const score = replay.ok ? Math.round(replay.replay.care * 100) : 0;
+      complete(
+        r,
+        {
+          nothing: t.farmcareDone(score),
+          sell: '',
+          itemText: t.resultItemCount,
+          details: [
+            { label: t.resultCare, value: t.careValue(score), testid: 'round-care' },
+            {
+              label: t.resultHands,
+              value: t.strokesValue(r.taps.length, plan.actions),
+              testid: 'round-hands',
+            },
+          ],
+        },
+        { elapsedMs, perf: farmcarePerf(plan, r) },
       );
     };
 
@@ -836,7 +873,11 @@ export function WorkScreen() {
         </section>
       )}
 
-      <FarmCard busy={!!v.active} />
+      <FarmCard
+        busy={!free}
+        onCare={(fieldId) => start(data.jobs.farmcare.id, fieldId)}
+        onGuide={() => setGuide({ jobId: data.jobs.farmcare.id })}
+      />
 
       {playing?.kind === 'fishing' && (
         <MinigamePlayer
@@ -876,6 +917,16 @@ export function WorkScreen() {
           help={coarsePointer() ? th.helpTouch : th.helpPointer}
           labels={th.labels}
           onFinish={finishHaggle(playing.setup)}
+        />
+      )}
+      {playing?.kind === 'farmcare' && (
+        <MinigamePlayer
+          module={farmcareMinigame}
+          plan={playing.plan}
+          title={tfc.title}
+          help={coarsePointer() ? tfc.helpTouch : tfc.helpPointer}
+          labels={tfc.labels}
+          onFinish={finishFarmcare(playing.plan)}
         />
       )}
       {guide && (

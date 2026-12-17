@@ -35,6 +35,7 @@ import {
   isFarmUnlocked,
   ripePlantings,
   sowCost,
+  applyCare,
 } from './farm';
 
 export interface ReduceResult {
@@ -75,6 +76,8 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   if (zone.region !== before.player.regionId) return ctx.reject('locked');
   if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
   if (rules.producesItems && storageFree(before, data) <= 0) return ctx.reject('storage-full');
+  const blocked = rules.startBlock?.(before, data);
+  if (blocked) return ctx.reject(blocked);
   if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
     return ctx.reject('weather-closed');
   }
@@ -429,6 +432,10 @@ const handlers: HandlerTable = {
       draft.stats[key] = (draft.stats[key] ?? 0) + n;
     }
     if (rewards.reputation) changeReputation(draft, ctx.data, rewards.reputation);
+    const cared =
+      rewards.care !== undefined
+        ? { score: rewards.care, plots: applyCare(draft, ctx.data, active.day, rewards.care) }
+        : null;
     if (money > 0) {
       earn(draft, money);
       draft.stats[`earned.${active.jobId}`] = (draft.stats[`earned.${active.jobId}`] ?? 0) + money;
@@ -460,6 +467,7 @@ const handlers: HandlerTable = {
       ...(money > 0 ? { money } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),
+      ...(cared ? { care: cared } : {}),
       hours,
     });
     if (levelAfter > levelBefore) {

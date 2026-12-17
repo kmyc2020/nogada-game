@@ -239,6 +239,19 @@
 
 능력치 `carry.stability`는 기우는 세기·흔들림·비탈을, `carry.grip`은 턱 충격을 나눈다. `carry.capacity`는 일감 해금에만 쓴다. 품삯은 돈으로 바로 받는다(장터 판매 포화 없음).
 
+### `jobs/farmcare.json` — 밭 돌보기 (M3-03)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock`, `round.hours` | 열 조건, 한 판에 드는 게임 시간 |
+| `params.size` | 밭 한 변(칸 수 = size²) |
+| `params.actions` | 한 판의 손(행동) 수 = 흐르는 차례 수 |
+| `params.dry`·`weeds`·`bugs` | 처음 놓이는 마른 흙·잡초 싹·벌레 수 구간(합의 최대가 칸 수 이하, 최소 합 > 0) |
+| `params.weedGrowTurns` | 싹 → 큰 잡초, 큰 잡초 → 옆 칸에 싹까지의 차례 수 |
+| `params.bigWeedTaps` | 큰 잡초를 뽑는 데 드는 손 수 |
+| `params.penalty` | 끝난 밭의 칸마다 피해(마른 흙·싹·큰 잡초·갉힌 횟수당·남은 벌레, 칸당 최대 1). 점수 = 1 − 피해 합 ÷ 아무것도 안 했을 때의 피해 합 |
+| `fields[]` | 돌볼 밭 `{ id(field.*), name, region, unlock }`. 지역의 `jobs`에 `job.farmcare`가 있어야 한다 |
+
 ### `jobs/haggle.json` — 좌판 흥정 (M2-04)
 
 | 필드 | 설명 |

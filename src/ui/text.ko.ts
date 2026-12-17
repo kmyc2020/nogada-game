@@ -36,6 +36,7 @@ const reject: Record<RejectReason, string> = {
   'out-of-season': '지금 계절에는 심을 수 없는 작물입니다.',
   'no-free-plot': '빈 밭 칸이 모자랍니다.',
   'nothing-to-harvest': '아직 거둘 작물이 없습니다.',
+  'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
 };
 
 export const text = {
@@ -201,6 +202,11 @@ export const text = {
     resultRockfall: '낙석',
     rockfallLost: (lost: number) => (lost > 0 ? `캔 것 ${lost}개를 놓쳤습니다` : '놓친 것 없음'),
     miningNothing: '아무것도 캐지 못했습니다.',
+    farmcareDone: (score: number) =>
+      `밭을 돌봤습니다. 오늘 돌봄 ${score}점이 자라는 작물에 남았습니다.`,
+    resultCare: '돌봄 점수',
+    careValue: (score: number) => `${score}점`,
+    resultHands: '쓴 손',
     miningSell: '광석은 썩지 않습니다. 장터 시세를 보고 좋을 때 파세요.',
     resultFails: '놓친 것',
     resultFailDetail: (missed: number, broke: number, escaped: number) =>
@@ -583,6 +589,14 @@ export const text = {
     sown: (name: string, plots: number) => `${name}를 ${plots}칸에 심었습니다.`,
     noFree: '빈 칸이 없습니다. 익은 작물을 거두면 칸이 빕니다.',
     quality: (name: string) => `${name}`,
+    careAverage: (score: number, quality: string) => `돌봄 평균 ${score}점 · ${quality}`,
+    careTitle: '돌보기',
+    careHelp:
+      '자라는 작물을 돌보면 수확이 늘고 상품·특상품이 나옵니다. 하루에 한 번이면 충분하고, 안 돌봐도 기본 수확은 나옵니다.',
+    caredToday: (score: number) => `오늘 돌봄 ${score}점`,
+    notCaredToday: '오늘은 아직 돌보지 않았습니다.',
+    careStart: (hours: number) => `밭 돌보기 한 판 (${hours}시간)`,
+    careGuide: '하는 법',
   },
   fishing: {
     title: '나루 낚시',
@@ -677,6 +691,47 @@ export const text = {
       strokesOut: '곡괭이 힘을 다 썼어요 — 화약을 쓰거나 그만 캐세요',
       legendNumber: '숫자: 둘레 8칸의 광석 수',
       legendCrack: '금 무늬: 이 돌이나 둘레에 금 간 돌 · 무늬 없으면 안전',
+    },
+  },
+
+  farmcare: {
+    title: '밭 돌보기',
+    /** 시작 전 안내(M2-15): 목표 한 줄·핵심 몇 줄·팁 */
+    guide: {
+      goal: '정해진 손(행동 수)으로 밭의 벌레·잡초·마른 흙을 돌봐 작물 피해를 줄입니다. 시간 제한은 없습니다.',
+      points: [
+        '칸을 누르면 손 하나를 써서 그 칸의 일을 합니다: 벌레 잡기 → 잡초 뽑기 → 물 주기 순서.',
+        '손을 쓸 때마다 한 차례가 흐릅니다. 벌레는 노란 화살표 쪽으로 한 칸 가서 작물을 갉아 먹습니다.',
+        '잡초의 숫자는 자라기까지 남은 차례입니다. 큰 잡초(🌾)는 여러 번 뽑아야 하고 옆 칸으로 번집니다.',
+      ],
+      tip: '자라기 직전 잡초와 작물을 갉으러 가는 벌레부터 처리하세요. 위쪽의 ‘이대로면’ 점수가 지금 손을 놓을 때 받을 점수입니다.',
+    },
+    steps: [
+      '자라는 작물이 있을 때 할 수 있습니다. 한 판이 지금 자라는 모든 칸을 함께 돌보고, 점수(0~100)가 그날 돌봄으로 남습니다.',
+      '칸을 누르면 손 하나를 써서 그 칸의 일을 합니다. 벌레가 있으면 잡고, 잡초가 있으면 뽑고, 마른 흙(밝은 갈색)이면 물을 줍니다. 할 일이 없는 칸은 눌러도 손을 쓰지 않습니다.',
+      '손을 쓸 때마다 한 차례가 흐릅니다. 벌레(🐛)는 노란 화살표 쪽으로 한 칸 가서 그 칸 작물을 갉고(빨간 점), 가장자리에서는 돌아섭니다.',
+      '잡초 싹(🌿)의 숫자는 큰 잡초가 되기까지 남은 차례입니다. 큰 잡초(🌾)는 여러 번 눌러야 뽑히고, 숫자가 다 되면 옆 칸에 새 싹을 퍼뜨립니다.',
+      '손을 다 쓰거나 ‘그만하기’를 두 번 누르면 끝납니다. 남은 차례는 손을 놓은 채로 흘러가니 일찍 끝내도 이득은 없습니다.',
+      '점수 = 아무것도 안 했을 때보다 피해를 얼마나 줄였는지. 자라는 날마다 돌본 점수의 평균이 높을수록 수확이 늘고(최대 30%), 상품·특상품이 나옵니다. 하루에 여러 판 하면 가장 좋은 점수만 남습니다.',
+    ],
+    helpPointer: '클릭: 돌보기 · 방향키로 고르고 Space/Enter: 돌보기 · Esc: 일시정지',
+    helpTouch: '칸 누르기: 돌보기 · 아래 버튼 두 번: 그만하기',
+    labels: {
+      hands: '손 {left}/{total}',
+      expected: '이대로면 {score}점',
+      final: '돌봄 {score}점',
+      ready: '돌볼 칸을 누르세요',
+      bug: '벌레를 잡았어요',
+      pull: '잡초를 뽑았어요',
+      tug: '큰 잡초예요 — 한 번 더!',
+      water: '물을 줬어요',
+      idle: '여기는 할 일이 없어요',
+      quitConfirm: '한 번 더 누르면 그만합니다',
+      quit: '오늘 돌보기는 여기까지',
+      done: '손을 다 썼어요',
+      quitButton: '그만하기',
+      legendWork: '🐛 잡기 · 🌿🌾 뽑기 · 밝은 흙: 물 주기',
+      legendTime: '숫자: 잡초가 자라기까지 · 화살표: 벌레가 갈 쪽',
     },
   },
 
@@ -905,6 +960,7 @@ export const jobTexts: Readonly<Record<string, JobText>> = {
   'job.mining': text.mining,
   'job.carry': text.carry,
   'job.haggle': text.haggle,
+  'job.farmcare': text.farmcare,
 };
 
 export interface JobText {

@@ -1,6 +1,9 @@
 import { useState } from 'preact/hooks';
 import {
+  careAverage,
+  careToday,
   farmPlots,
+  qualityFor,
   isCropInSeason,
   isFarmUnlocked,
   ripeDay,
@@ -8,20 +11,29 @@ import {
   witherDay,
 } from '../../core/farm';
 import type { GameEvent } from '../../core/events';
+import { isUnlocked } from '../../core/progression';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 
 const t = text.farm;
 
-/** 밭 카드(M3-02): 심은 작물·거두기·심기 */
-export function FarmCard({ busy }: { busy: boolean }) {
+/** 밭 카드(M3-02): 심은 작물·거두기·심기, 돌보기(M3-03) */
+export function FarmCard({
+  busy,
+  onCare,
+  onGuide,
+}: {
+  busy: boolean;
+  onCare: (fieldId: string) => void;
+  onGuide: () => void;
+}) {
   const { game, data } = useGameContext();
   const v = useGame((s, d) => {
     const day = s.clock.day;
     const groups = new Map<
       string,
-      { cropId: string; ripe: number; sown: number; plots: number; left: number }
+      { cropId: string; ripe: number; sown: number; plots: number; left: number; care: number }
     >();
     for (const p of s.farm.plantings) {
       const ripe = ripeDay(d, p);
@@ -32,6 +44,7 @@ export function FarmCard({ busy }: { busy: boolean }) {
         sown: p.sownDay,
         plots: 0,
         left: witherDay(d, p) - day,
+        care: careAverage(d, p),
       };
       g.plots += 1;
       groups.set(key, g);
@@ -45,6 +58,14 @@ export function FarmCard({ busy }: { busy: boolean }) {
       money: s.player.money,
       groups: [...groups.values()].sort((a, b) => a.ripe - b.ripe),
       ripeCount: s.farm.plantings.filter((p) => ripeDay(d, p) <= day).length,
+      careToday: careToday(s, d, day),
+      field:
+        d.jobs.farmcare.fields.find(
+          (f) =>
+            f.region === s.player.regionId &&
+            isUnlocked(s, d, f.unlock) &&
+            isUnlocked(s, d, d.jobs.farmcare.unlock),
+        )?.id ?? null,
     };
   }, jsonEqual);
   const crops = data.farm.crops.filter((c) => !c.deprecated);
@@ -116,6 +137,12 @@ export function FarmCard({ busy }: { busy: boolean }) {
               <span class={g.ripe <= v.day ? 'accent' : 'muted'}>
                 {g.ripe <= v.day ? t.ripe(g.left) : t.growing(g.ripe - v.day)}
               </span>
+              <span class="muted" data-testid="farm-care-avg">
+                {t.careAverage(
+                  Math.round(g.care * 100),
+                  data.market.quality[qualityFor(data, g.care)]?.name ?? '',
+                )}
+              </span>
             </li>
           ))}
         </ul>
@@ -131,6 +158,35 @@ export function FarmCard({ busy }: { busy: boolean }) {
           >
             {t.harvest(data.farm.harvestHours)}
           </button>
+        </div>
+      )}
+
+      {v.careToday !== null && v.field && (
+        <div class="stack stack--tight" data-testid="farm-care">
+          <h3 class="section-title">{t.careTitle}</h3>
+          <p class="muted">{t.careHelp}</p>
+          <p data-testid="farm-care-today">
+            {v.careToday > 0 ? t.caredToday(Math.round(v.careToday * 100)) : t.notCaredToday}
+          </p>
+          <div class="button-row">
+            <button
+              type="button"
+              class="button button--primary"
+              disabled={busy || v.hoursLeft < data.jobs.farmcare.round.hours}
+              onClick={() => v.field && onCare(v.field)}
+              data-testid="farmcare-start"
+            >
+              {t.careStart(data.jobs.farmcare.round.hours)}
+            </button>
+            <button
+              type="button"
+              class="button"
+              onClick={() => onGuide()}
+              data-testid="farmcare-guide"
+            >
+              {t.careGuide}
+            </button>
+          </div>
         </div>
       )}
 

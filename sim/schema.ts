@@ -31,6 +31,8 @@ export const profileSchema = z.object({
     take: z.number().positive(),
     avoidGouge: z.boolean(),
   }),
+  /** 밭 돌보기 봇(sim/farmcareBot.ts): 한 수 앞을 내다보지 않고 아무 칸이나 누르는 확률 */
+  farmcare: z.object({ mistake: ratio }),
   /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
   secondsPerRound: z.record(z.string(), z.number().positive()),
   /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */

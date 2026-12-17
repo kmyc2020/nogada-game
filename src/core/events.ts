@@ -40,7 +40,8 @@ export type RejectReason =
   | 'unknown-crop'
   | 'out-of-season'
   | 'no-free-plot'
-  | 'nothing-to-harvest';
+  | 'nothing-to-harvest'
+  | 'nothing-to-tend';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -89,6 +90,8 @@ export type GameEvent =
       consumed?: { itemId: string; qty: number }[];
       /** 손님에게 판 묶음(좌판 흥정). 없으면 생략 */
       sold?: { itemId: string; age: number; quality: number; qty: number }[];
+      /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
+      care?: { score: number; plots: number };
       hours: number;
       /** 빠른 작업으로 받은 판(M2-09) */
       quick?: true;

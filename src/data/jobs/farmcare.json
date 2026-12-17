@@ -1,0 +1,37 @@
+{
+  "id": "job.farmcare",
+  "name": "밭 돌보기",
+  "emoji": "🌱",
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "round": {
+    "hours": 1
+  },
+  "params": {
+    "size": 5,
+    "actions": 10,
+    "dry": [4, 6],
+    "weeds": [2, 4],
+    "bugs": [2, 3],
+    "weedGrowTurns": 3,
+    "bigWeedTaps": 2,
+    "penalty": {
+      "dry": 0.5,
+      "sprout": 0.3,
+      "bigWeed": 0.6,
+      "bite": 0.4,
+      "bug": 0.3
+    }
+  },
+  "fields": [
+    {
+      "id": "field.naru",
+      "name": "나루 텃밭",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      }
+    }
+  ]
+}

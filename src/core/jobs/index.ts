@@ -21,8 +21,11 @@ import {
 } from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
 import { haggleSales, hagglePlanFor, isGouge, replayHaggle, type HaggleResult } from './haggle';
+import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
+import { growingPlantings } from '../farm';
+import type { RejectReason } from '../events';
 
-export type JobResult = FishingResult | MiningResult | CarryResult | HaggleResult;
+export type JobResult = FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
 export interface JobReward {
@@ -36,6 +39,8 @@ export interface JobReward {
   sell?: { itemId: string; age: number; quality: number; qty: number }[];
   /** 평판 변화(좌판 흥정 바가지, M2-09) */
   reputation?: number;
+  /** 오늘 자라는 작물에 줄 돌봄 점수 0~1(밭 돌보기, M3-03) */
+  care?: number;
 }
 
 export interface JobSite {
@@ -54,6 +59,8 @@ export interface JobRules {
   statPrefix: string;
   /** 판에서 물건이 나오는지(창고가 차 있으면 시작할 수 없다) */
   producesItems: boolean;
+  /** 노가다마다 시작을 막는 사정(없으면 null) */
+  startBlock?(state: GameState, data: GameData): RejectReason | null;
 }
 
 const fishing: JobRules = {
@@ -138,11 +145,38 @@ const haggle: JobRules = {
   producesItems: false,
 };
 
+const farmcare: JobRules = {
+  sites: (data) => data.jobs.farmcare.fields,
+  rewards(state, data, result) {
+    const plan = farmcarePlanFor(state, data);
+    if (!plan) return null;
+    const replay = replayFarmcare(plan, result);
+    if (!replay.ok) return null;
+    const kinds = replay.replay.kinds;
+    const count = (k: string) => kinds.filter((x) => x === k).length;
+    return {
+      items: new Map(),
+      money: 0,
+      care: replay.replay.care,
+      stats: {
+        'farmcare.bugs': count('bug'),
+        'farmcare.weeds': count('pull'),
+        'farmcare.watered': count('water'),
+      },
+    };
+  },
+  statPrefix: 'farmcare.',
+  producesItems: false,
+  startBlock: (state, data) =>
+    growingPlantings(state, data, state.clock.day).length === 0 ? 'nothing-to-tend' : null,
+};
+
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
   if (jobId === data.jobs.carry.id) return carry;
   if (jobId === data.jobs.haggle.id) return haggle;
+  if (jobId === data.jobs.farmcare.id) return farmcare;
   return undefined;
 }
 

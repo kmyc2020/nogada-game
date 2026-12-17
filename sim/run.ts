@@ -20,12 +20,15 @@ import { playCarry } from './carryBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
 import {
+  careToday,
   freePlots,
   isCropInSeason,
   isFarmUnlocked,
   ripePlantings,
   sowCost,
 } from '../src/core/farm';
+import { farmcarePlanFor } from '../src/core/jobs/farmcare';
+import { playFarmcare } from './farmcareBot';
 import {
   displayPrice,
   isBuyable,
@@ -59,6 +62,11 @@ import type { BotId, Profile } from './schema';
 /** 물건을 만드는 노가다가 아니라 파는 노가다(좌판 흥정). 흥정은 매매형·무작위형만 한다 */
 function isSellingJob(data: GameData, jobId: string): boolean {
   return jobId === data.jobs.haggle.id;
+}
+
+/** 물건·돈을 벌지 않고 작물을 돌보는 노가다(일반 노가다 고르기에서 빼고 tendFarm이 한다) */
+function isCareJob(data: GameData, jobId: string): boolean {
+  return jobId === data.jobs.farmcare.id;
 }
 
 export interface RunOptions {
@@ -97,6 +105,7 @@ export interface RunRecord {
   /** 밭(M3-02): 심는 데 쓴 돈(씨앗·밭세)과 거둔 칸 수 */
   farmSpent: number;
   farmHarvests: number;
+  farmCareRounds: number;
   /** 빠른 작업 판 수(무작위형) */
   quickRounds: number;
   questsDone: number;
@@ -158,6 +167,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     tradeSold: 0,
     farmSpent: 0,
     farmHarvests: 0,
+    farmCareRounds: 0,
     quickRounds: 0,
     questsDone: 0,
     questsFailed: 0,
@@ -191,7 +201,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const sites = (): Site[] =>
     data.jobList
-      .filter((job) => !isSellingJob(data, job.id))
+      .filter((job) => !isSellingJob(data, job.id) && !isCareJob(data, job.id))
       .filter((job) => !isJobClosedByWeather(data, state.meta.seed, state.clock.day, job.id))
       .filter((job) => isUnlocked(state, data, job.unlock))
       .filter((job) => !job.toolSlot || state.tools.equipped[job.toolSlot])
@@ -407,6 +417,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const done = act({ type: 'farm/harvest' }).find((e) => e.type === 'farm/harvested');
       if (done?.type === 'farm/harvested') rec.farmHarvests += done.plots;
     }
+    sowFarm();
+    careFarm();
+  };
+
+  const sowFarm = () => {
     const free = freePlots(state, data);
     if (free <= 0 || hoursLeft(state, data) < data.farm.sowHours) return;
     let best: { cropId: string; perDay: number } | null = null;
@@ -426,6 +441,24 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       (e) => e.type === 'farm/sown',
     );
     if (sown?.type === 'farm/sown') rec.farmSpent += sown.cost;
+  };
+
+  /** 자라는 작물이 있고 오늘 아직 돌보지 않았으면 밭 돌보기 한 판 */
+  const careFarm = () => {
+    const care = data.jobs.farmcare;
+    const field = care.fields.find((f) => f.region === state.player.regionId);
+    if (!field || !isUnlocked(state, data, care.unlock)) return;
+    if (careToday(state, data, state.clock.day) !== 0) return;
+    if (hoursLeft(state, data) < care.round.hours + 1) return;
+    act({ type: 'job/start', jobId: care.id, zoneId: field.id });
+    const plan = farmcarePlanFor(state, data);
+    if (!plan) return;
+    const rng = createRng('sim.farmcare', seed, state.clock.day, profile.id);
+    const done = act({
+      type: 'job/complete',
+      result: playFarmcare(plan, profile.farmcare.mistake, rng),
+    }).find((e) => e.type === 'job/completed');
+    if (done?.type === 'job/completed' && done.care) rec.farmCareRounds += 1;
   };
 
   const isMarketDayToday = () => isMarketDay(data, state.clock.day);
@@ -746,7 +779,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const pickLot = () => rng.pick(state.inventory);
     const allSites = (): Site[] =>
       data.jobList
-        .filter((job) => !isSellingJob(data, job.id))
+        .filter((job) => !isSellingJob(data, job.id) && !isCareJob(data, job.id))
         .flatMap((job) =>
           (jobRules(data, job.id)?.sites(data) ?? []).map((s) => ({
             jobId: job.id,
@@ -943,7 +976,8 @@ export function jobHourly(
   base.player.gradeId = gradeId;
   const out: { jobId: string; siteId: string; valuePerHour: number }[] = [];
   for (const job of data.jobList) {
-    if (isSellingJob(data, job.id) || !isUnlocked(base, data, job.unlock)) continue;
+    if (isSellingJob(data, job.id) || isCareJob(data, job.id)) continue;
+    if (!isUnlocked(base, data, job.unlock)) continue;
     for (const site of jobRules(data, job.id)?.sites(data) ?? []) {
       if (!isUnlocked(base, data, site.unlock)) continue;
       let value = 0;

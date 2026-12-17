@@ -32,6 +32,7 @@ function load(): GameData {
       mining: read('jobs/mining.json'),
       carry: read('jobs/carry.json'),
       haggle: read('jobs/haggle.json'),
+      farmcare: read('jobs/farmcare.json'),
     },
   } as RawGameData;
   const r = validateGameData(raw);

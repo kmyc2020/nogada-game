@@ -68,3 +68,54 @@ test('품질 좋은 묶음은 장터에 품질 표시와 함께 따로 보인다
   const best = page.getByTestId('lot-crop.radish-0-q2');
   await expect(best.getByTestId('lot-quality')).toHaveText(data.market.quality[2]!.name);
 });
+
+// 밭 돌보기(M3-03): 자라는 작물이 있을 때 한 판 — 실제 마우스·터치로 칸을 눌러 손을 다 쓰면 끝나고 돌봄이 남는다
+interface CareView {
+  phase: string;
+  left: number;
+  taps: number;
+  work: (string | null)[];
+  layout: { x0: number; y0: number; cell: number; gap: number };
+}
+
+test('씨앗을 심으면 돌보기 칸이 열리고, 판을 끝내면 오늘 돌봄 점수가 작물에 남는다', async ({
+  page,
+}, info) => {
+  await page.goto('./?test=1#/work');
+  await becomeShopkeeper(page);
+  await expect(page.getByTestId('farm-care')).toHaveCount(0);
+  await page.getByTestId('crop-crop.radish').check();
+  await page.getByTestId('farm-sow').click();
+  await expect(page.getByTestId('farm-care-today')).toContainText('아직');
+  await page.getByTestId('farmcare-start').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__nogadaTest!.minigame.active()))
+    .toBe('job.farmcare');
+  const inspect = () =>
+    page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as Promise<CareView | null>;
+  const box = (await page.locator('.stage__canvas').boundingBox())!;
+  const touchMode = info.project.name !== 'desktop';
+  const cdp = touchMode ? await page.context().newCDPSession(page) : null;
+  for (let k = 0; ; k++) {
+    const v = (await inspect())!;
+    if (v.phase !== 'tending') break;
+    const i = v.work.findIndex((w) => w !== null);
+    const size = Math.sqrt(v.work.length);
+    const { x0, y0, cell, gap } = v.layout;
+    const p = {
+      x: box.x + ((x0 + (i % size) * (cell + gap) + cell / 2) * box.width) / 360,
+      y: box.y + ((y0 + Math.floor(i / size) * (cell + gap) + cell / 2) * box.height) / 640,
+    };
+    if (cdp) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else await page.mouse.click(p.x, p.y);
+    await expect.poll(async () => (await inspect())?.taps ?? 99).toBe(k + 1);
+  }
+  await expect(page.getByTestId('play')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByTestId('round-care')).toContainText('점');
+  const s = await gameState(page);
+  expect(s.jobs.active).toBeNull();
+  expect(s.farm.plantings[0]!.care).toHaveLength(1);
+  await expect(page.getByTestId('farm-care-today')).toContainText('오늘 돌봄');
+});

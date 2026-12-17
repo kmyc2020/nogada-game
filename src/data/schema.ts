@@ -731,6 +731,53 @@ export type HaggleConfig = z.infer<typeof haggleSchema>;
 export type HaggleStall = HaggleConfig['stalls'][number];
 export type CustomerType = HaggleConfig['customers'][number];
 
+// ── jobs/farmcare.json: 밭 돌보기 (M3-03) ─────────────────
+export const farmcareSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  toolSlot: contentId.optional(),
+  round: z.strictObject({
+    hours: z.number().int().positive(),
+  }),
+  params: z.strictObject({
+    /** 밭 한 변의 칸 수(size × size) */
+    size: z.number().int().min(3).max(7),
+    /** 한 판에 쓰는 손(행동) 수 = 시간이 흐르는 차례 수 */
+    actions: z.number().int().min(1).max(40),
+    /** 처음 놓이는 마른 흙·잡초 싹·벌레 수 구간 */
+    dry: range(z.number().int().nonnegative()),
+    weeds: range(z.number().int().nonnegative()),
+    bugs: range(z.number().int().nonnegative()),
+    /** 잡초가 자라는 차례 수(싹 → 큰 잡초, 큰 잡초 → 옆 칸에 싹) */
+    weedGrowTurns: z.number().int().min(1).max(10),
+    /** 큰 잡초를 뽑는 데 드는 손 수 */
+    bigWeedTaps: z.number().int().min(1).max(4),
+    /** 끝난 밭에서 칸마다 매기는 피해(칸당 최대 1) */
+    penalty: z.strictObject({
+      dry: positive,
+      sprout: positive,
+      bigWeed: positive,
+      bite: positive,
+      bug: positive,
+    }),
+  }),
+  /** 돌볼 밭(지역마다) */
+  fields: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        note,
+      }),
+    )
+    .min(1),
+});
+export type FarmcareConfig = z.infer<typeof farmcareSchema>;
+
 // ── world.json: 날씨·사건·소문 (M2-05) ────────────────────
 export const worldSchema = z.strictObject({
   /** 새 게임 처음 며칠: 정한 날씨로 고정하고 사건을 일으키지 않는다(처음 배우는 동안 흔들리지 않게) */
@@ -825,7 +872,13 @@ export interface RawGameData {
   reputation: unknown;
   mastery: unknown;
   farm: unknown;
-  jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
+  jobs: {
+    fishing: unknown;
+    mining: unknown;
+    carry: unknown;
+    haggle: unknown;
+    farmcare: unknown;
+  };
 }
 
 export const FILE_SCHEMAS = {

@@ -11,6 +11,7 @@ import {
   miningSchema,
   carrySchema,
   haggleSchema,
+  farmcareSchema,
   type BankConfig,
   type CarryConfig,
   type CarryErrand,
@@ -24,6 +25,7 @@ import {
   type GradeDef,
   type HaggleConfig,
   type HaggleStall,
+  type FarmcareConfig,
   type ItemDef,
   type MarketConfig,
   type MasteryConfig,
@@ -105,7 +107,13 @@ export interface GameData {
   cropById: Readonly<Record<string, CropDef>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
   eventById: Readonly<Record<string, EventDef>>;
-  jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
+  jobs: {
+    fishing: FishingConfig;
+    mining: MiningConfig;
+    carry: CarryConfig;
+    haggle: HaggleConfig;
+    farmcare: FarmcareConfig;
+  };
   /** 노가다 목록(화면 표시 순서) */
   jobList: readonly JobDef[];
   jobById: Readonly<Record<string, JobDef>>;
@@ -140,6 +148,7 @@ const FILE_NAMES = {
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
   haggle: 'jobs/haggle.json',
+  farmcare: 'jobs/farmcare.json',
 } as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -221,6 +230,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
   const haggle = parseFile(haggleSchema, raw.jobs.haggle, FILE_NAMES.haggle, issues);
+  const farmcare = parseFile(farmcareSchema, raw.jobs.farmcare, FILE_NAMES.farmcare, issues);
 
   if (
     !game ||
@@ -240,6 +250,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !mining ||
     !carry ||
     !haggle ||
+    !farmcare ||
     issues.length > 0
   ) {
     return { ok: false, issues };
@@ -331,6 +342,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ...(haggle.toolSlot ? { toolSlot: haggle.toolSlot } : {}),
       hours: haggle.round.hours,
     },
+    {
+      id: farmcare.id,
+      name: farmcare.name,
+      emoji: farmcare.emoji,
+      unlock: farmcare.unlock,
+      ...(farmcare.toolSlot ? { toolSlot: farmcare.toolSlot } : {}),
+      hours: farmcare.round.hours,
+    },
   ];
   const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
 
@@ -344,6 +363,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [mining.layers, 'mine', FILE_NAMES.mining, (i) => `layers[${i}].id`],
     [carry.errands, 'errand', FILE_NAMES.carry, (i) => `errands[${i}].id`],
     [haggle.stalls, 'stall', FILE_NAMES.haggle, (i) => `stalls[${i}].id`],
+    [farmcare.fields, 'field', FILE_NAMES.farmcare, (i) => `fields[${i}].id`],
     [bank.term.products, 'term', FILE_NAMES.bank, (i) => `term.products[${i}].id`],
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
@@ -375,6 +395,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...mining.layers.map((x) => [x.id, FILE_NAMES.mining] as [string, string]),
     ...carry.errands.map((x) => [x.id, FILE_NAMES.carry] as [string, string]),
     ...haggle.stalls.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
+    ...farmcare.fields.map((x) => [x.id, FILE_NAMES.farmcare] as [string, string]),
     ...bank.term.products.map((x) => [x.id, FILE_NAMES.bank] as [string, string]),
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
@@ -871,6 +892,43 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       );
   });
 
+  // jobs/farmcare
+  checkCondition(farmcare.unlock, FILE_NAMES.farmcare, 'unlock');
+  if (farmcare.toolSlot) {
+    const slot = slotById[farmcare.toolSlot];
+    if (!slot) push(FILE_NAMES.farmcare, 'toolSlot', `없는 슬롯입니다: ${farmcare.toolSlot}`);
+    else if (slot.job !== farmcare.id)
+      push(
+        FILE_NAMES.farmcare,
+        'toolSlot',
+        `슬롯 ${farmcare.toolSlot}은 다른 노가다(${slot.job})의 것입니다`,
+      );
+  }
+  {
+    const p = farmcare.params;
+    const cells = p.size * p.size;
+    for (const key of ['dry', 'weeds', 'bugs'] as const) {
+      if (p[key][0] > p[key][1])
+        push(FILE_NAMES.farmcare, `params.${key}`, '구간의 최소가 최대보다 큽니다');
+    }
+    if (p.dry[1] + p.weeds[1] + p.bugs[1] > cells)
+      push(FILE_NAMES.farmcare, 'params', `처음 놓이는 일거리가 밭 칸 수(${cells})보다 많습니다`);
+    if (p.dry[0] + p.weeds[0] + p.bugs[0] === 0)
+      push(FILE_NAMES.farmcare, 'params', '처음 놓이는 일거리가 하나도 없을 수 있습니다');
+  }
+  farmcare.fields.forEach((field, i) => {
+    const path = `fields[${i}]`;
+    checkCondition(field.unlock, FILE_NAMES.farmcare, `${path}.unlock`);
+    const region = regionById[field.region];
+    if (!region) push(FILE_NAMES.farmcare, `${path}.region`, `없는 지역입니다: ${field.region}`);
+    else if (!region.jobs.includes(farmcare.id))
+      push(
+        FILE_NAMES.farmcare,
+        `${path}.region`,
+        `지역 ${field.region}의 jobs에 ${farmcare.id}가 없습니다`,
+      );
+  });
+
   // jobs/haggle
   checkCondition(haggle.unlock, FILE_NAMES.haggle, 'unlock');
   if (haggle.toolSlot) {
@@ -1031,7 +1089,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       world,
       weatherById,
       eventById,
-      jobs: { fishing, mining, carry, haggle },
+      jobs: { fishing, mining, carry, haggle, farmcare },
       jobList,
       jobById,
       zoneById,

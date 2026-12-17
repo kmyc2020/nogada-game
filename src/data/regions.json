@@ -7,7 +7,7 @@
     "unlock": {
       "grade": "grade.g1"
     },
-    "jobs": ["job.fishing", "job.mining", "job.carry", "job.haggle"],
+    "jobs": ["job.fishing", "job.mining", "job.carry", "job.haggle", "job.farmcare"],
     "priceMultipliers": {},
     "travel": []
   }

@@ -92,6 +92,32 @@ export function harvestYield(state: GameState, data: GameData, planting: Plantin
   };
 }
 
+/** 이날 아직 자라는 칸들(밭 돌보기가 돌보는 칸) */
+export function growingPlantings(state: GameState, data: GameData, day: number): Planting[] {
+  return state.farm.plantings.filter((p) => p.sownDay <= day && !isRipe(data, p, day));
+}
+
+/**
+ * 돌봄 점수를 준다(초안 상태를 바꾼다): 자라는 칸마다 그날 몫(심은 날부터 센 칸)에
+ * 지금까지보다 높으면 넣는다. 하루에 여러 판 하면 가장 좋은 점수만 남는다.
+ */
+export function applyCare(draft: GameState, data: GameData, day: number, care: number): number {
+  const growing = growingPlantings(draft, data, day);
+  for (const p of growing) {
+    const index = day - p.sownDay;
+    while (p.care.length <= index) p.care.push(0);
+    p.care[index] = Math.max(p.care[index] ?? 0, Math.max(0, Math.min(1, care)));
+  }
+  return growing.length;
+}
+
+/** 오늘 돌본 점수(자라는 칸 가운데 가장 낮은 것, 아직 안 돌봤으면 0) */
+export function careToday(state: GameState, data: GameData, day: number): number | null {
+  const growing = growingPlantings(state, data, day);
+  if (growing.length === 0) return null;
+  return Math.min(...growing.map((p) => p.care[day - p.sownDay] ?? 0));
+}
+
 /** 오늘 거둘 수 있는 칸들 */
 export function ripePlantings(state: GameState, data: GameData): Planting[] {
   return state.farm.plantings.filter((p) => isRipe(data, p, state.clock.day));

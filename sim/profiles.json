@@ -28,11 +28,15 @@
         "take": 1.05,
         "avoidGouge": false
       },
+      "farmcare": {
+        "mistake": 0.5
+      },
       "secondsPerRound": {
         "job.fishing": 60,
         "job.mining": 80,
         "job.carry": 45,
-        "job.haggle": 90
+        "job.haggle": 90,
+        "job.farmcare": 70
       },
       "dayOverheadSec": 90
     },
@@ -63,11 +67,15 @@
         "take": 1.1,
         "avoidGouge": true
       },
+      "farmcare": {
+        "mistake": 0.3
+      },
       "secondsPerRound": {
         "job.fishing": 50,
         "job.mining": 65,
         "job.carry": 40,
-        "job.haggle": 75
+        "job.haggle": 75,
+        "job.farmcare": 50
       },
       "dayOverheadSec": 60
     },
@@ -98,11 +106,15 @@
         "take": 1.12,
         "avoidGouge": true
       },
+      "farmcare": {
+        "mistake": 0.1
+      },
       "secondsPerRound": {
         "job.fishing": 45,
         "job.mining": 50,
         "job.carry": 38,
-        "job.haggle": 60
+        "job.haggle": 60,
+        "job.farmcare": 40
       },
       "dayOverheadSec": 40
     }
