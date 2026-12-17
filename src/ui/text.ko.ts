@@ -38,6 +38,14 @@ const reject: Record<RejectReason, string> = {
   'nothing-to-harvest': '아직 거둘 작물이 없습니다.',
   'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
   'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
+  'unknown-spot': '없는 가게 자리입니다.',
+  'wrong-region': '그 가게 자리가 있는 지역에 가야 합니다.',
+  'shop-rented': '이미 빌린 가게가 있습니다. 먼저 가게를 비우세요.',
+  'no-shop': '빌린 가게가 없습니다.',
+  'unknown-slot': '없는 진열 칸입니다.',
+  'bad-price': '값이 올바르지 않습니다.',
+  'clerk-hired': '이미 점원이 있습니다.',
+  'no-clerk': '점원이 없습니다.',
 };
 
 export const text = {
@@ -310,6 +318,9 @@ export const text = {
     spoiledItem: (name: string, qty: number) => `${name} ${qty}개`,
     withered: '거두지 않아 밭에서 시든 작물',
     witheredItem: (name: string, plots: number) => `${name} ${plots}칸`,
+    shopLine: (sold: number, revenue: string, upkeep: string) =>
+      `🏪 가게: ${sold}개 팔아 ${revenue} · 임대료·일당 ${upkeep} (자세한 것은 마을 → 가게)`,
+    shopClosed: (rent: string) => `🏪 가게: 점원이 없어 팔지 않았습니다 · 임대료 ${rent}`,
     money: '현금',
     deposit: '예금',
     pricesTitle: '오늘 시세 변화',
@@ -579,6 +590,62 @@ export const text = {
     noChange: '—',
   },
 
+  shop: {
+    title: '가게',
+    locked: '가게 주인(G3)이 되면 가게 자리를 빌릴 수 있습니다.',
+    help: '가게 자리를 빌리고 진열 칸마다 물건과 값을 정합니다. 점원을 두면 밤 정산 때 손님에게 창고의 물건을 팝니다. 손님마다 쳐주는 값이 달라서, 비싸게 받으면 개당 이익은 크지만 덜 팔립니다. 판매 보고서를 보고 값을 맞춰 보세요.',
+    spotsTitle: '빌릴 수 있는 자리',
+    spotInfo: (rent: string, slots: number, traffic: number) =>
+      `하루 임대료 ${rent} · 진열 ${slots}칸 · 손님 하루 약 ${traffic}명`,
+    rent: '빌리기',
+    otherRegion: '다른 지역에 있는 자리입니다',
+    rented: (name: string) =>
+      `${name}을(를) 빌렸습니다. 진열 칸에 물건과 값을 정하고 점원을 두세요.`,
+    closed: '가게를 비웠습니다.',
+    rentLabel: '하루 임대료',
+    clerkLabel: '점원',
+    clerkYes: (wage: string) => `있음 (일당 ${wage})`,
+    clerkNo: '없음 — 밤에 팔지 않습니다',
+    upkeepLabel: '오늘 밤 낼 돈',
+    customersLabel: '손님(하루 평균)',
+    customers: (n: number) => `약 ${n}명`,
+    hire: (wage: string) => `점원 고용 (일당 ${wage})`,
+    fire: '점원 내보내기',
+    hired: '점원을 고용했습니다. 오늘 밤부터 가게를 봅니다.',
+    fired: '점원을 내보냈습니다. 내일부터는 밤에 팔지 않습니다.',
+    close: '가게 비우기',
+    closeConfirm: '가게를 비우면 진열과 점원도 없어집니다. 비울까요?',
+    upkeepNote:
+      '임대료·일당은 밤 정산 때 현금에서, 모자라면 예금에서 냅니다. 둘 다 모자라면 가게를 비웁니다.',
+    slotsTitle: '진열 칸',
+    slot: (n: number) => `${n}번 칸`,
+    emptySlot: '빈 칸 — 손님이 그냥 지나갑니다',
+    slotInfo: (price: string, stock: number, market: string) =>
+      `값 ${price} · 창고에 ${stock}개 · 장터 시세 ${market}`,
+    edit: '바꾸기',
+    clear: '내리기',
+    item: '물건',
+    price: '값(냥)',
+    marketPrice: '장터 시세로',
+    priceMax: (max: string) => `최대 ${max}`,
+    put: '진열하기',
+    cancel: '그만두기',
+    noStock: '창고에 진열할 물건이 없습니다.',
+    slotSet: (n: number) => `${n}번 칸에 진열했습니다.`,
+    reportTitle: '어젯밤 판매 보고서',
+    reportNone: '아직 판매 보고서가 없습니다. 점원을 두고 하루를 마치면 나옵니다.',
+    reportClosed: '어젯밤에는 점원이 없어 문을 열지 않았습니다.',
+    reportCustomers: (n: number, browsed: number) =>
+      `손님 ${n}명 (빈 칸만 보고 간 손님 ${browsed}명)`,
+    reportRow: (visitors: number, sold: number, revenue: string) =>
+      `찾은 손님 ${visitors}명 · ${sold}개 팔림 · ${revenue}`,
+    reportMissed: (price: number, stock: number) =>
+      `비싸서 그냥 감 ${price}명 · 물건이 없어 못 삼 ${stock}명`,
+    reportTotal: (revenue: string, upkeep: string) => `판매 ${revenue} − 임대료·일당 ${upkeep}`,
+    reportRep: (delta: number) =>
+      delta > 0 ? `값이 적당하다는 소문에 평판 +${delta}` : `바가지라는 소문에 평판 ${delta}`,
+    evicted: '임대료를 내지 못해 가게를 비웠습니다.',
+  },
   farm: {
     title: '밭',
     help: '씨앗을 심으면 날마다 자라 며칠 뒤 익습니다. 심을 때 씨앗값과 자라는 동안의 밭세를 한꺼번에 냅니다. 익은 작물은 며칠 안에 거두지 않으면 시듭니다.',

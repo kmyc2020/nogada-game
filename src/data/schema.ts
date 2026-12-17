@@ -413,6 +413,57 @@ export const farmSchema = z.strictObject({
 export type FarmConfig = z.infer<typeof farmSchema>;
 export type CropDef = FarmConfig['crops'][number];
 
+// ── shop.json: 가게 (M3-06) ────────────────────────────────
+export const shopSchema = z.strictObject({
+  unlock: conditionSchema,
+  /** 빌릴 수 있는 가게 자리 */
+  spots: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name: z.string().min(1),
+        region: contentId,
+        /** 하루 임대료(냥, 정산 때 낸다) */
+        rent: money,
+        /** 유동 인구 배율(손님 수에 곱함) */
+        traffic: z.number().positive().max(10),
+        /** 진열 칸 수 */
+        slots: z.number().int().min(1).max(8),
+        desc: z.string().min(1).max(200),
+        deprecated: z.boolean().optional(),
+        note,
+      }),
+    )
+    .min(1),
+  /** 점원: 있으면 정산 때 자동으로 판다. 하루 일당(냥) */
+  clerk: z.strictObject({ wage: money }),
+  sales: z.strictObject({
+    /** 유동 인구 1인 자리의 하루 평균 손님 수(포아송 평균) */
+    customers: z.number().positive().max(100),
+    /** 장날 손님 배율 */
+    marketDay: z.number().positive().max(5),
+    /** 손님 지불 의사 = 시세 × exp(mu + sigma × 표준정규) */
+    wtpMu: z.number().min(-1).max(1),
+    wtpSigma: z.number().positive().max(2),
+    /** 손님 한 명이 사려는 개수 [최소, 최대] */
+    qty: range(z.number().int().min(1)),
+  }),
+  /** 평판: 하루에 minSold개 이상 팔았을 때, 판 값 ÷ 시세 평균으로 */
+  reputation: z.strictObject({
+    minSold: z.number().int().min(1),
+    /** 이 비율 이하면 적정 값 → fairGain */
+    fairRatio: z.number().positive(),
+    fairGain: z.number().int().min(0),
+    /** 이 비율 이상이면 바가지 → gougeLoss */
+    gougeRatio: z.number().positive(),
+    gougeLoss: z.number().int().max(0),
+  }),
+  /** 진열 값 상한 = 기준가 × 이 배율 */
+  maxPriceRatio: z.number().min(1).max(20),
+});
+export type ShopConfig = z.infer<typeof shopSchema>;
+export type ShopSpot = ShopConfig['spots'][number];
+
 // ── mastery.json: 숙련도와 빠른 작업 (M2-09) ──────────────
 export const masterySchema = z.strictObject({
   /** 빠른 작업: 최근 직접 한 판(소모품을 쓰지 않은 판) 평균의 ratio배를 바로 받는다 */
@@ -947,6 +998,7 @@ export interface RawGameData {
   reputation: unknown;
   mastery: unknown;
   farm: unknown;
+  shop: unknown;
   jobs: {
     fishing: unknown;
     mining: unknown;
@@ -971,4 +1023,5 @@ export const FILE_SCHEMAS = {
   reputation: reputationSchema,
   mastery: masterySchema,
   farm: farmSchema,
+  shop: shopSchema,
 } as const;

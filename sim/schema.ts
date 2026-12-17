@@ -59,6 +59,7 @@ export const METRICS = [
   'invariantViolations',
   'netWorthVsBalanced.median',
   'g2DayVsBalanced.min',
+  'shopOptimumInterior',
 ] as const;
 export type Metric = (typeof METRICS)[number];
 

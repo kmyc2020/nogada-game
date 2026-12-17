@@ -42,7 +42,15 @@ export type RejectReason =
   | 'no-free-plot'
   | 'nothing-to-harvest'
   | 'nothing-to-tend'
-  | 'no-facility';
+  | 'no-facility'
+  | 'unknown-spot'
+  | 'wrong-region'
+  | 'shop-rented'
+  | 'no-shop'
+  | 'unknown-slot'
+  | 'bad-price'
+  | 'clerk-hired'
+  | 'no-clerk';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -64,6 +72,11 @@ export type GameEvent =
       items: { itemId: string; qty: number; quality: number }[];
       plots: number;
     }
+  | { type: 'shop/rented'; spotId: string }
+  | { type: 'shop/closed'; spotId: string }
+  | { type: 'shop/slot-set'; slot: number; itemId: string; quality: number; price: number }
+  | { type: 'shop/slot-cleared'; slot: number }
+  | { type: 'shop/clerk'; hired: boolean }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }
   | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }

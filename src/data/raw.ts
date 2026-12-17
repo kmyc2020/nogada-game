@@ -18,6 +18,7 @@ import quests from './quests.json';
 import reputation from './reputation.json';
 import mastery from './mastery.json';
 import farm from './farm.json';
+import shop from './shop.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -34,5 +35,6 @@ export const rawGameData: RawGameData = {
   reputation,
   mastery,
   farm,
+  shop,
   jobs: { fishing, mining, carry, haggle, farmcare, workshop },
 };

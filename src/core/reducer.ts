@@ -26,6 +26,7 @@ import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
+import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 import {
   canStoreHarvest,
@@ -306,6 +307,56 @@ const handlers: HandlerTable = {
     draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
     const reputation = changeReputation(draft, data, data.quests.reputation.complete);
     ctx.emit({ type: 'quest/delivered', questId, templateId, reward, reputation });
+  },
+  'shop/rent': (draft, { spotId }, ctx) => {
+    const { data, before } = ctx;
+    if (!isShopUnlocked(before, data)) return ctx.reject('locked');
+    const spot = data.spotById[spotId];
+    if (!spot || spot.deprecated) return ctx.reject('unknown-spot');
+    if (draft.shop.spotId !== null) return ctx.reject('shop-rented');
+    if (draft.player.regionId !== spot.region) return ctx.reject('wrong-region');
+    // 첫 밤 임대료는 정산 때 낸다. 그만한 돈도 없으면 빌릴 수 없다
+    if (draft.player.money < spot.rent) return ctx.reject('not-enough-money');
+    draft.shop = { spotId, slots: Array.from({ length: spot.slots }, () => null), clerk: false };
+    ctx.emit({ type: 'shop/rented', spotId });
+  },
+  'shop/close': (draft, _action, ctx) => {
+    const spotId = draft.shop.spotId;
+    if (spotId === null) return ctx.reject('no-shop');
+    closeShop(draft);
+    ctx.emit({ type: 'shop/closed', spotId });
+  },
+  'shop/set-slot': (draft, { slot, itemId, quality, price }, ctx) => {
+    const { data, before } = ctx;
+    const spot = currentSpot(before, data);
+    if (!spot) return ctx.reject('no-shop');
+    if (!Number.isInteger(slot) || slot < 0 || slot >= draft.shop.slots.length)
+      return ctx.reject('unknown-slot');
+    if (!data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (!Number.isInteger(quality) || quality < 0 || quality >= data.market.quality.length)
+      return ctx.reject('unknown-item');
+    if (!Number.isInteger(price) || price < 1 || price > maxShopPrice(data, itemId, quality))
+      return ctx.reject('bad-price');
+    draft.shop.slots[slot] = { itemId, quality, price };
+    ctx.emit({ type: 'shop/slot-set', slot, itemId, quality, price });
+  },
+  'shop/clear-slot': (draft, { slot }, ctx) => {
+    if (draft.shop.spotId === null) return ctx.reject('no-shop');
+    if (!Number.isInteger(slot) || slot < 0 || slot >= draft.shop.slots.length)
+      return ctx.reject('unknown-slot');
+    draft.shop.slots[slot] = null;
+    ctx.emit({ type: 'shop/slot-cleared', slot });
+  },
+  'shop/hire': (draft, _action, ctx) => {
+    if (draft.shop.spotId === null) return ctx.reject('no-shop');
+    if (draft.shop.clerk) return ctx.reject('clerk-hired');
+    draft.shop.clerk = true;
+    ctx.emit({ type: 'shop/clerk', hired: true });
+  },
+  'shop/fire': (draft, _action, ctx) => {
+    if (!draft.shop.clerk) return ctx.reject('no-clerk');
+    draft.shop.clerk = false;
+    ctx.emit({ type: 'shop/clerk', hired: false });
   },
   'farm/sow': (draft, { cropId, plots }, ctx) => {
     const { data, before } = ctx;

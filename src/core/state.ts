@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -46,11 +46,54 @@ export interface DayReport {
   questsFailed: { templateId: string; itemId: string; qty: number }[];
   /** 이날 거두지 않아 시든 작물(작물 → 칸 수) — M3-02 */
   cropsWithered: { cropId: string; plots: number }[];
+  /** 이날 밤 가게 판매·임대료 (M3-06). 가게를 빌리지 않았으면 null */
+  shop: ShopDayReport | null;
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
   /** 다음 날 정보 */
   next: { day: number; seasonId: string; isMarketDay: boolean };
+}
+
+/** 가게 진열 칸 하나 (M3-06): 어떤 물건(품질)을 얼마에 파는지. 물건은 창고 재고에서 나간다 */
+export interface ShopSlot {
+  itemId: string;
+  quality: number;
+  /** 개당 값(냥) */
+  price: number;
+}
+
+/** 가게 판매 보고서 한 줄(진열 칸별) */
+export interface ShopSlotReport {
+  itemId: string;
+  quality: number;
+  price: number;
+  /** 이 칸을 보러 온 손님 */
+  visitors: number;
+  sold: number;
+  revenue: number;
+  /** 비싸서 그냥 간 손님 */
+  missedPrice: number;
+  /** 물건이 떨어져 못 산 손님 */
+  missedStock: number;
+}
+
+/** 하루 가게 정산 (M3-06) */
+export interface ShopDayReport {
+  spotId: string;
+  /** 점원이 있어 문을 열었는지 */
+  open: boolean;
+  customers: number;
+  /** 빈 진열 칸을 보고 그냥 간 손님 */
+  browsed: number;
+  slots: ShopSlotReport[];
+  revenue: number;
+  rent: number;
+  wage: number;
+  /** 바가지·적정 값으로 바뀐 평판 */
+  reputation: number;
+  /** 세를 못 내 가게를 비웠는지 */
+  evicted: boolean;
 }
 
 /** 정기예금 한 계좌 (M2-07). 이율은 가입할 때의 값을 남긴다(데이터를 바꿔도 이미 든 계좌는 그대로) */
@@ -141,6 +184,8 @@ export interface GameState {
   quests: { active: Quest[]; taken: string[]; nextId: number };
   /** 밭 (M3-02): 심은 칸들, 다음 칸 번호 */
   farm: { plantings: Planting[]; nextId: number };
+  /** 가게 (M3-06): 빌린 자리(없으면 null), 진열 칸(칸 수 = 자리의 칸 수, 빈 칸 null), 점원 */
+  shop: { spotId: string | null; slots: (ShopSlot | null)[]; clerk: boolean };
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
   today: { earned: number; spent: number };
   /** 가장 최근 정산 리포트(첫날에는 null) */
@@ -186,6 +231,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     bank: { deposit: 0, terms: [], nextTermId: 1 },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },
+    shop: { spotId: null, slots: [], clerk: false },
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),

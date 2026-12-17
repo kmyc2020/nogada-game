@@ -7,12 +7,15 @@ import { interestStep } from './bank';
 import { cropStep } from './farm';
 import { marketStep } from './market';
 import { questStep } from './quests';
+import { shopSalesStep, shopUpkeepStep } from './shop';
 import { freshnessStep, type SettleStep } from './time';
 
 export const SETTLE_STEPS: readonly SettleStep[] = [
+  shopSalesStep,
   cropStep,
   freshnessStep,
   interestStep,
+  shopUpkeepStep,
   marketStep,
   questStep,
 ];

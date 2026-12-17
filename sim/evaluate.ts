@@ -3,6 +3,9 @@
  * runSim → 봇 × 숙련 × 시드 실행 결과, evaluate → targets.json 판정(하나라도 어기면 실패).
  */
 import type { GameData } from '../src/data';
+import { referencePrice } from '../src/core/market';
+import { expectedSlotSales } from '../src/core/shop';
+import { createInitialState } from '../src/core/state';
 import {
   jobHourly,
   RECOVERY_BANKRUPT_DAY,
@@ -119,6 +122,31 @@ export function secondGradeId(data: GameData): string {
   return (sorted[1] ?? sorted[0]!).id;
 }
 
+/** 가격-이익 곡선을 볼 배율(시세 대비 0.5~3배) */
+const SHOP_RATIOS = Array.from({ length: 51 }, (_, i) => 0.5 + i * 0.05);
+
+/**
+ * 가게 가격-이익 곡선(M3-06): 물건·자리마다 기대 이익 = (값 − 장터에 팔 때 받을 값) × 기대 판매량.
+ * 최적 배율이 양 끝이 아닌(내부 최적점) 비율과, 물건별 최적 배율.
+ */
+export function shopCurves(data: GameData): { itemId: string; spotId: string; best: number }[] {
+  const s = createInitialState(data, { seed: 'shop-curve', now: 0 });
+  const rows: { itemId: string; spotId: string; best: number }[] = [];
+  for (const spot of data.shop.spots) {
+    for (const item of data.items) {
+      if (item.deprecated) continue;
+      const unit = referencePrice(s, data, spot.region, item.id);
+      const cost = unit * (1 - data.market.fee);
+      const profits = SHOP_RATIOS.map(
+        (k) => (unit * k - cost) * expectedSlotSales(s, data, spot, unit, unit * k),
+      );
+      const best = profits.indexOf(Math.max(...profits));
+      rows.push({ itemId: item.id, spotId: spot.id, best: SHOP_RATIOS[best]! });
+    }
+  }
+  return rows;
+}
+
 export function metricValue(data: GameData, result: SimResult, t: Target): number {
   const runs =
     t.bot && t.profile
@@ -194,6 +222,12 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
         0.5,
       );
       return base > 0 ? quantile(runs.map(finalNetWorth), 0.5) / base : NaN;
+    }
+    case 'shopOptimumInterior': {
+      const rows = shopCurves(data);
+      const lo = SHOP_RATIOS[0]!;
+      const hi = SHOP_RATIOS[SHOP_RATIOS.length - 1]!;
+      return rows.filter((r) => r.best > lo && r.best < hi).length / rows.length;
     }
     case 'g2DayVsBalanced.min': {
       // 무작위형을 뺀 봇마다 G2 도달일 중앙값 ÷ 균형형 중앙값의 최소(너무 빨리 오르는 전략 감지)

@@ -32,6 +32,13 @@ export type Action =
   /** 밭 (M3-02): 빈 칸 plots개에 작물을 심는다(씨앗값 + 밭세를 한꺼번에) / 익은 것을 모두 거둔다 */
   | { type: 'farm/sow'; cropId: string; plots: number }
   | { type: 'farm/harvest' }
+  /** 가게 (M3-06, 시간을 쓰지 않음): 자리 빌리기 / 비우기 / 진열 칸 정하기·비우기 / 점원 고용·내보내기 */
+  | { type: 'shop/rent'; spotId: string }
+  | { type: 'shop/close' }
+  | { type: 'shop/set-slot'; slot: number; itemId: string; quality: number; price: number }
+  | { type: 'shop/clear-slot'; slot: number }
+  | { type: 'shop/hire' }
+  | { type: 'shop/fire' }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

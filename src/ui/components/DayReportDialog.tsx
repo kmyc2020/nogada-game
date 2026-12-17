@@ -102,6 +102,20 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </p>
       )}
 
+      {report.shop && (
+        <p class={report.shop.evicted ? 'notice notice--warn' : ''} data-testid="report-shop">
+          {report.shop.evicted
+            ? text.shop.evicted
+            : report.shop.open
+              ? t.shopLine(
+                  report.shop.slots.reduce((n, r) => n + r.sold, 0),
+                  formatMoney(report.shop.revenue),
+                  formatMoney(report.shop.rent + report.shop.wage),
+                )
+              : t.shopClosed(formatMoney(report.shop.rent))}
+        </p>
+      )}
+
       <h3 class="section-title">{t.next}</h3>
       <p data-testid="report-next">
         {t.nextLine(

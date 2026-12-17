@@ -99,6 +99,12 @@
       "label": "불변식 위반(NaN·음수 돈·음수 재고)",
       "metric": "invariantViolations",
       "max": 0
+    },
+    {
+      "id": "shop.optimum",
+      "label": "가게: 가격-이익 곡선에 내부 최적점이 있는 물건 비율(너무 싸거나 비싸면 이익 감소)",
+      "metric": "shopOptimumInterior",
+      "min": 1
     }
   ]
 }

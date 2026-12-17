@@ -169,6 +169,21 @@
 
 밭 칸 수는 능력치 `farm.plots`(기본 0, 등급·도구 효과로 늘림).
 
+### `shop.json` — 가게 (M3-06)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 가게를 열 조건(지금 G3) |
+| `spots[]` | `{ id, name, region, rent, traffic, slots, desc }` — 하루 임대료(밤 정산), 유동 인구 배율(손님 수에 곱함), 진열 칸 수. 그 지역에 있어야 빌린다 |
+| `clerk.wage` | 점원 일당(냥). 점원이 있어야 밤 정산 때 판다 |
+| `sales.customers` | 유동 인구 1인 자리의 하루 평균 손님 수(포아송 평균). 실제 평균 = × `traffic` × 능력치 `shop.customersMul`(평판 단계) × 장날이면 `sales.marketDay` |
+| `sales.wtpMu`, `sales.wtpSigma` | 손님 지불 의사 = 지금 장터 한계 값(품질·신선도·판매 압력 반영) × exp(μ + σZ). 값이 이 이하면 산다 |
+| `sales.qty` | 손님 한 명이 사려는 개수 [최소, 최대] |
+| `reputation` | 하루에 `minSold`개 이상 팔았을 때 판 값 ÷ 시세가 `fairRatio` 이하면 `fairGain`, `gougeRatio` 이상이면 `gougeLoss` |
+| `maxPriceRatio` | 진열 값 상한 = 기준가 × 이 배율 × 품질 배율 |
+
+손님은 진열 칸 하나를 고르고(빈 칸이면 그냥 간다), 판 만큼 장터 판매 압력이 오른다. 임대료·일당은 현금 → 예금 순으로 내고, 둘 다 모자라면 가게를 비운다(빚을 만들지 않음).
+
 ### `bank.json` — 은행
 
 | 필드 | 설명 |

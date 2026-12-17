@@ -44,6 +44,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), cropsWithered: [] }
         : s.lastReport,
   }),
+  // 5 → 6 (M3-06 가게): 가게, 정산 리포트의 가게 판매
+  5: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 6 },
+    shop: { spotId: null, slots: [], clerk: false },
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), shop: null }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {

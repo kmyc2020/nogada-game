@@ -1,0 +1,43 @@
+{
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "spots": [
+    {
+      "id": "spot.naru_alley",
+      "name": "나루 골목 가게",
+      "region": "region.mulbitnaru",
+      "rent": 150,
+      "traffic": 1,
+      "slots": 3,
+      "desc": "골목 안쪽 작은 가게. 세가 싸지만 지나는 사람이 적습니다."
+    },
+    {
+      "id": "spot.naru_main",
+      "name": "나루 큰길 가게",
+      "region": "region.mulbitnaru",
+      "rent": 450,
+      "traffic": 1.8,
+      "slots": 5,
+      "desc": "나루터 큰길가 가게. 세가 비싸지만 손님이 많고 진열 칸이 넉넉합니다."
+    }
+  ],
+  "clerk": {
+    "wage": 200
+  },
+  "sales": {
+    "customers": 8,
+    "marketDay": 1.5,
+    "wtpMu": 0.1,
+    "wtpSigma": 0.3,
+    "qty": [1, 3]
+  },
+  "reputation": {
+    "minSold": 3,
+    "fairRatio": 1.15,
+    "fairGain": 1,
+    "gougeRatio": 1.6,
+    "gougeLoss": -2
+  },
+  "maxPriceRatio": 5
+}

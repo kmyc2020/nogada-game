@@ -109,6 +109,12 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   for (const p of state.farm.plantings) {
     if (!data.cropById[p.cropId]) problems.push(`작물 ${p.cropId}`);
   }
+  if (state.shop.spotId !== null && !data.spotById[state.shop.spotId]) {
+    problems.push(`가게 자리 ${state.shop.spotId}`);
+  }
+  for (const slot of state.shop.slots) {
+    if (slot && !data.itemById[slot.itemId]) problems.push(`진열 물건 ${slot.itemId}`);
+  }
   for (const quest of state.quests.active) {
     if (!data.itemById[quest.itemId]) problems.push(`의뢰 물건 ${quest.itemId}`);
   }
