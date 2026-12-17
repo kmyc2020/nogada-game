@@ -787,12 +787,44 @@ export const workshopSchema = z.strictObject({
   round: z.strictObject({
     hours: z.number().int().positive(),
   }),
-  /** 공방 설비: 도구 칸 하나와, 그 칸 도구가 정하는 묶음 수 능력치 */
+  /** 공방 작업 미니게임(M3-05, 턴제 공정 맞추기) */
+  params: z.strictObject({
+    /** 한 판의 차례 수 */
+    turns: z.number().int().min(2).max(12),
+    /** 눈금 최댓값(0 ~ gaugeMax) */
+    gaugeMax: z.number().int().min(10).max(1000),
+    /** 처음 눈금 구간 */
+    start: range(z.number().int().nonnegative()),
+    /** 목표 구간 = 차례 목표 ± bandHalf */
+    bandHalf: z.number().positive(),
+    /** 구간을 이만큼 벗어나면 그 차례 0점(사이는 비례) */
+    falloff: z.number().positive(),
+    /** 평균 점수가 이 값 이상이면 품질 1, 2, 3(상품·특상품·명품) */
+    qualityThresholds: z.array(z.number().min(0).max(1)).min(1).max(3),
+  }),
+  /** 공방 설비: 도구 칸 하나와, 그 칸 도구가 정하는 묶음 수 능력치, 공정 눈금·손질 */
   facilities: z
     .array(
       z.strictObject({
         slot: contentId,
         batchStat: z.string().min(1),
+        /** 눈금 이름(마름·불기운) */
+        gauge: z.string().min(1).max(10),
+        /** 손질 뒤 차례마다 저절로 변하는 양 구간(판마다 시드로 정해 미리 보여 준다) */
+        drift: z.tuple([z.number().int(), z.number().int()]),
+        /** 차례마다 목표 눈금(길이 = turns) */
+        bands: z.array(z.number().nonnegative()),
+        /** 손질 3가지: 이번 차례 눈금 변화(delta)와 다음 차례에 이어지는 변화(later) */
+        actions: z
+          .array(
+            z.strictObject({
+              name: z.string().min(1).max(10),
+              emoji,
+              delta: z.number().int(),
+              later: z.number().int(),
+            }),
+          )
+          .length(3),
       }),
     )
     .min(1),

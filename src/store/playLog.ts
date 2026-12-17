@@ -8,6 +8,7 @@ import type { FishingResult } from '../core/jobs/fishing';
 import { replayHaggle, type HagglePlan, type HaggleResult } from '../core/jobs/haggle';
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
 import { replayFarmcare, type FarmcarePlan, type FarmcareResult } from '../core/jobs/farmcare';
+import { replayWorkshop, type WorkshopPlan, type WorkshopResult } from '../core/jobs/workshop';
 import type { GameState } from '../core/state';
 import { KEY_PREFIX, type KeyValueStore } from './storage';
 
@@ -73,7 +74,17 @@ export interface FarmcarePerf {
   care: number;
 }
 
-export type PlayPerf = FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf;
+export interface WorkshopPerf {
+  kind: 'workshop';
+  recipeId: string;
+  turns: number;
+  /** 공정 점수 0~1과 품질 단계 */
+  score: number;
+  quality: number;
+}
+
+export type PlayPerf =
+  FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf | WorkshopPerf;
 
 export interface PlayRecord {
   v: number;
@@ -170,6 +181,17 @@ export function farmcarePerf(plan: FarmcarePlan, r: FarmcareResult): FarmcarePer
     actions: plan.actions,
     used: r.taps.length,
     care: replay.ok ? replay.replay.care : 0,
+  };
+}
+
+export function workshopPerf(plan: WorkshopPlan, r: WorkshopResult): WorkshopPerf {
+  const replay = replayWorkshop(plan, r);
+  return {
+    kind: 'workshop',
+    recipeId: plan.recipeId,
+    turns: plan.bands.length,
+    score: replay.ok ? replay.replay.score : 0,
+    quality: replay.ok ? replay.replay.quality : 0,
   };
 }
 

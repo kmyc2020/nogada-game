@@ -64,9 +64,11 @@ function isSellingJob(data: GameData, jobId: string): boolean {
   return jobId === data.jobs.haggle.id;
 }
 
-/** 물건·돈을 벌지 않고 작물을 돌보는 노가다(일반 노가다 고르기에서 빼고 tendFarm이 한다) */
+/**
+ * 일반 노가다 고르기에서 빼는 노가다: 밭 돌보기(tendFarm이 한다), 공방(재료가 드는 가공 — 봇은 M3-10에서).
+ */
 function isCareJob(data: GameData, jobId: string): boolean {
-  return jobId === data.jobs.farmcare.id;
+  return jobId === data.jobs.farmcare.id || jobId === data.jobs.workshop.id;
 }
 
 export interface RunOptions {

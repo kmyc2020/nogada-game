@@ -50,6 +50,14 @@ import { fishingMinigame } from '../../minigames/fishing';
 import { miningMinigame } from '../../minigames/mining';
 import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
 import { farmcareMinigame } from '../../minigames/farmcare';
+import { workshopMinigame } from '../../minigames/workshop';
+import { WorkshopCard } from '../components/WorkshopCard';
+import {
+  replayWorkshop,
+  workshopPlanFor,
+  type WorkshopPlan,
+  type WorkshopResult,
+} from '../../core/jobs/workshop';
 import {
   farmcarePlanFor,
   replayFarmcare,
@@ -64,6 +72,7 @@ import {
   makePlayRecord,
   miningPerf,
   farmcarePerf,
+  workshopPerf,
   type PlayPerf,
 } from '../../store/playLog';
 import { hasSeenGuide, markGuideSeen, readSettings, writeSettings } from '../../store/settings';
@@ -88,6 +97,7 @@ const tm = text.mining;
 const tc = text.carry;
 const th = text.haggle;
 const tfc = text.farmcare;
+const tws = text.workshop;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
 type Playing =
@@ -95,7 +105,8 @@ type Playing =
   | { kind: 'mining'; plan: MiningPlan }
   | { kind: 'carry'; plan: CarryPlan }
   | { kind: 'haggle'; setup: HaggleSetup }
-  | { kind: 'farmcare'; plan: FarmcarePlan };
+  | { kind: 'farmcare'; plan: FarmcarePlan }
+  | { kind: 'workshop'; plan: WorkshopPlan };
 
 interface RoundSummary {
   items: { label: string; qty: number }[];
@@ -384,6 +395,9 @@ export function WorkScreen() {
     } else if (jobId === carry.id) {
       const plan = carryPlanFor(state, data);
       if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === data.jobs.workshop.id) {
+      const plan = workshopPlanFor(state, data);
+      if (plan) next = { kind: 'workshop', plan };
     } else if (jobId === data.jobs.farmcare.id) {
       const plan = farmcarePlanFor(state, data);
       if (plan) next = { kind: 'farmcare', plan };
@@ -428,7 +442,8 @@ export function WorkScreen() {
   };
 
   const complete = (
-    result: FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult,
+    result:
+      FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult | WorkshopResult,
     base: Omit<RoundSummary, 'items'>,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
@@ -589,6 +604,28 @@ export function WorkScreen() {
           ],
         },
         { elapsedMs, perf: farmcarePerf(plan, r) },
+      );
+    };
+
+  const qualityName = (q: number) => data.market.quality[q]?.name ?? '';
+  const finishWorkshop =
+    (plan: WorkshopPlan) =>
+    (r: WorkshopResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayWorkshop(plan, r);
+      const quality = replay.ok ? replay.replay.quality : 0;
+      const score = replay.ok ? Math.round(replay.replay.score * 100) : 0;
+      complete(
+        r,
+        {
+          nothing: t.workshopDone(qualityName(quality)),
+          sell: t.workshopDone(qualityName(quality)),
+          itemText: t.resultItemCount,
+          details: [
+            { label: t.resultQuality, value: qualityName(quality), testid: 'round-quality' },
+            { label: t.resultScore, value: t.careValue(score), testid: 'round-score' },
+          ],
+        },
+        { elapsedMs, perf: workshopPerf(plan, r) },
       );
     };
 
@@ -873,6 +910,12 @@ export function WorkScreen() {
         </section>
       )}
 
+      <WorkshopCard
+        busy={!free}
+        onStart={(recipeId) => start(data.jobs.workshop.id, recipeId)}
+        onGuide={() => setGuide({ jobId: data.jobs.workshop.id })}
+      />
+
       <FarmCard
         busy={!free}
         onCare={(fieldId) => start(data.jobs.farmcare.id, fieldId)}
@@ -917,6 +960,19 @@ export function WorkScreen() {
           help={coarsePointer() ? th.helpTouch : th.helpPointer}
           labels={th.labels}
           onFinish={finishHaggle(playing.setup)}
+        />
+      )}
+      {playing?.kind === 'workshop' && (
+        <MinigamePlayer
+          module={workshopMinigame}
+          plan={playing.plan}
+          title={tws.title}
+          help={coarsePointer() ? tws.helpTouch : tws.helpPointer}
+          labels={{
+            ...tws.labels,
+            ...Object.fromEntries(data.market.quality.map((q, i) => [`q${i}`, q.name])),
+          }}
+          onFinish={finishWorkshop(playing.plan)}
         />
       )}
       {playing?.kind === 'farmcare' && (

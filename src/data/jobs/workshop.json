@@ -8,14 +8,68 @@
   "round": {
     "hours": 1
   },
+  "params": {
+    "turns": 6,
+    "gaugeMax": 100,
+    "start": [30, 50],
+    "bandHalf": 7,
+    "falloff": 15,
+    "qualityThresholds": [0.55, 0.8, 0.95]
+  },
   "facilities": [
     {
       "slot": "slot.rack",
-      "batchStat": "workshop.rackBatch"
+      "batchStat": "workshop.rackBatch",
+      "gauge": "마름",
+      "drift": [-6, 6],
+      "bands": [35, 45, 55, 65, 72, 80],
+      "actions": [
+        {
+          "name": "그늘로",
+          "emoji": "🌳",
+          "delta": -8,
+          "later": -6
+        },
+        {
+          "name": "뒤집기",
+          "emoji": "🔄",
+          "delta": 3,
+          "later": 0
+        },
+        {
+          "name": "볕에 널기",
+          "emoji": "☀️",
+          "delta": 8,
+          "later": 10
+        }
+      ]
     },
     {
       "slot": "slot.kitchen",
-      "batchStat": "workshop.kitchenBatch"
+      "batchStat": "workshop.kitchenBatch",
+      "gauge": "불기운",
+      "drift": [-12, -2],
+      "bands": [40, 60, 70, 70, 60, 45],
+      "actions": [
+        {
+          "name": "불 빼기",
+          "emoji": "🪵",
+          "delta": -6,
+          "later": -8
+        },
+        {
+          "name": "젓기",
+          "emoji": "🥄",
+          "delta": 2,
+          "later": 0
+        },
+        {
+          "name": "장작 넣기",
+          "emoji": "🔥",
+          "delta": 6,
+          "later": 16
+        }
+      ]
     }
   ],
   "recipes": [

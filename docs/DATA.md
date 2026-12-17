@@ -262,6 +262,19 @@
 
 레시피는 데이터만 더하면 새 제품을 만들 수 있다(코드 수정 없음 — `core/workshop.test.ts`).
 
+공방 작업 미니게임(M3-05):
+
+| 필드 | 설명 |
+|---|---|
+| `params.turns` | 한 판의 차례 수 |
+| `params.gaugeMax`, `params.start` | 눈금 최댓값, 처음 눈금 구간 |
+| `params.bandHalf`, `params.falloff` | 목표 구간 = 목표 ± bandHalf, 구간을 falloff만큼 벗어나면 그 차례 0점 |
+| `params.qualityThresholds[]` | 평균 점수가 이 값 이상이면 품질 1·2·3(오름차순, `market.json quality` 개수보다 적게) |
+| `facilities[].gauge` | 눈금 이름(마름·불기운) |
+| `facilities[].drift` | 차례마다 저절로 변하는 양 구간(판마다 시드로 정해 미리 보여 줌) |
+| `facilities[].bands[]` | 차례마다 목표 눈금(길이 = turns) |
+| `facilities[].actions[]` | 손질 3개 `{ name, emoji, delta, later }` — 이번 차례 변화와 다음 차례에 이어지는 변화 |
+
 ### `jobs/haggle.json` — 좌판 흥정 (M2-04)
 
 | 필드 | 설명 |

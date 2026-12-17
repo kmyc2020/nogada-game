@@ -76,7 +76,7 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   if (zone.region !== before.player.regionId) return ctx.reject('locked');
   if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
   if (rules.producesItems && storageFree(before, data) <= 0) return ctx.reject('storage-full');
-  const blocked = rules.startBlock?.(before, data);
+  const blocked = rules.startBlock?.(before, data, zoneId);
   if (blocked) return ctx.reject(blocked);
   if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
     return ctx.reject('weather-closed');
@@ -413,7 +413,8 @@ const handlers: HandlerTable = {
     const consumed = [...(rewards.consume ?? [])].map(([itemId, qty]) => ({ itemId, qty }));
     for (const { itemId, qty } of consumed) {
       // 계획이 가진 수만큼만 쓰게 하므로 모자랄 수 없다(모자라면 성과를 받지 않는다)
-      if (!removeFromInventory(draft.inventory, itemId, qty)) return ctx.reject('invalid-result');
+      if (!removeFromInventory(draft.inventory, itemId, qty, rewards.consumeFilter))
+        return ctx.reject('invalid-result');
       draft.stats[`used.${itemId}`] = (draft.stats[`used.${itemId}`] ?? 0) + qty;
     }
     const sold = rewards.sell ?? [];
@@ -441,7 +442,7 @@ const handlers: HandlerTable = {
       draft.stats[`earned.${active.jobId}`] = (draft.stats[`earned.${active.jobId}`] ?? 0) + money;
     }
     for (const { itemId, qty } of items) {
-      addToInventory(draft.inventory, itemId, qty);
+      addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
@@ -468,6 +469,7 @@ const handlers: HandlerTable = {
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),
+      ...(rewards.quality ? { quality: rewards.quality } : {}),
       hours,
     });
     if (levelAfter > levelBefore) {

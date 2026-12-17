@@ -203,6 +203,18 @@ export const text = {
     resultRockfall: '낙석',
     rockfallLost: (lost: number) => (lost > 0 ? `캔 것 ${lost}개를 놓쳤습니다` : '놓친 것 없음'),
     miningNothing: '아무것도 캐지 못했습니다.',
+    workshopDone: (quality: string) => `만들었습니다. 품질: ${quality}`,
+    resultQuality: '품질',
+    resultScore: '공정 점수',
+    workshopTitle: '공방',
+    workshopHelp:
+      '설비(마을 도구점의 건조대·부엌)가 있으면 재료를 가공해 상하지 않거나 더 비싼 가공품을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
+    recipe: '레시피',
+    recipeNeeds: (inputs: string) => `재료 ${inputs}`,
+    recipeMakes: (output: string, batches: number) =>
+      batches > 0 ? `→ ${output} (이번 판 ${batches}묶음)` : `→ ${output}`,
+    noFacility: (name: string) => `${name} 설비가 없습니다 (마을 도구점에서 삽니다)`,
+    noInputs: '재료가 모자랍니다',
     farmcareDone: (score: number) =>
       `밭을 돌봤습니다. 오늘 돌봄 ${score}점이 자라는 작물에 남았습니다.`,
     resultCare: '돌봄 점수',
@@ -754,8 +766,23 @@ export const text = {
       '차례마다 손질 3가지 중 하나를 고릅니다. 눈금이 정해진 만큼 움직이고, 그 차례의 저절로 변하는 양이 더해집니다.',
       '눈금이 그 차례의 목표 구간 안이면 만점, 벗어난 만큼 점수가 깎입니다. 모든 차례의 평균이 품질을 정합니다.',
     ],
-    helpPointer: '클릭 또는 1·2·3(←·↓·→): 손질 고르기 · Esc: 일시정지',
+    helpPointer: '클릭: 손질 고르기 · ←·→로 고르고 Space/Enter · Esc: 일시정지',
     helpTouch: '손질 버튼 누르기',
+    labels: {
+      turn: '차례 {n}/{total}',
+      gauge: '{name} {v} · 다음 차례 이어짐 {later}',
+      average: '평균 {score}점 · {quality}',
+      ready: '손질을 고르세요 (①②③ = 고르면 갈 눈금)',
+      inBand: '{action} — 딱 맞았어요',
+      nearBand: '{action} — 조금 벗어났어요',
+      offBand: '{action} — 많이 벗어났어요',
+      done: '다 됐어요! {quality}',
+      effect: '지금 {now} · 다음 {later}',
+      drift: '저절로',
+      turnRow: '차례',
+      legend: '초록 띠: 맞출 눈금 · 아래 숫자: 저절로 변함',
+      legend2: '손질은 다음 차례에도 이어집니다',
+    },
   },
 
   carry: {

@@ -967,7 +967,30 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     facilitySlots.add(f.slot);
     if (!statById[f.batchStat])
       push(FILE_NAMES.workshop, `${path}.batchStat`, `없는 능력치입니다: ${f.batchStat}`);
+    if (f.bands.length !== workshop.params.turns)
+      push(
+        FILE_NAMES.workshop,
+        `${path}.bands`,
+        `차례 수(${workshop.params.turns})만큼 있어야 합니다`,
+      );
+    if (f.bands.some((b) => b > workshop.params.gaugeMax))
+      push(FILE_NAMES.workshop, `${path}.bands`, '목표가 눈금 최댓값보다 큽니다');
+    if (f.drift[0] > f.drift[1])
+      push(FILE_NAMES.workshop, `${path}.drift`, '구간의 최소가 최대보다 큽니다');
   });
+  {
+    const p = workshop.params;
+    if (p.start[0] > p.start[1] || p.start[1] > p.gaugeMax)
+      push(FILE_NAMES.workshop, 'params.start', '처음 눈금 구간이 잘못되었습니다');
+    if (p.qualityThresholds.some((t, i) => i > 0 && t <= p.qualityThresholds[i - 1]!))
+      push(FILE_NAMES.workshop, 'params.qualityThresholds', '오름차순이어야 합니다');
+    if (p.qualityThresholds.length >= market.quality.length)
+      push(
+        FILE_NAMES.workshop,
+        'params.qualityThresholds',
+        `품질 단계(market.json quality ${market.quality.length}개)보다 적어야 합니다`,
+      );
+  }
   workshop.recipes.forEach((recipe, i) => {
     const path = `recipes[${i}]`;
     checkCondition(recipe.unlock, FILE_NAMES.workshop, `${path}.unlock`);

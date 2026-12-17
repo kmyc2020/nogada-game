@@ -22,10 +22,14 @@ import {
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
 import { haggleSales, hagglePlanFor, isGouge, replayHaggle, type HaggleResult } from './haggle';
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
+import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
+import { craftBlock, usableLot } from '../workshop';
+import type { Lot } from '../state';
 import { growingPlantings } from '../farm';
 import type { RejectReason } from '../events';
 
-export type JobResult = FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult;
+export type JobResult =
+  FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult | WorkshopResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
 export interface JobReward {
@@ -41,6 +45,10 @@ export interface JobReward {
   reputation?: number;
   /** 오늘 자라는 작물에 줄 돌봄 점수 0~1(밭 돌보기, M3-03) */
   care?: number;
+  /** 얻는 물건의 품질(공방, M3-05). 없으면 0 */
+  quality?: number;
+  /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
+  consumeFilter?: (lot: Lot) => boolean;
 }
 
 export interface JobSite {
@@ -60,7 +68,7 @@ export interface JobRules {
   /** 판에서 물건이 나오는지(창고가 차 있으면 시작할 수 없다) */
   producesItems: boolean;
   /** 노가다마다 시작을 막는 사정(없으면 null) */
-  startBlock?(state: GameState, data: GameData): RejectReason | null;
+  startBlock?(state: GameState, data: GameData, siteId: string): RejectReason | null;
 }
 
 const fishing: JobRules = {
@@ -171,12 +179,39 @@ const farmcare: JobRules = {
     growingPlantings(state, data, state.clock.day).length === 0 ? 'nothing-to-tend' : null,
 };
 
+const workshop: JobRules = {
+  sites: (data) =>
+    data.jobs.workshop.recipes
+      .filter((r) => !r.deprecated)
+      .map((r) => ({ id: r.id, name: r.name, region: r.region, unlock: r.unlock })),
+  rewards(state, data, result) {
+    const plan = workshopPlanFor(state, data);
+    if (!plan) return null;
+    const replay = replayWorkshop(plan, result);
+    if (!replay.ok) return null;
+    const goods = workshopGoods(state, data, plan);
+    if (goods.batches <= 0) return null;
+    return {
+      items: new Map([[goods.output.itemId, goods.output.qty]]),
+      money: 0,
+      consume: goods.inputs,
+      consumeFilter: (lot) => usableLot(data, lot),
+      quality: replay.replay.quality,
+      stats: { 'workshop.batches': goods.batches },
+    };
+  },
+  statPrefix: 'crafted.',
+  producesItems: true,
+  startBlock: (state, data, siteId) => craftBlock(state, data, siteId),
+};
+
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
   if (jobId === data.jobs.carry.id) return carry;
   if (jobId === data.jobs.haggle.id) return haggle;
   if (jobId === data.jobs.farmcare.id) return farmcare;
+  if (jobId === data.jobs.workshop.id) return workshop;
   return undefined;
 }
 

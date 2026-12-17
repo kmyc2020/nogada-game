@@ -91,6 +91,8 @@ export type GameEvent =
       consumed?: { itemId: string; qty: number }[];
       /** 손님에게 판 묶음(좌판 흥정). 없으면 생략 */
       sold?: { itemId: string; age: number; quality: number; qty: number }[];
+      /** 얻은 물건의 품질(공방, M3-05). 없으면 생략 */
+      quality?: number;
       /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
       care?: { score: number; plots: number };
       hours: number;
