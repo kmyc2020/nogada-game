@@ -458,6 +458,8 @@ export const shopSchema = z.strictObject({
     gougeRatio: z.number().positive(),
     gougeLoss: z.number().int().max(0),
   }),
+  /** 가게 보기(M3-07, 흥정 판): 좌판보다 더 오는 손님 = extraCustomers × 유동 인구, 반올림 */
+  tending: z.strictObject({ extraCustomers: z.number().min(0).max(20) }),
   /** 진열 값 상한 = 기준가 × 이 배율 */
   maxPriceRatio: z.number().min(1).max(20),
 });
@@ -744,6 +746,8 @@ export const haggleSchema = z.strictObject({
         name,
         region: contentId,
         unlock: conditionSchema,
+        /** 가게 보기(M3-07): 이 가게 자리를 빌렸을 때만 연다. 진열 칸 = 가게 칸 수, 손님 추가 */
+        shop: contentId.optional(),
         note,
       }),
     )

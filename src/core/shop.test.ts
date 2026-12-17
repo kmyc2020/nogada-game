@@ -15,6 +15,8 @@ import {
 } from './shop';
 import { createInitialState, type GameState } from './state';
 import type { Action } from './actions';
+import { makeHagglePlan, shopExtraCustomers } from './jobs/haggle';
+import { quietSeed } from './testing/quietSeed';
 
 const data = getGameData();
 const alley = data.spotById['spot.naru_alley']!;
@@ -181,5 +183,35 @@ describe('판매 모델', () => {
     expect(best).toBeGreaterThan(0);
     expect(best).toBeLessThan(ks.length - 1);
     expect(ks[best]).toBeGreaterThan(1);
+  });
+});
+
+describe('가게 보기(M3-07, 흥정 재사용)', () => {
+  const STALL = 'stall.shop_alley';
+
+  it('그 가게를 빌려야 시작할 수 있다', () => {
+    const s = fresh(quietSeed(data, 2, 'tend'));
+    s.inventory.push({ itemId: ITEM, qty: 10, age: 0, quality: 0 });
+    expect(reason(act(s, { type: 'job/start', jobId: 'job.haggle', zoneId: STALL }))).toBe(
+      'no-shop',
+    );
+    const rented = run(s, { type: 'shop/rent', spotId: alley.id });
+    const r = act(rented, { type: 'job/start', jobId: 'job.haggle', zoneId: STALL });
+    expect(r.events[0]).toMatchObject({ type: 'job/started', zoneId: STALL });
+  });
+
+  it('진열 칸은 가게 칸 수이고, 손님이 좌판보다 많이 온다', () => {
+    const s = run(fresh(quietSeed(data, 2, 'tend')), { type: 'shop/rent', spotId: alley.id });
+    const [lo, hi] = data.jobs.haggle.params.customers;
+    const extra = shopExtraCustomers(data, STALL);
+    expect(extra).toBe(Math.round(data.shop.tending.extraCustomers * alley.traffic));
+    expect(extra).toBeGreaterThan(0);
+    expect(shopExtraCustomers(data, 'stall.ferry_market')).toBe(0);
+    for (let hour = 8; hour < 20; hour++) {
+      const plan = makeHagglePlan(s, data, STALL, 1, hour);
+      expect(plan.slots).toBe(alley.slots);
+      expect(plan.customers.length).toBeGreaterThanOrEqual(lo + extra);
+      expect(plan.customers.length).toBeLessThanOrEqual(hi + extra);
+    }
   });
 });

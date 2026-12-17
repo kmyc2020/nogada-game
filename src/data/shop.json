@@ -39,5 +39,8 @@
     "gougeRatio": 1.6,
     "gougeLoss": -2
   },
-  "maxPriceRatio": 5
+  "maxPriceRatio": 5,
+  "tending": {
+    "extraCustomers": 2
+  }
 }

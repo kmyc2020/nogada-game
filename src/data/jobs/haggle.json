@@ -28,6 +28,25 @@
       "unlock": {
         "grade": "grade.g2"
       }
+    },
+    {
+      "id": "stall.shop_alley",
+      "name": "골목 가게 보기",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "shop": "spot.naru_alley",
+      "note": "빌린 가게에서 직접 흥정한다. 진열 칸은 가게 칸 수, 손님이 좌판보다 많다"
+    },
+    {
+      "id": "stall.shop_main",
+      "name": "큰길 가게 보기",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "shop": "spot.naru_main"
     }
   ],
   "customers": [

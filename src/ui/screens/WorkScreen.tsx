@@ -23,7 +23,9 @@ import {
 } from '../../core/jobs/mining';
 import {
   defaultDisplay,
+  haggleSlotsAt,
   hagglePlanFor,
+  shopExtraCustomers,
   lotKey,
   type HaggleLotKey,
   type HagglePlan,
@@ -275,15 +277,30 @@ export function WorkScreen() {
             return `${w.emoji} ${w.name}`;
           })()
         : null,
-      stalls: sitesFor(s, d, d.jobs.haggle.stalls),
+      // 가게 보기 자리(M3-07)는 가게 주인부터 보이고, 그 가게를 빌려야 열린다
+      stalls: sitesFor(
+        s,
+        d,
+        d.jobs.haggle.stalls.filter((st) => !st.shop || isUnlocked(s, d, st.unlock)),
+      ).map((z) => {
+        const shopId = d.stallById[z.id]?.shop;
+        if (!shopId || s.shop.spotId === shopId) return z;
+        return { ...z, unlocked: false, lockLabel: t.shopStallLocked };
+      }),
       haggleSlots: Math.max(1, Math.floor(statValue(s, d, STAT.haggleSlots))),
-      haggleCustomers: (() => {
-        const [lo, hi] = d.jobs.haggle.params.customers;
-        const extra = Math.round(statValue(s, d, STAT.haggleCustomers));
-        const a = Math.max(1, lo + extra);
-        const b = Math.max(1, hi + extra);
-        return a === b ? `${a}` : `${a}~${b}`;
-      })(),
+      stallSlots: Object.fromEntries(
+        d.jobs.haggle.stalls.map((st) => [st.id, haggleSlotsAt(s, d, st.id)]),
+      ),
+      stallCustomers: Object.fromEntries(
+        d.jobs.haggle.stalls.map((st) => {
+          const [lo, hi] = d.jobs.haggle.params.customers;
+          const extra =
+            Math.round(statValue(s, d, STAT.haggleCustomers)) + shopExtraCustomers(d, st.id);
+          const a = Math.max(1, lo + extra);
+          const b = Math.max(1, hi + extra);
+          return [st.id, a === b ? `${a}` : `${a}~${b}`];
+        }),
+      ),
       sellLots: isUnlocked(s, d, d.jobs.haggle.unlock) ? sellLots(s, d) : [],
       carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
       capacity: statValue(s, d, STAT.carryCapacity),
@@ -314,16 +331,16 @@ export function WorkScreen() {
   const [displayChoice, setDisplayChoice] = useState<HaggleLotKey[] | null>(
     () => readSettings(store).haggleDisplay ?? null,
   );
-  const display = effectiveDisplay(displayChoice, v.sellLots, v.haggleSlots, () =>
-    v.sellLots
-      .slice(0, v.haggleSlots)
-      .map(({ itemId, age, quality }) => ({ itemId, age, quality })),
+  /** 고른 자리의 진열 칸 수(가게 보기는 가게 칸 수) */
+  const haggleSlots = (stall && v.stallSlots[stall]) || v.haggleSlots;
+  const display = effectiveDisplay(displayChoice, v.sellLots, haggleSlots, () =>
+    v.sellLots.slice(0, haggleSlots).map(({ itemId, age, quality }) => ({ itemId, age, quality })),
   );
   const toggleDisplay = (key: HaggleLotKey) => {
     const k = lotKey(key);
     const next = display.some((d) => lotKey(d) === k)
       ? display.filter((d) => lotKey(d) !== k)
-      : display.length < v.haggleSlots
+      : display.length < haggleSlots
         ? [...display, { itemId: key.itemId, age: key.age, quality: key.quality }]
         : display;
     setDisplayChoice(next);
@@ -876,7 +893,10 @@ export function WorkScreen() {
           </h2>
           <p class="muted">{t.haggleRoundInfo(haggle.round.hours)}</p>
           <p class="muted" data-testid="haggle-slots">
-            {t.haggleSlots(v.haggleSlots, v.haggleCustomers)}
+            {t.haggleSlots(
+              haggleSlots,
+              (stall && v.stallCustomers[stall]) || Object.values(v.stallCustomers)[0] || '',
+            )}
           </p>
           <SitePicker
             legend={t.stall}
@@ -888,7 +908,7 @@ export function WorkScreen() {
           <DisplayPicker
             lots={v.sellLots}
             display={display}
-            slots={v.haggleSlots}
+            slots={haggleSlots}
             onToggle={toggleDisplay}
           />
           {v.hoursLeft < haggle.round.hours && <p class="muted">{t.noTime}</p>}

@@ -9,7 +9,7 @@
  *   마감 때 검증해도 같다.
  * - 판 물건은 장터에 판 것처럼 판매 압력을 더한다. 그래서 장터에 많이 풀린 물건은 손님도 덜 쳐준다(포화를 피하는 통로가 아니다).
  */
-import type { GameData } from '../../data';
+import type { GameData, ShopSpot } from '../../data';
 import { isMarketDay } from '../calendar';
 import {
   freshnessMultiplier,
@@ -134,6 +134,31 @@ export function hagglePlanFor(state: GameState, data: GameData): HagglePlan | nu
   return makeHagglePlan(state, data, active.zoneId, active.day, active.hour);
 }
 
+/** 가게 보기 자리의 가게(없으면 null) */
+export function stallShopSpot(data: GameData, stallId: string): ShopSpot | null {
+  const shopId = data.stallById[stallId]?.shop;
+  return shopId ? (data.spotById[shopId] ?? null) : null;
+}
+
+/** 가게 보기에서 좌판보다 더 오는 손님 수 */
+export function shopExtraCustomers(data: GameData, stallId: string): number {
+  const spot = stallShopSpot(data, stallId);
+  return spot ? Math.round(data.shop.tending.extraCustomers * spot.traffic) : 0;
+}
+
+/** 이 자리의 진열 칸 수: 좌판은 능력치(진열대), 가게 보기는 가게 칸 수 */
+export function haggleSlotsAt(state: GameState, data: GameData, stallId: string): number {
+  const spot = stallShopSpot(data, stallId);
+  if (spot) return spot.slots;
+  return Math.max(1, Math.floor(statValue(state, data, STAT.haggleSlots)));
+}
+
+/** 가게 보기 자리인데 그 가게를 빌리지 않았으면 'no-shop' */
+export function stallBlock(state: GameState, data: GameData, stallId: string): 'no-shop' | null {
+  const shopId = data.stallById[stallId]?.shop;
+  return shopId && state.shop.spotId !== shopId ? 'no-shop' : null;
+}
+
 export function makeHagglePlan(
   state: GameState,
   data: GameData,
@@ -147,12 +172,13 @@ export function makeHagglePlan(
   const p = config.params;
   const rng = deriveRng(state.meta.seed, config.id, day, hour, stallId);
 
-  // 진열대는 손님을 늘리고, 궂은 날씨는 줄인다(최소 1명)
+  // 진열대는 손님을 늘리고, 궂은 날씨는 줄인다(최소 1명). 가게 보기는 손님이 더 온다(M3-07)
   const count = Math.max(
     1,
     rng.int(p.customers[0], p.customers[1]) +
       Math.round(statValue(state, data, STAT.haggleCustomers)) +
-      (isMarketDay(data, day) ? p.marketDayCustomers : 0),
+      (isMarketDay(data, day) ? p.marketDayCustomers : 0) +
+      shopExtraCustomers(data, stallId),
   );
   // 평판·숙련이 손님이 쳐 주는 값을 바꾼다
   const priceMul = statValue(state, data, STAT.hagglePriceMul);
@@ -204,7 +230,7 @@ export function makeHagglePlan(
     jobId: config.id,
     stallId,
     stallName: stall.name,
-    slots: Math.max(1, Math.floor(statValue(state, data, STAT.haggleSlots))),
+    slots: haggleSlotsAt(state, data, stallId),
     customers,
     lots,
     markets,

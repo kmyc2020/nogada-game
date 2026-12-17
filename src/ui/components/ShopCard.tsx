@@ -100,6 +100,7 @@ export function ShopCard({
   }
 
   const upkeep = shopUpkeep(state, data);
+  const tendStall = data.jobs.haggle.stalls.find((s) => s.shop === spot.id) ?? null;
   const marketOf = (itemId: string, quality: number) =>
     referencePrice(state, data, spot.region, itemId) * qualityMultiplier(data, quality);
 
@@ -153,6 +154,11 @@ export function ShopCard({
         <dd data-testid="shop-upkeep">{formatMoney(upkeep.rent + upkeep.wage)}</dd>
       </dl>
       <p class="muted">{t.upkeepNote}</p>
+      {tendStall && (
+        <p class="muted" data-testid="shop-tend-note">
+          {t.tendNote(tendStall.name)}
+        </p>
+      )}
       <div class="button-row">
         {state.shop.clerk ? (
           <button

@@ -169,6 +169,7 @@ export const text = {
     haggleRoundInfo: (hours: number) =>
       `손님과 값을 흥정합니다 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
     haggleSlots: (slots: number, customers: string) => `진열 칸 ${slots}개 · 손님 ${customers}명쯤`,
+    shopStallLocked: '가게를 빌리면 열림',
     displayLegend: (n: number, max: number) => `늘어놓을 물건 (${n}/${max}칸)`,
     displayEmpty: '팔 물건이 없습니다. 낚시·광맥으로 물건을 구하거나 장터에서 확인하세요.',
     displayLot: (label: string, qty: number, age: string, price: number) =>
@@ -617,6 +618,8 @@ export const text = {
     closeConfirm: '가게를 비우면 진열과 점원도 없어집니다. 비울까요?',
     upkeepNote:
       '임대료·일당은 밤 정산 때 현금에서, 모자라면 예금에서 냅니다. 둘 다 모자라면 가게를 비웁니다.',
+    tendNote: (stall: string) =>
+      `점원이 없어도 일터 → 좌판 흥정에서 '${stall}'를 골라 직접 손님과 흥정해 팔 수 있습니다(좌판보다 손님이 많음).`,
     slotsTitle: '진열 칸',
     slot: (n: number) => `${n}번 칸`,
     emptySlot: '빈 칸 — 손님이 그냥 지나갑니다',

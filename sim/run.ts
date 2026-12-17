@@ -745,7 +745,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (bot !== 'trader' || !isUnlocked(state, data, job.unlock)) return null;
     if (hoursLeft(state, data) < job.round.hours) return null;
     const stall = job.stalls.find(
-      (s) => s.region === state.player.regionId && isUnlocked(state, data, s.unlock),
+      (s) => !s.shop && s.region === state.player.regionId && isUnlocked(state, data, s.unlock),
     );
     if (!stall) return null;
     const goods = state.inventory
@@ -808,7 +808,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         if (done) rec.quickRounds += 1;
       },
       () => {
-        const stall = data.jobs.haggle.stalls.find((s) => s.region === state.player.regionId);
+        const stall = data.jobs.haggle.stalls.find(
+          (s) => !s.shop && s.region === state.player.regionId,
+        );
         if (stall) playHaggleRound(stall.id);
       },
       () => {

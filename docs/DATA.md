@@ -180,6 +180,7 @@
 | `sales.wtpMu`, `sales.wtpSigma` | 손님 지불 의사 = 지금 장터 한계 값(품질·신선도·판매 압력 반영) × exp(μ + σZ). 값이 이 이하면 산다 |
 | `sales.qty` | 손님 한 명이 사려는 개수 [최소, 최대] |
 | `reputation` | 하루에 `minSold`개 이상 팔았을 때 판 값 ÷ 시세가 `fairRatio` 이하면 `fairGain`, `gougeRatio` 이상이면 `gougeLoss` |
+| `tending.extraCustomers` | 가게 보기(흥정 판, M3-07)에서 좌판보다 더 오는 손님 = 이 값 × 자리 유동 인구, 반올림 |
 | `maxPriceRatio` | 진열 값 상한 = 기준가 × 이 배율 × 품질 배율 |
 
 손님은 진열 칸 하나를 고르고(빈 칸이면 그냥 간다), 판 만큼 장터 판매 압력이 오른다. 임대료·일당은 현금 → 예금 순으로 내고, 둘 다 모자라면 가게를 비운다(빚을 만들지 않음).
@@ -303,7 +304,7 @@
 | `params.startPrice` | 손님이 오면 처음 놓이는 값(배율, 범위 안) |
 | `params.bands` | 반응 구간 `[a, b]`(1 < a < b): 부른 값 ÷ 지불 의사가 a 이하면 '조금 비싸다', b 이하면 '비싸다', 넘으면 '너무 비싸다' |
 | `params.gouge` | 바가지(M2-09): `ratio`(1보다 큼) — 손님이 왔을 때 장터 값의 이 배율 이상에 판 거래 하나마다 평판이 `reputation`(0 이하)만큼 바뀐다. 흥정 화면은 값이 이 선을 넘으면 붉게 경고하고 슬라이더에 빨간 눈금을 그린다 |
-| `stalls[]` | 좌판 자리: `id`, `name`, `region`(지역의 `jobs`에 `job.haggle`이 있어야 함), `unlock` |
+| `stalls[]` | 좌판 자리: `id`, `name`, `region`(지역의 `jobs`에 `job.haggle`이 있어야 함), `unlock`, (선택) `shop` — 가게 보기(M3-07): 이 가게 자리(`shop.json spots`, 같은 지역)를 빌렸을 때만 열리고, 진열 칸 = 가게 칸 수, 손님 += `shop.json tending.extraCustomers` × 유동 인구(반올림) |
 | `customers[]` | 손님 유형: `name`, `emoji`, `weight`(나타나는 비중), `greeting`(와서 하는 말 — 유형의 힌트), `hint`(설명), `wtp`(지불 의사 배율 구간), `qty`(사려는 개수 구간), `patience`(버티는 횟수), `counterStart`·`counterStep`(역제안 = 지불 의사 × (start + step × (버틴 횟수 − 1)), 지불 의사를 넘지 않음), `walkAway`(부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어듦, 1보다 커야 함), `prefers`(시장 분류 → 고르는 비중, 없는 분류는 1, 0이면 보지 않음) |
 
 손님의 숨은 지불 의사(개당) = 손님이 왔을 때의 장터 값(오늘 시세 × 신선도 × 판매 포화) × `wtp` 구간에서 뽑은 배율(내림, 최소 1). 판 물건은 장터에 판 것처럼 판매 압력을 더하므로 같은 판의 다음 손님 장터 값도 내려간다. 장터 수수료는 없다. 능력치 `haggle.slots`는 진열 칸 수, `haggle.priceMul`(M2-09, 평판·숙련)은 지불 의사에 곱하는 배율이다.

@@ -1066,6 +1066,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   haggle.stalls.forEach((stall, i) => {
     const path = `stalls[${i}]`;
     checkCondition(stall.unlock, FILE_NAMES.haggle, `${path}.unlock`);
+    if (stall.shop !== undefined) {
+      const spot = shop.spots.find((s) => s.id === stall.shop);
+      if (!spot) push(FILE_NAMES.haggle, `${path}.shop`, `없는 가게 자리입니다: ${stall.shop}`);
+      else if (spot.region !== stall.region)
+        push(FILE_NAMES.haggle, `${path}.shop`, '가게 자리와 흥정 자리의 지역이 다릅니다');
+    }
     const region = regionById[stall.region];
     if (!region) push(FILE_NAMES.haggle, `${path}.region`, `없는 지역입니다: ${stall.region}`);
     else if (!region.jobs.includes(haggle.id))

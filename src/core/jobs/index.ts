@@ -20,7 +20,14 @@ import {
   type MiningResult,
 } from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
-import { haggleSales, hagglePlanFor, isGouge, replayHaggle, type HaggleResult } from './haggle';
+import {
+  haggleSales,
+  hagglePlanFor,
+  isGouge,
+  replayHaggle,
+  stallBlock,
+  type HaggleResult,
+} from './haggle';
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { craftBlock, usableLot } from '../workshop';
@@ -151,6 +158,7 @@ const haggle: JobRules = {
   },
   statPrefix: 'haggled.',
   producesItems: false,
+  startBlock: (state, data, siteId) => stallBlock(state, data, siteId),
 };
 
 const farmcare: JobRules = {
