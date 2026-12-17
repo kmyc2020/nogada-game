@@ -28,6 +28,13 @@ export const STAT = {
   bankLoanRatio: 'bank.loanRatio',
 } as const;
 
+/** 조건 DSL `record`가 읽는 누적 기록 ID(state.stats 키, M3-09). 데이터 검증이 이 목록 밖의 ID를 막는다 */
+export const RECORD = {
+  questsCompleted: 'quests.completed',
+} as const;
+
+export const RECORD_IDS: readonly string[] = Object.values(RECORD);
+
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];
 
 export const REQUIRED_STAT_IDS: readonly string[] = Object.values(STAT);

@@ -76,6 +76,35 @@ test('조건을 채우면 승급 심사를 받고, 방파제 끝·카본 낚싯�
   await expect(page.getByRole('radio', { name: /방파제 끝/ })).toBeEnabled();
 });
 
+test('가게 주인 심사는 완료한 의뢰 수도 보고, 오르면 대출·밭·가게가 열린다(M3-09)', async ({
+  page,
+}) => {
+  await page.goto('./?test=1#/town');
+  const setup = (done: number) =>
+    page.evaluate((n) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.player.gradeId = 'grade.g2';
+      s.player.money = 50_000;
+      s.stats['quests.completed'] = n;
+      api.replaceState(s);
+    }, done);
+  await setup(5);
+  const grade = page.getByTestId('grade-card');
+  await expect(grade.getByTestId('requirements')).toContainText('완료한 의뢰');
+  await expect(grade.getByTestId('requirements')).toContainText('5 / 8');
+  await expect(grade.getByTestId('promote')).toBeDisabled();
+  await expect(grade.getByTestId('next-unlocks')).toContainText('새 기능: 가게 빌리기');
+
+  await setup(8);
+  await grade.getByTestId('promote').click();
+  const list = page.getByTestId('town-notice').getByTestId('unlock-list');
+  await expect(list).toContainText('새 기능: 대출');
+  await expect(list).toContainText('새 기능: 밭 빌리기');
+  await expect(grade.getByTestId('grade-now')).toHaveText('가게 주인');
+  await expect(page.getByTestId('loan-card')).toBeVisible();
+});
+
 test('은행에 돈을 넣고 빼면 예금과 현금이 바뀌고, 한도를 넘게는 넣을 수 없다', async ({ page }) => {
   await page.goto('./?test=1#/town');
   await setMoney(page, 7000);

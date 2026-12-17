@@ -151,7 +151,7 @@ describe('승급 심사', () => {
           tools: data.tools
             .filter((t) => 'grade' in t.unlock && t.unlock.grade === 'grade.g2')
             .map((t) => t.id),
-          bank: false,
+          features: ['term'],
           stats: [{ statId: 'bank.depositCap', from: 5000, to: 30_000 }],
         },
       },
@@ -182,8 +182,26 @@ describe('승급 심사', () => {
       jobs: [],
       zones: [],
       tools: [],
-      bank: false,
+      features: [],
       stats: [],
+    });
+  });
+
+  it('G3 심사는 순자산과 함께 완료한 의뢰 수를 본다', () => {
+    const s = withMoney(100_000);
+    s.player.gradeId = 'grade.g2';
+    const line = conditionProgress(s, data, data.gradeById['grade.g3']!.requires!).find(
+      (l) => l.kind === 'record',
+    );
+    expect(line).toMatchObject({ recordId: 'quests.completed', current: 0, met: false });
+    expect(promotionBlock(s, data)).toBe('requirements-not-met');
+    s.stats['quests.completed'] = 8;
+    expect(promotionBlock(s, data)).toBeNull();
+    const r = reduce(s, { type: 'grade/promote' }, data);
+    expect(r.state.player.gradeId).toBe('grade.g3');
+    expect(r.events[0]).toMatchObject({
+      type: 'grade/promoted',
+      unlocks: { features: ['loan', 'farm', 'shop'] },
     });
   });
 });

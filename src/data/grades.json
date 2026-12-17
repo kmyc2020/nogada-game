@@ -39,6 +39,10 @@
       "all": [
         {
           "netWorth": 40000
+        },
+        {
+          "record": "quests.completed",
+          "min": 8
         }
       ]
     },

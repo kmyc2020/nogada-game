@@ -9,6 +9,7 @@ const ctx: ConditionContext = {
   money: () => 300,
   hasFlag: (id) => id === 'flag.bridge',
   stat: (id) => (id === 'fishing.maxPower' ? 4 : 0),
+  record: (id) => (id === 'quests.completed' ? 8 : 0),
 };
 
 describe('조건 DSL', () => {
@@ -25,6 +26,8 @@ describe('조건 DSL', () => {
     [{ flag: 'flag.tower' }, false],
     [{ stat: 'fishing.maxPower', min: 4 }, true],
     [{ stat: 'fishing.maxPower', min: 5 }, false],
+    [{ record: 'quests.completed', min: 8 }, true],
+    [{ record: 'quests.completed', min: 9 }, false],
     [{ all: [{ grade: 'grade.g2' }, { money: 100 }] }, true],
     [{ all: [{ grade: 'grade.g2' }, { money: 1000 }] }, false],
     [{ any: [{ grade: 'grade.g3' }, { money: 100 }] }, true],

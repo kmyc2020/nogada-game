@@ -56,6 +56,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     money: () => state.player.money,
     hasFlag: (id) => state.flags[id] === true,
     stat: (id) => (stats ??= computeStats(state, data))[id] ?? 0,
+    record: (id) => state.stats[id] ?? 0,
   };
 }
 
@@ -69,6 +70,7 @@ export function isUnlocked(state: GameState, data: GameData, condition: Conditio
 export type ConditionProgress =
   | { kind: 'netWorth' | 'money'; current: number; target: number; met: boolean }
   | { kind: 'stat'; statId: string; current: number; target: number; met: boolean }
+  | { kind: 'record'; recordId: string; current: number; target: number; met: boolean }
   | { kind: 'grade'; gradeId: string; met: boolean }
   | { kind: 'flag'; flagId: string; met: boolean }
   | { kind: 'other'; met: boolean };
@@ -91,6 +93,14 @@ export function conditionProgress(
       lines.push({ kind: 'money', current: ctx.money(), target: c.money, met });
     else if ('stat' in c)
       lines.push({ kind: 'stat', statId: c.stat, current: ctx.stat(c.stat), target: c.min, met });
+    else if ('record' in c)
+      lines.push({
+        kind: 'record',
+        recordId: c.record,
+        current: ctx.record(c.record),
+        target: c.min,
+        met,
+      });
     else if ('grade' in c) lines.push({ kind: 'grade', gradeId: c.grade, met });
     else if ('flag' in c) lines.push({ kind: 'flag', flagId: c.flag, met });
     else lines.push({ kind: 'other', met });
@@ -113,13 +123,28 @@ export function promotionBlock(state: GameState, data: GameData): PromotionBlock
 // ── 해금 비교 ──────────────────────────────────────────────
 
 /** 두 상태 사이에 새로 열린 것들(승급 알림용) */
+export type FeatureId = 'bank' | 'term' | 'loan' | 'quests' | 'farm' | 'shop';
+
+/** 등급 조건으로 열리는 기능과 그 조건 */
+export function featureUnlocks(data: GameData): readonly { id: FeatureId; unlock: Condition }[] {
+  return [
+    { id: 'bank', unlock: data.bank.deposit.unlock },
+    { id: 'term', unlock: data.bank.term.unlock },
+    { id: 'loan', unlock: data.bank.loan.unlock },
+    { id: 'quests', unlock: data.quests.unlock },
+    { id: 'farm', unlock: data.farm.unlock },
+    { id: 'shop', unlock: data.shop.unlock },
+  ];
+}
+
 export interface Unlocks {
   regions: string[];
   jobs: string[];
   /** 노가다를 하는 곳(낚시 자리·광맥 층·짐 일감) */
   zones: string[];
   tools: string[];
-  bank: boolean;
+  /** 새로 열린 기능(은행·정기예금·대출·의뢰·밭·가게) */
+  features: FeatureId[];
   /** 값이 바뀐 능력치 */
   stats: { statId: string; from: number; to: number }[];
 }
@@ -142,7 +167,6 @@ export function unlocksBetween(before: GameState, after: GameState, data: GameDa
     const b = to[s.id] ?? s.default;
     if (a !== b) stats.push({ statId: s.id, from: a, to: b });
   }
-  const bankCondition = data.bank.deposit.unlock;
   return {
     regions: opened(data.regions),
     jobs: opened(Object.values(data.jobById)),
@@ -153,7 +177,9 @@ export function unlocksBetween(before: GameState, after: GameState, data: GameDa
       ...Object.values(data.stallById),
     ]),
     tools: opened(data.tools),
-    bank: !isUnlocked(before, data, bankCondition) && isUnlocked(after, data, bankCondition),
+    features: featureUnlocks(data)
+      .filter((f) => !isUnlocked(before, data, f.unlock) && isUnlocked(after, data, f.unlock))
+      .map((f) => f.id),
     stats,
   };
 }

@@ -12,6 +12,8 @@ export interface ConditionContext {
   money(): number;
   hasFlag(flagId: string): boolean;
   stat(statId: string): number;
+  /** 누적 기록(state.stats, M3-09) */
+  record(recordId: string): number;
 }
 
 export function evaluateCondition(condition: Condition, ctx: ConditionContext): boolean {
@@ -23,6 +25,7 @@ export function evaluateCondition(condition: Condition, ctx: ConditionContext): 
   if ('money' in condition) return ctx.money() >= condition.money;
   if ('flag' in condition) return ctx.hasFlag(condition.flag);
   if ('stat' in condition) return ctx.stat(condition.stat) >= condition.min;
+  if ('record' in condition) return ctx.record(condition.record) >= condition.min;
   if ('all' in condition) return condition.all.every((c) => evaluateCondition(c, ctx));
   if ('any' in condition) return condition.any.some((c) => evaluateCondition(c, ctx));
   return !evaluateCondition(condition.not, ctx);

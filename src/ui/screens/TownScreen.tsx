@@ -194,6 +194,8 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
       return t.money;
     case 'stat':
       return data.statById[line.statId]?.name ?? line.statId;
+    case 'record':
+      return t.records[line.recordId] ?? line.recordId;
     case 'grade':
       return t.gradeAtLeast(data.gradeById[line.gradeId]?.name ?? line.gradeId);
     case 'flag':
@@ -249,7 +251,7 @@ export function describeUnlocks(u: Unlocks, data: GameData): string[] {
       return t.unlockZone(data.zoneById[id]?.name ?? id);
     }),
     ...u.tools.map((id) => t.unlockTool(data.toolById[id]?.name ?? id)),
-    ...(u.bank ? [t.unlockBank] : []),
+    ...u.features.map((id) => t.unlockNewFeature(t.unlockFeature[id])),
     ...u.stats.map(({ statId, from, to }) => {
       const stat = data.statById[statId];
       const fmt = stat?.unit === '냥' ? formatMoney : formatStat;

@@ -185,6 +185,78 @@
       "qty": [1, 1],
       "days": [4, 5],
       "rewardMul": [1.5, 1.8]
+    },
+    {
+      "id": "quest.dried_mackerel",
+      "client": "client.inn",
+      "item": "craft.dried_mackerel",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 2,
+      "qty": [3, 6],
+      "days": [3, 5],
+      "rewardMul": [1.35, 1.65]
+    },
+    {
+      "id": "quest.dried_goby",
+      "client": "client.lodge",
+      "item": "craft.dried_goby",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 2,
+      "qty": [4, 8],
+      "days": [3, 5],
+      "rewardMul": [1.35, 1.65]
+    },
+    {
+      "id": "quest.cucumber_pickle",
+      "client": "client.feast",
+      "item": "craft.cucumber_pickle",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 1,
+      "qty": [2, 4],
+      "days": [4, 6],
+      "rewardMul": [1.4, 1.7]
+    },
+    {
+      "id": "quest.kimchi",
+      "client": "client.soup",
+      "item": "craft.kimchi",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 1,
+      "qty": [2, 4],
+      "days": [4, 6],
+      "rewardMul": [1.4, 1.7]
+    },
+    {
+      "id": "quest.radish",
+      "client": "client.soup",
+      "item": "crop.radish",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 2,
+      "qty": [6, 10],
+      "days": [4, 6],
+      "rewardMul": [1.35, 1.6]
+    },
+    {
+      "id": "quest.potato",
+      "client": "client.inn",
+      "item": "crop.potato",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 1,
+      "qty": [8, 14],
+      "days": [4, 6],
+      "rewardMul": [1.35, 1.6]
     }
   ]
 }

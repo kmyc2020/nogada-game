@@ -80,6 +80,23 @@ describe('게시판 생성', () => {
     }
     expect(g2Seen).toBe(true);
   });
+
+  it('가게 주인이 되면 공방·밭 물건 의뢰 틀이 더해진다', () => {
+    const g3Ids = new Set(
+      q.templates
+        .filter((tpl) => JSON.stringify(tpl.unlock).includes('grade.g3'))
+        .map((tpl) => tpl.id),
+    );
+    expect(g3Ids.size).toBeGreaterThan(0);
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      for (const offer of questBoard(fresh(`h${i}`, 'grade.g2'), data))
+        expect(g3Ids.has(offer.templateId)).toBe(false);
+      for (const offer of questBoard(fresh(`h${i}`, 'grade.g3'), data))
+        if (g3Ids.has(offer.templateId)) seen.add(offer.templateId);
+    }
+    expect(seen).toEqual(g3Ids);
+  });
 });
 
 describe('맡기·납품·포기', () => {
