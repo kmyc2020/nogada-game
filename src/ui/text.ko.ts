@@ -46,6 +46,8 @@ const reject: Record<RejectReason, string> = {
   'bad-price': '값이 올바르지 않습니다.',
   'clerk-hired': '이미 점원이 있습니다.',
   'no-clerk': '점원이 없습니다.',
+  'loan-cap': '대출 한도를 넘습니다.',
+  'no-loan': '갚을 대출이 없습니다.',
 };
 
 export const text = {
@@ -310,6 +312,9 @@ export const text = {
     earned: '번 돈',
     spent: '쓴 돈',
     interest: '예금 이자',
+    loanInterest: '대출 이자(빚에 붙음)',
+    loanOverdue: (name: string) =>
+      `대출 기한을 넘겨 신용이 '${name}'(으)로 내려갔습니다. 기한이 미뤄졌으니 마을 은행에서 갚으세요.`,
     questFailed: (client: string, item: string, qty: number) =>
       `${client}의 ${item} ${qty}개 의뢰를 기한 안에 못 해 평판이 내려갔습니다.`,
     termMatured: (name: string, money: string, interest: string) =>
@@ -454,6 +459,32 @@ export const text = {
     deposited: (money: string) => `${money}을 맡겼습니다.`,
     withdrew: (money: string) => `${money}을 찾았습니다.`,
     termTitle: '나루 은행 · 정기예금',
+    loanTitle: '나루 은행 · 대출',
+    loanLocked: '가게 주인(G3)이 되면 순자산을 담보로 돈을 빌릴 수 있습니다.',
+    loanHelp:
+      '도구·설비·씨앗을 앞당겨 사고 싶을 때 빌립니다. 밤마다 원금에 하루 이자가 붙습니다(이자는 원금의 절반까지만). 기한 안에 다 갚으면 신용이 오르고, 넘기면 신용이 내려가 이자가 오르고 한도가 줄어듭니다. 빌린 돈은 순자산에서 빠집니다.',
+    credit: '신용',
+    loanRate: '하루 이자율',
+    loanCap: '대출 한도',
+    loanRoom: '더 빌릴 수 있는 돈',
+    loanCapHelp: (ratio: string) => `순자산의 ${ratio}%까지(신용에 따라 달라짐)`,
+    loanPrincipal: '빌린 돈(원금)',
+    loanInterest: '쌓인 이자',
+    loanOwed: '갚을 돈',
+    loanDue: '기한',
+    loanDueDay: (day: number, left: number) =>
+      left > 0 ? `${day}일차 밤까지 (${left}일 남음)` : `${day}일차 밤까지 (오늘)`,
+    loanTonight: '오늘 밤 붙을 이자',
+    loanOverdueNote: '기한을 넘긴 대출입니다. 다 갚아도 이번에는 신용이 오르지 않습니다.',
+    loanNone: '빌린 돈이 없습니다.',
+    loanMin: (min: string) => `한 번에 ${min} 이상 빌립니다.`,
+    fillBorrow: '최대로',
+    fillRepay: '다 갚기',
+    borrowButton: '빌리기',
+    repayButton: '갚기',
+    borrowed: (amount: string) => `${amount}을 빌렸습니다.`,
+    repaid: (amount: string) => `${amount}을 갚았습니다.`,
+    creditUp: (name: string) => `기한 안에 다 갚아 신용이 '${name}'(으)로 올랐습니다.`,
     termLocked: (grade: string) => `'${grade}' 등급부터 정기예금에 들 수 있습니다.`,
     termIntro:
       '정한 날수만큼 묶어 두면 자유예금보다 높은 이자를 만기 밤에 원금과 함께 현금으로 받습니다. 중도 해지하면 원금만 돌려받습니다. 예금 한도는 자유예금과 함께 씁니다.',
@@ -522,6 +553,7 @@ export const text = {
     terms: '정기예금(원금)',
     inventory: '재고 평가액',
     tools: '도구 장부가',
+    loan: '대출(갚을 돈)',
     total: '합계',
     toTown: '마을에서 등급 심사 보기',
     toolsTitle: '가진 도구',

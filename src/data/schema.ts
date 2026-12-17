@@ -312,8 +312,40 @@ export const bankSchema = z.strictObject({
       )
       .min(1),
   }),
+  /**
+   * 대출(M3-08): 한도 = 순자산 × 능력치 bank.loanRatio × 신용 배율. 하루 이자 = 원금 × (이율 + 신용 가산), 단리.
+   * 쌓인 이자는 원금 × interestCap까지만(빚이 끝없이 불지 않음). 기한까지 다 갚지 못하면 신용이 한 단계 내려가고
+   * 기한이 termDays만큼 미뤄진다(압류·게임 오버 없음). 기한 안에 다 갚으면 한 단계 오른다.
+   */
+  loan: z.strictObject({
+    unlock: conditionSchema,
+    dailyRate: z.number().min(0).max(0.1),
+    termDays: z.number().int().positive(),
+    interestCap: z.number().min(0).max(5),
+    /** 한 번에 빌리는 최소 금액 */
+    minAmount: money,
+    credit: z.strictObject({
+      /** 처음 신용 단계(tiers 번호) */
+      start: z.number().int().min(0),
+      /** 낮은 단계부터 */
+      tiers: z
+        .array(
+          z.strictObject({
+            id: contentId,
+            name,
+            /** 이율 가산(음수면 깎아 줌) */
+            rateAdd: z.number().min(-0.1).max(0.1),
+            /** 한도 배율 */
+            capMul: z.number().min(0).max(10),
+            note,
+          }),
+        )
+        .min(1),
+    }),
+  }),
 });
 export type BankConfig = z.infer<typeof bankSchema>;
+export type CreditTier = BankConfig['loan']['credit']['tiers'][number];
 export type TermProduct = BankConfig['term']['products'][number];
 
 // ── quests.json: 의뢰 게시판 (M2-08) ──────────────────────

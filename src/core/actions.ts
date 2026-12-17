@@ -23,6 +23,9 @@ export type Action =
   | { type: 'bank/withdraw'; amount: number }
   /** 정기예금 가입(현금에서, G2). 이율은 가입할 때의 값으로 고정 */
   | { type: 'bank/term-open'; productId: string; amount: number }
+  /** 대출 (M3-08, G3): 빌리기(한도 안, 현금으로) / 갚기(현금에서, 이자부터) */
+  | { type: 'bank/borrow'; amount: number }
+  | { type: 'bank/repay'; amount: number }
   /** 정기예금 중도 해지: 원금만 현금으로 */
   | { type: 'bank/term-cancel'; termId: number }
   /** 의뢰 (M2-08): 오늘 게시판의 의뢰(키)를 맡기 / 납품 / 포기 */

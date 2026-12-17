@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -46,6 +46,10 @@ export interface DayReport {
   questsFailed: { templateId: string; itemId: string; qty: number }[];
   /** 이날 거두지 않아 시든 작물(작물 → 칸 수) — M3-02 */
   cropsWithered: { cropId: string; plots: number }[];
+  /** 이날 밤 대출에 붙은 이자(M3-08) */
+  loanInterest: number;
+  /** 이날 대출 기한을 넘겨 신용이 내려갔는지(M3-08) */
+  loanOverdue: boolean;
   /** 이날 밤 가게 판매·임대료 (M3-06). 가게를 빌리지 않았으면 null */
   shop: ShopDayReport | null;
   /** 정산 뒤 현금·예금 */
@@ -94,6 +98,18 @@ export interface ShopDayReport {
   reputation: number;
   /** 세를 못 내 가게를 비웠는지 */
   evicted: boolean;
+}
+
+/** 대출 (M3-08). 원금과 쌓인 이자를 따로 둔다(갚을 때 이자부터) */
+export interface Loan {
+  principal: number;
+  interest: number;
+  /** 처음 빌린 날 */
+  startDay: number;
+  /** 이날 정산까지 다 갚지 않으면 연체(신용 한 단계 내림, 기한 미룸) */
+  dueDay: number;
+  /** 이번 대출에서 연체한 적이 있는지(다 갚아도 신용이 오르지 않음) */
+  overdue: boolean;
 }
 
 /** 정기예금 한 계좌 (M2-07). 이율은 가입할 때의 값을 남긴다(데이터를 바꿔도 이미 든 계좌는 그대로) */
@@ -179,7 +195,14 @@ export interface GameState {
     /** 슬롯 ID → 도구 ID */
     equipped: Record<string, string>;
   };
-  bank: { deposit: number; terms: TermDeposit[]; nextTermId: number };
+  /** 은행: 자유예금, 정기예금, 대출(M3-08, 없으면 null), 신용 단계(bank.json loan.credit.tiers 번호) */
+  bank: {
+    deposit: number;
+    terms: TermDeposit[];
+    nextTermId: number;
+    loan: Loan | null;
+    credit: number;
+  };
   /** 의뢰 (M2-08): 맡은 의뢰, 오늘 게시판에서 이미 맡은 의뢰의 키(정산 때 비움), 다음 번호 */
   quests: { active: Quest[]; taken: string[]; nextId: number };
   /** 밭 (M3-02): 심은 칸들, 다음 칸 번호 */
@@ -228,7 +251,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
     inventory: [],
     tools: { owned: [...start.tools], equipped },
-    bank: { deposit: 0, terms: [], nextTermId: 1 },
+    bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },
     shop: { spotId: null, slots: [], clerk: false },

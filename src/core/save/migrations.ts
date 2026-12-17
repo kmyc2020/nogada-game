@@ -54,6 +54,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), shop: null }
         : s.lastReport,
   }),
+  // 6 → 7 (M3-08 대출): 대출 없음, 신용은 처음 단계(보통 = 1), 정산 리포트의 대출 이자·연체
+  6: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 7 },
+    bank: { ...(s.bank as object), loan: null, credit: 1 },
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), loanInterest: 0, loanOverdue: false }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {

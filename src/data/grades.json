@@ -50,6 +50,10 @@
       {
         "stat": "farm.plots",
         "add": 4
+      },
+      {
+        "stat": "bank.loanRatio",
+        "add": 0.5
       }
     ]
   }

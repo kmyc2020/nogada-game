@@ -106,6 +106,8 @@ export function settleDay(
     termsMatured: [],
     questsFailed: [],
     cropsWithered: [],
+    loanInterest: 0,
+    loanOverdue: false,
     shop: null,
     money: 0,
     deposit: 0,

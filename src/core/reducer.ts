@@ -26,6 +26,7 @@ import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
+import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
 import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 import {
@@ -307,6 +308,56 @@ const handlers: HandlerTable = {
     draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
     const reputation = changeReputation(draft, data, data.quests.reputation.complete);
     ctx.emit({ type: 'quest/delivered', questId, templateId, reward, reputation });
+  },
+  'bank/borrow': (draft, { amount }, ctx) => {
+    const { data, before } = ctx;
+    if (!isLoanUnlocked(before, data)) return ctx.reject('locked');
+    if (!Number.isInteger(amount) || amount <= 0 || amount < data.bank.loan.minAmount)
+      return ctx.reject('invalid-amount');
+    if (amount > borrowRoom(before, data)) return ctx.reject('loan-cap');
+    const day = draft.clock.day;
+    if (draft.bank.loan) draft.bank.loan.principal += amount;
+    else
+      draft.bank.loan = {
+        principal: amount,
+        interest: 0,
+        startDay: day,
+        dueDay: day + data.bank.loan.termDays - 1,
+        overdue: false,
+      };
+    // 빌린 돈은 현금 이동(하루 수입이 아님)
+    draft.player.money += amount;
+    draft.stats['loan.borrowed'] = (draft.stats['loan.borrowed'] ?? 0) + amount;
+    ctx.emit({ type: 'bank/borrowed', amount, owed: loanOwed(draft.bank.loan) });
+  },
+  'bank/repay': (draft, { amount }, ctx) => {
+    const { data } = ctx;
+    const loan = draft.bank.loan;
+    if (!loan) return ctx.reject('no-loan');
+    if (!Number.isInteger(amount) || amount <= 0 || amount > loanOwed(loan))
+      return ctx.reject('invalid-amount');
+    if (amount > draft.player.money) return ctx.reject('not-enough-money');
+    const interestPaid = Math.min(amount, loan.interest);
+    loan.interest -= interestPaid;
+    loan.principal -= amount - interestPaid;
+    // 이자는 붙는 밤에 비용으로 셌으므로(정산 리포트) 갚는 돈은 모두 현금 이동
+    draft.player.money -= amount;
+    let creditUp: number | undefined;
+    if (loanOwed(loan) === 0) {
+      const max = data.bank.loan.credit.tiers.length - 1;
+      if (!loan.overdue && draft.clock.day > loan.startDay && draft.bank.credit < max) {
+        draft.bank.credit += 1;
+        creditUp = draft.bank.credit;
+      }
+      draft.bank.loan = null;
+    }
+    ctx.emit({
+      type: 'bank/repaid',
+      amount,
+      interestPaid,
+      owed: loanOwed(draft.bank.loan),
+      ...(creditUp !== undefined ? { creditUp } : {}),
+    });
   },
   'shop/rent': (draft, { spotId }, ctx) => {
     const { data, before } = ctx;

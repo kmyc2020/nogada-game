@@ -73,6 +73,8 @@ const dayReportSchema = z.strictObject({
   cropsWithered: z.array(
     z.strictObject({ cropId: z.string(), plots: z.number().int().positive() }),
   ),
+  loanInterest: nonNeg,
+  loanOverdue: z.boolean(),
   shop: shopDayReportSchema.nullable(),
   money: int,
   deposit: nonNeg,
@@ -122,6 +124,16 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
       }),
     ),
     nextTermId: z.number().int().positive(),
+    loan: z
+      .strictObject({
+        principal: nonNeg,
+        interest: nonNeg,
+        startDay: z.number().int().positive(),
+        dueDay: z.number().int().positive(),
+        overdue: z.boolean(),
+      })
+      .nullable(),
+    credit: nonNeg,
   }),
   quests: z.strictObject({
     active: z.array(

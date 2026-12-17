@@ -24,6 +24,7 @@ export function AssetsScreen() {
       inventory: inventoryValue(s, d),
       tools: toolBookValue(s, d),
       total: netWorth(s, d),
+      loan: s.bank.loan ? s.bank.loan.principal + s.bank.loan.interest : 0,
       owned: s.tools.owned.map((id) => ({
         id,
         label: `${d.toolById[id]?.emoji ?? ''} ${d.toolById[id]?.name ?? id}`.trim(),
@@ -63,6 +64,14 @@ export function AssetsScreen() {
           <dd>{formatMoney(v.inventory)}</dd>
           <dt>{t.tools}</dt>
           <dd>{formatMoney(v.tools)}</dd>
+          {v.loan > 0 && (
+            <>
+              <dt>{t.loan}</dt>
+              <dd class="down" data-testid="assets-loan">
+                −{formatMoney(v.loan)}
+              </dd>
+            </>
+          )}
           <dt>
             <strong>{t.total}</strong>
           </dt>

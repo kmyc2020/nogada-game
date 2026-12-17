@@ -30,12 +30,13 @@ import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
 import { ShopCard } from '../components/ShopCard';
+import { LoanCard } from '../components/LoanCard';
 
 const t = text.town;
 
 type Notice = { message: string; lines?: string[]; celebrate?: boolean };
 
-/** 마을: 등급 심사, 의뢰 게시판, 가게, 도구점, 은행(자유예금·정기예금) */
+/** 마을: 등급 심사, 의뢰 게시판, 가게, 도구점, 은행(자유예금·정기예금·대출) */
 export function TownScreen() {
   const { data } = useGameContext();
   const state = useGame((s) => s);
@@ -73,6 +74,7 @@ export function TownScreen() {
       <SupplyShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <TermCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <LoanCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
     </ScreenFrame>
   );
 }

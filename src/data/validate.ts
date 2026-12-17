@@ -596,6 +596,23 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (market.quality[0]?.mul !== 1)
     push(FILE_NAMES.market, 'quality[0].mul', '보통 품질(0)의 배율은 1이어야 합니다');
 
+  // bank.loan: 열림 조건, 처음 신용 단계, 신용 단계별 이율이 0 이상, 예금보다 비싼 이율
+  checkCondition(bank.loan.unlock, FILE_NAMES.bank, 'loan.unlock');
+  if (bank.loan.credit.start >= bank.loan.credit.tiers.length)
+    push(FILE_NAMES.bank, 'loan.credit.start', '없는 신용 단계입니다');
+  const maxSaveRate = Math.max(
+    ...bank.deposit.tiers.map((t) => t.dailyRate),
+    ...bank.term.products.map((p) => p.dailyRate),
+  );
+  bank.loan.credit.tiers.forEach((tier, i) => {
+    if (bank.loan.dailyRate + tier.rateAdd <= maxSaveRate)
+      push(
+        FILE_NAMES.bank,
+        `loan.credit.tiers[${i}].rateAdd`,
+        '대출 이율이 예금 이율 이하면 빌려서 맡기기만 해도 돈이 붙습니다',
+      );
+  });
+
   // shop: 자리 지역, 열림 조건, 손님 개수·평판 비율 순서
   const spotById = indexById(shop.spots, FILE_NAMES.shop, (i) => `spots[${i}].id`, issues);
   checkCondition(shop.unlock, FILE_NAMES.shop, 'unlock');

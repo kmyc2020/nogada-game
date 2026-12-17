@@ -25,6 +25,7 @@ export const STAT = {
   questsRewardMul: 'quests.rewardMul',
   farmPlots: 'farm.plots',
   shopCustomersMul: 'shop.customersMul',
+  bankLoanRatio: 'bank.loanRatio',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

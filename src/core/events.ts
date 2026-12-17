@@ -50,7 +50,9 @@ export type RejectReason =
   | 'unknown-slot'
   | 'bad-price'
   | 'clerk-hired'
-  | 'no-clerk';
+  | 'no-clerk'
+  | 'loan-cap'
+  | 'no-loan';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -77,6 +79,15 @@ export type GameEvent =
   | { type: 'shop/slot-set'; slot: number; itemId: string; quality: number; price: number }
   | { type: 'shop/slot-cleared'; slot: number }
   | { type: 'shop/clerk'; hired: boolean }
+  | { type: 'bank/borrowed'; amount: number; owed: number }
+  | {
+      type: 'bank/repaid';
+      amount: number;
+      interestPaid: number;
+      owed: number;
+      /** 다 갚아 신용이 올랐으면 새 단계 */
+      creditUp?: number;
+    }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }
   | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }

@@ -1,0 +1,506 @@
+{
+ "format": "nogada-save",
+ "saveVersion": 6,
+ "appVersion": "0.0.0",
+ "savedAt": 1797249600000,
+ "state": {
+  "meta": {
+   "saveVersion": 6,
+   "seed": "fixture",
+   "createdAt": 1797206400000,
+   "debugUsed": false
+  },
+  "clock": {
+   "day": 3,
+   "hour": 8
+  },
+  "player": {
+   "gradeId": "grade.g2",
+   "money": 1619,
+   "regionId": "region.mulbitnaru",
+   "reputation": 0
+  },
+  "inventory": [
+   {
+    "itemId": "fish.goby",
+    "qty": 4,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "fish.mackerel",
+    "qty": 2,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "junk.driftwood",
+    "qty": 1,
+    "age": 0,
+    "quality": 0
+   }
+  ],
+  "tools": {
+   "owned": [
+    "tool.rod.bamboo"
+   ],
+   "equipped": {
+    "slot.rod": "tool.rod.bamboo"
+   }
+  },
+  "bank": {
+   "deposit": 1514,
+   "terms": [
+    {
+     "id": 1,
+     "productId": "term.month",
+     "amount": 1000,
+     "dailyRate": 0.008,
+     "days": 28,
+     "startDay": 1
+    }
+   ],
+   "nextTermId": 2
+  },
+  "quests": {
+   "active": [
+    {
+     "id": 1,
+     "templateId": "quest.sea_bass",
+     "clientId": "client.lodge",
+     "itemId": "fish.sea_bass",
+     "qty": 2,
+     "reward": 360,
+     "acceptedDay": 1,
+     "dueDay": 3
+    }
+   ],
+   "taken": [],
+   "nextId": 2
+  },
+  "farm": {
+   "plantings": [],
+   "nextId": 1
+  },
+  "shop": {
+   "spotId": null,
+   "slots": [],
+   "clerk": false
+  },
+  "today": {
+   "earned": 0,
+   "spent": 0
+  },
+  "lastReport": {
+   "day": 2,
+   "earned": 54,
+   "spent": 0,
+   "spoiled": [],
+   "interest": 7,
+   "termsMatured": [],
+   "questsFailed": [],
+   "cropsWithered": [],
+   "shop": null,
+   "money": 1619,
+   "deposit": 1514,
+   "next": {
+    "day": 3,
+    "seasonId": "season.spring",
+    "isMarketDay": false
+   }
+  },
+  "market": {
+   "region.mulbitnaru": {
+    "fish.goby": {
+     "x": -0.03761063951606387,
+     "pressure": 2,
+     "history": [
+      11,
+      10,
+      12
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": -0.15988257495567618,
+     "pressure": 0,
+     "history": [
+      19,
+      17,
+      17
+     ]
+    },
+    "fish.mackerel": {
+     "x": -0.12840428405963328,
+     "pressure": 1,
+     "history": [
+      26,
+      28,
+      26
+     ]
+    },
+    "fish.rockfish": {
+     "x": 0.1622423531925587,
+     "pressure": 0,
+     "history": [
+      54,
+      48,
+      53
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.02456336722490094,
+     "pressure": 0,
+     "history": [
+      61,
+      69,
+      68
+     ]
+    },
+    "fish.sea_bass": {
+     "x": -0.05882471306369202,
+     "pressure": 0,
+     "history": [
+      129,
+      111,
+      113
+     ]
+    },
+    "fish.black_porgy": {
+     "x": 0.040404507488544475,
+     "pressure": 0,
+     "history": [
+      243,
+      201,
+      208
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.05833360623212161,
+     "pressure": 0,
+     "history": [
+      299,
+      338,
+      339
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.002096772795699529,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": -0.00048095513804546214,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": -0.007329925435931306,
+     "pressure": 0,
+     "history": [
+      12,
+      11,
+      12
+     ]
+    },
+    "ore.copper": {
+     "x": 0.005207196380125401,
+     "pressure": 0,
+     "history": [
+      18,
+      17,
+      18
+     ]
+    },
+    "ore.iron": {
+     "x": -0.06818525195273836,
+     "pressure": 0,
+     "history": [
+      24,
+      25,
+      24
+     ]
+    },
+    "ore.silver": {
+     "x": 0.12244589120958255,
+     "pressure": 0,
+     "history": [
+      38,
+      39,
+      38
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.12789873742684726,
+     "pressure": 0,
+     "history": [
+      78,
+      82,
+      79
+     ]
+    },
+    "gem.jade": {
+     "x": 0.05453314698208124,
+     "pressure": 0,
+     "history": [
+      137,
+      131,
+      137
+     ]
+    },
+    "supply.dynamite": {
+     "x": -0.004368035923994857,
+     "pressure": 0,
+     "history": [
+      11,
+      12,
+      12
+     ]
+    },
+    "supply.worm": {
+     "x": -0.022972579710759562,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": 0.0014144008655540517,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "crop.radish": {
+     "x": -0.13114935983370782,
+     "pressure": 0,
+     "history": [
+      54,
+      53,
+      53
+     ]
+    },
+    "crop.potato": {
+     "x": -0.05279063156320233,
+     "pressure": 0,
+     "history": [
+      46,
+      48,
+      43
+     ]
+    },
+    "crop.spinach": {
+     "x": 0.0702926378469066,
+     "pressure": 0,
+     "history": [
+      60,
+      56,
+      59
+     ]
+    },
+    "crop.cucumber": {
+     "x": 0.029956953034302052,
+     "pressure": 0,
+     "history": [
+      44,
+      50,
+      52
+     ]
+    },
+    "crop.melon": {
+     "x": -0.03558703387434703,
+     "pressure": 0,
+     "history": [
+      310,
+      329,
+      318
+     ]
+    },
+    "crop.cabbage": {
+     "x": 0.05796506581066334,
+     "pressure": 0,
+     "history": [
+      194,
+      182,
+      191
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": 0.07345396903238038,
+     "pressure": 0,
+     "history": [
+      80,
+      82,
+      88
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": -0.020618914525230382,
+     "pressure": 0,
+     "history": [
+      296,
+      303,
+      284
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.1144992106184534,
+     "pressure": 0,
+     "history": [
+      62,
+      66,
+      58
+     ]
+    },
+    "craft.dried_radish": {
+     "x": -0.049592887847853956,
+     "pressure": 0,
+     "history": [
+      144,
+      153,
+      157
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.06421956683144714,
+     "pressure": 0,
+     "history": [
+      265,
+      273,
+      272
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": 0.06073179213387061,
+     "pressure": 0,
+     "history": [
+      173,
+      182,
+      183
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.12968703156216085,
+     "pressure": 0,
+     "history": [
+      100,
+      96,
+      99
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": 0.0626356660664108,
+     "pressure": 0,
+     "history": [
+      91,
+      91,
+      87
+     ]
+    }
+   }
+  },
+  "jobs": {
+   "active": null,
+   "mastery": {},
+   "recent": {}
+  },
+  "flags": {},
+  "stats": {
+   "income.market": 119,
+   "sold.units": 10,
+   "income.interest": 14
+  },
+  "log": [
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.goby",
+    "age": 0,
+    "quality": 0,
+    "qty": 8,
+    "revenue": 72,
+    "fee": 3
+   },
+   {
+    "type": "bank/deposited",
+    "amount": 1500,
+    "balance": 1500
+   },
+   {
+    "type": "bank/term-opened",
+    "termId": 1,
+    "productId": "term.month",
+    "amount": 1000
+   },
+   {
+    "type": "quest/accepted",
+    "questId": 1,
+    "templateId": "quest.sea_bass",
+    "dueDay": 3
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 1,
+     "earned": 79,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "shop": null,
+     "money": 1572,
+     "deposit": 1507,
+     "next": {
+      "day": 2,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   },
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.mackerel",
+    "age": 1,
+    "quality": 0,
+    "qty": 2,
+    "revenue": 47,
+    "fee": 1
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 2,
+     "earned": 54,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "shop": null,
+     "money": 1619,
+     "deposit": 1514,
+     "next": {
+      "day": 3,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   }
+  ]
+ }
+}

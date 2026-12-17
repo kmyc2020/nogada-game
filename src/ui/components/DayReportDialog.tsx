@@ -21,7 +21,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
   const { data } = useGameContext();
   const state = useGame((s) => s);
   // report.earned에는 이자가 이미 들어 있다: 번 돈 줄은 이자를 뺀 몫만 보여 준다
-  const net = report.earned - report.spent;
+  const net = report.earned - report.spent - report.loanInterest;
   const season = seasonOf(data, report.next.day);
   const prices = priceChanges(state, data);
   const spoilSoon = spoilingTomorrow(state, data);
@@ -37,6 +37,14 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         <dd data-testid="report-spent">{formatMoney(report.spent)}</dd>
         <dt>{t.interest}</dt>
         <dd data-testid="report-interest">{formatMoney(report.interest)}</dd>
+        {report.loanInterest > 0 && (
+          <>
+            <dt>{t.loanInterest}</dt>
+            <dd class="down" data-testid="report-loan-interest">
+              −{formatMoney(report.loanInterest)}
+            </dd>
+          </>
+        )}
         <dt>
           <strong>{t.net}</strong>
         </dt>
@@ -64,6 +72,12 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
             </li>
           ))}
         </ul>
+      )}
+
+      {report.loanOverdue && (
+        <p class="notice notice--warn" data-testid="report-loan-overdue">
+          {t.loanOverdue(data.bank.loan.credit.tiers[Math.max(0, state.bank.credit)]?.name ?? '')}
+        </p>
       )}
 
       {report.questsFailed.length > 0 && (
