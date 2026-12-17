@@ -1,0 +1,67 @@
+{
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "rentPerPlotDay": 8,
+  "sowHours": 1,
+  "harvestHours": 1,
+  "keepDays": 3,
+  "careYieldBonus": 0.3,
+  "qualityThresholds": [0.5, 0.85],
+  "crops": [
+    {
+      "id": "crop.radish",
+      "item": "crop.radish",
+      "seasons": ["season.spring", "season.autumn"],
+      "growthDays": 3,
+      "seedPrice": 40,
+      "yield": [6, 8],
+      "desc": "빨리 자라는 무. 봄·가을에 심습니다."
+    },
+    {
+      "id": "crop.potato",
+      "item": "crop.potato",
+      "seasons": ["season.spring"],
+      "growthDays": 5,
+      "seedPrice": 80,
+      "yield": [8, 12],
+      "desc": "많이 나고 썩지 않아 쟁여 두기 좋습니다. 봄에만 심습니다."
+    },
+    {
+      "id": "crop.spinach",
+      "item": "crop.spinach",
+      "seasons": ["season.winter", "season.spring"],
+      "growthDays": 3,
+      "seedPrice": 30,
+      "yield": [5, 7],
+      "desc": "추위에 강해 겨울에도 자랍니다."
+    },
+    {
+      "id": "crop.cucumber",
+      "item": "crop.cucumber",
+      "seasons": ["season.summer"],
+      "growthDays": 4,
+      "seedPrice": 60,
+      "yield": [8, 10],
+      "desc": "여름 채소. 많이 열리지만 빨리 시듭니다."
+    },
+    {
+      "id": "crop.melon",
+      "item": "crop.melon",
+      "seasons": ["season.summer"],
+      "growthDays": 7,
+      "seedPrice": 200,
+      "yield": [3, 5],
+      "desc": "오래 걸리고 씨앗이 비싸지만 비싸게 팔립니다."
+    },
+    {
+      "id": "crop.cabbage",
+      "item": "crop.cabbage",
+      "seasons": ["season.autumn", "season.winter"],
+      "growthDays": 6,
+      "seedPrice": 120,
+      "yield": [4, 6],
+      "desc": "김장철 배추. 가을·겨울에 심습니다."
+    }
+  ]
+}

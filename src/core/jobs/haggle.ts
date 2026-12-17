@@ -11,7 +11,14 @@
  */
 import type { GameData } from '../../data';
 import { isMarketDay } from '../calendar';
-import { freshnessMultiplier, isSpoiled, marketCell, marketDepth, referencePrice } from '../market';
+import {
+  freshnessMultiplier,
+  isSpoiled,
+  marketCell,
+  marketDepth,
+  qualityMultiplier,
+  referencePrice,
+} from '../market';
 import { statValue } from '../progression';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
@@ -184,7 +191,8 @@ export function makeHagglePlan(
       category: item.category,
       unitPrice:
         referencePrice(state, data, region, lot.itemId) *
-        freshnessMultiplier(data, lot.itemId, lot.age),
+        freshnessMultiplier(data, lot.itemId, lot.age) *
+        qualityMultiplier(data, lot.quality),
     });
     markets[lot.itemId] ??= {
       pressure: marketCell(state, region, lot.itemId)?.pressure ?? 0,

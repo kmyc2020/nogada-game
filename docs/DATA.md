@@ -153,6 +153,21 @@
 | `buy` | 장터 사들이기(M2-06): `unlock`, `spread`(사는 값이 파는 값보다 비싼 비율), `categories`(사들일 수 있는 시장 분류). 한계 단가 = 시세 × (1 + spread) × exp(−압력 / 깊이), 사면 압력이 그만큼 줄어(음수 가능) 사는 값·파는 값이 함께 오른다 |
 | `categories.<분류>` | `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ), (선택) 깊이 배율 `depthMultiplier` |
 | `freshness.<유형>` | `multipliers[]` 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다 |
+| `quality[]` | (M3-02) 품질 단계 `{ name, multiplier }`. 0번이 보통(배율 1). 재고 묶음의 `quality` 번호로 판매값·재고 가치·흥정 지불 의사에 곱한다 |
+
+### `farm.json` — 농사 (M3-02)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 농사를 열 조건(지금 G3) |
+| `rentPerPlotDay` | 밭 한 칸 하루 땅세(냥). 파종 때 자라는 날만큼 한 번에 낸다 |
+| `sowHours`, `harvestHours` | 파종·수확에 드는 게임 시간 |
+| `keepDays` | 익은 뒤 수확하지 않고 버틸 수 있는 날. 지나면 밤 정산에서 시든다 |
+| `careYieldBonus` | 돌보기 평균 점수 1일 때 수확량 증가 비율 |
+| `qualityThresholds[]` | 돌보기 평균이 이 값 이상이면 품질 1, 2(상품·특상품) |
+| `crops[]` | `{ id, item, name, seasons[], growthDays, seedPrice, yield:[최소,최대] }` — `item`은 `crop` 분류 물건, `seasons`는 파종할 수 있는 계절 ID |
+
+밭 칸 수는 능력치 `farm.plots`(기본 0, 등급·도구 효과로 늘림).
 
 ### `bank.json` — 은행
 

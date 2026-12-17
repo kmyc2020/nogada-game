@@ -20,6 +20,14 @@ import { playCarry } from './carryBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
 import {
+  freePlots,
+  isCropInSeason,
+  isFarmUnlocked,
+  ripePlantings,
+  sowCost,
+} from '../src/core/farm';
+import {
+  displayPrice,
   isBuyable,
   isSpoiled,
   marketCell,
@@ -86,6 +94,9 @@ export interface RunRecord {
   /** 매매형: 소문을 보고 사들인 데 쓴 돈과 그 물건을 판 돈(헛소문으로 보통 재고로 돌린 몫은 그때 시세) */
   tradeBought: number;
   tradeSold: number;
+  /** 밭(M3-02): 심는 데 쓴 돈(씨앗·밭세)과 거둔 칸 수 */
+  farmSpent: number;
+  farmHarvests: number;
   /** 빠른 작업 판 수(무작위형) */
   quickRounds: number;
   questsDone: number;
@@ -145,6 +156,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     hagglePremium: 0,
     tradeBought: 0,
     tradeSold: 0,
+    farmSpent: 0,
+    farmHarvests: 0,
     quickRounds: 0,
     questsDone: 0,
     questsFailed: 0,
@@ -343,16 +356,16 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     return true;
   };
 
-  const sell = (itemId: string, age: number, qty: number) => {
+  const sell = (itemId: string, age: number, qty: number, quality = 0) => {
     if (qty <= 0) return;
-    for (const e of act({ type: 'market/sell', itemId, age, qty })) {
+    for (const e of act({ type: 'market/sell', itemId, age, quality, qty })) {
       if (e.type === 'market/sold') rec.incomeMarket += e.revenue;
     }
   };
 
   const sellAll = () => {
     for (const lot of [...state.inventory]) {
-      if (!isSpoiled(data, lot.itemId, lot.age)) sell(lot.itemId, lot.age, lot.qty);
+      if (!isSpoiled(data, lot.itemId, lot.age)) sell(lot.itemId, lot.age, lot.qty, lot.quality);
     }
   };
 
@@ -373,15 +386,46 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const qty = lot.qty - keep;
       if (qty <= 0) continue;
       if (item.perish !== undefined) {
-        sell(lot.itemId, lot.age, qty);
+        sell(lot.itemId, lot.age, qty, lot.quality);
         continue;
       }
       const pressure = marketCell(state, state.player.regionId, lot.itemId)?.pressure ?? 0;
       const depth = marketDepth(data, lot.itemId, state.clock.day);
       // 한계 단가 비율 exp(−(Q+q−1)/D) ≥ holdRatio 인 최대 q
       const q = Math.floor(-depth * Math.log(holdRatio) - pressure + 1);
-      sell(lot.itemId, lot.age, Math.min(qty, Math.max(0, q)));
+      sell(lot.itemId, lot.age, Math.min(qty, Math.max(0, q)), lot.quality);
     }
+  };
+
+  /**
+   * 밭(M3-02): 아침에 익은 것을 거두고, 빈 칸에 오늘 시세로 하루 이익이 가장 큰 제철 작물을 심는다.
+   * 돌봄(M3-03) 없이 기본 수확만 본다. 이익 = 기대 수확 × 시세 × 0.8(팔 때 값이 떨어짐) − 씨앗·밭세
+   */
+  const tendFarm = () => {
+    if (!isFarmUnlocked(state, data) || state.jobs.active) return;
+    if (ripePlantings(state, data).length > 0 && hoursLeft(state, data) >= data.farm.harvestHours) {
+      const done = act({ type: 'farm/harvest' }).find((e) => e.type === 'farm/harvested');
+      if (done?.type === 'farm/harvested') rec.farmHarvests += done.plots;
+    }
+    const free = freePlots(state, data);
+    if (free <= 0 || hoursLeft(state, data) < data.farm.sowHours) return;
+    let best: { cropId: string; perDay: number } | null = null;
+    for (const crop of data.farm.crops) {
+      if (crop.deprecated || !isCropInSeason(data, crop, state.clock.day)) continue;
+      const unit = displayPrice(state, data, state.player.regionId, crop.item);
+      const value = ((crop.yield[0] + crop.yield[1]) / 2) * unit * 0.8;
+      const perDay = (value - sowCost(data, crop, 1)) / crop.growthDays;
+      if (perDay > 0 && (!best || perDay > best.perDay)) best = { cropId: crop.id, perDay };
+    }
+    if (!best) return;
+    const crop = data.cropById[best.cropId]!;
+    const afford = Math.floor((state.player.money - RESERVE) / sowCost(data, crop, 1));
+    const plots = Math.min(free, afford);
+    if (plots <= 0) return;
+    const sown = act({ type: 'farm/sow', cropId: crop.id, plots }).find(
+      (e) => e.type === 'farm/sown',
+    );
+    if (sown?.type === 'farm/sown') rec.farmSpent += sown.cost;
   };
 
   const isMarketDayToday = () => isMarketDay(data, state.clock.day);
@@ -814,6 +858,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       randomDay();
     } else {
       if (bot !== 'labor') acceptQuests();
+      if (invests) tendFarm();
       if (bot === 'trader') speculate();
       // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
       while (hoursLeft(state, data) >= minHours) {

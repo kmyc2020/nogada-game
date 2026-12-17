@@ -66,7 +66,7 @@ describe('등급·능력치', () => {
     expect(statValue(s, data, STAT.bankDepositCap)).toBe(30000);
     expect(statValue(s, data, STAT.fishingMaxPower)).toBe(6);
     expect(statValue(s, data, STAT.fishingTensionMax)).toBeCloseTo(145);
-    expect(nextGrade(s, data)).toBeUndefined();
+    expect(nextGrade(s, data)?.id).toBe('grade.g3');
     expect(activeEffects(s, data).length).toBe(2 + 4);
   });
 

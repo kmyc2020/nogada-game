@@ -89,6 +89,19 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </p>
       )}
 
+      {report.cropsWithered.length > 0 && (
+        <p class="notice notice--warn" data-testid="report-withered">
+          {t.withered}:{' '}
+          {report.cropsWithered
+            .map(({ cropId, plots }) => {
+              const crop = data.cropById[cropId];
+              const name = crop ? (data.itemById[crop.item]?.name ?? cropId) : cropId;
+              return t.witheredItem(name, plots);
+            })
+            .join(', ')}
+        </p>
+      )}
+
       <h3 class="section-title">{t.next}</h3>
       <p data-testid="report-next">
         {t.nextLine(

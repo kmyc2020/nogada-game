@@ -27,6 +27,8 @@ import {
   type ItemDef,
   type MarketConfig,
   type MasteryConfig,
+  type FarmConfig,
+  type CropDef,
   type MasteryLevel,
   type ReputationConfig,
   type QuestClient,
@@ -98,6 +100,9 @@ export interface GameData {
   /** 숙련도: 빠른 작업 설정과 노가다별 단계(노가다 ID → 단계, xp 오름차순) */
   mastery: MasteryConfig;
   masteryLevelsByJob: Readonly<Record<string, readonly MasteryLevel[]>>;
+  /** 밭과 작물(M3-02) */
+  farm: FarmConfig;
+  cropById: Readonly<Record<string, CropDef>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
   eventById: Readonly<Record<string, EventDef>>;
   jobs: { fishing: FishingConfig; mining: MiningConfig; carry: CarryConfig; haggle: HaggleConfig };
@@ -130,6 +135,7 @@ const FILE_NAMES = {
   quests: 'quests.json',
   reputation: 'reputation.json',
   mastery: 'mastery.json',
+  farm: 'farm.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -210,6 +216,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     issues,
   );
   const mastery = parseFile(FILE_SCHEMAS.mastery, raw.mastery, FILE_NAMES.mastery, issues);
+  const farm = parseFile(FILE_SCHEMAS.farm, raw.farm, FILE_NAMES.farm, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -228,6 +235,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !quests ||
     !reputation ||
     !mastery ||
+    !farm ||
     !fishing ||
     !mining ||
     !carry ||
@@ -509,6 +517,31 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     }
     checkEffects(tier.effects, FILE_NAMES.reputation, `tiers[${i}].effects`);
   });
+
+  // farm: 작물 물건·계절, 수확량 범위, 품질 단계 수, 열림 조건
+  const cropById = indexById(farm.crops, FILE_NAMES.farm, (i) => `crops[${i}].id`, issues);
+  checkCondition(farm.unlock, FILE_NAMES.farm, 'unlock');
+  farm.crops.forEach((crop, i) => {
+    const path = `crops[${i}]`;
+    if (!itemById[crop.item])
+      push(FILE_NAMES.farm, `${path}.item`, `없는 물건입니다: ${crop.item}`);
+    crop.seasons.forEach((id, j) => {
+      if (!game.calendar.seasons.some((x) => x.id === id))
+        push(FILE_NAMES.farm, `${path}.seasons[${j}]`, `없는 계절입니다: ${id}`);
+    });
+    if (crop.yield[0] > crop.yield[1])
+      push(FILE_NAMES.farm, `${path}.yield`, '수확량 최소가 최대보다 큽니다');
+  });
+  if (farm.qualityThresholds.length > market.quality.length - 1)
+    push(
+      FILE_NAMES.farm,
+      'qualityThresholds',
+      `품질 기준이 market.json의 품질 단계(${market.quality.length}개)보다 많습니다`,
+    );
+  if (farm.qualityThresholds.some((x, i, a) => i > 0 && x <= a[i - 1]!))
+    push(FILE_NAMES.farm, 'qualityThresholds', '품질 기준은 커지는 순서여야 합니다');
+  if (market.quality[0]?.mul !== 1)
+    push(FILE_NAMES.market, 'quality[0].mul', '보통 품질(0)의 배율은 1이어야 합니다');
 
   // mastery: 노가다마다 한 번, 경험치 오름차순, 빠른 작업은 물건·품삯을 버는 노가다만
   const masteryLevelsByJob: Record<string, readonly MasteryLevel[]> = {};
@@ -1013,6 +1046,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       reputation,
       mastery,
       masteryLevelsByJob,
+      farm,
+      cropById,
     },
   };
 }

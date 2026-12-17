@@ -40,6 +40,9 @@ const dayReportSchema = z.strictObject({
       qty: z.number().int().positive(),
     }),
   ),
+  cropsWithered: z.array(
+    z.strictObject({ cropId: z.string(), plots: z.number().int().positive() }),
+  ),
   money: int,
   deposit: nonNeg,
   next: z.strictObject({
@@ -103,6 +106,17 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
       }),
     ),
     taken: z.array(z.string()),
+    nextId: z.number().int().positive(),
+  }),
+  farm: z.strictObject({
+    plantings: z.array(
+      z.strictObject({
+        id: z.number().int().positive(),
+        cropId: z.string(),
+        sownDay: z.number().int().positive(),
+        care: z.array(z.number().min(0).max(1)),
+      }),
+    ),
     nextId: z.number().int().positive(),
   }),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),

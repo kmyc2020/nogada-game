@@ -26,6 +26,7 @@ function load(): GameData {
     quests: read('quests.json'),
     reputation: read('reputation.json'),
     mastery: read('mastery.json'),
+    farm: read('farm.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),

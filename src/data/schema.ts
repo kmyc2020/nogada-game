@@ -279,6 +279,8 @@ export const marketSchema = z.strictObject({
       note,
     }),
   ),
+  /** 품질 단계(M3-02): 순번이 재고 묶음의 quality(0 = 보통). 시세에 mul을 곱한다 */
+  quality: z.array(z.strictObject({ name, mul: positive })).min(1),
 });
 export type MarketConfig = z.infer<typeof marketSchema>;
 
@@ -371,6 +373,45 @@ export const reputationSchema = z.strictObject({
 });
 export type ReputationConfig = z.infer<typeof reputationSchema>;
 export type ReputationTier = ReputationConfig['tiers'][number];
+
+// ── farm.json: 밭과 작물 (M3-02) ───────────────────────────
+export const farmSchema = z.strictObject({
+  unlock: conditionSchema,
+  /** 밭 한 칸의 하루 밭세(냥). 심을 때 자라는 날 수만큼 한꺼번에 낸다 */
+  rentPerPlotDay: money,
+  /** 심기·거두기에 드는 게임 시간 */
+  sowHours: z.number().int().min(0),
+  harvestHours: z.number().int().min(0),
+  /** 익은 뒤 밭에 둘 수 있는 날. 지나면 그날 밤 정산에서 시든다 */
+  keepDays: z.number().int().min(0),
+  /** 돌봄 평균 1일 때 수확량에 더하는 비율 */
+  careYieldBonus: z.number().min(0).max(2),
+  /** 돌봄 평균이 이 값 이상이면 품질 1, 2, … */
+  qualityThresholds: z.array(ratio),
+  crops: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        /** 거두면 나오는 물건 */
+        item: contentId,
+        /** 심을 수 있는 계절 */
+        seasons: z.array(contentId).min(1),
+        /** 심은 뒤 익기까지 정산 횟수 */
+        growthDays: z.number().int().positive(),
+        /** 한 칸 씨앗값 */
+        seedPrice: money,
+        /** 한 칸 기본 수확량 [최소, 최대] */
+        yield: range(z.number().int().min(0)),
+        /** 플레이어에게 보이는 설명 */
+        desc: z.string().min(1).max(200),
+        deprecated: z.boolean().optional(),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type FarmConfig = z.infer<typeof farmSchema>;
+export type CropDef = FarmConfig['crops'][number];
 
 // ── mastery.json: 숙련도와 빠른 작업 (M2-09) ──────────────
 export const masterySchema = z.strictObject({
@@ -783,6 +824,7 @@ export interface RawGameData {
   quests: unknown;
   reputation: unknown;
   mastery: unknown;
+  farm: unknown;
   jobs: { fishing: unknown; mining: unknown; carry: unknown; haggle: unknown };
 }
 
@@ -799,4 +841,5 @@ export const FILE_SCHEMAS = {
   quests: questsSchema,
   reputation: reputationSchema,
   mastery: masterySchema,
+  farm: farmSchema,
 } as const;

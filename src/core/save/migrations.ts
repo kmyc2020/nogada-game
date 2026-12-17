@@ -34,6 +34,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 4 },
     jobs: { ...(s.jobs as object), recent: {} },
   }),
+  // 4 → 5 (M3-02 농사): 밭, 정산 리포트의 시든 작물
+  4: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 5 },
+    farm: { plantings: [], nextId: 1 },
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), cropsWithered: [] }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {

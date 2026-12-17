@@ -106,6 +106,9 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   for (const term of state.bank.terms) {
     if (!data.termProductById[term.productId]) problems.push(`정기예금 ${term.productId}`);
   }
+  for (const p of state.farm.plantings) {
+    if (!data.cropById[p.cropId]) problems.push(`작물 ${p.cropId}`);
+  }
   for (const quest of state.quests.active) {
     if (!data.itemById[quest.itemId]) problems.push(`의뢰 물건 ${quest.itemId}`);
   }

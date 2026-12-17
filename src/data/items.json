@@ -180,5 +180,64 @@
     "volume": 1,
     "tags": ["fishing", "consumable"],
     "note": "낚시 한 판에 한 통. 힘센 큰 고기가 두 배로 잘 뭅니다(낚싯대가 버텨야 합니다)."
+  },
+  {
+    "id": "crop.radish",
+    "name": "무",
+    "emoji": "🥕",
+    "category": "crop",
+    "basePrice": 60,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.potato",
+    "name": "감자",
+    "emoji": "🥔",
+    "category": "crop",
+    "basePrice": 45,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.spinach",
+    "name": "시금치",
+    "emoji": "🥬",
+    "category": "crop",
+    "basePrice": 55,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.cucumber",
+    "name": "오이",
+    "emoji": "🥒",
+    "category": "crop",
+    "basePrice": 50,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.melon",
+    "name": "참외",
+    "emoji": "🍈",
+    "category": "crop",
+    "basePrice": 330,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.cabbage",
+    "name": "배추",
+    "emoji": "🥬",
+    "category": "crop",
+    "basePrice": 180,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
   }
 ]

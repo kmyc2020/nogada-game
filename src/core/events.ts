@@ -36,7 +36,11 @@ export type RejectReason =
   | 'unknown-quest'
   | 'quest-taken'
   | 'quest-limit'
-  | 'no-recent';
+  | 'no-recent'
+  | 'unknown-crop'
+  | 'out-of-season'
+  | 'no-free-plot'
+  | 'nothing-to-harvest';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -52,6 +56,12 @@ export type GameEvent =
       unlocks: Unlocks;
     }
   | { type: 'day/settled'; report: DayReport }
+  | { type: 'farm/sown'; cropId: string; plots: number; cost: number }
+  | {
+      type: 'farm/harvested';
+      items: { itemId: string; qty: number; quality: number }[];
+      plots: number;
+    }
   | { type: 'bank/deposited'; amount: number; balance: number }
   | { type: 'bank/withdrew'; amount: number; balance: number }
   | { type: 'bank/term-opened'; termId: number; productId: string; amount: number }

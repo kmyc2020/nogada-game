@@ -4,11 +4,13 @@
  * 6 임대료·임금(M3~) · 7 시세 갱신 · 8 날씨·소문(M2) · 9 의뢰(M2) · 10 리포트(settleDay 끝)
  */
 import { interestStep } from './bank';
+import { cropStep } from './farm';
 import { marketStep } from './market';
 import { questStep } from './quests';
 import { freshnessStep, type SettleStep } from './time';
 
 export const SETTLE_STEPS: readonly SettleStep[] = [
+  cropStep,
   freshnessStep,
   interestStep,
   marketStep,

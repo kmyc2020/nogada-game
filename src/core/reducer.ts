@@ -27,6 +27,15 @@ import { isJobClosedByWeather } from './world';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
+import {
+  canStoreHarvest,
+  freePlots,
+  harvestYield,
+  isCropInSeason,
+  isFarmUnlocked,
+  ripePlantings,
+  sowCost,
+} from './farm';
 
 export interface ReduceResult {
   state: GameState;
@@ -175,7 +184,7 @@ const handlers: HandlerTable = {
     if (!Number.isInteger(action.qty) || action.qty <= 0) return ctx.reject('invalid-amount');
     if (isSpoiled(data, itemId, age)) return ctx.reject('spoiled');
     const regionId = draft.player.regionId;
-    const quote = quoteSale(ctx.before, data, itemId, age, action.qty, regionId);
+    const quote = quoteSale(ctx.before, data, itemId, age, action.qty, regionId, quality);
     const removed = removeFromInventory(
       draft.inventory,
       itemId,
@@ -294,6 +303,55 @@ const handlers: HandlerTable = {
     draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
     const reputation = changeReputation(draft, data, data.quests.reputation.complete);
     ctx.emit({ type: 'quest/delivered', questId, templateId, reward, reputation });
+  },
+  'farm/sow': (draft, { cropId, plots }, ctx) => {
+    const { data, before } = ctx;
+    if (!isFarmUnlocked(before, data)) return ctx.reject('locked');
+    const crop = data.cropById[cropId];
+    if (!crop || crop.deprecated) return ctx.reject('unknown-crop');
+    if (!Number.isInteger(plots) || plots <= 0) return ctx.reject('invalid-amount');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (!isCropInSeason(data, crop, draft.clock.day)) return ctx.reject('out-of-season');
+    if (plots > freePlots(before, data)) return ctx.reject('no-free-plot');
+    const cost = sowCost(data, crop, plots);
+    if (draft.player.money < cost) return ctx.reject('not-enough-money');
+    if (!canSpendHours(draft, data, data.farm.sowHours)) return ctx.reject('not-enough-time');
+    spend(draft, cost);
+    spendHours(draft, data, data.farm.sowHours);
+    for (let i = 0; i < plots; i++) {
+      draft.farm.plantings.push({
+        id: draft.farm.nextId,
+        cropId,
+        sownDay: draft.clock.day,
+        care: [],
+      });
+      draft.farm.nextId += 1;
+    }
+    draft.stats['spent.farm'] = (draft.stats['spent.farm'] ?? 0) + cost;
+    ctx.emit({ type: 'farm/sown', cropId, plots, cost });
+  },
+  'farm/harvest': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    const ripe = ripePlantings(before, data);
+    if (ripe.length === 0) return ctx.reject('nothing-to-harvest');
+    if (!canSpendHours(draft, data, data.farm.harvestHours)) return ctx.reject('not-enough-time');
+    const yields = ripe.map((p) => harvestYield(before, data, p));
+    if (!canStoreHarvest(before, data, yields)) return ctx.reject('storage-full');
+    spendHours(draft, data, data.farm.harvestHours);
+    const items = new Map<string, { itemId: string; qty: number; quality: number }>();
+    for (const y of yields) {
+      addToInventory(draft.inventory, y.itemId, y.qty, 0, y.quality);
+      const key = `${y.itemId}/${y.quality}`;
+      const entry = items.get(key) ?? { itemId: y.itemId, qty: 0, quality: y.quality };
+      entry.qty += y.qty;
+      items.set(key, entry);
+      draft.stats[`harvested.${y.itemId}`] = (draft.stats[`harvested.${y.itemId}`] ?? 0) + y.qty;
+    }
+    const done = new Set(ripe.map((p) => p.id));
+    draft.farm.plantings = draft.farm.plantings.filter((p) => !done.has(p.id));
+    draft.stats['farm.harvests'] = (draft.stats['farm.harvests'] ?? 0) + ripe.length;
+    ctx.emit({ type: 'farm/harvested', items: [...items.values()], plots: ripe.length });
   },
   'quest/abandon': (draft, { questId }, ctx) => {
     const quest = draft.quests.active.find((q) => q.id === questId);

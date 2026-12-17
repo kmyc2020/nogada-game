@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -44,6 +44,8 @@ export interface DayReport {
   termsMatured: { productId: string; amount: number; interest: number }[];
   /** 이날 기한이 지나 실패한 의뢰 — M2-08 */
   questsFailed: { templateId: string; itemId: string; qty: number }[];
+  /** 이날 거두지 않아 시든 작물(작물 → 칸 수) — M3-02 */
+  cropsWithered: { cropId: string; plots: number }[];
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
@@ -90,6 +92,16 @@ export interface RecentRound {
   money: number;
 }
 
+/** 밭 한 칸에 심은 작물 (M3-02). 익는 날은 심은 날 + 작물의 자라는 날 수 */
+export interface Planting {
+  /** 심은 칸 번호(1부터, 다시 쓰지 않는다. 수확량 난수 키) */
+  id: number;
+  cropId: string;
+  sownDay: number;
+  /** 자라는 날마다의 돌봄 점수 0~1(심은 날부터 순서대로, 돌보지 않은 날은 0) — M3-03이 채운다 */
+  care: number[];
+}
+
 export interface ActiveJob {
   jobId: string;
   zoneId: string;
@@ -127,6 +139,8 @@ export interface GameState {
   bank: { deposit: number; terms: TermDeposit[]; nextTermId: number };
   /** 의뢰 (M2-08): 맡은 의뢰, 오늘 게시판에서 이미 맡은 의뢰의 키(정산 때 비움), 다음 번호 */
   quests: { active: Quest[]; taken: string[]; nextId: number };
+  /** 밭 (M3-02): 심은 칸들, 다음 칸 번호 */
+  farm: { plantings: Planting[]; nextId: number };
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
   today: { earned: number; spent: number };
   /** 가장 최근 정산 리포트(첫날에는 null) */
@@ -171,6 +185,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     tools: { owned: [...start.tools], equipped },
     bank: { deposit: 0, terms: [], nextTermId: 1 },
     quests: { active: [], taken: [], nextId: 1 },
+    farm: { plantings: [], nextId: 1 },
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),

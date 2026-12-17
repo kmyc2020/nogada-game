@@ -4,14 +4,53 @@
     "name": "뜨내기",
     "order": 1,
     "fee": 0,
-    "effects": [{ "stat": "bank.depositCap", "add": 5000 }]
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 5000
+      }
+    ]
   },
   {
     "id": "grade.g2",
     "name": "좌판상",
     "order": 2,
     "fee": 500,
-    "requires": { "all": [{ "netWorth": 4000 }] },
-    "effects": [{ "stat": "bank.depositCap", "add": 25000 }]
+    "requires": {
+      "all": [
+        {
+          "netWorth": 4000
+        }
+      ]
+    },
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 25000
+      }
+    ]
+  },
+  {
+    "id": "grade.g3",
+    "name": "가게 주인",
+    "order": 3,
+    "fee": 3000,
+    "requires": {
+      "all": [
+        {
+          "netWorth": 40000
+        }
+      ]
+    },
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 70000
+      },
+      {
+        "stat": "farm.plots",
+        "add": 4
+      }
+    ]
   }
 ]

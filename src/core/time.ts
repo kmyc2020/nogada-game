@@ -105,6 +105,7 @@ export function settleDay(
     interest: 0,
     termsMatured: [],
     questsFailed: [],
+    cropsWithered: [],
     money: 0,
     deposit: 0,
     next: { day: day + 1, seasonId: '', isMarketDay: false },

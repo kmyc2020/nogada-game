@@ -23,6 +23,7 @@ export const STAT = {
   storageCapacity: 'storage.capacity',
   hagglePriceMul: 'haggle.priceMul',
   questsRewardMul: 'quests.rewardMul',
+  farmPlots: 'farm.plots',
 } as const;
 
 export type CoreStatId = (typeof STAT)[keyof typeof STAT];

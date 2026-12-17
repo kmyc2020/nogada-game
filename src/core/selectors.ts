@@ -1,15 +1,20 @@
 /** 상태에서 계산하는 파생값. 저장하지 않는다 */
 import type { GameData } from '../data';
-import { freshnessMultiplier, referencePrice } from './market';
+import { freshnessMultiplier, qualityMultiplier, referencePrice } from './market';
 import type { GameState } from './state';
 
-/** 재고 평가액(냥, 내림): 현재 지역 시세 × 신선도 × 평가 비율 */
+/** 재고 평가액(냥, 내림): 현재 지역 시세 × 신선도 × 품질 × 평가 비율 */
 export function inventoryValue(state: GameState, data: GameData): number {
   const ratio = data.game.netWorth.inventoryRatio;
   let total = 0;
   for (const lot of state.inventory) {
     const price = referencePrice(state, data, state.player.regionId, lot.itemId);
-    total += price * freshnessMultiplier(data, lot.itemId, lot.age) * ratio * lot.qty;
+    total +=
+      price *
+      freshnessMultiplier(data, lot.itemId, lot.age) *
+      qualityMultiplier(data, lot.quality) *
+      ratio *
+      lot.qty;
   }
   return Math.floor(total);
 }

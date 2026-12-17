@@ -32,6 +32,10 @@ const reject: Record<RejectReason, string> = {
   'max-grade': '이미 가장 높은 등급입니다.',
   'requirements-not-met': '아직 심사 조건을 채우지 못했습니다.',
   'unknown-grade': '없는 등급입니다.',
+  'unknown-crop': '없는 작물입니다.',
+  'out-of-season': '지금 계절에는 심을 수 없는 작물입니다.',
+  'no-free-plot': '빈 밭 칸이 모자랍니다.',
+  'nothing-to-harvest': '아직 거둘 작물이 없습니다.',
 };
 
 export const text = {
@@ -285,6 +289,8 @@ export const text = {
     net: '하루 손익',
     spoiled: '상해서 버린 물건',
     spoiledItem: (name: string, qty: number) => `${name} ${qty}개`,
+    withered: '거두지 않아 밭에서 시든 작물',
+    witheredItem: (name: string, plots: number) => `${name} ${plots}칸`,
     money: '현금',
     deposit: '예금',
     pricesTitle: '오늘 시세 변화',
@@ -554,6 +560,30 @@ export const text = {
     noChange: '—',
   },
 
+  farm: {
+    title: '밭',
+    help: '씨앗을 심으면 날마다 자라 며칠 뒤 익습니다. 심을 때 씨앗값과 자라는 동안의 밭세를 한꺼번에 냅니다. 익은 작물은 며칠 안에 거두지 않으면 시듭니다.',
+    plots: (used: number, total: number) => `밭 ${used} / ${total}칸 사용 중`,
+    planted: '심은 작물',
+    nothingPlanted: '아직 심은 작물이 없습니다.',
+    growing: (days: number) => `${days}일 뒤 익음`,
+    ripe: (left: number) =>
+      left <= 0 ? '익음 · 오늘 밤에 시듭니다' : `익음 · ${left}일 안에 거두세요`,
+    plotCount: (n: number) => `${n}칸`,
+    harvest: (hours: number) => `익은 작물 거두기 (${hours}시간)`,
+    harvested: (items: string) => `거뒀습니다: ${items}`,
+    sowTitle: '심기',
+    crop: '작물',
+    cropInfo: (days: number, seed: string, yieldMin: number, yieldMax: number) =>
+      `${days}일 · 씨앗 ${seed}/칸 · 칸당 ${yieldMin}~${yieldMax}개`,
+    outOfSeason: (seasons: string) => `${seasons}에 심음`,
+    plotsLabel: '심을 칸',
+    cost: (total: string, seed: string, rent: string) => `${total} (씨앗 ${seed} + 밭세 ${rent})`,
+    sow: (hours: number) => `심기 (${hours}시간)`,
+    sown: (name: string, plots: number) => `${name}를 ${plots}칸에 심었습니다.`,
+    noFree: '빈 칸이 없습니다. 익은 작물을 거두면 칸이 빕니다.',
+    quality: (name: string) => `${name}`,
+  },
   fishing: {
     title: '나루 낚시',
     /** 시작 전 안내(M2-15): 목표 한 줄·핵심 몇 줄·팁 */

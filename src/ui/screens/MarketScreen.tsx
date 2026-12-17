@@ -130,11 +130,21 @@ function LotCard(props: {
   const { lot, state, data } = props;
   const item = data.itemById[lot.itemId];
   const spoiled = isSpoiled(data, lot.itemId, lot.age);
-  const first = quoteSale(state, data, lot.itemId, lot.age, 1);
+  const first = quoteSale(state, data, lot.itemId, lot.age, 1, undefined, lot.quality);
   return (
-    <article class="card stack" data-testid={`lot-${lot.itemId}-${lot.age}`}>
+    <article
+      class="card stack"
+      data-testid={`lot-${lot.itemId}-${lot.age}${lot.quality > 0 ? `-q${lot.quality}` : ''}`}
+    >
       <div class="row row--wrap">
-        <strong>{itemLabel(data, lot.itemId)}</strong>
+        <strong>
+          {itemLabel(data, lot.itemId)}
+          {lot.quality > 0 && (
+            <span class="badge badge--accent" data-testid="lot-quality">
+              {data.market.quality[lot.quality]?.name}
+            </span>
+          )}
+        </strong>
         <span class="muted">{t.owned(lot.qty)}</span>
       </div>
       <div class="row row--wrap">
@@ -180,7 +190,7 @@ function SellPanel({
   const { game } = useGameContext();
   const [qty, setQty] = useState(lot.qty);
   const n = Math.min(lot.qty, Math.max(1, Math.floor(qty) || 1));
-  const quote = quoteSale(state, data, lot.itemId, lot.age, n);
+  const quote = quoteSale(state, data, lot.itemId, lot.age, n, undefined, lot.quality);
   const inputId = `qty-${lotKey(lot)}`;
 
   const sell = () => {

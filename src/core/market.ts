@@ -27,6 +27,13 @@ export function freshnessMultiplier(data: GameData, itemId: string, age: number)
   return profile.multipliers[Math.max(0, Math.floor(age))] ?? 0;
 }
 
+/** 품질 단계 배율(M3-02). 정의되지 않은 단계는 가장 가까운 단계로 본다 */
+export function qualityMultiplier(data: GameData, quality: number): number {
+  const tiers = data.market.quality;
+  const i = Math.max(0, Math.min(tiers.length - 1, Math.floor(quality)));
+  return tiers[i]?.mul ?? 1;
+}
+
 export function isSpoiled(data: GameData, itemId: string, age: number): boolean {
   return freshnessMultiplier(data, itemId, age) === 0;
 }
@@ -148,9 +155,12 @@ export function quoteSale(
   age: number,
   qty: number,
   regionId: string = state.player.regionId,
+  quality = 0,
 ): SaleQuote {
   const price =
-    referencePrice(state, data, regionId, itemId) * freshnessMultiplier(data, itemId, age);
+    referencePrice(state, data, regionId, itemId) *
+    freshnessMultiplier(data, itemId, age) *
+    qualityMultiplier(data, quality);
   const depth = marketDepth(data, itemId, state.clock.day);
   const pressure = marketCell(state, regionId, itemId)?.pressure ?? 0;
   const before = Math.exp(-pressure / depth);

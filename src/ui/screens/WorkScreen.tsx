@@ -63,6 +63,7 @@ import type { KeyValueStore } from '../../store/storage';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { spoilingTomorrow } from '../components/DayReportDialog';
+import { FarmCard } from '../components/FarmCard';
 import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { ForecastLine, SeasonLine, WeatherLine } from '../components/WorldNews';
@@ -157,8 +158,10 @@ function sellLots(s: GameState, d: GameData): SellLot[] {
         age: l.age,
         quality: l.quality,
         qty: l.qty,
-        label: `${item?.emoji ?? ''} ${item?.name ?? l.itemId}`.trim(),
-        price: Math.round(quoteSale(s, d, l.itemId, l.age, 1).firstUnit),
+        label: `${item?.emoji ?? ''} ${item?.name ?? l.itemId}${
+          l.quality > 0 ? ` (${d.market.quality[l.quality]?.name ?? ''})` : ''
+        }`.trim(),
+        price: Math.round(quoteSale(s, d, l.itemId, l.age, 1, undefined, l.quality).firstUnit),
       };
     })
     .sort((a, b) => b.price - a.price || a.age - b.age);
@@ -832,6 +835,8 @@ export function WorkScreen() {
           <HowTo testId="haggle-guide" onOpen={() => setGuide({ jobId: haggle.id })} />
         </section>
       )}
+
+      <FarmCard busy={!!v.active} />
 
       {playing?.kind === 'fishing' && (
         <MinigamePlayer
