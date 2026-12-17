@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getGameData } from '../src/data';
-import { evaluate, runSim } from './evaluate';
+import { evaluate, isJudged, runSim } from './evaluate';
 import { netWorthCsv, summaryMarkdown } from './report';
 import { profiles, targets } from './schema';
 
@@ -34,6 +34,8 @@ const result = runSim(data, {
   recoverySeeds: quick ? half : 50,
   ...(quick ? { seedsByBot: { saver: half, trader: half, random: half } } : {}),
 });
+// 시뮬이 짧으면(빠른 모드) 긴 기간이 필요한 목표는 건너뛴다
+const skipped = targets.filter((t) => !isJudged(t, days));
 const checks = evaluate(data, result, targets);
 const elapsed = ((performance.now() - started) / 1000).toFixed(1);
 
@@ -47,6 +49,7 @@ for (const c of checks) {
   const value = Number.isFinite(c.value) ? Number(c.value.toFixed(3)) : c.value;
   console.log(`${c.pass ? '통과' : '실패'}  ${c.target.label}: ${value}`);
 }
+for (const t of skipped) console.log(`건너뜀  ${t.label}: ${t.minDays}일 이상 시뮬에서 판정`);
 console.log(
   `시뮬 ${quick ? '빠른 모드' : '전체'}: 시드 ${seeds} × ${days}일, ${result.runs.length}회, ${elapsed}초 → sim/out/summary.md`,
 );

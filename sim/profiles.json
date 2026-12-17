@@ -31,12 +31,16 @@
       "farmcare": {
         "mistake": 0.5
       },
+      "workshop": {
+        "mistake": 0.4
+      },
       "secondsPerRound": {
         "job.fishing": 60,
         "job.mining": 80,
         "job.carry": 45,
         "job.haggle": 90,
-        "job.farmcare": 70
+        "job.farmcare": 70,
+        "job.workshop": 90
       },
       "dayOverheadSec": 90
     },
@@ -70,12 +74,16 @@
       "farmcare": {
         "mistake": 0.3
       },
+      "workshop": {
+        "mistake": 0.2
+      },
       "secondsPerRound": {
         "job.fishing": 50,
         "job.mining": 65,
         "job.carry": 40,
         "job.haggle": 75,
-        "job.farmcare": 50
+        "job.farmcare": 50,
+        "job.workshop": 70
       },
       "dayOverheadSec": 60
     },
@@ -109,12 +117,16 @@
       "farmcare": {
         "mistake": 0.1
       },
+      "workshop": {
+        "mistake": 0.05
+      },
       "secondsPerRound": {
         "job.fishing": 45,
         "job.mining": 50,
         "job.carry": 38,
         "job.haggle": 60,
-        "job.farmcare": 40
+        "job.farmcare": 40,
+        "job.workshop": 55
       },
       "dayOverheadSec": 40
     }

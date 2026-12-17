@@ -27,6 +27,27 @@
       "min": 1
     },
     {
+      "id": "g3.balanced.normal",
+      "label": "균형형·보통: G3 도달일 중앙값",
+      "metric": "gradeDay.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g3",
+      "min": 18,
+      "max": 28,
+      "minDays": 40
+    },
+    {
+      "id": "g3.labor.normal.reach",
+      "label": "노동형·보통: 투자 없이도 60일 안에 G3에 도달하는 비율(의뢰만 하면 막힘 없음)",
+      "metric": "gradeDay.reachRate",
+      "bot": "labor",
+      "profile": "normal",
+      "grade": "grade.g3",
+      "min": 0.9,
+      "minDays": 60
+    },
+    {
       "id": "day1.labor.normal",
       "label": "노동형·보통: 첫날 수입 중앙값(냥)",
       "metric": "day1Earned.median",

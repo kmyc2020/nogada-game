@@ -152,6 +152,34 @@ export function summaryMarkdown(
     }
   }
 
+  const sortedGrades = [...data.grades].sort((x, y) => x.order - y.order);
+  const g3 = sortedGrades[2];
+  if (g3) {
+    lines.push(
+      '',
+      `## ${g3.name} 콘텐츠(밭·공방·가게, 실행마다 합한 값의 중앙값)`,
+      '',
+      '가공품 가치 = 만든 가공품의 기준가 × 품질 배율. 가게 판매 = 점원이 판 돈(임대료·일당은 따로).',
+      '',
+      `| 봇 | 숙련 | ${g3.name} 도달일 | 도달률 | 밭 거둔 칸 | 공방 판 | 가공품 가치 | 가게 연 날 | 가게 판매 | 가게 비용 |`,
+      '|---|---|---|---|---|---|---|---|---|---|',
+    );
+    for (const profile of profiles) {
+      for (const bot of BOT_IDS) {
+        const runs = group(result, bot, profile.id);
+        if (runs.length === 0) continue;
+        const med = (f: (r: (typeof runs)[number]) => number) => fmt(quantile(runs.map(f), 0.5));
+        const days = runs.map((r) => gradeDay(r, g3.id));
+        const reached = days.filter(Number.isFinite).length;
+        lines.push(
+          `| ${BOT_NAMES[bot] ?? bot} | ${profile.name} | ${fmt(quantile(days, 0.5), 1)} (${fmt(quantile(days, 0.1))}~${fmt(quantile(days, 0.9))}) | ${pct(reached / runs.length)} | ` +
+            `${med((r) => r.farmHarvests)} | ${med((r) => r.craftRounds)} | ${med((r) => r.craftValue)} | ` +
+            `${med((r) => r.shopDays)} | ${med((r) => r.incomeShop)} | ${med((r) => r.shopUpkeep)} |`,
+        );
+      }
+    }
+  }
+
   lines.push(
     '',
     `## 파산 복구(균형형, ${RECOVERY_BANKRUPT_DAY}일째 아침에 현금·예금·정기예금·재고·맡은 의뢰를 잃음)`,

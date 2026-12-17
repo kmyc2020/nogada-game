@@ -24,16 +24,22 @@ import {
   freePlots,
   isCropInSeason,
   isFarmUnlocked,
+  farmPlots,
   ripePlantings,
   sowCost,
 } from '../src/core/farm';
 import { farmcarePlanFor } from '../src/core/jobs/farmcare';
+import { workshopPlanFor } from '../src/core/jobs/workshop';
+import { craftBlock, craftOutput, facilityBatch } from '../src/core/workshop';
+import { playWorkshop } from './workshopBot';
+import { expectedSlotSales, isShopUnlocked, shopReferenceUnit } from '../src/core/shop';
 import { playFarmcare } from './farmcareBot';
 import {
   displayPrice,
   isBuyable,
   isSpoiled,
   marketCell,
+  qualityMultiplier,
   marketDepth,
   quoteBuy,
   quoteSale,
@@ -108,6 +114,13 @@ export interface RunRecord {
   farmSpent: number;
   farmHarvests: number;
   farmCareRounds: number;
+  /** 공방(M3-05): 판 수와 만든 가공품의 기준가 합(품질 반영) */
+  craftRounds: number;
+  craftValue: number;
+  /** 가게(M3-06): 연 날 수, 판매 수입, 임대료·일당 */
+  shopDays: number;
+  incomeShop: number;
+  shopUpkeep: number;
   /** 빠른 작업 판 수(무작위형) */
   quickRounds: number;
   questsDone: number;
@@ -136,6 +149,8 @@ export const RECOVERY_BANKRUPT_DAY = 10;
 export const RECOVERY_WATCH_DAYS = 6;
 /** 균형형이 도구를 사는 회수 기간 한도(일) */
 const MAX_PAYBACK_DAYS = 6;
+/** 공방 설비는 G3 뒤 오래 쓰는 투자라 회수 기간을 더 길게 본다(작물·물고기 공급을 기다려야 하므로) */
+const FACILITY_PAYBACK_DAYS = 12;
 /** 균형형이 썩지 않는 물건을 나눠 팔 때, 남은 값이 이 비율 밑이면 다음 날로 미룬다 */
 const HOLD_RATIO = 0.75;
 const HOLD_RATIO_MARKET_DAY = 0.6;
@@ -170,6 +185,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     farmSpent: 0,
     farmHarvests: 0,
     farmCareRounds: 0,
+    craftRounds: 0,
+    craftValue: 0,
+    shopDays: 0,
+    incomeShop: 0,
+    shopUpkeep: 0,
     quickRounds: 0,
     questsDone: 0,
     questsFailed: 0,
@@ -183,6 +203,20 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
   /** 자리별 판당 물건 수 추정(지수 평균) */
   const yieldEma = new Map<string, Map<string, number>>();
+  /** 물건별 하루에 얻는 수량(지수 평균) — 공방 설비 회수 기간 판단용 */
+  const gotToday = new Map<string, number>();
+  const dailyYield = new Map<string, number>();
+  const noteGot = (itemId: string, qty: number) =>
+    gotToday.set(itemId, (gotToday.get(itemId) ?? 0) + qty);
+  const closeDayYield = () => {
+    const keys = new Set([...dailyYield.keys(), ...gotToday.keys()]);
+    for (const k of keys) {
+      const prev = dailyYield.get(k);
+      const now = gotToday.get(k) ?? 0;
+      dailyYield.set(k, prev === undefined ? now : prev * 0.7 + now * 0.3);
+    }
+    gotToday.clear();
+  };
 
   const act = (action: Action): GameEvent[] => {
     const r = reduce(state, action, data);
@@ -354,6 +388,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       rec.incomeWage += done.money;
     }
     for (const [itemId, qty] of got) {
+      if (itemId !== MONEY_KEY) noteGot(itemId, qty);
       const unit = itemId === MONEY_KEY ? 1 : (data.itemById[itemId]?.basePrice ?? 0);
       rec.roundValue[site.jobId] = (rec.roundValue[site.jobId] ?? 0) + qty * unit;
     }
@@ -389,6 +424,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     for (const quest of state.quests.active)
       reserve[quest.itemId] = (reserve[quest.itemId] ?? 0) + quest.qty;
     for (const [itemId, h] of held) reserve[itemId] = (reserve[itemId] ?? 0) + h.qty;
+    for (const [itemId, qty] of shelfKeep) reserve[itemId] = (reserve[itemId] ?? 0) + qty;
     const lots = [...state.inventory].sort((a, b) => a.age - b.age);
     for (const lot of lots) {
       const item = data.itemById[lot.itemId];
@@ -417,7 +453,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!isFarmUnlocked(state, data) || state.jobs.active) return;
     if (ripePlantings(state, data).length > 0 && hoursLeft(state, data) >= data.farm.harvestHours) {
       const done = act({ type: 'farm/harvest' }).find((e) => e.type === 'farm/harvested');
-      if (done?.type === 'farm/harvested') rec.farmHarvests += done.plots;
+      if (done?.type === 'farm/harvested') {
+        rec.farmHarvests += done.plots;
+        for (const item of done.items) noteGot(item.itemId, item.qty);
+      }
     }
     sowFarm();
     careFarm();
@@ -429,16 +468,24 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     let best: { cropId: string; perDay: number } | null = null;
     for (const crop of data.farm.crops) {
       if (crop.deprecated || !isCropInSeason(data, crop, state.clock.day)) continue;
-      const unit = displayPrice(state, data, state.player.regionId, crop.item);
+      // 가진 설비로 가공할 수 있으면 가공해서 받을 값도 본다
+      const unit = Math.max(
+        displayPrice(state, data, state.player.regionId, crop.item),
+        craftUnitValue(crop.item, (slot) => facilityBatch(state, data, slot)) * 0.9,
+      );
       const value = ((crop.yield[0] + crop.yield[1]) / 2) * unit * 0.8;
       const perDay = (value - sowCost(data, crop, 1)) / crop.growthDays;
       if (perDay > 0 && (!best || perDay > best.perDay)) best = { cropId: crop.id, perDay };
     }
     if (!best) return;
     const crop = data.cropById[best.cropId]!;
-    const afford = Math.floor((state.player.money - RESERVE) / sowCost(data, crop, 1));
+    // 남는 돈은 예금에 있으므로 씨앗값만큼 꺼낸다
+    const cash = state.player.money + state.bank.deposit;
+    const afford = Math.floor((cash - RESERVE) / sowCost(data, crop, 1));
     const plots = Math.min(free, afford);
     if (plots <= 0) return;
+    const need = sowCost(data, crop, plots) - state.player.money;
+    if (need > 0) act({ type: 'bank/withdraw', amount: need });
     const sown = act({ type: 'farm/sow', cropId: crop.id, plots }).find(
       (e) => e.type === 'farm/sown',
     );
@@ -598,6 +645,207 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         rec.incomeQuests += done.reward;
         rec.questsDone += 1;
       }
+    }
+  };
+
+  // ── 공방(M3-10): 가공해서 더 받을 값이 노가다 한 판보다 크면 만든다. 설비는 회수 기간으로 산다 ──
+  /** 만든 가공품의 품질 배율(지수 평균). 처음에는 상품(×1.3)으로 본다 */
+  const craftQuality = { mul: 1.3 };
+  const questItems = () => new Set(state.quests.active.map((q) => q.itemId));
+  /** 지금 재고로 한 판 만들면 시간당 더 받는 값(재료를 그대로 팔 때 대비). 없으면 null */
+  const craftOption = (): { recipeId: string; perHour: number } | null => {
+    const config = data.jobs.workshop;
+    if (!invests || !isUnlocked(state, data, config.unlock)) return null;
+    if (hoursLeft(state, data) < config.round.hours) return null;
+    const reserved = questItems();
+    let best: { recipeId: string; perHour: number } | null = null;
+    for (const recipe of config.recipes) {
+      if (recipe.deprecated || !isUnlocked(state, data, recipe.unlock)) continue;
+      if (craftBlock(state, data, recipe.id) !== null) continue;
+      if (recipe.inputs.some((i) => reserved.has(i.item))) continue;
+      const batches = Math.min(
+        facilityBatch(state, data, recipe.facility),
+        ...recipe.inputs.map((i) => Math.floor(heldQty(i.item) / i.qty)),
+      );
+      if (batches <= 0) continue;
+      const out = craftOutput(recipe, batches);
+      const outValue = unitValue(out.itemId, out.qty) * out.qty * craftQuality.mul;
+      const inValue = recipe.inputs.reduce(
+        (n, i) => n + unitValue(i.item, -i.qty * batches) * i.qty * batches,
+        0,
+      );
+      const perHour = (outValue - inValue) / config.round.hours;
+      if (perHour > 0 && (!best || perHour > best.perHour)) best = { recipeId: recipe.id, perHour };
+    }
+    return best;
+  };
+  const playCraft = (recipeId: string): boolean => {
+    const config = data.jobs.workshop;
+    const events = act({ type: 'job/start', jobId: config.id, zoneId: recipeId });
+    if (!events.some((e) => e.type === 'job/started')) return false;
+    const plan = workshopPlanFor(state, data)!;
+    const rng = createRng('sim.workshop', seed, state.clock.day, state.clock.hour, profile.id);
+    const done = act({
+      type: 'job/complete',
+      result: playWorkshop(plan, profile.workshop.mistake, rng, 2),
+    }).find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') {
+      act({ type: 'job/cancel' });
+      return false;
+    }
+    const mul = qualityMultiplier(data, done.quality ?? 0);
+    craftQuality.mul = craftQuality.mul * 0.7 + mul * 0.3;
+    rec.craftRounds += 1;
+    rec.rounds[config.id] = (rec.rounds[config.id] ?? 0) + 1;
+    rec.realSeconds += profile.secondsPerRound[config.id] ?? 60;
+    for (const item of done.items)
+      rec.craftValue += item.qty * (data.itemById[item.itemId]?.basePrice ?? 0) * mul;
+    return true;
+  };
+  const basePrice = (id: string) => data.itemById[id]?.basePrice ?? 0;
+  /** 재료 한 개를 가공해서 받을 값(기준가·품질 추정, 다른 재료값을 뺀 몫). batchOf(설비 칸) > 0인 레시피만 */
+  const craftUnitValue = (itemId: string, batchOf: (slot: string) => number): number => {
+    let best = 0;
+    for (const recipe of data.jobs.workshop.recipes) {
+      if (recipe.deprecated || batchOf(recipe.facility) <= 0) continue;
+      const input = recipe.inputs.find((i) => i.item === itemId);
+      if (!input) continue;
+      const others = recipe.inputs.reduce(
+        (n, i) => (i.item === itemId ? n : n + i.qty * basePrice(i.item)),
+        0,
+      );
+      const out = recipe.output.qty * basePrice(recipe.output.item) * craftQuality.mul;
+      best = Math.max(best, (out - others) / input.qty);
+    }
+    return best;
+  };
+  /** 이 물건을 하루에 얻을 수 있는 양: 지금까지 얻은 양, 작물이면 밭을 모두 그 작물로 심었을 때 */
+  const potentialSupply = (itemId: string): number => {
+    let supply = dailyYield.get(itemId) ?? 0;
+    for (const crop of data.farm.crops) {
+      if (crop.item !== itemId || crop.deprecated) continue;
+      if (!isCropInSeason(data, crop, state.clock.day) || !isFarmUnlocked(state, data)) continue;
+      const perDay =
+        (farmPlots(state, data) * (crop.yield[0] + crop.yield[1])) / 2 / crop.growthDays;
+      supply = Math.max(supply, perDay);
+    }
+    return supply;
+  };
+  /** 하루에 공방에 쓸 판 수 상한(재료 대기·다른 일과 나눔) */
+  const CRAFT_ROUNDS_PER_DAY = 2;
+  /** 설비 도구: 하루에 얻는 재료로 더 만들 수 있는 묶음 × 묶음당 부가가치(기준가)로 회수 기간을 본다 */
+  const tryBuyFacility = () => {
+    const config = data.jobs.workshop;
+    if (!isUnlocked(state, data, config.unlock)) return;
+    let best: { id: string; price: number; payback: number } | null = null;
+    for (const facility of config.facilities) {
+      for (const tool of data.tools) {
+        if (tool.slot !== facility.slot || tool.price <= 0) continue;
+        if (state.tools.owned.includes(tool.id) || !isUnlocked(state, data, tool.unlock)) continue;
+        const b0 = facilityBatch(state, data, facility.slot);
+        const b1 = facilityBatch(withTool(state, tool.slot, tool.id), data, facility.slot);
+        if (b1 <= b0) continue;
+        let gainPerDay = 0;
+        for (const recipe of config.recipes) {
+          if (recipe.deprecated || recipe.facility !== facility.slot) continue;
+          const batchGain =
+            recipe.output.qty * basePrice(recipe.output.item) * craftQuality.mul -
+            recipe.inputs.reduce((n, i) => n + i.qty * basePrice(i.item), 0);
+          const supply = Math.min(...recipe.inputs.map((i) => potentialSupply(i.item) / i.qty));
+          const made = (b: number) => Math.min(b * CRAFT_ROUNDS_PER_DAY, supply);
+          gainPerDay = Math.max(gainPerDay, (made(b1) - made(b0)) * batchGain);
+        }
+        if (gainPerDay <= 0) continue;
+        const payback = tool.price / gainPerDay;
+        if (payback <= FACILITY_PAYBACK_DAYS && (!best || payback < best.payback))
+          best = { id: tool.id, price: tool.price, payback };
+      }
+    }
+    if (best) buyTool(best.id, best.price);
+  };
+
+  // ── 가게(M3-10): 썩지 않는 물건을 이익이 가장 큰 값에 진열하고, 기대 이익이 임대료·일당보다 크면 연다 ──
+  const SHOP_RATIOS = Array.from({ length: 31 }, (_, i) => 1 + i * 0.05);
+  /** 사흘 넘게 기대 이익이 비용보다 작으면 닫는다 */
+  const SHOP_CLOSE_DAYS = 3;
+  let shopLossDays = 0;
+  /** 진열 칸 후보(물건·품질별): 하루 기대 이익이 큰 순 */
+  const shopPlan = (spotId: string) => {
+    const spot = data.spotById[spotId]!;
+    const reserved = questItems();
+    const groups = new Map<string, { itemId: string; quality: number; age: number; qty: number }>();
+    for (const lot of state.inventory) {
+      const item = data.itemById[lot.itemId];
+      if (!item || item.perish !== undefined || reserved.has(lot.itemId)) continue;
+      if (held.has(lot.itemId)) continue;
+      const key = `${lot.itemId}:${lot.quality}`;
+      const g = groups.get(key);
+      if (g) g.qty += lot.qty;
+      else
+        groups.set(key, { itemId: lot.itemId, quality: lot.quality, age: lot.age, qty: lot.qty });
+    }
+    const rows: {
+      itemId: string;
+      quality: number;
+      price: number;
+      profit: number;
+      sales: number;
+    }[] = [];
+    for (const g of groups.values()) {
+      const unit = shopReferenceUnit(state, data, spot.region, g.itemId, g.quality, g.age);
+      const market = unit * (1 - data.market.fee);
+      let top = { price: 0, profit: 0, sales: 0 };
+      for (const k of SHOP_RATIOS) {
+        const price = Math.round(unit * k);
+        const sales = Math.min(g.qty, expectedSlotSales(state, data, spot, unit, price));
+        const profit = (price - market) * sales;
+        if (profit > top.profit) top = { price, profit, sales };
+      }
+      if (top.profit > 0) rows.push({ itemId: g.itemId, quality: g.quality, ...top });
+    }
+    rows.sort((a, b) => b.profit - a.profit);
+    return { spot, rows: rows.slice(0, spot.slots) };
+  };
+  /** 가게에 내놓은 물건(팔지 않고 남길 수량) */
+  const shelfKeep = new Map<string, number>();
+  const tendShop = () => {
+    shelfKeep.clear();
+    if (!invests || !isShopUnlocked(state, data)) return;
+    const spots = data.shop.spots
+      .filter((sp) => sp.region === state.player.regionId)
+      .sort((a, b) => a.rent - b.rent);
+    const spotId = state.shop.spotId ?? spots[0]?.id;
+    if (!spotId) return;
+    const { spot, rows } = shopPlan(spotId);
+    const profit = rows.reduce((n, r) => n + r.profit, 0);
+    const upkeep = spot.rent + data.shop.clerk.wage;
+    if (!state.shop.spotId) {
+      // 처음 열 때는 기대 이익이 비용보다 넉넉해야 한다
+      if (profit < upkeep * 1.3) return;
+      act({ type: 'shop/rent', spotId: spot.id });
+      act({ type: 'shop/hire' });
+      shopLossDays = 0;
+    } else {
+      shopLossDays = profit < upkeep ? shopLossDays + 1 : 0;
+      if (shopLossDays > SHOP_CLOSE_DAYS) {
+        act({ type: 'shop/close' });
+        return;
+      }
+    }
+    for (let i = 0; i < spot.slots; i++) {
+      const row = rows[i];
+      if (!row) {
+        if (state.shop.slots[i]) act({ type: 'shop/clear-slot', slot: i });
+        continue;
+      }
+      act({
+        type: 'shop/set-slot',
+        slot: i,
+        itemId: row.itemId,
+        quality: row.quality,
+        price: row.price,
+      });
+      shelfKeep.set(row.itemId, (shelfKeep.get(row.itemId) ?? 0) + Math.ceil(row.sales * 1.5));
     }
   };
 
@@ -894,8 +1142,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (bot === 'random') {
       randomDay();
     } else {
-      if (bot !== 'labor') acceptQuests();
+      acceptQuests();
       if (invests) tendFarm();
+      let craftedToday = 0;
       if (bot === 'trader') speculate();
       // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
       while (hoursLeft(state, data) >= minHours) {
@@ -906,32 +1155,53 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         const options = sites().filter((s) => s.hours <= hoursLeft(state, data));
         if (options.length === 0) break;
         options.sort((a, b) => siteValuePerHour(b) - siteValuePerHour(a));
+        if (craftedToday < CRAFT_ROUNDS_PER_DAY) {
+          const craft = craftOption();
+          if (
+            craft &&
+            craft.perHour >= siteValuePerHour(options[0]!) &&
+            playCraft(craft.recipeId)
+          ) {
+            craftedToday += 1;
+            continue;
+          }
+        }
         if (!playRound(options[0]!)) break;
       }
       if (bot === 'labor') {
+        deliverQuests();
         sellAll();
         tryPromote();
       } else {
         deliverQuests();
         if (bot === 'trader') sellHeld();
+        tendShop();
         sellBalanced();
         tryPromote();
         // 승급이 코앞(심사비만 모자람)이면 사지 않는다. 최고 등급이면 계속 투자한다
         const block = promotionBlock(state, data);
         if (invests && (block === 'requirements-not-met' || block === 'max-grade')) {
           tryBuyTools();
+          tryBuyFacility();
           tryBuyStorage();
         }
         if (bot === 'saver') depositAll();
         else depositSurplus();
       }
     }
+    closeDayYield();
     rec.earnedByDay.push(state.today.earned);
     rec.realSeconds += profile.dayOverheadSec;
     const slept = act({ type: 'day/sleep' }).find((e) => e.type === 'day/settled');
     if (slept?.type === 'day/settled') {
       rec.incomeInterest += slept.report.interest;
       rec.questsFailed += slept.report.questsFailed.length;
+      const shop = slept.report.shop;
+      if (shop) {
+        rec.shopDays += 1;
+        rec.incomeShop += shop.revenue;
+        rec.shopUpkeep += shop.rent + shop.wage;
+      }
     }
     rec.netWorthByDay.push(netWorth(state, data));
   }

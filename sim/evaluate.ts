@@ -112,7 +112,13 @@ export const gradeDay = (r: RunRecord, gradeId: string) => r.gradeDays[gradeId] 
 export const finalNetWorth = (r: RunRecord) => r.netWorthByDay[r.netWorthByDay.length - 1] ?? 0;
 
 export const interestShare = (r: RunRecord) => {
-  const total = r.incomeMarket + r.incomeWage + r.incomeInterest + r.incomeQuests + r.incomeHaggle;
+  const total =
+    r.incomeMarket +
+    r.incomeWage +
+    r.incomeInterest +
+    r.incomeQuests +
+    r.incomeHaggle +
+    r.incomeShop;
   return total > 0 ? r.incomeInterest / total : 0;
 };
 
@@ -166,6 +172,15 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
         runs.map((r) => gradeDay(r, g2)),
         0.9,
       );
+    case 'gradeDay.median':
+      return quantile(
+        runs.map((r) => gradeDay(r, t.grade ?? g2)),
+        0.5,
+      );
+    case 'gradeDay.reachRate':
+      return runs.length
+        ? runs.filter((r) => Number.isFinite(gradeDay(r, t.grade ?? g2))).length / runs.length
+        : 0;
     case 'g2Day.reachRate':
       return runs.length
         ? runs.filter((r) => Number.isFinite(gradeDay(r, g2))).length / runs.length
@@ -250,17 +265,22 @@ export interface TargetCheck {
   pass: boolean;
 }
 
+export const isJudged = (t: Target, days: number) => !t.minDays || days >= t.minDays;
+
 export function evaluate(
   data: GameData,
   result: SimResult,
   targets: readonly Target[],
 ): TargetCheck[] {
-  return targets.map((target) => {
-    const value = metricValue(data, result, target);
-    const pass =
-      !Number.isNaN(value) &&
-      (target.min === undefined || value >= target.min) &&
-      (target.max === undefined || value <= target.max);
-    return { target, value, pass };
-  });
+  // 시뮬이 목표가 요구하는 기간보다 짧으면 판정하지 않는다(빠른 모드·단위 테스트)
+  return targets
+    .filter((t) => isJudged(t, result.options.days))
+    .map((target) => {
+      const value = metricValue(data, result, target);
+      const pass =
+        !Number.isNaN(value) &&
+        (target.min === undefined || value >= target.min) &&
+        (target.max === undefined || value <= target.max);
+      return { target, value, pass };
+    });
 }

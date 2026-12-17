@@ -33,6 +33,8 @@ export const profileSchema = z.object({
   }),
   /** 밭 돌보기 봇(sim/farmcareBot.ts): 한 수 앞을 내다보지 않고 아무 칸이나 누르는 확률 */
   farmcare: z.object({ mistake: ratio }),
+  /** 공방 작업 봇(sim/workshopBot.ts): 차례마다 아무 손질이나 고르는 확률 */
+  workshop: z.object({ mistake: ratio }),
   /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
   secondsPerRound: z.record(z.string(), z.number().positive()),
   /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */
@@ -48,6 +50,8 @@ export const METRICS = [
   'g2Day.median',
   'g2Day.p90',
   'g2Day.reachRate',
+  'gradeDay.median',
+  'gradeDay.reachRate',
   'day1Earned.median',
   'interestShare.max',
   'interestShare.p90max',
@@ -72,6 +76,8 @@ export const targetSchema = z.object({
   grade: z.string().optional(),
   min: z.number().optional(),
   max: z.number().optional(),
+  /** 이만큼 긴 시뮬에서만 판정한다(빠른 모드 16일로는 G3를 잴 수 없음) */
+  minDays: z.number().int().positive().optional(),
 });
 
 export type Target = z.infer<typeof targetSchema>;
