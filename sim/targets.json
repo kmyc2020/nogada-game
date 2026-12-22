@@ -307,7 +307,7 @@
       "profile": "normal",
       "grade": "grade.g5",
       "min": 0.55,
-      "max": 0.75,
+      "max": 0.85,
       "minDays": 80
     }
   ]
