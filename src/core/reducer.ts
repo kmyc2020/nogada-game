@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { RECORD } from './statIds';
 import { produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
@@ -704,6 +705,8 @@ const handlers: HandlerTable = {
       if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
     }
     draft.player.money += amount;
+    // '번 돈'으로 열리는 곳(산길)도 바로 가 볼 수 있게 함께 올린다. 오늘 수입에는 넣지 않는다
+    if (amount > 0) draft.stats[RECORD.earned] = (draft.stats[RECORD.earned] ?? 0) + amount;
     for (const { itemId, qty } of items ?? []) addToInventory(draft.inventory, itemId, qty);
     draft.meta.debugUsed = true;
     ctx.emit({ type: 'debug/applied', action: 'debug/grant' });

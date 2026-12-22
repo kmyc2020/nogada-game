@@ -1,3 +1,4 @@
+import { RECORD } from './statIds';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import type { Action } from './actions';
@@ -23,6 +24,8 @@ describe('디버그 액션', () => {
     expect(events).toContainEqual({ type: 'debug/applied', action: 'debug/grant' });
     // 하루 수입 통계에는 넣지 않는다
     expect(state.today).toEqual(s0.today);
+    // '번 돈'으로 열리는 산길은 바로 가 볼 수 있다
+    expect(state.stats[RECORD.earned]).toBe(1000);
   });
 
   it('debug/grant: 잘못된 값은 거부하고 아무것도 바꾸지 않는다', () => {
