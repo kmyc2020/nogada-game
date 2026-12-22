@@ -1,0 +1,273 @@
+/**
+ * 탐험 한 판 (PLAN §4.9, M5-04).
+ *
+ * 갈림길마다 길이 둘셋 있고(싸움터·줍는 곳·모닥불), 고른 길을 지나 다음 갈림길로 간다. 끝에는 우두머리가 있다.
+ * 무엇이 있는지는 모두 (저장 시드·날·시각·탐험지)로 정해진다. 화면은 지나온 길과 얻은 자리·먹은 것만 돌려주고,
+ * 보상은 여기서 계획을 다시 보고 계산한다.
+ */
+import type { GameData } from '../../data';
+import { trailRecord, type TripOutcome } from '../explore';
+import { deriveRng, type Rng } from '../rng';
+import { statValue } from '../progression';
+import type { GameState } from '../state';
+import { STAT } from '../statIds';
+
+export interface Loot {
+  itemId: string;
+  qty: number;
+}
+
+/** 줍는 곳의 자리 하나. 위치는 싸움터 안의 비율(0~1) */
+export interface ExploreNode extends Loot {
+  x: number;
+  y: number;
+}
+
+export type ExplorePlace =
+  | {
+      kind: 'fight' | 'boss';
+      id: string;
+      foeId: string;
+      foeHp: number;
+      foeDamage: number;
+      loot: Loot[];
+      rare: string | null;
+    }
+  | { kind: 'gather'; id: string; art: 'bush' | 'rock'; nodes: ExploreNode[]; rare: string | null }
+  | { kind: 'rest'; id: string; heal: number };
+
+export interface ExplorePlan {
+  jobId: string;
+  siteId: string;
+  theme: 'wood' | 'mist';
+  seed: string;
+  /** 갈림길마다 고를 수 있는 곳. 맨 끝은 우두머리 하나 */
+  stages: ExplorePlace[][];
+  /** 시작할 수 있는 가장 깊은 갈림길(0부터) */
+  best: number;
+  weaponId: string;
+  maxHp: number;
+  attackMul: number;
+  packFood: number;
+  packBombs: number;
+  bombItem: string;
+}
+
+export interface ExploreResult {
+  /** 출발한 갈림길(0 = 처음, 지름길이면 그 갈림길) */
+  start: number;
+  /** 갈림길마다 고른 길 번호 */
+  path: number[];
+  /** 지나온 곳마다: 줍는 곳은 얻은 자리 번호들, 싸움은 [0]이면 이김, 모닥불은 [0]이면 쉼 */
+  done: number[][];
+  /** 먹거나 던진 물건 */
+  used: Loot[];
+  outcome: 'home' | 'lost' | 'won';
+}
+
+/** 줍는 자리: 서로 겹치지 않게 3×3 칸에서 고른다(가운데 아래는 들어오는 길이라 비운다) */
+const SPOTS: [number, number][] = [
+  [0.18, 0.24],
+  [0.5, 0.2],
+  [0.82, 0.26],
+  [0.16, 0.5],
+  [0.5, 0.46],
+  [0.84, 0.52],
+  [0.22, 0.76],
+  [0.8, 0.78],
+];
+
+function pickStage(
+  site: GameData['jobs']['explore']['sites'][number],
+  index: number,
+  rng: Rng,
+): string[] {
+  const stage = site.stages[index]!;
+  const picked = stage.always ? [stage.always] : [];
+  const count = Math.max(picked.length, rng.int(stage.count[0], stage.count[1]));
+  const left = Object.entries(stage.rooms).filter(([id]) => !picked.includes(id));
+  while (picked.length < count && left.length > 0) {
+    const i = rng.weightedIndex(left.map(([, w]) => w));
+    picked.push(left[i]![0]);
+    left.splice(i, 1);
+  }
+  // 늘 있는 방이 언제나 왼쪽이지 않게 섞는다
+  for (let i = picked.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [picked[i], picked[j]] = [picked[j]!, picked[i]!];
+  }
+  return picked;
+}
+
+export function makeExplorePlan(
+  state: GameState,
+  data: GameData,
+  siteId: string,
+  day: number,
+  hour: number,
+): ExplorePlan | null {
+  const config = data.jobs.explore;
+  const site = data.trailById[siteId];
+  const weapon = data.toolById[state.tools.equipped[config.toolSlot] ?? ''];
+  if (!site || !weapon?.style) return null;
+  const record = trailRecord(state, siteId);
+  const key = [state.meta.seed, config.id, day, hour] as const;
+  const rare =
+    record.dry + 1 >= config.params.rareBy ||
+    deriveRng(...key, `${siteId}/rare`).chance(config.params.rareChance);
+  const maxHp = Math.round(statValue(state, data, STAT.combatHp));
+  const last = site.stages.length - 1;
+  const stages = site.stages.map((_, i): ExplorePlace[] => {
+    const rng = deriveRng(...key, `${siteId}/stage${i}`);
+    return pickStage(site, i, rng).map((id): ExplorePlace => {
+      const room = site.rooms.find((r) => r.id === id)!;
+      const hidden = i === last && rare ? site.rare : null;
+      if (room.kind === 'rest')
+        return { kind: 'rest', id, heal: Math.round(maxHp * config.params.restHeal) };
+      if (room.kind === 'fight')
+        return {
+          kind: 'fight',
+          id,
+          foeId: room.foe,
+          foeHp: room.hp,
+          foeDamage: room.damage,
+          loot: rollLoot(room.loot, rng),
+          rare: hidden,
+        };
+      const spots = [...SPOTS];
+      const nodes = Array.from({ length: rng.int(room.nodes[0], room.nodes[1]) }, () => {
+        const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0]!;
+        const loot = room.loot[rng.weightedIndex(room.loot.map((l) => l.weight))]!;
+        return { itemId: loot.item, qty: rng.int(loot.qty[0], loot.qty[1]), x, y };
+      });
+      return { kind: 'gather', id, art: room.art, nodes, rare: hidden };
+    });
+  });
+  const { boss } = site;
+  stages.push([
+    {
+      kind: 'boss',
+      id: `${site.id}.boss`,
+      foeId: boss.foe,
+      foeHp: boss.hp,
+      foeDamage: boss.damage,
+      loot: rollLoot(boss.loot, deriveRng(...key, `${siteId}/boss`)),
+      rare: site.rare,
+    },
+  ]);
+  return {
+    jobId: config.id,
+    siteId,
+    theme: site.theme,
+    seed: `${state.meta.seed}/${siteId}/${day}/${hour}`,
+    stages,
+    best: Math.min(record.best, site.stages.length),
+    weaponId: weapon.style,
+    maxHp,
+    attackMul: statValue(state, data, STAT.combatAttack) / 10,
+    packFood: config.params.packFood,
+    packBombs: config.params.packBombs,
+    bombItem: config.params.bombItem,
+  };
+}
+
+const rollLoot = (loot: readonly { item: string; qty: [number, number] }[], rng: Rng): Loot[] =>
+  loot.map((l) => ({ itemId: l.item, qty: rng.int(l.qty[0], l.qty[1]) })).filter((l) => l.qty > 0);
+
+export function explorePlanFor(state: GameState, data: GameData): ExplorePlan | null {
+  const active = state.jobs.active;
+  if (!active || active.jobId !== data.jobs.explore.id) return null;
+  return makeExplorePlan(state, data, active.zoneId, active.day, active.hour);
+}
+
+/** 그곳에서 done만큼 했을 때 얻는 것 */
+export function placeLoot(place: ExplorePlace, done: readonly number[]): Loot[] {
+  if (place.kind === 'rest' || done.length === 0) return [];
+  if (place.kind === 'gather') {
+    const out: Loot[] = done.map((i) => {
+      const { itemId, qty } = place.nodes[i]!;
+      return { itemId, qty };
+    });
+    // 희귀 재료는 자리를 모두 뒤지면 나온다
+    if (place.rare && done.length === place.nodes.length) out.push({ itemId: place.rare, qty: 1 });
+    return out;
+  }
+  return [...place.loot, ...(place.rare ? [{ itemId: place.rare, qty: 1 }] : [])];
+}
+
+export interface ExploreReplay {
+  items: Map<string, number>;
+  used: Map<string, number>;
+  trip: TripOutcome;
+  fights: number;
+}
+
+const isIndex = (v: unknown, n: number): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < n;
+
+/** 성과가 계획과 맞는지 보고 보상을 계산한다. 맞지 않으면 null */
+export function replayExplore(
+  data: GameData,
+  plan: ExplorePlan,
+  result: unknown,
+): ExploreReplay | null {
+  if (typeof result !== 'object' || result === null) return null;
+  const { start, path, done, used, outcome } = result as Partial<ExploreResult>;
+  if (!isIndex(start, plan.stages.length) || start > plan.best) return null;
+  if (!Array.isArray(path) || !Array.isArray(done) || !Array.isArray(used)) return null;
+  if (path.length !== done.length || start + path.length > plan.stages.length) return null;
+  if (outcome !== 'home' && outcome !== 'lost' && outcome !== 'won') return null;
+
+  const items = new Map<string, number>();
+  let rare = false;
+  let fights = 0;
+  let cleared = true;
+  let last: ExplorePlace | undefined;
+  for (const [i, choice] of path.entries()) {
+    const stage = plan.stages[start + i]!;
+    const did: unknown = done[i];
+    if (!cleared || !isIndex(choice, stage.length) || !Array.isArray(did)) return null;
+    const place = stage[choice]!;
+    const max = place.kind === 'gather' ? place.nodes.length : 1;
+    if (!did.every((v) => isIndex(v, max)) || new Set(did).size !== did.length) return null;
+    const fight = place.kind === 'fight' || place.kind === 'boss';
+    // 싸움은 이겨야 지나갈 수 있다
+    cleared = !fight || did.length > 0;
+    if (fight && cleared) fights += 1;
+    for (const l of placeLoot(place, did as number[])) {
+      items.set(l.itemId, (items.get(l.itemId) ?? 0) + l.qty);
+      if (l.itemId === data.trailById[plan.siteId]?.rare) rare = true;
+    }
+    last = place;
+  }
+  const won = last?.kind === 'boss' && cleared;
+  if (won !== (outcome === 'won')) return null;
+  if ((outcome === 'lost') !== !cleared) return null;
+
+  const eaten = new Map<string, number>();
+  let foods = 0;
+  let bombs = 0;
+  for (const u of used) {
+    if (!u || typeof u.itemId !== 'string' || !Number.isInteger(u.qty) || u.qty <= 0) return null;
+    if (u.itemId === plan.bombItem) bombs += u.qty;
+    else if (data.jobs.explore.foods.some((f) => f.item === u.itemId)) foods += u.qty;
+    else return null;
+    eaten.set(u.itemId, (eaten.get(u.itemId) ?? 0) + u.qty);
+  }
+  if (foods > plan.packFood || bombs > plan.packBombs) return null;
+
+  const cleanStages = path.length - (cleared ? 0 : 1);
+  const forks = plan.stages.length - 1;
+  return {
+    items,
+    used: eaten,
+    fights,
+    trip: {
+      siteId: plan.siteId,
+      reached: Math.min(forks, start + cleanStages),
+      atLast: start < forks && start + path.length >= forks,
+      rare,
+      won,
+    },
+  };
+}

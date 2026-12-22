@@ -316,6 +316,30 @@
       "desc": "철광석 3개와 석탄 1개로 못 꾸러미 2개."
     },
     {
+      "id": "recipe.steel",
+      "name": "벼린 쇠",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.iron",
+          "qty": 3
+        },
+        {
+          "item": "ore.coal",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.steel",
+        "qty": 1
+      },
+      "desc": "무기와 갑옷을 만드는 쇠입니다. 잘 벼린 쇠로 만들면 장비도 더 좋아집니다."
+    },
+    {
       "id": "recipe.sickle",
       "name": "낫 벼리기",
       "facility": "slot.forge",

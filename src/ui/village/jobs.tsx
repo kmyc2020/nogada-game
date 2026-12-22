@@ -6,6 +6,8 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
+import { foodHeal, foodStock } from '../../core/explore';
+import { explorePlanFor, type ExplorePlan, type ExploreResult } from '../../core/jobs/explore';
 import {
   farmcarePlanFor,
   replayFarmcare,
@@ -38,8 +40,11 @@ import {
   type WorkshopPlan,
   type WorkshopResult,
 } from '../../core/jobs/workshop';
-import { hoursLeft } from '../../core/selectors';
+import { hoursLeft, itemCount } from '../../core/selectors';
+import type { GameState } from '../../core/state';
+import type { GameData } from '../../data';
 import { carryMinigame } from '../../minigames/carry';
+import { exploreMinigame, type ExploreSetup } from '../../minigames/explore';
 import { farmcareMinigame } from '../../minigames/farmcare';
 import { fishingMinigame } from '../../minigames/fishing';
 import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
@@ -48,6 +53,7 @@ import { workshopMinigame } from '../../minigames/workshop';
 import {
   appendPlayRecord,
   carryPerf,
+  explorePerf,
   farmcarePerf,
   fishingPerf,
   hagglePerf,
@@ -56,7 +62,13 @@ import {
   workshopPerf,
   type PlayPerf,
 } from '../../store/playLog';
-import { hasSeenGuide, markGuideSeen, readSettings, writeSettings } from '../../store/settings';
+import {
+  hasSeenGuide,
+  markGuideSeen,
+  readSettings,
+  writeSettings,
+  type ExplorePack,
+} from '../../store/settings';
 import type { KeyValueStore } from '../../store/storage';
 import { useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
@@ -74,6 +86,7 @@ const tc = text.carry;
 const th = text.haggle;
 const tfc = text.farmcare;
 const tws = text.workshop;
+const te = text.explore;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
 type Playing =
@@ -82,7 +95,8 @@ type Playing =
   | { kind: 'carry'; plan: CarryPlan }
   | { kind: 'haggle'; setup: HaggleSetup }
   | { kind: 'farmcare'; plan: FarmcarePlan }
-  | { kind: 'workshop'; plan: WorkshopPlan };
+  | { kind: 'workshop'; plan: WorkshopPlan }
+  | { kind: 'explore'; setup: ExploreSetup };
 
 interface RoundSummary {
   jobId: string;
@@ -92,6 +106,10 @@ interface RoundSummary {
   /** 노가다별 판 요약(던진 횟수·곡괭이질 등) */
   details: { label: string; value: string | number; testid?: string }[];
   nothing: string;
+  /** 크게 알릴 기쁜 소식(희귀 재료·우두머리) */
+  cheers?: string[];
+  /** 도움말 한 줄 */
+  tip?: string;
   /** 이번 판으로 오른 숙련 단계 */
   leveled?: string;
 }
@@ -100,6 +118,7 @@ interface RoundSummary {
 export interface RoundChoice {
   bait?: string | null;
   display?: HaggleLotKey[];
+  pack?: ExplorePack;
 }
 
 export interface Jobs {
@@ -144,6 +163,63 @@ function displayFromSettings(store: KeyValueStore, plan: HagglePlan): HaggleLotK
   return effectiveDisplay(readSettings(store).haggleDisplay, plan.lots, plan.slots, () =>
     defaultDisplay(plan),
   );
+}
+
+/** 먹을 것을 값싼 것 아끼지 말고 많이 차는 것부터, 화약은 있는 만큼 채운다 */
+export function autoPack(state: GameState, data: GameData): Pick<ExplorePack, 'foods' | 'bombs'> {
+  const { packFood, packBombs, bombItem } = data.jobs.explore.params;
+  return {
+    foods: foodStock(state, data)
+      .flatMap((f) => Array.from({ length: Math.min(f.qty, packFood) }, () => f.itemId))
+      .slice(0, packFood),
+    bombs: Math.min(packBombs, itemCount(state, bombItem)),
+  };
+}
+
+/** 챙기려던 것 중 지금 있는 것만. 고른 적이 없으면 알아서 채운다 */
+export function fitPack(
+  state: GameState,
+  data: GameData,
+  wanted: ExplorePack | null,
+  siteId: string,
+): ExplorePack {
+  if (!wanted) return { ...autoPack(state, data), start: 0 };
+  const { packFood, packBombs, bombItem } = data.jobs.explore.params;
+  const left = new Map(foodStock(state, data).map((f) => [f.itemId, f.qty]));
+  const foods = wanted.foods
+    .filter((id) => {
+      const n = left.get(id) ?? 0;
+      left.set(id, n - 1);
+      return n > 0;
+    })
+    .slice(0, packFood);
+  return {
+    foods,
+    bombs: Math.max(0, Math.min(wanted.bombs, packBombs, itemCount(state, bombItem))),
+    start: Math.max(0, Math.min(wanted.start, state.explore[siteId]?.best ?? 0)),
+  };
+}
+
+function exploreSetup(
+  state: GameState,
+  data: GameData,
+  plan: ExplorePlan,
+  wanted: ExplorePack | null,
+): ExploreSetup {
+  const pack = fitPack(state, data, wanted, plan.siteId);
+  return {
+    plan,
+    combat: data.combat,
+    start: pack.start,
+    foods: pack.foods.map((itemId) => ({
+      itemId,
+      emoji: data.itemById[itemId]!.emoji,
+      heal: foodHeal(data, itemId),
+    })),
+    bombs: pack.bombs,
+    items: Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }])),
+    rare: data.trailById[plan.siteId]!.rare,
+  };
 }
 
 export function JobsProvider({ children }: { children: ComponentChildren }) {
@@ -220,6 +296,10 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
     } else if (jobId === carry.id) {
       const plan = carryPlanFor(state, data);
       if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === data.jobs.explore.id) {
+      const plan = explorePlanFor(state, data);
+      const wanted = readSettings(store).explorePack ?? null;
+      if (plan) next = { kind: 'explore', setup: exploreSetup(state, data, plan, wanted) };
     } else if (jobId === data.jobs.workshop.id) {
       const plan = workshopPlanFor(state, data);
       if (plan) next = { kind: 'workshop', plan };
@@ -259,9 +339,10 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
   };
 
   const begin = (jobId: string, siteId: string) => {
-    const { display, bait } = choice.current;
+    const { display, bait, pack } = choice.current;
     // 고른 진열·미끼는 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같다)
     if (jobId === haggle.id && display) writeSettings(store, { haggleDisplay: display });
+    if (jobId === data.jobs.explore.id && pack) writeSettings(store, { explorePack: pack });
     if (jobId === fishing.id && bait !== undefined) writeSettings(store, { fishingBait: bait });
     if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
     play();
@@ -269,8 +350,14 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
 
   const complete = (
     result:
-      FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult | WorkshopResult,
-    base: Pick<RoundSummary, 'nothing' | 'details'>,
+      | FishingResult
+      | MiningResult
+      | CarryResult
+      | HaggleResult
+      | FarmcareResult
+      | WorkshopResult
+      | ExploreResult,
+    base: Pick<RoundSummary, 'nothing' | 'details' | 'tip'>,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
     setPlaying(null);
@@ -294,8 +381,16 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         appVersion: buildInfo.version,
       }),
     );
+    const cheers: string[] = [];
+    const site = done.trip && data.trailById[done.trip.siteId];
+    if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
+    if (site && done.trip?.rare) {
+      const rare = data.itemById[site.rare]!;
+      cheers.push(`${rare.emoji} ${te.result.rare(rare.name)}`);
+    }
     setSummary({
       ...base,
+      ...(cheers.length > 0 && { cheers }),
       jobId: done.jobId,
       siteId: done.zoneId,
       ...(leveled && { leveled }),
@@ -446,6 +541,26 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       );
     };
 
+  const finishExplore =
+    (setup: ExploreSetup) =>
+    (r: ExploreResult, { elapsedMs }: { elapsedMs: number }) =>
+      complete(
+        r,
+        {
+          nothing: te.result.nothing,
+          details: [
+            { label: te.result.outcome, value: te.result[r.outcome], testid: 'round-trip' },
+            {
+              label: te.result.reached,
+              value: te.result.reachedValue(r.path.length),
+              testid: 'round-reached',
+            },
+          ],
+          ...(r.outcome === 'lost' && { tip: te.result.lostTip }),
+        },
+        { elapsedMs, perf: explorePerf(setup.plan, r) },
+      );
+
   const value = useMemo<Jobs>(
     () => ({
       busy: !!active || !!playing,
@@ -535,6 +650,16 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
           onFinish={finishWorkshop(playing.plan)}
         />
       )}
+      {playing?.kind === 'explore' && (
+        <MinigamePlayer
+          module={exploreMinigame}
+          plan={playing.setup}
+          title={data.trailById[playing.setup.plan.siteId]!.name}
+          help={coarsePointer() ? te.helpTouch : te.helpPointer}
+          labels={{ ...text.arena.labels, ...te.labels }}
+          onFinish={finishExplore(playing.setup)}
+        />
+      )}
       {playing?.kind === 'farmcare' && (
         <MinigamePlayer
           module={farmcareMinigame}
@@ -570,7 +695,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
             const { jobId, siteId, quick: wasQuick } = summary;
             setSummary(null);
             if (wasQuick) quick(jobId, siteId);
-            else start(jobId, siteId, choice.current);
+            // 탐험은 준비물을 다시 챙기게 창으로 돌아간다
+            else if (jobId !== data.jobs.explore.id) start(jobId, siteId, choice.current);
           }}
           onClose={() => setSummary(null)}
         />
@@ -614,6 +740,12 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
       ) : (
         <p class="loot__none">{summary.nothing}</p>
       )}
+      {summary.cheers?.map((line) => (
+        <p key={line} class="notice notice--celebrate" data-testid="round-cheer">
+          {line}
+        </p>
+      ))}
+      {summary.tip && <p class="notice">💡 {summary.tip}</p>}
       {summary.leveled && (
         <p class="notice notice--celebrate" data-testid="round-leveled">
           🌟 {summary.leveled}

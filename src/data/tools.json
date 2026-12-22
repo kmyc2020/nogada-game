@@ -76,6 +76,20 @@
       "name": "목공방",
       "job": "job.workshop",
       "desc": "물빛나루에 두는 공방 설비입니다. 솔재에서 사 온 목재로 걸상·소반·궤를 만듭니다. 좋은 연장일수록 한 판에 여러 묶음을 만듭니다."
+    },
+    {
+      "id": "slot.weapon",
+      "name": "무기",
+      "job": "job.explore",
+      "gear": true,
+      "desc": "탐험에서 적을 쫓아낼 때 씁니다. 칼은 빠르고, 창은 멀리 닿고, 방망이는 묵직합니다."
+    },
+    {
+      "id": "slot.armor",
+      "name": "갑옷",
+      "job": "job.explore",
+      "gear": true,
+      "desc": "탐험에서 버티는 체력이 늘어납니다."
     }
   ],
   "tools": [
@@ -596,6 +610,573 @@
           "add": 4
         }
       ]
+    },
+    {
+      "id": "tool.weapon.sword1",
+      "name": "무딘 칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 1,
+      "desc": "여러 번 빠르게 벱니다. 처음 쓰기 좋습니다.",
+      "price": 800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.sword2",
+      "name": "쇠칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 2,
+      "desc": "날을 제대로 세운 칼입니다.",
+      "price": 3000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.25
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.sword3",
+      "name": "벼린 칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 3,
+      "desc": "벼린 쇠로 만든 칼입니다. 한 번 벨 때마다 확 다릅니다.",
+      "price": 10000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 4
+          },
+          {
+            "item": "loot.tusk",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.sword4",
+      "name": "은빛 칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 4,
+      "desc": "은을 먹인 날이 달빛처럼 번쩍입니다.",
+      "price": 30000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.05
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 8
+          },
+          {
+            "item": "ore.silver",
+            "qty": 10
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.sword5",
+      "name": "물빛 칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 5,
+      "desc": "안개 구슬을 박은 칼입니다. 물결처럼 벱니다.",
+      "price": 80000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 14
+          },
+          {
+            "item": "ore.gold",
+            "qty": 12
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.spear1",
+      "name": "대나무 창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 1,
+      "desc": "멀리서 찌릅니다. 웅크린 적도 모아 찌르면 뚫습니다.",
+      "price": 800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.spear2",
+      "name": "쇠창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 2,
+      "desc": "끝에 쇠를 단 창입니다.",
+      "price": 3000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.25
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.spear3",
+      "name": "벼린 창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 3,
+      "desc": "벼린 쇠로 만든 창입니다. 깊숙이 들어갑니다.",
+      "price": 10000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 4
+          },
+          {
+            "item": "loot.tusk",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.spear4",
+      "name": "은빛 창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 4,
+      "desc": "은을 먹인 창끝이 멀리서도 보입니다.",
+      "price": 30000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.05
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 8
+          },
+          {
+            "item": "ore.silver",
+            "qty": 10
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.spear5",
+      "name": "물빛 창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 5,
+      "desc": "안개 구슬을 박은 창입니다. 안개도 꿰뚫습니다.",
+      "price": 80000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 14
+          },
+          {
+            "item": "ore.gold",
+            "qty": 12
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.club1",
+      "name": "참나무 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 1,
+      "desc": "느리지만 묵직합니다. 모아 치면 적이 멈칫합니다.",
+      "price": 800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.club2",
+      "name": "쇠테 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 2,
+      "desc": "쇠테를 두른 방망이입니다.",
+      "price": 3000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.25
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.club3",
+      "name": "벼린 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 3,
+      "desc": "벼린 쇠로 속을 채웠습니다. 울림이 다릅니다.",
+      "price": 10000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 4
+          },
+          {
+            "item": "loot.tusk",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.club4",
+      "name": "은빛 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 4,
+      "desc": "은을 먹여 맞으면 별이 보입니다.",
+      "price": 30000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.05
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 8
+          },
+          {
+            "item": "ore.silver",
+            "qty": 10
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.club5",
+      "name": "물빛 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 5,
+      "desc": "안개 구슬을 박은 방망이입니다. 땅이 울립니다.",
+      "price": 80000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 14
+          },
+          {
+            "item": "ore.gold",
+            "qty": 12
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.armor.vest1",
+      "name": "누비옷",
+      "emoji": "🧥",
+      "slot": "slot.armor",
+      "tier": 1,
+      "desc": "솜을 두껍게 누빈 옷입니다. 덜 아픕니다.",
+      "price": 800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 10
+        }
+      ]
+    },
+    {
+      "id": "tool.armor.vest2",
+      "name": "가죽 조끼",
+      "emoji": "🦺",
+      "slot": "slot.armor",
+      "tier": 2,
+      "desc": "질긴 가죽을 덧댄 조끼입니다.",
+      "price": 3000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 22
+        }
+      ]
+    },
+    {
+      "id": "tool.armor.vest3",
+      "name": "쇠비늘 갑옷",
+      "emoji": "🛡️",
+      "slot": "slot.armor",
+      "tier": 3,
+      "desc": "벼린 쇠 조각을 엮은 갑옷입니다.",
+      "price": 10000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 38
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 3
+          },
+          {
+            "item": "loot.fur",
+            "qty": 6
+          },
+          {
+            "item": "loot.tusk",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.armor.vest4",
+      "name": "은비늘 갑옷",
+      "emoji": "🛡️",
+      "slot": "slot.armor",
+      "tier": 4,
+      "desc": "은을 먹인 비늘이 매끄럽게 튕겨 냅니다.",
+      "price": 30000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 58
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 7
+          },
+          {
+            "item": "ore.silver",
+            "qty": 8
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.armor.vest5",
+      "name": "물빛 갑옷",
+      "emoji": "🛡️",
+      "slot": "slot.armor",
+      "tier": 5,
+      "desc": "안개 구슬을 박은 갑옷입니다. 물결이 감싸 줍니다.",
+      "price": 80000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 82
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 12
+          },
+          {
+            "item": "ore.gold",
+            "qty": 10
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
     }
   ],
   "supplies": [
@@ -628,6 +1209,34 @@
         "grade": "grade.g2"
       },
       "note": "낚시 판에서 고르면 한 통 줄어든다"
+    },
+    {
+      "item": "supply.riceball",
+      "price": 25,
+      "job": "job.explore",
+      "desc": "탐험에서 하나 먹으면 체력이 20 찹니다.",
+      "unlock": {
+        "grade": "grade.g2"
+      }
+    },
+    {
+      "item": "supply.herbtea",
+      "price": 70,
+      "job": "job.explore",
+      "desc": "탐험에서 하나 마시면 체력이 40 찹니다.",
+      "unlock": {
+        "grade": "grade.g2"
+      }
+    },
+    {
+      "item": "ware.steel",
+      "price": 240,
+      "job": "job.explore",
+      "at": "smith",
+      "desc": "장비를 만드는 쇠입니다. 솔재 대장간 화덕에서 직접 벼리면 더 싸고 품질도 좋습니다.",
+      "unlock": {
+        "grade": "grade.g4"
+      }
     }
   ]
 }

@@ -58,12 +58,14 @@ export type RejectReason =
   | 'depot-full'
   | 'unknown-worksite'
   | 'worker-limit'
-  | 'unknown-worker';
+  | 'unknown-worker'
+  | 'max-plus';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
-  | { type: 'tool/bought'; toolId: string; price: number }
+  | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
+  | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }
   | {
       type: 'grade/promoted';
@@ -138,6 +140,8 @@ export type GameEvent =
       /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
       care?: { score: number; plots: number };
       hours: number;
+      /** 탐험(M5-04): 어떻게 끝났는지. firstWin이면 우두머리를 처음 쫓아냄 */
+      trip?: { siteId: string; won: boolean; lost: boolean; rare: boolean; firstWin: boolean };
       /** 빠른 작업으로 받은 판(M2-09) */
       quick?: true;
     }

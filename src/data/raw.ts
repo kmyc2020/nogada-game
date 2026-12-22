@@ -9,6 +9,8 @@ import carry from './jobs/carry.json';
 import haggle from './jobs/haggle.json';
 import farmcare from './jobs/farmcare.json';
 import workshop from './jobs/workshop.json';
+import explore from './jobs/explore.json';
+import gear from './gear.json';
 import market from './market.json';
 import regions from './regions.json';
 import stats from './stats.json';
@@ -41,6 +43,7 @@ export const rawGameData: RawGameData = {
   shop,
   workers,
   combat,
+  gear,
   maps,
-  jobs: { fishing, mining, carry, haggle, farmcare, workshop },
+  jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore },
 };

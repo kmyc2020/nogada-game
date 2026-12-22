@@ -42,6 +42,8 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'loan-due': '💸',
   sell: '💰',
   'first-job': '❗',
+  weapon: '⚒️',
+  explore: '🧭',
 };
 
 /** 그 장소를 쓰기 위한 조건(없으면 처음부터 열려 있음) */

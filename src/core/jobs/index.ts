@@ -30,13 +30,21 @@ import {
 } from './haggle';
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
+import { explorePlanFor, replayExplore, type ExploreResult } from './explore';
 import { craftBlock, usableLot } from '../workshop';
+import type { TripOutcome } from '../explore';
 import type { Lot } from '../state';
 import { growingPlantings } from '../farm';
 import type { RejectReason } from '../events';
 
 export type JobResult =
-  FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult | WorkshopResult;
+  | FishingResult
+  | MiningResult
+  | CarryResult
+  | HaggleResult
+  | FarmcareResult
+  | WorkshopResult
+  | ExploreResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
 export interface JobReward {
@@ -54,6 +62,8 @@ export interface JobReward {
   care?: number;
   /** 얻는 물건의 품질(공방, M3-05). 없으면 0 */
   quality?: number;
+  /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
+  trip?: TripOutcome & { lost: boolean };
   /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
   consumeFilter?: (lot: Lot) => boolean;
 }
@@ -213,6 +223,27 @@ const workshop: JobRules = {
   startBlock: (state, data, siteId) => craftBlock(state, data, siteId),
 };
 
+const explore: JobRules = {
+  sites: (data) => data.jobs.explore.sites,
+  rewards(state, data, result) {
+    const plan = explorePlanFor(state, data);
+    const replay = plan && replayExplore(data, plan, result);
+    if (!replay) return null;
+    return {
+      items: replay.items,
+      money: 0,
+      ...(replay.used.size > 0 && {
+        consume: replay.used,
+        consumeFilter: (lot: Lot) => usableLot(data, lot),
+      }),
+      trip: { ...replay.trip, lost: (result as ExploreResult).outcome === 'lost' },
+      ...(replay.fights > 0 && { stats: { 'explore.fights': replay.fights } }),
+    };
+  },
+  statPrefix: 'looted.',
+  producesItems: true,
+};
+
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
@@ -220,6 +251,7 @@ export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.haggle.id) return haggle;
   if (jobId === data.jobs.farmcare.id) return farmcare;
   if (jobId === data.jobs.workshop.id) return workshop;
+  if (jobId === data.jobs.explore.id) return explore;
   return undefined;
 }
 

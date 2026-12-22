@@ -87,6 +87,13 @@
       "meanReversion": 0.2,
       "depthMultiplier": 0.8,
       "note": "대장간·목공방에서 만든 것. 상하지 않는다"
+    },
+    "loot": {
+      "name": "전리품",
+      "volatility": 0.03,
+      "meanReversion": 0.3,
+      "depthMultiplier": 0.4,
+      "note": "탐험에서 얻은 것. 팔면 푼돈이고 장비를 벼리고 강화하는 데 쓴다"
     }
   },
   "freshness": {

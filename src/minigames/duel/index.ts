@@ -14,19 +14,20 @@ import {
   foeIsCurled,
   foeIsOpen,
   foeMove,
-  IDLE_INPUT,
+  nextFood,
   startDuel,
   stepDuel,
   threats,
   type DuelEvent,
-  type DuelInput,
   type DuelPlan,
   type DuelResult,
+  type DuelState,
 } from '../../core/duel';
-import { drawFigure, HERO, shadow } from '../../gfx/figure';
-import { Stick, STICK_R } from '../../gfx/stick';
+import { shadow } from '../../gfx/figure';
 import { defineMinigame } from '../engine/host';
-import type { InputFrame, PadPointer, Scene, SceneContext, StageView } from '../engine/types';
+import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
+import { Controls } from './controls';
+import { bar, disc, drawField, drawHero, drawMist, drawRim, textAt, type Theme } from './draw';
 
 const OVER_MS = 1500;
 /** 맞는 순간 잠깐 멈추는 시간: 손맛 */
@@ -34,17 +35,6 @@ const STOP_LIGHT_MS = 35;
 const STOP_HEAVY_MS = 90;
 const NOTE_MS = 800;
 
-const HOME = { x: 74, y: 562 };
-const BUTTONS = {
-  attack: { x: 306, y: 582, r: 42 },
-  dash: { x: 226, y: 604, r: 28 },
-  throw: { x: 236, y: 538, r: 28 },
-  eat: { x: 306, y: 506, r: 27 },
-} as const;
-/** 이보다 왼쪽을 누르면 이동 */
-const STICK_ZONE_X = 165;
-
-type ButtonId = keyof typeof BUTTONS;
 type Phase = 'ready' | 'fight' | 'over';
 
 interface Note {
@@ -65,7 +55,20 @@ interface Spark {
   color: string;
 }
 
-export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): Scene<DuelResult> {
+export interface DuelSceneOptions {
+  theme?: Theme;
+  vary?: number;
+  /** '누르면 시작' 없이 바로 싸운다(탐험) */
+  autoStart?: boolean;
+}
+
+export type DuelScene = Scene<DuelResult> & { readonly state: DuelState };
+
+export function createDuelScene(
+  plan: DuelPlan,
+  ctx: SceneContext<DuelResult>,
+  opts: DuelSceneOptions = {},
+): DuelScene {
   const s = startDuel(plan);
   const enemy = duelEnemy(plan);
   const weapon = duelWeapon(plan);
@@ -74,7 +77,10 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const label = (key: string) => ctx.labels[key] ?? key;
 
-  let phase: Phase = 'ready';
+  /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */
+  const hasBombs = s.me.bombs > 0;
+  let boom = { x: 0, y: 0, r: 0, at: -1e9 };
+  let phase: Phase = opts.autoStart ? 'fight' : 'ready';
   let now = 0;
   let overAt = 0;
   let finished = false;
@@ -82,74 +88,9 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   let shake = 0;
   let foeFlash = -1e9;
   let meFlash = -1e9;
-  /** 마지막으로 쓴 입력이 터치·마우스인가(안내 문구와 단추 모양) */
-  let touch = true;
+  const controls = new Controls();
   let notes: Note[] = [];
   let sparks: Spark[] = [];
-  /** 화면을 누르고 있는 손가락의 역할 */
-  const roles = new Map<number, 'stick' | ButtonId>();
-  const stick = new Stick();
-  /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
-  const pending = { attack: false, dash: false, throw: false, eat: false };
-  const clearPending = () => {
-    pending.attack = pending.dash = pending.throw = pending.eat = false;
-  };
-  let attackHeld = false;
-
-  // ── 입력 ────────────────────────────────────────────
-
-  function roleOf(p: PadPointer): 'stick' | ButtonId {
-    if (p.x < STICK_ZONE_X) return 'stick';
-    for (const id of ['dash', 'throw', 'eat'] as const) {
-      const b = BUTTONS[id];
-      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
-    }
-    return 'attack';
-  }
-
-  function readInput(input: InputFrame): DuelInput {
-    const out: DuelInput = { ...IDLE_INPUT };
-    const pad = input.pad;
-    if (!pad) return out;
-    for (const p of pad.pressed) {
-      touch = true;
-      const role = roleOf(p);
-      roles.set(p.id, role);
-      if (role !== 'stick') pending[role] = true;
-    }
-    for (const k of pad.keyPressed) {
-      touch = false;
-      if (k === 'attack') pending.attack = true;
-      else if (k === 'dash') pending.dash = true;
-      else if (k === 'throw') pending.throw = true;
-      else if (k === 'item') pending.eat = true;
-    }
-    const alive = new Set(pad.pointers.map((p) => p.id));
-    for (const id of roles.keys()) if (!alive.has(id)) roles.delete(id);
-
-    attackHeld = pad.keys.has('attack');
-    let stickPointer: PadPointer | null = null;
-    for (const p of pad.pointers) {
-      const role = roles.get(p.id);
-      if (role === 'attack') attackHeld = true;
-      if (role === 'stick') stickPointer = p;
-    }
-    if (stickPointer) {
-      if (stick.active) stick.move(stickPointer.x, stickPointer.y);
-      else {
-        const near = Math.hypot(stickPointer.startX - HOME.x, stickPointer.startY - HOME.y);
-        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? HOME : undefined);
-        stick.move(stickPointer.x, stickPointer.y);
-      }
-      const v = stick.vector();
-      out.moveX = v.x;
-      out.moveY = v.y;
-    } else stick.release();
-    out.moveX += (pad.keys.has('right') ? 1 : 0) - (pad.keys.has('left') ? 1 : 0);
-    out.moveY += (pad.keys.has('down') ? 1 : 0) - (pad.keys.has('up') ? 1 : 0);
-    out.attackHeld = attackHeld;
-    return out;
-  }
 
   // ── 갱신 ────────────────────────────────────────────
 
@@ -204,6 +145,11 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       case 'eat':
         note(s.me.x, s.me.y - 28, `+${e.amount}`, '#2b8a3e', 20);
         break;
+      case 'blast':
+        boom = { x: e.x, y: e.y, r: e.r, at: now };
+        shake = 10;
+        burst(e.x, e.y, '#ff922b', 18, 220);
+        break;
       case 'foeHeal':
         note(s.foe.x, s.foe.y - 36, `+${e.amount}`, '#2b8a3e', 16);
         break;
@@ -215,7 +161,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
-    const cmd = readInput(input);
+    controls.read(input, hasBombs);
     const dt = dtMs / 1000;
     shake = Math.max(0, shake - dt * 30);
     notes = notes.filter((n) => now - n.at < NOTE_MS);
@@ -227,9 +173,8 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       k.vy *= 0.93;
     }
     if (phase === 'ready') {
-      const started = (input.pad?.pressed.length ?? 0) + (input.pad?.keyPressed.length ?? 0) > 0;
-      clearPending();
-      if (started) phase = 'fight';
+      controls.take();
+      if (controls.started) phase = 'fight';
       return;
     }
     if (phase === 'over') {
@@ -240,14 +185,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       return;
     }
     if (now < stopUntil) return;
-    stepDuel(plan, s, dtMs, {
-      ...cmd,
-      attackPressed: pending.attack,
-      dash: pending.dash,
-      throw: pending.throw,
-      eat: pending.eat,
-    });
-    clearPending();
+    stepDuel(plan, s, dtMs, controls.take());
     for (const e of s.events) show(e);
     if (s.outcome !== 'playing') {
       phase = 'over';
@@ -256,68 +194,6 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   }
 
   // ── 그리기 ──────────────────────────────────────────
-
-  function textAt(
-    g: CanvasRenderingContext2D,
-    str: string,
-    x: number,
-    y: number,
-    size: number,
-    color: string,
-    outline = true,
-  ) {
-    g.font = `800 ${size}px system-ui, sans-serif`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    if (outline) {
-      g.lineWidth = 4;
-      g.lineJoin = 'round';
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
-      g.strokeText(str, x, y);
-    }
-    g.fillStyle = color;
-    g.fillText(str, x, y);
-  }
-
-  function disc(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-
-  function drawField(g: CanvasRenderingContext2D, view: StageView) {
-    g.fillStyle = '#6f9a58';
-    g.fillRect(0, 0, view.width, view.height);
-    g.fillStyle = '#a9c882';
-    g.beginPath();
-    g.roundRect(
-      ARENA.left - 6,
-      ARENA.top - 6,
-      ARENA.right - ARENA.left + 12,
-      ARENA.bottom - ARENA.top + 12,
-      18,
-    );
-    g.fill();
-    // 풀 무늬
-    g.strokeStyle = 'rgba(80,120,60,0.35)';
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let i = 0; i < 26; i++) {
-      const x = ARENA.left + 14 + ((i * 97) % (ARENA.right - ARENA.left - 28));
-      const y = ARENA.top + 16 + ((i * 61) % (ARENA.bottom - ARENA.top - 30));
-      g.moveTo(x - 4, y - 5);
-      g.lineTo(x, y);
-      g.lineTo(x + 4, y - 5);
-    }
-    g.stroke();
-    // 둘레 바위
-    for (let i = 0; i < 9; i++) {
-      const x = ARENA.left + (i / 8) * (ARENA.right - ARENA.left);
-      disc(g, x, ARENA.top - 8, 9 + (i % 3) * 2, '#8d8a7c');
-      disc(g, x - 2, ARENA.top - 11, 5 + (i % 3), '#aba797');
-    }
-  }
 
   function drawThreats(g: CanvasRenderingContext2D) {
     for (const th of threats(plan, s)) {
@@ -443,156 +319,43 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   const clampX = (x: number) => Math.max(ARENA.left + 50, Math.min(ARENA.right - 50, x));
 
   function drawMe(g: CanvasRenderingContext2D) {
-    const me = s.me;
-    const r = cfg.radius;
-    // 맞은 뒤 잠깐 깜빡인다
-    if (s.t < me.safeUntil && !me.dash && s.t - s.me.safeUntil + cfg.safeMs > 0)
-      if (Math.floor(now / 70) % 2 === 0) g.globalAlpha = 0.45;
-    const step = me.moving && !me.dash ? Math.sin(now / 65) : 0;
-    const down = s.outcome === 'lost';
-    shadow(g, me.x, me.y + r, r);
-    g.save();
-    g.translate(me.x, me.y);
-    if (me.dash) g.rotate((1 - (me.dash.until - s.t) / cfg.dash.ms) * Math.PI * 2);
-    if (down) g.rotate(Math.PI / 2);
-    drawFigure(g, HERO, {
-      step,
-      look: Math.cos(me.dir),
-      ...(now - meFlash < 120 && { flash: '#ff8787' }),
+    drawHero(g, {
+      me: s.me,
+      t: s.t,
+      now,
+      cfg,
+      weapon,
+      charge: chargeRatio(plan, s),
+      charging: s.me.chargeAt !== null,
+      hurt: now - meFlash < 120,
+      down: s.outcome === 'lost',
     });
-    g.restore();
-    if (!down) drawWeapon(g);
-    g.globalAlpha = 1;
-
-    const charge = chargeRatio(plan, s);
-    if (charge > 0.12) {
-      g.strokeStyle = charge >= 1 ? '#f59f00' : 'rgba(255,255,255,0.9)';
-      g.lineWidth = charge >= 1 ? 5 : 4;
-      g.beginPath();
-      g.arc(me.x, me.y - 3, r + 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
-      g.stroke();
-    }
-  }
-
-  function drawWeapon(g: CanvasRenderingContext2D) {
-    const me = s.me;
-    const swing = me.swing;
-    const strike = swing?.heavy ? weapon.heavy : weapon.light;
-    const thrust = weapon.light.arc < 80;
-    const reach = strike.reach + cfg.radius;
-    let angle = me.dir + (thrust ? 0 : 0.7);
-    let push = 6;
-    if (swing) {
-      // 맞는 순간에 가운데를 지나도록
-      const k = Math.min(1, (s.t - swing.at) / (strike.hitAt * 2));
-      const half = (Math.min(strike.arc, 330) * Math.PI) / 360;
-      if (thrust) {
-        angle = swing.dir;
-        push = 6 + Math.sin(k * Math.PI) * (reach - 44);
-      } else angle = swing.dir - half + half * 2 * k;
-      const fade = 1 - (s.t - swing.at) / strike.duration;
-      g.fillStyle = `rgba(255,255,255,${0.55 * Math.max(0, fade)})`;
-      g.beginPath();
-      if (thrust) {
-        const nx = Math.cos(swing.dir);
-        const ny = Math.sin(swing.dir);
-        g.moveTo(me.x - ny * 9, me.y + nx * 9);
-        g.lineTo(me.x + nx * reach, me.y + ny * reach);
-        g.lineTo(me.x + ny * 9, me.y - nx * 9);
-      } else {
-        g.moveTo(me.x, me.y);
-        g.arc(me.x, me.y, reach, swing.dir - half, angle);
-      }
-      g.fill();
-    } else if (me.chargeAt !== null) angle = me.dir + (thrust ? 0 : Math.PI * 0.75);
-    g.save();
-    g.translate(me.x, me.y);
-    g.rotate(angle);
-    if (me.chargeAt !== null && thrust) push = -6;
-    g.lineCap = 'round';
-    if (weapon.id === 'style.spear') {
-      line(g, push - 8, push + 38, 4, '#8a5a2b');
-      line(g, push + 38, push + 48, 6, '#ced4da');
-    } else if (weapon.id === 'style.club') {
-      line(g, push, push + 14, 5, '#8a5a2b');
-      line(g, push + 14, push + 34, 11, '#a06a35');
-    } else {
-      line(g, push, push + 9, 5, '#8a5a2b');
-      line(g, push + 10, push + 36, 5, '#dee2e6');
-    }
-    g.restore();
-  }
-
-  function line(g: CanvasRenderingContext2D, a: number, b: number, width: number, color: string) {
-    g.strokeStyle = color;
-    g.lineWidth = width;
-    g.beginPath();
-    g.moveTo(a, 0);
-    g.lineTo(b, 0);
-    g.stroke();
-  }
-
-  function bar(
-    g: CanvasRenderingContext2D,
-    y: number,
-    title: string,
-    v: number,
-    max: number,
-    color: string,
-  ) {
-    const x = 104;
-    const w = 242;
-    g.font = '700 13px system-ui, sans-serif';
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#fff';
-    g.fillText(title, 12, y + 8, 88);
-    g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.beginPath();
-    g.roundRect(x, y, w, 16, 8);
-    g.fill();
-    if (v > 0) {
-      g.fillStyle = color;
-      g.beginPath();
-      g.roundRect(x, y, Math.max(10, (w * v) / max), 16, 8);
-      g.fill();
-    }
-    g.fillStyle = '#fff';
-    g.textAlign = 'center';
-    g.font = '700 12px system-ui, sans-serif';
-    g.fillText(`${v} / ${max}`, x + w / 2, y + 8.5);
   }
 
   function drawControls(g: CanvasRenderingContext2D) {
-    g.fillStyle = 'rgba(40,60,30,0.35)';
-    g.fillRect(0, ARENA.bottom + 10, 360, 640);
-    stick.draw(g, HOME);
-
-    const ready = s.t >= s.me.dashReadyAt;
-    const button = (id: ButtonId, on: boolean, color: string, title: string, key: string) => {
-      const b = BUTTONS[id];
-      g.globalAlpha = on ? 1 : 0.6;
-      disc(g, b.x, b.y, b.r, color);
-      textAt(g, title, b.x, b.y - (touch ? 0 : 7), id === 'attack' ? 18 : 13, '#fff', false);
-      if (!touch) textAt(g, key, b.x, b.y + 12, 11, '#fff', false);
-      g.globalAlpha = 1;
-    };
-    button('attack', true, attackHeld ? '#a8481f' : '#c0582b', label('attack'), 'Space');
-    button('dash', ready, '#2f6f8f', label('dash'), 'Shift');
-    button('throw', s.t >= s.me.throwReadyAt, '#6b6257', label('throw'), 'Q');
-    const food = plan.config.food;
-    button(
-      'eat',
-      s.me.food > 0 && s.me.hp < s.me.maxHp,
-      '#7a5c2e',
-      `${food.emoji}${s.me.food}`,
-      'E',
-    );
+    const food = nextFood(plan, s);
+    controls.draw(g, {
+      attack: {
+        on: true,
+        title: label('attack'),
+        ...(controls.attackHeld && { color: '#a8481f' }),
+      },
+      dash: { on: s.t >= s.me.dashReadyAt, title: label('dash') },
+      throw: { on: s.t >= s.me.throwReadyAt, title: label('throw') },
+      eat: {
+        on: food !== null && s.me.hp < s.me.maxHp,
+        title: `${food?.emoji ?? plan.config.food.emoji}${s.me.food}`,
+      },
+      ...(hasBombs && {
+        bomb: { on: s.me.bombs > 0, title: `${cfg.bomb.emoji}${s.me.bombs}` },
+      }),
+    });
   }
 
   function render(g: CanvasRenderingContext2D, view: StageView) {
     g.save();
-    drawField(g, view);
+    drawField(g, view, opts.theme, opts.vary);
+    drawRim(g);
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
     drawThreats(g);
@@ -623,6 +386,10 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       g.fillText(rock.emoji, 0, 0);
       g.restore();
     }
+    if (now - boom.at < 260) {
+      const k = (now - boom.at) / 260;
+      disc(g, boom.x, boom.y, boom.r * (0.4 + k * 0.6), `rgba(255,180,60,${0.75 * (1 - k)})`);
+    }
     for (const k of sparks) {
       g.globalAlpha = 1 - (now - k.at) / k.life;
       disc(g, k.x, k.y, 3, k.color);
@@ -633,6 +400,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
+    if (opts.theme === 'mist') drawMist(g, view, now);
     g.restore();
 
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');
@@ -652,6 +420,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   }
 
   return {
+    state: s,
     update,
     render,
     currentResult: () => duelResult(s),
@@ -666,6 +435,8 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   };
 }
 
-export const duelMinigame = defineMinigame<DuelPlan, DuelResult>('duel.arena', createDuelScene, {
-  pad: true,
-});
+export const duelMinigame = defineMinigame<DuelPlan, DuelResult>(
+  'duel.arena',
+  (plan, ctx) => createDuelScene(plan, ctx),
+  { pad: true },
+);

@@ -1,0 +1,138 @@
+/** 전투·탐험이 함께 쓰는 조작: 왼쪽 스틱, 오른쪽 단추, 글쇠. 마을과 자리·글쇠가 같다 */
+import { ARENA, IDLE_INPUT, type DuelInput } from '../../core/duel';
+import { Stick, STICK_R } from '../../gfx/stick';
+import type { InputFrame, PadPointer } from '../engine/types';
+import { disc, textAt } from './draw';
+
+const HOME = { x: 74, y: 562 };
+const BUTTONS = {
+  attack: { x: 306, y: 582, r: 42 },
+  dash: { x: 226, y: 604, r: 28 },
+  throw: { x: 236, y: 538, r: 28 },
+  eat: { x: 306, y: 506, r: 27 },
+  bomb: { x: 176, y: 508, r: 25 },
+} as const;
+/** 이보다 왼쪽을 누르면 이동 */
+const STICK_ZONE_X = 165;
+
+export type ButtonId = keyof typeof BUTTONS;
+
+export interface ButtonLook {
+  on: boolean;
+  title: string;
+  color?: string;
+}
+
+const COLORS: Record<ButtonId, string> = {
+  attack: '#c0582b',
+  dash: '#2f6f8f',
+  throw: '#6b6257',
+  eat: '#7a5c2e',
+  bomb: '#8f2f2f',
+};
+const KEYS: Record<ButtonId, string> = {
+  attack: 'Space',
+  dash: 'Shift',
+  throw: 'Q',
+  eat: 'E',
+  bomb: 'R',
+};
+
+export class Controls {
+  /** 마지막으로 쓴 입력이 터치·마우스인가(안내 문구와 단추 모양) */
+  touch = true;
+  attackHeld = false;
+  /** 이번에 새로 누른 것이 있었나 */
+  started = false;
+  private readonly stick = new Stick();
+  private readonly roles = new Map<number, 'stick' | ButtonId>();
+  /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
+  private readonly pending = new Set<ButtonId>();
+
+  /** hasBomb: 화약 단추가 있는지(없으면 그 자리도 공격) */
+  read(input: InputFrame, hasBomb: boolean): void {
+    const pad = input.pad;
+    this.started = false;
+    this.move = { x: 0, y: 0 };
+    if (!pad) return;
+    for (const p of pad.pressed) {
+      this.touch = this.started = true;
+      const role = roleOf(p, hasBomb);
+      this.roles.set(p.id, role);
+      if (role !== 'stick') this.pending.add(role);
+    }
+    for (const k of pad.keyPressed) {
+      this.touch = false;
+      this.started = true;
+      if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb') this.pending.add(k);
+      else if (k === 'item') this.pending.add('eat');
+    }
+    const alive = new Set(pad.pointers.map((p) => p.id));
+    for (const id of this.roles.keys()) if (!alive.has(id)) this.roles.delete(id);
+
+    this.attackHeld = pad.keys.has('attack');
+    let stickPointer: PadPointer | null = null;
+    for (const p of pad.pointers) {
+      const role = this.roles.get(p.id);
+      if (role === 'attack') this.attackHeld = true;
+      if (role === 'stick') stickPointer = p;
+    }
+    if (stickPointer) {
+      const { stick } = this;
+      if (!stick.active) {
+        const near = Math.hypot(stickPointer.startX - HOME.x, stickPointer.startY - HOME.y);
+        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? HOME : undefined);
+      }
+      stick.move(stickPointer.x, stickPointer.y);
+      const v = stick.vector();
+      this.move = { x: v.x, y: v.y };
+    } else this.stick.release();
+    this.move.x += (pad.keys.has('right') ? 1 : 0) - (pad.keys.has('left') ? 1 : 0);
+    this.move.y += (pad.keys.has('down') ? 1 : 0) - (pad.keys.has('up') ? 1 : 0);
+  }
+
+  move = { x: 0, y: 0 };
+
+  /** 모아 둔 누름을 꺼내고 비운다 */
+  take(): DuelInput {
+    const { pending } = this;
+    const out: DuelInput = {
+      ...IDLE_INPUT,
+      moveX: this.move.x,
+      moveY: this.move.y,
+      attackHeld: this.attackHeld,
+      attackPressed: pending.has('attack'),
+      dash: pending.has('dash'),
+      throw: pending.has('throw'),
+      eat: pending.has('eat'),
+      bomb: pending.has('bomb'),
+    };
+    pending.clear();
+    return out;
+  }
+
+  draw(g: CanvasRenderingContext2D, looks: Partial<Record<ButtonId, ButtonLook>>): void {
+    g.fillStyle = 'rgba(40,60,30,0.35)';
+    g.fillRect(0, ARENA.bottom + 10, 360, 640);
+    this.stick.draw(g, HOME);
+    for (const [key, look] of Object.entries(looks)) {
+      const id = key as ButtonId;
+      const b = BUTTONS[id];
+      g.globalAlpha = look.on ? 1 : 0.6;
+      disc(g, b.x, b.y, b.r, look.color ?? COLORS[id]);
+      const size = id === 'attack' ? 18 : look.title.length > 4 ? 11 : 13;
+      textAt(g, look.title, b.x, b.y - (this.touch ? 0 : 7), size, '#fff', false);
+      if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
+      g.globalAlpha = 1;
+    }
+  }
+}
+
+function roleOf(p: PadPointer, hasBomb: boolean): 'stick' | ButtonId {
+  for (const id of ['dash', 'throw', 'eat', 'bomb'] as const) {
+    if (id === 'bomb' && !hasBomb) continue;
+    const b = BUTTONS[id];
+    if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
+  }
+  return p.x < STICK_ZONE_X ? 'stick' : 'attack';
+}

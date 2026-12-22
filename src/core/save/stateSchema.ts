@@ -135,6 +135,14 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     owned: z.array(z.string()),
     equipped: z.record(z.string(), z.string()),
   }),
+  gear: z.strictObject({
+    plus: z.record(z.string(), z.number().int().positive()),
+    quality: z.record(z.string(), z.number().int().positive()),
+  }),
+  explore: z.record(
+    z.string(),
+    z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg }),
+  ),
   bank: z.strictObject({
     deposit: nonNeg,
     terms: z.array(

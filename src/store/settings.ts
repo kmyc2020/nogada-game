@@ -9,9 +9,29 @@ export interface Settings {
   haggleDisplay?: HaggleLotKey[];
   /** 낚시에서 마지막으로 고른 미끼(소모품 물건 ID, null = 미끼 없이) */
   fishingBait?: string | null;
+  /** 탐험에서 마지막으로 챙긴 것(먹을 것 ID·화약 수·출발한 갈림길) */
+  explorePack?: ExplorePack;
   /** 시작 전 안내를 이미 본 노가다 ID(M2-15) */
   seenGuides?: string[];
 }
+
+export interface ExplorePack {
+  foods: string[];
+  bombs: number;
+  start: number;
+}
+
+const isPack = (x: unknown): x is ExplorePack => {
+  const p = x as Partial<ExplorePack> | null;
+  return (
+    typeof p === 'object' &&
+    p !== null &&
+    Array.isArray(p.foods) &&
+    p.foods.every((f) => typeof f === 'string') &&
+    Number.isInteger(p.bombs) &&
+    Number.isInteger(p.start)
+  );
+};
 
 const isLotKey = (x: unknown): x is HaggleLotKey =>
   typeof x === 'object' &&
@@ -24,7 +44,10 @@ export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const { lastExportAt, haggleDisplay, fishingBait, seenGuides } = raw as Record<string, unknown>;
+    const { lastExportAt, haggleDisplay, fishingBait, seenGuides, explorePack } = raw as Record<
+      string,
+      unknown
+    >;
     const out: Settings = {};
     if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
       out.lastExportAt = lastExportAt;
@@ -35,6 +58,12 @@ export function readSettings(store: KeyValueStore): Settings {
         quality,
       }));
     if (fishingBait === null || typeof fishingBait === 'string') out.fishingBait = fishingBait;
+    if (isPack(explorePack))
+      out.explorePack = {
+        foods: [...explorePack.foods],
+        bombs: explorePack.bombs,
+        start: explorePack.start,
+      };
     if (Array.isArray(seenGuides) && seenGuides.every((x) => typeof x === 'string'))
       out.seenGuides = [...seenGuides];
     return out;

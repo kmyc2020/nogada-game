@@ -1,0 +1,264 @@
+/** 대장간(M5-03): 무기·갑옷을 사거나 벼리고, 두드려 강화한다. 재료도 판다 */
+import { useRef, useState } from 'preact/hooks';
+import {
+  gearMul,
+  gearPlus,
+  gearQuality,
+  madeItems,
+  makeBlock,
+  maxPlus,
+  smithTier,
+  upgradeBlock,
+  upgradeCost,
+  type Ingredient,
+} from '../../core/gear';
+import { isUnlocked } from '../../core/progression';
+import { itemCount } from '../../core/selectors';
+import type { GameState } from '../../core/state';
+import type { GameData, ToolDef } from '../../data';
+import { useGameContext } from '../../store/useGame';
+import { formatKoreanNumber, formatMoney } from '../format';
+import { text } from '../text.ko';
+import {
+  Chip,
+  conditionText,
+  Detail,
+  Help,
+  itemEmoji,
+  Meter,
+  Tabs,
+  Tile,
+  Tiles,
+  useSay,
+  type WindowProps,
+} from '../village/kit';
+import { Supplies } from './tools';
+
+const t = text.town;
+const ts = text.village.smith;
+
+/** 장비의 능력치 한 줄(강화·품질 포함). 무기는 공격 배율, 갑옷은 더해지는 체력 */
+export function gearPower(
+  data: GameData,
+  tool: ToolDef,
+  plus: number,
+  quality: number,
+): { label: string; value: string } {
+  const mul = gearMul(data, tool.slot, plus, quality);
+  const e = tool.effects[0]!;
+  const stat = data.statById[e.stat]!;
+  const base = (stat.default ?? 0) as number;
+  // 갑옷의 비율은 체력 전체에 곱해진다(코어 toolEffects와 같은 계산)
+  const value = 'add' in e ? (base + e.add) * mul : base * e.mul * mul;
+  return { label: stat.name, value: String(Math.round(value * 10) / 10) };
+}
+
+export const plusName = (tool: ToolDef, plus: number) =>
+  plus > 0 ? `${tool.name} +${plus}` : tool.name;
+
+export function SmithWindow({ state, data }: WindowProps) {
+  const [tab, setTab] = useState<string>('slot.weapon');
+  const hasSupplies = data.supplies.some((s) => s.at === 'smith' && !s.deprecated);
+  const steelHere = hasSupplies && smithTier(state, data) > 2;
+  return (
+    <>
+      <Tabs
+        tabs={[
+          { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
+          { id: 'slot.armor', emoji: '🦺', label: ts.tabs.armor },
+          ...(steelHere ? [{ id: 'supplies', emoji: '🔩', label: ts.tabs.supplies }] : []),
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'supplies' ? (
+        <Supplies state={state} data={data} at="smith" />
+      ) : (
+        <Rack key={tab} state={state} data={data} slotId={tab} />
+      )}
+    </>
+  );
+}
+
+/** 걸어 둔 장비들. 처음에는 쓰고 있는 것(없으면 가장 싼 것)을 보여 준다 */
+function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotId: string }) {
+  const max = smithTier(state, data);
+  const tools = data.tools
+    .filter((x) => x.slot === slotId && (!x.deprecated || state.tools.owned.includes(x.id)))
+    .filter((x) => x.tier <= max || state.tools.owned.includes(x.id))
+    .sort((a, b) => a.tier - b.tier);
+  const [picked, setPicked] = useState(() => state.tools.equipped[slotId] ?? tools[0]?.id ?? '');
+  const tool = data.toolById[picked];
+  return (
+    <section class="stack" data-testid="smith-rack">
+      <Tiles label={data.slotById[slotId]?.name ?? ''}>
+        {tools.map((x) => {
+          const owned = state.tools.owned.includes(x.id);
+          const open = isUnlocked(state, data, x.unlock);
+          return (
+            <Tile
+              key={x.id}
+              emoji={x.emoji}
+              name={plusName(x, gearPlus(state, x.id))}
+              sub={owned ? t.owned : formatKoreanNumber(x.price)}
+              tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
+              badge={state.tools.equipped[slotId] === x.id ? t.equipped : undefined}
+              locked={!owned && !open ? conditionText(data, x.unlock) : null}
+              selected={picked === x.id}
+              onPick={() => setPicked(x.id)}
+              testId={`gear-${x.id}`}
+            />
+          );
+        })}
+      </Tiles>
+      {tool && <GearPanel key={tool.id} tool={tool} state={state} data={data} />}
+    </section>
+  );
+}
+
+/** 드는 재료. 모자라면 붉게 */
+function Needs({ state, data, items }: { state: GameState; data: GameData; items: Ingredient[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div class="chips" data-testid="gear-needs">
+      {items.map((i) => {
+        const have = itemCount(state, i.itemId);
+        return (
+          <Chip key={i.itemId} tone={have >= i.qty ? 'good' : 'warn'}>
+            {itemEmoji(data, i.itemId)} {data.itemById[i.itemId]?.name} {have}/{i.qty}
+          </Chip>
+        );
+      })}
+    </div>
+  );
+}
+
+function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const anvil = useRef<HTMLDivElement>(null);
+  const owned = state.tools.owned.includes(tool.id);
+  const equipped = state.tools.equipped[tool.slot] === tool.id;
+  const plus = gearPlus(state, tool.id);
+  const quality = gearQuality(state, tool.id);
+  const power = gearPower(data, tool, plus, quality);
+  const cost = owned ? upgradeCost(data, tool, plus) : null;
+  const made = madeItems(tool);
+  const unlocked = isUnlocked(state, data, tool.unlock);
+  const busy = !!state.jobs.active;
+
+  /** 모루를 두드리는 짧은 그림(효과만, 결과는 바로 정해진다) */
+  const hammer = () => {
+    const el = anvil.current;
+    if (!el) return;
+    el.classList.remove('is-hit');
+    void el.offsetWidth;
+    el.classList.add('is-hit');
+  };
+  const buy = () => {
+    const events = game.dispatch({ type: 'tool/buy', toolId: tool.id, equip: true });
+    if (rejected(events)) return;
+    hammer();
+    const bought = events.find((e) => e.type === 'tool/bought');
+    const q = bought?.type === 'tool/bought' ? (bought.quality ?? 0) : 0;
+    say(q > 0 ? ts.madeGood(tool.name, data.market.quality[q]?.name ?? '') : ts.made(tool.name));
+  };
+  const equip = () => {
+    if (!rejected(game.dispatch({ type: 'tool/equip', toolId: tool.id })))
+      say(ts.equipped(tool.name));
+  };
+  const upgrade = () => {
+    if (rejected(game.dispatch({ type: 'gear/upgrade', toolId: tool.id }))) return;
+    hammer();
+    say(ts.upgraded(tool.name, plus + 1));
+  };
+
+  const buyBlock = makeBlock(state, data, tool);
+  const upBlock = owned ? upgradeBlock(state, data, tool.id) : null;
+  return (
+    <Detail emoji={tool.emoji} title={plusName(tool, plus)} testId="gear-panel" still>
+      <div class="anvil" ref={anvil} aria-hidden="true">
+        <span class="anvil__gear">{tool.emoji}</span>
+        <span class="anvil__hammer">🔨</span>
+        <span class="anvil__spark">✨</span>
+      </div>
+      <p class="muted center">{tool.desc}</p>
+      <div class="chips chips--center">
+        <Chip tone="good" testId="gear-power">
+          {power.label} <strong>{power.value}</strong>
+          {cost && ` → ${gearPower(data, tool, plus + 1, quality).value}`}
+        </Chip>
+        {quality > 0 && <Chip>⭐ {data.market.quality[quality]?.name}</Chip>}
+      </div>
+      {owned ? (
+        <>
+          <div class="plus-row">
+            <span>{ts.plus}</span>
+            <Meter value={plus} max={maxPlus(data)} label={ts.plus} tone="good" />
+            <strong data-testid="gear-plus">
+              {plus}/{maxPlus(data)}
+            </strong>
+          </div>
+          {cost && <Needs state={state} data={data} items={cost.items} />}
+          <div class="button-row">
+            {!equipped && (
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                onClick={equip}
+                data-testid="gear-equip"
+              >
+                {t.equip}
+              </button>
+            )}
+            {cost ? (
+              <button
+                type="button"
+                class="button button--primary button--go"
+                disabled={!!upBlock}
+                onClick={upgrade}
+                data-testid="gear-upgrade"
+              >
+                🔨 {ts.upgrade(plus + 1, formatMoney(cost.money))}
+              </button>
+            ) : (
+              <p class="center accent">🌟 {ts.maxed}</p>
+            )}
+          </div>
+          {upBlock && upBlock !== 'max-plus' && (
+            <p class="muted small center" data-testid="gear-block">
+              {ts.blocks[upBlock] ?? text.reject[upBlock]}
+            </p>
+          )}
+        </>
+      ) : !unlocked ? (
+        <p class="notice">🔒 {conditionText(data, tool.unlock)}</p>
+      ) : (
+        <>
+          <Needs state={state} data={data} items={made} />
+          <button
+            type="button"
+            class="button button--primary button--go"
+            disabled={busy || !!buyBlock || state.player.money < tool.price}
+            onClick={buy}
+            data-testid="gear-buy"
+          >
+            {made.length > 0 ? '🔨' : '🛒'}{' '}
+            {(made.length > 0 ? ts.make : ts.buy)(formatMoney(tool.price))}
+          </button>
+          {(buyBlock || state.player.money < tool.price) && (
+            <p class="muted small center" data-testid="gear-block">
+              {buyBlock ? (ts.blocks[buyBlock] ?? text.reject[buyBlock]) : t.noMoney}
+            </p>
+          )}
+        </>
+      )}
+      <Help>
+        {ts.help.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </Help>
+    </Detail>
+  );
+}

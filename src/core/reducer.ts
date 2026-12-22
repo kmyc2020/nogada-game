@@ -22,7 +22,7 @@ import {
 } from './market';
 import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
-import { canSpendHours, earn, settleDay, spend, spendHours } from './time';
+import { canSpendHours, earn, hoursLeftOf, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
@@ -42,6 +42,16 @@ import {
 } from './farm';
 import { recordCraftSale } from './workshop';
 import { planTrip, travel, tripBlock } from './region';
+import {
+  gearPlus,
+  isGear,
+  madeItems,
+  makeBlock,
+  upgradeBlock,
+  upgradeCost,
+  useIngredients,
+} from './gear';
+import { applyTrip, trailRecord } from './explore';
 
 export interface ReduceResult {
   state: GameState;
@@ -114,11 +124,22 @@ const handlers: HandlerTable = {
     if (draft.tools.owned.includes(tool.id)) return ctx.reject('already-owned');
     if (tool.deprecated || !isUnlocked(before, data, tool.unlock)) return ctx.reject('locked');
     if (draft.player.money < tool.price) return ctx.reject('not-enough-money');
-    if (equip && draft.jobs.active) return ctx.reject('job-in-progress');
+    const gear = isGear(data, tool);
+    if ((equip || gear) && draft.jobs.active) return ctx.reject('job-in-progress');
+    const cannotMake = makeBlock(before, data, tool);
+    if (cannotMake) return ctx.reject(cannotMake);
     spend(draft, tool.price);
+    const quality = useIngredients(draft, data, madeItems(tool));
+    if (quality > 0) draft.gear.quality[tool.id] = quality;
     draft.tools.owned.push(tool.id);
-    draft.stats['spent.tools'] = (draft.stats['spent.tools'] ?? 0) + tool.price;
-    ctx.emit({ type: 'tool/bought', toolId: tool.id, price: tool.price });
+    const spent = gear ? 'spent.gear' : 'spent.tools';
+    draft.stats[spent] = (draft.stats[spent] ?? 0) + tool.price;
+    ctx.emit({
+      type: 'tool/bought',
+      toolId: tool.id,
+      price: tool.price,
+      ...(quality > 0 ? { quality } : {}),
+    });
     if (equip) {
       const previous = draft.tools.equipped[tool.slot] ?? null;
       draft.tools.equipped[tool.slot] = tool.id;
@@ -129,6 +150,17 @@ const handlers: HandlerTable = {
         previousToolId: previous,
       });
     }
+  },
+  'gear/upgrade': (draft, { toolId }, ctx) => {
+    const { data, before } = ctx;
+    const block = upgradeBlock(before, data, toolId);
+    if (block) return ctx.reject(block);
+    const cost = upgradeCost(data, data.toolById[toolId]!, gearPlus(before, toolId))!;
+    spend(draft, cost.money);
+    useIngredients(draft, data, cost.items);
+    draft.gear.plus[toolId] = cost.plus;
+    draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
+    ctx.emit({ type: 'gear/upgraded', toolId, plus: cost.plus, price: cost.money });
   },
   'supply/buy': (draft, { itemId, qty }, ctx) => {
     const { data, before } = ctx;
@@ -613,14 +645,17 @@ const handlers: HandlerTable = {
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
-    const hours = job.hours;
+    // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
+    const hours = rewards.trip?.lost ? hoursLeftOf(draft, ctx.data) : job.hours;
     spendHours(draft, ctx.data, hours);
+    const firstWin = !!rewards.trip?.won && trailRecord(ctx.before, rewards.trip.siteId).wins === 0;
+    if (rewards.trip) applyTrip(draft, rewards.trip);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;
     // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 판은 빠른 작업 기준으로 남긴다
     const levelBefore = masteryLevel(ctx.before, ctx.data, active.jobId);
     draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
-    if (consumed.length === 0 && sold.length === 0) {
+    if (consumed.length === 0 && sold.length === 0 && !rewards.trip) {
       recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
         items: Object.fromEntries(items.map(({ itemId, qty }) => [itemId, qty])),
         money,
@@ -637,6 +672,17 @@ const handlers: HandlerTable = {
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),
       ...(rewards.quality ? { quality: rewards.quality } : {}),
+      ...(rewards.trip
+        ? {
+            trip: {
+              siteId: rewards.trip.siteId,
+              won: rewards.trip.won,
+              lost: rewards.trip.lost,
+              rare: rewards.trip.rare,
+              firstWin,
+            },
+          }
+        : {}),
       hours,
     });
     if (levelAfter > levelBefore) {

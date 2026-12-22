@@ -59,7 +59,8 @@ export interface PadPointer {
   readonly startY: number;
 }
 
-export type PadKey = 'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'throw' | 'item';
+export type PadKey =
+  'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'throw' | 'item' | 'bomb';
 
 export interface PadFrame {
   /** 지금 화면에 닿아 있는 포인터 모두 */

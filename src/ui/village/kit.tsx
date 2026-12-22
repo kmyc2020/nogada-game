@@ -3,7 +3,9 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import type { GameState, Lot } from '../../core/state';
+import { RECORD } from '../../core/statIds';
 import type { Condition, GameData, Place } from '../../data';
+import { formatMoney } from '../format';
 import { text } from '../text.ko';
 
 const tv = text.village;
@@ -272,7 +274,7 @@ export function sortLots(data: GameData, lots: readonly Lot[]): Lot[] {
   );
 }
 
-/** 열리는 조건을 읽을 수 있는 말로(등급·능력치). 모르는 조건은 '잠김' */
+/** 열리는 조건을 읽을 수 있는 말로(등급·능력치·기록). 모르는 조건은 '잠김' */
 export function conditionText(d: GameData, unlock: Condition): string {
   const parts: string[] = [];
   const walk = (c: Condition) => {
@@ -283,6 +285,10 @@ export function conditionText(d: GameData, unlock: Condition): string {
     } else if ('stat' in c) {
       const stat = d.statById[c.stat];
       if (stat) parts.push(text.work.statLocked(stat.name, c.min, stat.unit ?? ''));
+    } else if ('record' in c) {
+      const name = text.town.records[c.record];
+      const amount = c.record === RECORD.earned ? formatMoney(c.min) : `${c.min}`;
+      if (name) parts.push(text.work.recordLocked(name, amount));
     }
   };
   walk(unlock);

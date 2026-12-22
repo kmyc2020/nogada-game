@@ -9,6 +9,8 @@ export type Action =
   | { type: 'tool/equip'; toolId: string }
   /** 도구를 산다. equip이면 사자마자 장착한다(판 도중에는 거부) */
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
+  /** 장비를 한 단계 강화한다(대장장이가 있는 지역에서, 늘 성공) — M5-03 */
+  | { type: 'gear/upgrade'; toolId: string }
   /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
   | { type: 'supply/buy'; itemId: string; qty: number }
   /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */

@@ -54,6 +54,7 @@ const reject: Record<RejectReason, string> = {
   'no-loan': '갚을 대출이 없습니다.',
   'no-route': '그곳으로 가는 길이 없습니다.',
   'cargo-limit': '실을 수 있는 짐보다 많습니다. 짐을 덜어 내세요.',
+  'max-plus': '더 강화할 수 없습니다.',
   'depot-full': '도착할 곳의 창고 자리가 모자랍니다. 짐을 줄이세요.',
 };
 
@@ -115,6 +116,7 @@ export const text = {
     countValue: (n: number) => `${n}번`,
     zoneLocked: (grade: string) => `'${grade}' 등급부터`,
     statLocked: (stat: string, min: number, unit: string) => `${stat} ${min}${unit} 이상`,
+    recordLocked: (name: string, amount: string) => `${name} ${amount}`,
     lockJoin: ' · ',
     locked: '잠김',
     errand: '짐 일감',
@@ -321,6 +323,7 @@ export const text = {
     records: {
       'quests.completed': '완료한 의뢰',
       'crafts.sold': '판 제작품(공방에서 만든 물건)',
+      'money.earned': '지금까지 번 돈',
     } as Record<string, string>,
     other: '기타 조건',
     progress: (current: string, target: string) => `${current} / ${target}`,
@@ -958,6 +961,55 @@ export const text = {
     },
   },
 
+  explore: {
+    title: '탐험',
+    guide: {
+      goal: '산길을 걸어 들어가며 동물을 쫓아내고 재료를 줍습니다. 끝에는 우두머리가 있습니다.',
+      points: [
+        '위쪽 길목으로 걸어가면 다음 곳입니다. 팻말의 그림이 무엇이 있는지 알려 줍니다.',
+        '싸울 때 바닥이 빨갛게 물들면 비켜나세요. 적이 ⭐ 어지러워할 때 때리면 훨씬 아픕니다.',
+        '덤불과 바위는 공격으로 두드리면 재료가 나옵니다.',
+        '왼쪽 아래 팻말 옆에서 사용을 누르면 얻은 것을 들고 마을로 돌아갑니다.',
+      ],
+      tip: '체력이 모자라면 먹을 것을 먹거나 🔥 모닥불로 가세요. 한 번 가 본 갈림길은 다음에 지름길로 갈 수 있습니다.',
+    },
+    steps: [
+      '한 판에 3시간이 흐릅니다. 판 안에서는 시간 제한이 없으니 천천히 해도 됩니다.',
+      '체력은 판이 끝날 때까지 이어집니다. 먹을 것은 네 개까지, 화약은 세 개까지 챙깁니다.',
+      '공격은 알아서 적 쪽으로 나가고, 꾹 눌렀다 떼면 모아치기입니다. 구르는 동안에는 맞지 않습니다.',
+      '쓰러지면 마을로 돌아와 그날은 쉽니다. 그때까지 얻은 물건과 장비는 그대로입니다. 싸우다 말고 끝내도 진 것으로 칩니다.',
+      '팻말에 ✨가 있으면 희귀 재료가 있는 길입니다. 몇 번을 가도 안 나오면 다음에는 꼭 나옵니다.',
+      '우두머리를 처음 쫓아내면 마을에 좋은 일이 생깁니다. 그 뒤로도 다시 싸울 수 있습니다.',
+    ],
+    helpPointer:
+      '방향키 이동 · Space 공격 · Shift 구르기 · Q 돌 · E 사용(먹기) · R 화약 · Esc 멈춤',
+    helpTouch: '왼쪽 스틱 이동 · 오른쪽 단추로 공격·구르기·던지기·사용',
+    labels: {
+      home: '마을로',
+      rest: '쉬기',
+      leave: '귀가',
+      cheer: '만세! 우두머리를 쫓아냈다!',
+      hintStart: '위쪽 길목으로 걸어가세요',
+      hintNext: '길목을 골라 더 들어가세요',
+      hintBush: '덤불을 두드려 보세요',
+      hintRock: '바위를 두 번 두드리세요',
+      hintFire: '모닥불 옆에서 쉴 수 있어요',
+      hintRest: '사용을 누르면 쉬어요',
+      hintLeave: '사용을 누르면 마을로 돌아가요',
+    },
+    result: {
+      outcome: '이번 탐험',
+      home: '무사히 돌아왔어요',
+      lost: '쓰러져서 오늘은 쉬어요',
+      won: '우두머리를 쫓아냈어요!',
+      nothing: '빈손으로 돌아왔습니다.',
+      reached: '지나온 곳',
+      reachedValue: (n: number) => `${n}곳`,
+      rare: (name: string) => `희귀 재료 ${name}을(를) 찾았습니다!`,
+      lostTip: '대장간에서 장비를 두드리거나, 먹을 것을 더 챙겨 가 보세요.',
+    },
+  },
+
   lab: {
     linkTitle: '조작 확인',
     linkHelp: '미니게임 입력이 이 기기에서 잘 되는지 연습 화면에서 확인할 수 있습니다.',
@@ -1084,6 +1136,7 @@ export const jobTexts: Readonly<Record<string, JobText>> = {
   'job.haggle': text.haggle,
   'job.farmcare': text.farmcare,
   'job.workshop': text.workshop,
+  'job.explore': text.explore,
 };
 
 export interface JobText {

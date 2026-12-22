@@ -82,6 +82,21 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), workers: null }
         : s.lastReport,
   }),
+  // 9 → 10 (M5-03·M5-04 장비와 탐험): 강화·탐험 기록. '번 돈'은 그때까지의 수입 기록을 더해 채운다
+  9: (s) => {
+    const stats = (s.stats ?? {}) as Record<string, number>;
+    const earned = Object.entries(stats).reduce(
+      (n, [k, v]) => n + (/^(earned|income)\./.test(k) ? v : 0),
+      0,
+    );
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 10 },
+      gear: { plus: {}, quality: {} },
+      explore: {},
+      stats: earned > 0 ? { ...stats, 'money.earned': earned } : stats,
+    };
+  },
 };
 
 export class MigrationError extends Error {

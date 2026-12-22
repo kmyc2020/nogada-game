@@ -1,0 +1,403 @@
+{
+  "id": "job.explore",
+  "name": "탐험",
+  "emoji": "🧭",
+  "unlock": {
+    "grade": "grade.g2"
+  },
+  "toolSlot": "slot.weapon",
+  "round": {
+    "hours": 3
+  },
+  "params": {
+    "packFood": 4,
+    "packBombs": 3,
+    "bombItem": "supply.dynamite",
+    "restHeal": 0.4,
+    "rareChance": 0.35,
+    "rareBy": 3
+  },
+  "foods": [
+    {
+      "item": "supply.riceball",
+      "heal": 20
+    },
+    {
+      "item": "supply.herbtea",
+      "heal": 40
+    },
+    {
+      "item": "loot.egg",
+      "heal": 15
+    },
+    {
+      "item": "crop.melon",
+      "heal": 45
+    },
+    {
+      "item": "crop.cucumber",
+      "heal": 15
+    },
+    {
+      "item": "herb.bellflower",
+      "heal": 22
+    },
+    {
+      "item": "herb.deodeok",
+      "heal": 32
+    },
+    {
+      "item": "herb.pine_nut",
+      "heal": 36
+    },
+    {
+      "item": "herb.dried_mushroom",
+      "heal": 45
+    },
+    {
+      "item": "craft.dried_goby",
+      "heal": 26
+    },
+    {
+      "item": "craft.dried_mackerel",
+      "heal": 28
+    },
+    {
+      "item": "craft.dried_rockfish",
+      "heal": 48
+    },
+    {
+      "item": "craft.dried_radish",
+      "heal": 32
+    },
+    {
+      "item": "craft.cucumber_pickle",
+      "heal": 34
+    },
+    {
+      "item": "craft.kimchi",
+      "heal": 50
+    },
+    {
+      "item": "craft.spinach_namul",
+      "heal": 28
+    },
+    {
+      "item": "craft.potato_pancake",
+      "heal": 28
+    }
+  ],
+  "sites": [
+    {
+      "id": "trail.backhill",
+      "name": "뒷산 샛길",
+      "emoji": "⛰️",
+      "theme": "wood",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "money.earned",
+            "min": 15000
+          }
+        ]
+      },
+      "desc": "장닭과 너구리가 어슬렁거리는 산길입니다. 끝에는 심술 멧돼지가 버티고 있습니다.",
+      "rare": "loot.tusk",
+      "rooms": [
+        {
+          "id": "room.back_rooster",
+          "kind": "fight",
+          "foe": "foe.rooster",
+          "hp": 0.42,
+          "damage": 0.7,
+          "loot": [
+            {
+              "item": "loot.egg",
+              "qty": [1, 2]
+            }
+          ]
+        },
+        {
+          "id": "room.back_raccoon",
+          "kind": "fight",
+          "foe": "foe.raccoon",
+          "hp": 0.38,
+          "damage": 0.7,
+          "loot": [
+            {
+              "item": "loot.fur",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.back_hedgehog",
+          "kind": "fight",
+          "foe": "foe.hedgehog",
+          "hp": 0.4,
+          "damage": 0.7,
+          "loot": [
+            {
+              "item": "loot.spine",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.back_bush",
+          "kind": "gather",
+          "art": "bush",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "loot.acorn",
+              "weight": 4,
+              "qty": [1, 2]
+            },
+            {
+              "item": "herb.bellflower",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.back_rock",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [3, 4],
+          "loot": [
+            {
+              "item": "ore.coal",
+              "weight": 4,
+              "qty": [1, 2]
+            },
+            {
+              "item": "ore.iron",
+              "weight": 2,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.back_fire",
+          "kind": "rest"
+        }
+      ],
+      "stages": [
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.back_rooster": 2,
+            "room.back_raccoon": 2,
+            "room.back_bush": 3
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.back_raccoon": 2,
+            "room.back_hedgehog": 3,
+            "room.back_rock": 2,
+            "room.back_bush": 1
+          }
+        },
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.back_hedgehog": 2,
+            "room.back_rooster": 1,
+            "room.back_raccoon": 2
+          },
+          "always": "room.back_fire"
+        }
+      ],
+      "boss": {
+        "foe": "foe.boar",
+        "hp": 1,
+        "damage": 1,
+        "loot": [
+          {
+            "item": "loot.fur",
+            "qty": [2, 3]
+          },
+          {
+            "item": "loot.spine",
+            "qty": [1, 2]
+          }
+        ]
+      },
+      "reward": {
+        "effects": [
+          {
+            "stat": "travel.hoursCut",
+            "add": 1
+          }
+        ],
+        "text": "고갯길이 뚫렸습니다! 솔재까지 가는 시간이 1시간 줄어듭니다."
+      }
+    },
+    {
+      "id": "trail.foggy",
+      "name": "안개골",
+      "emoji": "🌫️",
+      "theme": "mist",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "desc": "늘 안개가 낀 골짜기입니다. 여우와 박쥐가 살고, 못에는 커다란 두꺼비가 있습니다.",
+      "rare": "loot.pearl",
+      "rooms": [
+        {
+          "id": "room.fog_fox",
+          "kind": "fight",
+          "foe": "foe.fox",
+          "hp": 0.6,
+          "damage": 1.1,
+          "loot": [
+            {
+              "item": "loot.fur",
+              "qty": [2, 4]
+            },
+            {
+              "item": "loot.moss",
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.fog_bat",
+          "kind": "fight",
+          "foe": "foe.bat",
+          "hp": 0.65,
+          "damage": 1.1,
+          "loot": [
+            {
+              "item": "loot.moss",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.fog_hedgehog",
+          "kind": "fight",
+          "foe": "foe.hedgehog",
+          "hp": 0.65,
+          "damage": 1.2,
+          "loot": [
+            {
+              "item": "loot.spine",
+              "qty": [3, 4]
+            }
+          ]
+        },
+        {
+          "id": "room.fog_moss",
+          "kind": "gather",
+          "art": "bush",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "loot.moss",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "herb.bellflower",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.fog_rock",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [3, 5],
+          "loot": [
+            {
+              "item": "ore.silver",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "ore.coal",
+              "weight": 2,
+              "qty": [1, 2]
+            },
+            {
+              "item": "ore.gold",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.fog_fire",
+          "kind": "rest"
+        }
+      ],
+      "stages": [
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.fog_fox": 2,
+            "room.fog_hedgehog": 2,
+            "room.fog_moss": 2
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.fog_bat": 3,
+            "room.fog_fox": 2,
+            "room.fog_rock": 2,
+            "room.fog_moss": 1
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.fog_bat": 2,
+            "room.fog_hedgehog": 2,
+            "room.fog_rock": 2,
+            "room.fog_fire": 1
+          }
+        },
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.fog_fox": 2,
+            "room.fog_bat": 2
+          },
+          "always": "room.fog_fire"
+        }
+      ],
+      "boss": {
+        "foe": "foe.toad",
+        "hp": 1.4,
+        "damage": 1.25,
+        "loot": [
+          {
+            "item": "loot.moss",
+            "qty": [3, 4]
+          }
+        ]
+      },
+      "reward": {
+        "effects": [
+          {
+            "stat": "cargo.capacity",
+            "add": 20
+          }
+        ],
+        "text": "안개가 걷혔습니다! 고갯길이 편해져 짐을 20칸 더 싣습니다."
+      }
+    }
+  ]
+}

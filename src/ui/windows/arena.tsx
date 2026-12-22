@@ -1,16 +1,17 @@
-/** 산길 앞: 전투를 미리 해 보는 곳(M5-01). 저장·시간·돈을 건드리지 않는다 */
+/** 산길 앞의 연습 탭: 전투를 미리 해 보는 곳(M5-01). 저장·시간·돈을 건드리지 않는다 */
 import { useState } from 'preact/hooks';
 import { duelEnemy, duelGear, type DuelPlan, type DuelResult } from '../../core/duel';
 import { seedToString } from '../../core/rng';
+import type { GameData } from '../../data';
 import { duelMinigame } from '../../minigames/duel';
 import { Dialog } from '../components/Dialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { text } from '../text.ko';
-import { Help, Tile, Tiles, type WindowProps } from '../village/kit';
+import { Help, Tile, Tiles } from '../village/kit';
 
 const t = text.arena;
 
-export function ArenaWindow({ data }: WindowProps) {
+export function PracticeTab({ data }: { data: GameData }) {
   const c = data.combat;
   const [enemyId, setEnemy] = useState(c.enemies[0]!.id);
   const [weaponId, setWeapon] = useState(c.weapons[0]!.id);

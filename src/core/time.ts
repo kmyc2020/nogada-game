@@ -7,6 +7,7 @@ import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
 import { isMarketDay, seasonOf } from './calendar';
 import { deriveRng, type Rng } from './rng';
+import { RECORD } from './statIds';
 import type { DayReport, GameState, Lot } from './state';
 
 // ── 활동 시간 ──────────────────────────────────────────────
@@ -33,6 +34,7 @@ export function earn(draft: GameState, amount: number): void {
   if (n <= 0) return;
   draft.player.money += n;
   draft.today.earned += n;
+  draft.stats[RECORD.earned] = (draft.stats[RECORD.earned] ?? 0) + n;
 }
 
 export function spend(draft: GameState, amount: number): void {

@@ -4,7 +4,11 @@
     "radius": 7,
     "pushMul": 1.2,
     "runMul": 1.9,
-    "roll": { "speed": 430, "ms": 230, "cooldownMs": 480 }
+    "roll": {
+      "speed": 430,
+      "ms": 230,
+      "cooldownMs": 480
+    }
   },
   "maps": [
     {
@@ -59,7 +63,7 @@
           "kind": "road",
           "x": 514,
           "y": 392,
-          "w": 340,
+          "w": 432,
           "h": 26
         },
         {
@@ -215,6 +219,37 @@
               "hat": "scarf"
             },
             "lines": ["어서 와요! 좋은 도구가 많아요.", "만져 봐도 돼요. 사면 더 좋고요."]
+          }
+        },
+        {
+          "id": "place.smith",
+          "name": "마을 대장간",
+          "emoji": "⚒️",
+          "window": {
+            "type": "smith"
+          },
+          "at": [898, 404],
+          "art": {
+            "kind": "shop",
+            "x": 852,
+            "y": 300,
+            "w": 92,
+            "h": 88,
+            "color": "#6b4a3a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#c9a98a",
+            "shelf": ["🗡️", "🔱", "🏏", "🦺"]
+          },
+          "keeper": {
+            "name": "대장장이",
+            "look": {
+              "shirt": "#8a3f2b",
+              "hat": "scarf",
+              "beard": true
+            },
+            "lines": ["산에 가려거든 무기부터 챙기게.", "두드리면 두드린 만큼 단단해지지."]
           }
         },
         {
@@ -595,7 +630,8 @@
           "name": "뒷산 샛길",
           "emoji": "⚔️",
           "window": {
-            "type": "arena"
+            "type": "trail",
+            "site": "trail.backhill"
           },
           "at": [725, 150],
           "art": {
@@ -966,11 +1002,6 @@
           "y": 267
         },
         {
-          "kind": "pine",
-          "x": 840,
-          "y": 268
-        },
-        {
           "kind": "tree",
           "x": 546,
           "y": 273
@@ -991,34 +1022,14 @@
           "y": 299
         },
         {
-          "kind": "bush",
-          "x": 933,
-          "y": 314
-        },
-        {
           "kind": "tree",
           "x": 446,
           "y": 321
         },
         {
-          "kind": "tree",
-          "x": 854,
-          "y": 341
-        },
-        {
           "kind": "flower",
           "x": 399,
           "y": 349
-        },
-        {
-          "kind": "tree",
-          "x": 915,
-          "y": 357
-        },
-        {
-          "kind": "pine",
-          "x": 897,
-          "y": 386
         },
         {
           "kind": "bush",
@@ -1029,11 +1040,6 @@
           "kind": "flower",
           "x": 433,
           "y": 402
-        },
-        {
-          "kind": "flower",
-          "x": 936,
-          "y": 408
         },
         {
           "kind": "tree",
@@ -1199,6 +1205,13 @@
           "y": 612,
           "w": 270,
           "h": 34
+        },
+        {
+          "kind": "road",
+          "x": 638,
+          "y": 205,
+          "w": 38,
+          "h": 240
         }
       ],
       "places": [
@@ -1502,6 +1515,59 @@
             "lines": ["나루까지는 내리막이라 수월하네."],
             "pos": [326, 860]
           }
+        },
+        {
+          "id": "place.sol_smith",
+          "name": "솔재 대장장이",
+          "emoji": "⚒️",
+          "window": {
+            "type": "smith"
+          },
+          "at": [442, 454],
+          "art": {
+            "kind": "shop",
+            "x": 396,
+            "y": 346,
+            "w": 92,
+            "h": 92,
+            "color": "#5a3f38"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#b8967a",
+            "shelf": ["🗡️", "🔱", "🏏", "🛡️", "🔩"]
+          },
+          "keeper": {
+            "name": "솔재 대장장이",
+            "look": {
+              "shirt": "#4a3a3a",
+              "hat": "scarf",
+              "beard": true
+            },
+            "lines": ["좋은 쇠를 가져오면 좋은 물건이 되지.", "품질 좋은 쇠로 벼리면 티가 나네."]
+          }
+        },
+        {
+          "id": "place.sol_trail",
+          "name": "안개골",
+          "emoji": "🌫️",
+          "window": {
+            "type": "trail",
+            "site": "trail.foggy"
+          },
+          "at": [657, 222],
+          "art": {
+            "kind": "trail",
+            "x": 624,
+            "y": 152,
+            "w": 66,
+            "h": 56
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#a9b8bd",
+            "shelf": []
+          }
         }
       ],
       "crews": {
@@ -1651,11 +1717,6 @@
         },
         {
           "kind": "pine",
-          "x": 644,
-          "y": 139
-        },
-        {
-          "kind": "pine",
           "x": 86,
           "y": 145
         },
@@ -1673,11 +1734,6 @@
           "kind": "pine",
           "x": 213,
           "y": 162
-        },
-        {
-          "kind": "pine",
-          "x": 679,
-          "y": 168
         },
         {
           "kind": "pine",
@@ -1730,29 +1786,9 @@
           "y": 281
         },
         {
-          "kind": "rock",
-          "x": 683,
-          "y": 284
-        },
-        {
-          "kind": "pine",
-          "x": 649,
-          "y": 294
-        },
-        {
-          "kind": "bush",
-          "x": 445,
-          "y": 307
-        },
-        {
           "kind": "bush",
           "x": 217,
           "y": 314
-        },
-        {
-          "kind": "pine",
-          "x": 627,
-          "y": 316
         },
         {
           "kind": "pine",
@@ -1766,33 +1802,8 @@
         },
         {
           "kind": "pine",
-          "x": 657,
-          "y": 336
-        },
-        {
-          "kind": "pine",
-          "x": 460,
-          "y": 339
-        },
-        {
-          "kind": "bush",
-          "x": 448,
-          "y": 376
-        },
-        {
-          "kind": "pine",
           "x": 40,
           "y": 380
-        },
-        {
-          "kind": "pine",
-          "x": 419,
-          "y": 413
-        },
-        {
-          "kind": "pine",
-          "x": 471,
-          "y": 423
         },
         {
           "kind": "lamp",

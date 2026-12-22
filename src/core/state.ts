@@ -3,11 +3,12 @@
  * 파생값(순자산·해금·능력치)은 저장하지 않고 selector로 계산한다.
  * 구조를 바꾸면 SAVE_VERSION을 올리고 저장 마이그레이션과 fixture 테스트를 추가한다(CLAUDE.md 규칙 8).
  */
+import type { TrailRecord } from './explore';
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -229,6 +230,10 @@ export interface GameState {
     /** 슬롯 ID → 도구 ID */
     equipped: Record<string, string>;
   };
+  /** 장비 (M5-03): 도구 ID → 강화 단계 / 벼린 품질(0이면 적지 않는다) */
+  gear: { plus: Record<string, number>; quality: Record<string, number> };
+  /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
+  explore: Record<string, TrailRecord>;
   /** 은행: 자유예금, 정기예금, 대출(M3-08, 없으면 null), 신용 단계(bank.json loan.credit.tiers 번호) */
   bank: {
     deposit: number;
@@ -291,6 +296,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     depots: {},
     visits: {},
     tools: { owned: [...start.tools], equipped },
+    gear: { plus: {}, quality: {} },
+    explore: {},
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },

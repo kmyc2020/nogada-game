@@ -66,41 +66,43 @@ function Shelves({ state, data }: { state: GameState; data: GameData }) {
   const tool = picked ? data.toolById[picked] : undefined;
   return (
     <section class="stack" data-testid="tool-shop">
-      {data.slots.map((slot) => {
-        const tools = shelf(state, data, slot.id);
-        if (tools.length === 0) return null;
-        return (
-          <div key={slot.id} class="shelf" data-testid={`tool-slot-${slot.id}`}>
-            <h3 class="shelf__title">
-              {slot.name} <span class="muted">{usedFor(slot.job, data)}</span>
-            </h3>
-            <Tiles label={slot.name}>
-              {tools.map((x) => {
-                const owned = state.tools.owned.includes(x.id);
-                const equipped = state.tools.equipped[x.slot] === x.id;
-                const open = isUnlocked(state, data, x.unlock);
-                return (
-                  <Tile
-                    key={x.id}
-                    emoji={x.emoji}
-                    name={x.name}
-                    sub={owned ? t.owned : formatKoreanNumber(x.price)}
-                    tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
-                    badge={equipped ? t.equipped : undefined}
-                    locked={!owned && !open ? conditionText(data, x.unlock) : null}
-                    selected={picked === x.id}
-                    onPick={() => setPicked(x.id)}
-                    testId={`tool-${x.id}`}
-                  />
-                );
-              })}
-            </Tiles>
-            {tool?.slot === slot.id && (
-              <ToolPanel tool={tool} state={state} data={data} slotDesc={slot.desc} />
-            )}
-          </div>
-        );
-      })}
+      {data.slots
+        .filter((slot) => !slot.gear)
+        .map((slot) => {
+          const tools = shelf(state, data, slot.id);
+          if (tools.length === 0) return null;
+          return (
+            <div key={slot.id} class="shelf" data-testid={`tool-slot-${slot.id}`}>
+              <h3 class="shelf__title">
+                {slot.name} <span class="muted">{usedFor(slot.job, data)}</span>
+              </h3>
+              <Tiles label={slot.name}>
+                {tools.map((x) => {
+                  const owned = state.tools.owned.includes(x.id);
+                  const equipped = state.tools.equipped[x.slot] === x.id;
+                  const open = isUnlocked(state, data, x.unlock);
+                  return (
+                    <Tile
+                      key={x.id}
+                      emoji={x.emoji}
+                      name={x.name}
+                      sub={owned ? t.owned : formatKoreanNumber(x.price)}
+                      tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
+                      badge={equipped ? t.equipped : undefined}
+                      locked={!owned && !open ? conditionText(data, x.unlock) : null}
+                      selected={picked === x.id}
+                      onPick={() => setPicked(x.id)}
+                      testId={`tool-${x.id}`}
+                    />
+                  );
+                })}
+              </Tiles>
+              {tool?.slot === slot.id && (
+                <ToolPanel tool={tool} state={state} data={data} slotDesc={slot.desc} />
+              )}
+            </div>
+          );
+        })}
     </section>
   );
 }
@@ -179,10 +181,19 @@ function ToolPanel({
 }
 
 /** 소모품(화약·미끼 등) */
-function Supplies({ state, data }: { state: GameState; data: GameData }) {
+export function Supplies({
+  state,
+  data,
+  at,
+}: {
+  state: GameState;
+  data: GameData;
+  /** 대장간에서만 파는 것 */
+  at?: 'smith';
+}) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
-  const supplies = data.supplies.filter((s) => !s.deprecated);
+  const supplies = data.supplies.filter((s) => !s.deprecated && s.at === at);
   const [picked, setPicked] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const sp = supplies.find((s) => s.item === picked);

@@ -13,7 +13,8 @@
       "job.carry",
       "job.haggle",
       "job.farmcare",
-      "job.workshop"
+      "job.workshop",
+      "job.explore"
     ],
     "priceMultipliers": {},
     "travel": [
@@ -35,7 +36,7 @@
     "unlock": {
       "grade": "grade.g4"
     },
-    "jobs": ["job.mining", "job.carry", "job.haggle", "job.workshop"],
+    "jobs": ["job.mining", "job.carry", "job.haggle", "job.workshop", "job.explore"],
     "priceMultipliers": {
       "fish": 1.8,
       "ore": 0.55,

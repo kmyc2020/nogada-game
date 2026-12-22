@@ -4,6 +4,7 @@
  * 저장과 별개이며 내보내기 파일에 들어가지 않는다. 서버로 보내지 않는다.
  */
 import { carryPay, type CarryPlan, type CarryResult } from '../core/jobs/carry';
+import type { ExplorePlan, ExploreResult } from '../core/jobs/explore';
 import type { FishingResult } from '../core/jobs/fishing';
 import { replayHaggle, type HagglePlan, type HaggleResult } from '../core/jobs/haggle';
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
@@ -83,8 +84,20 @@ export interface WorkshopPerf {
   quality: number;
 }
 
+export interface ExplorePerf {
+  kind: 'explore';
+  outcome: ExploreResult['outcome'];
+  /** 출발한 갈림길과 지나온 곳 수 */
+  start: number;
+  places: number;
+  /** 이긴 싸움 수 */
+  fights: number;
+  foods: number;
+  bombs: number;
+}
+
 export type PlayPerf =
-  FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf | WorkshopPerf;
+  FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf | WorkshopPerf | ExplorePerf;
 
 export interface PlayRecord {
   v: number;
@@ -143,6 +156,23 @@ export function miningPerf(plan: MiningPlan, r: MiningResult): MiningPerf {
     rockfall: rockfallAt !== null,
     blastsUsed,
     helmetSaves: helmetSaves.length,
+  };
+}
+
+export function explorePerf(plan: ExplorePlan, r: ExploreResult): ExplorePerf {
+  const count = (bomb: boolean) =>
+    r.used.reduce((n, u) => n + ((u.itemId === plan.bombItem) === bomb ? u.qty : 0), 0);
+  return {
+    kind: 'explore',
+    outcome: r.outcome,
+    start: r.start,
+    places: r.path.length,
+    fights: r.path.filter((choice, i) => {
+      const { kind } = plan.stages[r.start + i]![choice]!;
+      return (kind === 'fight' || kind === 'boss') && r.done[i]!.length > 0;
+    }).length,
+    foods: count(false),
+    bombs: count(true),
   };
 }
 

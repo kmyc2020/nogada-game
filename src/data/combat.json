@@ -19,7 +19,14 @@
     },
     "safeMs": 1000,
     "openMul": 1.6,
-    "guardMul": 0.2
+    "guardMul": 0.2,
+    "bomb": {
+      "damage": 45,
+      "radius": 64,
+      "speed": 300,
+      "stunMs": 900,
+      "emoji": "🧨"
+    }
   },
   "weapons": [
     {
@@ -364,6 +371,331 @@
           {
             "weight": 1,
             "moves": ["move.stomp", "move.stomp", "move.snort"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "foe.rooster",
+      "name": "사나운 장닭",
+      "emoji": "🐓",
+      "level": "쉬움",
+      "desc": "푸드덕 뛰어올라 쪼아 댑니다. 뛰고 나면 숨이 찹니다.",
+      "winText": "장닭이 달걀을 두고 푸드덕 달아났습니다.",
+      "loseText": "장닭에게 쫓겨 산을 내려왔습니다.",
+      "hp": 360,
+      "radius": 18,
+      "speed": 88,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.peck",
+          "kind": "swipe",
+          "name": "쪼기",
+          "windup": 560,
+          "recover": 350,
+          "radius": 48,
+          "damage": 9
+        },
+        {
+          "id": "move.flutter",
+          "kind": "leap",
+          "name": "푸드덕 덮치기",
+          "windup": 620,
+          "recover": 300,
+          "radius": 40,
+          "air": 360,
+          "damage": 11
+        },
+        {
+          "id": "move.flutter_last",
+          "kind": "leap",
+          "name": "또 덮치기",
+          "windup": 520,
+          "recover": 1300,
+          "open": true,
+          "radius": 40,
+          "air": 360,
+          "damage": 11
+        },
+        {
+          "id": "move.crow",
+          "kind": "rest",
+          "name": "꼬끼오",
+          "windup": 0,
+          "recover": 1200,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.flutter", "move.flutter_last"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.peck", "move.peck", "move.crow"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.peck", "move.flutter_last"]
+        }
+      ]
+    },
+    {
+      "id": "foe.fox",
+      "name": "꾀쟁이 여우",
+      "emoji": "🦊",
+      "level": "보통",
+      "desc": "달려들었다 빠지며 나뭇잎을 뿌립니다. 하품할 때가 기회입니다.",
+      "winText": "여우가 혀를 차며 덤불 속으로 사라졌습니다.",
+      "loseText": "여우에게 홀려 산 아래로 돌아왔습니다.",
+      "hp": 440,
+      "radius": 20,
+      "speed": 92,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.dart",
+          "kind": "charge",
+          "name": "달려들기",
+          "windup": 640,
+          "recover": 200,
+          "speed": 360,
+          "bounces": 0,
+          "stun": 450,
+          "damage": 12
+        },
+        {
+          "id": "move.dart_twice",
+          "kind": "charge",
+          "name": "튕겨 달리기",
+          "windup": 720,
+          "recover": 150,
+          "speed": 330,
+          "bounces": 1,
+          "stun": 1400,
+          "damage": 13
+        },
+        {
+          "id": "move.leaves",
+          "kind": "throw",
+          "name": "나뭇잎 뿌리기",
+          "windup": 640,
+          "recover": 400,
+          "count": 5,
+          "spread": 80,
+          "speed": 170,
+          "damage": 9,
+          "emoji": "🍂"
+        },
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 치기",
+          "windup": 560,
+          "recover": 400,
+          "radius": 62,
+          "damage": 11
+        },
+        {
+          "id": "move.yawn",
+          "kind": "rest",
+          "name": "하품",
+          "windup": 0,
+          "recover": 1400,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.dart", "move.tail", "move.yawn"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.leaves", "move.dart_twice"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.leaves", "move.leaves", "move.yawn"]
+        }
+      ]
+    },
+    {
+      "id": "foe.bat",
+      "name": "안개 박쥐",
+      "emoji": "🦇",
+      "level": "보통",
+      "desc": "소리를 사방으로 쏩니다. 소리 사이로 빠져나가 때리세요.",
+      "winText": "박쥐가 안개 속으로 흩어졌습니다.",
+      "loseText": "귀가 먹먹해져 골짜기를 나왔습니다.",
+      "hp": 360,
+      "radius": 17,
+      "speed": 96,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.screech",
+          "kind": "throw",
+          "name": "찢어지는 소리",
+          "windup": 700,
+          "recover": 350,
+          "count": 9,
+          "spread": 360,
+          "speed": 140,
+          "damage": 9,
+          "emoji": "🔔"
+        },
+        {
+          "id": "move.swoop",
+          "kind": "leap",
+          "name": "내리꽂기",
+          "windup": 600,
+          "recover": 650,
+          "open": true,
+          "radius": 42,
+          "air": 300,
+          "damage": 12
+        },
+        {
+          "id": "move.flap",
+          "kind": "swipe",
+          "name": "날개 치기",
+          "windup": 520,
+          "recover": 350,
+          "radius": 54,
+          "damage": 10
+        },
+        {
+          "id": "move.dangle",
+          "kind": "rest",
+          "name": "거꾸로 매달리기",
+          "windup": 0,
+          "recover": 1300,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.screech", "move.swoop"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.flap", "move.screech", "move.dangle"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.swoop", "move.swoop"]
+        }
+      ]
+    },
+    {
+      "id": "foe.toad",
+      "name": "안개 두꺼비",
+      "emoji": "🐸",
+      "level": "어려움",
+      "desc": "높이 뛰어 짓누르고 물방울을 뿜습니다. 크게 뛴 뒤에는 한참 못 움직입니다.",
+      "winText": "두꺼비가 하품을 하고 못 속으로 들어갔습니다. 안개가 걷혔습니다.",
+      "loseText": "두꺼비에게 깔려 납작해져 돌아왔습니다.",
+      "hp": 620,
+      "radius": 28,
+      "speed": 50,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.bigjump",
+          "kind": "leap",
+          "name": "크게 뛰기",
+          "windup": 850,
+          "recover": 1500,
+          "open": true,
+          "radius": 82,
+          "air": 520,
+          "damage": 20
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "폴짝",
+          "windup": 560,
+          "recover": 200,
+          "radius": 58,
+          "air": 340,
+          "damage": 14
+        },
+        {
+          "id": "move.drops",
+          "kind": "throw",
+          "name": "물방울 뿜기",
+          "windup": 700,
+          "recover": 350,
+          "count": 12,
+          "spread": 360,
+          "speed": 135,
+          "damage": 11,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.spit",
+          "kind": "throw",
+          "name": "침 뱉기",
+          "windup": 560,
+          "recover": 350,
+          "count": 3,
+          "spread": 30,
+          "speed": 210,
+          "damage": 12,
+          "emoji": "💦"
+        },
+        {
+          "id": "move.belly",
+          "kind": "swipe",
+          "name": "배치기",
+          "windup": 600,
+          "recover": 450,
+          "radius": 74,
+          "damage": 15
+        },
+        {
+          "id": "move.croak",
+          "kind": "rest",
+          "name": "꾸벅꾸벅",
+          "windup": 0,
+          "recover": 1700,
+          "open": true,
+          "heal": 12
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.spit", "move.bigjump"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.belly", "move.drops", "move.croak"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.hop", "move.bigjump"]
+        }
+      ],
+      "rage": {
+        "below": 0.5,
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.hop", "move.hop", "move.bigjump"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.drops", "move.spit", "move.bigjump"]
+          },
+          {
+            "weight": 1,
+            "moves": ["move.drops", "move.drops", "move.croak"]
           }
         ]
       }

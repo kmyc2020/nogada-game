@@ -1,0 +1,232 @@
+/** 전투·탐험이 함께 쓰는 그림: 글자·막대·땅·주인공과 무기 */
+import { ARENA, type DuelState } from '../../core/duel';
+import type { CombatConfig, CombatWeapon } from '../../data/schema';
+import { drawFigure, HERO, shadow } from '../../gfx/figure';
+import type { StageView } from '../engine/types';
+
+type Ctx = CanvasRenderingContext2D;
+export type Theme = 'wood' | 'mist';
+
+export function textAt(
+  g: Ctx,
+  str: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  outline = true,
+): void {
+  g.font = `800 ${size}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (outline) {
+    g.lineWidth = 4;
+    g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.strokeText(str, x, y);
+  }
+  g.fillStyle = color;
+  g.fillText(str, x, y);
+}
+
+export function disc(g: Ctx, x: number, y: number, r: number, color: string): void {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  g.fill();
+}
+
+export function emojiAt(g: Ctx, emoji: string, x: number, y: number, size: number): void {
+  g.font = `${size}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#000';
+  g.fillText(emoji, x, y);
+}
+
+const LAND: Record<Theme, { out: string; ground: string; grass: string }> = {
+  wood: { out: '#6f9a58', ground: '#a9c882', grass: 'rgba(80,120,60,0.35)' },
+  mist: { out: '#5d7379', ground: '#a3b8b4', grass: 'rgba(60,90,90,0.35)' },
+};
+
+/** 싸움터. 곳곳이 달라 보이게 vary로 풀 자리를 흩는다 */
+export function drawField(g: Ctx, view: StageView, theme: Theme = 'wood', vary = 0): void {
+  const land = LAND[theme];
+  g.fillStyle = land.out;
+  g.fillRect(0, 0, view.width, view.height);
+  g.fillStyle = land.ground;
+  g.beginPath();
+  g.roundRect(
+    ARENA.left - 6,
+    ARENA.top - 6,
+    ARENA.right - ARENA.left + 12,
+    ARENA.bottom - ARENA.top + 12,
+    18,
+  );
+  g.fill();
+  // 풀 무늬
+  g.strokeStyle = land.grass;
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 0; i < 26; i++) {
+    const x = ARENA.left + 14 + ((i * 97 + vary * 53) % (ARENA.right - ARENA.left - 28));
+    const y = ARENA.top + 16 + ((i * 61 + vary * 37) % (ARENA.bottom - ARENA.top - 30));
+    g.moveTo(x - 4, y - 5);
+    g.lineTo(x, y);
+    g.lineTo(x + 4, y - 5);
+  }
+  g.stroke();
+}
+
+/** 위쪽을 막은 바위. gaps의 x 둘레는 비워 길을 낸다 */
+export function drawRim(g: Ctx, gaps: readonly number[] = []): void {
+  for (let i = 0; i < 17; i++) {
+    const x = ARENA.left + (i / 16) * (ARENA.right - ARENA.left);
+    if (gaps.some((gx) => Math.abs(gx - x) < 34)) continue;
+    disc(g, x, ARENA.top - 8, 9 + (i % 3) * 2, '#8d8a7c');
+    disc(g, x - 2, ARENA.top - 11, 5 + (i % 3), '#aba797');
+  }
+}
+
+/** 안개: 천천히 흐르는 흰 띠 */
+export function drawMist(g: Ctx, view: StageView, now: number, thick = 1): void {
+  for (let i = 0; i < 5; i++) {
+    const x = ((i * 137 + now * 0.012 * (1 + (i % 2))) % (view.width + 260)) - 130;
+    const y = ARENA.top + 40 + i * 78;
+    g.fillStyle = `rgba(235,242,244,${0.2 * thick})`;
+    g.beginPath();
+    g.ellipse(x, y, 130, 30, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+}
+
+export function bar(g: Ctx, y: number, title: string, v: number, max: number, color: string): void {
+  const x = 104;
+  const w = 242;
+  g.font = '700 13px system-ui, sans-serif';
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#fff';
+  g.fillText(title, 12, y + 8, 88);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.beginPath();
+  g.roundRect(x, y, w, 16, 8);
+  g.fill();
+  if (v > 0) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, Math.max(10, (w * Math.min(v, max)) / max), 16, 8);
+    g.fill();
+  }
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.font = '700 12px system-ui, sans-serif';
+  g.fillText(`${v} / ${max}`, x + w / 2, y + 8.5);
+}
+
+export interface HeroView {
+  me: Pick<DuelState['me'], 'x' | 'y' | 'dir' | 'moving' | 'swing' | 'dash' | 'safeUntil'>;
+  /** 규칙의 시각(휘두르기·구르기)과 화면의 시각(걸음·깜빡임) */
+  t: number;
+  now: number;
+  cfg: CombatConfig['player'];
+  weapon: CombatWeapon;
+  /** 모으는 정도 0~1, 모으는 중인지 */
+  charge?: number;
+  charging?: boolean;
+  /** 방금 맞음 */
+  hurt?: boolean;
+  /** 쓰러짐 */
+  down?: boolean;
+  /** 만세(제자리에서 폴짝) */
+  cheer?: boolean;
+}
+
+export function drawHero(g: Ctx, v: HeroView): void {
+  const { me, t, now, cfg } = v;
+  const r = cfg.radius;
+  // 맞은 뒤 잠깐 깜빡인다
+  if (t < me.safeUntil && !me.dash && t - me.safeUntil + cfg.safeMs > 0)
+    if (Math.floor(now / 70) % 2 === 0) g.globalAlpha = 0.45;
+  const step = me.moving && !me.dash ? Math.sin(now / 65) : 0;
+  shadow(g, me.x, me.y + r, r);
+  g.save();
+  g.translate(me.x, me.y - (v.cheer ? Math.abs(Math.sin(now / 170)) * 14 : 0));
+  if (me.dash) g.rotate((1 - (me.dash.until - t) / cfg.dash.ms) * Math.PI * 2);
+  if (v.down) g.rotate(Math.PI / 2);
+  drawFigure(g, HERO, {
+    step,
+    look: Math.cos(me.dir),
+    ...(v.hurt && { flash: '#ff8787' }),
+  });
+  g.restore();
+  if (!v.down && !v.cheer) drawWeapon(g, v);
+  g.globalAlpha = 1;
+
+  const charge = v.charge ?? 0;
+  if (charge > 0.12) {
+    g.strokeStyle = charge >= 1 ? '#f59f00' : 'rgba(255,255,255,0.9)';
+    g.lineWidth = charge >= 1 ? 5 : 4;
+    g.beginPath();
+    g.arc(me.x, me.y - 3, r + 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
+    g.stroke();
+  }
+}
+
+function drawWeapon(g: Ctx, v: HeroView): void {
+  const { me, t, cfg, weapon } = v;
+  const swing = me.swing;
+  const strike = swing?.heavy ? weapon.heavy : weapon.light;
+  const thrust = weapon.light.arc < 80;
+  const reach = strike.reach + cfg.radius;
+  let angle = me.dir + (thrust ? 0 : 0.7);
+  let push = 6;
+  if (swing) {
+    // 맞는 순간에 가운데를 지나도록
+    const k = Math.min(1, (t - swing.at) / (strike.hitAt * 2));
+    const half = (Math.min(strike.arc, 330) * Math.PI) / 360;
+    if (thrust) {
+      angle = swing.dir;
+      push = 6 + Math.sin(k * Math.PI) * (reach - 44);
+    } else angle = swing.dir - half + half * 2 * k;
+    const fade = 1 - (t - swing.at) / strike.duration;
+    g.fillStyle = `rgba(255,255,255,${0.55 * Math.max(0, fade)})`;
+    g.beginPath();
+    if (thrust) {
+      const nx = Math.cos(swing.dir);
+      const ny = Math.sin(swing.dir);
+      g.moveTo(me.x - ny * 9, me.y + nx * 9);
+      g.lineTo(me.x + nx * reach, me.y + ny * reach);
+      g.lineTo(me.x + ny * 9, me.y - nx * 9);
+    } else {
+      g.moveTo(me.x, me.y);
+      g.arc(me.x, me.y, reach, swing.dir - half, angle);
+    }
+    g.fill();
+  } else if (v.charging) angle = me.dir + (thrust ? 0 : Math.PI * 0.75);
+  g.save();
+  g.translate(me.x, me.y);
+  g.rotate(angle);
+  if (v.charging && thrust) push = -6;
+  g.lineCap = 'round';
+  if (weapon.id === 'style.spear') {
+    line(g, push - 8, push + 38, 4, '#8a5a2b');
+    line(g, push + 38, push + 48, 6, '#ced4da');
+  } else if (weapon.id === 'style.club') {
+    line(g, push, push + 14, 5, '#8a5a2b');
+    line(g, push + 14, push + 34, 11, '#a06a35');
+  } else {
+    line(g, push, push + 9, 5, '#8a5a2b');
+    line(g, push + 10, push + 36, 5, '#dee2e6');
+  }
+  g.restore();
+}
+
+function line(g: Ctx, a: number, b: number, width: number, color: string): void {
+  g.strokeStyle = color;
+  g.lineWidth = width;
+  g.beginPath();
+  g.moveTo(a, 0);
+  g.lineTo(b, 0);
+  g.stroke();
+}

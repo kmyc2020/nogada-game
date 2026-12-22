@@ -12,6 +12,7 @@ import {
   carrySchema,
   haggleSchema,
   farmcareSchema,
+  exploreSchema,
   workshopSchema,
   type BankConfig,
   type CarryConfig,
@@ -27,6 +28,9 @@ import {
   type HaggleConfig,
   type HaggleStall,
   type FarmcareConfig,
+  type ExploreConfig,
+  type ExploreSite,
+  type GearConfig,
   type WorkshopConfig,
   type WorkersConfig,
   type CombatConfig,
@@ -121,6 +125,8 @@ export interface GameData {
   shop: ShopConfig;
   workers: WorkersConfig;
   combat: CombatConfig;
+  /** 장비 강화·대장장이(M5-03) */
+  gear: GearConfig;
   maps: MapsConfig;
   mapByRegion: Readonly<Record<string, RegionMap>>;
   placeById: Readonly<Record<string, Place>>;
@@ -135,6 +141,7 @@ export interface GameData {
     haggle: HaggleConfig;
     farmcare: FarmcareConfig;
     workshop: WorkshopConfig;
+    explore: ExploreConfig;
   };
   /** 공방 레시피(M3-04) */
   recipeById: Readonly<Record<string, RecipeDef>>;
@@ -148,6 +155,8 @@ export interface GameData {
   errandById: Readonly<Record<string, CarryErrand>>;
   /** 좌판 흥정 자리 */
   stallById: Readonly<Record<string, HaggleStall>>;
+  /** 탐험지(M5-04) */
+  trailById: Readonly<Record<string, ExploreSite>>;
   termProductById: Readonly<Record<string, TermProduct>>;
   customerTypeById: Readonly<Record<string, CustomerType>>;
 }
@@ -171,6 +180,7 @@ const FILE_NAMES = {
   shop: 'shop.json',
   workers: 'workers.json',
   combat: 'combat.json',
+  gear: 'gear.json',
   maps: 'maps.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -178,6 +188,7 @@ const FILE_NAMES = {
   haggle: 'jobs/haggle.json',
   farmcare: 'jobs/farmcare.json',
   workshop: 'jobs/workshop.json',
+  explore: 'jobs/explore.json',
 } as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -263,6 +274,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const shop = parseFile(FILE_SCHEMAS.shop, raw.shop, FILE_NAMES.shop, issues);
   const workers = parseFile(FILE_SCHEMAS.workers, raw.workers, FILE_NAMES.workers, issues);
   const combat = parseFile(FILE_SCHEMAS.combat, raw.combat, FILE_NAMES.combat, issues);
+  const gear = parseFile(FILE_SCHEMAS.gear, raw.gear, FILE_NAMES.gear, issues);
+  const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
@@ -288,6 +301,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !shop ||
     !workers ||
     !combat ||
+    !gear ||
+    !explore ||
     !maps ||
     !fishing ||
     !mining ||
@@ -314,6 +329,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const layerById = indexById(mining.layers, FILE_NAMES.mining, (i) => `layers[${i}].id`, issues);
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
+  const trailById = indexById(explore.sites, FILE_NAMES.explore, (i) => `sites[${i}].id`, issues);
   const recipeById = indexById(
     workshop.recipes,
     FILE_NAMES.workshop,
@@ -407,6 +423,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       unlock: workshop.unlock,
       hours: workshop.round.hours,
     },
+    {
+      id: explore.id,
+      name: explore.name,
+      emoji: explore.emoji,
+      unlock: explore.unlock,
+      toolSlot: explore.toolSlot,
+      hours: explore.round.hours,
+    },
   ];
   const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
 
@@ -422,6 +446,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [haggle.stalls, 'stall', FILE_NAMES.haggle, (i) => `stalls[${i}].id`],
     [farmcare.fields, 'field', FILE_NAMES.farmcare, (i) => `fields[${i}].id`],
     [workshop.recipes, 'recipe', FILE_NAMES.workshop, (i) => `recipes[${i}].id`],
+    [explore.sites, 'trail', FILE_NAMES.explore, (i) => `sites[${i}].id`],
     [bank.term.products, 'term', FILE_NAMES.bank, (i) => `term.products[${i}].id`],
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
@@ -455,6 +480,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...haggle.stalls.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...farmcare.fields.map((x) => [x.id, FILE_NAMES.farmcare] as [string, string]),
     ...workshop.recipes.map((x) => [x.id, FILE_NAMES.workshop] as [string, string]),
+    ...explore.sites.map((x) => [x.id, FILE_NAMES.explore] as [string, string]),
     ...bank.term.products.map((x) => [x.id, FILE_NAMES.bank] as [string, string]),
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
@@ -718,6 +744,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         mining: layerById,
         stall: stallById,
         shop: spotById,
+        trail: trailById,
       };
       const known = sites[type];
       if (known) {
@@ -736,9 +763,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ...mining.layers,
       ...haggle.stalls.filter((st) => !st.shop),
       ...shop.spots,
+      ...explore.sites,
     ])
       if (s.region === map.region && !reachable.has(s.id))
         push(file, `${at}.places`, `이 자리로 가는 장소가 없습니다: ${s.id}`);
+    if (gear.smiths.some((x) => x.region === map.region) && !types.has('smith'))
+      push(file, `${at}.places`, '대장장이 장소가 없습니다');
     for (const site of workers.sites)
       if (site.region === map.region && !map.crews[site.id])
         push(file, `${at}.crews`, `일꾼이 설 자리가 없습니다: ${site.id}`);
@@ -915,7 +945,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   toolsFile.tools.forEach((tool, i) => {
     if (!slotById[tool.slot])
       push(FILE_NAMES.tools, `tools[${i}].slot`, `없는 슬롯입니다: ${tool.slot}`);
-    const tierKey = `${tool.slot}#${tool.tier}`;
+    const tierKey = `${tool.slot}${tool.style ? `(${tool.style})` : ''}#${tool.tier}`;
     if (tierSeen.has(tierKey))
       push(
         FILE_NAMES.tools,
@@ -925,6 +955,84 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     tierSeen.add(tierKey);
     checkCondition(tool.unlock, FILE_NAMES.tools, `tools[${i}].unlock`);
     checkEffects(tool.effects, FILE_NAMES.tools, `tools[${i}].effects`);
+    const isWeapon = tool.slot === explore.toolSlot;
+    if (isWeapon !== (tool.style !== undefined))
+      push(FILE_NAMES.tools, `tools[${i}].style`, '무기에는 종류가 있어야 하고, 무기에만 씁니다');
+    if (tool.style !== undefined && !combat.weapons.some((w) => w.id === tool.style))
+      push(FILE_NAMES.tools, `tools[${i}].style`, `없는 무기 종류입니다: ${tool.style}`);
+    if (tool.made) {
+      if (!slotById[tool.slot]?.gear)
+        push(FILE_NAMES.tools, `tools[${i}].made`, '장비 칸의 도구만 벼릴 수 있습니다');
+      const smith = gear.smiths.find((x) => x.region === tool.made!.region);
+      if (!smith || smith.maxTier < tool.tier)
+        push(FILE_NAMES.tools, `tools[${i}].made.region`, '이 단계를 벼릴 대장장이가 없습니다');
+      tool.made.items.forEach((m, j) =>
+        checkItemRef(m.item, FILE_NAMES.tools, `tools[${i}].made.items[${j}].item`),
+      );
+    }
+  });
+
+  // gear: 장비 칸마다 강화 비율과 단계별 재료, 대장장이 지역
+  const levels = gear.upgrade.moneyRatio.length;
+  for (const slot of toolsFile.slots.filter((x) => x.gear)) {
+    if (gear.upgrade.rate[slot.id] === undefined)
+      push(FILE_NAMES.gear, `upgrade.rate.${slot.id}`, '강화 비율이 없습니다');
+    const materials = gear.upgrade.materials[slot.id] ?? [];
+    const top = Math.max(
+      0,
+      ...toolsFile.tools.filter((x) => x.slot === slot.id).map((x) => x.tier),
+    );
+    if (materials.length < top)
+      push(FILE_NAMES.gear, `upgrade.materials.${slot.id}`, `${top}단계까지 있어야 합니다`);
+    materials.forEach((list, i) =>
+      list.forEach((m, j) => {
+        const path = `upgrade.materials.${slot.id}[${i}][${j}]`;
+        checkItemRef(m.item, FILE_NAMES.gear, `${path}.item`);
+        if (m.qty.length !== levels)
+          push(FILE_NAMES.gear, `${path}.qty`, `강화 단계 수(${levels})만큼 있어야 합니다`);
+      }),
+    );
+  }
+  gear.smiths.forEach((x, i) => {
+    if (!regionById[x.region])
+      push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);
+  });
+
+  // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
+  checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
+  checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
+  explore.foods.forEach((f, i) => checkItemRef(f.item, FILE_NAMES.explore, `foods[${i}].item`));
+  explore.sites.forEach((site, i) => {
+    const at = `sites[${i}]`;
+    const foeRef = (id: string, path: string) => {
+      if (!combat.enemies.some((e) => e.id === id))
+        push(FILE_NAMES.explore, path, `없는 적입니다: ${id}`);
+    };
+    const lootRef = (loot: readonly { item: string; qty: [number, number] }[], path: string) =>
+      loot.forEach((l, j) => {
+        checkItemRef(l.item, FILE_NAMES.explore, `${path}[${j}].item`);
+        if (l.qty[0] > l.qty[1])
+          push(FILE_NAMES.explore, `${path}[${j}].qty`, '구간의 최소가 최대보다 큽니다');
+      });
+    checkCondition(site.unlock, FILE_NAMES.explore, `${at}.unlock`);
+    if (!regionById[site.region]?.jobs.includes(explore.id))
+      push(FILE_NAMES.explore, `${at}.region`, `지역 ${site.region}에서 탐험을 할 수 없습니다`);
+    checkItemRef(site.rare, FILE_NAMES.explore, `${at}.rare`);
+    const rooms = indexById(site.rooms, FILE_NAMES.explore, (j) => `${at}.rooms[${j}].id`, issues);
+    site.rooms.forEach((room, j) => {
+      if (room.kind === 'fight') foeRef(room.foe, `${at}.rooms[${j}].foe`);
+      if (room.kind !== 'rest') lootRef(room.loot, `${at}.rooms[${j}].loot`);
+    });
+    site.stages.forEach((stage, j) => {
+      const refs = [...Object.keys(stage.rooms), ...(stage.always ? [stage.always] : [])];
+      for (const id of refs)
+        if (!rooms[id]) push(FILE_NAMES.explore, `${at}.stages[${j}]`, `없는 방입니다: ${id}`);
+      if (new Set(refs).size < stage.count[1])
+        push(FILE_NAMES.explore, `${at}.stages[${j}].count`, '길 수보다 방 종류가 적습니다');
+    });
+    foeRef(site.boss.foe, `${at}.boss.foe`);
+    lootRef(site.boss.loot, `${at}.boss.loot`);
+    checkEffects(site.reward.effects, FILE_NAMES.explore, `${at}.reward.effects`);
   });
 
   // regions
@@ -1391,7 +1499,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       world,
       weatherById,
       eventById,
-      jobs: { fishing, mining, carry, haggle, farmcare, workshop },
+      jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore },
+      trailById,
       recipeById,
       jobList,
       jobById,
@@ -1413,6 +1522,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       spotById,
       workers,
       combat,
+      gear,
       maps,
       mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
       placeById,

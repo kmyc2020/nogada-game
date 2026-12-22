@@ -1,0 +1,123 @@
+/**
+ * 장비 (PLAN §4.9, M5-03): 무기·갑옷의 벼리기와 강화.
+ *
+ * - 장비도 도구다(tools.json의 `gear` 칸). 1~2단계는 돈만, 3단계부터는 돈과 재료를 가져가 벼린다.
+ * - 벼린 쇠의 품질 평균이 장비 품질이 되고, 품질과 강화만큼 능력치가 비율로 오른다.
+ * - 강화는 늘 성공하고 부서지지 않는다. 난수를 쓰지 않는다.
+ */
+import type { Effect, GameData, ToolDef } from '../data';
+import type { RejectReason } from './events';
+import type { GameState, Lot } from './state';
+
+export const isGear = (data: GameData, tool: ToolDef) => data.slotById[tool.slot]?.gear === true;
+
+export const gearPlus = (state: GameState, toolId: string) => state.gear.plus[toolId] ?? 0;
+export const gearQuality = (state: GameState, toolId: string) => state.gear.quality[toolId] ?? 0;
+export const maxPlus = (data: GameData) => data.gear.upgrade.moneyRatio.length;
+
+/** 강화·품질로 능력치에 더 곱하는 배율 */
+export function gearMul(data: GameData, slotId: string, plus: number, quality: number): number {
+  const rate = data.gear.upgrade.rate[slotId] ?? 0;
+  return (1 + rate * plus) * (1 + data.gear.qualityRate * quality);
+}
+
+/** 이 장비가 주는 효과(강화·품질 포함). 장비가 아니면 도구 효과 그대로 */
+export function toolEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
+  if (!isGear(data, tool)) return [...tool.effects];
+  const mul = gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id));
+  if (mul === 1) return [...tool.effects];
+  const stats = new Set(tool.effects.map((e) => e.stat));
+  return [...tool.effects, ...[...stats].map((stat) => ({ stat, mul }))];
+}
+
+/** 지금 있는 지역의 대장장이가 다룰 수 있는 장비 단계(없으면 0) */
+export function smithTier(state: GameState, data: GameData): number {
+  return data.gear.smiths.find((s) => s.region === state.player.regionId)?.maxTier ?? 0;
+}
+
+export interface Ingredient {
+  itemId: string;
+  qty: number;
+}
+
+export const madeItems = (tool: ToolDef): Ingredient[] =>
+  (tool.made?.items ?? []).map((m) => ({ itemId: m.item, qty: m.qty }));
+
+export interface UpgradeCost {
+  /** 올라갈 단계 */
+  plus: number;
+  money: number;
+  items: Ingredient[];
+}
+
+/** 다음 강화에 드는 것(다 올렸으면 null) */
+export function upgradeCost(data: GameData, tool: ToolDef, plus: number): UpgradeCost | null {
+  const { moneyRatio, materials } = data.gear.upgrade;
+  const ratio = moneyRatio[plus];
+  if (ratio === undefined) return null;
+  const items = (materials[tool.slot]?.[tool.tier - 1] ?? [])
+    .map((m) => ({ itemId: m.item, qty: m.qty[plus] ?? 0 }))
+    .filter((m) => m.qty > 0);
+  return { plus: plus + 1, money: Math.round(tool.price * ratio), items };
+}
+
+const have = (state: GameState, itemId: string) =>
+  state.inventory.reduce((n, l) => n + (l.itemId === itemId ? l.qty : 0), 0);
+
+export const hasIngredients = (state: GameState, items: readonly Ingredient[]) =>
+  items.every((i) => have(state, i.itemId) >= i.qty);
+
+/** 장비를 지금 살(벼릴) 수 없는 사정. 돈과 해금은 따로 본다 */
+export function makeBlock(state: GameState, data: GameData, tool: ToolDef): RejectReason | null {
+  if (!isGear(data, tool)) return null;
+  if (smithTier(state, data) < tool.tier) return 'wrong-region';
+  if (!hasIngredients(state, madeItems(tool))) return 'not-enough-items';
+  return null;
+}
+
+export function upgradeBlock(
+  state: GameState,
+  data: GameData,
+  toolId: string,
+): RejectReason | null {
+  const tool = data.toolById[toolId];
+  if (!tool || !isGear(data, tool)) return 'unknown-tool';
+  if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
+  if (state.jobs.active) return 'job-in-progress';
+  const cost = upgradeCost(data, tool, gearPlus(state, toolId));
+  if (!cost) return 'max-plus';
+  if (smithTier(state, data) < tool.tier) return 'wrong-region';
+  if (!hasIngredients(state, cost.items)) return 'not-enough-items';
+  if (state.player.money < cost.money) return 'not-enough-money';
+  return null;
+}
+
+/** 재료를 쓴다. 품질이 좋은 것부터 넣고, 품질이 있는 재료(벼린 쇠)의 평균 품질을 돌려준다 */
+export function useIngredients(
+  draft: GameState,
+  data: GameData,
+  items: readonly Ingredient[],
+): number {
+  let graded = 0;
+  let sum = 0;
+  for (const { itemId, qty } of items) {
+    const crafted = data.jobs.workshop.recipes.some((r) => r.output.item === itemId);
+    let left = qty;
+    const lots: Lot[] = draft.inventory
+      .filter((l) => l.itemId === itemId)
+      .sort((a, b) => b.quality - a.quality || b.age - a.age);
+    for (const lot of lots) {
+      const take = Math.min(left, lot.qty);
+      lot.qty -= take;
+      left -= take;
+      if (crafted) {
+        graded += take;
+        sum += take * lot.quality;
+      }
+      if (left === 0) break;
+    }
+    if (left > 0) throw new Error(`재료가 모자랍니다: ${itemId}`);
+  }
+  draft.inventory = draft.inventory.filter((l) => l.qty > 0);
+  return graded > 0 ? Math.floor(sum / graded) : 0;
+}

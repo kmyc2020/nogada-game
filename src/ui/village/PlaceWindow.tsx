@@ -6,7 +6,6 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
-import { ArenaWindow } from '../windows/arena';
 import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
 import { FarmWindow } from '../windows/farm';
@@ -21,7 +20,9 @@ import {
 } from '../windows/jobs';
 import { MarketWindow } from '../windows/market';
 import { ShopWindow } from '../windows/shop';
+import { SmithWindow } from '../windows/smith';
 import { ToolsWindow } from '../windows/tools';
+import { TrailWindow } from '../windows/trail';
 import { TravelWindow } from '../windows/travel';
 import { WorkersWindow } from '../windows/workers';
 import { Banner } from './Banner';
@@ -45,7 +46,8 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   carry: CarryWindow,
   farm: FarmWindow,
   mining: MiningWindow,
-  arena: ArenaWindow,
+  smith: SmithWindow,
+  trail: TrailWindow,
   fishing: FishingWindow,
 };
 

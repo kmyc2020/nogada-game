@@ -1,5 +1,7 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
 import type { Condition, Effect, GameData, GradeDef } from '../data';
+import { trailEffects } from './explore';
+import { toolEffects } from './gear';
 import { masteryEffects } from './mastery';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
@@ -25,11 +27,12 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   for (const grade of data.grades) if (grade.order <= order) effects.push(...grade.effects);
   for (const toolId of Object.values(state.tools.equipped)) {
     const tool = data.toolById[toolId];
-    if (tool) effects.push(...tool.effects);
+    if (tool) effects.push(...toolEffects(state, data, tool));
   }
   effects.push(...weatherOn(data, state.meta.seed, state.clock.day).effects);
   effects.push(...reputationTier(state, data).effects);
   effects.push(...masteryEffects(state, data));
+  effects.push(...trailEffects(state, data));
   return effects;
 }
 
@@ -184,6 +187,7 @@ export function unlocksBetween(before: GameState, after: GameState, data: GameDa
       ...Object.values(data.layerById),
       ...Object.values(data.errandById),
       ...Object.values(data.stallById),
+      ...Object.values(data.trailById),
     ]),
     tools: opened(data.tools),
     features: featureUnlocks(data)

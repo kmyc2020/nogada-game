@@ -467,5 +467,101 @@
     "basePrice": 630,
     "volume": 3,
     "tags": ["craft"]
+  },
+  {
+    "id": "ware.steel",
+    "name": "벼린 쇠",
+    "emoji": "🔩",
+    "category": "ware",
+    "basePrice": 142,
+    "volume": 1,
+    "tags": ["craft", "material"],
+    "note": "대장간에서 벼린다. 좋은 장비의 재료"
+  },
+  {
+    "id": "supply.riceball",
+    "name": "주먹밥",
+    "emoji": "🍙",
+    "category": "supply",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["explore", "consumable"],
+    "note": "탐험에서 먹는다"
+  },
+  {
+    "id": "supply.herbtea",
+    "name": "약초차",
+    "emoji": "🍵",
+    "category": "supply",
+    "basePrice": 28,
+    "volume": 1,
+    "tags": ["explore", "consumable"],
+    "note": "탐험에서 먹는다"
+  },
+  {
+    "id": "loot.acorn",
+    "name": "도토리",
+    "emoji": "🌰",
+    "category": "loot",
+    "basePrice": 8,
+    "volume": 1,
+    "tags": ["loot"]
+  },
+  {
+    "id": "loot.egg",
+    "name": "산 달걀",
+    "emoji": "🥚",
+    "category": "loot",
+    "basePrice": 14,
+    "volume": 1,
+    "tags": ["loot"],
+    "note": "탐험에서 먹을 수도 있다"
+  },
+  {
+    "id": "loot.fur",
+    "name": "털뭉치",
+    "emoji": "🧶",
+    "category": "loot",
+    "basePrice": 14,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.spine",
+    "name": "굵은 가시",
+    "emoji": "📌",
+    "category": "loot",
+    "basePrice": 18,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.tusk",
+    "name": "엄니 조각",
+    "emoji": "🦴",
+    "category": "loot",
+    "basePrice": 60,
+    "volume": 1,
+    "tags": ["loot", "material", "rare"],
+    "note": "뒷산 샛길의 희귀 재료"
+  },
+  {
+    "id": "loot.moss",
+    "name": "안개 이끼",
+    "emoji": "🍀",
+    "category": "loot",
+    "basePrice": 26,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.pearl",
+    "name": "안개 구슬",
+    "emoji": "🔮",
+    "category": "loot",
+    "basePrice": 150,
+    "volume": 1,
+    "tags": ["loot", "material", "rare"],
+    "note": "솔재 안개골의 희귀 재료"
   }
 ]

@@ -1729,3 +1729,156 @@ a {
     animation: none !important;
   }
 }
+
+/* ── 대장간·산길(M5-03·04) ─────────────────────────────── */
+.chips--center {
+  justify-content: center;
+}
+
+.anvil {
+  position: relative;
+  height: 84px;
+  margin: 0 auto;
+  width: 160px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 80%, #ffb35c 0%, #8a4a2c 70%);
+  font-size: 2.75rem;
+  overflow: hidden;
+}
+
+.anvil > span {
+  position: absolute;
+  line-height: 1;
+}
+
+.anvil__gear {
+  left: 44px;
+  top: 28px;
+}
+
+.anvil__hammer {
+  left: 88px;
+  top: 6px;
+  transform-origin: 80% 90%;
+}
+
+.anvil__spark {
+  left: 62px;
+  top: 12px;
+  opacity: 0;
+}
+
+.anvil.is-hit .anvil__hammer {
+  animation: anvil-hammer 0.32s ease-in 3;
+}
+
+.anvil.is-hit .anvil__spark {
+  animation: anvil-spark 0.32s ease-in 3;
+}
+
+@keyframes anvil-hammer {
+  60% {
+    transform: rotate(28deg);
+  }
+  80% {
+    transform: rotate(-48deg);
+  }
+}
+
+@keyframes anvil-spark {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  85% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anvil.is-hit > span {
+    animation: none;
+  }
+}
+
+.plus-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.trail-road {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #cfe0ae;
+}
+
+.trail-road__dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed #7f9a55;
+  border-radius: 50%;
+  font-size: 1.125rem;
+}
+
+.trail-road__dot.is-on {
+  border-style: solid;
+  background: #fff6e1;
+}
+
+.trail-road__boss {
+  display: grid;
+  justify-items: center;
+  margin-left: 6px;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.trail-road__boss small {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.pack {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pack__slot {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 58px;
+  padding: 2px;
+  border: 2px dashed #c9a86a;
+  border-radius: 12px;
+  background: #fdf3da;
+  color: var(--color-text);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.pack__slot small {
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.pack__slot.is-on {
+  border-style: solid;
+  border-color: #c96a1e;
+  background: #ffe9c4;
+  cursor: pointer;
+}
+
+.pack__slot--bomb {
+  margin-left: 8px;
+}

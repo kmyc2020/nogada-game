@@ -4,7 +4,8 @@
 import type { GameData, PlaceWindow } from '../data';
 import { ripePlantings } from './farm';
 import { freshnessMultiplier, isSpoiled } from './market';
-import { promotionBlock } from './progression';
+import { trailRecord } from './explore';
+import { isUnlocked, promotionBlock } from './progression';
 import { canDeliver, deliverableQuests } from './quests';
 import { allStocks } from './region';
 import type { GameState } from './state';
@@ -35,7 +36,9 @@ export type TodoKind =
   | 'quest-due'
   | 'loan-due'
   | 'sell'
-  | 'first-job';
+  | 'first-job'
+  | 'weapon'
+  | 'explore';
 
 export interface Todo {
   kind: TodoKind;
@@ -52,7 +55,12 @@ export function todos(state: GameState, data: GameData): Todo[] {
   };
   const day = state.clock.day;
   const sellable = state.inventory
-    .filter((l) => !isSpoiled(data, l.itemId, l.age) && !data.supplyByItem[l.itemId])
+    .filter(
+      (l) =>
+        !isSpoiled(data, l.itemId, l.age) &&
+        !data.supplyByItem[l.itemId] &&
+        data.itemById[l.itemId]?.category !== 'loot',
+    )
     .reduce((n, l) => n + l.qty, 0);
   const spoil = spoilingTomorrow(state, data);
   add('spoil', 'market', spoil);
@@ -70,5 +78,16 @@ export function todos(state: GameState, data: GameData): Todo[] {
   if (spoil === 0) add('sell', 'market', sellable);
   const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
   add('first-job', 'fishing', started ? 0 : 1);
+  // 아직 안 가 본 산길: 무기가 없으면 대장간부터
+  const { sites, toolSlot } = data.jobs.explore;
+  const fresh = sites.some(
+    (s) =>
+      s.region === state.player.regionId &&
+      trailRecord(state, s.id).trips === 0 &&
+      isUnlocked(state, data, s.unlock),
+  );
+  const armed = !!state.tools.equipped[toolSlot];
+  add('weapon', 'smith', fresh && !armed ? 1 : 0);
+  add('explore', 'trail', fresh && armed ? 1 : 0);
   return out;
 }

@@ -26,6 +26,22 @@ export interface DuelSetup {
 
 export interface DuelPlan extends DuelSetup {
   config: CombatConfig;
+  /** 탐험(M5-04)에서 이어 온 내 상태. 있으면 gearId 대신 쓴다 */
+  kit?: DuelKit;
+  /** 적의 체력·피해 배율(탐험지·깊이) */
+  foe?: { hp: number; damage: number };
+}
+
+export interface DuelKit {
+  hp: number;
+  maxHp: number;
+  attackMul: number;
+  /** 가방에 남은 먹을 것(앞에서부터 먹는다) */
+  foods: { emoji: string; heal: number }[];
+  bombs: number;
+  /** 싸움을 시작하는 자리 */
+  x?: number;
+  y?: number;
 }
 
 /** 한 간격의 조작. 방향은 길이 1 이하 */
@@ -38,6 +54,8 @@ export interface DuelInput {
   dash: boolean;
   throw: boolean;
   eat: boolean;
+  /** 화약 던지기 */
+  bomb: boolean;
 }
 
 export const IDLE_INPUT: DuelInput = {
@@ -48,6 +66,7 @@ export const IDLE_INPUT: DuelInput = {
   dash: false,
   throw: false,
   eat: false,
+  bomb: false,
 };
 
 export type DuelEvent =
@@ -62,6 +81,7 @@ export type DuelEvent =
   | { type: 'foeHeal'; amount: number }
   | { type: 'dash' }
   | { type: 'throw' }
+  | { type: 'blast'; x: number; y: number; r: number }
   | { type: 'rage' };
 
 export interface Projectile {
@@ -71,6 +91,8 @@ export interface Projectile {
   vy: number;
   damage: number;
   emoji: string;
+  /** 화약: 터지는 시각과 둘레 */
+  blast?: { at: number; r: number };
 }
 
 export interface DuelState {
@@ -97,7 +119,9 @@ export interface DuelState {
     bufferedAt: number;
     throwReadyAt: number;
     throwBufferedAt: number;
+    /** 남은 먹을 것·화약 수 */
     food: number;
+    bombs: number;
     /** 밀려나는 빠르기(px/초) */
     kx: number;
     ky: number;
@@ -163,7 +187,15 @@ function find<T extends { id: string }>(list: readonly T[], id: string): T {
 
 export const duelEnemy = (p: DuelPlan): CombatEnemy => find(p.config.enemies, p.enemyId);
 export const duelWeapon = (p: DuelPlan): CombatWeapon => find(p.config.weapons, p.weaponId);
-export const duelGear = (p: DuelPlan) => find(p.config.gears, p.gearId);
+export const duelGear = (p: DuelPlan): { hp: number; attackMul: number } =>
+  p.kit ? { hp: p.kit.maxHp, attackMul: p.kit.attackMul } : find(p.config.gears, p.gearId);
+
+/** 다음에 먹을 것(없으면 null) */
+export function nextFood(p: DuelPlan, s: DuelState): { emoji: string; heal: number } | null {
+  if (s.me.food <= 0) return null;
+  if (!p.kit) return p.config.food;
+  return p.kit.foods[p.kit.foods.length - s.me.food] ?? null;
+}
 
 export const foeMove = (p: DuelPlan, s: DuelState): CombatMove =>
   find(duelEnemy(p).moves, s.foe.queue[0]!);
@@ -238,13 +270,14 @@ export function startDuel(p: DuelPlan): DuelState {
   const { hp } = duelGear(p);
   duelWeapon(p);
   const midX = (ARENA.left + ARENA.right) / 2;
+  const foeHp = Math.max(1, Math.round(enemy.hp * (p.foe?.hp ?? 1)));
   const s: DuelState = {
     t: 0,
     outcome: 'playing',
     me: {
-      x: midX,
-      y: ARENA.bottom - 70,
-      hp,
+      x: p.kit?.x ?? midX,
+      y: p.kit?.y ?? ARENA.bottom - 70,
+      hp: p.kit?.hp ?? hp,
       maxHp: hp,
       dir: -Math.PI / 2,
       moving: false,
@@ -256,15 +289,16 @@ export function startDuel(p: DuelPlan): DuelState {
       bufferedAt: -1e9,
       throwReadyAt: 0,
       throwBufferedAt: -1e9,
-      food: p.config.food.count,
+      food: p.kit ? p.kit.foods.length : p.config.food.count,
+      bombs: p.kit?.bombs ?? 0,
       kx: 0,
       ky: 0,
     },
     foe: {
       x: midX,
       y: ARENA.top + 90,
-      hp: enemy.hp,
-      maxHp: enemy.hp,
+      hp: foeHp,
+      maxHp: foeHp,
       dir: Math.PI / 2,
       phase: 'gap',
       from: 0,
@@ -312,7 +346,8 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
 function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY: number): void {
   const me = s.me;
   if (s.t < me.safeUntil || s.outcome !== 'playing') return;
-  me.hp = Math.max(0, me.hp - amount);
+  const hurt = Math.max(1, Math.round(amount * (p.foe?.damage ?? 1)));
+  me.hp = Math.max(0, me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
   me.chargeAt = null;
@@ -320,7 +355,7 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   const a = Math.atan2(me.y - fromY, me.x - fromX);
   me.kx = Math.cos(a) * 260;
   me.ky = Math.sin(a) * 260;
-  s.events.push({ type: 'hurt', x: me.x, y: me.y, amount });
+  s.events.push({ type: 'hurt', x: me.x, y: me.y, amount: hurt });
   if (me.hp <= 0) s.outcome = 'lost';
 }
 
@@ -334,8 +369,9 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   const my = input.moveY * scale;
   me.moving = length > 0.15;
 
-  if (input.eat && me.food > 0 && me.hp < me.maxHp) {
-    const amount = Math.min(p.config.food.heal, me.maxHp - me.hp);
+  const food = nextFood(p, s);
+  if (input.eat && food && me.hp < me.maxHp) {
+    const amount = Math.min(food.heal, me.maxHp - me.hp);
     me.food -= 1;
     me.hp += amount;
     s.events.push({ type: 'eat', amount });
@@ -390,6 +426,24 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
       vy: Math.sin(a) * cfg.throw.speed,
       damage: cfg.throw.damage,
       emoji: cfg.throw.emoji,
+    });
+    s.events.push({ type: 'throw' });
+  }
+
+  // 화약: 지금 적이 있는 곳에 떨어져 터진다
+  if (input.bomb && me.bombs > 0 && !me.dash) {
+    me.bombs -= 1;
+    const { bomb } = cfg;
+    const d = Math.hypot(foe.x - me.x, foe.y - me.y);
+    const a = Math.atan2(foe.y - me.y, foe.x - me.x);
+    s.rocks.push({
+      x: me.x,
+      y: me.y,
+      vx: Math.cos(a) * bomb.speed,
+      vy: Math.sin(a) * bomb.speed,
+      damage: bomb.damage,
+      emoji: bomb.emoji,
+      blast: { at: s.t + (d / bomb.speed) * 1000, r: bomb.radius },
     });
     s.events.push({ type: 'throw' });
   }
@@ -452,6 +506,11 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
   s.rocks = s.rocks.filter((rock) => {
     rock.x += rock.vx * dt;
     rock.y += rock.vy * dt;
+    if (rock.blast) {
+      if (s.t < rock.blast.at) return true;
+      explode(p, s, rock.x, rock.y, rock.damage, rock.blast.r);
+      return false;
+    }
     if (rock.x < ARENA.left || rock.x > ARENA.right || rock.y < ARENA.top || rock.y > ARENA.bottom)
       return false;
     if (Math.hypot(f.x - rock.x, f.y - rock.y) > duelEnemy(p).radius + 5) return true;
@@ -477,6 +536,25 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     }
     return false;
   });
+}
+
+function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number, r: number): void {
+  const f = s.foe;
+  s.events.push({ type: 'blast', x, y, r });
+  if (Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
+  const open = foeIsOpen(p, s);
+  const amount = dealt(p, s, damage, false);
+  f.hp = Math.max(0, f.hp - amount);
+  s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy: true, open });
+  if (f.hp <= 0) {
+    s.outcome = 'won';
+    return;
+  }
+  if (f.phase === 'windup') {
+    s.events.push({ type: 'interrupt', x: f.x, y: f.y });
+    f.queue = [f.queue[0]!];
+    setPhase(s, 'stunned', p.config.player.bomb.stunMs);
+  }
 }
 
 function landStrike(

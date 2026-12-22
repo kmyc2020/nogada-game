@@ -200,6 +200,15 @@ export const toolSchema = z.strictObject({
   slot: contentId,
   /** 같은 슬롯 안에서의 단계(1부터) */
   tier: z.number().int().positive(),
+  /** 무기 종류(combat.json weapons). 무기 칸에만 있다 — M5-03 */
+  style: contentId.optional(),
+  /** 재료를 가져와 벼려야 하는 장비: 벼리는 지역과 재료. 값(price)도 함께 낸다 — M5-03 */
+  made: z
+    .strictObject({
+      region: contentId,
+      items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })).min(1),
+    })
+    .optional(),
   /** 플레이어에게 보이는 설명: 이 도구가 무엇을 얼마나 좋게 하는지(M2-16) */
   desc: z.string().min(1).max(200),
   price: money,
@@ -215,6 +224,8 @@ export const supplySchema = z.strictObject({
   price: z.number().int().positive(),
   /** 이 소모품을 쓰는 노가다 */
   job: contentId,
+  /** 파는 곳. 없으면 도구점, smith면 대장장이 */
+  at: z.enum(['smith']).optional(),
   /** 플레이어에게 보이는 설명: 어떻게 쓰고 무엇이 좋은지(M2-16) */
   desc: z.string().min(1).max(200),
   unlock: conditionSchema,
@@ -230,6 +241,8 @@ export const toolsFileSchema = z.strictObject({
         id: contentId,
         name,
         job: contentId.optional(),
+        /** 장비 칸(무기·갑옷): 도구점이 아니라 대장장이가 팔고 강화한다 — M5-03 */
+        gear: z.boolean().optional(),
         desc: z.string().min(1).max(200),
         note,
       }),
@@ -1190,6 +1203,14 @@ export const combatSchema = z.strictObject({
     dash: z.strictObject({ speed: positive, ms, safeMs: ms, cooldownMs: ms }),
     /** 돌 던지기: 멀리서 조금 아프게. 먹거나 쉬는 적을 맞히면 회복하지 못한다 */
     throw: z.strictObject({ damage: positive, speed: positive, cooldownMs: ms, emoji }),
+    /** 화약: 겨눈 자리에서 터져 둘레를 다치게 하고 준비하던 적을 멈춰 세운다(M5-04) */
+    bomb: z.strictObject({
+      damage: positive,
+      radius: positive,
+      speed: positive,
+      stunMs: ms,
+      emoji,
+    }),
     /** 맞은 뒤 다시 맞지 않는 시간 */
     safeMs: ms,
     /** 빈틈에 때릴 때 피해 배율, 웅크린 적을 때릴 때 배율 */
@@ -1252,6 +1273,123 @@ export type CombatStrike = CombatWeapon['light'];
 export type CombatEnemy = CombatConfig['enemies'][number];
 export type CombatMove = CombatEnemy['moves'][number];
 
+// ── gear.json: 장비 강화와 대장장이 (M5-03, PLAN §4.9) ─────────
+/** 강화 단계마다 드는 재료 수. 0이면 그 단계에는 안 든다 */
+const upgradeMaterial = z.strictObject({
+  item: contentId,
+  qty: z.array(z.number().int().nonnegative()).min(1),
+});
+export const gearSchema = z.strictObject({
+  note,
+  upgrade: z.strictObject({
+    /** 단계마다 드는 돈 ÷ 장비 값 */
+    moneyRatio: z.array(positive).min(1),
+    /** 장비 칸 → 한 단계에 오르는 비율 */
+    rate: z.record(contentId, positive),
+    /** 장비 칸 → 장비 단계(1부터) → 재료 */
+    materials: z.record(contentId, z.array(z.array(upgradeMaterial).min(1)).min(1)),
+  }),
+  /** 벼린 장비의 품질 한 단계에 오르는 비율 */
+  qualityRate: positive,
+  /** 대장장이가 있는 지역과 다룰 수 있는 장비 단계 */
+  smiths: z
+    .array(z.strictObject({ region: contentId, maxTier: z.number().int().positive() }))
+    .min(1),
+});
+export type GearConfig = z.infer<typeof gearSchema>;
+
+// ── jobs/explore.json: 탐험 (M5-04, PLAN §4.9) ───────────────
+const lootRange = z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) });
+const exploreRoomSchema = z.discriminatedUnion('kind', [
+  /** 싸움터: 적 하나를 쫓아내야 나갈 수 있다. hp·damage는 적의 체력·피해 배율 */
+  z.strictObject({
+    id: contentId,
+    kind: z.literal('fight'),
+    foe: contentId,
+    hp: positive,
+    damage: positive,
+    loot: z.array(lootRange).min(1),
+  }),
+  /** 줍는 곳: 덤불·바위를 쳐서 물건을 꺼낸다. 자리마다 loot 하나(비중) */
+  z.strictObject({
+    id: contentId,
+    kind: z.literal('gather'),
+    art: z.enum(['bush', 'rock']),
+    nodes: range(z.number().int().min(1).max(8)),
+    loot: z
+      .array(
+        z.strictObject({
+          item: contentId,
+          weight: positive,
+          qty: range(z.number().int().positive()),
+        }),
+      )
+      .min(1),
+  }),
+  /** 모닥불: 한 번 쉬어 체력을 채운다 */
+  z.strictObject({ id: contentId, kind: z.literal('rest') }),
+]);
+export const exploreSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  toolSlot: contentId,
+  round: z.strictObject({ hours: z.number().int().positive() }),
+  params: z.strictObject({
+    /** 가방에 넣을 수 있는 먹을 것·화약 수 */
+    packFood: z.number().int().positive(),
+    packBombs: z.number().int().nonnegative(),
+    bombItem: contentId,
+    /** 모닥불에서 차는 체력(최대 체력의 비율) */
+    restHeal: ratio,
+    /** 마지막 갈림길에 희귀 재료가 있을 확률과, 늦어도 몇 번째에는 반드시 있는지 */
+    rareChance: ratio,
+    rareBy: z.number().int().positive(),
+  }),
+  /** 탐험에서 먹을 수 있는 것과 차는 체력 */
+  foods: z.array(z.strictObject({ item: contentId, heal: z.number().int().positive() })).min(1),
+  sites: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        theme: z.enum(['wood', 'mist']),
+        region: contentId,
+        unlock: conditionSchema,
+        desc: z.string().min(1).max(120),
+        /** 희귀 재료 */
+        rare: contentId,
+        rooms: z.array(exploreRoomSchema).min(1),
+        /** 갈림길: 길 수, 방 ID → 비중, 늘 있는 방 */
+        stages: z
+          .array(
+            z.strictObject({
+              count: range(z.number().int().min(1).max(3)),
+              rooms: z.record(contentId, positive),
+              always: contentId.optional(),
+            }),
+          )
+          .min(1)
+          .max(5),
+        /** 맨 끝 우두머리. 이길 때마다 희귀 재료 하나와 loot */
+        boss: z.strictObject({
+          foe: contentId,
+          hp: positive,
+          damage: positive,
+          loot: z.array(lootRange),
+        }),
+        /** 우두머리를 처음 쫓아내면 늘 얻는 효과 */
+        reward: z.strictObject({ effects: z.array(effectSchema), text: z.string().min(1).max(80) }),
+      }),
+    )
+    .min(1),
+});
+export type ExploreConfig = z.infer<typeof exploreSchema>;
+export type ExploreSite = ExploreConfig['sites'][number];
+export type ExploreRoom = ExploreSite['rooms'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const point = z.tuple([z.number(), z.number()]);
@@ -1275,7 +1413,8 @@ export const placeWindowSchema = z.strictObject({
     'shop',
     'workers',
     'travel',
-    'arena',
+    'trail',
+    'smith',
   ]),
   site: contentId.optional(),
 });
@@ -1393,6 +1532,7 @@ export interface RawGameData {
   shop: unknown;
   workers: unknown;
   combat: unknown;
+  gear: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1401,6 +1541,7 @@ export interface RawGameData {
     haggle: unknown;
     farmcare: unknown;
     workshop: unknown;
+    explore: unknown;
   };
 }
 
@@ -1421,5 +1562,6 @@ export const FILE_SCHEMAS = {
   shop: shopSchema,
   workers: workersSchema,
   combat: combatSchema,
+  gear: gearSchema,
   maps: mapsSchema,
 } as const;
