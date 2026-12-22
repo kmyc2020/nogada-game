@@ -84,6 +84,15 @@ export const LAND: Record<
     path: '#b9b3a2',
     bush: ['#2f7f86', '#49a3a0'],
   },
+  night: {
+    out: '#26304f',
+    ground: '#7f92b5',
+    patch: 'rgba(70,90,145,0.35)',
+    grass: 'rgba(45,60,105,0.45)',
+    flower: '#f3efc9',
+    path: '#b3b2b8',
+    bush: ['#34507a', '#4a6b93'],
+  },
 };
 
 /** 싸움터. 곳곳이 달라 보이게 vary로 풀 자리를 흩는다 */
@@ -198,10 +207,29 @@ export function drawCave(g: Ctx, view: StageView, now: number): void {
   }
 }
 
-/** 탐험지마다의 공기: 안개, 굴속 어둠 */
+/** 밤 숲: 가장자리가 어둡고 달무리와 반딧불이 떠다닌다 */
+export function drawNight(g: Ctx, view: StageView, now: number): void {
+  const cy = (ARENA.top + ARENA.bottom) / 2;
+  const dark = g.createRadialGradient(view.width / 2, cy, 110, view.width / 2, cy, 310);
+  dark.addColorStop(0, 'rgba(240,236,190,0.12)');
+  dark.addColorStop(0.45, 'rgba(15,20,55,0.08)');
+  dark.addColorStop(1, 'rgba(12,16,48,0.55)');
+  g.fillStyle = dark;
+  g.fillRect(0, ARENA.top - 20, view.width, ARENA.bottom - ARENA.top + 30);
+  for (let i = 0; i < 9; i++) {
+    const x = ARENA.left + 24 + ((i * 83 + Math.sin(now / 1900 + i * 2) * 26) % 290);
+    const y = ARENA.top + 30 + ((i * 127) % 330) + Math.cos(now / 1500 + i) * 14;
+    const glow = 0.35 + 0.35 * Math.sin(now / 420 + i * 1.7);
+    disc(g, x, y, 6, `rgba(235,245,150,${glow * 0.35})`);
+    disc(g, x, y, 2, `rgba(250,255,190,${0.3 + glow})`);
+  }
+}
+
+/** 탐험지마다의 공기: 안개, 굴속 어둠, 달밤 */
 export function drawAir(g: Ctx, view: StageView, theme: Theme | undefined, now: number): void {
   if (theme === 'mist') drawMist(g, view, now);
   if (theme === 'cave') drawCave(g, view, now);
+  if (theme === 'night') drawNight(g, view, now);
 }
 
 export function bar(g: Ctx, y: number, title: string, v: number, max: number, color: string): void {

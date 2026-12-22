@@ -40,8 +40,11 @@ const t = text.trade;
 const tt = text.village.travel;
 
 type P = { state: GameState; data: GameData };
+/** only: 이 길목에서 가는 지역(없으면 모든 길) */
+type Way = P & { only: string | undefined };
 
-export function TravelWindow({ state, data }: WindowProps) {
+export function TravelWindow({ state, data, place }: WindowProps) {
+  const only = place.window.site;
   const [tab, setTab] = useState<'trip' | 'prices' | 'depots'>('trip');
   return (
     <>
@@ -54,24 +57,29 @@ export function TravelWindow({ state, data }: WindowProps) {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'trip' && <Trip key={state.player.regionId} state={state} data={data} />}
-      {tab === 'prices' && <PriceCompare state={state} data={data} />}
+      {tab === 'trip' && <Trip key={state.player.regionId} state={state} data={data} only={only} />}
+      {tab === 'prices' && <PriceCompare state={state} data={data} only={only} />}
       {tab === 'depots' && <Depots state={state} data={data} />}
     </>
   );
 }
 
-/** 여기서 갈 수 있는(열린) 지역 */
-const openRoutes = (state: GameState, data: GameData) =>
+/** 이 길목에서 갈 수 있는(열린) 지역 */
+const openRoutes = (state: GameState, data: GameData, only: string | undefined) =>
   (data.regionById[state.player.regionId]?.travel ?? []).filter((r) => {
     const region = data.regionById[r.to];
-    return region && !region.deprecated && isUnlocked(state, data, region.unlock);
+    return (
+      (!only || r.to === only) &&
+      region &&
+      !region.deprecated &&
+      isUnlocked(state, data, region.unlock)
+    );
   });
 
-function Trip({ state, data }: P) {
+function Trip({ state, data, only }: Way) {
   const { game } = useGameContext();
   const { rejected } = useSay();
-  const routes = openRoutes(state, data);
+  const routes = openRoutes(state, data, only);
   const [chosen, setChosen] = useState<string | null>(null);
   const [load, setLoad] = useState<Record<string, number>>({});
   const [picked, setPicked] = useState<string | null>(null);
@@ -232,14 +240,14 @@ function knownLabel(state: GameState, data: GameData, regionId: string, itemId: 
 }
 
 /** 두 곳 시세 견주기(M4-03): 여기 오늘 값과 그곳에서 마지막으로 본 값(또는 소식지) */
-function PriceCompare({ state, data }: P) {
+function PriceCompare({ state, data, only }: Way) {
   const hereId = state.player.regionId;
   const day = state.clock.day;
   const issued = newsletterDay(data, day);
   const next = data.market.newsletter.interval - (day % data.market.newsletter.interval);
   return (
     <>
-      {openRoutes(state, data).map((r) => {
+      {openRoutes(state, data, only).map((r) => {
         const there = data.regionById[r.to]!;
         const news = new Set(newsletterItems(state, data, there.id));
         const rows = data.items

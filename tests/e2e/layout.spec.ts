@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import maps from '../../src/data/maps.json' with { type: 'json' };
-import { openPanel, setup, visit } from './helpers';
+import { openPanel, setup, standIn, visit } from './helpers';
 
 /** M1 완료 기준 4: 이 해상도들에서 가로 스크롤·잘림이 없어야 한다 */
 const VIEWPORTS = [
@@ -68,6 +68,19 @@ test.describe('반응형 레이아웃', () => {
       expect(world.height).toBeGreaterThanOrEqual(vp.height - 1);
     });
   }
+
+  for (const map of maps.maps.slice(1))
+    test(`${map.region}: 모든 창에서 넘침 없음(360×640)`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.goto('./?test=1');
+      await setup(page, { money: 500_000 });
+      await standIn(page, map.region);
+      await expect.poll(() => overflowReport(page), '마을').toEqual(FITS);
+      for (const place of map.places) {
+        await visit(page, place.id);
+        await expect.poll(() => overflowReport(page), place.id).toEqual(FITS);
+      }
+    });
 });
 
 test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async ({ page }) => {

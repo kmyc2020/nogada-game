@@ -82,9 +82,10 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     case 'bank':
       return data.bank.deposit.unlock;
     case 'travel':
-      return (
-        data.regions.find((r) => r.id !== data.game.start.regionId && !r.deprecated)?.unlock ?? null
-      );
+      // 돌아가는 길은 늘 열려 있다
+      return site && site !== data.game.start.regionId
+        ? (data.regionById[site]?.unlock ?? null)
+        : null;
     default:
       return null;
   }

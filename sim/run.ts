@@ -1643,13 +1643,17 @@ export function rodPaybacks(data: GameData, profile: Profile) {
   const roundsPerDay = data.game.calendar.dayEndHour - data.game.calendar.dayStartHour;
   for (const tool of data.tools.filter((t) => t.slot === slot && t.price > 0)) {
     const state = createInitialState(data, { seed: 'sim.payback', now: 0 });
-    const grade = 'grade' in tool.unlock ? String(tool.unlock.grade) : state.player.gradeId;
-    state.player.gradeId = grade;
-    const gradeOrder = data.gradeById[grade]?.order ?? 1;
-    const zones = data.jobs.fishing.zones.filter((z) => {
-      const g = 'grade' in z.unlock ? (data.gradeById[String(z.unlock.grade)]?.order ?? 1) : 1;
-      return g <= gradeOrder;
-    });
+    // 등급만으로 열리지 않는 낚싯대(먼바다)는 우두머리·마을 사업까지 마친 뒤로 본다
+    const late = !('grade' in tool.unlock);
+    const last = [...data.grades].sort((a, b) => b.order - a.order)[0]!.id;
+    state.player.gradeId = late ? last : String((tool.unlock as { grade: string }).grade);
+    if (late) {
+      for (const site of data.jobs.explore.sites)
+        state.explore[site.id] = { trips: 1, best: 1, dry: 0, wins: 1 };
+      for (const p of data.works.projects)
+        state.works.projects[p.id] = { paid: p.money, items: {}, startedDay: 1 - p.days };
+    }
+    const zones = data.jobs.fishing.zones.filter((z) => isUnlocked(state, data, z.unlock));
     let best = { zone: '', gain: -Infinity };
     for (const zone of zones) {
       let gain = 0;

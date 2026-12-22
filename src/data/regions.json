@@ -23,6 +23,12 @@
         "hours": 4,
         "fare": 60,
         "farePerVolume": 2
+      },
+      {
+        "to": "region.meonmul",
+        "hours": 4,
+        "fare": 150,
+        "farePerVolume": 3
       }
     ],
     "storageRatio": 1,
@@ -57,5 +63,42 @@
     ],
     "storageRatio": 1,
     "specialties": ["herb", "wood"]
+  },
+  {
+    "id": "region.meonmul",
+    "name": "먼물섬",
+    "emoji": "🏝️",
+    "description": "뱃길 너머 외딴섬. 갯바위와 먼바다에 큰 고기가 살고, 밤이면 숲에 달그늘이 진다. 생선은 흔해서 싸고, 뭍에서 온 채소·가공품·연장은 비싸게 팔린다.",
+    "unlock": {
+      "all": [
+        {
+          "grade": "grade.g5"
+        },
+        {
+          "boss": "trail.grotto"
+        }
+      ]
+    },
+    "jobs": ["job.fishing", "job.explore"],
+    "priceMultipliers": {
+      "fish": 0.7,
+      "ore": 1.15,
+      "gem": 1.2,
+      "craft": 1.45,
+      "crop": 1.5,
+      "herb": 1.35,
+      "wood": 1.35,
+      "ware": 1.35
+    },
+    "travel": [
+      {
+        "to": "region.mulbitnaru",
+        "hours": 4,
+        "fare": 150,
+        "farePerVolume": 3
+      }
+    ],
+    "storageRatio": 1,
+    "specialties": []
   }
 ]

@@ -789,6 +789,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         shop: spotById,
         trail: trailById,
       };
+      if (type === 'travel' && site) {
+        if (!regionById[map.region]?.travel.some((r) => r.to === site))
+          push(file, `${path}.window.site`, `이 지역에서 가는 길이 없습니다: ${site}`);
+        return;
+      }
       const known = sites[type];
       if (known) {
         const found = site ? known[site] : undefined;

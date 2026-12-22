@@ -850,7 +850,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   return {
     setView(next) {
-      const moved = next.regionId !== view.regionId;
+      const from = view.regionId;
+      const moved = next.regionId !== from;
       view = next;
       if (moved) {
         def = data.mapByRegion[view.regionId]!;
@@ -860,8 +861,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         talk = null;
         roll = null;
         acts.clear();
-        // 고갯길로 넘어왔으니 이쪽 고갯길 앞에 선다
-        const gate = def.places.find((p) => p.window.type === 'travel');
+        // 고갯길·뱃길로 넘어왔으니 떠나온 곳으로 가는 길목에 선다
+        const gates = def.places.filter((p) => p.window.type === 'travel');
+        const gate = gates.find((p) => p.window.site === from) ?? gates[0];
         me.x = gate ? gate.at[0] : def.spawn[0];
         me.y = gate ? gate.at[1] : def.spawn[1];
         callPet();

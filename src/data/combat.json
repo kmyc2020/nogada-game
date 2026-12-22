@@ -1046,6 +1046,383 @@
           }
         ]
       }
+    },
+    {
+      "id": "foe.hawk",
+      "name": "갯바람 매",
+      "emoji": "🦅",
+      "level": "어려움",
+      "desc": "하늘로 솟았다 내리꽂습니다. 그림자를 보고 비켜서면 한참 땅에 머뭅니다.",
+      "winText": "매가 깃털을 털고 절벽으로 날아갔습니다.",
+      "loseText": "매에게 모자를 빼앗기고 쫓겨났습니다.",
+      "hp": 380,
+      "radius": 19,
+      "speed": 84,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.stoop",
+          "kind": "leap",
+          "name": "내리꽂기",
+          "windup": 760,
+          "recover": 1150,
+          "open": true,
+          "radius": 64,
+          "air": 560,
+          "damage": 15
+        },
+        {
+          "id": "move.swoop",
+          "kind": "leap",
+          "name": "스쳐 날기",
+          "windup": 520,
+          "recover": 220,
+          "radius": 48,
+          "air": 360,
+          "damage": 11
+        },
+        {
+          "id": "move.gust",
+          "kind": "throw",
+          "name": "날갯바람",
+          "windup": 640,
+          "recover": 350,
+          "count": 5,
+          "spread": 60,
+          "speed": 200,
+          "damage": 9,
+          "emoji": "💨"
+        },
+        {
+          "id": "move.beak",
+          "kind": "swipe",
+          "name": "쪼기",
+          "windup": 500,
+          "recover": 380,
+          "radius": 58,
+          "damage": 11
+        },
+        {
+          "id": "move.preen",
+          "kind": "rest",
+          "name": "깃 고르기",
+          "windup": 0,
+          "recover": 1450,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.swoop", "move.stoop"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.gust", "move.swoop", "move.stoop"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.beak", "move.beak", "move.preen"]
+        }
+      ]
+    },
+    {
+      "id": "foe.seasnake",
+      "name": "바위 뱀",
+      "emoji": "🐍",
+      "level": "어려움",
+      "desc": "몸을 말았다가 튕기듯 달려듭니다. 벽에 부딪히면 어질어질해집니다.",
+      "winText": "뱀이 허물만 남기고 바위 틈으로 사라졌습니다.",
+      "loseText": "뱀에게 놀라 숲 밖까지 달아났습니다.",
+      "hp": 430,
+      "radius": 19,
+      "speed": 70,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.strike",
+          "kind": "charge",
+          "name": "튕겨 달려들기",
+          "windup": 620,
+          "recover": 180,
+          "speed": 400,
+          "bounces": 0,
+          "stun": 1300,
+          "damage": 14
+        },
+        {
+          "id": "move.slither",
+          "kind": "charge",
+          "name": "꿈틀 달려들기",
+          "windup": 520,
+          "recover": 180,
+          "speed": 340,
+          "bounces": 1,
+          "stun": 900,
+          "damage": 12
+        },
+        {
+          "id": "move.coil",
+          "kind": "curl",
+          "name": "똬리 틀기",
+          "windup": 380,
+          "recover": 0,
+          "hold": 950,
+          "thorns": 8
+        },
+        {
+          "id": "move.spit",
+          "kind": "throw",
+          "name": "침 뿜기",
+          "windup": 620,
+          "recover": 350,
+          "count": 4,
+          "spread": 46,
+          "speed": 205,
+          "damage": 10,
+          "emoji": "🟢"
+        },
+        {
+          "id": "move.sun",
+          "kind": "rest",
+          "name": "볕 쬐기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.spit", "move.strike"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.coil", "move.slither", "move.sun"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.slither", "move.strike"]
+        }
+      ]
+    },
+    {
+      "id": "foe.deer",
+      "name": "뿔 큰 사슴",
+      "emoji": "🦌",
+      "level": "어려움",
+      "desc": "뿔을 낮추고 벽까지 내달립니다. 벽에 뿔이 걸리면 크게 비틀거립니다.",
+      "winText": "사슴이 뿔 조각을 떨구고 숲으로 돌아갔습니다.",
+      "loseText": "사슴 뿔에 걸려 나무 위에 얹혔습니다.",
+      "hp": 500,
+      "radius": 24,
+      "speed": 66,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.antler",
+          "kind": "charge",
+          "name": "뿔 들이밀기",
+          "windup": 780,
+          "recover": 180,
+          "speed": 430,
+          "bounces": 0,
+          "stun": 1700,
+          "damage": 17
+        },
+        {
+          "id": "move.twice",
+          "kind": "charge",
+          "name": "다시 들이밀기",
+          "windup": 520,
+          "recover": 180,
+          "speed": 400,
+          "bounces": 1,
+          "stun": 1000,
+          "damage": 14
+        },
+        {
+          "id": "move.hoof",
+          "kind": "swipe",
+          "name": "발 구르기",
+          "windup": 620,
+          "recover": 450,
+          "radius": 78,
+          "damage": 13
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "껑충 뛰기",
+          "windup": 560,
+          "recover": 320,
+          "radius": 56,
+          "air": 380,
+          "damage": 12
+        },
+        {
+          "id": "move.graze",
+          "kind": "rest",
+          "name": "풀 뜯기",
+          "windup": 0,
+          "recover": 1600,
+          "open": true,
+          "heal": 10
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.hoof", "move.antler"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.hop", "move.twice", "move.graze"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.hop", "move.antler"]
+        }
+      ]
+    },
+    {
+      "id": "foe.tiger",
+      "name": "달빛 호랑이",
+      "emoji": "🐯",
+      "level": "아주 어려움",
+      "desc": "달빛처럼 소리 없이 뛰어듭니다. 크게 덮친 뒤와 벽에 부딪힌 뒤가 기회입니다.",
+      "winText": "호랑이가 빙그레 웃더니 길을 비켜 주었습니다. 숲에 달빛이 환해졌습니다.",
+      "loseText": "호랑이 등에 업혀 마을 앞까지 실려 왔습니다.",
+      "hp": 760,
+      "radius": 29,
+      "speed": 72,
+      "gapMs": 440,
+      "moves": [
+        {
+          "id": "move.pounce",
+          "kind": "leap",
+          "name": "크게 덮치기",
+          "windup": 820,
+          "recover": 1450,
+          "open": true,
+          "radius": 84,
+          "air": 540,
+          "damage": 23
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "사뿐 뛰기",
+          "windup": 520,
+          "recover": 180,
+          "radius": 56,
+          "air": 320,
+          "damage": 15
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "내달리기",
+          "windup": 700,
+          "recover": 150,
+          "speed": 440,
+          "bounces": 0,
+          "stun": 1600,
+          "damage": 20
+        },
+        {
+          "id": "move.rush_again",
+          "kind": "charge",
+          "name": "되돌아 내달리기",
+          "windup": 520,
+          "recover": 150,
+          "speed": 440,
+          "bounces": 1,
+          "stun": 900,
+          "damage": 18
+        },
+        {
+          "id": "move.claw",
+          "kind": "swipe",
+          "name": "앞발 휘두르기",
+          "windup": 560,
+          "recover": 380,
+          "radius": 84,
+          "damage": 17
+        },
+        {
+          "id": "move.roar",
+          "kind": "throw",
+          "name": "어흥!",
+          "windup": 820,
+          "recover": 400,
+          "count": 14,
+          "spread": 360,
+          "speed": 150,
+          "damage": 12,
+          "emoji": "💨"
+        },
+        {
+          "id": "move.moon",
+          "kind": "throw",
+          "name": "달빛 조각",
+          "windup": 560,
+          "recover": 300,
+          "count": 5,
+          "spread": 56,
+          "speed": 220,
+          "damage": 12,
+          "emoji": "🌙"
+        },
+        {
+          "id": "move.yawn",
+          "kind": "rest",
+          "name": "하품",
+          "windup": 0,
+          "recover": 1600,
+          "open": true,
+          "heal": 14
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.hop", "move.pounce"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.claw", "move.rush"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.moon", "move.hop", "move.pounce"]
+        },
+        {
+          "weight": 1,
+          "moves": ["move.roar", "move.claw", "move.yawn"]
+        }
+      ],
+      "rage": {
+        "below": 0.5,
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.hop", "move.hop", "move.pounce"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.rush_again", "move.rush_again", "move.rush"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.roar", "move.moon", "move.pounce"]
+          },
+          {
+            "weight": 1,
+            "moves": ["move.claw", "move.roar", "move.yawn"]
+          }
+        ]
+      }
     }
   ]
 }

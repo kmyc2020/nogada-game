@@ -130,6 +130,104 @@
           "power": 1
         }
       ]
+    },
+    {
+      "id": "zone.isle_rock",
+      "name": "섬 갯바위",
+      "region": "region.meonmul",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "catches": [
+        {
+          "item": "fish.squid",
+          "weightNear": 28,
+          "weightFar": 20,
+          "power": 3
+        },
+        {
+          "item": "fish.hairtail",
+          "weightNear": 26,
+          "weightFar": 20,
+          "power": 4
+        },
+        {
+          "item": "fish.sea_bass",
+          "weightNear": 14,
+          "weightFar": 14,
+          "power": 4
+        },
+        {
+          "item": "fish.black_porgy",
+          "weightNear": 14,
+          "weightFar": 16,
+          "power": 5
+        },
+        {
+          "item": "fish.red_seabream",
+          "weightNear": 8,
+          "weightFar": 12,
+          "power": 6
+        },
+        {
+          "item": "fish.yellowtail",
+          "weightNear": 4,
+          "weightFar": 10,
+          "power": 6
+        },
+        {
+          "item": "junk.driftwood",
+          "weightNear": 5,
+          "weightFar": 4,
+          "power": 1
+        }
+      ]
+    },
+    {
+      "id": "zone.offshore",
+      "name": "먼바다",
+      "region": "region.meonmul",
+      "unlock": {
+        "project": "project.lighthouse"
+      },
+      "catches": [
+        {
+          "item": "fish.squid",
+          "weightNear": 20,
+          "weightFar": 12,
+          "power": 3
+        },
+        {
+          "item": "fish.hairtail",
+          "weightNear": 20,
+          "weightFar": 16,
+          "power": 4
+        },
+        {
+          "item": "fish.red_seabream",
+          "weightNear": 16,
+          "weightFar": 16,
+          "power": 6
+        },
+        {
+          "item": "fish.yellowtail",
+          "weightNear": 28,
+          "weightFar": 28,
+          "power": 6
+        },
+        {
+          "item": "fish.grouper",
+          "weightNear": 10,
+          "weightFar": 14,
+          "power": 7
+        },
+        {
+          "item": "fish.tuna",
+          "weightNear": 6,
+          "weightFar": 12,
+          "power": 8
+        }
+      ]
     }
   ],
   "baits": [

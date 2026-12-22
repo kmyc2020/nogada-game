@@ -569,6 +569,182 @@
         ],
         "text": "여울이 잔잔해지고 섬으로 가는 물길이 보입니다! 낚시할 때 미끼를 하나 더 던집니다."
       }
+    },
+    {
+      "id": "trail.moonshade",
+      "name": "달그늘 숲",
+      "emoji": "🌙",
+      "theme": "night",
+      "region": "region.meonmul",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "desc": "낮에도 달빛이 드는 섬 안쪽 숲입니다. 매와 뱀과 사슴이 살고, 가장 깊은 곳에는 호랑이가 있답니다.",
+      "rare": "loot.claw",
+      "rooms": [
+        {
+          "id": "room.isle_hawk",
+          "kind": "fight",
+          "foe": "foe.hawk",
+          "hp": 1.3,
+          "damage": 1.53,
+          "loot": [
+            {
+              "item": "loot.plume",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_snake",
+          "kind": "fight",
+          "foe": "foe.seasnake",
+          "hp": 1.25,
+          "damage": 1.53,
+          "loot": [
+            {
+              "item": "loot.skin",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_deer",
+          "kind": "fight",
+          "foe": "foe.deer",
+          "hp": 1.15,
+          "damage": 1.53,
+          "loot": [
+            {
+              "item": "loot.horn",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_crab",
+          "kind": "fight",
+          "foe": "foe.crab",
+          "hp": 1.3,
+          "damage": 1.62,
+          "loot": [
+            {
+              "item": "loot.shell",
+              "qty": [3, 4]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_bush",
+          "kind": "gather",
+          "art": "bush",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "herb.dried_mushroom",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "herb.deodeok",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "loot.plume",
+              "weight": 2,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_rock",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "ore.gold",
+              "weight": 3,
+              "qty": [1, 2]
+            },
+            {
+              "item": "loot.horn",
+              "weight": 1,
+              "qty": [1, 1]
+            },
+            {
+              "item": "loot.skin",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.isle_fire",
+          "kind": "rest"
+        }
+      ],
+      "stages": [
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.isle_hawk": 3,
+            "room.isle_crab": 2,
+            "room.isle_bush": 2
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.isle_snake": 3,
+            "room.isle_hawk": 2,
+            "room.isle_rock": 2,
+            "room.isle_bush": 1
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.isle_deer": 3,
+            "room.isle_snake": 2,
+            "room.isle_rock": 2,
+            "room.isle_fire": 1
+          }
+        },
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.isle_deer": 2,
+            "room.isle_hawk": 2
+          },
+          "always": "room.isle_fire"
+        }
+      ],
+      "boss": {
+        "foe": "foe.tiger",
+        "hp": 2.7,
+        "damage": 1.45,
+        "loot": [
+          {
+            "item": "loot.horn",
+            "qty": [2, 3]
+          },
+          {
+            "item": "loot.skin",
+            "qty": [2, 3]
+          }
+        ]
+      },
+      "reward": {
+        "effects": [
+          {
+            "stat": "storage.capacity",
+            "add": 200
+          }
+        ],
+        "text": "호랑이가 창고를 지켜 주기로 했습니다! 물건을 200칸 더 쌓아 둡니다."
+      }
     }
   ]
 }

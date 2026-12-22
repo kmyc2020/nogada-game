@@ -591,5 +591,97 @@
     "volume": 1,
     "tags": ["loot", "material", "rare"],
     "note": "물길 바위굴의 희귀 재료"
+  },
+  {
+    "id": "fish.squid",
+    "name": "오징어",
+    "emoji": "🦑",
+    "category": "fish",
+    "basePrice": 85,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea", "isle"]
+  },
+  {
+    "id": "fish.hairtail",
+    "name": "갈치",
+    "emoji": "🐟",
+    "color": "#b8c4cc",
+    "category": "fish",
+    "basePrice": 110,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["sea", "isle"]
+  },
+  {
+    "id": "fish.yellowtail",
+    "name": "방어",
+    "emoji": "🐟",
+    "color": "#d8b13a",
+    "category": "fish",
+    "basePrice": 230,
+    "perish": "fresh",
+    "volume": 2,
+    "tags": ["sea", "isle"]
+  },
+  {
+    "id": "fish.grouper",
+    "name": "다금바리",
+    "emoji": "🐠",
+    "color": "#7a4a3a",
+    "category": "fish",
+    "basePrice": 450,
+    "perish": "fresh",
+    "volume": 2,
+    "tags": ["sea", "isle", "rare"]
+  },
+  {
+    "id": "fish.tuna",
+    "name": "다랑어",
+    "emoji": "🐟",
+    "color": "#33508a",
+    "category": "fish",
+    "basePrice": 620,
+    "perish": "fresh",
+    "volume": 3,
+    "tags": ["sea", "isle", "rare"]
+  },
+  {
+    "id": "loot.plume",
+    "name": "매 깃털",
+    "emoji": "🪶",
+    "category": "loot",
+    "basePrice": 34,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.skin",
+    "name": "바다뱀 허물",
+    "emoji": "🎗️",
+    "category": "loot",
+    "basePrice": 38,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.horn",
+    "name": "사슴뿔 조각",
+    "emoji": "🦴",
+    "color": "#a0703a",
+    "category": "loot",
+    "basePrice": 44,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.claw",
+    "name": "달빛 발톱",
+    "emoji": "🌙",
+    "category": "loot",
+    "basePrice": 420,
+    "volume": 1,
+    "tags": ["loot", "material", "rare"],
+    "note": "먼물섬 달그늘 숲의 희귀 재료"
   }
 ]

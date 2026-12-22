@@ -268,3 +268,40 @@ describe('지역 이동 (M4-01)', () => {
     expect(plans[2]!.fare).toBeLessThan(plans[1]!.fare);
   });
 });
+
+describe('먼물섬 (M6-03)', () => {
+  const ISLE = 'region.meonmul';
+  const g5 = (wins: number) =>
+    g4((s) => {
+      s.player.gradeId = 'grade.g5';
+      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins };
+    });
+
+  it('큰상인이 여울 이무기를 이겨야 배를 탄다', () => {
+    expect(tripBlock(g5(0), data, ISLE)).toBe('locked');
+    expect(tripBlock(g5(1), data, ISLE)).toBeNull();
+    // 솔재에서 섬으로 바로 가는 길은 없다
+    const away = g5(1);
+    away.player.regionId = SOL;
+    expect(tripBlock(away, data, ISLE)).toBe('no-route');
+  });
+
+  it('생선은 섬에서 싸고 뭍에서 온 채소·연장은 비싸다', () => {
+    const mul = data.regionById[ISLE]!.priceMultipliers;
+    expect(mul['fish']).toBeLessThan(1);
+    for (const c of ['crop', 'craft', 'ware']) expect(mul[c]).toBeGreaterThan(1);
+  });
+
+  it('먼바다는 등대를 지어야 열리고, 먼바다 낚싯대라야 다랑어를 끌어올린다', () => {
+    const zone = data.zoneById['zone.offshore']!;
+    expect(zone.unlock).toEqual({ project: 'project.lighthouse' });
+    const top = Math.max(...zone.catches.map((c) => c.power));
+    const base = data.statById['fishing.maxPower']!.default;
+    const power = (id: string) => {
+      const e = data.toolById[id]!.effects.find((x) => x.stat === 'fishing.maxPower');
+      return base + (e && 'add' in e ? e.add : 0);
+    };
+    expect(power('tool.rod.carbon')).toBeLessThan(top);
+    expect(power('tool.rod.offshore')).toBeGreaterThanOrEqual(top);
+  });
+});

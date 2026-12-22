@@ -168,6 +168,43 @@
       ]
     },
     {
+      "id": "tool.rod.offshore",
+      "name": "먼바다 낚싯대",
+      "emoji": "🎣",
+      "slot": "slot.rod",
+      "tier": 4,
+      "desc": "다금바리·다랑어 같은 먼바다 큰 고기까지 끌어올립니다. 입질 때 누를 여유가 0.5초 늘고, 75% 빨리 감깁니다.",
+      "price": 45000,
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "stat": "fishing.tensionMax",
+          "mul": 1.7
+        },
+        {
+          "stat": "fishing.maxPower",
+          "add": 5
+        },
+        {
+          "stat": "fishing.reelSpeed",
+          "mul": 1.75
+        },
+        {
+          "stat": "fishing.hookWindowMs",
+          "add": 500
+        }
+      ]
+    },
+    {
       "id": "tool.carrier.jige",
       "name": "지게",
       "emoji": "🪵",
@@ -754,6 +791,42 @@
       }
     },
     {
+      "id": "tool.weapon.sword6",
+      "name": "달빛 칼",
+      "emoji": "🗡️",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 6,
+      "desc": "달빛 발톱을 벼린 칼입니다. 휘두르면 초승달이 남습니다.",
+      "price": 150000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 3.2
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 20
+          },
+          {
+            "item": "loot.horn",
+            "qty": 8
+          },
+          {
+            "item": "loot.claw",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
       "id": "tool.weapon.spear1",
       "name": "대나무 창",
       "emoji": "🔱",
@@ -890,6 +963,42 @@
           },
           {
             "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.spear6",
+      "name": "달빛 창",
+      "emoji": "🔱",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 6,
+      "desc": "달빛 발톱을 끝에 단 창입니다. 밤에도 길을 비춥니다.",
+      "price": 150000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 3.2
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 20
+          },
+          {
+            "item": "loot.horn",
+            "qty": 8
+          },
+          {
+            "item": "loot.claw",
             "qty": 3
           }
         ]
@@ -1038,6 +1147,42 @@
       }
     },
     {
+      "id": "tool.weapon.club6",
+      "name": "달빛 방망이",
+      "emoji": "🏏",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 6,
+      "desc": "달빛 발톱을 박은 방망이입니다. 호랑이도 한 걸음 물러섭니다.",
+      "price": 150000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 3.2
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 20
+          },
+          {
+            "item": "loot.horn",
+            "qty": 8
+          },
+          {
+            "item": "loot.claw",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
       "id": "tool.armor.vest1",
       "name": "누비옷",
       "emoji": "🧥",
@@ -1173,6 +1318,45 @@
           },
           {
             "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.armor.vest6",
+      "name": "달빛 갑옷",
+      "emoji": "🛡️",
+      "slot": "slot.armor",
+      "tier": 6,
+      "desc": "바다뱀 허물과 매 깃털로 엮은 가볍고 질긴 갑옷입니다.",
+      "price": 150000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": 110
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 16
+          },
+          {
+            "item": "loot.skin",
+            "qty": 8
+          },
+          {
+            "item": "loot.plume",
+            "qty": 8
+          },
+          {
+            "item": "loot.claw",
             "qty": 3
           }
         ]

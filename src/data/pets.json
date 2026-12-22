@@ -186,6 +186,36 @@
         "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
         "desc": "밭에서 거둘 때 조금 더 거둡니다."
       }
+    },
+    {
+      "id": "pet.cat",
+      "name": "섬 고양이",
+      "emoji": "🐱",
+      "sound": "야옹!",
+      "meet": {
+        "site": "trail.moonshade",
+        "fork": 1,
+        "gifts": 3
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": ["craft.dried_goby", "craft.dried_mackerel", "craft.dried_rockfish"]
+      },
+      "desc": "부르면 못 들은 척하지만 생선을 꺼내면 어느새 옆에 있습니다.",
+      "trick": {
+        "kind": "swirl",
+        "name": "알짱거리기",
+        "desc": "적의 발치를 맴돌아 공격 준비를 느리게 합니다.",
+        "cooldownMs": [13000, 12500, 12000, 11500, 11000],
+        "ms": [4500, 5000, 5500, 6000, 6500],
+        "power": [0.45, 0.55, 0.65, 0.75, 0.85]
+      },
+      "help": {
+        "kind": "pay",
+        "jobs": ["job.haggle"],
+        "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
+        "desc": "좌판에서 손님을 불러 모아 흥정한 돈을 더 받습니다."
+      }
     }
   ]
 }

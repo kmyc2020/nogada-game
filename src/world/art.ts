@@ -748,6 +748,9 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'ferry':
+      drawFerry(g, a, now);
+      break;
     case 'yard':
       drawYard(g, a, look, seasonId, now);
       break;
@@ -789,6 +792,54 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       break;
     }
   }
+}
+
+/** 사람을 태우는 돛배: 물결에 조금씩 흔들린다 */
+function drawFerry(g: Ctx, a: Rect, now: number) {
+  const s = a.w / 120;
+  g.save();
+  g.translate(a.x + a.w / 2, a.y + a.h - 18 + Math.sin(now / 850 + a.x) * 2.5);
+  g.rotate(Math.sin(now / 1200 + a.y) * 0.025);
+  g.scale(s, s);
+  g.strokeStyle = 'rgba(255,255,255,0.6)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.ellipse(0, 14, 60, 8, 0, 0.1, Math.PI - 0.1);
+  g.stroke();
+  g.fillStyle = '#8a5a34';
+  g.beginPath();
+  g.moveTo(-58, -14);
+  g.quadraticCurveTo(0, -4, 58, -18);
+  g.quadraticCurveTo(46, 15, 26, 15);
+  g.lineTo(-30, 15);
+  g.quadraticCurveTo(-48, 13, -58, -14);
+  g.fill();
+  g.strokeStyle = '#c89560';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(-58, -14);
+  g.quadraticCurveTo(0, -4, 58, -18);
+  g.stroke();
+  box(g, -3, -78, 5, 70, 1, '#6d5135');
+  // 네모돛: 바람에 조금 부푼다
+  const puff = 5 + Math.sin(now / 1100) * 3;
+  g.fillStyle = '#f6ecd2';
+  g.beginPath();
+  g.moveTo(-28, -74);
+  g.lineTo(28, -74);
+  g.quadraticCurveTo(30 + puff, -50, 24, -28);
+  g.lineTo(-24, -28);
+  g.quadraticCurveTo(-30 + puff, -50, -28, -74);
+  g.fill();
+  g.strokeStyle = '#c94f4f';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(-26 + puff / 2, -58);
+  g.lineTo(28 + puff / 2, -58);
+  g.moveTo(-25 + puff / 2, -44);
+  g.lineTo(27 + puff / 2, -44);
+  g.stroke();
+  g.restore();
 }
 
 /** 동료 마당: 울타리 안 풀밭. 단계가 오르면 집과 놀이 기구가 생긴다 */

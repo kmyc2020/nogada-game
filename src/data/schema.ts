@@ -1363,7 +1363,7 @@ export const exploreSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
-        theme: z.enum(['wood', 'mist', 'cave']),
+        theme: z.enum(['wood', 'mist', 'cave', 'night']),
         region: contentId,
         unlock: conditionSchema,
         desc: z.string().min(1).max(120),
@@ -1538,7 +1538,7 @@ export type ProjectDef = WorksConfig['projects'][number];
 const point = z.tuple([z.number(), z.number()]);
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
 
-/** 장소에서 여는 창. site는 노가다 자리·가게 자리 ID */
+/** 장소에서 여는 창. site는 노가다 자리·가게 자리 ID(travel은 가는 지역) */
 export const placeWindowSchema = z.strictObject({
   type: z.enum([
     'home',
@@ -1589,6 +1589,7 @@ export const placeSchema = z.strictObject({
       'farm',
       'spot',
       'lighthouse',
+      'ferry',
       'lot',
     ]),
     ...rect,

@@ -58,6 +58,21 @@ export async function setup(page: Page, patch: Setup) {
   }, patch);
 }
 
+/** 섬 뱃길을 열고(우두머리를 이긴 것으로) 그 지역에 서 있게 한다 */
+export async function standIn(page: Page, regionId: string, gradeId = 'grade.g5') {
+  await page.evaluate(
+    ([region, grade]) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.player.gradeId = grade!;
+      s.player.regionId = region!;
+      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1 };
+      api.replaceState(s);
+    },
+    [regionId, gradeId],
+  );
+}
+
 /** 정산 리포트를 보지 않고 날을 넘긴다(준비용) */
 export const skipDays = (page: Page, days: number) =>
   page.evaluate((n) => {
@@ -113,8 +128,11 @@ export async function fishWithInjectedResult(
 
 /** 집에서 잠자리에 든다(남은 시간이 있으면 확인) → 정산 리포트가 뜬 채로 둔다 */
 export async function goToBed(page: Page) {
-  const inSoljae = (await gameState(page)).player.regionId === 'region.soljae';
-  await visit(page, inSoljae ? 'place.sol_inn' : 'place.home');
+  const inns: Record<string, string> = {
+    'region.soljae': 'place.sol_inn',
+    'region.meonmul': 'place.isl_inn',
+  };
+  await visit(page, inns[(await gameState(page)).player.regionId] ?? 'place.home');
   await page.getByTestId('sleep').click();
   const confirm = page.getByTestId('sleep-confirm');
   const report = page.getByTestId('day-report');
