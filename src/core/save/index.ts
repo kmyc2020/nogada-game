@@ -97,6 +97,14 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   }
   for (const lot of state.inventory)
     if (!data.itemById[lot.itemId]) problems.push(`물건 ${lot.itemId}`);
+  for (const [regionId, lots] of Object.entries(state.depots)) {
+    if (!data.regionById[regionId]) problems.push(`창고 지역 ${regionId}`);
+    if (regionId === state.player.regionId) problems.push(`지금 지역 창고 중복 ${regionId}`);
+    for (const lot of lots) if (!data.itemById[lot.itemId]) problems.push(`물건 ${lot.itemId}`);
+  }
+  for (const regionId of Object.keys(state.visits)) {
+    if (!data.regionById[regionId]) problems.push(`방문 지역 ${regionId}`);
+  }
   for (const [regionId, cells] of Object.entries(state.market)) {
     if (!data.regionById[regionId]) problems.push(`시세 지역 ${regionId}`);
     for (const itemId of Object.keys(cells)) {

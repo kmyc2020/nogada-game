@@ -52,7 +52,10 @@ export type RejectReason =
   | 'clerk-hired'
   | 'no-clerk'
   | 'loan-cap'
-  | 'no-loan';
+  | 'no-loan'
+  | 'no-route'
+  | 'cargo-limit'
+  | 'depot-full';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -66,6 +69,15 @@ export type GameEvent =
       fee: number;
       /** 이번 승급으로 새로 열린 것 */
       unlocks: Unlocks;
+    }
+  | {
+      type: 'travel/arrived';
+      from: string;
+      to: string;
+      hours: number;
+      fare: number;
+      /** 싣고 온 물건 수 */
+      units: number;
     }
   | { type: 'day/settled'; report: DayReport }
   | { type: 'farm/sown'; cropId: string; plots: number; cost: number }

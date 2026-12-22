@@ -147,9 +147,14 @@ export const regionSchema = z.strictObject({
     z.strictObject({
       to: contentId,
       hours: z.number().int().positive(),
+      /** 빈손으로 가도 내는 운임(냥) */
       fare: money,
+      /** 실은 부피 1마다 더 내는 운임(냥, 소수 가능) */
+      farePerVolume: z.number().nonnegative(),
     }),
   ),
+  /** 이 지역 창고 용량 = 창고 칸 능력치 × 이 비율 */
+  storageRatio: positive,
   deprecated: z.boolean().optional(),
   note,
 });
@@ -354,6 +359,8 @@ export type TermProduct = BankConfig['term']['products'][number];
 // ── quests.json: 의뢰 게시판 (M2-08) ──────────────────────
 export const questsSchema = z.strictObject({
   unlock: conditionSchema,
+  /** 게시판이 있는 지역. 여기서만 맡고 납품한다. 보수는 이 지역 기준가로 정한다 */
+  region: contentId,
   /** 하루에 게시판에 붙는 의뢰 수 [최소, 최대] */
   perDay: range(z.number().int().nonnegative()),
   /** 동시에 맡을 수 있는 의뢰 수 */
@@ -412,6 +419,8 @@ export type ReputationTier = ReputationConfig['tiers'][number];
 // ── farm.json: 밭과 작물 (M3-02) ───────────────────────────
 export const farmSchema = z.strictObject({
   unlock: conditionSchema,
+  /** 밭이 있는 지역. 여기서만 심고 거둔다 */
+  region: contentId,
   /** 밭 한 칸의 하루 밭세(냥). 심을 때 자라는 날 수만큼 한꺼번에 낸다 */
   rentPerPlotDay: money,
   /** 심기·거두기에 드는 게임 시간 */

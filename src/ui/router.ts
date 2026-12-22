@@ -7,8 +7,8 @@ import { useEffect, useState } from 'preact/hooks';
 /** 주 메뉴에 보이는 화면 */
 export const NAV_ROUTES = ['work', 'market', 'assets', 'town', 'more'] as const;
 export type NavRoute = (typeof NAV_ROUTES)[number];
-/** 메뉴에는 없고 주소로만 여는 화면(lab: 입력 연습) */
-export const ROUTES = [...NAV_ROUTES, 'lab'] as const;
+/** 메뉴에는 없고 주소로만 여는 화면(trade: 보따리 장사, lab: 입력 연습) */
+export const ROUTES = [...NAV_ROUTES, 'trade', 'lab'] as const;
 export type Route = (typeof ROUTES)[number];
 export const DEFAULT_ROUTE: Route = 'work';
 

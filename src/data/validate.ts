@@ -555,6 +555,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
 
   // quests: 의뢰 틀의 의뢰인·물건, 보수는 기준가보다 높게, 평판 범위
   checkCondition(quests.unlock, FILE_NAMES.quests, 'unlock');
+  if (!regionById[quests.region])
+    push(FILE_NAMES.quests, 'region', `없는 지역입니다: ${quests.region}`);
 
   // reputation: 범위는 0을 포함, 단계는 min 오름차순이고 첫 단계가 범위의 맨 아래
   indexById(reputation.tiers, FILE_NAMES.reputation, (i) => `tiers[${i}].id`, issues);
@@ -582,6 +584,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   // farm: 작물 물건·계절, 수확량 범위, 품질 단계 수, 열림 조건
   const cropById = indexById(farm.crops, FILE_NAMES.farm, (i) => `crops[${i}].id`, issues);
   checkCondition(farm.unlock, FILE_NAMES.farm, 'unlock');
+  if (!regionById[farm.region]) push(FILE_NAMES.farm, 'region', `없는 지역입니다: ${farm.region}`);
   farm.crops.forEach((crop, i) => {
     const path = `crops[${i}]`;
     if (!itemById[crop.item])
@@ -797,6 +800,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, `없는 지역입니다: ${t.to}`);
       if (t.to === region.id)
         push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, '자기 자신으로는 이동할 수 없습니다');
+      if (regionById[t.to] && !regionById[t.to]!.travel.some((back) => back.to === region.id))
+        push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, '돌아오는 길이 없습니다');
     });
   });
 

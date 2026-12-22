@@ -107,6 +107,14 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     reputation: finite,
   }),
   inventory: z.array(lotSchema),
+  depots: z.record(z.string(), z.array(lotSchema)),
+  visits: z.record(
+    z.string(),
+    z.strictObject({
+      day: z.number().int().positive(),
+      prices: z.record(z.string(), nonNeg),
+    }),
+  ),
   tools: z.strictObject({
     owned: z.array(z.string()),
     equipped: z.record(z.string(), z.string()),

@@ -64,6 +64,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         ? { ...(s.lastReport as object), loanInterest: 0, loanOverdue: false }
         : s.lastReport,
   }),
+  // 7 → 8 (M4-01 지역): 다른 지역 창고와 마지막 방문 시세
+  7: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 8 },
+    depots: {},
+    visits: {},
+  }),
 };
 
 export class MigrationError extends Error {

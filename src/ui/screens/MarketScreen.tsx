@@ -19,6 +19,7 @@ import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { NewsList, SeasonLine } from '../components/WorldNews';
 import { ScreenFrame } from './Screens';
+import { TradeLink } from './TradeScreen';
 
 const t = text.market;
 
@@ -108,6 +109,8 @@ export function MarketScreen() {
           setOpenKey(null);
         }}
       />
+
+      <TradeLink state={state} data={data} />
 
       <PriceBoard state={state} data={data} />
     </ScreenFrame>

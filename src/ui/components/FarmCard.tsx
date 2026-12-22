@@ -50,7 +50,7 @@ export function FarmCard({
       groups.set(key, g);
     }
     return {
-      open: isFarmUnlocked(s, d),
+      open: isFarmUnlocked(s, d) && s.player.regionId === d.farm.region,
       day,
       total: farmPlots(s, d),
       used: s.farm.plantings.length,

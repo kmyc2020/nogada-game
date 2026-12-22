@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { planTrip, travel, tripBlock } from './region';
 import { produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
@@ -160,6 +161,24 @@ const handlers: HandlerTable = {
       unlocks: unlocksBetween(before, after, data),
     });
   },
+  'travel/go': (draft, { to, cargo = [] }, ctx) => {
+    const { data, before } = ctx;
+    const block = tripBlock(before, data, to, cargo);
+    if (block) return ctx.reject(block);
+    const plan = planTrip(before, data, to, cargo)!;
+    if (!travel(draft, data, plan, cargo)) return ctx.reject('not-enough-items');
+    const units = cargo.reduce((n, c) => n + c.qty, 0);
+    draft.stats['spent.travel'] = (draft.stats['spent.travel'] ?? 0) + plan.fare;
+    draft.stats['travel.trips'] = (draft.stats['travel.trips'] ?? 0) + 1;
+    ctx.emit({
+      type: 'travel/arrived',
+      from: before.player.regionId,
+      to,
+      hours: plan.hours,
+      fare: plan.fare,
+      units,
+    });
+  },
   'day/sleep': (draft, _action, ctx) => {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
@@ -263,6 +282,7 @@ const handlers: HandlerTable = {
   'quest/accept': (draft, { key }, ctx) => {
     const { data, before } = ctx;
     if (!isQuestBoardUnlocked(before, data)) return ctx.reject('locked');
+    if (draft.player.regionId !== data.quests.region) return ctx.reject('wrong-region');
     const offer = questBoard(before, data).find((o) => o.key === key);
     if (!offer) return ctx.reject('unknown-quest');
     if (draft.quests.taken.includes(key)) return ctx.reject('quest-taken');
@@ -294,6 +314,7 @@ const handlers: HandlerTable = {
     if (!quest) return ctx.reject('unknown-quest');
     // 판 계획(흥정 진열·지불 의사)이 재고·평판으로 정해지므로 판 도중에는 납품하지 않는다
     if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (draft.player.regionId !== data.quests.region) return ctx.reject('wrong-region');
     const { itemId, qty, reward, templateId } = quest;
     const removed = removeFromInventory(
       draft.inventory,
@@ -412,6 +433,7 @@ const handlers: HandlerTable = {
   'farm/sow': (draft, { cropId, plots }, ctx) => {
     const { data, before } = ctx;
     if (!isFarmUnlocked(before, data)) return ctx.reject('locked');
+    if (draft.player.regionId !== data.farm.region) return ctx.reject('wrong-region');
     const crop = data.cropById[cropId];
     if (!crop || crop.deprecated) return ctx.reject('unknown-crop');
     if (!Number.isInteger(plots) || plots <= 0) return ctx.reject('invalid-amount');
@@ -438,6 +460,7 @@ const handlers: HandlerTable = {
   'farm/harvest': (draft, _action, ctx) => {
     const { data, before } = ctx;
     if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (draft.player.regionId !== data.farm.region) return ctx.reject('wrong-region');
     const ripe = ripePlantings(before, data);
     if (ripe.length === 0) return ctx.reject('nothing-to-harvest');
     if (!canSpendHours(draft, data, data.farm.harvestHours)) return ctx.reject('not-enough-time');

@@ -1,14 +1,27 @@
 /** 상태에서 계산하는 파생값. 저장하지 않는다 */
 import type { GameData } from '../data';
 import { freshnessMultiplier, qualityMultiplier, referencePrice } from './market';
-import type { GameState } from './state';
+import type { GameState, Lot } from './state';
 
-/** 재고 평가액(냥, 내림): 현재 지역 시세 × 신선도 × 품질 × 평가 비율 */
+/** 재고 평가액(냥, 내림): 물건이 있는 지역의 시세 × 신선도 × 품질 × 평가 비율. 모든 지역 창고의 합 */
 export function inventoryValue(state: GameState, data: GameData): number {
+  let total = stockValue(state, data, state.player.regionId, state.inventory);
+  for (const [regionId, lots] of Object.entries(state.depots))
+    total += stockValue(state, data, regionId, lots);
+  return total;
+}
+
+/** 한 지역 창고의 평가액(냥, 내림) */
+export function stockValue(
+  state: GameState,
+  data: GameData,
+  regionId: string,
+  lots: readonly Lot[],
+): number {
   const ratio = data.game.netWorth.inventoryRatio;
   let total = 0;
-  for (const lot of state.inventory) {
-    const price = referencePrice(state, data, state.player.regionId, lot.itemId);
+  for (const lot of lots) {
+    const price = referencePrice(state, data, regionId, lot.itemId);
     total +=
       price *
       freshnessMultiplier(data, lot.itemId, lot.age) *
@@ -40,7 +53,7 @@ export function netWorth(state: GameState, data: GameData): number {
   );
 }
 
-/** 물건별 보유 수량 합계 */
+/** 지금 있는 지역의 물건별 보유 수량 합계 */
 export function itemCount(state: GameState, itemId: string): number {
   let n = 0;
   for (const lot of state.inventory) if (lot.itemId === itemId) n += lot.qty;

@@ -10,6 +10,7 @@ import { MarketScreen } from '../screens/MarketScreen';
 import { AssetsScreen } from '../screens/AssetsScreen';
 import { MoreScreen } from '../screens/Screens';
 import { TownScreen } from '../screens/TownScreen';
+import { TradeScreen } from '../screens/TradeScreen';
 import { WorkScreen } from '../screens/WorkScreen';
 import { text } from '../text.ko';
 import { NavMenu } from './NavMenu';
@@ -22,6 +23,7 @@ const SCREENS: Record<Route, () => preact.JSX.Element> = {
   assets: AssetsScreen,
   town: TownScreen,
   more: MoreScreen,
+  trade: TradeScreen,
   lab: LabScreen,
 };
 

@@ -23,6 +23,11 @@ export function StatusBar() {
       left: hoursLeftOf(s, data),
       money: s.player.money,
       grade: currentGrade(s, data).name,
+      // 처음 지역을 떠나 있을 때만 보인다
+      away:
+        s.player.regionId === data.game.start.regionId
+          ? null
+          : `${data.regionById[s.player.regionId]?.emoji ?? ''} ${data.regionById[s.player.regionId]?.name ?? ''}`,
     };
   }, shallowEqual);
   return (
@@ -30,6 +35,11 @@ export function StatusBar() {
       <div class="statusbar__group">
         <strong data-testid="status-day">{text.status.day(v.day)}</strong>
         <span>{v.season}</span>
+        {v.away && (
+          <span class="badge" aria-label={text.status.region} data-testid="status-region">
+            {v.away}
+          </span>
+        )}
         <span aria-label={text.status.weather} data-testid="status-weather">
           {v.weather}
         </span>

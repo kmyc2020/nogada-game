@@ -111,7 +111,8 @@
 | `unlock` | 해금 조건 |
 | `jobs[]` | 이 지역에서 할 수 있는 노가다 ID |
 | `priceMultipliers` | 시장 분류별 지역 시세 배율 `{ "fish": 0.9 }` (없는 분류는 1) |
-| `travel[]` | `{ to, hours, fare }` 다른 지역으로 이동하는 데 드는 시간·운임 |
+| `travel[]` | `{ to, hours, fare, farePerVolume }` 다른 지역으로 이동하는 데 드는 시간·기본 운임·실은 부피 1마다 더 내는 운임. 돌아오는 길이 반드시 있어야 한다. 시간·운임·적재량은 능력치 `travel.hoursCut`·`travel.fareMul`·`cargo.capacity`가 바꾼다 |
+| `storageRatio` | 이 지역 창고 용량 = 창고 칸 능력치 × 이 비율(재고는 지역마다 따로 보관) |
 
 ### `grades.json` — 등급
 
@@ -350,6 +351,7 @@
 | `clients[]` | 의뢰인: `id`(`client.` 접두어), `name`, `emoji` |
 | `templates[]` | 의뢰 틀: `id`(`quest.` 접두어), `client`, `item`, `unlock`, `weight`, `qty`(수량 구간), `days`(기한 구간, 맡은 날이 1일째), `rewardMul`(보수 배율 구간, 1보다 커야 함) |
 
+- `region`: 게시판이 있는 지역. 여기서만 맡고 납품하고, 보수도 이 지역 기준가로 정한다(M4-01). 밭도 `farm.json region`에서만 심고 거둔다.
 - 보수 = 수량 × 지역 기준가(시세 변동·사건과 무관) × 배율(구간에서 시드로) × 능력치 `quests.rewardMul`(평판 단계, M2-09), `rewardRound` 단위 반올림.
 - G3 틀(마른 고등어·마른 망둑어·오이지·김치·무·감자)은 공방·밭에서 나는 물건을 찾는다(보수 배율 1.35~1.7).
 - 같은 틀의 의뢰 내용은 그날 등급과 상관없이 같다(틀마다 따로 난수를 뽑는다). 등급이 오르면 새 틀이 게시판에 섞인다.

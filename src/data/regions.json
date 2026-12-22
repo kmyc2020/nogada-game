@@ -16,6 +16,39 @@
       "job.workshop"
     ],
     "priceMultipliers": {},
-    "travel": []
+    "travel": [
+      {
+        "to": "region.soljae",
+        "hours": 4,
+        "fare": 40,
+        "farePerVolume": 1
+      }
+    ],
+    "storageRatio": 1
+  },
+  {
+    "id": "region.soljae",
+    "name": "솔재",
+    "emoji": "⛰️",
+    "description": "고개 너머 산골 장터. 광석과 산에서 나는 물건이 싸고, 바다 생선과 가공품은 귀해서 비싸게 팔린다.",
+    "unlock": {
+      "grade": "grade.g4"
+    },
+    "jobs": [],
+    "priceMultipliers": {
+      "fish": 1.3,
+      "ore": 0.8,
+      "gem": 0.85,
+      "craft": 1.15
+    },
+    "travel": [
+      {
+        "to": "region.mulbitnaru",
+        "hours": 4,
+        "fare": 40,
+        "farePerVolume": 1
+      }
+    ],
+    "storageRatio": 0.5
   }
 ]

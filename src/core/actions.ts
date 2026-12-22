@@ -3,6 +3,7 @@
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
 import type { JobResult } from './jobs';
+import type { CargoLot } from './region';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
@@ -12,6 +13,8 @@ export type Action =
   | { type: 'supply/buy'; itemId: string; qty: number }
   /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */
   | { type: 'grade/promote' }
+  /** 다른 지역으로 떠난다(M4-01): 지금 창고에서 고른 짐을 싣고, 시간과 운임을 쓴다 */
+  | { type: 'travel/go'; to: string; cargo?: CargoLot[] }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
   | { type: 'day/sleep' }
   /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */

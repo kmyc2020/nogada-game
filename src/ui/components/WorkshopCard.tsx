@@ -26,7 +26,9 @@ export function WorkshopCard({
   const job = data.jobs.workshop;
   const v = useGame(
     (s, d) => ({
-      open: isWorkshopUnlocked(s, d),
+      open:
+        isWorkshopUnlocked(s, d) &&
+        !!d.regionById[s.player.regionId]?.jobs.includes(d.jobs.workshop.id),
       hoursLeft: d.game.calendar.dayEndHour - s.clock.hour,
       recipes: d.jobs.workshop.recipes
         .filter(

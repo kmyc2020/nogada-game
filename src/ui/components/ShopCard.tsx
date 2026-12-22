@@ -9,6 +9,7 @@ import {
   shopStock,
   shopUpkeep,
 } from '../../core/shop';
+import { stockAt } from '../../core/region';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -106,7 +107,7 @@ export function ShopCard({
 
   // 진열할 수 있는 물건: 창고에 있는 상하지 않은 물건·품질
   const options: { key: string; itemId: string; quality: number }[] = [];
-  for (const lot of state.inventory) {
+  for (const lot of stockAt(state, spot.region)) {
     if (isSpoiled(data, lot.itemId, lot.age)) continue;
     const key = keyOf(lot.itemId, lot.quality);
     if (!options.some((o) => o.key === key))

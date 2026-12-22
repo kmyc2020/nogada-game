@@ -20,6 +20,7 @@ import {
   referencePrice,
 } from './market';
 import { isUnlocked, statValue } from './progression';
+import { draftStockAt, stockAt } from './region';
 import { changeReputation } from './reputation';
 import type { Rng } from './rng';
 import type { GameState, ShopDayReport, ShopSlot, ShopSlotReport } from './state';
@@ -52,7 +53,8 @@ export function shopStock(
   itemId: string,
   quality: number,
 ): number {
-  return state.inventory
+  const region = currentSpot(state, data)?.region ?? state.player.regionId;
+  return stockAt(state, region)
     .filter((l) => l.itemId === itemId && l.quality === quality && !isSpoiled(data, itemId, l.age))
     .reduce((n, l) => n + l.qty, 0);
 }
@@ -176,6 +178,8 @@ export function runShopDay(draft: GameState, data: GameData, rng: Rng): ShopDayR
   for (const s of slots) lineOf.push(s ? report.slots[line++]! : null);
 
   const { sales } = data.shop;
+  // 가게가 있는 지역의 창고에서 판다(M4-01: 주인이 다른 지역에 있어도)
+  const stock = draftStockAt(draft, spot.region);
   const n = poisson(rng, shopCustomerRate(draft, data, spot));
   report.customers = n;
   let fairValue = 0;
@@ -193,7 +197,7 @@ export function runShopDay(draft: GameState, data: GameData, rng: Rng): ShopDayR
     }
     rep.visitors += 1;
     // 가장 오래된(상하지 않은) 묶음부터 판다
-    const lot = draft.inventory
+    const lot = stock
       .filter(
         (l) =>
           l.qty > 0 &&
@@ -212,11 +216,11 @@ export function runShopDay(draft: GameState, data: GameData, rng: Rng): ShopDayR
       rep.missedPrice += 1;
       continue;
     }
-    const stock = shopStock(draft, data, slot.itemId, slot.quality);
-    const qty = Math.min(want, stock);
+    const have = shopStock(draft, data, slot.itemId, slot.quality);
+    const qty = Math.min(want, have);
     const age = lot.age;
     removeFromInventory(
-      draft.inventory,
+      stock,
       slot.itemId,
       qty,
       (l) => l.quality === slot.quality && !isSpoiled(data, l.itemId, l.age),

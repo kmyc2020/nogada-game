@@ -150,5 +150,25 @@
     "name": "대출 비율",
     "default": 0,
     "note": "대출 한도 = 순자산 × 이 비율 × 신용 배율 (등급 효과로 더해진다)"
+  },
+  {
+    "id": "cargo.capacity",
+    "name": "이동할 때 싣는 짐",
+    "default": 30,
+    "unit": "칸",
+    "note": "다른 지역으로 갈 때 싣고 가는 물건 부피의 합 한도"
+  },
+  {
+    "id": "travel.hoursCut",
+    "name": "이동 시간 줄이기",
+    "default": 0,
+    "unit": "시간",
+    "note": "다른 지역으로 가는 시간에서 뺀다(최소 1시간)"
+  },
+  {
+    "id": "travel.fareMul",
+    "name": "운임 배율",
+    "default": 1,
+    "note": "다른 지역으로 갈 때 내는 운임 배율"
   }
 ]

@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -189,7 +189,12 @@ export interface GameState {
     regionId: string;
     reputation: number;
   };
+  /** 지금 있는 지역의 창고 */
   inventory: Lot[];
+  /** 다른 지역의 창고(지역 ID → 묶음). 지금 있는 지역은 여기 없다 — M4-01 */
+  depots: Record<string, Lot[]>;
+  /** 떠날 때 본 시세(지역 ID → 날·물건별 값). 다른 지역의 시세는 이것만 안다 — M4-01 */
+  visits: Record<string, { day: number; prices: Record<string, number> }>;
   tools: {
     owned: string[];
     /** 슬롯 ID → 도구 ID */
@@ -250,6 +255,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     clock: { day: 1, hour: calendar.dayStartHour },
     player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
     inventory: [],
+    depots: {},
+    visits: {},
     tools: { owned: [...start.tools], equipped },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },

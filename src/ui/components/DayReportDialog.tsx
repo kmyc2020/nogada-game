@@ -2,6 +2,7 @@ import { dayInSeason, daysUntilMarketDay, seasonOf } from '../../core/calendar';
 import { freshnessMultiplier, marketCell } from '../../core/market';
 import { eventsOn, rumorsOn } from '../../core/world';
 import { hrefOf } from '../router';
+import { allStocks } from '../../core/region';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -219,10 +220,10 @@ function priceChanges(state: GameState, data: GameData) {
   return rows.sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, PRICE_NOTE_MAX_ROWS);
 }
 
-/** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수 */
+/** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수(모든 지역 창고) */
 export function spoilingTomorrow(state: GameState, data: GameData): number {
   let n = 0;
-  for (const lot of state.inventory) {
+  for (const lot of allStocks(state).flatMap((x) => x.lots)) {
     if (data.itemById[lot.itemId]?.perish === undefined) continue;
     if (freshnessMultiplier(data, lot.itemId, lot.age + 1) === 0) n += lot.qty;
   }

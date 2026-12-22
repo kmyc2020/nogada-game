@@ -2,6 +2,7 @@
   "unlock": {
     "grade": "grade.g3"
   },
+  "region": "region.mulbitnaru",
   "rentPerPlotDay": 8,
   "sowHours": 1,
   "harvestHours": 1,

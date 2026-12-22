@@ -11,6 +11,7 @@
 import type { GameData, QuestTemplate } from '../data';
 import { regionalBasePrice, isSpoiled } from './market';
 import { isUnlocked, statValue } from './progression';
+import { stockAt } from './region';
 import { changeReputation } from './reputation';
 import { STAT } from './statIds';
 import { deriveRng } from './rng';
@@ -47,7 +48,7 @@ function offerFrom(
   const qty = rng.int(tpl.qty[0], tpl.qty[1]);
   const days = rng.int(tpl.days[0], tpl.days[1]);
   const mul = rng.range(tpl.rewardMul[0], tpl.rewardMul[1]);
-  const unit = regionalBasePrice(data, state.player.regionId, tpl.item);
+  const unit = regionalBasePrice(data, data.quests.region, tpl.item);
   return {
     key: `${day}:${tpl.id}`,
     templateId: tpl.id,
@@ -84,15 +85,18 @@ export function openOffers(state: GameState, data: GameData): QuestOffer[] {
   return questBoard(state, data).filter((o) => !state.quests.taken.includes(o.key));
 }
 
-/** 납품에 쓸 수 있는(상하지 않은) 재고 수 */
+/** 납품에 쓸 수 있는(상하지 않은) 재고 수: 게시판이 있는 지역의 창고 */
 export function deliverableQty(state: GameState, data: GameData, itemId: string): number {
-  return state.inventory
+  return stockAt(state, data.quests.region)
     .filter((l) => l.itemId === itemId && !isSpoiled(data, itemId, l.age))
     .reduce((n, l) => n + l.qty, 0);
 }
 
 export function canDeliver(state: GameState, data: GameData, quest: Quest): boolean {
-  return deliverableQty(state, data, quest.itemId) >= quest.qty;
+  return (
+    state.player.regionId === data.quests.region &&
+    deliverableQty(state, data, quest.itemId) >= quest.qty
+  );
 }
 
 /** 오늘 납품할 수 있는 맡은 의뢰 수(화면 힌트) */

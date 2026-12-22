@@ -60,5 +60,24 @@
         "add": 0.5
       }
     ]
+  },
+  {
+    "id": "grade.g4",
+    "name": "상회 주인",
+    "order": 4,
+    "fee": 20000,
+    "requires": {
+      "all": [
+        {
+          "netWorth": 400000
+        }
+      ]
+    },
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 300000
+      }
+    ]
   }
 ]

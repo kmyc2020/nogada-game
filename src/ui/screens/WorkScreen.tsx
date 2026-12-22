@@ -149,6 +149,10 @@ function lockLabel(d: GameData, unlock: Condition): string {
   return parts.length > 0 ? parts.join(t.lockJoin) : t.locked;
 }
 
+/** 지금 있는 지역에서 하는 노가다인지(regions.json jobs) */
+const jobHere = (s: GameState, d: GameData, jobId: string) =>
+  !!d.regionById[s.player.regionId]?.jobs.includes(jobId);
+
 function sitesFor(
   s: GameState,
   d: GameData,
@@ -230,8 +234,8 @@ export function WorkScreen() {
         .map((c) => `${d.itemById[c.item]?.emoji ?? ''}${d.itemById[c.item]?.name ?? c.item}`)
         .join('·'),
       rod: rodId ? (d.toolById[rodId]?.name ?? rodId) : null,
-      fishingOpen: isUnlocked(s, d, d.jobs.fishing.unlock),
-      miningOpen: isUnlocked(s, d, d.jobs.mining.unlock),
+      fishingOpen: isUnlocked(s, d, d.jobs.fishing.unlock) && jobHere(s, d, d.jobs.fishing.id),
+      miningOpen: isUnlocked(s, d, d.jobs.mining.unlock) && jobHere(s, d, d.jobs.mining.id),
       zones: sitesFor(s, d, d.jobs.fishing.zones),
       layers: sitesFor(s, d, d.jobs.mining.layers).map((z) => {
         const layer = d.layerById[z.id]!;
@@ -248,7 +252,7 @@ export function WorkScreen() {
           .filter((l) => l.itemId === d.jobs.mining.params.blastItem)
           .reduce((n, l) => n + l.qty, 0),
       },
-      haggleOpen: isUnlocked(s, d, d.jobs.haggle.unlock),
+      haggleOpen: isUnlocked(s, d, d.jobs.haggle.unlock) && jobHere(s, d, d.jobs.haggle.id),
       storageFull: storageFree(s, d) <= 0,
       storageUsed: storageUsed(s, d),
       storageCap: storageCapacity(s, d),
@@ -302,7 +306,7 @@ export function WorkScreen() {
         }),
       ),
       sellLots: isUnlocked(s, d, d.jobs.haggle.unlock) ? sellLots(s, d) : [],
-      carryOpen: isUnlocked(s, d, d.jobs.carry.unlock),
+      carryOpen: isUnlocked(s, d, d.jobs.carry.unlock) && jobHere(s, d, d.jobs.carry.id),
       capacity: statValue(s, d, STAT.carryCapacity),
       errands: sitesFor(s, d, d.jobs.carry.errands).map((z) => {
         const e = d.errandById[z.id]!;

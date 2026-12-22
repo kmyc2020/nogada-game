@@ -31,6 +31,7 @@ import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
 import { ShopCard } from '../components/ShopCard';
 import { LoanCard } from '../components/LoanCard';
+import { TradeLink } from './TradeScreen';
 
 const t = text.town;
 
@@ -68,6 +69,7 @@ export function TownScreen() {
         </div>
       )}
       <GradeCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <TradeLink state={state} data={data} />
       <QuestCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ShopCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
@@ -730,6 +732,7 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
   const offers = openOffers(state, data);
   const active = state.quests.active;
   const full = active.length >= q.maxActive;
+  const away = state.player.regionId !== q.region;
   const itemLabel = (itemId: string) => {
     const item = data.itemById[itemId];
     return item ? `${item.emoji} ${item.name}` : itemId;
@@ -770,6 +773,11 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
         </span>
       </div>
       <p class="muted">{t.questIntro}</p>
+      {away && (
+        <p class="notice" data-testid="quest-away">
+          {text.trade.questAway(data.regionById[q.region]?.name ?? '')}
+        </p>
+      )}
       <ReputationLine />
 
       <h3 class="section-title">{t.questBoardTitle}</h3>
@@ -778,7 +786,7 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
       ) : (
         <ul class="plain-list stack" data-testid="quest-offers">
           {offers.map((o) => {
-            const market = o.qty * referencePrice(state, data, state.player.regionId, o.itemId);
+            const market = o.qty * referencePrice(state, data, q.region, o.itemId);
             const vs = market > 0 ? Math.round((o.reward / market - 1) * 100) : 0;
             return (
               <li key={o.key} class="stack quest" data-testid={`offer-${o.templateId}`}>
@@ -791,7 +799,7 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
                   <button
                     type="button"
                     class="button button--primary"
-                    disabled={full}
+                    disabled={full || away}
                     onClick={() => accept(o.key, o.clientId, o.days)}
                     data-testid="offer-accept"
                   >
@@ -848,7 +856,7 @@ function QuestCard({ state, data, rejected, onNotice }: CardProps) {
                     <button
                       type="button"
                       class="button button--primary"
-                      disabled={!ready}
+                      disabled={!ready || away}
                       onClick={() => deliver(quest.id)}
                       data-testid="quest-deliver"
                     >

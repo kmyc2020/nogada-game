@@ -2,6 +2,7 @@
   "unlock": {
     "grade": "grade.g1"
   },
+  "region": "region.mulbitnaru",
   "perDay": [2, 4],
   "maxActive": 3,
   "rewardRound": 10,

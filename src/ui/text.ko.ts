@@ -39,7 +39,7 @@ const reject: Record<RejectReason, string> = {
   'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
   'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
   'unknown-spot': '없는 가게 자리입니다.',
-  'wrong-region': '그 가게 자리가 있는 지역에 가야 합니다.',
+  'wrong-region': '이 일은 다른 지역에서만 할 수 있습니다. 그 지역으로 가세요.',
   'shop-rented': '이미 빌린 가게가 있습니다. 먼저 가게를 비우세요.',
   'no-shop': '빌린 가게가 없습니다.',
   'unknown-slot': '없는 진열 칸입니다.',
@@ -48,6 +48,9 @@ const reject: Record<RejectReason, string> = {
   'no-clerk': '점원이 없습니다.',
   'loan-cap': '대출 한도를 넘습니다.',
   'no-loan': '갚을 대출이 없습니다.',
+  'no-route': '그곳으로 가는 길이 없습니다.',
+  'cargo-limit': '실을 수 있는 짐보다 많습니다. 짐을 덜어 내세요.',
+  'depot-full': '도착할 곳의 창고 자리가 모자랍니다. 짐을 줄이세요.',
 };
 
 export const text = {
@@ -77,6 +80,7 @@ export const text = {
     weather: '날씨',
     money: '현금',
     grade: '등급',
+    region: '지금 있는 곳',
   },
 
   screens: {
@@ -87,6 +91,10 @@ export const text = {
     market: { title: '장터', intro: '잡은 물건을 팝니다. 한꺼번에 많이 팔수록 값이 떨어집니다.' },
     assets: { title: '재산', intro: '가진 물건과 예금, 도구를 봅니다.' },
     town: { title: '마을', intro: '등급 심사를 받고, 도구를 사고, 돈을 맡기는 곳입니다.' },
+    trade: {
+      title: '보따리 장사',
+      intro: '짐을 싣고 다른 지역으로 갑니다. 싼 곳에서 사서 비싼 곳에 팔면 남습니다.',
+    },
     more: { title: '더보기', intro: '저장·불러오기와 설정입니다.' },
     lab: {
       title: '입력 연습',
@@ -690,6 +698,36 @@ export const text = {
       delta > 0 ? `값이 적당하다는 소문에 평판 +${delta}` : `바가지라는 소문에 평판 ${delta}`,
     evicted: '임대료를 내지 못해 가게를 비웠습니다.',
   },
+  trade: {
+    open: '길 떠나기',
+    here: (region: string) => `지금 있는 곳: ${region}`,
+    locked: '상회 주인(G4)이 되면 고개 너머 솔재로 장사를 다닐 수 있습니다.',
+    noRoute: '여기서 갈 수 있는 곳이 없습니다.',
+    where: '갈 곳',
+    hours: (n: number) => `${n}시간`,
+    cargoTitle: '실을 짐',
+    cargoHelp:
+      '물건은 지역마다 따로 보관합니다. 싣고 간 짐만 도착한 곳에서 팔거나 쓸 수 있고, 나머지는 여기 창고에 남습니다.',
+    noGoods: '여기 창고에 실을 물건이 없습니다. 빈손으로도 갈 수 있습니다.',
+    have: (n: number) => `${n}개 있음`,
+    qtyOf: (name: string) => `${name} 실을 수량`,
+    fill: '가득',
+    load: '실은 짐',
+    loadValue: (used: number, cap: number) => `${used} / ${cap}칸`,
+    time: '걸리는 시간',
+    fare: '운임',
+    depotAt: (region: string) => `${region} 창고`,
+    go: (region: string, hours: number) => `${region}(으)로 떠나기 (${hours}시간)`,
+    note: '운임은 짐이 많을수록 늘어납니다. 가게와 점원은 주인이 없어도 가게가 있는 지역의 창고에서 물건을 팝니다. 잠은 어디서든 잘 수 있습니다.',
+    arrived: (region: string, hours: number, fare: string, units: number) =>
+      `${region}에 도착했습니다. ${hours}시간이 지났고 운임 ${fare}을 냈습니다.${units > 0 ? ` 짐 ${units}개를 이곳 창고에 넣었습니다.` : ''}`,
+    depotsTitle: '다른 지역 창고',
+    depotsHelp: '그 지역에 가야 꺼내 쓸 수 있습니다. 날이 지나면 똑같이 상합니다.',
+    toTown: '마을로',
+    toMarket: '장터로',
+    questAway: (region: string) => `의뢰는 ${region} 게시판에서만 맡고 납품할 수 있습니다.`,
+  },
+
   farm: {
     title: '밭',
     help: '씨앗을 심으면 날마다 자라 며칠 뒤 익습니다. 심을 때 씨앗값과 자라는 동안의 밭세를 한꺼번에 냅니다. 익은 작물은 며칠 안에 거두지 않으면 시듭니다.',

@@ -7,7 +7,7 @@ import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
 import { isMarketDay, seasonOf } from './calendar';
 import { deriveRng, type Rng } from './rng';
-import type { DayReport, GameState } from './state';
+import type { DayReport, GameState, Lot } from './state';
 
 // ── 활동 시간 ──────────────────────────────────────────────
 
@@ -60,32 +60,43 @@ export interface SettleStep {
   run(draft: GameState, ctx: SettleContext): void;
 }
 
-/** 4. 신선도 감소·부패: 경과 일수를 하루 늘리고, 상한 물건은 버린다 */
+function addLot(lots: Lot[], lot: Lot): void {
+  const same = lots.find(
+    (m) => m.itemId === lot.itemId && m.age === lot.age && m.quality === lot.quality,
+  );
+  if (same) same.qty += lot.qty;
+  else lots.push(lot);
+}
+
+/** 4. 신선도 감소·부패(모든 지역 창고): 경과 일수를 하루 늘리고, 상한 물건은 버린다 */
 export const freshnessStep: SettleStep = {
   order: 4,
   name: '신선도',
   run(draft, { data, report }) {
     const spoiled = new Map<string, number>();
-    for (const lot of draft.inventory) {
-      const item = data.itemById[lot.itemId];
-      if (!item || item.perish === undefined) continue;
-      lot.age += 1;
-      if (freshnessMultiplier(data, lot.itemId, lot.age) === 0) {
-        spoiled.set(lot.itemId, (spoiled.get(lot.itemId) ?? 0) + lot.qty);
-        lot.qty = 0;
+    const ageAll = (lots: Lot[]): Lot[] => {
+      for (const lot of lots) {
+        const item = data.itemById[lot.itemId];
+        if (!item || item.perish === undefined) continue;
+        lot.age += 1;
+        if (freshnessMultiplier(data, lot.itemId, lot.age) === 0) {
+          spoiled.set(lot.itemId, (spoiled.get(lot.itemId) ?? 0) + lot.qty);
+          lot.qty = 0;
+        }
       }
+      // 같은 물건·경과 일수·품질 묶음이 생기면 합친다
+      const merged: Lot[] = [];
+      for (const lot of lots) {
+        if (lot.qty > 0) addLot(merged, lot);
+      }
+      return merged;
+    };
+    draft.inventory = ageAll(draft.inventory);
+    for (const [regionId, lots] of Object.entries(draft.depots)) {
+      const left = ageAll(lots);
+      if (left.length > 0) draft.depots[regionId] = left;
+      else delete draft.depots[regionId];
     }
-    draft.inventory = draft.inventory.filter((lot) => lot.qty > 0);
-    // 같은 물건·경과 일수·품질 묶음이 생기면 합친다
-    const merged: typeof draft.inventory = [];
-    for (const lot of draft.inventory) {
-      const same = merged.find(
-        (m) => m.itemId === lot.itemId && m.age === lot.age && m.quality === lot.quality,
-      );
-      if (same) same.qty += lot.qty;
-      else merged.push(lot);
-    }
-    draft.inventory = merged;
     report.spoiled = [...spoiled].map(([itemId, qty]) => ({ itemId, qty }));
   },
 };
