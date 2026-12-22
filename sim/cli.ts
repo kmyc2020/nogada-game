@@ -36,7 +36,9 @@ const options: SimOptions = {
   profiles,
   hourlyRounds: quick ? 60 : 300,
   recoverySeeds: quick ? half : 50,
-  ...(quick ? { seedsByBot: { saver: half, trader: half, random: half, leverage: 0 } } : {}),
+  ...(quick
+    ? { seedsByBot: { saver: half, trader: half, random: half, leverage: 0, explorer: 6 } }
+    : {}),
 };
 
 // 나눠 돌리는 자식 프로세스: 제 몫만 돌려 부모에게 보내고 끝낸다

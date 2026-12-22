@@ -1,0 +1,374 @@
+/**
+ * 경제 시뮬의 탐험(M5-08): 번 돈의 일부를 장비·강화·준비물·동료에 쓰고, 하루 끝에 산길을 다녀온다.
+ * 탐험형 봇은 늘 하고, 다른 투자 봇은 다음 등급이 우두머리를 요구할 때만 한다. 싸움은 실시간 규칙 그대로 봇이 싸운다.
+ */
+import type { Action } from '../src/core/actions';
+import type { GameEvent } from '../src/core/events';
+import { trailRecord } from '../src/core/explore';
+import {
+  gearPlus,
+  hasIngredients,
+  madeItems,
+  makeBlock,
+  maxPlus,
+  upgradeCost,
+  type Ingredient,
+} from '../src/core/gear';
+import { explorePlanFor } from '../src/core/jobs/explore';
+import { isBuyable, quoteBuy } from '../src/core/market';
+import {
+  feedLimit,
+  friends,
+  isFriend,
+  nextYard,
+  petFoods,
+  petLevel,
+  pickTreats,
+} from '../src/core/pets';
+import { isUnlocked, nextGrade } from '../src/core/progression';
+import { hoursLeft, itemCount } from '../src/core/selectors';
+import type { GameState } from '../src/core/state';
+import { canStore } from '../src/core/storage';
+import type { CargoLot } from '../src/core/region';
+import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
+import { DUEL_SKILLS } from './duelBot';
+import { playTrip } from './exploreBot';
+
+export interface AdventureRecord {
+  /** 장비·강화·준비물·동료에 쓴 돈 */
+  spent: number;
+  trips: number;
+  /** 얻은 전리품의 기준가 합과 들인 게임 시간 */
+  lootValue: number;
+  hours: number;
+  /** 탐험지 → 처음 이기기까지 우두머리에게 도전한 횟수, 처음 이긴 날 */
+  tries: Record<string, number>;
+  wonDay: Record<string, number>;
+  /** 처음 이긴 때의 장비 단계 */
+  wonTier: Record<string, number>;
+}
+
+export const newAdventureRecord = (): AdventureRecord => ({
+  spent: 0,
+  trips: 0,
+  lootValue: 0,
+  hours: 0,
+  tries: {},
+  wonDay: {},
+  wonTier: {},
+});
+
+/** 조건에 들어 있는 우두머리 탐험지 */
+export function bossesIn(c: Condition | undefined): string[] {
+  if (!c) return [];
+  if ('boss' in c) return [c.boss];
+  if ('all' in c) return c.all.flatMap(bossesIn);
+  return [];
+}
+
+/** 번 돈 가운데 탐험 주머니로 옮기는 몫 */
+const SHARE = 0.4;
+/** 우두머리에게 지면 장비를 고치기 전에는 이만큼 쉰다(일) */
+const REST_DAYS = 2;
+/** 흔한 전리품은 이만큼만 남기고 판다 */
+const KEEP_LOOT = 40;
+
+export interface AdventureHost {
+  data: GameData;
+  get: () => GameState;
+  act: (action: Action) => GameEvent[];
+  rec: AdventureRecord;
+  profileId: string;
+  seed: string;
+  always: boolean;
+  /** 이 봇이 탐험을 하는가 */
+  enabled: boolean;
+  /** 판의 실제 시간을 더한다 */
+  addSeconds: (sec: number) => void;
+  onRewards: (items: readonly { itemId: string; qty: number }[]) => void;
+}
+
+const STYLES = ['sword', 'spear', 'club'] as const;
+
+export function createAdventurer(host: AdventureHost) {
+  const { data, get, act, rec } = host;
+  const job = data.jobs.explore;
+  const skill = DUEL_SKILLS[host.profileId as 'novice' | 'normal' | 'expert'] ?? DUEL_SKILLS.normal;
+  const style = STYLES[[...host.seed].reduce((n, c) => n + c.charCodeAt(0), 0) % 3]!;
+  let purse = 0;
+  let lastTripDay = -99;
+  /** 탐험지 → 진 날과 그때 장비 값(더 좋아지면 바로 다시 간다) */
+  const lost = new Map<string, { day: number; power: number }>();
+
+  /** 다음 등급이 요구하는데 아직 못 이긴 우두머리 */
+  const needed = () =>
+    bossesIn(nextGrade(get(), data)?.requires).filter((id) => trailRecord(get(), id).wins === 0);
+  const active = () => host.enabled && (host.always || needed().length > 0);
+
+  const money = () => get().player.money + get().bank.deposit;
+  /** 쓴 돈을 주머니에서 뺀다 */
+  const paying = <T>(run: () => T): T => {
+    const before = money();
+    const out = run();
+    const paid = before - money();
+    purse -= paid;
+    rec.spent += paid;
+    return out;
+  };
+  const withdrawFor = (cost: number) => {
+    const short = cost - get().player.money;
+    if (short > 0 && get().bank.deposit >= short) act({ type: 'bank/withdraw', amount: short });
+    return get().player.money >= cost;
+  };
+
+  /** 모자란 재료를 사서 채운다. 살 수 없는 것이 모자라면 false */
+  const gather = (items: readonly Ingredient[], buy: boolean): boolean => {
+    let cost = 0;
+    const list: { item: string; qty: number; shop: boolean }[] = [];
+    for (const i of items) {
+      const short = i.qty - itemCount(get(), i.itemId);
+      if (short <= 0) continue;
+      const supply = data.supplyByItem[i.itemId];
+      const shop = !!supply && isUnlocked(get(), data, supply.unlock);
+      if (!shop && !isBuyable(get(), data, i.itemId)) return false;
+      cost += shop ? supply.price * short : quoteBuy(get(), data, i.itemId, short).cost;
+      list.push({ item: i.itemId, qty: short, shop });
+    }
+    if (cost > purse || !withdrawFor(cost)) return false;
+    if (!buy) return true;
+    for (const { item, qty, shop } of list) {
+      if (!canStore(get(), data, item, qty)) return false;
+      act(
+        shop
+          ? { type: 'supply/buy', itemId: item, qty }
+          : { type: 'market/buy', itemId: item, qty },
+      );
+    }
+    return hasIngredients(get(), items);
+  };
+
+  const worn = (slot: string): ToolDef | undefined =>
+    data.toolById[get().tools.equipped[slot] ?? ''];
+  const power = () =>
+    ['slot.weapon', 'slot.armor'].reduce((n, slot) => {
+      const t = worn(slot);
+      return n + (t ? t.tier * 6 + gearPlus(get(), t.id) : 0);
+    }, 0);
+  const nextTool = (slot: string): ToolDef | undefined => {
+    const tier = (worn(slot)?.tier ?? 0) + 1;
+    return data.tools.find(
+      (t) =>
+        t.slot === slot && t.tier === tier && (slot === 'slot.armor' || t.id.includes(`.${style}`)),
+    );
+  };
+
+  /** 대장간에서: 다음 단계 장비를 사고, 아니면 강화한다 */
+  const smith = () => {
+    if (!active()) return;
+    paying(() => {
+      for (let n = 0; n < 20; n++) {
+        const slots = ['slot.weapon', 'slot.armor'].sort(
+          (a, b) => (worn(a)?.tier ?? 0) - (worn(b)?.tier ?? 0),
+        );
+        let did = false;
+        for (const slot of slots) {
+          const tool = nextTool(slot);
+          // 첫 무기는 주머니가 모자라도 산다
+          if (tool && isUnlocked(get(), data, tool.unlock)) {
+            const first = !worn(slot) && slot === 'slot.weapon';
+            const home = data.gear.smiths.some(
+              (s) => s.region === get().player.regionId && s.maxTier >= tool.tier,
+            );
+            if (home && (purse >= tool.price || (first && money() > tool.price * 1.5))) {
+              if (!withdrawFor(tool.price)) continue;
+              if (!gather(madeItems(tool), true)) continue;
+              if (!withdrawFor(tool.price) || makeBlock(get(), data, tool) !== null) continue;
+              const done = act({ type: 'tool/buy', toolId: tool.id, equip: true });
+              if (!done.some((e) => e.type === 'action/rejected')) {
+                did = true;
+                break;
+              }
+            }
+          }
+          const now = worn(slot);
+          if (!now) continue;
+          const plus = gearPlus(get(), now.id);
+          const cost = plus < maxPlus(data) ? upgradeCost(data, now, plus) : null;
+          // 다음 단계를 살 수 있는 등급이면 강화에는 주머니의 일부만 쓴다
+          const better = tool && isUnlocked(get(), data, tool.unlock);
+          if (!cost || cost.money > purse * (better ? 0.35 : 1)) continue;
+          if (!gather(cost.items, false) || !gather(cost.items, true)) continue;
+          if (!withdrawFor(cost.money)) continue;
+          if (
+            act({ type: 'gear/upgrade', toolId: now.id }).some((e) => e.type === 'gear/upgraded')
+          ) {
+            did = true;
+            break;
+          }
+        }
+        if (!did) return;
+      }
+    });
+  };
+
+  /** 동료: 동료 집을 짓고, 남는 먹이를 먹이고, 가장 자란 동료를 데리고 다닌다 */
+  const tendPets = () => {
+    if (!active() || !host.always) return;
+    paying(() => {
+      const yard = nextYard(get(), data);
+      if (yard && friends(get(), data).length > 0 && purse >= yard.price * 1.5)
+        if (withdrawFor(yard.price)) act({ type: 'pet/build' });
+    });
+    const mine = friends(get(), data).sort(
+      (a, b) => petLevel(get(), data, b) - petLevel(get(), data, a),
+    );
+    if (mine[0] && get().pets.with !== mine[0].id) act({ type: 'pet/take', petId: mine[0].id });
+    let budget = 250;
+    for (const pet of mine)
+      for (const food of petFoods(get(), data, pet)) {
+        const qty = Math.min(
+          feedLimit(get(), data, pet, food.itemId),
+          Math.floor(budget / food.value),
+        );
+        if (qty <= 0) continue;
+        act({ type: 'pet/feed', petId: pet.id, itemId: food.itemId, qty });
+        budget -= qty * food.value;
+        rec.spent += qty * food.value;
+      }
+  };
+
+  const openSites = (region: string): ExploreSite[] =>
+    job.sites.filter((s) => s.region === region && isUnlocked(get(), data, s.unlock));
+  /** 오늘 갈 곳: 못 이긴 우두머리가 먼저, 다 이겼으면 재료를 주우러 하루 걸러 */
+  const target = (region: string): ExploreSite | null => {
+    if (!active() || !worn('slot.weapon')) return null;
+    const day = get().clock.day;
+    const sites = openSites(region);
+    const need = needed();
+    const fresh = sites.filter((s) => trailRecord(get(), s.id).wins === 0);
+    for (const s of fresh) {
+      if (!host.always && !need.includes(s.id)) continue;
+      const l = lost.get(s.id);
+      if (!l || day - l.day > REST_DAYS || power() > l.power) return s;
+    }
+    if (day - lastTripDay < 2 || sites.length === 0 || purse < 300) return null;
+    // 다른 봇은 강화 재료가 나는 뒷산만 가끔 다닌다
+    return sites[host.always ? day % sites.length : 0]!;
+  };
+
+  const trip = (site: ExploreSite): boolean => {
+    const record = trailRecord(get(), site.id);
+    const bossNext = record.wins === 0 && record.best >= site.stages.length;
+    const food = purse > 1500 ? 'supply.herbtea' : 'supply.riceball';
+    const bombs = record.wins === 0 && purse > 3000 ? job.params.packBombs : 0;
+    paying(() => {
+      const want: [string, number][] = [
+        [food, job.params.packFood],
+        [job.params.bombItem, bombs],
+      ];
+      for (const [itemId, qty] of want) {
+        const short = qty - itemCount(get(), itemId);
+        const price = (data.supplyByItem[itemId]?.price ?? 0) * short;
+        if (short > 0 && withdrawFor(price)) act({ type: 'supply/buy', itemId, qty: short });
+      }
+    });
+    if (
+      !act({ type: 'job/start', jobId: job.id, zoneId: site.id }).some(
+        (e) => e.type === 'job/started',
+      )
+    )
+      return false;
+    const plan = explorePlanFor(get(), data)!;
+    const foods = Array.from(
+      { length: Math.min(job.params.packFood, itemCount(get(), food)) },
+      () => food,
+    );
+    const strangers = data.pets.pets.filter((p) => !isFriend(get(), p)).map((p) => p.id);
+    const { result, ms } = playTrip(data, plan, {
+      skill,
+      seed: plan.seed,
+      foods,
+      bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
+      start: bossNext ? site.stages.length : 0,
+      treats: host.always ? pickTreats(get(), data, strangers, foods) : {},
+    });
+    const fought = result.start + result.path.length > site.stages.length;
+    const hour = get().clock.hour;
+    const done = act({ type: 'job/complete', result }).find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') {
+      act({ type: 'job/cancel' });
+      return false;
+    }
+    lastTripDay = get().clock.day;
+    rec.trips += 1;
+    rec.hours += Math.max(job.round.hours, get().clock.hour - hour);
+    rec.lootValue += done.items.reduce(
+      (n, i) => n + i.qty * (data.itemById[i.itemId]?.basePrice ?? 0),
+      0,
+    );
+    host.onRewards(done.items);
+    // 싸운 시간에 걷고 줍는 시간을 더한다
+    host.addSeconds(ms / 1000 + 12 * result.path.length + 20);
+    if (record.wins === 0 && fought) rec.tries[site.id] = (rec.tries[site.id] ?? 0) + 1;
+    if (result.outcome === 'lost') lost.set(site.id, { day: get().clock.day, power: power() });
+    if (result.outcome === 'won' && record.wins === 0) {
+      rec.wonDay[site.id] = get().clock.day;
+      rec.wonTier[site.id] = worn('slot.weapon')?.tier ?? 0;
+    }
+    return true;
+  };
+
+  return {
+    active,
+    needed,
+    smith,
+    tendPets,
+    save: (income: number) => {
+      if (active()) purse += Math.max(0, income) * SHARE;
+    },
+    /** 이 지역에서 지금 탐험을 떠난다(남은 시간이 back시간 넘게 남을 때만) */
+    explore: (back = 0): boolean => {
+      if (hoursLeft(get(), data) < job.round.hours + back) return false;
+      const site = target(get().player.regionId);
+      return site ? trip(site) : false;
+    },
+    /** 다른 지역에 갈 까닭: 그곳 우두머리나, 그곳에서만 벼리는 장비 */
+    wantsAway: (region: string): boolean => {
+      if (!active()) return false;
+      if (target(region)) return true;
+      const tool = nextTool('slot.weapon');
+      const armor = nextTool('slot.armor');
+      const here = data.gear.smiths.find((s) => s.region === get().player.regionId)?.maxTier ?? 0;
+      const smithTier = data.gear.smiths.find((s) => s.region === region)?.maxTier ?? 0;
+      return [tool, armor].some(
+        (t) =>
+          t &&
+          t.tier > here &&
+          t.tier <= smithTier &&
+          isUnlocked(get(), data, t.unlock) &&
+          purse >= t.price * 1.15,
+      );
+    },
+    /** 다른 지역으로 갈 때 함께 싣는 장비 재료 */
+    lootCargo: (limit: number): CargoLot[] => {
+      if (!active()) return [];
+      const out: CargoLot[] = [];
+      let room = limit;
+      for (const l of get().inventory) {
+        const item = data.itemById[l.itemId]!;
+        if (item.category !== 'loot' || room <= 0) continue;
+        const qty = Math.min(l.qty, Math.floor(room / (item.volume ?? 1)));
+        if (qty > 0) out.push({ itemId: l.itemId, qty, age: l.age, quality: l.quality });
+        room -= qty * (item.volume ?? 1);
+      }
+      return out;
+    },
+    /** 팔지 않고 남길 전리품·준비물 수 */
+    keeps: (itemId: string): number => {
+      if (!active()) return 0;
+      const item = data.itemById[itemId]!;
+      if (item.category === 'supply') return Infinity;
+      return item.category === 'loot' ? KEEP_LOOT : 0;
+    },
+  };
+}

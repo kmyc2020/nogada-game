@@ -69,7 +69,8 @@
     "requires": {
       "all": [
         {
-          "netWorth": 90000
+          "record": "money.earned",
+          "min": 100000
         },
         {
           "reputation": 20

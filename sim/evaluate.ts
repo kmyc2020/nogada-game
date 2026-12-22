@@ -303,6 +303,36 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
       return quantile(runs.map((r) => tradeShare(r, t.grade ?? g2)).filter(Number.isFinite), 0.5);
     case 'incomeGrowth.median':
       return quantile(runs.map((r) => incomeGrowth(r, t.grade ?? g2)).filter(Number.isFinite), 0.5);
+    case 'adventureShare.median':
+      // 번 돈 가운데 장비·강화·준비물·동료에 쓴 몫
+      return quantile(
+        runs.map((r) => r.adventure.spent / Math.max(1, totalIncome(r))),
+        0.5,
+      );
+    case 'lootVsJob.median': {
+      // 탐험 한 시간의 전리품 값 ÷ 같은 숙련이 그 등급에서 가장 잘 버는 노가다 한 시간
+      const best = Math.max(
+        ...result.hourly
+          .filter((h) => h.profile === t.profile && h.gradeId === (t.grade ?? g2))
+          .map((h) => h.valuePerHour),
+      );
+      return (
+        quantile(
+          runs
+            .filter((r) => r.adventure.hours > 0)
+            .map((r) => r.adventure.lootValue / r.adventure.hours),
+          0.5,
+        ) / best
+      );
+    }
+    case 'bossTries.median':
+      // 우두머리를 처음 이기기까지 도전한 횟수(탐험지를 섞어서)
+      return quantile(
+        runs.flatMap((r) =>
+          Object.keys(r.adventure.wonDay).map((id) => r.adventure.tries[id] ?? 1),
+        ),
+        0.5,
+      );
     case 'hirePayback.min':
       return Math.min(...hirePaybacks(data).map((h) => h.payback));
     case 'hirePayback.max':

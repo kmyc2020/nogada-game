@@ -257,8 +257,8 @@
           "id": "room.fog_fox",
           "kind": "fight",
           "foe": "foe.fox",
-          "hp": 0.6,
-          "damage": 1.1,
+          "hp": 0.66,
+          "damage": 1.26,
           "loot": [
             {
               "item": "loot.fur",
@@ -274,8 +274,8 @@
           "id": "room.fog_bat",
           "kind": "fight",
           "foe": "foe.bat",
-          "hp": 0.65,
-          "damage": 1.1,
+          "hp": 0.72,
+          "damage": 1.26,
           "loot": [
             {
               "item": "loot.moss",
@@ -287,8 +287,8 @@
           "id": "room.fog_hedgehog",
           "kind": "fight",
           "foe": "foe.hedgehog",
-          "hp": 0.65,
-          "damage": 1.2,
+          "hp": 0.72,
+          "damage": 1.38,
           "loot": [
             {
               "item": "loot.spine",
@@ -380,8 +380,8 @@
       ],
       "boss": {
         "foe": "foe.toad",
-        "hp": 1.4,
-        "damage": 1.25,
+        "hp": 1.65,
+        "damage": 1.45,
         "loot": [
           {
             "item": "loot.moss",
@@ -551,8 +551,8 @@
       ],
       "boss": {
         "foe": "foe.imugi",
-        "hp": 1.9,
-        "damage": 1.6,
+        "hp": 2.05,
+        "damage": 1.65,
         "loot": [
           {
             "item": "loot.scale",

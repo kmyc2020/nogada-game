@@ -191,6 +191,55 @@
       "label": "가게: 가격-이익 곡선에 내부 최적점이 있는 물건 비율(너무 싸거나 비싸면 이익 감소)",
       "metric": "shopOptimumInterior",
       "min": 1
+    },
+    {
+      "id": "g4.explorer.normal",
+      "label": "탐험형·보통: G4 도달일 중앙값(장비·동료에 써도 크게 늦지 않음)",
+      "metric": "gradeDay.median",
+      "bot": "explorer",
+      "profile": "normal",
+      "grade": "grade.g4",
+      "max": 65,
+      "minDays": 70
+    },
+    {
+      "id": "adventure.share",
+      "label": "탐험형·보통: 번 돈 가운데 장비·탐험·동료에 쓴 몫 중앙값",
+      "metric": "adventureShare.median",
+      "bot": "explorer",
+      "profile": "normal",
+      "min": 0.15,
+      "max": 0.45,
+      "minDays": 70
+    },
+    {
+      "id": "adventure.loot",
+      "label": "탐험형·보통: 탐험 한 시간 전리품 값 ÷ G3 최고 노가다 한 시간",
+      "metric": "lootVsJob.median",
+      "bot": "explorer",
+      "profile": "normal",
+      "grade": "grade.g3",
+      "max": 0.5,
+      "minDays": 40
+    },
+    {
+      "id": "boss.tries.normal",
+      "label": "탐험형·보통: 우두머리 첫 승리까지 도전 횟수 중앙값",
+      "metric": "bossTries.median",
+      "bot": "explorer",
+      "profile": "normal",
+      "min": 1,
+      "max": 3,
+      "minDays": 40
+    },
+    {
+      "id": "boss.tries.novice",
+      "label": "탐험형·초보: 우두머리 첫 승리까지 도전 횟수 중앙값",
+      "metric": "bossTries.median",
+      "bot": "explorer",
+      "profile": "novice",
+      "max": 6,
+      "minDays": 40
     }
   ]
 }

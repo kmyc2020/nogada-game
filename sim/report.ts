@@ -20,6 +20,7 @@ const BOT_NAMES: Record<string, string> = {
   saver: '저축형',
   trader: '매매형',
   leverage: '차입형',
+  explorer: '탐험형',
   random: '무작위형',
 };
 

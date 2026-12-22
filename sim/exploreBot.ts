@@ -61,15 +61,54 @@ export function runExpedition(
     };
   state.pets.with = outfit.pet ?? null;
   const plan = makeExplorePlan(state, data, siteId, 1, 8)!;
+  const { result, ms } = playTrip(data, plan, {
+    skill,
+    seed,
+    taste,
+    foods: outfit.foods,
+    bombs: outfit.bombs ?? 0,
+  });
+  const replay = replayExplore(data, plan, result);
+  if (!replay) throw new Error('탐험 봇의 결과가 규칙과 맞지 않습니다');
+  const price = (id: string) => data.supplyByItem[id]?.price ?? data.itemById[id]!.basePrice;
+  return {
+    plan,
+    result,
+    ms,
+    value: [...replay.items].reduce((n, [id, q]) => n + data.itemById[id]!.basePrice * q, 0),
+    cost: result.used.reduce((n, u) => n + price(u.itemId) * u.qty, 0),
+    rare: replay.trip.rare,
+  };
+}
+
+export interface TripOptions {
+  skill: DuelSkill;
+  seed: string;
+  taste?: Taste;
+  foods: readonly string[];
+  bombs?: number;
+  /** 지름길로 시작하는 갈림길 */
+  start?: number;
+  /** 동물마다 건넬 먹이(있는 것만) */
+  treats?: Readonly<Record<string, string | null>>;
+}
+
+/** 산길 계획 하나를 끝까지 가 본다. 경제 시뮬의 탐험도 이 함수로 한다(M5-08) */
+export function playTrip(
+  data: GameData,
+  plan: ExplorePlan,
+  opts: TripOptions,
+): { result: ExploreResult; ms: number } {
+  const { skill, seed, taste = 'any', start = 0 } = opts;
   const rng = createRng(seed, 'explore-bot');
   let hp = plan.maxHp;
-  let foods = [...outfit.foods];
-  let bombs = outfit.bombs ?? 0;
+  let foods = [...opts.foods];
+  let bombs = opts.bombs ?? 0;
   let ms = 0;
   const used = new Map<string, number>();
   const use = (id: string, n = 1) => n > 0 && used.set(id, (used.get(id) ?? 0) + n);
   const result: ExploreResult = {
-    start: 0,
+    start,
     path: [],
     done: [],
     used: [],
@@ -78,16 +117,22 @@ export function runExpedition(
   };
 
   for (const [i, stage] of plan.stages.entries()) {
+    if (i < start) continue;
     const hurt = hp < plan.maxHp * 0.7;
     const want = (kind: string) => stage.findIndex((p) => p.kind === kind);
     let choice = rng.int(0, stage.length - 1);
     if (hurt && want('rest') >= 0) choice = want('rest');
     else if (taste === 'brave' && want('fight') >= 0) choice = want('fight');
     else if (taste === 'careful' && want('gather') >= 0) choice = want('gather');
+    // 새 동물은 좋아하는 먹이가 있으면 먼저 만난다
+    const friend = stage.findIndex((p) => p.kind === 'meet' && opts.treats?.[p.petId]);
+    if (friend >= 0) choice = friend;
     const place = stage[choice]!;
     result.path.push(choice);
     if (place.kind === 'meet') {
-      result.done.push([]);
+      const treat = opts.treats?.[place.petId];
+      result.done.push(treat ? [0] : []);
+      if (treat) result.gifts.push({ petId: place.petId, itemId: treat });
       continue;
     }
     if (place.kind === 'gather') {
@@ -141,15 +186,5 @@ export function runExpedition(
     if (place.kind === 'boss') result.outcome = 'won';
   }
   result.used = [...used].map(([itemId, qty]) => ({ itemId, qty }));
-  const replay = replayExplore(data, plan, result);
-  if (!replay) throw new Error('탐험 봇의 결과가 규칙과 맞지 않습니다');
-  const price = (id: string) => data.supplyByItem[id]?.price ?? data.itemById[id]!.basePrice;
-  return {
-    plan,
-    result,
-    ms,
-    value: [...replay.items].reduce((n, [id, q]) => n + data.itemById[id]!.basePrice * q, 0),
-    cost: result.used.reduce((n, u) => n + price(u.itemId) * u.qty, 0),
-    rare: replay.trip.rare,
-  };
+  return { result, ms };
 }
