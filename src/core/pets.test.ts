@@ -64,8 +64,8 @@ function visitPet(s: GameState, p: PetDef, itemId = liked(p)) {
   const result: ExploreResult = {
     start: 0,
     path,
-    // 앞의 갈림길에서는 싸움이면 이기고, 나머지는 그냥 지나간다
-    done: path.map((c, i) => (plan.stages[i]![c]!.kind === 'fight' ? [0] : [])),
+    // 앞의 갈림길에서는 싸움이면 이기고, 나머지는 그냥 지나간다. 마지막에는 먹이를 준다
+    done: path.map((c, i) => (plan.stages[i]![c]!.kind === 'fight' || i === fork ? [0] : [])),
     used: [],
     gifts: [{ petId: p.id, itemId }],
     outcome: 'home',
@@ -79,7 +79,7 @@ describe('만남', () => {
     (_, p) => {
       let s = fresh();
       s.player.regionId = data.trailById[p.meet.site]!.region;
-      s.player.gradeId = 'grade.g3';
+      s.player.gradeId = 'grade.g4';
       s.stats['money.earned'] = 10_000_000;
       s.explore['trail.backhill'] = { trips: 9, best: 5, dry: 0, wins: 3 };
       stock(s, liked(p), 9);

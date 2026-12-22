@@ -148,13 +148,6 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
 
   return (
     <Detail emoji={pet.emoji} title={pet.name} testId="pet-panel" still>
-      <div class="pet-card">
-        <div class="pet-stage" ref={stage} aria-hidden="true">
-          <span class="pet-stage__pet">{pet.emoji}</span>
-          <span class="pet-stage__heart">❤️</span>
-        </div>
-        <p class="muted small">{pet.desc}</p>
-      </div>
       <div class="plus-row">
         <span data-testid="pet-level">{ty.level(level)}</span>
         <Meter
@@ -208,6 +201,13 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
           <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
         </p>
       )}
+      <div class="pet-card">
+        <div class="pet-stage" ref={stage} aria-hidden="true">
+          <span class="pet-stage__pet">{pet.emoji}</span>
+          <span class="pet-stage__heart">❤️</span>
+        </div>
+        <p class="muted small">{pet.desc}</p>
+      </div>
       <div class="button-row">
         <button type="button" class="button" disabled={busy} onClick={take} data-testid="pet-take">
           {together ? ty.leave : `🐾 ${ty.take}`}

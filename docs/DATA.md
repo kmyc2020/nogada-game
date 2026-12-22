@@ -233,6 +233,19 @@
 | `qualityRate` | 재료(벼린 쇠) 품질 한 단계마다 장비가 세지는 비율 |
 | `smiths[]` | 지역마다 파는 가장 높은 단계 `maxTier` |
 
+### `pets.json` — 동료 (M5-05)
+
+규칙은 `core/pets.ts`, 싸움 재주는 `core/duel.ts`(stepPet). 재주·도움 배열은 1~5단계 값이다.
+
+| 필드 | 뜻 |
+|---|---|
+| `grow[]` | 2~5단계가 되는 밥값의 합(누적). 밥값 = 먹이의 `basePrice` |
+| `yard[]` | 마당 단계: 값과, 데리고 다니지 않는 동료가 돕는 정도 `share`(0~1) |
+| `pets[].meet` | 만나는 산길 `site`, 갈림길 `fork`(0부터), 친해지는 데 필요한 먹이 수 `gifts` |
+| `pets[].likes` | 좋아하는 물건 `items`와 분류 `categories` |
+| `pets[].trick` | 싸움 재주 `kind`(bark·splash·swirl·dig·ram), 다시 쓰기까지 `cooldownMs`, 이어지는 시간 `ms`, 세기 `power` |
+| `pets[].help` | 마을 도움 `kind`(pay 보수·extra 하나 더·harvest 수확·news 시세)와 비율 `rate`, 돕는 노가다 `jobs` |
+
 ### `jobs/explore.json` — 탐험 (M5-04)
 
 규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/jobs/explore.ts`(산길 계획·성과 검증·전리품), 장면은 `minigames/explore`. 승률·시간·전리품 값은 `npm run sim:explore`.
