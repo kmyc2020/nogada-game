@@ -1070,6 +1070,30 @@ export function drawLabel(
   g.restore();
 }
 
+/** 길잡이 화살표: 캐릭터 둘레에서 갈 곳을 가리킨다 */
+export function drawGuide(g: Ctx, x: number, y: number, angle: number, now: number) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.translate(40 + Math.sin(now / 220) * 4, 0);
+  g.beginPath();
+  g.moveTo(16, 0);
+  g.lineTo(-3, -13);
+  g.lineTo(-3, -5.5);
+  g.lineTo(-15, -5.5);
+  g.lineTo(-15, 5.5);
+  g.lineTo(-3, 5.5);
+  g.lineTo(-3, 13);
+  g.closePath();
+  g.lineJoin = 'round';
+  g.lineWidth = 6;
+  g.strokeStyle = '#6b3410';
+  g.stroke();
+  g.fillStyle = '#ffd24a';
+  g.fill();
+  g.restore();
+}
+
 /** 말풍선(주민이 하는 말). 폭에 맞춰 줄을 나눈다 */
 export function drawBubble(g: Ctx, text: string, x: number, y: number, view: Rect) {
   const k = textScale();

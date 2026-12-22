@@ -5,6 +5,7 @@ import type { DayReport } from '../core/state';
 
 export interface UiOverlays {
   openReport(report: DayReport): void;
+  /** 놀이 방법(글 안내) */
   openIntro(): void;
   /** 큰장 잔치(엔딩) */
   openEnding(): void;

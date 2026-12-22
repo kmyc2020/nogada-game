@@ -4,7 +4,7 @@ import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked } from '../core/progression';
 import { companion, friends } from '../core/pets';
 import type { GameState } from '../core/state';
-import { todos, type Todo } from '../core/todo';
+import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Place } from '../data';
@@ -26,6 +26,8 @@ export interface WorldView {
   seasonId: string;
   weatherId: string;
   marketDay: boolean;
+  /** 처음 며칠 동안 다음에 갈 곳(길잡이 화살표) */
+  guide: string | null;
   places: Record<string, PlaceState>;
   plots: { total: number; crops: PlotLook[] };
   /** 일터 ID → 일하는 사람 수 */
@@ -54,7 +56,23 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'first-job': '❗',
   weapon: '⚒️',
   explore: '🧭',
+  'second-job': '⛏️',
+  'first-tool': '🛠️',
+  'first-bank': '🐷',
+  more: '🎣',
 };
+
+/** 지금 하면 좋은 일 가운데 이 마을에서 할 수 있는 첫 번째(마을 위쪽 '할 일'과 길잡이 화살표가 함께 쓴다) */
+export function nextTodo(state: GameState, data: GameData): { todo: Todo; placeId: string } | null {
+  const { places } = data.mapByRegion[state.player.regionId]!;
+  for (const todo of [...todos(state, data), ...firstSteps(state, data)]) {
+    const place = places.find(
+      (p) => p.window.type === todo.at && (!todo.site || p.window.site === todo.site),
+    );
+    if (place) return { todo, placeId: place.id };
+  }
+  return null;
+}
 
 /** 그 장소를 쓰기 위한 조건(없으면 처음부터 열려 있음) */
 export function placeUnlock(data: GameData, place: Place): Condition | null {
@@ -116,6 +134,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const regionId = state.player.regionId;
   const map = data.mapByRegion[regionId]!;
   const list = todos(state, data);
+  const next = nextTodo(state, data);
   const weather = weatherOn(data, seed, day);
   const active = state.jobs.active;
   const places: Record<string, PlaceState> = {};
@@ -137,7 +156,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
             ? weather.emoji
             : todo
               ? TODO_MARK[todo.kind]
-              : null,
+              : next?.placeId === place.id
+                ? TODO_MARK[next.todo.kind]
+                : null,
     };
   }
   return {
@@ -147,6 +168,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     seasonId: seasonOf(data, day).id,
     weatherId: weather.id,
     marketDay: isMarketDay(data, day),
+    guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
     places,
     plots: isFarmUnlocked(state, data)
       ? {

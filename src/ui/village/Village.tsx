@@ -23,7 +23,7 @@ const TOAST_MS = 4500;
 
 export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun: boolean }) {
   const [report, setReport] = useState<DayReport | null>(null);
-  const [intro, setIntro] = useState(firstRun);
+  const [intro, setIntro] = useState<'first' | 'help' | null>(() => (firstRun ? 'first' : null));
   const [ending, setEnding] = useState(false);
   const [debug] = useState(isDebugMode);
   const windows = windowsChunk.use();
@@ -32,7 +32,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   const overlays = useMemo<UiOverlays>(
     () => ({
       openReport: setReport,
-      openIntro: () => setIntro(true),
+      openIntro: () => setIntro('help'),
       openEnding: () => setEnding(true),
     }),
     [],
@@ -40,7 +40,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   return (
     <UiContext.Provider value={overlays}>
       <JobsProvider>
-        <Stage storageOk={storageOk} covered={!!report || intro || ending} />
+        <Stage storageOk={storageOk} covered={!!report || !!intro || ending} />
       </JobsProvider>
       {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
       {ending && ready && (
@@ -51,7 +51,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
           }}
         />
       )}
-      {intro && <IntroDialog onClose={() => setIntro(false)} />}
+      {intro && <IntroDialog kind={intro} onClose={() => setIntro(null)} />}
       {debug && <DebugPanel />}
     </UiContext.Provider>
   );

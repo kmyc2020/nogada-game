@@ -1,4 +1,5 @@
 /** 2D 마을의 문구(MV). 다른 문구처럼 `text.ko.ts`를 거쳐 쓴다 */
+import type { PlaceWindow } from '../data';
 import type { TodoKind } from '../core/todo';
 
 export const villageText = {
@@ -46,7 +47,27 @@ export const villageText = {
     'first-job': () => '나루터에서 낚시하기',
     weapon: () => '대장간에서 무기 장만하기',
     explore: () => '산길로 탐험 떠나기',
+    'second-job': () => '뒷산에서 광석 캐 보기',
+    'first-tool': () => '도구점에서 더 좋은 도구 사기',
+    'first-bank': () => '은행에 돈 맡겨 보기',
+    more: () => '시간이 남았어요. 한 판 더 하기',
   } satisfies Record<TodoKind, (n: number) => string>,
+  /** 그 장소에 처음 들어갔을 때 한 번만 보여 주는 한 줄(노가다 자리는 판 안내가 따로 있다) */
+  firstVisit: {
+    home: '시간을 다 쓰면 여기서 자요. 자고 나면 새날이 되고 이자가 붙어요.',
+    market: '한꺼번에 많이 팔면 값이 떨어져요. 나눠 팔거나 다음 날 팔면 더 받아요.',
+    tools: '좋은 도구를 쓰면 한 판에 더 많이 벌어요.',
+    bank: '맡겨 두면 하룻밤마다 이자가 붙어요. 언제든 찾을 수 있어요.',
+    hall: '모은 돈이 기준을 넘으면 등급이 올라요. 등급이 오르면 새 일과 가게가 열려요.',
+    board: '적힌 물건을 기한 안에 가져오면 장터보다 후하게 줘요.',
+    smith: '무기와 갑옷을 갖추면 산길 탐험을 떠날 수 있어요.',
+    travel: '먼 마을은 물건값이 달라요. 싼 곳에서 사서 비싼 곳에 팔아 보세요.',
+    farm: '씨를 심고 며칠 기다리면 거둘 수 있어요.',
+    shop: '물건을 진열해 두면 자는 동안 손님이 사 가요.',
+    workers: '일꾼을 두면 날마다 알아서 일해요. 품삯은 하룻밤마다 나가요.',
+    yard: '산길에서 친해진 동물이 여기 살아요. 데리고 나가면 도와줘요.',
+    works: '큰돈을 들여 마을을 키우는 곳이에요. 지은 것은 마을에 그대로 서요.',
+  } as Partial<Record<PlaceWindow['type'], string>>,
   pendingTitle: '하던 판이 있어요',
   locked: '아직 못 들어가요',
   again: '한 판 더',

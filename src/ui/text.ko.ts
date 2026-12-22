@@ -282,6 +282,20 @@ export const text = {
 
   intro: {
     label: '처음 안내',
+    /** 처음 켰을 때: 그림 두 장. 나머지는 마을이 그때그때 알려 준다 */
+    first: [
+      {
+        picture: 'hello',
+        title: '물빛나루에 오신 것을 환영합니다',
+        body: ['빈손으로 와서 낚시하고, 캐고, 팔아 부자가 되어 보세요.'],
+      },
+      {
+        picture: 'walk',
+        title: '걸어가서 들어가면 됩니다',
+        body: ['노란 화살표와 👉 할 일을 따라가 보세요.'],
+      },
+    ],
+    walk: { move: '걷기', enter: '들어가기', keys: '방향키' },
     pages: [
       {
         title: '물빛나루에 오신 것을 환영합니다',

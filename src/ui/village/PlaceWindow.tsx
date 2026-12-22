@@ -2,6 +2,7 @@
 import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Place } from '../../data';
+import { hasSeenGuide, markGuideSeen } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
 import { friends } from '../../core/pets';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
@@ -62,7 +63,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
 const NO_PETS: string[] = [];
 
 export function PlaceWindow({ place }: { place: Place }) {
-  const { data } = useGameContext();
+  const { data, store } = useGameContext();
   const state = useGame((s) => s);
   const jobs = useJobs();
   const panel = useRef<HTMLDivElement>(null);
@@ -85,6 +86,14 @@ export function PlaceWindow({ place }: { place: Place }) {
       },
     };
   }, []);
+  // 처음 들어온 곳이면 무엇을 하는 곳인지 한 줄로 알려 준다
+  const [firstTip] = useState(() => {
+    const tip = tv.firstVisit[place.window.type];
+    const key = `place:${place.window.type}`;
+    if (!tip || locked || hasSeenGuide(store, key)) return null;
+    markGuideSeen(store, key);
+    return tip;
+  });
   const lines = place.keeper?.lines ?? [];
   const pets = place.window.type === 'yard' ? friends(state, data).map((p) => p.emoji) : NO_PETS;
   const petKey = pets.join('');
@@ -135,6 +144,11 @@ export function PlaceWindow({ place }: { place: Place }) {
               <li key={line}>🎁 {line}</li>
             ))}
           </ul>
+        )}
+        {firstTip && (
+          <p class="notice first-tip" data-testid="first-tip">
+            💡 {firstTip}
+          </p>
         )}
         <SayContext.Provider value={api}>
           {locked && unlock ? (

@@ -3,6 +3,7 @@
  */
 import type { GameData, PlaceWindow } from '../data';
 import { ripePlantings } from './farm';
+import { isGear, makeBlock } from './gear';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
 import { isUnlocked, promotionBlock } from './progression';
@@ -48,7 +49,11 @@ export type TodoKind =
   | 'sell'
   | 'first-job'
   | 'weapon'
-  | 'explore';
+  | 'explore'
+  | 'second-job'
+  | 'first-tool'
+  | 'first-bank'
+  | 'more';
 
 export interface Todo {
   kind: TodoKind;
@@ -104,5 +109,42 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const armed = !!state.tools.equipped[toolSlot];
   add('weapon', 'smith', fresh && !armed ? 1 : 0);
   add('explore', 'trail', fresh && armed ? 1 : 0);
+  return out;
+}
+
+/** 처음 며칠(날씨·사건이 잔잔한 동안)인지: 이동안 마을이 다음에 할 일을 이끌어 준다(M7-02) */
+export function isNewcomer(state: GameState, data: GameData): boolean {
+  return state.clock.day <= data.world.calm.days;
+}
+
+/** 급한 일이 없을 때 처음 온 사람에게 권하는 다음 걸음. 한 번 해 보면 사라진다 */
+export function firstSteps(state: GameState, data: GameData): Todo[] {
+  if (!isNewcomer(state, data) || noRoundLeft(state, data)) return [];
+  const out: Todo[] = [];
+  const { fishing, mining } = data.jobs;
+  const played = (id: string) => (state.stats[`rounds.${id}`] ?? 0) > 0;
+  if (!played(fishing.id)) return out;
+  const layer = mining.layers.find((l) => isUnlocked(state, data, l.unlock));
+  if (layer && !played(mining.id))
+    out.push({ kind: 'second-job', at: 'mining', site: layer.id, count: 1 });
+  // 모은 돈으로 바로 살 수 있는 일 도구
+  const { money } = state.player;
+  const canBuy = data.tools.some(
+    (t) =>
+      t.price > 0 &&
+      t.price <= money &&
+      !t.deprecated &&
+      !isGear(data, t) &&
+      !state.tools.owned.includes(t.id) &&
+      isUnlocked(state, data, t.unlock) &&
+      makeBlock(state, data, t) === null,
+  );
+  if (canBuy && !state.stats['spent.tools'])
+    out.push({ kind: 'first-tool', at: 'tools', count: 1 });
+  const { deposit, terms } = state.bank;
+  const saved = deposit > 0 || terms.length > 0 || (state.stats['income.interest'] ?? 0) > 0;
+  if (!saved && money >= data.game.start.money * 2)
+    out.push({ kind: 'first-bank', at: 'bank', count: 1 });
+  out.push({ kind: 'more', at: 'fishing', count: 1 });
   return out;
 }

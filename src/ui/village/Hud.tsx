@@ -2,7 +2,7 @@
 import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
 import { currentGrade } from '../../core/progression';
 import { hoursLeftOf } from '../../core/time';
-import { todos } from '../../core/todo';
+import { nextTodo } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
@@ -89,13 +89,10 @@ const isTouch = () => matchMedia('(pointer: coarse)').matches;
 export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
-    const places = data.mapByRegion[s.player.regionId]!.places;
-    for (const todo of todos(s, data)) {
-      const place = places.find((x) => x.window.type === todo.at);
-      if (place)
-        return { kind: todo.kind, label: tv.todo[todo.kind](todo.count), placeId: place.id };
-    }
-    return null;
+    const next = nextTodo(s, data);
+    if (!next) return null;
+    const { kind, count } = next.todo;
+    return { kind, label: tv.todo[kind](count), placeId: next.placeId };
   }, jsonEqual);
   return (
     <div class="tools">

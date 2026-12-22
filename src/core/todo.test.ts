@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { ripeDay } from './farm';
 import { createInitialState, type GameState } from './state';
-import { noRoundLeft, spoilingTomorrow, todos } from './todo';
+import { firstSteps, noRoundLeft, spoilingTomorrow, todos } from './todo';
 
 const data = getGameData();
 const fresh = (): GameState => createInitialState(data, { seed: 'todo', now: 0 });
@@ -88,5 +88,35 @@ describe('할 일 안내', () => {
     const s = fresh();
     give(s, 'loot.fur', 5);
     expect(kinds(s)).not.toContain('sell');
+  });
+});
+
+describe('첫걸음(M7-02)', () => {
+  const steps = (s: GameState) => firstSteps(s, data).map((t) => t.kind);
+  const afterFishing = () => {
+    const s = fresh();
+    s.stats[`rounds.${data.jobs.fishing.id}`] = 1;
+    return s;
+  };
+
+  it('낚시 뒤에는 뒷산, 돈이 모이면 도구점과 은행을 권하고, 해 본 것은 사라진다', () => {
+    expect(steps(fresh())).toEqual([]);
+    const s = afterFishing();
+    expect(steps(s)).toEqual(['second-job', 'more']);
+    s.stats[`rounds.${data.jobs.mining.id}`] = 1;
+    s.player.money = 1000;
+    expect(steps(s)).toEqual(['first-tool', 'first-bank', 'more']);
+    s.stats['spent.tools'] = 100;
+    s.bank.deposit = 100;
+    expect(steps(s)).toEqual(['more']);
+  });
+
+  it('날이 저물었거나 처음 며칠이 지나면 권하지 않는다', () => {
+    const night = afterFishing();
+    night.clock.hour = 20;
+    expect(steps(night)).toEqual([]);
+    const later = afterFishing();
+    later.clock.day = data.world.calm.days + 1;
+    expect(steps(later)).toEqual([]);
   });
 });

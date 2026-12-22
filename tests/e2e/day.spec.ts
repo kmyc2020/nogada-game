@@ -6,6 +6,7 @@ import {
   gameState,
   goToBed,
   openPanel,
+  setup,
   visit,
 } from './helpers';
 
@@ -70,14 +71,13 @@ test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 
   await page.goto('./?test=1&intro=1');
   const intro = page.getByTestId('intro');
   await expect(intro).toBeVisible();
-  await expect(page.getByTestId('intro-step')).toHaveText('1 / 4');
+  await expect(page.getByTestId('intro-step')).toHaveText('1 / 2');
   await expect(intro).toContainText('물빛나루에 오신 것을 환영합니다');
-  for (let i = 2; i <= 4; i++) {
-    await page.getByTestId('intro-next').click();
-    await expect(page.getByTestId('intro-step')).toHaveText(`${i} / 4`);
-  }
+  await page.getByTestId('intro-next').click();
+  await expect(page.getByTestId('intro-step')).toHaveText('2 / 2');
+  await expect(page.getByTestId('intro-how')).toBeVisible();
   await page.getByRole('button', { name: '이전' }).click();
-  await expect(page.getByTestId('intro-step')).toHaveText('3 / 4');
+  await expect(page.getByTestId('intro-step')).toHaveText('1 / 2');
   await page.getByTestId('intro-next').click();
   await page.getByTestId('intro-start').click();
   await expect(intro).toHaveCount(0);
@@ -88,19 +88,48 @@ test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 
   await expect(page.getByTestId('world')).toBeVisible();
   await expect(intro).toHaveCount(0);
 
-  // 설정에서 다시 볼 수 있다
+  // 설정에서는 놀이 방법 전체를 볼 수 있다
   await openPanel(page, 'menu');
   await page.getByTestId('intro-again').click();
-  await expect(intro).toBeVisible();
+  await expect(page.getByTestId('intro-step')).toHaveText('1 / 4');
   await page.getByTestId('intro-skip').click();
   await expect(intro).toHaveCount(0);
 });
 
 test('처음 안내의 마지막 장에서 저장 불러오기로 갈 수 있다', async ({ page }) => {
   await page.goto('./?test=1&intro=1');
-  for (let i = 0; i < 3; i++) await page.getByTestId('intro-next').click();
+  await page.getByTestId('intro-next').click();
   await page.getByTestId('intro-load').click();
   await expect(page.getByTestId('intro')).toHaveCount(0);
   await expect(page.getByTestId('panel-menu')).toBeVisible();
   await expect(page.getByTestId('import-code')).toBeVisible();
+});
+
+test('처음 온 사람은 할 일만 따라가도 첫날을 마친다(M7-02)', async ({ page }) => {
+  const todo = page.getByTestId('todo');
+  const kind = (k: string) => expect(todo).toHaveAttribute('data-kind', k);
+  await page.goto('./?test=1');
+  await kind('first-job');
+  await fishWithInjectedResult(page, 3);
+  await backToVillage(page);
+  await page.evaluate(() => window.__nogadaTest!.world.warp('place.home'));
+  await kind('sell');
+  // 할 일을 누르면 걸어가서 들어간다. 처음 간 곳은 한 줄로 알려 주고, 두 번째부터는 나오지 않는다
+  await todo.click();
+  await expect(page.getByTestId('place-market')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('first-tip')).toBeVisible();
+  await setup(page, { inventory: [] });
+  await page.getByTestId('place-close').click();
+  await kind('second-job');
+  await page.goto('./?test=1#/at/place.market');
+  await expect(page.getByTestId('place-market')).toBeVisible();
+  await expect(page.getByTestId('first-tip')).toHaveCount(0);
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.clock.hour = 20;
+    api.replaceState(s);
+  });
+  await backToVillage(page);
+  await kind('day-over');
 });

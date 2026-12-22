@@ -17,6 +17,7 @@ import {
   drawBubble,
   drawFigure,
   drawGround,
+  drawGuide,
   drawLabel,
   drawPlace,
   drawProp,
@@ -739,6 +740,15 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         now,
         hero: me,
       });
+    }
+    const guide =
+      view.guide && near !== view.guide ? def.places.find((p) => p.id === view.guide) : null;
+    if (guide) {
+      // 갈 곳이 화면 밖이면 캐릭터 옆에서 화살표로 가리킨다
+      const m = 24;
+      const [tx, ty] = guide.at;
+      const seen = tx > rect.x + m && tx < rect.x + vw - m && ty > rect.y + 150 && ty < rect.y + vh;
+      if (!seen) drawGuide(g, me.x, me.y - 4, Math.atan2(ty - me.y, tx - me.x), now);
     }
     if (talk && talk.until > now) drawBubble(g, talk.text, talk.who.x, talk.who.y - 28, rect);
     if (!paused) {
