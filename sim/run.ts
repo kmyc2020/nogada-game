@@ -798,14 +798,14 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         .filter((q) => q.itemId === offer.itemId)
         .reduce((n, q) => n + q.qty, 0);
       const perRound = Math.max(0, ...[...yieldEma.values()].map((m) => m.get(offer.itemId) ?? 0));
-      // 장사를 다니기 시작하면 노가다 할 시간이 줄므로, 요즘 실제로 하루에 얻는 수까지만 믿는다
+      // 장사·탐험에 시간을 쓰면 노가다가 줄므로 요즘 실제로 하루에 얻는 수까지만 믿는다.
+      // 맡은 의뢰가 없으면 하루 세 판까지는 그 의뢰에 쓸 수 있다고 본다(짐만 나르다 의뢰를 영영 안 맡지 않게)
       const perDay = Math.min(
         perRound * roundsPerDay * share,
-        process.env.QV === 'B'
-          ? Math.max(perRound, (dailyYield.get(offer.itemId) ?? 0) + perRound * 0.5)
-          : rec.trips > 0 && dailyYield.has(offer.itemId)
-            ? dailyYield.get(offer.itemId)! + perRound * 0.5
-            : Infinity,
+        Math.max(
+          perRound * (state.quests.active.length === 0 ? 3 : 1),
+          (dailyYield.get(offer.itemId) ?? 0) + perRound * 0.5,
+        ),
       );
       const expected = perDay * offer.days;
       if (have - reserved + expected >= offer.qty) act({ type: 'quest/accept', key: offer.key });
