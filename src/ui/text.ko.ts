@@ -1037,6 +1037,40 @@ export const text = {
     },
   },
 
+  ending: {
+    title: '큰장 잔치',
+    pages: (days: number, grade: string): readonly string[] => [
+      '드디어 큰장이 문을 열었습니다. 세 고장의 등불이 한자리에 모였습니다.',
+      `빈손으로 나루에 내린 지 ${days}일. 고기를 낚고 짐을 나르던 뜨내기를 모두가 기억합니다.`,
+      `“${grade} 만세!” 온 장터가 한목소리로 부릅니다.`,
+    ],
+    next: '다음',
+    goOn: '계속 놀기',
+    again: '잔치 다시 보기',
+    recordsTitle: '지나온 날들',
+    days: '걸린 날',
+    daysValue: (n: number) => `${n}일`,
+    earned: '번 돈',
+    caught: '낚은 고기',
+    mined: '캔 광석',
+    bosses: '쫓아낸 우두머리',
+    friends: '동물 친구',
+    book: '도감',
+    count: (n: number) => `${n.toLocaleString('ko-KR')}개`,
+    of: (n: number, total: number) => `${n}/${total}`,
+    percent: (ratio: number) => `${Math.floor(ratio * 100)}%`,
+    rounds: (n: number) => `${n}판`,
+  },
+
+  collection: {
+    title: '도감',
+    percent: (n: number) => `${n}% 모음`,
+    of: (n: number, total: number) => `${n}/${total}`,
+    unknown: '???',
+    bosses: '우두머리',
+    friends: '동물 친구',
+  },
+
   dive: {
     title: '섬 물질',
     guide: {

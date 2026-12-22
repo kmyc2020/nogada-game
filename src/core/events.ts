@@ -115,6 +115,7 @@ export type GameEvent =
   | { type: 'works/rested'; assetId: string; resting: boolean }
   /** started = 이번에 다 모여 공사를 시작했다 */
   | { type: 'project/funded'; projectId: string; amount: number; started: boolean }
+  | { type: 'ending/seen' }
   | { type: 'project/delivered'; projectId: string; need: number; qty: number; started: boolean }
   | { type: 'bank/borrowed'; amount: number; owed: number }
   | {

@@ -815,6 +815,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           push(file, `${path}.window.site`, `이 지역에서 가는 길이 없습니다: ${site}`);
         return;
       }
+      if (type === 'works' && site) {
+        if (!works.projects.some((p) => p.id === site && p.finale))
+          push(file, `${path}.window.site`, `마지막 사업(finale)이 아닙니다: ${site}`);
+        return;
+      }
       const known = sites[type];
       if (known) {
         const found = site ? known[site] : undefined;

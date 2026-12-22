@@ -56,6 +56,8 @@ import { applyTrip, trailRecord } from './explore';
 import {
   assetBlock,
   deliverable,
+  ENDING_FLAG,
+  finaleDay,
   hasAsset,
   NEW_PROJECT,
   projectBlock,
@@ -318,6 +320,7 @@ const handlers: HandlerTable = {
     addSalePressure(draft, data, regionId, itemId, -qty);
     draft.stats['spent.market'] = (draft.stats['spent.market'] ?? 0) + cost;
     draft.stats['bought.units'] = (draft.stats['bought.units'] ?? 0) + qty;
+    draft.stats[`bought.${itemId}`] = (draft.stats[`bought.${itemId}`] ?? 0) + qty;
     ctx.emit({ type: 'market/bought', regionId, itemId, qty, cost });
   },
   'market/sell': (draft, action, ctx) => {
@@ -341,6 +344,7 @@ const handlers: HandlerTable = {
     earn(draft, quote.net);
     draft.stats['income.market'] = (draft.stats['income.market'] ?? 0) + quote.net;
     draft.stats['sold.units'] = (draft.stats['sold.units'] ?? 0) + action.qty;
+    draft.stats[`sold.${itemId}`] = (draft.stats[`sold.${itemId}`] ?? 0) + action.qty;
     ctx.emit({
       type: 'market/sold',
       regionId,
@@ -860,6 +864,11 @@ const handlers: HandlerTable = {
       qty,
       started: tryStart(draft, project),
     });
+  },
+  'ending/see': (draft, _, ctx) => {
+    if (finaleDay(ctx.before, ctx.data) === null) return ctx.reject('locked');
+    draft.flags[ENDING_FLAG] = true;
+    ctx.emit({ type: 'ending/seen' });
   },
   'debug/grant': (draft, { money, items }, ctx) => {
     const amount = money ?? 0;

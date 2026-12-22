@@ -121,6 +121,17 @@ export const isBuilt = (state: GameState, data: GameData, id: string): boolean =
 export const builtCount = (state: GameState, data: GameData) =>
   data.works.projects.filter((p) => projectStage(state, p) === 'done').length;
 
+/** 엔딩을 여는 마지막 사업이 완공된 날(아직이면 null) — M6-06 */
+export function finaleDay(state: GameState, data: GameData): number | null {
+  const finale = data.works.projects.find((p) => p.finale);
+  return finale && projectStage(state, finale) === 'done' ? builtDay(state, finale) : null;
+}
+
+/** 엔딩 잔치를 보았다는 깃발(state.flags) */
+export const ENDING_FLAG = 'ending.seen';
+export const endingWaits = (state: GameState, data: GameData) =>
+  !state.flags[ENDING_FLAG] && finaleDay(state, data) !== null;
+
 /** 잔치처럼 며칠만 이어지는 효과가 지금 켜져 있는지 */
 export function projectActive(state: GameState, project: ProjectDef): boolean {
   const day = builtDay(state, project);

@@ -264,6 +264,54 @@
         }
       ],
       "dividend": 100
+    },
+    {
+      "id": "project.grand",
+      "name": "큰장 건립",
+      "emoji": "🏯",
+      "desc": "세 고장 사람이 모두 모이는 큰장을 세웁니다. 온 마을의 꿈입니다.",
+      "result": "큰장이 열리면 온 고장이 모여 잔치를 엽니다. 장터가 훨씬 많은 물건을 받아 줍니다.",
+      "unlock": {
+        "grade": "grade.g6"
+      },
+      "finale": true,
+      "money": 150000,
+      "needs": [
+        {
+          "category": "ware",
+          "name": "특상품 세간",
+          "emoji": "🏺",
+          "quality": 2,
+          "qty": 10
+        },
+        {
+          "item": "gem.ruby",
+          "quality": 0,
+          "qty": 20
+        },
+        {
+          "item": "gem.pearl",
+          "quality": 0,
+          "qty": 5
+        },
+        {
+          "item": "loot.dragon",
+          "quality": 0,
+          "qty": 1
+        }
+      ],
+      "days": 5,
+      "effects": [
+        {
+          "stat": "market.depthMul",
+          "mul": 1.5
+        },
+        {
+          "stat": "haggle.customers",
+          "add": 2
+        }
+      ],
+      "dividend": 1500
     }
   ]
 }

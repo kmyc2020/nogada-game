@@ -214,7 +214,7 @@
 |---|---|
 | `region`, `unlock` | 사업소가 있는 지역과 여는 조건 |
 | `assets[]` | `{ id(asset.*), name, emoji, desc, price, upkeep, unlock, effects[], site?, make?, auto? }` — `site`: 일터 한 사람 생산·자원량 배율, `make`: 밤마다 그 지역 창고로 들여오는 물건(자리가 있는 만큼), `auto`: 앞 레시피부터 밤마다 `batches`묶음까지 저절로 만듦. 넷 중 하나는 있어야 한다 |
-| `projects[]` | `{ id(project.*), name, emoji, desc, result, unlock, money, needs[], days, dividend, effects[], lastDays?, finale? }` — `needs`는 `item` 하나이거나 `category`+`name`+`emoji`(그 분류 아무거나), `quality` 이상. 다 모인 날부터 `days`일 공사, 완공 뒤 밤마다 `dividend`. `lastDays`가 있으면 효과가 그 날수만 이어진다. `finale`은 엔딩을 여는 마지막 사업(하나) |
+| `projects[]` | `{ id(project.*), name, emoji, desc, result, unlock, money, needs[], days, dividend, effects[], lastDays?, finale? }` — `needs`는 `item` 하나이거나 `category`+`name`+`emoji`(그 분류 아무거나), `quality` 이상. 다 모인 날부터 `days`일 공사, 완공 뒤 밤마다 `dividend`. `lastDays`가 있으면 효과가 그 날수만 이어진다. `finale`은 엔딩을 여는 마지막 사업(하나)이며, 사업소 목록이 아니라 `maps.json`의 자기 장소(`window: { type: 'works', site: <사업 ID> }`, `art.kind: 'lot'`)에서 짓는다 |
 
 마을에 보일 자리는 `maps.json` `works[]`(`{ id, kind, x, y, w, h }`)나 `window.site`가 그 사업인 장소에 있어야 한다(없으면 검증 실패). 조건 DSL `{ "project": id }`(완공), 기록 `projects.done`(완공 수).
 

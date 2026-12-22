@@ -5,6 +5,8 @@ import {
   assetBlock,
   builtDay,
   deliverable,
+  endingWaits,
+  finaleDay,
   hasAsset,
   projectActive,
   projectItemLeft,
@@ -20,6 +22,7 @@ import { workLook } from '../../world/view';
 import { drawGrand, drawWork, type WorkLook } from '../../world/works';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { useOverlays } from '../uiContext';
 import {
   Amount,
   Chip,
@@ -42,7 +45,13 @@ type P = { state: GameState; data: GameData };
 export function WorksWindow({ state, data, place }: WindowProps) {
   const [tab, setTab] = useState<'project' | 'asset'>('project');
   const site = place.window.site ? data.projectById[place.window.site] : undefined;
-  if (site) return <Project state={state} data={data} project={site} />;
+  if (site)
+    return (
+      <>
+        {site.finale && <Finale state={state} data={data} />}
+        <Project state={state} data={data} project={site} />
+      </>
+    );
   return (
     <div class="stack" data-testid="works">
       <Tabs
@@ -59,6 +68,26 @@ export function WorksWindow({ state, data, place }: WindowProps) {
         <Assets state={state} data={data} />
       )}
     </div>
+  );
+}
+
+/** 큰장: 다 지으면 들어서자마자 잔치가 벌어진다. 본 뒤에는 다시 볼 수 있다 */
+function Finale({ state, data }: P) {
+  const { openEnding } = useOverlays();
+  const waits = endingWaits(state, data);
+  useEffect(() => {
+    if (waits) openEnding();
+  }, [waits]);
+  if (finaleDay(state, data) === null) return null;
+  return (
+    <button
+      type="button"
+      class="button button--primary button--go"
+      onClick={openEnding}
+      data-testid="ending-again"
+    >
+      🎆 {text.ending.again}
+    </button>
   );
 }
 

@@ -11,7 +11,7 @@ import { allStocks } from './region';
 import type { GameState } from './state';
 import { STAT } from './statIds';
 import { hoursLeftOf } from './time';
-import { worksStat } from './works';
+import { endingWaits, worksStat } from './works';
 
 /** 오늘 밤을 지난 뒤의 나이(얼음 창고가 있으면 며칠에 한 번만 는다) */
 export function ageTomorrow(state: GameState, data: GameData, age: number): number {
@@ -37,6 +37,7 @@ export function noRoundLeft(state: GameState, data: GameData): boolean {
 }
 
 export type TodoKind =
+  | 'ending'
   | 'spoil'
   | 'quest-ready'
   | 'promote'
@@ -53,6 +54,8 @@ export interface Todo {
   kind: TodoKind;
   /** 어느 창으로 가야 하는지 */
   at: PlaceWindow['type'];
+  /** 같은 창이 여러 곳이면 어느 자리인지 */
+  site?: string;
   count: number;
 }
 
@@ -62,6 +65,9 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const add = (kind: TodoKind, at: Todo['at'], count: number) => {
     if (count > 0) out.push({ kind, at, count });
   };
+  const finale = data.works.projects.find((p) => p.finale);
+  if (finale && endingWaits(state, data))
+    out.push({ kind: 'ending', at: 'works', site: finale.id, count: 1 });
   const day = state.clock.day;
   const sellable = state.inventory
     .filter(

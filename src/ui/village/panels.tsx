@@ -1,6 +1,6 @@
 /** 장소가 아닌 창: 지도·가방·장부·설정 */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { termTotal } from '../../core/bank';
 import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
@@ -20,7 +20,8 @@ import { SaveMenu } from '../screens/SaveMenu';
 import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
 import { Storage } from '../windows/home';
-import { Chip, conditionText, Help, Tile, Tiles } from './kit';
+import { CollectionBook } from './Collection';
+import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
 import { useEscape } from './PlaceWindow';
 import { placeUnlock } from '../../world/view';
@@ -214,6 +215,27 @@ const sumStats = (stats: Record<string, number>, prefix: string) =>
     .reduce((n, [, v]) => n + v, 0);
 
 function Book({ state, data }: { state: GameState; data: GameData }) {
+  const [tab, setTab] = useState<'money' | 'items'>('money');
+  return (
+    <Frame emoji="📒" title={tv.book.title} testId="panel-book">
+      <Tabs
+        tabs={[
+          { id: 'money', emoji: '💰', label: tv.book.tabs.money },
+          { id: 'items', emoji: '📖', label: tv.book.tabs.items },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'items' ? (
+        <CollectionBook state={state} data={data} />
+      ) : (
+        <Ledger state={state} data={data} />
+      )}
+    </Frame>
+  );
+}
+
+function Ledger({ state, data }: { state: GameState; data: GameData }) {
   const t = text.assets;
   const s = state.stats;
   const { day } = state.clock;
@@ -230,7 +252,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
   ].filter((x, i) => i < 2 || x.value !== 0);
   const biggest = Math.max(1, ...parts.map((x) => Math.abs(x.value)));
   return (
-    <Frame emoji="📒" title={tv.book.title} testId="panel-book">
+    <>
       <section class="stack stack--tight" data-testid="net-worth">
         <p class="center">
           {t.total}
@@ -301,7 +323,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
           </dd>
         </dl>
       </section>
-    </Frame>
+    </>
   );
 }
 

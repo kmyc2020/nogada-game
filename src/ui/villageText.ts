@@ -34,6 +34,7 @@ export const villageText = {
     help: '누르면 바로 갑니다',
   },
   todo: {
+    ending: () => '큰장 잔치에 가기',
     spoil: (n: number) => `내일 상하는 물건 ${n}개 팔기`,
     'quest-ready': (n: number) => `의뢰 물건 가져다주기 (${n}건)`,
     promote: () => '등급 올리기',
@@ -56,7 +57,7 @@ export const villageText = {
     fresh: (n: number) => `신선도 ${n}%`,
   },
   bag: { title: '가방', tools: '쓰는 도구' },
-  book: { title: '장부', day: '오늘' },
+  book: { title: '장부', day: '오늘', tabs: { money: '장부', items: '도감' } },
   menu: { title: '설정' },
   job: {
     go: {

@@ -59,6 +59,7 @@ export type Action =
   | { type: 'works/buy'; assetId: string }
   | { type: 'works/rest'; assetId: string; resting: boolean }
   /** 마을 사업 (M6-02): 돈 대기 / 물건 내기(need = 물건 칸 번호). 다 모이면 공사를 시작한다 */
+  | { type: 'ending/see' }
   | { type: 'project/fund'; projectId: string; amount: number }
   | { type: 'project/deliver'; projectId: string; need: number; qty: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */

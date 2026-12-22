@@ -6,6 +6,8 @@ import type { DayReport } from '../core/state';
 export interface UiOverlays {
   openReport(report: DayReport): void;
   openIntro(): void;
+  /** 큰장 잔치(엔딩) */
+  openEnding(): void;
 }
 
 export const UiContext = createContext<UiOverlays | null>(null);

@@ -6,6 +6,7 @@ import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene
 import { worldView } from '../../world/view';
 import { DayReportDialog } from '../components/DayReportDialog';
 import { DebugPanel, isDebugMode } from '../components/DebugPanel';
+import { EndingShow } from '../components/EndingShow';
 import { IntroDialog } from '../components/IntroDialog';
 import { formatMoney } from '../format';
 import { close, open, useRoute } from '../router';
@@ -23,17 +24,30 @@ const TOAST_MS = 4500;
 export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun: boolean }) {
   const [report, setReport] = useState<DayReport | null>(null);
   const [intro, setIntro] = useState(firstRun);
+  const [ending, setEnding] = useState(false);
   const [debug] = useState(isDebugMode);
   const overlays = useMemo<UiOverlays>(
-    () => ({ openReport: setReport, openIntro: () => setIntro(true) }),
+    () => ({
+      openReport: setReport,
+      openIntro: () => setIntro(true),
+      openEnding: () => setEnding(true),
+    }),
     [],
   );
   return (
     <UiContext.Provider value={overlays}>
       <JobsProvider>
-        <Stage storageOk={storageOk} covered={!!report || intro} />
+        <Stage storageOk={storageOk} covered={!!report || intro || ending} />
       </JobsProvider>
       {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
+      {ending && (
+        <EndingShow
+          onClose={() => {
+            setEnding(false);
+            close();
+          }}
+        />
+      )}
       {intro && <IntroDialog onClose={() => setIntro(false)} />}
       {debug && <DebugPanel />}
     </UiContext.Provider>

@@ -396,7 +396,10 @@ export function drawGrand(
     else sign(g, cx, bottom - 8, '🏯');
     return;
   }
-  shadow(g, cx, bottom, width * 0.5);
+  g.fillStyle = 'rgba(70, 50, 30, 0.2)';
+  g.beginPath();
+  g.ellipse(cx, bottom, width * 0.5, 9, 0, 0, Math.PI * 2);
+  g.fill();
   const tier = (inset: number, top: number, high: number, body: number) => {
     const l = x + inset;
     const r = x + width - inset;

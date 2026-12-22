@@ -42,6 +42,7 @@ export interface WorldView {
 }
 
 const TODO_MARK: Record<Todo['kind'], string> = {
+  ending: '🎆',
   spoil: '⏰',
   'quest-ready': '🎁',
   promote: '⭐',
@@ -78,7 +79,7 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     case 'workers':
       return data.workers.unlock;
     case 'works':
-      return data.works.unlock;
+      return site ? data.projectById[site]!.unlock : data.works.unlock;
     case 'board':
       return data.quests.unlock;
     case 'bank':
@@ -119,7 +120,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const active = state.jobs.active;
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
-    const todo = list.find((t) => t.at === place.window.type);
+    const todo = list.find(
+      (t) => t.at === place.window.type && (!t.site || t.site === place.window.site),
+    );
     const { type, site } = place.window;
     const closed =
       type === 'fishing' && isJobClosedByWeather(data, seed, day, data.jobs.fishing.id);
