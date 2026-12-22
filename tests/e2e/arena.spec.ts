@@ -71,9 +71,12 @@ test('두 손가락: 왼쪽을 끌어 움직이는 동안 오른쪽 단추로 �
       );
     send('pointerdown', 11, 80, 560);
     send('pointermove', 11, 120, 560);
-    setTimeout(() => send('pointerdown', 12, 290, 556), 250);
+    setTimeout(() => send('pointerdown', 13, 236, 538), 150);
+    setTimeout(() => send('pointerdown', 12, 306, 582), 250);
   });
   await expect.poll(async () => (await view(page)).me.x).toBeGreaterThan(200);
+  // 던지기도 함께 눌렸다
+  expect((await view(page)).me.throwReadyAt).toBeGreaterThan(0);
   // 공격을 누르고 있으면 힘이 모인다. 그동안에도 이동은 이어진다
   await expect.poll(async () => (await view(page)).me.chargeAt).not.toBeNull();
   expect((await view(page)).me.moving).toBe(true);

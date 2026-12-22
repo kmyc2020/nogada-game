@@ -478,7 +478,7 @@ a {
 .debug-fab {
   position: fixed;
   right: calc(env(safe-area-inset-right) + var(--space));
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  bottom: calc(env(safe-area-inset-bottom) + 190px);
   z-index: 30;
   background: #fff3cd;
   border-color: #c9a227;
@@ -666,89 +666,174 @@ a {
   }
 }
 
-/* ── 아래쪽 단추 ─────────────────────────────────────── */
-.dock {
+/* ── 할 일과 지도·가방 단추 ──────────────────────────── */
+.tools {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  top: calc(env(safe-area-inset-top) + 80px);
+  left: calc(env(safe-area-inset-left) + 6px);
+  right: calc(env(safe-area-inset-right) + 6px);
   z-index: 10;
   display: grid;
-  justify-items: center;
   gap: 6px;
-  padding: 0 8px calc(env(safe-area-inset-bottom) + 8px);
   pointer-events: none;
 }
 
-.dock > * {
-  max-width: 100%;
-}
-
-.dock__row {
+.tools__row {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
 }
 
-.dock button {
+.tools__left {
+  min-width: 0;
+}
+
+.tools button {
   pointer-events: auto;
 }
 
-.dock__enter {
-  min-height: 52px;
-  font-size: 1.0625rem;
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.3);
-  animation: pop 0.18s ease-out;
-}
-
-.dock__tip,
-.dock__hint {
+.tools__tip,
+.tools__hint {
   margin: 0;
-  padding: 6px 14px;
+  padding: 5px 10px;
   border: 2px solid var(--color-wood-dark);
-  border-radius: 999px;
+  border-radius: 12px;
   background: rgb(255 249 233 / 0.95);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  word-break: keep-all;
 }
 
-.dock__hint {
+.tools__hint {
+  min-height: 48px;
   color: #7a3b10;
   cursor: pointer;
 }
 
-.dock__buttons {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  width: min(100%, 420px);
+.tools__tip {
+  justify-self: center;
+  font-weight: 600;
+  text-align: center;
 }
 
-.dock__button {
+.tools__buttons {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.tools__button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
-  padding: 2px;
+  width: 46px;
+  min-height: 48px;
+  padding: 1px;
   border: 2px solid var(--color-wood-dark);
-  border-bottom-width: 4px;
-  border-radius: 12px;
+  border-bottom-width: 3px;
+  border-radius: 11px;
   background: rgb(255 249 233 / 0.95);
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
 }
 
-.dock__button span {
-  font-size: 1.375rem;
+.tools__button span {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+/* ── 오른쪽 아래 행동 단추(전투 화면과 같은 자리) ────── */
+.acts {
+  position: absolute;
+  right: calc(env(safe-area-inset-right) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  z-index: 10;
+  width: 172px;
+  height: 172px;
+  pointer-events: none;
+}
+
+.act {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 2.5px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background: rgb(84 74 60 / 0.82);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 800;
   line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.act:active {
+  filter: brightness(0.82);
+  transform: scale(0.94);
+}
+
+.act kbd {
+  font: inherit;
+  font-size: 0.625rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.act--attack {
+  right: 0;
+  bottom: 0;
+  width: 86px;
+  height: 86px;
+  background: rgb(192 88 43 / 0.9);
+  font-size: 1.0625rem;
+}
+
+.act--dash {
+  right: 96px;
+  bottom: 0;
+  background: rgb(47 111 143 / 0.88);
+}
+
+.act--throw {
+  right: 86px;
+  bottom: 66px;
+}
+
+.act--use {
+  right: 10px;
+  bottom: 96px;
+  width: 66px;
+  height: 66px;
+  opacity: 0.6;
+}
+
+.act--use[data-ready='true'] {
+  border-color: #fff;
+  background: #d98a1f;
+  opacity: 1;
+  box-shadow: 0 0 0 4px rgb(255 214 120 / 0.55);
+  animation: pop 0.18s ease-out;
 }
 
 .toast {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 86px);
+  top: calc(env(safe-area-inset-top) + 138px);
   left: 50%;
   z-index: 20;
   width: max-content;
@@ -765,7 +850,7 @@ a {
 
 .village__warning {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 84px);
+  top: calc(env(safe-area-inset-top) + 138px);
   left: 8px;
   right: 8px;
   z-index: 11;
@@ -831,15 +916,15 @@ a {
 
 @media (min-width: 700px) {
   .window {
-    inset: auto;
-    top: 50%;
-    left: 50%;
+    /* transform으로 가운데 두면 안에서 여는 판(.play, fixed)이 창에 갇힌다 */
+    inset: 0;
     width: 600px;
+    height: fit-content;
     max-width: calc(100% - 32px);
     max-height: calc(100% - 40px);
+    margin: auto;
     border-bottom: 3px solid var(--color-wood-dark);
     border-radius: 16px;
-    transform: translate(-50%, -50%);
     animation: none;
   }
 }

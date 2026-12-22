@@ -1,7 +1,10 @@
 {
   "walk": {
     "speed": 150,
-    "radius": 7
+    "radius": 7,
+    "pushMul": 1.2,
+    "runMul": 1.9,
+    "roll": { "speed": 430, "ms": 230, "cooldownMs": 480 }
   },
   "maps": [
     {

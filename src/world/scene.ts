@@ -2,11 +2,14 @@
  * 마을 장면 (MV-02): 캔버스에 마을을 그리고 캐릭터를 움직인다.
  * 게임 상태는 바꾸지 않는다 — 장소에 닿으면 `onEnter`로 알리기만 한다. 걷는 데는 게임 시간이 들지 않는다.
  *
- * 조작: 땅을 누르면 걸어가고, 누른 채 끌면 손가락을 따라간다. 건물을 누르면 문 앞까지 가서 들어간다.
- *       PC는 방향키·WASD로 걷고 Space·Enter·E로 들어간다.
+ * 조작: 왼쪽 스틱(화면 어디든 끌면 그 자리가 스틱)이나 방향키·WASD로 걷고, 오른쪽 단추(`act`)로 행동한다.
+ *       글쇠는 Space 공격, Shift 구르기, Q 던지기, E·Enter 사용(들어가기·말 걸기) — 전투와 같다.
+ *       땅을 누르면 걸어가고, 건물을 누르면 문 앞까지 가서 들어간다.
  */
 import type { GameData, Look, Place, RegionMap } from '../data';
 import { HERO } from '../gfx/figure';
+import { Stick, STICK_R } from '../gfx/stick';
+import { createActs, type Body } from './acts';
 import {
   drawBubble,
   drawFigure,
@@ -31,13 +34,19 @@ import {
   type WalkMap,
 } from './walk';
 
+export type Act = 'attack' | 'dash' | 'throw' | 'use';
+/** '사용'을 누르면 할 일 */
+export type UseTarget = { kind: 'place'; id: string } | { kind: 'talk' };
+
 export interface WorldOptions {
   data: GameData;
   view: WorldView;
   /** 화면 위·아래를 덮는 상태줄과 단추 높이(CSS px) */
   insets: { top: number; bottom: number };
+  /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
+  words: { hello: readonly string[]; ouch: readonly string[] };
   onEnter(placeId: string): void;
-  onNear(placeId: string | null): void;
+  onTarget(target: UseTarget | null): void;
 }
 
 export interface WorldHandle {
@@ -46,6 +55,8 @@ export interface WorldHandle {
   setPaused(paused: boolean): void;
   /** 걸어가서 들어간다 */
   walkTo(placeId: string): void;
+  /** 오른쪽 단추 */
+  act(act: Act): void;
   /** 그 앞으로 바로 옮긴다 */
   warp(placeId: string): void;
   position(): Point & { moving: boolean; regionId: string; near: string | null };
@@ -76,6 +87,8 @@ interface Person extends Point {
   lookX: number;
   step: number;
   back?: boolean;
+  /** 구르는 각도(rad) */
+  spin?: number;
   tool?: string;
 }
 
@@ -89,7 +102,19 @@ const KEYS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],
   KeyD: [1, 0],
 };
-const ENTER_KEYS = new Set(['Space', 'Enter', 'KeyE']);
+const ACT_KEYS: Record<string, Act> = {
+  Space: 'attack',
+  KeyJ: 'attack',
+  ShiftLeft: 'dash',
+  ShiftRight: 'dash',
+  KeyK: 'dash',
+  KeyQ: 'throw',
+  KeyL: 'throw',
+  Enter: 'use',
+  KeyE: 'use',
+};
+/** 이만큼 가까우면 말을 걸 수 있다 */
+const TALK_REACH = 40;
 const CREW_SHIRTS = ['#c98a3a', '#5f8f7a', '#a3567a', '#6a7fb0', '#8a7a3a', '#b5533c'];
 
 export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
@@ -99,14 +124,19 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let def: RegionMap = data.mapByRegion[view.regionId]!;
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
-  const me = { x: def.spawn[0], y: def.spawn[1], lookX: 0.4, back: false, moving: false };
+  const me = { x: def.spawn[0], y: def.spawn[1], lookX: 0.4, dir: 0.4, back: false, moving: false };
   let path: Point[] = [];
   let goal: string | null = null;
   let running = false;
   let near: string | null = null;
+  let target: UseTarget | null = null;
+  let roll: { from: number; until: number; dx: number; dy: number } | null = null;
+  let rollReadyAt = 0;
   let paused = false;
-  let talk: { walker: Walker; text: string; until: number } | null = null;
+  /** who는 움직이는 사람 그대로라 말풍선이 따라간다 */
+  let talk: { who: Point; text: string; until: number } | null = null;
   let gossipAt = 0;
+  let ouchAt = 0;
   let clock = 0;
   let ripple: (Point & { at: number }) | null = null;
 
@@ -158,11 +188,87 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   const pointOf = (place: Place): Point => ({ x: place.at[0], y: place.at[1] });
   const placeOf = (id: string) => def.places.find((p) => p.id === id);
 
+  const talker = () => {
+    let best: Walker | null = null;
+    let bestD = TALK_REACH;
+    for (const w of people()) {
+      const d = Math.hypot(w.x - me.x, w.y - me.y);
+      if (d < bestD) {
+        best = w;
+        bestD = d;
+      }
+    }
+    return best;
+  };
+
   function setNear() {
-    const id = placeNear(def, me)?.id ?? null;
-    if (id !== near) {
-      near = id;
-      opts.onNear(id);
+    near = placeNear(def, me)?.id ?? null;
+    const next: UseTarget | null = near
+      ? { kind: 'place', id: near }
+      : talker()
+        ? { kind: 'talk' }
+        : null;
+    const same =
+      next?.kind === target?.kind &&
+      (next?.kind !== 'place' || (target?.kind === 'place' && next.id === target.id));
+    if (same) return;
+    target = next;
+    opts.onTarget(next);
+  }
+
+  function face(dx: number, dy: number) {
+    me.dir = Math.atan2(dy, dx);
+    if (Math.abs(dx) > 0.2 * Math.abs(dy)) me.lookX = Math.sign(dx) * 0.9;
+    else me.lookX *= 0.8;
+    me.back = dy < 0 && Math.abs(dy) > Math.abs(dx);
+  }
+
+  function chat(who: Walker) {
+    const list = view.gossip.length > 0 ? view.gossip : opts.words.hello;
+    talk = { who, text: list[gossipAt++ % list.length]!, until: clock + TALK_MS };
+    who.lookX = Math.sign(me.x - who.x);
+  }
+
+  // ── 몸짓 ─────────────────────────────────────────────────
+  const acts = createActs({
+    map: () => def,
+    season: () => view.seasonId,
+    bodies: () => [
+      ...people().map((w): Body => ({ x: w.x, y: w.y, key: w })),
+      ...def.places.flatMap((p): Body[] =>
+        p.keeper?.pos ? [{ x: p.keeper.pos[0], y: p.keeper.pos[1], key: p.id }] : [],
+      ),
+    ],
+    onOuch(b) {
+      const { ouch } = opts.words;
+      const who = walkers.find((w) => w === b.key) ?? b;
+      talk = { who, text: ouch[ouchAt++ % ouch.length]!, until: clock + 1600 };
+    },
+  });
+
+  function act(kind: Act) {
+    if (paused) return;
+    if (kind === 'use') {
+      if (near) enter(near);
+      else {
+        const who = talker();
+        if (who) chat(who);
+      }
+      return;
+    }
+    if (kind === 'attack') {
+      if (!roll) acts.swing(me.dir, clock);
+    } else if (kind === 'throw') {
+      if (!roll) acts.throwStone(me, me.dir, clock);
+    } else if (clock >= rollReadyAt) {
+      stop();
+      roll = {
+        from: clock,
+        until: clock + cfg.roll.ms,
+        dx: Math.cos(me.dir),
+        dy: Math.sin(me.dir),
+      };
+      rollReadyAt = clock + cfg.roll.cooldownMs;
     }
   }
 
@@ -188,69 +294,53 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   // ── 입력 ─────────────────────────────────────────────────
   const held = new Set<string>();
-  let finger: {
-    id: number;
-    x: number;
-    y: number;
-    at: number;
-    startX: number;
-    startY: number;
-  } | null = null;
-  let steering = false;
+  const stick = new Stick();
+  let finger: { id: number; startX: number; startY: number; onBase: boolean } | null = null;
 
-  const toWorld = (cx: number, cy: number): Point => {
+  /** 스틱이 쉬는 자리(CSS px) */
+  const home = () => ({ x: 74, y: Math.max(90, host.clientHeight - 78) });
+  const local = (e: PointerEvent): Point => {
     const r = canvas.getBoundingClientRect();
-    return { x: cam.x + (cx - r.left) / scale, y: cam.y + (cy - r.top) / scale };
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
   const onDown = (e: PointerEvent) => {
     if (paused || finger || e.button > 0) return;
-    finger = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      at: clock,
-      startX: e.clientX,
-      startY: e.clientY,
-    };
-    steering = false;
+    const p = local(e);
+    const h = home();
+    const onBase = Math.hypot(p.x - h.x, p.y - h.y) < STICK_R + 8;
+    finger = { id: e.pointerId, startX: p.x, startY: p.y, onBase };
+    if (onBase) {
+      stop();
+      stick.press(p.x, p.y, h);
+    }
     canvas.setPointerCapture?.(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
     if (!finger || finger.id !== e.pointerId) return;
-    finger.x = e.clientX;
-    finger.y = e.clientY;
-    if (!steering && Math.hypot(finger.x - finger.startX, finger.y - finger.startY) > 14) {
-      steering = true;
+    const p = local(e);
+    // 스틱 밖이라도 끌면 그 자리가 스틱이 된다
+    if (!stick.active && Math.hypot(p.x - finger.startX, p.y - finger.startY) > 12) {
       stop();
+      stick.press(finger.startX, finger.startY);
     }
+    stick.move(p.x, p.y);
   };
   const onUp = (e: PointerEvent) => {
     if (!finger || finger.id !== e.pointerId) return;
     const f = finger;
     finger = null;
-    if (steering) {
-      steering = false;
-      stop();
-      return;
-    }
-    if (e.type === 'pointercancel') return;
-    tap(toWorld(f.x, f.y));
+    const pushed = stick.active;
+    stick.release();
+    if (pushed || f.onBase || e.type === 'pointercancel') return;
+    tap({ x: cam.x + f.startX / scale, y: cam.y + f.startY / scale });
   };
 
   function tap(p: Point) {
     const who = people().find((w) => Math.hypot(w.x - p.x, w.y - 6 - p.y) < 19);
     if (who) {
-      const list = view.gossip;
-      if (list.length > 0) {
-        talk = {
-          walker: who,
-          text: list[gossipAt++ % list.length]!,
-          until: clock + TALK_MS,
-        };
-        who.lookX = Math.sign(me.x - who.x);
-        return;
-      }
+      chat(who);
+      return;
     }
     const place = placeAt(def, p);
     if (place) go(pointOf(place), place.id);
@@ -269,16 +359,16 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       e.preventDefault();
       held.add(e.code);
       if (path.length > 0) stop();
-    } else if (ENTER_KEYS.has(e.code) && !typing(e.target) && near && !e.repeat) {
+    } else if (ACT_KEYS[e.code] && !typing(e.target) && !e.repeat) {
       e.preventDefault();
-      enter(near);
+      act(ACT_KEYS[e.code]!);
     }
   };
   const onKeyUp = (e: KeyboardEvent) => held.delete(e.code);
   const onBlur = () => {
     held.clear();
     finger = null;
-    steering = false;
+    stick.release();
   };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -291,55 +381,49 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function enter(id: string) {
     stop();
     held.clear();
+    roll = null;
     opts.onEnter(id);
   }
 
   // ── 움직임 ───────────────────────────────────────────────
   function moveMe(dt: number) {
-    let dx = 0;
-    let dy = 0;
+    if (roll) {
+      if (clock >= roll.until) roll = null;
+      else {
+        const next = slide(map, me, roll.dx * cfg.roll.speed * dt, roll.dy * cfg.roll.speed * dt);
+        me.x = next.x;
+        me.y = next.y;
+        me.moving = true;
+        return;
+      }
+    }
+    const push = stick.vector();
+    let dx = push.x;
+    let dy = push.y;
     for (const k of held) {
       dx += KEYS[k]![0];
       dy += KEYS[k]![1];
     }
-    if (dx === 0 && dy === 0 && finger && (steering || clock - finger.at > 260)) {
-      if (!steering) {
-        steering = true;
-        stop();
-      }
-      const p = toWorld(finger.x, finger.y);
-      const d = Math.hypot(p.x - me.x, p.y - me.y);
-      if (d > 10) {
-        dx = (p.x - me.x) / d;
-        dy = (p.y - me.y) / d;
-      }
-    }
-    if (dx !== 0 || dy !== 0) {
-      const n = Math.hypot(dx, dy);
-      const dist = cfg.speed * dt;
+    const n = Math.hypot(dx, dy);
+    if (n > 0) {
+      const dist = cfg.speed * cfg.pushMul * Math.max(0.35, Math.min(1, n)) * dt;
       const next = slide(map, me, (dx / n) * dist, (dy / n) * dist);
       me.moving = Math.hypot(next.x - me.x, next.y - me.y) > dist * 0.1;
       me.x = next.x;
       me.y = next.y;
-      if (dx !== 0) me.lookX = Math.sign(dx) * 0.9;
-      else me.lookX *= 0.8;
-      me.back = dy < 0 && Math.abs(dy) > Math.abs(dx);
-      setNear();
+      face(dx, dy);
       return;
     }
     if (path.length === 0) {
       me.moving = false;
       return;
     }
-    let left = cfg.speed * (running ? 1.9 : 1) * dt;
+    let left = cfg.speed * (running ? cfg.runMul : 1) * dt;
     me.moving = true;
     while (left > 0 && path.length > 0) {
       const p = path[0]!;
       const d = Math.hypot(p.x - me.x, p.y - me.y);
-      if (d > 0.5) {
-        me.lookX = Math.abs(p.x - me.x) > 4 ? Math.sign(p.x - me.x) * 0.9 : me.lookX * 0.8;
-        me.back = p.y < me.y && Math.abs(p.y - me.y) > Math.abs(p.x - me.x);
-      }
+      if (d > 0.5) face(p.x - me.x, p.y - me.y);
       if (d <= left) {
         me.x = p.x;
         me.y = p.y;
@@ -351,8 +435,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         left = 0;
       }
     }
-    setNear();
     if (path.length === 0) {
+      setNear();
       me.moving = false;
       const id = goal;
       goal = null;
@@ -365,7 +449,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   function moveWalkers(dt: number) {
     for (const w of walkers) {
-      if (talk?.walker === w) {
+      if (talk?.who === w) {
         w.moving = false;
         continue;
       }
@@ -434,6 +518,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const lit = view.hour >= NIGHT_HOUR;
     const wind = view.weatherId === 'weather.storm' ? 4 : 1;
     drawGround(g, def, season, rect, now);
+    acts.drawRings(g, now);
     if (ripple && now - ripple.at < 500) {
       const k = (now - ripple.at) / 500;
       g.strokeStyle = `rgba(255,255,255,${0.9 * (1 - k)})`;
@@ -449,7 +534,16 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (!overlaps({ x: p.x - 40, y: p.y - 60, w: 80, h: 80 }, rect)) continue;
       items.push({
         y: p.kind === 'flower' ? -1e6 + p.y : p.y,
-        draw: () => drawProp(g, p, season, now, wind),
+        draw: () => {
+          const tilt = acts.shake(p, now);
+          if (tilt === 0) return drawProp(g, p, season, now, wind);
+          g.save();
+          g.translate(p.x, p.y);
+          g.rotate(tilt);
+          g.translate(-p.x, -p.y);
+          drawProp(g, p, season, now, wind);
+          g.restore();
+        },
       });
     }
     for (const p of def.places) {
@@ -477,7 +571,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (p.keeper?.pos)
         addPerson(items, {
           x: p.keeper.pos[0],
-          y: p.keeper.pos[1],
+          y: p.keeper.pos[1] - acts.hop(p.id, now),
           look: p.keeper.look,
           lookX:
             Math.abs(me.x - p.keeper.pos[0]) < 120 ? Math.sign(me.x - p.keeper.pos[0]) * 0.8 : 0,
@@ -519,7 +613,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     for (const w of people())
       addPerson(items, {
         x: w.x,
-        y: w.y,
+        y: w.y - acts.hop(w, now),
         look: w.look,
         lookX: w.lookX,
         step: w.moving ? Math.sin(now / 110) : 0,
@@ -530,10 +624,16 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       look: HERO,
       lookX: me.lookX,
       back: me.back && me.moving,
-      step: me.moving ? Math.sin(now / (running && path.length ? 55 : 80)) : 0,
+      step: me.moving && !roll ? Math.sin(now / (running && path.length ? 55 : 75)) : 0,
+      ...(roll && {
+        spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
+      }),
     });
+    if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
+    items.push(...acts.items(g));
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
+    acts.drawBits(g, now);
 
     drawSky(rect, now);
 
@@ -550,7 +650,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         hero: me,
       });
     }
-    if (talk && talk.until > now) drawBubble(g, talk.text, talk.walker.x, talk.walker.y - 28, rect);
+    if (talk && talk.until > now) drawBubble(g, talk.text, talk.who.x, talk.who.y - 28, rect);
+    if (!paused) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stick.draw(g, home());
+    }
   }
 
   function addPerson(items: { y: number; draw(): void }[], p: Person, onBoat = false) {
@@ -571,6 +675,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         } else shadow(g, p.x, p.y + 13, 11);
         g.save();
         g.translate(p.x, p.y);
+        if (p.spin) g.rotate(p.spin);
         drawFigure(g, p.look, {
           look: p.lookX,
           step: p.step,
@@ -674,7 +779,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (talk && talk.until <= clock) talk = null;
     moveMe(dt);
     // 들어가면서 멈췄을 수 있다
+    if (paused) return;
     moveWalkers(dt);
+    acts.update(me, dt, clock);
+    setNear();
     moveCamera(dt);
     draw();
     wake();
@@ -700,12 +808,13 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         makeWalkers();
         stop();
         talk = null;
+        roll = null;
+        acts.clear();
         // 고갯길로 넘어왔으니 이쪽 고갯길 앞에 선다
         const gate = def.places.find((p) => p.window.type === 'travel');
         me.x = gate ? gate.at[0] : def.spawn[0];
         me.y = gate ? gate.at[1] : def.spawn[1];
         cam.ready = false;
-        near = null;
         setNear();
       }
       if (paused) draw();
@@ -716,7 +825,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       last = 0;
       held.clear();
       finger = null;
-      steering = false;
+      stick.release();
       if (paused) {
         stop();
         if (raf) cancelAnimationFrame(raf);
@@ -728,6 +837,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const p = placeOf(id);
       if (p) go(pointOf(p), id);
     },
+    act,
     warp(id) {
       const p = placeOf(id);
       if (!p) return;

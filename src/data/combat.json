@@ -11,6 +11,12 @@
       "safeMs": 280,
       "cooldownMs": 900
     },
+    "throw": {
+      "damage": 5,
+      "speed": 380,
+      "cooldownMs": 2500,
+      "emoji": "🪨"
+    },
     "safeMs": 1000,
     "openMul": 1.6,
     "guardMul": 0.2

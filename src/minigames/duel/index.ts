@@ -2,8 +2,8 @@
  * 전투 (PLAN §4.9, M5-01): 캐릭터를 직접 움직여 한 마리와 싸우는 30초~1분짜리 판.
  *
  * - 규칙은 코어(`core/duel`)가 하고, 여기서는 입력을 조작으로 바꾸고 그린다.
- * - 폰: 왼쪽을 누르고 끌면 이동(누른 곳이 중심), 오른쪽 단추로 공격·구르기·주먹밥. 두 손가락을 함께 쓴다.
- * - PC: 방향키·WASD 이동, Space 공격, Shift 구르기, E 주먹밥.
+ * - 폰: 왼쪽 스틱으로 이동, 오른쪽 단추로 공격·구르기·던지기·사용(주먹밥). 두 손가락을 함께 쓴다.
+ * - PC: 방향키·WASD 이동, Space 공격, Shift 구르기, Q 던지기, E 사용. 마을과 자리·글쇠가 같다.
  */
 import {
   ARENA,
@@ -24,6 +24,7 @@ import {
   type DuelResult,
 } from '../../core/duel';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
+import { Stick, STICK_R } from '../../gfx/stick';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, PadPointer, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -33,11 +34,12 @@ const STOP_LIGHT_MS = 35;
 const STOP_HEAVY_MS = 90;
 const NOTE_MS = 800;
 
-const STICK = { x: 78, y: 560, r: 44 };
+const HOME = { x: 74, y: 562 };
 const BUTTONS = {
-  attack: { x: 288, y: 556, r: 46 },
-  dash: { x: 204, y: 592, r: 31 },
-  eat: { x: 206, y: 520, r: 25 },
+  attack: { x: 306, y: 582, r: 42 },
+  dash: { x: 226, y: 604, r: 28 },
+  throw: { x: 236, y: 538, r: 28 },
+  eat: { x: 306, y: 506, r: 27 },
 } as const;
 /** 이보다 왼쪽을 누르면 이동 */
 const STICK_ZONE_X = 165;
@@ -86,18 +88,21 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   let sparks: Spark[] = [];
   /** 화면을 누르고 있는 손가락의 역할 */
   const roles = new Map<number, 'stick' | ButtonId>();
-  let stick: { cx: number; cy: number; x: number; y: number } | null = null;
+  const stick = new Stick();
   /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
-  const pending = { attack: false, dash: false, eat: false };
+  const pending = { attack: false, dash: false, throw: false, eat: false };
+  const clearPending = () => {
+    pending.attack = pending.dash = pending.throw = pending.eat = false;
+  };
   let attackHeld = false;
 
   // ── 입력 ────────────────────────────────────────────
 
   function roleOf(p: PadPointer): 'stick' | ButtonId {
     if (p.x < STICK_ZONE_X) return 'stick';
-    for (const id of ['dash', 'eat'] as const) {
+    for (const id of ['dash', 'throw', 'eat'] as const) {
       const b = BUTTONS[id];
-      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 8) return id;
+      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
     }
     return 'attack';
   }
@@ -116,6 +121,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       touch = false;
       if (k === 'attack') pending.attack = true;
       else if (k === 'dash') pending.dash = true;
+      else if (k === 'throw') pending.throw = true;
       else if (k === 'item') pending.eat = true;
     }
     const alive = new Set(pad.pointers.map((p) => p.id));
@@ -129,22 +135,16 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       if (role === 'stick') stickPointer = p;
     }
     if (stickPointer) {
-      const p = stickPointer;
-      // 처음 누른 곳이 중심. 멀리 끌면 중심이 따라와 반대로 꺾기 쉽다
-      stick ??= { cx: p.startX, cy: p.startY, x: p.x, y: p.y };
-      stick.x = p.x;
-      stick.y = p.y;
-      const d = Math.hypot(p.x - stick.cx, p.y - stick.cy);
-      if (d > STICK.r) {
-        stick.cx = p.x - ((p.x - stick.cx) / d) * STICK.r;
-        stick.cy = p.y - ((p.y - stick.cy) / d) * STICK.r;
+      if (stick.active) stick.move(stickPointer.x, stickPointer.y);
+      else {
+        const near = Math.hypot(stickPointer.startX - HOME.x, stickPointer.startY - HOME.y);
+        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? HOME : undefined);
+        stick.move(stickPointer.x, stickPointer.y);
       }
-      if (d > 7) {
-        const k = 1 / Math.max(d, 26);
-        out.moveX = (p.x - stick.cx) * k;
-        out.moveY = (p.y - stick.cy) * k;
-      }
-    } else stick = null;
+      const v = stick.vector();
+      out.moveX = v.x;
+      out.moveY = v.y;
+    } else stick.release();
     out.moveX += (pad.keys.has('right') ? 1 : 0) - (pad.keys.has('left') ? 1 : 0);
     out.moveY += (pad.keys.has('down') ? 1 : 0) - (pad.keys.has('up') ? 1 : 0);
     out.attackHeld = attackHeld;
@@ -228,7 +228,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
     }
     if (phase === 'ready') {
       const started = (input.pad?.pressed.length ?? 0) + (input.pad?.keyPressed.length ?? 0) > 0;
-      pending.attack = pending.dash = pending.eat = false;
+      clearPending();
       if (started) phase = 'fight';
       return;
     }
@@ -244,9 +244,10 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       ...cmd,
       attackPressed: pending.attack,
       dash: pending.dash,
+      throw: pending.throw,
       eat: pending.eat,
     });
-    pending.attack = pending.dash = pending.eat = false;
+    clearPending();
     for (const e of s.events) show(e);
     if (s.outcome !== 'playing') {
       phase = 'over';
@@ -565,11 +566,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
   function drawControls(g: CanvasRenderingContext2D) {
     g.fillStyle = 'rgba(40,60,30,0.35)';
     g.fillRect(0, ARENA.bottom + 10, 360, 640);
-    const cx = stick?.cx ?? STICK.x;
-    const cy = stick?.cy ?? STICK.y;
-    disc(g, cx, cy, STICK.r, 'rgba(255,255,255,0.22)');
-    disc(g, stick?.x ?? cx, stick?.y ?? cy, 20, 'rgba(255,255,255,0.75)');
-    if (!stick) textAt(g, '✥', cx, cy + 1, 20, '#4c6b3a', false);
+    stick.draw(g, HOME);
 
     const ready = s.t >= s.me.dashReadyAt;
     const button = (id: ButtonId, on: boolean, color: string, title: string, key: string) => {
@@ -582,6 +579,7 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
     };
     button('attack', true, attackHeld ? '#a8481f' : '#c0582b', label('attack'), 'Space');
     button('dash', ready, '#2f6f8f', label('dash'), 'Shift');
+    button('throw', s.t >= s.me.throwReadyAt, '#6b6257', label('throw'), 'Q');
     const food = plan.config.food;
     button(
       'eat',
@@ -614,6 +612,16 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
       shadow(g, shot.x, shot.y + 10, 6);
       g.fillStyle = '#000';
       g.fillText(shot.emoji, shot.x, shot.y);
+    }
+    for (const rock of s.rocks) {
+      shadow(g, rock.x, rock.y + 12, 5);
+      g.save();
+      g.translate(rock.x, rock.y);
+      g.rotate(now / 60);
+      g.fillStyle = '#000';
+      g.font = '15px system-ui, sans-serif';
+      g.fillText(rock.emoji, 0, 0);
+      g.restore();
     }
     for (const k of sparks) {
       g.globalAlpha = 1 - (now - k.at) / k.life;

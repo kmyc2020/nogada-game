@@ -191,6 +191,34 @@ describe('실시간 전투 규칙', () => {
     expect(s.me.hp).toBe(5 + config.food.heal);
   });
 
+  it('돌은 멀리서도 맞고, 바로 또 던질 수 없다', () => {
+    const p = planOf();
+    const s = facing(
+      p,
+      p.config.enemies.find((e) => e.id === p.enemyId)!.moves[0]!.id,
+      'gap',
+      5000,
+      220,
+    );
+    const events = run(p, s, 700, { throw: true });
+    expect(events.filter((e) => e.type === 'throw')).toHaveLength(1);
+    expect(events.filter((e) => e.type === 'hit')).toHaveLength(1);
+    expect(s.foe.hp).toBe(s.foe.maxHp - config.player.throw.damage);
+    expect(s.rocks).toHaveLength(0);
+  });
+
+  it('쉬는 적을 돌로 맞히면 이번에는 회복하지 못한다', () => {
+    const rest = (input: Partial<DuelInput>) => {
+      const p = planOf('foe.raccoon');
+      const s = facing(p, 'move.snack', 'recover', 900, 150);
+      s.foe.hp = 100;
+      press(p, s, input);
+      return run(p, s, 1000).some((e) => e.type === 'foeHeal');
+    };
+    expect(rest({})).toBe(true);
+    expect(rest({ throw: true })).toBe(false);
+  });
+
   it('쓰러지면 끝나고, 그 뒤로는 바뀌지 않는다', () => {
     const p = planOf();
     const s = facing(p, 'move.tusk', 'windup', 100);

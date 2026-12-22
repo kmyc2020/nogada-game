@@ -1188,6 +1188,8 @@ export const combatSchema = z.strictObject({
     /** 꾹 누르고 있으면 모아치기가 되는 시간 */
     chargeMs: ms,
     dash: z.strictObject({ speed: positive, ms, safeMs: ms, cooldownMs: ms }),
+    /** 돌 던지기: 멀리서 조금 아프게. 먹거나 쉬는 적을 맞히면 회복하지 못한다 */
+    throw: z.strictObject({ damage: positive, speed: positive, cooldownMs: ms, emoji }),
     /** 맞은 뒤 다시 맞지 않는 시간 */
     safeMs: ms,
     /** 빈틈에 때릴 때 피해 배율, 웅크린 적을 때릴 때 배율 */
@@ -1326,7 +1328,14 @@ export type Place = z.infer<typeof placeSchema>;
 
 export const mapsSchema = z.strictObject({
   note,
-  walk: z.strictObject({ speed: positive, radius: positive }),
+  walk: z.strictObject({
+    speed: positive,
+    radius: positive,
+    /** 스틱을 끝까지 밀거나 글쇠로 걸을 때, 먼 곳을 눌러 저절로 갈 때의 빠르기 배율 */
+    pushMul: positive,
+    runMul: positive,
+    roll: z.strictObject({ speed: positive, ms, cooldownMs: ms }),
+  }),
   maps: z
     .array(
       z.strictObject({

@@ -1,4 +1,4 @@
-/** 마을 위에 떠 있는 것: 위쪽 상태줄, 아래쪽 단추와 '들어가기', 할 일 한 줄 */
+/** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
 import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
 import { currentGrade } from '../../core/progression';
 import { hoursLeftOf } from '../../core/time';
@@ -6,6 +6,7 @@ import { todos } from '../../core/todo';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
+import type { Act } from '../../world/scene';
 import { formatMoney } from '../format';
 import { open, type Panel } from '../router';
 import { text } from '../text.ko';
@@ -82,11 +83,10 @@ const BUTTONS: readonly { panel: Panel; emoji: string }[] = [
   { panel: 'menu', emoji: '⚙️' },
 ];
 
-export function BottomBar(p: {
-  near: Place | null;
-  onEnter(id: string): void;
-  onGo(id: string): void;
-}) {
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+
+/** 상태줄 아래 한 줄: 지금 하면 좋은 일과 지도·가방·장부·설정 */
+export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
     const places = data.mapByRegion[s.player.regionId]!.places;
@@ -97,54 +97,89 @@ export function BottomBar(p: {
     }
     return null;
   }, jsonEqual);
-  const touch = matchMedia('(pointer: coarse)').matches;
   return (
-    <div class="dock">
-      <div class="dock__row">
-        {p.near ? (
-          <button
-            type="button"
-            class="button button--primary dock__enter"
-            onClick={() => p.onEnter(p.near!.id)}
-            data-testid="enter"
-          >
-            {p.near.emoji} {tv.enter(p.near.name)}
-          </button>
-        ) : (
-          hint?.kind === 'first-job' && (
-            <p class="dock__tip" data-testid="walk-tip">
-              {touch ? tv.tipTouch : tv.tipPointer}
-            </p>
-          )
-        )}
+    <div class="tools">
+      <div class="tools__row">
+        <div class="tools__left">
+          {hint && hint.placeId !== p.near && (
+            <button
+              type="button"
+              class="tools__hint"
+              onClick={() => p.onGo(hint.placeId)}
+              data-testid="todo"
+              data-kind={hint.kind}
+            >
+              👉 {hint.label}
+            </button>
+          )}
+        </div>
+        <nav class="tools__buttons" aria-label={tv.map.help}>
+          {BUTTONS.map((b) => (
+            <button
+              key={b.panel}
+              type="button"
+              class="tools__button"
+              onClick={() => open({ kind: 'panel', panel: b.panel })}
+              data-testid={`open-${b.panel}`}
+            >
+              <span aria-hidden="true">{b.emoji}</span>
+              {tv.buttons[b.panel as keyof typeof tv.buttons]}
+            </button>
+          ))}
+        </nav>
       </div>
-      <div class="dock__row">
-        {hint && hint.placeId !== p.near?.id && (
-          <button
-            type="button"
-            class="dock__hint"
-            onClick={() => p.onGo(hint.placeId)}
-            data-testid="todo"
-            data-kind={hint.kind}
-          >
-            👉 {hint.label}
-          </button>
-        )}
-      </div>
-      <nav class="dock__buttons" aria-label={tv.map.help}>
-        {BUTTONS.map((b) => (
-          <button
-            key={b.panel}
-            type="button"
-            class="dock__button"
-            onClick={() => open({ kind: 'panel', panel: b.panel })}
-            data-testid={`open-${b.panel}`}
-          >
-            <span aria-hidden="true">{b.emoji}</span>
-            {tv.buttons[b.panel as keyof typeof tv.buttons]}
-          </button>
-        ))}
-      </nav>
+      {hint?.kind === 'first-job' && !p.near && (
+        <p class="tools__tip" data-testid="walk-tip">
+          {isTouch() ? tv.tipTouch : tv.tipPointer}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 오른쪽 아래 행동 단추. 자리는 전투 화면과 같다.
+ * 스틱을 잡은 채 두 번째 손가락으로 누르면 click이 오지 않으므로 pointer 이벤트로 받는다.
+ */
+export function ActionPad(p: { place: Place | null; talk: boolean; onAct(act: Act): void }) {
+  const keys = !isTouch();
+  const button = (act: Act, label: string, key: string, more: Record<string, unknown> = {}) => (
+    <button
+      type="button"
+      class={`act act--${act}`}
+      onPointerDown={(e) => {
+        if (e.button === 0) p.onAct(act);
+      }}
+      // 마우스로 눌러도 초점을 가져가지 않아야 Space가 계속 '공격'으로 간다
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (e.detail === 0) p.onAct(act);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      data-testid={`act-${act}`}
+      {...more}
+    >
+      {label}
+      {keys && <kbd>{key}</kbd>}
+    </button>
+  );
+  const ready = p.place !== null || p.talk;
+  return (
+    <div class="acts" role="group" aria-label={tv.acts.label}>
+      {button('attack', tv.acts.attack, 'Space')}
+      {button('dash', tv.acts.dash, 'Shift')}
+      {button('throw', tv.acts.throw, 'Q')}
+      {/* 창이 열린 뒤 같은 손가락의 click이 창에 떨어지지 않게, 뗄 때 연다 */}
+      {button('use', p.place ? tv.acts.enter : p.talk ? tv.acts.talk : tv.acts.use, 'E', {
+        'data-ready': ready,
+        'data-testid': p.place ? 'enter' : 'act-use',
+        ...(p.place && { 'aria-label': tv.enter(p.place.name) }),
+        onPointerDown: undefined,
+        onPointerUp: (e: PointerEvent) => {
+          if (!e.isPrimary) p.onAct('use');
+        },
+        onClick: () => p.onAct('use'),
+      })}
     </div>
   );
 }

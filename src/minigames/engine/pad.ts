@@ -15,13 +15,14 @@ const PAD_CODES: Readonly<Record<string, PadKey>> = {
   ArrowRight: 'right',
   KeyD: 'right',
   Space: 'attack',
-  Enter: 'attack',
   KeyJ: 'attack',
   ShiftLeft: 'dash',
   ShiftRight: 'dash',
   KeyK: 'dash',
+  KeyQ: 'throw',
+  KeyL: 'throw',
   KeyE: 'item',
-  KeyL: 'item',
+  Enter: 'item',
 };
 
 export const mapPadKey = (code: string): PadKey | null => PAD_CODES[code] ?? null;

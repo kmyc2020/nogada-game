@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DayReport } from '../../core/state';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
-import { createWorld, type WorldHandle } from '../../world/scene';
+import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene';
 import { worldView } from '../../world/view';
 import { DayReportDialog } from '../components/DayReportDialog';
 import { DebugPanel, isDebugMode } from '../components/DebugPanel';
@@ -12,12 +12,12 @@ import { close, open, useRoute } from '../router';
 import { setActiveWorld } from '../testHooks';
 import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
-import { BottomBar, StatusBar } from './Hud';
+import { ActionPad, StatusBar, ToolBar } from './Hud';
 import { JobsProvider, useJobs } from './jobs';
 import { PanelWindow } from './panels';
 import { PlaceWindow } from './PlaceWindow';
 
-const INSETS = { top: 84, bottom: 172 };
+const INSETS = { top: 138, bottom: 150 };
 const TOAST_MS = 4500;
 
 export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun: boolean }) {
@@ -47,7 +47,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const view = useGame(worldView, jsonEqual);
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<WorldHandle | null>(null);
-  const [near, setNear] = useState<string | null>(null);
+  const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const map = data.mapByRegion[view.regionId]!;
   const place =
@@ -60,7 +60,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       view,
       insets: INSETS,
       onEnter: enter,
-      onNear: setNear,
+      words: text.village,
+      onTarget: setTarget,
     });
     world.current = w;
     setActiveWorld(w);
@@ -131,10 +132,16 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
           {toast}
         </p>
       )}
-      <BottomBar
-        near={map.places.find((p) => p.id === near) ?? null}
-        onEnter={enter}
+      <ToolBar
+        near={target?.kind === 'place' ? target.id : null}
         onGo={(id) => world.current?.walkTo(id)}
+      />
+      <ActionPad
+        place={
+          target?.kind === 'place' ? (map.places.find((p) => p.id === target.id) ?? null) : null
+        }
+        talk={target?.kind === 'talk'}
+        onAct={(a) => world.current?.act(a)}
       />
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {place && <PlaceWindow key={place.id} place={place} />}

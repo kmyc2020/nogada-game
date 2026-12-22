@@ -213,7 +213,7 @@
 
 | 필드 | 뜻 |
 |---|---|
-| `player` | 몸 크기 `radius`, 이동 `speed`, 치는 동안 느려지는 배율 `slow`, 모으는 시간 `chargeMs`, 구르기 `dash`(빠르기·시간·안 맞는 시간 `safeMs`·다시 쓸 때까지 `cooldownMs`), 맞은 뒤 안 맞는 시간 `safeMs`, 빈틈 배율 `openMul`, 몸을 만 적에게 주는 배율 `guardMul` |
+| `player` | 몸 크기 `radius`, 이동 `speed`, 치는 동안 느려지는 배율 `slow`, 모으는 시간 `chargeMs`, 구르기 `dash`(빠르기·시간·안 맞는 시간 `safeMs`·다시 쓸 때까지 `cooldownMs`), 돌 던지기 `throw`(피해·빠르기·다시 쓸 때까지), 맞은 뒤 안 맞는 시간 `safeMs`, 빈틈 배율 `openMul`, 몸을 만 적에게 주는 배율 `guardMul` |
 | `weapons[].light`, `heavy` | 치기·모아치기: 피해, 닿는 거리 `reach`, 넓이 `arc`, 맞는 순간 `hitAt`, 전체 시간 `duration`, 밀어내기 `push`, 파고들기 `lunge`, 가시 뚫기 `pierce`, 준비 끊기 `interrupt`(비틀거리는 시간) |
 | `gears[]` | 시험장에서 고르는 장비 수준: 체력, 피해 배율(정식 장비는 M5-03) |
 | `food` | 주먹밥: 개수, 회복량 |
@@ -227,7 +227,7 @@
 
 | 필드 | 뜻 |
 |---|---|
-| `walk` | 걷는 `speed`(px/초)와 몸 `radius` |
+| `walk` | 걷는 `speed`(px/초)와 몸 `radius`, 스틱을 끝까지 밀 때 `pushMul`·먼 곳을 눌러 갈 때 `runMul` 배율, 구르기 `roll` |
 | `maps[]` | 지역마다 한 장: `region`, `width`·`height`, `spawn`(처음 서는 자리) |
 | `maps[].areas[]` | 땅 네모. 뒤에 적은 것이 앞을 덮는다. `hill`·`sea`는 걷지 못한다(그 위의 `pier`·`road`는 걷는다) |
 | `maps[].props[]` | 나무·바위 같은 꾸밈 |

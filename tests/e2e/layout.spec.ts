@@ -72,7 +72,17 @@ test.describe('반응형 레이아웃', () => {
 
 test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async ({ page }) => {
   await page.goto('./?test=1');
-  for (const id of ['open-map', 'open-bag', 'open-book', 'open-menu', 'enter', 'todo']) {
+  for (const id of [
+    'open-map',
+    'open-bag',
+    'open-book',
+    'open-menu',
+    'enter',
+    'todo',
+    'act-attack',
+    'act-dash',
+    'act-throw',
+  ]) {
     const box = (await page.getByTestId(id).boundingBox())!;
     expect(box.height, id).toBeGreaterThanOrEqual(44);
     expect(box.width, id).toBeGreaterThanOrEqual(44);
@@ -81,7 +91,11 @@ test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async
   const buttons = page.locator('.window button:visible');
   for (let i = 0; i < (await buttons.count()); i++) {
     const box = (await buttons.nth(i).boundingBox())!;
-    expect(box.height, await buttons.nth(i).innerText()).toBeGreaterThanOrEqual(44);
+    // 창이 올라오는 동안 재면 43.99999처럼 나온다
+    expect(
+      Math.round(box.height * 10) / 10,
+      await buttons.nth(i).innerText(),
+    ).toBeGreaterThanOrEqual(44);
   }
 });
 

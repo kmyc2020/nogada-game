@@ -30,14 +30,23 @@ export interface DuelSkill {
   dashes: boolean;
   /** 빈틈에 모아치기를 섞는가 */
   heavy: boolean;
+  /** 멀 때 돌을 던지는가 */
+  throws: boolean;
 }
 
 export const DUEL_SKILLS = {
   /** 붙어서 치기만 한다 */
-  masher: { reactMs: 1e9, notice: 0, readsCurl: false, dashes: false, heavy: false },
-  novice: { reactMs: 450, notice: 0.55, readsCurl: false, dashes: false, heavy: false },
-  normal: { reactMs: 320, notice: 0.85, readsCurl: true, dashes: true, heavy: false },
-  expert: { reactMs: 220, notice: 0.98, readsCurl: true, dashes: true, heavy: true },
+  masher: { reactMs: 1e9, notice: 0, readsCurl: false, dashes: false, heavy: false, throws: false },
+  novice: {
+    reactMs: 450,
+    notice: 0.55,
+    readsCurl: false,
+    dashes: false,
+    heavy: false,
+    throws: false,
+  },
+  normal: { reactMs: 320, notice: 0.85, readsCurl: true, dashes: true, heavy: false, throws: true },
+  expert: { reactMs: 220, notice: 0.98, readsCurl: true, dashes: true, heavy: true, throws: true },
 } as const satisfies Record<string, DuelSkill>;
 
 const STEP = 1000 / 60;
@@ -108,6 +117,8 @@ export function runDuel(plan: DuelPlan, skill: DuelSkill): DuelResult {
       }
       if (held > 0 && s.me.swing) held = 1;
     }
+    if (skill.throws && !flee && !shot && !curled && dist > weapon.light.reach + 10)
+      input.throw = true;
     if (s.me.hp <= s.me.maxHp * 0.45 && s.me.food > 0) input.eat = true;
     stepDuel(plan, s, STEP, input);
   }
