@@ -35,6 +35,8 @@ export const STAT = {
 /** 조건 DSL `record`가 읽는 누적 기록 ID(state.stats 키, M3-09). 데이터 검증이 이 목록 밖의 ID를 막는다 */
 export const RECORD = {
   questsCompleted: 'quests.completed',
+  /** 판 제작품(공방에서 만든 물건) 수: 장터·흥정·가게·의뢰 (M4-07) */
+  craftsSold: 'crafts.sold',
 } as const;
 
 export const RECORD_IDS: readonly string[] = Object.values(RECORD);

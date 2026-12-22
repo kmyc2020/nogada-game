@@ -56,7 +56,8 @@
 | `{ "money": 1000 }` | 현금 1,000냥 이상 |
 | `{ "flag": "flag.bridge_built" }` | 그 기록(일회성 사건·완공)이 있음 |
 | `{ "stat": "fishing.maxPower", "min": 4 }` | 현재 능력치가 4 이상 |
-| `{ "record": "quests.completed", "min": 8 }` | 누적 기록이 8 이상. 기록 ID는 코어 `statIds.ts`의 `RECORD`(지금 `quests.completed` 완료한 의뢰 수)만 — 모르는 ID는 검증 실패 |
+| `{ "reputation": 30 }` | 평판이 30 이상 |
+| `{ "record": "quests.completed", "min": 8 }` | 누적 기록이 8 이상. 기록 ID는 코어 `statIds.ts`의 `RECORD`(`quests.completed` 완료한 의뢰 수, `crafts.sold` 판 제작품 수 — 공방 레시피로 만드는 물건을 장터·흥정·가게·의뢰로 넘긴 수)만 — 모르는 ID는 검증 실패 |
 | `{ "all": [ … ] }` | 모두 참 |
 | `{ "any": [ … ] }` | 하나 이상 참 |
 | `{ "not": { … } }` | 거짓 |

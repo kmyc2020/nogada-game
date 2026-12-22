@@ -55,7 +55,7 @@ import {
 } from '../src/core/jobs/haggle';
 import { isQuickUnlocked, quickExpectation } from '../src/core/mastery';
 import { nextAskMul, playHaggle } from './haggleBot';
-import { isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
+import { conditionProgress, isUnlocked, nextGrade, promotionBlock } from '../src/core/progression';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
@@ -85,6 +85,8 @@ export interface RunOptions {
   days: number;
   /** 이 날 아침에 현금·예금·정기예금·재고·맡은 의뢰를 모두 잃는다(파산 복구 측정, 도구·등급은 남김) */
   bankruptOnDay?: number;
+  /** 날마다 정산 뒤 상태를 본다(밸런스 조사용) */
+  onDay?: (state: GameState) => void;
 }
 
 export interface RunRecord {
@@ -644,8 +646,15 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   // 의뢰(균형형): 만들 수 있는 물건의 의뢰를 맡고, 팔기 전에 납품할 수 있는 것부터 납품한다
   // 봇은 판을 고를 때 의뢰를 보지 않으므로, 지금까지의 산출(EMA)로 기한 안에 모을 수 있어 보이는 것만 맡는다
   const QUEST_ROUND_SHARE = 0.4;
+  /** 다음 등급 심사가 평판을 보는데 아직 넉넉하지 않으면: 의뢰는 확실한 것만, 가게 값은 알맞게(M4-07) */
+  const REPUTATION_MARGIN = 5;
+  const needsReputation = (): boolean =>
+    conditionProgress(state, data, nextGrade(state, data)?.requires).some(
+      (l) => l.kind === 'reputation' && l.current < l.target + REPUTATION_MARGIN,
+    );
   const acceptQuests = () => {
     const can = producible();
+    const share = needsReputation() ? QUEST_ROUND_SHARE / 3 : QUEST_ROUND_SHARE;
     const { dayStartHour, dayEndHour } = data.game.calendar;
     const roundsPerDay = (dayEndHour - dayStartHour) / minHours;
     for (const offer of openOffers(state, data)) {
@@ -658,7 +667,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         .filter((q) => q.itemId === offer.itemId)
         .reduce((n, q) => n + q.qty, 0);
       const perRound = Math.max(0, ...[...yieldEma.values()].map((m) => m.get(offer.itemId) ?? 0));
-      const expected = perRound * roundsPerDay * QUEST_ROUND_SHARE * offer.days;
+      const expected = perRound * roundsPerDay * share * offer.days;
       if (have - reserved + expected >= offer.qty) act({ type: 'quest/accept', key: offer.key });
     }
   };
@@ -800,6 +809,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const shopPlan = (spotId: string) => {
     const spot = data.spotById[spotId]!;
     const reserved = questItems();
+    const maxRatio = needsReputation() ? data.shop.reputation.fairRatio * 0.98 : Infinity;
     const groups = new Map<string, { itemId: string; quality: number; age: number; qty: number }>();
     for (const lot of state.inventory) {
       const item = data.itemById[lot.itemId];
@@ -823,6 +833,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const market = unit * (1 - data.market.fee);
       let top = { price: 0, profit: 0, sales: 0 };
       for (const k of SHOP_RATIOS) {
+        if (k > maxRatio) break;
         const price = Math.round(unit * k);
         const sales = Math.min(g.qty, expectedSlotSales(state, data, spot, unit, price));
         const profit = (price - market) * sales;
@@ -849,6 +860,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!state.shop.spotId) {
       // 처음 열 때는 기대 이익이 비용보다 넉넉해야 한다
       if (profit < upkeep * 1.3) return;
+      const short = spot.rent - state.player.money;
+      if (short > state.bank.deposit) return;
+      if (short > 0) act({ type: 'bank/withdraw', amount: short });
       act({ type: 'shop/rent', spotId: spot.id });
       act({ type: 'shop/hire' });
       shopLossDays = 0;
@@ -1233,6 +1247,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     rec.netWorthByDay.push(netWorth(state, data));
+    opts.onDay?.(state);
   }
   if (opts.bankruptOnDay !== undefined) {
     const after = rec.earnedByDay.slice(opts.bankruptOnDay - 1);

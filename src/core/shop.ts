@@ -26,6 +26,7 @@ import type { Rng } from './rng';
 import type { GameState, ShopDayReport, ShopSlot, ShopSlotReport } from './state';
 import { STAT } from './statIds';
 import { earn, spend, type SettleStep } from './time';
+import { recordCraftSale } from './workshop';
 
 export function isShopUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.shop.unlock);
@@ -226,6 +227,7 @@ export function runShopDay(draft: GameState, data: GameData, rng: Rng): ShopDayR
       (l) => l.quality === slot.quality && !isSpoiled(data, l.itemId, l.age),
     );
     addSalePressure(draft, data, spot.region, slot.itemId, qty);
+    recordCraftSale(draft, data, slot.itemId, qty);
     const revenue = slot.price * qty;
     rep.sold += qty;
     rep.revenue += revenue;

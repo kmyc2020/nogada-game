@@ -56,6 +56,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     money: () => state.player.money,
     hasFlag: (id) => state.flags[id] === true,
     stat: (id) => (stats ??= computeStats(state, data))[id] ?? 0,
+    reputation: () => state.player.reputation,
     record: (id) => state.stats[id] ?? 0,
   };
 }
@@ -68,7 +69,7 @@ export function isUnlocked(state: GameState, data: GameData, condition: Conditio
 
 /** 조건 한 줄의 진행도(화면 표시용). 수치 조건은 current/target, 나머지는 충족 여부만 */
 export type ConditionProgress =
-  | { kind: 'netWorth' | 'money'; current: number; target: number; met: boolean }
+  | { kind: 'netWorth' | 'money' | 'reputation'; current: number; target: number; met: boolean }
   | { kind: 'stat'; statId: string; current: number; target: number; met: boolean }
   | { kind: 'record'; recordId: string; current: number; target: number; met: boolean }
   | { kind: 'grade'; gradeId: string; met: boolean }
@@ -91,6 +92,13 @@ export function conditionProgress(
       lines.push({ kind: 'netWorth', current: ctx.netWorth(), target: c.netWorth, met });
     else if ('money' in c)
       lines.push({ kind: 'money', current: ctx.money(), target: c.money, met });
+    else if ('reputation' in c)
+      lines.push({
+        kind: 'reputation',
+        current: ctx.reputation(),
+        target: c.reputation,
+        met,
+      });
     else if ('stat' in c)
       lines.push({ kind: 'stat', statId: c.stat, current: ctx.stat(c.stat), target: c.min, met });
     else if ('record' in c)

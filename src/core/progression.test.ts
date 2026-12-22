@@ -204,4 +204,34 @@ describe('승급 심사', () => {
       unlocks: { features: ['loan', 'farm', 'shop'] },
     });
   });
+
+  it('G4 심사는 순자산·평판·판 제작품 수를 함께 본다', () => {
+    const s = withMoney(100_000);
+    s.player.gradeId = 'grade.g3';
+    const lines = conditionProgress(s, data, data.gradeById['grade.g4']!.requires!);
+    expect(lines.map((l) => l.kind)).toEqual(['netWorth', 'reputation', 'record']);
+    expect(promotionBlock(s, data)).toBe('requirements-not-met');
+    s.player.reputation = 30;
+    s.stats['crafts.sold'] = 49;
+    expect(promotionBlock(s, data)).toBe('requirements-not-met');
+    // 제작품을 장터에 하나 팔면 기록이 오른다. 재료(광석)는 세지 않는다
+    s.inventory = [
+      { itemId: 'craft.dried_mackerel', age: 0, quality: 0, qty: 1 },
+      { itemId: 'ore.iron', age: 0, quality: 0, qty: 1 },
+    ];
+    const ore = reduce(s, { type: 'market/sell', itemId: 'ore.iron', age: 0, qty: 1 }, data);
+    expect(ore.state.stats['crafts.sold']).toBe(49);
+    const sold = reduce(
+      ore.state,
+      { type: 'market/sell', itemId: 'craft.dried_mackerel', age: 0, qty: 1 },
+      data,
+    );
+    expect(sold.state.stats['crafts.sold']).toBe(50);
+    const r = reduce(sold.state, { type: 'grade/promote' }, data);
+    expect(r.events[0]).toMatchObject({
+      type: 'grade/promoted',
+      gradeId: 'grade.g4',
+      unlocks: { regions: ['region.soljae'], features: ['workers'] },
+    });
+  });
 });

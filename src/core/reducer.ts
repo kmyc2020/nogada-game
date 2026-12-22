@@ -3,7 +3,6 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
-import { planTrip, travel, tripBlock } from './region';
 import { produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
@@ -41,6 +40,8 @@ import {
   sowCost,
   applyCare,
 } from './farm';
+import { recordCraftSale } from './workshop';
+import { planTrip, travel, tripBlock } from './region';
 
 export interface ReduceResult {
   state: GameState;
@@ -218,6 +219,7 @@ const handlers: HandlerTable = {
     );
     if (!removed) return ctx.reject('not-enough-items');
     addSalePressure(draft, data, regionId, itemId, action.qty);
+    recordCraftSale(draft, data, itemId, action.qty);
     earn(draft, quote.net);
     draft.stats['income.market'] = (draft.stats['income.market'] ?? 0) + quote.net;
     draft.stats['sold.units'] = (draft.stats['sold.units'] ?? 0) + action.qty;
@@ -326,6 +328,7 @@ const handlers: HandlerTable = {
     if (!removed) return ctx.reject('not-enough-items');
     draft.quests.active = draft.quests.active.filter((q) => q.id !== questId);
     earn(draft, reward);
+    recordCraftSale(draft, data, itemId, qty);
     draft.stats['income.quests'] = (draft.stats['income.quests'] ?? 0) + reward;
     draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
     const reputation = changeReputation(draft, data, data.quests.reputation.complete);
@@ -590,6 +593,7 @@ const handlers: HandlerTable = {
       );
       if (!removed) return ctx.reject('invalid-result');
       addSalePressure(draft, ctx.data, draft.player.regionId, lot.itemId, lot.qty);
+      recordCraftSale(draft, ctx.data, lot.itemId, lot.qty);
       draft.stats['sold.units'] = (draft.stats['sold.units'] ?? 0) + lot.qty;
     }
     for (const [key, n] of Object.entries(rewards.stats ?? {})) {

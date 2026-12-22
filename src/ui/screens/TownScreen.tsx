@@ -196,6 +196,8 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
       return t.netWorth;
     case 'money':
       return t.money;
+    case 'reputation':
+      return t.reputationAtLeast;
     case 'stat':
       return data.statById[line.statId]?.name ?? line.statId;
     case 'record':

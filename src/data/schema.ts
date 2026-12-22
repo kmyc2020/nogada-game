@@ -33,6 +33,7 @@ export type Condition =
   | { money: number }
   | { flag: string }
   | { stat: string; min: number }
+  | { reputation: number }
   | { record: string; min: number }
   | { all: Condition[] }
   | { any: Condition[] }
@@ -45,6 +46,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ money: money }),
     z.strictObject({ flag: contentId }),
     z.strictObject({ stat: statId, min: z.number() }),
+    /** 평판이 이 값 이상(M4-07) */
+    z.strictObject({ reputation: z.number().int() }),
     /** 누적 기록(완료한 의뢰 수 등, M3-09). 기록 ID는 core/statIds.ts RECORD */
     z.strictObject({ record: z.string().min(1), min: z.number() }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),

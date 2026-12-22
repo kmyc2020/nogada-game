@@ -11,6 +11,7 @@ import type { RejectReason } from './events';
 import { isSpoiled } from './market';
 import { isUnlocked, statValue } from './progression';
 import type { GameState, Lot } from './state';
+import { RECORD } from './statIds';
 
 export function isWorkshopUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.jobs.workshop.unlock);
@@ -54,6 +55,22 @@ export function craftBlock(
   if (facilityBatch(state, data, recipe.facility) <= 0) return 'no-facility';
   if (craftBatches(state, data, recipe) <= 0) return 'not-enough-items';
   return null;
+}
+
+/** 제작품(공방 레시피로 만드는 물건)인지 */
+export function isCraftedItem(data: GameData, itemId: string): boolean {
+  return data.jobs.workshop.recipes.some((r) => r.output.item === itemId);
+}
+
+/** 제작품을 팔았으면(장터·흥정·가게·의뢰 어디서든) 누적 기록에 더한다 — 승급 조건이 본다 */
+export function recordCraftSale(
+  draft: GameState,
+  data: GameData,
+  itemId: string,
+  qty: number,
+): void {
+  if (qty <= 0 || !isCraftedItem(data, itemId)) return;
+  draft.stats[RECORD.craftsSold] = (draft.stats[RECORD.craftsSold] ?? 0) + qty;
 }
 
 /** 묶음 수만큼 쓰는 재료 */

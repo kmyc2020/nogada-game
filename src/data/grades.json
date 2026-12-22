@@ -65,11 +65,18 @@
     "id": "grade.g4",
     "name": "상회 주인",
     "order": 4,
-    "fee": 20000,
+    "fee": 8000,
     "requires": {
       "all": [
         {
-          "netWorth": 400000
+          "netWorth": 90000
+        },
+        {
+          "reputation": 30
+        },
+        {
+          "record": "crafts.sold",
+          "min": 50
         }
       ]
     },

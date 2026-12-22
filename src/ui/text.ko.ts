@@ -418,7 +418,11 @@ export const text = {
     money: '현금',
     gradeAtLeast: (grade: string) => `'${grade}' 등급`,
     flag: '특별 조건',
-    records: { 'quests.completed': '완료한 의뢰' } as Record<string, string>,
+    reputationAtLeast: '평판(의뢰를 해내면 오름)',
+    records: {
+      'quests.completed': '완료한 의뢰',
+      'crafts.sold': '판 제작품(공방에서 만든 물건)',
+    } as Record<string, string>,
     other: '기타 조건',
     progress: (current: string, target: string) => `${current} / ${target}`,
     met: '충족',

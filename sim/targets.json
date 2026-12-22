@@ -38,6 +38,17 @@
       "minDays": 40
     },
     {
+      "id": "g4.balanced.normal",
+      "label": "균형형·보통: G4 도달일 중앙값",
+      "metric": "gradeDay.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g4",
+      "min": 40,
+      "max": 55,
+      "minDays": 60
+    },
+    {
       "id": "g3.labor.normal.reach",
       "label": "노동형·보통: 투자 없이도 60일 안에 G3에 도달하는 비율(의뢰만 하면 막힘 없음)",
       "metric": "gradeDay.reachRate",
