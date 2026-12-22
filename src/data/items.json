@@ -321,5 +321,79 @@
     "perish": "fresh",
     "volume": 1,
     "tags": ["craft"]
+  },
+  {
+    "id": "ore.gold",
+    "name": "금광석",
+    "emoji": "🟡",
+    "category": "ore",
+    "basePrice": 62,
+    "volume": 1,
+    "tags": ["mine", "deep"]
+  },
+  {
+    "id": "gem.ruby",
+    "name": "홍옥 원석",
+    "emoji": "🔴",
+    "category": "gem",
+    "basePrice": 240,
+    "volume": 1,
+    "tags": ["mine", "deep", "rare"]
+  },
+  {
+    "id": "herb.bellflower",
+    "name": "도라지",
+    "emoji": "🌿",
+    "category": "herb",
+    "basePrice": 48,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["mountain"]
+  },
+  {
+    "id": "herb.deodeok",
+    "name": "더덕",
+    "emoji": "🌱",
+    "category": "herb",
+    "basePrice": 95,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["mountain"]
+  },
+  {
+    "id": "herb.pine_nut",
+    "name": "잣",
+    "emoji": "🌰",
+    "category": "herb",
+    "basePrice": 130,
+    "volume": 1,
+    "tags": ["mountain"]
+  },
+  {
+    "id": "herb.dried_mushroom",
+    "name": "말린 버섯",
+    "emoji": "🍄",
+    "category": "herb",
+    "basePrice": 210,
+    "volume": 1,
+    "tags": ["mountain"]
+  },
+  {
+    "id": "wood.pine",
+    "name": "소나무 목재",
+    "emoji": "🪵",
+    "category": "wood",
+    "basePrice": 55,
+    "volume": 2,
+    "tags": ["mountain"]
+  },
+  {
+    "id": "wood.oak",
+    "name": "참나무 목재",
+    "emoji": "🪵",
+    "category": "wood",
+    "basePrice": 90,
+    "volume": 2,
+    "tags": ["mountain"]
   }
 ]

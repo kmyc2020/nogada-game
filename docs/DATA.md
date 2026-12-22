@@ -112,6 +112,7 @@
 | `jobs[]` | 이 지역에서 할 수 있는 노가다 ID |
 | `priceMultipliers` | 시장 분류별 지역 시세 배율 `{ "fish": 0.9 }` (없는 분류는 1) |
 | `travel[]` | `{ to, hours, fare, farePerVolume }` 다른 지역으로 이동하는 데 드는 시간·기본 운임·실은 부피 1마다 더 내는 운임. 돌아오는 길이 반드시 있어야 한다. 시간·운임·적재량은 능력치 `travel.hoursCut`·`travel.fareMul`·`cargo.capacity`가 바꾼다 |
+| `specialties[]` | 이 지역 장터에서만 더 사들일 수 있는 시장 분류(특산물). 이 지역이 열리기 전에는 시세표에 보이지 않는다 |
 | `storageRatio` | 이 지역 창고 용량 = 창고 칸 능력치 × 이 비율(재고는 지역마다 따로 보관) |
 
 ### `grades.json` — 등급

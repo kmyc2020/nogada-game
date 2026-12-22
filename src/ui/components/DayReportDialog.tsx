@@ -2,7 +2,7 @@ import { dayInSeason, daysUntilMarketDay, seasonOf } from '../../core/calendar';
 import { freshnessMultiplier, marketCell } from '../../core/market';
 import { eventsOn, rumorsOn } from '../../core/world';
 import { hrefOf } from '../router';
-import { allStocks } from '../../core/region';
+import { allStocks, isItemKnown } from '../../core/region';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -207,7 +207,7 @@ function priceChanges(state: GameState, data: GameData) {
   const regionId = state.player.regionId;
   const rows: { itemId: string; label: string; change: number }[] = [];
   for (const item of data.items) {
-    if (item.deprecated) continue;
+    if (item.deprecated || !isItemKnown(state, data, item.id)) continue;
     const history = marketCell(state, regionId, item.id)?.history;
     if (!history || history.length < 2) continue;
     const today = history[history.length - 1]!;

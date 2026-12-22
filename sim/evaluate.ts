@@ -46,15 +46,56 @@ export interface SimResult {
   recovery: RunRecord[];
 }
 
-export function runSim(data: GameData, opts: SimOptions): SimResult {
-  const runs: RunRecord[] = [];
+type RunTask = Parameters<typeof runOne>[1];
+
+/** 돌릴 실행 목록: 봇 × 숙련 × 시드, 그 뒤에 파산 복구 */
+export function simTasks(opts: SimOptions): { runs: RunTask[]; recovery: RunTask[] } {
+  const runs: RunTask[] = [];
+  const recovery: RunTask[] = [];
   for (const profile of opts.profiles) {
     for (const bot of opts.bots ?? BOT_IDS) {
       for (let k = 0; k < (opts.seedsByBot?.[bot] ?? opts.seeds); k++) {
-        runs.push(runOne(data, { bot, profile, seed: `sim-${k}`, days: opts.days }));
+        runs.push({ bot, profile, seed: `sim-${k}`, days: opts.days });
       }
     }
   }
+  for (const profile of opts.profiles) {
+    for (let k = 0; k < (opts.recoverySeeds ?? opts.seeds); k++) {
+      recovery.push({
+        bot: 'balanced',
+        profile,
+        seed: `sim-${k}`,
+        days: RECOVERY_BANKRUPT_DAY + RECOVERY_WATCH_DAYS - 1,
+        bankruptOnDay: RECOVERY_BANKRUPT_DAY,
+      });
+    }
+  }
+  return { runs, recovery };
+}
+
+/** 전체 실행을 count개로 나눈 index번째 몫(실행 번호 → 기록). 실행끼리 독립이라 나눠 돌려도 결과가 같다 */
+export function runShard(
+  data: GameData,
+  opts: SimOptions,
+  index: number,
+  count: number,
+): [number, RunRecord][] {
+  const { runs, recovery } = simTasks(opts);
+  return [...runs, ...recovery].flatMap((task, i): [number, RunRecord][] =>
+    i % count === index ? [[i, runOne(data, task)]] : [],
+  );
+}
+
+/** records를 주면(나눠 돌린 결과) 그것으로 집계하고, 없으면 여기서 다 돌린다 */
+export function runSim(
+  data: GameData,
+  opts: SimOptions,
+  records: [number, RunRecord][] = runShard(data, opts, 0, 1),
+): SimResult {
+  const all = [...records].sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+  const n = simTasks(opts).runs.length;
+  const runs = all.slice(0, n);
+  const recovery = all.slice(n);
   const hourly: HourlyRow[] = [];
   for (const profile of opts.profiles) {
     for (const grade of data.grades) {
@@ -64,20 +105,6 @@ export function runSim(data: GameData, opts: SimOptions): SimResult {
     }
   }
   const paybacks = opts.profiles.flatMap((p) => rodPaybacks(data, p));
-  const recovery: RunRecord[] = [];
-  for (const profile of opts.profiles) {
-    for (let k = 0; k < (opts.recoverySeeds ?? opts.seeds); k++) {
-      recovery.push(
-        runOne(data, {
-          bot: 'balanced',
-          profile,
-          seed: `sim-${k}`,
-          days: RECOVERY_BANKRUPT_DAY + RECOVERY_WATCH_DAYS - 1,
-          bankruptOnDay: RECOVERY_BANKRUPT_DAY,
-        }),
-      );
-    }
-  }
   return {
     options: { seeds: opts.seeds, days: opts.days },
     runs,

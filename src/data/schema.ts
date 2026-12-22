@@ -153,6 +153,8 @@ export const regionSchema = z.strictObject({
       farePerVolume: z.number().nonnegative(),
     }),
   ),
+  /** 이 지역 장터에서만 더 사들일 수 있는 시장 분류(특산물). 어디서나 사는 분류는 market.json buy.categories */
+  specialties: z.array(key),
   /** 이 지역 창고 용량 = 창고 칸 능력치 × 이 비율 */
   storageRatio: positive,
   deprecated: z.boolean().optional(),

@@ -1,13 +1,17 @@
 /**
  * 경제 시뮬레이션 실행: `npm run sim`(전체) / `npm run sim:quick`(빠른 모드, npm run check에 포함)
- *   --seeds N  --days N  로 덮어쓸 수 있다.
+ *   --seeds N  --days N  로 덮어쓸 수 있다. --jobs N 으로 나란히 돌릴 프로세스 수를 정한다(기본: 코어 수 − 1).
+ *   실행끼리 독립이라 나눠 돌려도 결과가 같다.
  * 결과: sim/out/summary.md, sim/out/networth.csv. 목표치를 하나라도 어기면 종료 코드 1.
  */
+import { fork } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getGameData } from '../src/data';
-import { evaluate, isJudged, runSim } from './evaluate';
+import { evaluate, isJudged, runShard, runSim, type SimOptions } from './evaluate';
+import type { RunRecord } from './run';
 import { netWorthCsv, summaryMarkdown } from './report';
 import { profiles, targets } from './schema';
 
@@ -26,14 +30,39 @@ const data = getGameData();
 const started = performance.now();
 // 빠른 모드는 check마다 돌므로, 판정 핵심(노동형·균형형) 밖의 봇은 시드를 절반만 쓴다
 const half = Math.max(1, Math.round(seeds / 2));
-const result = runSim(data, {
+const options: SimOptions = {
   seeds,
   days,
   profiles,
   hourlyRounds: quick ? 60 : 300,
   recoverySeeds: quick ? half : 50,
   ...(quick ? { seedsByBot: { saver: half, trader: half, random: half, leverage: 0 } } : {}),
-});
+};
+
+// 나눠 돌리는 자식 프로세스: 제 몫만 돌려 부모에게 보내고 끝낸다
+const shard = numberArg('--shard', 0);
+const jobs = numberArg('--jobs', Math.max(1, availableParallelism() - 1));
+if (shard > 0) {
+  process.send!(runShard(data, options, shard, jobs), () => process.exit(0));
+  await new Promise(() => {});
+}
+const children = Array.from(
+  { length: jobs - 1 },
+  (_, i) =>
+    new Promise<[number, RunRecord][]>((resolve, reject) => {
+      const child = fork(
+        fileURLToPath(import.meta.url),
+        [...args, '--jobs', String(jobs), '--shard', String(i + 1)],
+        // 도달 못 함(Infinity)이 JSON에서 사라지지 않게
+        { serialization: 'advanced' },
+      );
+      child.once('message', (m) => resolve(m as [number, RunRecord][]));
+      child.once('error', reject);
+      child.once('exit', (code) => reject(new Error(`시뮬 자식 프로세스 종료 ${code}`)));
+    }),
+);
+const own = runShard(data, options, 0, jobs);
+const result = runSim(data, options, [...own, ...(await Promise.all(children)).flat()]);
 // 시뮬이 짧으면(빠른 모드) 긴 기간이 필요한 목표는 건너뛴다
 const skipped = targets.filter((t) => !isJudged(t, days));
 const checks = evaluate(data, result, targets);

@@ -50,7 +50,7 @@
     },
     {
       "id": "mine.pinepass",
-      "name": "솔재 깊은 층",
+      "name": "뒷산 깊은 층",
       "region": "region.mulbitnaru",
       "unlock": {
         "grade": "grade.g2"
@@ -87,6 +87,50 @@
         }
       ],
       "note": "판이 넓고(8×8) 단단한 돌이 많다. 은광석·옥 원석이 나온다"
+    },
+    {
+      "id": "mine.soljae_pit",
+      "name": "솔재 막장",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "size": 8,
+      "strokes": 18,
+      "oreCount": [10, 12],
+      "crackCount": [3, 4],
+      "hardRatio": 0.45,
+      "ores": [
+        {
+          "item": "ore.copper",
+          "weight": 10
+        },
+        {
+          "item": "ore.iron",
+          "weight": 20
+        },
+        {
+          "item": "ore.silver",
+          "weight": 26
+        },
+        {
+          "item": "ore.gold",
+          "weight": 22
+        },
+        {
+          "item": "gem.amethyst",
+          "weight": 6
+        },
+        {
+          "item": "gem.jade",
+          "weight": 9
+        },
+        {
+          "item": "gem.ruby",
+          "weight": 4
+        }
+      ],
+      "note": "가장 깊은 층. 금 간 돌이 많지만 금광석·홍옥 원석이 나온다"
     }
   ]
 }

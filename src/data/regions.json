@@ -24,22 +24,25 @@
         "farePerVolume": 1
       }
     ],
-    "storageRatio": 1
+    "storageRatio": 1,
+    "specialties": []
   },
   {
     "id": "region.soljae",
     "name": "솔재",
     "emoji": "⛰️",
-    "description": "고개 너머 산골 장터. 광석과 산에서 나는 물건이 싸고, 바다 생선과 가공품은 귀해서 비싸게 팔린다.",
+    "description": "고개 너머 산골 장터. 깊은 막장에서 금광석과 홍옥이 나오고, 약초·목재가 싸다. 바다 생선과 가공품은 귀해서 비싸게 팔린다.",
     "unlock": {
       "grade": "grade.g4"
     },
-    "jobs": [],
+    "jobs": ["job.mining", "job.carry", "job.haggle"],
     "priceMultipliers": {
-      "fish": 1.3,
-      "ore": 0.8,
-      "gem": 0.85,
-      "craft": 1.15
+      "fish": 1.35,
+      "ore": 0.75,
+      "gem": 0.8,
+      "craft": 1.2,
+      "herb": 0.6,
+      "wood": 0.55
     },
     "travel": [
       {
@@ -49,6 +52,7 @@
         "farePerVolume": 1
       }
     ],
-    "storageRatio": 0.5
+    "storageRatio": 0.5,
+    "specialties": ["herb", "wood"]
   }
 ]

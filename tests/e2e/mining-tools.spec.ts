@@ -40,7 +40,7 @@ async function buyDynamiteViaShop(page: Page, times: number) {
 
 async function startDeep(page: Page) {
   await page.getByTestId('nav-work').click();
-  await page.getByRole('radio', { name: /솔재 깊은 층/ }).check();
+  await page.getByRole('radio', { name: /뒷산 깊은 층/ }).check();
   await page.getByTestId('mining-start').click();
   await waitForMinigame(page, 'job.mining');
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as MiningPlan;

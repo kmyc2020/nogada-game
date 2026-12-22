@@ -40,6 +40,16 @@
       "id": "client.lodge",
       "name": "객주",
       "emoji": "🏠"
+    },
+    {
+      "id": "client.apothecary",
+      "name": "나루 약방",
+      "emoji": "💊"
+    },
+    {
+      "id": "client.boatyard",
+      "name": "배 짓는 집",
+      "emoji": "⛵"
     }
   ],
   "templates": [
@@ -258,6 +268,66 @@
       "qty": [8, 14],
       "days": [4, 6],
       "rewardMul": [1.35, 1.6]
+    },
+    {
+      "id": "quest.deodeok",
+      "client": "client.apothecary",
+      "item": "herb.deodeok",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [5, 9],
+      "days": [4, 6],
+      "rewardMul": [1.35, 1.6]
+    },
+    {
+      "id": "quest.pine_nut",
+      "client": "client.feast",
+      "item": "herb.pine_nut",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [4, 8],
+      "days": [4, 6],
+      "rewardMul": [1.35, 1.6]
+    },
+    {
+      "id": "quest.dried_mushroom",
+      "client": "client.apothecary",
+      "item": "herb.dried_mushroom",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 1,
+      "qty": [3, 5],
+      "days": [5, 7],
+      "rewardMul": [1.4, 1.65]
+    },
+    {
+      "id": "quest.pine_timber",
+      "client": "client.boatyard",
+      "item": "wood.pine",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [8, 14],
+      "days": [4, 6],
+      "rewardMul": [1.35, 1.6]
+    },
+    {
+      "id": "quest.gold",
+      "client": "client.jeweler",
+      "item": "ore.gold",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [4, 8],
+      "days": [4, 6],
+      "rewardMul": [1.4, 1.65]
     }
   ]
 }

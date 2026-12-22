@@ -12,6 +12,7 @@ import {
 } from '../../core/market';
 import { isUnlocked } from '../../core/progression';
 import { storageCapacity, storageFree, storageUsed } from '../../core/storage';
+import { isItemKnown } from '../../core/region';
 import type { GameState, Lot } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -306,7 +307,12 @@ function BuySection(props: {
       </p>
     ) : null;
   }
-  const items = data.items.filter((item) => isBuyable(state, data, item.id));
+  const specialties = data.regionById[state.player.regionId]?.specialties ?? [];
+  const isLocal = (category: string) => specialties.includes(category);
+  // 이 지역 특산물을 맨 위에
+  const items = data.items
+    .filter((item) => isBuyable(state, data, item.id))
+    .sort((a, b) => Number(isLocal(b.category)) - Number(isLocal(a.category)));
   return (
     <section class="card stack" data-testid="buy-section">
       <h2 class="card__title">{t.buyTitle}</h2>
@@ -318,7 +324,10 @@ function BuySection(props: {
           return (
             <li key={item.id} class="buy-list__item stack" data-testid={`buy-${item.id}`}>
               <div class="row">
-                <strong>{itemLabel(data, item.id)}</strong>
+                <strong>
+                  {itemLabel(data, item.id)}
+                  {isLocal(item.category) && <span class="badge badge--accent">{t.specialty}</span>}
+                </strong>
                 <span class="buy-list__end">
                   <span class="muted">{t.buyUnit(formatMoney(Math.round(first.firstUnit)))}</span>
                   {!open && (
@@ -464,7 +473,12 @@ function PriceBoard({ state, data }: { state: GameState; data: GameData }) {
   const regionId = state.player.regionId;
   const day = state.clock.day;
   const rows = data.items
-    .filter((item) => !item.deprecated && marketCell(state, regionId, item.id))
+    .filter(
+      (item) =>
+        !item.deprecated &&
+        isItemKnown(state, data, item.id) &&
+        marketCell(state, regionId, item.id),
+    )
     .map((item) => {
       const cell = marketCell(state, regionId, item.id)!;
       const history = cell.history;

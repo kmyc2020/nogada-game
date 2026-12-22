@@ -47,6 +47,14 @@
         "grade": "grade.g3"
       },
       "shop": "spot.naru_main"
+    },
+    {
+      "id": "stall.soljae_market",
+      "name": "솔재 장터 좌판",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      }
     }
   ],
   "customers": [

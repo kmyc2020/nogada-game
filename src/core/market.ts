@@ -180,12 +180,14 @@ export function quoteSale(
   };
 }
 
-/** 장터에서 사들일 수 있는 물건인지(분류·해금) */
+/** 지금 있는 지역 장터에서 사들일 수 있는 물건인지(분류·지역 특산물·해금) */
 export function isBuyable(state: GameState, data: GameData, itemId: string): boolean {
   const item = data.itemById[itemId];
   if (!item || item.deprecated) return false;
   const { buy } = data.market;
-  return buy.categories.includes(item.category) && isUnlocked(state, data, buy.unlock);
+  const local = data.regionById[state.player.regionId]?.specialties ?? [];
+  if (!buy.categories.includes(item.category) && !local.includes(item.category)) return false;
+  return isUnlocked(state, data, buy.unlock);
 }
 
 export interface BuyQuote {

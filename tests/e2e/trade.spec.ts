@@ -37,14 +37,29 @@ test('짐을 싣고 솔재로 가서 팔고 돌아온다', async ({ page }) => {
   await page.getByTestId('sell-confirm').click();
   await expect(page.getByTestId('market-notice')).toContainText('8개를 팔아');
 
+  // 특산물을 산다
+  await page.getByTestId('buy-herb.pine_nut').getByTestId('buy-open').click();
+  await page.getByTestId('buy-qty').fill('2');
+  await page.getByTestId('buy-confirm').click();
+  await expect(page.getByTestId('market-notice')).toContainText('잣 2개');
+
+  // 일터에는 솔재 막장이 있고 낚시는 없다
+  await page.getByTestId('nav-work').click();
+  await expect(page.getByRole('radio', { name: /솔재 막장/ })).toBeVisible();
+  await expect(page.getByTestId('fishing-start')).toHaveCount(0);
+
   // 의뢰는 물빛나루에서만
   await page.getByTestId('nav-town').click();
   await expect(page.getByTestId('quest-away')).toBeVisible();
 
   await page.getByTestId('trade-link').click();
+  await page.getByTestId('cargo-herb.pine_nut').getByTestId('cargo-fill').click();
   await page.getByTestId('trip-go').click();
   await expect(page.getByTestId('status-region')).toHaveCount(0);
   const s = await gameState(page);
   expect(s.player.regionId).toBe('region.mulbitnaru');
-  expect(s.inventory).toEqual([{ itemId: 'fish.mackerel', qty: 4, age: 0, quality: 0 }]);
+  expect(s.inventory).toEqual([
+    { itemId: 'fish.mackerel', qty: 4, age: 0, quality: 0 },
+    { itemId: 'herb.pine_nut', qty: 2, age: 0, quality: 0 },
+  ]);
 });

@@ -853,8 +853,14 @@ a.button {
   border-top: none;
 }
 
+.buy-list .badge {
+  margin-left: 4px;
+}
+
 .buy-list__end {
   display: inline-flex;
+  flex-shrink: 0;
+  white-space: nowrap;
   align-items: center;
   gap: var(--space);
 }

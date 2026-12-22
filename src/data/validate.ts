@@ -795,6 +795,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!market.categories[key])
         push(FILE_NAMES.regions, `[${i}].priceMultipliers.${key}`, `없는 시장 분류입니다: ${key}`);
     }
+    region.specialties.forEach((key, j) => {
+      if (!market.categories[key])
+        push(FILE_NAMES.regions, `[${i}].specialties[${j}]`, `없는 시장 분류입니다: ${key}`);
+    });
     region.travel.forEach((t, j) => {
       if (!regionById[t.to])
         push(FILE_NAMES.regions, `[${i}].travel[${j}].to`, `없는 지역입니다: ${t.to}`);

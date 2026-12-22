@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { regionalBasePrice } from './market';
+import { isBuyable, regionalBasePrice } from './market';
 import { questBoard } from './quests';
 import { reduce } from './reducer';
-import { allStocks, planTrip, stockAt, tripBlock } from './region';
+import { allStocks, isItemKnown, planTrip, stockAt, tripBlock } from './region';
 import { inventoryValue, netWorth } from './selectors';
 import { runShopDay } from './shop';
 import { createRng } from './rng';
@@ -148,5 +148,42 @@ describe('지역 이동 (M4-01)', () => {
       'wrong-region',
     );
     expect(rejectOf(home, { type: 'quest/accept', key })).toBeNull();
+  });
+
+  it('솔재 특산물은 솔재에서만 사들일 수 있고, 솔재가 열린 뒤에 시세표에 보인다 (M4-02)', () => {
+    const home = g4();
+    const away = g4((x) => (x.player.regionId = SOL));
+    const specialties = data.regionById[SOL]!.specialties;
+    const local = data.items.filter((i) => specialties.includes(i.category));
+    expect(local.length).toBeGreaterThanOrEqual(5);
+    for (const item of local) {
+      expect(isBuyable(home, data, item.id)).toBe(false);
+      expect(isBuyable(away, data, item.id)).toBe(true);
+      expect(isItemKnown(home, data, item.id)).toBe(true);
+      expect(
+        isItemKnown(
+          g4((x) => (x.player.gradeId = 'grade.g3')),
+          data,
+          item.id,
+        ),
+      ).toBe(false);
+      // 솔재에서 사서 물빛나루에 파는 것이 사고파는 차이와 수수료를 넘는다
+      const buy = regionalBasePrice(data, SOL, item.id) * (1 + data.market.buy.spread);
+      expect(regionalBasePrice(data, HOME, item.id) * (1 - data.market.fee)).toBeGreaterThan(buy);
+    }
+  });
+
+  it('솔재에서도 노가다를 할 수 있다: 막장·통나무 짐·좌판 (M4-02)', () => {
+    const away = g4((x) => {
+      x.player.regionId = SOL;
+      x.tools.owned.push('tool.carrier.cart');
+      x.tools.equipped['slot.carrier'] = 'tool.carrier.cart';
+    });
+    const start = (jobId: string, zoneId: string) =>
+      rejectOf(away, { type: 'job/start', jobId, zoneId });
+    expect(start('job.mining', 'mine.soljae_pit')).toBeNull();
+    expect(start('job.carry', 'errand.timber')).toBeNull();
+    expect(start('job.fishing', 'zone.dock')).toBe('locked');
+    expect(start('job.mining', 'mine.backhill')).toBe('locked');
   });
 });

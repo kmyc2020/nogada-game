@@ -632,6 +632,7 @@ export const text = {
     buyLocked: (grade: string) => `${grade}이 되면 장터에서 물건을 사들일 수 있습니다.`,
     buyUnit: (price: string) => `개당 ${price}부터`,
     buyOpen: '사기',
+    specialty: '특산물',
     buyQtyLabel: '살 수량',
     buyPreview: '내는 돈',
     buyPreviewDetail: (avg: string, last: string) => `개당 평균 ${avg} · 마지막 한 개 ${last}`,
