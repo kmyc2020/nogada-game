@@ -44,13 +44,13 @@
     },
     "jobs": ["job.mining", "job.carry", "job.haggle", "job.workshop", "job.explore"],
     "priceMultipliers": {
-      "fish": 1.8,
+      "fish": 1.65,
       "ore": 0.55,
       "gem": 0.65,
       "craft": 1.4,
       "crop": 1.2,
-      "herb": 0.4,
-      "wood": 0.4,
+      "herb": 0.45,
+      "wood": 0.45,
       "ware": 0.85,
       "sea": 1.6
     },
