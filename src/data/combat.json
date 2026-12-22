@@ -1,0 +1,235 @@
+{
+  "note": "전투 규칙과 시험장 구성(PLAN §4.9, M5-01). 필드 설명은 docs/DATA.md",
+  "player": { "block": 8, "openMul": 1.5 },
+  "weapons": [
+    {
+      "id": "style.sword",
+      "name": "칼",
+      "emoji": "🗡️",
+      "desc": "연달아 치면 점점 세집니다. 중간에 막아도 흐름이 끊기지 않습니다.",
+      "damage": [5, 10, 16, 23],
+      "combo": { "add": 2, "max": 6 }
+    },
+    {
+      "id": "style.spear",
+      "name": "창",
+      "emoji": "🔱",
+      "desc": "그냥 찌르면 약하지만, 힘을 모으면 아주 셉니다. 힘을 2 이상 모으면 웅크린 적도 뚫습니다.",
+      "damage": [4, 12, 23, 36],
+      "pierceAt": 2
+    },
+    {
+      "id": "style.club",
+      "name": "방망이",
+      "emoji": "🏏",
+      "desc": "막는 힘이 좋습니다. 작은 공격도 막아 내면 적이 비틀거려 빈틈이 생깁니다.",
+      "damage": [6, 12, 18, 25],
+      "blockAdd": 3,
+      "blockStagger": true
+    }
+  ],
+  "gears": [
+    {
+      "id": "gear.cheap",
+      "name": "싼 장비",
+      "desc": "도구점에서 막 산 것. 잘 읽고 싸워야 이깁니다.",
+      "hp": 40,
+      "attackMul": 1,
+      "blockAdd": 0
+    },
+    {
+      "id": "gear.fine",
+      "name": "잘 벼린 장비",
+      "desc": "돈을 들여 벼린 것. 더 세게 때리고 더 오래 버팁니다.",
+      "hp": 52,
+      "attackMul": 1.3,
+      "blockAdd": 3
+    }
+  ],
+  "kit": [
+    { "id": "kit.riceball", "name": "주먹밥", "emoji": "🍙", "count": 2, "heal": 14 },
+    { "id": "kit.powder", "name": "화약", "emoji": "🧨", "count": 1, "damage": 16 }
+  ],
+  "enemies": [
+    {
+      "id": "foe.raccoon",
+      "name": "좀도둑 너구리",
+      "emoji": "🦝",
+      "level": "쉬움",
+      "desc": "남의 도시락을 노립니다. 먹을 때는 정신이 없습니다.",
+      "winText": "너구리가 감자를 떨어뜨리고 달아났습니다.",
+      "loseText": "너구리가 도시락을 챙겨 유유히 사라졌습니다.",
+      "hp": 62,
+      "moves": [
+        {
+          "id": "move.scratch",
+          "name": "할퀴기",
+          "emoji": "🐾",
+          "hint": "가벼운 공격입니다. 맞으면서 칠지, 막을지 고르세요.",
+          "attack": { "damage": 5, "times": 1 }
+        },
+        {
+          "id": "move.acorns",
+          "name": "도토리 던지기",
+          "emoji": "🌰",
+          "hint": "여러 알이 날아옵니다. 막으면 한꺼번에 줄어듭니다.",
+          "attack": { "damage": 3, "times": 3 }
+        },
+        {
+          "id": "move.leap",
+          "name": "덮치기",
+          "emoji": "💥",
+          "hint": "큰 공격입니다. 막아 내면 비틀거립니다.",
+          "attack": { "damage": 12, "times": 1 },
+          "big": true
+        },
+        {
+          "id": "move.snack",
+          "name": "감자 까먹기",
+          "emoji": "🥔",
+          "hint": "체력을 채우지만 빈틈이 큽니다. 지금 때리세요!",
+          "open": true,
+          "heal": 4
+        },
+        {
+          "id": "move.tumble",
+          "name": "나동그라지기",
+          "emoji": "💫",
+          "hint": "빈틈입니다. 지금 때리세요!",
+          "open": true
+        }
+      ],
+      "stumble": "move.tumble",
+      "phrases": [
+        { "weight": 3, "moves": ["move.scratch", "move.scratch", "move.snack"] },
+        { "weight": 2, "moves": ["move.acorns", "move.snack"] },
+        { "weight": 2, "moves": ["move.scratch", "move.leap"] }
+      ]
+    },
+    {
+      "id": "foe.hedgehog",
+      "name": "가시 고슴도치",
+      "emoji": "🦔",
+      "level": "보통",
+      "desc": "몸을 말면 때리는 쪽이 아픕니다. 구르고 나면 어지러워합니다.",
+      "winText": "고슴도치가 어지러워하며 풀숲으로 굴러갔습니다.",
+      "loseText": "온몸에 가시가 박혀 물러났습니다.",
+      "hp": 76,
+      "moves": [
+        {
+          "id": "move.curl",
+          "name": "몸 말기",
+          "emoji": "🛡️",
+          "hint": "때려도 잘 안 들고 가시에 찔립니다. 힘을 모을 때입니다.",
+          "guard": 10,
+          "thorns": 7
+        },
+        {
+          "id": "move.quills",
+          "name": "가시 쏘기",
+          "emoji": "📌",
+          "hint": "가시가 여러 개 날아옵니다.",
+          "attack": { "damage": 4, "times": 2 }
+        },
+        {
+          "id": "move.roll",
+          "name": "굴러 부딪치기",
+          "emoji": "💥",
+          "hint": "큰 공격입니다. 구르고 나면 꼭 어지러워합니다.",
+          "attack": { "damage": 15, "times": 1 },
+          "big": true
+        },
+        {
+          "id": "move.dizzy",
+          "name": "어질어질",
+          "emoji": "💫",
+          "hint": "빈틈입니다. 모은 힘을 터뜨리세요!",
+          "open": true
+        },
+        {
+          "id": "move.sniff",
+          "name": "킁킁대기",
+          "emoji": "👃",
+          "hint": "아무것도 안 합니다. 세게 때리면 놀라 자빠집니다.",
+          "breakAt": 16
+        }
+      ],
+      "stumble": "move.dizzy",
+      "phrases": [
+        { "weight": 3, "moves": ["move.curl", "move.roll", "move.dizzy"] },
+        { "weight": 2, "moves": ["move.quills", "move.quills", "move.sniff"] },
+        { "weight": 2, "moves": ["move.curl", "move.quills"] }
+      ]
+    },
+    {
+      "id": "foe.boar",
+      "name": "심술 멧돼지",
+      "emoji": "🐗",
+      "level": "어려움",
+      "desc": "땅을 긁고 나면 꼭 들이받습니다. 긁는 동안 세게 때리면 멈춥니다.",
+      "winText": "멧돼지가 콧김을 뿜으며 산으로 돌아갔습니다. 샛길이 조용해졌습니다.",
+      "loseText": "멧돼지에게 받혀 데굴데굴 굴러 내려왔습니다.",
+      "hp": 104,
+      "moves": [
+        {
+          "id": "move.paw",
+          "name": "땅 긁기",
+          "emoji": "🌀",
+          "hint": "다음에 꼭 들이받습니다. 지금 세게 때리면 멈춥니다.",
+          "breakAt": 18
+        },
+        {
+          "id": "move.charge",
+          "name": "들이받기",
+          "emoji": "💥",
+          "hint": "아주 큰 공격입니다. 막아 내면 비틀거립니다.",
+          "attack": { "damage": 18, "times": 1 },
+          "big": true
+        },
+        {
+          "id": "move.tusk",
+          "name": "엄니 휘두르기",
+          "emoji": "🦷",
+          "hint": "제법 아픈 공격입니다.",
+          "attack": { "damage": 8, "times": 1 }
+        },
+        {
+          "id": "move.snort",
+          "name": "콧김 뿜기",
+          "emoji": "💨",
+          "hint": "숨을 고르느라 빈틈이 생겼습니다.",
+          "open": true
+        },
+        {
+          "id": "move.mud",
+          "name": "진흙 뒤집어쓰기",
+          "emoji": "🟤",
+          "hint": "진흙이 피해를 줄이고 체력도 조금 찹니다.",
+          "guard": 7,
+          "heal": 5
+        },
+        {
+          "id": "move.stagger",
+          "name": "비틀비틀",
+          "emoji": "💫",
+          "hint": "빈틈입니다. 지금 때리세요!",
+          "open": true
+        }
+      ],
+      "stumble": "move.stagger",
+      "phrases": [
+        { "weight": 3, "moves": ["move.paw", "move.charge"] },
+        { "weight": 2, "moves": ["move.tusk", "move.tusk", "move.snort"] },
+        { "weight": 2, "moves": ["move.mud", "move.tusk"] }
+      ],
+      "rage": {
+        "below": 0.5,
+        "phrases": [
+          { "weight": 3, "moves": ["move.paw", "move.charge", "move.snort"] },
+          { "weight": 2, "moves": ["move.tusk", "move.paw", "move.charge"] },
+          { "weight": 1, "moves": ["move.mud", "move.tusk", "move.snort"] }
+        ]
+      }
+    }
+  ]
+}

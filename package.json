@@ -21,6 +21,7 @@
     "validate:data": "tsx scripts/validate-data.ts",
     "sim": "tsx sim/cli.ts",
     "sim:quick": "tsx sim/cli.ts --quick",
+    "sim:combat": "tsx sim/combat-cli.ts",
     "playlog": "tsx sim/playlog-cli.ts"
   },
   "dependencies": {

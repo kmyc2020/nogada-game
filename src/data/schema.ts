@@ -1100,6 +1100,119 @@ export type WeatherDef = WorldConfig['weather']['kinds'][number];
 export type EventDef = WorldConfig['events']['kinds'][number];
 export type RumorSourceDef = WorldConfig['rumors']['sources'][number];
 
+// ── 전투 (M5-01) ───────────────────────────────────────────
+const damage = z.number().int().nonnegative();
+/** 적의 한 차례 행동. 여러 효과를 함께 가질 수 있다(예: 먹으면서 빈틈) */
+const combatMoveSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  /** 행동을 알아볼 짧은 설명(버릇·대처 힌트) */
+  hint: z.string().min(1).max(60),
+  attack: z
+    .strictObject({ damage: positive.int(), times: z.number().int().min(1).max(4) })
+    .optional(),
+  /** 큰 공격: 막으면 적이 비틀거리고, 못 막으면 모은 힘이 흩어진다 */
+  big: z.boolean().optional(),
+  /** 웅크림: 이번 차례에 받는 피해를 이만큼 줄인다 */
+  guard: positive.int().optional(),
+  /** 웅크린 동안 때린 쪽이 되받는 피해 */
+  thorns: positive.int().optional(),
+  /** 빈틈: 이번 차례에 받는 피해가 커진다 */
+  open: z.boolean().optional(),
+  heal: positive.int().optional(),
+  /** 이번 차례에 이만큼 한 번에 맞으면 남은 묶음을 포기하고 비틀거린다 */
+  breakAt: positive.int().optional(),
+});
+/** 이어서 하는 행동 묶음. 묶음 안의 순서는 늘 같아 버릇을 읽을 수 있다 */
+const combatPhraseSchema = z.strictObject({
+  weight: positive,
+  moves: z.array(contentId).min(1).max(5),
+});
+export const combatSchema = z.strictObject({
+  note,
+  player: z.strictObject({
+    /** 막기 한 번이 줄이는 피해 */
+    block: positive.int(),
+    /** 빈틈에 때릴 때 피해 배율 */
+    openMul: z.number().min(1).max(3),
+  }),
+  weapons: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        desc: z.string().min(1).max(120),
+        /** 모은 힘 0, 1, 2…일 때의 피해. 길이 − 1 = 모을 수 있는 최대 힘 */
+        damage: z.array(positive.int()).min(2).max(6),
+        /** 연달아 칠 때 한 번마다 더해지는 피해와 그 상한 */
+        combo: z.strictObject({ add: positive.int(), max: positive.int() }).optional(),
+        /** 모은 힘이 이 이상이면 웅크림을 뚫는다 */
+        pierceAt: positive.int().optional(),
+        /** 막기에 더해지는 값 */
+        blockAdd: damage.optional(),
+        /** 작은 공격도 막으면 적이 비틀거린다 */
+        blockStagger: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+  /** 장비 수준: 시험장에서만 고르는 묶음(정식 장비는 M5-03) */
+  gears: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        desc: z.string().min(1).max(120),
+        hp: positive.int(),
+        attackMul: positive,
+        blockAdd: damage,
+      }),
+    )
+    .min(1),
+  /** 준비물 */
+  kit: z.array(
+    z.strictObject({
+      id: contentId,
+      name,
+      emoji,
+      count: positive.int(),
+      heal: positive.int().optional(),
+      /** 웅크림을 무시하는 고정 피해 */
+      damage: positive.int().optional(),
+    }),
+  ),
+  enemies: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        level: z.string().min(1).max(10),
+        desc: z.string().min(1).max(120),
+        /** 쫓아냈을 때·졌을 때 한마디 */
+        winText: z.string().min(1).max(80),
+        loseText: z.string().min(1).max(80),
+        hp: positive.int(),
+        moves: z.array(combatMoveSchema).min(1),
+        /** 끊겼을 때 하는 행동(빈틈이 있어야 한다) */
+        stumble: contentId,
+        phrases: z.array(combatPhraseSchema).min(1),
+        /** 체력이 이 비율 이하이면 다음 묶음부터 rage를 쓴다 */
+        rage: z
+          .strictObject({ below: ratio, phrases: z.array(combatPhraseSchema).min(1) })
+          .optional(),
+      }),
+    )
+    .min(1),
+});
+export type CombatConfig = z.infer<typeof combatSchema>;
+export type CombatWeapon = CombatConfig['weapons'][number];
+export type CombatGear = CombatConfig['gears'][number];
+export type CombatKit = CombatConfig['kit'][number];
+export type CombatEnemy = CombatConfig['enemies'][number];
+export type CombatMove = CombatEnemy['moves'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -1117,6 +1230,7 @@ export interface RawGameData {
   farm: unknown;
   shop: unknown;
   workers: unknown;
+  combat: unknown;
   jobs: {
     fishing: unknown;
     mining: unknown;
@@ -1143,4 +1257,5 @@ export const FILE_SCHEMAS = {
   farm: farmSchema,
   shop: shopSchema,
   workers: workersSchema,
+  combat: combatSchema,
 } as const;

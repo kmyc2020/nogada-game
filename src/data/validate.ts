@@ -29,6 +29,7 @@ import {
   type FarmcareConfig,
   type WorkshopConfig,
   type WorkersConfig,
+  type CombatConfig,
   type WorkSite,
   type RecipeDef,
   type ItemDef,
@@ -115,6 +116,7 @@ export interface GameData {
   /** 가게(M3-06) */
   shop: ShopConfig;
   workers: WorkersConfig;
+  combat: CombatConfig;
   workSiteById: Readonly<Record<string, WorkSite>>;
   spotById: Readonly<Record<string, ShopSpot>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
@@ -161,6 +163,7 @@ const FILE_NAMES = {
   farm: 'farm.json',
   shop: 'shop.json',
   workers: 'workers.json',
+  combat: 'combat.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -251,6 +254,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const farm = parseFile(FILE_SCHEMAS.farm, raw.farm, FILE_NAMES.farm, issues);
   const shop = parseFile(FILE_SCHEMAS.shop, raw.shop, FILE_NAMES.shop, issues);
   const workers = parseFile(FILE_SCHEMAS.workers, raw.workers, FILE_NAMES.workers, issues);
+  const combat = parseFile(FILE_SCHEMAS.combat, raw.combat, FILE_NAMES.combat, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -274,6 +278,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !farm ||
     !shop ||
     !workers ||
+    !combat ||
     !fishing ||
     !mining ||
     !carry ||
@@ -642,6 +647,55 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     push(FILE_NAMES.shop, 'sales.qty', '손님이 사는 개수 최소가 최대보다 큽니다');
   if (shop.reputation.fairRatio >= shop.reputation.gougeRatio)
     push(FILE_NAMES.shop, 'reputation', 'fairRatio는 gougeRatio보다 작아야 합니다');
+
+  // combat: ID 중복, 묶음이 가리키는 행동, 끊겼을 때의 행동에 빈틈이 있는지
+  {
+    const unique = (ids: readonly string[], path: string) => {
+      ids.forEach((id, i) => {
+        if (ids.indexOf(id) !== i)
+          push(FILE_NAMES.combat, `${path}[${i}].id`, `ID가 중복되었습니다: ${id}`);
+      });
+    };
+    unique(
+      combat.weapons.map((w) => w.id),
+      'weapons',
+    );
+    unique(
+      combat.gears.map((g) => g.id),
+      'gears',
+    );
+    unique(
+      combat.kit.map((k) => k.id),
+      'kit',
+    );
+    unique(
+      combat.enemies.map((e) => e.id),
+      'enemies',
+    );
+    combat.kit.forEach((k, i) => {
+      if (!k.heal && !k.damage)
+        push(FILE_NAMES.combat, `kit[${i}]`, 'heal과 damage 중 하나는 있어야 합니다');
+    });
+    combat.enemies.forEach((enemy, i) => {
+      const path = `enemies[${i}]`;
+      unique(
+        enemy.moves.map((m) => m.id),
+        `${path}.moves`,
+      );
+      const moves = new Map(enemy.moves.map((m) => [m.id, m]));
+      if (!moves.get(enemy.stumble)?.open)
+        push(FILE_NAMES.combat, `${path}.stumble`, '빈틈(open)이 있는 행동이어야 합니다');
+      const checkPhrases = (list: readonly { moves: string[] }[], at: string) =>
+        list.forEach((p, j) =>
+          p.moves.forEach((id, k) => {
+            if (!moves.has(id))
+              push(FILE_NAMES.combat, `${at}[${j}].moves[${k}]`, `없는 행동입니다: ${id}`);
+          }),
+        );
+      checkPhrases(enemy.phrases, `${path}.phrases`);
+      if (enemy.rage) checkPhrases(enemy.rage.phrases, `${path}.rage.phrases`);
+    });
+  }
 
   // workers: 일터 지역·생산물, 숙련 단계 순서, 철마다 나오는 것이 있는지
   const workSiteById = indexById(
@@ -1308,6 +1362,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       shop,
       spotById,
       workers,
+      combat,
       workSiteById,
     },
   };

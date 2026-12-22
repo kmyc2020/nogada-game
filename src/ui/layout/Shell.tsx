@@ -5,6 +5,7 @@ import { DebugPanel, isDebugMode } from '../components/DebugPanel';
 import { IntroDialog } from '../components/IntroDialog';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { useRoute, type Route } from '../router';
+import { ArenaScreen } from '../screens/ArenaScreen';
 import { LabScreen } from '../screens/LabScreen';
 import { MarketScreen } from '../screens/MarketScreen';
 import { AssetsScreen } from '../screens/AssetsScreen';
@@ -24,6 +25,7 @@ const SCREENS: Record<Route, () => preact.JSX.Element> = {
   town: TownScreen,
   more: MoreScreen,
   trade: TradeScreen,
+  arena: ArenaScreen,
   lab: LabScreen,
 };
 

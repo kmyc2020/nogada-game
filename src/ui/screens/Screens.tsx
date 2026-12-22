@@ -26,6 +26,15 @@ export function ScreenFrame({ route, children }: { route: Route; children?: Comp
 export function MoreScreen() {
   return (
     <ScreenFrame route="more">
+      <section class="card stack">
+        <h2 class="card__title">{text.arena.linkTitle}</h2>
+        <p class="muted">{text.arena.linkHelp}</p>
+        <div class="button-row">
+          <a class="button button--primary" href={hrefOf('arena')} data-testid="arena-link">
+            {text.arena.linkButton}
+          </a>
+        </div>
+      </section>
       <SaveMenu now={() => Date.now()} />
       <IntroAgain />
       <PlayLogSection />
