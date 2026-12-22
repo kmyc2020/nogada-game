@@ -3,6 +3,7 @@
  * 각 미니게임은 `defineMinigame(id, createScene)`으로 모듈을 만들고 장면(Scene)만 구현한다.
  */
 import { DEFAULT_INPUT_CONFIG, InputTracker, mapKey } from './input';
+import { mapPadKey, PadTracker } from './pad';
 import { FixedStepper } from './stepper';
 import type {
   MinigameHandle,
@@ -16,10 +17,13 @@ import type {
 export function defineMinigame<Plan, Result>(
   id: string,
   createScene: (plan: Plan, ctx: SceneContext<Result>) => Scene<Result>,
+  /** pad: 여러 손가락·여러 키를 함께 받는다(input.pad) */
+  config: { pad?: boolean } = {},
 ): MinigameModule<Plan, Result> {
   return {
     id,
-    mount: (stage, plan, opts) => runScene(stage, (ctx) => createScene(plan, ctx), opts ?? {}),
+    mount: (stage, plan, opts) =>
+      runScene(stage, (ctx) => createScene(plan, ctx), opts ?? {}, config.pad ?? false),
   };
 }
 
@@ -33,6 +37,7 @@ function runScene<Result>(
   stage: Stage,
   create: (ctx: SceneContext<Result>) => Scene<Result>,
   opts: MinigameOptions,
+  usePad: boolean,
 ): MinigameHandle<Result> {
   const finishListeners: ((r: Result) => void)[] = [];
   const pauseListeners: ((p: boolean) => void)[] = [];
@@ -54,6 +59,7 @@ function runScene<Result>(
     centerX: stage.width / 2,
     centerY: stage.height / 2,
   });
+  const pad = usePad ? new PadTracker() : null;
   const stepper = new FixedStepper();
 
   const render = () => {
@@ -65,7 +71,8 @@ function runScene<Result>(
     raf = 0;
     if (paused || result || destroyed) return;
     stepper.advance(now, (step) => {
-      scene.update(stepper.stepMs, input.drain(step.realEnd, step.toSim), stepper.simTime);
+      const frame = input.drain(step.realEnd, step.toSim);
+      scene.update(stepper.stepMs, pad ? { ...frame, pad: pad.read() } : frame, stepper.simTime);
       return !result;
     });
     render();
@@ -86,6 +93,13 @@ function runScene<Result>(
   // ── 입력 연결 ──────────────────────────────────────
   const host = stage.host;
   const accepts = () => !paused && !result && !destroyed;
+  const capture = (e: PointerEvent) => {
+    try {
+      host.setPointerCapture(e.pointerId);
+    } catch {
+      // 합성 이벤트 등 캡처할 수 없는 포인터는 그냥 둔다
+    }
+  };
   const onPointerDown = (e: PointerEvent) => {
     if (!accepts()) return;
     const p = stage.toLogical(e.clientX, e.clientY);
@@ -95,39 +109,48 @@ function runScene<Result>(
       return;
     }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pad?.pointerDown(e.pointerId, p.x, p.y);
     if (input.pointerDown(e.pointerId, p.x, p.y, e.timeStamp)) {
-      try {
-        host.setPointerCapture(e.pointerId);
-      } catch {
-        // 합성 이벤트 등 캡처할 수 없는 포인터는 그냥 둔다
-      }
-    }
+      capture(e);
+    } else if (pad) capture(e);
     e.preventDefault();
   };
   const onPointerMove = (e: PointerEvent) => {
     if (!accepts()) return;
     const p = stage.toLogical(e.clientX, e.clientY);
+    pad?.pointerMove(e.pointerId, p.x, p.y);
     input.pointerMove(e.pointerId, p.x, p.y, e.timeStamp);
   };
   const onPointerUp = (e: PointerEvent) => {
+    pad?.pointerUp(e.pointerId);
     if (!accepts()) return;
     const p = stage.toLogical(e.clientX, e.clientY);
     input.pointerUp(e.pointerId, p.x, p.y, e.timeStamp);
   };
-  const onPointerCancel = (e: PointerEvent) => input.pointerCancel(e.pointerId, e.timeStamp);
+  const onPointerCancel = (e: PointerEvent) => {
+    pad?.pointerUp(e.pointerId);
+    input.pointerCancel(e.pointerId, e.timeStamp);
+  };
   const onPointerLeave = (e: PointerEvent) => input.pointerLeave(e.pointerId);
   const onKeyDown = (e: KeyboardEvent) => {
     const key = mapKey(e.key);
-    if (!key || !accepts() || isFormTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const padKey = pad ? mapPadKey(e.code) : null;
+    if (!key && !padKey) return;
+    if (!accepts() || isFormTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
-    input.keyDown(key, e.timeStamp, e.repeat);
+    if (padKey) pad?.keyDown(e.code);
+    if (key) input.keyDown(key, e.timeStamp, e.repeat);
   };
   const onKeyUp = (e: KeyboardEvent) => {
+    pad?.keyUp(e.code);
     const key = mapKey(e.key);
     if (!key) return;
     input.keyUp(key, e.timeStamp);
   };
-  const onBlur = () => input.releaseAll(performance.now());
+  const onBlur = () => {
+    pad?.reset();
+    input.releaseAll(performance.now());
+  };
   const onVisibility = () => {
     if (document.visibilityState === 'hidden' && opts.autoPause !== false) handle.pause();
   };
@@ -149,6 +172,7 @@ function runScene<Result>(
     if (paused === value || result || destroyed) return;
     paused = value;
     input.reset();
+    pad?.reset();
     if (paused) stop();
     else start();
     for (const cb of pauseListeners) cb(paused);

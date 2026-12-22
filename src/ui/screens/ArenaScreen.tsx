@@ -1,8 +1,10 @@
 import { useState } from 'preact/hooks';
-import type { CombatSetup } from '../../core/combat';
+import { duelEnemy, duelGear, type DuelPlan, type DuelResult } from '../../core/duel';
 import { seedToString } from '../../core/rng';
 import { getGameData } from '../../data';
-import { BattleView } from '../components/BattleView';
+import { duelMinigame } from '../../minigames/duel';
+import { Dialog } from '../components/Dialog';
+import { MinigamePlayer } from '../components/MinigamePlayer';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
 
@@ -51,15 +53,19 @@ export function ArenaScreen() {
   const [enemyId, setEnemy] = useState(c.enemies[0]!.id);
   const [weaponId, setWeapon] = useState(c.weapons[0]!.id);
   const [gearId, setGear] = useState(c.gears[0]!.id);
-  const [setup, setSetup] = useState<CombatSetup | null>(null);
+  const [plan, setPlan] = useState<DuelPlan | null>(null);
+  const [result, setResult] = useState<DuelResult | null>(null);
   // 저장과 무관한 연습 판이라 시드는 화면에서 새로 만든다
-  const start = () =>
-    setSetup({
+  const start = () => {
+    setResult(null);
+    setPlan({
+      config: c,
       seed: seedToString(Math.floor(Math.random() * 2 ** 32)),
       enemyId,
       weaponId,
       gearId,
     });
+  };
 
   return (
     <ScreenFrame route="arena">
@@ -67,6 +73,12 @@ export function ArenaScreen() {
         <h2 class="card__title">{t.howTitle}</h2>
         <ul class="arena__how">
           {t.how.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <h3 class="card__title arena__sub">{t.controlsTitle}</h3>
+        <ul class="arena__how">
+          {t.controls.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
@@ -104,7 +116,7 @@ export function ArenaScreen() {
             id: g.id,
             title: g.name,
             detail: g.desc,
-            end: t.foeHp(g.hp),
+            end: t.gearHp(g.hp),
           }))}
         />
         <div class="button-row">
@@ -118,15 +130,74 @@ export function ArenaScreen() {
           </button>
         </div>
       </section>
-      {setup && (
-        <BattleView
-          key={setup.seed}
-          config={c}
-          setup={setup}
+      {plan && !result && (
+        <MinigamePlayer
+          key={plan.seed}
+          module={duelMinigame}
+          plan={plan}
+          title={duelEnemy(plan).name}
+          help={t.help}
+          labels={t.labels}
+          onFinish={setResult}
+        />
+      )}
+      {plan && result && (
+        <DuelResultDialog
+          plan={plan}
+          result={result}
           onAgain={start}
-          onExit={() => setSetup(null)}
+          onClose={() => {
+            setResult(null);
+            setPlan(null);
+          }}
         />
       )}
     </ScreenFrame>
+  );
+}
+
+function DuelResultDialog(props: {
+  plan: DuelPlan;
+  result: DuelResult;
+  onAgain(): void;
+  onClose(): void;
+}) {
+  const { plan, result } = props;
+  const r = t.result;
+  const enemy = duelEnemy(plan);
+  const gear = duelGear(plan);
+  const won = result.outcome === 'won';
+  const better = plan.config.gears.some((g) => g.attackMul > gear.attackMul);
+  const tip =
+    result.outcome !== 'lost' ? null : better && result.hitsTaken <= 5 ? r.tipGear : r.tipDodge;
+  return (
+    <Dialog label={r[result.outcome]} testId="arena-result" onClose={props.onClose}>
+      <h2 class="dialog__title" data-testid="arena-outcome" data-outcome={result.outcome}>
+        {won ? '🎉' : '😵'} {r[result.outcome]}
+      </h2>
+      {result.outcome !== 'quit' && <p class="muted">{won ? enemy.winText : enemy.loseText}</p>}
+      <dl class="kv">
+        <dt>{r.time}</dt>
+        <dd>{r.timeValue(Math.round(result.ms / 1000))}</dd>
+        <dt>{won ? r.hp : r.foeHp}</dt>
+        <dd>{won ? r.of(result.hp, gear.hp) : r.of(result.foeHp, enemy.hp)}</dd>
+        <dt>{r.hits}</dt>
+        <dd>{r.hitsValue(result.hitsTaken)}</dd>
+      </dl>
+      {tip && <p class="notice">{tip}</p>}
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={props.onAgain}
+          data-testid="arena-again"
+        >
+          {r.again}
+        </button>
+        <button type="button" class="button" onClick={props.onClose} data-testid="arena-back">
+          {r.back}
+        </button>
+      </div>
+    </Dialog>
   );
 }

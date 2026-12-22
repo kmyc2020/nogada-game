@@ -1,0 +1,204 @@
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../data';
+import {
+  ARENA,
+  duelResult,
+  IDLE_INPUT,
+  startDuel,
+  stepDuel,
+  threats,
+  type DuelInput,
+  type DuelPlan,
+  type DuelState,
+} from './duel';
+
+const config = getGameData().combat;
+const STEP = 1000 / 60;
+const planOf = (
+  enemyId = 'foe.boar',
+  weaponId = 'style.sword',
+  gearId = 'gear.cheap',
+): DuelPlan => ({
+  config,
+  seed: 't',
+  enemyId,
+  weaponId,
+  gearId,
+});
+const run = (p: DuelPlan, s: DuelState, ms: number, input: Partial<DuelInput> = {}) => {
+  const events = [];
+  for (let t = 0; t < ms; t += STEP) {
+    stepDuel(p, s, STEP, { ...IDLE_INPUT, ...input });
+    events.push(...s.events);
+  }
+  return events;
+};
+const press = (p: DuelPlan, s: DuelState, input: Partial<DuelInput>) =>
+  stepDuel(p, s, STEP, { ...IDLE_INPUT, ...input });
+
+/** 플레이어를 적 바로 아래에 세우고 적의 행동을 정한다 */
+function facing(p: DuelPlan, move: string, phase: DuelState['foe']['phase'], ms = 5000, gap = 45) {
+  const s = startDuel(p);
+  s.foe.queue = [move];
+  s.foe.phase = phase;
+  s.foe.from = 0;
+  s.foe.until = ms;
+  s.me.x = s.foe.x;
+  s.me.y = s.foe.y + gap;
+  return s;
+}
+
+describe('실시간 전투 규칙', () => {
+  it('같은 시드에 같은 조작이면 결과가 같다', () => {
+    const p = planOf();
+    const go = () => {
+      const s = startDuel(p);
+      run(p, s, 9000, { moveX: 0.4, attackPressed: true });
+      return JSON.stringify(s);
+    };
+    expect(go()).toBe(go());
+  });
+
+  it('움직이면 정해진 빠르기로 가고 싸움터 밖으로 나가지 않는다', () => {
+    const p = planOf();
+    const s = startDuel(p);
+    const { x } = s.me;
+    run(p, s, 500, { moveX: 1 });
+    expect(s.me.x - x).toBeCloseTo(config.player.speed * 0.5, -1);
+    run(p, s, 4000, { moveX: 1, moveY: 1 });
+    expect(s.me.x).toBeLessThanOrEqual(ARENA.right);
+    expect(s.me.y).toBeLessThanOrEqual(ARENA.bottom);
+  });
+
+  it('닿는 거리에서 치면 피해가 들어가고, 멀면 헛친다', () => {
+    const p = planOf();
+    const near = facing(p, 'move.tusk', 'windup');
+    press(p, near, { attackPressed: true });
+    run(p, near, 200);
+    expect(near.foe.maxHp - near.foe.hp).toBe(config.weapons[0]!.light.damage);
+    const far = facing(p, 'move.tusk', 'windup', 5000, 150);
+    press(p, far, { attackPressed: true });
+    run(p, far, 200);
+    expect(far.foe.hp).toBe(far.foe.maxHp);
+  });
+
+  it('빈틈에 때리면 피해가 배율만큼 커진다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.snort', 'recover');
+    press(p, s, { attackPressed: true });
+    run(p, s, 200);
+    expect(s.foe.maxHp - s.foe.hp).toBe(
+      Math.round(config.weapons[0]!.light.damage * config.player.openMul),
+    );
+  });
+
+  it('꾹 눌렀다 떼면 모아치기가 나가고, 짧게 누르면 한 번만 친다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.snort', 'recover', 1e6, 200);
+    press(p, s, { attackPressed: true, attackHeld: true });
+    run(p, s, 1100, { attackHeld: true });
+    const events = run(p, s, 60);
+    expect(events).toContainEqual({ type: 'swing', heavy: true });
+    const short = facing(p, 'move.snort', 'recover', 1e6, 200);
+    press(p, short, { attackPressed: true, attackHeld: true });
+    expect(run(p, short, 1500).filter((e) => e.type === 'swing')).toHaveLength(0);
+  });
+
+  it('구르는 동안에는 맞지 않고, 바로 또 구를 수 없다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.tusk', 'windup', 60);
+    press(p, s, { dash: true, moveX: 0.01 });
+    run(p, s, 150);
+    expect(s.hitsTaken).toBe(0);
+    const until = s.me.dashReadyAt;
+    press(p, s, { dash: true });
+    expect(s.me.dashReadyAt).toBe(until);
+  });
+
+  it('맞을 자리를 미리 보여 주고, 그 자리에 있으면 맞고 비키면 안 맞는다', () => {
+    const p = planOf();
+    const stay = facing(p, 'move.tusk', 'windup', 300);
+    expect(threats(p, stay)[0]).toMatchObject({ kind: 'circle', x: stay.foe.x, y: stay.foe.y });
+    run(p, stay, 400);
+    expect(stay.hitsTaken).toBe(1);
+    const away = facing(p, 'move.tusk', 'windup', 300, 130);
+    run(p, away, 400);
+    expect(away.hitsTaken).toBe(0);
+  });
+
+  it('모든 큰 공격은 보고 걸어서 비켜날 시간이 있다', () => {
+    for (const e of config.enemies)
+      for (const m of e.moves) {
+        if (m.kind === 'swipe' || m.kind === 'leap') {
+          const seconds = (m.windup + (m.kind === 'leap' ? m.air : 0)) / 1000;
+          // 가장 안쪽에서 나가야 하는 거리(후려치기는 적의 몸 밖에서 시작)
+          const need =
+            m.radius +
+            config.player.radius * 0.7 -
+            (m.kind === 'swipe' ? e.radius + config.player.radius : 0);
+          expect(config.player.speed * seconds, m.id).toBeGreaterThan(need);
+        }
+        if (m.kind === 'charge' || m.kind === 'throw')
+          expect(m.windup, m.id).toBeGreaterThanOrEqual(500);
+      }
+  });
+
+  it('돌진은 벽에 박으면 비틀거린다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.charge', 'windup', 850, 250);
+    const events: string[] = [];
+    for (let t = 0; t < 2400; t += STEP) {
+      press(p, s, { moveX: 1 });
+      events.push(...s.events.map((e) => e.type));
+    }
+    expect(events).toContain('wall');
+    expect(s.foe.phase).toBe('stunned');
+    expect(s.hitsTaken).toBe(0);
+  });
+
+  it('몸을 만 적을 치면 되레 찔리고, 창의 모아치기는 뚫는다', () => {
+    const p = planOf('foe.hedgehog');
+    const s = facing(p, 'move.curl', 'act');
+    press(p, s, { attackPressed: true });
+    run(p, s, 200);
+    expect(s.hitsTaken).toBe(1);
+    const q = planOf('foe.hedgehog', 'style.spear');
+    const t = facing(q, 'move.curl', 'act');
+    t.me.swing = { heavy: true, at: 0, dir: -Math.PI / 2, done: false };
+    run(q, t, 200);
+    expect(t.hitsTaken).toBe(0);
+    expect(t.foe.maxHp - t.foe.hp).toBe(config.weapons[1]!.heavy.damage);
+  });
+
+  it('방망이 모아치기는 준비하던 적을 멈춰 세운다', () => {
+    const p = planOf('foe.boar', 'style.club');
+    const s = facing(p, 'move.charge', 'windup');
+    s.me.swing = { heavy: true, at: 0, dir: -Math.PI / 2, done: false };
+    expect(run(p, s, 250).some((e) => e.type === 'interrupt')).toBe(true);
+    expect(s.foe.phase).toBe('stunned');
+  });
+
+  it('주먹밥은 다쳤을 때만, 가진 만큼만 먹는다', () => {
+    const p = planOf();
+    const s = startDuel(p);
+    press(p, s, { eat: true });
+    expect(s.me.food).toBe(config.food.count);
+    s.me.hp = 5;
+    press(p, s, { eat: true });
+    expect(s.me.hp).toBe(5 + config.food.heal);
+    s.me.food = 0;
+    press(p, s, { eat: true });
+    expect(s.me.hp).toBe(5 + config.food.heal);
+  });
+
+  it('쓰러지면 끝나고, 그 뒤로는 바뀌지 않는다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.tusk', 'windup', 100);
+    s.me.hp = 1;
+    run(p, s, 300);
+    expect(duelResult(s)).toMatchObject({ outcome: 'lost', hp: 0 });
+    const { t } = s;
+    run(p, s, 300);
+    expect(s.t).toBe(t);
+  });
+});

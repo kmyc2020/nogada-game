@@ -1,0 +1,660 @@
+/**
+ * 실시간 2D 전투 규칙 (PLAN §4.9, M5-01). 그리기와 입력 장치는 모르고, 고정 간격마다 한 걸음씩 나아간다.
+ * 화면(minigames/duel)과 봇(sim/duelBot)이 같은 함수를 쓴다. GameState는 건드리지 않는다.
+ *
+ * 읽고 움직이는 싸움: 적의 공격은 준비 시간 동안 맞을 자리가 먼저 보이고(`threats`), 끝나면 빈틈이 생긴다.
+ * 무작위는 적이 고르는 행동 묶음뿐이고 시드로 정해진다.
+ */
+import type {
+  CombatConfig,
+  CombatEnemy,
+  CombatMove,
+  CombatStrike,
+  CombatWeapon,
+} from '../data/schema';
+import { createRng } from './rng';
+
+/** 싸움터(논리 px). 아래쪽은 조작 단추 자리 */
+export const ARENA = { left: 14, right: 346, top: 78, bottom: 474 } as const;
+
+export interface DuelSetup {
+  seed: string;
+  enemyId: string;
+  weaponId: string;
+  gearId: string;
+}
+
+export interface DuelPlan extends DuelSetup {
+  config: CombatConfig;
+}
+
+/** 한 간격의 조작. 방향은 길이 1 이하 */
+export interface DuelInput {
+  moveX: number;
+  moveY: number;
+  /** 공격을 누르고 있다 / 이번 간격에 눌렀다 */
+  attackHeld: boolean;
+  attackPressed: boolean;
+  dash: boolean;
+  eat: boolean;
+}
+
+export const IDLE_INPUT: DuelInput = {
+  moveX: 0,
+  moveY: 0,
+  attackHeld: false,
+  attackPressed: false,
+  dash: false,
+  eat: false,
+};
+
+export type DuelEvent =
+  | { type: 'hit'; x: number; y: number; amount: number; heavy: boolean; open: boolean }
+  | { type: 'blocked'; x: number; y: number }
+  | { type: 'hurt'; x: number; y: number; amount: number }
+  | { type: 'swing'; heavy: boolean }
+  | { type: 'wall'; x: number; y: number }
+  | { type: 'land'; x: number; y: number }
+  | { type: 'interrupt'; x: number; y: number }
+  | { type: 'eat'; amount: number }
+  | { type: 'foeHeal'; amount: number }
+  | { type: 'dash' }
+  | { type: 'rage' };
+
+export interface Projectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  damage: number;
+  emoji: string;
+}
+
+export interface DuelState {
+  /** 판이 흐른 시간(ms) */
+  t: number;
+  outcome: 'playing' | 'won' | 'lost';
+  me: {
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    /** 바라보는 방향(rad) */
+    dir: number;
+    moving: boolean;
+    /** 이 시각까지 맞지 않는다 */
+    safeUntil: number;
+    /** 휘두르는 중: 시작 시각, 맞는 판정을 했는지 */
+    swing: { heavy: boolean; at: number; dir: number; done: boolean } | null;
+    /** 힘을 모으기 시작한 시각(공격을 누르고 있는 동안) */
+    chargeAt: number | null;
+    dash: { until: number; dx: number; dy: number } | null;
+    dashReadyAt: number;
+    /** 조금 일찍 누른 공격을 기억하는 시각 */
+    bufferedAt: number;
+    food: number;
+    /** 밀려나는 빠르기(px/초) */
+    kx: number;
+    ky: number;
+  };
+  foe: {
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    dir: number;
+    phase: 'gap' | 'windup' | 'act' | 'recover' | 'stunned';
+    /** 지금 단계가 시작한 시각과 끝나는 시각 */
+    from: number;
+    until: number;
+    queue: string[];
+    /** 겨냥한 곳(덮치기)과 뛰기 시작한 곳 */
+    tx: number;
+    ty: number;
+    sx: number;
+    sy: number;
+    /** 돌진 방향과 남은 튕김 */
+    vx: number;
+    vy: number;
+    bounces: number;
+    /** 이번 돌진에서 이미 맞혔다 */
+    struck: boolean;
+    /** 걸어 다닐 때 도는 쪽 */
+    side: 1 | -1;
+    enraged: boolean;
+    phraseCount: number;
+    lastPhrase: number;
+  };
+  shots: Projectile[];
+  hitsTaken: number;
+  /** 화면 효과용. 매 간격 비운다 */
+  events: DuelEvent[];
+}
+
+/** 곧 맞을 자리. 화면은 바닥에 칠하고 봇은 피한다 */
+export type Threat =
+  | { kind: 'circle'; x: number; y: number; r: number; progress: number }
+  | {
+      kind: 'lane';
+      x: number;
+      y: number;
+      dx: number;
+      dy: number;
+      half: number;
+      /** 보여 줄 길이(돌진은 벽까지) */
+      length: number;
+      progress: number;
+    };
+
+function find<T extends { id: string }>(list: readonly T[], id: string): T {
+  const found = list.find((v) => v.id === id);
+  if (!found) throw new Error(`없는 전투 데이터입니다: ${id}`);
+  return found;
+}
+
+export const duelEnemy = (p: DuelPlan): CombatEnemy => find(p.config.enemies, p.enemyId);
+export const duelWeapon = (p: DuelPlan): CombatWeapon => find(p.config.weapons, p.weaponId);
+export const duelGear = (p: DuelPlan) => find(p.config.gears, p.gearId);
+
+export const foeMove = (p: DuelPlan, s: DuelState): CombatMove =>
+  find(duelEnemy(p).moves, s.foe.queue[0]!);
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const angleDiff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+/** 지금 때리면 피해가 큰가 */
+export function foeIsOpen(p: DuelPlan, s: DuelState): boolean {
+  if (s.foe.phase === 'stunned') return true;
+  return s.foe.phase === 'recover' && foeMove(p, s).open === true;
+}
+
+/** 지금 때리면 되레 아픈가(몸을 말았다) */
+export const foeIsCurled = (p: DuelPlan, s: DuelState) =>
+  s.foe.phase === 'act' && foeMove(p, s).kind === 'curl';
+
+export const chargeRatio = (p: DuelPlan, s: DuelState) =>
+  s.me.chargeAt === null ? 0 : clamp((s.t - s.me.chargeAt) / p.config.player.chargeMs, 0, 1);
+
+/** 던지는 방향들 */
+function throwAngles(move: Extract<CombatMove, { kind: 'throw' }>, dir: number): number[] {
+  const spread = (move.spread * Math.PI) / 180;
+  return Array.from({ length: move.count }, (_, i) => {
+    if (move.count === 1) return dir;
+    return dir + spread * (move.spread >= 360 ? i / move.count : i / (move.count - 1) - 0.5);
+  });
+}
+
+export function threats(p: DuelPlan, s: DuelState): Threat[] {
+  const f = s.foe;
+  if (f.phase !== 'windup' && f.phase !== 'act') return [];
+  const move = foeMove(p, s);
+  const progress =
+    f.phase === 'act' ? 1 : clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1);
+  if (move.kind === 'swipe') return [{ kind: 'circle', x: f.x, y: f.y, r: move.radius, progress }];
+  if (move.kind === 'leap') return [{ kind: 'circle', x: f.tx, y: f.ty, r: move.radius, progress }];
+  if (move.kind === 'charge') {
+    const half = duelEnemy(p).radius;
+    return [{ kind: 'lane', x: f.x, y: f.y, dx: f.vx, dy: f.vy, half, length: 600, progress }];
+  }
+  if (move.kind === 'throw')
+    return throwAngles(move, f.dir).map((a) => ({
+      kind: 'lane',
+      x: f.x,
+      y: f.y,
+      dx: Math.cos(a),
+      dy: Math.sin(a),
+      half: 7,
+      length: 120,
+      progress,
+    }));
+  return [];
+}
+
+function pickPhrase(p: DuelPlan, s: DuelState): void {
+  const enemy = duelEnemy(p);
+  const f = s.foe;
+  const phrases = f.enraged && enemy.rage ? enemy.rage.phrases : enemy.phrases;
+  const rng = createRng(p.seed, 'duel', enemy.id, f.phraseCount);
+  const index = rng.weightedIndex(
+    phrases.map((ph, i) => (phrases.length > 1 && i === f.lastPhrase ? 0 : ph.weight)),
+  );
+  f.queue = [...phrases[index]!.moves];
+  f.side = rng.chance(0.5) ? 1 : -1;
+  f.lastPhrase = index;
+  f.phraseCount += 1;
+}
+
+export function startDuel(p: DuelPlan): DuelState {
+  const enemy = duelEnemy(p);
+  const { hp } = duelGear(p);
+  duelWeapon(p);
+  const midX = (ARENA.left + ARENA.right) / 2;
+  const s: DuelState = {
+    t: 0,
+    outcome: 'playing',
+    me: {
+      x: midX,
+      y: ARENA.bottom - 70,
+      hp,
+      maxHp: hp,
+      dir: -Math.PI / 2,
+      moving: false,
+      safeUntil: 0,
+      swing: null,
+      chargeAt: null,
+      dash: null,
+      dashReadyAt: 0,
+      bufferedAt: -1e9,
+      food: p.config.food.count,
+      kx: 0,
+      ky: 0,
+    },
+    foe: {
+      x: midX,
+      y: ARENA.top + 90,
+      hp: enemy.hp,
+      maxHp: enemy.hp,
+      dir: Math.PI / 2,
+      phase: 'gap',
+      from: 0,
+      until: enemy.gapMs + 500,
+      queue: [],
+      tx: 0,
+      ty: 0,
+      sx: 0,
+      sy: 0,
+      vx: 0,
+      vy: 1,
+      bounces: 0,
+      struck: false,
+      side: 1,
+      enraged: false,
+      phraseCount: 0,
+      lastPhrase: -1,
+    },
+    shots: [],
+    hitsTaken: 0,
+    events: [],
+  };
+  pickPhrase(p, s);
+  return s;
+}
+
+/** 한 간격 나아간다(상태를 직접 바꾼다). 끝난 판은 그대로 둔다 */
+export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInput): void {
+  s.events = [];
+  if (s.outcome !== 'playing') return;
+  s.t += dtMs;
+  const dt = dtMs / 1000;
+  stepMe(p, s, dt, input);
+  if (s.outcome !== 'playing') return;
+  stepFoe(p, s, dt);
+  stepShots(p, s, dt);
+}
+
+// ── 플레이어 ────────────────────────────────────────────────
+
+function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY: number): void {
+  const me = s.me;
+  if (s.t < me.safeUntil || s.outcome !== 'playing') return;
+  me.hp = Math.max(0, me.hp - amount);
+  s.hitsTaken += 1;
+  me.safeUntil = s.t + p.config.player.safeMs;
+  me.chargeAt = null;
+  me.swing = null;
+  const a = Math.atan2(me.y - fromY, me.x - fromX);
+  me.kx = Math.cos(a) * 260;
+  me.ky = Math.sin(a) * 260;
+  s.events.push({ type: 'hurt', x: me.x, y: me.y, amount });
+  if (me.hp <= 0) s.outcome = 'lost';
+}
+
+function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
+  const { me, foe } = s;
+  const cfg = p.config.player;
+  const weapon = duelWeapon(p);
+  const length = Math.hypot(input.moveX, input.moveY);
+  const scale = length > 1 ? 1 / length : 1;
+  const mx = input.moveX * scale;
+  const my = input.moveY * scale;
+  me.moving = length > 0.15;
+
+  if (input.eat && me.food > 0 && me.hp < me.maxHp) {
+    const amount = Math.min(p.config.food.heal, me.maxHp - me.hp);
+    me.food -= 1;
+    me.hp += amount;
+    s.events.push({ type: 'eat', amount });
+  }
+
+  // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
+  if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
+    const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - foe.y, me.x - foe.x);
+    me.dash = { until: s.t + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
+    me.dashReadyAt = s.t + cfg.dash.cooldownMs;
+    me.safeUntil = Math.max(me.safeUntil, s.t + cfg.dash.safeMs);
+    me.swing = null;
+    me.chargeAt = null;
+    s.events.push({ type: 'dash' });
+  }
+  if (me.dash && s.t >= me.dash.until) me.dash = null;
+
+  // 공격: 누르면 바로 한 번 치고, 계속 누르고 있으면 힘을 모은다. 다 모으고 떼면 모아치기
+  if (input.attackPressed) me.bufferedAt = s.t;
+  if (me.swing) {
+    const strike = me.swing.heavy ? weapon.heavy : weapon.light;
+    if (!me.swing.done && s.t >= me.swing.at + strike.hitAt) {
+      me.swing.done = true;
+      landStrike(p, s, strike, me.swing.heavy, me.swing.dir);
+      if (s.outcome !== 'playing') return;
+    }
+    if (me.swing && s.t >= me.swing.at + strike.duration) me.swing = null;
+  }
+  if (!me.swing && !me.dash) {
+    if (me.chargeAt !== null && !input.attackHeld) {
+      const ready = chargeRatio(p, s) >= 1;
+      me.chargeAt = null;
+      if (ready) swing(p, s, true);
+    } else if (s.t - me.bufferedAt <= 220) {
+      me.bufferedAt = -1e9;
+      swing(p, s, false);
+    } else if (input.attackHeld && me.chargeAt === null) {
+      me.chargeAt = s.t;
+    }
+  }
+
+  // 움직임
+  const busy = me.swing !== null || me.chargeAt !== null;
+  const speed = me.dash ? cfg.dash.speed : cfg.speed * (busy ? cfg.slow : 1);
+  const vx = me.dash ? me.dash.dx : mx;
+  const vy = me.dash ? me.dash.dy : my;
+  me.x += (vx * speed + me.kx) * dt;
+  me.y += (vy * speed + me.ky) * dt;
+  const fade = Math.max(0, 1 - dt * 9);
+  me.kx *= fade;
+  me.ky *= fade;
+  // 바라보는 방향은 늘 적 쪽(조준은 알아서)
+  if (!me.swing) me.dir = Math.atan2(foe.y - me.y, foe.x - me.x);
+
+  // 적과 겹치지 않게 밀어낸다(구를 때와 적이 뛰거나 달릴 때는 지나갈 수 있다)
+  const kind = foe.phase === 'act' ? foeMove(p, s).kind : null;
+  if (!me.dash && kind !== 'leap' && kind !== 'charge') {
+    const gap = cfg.radius + duelEnemy(p).radius;
+    const d = Math.hypot(me.x - foe.x, me.y - foe.y);
+    if (d < gap) {
+      const a = d > 0.01 ? Math.atan2(me.y - foe.y, me.x - foe.x) : Math.PI / 2;
+      me.x = foe.x + Math.cos(a) * gap;
+      me.y = foe.y + Math.sin(a) * gap;
+    }
+  }
+  me.x = clamp(me.x, ARENA.left + cfg.radius, ARENA.right - cfg.radius);
+  me.y = clamp(me.y, ARENA.top + cfg.radius, ARENA.bottom - cfg.radius);
+}
+
+function swing(p: DuelPlan, s: DuelState, heavy: boolean): void {
+  const { me, foe } = s;
+  const strike = heavy ? duelWeapon(p).heavy : duelWeapon(p).light;
+  me.dir = Math.atan2(foe.y - me.y, foe.x - me.x);
+  me.swing = { heavy, at: s.t, dir: me.dir, done: false };
+  me.chargeAt = null;
+  if (strike.lunge) {
+    // 감쇠(초당 9)를 거쳐 모두 lunge만큼 나아가는 처음 빠르기
+    me.kx += Math.cos(me.dir) * strike.lunge * 9;
+    me.ky += Math.sin(me.dir) * strike.lunge * 9;
+  }
+  s.events.push({ type: 'swing', heavy });
+}
+
+function landStrike(
+  p: DuelPlan,
+  s: DuelState,
+  strike: CombatStrike,
+  heavy: boolean,
+  dir: number,
+): void {
+  const { me, foe } = s;
+  const enemy = duelEnemy(p);
+  const d = Math.hypot(foe.x - me.x, foe.y - me.y);
+  if (d - enemy.radius - p.config.player.radius > strike.reach) return;
+  if (
+    d > enemy.radius &&
+    angleDiff(Math.atan2(foe.y - me.y, foe.x - me.x), dir) > (strike.arc * Math.PI) / 360
+  )
+    return;
+  // 뛰어올라 있는 동안은 맞지 않는다
+  if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
+  const open = foeIsOpen(p, s);
+  const curled = foeIsCurled(p, s) && !strike.pierce;
+  const amount = Math.max(
+    1,
+    Math.round(
+      strike.damage *
+        duelGear(p).attackMul *
+        (open ? p.config.player.openMul : 1) *
+        (curled ? p.config.player.guardMul : 1),
+    ),
+  );
+  foe.hp = Math.max(0, foe.hp - amount);
+  const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
+  const hy = foe.y - Math.sin(dir) * enemy.radius * 0.5;
+  s.events.push({ type: 'hit', x: hx, y: hy, amount, heavy, open });
+  if (foe.hp <= 0) {
+    s.outcome = 'won';
+    return;
+  }
+  if (curled) {
+    s.events.push({ type: 'blocked', x: hx, y: hy });
+    const move = foeMove(p, s);
+    if (move.kind === 'curl') hurtMe(p, s, move.thorns, foe.x, foe.y);
+    return;
+  }
+  if (foe.phase !== 'act') {
+    foe.x = clamp(
+      foe.x + Math.cos(dir) * strike.push,
+      ARENA.left + enemy.radius,
+      ARENA.right - enemy.radius,
+    );
+    foe.y = clamp(
+      foe.y + Math.sin(dir) * strike.push,
+      ARENA.top + enemy.radius,
+      ARENA.bottom - enemy.radius,
+    );
+  }
+  if (strike.interrupt && foe.phase === 'windup') {
+    s.events.push({ type: 'interrupt', x: foe.x, y: foe.y });
+    foe.queue = [foe.queue[0]!];
+    setPhase(s, 'stunned', strike.interrupt);
+  }
+}
+
+// ── 적 ──────────────────────────────────────────────────────
+
+function setPhase(s: DuelState, phase: DuelState['foe']['phase'], ms: number): void {
+  s.foe.phase = phase;
+  s.foe.from = s.t;
+  s.foe.until = s.t + ms;
+}
+
+/** 이번 행동을 끝내고 다음 행동으로. 묶음이 끝났으면 새 묶음과 숨 고르기 */
+function nextMove(p: DuelPlan, s: DuelState): void {
+  const f = s.foe;
+  const enemy = duelEnemy(p);
+  f.queue.shift();
+  if (enemy.rage && !f.enraged && f.hp <= f.maxHp * enemy.rage.below) {
+    f.enraged = true;
+    f.lastPhrase = -1;
+    f.queue = [];
+    s.events.push({ type: 'rage' });
+  }
+  if (f.queue.length > 0) return beginMove(p, s);
+  pickPhrase(p, s);
+  setPhase(s, 'gap', enemy.gapMs);
+}
+
+function aim(s: DuelState): void {
+  const { me, foe } = s;
+  foe.dir = Math.atan2(me.y - foe.y, me.x - foe.x);
+  foe.vx = Math.cos(foe.dir);
+  foe.vy = Math.sin(foe.dir);
+}
+
+function beginMove(p: DuelPlan, s: DuelState): void {
+  const f = s.foe;
+  const move = foeMove(p, s);
+  aim(s);
+  if (move.kind === 'leap') {
+    const r = duelEnemy(p).radius;
+    f.tx = clamp(s.me.x, ARENA.left + r, ARENA.right - r);
+    f.ty = clamp(s.me.y, ARENA.top + r, ARENA.bottom - r);
+  }
+  if (move.kind === 'charge') f.bounces = move.bounces;
+  setPhase(s, 'windup', move.windup);
+}
+
+function touchMe(
+  p: DuelPlan,
+  s: DuelState,
+  damage: number,
+  x: number,
+  y: number,
+  r: number,
+): boolean {
+  if (Math.hypot(s.me.x - x, s.me.y - y) > r + p.config.player.radius * 0.7) return false;
+  hurtMe(p, s, damage, x, y);
+  return true;
+}
+
+function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
+  const f = s.foe;
+  const { me } = s;
+  const enemy = duelEnemy(p);
+  const r = enemy.radius;
+  const inX = (x: number) => clamp(x, ARENA.left + r, ARENA.right - r);
+  const inY = (y: number) => clamp(y, ARENA.top + r, ARENA.bottom - r);
+
+  if (f.phase === 'gap') {
+    // 플레이어 둘레를 맴돌며 다가온다
+    aim(s);
+    const d = Math.hypot(me.x - f.x, me.y - f.y);
+    const forward = d > 95 ? 1 : d < 60 ? -0.4 : 0.15;
+    f.x = inX(f.x + (f.vx * forward - f.vy * f.side * 0.6) * enemy.speed * dt);
+    f.y = inY(f.y + (f.vy * forward + f.vx * f.side * 0.6) * enemy.speed * dt);
+    if (s.t >= f.until) beginMove(p, s);
+    return;
+  }
+  const move = foeMove(p, s);
+  if (f.phase === 'windup') {
+    // 돌진·던지기는 준비의 앞 60% 동안만 따라 겨눈다 → 방향이 굳은 뒤 비켜날 시간이 남는다
+    if ((move.kind === 'charge' || move.kind === 'throw') && s.t < f.from + move.windup * 0.6)
+      aim(s);
+    if (s.t >= f.until) startAct(p, s, move);
+    return;
+  }
+  if (f.phase === 'act') {
+    if (move.kind === 'leap') {
+      const k = clamp((s.t - f.from) / Math.max(1, move.air), 0, 1);
+      f.x = f.sx + (f.tx - f.sx) * k;
+      f.y = f.sy + (f.ty - f.sy) * k;
+      if (k >= 1) {
+        s.events.push({ type: 'land', x: f.x, y: f.y });
+        touchMe(p, s, move.damage, f.x, f.y, move.radius);
+        setPhase(s, 'recover', move.recover);
+      }
+    } else if (move.kind === 'charge') {
+      f.x += f.vx * move.speed * dt;
+      f.y += f.vy * move.speed * dt;
+      if (!f.struck && touchMe(p, s, move.damage, f.x, f.y, r)) f.struck = true;
+      const hitX = f.x <= ARENA.left + r || f.x >= ARENA.right - r;
+      const hitY = f.y <= ARENA.top + r || f.y >= ARENA.bottom - r;
+      if (hitX || hitY) {
+        f.x = inX(f.x);
+        f.y = inY(f.y);
+        s.events.push({ type: 'wall', x: f.x, y: f.y });
+        if (f.bounces > 0) {
+          f.bounces -= 1;
+          f.struck = false;
+          if (hitX) f.vx = -f.vx;
+          if (hitY) f.vy = -f.vy;
+        } else setPhase(s, 'stunned', move.stun);
+      }
+    } else if (s.t >= f.until) setPhase(s, 'recover', move.recover);
+    return;
+  }
+  // recover · stunned
+  if (s.t < f.until) return;
+  if (f.phase === 'stunned' && move.kind === 'charge') {
+    setPhase(s, 'recover', move.recover);
+    return;
+  }
+  if (move.kind === 'rest' && move.heal && f.phase === 'recover') {
+    const amount = Math.min(move.heal, f.maxHp - f.hp);
+    f.hp += amount;
+    if (amount > 0) s.events.push({ type: 'foeHeal', amount });
+  }
+  nextMove(p, s);
+}
+
+function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
+  const f = s.foe;
+  switch (move.kind) {
+    case 'swipe':
+      s.events.push({ type: 'land', x: f.x, y: f.y });
+      touchMe(p, s, move.damage, f.x, f.y, move.radius);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'throw': {
+      for (const a of throwAngles(move, f.dir)) {
+        s.shots.push({
+          x: f.x,
+          y: f.y,
+          vx: Math.cos(a) * move.speed,
+          vy: Math.sin(a) * move.speed,
+          damage: move.damage,
+          emoji: move.emoji,
+        });
+      }
+      setPhase(s, 'recover', move.recover);
+      return;
+    }
+    case 'leap':
+      f.sx = f.x;
+      f.sy = f.y;
+      setPhase(s, 'act', move.air);
+      return;
+    case 'charge':
+      f.struck = false;
+      setPhase(s, 'act', 1e9);
+      return;
+    case 'curl':
+      setPhase(s, 'act', move.hold);
+      return;
+    case 'rest':
+      setPhase(s, 'recover', move.recover);
+  }
+}
+
+function stepShots(p: DuelPlan, s: DuelState, dt: number): void {
+  s.shots = s.shots.filter((shot) => {
+    shot.x += shot.vx * dt;
+    shot.y += shot.vy * dt;
+    if (shot.x < ARENA.left || shot.x > ARENA.right || shot.y < ARENA.top || shot.y > ARENA.bottom)
+      return false;
+    if (s.t < s.me.safeUntil) return true;
+    return !touchMe(p, s, shot.damage, shot.x - shot.vx * 0.02, shot.y - shot.vy * 0.02, 5);
+  });
+}
+
+export interface DuelResult {
+  outcome: 'won' | 'lost' | 'quit';
+  ms: number;
+  hp: number;
+  foeHp: number;
+  hitsTaken: number;
+}
+
+export const duelResult = (s: DuelState): DuelResult => ({
+  outcome: s.outcome === 'playing' ? 'quit' : s.outcome,
+  ms: Math.round(s.t),
+  hp: s.me.hp,
+  foeHp: s.foe.hp,
+  hitsTaken: s.hitsTaken,
+});

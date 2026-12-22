@@ -1,0 +1,170 @@
+/**
+ * 전투 봇 (M5-01): 사람처럼 늦게 보고(반응 지연) 가끔 놓치며, 위험한 자리를 피하고 다가가 때린다.
+ */
+import {
+  ARENA,
+  duelEnemy,
+  duelResult,
+  duelWeapon,
+  foeIsCurled,
+  foeIsOpen,
+  IDLE_INPUT,
+  startDuel,
+  stepDuel,
+  threats,
+  type DuelInput,
+  type DuelPlan,
+  type DuelResult,
+  type DuelState,
+} from '../src/core/duel';
+import { createRng } from '../src/core/rng';
+
+export interface DuelSkill {
+  /** 위험을 보고 움직이기까지(ms) */
+  reactMs: number;
+  /** 위험을 알아채는 확률(위험마다 한 번 정한다) */
+  notice: number;
+  /** 몸 말기를 알아채고 멈추는가 */
+  readsCurl: boolean;
+  /** 구르기로 피하는가 */
+  dashes: boolean;
+  /** 빈틈에 모아치기를 섞는가 */
+  heavy: boolean;
+}
+
+export const DUEL_SKILLS = {
+  /** 붙어서 치기만 한다 */
+  masher: { reactMs: 1e9, notice: 0, readsCurl: false, dashes: false, heavy: false },
+  novice: { reactMs: 450, notice: 0.55, readsCurl: false, dashes: false, heavy: false },
+  normal: { reactMs: 320, notice: 0.85, readsCurl: true, dashes: true, heavy: false },
+  expert: { reactMs: 220, notice: 0.98, readsCurl: true, dashes: true, heavy: true },
+} as const satisfies Record<string, DuelSkill>;
+
+const STEP = 1000 / 60;
+/** 이보다 긴 판은 끝나지 않는 것으로 본다 */
+const MAX_MS = 180_000;
+
+export function runDuel(plan: DuelPlan, skill: DuelSkill): DuelResult {
+  const rng = createRng(plan.seed, 'duel-bot');
+  const s = startDuel(plan);
+  const weapon = duelWeapon(plan);
+  const enemy = duelEnemy(plan);
+  const me = plan.config.player;
+  let dangerKey = '';
+  let dangerAt = 0;
+  let noticed = false;
+  let held = 0;
+  let cool = 0;
+
+  while (s.outcome === 'playing' && s.t < MAX_MS) {
+    const input: DuelInput = { ...IDLE_INPUT };
+    const key = `${s.foe.phraseCount}:${s.foe.queue.length}:${s.foe.phase === 'windup' || s.foe.phase === 'act'}:${s.foe.bounces}`;
+    if (key !== dangerKey) {
+      dangerKey = key;
+      dangerAt = s.t;
+      noticed = rng.chance(skill.notice);
+    }
+    const aware = noticed && s.t - dangerAt >= skill.reactMs;
+    const flee = aware ? escape(plan, s) : null;
+    const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
+    const dist = Math.hypot(s.foe.x - s.me.x, s.foe.y - s.me.y) - enemy.radius - me.radius;
+    const curled =
+      skill.readsCurl &&
+      (foeIsCurled(plan, s) || (s.foe.phase === 'windup' && s.foe.queue[0] === 'move.curl'));
+    cool -= STEP;
+    if (flee) {
+      [input.moveX, input.moveY] = flee.dir;
+      if (skill.dashes && flee.urgent) input.dash = true;
+      held = 0;
+    } else if (shot) {
+      [input.moveX, input.moveY] = shot;
+      held = 0;
+    } else {
+      const reach = weapon.light.reach * 0.85;
+      const toward = Math.atan2(s.foe.y - s.me.y, s.foe.x - s.me.x);
+      const want = curled ? 70 : reach;
+      if (dist > want) {
+        input.moveX = Math.cos(toward);
+        input.moveY = Math.sin(toward);
+      } else if (curled && dist < want - 15) {
+        input.moveX = -Math.cos(toward);
+        input.moveY = -Math.sin(toward);
+      }
+      const canHit = dist <= weapon.light.reach && !curled;
+      if (held > 0) {
+        // 다 모았으면 뗀다
+        input.attackHeld = held < me.chargeMs + 60;
+        held = input.attackHeld ? held + STEP : 0;
+      } else if (canHit && cool <= 0) {
+        input.attackPressed = true;
+        const left = s.foe.until - s.t;
+        if (skill.heavy && foeIsOpen(plan, s) && left > weapon.light.duration + me.chargeMs + 250) {
+          held = STEP - weapon.light.duration;
+          input.attackHeld = true;
+          held = 1;
+        }
+        // 사람 손은 쉬지 않고 정확히 연타하지 못한다
+        cool = weapon.light.duration + rng.range(40, 160);
+      }
+      if (held > 0 && s.me.swing) held = 1;
+    }
+    if (s.me.hp <= s.me.maxHp * 0.45 && s.me.food > 0) input.eat = true;
+    stepDuel(plan, s, STEP, input);
+  }
+  return duelResult(s);
+}
+
+type Dir = [number, number];
+
+/** 위험한 자리에 있으면 나가는 방향. 곧 터지면 urgent */
+function escape(plan: DuelPlan, s: DuelState): { dir: Dir; urgent: boolean } | null {
+  const pad = plan.config.player.radius + 6;
+  for (const th of threats(plan, s)) {
+    if (th.kind === 'circle') {
+      const d = Math.hypot(s.me.x - th.x, s.me.y - th.y);
+      if (d > th.r + pad) continue;
+      const a = d > 1 ? Math.atan2(s.me.y - th.y, s.me.x - th.x) : 0;
+      return { dir: inward(s, a), urgent: th.progress > 0.6 && d < th.r };
+    }
+    const rx = s.me.x - th.x;
+    const ry = s.me.y - th.y;
+    const along = rx * th.dx + ry * th.dy;
+    const across = rx * -th.dy + ry * th.dx;
+    if (along < -10 || along > th.length || Math.abs(across) > th.half + pad) continue;
+    let side = across >= 0 ? 1 : -1;
+    // 벽 쪽이면 반대로 비킨다
+    const ex = s.me.x - th.dy * side * 60;
+    const ey = s.me.y + th.dx * side * 60;
+    if (ex < ARENA.left || ex > ARENA.right || ey < ARENA.top || ey > ARENA.bottom) side = -side;
+    return { dir: [-th.dy * side, th.dx * side], urgent: th.progress >= 0.75 };
+  }
+  return null;
+}
+
+/** 벽에 막히는 쪽이면 벽을 따라 돈다 */
+function inward(s: DuelState, a: number): Dir {
+  for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
+    const x = s.me.x + Math.cos(a + turn) * 40;
+    const y = s.me.y + Math.sin(a + turn) * 40;
+    if (x > ARENA.left + 13 && x < ARENA.right - 13 && y > ARENA.top + 13 && y < ARENA.bottom - 13)
+      return [Math.cos(a + turn), Math.sin(a + turn)];
+  }
+  return [Math.cos(a), Math.sin(a)];
+}
+
+/** 날아오는 것이 부딪힐 길이면 옆으로 */
+function sidestep(s: DuelState): Dir | null {
+  for (const shot of s.shots) {
+    const v = Math.hypot(shot.vx, shot.vy);
+    const dx = shot.vx / v;
+    const dy = shot.vy / v;
+    const rx = s.me.x - shot.x;
+    const ry = s.me.y - shot.y;
+    const along = rx * dx + ry * dy;
+    const across = rx * -dy + ry * dx;
+    if (along < 0 || along > 110 || Math.abs(across) > 20) continue;
+    const side = across >= 0 ? 1 : -1;
+    return [-dy * side, dx * side];
+  }
+  return null;
+}

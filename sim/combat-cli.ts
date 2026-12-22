@@ -1,36 +1,34 @@
 /**
- * 전투 자동 대결: 실력별 봇이 적·무기·장비 조합마다 몇 번 이기는지 본다.
- * 실행: `npm run sim:combat` (약 10초)
+ * 전투 자동 대결: 실력별 봇이 적·무기·장비 조합마다 몇 번 이기고 얼마나 걸리는지 본다.
+ * 실행: `npm run sim:combat [판 수]`
  */
 import { getGameData } from '../src/data';
-import { COMBAT_BOTS, fight } from './combatBot';
+import { DUEL_SKILLS, runDuel } from './duelBot';
 
-const c = getGameData().combat;
-const FIGHTS = Number(process.argv[2] ?? 200);
-for (const enemy of c.enemies) {
+const config = getGameData().combat;
+const FIGHTS = Number(process.argv[2] ?? 100);
+for (const enemy of config.enemies) {
   console.log(`\n${enemy.name} (체력 ${enemy.hp})`);
-  for (const gear of c.gears)
-    for (const weapon of c.weapons) {
-      const cells = Object.entries(COMBAT_BOTS).map(([name, bot]) => {
-        const n = name === 'expert' ? Math.min(FIGHTS, 40) : FIGHTS;
+  for (const gear of config.gears)
+    for (const weapon of config.weapons) {
+      const cells = Object.entries(DUEL_SKILLS).map(([name, skill]) => {
         let wins = 0;
-        let turns = 0;
+        let ms = 0;
         let hp = 0;
-        for (let i = 0; i < n; i++) {
-          const end = fight(c, bot, {
-            seed: `sim${i}`,
-            enemyId: enemy.id,
-            weaponId: weapon.id,
-            gearId: gear.id,
-          });
-          turns += end.turn;
-          if (end.outcome === 'won') {
+        for (let i = 0; i < FIGHTS; i++) {
+          const r = runDuel(
+            { config, seed: `sim${i}`, enemyId: enemy.id, weaponId: weapon.id, gearId: gear.id },
+            skill,
+          );
+          ms += r.ms;
+          if (r.outcome === 'won') {
             wins += 1;
-            hp += end.hp;
+            hp += r.hp;
           }
         }
-        const pct = String(Math.round((wins / n) * 100)).padStart(3);
-        return `${name} ${pct}% ${(turns / n).toFixed(0).padStart(2)}턴 체력${(hp / Math.max(1, wins)).toFixed(0).padStart(2)}`;
+        const pct = String(Math.round((wins / FIGHTS) * 100)).padStart(3);
+        const secs = (ms / FIGHTS / 1000).toFixed(0).padStart(3);
+        return `${name} ${pct}% ${secs}초 체력${(hp / Math.max(1, wins)).toFixed(0).padStart(2)}`;
       });
       console.log(`  ${gear.name} ${weapon.name}\t${cells.join(' | ')}`);
     }

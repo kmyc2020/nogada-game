@@ -47,6 +47,28 @@ export interface InputFrame {
   readonly moveDx: number;
   /** 키보드 좌우 방향(←: -1, →: +1) */
   readonly axis: -1 | 0 | 1;
+  /** 여러 손가락·여러 키를 함께 쓰는 게임(전투)용 입력. 다른 게임은 쓰지 않는다 */
+  readonly pad?: PadFrame;
+}
+
+export interface PadPointer {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly startX: number;
+  readonly startY: number;
+}
+
+export type PadKey = 'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'item';
+
+export interface PadFrame {
+  /** 지금 화면에 닿아 있는 포인터 모두 */
+  readonly pointers: readonly PadPointer[];
+  /** 이번 간격에 새로 닿은 포인터 */
+  readonly pressed: readonly PadPointer[];
+  readonly keys: ReadonlySet<PadKey>;
+  /** 이번 간격에 새로 눌린 키 */
+  readonly keyPressed: readonly PadKey[];
 }
 
 export interface StageView {

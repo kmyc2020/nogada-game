@@ -1100,42 +1100,87 @@ export type WeatherDef = WorldConfig['weather']['kinds'][number];
 export type EventDef = WorldConfig['events']['kinds'][number];
 export type RumorSourceDef = WorldConfig['rumors']['sources'][number];
 
-// ── 전투 (M5-01) ───────────────────────────────────────────
-const damage = z.number().int().nonnegative();
-/** 적의 한 차례 행동. 여러 효과를 함께 가질 수 있다(예: 먹으면서 빈틈) */
-const combatMoveSchema = z.strictObject({
+// ── 전투 (M5-01, 실시간 2D) ────────────────────────────────
+/** 시간은 ms, 거리는 논리 px(판 너비 360), 빠르기는 px/초 */
+const ms = z.number().int().nonnegative();
+const damage = positive.int();
+const moveBase = {
   id: contentId,
+  /** 준비하는 동안 머리 위에 뜨는 이름 */
   name,
-  emoji,
-  /** 행동을 알아볼 짧은 설명(버릇·대처 힌트) */
-  hint: z.string().min(1).max(60),
-  attack: z
-    .strictObject({ damage: positive.int(), times: z.number().int().min(1).max(4) })
-    .optional(),
-  /** 큰 공격: 막으면 적이 비틀거리고, 못 막으면 모은 힘이 흩어진다 */
-  big: z.boolean().optional(),
-  /** 웅크림: 이번 차례에 받는 피해를 이만큼 줄인다 */
-  guard: positive.int().optional(),
-  /** 웅크린 동안 때린 쪽이 되받는 피해 */
-  thorns: positive.int().optional(),
-  /** 빈틈: 이번 차례에 받는 피해가 커진다 */
+  /** 준비 시간. 이 동안 위험한 곳이 바닥에 보인다 */
+  windup: ms,
+  /** 끝난 뒤 멈춰 있는 시간 */
+  recover: ms,
+  /** 멈춰 있는 동안 빈틈인지(받는 피해가 커진다) */
   open: z.boolean().optional(),
-  heal: positive.int().optional(),
-  /** 이번 차례에 이만큼 한 번에 맞으면 남은 묶음을 포기하고 비틀거린다 */
-  breakAt: positive.int().optional(),
-});
-/** 이어서 하는 행동 묶음. 묶음 안의 순서는 늘 같아 버릇을 읽을 수 있다 */
-const combatPhraseSchema = z.strictObject({
+};
+const duelMoveSchema = z.discriminatedUnion('kind', [
+  /** 제자리에서 둘레를 후려친다 */
+  z.strictObject({ kind: z.literal('swipe'), ...moveBase, radius: positive, damage }),
+  /** 던지기: count개를 spread(도) 너비로 펼쳐 던진다. 360이면 사방으로 */
+  z.strictObject({
+    kind: z.literal('throw'),
+    ...moveBase,
+    count: positive.int(),
+    spread: z.number().min(0).max(360),
+    speed: positive,
+    damage,
+    emoji,
+  }),
+  /** 덮치기: 준비를 시작할 때 플레이어가 있던 곳으로 뛴다 */
+  z.strictObject({ kind: z.literal('leap'), ...moveBase, radius: positive, air: ms, damage }),
+  /** 돌진: 곧장 달려 벽에 부딪힌다. bounces만큼 튕기고, 마지막 벽에서 stun 동안 비틀거린다 */
+  z.strictObject({
+    kind: z.literal('charge'),
+    ...moveBase,
+    speed: positive,
+    bounces: z.number().int().min(0).max(6),
+    stun: ms,
+    damage,
+  }),
+  /** 쉬기: 먹거나 숨을 고른다. heal은 다 쉬었을 때 채우는 체력 */
+  z.strictObject({ kind: z.literal('rest'), ...moveBase, heal: positive.int().optional() }),
+  /** 몸 말기: hold 동안 피해가 거의 안 들어가고 때린 쪽이 thorns를 받는다 */
+  z.strictObject({ kind: z.literal('curl'), ...moveBase, hold: ms, thorns: damage }),
+]);
+const duelPhrase = z.strictObject({
   weight: positive,
-  moves: z.array(contentId).min(1).max(5),
+  moves: z.array(contentId).min(1).max(6),
+});
+const strikeSchema = z.strictObject({
+  damage,
+  /** 몸 가장자리에서 닿는 거리 */
+  reach: positive,
+  /** 휘두르는 너비(도) */
+  arc: z.number().min(10).max(360),
+  /** 누른 뒤 맞는 순간까지, 다음 동작까지 */
+  hitAt: ms,
+  duration: ms,
+  /** 적을 밀어내는 거리 */
+  push: z.number().nonnegative(),
+  /** 앞으로 내딛는 거리 */
+  lunge: z.number().nonnegative().optional(),
+  /** 웅크린 적을 뚫는다 */
+  pierce: z.boolean().optional(),
+  /** 준비 중인 적을 멈춰 세운다(비틀거리는 시간) */
+  interrupt: ms.optional(),
 });
 export const combatSchema = z.strictObject({
   note,
   player: z.strictObject({
-    /** 막기 한 번이 줄이는 피해 */
-    block: positive.int(),
-    /** 빈틈에 때릴 때 피해 배율 */
+    radius: positive,
+    speed: positive,
+    /** 힘을 모으는 동안·휘두르는 동안의 빠르기 배율 */
+    slow: ratio,
+    /** 꾹 누르고 있으면 모아치기가 되는 시간 */
+    chargeMs: ms,
+    dash: z.strictObject({ speed: positive, ms, safeMs: ms, cooldownMs: ms }),
+    /** 맞은 뒤 다시 맞지 않는 시간 */
+    safeMs: ms,
+    /** 빈틈에 때릴 때 피해 배율, 웅크린 적을 때릴 때 배율 */
     openMul: z.number().min(1).max(3),
+    guardMul: ratio,
   }),
   weapons: z
     .array(
@@ -1144,16 +1189,8 @@ export const combatSchema = z.strictObject({
         name,
         emoji,
         desc: z.string().min(1).max(120),
-        /** 모은 힘 0, 1, 2…일 때의 피해. 길이 − 1 = 모을 수 있는 최대 힘 */
-        damage: z.array(positive.int()).min(2).max(6),
-        /** 연달아 칠 때 한 번마다 더해지는 피해와 그 상한 */
-        combo: z.strictObject({ add: positive.int(), max: positive.int() }).optional(),
-        /** 모은 힘이 이 이상이면 웅크림을 뚫는다 */
-        pierceAt: positive.int().optional(),
-        /** 막기에 더해지는 값 */
-        blockAdd: damage.optional(),
-        /** 작은 공격도 막으면 적이 비틀거린다 */
-        blockStagger: z.boolean().optional(),
+        light: strikeSchema,
+        heavy: strikeSchema,
       }),
     )
     .min(1),
@@ -1164,24 +1201,13 @@ export const combatSchema = z.strictObject({
         id: contentId,
         name,
         desc: z.string().min(1).max(120),
-        hp: positive.int(),
+        hp: damage,
         attackMul: positive,
-        blockAdd: damage,
       }),
     )
     .min(1),
-  /** 준비물 */
-  kit: z.array(
-    z.strictObject({
-      id: contentId,
-      name,
-      emoji,
-      count: positive.int(),
-      heal: positive.int().optional(),
-      /** 웅크림을 무시하는 고정 피해 */
-      damage: positive.int().optional(),
-    }),
-  ),
+  /** 싸움 중에 먹는 것 */
+  food: z.strictObject({ name, emoji, count: z.number().int().min(0), heal: damage }),
   enemies: z
     .array(
       z.strictObject({
@@ -1190,26 +1216,25 @@ export const combatSchema = z.strictObject({
         emoji,
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
-        /** 쫓아냈을 때·졌을 때 한마디 */
         winText: z.string().min(1).max(80),
         loseText: z.string().min(1).max(80),
-        hp: positive.int(),
-        moves: z.array(combatMoveSchema).min(1),
-        /** 끊겼을 때 하는 행동(빈틈이 있어야 한다) */
-        stumble: contentId,
-        phrases: z.array(combatPhraseSchema).min(1),
+        hp: damage,
+        radius: positive,
+        speed: positive,
+        /** 행동 사이에 걸어 다니는 시간 */
+        gapMs: ms,
+        moves: z.array(duelMoveSchema).min(1),
+        /** 이어서 하는 행동 묶음. 순서가 늘 같아 버릇을 읽을 수 있다 */
+        phrases: z.array(duelPhrase).min(1),
         /** 체력이 이 비율 이하이면 다음 묶음부터 rage를 쓴다 */
-        rage: z
-          .strictObject({ below: ratio, phrases: z.array(combatPhraseSchema).min(1) })
-          .optional(),
+        rage: z.strictObject({ below: ratio, phrases: z.array(duelPhrase).min(1) }).optional(),
       }),
     )
     .min(1),
 });
 export type CombatConfig = z.infer<typeof combatSchema>;
 export type CombatWeapon = CombatConfig['weapons'][number];
-export type CombatGear = CombatConfig['gears'][number];
-export type CombatKit = CombatConfig['kit'][number];
+export type CombatStrike = CombatWeapon['light'];
 export type CombatEnemy = CombatConfig['enemies'][number];
 export type CombatMove = CombatEnemy['moves'][number];
 

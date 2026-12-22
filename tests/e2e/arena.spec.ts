@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gameState } from './helpers';
+import type { DuelResult, DuelState } from '../../src/core/duel';
+import { gameState, waitForMinigame } from './helpers';
+
+type View = Pick<DuelState, 't' | 'me' | 'foe'> & { phase: string };
+const view = (page: Page) =>
+  page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as unknown as Promise<View>;
 
 async function openArena(page: Page) {
   await page.goto('./?test=1#/more');
@@ -7,61 +12,90 @@ async function openArena(page: Page) {
   await expect(page.getByTestId('screen-arena')).toBeVisible();
 }
 
-/** 끝날 때까지 싸운다. 읽기: 큰 공격은 막고, 웅크리면 힘을 모으고, 나머지는 친다 */
-async function fight(page: Page, read: boolean) {
-  const result = page.getByTestId('battle-result');
-  for (let i = 0; i < 60 && (await result.count()) === 0; i++) {
-    const intent = page.getByTestId('battle-intent');
-    const facts = (await intent.textContent()) ?? '';
-    const want = !read ? 'strike' : facts.includes('큰 공격') ? 'block' : 'strike';
-    await page.getByTestId(`act-${want}`).click();
-  }
-  await expect(result).toBeVisible();
+async function start(page: Page) {
+  await page.getByTestId('arena-start').click();
+  await waitForMinigame(page, 'duel.arena');
 }
 
-test('더보기에서 열어 너구리를 이기고 한 판 더 한다. 저장된 게임은 그대로다', async ({ page }) => {
+const finish = (page: Page, result: DuelResult) =>
+  page.evaluate((r) => window.__nogadaTest!.minigame.finish(r), result);
+
+test('키보드로 움직이고 때리고 구른다', async ({ page }) => {
+  await openArena(page);
+  await start(page);
+  expect((await view(page)).phase).toBe('ready');
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await view(page)).phase).toBe('fight');
+  const { x, y } = (await view(page)).me;
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => (await view(page)).me.x).toBeGreaterThan(x + 20);
+  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('Shift');
+  await expect.poll(async () => (await view(page)).me.dashReadyAt).toBeGreaterThan(0);
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await view(page)).me.y).toBeLessThan(y - 30);
+  await page.keyboard.up('KeyW');
+  // 적은 돌아다니므로 사람처럼 쫓아가며 친다
+  const held = new Set<string>();
+  const hold = async (key: string, on: boolean) => {
+    if (on === held.has(key)) return;
+    if (on) held.add(key);
+    else held.delete(key);
+    await (on ? page.keyboard.down(key) : page.keyboard.up(key));
+  };
+  await expect(async () => {
+    const { me, foe } = await view(page);
+    await hold('KeyA', foe.x < me.x - 10);
+    await hold('KeyD', foe.x > me.x + 10);
+    await hold('KeyW', foe.y < me.y - 10);
+    await hold('KeyS', foe.y > me.y + 10);
+    await page.keyboard.press('Space');
+    expect(foe.hp).toBeLessThan(foe.maxHp);
+  }).toPass({ intervals: [60], timeout: 12_000 });
+});
+
+test('두 손가락: 왼쪽을 끌어 움직이는 동안 오른쪽 단추로 공격한다', async ({ page }) => {
+  await openArena(page);
+  await start(page);
+  await page.evaluate(() => {
+    const host = document.querySelector('[data-testid="minigame-stage"]')!;
+    const box = document.querySelector('.stage__canvas')!.getBoundingClientRect();
+    const send = (type: string, id: number, x: number, y: number) =>
+      host.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: id,
+          pointerType: 'touch',
+          isPrimary: id === 11,
+          bubbles: true,
+          clientX: box.left + (x / 360) * box.width,
+          clientY: box.top + (y / 640) * box.height,
+        }),
+      );
+    send('pointerdown', 11, 80, 560);
+    send('pointermove', 11, 120, 560);
+    setTimeout(() => send('pointerdown', 12, 290, 556), 250);
+  });
+  await expect.poll(async () => (await view(page)).me.x).toBeGreaterThan(200);
+  // 공격을 누르고 있으면 힘이 모인다. 그동안에도 이동은 이어진다
+  await expect.poll(async () => (await view(page)).me.chargeAt).not.toBeNull();
+  expect((await view(page)).me.moving).toBe(true);
+});
+
+test('결과를 보여 주고 한 판 더 한다. 저장된 게임은 그대로다', async ({ page }) => {
   await openArena(page);
   const before = await gameState(page);
-  await page.getByTestId('arena-gear-gear.fine').check();
-  await page.getByTestId('arena-start').click();
-  await expect(page.getByTestId('battle')).toBeVisible();
-  await fight(page, true);
-  await expect(page.getByTestId('battle-result')).toHaveAttribute('data-outcome', 'won');
-  await page.getByTestId('battle-again').click();
-  await expect(page.getByTestId('battle-result')).toHaveCount(0);
-  await expect(page.getByTestId('battle')).toContainText('1번째 차례');
-  await page.getByTestId('battle-quit').click();
-  await expect(page.getByTestId('battle')).toHaveCount(0);
-  expect(await gameState(page)).toEqual(before);
-});
-
-test('멧돼지에게 치기만 하면 지고, 도움말이 나온다', async ({ page }) => {
-  await openArena(page);
   await page.getByTestId('arena-foe-foe.boar').check();
-  await page.getByTestId('arena-weapon-style.spear').check();
-  await page.getByTestId('arena-start').click();
-  await fight(page, false);
-  const result = page.getByTestId('battle-result');
-  await expect(result).toHaveAttribute('data-outcome', 'lost');
-  await expect(result.locator('.notice')).toBeVisible();
-  await page.getByTestId('battle-back').click();
-  await expect(page.getByTestId('arena-start')).toBeVisible();
-});
-
-test('숫자 키로도 고를 수 있고, 버튼이 모두 화면 안에 44px 이상으로 보인다', async ({ page }) => {
-  await openArena(page);
-  await page.getByTestId('arena-start').click();
-  await page.keyboard.press('2');
-  await expect(page.getByTestId('battle')).toContainText('2번째 차례');
-  await expect(page.getByRole('img', { name: '모은 힘 1 / 3' })).toBeVisible();
-  const vp = page.viewportSize()!;
-  for (const b of await page.locator('.act').all()) {
-    const box = (await b.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-    expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
-  }
-  // 적 행동·기록이 잘리지 않는다
-  const field = page.locator('.battle__field');
-  expect(await field.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  await start(page);
+  await finish(page, { outcome: 'lost', ms: 21_000, hp: 0, foeHp: 200, hitsTaken: 6 });
+  await expect(page.getByTestId('arena-outcome')).toHaveAttribute('data-outcome', 'lost');
+  await expect(page.getByTestId('arena-result')).toContainText('21초');
+  await expect(page.getByTestId('arena-result').locator('.notice')).toBeVisible();
+  await page.getByTestId('arena-again').click();
+  await waitForMinigame(page, 'duel.arena');
+  await finish(page, { outcome: 'won', ms: 40_000, hp: 30, foeHp: 0, hitsTaken: 2 });
+  await expect(page.getByTestId('arena-outcome')).toHaveAttribute('data-outcome', 'won');
+  await page.getByTestId('arena-back').click();
+  await expect(page.getByTestId('arena-result')).toHaveCount(0);
+  await expect(page.getByTestId('arena-foe-foe.boar')).toBeChecked();
+  expect(await gameState(page)).toEqual(before);
 });

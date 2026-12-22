@@ -208,20 +208,17 @@
 
 ### `combat.json` — 전투 (M5-01)
 
-지금은 더보기 → 전투 시험장에서만 쓴다. 규칙은 `core/combat.ts`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률).
+지금은 더보기 → 전투 시험장에서만 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
 
 | 필드 | 뜻 |
 |---|---|
-| `player.block`, `player.openMul` | 막기가 줄이는 피해(여러 번 때려도 합쳐서), 빈틈일 때 피해 배율 |
-| `weapons[].damage` | 모은 힘 0, 1, 2…일 때의 피해. 길이 − 1 = 최대 힘 |
-| `weapons[].combo` | 연달아 칠 때 한 번마다 더해지는 피해(`add`)와 상한(`max`). 막기는 흐름을 끊지 않는다 |
-| `weapons[].pierceAt` | 모은 힘이 이 이상이면 웅크림·가시를 무시 |
-| `weapons[].blockAdd`, `blockStagger` | 막기에 더하는 값, 작은 공격을 막아도 비틀거리게 하는지 |
-| `gears[]` | 시험장에서 고르는 장비 수준: 체력, 피해 배율, 막기 추가(정식 장비는 M5-03) |
-| `kit[]` | 준비물: 개수, `heal`(회복) 또는 `damage`(웅크림을 무시하는 피해) |
-| `enemies[].moves[]` | 한 차례 행동. `attack`(피해 × 횟수), `big`(막으면 비틀, 못 막으면 모은 힘 −1), `guard`, `thorns`, `open`(빈틈), `heal`, `breakAt`(한 번에 이만큼 맞으면 끊김) |
+| `player` | 몸 크기 `radius`, 이동 `speed`, 치는 동안 느려지는 배율 `slow`, 모으는 시간 `chargeMs`, 구르기 `dash`(빠르기·시간·안 맞는 시간 `safeMs`·다시 쓸 때까지 `cooldownMs`), 맞은 뒤 안 맞는 시간 `safeMs`, 빈틈 배율 `openMul`, 몸을 만 적에게 주는 배율 `guardMul` |
+| `weapons[].light`, `heavy` | 치기·모아치기: 피해, 닿는 거리 `reach`, 넓이 `arc`, 맞는 순간 `hitAt`, 전체 시간 `duration`, 밀어내기 `push`, 파고들기 `lunge`, 가시 뚫기 `pierce`, 준비 끊기 `interrupt`(비틀거리는 시간) |
+| `gears[]` | 시험장에서 고르는 장비 수준: 체력, 피해 배율(정식 장비는 M5-03) |
+| `food` | 주먹밥: 개수, 회복량 |
+| `enemies[].moves[]` | `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기). `windup`은 맞을 자리를 보여 주는 준비 시간 |
 | `enemies[].phrases[]` | 행동 묶음과 비중. 같은 묶음은 바로 이어지지 않는다 |
-| `enemies[].stumble`, `rage` | 끊겼을 때 하는 행동(빈틈 필수), 체력이 `below` 비율 이하일 때 쓰는 묶음 |
+| `enemies[].rage` | 체력이 `below` 비율 이하일 때 쓰는 묶음 |
 
 ### `bank.json` — 은행
 

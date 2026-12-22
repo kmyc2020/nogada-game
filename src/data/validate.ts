@@ -648,7 +648,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (shop.reputation.fairRatio >= shop.reputation.gougeRatio)
     push(FILE_NAMES.shop, 'reputation', 'fairRatio는 gougeRatio보다 작아야 합니다');
 
-  // combat: ID 중복, 묶음이 가리키는 행동, 끊겼을 때의 행동에 빈틈이 있는지
+  // combat: ID 중복, 묶음이 가리키는 행동
   {
     const unique = (ids: readonly string[], path: string) => {
       ids.forEach((id, i) => {
@@ -665,26 +665,16 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       'gears',
     );
     unique(
-      combat.kit.map((k) => k.id),
-      'kit',
-    );
-    unique(
       combat.enemies.map((e) => e.id),
       'enemies',
     );
-    combat.kit.forEach((k, i) => {
-      if (!k.heal && !k.damage)
-        push(FILE_NAMES.combat, `kit[${i}]`, 'heal과 damage 중 하나는 있어야 합니다');
-    });
     combat.enemies.forEach((enemy, i) => {
       const path = `enemies[${i}]`;
       unique(
         enemy.moves.map((m) => m.id),
         `${path}.moves`,
       );
-      const moves = new Map(enemy.moves.map((m) => [m.id, m]));
-      if (!moves.get(enemy.stumble)?.open)
-        push(FILE_NAMES.combat, `${path}.stumble`, '빈틈(open)이 있는 행동이어야 합니다');
+      const moves = new Set(enemy.moves.map((m) => m.id));
       const checkPhrases = (list: readonly { moves: string[] }[], at: string) =>
         list.forEach((p, j) =>
           p.moves.forEach((id, k) => {
