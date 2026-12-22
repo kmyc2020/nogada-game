@@ -9,7 +9,7 @@
  * - 정산 6단계: 일당을 현금 → 예금 순으로 낸다. 모자라면 늦게 온 일꾼부터 그만둔다(빚을 만들지 않음).
  */
 import type { GameData, RecipeDef, WorkSite } from '../data';
-import { isCropInSeason } from './farm';
+import { hasGreenhouse, isCropInSeason } from './farm';
 import { addToInventory, removeFromInventory } from './inventory';
 import { isUnlocked, statValue } from './progression';
 import { draftStockAt, stockAt } from './region';
@@ -18,6 +18,7 @@ import type { GameState, Worker, WorkerDayReport, WorkerSiteReport } from './sta
 import { STAT } from './statIds';
 import { storageFree } from './storage';
 import { spend, type SettleStep } from './time';
+import { boostedSite } from './works';
 import { craftInputs, craftOutput, facilityBatch, usableLot } from './workshop';
 
 export function isWorkersUnlocked(state: GameState, data: GameData): boolean {
@@ -97,11 +98,11 @@ export function steadyState(
 }
 
 /** 오늘 철에 나오는 생산물(밭 작물은 심는 철에만) */
-export function productsInSeason(data: GameData, site: WorkSite, day: number) {
+export function productsInSeason(data: GameData, site: WorkSite, day: number, allSeason = false) {
   if (site.kind !== 'gather') return [];
   return site.products.filter((p) => {
     const crop = data.farm.crops.find((c) => c.item === p.item);
-    return !crop || isCropInSeason(data, crop, day);
+    return !crop || allSeason || isCropInSeason(data, crop, day);
   });
 }
 
@@ -145,7 +146,7 @@ function gather(
   let stopped: WorkerSiteReport['stopped'] = null;
   let harvest = 0;
   if (crew.length > 0) {
-    const products = productsInSeason(data, site, day);
+    const products = productsInSeason(data, site, day, hasGreenhouse(draft, data));
     const goal = roundRandom(siteOutput(data, site, crew, left), rng);
     const stock = draftStockAt(draft, site.region);
     let free = storageFree(draft, data, site.region);
@@ -223,7 +224,8 @@ export const workersStep: SettleStep = {
   name: '일꾼 생산',
   run(draft, { data, day, report, rng }) {
     const lines: WorkerSiteReport[] = [];
-    for (const site of data.workers.sites) {
+    for (const base of data.workers.sites) {
+      const site = boostedSite(draft, data, base);
       const crew = crewAt(draft, site.id);
       if (site.kind === 'gather') {
         if (crew.length === 0 && draft.resources[site.id] === undefined) continue;

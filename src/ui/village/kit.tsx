@@ -304,6 +304,7 @@ export function conditionText(d: GameData, unlock: Condition): string {
       const stat = d.statById[c.stat];
       if (stat) parts.push(text.work.statLocked(stat.name, c.min, stat.unit ?? ''));
     } else if ('boss' in c) parts.push(text.town.boss(bossName(d, c.boss)));
+    else if ('project' in c) parts.push(text.town.project(d.projectById[c.project]?.name ?? ''));
     else if ('record' in c) {
       const name = text.town.records[c.record];
       const amount = c.record === RECORD.earned ? formatMoney(c.min) : `${c.min}`;

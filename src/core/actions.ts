@@ -55,6 +55,12 @@ export type Action =
   | { type: 'worker/hire'; siteId: string }
   | { type: 'worker/fire'; workerId: number }
   | { type: 'worker/recipe'; siteId: string; recipeId: string | null }
+  /** 설비 (M6-01, 시간을 쓰지 않음): 사기 / 쉬게 하기·다시 돌리기 */
+  | { type: 'works/buy'; assetId: string }
+  | { type: 'works/rest'; assetId: string; resting: boolean }
+  /** 마을 사업 (M6-02): 돈 대기 / 물건 내기(need = 물건 칸 번호). 다 모이면 공사를 시작한다 */
+  | { type: 'project/fund'; projectId: string; amount: number }
+  | { type: 'project/deliver'; projectId: string; need: number; qty: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

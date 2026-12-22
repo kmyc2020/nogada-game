@@ -4,7 +4,7 @@ import { freshnessMultiplier, isSpoiled } from '../../core/market';
 import { hoursLeft } from '../../core/selectors';
 import { storageCapacity, storageUsed } from '../../core/storage';
 import type { GameState } from '../../core/state';
-import { noRoundLeft } from '../../core/todo';
+import { ageTomorrow, noRoundLeft } from '../../core/todo';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -135,7 +135,8 @@ export function Storage({ state, data }: { state: GameState; data: GameData }) {
               name={lotName(data, l)}
               count={l.qty}
               badge={
-                !isSpoiled(data, l.itemId, l.age) && isSpoiled(data, l.itemId, l.age + 1)
+                !isSpoiled(data, l.itemId, l.age) &&
+                isSpoiled(data, l.itemId, ageTomorrow(state, data, l.age))
                   ? '⏰'
                   : undefined
               }

@@ -735,6 +735,41 @@
             "wall": "#8fc4de",
             "shelf": []
           }
+        },
+        {
+          "id": "place.works",
+          "name": "마을 사업소",
+          "emoji": "🏗️",
+          "window": {
+            "type": "works"
+          },
+          "at": [282, 556],
+          "art": {
+            "kind": "hall",
+            "x": 230,
+            "y": 452,
+            "w": 104,
+            "h": 88,
+            "color": "#7a6a9a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d8d0e4",
+            "shelf": ["📐", "🪚", "🧱", "📜"]
+          },
+          "keeper": {
+            "name": "도목수",
+            "look": {
+              "shirt": "#7a6a9a",
+              "hat": "scarf",
+              "beard": true
+            },
+            "lines": [
+              "돈은 쓰라고 있는 걸세. 마을에 남는 데다 쓰게.",
+              "설비는 밤마다 손질값이 드네. 그래도 남는 장사지.",
+              "오늘은 무얼 지어 볼까?"
+            ]
+          }
         }
       ],
       "crews": {
@@ -1111,11 +1146,6 @@
           "y": 520
         },
         {
-          "kind": "tree",
-          "x": 289,
-          "y": 528
-        },
-        {
           "kind": "lamp",
           "x": 452,
           "y": 538
@@ -1189,6 +1219,72 @@
           "kind": "boat",
           "x": 560,
           "y": 960
+        }
+      ],
+      "works": [
+        {
+          "id": "asset.boat",
+          "kind": "ship",
+          "x": 560,
+          "y": 1030,
+          "w": 120,
+          "h": 70
+        },
+        {
+          "id": "asset.greenhouse",
+          "kind": "greenhouse",
+          "x": 96,
+          "y": 246,
+          "w": 90,
+          "h": 40
+        },
+        {
+          "id": "asset.dryer",
+          "kind": "racks",
+          "x": 236,
+          "y": 868,
+          "w": 100,
+          "h": 40
+        },
+        {
+          "id": "project.bridge",
+          "kind": "pier",
+          "x": 462,
+          "y": 884,
+          "w": 52,
+          "h": 170
+        },
+        {
+          "id": "project.roof",
+          "kind": "roof",
+          "x": 570,
+          "y": 590,
+          "w": 300,
+          "h": 56
+        },
+        {
+          "id": "project.icehouse",
+          "kind": "icehouse",
+          "x": 160,
+          "y": 812,
+          "w": 70,
+          "h": 56
+        },
+        {
+          "id": "project.lighthouse",
+          "kind": "beacon",
+          "x": 905,
+          "y": 940,
+          "w": 46,
+          "h": 110
+        },
+        {
+          "id": "project.festival",
+          "kind": "lanterns",
+          "x": 545,
+          "y": 618,
+          "w": 360,
+          "h": 196
         }
       ]
     },
@@ -1943,6 +2039,16 @@
           "kind": "pine",
           "x": 246,
           "y": 865
+        }
+      ],
+      "works": [
+        {
+          "id": "asset.mine",
+          "kind": "cart",
+          "x": 440,
+          "y": 214,
+          "w": 80,
+          "h": 40
         }
       ]
     }

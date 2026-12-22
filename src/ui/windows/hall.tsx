@@ -163,6 +163,8 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
       return t.gradeAtLeast(data.gradeById[line.gradeId]?.name ?? line.gradeId);
     case 'boss':
       return t.boss(bossName(data, line.siteId));
+    case 'project':
+      return t.project(data.projectById[line.projectId]?.name ?? '');
     case 'flag':
       return t.flag;
     default:

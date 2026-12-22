@@ -1,6 +1,8 @@
 /** 일꾼 모집(M4-04): 일터마다 몇 명이 일하는지 사람 그림으로 보여 준다 */
 import type { GameState } from '../../core/state';
+import { hasGreenhouse } from '../../core/farm';
 import { isUnlocked } from '../../core/progression';
+import { boostedSite } from '../../core/works';
 import {
   apprenticeRecipes,
   assignedRecipe,
@@ -36,6 +38,7 @@ type P = { state: GameState; data: GameData };
 export function WorkersWindow({ state, data }: WindowProps) {
   const region = state.player.regionId;
   const sites = data.workers.sites
+    .map((s) => boostedSite(state, data, s))
     .filter(
       (s) =>
         (!s.deprecated && (!s.unlock || isUnlocked(state, data, s.unlock))) ||
@@ -136,7 +139,7 @@ function Gather({ state, data, site }: P & { site: Extract<WorkSite, { kind: 'ga
   const next = steadyState(data, site, more);
   const steadyText = (s: typeof steady) =>
     t.steadyValue(Math.round(s.ratio * 100), Math.round(s.output));
-  const products = productsInSeason(data, site, state.clock.day);
+  const products = productsInSeason(data, site, state.clock.day, hasGreenhouse(state, data));
   return (
     <>
       <span class="paper__made">

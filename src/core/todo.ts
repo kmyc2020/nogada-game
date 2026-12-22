@@ -9,14 +9,23 @@ import { isUnlocked, promotionBlock } from './progression';
 import { canDeliver, deliverableQuests } from './quests';
 import { allStocks } from './region';
 import type { GameState } from './state';
+import { STAT } from './statIds';
 import { hoursLeftOf } from './time';
+import { worksStat } from './works';
+
+/** 오늘 밤을 지난 뒤의 나이(얼음 창고가 있으면 며칠에 한 번만 는다) */
+export function ageTomorrow(state: GameState, data: GameData, age: number): number {
+  const pace = Math.max(1, Math.floor(worksStat(state, data, STAT.storageAgePace)));
+  return state.clock.day % pace === 0 ? age + 1 : age;
+}
 
 /** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수(모든 지역 창고) */
 export function spoilingTomorrow(state: GameState, data: GameData): number {
   let n = 0;
   for (const lot of allStocks(state).flatMap((x) => x.lots)) {
     if (data.itemById[lot.itemId]?.perish === undefined) continue;
-    if (freshnessMultiplier(data, lot.itemId, lot.age + 1) === 0) n += lot.qty;
+    if (freshnessMultiplier(data, lot.itemId, ageTomorrow(state, data, lot.age)) === 0)
+      n += lot.qty;
   }
   return n;
 }

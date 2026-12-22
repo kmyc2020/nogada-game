@@ -45,9 +45,13 @@ describe('시세 공식', () => {
   });
 
   it('장날에는 시장 깊이도 커진다', () => {
-    expect(marketDepth(data, 'fish.goby', 1)).toBe(30);
-    expect(marketDepth(data, 'fish.goby', 5)).toBe(45);
-    expect(marketDepth(data, 'junk.driftwood', 1)).toBe(15);
+    const on = (day: number) => {
+      const s = createInitialState(data, { seed: SEED, now: 0 });
+      return { ...s, clock: { ...s.clock, day } };
+    };
+    expect(marketDepth(on(1), data, 'fish.goby')).toBe(30);
+    expect(marketDepth(on(5), data, 'fish.goby')).toBe(45);
+    expect(marketDepth(on(1), data, 'junk.driftwood')).toBe(15);
   });
 });
 

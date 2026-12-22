@@ -156,6 +156,33 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </div>
       )}
 
+      {report.works && (
+        <div class="stack stack--tight" data-testid="report-works">
+          {report.works.built.map((id) => (
+            <p key={id} class="notice notice--celebrate">
+              🎉 {t.worksBuilt(data.projectById[id]?.name ?? id)}
+            </p>
+          ))}
+          {report.works.dividend > 0 && <p>💰 {t.dividend(formatMoney(report.works.dividend))}</p>}
+          {report.works.upkeep > 0 && <p>🧾 {t.upkeep(formatMoney(report.works.upkeep))}</p>}
+          {report.works.made.length > 0 && (
+            <p>
+              📦{' '}
+              {t.dried(
+                report.works.made
+                  .map((m) => `${data.itemById[m.itemId]?.name ?? m.itemId} ${m.qty}`)
+                  .join(', '),
+              )}
+            </p>
+          )}
+          {report.works.stopped.map((id) => (
+            <p key={id} class="notice notice--warn">
+              {t.worksStopped(data.assetById[id]?.name ?? id)}
+            </p>
+          ))}
+        </div>
+      )}
+
       <h3 class="section-title">{t.next}</h3>
       <p data-testid="report-next">
         {t.nextLine(

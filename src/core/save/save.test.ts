@@ -310,6 +310,12 @@ describe('마이그레이션', () => {
     expect(state.pets).toEqual({ friends: {}, with: null, yard: 0 });
   });
 
+  it('v11 저장은 설비·마을 사업 없이 이어진다', () => {
+    const { raw, state } = fixtureOf(11);
+    expect((raw.state as { works?: unknown }).works).toBeUndefined();
+    expect(state.works).toEqual({ assets: {}, projects: {} });
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);

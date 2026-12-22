@@ -64,7 +64,8 @@ export type RejectReason =
   | 'unknown-pet'
   | 'pet-grown'
   | 'pet-dislikes'
-  | 'yard-max';
+  | 'yard-max'
+  | 'unknown-work';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -110,6 +111,11 @@ export type GameEvent =
   | { type: 'worker/hired'; siteId: string; workerId: number; fee: number }
   | { type: 'worker/fired'; siteId: string; workerId: number }
   | { type: 'worker/recipe-set'; siteId: string; recipeId: string | null }
+  | { type: 'works/bought'; assetId: string; price: number }
+  | { type: 'works/rested'; assetId: string; resting: boolean }
+  /** started = 이번에 다 모여 공사를 시작했다 */
+  | { type: 'project/funded'; projectId: string; amount: number; started: boolean }
+  | { type: 'project/delivered'; projectId: string; need: number; qty: number; started: boolean }
   | { type: 'bank/borrowed'; amount: number; owed: number }
   | {
       type: 'bank/repaid';

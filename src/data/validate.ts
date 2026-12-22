@@ -35,6 +35,9 @@ import {
   type PetsConfig,
   type WorkshopConfig,
   type WorkersConfig,
+  type WorksConfig,
+  type AssetDef,
+  type ProjectDef,
   type CombatConfig,
   type MapsConfig,
   type Place,
@@ -126,6 +129,9 @@ export interface GameData {
   /** 가게(M3-06) */
   shop: ShopConfig;
   workers: WorkersConfig;
+  works: WorksConfig;
+  assetById: Readonly<Record<string, AssetDef>>;
+  projectById: Readonly<Record<string, ProjectDef>>;
   combat: CombatConfig;
   /** 장비 강화·대장장이(M5-03) */
   gear: GearConfig;
@@ -184,6 +190,7 @@ const FILE_NAMES = {
   farm: 'farm.json',
   shop: 'shop.json',
   workers: 'workers.json',
+  works: 'works.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -240,17 +247,25 @@ function indexById<T extends { id: string }>(
 /** 조건 트리에서 참조하는 ID를 모은다 */
 function collectConditionRefs(
   condition: Condition,
-  out: { grades: string[]; stats: string[]; records: string[]; bosses: string[] } = {
+  out: {
+    grades: string[];
+    stats: string[];
+    records: string[];
+    bosses: string[];
+    projects: string[];
+  } = {
     grades: [],
     stats: [],
     records: [],
     bosses: [],
+    projects: [],
   },
 ) {
   if ('grade' in condition) out.grades.push(condition.grade);
   else if ('stat' in condition) out.stats.push(condition.stat);
   else if ('record' in condition) out.records.push(condition.record);
   else if ('boss' in condition) out.bosses.push(condition.boss);
+  else if ('project' in condition) out.projects.push(condition.project);
   else if ('all' in condition) condition.all.forEach((c) => collectConditionRefs(c, out));
   else if ('any' in condition) condition.any.forEach((c) => collectConditionRefs(c, out));
   else if ('not' in condition) collectConditionRefs(condition.not, out);
@@ -285,6 +300,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const gear = parseFile(FILE_SCHEMAS.gear, raw.gear, FILE_NAMES.gear, issues);
   const pets = parseFile(FILE_SCHEMAS.pets, raw.pets, FILE_NAMES.pets, issues);
   const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
+  const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
@@ -309,6 +325,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !farm ||
     !shop ||
     !workers ||
+    !works ||
     !combat ||
     !gear ||
     !pets ||
@@ -340,6 +357,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
   const trailById = indexById(explore.sites, FILE_NAMES.explore, (i) => `sites[${i}].id`, issues);
+  const assetById = indexById(works.assets, FILE_NAMES.works, (i) => `assets[${i}].id`, issues);
+  const projectById = indexById(
+    works.projects,
+    FILE_NAMES.works,
+    (i) => `projects[${i}].id`,
+    issues,
+  );
   const petById = indexById(pets.pets, FILE_NAMES.pets, (i) => `pets[${i}].id`, issues);
   const recipeById = indexById(
     workshop.recipes,
@@ -496,6 +520,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...quests.clients.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
+    ...works.assets.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
+    ...works.projects.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
     ...reputation.tiers.map((x) => [x.id, FILE_NAMES.reputation] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
     ...game.calendar.seasons.map((x) => [x.id, FILE_NAMES.game] as [string, string]),
@@ -522,6 +548,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     }
     for (const b of refs.bosses) {
       if (!trailById[b]) push(file, path, `없는 탐험지를 참조합니다: ${b}`);
+    }
+    for (const p of refs.projects) {
+      if (!projectById[p]) push(file, path, `없는 마을 사업을 참조합니다: ${p}`);
     }
     for (const r of refs.records) {
       if (!RECORD_IDS.includes(r)) push(file, path, `없는 기록을 참조합니다: ${r}`);
@@ -822,6 +851,55 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.workers, `${path}.products`, `${season.name}에 나오는 물건이 없습니다`);
     }
   });
+
+  // works: 설비가 키우는 일터·만드는 레시피, 사업에 내는 물건, 사업소와 지도 자리
+  {
+    const file = FILE_NAMES.works;
+    checkCondition(works.unlock, file, 'unlock');
+    if (!regionById[works.region]) push(file, 'region', `없는 지역입니다: ${works.region}`);
+    works.assets.forEach((a, i) => {
+      const at = `assets[${i}]`;
+      checkCondition(a.unlock, file, `${at}.unlock`);
+      checkEffects(a.effects, file, `${at}.effects`);
+      if (a.site && !workSiteById[a.site.id])
+        push(file, `${at}.site.id`, `없는 일터입니다: ${a.site.id}`);
+      if (a.make && !regionById[a.make.region])
+        push(file, `${at}.make.region`, `없는 지역입니다: ${a.make.region}`);
+      a.make?.items.forEach((x, j) => checkItemRef(x.item, file, `${at}.make.items[${j}].item`));
+      for (const r of a.auto?.recipes ?? [])
+        if (!recipeById[r]) push(file, `${at}.auto.recipes`, `없는 레시피입니다: ${r}`);
+      if (a.effects.length === 0 && !a.site && !a.auto && !a.make)
+        push(file, at, '하는 일이 없는 설비입니다');
+    });
+    works.projects.forEach((p, i) => {
+      const at = `projects[${i}]`;
+      checkCondition(p.unlock, file, `${at}.unlock`);
+      checkEffects(p.effects, file, `${at}.effects`);
+      p.needs.forEach((need, j) => {
+        const path = `${at}.needs[${j}]`;
+        if (!!need.item === !!need.category)
+          push(file, path, 'item과 category 가운데 하나만 적어야 합니다');
+        if (need.item) checkItemRef(need.item, file, `${path}.item`);
+        if (need.category && (!market.categories[need.category] || !need.name || !need.emoji))
+          push(file, path, '분류로 받을 때는 있는 분류와 이름·그림이 필요합니다');
+        if (need.quality >= market.quality.length) push(file, `${path}.quality`, '없는 품질입니다');
+      });
+    });
+    if (works.projects.filter((p) => p.finale).length > 1)
+      push(file, 'projects', '마지막 사업은 하나여야 합니다');
+    const drawn = maps.maps.flatMap((m) => [
+      ...m.works.map((w) => w.id),
+      ...m.places.flatMap((p) => (p.window.site ? [p.window.site] : [])),
+    ]);
+    for (const id of [...works.assets, ...works.projects].map((x) => x.id))
+      if (!drawn.includes(id)) push(FILE_NAMES.maps, 'works', `마을에 보일 자리가 없습니다: ${id}`);
+    maps.maps.forEach((m, i) =>
+      m.works.forEach((w, j) => {
+        if (!assetById[w.id] && !projectById[w.id])
+          push(FILE_NAMES.maps, `maps[${i}].works[${j}].id`, `없는 설비·사업입니다: ${w.id}`);
+      }),
+    );
+  }
 
   // mastery: 노가다마다 한 번, 경험치 오름차순, 빠른 작업은 물건·품삯을 버는 노가다만
   const masteryLevelsByJob: Record<string, readonly MasteryLevel[]> = {};
@@ -1586,6 +1664,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
       placeById,
       workSiteById,
+      works,
+      assetById,
+      projectById,
     },
   };
 }

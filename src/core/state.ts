@@ -8,8 +8,9 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
+import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -56,6 +57,8 @@ export interface DayReport {
   shop: ShopDayReport | null;
   /** 이날 밤 일꾼 생산·일당 (M4-04). 일꾼이 없었으면 null */
   workers: WorkerDayReport | null;
+  /** 이날 밤 설비 유지비·생산과 사업 배당 (M6-01). 아무 일도 없었으면 null */
+  works: WorksDayReport | null;
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
@@ -253,6 +256,8 @@ export interface GameState {
   shop: { spotId: string | null; slots: (ShopSlot | null)[]; clerk: boolean };
   /** 일꾼 (M4-04): 고용한 순서대로, 다음 번호, 공방 일손에게 시킨 레시피(일터 ID → 레시피 ID) */
   workers: { crew: Worker[]; nextId: number; recipes: Record<string, string> };
+  /** 설비와 마을 사업 (M6-01) */
+  works: WorksState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -307,6 +312,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     farm: { plantings: [], nextId: 1 },
     shop: { spotId: null, slots: [], clerk: false },
     workers: { crew: [], nextId: 1, recipes: {} },
+    works: { assets: {}, projects: {} },
     resources: {},
     today: { earned: 0, spent: 0 },
     lastReport: null,

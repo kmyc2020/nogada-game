@@ -45,6 +45,7 @@ export type Condition =
   | { reputation: number }
   | { record: string; min: number }
   | { boss: string }
+  | { project: string }
   | { all: Condition[] }
   | { any: Condition[] }
   | { not: Condition };
@@ -62,6 +63,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ record: z.string().min(1), min: z.number() }),
     /** 이 탐험지의 우두머리를 쫓아낸 적이 있다(M5-06) */
     z.strictObject({ boss: contentId }),
+    /** 이 마을 사업이 완공되었다(M6-02) */
+    z.strictObject({ project: contentId }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
     z.strictObject({ not: conditionSchema }),
@@ -1449,6 +1452,87 @@ export const petsSchema = z.strictObject({
 });
 export type PetsConfig = z.infer<typeof petsSchema>;
 
+// ── works.json: 설비와 마을 사업 (M6-01·M6-02, PLAN §4.4) ─────
+export const worksSchema = z.strictObject({
+  note,
+  /** 사업소가 있는 지역. 설비를 사고 출자하는 곳 */
+  region: contentId,
+  unlock: conditionSchema,
+  assets: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        desc: z.string().min(1).max(90),
+        price: money,
+        /** 밤마다 내는 유지비 */
+        upkeep: money,
+        unlock: conditionSchema,
+        effects: z.array(effectSchema),
+        /** 일터를 키운다: 한 사람 생산 배율과 자원량 배율 */
+        site: z.strictObject({ id: contentId, output: positive, capacity: positive }).optional(),
+        /** 밤마다 이 지역 창고로 들여온다(자리가 있는 만큼) */
+        make: z
+          .strictObject({
+            region: contentId,
+            items: z
+              .array(z.strictObject({ item: contentId, qty: z.number().int().positive() }))
+              .min(1),
+          })
+          .optional(),
+        /** 밤마다 저절로 만든다: 앞의 레시피부터, 모두 합쳐 batches묶음까지 */
+        auto: z
+          .strictObject({
+            recipes: z.array(contentId).min(1),
+            batches: z.number().int().positive(),
+          })
+          .optional(),
+      }),
+    )
+    .min(1),
+  projects: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        desc: z.string().min(1).max(90),
+        /** 완공되면 달라지는 것 */
+        result: z.string().min(1).max(90),
+        unlock: conditionSchema,
+        money,
+        /** 함께 내는 물건: 물건 하나 또는 분류의 아무 물건, quality 이상 */
+        needs: z
+          .array(
+            z.strictObject({
+              item: contentId.optional(),
+              category: key.optional(),
+              /** 분류로 받을 때 화면에 보일 이름과 그림 */
+              name: name.optional(),
+              emoji: emoji.optional(),
+              quality: z.number().int().nonnegative(),
+              qty: z.number().int().positive(),
+            }),
+          )
+          .max(4),
+        /** 공사 일수 */
+        days: z.number().int().positive(),
+        effects: z.array(effectSchema),
+        /** 있으면 효과가 완공 뒤 이만큼만 이어진다(잔치) */
+        lastDays: z.number().int().positive().optional(),
+        /** 밤마다 들어오는 배당 */
+        dividend: z.number().int().nonnegative(),
+        /** 마지막 사업: 완공하면 엔딩 */
+        finale: z.boolean().optional(),
+      }),
+    )
+    .min(1),
+});
+export type WorksConfig = z.infer<typeof worksSchema>;
+export type AssetDef = WorksConfig['assets'][number];
+export type ProjectDef = WorksConfig['projects'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const point = z.tuple([z.number(), z.number()]);
@@ -1475,6 +1559,7 @@ export const placeWindowSchema = z.strictObject({
     'trail',
     'smith',
     'yard',
+    'works',
   ]),
   site: contentId.optional(),
 });
@@ -1504,6 +1589,7 @@ export const placeSchema = z.strictObject({
       'farm',
       'spot',
       'lighthouse',
+      'lot',
     ]),
     ...rect,
     color: color.optional(),
@@ -1558,6 +1644,26 @@ export const mapsSchema = z.strictObject({
           }),
         ),
         places: z.array(placeSchema).min(1),
+        /** 산 설비와 마을 사업이 보이는 자리(그림만, 막지 않는다) */
+        works: z
+          .array(
+            z.strictObject({
+              id: contentId,
+              kind: z.enum([
+                'ship',
+                'cart',
+                'greenhouse',
+                'racks',
+                'pier',
+                'roof',
+                'icehouse',
+                'beacon',
+                'lanterns',
+              ]),
+              ...rect,
+            }),
+          )
+          .default([]),
         /** 고용한 일꾼이 서 있을 자리(일터 ID별) */
         crews: z.record(contentId, z.array(point).min(1)),
         /** 오가는 주민. marketDay면 장날에만 나온다 */
@@ -1595,6 +1701,7 @@ export interface RawGameData {
   combat: unknown;
   gear: unknown;
   pets: unknown;
+  works: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1626,5 +1733,6 @@ export const FILE_SCHEMAS = {
   combat: combatSchema,
   gear: gearSchema,
   pets: petsSchema,
+  works: worksSchema,
   maps: mapsSchema,
 } as const;

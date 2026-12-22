@@ -26,6 +26,7 @@ import { ToolsWindow } from '../windows/tools';
 import { TrailWindow } from '../windows/trail';
 import { TravelWindow } from '../windows/travel';
 import { WorkersWindow } from '../windows/workers';
+import { WorksWindow } from '../windows/works';
 import { YardWindow } from '../windows/yard';
 import { Banner } from './Banner';
 import { useJobs } from './jobs';
@@ -51,6 +52,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   smith: SmithWindow,
   trail: TrailWindow,
   yard: YardWindow,
+  works: WorksWindow,
   fishing: FishingWindow,
 };
 

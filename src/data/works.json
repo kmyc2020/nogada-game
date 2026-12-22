@@ -1,0 +1,269 @@
+{
+  "note": "설비와 마을 사업(PLAN §4.4). 값은 G5 하루 순수입 약 1만 2천 냥에 맞춘다",
+  "region": "region.mulbitnaru",
+  "unlock": {
+    "grade": "grade.g5"
+  },
+  "assets": [
+    {
+      "id": "asset.boat",
+      "name": "어선",
+      "emoji": "🚢",
+      "desc": "먼바다로 나가 밤마다 참돔과 우럭을 싣고 옵니다. 앞바다 어부도 더 많이 잡습니다.",
+      "price": 28000,
+      "upkeep": 200,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [],
+      "site": {
+        "id": "worksite.fishery",
+        "output": 1.5,
+        "capacity": 1.8
+      },
+      "make": {
+        "region": "region.mulbitnaru",
+        "items": [
+          {
+            "item": "fish.red_seabream",
+            "qty": 3
+          },
+          {
+            "item": "fish.black_rockfish",
+            "qty": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "asset.mine",
+      "name": "광구 지분",
+      "emoji": "⛏️",
+      "desc": "솔재 광맥의 새 갱도를 삽니다. 밤마다 솔재 창고에 금광석과 홍옥이 쌓이고, 광부도 더 캡니다.",
+      "price": 25000,
+      "upkeep": 180,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [],
+      "site": {
+        "id": "worksite.vein",
+        "output": 1.4,
+        "capacity": 1.8
+      },
+      "make": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "gem.ruby",
+            "qty": 3
+          },
+          {
+            "item": "ore.gold",
+            "qty": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "asset.greenhouse",
+      "name": "온실",
+      "emoji": "🏡",
+      "desc": "철을 가리지 않고 심습니다. 농부도 겨울 내내 거두고 밭도 넓어집니다.",
+      "price": 20000,
+      "upkeep": 120,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "farm.allSeason",
+          "add": 1
+        },
+        {
+          "stat": "farm.plots",
+          "add": 6
+        }
+      ],
+      "site": {
+        "id": "worksite.field",
+        "output": 1.7,
+        "capacity": 2.0
+      }
+    },
+    {
+      "id": "asset.dryer",
+      "name": "자동 건조장",
+      "emoji": "🐟",
+      "desc": "밤마다 창고의 우럭·고등어를 저절로 말립니다. 말린 생선은 상하지 않고 더 비쌉니다.",
+      "price": 14000,
+      "upkeep": 100,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [],
+      "auto": {
+        "recipes": ["recipe.dried_rockfish", "recipe.dried_mackerel"],
+        "batches": 10
+      }
+    }
+  ],
+  "projects": [
+    {
+      "id": "project.bridge",
+      "name": "나루 다리 보수",
+      "emoji": "🌉",
+      "desc": "낡은 나루터를 돌다리로 고칩니다.",
+      "result": "다른 고장으로 가는 길이 1시간 짧아집니다.",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "money": 50000,
+      "needs": [
+        {
+          "item": "wood.pine",
+          "quality": 0,
+          "qty": 40
+        },
+        {
+          "item": "ware.nails",
+          "quality": 0,
+          "qty": 15
+        }
+      ],
+      "days": 3,
+      "effects": [
+        {
+          "stat": "travel.hoursCut",
+          "add": 1
+        }
+      ],
+      "dividend": 250
+    },
+    {
+      "id": "project.roof",
+      "name": "장터 지붕",
+      "emoji": "⛺",
+      "desc": "비가 와도 장이 서도록 너른마당에 큰 지붕을 올립니다.",
+      "result": "손님이 늘어 한 번에 많이 팔아도 값이 덜 내려갑니다.",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "money": 70000,
+      "needs": [
+        {
+          "item": "wood.oak",
+          "quality": 0,
+          "qty": 40
+        },
+        {
+          "item": "ware.nails",
+          "quality": 0,
+          "qty": 20
+        }
+      ],
+      "days": 4,
+      "effects": [
+        {
+          "stat": "market.depthMul",
+          "mul": 1.3
+        }
+      ],
+      "dividend": 350
+    },
+    {
+      "id": "project.icehouse",
+      "name": "얼음 창고",
+      "emoji": "🧊",
+      "desc": "모래톱에 돌로 얼음 창고를 짓습니다.",
+      "result": "생선과 채소가 두 배 오래 갑니다.",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "money": 45000,
+      "needs": [
+        {
+          "item": "ore.iron",
+          "quality": 0,
+          "qty": 60
+        },
+        {
+          "item": "wood.pine",
+          "quality": 0,
+          "qty": 30
+        }
+      ],
+      "days": 3,
+      "effects": [
+        {
+          "stat": "storage.agePace",
+          "add": 1
+        }
+      ],
+      "dividend": 200
+    },
+    {
+      "id": "project.lighthouse",
+      "name": "먼바다 등대",
+      "emoji": "🗼",
+      "desc": "먼바다 갯바위에 밤길을 비출 등대를 세웁니다.",
+      "result": "등댓불을 보고 배가 모여들어 배당이 두둑합니다.",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "money": 80000,
+      "needs": [
+        {
+          "item": "ware.steel",
+          "quality": 0,
+          "qty": 15
+        },
+        {
+          "item": "loot.scale",
+          "quality": 0,
+          "qty": 10
+        }
+      ],
+      "days": 5,
+      "effects": [],
+      "dividend": 500
+    },
+    {
+      "id": "project.festival",
+      "name": "장터 축제",
+      "emoji": "🏮",
+      "desc": "온 고을 사람을 불러 이레 동안 큰 잔치를 엽니다.",
+      "result": "7일 동안 장터와 가게에 손님이 몰립니다.",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "money": 25000,
+      "needs": [
+        {
+          "category": "craft",
+          "name": "먹을거리",
+          "emoji": "🍱",
+          "quality": 0,
+          "qty": 40
+        }
+      ],
+      "days": 2,
+      "lastDays": 7,
+      "effects": [
+        {
+          "stat": "market.depthMul",
+          "mul": 1.5
+        },
+        {
+          "stat": "shop.customersMul",
+          "mul": 1.5
+        },
+        {
+          "stat": "haggle.customers",
+          "add": 2
+        }
+      ],
+      "dividend": 100
+    }
+  ]
+}

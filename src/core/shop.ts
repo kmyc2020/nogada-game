@@ -85,7 +85,7 @@ export function shopReferenceUnit(
   age: number,
 ): number {
   const pressure = marketCell(state, regionId, itemId)?.pressure ?? 0;
-  const depth = marketDepth(data, itemId, state.clock.day);
+  const depth = marketDepth(state, data, itemId);
   return (
     referencePrice(state, data, regionId, itemId) *
     qualityMultiplier(data, quality) *

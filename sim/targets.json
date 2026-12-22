@@ -214,11 +214,10 @@
     },
     {
       "id": "adventure.loot",
-      "label": "탐험형·보통: 탐험 한 시간 전리품 값 ÷ G3 최고 노가다 한 시간",
+      "label": "탐험형·보통: 탐험 한 시간 전리품 값 ÷ 같은 실행 최고 노가다 한 시간",
       "metric": "lootVsJob.median",
       "bot": "explorer",
       "profile": "normal",
-      "grade": "grade.g3",
       "max": 0.5,
       "minDays": 40
     },

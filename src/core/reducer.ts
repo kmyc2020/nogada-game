@@ -35,7 +35,7 @@ import {
   canStoreHarvest,
   freePlots,
   harvestYield,
-  isCropInSeason,
+  canGrow,
   isFarmUnlocked,
   ripePlantings,
   sowCost,
@@ -53,6 +53,16 @@ import {
   useIngredients,
 } from './gear';
 import { applyTrip, trailRecord } from './explore';
+import {
+  assetBlock,
+  deliverable,
+  hasAsset,
+  NEW_PROJECT,
+  projectBlock,
+  projectMoneyLeft,
+  takeForNeed,
+  tryStart,
+} from './works';
 import {
   feedBlock,
   foodValue,
@@ -596,7 +606,7 @@ const handlers: HandlerTable = {
     if (!crop || crop.deprecated) return ctx.reject('unknown-crop');
     if (!Number.isInteger(plots) || plots <= 0) return ctx.reject('invalid-amount');
     if (draft.jobs.active) return ctx.reject('job-in-progress');
-    if (!isCropInSeason(data, crop, draft.clock.day)) return ctx.reject('out-of-season');
+    if (!canGrow(before, data, crop)) return ctx.reject('out-of-season');
     if (plots > freePlots(before, data)) return ctx.reject('no-free-plot');
     const cost = sowCost(data, crop, plots);
     if (draft.player.money < cost) return ctx.reject('not-enough-money');
@@ -798,6 +808,58 @@ const handlers: HandlerTable = {
         quick: !!level.quick,
       });
     }
+  },
+  'works/buy': (draft, { assetId }, ctx) => {
+    const block = assetBlock(ctx.before, ctx.data, assetId);
+    if (block) return ctx.reject(block);
+    const { price } = ctx.data.assetById[assetId]!;
+    spend(draft, price);
+    draft.works.assets[assetId] = { day: draft.clock.day, resting: false };
+    draft.stats['spent.works'] = (draft.stats['spent.works'] ?? 0) + price;
+    ctx.emit({ type: 'works/bought', assetId, price });
+  },
+  'works/rest': (draft, { assetId, resting }, ctx) => {
+    if (!hasAsset(ctx.before, assetId)) return ctx.reject('unknown-work');
+    draft.works.assets[assetId]!.resting = resting;
+    ctx.emit({ type: 'works/rested', assetId, resting });
+  },
+  'project/fund': (draft, { projectId, amount }, ctx) => {
+    const { data, before } = ctx;
+    const block = projectBlock(before, data, projectId);
+    if (block) return ctx.reject(block);
+    const project = data.projectById[projectId]!;
+    if (!Number.isInteger(amount) || amount <= 0 || amount > projectMoneyLeft(before, project))
+      return ctx.reject('invalid-amount');
+    if (before.player.money < amount) return ctx.reject('not-enough-money');
+    spend(draft, amount);
+    const record = (draft.works.projects[projectId] ??= { ...NEW_PROJECT, items: {} });
+    record.paid += amount;
+    draft.stats['spent.works'] = (draft.stats['spent.works'] ?? 0) + amount;
+    ctx.emit({
+      type: 'project/funded',
+      projectId,
+      amount,
+      started: tryStart(draft, project),
+    });
+  },
+  'project/deliver': (draft, { projectId, need, qty }, ctx) => {
+    const { data, before } = ctx;
+    const block = projectBlock(before, data, projectId);
+    if (block) return ctx.reject(block);
+    const project = data.projectById[projectId]!;
+    const def = project.needs[need];
+    if (!def || !Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
+    if (qty > deliverable(before, data, project, need)) return ctx.reject('not-enough-items');
+    takeForNeed(draft, data, def, qty);
+    const record = (draft.works.projects[projectId] ??= { ...NEW_PROJECT, items: {} });
+    record.items[need] = (record.items[need] ?? 0) + qty;
+    ctx.emit({
+      type: 'project/delivered',
+      projectId,
+      need,
+      qty,
+      started: tryStart(draft, project),
+    });
   },
   'debug/grant': (draft, { money, items }, ctx) => {
     const amount = money ?? 0;

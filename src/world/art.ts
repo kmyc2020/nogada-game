@@ -4,6 +4,7 @@
 import type { Place, RegionMap } from '../data';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
+import { drawGrand, type WorkLook } from './works';
 
 export const FONT = "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 
@@ -416,6 +417,8 @@ export interface PlaceLook {
   plots?: { total: number; crops: readonly PlotLook[] };
   /** 동료 마당 */
   yard?: { level: number; pets: readonly string[] };
+  /** 큰장 터 */
+  work?: WorkLook;
 }
 export interface PlotLook {
   emoji: string;
@@ -742,6 +745,9 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'farm':
       drawFarm(g, a, look, seasonId, now);
       break;
+    case 'lot':
+      drawGrand(g, place.art, look.work ?? 'none', now);
+      return;
     case 'yard':
       drawYard(g, a, look, seasonId, now);
       break;

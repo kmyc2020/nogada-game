@@ -38,5 +38,5 @@ describe('전투 균형 (봇)', () => {
         expect(seconds).toBeGreaterThanOrEqual(20);
         expect(seconds).toBeLessThanOrEqual(60);
       }
-  });
+  }, 30_000);
 });

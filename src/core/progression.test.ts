@@ -205,11 +205,12 @@ describe('승급 심사', () => {
     });
   });
 
-  it('G4 심사는 순자산·평판·판 제작품 수를 함께 본다', () => {
+  it('G4 심사는 번 돈·평판·판 제작품 수를 함께 본다', () => {
     const s = withMoney(100_000);
     s.player.gradeId = 'grade.g3';
+    s.stats['money.earned'] = 100_000;
     const lines = conditionProgress(s, data, data.gradeById['grade.g4']!.requires!);
-    expect(lines.map((l) => l.kind)).toEqual(['netWorth', 'reputation', 'record']);
+    expect(lines.map((l) => l.kind)).toEqual(['record', 'reputation', 'record']);
     expect(promotionBlock(s, data)).toBe('requirements-not-met');
     s.player.reputation = 20;
     s.stats['crafts.sold'] = 49;

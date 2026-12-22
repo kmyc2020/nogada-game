@@ -32,6 +32,9 @@ export const STAT = {
   travelFareMul: 'travel.fareMul',
   combatAttack: 'combat.attack',
   combatHp: 'combat.hp',
+  marketDepthMul: 'market.depthMul',
+  storageAgePace: 'storage.agePace',
+  farmAllSeason: 'farm.allSeason',
 } as const;
 
 /** 조건 DSL `record`가 읽는 누적 기록 ID(state.stats 키, M3-09). 데이터 검증이 이 목록 밖의 ID를 막는다 */
@@ -43,6 +46,8 @@ export const RECORD = {
   earned: 'money.earned',
   /** 지금 둔 일꾼 수. 쌓지 않고 상태에서 센다 — M5-06 */
   workers: 'workers.count',
+  /** 완공한 마을 사업 수. 쌓지 않고 상태에서 센다 — M6-02 */
+  projects: 'projects.done',
 } as const;
 
 export const RECORD_IDS: readonly string[] = Object.values(RECORD);

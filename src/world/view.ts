@@ -8,7 +8,9 @@ import { todos, type Todo } from '../core/todo';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Place } from '../data';
+import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
+import type { WorkLook } from './works';
 
 export interface PlaceState {
   /** 아직 못 쓰는 곳(들어가면 언제 열리는지 알려 준다) */
@@ -29,6 +31,8 @@ export interface WorldView {
   /** 일터 ID → 일하는 사람 수 */
   crews: Record<string, number>;
   shop: { spotId: string; goods: string[]; clerk: boolean } | null;
+  /** 설비·마을 사업이 보일 모습 */
+  works: Record<string, WorkLook>;
   /** 뒤를 따라오는 동료 그림(M5-05) */
   pet: string | null;
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
@@ -71,6 +75,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.shop.unlock;
     case 'workers':
       return data.workers.unlock;
+    case 'works':
+      return data.works.unlock;
     case 'board':
       return data.quests.unlock;
     case 'bank':
@@ -82,6 +88,17 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     default:
       return null;
   }
+}
+
+export function workLook(state: GameState, data: GameData, id: string): WorkLook {
+  const own = state.works.assets[id];
+  if (own) return own.resting ? 'rest' : 'done';
+  const project = data.projectById[id];
+  if (!project) return 'none';
+  const stage = projectStage(state, project);
+  if (stage === 'building') return 'building';
+  if (stage !== 'done') return 'none';
+  return project.lastDays !== undefined && projectActive(state, project) ? 'party' : 'done';
 }
 
 export function isPlaceLocked(state: GameState, data: GameData, place: Place): boolean {
@@ -150,6 +167,12 @@ export function worldView(state: GameState, data: GameData): WorldView {
           clerk: state.shop.clerk,
         }
       : null,
+    works: Object.fromEntries(
+      [...data.works.assets, ...data.works.projects].map((w) => [
+        w.id,
+        workLook(state, data, w.id),
+      ]),
+    ),
     pet: companion(state, data)?.emoji ?? null,
     yard: {
       level: state.pets.yard,

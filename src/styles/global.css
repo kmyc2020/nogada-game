@@ -1572,11 +1572,14 @@ a {
 }
 
 .ladder__step {
-  flex: 1 0 auto;
+  flex: 1 1 0;
   display: grid;
   justify-items: center;
-  min-width: 54px;
+  align-content: start;
+  min-width: 0;
   padding: 6px 2px;
+  text-align: center;
+  word-break: keep-all;
   border-radius: 10px;
   background: #ece0c2;
   color: var(--color-muted);
@@ -1989,6 +1992,26 @@ a {
   display: grid;
   flex: 1;
   font-size: 0.875rem;
+}
+
+/* 마을 사업·설비 그림 */
+.work-picture {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: 12px;
+}
+
+.need {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(60px, 1.2fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.9375rem;
+}
+
+.need > .button {
+  grid-column: 1 / -1;
 }
 
 .pet-pick {

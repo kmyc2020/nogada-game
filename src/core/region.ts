@@ -187,7 +187,7 @@ export function estimateSale(
       unknown += c.qty;
       continue;
     }
-    const depth = marketDepth(data, c.itemId, state.clock.day);
+    const depth = marketDepth(state, data, c.itemId);
     const q = pressure.get(c.itemId) ?? 0;
     pressure.set(c.itemId, q + c.qty);
     revenue +=

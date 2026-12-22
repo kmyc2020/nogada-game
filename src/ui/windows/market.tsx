@@ -14,6 +14,7 @@ import { isUnlocked } from '../../core/progression';
 import { isItemKnown } from '../../core/region';
 import { storageCapacity, storageFree, storageUsed } from '../../core/storage';
 import type { GameState, Lot } from '../../core/state';
+import { ageTomorrow } from '../../core/todo';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { ForecastLine, NewsList, SeasonLine, WeatherLine } from '../components/WorldNews';
@@ -115,7 +116,7 @@ function Sell({ state, data }: TabProps) {
           const spoiled = isSpoiled(data, l.itemId, l.age);
           const change = changeOf(cell(l)?.history ?? []);
           const unit = quoteSale(state, data, l.itemId, l.age, 1, undefined, l.quality).firstUnit;
-          const rots = !spoiled && isSpoiled(data, l.itemId, l.age + 1);
+          const rots = !spoiled && isSpoiled(data, l.itemId, ageTomorrow(state, data, l.age));
           return (
             <Tile
               key={lotKeyOf(l)}
@@ -330,7 +331,7 @@ function PriceBoard({ state, data }: TabProps) {
     )
     .map((item) => {
       const cell = marketCell(state, regionId, item.id)!;
-      const flooded = 1 - Math.exp(-cell.pressure / marketDepth(data, item.id, day));
+      const flooded = 1 - Math.exp(-cell.pressure / marketDepth(state, data, item.id));
       const seasonal = Math.round((seasonPriceMultiplier(data, day, item.id) - 1) * 100);
       return { item, history: cell.history, today: cell.history.at(-1) ?? 0, flooded, seasonal };
     });

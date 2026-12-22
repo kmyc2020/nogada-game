@@ -13,6 +13,8 @@ import { createRng } from './rng';
 import type { GameState, MarketCell } from './state';
 import type { SettleStep } from './time';
 import { isUnlocked } from './progression';
+import { STAT } from './statIds';
+import { worksStat } from './works';
 import { eventPriceMultiplier } from './world';
 
 // ── 신선도 ─────────────────────────────────────────────────
@@ -119,10 +121,13 @@ export function displayPrice(
 }
 
 /** 시장 깊이 D: 클수록 많이 팔아도 값이 덜 떨어진다 */
-export function marketDepth(data: GameData, itemId: string, day: number): number {
+/** 장터가 하루에 받아 주는 깊이. 장터 지붕(마을 사업)이 있으면 깊어진다 */
+export function marketDepth(state: GameState, data: GameData, itemId: string): number {
+  const { day } = state.clock;
   const category = categoryOf(data, itemId)?.depthMultiplier ?? 1;
   const marketDay = isMarketDay(data, day) ? data.market.marketDay.depthMultiplier : 1;
-  return data.market.baseDepth * category * marketDay;
+  const roof = worksStat(state, data, STAT.marketDepthMul);
+  return data.market.baseDepth * category * marketDay * roof;
 }
 
 // ── 판매 ───────────────────────────────────────────────────
@@ -161,7 +166,7 @@ export function quoteSale(
     referencePrice(state, data, regionId, itemId) *
     freshnessMultiplier(data, itemId, age) *
     qualityMultiplier(data, quality);
-  const depth = marketDepth(data, itemId, state.clock.day);
+  const depth = marketDepth(state, data, itemId);
   const pressure = marketCell(state, regionId, itemId)?.pressure ?? 0;
   const before = Math.exp(-pressure / depth);
   const after = Math.exp(-(pressure + qty) / depth);
@@ -212,7 +217,7 @@ export function quoteBuy(
   regionId: string = state.player.regionId,
 ): BuyQuote {
   const price = referencePrice(state, data, regionId, itemId) * (1 + data.market.buy.spread);
-  const depth = marketDepth(data, itemId, state.clock.day);
+  const depth = marketDepth(state, data, itemId);
   const pressure = marketCell(state, regionId, itemId)?.pressure ?? 0;
   const before = Math.exp(-pressure / depth);
   const after = Math.exp(-(pressure - qty) / depth);

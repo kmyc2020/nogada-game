@@ -122,5 +122,36 @@
         "add": 2
       }
     ]
+  },
+  {
+    "id": "grade.g6",
+    "order": 6,
+    "name": "장터 어른",
+    "requires": {
+      "all": [
+        {
+          "record": "money.earned",
+          "min": 650000
+        },
+        {
+          "boss": "trail.grotto"
+        },
+        {
+          "record": "projects.done",
+          "min": 3
+        }
+      ]
+    },
+    "fee": 30000,
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 2000000
+      },
+      {
+        "stat": "workers.max",
+        "add": 4
+      }
+    ]
   }
 ]

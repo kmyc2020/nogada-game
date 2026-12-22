@@ -4,7 +4,7 @@ import {
   careAverage,
   careToday,
   farmPlots,
-  isCropInSeason,
+  canGrow,
   qualityFor,
   ripeDay,
   sowCost,
@@ -57,8 +57,8 @@ export function FarmWindow({ state, data }: WindowProps) {
   const cared = careToday(state, data, day);
   const crops = data.farm.crops.filter((c) => !c.deprecated);
   const chosen =
-    crops.find((c) => c.id === cropId && isCropInSeason(data, c, day)) ??
-    crops.find((c) => isCropInSeason(data, c, day));
+    crops.find((c) => c.id === cropId && canGrow(state, data, c)) ??
+    crops.find((c) => canGrow(state, data, c));
   const n = Math.max(1, Math.min(plots, free));
   const cost = chosen ? sowCost(data, chosen, n) : 0;
   const itemOf = (id: string) => data.cropById[id]?.item ?? '';
@@ -196,7 +196,7 @@ export function FarmWindow({ state, data }: WindowProps) {
         <>
           <Tiles label={t.crop}>
             {crops.map((c) => {
-              const ok = isCropInSeason(data, c, day);
+              const ok = canGrow(state, data, c);
               const seasons = c.seasons
                 .map((id) => data.game.calendar.seasons.find((x) => x.id === id)?.name ?? id)
                 .join('·');

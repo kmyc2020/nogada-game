@@ -25,6 +25,7 @@ import {
   type Rect,
 } from './art';
 import type { WorldView } from './view';
+import { drawWork } from './works';
 import {
   buildWalkMap,
   findPath,
@@ -579,6 +580,15 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         },
       });
     }
+    for (const w of def.works) {
+      const look = view.works[w.id] ?? 'none';
+      if (!overlaps({ x: w.x - 130, y: w.y - 60, w: w.w + 260, h: w.h + 90 }, rect)) continue;
+      items.push({
+        // 부두는 바닥, 등불 줄은 하늘
+        y: w.kind === 'pier' ? -1e5 : w.kind === 'lanterns' ? 1e5 : w.y + w.h - 4,
+        draw: () => drawWork(g, w, look, now),
+      });
+    }
     for (const p of def.places) {
       if (!overlaps({ x: p.art.x - 50, y: p.art.y - 60, w: p.art.w + 100, h: p.art.h + 90 }, rect))
         continue;
@@ -596,6 +606,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
               lit,
               ...(p.art.kind === 'farm' && { plots: view.plots }),
               ...(p.art.kind === 'yard' && { yard: view.yard }),
+              ...(p.art.kind === 'lot' && { work: view.works[p.window.site ?? ''] ?? 'none' }),
               ...(mine && { mine, goods: view.shop!.goods }),
             },
             season,

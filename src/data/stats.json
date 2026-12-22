@@ -201,5 +201,24 @@
     "name": "체력",
     "default": 50,
     "note": "탐험 한 번 동안 이어진다"
+  },
+  {
+    "id": "market.depthMul",
+    "name": "장터가 받아 주는 양",
+    "default": 1,
+    "note": "장터 깊이 배율(마을 사업)"
+  },
+  {
+    "id": "storage.agePace",
+    "name": "신선도가 줄어드는 간격",
+    "default": 1,
+    "unit": "일",
+    "note": "이만큼 날이 지날 때마다 물건이 하루씩 나이를 먹는다"
+  },
+  {
+    "id": "farm.allSeason",
+    "name": "철 없이 심기",
+    "default": 0,
+    "note": "1이면 아무 철에나 심는다(온실)"
   }
 ]

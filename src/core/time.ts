@@ -7,7 +7,8 @@ import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
 import { isMarketDay, seasonOf } from './calendar';
 import { deriveRng, type Rng } from './rng';
-import { RECORD } from './statIds';
+import { RECORD, STAT } from './statIds';
+import { worksStat } from './works';
 import type { DayReport, GameState, Lot } from './state';
 
 // ── 활동 시간 ──────────────────────────────────────────────
@@ -74,12 +75,15 @@ function addLot(lots: Lot[], lot: Lot): void {
 export const freshnessStep: SettleStep = {
   order: 4,
   name: '신선도',
-  run(draft, { data, report }) {
+  run(draft, { data, day, report }) {
+    const pace = Math.max(1, Math.floor(worksStat(draft, data, STAT.storageAgePace)));
     const spoiled = new Map<string, number>();
     const ageAll = (lots: Lot[]): Lot[] => {
       for (const lot of lots) {
         const item = data.itemById[lot.itemId];
         if (!item || item.perish === undefined) continue;
+        // 얼음 창고가 있으면 며칠에 한 번만 나이를 먹는다
+        if (day % pace !== 0) continue;
         lot.age += 1;
         if (freshnessMultiplier(data, lot.itemId, lot.age) === 0) {
           spoiled.set(lot.itemId, (spoiled.get(lot.itemId) ?? 0) + lot.qty);
@@ -123,6 +127,7 @@ export function settleDay(
     loanOverdue: false,
     shop: null,
     workers: null,
+    works: null,
     money: 0,
     deposit: 0,
     next: { day: day + 1, seasonId: '', isMarketDay: false },

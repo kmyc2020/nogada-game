@@ -310,20 +310,19 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
         0.5,
       );
     case 'lootVsJob.median': {
-      // 탐험 한 시간의 전리품 값 ÷ 같은 숙련이 그 등급에서 가장 잘 버는 노가다 한 시간
-      const best = Math.max(
-        ...result.hourly
-          .filter((h) => h.profile === t.profile && h.gradeId === (t.grade ?? g2))
-          .map((h) => h.valuePerHour),
-      );
-      return (
-        quantile(
-          runs
-            .filter((r) => r.adventure.hours > 0)
-            .map((r) => r.adventure.lootValue / r.adventure.hours),
-          0.5,
-        ) / best
-      );
+      // 탐험 한 시간의 전리품 값 ÷ 같은 실행에서 (그때 가진 도구로) 가장 잘 번 노가다 한 시간
+      const jobs = [data.jobs.fishing, data.jobs.mining];
+      const ratios = runs
+        .filter((r) => r.adventure.hours > 0)
+        .map((r) => {
+          const best = Math.max(
+            ...jobs.map(
+              (j) => (r.roundValue[j.id] ?? 0) / Math.max(1, (r.rounds[j.id] ?? 0) * j.round.hours),
+            ),
+          );
+          return r.adventure.lootValue / r.adventure.hours / Math.max(1, best);
+        });
+      return quantile(ratios, 0.5);
     }
     case 'bossTries.median':
       // 우두머리를 처음 이기기까지 도전한 횟수(탐험지를 섞어서)

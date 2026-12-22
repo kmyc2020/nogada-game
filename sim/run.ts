@@ -37,6 +37,8 @@ import { expectedSlotSales, isShopUnlocked, shopReferenceUnit } from '../src/cor
 import { playFarmcare } from './farmcareBot';
 import { cargoCapacity, planTrip, type CargoLot } from '../src/core/region';
 import { crewAt, isWorkersUnlocked, maxWorkers } from '../src/core/workers';
+import { boostedSite } from '../src/core/works';
+import { createBuilder, newWorksRecord, type WorksRecord } from './worksBot';
 import { createAdventurer, newAdventureRecord, type AdventureRecord } from './adventure';
 import { hireGain, planLeg } from './tradeBot';
 import {
@@ -153,6 +155,7 @@ export interface RunRecord {
   workerValue: number;
   /** 탐험(M5-08): 쓴 돈, 전리품, 우두머리 도전 횟수 */
   adventure: AdventureRecord;
+  works: WorksRecord;
   /** 등급에 오른 때까지 번 돈(그 뒤 소득의 비중을 잴 때 뺀다) */
   incomeAtGrade: Record<string, number>;
   /** 빠른 작업 판 수(무작위형) */
@@ -245,6 +248,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     workerCost: 0,
     workerValue: 0,
     adventure: newAdventureRecord(),
+    works: newWorksRecord(),
     incomeAtGrade: { [state.player.gradeId]: 0 },
     quickRounds: 0,
     questsDone: 0,
@@ -315,7 +319,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (bot === 'labor') return data.itemById[itemId]?.basePrice ?? 0;
     const region = state.player.regionId;
     const pressure = marketCell(state, region, itemId)?.pressure ?? 0;
-    const depth = marketDepth(data, itemId, state.clock.day);
+    const depth = marketDepth(state, data, itemId);
     return (
       referencePrice(state, data, region, itemId) *
       Math.exp(-(pressure + heldQty(itemId) + extra / 2) / depth) *
@@ -480,7 +484,17 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     return true;
   };
 
+  const builder = createBuilder({
+    data,
+    get: () => state,
+    act,
+    rec: rec.works,
+    enabled: invests,
+    craft: (id) => playCraft(id),
+    canCraft: (id) => craftBlock(state, data, id) === null,
+  });
   const adventurer = createAdventurer({
+    loot: () => builder.loot(),
     data,
     get: () => state,
     act,
@@ -522,7 +536,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const keep = Math.min(lot.qty, reserve[lot.itemId] ?? 0);
       if (keep > 0) reserve[lot.itemId]! -= keep;
       // 탐험 준비물과 장비 재료는 넘치는 몫만 판다
-      const spare = heldQty(lot.itemId) - adventurer.keeps(lot.itemId);
+      const spare =
+        heldQty(lot.itemId) - Math.max(adventurer.keeps(lot.itemId), builder.keeps(lot.itemId));
       const qty = Math.min(lot.qty - keep, spare);
       if (qty <= 0) continue;
       if (item.perish !== undefined) {
@@ -530,7 +545,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         continue;
       }
       const pressure = marketCell(state, state.player.regionId, lot.itemId)?.pressure ?? 0;
-      const depth = marketDepth(data, lot.itemId, state.clock.day);
+      const depth = marketDepth(state, data, lot.itemId);
       // 한계 단가 비율 exp(−(Q+q−1)/D) ≥ holdRatio 인 최대 q
       const q = Math.floor(-depth * Math.log(holdRatio) - pressure + 1);
       sell(lot.itemId, lot.age, Math.min(qty, Math.max(0, q)), lot.quality);
@@ -669,7 +684,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
   /** 창고가 70% 넘게 차 있으면 다음 창고 도구를 산다 */
   const tryBuyStorage = () => {
-    if (storageUsed(state, data) < storageCapacity(state, data) * 0.7) return;
+    // 저녁에 팔고 나면 비어 보여도, 일꾼이 창고가 차서 멈췄으면 모자란 것이다
+    const jammed = state.lastReport?.workers?.sites.some((s) => s.stopped === 'storage') ?? false;
+    if (!jammed && storageUsed(state, data) < storageCapacity(state, data) * 0.7) return;
     // 창고 용량을 늘리는 도구 중 아직 없는 가장 싼 것
     const next = data.tools
       .filter(
@@ -994,6 +1011,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
     return best;
   };
+  /** 집으로 실어 갈 수 있는 부피(집 창고에 남은 자리까지) */
+  const homeRoom = () =>
+    Math.max(0, Math.floor(Math.min(cargoCapacity(state, data), storageFree(state, data, home))));
   /** 짐을 사서 싣고 떠난다. 떠나지 못하면 false */
   const go = (to: string, keep: ReadonlySet<string>, extra: readonly CargoLot[] = []): boolean => {
     const from = state.player.regionId;
@@ -1055,7 +1075,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         (c) => c.itemId === lot.itemId && c.age === lot.age && c.quality === lot.quality,
       );
       const before = rec.incomeMarket;
-      sell(lot.itemId, lot.age, lot.qty - (take?.qty ?? 0), lot.quality);
+      const keep = Math.max(take?.qty ?? 0, builder.keeps(lot.itemId));
+      sell(lot.itemId, lot.age, lot.qty - keep, lot.quality);
       rec.incomeAway += rec.incomeMarket - before;
     }
   };
@@ -1063,17 +1084,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!invests || state.player.regionId !== home) return;
     const trip = bestTrip();
     if (!trip || hoursLeft(state, data) < trip.hours) return;
-    const quest = adventurer.wantsAway(trip.to);
+    const quest = adventurer.wantsAway(trip.to) || builder.wantsAway(trip.to);
     const perHour = Math.max(0, ...sites().map(siteValuePerHour).filter(Number.isFinite));
     if (!quest && trip.profit <= perHour * trip.hours) return;
     const loot = adventurer.lootCargo(Math.floor(cargoCapacity(state, data) / 3));
     if (!go(trip.to, tradeKeep(), loot)) return;
     hireAt();
+    builder.gather();
     sellSurplusAway(trip.to);
     adventurer.smith();
     adventurer.explore(trip.hours / 2);
     // 지면 그날이 끝나 그곳에서 자고 이튿날 돌아온다
-    if (!go(home, new Set())) return;
+    if (!go(home, new Set(), builder.cargo(homeRoom()))) return;
     rec.trips += 1;
   };
   /** 운송 수단: 왕복 이익이 느는 몫과 줄어드는 시간의 값으로 회수 기간을 본다(이틀에 한 번 다닌다고 본다) */
@@ -1110,7 +1132,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       for (const site of data.workers.sites) {
         if (site.deprecated || site.region !== state.player.regionId) continue;
         if (site.unlock && !isUnlocked(state, data, site.unlock)) continue;
-        const gain = hireGain(data, site, crewAt(state, site.id).length, state.clock.day, home);
+        const gain = hireGain(
+          data,
+          boostedSite(state, data, site),
+          crewAt(state, site.id).length,
+          state.clock.day,
+          home,
+        );
         const payback = gain > 0 ? site.hireFee / gain : Infinity;
         if (payback <= HIRE_PAYBACK_DAYS * paybackMul && (!best || payback < best.payback))
           best = { id: site.id, fee: site.hireFee, payback };
@@ -1442,7 +1470,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (bot === 'random') {
       randomDay();
     } else {
-      if (invests && state.player.regionId !== home) go(home, new Set());
+      if (invests && state.player.regionId !== home) go(home, new Set(), builder.cargo(homeRoom()));
       acceptQuests();
       if (invests) tendFarm();
       let craftedToday = 0;
@@ -1478,6 +1506,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         tryPromote();
       } else {
         deliverQuests();
+        builder.evening();
         if (bot === 'trader') sellHeld();
         tendShop();
         sellBalanced();
@@ -1514,6 +1543,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
           for (const m of line.made)
             rec.workerValue += m.qty * (data.itemById[m.itemId]?.basePrice ?? 0);
       }
+      rec.works.dividend += slept.report.works?.dividend ?? 0;
+      rec.works.upkeep += slept.report.works?.upkeep ?? 0;
       const shop = slept.report.shop;
       if (shop) {
         rec.shopDays += 1;

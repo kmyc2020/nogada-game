@@ -13,6 +13,7 @@ import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
 import { STAT } from './statIds';
 import type { SettleStep } from './time';
+import { worksStat } from './works';
 
 export function isFarmUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.farm.unlock);
@@ -31,6 +32,13 @@ export function freePlots(state: GameState, data: GameData): number {
 export function isCropInSeason(data: GameData, crop: CropDef, day: number): boolean {
   return crop.seasons.includes(seasonOf(data, day).id);
 }
+
+/** 오늘 심을 수 있는지: 제철이거나 온실이 있다(M6-01) */
+export const canGrow = (state: GameState, data: GameData, crop: CropDef): boolean =>
+  isCropInSeason(data, crop, state.clock.day) || hasGreenhouse(state, data);
+
+export const hasGreenhouse = (state: GameState, data: GameData) =>
+  worksStat(state, data, STAT.farmAllSeason) >= 1;
 
 /** 칸 수만큼 심는 값: 씨앗값 + 밭세(자라는 날 수만큼) */
 export function sowCost(data: GameData, crop: CropDef, plots: number): number {

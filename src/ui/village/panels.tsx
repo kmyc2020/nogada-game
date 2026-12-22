@@ -5,10 +5,12 @@ import { termTotal } from '../../core/bank';
 import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
+import { assetBookValue } from '../../core/works';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround, drawPlace, drawProp } from '../../world/art';
 import { worldView } from '../../world/view';
+import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
 import { ForecastLine, SeasonLine, WeatherLine } from '../components/WorldNews';
 import { formatMoney } from '../format';
@@ -143,6 +145,7 @@ function MiniMap(p: {
     g.setTransform(s, 0, 0, s, 0, 0);
     drawGround(g, map, view.seasonId, { x: 0, y: 0, w: map.width, h: map.height }, 0);
     for (const prop of map.props) drawProp(g, prop, view.seasonId, 0, 0);
+    for (const w of map.works) drawWork(g, w, view.works[w.id] ?? 'none', 0);
     for (const place of map.places)
       drawPlace(
         g,
@@ -151,6 +154,9 @@ function MiniMap(p: {
           locked: view.places[place.id]?.locked ?? false,
           lit: false,
           ...(place.art.kind === 'farm' && { plots: view.plots }),
+          ...(place.art.kind === 'lot' && {
+            work: view.works[place.window.site ?? ''] ?? 'none',
+          }),
         },
         view.seasonId,
         0,
@@ -219,6 +225,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
     { emoji: '📜', name: t.terms, value: termTotal(state), testId: 'assets-terms' },
     { emoji: '📦', name: t.inventory, value: inventoryValue(state, data) },
     { emoji: '🔨', name: t.tools, value: toolBookValue(state, data) },
+    { emoji: '🚢', name: t.works, value: assetBookValue(state, data) },
     { emoji: '📝', name: t.loan, value: -loan, testId: 'assets-loan' },
   ].filter((x, i) => i < 2 || x.value !== 0);
   const biggest = Math.max(1, ...parts.map((x) => Math.abs(x.value)));

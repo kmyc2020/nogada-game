@@ -81,6 +81,8 @@ export interface AdventureHost {
   profileId: string;
   seed: string;
   always: boolean;
+  /** 마을 사업에 필요한 전리품이 있으면 그것이 나는 곳에 다닌다 */
+  loot?: () => readonly string[];
   /** 이 봇이 탐험을 하는가 */
   enabled: boolean;
   /** 판의 실제 시간을 더한다 */
@@ -98,12 +100,13 @@ export function createAdventurer(host: AdventureHost) {
   let purse = 0;
   let lastTripDay = -99;
   /** 탐험지 → 진 날과 그때 장비 값(더 좋아지면 바로 다시 간다) */
-  const lost = new Map<string, { day: number; power: number }>();
+  const lost = new Map<string, { day: number; power: number; times: number }>();
 
   /** 다음 등급이 요구하는데 아직 못 이긴 우두머리 */
   const needed = () =>
     bossesIn(nextGrade(get(), data)?.requires).filter((id) => trailRecord(get(), id).wins === 0);
-  const active = () => host.enabled && (host.always || needed().length > 0);
+  const active = () =>
+    host.enabled && (host.always || needed().length > 0 || (host.loot?.() ?? []).length > 0);
 
   const money = () => get().player.money + get().bank.deposit;
   /** 쓴 돈을 주머니에서 뺀다 */
@@ -249,11 +252,23 @@ export function createAdventurer(host: AdventureHost) {
     for (const s of fresh) {
       if (!host.always && !need.includes(s.id)) continue;
       const l = lost.get(s.id);
-      if (!l || day - l.day > REST_DAYS || power() > l.power) return s;
+      // 같은 장비로 세 번 졌으면 더 벼린 뒤에(또는 열흘 뒤에) 다시 간다
+      const rest = (l?.times ?? 0) >= 3 ? 10 : REST_DAYS;
+      if (!l || day - l.day > rest || power() > l.power) return s;
+    }
+    const want = host.loot?.() ?? [];
+    if (want.length > 0 && purse >= 300) {
+      const site = sites.find(
+        (s) =>
+          trailRecord(get(), s.id).wins > 0 &&
+          want.some((id) => JSON.stringify(s).includes(`"${id}"`)),
+      );
+      if (site) return site;
     }
     if (day - lastTripDay < 2 || sites.length === 0 || purse < 300) return null;
     // 다른 봇은 강화 재료가 나는 뒷산만 가끔 다닌다
-    return sites[host.always ? day % sites.length : 0]!;
+    const stuck = need.some((id) => (lost.get(id)?.times ?? 0) >= 2);
+    return sites[host.always || stuck ? day % sites.length : 0]!;
   };
 
   const trip = (site: ExploreSite): boolean => {
@@ -310,7 +325,15 @@ export function createAdventurer(host: AdventureHost) {
     // 싸운 시간에 걷고 줍는 시간을 더한다
     host.addSeconds(ms / 1000 + 12 * result.path.length + 20);
     if (record.wins === 0 && fought) rec.tries[site.id] = (rec.tries[site.id] ?? 0) + 1;
-    if (result.outcome === 'lost') lost.set(site.id, { day: get().clock.day, power: power() });
+    if (result.outcome === 'lost') {
+      const before = lost.get(site.id);
+      const now = power();
+      lost.set(site.id, {
+        day: get().clock.day,
+        power: now,
+        times: before && before.power >= now ? before.times + 1 : 1,
+      });
+    }
     if (result.outcome === 'won' && record.wins === 0) {
       rec.wonDay[site.id] = get().clock.day;
       rec.wonTier[site.id] = worn('slot.weapon')?.tier ?? 0;

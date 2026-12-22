@@ -224,7 +224,7 @@ export function makeHagglePlan(
     });
     markets[lot.itemId] ??= {
       pressure: marketCell(state, region, lot.itemId)?.pressure ?? 0,
-      depth: marketDepth(data, lot.itemId, day),
+      depth: marketDepth(state, data, lot.itemId),
     };
   }
 

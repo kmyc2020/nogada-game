@@ -52,7 +52,6 @@ export function planLeg(
   },
 ): LegPlan {
   const { from, to, capacity, farePerVolume, keep } = opts;
-  const day = state.clock.day;
   const fee = 1 - data.market.fee;
   const plan: LegPlan = { own: [], buy: new Map(), buyCost: 0, volume: 0, profit: 0 };
   // 살 수 있는지는 출발지에 있을 때의 규칙(특산물)으로 본다
@@ -83,7 +82,7 @@ export function planLeg(
     options.push({
       itemId,
       volume: item.volume,
-      depth: marketDepth(data, itemId, day),
+      depth: marketDepth(state, data, itemId),
       lot,
       here: priceSeen(state, data, from, itemId) * quality * fresh,
       there: priceSeen(state, data, to, itemId) * quality * fresh * fee,

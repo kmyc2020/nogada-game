@@ -2,6 +2,7 @@
 import type { GameData } from '../data';
 import { freshnessMultiplier, qualityMultiplier, referencePrice } from './market';
 import type { GameState, Lot } from './state';
+import { assetBookValue } from './works';
 
 /** 재고 평가액(냥, 내림): 물건이 있는 지역의 시세 × 신선도 × 품질 × 평가 비율. 모든 지역 창고의 합 */
 export function inventoryValue(state: GameState, data: GameData): number {
@@ -40,7 +41,7 @@ export function toolBookValue(state: GameState, data: GameData): number {
   return Math.floor(total);
 }
 
-/** 순자산 = 현금 + 예금(자유·정기 원금) + 재고 평가액 + 도구 장부가 − 대출(원금 + 쌓인 이자, M3-08) */
+/** 순자산 = 현금 + 예금(자유·정기 원금) + 재고 평가액 + 도구·설비 장부가 − 대출(원금 + 쌓인 이자, M3-08) */
 export function netWorth(state: GameState, data: GameData): number {
   const loan = state.bank.loan;
   return (
@@ -48,7 +49,8 @@ export function netWorth(state: GameState, data: GameData): number {
     state.bank.deposit +
     state.bank.terms.reduce((n, t) => n + t.amount, 0) +
     inventoryValue(state, data) +
-    toolBookValue(state, data) -
+    toolBookValue(state, data) +
+    assetBookValue(state, data) -
     (loan ? loan.principal + loan.interest : 0)
   );
 }
