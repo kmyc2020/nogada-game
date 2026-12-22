@@ -1,6 +1,6 @@
 /** 산길 앞(M5-04): 준비물을 챙겨 탐험을 떠난다. 옆 탭에서는 싸움 연습을 할 수 있다 */
 import { useState } from 'preact/hooks';
-import { foodHeal, foodStock, trailRecord, tripsToRare } from '../../core/explore';
+import { bossTired, foodHeal, foodStock, trailRecord, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
 import { friends, petFoods, petLevel, petRecord, petToMeet } from '../../core/pets';
 import { isUnlocked, statValue } from '../../core/progression';
@@ -102,6 +102,7 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
   const armor = data.toolById[state.tools.equipped['slot.armor'] ?? ''];
   const boss = data.combat.enemies.find((e) => e.id === site.boss.foe)!;
   const rare = data.itemById[site.rare]!;
+  const tired = bossTired(state, data, site.id);
   const noTime = hoursLeft(state, data) < config.round.hours;
   const packed = (id: string) => now.foods.filter((f) => f === id).length;
   const add = (id: string) => setPack({ ...now, foods: [...now.foods, id] });
@@ -120,6 +121,11 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           <small>{record.wins > 0 ? tr.beaten(record.wins) : boss.name}</small>
         </span>
       </div>
+      {tired > 0 && (
+        <p class="trail-tired" data-testid="trail-tired">
+          {tr.tired(boss.name, tired)}
+        </p>
+      )}
       <div class="chips chips--center">
         <Chip testId="trail-weapon">
           {weapon

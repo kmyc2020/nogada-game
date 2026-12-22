@@ -1837,6 +1837,16 @@ a {
   background: #fff6e1;
 }
 
+.trail-tired {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #e3f1ea;
+  color: #1f5a45;
+  font-weight: 700;
+  text-align: center;
+}
+
 .trail-road__boss {
   display: grid;
   justify-items: center;

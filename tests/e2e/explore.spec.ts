@@ -133,6 +133,28 @@ test('우두머리를 이기면 길이 뚫리고, 지면 그날이 끝나지만 
   await backToVillage(page);
 });
 
+test('우두머리에게 지면 다음번에는 지쳐 있다고 알려 준다', async ({ page }) => {
+  await ready(page);
+  await expect(page.getByTestId('trail-tired')).toHaveCount(0);
+  await page.getByTestId('trail-start').click();
+  await waitForMinigame(page, 'job.explore');
+  await page.evaluate(() => {
+    const { plan } = window.__nogadaTest!.minigame.plan() as unknown as ExploreSetup;
+    window.__nogadaTest!.minigame.finish({
+      start: 0,
+      path: plan.stages.map(() => 0),
+      done: plan.stages.map(([p]) => (p!.kind === 'fight' ? [0] : [])),
+      used: [],
+      gifts: [],
+      outcome: 'lost',
+    });
+  });
+  await expect(page.getByTestId('round-summary')).toContainText('우두머리도 지쳤습니다');
+  await page.getByTestId('round-close').click();
+  expect((await gameState(page)).explore['trail.backhill']).toMatchObject({ tired: 1, wins: 0 });
+  await expect(page.getByTestId('trail-tired')).toContainText('6% 약합니다');
+});
+
 test('판 도중 새로고침해도 같은 산길을 이어 할 수 있다', async ({ page }) => {
   await ready(page);
   await page.getByTestId('trail-start').click();

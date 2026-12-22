@@ -110,6 +110,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     works: { assets: {}, projects: {} },
     lastReport: s.lastReport ? { ...(s.lastReport as object), works: null } : null,
   }),
+  // v12 → v13 (M6-07): 질수록 우두머리가 지친다. 지난 저장은 지치지 않은 상태에서 시작한다
+  12: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 13 },
+    explore: Object.fromEntries(
+      Object.entries((s.explore ?? {}) as Record<string, object>).map(([id, r]) => [
+        id,
+        { ...r, tired: 0 },
+      ]),
+    ),
+  }),
 };
 
 export class MigrationError extends Error {

@@ -139,6 +139,8 @@ export const villageText = {
     again: '다시 챙기기',
     rareIn: (n: number) => (n <= 1 ? '이번에 꼭 나와요' : `늦어도 ${n}번 안에`),
     beaten: (n: number) => `${n}번 이김`,
+    tired: (name: string, share: number) =>
+      `💦 ${name}도 지쳤어요! 이번에는 ${Math.round(share * 100)}% 약합니다`,
     reward: (name: string) => `${name}를 처음 쫓아내면 마을에 좋은 일이 생깁니다.`,
     pet: '함께 갈 동료',
     noPet: '혼자',

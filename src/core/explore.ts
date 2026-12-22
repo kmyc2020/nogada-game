@@ -15,9 +15,11 @@ export interface TrailRecord {
   dry: number;
   /** 우두머리를 쫓아낸 횟수 */
   wins: number;
+  /** 우두머리에게 진 횟수(이기면 0). 질수록 우두머리도 지쳐서 다음번이 쉬워진다(M6-07) */
+  tired: number;
 }
 
-export const NEW_TRAIL: TrailRecord = { trips: 0, best: 0, dry: 0, wins: 0 };
+export const NEW_TRAIL: TrailRecord = { trips: 0, best: 0, dry: 0, wins: 0, tired: 0 };
 
 export const trailRecord = (state: GameState, siteId: string): TrailRecord =>
   state.explore[siteId] ?? NEW_TRAIL;
@@ -58,6 +60,12 @@ export function foodStock(state: GameState, data: GameData): FoodStock[] {
 export const tripsToRare = (state: GameState, data: GameData, site: ExploreSite) =>
   Math.max(1, data.jobs.explore.params.rareBy - trailRecord(state, site.id).dry);
 
+/** 우두머리가 지친 정도(0 = 멀쩡함). 체력과 피해가 이 비율만큼 준다 */
+export const bossTired = (state: GameState, data: GameData, siteId: string): number => {
+  const { tireStep, tireMax } = data.jobs.explore.params;
+  return Math.min(tireMax, trailRecord(state, siteId).tired * tireStep);
+};
+
 export interface TripOutcome {
   siteId: string;
   /** 지나온 갈림길 수(처음부터 센 것) */
@@ -66,6 +74,8 @@ export interface TripOutcome {
   atLast: boolean;
   rare: boolean;
   won: boolean;
+  /** 우두머리와 싸워서 졌는지 */
+  bossLost: boolean;
 }
 
 export function applyTrip(draft: GameState, trip: TripOutcome): void {
@@ -75,5 +85,6 @@ export function applyTrip(draft: GameState, trip: TripOutcome): void {
     best: Math.max(old.best, trip.reached),
     dry: trip.rare ? 0 : old.dry + (trip.atLast ? 1 : 0),
     wins: old.wins + (trip.won ? 1 : 0),
+    tired: trip.won ? 0 : old.tired + (trip.bossLost ? 1 : 0),
   };
 }

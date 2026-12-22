@@ -1034,6 +1034,7 @@ export const text = {
       reachedValue: (n: number) => `${n}곳`,
       rare: (name: string) => `희귀 재료를 찾았습니다: ${name}!`,
       lostTip: '대장간에서 장비를 두드리거나, 먹을 것을 더 챙겨 가 보세요.',
+      bossTip: '우두머리도 지쳤습니다. 다음번에는 조금 더 약해져 있을 거예요!',
     },
   },
 

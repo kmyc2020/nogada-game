@@ -1410,6 +1410,9 @@ export const exploreSchema = z.strictObject({
     /** 마지막 갈림길에 희귀 재료가 있을 확률과, 늦어도 몇 번째에는 반드시 있는지 */
     rareChance: ratio,
     rareBy: z.number().int().positive(),
+    /** 우두머리에게 질 때마다 다음 우두머리의 체력·피해가 주는 비율과 그 한도(이기면 처음으로) */
+    tireStep: ratio,
+    tireMax: ratio,
   }),
   /** 탐험에서 먹을 수 있는 것과 차는 체력 */
   foods: z.array(z.strictObject({ item: contentId, heal: z.number().int().positive() })).min(1),

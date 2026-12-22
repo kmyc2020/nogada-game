@@ -150,7 +150,7 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
   }),
   explore: z.record(
     z.string(),
-    z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg }),
+    z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg, tired: nonNeg }),
   ),
   pets: z.strictObject({
     friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),

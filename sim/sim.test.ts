@@ -176,7 +176,7 @@ describe('실행기', () => {
         s.player.gradeId = 'grade.g6';
         s.player.money = 300_000;
         for (const site of data.jobs.explore.sites)
-          s.explore[site.id] = { trips: 1, best: site.stages.length, dry: 0, wins: 1 };
+          s.explore[site.id] = { trips: 1, best: site.stages.length, dry: 0, wins: 1, tired: 0 };
       },
     });
     expect(late.endingDay).toBeLessThanOrEqual(30);

@@ -82,7 +82,7 @@ describe('만남', () => {
       s.player.gradeId = 'grade.g5';
       s.stats['money.earned'] = 10_000_000;
       for (const id of ['trail.backhill', 'trail.grotto'])
-        s.explore[id] = { trips: 9, best: 5, dry: 0, wins: 3 };
+        s.explore[id] = { trips: 9, best: 5, dry: 0, wins: 3, tired: 0 };
       stock(s, liked(p), 9);
       for (let n = 1; n <= p.meet.gifts; n++) {
         const before = itemCount(s, liked(p));

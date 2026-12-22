@@ -4,7 +4,7 @@
  */
 import type { Action } from '../src/core/actions';
 import type { GameEvent } from '../src/core/events';
-import { trailRecord } from '../src/core/explore';
+import { bossTired, trailRecord } from '../src/core/explore';
 import {
   gearPlus,
   hasIngredients,
@@ -278,8 +278,9 @@ export function createAdventurer(host: AdventureHost) {
     for (const s of fresh) {
       if (!host.always && !need.includes(s.id)) continue;
       const l = lost.get(s.id);
-      // 같은 장비로 세 번 졌으면 더 벼린 뒤에(또는 열흘 뒤에) 다시 간다
-      const rest = (l?.times ?? 0) >= 3 ? 10 : REST_DAYS;
+      // 우두머리가 더 지칠 수 있으면 곧 다시 간다. 다 지쳤는데도 세 번 졌으면 더 벼린 뒤에(또는 열흘 뒤에)
+      const spent = bossTired(get(), data, s.id) >= job.params.tireMax;
+      const rest = spent && (l?.times ?? 0) >= 3 ? 10 : REST_DAYS;
       if (!l || day - l.day > rest || power() > l.power) return s;
     }
     // 졌으면 모자란 장비 재료가 나는 곳부터 다닌다

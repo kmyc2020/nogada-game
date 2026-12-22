@@ -160,7 +160,7 @@ export interface RunRecord {
   /** 큰장이 완공된 날(M6-07)과 그때까지의 실제 플레이 시간(초) */
   endingDay?: number;
   endingSeconds?: number;
-  /** 날마다 노가다(낚시·광맥·짐)로 직접 거둔 것의 기준가 */
+  /** 날마다 제 손으로 번 것의 기준가(PLAN §5.5 노동 소득): 노가다 산출물·품삯, 거둔 작물, 직접 만든 제품, 전리품 */
   laborByDay: number[];
   /** 등급에 오른 때까지 번 돈(그 뒤 소득의 비중을 잴 때 뺀다) */
   incomeAtGrade: Record<string, number>;
@@ -599,7 +599,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const done = act({ type: 'farm/harvest' }).find((e) => e.type === 'farm/harvested');
       if (done?.type === 'farm/harvested') {
         rec.farmHarvests += done.plots;
-        for (const item of done.items) noteGot(item.itemId, item.qty);
+        for (const item of done.items) {
+          noteGot(item.itemId, item.qty);
+          labor += item.qty * (data.itemById[item.itemId]?.basePrice ?? 0);
+        }
       }
     }
     sowFarm();
@@ -853,8 +856,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     rec.craftRounds += 1;
     rec.rounds[config.id] = (rec.rounds[config.id] ?? 0) + 1;
     rec.realSeconds += profile.secondsPerRound[config.id] ?? 60;
-    for (const item of done.items)
-      rec.craftValue += item.qty * (data.itemById[item.itemId]?.basePrice ?? 0) * mul;
+    const made = done.items.reduce(
+      (n, i) => n + i.qty * (data.itemById[i.itemId]?.basePrice ?? 0) * mul,
+      0,
+    );
+    rec.craftValue += made;
+    labor += made;
     return true;
   };
   const basePrice = (id: string) => data.itemById[id]?.basePrice ?? 0;
@@ -1753,7 +1760,7 @@ export function rodPaybacks(data: GameData, profile: Profile) {
     state.player.gradeId = late ? last : String((tool.unlock as { grade: string }).grade);
     if (late) {
       for (const site of data.jobs.explore.sites)
-        state.explore[site.id] = { trips: 1, best: 1, dry: 0, wins: 1 };
+        state.explore[site.id] = { trips: 1, best: 1, dry: 0, wins: 1, tired: 0 };
       for (const p of data.works.projects)
         state.works.projects[p.id] = { paid: p.money, items: {}, startedDay: 1 - p.days };
     }

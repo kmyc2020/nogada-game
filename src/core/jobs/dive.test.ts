@@ -26,7 +26,7 @@ const fresh = (seed = 'dive', tool?: string): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
   s.player.gradeId = 'grade.g5';
   s.player.regionId = 'region.meonmul';
-  s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1 };
+  s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
   if (tool) {
     s.tools.owned.push(tool);
     s.tools.equipped['slot.dive'] = tool;

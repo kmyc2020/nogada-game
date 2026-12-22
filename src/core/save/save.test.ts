@@ -316,6 +316,16 @@ describe('마이그레이션', () => {
     expect(state.works).toEqual({ assets: {}, projects: {} });
   });
 
+  it('v12 저장은 탐험 기록에 지치지 않은 우두머리로 이어진다', () => {
+    const v12 = structuredClone(fixtureOf(12).raw);
+    (v12.state as { explore: unknown }).explore = {
+      'trail.backhill': { trips: 4, best: 4, dry: 1, wins: 0 },
+    };
+    const up = migrateState(v12.state, 12) as GameState;
+    expect(up.explore['trail.backhill']).toEqual({ trips: 4, best: 4, dry: 1, wins: 0, tired: 0 });
+    expect(up.meta.saveVersion).toBe(SAVE_VERSION);
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);

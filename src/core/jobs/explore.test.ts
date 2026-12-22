@@ -1,7 +1,7 @@
 /** M5-04: 탐험 — 판 계획, 성과 검증과 보상, 희귀 재료 보장, 지면 하루가 가지만 잃지 않음, 우두머리 효과 */
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../../data';
-import { trailRecord, tripsToRare } from '../explore';
+import { bossTired, trailRecord, tripsToRare } from '../explore';
 import { isUnlocked, promotionBlock, statValue } from '../progression';
 import { reduce } from '../reducer';
 import { hoursLeft, itemCount } from '../selectors';
@@ -90,7 +90,7 @@ describe('성과와 보상', () => {
     const r = finish(state, result);
     for (const [id, qty] of want) expect(itemCount(r.state, id)).toBe(qty);
     expect(hoursLeft(r.state, data)).toBe(before - job.round.hours);
-    expect(trailRecord(r.state, site.id)).toEqual({ trips: 1, best: 2, dry: 0, wins: 0 });
+    expect(trailRecord(r.state, site.id)).toEqual({ trips: 1, best: 2, dry: 0, wins: 0, tired: 0 });
     // 다음에는 지름길로 갈 수 있다
     const next = started(r.state);
     expect(next.plan.best).toBe(2);
@@ -154,7 +154,7 @@ describe('성과와 보상', () => {
       days: 0,
     }));
     expect(promotionBlock(s, data)).toBe('requirements-not-met');
-    s.explore['trail.foggy'] = { trips: 1, best: 4, dry: 0, wins: 1 };
+    s.explore['trail.foggy'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
     expect(promotionBlock(s, data)).toBeNull();
     s.player.gradeId = 'grade.g5';
     expect(isUnlocked(s, data, grotto.unlock)).toBe(true);
@@ -166,12 +166,50 @@ describe('성과와 보상', () => {
     const { rareBy } = job.params;
     for (let n = 0; n < 30; n++) {
       const s = fresh(`rare${n}`);
-      s.explore[site.id] = { trips: 5, best: 3, dry: rareBy - 1, wins: 0 };
+      s.explore[site.id] = { trips: 5, best: 3, dry: rareBy - 1, wins: 0, tired: 0 };
       expect(tripsToRare(s, data, site)).toBe(1);
       const plan = makeExplorePlan(s, data, site.id, 1, 8)!;
       const last = plan.stages.at(-2)!.filter((p) => p.kind !== 'rest' && p.kind !== 'meet');
       expect(last.every((p) => 'rare' in p && p.rare === site.rare)).toBe(true);
     }
+  });
+
+  it('우두머리에게 질 때마다 다음 우두머리가 지치고(한도까지), 이기면 처음으로 돌아간다', () => {
+    const { tireStep, tireMax } = job.params;
+    const forks = site.stages.length;
+    const boss = (s: GameState) => {
+      const place = makeExplorePlan(s, data, site.id, s.clock.day, 8)!.stages.at(-1)![0]!;
+      if (place.kind !== 'boss') throw new Error('우두머리가 아님');
+      return place;
+    };
+    const trip = (s: GameState, done: number[]) => {
+      s.clock.day += 1;
+      s.clock.hour = data.game.calendar.dayStartHour;
+      s.explore[site.id]!.best = forks;
+      const { state } = started(s);
+      return structuredClone(
+        finish(state, {
+          start: forks,
+          path: [0],
+          done: [done],
+          used: [],
+          gifts: [],
+          outcome: done.length > 0 ? 'won' : 'lost',
+        }).state,
+      );
+    };
+    let s = fresh();
+    s.explore[site.id] = { trips: 1, best: forks, dry: 0, wins: 0, tired: 0 };
+    const full = boss(s);
+    s = trip(s, []);
+    expect(trailRecord(s, site.id)).toMatchObject({ tired: 1, wins: 0 });
+    expect(boss(s).foeHp).toBeCloseTo(full.foeHp * (1 - tireStep));
+    expect(boss(s).foeDamage).toBeCloseTo(full.foeDamage * (1 - tireStep));
+    for (let n = 0; n < 8; n++) s = trip(s, []);
+    expect(bossTired(s, data, site.id)).toBe(tireMax);
+    s = trip(s, [0]);
+    expect(trailRecord(s, site.id)).toMatchObject({ tired: 0, wins: 1 });
+    expect(boss(s)).toMatchObject({ foeHp: full.foeHp, foeDamage: full.foeDamage });
   });
 
   it('규칙에 맞지 않는 성과는 거절한다', () => {

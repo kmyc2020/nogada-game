@@ -15,7 +15,9 @@
     "bombItem": "supply.dynamite",
     "restHeal": 0.4,
     "rareChance": 0.35,
-    "rareBy": 3
+    "rareBy": 3,
+    "tireStep": 0.06,
+    "tireMax": 0.3
   },
   "foods": [
     {

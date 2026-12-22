@@ -6,7 +6,7 @@
  * 보상은 여기서 계획을 다시 보고 계산한다.
  */
 import type { ExploreSite, GameData } from '../../data';
-import { trailRecord, type TripOutcome } from '../explore';
+import { bossTired, trailRecord, type TripOutcome } from '../explore';
 import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
@@ -163,13 +163,14 @@ export function makeExplorePlan(
   });
   const friend = companion(state, data);
   const { boss } = site;
+  const fresh = 1 - bossTired(state, data, siteId);
   stages.push([
     {
       kind: 'boss',
       id: `${site.id}.boss`,
       foeId: boss.foe,
-      foeHp: boss.hp,
-      foeDamage: boss.damage,
+      foeHp: boss.hp * fresh,
+      foeDamage: boss.damage * fresh,
       loot: rollLoot(boss.loot, deriveRng(...key, `${siteId}/boss`)),
       rare: site.rare,
     },
@@ -301,6 +302,7 @@ export function replayExplore(
       atLast: start < forks && start + path.length >= forks,
       rare,
       won,
+      bossLost: last?.kind === 'boss' && !cleared,
     },
   };
 }

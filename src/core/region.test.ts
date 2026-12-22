@@ -274,7 +274,7 @@ describe('먼물섬 (M6-03)', () => {
   const g5 = (wins: number) =>
     g4((s) => {
       s.player.gradeId = 'grade.g5';
-      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins };
+      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins, tired: 0 };
     });
 
   it('큰상인이 여울 이무기를 이겨야 배를 탄다', () => {

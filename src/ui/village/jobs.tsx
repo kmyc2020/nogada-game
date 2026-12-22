@@ -615,7 +615,12 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
               testid: 'round-reached',
             },
           ],
-          ...(r.outcome === 'lost' && { tip: te.result.lostTip }),
+          ...(r.outcome === 'lost' && {
+            tip:
+              r.start + r.path.length === setup.plan.stages.length
+                ? te.result.bossTip
+                : te.result.lostTip,
+          }),
         },
         { elapsedMs, perf: explorePerf(setup.plan, r) },
       );

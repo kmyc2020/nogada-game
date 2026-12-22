@@ -66,7 +66,7 @@ export async function standIn(page: Page, regionId: string, gradeId = 'grade.g5'
       const s = structuredClone(api.getState());
       s.player.gradeId = grade!;
       s.player.regionId = region!;
-      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1 };
+      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
       api.replaceState(s);
     },
     [regionId, gradeId],
