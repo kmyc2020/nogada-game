@@ -7,6 +7,7 @@ import { useContext, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
 import { foodHeal, foodStock } from '../../core/explore';
+import { divePlanFor, replayDive, type DivePlan, type DiveResult } from '../../core/jobs/dive';
 import { explorePlanFor, type ExplorePlan, type ExploreResult } from '../../core/jobs/explore';
 import {
   farmcarePlanFor,
@@ -45,6 +46,7 @@ import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { carryMinigame } from '../../minigames/carry';
+import { diveMinigame, type DiveSetup } from '../../minigames/dive';
 import { exploreMinigame, type ExploreSetup } from '../../minigames/explore';
 import { farmcareMinigame } from '../../minigames/farmcare';
 import { fishingMinigame } from '../../minigames/fishing';
@@ -54,6 +56,7 @@ import { workshopMinigame } from '../../minigames/workshop';
 import {
   appendPlayRecord,
   carryPerf,
+  divePerf,
   explorePerf,
   farmcarePerf,
   fishingPerf,
@@ -89,6 +92,7 @@ const th = text.haggle;
 const tfc = text.farmcare;
 const tws = text.workshop;
 const te = text.explore;
+const td = text.dive;
 
 /** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
 type Playing =
@@ -98,7 +102,8 @@ type Playing =
   | { kind: 'haggle'; setup: HaggleSetup }
   | { kind: 'farmcare'; plan: FarmcarePlan }
   | { kind: 'workshop'; plan: WorkshopPlan }
-  | { kind: 'explore'; setup: ExploreSetup };
+  | { kind: 'explore'; setup: ExploreSetup }
+  | { kind: 'dive'; setup: DiveSetup };
 
 interface RoundSummary {
   jobId: string;
@@ -229,6 +234,9 @@ function meetInfos(
   );
 }
 
+const itemLooks = (data: GameData) =>
+  Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }]));
+
 function exploreSetup(
   state: GameState,
   data: GameData,
@@ -246,7 +254,7 @@ function exploreSetup(
       heal: foodHeal(data, itemId),
     })),
     bombs: pack.bombs,
-    items: Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }])),
+    items: itemLooks(data),
     rare: data.trailById[plan.siteId]!.rare,
     meets: meetInfos(state, data, plan, pack.foods),
   };
@@ -343,6 +351,9 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
     } else if (jobId === carry.id) {
       const plan = carryPlanFor(state, data);
       if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === data.jobs.dive.id) {
+      const plan = divePlanFor(state, data);
+      if (plan) next = { kind: 'dive', setup: { plan, items: itemLooks(data) } };
     } else if (jobId === data.jobs.explore.id) {
       const plan = explorePlanFor(state, data);
       const wanted = readSettings(store).explorePack ?? null;
@@ -403,7 +414,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       | HaggleResult
       | FarmcareResult
       | WorkshopResult
-      | ExploreResult,
+      | ExploreResult
+      | DiveResult,
     base: Pick<RoundSummary, 'nothing' | 'details' | 'tip'>,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
@@ -608,6 +620,31 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         { elapsedMs, perf: explorePerf(setup.plan, r) },
       );
 
+  const finishDive =
+    (plan: DivePlan) =>
+    (r: DiveResult, { elapsedMs }: { elapsedMs: number }) => {
+      const perf = divePerf(plan, r);
+      const lost = perf.dropped + (replayDive(plan, r)?.bag.length ?? 0);
+      complete(
+        r,
+        {
+          nothing: td.result.nothing,
+          details: [
+            {
+              label: td.result.deepest,
+              value: td.result.deepestValue(perf.deepest),
+              testid: 'round-deepest',
+            },
+            ...(lost > 0
+              ? [{ label: td.result.lost, value: t.countValue(lost), testid: 'round-lost' }]
+              : []),
+          ],
+          ...(perf.dropped > 0 && { tip: td.result.lostTip }),
+        },
+        { elapsedMs, perf },
+      );
+    };
+
   const value = useMemo<Jobs>(
     () => ({
       busy: !!active || !!playing,
@@ -705,6 +742,16 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
           help={coarsePointer() ? te.helpTouch : te.helpPointer}
           labels={{ ...text.arena.labels, ...te.labels }}
           onFinish={finishExplore(playing.setup)}
+        />
+      )}
+      {playing?.kind === 'dive' && (
+        <MinigamePlayer
+          module={diveMinigame}
+          plan={playing.setup}
+          title={td.title}
+          help={coarsePointer() ? td.helpTouch : td.helpPointer}
+          labels={td.labels}
+          onFinish={finishDive(playing.setup.plan)}
         />
       )}
       {playing?.kind === 'farmcare' && (

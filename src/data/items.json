@@ -683,5 +683,55 @@
     "volume": 1,
     "tags": ["loot", "material", "rare"],
     "note": "먼물섬 달그늘 숲의 희귀 재료"
+  },
+  {
+    "id": "sea.seaweed",
+    "name": "돌미역",
+    "emoji": "🌿",
+    "color": "#4a5a2a",
+    "category": "sea",
+    "basePrice": 35,
+    "volume": 1,
+    "tags": ["isle", "dive"]
+  },
+  {
+    "id": "sea.conch",
+    "name": "소라",
+    "emoji": "🐚",
+    "category": "sea",
+    "basePrice": 80,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["isle", "dive"]
+  },
+  {
+    "id": "sea.urchin",
+    "name": "성게",
+    "emoji": "🌰",
+    "color": "#4a3560",
+    "category": "sea",
+    "basePrice": 130,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["isle", "dive"]
+  },
+  {
+    "id": "sea.abalone",
+    "name": "전복",
+    "emoji": "🦪",
+    "category": "sea",
+    "basePrice": 230,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["isle", "dive"]
+  },
+  {
+    "id": "gem.pearl",
+    "name": "진주",
+    "emoji": "⚪",
+    "category": "gem",
+    "basePrice": 600,
+    "volume": 1,
+    "tags": ["isle", "dive", "rare"]
   }
 ]

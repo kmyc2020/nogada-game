@@ -2216,6 +2216,13 @@
           "y": 330,
           "w": 110,
           "h": 38
+        },
+        {
+          "kind": "stone",
+          "x": 540,
+          "y": 700,
+          "w": 60,
+          "h": 34
         }
       ],
       "places": [
@@ -2413,6 +2420,37 @@
             "back": "sea",
             "wall": "#a9d6e8",
             "shelf": []
+          }
+        },
+        {
+          "id": "place.isl_dive",
+          "name": "해녀 바위",
+          "emoji": "🤿",
+          "window": {
+            "type": "dive",
+            "site": "reef.meonmul"
+          },
+          "at": [570, 716],
+          "art": {
+            "kind": "spot",
+            "x": 556,
+            "y": 700,
+            "w": 40,
+            "h": 30
+          },
+          "scene": {
+            "back": "sea",
+            "wall": "#8fcbd8",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "으뜸 해녀",
+            "look": {
+              "shirt": "#2a3a4a",
+              "hat": "scarf"
+            },
+            "lines": ["숨은 남겨 두고 올라오는 거야.", "욕심내면 다 놓친단다."],
+            "pos": [520, 706]
           }
         },
         {

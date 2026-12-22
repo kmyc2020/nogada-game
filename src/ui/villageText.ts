@@ -59,7 +59,13 @@ export const villageText = {
   book: { title: '장부', day: '오늘' },
   menu: { title: '설정' },
   job: {
-    go: { fishing: '낚시 시작', mining: '캐러 들어가기', carry: '짐 지기', stall: '좌판 펴기' },
+    go: {
+      fishing: '낚시 시작',
+      mining: '캐러 들어가기',
+      carry: '짐 지기',
+      stall: '좌판 펴기',
+      dive: '물에 들어가기',
+    },
     hours: (n: number) => `⏳ ${n}시간`,
     casts: (n: number) => `미끼 ${n}개`,
     boxes: (n: number) => `${n}상자`,
@@ -73,6 +79,8 @@ export const villageText = {
     helmet: (n: number) => `안전모 ${n}번`,
     dynamite: (n: number) => `화약 ${n}개`,
     strokes: (n: number) => `곡괭이질 ${n}번`,
+    breath: (n: number) => `숨 ${n}칸`,
+    dives: (n: number) => `${n}번 들어감`,
     left: (n: number) => `다음 단계까지 ${n}판`,
     master: '최고 단계',
   },

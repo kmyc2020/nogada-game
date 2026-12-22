@@ -784,6 +784,7 @@ export const text = {
       quitConfirm: '한 번 더 누르면 그만합니다',
       quit: '오늘 돌보기는 여기까지',
       done: '손을 다 썼어요',
+      clear: '밭이 말끔해졌어요!',
       quitButton: '그만하기',
       legendWork: '🐛 잡기 · 🌿🌾 뽑기 · 밝은 흙: 물 주기',
       legendTime: '숫자: 잡초가 자라기까지 · 화살표: 벌레가 갈 쪽',
@@ -1036,6 +1037,51 @@ export const text = {
     },
   },
 
+  dive: {
+    title: '섬 물질',
+    guide: {
+      goal: '숨이 다하기 전에 바닷속 것을 따서 물 위로 올라옵니다. 한 판에 세 번 들어갑니다.',
+      points: [
+        '한 칸 헤엄칠 때마다 숨이 1씩 줄어듭니다. 가만히 있으면 줄지 않으니 천천히 생각해도 됩니다.',
+        '보이는 것은 지나가면 저절로 담기고, 물음표 돌무더기는 ‘캐기’를 눌러 엽니다. 깊을수록 좋은 것이 나옵니다.',
+        '숨 막대의 흰 금(▲)이 올라가는 데 드는 숨입니다. 막대가 금에 닿기 전에 올라오세요.',
+      ],
+      tip: '여섯 개를 넘게 담으면 무거워서 올라올 때 숨이 두 배로 듭니다. 욕심은 조금만!',
+    },
+    steps: [
+      '물 위로 나오면 담은 것이 모두 내 것이 되고 숨이 다시 가득 찹니다.',
+      '물속에서 숨이 다하면 떠오르면서 담은 것의 절반을 놓칩니다.',
+      '분홍 해파리에 닿으면 숨이 세 칸 더 줄고, 공기 방울을 지나면 숨이 차오릅니다. 바위는 지나갈 수 없습니다.',
+      '만물상에서 물안경·태왁·물옷을 사면 숨이 길어져 더 깊은 곳까지 다녀올 수 있습니다.',
+      '해산물은 섬에서 헐하고 뭍에서, 특히 솔재에서 비쌉니다. 배에 싣고 나가 파세요.',
+    ],
+    helpPointer: '방향키로 헤엄 · Space로 캐기·들어가기 · Esc 멈춤',
+    helpTouch: '왼쪽 스틱으로 헤엄 · 오른쪽 단추로 캐기·들어가기',
+    labels: {
+      breath: '숨',
+      bag: '망사리 {bag} · 태왁 {kept}',
+      enter: '들어가기',
+      dig: '캐기',
+      start: '아래로 헤엄쳐 들어가세요',
+      pile: '캐기를 눌러 돌무더기를 열어 보세요',
+      noPile: '여기에는 캘 것이 없어요',
+      heavy: '망사리가 무거워졌어요. 올라올 숨을 넉넉히!',
+      goUp: '이제 올라가야 해요!',
+      air: '후우!',
+      sting: '따끔!',
+      kept: '{n}개를 태왁에 담았어요',
+      empty: '숨을 고르고 다시 들어가요',
+      faint: '숨이 다해 {n}개를 놓쳤어요',
+    },
+    result: {
+      nothing: '빈 망사리로 돌아왔습니다.',
+      deepest: '가장 깊이',
+      deepestValue: (n: number) => `${n}칸`,
+      lost: '놓친 것',
+      lostTip: '숨 막대의 흰 금(▲)에 닿기 전에 올라오면 하나도 놓치지 않습니다.',
+    },
+  },
+
   lab: {
     linkTitle: '조작 확인',
     linkHelp: '미니게임 입력이 이 기기에서 잘 되는지 연습 화면에서 확인할 수 있습니다.',
@@ -1163,6 +1209,7 @@ export const jobTexts: Readonly<Record<string, JobText>> = {
   'job.farmcare': text.farmcare,
   'job.workshop': text.workshop,
   'job.explore': text.explore,
+  'job.dive': text.dive,
 };
 
 export interface JobText {

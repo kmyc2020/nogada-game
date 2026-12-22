@@ -129,7 +129,8 @@ test('도구점에서 도구·소모품을 고르면 어디에 쓰고 무엇이 
   await page.getByTestId('tab-supplies').click();
   await page.getByTestId('supply-supply.worm').click();
   await expect(page.getByTestId('supply-desc')).toContainText('고등어');
-  // 대장간(솔재는 모든 단계를 판다)
+  // 대장간(솔재는 섬에서만 만드는 마지막 단계를 빼고 다 판다)
+  const soljae = gameData.gear.smiths.find((x) => x.region === 'region.soljae')!;
   await backToVillage(page);
   await page.evaluate(() => {
     const s = structuredClone(window.__nogadaTest!.getState());
@@ -140,6 +141,10 @@ test('도구점에서 도구·소모품을 고르면 어디에 쓰고 무엇이 
   for (const slotId of ['slot.weapon', 'slot.armor']) {
     await page.getByTestId(`tab-${slotId}`).click();
     for (const tool of gameData.tools.filter((x) => !x.deprecated && x.slot === slotId)) {
+      if (tool.tier > soljae.maxTier) {
+        await expect(page.getByTestId(`gear-${tool.id}`)).toHaveCount(0);
+        continue;
+      }
       await page.getByTestId(`gear-${tool.id}`).click();
       await expect(page.getByTestId('gear-panel')).toContainText(tool.desc);
     }

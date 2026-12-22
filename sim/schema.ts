@@ -35,6 +35,8 @@ export const profileSchema = z.object({
   farmcare: z.object({ mistake: ratio }),
   /** 공방 작업 봇(sim/workshopBot.ts): 차례마다 아무 손질이나 고르는 확률 */
   workshop: z.object({ mistake: ratio }),
+  /** 물질 봇(sim/diveBot.ts): 남겨 두는 숨과 아무 데나 가는 확률 */
+  dive: z.object({ spare: z.number().int().nonnegative(), mistake: ratio }),
   /** 노가다 ID → 한 판의 실제 플레이 시간(초) */
   secondsPerRound: z.record(z.string(), z.number().positive()),
   /** 하루마다 판 밖에서 쓰는 실제 시간(팔기·정산 등, 초) */

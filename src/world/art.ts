@@ -755,6 +755,25 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       drawYard(g, a, look, seasonId, now);
       break;
     case 'spot': {
+      if (place.window.type === 'dive') {
+        // 태왁과 망사리
+        g.fillStyle = '#e8893a';
+        g.beginPath();
+        g.arc(cx - 4, a.y + 14, 12, 0, 7);
+        g.fill();
+        g.fillStyle = '#f7c08a';
+        g.beginPath();
+        g.ellipse(cx - 8, a.y + 9, 4.5, 2.8, -0.5, 0, 7);
+        g.fill();
+        g.fillStyle = 'rgba(122,96,54,0.85)';
+        g.beginPath();
+        g.ellipse(cx + 14, a.y + 20, 9, 8, 0, 0, 7);
+        g.fill();
+        g.strokeStyle = '#f2e3b8';
+        g.lineWidth = 1.6;
+        g.stroke();
+        break;
+      }
       // 앉은뱅이 걸상과 물통
       box(g, cx - 18, a.y + 30, 15, 8, 2, '#8d6b45');
       box(g, cx + 8, a.y + 27, 11, 12, 3, '#5f8fa8');

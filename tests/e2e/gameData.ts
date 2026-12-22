@@ -42,6 +42,7 @@ function load(): GameData {
       farmcare: read('jobs/farmcare.json'),
       workshop: read('jobs/workshop.json'),
       explore: read('jobs/explore.json'),
+      dive: read('jobs/dive.json'),
     },
   } as RawGameData;
   const r = validateGameData(raw);

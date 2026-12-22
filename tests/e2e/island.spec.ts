@@ -39,7 +39,8 @@ test('배를 타고 섬에 갔다가 돌아온다', async ({ page }) => {
   await page.getByTestId('trip-go').click();
   await expect(page.getByTestId('world')).toHaveAttribute('data-region', 'region.mulbitnaru');
   // 떠났던 뱃나루에 내린다
-  const at = await page.evaluate(() => window.__nogadaTest!.world.position());
-  expect(at?.near).toBe('place.ferry');
+  await expect
+    .poll(() => page.evaluate(() => window.__nogadaTest!.world.position()?.near))
+    .toBe('place.ferry');
   expect((await gameState(page)).visits['region.meonmul']).toBeTruthy();
 });

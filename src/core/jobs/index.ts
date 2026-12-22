@@ -30,6 +30,7 @@ import {
 } from './haggle';
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
+import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
 import { explorePlanFor, replayExplore, type ExploreResult } from './explore';
 import { craftBlock, usableLot } from '../workshop';
 import type { TripOutcome } from '../explore';
@@ -44,7 +45,8 @@ export type JobResult =
   | HaggleResult
   | FarmcareResult
   | WorkshopResult
-  | ExploreResult;
+  | ExploreResult
+  | DiveResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
 export interface JobReward {
@@ -247,6 +249,22 @@ const explore: JobRules = {
   producesItems: true,
 };
 
+const dive: JobRules = {
+  sites: (data) => data.jobs.dive.sites,
+  rewards(state, data, result) {
+    const plan = divePlanFor(state, data);
+    const end = plan && replayDive(plan, result);
+    if (!plan || !end) return null;
+    return {
+      items: diveHaul(end),
+      money: 0,
+      stats: { 'dive.dives': plan.dives - end.divesLeft },
+    };
+  },
+  statPrefix: 'gathered.',
+  producesItems: true,
+};
+
 export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.fishing.id) return fishing;
   if (jobId === data.jobs.mining.id) return mining;
@@ -255,6 +273,7 @@ export function jobRules(data: GameData, jobId: string): JobRules | undefined {
   if (jobId === data.jobs.farmcare.id) return farmcare;
   if (jobId === data.jobs.workshop.id) return workshop;
   if (jobId === data.jobs.explore.id) return explore;
+  if (jobId === data.jobs.dive.id) return dive;
   return undefined;
 }
 

@@ -53,7 +53,7 @@ export function farmcareLayout(size: number, width = 360): FarmcareLayout {
   };
 }
 
-type Note = TapKind | 'idle' | 'quitConfirm' | 'quit' | 'done';
+type Note = TapKind | 'idle' | 'quitConfirm' | 'quit' | 'clear' | 'done';
 
 const ARROWS = ['▲', '▶', '▼', '◀'] as const;
 
@@ -104,7 +104,9 @@ export function createFarmcareScene(
     board = step.board;
     taps.push(i);
     say(step.kind, at);
-    if (left() <= 0) end('done', at);
+    // 벌레도 잡초도 마른 흙도 없으면 새 일이 생기지 않으므로 손이 남아도 끝낸다
+    if (!board.cells.some((_, c) => tapKind(plan, board, c))) end('clear', at);
+    else if (left() <= 0) end('done', at);
   };
 
   const quit = (at: number) => {

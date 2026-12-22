@@ -35,6 +35,7 @@ export const STAT = {
   marketDepthMul: 'market.depthMul',
   storageAgePace: 'storage.agePace',
   farmAllSeason: 'farm.allSeason',
+  diveBreath: 'dive.breath',
 } as const;
 
 /** 조건 DSL `record`가 읽는 누적 기록 ID(state.stats 키, M3-09). 데이터 검증이 이 목록 밖의 ID를 막는다 */

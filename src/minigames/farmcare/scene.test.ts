@@ -67,6 +67,21 @@ describe('밭 돌보기 장면', () => {
     expect(replay.ok && Math.round(replay.replay.care * 100)).toBe(h.view().score);
   });
 
+  it('할 일이 모두 없어지면 손이 남아도 바로 끝난다', () => {
+    const cells = plan.start.cells.map((c, i) => ({
+      ...c,
+      dry: i < 2,
+      weed: 0 as const,
+      bites: 0,
+    }));
+    const h = harness({ ...plan, start: { cells, bugs: [], turn: 0 } });
+    h.tap(0);
+    expect(h.result()).toBeNull();
+    h.tap(1);
+    h.wait(3000);
+    expect(h.result()).toEqual({ taps: [0, 1] });
+  });
+
   it('할 일 없는 칸은 손을 쓰지 않는다', () => {
     const h = harness();
     const idle = (h.view().work as (string | null)[]).findIndex((w) => w === null);

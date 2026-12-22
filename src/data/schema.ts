@@ -790,6 +790,62 @@ export const miningSchema = z.strictObject({
 export type MiningConfig = z.infer<typeof miningSchema>;
 export type MiningLayer = MiningConfig['layers'][number];
 
+// ── jobs/dive.json: 섬 물질(M6-04) ─────────────────────────
+const diveTable = z.array(z.strictObject({ item: contentId, weight: positive })).min(1);
+export const diveSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  toolSlot: contentId,
+  round: z.strictObject({ hours: z.number().int().positive() }),
+  params: z.strictObject({
+    cols: z.number().int().min(5).max(9),
+    /** 물 위 줄(0)까지 센 줄 수 */
+    rows: z.number().int().min(5).max(20),
+    /** 한 판에 들어가는 횟수 */
+    dives: z.number().int().positive(),
+    /** 돌무더기를 캐는 데 드는 숨 */
+    digCost: z.number().int().positive(),
+    /** 해파리 칸에 들어가면 더 드는 숨 */
+    jellyCost: z.number().int().positive(),
+    /** 공기 방울이 채워 주는 숨 */
+    bubbleGain: z.number().int().positive(),
+    /** 망사리에 이만큼 담으면 올라갈 때 숨이 한 칸에 1씩 더 든다 */
+    heavyFrom: z.number().int().positive(),
+  }),
+  sites: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        region: contentId,
+        unlock: conditionSchema,
+        /** 깊이 구간(줄)마다 보이는 것·돌무더기에서 나오는 것·칸 종류의 확률. 남는 확률은 빈 물 */
+        bands: z
+          .array(
+            z.strictObject({
+              depth: range(z.number().int().positive()),
+              items: diveTable,
+              piles: diveTable,
+              chance: z.strictObject({
+                item: ratio,
+                pile: ratio,
+                jelly: ratio,
+                bubble: ratio,
+                rock: ratio,
+              }),
+            }),
+          )
+          .min(1),
+        note,
+      }),
+    )
+    .min(1),
+});
+export type DiveConfig = z.infer<typeof diveSchema>;
+export type DiveSite = DiveConfig['sites'][number];
+
 // ── jobs/carry.json ────────────────────────────────────────
 export const carrySchema = z.strictObject({
   id: contentId,
@@ -1544,6 +1600,7 @@ export const placeWindowSchema = z.strictObject({
     'home',
     'fishing',
     'mining',
+    'dive',
     'carry',
     'stall',
     'market',
@@ -1712,6 +1769,7 @@ export interface RawGameData {
     farmcare: unknown;
     workshop: unknown;
     explore: unknown;
+    dive: unknown;
   };
 }
 

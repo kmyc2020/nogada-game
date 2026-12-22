@@ -148,6 +148,42 @@
           ]
         }
       ]
+    },
+    {
+      "job": "job.dive",
+      "levels": [
+        {
+          "xp": 8,
+          "name": "손에 익음",
+          "effects": [
+            {
+              "stat": "dive.breath",
+              "add": 1
+            }
+          ]
+        },
+        {
+          "xp": 25,
+          "name": "능숙함",
+          "quick": true,
+          "effects": [
+            {
+              "stat": "dive.breath",
+              "add": 1
+            }
+          ]
+        },
+        {
+          "xp": 60,
+          "name": "바다를 앎",
+          "effects": [
+            {
+              "stat": "dive.breath",
+              "add": 2
+            }
+          ]
+        }
+      ]
     }
   ]
 }

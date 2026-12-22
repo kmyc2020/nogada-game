@@ -37,6 +37,12 @@
       "desc": "금 간 돌을 잘못 쳐도 낙석을 막아 판이 끝나지 않습니다."
     },
     {
+      "id": "slot.dive",
+      "name": "물질 도구",
+      "job": "job.dive",
+      "desc": "숨이 길어져 더 깊이 들어가고 한 번에 더 많이 따 옵니다. 없어도 물질은 할 수 있습니다."
+    },
+    {
       "id": "slot.stall",
       "name": "진열대",
       "job": "job.haggle",
@@ -377,6 +383,81 @@
         {
           "stat": "mining.helmets",
           "add": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.dive.goggles",
+      "name": "물안경",
+      "emoji": "🥽",
+      "slot": "slot.dive",
+      "tier": 1,
+      "desc": "물속이 또렷해 헤매지 않습니다. 숨이 5칸 늘어납니다.",
+      "price": 6000,
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 5
+        }
+      ]
+    },
+    {
+      "id": "tool.dive.float",
+      "name": "큰 태왁",
+      "emoji": "🟠",
+      "slot": "slot.dive",
+      "tier": 2,
+      "desc": "물 위에서 푹 쉴 수 있습니다. 숨이 10칸 늘어납니다.",
+      "price": 18000,
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 10
+        }
+      ]
+    },
+    {
+      "id": "tool.dive.suit",
+      "name": "해녀 물옷",
+      "emoji": "🤿",
+      "slot": "slot.dive",
+      "tier": 3,
+      "desc": "찬물에서도 몸이 굳지 않습니다. 숨이 16칸 늘어나 바닥까지 다녀옵니다.",
+      "price": 45000,
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 16
         }
       ]
     },

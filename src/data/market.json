@@ -94,6 +94,13 @@
       "meanReversion": 0.3,
       "depthMultiplier": 0.4,
       "note": "탐험에서 얻은 것. 팔면 푼돈이고 장비를 벼리고 강화하는 데 쓴다"
+    },
+    "sea": {
+      "name": "해산물",
+      "volatility": 0.07,
+      "meanReversion": 0.25,
+      "depthMultiplier": 0.8,
+      "note": "먼물섬에서만 난다. 뭍으로 싣고 가야 제값을 받는다"
     }
   },
   "freshness": {

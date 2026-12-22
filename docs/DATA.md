@@ -257,6 +257,18 @@
 | `pets[].trick` | 싸움 재주 `kind`(bark·splash·swirl·dig·ram), 다시 쓰기까지 `cooldownMs`, 이어지는 시간 `ms`, 세기 `power` |
 | `pets[].help` | 마을 도움 `kind`(pay 보수·extra 하나 더·harvest 수확·news 시세)와 비율 `rate`, 돕는 노가다 `jobs` |
 
+### `jobs/dive.json` — 섬 물질 (M6-04)
+
+규칙은 `core/jobs/dive.ts`, 장면은 `minigames/dive`, 봇은 `sim/diveBot.ts`. 물질 도구(`slot.dive`)는 없어도 할 수 있다.
+
+| 필드 | 설명 |
+|---|---|
+| `params.cols`·`rows` | 바다의 칸 수. 0번 줄은 물 위 |
+| `params.dives` | 한 판에 들어가는 횟수 |
+| `params.digCost`·`jellyCost`·`bubbleGain` | 돌무더기 캐기·해파리에 드는 숨, 공기 방울이 채우는 숨(한 칸 움직임은 늘 1). 숨의 크기는 능력치 `dive.breath` |
+| `params.heavyFrom` | 이만큼 담으면 올라갈 때 숨이 한 칸에 1씩 더 든다 |
+| `sites[]` | 자리: `id`(`reef.` 접두어), `region`, `unlock`, `bands[]` — 깊이 구간 `depth`(모든 줄이 정확히 한 구간에 들어야 함), 보이는 것 `items`, 돌무더기 `piles`, 칸 종류의 확률 `chance`(합 1 이하, 나머지는 빈 물) |
+
 ### `jobs/explore.json` — 탐험 (M5-04)
 
 규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/jobs/explore.ts`(산길 계획·성과 검증·전리품), 장면은 `minigames/explore`. 승률·시간·전리품 값은 `npm run sim:explore`.

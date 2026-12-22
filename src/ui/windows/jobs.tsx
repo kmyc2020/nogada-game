@@ -299,6 +299,35 @@ export function MiningWindow({ state, data, place }: WindowProps) {
   );
 }
 
+// ── 물질 ───────────────────────────────────────────────────
+
+export function DiveWindow({ state, data, place }: WindowProps) {
+  const job = data.jobs.dive;
+  const toolId = state.tools.equipped[job.toolSlot];
+  const tool = toolId ? data.toolById[toolId] : undefined;
+  return (
+    <div class="stack" data-testid="job-dive">
+      <div class="chips" data-testid="dive-gear">
+        <Chip>
+          {tool?.emoji ?? '🥽'} {tool?.name ?? t.noTool}
+        </Chip>
+        <Chip>💨 {tj.breath(Math.floor(statValue(state, data, STAT.diveBreath)))}</Chip>
+        <Chip>🌊 {tj.dives(job.params.dives)}</Chip>
+      </div>
+      <StartBar
+        state={state}
+        data={data}
+        jobId={job.id}
+        siteId={place.window.site!}
+        label={tj.go.dive}
+        block={storageBlock(state, data)}
+        blockTestId="dive-storage-full"
+        testId="dive-start"
+      />
+    </div>
+  );
+}
+
 // ── 짐 나르기 ──────────────────────────────────────────────
 
 export function CarryWindow({ state, data }: WindowProps) {

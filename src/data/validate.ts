@@ -8,6 +8,7 @@ import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
 import {
   FILE_SCHEMAS,
   fishingSchema,
+  diveSchema,
   miningSchema,
   carrySchema,
   haggleSchema,
@@ -57,6 +58,8 @@ import {
   type QuestClient,
   type QuestsConfig,
   type QuestTemplate,
+  type DiveConfig,
+  type DiveSite,
   type MiningConfig,
   type MiningLayer,
   type RawGameData,
@@ -153,6 +156,7 @@ export interface GameData {
     farmcare: FarmcareConfig;
     workshop: WorkshopConfig;
     explore: ExploreConfig;
+    dive: DiveConfig;
   };
   /** 공방 레시피(M3-04) */
   recipeById: Readonly<Record<string, RecipeDef>>;
@@ -168,6 +172,8 @@ export interface GameData {
   stallById: Readonly<Record<string, HaggleStall>>;
   /** 탐험지(M5-04) */
   trailById: Readonly<Record<string, ExploreSite>>;
+  /** 물질 자리(M6-04) */
+  reefById: Readonly<Record<string, DiveSite>>;
   termProductById: Readonly<Record<string, TermProduct>>;
   customerTypeById: Readonly<Record<string, CustomerType>>;
 }
@@ -202,6 +208,7 @@ const FILE_NAMES = {
   farmcare: 'jobs/farmcare.json',
   workshop: 'jobs/workshop.json',
   explore: 'jobs/explore.json',
+  dive: 'jobs/dive.json',
 } as const;
 
 function formatPath(path: readonly PropertyKey[]): string {
@@ -303,6 +310,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
+  const dive = parseFile(diveSchema, raw.jobs.dive, FILE_NAMES.dive, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
   const haggle = parseFile(haggleSchema, raw.jobs.haggle, FILE_NAMES.haggle, issues);
@@ -333,6 +341,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !maps ||
     !fishing ||
     !mining ||
+    !dive ||
     !carry ||
     !haggle ||
     !farmcare ||
@@ -353,6 +362,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const toolById = indexById(toolsFile.tools, FILE_NAMES.tools, (i) => `tools[${i}].id`, issues);
   const statById = indexById(stats, FILE_NAMES.stats, (i) => `[${i}].id`, issues);
   const zoneById = indexById(fishing.zones, FILE_NAMES.fishing, (i) => `zones[${i}].id`, issues);
+  const reefById = indexById(dive.sites, FILE_NAMES.dive, (i) => `sites[${i}].id`, issues);
   const layerById = indexById(mining.layers, FILE_NAMES.mining, (i) => `layers[${i}].id`, issues);
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
@@ -466,6 +476,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       toolSlot: explore.toolSlot,
       hours: explore.round.hours,
     },
+    {
+      id: dive.id,
+      name: dive.name,
+      emoji: dive.emoji,
+      // 맨몸으로도 할 수 있으므로 도구를 시작 조건으로 걸지 않는다
+      unlock: dive.unlock,
+      hours: dive.round.hours,
+    },
   ];
   const jobById = indexById(jobList, 'jobs/*.json', (i) => `[${i}].id`, issues);
 
@@ -482,6 +500,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [farmcare.fields, 'field', FILE_NAMES.farmcare, (i) => `fields[${i}].id`],
     [workshop.recipes, 'recipe', FILE_NAMES.workshop, (i) => `recipes[${i}].id`],
     [explore.sites, 'trail', FILE_NAMES.explore, (i) => `sites[${i}].id`],
+    [dive.sites, 'reef', FILE_NAMES.dive, (i) => `sites[${i}].id`],
     [bank.term.products, 'term', FILE_NAMES.bank, (i) => `term.products[${i}].id`],
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
@@ -516,6 +535,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...farmcare.fields.map((x) => [x.id, FILE_NAMES.farmcare] as [string, string]),
     ...workshop.recipes.map((x) => [x.id, FILE_NAMES.workshop] as [string, string]),
     ...explore.sites.map((x) => [x.id, FILE_NAMES.explore] as [string, string]),
+    ...dive.sites.map((x) => [x.id, FILE_NAMES.dive] as [string, string]),
     ...bank.term.products.map((x) => [x.id, FILE_NAMES.bank] as [string, string]),
     ...haggle.customers.map((x) => [x.id, FILE_NAMES.haggle] as [string, string]),
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
@@ -785,6 +805,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       const sites: Partial<Record<PlaceWindow['type'], Record<string, { region: string }>>> = {
         fishing: zoneById,
         mining: layerById,
+        dive: reefById,
         stall: stallById,
         shop: spotById,
         trail: trailById,
@@ -809,6 +830,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     for (const s of [
       ...fishing.zones,
       ...mining.layers,
+      ...dive.sites,
       ...haggle.stalls.filter((st) => !st.shop),
       ...shop.spots,
       ...explore.sites,
@@ -1340,6 +1362,35 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   });
 
+  // jobs/dive
+  checkCondition(dive.unlock, FILE_NAMES.dive, 'unlock');
+  if (slotById[dive.toolSlot]?.job !== dive.id)
+    push(FILE_NAMES.dive, 'toolSlot', `물질 도구의 슬롯이 아닙니다: ${dive.toolSlot}`);
+  dive.sites.forEach((site, i) => {
+    const path = `sites[${i}]`;
+    checkCondition(site.unlock, FILE_NAMES.dive, `${path}.unlock`);
+    if (!regionById[site.region]?.jobs.includes(dive.id))
+      push(FILE_NAMES.dive, `${path}.region`, `${dive.id}를 하는 지역이 아닙니다: ${site.region}`);
+    for (let row = 1; row < dive.params.rows; row++) {
+      const n = site.bands.filter((b) => row >= b.depth[0] && row <= b.depth[1]).length;
+      if (n !== 1)
+        push(
+          FILE_NAMES.dive,
+          `${path}.bands`,
+          `깊이 ${row}에 맞는 구간이 ${n}개입니다(1개여야 함)`,
+        );
+    }
+    site.bands.forEach((b, j) => {
+      const sum = Object.values(b.chance).reduce((n, x) => n + x, 0);
+      if (sum > 1)
+        push(FILE_NAMES.dive, `${path}.bands[${j}].chance`, `확률의 합이 1보다 큽니다: ${sum}`);
+      for (const key of ['items', 'piles'] as const)
+        b[key].forEach((e, k) =>
+          checkItemRef(e.item, FILE_NAMES.dive, `${path}.bands[${j}].${key}[${k}].item`),
+        );
+    });
+  });
+
   // jobs/carry
   checkCondition(carry.unlock, FILE_NAMES.carry, 'unlock');
   if (carry.toolSlot) {
@@ -1639,8 +1690,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       world,
       weatherById,
       eventById,
-      jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore },
+      jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore, dive },
       trailById,
+      reefById,
       recipeById,
       jobList,
       jobById,

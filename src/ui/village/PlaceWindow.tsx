@@ -14,6 +14,7 @@ import { HallWindow } from '../windows/hall';
 import { HomeWindow } from '../windows/home';
 import {
   CarryWindow,
+  DiveWindow,
   FishingWindow,
   MiningWindow,
   StallWindow,
@@ -49,6 +50,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   carry: CarryWindow,
   farm: FarmWindow,
   mining: MiningWindow,
+  dive: DiveWindow,
   smith: SmithWindow,
   trail: TrailWindow,
   yard: YardWindow,

@@ -3,6 +3,13 @@
  * 시뮬레이터 성과 모델(sim/profiles.json)을 실제 플레이에 맞춰 보정하는 데 쓴다.
  * 저장과 별개이며 내보내기 파일에 들어가지 않는다. 서버로 보내지 않는다.
  */
+import {
+  startDive,
+  stepDive,
+  type DiveMove,
+  type DivePlan,
+  type DiveResult,
+} from '../core/jobs/dive';
 import { carryPay, type CarryPlan, type CarryResult } from '../core/jobs/carry';
 import type { ExplorePlan, ExploreResult } from '../core/jobs/explore';
 import type { FishingResult } from '../core/jobs/fishing';
@@ -66,6 +73,17 @@ export interface HagglePerf {
   wtpShare: number;
 }
 
+export interface DivePerf {
+  kind: 'dive';
+  /** 움직인 횟수와 물 위로 가져온 수 */
+  moves: number;
+  kept: number;
+  /** 숨이 다해 놓친 수 */
+  dropped: number;
+  /** 가장 깊이 들어간 줄 */
+  deepest: number;
+}
+
 export interface FarmcarePerf {
   kind: 'farmcare';
   actions: number;
@@ -97,7 +115,14 @@ export interface ExplorePerf {
 }
 
 export type PlayPerf =
-  FishingPerf | MiningPerf | CarryPerf | HagglePerf | FarmcarePerf | WorkshopPerf | ExplorePerf;
+  | FishingPerf
+  | MiningPerf
+  | CarryPerf
+  | HagglePerf
+  | FarmcarePerf
+  | WorkshopPerf
+  | ExplorePerf
+  | DivePerf;
 
 export interface PlayRecord {
   v: number;
@@ -174,6 +199,20 @@ export function explorePerf(plan: ExplorePlan, r: ExploreResult): ExplorePerf {
     foods: count(false),
     bombs: count(true),
   };
+}
+
+export function divePerf(plan: DivePlan, r: DiveResult): DivePerf {
+  let s = startDive(plan);
+  let dropped = 0;
+  let deepest = 0;
+  for (const m of r.moves) {
+    const step = stepDive(plan, s, m as DiveMove);
+    if (!step) break;
+    s = step.state;
+    dropped += step.dropped?.length ?? 0;
+    deepest = Math.max(deepest, s.row);
+  }
+  return { kind: 'dive', moves: r.moves.length, kept: s.kept.length, dropped, deepest };
 }
 
 export function carryPerf(plan: CarryPlan, r: CarryResult): CarryPerf {

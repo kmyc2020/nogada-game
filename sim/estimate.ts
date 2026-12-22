@@ -11,7 +11,9 @@ import { masteryLevel } from '../src/core/mastery';
 import { isUnlocked } from '../src/core/progression';
 import { createRng } from '../src/core/rng';
 import type { GameState } from '../src/core/state';
+import { diveHaul, makeDivePlan, replayDive } from '../src/core/jobs/dive';
 import { playCarry } from './carryBot';
+import { playDive } from './diveBot';
 import { expectedFishingValue, miningResultFor } from './model';
 import type { Profile } from './schema';
 
@@ -42,6 +44,10 @@ export function roundValue(
       const plan = makeMiningPlan(s, data, siteId, 1, HOUR);
       for (const [itemId, qty] of miningRewards(plan, miningResultFor(plan, profile, rng)))
         sum += qty * (data.itemById[itemId]?.basePrice ?? 0);
+    } else if (jobId === data.jobs.dive.id) {
+      const plan = makeDivePlan(s, data, siteId, 1, HOUR);
+      const end = replayDive(plan, playDive(plan, data, profile.dive, rng))!;
+      for (const [itemId, qty] of diveHaul(end)) sum += qty * data.itemById[itemId]!.basePrice;
     } else if (jobId === data.jobs.carry.id) {
       const plan = makeCarryPlan(s, data, siteId, 1, HOUR);
       sum += carryPay(plan, playCarry(plan, profile.carry, rng));

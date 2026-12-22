@@ -51,7 +51,8 @@
       "crop": 1.2,
       "herb": 0.4,
       "wood": 0.4,
-      "ware": 0.85
+      "ware": 0.85,
+      "sea": 1.6
     },
     "travel": [
       {
@@ -79,7 +80,7 @@
         }
       ]
     },
-    "jobs": ["job.fishing", "job.explore"],
+    "jobs": ["job.fishing", "job.explore", "job.dive"],
     "priceMultipliers": {
       "fish": 0.7,
       "ore": 1.15,
@@ -88,7 +89,8 @@
       "crop": 1.5,
       "herb": 1.35,
       "wood": 1.35,
-      "ware": 1.35
+      "ware": 1.35,
+      "sea": 0.6
     },
     "travel": [
       {
@@ -99,6 +101,6 @@
       }
     ],
     "storageRatio": 1,
-    "specialties": []
+    "specialties": ["sea"]
   }
 ]

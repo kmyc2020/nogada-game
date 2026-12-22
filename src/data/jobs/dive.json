@@ -1,0 +1,145 @@
+{
+  "id": "job.dive",
+  "name": "섬 물질",
+  "emoji": "🤿",
+  "unlock": {
+    "all": [
+      {
+        "grade": "grade.g5"
+      },
+      {
+        "boss": "trail.grotto"
+      }
+    ]
+  },
+  "toolSlot": "slot.dive",
+  "round": {
+    "hours": 2
+  },
+  "params": {
+    "cols": 7,
+    "rows": 14,
+    "dives": 3,
+    "digCost": 2,
+    "jellyCost": 3,
+    "bubbleGain": 6,
+    "heavyFrom": 6
+  },
+  "sites": [
+    {
+      "id": "reef.meonmul",
+      "name": "해녀 바위",
+      "region": "region.meonmul",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "bands": [
+        {
+          "depth": [1, 4],
+          "items": [
+            {
+              "item": "sea.seaweed",
+              "weight": 5
+            },
+            {
+              "item": "sea.conch",
+              "weight": 2
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.conch",
+              "weight": 4
+            },
+            {
+              "item": "sea.urchin",
+              "weight": 1
+            }
+          ],
+          "chance": {
+            "item": 0.16,
+            "pile": 0.05,
+            "jelly": 0.02,
+            "bubble": 0.01,
+            "rock": 0.05
+          }
+        },
+        {
+          "depth": [5, 8],
+          "items": [
+            {
+              "item": "sea.seaweed",
+              "weight": 2
+            },
+            {
+              "item": "sea.conch",
+              "weight": 4
+            },
+            {
+              "item": "sea.urchin",
+              "weight": 2
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.urchin",
+              "weight": 4
+            },
+            {
+              "item": "sea.abalone",
+              "weight": 3
+            }
+          ],
+          "chance": {
+            "item": 0.14,
+            "pile": 0.09,
+            "jelly": 0.06,
+            "bubble": 0.03,
+            "rock": 0.09
+          }
+        },
+        {
+          "depth": [9, 13],
+          "items": [
+            {
+              "item": "sea.conch",
+              "weight": 1
+            },
+            {
+              "item": "sea.urchin",
+              "weight": 4
+            },
+            {
+              "item": "sea.abalone",
+              "weight": 2
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.abalone",
+              "weight": 7
+            },
+            {
+              "item": "gem.pearl",
+              "weight": 1
+            }
+          ],
+          "chance": {
+            "item": 0.12,
+            "pile": 0.13,
+            "jelly": 0.09,
+            "bubble": 0.04,
+            "rock": 0.12
+          }
+        }
+      ]
+    }
+  ]
+}

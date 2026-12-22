@@ -40,9 +40,14 @@
         "job.carry": 45,
         "job.haggle": 90,
         "job.farmcare": 70,
-        "job.workshop": 90
+        "job.workshop": 90,
+        "job.dive": 75
       },
-      "dayOverheadSec": 90
+      "dayOverheadSec": 90,
+      "dive": {
+        "spare": 4,
+        "mistake": 0.35
+      }
     },
     {
       "id": "normal",
@@ -83,9 +88,14 @@
         "job.carry": 40,
         "job.haggle": 75,
         "job.farmcare": 50,
-        "job.workshop": 70
+        "job.workshop": 70,
+        "job.dive": 60
       },
-      "dayOverheadSec": 60
+      "dayOverheadSec": 60,
+      "dive": {
+        "spare": 2,
+        "mistake": 0.15
+      }
     },
     {
       "id": "expert",
@@ -126,9 +136,14 @@
         "job.carry": 38,
         "job.haggle": 60,
         "job.farmcare": 40,
-        "job.workshop": 55
+        "job.workshop": 55,
+        "job.dive": 50
       },
-      "dayOverheadSec": 40
+      "dayOverheadSec": 40,
+      "dive": {
+        "spare": 1,
+        "mistake": 0
+      }
     }
   ]
 }

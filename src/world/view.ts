@@ -63,6 +63,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.zoneById[site!]!.unlock;
     case 'mining':
       return data.layerById[site!]!.unlock;
+    case 'dive':
+      return data.reefById[site!]!.unlock;
     case 'stall':
       return data.stallById[site!]!.unlock;
     case 'workshop':
