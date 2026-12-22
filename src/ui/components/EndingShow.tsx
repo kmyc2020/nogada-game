@@ -1,5 +1,6 @@
 /** 엔딩(M6-06): 큰장이 열린 밤의 잔치. 몇 마디와 지나온 기록을 보여 주고, 그대로 이어서 논다 */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isCalm } from '../../gfx/comfort';
 import { collection } from '../../core/collection';
 import { friends } from '../../core/pets';
 import { currentGrade } from '../../core/progression';
@@ -67,7 +68,7 @@ function Festival({ cast }: { cast: Cast }) {
     const canvas = ref.current;
     const g = canvas?.getContext('2d');
     if (!canvas || !g) return;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = isCalm();
     let raf = 0;
     const paint = (now: number) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);

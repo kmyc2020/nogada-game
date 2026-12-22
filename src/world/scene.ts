@@ -7,6 +7,7 @@
  *       땅을 누르면 걸어가고, 건물을 누르면 문 앞까지 가서 들어간다.
  */
 import type { GameData, Look, Place, RegionMap } from '../data';
+import { isCalm } from '../gfx/comfort';
 import { HERO } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
 import { quality } from '../gfx/quality';
@@ -589,8 +590,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const season = view.seasonId;
     const lit = view.hour >= NIGHT_HOUR;
     const wind = view.weatherId === 'weather.storm' ? 4 : 1;
+    const calm = isCalm();
     pasteGround(rect, s, season);
-    drawWaves(g, def, rect, now);
+    drawWaves(g, def, rect, calm ? 0 : now);
     acts.drawRings(g, now);
     if (ripple && now - ripple.at < 500) {
       const k = (now - ripple.at) / 500;
@@ -830,7 +832,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         g.lineTo(rect.x + x - slant, rect.y + y + 13);
       }
       g.stroke();
-      if (strong && Math.sin(now / 1700) > 0.985) tint('rgba(255,255,255,0.35)');
+      if (strong && !isCalm() && Math.sin(now / 1700) > 0.985) tint('rgba(255,255,255,0.35)');
+    } else if (isCalm()) {
+      // 날리는 꽃잎·낙엽·눈은 그리지 않는다
     } else if (view.seasonId === 'season.spring' || view.seasonId === 'season.autumn') {
       // 꽃잎·낙엽
       const spring = view.seasonId === 'season.spring';

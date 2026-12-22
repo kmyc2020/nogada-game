@@ -59,6 +59,18 @@ export const villageText = {
   bag: { title: '가방', tools: '쓰는 도구' },
   book: { title: '장부', day: '오늘', tabs: { money: '장부', items: '도감' } },
   menu: { title: '설정' },
+  comfort: {
+    title: '보기·조작',
+    help: '무엇을 골라도 버는 돈과 보상은 똑같습니다. 이 기기에만 적용됩니다.',
+    text: { title: '글자 크기', normal: '보통', big: '크게', huge: '아주 크게' },
+    speed: {
+      title: '낚시·싸움 빠르기',
+      normal: '보통',
+      slow: '느긋하게',
+      slower: '아주 느긋하게',
+    },
+    look: { title: '화면', calm: '움직임 줄이기', contrast: '글자 진하게' },
+  },
   app: {
     updateReady: '✨ 새 버전이 나왔어요',
     update: '바꾸기',

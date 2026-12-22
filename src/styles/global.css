@@ -4,15 +4,15 @@
   --color-surface: #fffaf0;
   --color-line: #e2d8c3;
   --color-text: #2b2b2b;
-  --color-muted: #6b6457;
+  --color-muted: #625b4e;
   --color-primary: #2f6f8f;
   --color-primary-ink: #ffffff;
-  --color-accent: #c0582b;
+  --color-accent: #b65125;
   --color-warn-bg: #fdecc8;
   --radius: 12px;
   --space: 8px;
   --touch-min: 44px;
-  --color-wood: #9a6b3c;
+  --color-wood: #8f6134;
   --color-wood-dark: #6f4a26;
   --color-good: #3f8f4f;
   font-family:
@@ -591,7 +591,7 @@ a {
   padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) 0
     calc(env(safe-area-inset-left) + 6px);
   pointer-events: none;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 3.9vw);
   font-variant-numeric: tabular-nums;
 }
 
@@ -606,6 +606,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   min-height: 32px;
   padding: 2px 10px;
   border: 2px solid var(--color-wood-dark);
@@ -616,11 +617,15 @@ a {
 }
 
 .hud__money {
-  font-size: 1rem;
+  flex: none;
+  font-size: min(1rem, 4.6vw);
   font-weight: 800;
 }
 
 .hud__soft {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
   color: var(--color-muted);
   font-weight: 500;
 }
@@ -700,7 +705,7 @@ a {
   border: 2px solid var(--color-wood-dark);
   border-radius: 12px;
   background: rgb(255 249 233 / 0.95);
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 16px);
   font-weight: 700;
   line-height: 1.3;
   text-align: left;
@@ -738,7 +743,7 @@ a {
   border-radius: 11px;
   background: rgb(255 249 233 / 0.95);
   color: var(--color-text);
-  font-size: 0.6875rem;
+  font-size: min(0.6875rem, 13px);
   font-weight: 700;
   cursor: pointer;
 }
@@ -771,7 +776,7 @@ a {
   border-radius: 50%;
   background: rgb(84 74 60 / 0.82);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 14px);
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -790,9 +795,8 @@ a {
 
 .act kbd {
   font: inherit;
-  font-size: 0.625rem;
+  font-size: min(0.625rem, 11px);
   font-weight: 600;
-  opacity: 0.85;
 }
 
 .act--attack {
@@ -800,8 +804,8 @@ a {
   bottom: 0;
   width: 86px;
   height: 86px;
-  background: rgb(192 88 43 / 0.9);
-  font-size: 1.0625rem;
+  background: rgb(176 76 32 / 0.92);
+  font-size: min(1.0625rem, 20px);
 }
 
 .act--dash {
@@ -825,7 +829,8 @@ a {
 
 .act--use[data-ready='true'] {
   border-color: #fff;
-  background: #d98a1f;
+  background: #f0a93a;
+  color: #2b1704;
   opacity: 1;
   box-shadow: 0 0 0 4px rgb(255 214 120 / 0.55);
   animation: pop 0.18s ease-out;
@@ -1028,11 +1033,11 @@ a {
   max-width: calc(100% - 204px);
   max-height: calc(100% - 50px);
   overflow-y: auto;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border: 2px solid #4a3a22;
   border-radius: 14px;
   background: #fff;
-  font-size: 0.875rem;
+  font-size: min(0.875rem, 16px);
   font-weight: 600;
   line-height: 1.35;
   animation: pop 0.18s ease-out;
@@ -1043,7 +1048,7 @@ a {
 }
 
 .banner__say.is-happy {
-  border-color: #c0582b;
+  border-color: var(--color-accent);
   background: #fff3c9;
 }
 
@@ -1265,7 +1270,7 @@ a {
   min-width: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #c0582b;
+  background: var(--color-accent);
   color: #fff;
   font-size: 0.6875rem;
 }
@@ -1698,7 +1703,7 @@ a {
 }
 
 .bars__track > .is-debt {
-  background: #c0582b;
+  background: var(--color-accent);
 }
 
 .minimap {
@@ -1763,10 +1768,8 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-  }
+[data-calm] * {
+  animation: none !important;
 }
 
 /* ── 대장간·산길(M5-03·04) ─────────────────────────────── */
@@ -1835,10 +1838,8 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .anvil.is-hit > span {
-    animation: none;
-  }
+[data-calm] .anvil.is-hit > span {
+  animation: none;
 }
 
 .plus-row {
@@ -1994,10 +1995,8 @@ a {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pet-stage.is-happy > span {
-    animation: none;
-  }
+[data-calm] .pet-stage.is-happy > span {
+  animation: none;
 }
 
 .pet-likes {
@@ -2161,4 +2160,57 @@ a {
 .ending__stats dd {
   margin: 0;
   font-weight: 800;
+}
+
+/* ── 보기·조작 편의(M7-04) ─────────────────────────────── */
+[data-calm] * {
+  transition: none !important;
+}
+
+[data-contrast] {
+  --color-text: #000;
+  --color-muted: #3a3227;
+  --color-line: #7a6a4c;
+  --color-primary: #17465f;
+  --color-accent: #8a3410;
+  --color-good: #1f5c2d;
+  --color-wood: #5f3d1b;
+  --color-wood-dark: #3d2610;
+}
+
+[data-contrast] .button {
+  border-color: #4d3a1c;
+}
+
+[data-contrast] .button--primary {
+  background: #ffb45e;
+  color: #000;
+}
+
+.choice {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.choice__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice__row > .button {
+  flex: 1 1 88px;
+}
+
+.choice__row > .button[aria-pressed='true'] {
+  background: #dff0d2;
+  border-color: var(--color-good);
 }

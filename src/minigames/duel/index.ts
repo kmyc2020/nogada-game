@@ -5,6 +5,7 @@
  * - 폰: 왼쪽 스틱으로 이동, 오른쪽 단추로 공격·구르기·던지기·사용(주먹밥). 두 손가락을 함께 쓴다.
  * - PC: 방향키·WASD 이동, Space 공격, Shift 구르기, Q 던지기, E 사용. 마을과 자리·글쇠가 같다.
  */
+import { isCalm } from '../../gfx/comfort';
 import {
   ARENA,
   chargeRatio,
@@ -78,8 +79,7 @@ export function createDuelScene(
   const enemy = duelEnemy(plan);
   const weapon = duelWeapon(plan);
   const cfg = plan.config.player;
-  const calm =
-    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = isCalm();
   const label = (key: string) => ctx.labels[key] ?? key;
 
   /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */

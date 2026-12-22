@@ -1,5 +1,6 @@
 /** 마을 사업소(M6-01·M6-02): 마을 사업에 돈과 물건을 대고, 큰 설비를 산다 */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isCalm } from '../../gfx/comfort';
 import { isUnlocked } from '../../core/progression';
 import {
   assetBlock,
@@ -102,7 +103,7 @@ function Picture({ data, id, look }: { data: GameData; id: string; look: WorkLoo
     const lot = data.maps.maps.flatMap((m) => m.places).find((p) => p.window.site === id)?.art;
     const box = art ?? lot;
     if (!box) return;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = isCalm();
     let raf = 0;
     const paint = (now: number) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);

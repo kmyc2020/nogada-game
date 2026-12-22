@@ -2,6 +2,7 @@
  * 마을 그림 도구 (MV-02): 땅·건물·소품을 간단한 도형으로 그린다. 상태를 바꾸지 않는다.
  */
 import type { Place, RegionMap } from '../data';
+import { textScale } from '../gfx/comfort';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
 import { drawGrand, type WorkLook } from './works';
@@ -1035,6 +1036,10 @@ export function drawLabel(
   const hides = Math.abs(opts.hero.x - cx) < w / 2 + 10 && Math.abs(opts.hero.y - y) < 32;
   g.save();
   if (hides && !opts.near) g.globalAlpha = 0.3;
+  const k = textScale();
+  g.translate(cx, y + 10);
+  g.scale(k, k);
+  g.translate(-cx, -y - 10);
   g.fillStyle = opts.near ? '#fff6d8' : 'rgba(255,250,240,0.9)';
   g.beginPath();
   g.roundRect(cx - w / 2, y - 10, w, 20, 10);
@@ -1067,8 +1072,9 @@ export function drawLabel(
 
 /** 말풍선(주민이 하는 말). 폭에 맞춰 줄을 나눈다 */
 export function drawBubble(g: Ctx, text: string, x: number, y: number, view: Rect) {
-  g.font = `600 12.5px ${FONT}`;
-  const max = Math.min(210, view.w - 40);
+  const k = textScale();
+  g.font = `600 ${12.5 * k}px ${FONT}`;
+  const max = Math.min(210 * k, view.w - 40);
   const lines: string[] = [];
   let line = '';
   for (const word of text.split(' ')) {
@@ -1080,7 +1086,8 @@ export function drawBubble(g: Ctx, text: string, x: number, y: number, view: Rec
   }
   lines.push(line);
   const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 20;
-  const h = lines.length * 17 + 12;
+  const row = 17 * k;
+  const h = lines.length * row + 12;
   const bx = Math.max(view.x + 6, Math.min(view.x + view.w - w - 6, x - w / 2));
   const by = y - h - 9;
   g.fillStyle = '#fffdf6';
@@ -1098,7 +1105,7 @@ export function drawBubble(g: Ctx, text: string, x: number, y: number, view: Rec
   g.fillStyle = '#3a2f22';
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  lines.forEach((l, i) => g.fillText(l, bx + 10, by + 15 + i * 17));
+  lines.forEach((l, i) => g.fillText(l, bx + 10, by + 6 + row * (i + 0.53)));
 }
 
 export { drawFigure, shadow };

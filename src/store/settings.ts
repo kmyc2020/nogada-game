@@ -1,5 +1,6 @@
 /** 기기별 설정(저장과 별개, 내보내기에 포함하지 않는다) */
 import type { HaggleLotKey } from '../core/jobs/haggle';
+import { readComfort, type Comfort } from '../gfx/comfort';
 import { SETTINGS_KEY, type KeyValueStore } from './storage';
 
 export interface Settings {
@@ -13,6 +14,8 @@ export interface Settings {
   explorePack?: ExplorePack;
   /** 시작 전 안내를 이미 본 노가다 ID(M2-15) */
   seenGuides?: string[];
+  /** 보기·조작 편의(M7-04) */
+  comfort?: Comfort;
 }
 
 export interface ExplorePack {
@@ -44,10 +47,8 @@ export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const { lastExportAt, haggleDisplay, fishingBait, seenGuides, explorePack } = raw as Record<
-      string,
-      unknown
-    >;
+    const { lastExportAt, haggleDisplay, fishingBait, seenGuides, explorePack, comfort } =
+      raw as Record<string, unknown>;
     const out: Settings = {};
     if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
       out.lastExportAt = lastExportAt;
@@ -66,6 +67,7 @@ export function readSettings(store: KeyValueStore): Settings {
       };
     if (Array.isArray(seenGuides) && seenGuides.every((x) => typeof x === 'string'))
       out.seenGuides = [...seenGuides];
+    if (comfort !== undefined) out.comfort = readComfort(comfort);
     return out;
   } catch {
     return {};

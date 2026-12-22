@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { Look, Place } from '../../data';
+import { isCalm } from '../../gfx/comfort';
 import { drawPet } from '../../gfx/pet';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { emoji, noise, shade } from '../../world/art';
@@ -16,7 +17,7 @@ export function Banner(p: { place: Place; night: boolean; pets?: string }) {
     if (!canvas || !g) return;
     let raf = 0;
     let last = -1e9;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = isCalm();
     const paint = (t: number) => {
       if (!calm) raf = requestAnimationFrame(paint);
       // 아주 천천히 움직이는 그림이라 초당 20번이면 충분하다

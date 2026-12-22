@@ -7,7 +7,9 @@ import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { assetBookValue } from '../../core/works';
 import type { GameData } from '../../data';
+import { applyComfort, comfort, type Comfort } from '../../gfx/comfort';
 import { askInstall } from '../../pwa/register';
+import { writeSettings } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
 import { worldView } from '../../world/view';
@@ -332,6 +334,60 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
 
 // ── 설정 ───────────────────────────────────────────────────
 
+function ComfortSection() {
+  const { store } = useGameContext();
+  const [now, setNow] = useState(comfort);
+  const tc = tv.comfort;
+  const change = (patch: Partial<Comfort>) => {
+    const next = { ...now, ...patch };
+    writeSettings(store, { comfort: next });
+    applyComfort(next);
+    setNow(next);
+  };
+  const choice = (id: string, label: string, on: boolean, patch: Partial<Comfort>) => (
+    <button
+      key={id}
+      type="button"
+      class="button"
+      aria-pressed={on}
+      onClick={() => change(patch)}
+      data-testid={`comfort-${id}`}
+    >
+      {on ? '✓ ' : ''}
+      {label}
+    </button>
+  );
+  return (
+    <section class="card stack" data-testid="comfort-section">
+      <h2 class="card__title">👓 {tc.title}</h2>
+      <p class="muted">{tc.help}</p>
+      <fieldset class="choice">
+        <legend>{tc.text.title}</legend>
+        <div class="choice__row">
+          {(['normal', 'big', 'huge'] as const).map((k) =>
+            choice(`text-${k}`, tc.text[k], now.text === k, { text: k }),
+          )}
+        </div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>{tc.speed.title}</legend>
+        <div class="choice__row">
+          {(['normal', 'slow', 'slower'] as const).map((k) =>
+            choice(`speed-${k}`, tc.speed[k], now.speed === k, { speed: k }),
+          )}
+        </div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>{tc.look.title}</legend>
+        <div class="choice__row">
+          {choice('calm', tc.look.calm, now.calm, { calm: !now.calm })}
+          {choice('contrast', tc.look.contrast, now.contrast, { contrast: !now.contrast })}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
 function AppSection() {
   const { installed, canInstall } = usePwa();
   const ta = tv.app;
@@ -369,6 +425,7 @@ function Menu() {
   return (
     <Frame emoji="⚙️" title={tv.menu.title} testId="panel-menu">
       <SaveMenu now={() => Date.now()} />
+      <ComfortSection />
       <AppSection />
       <section class="card stack">
         <h2 class="card__title">{text.intro.againTitle}</h2>

@@ -2,6 +2,7 @@
  * 장면 실행기: 스테이지 + 입력 + 고정 간격 루프 + 일시정지 + 결과 전달을 묶는다.
  * 각 미니게임은 `defineMinigame(id, createScene)`으로 모듈을 만들고 장면(Scene)만 구현한다.
  */
+import { gameSpeed } from '../../gfx/comfort';
 import { DEFAULT_INPUT_CONFIG, InputTracker, mapKey } from './input';
 import { mapPadKey, PadTracker } from './pad';
 import { FixedStepper } from './stepper';
@@ -60,7 +61,7 @@ function runScene<Result>(
     centerY: stage.height / 2,
   });
   const pad = usePad ? new PadTracker() : null;
-  const stepper = new FixedStepper();
+  const stepper = new FixedStepper(undefined, undefined, gameSpeed());
 
   const render = () => {
     stage.beginFrame();
