@@ -84,7 +84,7 @@ describe('게시판 생성', () => {
   it('가게 주인이 되면 공방·밭 물건 의뢰 틀이 더해진다', () => {
     const g3Ids = new Set(
       q.templates
-        .filter((tpl) => JSON.stringify(tpl.unlock).includes('grade.g3'))
+        .filter((tpl) => 'grade' in tpl.unlock && tpl.unlock.grade === 'grade.g3')
         .map((tpl) => tpl.id),
     );
     expect(g3Ids.size).toBeGreaterThan(0);
@@ -167,6 +167,25 @@ describe('맡기·납품·포기', () => {
     expect(t.inventory).toEqual([{ itemId: offer!.itemId, qty: 1, age: 0, quality: 0 }]);
   });
 
+  it('장비 재료를 덤으로 주는 의뢰는 납품하면 그 물건도 받는다(M5-07)', () => {
+    const s = fresh('gift', 'grade.g4');
+    s.quests.active = [
+      {
+        id: 1,
+        templateId: 'quest.steel',
+        clientId: 'client.smithy',
+        itemId: 'ware.steel',
+        qty: 3,
+        reward: 500,
+        acceptedDay: 1,
+        dueDay: 5,
+      },
+    ];
+    give(s, 'ware.steel', 3);
+    const r = reduce(s, { type: 'quest/deliver', questId: 1 }, data);
+    expect(r.events[0]).toMatchObject({ gift: { item: 'loot.tusk', qty: 1 } });
+    expect(r.state.inventory).toEqual([{ itemId: 'loot.tusk', qty: 1, age: 0, quality: 0 }]);
+  });
   it('상한 물건은 납품에 쓰지 않는다', () => {
     const s = fresh('spoil');
     const offer = questBoard(s, data).find((o) => data.itemById[o.itemId]!.perish);

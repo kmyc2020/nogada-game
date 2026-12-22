@@ -131,6 +131,8 @@ export type GameEvent =
       templateId: string;
       reward: number;
       reputation: number;
+      /** 덤으로 받은 물건(M5-07) */
+      gift?: { item: string; qty: number };
     }
   | { type: 'quest/abandoned'; questId: number; templateId: string; reputation: number }
   | { type: 'job/started'; jobId: string; zoneId: string }

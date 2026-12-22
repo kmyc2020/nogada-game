@@ -55,6 +55,16 @@
       "id": "client.bride",
       "name": "혼수 장만하는 집",
       "emoji": "🎎"
+    },
+    {
+      "id": "client.hunter",
+      "name": "뒷산 사냥꾼",
+      "emoji": "🏹"
+    },
+    {
+      "id": "client.quilt",
+      "name": "솜틀집",
+      "emoji": "🧵"
     }
   ],
   "templates": [
@@ -369,6 +379,150 @@
       "qty": [8, 14],
       "days": [5, 8],
       "rewardMul": [1.4, 1.65]
+    },
+    {
+      "id": "quest.fur",
+      "client": "client.quilt",
+      "item": "loot.fur",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "money.earned",
+            "min": 15000
+          }
+        ]
+      },
+      "weight": 1,
+      "qty": [5, 8],
+      "days": [4, 6],
+      "rewardMul": [2.2, 2.8]
+    },
+    {
+      "id": "quest.spine",
+      "client": "client.boatyard",
+      "item": "loot.spine",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "money.earned",
+            "min": 15000
+          }
+        ]
+      },
+      "weight": 1,
+      "qty": [4, 7],
+      "days": [4, 6],
+      "rewardMul": [2.2, 2.8]
+    },
+    {
+      "id": "quest.hunter_lunch",
+      "client": "client.hunter",
+      "item": "craft.dried_goby",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "money.earned",
+            "min": 15000
+          }
+        ]
+      },
+      "weight": 1,
+      "qty": [4, 6],
+      "days": [4, 6],
+      "rewardMul": [1.1, 1.2],
+      "gift": {
+        "item": "loot.tusk",
+        "qty": 1
+      }
+    },
+    {
+      "id": "quest.moss",
+      "client": "client.apothecary",
+      "item": "loot.moss",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 1,
+      "qty": [5, 8],
+      "days": [4, 6],
+      "rewardMul": [2.2, 2.8]
+    },
+    {
+      "id": "quest.steel",
+      "client": "client.smithy",
+      "item": "ware.steel",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 1,
+      "qty": [3, 5],
+      "days": [5, 7],
+      "rewardMul": [1.2, 1.35],
+      "gift": {
+        "item": "loot.tusk",
+        "qty": 1
+      }
+    },
+    {
+      "id": "quest.mist_medicine",
+      "client": "client.apothecary",
+      "item": "herb.dried_mushroom",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 1,
+      "qty": [4, 6],
+      "days": [5, 7],
+      "rewardMul": [1.05, 1.15],
+      "gift": {
+        "item": "loot.pearl",
+        "qty": 1
+      }
+    },
+    {
+      "id": "quest.scale",
+      "client": "client.jeweler",
+      "item": "loot.scale",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "weight": 2,
+      "qty": [4, 7],
+      "days": [4, 6],
+      "rewardMul": [2.2, 2.8]
+    },
+    {
+      "id": "quest.shell",
+      "client": "client.boatyard",
+      "item": "loot.shell",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "weight": 1,
+      "qty": [5, 8],
+      "days": [4, 6],
+      "rewardMul": [2.2, 2.8]
+    },
+    {
+      "id": "quest.dragon",
+      "client": "client.jeweler",
+      "item": "loot.dragon",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "weight": 1,
+      "qty": [1, 1],
+      "days": [6, 9],
+      "rewardMul": [1.6, 2]
     }
   ]
 }

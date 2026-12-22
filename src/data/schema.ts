@@ -422,6 +422,8 @@ export const questsSchema = z.strictObject({
         days: range(z.number().int().positive()),
         /** 보수 = 수량 × 지역 기준가 × 이 배율 */
         rewardMul: range(positive),
+        /** 납품하면 덤으로 받는 물건(장비 재료, M5-07) */
+        gift: z.strictObject({ item: contentId, qty: z.number().int().positive() }).optional(),
         note,
       }),
     )

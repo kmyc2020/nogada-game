@@ -437,10 +437,19 @@ const handlers: HandlerTable = {
     draft.quests.active = draft.quests.active.filter((q) => q.id !== questId);
     earn(draft, reward);
     recordCraftSale(draft, data, itemId, qty);
+    const { gift } = data.questTemplateById[templateId] ?? {};
+    if (gift) addToInventory(draft.inventory, gift.item, gift.qty);
     draft.stats['income.quests'] = (draft.stats['income.quests'] ?? 0) + reward;
     draft.stats['quests.completed'] = (draft.stats['quests.completed'] ?? 0) + 1;
     const reputation = changeReputation(draft, data, data.quests.reputation.complete);
-    ctx.emit({ type: 'quest/delivered', questId, templateId, reward, reputation });
+    ctx.emit({
+      type: 'quest/delivered',
+      questId,
+      templateId,
+      reward,
+      reputation,
+      ...(gift && { gift }),
+    });
   },
   'bank/borrow': (draft, { amount }, ctx) => {
     const { data, before } = ctx;

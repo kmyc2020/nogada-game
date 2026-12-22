@@ -24,6 +24,11 @@ export function BoardWindow({ state, data }: WindowProps) {
   const full = active.length >= q.maxActive;
   const client = (id: string) => data.questClientById[id];
 
+  const gift = (templateId: string) => {
+    const g = data.questTemplateById[templateId]?.gift;
+    return g ? `${itemEmoji(data, g.item)} ${tb.gift(data.itemById[g.item]!.name)}` : null;
+  };
+
   const accept = (key: string, clientId: string, days: number) => {
     if (rejected(game.dispatch({ type: 'quest/accept', key }))) return;
     say(t.questAccepted(client(clientId)?.name ?? clientId, day + days - 1));
@@ -32,7 +37,11 @@ export function BoardWindow({ state, data }: WindowProps) {
     const events = game.dispatch({ type: 'quest/deliver', questId });
     if (rejected(events)) return;
     const e = events.find((x) => x.type === 'quest/delivered');
-    if (e?.type === 'quest/delivered') say(t.questDelivered(formatMoney(e.reward), e.reputation));
+    if (e?.type === 'quest/delivered')
+      say({
+        message: t.questDelivered(formatMoney(e.reward), e.reputation),
+        lines: [gift(e.templateId)].filter((v) => v !== null),
+      });
   };
   const abandon = (questId: number) => {
     const events = game.dispatch({ type: 'quest/abandon', questId });
@@ -73,6 +82,11 @@ export function BoardWindow({ state, data }: WindowProps) {
                   <strong class="paper__pay">
                     💰 {formatMoney(o.reward)} <small class="up">{t.questVsMarket(vs)}</small>
                   </strong>
+                  {gift(o.templateId) && (
+                    <span class="up small" data-testid="offer-gift">
+                      {gift(o.templateId)}
+                    </span>
+                  )}
                   <span class="muted small">⏳ {tb.until(o.days, day + o.days - 1)}</span>
                   <button
                     type="button"
@@ -107,6 +121,7 @@ export function BoardWindow({ state, data }: WindowProps) {
                     <span aria-hidden="true">{itemEmoji(data, quest.itemId)}</span>{' '}
                     {t.questOffer(data.itemById[quest.itemId]?.name ?? quest.itemId, quest.qty)}
                   </span>
+                  {gift(quest.templateId) && <span class="up small">{gift(quest.templateId)}</span>}
                   <Meter
                     value={have}
                     max={quest.qty}

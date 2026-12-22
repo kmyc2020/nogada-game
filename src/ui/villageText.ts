@@ -197,6 +197,7 @@ export const villageText = {
   board: {
     tabs: { offers: '붙은 의뢰', active: '맡은 의뢰' },
     until: (days: number, day: number) => `${days}일 안에 (${day}일째 밤까지)`,
+    gift: (name: string) => `덤: ${name}`,
   },
   farm: {
     tabs: { field: '밭', sow: '씨앗' },

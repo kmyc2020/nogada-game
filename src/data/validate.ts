@@ -869,6 +869,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     else if (item.deprecated) {
       push(FILE_NAMES.quests, `${path}.item`, `더 쓰지 않는(deprecated) 물건입니다: ${tpl.item}`);
     }
+    if (tpl.gift) checkItemRef(tpl.gift.item, FILE_NAMES.quests, `${path}.gift.item`);
     if (tpl.rewardMul[0] <= 1) {
       push(
         FILE_NAMES.quests,
