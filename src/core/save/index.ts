@@ -126,6 +126,16 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   for (const slot of state.shop.slots) {
     if (slot && !data.itemById[slot.itemId]) problems.push(`진열 물건 ${slot.itemId}`);
   }
+  for (const w of state.workers.crew) {
+    if (!data.workSiteById[w.siteId]) problems.push(`일터 ${w.siteId}`);
+  }
+  for (const [siteId, recipeId] of Object.entries(state.workers.recipes)) {
+    if (!data.workSiteById[siteId] || !data.recipeById[recipeId])
+      problems.push(`공방 일손 ${siteId}=${recipeId}`);
+  }
+  for (const siteId of Object.keys(state.resources)) {
+    if (!data.workSiteById[siteId]) problems.push(`자원량 ${siteId}`);
+  }
   for (const quest of state.quests.active) {
     if (!data.itemById[quest.itemId]) problems.push(`의뢰 물건 ${quest.itemId}`);
   }

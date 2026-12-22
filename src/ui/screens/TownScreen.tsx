@@ -29,6 +29,7 @@ import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
+import { WorkersCard } from '../components/WorkersCard';
 import { ShopCard } from '../components/ShopCard';
 import { LoanCard } from '../components/LoanCard';
 import { TradeLink } from './TradeScreen';
@@ -72,6 +73,7 @@ export function TownScreen() {
       <TradeLink state={state} data={data} />
       <QuestCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ShopCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
+      <WorkersCard state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <ToolShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <SupplyShop state={state} data={data} rejected={rejected} onNotice={setNotice} />
       <BankCard state={state} data={data} rejected={rejected} onNotice={setNotice} />

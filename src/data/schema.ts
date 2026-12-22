@@ -517,6 +517,65 @@ export const shopSchema = z.strictObject({
 export type ShopConfig = z.infer<typeof shopSchema>;
 export type ShopSpot = ShopConfig['spots'][number];
 
+// ── workers.json: 일꾼과 자원량 (M4-04·M4-05) ──────────────
+const workSiteBase = {
+  id: contentId,
+  name,
+  /** 일꾼을 부르는 말(어부·광부…) */
+  worker: z.string().min(1).max(10),
+  emoji,
+  region: contentId,
+  unlock: conditionSchema.optional(),
+  /** 고용할 때 한 번 내는 돈 */
+  hireFee: money,
+  /** 하루 일당(숙련 배율 전) */
+  wage: money,
+  /** 새내기 한 명의 하루 생산: gather는 자원이 가득할 때의 개수, craft는 레시피 묶음 수 */
+  output: z.number().positive(),
+  desc: z.string().min(1).max(200),
+  deprecated: z.boolean().optional(),
+  note,
+};
+export const workersSchema = z.strictObject({
+  unlock: conditionSchema,
+  /** 자원량이 줄 때 1인 생산이 떨어지는 세기 α: 생산 ∝ (R/K)^α */
+  yieldPower: z.number().positive().max(3),
+  /** 숙련 단계(일한 날 수 오름차순, 첫 단계는 0일) */
+  levels: z
+    .array(
+      z.strictObject({
+        days: z.number().int().nonnegative(),
+        name,
+        output: z.number().positive(),
+        wage: z.number().positive(),
+      }),
+    )
+    .min(1),
+  sites: z
+    .array(
+      z.discriminatedUnion('kind', [
+        z.strictObject({
+          kind: z.literal('gather'),
+          ...workSiteBase,
+          resource: z.strictObject({
+            name,
+            /** 가득 찼을 때의 양 K(개) */
+            capacity: z.number().positive(),
+            /** 하루 회복률 g */
+            growth: z.number().positive().max(1),
+          }),
+          products: z
+            .array(z.strictObject({ item: contentId, weight: z.number().positive() }))
+            .min(1),
+        }),
+        z.strictObject({ kind: z.literal('craft'), ...workSiteBase }),
+      ]),
+    )
+    .min(1),
+});
+export type WorkersConfig = z.infer<typeof workersSchema>;
+export type WorkSite = WorkersConfig['sites'][number];
+
 // ── mastery.json: 숙련도와 빠른 작업 (M2-09) ──────────────
 export const masterySchema = z.strictObject({
   /** 빠른 작업: 최근 직접 한 판(소모품을 쓰지 않은 판) 평균의 ratio배를 바로 받는다 */
@@ -1054,6 +1113,7 @@ export interface RawGameData {
   mastery: unknown;
   farm: unknown;
   shop: unknown;
+  workers: unknown;
   jobs: {
     fishing: unknown;
     mining: unknown;
@@ -1079,4 +1139,5 @@ export const FILE_SCHEMAS = {
   mastery: masterySchema,
   farm: farmSchema,
   shop: shopSchema,
+  workers: workersSchema,
 } as const;

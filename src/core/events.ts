@@ -55,7 +55,10 @@ export type RejectReason =
   | 'no-loan'
   | 'no-route'
   | 'cargo-limit'
-  | 'depot-full';
+  | 'depot-full'
+  | 'unknown-worksite'
+  | 'worker-limit'
+  | 'unknown-worker';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -91,6 +94,9 @@ export type GameEvent =
   | { type: 'shop/slot-set'; slot: number; itemId: string; quality: number; price: number }
   | { type: 'shop/slot-cleared'; slot: number }
   | { type: 'shop/clerk'; hired: boolean }
+  | { type: 'worker/hired'; siteId: string; workerId: number; fee: number }
+  | { type: 'worker/fired'; siteId: string; workerId: number }
+  | { type: 'worker/recipe-set'; siteId: string; recipeId: string | null }
   | { type: 'bank/borrowed'; amount: number; owed: number }
   | {
       type: 'bank/repaid';

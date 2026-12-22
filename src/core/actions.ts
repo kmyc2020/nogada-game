@@ -45,6 +45,10 @@ export type Action =
   | { type: 'shop/clear-slot'; slot: number }
   | { type: 'shop/hire' }
   | { type: 'shop/fire' }
+  /** 일꾼 (M4-04, 시간을 쓰지 않음): 그 지역에 가서 고용 / 내보내기 / 공방 일손에게 시킬 레시피(null = 쉬기) */
+  | { type: 'worker/hire'; siteId: string }
+  | { type: 'worker/fire'; workerId: number }
+  | { type: 'worker/recipe'; siteId: string; recipeId: string | null }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

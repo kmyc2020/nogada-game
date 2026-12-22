@@ -131,6 +131,31 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </p>
       )}
 
+      {report.workers && (
+        <div class="stack stack--tight" data-testid="report-workers">
+          <p>
+            {t.workersLine(
+              report.workers.sites
+                .flatMap((s) => s.made)
+                .map((m) => `${data.itemById[m.itemId]?.name ?? m.itemId} ${m.qty}`)
+                .join(', '),
+              formatMoney(report.workers.wage),
+            )}
+          </p>
+          {report.workers.sites.map(
+            (s) =>
+              s.stopped && (
+                <p key={s.siteId} class="notice notice--warn">
+                  {t.workersStopped[s.stopped](data.workSiteById[s.siteId]?.name ?? s.siteId)}
+                </p>
+              ),
+          )}
+          {report.workers.left > 0 && (
+            <p class="notice notice--warn">{t.workersLeft(report.workers.left)}</p>
+          )}
+        </div>
+      )}
+
       <h3 class="section-title">{t.next}</h3>
       <p data-testid="report-next">
         {t.nextLine(

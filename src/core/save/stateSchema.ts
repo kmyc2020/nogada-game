@@ -54,6 +54,21 @@ const shopDayReportSchema = z.strictObject({
   evicted: z.boolean(),
 });
 
+const itemQtys = z.array(z.strictObject({ itemId: z.string(), qty: z.number().int().positive() }));
+const workerDayReportSchema = z.strictObject({
+  sites: z.array(
+    z.strictObject({
+      siteId: z.string(),
+      workers: z.number().int().positive(),
+      made: itemQtys,
+      used: itemQtys,
+      stopped: z.enum(['storage', 'input', 'recipe']).nullable(),
+    }),
+  ),
+  wage: nonNeg,
+  left: nonNeg,
+});
+
 const dayReportSchema = z.strictObject({
   day: z.number().int().positive(),
   earned: nonNeg,
@@ -76,6 +91,7 @@ const dayReportSchema = z.strictObject({
   loanInterest: nonNeg,
   loanOverdue: z.boolean(),
   shop: shopDayReportSchema.nullable(),
+  workers: workerDayReportSchema.nullable(),
   money: int,
   deposit: nonNeg,
   next: z.strictObject({
@@ -175,6 +191,14 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     slots: z.array(shopSlotSchema.nullable()),
     clerk: z.boolean(),
   }),
+  workers: z.strictObject({
+    crew: z.array(
+      z.strictObject({ id: z.number().int().positive(), siteId: z.string(), days: nonNeg }),
+    ),
+    nextId: z.number().int().positive(),
+    recipes: z.record(z.string(), z.string()),
+  }),
+  resources: z.record(z.string(), z.number().nonnegative()),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
   lastReport: dayReportSchema.nullable(),
   market: z.record(z.string(), z.record(z.string(), marketCellSchema)),

@@ -28,6 +28,8 @@ import {
   type HaggleStall,
   type FarmcareConfig,
   type WorkshopConfig,
+  type WorkersConfig,
+  type WorkSite,
   type RecipeDef,
   type ItemDef,
   type MarketConfig,
@@ -112,6 +114,8 @@ export interface GameData {
   cropById: Readonly<Record<string, CropDef>>;
   /** 가게(M3-06) */
   shop: ShopConfig;
+  workers: WorkersConfig;
+  workSiteById: Readonly<Record<string, WorkSite>>;
   spotById: Readonly<Record<string, ShopSpot>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
   eventById: Readonly<Record<string, EventDef>>;
@@ -156,6 +160,7 @@ const FILE_NAMES = {
   mastery: 'mastery.json',
   farm: 'farm.json',
   shop: 'shop.json',
+  workers: 'workers.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -245,6 +250,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const mastery = parseFile(FILE_SCHEMAS.mastery, raw.mastery, FILE_NAMES.mastery, issues);
   const farm = parseFile(FILE_SCHEMAS.farm, raw.farm, FILE_NAMES.farm, issues);
   const shop = parseFile(FILE_SCHEMAS.shop, raw.shop, FILE_NAMES.shop, issues);
+  const workers = parseFile(FILE_SCHEMAS.workers, raw.workers, FILE_NAMES.workers, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -267,6 +273,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !mastery ||
     !farm ||
     !shop ||
+    !workers ||
     !fishing ||
     !mining ||
     !carry ||
@@ -635,6 +642,38 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     push(FILE_NAMES.shop, 'sales.qty', '손님이 사는 개수 최소가 최대보다 큽니다');
   if (shop.reputation.fairRatio >= shop.reputation.gougeRatio)
     push(FILE_NAMES.shop, 'reputation', 'fairRatio는 gougeRatio보다 작아야 합니다');
+
+  // workers: 일터 지역·생산물, 숙련 단계 순서, 철마다 나오는 것이 있는지
+  const workSiteById = indexById(
+    workers.sites,
+    FILE_NAMES.workers,
+    (i) => `sites[${i}].id`,
+    issues,
+  );
+  checkCondition(workers.unlock, FILE_NAMES.workers, 'unlock');
+  workers.levels.forEach((l, i) => {
+    if (i === 0 ? l.days !== 0 : l.days <= workers.levels[i - 1]!.days)
+      push(FILE_NAMES.workers, `levels[${i}].days`, '0에서 시작해 오름차순이어야 합니다');
+  });
+  workers.sites.forEach((site, i) => {
+    const path = `sites[${i}]`;
+    if (site.unlock) checkCondition(site.unlock, FILE_NAMES.workers, `${path}.unlock`);
+    if (!regionById[site.region])
+      push(FILE_NAMES.workers, `${path}.region`, `없는 지역입니다: ${site.region}`);
+    if (site.kind !== 'gather') return;
+    site.products.forEach((p, j) => {
+      if (!itemById[p.item])
+        push(FILE_NAMES.workers, `${path}.products[${j}].item`, `없는 물건입니다: ${p.item}`);
+    });
+    for (const season of game.calendar.seasons) {
+      const any = site.products.some((p) => {
+        const crop = farm.crops.find((c) => c.item === p.item);
+        return !crop || crop.seasons.includes(season.id);
+      });
+      if (!any)
+        push(FILE_NAMES.workers, `${path}.products`, `${season.name}에 나오는 물건이 없습니다`);
+    }
+  });
 
   // mastery: 노가다마다 한 번, 경험치 오름차순, 빠른 작업은 물건·품삯을 버는 노가다만
   const masteryLevelsByJob: Record<string, readonly MasteryLevel[]> = {};
@@ -1268,6 +1307,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       cropById,
       shop,
       spotById,
+      workers,
+      workSiteById,
     },
   };
 }

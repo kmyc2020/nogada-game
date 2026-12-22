@@ -254,6 +254,7 @@ describe('마이그레이션', () => {
         'today',
         'farm',
         'shop',
+        'workers',
       ] as const) {
         expect(shape(state[key]), `v${v}.${key}`).toEqual(shape(fresh[key]));
       }

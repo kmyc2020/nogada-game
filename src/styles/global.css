@@ -324,6 +324,11 @@ a {
   margin: 0;
 }
 
+.row > .button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .row--wrap {
   flex-wrap: wrap;
 }
@@ -980,4 +985,10 @@ a.button {
 .tool-effects,
 .asset-desc {
   font-size: 0.8125rem;
+}
+
+/* 일터 목록(일꾼 카드) */
+.site-block {
+  padding-top: var(--space);
+  border-top: 1px solid var(--color-line);
 }

@@ -120,6 +120,7 @@ export function settleDay(
     loanInterest: 0,
     loanOverdue: false,
     shop: null,
+    workers: null,
     money: 0,
     deposit: 0,
     next: { day: day + 1, seasonId: '', isMarketDay: false },

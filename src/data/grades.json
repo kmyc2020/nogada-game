@@ -77,6 +77,10 @@
       {
         "stat": "bank.depositCap",
         "add": 300000
+      },
+      {
+        "stat": "workers.max",
+        "add": 6
       }
     ]
   }

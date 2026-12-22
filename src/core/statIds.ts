@@ -26,6 +26,7 @@ export const STAT = {
   farmPlots: 'farm.plots',
   shopCustomersMul: 'shop.customersMul',
   bankLoanRatio: 'bank.loanRatio',
+  workersMax: 'workers.max',
   cargoCapacity: 'cargo.capacity',
   travelHoursCut: 'travel.hoursCut',
   travelFareMul: 'travel.fareMul',

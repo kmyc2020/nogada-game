@@ -7,7 +7,7 @@ import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -52,6 +52,8 @@ export interface DayReport {
   loanOverdue: boolean;
   /** 이날 밤 가게 판매·임대료 (M3-06). 가게를 빌리지 않았으면 null */
   shop: ShopDayReport | null;
+  /** 이날 밤 일꾼 생산·일당 (M4-04). 일꾼이 없었으면 null */
+  workers: WorkerDayReport | null;
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
@@ -98,6 +100,33 @@ export interface ShopDayReport {
   reputation: number;
   /** 세를 못 내 가게를 비웠는지 */
   evicted: boolean;
+}
+
+/** 일꾼 한 명 (M4-04) */
+export interface Worker {
+  /** 번호(1부터, 다시 쓰지 않는다) */
+  id: number;
+  siteId: string;
+  /** 일한 날 수(숙련 단계) */
+  days: number;
+}
+
+/** 일터 하나의 하루 생산 */
+export interface WorkerSiteReport {
+  siteId: string;
+  workers: number;
+  made: { itemId: string; qty: number }[];
+  /** 공방 일손이 쓴 재료 */
+  used: { itemId: string; qty: number }[];
+  /** 다 못 만든 까닭: 창고가 참 / 재료 모자람 / 만들 것을 안 정함 */
+  stopped: 'storage' | 'input' | 'recipe' | null;
+}
+
+export interface WorkerDayReport {
+  sites: WorkerSiteReport[];
+  wage: number;
+  /** 일당을 못 받아 그만둔 사람 수 */
+  left: number;
 }
 
 /** 대출 (M3-08). 원금과 쌓인 이자를 따로 둔다(갚을 때 이자부터) */
@@ -214,6 +243,10 @@ export interface GameState {
   farm: { plantings: Planting[]; nextId: number };
   /** 가게 (M3-06): 빌린 자리(없으면 null), 진열 칸(칸 수 = 자리의 칸 수, 빈 칸 null), 점원 */
   shop: { spotId: string | null; slots: (ShopSlot | null)[]; clerk: boolean };
+  /** 일꾼 (M4-04): 고용한 순서대로, 다음 번호, 공방 일손에게 시킨 레시피(일터 ID → 레시피 ID) */
+  workers: { crew: Worker[]; nextId: number; recipes: Record<string, string> };
+  /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
+  resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
   today: { earned: number; spent: number };
   /** 가장 최근 정산 리포트(첫날에는 null) */
@@ -262,6 +295,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },
     shop: { spotId: null, slots: [], clerk: false },
+    workers: { crew: [], nextId: 1, recipes: {} },
+    resources: {},
     today: { earned: 0, spent: 0 },
     lastReport: null,
     market: initMarket(data, seed),

@@ -29,6 +29,7 @@ import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
 import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
 import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
+import { apprenticeRecipes, isWorkersUnlocked, maxWorkers } from './workers';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
 import {
   canStoreHarvest,
@@ -429,6 +430,43 @@ const handlers: HandlerTable = {
     if (!draft.shop.clerk) return ctx.reject('no-clerk');
     draft.shop.clerk = false;
     ctx.emit({ type: 'shop/clerk', hired: false });
+  },
+  'worker/hire': (draft, { siteId }, ctx) => {
+    const { data, before } = ctx;
+    if (!isWorkersUnlocked(before, data)) return ctx.reject('locked');
+    const site = data.workSiteById[siteId];
+    if (!site || site.deprecated) return ctx.reject('unknown-worksite');
+    if (site.unlock && !isUnlocked(before, data, site.unlock)) return ctx.reject('locked');
+    if (draft.player.regionId !== site.region) return ctx.reject('wrong-region');
+    if (draft.workers.crew.length >= maxWorkers(before, data)) return ctx.reject('worker-limit');
+    if (draft.player.money < site.hireFee) return ctx.reject('not-enough-money');
+    spend(draft, site.hireFee);
+    const workerId = draft.workers.nextId;
+    draft.workers.nextId += 1;
+    draft.workers.crew.push({ id: workerId, siteId, days: 0 });
+    draft.stats['workers.hired'] = (draft.stats['workers.hired'] ?? 0) + 1;
+    ctx.emit({ type: 'worker/hired', siteId, workerId, fee: site.hireFee });
+  },
+  'worker/fire': (draft, { workerId }, ctx) => {
+    const index = draft.workers.crew.findIndex((w) => w.id === workerId);
+    const worker = draft.workers.crew[index];
+    if (!worker) return ctx.reject('unknown-worker');
+    const { siteId } = worker;
+    draft.workers.crew.splice(index, 1);
+    ctx.emit({ type: 'worker/fired', siteId, workerId });
+  },
+  'worker/recipe': (draft, { siteId, recipeId }, ctx) => {
+    const { data, before } = ctx;
+    const site = data.workSiteById[siteId];
+    if (!site || site.kind !== 'craft') return ctx.reject('unknown-worksite');
+    if (recipeId === null) delete draft.workers.recipes[siteId];
+    else {
+      if (!data.recipeById[recipeId]) return ctx.reject('unknown-zone');
+      if (!apprenticeRecipes(before, data, site).some((r) => r.id === recipeId))
+        return ctx.reject('no-facility');
+      draft.workers.recipes[siteId] = recipeId;
+    }
+    ctx.emit({ type: 'worker/recipe-set', siteId, recipeId });
   },
   'farm/sow': (draft, { cropId, plots }, ctx) => {
     const { data, before } = ctx;

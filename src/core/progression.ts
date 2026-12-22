@@ -123,7 +123,7 @@ export function promotionBlock(state: GameState, data: GameData): PromotionBlock
 // ── 해금 비교 ──────────────────────────────────────────────
 
 /** 두 상태 사이에 새로 열린 것들(승급 알림용) */
-export type FeatureId = 'bank' | 'term' | 'loan' | 'quests' | 'farm' | 'shop';
+export type FeatureId = 'bank' | 'term' | 'loan' | 'quests' | 'farm' | 'shop' | 'workers';
 
 /** 등급 조건으로 열리는 기능과 그 조건 */
 export function featureUnlocks(data: GameData): readonly { id: FeatureId; unlock: Condition }[] {
@@ -134,6 +134,7 @@ export function featureUnlocks(data: GameData): readonly { id: FeatureId; unlock
     { id: 'quests', unlock: data.quests.unlock },
     { id: 'farm', unlock: data.farm.unlock },
     { id: 'shop', unlock: data.shop.unlock },
+    { id: 'workers', unlock: data.workers.unlock },
   ];
 }
 

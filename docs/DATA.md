@@ -124,7 +124,7 @@
 | `requires` | 승급 조건. 첫 등급에는 없고, 나머지는 필수. 자기보다 높거나 같은 등급을 요구할 수 없다(순환 방지) |
 | `effects[]` | 이 등급에 오르면 생기는 효과(누적) |
 
-- 승급 안내('오르면 열리는 것')는 데이터에서 자동으로 계산한다: 지역·노가다·자리·도구, 능력치 변화, 기능(은행 `bank.deposit.unlock`·정기예금·대출·의뢰 게시판·밭 `farm.json unlock`·가게 `shop.json unlock`).
+- 승급 안내('오르면 열리는 것')는 데이터에서 자동으로 계산한다: 지역·노가다·자리·도구, 능력치 변화, 기능(은행 `bank.deposit.unlock`·정기예금·대출·의뢰 게시판·밭 `farm.json unlock`·가게 `shop.json unlock`·일꾼 `workers.json unlock`).
 - 지금 G3(가게 주인) 조건: 순자산 4만 냥 **그리고** 완료한 의뢰 8건.
 
 ### `tools.json` — 도구 슬롯과 도구
@@ -191,6 +191,19 @@
 | `maxPriceRatio` | 진열 값 상한 = 기준가 × 이 배율 × 품질 배율 |
 
 손님은 진열 칸 하나를 고르고(빈 칸이면 그냥 간다), 판 만큼 장터 판매 압력이 오른다. 임대료·일당은 현금 → 예금 순으로 내고, 둘 다 모자라면 가게를 비운다(빚을 만들지 않음).
+
+### `workers.json` — 일꾼과 자원량 (M4-04·M4-05)
+
+| 필드 | 설명 |
+|---|---|
+| `unlock` | 일꾼을 고용할 수 있는 조건(지금 G4). 모두 합친 인원 한도는 능력치 `workers.max`(등급 효과) |
+| `yieldPower` | α: 자원량이 줄 때 1인 생산이 떨어지는 세기. 생산 ∝ (R/K)^α |
+| `levels[]` | `{ days, name, output, wage }` 일한 날 수로 오르는 숙련 단계(첫 단계는 0일, 오름차순)와 생산·일당 배율 |
+| `sites[]` 공통 | `{ id(worksite.*), kind, name, worker, emoji, region, unlock?, hireFee, wage, output, desc }` — `region`에 가야 고용하고, 만든 것은 그 지역 창고에 쌓인다(차면 멈춤). `output`은 새내기 한 명의 하루 생산 |
+| `kind: "gather"` | `resource { name, capacity K, growth g }`와 `products[{ item, weight }]`. 하루 뒤 자원량 = R + g·R·(1 − R/K) − 채취량. 밭 작물(`farm.json crops`)은 심는 철에만 나오며, 철마다 나오는 것이 하나는 있어야 한다. 흔한 물건만 넣는다(희귀품은 직접 노가다로만) |
+| `kind: "craft"` | 공방 일손. `output`은 레시피 묶음 수. 그 지역 창고의 재료로 플레이어가 정한 레시피를 만든다(설비 필요, 보통 품질) |
+
+직접 하는 노가다는 자원량과 상관없다. 일당은 현금 → 예금 순으로 내고, 모자라면 늦게 온 일꾼부터 그만둔다.
 
 ### `bank.json` — 은행
 

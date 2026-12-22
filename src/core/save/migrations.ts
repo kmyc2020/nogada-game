@@ -71,6 +71,17 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     depots: {},
     visits: {},
   }),
+  // 8 → 9 (M4-04·M4-05 일꾼과 자원량)
+  8: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 9 },
+    workers: { crew: [], nextId: 1, recipes: {} },
+    resources: {},
+    lastReport:
+      s.lastReport && typeof s.lastReport === 'object'
+        ? { ...(s.lastReport as object), workers: null }
+        : s.lastReport,
+  }),
 };
 
 export class MigrationError extends Error {
