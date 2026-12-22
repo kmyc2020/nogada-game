@@ -21,6 +21,7 @@ import {
   type HaggleSession,
   type HaggleVisit,
 } from '../../core/jobs/haggle';
+import { drawFigure, shadow } from '../../gfx/figure';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
@@ -277,10 +278,17 @@ export function createHaggleScene(
       bubble(g, w, top + 40, label('closing'));
       return;
     }
+    shadow(g, 60, top + 124, 24);
+    g.save();
+    g.translate(60, top + 90);
+    g.scale(2.3, 2.3);
+    drawFigure(g, c.look, { look: 1 });
+    g.restore();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = '56px system-ui, sans-serif';
-    g.fillText(c.emoji, 60, top + 90);
+    g.font = '20px system-ui, sans-serif';
+    g.fillStyle = '#2b2b2b';
+    g.fillText(c.emoji, 94, top + 108);
     g.font = 'bold 14px system-ui, sans-serif';
     g.fillStyle = '#2b2b2b';
     g.fillText(c.name, 60, top + 140);

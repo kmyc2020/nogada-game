@@ -15,6 +15,7 @@ import {
   type FishingResult,
 } from '../../core/jobs/fishing';
 import { createRng, type Rng } from '../../core/rng';
+import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -262,16 +263,17 @@ export function createFishingScene(
     g.fillStyle = '#6f5238';
     for (let x = 0; x < view.width; x += 40) g.fillRect(x, SHORE_Y, 3, view.height - SHORE_Y);
 
-    // 낚시꾼(도형)
-    g.fillStyle = '#2b2b2b';
-    g.beginPath();
-    g.arc(52, SHORE_Y - 58, 12, 0, Math.PI * 2);
-    g.fill();
-    g.fillRect(42, SHORE_Y - 46, 20, 40);
+    // 낚시하는 주인공
+    shadow(g, 50, SHORE_Y + 8, 24);
+    g.save();
+    g.translate(50, SHORE_Y - 26);
+    g.scale(2.3, 2.3);
+    drawFigure(g, HERO, { look: 1 });
+    g.restore();
     g.strokeStyle = '#5a4630';
     g.lineWidth = 4;
     g.beginPath();
-    g.moveTo(60, SHORE_Y - 30);
+    g.moveTo(66, SHORE_Y - 22);
     g.lineTo(ROD_TIP.x, ROD_TIP.y);
     g.stroke();
 

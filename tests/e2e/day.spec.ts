@@ -1,30 +1,37 @@
 import { expect, test } from '@playwright/test';
-import { fishWithInjectedResult, gameState } from './helpers';
+import {
+  backToVillage,
+  closeReport,
+  fishWithInjectedResult,
+  gameState,
+  goToBed,
+  openPanel,
+  visit,
+} from './helpers';
 
-test('오늘 카드: 남은 시간·오늘 번 돈·할 일 힌트, 잠자기 확인 → 정산 리포트 → 다음 날', async ({
+test('하루: 낚시 → 할 일 안내로 장터 → 집에서 잠자기 확인 → 정산 리포트 → 다음 날', async ({
   page,
 }) => {
-  await page.goto('./?test=1#/work');
-  const today = page.getByTestId('today');
-  await expect(today).toContainText('오늘 · 1일차');
-  await expect(today.getByTestId('today-hours')).toHaveText('12 / 12시간');
+  await visit(page, 'place.home');
+  await expect(page.getByTestId('today-hours')).toHaveText('12 / 12시간');
   await expect(page.getByTestId('last-report')).toHaveCount(0);
 
   await fishWithInjectedResult(page, 3);
-  await expect(today.getByTestId('today-hours')).toHaveText('11 / 12시간');
-  await expect(today.getByTestId('today-hints')).toContainText('팔 수 있는 물건 3개');
+  await backToVillage(page);
+  await expect(page.getByTestId('status-clock')).toContainText('11시간 남음');
 
-  // 하나 팔아 오늘 번 돈을 만든다
-  await today.getByRole('link', { name: /팔 수 있는 물건/ }).click();
-  await expect(page.getByTestId('screen-market')).toBeVisible();
-  await page.getByTestId('sell-open').first().click();
+  // 할 일 안내가 장터로 데려간다
+  const todo = page.getByTestId('todo');
+  await expect(todo).toHaveAttribute('data-kind', /sell|spoil/);
+  await todo.click();
+  await expect(page.getByTestId('place-market')).toBeVisible({ timeout: 15_000 });
+  await page.locator('[data-testid^="lot-"]:enabled').first().click();
   await page.getByTestId('sell-confirm').click();
-  await expect(page.getByTestId('market-notice')).toBeVisible();
+  await expect.poll(async () => (await gameState(page)).today.earned).toBeGreaterThan(0);
   const earned = (await gameState(page)).today.earned;
-  expect(earned).toBeGreaterThan(0);
 
-  await page.getByTestId('nav-work').click();
-  await expect(today.getByTestId('today-earned')).toContainText(earned.toLocaleString('ko-KR'));
+  await visit(page, 'place.home');
+  await expect(page.getByTestId('today-earned')).toContainText(earned.toLocaleString('ko-KR'));
 
   // 남은 시간이 있으면 한 번 더 묻는다: 더 일하기 → 그대로
   await page.getByTestId('sleep').click();
@@ -33,8 +40,7 @@ test('오늘 카드: 남은 시간·오늘 번 돈·할 일 힌트, 잠자기 �
   await expect(page.getByTestId('sleep-confirm')).toHaveCount(0);
   expect((await gameState(page)).clock.day).toBe(1);
 
-  await page.getByTestId('sleep').click();
-  await page.getByTestId('sleep-yes').click();
+  await goToBed(page);
   const report = page.getByTestId('day-report');
   await expect(report).toContainText('1일차 정산');
   const s = await gameState(page);
@@ -43,24 +49,25 @@ test('오늘 카드: 남은 시간·오늘 번 돈·할 일 힌트, 잠자기 �
   await expect(report.getByTestId('report-earned')).toContainText(earned.toLocaleString('ko-KR'));
   await expect(report.getByTestId('report-next')).toContainText('2일차');
   await expect(page.getByTestId('report-close')).toBeFocused();
-  await page.getByTestId('report-close').click();
-  await expect(report).toHaveCount(0);
+  await closeReport(page);
 
   await expect(page.getByTestId('status-day')).toHaveText('2일차');
-  await expect(today.getByTestId('today-hours')).toHaveText('12 / 12시간');
-  await expect(today.getByTestId('today-earned')).toHaveText('0냥');
+  await visit(page, 'place.home');
+  await expect(page.getByTestId('today-hours')).toHaveText('12 / 12시간');
+  await expect(page.getByTestId('today-earned')).toHaveText('0냥');
 
-  // 어제 정산 다시 보기, Esc로 닫기
+  // 어제 정산 다시 보기, Esc로 닫기(뒤의 집 창은 그대로)
   await page.getByTestId('last-report').click();
   await expect(report).toContainText('1일차 정산');
   await page.keyboard.press('Escape');
   await expect(report).toHaveCount(0);
+  await expect(page.getByTestId('place-home')).toBeVisible();
 });
 
 test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 새로고침하면 다시 나오지 않는다', async ({
   page,
 }) => {
-  await page.goto('./?test=1&intro=1#/work');
+  await page.goto('./?test=1&intro=1');
   const intro = page.getByTestId('intro');
   await expect(intro).toBeVisible();
   await expect(page.getByTestId('intro-step')).toHaveText('1 / 4');
@@ -74,15 +81,15 @@ test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 
   await page.getByTestId('intro-next').click();
   await page.getByTestId('intro-start').click();
   await expect(intro).toHaveCount(0);
-  await expect(page.getByTestId('fishing-start')).toBeEnabled();
+  await expect(page.getByTestId('enter')).toBeVisible();
 
   await page.evaluate(() => window.__nogadaTest!.flush());
   await page.reload();
-  await expect(page.getByTestId('today')).toBeVisible();
+  await expect(page.getByTestId('world')).toBeVisible();
   await expect(intro).toHaveCount(0);
 
-  // 더보기에서 다시 볼 수 있다
-  await page.getByTestId('nav-more').click();
+  // 설정에서 다시 볼 수 있다
+  await openPanel(page, 'menu');
   await page.getByTestId('intro-again').click();
   await expect(intro).toBeVisible();
   await page.getByTestId('intro-skip').click();
@@ -90,10 +97,10 @@ test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 
 });
 
 test('처음 안내의 마지막 장에서 저장 불러오기로 갈 수 있다', async ({ page }) => {
-  await page.goto('./?test=1&intro=1#/work');
+  await page.goto('./?test=1&intro=1');
   for (let i = 0; i < 3; i++) await page.getByTestId('intro-next').click();
   await page.getByTestId('intro-load').click();
   await expect(page.getByTestId('intro')).toHaveCount(0);
-  await expect(page.getByTestId('screen-more')).toBeVisible();
+  await expect(page.getByTestId('panel-menu')).toBeVisible();
   await expect(page.getByTestId('import-code')).toBeVisible();
 });

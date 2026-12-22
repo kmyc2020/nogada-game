@@ -305,7 +305,7 @@ function NewGameSection() {
   );
 }
 
-/** 더보기 → 저장: 내보내기·불러오기·백업·새 게임 */
+/** 설정 → 저장: 내보내기·불러오기·백업·새 게임 */
 export function SaveMenu({ now }: { now: () => number }) {
   const { store } = useGameContext();
   const [settings, setSettings] = useState(() => readSettings(store));

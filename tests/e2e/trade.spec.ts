@@ -1,67 +1,63 @@
 import { expect, test } from '@playwright/test';
-import { gameState } from './helpers';
+import { gameState, setup, visit } from './helpers';
 
-// 보따리 장사(M4-01): 짐을 골라 솔재로 떠나고, 거기서 팔고, 돌아온다
+// 보따리 장사(M4-01): 고갯길에서 짐을 골라 솔재로 떠나고, 거기서 팔고, 돌아온다
 
-test('G4 전에는 길 떠나기 입구가 없고, 주소로 열어도 잠겨 있다', async ({ page }) => {
-  await page.goto('./?test=1#/town');
-  await expect(page.getByTestId('screen-town')).toBeVisible();
-  await expect(page.getByTestId('trade-link')).toHaveCount(0);
-  await page.goto('./?test=1#/trade');
-  await expect(page.getByTestId('trade-locked')).toBeVisible();
+test('G4 전에는 고갯길이 잠겨 있다', async ({ page }) => {
+  await visit(page, 'place.road');
+  await expect(page.getByTestId('place-locked')).toContainText("'상회 주인'");
+  await expect(page.getByTestId('trip-go')).toHaveCount(0);
 });
 
 test('짐을 싣고 솔재로 가서 팔고 돌아온다', async ({ page }) => {
-  await page.goto('./?test=1#/town');
-  await page.evaluate(() => {
-    const api = window.__nogadaTest!;
-    const s = structuredClone(api.getState());
-    s.player.gradeId = 'grade.g4';
-    s.player.money = 1000;
-    s.inventory = [{ itemId: 'fish.mackerel', qty: 12, age: 0, quality: 0 }];
-    api.replaceState(s);
+  await visit(page, 'place.road');
+  await setup(page, {
+    gradeId: 'grade.g4',
+    money: 1000,
+    inventory: [{ itemId: 'fish.mackerel', qty: 12, age: 0, quality: 0 }],
   });
-  await page.getByTestId('trade-link').click();
-  const row = page.getByTestId('cargo-fish.mackerel');
-  await row.getByTestId('cargo-qty').fill('8');
+  // 물건을 누르면 실을 수 있는 만큼 실린다. 수량은 고칠 수 있다
+  await page.getByTestId('cargo-fish.mackerel').click();
+  await expect(page.getByTestId('trip-load')).toContainText('12 /');
+  await page.getByTestId('cargo-qty').fill('8');
   await expect(page.getByTestId('trip-load')).toContainText('8 /');
-  await expect(row.getByTestId('cargo-known')).toContainText('아직 모릅니다');
+  await expect(page.getByTestId('cargo-known')).toContainText('아직 모릅니다');
   await page.getByTestId('trip-go').click();
-  await expect(page.getByTestId('trade-notice')).toContainText('솔재에 도착했습니다');
-  await expect(page.getByTestId('status-region')).toContainText('솔재');
-  await expect(page.getByTestId('depot-region.mulbitnaru')).toContainText('4개');
+  await expect(page.getByTestId('toast')).toContainText('솔재에 도착했습니다');
+  await expect(page.getByTestId('world')).toHaveAttribute('data-region', 'region.soljae');
+
+  // 짐은 솔재로 왔고 나머지는 물빛나루 창고에 있다
+  await visit(page, 'place.sol_road');
+  await page.getByTestId('tab-depots').click();
+  await expect(page.getByTestId('depot-region.mulbitnaru')).toContainText('4');
 
   // 솔재 장터에서 판다
-  await page.getByTestId('nav-market').click();
-  await expect(page.getByTestId('screen-market')).toContainText('솔재 장터');
-  await page.getByTestId('lot-fish.mackerel-0').getByTestId('sell-open').click();
+  await visit(page, 'place.sol_market');
+  await page.getByTestId('lot-fish.mackerel-0').click();
   await page.getByTestId('sell-confirm').click();
-  await expect(page.getByTestId('market-notice')).toContainText('8개를 팔아');
+  await expect(page.getByTestId('say')).toContainText('8개');
 
   // 특산물을 산다
-  await page.getByTestId('buy-herb.pine_nut').getByTestId('buy-open').click();
+  await page.getByTestId('tab-buy').click();
+  await page.getByTestId('buy-herb.pine_nut').click();
   await page.getByTestId('buy-qty').fill('2');
   await page.getByTestId('buy-confirm').click();
-  await expect(page.getByTestId('market-notice')).toContainText('잣 2개');
+  await expect(page.getByTestId('say')).toContainText('잣 2개');
 
-  // 일터에는 솔재 막장이 있고 낚시는 없다
-  await page.getByTestId('nav-work').click();
-  await expect(page.getByRole('radio', { name: /솔재 막장/ })).toBeVisible();
-  await expect(page.getByTestId('fishing-start')).toHaveCount(0);
+  // 솔재에는 막장이 있다
+  await visit(page, 'place.sol_pit');
+  await expect(page.getByTestId('mining-start')).toBeEnabled();
 
-  // 의뢰는 물빛나루에서만
-  await page.getByTestId('nav-town').click();
-  await expect(page.getByTestId('quest-away')).toBeVisible();
-
-  await page.getByTestId('trade-link').click();
-  await page.getByTestId('cargo-herb.pine_nut').getByTestId('cargo-fill').click();
+  await visit(page, 'place.sol_road');
+  await page.getByTestId('cargo-herb.pine_nut').click();
   await page.getByTestId('trip-go').click();
-  await expect(page.getByTestId('status-region')).toHaveCount(0);
+  await expect(page.getByTestId('world')).toHaveAttribute('data-region', 'region.mulbitnaru');
   // 다녀온 뒤에는 솔재 값을 안다
+  await visit(page, 'place.road');
+  await page.getByTestId('cargo-fish.mackerel').click();
+  await expect(page.getByTestId('cargo-known')).toContainText('솔재에서');
+  await page.getByTestId('tab-prices').click();
   await expect(page.getByTestId('compare-row-herb.pine_nut')).toContainText('오늘 값');
-  await expect(page.getByTestId('cargo-fish.mackerel').getByTestId('cargo-known')).toContainText(
-    '솔재에서',
-  );
   const s = await gameState(page);
   expect(s.player.regionId).toBe('region.mulbitnaru');
   expect(s.inventory).toEqual([

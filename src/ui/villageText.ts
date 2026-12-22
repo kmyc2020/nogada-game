@@ -27,19 +27,15 @@ export const villageText = {
   } satisfies Record<TodoKind, (n: number) => string>,
   pendingTitle: '하던 판이 있어요',
   locked: '아직 못 들어가요',
-  lockedGrade: (grade: string) => `'${grade}' 등급이 되면 열려요.`,
   again: '한 판 더',
   done: '좋아요',
   home: {
-    say: '집이 최고야.',
     storage: '창고',
     empty: '창고가 텅 비었어요.',
-    today: '오늘',
     fresh: (n: number) => `신선도 ${n}%`,
-    pickHint: '물건을 누르면 자세히 보여요.',
   },
-  bag: { title: '가방', tools: '쓰는 도구', goods: '물건' },
-  book: { title: '장부', money: '재산', records: '기록', day: '오늘' },
+  bag: { title: '가방', tools: '쓰는 도구' },
+  book: { title: '장부', day: '오늘' },
   menu: { title: '설정' },
   job: {
     go: { fishing: '낚시 시작', mining: '캐러 들어가기', carry: '짐 지기', stall: '좌판 펴기' },
@@ -71,7 +67,6 @@ export const villageText = {
   },
   tools: {
     tabs: { tools: '도구', supplies: '소모품' },
-    pick: '만져 보고 싶은 도구를 고르세요.',
   },
   bank: {
     tabs: { deposit: '예금', term: '정기예금', loan: '대출' },
@@ -81,19 +76,16 @@ export const villageText = {
   },
   hall: {
     tabs: { grade: '등급', reputation: '평판' },
-    here: '지금',
   },
   board: {
     tabs: { offers: '붙은 의뢰', active: '맡은 의뢰' },
     until: (days: number, day: number) => `${days}일 안에 (${day}일째 밤까지)`,
   },
-  workshop: { pick: '만들 물건을 고르세요.' },
   farm: {
     tabs: { field: '밭', sow: '씨앗' },
     empty: '빈 칸',
     days: (n: number) => `${n}일`,
     ripe: '다 자람!',
-    care: (n: number) => `돌봄 ${n}`,
   },
   shop: {
     tabs: { slots: '진열대', tend: '직접 팔기', report: '어젯밤' },
@@ -104,10 +96,8 @@ export const villageText = {
     noClerk: '점원 없음',
     empty: '빈 칸',
   },
-  workers: { here: '여기 일터', elsewhere: '다른 지역 일터' },
   travel: {
     tabs: { trip: '떠나기', prices: '값 견주기', depots: '다른 창고' },
     noDepots: '다른 지역 창고는 비어 있어요.',
   },
-  arena: { say: '덤벼 볼 텐가? 다쳐도 잃는 건 없다네.' },
 } as const;

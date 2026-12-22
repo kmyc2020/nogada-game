@@ -7,7 +7,7 @@ import { text } from '../text.ko';
 
 const t = text.playLog;
 
-/** 더보기 > 플레이 기록: 판 수, 내보내기, 지우기 */
+/** 설정 > 플레이 기록: 판 수, 내보내기, 지우기 */
 export function PlayLogSection() {
   const { store } = useGameContext();
   const [count, setCount] = useState(() => readPlayLog(store).length);

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { fishWithInjectedResult, waitForMinigame } from './helpers';
+import { fishWithInjectedResult, visit, waitForMinigame } from './helpers';
 
 // 노가다 시작 전 안내(M2-15). 다른 E2E는 ?test=1이라 안내가 뜨지 않고, 여기서는 guide를 켠다.
 
 test('처음 시작할 때 안내가 뜨고, 시작을 누르면 판이 열린다', async ({ page }) => {
-  await page.goto('./?test=1&guide=1#/work');
+  await visit(page, 'place.dock', 'test=1&guide=1');
   await page.getByTestId('fishing-start').click();
   const guide = page.getByTestId('job-guide');
   await expect(guide).toBeVisible();
@@ -21,7 +21,7 @@ test('처음 시작할 때 안내가 뜨고, 시작을 누르면 판이 열린�
 test('안내를 닫으면 시작하지 않고, 다음부터는 안내 없이 시작한다. 하는 법으로 다시 볼 수 있다', async ({
   page,
 }) => {
-  await page.goto('./?test=1&guide=1#/work');
+  await visit(page, 'place.dock', 'test=1&guide=1');
   await page.getByTestId('fishing-start').click();
   await expect(page.getByTestId('job-guide')).toBeVisible();
   await page.getByTestId('guide-close').click();
@@ -36,7 +36,7 @@ test('안내를 닫으면 시작하지 않고, 다음부터는 안내 없이 시
   await fishWithInjectedResult(page, 1);
 
   // 하는 법: 시작 버튼 없이 다시 보기만
-  await page.getByTestId('fishing-guide').click();
+  await page.getByTestId('guide-job.fishing').click();
   const guide = page.getByTestId('job-guide');
   await expect(guide).toBeVisible();
   await expect(page.getByTestId('guide-start')).toHaveCount(0);
@@ -46,7 +46,7 @@ test('안내를 닫으면 시작하지 않고, 다음부터는 안내 없이 시
 });
 
 test('안내 창은 작은 화면에서도 넘치지 않고 버튼을 누를 수 있다', async ({ page }) => {
-  await page.goto('./?test=1&guide=1#/work');
+  await visit(page, 'place.dock', 'test=1&guide=1');
   await page.getByTestId('fishing-start').click();
   const start = page.getByTestId('guide-start');
   await start.scrollIntoViewIfNeeded();

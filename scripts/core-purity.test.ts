@@ -16,7 +16,10 @@ const FORBIDDEN: [RegExp, string][] = [
   [/\blocalStorage\b/, 'localStorage'],
   [/\bsessionStorage\b/, 'sessionStorage'],
   [/\bnavigator\./, 'navigator'],
-  [/from ['"](preact|\.\.\/ui|\.\.\/store|\.\.\/minigames)/, 'UI·store·minigames import'],
+  [
+    /from ['"](preact|\.\.\/ui|\.\.\/store|\.\.\/minigames|\.\.\/world|\.\.\/gfx)/,
+    'UI·store·minigames·world·gfx import',
+  ],
 ];
 
 function sourceFiles(dir: string): string[] {

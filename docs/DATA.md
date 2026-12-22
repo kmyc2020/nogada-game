@@ -37,6 +37,7 @@
   | 짐 일감 | `errand.` | `errand.rice_sacks` |
   | 좌판 자리 | `stall.` | `stall.ferry_market` |
   | 흥정 손님 유형 | `customer.` | `customer.cook` |
+  | 지도 장소 | `place.` | `place.market` |
   | 계절 | `season.` | `season.spring` |
   | 날씨 | `weather.` | `weather.rain` |
   | 사건 | `event.` | `event.feast` |
@@ -208,7 +209,7 @@
 
 ### `combat.json` — 전투 (M5-01)
 
-지금은 더보기 → 전투 시험장에서만 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
+지금은 뒷산 샛길(전투 시험장)에서만 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
 
 | 필드 | 뜻 |
 |---|---|
@@ -219,6 +220,22 @@
 | `enemies[].moves[]` | `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기). `windup`은 맞을 자리를 보여 주는 준비 시간 |
 | `enemies[].phrases[]` | 행동 묶음과 비중. 같은 묶음은 바로 이어지지 않는다 |
 | `enemies[].rage` | 체력이 `below` 비율 이하일 때 쓰는 묶음 |
+
+### `maps.json` — 걸어 다니는 마을 지도 (MV, PLAN §4.7)
+
+게임 규칙과 무관한 그림·자리 데이터다. 좌표 단위는 px(주인공 키 약 40).
+
+| 필드 | 뜻 |
+|---|---|
+| `walk` | 걷는 `speed`(px/초)와 몸 `radius` |
+| `maps[]` | 지역마다 한 장: `region`, `width`·`height`, `spawn`(처음 서는 자리) |
+| `maps[].areas[]` | 땅 네모. 뒤에 적은 것이 앞을 덮는다. `hill`·`sea`는 걷지 못한다(그 위의 `pier`·`road`는 걷는다) |
+| `maps[].props[]` | 나무·바위 같은 꾸밈 |
+| `maps[].places[]` | 들어가는 곳: `window`(여는 창 종류와 노가다·가게 자리 `site`), `at`(문 앞), `art`(건물 그림과 네모 = 벽), `scene`(창 위쪽 그림), `keeper`(주인 생김새·대사·서 있는 자리) |
+| `maps[].crews` | 고용한 일꾼이 서 있을 자리(일터 ID별) |
+| `maps[].walkers[]` | 오가는 주민의 길. `marketDay`면 장날에만 |
+
+검증: 자리·지역·일터 ID가 있는지, 모든 노가다·가게 자리가 지도에 있는지. 모든 문 앞까지 걸어갈 수 있는지는 `src/world/walk.test.ts`가 본다. 사람 생김새(`look`)는 옷 색 `shirt`, 모자 `hat`(`none`·`straw`·`gat`·`scarf`·`helmet`), 수염 `beard`.
 
 ### `bank.json` — 은행
 
@@ -290,7 +307,7 @@
 | `params.warnSec` | 턱·비탈을 미리 알려 주는 시간 |
 | `params.recoverSec` | 상자가 떨어진 뒤 추스르는 시간(흔들림 없음) |
 | `params.fullBonusRatio` | 하나도 안 떨어뜨렸을 때 덤 = 상자 수 × 상자당 품삯 × 이 비율(반올림) |
-| `errands[]` | 일감: `region`, `unlock`(보통 `carry.capacity` 능력치 조건), `boxes`, `payPerBox`(냥), `wobble`(흔들림 배율), `bumps`·`slopes`(턱·비탈 개수 구간 `[최소, 최대]`) |
+| `errands[]` | 일감: `region`, `emoji`(그림 칸), `unlock`(보통 `carry.capacity` 능력치 조건), `boxes`, `payPerBox`(냥), `wobble`(흔들림 배율), `bumps`·`slopes`(턱·비탈 개수 구간 `[최소, 최대]`) |
 
 능력치 `carry.stability`는 기우는 세기·흔들림·비탈을, `carry.grip`은 턱 충격을 나눈다. `carry.capacity`는 일감 해금에만 쓴다. 품삯은 돈으로 바로 받는다(장터 판매 포화 없음).
 
@@ -344,7 +361,7 @@
 | `params.bands` | 반응 구간 `[a, b]`(1 < a < b): 부른 값 ÷ 지불 의사가 a 이하면 '조금 비싸다', b 이하면 '비싸다', 넘으면 '너무 비싸다' |
 | `params.gouge` | 바가지(M2-09): `ratio`(1보다 큼) — 손님이 왔을 때 장터 값의 이 배율 이상에 판 거래 하나마다 평판이 `reputation`(0 이하)만큼 바뀐다. 흥정 화면은 값이 이 선을 넘으면 붉게 경고하고 슬라이더에 빨간 눈금을 그린다 |
 | `stalls[]` | 좌판 자리: `id`, `name`, `region`(지역의 `jobs`에 `job.haggle`이 있어야 함), `unlock`, (선택) `shop` — 가게 보기(M3-07): 이 가게 자리(`shop.json spots`, 같은 지역)를 빌렸을 때만 열리고, 진열 칸 = 가게 칸 수, 손님 += `shop.json tending.extraCustomers` × 유동 인구(반올림) |
-| `customers[]` | 손님 유형: `name`, `emoji`, `weight`(나타나는 비중), `greeting`(와서 하는 말 — 유형의 힌트), `hint`(설명), `wtp`(지불 의사 배율 구간), `qty`(사려는 개수 구간), `patience`(버티는 횟수), `counterStart`·`counterStep`(역제안 = 지불 의사 × (start + step × (버틴 횟수 − 1)), 지불 의사를 넘지 않음), `walkAway`(부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어듦, 1보다 커야 함), `prefers`(시장 분류 → 고르는 비중, 없는 분류는 1, 0이면 보지 않음) |
+| `customers[]` | 손님 유형: `name`, `emoji`, `look`(판에 서 있는 생김새, `maps.json`과 같은 형식), `weight`(나타나는 비중), `greeting`(와서 하는 말 — 유형의 힌트), `hint`(설명), `wtp`(지불 의사 배율 구간), `qty`(사려는 개수 구간), `patience`(버티는 횟수), `counterStart`·`counterStep`(역제안 = 지불 의사 × (start + step × (버틴 횟수 − 1)), 지불 의사를 넘지 않음), `walkAway`(부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어듦, 1보다 커야 함), `prefers`(시장 분류 → 고르는 비중, 없는 분류는 1, 0이면 보지 않음) |
 
 손님의 숨은 지불 의사(개당) = 손님이 왔을 때의 장터 값(오늘 시세 × 신선도 × 판매 포화) × `wtp` 구간에서 뽑은 배율(내림, 최소 1). 판 물건은 장터에 판 것처럼 판매 압력을 더하므로 같은 판의 다음 손님 장터 값도 내려간다. 장터 수수료는 없다. 능력치 `haggle.slots`는 진열 칸 수, `haggle.priceMul`(M2-09, 평판·숙련)은 지불 의사에 곱하는 배율이다.
 

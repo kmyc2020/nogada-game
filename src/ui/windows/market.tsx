@@ -100,7 +100,12 @@ interface TabProps {
 function Sell({ state, data }: TabProps) {
   const lots = sortLots(data, state.inventory).filter((l) => data.itemById[l.itemId]);
   const [key, setKey] = useState<string | null>(null);
-  if (lots.length === 0) return <p class="empty">{t.nothingToSell}</p>;
+  if (lots.length === 0)
+    return (
+      <p class="empty" data-testid="sell-empty">
+        {t.nothingToSell}
+      </p>
+    );
   const lot = lots.find((l) => lotKeyOf(l) === key) ?? null;
   const cell = (l: Lot) => marketCell(state, state.player.regionId, l.itemId);
   return (

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-// window.__nogadaTest 타입
-import type {} from '../../src/ui/testHooks';
+import { openPanel } from './helpers';
 
 /** 입력이 처리되도록 애니메이션 프레임 두 번을 기다린다 */
 const frames = (page: Page) =>
@@ -9,9 +8,9 @@ const frames = (page: Page) =>
   );
 
 async function openLab(page: Page) {
-  await page.goto('./?test=1#/more');
+  await openPanel(page, 'menu');
   await page.getByTestId('lab-link').click();
-  await expect(page.getByTestId('screen-lab')).toBeVisible();
+  await expect(page.getByTestId('panel-lab')).toBeVisible();
   await page.getByTestId('lab-start').click();
   await expect(page.getByTestId('play')).toBeVisible();
   await expect

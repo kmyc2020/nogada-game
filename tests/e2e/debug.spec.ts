@@ -1,16 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fishWithInjectedResult, gameState } from './helpers';
+import { fishWithInjectedResult, gameState, openPanel } from './helpers';
 
 test('디버그 패널(?debug=1): 돈·물건 주기, 시세 멈추고 날 넘기기, 등급 바꾸기', async ({
   page,
 }) => {
   // ?debug 없이는 보이지 않는다
-  await page.goto('./?test=1#/work');
-  await expect(page.getByTestId('screen-work')).toBeVisible();
+  await page.goto('./?test=1');
+  await expect(page.getByTestId('world')).toBeVisible();
   await expect(page.getByTestId('debug-open')).toHaveCount(0);
 
-  await page.goto('./?test=1&debug=1#/work');
+  await page.goto('./?test=1&debug=1');
   // 새 페이지가 뜬 뒤(디버그 버튼이 보인 뒤)에 테스트 훅을 읽는다
   await expect(page.getByTestId('debug-open')).toBeVisible();
   const s0 = await gameState(page);
@@ -58,14 +58,14 @@ test('디버그 패널(?debug=1): 돈·물건 주기, 시세 멈추고 날 넘�
 });
 
 test('플레이 기록: 한 판 하면 남고, 내보내고 지울 수 있다', async ({ page }, info) => {
-  await page.goto('./?test=1#/more');
+  await openPanel(page, 'menu');
   await expect(page.getByTestId('playlog-count')).toHaveText(
     '아직 기록이 없습니다. 노가다를 한 판 하면 남습니다.',
   );
   await expect(page.getByTestId('playlog-export')).toBeDisabled();
 
   const caught = await fishWithInjectedResult(page, 2);
-  await page.getByTestId('nav-more').click();
+  await openPanel(page, 'menu');
   await expect(page.getByTestId('playlog-count')).toHaveText('기록 1판');
 
   if (info.project.name === 'desktop') {

@@ -16,6 +16,7 @@ import {
   type CarryPlan,
   type CarryResult,
 } from '../../core/jobs/carry';
+import { drawFigure, HERO } from '../../gfx/figure';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -185,8 +186,7 @@ export function createCarryScene(
 
   function drawPorter(g: CanvasRenderingContext2D) {
     const x = porterX();
-    const step = phase === 'walking' ? Math.sin(body.t / 140) * 10 : 0;
-    const hipY = PIVOT_Y + 66;
+    const step = phase === 'walking' ? Math.sin(body.t / 140) : 0;
     // 짐더미(등에 진 지게 위, 받침에서 벗어난 만큼 기운다)
     const a = off();
     const { w: bw, h: bh } = boxSize();
@@ -210,32 +210,13 @@ export function createCarryScene(
       g.stroke();
     }
     g.restore();
-    // 다리
-    g.strokeStyle = '#4a3b2a';
-    g.lineWidth = 9;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(x, hipY);
-    g.lineTo(x - 10 + step, GROUND_Y - 4);
-    g.moveTo(x, hipY);
-    g.lineTo(x + 10 - step, GROUND_Y - 4);
-    g.stroke();
-    // 몸통·팔·머리(오른쪽을 보고 걷는다)
-    g.fillStyle = '#6b8fa8';
-    g.fillRect(x - 16, PIVOT_Y - 4, 32, 72);
-    g.strokeStyle = '#e9c9a0';
-    g.lineWidth = 7;
-    g.beginPath();
-    g.moveTo(x + 4, PIVOT_Y + 6);
-    g.lineTo(x + 14, PIVOT_Y + 34);
-    g.lineTo(x + 2, PIVOT_Y + 10);
-    g.stroke();
-    g.fillStyle = '#e9c9a0';
-    g.beginPath();
-    g.arc(x + 8, PIVOT_Y - 20, 15, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#4a3b2a';
-    g.fillRect(x - 8, PIVOT_Y - 37, 30, 7);
+    // 짊어진 주인공(오른쪽을 보고 걷는다). 모자가 받침에 닿고 발이 땅에 닿게 키운다
+    const size = (GROUND_Y - PIVOT_Y) / 40;
+    g.save();
+    g.translate(x, GROUND_Y - 14 * size);
+    g.scale(size, size);
+    drawFigure(g, HERO, { look: 1, step });
+    g.restore();
     g.lineCap = 'butt';
   }
 

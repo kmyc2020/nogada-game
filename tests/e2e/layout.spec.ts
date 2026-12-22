@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import maps from '../../src/data/maps.json' with { type: 'json' };
+import { openPanel, setup, visit } from './helpers';
 
 /** M1 완료 기준 4: 이 해상도들에서 가로 스크롤·잘림이 없어야 한다 */
 const VIEWPORTS = [
@@ -9,20 +11,29 @@ const VIEWPORTS = [
   { width: 1280, height: 800 },
   { width: 1920, height: 1080 },
 ];
-const ROUTES = ['work', 'market', 'assets', 'town', 'more'] as const;
+const PANELS = ['map', 'bag', 'book', 'menu'] as const;
+const PLACES = maps.maps[0]!.places.map((p) => p.id);
 
 async function overflowReport(page: Page) {
   return page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
     const offenders = [...document.querySelectorAll<HTMLElement>('body *')]
       .filter((el) => {
         const r = el.getBoundingClientRect();
         return r.width > 0 && (r.right > vw + 1 || r.left < -1);
       })
       .map((el) => `${el.tagName.toLowerCase()}.${el.className}`);
-    return { scroll: document.documentElement.scrollWidth > vw, offenders };
+    const w = document.querySelector('.window')?.getBoundingClientRect();
+    return {
+      scroll:
+        document.documentElement.scrollWidth > vw || document.documentElement.scrollHeight > vh,
+      windowOut: !!w && (w.top < 0 || w.bottom > vh + 1),
+      offenders,
+    };
   });
 }
+const FITS = { scroll: false, windowOut: false, offenders: [] };
 
 test.describe('반응형 레이아웃', () => {
   // 레이아웃 검사는 해상도를 직접 바꾸므로 desktop 프로젝트에서 한 번만 돈다
@@ -31,55 +42,61 @@ test.describe('반응형 레이아웃', () => {
   });
 
   for (const vp of VIEWPORTS) {
-    test(`${vp.width}×${vp.height}: 모든 화면에서 넘침 없음`, async ({ page }) => {
+    test(`${vp.width}×${vp.height}: 마을과 모든 창에서 넘침 없음`, async ({ page }) => {
       await page.setViewportSize(vp);
-      await page.goto('./');
-      for (const route of ROUTES) {
-        await page.goto(`./#/${route}`);
-        await expect(page.getByTestId(`screen-${route}`)).toBeVisible();
-        expect(await overflowReport(page), `${route}`).toEqual({ scroll: false, offenders: [] });
+      await page.goto('./?test=1');
+      await setup(page, {
+        gradeId: 'grade.g4',
+        money: 500_000,
+        inventory: [
+          { itemId: 'fish.mackerel', qty: 40, age: 0, quality: 0 },
+          { itemId: 'ore.iron', qty: 20, age: 0, quality: 0 },
+        ],
+      });
+      await expect.poll(() => overflowReport(page), '마을').toEqual(FITS);
+      for (const panel of PANELS) {
+        await openPanel(page, panel);
+        await expect.poll(() => overflowReport(page), panel).toEqual(FITS);
       }
-      const nav = await page.getByRole('navigation', { name: '주 메뉴' }).boundingBox();
-      expect(nav).not.toBeNull();
-      if (vp.width < 768) {
-        // 모바일: 하단 탭
-        expect(nav!.y + nav!.height).toBeGreaterThan(vp.height - 2);
-        expect(nav!.width).toBeGreaterThan(vp.width - 2);
-      } else {
-        // 태블릿·PC: 왼쪽 메뉴
-        expect(nav!.x).toBeLessThan(2);
-        expect(nav!.height).toBeGreaterThan(vp.height - 2);
+      for (const place of PLACES) {
+        await visit(page, place);
+        await expect.poll(() => overflowReport(page), place).toEqual(FITS);
       }
-      const panel = page.getByRole('complementary', { name: '곁들임 정보' });
-      if (vp.width >= 1024) await expect(panel).toBeVisible();
-      else await expect(panel).toBeHidden();
+      // 마을 그림은 화면을 가득 채운다
+      const world = (await page.getByTestId('world').boundingBox())!;
+      expect(world.width).toBeGreaterThanOrEqual(vp.width - 1);
+      expect(world.height).toBeGreaterThanOrEqual(vp.height - 1);
     });
   }
 });
 
-test('메뉴 터치 대상은 44px 이상', async ({ page }) => {
-  await page.goto('./');
-  for (const route of ROUTES) {
-    const box = await page.getByTestId(`nav-${route}`).boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    expect(box!.width).toBeGreaterThanOrEqual(44);
+test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async ({ page }) => {
+  await page.goto('./?test=1');
+  for (const id of ['open-map', 'open-bag', 'open-book', 'open-menu', 'enter', 'todo']) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    expect(box.height, id).toBeGreaterThanOrEqual(44);
+    expect(box.width, id).toBeGreaterThanOrEqual(44);
+  }
+  await visit(page, 'place.market');
+  const buttons = page.locator('.window button:visible');
+  for (let i = 0; i < (await buttons.count()); i++) {
+    const box = (await buttons.nth(i).boundingBox())!;
+    expect(box.height, await buttons.nth(i).innerText()).toBeGreaterThanOrEqual(44);
   }
 });
 
-test('메뉴로 화면을 옮기고, 새로고침·뒤로 가기가 화면 단위로 동작한다', async ({ page }) => {
+test('창을 열고, 새로고침·뒤로 가기가 창 단위로 동작한다', async ({ page }) => {
   await page.goto('./');
   // 첫 실행이라 처음 안내가 뜬다(테스트 모드가 아님)
   await page.getByTestId('intro-skip').click();
-  await page.getByTestId('nav-market').click();
-  await expect(page).toHaveURL(/#\/market$/);
-  await expect(page.getByTestId('screen-market')).toBeVisible();
-  await expect(page.getByTestId('nav-market')).toHaveAttribute('aria-current', 'page');
+  await page.getByTestId('open-bag').click();
+  await expect(page).toHaveURL(/#\/bag$/);
+  await expect(page.getByTestId('panel-bag')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByTestId('screen-market')).toBeVisible();
+  await expect(page.getByTestId('panel-bag')).toBeVisible();
 
-  await page.getByTestId('nav-more').click();
-  await expect(page.getByTestId('screen-more')).toBeVisible();
   await page.goBack();
-  await expect(page.getByTestId('screen-market')).toBeVisible();
+  await expect(page.getByTestId('panel-bag')).toHaveCount(0);
+  await expect(page.getByTestId('world')).toBeVisible();
 });

@@ -25,6 +25,15 @@ const ratio = z.number().min(0).max(1);
 /** [최소, 최대] 구간 */
 const range = (item: z.ZodNumber) =>
   z.tuple([item, item]).refine(([lo, hi]) => lo <= hi, '구간의 앞 값이 뒤 값보다 클 수 없습니다');
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, '#rrggbb 색이어야 합니다');
+
+/** 사람 생김새: 옷 색·모자·수염만 다르다 */
+export const lookSchema = z.strictObject({
+  shirt: color,
+  hat: z.enum(['none', 'straw', 'gat', 'scarf', 'helmet']),
+  beard: z.boolean().optional(),
+});
+export type Look = z.infer<typeof lookSchema>;
 
 // ── 조건 DSL ───────────────────────────────────────────────
 export type Condition =
@@ -873,6 +882,8 @@ export const haggleSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
+        /** 흥정 판에 서 있는 모습 */
+        look: lookSchema,
         /** 나타나는 비중 */
         weight: positive,
         /** 손님이 와서 하는 말(유형의 힌트) */
@@ -1243,15 +1254,6 @@ export type CombatMove = CombatEnemy['moves'][number];
 
 const point = z.tuple([z.number(), z.number()]);
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
-const color = z.string().regex(/^#[0-9a-f]{6}$/i, '#rrggbb 색이어야 합니다');
-
-/** 사람 생김새: 옷 색·모자·수염만 다르다 */
-export const lookSchema = z.strictObject({
-  shirt: color,
-  hat: z.enum(['none', 'straw', 'gat', 'scarf', 'helmet']),
-  beard: z.boolean().optional(),
-});
-export type Look = z.infer<typeof lookSchema>;
 
 /** 장소에서 여는 창. site는 노가다 자리·가게 자리 ID */
 export const placeWindowSchema = z.strictObject({

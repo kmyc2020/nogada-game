@@ -11,7 +11,7 @@ test('첫 화면: 새 게임이 시작되고 상태줄이 보인다', async ({ p
   await page.goto('./');
   await expect(page.getByTestId('status-day')).toHaveText('1일차');
   await expect(page.getByTestId('status-clock')).toContainText('8시');
-  await expect(page.getByTestId('screen-work')).toBeVisible();
+  await expect(page.getByTestId('world')).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
@@ -26,7 +26,7 @@ test('입력 장치가 프로젝트 설정과 맞다', async ({ page }, testInfo
   expect(hasTouch).toBe(testInfo.project.name !== 'desktop');
 });
 
-test('더보기에 빌드 정보(버전·커밋 해시)가 보인다', async ({ page }) => {
-  await page.goto('./#/more');
+test('설정에 빌드 정보(버전·커밋 해시)가 보인다', async ({ page }) => {
+  await page.goto('./#/menu');
   await expect(page.getByTestId('build-info')).toHaveText(/^v\d+\.\d+\.\d+ · [0-9a-z]{5,7} · /);
 });

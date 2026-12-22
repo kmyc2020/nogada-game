@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { CarryPlan } from '../../src/core/jobs/carry';
-import { gameState, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame } from './helpers';
 
 interface View {
   phase: string;
@@ -14,8 +14,7 @@ const inspect = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as Promise<View | null>;
 
 async function startCarry(page: Page) {
-  await page.goto('./?test=1#/work');
-  await expect(page.getByTestId('job-carry')).toBeVisible();
+  await visit(page, 'place.carry');
   const before = await gameState(page);
   await page.getByTestId('carry-start').click();
   await waitForMinigame(page, 'job.carry');

@@ -1,15 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { DuelResult, DuelState } from '../../src/core/duel';
-import { gameState, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame } from './helpers';
 
 type View = Pick<DuelState, 't' | 'me' | 'foe'> & { phase: string };
 const view = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as unknown as Promise<View>;
 
 async function openArena(page: Page) {
-  await page.goto('./?test=1#/more');
-  await page.getByTestId('arena-link').click();
-  await expect(page.getByTestId('screen-arena')).toBeVisible();
+  await visit(page, 'place.trail');
 }
 
 async function start(page: Page) {
@@ -84,7 +82,7 @@ test('두 손가락: 왼쪽을 끌어 움직이는 동안 오른쪽 단추로 �
 test('결과를 보여 주고 한 판 더 한다. 저장된 게임은 그대로다', async ({ page }) => {
   await openArena(page);
   const before = await gameState(page);
-  await page.getByTestId('arena-foe-foe.boar').check();
+  await page.getByTestId('arena-foe-foe.boar').click();
   await start(page);
   await finish(page, { outcome: 'lost', ms: 21_000, hp: 0, foeHp: 200, hitsTaken: 6 });
   await expect(page.getByTestId('arena-outcome')).toHaveAttribute('data-outcome', 'lost');
@@ -96,6 +94,6 @@ test('결과를 보여 주고 한 판 더 한다. 저장된 게임은 그대로�
   await expect(page.getByTestId('arena-outcome')).toHaveAttribute('data-outcome', 'won');
   await page.getByTestId('arena-back').click();
   await expect(page.getByTestId('arena-result')).toHaveCount(0);
-  await expect(page.getByTestId('arena-foe-foe.boar')).toBeChecked();
+  await expect(page.getByTestId('arena-foe-foe.boar')).toHaveAttribute('aria-pressed', 'true');
   expect(await gameState(page)).toEqual(before);
 });

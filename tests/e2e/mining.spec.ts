@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hitsNeeded, type MiningPlan } from '../../src/core/jobs/mining';
 import type { MiningLayout } from '../../src/minigames/mining';
-import { gameState, waitForMinigame } from './helpers';
+import { closeRound, gameState, visit, waitForMinigame } from './helpers';
 
 interface View {
   phase: string;
@@ -20,8 +20,7 @@ const inspect = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as Promise<View | null>;
 
 async function startMining(page: Page) {
-  await page.goto('./?test=1#/work');
-  await expect(page.getByTestId('job-mining')).toBeVisible();
+  await visit(page, 'place.mine_shallow');
   await page.getByTestId('mining-start').click();
   await waitForMinigame(page, 'job.mining');
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as MiningPlan;
@@ -91,9 +90,9 @@ test('마우스: 클릭으로 파고 오른쪽 클릭으로 표시한다 → 광
 
   // 캔 광석은 장터에서 팔 수 있다(썩지 않음)
   const firstOre = mined[0]![0].slice('mined.'.length);
-  const name = plan.ores.find((o) => o.itemId === firstOre)!.name;
-  await page.getByTestId('nav-market').click();
-  await expect(page.getByTestId('sell-list')).toContainText(name);
+  await closeRound(page);
+  await visit(page, 'place.market');
+  await expect(page.getByTestId(`lot-${firstOre}-0`)).toBeVisible();
 });
 
 test('키보드: 방향키로 고르고 F로 표시, Space로 판다', async ({ page }, info) => {

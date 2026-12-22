@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { HaggleSetup } from '../../src/minigames/haggle';
-import { gameState, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame } from './helpers';
 
 interface View {
   phase: string;
@@ -37,7 +37,7 @@ async function afterMoves(page: Page, n: number): Promise<View> {
 }
 
 async function setupG2(page: Page) {
-  await page.goto('./?test=1#/work');
+  await visit(page, 'place.stall');
   await page.evaluate(() => {
     const t = window.__nogadaTest!;
     t.dispatch({ type: 'debug/set-grade', gradeId: 'grade.g2' });
@@ -107,11 +107,11 @@ test('진열을 바꾸고, 슬라이더·버튼으로 값을 불러 되부른 �
   const press = (p: Point) => (isTouch ? touch(page, p) : page.mouse.click(p.x, p.y));
   await setupG2(page);
   // 기본 진열은 값나가는 3가지: 자수정을 빼고 망둥어를 넣는다
-  await expect(page.getByTestId('display-gem.amethyst-0')).toBeChecked();
+  await expect(page.getByTestId('display-gem.amethyst-0')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('display-fish.goby-0')).toBeDisabled();
   await page.getByTestId('display-gem.amethyst-0').click();
   await page.getByTestId('display-fish.goby-0').click();
-  await expect(page.getByTestId('display-fish.goby-0')).toBeChecked();
+  await expect(page.getByTestId('display-fish.goby-0')).toHaveAttribute('aria-pressed', 'true');
   const before = await gameState(page);
   const { setup, at, toPage } = await startHaggle(page);
   expect(setup.display.map((d) => d.itemId).sort()).toEqual(

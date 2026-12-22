@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fishWithInjectedResult, gameState } from './helpers';
+import { closeRound, fishWithInjectedResult, gameState, openPanel, setup, visit } from './helpers';
 
 /** 숙련 경험치와 이 자리 최근 판 기록을 넣는다(준비용) */
 async function setMastery(page: Page, xp: number, recent: Record<string, number>[]) {
@@ -16,32 +16,30 @@ async function setMastery(page: Page, xp: number, recent: Record<string, number>
 }
 
 test('직접 한 판으로 숙련이 쌓이고, 단계가 오르면 알린다', async ({ page }) => {
-  await page.goto('./?test=1#/work');
+  await visit(page, 'place.dock');
   const panel = page.getByTestId('mastery-job.fishing');
-  await expect(panel.getByTestId('mastery-level')).toContainText('아직 없음 · 경험 0판');
-  await expect(panel.getByTestId('mastery-level')).toContainText("'손에 익음'까지 8판");
+  await expect(panel.getByTestId('mastery-level')).toContainText('8판');
   await expect(panel.getByTestId('quick-locked')).toBeVisible();
 
   await setMastery(page, 7, []);
-  await fishWithInjectedResult(page, 2);
-  await expect(page.getByTestId('work-notice')).toContainText(
-    "나루 낚시 숙련이 '손에 익음' 단계가 되었습니다.",
-  );
-  await expect(panel.getByTestId('mastery-level')).toContainText('손에 익음 · 경험 8판');
+  await fishWithInjectedResult(page, 2, undefined, true);
+  await expect(page.getByTestId('round-leveled')).toContainText('손에 익음');
+  await closeRound(page);
+  await expect(panel.getByTestId('mastery-level')).toContainText('손에 익음');
   const s = await gameState(page);
   expect(s.jobs.mastery['job.fishing']).toBe(8);
   expect(s.jobs.recent['job.fishing/zone.dock']).toHaveLength(1);
 });
 
 test('숙련이 능숙함이면 이 자리 최근 판을 기준으로 빠른 작업을 한다', async ({ page }) => {
-  await page.goto('./?test=1#/work');
+  await visit(page, 'place.dock');
   const panel = page.getByTestId('mastery-job.fishing');
   await setMastery(page, 25, [{ 'fish.goby': 3 }]);
   await expect(panel.getByTestId('quick-need')).toContainText('이 자리 기록 1/3판');
 
   await setMastery(page, 25, [{ 'fish.goby': 3 }, { 'fish.goby': 3 }, { 'fish.goby': 4 }]);
   // 평균 10/3 × 0.8 ≈ 2.7마리
-  await expect(panel.getByTestId('quick-preview')).toContainText('망둥어 약 2.7');
+  await expect(panel.getByTestId('quick-preview')).toContainText('2.7');
   const before = await gameState(page);
   await panel.getByTestId('quick-job.fishing').click();
   const summary = page.getByTestId('round-summary');
@@ -57,20 +55,16 @@ test('숙련이 능숙함이면 이 자리 최근 판을 기준으로 빠른 작
   expect(after.jobs.recent['job.fishing/zone.dock']).toHaveLength(3);
 });
 
-test('평판 단계와 효과를 마을과 재산에서 보여 준다', async ({ page }) => {
-  await page.goto('./?test=1#/town');
+test('평판 단계와 효과를 장터 조합과 장부에서 보여 준다', async ({ page }) => {
+  await visit(page, 'place.hall');
+  await page.getByTestId('tab-reputation').click();
   const tier = page.getByTestId('reputation-tier');
-  await expect(tier).toContainText('평판 단계: 보통 장꾼');
-  await expect(tier).toContainText("'믿을 만한 장꾼'까지 평판 15");
+  await expect(tier).toContainText('보통 장꾼');
+  await expect(page.getByTestId('reputation-next')).toContainText('믿을 만한 장꾼');
 
-  await page.evaluate(() => {
-    const api = window.__nogadaTest!;
-    const s = structuredClone(api.getState());
-    s.player.reputation = 20;
-    api.replaceState(s);
-  });
-  await expect(tier).toContainText('평판 단계: 믿을 만한 장꾼');
+  await setup(page, { reputation: 20 });
+  await expect(tier).toContainText('믿을 만한 장꾼');
   await expect(tier).toContainText('의뢰 보수가 5% 오릅니다');
-  await page.getByTestId('nav-assets').click();
+  await openPanel(page, 'book');
   await expect(page.getByTestId('stat-reputation')).toHaveText('20 (믿을 만한 장꾼)');
 });

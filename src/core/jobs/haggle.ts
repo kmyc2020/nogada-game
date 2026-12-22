@@ -9,7 +9,7 @@
  *   마감 때 검증해도 같다.
  * - 판 물건은 장터에 판 것처럼 판매 압력을 더한다. 그래서 장터에 많이 풀린 물건은 손님도 덜 쳐준다(포화를 피하는 통로가 아니다).
  */
-import type { GameData, ShopSpot } from '../../data';
+import type { GameData, Look, ShopSpot } from '../../data';
 import { isMarketDay } from '../calendar';
 import {
   freshnessMultiplier,
@@ -44,6 +44,7 @@ export interface HaggleCustomer {
   typeId: string;
   name: string;
   emoji: string;
+  look: Look;
   greeting: string;
   /** 숨은 지불 의사 배율 */
   mult: number;
@@ -191,6 +192,7 @@ export function makeHagglePlan(
       typeId: t.id,
       name: t.name,
       emoji: t.emoji,
+      look: t.look,
       greeting: t.greeting,
       mult: rng.range(t.wtp[0], t.wtp[1]) * priceMul,
       want: rng.int(t.qty[0], t.qty[1]),

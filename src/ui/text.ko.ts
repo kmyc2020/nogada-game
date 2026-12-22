@@ -59,19 +59,6 @@ const reject: Record<RejectReason, string> = {
 
 export const text = {
   village: villageText,
-  gameTitle: '물빛나루 장돌뱅이',
-  gameSubtitle: '노가다로 벌고, 굴려서 불리고, 장터의 어른이 되자',
-  currency: '냥',
-
-  nav: {
-    label: '주 메뉴',
-    work: '일터',
-    market: '장터',
-    assets: '재산',
-    town: '마을',
-    more: '더보기',
-    promotable: '승급 심사를 받을 수 있습니다',
-  },
 
   status: {
     label: '오늘 상태',
@@ -89,40 +76,14 @@ export const text = {
   },
 
   screens: {
-    work: {
-      title: '일터',
-      intro: '노가다로 돈을 법니다. 한 판을 할 때마다 게임 시간이 흐릅니다.',
-    },
-    market: { title: '장터', intro: '잡은 물건을 팝니다. 한꺼번에 많이 팔수록 값이 떨어집니다.' },
-    assets: { title: '재산', intro: '가진 물건과 예금, 도구를 봅니다.' },
-    town: { title: '마을', intro: '등급 심사를 받고, 도구를 사고, 돈을 맡기는 곳입니다.' },
-    trade: {
-      title: '보따리 장사',
-      intro: '짐을 싣고 다른 지역으로 갑니다. 싼 곳에서 사서 비싼 곳에 팔면 남습니다.',
-    },
-    more: { title: '더보기', intro: '저장·불러오기와 설정입니다.' },
-    arena: {
-      title: '전투 시험장',
-      intro:
-        '앞으로 넣을 탐험의 전투를 미리 해 보는 곳입니다. 한 판은 30초에서 1분쯤 걸립니다. 게임 시간과 돈, 저장에는 아무 영향이 없습니다.',
-    },
     lab: {
-      title: '입력 연습',
       intro:
         '미니게임 조작(누르기·떼기·길게 누르기·좌우 끌기)이 이 기기에서 잘 되는지 확인합니다. 보상은 없습니다.',
     },
   },
 
   panel: {
-    label: '곁들임 정보',
-    inventory: '가진 물건',
-    inventoryEmpty: '가진 물건이 없습니다.',
-    storage: (used: number, cap: number) => `창고 ${used} / ${cap}칸`,
-    qty: (n: number) => `${n}개`,
     age: (days: number) => (days === 0 ? '오늘' : `${days}일 지남`),
-    lastReport: '어제 정산',
-    earned: '번 돈',
-    spent: '쓴 돈',
   },
 
   boot: {
@@ -144,29 +105,11 @@ export const text = {
   reject,
 
   work: {
-    roundInfo: (casts: number, hours: number) =>
-      `한 판에 미끼 ${casts}개 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
-    tool: '장착한 도구',
     noTool: '없음',
     bait: '미끼',
     noBait: '미끼 없이',
-    baitOwned: (n: number) => `${n}통`,
-    baitHelp: '한 판에 한 통을 씁니다. 마을 소모품 가게에서 삽니다.',
     storageFull: (used: number, cap: number) =>
       `창고가 가득 찼습니다(${used} / ${cap}칸). 장터에서 팔거나 창고를 늘려야 물건이 나오는 노가다를 할 수 있습니다.`,
-    zone: '낚시 자리',
-    layer: '광맥 층',
-    miningRoundInfo: (hours: number) =>
-      `곡괭이 힘을 다 쓸 때까지 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
-    layerInfo: (size: number, strokes: number) => `${size}×${size} 바위판 · 곡괭이질 ${strokes}번`,
-    miningGear: (lantern: number, helmets: number, blasts: number, owned: number) =>
-      [
-        lantern > 0 ? `등불: 미리 판 칸 +${lantern}` : '',
-        helmets > 0 ? `안전모: 낙석 ${helmets}번 막기` : '',
-        owned > 0 ? `화약 ${owned}개(한 판에 ${blasts}개까지)` : '',
-      ]
-        .filter(Boolean)
-        .join(' · '),
     resultBlasts: '쓴 화약',
     resultHelmet: '안전모가 막은 낙석',
     countValue: (n: number) => `${n}번`,
@@ -175,33 +118,18 @@ export const text = {
     lockJoin: ' · ',
     locked: '잠김',
     errand: '짐 일감',
-    errandInfo: (boxes: number, pay: number, bonus: number) =>
-      `상자 ${boxes}개 · 상자당 ${pay}냥 · 다 나르면 덤 ${bonus}냥`,
-    carryRoundInfo: (hours: number) =>
-      `길을 걸어가며 짐을 받칩니다 · 게임 시간 ${hours}시간 · 넘어져도 판이 끝나지 않음`,
-    capacity: (n: number) => `질 수 있는 짐: 상자 ${n}개`,
     resultPay: '받은 품삯',
     resultDelivered: '나른 상자',
     deliveredValue: (n: number, total: number) => `${n} / ${total}개`,
     carryNothing: '상자를 하나도 나르지 못해 품삯을 받지 못했습니다.',
     carryPaid: '품삯은 바로 지갑에 들어왔습니다.',
-    stall: '좌판 자리',
-    haggleRoundInfo: (hours: number) =>
-      `손님과 값을 흥정합니다 · 게임 시간 ${hours}시간 · 시간 제한 없음`,
-    haggleSlots: (slots: number, customers: string) => `진열 칸 ${slots}개 · 손님 ${customers}명쯤`,
-    shopStallLocked: '가게를 빌리면 열림',
     displayLegend: (n: number, max: number) => `늘어놓을 물건 (${n}/${max}칸)`,
     displayEmpty: '팔 물건이 없습니다. 낚시·광맥으로 물건을 구하거나 장터에서 확인하세요.',
-    displayLot: (label: string, qty: number, age: string, price: number) =>
-      `${label} ${qty}개${age ? ` · ${age}` : ''} · 장터 값 ${price}냥`,
     displayNeed: '물건을 한 가지 이상 고르세요.',
-    resultSold: '판 물건',
     resultHaggleMoney: '받은 돈',
     resultCustomers: '손님',
     customersValue: (deals: number, total: number) => `${total}명 중 ${deals}명에게 팖`,
     haggleNothing: '이번 판에는 아무것도 팔지 못했습니다.',
-    hagglePaid: '판 돈은 바로 지갑에 들어왔습니다. 판 만큼 장터 값도 조금 내려갑니다.',
-    start: (hours: number) => `한 판 하기 (${hours}시간)`,
     noTime: '남은 시간이 모자라 한 판을 할 수 없습니다.',
     howTo: '하는 법',
     guide: {
@@ -224,8 +152,6 @@ export const text = {
     cancel: '그만두기',
     resultTitle: '방금 판 결과',
     resultNothing: '아무것도 낚지 못했습니다.',
-    resultItem: (label: string, qty: number) => `${label} ${qty}마리`,
-    resultItemCount: (label: string, qty: number) => `${label} ${qty}개`,
     resultCasts: '던진 횟수',
     resultStrokes: '곡괭이질',
     strokesValue: (used: number, total: number) => `${used} / ${total}번`,
@@ -236,12 +162,7 @@ export const text = {
     resultQuality: '품질',
     resultScore: '공정 점수',
     workshopTitle: '공방',
-    workshopHelp:
-      '설비(도구점의 건조대·부엌·대장간·목공방)가 있으면 재료를 가공해 상하지 않거나 더 비싼 물건을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
     recipe: '레시피',
-    recipeNeeds: (inputs: string) => `재료 ${inputs}`,
-    recipeMakes: (output: string, batches: number) =>
-      batches > 0 ? `→ ${output} (이번 판 ${batches}묶음)` : `→ ${output}`,
     noFacility: (name: string) => `${name} 설비가 없습니다 (도구점에서 삽니다)`,
     noInputs: '재료가 모자랍니다',
     farmcareDone: (score: number) =>
@@ -249,27 +170,16 @@ export const text = {
     resultCare: '돌봄 점수',
     careValue: (score: number) => `${score}점`,
     resultHands: '쓴 손',
-    miningSell: '광석은 썩지 않습니다. 장터 시세를 보고 좋을 때 파세요.',
     resultFails: '놓친 것',
     resultFailDetail: (missed: number, broke: number, escaped: number) =>
       `입질 놓침 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
-    resultSell: '잡은 고기는 장터에서 팝니다. 날이 지날수록 신선도가 떨어집니다.',
     mastery: '숙련',
     masteryNone: '아직 없음',
-    masteryValue: (name: string, xp: number) => `${name} · 경험 ${xp}판`,
-    masteryNext: (name: string, rounds: number) => `'${name}'까지 ${rounds}판`,
-    masteryMax: '가장 높은 단계',
-    masteryHelp:
-      '직접 한 판마다 숙련이 쌓이고, 단계가 오르면 그 노가다가 조금씩 쉬워집니다(빠른 작업은 숙련이 쌓이지 않음).',
     quick: (hours: number) => `빠른 작업 (${hours}시간)`,
     quickLocked: (name: string, xp: number) =>
       `숙련이 '${name}'(${xp}판)이 되면 미니게임 없이 하는 빠른 작업이 열립니다.`,
     quickNeedRecent: (have: number, need: number) =>
       `빠른 작업은 이 자리에서 소모품 없이 직접 한 최근 판을 기준으로 합니다. 이 자리 기록 ${have}/${need}판.`,
-    quickPreview: (rounds: number, percent: number) =>
-      `이 자리 최근 ${rounds}판 평균의 ${percent}%를 바로 받습니다(희귀한 것은 빼고).`,
-    quickExpect: (label: string, qty: number) => `${label} 약 ${qty}`,
-    quickMoney: (money: string) => `품삯 약 ${money}`,
     quickNothing: '받을 것이 거의 없습니다.',
     resultMethod: '방식',
     resultQuick: '빠른 작업',
@@ -278,17 +188,9 @@ export const text = {
   },
 
   today: {
-    title: (day: number) => `오늘 · ${day}일차`,
-    hours: '남은 시간',
     hoursValue: (left: number, total: number) => `${left} / ${total}시간`,
     earned: '오늘 번 돈',
     spent: '오늘 쓴 돈',
-    dayOver: '오늘은 해가 졌습니다. 잠자고 내일 이어 하세요.',
-    hintSell: (n: number) => `팔 수 있는 물건 ${n}개가 있습니다 → 장터`,
-    hintPromote: '등급 심사를 받을 수 있습니다 → 마을',
-    hintQuestReady: (n: number) => `납품할 수 있는 의뢰 ${n}건 → 마을`,
-    hintQuestDue: (n: number) => `오늘 밤이 기한인 의뢰 ${n}건이 남았습니다 → 마을`,
-    hintSpoil: (n: number) => `내일이면 상하는 물건 ${n}개 → 오늘 파세요`,
     sleepHelp: (hour: number) =>
       `잠자면 하루를 정산하고 다음 날 아침 ${hour}시로 넘어갑니다. 남은 시간은 사라집니다.`,
     sleep: '잠자기',
@@ -302,16 +204,12 @@ export const text = {
     seasonLabel: '계절',
     season: (emoji: string, name: string, dayIn: number, next: string, left: number) =>
       `${emoji} ${name} ${dayIn}일째 · ${next}까지 ${left}일`,
-    seasonCatches: (names: string) => `제철 고기: ${names} (잘 잡힙니다)`,
     seasonStarts: (emoji: string, name: string) => `내일부터 ${emoji} ${name}입니다.`,
     weatherLabel: '오늘 날씨',
     weather: (emoji: string, name: string) => `${emoji} ${name}`,
     forecastLabel: '내일 예보',
     forecast: (emoji: string, name: string, accuracy: number) =>
       `${emoji} ${name} (예보가 맞을 확률 ${accuracy}%)`,
-    newsTitle: '장터 소식',
-    newsHelp:
-      '사건은 며칠 동안 시세를 움직입니다. 소문은 앞으로 생길 일을 미리 알려 주지만 헛소문도 섞여 있으니 출처의 믿을 만한 정도를 보고 판단하세요.',
     eventsTitle: '지금 일어난 일',
     noEvents: '지금은 시세를 흔드는 큰일이 없습니다.',
     eventLeft: (days: number) => (days <= 1 ? '오늘까지' : `${days}일 더 이어짐`),
@@ -321,7 +219,6 @@ export const text = {
     rumorSource: (source: string, reliability: number) =>
       `${source} · 맞을 확률 약 ${reliability}%`,
     closedNotice: (weather: string) => `${weather} 때문에 오늘은 할 수 없습니다.`,
-    closedBadge: '오늘 쉼',
   },
 
   report: {
@@ -356,7 +253,6 @@ export const text = {
     money: '현금',
     deposit: '예금',
     pricesTitle: '오늘 시세 변화',
-    priceLine: (name: string, change: string) => `${name} ${change}`,
     noPriceChange: '시세 변화가 거의 없습니다.',
     next: '오늘',
     nextLine: (day: number, season: string, dayInSeason: number) =>
@@ -416,12 +312,7 @@ export const text = {
   },
 
   town: {
-    gradeTitle: '장터 조합 등급',
-    gradeNow: '지금 등급',
-    gradeNext: '다음 등급',
     gradeTop: '더 오를 등급이 아직 없습니다.',
-    requirements: '심사 조건',
-    noRequirements: '조건 없음',
     netWorth: '순자산',
     money: '현금',
     gradeAtLeast: (grade: string) => `'${grade}' 등급`,
@@ -434,7 +325,6 @@ export const text = {
     other: '기타 조건',
     progress: (current: string, target: string) => `${current} / ${target}`,
     met: '충족',
-    fee: '심사비',
     feeHelp: '심사비는 돌려받지 못합니다.',
     opens: '오르면 열리는 것',
     promote: (fee: string) => `심사 받기 (${fee})`,
@@ -461,50 +351,33 @@ export const text = {
       workers: '일꾼 고용',
     },
     unlockStat: (name: string, from: string, to: string) => `${name} ${from} → ${to}`,
-    shopTitle: '도구점',
     shopHelp:
       '좋은 도구는 노가다를 더 쉽고 넉넉하게 해 줍니다(효과는 도구마다 적혀 있습니다). 산 도구는 산 값의 절반으로 순자산에 잡힙니다.',
     suppliesTitle: '소모품',
-    suppliesHelp:
-      '쓰면 없어지는 물건입니다. 짐(재고)에 들어가고, 장터에 되팔 수는 있지만 값이 낮습니다.',
     haveQty: (n: number) => `가진 것 ${n}개`,
     buySupply: (qty: number, price: string) => `${qty}개 (${price})`,
     boughtSupply: (name: string, qty: number) => `${name} ${qty}개를 샀습니다.`,
-    tier: (n: number) => `${n}단계`,
-    noEffect: '기본 성능',
     usedFor: (job: string) => `쓰는 곳: ${job}`,
     usedForAll: '쓰는 곳: 모든 노가다·장사',
-    effectsHead: '능력치',
     equipped: '장착 중',
     owned: '가짐',
-    lockedUntil: (grade: string) => `'${grade}' 등급부터`,
-    locked: '아직 잠김',
     buy: (price: string) => `사서 장착 (${price})`,
     equip: '장착',
     noMoney: '돈이 모자랍니다',
     bought: (name: string) => `${name}을(를) 사서 장착했습니다.`,
     equippedNotice: (name: string) => `${name}을(를) 장착했습니다.`,
-    bankTitle: '나루 은행 · 자유예금',
-    bankLocked: '아직 은행을 이용할 수 없습니다.',
-    deposit: '예금',
     cap: '예금 한도',
-    tonight: '오늘 밤 이자(예상)',
     rates: (lines: string) => `하루 이율: ${lines}. 한도를 넘는 돈에는 이자가 붙지 않습니다.`,
     rateUpTo: (percent: string, upTo: string) => `${upTo}까지 ${percent}%`,
     rateRest: (percent: string) => `그 위 ${percent}%`,
     amount: '금액(냥)',
-    fillDeposit: '넣을 수 있는 만큼',
-    fillWithdraw: '예금 전부',
     depositButton: '넣기',
     withdrawButton: '빼기',
     deposited: (money: string) => `${money}을 맡겼습니다.`,
     withdrew: (money: string) => `${money}을 찾았습니다.`,
-    termTitle: '나루 은행 · 정기예금',
-    loanTitle: '나루 은행 · 대출',
     loanLocked: '가게 주인(G3)이 되면 순자산을 담보로 돈을 빌릴 수 있습니다.',
     loanHelp:
       '도구·설비·씨앗을 앞당겨 사고 싶을 때 빌립니다. 밤마다 원금에 하루 이자가 붙습니다(이자는 원금의 절반까지만). 기한 안에 다 갚으면 신용이 오르고, 넘기면 신용이 내려가 이자가 오르고 한도가 줄어듭니다. 빌린 돈은 순자산에서 빠집니다.',
-    credit: '신용',
     loanRate: '하루 이자율',
     loanCap: '대출 한도',
     loanRoom: '더 빌릴 수 있는 돈',
@@ -512,7 +385,6 @@ export const text = {
     loanPrincipal: '빌린 돈(원금)',
     loanInterest: '쌓인 이자',
     loanOwed: '갚을 돈',
-    loanDue: '기한',
     loanDueDay: (day: number, left: number) =>
       left > 0 ? `${day}일차 밤까지 (${left}일 남음)` : `${day}일차 밤까지 (오늘)`,
     loanTonight: '오늘 밤 붙을 이자',
@@ -526,11 +398,9 @@ export const text = {
     borrowed: (amount: string) => `${amount}을 빌렸습니다.`,
     repaid: (amount: string) => `${amount}을 갚았습니다.`,
     creditUp: (name: string) => `기한 안에 다 갚아 신용이 '${name}'(으)로 올랐습니다.`,
-    termLocked: (grade: string) => `'${grade}' 등급부터 정기예금에 들 수 있습니다.`,
     termIntro:
       '정한 날수만큼 묶어 두면 자유예금보다 높은 이자를 만기 밤에 원금과 함께 현금으로 받습니다. 중도 해지하면 원금만 돌려받습니다. 예금 한도는 자유예금과 함께 씁니다.',
     termProduct: (percent: string) => `하루 ${percent}%`,
-    termExample: (interest: string) => `1만 냥이면 이자 ${interest}`,
     termPick: '상품',
     termAmount: (min: string) => `맡길 금액(냥, 최소 ${min})`,
     termFill: '넣을 수 있는 만큼',
@@ -539,7 +409,6 @@ export const text = {
     termOpened: (name: string, money: string, day: number) =>
       `${name}에 ${money}을 맡겼습니다. ${day}일째 밤에 찾습니다.`,
     termAccounts: (n: number, max: number) => `내 정기예금 (${n}/${max})`,
-    termNone: '든 정기예금이 없습니다.',
     termRow: (name: string, money: string) => `${name} · ${money}`,
     termDue: (day: number, left: number, interest: string) =>
       left === 0
@@ -549,8 +418,6 @@ export const text = {
     termCancelConfirm: '이자 없이 해지',
     termCancelKeep: '그대로 두기',
     termCancelled: (money: string) => `${money}을 돌려받았습니다. 이자는 없습니다.`,
-    questTitle: '의뢰 게시판',
-    questLocked: '아직 의뢰를 맡을 수 없습니다.',
     questIntro:
       '기한 안에 물건을 가져다주면 장터보다 높은 보수를 현금으로 받고 평판이 오릅니다. 기한을 넘기거나 포기하면 벌금은 없지만 평판이 내려갑니다. 맡고 납품하는 데는 시간이 들지 않습니다.',
     reputation: (n: number) => `평판 ${n}`,
@@ -560,17 +427,13 @@ export const text = {
     reputationTop: '가장 높은 단계입니다.',
     reputationHow: (gougePercent: number) =>
       `평판은 의뢰를 납품하면 오르고, 의뢰를 놓치거나 포기하거나 좌판에서 장터 값보다 ${gougePercent}% 넘게 받으면 내려갑니다.`,
-    questBoardTitle: '오늘 붙은 의뢰',
     questNoOffers: '오늘 남은 의뢰가 없습니다. 내일 새 의뢰가 붙습니다.',
     questOffer: (item: string, qty: number) => `${item} ${qty}개`,
-    questTerms: (days: number, dueDay: number, reward: string) =>
-      `${days}일 안에(${dueDay}일째 밤까지) · 보수 ${reward}`,
     questVsMarket: (percent: number) =>
       percent >= 0 ? `지금 장터 값보다 약 ${percent}% 더` : `지금 장터 값보다 약 ${-percent}% 덜`,
     questAccept: '맡기',
     questAccepted: (client: string, day: number) =>
       `${client}의 의뢰를 맡았습니다. ${day}일째 밤까지 가져다주세요.`,
-    questActiveTitle: (n: number, max: number) => `맡은 의뢰 (${n}/${max})`,
     questNone: '맡은 의뢰가 없습니다.',
     questFull: '맡을 수 있는 의뢰를 다 채웠습니다. 하나를 끝내면 더 맡을 수 있습니다.',
     questHave: (have: number, need: number) => `가진 것 ${have} / ${need}개`,
@@ -586,7 +449,6 @@ export const text = {
   },
 
   assets: {
-    netWorthTitle: '순자산',
     netWorthHelp:
       '등급 심사는 순자산을 봅니다. 재고는 지금 시세·신선도로, 도구는 산 값의 절반으로 칩니다.',
     cash: '현금',
@@ -596,8 +458,6 @@ export const text = {
     tools: '도구 장부가',
     loan: '대출(갚을 돈)',
     total: '합계',
-    toTown: '마을에서 등급 심사 보기',
-    toolsTitle: '가진 도구',
     equipped: '장착 중',
     recordsTitle: '기록',
     rounds: '노가다 판 수',
@@ -613,77 +473,46 @@ export const text = {
   },
 
   market: {
-    where: (region: string) => `${region} 장터`,
-    marketDayToday: '오늘은 장날: 값이 오르고, 많이 팔아도 덜 떨어집니다.',
-    marketDayIn: (days: number) => `다음 장날까지 ${days}일`,
     fee: (percent: number) => `판매 수수료 ${percent}%`,
     sellTitle: '내 물건 팔기',
-    nothingToSell: '팔 물건이 없습니다. 일터에서 낚시나 광맥 캐기를 해 보세요.',
-    owned: (n: number) => `${n}개 있음`,
+    nothingToSell: '팔 물건이 없습니다. 나루터에서 낚시를 하거나 뒷산에서 광맥을 캐 보세요.',
     age: (days: number) => (days === 0 ? '오늘 잡음' : `${days}일 지남`),
     freshness: (percent: number) => `신선도 ${percent}%`,
-    unitNow: (price: string) => `지금 개당 ${price}`,
     sell: '팔기',
-    close: '닫기',
     qtyLabel: '팔 수량',
     less: '하나 덜',
     more: '하나 더',
     all: '전부',
-    preview: '예상 수입',
     previewDetail: (avg: string, last: string, fee: string) =>
       `개당 평균 ${avg} · 마지막 한 개 ${last} · 수수료 ${fee}`,
     saturation: (percent: number) =>
       `한꺼번에 많이 팔면 값이 떨어집니다: 시세의 ${percent}%만 받습니다. 나눠 팔면(다음 날, 장날) 더 받을 수 있어요.`,
-    confirm: (qty: number, money: string) => `${qty}개 팔기 (${money})`,
     sold: (name: string, qty: number, money: string) =>
       `${name} ${qty}개를 팔아 ${money}을 받았습니다.`,
-    pricesTitle: '오늘 시세',
     pricesHelp: '시세는 날마다 조금씩 오르내리고, 많이 팔린 물건은 하루에 절반씩 회복합니다.',
-    colItem: '물건',
-    colPrice: '오늘',
-    colChange: '어제보다',
-    colTrend: '7일',
     trendLabel: (values: string) => `최근 시세: ${values}`,
     flooded: (percent: number) => `많이 풀림 −${percent}%`,
     seasonal: (percent: number) =>
       percent > 0 ? `계절 값 +${percent}%` : `계절 값 −${Math.abs(percent)}%`,
     boughtUp: (percent: number) => `많이 사 감 +${percent}%`,
-    storage: (used: number, cap: number) => `창고 ${used} / ${cap}칸`,
     storageFull: '창고가 가득 찼습니다. 물건을 팔거나 마을 도구점에서 창고를 늘리세요.',
     buyTitle: '장터에서 사들이기',
     buyHelp: (spread: number) =>
       `사는 값은 파는 값보다 ${spread}% 비싸서 바로 되팔면 손해입니다. 장날이나 소문처럼 값이 오를 때를 노려 사 두었다 파세요. 많이 사면 값이 오릅니다.`,
     buyLocked: (grade: string) => `${grade}이 되면 장터에서 물건을 사들일 수 있습니다.`,
-    buyUnit: (price: string) => `개당 ${price}부터`,
     buyOpen: '사기',
     specialty: '특산물',
     buyQtyLabel: '살 수량',
-    buyPreview: '내는 돈',
-    buyPreviewDetail: (avg: string, last: string) => `개당 평균 ${avg} · 마지막 한 개 ${last}`,
-    buyConfirm: (qty: number, money: string) => `${qty}개 사기 (${money})`,
     bought: (name: string, qty: number, money: string) => `${name} ${qty}개를 ${money}에 샀습니다.`,
     noChange: '—',
   },
 
   shop: {
-    title: '가게',
-    locked: '가게 주인(G3)이 되면 가게 자리를 빌릴 수 있습니다.',
     help: '가게 자리를 빌리고 진열 칸마다 물건과 값을 정합니다. 점원을 두면 밤 정산 때 손님에게 창고의 물건을 팝니다. 손님마다 쳐주는 값이 달라서, 비싸게 받으면 개당 이익은 크지만 덜 팔립니다. 판매 보고서를 보고 값을 맞춰 보세요.',
-    spotsTitle: '빌릴 수 있는 자리',
-    spotInfo: (rent: string, slots: number, traffic: number) =>
-      `하루 임대료 ${rent} · 진열 ${slots}칸 · 손님 하루 약 ${traffic}명`,
     rent: '빌리기',
-    otherRegion: '다른 지역에 있는 자리입니다',
     rented: (name: string) =>
       `${name}을(를) 빌렸습니다. 진열 칸에 물건과 값을 정하고 점원을 두세요.`,
     closed: '가게를 비웠습니다.',
-    rentLabel: '하루 임대료',
-    clerkLabel: '점원',
-    clerkYes: (wage: string) => `있음 (일당 ${wage})`,
-    clerkNo: '없음 — 밤에 팔지 않습니다',
-    upkeepLabel: '오늘 밤 낼 돈',
-    customersLabel: '손님(하루 평균)',
-    customers: (n: number) => `약 ${n}명`,
     hire: (wage: string) => `점원 고용 (일당 ${wage})`,
     fire: '점원 내보내기',
     hired: '점원을 고용했습니다. 오늘 밤부터 가게를 봅니다.',
@@ -693,13 +522,9 @@ export const text = {
     upkeepNote:
       '임대료·일당은 밤 정산 때 현금에서, 모자라면 예금에서 냅니다. 둘 다 모자라면 가게를 비웁니다.',
     tendNote: (stall: string) =>
-      `점원이 없어도 일터 → 좌판 흥정에서 '${stall}'를 골라 직접 손님과 흥정해 팔 수 있습니다(좌판보다 손님이 많음).`,
+      `점원이 없어도 '${stall}'로 직접 손님과 흥정해 팔 수 있습니다(좌판보다 손님이 많음).`,
     slotsTitle: '진열 칸',
     slot: (n: number) => `${n}번 칸`,
-    emptySlot: '빈 칸 — 손님이 그냥 지나갑니다',
-    slotInfo: (price: string, stock: number, market: string) =>
-      `값 ${price} · 창고에 ${stock}개 · 장터 시세 ${market}`,
-    edit: '바꾸기',
     clear: '내리기',
     item: '물건',
     price: '값(냥)',
@@ -709,7 +534,6 @@ export const text = {
     cancel: '그만두기',
     noStock: '창고에 진열할 물건이 없습니다.',
     slotSet: (n: number) => `${n}번 칸에 진열했습니다.`,
-    reportTitle: '어젯밤 판매 보고서',
     reportNone: '아직 판매 보고서가 없습니다. 점원을 두고 하루를 마치면 나옵니다.',
     reportClosed: '어젯밤에는 점원이 없어 문을 열지 않았습니다.',
     reportCustomers: (n: number, browsed: number) =>
@@ -724,17 +548,12 @@ export const text = {
     evicted: '임대료를 내지 못해 가게를 비웠습니다.',
   },
   workers: {
-    title: '일꾼',
-    locked: '상회 주인(G4)이 되면 일꾼을 고용할 수 있습니다.',
     help: '일꾼은 밤 정산 때 흔한 물건을 만들어 일터가 있는 지역 창고에 쌓습니다. 한곳에 많이 두면 자원이 줄어 한 사람이 만드는 양이 떨어지고, 쉬게 하면 다시 찹니다.',
-    count: '일꾼 수',
     countValue: (n: number, max: number) => `${n} / ${max}명`,
     wage: '오늘 밤 줄 일당',
     wageNote:
       '일당은 현금에서, 모자라면 예금에서 냅니다. 둘 다 모자라면 늦게 온 일꾼부터 그만둡니다.',
-    product: '만드는 것',
     resource: (name: string) => `남은 ${name}`,
-    output: '하루 생산',
     outputValue: (n: number, each: number) => `${n}개 (한 명 ${each}개)`,
     outputNone: (n: number) => `한 명에 ${n}개`,
     batches: (n: number) => `약 ${n}번`,
@@ -743,10 +562,7 @@ export const text = {
     oneMore: '한 명 더 두면',
     recipe: '시킬 일',
     recipeNone: '쉬기',
-    recipeOption: (name: string, inputs: string, output: string) =>
-      `${name} (${inputs} → ${output})`,
     noFacility: '이곳의 공방 설비를 먼저 도구점에서 사야 합니다.',
-    itemQty: (name: string, qty: number) => `${name} ${qty}`,
     hire: (worker: string, fee: string) => `${worker} 고용 (${fee})`,
     hireInfo: (wage: string) => `일당 ${wage}`,
     hired: (worker: string) => `${worker}을(를) 고용했습니다. 오늘 밤부터 일합니다.`,
@@ -756,9 +572,6 @@ export const text = {
     member: (level: string, days: number, wage: string) => `${level} · ${days}일째 · 일당 ${wage}`,
   },
   trade: {
-    open: '길 떠나기',
-    here: (region: string) => `지금 있는 곳: ${region}`,
-    locked: '상회 주인(G4)이 되면 고개 너머 솔재로 장사를 다닐 수 있습니다.',
     noRoute: '여기서 갈 수 있는 곳이 없습니다.',
     where: '갈 곳',
     hours: (n: number) => `${n}시간`,
@@ -766,14 +579,11 @@ export const text = {
     cargoHelp:
       '물건은 지역마다 따로 보관합니다. 싣고 간 짐만 도착한 곳에서 팔거나 쓸 수 있고, 나머지는 여기 창고에 남습니다.',
     noGoods: '여기 창고에 실을 물건이 없습니다. 빈손으로도 갈 수 있습니다.',
-    have: (n: number) => `${n}개 있음`,
     qtyOf: (name: string) => `${name} 실을 수량`,
     fill: '가득',
     load: '실은 짐',
     loadValue: (used: number, cap: number) => `${used} / ${cap}칸`,
-    time: '걸리는 시간',
     fare: '운임',
-    depotAt: (region: string) => `${region} 창고`,
     go: (region: string, hours: number) => `${region}(으)로 떠나기 (${hours}시간)`,
     note: '운임은 짐이 많을수록 늘어납니다. 가게와 점원은 주인이 없어도 가게가 있는 지역의 창고에서 물건을 팝니다. 잠은 어디서든 잘 수 있습니다.',
     arrived: (region: string, hours: number, fare: string, units: number) =>
@@ -784,7 +594,6 @@ export const text = {
     known: (region: string, price: string, days: number) =>
       `${region}에서 ${price} (${days === 0 ? '오늘' : `${days}일 전`})`,
     knownNone: (region: string) => `${region} 값은 아직 모릅니다`,
-    compareTitle: (region: string) => `${region} 시세와 견주기`,
     compareHelp: (region: string) =>
       `다른 지역의 시세는 떠날 때 본 값만 압니다. ${region} 값이 여기보다 높으면(+) 여기서 가져가 팔고, 낮으면(−) 거기서 사 오면 남습니다.`,
     compareNone: (region: string) =>
@@ -793,29 +602,19 @@ export const text = {
       `${day}일에 나온 소식지에 물건 ${n}가지 값이 실렸습니다. 다음 소식지는 ${next}일 뒤.`,
     newsNone: (next: number) => `소식지는 ${next}일 뒤에 처음 나옵니다.`,
     colHere: '여기',
-    colThere: '그곳',
-    colDiff: '차이',
     seen: (days: number) => (days === 0 ? '오늘 값' : `${days}일 전 값`),
-    depotsTitle: '다른 지역 창고',
     depotsHelp: '그 지역에 가야 꺼내 쓸 수 있습니다. 날이 지나면 똑같이 상합니다.',
-    toTown: '마을로',
-    toMarket: '장터로',
-    questAway: (region: string) => `의뢰는 ${region} 게시판에서만 맡고 납품할 수 있습니다.`,
   },
 
   farm: {
-    title: '밭',
     help: '씨앗을 심으면 날마다 자라 며칠 뒤 익습니다. 심을 때 씨앗값과 자라는 동안의 밭세를 한꺼번에 냅니다. 익은 작물은 며칠 안에 거두지 않으면 시듭니다.',
     plots: (used: number, total: number) => `밭 ${used} / ${total}칸 사용 중`,
     planted: '심은 작물',
-    nothingPlanted: '아직 심은 작물이 없습니다.',
     growing: (days: number) => `${days}일 뒤 익음`,
     ripe: (left: number) =>
       left <= 0 ? '익음 · 오늘 밤에 시듭니다' : `익음 · ${left}일 안에 거두세요`,
-    plotCount: (n: number) => `${n}칸`,
     harvest: (hours: number) => `익은 작물 거두기 (${hours}시간)`,
     harvested: (items: string) => `거뒀습니다: ${items}`,
-    sowTitle: '심기',
     crop: '작물',
     cropInfo: (days: number, seed: string, yieldMin: number, yieldMax: number) =>
       `${days}일 · 씨앗 ${seed}/칸 · 칸당 ${yieldMin}~${yieldMax}개`,
@@ -825,7 +624,6 @@ export const text = {
     sow: (hours: number) => `심기 (${hours}시간)`,
     sown: (name: string, plots: number) => `${name}를 ${plots}칸에 심었습니다.`,
     noFree: '빈 칸이 없습니다. 익은 작물을 거두면 칸이 빕니다.',
-    quality: (name: string) => `${name}`,
     careAverage: (score: number, quality: string) => `돌봄 평균 ${score}점 · ${quality}`,
     careTitle: '돌보기',
     careHelp:
@@ -894,7 +692,7 @@ export const text = {
       '가는 금 무늬가 있는 돌은 그 돌이나 둘레 어딘가가 금 간 돌입니다(무늬가 없는 돌은 안전합니다). 금 간 돌을 치면 낙석이 나서 판이 끝나고 캔 것의 일부를 놓칩니다.',
       '위험해 보이는 돌은 표시해 두세요: 길게 누르기, 오른쪽 클릭, ‘표시 모드’, F 키. 표시한 돌은 실수로 눌러도 파지 않습니다.',
       '굵은 테두리의 단단한 돌은 여러 번 쳐야 깨집니다(아래 칸 표시). 곡괭이 힘을 다 쓰거나 광석을 다 캐면 한 판이 끝납니다.',
-      '마을에서 도구를 사면 좋아집니다: 곡괭이(곡괭이 힘·단단한 돌), 등불(처음부터 파 놓은 칸), 안전모(낙석 한 번 막기).',
+      '도구점에서 도구를 사면 좋아집니다: 곡괭이(곡괭이 힘·단단한 돌), 등불(처음부터 파 놓은 칸), 안전모(낙석 한 번 막기).',
       '화약(좌판상부터, 마을 소모품)은 ‘화약’ 버튼이나 B 키로 고른 칸 둘레 3×3을 곡괭이질 없이 무너뜨립니다. 같은 칸을 한 번 더 누르면 터지고, 범위에 금 간 돌이 있으면 낙석이 납니다.',
     ],
     helpPointer:
@@ -1110,18 +908,12 @@ export const text = {
   },
 
   arena: {
-    linkTitle: '⚔️ 전투 시험장',
-    linkHelp:
-      '캐릭터를 직접 움직여 싸우는 전투를 한 판 해 볼 수 있습니다. 하던 게임에는 영향이 없으니 마음껏 져 보세요.',
-    linkButton: '전투 해 보기',
-    howTitle: '싸우는 법',
     how: [
       '바닥이 빨갛게 물드는 곳은 곧 공격이 떨어지는 곳입니다. 미리 비켜나세요.',
       '적이 ⭐ 어지러워하거나 쉴 때가 기회입니다. 이때 때리면 훨씬 아픕니다.',
       '공격을 꾹 눌렀다 떼면 모아치기가 나갑니다. 공격은 알아서 적 쪽으로 나갑니다.',
       '구르는 동안에는 맞지 않습니다.',
     ],
-    controlsTitle: '조작',
     controls: [
       '폰: 왼쪽을 누른 채 끌면 이동, 오른쪽 버튼으로 공격·구르기·주먹밥',
       'PC: 방향키(또는 WASD) 이동, Space 공격, Shift 구르기, E 주먹밥',
@@ -1217,7 +1009,6 @@ export const text = {
     previewDay: (day: number) => `${day}일차`,
     previewMoney: '현금',
     previewDeposit: '예금',
-    previewGrade: '등급',
     previewSavedAt: '저장한 때',
     previewVersion: '버전',
     replace: '이 저장으로 바꾸기',

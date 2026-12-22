@@ -1,11 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-// window.__nogadaTest 타입
-import type {} from '../../src/ui/testHooks';
+import { openPanel, visit } from './helpers';
 
 /** 며칠 진행해 상태를 바꾼다(예금·정산·시세 변화) */
 async function playSomeDays(page: Page) {
-  await page.goto('./?test=1#/more');
+  await openPanel(page, 'menu');
   await expect(page.getByTestId('save-menu')).toBeVisible();
   await page.evaluate(() => {
     const t = window.__nogadaTest!;
@@ -101,7 +100,7 @@ test('새 게임은 확인을 거치고, 이전 진행은 백업에서 되돌릴
 test('예전 버전(v1) 저장 파일도 불러와 최신 버전으로 이어 한다', async ({ page }) => {
   const bytes = readFileSync(new URL('../fixtures/saves/v1.json', import.meta.url));
   const old = JSON.parse(bytes.toString('utf8')) as { state: { player: { money: number } } };
-  await page.goto('./?test=1#/more');
+  await openPanel(page, 'menu');
   await page
     .getByTestId('import-file')
     .setInputFiles({ name: 'v1.json', mimeType: 'application/json', buffer: bytes });
@@ -113,8 +112,8 @@ test('예전 버전(v1) 저장 파일도 불러와 최신 버전으로 이어 �
   expect(s.player.money).toBe(old.state.player.money);
   expect(s.bank.terms).toEqual([]);
   // 불러온 저장으로 계속 플레이할 수 있다
-  await page.getByTestId('nav-work').click();
-  await expect(page.getByTestId('job-fishing')).toBeVisible();
+  await visit(page, 'place.dock');
+  await expect(page.getByTestId('fishing-start')).toBeEnabled();
 });
 
 test('M2 마지막 저장(v4)을 불러오면 밭·가게·대출이 빈 채로 이어 하고, 맡은 의뢰는 남는다(M3-10)', async ({
@@ -124,7 +123,7 @@ test('M2 마지막 저장(v4)을 불러오면 밭·가게·대출이 빈 채로 
   const old = JSON.parse(bytes.toString('utf8')) as {
     state: { player: { money: number }; quests: { active: unknown[] } };
   };
-  await page.goto('./?test=1#/more');
+  await openPanel(page, 'menu');
   await page
     .getByTestId('import-file')
     .setInputFiles({ name: 'v4.json', mimeType: 'application/json', buffer: bytes });
@@ -137,6 +136,6 @@ test('M2 마지막 저장(v4)을 불러오면 밭·가게·대출이 빈 채로 
   expect(s.farm.plantings).toEqual([]);
   expect(s.shop.spotId).toBeNull();
   expect(s.bank.loan).toBeNull();
-  await page.getByTestId('nav-town').click();
-  await expect(page.getByTestId('grade-now')).toHaveText('좌판상');
+  await visit(page, 'place.hall');
+  await expect(page.getByTestId('grade-now')).toContainText('좌판상');
 });

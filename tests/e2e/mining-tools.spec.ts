@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { MiningPlan } from '../../src/core/jobs/mining';
 import type { MiningLayout } from '../../src/minigames/mining';
-import { gameState, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame } from './helpers';
 
 /** M2-03: 광맥 도구(안전모)·화약·깊은 층을 실제 입력으로 */
 
@@ -23,7 +23,7 @@ const inspect = (page: Page) =>
 
 /** G2로 올리고 돈을 준다(디버그 액션: 승급 과정은 다른 E2E가 본다) */
 async function setupG2(page: Page) {
-  await page.goto('./?test=1#/town');
+  await visit(page, 'place.tools');
   await page.evaluate(() => {
     const t = window.__nogadaTest!;
     t.dispatch({ type: 'debug/set-grade', gradeId: 'grade.g2' });
@@ -32,15 +32,15 @@ async function setupG2(page: Page) {
 }
 
 async function buyDynamiteViaShop(page: Page, times: number) {
-  const shop = page.getByTestId(`supply-${DYNAMITE}`);
-  await shop.scrollIntoViewIfNeeded();
-  for (let k = 0; k < times; k++) await shop.getByTestId('supply-buy-1').click();
-  await expect(shop.getByTestId('supply-have')).toContainText(`${times}개`);
+  await page.getByTestId('tab-supplies').click();
+  await page.getByTestId(`supply-${DYNAMITE}`).click();
+  await page.getByTestId('supply-qty').fill(String(times));
+  await page.getByTestId('supply-buy').click();
+  await expect(page.getByTestId('supply-have')).toContainText(`${times}개`);
 }
 
 async function startDeep(page: Page) {
-  await page.getByTestId('nav-work').click();
-  await page.getByRole('radio', { name: /뒷산 깊은 층/ }).check();
+  await visit(page, 'place.mine_deep');
   await page.getByTestId('mining-start').click();
   await waitForMinigame(page, 'job.mining');
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as MiningPlan;
@@ -85,7 +85,7 @@ async function quitRound(page: Page, press: (p: { x: number; y: number }) => Pro
   await expect(page.getByTestId('round-summary')).toBeVisible();
 }
 
-test('마을에서 화약을 사서, 깊은 층에서 화약 모드로 고른 칸을 두 번 눌러 터뜨린다', async ({
+test('도구점에서 화약을 사서, 깊은 층에서 화약 모드로 고른 칸을 두 번 눌러 터뜨린다', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'small', '터치는 mobile로 확인');
@@ -132,10 +132,9 @@ test('안전모를 쓰면 금 간 돌을 쳐도 판이 이어지고, 결과에 �
 }, info) => {
   test.skip(info.project.name !== 'desktop', '마우스 한 장치로 충분');
   await setupG2(page);
-  const helmet = page.getByTestId('tool-tool.helmet.leather');
-  await helmet.scrollIntoViewIfNeeded();
-  await helmet.getByTestId('tool-buy').click();
-  await expect(helmet.getByTestId('tool-equipped')).toBeVisible();
+  await page.getByTestId('tool-tool.helmet.leather').click();
+  await page.getByTestId('tool-buy').click();
+  await expect(page.getByTestId('tool-equipped')).toBeVisible();
   const { plan, cell } = await startDeep(page);
   expect(plan.helmets).toBe(1);
   const crack = plan.cells.findIndex((c) => c.cracked);

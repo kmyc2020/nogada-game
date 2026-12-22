@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gameState } from './helpers';
+import { gameState, setup, visit } from './helpers';
 
 // 공방(M3-04·05): 설비를 사고 재료를 갖춰 한 판 — 실제 마우스·터치로 손질 버튼을 눌러 가공품을 받는다
 
@@ -13,24 +13,18 @@ interface View {
 test('설비가 없으면 레시피가 잠겨 있고, 사서 재료가 있으면 한 판으로 가공품을 만든다', async ({
   page,
 }, info) => {
-  await page.goto('./?test=1#/work');
-  await page.evaluate(() => {
-    const api = window.__nogadaTest!;
-    const s = structuredClone(api.getState());
-    s.player.gradeId = 'grade.g3';
-    s.player.money = 50_000;
-    s.inventory.push({ itemId: 'fish.mackerel', qty: 4, age: 0, quality: 0 });
-    api.replaceState(s);
+  await visit(page, 'place.workshop');
+  await setup(page, {
+    gradeId: 'grade.g3',
+    money: 50_000,
+    inventory: [{ itemId: 'fish.mackerel', qty: 4, age: 0, quality: 0 }],
   });
-  const card = page.getByTestId('job-workshop');
-  await expect(card).toBeVisible();
-  await expect(page.getByTestId('recipe-recipe.dried_mackerel')).toBeDisabled();
-  await expect(card).toContainText('건조대 설비가 없습니다');
+  await page.getByTestId('recipe-recipe.dried_mackerel').click();
+  await expect(page.getByTestId('workshop-block')).toContainText('건조대');
+  await expect(page.getByTestId('workshop-start')).toBeDisabled();
   await page.evaluate(() =>
     window.__nogadaTest!.dispatch({ type: 'tool/buy', toolId: 'tool.rack.bamboo', equip: true }),
   );
-  await expect(page.getByTestId('recipe-recipe.dried_mackerel')).toBeEnabled();
-  await page.getByTestId('recipe-recipe.dried_mackerel').check();
   await page.getByTestId('workshop-start').click();
   await expect
     .poll(() => page.evaluate(() => window.__nogadaTest!.minigame.active()))
