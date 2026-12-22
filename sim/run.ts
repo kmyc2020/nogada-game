@@ -777,6 +777,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     conditionProgress(state, data, nextGrade(state, data)?.requires).some(
       (l) => l.kind === 'reputation' && l.current < l.target + REPUTATION_MARGIN,
     );
+  const onlyBossLeft = (): boolean => {
+    const lacking = conditionProgress(state, data, nextGrade(state, data)?.requires).filter(
+      (l) => !l.met,
+    );
+    return lacking.length > 0 && lacking.every((l) => l.kind === 'boss');
+  };
   const acceptQuests = () => {
     const can = producible();
     const share = needsReputation() ? QUEST_ROUND_SHARE / 4 : QUEST_ROUND_SHARE;
@@ -792,10 +798,14 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         .filter((q) => q.itemId === offer.itemId)
         .reduce((n, q) => n + q.qty, 0);
       const perRound = Math.max(0, ...[...yieldEma.values()].map((m) => m.get(offer.itemId) ?? 0));
-      // 후반에는 장사·탐험·사업에 시간을 쓰므로, 요즘 실제로 하루에 얻는 수까지만 믿는다
+      // 장사를 다니기 시작하면 노가다 할 시간이 줄므로, 요즘 실제로 하루에 얻는 수까지만 믿는다
       const perDay = Math.min(
         perRound * roundsPerDay * share,
-        dailyYield.has(offer.itemId) ? dailyYield.get(offer.itemId)! + perRound * 0.5 : Infinity,
+        process.env.QV === 'B'
+          ? Math.max(perRound, (dailyYield.get(offer.itemId) ?? 0) + perRound * 0.5)
+          : rec.trips > 0 && dailyYield.has(offer.itemId)
+            ? dailyYield.get(offer.itemId)! + perRound * 0.5
+            : Infinity,
       );
       const expected = perDay * offer.days;
       if (have - reserved + expected >= offer.qty) act({ type: 'quest/accept', key: offer.key });
@@ -1674,6 +1684,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       let craftedToday = 0;
       if (bot === 'trader') speculate();
       if (craftForGrade()) craftedToday += 1;
+      // 등급에 우두머리만 남았으면 장사보다 먼저 도전한다
+      if (onlyBossLeft()) adventurer.explore();
       tradeTrip();
       // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
       const { hours: tripHours } = data.jobs.explore.round;
