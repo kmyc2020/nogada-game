@@ -11,7 +11,13 @@ const BUTTONS = {
   throw: { x: 236, y: 538, r: 28 },
   eat: { x: 306, y: 506, r: 27 },
   bomb: { x: 176, y: 508, r: 25 },
+  pet: { x: 174, y: 567, r: 26 },
 } as const;
+/** 없으면 그 자리도 다른 뜻(공격·이동)으로 쓰는 단추 */
+export interface Extras {
+  bomb: boolean;
+  pet: boolean;
+}
 /** 이보다 왼쪽을 누르면 이동 */
 const STICK_ZONE_X = 165;
 
@@ -21,6 +27,8 @@ export interface ButtonLook {
   on: boolean;
   title: string;
   color?: string;
+  /** 다시 쓸 때까지 남은 비율(1 → 0). 테두리로 그린다 */
+  left?: number;
 }
 
 const COLORS: Record<ButtonId, string> = {
@@ -29,6 +37,7 @@ const COLORS: Record<ButtonId, string> = {
   throw: '#6b6257',
   eat: '#7a5c2e',
   bomb: '#8f2f2f',
+  pet: '#4f7f3f',
 };
 const KEYS: Record<ButtonId, string> = {
   attack: 'Space',
@@ -36,6 +45,7 @@ const KEYS: Record<ButtonId, string> = {
   throw: 'Q',
   eat: 'E',
   bomb: 'R',
+  pet: 'F',
 };
 
 export class Controls {
@@ -49,22 +59,22 @@ export class Controls {
   /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
   private readonly pending = new Set<ButtonId>();
 
-  /** hasBomb: 화약 단추가 있는지(없으면 그 자리도 공격) */
-  read(input: InputFrame, hasBomb: boolean): void {
+  read(input: InputFrame, extras: Extras): void {
     const pad = input.pad;
     this.started = false;
     this.move = { x: 0, y: 0 };
     if (!pad) return;
     for (const p of pad.pressed) {
       this.touch = this.started = true;
-      const role = roleOf(p, hasBomb);
+      const role = roleOf(p, extras);
       this.roles.set(p.id, role);
       if (role !== 'stick') this.pending.add(role);
     }
     for (const k of pad.keyPressed) {
       this.touch = false;
       this.started = true;
-      if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb') this.pending.add(k);
+      if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb' || k === 'pet')
+        this.pending.add(k);
       else if (k === 'item') this.pending.add('eat');
     }
     const alive = new Set(pad.pointers.map((p) => p.id));
@@ -106,6 +116,7 @@ export class Controls {
       throw: pending.has('throw'),
       eat: pending.has('eat'),
       bomb: pending.has('bomb'),
+      pet: pending.has('pet'),
     };
     pending.clear();
     return out;
@@ -120,7 +131,14 @@ export class Controls {
       const b = BUTTONS[id];
       g.globalAlpha = look.on ? 1 : 0.6;
       disc(g, b.x, b.y, b.r, look.color ?? COLORS[id]);
-      const size = id === 'attack' ? 18 : look.title.length > 4 ? 11 : 13;
+      if (look.left) {
+        g.strokeStyle = '#fff';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(b.x, b.y, b.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - look.left));
+        g.stroke();
+      }
+      const size = id === 'attack' ? 18 : id === 'pet' ? 24 : look.title.length > 4 ? 11 : 13;
       textAt(g, look.title, b.x, b.y - (this.touch ? 0 : 7), size, '#fff', false);
       if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
       g.globalAlpha = 1;
@@ -128,9 +146,9 @@ export class Controls {
   }
 }
 
-function roleOf(p: PadPointer, hasBomb: boolean): 'stick' | ButtonId {
-  for (const id of ['dash', 'throw', 'eat', 'bomb'] as const) {
-    if (id === 'bomb' && !hasBomb) continue;
+function roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
+  for (const id of ['dash', 'throw', 'eat', 'bomb', 'pet'] as const) {
+    if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
     const b = BUTTONS[id];
     if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
   }

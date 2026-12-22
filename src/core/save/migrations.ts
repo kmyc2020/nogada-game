@@ -97,6 +97,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       stats: earned > 0 ? { ...stats, 'money.earned': earned } : stats,
     };
   },
+  // v10 → v11 (M5-05): 동료
+  10: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 11 },
+    pets: { friends: {}, with: null, yard: 0 },
+  }),
 };
 
 export class MigrationError extends Error {

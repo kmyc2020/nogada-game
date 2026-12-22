@@ -8,6 +8,7 @@
  */
 import type { GameData, Look, Place, RegionMap } from '../data';
 import { HERO } from '../gfx/figure';
+import { drawPet } from '../gfx/pet';
 import { Stick, STICK_R } from '../gfx/stick';
 import { createActs, type Body } from './acts';
 import {
@@ -125,6 +126,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
   const me = { x: def.spawn[0], y: def.spawn[1], lookX: 0.4, dir: 0.4, back: false, moving: false };
+  /** 따라오는 동료: 내가 지나온 길을 조금 뒤에서 밟는다 */
+  const pet = { x: me.x - 24, y: me.y + 6, face: 1, moving: false };
+  let trail: Point[] = [];
   let path: Point[] = [];
   let goal: string | null = null;
   let running = false;
@@ -447,6 +451,35 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     }
   }
 
+  const PET_GAP = 30;
+  function movePet(dt: number) {
+    const last = trail.at(-1);
+    if (!last || Math.hypot(last.x - me.x, last.y - me.y) > 4) trail.push({ x: me.x, y: me.y });
+    let left = PET_GAP;
+    let to: Point = me;
+    for (let i = trail.length - 1; i > 0 && left > 0; i--) {
+      const a = trail[i]!;
+      const b = trail[i - 1]!;
+      left -= Math.hypot(a.x - b.x, a.y - b.y);
+      to = b;
+      if (left <= 0) trail = trail.slice(i - 1);
+    }
+    // 아직 온 길이 짧으면 제자리에 있다
+    const d = Math.hypot(to.x - pet.x, to.y - pet.y);
+    pet.moving = left <= 0 && d > 2;
+    if (!pet.moving) return;
+    if (Math.abs(to.x - pet.x) > 1) pet.face = to.x - pet.x;
+    const step = Math.min(d, Math.max(60, d * 6) * dt);
+    pet.x += ((to.x - pet.x) / d) * step;
+    pet.y += ((to.y - pet.y) / d) * step;
+  }
+  /** 옮겨 왔을 때 동료도 곁에 둔다 */
+  function callPet() {
+    trail = [];
+    pet.x = me.x - 24;
+    pet.y = me.y + 4;
+  }
+
   function moveWalkers(dt: number) {
     for (const w of walkers) {
       if (talk?.who === w) {
@@ -562,6 +595,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
               locked: st?.locked ?? false,
               lit,
               ...(p.art.kind === 'farm' && { plots: view.plots }),
+              ...(p.art.kind === 'yard' && { yard: view.yard }),
               ...(mine && { mine, goods: view.shop!.goods }),
             },
             season,
@@ -629,6 +663,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
       }),
     });
+    if (view.pet) {
+      const emo = view.pet;
+      items.push({ y: pet.y + 9, draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, pet) });
+    }
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
     items.push(...acts.items(g));
     items.sort((a, b) => a.y - b.y);
@@ -780,6 +818,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     moveMe(dt);
     // 들어가면서 멈췄을 수 있다
     if (paused) return;
+    movePet(dt);
     moveWalkers(dt);
     acts.update(me, dt, clock);
     setNear();
@@ -814,6 +853,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         const gate = def.places.find((p) => p.window.type === 'travel');
         me.x = gate ? gate.at[0] : def.spawn[0];
         me.y = gate ? gate.at[1] : def.spawn[1];
+        callPet();
         cam.ready = false;
         setNear();
       }
@@ -845,6 +885,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.x = p.at[0];
       me.y = p.at[1];
       me.back = false;
+      callPet();
       cam.ready = false;
       setNear();
       if (paused) draw();

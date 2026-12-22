@@ -40,6 +40,7 @@ import {
   type WorkshopPlan,
   type WorkshopResult,
 } from '../../core/jobs/workshop';
+import { duelPet, petRecord, pickTreats } from '../../core/pets';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -77,6 +78,7 @@ import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { likeEmojis } from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -200,6 +202,33 @@ export function fitPack(
   };
 }
 
+/** 이번 길에서 만날 수 있는 동물과 건넬 먹이(창고에서 하나씩, 가방에 넣은 것은 뺀다) */
+function meetInfos(
+  state: GameState,
+  data: GameData,
+  plan: ExplorePlan,
+  packed: readonly string[],
+): ExploreSetup['meets'] {
+  const ids = plan.stages.flat().flatMap((p) => (p.kind === 'meet' ? [p.petId] : []));
+  const treats = pickTreats(state, data, ids, packed);
+  return Object.fromEntries(
+    ids.map((id) => {
+      const pet = data.petById[id]!;
+      return [
+        id,
+        {
+          duel: duelPet(pet, 1),
+          name: pet.name,
+          bond: petRecord(state, id).bond,
+          need: pet.meet.gifts,
+          likes: likeEmojis(data, pet),
+          treat: treats[id] ?? null,
+        },
+      ];
+    }),
+  );
+}
+
 function exploreSetup(
   state: GameState,
   data: GameData,
@@ -219,7 +248,24 @@ function exploreSetup(
     bombs: pack.bombs,
     items: Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }])),
     rare: data.trailById[plan.siteId]!.rare,
+    meets: meetInfos(state, data, plan, pack.foods),
   };
+}
+
+/** 동료가 한 일: 친해짐, 더 가져온 물건, 더 받은 보수 */
+function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/completed' }>): string[] {
+  const tp = text.village.pets;
+  return [
+    ...(done.met ?? []).map(({ petId, friend }) => {
+      const pet = data.petById[petId]!;
+      return `${pet.emoji} ${(friend ? tp.friend : tp.closer)(pet.name)}`;
+    }),
+    ...(done.help ?? []).map((h) => {
+      const pet = data.petById[h.petId]!;
+      const got = h.items.map((i) => `${data.itemById[i.itemId]!.name} ${i.qty}개`).join(', ');
+      return `${pet.emoji} ${h.money > 0 ? tp.paid(pet.name, formatMoney(h.money)) : tp.brought(pet.name, got)}`;
+    }),
+  ];
 }
 
 export function JobsProvider({ children }: { children: ComponentChildren }) {
@@ -273,6 +319,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         const item = data.itemById[itemId];
         return { emoji: item?.emoji ?? '📦', label: item?.name ?? itemId, qty };
       }),
+      cheers: petLines(data, done),
     });
   };
 
@@ -381,7 +428,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         appVersion: buildInfo.version,
       }),
     );
-    const cheers: string[] = [];
+    const cheers = petLines(data, done);
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {

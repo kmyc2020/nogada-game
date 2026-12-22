@@ -161,6 +161,28 @@
           }
         },
         {
+          "id": "place.yard",
+          "name": "동료 마당",
+          "emoji": "🐾",
+          "window": {
+            "type": "yard"
+          },
+          "at": [404, 392],
+          "art": {
+            "kind": "yard",
+            "x": 354,
+            "y": 300,
+            "w": 98,
+            "h": 76,
+            "color": "#8a5a2b"
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#bfe0f0",
+            "shelf": []
+          }
+        },
+        {
           "id": "place.hall",
           "name": "장터 조합",
           "emoji": "🎖️",
@@ -1018,18 +1040,18 @@
         },
         {
           "kind": "tree",
-          "x": 422,
-          "y": 299
+          "x": 352,
+          "y": 268
         },
         {
           "kind": "tree",
-          "x": 446,
-          "y": 321
+          "x": 448,
+          "y": 268
         },
         {
           "kind": "flower",
-          "x": 399,
-          "y": 349
+          "x": 350,
+          "y": 412
         },
         {
           "kind": "bush",

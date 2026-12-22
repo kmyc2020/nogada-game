@@ -18,6 +18,9 @@ export interface Outfit {
   armorPlus?: number;
   foods: string[];
   bombs?: number;
+  /** 데려가는 동료와 단계(M5-05) */
+  pet?: string;
+  petLevel?: number;
 }
 
 export interface Expedition {
@@ -50,6 +53,13 @@ export function runExpedition(
   }
   state.gear.plus[outfit.weapon] = outfit.weaponPlus ?? 0;
   if (outfit.armor) state.gear.plus[outfit.armor] = outfit.armorPlus ?? 0;
+  // 동물은 모두 친해진 뒤로 본다(만남 길이 없는 길을 잰다)
+  for (const p of data.pets.pets)
+    state.pets.friends[p.id] = {
+      bond: p.meet.gifts,
+      exp: p.id === outfit.pet ? (data.pets.grow[(outfit.petLevel ?? 1) - 2] ?? 0) : 0,
+    };
+  state.pets.with = outfit.pet ?? null;
   const plan = makeExplorePlan(state, data, siteId, 1, 8)!;
   const rng = createRng(seed, 'explore-bot');
   let hp = plan.maxHp;
@@ -58,7 +68,14 @@ export function runExpedition(
   let ms = 0;
   const used = new Map<string, number>();
   const use = (id: string, n = 1) => n > 0 && used.set(id, (used.get(id) ?? 0) + n);
-  const result: ExploreResult = { start: 0, path: [], done: [], used: [], outcome: 'home' };
+  const result: ExploreResult = {
+    start: 0,
+    path: [],
+    done: [],
+    used: [],
+    gifts: [],
+    outcome: 'home',
+  };
 
   for (const [i, stage] of plan.stages.entries()) {
     const hurt = hp < plan.maxHp * 0.7;
@@ -69,6 +86,10 @@ export function runExpedition(
     else if (taste === 'careful' && want('gather') >= 0) choice = want('gather');
     const place = stage[choice]!;
     result.path.push(choice);
+    if (place.kind === 'meet') {
+      result.done.push([]);
+      continue;
+    }
     if (place.kind === 'gather') {
       result.done.push(place.nodes.map((_, n) => n));
       continue;
@@ -98,6 +119,7 @@ export function runExpedition(
           foods: foods.map((id) => ({ emoji: '', heal: foodHeal(data, id) })),
           // 화약은 우두머리에게 아껴 둔다
           bombs: place.kind === 'boss' ? bombs : 0,
+          pet: plan.pet,
         },
       },
       skill,

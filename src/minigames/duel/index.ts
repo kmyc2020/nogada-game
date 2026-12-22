@@ -18,12 +18,14 @@ import {
   startDuel,
   stepDuel,
   threats,
+  trickOn,
   type DuelEvent,
   type DuelPlan,
   type DuelResult,
   type DuelState,
 } from '../../core/duel';
 import { shadow } from '../../gfx/figure';
+import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { Controls } from './controls';
@@ -34,6 +36,7 @@ const OVER_MS = 1500;
 const STOP_LIGHT_MS = 35;
 const STOP_HEAVY_MS = 90;
 const NOTE_MS = 800;
+const TRICK_COLOR = '#4f9f5f';
 
 type Phase = 'ready' | 'fight' | 'over';
 
@@ -81,6 +84,7 @@ export function createDuelScene(
 
   /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */
   const hasBombs = s.me.bombs > 0;
+  const pet = plan.kit?.pet ?? null;
   let boom = { x: 0, y: 0, r: 0, at: -1e9 };
   let phase: Phase = opts.autoStart ? 'fight' : 'ready';
   let now = 0;
@@ -155,6 +159,15 @@ export function createDuelScene(
       case 'foeHeal':
         note(s.foe.x, s.foe.y - 36, `+${e.amount}`, '#2b8a3e', 16);
         break;
+      case 'trick':
+        note(s.pet!.x, s.pet!.y - 22, pet!.sound, '#2f6f3f', 18);
+        if (pet!.kind === 'splash') burst(s.foe.x, s.foe.y, '#4dabf7', 16, 170);
+        if (pet!.kind === 'dig') burst(s.me.x, s.me.y + 12, '#8a6a49', 14, 120);
+        break;
+      case 'dodge':
+        note(e.x, e.y - 28, label('dodged'), '#2f6f3f', 20);
+        burst(e.x, e.y + 12, '#8a6a49', 14, 140);
+        break;
       case 'rage':
         note(s.foe.x, s.foe.y - 48, label('angry'), '#c92a2a', 20);
         break;
@@ -163,7 +176,7 @@ export function createDuelScene(
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
-    controls.read(input, hasBombs);
+    controls.read(input, { bomb: hasBombs, pet: pet !== null });
     const dt = dtMs / 1000;
     shake = Math.max(0, shake - dt * 30);
     notes = notes.filter((n) => now - n.at < NOTE_MS);
@@ -334,6 +347,65 @@ export function createDuelScene(
     });
   }
 
+  function drawFriend(g: CanvasRenderingContext2D) {
+    if (!s.pet || !pet) return;
+    const { x, y } = s.pet;
+    const swirl = trickOn(plan, s, 'swirl');
+    const busy = s.pet.rushing || swirl || trickOn(plan, s, 'bark');
+    const target = busy ? s.foe : s.me;
+    const far = Math.hypot(s.me.x - x, s.me.y - y) > 34;
+    drawPet(g, pet.emoji, x, y, now, {
+      face: target.x - x,
+      moving: busy || far,
+      ...(swirl && { lift: 14 }),
+    });
+    if (trickOn(plan, s, 'bark') && Math.sin(now / 90) > 0)
+      textAt(g, '💢', x + 12, y - 16, 14, '#c92a2a', false);
+  }
+
+  /** 재주가 듣는 동안의 표시 */
+  function drawTrick(g: CanvasRenderingContext2D) {
+    if (!s.pet || !pet) return;
+    const left = (s.pet.until - s.t) / pet.ms;
+    if (left <= 0) return;
+    if (pet.kind === 'dig') {
+      g.fillStyle = 'rgba(80,55,30,0.75)';
+      g.beginPath();
+      g.ellipse(s.me.x, s.me.y + 14, 20, 8, 0, 0, Math.PI * 2);
+      g.fill();
+      ring(g, s.me.x, s.me.y + 14, 24, left, '#8a6a49');
+    } else {
+      const at = pet.kind === 'bark' ? s.pet : s.foe;
+      ring(g, at.x, at.y + 6, pet.kind === 'bark' ? 18 : enemy.radius + 10, left, TRICK_COLOR);
+      if (pet.kind === 'splash')
+        for (let i = 0; i < 3; i++)
+          textAt(
+            g,
+            '💧',
+            s.foe.x + (i - 1) * 16,
+            s.foe.y - enemy.radius + ((now / 9 + i * 13) % 34),
+            13,
+            '#4dabf7',
+            false,
+          );
+    }
+  }
+
+  const ring = (
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    r: number,
+    k: number,
+    color: string,
+  ) => {
+    g.strokeStyle = color;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    g.stroke();
+  };
+
   function drawControls(g: CanvasRenderingContext2D) {
     const food = nextFood(plan, s);
     controls.draw(g, {
@@ -351,6 +423,13 @@ export function createDuelScene(
       ...(hasBombs && {
         bomb: { on: s.me.bombs > 0, title: `${cfg.bomb.emoji}${s.me.bombs}` },
       }),
+      ...(pet && {
+        pet: {
+          on: s.t >= s.pet!.readyAt,
+          title: pet.emoji,
+          left: Math.max(0, (s.pet!.readyAt - s.t) / pet.cooldownMs),
+        },
+      }),
     });
   }
 
@@ -361,6 +440,8 @@ export function createDuelScene(
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
     drawThreats(g);
+    drawTrick(g);
+    if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
     // 아래에 있는 쪽을 나중에 그린다
     if (s.me.y < s.foe.y) {
       drawMe(g);
@@ -369,6 +450,7 @@ export function createDuelScene(
       drawFoe(g);
       drawMe(g);
     }
+    if (s.pet && s.pet.y > Math.max(s.me.y, s.foe.y)) drawFriend(g);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = '#000';

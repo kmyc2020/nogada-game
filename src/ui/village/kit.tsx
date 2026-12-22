@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
-import type { Condition, GameData, Place } from '../../data';
+import type { Condition, GameData, PetDef, Place } from '../../data';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 
@@ -262,6 +262,18 @@ export function lotName(data: GameData, lot: Pick<Lot, 'itemId' | 'quality'>): s
   return `${item?.name ?? lot.itemId}${q}`;
 }
 export const itemEmoji = (data: GameData, itemId: string) => data.itemById[itemId]?.emoji ?? '📦';
+
+/** 좋아하는 것 그림(겹치는 그림은 한 번만). 분류는 그 분류의 앞쪽 물건으로 보여 준다 */
+export function likeEmojis(data: GameData, pet: PetDef, max = 4): string[] {
+  const fromCategory = data.items.filter(
+    (i) => !i.deprecated && pet.likes.categories.includes(i.category),
+  );
+  const list = [
+    ...pet.likes.items.map((id) => itemEmoji(data, id)),
+    ...fromCategory.map((i) => i.emoji),
+  ];
+  return [...new Set(list)].slice(0, max);
+}
 
 /** 같은 물건끼리, 먼저 상하는 것부터 늘어놓는다 */
 export function sortLots(data: GameData, lots: readonly Lot[]): Lot[] {

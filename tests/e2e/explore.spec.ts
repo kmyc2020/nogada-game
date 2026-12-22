@@ -1,62 +1,9 @@
 /** M5-03·04: 대장간에서 장비를 갖추고, 산길을 걸어 탐험한다 */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { ExploreResult } from '../../src/core/jobs/explore';
 import type { ExploreSetup } from '../../src/minigames/explore';
-import { backToVillage, gameState, setup, visit, waitForMinigame } from './helpers';
-
-interface View {
-  phase: string;
-  kind: string;
-  stage: number;
-  hp: number;
-  foods: number;
-  me: { x: number; y: number };
-  exits: { x: number; y: number; kind: string }[];
-  nodes: { x: number; y: number; taken: boolean }[];
-  home: { x: number; y: number };
-  duel: { foe: { hp: number } } | null;
-}
-const view = (page: Page) =>
-  page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as unknown as Promise<View>;
-const stock = (list: [string, number][]) =>
-  list.map(([itemId, qty]) => ({ itemId, qty, age: 0, quality: 0 }));
-
-/** 산길이 열린 저장을 만든다. 무기는 따로 */
-async function ready(page: Page, opts: { armed?: boolean; items?: [string, number][] } = {}) {
-  await visit(page, 'place.trail');
-  await setup(page, {
-    gradeId: 'grade.g2',
-    money: 20_000,
-    inventory: stock(opts.items ?? [['supply.riceball', 5]]),
-  });
-  await page.evaluate((armed) => {
-    const api = window.__nogadaTest!;
-    const s = structuredClone(api.getState());
-    s.stats['money.earned'] = 15_000;
-    api.replaceState(s);
-    if (armed) api.dispatch({ type: 'tool/buy', toolId: 'tool.weapon.sword1', equip: true });
-  }, opts.armed ?? true);
-}
-
-/** 키보드로 그 자리까지 걸어간다 */
-async function walkTo(page: Page, at: () => Promise<{ x: number; y: number } | null>) {
-  const held = new Set<string>();
-  const hold = async (key: string, on: boolean) => {
-    if (on === held.has(key)) return;
-    if (on) held.add(key);
-    else held.delete(key);
-    await (on ? page.keyboard.down(key) : page.keyboard.up(key));
-  };
-  await expect(async () => {
-    const to = await at();
-    const me = to && (await view(page)).me;
-    await hold('KeyA', !!me && to.x < me.x - 8);
-    await hold('KeyD', !!me && to.x > me.x + 8);
-    await hold('KeyW', !!me && to.y < me.y - 8);
-    await hold('KeyS', !!me && to.y > me.y + 8);
-    expect(to).toBeNull();
-  }).toPass({ intervals: [50], timeout: 20_000 });
-}
+import { exploreView as view, readyToExplore as ready, walkTo } from './exploreDriver';
+import { backToVillage, gameState, visit, waitForMinigame } from './helpers';
 
 test('산길은 돈을 벌어야 열리고, 무기가 없으면 떠날 수 없다', async ({ page }) => {
   await visit(page, 'place.trail');
@@ -155,8 +102,11 @@ test('우두머리를 이기면 길이 뚫리고, 지면 그날이 끝나지만 
   await trip((plan) => ({
     start: 0,
     path: plan.stages.map(() => 0),
-    done: plan.stages.map(([p]) => (p!.kind === 'gather' ? p!.nodes.map((_, i) => i) : [0])),
+    done: plan.stages.map(([p]) =>
+      p!.kind === 'gather' ? p!.nodes.map((_, i) => i) : p!.kind === 'meet' ? [] : [0],
+    ),
     used: [{ itemId: 'supply.riceball', qty: 2 }],
+    gifts: [],
     outcome: 'won',
   }));
   await expect(page.getByTestId('round-cheer').first()).toContainText('고갯길');
@@ -171,6 +121,7 @@ test('우두머리를 이기면 길이 뚫리고, 지면 그날이 끝나지만 
       path: [Math.max(0, at)],
       done: [[]],
       used: [],
+      gifts: [],
       outcome: at < 0 ? 'home' : 'lost',
     };
   });

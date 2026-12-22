@@ -2,6 +2,7 @@
 import { isMarketDay, seasonOf } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked } from '../core/progression';
+import { companion, friends } from '../core/pets';
 import type { GameState } from '../core/state';
 import { todos, type Todo } from '../core/todo';
 import { crewAt } from '../core/workers';
@@ -28,6 +29,10 @@ export interface WorldView {
   /** 일터 ID → 일하는 사람 수 */
   crews: Record<string, number>;
   shop: { spotId: string; goods: string[]; clerk: boolean } | null;
+  /** 뒤를 따라오는 동료 그림(M5-05) */
+  pet: string | null;
+  /** 동료 마당: 단계와 쉬고 있는 동료들 */
+  yard: { level: number; pets: string[] };
   /** 주민을 누르면 하는 말 */
   gossip: string[];
 }
@@ -60,6 +65,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.jobs.workshop.unlock;
     case 'farm':
       return data.farm.unlock;
+    case 'yard':
+      return data.jobs.explore.unlock;
     case 'shop':
       return data.shop.unlock;
     case 'workers':
@@ -143,6 +150,13 @@ export function worldView(state: GameState, data: GameData): WorldView {
           clerk: state.shop.clerk,
         }
       : null,
+    pet: companion(state, data)?.emoji ?? null,
+    yard: {
+      level: state.pets.yard,
+      pets: friends(state, data)
+        .filter((p) => p.id !== state.pets.with)
+        .map((p) => p.emoji),
+    },
     gossip: [
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),
       ...eventsOn(data, seed, day).map((e) => e.def.news),

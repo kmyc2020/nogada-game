@@ -24,6 +24,8 @@ const PAD_CODES: Readonly<Record<string, PadKey>> = {
   KeyE: 'item',
   KeyR: 'bomb',
   KeyU: 'bomb',
+  KeyF: 'pet',
+  KeyI: 'pet',
   Enter: 'item',
 };
 

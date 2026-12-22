@@ -46,6 +46,10 @@ const walk = (plan: ExplorePlan, count = plan.stages.length): ExploreResult => {
       return place.kind === 'gather' ? place.nodes.map((_, n) => n) : [0];
     }),
     used: [],
+    gifts: plan.stages.slice(0, count).flatMap((stage) => {
+      const place = stage[0]!;
+      return place.kind === 'meet' ? [{ petId: place.petId, itemId: 'supply.riceball' }] : [];
+    }),
     outcome: count === plan.stages.length ? 'won' : 'home',
   };
 };
@@ -144,7 +148,7 @@ describe('성과와 보상', () => {
       s.explore[site.id] = { trips: 5, best: 3, dry: rareBy - 1, wins: 0 };
       expect(tripsToRare(s, data, site)).toBe(1);
       const plan = makeExplorePlan(s, data, site.id, 1, 8)!;
-      const last = plan.stages.at(-2)!.filter((p) => p.kind !== 'rest');
+      const last = plan.stages.at(-2)!.filter((p) => p.kind !== 'rest' && p.kind !== 'meet');
       expect(last.every((p) => 'rare' in p && p.rare === site.rare)).toBe(true);
     }
   });

@@ -1,0 +1,1298 @@
+{
+ "format": "nogada-save",
+ "saveVersion": 10,
+ "appVersion": "0.0.0",
+ "savedAt": 1797249600000,
+ "state": {
+  "meta": {
+   "saveVersion": 10,
+   "seed": "fixture",
+   "createdAt": 1797206400000,
+   "debugUsed": false
+  },
+  "clock": {
+   "day": 3,
+   "hour": 8
+  },
+  "player": {
+   "gradeId": "grade.g2",
+   "money": 1619,
+   "regionId": "region.mulbitnaru",
+   "reputation": 0
+  },
+  "inventory": [
+   {
+    "itemId": "fish.goby",
+    "qty": 4,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "fish.mackerel",
+    "qty": 2,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "junk.driftwood",
+    "qty": 1,
+    "age": 0,
+    "quality": 0
+   }
+  ],
+  "depots": {},
+  "visits": {},
+  "tools": {
+   "owned": [
+    "tool.rod.bamboo"
+   ],
+   "equipped": {
+    "slot.rod": "tool.rod.bamboo"
+   }
+  },
+  "gear": {
+   "plus": {},
+   "quality": {}
+  },
+  "explore": {},
+  "bank": {
+   "deposit": 1514,
+   "terms": [
+    {
+     "id": 1,
+     "productId": "term.month",
+     "amount": 1000,
+     "dailyRate": 0.008,
+     "days": 28,
+     "startDay": 1
+    }
+   ],
+   "nextTermId": 2,
+   "loan": null,
+   "credit": 1
+  },
+  "quests": {
+   "active": [
+    {
+     "id": 1,
+     "templateId": "quest.sea_bass",
+     "clientId": "client.lodge",
+     "itemId": "fish.sea_bass",
+     "qty": 2,
+     "reward": 360,
+     "acceptedDay": 1,
+     "dueDay": 3
+    }
+   ],
+   "taken": [],
+   "nextId": 2
+  },
+  "farm": {
+   "plantings": [],
+   "nextId": 1
+  },
+  "shop": {
+   "spotId": null,
+   "slots": [],
+   "clerk": false
+  },
+  "workers": {
+   "crew": [],
+   "nextId": 1,
+   "recipes": {}
+  },
+  "resources": {},
+  "today": {
+   "earned": 0,
+   "spent": 0
+  },
+  "lastReport": {
+   "day": 2,
+   "earned": 54,
+   "spent": 0,
+   "spoiled": [],
+   "interest": 7,
+   "termsMatured": [],
+   "questsFailed": [],
+   "cropsWithered": [],
+   "loanInterest": 0,
+   "loanOverdue": false,
+   "shop": null,
+   "workers": null,
+   "money": 1619,
+   "deposit": 1514,
+   "next": {
+    "day": 3,
+    "seasonId": "season.spring",
+    "isMarketDay": false
+   }
+  },
+  "market": {
+   "region.mulbitnaru": {
+    "fish.goby": {
+     "x": -0.03761063951606387,
+     "pressure": 2,
+     "history": [
+      11,
+      10,
+      12
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": -0.15988257495567618,
+     "pressure": 0,
+     "history": [
+      19,
+      17,
+      17
+     ]
+    },
+    "fish.mackerel": {
+     "x": -0.12840428405963328,
+     "pressure": 1,
+     "history": [
+      26,
+      28,
+      26
+     ]
+    },
+    "fish.rockfish": {
+     "x": 0.1622423531925587,
+     "pressure": 0,
+     "history": [
+      54,
+      48,
+      53
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.02456336722490094,
+     "pressure": 0,
+     "history": [
+      61,
+      69,
+      68
+     ]
+    },
+    "fish.sea_bass": {
+     "x": -0.05882471306369202,
+     "pressure": 0,
+     "history": [
+      129,
+      111,
+      113
+     ]
+    },
+    "fish.black_porgy": {
+     "x": 0.040404507488544475,
+     "pressure": 0,
+     "history": [
+      243,
+      201,
+      208
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.05833360623212161,
+     "pressure": 0,
+     "history": [
+      299,
+      338,
+      339
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.002096772795699529,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": -0.00048095513804546214,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": -0.007329925435931306,
+     "pressure": 0,
+     "history": [
+      12,
+      11,
+      12
+     ]
+    },
+    "ore.copper": {
+     "x": 0.005207196380125401,
+     "pressure": 0,
+     "history": [
+      18,
+      17,
+      18
+     ]
+    },
+    "ore.iron": {
+     "x": -0.06818525195273836,
+     "pressure": 0,
+     "history": [
+      24,
+      25,
+      24
+     ]
+    },
+    "ore.silver": {
+     "x": 0.12244589120958255,
+     "pressure": 0,
+     "history": [
+      38,
+      39,
+      38
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.12789873742684726,
+     "pressure": 0,
+     "history": [
+      78,
+      82,
+      79
+     ]
+    },
+    "gem.jade": {
+     "x": 0.05453314698208124,
+     "pressure": 0,
+     "history": [
+      137,
+      131,
+      137
+     ]
+    },
+    "supply.dynamite": {
+     "x": -0.004368035923994857,
+     "pressure": 0,
+     "history": [
+      11,
+      12,
+      12
+     ]
+    },
+    "supply.worm": {
+     "x": -0.022972579710759562,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": 0.0014144008655540517,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "crop.radish": {
+     "x": -0.13114935983370782,
+     "pressure": 0,
+     "history": [
+      54,
+      53,
+      53
+     ]
+    },
+    "crop.potato": {
+     "x": -0.05279063156320233,
+     "pressure": 0,
+     "history": [
+      46,
+      48,
+      43
+     ]
+    },
+    "crop.spinach": {
+     "x": 0.0702926378469066,
+     "pressure": 0,
+     "history": [
+      60,
+      56,
+      59
+     ]
+    },
+    "crop.cucumber": {
+     "x": 0.029956953034302052,
+     "pressure": 0,
+     "history": [
+      44,
+      50,
+      52
+     ]
+    },
+    "crop.melon": {
+     "x": -0.03558703387434703,
+     "pressure": 0,
+     "history": [
+      310,
+      329,
+      318
+     ]
+    },
+    "crop.cabbage": {
+     "x": 0.05796506581066334,
+     "pressure": 0,
+     "history": [
+      194,
+      182,
+      191
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": 0.07345396903238038,
+     "pressure": 0,
+     "history": [
+      80,
+      82,
+      88
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": -0.020618914525230382,
+     "pressure": 0,
+     "history": [
+      296,
+      303,
+      284
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.1144992106184534,
+     "pressure": 0,
+     "history": [
+      62,
+      66,
+      58
+     ]
+    },
+    "craft.dried_radish": {
+     "x": -0.049592887847853956,
+     "pressure": 0,
+     "history": [
+      144,
+      153,
+      157
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.06421956683144714,
+     "pressure": 0,
+     "history": [
+      265,
+      273,
+      272
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": 0.06073179213387061,
+     "pressure": 0,
+     "history": [
+      173,
+      182,
+      183
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.12968703156216085,
+     "pressure": 0,
+     "history": [
+      100,
+      96,
+      99
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": 0.0626356660664108,
+     "pressure": 0,
+     "history": [
+      91,
+      91,
+      87
+     ]
+    },
+    "ore.gold": {
+     "x": -0.0809615746522179,
+     "pressure": 0,
+     "history": [
+      60,
+      57,
+      57
+     ]
+    },
+    "gem.ruby": {
+     "x": 0.10786985884979367,
+     "pressure": 0,
+     "history": [
+      238,
+      257,
+      267
+     ]
+    },
+    "herb.bellflower": {
+     "x": -0.08498912168097444,
+     "pressure": 0,
+     "history": [
+      49,
+      47,
+      44
+     ]
+    },
+    "herb.deodeok": {
+     "x": -0.028560218719000635,
+     "pressure": 0,
+     "history": [
+      90,
+      98,
+      92
+     ]
+    },
+    "herb.pine_nut": {
+     "x": 0.03165337109705073,
+     "pressure": 0,
+     "history": [
+      135,
+      147,
+      134
+     ]
+    },
+    "herb.dried_mushroom": {
+     "x": 0.009905987735204133,
+     "pressure": 0,
+     "history": [
+      223,
+      209,
+      212
+     ]
+    },
+    "wood.pine": {
+     "x": -0.035193423863500356,
+     "pressure": 0,
+     "history": [
+      54,
+      53,
+      53
+     ]
+    },
+    "wood.oak": {
+     "x": 0.06330496648000554,
+     "pressure": 0,
+     "history": [
+      94,
+      99,
+      96
+     ]
+    },
+    "ware.nails": {
+     "x": -0.03081368224012355,
+     "pressure": 0,
+     "history": [
+      62,
+      61,
+      60
+     ]
+    },
+    "ware.sickle": {
+     "x": -0.021522140427182132,
+     "pressure": 0,
+     "history": [
+      244,
+      242,
+      259
+     ]
+    },
+    "ware.brass_bowl": {
+     "x": 0.06337897765574357,
+     "pressure": 0,
+     "history": [
+      166,
+      167,
+      170
+     ]
+    },
+    "ware.silver_pin": {
+     "x": 0.055848528606196254,
+     "pressure": 0,
+     "history": [
+      340,
+      332,
+      360
+     ]
+    },
+    "ware.gold_ring": {
+     "x": -0.07217665459712348,
+     "pressure": 0,
+     "history": [
+      496,
+      490,
+      502
+     ]
+    },
+    "ware.stool": {
+     "x": 0.035107886693129926,
+     "pressure": 0,
+     "history": [
+      224,
+      225,
+      243
+     ]
+    },
+    "ware.tray": {
+     "x": -0.053046053621297086,
+     "pressure": 0,
+     "history": [
+      341,
+      342,
+      322
+     ]
+    },
+    "ware.chest": {
+     "x": 0.11420556614175445,
+     "pressure": 0,
+     "history": [
+      810,
+      765,
+      706
+     ]
+    },
+    "ware.steel": {
+     "x": 0.008913628334800403,
+     "pressure": 0,
+     "history": [
+      137,
+      146,
+      143
+     ]
+    },
+    "supply.riceball": {
+     "x": -0.014679799282385846,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.herbtea": {
+     "x": -0.013085429851000887,
+     "pressure": 0,
+     "history": [
+      27,
+      27,
+      28
+     ]
+    },
+    "loot.acorn": {
+     "x": -0.006248478009055502,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "loot.egg": {
+     "x": -0.01879998487275969,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      9
+     ]
+    },
+    "loot.fur": {
+     "x": 0.03465938763169541,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      8
+     ]
+    },
+    "loot.spine": {
+     "x": -0.008517109085860482,
+     "pressure": 0,
+     "history": [
+      11,
+      11,
+      11
+     ]
+    },
+    "loot.tusk": {
+     "x": -0.02483249236392646,
+     "pressure": 0,
+     "history": [
+      29,
+      28,
+      29
+     ]
+    },
+    "loot.moss": {
+     "x": 0.03622960326023596,
+     "pressure": 0,
+     "history": [
+      17,
+      18,
+      18
+     ]
+    },
+    "loot.pearl": {
+     "x": -0.058702875582934994,
+     "pressure": 0,
+     "history": [
+      98,
+      98,
+      94
+     ]
+    }
+   },
+   "region.soljae": {
+    "fish.goby": {
+     "x": -0.14316104212396613,
+     "pressure": 0,
+     "history": [
+      20,
+      19,
+      19
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": 0.0938571915483287,
+     "pressure": 0,
+     "history": [
+      39,
+      39,
+      40
+     ]
+    },
+    "fish.mackerel": {
+     "x": 0.12321507752972197,
+     "pressure": 0,
+     "history": [
+      60,
+      58,
+      61
+     ]
+    },
+    "fish.rockfish": {
+     "x": -0.013280736706508138,
+     "pressure": 0,
+     "history": [
+      76,
+      79,
+      80
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.32540232305076267,
+     "pressure": 0,
+     "history": [
+      112,
+      112,
+      91
+     ]
+    },
+    "fish.sea_bass": {
+     "x": 0.03192473185013243,
+     "pressure": 0,
+     "history": [
+      226,
+      200,
+      223
+     ]
+    },
+    "fish.black_porgy": {
+     "x": -0.06815019672511609,
+     "pressure": 0,
+     "history": [
+      300,
+      289,
+      336
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.0615881441400087,
+     "pressure": 0,
+     "history": [
+      605,
+      621,
+      613
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.006694238955696282,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": 0.030950873824050887,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": 0.005981433519451199,
+     "pressure": 0,
+     "history": [
+      7,
+      7,
+      7
+     ]
+    },
+    "ore.copper": {
+     "x": -0.089390844590575,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      9
+     ]
+    },
+    "ore.iron": {
+     "x": -0.04786797536516557,
+     "pressure": 0,
+     "history": [
+      13,
+      14,
+      14
+     ]
+    },
+    "ore.silver": {
+     "x": -0.05019301412460675,
+     "pressure": 0,
+     "history": [
+      19,
+      18,
+      18
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.10355870203580708,
+     "pressure": 0,
+     "history": [
+      56,
+      55,
+      53
+     ]
+    },
+    "gem.jade": {
+     "x": -0.03652886607777328,
+     "pressure": 0,
+     "history": [
+      82,
+      81,
+      81
+     ]
+    },
+    "supply.dynamite": {
+     "x": 0.017392488929341574,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      12
+     ]
+    },
+    "supply.worm": {
+     "x": 0.016523800622808938,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": -0.00915058477228472,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "crop.radish": {
+     "x": 0.0024245348038342517,
+     "pressure": 0,
+     "history": [
+      63,
+      70,
+      72
+     ]
+    },
+    "crop.potato": {
+     "x": -0.09153160347488563,
+     "pressure": 0,
+     "history": [
+      44,
+      46,
+      49
+     ]
+    },
+    "crop.spinach": {
+     "x": 0.08684181599006058,
+     "pressure": 0,
+     "history": [
+      76,
+      75,
+      72
+     ]
+    },
+    "crop.cucumber": {
+     "x": -0.03392983346654743,
+     "pressure": 0,
+     "history": [
+      61,
+      62,
+      58
+     ]
+    },
+    "crop.melon": {
+     "x": 0.062427910861710845,
+     "pressure": 0,
+     "history": [
+      399,
+      428,
+      422
+     ]
+    },
+    "crop.cabbage": {
+     "x": -0.13469174262544836,
+     "pressure": 0,
+     "history": [
+      190,
+      203,
+      189
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": 0.054428550914666314,
+     "pressure": 0,
+     "history": [
+      126,
+      118,
+      121
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": 0.08477306192255687,
+     "pressure": 0,
+     "history": [
+      416,
+      433,
+      442
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.03856688355422884,
+     "pressure": 0,
+     "history": [
+      94,
+      94,
+      88
+     ]
+    },
+    "craft.dried_radish": {
+     "x": 0.026383954429847024,
+     "pressure": 0,
+     "history": [
+      236,
+      245,
+      237
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.18556662016276856,
+     "pressure": 0,
+     "history": [
+      405,
+      380,
+      337
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": -0.03431127430539388,
+     "pressure": 0,
+     "history": [
+      238,
+      237,
+      233
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.004373295354786463,
+     "pressure": 0,
+     "history": [
+      148,
+      144,
+      158
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": -0.02684221998921338,
+     "pressure": 0,
+     "history": [
+      111,
+      116,
+      112
+     ]
+    },
+    "ore.gold": {
+     "x": 0.02343992072245359,
+     "pressure": 0,
+     "history": [
+      37,
+      35,
+      35
+     ]
+    },
+    "gem.ruby": {
+     "x": 0.07902259528730067,
+     "pressure": 0,
+     "history": [
+      175,
+      152,
+      169
+     ]
+    },
+    "herb.bellflower": {
+     "x": -0.09546608576175403,
+     "pressure": 0,
+     "history": [
+      16,
+      17,
+      17
+     ]
+    },
+    "herb.deodeok": {
+     "x": 0.038840706972252226,
+     "pressure": 0,
+     "history": [
+      36,
+      36,
+      40
+     ]
+    },
+    "herb.pine_nut": {
+     "x": 0.02044769516371043,
+     "pressure": 0,
+     "history": [
+      58,
+      53,
+      53
+     ]
+    },
+    "herb.dried_mushroom": {
+     "x": -0.05980141603986554,
+     "pressure": 0,
+     "history": [
+      92,
+      85,
+      79
+     ]
+    },
+    "wood.pine": {
+     "x": -0.041204522044397895,
+     "pressure": 0,
+     "history": [
+      21,
+      21,
+      21
+     ]
+    },
+    "wood.oak": {
+     "x": 0.061689356720540676,
+     "pressure": 0,
+     "history": [
+      37,
+      37,
+      38
+     ]
+    },
+    "ware.nails": {
+     "x": 0.10745824284851553,
+     "pressure": 0,
+     "history": [
+      59,
+      57,
+      59
+     ]
+    },
+    "ware.sickle": {
+     "x": -0.025971626373007872,
+     "pressure": 0,
+     "history": [
+      239,
+      245,
+      219
+     ]
+    },
+    "ware.brass_bowl": {
+     "x": -0.006190497351189466,
+     "pressure": 0,
+     "history": [
+      130,
+      141,
+      135
+     ]
+    },
+    "ware.silver_pin": {
+     "x": -0.037490519437938935,
+     "pressure": 0,
+     "history": [
+      287,
+      278,
+      278
+     ]
+    },
+    "ware.gold_ring": {
+     "x": 0.0691723763657113,
+     "pressure": 0,
+     "history": [
+      469,
+      469,
+      492
+     ]
+    },
+    "ware.stool": {
+     "x": -0.014732962536315126,
+     "pressure": 0,
+     "history": [
+      192,
+      198,
+      197
+     ]
+    },
+    "ware.tray": {
+     "x": 0.0757038691888253,
+     "pressure": 0,
+     "history": [
+      296,
+      313,
+      312
+     ]
+    },
+    "ware.chest": {
+     "x": -0.03595186044151585,
+     "pressure": 0,
+     "history": [
+      510,
+      498,
+      517
+     ]
+    },
+    "ware.steel": {
+     "x": -0.10007898998074234,
+     "pressure": 0,
+     "history": [
+      119,
+      105,
+      109
+     ]
+    },
+    "supply.riceball": {
+     "x": -0.005117449123970661,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.herbtea": {
+     "x": 0.021010061992996078,
+     "pressure": 0,
+     "history": [
+      28,
+      29,
+      29
+     ]
+    },
+    "loot.acorn": {
+     "x": 0.016346473392593982,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "loot.egg": {
+     "x": -0.09011442834472147,
+     "pressure": 0,
+     "history": [
+      9,
+      8,
+      8
+     ]
+    },
+    "loot.fur": {
+     "x": -0.08716183728942313,
+     "pressure": 0,
+     "history": [
+      8,
+      8,
+      7
+     ]
+    },
+    "loot.spine": {
+     "x": -0.0414574807291951,
+     "pressure": 0,
+     "history": [
+      11,
+      11,
+      11
+     ]
+    },
+    "loot.tusk": {
+     "x": -0.06454423788446251,
+     "pressure": 0,
+     "history": [
+      28,
+      28,
+      28
+     ]
+    },
+    "loot.moss": {
+     "x": -0.010054615110710291,
+     "pressure": 0,
+     "history": [
+      17,
+      16,
+      17
+     ]
+    },
+    "loot.pearl": {
+     "x": 0.10164717648048593,
+     "pressure": 0,
+     "history": [
+      106,
+      111,
+      111
+     ]
+    }
+   }
+  },
+  "jobs": {
+   "active": null,
+   "mastery": {},
+   "recent": {}
+  },
+  "flags": {},
+  "stats": {
+   "money.earned": 119,
+   "income.market": 119,
+   "sold.units": 10,
+   "income.interest": 14
+  },
+  "log": [
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.goby",
+    "age": 0,
+    "quality": 0,
+    "qty": 8,
+    "revenue": 72,
+    "fee": 3
+   },
+   {
+    "type": "bank/deposited",
+    "amount": 1500,
+    "balance": 1500
+   },
+   {
+    "type": "bank/term-opened",
+    "termId": 1,
+    "productId": "term.month",
+    "amount": 1000
+   },
+   {
+    "type": "quest/accepted",
+    "questId": 1,
+    "templateId": "quest.sea_bass",
+    "dueDay": 3
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 1,
+     "earned": 79,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "loanInterest": 0,
+     "loanOverdue": false,
+     "shop": null,
+     "workers": null,
+     "money": 1572,
+     "deposit": 1507,
+     "next": {
+      "day": 2,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   },
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.mackerel",
+    "age": 1,
+    "quality": 0,
+    "qty": 2,
+    "revenue": 47,
+    "fee": 1
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 2,
+     "earned": 54,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "loanInterest": 0,
+     "loanOverdue": false,
+     "shop": null,
+     "workers": null,
+     "money": 1619,
+     "deposit": 1514,
+     "next": {
+      "day": 3,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1882,3 +1882,148 @@ a {
 .pack__slot--bomb {
   margin-left: 8px;
 }
+
+/* 동료 마당 (M5-05) */
+.pet-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pet-card > p {
+  flex: 1;
+}
+
+.pet-stage {
+  position: relative;
+  flex: none;
+  height: 84px;
+  width: 116px;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 90%, #9cc27a 0%, #cfe6b4 70%);
+}
+
+.pet-stage__pet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 20px;
+  text-align: center;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.pet-stage__heart {
+  position: absolute;
+  left: 82px;
+  top: 8px;
+  font-size: 1.375rem;
+  opacity: 0;
+}
+
+.pet-stage.is-happy .pet-stage__pet {
+  animation: pet-hop 0.36s ease-out 3;
+}
+
+.pet-stage.is-happy .pet-stage__heart {
+  animation: pet-heart 1.1s ease-out;
+}
+
+@keyframes pet-hop {
+  45% {
+    transform: translateY(-16px) rotate(-6deg);
+  }
+}
+
+@keyframes pet-heart {
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-stage.is-happy > span {
+    animation: none;
+  }
+}
+
+.pet-likes {
+  font-size: 1.125rem;
+}
+
+.pet-skills {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet-skills li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fdf3da;
+  font-size: 0.875rem;
+}
+
+.yard-build {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #e3efcf;
+}
+
+.yard-build__icon {
+  font-size: 2rem;
+}
+
+.yard-build__text {
+  display: grid;
+  flex: 1;
+  font-size: 0.875rem;
+}
+
+.pet-pick {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pet-pick__emoji {
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.pet-meets {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.pet-meets li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fdf3da;
+  line-height: 1.35;
+}
+
+.pet-meets li[data-ready='true'] {
+  background: #dff0cf;
+}

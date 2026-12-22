@@ -75,12 +75,13 @@ export function FarmWindow({ state, data }: WindowProps) {
     if (rejected(events)) return;
     const done = events.find((e) => e.type === 'farm/harvested');
     if (done?.type !== 'farm/harvested') return;
+    const helper = done.help && data.petById[done.help[0]!.petId];
     say(
       t.harvested(
         done.items
           .map((i) => `${itemEmoji(data, i.itemId)}${lotName(data, i)} ${i.qty}개`)
           .join(', '),
-      ),
+      ) + (helper ? ` ${text.village.pets.reaped(helper.emoji, helper.name)}` : ''),
     );
   };
   const picked = planted[plot];

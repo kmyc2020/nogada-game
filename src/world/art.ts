@@ -3,6 +3,7 @@
  */
 import type { Place, RegionMap } from '../data';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
+import { drawPet } from '../gfx/pet';
 
 export const FONT = "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 
@@ -413,6 +414,8 @@ export interface PlaceLook {
   mine?: boolean;
   /** 밭: 심은 작물 */
   plots?: { total: number; crops: readonly PlotLook[] };
+  /** 동료 마당 */
+  yard?: { level: number; pets: readonly string[] };
 }
 export interface PlotLook {
   emoji: string;
@@ -739,6 +742,9 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'farm':
       drawFarm(g, a, look, seasonId, now);
       break;
+    case 'yard':
+      drawYard(g, a, look, seasonId, now);
+      break;
     case 'spot': {
       // 앉은뱅이 걸상과 물통
       box(g, cx - 18, a.y + 30, 15, 8, 2, '#8d6b45');
@@ -777,6 +783,82 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       break;
     }
   }
+}
+
+/** 동료 마당: 울타리 안 풀밭. 단계가 오르면 집과 놀이 기구가 생긴다 */
+function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: number) {
+  const { level, pets } = look.yard ?? { level: 0, pets: [] };
+  const snow = seasonId === 'season.winter';
+  const bottom = a.y + a.h;
+  const top = a.y + 22;
+  box(g, a.x, top, a.w, bottom - top, 8, snow ? '#dfe5dc' : '#a9c987');
+  g.fillStyle = snow ? '#cfd6cc' : '#c9b184';
+  g.beginPath();
+  g.ellipse(a.x + a.w / 2, bottom - 18, a.w * 0.34, 11, 0, 0, 7);
+  g.fill();
+  const rail = (y: number) => {
+    g.strokeStyle = '#8d6b45';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(a.x + 1, y);
+    g.lineTo(a.x + a.w - 1, y);
+    g.moveTo(a.x + 1, y + 6);
+    g.lineTo(a.x + a.w - 1, y + 6);
+    g.stroke();
+    g.fillStyle = '#b98a55';
+    for (let i = 0; i <= 6; i++)
+      box(g, a.x - 1 + (i * (a.w - 3)) / 6, y - 5, 4.5, 15, 2, '#b98a55');
+  };
+  rail(top - 3);
+  if (level >= 1) {
+    // 동료 집
+    const hx = a.x + 8;
+    const hy = a.y + 12;
+    box(g, hx + 3, hy + 13, 28, 20, 2, '#e2c08d');
+    g.fillStyle = '#5b3f28';
+    g.beginPath();
+    g.arc(hx + 17, hy + 26, 7, Math.PI, 0);
+    g.lineTo(hx + 24, hy + 33);
+    g.lineTo(hx + 10, hy + 33);
+    g.fill();
+    g.fillStyle = snow ? '#f4f6f8' : '#c0582b';
+    g.beginPath();
+    g.moveTo(hx - 2, hy + 15);
+    g.lineTo(hx + 17, hy - 2);
+    g.lineTo(hx + 36, hy + 15);
+    g.fill();
+  }
+  if (level >= 2) {
+    // 시소와 공
+    const sx = a.x + a.w - 24;
+    const sy = a.y + 40;
+    g.fillStyle = '#6d4f31';
+    g.beginPath();
+    g.moveTo(sx - 6, sy + 6);
+    g.lineTo(sx, sy - 4);
+    g.lineTo(sx + 6, sy + 6);
+    g.fill();
+    g.save();
+    g.translate(sx, sy - 5);
+    g.rotate(Math.sin(now / 700) * 0.28);
+    box(g, -19, -2, 38, 4, 2, '#4b8fbf');
+    g.restore();
+    const roll = Math.sin(now / 900) * 16;
+    emoji(g, '⚽', a.x + a.w / 2 + roll, bottom - 14, 11);
+  }
+  pets.forEach((e, i) => {
+    const n = pets.length;
+    const span = a.w - 34;
+    const base = a.x + 17 + (n === 1 ? span / 2 : (i * span) / (n - 1));
+    const wander = Math.sin(now / (1500 + i * 260) + i * 2) * 7;
+    const moving = Math.abs(Math.cos(now / (1500 + i * 260) + i * 2)) > 0.55;
+    drawPet(g, e, base + wander, bottom - 20 - (i % 2) * 13, now + i * 300, {
+      face: Math.cos(now / (1500 + i * 260) + i * 2),
+      moving,
+      size: 18,
+    });
+  });
+  rail(bottom - 7);
 }
 
 function drawFarm(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: number) {

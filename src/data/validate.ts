@@ -31,6 +31,8 @@ import {
   type ExploreConfig,
   type ExploreSite,
   type GearConfig,
+  type PetDef,
+  type PetsConfig,
   type WorkshopConfig,
   type WorkersConfig,
   type CombatConfig,
@@ -127,6 +129,9 @@ export interface GameData {
   combat: CombatConfig;
   /** 장비 강화·대장장이(M5-03) */
   gear: GearConfig;
+  /** 동료(M5-05) */
+  pets: PetsConfig;
+  petById: Readonly<Record<string, PetDef>>;
   maps: MapsConfig;
   mapByRegion: Readonly<Record<string, RegionMap>>;
   placeById: Readonly<Record<string, Place>>;
@@ -181,6 +186,7 @@ const FILE_NAMES = {
   workers: 'workers.json',
   combat: 'combat.json',
   gear: 'gear.json',
+  pets: 'pets.json',
   maps: 'maps.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -275,6 +281,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const workers = parseFile(FILE_SCHEMAS.workers, raw.workers, FILE_NAMES.workers, issues);
   const combat = parseFile(FILE_SCHEMAS.combat, raw.combat, FILE_NAMES.combat, issues);
   const gear = parseFile(FILE_SCHEMAS.gear, raw.gear, FILE_NAMES.gear, issues);
+  const pets = parseFile(FILE_SCHEMAS.pets, raw.pets, FILE_NAMES.pets, issues);
   const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
@@ -302,6 +309,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !workers ||
     !combat ||
     !gear ||
+    !pets ||
     !explore ||
     !maps ||
     !fishing ||
@@ -330,6 +338,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
   const trailById = indexById(explore.sites, FILE_NAMES.explore, (i) => `sites[${i}].id`, issues);
+  const petById = indexById(pets.pets, FILE_NAMES.pets, (i) => `pets[${i}].id`, issues);
   const recipeById = indexById(
     workshop.recipes,
     FILE_NAMES.workshop,
@@ -998,6 +1007,48 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);
   });
 
+  // pets: 만나는 곳(한 갈림길에 하나), 좋아하는 것, 단계 수, 돕는 노가다
+  const petLevels = pets.grow.length + 1;
+  pets.grow.forEach((g, i) => {
+    if (i > 0 && g <= pets.grow[i - 1]!)
+      push(FILE_NAMES.pets, `grow[${i}]`, '오름차순이어야 합니다');
+  });
+  if (pets.yard[0]!.price !== 0)
+    push(FILE_NAMES.pets, 'yard[0].price', '처음 모습의 값은 0이어야 합니다');
+  pets.pets.forEach((pet, i) => {
+    const at = `pets[${i}]`;
+    const site = trailById[pet.meet.site];
+    if (!site) push(FILE_NAMES.pets, `${at}.meet.site`, `없는 탐험지입니다: ${pet.meet.site}`);
+    else if (pet.meet.fork >= site.stages.length)
+      push(FILE_NAMES.pets, `${at}.meet.fork`, `갈림길은 ${site.stages.length}개입니다`);
+    if (
+      pets.pets.some(
+        (o, j) => j < i && o.meet.site === pet.meet.site && o.meet.fork === pet.meet.fork,
+      )
+    )
+      push(FILE_NAMES.pets, `${at}.meet`, '한 갈림길에는 동료 하나만 나옵니다');
+    if (pet.likes.categories.length + pet.likes.items.length === 0)
+      push(FILE_NAMES.pets, `${at}.likes`, '좋아하는 것이 있어야 합니다');
+    pet.likes.items.forEach((id, j) =>
+      checkItemRef(id, FILE_NAMES.pets, `${at}.likes.items[${j}]`),
+    );
+    pet.likes.categories.forEach((c, j) => {
+      if (!items.some((x) => x.category === c))
+        push(FILE_NAMES.pets, `${at}.likes.categories[${j}]`, `없는 분류입니다: ${c}`);
+    });
+    for (const [path, list] of [
+      ['trick.cooldownMs', pet.trick.cooldownMs],
+      ['trick.ms', pet.trick.ms],
+      ['trick.power', pet.trick.power],
+      ['help.rate', pet.help.rate],
+    ] as const)
+      if (list.length !== petLevels)
+        push(FILE_NAMES.pets, `${at}.${path}`, `단계 수(${petLevels})만큼 있어야 합니다`);
+    pet.help.jobs.forEach((id, j) => {
+      if (!jobById[id]) push(FILE_NAMES.pets, `${at}.help.jobs[${j}]`, `없는 노가다입니다: ${id}`);
+    });
+  });
+
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
   checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
   checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
@@ -1523,6 +1574,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       workers,
       combat,
       gear,
+      pets,
+      petById,
       maps,
       mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
       placeById,

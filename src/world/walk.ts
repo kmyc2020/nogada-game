@@ -31,6 +31,7 @@ const SOLID_ART = new Set<Place['art']['kind']>([
   'board',
   'pile',
   'farm',
+  'yard',
   'cave',
   'lighthouse',
 ]);

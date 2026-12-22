@@ -60,7 +60,7 @@ export interface PadPointer {
 }
 
 export type PadKey =
-  'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'throw' | 'item' | 'bomb';
+  'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'throw' | 'item' | 'bomb' | 'pet';
 
 export interface PadFrame {
   /** 지금 화면에 닿아 있는 포인터 모두 */

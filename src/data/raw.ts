@@ -11,6 +11,7 @@ import farmcare from './jobs/farmcare.json';
 import workshop from './jobs/workshop.json';
 import explore from './jobs/explore.json';
 import gear from './gear.json';
+import pets from './pets.json';
 import market from './market.json';
 import regions from './regions.json';
 import stats from './stats.json';
@@ -44,6 +45,7 @@ export const rawGameData: RawGameData = {
   workers,
   combat,
   gear,
+  pets,
   maps,
   jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore },
 };

@@ -269,7 +269,7 @@ function PriceCompare({ state, data }: P) {
                       {item.name}
                       <span class="board__notes">
                         {t.seen(day - known.day)}
-                        {known.source === 'news' ? ' 📰' : ''}
+                        {known.source === 'news' ? ' 📰' : known.source === 'bird' ? ' 🐦' : ''}
                       </span>
                     </span>
                     <span class="board__pair">

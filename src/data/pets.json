@@ -1,0 +1,191 @@
+{
+  "note": "동료 (M5-05, PLAN §4.9). grow = 다음 단계까지 먹일 밥값의 합(누적, 냥). share = 데리고 다니지 않는 동료가 마을 일을 돕는 정도",
+  "grow": [300, 1000, 2400, 5000],
+  "yard": [
+    {
+      "name": "빈 마당",
+      "emoji": "🌱",
+      "price": 0,
+      "share": 0,
+      "desc": "데리고 다니는 동료만 일을 돕습니다."
+    },
+    {
+      "name": "동료 집",
+      "emoji": "🏡",
+      "price": 5000,
+      "share": 0.5,
+      "desc": "마당에서 쉬는 동료들도 절반만큼 일을 돕습니다."
+    },
+    {
+      "name": "놀이터",
+      "emoji": "🎡",
+      "price": 20000,
+      "share": 1,
+      "desc": "모든 동료가 마음껏 놀고, 모두 온 힘으로 돕습니다."
+    }
+  ],
+  "pets": [
+    {
+      "id": "pet.puppy",
+      "name": "강아지",
+      "emoji": "🐶",
+      "sound": "멍멍!",
+      "meet": {
+        "site": "trail.backhill",
+        "fork": 0,
+        "gifts": 2
+      },
+      "likes": {
+        "categories": [],
+        "items": [
+          "supply.riceball",
+          "craft.dried_goby",
+          "craft.dried_mackerel",
+          "craft.dried_rockfish",
+          "craft.potato_pancake"
+        ]
+      },
+      "desc": "꼬리를 쉴 새 없이 흔듭니다. 밥 냄새를 맡으면 어디든 따라옵니다.",
+      "trick": {
+        "kind": "bark",
+        "name": "짖기",
+        "desc": "크게 짖어서 적이 강아지만 쫓아가게 합니다.",
+        "cooldownMs": [14000, 13500, 13000, 12500, 12000],
+        "ms": [2500, 3000, 3500, 4000, 4500],
+        "power": [0, 0, 0, 0, 0]
+      },
+      "help": {
+        "kind": "pay",
+        "jobs": ["job.carry"],
+        "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
+        "desc": "짐 나르기 보수를 더 받습니다."
+      }
+    },
+    {
+      "id": "pet.otter",
+      "name": "수달",
+      "emoji": "🦦",
+      "sound": "삐이!",
+      "meet": {
+        "site": "trail.backhill",
+        "fork": 1,
+        "gifts": 3
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": []
+      },
+      "desc": "물고기라면 자다가도 일어납니다. 배 위에 조개를 올려놓고 다닙니다.",
+      "trick": {
+        "kind": "splash",
+        "name": "물 뿌리기",
+        "desc": "물을 뿌려서 한동안 적의 공격을 약하게 합니다.",
+        "cooldownMs": [14000, 14000, 13500, 13000, 12500],
+        "ms": [5000, 5500, 6000, 6500, 7000],
+        "power": [0.3, 0.35, 0.4, 0.45, 0.5]
+      },
+      "help": {
+        "kind": "extra",
+        "jobs": ["job.fishing"],
+        "rate": [0.15, 0.25, 0.35, 0.45, 0.6],
+        "desc": "낚시하고 나면 가끔 한 마리를 더 물어 옵니다."
+      }
+    },
+    {
+      "id": "pet.magpie",
+      "name": "까치",
+      "emoji": "🐦",
+      "sound": "깍깍!",
+      "meet": {
+        "site": "trail.backhill",
+        "fork": 2,
+        "gifts": 3
+      },
+      "likes": {
+        "categories": [],
+        "items": ["loot.acorn", "supply.worm", "supply.shrimp", "herb.pine_nut", "crop.melon"]
+      },
+      "desc": "이 마을 저 마을 소식을 다 압니다. 반짝이는 것도 좋아하지만 벌레를 더 좋아합니다.",
+      "trick": {
+        "kind": "swirl",
+        "name": "맴돌기",
+        "desc": "적의 머리 위를 맴돌아 공격 준비를 느리게 합니다.",
+        "cooldownMs": [14000, 13500, 13000, 12500, 12000],
+        "ms": [4000, 4500, 5000, 5500, 6000],
+        "power": [0.4, 0.5, 0.6, 0.7, 0.8]
+      },
+      "help": {
+        "kind": "news",
+        "jobs": [],
+        "rate": [2, 4, 6, 8, 10],
+        "desc": "다른 마을의 오늘 시세를 몇 가지 알려 줍니다."
+      }
+    },
+    {
+      "id": "pet.badger",
+      "name": "오소리",
+      "emoji": "🦡",
+      "sound": "킁킁!",
+      "meet": {
+        "site": "trail.foggy",
+        "fork": 1,
+        "gifts": 3
+      },
+      "likes": {
+        "categories": [],
+        "items": [
+          "crop.potato",
+          "crop.radish",
+          "supply.worm",
+          "herb.deodeok",
+          "herb.dried_mushroom"
+        ]
+      },
+      "desc": "땅만 보면 파고 싶어 합니다. 파 놓은 구멍을 메우는 법은 모릅니다.",
+      "trick": {
+        "kind": "dig",
+        "name": "땅 파기",
+        "desc": "발밑에 구멍을 파서 다음 공격 한 번을 피하게 합니다.",
+        "cooldownMs": [15000, 14000, 13000, 12000, 11000],
+        "ms": [6000, 7000, 8000, 9000, 10000],
+        "power": [1, 1, 1, 1, 1]
+      },
+      "help": {
+        "kind": "extra",
+        "jobs": ["job.mining"],
+        "rate": [0.15, 0.25, 0.35, 0.45, 0.6],
+        "desc": "광맥을 캐고 나면 가끔 하나를 더 파 옵니다."
+      }
+    },
+    {
+      "id": "pet.goat",
+      "name": "염소",
+      "emoji": "🐐",
+      "sound": "매애!",
+      "meet": {
+        "site": "trail.foggy",
+        "fork": 2,
+        "gifts": 3
+      },
+      "likes": {
+        "categories": ["crop"],
+        "items": ["herb.bellflower"]
+      },
+      "desc": "무엇이든 일단 먹어 보고 생각합니다. 고집이 셉니다.",
+      "trick": {
+        "kind": "ram",
+        "name": "들이받기",
+        "desc": "달려가 들이받습니다. 웅크린 적도 넘어뜨리고, 공격하려던 적도 멈춥니다.",
+        "cooldownMs": [13000, 12500, 12000, 11500, 11000],
+        "ms": [900, 1000, 1100, 1200, 1300],
+        "power": [14, 18, 22, 27, 32]
+      },
+      "help": {
+        "kind": "harvest",
+        "jobs": [],
+        "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
+        "desc": "밭에서 거둘 때 조금 더 거둡니다."
+      }
+    }
+  ]
+}

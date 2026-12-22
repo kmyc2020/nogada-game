@@ -73,7 +73,9 @@
 - 참고: `check`에 `validate:data`(M1-04)와 `sim:quick`(M1-16)은 해당 작업에서 추가한다
 
 ## 진행 중인 작업과 상태
-- 없음
+- 작업: **M5-05 동료** (브랜치 `claude/gallant-maxwell-svzv1u`, main 반영: 아니오)
+- 끝난 부분: `pets.json`, 코어(`core/pets.ts`, 저장 v11), 싸움 재주, 탐험 만남 장면, 마을 동료 마당(`windows/yard.tsx`)·따라다니는 동료, 봇
+- 남은 부분: 화면 점검(360×640·1280×800), 단위·E2E 테스트, 문서(PLAN §4.9·§8·§11, DATA, BALANCE, README), 버전 0.4.8, 전체 검사 뒤 main
 
 <!--
 작업 도중 멈출 때는 아래 형식으로 적는다.

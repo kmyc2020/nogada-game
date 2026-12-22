@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { foodHeal, foodStock, trailRecord, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
+import { friends, petFoods, petLevel, petRecord, petToMeet } from '../../core/pets';
 import { isUnlocked, statValue } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -17,6 +18,7 @@ import {
   conditionText,
   Help,
   itemEmoji,
+  likeEmojis,
   Meter,
   Tabs,
   Tile,
@@ -135,6 +137,8 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           {rare.emoji} {rare.name} · {tr.rareIn(tripsToRare(state, data, site))}
         </Chip>
       </div>
+
+      <Friends state={state} data={data} site={site} />
 
       <h3 class="section-title">
         🎒 {tr.pack} {now.foods.length}/{packFood}
@@ -263,5 +267,60 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
         {record.wins === 0 && <p>👑 {tr.reward(boss.name)}</p>}
       </Help>
     </div>
+  );
+}
+
+/** 함께 갈 동료 고르기와, 이 길에서 만날 수 있는 동물 */
+function Friends({ state, data, site }: { state: GameState; data: GameData; site: ExploreSite }) {
+  const { game } = useGameContext();
+  const mine = friends(state, data);
+  const meets = site.stages.flatMap((_, i) => petToMeet(state, data, site.id, i) ?? []);
+  const take = (petId: string | null) => game.dispatch({ type: 'pet/take', petId });
+  return (
+    <>
+      {mine.length > 0 && (
+        <div class="pet-pick" role="group" aria-label={tr.pet} data-testid="trail-pets">
+          {[null, ...mine].map((p) => (
+            <button
+              key={p?.id ?? 'none'}
+              type="button"
+              class={`button${(p?.id ?? null) === state.pets.with ? ' button--primary' : ''}`}
+              aria-pressed={(p?.id ?? null) === state.pets.with}
+              aria-label={p?.name ?? tr.noPet}
+              disabled={!!state.jobs.active}
+              onClick={() => take(p?.id ?? null)}
+              data-testid={`take-${p?.id ?? 'none'}`}
+            >
+              {p ? (
+                <>
+                  <span class="pet-pick__emoji">{p.emoji}</span> {petLevel(state, data, p)}
+                </>
+              ) : (
+                tr.noPet
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {meets.length > 0 && (
+        <ul class="pet-meets" data-testid="trail-meets">
+          {meets.map((p) => {
+            const ready = petFoods(state, data, p).length > 0;
+            return (
+              <li key={p.id} data-ready={ready}>
+                <span class="pet-pick__emoji" aria-hidden="true">
+                  {petRecord(state, p.id).bond > 0 ? p.emoji : '❔'}
+                </span>
+                <span>
+                  <strong>{tr.meet(p.meet.fork + 1)}</strong>
+                  <br />
+                  {likeEmojis(data, p, 3).join('')} {ready ? `✅ ${tr.treatReady}` : tr.treatNone}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
   );
 }

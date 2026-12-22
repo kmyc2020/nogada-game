@@ -304,6 +304,12 @@ describe('마이그레이션', () => {
     expect(state.explore).toEqual({});
   });
 
+  it('v10 저장은 동료 없이 이어진다', () => {
+    const { raw, state } = fixtureOf(10);
+    expect((raw.state as { pets?: unknown }).pets).toBeUndefined();
+    expect(state.pets).toEqual({ friends: {}, with: null, yard: 0 });
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);

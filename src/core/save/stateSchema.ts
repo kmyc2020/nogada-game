@@ -143,6 +143,11 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     z.string(),
     z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg }),
   ),
+  pets: z.strictObject({
+    friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),
+    with: z.string().nullable(),
+    yard: nonNeg,
+  }),
   bank: z.strictObject({
     deposit: nonNeg,
     terms: z.array(

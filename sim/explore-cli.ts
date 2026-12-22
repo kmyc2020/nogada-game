@@ -8,6 +8,8 @@ import { runExpedition, type Outfit } from './exploreBot';
 
 const data = getGameData();
 const RUNS = Number(process.argv[2] ?? 60);
+/** `npm run sim:explore 60 pet.puppy 3`처럼 동료와 단계를 줄 수 있다 */
+const [, , , PET, PET_LEVEL] = process.argv;
 const food = (n: number, tea = 0) => [
   ...Array.from({ length: tea }, () => 'supply.herbtea'),
   ...Array.from({ length: n - tea }, () => 'supply.riceball'),
@@ -51,7 +53,13 @@ for (const [siteId, outfits] of Object.entries(PLANS)) {
         let cost = 0;
         let ms = 0;
         for (let i = 0; i < RUNS; i++) {
-          const r = runExpedition(data, siteId, make(style), skill, `x${i}`);
+          const r = runExpedition(
+            data,
+            siteId,
+            { ...make(style), ...(PET && { pet: PET, petLevel: Number(PET_LEVEL ?? 1) }) },
+            skill,
+            `x${i}`,
+          );
           if (r.result.outcome === 'won') won += 1;
           if (r.result.path.length === r.plan.stages.length) reached += 1;
           value += r.value;

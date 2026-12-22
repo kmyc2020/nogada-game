@@ -15,6 +15,7 @@ import {
   qualityMultiplier,
   referencePrice,
 } from './market';
+import { petNewsItems } from './pets';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
@@ -141,16 +142,20 @@ export interface KnownPrice {
   price: number;
   /** 이 값을 본 날 */
   day: number;
-  source: 'visit' | 'news';
+  source: 'visit' | 'news' | 'bird';
 }
 
-/** 플레이어가 아는 다른 지역 시세: 떠날 때 본 값과 소식지 가운데 더 최근 것. 아는 것이 없으면 null */
+/** 플레이어가 아는 다른 지역 시세: 까치가 물어 온 오늘 값, 떠날 때 본 값과 소식지 가운데 더 최근 것. 아는 것이 없으면 null */
 export function knownPrice(
   state: GameState,
   data: GameData,
   regionId: string,
   itemId: string,
 ): KnownPrice | null {
+  if (petNewsItems(state, data, regionId).includes(itemId)) {
+    const today = marketCell(state, regionId, itemId)?.history.at(-1);
+    if (today !== undefined) return { price: today, day: state.clock.day, source: 'bird' };
+  }
   const visit = state.visits[regionId];
   const seen = visit?.prices[itemId];
   const issued = newsletterDay(data, state.clock.day);

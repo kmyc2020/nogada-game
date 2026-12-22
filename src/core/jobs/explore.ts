@@ -7,6 +7,7 @@
  */
 import type { GameData } from '../../data';
 import { trailRecord, type TripOutcome } from '../explore';
+import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
 import type { GameState } from '../state';
@@ -34,7 +35,9 @@ export type ExplorePlace =
       rare: string | null;
     }
   | { kind: 'gather'; id: string; art: 'bush' | 'rock'; nodes: ExploreNode[]; rare: string | null }
-  | { kind: 'rest'; id: string; heal: number };
+  | { kind: 'rest'; id: string; heal: number }
+  /** 친해질 수 있는 동물(M5-05). 먹이를 하나 건넬 수 있다 */
+  | { kind: 'meet'; id: string; petId: string };
 
 export interface ExplorePlan {
   jobId: string;
@@ -51,6 +54,8 @@ export interface ExplorePlan {
   packFood: number;
   packBombs: number;
   bombItem: string;
+  /** 데려가는 동료(M5-05) */
+  pet: DuelPet | null;
 }
 
 export interface ExploreResult {
@@ -58,10 +63,12 @@ export interface ExploreResult {
   start: number;
   /** 갈림길마다 고른 길 번호 */
   path: number[];
-  /** 지나온 곳마다: 줍는 곳은 얻은 자리 번호들, 싸움은 [0]이면 이김, 모닥불은 [0]이면 쉼 */
+  /** 지나온 곳마다: 줍는 곳은 얻은 자리 번호들, 싸움은 [0]이면 이김, 모닥불은 [0]이면 쉼, 만남은 [0]이면 먹이를 줌 */
   done: number[][];
   /** 먹거나 던진 물건 */
   used: Loot[];
+  /** 만난 동물에게 건넨 먹이 */
+  gifts: { petId: string; itemId: string }[];
   outcome: 'home' | 'lost' | 'won';
 }
 
@@ -119,7 +126,7 @@ export function makeExplorePlan(
   const last = site.stages.length - 1;
   const stages = site.stages.map((_, i): ExplorePlace[] => {
     const rng = deriveRng(...key, `${siteId}/stage${i}`);
-    return pickStage(site, i, rng).map((id): ExplorePlace => {
+    const places = pickStage(site, i, rng).map((id): ExplorePlace => {
       const room = site.rooms.find((r) => r.id === id)!;
       const hidden = i === last && rare ? site.rare : null;
       if (room.kind === 'rest')
@@ -142,7 +149,19 @@ export function makeExplorePlan(
       });
       return { kind: 'gather', id, art: room.art, nodes, rare: hidden };
     });
+    // 아직 안 친한 동물은 정해진 갈림길에 늘 나온다. 길이 셋이면 하나를 대신한다(늘 있는 방은 남긴다)
+    const pet = petToMeet(state, data, siteId, i);
+    if (!pet) return places;
+    const meet: ExplorePlace = { kind: 'meet', id: 'room.meet', petId: pet.id };
+    const always = site.stages[i]!.always;
+    if (places.length < 3) places.splice(rng.int(0, places.length), 0, meet);
+    else {
+      const last = places.at(-1)!.id === always ? places.length - 2 : places.length - 1;
+      places[last] = meet;
+    }
+    return places;
   });
+  const friend = companion(state, data);
   const { boss } = site;
   stages.push([
     {
@@ -168,6 +187,7 @@ export function makeExplorePlan(
     packFood: config.params.packFood,
     packBombs: config.params.packBombs,
     bombItem: config.params.bombItem,
+    pet: friend && duelPet(friend, petLevel(state, data, friend)),
   };
 }
 
@@ -182,7 +202,7 @@ export function explorePlanFor(state: GameState, data: GameData): ExplorePlan | 
 
 /** 그곳에서 done만큼 했을 때 얻는 것 */
 export function placeLoot(place: ExplorePlace, done: readonly number[]): Loot[] {
-  if (place.kind === 'rest' || done.length === 0) return [];
+  if (place.kind === 'rest' || place.kind === 'meet' || done.length === 0) return [];
   if (place.kind === 'gather') {
     const out: Loot[] = done.map((i) => {
       const { itemId, qty } = place.nodes[i]!;
@@ -200,6 +220,8 @@ export interface ExploreReplay {
   used: Map<string, number>;
   trip: TripOutcome;
   fights: number;
+  /** 먹이를 받은 동물 */
+  met: string[];
 }
 
 const isIndex = (v: unknown, n: number): v is number =>
@@ -212,9 +234,10 @@ export function replayExplore(
   result: unknown,
 ): ExploreReplay | null {
   if (typeof result !== 'object' || result === null) return null;
-  const { start, path, done, used, outcome } = result as Partial<ExploreResult>;
+  const { start, path, done, used, gifts, outcome } = result as Partial<ExploreResult>;
   if (!isIndex(start, plan.stages.length) || start > plan.best) return null;
   if (!Array.isArray(path) || !Array.isArray(done) || !Array.isArray(used)) return null;
+  if (!Array.isArray(gifts)) return null;
   if (path.length !== done.length || start + path.length > plan.stages.length) return null;
   if (outcome !== 'home' && outcome !== 'lost' && outcome !== 'won') return null;
 
@@ -222,6 +245,7 @@ export function replayExplore(
   let rare = false;
   let fights = 0;
   let cleared = true;
+  const met: string[] = [];
   let last: ExplorePlace | undefined;
   for (const [i, choice] of path.entries()) {
     const stage = plan.stages[start + i]!;
@@ -234,6 +258,7 @@ export function replayExplore(
     // 싸움은 이겨야 지나갈 수 있다
     cleared = !fight || did.length > 0;
     if (fight && cleared) fights += 1;
+    if (place.kind === 'meet' && did.length > 0) met.push(place.petId);
     for (const l of placeLoot(place, did as number[])) {
       items.set(l.itemId, (items.get(l.itemId) ?? 0) + l.qty);
       if (l.itemId === data.trailById[plan.siteId]?.rare) rare = true;
@@ -255,6 +280,13 @@ export function replayExplore(
     eaten.set(u.itemId, (eaten.get(u.itemId) ?? 0) + u.qty);
   }
   if (foods > plan.packFood || bombs > plan.packBombs) return null;
+  // 먹이는 만난 동물마다 좋아하는 것 하나씩
+  if (gifts.length !== met.length) return null;
+  for (const [i, gift] of gifts.entries()) {
+    const pet = data.petById[met[i]!];
+    if (!pet || gift?.petId !== pet.id || foodValue(data, pet, gift.itemId) <= 0) return null;
+    eaten.set(gift.itemId, (eaten.get(gift.itemId) ?? 0) + 1);
+  }
 
   const cleanStages = path.length - (cleared ? 0 : 1);
   const forks = plan.stages.length - 1;
@@ -262,6 +294,7 @@ export function replayExplore(
     items,
     used: eaten,
     fights,
+    met,
     trip: {
       siteId: plan.siteId,
       reached: Math.min(forks, start + cleanStages),

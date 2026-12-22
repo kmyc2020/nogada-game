@@ -11,6 +11,10 @@ export type Action =
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
   /** 장비를 한 단계 강화한다(대장장이가 있는 지역에서, 늘 성공) — M5-03 */
   | { type: 'gear/upgrade'; toolId: string }
+  /** 동료 (M5-05, 시간을 쓰지 않음): 먹이 주기 / 데리고 다니기(null = 마당에서 쉬게) / 마당 넓히기 */
+  | { type: 'pet/feed'; petId: string; itemId: string; qty: number }
+  | { type: 'pet/take'; petId: string | null }
+  | { type: 'pet/build' }
   /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
   | { type: 'supply/buy'; itemId: string; qty: number }
   /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */

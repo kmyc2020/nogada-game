@@ -125,6 +125,9 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       input.throw = true;
     // 적이 공격을 준비할 때 화약으로 끊는다
     if (skill.throws && aware && s.me.bombs > 0 && s.foe.phase === 'windup') input.bomb = true;
+    // 동료 재주: 적이 공격을 준비하거나 웅크렸을 때
+    if (s.pet && s.t >= s.pet.readyAt && (s.foe.phase === 'windup' || foeIsCurled(plan, s)))
+      input.pet = true;
     if (s.me.hp <= s.me.maxHp * 0.45 && s.me.food > 0) input.eat = true;
     stepDuel(plan, s, STEP, input);
   }

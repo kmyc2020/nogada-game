@@ -3,6 +3,7 @@ import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Place } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
+import { friends } from '../../core/pets';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
@@ -25,6 +26,7 @@ import { ToolsWindow } from '../windows/tools';
 import { TrailWindow } from '../windows/trail';
 import { TravelWindow } from '../windows/travel';
 import { WorkersWindow } from '../windows/workers';
+import { YardWindow } from '../windows/yard';
 import { Banner } from './Banner';
 import { useJobs } from './jobs';
 import { conditionText, SayContext, type Say, type SayApi, type WindowProps } from './kit';
@@ -48,8 +50,11 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   mining: MiningWindow,
   smith: SmithWindow,
   trail: TrailWindow,
+  yard: YardWindow,
   fishing: FishingWindow,
 };
+
+const NO_PETS: string[] = [];
 
 /** Esc로 닫기. 그 위에 다른 창이나 판이 떠 있으면 그쪽에 맡긴다 */
 export function useEscape(onClose: () => void) {
@@ -89,7 +94,15 @@ export function PlaceWindow({ place }: { place: Place }) {
     };
   }, []);
   const lines = place.keeper?.lines ?? [];
-  const greeting = lines[(state.clock.day + place.id.length) % Math.max(1, lines.length)];
+  const pets = place.window.type === 'yard' ? friends(state, data).map((p) => p.emoji) : NO_PETS;
+  const petKey = pets.join('');
+  // 친구가 있는 동료 마당은 말풍선이 동물을 가리지 않게 비워 둔다
+  const greeting =
+    pets !== NO_PETS
+      ? pets.length > 0
+        ? null
+        : tv.yard.empty
+      : lines[(state.clock.day + place.id.length) % Math.max(1, lines.length)];
   const now: Say | null = jobs.notice
     ? { message: jobs.notice }
     : (said ?? (greeting ? { message: greeting } : null));
@@ -105,7 +118,7 @@ export function PlaceWindow({ place }: { place: Place }) {
       data-place={place.id}
     >
       <header class="banner">
-        <Banner place={place} night={state.clock.hour >= 18} />
+        <Banner place={place} night={state.clock.hour >= 18} pets={petKey} />
         <h2 class="banner__sign">
           {place.emoji} {place.name}
         </h2>

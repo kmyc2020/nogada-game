@@ -7,8 +7,9 @@ import type { TrailRecord } from './explore';
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
+import type { PetsState } from './pets';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -234,6 +235,8 @@ export interface GameState {
   gear: { plus: Record<string, number>; quality: Record<string, number> };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
+  /** 동료 (M5-05): 만난 동료의 기록, 데리고 다니는 동료, 마당 단계 */
+  pets: PetsState;
   /** 은행: 자유예금, 정기예금, 대출(M3-08, 없으면 null), 신용 단계(bank.json loan.credit.tiers 번호) */
   bank: {
     deposit: number;
@@ -298,6 +301,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     tools: { owned: [...start.tools], equipped },
     gear: { plus: {}, quality: {} },
     explore: {},
+    pets: { friends: {}, with: null, yard: 0 },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },

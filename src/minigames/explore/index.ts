@@ -14,8 +14,10 @@ import {
   type ExploreResult,
   type Loot,
 } from '../../core/jobs/explore';
+import type { DuelPet } from '../../core/pets';
 import type { CombatConfig } from '../../data/schema';
 import { shadow } from '../../gfx/figure';
+import { drawHearts, drawPet } from '../../gfx/pet';
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
 import { bar, disc, drawField, drawHero, drawMist, drawRim, emojiAt, textAt } from '../duel/draw';
@@ -41,6 +43,21 @@ export interface ExploreSetup {
   /** 물건 그림과 이름 */
   items: Readonly<Record<string, { emoji: string; name: string }>>;
   rare: string;
+  /** 이번에 만날 수 있는 동물들 */
+  meets: Readonly<Record<string, MeetInfo>>;
+}
+
+export interface MeetInfo {
+  /** 친해지면 쓰는 재주(처음 단계) */
+  duel: DuelPet;
+  name: string;
+  /** 지금까지 먹이를 준 횟수와 친해지기까지의 횟수 */
+  bond: number;
+  need: number;
+  /** 좋아하는 것 그림 */
+  likes: string[];
+  /** 건넬 먹이(창고에 없으면 null) */
+  treat: string | null;
 }
 
 const FADE_MS = 260;
@@ -49,6 +66,7 @@ const CHEER_MS = 2200;
 const ENTER = { x: (ARENA.left + ARENA.right) / 2, y: ARENA.bottom - 62 };
 const HOME_SIGN = { x: ARENA.left + 34, y: ARENA.bottom - 42 };
 const FIRE = { x: ARENA.left + 110, y: ARENA.top + 190 };
+const MEET = { x: ARENA.left + 230, y: ARENA.top + 200 };
 const EXIT_Y = ARENA.top + 30;
 const NEAR = 46;
 
@@ -118,6 +136,11 @@ export function createExploreScene(
   let outcome: ExploreResult['outcome'] = 'home';
   let finished = false;
   let endAt: number | null = null;
+  /** 함께 다니는 동료(이번에 친해졌으면 바로 따라온다) */
+  let pet: DuelPet | null = plan.pet;
+  const petAt = { x: ENTER.x - 26, y: ENTER.y + 14, face: 1, moving: false };
+  const gifts: ExploreResult['gifts'] = [];
+  let giftAt = -1e9;
   let fade: { at: number; to: Exit; moved: boolean } | null = null;
 
   let now = 0;
@@ -187,6 +210,8 @@ export function createExploreScene(
     me.dir = -Math.PI / 2;
     me.swing = null;
     me.dash = null;
+    petAt.x = me.x - 26;
+    petAt.y = me.y + 14;
     if (place.kind === 'fight' || place.kind === 'boss') startFight(place);
     else {
       if (place.kind === 'gather')
@@ -209,7 +234,16 @@ export function createExploreScene(
       weaponId: plan.weaponId,
       gearId: '',
       foe: { hp: at.foeHp, damage: at.foeDamage },
-      kit: { hp, maxHp: plan.maxHp, attackMul: plan.attackMul, foods, bombs, x: me.x, y: me.y },
+      kit: {
+        hp,
+        maxHp: plan.maxHp,
+        attackMul: plan.attackMul,
+        foods,
+        bombs,
+        pet,
+        x: me.x,
+        y: me.y,
+      },
     };
     fight = createDuelScene(
       duel,
@@ -234,6 +268,10 @@ export function createExploreScene(
     hp = s.me.hp;
     me.x = s.me.x;
     me.y = s.me.y;
+    if (s.pet) {
+      petAt.x = s.pet.x;
+      petAt.y = s.pet.y;
+    }
     fight = null;
     if (s.outcome !== 'won') {
       outcome = 'lost';
@@ -260,6 +298,7 @@ export function createExploreScene(
       path: [...path],
       done: done.map((d, i) => (beaten && i === last ? [0] : [...d])),
       used: [...eaten].map(([itemId, qty]) => ({ itemId, qty })),
+      gifts: gifts.map((v) => ({ ...v })),
       outcome: inFight ? (beaten ? (place!.kind === 'boss' ? 'won' : 'home') : 'lost') : outcome,
     };
   }
@@ -275,6 +314,46 @@ export function createExploreScene(
   const nearHome = () => Math.hypot(me.x - HOME_SIGN.x, me.y - HOME_SIGN.y) < NEAR;
   const canRest = () => place?.kind === 'rest' && done.at(-1)!.length === 0;
   const nearFire = () => canRest() && Math.hypot(me.x - FIRE.x, me.y - FIRE.y) < NEAR + 14;
+
+  // ── 동물과 친해지기 ─────────────────────────────────
+
+  const meeting = () => (place?.kind === 'meet' ? setup.meets[place.petId]! : null);
+  const gave = () => place?.kind === 'meet' && done.at(-1)!.length > 0;
+  const isNewFriend = (m: MeetInfo) => gave() && m.bond + 1 >= m.need;
+  /** 친해져서 이미 나를 따라다니는 중이면 그 자리에 없다 */
+  const meetGone = (m: MeetInfo) => isNewFriend(m) && pet?.id === m.duel.id;
+  const nearPet = () => {
+    const m = meeting();
+    return m && !gave() && Math.hypot(me.x - MEET.x, me.y - MEET.y) < NEAR + 14 ? m : null;
+  };
+
+  function give(m: MeetInfo) {
+    if (!m.treat) {
+      say(label('noTreat'), MEET.x, MEET.y - 74, 15, '#5c5c5c');
+      return;
+    }
+    gifts.push({ petId: m.duel.id, itemId: m.treat });
+    done[done.length - 1] = [0];
+    giftAt = now;
+    say(`${itemOf(m.treat).emoji} ❤️`, MEET.x, MEET.y - 30, 24, '#c2255c');
+    if (!isNewFriend(m)) return;
+    petAt.x = MEET.x;
+    petAt.y = MEET.y;
+    pet ??= m.duel;
+  }
+
+  /** 뒤를 졸졸 따라온다 */
+  function follow(dt: number) {
+    const tx = me.x + (Math.cos(me.dir) > 0 ? -26 : 26);
+    const ty = me.y + 14;
+    const d = Math.hypot(tx - petAt.x, ty - petAt.y);
+    petAt.moving = d > 5;
+    if (d <= 3) return;
+    const step = Math.min(d, Math.max(70, d * 5) * dt);
+    if (Math.abs(tx - petAt.x) > 2) petAt.face = tx - petAt.x;
+    petAt.x += ((tx - petAt.x) / d) * step;
+    petAt.y += ((ty - petAt.y) / d) * step;
+  }
 
   function nearestNode(): Node | null {
     let best: Node | null = null;
@@ -335,7 +414,8 @@ export function createExploreScene(
         done[done.length - 1] = [0];
         healedAt = now;
         say(`+${amount}`, me.x, me.y - 30, 24);
-      } else if (nearHome()) {
+      } else if (nearPet()) give(nearPet()!);
+      else if (nearHome()) {
         finish();
         return;
       } else if (foods[0] && hp < plan.maxHp) {
@@ -348,6 +428,8 @@ export function createExploreScene(
         say(`+${amount}`, me.x, me.y - 30, 20);
       }
     }
+
+    if (cmd.pet && pet) say(pet.sound, petAt.x, petAt.y - 22, 17, '#2f6f3f');
 
     const speed = me.dash ? cfg.dash.speed : cfg.speed * (me.swing ? cfg.slow : 1.15);
     me.x += (me.dash ? me.dash.dx : mx) * speed * dt;
@@ -362,8 +444,12 @@ export function createExploreScene(
     };
     for (const n of nodes) if (!n.taken) push(n.x, n.y, 32);
     if (place?.kind === 'rest') push(FIRE.x, FIRE.y, 34);
+    const friend = meeting();
+    if (friend && !meetGone(friend)) push(MEET.x, MEET.y, 30);
     me.x = Math.max(ARENA.left + cfg.radius, Math.min(ARENA.right - cfg.radius, me.x));
     me.y = Math.max(ARENA.top + cfg.radius, Math.min(ARENA.bottom - cfg.radius, me.y));
+
+    follow(dt);
 
     const exit = exits.find((e) => Math.abs(e.x - me.x) < 32 && me.y < EXIT_Y + 4);
     if (exit) fade = { at: now, to: exit, moved: false };
@@ -378,7 +464,7 @@ export function createExploreScene(
       fight.update(dtMs, input, at);
       return;
     }
-    controls.read(input, setup.bombs > 0);
+    controls.read(input, { bomb: setup.bombs > 0, pet: pet !== null });
     if (endAt !== null) {
       controls.take();
       if (now >= endAt) finish();
@@ -419,6 +505,9 @@ export function createExploreScene(
       const foe = combat.enemies.find((f) => f.id === p.foeId);
       emojiAt(g, foe?.emoji ?? '❓', e.x, y + 1, 27);
       if (boss) emojiAt(g, '👑', e.x, y - 26, 20);
+    } else if (p.kind === 'meet') {
+      emojiAt(g, setup.meets[p.petId]!.duel.emoji, e.x, y + 1, 26);
+      emojiAt(g, '❤️', e.x + 19, y - 16, 15);
     } else if (p.kind === 'gather') emojiAt(g, p.art === 'rock' ? '⛏️' : '🌿', e.x, y + 1, 26);
     else emojiAt(g, '🔥', e.x, y, 26);
     if ('rare' in p && p.rare && !boss) emojiAt(g, '✨', e.x + 20, y - 16, 17);
@@ -492,6 +581,34 @@ export function createExploreScene(
     } else if (now - healedAt < 1600) emojiAt(g, '💨', FIRE.x, FIRE.y - 14, 20);
   }
 
+  /** 만난 동물: 머리 위에 하트와 좋아하는 것 */
+  function drawMeet(g: Ctx) {
+    const m = meeting();
+    if (!m || meetGone(m)) return;
+    const happy = now - giftAt < 1600;
+    drawPet(g, m.duel.emoji, MEET.x, MEET.y, now, {
+      face: me.x - MEET.x,
+      size: 34,
+      moving: happy,
+    });
+    const top = MEET.y - 36;
+    drawHearts(g, MEET.x, top, m.bond + (gave() ? 1 : 0), m.need);
+    if (gave()) return;
+    // 생각 풍선
+    const w = m.likes.length * 22 + 16;
+    g.fillStyle = 'rgba(255,253,246,0.95)';
+    g.strokeStyle = '#8d6b45';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(MEET.x - w / 2, top - 44, w, 30, 13);
+    g.fill();
+    g.stroke();
+    disc(g, MEET.x + 8, top - 10, 3, '#fffdf6');
+    m.likes.forEach((e, i) =>
+      emojiAt(g, e, MEET.x + (i - (m.likes.length - 1) / 2) * 22, top - 28, 17),
+    );
+  }
+
   function drawHomeSign(g: Ctx) {
     const { x, y } = HOME_SIGN;
     shadow(g, x, y + 20, 12);
@@ -536,24 +653,31 @@ export function createExploreScene(
     const food = foods[0];
     const look = nearFire()
       ? { on: true, title: label('rest'), color: '#c0582b' }
-      : nearHome()
-        ? { on: true, title: label('leave'), color: '#2b8a3e' }
-        : {
-            on: !!food && hp < plan.maxHp,
-            title: `${food?.emoji ?? '🍙'}${foods.length}`,
-          };
+      : nearPet()
+        ? { on: !!nearPet()!.treat, title: label('give'), color: '#c2255c' }
+        : nearHome()
+          ? { on: true, title: label('leave'), color: '#2b8a3e' }
+          : {
+              on: !!food && hp < plan.maxHp,
+              title: `${food?.emoji ?? '🍙'}${foods.length}`,
+            };
     controls.draw(g, {
       attack: { on: true, title: label('attack') },
       dash: { on: now >= me.dashReadyAt, title: label('dash') },
       throw: { on: false, title: label('throw') },
       eat: look,
       ...(setup.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
+      ...(pet && { pet: { on: true, title: pet.emoji } }),
     });
   }
 
   function hint(): string | null {
     if (endAt !== null) return label('cheer');
     if (nearFire()) return label('hintRest');
+    const m = meeting();
+    if (m && isNewFriend(m)) return label('hintFriend');
+    if (m && gave()) return label('hintMore');
+    if (m) return label(!m.treat ? 'hintNoTreat' : nearPet() ? 'hintGive' : 'hintMeet');
     if (nearHome()) return label('hintLeave');
     if (place?.kind === 'gather' && done.at(-1)!.length === 0)
       return label(place.art === 'rock' ? 'hintRock' : 'hintBush');
@@ -574,6 +698,8 @@ export function createExploreScene(
       for (const e of exits) drawExit(g, e);
       if (endAt === null) drawHomeSign(g);
       if (place?.kind === 'rest') drawFire(g);
+      drawMeet(g);
+      if (pet) drawPet(g, pet.emoji, petAt.x, petAt.y, now, petAt);
       const hero = () =>
         drawHero(g, { me, t: now, now, cfg, weapon, ...(endAt !== null && { cheer: true }) });
       const gather = place?.kind === 'gather' ? place : null;
@@ -635,6 +761,8 @@ export function createExploreScene(
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       fire: FIRE,
       home: HOME_SIGN,
+      meet: place?.kind === 'meet' ? { ...MEET, petId: place.petId, gave: gave() } : null,
+      pet: pet?.id ?? null,
       duel: fight?.inspect?.() ?? null,
     }),
   };

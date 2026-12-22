@@ -1,0 +1,281 @@
+/** 동료 마당(M5-05): 친해진 동물을 보고, 먹이를 주고, 데리고 다닌다. 마당을 넓히면 쉬는 동료도 돕는다 */
+import { useRef, useState } from 'preact/hooks';
+import {
+  expLeft,
+  feedLimit,
+  friends,
+  helpRate,
+  isFriend,
+  maxPetLevel,
+  nextYard,
+  petFoods,
+  petLevel,
+  petRecord,
+} from '../../core/pets';
+import type { GameState } from '../../core/state';
+import type { GameData, PetDef } from '../../data';
+import { useGameContext } from '../../store/useGame';
+import { formatMoney } from '../format';
+import { text } from '../text.ko';
+import {
+  Amount,
+  Chip,
+  Detail,
+  Help,
+  itemEmoji,
+  likeEmojis,
+  Meter,
+  Tile,
+  Tiles,
+  useSay,
+  type WindowProps,
+} from '../village/kit';
+
+const ty = text.village.yard;
+
+export function YardWindow({ state, data }: WindowProps) {
+  const [picked, setPicked] = useState(
+    () => state.pets.with ?? friends(state, data)[0]?.id ?? data.pets.pets[0]!.id,
+  );
+  const pet = data.petById[picked]!;
+  return (
+    <div class="stack" data-testid="yard">
+      <Tiles label={ty.yard}>
+        {data.pets.pets.map((p) => {
+          const known = isFriend(state, p);
+          return (
+            <Tile
+              key={p.id}
+              emoji={known || petRecord(state, p.id).bond > 0 ? p.emoji : '❔'}
+              name={known ? p.name : ty.unmet}
+              sub={
+                known
+                  ? ty.level(petLevel(state, data, p))
+                  : `❤️ ${petRecord(state, p.id).bond}/${p.meet.gifts}`
+              }
+              tone={known ? 'up' : 'muted'}
+              badge={state.pets.with === p.id ? ty.with : undefined}
+              selected={p.id === picked}
+              onPick={() => setPicked(p.id)}
+              testId={`pet-${p.id}`}
+            />
+          );
+        })}
+      </Tiles>
+      {isFriend(state, pet) ? (
+        <Friend key={pet.id} pet={pet} state={state} data={data} />
+      ) : (
+        <Stranger pet={pet} state={state} data={data} />
+      )}
+      <Build state={state} data={data} />
+      <Help>
+        {ty.help.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </Help>
+    </div>
+  );
+}
+
+function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
+  const { bond } = petRecord(state, pet.id);
+  const trail = data.trailById[pet.meet.site]!;
+  return (
+    <Detail emoji={bond > 0 ? pet.emoji : '❔'} title={ty.unmet} testId="pet-stranger" still>
+      <p class="center">
+        {trail.emoji} {ty.where(trail.name, pet.meet.fork + 1)}
+      </p>
+      <p class="center pet-likes">
+        {ty.likes} <span aria-hidden="true">{likeEmojis(data, pet).join(' ')}</span>
+      </p>
+      {bond > 0 && <p class="center accent">{ty.left(pet.meet.gifts - bond)}</p>}
+    </Detail>
+  );
+}
+
+function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const stage = useRef<HTMLDivElement>(null);
+  const foods = petFoods(state, data, pet);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [amount, setAmount] = useState(1);
+  const food = foods.find((f) => f.itemId === chosen) ?? foods[0];
+  const max = food ? feedLimit(state, data, pet, food.itemId) : 0;
+  const n = Math.max(1, Math.min(amount, max));
+  const level = petLevel(state, data, pet);
+  const left = expLeft(state, data, pet.id);
+  const { exp } = petRecord(state, pet.id);
+  const from = level > 1 ? data.pets.grow[level - 2]! : 0;
+  const to = data.pets.grow[level - 1] ?? from;
+  const together = state.pets.with === pet.id;
+  const busy = !!state.jobs.active;
+  const rate = helpRate(state, data, pet);
+  const { kind } = pet.help;
+  const shown = kind === 'news' ? Math.floor(rate) : Math.round(rate * 100);
+
+  const hop = () => {
+    const el = stage.current;
+    if (!el) return;
+    el.classList.remove('is-happy');
+    void el.offsetWidth;
+    el.classList.add('is-happy');
+  };
+  const feed = () => {
+    if (!food) return;
+    const events = game.dispatch({
+      type: 'pet/feed',
+      petId: pet.id,
+      itemId: food.itemId,
+      qty: n,
+    });
+    if (rejected(events)) return;
+    hop();
+    const fed = events.find((e) => e.type === 'pet/fed');
+    const up = fed?.type === 'pet/fed' ? fed.level : null;
+    say(
+      up !== null
+        ? { message: ty.leveled(pet.name, up), celebrate: true }
+        : ty.ate(pet.sound, pet.name),
+    );
+    setAmount(1);
+  };
+  const take = () => {
+    if (rejected(game.dispatch({ type: 'pet/take', petId: together ? null : pet.id }))) return;
+    hop();
+    say(together ? ty.resting(pet.name) : ty.taken(pet.sound, pet.name));
+  };
+
+  return (
+    <Detail emoji={pet.emoji} title={pet.name} testId="pet-panel" still>
+      <div class="pet-card">
+        <div class="pet-stage" ref={stage} aria-hidden="true">
+          <span class="pet-stage__pet">{pet.emoji}</span>
+          <span class="pet-stage__heart">❤️</span>
+        </div>
+        <p class="muted small">{pet.desc}</p>
+      </div>
+      <div class="plus-row">
+        <span data-testid="pet-level">{ty.level(level)}</span>
+        <Meter
+          value={level >= maxPetLevel(data) ? 1 : exp - from}
+          max={level >= maxPetLevel(data) ? 1 : to - from}
+          label={pet.name}
+          tone="good"
+        />
+        <strong data-testid="pet-exp">{left <= 0 ? '🌟' : `${exp - from}/${to - from}`}</strong>
+      </div>
+      {left <= 0 ? (
+        <p class="center accent" data-testid="pet-grown">
+          🌟 {ty.grown}
+        </p>
+      ) : food ? (
+        <>
+          <Tiles label={ty.likes} testId="pet-foods">
+            {foods.map((f) => (
+              <Tile
+                key={f.itemId}
+                emoji={itemEmoji(data, f.itemId)}
+                name={data.itemById[f.itemId]!.name}
+                count={f.qty}
+                sub={ty.foodValue(f.value)}
+                tone="up"
+                selected={f.itemId === food.itemId}
+                onPick={() => {
+                  setChosen(f.itemId);
+                  setAmount(1);
+                }}
+                testId={`petfood-${f.itemId}`}
+              />
+            ))}
+          </Tiles>
+          {max > 1 && (
+            <Amount
+              value={n}
+              max={max}
+              onChange={setAmount}
+              label={ty.likes}
+              testId="feed-qty"
+              allLabel={text.market.all}
+              allTestId="feed-all"
+            />
+          )}
+        </>
+      ) : (
+        <p class="center muted" data-testid="pet-nofood">
+          {ty.noFood}
+          <br />
+          <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
+        </p>
+      )}
+      <div class="button-row">
+        <button type="button" class="button" disabled={busy} onClick={take} data-testid="pet-take">
+          {together ? ty.leave : `🐾 ${ty.take}`}
+        </button>
+        {left > 0 && food && (
+          <button
+            type="button"
+            class="button button--primary button--go"
+            disabled={busy}
+            onClick={feed}
+            data-testid="pet-feed"
+          >
+            {itemEmoji(data, food.itemId)} {ty.feed(n)}
+          </button>
+        )}
+      </div>
+      <ul class="pet-skills">
+        <li>
+          <strong>
+            ⚔️ {ty.trick} · {pet.trick.name}
+          </strong>
+          <span>{pet.trick.desc}</span>
+        </li>
+        <li>
+          <strong>
+            🏡 {ty.helps}{' '}
+            <Chip tone={shown > 0 ? 'good' : 'warn'} testId="pet-help">
+              {shown > 0 ? ty.rate[kind](shown) : ty.rest}
+            </Chip>
+          </strong>
+          <span>{shown > 0 ? pet.help.desc : ty.noHelp}</span>
+        </li>
+      </ul>
+    </Detail>
+  );
+}
+
+/** 마당 넓히기 */
+function Build({ state, data }: { state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const now = data.pets.yard[state.pets.yard]!;
+  const next = nextYard(state, data);
+  const none = friends(state, data).length === 0;
+  const build = () => {
+    if (!next || rejected(game.dispatch({ type: 'pet/build' }))) return;
+    say({ message: ty.built(next.name), celebrate: true });
+  };
+  return (
+    <section class="yard-build" data-testid="yard-build">
+      <span class="yard-build__icon" aria-hidden="true">
+        {(next ?? now).emoji}
+      </span>
+      <div class="yard-build__text">
+        <strong>{(next ?? now).name}</strong>
+        <span>{(next ?? now).desc}</span>
+      </div>
+      {next && (
+        <button
+          type="button"
+          class="button"
+          disabled={none || state.player.money < next.price}
+          onClick={build}
+          data-testid="yard-upgrade"
+        >
+          {ty.build(formatMoney(next.price))}
+        </button>
+      )}
+    </section>
+  );
+}

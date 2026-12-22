@@ -4,6 +4,7 @@
  */
 
 import type { Unlocks } from './progression';
+import type { PetHelp } from './pets';
 import type { DayReport } from './state';
 
 /** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
@@ -59,13 +60,21 @@ export type RejectReason =
   | 'unknown-worksite'
   | 'worker-limit'
   | 'unknown-worker'
-  | 'max-plus';
+  | 'max-plus'
+  | 'unknown-pet'
+  | 'pet-grown'
+  | 'pet-dislikes'
+  | 'yard-max';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
+  /** level = 단계가 올랐으면 새 단계 */
+  | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }
+  | { type: 'pet/taken'; petId: string | null }
+  | { type: 'pet/yard-built'; yard: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }
   | {
       type: 'grade/promoted';
@@ -90,6 +99,8 @@ export type GameEvent =
       type: 'farm/harvested';
       items: { itemId: string; qty: number; quality: number }[];
       plots: number;
+      /** 동료가 더 거둔 것(items에 들어 있다, M5-05) */
+      help?: PetHelp[];
     }
   | { type: 'shop/rented'; spotId: string }
   | { type: 'shop/closed'; spotId: string }
@@ -142,6 +153,10 @@ export type GameEvent =
       hours: number;
       /** 탐험(M5-04): 어떻게 끝났는지. firstWin이면 우두머리를 처음 쫓아냄 */
       trip?: { siteId: string; won: boolean; lost: boolean; rare: boolean; firstWin: boolean };
+      /** 동료가 보탠 것(M5-05). items·money에 들어 있다 */
+      help?: PetHelp[];
+      /** 탐험에서 먹이를 준 동료(M5-05). friend면 이번에 친해짐 */
+      met?: { petId: string; friend: boolean }[];
       /** 빠른 작업으로 받은 판(M2-09) */
       quick?: true;
     }

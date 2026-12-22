@@ -51,7 +51,7 @@ interface Stone extends Point {
 }
 
 /** 돌이 부딪히는 건물 그림(밭·낚시 자리·길은 지나간다) */
-const SOFT_ART = new Set(['farm', 'spot', 'gate', 'trail']);
+const SOFT_ART = new Set(['farm', 'yard', 'spot', 'gate', 'trail']);
 
 export function createActs(host: ActsHost) {
   let bits: Bit[] = [];

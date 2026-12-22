@@ -53,6 +53,18 @@ import {
   useIngredients,
 } from './gear';
 import { applyTrip, trailRecord } from './explore';
+import {
+  feedBlock,
+  foodValue,
+  giveGift,
+  growPet,
+  harvestHelp,
+  isFriend,
+  nextYard,
+  roundHelp,
+  yardBlock,
+  type PetHelp,
+} from './pets';
 
 export interface ReduceResult {
   state: GameState;
@@ -99,6 +111,37 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   }
   if (!canSpendHours(before, data, job.hours)) return ctx.reject('not-enough-time');
   return { job, rules, zone };
+}
+
+/** 동료가 보탠 물건과 돈을 더한다(판·거두기 공통) */
+function addHelp(draft: GameState, help: readonly PetHelp[], statPrefix: string): void {
+  for (const h of help) {
+    for (const { itemId, qty, quality } of h.items) {
+      addToInventory(draft.inventory, itemId, qty, 0, quality);
+      draft.stats[statPrefix + itemId] = (draft.stats[statPrefix + itemId] ?? 0) + qty;
+    }
+    if (h.money > 0) earn(draft, h.money);
+    draft.stats['pets.helped'] = (draft.stats['pets.helped'] ?? 0) + 1;
+  }
+}
+
+const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
+
+/** 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용) */
+function withHelp<T extends { itemId: string; qty: number }>(
+  items: readonly T[],
+  help: readonly PetHelp[],
+): T[] {
+  const out = items.map((i) => ({ ...i }));
+  for (const h of help)
+    for (const got of h.items) {
+      const same = out.find(
+        (i) =>
+          i.itemId === got.itemId && ((i as { quality?: number }).quality ?? 0) === got.quality,
+      );
+      if (same) same.qty += got.qty;
+    }
+  return out;
 }
 
 const handlers: HandlerTable = {
@@ -162,6 +205,38 @@ const handlers: HandlerTable = {
     draft.gear.plus[toolId] = cost.plus;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/upgraded', toolId, plus: cost.plus, price: cost.money });
+  },
+  'pet/feed': (draft, { petId, itemId, qty }, ctx) => {
+    const { data, before } = ctx;
+    const block = feedBlock(before, data, petId, itemId, qty);
+    if (block) return ctx.reject(block);
+    const fresh = (l: { itemId: string; age: number }) => !isSpoiled(data, l.itemId, l.age);
+    if (!removeFromInventory(draft.inventory, itemId, qty, fresh))
+      return ctx.reject('not-enough-items');
+    const value = foodValue(data, data.petById[petId]!, itemId) * qty;
+    draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + value;
+    ctx.emit({ type: 'pet/fed', petId, itemId, qty, level: growPet(draft, data, petId, value) });
+  },
+  'pet/take': (draft, { petId }, ctx) => {
+    if (petId !== null) {
+      const pet = ctx.data.petById[petId];
+      if (!pet || !isFriend(ctx.before, pet)) return ctx.reject('unknown-pet');
+    }
+    // 탐험 계획이 데려간 동료를 본다
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (draft.pets.with === petId) return;
+    draft.pets.with = petId;
+    ctx.emit({ type: 'pet/taken', petId });
+  },
+  'pet/build': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = yardBlock(before, data);
+    if (block) return ctx.reject(block);
+    const { price } = nextYard(before, data)!;
+    spend(draft, price);
+    draft.pets.yard += 1;
+    draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + price;
+    ctx.emit({ type: 'pet/yard-built', yard: draft.pets.yard, price });
   },
   'supply/buy': (draft, { itemId, qty }, ctx) => {
     const { data, before } = ctx;
@@ -553,7 +628,14 @@ const handlers: HandlerTable = {
     const done = new Set(ripe.map((p) => p.id));
     draft.farm.plantings = draft.farm.plantings.filter((p) => !done.has(p.id));
     draft.stats['farm.harvests'] = (draft.stats['farm.harvests'] ?? 0) + ripe.length;
-    ctx.emit({ type: 'farm/harvested', items: [...items.values()], plots: ripe.length });
+    const help = harvestHelp(before, data, [...items.values()]);
+    addHelp(draft, help, 'harvested.');
+    ctx.emit({
+      type: 'farm/harvested',
+      items: withHelp([...items.values()], help),
+      plots: ripe.length,
+      ...(help.length > 0 ? { help } : {}),
+    });
   },
   'quest/abandon': (draft, { questId }, ctx) => {
     const quest = draft.quests.active.find((q) => q.id === questId);
@@ -588,14 +670,17 @@ const handlers: HandlerTable = {
       earn(draft, reward.money);
       draft.stats[`earned.${jobId}`] = (draft.stats[`earned.${jobId}`] ?? 0) + reward.money;
     }
+    const help = roundHelp(before, data, jobId, items, reward.money);
+    addHelp(draft, help, rules.statPrefix);
     spendHours(draft, data, job.hours);
     draft.stats[`quick.${jobId}`] = (draft.stats[`quick.${jobId}`] ?? 0) + 1;
     ctx.emit({
       type: 'job/completed',
       jobId,
       zoneId,
-      items,
-      ...(reward.money > 0 ? { money: reward.money } : {}),
+      items: withHelp(items, help),
+      ...(reward.money > 0 ? { money: reward.money + helpMoney(help) } : {}),
+      ...(help.length > 0 ? { help } : {}),
       hours: job.hours,
       quick: true,
     });
@@ -646,6 +731,12 @@ const handlers: HandlerTable = {
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
+    const help = roundHelp(ctx.before, ctx.data, active.jobId, items, money);
+    addHelp(draft, help, rules.statPrefix);
+    const met = (rewards.met ?? []).map((petId) => ({
+      petId,
+      friend: giveGift(draft, ctx.data, petId),
+    }));
     // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
     const hours = rewards.trip?.lost ? hoursLeftOf(draft, ctx.data) : job.hours;
     spendHours(draft, ctx.data, hours);
@@ -667,8 +758,10 @@ const handlers: HandlerTable = {
       type: 'job/completed',
       jobId: active.jobId,
       zoneId: active.zoneId,
-      items,
-      ...(money > 0 ? { money } : {}),
+      items: withHelp(items, help),
+      ...(money > 0 ? { money: money + helpMoney(help) } : {}),
+      ...(help.length > 0 ? { help } : {}),
+      ...(met.length > 0 ? { met } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),

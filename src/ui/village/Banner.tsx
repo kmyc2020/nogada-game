@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { Look, Place } from '../../data';
+import { drawPet } from '../../gfx/pet';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { emoji, noise, shade } from '../../world/art';
 
 const H = 132;
 
 /** 장소 창 위쪽 그림: 가게 안(또는 들판·바다)과 주인, 손님으로 온 나 */
-export function Banner({ place, night }: { place: Place; night: boolean }) {
+export function Banner(p: { place: Place; night: boolean; pets?: string }) {
+  const { place, night, pets = '' } = p;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -27,7 +29,7 @@ export function Banner({ place, night }: { place: Place; night: boolean }) {
       if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
       const s = (h / H) * dpr;
       g.setTransform(s, 0, 0, s, 0, 0);
-      drawScene(g, place, (w / h) * H, calm ? 0 : t, night);
+      drawScene(g, place, (w / h) * H, calm ? 0 : t, night, [...pets]);
     };
     raf = requestAnimationFrame(paint);
     const observer = new ResizeObserver(() => {
@@ -39,11 +41,11 @@ export function Banner({ place, night }: { place: Place; night: boolean }) {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [place, night]);
+  }, [place, night, pets]);
   return <canvas ref={ref} class="banner__canvas" aria-hidden="true" />;
 }
 
-function drawScene(g: Ctx, place: Place, w: number, now: number, night: boolean) {
+function drawScene(g: Ctx, place: Place, w: number, now: number, night: boolean, pets: string[]) {
   const { back, wall, shelf } = place.scene;
   const floor = 100;
   g.fillStyle = wall;
@@ -211,4 +213,14 @@ function drawScene(g: Ctx, place: Place, w: number, now: number, night: boolean)
     } else person(keeperX, 88, 2.1, place.keeper.look, -0.7);
     person(keeperX - 82, 98, 1.9, HERO, 0.8);
   } else person(keeperX, 88, 2.1, HERO, -0.6);
+  pets.forEach((e, i) => {
+    const room = keeperX - 70;
+    const at = 30 + ((i + 0.5) * room) / pets.length;
+    const speed = 900 + i * 170;
+    drawPet(g, e, at + Math.sin(now / speed + i) * 14, 98 + (i % 2) * 12, now + i * 400, {
+      face: Math.cos(now / speed + i),
+      moving: Math.abs(Math.cos(now / speed + i)) > 0.4,
+      size: 28,
+    });
+  });
 }

@@ -64,6 +64,8 @@ export interface JobReward {
   quality?: number;
   /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
   trip?: TripOutcome & { lost: boolean };
+  /** 탐험에서 먹이를 준 동물(M5-05) */
+  met?: string[];
   /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
   consumeFilter?: (lot: Lot) => boolean;
 }
@@ -237,6 +239,7 @@ const explore: JobRules = {
         consumeFilter: (lot: Lot) => usableLot(data, lot),
       }),
       trip: { ...replay.trip, lost: (result as ExploreResult).outcome === 'lost' },
+      ...(replay.met.length > 0 && { met: replay.met }),
       ...(replay.fights > 0 && { stats: { 'explore.fights': replay.fights } }),
     };
   },

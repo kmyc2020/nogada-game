@@ -1390,6 +1390,60 @@ export type ExploreConfig = z.infer<typeof exploreSchema>;
 export type ExploreSite = ExploreConfig['sites'][number];
 export type ExploreRoom = ExploreSite['rooms'][number];
 
+// ── pets.json: 동료 (M5-05, PLAN §4.9) ──────────────────────
+/** 단계(1~5)마다의 값 */
+const byLevel = z.array(z.number().nonnegative()).min(1);
+export const petSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  /** 우는 소리 */
+  sound: z.string().min(1).max(10),
+  desc: z.string().min(1).max(100),
+  /** 만나는 갈림길(0부터)과, 친해지기까지 먹이를 줄 횟수 */
+  meet: z.strictObject({
+    site: contentId,
+    fork: z.number().int().nonnegative(),
+    gifts: z.number().int().min(1).max(5),
+  }),
+  /** 좋아하는 것: 시장 분류 또는 물건 */
+  likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
+  /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
+  trick: z.strictObject({
+    kind: z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']),
+    name,
+    desc: z.string().min(1).max(60),
+    cooldownMs: byLevel,
+    ms: byLevel,
+    power: byLevel,
+  }),
+  /**
+   * 마을 도움. pay = 보수 +비율, extra = 판이 끝나고 얻은 것 하나를 더 가져올 확률,
+   * harvest = 거두는 양 +비율, news = 날마다 알려 주는 다른 지역 시세 가짓수
+   */
+  help: z.strictObject({
+    kind: z.enum(['pay', 'extra', 'harvest', 'news']),
+    jobs: z.array(contentId),
+    rate: byLevel,
+    desc: z.string().min(1).max(60),
+  }),
+});
+export type PetDef = z.infer<typeof petSchema>;
+export type PetTrickKind = PetDef['trick']['kind'];
+export const petsSchema = z.strictObject({
+  note,
+  /** 단계 2부터: 그 단계가 되는 데 먹일 밥값(기준가)의 누적 합 */
+  grow: z.array(positive).min(1),
+  /** 동료 마당. 첫 번째는 처음 모습 */
+  yard: z
+    .array(
+      z.strictObject({ name, emoji, price: money, share: ratio, desc: z.string().min(1).max(60) }),
+    )
+    .min(1),
+  pets: z.array(petSchema).min(1),
+});
+export type PetsConfig = z.infer<typeof petsSchema>;
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const point = z.tuple([z.number(), z.number()]);
@@ -1415,6 +1469,7 @@ export const placeWindowSchema = z.strictObject({
     'travel',
     'trail',
     'smith',
+    'yard',
   ]),
   site: contentId.optional(),
 });
@@ -1439,6 +1494,7 @@ export const placeSchema = z.strictObject({
       'gate',
       'cave',
       'trail',
+      'yard',
       'pile',
       'farm',
       'spot',
@@ -1533,6 +1589,7 @@ export interface RawGameData {
   workers: unknown;
   combat: unknown;
   gear: unknown;
+  pets: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1563,5 +1620,6 @@ export const FILE_SCHEMAS = {
   workers: workersSchema,
   combat: combatSchema,
   gear: gearSchema,
+  pets: petsSchema,
   maps: mapsSchema,
 } as const;
