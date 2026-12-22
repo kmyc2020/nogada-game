@@ -10,7 +10,7 @@
 import type { Command, InputEvent, InputFrame } from './types';
 
 export interface InputConfig {
-  /** 이 시간 안에 떼고 거의 움직이지 않았으면 탭(ms) */
+  /** 이 시간 안에 떼고 거의 움직이지 않았으면 탭(ms). longPressMs와 같게 두어 둘 사이에 무시되는 누름이 없게 한다 */
   tapMaxMs: number;
   /** 탭으로 인정하는 최대 이동 거리(논리 px) */
   tapSlop: number;
@@ -22,7 +22,7 @@ export interface InputConfig {
 }
 
 export const DEFAULT_INPUT_CONFIG: InputConfig = {
-  tapMaxMs: 300,
+  tapMaxMs: 500,
   tapSlop: 12,
   longPressMs: 500,
   centerX: 180,

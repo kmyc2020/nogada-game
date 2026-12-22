@@ -99,6 +99,16 @@ describe('입력 추적', () => {
     expect(types(drain(input, 700))).toEqual(['release']);
   });
 
+  it('천천히 눌렀다 떼도 탭 아니면 길게 누르기로 잡힌다(무시되는 누름이 없다)', () => {
+    for (const held of [50, 299, 301, 400, 499, 500, 501, 900]) {
+      const input = new InputTracker();
+      input.pointerDown(1, 0, 0, 0);
+      input.pointerUp(1, 0, 0, held);
+      const got = types(drain(input, held)).filter((x) => x === 'tap' || x === 'longpress');
+      expect(got).toEqual([held < DEFAULT_INPUT_CONFIG.longPressMs ? 'tap' : 'longpress']);
+    }
+  });
+
   it('누른 채 끌면 좌우 변위가 쌓이고 탭이 아니다', () => {
     const input = new InputTracker();
     input.pointerDown(1, 100, 300, 0);

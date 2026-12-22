@@ -201,7 +201,7 @@ export function createHaggleScene(
           else if (e.command === 'tool') pass();
         }
       } else if (phase === 'outcome') {
-        if (e.type === 'tap' && (e.byKey || inRect(L.next, e.x, e.y))) {
+        if ((e.type === 'tap' || e.type === 'longpress') && (e.byKey || inRect(L.next, e.x, e.y))) {
           nextCustomer();
           if (finished) return;
         }

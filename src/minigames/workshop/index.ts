@@ -102,6 +102,8 @@ export function createWorkshopScene(
 
   const onEvent = (e: InputEvent) => {
     switch (e.type) {
+      // 길게 누르기에 다른 뜻이 없으므로 천천히 눌러도 탭으로 받는다
+      case 'longpress':
       case 'tap': {
         if (e.byKey) {
           keyboardUsed = true;
