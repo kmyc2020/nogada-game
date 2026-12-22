@@ -207,7 +207,11 @@ export function findPath(map: WalkMap, from: Point, to: Point): Point[] | null {
       const j = rr * map.cols + cc;
       if (map.blocked[j]) continue;
       // 모서리를 비집고 지나가지 않는다
-      if (dc !== 0 && dr !== 0 && (map.blocked[r * map.cols + cc] || map.blocked[rr * map.cols + c]))
+      if (
+        dc !== 0 &&
+        dr !== 0 &&
+        (map.blocked[r * map.cols + cc] || map.blocked[rr * map.cols + c])
+      )
         continue;
       const next = g[i]! + cost;
       if (next < g[j]!) {

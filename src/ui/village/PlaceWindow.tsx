@@ -1,0 +1,148 @@
+/** 장소 창: 위에는 가게 그림과 주인의 말, 아래에는 그 장소에서 할 일 */
+import type { FunctionComponent } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Place } from '../../data';
+import { useGame, useGameContext } from '../../store/useGame';
+import { isPlaceLocked, placeUnlock } from '../../world/view';
+import { close } from '../router';
+import { text } from '../text.ko';
+import { ArenaWindow } from '../windows/arena';
+import { BankWindow } from '../windows/bank';
+import { BoardWindow } from '../windows/board';
+import { FarmWindow } from '../windows/farm';
+import { HallWindow } from '../windows/hall';
+import { HomeWindow } from '../windows/home';
+import {
+  CarryWindow,
+  FishingWindow,
+  MiningWindow,
+  StallWindow,
+  WorkshopWindow,
+} from '../windows/jobs';
+import { MarketWindow } from '../windows/market';
+import { ShopWindow } from '../windows/shop';
+import { ToolsWindow } from '../windows/tools';
+import { TravelWindow } from '../windows/travel';
+import { WorkersWindow } from '../windows/workers';
+import { Banner } from './Banner';
+import { useJobs } from './jobs';
+import { conditionText, SayContext, type Say, type SayApi, type WindowProps } from './kit';
+
+const tv = text.village;
+
+const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> = {
+  home: HomeWindow,
+  hall: HallWindow,
+  tools: ToolsWindow,
+  bank: BankWindow,
+  workshop: WorkshopWindow,
+  workers: WorkersWindow,
+  travel: TravelWindow,
+  market: MarketWindow,
+  stall: StallWindow,
+  board: BoardWindow,
+  shop: ShopWindow,
+  carry: CarryWindow,
+  farm: FarmWindow,
+  mining: MiningWindow,
+  arena: ArenaWindow,
+  fishing: FishingWindow,
+};
+
+/** Esc로 닫기. 그 위에 다른 창이나 판이 떠 있으면 그쪽에 맡긴다 */
+export function useEscape(onClose: () => void) {
+  useLayoutEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('.dialog, .play')) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
+
+export function PlaceWindow({ place }: { place: Place }) {
+  const { data } = useGameContext();
+  const state = useGame((s) => s);
+  const jobs = useJobs();
+  const panel = useRef<HTMLDivElement>(null);
+  const [said, setSaid] = useState<Say | null>(null);
+  const locked = isPlaceLocked(state, data, place);
+  const unlock = placeUnlock(data, place);
+  useEscape(close);
+  useLayoutEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+    return jobs.clearNotice;
+  }, []);
+  const api = useMemo<SayApi>(() => {
+    const say = (s: Say | string) => setSaid(typeof s === 'string' ? { message: s } : s);
+    return {
+      say,
+      rejected(events) {
+        const r = events.find((e) => e.type === 'action/rejected');
+        if (r?.type === 'action/rejected') say(text.reject[r.reason]);
+        return !!r;
+      },
+    };
+  }, []);
+  const lines = place.keeper?.lines ?? [];
+  const greeting = lines[(state.clock.day + place.id.length) % Math.max(1, lines.length)];
+  const now: Say | null = jobs.notice
+    ? { message: jobs.notice }
+    : (said ?? (greeting ? { message: greeting } : null));
+  const Body = WINDOWS[place.window.type];
+  return (
+    <div
+      class="window"
+      role="dialog"
+      aria-label={place.name}
+      tabIndex={-1}
+      ref={panel}
+      data-testid={`place-${place.window.type}`}
+      data-place={place.id}
+    >
+      <header class="banner">
+        <Banner place={place} night={state.clock.hour >= 18} />
+        <h2 class="banner__sign">
+          {place.emoji} {place.name}
+        </h2>
+        <button type="button" class="banner__close" onClick={close} data-testid="place-close">
+          ✕ <span class="visually-hidden">{tv.close}</span>
+        </button>
+        {now && (
+          <div
+            class={`banner__say${place.keeper ? '' : ' banner__say--me'}${now.celebrate ? ' is-happy' : ''}`}
+            role="status"
+            data-testid="say"
+            key={now.message}
+          >
+            {now.celebrate ? <strong>🎉 {now.message}</strong> : now.message}
+          </div>
+        )}
+      </header>
+      <div class="window__body stack">
+        {now?.lines && now.lines.length > 0 && (
+          <ul class="notice notice--celebrate unlocks" data-testid="unlock-list">
+            {now.lines.map((line) => (
+              <li key={line}>🎁 {line}</li>
+            ))}
+          </ul>
+        )}
+        <SayContext.Provider value={api}>
+          {locked && unlock ? (
+            <div class="locked" data-testid="place-locked">
+              <span class="locked__icon" aria-hidden="true">
+                🔒
+              </span>
+              <strong>{tv.locked}</strong>
+              <span>{conditionText(data, unlock)}</span>
+            </div>
+          ) : (
+            <Body state={state} data={data} place={place} />
+          )}
+        </SayContext.Provider>
+      </div>
+    </div>
+  );
+}

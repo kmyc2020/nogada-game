@@ -1,4 +1,4 @@
-/** 화면 위에 띄우는 창(정산 리포트·처음 안내)을 여는 통로. Shell이 제공한다 */
+/** 화면 위에 띄우는 창(정산 리포트·처음 안내)을 여는 통로. Village가 제공한다 */
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { DayReport } from '../core/state';

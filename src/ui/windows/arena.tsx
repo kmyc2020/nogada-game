@@ -1,55 +1,17 @@
+/** 산길 앞: 전투를 미리 해 보는 곳(M5-01). 저장·시간·돈을 건드리지 않는다 */
 import { useState } from 'preact/hooks';
 import { duelEnemy, duelGear, type DuelPlan, type DuelResult } from '../../core/duel';
 import { seedToString } from '../../core/rng';
-import { getGameData } from '../../data';
 import { duelMinigame } from '../../minigames/duel';
 import { Dialog } from '../components/Dialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { text } from '../text.ko';
-import { ScreenFrame } from './Screens';
+import { Help, Tile, Tiles, type WindowProps } from '../village/kit';
 
 const t = text.arena;
 
-interface Option {
-  id: string;
-  title: string;
-  detail: string;
-  end?: string;
-}
-
-function Choice(props: {
-  name: string;
-  legend: string;
-  options: readonly Option[];
-  value: string;
-  onChange(id: string): void;
-}) {
-  return (
-    <fieldset class="choice">
-      <legend class="field__label">{props.legend}</legend>
-      {props.options.map((o) => (
-        <label key={o.id} class="choice__item">
-          <input
-            type="radio"
-            name={props.name}
-            checked={props.value === o.id}
-            onChange={() => props.onChange(o.id)}
-            data-testid={`${props.name}-${o.id}`}
-          />
-          <span class="choice__text">
-            <span>{o.title}</span>
-            <span class="choice__detail">{o.detail}</span>
-          </span>
-          {o.end && <span class="muted arena__end">{o.end}</span>}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-/** 전투 시험장(M5-01): 저장·시간·돈을 건드리지 않고 전투 한 판을 해 본다 */
-export function ArenaScreen() {
-  const c = getGameData().combat;
+export function ArenaWindow({ data }: WindowProps) {
+  const c = data.combat;
   const [enemyId, setEnemy] = useState(c.enemies[0]!.id);
   const [weaponId, setWeapon] = useState(c.weapons[0]!.id);
   const [gearId, setGear] = useState(c.gears[0]!.id);
@@ -66,70 +28,72 @@ export function ArenaScreen() {
       gearId,
     });
   };
-
+  const enemy = c.enemies.find((e) => e.id === enemyId)!;
+  const weapon = c.weapons.find((w) => w.id === weaponId)!;
+  const gear = c.gears.find((g) => g.id === gearId)!;
   return (
-    <ScreenFrame route="arena">
-      <section class="card">
-        <h2 class="card__title">{t.howTitle}</h2>
-        <ul class="arena__how">
-          {t.how.map((line) => (
+    <div class="stack" data-testid="arena">
+      <h3 class="section-title">{t.foe}</h3>
+      <Tiles label={t.foe}>
+        {c.enemies.map((e) => (
+          <Tile
+            key={e.id}
+            emoji={e.emoji}
+            name={e.name}
+            sub={e.level}
+            tone="muted"
+            selected={enemyId === e.id}
+            onPick={() => setEnemy(e.id)}
+            testId={`arena-foe-${e.id}`}
+          />
+        ))}
+      </Tiles>
+      <p class="muted small center">{enemy.desc}</p>
+      <h3 class="section-title">{t.weapon}</h3>
+      <Tiles label={t.weapon}>
+        {c.weapons.map((w) => (
+          <Tile
+            key={w.id}
+            emoji={w.emoji}
+            name={w.name}
+            selected={weaponId === w.id}
+            onPick={() => setWeapon(w.id)}
+            testId={`arena-weapon-${w.id}`}
+          />
+        ))}
+      </Tiles>
+      <p class="muted small center">{weapon.desc}</p>
+      <h3 class="section-title">{t.gear}</h3>
+      <Tiles label={t.gear}>
+        {c.gears.map((g, i) => (
+          <Tile
+            key={g.id}
+            emoji={['👕', '🦺', '🛡️'][Math.min(i, 2)]!}
+            name={g.name}
+            sub={t.gearHp(g.hp)}
+            tone="muted"
+            selected={gearId === g.id}
+            onPick={() => setGear(g.id)}
+            testId={`arena-gear-${g.id}`}
+          />
+        ))}
+      </Tiles>
+      <p class="muted small center">{gear.desc}</p>
+      <button
+        type="button"
+        class="button button--primary button--go"
+        onClick={start}
+        data-testid="arena-start"
+      >
+        ⚔️ {t.start}
+      </button>
+      <Help>
+        <ul class="plain-list">
+          {[...t.how, ...t.controls].map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <h3 class="card__title arena__sub">{t.controlsTitle}</h3>
-        <ul class="arena__how">
-          {t.controls.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </section>
-      <section class="card stack">
-        <Choice
-          name="arena-foe"
-          legend={t.foe}
-          value={enemyId}
-          onChange={setEnemy}
-          options={c.enemies.map((e) => ({
-            id: e.id,
-            title: `${e.emoji} ${e.name}`,
-            detail: e.desc,
-            end: e.level,
-          }))}
-        />
-        <Choice
-          name="arena-weapon"
-          legend={t.weapon}
-          value={weaponId}
-          onChange={setWeapon}
-          options={c.weapons.map((w) => ({
-            id: w.id,
-            title: `${w.emoji} ${w.name}`,
-            detail: w.desc,
-          }))}
-        />
-        <Choice
-          name="arena-gear"
-          legend={t.gear}
-          value={gearId}
-          onChange={setGear}
-          options={c.gears.map((g) => ({
-            id: g.id,
-            title: g.name,
-            detail: g.desc,
-            end: t.gearHp(g.hp),
-          }))}
-        />
-        <div class="button-row">
-          <button
-            type="button"
-            class="button button--primary"
-            onClick={start}
-            data-testid="arena-start"
-          >
-            {t.start}
-          </button>
-        </div>
-      </section>
+      </Help>
       {plan && !result && (
         <MinigamePlayer
           key={plan.seed}
@@ -152,7 +116,7 @@ export function ArenaScreen() {
           }}
         />
       )}
-    </ScreenFrame>
+    </div>
   );
 }
 

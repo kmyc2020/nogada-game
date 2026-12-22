@@ -1,0 +1,157 @@
+/** 집·객줏집: 잠자고, 창고를 들여다보고, 어제 정산을 다시 본다 */
+import { useState } from 'preact/hooks';
+import { freshnessMultiplier, isSpoiled } from '../../core/market';
+import { hoursLeft } from '../../core/selectors';
+import { storageCapacity, storageUsed } from '../../core/storage';
+import type { GameState } from '../../core/state';
+import { noRoundLeft } from '../../core/todo';
+import type { GameData } from '../../data';
+import { useGameContext } from '../../store/useGame';
+import { formatMoney } from '../format';
+import { close } from '../router';
+import { text } from '../text.ko';
+import { useOverlays } from '../uiContext';
+import {
+  Chip,
+  Help,
+  itemEmoji,
+  lotKeyOf,
+  lotName,
+  Meter,
+  sortLots,
+  Tile,
+  Tiles,
+  useSay,
+  type WindowProps,
+} from '../village/kit';
+
+const t = text.today;
+const th = text.village.home;
+
+export function HomeWindow({ state, data }: WindowProps) {
+  const { game } = useGameContext();
+  const { rejected } = useSay();
+  const overlays = useOverlays();
+  const [confirming, setConfirming] = useState(false);
+  const left = hoursLeft(state, data);
+  const dayOver = noRoundLeft(state, data);
+  const sleep = () => {
+    setConfirming(false);
+    const events = game.dispatch({ type: 'day/sleep' });
+    if (rejected(events)) return;
+    const settled = events.find((e) => e.type === 'day/settled');
+    if (settled?.type !== 'day/settled') return;
+    // 아침이면 집 앞에 서 있게 창을 닫고 정산을 보여 준다
+    close();
+    overlays.openReport(settled.report);
+  };
+  return (
+    <div class="stack" data-testid="today">
+      {confirming ? (
+        <div class="notice stack" data-testid="sleep-confirm">
+          <p>
+            <strong>{t.sleepConfirm(left)}</strong>
+          </p>
+          <div class="button-row button-row--big">
+            <button
+              type="button"
+              class="button button--primary"
+              onClick={sleep}
+              data-testid="sleep-yes"
+            >
+              {t.sleepYes}
+            </button>
+            <button type="button" class="button" onClick={() => setConfirming(false)}>
+              {t.sleepNo}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          class="button button--primary button--go"
+          disabled={!!state.jobs.active}
+          onClick={() => (dayOver ? sleep() : setConfirming(true))}
+          data-testid="sleep"
+        >
+          🌙 {t.sleep}
+        </button>
+      )}
+      <div class="chips">
+        <Chip>
+          ⏳{' '}
+          <span data-testid="today-hours">
+            {t.hoursValue(left, data.game.calendar.dayEndHour - data.game.calendar.dayStartHour)}
+          </span>
+        </Chip>
+        <Chip tone="good">
+          {t.earned} <span data-testid="today-earned">{formatMoney(state.today.earned)}</span>
+        </Chip>
+        <Chip>
+          {t.spent} {formatMoney(state.today.spent)}
+        </Chip>
+      </div>
+      <Storage state={state} data={data} />
+      {state.lastReport && (
+        <button
+          type="button"
+          class="button"
+          onClick={() => overlays.openReport(state.lastReport!)}
+          data-testid="last-report"
+        >
+          📒 {t.lastReport}
+        </button>
+      )}
+      <Help>
+        <p>{t.sleepHelp(data.game.calendar.dayStartHour)}</p>
+      </Help>
+    </div>
+  );
+}
+
+/** 창고 칸(가방 창과 함께 쓴다). 누르면 신선도 등을 보여 준다 */
+export function Storage({ state, data }: { state: GameState; data: GameData }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const used = storageUsed(state, data);
+  const cap = storageCapacity(state, data);
+  const lot = state.inventory.find((l) => lotKeyOf(l) === picked);
+  return (
+    <section class="stack stack--tight" data-testid="storage">
+      <h3 class="section-title">
+        🏚️ {th.storage}{' '}
+        <span class={used >= cap ? 'down' : 'muted'} data-testid="panel-storage">
+          {used} / {cap}
+        </span>
+      </h3>
+      <Meter value={used} max={cap} label={th.storage} tone={used >= cap ? 'warn' : 'good'} />
+      {state.inventory.length === 0 ? (
+        <p class="empty">{th.empty}</p>
+      ) : (
+        <Tiles label={th.storage}>
+          {sortLots(data, state.inventory).map((l) => (
+            <Tile
+              key={lotKeyOf(l)}
+              emoji={itemEmoji(data, l.itemId)}
+              name={lotName(data, l)}
+              count={l.qty}
+              badge={
+                !isSpoiled(data, l.itemId, l.age) && isSpoiled(data, l.itemId, l.age + 1)
+                  ? '⏰'
+                  : undefined
+              }
+              selected={picked === lotKeyOf(l)}
+              onPick={() => setPicked(lotKeyOf(l))}
+            />
+          ))}
+        </Tiles>
+      )}
+      {lot && (
+        <p class="muted center">
+          {itemEmoji(data, lot.itemId)} {lotName(data, lot)} · {text.panel.age(lot.age)}
+          {data.itemById[lot.itemId]?.perish &&
+            ` · ${th.fresh(Math.round(freshnessMultiplier(data, lot.itemId, lot.age) * 100))}`}
+        </p>
+      )}
+    </section>
+  );
+}

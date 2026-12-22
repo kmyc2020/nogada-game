@@ -3,6 +3,7 @@
  * E2E가 시간·실력에 흔들리지 않게 상태를 직접 조작하고, 진행 중인 미니게임에 성과를 주입해 즉시 끝낸다.
  */
 import type { GameStore } from '../store/gameStore';
+import type { WorldHandle } from '../world/scene';
 
 export interface NogadaTestApi {
   dispatch: GameStore['dispatch'];
@@ -11,6 +12,12 @@ export interface NogadaTestApi {
   flush: GameStore['flush'];
   /** 상태를 통째로 바꾼다(돈·등급 준비용. 화면은 새 상태로 다시 그린다) */
   replaceState: GameStore['replaceState'];
+  /** 마을: 캐릭터 자리 보기·장소로 걸어가기·바로 옮기기 */
+  world: {
+    position(): ReturnType<WorldHandle['position']> | null;
+    walkTo(placeId: string): void;
+    warp(placeId: string): void;
+  };
   minigame: {
     /** 진행 중인 미니게임 ID(없으면 null) */
     active(): string | null;
@@ -41,6 +48,12 @@ export function setActiveMinigame(minigame: ActiveMinigame | null): void {
   activeMinigame = minigame;
 }
 
+let activeWorld: WorldHandle | null = null;
+
+export function setActiveWorld(world: WorldHandle | null): void {
+  activeWorld = world;
+}
+
 declare global {
   interface Window {
     __nogadaTest?: NogadaTestApi;
@@ -58,6 +71,11 @@ export function installTestHooks(game: GameStore): () => void {
     getState: game.getState,
     flush: game.flush,
     replaceState: game.replaceState,
+    world: {
+      position: () => activeWorld?.position() ?? null,
+      walkTo: (id) => activeWorld?.walkTo(id),
+      warp: (id) => activeWorld?.warp(id),
+    },
     minigame: {
       active: () => activeMinigame?.id ?? null,
       finish(result) {

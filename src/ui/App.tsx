@@ -4,8 +4,8 @@ import { bootGame, newGameState, type BootDeps, type BootResult } from '../store
 import { browserAutosaveEnv, browserStore, requestPersistentStorage } from '../store/browser';
 import { GameContext } from '../store/useGame';
 import { buildInfo } from './buildInfo';
-import { Shell } from './layout/Shell';
 import { RecoveryScreen } from './screens/RecoveryScreen';
+import { Village } from './village/Village';
 import { installTestHooks, isTestMode } from './testHooks';
 
 function browserDeps(): BootDeps {
@@ -65,7 +65,7 @@ export function App() {
         createNewGame: () => newGameState(deps),
       }}
     >
-      <Shell storageOk={boot.storageOk} firstRun={showIntroOnBoot(boot.source)} />
+      <Village storageOk={boot.storageOk} firstRun={showIntroOnBoot(boot.source)} />
     </GameContext.Provider>
   );
 }

@@ -807,6 +807,7 @@ export const carrySchema = z.strictObject({
         name,
         region: contentId,
         unlock: conditionSchema,
+        emoji: z.string().min(1).max(8),
         /** 지는 상자 수(능력치 carry.capacity 이하여야 맡을 수 있다) */
         boxes: z.number().int().min(1).max(20),
         /** 배달한 상자 하나당 보수(냥) */

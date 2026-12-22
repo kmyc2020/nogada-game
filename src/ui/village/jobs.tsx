@@ -1,0 +1,653 @@
+/**
+ * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
+ * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
+ */
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useMemo, useRef, useState } from 'preact/hooks';
+import type { GameEvent } from '../../core/events';
+import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
+import {
+  farmcarePlanFor,
+  replayFarmcare,
+  type FarmcarePlan,
+  type FarmcareResult,
+} from '../../core/jobs/farmcare';
+import {
+  canUseBait,
+  fishingPlanFor,
+  type FishingPlan,
+  type FishingResult,
+} from '../../core/jobs/fishing';
+import {
+  defaultDisplay,
+  hagglePlanFor,
+  lotKey,
+  type HaggleLotKey,
+  type HagglePlan,
+  type HaggleResult,
+} from '../../core/jobs/haggle';
+import {
+  miningPlanFor,
+  replayMining,
+  type MiningPlan,
+  type MiningResult,
+} from '../../core/jobs/mining';
+import {
+  replayWorkshop,
+  workshopPlanFor,
+  type WorkshopPlan,
+  type WorkshopResult,
+} from '../../core/jobs/workshop';
+import { hoursLeft } from '../../core/selectors';
+import { carryMinigame } from '../../minigames/carry';
+import { farmcareMinigame } from '../../minigames/farmcare';
+import { fishingMinigame } from '../../minigames/fishing';
+import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
+import { miningMinigame } from '../../minigames/mining';
+import { workshopMinigame } from '../../minigames/workshop';
+import {
+  appendPlayRecord,
+  carryPerf,
+  farmcarePerf,
+  fishingPerf,
+  hagglePerf,
+  makePlayRecord,
+  miningPerf,
+  workshopPerf,
+  type PlayPerf,
+} from '../../store/playLog';
+import { hasSeenGuide, markGuideSeen, readSettings, writeSettings } from '../../store/settings';
+import type { KeyValueStore } from '../../store/storage';
+import { useGame, useGameContext } from '../../store/useGame';
+import { buildInfo } from '../buildInfo';
+import { Dialog } from '../components/Dialog';
+import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
+import { MinigamePlayer } from '../components/MinigamePlayer';
+import { formatMoney } from '../format';
+import { text } from '../text.ko';
+
+const t = text.work;
+const tv = text.village;
+const tf = text.fishing;
+const tm = text.mining;
+const tc = text.carry;
+const th = text.haggle;
+const tfc = text.farmcare;
+const tws = text.workshop;
+
+/** 지금 하고 있는 판(노가다마다 계획·성과 모양이 다르다) */
+type Playing =
+  | { kind: 'fishing'; plan: FishingPlan }
+  | { kind: 'mining'; plan: MiningPlan }
+  | { kind: 'carry'; plan: CarryPlan }
+  | { kind: 'haggle'; setup: HaggleSetup }
+  | { kind: 'farmcare'; plan: FarmcarePlan }
+  | { kind: 'workshop'; plan: WorkshopPlan };
+
+interface RoundSummary {
+  jobId: string;
+  siteId: string;
+  quick?: boolean;
+  items: { emoji: string; label: string; qty: number }[];
+  /** 노가다별 판 요약(던진 횟수·곡괭이질 등) */
+  details: { label: string; value: string | number; testid?: string }[];
+  nothing: string;
+  /** 이번 판으로 오른 숙련 단계 */
+  leveled?: string;
+}
+
+/** 판을 시작할 때 함께 고르는 것(기기 설정에 남겨 새로고침 뒤에도 같은 것으로 이어 한다) */
+export interface RoundChoice {
+  bait?: string | null;
+  display?: HaggleLotKey[];
+}
+
+export interface Jobs {
+  /** 판이 벌어졌거나 끝내지 못한 판이 있어 새로 시작할 수 없음 */
+  busy: boolean;
+  playing: boolean;
+  start(jobId: string, siteId: string, choice?: RoundChoice): void;
+  quick(jobId: string, siteId: string): void;
+  openGuide(jobId: string): void;
+  /** 방금 거부된 까닭 등 한 줄 알림 */
+  notice: string | null;
+  clearNotice(): void;
+}
+
+const JobsContext = createContext<Jobs | null>(null);
+
+export function useJobs(): Jobs {
+  const v = useContext(JobsContext);
+  if (!v) throw new Error('JobsProvider가 없습니다');
+  return v;
+}
+
+const coarsePointer = () =>
+  typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** 고른 진열 중 아직 가진 것만(칸 수까지). 고른 적이 없거나 고른 것이 다 없어졌으면 값나가는 것부터 */
+export function effectiveDisplay(
+  chosen: HaggleLotKey[] | null | undefined,
+  lots: readonly HaggleLotKey[],
+  slots: number,
+  fallback: () => HaggleLotKey[],
+): HaggleLotKey[] {
+  const have = new Set(lots.map(lotKey));
+  if (chosen) {
+    const valid = chosen.filter((k) => have.has(lotKey(k))).slice(0, slots);
+    if (valid.length > 0 || chosen.length === 0) return valid;
+  }
+  return fallback();
+}
+
+function displayFromSettings(store: KeyValueStore, plan: HagglePlan): HaggleLotKey[] {
+  return effectiveDisplay(readSettings(store).haggleDisplay, plan.lots, plan.slots, () =>
+    defaultDisplay(plan),
+  );
+}
+
+export function JobsProvider({ children }: { children: ComponentChildren }) {
+  const { game, data, store } = useGameContext();
+  const active = useGame((s) => s.jobs.active);
+  const fishing = data.jobs.fishing;
+  const mining = data.jobs.mining;
+  const carry = data.jobs.carry;
+  const haggle = data.jobs.haggle;
+  const [playing, setPlaying] = useState<Playing | null>(null);
+  const [summary, setSummary] = useState<RoundSummary | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  /** 열린 노가다 안내: 처음 시작할 때(start에 자리) 또는 다시 보기(start 없음) */
+  const [guide, setGuide] = useState<{ jobId: string; start?: string } | null>(null);
+  const choice = useRef<RoundChoice>({});
+
+  const showRejection = (events: GameEvent[]) => {
+    const rejected = events.find((e) => e.type === 'action/rejected');
+    if (rejected) setNotice(text.reject[rejected.reason]);
+    return !!rejected;
+  };
+
+  /** 숙련 단계가 올랐으면 알릴 말 */
+  const leveledText = (events: GameEvent[]): string | undefined => {
+    const leveled = events.find((e) => e.type === 'mastery/leveled');
+    if (leveled?.type !== 'mastery/leveled') return undefined;
+    const job = data.jobById[leveled.jobId]?.name ?? leveled.jobId;
+    return t.masteryLeveled(job, leveled.name) + (leveled.quick ? t.masteryQuickOpen : '');
+  };
+
+  /** 빠른 작업: 미니게임 없이 최근 판 평균으로 바로 받는다 */
+  const quick = (jobId: string, siteId: string) => {
+    setNotice(null);
+    const events = game.dispatch({ type: 'job/quick', jobId, zoneId: siteId });
+    if (showRejection(events)) return;
+    const done = events.find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') return;
+    const details: RoundSummary['details'] = [
+      { label: t.resultMethod, value: t.resultQuick, testid: 'round-quick' },
+    ];
+    if (done.money) {
+      details.push({ label: t.resultPay, value: formatMoney(done.money), testid: 'round-pay' });
+    }
+    setSummary({
+      jobId,
+      siteId,
+      quick: true,
+      nothing: done.money ? t.carryPaid : t.quickNothing,
+      details,
+      items: done.items.map(({ itemId, qty }) => {
+        const item = data.itemById[itemId];
+        return { emoji: item?.emoji ?? '📦', label: item?.name ?? itemId, qty };
+      }),
+    });
+  };
+
+  /** 진행 중인 판(state.jobs.active)을 띄운다 */
+  const play = () => {
+    const state = game.getState();
+    const jobId = state.jobs.active?.jobId;
+    let next: Playing | null = null;
+    if (jobId === fishing.id) {
+      // 고른 미끼는 기기 설정에 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같은 미끼)
+      const chosen = readSettings(store).fishingBait ?? null;
+      const plan = fishingPlanFor(
+        state,
+        data,
+        chosen && canUseBait(state, data, chosen) ? chosen : null,
+      );
+      if (plan) next = { kind: 'fishing', plan };
+    } else if (jobId === mining.id) {
+      const plan = miningPlanFor(state, data);
+      if (plan) next = { kind: 'mining', plan };
+    } else if (jobId === carry.id) {
+      const plan = carryPlanFor(state, data);
+      if (plan) next = { kind: 'carry', plan };
+    } else if (jobId === data.jobs.workshop.id) {
+      const plan = workshopPlanFor(state, data);
+      if (plan) next = { kind: 'workshop', plan };
+    } else if (jobId === data.jobs.farmcare.id) {
+      const plan = farmcarePlanFor(state, data);
+      if (plan) next = { kind: 'farmcare', plan };
+    } else if (jobId === haggle.id) {
+      const plan = hagglePlanFor(state, data);
+      if (plan) {
+        const items = Object.fromEntries(
+          plan.lots.map((l) => {
+            const item = data.itemById[l.itemId];
+            return [l.itemId, { name: item?.name ?? l.itemId, emoji: item?.emoji ?? '📦' }];
+          }),
+        );
+        next = {
+          kind: 'haggle',
+          setup: { plan, display: displayFromSettings(store, plan), items },
+        };
+      }
+    }
+    if (next) {
+      setSummary(null);
+      setNotice(null);
+      setPlaying(next);
+    }
+  };
+
+  const start = (jobId: string, siteId: string, picked: RoundChoice = {}) => {
+    choice.current = picked;
+    // 처음 하는 노가다는 시작 전에 안내를 띄운다(M2-15)
+    if (guidesOnStart() && !hasSeenGuide(store, jobId)) {
+      setGuide({ jobId, start: siteId });
+      return;
+    }
+    begin(jobId, siteId);
+  };
+
+  const begin = (jobId: string, siteId: string) => {
+    const { display, bait } = choice.current;
+    // 고른 진열·미끼는 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같다)
+    if (jobId === haggle.id && display) writeSettings(store, { haggleDisplay: display });
+    if (jobId === fishing.id && bait !== undefined) writeSettings(store, { fishingBait: bait });
+    if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
+    play();
+  };
+
+  const complete = (
+    result:
+      FishingResult | MiningResult | CarryResult | HaggleResult | FarmcareResult | WorkshopResult,
+    base: Pick<RoundSummary, 'nothing' | 'details'>,
+    record: { elapsedMs: number; perf: PlayPerf },
+  ) => {
+    setPlaying(null);
+    const before = game.getState();
+    const events = game.dispatch({ type: 'job/complete', result });
+    if (showRejection(events)) return;
+    const leveled = leveledText(events);
+    const done = events.find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') return;
+    appendPlayRecord(
+      store,
+      makePlayRecord({
+        before,
+        toolSlot: data.jobById[done.jobId]?.toolSlot,
+        jobId: done.jobId,
+        siteId: done.zoneId,
+        elapsedMs: record.elapsedMs,
+        perf: record.perf,
+        items: done.items,
+        at: Date.now(),
+        appVersion: buildInfo.version,
+      }),
+    );
+    setSummary({
+      ...base,
+      jobId: done.jobId,
+      siteId: done.zoneId,
+      ...(leveled && { leveled }),
+      items: (done.sold ?? done.items).map(({ itemId, qty }) => {
+        const item = data.itemById[itemId];
+        return { emoji: item?.emoji ?? '📦', label: item?.name ?? itemId, qty };
+      }),
+    });
+  };
+
+  const finishFishing = (r: FishingResult, { elapsedMs }: { elapsedMs: number }) =>
+    complete(
+      r,
+      {
+        nothing: t.resultNothing,
+        details: [
+          { label: t.resultCasts, value: r.casts, testid: 'round-casts' },
+          {
+            label: t.resultFails,
+            value:
+              r.missed + r.broke + r.escaped === 0
+                ? 0
+                : t.resultFailDetail(r.missed, r.broke, r.escaped),
+          },
+        ],
+      },
+      { elapsedMs, perf: fishingPerf(r) },
+    );
+
+  const finishMining =
+    (plan: MiningPlan) =>
+    (r: MiningResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayMining(plan, r.hits, r.blasts ?? []);
+      const blastsUsed = replay.ok ? replay.replay.blastsUsed : 0;
+      const saves = replay.ok ? replay.replay.helmetSaves.length : 0;
+      const lost = replay.ok ? replay.replay.collected.length - replay.replay.kept.length : 0;
+      const used = replay.ok ? replay.replay.strokesUsed : r.hits.length;
+      complete(
+        r,
+        {
+          nothing: t.miningNothing,
+          details: [
+            {
+              label: t.resultStrokes,
+              value: t.strokesValue(used, plan.strokes),
+              testid: 'round-strokes',
+            },
+            ...(replay.ok && replay.replay.rockfallAt !== null
+              ? [{ label: t.resultRockfall, value: t.rockfallLost(lost), testid: 'round-rockfall' }]
+              : []),
+            ...(blastsUsed > 0
+              ? [{ label: t.resultBlasts, value: t.countValue(blastsUsed), testid: 'round-blasts' }]
+              : []),
+            ...(saves > 0
+              ? [{ label: t.resultHelmet, value: t.countValue(saves), testid: 'round-helmet' }]
+              : []),
+          ],
+        },
+        { elapsedMs, perf: miningPerf(plan, r) },
+      );
+    };
+
+  const finishCarry =
+    (plan: CarryPlan) =>
+    (r: CarryResult, { elapsedMs }: { elapsedMs: number }) => {
+      const perf = carryPerf(plan, r);
+      complete(
+        r,
+        {
+          nothing: perf.pay > 0 ? t.carryPaid : t.carryNothing,
+          details: [
+            {
+              label: t.resultDelivered,
+              value: t.deliveredValue(r.delivered, plan.boxes),
+              testid: 'round-delivered',
+            },
+            { label: t.resultPay, value: formatMoney(perf.pay), testid: 'round-pay' },
+          ],
+        },
+        { elapsedMs, perf },
+      );
+    };
+
+  const finishHaggle =
+    (setup: HaggleSetup) =>
+    (r: HaggleResult, { elapsedMs }: { elapsedMs: number }) => {
+      const perf = hagglePerf(setup.plan, r);
+      complete(
+        r,
+        {
+          nothing: t.haggleNothing,
+          details: [
+            {
+              label: t.resultHaggleMoney,
+              value: formatMoney(perf.money),
+              testid: 'round-haggle-money',
+            },
+            {
+              label: t.resultCustomers,
+              value: t.customersValue(perf.deals, perf.customers),
+              testid: 'round-customers',
+            },
+          ],
+        },
+        { elapsedMs, perf },
+      );
+    };
+
+  const finishFarmcare =
+    (plan: FarmcarePlan) =>
+    (r: FarmcareResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayFarmcare(plan, r);
+      const score = replay.ok ? Math.round(replay.replay.care * 100) : 0;
+      complete(
+        r,
+        {
+          nothing: t.farmcareDone(score),
+          details: [
+            { label: t.resultCare, value: t.careValue(score), testid: 'round-care' },
+            {
+              label: t.resultHands,
+              value: t.strokesValue(r.taps.length, plan.actions),
+              testid: 'round-hands',
+            },
+          ],
+        },
+        { elapsedMs, perf: farmcarePerf(plan, r) },
+      );
+    };
+
+  const qualityName = (q: number) => data.market.quality[q]?.name ?? '';
+  const finishWorkshop =
+    (plan: WorkshopPlan) =>
+    (r: WorkshopResult, { elapsedMs }: { elapsedMs: number }) => {
+      const replay = replayWorkshop(plan, r);
+      const quality = replay.ok ? replay.replay.quality : 0;
+      const score = replay.ok ? Math.round(replay.replay.score * 100) : 0;
+      complete(
+        r,
+        {
+          nothing: t.workshopDone(qualityName(quality)),
+          details: [
+            { label: t.resultQuality, value: qualityName(quality), testid: 'round-quality' },
+            { label: t.resultScore, value: t.careValue(score), testid: 'round-score' },
+          ],
+        },
+        { elapsedMs, perf: workshopPerf(plan, r) },
+      );
+    };
+
+  const value = useMemo<Jobs>(
+    () => ({
+      busy: !!active || !!playing,
+      playing: !!playing,
+      start,
+      quick,
+      openGuide: (jobId) => setGuide({ jobId }),
+      notice,
+      clearNotice: () => setNotice(null),
+    }),
+    [active, playing, notice],
+  );
+
+  return (
+    <JobsContext.Provider value={value}>
+      {children}
+      {active && !playing && !guide && (
+        <Dialog label={tv.pendingTitle} testId="job-pending" onClose={() => {}}>
+          <h2 class="dialog__title">
+            {data.jobById[active.jobId]?.emoji} {tv.pendingTitle}
+          </h2>
+          <p>{t.pending}</p>
+          <div class="button-row">
+            <button type="button" class="button button--primary" onClick={play}>
+              {t.resume}
+            </button>
+            <button
+              type="button"
+              class="button"
+              onClick={() => showRejection(game.dispatch({ type: 'job/cancel' }))}
+            >
+              {t.cancel}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {playing?.kind === 'fishing' && (
+        <MinigamePlayer
+          module={fishingMinigame}
+          plan={playing.plan}
+          title={tf.title}
+          help={coarsePointer() ? tf.helpTouch : tf.helpPointer}
+          labels={tf.labels}
+          onFinish={finishFishing}
+        />
+      )}
+      {playing?.kind === 'mining' && (
+        <MinigamePlayer
+          module={miningMinigame}
+          plan={playing.plan}
+          title={tm.title}
+          help={coarsePointer() ? tm.helpTouch : tm.helpPointer}
+          labels={tm.labels}
+          onFinish={finishMining(playing.plan)}
+        />
+      )}
+      {playing?.kind === 'carry' && (
+        <MinigamePlayer
+          module={carryMinigame}
+          plan={playing.plan}
+          title={tc.title}
+          help={coarsePointer() ? tc.helpTouch : tc.helpPointer}
+          labels={tc.labels}
+          onFinish={finishCarry(playing.plan)}
+        />
+      )}
+      {playing?.kind === 'haggle' && (
+        <MinigamePlayer
+          module={haggleMinigame}
+          plan={playing.setup}
+          title={th.title}
+          help={coarsePointer() ? th.helpTouch : th.helpPointer}
+          labels={th.labels}
+          onFinish={finishHaggle(playing.setup)}
+        />
+      )}
+      {playing?.kind === 'workshop' && (
+        <MinigamePlayer
+          module={workshopMinigame}
+          plan={playing.plan}
+          title={tws.title}
+          help={coarsePointer() ? tws.helpTouch : tws.helpPointer}
+          labels={{
+            ...tws.labels,
+            ...Object.fromEntries(data.market.quality.map((q, i) => [`q${i}`, q.name])),
+          }}
+          onFinish={finishWorkshop(playing.plan)}
+        />
+      )}
+      {playing?.kind === 'farmcare' && (
+        <MinigamePlayer
+          module={farmcareMinigame}
+          plan={playing.plan}
+          title={tfc.title}
+          help={coarsePointer() ? tfc.helpTouch : tfc.helpPointer}
+          labels={tfc.labels}
+          onFinish={finishFarmcare(playing.plan)}
+        />
+      )}
+      {guide && (
+        <JobGuideDialog
+          jobId={guide.jobId}
+          emoji={data.jobById[guide.jobId]?.emoji ?? ''}
+          onClose={() => {
+            if (guide.start !== undefined) markGuideSeen(store, guide.jobId);
+            setGuide(null);
+          }}
+          {...(guide.start !== undefined && {
+            onStart: () => {
+              const { jobId, start: siteId } = guide;
+              markGuideSeen(store, jobId);
+              setGuide(null);
+              if (siteId !== undefined) begin(jobId, siteId);
+            },
+          })}
+        />
+      )}
+      {summary && !playing && !guide && (
+        <SummaryDialog
+          summary={summary}
+          onAgain={() => {
+            const { jobId, siteId, quick: wasQuick } = summary;
+            setSummary(null);
+            if (wasQuick) quick(jobId, siteId);
+            else start(jobId, siteId, choice.current);
+          }}
+          onClose={() => setSummary(null)}
+        />
+      )}
+    </JobsContext.Provider>
+  );
+}
+
+/** 판 결과: 얻은 것을 그림으로 늘어놓는다 */
+function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(): void }) {
+  const { summary } = props;
+  const { data } = useGameContext();
+  const enough = useGame(
+    (s, d) => hoursLeft(s, d) >= (d.jobById[summary.jobId]?.hours ?? Infinity),
+  );
+  const pay = summary.details.find(
+    (d) => d.testid === 'round-pay' || d.testid === 'round-haggle-money',
+  );
+  return (
+    <Dialog label={t.resultTitle} testId="round-summary" onClose={props.onClose}>
+      <h2 class="dialog__title">
+        {data.jobById[summary.jobId]?.emoji} {t.resultTitle}
+      </h2>
+      {pay && (
+        <p class="loot__pay" data-testid={pay.testid}>
+          💰 {pay.value}
+        </p>
+      )}
+      {summary.items.length > 0 ? (
+        <ul class="loot" data-testid="round-items">
+          {summary.items.map((item, i) => (
+            <li key={item.label} class="loot__item" style={{ animationDelay: `${i * 90}ms` }}>
+              <span class="loot__emoji" aria-hidden="true">
+                {item.emoji}
+              </span>
+              <span>{item.label}</span>
+              <strong>×{item.qty}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="loot__none">{summary.nothing}</p>
+      )}
+      {summary.leveled && (
+        <p class="notice notice--celebrate" data-testid="round-leveled">
+          🌟 {summary.leveled}
+        </p>
+      )}
+      <ul class="chips">
+        {summary.details
+          .filter((d) => d !== pay)
+          .map((d) => (
+            <li key={d.label} class="chip">
+              {d.label} <strong data-testid={d.testid}>{d.value}</strong>
+            </li>
+          ))}
+      </ul>
+      <div class="button-row button-row--big">
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={props.onClose}
+          data-testid="round-close"
+          data-autofocus
+        >
+          {tv.done}
+        </button>
+        <button
+          type="button"
+          class="button"
+          disabled={!enough}
+          onClick={props.onAgain}
+          data-testid="round-again"
+        >
+          {tv.again}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

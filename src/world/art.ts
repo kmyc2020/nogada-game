@@ -99,14 +99,7 @@ export function shade(hex: string, by: number): string {
 
 // ── 땅 ─────────────────────────────────────────────────────
 
-const GROUND_ORDER = [
-  ['hill'],
-  ['sand'],
-  ['sea'],
-  ['road', 'plaza'],
-  ['stone'],
-  ['pier'],
-] as const;
+const GROUND_ORDER = [['hill'], ['sand'], ['sea'], ['road', 'plaza'], ['stone'], ['pier']] as const;
 
 export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect, now: number) {
   const pal = paletteOf(seasonId);
@@ -551,7 +544,13 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
           look.goods
             .slice(0, 5)
             .forEach((e, i, list) =>
-              emoji(g, e, a.x + 18 + (i * (a.w - 36)) / Math.max(1, list.length - 1), bottom - 12, 14),
+              emoji(
+                g,
+                e,
+                a.x + 18 + (i * (a.w - 36)) / Math.max(1, list.length - 1),
+                bottom - 12,
+                14,
+              ),
             );
         }
       }
@@ -835,16 +834,26 @@ function drawFarm(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
 export function drawLabel(
   g: Ctx,
   place: Place,
-  opts: { locked: boolean; mark: string | null; near: boolean; now: number; mine?: string },
+  opts: {
+    locked: boolean;
+    mark: string | null;
+    near: boolean;
+    now: number;
+    hero: { x: number; y: number };
+  },
 ) {
   const a = place.art;
   const cx = a.x + a.w / 2;
   const y = a.y - (a.kind === 'hall' ? 30 : a.kind === 'lighthouse' ? 26 : 14);
-  const label = opts.mine ?? place.name;
+  const label = place.name;
   g.font = `700 12px ${FONT}`;
   g.textBaseline = 'middle';
   const icon = opts.locked ? '🔒' : place.emoji;
   const w = g.measureText(label).width + 28;
+  // 캐릭터를 가리면 비켜 준다(흐리게)
+  const hides = Math.abs(opts.hero.x - cx) < w / 2 + 10 && Math.abs(opts.hero.y - y) < 32;
+  g.save();
+  if (hides && !opts.near) g.globalAlpha = 0.3;
   g.fillStyle = opts.near ? '#fff6d8' : 'rgba(255,250,240,0.9)';
   g.beginPath();
   g.roundRect(cx - w / 2, y - 10, w, 20, 10);
@@ -872,6 +881,7 @@ export function drawLabel(
     g.stroke();
     emoji(g, opts.mark, cx, by + 0.5, 15);
   }
+  g.restore();
 }
 
 /** 말풍선(주민이 하는 말). 폭에 맞춰 줄을 나눈다 */

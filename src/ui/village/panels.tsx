@@ -1,0 +1,333 @@
+/** 장소가 아닌 창: 지도·가방·장부·설정 */
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { termTotal } from '../../core/bank';
+import { reputationTier } from '../../core/reputation';
+import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
+import type { GameState } from '../../core/state';
+import type { GameData } from '../../data';
+import { useGame, useGameContext } from '../../store/useGame';
+import { drawGround, drawPlace, drawProp } from '../../world/art';
+import { worldView } from '../../world/view';
+import { buildInfo, formatBuildInfo } from '../buildInfo';
+import { ForecastLine, SeasonLine, WeatherLine } from '../components/WorldNews';
+import { formatMoney } from '../format';
+import { close, open, type Panel } from '../router';
+import { PlayLogSection } from '../screens/PlayLogSection';
+import { SaveMenu } from '../screens/SaveMenu';
+import { text } from '../text.ko';
+import { useOverlays } from '../uiContext';
+import { Storage } from '../windows/home';
+import { Chip, conditionText, Help, Tile, Tiles } from './kit';
+import { LabPanel } from './LabPanel';
+import { useEscape } from './PlaceWindow';
+import { placeUnlock } from '../../world/view';
+
+const tv = text.village;
+
+function Frame(p: { emoji: string; title: string; testId: string; children: ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEscape(close);
+  useLayoutEffect(() => ref.current?.focus({ preventScroll: true }), []);
+  return (
+    <div
+      class="window"
+      role="dialog"
+      aria-label={p.title}
+      tabIndex={-1}
+      ref={ref}
+      data-testid={p.testId}
+    >
+      <header class="window__head">
+        <h2>
+          <span aria-hidden="true">{p.emoji}</span> {p.title}
+        </h2>
+        <button type="button" class="banner__close" onClick={close} data-testid="panel-close">
+          ✕ <span class="visually-hidden">{tv.close}</span>
+        </button>
+      </header>
+      <div class="window__body stack">{p.children}</div>
+    </div>
+  );
+}
+
+export function PanelWindow({
+  panel,
+  position,
+}: {
+  panel: Panel;
+  position(): { x: number; y: number } | null;
+}) {
+  const { data } = useGameContext();
+  const state = useGame((s) => s);
+  switch (panel) {
+    case 'map':
+      return <MapPanel state={state} data={data} position={position} />;
+    case 'bag':
+      return (
+        <Frame emoji="🎒" title={tv.bag.title} testId="panel-bag">
+          <Storage state={state} data={data} />
+          <OwnedTools state={state} data={data} />
+        </Frame>
+      );
+    case 'book':
+      return <Book state={state} data={data} />;
+    case 'menu':
+      return <Menu />;
+    case 'lab':
+      return (
+        <Frame emoji="🕹️" title={text.lab.linkTitle} testId="panel-lab">
+          <LabPanel />
+        </Frame>
+      );
+  }
+}
+
+// ── 지도 ───────────────────────────────────────────────────
+
+function MapPanel(p: {
+  state: GameState;
+  data: GameData;
+  position(): { x: number; y: number } | null;
+}) {
+  const { state, data } = p;
+  const map = data.mapByRegion[state.player.regionId]!;
+  const view = worldView(state, data);
+  const go = (placeId: string) => open({ kind: 'at', placeId });
+  return (
+    <Frame
+      emoji="🗺️"
+      title={tv.map.title(data.regionById[state.player.regionId]?.name ?? '')}
+      testId="panel-map"
+    >
+      <MiniMap state={state} data={data} position={p.position} />
+      <p class="muted small center">{tv.map.help}</p>
+      <Tiles label={tv.map.help} testId="map-places">
+        {map.places.map((place) => {
+          const st = view.places[place.id];
+          const unlock = placeUnlock(data, place);
+          return (
+            <Tile
+              key={place.id}
+              emoji={place.emoji}
+              name={place.name}
+              badge={st?.mark ?? undefined}
+              locked={st?.locked && unlock ? conditionText(data, unlock) : null}
+              onPick={() => go(place.id)}
+              testId={`go-${place.id}`}
+            />
+          );
+        })}
+      </Tiles>
+    </Frame>
+  );
+}
+
+/** 마을을 그대로 줄여 그린 그림과 내가 서 있는 자리 */
+function MiniMap(p: {
+  state: GameState;
+  data: GameData;
+  position(): { x: number; y: number } | null;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const map = p.data.mapByRegion[p.state.player.regionId]!;
+  useEffect(() => {
+    const canvas = ref.current;
+    const g = canvas?.getContext('2d');
+    if (!canvas || !g) return;
+    const view = worldView(p.state, p.data);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const s = (canvas.clientWidth * dpr) / map.width;
+    canvas.width = Math.round(map.width * s);
+    canvas.height = Math.round(map.height * s);
+    g.setTransform(s, 0, 0, s, 0, 0);
+    drawGround(g, map, view.seasonId, { x: 0, y: 0, w: map.width, h: map.height }, 0);
+    for (const prop of map.props) drawProp(g, prop, view.seasonId, 0, 0);
+    for (const place of map.places)
+      drawPlace(
+        g,
+        place,
+        {
+          locked: view.places[place.id]?.locked ?? false,
+          lit: false,
+          ...(place.art.kind === 'farm' && { plots: view.plots }),
+        },
+        view.seasonId,
+        0,
+      );
+    const me = p.position();
+    if (me) {
+      g.font = '64px sans-serif';
+      g.textAlign = 'center';
+      g.fillText('📍', me.x, me.y);
+    }
+  }, []);
+  return (
+    <canvas
+      ref={ref}
+      class="minimap"
+      style={{ aspectRatio: `${map.width} / ${map.height}` }}
+      aria-hidden="true"
+    />
+  );
+}
+
+// ── 가방·장부 ──────────────────────────────────────────────
+
+function OwnedTools({ state, data }: { state: GameState; data: GameData }) {
+  const equipped = Object.values(state.tools.equipped);
+  return (
+    <section class="stack stack--tight">
+      <h3 class="section-title">🔨 {tv.bag.tools}</h3>
+      <ul class="board">
+        {state.tools.owned.map((id) => {
+          const tool = data.toolById[id];
+          return (
+            <li key={id} class="board__row" data-testid={`owned-${id}`}>
+              <span class="board__emoji" aria-hidden="true">
+                {tool?.emoji ?? '🔨'}
+              </span>
+              <span class="board__name">
+                {tool?.name ?? id}
+                <span class="board__notes">{tool?.desc}</span>
+              </span>
+              {equipped.includes(id) && (
+                <span class="badge badge--accent">{text.assets.equipped}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+const sumStats = (stats: Record<string, number>, prefix: string) =>
+  Object.entries(stats)
+    .filter(([k]) => k.startsWith(prefix))
+    .reduce((n, [, v]) => n + v, 0);
+
+function Book({ state, data }: { state: GameState; data: GameData }) {
+  const t = text.assets;
+  const s = state.stats;
+  const { day } = state.clock;
+  const seed = state.meta.seed;
+  const loan = state.bank.loan ? state.bank.loan.principal + state.bank.loan.interest : 0;
+  const parts = [
+    { emoji: '👛', name: t.cash, value: state.player.money },
+    { emoji: '🏦', name: t.deposit, value: state.bank.deposit },
+    { emoji: '📜', name: t.terms, value: termTotal(state), testId: 'assets-terms' },
+    { emoji: '📦', name: t.inventory, value: inventoryValue(state, data) },
+    { emoji: '🔨', name: t.tools, value: toolBookValue(state, data) },
+    { emoji: '📝', name: t.loan, value: -loan, testId: 'assets-loan' },
+  ].filter((x, i) => i < 2 || x.value !== 0);
+  const biggest = Math.max(1, ...parts.map((x) => Math.abs(x.value)));
+  return (
+    <Frame emoji="📒" title={tv.book.title} testId="panel-book">
+      <section class="stack stack--tight" data-testid="net-worth">
+        <p class="center">
+          {t.total}
+          <br />
+          <strong class="big" data-testid="net-worth-total">
+            {formatMoney(netWorth(state, data))}
+          </strong>
+        </p>
+        <ul class="bars">
+          {parts.map((x) => (
+            <li key={x.name}>
+              <span>
+                {x.emoji} {x.name}
+              </span>
+              <span class="bars__track" aria-hidden="true">
+                <span
+                  class={x.value < 0 ? 'is-debt' : ''}
+                  style={{ width: `${(Math.abs(x.value) / biggest) * 100}%` }}
+                />
+              </span>
+              <span class={x.value < 0 ? 'down' : ''} data-testid={x.testId}>
+                {x.value < 0 ? '−' : ''}
+                {formatMoney(Math.abs(x.value))}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Help>
+          <p>{t.netWorthHelp}</p>
+        </Help>
+      </section>
+      <section class="stack stack--tight">
+        <h3 class="section-title">☀️ {tv.book.day}</h3>
+        <div class="chips">
+          <Chip tone="good">
+            {text.today.earned} {formatMoney(state.today.earned)}
+          </Chip>
+          <Chip>
+            {text.today.spent} {formatMoney(state.today.spent)}
+          </Chip>
+        </div>
+        <SeasonLine data={data} day={day} />
+        <WeatherLine data={data} seed={seed} day={day} />
+        <ForecastLine data={data} seed={seed} day={day} />
+      </section>
+      <section class="stack stack--tight">
+        <h3 class="section-title">🏅 {t.recordsTitle}</h3>
+        <dl class="kv">
+          <dt>{t.rounds}</dt>
+          <dd>{sumStats(s, 'rounds.')}</dd>
+          <dt>{t.caught}</dt>
+          <dd>{sumStats(s, 'caught.')}</dd>
+          <dt>{t.mined}</dt>
+          <dd data-testid="stat-mined">{sumStats(s, 'mined.')}</dd>
+          <dt>{t.marketIncome}</dt>
+          <dd>{formatMoney(s['income.market'] ?? 0)}</dd>
+          <dt>{t.interest}</dt>
+          <dd>{formatMoney(s['income.interest'] ?? 0)}</dd>
+          <dt>{t.quests}</dt>
+          <dd data-testid="stat-quests">
+            {t.questsValue(s['quests.completed'] ?? 0, s['quests.failed'] ?? 0)}
+          </dd>
+          <dt>{t.questIncome}</dt>
+          <dd>{formatMoney(s['income.quests'] ?? 0)}</dd>
+          <dt>{t.reputation}</dt>
+          <dd data-testid="stat-reputation">
+            {t.reputationValue(state.player.reputation, reputationTier(state, data).name)}
+          </dd>
+        </dl>
+      </section>
+    </Frame>
+  );
+}
+
+// ── 설정 ───────────────────────────────────────────────────
+
+function Menu() {
+  const { openIntro } = useOverlays();
+  return (
+    <Frame emoji="⚙️" title={tv.menu.title} testId="panel-menu">
+      <SaveMenu now={() => Date.now()} />
+      <section class="card stack">
+        <h2 class="card__title">{text.intro.againTitle}</h2>
+        <p class="muted">{text.intro.againHelp}</p>
+        <button type="button" class="button" onClick={openIntro} data-testid="intro-again">
+          {text.intro.again}
+        </button>
+      </section>
+      <PlayLogSection />
+      <section class="card stack">
+        <h2 class="card__title">{text.lab.linkTitle}</h2>
+        <p class="muted">{text.lab.linkHelp}</p>
+        <button
+          type="button"
+          class="button"
+          onClick={() => open({ kind: 'panel', panel: 'lab' })}
+          data-testid="lab-link"
+        >
+          {text.lab.linkButton}
+        </button>
+      </section>
+      <p class="build-info" data-testid="build-info" aria-label={text.buildInfoLabel}>
+        {formatBuildInfo(buildInfo)}
+      </p>
+    </Frame>
+  );
+}

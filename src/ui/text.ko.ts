@@ -1,5 +1,6 @@
 // UI 공용 문구. 콘텐츠(물건·지역·등급 등) 이름은 src/data/*.json에 둔다.
 import type { RejectReason } from '../core/events';
+import { villageText } from './villageText';
 
 /** 액션이 거부된 이유 → 화면 문구 */
 const reject: Record<RejectReason, string> = {
@@ -57,6 +58,7 @@ const reject: Record<RejectReason, string> = {
 };
 
 export const text = {
+  village: villageText,
   gameTitle: '물빛나루 장돌뱅이',
   gameSubtitle: '노가다로 벌고, 굴려서 불리고, 장터의 어른이 되자',
   currency: '냥',
@@ -125,7 +127,7 @@ export const text = {
 
   boot: {
     storageWarning:
-      '이 브라우저에서는 진행 상황이 저장되지 않습니다(시크릿 모드 등). 더보기에서 저장 코드를 내보내 두세요.',
+      '이 브라우저에서는 진행 상황이 저장되지 않습니다(시크릿 모드 등). 설정에서 저장 코드를 내보내 두세요.',
     corruptTitle: '저장을 읽지 못했어요',
     corruptBody:
       '저장된 진행 상황이 손상됐습니다. 백업에서 이어 하거나 새 게임을 시작할 수 있습니다. 손상된 저장은 백업으로 옮겨 둡니다.',
@@ -212,7 +214,7 @@ export const text = {
       touch: '폰',
       tip: '알아 두면 좋아요',
       more: '자세한 설명',
-      again: "이 안내는 노가다 카드의 '하는 법'으로 다시 볼 수 있습니다.",
+      again: "이 안내는 시작 단추 옆의 '?'로 다시 볼 수 있습니다.",
       start: '알겠어요, 시작',
       close: '닫기',
     },
@@ -235,12 +237,12 @@ export const text = {
     resultScore: '공정 점수',
     workshopTitle: '공방',
     workshopHelp:
-      '설비(마을 도구점의 건조대·부엌·대장간·목공방)가 있으면 재료를 가공해 상하지 않거나 더 비싼 물건을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
+      '설비(도구점의 건조대·부엌·대장간·목공방)가 있으면 재료를 가공해 상하지 않거나 더 비싼 물건을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
     recipe: '레시피',
     recipeNeeds: (inputs: string) => `재료 ${inputs}`,
     recipeMakes: (output: string, batches: number) =>
       batches > 0 ? `→ ${output} (이번 판 ${batches}묶음)` : `→ ${output}`,
-    noFacility: (name: string) => `${name} 설비가 없습니다 (마을 도구점에서 삽니다)`,
+    noFacility: (name: string) => `${name} 설비가 없습니다 (도구점에서 삽니다)`,
     noInputs: '재료가 모자랍니다',
     farmcareDone: (score: number) =>
       `밭을 돌봤습니다. 오늘 돌봄 ${score}점이 자라는 작물에 남았습니다.`,
@@ -323,14 +325,14 @@ export const text = {
   },
 
   report: {
-    newsHint: (n: number) => `장터 소식 ${n}건 — 장터에서 확인하기`,
+    newsHint: (n: number) => `장터 소식 ${n}건이 있습니다. 장터의 '소식'에서 들어 보세요.`,
     title: (day: number) => `${day}일차 정산`,
     earned: '번 돈',
     spent: '쓴 돈',
     interest: '예금 이자',
     loanInterest: '대출 이자(빚에 붙음)',
     loanOverdue: (name: string) =>
-      `대출 기한을 넘겨 신용이 '${name}'(으)로 내려갔습니다. 기한이 미뤄졌으니 마을 은행에서 갚으세요.`,
+      `대출 기한을 넘겨 신용이 '${name}'(으)로 내려갔습니다. 기한이 미뤄졌으니 은행에서 갚으세요.`,
     questFailed: (client: string, item: string, qty: number) =>
       `${client}의 ${item} ${qty}개 의뢰를 기한 안에 못 해 평판이 내려갔습니다.`,
     termMatured: (name: string, money: string, interest: string) =>
@@ -341,10 +343,10 @@ export const text = {
     withered: '거두지 않아 밭에서 시든 작물',
     witheredItem: (name: string, plots: number) => `${name} ${plots}칸`,
     shopLine: (sold: number, revenue: string, upkeep: string) =>
-      `🏪 가게: ${sold}개 팔아 ${revenue} · 임대료·일당 ${upkeep} (자세한 것은 마을 → 가게)`,
+      `🏪 가게: ${sold}개 팔아 ${revenue} · 임대료·일당 ${upkeep}`,
     shopClosed: (rent: string) => `🏪 가게: 점원이 없어 팔지 않았습니다 · 임대료 ${rent}`,
     workersLine: (made: string, wage: string) =>
-      `👷 일꾼: ${made || '만든 것 없음'} · 일당 ${wage} (자세한 것은 마을 → 일꾼)`,
+      `👷 일꾼: ${made || '만든 것 없음'} · 일당 ${wage}`,
     workersStopped: {
       storage: (site: string) => `${site}: 창고가 가득 차 일을 멈췄습니다.`,
       input: (site: string) => `${site}: 재료가 모자라 덜 만들었습니다.`,
@@ -373,7 +375,8 @@ export const text = {
         title: '물빛나루에 오신 것을 환영합니다',
         body: [
           '빈손으로 나루터 마을에 온 장돌뱅이가 되어 봅니다.',
-          '노가다로 돈을 벌고, 장터에서 팔고, 돈을 굴려서 장터의 어른이 되는 게임입니다.',
+          '마을을 걸어 다니며 노가다로 돈을 벌고, 장터에서 팔고, 돈을 굴려서 장터의 어른이 됩니다.',
+          '가고 싶은 곳을 누르면 걸어가고, 건물을 누르면 들어갑니다. PC에서는 방향키와 Space도 됩니다.',
         ],
       },
       {
@@ -381,13 +384,13 @@ export const text = {
         body: [
           '하루에 쓸 수 있는 시간은 아침부터 저녁까지 정해져 있고, 노가다 한 판마다 시간이 듭니다.',
           '실제 시간과는 상관없습니다. 언제 꺼도 그대로 이어 할 수 있습니다.',
-          '시간을 다 쓰면 잠자기로 하루를 마치고 정산을 받습니다.',
+          '걷는 데는 시간이 들지 않습니다. 시간을 다 쓰면 집에 들어가 자고 하루를 마칩니다.',
         ],
       },
       {
         title: '잡고, 팔고',
         body: [
-          '일터에서 낚시나 광맥 캐기를 하고, 잡은 고기와 캔 광석은 장터에서 팝니다.',
+          '나루터에서 낚시를 하고 뒷산에서 광석을 캡니다. 얻은 것은 장터에서 팝니다.',
           '한꺼번에 많이 팔면 값이 떨어집니다. 나눠 팔거나 값이 오르는 장날을 노려 보세요.',
           '생선은 날마다 신선도가 떨어지고, 며칠 지나면 상합니다.',
         ],
@@ -395,9 +398,9 @@ export const text = {
       {
         title: '불리고, 오르고',
         body: [
-          '마을 은행에 돈을 맡기면 날마다 이자가 붙습니다.',
-          '순자산이 차면 마을에서 등급 심사를 받아 새 낚시 자리와 좋은 도구를 엽니다.',
-          '진행은 이 기기에 자동으로 저장됩니다. 다른 기기로 옮기려면 더보기에서 저장 코드를 내보내세요.',
+          '은행에 돈을 맡기면 날마다 이자가 붙습니다.',
+          '순자산이 차면 장터 조합에서 등급 심사를 받아 새 낚시 자리와 좋은 도구를 엽니다.',
+          '진행은 이 기기에 자동으로 저장됩니다. 다른 기기로 옮기려면 설정에서 저장 코드를 내보내세요.',
         ],
       },
     ],

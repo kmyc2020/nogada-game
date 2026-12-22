@@ -1,0 +1,290 @@
+/** 장소 창에서 쓰는 부품: 그림 칸·수량 고르기·탭·도움말. 글 목록 대신 그림을 누르게 한다 */
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useRef } from 'preact/hooks';
+import type { GameEvent } from '../../core/events';
+import type { GameState, Lot } from '../../core/state';
+import type { Condition, GameData, Place } from '../../data';
+import { text } from '../text.ko';
+
+const tv = text.village;
+
+/** 모든 장소 창이 받는 것 */
+export interface WindowProps {
+  state: GameState;
+  data: GameData;
+  place: Place;
+}
+
+// ── 주인이 하는 말 ──────────────────────────────────────────
+
+export interface Say {
+  message: string;
+  /** 기쁜 소식(승급) */
+  celebrate?: boolean;
+  lines?: string[];
+}
+export interface SayApi {
+  say(s: Say | string): void;
+  /** 거부된 액션이면 까닭을 말하고 true */
+  rejected(events: GameEvent[]): boolean;
+}
+export const SayContext = createContext<SayApi | null>(null);
+export function useSay(): SayApi {
+  const v = useContext(SayContext);
+  if (!v) throw new Error('SayContext가 없습니다');
+  return v;
+}
+
+// ── 그림 칸 ────────────────────────────────────────────────
+
+export interface TileProps {
+  emoji: string;
+  name: string;
+  /** 오른쪽 위 숫자(가진 수) */
+  count?: number | string;
+  /** 이름 아래 한 줄(값) */
+  sub?: ComponentChildren;
+  tone?: 'up' | 'down' | 'muted' | undefined;
+  badge?: string | undefined;
+  selected?: boolean;
+  /** 잠긴 까닭. 있으면 흐리게 보이고 눌러도 고를 수는 있다(까닭을 읽게) */
+  locked?: string | null | undefined;
+  disabled?: boolean;
+  testId?: string;
+  onPick(): void;
+}
+
+/** 누르는 그림 칸. 고른 상태는 aria-pressed로 알린다 */
+export function Tile(p: TileProps) {
+  return (
+    <button
+      type="button"
+      class={`tile${p.selected ? ' is-on' : ''}${p.locked ? ' is-locked' : ''}`}
+      aria-pressed={!!p.selected}
+      disabled={!!p.disabled}
+      onClick={p.onPick}
+      data-testid={p.testId}
+      {...(p.locked && { 'data-locked': p.locked })}
+    >
+      {p.badge && <span class="tile__badge">{p.badge}</span>}
+      {p.count !== undefined && <span class="tile__count">{p.count}</span>}
+      <span class="tile__emoji" aria-hidden="true">
+        {p.emoji}
+      </span>
+      <span class="tile__name">{p.name}</span>
+      {p.locked ? (
+        <span class="tile__sub">🔒 {p.locked}</span>
+      ) : (
+        p.sub !== undefined && <span class={`tile__sub ${p.tone ?? ''}`}>{p.sub}</span>
+      )}
+    </button>
+  );
+}
+
+export function Tiles(p: { children: ComponentChildren; testId?: string; label?: string }) {
+  return (
+    <div class="tiles" role="group" data-testid={p.testId} aria-label={p.label}>
+      {p.children}
+    </div>
+  );
+}
+
+/** 고른 물건의 자세한 칸: 큰 그림과 단추 */
+export function Detail(p: {
+  emoji: string;
+  title: ComponentChildren;
+  testId?: string;
+  /** 처음부터 떠 있는 칸이면 열릴 때 그리로 옮기지 않는다 */
+  still?: boolean;
+  children: ComponentChildren;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  // 물건을 고르면 자세한 칸과 단추가 화면에 들어오게 한다
+  useEffect(() => {
+    if (!(first.current && p.still)) ref.current?.scrollIntoView({ block: 'nearest' });
+    first.current = false;
+  }, [p.title]);
+  return (
+    <div class="detail" data-testid={p.testId} ref={ref}>
+      <div class="detail__head">
+        <span class="detail__emoji" aria-hidden="true">
+          {p.emoji}
+        </span>
+        <h3 class="detail__title">{p.title}</h3>
+      </div>
+      <div class="detail__body">{p.children}</div>
+    </div>
+  );
+}
+
+// ── 수량 ───────────────────────────────────────────────────
+
+/** 막대를 끌거나 +−로 고르는 수량. 숫자를 바로 쳐 넣을 수도 있다 */
+export function Amount(p: {
+  value: number;
+  min?: number;
+  max: number;
+  onChange(n: number): void;
+  label: string;
+  testId: string;
+  /** '전부' 단추 글 */
+  allLabel?: string;
+  allTestId?: string;
+  /** 큰돈이면 막대 걸음을 크게 */
+  wide?: boolean;
+}) {
+  const min = p.min ?? 1;
+  const step = p.wide ? Math.max(1, Math.round((p.max - min) / 50)) : 1;
+  const set = (n: number) => p.onChange(Math.floor(n) || 0);
+  return (
+    <div class="amount">
+      <input
+        class="amount__range"
+        type="range"
+        min={min}
+        max={Math.max(min, p.max)}
+        step={p.wide ? 'any' : 1}
+        value={Math.min(p.value, p.max)}
+        aria-label={p.label}
+        disabled={p.max <= min}
+        onInput={(e) => set(Number(e.currentTarget.value))}
+      />
+      <div class="stepper">
+        <button
+          type="button"
+          class="button button--round"
+          aria-label={text.market.less}
+          disabled={p.value <= min}
+          onClick={() => set(Math.max(min, p.value - step))}
+        >
+          −
+        </button>
+        <input
+          class={`stepper__input${p.wide ? ' stepper__input--wide' : ''}`}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={p.max}
+          value={p.value}
+          aria-label={p.label}
+          onInput={(e) => set(Number(e.currentTarget.value))}
+          data-testid={p.testId}
+        />
+        <button
+          type="button"
+          class="button button--round"
+          aria-label={text.market.more}
+          disabled={p.value >= p.max}
+          onClick={() => set(Math.min(p.max, p.value + step))}
+        >
+          +
+        </button>
+        {p.allLabel && (
+          <button type="button" class="button" onClick={() => set(p.max)} data-testid={p.allTestId}>
+            {p.allLabel}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── 탭·도움말·막대 ─────────────────────────────────────────
+
+export function Tabs<const K extends string>(p: {
+  tabs: readonly { id: K; emoji: string; label: string; badge?: number }[];
+  value: NoInfer<K>;
+  onChange(id: NoInfer<K>): void;
+}) {
+  return (
+    <div class="tabs" role="tablist">
+      {p.tabs.map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          role="tab"
+          class="tabs__tab"
+          aria-selected={x.id === p.value}
+          onClick={() => p.onChange(x.id)}
+          data-testid={`tab-${x.id}`}
+        >
+          <span aria-hidden="true">{x.emoji}</span> {x.label}
+          {!!x.badge && <span class="tabs__badge">{x.badge}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 긴 설명은 여기에 접어 둔다 */
+export function Help({ children, testId }: { children: ComponentChildren; testId?: string }) {
+  return (
+    <details class="help" data-testid={testId}>
+      <summary aria-label={tv.help}>?</summary>
+      <div class="help__body stack">{children}</div>
+    </details>
+  );
+}
+
+export function Meter(p: { value: number; max: number; label: string; tone?: 'good' | 'warn' }) {
+  const k = p.max > 0 ? Math.max(0, Math.min(1, p.value / p.max)) : 0;
+  return (
+    <div
+      class={`meter${p.tone ? ` meter--${p.tone}` : ''}`}
+      role="img"
+      aria-label={`${p.label} ${Math.round(k * 100)}%`}
+    >
+      <span style={{ width: `${k * 100}%` }} />
+    </div>
+  );
+}
+
+export function Chip(p: { children: ComponentChildren; testId?: string; tone?: 'good' | 'warn' }) {
+  return (
+    <span class={`chip${p.tone ? ` chip--${p.tone}` : ''}`} data-testid={p.testId}>
+      {p.children}
+    </span>
+  );
+}
+
+// ── 물건 이름 ──────────────────────────────────────────────
+
+export const lotKeyOf = (l: { itemId: string; age: number; quality: number }) =>
+  `${l.itemId}|${l.age}|${l.quality}`;
+
+/** 품질이 있으면 이름 앞에 별을 붙인다 */
+export function lotName(data: GameData, lot: Pick<Lot, 'itemId' | 'quality'>): string {
+  const item = data.itemById[lot.itemId];
+  const q = lot.quality > 0 ? ` (${data.market.quality[lot.quality]?.name ?? ''})` : '';
+  return `${item?.name ?? lot.itemId}${q}`;
+}
+export const itemEmoji = (data: GameData, itemId: string) => data.itemById[itemId]?.emoji ?? '📦';
+
+/** 같은 물건끼리, 먼저 상하는 것부터 늘어놓는다 */
+export function sortLots(data: GameData, lots: readonly Lot[]): Lot[] {
+  const order = new Map(data.items.map((x, i) => [x.id, i]));
+  return [...lots].sort(
+    (a, b) =>
+      (order.get(a.itemId) ?? 0) - (order.get(b.itemId) ?? 0) ||
+      b.age - a.age ||
+      a.quality - b.quality,
+  );
+}
+
+/** 열리는 조건을 읽을 수 있는 말로(등급·능력치). 모르는 조건은 '잠김' */
+export function conditionText(d: GameData, unlock: Condition): string {
+  const parts: string[] = [];
+  const walk = (c: Condition) => {
+    if ('all' in c) c.all.forEach(walk);
+    else if ('grade' in c) {
+      const grade = d.gradeById[c.grade];
+      if (grade) parts.push(text.work.zoneLocked(grade.name));
+    } else if ('stat' in c) {
+      const stat = d.statById[c.stat];
+      if (stat) parts.push(text.work.statLocked(stat.name, c.min, stat.unit ?? ''));
+    }
+  };
+  walk(unlock);
+  return parts.length > 0 ? parts.join(text.work.lockJoin) : text.work.locked;
+}

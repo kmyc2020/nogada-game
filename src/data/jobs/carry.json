@@ -26,6 +26,7 @@
   "errands": [
     {
       "id": "errand.fish_crates",
+      "emoji": "🐟",
       "name": "생선 상자 (나루터 → 장터)",
       "region": "region.mulbitnaru",
       "unlock": {
@@ -39,6 +40,7 @@
     },
     {
       "id": "errand.rice_sacks",
+      "emoji": "🍚",
       "name": "쌀가마 (장터 → 객줏집)",
       "region": "region.mulbitnaru",
       "unlock": {
@@ -53,6 +55,7 @@
     },
     {
       "id": "errand.firewood",
+      "emoji": "🪵",
       "name": "장작 짐 (뒷산 → 대장간)",
       "region": "region.mulbitnaru",
       "unlock": {
@@ -67,6 +70,7 @@
     },
     {
       "id": "errand.merchant_cargo",
+      "emoji": "📦",
       "name": "객주 짐 (나루터 → 객주)",
       "region": "region.mulbitnaru",
       "unlock": {
@@ -88,6 +92,7 @@
     },
     {
       "id": "errand.timber",
+      "emoji": "🌲",
       "name": "통나무 짐 (산판 → 솔재 장터)",
       "region": "region.soljae",
       "unlock": {

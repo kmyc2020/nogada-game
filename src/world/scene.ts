@@ -21,7 +21,15 @@ import {
   type Rect,
 } from './art';
 import type { WorldView } from './view';
-import { buildWalkMap, findPath, placeAt, placeNear, slide, type Point, type WalkMap } from './walk';
+import {
+  buildWalkMap,
+  findPath,
+  placeAt,
+  placeNear,
+  slide,
+  type Point,
+  type WalkMap,
+} from './walk';
 
 export interface WorldOptions {
   data: GameData;
@@ -180,8 +188,14 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   // ── 입력 ─────────────────────────────────────────────────
   const held = new Set<string>();
-  let finger: { id: number; x: number; y: number; at: number; startX: number; startY: number } | null =
-    null;
+  let finger: {
+    id: number;
+    x: number;
+    y: number;
+    at: number;
+    startX: number;
+    startY: number;
+  } | null = null;
   let steering = false;
 
   const toWorld = (cx: number, cy: number): Point => {
@@ -394,7 +408,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const top = opts.insets.top / scale;
     const bottom = opts.insets.bottom / scale;
     const fit = (v: number, view: number, size: number, a: number, b: number) =>
-      size + a + b <= view ? (size + a + b - view) / 2 - a : Math.max(-a, Math.min(size + b - view, v));
+      size + a + b <= view
+        ? (size + a + b - view) / 2 - a
+        : Math.max(-a, Math.min(size + b - view, v));
     const tx = fit(me.x - vw / 2, vw, def.width, 0, 0);
     const ty = fit(me.y - (vh + top - bottom) / 2, vh, def.height, top + 34, bottom);
     if (!cam.ready) {
@@ -431,7 +447,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const items: { y: number; draw(): void }[] = [];
     for (const p of def.props) {
       if (!overlaps({ x: p.x - 40, y: p.y - 60, w: 80, h: 80 }, rect)) continue;
-      items.push({ y: p.kind === 'flower' ? -1e6 + p.y : p.y, draw: () => drawProp(g, p, season, now, wind) });
+      items.push({
+        y: p.kind === 'flower' ? -1e6 + p.y : p.y,
+        draw: () => drawProp(g, p, season, now, wind),
+      });
     }
     for (const p of def.places) {
       if (!overlaps({ x: p.art.x - 50, y: p.art.y - 60, w: p.art.w + 100, h: p.art.h + 90 }, rect))
@@ -460,7 +479,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
           x: p.keeper.pos[0],
           y: p.keeper.pos[1],
           look: p.keeper.look,
-          lookX: Math.abs(me.x - p.keeper.pos[0]) < 120 ? Math.sign(me.x - p.keeper.pos[0]) * 0.8 : 0,
+          lookX:
+            Math.abs(me.x - p.keeper.pos[0]) < 120 ? Math.sign(me.x - p.keeper.pos[0]) * 0.8 : 0,
           step: 0,
         });
       if (mine && view.shop!.clerk)
@@ -479,14 +499,21 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         const [x, y] = spots[i]!;
         const beat = Math.sin(now / 260 + i * 1.7);
         const afloat = siteId === 'worksite.fishery';
-        addPerson(items, {
-          x,
-          y: y + (afloat ? Math.sin(now / 800 + i) * 2 : 0),
-          look: { shirt: CREW_SHIRTS[i % CREW_SHIRTS.length]!, hat: i % 3 === 1 ? 'scarf' : 'straw' },
-          lookX: beat > 0 ? 0.7 : -0.7,
-          step: afloat ? 0 : beat * 0.4,
-          ...(site && { tool: site.emoji }),
-        }, afloat);
+        addPerson(
+          items,
+          {
+            x,
+            y: y + (afloat ? Math.sin(now / 800 + i) * 2 : 0),
+            look: {
+              shirt: CREW_SHIRTS[i % CREW_SHIRTS.length]!,
+              hat: i % 3 === 1 ? 'scarf' : 'straw',
+            },
+            lookX: beat > 0 ? 0.7 : -0.7,
+            step: afloat ? 0 : beat * 0.4,
+            ...(site && { tool: site.emoji }),
+          },
+          afloat,
+        );
       }
     }
     for (const w of people())
@@ -520,6 +547,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         mark: st?.mark ?? null,
         near: near === p.id,
         now,
+        hero: me,
       });
     }
     if (talk && talk.until > now) drawBubble(g, talk.text, talk.walker.x, talk.walker.y - 28, rect);
@@ -624,7 +652,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     } else if (view.seasonId === 'season.winter') {
       g.fillStyle = 'rgba(255,255,255,0.9)';
       for (let i = 0; i < 34; i++) {
-        const y = ((noise(i, 5) * 900 + (now / 1000) * (26 + noise(i, 8) * 22)) % (rect.h + 20)) - 10;
+        const y =
+          ((noise(i, 5) * 900 + (now / 1000) * (26 + noise(i, 8) * 22)) % (rect.h + 20)) - 10;
         const x = (noise(5, i) * rect.w + Math.sin(now / 1100 + i) * 16 + rect.w) % rect.w;
         g.beginPath();
         g.arc(rect.x + x, rect.y + y, 1.2 + noise(i, 2) * 1.4, 0, 7);

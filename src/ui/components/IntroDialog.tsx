@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { hrefOf } from '../router';
+import { open } from '../router';
 import { text } from '../text.ko';
 import { Dialog } from './Dialog';
 
@@ -59,9 +59,17 @@ export function IntroDialog({ onClose }: { onClose(): void }) {
         )}
       </div>
       {last && (
-        <a class="intro__load" href={hrefOf('more')} onClick={onClose} data-testid="intro-load">
+        <button
+          type="button"
+          class="button button--quiet"
+          onClick={() => {
+            onClose();
+            open({ kind: 'panel', panel: 'menu' });
+          }}
+          data-testid="intro-load"
+        >
           {t.haveSave}
-        </a>
+        </button>
       )}
     </Dialog>
   );

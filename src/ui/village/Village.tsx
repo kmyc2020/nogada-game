@@ -1,0 +1,150 @@
+/** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { DayReport } from '../../core/state';
+import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
+import { createWorld, type WorldHandle } from '../../world/scene';
+import { worldView } from '../../world/view';
+import { DayReportDialog } from '../components/DayReportDialog';
+import { DebugPanel, isDebugMode } from '../components/DebugPanel';
+import { IntroDialog } from '../components/IntroDialog';
+import { formatMoney } from '../format';
+import { close, open, useRoute } from '../router';
+import { setActiveWorld } from '../testHooks';
+import { text } from '../text.ko';
+import { UiContext, type UiOverlays } from '../uiContext';
+import { BottomBar, StatusBar } from './Hud';
+import { JobsProvider, useJobs } from './jobs';
+import { PanelWindow } from './panels';
+import { PlaceWindow } from './PlaceWindow';
+
+const INSETS = { top: 84, bottom: 172 };
+const TOAST_MS = 4500;
+
+export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun: boolean }) {
+  const [report, setReport] = useState<DayReport | null>(null);
+  const [intro, setIntro] = useState(firstRun);
+  const [debug] = useState(isDebugMode);
+  const overlays = useMemo<UiOverlays>(
+    () => ({ openReport: setReport, openIntro: () => setIntro(true) }),
+    [],
+  );
+  return (
+    <UiContext.Provider value={overlays}>
+      <JobsProvider>
+        <Stage storageOk={storageOk} covered={!!report || intro} />
+      </JobsProvider>
+      {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
+      {intro && <IntroDialog onClose={() => setIntro(false)} />}
+      {debug && <DebugPanel />}
+    </UiContext.Provider>
+  );
+}
+
+function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean }) {
+  const { game, data } = useGameContext();
+  const jobs = useJobs();
+  const route = useRoute();
+  const view = useGame(worldView, jsonEqual);
+  const host = useRef<HTMLDivElement>(null);
+  const world = useRef<WorldHandle | null>(null);
+  const [near, setNear] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const map = data.mapByRegion[view.regionId]!;
+  const place =
+    route.kind === 'at' ? (map.places.find((p) => p.id === route.placeId) ?? null) : null;
+  const enter = (placeId: string) => open({ kind: 'at', placeId });
+
+  useEffect(() => {
+    const w = createWorld(host.current!, {
+      data,
+      view,
+      insets: INSETS,
+      onEnter: enter,
+      onNear: setNear,
+    });
+    world.current = w;
+    setActiveWorld(w);
+    return () => {
+      setActiveWorld(null);
+      w.destroy();
+    };
+  }, []);
+  useEffect(() => world.current?.setView(view), [view]);
+
+  // 다른 마을의 장소이거나 없는 장소면 마을로 돌아온다. 지도로 바로 열었으면 그 앞으로 옮긴다
+  useEffect(() => {
+    if (route.kind !== 'at') return;
+    if (!place) close();
+    else if (world.current && world.current.position().near !== place.id)
+      world.current.warp(place.id);
+  }, [route.kind === 'at' ? route.placeId : null, view.regionId]);
+
+  const paused = covered || jobs.busy || route.kind !== 'world';
+  useEffect(() => world.current?.setPaused(paused), [paused]);
+
+  // 다른 마을에 닿으면 알린다
+  useEffect(
+    () =>
+      game.subscribe((_, events) => {
+        const e = events.find((x) => x.type === 'travel/arrived');
+        if (e?.type === 'travel/arrived')
+          setToast(
+            text.trade.arrived(
+              data.regionById[e.to]?.name ?? e.to,
+              e.hours,
+              formatMoney(e.fare),
+              e.units,
+            ),
+          );
+      }),
+    [game],
+  );
+  const notice = route.kind === 'world' ? jobs.notice : null;
+  useEffect(() => {
+    if (!notice) return;
+    setToast(notice);
+    jobs.clearNotice();
+  }, [notice]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  return (
+    <div class="village">
+      <main
+        class="world"
+        ref={host}
+        aria-label={text.village.label}
+        data-testid="world"
+        data-region={view.regionId}
+      />
+      <StatusBar />
+      {!storageOk && (
+        <p class="notice notice--warn village__warning" role="alert">
+          {text.boot.storageWarning}
+        </p>
+      )}
+      {toast && (
+        <p class="toast" role="status" data-testid="toast">
+          {toast}
+        </p>
+      )}
+      <BottomBar
+        near={map.places.find((p) => p.id === near) ?? null}
+        onEnter={enter}
+        onGo={(id) => world.current?.walkTo(id)}
+      />
+      {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
+      {place && <PlaceWindow key={place.id} place={place} />}
+      {route.kind === 'panel' && (
+        <PanelWindow
+          key={route.panel}
+          panel={route.panel}
+          position={() => world.current?.position() ?? null}
+        />
+      )}
+    </div>
+  );
+}

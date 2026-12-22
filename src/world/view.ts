@@ -1,16 +1,12 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
 import { isMarketDay, seasonOf } from '../core/calendar';
-import { isBankUnlocked } from '../core/bank';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked } from '../core/progression';
-import { isQuestBoardUnlocked } from '../core/quests';
-import { isShopUnlocked } from '../core/shop';
 import type { GameState } from '../core/state';
 import { todos, type Todo } from '../core/todo';
-import { crewAt, isWorkersUnlocked } from '../core/workers';
-import { isWorkshopUnlocked } from '../core/workshop';
+import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
-import type { GameData, Place } from '../data';
+import type { Condition, GameData, Place } from '../data';
 import type { PlotLook } from './art';
 
 export interface PlaceState {
@@ -48,39 +44,40 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'first-job': '❗',
 };
 
-/** 다른 지역으로 가는 길이 열렸는지 */
-export function isTravelOpen(state: GameState, data: GameData): boolean {
-  return data.regions.some(
-    (r) => r.id !== data.game.start.regionId && !r.deprecated && isUnlocked(state, data, r.unlock),
-  );
-}
-
-export function isPlaceLocked(state: GameState, data: GameData, place: Place): boolean {
+/** 그 장소를 쓰기 위한 조건(없으면 처음부터 열려 있음) */
+export function placeUnlock(data: GameData, place: Place): Condition | null {
   const { type, site } = place.window;
   switch (type) {
     case 'fishing':
-      return !isUnlocked(state, data, data.zoneById[site!]!.unlock);
+      return data.zoneById[site!]!.unlock;
     case 'mining':
-      return !isUnlocked(state, data, data.layerById[site!]!.unlock);
+      return data.layerById[site!]!.unlock;
     case 'stall':
-      return !isUnlocked(state, data, data.stallById[site!]!.unlock);
+      return data.stallById[site!]!.unlock;
     case 'workshop':
-      return !isWorkshopUnlocked(state, data);
+      return data.jobs.workshop.unlock;
     case 'farm':
-      return !isFarmUnlocked(state, data);
+      return data.farm.unlock;
     case 'shop':
-      return !isShopUnlocked(state, data);
+      return data.shop.unlock;
     case 'workers':
-      return !isWorkersUnlocked(state, data);
+      return data.workers.unlock;
     case 'board':
-      return !isQuestBoardUnlocked(state, data);
+      return data.quests.unlock;
     case 'bank':
-      return !isBankUnlocked(state, data);
+      return data.bank.deposit.unlock;
     case 'travel':
-      return !isTravelOpen(state, data);
+      return (
+        data.regions.find((r) => r.id !== data.game.start.regionId && !r.deprecated)?.unlock ?? null
+      );
     default:
-      return false;
+      return null;
   }
+}
+
+export function isPlaceLocked(state: GameState, data: GameData, place: Place): boolean {
+  const unlock = placeUnlock(data, place);
+  return unlock !== null && !isUnlocked(state, data, unlock);
 }
 
 export function worldView(state: GameState, data: GameData): WorldView {

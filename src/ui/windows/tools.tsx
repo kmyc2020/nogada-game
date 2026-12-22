@@ -1,0 +1,255 @@
+/** 도구점: 진열대에서 도구를 골라 산다. 소모품은 옆 탭 */
+import { useState } from 'preact/hooks';
+import { isUnlocked } from '../../core/progression';
+import { itemCount } from '../../core/selectors';
+import type { GameState } from '../../core/state';
+import type { Effect, GameData, ToolDef } from '../../data';
+import { useGameContext } from '../../store/useGame';
+import { formatKoreanNumber, formatMoney } from '../format';
+import { text } from '../text.ko';
+import {
+  Amount,
+  Chip,
+  conditionText,
+  Detail,
+  Help,
+  Tabs,
+  Tile,
+  Tiles,
+  useSay,
+  type WindowProps,
+} from '../village/kit';
+
+const t = text.town;
+const tt = text.village.tools;
+
+/** 도구 칸·소모품을 쓰는 노가다: 데이터의 노가다 이름(없으면 모든 노가다) */
+function usedFor(jobId: string | undefined, data: GameData): string {
+  const job = jobId ? data.jobById[jobId] : undefined;
+  return job ? t.usedFor(`${job.emoji} ${job.name}`) : t.usedForAll;
+}
+
+const effectText = (e: Effect, data: GameData) => {
+  const name = data.statById[e.stat]?.name ?? e.stat;
+  return 'add' in e ? `${name} ${e.add >= 0 ? '+' : ''}${e.add}` : `${name} ×${e.mul}`;
+};
+
+/** 진열대에 놓일 도구(더 안 파는 것은 가진 사람에게만) */
+const shelf = (state: GameState, data: GameData, slotId: string) =>
+  data.tools
+    .filter((x) => x.slot === slotId && (!x.deprecated || state.tools.owned.includes(x.id)))
+    .sort((a, b) => a.tier - b.tier);
+
+export function ToolsWindow({ state, data }: WindowProps) {
+  const [tab, setTab] = useState<'tools' | 'supplies'>('tools');
+  return (
+    <>
+      <Tabs
+        tabs={[
+          { id: 'tools', emoji: '🔨', label: tt.tabs.tools },
+          { id: 'supplies', emoji: '🧨', label: tt.tabs.supplies },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'tools' ? (
+        <Shelves state={state} data={data} />
+      ) : (
+        <Supplies state={state} data={data} />
+      )}
+    </>
+  );
+}
+
+function Shelves({ state, data }: { state: GameState; data: GameData }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const tool = picked ? data.toolById[picked] : undefined;
+  return (
+    <section class="stack" data-testid="tool-shop">
+      {data.slots.map((slot) => {
+        const tools = shelf(state, data, slot.id);
+        if (tools.length === 0) return null;
+        return (
+          <div key={slot.id} class="shelf" data-testid={`tool-slot-${slot.id}`}>
+            <h3 class="shelf__title">
+              {slot.name} <span class="muted">{usedFor(slot.job, data)}</span>
+            </h3>
+            <Tiles label={slot.name}>
+              {tools.map((x) => {
+                const owned = state.tools.owned.includes(x.id);
+                const equipped = state.tools.equipped[x.slot] === x.id;
+                const open = isUnlocked(state, data, x.unlock);
+                return (
+                  <Tile
+                    key={x.id}
+                    emoji={x.emoji}
+                    name={x.name}
+                    sub={owned ? t.owned : formatKoreanNumber(x.price)}
+                    tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
+                    badge={equipped ? t.equipped : undefined}
+                    locked={!owned && !open ? conditionText(data, x.unlock) : null}
+                    selected={picked === x.id}
+                    onPick={() => setPicked(x.id)}
+                    testId={`tool-${x.id}`}
+                  />
+                );
+              })}
+            </Tiles>
+            {tool?.slot === slot.id && (
+              <ToolPanel tool={tool} state={state} data={data} slotDesc={slot.desc} />
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function ToolPanel({
+  tool,
+  state,
+  data,
+  slotDesc,
+}: {
+  tool: ToolDef;
+  state: GameState;
+  data: GameData;
+  slotDesc: string;
+}) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const owned = state.tools.owned.includes(tool.id);
+  const equipped = state.tools.equipped[tool.slot] === tool.id;
+  const unlocked = isUnlocked(state, data, tool.unlock);
+  const short = tool.price - state.player.money;
+  const busy = !!state.jobs.active;
+  const buy = () => {
+    if (!rejected(game.dispatch({ type: 'tool/buy', toolId: tool.id, equip: true })))
+      say(t.bought(tool.name));
+  };
+  const equip = () => {
+    if (!rejected(game.dispatch({ type: 'tool/equip', toolId: tool.id })))
+      say(t.equippedNotice(tool.name));
+  };
+  return (
+    <Detail emoji={tool.emoji} title={tool.name} testId="tool-panel">
+      <p data-testid="tool-desc">{tool.desc}</p>
+      <div class="chips" data-testid="tool-effects">
+        {tool.effects.map((e) => (
+          <Chip key={e.stat} tone="good">
+            {effectText(e, data)}
+          </Chip>
+        ))}
+      </div>
+      {equipped ? (
+        <p class="center accent" data-testid="tool-equipped">
+          ✅ {t.equipped}
+        </p>
+      ) : owned ? (
+        <button
+          type="button"
+          class="button button--primary button--go"
+          disabled={busy}
+          onClick={equip}
+          data-testid="tool-equip"
+        >
+          {t.equip}
+        </button>
+      ) : !unlocked ? (
+        <p class="notice" data-testid="tool-locked">
+          🔒 {conditionText(data, tool.unlock)}
+        </p>
+      ) : (
+        <button
+          type="button"
+          class="button button--primary button--go"
+          disabled={short > 0 || busy}
+          onClick={buy}
+          data-testid="tool-buy"
+        >
+          {short > 0 ? `${t.noMoney} (−${formatMoney(short)})` : t.buy(formatMoney(tool.price))}
+        </button>
+      )}
+      <Help>
+        <p data-testid="slot-desc">{slotDesc}</p>
+        <p>{t.shopHelp}</p>
+      </Help>
+    </Detail>
+  );
+}
+
+/** 소모품(화약·미끼 등) */
+function Supplies({ state, data }: { state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const supplies = data.supplies.filter((s) => !s.deprecated);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [qty, setQty] = useState(1);
+  const sp = supplies.find((s) => s.item === picked);
+  const item = sp && data.itemById[sp.item];
+  const max = sp ? Math.max(1, Math.min(99, Math.floor(state.player.money / sp.price))) : 1;
+  const n = Math.min(max, Math.max(1, qty));
+  const buy = () => {
+    if (!sp || !item) return;
+    if (!rejected(game.dispatch({ type: 'supply/buy', itemId: sp.item, qty: n })))
+      say(t.boughtSupply(item.name, n));
+  };
+  return (
+    <section class="stack" data-testid="supply-shop">
+      <Tiles label={t.suppliesTitle}>
+        {supplies.map((s) => {
+          const it = data.itemById[s.item]!;
+          const have = itemCount(state, s.item);
+          return (
+            <Tile
+              key={s.item}
+              emoji={it.emoji}
+              name={it.name}
+              {...(have > 0 && { count: have })}
+              sub={formatKoreanNumber(s.price)}
+              tone="muted"
+              locked={isUnlocked(state, data, s.unlock) ? null : conditionText(data, s.unlock)}
+              selected={picked === s.item}
+              onPick={() => {
+                setPicked(s.item);
+                setQty(1);
+              }}
+              testId={`supply-${s.item}`}
+            />
+          );
+        })}
+      </Tiles>
+      {sp && item && (
+        <Detail emoji={item.emoji} title={item.name} testId="supply-panel">
+          <p data-testid="supply-desc">{sp.desc}</p>
+          <p class="muted">
+            {usedFor(sp.job, data)} ·{' '}
+            <span data-testid="supply-have">{t.haveQty(itemCount(state, sp.item))}</span>
+          </p>
+          {isUnlocked(state, data, sp.unlock) ? (
+            <>
+              <Amount
+                value={n}
+                max={max}
+                onChange={setQty}
+                label={text.market.buyQtyLabel}
+                testId="supply-qty"
+              />
+              <button
+                type="button"
+                class="button button--primary button--go"
+                disabled={!!state.jobs.active || state.player.money < sp.price * n}
+                onClick={buy}
+                data-testid="supply-buy"
+              >
+                {t.buySupply(n, formatMoney(sp.price * n))}
+              </button>
+            </>
+          ) : (
+            <p class="notice">🔒 {conditionText(data, sp.unlock)}</p>
+          )}
+        </Detail>
+      )}
+    </section>
+  );
+}

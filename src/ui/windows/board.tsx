@@ -1,0 +1,165 @@
+/** 의뢰 게시판: 붙은 종이를 떼어 맡고, 물건을 모아 납품한다 */
+import { useState } from 'preact/hooks';
+import { referencePrice } from '../../core/market';
+import { deliverableQty, openOffers } from '../../core/quests';
+import { useGameContext } from '../../store/useGame';
+import { formatMoney } from '../format';
+import { text } from '../text.ko';
+import { Help, itemEmoji, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+
+const t = text.town;
+const tb = text.village.board;
+
+export function BoardWindow({ state, data }: WindowProps) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const q = data.quests;
+  const day = state.clock.day;
+  const offers = openOffers(state, data);
+  const active = state.quests.active;
+  const [tab, setTab] = useState<'offers' | 'active'>(
+    active.some((a) => deliverableQty(state, data, a.itemId) >= a.qty) ? 'active' : 'offers',
+  );
+  const [abandoning, setAbandoning] = useState<number | null>(null);
+  const full = active.length >= q.maxActive;
+  const client = (id: string) => data.questClientById[id];
+
+  const accept = (key: string, clientId: string, days: number) => {
+    if (rejected(game.dispatch({ type: 'quest/accept', key }))) return;
+    say(t.questAccepted(client(clientId)?.name ?? clientId, day + days - 1));
+  };
+  const deliver = (questId: number) => {
+    const events = game.dispatch({ type: 'quest/deliver', questId });
+    if (rejected(events)) return;
+    const e = events.find((x) => x.type === 'quest/delivered');
+    if (e?.type === 'quest/delivered') say(t.questDelivered(formatMoney(e.reward), e.reputation));
+  };
+  const abandon = (questId: number) => {
+    const events = game.dispatch({ type: 'quest/abandon', questId });
+    setAbandoning(null);
+    if (rejected(events)) return;
+    const e = events.find((x) => x.type === 'quest/abandoned');
+    if (e?.type === 'quest/abandoned') say(t.questAbandoned(e.reputation));
+  };
+
+  return (
+    <div class="stack" data-testid="quest-card">
+      <Tabs
+        tabs={[
+          { id: 'offers', emoji: '📌', label: tb.tabs.offers, badge: offers.length },
+          { id: 'active', emoji: '🎒', label: tb.tabs.active, badge: active.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'offers' &&
+        (offers.length === 0 ? (
+          <p class="empty">{t.questNoOffers}</p>
+        ) : (
+          <ul class="papers" data-testid="quest-offers">
+            {offers.map((o) => {
+              const market = o.qty * referencePrice(state, data, q.region, o.itemId);
+              const vs = market > 0 ? Math.round((o.reward / market - 1) * 100) : 0;
+              const c = client(o.clientId);
+              return (
+                <li key={o.key} class="paper" data-testid={`offer-${o.templateId}`}>
+                  <span class="paper__who">
+                    {c?.emoji} {c?.name}
+                  </span>
+                  <span class="paper__want">
+                    <span aria-hidden="true">{itemEmoji(data, o.itemId)}</span>{' '}
+                    {t.questOffer(data.itemById[o.itemId]?.name ?? o.itemId, o.qty)}
+                  </span>
+                  <strong class="paper__pay">
+                    💰 {formatMoney(o.reward)} <small class="up">{t.questVsMarket(vs)}</small>
+                  </strong>
+                  <span class="muted small">⏳ {tb.until(o.days, day + o.days - 1)}</span>
+                  <button
+                    type="button"
+                    class="button button--primary"
+                    disabled={full}
+                    onClick={() => accept(o.key, o.clientId, o.days)}
+                    data-testid="offer-accept"
+                  >
+                    {t.questAccept}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+      {tab === 'offers' && full && offers.length > 0 && <p class="muted">{t.questFull}</p>}
+      {tab === 'active' &&
+        (active.length === 0 ? (
+          <p class="empty">{t.questNone}</p>
+        ) : (
+          <ul class="papers" data-testid="quest-active">
+            {active.map((quest) => {
+              const have = deliverableQty(state, data, quest.itemId);
+              const left = Math.max(0, quest.dueDay - day);
+              const c = client(quest.clientId);
+              return (
+                <li key={quest.id} class="paper" data-testid={`quest-${quest.id}`}>
+                  <span class="paper__who">
+                    {c?.emoji} {c?.name}
+                  </span>
+                  <span class="paper__want">
+                    <span aria-hidden="true">{itemEmoji(data, quest.itemId)}</span>{' '}
+                    {t.questOffer(data.itemById[quest.itemId]?.name ?? quest.itemId, quest.qty)}
+                  </span>
+                  <Meter
+                    value={have}
+                    max={quest.qty}
+                    label={t.questHave(Math.min(have, quest.qty), quest.qty)}
+                    tone={have >= quest.qty ? 'good' : 'warn'}
+                  />
+                  <span class={left === 0 ? 'down small' : 'muted small'} data-testid="quest-due">
+                    {t.questHave(Math.min(have, quest.qty), quest.qty)} ·{' '}
+                    {t.questDue(quest.dueDay, left)}
+                  </span>
+                  {abandoning === quest.id ? (
+                    <div class="button-row">
+                      <button
+                        type="button"
+                        class="button button--danger"
+                        onClick={() => abandon(quest.id)}
+                        data-testid="quest-abandon-confirm"
+                      >
+                        {t.questAbandonConfirm}
+                      </button>
+                      <button type="button" class="button" onClick={() => setAbandoning(null)}>
+                        {t.questKeep}
+                      </button>
+                    </div>
+                  ) : (
+                    <div class="button-row">
+                      <button
+                        type="button"
+                        class="button button--primary"
+                        disabled={have < quest.qty}
+                        onClick={() => deliver(quest.id)}
+                        data-testid="quest-deliver"
+                      >
+                        🎁 {t.questDeliver(formatMoney(quest.reward))}
+                      </button>
+                      <button
+                        type="button"
+                        class="button"
+                        onClick={() => setAbandoning(quest.id)}
+                        data-testid="quest-abandon"
+                      >
+                        {t.questAbandon}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+      <Help>
+        <p>{t.questIntro}</p>
+      </Help>
+    </div>
+  );
+}
