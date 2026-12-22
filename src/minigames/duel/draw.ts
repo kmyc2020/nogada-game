@@ -1,11 +1,11 @@
 /** 전투·탐험이 함께 쓰는 그림: 글자·막대·땅·주인공과 무기 */
 import { ARENA, type DuelState } from '../../core/duel';
-import type { CombatConfig, CombatWeapon } from '../../data/schema';
+import type { CombatConfig, CombatWeapon, ExploreSite } from '../../data/schema';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import type { StageView } from '../engine/types';
 
 type Ctx = CanvasRenderingContext2D;
-export type Theme = 'wood' | 'mist';
+export type Theme = ExploreSite['theme'];
 
 export function textAt(
   g: Ctx,
@@ -44,9 +44,18 @@ export function emojiAt(g: Ctx, emoji: string, x: number, y: number, size: numbe
   g.fillText(emoji, x, y);
 }
 
-const LAND: Record<
+/** 땅 색. bush는 덤불의 어두운·밝은 색, path는 길목 */
+export const LAND: Record<
   Theme,
-  { out: string; ground: string; patch: string; grass: string; flower: string }
+  {
+    out: string;
+    ground: string;
+    patch: string;
+    grass: string;
+    flower: string;
+    path: string;
+    bush: [string, string];
+  }
 > = {
   wood: {
     out: '#6f9a58',
@@ -54,6 +63,8 @@ const LAND: Record<
     patch: 'rgba(130,175,90,0.4)',
     grass: 'rgba(80,120,60,0.4)',
     flower: '#fffdf2',
+    path: '#d9c08a',
+    bush: ['#4c7d39', '#639a4b'],
   },
   mist: {
     out: '#5d7379',
@@ -61,6 +72,17 @@ const LAND: Record<
     patch: 'rgba(110,145,150,0.4)',
     grass: 'rgba(60,90,90,0.4)',
     flower: '#d9d2f0',
+    path: '#c4c0a8',
+    bush: ['#4f7a68', '#68967f'],
+  },
+  cave: {
+    out: '#2f3a45',
+    ground: '#93a7b3',
+    patch: 'rgba(80,130,165,0.35)',
+    grass: 'rgba(60,85,105,0.4)',
+    flower: '#bfeaf0',
+    path: '#b9b3a2',
+    bush: ['#2f7f86', '#49a3a0'],
   },
 };
 
@@ -151,6 +173,35 @@ export function drawMist(g: Ctx, view: StageView, now: number, thick = 1): void 
     g.ellipse(x, y, 130, 30, 0, 0, Math.PI * 2);
     g.fill();
   }
+}
+
+/** 굴속: 가장자리가 어둡고 천장에서 물방울이 떨어진다 */
+export function drawCave(g: Ctx, view: StageView, now: number): void {
+  const cy = (ARENA.top + ARENA.bottom) / 2;
+  const dark = g.createRadialGradient(view.width / 2, cy, 120, view.width / 2, cy, 300);
+  dark.addColorStop(0, 'rgba(15,25,40,0)');
+  dark.addColorStop(1, 'rgba(15,25,40,0.5)');
+  g.fillStyle = dark;
+  g.fillRect(0, ARENA.top - 20, view.width, ARENA.bottom - ARENA.top + 30);
+  for (let i = 0; i < 4; i++) {
+    const k = ((now + i * 700) % 2800) / 2800;
+    const x = ARENA.left + 40 + ((i * 97) % (ARENA.right - ARENA.left - 80));
+    const floor = ARENA.top + 90 + ((i * 131) % 260);
+    if (k < 0.5) disc(g, x, floor - 80 + k * 160, 2.5, 'rgba(190,230,250,0.9)');
+    else {
+      g.strokeStyle = `rgba(200,235,250,${1 - k})`;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.ellipse(x, floor, (k - 0.5) * 44, (k - 0.5) * 20, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+}
+
+/** 탐험지마다의 공기: 안개, 굴속 어둠 */
+export function drawAir(g: Ctx, view: StageView, theme: Theme | undefined, now: number): void {
+  if (theme === 'mist') drawMist(g, view, now);
+  if (theme === 'cave') drawCave(g, view, now);
 }
 
 export function bar(g: Ctx, y: number, title: string, v: number, max: number, color: string): void {

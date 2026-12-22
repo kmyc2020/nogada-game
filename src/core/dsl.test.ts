@@ -7,6 +7,7 @@ const ctx: ConditionContext = {
   currentGradeOrder: () => 2,
   netWorth: () => 5000,
   money: () => 300,
+  beaten: (id) => id === 'trail.done',
   hasFlag: (id) => id === 'flag.bridge',
   stat: (id) => (id === 'fishing.maxPower' ? 4 : 0),
   reputation: () => 20,

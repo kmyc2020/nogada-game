@@ -41,6 +41,8 @@ export const RECORD = {
   craftsSold: 'crafts.sold',
   /** 번 돈: 지금까지 들어온 수입의 합(줄지 않는다) — M5-04 */
   earned: 'money.earned',
+  /** 지금 둔 일꾼 수. 쌓지 않고 상태에서 센다 — M5-06 */
+  workers: 'workers.count',
 } as const;
 
 export const RECORD_IDS: readonly string[] = Object.values(RECORD);

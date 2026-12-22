@@ -1,11 +1,12 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
 import type { Condition, Effect, GameData, GradeDef } from '../data';
-import { trailEffects } from './explore';
+import { trailEffects, trailRecord } from './explore';
 import { toolEffects } from './gear';
 import { masteryEffects } from './mastery';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
+import { RECORD } from './statIds';
 import type { GameState } from './state';
 import { weatherOn } from './world';
 
@@ -49,6 +50,12 @@ export function statValue(state: GameState, data: GameData, statId: string): num
   return value;
 }
 
+/** 누적 기록과, 상태에서 바로 세는 기록 */
+function recordValue(state: GameState, id: string): number {
+  if (id === RECORD.workers) return state.workers.crew.length;
+  return state.stats[id] ?? 0;
+}
+
 export function conditionContext(state: GameState, data: GameData): ConditionContext {
   let stats: Record<string, number> | undefined;
   let worth: number | undefined;
@@ -60,7 +67,8 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     hasFlag: (id) => state.flags[id] === true,
     stat: (id) => (stats ??= computeStats(state, data))[id] ?? 0,
     reputation: () => state.player.reputation,
-    record: (id) => state.stats[id] ?? 0,
+    record: (id) => recordValue(state, id),
+    beaten: (siteId) => trailRecord(state, siteId).wins > 0,
   };
 }
 
@@ -77,6 +85,7 @@ export type ConditionProgress =
   | { kind: 'record'; recordId: string; current: number; target: number; met: boolean }
   | { kind: 'grade'; gradeId: string; met: boolean }
   | { kind: 'flag'; flagId: string; met: boolean }
+  | { kind: 'boss'; siteId: string; met: boolean }
   | { kind: 'other'; met: boolean };
 
 /** 조건을 줄 단위로 펼친다. 최상위 all은 풀어서 각 조건을 한 줄씩, any·not은 한 줄로 */
@@ -113,6 +122,7 @@ export function conditionProgress(
         met,
       });
     else if ('grade' in c) lines.push({ kind: 'grade', gradeId: c.grade, met });
+    else if ('boss' in c) lines.push({ kind: 'boss', siteId: c.boss, met });
     else if ('flag' in c) lines.push({ kind: 'flag', flagId: c.flag, met });
     else lines.push({ kind: 'other', met });
   };

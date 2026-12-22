@@ -90,5 +90,36 @@
         "add": 6
       }
     ]
+  },
+  {
+    "id": "grade.g5",
+    "order": 5,
+    "name": "큰상인",
+    "requires": {
+      "all": [
+        {
+          "record": "money.earned",
+          "min": 400000
+        },
+        {
+          "boss": "trail.foggy"
+        },
+        {
+          "record": "workers.count",
+          "min": 4
+        }
+      ]
+    },
+    "fee": 20000,
+    "effects": [
+      {
+        "stat": "bank.depositCap",
+        "add": 700000
+      },
+      {
+        "stat": "workers.max",
+        "add": 2
+      }
+    ]
   }
 ]

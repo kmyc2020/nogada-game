@@ -40,6 +40,13 @@ const PLANS: Record<string, [string, (style: string) => Outfit][]> = {
     ['3단+3 차4 화약3', kit(3, 3, food(4, 4), 3)],
     ['4단+3 차4', kit(4, 3, food(4, 4))],
   ],
+  'trail.grotto': [
+    ['3단+3 차4', kit(3, 3, food(4, 4))],
+    ['4단 차4', kit(4, 0, food(4, 4))],
+    ['4단+5 차4', kit(4, 5, food(4, 4))],
+    ['5단 차4 화약3', kit(5, 0, food(4, 4), 3)],
+    ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
+  ],
 };
 
 for (const [siteId, outfits] of Object.entries(PLANS)) {

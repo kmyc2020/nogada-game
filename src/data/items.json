@@ -563,5 +563,33 @@
     "volume": 1,
     "tags": ["loot", "material", "rare"],
     "note": "솔재 안개골의 희귀 재료"
+  },
+  {
+    "id": "loot.shell",
+    "name": "단단한 등딱지",
+    "emoji": "🐚",
+    "category": "loot",
+    "basePrice": 24,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.scale",
+    "name": "물비늘",
+    "emoji": "🔹",
+    "category": "loot",
+    "basePrice": 30,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.dragon",
+    "name": "이무기 비늘",
+    "emoji": "🐲",
+    "category": "loot",
+    "basePrice": 260,
+    "volume": 1,
+    "tags": ["loot", "material", "rare"],
+    "note": "물길 바위굴의 희귀 재료"
   }
 ]

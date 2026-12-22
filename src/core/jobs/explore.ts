@@ -5,7 +5,7 @@
  * 무엇이 있는지는 모두 (저장 시드·날·시각·탐험지)로 정해진다. 화면은 지나온 길과 얻은 자리·먹은 것만 돌려주고,
  * 보상은 여기서 계획을 다시 보고 계산한다.
  */
-import type { GameData } from '../../data';
+import type { ExploreSite, GameData } from '../../data';
 import { trailRecord, type TripOutcome } from '../explore';
 import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
@@ -42,7 +42,7 @@ export type ExplorePlace =
 export interface ExplorePlan {
   jobId: string;
   siteId: string;
-  theme: 'wood' | 'mist';
+  theme: ExploreSite['theme'];
   seed: string;
   /** 갈림길마다 고를 수 있는 곳. 맨 끝은 우두머리 하나 */
   stages: ExplorePlace[][];

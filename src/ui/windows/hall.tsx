@@ -11,11 +11,12 @@ import {
 } from '../../core/progression';
 import { nextReputationTier, reputationTier } from '../../core/reputation';
 import type { GameState } from '../../core/state';
+import { RECORD } from '../../core/statIds';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
-import { Chip, Help, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+import { bossName, Chip, Help, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
 
 const t = text.town;
 const th = text.village.hall;
@@ -160,6 +161,8 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
       return t.records[line.recordId] ?? line.recordId;
     case 'grade':
       return t.gradeAtLeast(data.gradeById[line.gradeId]?.name ?? line.gradeId);
+    case 'boss':
+      return t.boss(bossName(data, line.siteId));
     case 'flag':
       return t.flag;
     default:
@@ -167,7 +170,10 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
   }
 }
 
-const isMoneyLine = (line: ConditionProgress) => line.kind === 'netWorth' || line.kind === 'money';
+const isMoneyLine = (line: ConditionProgress) =>
+  line.kind === 'netWorth' ||
+  line.kind === 'money' ||
+  (line.kind === 'record' && line.recordId === RECORD.earned);
 const formatAmount = (line: ConditionProgress) =>
   'current' in line
     ? isMoneyLine(line)
@@ -185,6 +191,7 @@ export function describeUnlocks(u: Unlocks, data: GameData): string[] {
     ...u.zones.map((id) => {
       if (data.layerById[id]) return t.unlockLayer(data.layerById[id].name);
       if (data.errandById[id]) return t.unlockErrand(data.errandById[id].name);
+      if (data.trailById[id]) return t.unlockTrail(data.trailById[id].name);
       if (data.stallById[id]) return t.unlockStall(data.stallById[id].name);
       return t.unlockZone(data.zoneById[id]?.name ?? id);
     }),

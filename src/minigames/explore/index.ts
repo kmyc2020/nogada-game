@@ -20,7 +20,17 @@ import { shadow } from '../../gfx/figure';
 import { drawHearts, drawPet } from '../../gfx/pet';
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
-import { bar, disc, drawField, drawHero, drawMist, drawRim, emojiAt, textAt } from '../duel/draw';
+import {
+  bar,
+  disc,
+  drawAir,
+  drawField,
+  drawHero,
+  LAND,
+  drawRim,
+  emojiAt,
+  textAt,
+} from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -485,7 +495,7 @@ export function createExploreScene(
   // ── 그리기 ──────────────────────────────────────────
 
   function drawExit(g: Ctx, e: Exit) {
-    g.fillStyle = plan.theme === 'mist' ? '#c4c0a8' : '#d9c08a';
+    g.fillStyle = LAND[plan.theme].path;
     g.beginPath();
     g.moveTo(e.x - 22, ARENA.top - 16);
     g.lineTo(e.x + 22, ARENA.top - 16);
@@ -535,7 +545,7 @@ export function createExploreScene(
       return;
     }
     if (art === 'bush') {
-      const c = plan.theme === 'mist' ? ['#4f7a68', '#68967f'] : ['#4c7d39', '#639a4b'];
+      const c = LAND[plan.theme].bush;
       disc(g, x - 12, n.y + 4, 13, c[0]!);
       disc(g, x + 12, n.y + 4, 13, c[0]!);
       disc(g, x, n.y - 5, 16, c[1]!);
@@ -715,7 +725,7 @@ export function createExploreScene(
       }
       if (!drawn) hero();
       for (const e of exits) drawSign(g, e);
-      if (plan.theme === 'mist') drawMist(g, view, now);
+      drawAir(g, view, plan.theme, now);
       const h = hint();
       if (h) textAt(g, h, 206, ARENA.bottom - 14, 15, '#3b2f1e');
       drawStages(g);

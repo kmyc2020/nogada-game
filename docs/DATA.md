@@ -58,7 +58,8 @@
 | `{ "flag": "flag.bridge_built" }` | 그 기록(일회성 사건·완공)이 있음 |
 | `{ "stat": "fishing.maxPower", "min": 4 }` | 현재 능력치가 4 이상 |
 | `{ "reputation": 30 }` | 평판이 30 이상 |
-| `{ "record": "quests.completed", "min": 8 }` | 누적 기록이 8 이상. 기록 ID는 코어 `statIds.ts`의 `RECORD`(`quests.completed` 완료한 의뢰 수, `crafts.sold` 판 제작품 수 — 공방 레시피로 만드는 물건을 장터·흥정·가게·의뢰로 넘긴 수)만 — 모르는 ID는 검증 실패 |
+| `{ "record": "quests.completed", "min": 8 }` | 누적 기록이 8 이상. 기록 ID는 코어 `statIds.ts`의 `RECORD`(`quests.completed` 완료한 의뢰 수, `crafts.sold` 판 제작품 수 — 공방 레시피로 만드는 물건을 장터·흥정·가게·의뢰로 넘긴 수)와 `workers.count` 지금 둔 일꾼 수(상태에서 바로 셈)만 — 모르는 ID는 검증 실패 |
+| `{ "boss": "trail.foggy" }` | 그 탐험지의 우두머리를 쫓아낸 적이 있음(M5-06) |
 | `{ "all": [ … ] }` | 모두 참 |
 | `{ "any": [ … ] }` | 하나 이상 참 |
 | `{ "not": { … } }` | 거짓 |
@@ -254,7 +255,7 @@
 |---|---|
 | `params` | 가방 음식 칸 `packFood`, 화약 `packBombs`, 모닥불 회복 `restHeal`, 희귀 재료 확률 `rareChance`와 늦어도 나오는 횟수 `rareBy` |
 | `foods[]` | 가져갈 수 있는 물건과 회복량 |
-| `sites[]` | 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`, 희귀 재료 `rare` |
+| `sites[]` | 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`(`wood`·`mist`·`cave`, 색은 `minigames/duel/draw.ts` LAND), 희귀 재료 `rare` |
 | `sites[].rooms[]` | 방: `fight`(적, 체력·피해 배율, 전리품), `gather`(덤불·바위), `rest`(모닥불) |
 | `sites[].stages[]` | 갈림길마다 나올 수 있는 방 |
 | `sites[].boss`, `reward` | 우두머리와 첫 승리 보상(능력치 효과) |

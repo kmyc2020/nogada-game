@@ -240,15 +240,17 @@ function indexById<T extends { id: string }>(
 /** 조건 트리에서 참조하는 ID를 모은다 */
 function collectConditionRefs(
   condition: Condition,
-  out: { grades: string[]; stats: string[]; records: string[] } = {
+  out: { grades: string[]; stats: string[]; records: string[]; bosses: string[] } = {
     grades: [],
     stats: [],
     records: [],
+    bosses: [],
   },
 ) {
   if ('grade' in condition) out.grades.push(condition.grade);
   else if ('stat' in condition) out.stats.push(condition.stat);
   else if ('record' in condition) out.records.push(condition.record);
+  else if ('boss' in condition) out.bosses.push(condition.boss);
   else if ('all' in condition) condition.all.forEach((c) => collectConditionRefs(c, out));
   else if ('any' in condition) condition.any.forEach((c) => collectConditionRefs(c, out));
   else if ('not' in condition) collectConditionRefs(condition.not, out);
@@ -517,6 +519,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     }
     for (const s of refs.stats) {
       if (!statById[s]) push(file, path, `없는 능력치를 참조합니다: ${s}`);
+    }
+    for (const b of refs.bosses) {
+      if (!trailById[b]) push(file, path, `없는 탐험지를 참조합니다: ${b}`);
     }
     for (const r of refs.records) {
       if (!RECORD_IDS.includes(r)) push(file, path, `없는 기록을 참조합니다: ${r}`);

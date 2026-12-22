@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { ExploreResult } from '../../src/core/jobs/explore';
 import type { ExploreSetup } from '../../src/minigames/explore';
 import { exploreView as view, readyToExplore as ready, walkTo } from './exploreDriver';
-import { backToVillage, gameState, visit, waitForMinigame } from './helpers';
+import { backToVillage, gameState, setup, visit, waitForMinigame } from './helpers';
 
 test('산길은 돈을 벌어야 열리고, 무기가 없으면 떠날 수 없다', async ({ page }) => {
   await visit(page, 'place.trail');
@@ -55,7 +55,7 @@ test('걸어서 길목을 지나 덤불을 두드리고, 팻말로 마을에 돌
   const first = await view(page);
   expect(first.exits.length).toBeGreaterThanOrEqual(2);
   const gather = first.exits.find((e) => e.kind === 'gather');
-  const exit = gather ?? first.exits[0]!;
+  const exit = gather ?? first.exits.find((e) => e.kind === 'fight')!;
   await walkTo(page, async () => {
     const v = await view(page);
     if (v.stage > 0) return null;
@@ -144,4 +144,31 @@ test('판 도중 새로고침해도 같은 산길을 이어 할 수 있다', asy
   await page.getByTestId('job-pending').getByRole('button').first().click();
   await waitForMinigame(page, 'job.explore');
   expect(await plan()).toEqual(before);
+});
+
+test('물길 바위굴은 큰상인부터 들어가고, 이무기를 이기면 물길이 열린다', async ({ page }) => {
+  await ready(page, { items: [['supply.herbtea', 4]] });
+  await visit(page, 'place.hall');
+  await setup(page, { gradeId: 'grade.g4' });
+  await expect(page.getByTestId('requirements')).toContainText("'안개 두꺼비' 쫓아내기");
+  await expect(page.getByTestId('next-unlocks')).toContainText('물길 바위굴');
+  await visit(page, 'place.grotto');
+  await expect(page.getByTestId('trail-locked')).toContainText('큰상인');
+  await setup(page, { gradeId: 'grade.g5' });
+  await expect(page.getByTestId('trail-boss')).toContainText('여울 이무기');
+  await page.getByTestId('trail-start').click();
+  await waitForMinigame(page, 'job.explore');
+  await page.evaluate(() => {
+    const { plan } = window.__nogadaTest!.minigame.plan() as unknown as ExploreSetup;
+    window.__nogadaTest!.minigame.finish({
+      start: 0,
+      path: plan.stages.map(() => 0),
+      done: plan.stages.map(([p]) => (p!.kind === 'gather' ? p!.nodes.map((_, i) => i) : [0])),
+      used: [],
+      gifts: [],
+      outcome: 'won',
+    });
+  });
+  await expect(page.getByTestId('round-items')).toContainText('이무기 비늘');
+  await expect(page.getByTestId('round-cheer').first()).toContainText('섬으로 가는 물길');
 });

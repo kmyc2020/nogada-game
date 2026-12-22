@@ -29,7 +29,7 @@ import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { Controls } from './controls';
-import { bar, disc, drawField, drawHero, drawMist, drawRim, textAt, type Theme } from './draw';
+import { bar, disc, drawAir, drawField, drawHero, drawRim, textAt, type Theme } from './draw';
 
 const OVER_MS = 1500;
 /** 맞는 순간 잠깐 멈추는 시간: 손맛 */
@@ -484,7 +484,7 @@ export function createDuelScene(
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
-    if (opts.theme === 'mist') drawMist(g, view, now);
+    drawAir(g, view, opts.theme, now);
     g.restore();
 
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');

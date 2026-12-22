@@ -670,6 +670,28 @@
           }
         },
         {
+          "id": "place.grotto",
+          "name": "물길 바위굴",
+          "emoji": "🌊",
+          "window": {
+            "type": "trail",
+            "site": "trail.grotto"
+          },
+          "at": [92, 884],
+          "art": {
+            "kind": "cave",
+            "x": 46,
+            "y": 796,
+            "w": 92,
+            "h": 74
+          },
+          "scene": {
+            "back": "cave",
+            "wall": "#3f5560",
+            "shelf": []
+          }
+        },
+        {
           "id": "place.dock",
           "name": "나루터",
           "emoji": "🎣",
@@ -1139,19 +1161,9 @@
           "y": 811
         },
         {
-          "kind": "bush",
-          "x": 110,
-          "y": 814
-        },
-        {
           "kind": "tree",
           "x": 922,
           "y": 823
-        },
-        {
-          "kind": "tree",
-          "x": 78,
-          "y": 829
         },
         {
           "kind": "bush",

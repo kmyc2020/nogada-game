@@ -16,6 +16,8 @@ export interface ConditionContext {
   reputation(): number;
   /** 누적 기록(state.stats, M3-09) */
   record(recordId: string): number;
+  /** 이 탐험지의 우두머리를 쫓아낸 적이 있는가(M5-06) */
+  beaten(siteId: string): boolean;
 }
 
 export function evaluateCondition(condition: Condition, ctx: ConditionContext): boolean {
@@ -29,6 +31,7 @@ export function evaluateCondition(condition: Condition, ctx: ConditionContext): 
   if ('stat' in condition) return ctx.stat(condition.stat) >= condition.min;
   if ('reputation' in condition) return ctx.reputation() >= condition.reputation;
   if ('record' in condition) return ctx.record(condition.record) >= condition.min;
+  if ('boss' in condition) return ctx.beaten(condition.boss);
   if ('all' in condition) return condition.all.every((c) => evaluateCondition(c, ctx));
   if ('any' in condition) return condition.any.some((c) => evaluateCondition(c, ctx));
   return !evaluateCondition(condition.not, ctx);

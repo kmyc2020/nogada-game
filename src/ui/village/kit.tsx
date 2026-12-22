@@ -287,6 +287,12 @@ export function sortLots(data: GameData, lots: readonly Lot[]): Lot[] {
 }
 
 /** 열리는 조건을 읽을 수 있는 말로(등급·능력치·기록). 모르는 조건은 '잠김' */
+/** 탐험지 우두머리의 이름 */
+export function bossName(d: GameData, siteId: string): string {
+  const foe = d.trailById[siteId]?.boss.foe;
+  return d.combat.enemies.find((e) => e.id === foe)?.name ?? siteId;
+}
+
 export function conditionText(d: GameData, unlock: Condition): string {
   const parts: string[] = [];
   const walk = (c: Condition) => {
@@ -297,7 +303,8 @@ export function conditionText(d: GameData, unlock: Condition): string {
     } else if ('stat' in c) {
       const stat = d.statById[c.stat];
       if (stat) parts.push(text.work.statLocked(stat.name, c.min, stat.unit ?? ''));
-    } else if ('record' in c) {
+    } else if ('boss' in c) parts.push(text.town.boss(bossName(d, c.boss)));
+    else if ('record' in c) {
       const name = text.town.records[c.record];
       const amount = c.record === RECORD.earned ? formatMoney(c.min) : `${c.min}`;
       if (name) parts.push(text.work.recordLocked(name, amount));

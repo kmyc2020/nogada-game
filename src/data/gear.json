@@ -68,6 +68,14 @@
           {
             "item": "loot.pearl",
             "qty": [0, 0, 1, 1, 2]
+          },
+          {
+            "item": "loot.scale",
+            "qty": [0, 0, 3, 4, 6]
+          },
+          {
+            "item": "loot.dragon",
+            "qty": [0, 0, 0, 0, 1]
           }
         ]
       ],
@@ -132,6 +140,14 @@
           {
             "item": "loot.pearl",
             "qty": [0, 0, 1, 1, 2]
+          },
+          {
+            "item": "loot.shell",
+            "qty": [0, 0, 3, 4, 6]
+          },
+          {
+            "item": "loot.dragon",
+            "qty": [0, 0, 0, 0, 1]
           }
         ]
       ]

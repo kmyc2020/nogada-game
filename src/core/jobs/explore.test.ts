@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../../data';
 import { trailRecord, tripsToRare } from '../explore';
-import { statValue } from '../progression';
+import { isUnlocked, promotionBlock, statValue } from '../progression';
 import { reduce } from '../reducer';
 import { hoursLeft, itemCount } from '../selectors';
 import { createInitialState, type GameState } from '../state';
@@ -139,6 +139,27 @@ describe('성과와 보상', () => {
     });
     // 두 번 이겨도 효과는 한 번만
     expect(statValue(r2.state, data, 'travel.hoursCut')).toBe(cut + 1);
+  });
+
+  it('물길 바위굴은 큰상인부터 열리고, 큰상인이 되려면 안개골 우두머리를 쫓아내야 한다', () => {
+    const grotto = data.trailById['trail.grotto']!;
+    const s = fresh('grotto');
+    s.player.gradeId = 'grade.g4';
+    s.stats['money.earned'] = 400_000;
+    s.player.money = 50_000;
+    expect(isUnlocked(s, data, grotto.unlock)).toBe(false);
+    s.workers.crew = Array.from({ length: 4 }, (_, i) => ({
+      id: i + 1,
+      siteId: 'worksite.fishery',
+      days: 0,
+    }));
+    expect(promotionBlock(s, data)).toBe('requirements-not-met');
+    s.explore['trail.foggy'] = { trips: 1, best: 4, dry: 0, wins: 1 };
+    expect(promotionBlock(s, data)).toBeNull();
+    s.player.gradeId = 'grade.g5';
+    expect(isUnlocked(s, data, grotto.unlock)).toBe(true);
+    const plan = makeExplorePlan(s, data, grotto.id, 1, 8)!;
+    expect(plan.theme).toBe('cave');
   });
 
   it('희귀 재료는 마지막 갈림길까지 가면 늦어도 정한 횟수 안에 보인다', () => {

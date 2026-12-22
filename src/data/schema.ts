@@ -44,6 +44,7 @@ export type Condition =
   | { stat: string; min: number }
   | { reputation: number }
   | { record: string; min: number }
+  | { boss: string }
   | { all: Condition[] }
   | { any: Condition[] }
   | { not: Condition };
@@ -59,6 +60,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ reputation: z.number().int() }),
     /** 누적 기록(완료한 의뢰 수 등, M3-09). 기록 ID는 core/statIds.ts RECORD */
     z.strictObject({ record: z.string().min(1), min: z.number() }),
+    /** 이 탐험지의 우두머리를 쫓아낸 적이 있다(M5-06) */
+    z.strictObject({ boss: contentId }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
     z.strictObject({ not: conditionSchema }),
@@ -1355,7 +1358,7 @@ export const exploreSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
-        theme: z.enum(['wood', 'mist']),
+        theme: z.enum(['wood', 'mist', 'cave']),
         region: contentId,
         unlock: conditionSchema,
         desc: z.string().min(1).max(120),

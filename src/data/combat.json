@@ -699,6 +699,353 @@
           }
         ]
       }
+    },
+    {
+      "id": "foe.crab",
+      "name": "집게 꽃게",
+      "emoji": "🦀",
+      "level": "보통",
+      "desc": "옆으로 내달리며 집게를 휘두릅니다. 거품을 물 때가 기회입니다.",
+      "winText": "꽃게가 거품을 물고 바위 틈으로 숨었습니다.",
+      "loseText": "꽃게에게 엉덩이를 집혀 굴 밖으로 나왔습니다.",
+      "hp": 430,
+      "radius": 20,
+      "speed": 74,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.pinch",
+          "kind": "swipe",
+          "name": "집게질",
+          "windup": 560,
+          "recover": 400,
+          "radius": 62,
+          "damage": 12
+        },
+        {
+          "id": "move.sidle",
+          "kind": "charge",
+          "name": "옆걸음 치기",
+          "windup": 640,
+          "recover": 200,
+          "speed": 330,
+          "bounces": 1,
+          "stun": 1300,
+          "damage": 13
+        },
+        {
+          "id": "move.curl",
+          "kind": "curl",
+          "name": "등딱지에 숨기",
+          "windup": 350,
+          "recover": 0,
+          "hold": 1000,
+          "thorns": 7
+        },
+        {
+          "id": "move.spray",
+          "kind": "throw",
+          "name": "물 튀기기",
+          "windup": 680,
+          "recover": 400,
+          "count": 5,
+          "spread": 80,
+          "speed": 165,
+          "damage": 9,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.foam",
+          "kind": "rest",
+          "name": "거품 물기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.pinch", "move.sidle"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.curl", "move.spray", "move.foam"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.pinch", "move.pinch", "move.foam"]
+        }
+      ]
+    },
+    {
+      "id": "foe.octopus",
+      "name": "먹물 문어",
+      "emoji": "🐙",
+      "level": "보통",
+      "desc": "다리를 크게 휘두르고 먹물을 쏩니다. 크게 휘두른 뒤에는 다리가 꼬입니다.",
+      "winText": "문어가 먹물만 남기고 미끄러져 사라졌습니다.",
+      "loseText": "먹물을 뒤집어쓰고 굴 밖으로 나왔습니다.",
+      "hp": 460,
+      "radius": 21,
+      "speed": 60,
+      "gapMs": 540,
+      "moves": [
+        {
+          "id": "move.ink",
+          "kind": "throw",
+          "name": "먹물 쏘기",
+          "windup": 620,
+          "recover": 350,
+          "count": 5,
+          "spread": 64,
+          "speed": 180,
+          "damage": 10,
+          "emoji": "⚫"
+        },
+        {
+          "id": "move.sweep",
+          "kind": "swipe",
+          "name": "다리 휘두르기",
+          "windup": 780,
+          "recover": 1300,
+          "open": true,
+          "radius": 86,
+          "damage": 15
+        },
+        {
+          "id": "move.grab",
+          "kind": "leap",
+          "name": "휘감기",
+          "windup": 640,
+          "recover": 500,
+          "radius": 48,
+          "air": 340,
+          "damage": 13
+        },
+        {
+          "id": "move.burst",
+          "kind": "throw",
+          "name": "먹물 퍼뜨리기",
+          "windup": 760,
+          "recover": 450,
+          "count": 10,
+          "spread": 360,
+          "speed": 130,
+          "damage": 10,
+          "emoji": "⚫"
+        },
+        {
+          "id": "move.blink",
+          "kind": "rest",
+          "name": "두리번거리기",
+          "windup": 0,
+          "recover": 1300,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.ink", "move.sweep"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.grab", "move.burst", "move.blink"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.grab", "move.sweep"]
+        }
+      ]
+    },
+    {
+      "id": "foe.turtle",
+      "name": "느림보 자라",
+      "emoji": "🐢",
+      "level": "보통",
+      "desc": "느리지만 단단합니다. 등딱지로 빙글빙글 미끄러진 뒤에는 어지러워합니다.",
+      "winText": "자라가 고개를 쏙 넣고 물속으로 가라앉았습니다.",
+      "loseText": "자라에게 물려 발을 절며 돌아왔습니다.",
+      "hp": 480,
+      "radius": 22,
+      "speed": 40,
+      "gapMs": 560,
+      "moves": [
+        {
+          "id": "move.snap",
+          "kind": "swipe",
+          "name": "덥석 물기",
+          "windup": 600,
+          "recover": 450,
+          "radius": 58,
+          "damage": 15
+        },
+        {
+          "id": "move.curl",
+          "kind": "curl",
+          "name": "목 움츠리기",
+          "windup": 350,
+          "recover": 0,
+          "hold": 1100,
+          "thorns": 8
+        },
+        {
+          "id": "move.spin",
+          "kind": "charge",
+          "name": "미끄러지기",
+          "windup": 700,
+          "recover": 200,
+          "speed": 310,
+          "bounces": 3,
+          "stun": 2100,
+          "damage": 14
+        },
+        {
+          "id": "move.bask",
+          "kind": "rest",
+          "name": "느긋하게 쉬기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true,
+          "heal": 6
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.curl", "move.spin"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.snap", "move.snap", "move.bask"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.snap", "move.spin"]
+        }
+      ]
+    },
+    {
+      "id": "foe.imugi",
+      "name": "여울 이무기",
+      "emoji": "🐉",
+      "level": "아주 어려움",
+      "desc": "물살을 일으키고 물속으로 숨었다 솟구칩니다. 벽에 박거나 크게 솟구친 뒤를 노리세요.",
+      "winText": "이무기가 고개를 끄덕이고 깊은 물로 내려갔습니다. 물길이 열렸습니다.",
+      "loseText": "물살에 떠밀려 바닷가에서 눈을 떴습니다.",
+      "hp": 700,
+      "radius": 29,
+      "speed": 60,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.surge",
+          "kind": "charge",
+          "name": "물살 타기",
+          "windup": 820,
+          "recover": 150,
+          "speed": 410,
+          "bounces": 1,
+          "stun": 1700,
+          "damage": 20
+        },
+        {
+          "id": "move.surge_again",
+          "kind": "charge",
+          "name": "또 물살 타기",
+          "windup": 560,
+          "recover": 150,
+          "speed": 410,
+          "bounces": 0,
+          "stun": 350,
+          "damage": 18
+        },
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 후리기",
+          "windup": 680,
+          "recover": 500,
+          "radius": 88,
+          "damage": 17
+        },
+        {
+          "id": "move.wave",
+          "kind": "throw",
+          "name": "물결 퍼뜨리기",
+          "windup": 740,
+          "recover": 350,
+          "count": 13,
+          "spread": 360,
+          "speed": 140,
+          "damage": 12,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.jet",
+          "kind": "throw",
+          "name": "물줄기 쏘기",
+          "windup": 560,
+          "recover": 300,
+          "count": 4,
+          "spread": 40,
+          "speed": 215,
+          "damage": 12,
+          "emoji": "💦"
+        },
+        {
+          "id": "move.dive",
+          "kind": "leap",
+          "name": "솟구치기",
+          "windup": 880,
+          "recover": 1500,
+          "open": true,
+          "radius": 84,
+          "air": 560,
+          "damage": 22
+        },
+        {
+          "id": "move.breathe",
+          "kind": "rest",
+          "name": "숨 고르기",
+          "windup": 0,
+          "recover": 1600,
+          "open": true,
+          "heal": 12
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.jet", "move.dive"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.tail", "move.surge"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.wave", "move.tail", "move.breathe"]
+        }
+      ],
+      "rage": {
+        "below": 0.5,
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.surge_again", "move.surge_again", "move.surge"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.wave", "move.jet", "move.dive"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.tail", "move.wave", "move.breathe"]
+          }
+        ]
+      }
     }
   ]
 }

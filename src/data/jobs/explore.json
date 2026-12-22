@@ -398,6 +398,177 @@
         ],
         "text": "안개가 걷혔습니다! 고갯길이 편해져 짐을 20칸 더 싣습니다."
       }
+    },
+    {
+      "id": "trail.grotto",
+      "name": "물길 바위굴",
+      "emoji": "🌊",
+      "theme": "cave",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "desc": "바닷물이 드나드는 바위굴입니다. 꽃게와 문어가 살고, 깊은 여울에는 이무기가 산다고 합니다.",
+      "rare": "loot.dragon",
+      "rooms": [
+        {
+          "id": "room.cave_crab",
+          "kind": "fight",
+          "foe": "foe.crab",
+          "hp": 0.95,
+          "damage": 1.35,
+          "loot": [
+            {
+              "item": "loot.shell",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_octopus",
+          "kind": "fight",
+          "foe": "foe.octopus",
+          "hp": 0.95,
+          "damage": 1.35,
+          "loot": [
+            {
+              "item": "loot.scale",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_turtle",
+          "kind": "fight",
+          "foe": "foe.turtle",
+          "hp": 0.95,
+          "damage": 1.35,
+          "loot": [
+            {
+              "item": "loot.shell",
+              "qty": [1, 2]
+            },
+            {
+              "item": "loot.scale",
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_bat",
+          "kind": "fight",
+          "foe": "foe.bat",
+          "hp": 1.0,
+          "damage": 1.5,
+          "loot": [
+            {
+              "item": "loot.moss",
+              "qty": [3, 4]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_weed",
+          "kind": "gather",
+          "art": "bush",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "loot.scale",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "loot.moss",
+              "weight": 2,
+              "qty": [1, 2]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_rock",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "ore.silver",
+              "weight": 3,
+              "qty": [1, 2]
+            },
+            {
+              "item": "ore.gold",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "loot.shell",
+              "weight": 2,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.cave_fire",
+          "kind": "rest"
+        }
+      ],
+      "stages": [
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.cave_crab": 3,
+            "room.cave_bat": 2,
+            "room.cave_weed": 2
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.cave_octopus": 3,
+            "room.cave_crab": 2,
+            "room.cave_rock": 2,
+            "room.cave_weed": 1
+          }
+        },
+        {
+          "count": [2, 3],
+          "rooms": {
+            "room.cave_turtle": 3,
+            "room.cave_octopus": 2,
+            "room.cave_rock": 2,
+            "room.cave_fire": 1
+          }
+        },
+        {
+          "count": [2, 2],
+          "rooms": {
+            "room.cave_octopus": 2,
+            "room.cave_turtle": 2
+          },
+          "always": "room.cave_fire"
+        }
+      ],
+      "boss": {
+        "foe": "foe.imugi",
+        "hp": 1.9,
+        "damage": 1.6,
+        "loot": [
+          {
+            "item": "loot.scale",
+            "qty": [3, 5]
+          }
+        ]
+      },
+      "reward": {
+        "effects": [
+          {
+            "stat": "fishing.extraCasts",
+            "add": 1
+          }
+        ],
+        "text": "여울이 잔잔해지고 섬으로 가는 물길이 보입니다! 낚시할 때 미끼를 하나 더 던집니다."
+      }
     }
   ]
 }

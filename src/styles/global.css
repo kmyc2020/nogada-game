@@ -1575,8 +1575,8 @@ a {
   flex: 1 0 auto;
   display: grid;
   justify-items: center;
-  min-width: 68px;
-  padding: 6px 4px;
+  min-width: 54px;
+  padding: 6px 2px;
   border-radius: 10px;
   background: #ece0c2;
   color: var(--color-muted);
