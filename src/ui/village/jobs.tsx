@@ -45,14 +45,9 @@ import { duelPet, petRecord, pickTreats } from '../../core/pets';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
-import { carryMinigame } from '../../minigames/carry';
-import { diveMinigame, type DiveSetup } from '../../minigames/dive';
-import { exploreMinigame, type ExploreSetup } from '../../minigames/explore';
-import { farmcareMinigame } from '../../minigames/farmcare';
-import { fishingMinigame } from '../../minigames/fishing';
-import { haggleMinigame, type HaggleSetup } from '../../minigames/haggle';
-import { miningMinigame } from '../../minigames/mining';
-import { workshopMinigame } from '../../minigames/workshop';
+import type { DiveSetup } from '../../minigames/dive';
+import type { ExploreSetup } from '../../minigames/explore';
+import type { HaggleSetup } from '../../minigames/haggle';
 import {
   appendPlayRecord,
   carryPerf,
@@ -78,7 +73,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { Dialog } from '../components/Dialog';
 import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
-import { MinigamePlayer } from '../components/MinigamePlayer';
+import { ScenePlayer } from '../chunks';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { likeEmojis } from './kit';
@@ -687,8 +682,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         </Dialog>
       )}
       {playing?.kind === 'fishing' && (
-        <MinigamePlayer
-          module={fishingMinigame}
+        <ScenePlayer
+          scene={(s) => s.fishingMinigame}
           plan={playing.plan}
           title={tf.title}
           help={coarsePointer() ? tf.helpTouch : tf.helpPointer}
@@ -697,8 +692,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'mining' && (
-        <MinigamePlayer
-          module={miningMinigame}
+        <ScenePlayer
+          scene={(s) => s.miningMinigame}
           plan={playing.plan}
           title={tm.title}
           help={coarsePointer() ? tm.helpTouch : tm.helpPointer}
@@ -707,8 +702,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'carry' && (
-        <MinigamePlayer
-          module={carryMinigame}
+        <ScenePlayer
+          scene={(s) => s.carryMinigame}
           plan={playing.plan}
           title={tc.title}
           help={coarsePointer() ? tc.helpTouch : tc.helpPointer}
@@ -717,8 +712,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'haggle' && (
-        <MinigamePlayer
-          module={haggleMinigame}
+        <ScenePlayer
+          scene={(s) => s.haggleMinigame}
           plan={playing.setup}
           title={th.title}
           help={coarsePointer() ? th.helpTouch : th.helpPointer}
@@ -727,8 +722,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'workshop' && (
-        <MinigamePlayer
-          module={workshopMinigame}
+        <ScenePlayer
+          scene={(s) => s.workshopMinigame}
           plan={playing.plan}
           title={tws.title}
           help={coarsePointer() ? tws.helpTouch : tws.helpPointer}
@@ -740,8 +735,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'explore' && (
-        <MinigamePlayer
-          module={exploreMinigame}
+        <ScenePlayer
+          scene={(s) => s.exploreMinigame}
           plan={playing.setup}
           title={data.trailById[playing.setup.plan.siteId]!.name}
           help={coarsePointer() ? te.helpTouch : te.helpPointer}
@@ -750,8 +745,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'dive' && (
-        <MinigamePlayer
-          module={diveMinigame}
+        <ScenePlayer
+          scene={(s) => s.diveMinigame}
           plan={playing.setup}
           title={td.title}
           help={coarsePointer() ? td.helpTouch : td.helpPointer}
@@ -760,8 +755,8 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         />
       )}
       {playing?.kind === 'farmcare' && (
-        <MinigamePlayer
-          module={farmcareMinigame}
+        <ScenePlayer
+          scene={(s) => s.farmcareMinigame}
           plan={playing.plan}
           title={tfc.title}
           help={coarsePointer() ? tfc.helpTouch : tfc.helpPointer}

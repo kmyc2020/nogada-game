@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getGameData, loadGameData, type GameData } from '../src/data';
+import { getGameData, type GameData } from '../src/data';
+import { loadGameData } from '../src/data/load';
 import { rawGameData } from '../src/data/raw';
 import type { RawGameData } from '../src/data/schema';
 import { checkFishingResult, makeFishingPlan } from '../src/core/jobs/fishing';

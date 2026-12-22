@@ -93,6 +93,10 @@ export const text = {
   },
 
   boot: {
+    chunkWait: '준비하는 중…',
+    chunkFailed:
+      '이 화면을 받지 못했어요. 인터넷을 확인하고 새로고침해 주세요. 진행 상황은 저장돼 있습니다.',
+    reload: '새로고침',
     storageWarning:
       '이 브라우저에서는 진행 상황이 저장되지 않습니다(시크릿 모드 등). 설정에서 저장 코드를 내보내 두세요.',
     corruptTitle: '저장을 읽지 못했어요',

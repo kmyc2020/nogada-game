@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getGameData, loadGameData } from '../data';
+import { getGameData } from '../data';
+import { loadGameData } from '../data/load';
 import { rawGameData } from '../data/raw';
 import type { RawGameData } from '../data/schema';
 import { referencePrice } from './market';

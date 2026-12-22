@@ -6,8 +6,8 @@ import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene
 import { worldView } from '../../world/view';
 import { DayReportDialog } from '../components/DayReportDialog';
 import { DebugPanel, isDebugMode } from '../components/DebugPanel';
-import { EndingShow } from '../components/EndingShow';
 import { IntroDialog } from '../components/IntroDialog';
+import { ChunkWait, preloadChunks, windowsChunk } from '../chunks';
 import { formatMoney } from '../format';
 import { close, open, useRoute } from '../router';
 import { setActiveWorld } from '../testHooks';
@@ -15,8 +15,6 @@ import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
 import { JobsProvider, useJobs } from './jobs';
-import { PanelWindow } from './panels';
-import { PlaceWindow } from './PlaceWindow';
 
 const INSETS = { top: 138, bottom: 150 };
 const TOAST_MS = 4500;
@@ -26,6 +24,9 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   const [intro, setIntro] = useState(firstRun);
   const [ending, setEnding] = useState(false);
   const [debug] = useState(isDebugMode);
+  const windows = windowsChunk.use();
+  useEffect(preloadChunks, []);
+  const ready = windows !== null && windows !== 'failed' ? windows : null;
   const overlays = useMemo<UiOverlays>(
     () => ({
       openReport: setReport,
@@ -40,8 +41,8 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
         <Stage storageOk={storageOk} covered={!!report || intro || ending} />
       </JobsProvider>
       {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
-      {ending && (
-        <EndingShow
+      {ending && ready && (
+        <ready.EndingShow
           onClose={() => {
             setEnding(false);
             close();
@@ -94,6 +95,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       world.current.warp(place.id);
   }, [route.kind === 'at' ? route.placeId : null, view.regionId]);
 
+  const windows = windowsChunk.use();
+  const ready = windows !== null && windows !== 'failed' ? windows : null;
   const paused = covered || jobs.busy || route.kind !== 'world';
   useEffect(() => world.current?.setPaused(paused), [paused]);
 
@@ -158,9 +161,10 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         onAct={(a) => world.current?.act(a)}
       />
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
-      {place && <PlaceWindow key={place.id} place={place} />}
-      {route.kind === 'panel' && (
-        <PanelWindow
+      {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}
+      {ready && place && <ready.PlaceWindow key={place.id} place={place} />}
+      {ready && route.kind === 'panel' && (
+        <ready.PanelWindow
           key={route.panel}
           panel={route.panel}
           position={() => world.current?.position() ?? null}

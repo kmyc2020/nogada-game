@@ -30,6 +30,7 @@ import { WorkersWindow } from '../windows/workers';
 import { WorksWindow } from '../windows/works';
 import { YardWindow } from '../windows/yard';
 import { Banner } from './Banner';
+import { useEscape } from './escape';
 import { useJobs } from './jobs';
 import { conditionText, SayContext, type Say, type SayApi, type WindowProps } from './kit';
 
@@ -59,19 +60,6 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
 };
 
 const NO_PETS: string[] = [];
-
-/** Esc로 닫기. 그 위에 다른 창이나 판이 떠 있으면 그쪽에 맡긴다 */
-export function useEscape(onClose: () => void) {
-  useLayoutEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.dialog, .play')) return;
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-}
 
 export function PlaceWindow({ place }: { place: Place }) {
   const { data } = useGameContext();

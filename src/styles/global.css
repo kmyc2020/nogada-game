@@ -865,6 +865,30 @@ a {
   background: rgb(30 24 12 / 0.45);
 }
 
+.chunk-wait {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgb(30 24 12 / 0.45);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  /* 금방 끝나면 깜빡이지 않게 늦게 나타난다 */
+  animation: chunk-wait 0.2s 0.25s both;
+}
+
+@keyframes chunk-wait {
+  from {
+    opacity: 0;
+  }
+}
+
 .window {
   position: absolute;
   inset: 0;

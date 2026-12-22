@@ -6,7 +6,7 @@ import { text } from '../text.ko';
 
 const t = text.minigame;
 
-interface Props<Plan, Result> {
+export interface PlayerProps<Plan, Result> {
   module: MinigameModule<Plan, Result>;
   plan: Plan;
   title: string;
@@ -21,7 +21,7 @@ interface Props<Plan, Result> {
  * 모바일 세로는 거의 전체 화면, PC·가로 화면은 가운데 스테이지(9:16)와 아래 조작 안내.
  * 판은 '지금 끝내기'로도 성과를 남기고 끝난다(중간 포기로 판을 다시 뽑을 수 없게).
  */
-export function MinigamePlayer<Plan, Result>(props: Props<Plan, Result>) {
+export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
   const stageRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<MinigameHandle<Result> | null>(null);
   const [paused, setPaused] = useState(false);

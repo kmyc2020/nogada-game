@@ -8,7 +8,7 @@ import type { GameState } from '../../core/state';
 import { assetBookValue } from '../../core/works';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
-import { drawGround, drawPlace, drawProp } from '../../world/art';
+import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
 import { worldView } from '../../world/view';
 import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
@@ -23,7 +23,7 @@ import { Storage } from '../windows/home';
 import { CollectionBook } from './Collection';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
-import { useEscape } from './PlaceWindow';
+import { useEscape } from './escape';
 import { placeUnlock } from '../../world/view';
 
 const tv = text.village;
@@ -144,7 +144,8 @@ function MiniMap(p: {
     canvas.width = Math.round(map.width * s);
     canvas.height = Math.round(map.height * s);
     g.setTransform(s, 0, 0, s, 0, 0);
-    drawGround(g, map, view.seasonId, { x: 0, y: 0, w: map.width, h: map.height }, 0);
+    drawGround(g, map, view.seasonId, { x: 0, y: 0, w: map.width, h: map.height });
+    drawWaves(g, map, { x: 0, y: 0, w: map.width, h: map.height }, 0);
     for (const prop of map.props) drawProp(g, prop, view.seasonId, 0, 0);
     for (const w of map.works) drawWork(g, w, view.works[w.id] ?? 'none', 0);
     for (const place of map.places)

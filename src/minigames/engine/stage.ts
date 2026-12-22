@@ -4,6 +4,8 @@
  */
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, type Stage } from './types';
 
+import { quality } from '../../gfx/quality';
+
 export interface StageFit {
   /** 화면에 보이는 크기(CSS px) */
   cssWidth: number;
@@ -56,7 +58,10 @@ export function createStage(
 
   let fit = fitStage(1, 1, 1, opts);
   const layout = () => {
-    fit = fitStage(host.clientWidth, host.clientHeight, window.devicePixelRatio, opts);
+    fit = fitStage(host.clientWidth, host.clientHeight, window.devicePixelRatio, {
+      ...opts,
+      maxDpr: (opts.maxDpr ?? 2) * quality.scale,
+    });
     canvas.style.width = `${fit.cssWidth}px`;
     canvas.style.height = `${fit.cssHeight}px`;
     if (canvas.width !== fit.pixelWidth) canvas.width = fit.pixelWidth;

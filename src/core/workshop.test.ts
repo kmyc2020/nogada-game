@@ -1,6 +1,7 @@
 /** M3-04: 공방 — 설비 묶음 수, 재료 확인(상한 것 제외), 레시피 데이터 점검 */
 import { describe, expect, it } from 'vitest';
-import { getGameData, loadGameData } from '../data';
+import { getGameData } from '../data';
+import { loadGameData } from '../data/load';
 import { rawGameData } from '../data/raw';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';

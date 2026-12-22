@@ -103,7 +103,26 @@ export function shade(hex: string, by: number): string {
 
 const GROUND_ORDER = [['hill'], ['sand'], ['sea'], ['road', 'plaza'], ['stone'], ['pier']] as const;
 
-export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect, now: number) {
+/** 땅 구역 가운데 보이는 것. 지도 끝에 닿은 땅은 바깥까지 이어 그린다 */
+function areasIn(def: RegionMap, kinds: readonly string[], view: Rect) {
+  const edge = 400;
+  return def.areas
+    .filter((a) => kinds.includes(a.kind))
+    .map((a) => {
+      const l = a.x <= 0 ? edge : 0;
+      const r = a.x + a.w >= def.width ? edge : 0;
+      const t = a.y <= 0 ? edge : 0;
+      const b = a.y + a.h >= def.height ? edge : 0;
+      return { kind: a.kind, x: a.x - l, y: a.y - t, w: a.w + l + r, h: a.h + t + b };
+    })
+    .filter((a) => overlaps({ x: a.x - 20, y: a.y - 20, w: a.w + 40, h: a.h + 40 }, view));
+}
+
+/**
+ * 움직이지 않는 땅. 무거워서 장면이 넓게 한 번 그려 두고 옮겨 붙인다(M7-06).
+ * 파도와 바다 위 부두는 `drawWaves`가 프레임마다 그린다
+ */
+export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect) {
   const pal = paletteOf(seasonId);
   g.fillStyle = pal.grass;
   g.fillRect(view.x, view.y, view.w, view.h);
@@ -125,19 +144,8 @@ export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect,
     }
   g.stroke();
 
-  const edge = 400;
   for (const kinds of GROUND_ORDER) {
-    const list = def.areas
-      .filter((a) => (kinds as readonly string[]).includes(a.kind))
-      // 지도 끝에 닿은 땅은 바깥까지 이어 그린다
-      .map((a) => {
-        const l = a.x <= 0 ? edge : 0;
-        const r = a.x + a.w >= def.width ? edge : 0;
-        const t = a.y <= 0 ? edge : 0;
-        const b = a.y + a.h >= def.height ? edge : 0;
-        return { kind: a.kind, x: a.x - l, y: a.y - t, w: a.w + l + r, h: a.h + t + b };
-      })
-      .filter((a) => overlaps({ x: a.x - 20, y: a.y - 20, w: a.w + 40, h: a.h + 40 }, view));
+    const list = areasIn(def, kinds, view);
     const kind = kinds[0];
     if (kind === 'road') {
       for (const a of list) box(g, a.x - 2, a.y - 2, a.w + 4, a.h + 4, 12, '#c3a877');
@@ -175,46 +183,61 @@ export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect,
         g.fillStyle = '#dcc48b';
         for (let i = 0; i < 120; i++)
           g.fillRect(a.x + noise(i, 7) * a.w, a.y + 4 + noise(7, i) * (a.h - 8), 2, 2);
-      } else if (kind === 'sea') drawSea(g, a, view, now);
-      else if (kind === 'stone') {
-        g.fillStyle = '#bdb8ab';
+      } else if (kind === 'sea') {
+        g.fillStyle = '#4c9bbf';
         g.fillRect(a.x, a.y, a.w, a.h);
-        g.strokeStyle = '#9b968a';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        for (let y = a.y; y < a.y + a.h; y += 14) {
-          g.moveTo(a.x, y);
-          g.lineTo(a.x + a.w, y);
-          const off = Math.round((y - a.y) / 14) % 2 ? 11 : 0;
-          for (let x = a.x + off; x < a.x + a.w; x += 22) {
-            g.moveTo(x, y);
-            g.lineTo(x, Math.min(a.y + a.h, y + 14));
-          }
-        }
-        g.stroke();
-      } else if (kind === 'pier') {
-        g.fillStyle = '#7a5836';
-        g.fillRect(a.x - 3, a.y, a.w + 6, a.h + 5);
-        g.fillStyle = '#b98d58';
-        g.fillRect(a.x, a.y, a.w, a.h);
-        g.strokeStyle = '#96703f';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        for (let y = a.y + 11; y < a.y + a.h; y += 11) {
-          g.moveTo(a.x, y);
-          g.lineTo(a.x + a.w, y);
-        }
-        g.stroke();
-      }
+        g.fillStyle = '#5fadd0';
+        g.fillRect(a.x, a.y, a.w, 26);
+      } else if (kind === 'stone') drawStone(g, a);
+      else if (kind === 'pier') drawPier(g, a);
     }
   }
 }
 
-function drawSea(g: Ctx, a: Rect, view: Rect, now: number) {
-  g.fillStyle = '#4c9bbf';
+function drawStone(g: Ctx, a: Rect) {
+  g.fillStyle = '#bdb8ab';
   g.fillRect(a.x, a.y, a.w, a.h);
-  g.fillStyle = '#5fadd0';
-  g.fillRect(a.x, a.y, a.w, 26);
+  g.strokeStyle = '#9b968a';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  for (let y = a.y; y < a.y + a.h; y += 14) {
+    g.moveTo(a.x, y);
+    g.lineTo(a.x + a.w, y);
+    const off = Math.round((y - a.y) / 14) % 2 ? 11 : 0;
+    for (let x = a.x + off; x < a.x + a.w; x += 22) {
+      g.moveTo(x, y);
+      g.lineTo(x, Math.min(a.y + a.h, y + 14));
+    }
+  }
+  g.stroke();
+}
+
+function drawPier(g: Ctx, a: Rect) {
+  g.fillStyle = '#7a5836';
+  g.fillRect(a.x - 3, a.y, a.w + 6, a.h + 5);
+  g.fillStyle = '#b98d58';
+  g.fillRect(a.x, a.y, a.w, a.h);
+  g.strokeStyle = '#96703f';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  for (let y = a.y + 11; y < a.y + a.h; y += 11) {
+    g.moveTo(a.x, y);
+    g.lineTo(a.x + a.w, y);
+  }
+  g.stroke();
+}
+
+/** 프레임마다: 바다의 파도와, 파도가 덮은 방파제·부두를 다시 그린다 */
+export function drawWaves(g: Ctx, def: RegionMap, view: Rect, now: number) {
+  const seas = areasIn(def, ['sea'], view);
+  if (seas.length === 0) return;
+  for (const a of seas) drawSea(g, a, view, now);
+  const wet = (a: Rect) => seas.some((s) => overlaps(a, s));
+  for (const a of areasIn(def, ['stone'], view)) if (wet(a)) drawStone(g, a);
+  for (const a of areasIn(def, ['pier'], view)) if (wet(a)) drawPier(g, a);
+}
+
+function drawSea(g: Ctx, a: Rect, view: Rect, now: number) {
   // 파도 거품
   g.strokeStyle = 'rgba(255,255,255,0.85)';
   g.lineWidth = 3;

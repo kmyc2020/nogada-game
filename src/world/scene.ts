@@ -9,6 +9,7 @@
 import type { GameData, Look, Place, RegionMap } from '../data';
 import { HERO } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
+import { quality } from '../gfx/quality';
 import { Stick, STICK_R } from '../gfx/stick';
 import { createActs, type Body } from './acts';
 import {
@@ -18,6 +19,7 @@ import {
   drawLabel,
   drawPlace,
   drawProp,
+  drawWaves,
   emoji,
   noise,
   overlaps,
@@ -158,7 +160,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function layout() {
     const w = Math.max(1, host.clientWidth);
     const h = Math.max(1, host.clientHeight);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1) * quality.scale;
     scale = Math.max(0.75, Math.min(2.2, Math.min(w / MIN_W, h / MIN_H)));
     vw = w / scale;
     vh = h / scale;
@@ -542,16 +544,53 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     }
   }
 
+  // 움직이지 않는 땅은 화면보다 넓게 한 번 그려 두고, 벗어날 때만 다시 그린다(M7-06)
+  const GROUND_PAD = 96;
+  const ground = document.createElement('canvas');
+  const gg = ground.getContext('2d')!;
+  let painted: { key: string; x: number; y: number } | null = null;
+  function pasteGround(rect: Rect, s: number, season: string) {
+    const pad = GROUND_PAD;
+    const w = Math.ceil((rect.w + pad * 2) * s);
+    const h = Math.ceil((rect.h + pad * 2) * s);
+    const key = `${def.region}/${season}/${w}x${h}`;
+    const off = (a: number, b: number) => Math.abs(a - b) > pad - 1;
+    if (painted?.key !== key || off(rect.x, painted.x) || off(rect.y, painted.y)) {
+      if (ground.width !== w || ground.height !== h) {
+        ground.width = w;
+        ground.height = h;
+      }
+      // 점(픽셀) 경계에 맞춰 그려야 옮겨 붙여도 흐려지지 않는다
+      const x = Math.round((rect.x - pad) * s) / s;
+      const y = Math.round((rect.y - pad) * s) / s;
+      gg.setTransform(s, 0, 0, s, -x * s, -y * s);
+      drawGround(gg, def, season, { x, y, w: w / s, h: h / s });
+      painted = { key, x: x + pad, y: y + pad };
+    }
+    const left = painted.x - pad;
+    const top = painted.y - pad;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(ground, Math.round((left - rect.x) * s), Math.round((top - rect.y) * s));
+    g.setTransform(s, 0, 0, s, -rect.x * s, -rect.y * s);
+  }
+
   function draw() {
     if (!cam.ready) moveCamera(0);
     const s = scale * dpr;
-    g.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
-    const rect: Rect = { x: cam.x, y: cam.y, w: vw, h: vh };
+    // 땅과 건물이 따로 떨리지 않게 화면 자리를 점 경계에 맞춘다
+    const rect: Rect = {
+      x: Math.round(cam.x * s) / s,
+      y: Math.round(cam.y * s) / s,
+      w: vw,
+      h: vh,
+    };
+    g.setTransform(s, 0, 0, s, -rect.x * s, -rect.y * s);
     const now = clock;
     const season = view.seasonId;
     const lit = view.hour >= NIGHT_HOUR;
     const wind = view.weatherId === 'weather.storm' ? 4 : 1;
-    drawGround(g, def, season, rect, now);
+    pasteGround(rect, s, season);
+    drawWaves(g, def, rect, now);
     acts.drawRings(g, now);
     if (ripple && now - ripple.at < 500) {
       const k = (now - ripple.at) / 500;
@@ -822,8 +861,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function frame(t: number) {
     raf = 0;
     if (paused) return;
+    const slow = last > 0 && quality.frame(t - last);
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0);
     last = t;
+    if (slow) layout();
     clock += dt * 1000;
     if (talk && talk.until <= clock) talk = null;
     moveMe(dt);

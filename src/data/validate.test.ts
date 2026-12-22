@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REQUIRED_STAT_IDS } from '../core/statIds';
-import { DataValidationError, getGameData, loadGameData } from './index';
+import { getGameData } from './index';
+import { DataValidationError, loadGameData } from './load';
 import { rawGameData } from './raw';
 import type { RawGameData } from './schema';
 import { validateGameData, type DataIssue } from './validate';

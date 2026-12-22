@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getGameData, loadGameData, type GameData } from '../../data';
+import { getGameData, type GameData } from '../../data';
+import { loadGameData } from '../../data/load';
 import { rawGameData } from '../../data/raw';
 import type { Action } from '../actions';
 import { reduce } from '../reducer';
