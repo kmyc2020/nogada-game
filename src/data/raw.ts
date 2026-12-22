@@ -21,6 +21,7 @@ import farm from './farm.json';
 import shop from './shop.json';
 import workers from './workers.json';
 import combat from './combat.json';
+import maps from './maps.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -40,5 +41,6 @@ export const rawGameData: RawGameData = {
   shop,
   workers,
   combat,
+  maps,
   jobs: { fishing, mining, carry, haggle, farmcare, workshop },
 };

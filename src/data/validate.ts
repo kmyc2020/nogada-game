@@ -30,6 +30,10 @@ import {
   type WorkshopConfig,
   type WorkersConfig,
   type CombatConfig,
+  type MapsConfig,
+  type Place,
+  type PlaceWindow,
+  type RegionMap,
   type WorkSite,
   type RecipeDef,
   type ItemDef,
@@ -117,6 +121,9 @@ export interface GameData {
   shop: ShopConfig;
   workers: WorkersConfig;
   combat: CombatConfig;
+  maps: MapsConfig;
+  mapByRegion: Readonly<Record<string, RegionMap>>;
+  placeById: Readonly<Record<string, Place>>;
   workSiteById: Readonly<Record<string, WorkSite>>;
   spotById: Readonly<Record<string, ShopSpot>>;
   weatherById: Readonly<Record<string, WeatherDef>>;
@@ -164,6 +171,7 @@ const FILE_NAMES = {
   shop: 'shop.json',
   workers: 'workers.json',
   combat: 'combat.json',
+  maps: 'maps.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -255,6 +263,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const shop = parseFile(FILE_SCHEMAS.shop, raw.shop, FILE_NAMES.shop, issues);
   const workers = parseFile(FILE_SCHEMAS.workers, raw.workers, FILE_NAMES.workers, issues);
   const combat = parseFile(FILE_SCHEMAS.combat, raw.combat, FILE_NAMES.combat, issues);
+  const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
   const carry = parseFile(carrySchema, raw.jobs.carry, FILE_NAMES.carry, issues);
@@ -279,6 +288,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !shop ||
     !workers ||
     !combat ||
+    !maps ||
     !fishing ||
     !mining ||
     !carry ||
@@ -686,6 +696,56 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (enemy.rage) checkPhrases(enemy.rage.phrases, `${path}.rage.phrases`);
     });
   }
+
+  // maps: 지역마다 지도 하나, 장소가 가리키는 자리, 모든 노가다·가게 자리에 갈 수 있는지
+  const placeById: Record<string, Place> = {};
+  maps.maps.forEach((map, i) => {
+    const at = `maps[${i}]`;
+    const file = FILE_NAMES.maps;
+    if (!regionById[map.region]) push(file, `${at}.region`, `없는 지역입니다: ${map.region}`);
+    if (maps.maps.findIndex((m) => m.region === map.region) !== i)
+      push(file, `${at}.region`, `지역의 지도가 두 개입니다: ${map.region}`);
+    map.places.forEach((place, j) => {
+      const path = `${at}.places[${j}]`;
+      if (placeById[place.id]) push(file, `${path}.id`, `ID가 중복되었습니다: ${place.id}`);
+      placeById[place.id] = place;
+      const [x, y] = place.at;
+      if (x < 0 || y < 0 || x > map.width || y > map.height)
+        push(file, `${path}.at`, '지도 밖입니다');
+      const { type, site } = place.window;
+      const sites: Partial<Record<PlaceWindow['type'], Record<string, { region: string }>>> = {
+        fishing: zoneById,
+        mining: layerById,
+        stall: stallById,
+        shop: spotById,
+      };
+      const known = sites[type];
+      if (known) {
+        const found = site ? known[site] : undefined;
+        if (!found) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);
+        else if (found.region !== map.region)
+          push(file, `${path}.window.site`, `다른 지역의 자리입니다: ${site}`);
+      } else if (site) push(file, `${path}.window.site`, `${type} 창에는 site를 쓰지 않습니다`);
+    });
+    const types = new Set(map.places.map((p) => p.window.type));
+    for (const need of ['home', 'market', 'travel'] as const)
+      if (!types.has(need)) push(file, `${at}.places`, `${need} 장소가 없습니다`);
+    const reachable = new Set(map.places.map((p) => p.window.site));
+    for (const s of [
+      ...fishing.zones,
+      ...mining.layers,
+      ...haggle.stalls.filter((st) => !st.shop),
+      ...shop.spots,
+    ])
+      if (s.region === map.region && !reachable.has(s.id))
+        push(file, `${at}.places`, `이 자리로 가는 장소가 없습니다: ${s.id}`);
+    for (const site of workers.sites)
+      if (site.region === map.region && !map.crews[site.id])
+        push(file, `${at}.crews`, `일꾼이 설 자리가 없습니다: ${site.id}`);
+  });
+  for (const r of regions)
+    if (!r.deprecated && !maps.maps.some((m) => m.region === r.id))
+      push(FILE_NAMES.maps, 'maps', `지도가 없는 지역입니다: ${r.id}`);
 
   // workers: 일터 지역·생산물, 숙련 단계 순서, 철마다 나오는 것이 있는지
   const workSiteById = indexById(
@@ -1353,6 +1413,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       spotById,
       workers,
       combat,
+      maps,
+      mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
+      placeById,
       workSiteById,
     },
   };

@@ -1,0 +1,1902 @@
+{
+  "walk": {
+    "speed": 150,
+    "radius": 7
+  },
+  "maps": [
+    {
+      "region": "region.mulbitnaru",
+      "width": 960,
+      "height": 1180,
+      "spawn": [594, 420],
+      "areas": [
+        {
+          "kind": "hill",
+          "x": 0,
+          "y": 0,
+          "w": 960,
+          "h": 215
+        },
+        {
+          "kind": "road",
+          "x": 694,
+          "y": 110,
+          "w": 62,
+          "h": 130
+        },
+        {
+          "kind": "road",
+          "x": 694,
+          "y": 215,
+          "w": 40,
+          "h": 190
+        },
+        {
+          "kind": "road",
+          "x": 200,
+          "y": 215,
+          "w": 560,
+          "h": 30
+        },
+        {
+          "kind": "road",
+          "x": 30,
+          "y": 545,
+          "w": 930,
+          "h": 56
+        },
+        {
+          "kind": "road",
+          "x": 462,
+          "y": 225,
+          "w": 52,
+          "h": 665
+        },
+        {
+          "kind": "road",
+          "x": 514,
+          "y": 392,
+          "w": 340,
+          "h": 26
+        },
+        {
+          "kind": "road",
+          "x": 40,
+          "y": 748,
+          "w": 430,
+          "h": 44
+        },
+        {
+          "kind": "road",
+          "x": 178,
+          "y": 455,
+          "w": 34,
+          "h": 95
+        },
+        {
+          "kind": "plaza",
+          "x": 545,
+          "y": 618,
+          "w": 360,
+          "h": 196
+        },
+        {
+          "kind": "sand",
+          "x": 0,
+          "y": 858,
+          "w": 960,
+          "h": 56
+        },
+        {
+          "kind": "road",
+          "x": 462,
+          "y": 840,
+          "w": 52,
+          "h": 50
+        },
+        {
+          "kind": "sea",
+          "x": 0,
+          "y": 912,
+          "w": 960,
+          "h": 268
+        },
+        {
+          "kind": "pier",
+          "x": 466,
+          "y": 884,
+          "w": 44,
+          "h": 170
+        },
+        {
+          "kind": "stone",
+          "x": 800,
+          "y": 884,
+          "w": 40,
+          "h": 216
+        },
+        {
+          "kind": "stone",
+          "x": 800,
+          "y": 1062,
+          "w": 96,
+          "h": 40
+        },
+        {
+          "kind": "field",
+          "x": 50,
+          "y": 290,
+          "w": 290,
+          "h": 164
+        }
+      ],
+      "places": [
+        {
+          "id": "place.home",
+          "name": "우리 집",
+          "emoji": "🏠",
+          "window": {
+            "type": "home"
+          },
+          "at": [594, 404],
+          "art": {
+            "kind": "house",
+            "x": 548,
+            "y": 304,
+            "w": 92,
+            "h": 84,
+            "color": "#b5533c"
+          },
+          "scene": {
+            "back": "home",
+            "wall": "#ead9b8",
+            "shelf": ["🧺", "🏺"]
+          }
+        },
+        {
+          "id": "place.hall",
+          "name": "장터 조합",
+          "emoji": "🎖️",
+          "window": {
+            "type": "hall"
+          },
+          "at": [765, 404],
+          "art": {
+            "kind": "hall",
+            "x": 700,
+            "y": 292,
+            "w": 130,
+            "h": 96,
+            "color": "#3f6f7f"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d9cfe6",
+            "shelf": ["📜", "🏺", "📚"]
+          },
+          "keeper": {
+            "name": "조합 어른",
+            "look": {
+              "shirt": "#5b4a7a",
+              "hat": "gat",
+              "beard": true
+            },
+            "lines": ["어서 오게. 장부를 볼까?", "꾸준한 사람이 오래 가는 법이지."]
+          }
+        },
+        {
+          "id": "place.tools",
+          "name": "도구점",
+          "emoji": "🛠️",
+          "window": {
+            "type": "tools"
+          },
+          "at": [615, 556],
+          "art": {
+            "kind": "shop",
+            "x": 560,
+            "y": 448,
+            "w": 110,
+            "h": 92,
+            "color": "#c0582b"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#e9d2a8",
+            "shelf": ["🎣", "⛏️", "🪔", "🥾", "🛒"]
+          },
+          "keeper": {
+            "name": "도구점 주인",
+            "look": {
+              "shirt": "#8a5a2b",
+              "hat": "scarf"
+            },
+            "lines": ["어서 와요! 좋은 도구가 많아요.", "만져 봐도 돼요. 사면 더 좋고요."]
+          }
+        },
+        {
+          "id": "place.bank",
+          "name": "나루 은행",
+          "emoji": "🏦",
+          "window": {
+            "type": "bank"
+          },
+          "at": [775, 556],
+          "art": {
+            "kind": "bank",
+            "x": 720,
+            "y": 448,
+            "w": 110,
+            "h": 92,
+            "color": "#4b6a8a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d5e0e6",
+            "shelf": ["💰", "📒", "🪙"]
+          },
+          "keeper": {
+            "name": "은행 서기",
+            "look": {
+              "shirt": "#2f4f6f",
+              "hat": "none"
+            },
+            "lines": ["어서 오십시오. 맡기시겠습니까?", "돈은 쉬게 두면 살이 찝니다."]
+          }
+        },
+        {
+          "id": "place.workshop",
+          "name": "공방",
+          "emoji": "🧑‍🍳",
+          "window": {
+            "type": "workshop"
+          },
+          "at": [402, 556],
+          "art": {
+            "kind": "shop",
+            "x": 352,
+            "y": 448,
+            "w": 100,
+            "h": 92,
+            "color": "#7a5c2e"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#e3cda5",
+            "shelf": ["🍲", "🎐", "🪚"]
+          },
+          "keeper": {
+            "name": "공방 어른",
+            "look": {
+              "shirt": "#6b7f3a",
+              "hat": "scarf"
+            },
+            "lines": ["손질은 서두르면 안 돼.", "재료만 가져오면 자리는 내주지."]
+          }
+        },
+        {
+          "id": "place.workers",
+          "name": "일꾼 쉼터",
+          "emoji": "👷",
+          "window": {
+            "type": "workers"
+          },
+          "at": [105, 556],
+          "art": {
+            "kind": "house",
+            "x": 60,
+            "y": 468,
+            "w": 90,
+            "h": 72,
+            "color": "#6b7f3a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#dfe0bd",
+            "shelf": ["🧤", "🪣", "🌾"]
+          },
+          "keeper": {
+            "name": "소개꾼",
+            "look": {
+              "shirt": "#4f7a3a",
+              "hat": "straw"
+            },
+            "lines": ["일손이 필요하신가?", "부지런한 사람들로만 모아 뒀지."]
+          }
+        },
+        {
+          "id": "place.road",
+          "name": "고갯길",
+          "emoji": "🧭",
+          "window": {
+            "type": "travel"
+          },
+          "at": [912, 572],
+          "art": {
+            "kind": "gate",
+            "x": 900,
+            "y": 470,
+            "w": 54,
+            "h": 74,
+            "color": "#8a5a2b"
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#bcd6e8",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "고개지기",
+            "look": {
+              "shirt": "#7a4a3a",
+              "hat": "gat",
+              "beard": true
+            },
+            "lines": ["고개 너머가 솔재라네.", "짐은 단단히 묶었나?"],
+            "pos": [890, 560]
+          }
+        },
+        {
+          "id": "place.market",
+          "name": "장터",
+          "emoji": "🏪",
+          "window": {
+            "type": "market"
+          },
+          "at": [640, 722],
+          "art": {
+            "kind": "stall",
+            "x": 588,
+            "y": 636,
+            "w": 104,
+            "h": 66,
+            "color": "#c94f4f"
+          },
+          "scene": {
+            "back": "market",
+            "wall": "#f0d9a8",
+            "shelf": ["🐟", "🥬", "🪨"]
+          },
+          "keeper": {
+            "name": "장터 할멈",
+            "look": {
+              "shirt": "#a34d6d",
+              "hat": "scarf"
+            },
+            "lines": ["뭘 가져왔누? 어디 보자.", "싸게 사서 비싸게 파는 게 장사여."],
+            "pos": [640, 694]
+          }
+        },
+        {
+          "id": "place.stall",
+          "name": "내 좌판",
+          "emoji": "🧺",
+          "window": {
+            "type": "stall",
+            "site": "stall.ferry_market"
+          },
+          "at": [805, 722],
+          "art": {
+            "kind": "stall",
+            "x": 758,
+            "y": 640,
+            "w": 94,
+            "h": 62,
+            "color": "#3f8f6f"
+          },
+          "scene": {
+            "back": "market",
+            "wall": "#f0d9a8",
+            "shelf": ["🧺", "🐟"]
+          }
+        },
+        {
+          "id": "place.board",
+          "name": "의뢰 게시판",
+          "emoji": "📜",
+          "window": {
+            "type": "board"
+          },
+          "at": [420, 672],
+          "art": {
+            "kind": "board",
+            "x": 392,
+            "y": 612,
+            "w": 56,
+            "h": 48
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": []
+          }
+        },
+        {
+          "id": "place.shop_main",
+          "name": "큰길 가게",
+          "emoji": "🏬",
+          "window": {
+            "type": "shop",
+            "site": "spot.naru_main"
+          },
+          "at": [300, 756],
+          "art": {
+            "kind": "shop",
+            "x": 240,
+            "y": 632,
+            "w": 120,
+            "h": 100,
+            "color": "#8a4f8f"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#e8d3e6",
+            "shelf": ["🏺", "🧺", "🍱"]
+          },
+          "keeper": {
+            "name": "집주인",
+            "look": {
+              "shirt": "#8a4f8f",
+              "hat": "none"
+            },
+            "lines": ["목이 좋아 손님이 끊이질 않지.", "세는 비싸도 값을 하는 자리야."]
+          }
+        },
+        {
+          "id": "place.shop_alley",
+          "name": "골목 가게",
+          "emoji": "🏚️",
+          "window": {
+            "type": "shop",
+            "site": "spot.naru_alley"
+          },
+          "at": [126, 756],
+          "art": {
+            "kind": "shop",
+            "x": 80,
+            "y": 650,
+            "w": 92,
+            "h": 82,
+            "color": "#5f7f8f"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d3e0e8",
+            "shelf": ["🏺", "🧺"]
+          },
+          "keeper": {
+            "name": "집주인",
+            "look": {
+              "shirt": "#5f7f8f",
+              "hat": "none"
+            },
+            "lines": ["작아도 아늑한 자리라우.", "첫 가게로는 이만한 데가 없지."]
+          }
+        },
+        {
+          "id": "place.carry",
+          "name": "짐터",
+          "emoji": "📦",
+          "window": {
+            "type": "carry"
+          },
+          "at": [335, 850],
+          "art": {
+            "kind": "pile",
+            "x": 296,
+            "y": 792,
+            "w": 70,
+            "h": 46
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#e7d9b0",
+            "shelf": ["📦", "📦"]
+          },
+          "keeper": {
+            "name": "짐꾼 반장",
+            "look": {
+              "shirt": "#b5702f",
+              "hat": "scarf"
+            },
+            "lines": ["허리 조심하고, 자, 뭘 나를 텐가?", "떨어뜨린 상자는 품삯에서 빠지네."],
+            "pos": [276, 846]
+          }
+        },
+        {
+          "id": "place.farm",
+          "name": "밭",
+          "emoji": "🌱",
+          "window": {
+            "type": "farm"
+          },
+          "at": [195, 474],
+          "art": {
+            "kind": "farm",
+            "x": 50,
+            "y": 290,
+            "w": 290,
+            "h": 164
+          },
+          "scene": {
+            "back": "field",
+            "wall": "#bfe0ee",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "이웃 농부",
+            "look": {
+              "shirt": "#6b8f3a",
+              "hat": "straw"
+            },
+            "lines": ["땅은 거짓말을 안 해.", "벌레는 아침에 잡아야지."],
+            "pos": [228, 478]
+          }
+        },
+        {
+          "id": "place.mine_shallow",
+          "name": "뒷산 굴",
+          "emoji": "⛏️",
+          "window": {
+            "type": "mining",
+            "site": "mine.backhill"
+          },
+          "at": [240, 232],
+          "art": {
+            "kind": "cave",
+            "x": 196,
+            "y": 132,
+            "w": 88,
+            "h": 80
+          },
+          "scene": {
+            "back": "cave",
+            "wall": "#5a5148",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "산지기",
+            "look": {
+              "shirt": "#7a6a4a",
+              "hat": "helmet",
+              "beard": true
+            },
+            "lines": ["얕은 굴이라도 돌은 단단해.", "금 간 돌은 건드리지 말게."],
+            "pos": [292, 232]
+          }
+        },
+        {
+          "id": "place.mine_deep",
+          "name": "깊은 굴",
+          "emoji": "🕳️",
+          "window": {
+            "type": "mining",
+            "site": "mine.pinepass"
+          },
+          "at": [460, 232],
+          "art": {
+            "kind": "cave",
+            "x": 416,
+            "y": 126,
+            "w": 88,
+            "h": 86
+          },
+          "scene": {
+            "back": "cave",
+            "wall": "#453e3a",
+            "shelf": []
+          }
+        },
+        {
+          "id": "place.trail",
+          "name": "뒷산 샛길",
+          "emoji": "⚔️",
+          "window": {
+            "type": "arena"
+          },
+          "at": [725, 150],
+          "art": {
+            "kind": "trail",
+            "x": 692,
+            "y": 84,
+            "w": 66,
+            "h": 56
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#9fc7a0",
+            "shelf": []
+          }
+        },
+        {
+          "id": "place.dock",
+          "name": "나루터",
+          "emoji": "🎣",
+          "window": {
+            "type": "fishing",
+            "site": "zone.dock"
+          },
+          "at": [488, 1036],
+          "art": {
+            "kind": "spot",
+            "x": 466,
+            "y": 1002,
+            "w": 44,
+            "h": 50
+          },
+          "scene": {
+            "back": "sea",
+            "wall": "#a9d6e8",
+            "shelf": []
+          }
+        },
+        {
+          "id": "place.breakwater",
+          "name": "방파제 끝",
+          "emoji": "🌊",
+          "window": {
+            "type": "fishing",
+            "site": "zone.breakwater"
+          },
+          "at": [818, 1082],
+          "art": {
+            "kind": "lighthouse",
+            "x": 852,
+            "y": 1016,
+            "w": 34,
+            "h": 76,
+            "color": "#c94f4f"
+          },
+          "scene": {
+            "back": "sea",
+            "wall": "#8fc4de",
+            "shelf": []
+          }
+        }
+      ],
+      "crews": {
+        "worksite.fishery": [
+          [150, 980],
+          [270, 1040],
+          [90, 1080],
+          [620, 1010],
+          [700, 1090],
+          [380, 1110]
+        ],
+        "worksite.field": [
+          [80, 280],
+          [140, 280],
+          [200, 280],
+          [260, 280],
+          [320, 280],
+          [356, 330]
+        ],
+        "worksite.workshop": [
+          [366, 612],
+          [340, 620],
+          [470, 470],
+          [440, 440],
+          [340, 500],
+          [455, 500]
+        ]
+      },
+      "walkers": [
+        {
+          "look": {
+            "shirt": "#b5533c",
+            "hat": "none"
+          },
+          "path": [
+            [120, 575],
+            [480, 570],
+            [485, 820],
+            [485, 570],
+            [860, 575]
+          ]
+        },
+        {
+          "look": {
+            "shirt": "#4f7a8a",
+            "hat": "scarf"
+          },
+          "path": [
+            [600, 770],
+            [860, 770],
+            [880, 740],
+            [620, 760]
+          ]
+        },
+        {
+          "look": {
+            "shirt": "#8a7a3a",
+            "hat": "straw"
+          },
+          "path": [
+            [80, 770],
+            [440, 772],
+            [488, 700],
+            [488, 420],
+            [640, 406]
+          ]
+        },
+        {
+          "look": {
+            "shirt": "#7a4f8a",
+            "hat": "none"
+          },
+          "path": [
+            [560, 800],
+            [700, 790],
+            [890, 800]
+          ],
+          "marketDay": true
+        },
+        {
+          "look": {
+            "shirt": "#3f8f6f",
+            "hat": "gat"
+          },
+          "path": [
+            [880, 640],
+            [720, 740],
+            [570, 640]
+          ],
+          "marketDay": true
+        },
+        {
+          "look": {
+            "shirt": "#c98a3a",
+            "hat": "scarf"
+          },
+          "path": [
+            [700, 800],
+            [720, 730],
+            [880, 790]
+          ],
+          "marketDay": true
+        }
+      ],
+      "props": [
+        {
+          "kind": "pine",
+          "x": 740,
+          "y": 53
+        },
+        {
+          "kind": "pine",
+          "x": 216,
+          "y": 55
+        },
+        {
+          "kind": "pine",
+          "x": 915,
+          "y": 57
+        },
+        {
+          "kind": "pine",
+          "x": 507,
+          "y": 62
+        },
+        {
+          "kind": "pine",
+          "x": 884,
+          "y": 62
+        },
+        {
+          "kind": "pine",
+          "x": 780,
+          "y": 65
+        },
+        {
+          "kind": "pine",
+          "x": 259,
+          "y": 73
+        },
+        {
+          "kind": "pine",
+          "x": 579,
+          "y": 73
+        },
+        {
+          "kind": "pine",
+          "x": 297,
+          "y": 76
+        },
+        {
+          "kind": "pine",
+          "x": 471,
+          "y": 85
+        },
+        {
+          "kind": "pine",
+          "x": 660,
+          "y": 88
+        },
+        {
+          "kind": "pine",
+          "x": 35,
+          "y": 90
+        },
+        {
+          "kind": "pine",
+          "x": 333,
+          "y": 98
+        },
+        {
+          "kind": "pine",
+          "x": 132,
+          "y": 100
+        },
+        {
+          "kind": "pine",
+          "x": 572,
+          "y": 102
+        },
+        {
+          "kind": "pine",
+          "x": 86,
+          "y": 103
+        },
+        {
+          "kind": "pine",
+          "x": 425,
+          "y": 111
+        },
+        {
+          "kind": "pine",
+          "x": 265,
+          "y": 118
+        },
+        {
+          "kind": "pine",
+          "x": 361,
+          "y": 122
+        },
+        {
+          "kind": "pine",
+          "x": 62,
+          "y": 123
+        },
+        {
+          "kind": "pine",
+          "x": 669,
+          "y": 123
+        },
+        {
+          "kind": "pine",
+          "x": 933,
+          "y": 124
+        },
+        {
+          "kind": "pine",
+          "x": 395,
+          "y": 130
+        },
+        {
+          "kind": "pine",
+          "x": 11,
+          "y": 133
+        },
+        {
+          "kind": "pine",
+          "x": 133,
+          "y": 134
+        },
+        {
+          "kind": "pine",
+          "x": 778,
+          "y": 136
+        },
+        {
+          "kind": "pine",
+          "x": 76,
+          "y": 150
+        },
+        {
+          "kind": "pine",
+          "x": 580,
+          "y": 150
+        },
+        {
+          "kind": "pine",
+          "x": 869,
+          "y": 151
+        },
+        {
+          "kind": "pine",
+          "x": 841,
+          "y": 152
+        },
+        {
+          "kind": "pine",
+          "x": 813,
+          "y": 159
+        },
+        {
+          "kind": "pine",
+          "x": 671,
+          "y": 164
+        },
+        {
+          "kind": "pine",
+          "x": 787,
+          "y": 165
+        },
+        {
+          "kind": "pine",
+          "x": 318,
+          "y": 173
+        },
+        {
+          "kind": "pine",
+          "x": 13,
+          "y": 175
+        },
+        {
+          "kind": "pine",
+          "x": 138,
+          "y": 178
+        },
+        {
+          "kind": "pine",
+          "x": 945,
+          "y": 191
+        },
+        {
+          "kind": "pine",
+          "x": 838,
+          "y": 195
+        },
+        {
+          "kind": "flower",
+          "x": 122,
+          "y": 250
+        },
+        {
+          "kind": "tree",
+          "x": 55,
+          "y": 265
+        },
+        {
+          "kind": "flower",
+          "x": 293,
+          "y": 267
+        },
+        {
+          "kind": "pine",
+          "x": 840,
+          "y": 268
+        },
+        {
+          "kind": "tree",
+          "x": 546,
+          "y": 273
+        },
+        {
+          "kind": "tree",
+          "x": 646,
+          "y": 276
+        },
+        {
+          "kind": "rock",
+          "x": 593,
+          "y": 278
+        },
+        {
+          "kind": "tree",
+          "x": 422,
+          "y": 299
+        },
+        {
+          "kind": "bush",
+          "x": 933,
+          "y": 314
+        },
+        {
+          "kind": "tree",
+          "x": 446,
+          "y": 321
+        },
+        {
+          "kind": "tree",
+          "x": 854,
+          "y": 341
+        },
+        {
+          "kind": "flower",
+          "x": 399,
+          "y": 349
+        },
+        {
+          "kind": "tree",
+          "x": 915,
+          "y": 357
+        },
+        {
+          "kind": "pine",
+          "x": 897,
+          "y": 386
+        },
+        {
+          "kind": "bush",
+          "x": 22,
+          "y": 399
+        },
+        {
+          "kind": "flower",
+          "x": 433,
+          "y": 402
+        },
+        {
+          "kind": "flower",
+          "x": 936,
+          "y": 408
+        },
+        {
+          "kind": "tree",
+          "x": 863,
+          "y": 466
+        },
+        {
+          "kind": "tree",
+          "x": 692,
+          "y": 488
+        },
+        {
+          "kind": "flower",
+          "x": 537,
+          "y": 503
+        },
+        {
+          "kind": "pine",
+          "x": 21,
+          "y": 519
+        },
+        {
+          "kind": "well",
+          "x": 540,
+          "y": 520
+        },
+        {
+          "kind": "tree",
+          "x": 289,
+          "y": 528
+        },
+        {
+          "kind": "lamp",
+          "x": 452,
+          "y": 538
+        },
+        {
+          "kind": "lamp",
+          "x": 690,
+          "y": 610
+        },
+        {
+          "kind": "tree",
+          "x": 286,
+          "y": 618
+        },
+        {
+          "kind": "flower",
+          "x": 114,
+          "y": 624
+        },
+        {
+          "kind": "flower",
+          "x": 937,
+          "y": 719
+        },
+        {
+          "kind": "pine",
+          "x": 41,
+          "y": 722
+        },
+        {
+          "kind": "bush",
+          "x": 937,
+          "y": 747
+        },
+        {
+          "kind": "tree",
+          "x": 937,
+          "y": 798
+        },
+        {
+          "kind": "flower",
+          "x": 177,
+          "y": 811
+        },
+        {
+          "kind": "bush",
+          "x": 110,
+          "y": 814
+        },
+        {
+          "kind": "tree",
+          "x": 922,
+          "y": 823
+        },
+        {
+          "kind": "tree",
+          "x": 78,
+          "y": 829
+        },
+        {
+          "kind": "bush",
+          "x": 545,
+          "y": 834
+        },
+        {
+          "kind": "flower",
+          "x": 680,
+          "y": 841
+        },
+        {
+          "kind": "lamp",
+          "x": 524,
+          "y": 860
+        },
+        {
+          "kind": "boat",
+          "x": 420,
+          "y": 940
+        },
+        {
+          "kind": "boat",
+          "x": 560,
+          "y": 960
+        }
+      ]
+    },
+    {
+      "region": "region.soljae",
+      "width": 720,
+      "height": 900,
+      "spawn": [360, 840],
+      "areas": [
+        {
+          "kind": "hill",
+          "x": 0,
+          "y": 0,
+          "w": 720,
+          "h": 230
+        },
+        {
+          "kind": "road",
+          "x": 336,
+          "y": 226,
+          "w": 48,
+          "h": 674
+        },
+        {
+          "kind": "road",
+          "x": 40,
+          "y": 440,
+          "w": 640,
+          "h": 50
+        },
+        {
+          "kind": "plaza",
+          "x": 402,
+          "y": 522,
+          "w": 274,
+          "h": 176
+        },
+        {
+          "kind": "road",
+          "x": 80,
+          "y": 776,
+          "w": 270,
+          "h": 34
+        },
+        {
+          "kind": "road",
+          "x": 70,
+          "y": 612,
+          "w": 270,
+          "h": 34
+        }
+      ],
+      "places": [
+        {
+          "id": "place.sol_pit",
+          "name": "솔재 막장",
+          "emoji": "⛏️",
+          "window": {
+            "type": "mining",
+            "site": "mine.soljae_pit"
+          },
+          "at": [362, 248],
+          "art": {
+            "kind": "cave",
+            "x": 314,
+            "y": 134,
+            "w": 96,
+            "h": 92
+          },
+          "scene": {
+            "back": "cave",
+            "wall": "#403a38",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "막장 십장",
+            "look": {
+              "shirt": "#7a5a3a",
+              "hat": "helmet",
+              "beard": true
+            },
+            "lines": ["깊은 만큼 값나가는 게 나오지.", "안전모는 꼭 쓰게."],
+            "pos": [424, 250]
+          }
+        },
+        {
+          "id": "place.sol_inn",
+          "name": "고개 주막",
+          "emoji": "🏠",
+          "window": {
+            "type": "home"
+          },
+          "at": [555, 454],
+          "art": {
+            "kind": "house",
+            "x": 500,
+            "y": 344,
+            "w": 112,
+            "h": 94,
+            "color": "#8a5a2b"
+          },
+          "scene": {
+            "back": "home",
+            "wall": "#e6cfa8",
+            "shelf": ["🏺", "🍶"]
+          },
+          "keeper": {
+            "name": "주모",
+            "look": {
+              "shirt": "#a3567a",
+              "hat": "scarf"
+            },
+            "lines": ["먼 길 오셨네. 푹 쉬다 가요."]
+          }
+        },
+        {
+          "id": "place.sol_forge",
+          "name": "대장간",
+          "emoji": "🔥",
+          "window": {
+            "type": "workshop"
+          },
+          "at": [155, 454],
+          "art": {
+            "kind": "shop",
+            "x": 90,
+            "y": 340,
+            "w": 130,
+            "h": 98,
+            "color": "#6a4a4a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#c9b09a",
+            "shelf": ["⚒️", "🔥", "🔔"]
+          },
+          "keeper": {
+            "name": "대장장이",
+            "look": {
+              "shirt": "#5a4a4a",
+              "hat": "scarf",
+              "beard": true
+            },
+            "lines": ["쇠는 달궜을 때 두드려야지.", "석탄은 넉넉히 가져왔나?"]
+          }
+        },
+        {
+          "id": "place.sol_bank",
+          "name": "은행 출장소",
+          "emoji": "🏦",
+          "window": {
+            "type": "bank"
+          },
+          "at": [276, 454],
+          "art": {
+            "kind": "bank",
+            "x": 234,
+            "y": 350,
+            "w": 88,
+            "h": 88,
+            "color": "#4b6a8a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d5e0e6",
+            "shelf": ["💰", "📒"]
+          },
+          "keeper": {
+            "name": "출장 서기",
+            "look": {
+              "shirt": "#2f4f6f",
+              "hat": "none"
+            },
+            "lines": ["산골까지 어서 오십시오."]
+          }
+        },
+        {
+          "id": "place.sol_market",
+          "name": "솔재 장터",
+          "emoji": "🏪",
+          "window": {
+            "type": "market"
+          },
+          "at": [480, 622],
+          "art": {
+            "kind": "stall",
+            "x": 428,
+            "y": 540,
+            "w": 104,
+            "h": 64,
+            "color": "#4f8f5a"
+          },
+          "scene": {
+            "back": "market",
+            "wall": "#dfe3b8",
+            "shelf": ["🌿", "🪵", "🍄"]
+          },
+          "keeper": {
+            "name": "약초 할아범",
+            "look": {
+              "shirt": "#5a7a4a",
+              "hat": "gat",
+              "beard": true
+            },
+            "lines": ["약초랑 나무는 여기가 싸지.", "바다 생선이면 값을 후하게 침세."],
+            "pos": [480, 596]
+          }
+        },
+        {
+          "id": "place.sol_stall",
+          "name": "솔재 좌판",
+          "emoji": "🧺",
+          "window": {
+            "type": "stall",
+            "site": "stall.soljae_market"
+          },
+          "at": [612, 622],
+          "art": {
+            "kind": "stall",
+            "x": 568,
+            "y": 544,
+            "w": 90,
+            "h": 60,
+            "color": "#c98a3a"
+          },
+          "scene": {
+            "back": "market",
+            "wall": "#dfe3b8",
+            "shelf": ["🧺"]
+          }
+        },
+        {
+          "id": "place.sol_tools",
+          "name": "떠돌이 도구상",
+          "emoji": "🛠️",
+          "window": {
+            "type": "tools"
+          },
+          "at": [272, 626],
+          "art": {
+            "kind": "cart",
+            "x": 230,
+            "y": 540,
+            "w": 84,
+            "h": 62,
+            "color": "#c0582b"
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": ["⛏️", "🪔", "🧨"]
+          },
+          "keeper": {
+            "name": "도구 행상",
+            "look": {
+              "shirt": "#a0522d",
+              "hat": "straw"
+            },
+            "lines": ["산 넘어 온 물건이오, 구경하시오!"],
+            "pos": [318, 606]
+          }
+        },
+        {
+          "id": "place.sol_carry",
+          "name": "산판 짐터",
+          "emoji": "🪵",
+          "window": {
+            "type": "carry"
+          },
+          "at": [120, 630],
+          "art": {
+            "kind": "pile",
+            "x": 76,
+            "y": 556,
+            "w": 88,
+            "h": 48
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": ["🪵", "🪵"]
+          },
+          "keeper": {
+            "name": "산판 반장",
+            "look": {
+              "shirt": "#7a5a2b",
+              "hat": "scarf"
+            },
+            "lines": ["통나무는 무거워. 자신 있나?"],
+            "pos": [182, 622]
+          }
+        },
+        {
+          "id": "place.sol_workers",
+          "name": "일꾼 쉼터",
+          "emoji": "👷",
+          "window": {
+            "type": "workers"
+          },
+          "at": [135, 790],
+          "art": {
+            "kind": "house",
+            "x": 90,
+            "y": 692,
+            "w": 92,
+            "h": 76,
+            "color": "#6b7f3a"
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#dfe0bd",
+            "shelf": ["🧤", "🪣"]
+          },
+          "keeper": {
+            "name": "소개꾼",
+            "look": {
+              "shirt": "#4f7a3a",
+              "hat": "straw"
+            },
+            "lines": ["산골 사람들이 힘은 장사지."]
+          }
+        },
+        {
+          "id": "place.sol_road",
+          "name": "나루 가는 길",
+          "emoji": "🧭",
+          "window": {
+            "type": "travel"
+          },
+          "at": [360, 866],
+          "art": {
+            "kind": "gate",
+            "x": 396,
+            "y": 800,
+            "w": 54,
+            "h": 70,
+            "color": "#8a5a2b"
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#bcd6e8",
+            "shelf": []
+          },
+          "keeper": {
+            "name": "고개지기",
+            "look": {
+              "shirt": "#7a4a3a",
+              "hat": "gat",
+              "beard": true
+            },
+            "lines": ["나루까지는 내리막이라 수월하네."],
+            "pos": [326, 860]
+          }
+        }
+      ],
+      "crews": {
+        "worksite.vein": [
+          [280, 250],
+          [450, 256],
+          [250, 262],
+          [480, 264],
+          [220, 250],
+          [510, 250]
+        ],
+        "worksite.forge": [
+          [110, 470],
+          [80, 462],
+          [200, 468],
+          [225, 480],
+          [60, 450],
+          [130, 500]
+        ]
+      },
+      "walkers": [
+        {
+          "look": {
+            "shirt": "#7a6a4a",
+            "hat": "straw"
+          },
+          "path": [
+            [80, 466],
+            [360, 466],
+            [360, 780],
+            [360, 466],
+            [650, 466]
+          ]
+        },
+        {
+          "look": {
+            "shirt": "#8a4f5a",
+            "hat": "scarf"
+          },
+          "path": [
+            [430, 670],
+            [650, 680],
+            [640, 640]
+          ]
+        }
+      ],
+      "props": [
+        {
+          "kind": "pine",
+          "x": 276,
+          "y": 51
+        },
+        {
+          "kind": "pine",
+          "x": 232,
+          "y": 59
+        },
+        {
+          "kind": "pine",
+          "x": 392,
+          "y": 60
+        },
+        {
+          "kind": "pine",
+          "x": 132,
+          "y": 62
+        },
+        {
+          "kind": "pine",
+          "x": 344,
+          "y": 66
+        },
+        {
+          "kind": "pine",
+          "x": 675,
+          "y": 75
+        },
+        {
+          "kind": "pine",
+          "x": 47,
+          "y": 76
+        },
+        {
+          "kind": "pine",
+          "x": 561,
+          "y": 81
+        },
+        {
+          "kind": "pine",
+          "x": 263,
+          "y": 97
+        },
+        {
+          "kind": "pine",
+          "x": 602,
+          "y": 98
+        },
+        {
+          "kind": "pine",
+          "x": 89,
+          "y": 102
+        },
+        {
+          "kind": "pine",
+          "x": 677,
+          "y": 102
+        },
+        {
+          "kind": "pine",
+          "x": 310,
+          "y": 109
+        },
+        {
+          "kind": "pine",
+          "x": 548,
+          "y": 109
+        },
+        {
+          "kind": "pine",
+          "x": 645,
+          "y": 110
+        },
+        {
+          "kind": "pine",
+          "x": 415,
+          "y": 114
+        },
+        {
+          "kind": "pine",
+          "x": 218,
+          "y": 115
+        },
+        {
+          "kind": "pine",
+          "x": 270,
+          "y": 116
+        },
+        {
+          "kind": "pine",
+          "x": 167,
+          "y": 122
+        },
+        {
+          "kind": "pine",
+          "x": 21,
+          "y": 133
+        },
+        {
+          "kind": "pine",
+          "x": 644,
+          "y": 139
+        },
+        {
+          "kind": "pine",
+          "x": 86,
+          "y": 145
+        },
+        {
+          "kind": "pine",
+          "x": 284,
+          "y": 145
+        },
+        {
+          "kind": "pine",
+          "x": 113,
+          "y": 151
+        },
+        {
+          "kind": "pine",
+          "x": 213,
+          "y": 162
+        },
+        {
+          "kind": "pine",
+          "x": 679,
+          "y": 168
+        },
+        {
+          "kind": "pine",
+          "x": 14,
+          "y": 171
+        },
+        {
+          "kind": "pine",
+          "x": 571,
+          "y": 173
+        },
+        {
+          "kind": "pine",
+          "x": 42,
+          "y": 176
+        },
+        {
+          "kind": "pine",
+          "x": 261,
+          "y": 179
+        },
+        {
+          "kind": "pine",
+          "x": 118,
+          "y": 202
+        },
+        {
+          "kind": "pine",
+          "x": 49,
+          "y": 203
+        },
+        {
+          "kind": "pine",
+          "x": 204,
+          "y": 203
+        },
+        {
+          "kind": "pine",
+          "x": 469,
+          "y": 204
+        },
+        {
+          "kind": "pine",
+          "x": 58,
+          "y": 251
+        },
+        {
+          "kind": "flower",
+          "x": 503,
+          "y": 281
+        },
+        {
+          "kind": "rock",
+          "x": 683,
+          "y": 284
+        },
+        {
+          "kind": "pine",
+          "x": 649,
+          "y": 294
+        },
+        {
+          "kind": "bush",
+          "x": 445,
+          "y": 307
+        },
+        {
+          "kind": "bush",
+          "x": 217,
+          "y": 314
+        },
+        {
+          "kind": "pine",
+          "x": 627,
+          "y": 316
+        },
+        {
+          "kind": "pine",
+          "x": 125,
+          "y": 323
+        },
+        {
+          "kind": "pine",
+          "x": 20,
+          "y": 330
+        },
+        {
+          "kind": "pine",
+          "x": 657,
+          "y": 336
+        },
+        {
+          "kind": "pine",
+          "x": 460,
+          "y": 339
+        },
+        {
+          "kind": "bush",
+          "x": 448,
+          "y": 376
+        },
+        {
+          "kind": "pine",
+          "x": 40,
+          "y": 380
+        },
+        {
+          "kind": "pine",
+          "x": 419,
+          "y": 413
+        },
+        {
+          "kind": "pine",
+          "x": 471,
+          "y": 423
+        },
+        {
+          "kind": "lamp",
+          "x": 326,
+          "y": 432
+        },
+        {
+          "kind": "pine",
+          "x": 101,
+          "y": 513
+        },
+        {
+          "kind": "lamp",
+          "x": 394,
+          "y": 516
+        },
+        {
+          "kind": "flower",
+          "x": 47,
+          "y": 671
+        },
+        {
+          "kind": "rock",
+          "x": 154,
+          "y": 676
+        },
+        {
+          "kind": "pine",
+          "x": 701,
+          "y": 684
+        },
+        {
+          "kind": "rock",
+          "x": 275,
+          "y": 690
+        },
+        {
+          "kind": "pine",
+          "x": 53,
+          "y": 725
+        },
+        {
+          "kind": "pine",
+          "x": 254,
+          "y": 726
+        },
+        {
+          "kind": "rock",
+          "x": 504,
+          "y": 726
+        },
+        {
+          "kind": "rock",
+          "x": 558,
+          "y": 729
+        },
+        {
+          "kind": "bush",
+          "x": 453,
+          "y": 734
+        },
+        {
+          "kind": "pine",
+          "x": 250,
+          "y": 754
+        },
+        {
+          "kind": "flower",
+          "x": 216,
+          "y": 760
+        },
+        {
+          "kind": "pine",
+          "x": 504,
+          "y": 788
+        },
+        {
+          "kind": "pine",
+          "x": 28,
+          "y": 800
+        },
+        {
+          "kind": "pine",
+          "x": 583,
+          "y": 807
+        },
+        {
+          "kind": "pine",
+          "x": 256,
+          "y": 833
+        },
+        {
+          "kind": "pine",
+          "x": 555,
+          "y": 846
+        },
+        {
+          "kind": "pine",
+          "x": 42,
+          "y": 860
+        },
+        {
+          "kind": "pine",
+          "x": 246,
+          "y": 865
+        }
+      ]
+    }
+  ]
+}

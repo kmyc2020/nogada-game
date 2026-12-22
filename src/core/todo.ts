@@ -1,0 +1,74 @@
+/**
+ * 지금 챙길 일(MV-02): 마을의 할 일 표시와 '다음 할 일' 단추가 쓴다. 규칙은 바꾸지 않고 상태만 읽는다.
+ */
+import type { GameData, PlaceWindow } from '../data';
+import { ripePlantings } from './farm';
+import { freshnessMultiplier, isSpoiled } from './market';
+import { promotionBlock } from './progression';
+import { canDeliver, deliverableQuests } from './quests';
+import { allStocks } from './region';
+import type { GameState } from './state';
+import { hoursLeftOf } from './time';
+
+/** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수(모든 지역 창고) */
+export function spoilingTomorrow(state: GameState, data: GameData): number {
+  let n = 0;
+  for (const lot of allStocks(state).flatMap((x) => x.lots)) {
+    if (data.itemById[lot.itemId]?.perish === undefined) continue;
+    if (freshnessMultiplier(data, lot.itemId, lot.age + 1) === 0) n += lot.qty;
+  }
+  return n;
+}
+
+/** 오늘 남은 시간으로 아무 노가다도 한 판 할 수 없는지 */
+export function noRoundLeft(state: GameState, data: GameData): boolean {
+  const shortest = Math.min(...data.jobList.map((j) => j.hours));
+  return hoursLeftOf(state, data) < shortest;
+}
+
+export type TodoKind =
+  | 'spoil'
+  | 'quest-ready'
+  | 'promote'
+  | 'day-over'
+  | 'ripe'
+  | 'quest-due'
+  | 'loan-due'
+  | 'sell'
+  | 'first-job';
+
+export interface Todo {
+  kind: TodoKind;
+  /** 어느 창으로 가야 하는지 */
+  at: PlaceWindow['type'];
+  count: number;
+}
+
+/** 급한 것부터 */
+export function todos(state: GameState, data: GameData): Todo[] {
+  const out: Todo[] = [];
+  const add = (kind: TodoKind, at: Todo['at'], count: number) => {
+    if (count > 0) out.push({ kind, at, count });
+  };
+  const day = state.clock.day;
+  const sellable = state.inventory
+    .filter((l) => !isSpoiled(data, l.itemId, l.age) && !data.supplyByItem[l.itemId])
+    .reduce((n, l) => n + l.qty, 0);
+  const spoil = spoilingTomorrow(state, data);
+  add('spoil', 'market', spoil);
+  add('quest-ready', 'board', deliverableQuests(state, data).length);
+  add('promote', 'hall', promotionBlock(state, data) === null ? 1 : 0);
+  add('ripe', 'farm', ripePlantings(state, data).length);
+  add(
+    'quest-due',
+    'board',
+    state.quests.active.filter((q) => q.dueDay <= day && !canDeliver(state, data, q)).length,
+  );
+  const loan = state.bank.loan;
+  add('loan-due', 'bank', loan && loan.dueDay - day <= 1 ? 1 : 0);
+  add('day-over', 'home', noRoundLeft(state, data) ? 1 : 0);
+  if (spoil === 0) add('sell', 'market', sellable);
+  const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
+  add('first-job', 'fishing', started ? 0 : 1);
+  return out;
+}

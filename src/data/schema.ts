@@ -1238,6 +1238,131 @@ export type CombatStrike = CombatWeapon['light'];
 export type CombatEnemy = CombatConfig['enemies'][number];
 export type CombatMove = CombatEnemy['moves'][number];
 
+// ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
+
+const point = z.tuple([z.number(), z.number()]);
+const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, '#rrggbb 색이어야 합니다');
+
+/** 사람 생김새: 옷 색·모자·수염만 다르다 */
+export const lookSchema = z.strictObject({
+  shirt: color,
+  hat: z.enum(['none', 'straw', 'gat', 'scarf', 'helmet']),
+  beard: z.boolean().optional(),
+});
+export type Look = z.infer<typeof lookSchema>;
+
+/** 장소에서 여는 창. site는 노가다 자리·가게 자리 ID */
+export const placeWindowSchema = z.strictObject({
+  type: z.enum([
+    'home',
+    'fishing',
+    'mining',
+    'carry',
+    'stall',
+    'market',
+    'tools',
+    'bank',
+    'hall',
+    'board',
+    'workshop',
+    'farm',
+    'shop',
+    'workers',
+    'travel',
+    'arena',
+  ]),
+  site: contentId.optional(),
+});
+export type PlaceWindow = z.infer<typeof placeWindowSchema>;
+
+export const placeSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  window: placeWindowSchema,
+  /** 서서 일을 하는 자리 */
+  at: point,
+  art: z.strictObject({
+    kind: z.enum([
+      'house',
+      'hall',
+      'shop',
+      'bank',
+      'stall',
+      'cart',
+      'board',
+      'gate',
+      'cave',
+      'trail',
+      'pile',
+      'farm',
+      'spot',
+      'lighthouse',
+    ]),
+    ...rect,
+    color: color.optional(),
+  }),
+  /** 장소 창 위쪽 그림 */
+  scene: z.strictObject({
+    back: z.enum(['room', 'home', 'market', 'road', 'cave', 'sea', 'field']),
+    wall: color,
+    shelf: z.array(emoji).max(6),
+  }),
+  /** 주인. pos가 있으면 마을에서도 그 자리에 서 있다 */
+  keeper: z
+    .strictObject({
+      name,
+      look: lookSchema,
+      lines: z.array(z.string().min(1).max(60)).min(1),
+      pos: point.optional(),
+    })
+    .optional(),
+});
+export type Place = z.infer<typeof placeSchema>;
+
+export const mapsSchema = z.strictObject({
+  note,
+  walk: z.strictObject({ speed: positive, radius: positive }),
+  maps: z
+    .array(
+      z.strictObject({
+        region: contentId,
+        width: positive,
+        height: positive,
+        spawn: point,
+        /** 땅. 뒤에 적은 것이 앞의 것을 덮는다(바다 위의 부두) */
+        areas: z.array(
+          z.strictObject({
+            kind: z.enum(['hill', 'road', 'plaza', 'sand', 'sea', 'pier', 'stone', 'field']),
+            ...rect,
+          }),
+        ),
+        props: z.array(
+          z.strictObject({
+            kind: z.enum(['tree', 'pine', 'bush', 'flower', 'rock', 'boat', 'well', 'lamp']),
+            x: z.number(),
+            y: z.number(),
+          }),
+        ),
+        places: z.array(placeSchema).min(1),
+        /** 고용한 일꾼이 서 있을 자리(일터 ID별) */
+        crews: z.record(contentId, z.array(point).min(1)),
+        /** 오가는 주민. marketDay면 장날에만 나온다 */
+        walkers: z.array(
+          z.strictObject({
+            look: lookSchema,
+            path: z.array(point).min(2),
+            marketDay: z.boolean().optional(),
+          }),
+        ),
+      }),
+    )
+    .min(1),
+});
+export type MapsConfig = z.infer<typeof mapsSchema>;
+export type RegionMap = MapsConfig['maps'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -1256,6 +1381,7 @@ export interface RawGameData {
   shop: unknown;
   workers: unknown;
   combat: unknown;
+  maps: unknown;
   jobs: {
     fishing: unknown;
     mining: unknown;
@@ -1283,4 +1409,5 @@ export const FILE_SCHEMAS = {
   shop: shopSchema,
   workers: workersSchema,
   combat: combatSchema,
+  maps: mapsSchema,
 } as const;

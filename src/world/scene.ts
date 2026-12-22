@@ -1,0 +1,724 @@
+/**
+ * 마을 장면 (MV-02): 캔버스에 마을을 그리고 캐릭터를 움직인다.
+ * 게임 상태는 바꾸지 않는다 — 장소에 닿으면 `onEnter`로 알리기만 한다. 걷는 데는 게임 시간이 들지 않는다.
+ *
+ * 조작: 땅을 누르면 걸어가고, 누른 채 끌면 손가락을 따라간다. 건물을 누르면 문 앞까지 가서 들어간다.
+ *       PC는 방향키·WASD로 걷고 Space·Enter·E로 들어간다.
+ */
+import type { GameData, Look, Place, RegionMap } from '../data';
+import { HERO } from '../gfx/figure';
+import {
+  drawBubble,
+  drawFigure,
+  drawGround,
+  drawLabel,
+  drawPlace,
+  drawProp,
+  emoji,
+  noise,
+  overlaps,
+  shadow,
+  type Rect,
+} from './art';
+import type { WorldView } from './view';
+import { buildWalkMap, findPath, placeAt, placeNear, slide, type Point, type WalkMap } from './walk';
+
+export interface WorldOptions {
+  data: GameData;
+  view: WorldView;
+  /** 화면 위·아래를 덮는 상태줄과 단추 높이(CSS px) */
+  insets: { top: number; bottom: number };
+  onEnter(placeId: string): void;
+  onNear(placeId: string | null): void;
+}
+
+export interface WorldHandle {
+  setView(view: WorldView): void;
+  /** 창이나 판이 덮고 있으면 멈춘다 */
+  setPaused(paused: boolean): void;
+  /** 걸어가서 들어간다 */
+  walkTo(placeId: string): void;
+  /** 그 앞으로 바로 옮긴다 */
+  warp(placeId: string): void;
+  position(): Point & { moving: boolean; regionId: string; near: string | null };
+  destroy(): void;
+}
+
+/** 화면 짧은 쪽에 보이는 최소 폭·높이(그림 px) */
+const MIN_W = 360;
+const MIN_H = 400;
+const NIGHT_HOUR = 18;
+const TALK_MS = 5200;
+
+interface Walker {
+  look: Look;
+  path: Point[];
+  i: number;
+  x: number;
+  y: number;
+  dir: 1 | -1;
+  wait: number;
+  moving: boolean;
+  lookX: number;
+  marketDay: boolean;
+}
+
+interface Person extends Point {
+  look: Look;
+  lookX: number;
+  step: number;
+  back?: boolean;
+  tool?: string;
+}
+
+const KEYS: Record<string, readonly [number, number]> = {
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
+};
+const ENTER_KEYS = new Set(['Space', 'Enter', 'KeyE']);
+const CREW_SHIRTS = ['#c98a3a', '#5f8f7a', '#a3567a', '#6a7fb0', '#8a7a3a', '#b5533c'];
+
+export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
+  const { data } = opts;
+  const cfg = data.maps.walk;
+  let view = opts.view;
+  let def: RegionMap = data.mapByRegion[view.regionId]!;
+  let map: WalkMap = buildWalkMap(def, cfg.radius);
+  let walkers: Walker[] = [];
+  const me = { x: def.spawn[0], y: def.spawn[1], lookX: 0.4, back: false, moving: false };
+  let path: Point[] = [];
+  let goal: string | null = null;
+  let running = false;
+  let near: string | null = null;
+  let paused = false;
+  let talk: { walker: Walker; text: string; until: number } | null = null;
+  let gossipAt = 0;
+  let clock = 0;
+  let ripple: (Point & { at: number }) | null = null;
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'world__canvas';
+  host.appendChild(canvas);
+  const g = canvas.getContext('2d')!;
+  let scale = 1;
+  let vw = MIN_W;
+  let vh = MIN_H;
+  let dpr = 1;
+  const cam = { x: 0, y: 0, ready: false };
+
+  function layout() {
+    const w = Math.max(1, host.clientWidth);
+    const h = Math.max(1, host.clientHeight);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    scale = Math.max(0.75, Math.min(2.2, Math.min(w / MIN_W, h / MIN_H)));
+    vw = w / scale;
+    vh = h / scale;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    cam.ready = false;
+    draw();
+  }
+
+  function makeWalkers() {
+    walkers = def.walkers.map((w, n) => {
+      const pts = w.path.map(([x, y]) => ({ x, y }));
+      const start = n % pts.length;
+      const p = pts[start]!;
+      return {
+        look: w.look,
+        path: pts,
+        i: start,
+        x: p.x,
+        y: p.y,
+        dir: 1,
+        wait: n * 700,
+        moving: false,
+        lookX: 0,
+        marketDay: !!w.marketDay,
+      };
+    });
+  }
+
+  const pointOf = (place: Place): Point => ({ x: place.at[0], y: place.at[1] });
+  const placeOf = (id: string) => def.places.find((p) => p.id === id);
+
+  function setNear() {
+    const id = placeNear(def, me)?.id ?? null;
+    if (id !== near) {
+      near = id;
+      opts.onNear(id);
+    }
+  }
+
+  function go(to: Point, enter: string | null) {
+    const found = findPath(map, me, to);
+    if (!found) return;
+    path = found;
+    goal = enter;
+    let len = 0;
+    let prev: Point = me;
+    for (const p of found) {
+      len += Math.hypot(p.x - prev.x, p.y - prev.y);
+      prev = p;
+    }
+    running = len > 220;
+  }
+
+  function stop() {
+    path = [];
+    goal = null;
+    me.moving = false;
+  }
+
+  // ── 입력 ─────────────────────────────────────────────────
+  const held = new Set<string>();
+  let finger: { id: number; x: number; y: number; at: number; startX: number; startY: number } | null =
+    null;
+  let steering = false;
+
+  const toWorld = (cx: number, cy: number): Point => {
+    const r = canvas.getBoundingClientRect();
+    return { x: cam.x + (cx - r.left) / scale, y: cam.y + (cy - r.top) / scale };
+  };
+
+  const onDown = (e: PointerEvent) => {
+    if (paused || finger || e.button > 0) return;
+    finger = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      at: clock,
+      startX: e.clientX,
+      startY: e.clientY,
+    };
+    steering = false;
+    canvas.setPointerCapture?.(e.pointerId);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!finger || finger.id !== e.pointerId) return;
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    if (!steering && Math.hypot(finger.x - finger.startX, finger.y - finger.startY) > 14) {
+      steering = true;
+      stop();
+    }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!finger || finger.id !== e.pointerId) return;
+    const f = finger;
+    finger = null;
+    if (steering) {
+      steering = false;
+      stop();
+      return;
+    }
+    if (e.type === 'pointercancel') return;
+    tap(toWorld(f.x, f.y));
+  };
+
+  function tap(p: Point) {
+    const who = people().find((w) => Math.hypot(w.x - p.x, w.y - 6 - p.y) < 19);
+    if (who) {
+      const list = view.gossip;
+      if (list.length > 0) {
+        talk = {
+          walker: who,
+          text: list[gossipAt++ % list.length]!,
+          until: clock + TALK_MS,
+        };
+        who.lookX = Math.sign(me.x - who.x);
+        return;
+      }
+    }
+    const place = placeAt(def, p);
+    if (place) go(pointOf(place), place.id);
+    else {
+      go(p, null);
+      ripple = { ...(path.at(-1) ?? p), at: clock };
+    }
+  }
+
+  const typing = (t: EventTarget | null) =>
+    t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(t.tagName);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (KEYS[e.code]) {
+      if (e.target instanceof HTMLInputElement) return;
+      e.preventDefault();
+      held.add(e.code);
+      if (path.length > 0) stop();
+    } else if (ENTER_KEYS.has(e.code) && !typing(e.target) && near && !e.repeat) {
+      e.preventDefault();
+      enter(near);
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent) => held.delete(e.code);
+  const onBlur = () => {
+    held.clear();
+    finger = null;
+    steering = false;
+  };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onUp);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
+
+  function enter(id: string) {
+    stop();
+    held.clear();
+    opts.onEnter(id);
+  }
+
+  // ── 움직임 ───────────────────────────────────────────────
+  function moveMe(dt: number) {
+    let dx = 0;
+    let dy = 0;
+    for (const k of held) {
+      dx += KEYS[k]![0];
+      dy += KEYS[k]![1];
+    }
+    if (dx === 0 && dy === 0 && finger && (steering || clock - finger.at > 260)) {
+      if (!steering) {
+        steering = true;
+        stop();
+      }
+      const p = toWorld(finger.x, finger.y);
+      const d = Math.hypot(p.x - me.x, p.y - me.y);
+      if (d > 10) {
+        dx = (p.x - me.x) / d;
+        dy = (p.y - me.y) / d;
+      }
+    }
+    if (dx !== 0 || dy !== 0) {
+      const n = Math.hypot(dx, dy);
+      const dist = cfg.speed * dt;
+      const next = slide(map, me, (dx / n) * dist, (dy / n) * dist);
+      me.moving = Math.hypot(next.x - me.x, next.y - me.y) > dist * 0.1;
+      me.x = next.x;
+      me.y = next.y;
+      if (dx !== 0) me.lookX = Math.sign(dx) * 0.9;
+      else me.lookX *= 0.8;
+      me.back = dy < 0 && Math.abs(dy) > Math.abs(dx);
+      setNear();
+      return;
+    }
+    if (path.length === 0) {
+      me.moving = false;
+      return;
+    }
+    let left = cfg.speed * (running ? 1.9 : 1) * dt;
+    me.moving = true;
+    while (left > 0 && path.length > 0) {
+      const p = path[0]!;
+      const d = Math.hypot(p.x - me.x, p.y - me.y);
+      if (d > 0.5) {
+        me.lookX = Math.abs(p.x - me.x) > 4 ? Math.sign(p.x - me.x) * 0.9 : me.lookX * 0.8;
+        me.back = p.y < me.y && Math.abs(p.y - me.y) > Math.abs(p.x - me.x);
+      }
+      if (d <= left) {
+        me.x = p.x;
+        me.y = p.y;
+        left -= d;
+        path.shift();
+      } else {
+        me.x += ((p.x - me.x) / d) * left;
+        me.y += ((p.y - me.y) / d) * left;
+        left = 0;
+      }
+    }
+    setNear();
+    if (path.length === 0) {
+      me.moving = false;
+      const id = goal;
+      goal = null;
+      if (id) {
+        me.back = true;
+        enter(id);
+      }
+    }
+  }
+
+  function moveWalkers(dt: number) {
+    for (const w of walkers) {
+      if (talk?.walker === w) {
+        w.moving = false;
+        continue;
+      }
+      if (w.wait > 0) {
+        w.wait -= dt * 1000;
+        w.moving = false;
+        continue;
+      }
+      let next = w.i + w.dir;
+      if (next < 0 || next >= w.path.length) {
+        w.dir = w.dir === 1 ? -1 : 1;
+        next = w.i + w.dir;
+      }
+      const p = w.path[next]!;
+      const d = Math.hypot(p.x - w.x, p.y - w.y);
+      const s = 42 * dt;
+      w.moving = true;
+      if (Math.abs(p.x - w.x) > 3) w.lookX = Math.sign(p.x - w.x) * 0.9;
+      if (d <= s) {
+        w.x = p.x;
+        w.y = p.y;
+        w.i = next;
+        w.wait = 900 + noise(w.x, clock) * 2600;
+      } else {
+        w.x += ((p.x - w.x) / d) * s;
+        w.y += ((p.y - w.y) / d) * s;
+      }
+    }
+  }
+
+  /** 지금 밖에 나와 있는 주민: 장날에는 많고, 비 오거나 밤이면 적다 */
+  function people(): Walker[] {
+    const wet = view.weatherId === 'weather.rain' || view.weatherId === 'weather.storm';
+    const list = walkers.filter((w) => !w.marketDay || view.marketDay);
+    return wet || view.hour >= NIGHT_HOUR + 1 ? list.filter((_, i) => i % 2 === 0) : list;
+  }
+
+  // ── 그리기 ───────────────────────────────────────────────
+  function moveCamera(dt: number) {
+    const top = opts.insets.top / scale;
+    const bottom = opts.insets.bottom / scale;
+    const fit = (v: number, view: number, size: number, a: number, b: number) =>
+      size + a + b <= view ? (size + a + b - view) / 2 - a : Math.max(-a, Math.min(size + b - view, v));
+    const tx = fit(me.x - vw / 2, vw, def.width, 0, 0);
+    const ty = fit(me.y - (vh + top - bottom) / 2, vh, def.height, top + 34, bottom);
+    if (!cam.ready) {
+      cam.x = tx;
+      cam.y = ty;
+      cam.ready = true;
+    } else {
+      const k = 1 - Math.exp(-dt * 7);
+      cam.x += (tx - cam.x) * k;
+      cam.y += (ty - cam.y) * k;
+    }
+  }
+
+  function draw() {
+    if (!cam.ready) moveCamera(0);
+    const s = scale * dpr;
+    g.setTransform(s, 0, 0, s, -cam.x * s, -cam.y * s);
+    const rect: Rect = { x: cam.x, y: cam.y, w: vw, h: vh };
+    const now = clock;
+    const season = view.seasonId;
+    const lit = view.hour >= NIGHT_HOUR;
+    const wind = view.weatherId === 'weather.storm' ? 4 : 1;
+    drawGround(g, def, season, rect, now);
+    if (ripple && now - ripple.at < 500) {
+      const k = (now - ripple.at) / 500;
+      g.strokeStyle = `rgba(255,255,255,${0.9 * (1 - k)})`;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.ellipse(ripple.x, ripple.y + 10, 6 + k * 12, 3 + k * 6, 0, 0, 7);
+      g.stroke();
+    }
+
+    // 아래쪽에 있는 것이 앞에 오게 순서를 맞춘다
+    const items: { y: number; draw(): void }[] = [];
+    for (const p of def.props) {
+      if (!overlaps({ x: p.x - 40, y: p.y - 60, w: 80, h: 80 }, rect)) continue;
+      items.push({ y: p.kind === 'flower' ? -1e6 + p.y : p.y, draw: () => drawProp(g, p, season, now, wind) });
+    }
+    for (const p of def.places) {
+      if (!overlaps({ x: p.art.x - 50, y: p.art.y - 60, w: p.art.w + 100, h: p.art.h + 90 }, rect))
+        continue;
+      const st = view.places[p.id];
+      const mine = !!view.shop && p.window.type === 'shop' && p.window.site === view.shop.spotId;
+      const flat = p.art.kind === 'farm' || p.art.kind === 'spot';
+      items.push({
+        y: flat ? -1e5 + p.art.y : p.art.y + p.art.h - 4,
+        draw: () =>
+          drawPlace(
+            g,
+            p,
+            {
+              locked: st?.locked ?? false,
+              lit,
+              ...(p.art.kind === 'farm' && { plots: view.plots }),
+              ...(mine && { mine, goods: view.shop!.goods }),
+            },
+            season,
+            now,
+          ),
+      });
+      if (p.keeper?.pos)
+        addPerson(items, {
+          x: p.keeper.pos[0],
+          y: p.keeper.pos[1],
+          look: p.keeper.look,
+          lookX: Math.abs(me.x - p.keeper.pos[0]) < 120 ? Math.sign(me.x - p.keeper.pos[0]) * 0.8 : 0,
+          step: 0,
+        });
+      if (mine && view.shop!.clerk)
+        addPerson(items, {
+          x: p.at[0] + 26,
+          y: p.at[1] - 6,
+          look: { shirt: '#d98a4a', hat: 'scarf' },
+          lookX: -0.6,
+          step: 0,
+        });
+    }
+    for (const [siteId, spots] of Object.entries(def.crews)) {
+      const n = Math.min(view.crews[siteId] ?? 0, spots.length);
+      const site = data.workSiteById[siteId];
+      for (let i = 0; i < n; i++) {
+        const [x, y] = spots[i]!;
+        const beat = Math.sin(now / 260 + i * 1.7);
+        const afloat = siteId === 'worksite.fishery';
+        addPerson(items, {
+          x,
+          y: y + (afloat ? Math.sin(now / 800 + i) * 2 : 0),
+          look: { shirt: CREW_SHIRTS[i % CREW_SHIRTS.length]!, hat: i % 3 === 1 ? 'scarf' : 'straw' },
+          lookX: beat > 0 ? 0.7 : -0.7,
+          step: afloat ? 0 : beat * 0.4,
+          ...(site && { tool: site.emoji }),
+        }, afloat);
+      }
+    }
+    for (const w of people())
+      addPerson(items, {
+        x: w.x,
+        y: w.y,
+        look: w.look,
+        lookX: w.lookX,
+        step: w.moving ? Math.sin(now / 110) : 0,
+      });
+    addPerson(items, {
+      x: me.x,
+      y: me.y,
+      look: HERO,
+      lookX: me.lookX,
+      back: me.back && me.moving,
+      step: me.moving ? Math.sin(now / (running && path.length ? 55 : 80)) : 0,
+    });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) it.draw();
+
+    drawSky(rect, now);
+
+    // 이름표는 어둠 위에 그려 밤에도 읽힌다
+    for (const p of def.places) {
+      const box = { x: p.art.x - 40, y: p.art.y - 60, w: p.art.w + 80, h: p.art.h + 70 };
+      if (!overlaps(box, rect)) continue;
+      const st = view.places[p.id];
+      drawLabel(g, p, {
+        locked: st?.locked ?? false,
+        mark: st?.mark ?? null,
+        near: near === p.id,
+        now,
+      });
+    }
+    if (talk && talk.until > now) drawBubble(g, talk.text, talk.walker.x, talk.walker.y - 28, rect);
+  }
+
+  function addPerson(items: { y: number; draw(): void }[], p: Person, onBoat = false) {
+    if (p.x < cam.x - 40 || p.x > cam.x + vw + 40 || p.y < cam.y - 40 || p.y > cam.y + vh + 40)
+      return;
+    items.push({
+      y: p.y + 12,
+      draw() {
+        if (onBoat) {
+          g.fillStyle = '#8a5a34';
+          g.beginPath();
+          g.moveTo(p.x - 25, p.y + 5);
+          g.lineTo(p.x + 25, p.y + 5);
+          g.quadraticCurveTo(p.x + 18, p.y + 19, p.x + 8, p.y + 19);
+          g.lineTo(p.x - 10, p.y + 19);
+          g.quadraticCurveTo(p.x - 20, p.y + 19, p.x - 25, p.y + 5);
+          g.fill();
+        } else shadow(g, p.x, p.y + 13, 11);
+        g.save();
+        g.translate(p.x, p.y);
+        drawFigure(g, p.look, {
+          look: p.lookX,
+          step: p.step,
+          ...(p.back && { back: true }),
+          blink: Math.sin(clock / 700 + p.x) > 0.985,
+        });
+        g.restore();
+        if (onBoat) {
+          g.fillStyle = '#a56f40';
+          g.fillRect(p.x - 25, p.y + 4, 50, 5);
+        }
+        if (p.tool) emoji(g, p.tool, p.x + 13, p.y + 2 + p.step * 5, 12);
+      },
+    });
+  }
+
+  function drawSky(rect: Rect, now: number) {
+    const h = view.hour;
+    const w = view.weatherId;
+    const tint = (color: string) => {
+      g.fillStyle = color;
+      g.fillRect(rect.x, rect.y, rect.w, rect.h);
+    };
+    if (w === 'weather.cloudy') tint('rgba(90,100,120,0.10)');
+    if (w === 'weather.rain') tint('rgba(60,80,110,0.20)');
+    if (w === 'weather.storm') tint('rgba(40,50,80,0.34)');
+    if (h >= 19) tint('rgba(24,28,74,0.44)');
+    else if (h >= NIGHT_HOUR) tint('rgba(60,40,90,0.28)');
+    else if (h >= 17) tint('rgba(255,140,50,0.16)');
+    else if (h >= 16) tint('rgba(255,170,80,0.08)');
+    if (h >= NIGHT_HOUR) {
+      // 등불과 창문 빛
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const glow = (x: number, y: number, r: number, a: number) => {
+        const grad = g.createRadialGradient(x, y, 2, x, y, r);
+        grad.addColorStop(0, `rgba(255,190,90,${a})`);
+        grad.addColorStop(1, 'rgba(255,190,90,0)');
+        g.fillStyle = grad;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      };
+      for (const p of def.props) if (p.kind === 'lamp') glow(p.x, p.y - 40, 74, 0.5);
+      for (const p of def.places) {
+        const k = p.art.kind;
+        if (k === 'lighthouse') glow(p.art.x + p.art.w / 2, p.art.y + 6, 110, 0.55);
+        else if (['house', 'hall', 'shop', 'bank', 'stall', 'cart'].includes(k))
+          glow(p.at[0], p.at[1] - 24, 62, 0.34);
+      }
+      glow(me.x, me.y, 60, 0.18);
+      g.restore();
+    }
+    if (w === 'weather.rain' || w === 'weather.storm') {
+      const strong = w === 'weather.storm';
+      g.strokeStyle = 'rgba(215,232,250,0.6)';
+      g.lineWidth = 1.3;
+      g.beginPath();
+      const n = Math.round((rect.w * rect.h) / (strong ? 1700 : 2800));
+      for (let i = 0; i < n; i++) {
+        const sp = 520 + noise(i, 3) * 260;
+        const y = ((noise(i, 1) * 1000 + (now / 1000) * sp) % (rect.h + 40)) - 20;
+        const slant = strong ? 9 : 3;
+        const x = (noise(2, i) * (rect.w + 80) - (y / rect.h) * slant * 6 + 400) % (rect.w + 40);
+        g.moveTo(rect.x + x, rect.y + y);
+        g.lineTo(rect.x + x - slant, rect.y + y + 13);
+      }
+      g.stroke();
+      if (strong && Math.sin(now / 1700) > 0.985) tint('rgba(255,255,255,0.35)');
+    } else if (view.seasonId === 'season.spring' || view.seasonId === 'season.autumn') {
+      // 꽃잎·낙엽
+      const spring = view.seasonId === 'season.spring';
+      for (let i = 0; i < 12; i++) {
+        const y = ((noise(i, 5) * 900 + (now / 1000) * (22 + i)) % (rect.h + 20)) - 10;
+        const x = (noise(5, i) * rect.w + Math.sin(now / 900 + i) * 22 + (now / 1000) * 9) % rect.w;
+        g.fillStyle = spring ? '#ffd3e0' : i % 2 ? '#d9772f' : '#c9a13a';
+        g.beginPath();
+        g.ellipse(rect.x + x, rect.y + y, 3.4, 1.9, now / 500 + i, 0, 7);
+        g.fill();
+      }
+    } else if (view.seasonId === 'season.winter') {
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let i = 0; i < 34; i++) {
+        const y = ((noise(i, 5) * 900 + (now / 1000) * (26 + noise(i, 8) * 22)) % (rect.h + 20)) - 10;
+        const x = (noise(5, i) * rect.w + Math.sin(now / 1100 + i) * 16 + rect.w) % rect.w;
+        g.beginPath();
+        g.arc(rect.x + x, rect.y + y, 1.2 + noise(i, 2) * 1.4, 0, 7);
+        g.fill();
+      }
+    }
+  }
+
+  // ── 흐름 ─────────────────────────────────────────────────
+  let raf = 0;
+  let last = 0;
+  function frame(t: number) {
+    raf = 0;
+    if (paused) return;
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0);
+    last = t;
+    clock += dt * 1000;
+    if (talk && talk.until <= clock) talk = null;
+    moveMe(dt);
+    // 들어가면서 멈췄을 수 있다
+    moveWalkers(dt);
+    moveCamera(dt);
+    draw();
+    wake();
+  }
+  function wake() {
+    if (!paused && raf === 0) raf = requestAnimationFrame(frame);
+  }
+
+  makeWalkers();
+  const observer = new ResizeObserver(layout);
+  observer.observe(host);
+  layout();
+  setNear();
+  wake();
+
+  return {
+    setView(next) {
+      const moved = next.regionId !== view.regionId;
+      view = next;
+      if (moved) {
+        def = data.mapByRegion[view.regionId]!;
+        map = buildWalkMap(def, cfg.radius);
+        makeWalkers();
+        stop();
+        talk = null;
+        // 고갯길로 넘어왔으니 이쪽 고갯길 앞에 선다
+        const gate = def.places.find((p) => p.window.type === 'travel');
+        me.x = gate ? gate.at[0] : def.spawn[0];
+        me.y = gate ? gate.at[1] : def.spawn[1];
+        cam.ready = false;
+        near = null;
+        setNear();
+      }
+      if (paused) draw();
+    },
+    setPaused(next) {
+      if (paused === next) return;
+      paused = next;
+      last = 0;
+      held.clear();
+      finger = null;
+      steering = false;
+      if (paused) {
+        stop();
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0;
+        draw();
+      } else wake();
+    },
+    walkTo(id) {
+      const p = placeOf(id);
+      if (p) go(pointOf(p), id);
+    },
+    warp(id) {
+      const p = placeOf(id);
+      if (!p) return;
+      stop();
+      me.x = p.at[0];
+      me.y = p.at[1];
+      me.back = false;
+      cam.ready = false;
+      setNear();
+      if (paused) draw();
+    },
+    position: () => ({ x: me.x, y: me.y, moving: me.moving, regionId: view.regionId, near }),
+    destroy() {
+      paused = true;
+      if (raf) cancelAnimationFrame(raf);
+      observer.disconnect();
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      canvas.remove();
+    },
+  };
+}

@@ -23,6 +23,7 @@ import {
   type DuelPlan,
   type DuelResult,
 } from '../../core/duel';
+import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, PadPointer, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -284,13 +285,6 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
     g.fill();
   }
 
-  function shadow(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
-    g.fillStyle = 'rgba(60,50,20,0.22)';
-    g.beginPath();
-    g.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-
   function drawField(g: CanvasRenderingContext2D, view: StageView) {
     g.fillStyle = '#6f9a58';
     g.fillRect(0, 0, view.width, view.height);
@@ -460,36 +454,11 @@ export function createDuelScene(plan: DuelPlan, ctx: SceneContext<DuelResult>): 
     g.translate(me.x, me.y);
     if (me.dash) g.rotate((1 - (me.dash.until - s.t) / cfg.dash.ms) * Math.PI * 2);
     if (down) g.rotate(Math.PI / 2);
-    // 다리
-    g.strokeStyle = '#4a3b2a';
-    g.lineWidth = 5;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-4, 5);
-    g.lineTo(-4, r + 1 - Math.max(0, step) * 5);
-    g.moveTo(4, 5);
-    g.lineTo(4, r + 1 - Math.max(0, -step) * 5);
-    g.stroke();
-    // 몸·머리·밀짚모자
-    g.fillStyle = now - meFlash < 120 ? '#ff8787' : '#2f6f8f';
-    g.beginPath();
-    g.roundRect(-9, -7, 18, 17, 6);
-    g.fill();
-    g.fillStyle = '#f7d9b9';
-    g.beginPath();
-    g.arc(0, -13, 8, 0, Math.PI * 2);
-    g.fill();
-    const look = Math.cos(me.dir) * 2.5;
-    g.fillStyle = '#333';
-    g.fillRect(look - 3.5, -14, 2, 3);
-    g.fillRect(look + 1.5, -14, 2, 3);
-    g.fillStyle = '#e0b04b';
-    g.beginPath();
-    g.ellipse(0, -18, 14, 4.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.arc(0, -19, 7, Math.PI, 0);
-    g.fill();
+    drawFigure(g, HERO, {
+      step,
+      look: Math.cos(me.dir),
+      ...(now - meFlash < 120 && { flash: '#ff8787' }),
+    });
     g.restore();
     if (!down) drawWeapon(g);
     g.globalAlpha = 1;

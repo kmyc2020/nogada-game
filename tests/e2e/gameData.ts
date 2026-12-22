@@ -30,6 +30,7 @@ function load(): GameData {
     shop: read('shop.json'),
     workers: read('workers.json'),
     combat: read('combat.json'),
+    maps: read('maps.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),
