@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { isBuyable, regionalBasePrice } from './market';
+import { displayPrice, isBuyable, quoteSale, regionalBasePrice } from './market';
 import { questBoard } from './quests';
 import { reduce } from './reducer';
-import { allStocks, isItemKnown, planTrip, stockAt, tripBlock } from './region';
+import {
+  allStocks,
+  estimateSale,
+  isItemKnown,
+  knownPrice,
+  newsletterItems,
+  planTrip,
+  stockAt,
+  tripBlock,
+} from './region';
+import { quietSeed } from './testing/quietSeed';
 import { inventoryValue, netWorth } from './selectors';
 import { runShopDay } from './shop';
 import { createRng } from './rng';
@@ -185,5 +195,76 @@ describe('지역 이동 (M4-01)', () => {
     expect(start('job.carry', 'errand.timber')).toBeNull();
     expect(start('job.fishing', 'zone.dock')).toBe('locked');
     expect(start('job.mining', 'mine.backhill')).toBe('locked');
+  });
+
+  it('다른 지역 시세는 마지막으로 본 값과 소식지로만 안다 (M4-03)', () => {
+    const { interval, items } = data.market.newsletter;
+    let s = g4();
+    // 첫 소식지 전, 가 본 적 없음 → 모름
+    expect(data.items.every((i) => knownPrice(s, data, SOL, i.id) === null)).toBe(true);
+    const sleep = () => (s = reduce(s, { type: 'day/sleep' }, data).state);
+    while (s.clock.day < interval) sleep();
+    const listed = newsletterItems(s, data, SOL);
+    expect(new Set(listed).size).toBe(items);
+    const issuedPrice = Object.fromEntries(
+      listed.map((id) => [id, displayPrice(s, data, SOL, id)]),
+    );
+    sleep();
+    for (const id of listed) {
+      expect(knownPrice(s, data, SOL, id)).toEqual({
+        price: issuedPrice[id],
+        day: interval,
+        source: 'news',
+      });
+    }
+    // 다녀오면 모든 물건 값을 알고, 그날 값 그대로 남는다
+    s = reduce(s, { type: 'travel/go', to: SOL }, data).state;
+    const seen = displayPrice(s, data, SOL, 'herb.pine_nut');
+    s = reduce(s, { type: 'travel/go', to: HOME }, data).state;
+    const visitDay = s.clock.day;
+    sleep();
+    expect(knownPrice(s, data, SOL, 'herb.pine_nut')).toEqual({
+      price: seen,
+      day: visitDay,
+      source: 'visit',
+    });
+  });
+
+  it('짐 어림값은 그 지역에서 실제로 팔 때 받는 돈과 같다(시세가 그대로일 때)', () => {
+    const cargo = [{ itemId: 'herb.pine_nut', age: 0, quality: 0, qty: 12 }];
+    const s = g4((x) => {
+      x.player.regionId = SOL;
+      x.inventory = [lot('herb.pine_nut', 12)];
+      x.visits[HOME] = { day: 1, prices: { 'herb.pine_nut': 130 } };
+      const cell = x.market[HOME]!['herb.pine_nut']!;
+      cell.x = Math.log(130 / regionalBasePrice(data, HOME, 'herb.pine_nut'));
+      x.meta.seed = quietSeed(data, 1);
+    });
+    const est = estimateSale(s, data, HOME, cargo);
+    const real = quoteSale(s, data, 'herb.pine_nut', 0, 12, HOME).net;
+    expect(Math.abs(est.revenue - real)).toBeLessThanOrEqual(1);
+    expect(estimateSale(s, data, HOME, [{ ...cargo[0]!, itemId: 'ore.iron' }])).toEqual({
+      revenue: 0,
+      unknown: 12,
+    });
+  });
+
+  it('운송 수단이 좋을수록 많이 싣고, 달구지는 더 빠르고 싸다 (M4-03)', () => {
+    const plans = [null, 'tool.vehicle.handcart', 'tool.vehicle.oxcart'].map((id) =>
+      planTrip(
+        g4((x) => {
+          if (!id) return;
+          x.tools.owned.push(id);
+          x.tools.equipped['slot.vehicle'] = id;
+        }),
+        data,
+        SOL,
+        [{ itemId: 'ore.iron', age: 0, quality: 0, qty: 20 }],
+      )!,
+    );
+    expect(plans[1]!.capacity).toBeGreaterThan(plans[0]!.capacity * 2);
+    expect(plans[2]!.capacity).toBeGreaterThan(plans[1]!.capacity * 2);
+    expect(plans[2]!.hours).toBeLessThan(plans[1]!.hours);
+    expect(plans[2]!.fare).toBeLessThan(plans[1]!.fare);
   });
 });

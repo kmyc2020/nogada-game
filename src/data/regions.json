@@ -20,8 +20,8 @@
       {
         "to": "region.soljae",
         "hours": 4,
-        "fare": 40,
-        "farePerVolume": 1
+        "fare": 60,
+        "farePerVolume": 2
       }
     ],
     "storageRatio": 1,
@@ -37,19 +37,20 @@
     },
     "jobs": ["job.mining", "job.carry", "job.haggle"],
     "priceMultipliers": {
-      "fish": 1.35,
-      "ore": 0.75,
-      "gem": 0.8,
-      "craft": 1.2,
-      "herb": 0.6,
-      "wood": 0.55
+      "fish": 1.8,
+      "ore": 0.55,
+      "gem": 0.65,
+      "craft": 1.4,
+      "crop": 1.2,
+      "herb": 0.4,
+      "wood": 0.4
     },
     "travel": [
       {
         "to": "region.mulbitnaru",
         "hours": 4,
-        "fare": 40,
-        "farePerVolume": 1
+        "fare": 60,
+        "farePerVolume": 2
       }
     ],
     "storageRatio": 0.5,

@@ -1,11 +1,22 @@
 import { useState } from 'preact/hooks';
 import { isUnlocked } from '../../core/progression';
-import { planTrip, stockAt, tripBlock, type CargoLot } from '../../core/region';
+import { displayPrice } from '../../core/market';
+import {
+  estimateSale,
+  isItemKnown,
+  knownPrice,
+  newsletterDay,
+  newsletterItems,
+  planTrip,
+  stockAt,
+  tripBlock,
+  type CargoLot,
+} from '../../core/region';
 import { storageCapacity, storageUsed } from '../../core/storage';
 import type { GameState, Lot } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
-import { formatMoney } from '../format';
+import { formatKoreanNumber, formatMoney } from '../format';
 import { hrefOf } from '../router';
 import { text } from '../text.ko';
 import { ScreenFrame } from './Screens';
@@ -66,6 +77,7 @@ export function TradeScreen() {
           {t.locked}
         </p>
       )}
+      {open && <PriceCompare state={state} data={data} />}
       {open && <DepotList state={state} data={data} />}
       <div class="button-row">
         <a class="button" href={hrefOf('town')}>
@@ -106,6 +118,7 @@ function TripPlanner({
   const plan = planTrip(state, data, to, cargo)!;
   const block = tripBlock(state, data, to, cargo);
   const nameOf = (id: string) => data.regionById[id]?.name ?? id;
+  const sale = estimateSale(state, data, to, cargo);
 
   const setQty = (lot: Lot, qty: number) =>
     setLoad({
@@ -176,6 +189,9 @@ function TripPlanner({
                     {data.itemById[lot.itemId]?.perish ? ` · ${text.panel.age(lot.age)}` : ''}
                   </span>
                 </div>
+                <span class="muted" data-testid="cargo-known">
+                  {knownLabel(state, data, to, lot.itemId)}
+                </span>
                 <div class="stepper">
                   <button
                     type="button"
@@ -230,6 +246,14 @@ function TripPlanner({
         <dd data-testid="trip-hours">{t.hours(plan.hours)}</dd>
         <dt>{t.fare}</dt>
         <dd data-testid="trip-fare">{formatMoney(plan.fare)}</dd>
+        {cargo.length > 0 && (
+          <>
+            <dt>{t.estimate}</dt>
+            <dd data-testid="trip-estimate">
+              {t.estimateValue(formatMoney(sale.revenue), sale.unknown)}
+            </dd>
+          </>
+        )}
         <dt>{t.depotAt(nameOf(to))}</dt>
         <dd>{t.loadValue(storageUsed(state, data, to), storageCapacity(state, data, to))}</dd>
       </dl>
@@ -251,6 +275,85 @@ function TripPlanner({
       </div>
       <p class="muted">{t.note}</p>
     </section>
+  );
+}
+
+/** '솔재에서 본 값 42냥 (3일 전)' */
+function knownLabel(state: GameState, data: GameData, regionId: string, itemId: string): string {
+  const name = data.regionById[regionId]?.name ?? regionId;
+  const known = knownPrice(state, data, regionId, itemId);
+  if (!known) return t.knownNone(name);
+  return t.known(name, formatMoney(known.price), state.clock.day - known.day);
+}
+
+/** 두 곳 시세 견주기(M4-03): 여기 오늘 값과 그곳에서 마지막으로 본 값(또는 소식지) */
+function PriceCompare({ state, data }: { state: GameState; data: GameData }) {
+  const here = data.regionById[state.player.regionId]!;
+  const issued = newsletterDay(data, state.clock.day);
+  const next =
+    data.market.newsletter.interval - (state.clock.day % data.market.newsletter.interval);
+  return (
+    <>
+      {here.travel
+        .map((r) => data.regionById[r.to]!)
+        .filter((r) => !r.deprecated && isUnlocked(state, data, r.unlock))
+        .map((there) => {
+          const news = new Set(newsletterItems(state, data, there.id));
+          const rows = data.items
+            .filter((i) => !i.deprecated && isItemKnown(state, data, i.id))
+            .flatMap((item) => {
+              const known = knownPrice(state, data, there.id, item.id);
+              if (!known) return [];
+              const now = displayPrice(state, data, here.id, item.id);
+              return [{ item, now, known, diff: now > 0 ? known.price / now - 1 : 0 }];
+            })
+            .sort((a, b) => b.diff - a.diff);
+          return (
+            <section key={there.id} class="card stack" data-testid={`compare-${there.id}`}>
+              <h2 class="card__title">
+                {there.emoji} {t.compareTitle(there.name)}
+              </h2>
+              <p class="muted">{t.compareHelp(there.name)}</p>
+              <p class="muted" data-testid="newsletter">
+                📰 {issued === null ? t.newsNone(next) : t.news(issued, news.size, next)}
+              </p>
+              {rows.length === 0 ? (
+                <p class="muted">{t.compareNone(there.name)}</p>
+              ) : (
+                <table class="prices">
+                  <thead>
+                    <tr>
+                      <th scope="col">{text.market.colItem}</th>
+                      <th scope="col">{t.colHere}</th>
+                      <th scope="col">{t.colThere}</th>
+                      <th scope="col">{t.colDiff}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ item, now, known, diff }) => (
+                      <tr key={item.id} data-testid={`compare-row-${item.id}`}>
+                        <th scope="row">
+                          {item.emoji} {item.name}
+                          <span class="prices__flooded">
+                            {t.seen(state.clock.day - known.day)}
+                            {known.source === 'news' ? ' 📰' : ''}
+                          </span>
+                        </th>
+                        <td>{formatKoreanNumber(now)}</td>
+                        <td>{formatKoreanNumber(known.price)}</td>
+                        <td class={diff > 0 ? 'up' : diff < 0 ? 'down' : ''}>
+                          {diff > 0 ? '+' : diff < 0 ? '−' : ''}
+                          {Math.abs(Math.round(diff * 100))}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          );
+        })}
+    </>
   );
 }
 

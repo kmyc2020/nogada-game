@@ -267,6 +267,11 @@ export const marketSchema = z.strictObject({
     /** 사들일 수 있는 시장 분류 */
     categories: z.array(key).min(1),
   }),
+  /** 소식지(M4-03): interval일마다 다른 지역 물건 items가지의 그날 시세를 알려 준다. 간격은 시세 기록 날 수보다 짧아야 한다 */
+  newsletter: z.strictObject({
+    interval: z.number().int().positive(),
+    items: z.number().int().positive(),
+  }),
   categories: z.record(
     key,
     z.strictObject({

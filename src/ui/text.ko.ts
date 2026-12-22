@@ -722,6 +722,24 @@ export const text = {
     note: '운임은 짐이 많을수록 늘어납니다. 가게와 점원은 주인이 없어도 가게가 있는 지역의 창고에서 물건을 팝니다. 잠은 어디서든 잘 수 있습니다.',
     arrived: (region: string, hours: number, fare: string, units: number) =>
       `${region}에 도착했습니다. ${hours}시간이 지났고 운임 ${fare}을 냈습니다.${units > 0 ? ` 짐 ${units}개를 이곳 창고에 넣었습니다.` : ''}`,
+    estimate: '팔면 받을 돈(어림)',
+    estimateValue: (money: string, unknown: number) =>
+      unknown > 0 ? `약 ${money} (값을 모르는 짐 ${unknown}개는 뺌)` : `약 ${money}`,
+    known: (region: string, price: string, days: number) =>
+      `${region}에서 ${price} (${days === 0 ? '오늘' : `${days}일 전`})`,
+    knownNone: (region: string) => `${region} 값은 아직 모릅니다`,
+    compareTitle: (region: string) => `${region} 시세와 견주기`,
+    compareHelp: (region: string) =>
+      `다른 지역의 시세는 떠날 때 본 값만 압니다. ${region} 값이 여기보다 높으면(+) 여기서 가져가 팔고, 낮으면(−) 거기서 사 오면 남습니다.`,
+    compareNone: (region: string) =>
+      `아직 ${region}의 시세를 모릅니다. 한 번 다녀오거나 소식지를 기다리세요.`,
+    news: (day: number, n: number, next: number) =>
+      `${day}일에 나온 소식지에 물건 ${n}가지 값이 실렸습니다. 다음 소식지는 ${next}일 뒤.`,
+    newsNone: (next: number) => `소식지는 ${next}일 뒤에 처음 나옵니다.`,
+    colHere: '여기',
+    colThere: '그곳',
+    colDiff: '차이',
+    seen: (days: number) => (days === 0 ? '오늘 값' : `${days}일 전 값`),
     depotsTitle: '다른 지역 창고',
     depotsHelp: '그 지역에 가야 꺼내 쓸 수 있습니다. 날이 지나면 똑같이 상합니다.',
     toTown: '마을로',

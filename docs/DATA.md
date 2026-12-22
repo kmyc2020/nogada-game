@@ -157,6 +157,7 @@
 | `priceFactorRange` | 무작위 변동 배율 exp(X)의 [최소, 최대]. 1을 포함해야 한다 |
 | `marketDay` | 장날: `interval`일마다, `firstDay`부터. 시세 배율 `priceMultiplier`, 깊이 배율 `depthMultiplier` |
 | `buy` | 장터 사들이기(M2-06): `unlock`, `spread`(사는 값이 파는 값보다 비싼 비율), `categories`(사들일 수 있는 시장 분류). 한계 단가 = 시세 × (1 + spread) × exp(−압력 / 깊이), 사면 압력이 그만큼 줄어(음수 가능) 사는 값·파는 값이 함께 오른다 |
+| `newsletter` | 소식지(M4-03): `interval`일마다 다른 지역 물건 `items`가지의 그날 시세를 알려 준다(시드로 정해짐, 저장하지 않음). `interval` ≤ `historyDays` |
 | `categories.<분류>` | `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ), (선택) 깊이 배율 `depthMultiplier` |
 | `freshness.<유형>` | `multipliers[]` 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다 |
 | `quality[]` | (M3-02) 품질 단계 `{ name, mul }`: 보통 1 · 상품 1.3 · 특상품 1.6 · 명품 1.8(M3-04, 공방만 닿음). 0번이 보통(배율 1). 재고 묶음의 `quality` 번호로 판매값·재고 가치·흥정 지불 의사에 곱한다 |

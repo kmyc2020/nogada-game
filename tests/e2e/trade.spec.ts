@@ -25,6 +25,7 @@ test('짐을 싣고 솔재로 가서 팔고 돌아온다', async ({ page }) => {
   const row = page.getByTestId('cargo-fish.mackerel');
   await row.getByTestId('cargo-qty').fill('8');
   await expect(page.getByTestId('trip-load')).toContainText('8 /');
+  await expect(row.getByTestId('cargo-known')).toContainText('아직 모릅니다');
   await page.getByTestId('trip-go').click();
   await expect(page.getByTestId('trade-notice')).toContainText('솔재에 도착했습니다');
   await expect(page.getByTestId('status-region')).toContainText('솔재');
@@ -56,6 +57,11 @@ test('짐을 싣고 솔재로 가서 팔고 돌아온다', async ({ page }) => {
   await page.getByTestId('cargo-herb.pine_nut').getByTestId('cargo-fill').click();
   await page.getByTestId('trip-go').click();
   await expect(page.getByTestId('status-region')).toHaveCount(0);
+  // 다녀온 뒤에는 솔재 값을 안다
+  await expect(page.getByTestId('compare-row-herb.pine_nut')).toContainText('오늘 값');
+  await expect(page.getByTestId('cargo-fish.mackerel').getByTestId('cargo-known')).toContainText(
+    '솔재에서',
+  );
   const s = await gameState(page);
   expect(s.player.regionId).toBe('region.mulbitnaru');
   expect(s.inventory).toEqual([

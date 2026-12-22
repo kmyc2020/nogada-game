@@ -17,6 +17,10 @@
     "spread": 0.15,
     "categories": ["fish", "ore", "gem"]
   },
+  "newsletter": {
+    "interval": 3,
+    "items": 5
+  },
   "categories": {
     "fish": {
       "name": "생선",
@@ -67,14 +71,14 @@
       "name": "산나물·약초",
       "volatility": 0.05,
       "meanReversion": 0.25,
-      "depthMultiplier": 0.8,
+      "depthMultiplier": 1.4,
       "note": "솔재 특산물. 산에서 멀수록 비싸다"
     },
     "wood": {
       "name": "목재",
       "volatility": 0.03,
       "meanReversion": 0.2,
-      "depthMultiplier": 1,
+      "depthMultiplier": 1.4,
       "note": "솔재 특산물. 부피가 커서 운송 수단이 좋아야 남는다"
     }
   },

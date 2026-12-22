@@ -8,10 +8,17 @@
  */
 import type { GameData } from '../data';
 import { addToInventory, removeFromInventory } from './inventory';
-import { referencePrice } from './market';
+import {
+  freshnessMultiplier,
+  marketCell,
+  marketDepth,
+  qualityMultiplier,
+  referencePrice,
+} from './market';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
+import { deriveRng } from './rng';
 import { STAT } from './statIds';
 import { canStoreVolume } from './storage';
 import { canSpendHours, spend, spendHours } from './time';
@@ -105,6 +112,88 @@ export function tripBlock(
   if (!canSpendHours(state, data, plan.hours)) return 'not-enough-time';
   if (state.player.money < plan.fare) return 'not-enough-money';
   return null;
+}
+
+// ── 다른 지역 시세 (M4-03) ─────────────────────────────────
+
+/** 가장 최근 소식지가 나온 날(없으면 null) */
+export function newsletterDay(data: GameData, day: number): number | null {
+  const issued = day - (day % data.market.newsletter.interval);
+  return issued > 0 ? issued : null;
+}
+
+/** 이번 소식지에 실린 그 지역 물건(시드와 날로 정해진다) */
+export function newsletterItems(state: GameState, data: GameData, regionId: string): string[] {
+  const issued = newsletterDay(data, state.clock.day);
+  if (issued === null) return [];
+  const pool = data.items
+    .filter((i) => !i.deprecated && i.category !== 'supply' && i.category !== 'junk')
+    .map((i) => i.id);
+  const rng = deriveRng(state.meta.seed, 'newsletter', issued, 0, regionId);
+  const picked: string[] = [];
+  while (picked.length < data.market.newsletter.items && pool.length > 0) {
+    picked.push(...pool.splice(rng.int(0, pool.length - 1), 1));
+  }
+  return picked;
+}
+
+export interface KnownPrice {
+  price: number;
+  /** 이 값을 본 날 */
+  day: number;
+  source: 'visit' | 'news';
+}
+
+/** 플레이어가 아는 다른 지역 시세: 떠날 때 본 값과 소식지 가운데 더 최근 것. 아는 것이 없으면 null */
+export function knownPrice(
+  state: GameState,
+  data: GameData,
+  regionId: string,
+  itemId: string,
+): KnownPrice | null {
+  const visit = state.visits[regionId];
+  const seen = visit?.prices[itemId];
+  const issued = newsletterDay(data, state.clock.day);
+  if (issued !== null && (!visit || issued > visit.day)) {
+    const history = marketCell(state, regionId, itemId)?.history ?? [];
+    const price = history[history.length - 1 - (state.clock.day - issued)];
+    if (price !== undefined && newsletterItems(state, data, regionId).includes(itemId))
+      return { price, day: issued, source: 'news' };
+  }
+  return visit && seen !== undefined ? { price: seen, day: visit.day, source: 'visit' } : null;
+}
+
+/**
+ * 짐을 아는 시세로 판다면 받을 돈 어림(수수료·한꺼번에 팔 때 값이 떨어지는 것·품질 반영, 그 사이 시세 변화는 모름).
+ * 시세를 모르는 물건은 unknown에 센다.
+ */
+export function estimateSale(
+  state: GameState,
+  data: GameData,
+  regionId: string,
+  cargo: readonly CargoLot[],
+): { revenue: number; unknown: number } {
+  let revenue = 0;
+  let unknown = 0;
+  const pressure = new Map<string, number>();
+  for (const c of cargo) {
+    const known = knownPrice(state, data, regionId, c.itemId);
+    if (!known) {
+      unknown += c.qty;
+      continue;
+    }
+    const depth = marketDepth(data, c.itemId, state.clock.day);
+    const q = pressure.get(c.itemId) ?? 0;
+    pressure.set(c.itemId, q + c.qty);
+    revenue +=
+      known.price *
+      freshnessMultiplier(data, c.itemId, c.age) *
+      qualityMultiplier(data, c.quality) *
+      depth *
+      (Math.exp(-q / depth) - Math.exp(-(q + c.qty) / depth)) *
+      (1 - data.market.fee);
+  }
+  return { revenue: Math.floor(revenue), unknown };
 }
 
 /** 지금 있는 지역의 오늘 시세를 적어 둔다(떠날 때) */

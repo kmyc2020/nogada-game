@@ -884,6 +884,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
 
   // market.buy
   checkCondition(market.buy.unlock, FILE_NAMES.market, 'buy.unlock');
+  if (market.newsletter.interval > market.historyDays)
+    push(
+      FILE_NAMES.market,
+      'newsletter.interval',
+      '소식지 간격은 시세 기록 날 수(historyDays)를 넘을 수 없습니다',
+    );
   market.buy.categories.forEach((c, i) => {
     if (!market.categories[c])
       push(FILE_NAMES.market, `buy.categories[${i}]`, `없는 시장 분류입니다: ${c}`);
