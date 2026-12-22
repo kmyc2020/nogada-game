@@ -777,7 +777,7 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
           onClick={props.onAgain}
           data-testid="round-again"
         >
-          {tv.again}
+          {summary.jobId === data.jobs.explore.id ? tv.trail.again : tv.again}
         </button>
       </div>
     </Dialog>

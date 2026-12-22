@@ -127,6 +127,7 @@ export const villageText = {
     fromDeep: (n: number) => `지름길 (${n}번째 갈림길)`,
     fromBoss: '지름길 (우두머리 앞)',
     go: '떠나기',
+    again: '다시 챙기기',
     rareIn: (n: number) => (n <= 1 ? '이번에 꼭 나와요' : `늦어도 ${n}번 안에`),
     beaten: (n: number) => `${n}번 이김`,
     reward: (name: string) => `${name}를 처음 쫓아내면 마을에 좋은 일이 생깁니다.`,

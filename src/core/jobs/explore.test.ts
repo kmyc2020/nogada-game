@@ -1,0 +1,173 @@
+/** M5-04: 탐험 — 판 계획, 성과 검증과 보상, 희귀 재료 보장, 지면 하루가 가지만 잃지 않음, 우두머리 효과 */
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../../data';
+import { trailRecord, tripsToRare } from '../explore';
+import { statValue } from '../progression';
+import { reduce } from '../reducer';
+import { hoursLeft, itemCount } from '../selectors';
+import { createInitialState, type GameState } from '../state';
+import {
+  explorePlanFor,
+  makeExplorePlan,
+  placeLoot,
+  replayExplore,
+  type ExplorePlan,
+  type ExploreResult,
+} from './explore';
+
+const data = getGameData();
+const job = data.jobs.explore;
+const site = data.trailById['trail.backhill']!;
+const act = (s: GameState, a: Parameters<typeof reduce>[1]) => reduce(s, a, data);
+const reason = (r: ReturnType<typeof act>) =>
+  r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
+const fresh = (seed = 'trail'): GameState => {
+  const s = createInitialState(data, { seed, now: 0 });
+  s.player.gradeId = 'grade.g2';
+  s.player.money = 50_000;
+  s.stats['money.earned'] = 15_000;
+  s.tools.owned.push('tool.weapon.sword1');
+  s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  return s;
+};
+const started = (s = fresh()) => {
+  const r = act(s, { type: 'job/start', jobId: job.id, zoneId: site.id });
+  expect(reason(r)).toBeNull();
+  return { state: r.state, plan: explorePlanFor(r.state, data)! };
+};
+/** 모든 갈림길의 첫 길을 다 뒤지며 count곳까지 간다 */
+const walk = (plan: ExplorePlan, count = plan.stages.length): ExploreResult => {
+  const path = plan.stages.slice(0, count).map(() => 0);
+  return {
+    start: 0,
+    path,
+    done: path.map((c, i) => {
+      const place = plan.stages[i]![c]!;
+      return place.kind === 'gather' ? place.nodes.map((_, n) => n) : [0];
+    }),
+    used: [],
+    outcome: count === plan.stages.length ? 'won' : 'home',
+  };
+};
+const finish = (s: GameState, result: ExploreResult) => act(s, { type: 'job/complete', result });
+
+describe('탐험 계획', () => {
+  it('같은 저장·날·시각이면 같은 길이고, 끝에는 우두머리가 있다', () => {
+    const a = makeExplorePlan(fresh(), data, site.id, 3, 10)!;
+    expect(makeExplorePlan(fresh(), data, site.id, 3, 10)).toEqual(a);
+    expect(makeExplorePlan(fresh(), data, site.id, 4, 10)!.stages).not.toEqual(a.stages);
+    expect(a.stages).toHaveLength(site.stages.length + 1);
+    expect(a.stages.at(-1)).toMatchObject([{ kind: 'boss', foeId: 'foe.boar' }]);
+    for (const stage of a.stages.slice(0, -1)) expect(stage.length).toBeGreaterThanOrEqual(2);
+    expect(a.stages.at(-2)!.some((p) => p.kind === 'rest')).toBe(true);
+  });
+
+  it('무기가 없거나 번 돈이 모자라면 떠날 수 없다', () => {
+    const bare = fresh();
+    delete bare.tools.equipped['slot.weapon'];
+    const start = (s: GameState) =>
+      reason(act(s, { type: 'job/start', jobId: job.id, zoneId: site.id }));
+    expect(start(bare)).toBe('no-tool');
+    const poor = fresh();
+    poor.stats['money.earned'] = 14_999;
+    expect(start(poor)).toBe('locked');
+  });
+});
+
+describe('성과와 보상', () => {
+  it('지나온 곳에서 얻은 것을 받고, 지름길이 열리고, 3시간이 흐른다', () => {
+    const { state, plan } = started();
+    const result = walk(plan, 2);
+    const want = new Map<string, number>();
+    for (const i of [0, 1])
+      for (const l of placeLoot(plan.stages[i]![0]!, result.done[i]!))
+        want.set(l.itemId, (want.get(l.itemId) ?? 0) + l.qty);
+    const before = hoursLeft(state, data);
+    const r = finish(state, result);
+    for (const [id, qty] of want) expect(itemCount(r.state, id)).toBe(qty);
+    expect(hoursLeft(r.state, data)).toBe(before - job.round.hours);
+    expect(trailRecord(r.state, site.id)).toEqual({ trips: 1, best: 2, dry: 0, wins: 0 });
+    // 다음에는 지름길로 갈 수 있다
+    const next = started(r.state);
+    expect(next.plan.best).toBe(2);
+    expect(replayExplore(data, next.plan, { ...walk(next.plan, 0), start: 2 })).not.toBeNull();
+    expect(replayExplore(data, next.plan, { ...walk(next.plan, 0), start: 3 })).toBeNull();
+  });
+
+  it('지면 그날 남은 시간이 모두 가지만, 얻은 물건과 장비는 남는다', () => {
+    let s = fresh();
+    s.inventory.push({ itemId: 'supply.riceball', qty: 3, age: 0, quality: 0 });
+    let plan: ExplorePlan;
+    ({ state: s, plan } = started(s));
+    const at = plan.stages[1]!.findIndex((p) => p.kind === 'fight');
+    const base = walk(plan, 1);
+    const result: ExploreResult = {
+      ...base,
+      path: [0, at],
+      done: [base.done[0]!, []],
+      used: [{ itemId: 'supply.riceball', qty: 2 }],
+      outcome: 'lost',
+    };
+    const money = s.player.money;
+    const r = finish(s, result);
+    expect(reason(r)).toBeNull();
+    expect(hoursLeft(r.state, data)).toBe(0);
+    expect(r.state.player.money).toBe(money);
+    expect(r.state.tools).toEqual(s.tools);
+    expect(itemCount(r.state, 'supply.riceball')).toBe(1);
+    const got = placeLoot(plan.stages[0]![0]!, base.done[0]!);
+    expect(itemCount(r.state, got[0]!.itemId)).toBeGreaterThan(0);
+    expect(trailRecord(r.state, site.id).best).toBe(1);
+  });
+
+  it('우두머리를 처음 쫓아내면 희귀 재료와 마을에 남는 효과를 얻는다', () => {
+    const { state, plan } = started();
+    const cut = statValue(state, data, 'travel.hoursCut');
+    const r = finish(state, walk(plan));
+    const done = r.events.find((e) => e.type === 'job/completed');
+    expect(done).toMatchObject({ trip: { won: true, lost: false, rare: true, firstWin: true } });
+    expect(itemCount(r.state, site.rare)).toBeGreaterThan(0);
+    expect(statValue(r.state, data, 'travel.hoursCut')).toBe(cut + 1);
+    const again = started(r.state);
+    const r2 = finish(again.state, walk(again.plan));
+    expect(r2.events.find((e) => e.type === 'job/completed')).toMatchObject({
+      trip: { won: true, firstWin: false },
+    });
+    // 두 번 이겨도 효과는 한 번만
+    expect(statValue(r2.state, data, 'travel.hoursCut')).toBe(cut + 1);
+  });
+
+  it('희귀 재료는 마지막 갈림길까지 가면 늦어도 정한 횟수 안에 보인다', () => {
+    const { rareBy } = job.params;
+    for (let n = 0; n < 30; n++) {
+      const s = fresh(`rare${n}`);
+      s.explore[site.id] = { trips: 5, best: 3, dry: rareBy - 1, wins: 0 };
+      expect(tripsToRare(s, data, site)).toBe(1);
+      const plan = makeExplorePlan(s, data, site.id, 1, 8)!;
+      const last = plan.stages.at(-2)!.filter((p) => p.kind !== 'rest');
+      expect(last.every((p) => 'rare' in p && p.rare === site.rare)).toBe(true);
+    }
+  });
+
+  it('규칙에 맞지 않는 성과는 거절한다', () => {
+    const { state, plan } = started();
+    const ok = walk(plan, 2);
+    const bad: unknown[] = [
+      null,
+      {},
+      { ...ok, start: 1 },
+      { ...ok, path: [9, 0] },
+      { ...ok, done: [ok.done[0]] },
+      { ...ok, done: [[0, 0], ok.done[1]] },
+      { ...ok, outcome: 'won' },
+      { ...ok, outcome: 'lost' },
+      { ...ok, used: [{ itemId: 'supply.riceball', qty: 5 }] },
+      { ...ok, used: [{ itemId: 'fish.goby', qty: 1 }] },
+      { ...ok, used: [{ itemId: 'supply.riceball', qty: -1 }] },
+    ];
+    for (const result of bad) expect(replayExplore(data, plan, result)).toBeNull();
+    // 가지고 있지 않은 주먹밥을 먹었다고 할 수도 없다
+    const cheat = finish(state, { ...ok, used: [{ itemId: 'supply.riceball', qty: 1 }] });
+    expect(reason(cheat)).toBe('invalid-result');
+  });
+});

@@ -81,10 +81,12 @@ function isSellingJob(data: GameData, jobId: string): boolean {
 }
 
 /**
- * 일반 노가다 고르기에서 빼는 노가다: 밭 돌보기(tendFarm이 한다), 공방(재료가 드는 가공 — 봇은 M3-10에서).
+ * 일반 노가다 고르기에서 빼는 노가다: 밭 돌보기(tendFarm이 한다), 공방(재료가 드는 가공 — 봇은 M3-10에서),
+ * 탐험(실력으로 하는 판이라 따로 `exploreBot`이 잰다).
  */
 function isCareJob(data: GameData, jobId: string): boolean {
-  return jobId === data.jobs.farmcare.id || jobId === data.jobs.workshop.id;
+  const { farmcare, workshop, explore } = data.jobs;
+  return [farmcare.id, workshop.id, explore.id].includes(jobId);
 }
 
 export interface RunOptions {
@@ -1314,11 +1316,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         if (item) act({ type: 'market/buy', itemId: item.id, qty: rng.int(1, 5) });
       },
       () => {
-        const supply = rng.pick(data.supplies);
+        // 시뮬 봇은 탐험을 떠나지 않으므로 탐험 준비물과 장비는 사지 않는다
+        const supply = rng.pick(data.supplies.filter((s) => s.job !== data.jobs.explore.id));
         if (supply) buySupply(supply.item, rng.int(1, 3));
       },
       () => {
-        const tool = rng.pick(data.tools);
+        const tool = rng.pick(data.tools.filter((t) => !data.slotById[t.slot]?.gear));
         if (tool) act({ type: 'tool/buy', toolId: tool.id, equip: rng.chance(0.5) });
       },
       () => {

@@ -46,9 +46,9 @@ export interface ExploreSetup {
 const FADE_MS = 260;
 /** 우두머리를 쫓아낸 뒤 마을로 돌아가기까지 */
 const CHEER_MS = 2200;
-const ENTER = { x: (ARENA.left + ARENA.right) / 2, y: ARENA.bottom - 34 };
+const ENTER = { x: (ARENA.left + ARENA.right) / 2, y: ARENA.bottom - 62 };
 const HOME_SIGN = { x: ARENA.left + 34, y: ARENA.bottom - 42 };
-const FIRE = { x: (ARENA.left + ARENA.right) / 2, y: ARENA.top + 210 };
+const FIRE = { x: ARENA.left + 110, y: ARENA.top + 190 };
 const EXIT_Y = ARENA.top + 30;
 const NEAR = 46;
 
@@ -161,7 +161,7 @@ export function createExploreScene(
       const rare = l.itemId === setup.rare;
       say(
         rare ? `✨ ${it.name}!` : `${it.emoji} +${l.qty}`,
-        Math.max(70, Math.min(290, x)),
+        Math.max(96, Math.min(264, x)),
         y - 26 - i * 9,
         rare ? 22 : 17,
         rare ? '#d9480f' : '#2b8a3e',
@@ -214,7 +214,7 @@ export function createExploreScene(
     fight = createDuelScene(
       duel,
       { labels: ctx.labels, finish: () => endFight(at) },
-      { theme: plan.theme, vary: stageIndex(), autoStart: true },
+      { theme: plan.theme, vary: stageIndex(), autoStart: true, controls },
     );
   }
 
@@ -327,7 +327,9 @@ export function createExploreScene(
       me.swing = { heavy: false, at: now, dir: me.dir, done: false };
     }
     if (cmd.eat) {
-      if (nearFire() && place?.kind === 'rest') {
+      if (nearFire() && place?.kind === 'rest' && hp >= plan.maxHp) {
+        say(label('full'), me.x, me.y - 30, 15, '#5c5c5c');
+      } else if (nearFire() && place?.kind === 'rest') {
         const amount = Math.min(place.heal, plan.maxHp - hp);
         hp += amount;
         done[done.length - 1] = [0];
@@ -589,7 +591,7 @@ export function createExploreScene(
       for (const e of exits) drawSign(g, e);
       if (plan.theme === 'mist') drawMist(g, view, now);
       const h = hint();
-      if (h) textAt(g, h, 180, ARENA.bottom - 6 - 96, 15, '#3b2f1e');
+      if (h) textAt(g, h, 206, ARENA.bottom - 14, 15, '#3b2f1e');
       drawStages(g);
       bar(g, 40, `${weapon.emoji} ${label('me')}`, hp, plan.maxHp, '#2f9e6e');
       drawButtons(g);

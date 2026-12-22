@@ -1,7 +1,7 @@
 {
   "name": "nogada-game",
   "private": true,
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "물빛나루 장돌뱅이(가제) — 노가다로 벌고 굴려서 키우는 1인용 브라우저 경제 시뮬레이션",
   "type": "module",
   "engines": {
@@ -22,6 +22,7 @@
     "sim": "tsx sim/cli.ts",
     "sim:quick": "tsx sim/cli.ts --quick",
     "sim:combat": "tsx sim/combat-cli.ts",
+    "sim:explore": "tsx sim/explore-cli.ts",
     "playlog": "tsx sim/playlog-cli.ts"
   },
   "dependencies": {

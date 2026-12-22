@@ -70,4 +70,23 @@ describe('할 일 안내', () => {
     s.clock.day = 8;
     expect(todos(s, data).find((t) => t.kind === 'loan-due')?.at).toBe('bank');
   });
+
+  it('산길이 열리면 무기부터, 무기가 있으면 탐험을 권하고, 다녀오면 사라진다', () => {
+    const s = fresh();
+    s.stats['rounds.job.fishing'] = 1;
+    s.player.gradeId = 'grade.g2';
+    expect(kinds(s)).not.toContain('weapon');
+    s.stats['money.earned'] = 15_000;
+    expect(todos(s, data).at(-1)).toEqual({ kind: 'weapon', at: 'smith', count: 1 });
+    s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+    expect(todos(s, data).at(-1)).toEqual({ kind: 'explore', at: 'trail', count: 1 });
+    s.explore['trail.backhill'] = { trips: 1, best: 0, dry: 0, wins: 0 };
+    expect(kinds(s)).not.toContain('explore');
+  });
+
+  it('탐험 재료는 팔라고 하지 않는다', () => {
+    const s = fresh();
+    give(s, 'loot.fur', 5);
+    expect(kinds(s)).not.toContain('sell');
+  });
 });

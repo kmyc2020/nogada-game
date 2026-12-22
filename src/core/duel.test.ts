@@ -229,4 +229,50 @@ describe('실시간 전투 규칙', () => {
     run(p, s, 300);
     expect(s.t).toBe(t);
   });
+
+  describe('탐험에서 이어 온 상태(kit)', () => {
+    const kitted = (over: Partial<NonNullable<DuelPlan['kit']>> = {}): DuelPlan => ({
+      ...planOf(),
+      kit: {
+        hp: 30,
+        maxHp: 80,
+        attackMul: 2,
+        foods: [
+          { emoji: '🍵', heal: 40 },
+          { emoji: '🍙', heal: 20 },
+        ],
+        bombs: 1,
+        ...over,
+      },
+    });
+
+    it('체력·먹을 것을 이어 쓰고, 챙긴 순서대로 먹는다', () => {
+      const p = kitted();
+      const s = startDuel(p);
+      expect([s.me.hp, s.me.maxHp, s.me.food]).toEqual([30, 80, 2]);
+      press(p, s, { eat: true });
+      expect(s.me.hp).toBe(70);
+      press(p, s, { eat: true });
+      expect(s.me.hp).toBe(80);
+      expect(s.me.food).toBe(0);
+    });
+
+    it('적의 체력·피해 배율이 들어간다', () => {
+      const weak: DuelPlan = { ...kitted(), foe: { hp: 0.5, damage: 0.5 } };
+      expect(startDuel(weak).foe.maxHp).toBe(Math.round(startDuel(planOf()).foe.maxHp / 2));
+    });
+
+    it('화약은 가진 만큼만 던지고, 준비하던 적을 멈춰 세우며 크게 다치게 한다', () => {
+      const p = kitted();
+      const s = facing(p, startDuel(p).foe.queue[0]!, 'windup');
+      const hp = s.foe.hp;
+      press(p, s, { bomb: true });
+      expect(s.me.bombs).toBe(0);
+      const events = run(p, s, 600, { bomb: true });
+      expect(events.map((e) => e.type)).toEqual(expect.arrayContaining(['blast', 'hit']));
+      expect(events.filter((e) => e.type === 'blast')).toHaveLength(1);
+      expect(s.foe.phase).toBe('stunned');
+      expect(hp - s.foe.hp).toBe(config.player.bomb.damage * 2);
+    });
+  });
 });

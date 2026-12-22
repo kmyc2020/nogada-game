@@ -30,6 +30,7 @@ function load(): GameData {
     shop: read('shop.json'),
     workers: read('workers.json'),
     combat: read('combat.json'),
+    gear: read('gear.json'),
     maps: read('maps.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
@@ -38,6 +39,7 @@ function load(): GameData {
       haggle: read('jobs/haggle.json'),
       farmcare: read('jobs/farmcare.json'),
       workshop: read('jobs/workshop.json'),
+      explore: read('jobs/explore.json'),
     },
   } as RawGameData;
   const r = validateGameData(raw);

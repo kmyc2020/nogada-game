@@ -209,17 +209,42 @@
 
 ### `combat.json` — 전투 (M5-01)
 
-지금은 뒷산 샛길(전투 시험장)에서만 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
+탐험(`jobs/explore.json`)과 산길 창의 '연습'에서 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
 
 | 필드 | 뜻 |
 |---|---|
 | `player` | 몸 크기 `radius`, 이동 `speed`, 치는 동안 느려지는 배율 `slow`, 모으는 시간 `chargeMs`, 구르기 `dash`(빠르기·시간·안 맞는 시간 `safeMs`·다시 쓸 때까지 `cooldownMs`), 돌 던지기 `throw`(피해·빠르기·다시 쓸 때까지), 맞은 뒤 안 맞는 시간 `safeMs`, 빈틈 배율 `openMul`, 몸을 만 적에게 주는 배율 `guardMul` |
 | `weapons[].light`, `heavy` | 치기·모아치기: 피해, 닿는 거리 `reach`, 넓이 `arc`, 맞는 순간 `hitAt`, 전체 시간 `duration`, 밀어내기 `push`, 파고들기 `lunge`, 가시 뚫기 `pierce`, 준비 끊기 `interrupt`(비틀거리는 시간) |
-| `gears[]` | 시험장에서 고르는 장비 수준: 체력, 피해 배율(정식 장비는 M5-03) |
+| `gears[]` | 시험장에서 고르는 장비 수준: 연습에서만 쓰는 값: 체력, 피해 배율(탐험은 `tools.json`의 장비와 `gear.json` 강화로 정한다) |
 | `food` | 주먹밥: 개수, 회복량 |
 | `enemies[].moves[]` | `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기). `windup`은 맞을 자리를 보여 주는 준비 시간 |
 | `enemies[].phrases[]` | 행동 묶음과 비중. 같은 묶음은 바로 이어지지 않는다 |
 | `enemies[].rage` | 체력이 `below` 비율 이하일 때 쓰는 묶음 |
+
+### `gear.json` — 장비 강화와 대장장이 (M5-03)
+
+무기·갑옷은 `tools.json`의 도구다(칸에 `gear: true`: `slot.weapon`·`slot.armor`, ID는 `tool.weapon.*`·`tool.armor.*`). 도구점에는 나오지 않고 대장간 창에서 판다. 만드는 재료와 만드는 지역은 도구의 `made`, 무기 버릇은 `style`(`combat.json`의 무기).
+
+| 필드 | 뜻 |
+|---|---|
+| `upgrade.moneyRatio[]` | +1~+5에 드는 돈 = 장비 값 × 이 비율 |
+| `upgrade.rate` | 칸마다 강화 한 번에 세지는 비율 |
+| `upgrade.materials[칸][단계]` | 드는 재료와 +1~+5별 수량. 강화는 늘 성공한다 |
+| `qualityRate` | 재료(벼린 쇠) 품질 한 단계마다 장비가 세지는 비율 |
+| `smiths[]` | 지역마다 파는 가장 높은 단계 `maxTier` |
+
+### `jobs/explore.json` — 탐험 (M5-04)
+
+규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/jobs/explore.ts`(산길 계획·성과 검증·전리품), 장면은 `minigames/explore`. 승률·시간·전리품 값은 `npm run sim:explore`.
+
+| 필드 | 뜻 |
+|---|---|
+| `params` | 가방 음식 칸 `packFood`, 화약 `packBombs`, 모닥불 회복 `restHeal`, 희귀 재료 확률 `rareChance`와 늦어도 나오는 횟수 `rareBy` |
+| `foods[]` | 가져갈 수 있는 물건과 회복량 |
+| `sites[]` | 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`, 희귀 재료 `rare` |
+| `sites[].rooms[]` | 방: `fight`(적, 체력·피해 배율, 전리품), `gather`(덤불·바위), `rest`(모닥불) |
+| `sites[].stages[]` | 갈림길마다 나올 수 있는 방 |
+| `sites[].boss`, `reward` | 우두머리와 첫 승리 보상(능력치 효과) |
 
 ### `maps.json` — 걸어 다니는 마을 지도 (MV, PLAN §4.7)
 

@@ -628,7 +628,7 @@
         {
           "id": "place.trail",
           "name": "뒷산 샛길",
-          "emoji": "⚔️",
+          "emoji": "⛰️",
           "window": {
             "type": "trail",
             "site": "trail.backhill"

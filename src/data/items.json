@@ -503,7 +503,7 @@
     "name": "도토리",
     "emoji": "🌰",
     "category": "loot",
-    "basePrice": 8,
+    "basePrice": 4,
     "volume": 1,
     "tags": ["loot"]
   },
@@ -512,7 +512,7 @@
     "name": "산 달걀",
     "emoji": "🥚",
     "category": "loot",
-    "basePrice": 14,
+    "basePrice": 9,
     "volume": 1,
     "tags": ["loot"],
     "note": "탐험에서 먹을 수도 있다"
@@ -522,7 +522,7 @@
     "name": "털뭉치",
     "emoji": "🧶",
     "category": "loot",
-    "basePrice": 14,
+    "basePrice": 8,
     "volume": 1,
     "tags": ["loot", "material"]
   },
@@ -531,7 +531,7 @@
     "name": "굵은 가시",
     "emoji": "📌",
     "category": "loot",
-    "basePrice": 18,
+    "basePrice": 11,
     "volume": 1,
     "tags": ["loot", "material"]
   },
@@ -540,7 +540,7 @@
     "name": "엄니 조각",
     "emoji": "🦴",
     "category": "loot",
-    "basePrice": 60,
+    "basePrice": 30,
     "volume": 1,
     "tags": ["loot", "material", "rare"],
     "note": "뒷산 샛길의 희귀 재료"
@@ -550,7 +550,7 @@
     "name": "안개 이끼",
     "emoji": "🍀",
     "category": "loot",
-    "basePrice": 26,
+    "basePrice": 17,
     "volume": 1,
     "tags": ["loot", "material"]
   },
@@ -559,7 +559,7 @@
     "name": "안개 구슬",
     "emoji": "🔮",
     "category": "loot",
-    "basePrice": 150,
+    "basePrice": 100,
     "volume": 1,
     "tags": ["loot", "material", "rare"],
     "note": "솔재 안개골의 희귀 재료"

@@ -44,9 +44,24 @@ export function emojiAt(g: Ctx, emoji: string, x: number, y: number, size: numbe
   g.fillText(emoji, x, y);
 }
 
-const LAND: Record<Theme, { out: string; ground: string; grass: string }> = {
-  wood: { out: '#6f9a58', ground: '#a9c882', grass: 'rgba(80,120,60,0.35)' },
-  mist: { out: '#5d7379', ground: '#a3b8b4', grass: 'rgba(60,90,90,0.35)' },
+const LAND: Record<
+  Theme,
+  { out: string; ground: string; patch: string; grass: string; flower: string }
+> = {
+  wood: {
+    out: '#6f9a58',
+    ground: '#a9c882',
+    patch: 'rgba(130,175,90,0.4)',
+    grass: 'rgba(80,120,60,0.4)',
+    flower: '#fffdf2',
+  },
+  mist: {
+    out: '#5d7379',
+    ground: '#a3b8b4',
+    patch: 'rgba(110,145,150,0.4)',
+    grass: 'rgba(60,90,90,0.4)',
+    flower: '#d9d2f0',
+  },
 };
 
 /** 싸움터. 곳곳이 달라 보이게 vary로 풀 자리를 흩는다 */
@@ -64,18 +79,56 @@ export function drawField(g: Ctx, view: StageView, theme: Theme = 'wood', vary =
     18,
   );
   g.fill();
-  // 풀 무늬
+  // 풀밭: 색이 조금 다른 자리와 풀포기·꽃·잔돌을 흩는다(그림일 뿐이라 간단한 섞기로 충분하다)
+  const spot = (i: number) => {
+    const a = Math.sin((i + 1) * 127.1 + vary * 311.7) * 43758.5453;
+    const b = Math.sin((i + 1) * 269.5 + vary * 183.3) * 28001.8384;
+    return {
+      x: ARENA.left + 14 + (a - Math.floor(a)) * (ARENA.right - ARENA.left - 28),
+      y: ARENA.top + 16 + (b - Math.floor(b)) * (ARENA.bottom - ARENA.top - 30),
+    };
+  };
+  g.fillStyle = land.patch;
+  for (let i = 0; i < 5; i++) {
+    const { x, y } = spot(100 + i);
+    g.beginPath();
+    g.ellipse(
+      Math.max(ARENA.left + 48, Math.min(ARENA.right - 48, x)),
+      y,
+      34 + i * 4,
+      17 + i * 2,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    g.fill();
+  }
   g.strokeStyle = land.grass;
   g.lineWidth = 2;
   g.beginPath();
-  for (let i = 0; i < 26; i++) {
-    const x = ARENA.left + 14 + ((i * 97 + vary * 53) % (ARENA.right - ARENA.left - 28));
-    const y = ARENA.top + 16 + ((i * 61 + vary * 37) % (ARENA.bottom - ARENA.top - 30));
+  for (let i = 0; i < 30; i++) {
+    const { x, y } = spot(i);
     g.moveTo(x - 4, y - 5);
     g.lineTo(x, y);
     g.lineTo(x + 4, y - 5);
   }
   g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const { x, y } = spot(40 + i);
+    if (i % 3 === 2) {
+      disc(g, x, y, 4, 'rgba(120,115,100,0.55)');
+      disc(g, x + 6, y + 2, 2.5, 'rgba(120,115,100,0.55)');
+    } else {
+      for (const [dx, dy] of [
+        [-2.5, 0],
+        [2.5, 0],
+        [0, -2.5],
+        [0, 2.5],
+      ] as const)
+        disc(g, x + dx, y + dy, 2, land.flower);
+      disc(g, x, y, 1.6, '#f2b84b');
+    }
+  }
 }
 
 /** 위쪽을 막은 바위. gaps의 x 둘레는 비워 길을 낸다 */

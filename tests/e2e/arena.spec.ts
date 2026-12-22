@@ -8,6 +8,7 @@ const view = (page: Page) =>
 
 async function openArena(page: Page) {
   await visit(page, 'place.trail');
+  await page.getByTestId('tab-practice').click();
 }
 
 async function start(page: Page) {

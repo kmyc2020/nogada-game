@@ -67,6 +67,24 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /./,
     },
     {
+      name: '갈림길이 없는 방을 가리킴',
+      mutate: (r) => (r.jobs.explore.sites[0].stages[0].rooms['room.none'] = 1),
+      file: 'jobs/explore.json',
+      message: /없는 방/,
+    },
+    {
+      name: '탐험지의 없는 적',
+      mutate: (r) => (r.jobs.explore.sites[0].boss.foe = 'foe.none'),
+      file: 'jobs/explore.json',
+      message: /없는 적/,
+    },
+    {
+      name: '강화 단계 수와 재료 수가 다름',
+      mutate: (r) => r.gear.upgrade.materials['slot.weapon'][0][0].qty.pop(),
+      file: 'gear.json',
+      message: /강화 단계 수/,
+    },
+    {
       name: '모르는 필드(오타)',
       mutate: (r) => (r.items[0].basePirce = 10),
       file: 'items.json',

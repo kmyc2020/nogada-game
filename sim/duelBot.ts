@@ -53,7 +53,11 @@ const STEP = 1000 / 60;
 /** 이보다 긴 판은 끝나지 않는 것으로 본다 */
 const MAX_MS = 180_000;
 
-export function runDuel(plan: DuelPlan, skill: DuelSkill): DuelResult {
+export const runDuel = (plan: DuelPlan, skill: DuelSkill): DuelResult =>
+  duelResult(playDuel(plan, skill));
+
+/** 끝까지 싸운 뒤의 상태(탐험 봇이 남은 체력·먹을 것을 이어 쓴다) */
+export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
   const rng = createRng(plan.seed, 'duel-bot');
   const s = startDuel(plan);
   const weapon = duelWeapon(plan);
@@ -119,10 +123,12 @@ export function runDuel(plan: DuelPlan, skill: DuelSkill): DuelResult {
     }
     if (skill.throws && !flee && !shot && !curled && dist > weapon.light.reach + 10)
       input.throw = true;
+    // 적이 공격을 준비할 때 화약으로 끊는다
+    if (skill.throws && aware && s.me.bombs > 0 && s.foe.phase === 'windup') input.bomb = true;
     if (s.me.hp <= s.me.maxHp * 0.45 && s.me.food > 0) input.eat = true;
     stepDuel(plan, s, STEP, input);
   }
-  return duelResult(s);
+  return s;
 }
 
 type Dir = [number, number];

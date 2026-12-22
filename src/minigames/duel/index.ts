@@ -60,6 +60,8 @@ export interface DuelSceneOptions {
   vary?: number;
   /** '누르면 시작' 없이 바로 싸운다(탐험) */
   autoStart?: boolean;
+  /** 이어 쓸 조작(탐험에서 누르던 스틱이 끊기지 않게) */
+  controls?: Controls;
 }
 
 export type DuelScene = Scene<DuelResult> & { readonly state: DuelState };
@@ -88,7 +90,7 @@ export function createDuelScene(
   let shake = 0;
   let foeFlash = -1e9;
   let meFlash = -1e9;
-  const controls = new Controls();
+  const controls = opts.controls ?? new Controls();
   let notes: Note[] = [];
   let sparks: Spark[] = [];
 

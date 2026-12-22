@@ -111,7 +111,7 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
           );
         })}
       </Tiles>
-      {tool && <GearPanel key={tool.id} tool={tool} state={state} data={data} />}
+      {tool && <GearPanel tool={tool} state={state} data={data} />}
     </section>
   );
 }

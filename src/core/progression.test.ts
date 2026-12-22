@@ -145,7 +145,7 @@ describe('승급 심사', () => {
         fee: 500,
         unlocks: {
           regions: [],
-          jobs: ['job.haggle'],
+          jobs: ['job.haggle', 'job.explore'],
           zones: ['zone.breakwater', 'mine.pinepass', 'stall.ferry_market'],
           // G2에서 열리는 도구는 데이터가 정한다
           tools: data.tools

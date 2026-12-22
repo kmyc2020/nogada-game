@@ -73,6 +73,7 @@
 | `npm run check` | 타입 검사 + 데이터 검증 + 단위 테스트 + 빠른 시뮬 + 빌드. main push 전 필수 |
 | `npm run e2e` | Playwright `desktop`·`mobile`·`small` 프로젝트 |
 | `npm run sim` | 전체 경제 시뮬레이션 → `sim/out/summary.md` |
+| `npm run sim:explore` | 탐험 봇: 장비·실력별 승률·시간·전리품 값(장비·적·전리품을 바꿨을 때) |
 
 - 클라우드 세션의 Playwright: `playwright install`을 실행하지 않는다. 미리 설치된 Chromium(`/opt/pw-browsers/chromium`)을 쓰고(설정 파일이 `PW_CHROMIUM_PATH` 환경 변수로 받는다), 실행할 때 `--trace off`(디버깅할 때만 on).
 - UI를 바꾸면 360×640과 1280×800 스크린샷을 직접 보고 확인한다(세션 확인용은 deviceScaleFactor 1).

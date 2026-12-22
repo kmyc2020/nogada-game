@@ -25,7 +25,7 @@ const normal = profiles.find((p) => p.id === 'normal')!;
 
 interface EditableRaw {
   items: { id: string; basePrice: number }[];
-  tools: { tools: { id: string; price: number }[] };
+  tools: { tools: { id: string; price: number }[]; supplies: { item: string }[] };
 }
 
 /** 데이터를 고쳐서 다시 검증·로드한다 */
@@ -85,17 +85,21 @@ describe('성과 모델', () => {
 });
 
 describe('실행기', () => {
-  it('같은 시드면 같은 결과, 불변식 위반·거부된 행동이 없다', () => {
-    for (const bot of ['labor', 'balanced', 'saver', 'trader'] as const) {
-      const a = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
-      const b = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
-      expect(a).toEqual(b);
-      expect(a.invariantViolations).toEqual([]);
-      expect(a.rejections).toEqual({});
-      expect(a.netWorthByDay).toHaveLength(8);
-      expect(a.earnedByDay[0]).toBeGreaterThan(0);
-    }
-  });
+  it(
+    '같은 시드면 같은 결과, 불변식 위반·거부된 행동이 없다',
+    () => {
+      for (const bot of ['labor', 'balanced', 'saver', 'trader'] as const) {
+        const a = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
+        const b = runOne(data, { bot, profile: normal, seed: 'det', days: 8 });
+        expect(a).toEqual(b);
+        expect(a.invariantViolations).toEqual([]);
+        expect(a.rejections).toEqual({});
+        expect(a.netWorthByDay).toHaveLength(8);
+        expect(a.earnedByDay[0]).toBeGreaterThan(0);
+      }
+    },
+    SIM_TIMEOUT,
+  );
 
   it('무작위형: 같은 시드면 같은 결과, 거부는 있어도 불변식은 지키며 뒤 등급 기능까지 닿는다', () => {
     const a = runOne(data, { bot: 'random', profile: normal, seed: 'rnd', days: 16 });
@@ -182,7 +186,9 @@ describe('목표치 판정', () => {
     '물건 값을 4배로 부풀리면 G2 도달일·첫날 수입 목표에서 걸린다',
     () => {
       const inflated = tweak((raw) => {
-        for (const item of raw.items) if (!item.id.startsWith('supply.')) item.basePrice *= 4;
+        // 가게에서 파는 물건은 되파는 값보다 싸질 수 없다(검증)
+        const sold = new Set(raw.tools.supplies.map((s) => s.item));
+        for (const item of raw.items) if (!sold.has(item.id)) item.basePrice *= 4;
       });
       const failed = failedIds(inflated);
       expect(failed).toContain('g2.balanced.normal');

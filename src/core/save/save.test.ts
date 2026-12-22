@@ -296,6 +296,14 @@ describe('마이그레이션', () => {
     expect(delivered.events.map((e) => e.type)).toContain('quest/delivered');
   });
 
+  it('v9 저장에는 그때까지 번 돈이 기록으로 채워지고, 장비·탐험은 비어 있다', () => {
+    const { raw, state } = fixtureOf(9);
+    expect(raw.state.stats['money.earned']).toBeUndefined();
+    expect(state.stats['money.earned']).toBeGreaterThan(0);
+    expect(state.gear).toEqual({ plus: {}, quality: {} });
+    expect(state.explore).toEqual({});
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);
