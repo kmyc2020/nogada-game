@@ -59,6 +59,18 @@ export const villageText = {
   bag: { title: '가방', tools: '쓰는 도구' },
   book: { title: '장부', day: '오늘', tabs: { money: '장부', items: '도감' } },
   menu: { title: '설정' },
+  app: {
+    updateReady: '✨ 새 버전이 나왔어요',
+    update: '바꾸기',
+    later: '나중에',
+    title: '앱처럼 쓰기',
+    help: '홈 화면에 추가하면 주소를 치지 않고 바로 열고, 인터넷이 없어도 할 수 있습니다.',
+    installed: '앱처럼 열려 있습니다. 인터넷이 없어도 할 수 있습니다.',
+    install: '홈 화면에 추가',
+    iphone:
+      '아이폰: 사파리 아래쪽 공유 단추(□↑) → ‘홈 화면에 추가’. 아이폰은 홈 화면 앱의 저장이 따로라서, 먼저 위의 ‘저장’에서 저장 코드를 복사해 두고 새로 연 앱에서 불러오세요.',
+    android: '안드로이드: 크롬 오른쪽 위 ⋮ → ‘홈 화면에 추가’. 하던 저장이 그대로 이어집니다.',
+  },
   job: {
     go: {
       fishing: '낚시 시작',

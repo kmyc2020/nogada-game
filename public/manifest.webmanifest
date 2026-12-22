@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "물빛나루 장돌뱅이",
+  "short_name": "장돌뱅이",
+  "description": "마을을 걸어 다니며 노가다로 벌고, 굴려서 불리고, 탐험하는 경제 시뮬레이션",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#8fbf6f",
+  "theme_color": "#2f6f8f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

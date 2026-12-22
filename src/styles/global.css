@@ -848,6 +848,18 @@ a {
   transform: translateX(-50%);
 }
 
+.update-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+}
+
+.update-note .button {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
 .village__warning {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 138px);

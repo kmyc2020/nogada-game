@@ -1,6 +1,7 @@
 /** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { DayReport } from '../../core/state';
+import { applyUpdate } from '../../pwa/register';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene';
 import { worldView } from '../../world/view';
@@ -13,6 +14,7 @@ import { close, open, useRoute } from '../router';
 import { setActiveWorld } from '../testHooks';
 import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
+import { usePwa } from '../usePwa';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
 import { JobsProvider, useJobs } from './jobs';
 
@@ -64,6 +66,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const world = useRef<WorldHandle | null>(null);
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const { updateReady } = usePwa();
+  const [skipUpdate, setSkipUpdate] = useState(false);
   const map = data.mapByRegion[view.regionId]!;
   const place =
     route.kind === 'at' ? (map.places.find((p) => p.id === route.placeId) ?? null) : null;
@@ -148,6 +152,25 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         <p class="toast" role="status" data-testid="toast">
           {toast}
         </p>
+      )}
+      {updateReady && !skipUpdate && !toast && (
+        <div class="toast update-note" role="status" data-testid="update-note">
+          <span>{text.village.app.updateReady}</span>
+          <button
+            type="button"
+            class="button button--primary"
+            onClick={() => {
+              game.flush();
+              applyUpdate();
+            }}
+            data-testid="update-apply"
+          >
+            {text.village.app.update}
+          </button>
+          <button type="button" class="button" onClick={() => setSkipUpdate(true)}>
+            {text.village.app.later}
+          </button>
+        </div>
       )}
       <ToolBar
         near={target?.kind === 'place' ? target.id : null}

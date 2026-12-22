@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2f6f8f"/><text x="32" y="44" font-size="36" text-anchor="middle">🎣</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <clipPath id="c"><rect width="64" height="64" rx="14"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" rx="14" fill="#8fbf6f"/>
+    <path d="M12 64v-6c0-8 8-13 20-13s20 5 20 13v6z" fill="#2f6f8f"/>
+    <circle cx="32" cy="35" r="15" fill="#f6d5b0"/>
+    <rect x="25" y="33" width="3.6" height="7" rx="1.6" fill="#2b2b2b"/>
+    <rect x="35.4" y="33" width="3.6" height="7" rx="1.6" fill="#2b2b2b"/>
+    <path d="M28 44q4 3 8 0" fill="none" stroke="#a8623f" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="32" cy="27" rx="27" ry="7.5" fill="#d9a441"/>
+    <path d="M18 26c0-10 6-16 14-16s14 6 14 16c-8 3-20 3-28 0z" fill="#e8bb5c"/>
+    <path d="M18 24.5c8 3.4 20 3.4 28 0v3.6c-8 3-20 3-28 0z" fill="#b5522b"/>
+  </g>
+</svg>

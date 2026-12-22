@@ -7,6 +7,7 @@ import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { assetBookValue } from '../../core/works';
 import type { GameData } from '../../data';
+import { askInstall } from '../../pwa/register';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
 import { worldView } from '../../world/view';
@@ -19,6 +20,7 @@ import { PlayLogSection } from '../screens/PlayLogSection';
 import { SaveMenu } from '../screens/SaveMenu';
 import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
+import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
 import { CollectionBook } from './Collection';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
@@ -330,11 +332,44 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
 
 // ── 설정 ───────────────────────────────────────────────────
 
+function AppSection() {
+  const { installed, canInstall } = usePwa();
+  const ta = tv.app;
+  return (
+    <section class="card stack" data-testid="app-section">
+      <h2 class="card__title">📱 {ta.title}</h2>
+      {installed ? (
+        <p>{ta.installed}</p>
+      ) : (
+        <>
+          <p class="muted">{ta.help}</p>
+          {canInstall ? (
+            <button
+              type="button"
+              class="button button--primary"
+              onClick={() => void askInstall()}
+              data-testid="app-install"
+            >
+              {ta.install}
+            </button>
+          ) : (
+            <ul class="plain-list">
+              <li>{ta.android}</li>
+              <li>{ta.iphone}</li>
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Menu() {
   const { openIntro } = useOverlays();
   return (
     <Frame emoji="⚙️" title={tv.menu.title} testId="panel-menu">
       <SaveMenu now={() => Date.now()} />
+      <AppSection />
       <section class="card stack">
         <h2 class="card__title">{text.intro.againTitle}</h2>
         <p class="muted">{text.intro.againHelp}</p>

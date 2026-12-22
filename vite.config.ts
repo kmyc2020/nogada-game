@@ -1,5 +1,7 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { loadGameData } from './src/data/load';
@@ -39,10 +41,35 @@ function packedData(): Plugin {
   };
 }
 
+/** 서비스 워커: 만들어진 파일 목록을 넣어 dist/sw.js로 쓴다(M7-05) */
+function serviceWorker(): Plugin {
+  let out = 'dist';
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    configResolved(config) {
+      out = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((f) => f.isFile() && !f.name.endsWith('.map') && f.name !== 'sw.js')
+        .map((f) => join(f.parentPath, f.name))
+        .sort();
+      const hash = createHash('sha256');
+      for (const f of files) hash.update(readFileSync(f));
+      const urls = files.map((f) => `./${f.slice(out.length + 1).replaceAll('\\', '/')}`);
+      const source = readFileSync(new URL('./src/pwa/sw.js', import.meta.url), 'utf8')
+        .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 12)))
+        .replace('__FILES__;', `${JSON.stringify(urls)};`);
+      writeFileSync(join(out, 'sw.js'), source);
+    },
+  };
+}
+
 // base를 상대 경로로 두어 GitHub Pages 하위 경로(/nogada-game/)와 로컬 미리보기에서 모두 동작하게 한다.
 export default defineConfig({
   base: './',
-  plugins: [packedData(), preact()],
+  plugins: [packedData(), preact(), serviceWorker()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_SHA__: JSON.stringify(buildSha()),
