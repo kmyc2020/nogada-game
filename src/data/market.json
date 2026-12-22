@@ -80,6 +80,13 @@
       "meanReversion": 0.2,
       "depthMultiplier": 1.4,
       "note": "솔재 특산물. 부피가 커서 운송 수단이 좋아야 남는다"
+    },
+    "ware": {
+      "name": "세간·연장",
+      "volatility": 0.04,
+      "meanReversion": 0.2,
+      "depthMultiplier": 0.8,
+      "note": "대장간·목공방에서 만든 것. 상하지 않는다"
     }
   },
   "freshness": {

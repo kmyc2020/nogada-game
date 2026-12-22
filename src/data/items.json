@@ -395,5 +395,77 @@
     "basePrice": 90,
     "volume": 2,
     "tags": ["mountain"]
+  },
+  {
+    "id": "ware.nails",
+    "name": "못 꾸러미",
+    "emoji": "📌",
+    "category": "ware",
+    "basePrice": 62,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.sickle",
+    "name": "낫",
+    "emoji": "🌾",
+    "category": "ware",
+    "basePrice": 265,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.brass_bowl",
+    "name": "놋그릇",
+    "emoji": "🥣",
+    "category": "ware",
+    "basePrice": 160,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.silver_pin",
+    "name": "은비녀",
+    "emoji": "🪮",
+    "category": "ware",
+    "basePrice": 340,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.gold_ring",
+    "name": "금가락지",
+    "emoji": "💍",
+    "category": "ware",
+    "basePrice": 540,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.stool",
+    "name": "소나무 걸상",
+    "emoji": "🪑",
+    "category": "ware",
+    "basePrice": 235,
+    "volume": 2,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.tray",
+    "name": "소반",
+    "emoji": "🍽️",
+    "category": "ware",
+    "basePrice": 340,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "ware.chest",
+    "name": "참나무 궤",
+    "emoji": "🧰",
+    "category": "ware",
+    "basePrice": 630,
+    "volume": 3,
+    "tags": ["craft"]
   }
 ]

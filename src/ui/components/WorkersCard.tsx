@@ -210,7 +210,7 @@ function CraftFacts({
               }),
             )
           }
-          data-testid="worker-recipe"
+          data-testid={`worker-recipe-${site.id}`}
         >
           <option value="">{t.recipeNone}</option>
           {recipes.map((r) => (

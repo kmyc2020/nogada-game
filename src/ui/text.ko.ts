@@ -230,7 +230,7 @@ export const text = {
     resultScore: '공정 점수',
     workshopTitle: '공방',
     workshopHelp:
-      '설비(마을 도구점의 건조대·부엌)가 있으면 재료를 가공해 상하지 않거나 더 비싼 가공품을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
+      '설비(마을 도구점의 건조대·부엌·대장간·목공방)가 있으면 재료를 가공해 상하지 않거나 더 비싼 물건을 만듭니다. 품질은 한 판의 공정 점수로 정해집니다.',
     recipe: '레시피',
     recipeNeeds: (inputs: string) => `재료 ${inputs}`,
     recipeMakes: (output: string, batches: number) =>
@@ -733,7 +733,7 @@ export const text = {
     recipeNone: '쉬기',
     recipeOption: (name: string, inputs: string, output: string) =>
       `${name} (${inputs} → ${output})`,
-    noFacility: '공방 설비(건조대·부엌)를 먼저 도구점에서 사야 합니다.',
+    noFacility: '이곳의 공방 설비를 먼저 도구점에서 사야 합니다.',
     itemQty: (name: string, qty: number) => `${name} ${qty}`,
     hire: (worker: string, fee: string) => `${worker} 고용 (${fee})`,
     hireInfo: (wage: string) => `일당 ${wage}`,
@@ -973,7 +973,7 @@ export const text = {
       tip: '두세 차례 앞을 보고 고르세요. 건어물·김치·오이지는 상하지 않아 시세가 좋을 때 팔 수 있습니다.',
     },
     steps: [
-      '마을 도구점에서 설비(건조대·부엌)를 사면 공방 작업을 할 수 있습니다. 좋은 설비일수록 한 판에 여러 묶음을 만듭니다.',
+      '마을 도구점에서 설비(건조대·부엌, 상회 주인이 되면 대장간·목공방)를 사면 공방 작업을 할 수 있습니다. 좋은 설비일수록 한 판에 여러 묶음을 만듭니다.',
       '레시피를 고르고 재료를 갖추면 시작합니다. 상한 재료는 쓰지 않습니다.',
       '차례마다 손질 3가지 중 하나를 고릅니다. 눈금이 정해진 만큼 움직이고, 그 차례의 저절로 변하는 양이 더해집니다.',
       '눈금이 그 차례의 목표 구간 안이면 만점, 벗어난 만큼 점수가 깎입니다. 모든 차례의 평균이 품질을 정합니다.',

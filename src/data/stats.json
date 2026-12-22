@@ -177,5 +177,17 @@
     "default": 0,
     "unit": "명",
     "note": "모든 일터를 합친 일꾼 수 한도(등급 효과)"
+  },
+  {
+    "id": "workshop.forgeBatch",
+    "name": "대장간 묶음",
+    "default": 0,
+    "note": "대장간에서 한 판에 만드는 레시피 묶음 수(0이면 대장간 없음)"
+  },
+  {
+    "id": "workshop.carpentryBatch",
+    "name": "목공방 묶음",
+    "default": 0,
+    "note": "목공방에서 한 판에 만드는 레시피 묶음 수(0이면 목공방 없음)"
   }
 ]

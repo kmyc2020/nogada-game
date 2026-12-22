@@ -50,6 +50,11 @@
       "id": "client.boatyard",
       "name": "배 짓는 집",
       "emoji": "⛵"
+    },
+    {
+      "id": "client.bride",
+      "name": "혼수 장만하는 집",
+      "emoji": "🎎"
     }
   ],
   "templates": [
@@ -327,6 +332,42 @@
       "weight": 2,
       "qty": [4, 8],
       "days": [4, 6],
+      "rewardMul": [1.4, 1.65]
+    },
+    {
+      "id": "quest.chest",
+      "client": "client.bride",
+      "item": "ware.chest",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [2, 4],
+      "days": [5, 8],
+      "rewardMul": [1.4, 1.65]
+    },
+    {
+      "id": "quest.silver_pin",
+      "client": "client.bride",
+      "item": "ware.silver_pin",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [3, 5],
+      "days": [5, 8],
+      "rewardMul": [1.4, 1.65]
+    },
+    {
+      "id": "quest.nails",
+      "client": "client.boatyard",
+      "item": "ware.nails",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "weight": 2,
+      "qty": [8, 14],
+      "days": [5, 8],
       "rewardMul": [1.4, 1.65]
     }
   ]

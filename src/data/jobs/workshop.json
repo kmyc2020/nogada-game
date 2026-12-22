@@ -70,6 +70,60 @@
           "later": 16
         }
       ]
+    },
+    {
+      "slot": "slot.forge",
+      "batchStat": "workshop.forgeBatch",
+      "gauge": "쇠 달굼",
+      "drift": [-12, -3],
+      "bands": [48, 62, 72, 68, 64, 44],
+      "actions": [
+        {
+          "name": "물에 담금",
+          "emoji": "💧",
+          "delta": -10,
+          "later": -4
+        },
+        {
+          "name": "두드리기",
+          "emoji": "🔨",
+          "delta": 2,
+          "later": 0
+        },
+        {
+          "name": "풀무질",
+          "emoji": "🌬️",
+          "delta": 13,
+          "later": 12
+        }
+      ]
+    },
+    {
+      "slot": "slot.carpentry",
+      "batchStat": "workshop.carpentryBatch",
+      "gauge": "다듬새",
+      "drift": [-6, 4],
+      "bands": [34, 44, 52, 62, 70, 82],
+      "actions": [
+        {
+          "name": "나무 덧대기",
+          "emoji": "🪵",
+          "delta": -9,
+          "later": 0
+        },
+        {
+          "name": "사포질",
+          "emoji": "✨",
+          "delta": 4,
+          "later": 0
+        },
+        {
+          "name": "대패질",
+          "emoji": "🪚",
+          "delta": 11,
+          "later": 5
+        }
+      ]
     }
   ],
   "recipes": [
@@ -236,6 +290,198 @@
         "qty": 3
       },
       "desc": "감자 4개로 감자전 3장. 빨리 상하니 바로 파세요."
+    },
+    {
+      "id": "recipe.nails",
+      "name": "못 벼리기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.iron",
+          "qty": 3
+        },
+        {
+          "item": "ore.coal",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "ware.nails",
+        "qty": 2
+      },
+      "desc": "철광석 3개와 석탄 1개로 못 꾸러미 2개."
+    },
+    {
+      "id": "recipe.sickle",
+      "name": "낫 벼리기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.iron",
+          "qty": 4
+        },
+        {
+          "item": "ore.coal",
+          "qty": 2
+        },
+        {
+          "item": "wood.pine",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "ware.sickle",
+        "qty": 1
+      },
+      "desc": "철광석 4개, 석탄 2개, 자루가 될 소나무 목재 1개로 낫 1자루."
+    },
+    {
+      "id": "recipe.brass_bowl",
+      "name": "놋그릇 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.copper",
+          "qty": 5
+        },
+        {
+          "item": "ore.coal",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.brass_bowl",
+        "qty": 1
+      },
+      "desc": "구리 광석 5개와 석탄 2개로 놋그릇 1벌."
+    },
+    {
+      "id": "recipe.silver_pin",
+      "name": "은비녀 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.silver",
+          "qty": 6
+        },
+        {
+          "item": "ore.coal",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.silver_pin",
+        "qty": 1
+      },
+      "desc": "은광석 6개와 석탄 2개로 은비녀 1개."
+    },
+    {
+      "id": "recipe.gold_ring",
+      "name": "금가락지 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.gold",
+          "qty": 5
+        },
+        {
+          "item": "ore.coal",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.gold_ring",
+        "qty": 1
+      },
+      "desc": "솔재 막장의 금광석 5개와 석탄 3개로 금가락지 1개."
+    },
+    {
+      "id": "recipe.stool",
+      "name": "걸상 짜기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "wood.pine",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.stool",
+        "qty": 1
+      },
+      "desc": "소나무 목재 3개로 걸상 1개."
+    },
+    {
+      "id": "recipe.tray",
+      "name": "소반 짜기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "wood.oak",
+          "qty": 2
+        },
+        {
+          "item": "wood.pine",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "ware.tray",
+        "qty": 1
+      },
+      "desc": "참나무 목재 2개와 소나무 목재 1개로 소반 1개."
+    },
+    {
+      "id": "recipe.chest",
+      "name": "궤 짜기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "wood.oak",
+          "qty": 4
+        },
+        {
+          "item": "ore.iron",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.chest",
+        "qty": 1
+      },
+      "desc": "참나무 목재 4개와 쇠장식용 철광석 2개로 참나무 궤 1개."
     }
   ]
 }

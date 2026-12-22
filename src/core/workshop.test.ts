@@ -79,6 +79,34 @@ describe('레시피 데이터', () => {
     }
   });
 
+  it('대장간은 솔재, 목공방은 물빛나루에서만 하고, 한 설비의 레시피는 한 지역에 모인다 (M4-06)', () => {
+    const regionsOf = (slot: string) => [
+      ...new Set(
+        data.jobs.workshop.recipes.filter((r) => r.facility === slot).map((r) => r.region),
+      ),
+    ];
+    expect(regionsOf('slot.forge')).toEqual(['region.soljae']);
+    expect(regionsOf('slot.carpentry')).toEqual(['region.mulbitnaru']);
+    let s = fresh();
+    s.player.gradeId = 'grade.g4';
+    s.inventory = [
+      { itemId: 'ore.iron', qty: 6, age: 0, quality: 0 },
+      { itemId: 'ore.coal', qty: 5, age: 0, quality: 0 },
+    ];
+    s = buy(s, 'tool.forge.small');
+    const start = { type: 'job/start', jobId: 'job.workshop', zoneId: 'recipe.nails' } as const;
+    expect(reduce(s, start, data).events[0]!.type).toBe('action/rejected');
+    const there = structuredClone(s);
+    there.player.regionId = 'region.soljae';
+    const done = reduce(
+      reduce(there, start, data).state,
+      { type: 'job/complete', result: { choices: [] } },
+      data,
+    ).state;
+    expect(done.inventory.filter((l) => l.itemId === 'ware.nails')[0]!.qty).toBe(4);
+    expect(done.inventory.find((l) => l.itemId === 'ore.iron')).toBeUndefined();
+  });
+
   it('레시피만 더하면 새 제품을 만들 수 있다(코드 수정 없이)', () => {
     const raw = structuredClone(rawGameData) as typeof rawGameData & {
       jobs: { workshop: { recipes: unknown[] } };
