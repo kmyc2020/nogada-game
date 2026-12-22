@@ -31,18 +31,18 @@
       "worker": "어부",
       "emoji": "🎣",
       "region": "region.mulbitnaru",
-      "hireFee": 4000,
-      "wage": 250,
+      "hireFee": 2000,
+      "wage": 120,
       "output": 24,
       "resource": {
         "name": "물고기",
         "capacity": 1200,
-        "growth": 0.16
+        "growth": 0.2
       },
       "products": [
         {
           "item": "fish.horse_mackerel",
-          "weight": 3
+          "weight": 2
         },
         {
           "item": "fish.mackerel",
@@ -50,11 +50,11 @@
         },
         {
           "item": "fish.rockfish",
-          "weight": 2
+          "weight": 3
         },
         {
           "item": "fish.black_rockfish",
-          "weight": 1
+          "weight": 2
         }
       ],
       "desc": "어부가 그물로 흔한 생선을 잡아 옵니다. 농어·참돔 같은 큰 고기는 직접 낚아야 합니다."
@@ -66,13 +66,13 @@
       "worker": "농부",
       "emoji": "🧑‍🌾",
       "region": "region.mulbitnaru",
-      "hireFee": 4000,
-      "wage": 230,
+      "hireFee": 2000,
+      "wage": 110,
       "output": 13,
       "resource": {
         "name": "땅심",
         "capacity": 650,
-        "growth": 0.16
+        "growth": 0.2
       },
       "products": [
         {
@@ -105,13 +105,13 @@
       "worker": "광부",
       "emoji": "⛏️",
       "region": "region.soljae",
-      "hireFee": 4500,
-      "wage": 260,
-      "output": 26,
+      "hireFee": 2000,
+      "wage": 120,
+      "output": 30,
       "resource": {
         "name": "광맥",
-        "capacity": 1300,
-        "growth": 0.16
+        "capacity": 1500,
+        "growth": 0.2
       },
       "products": [
         {
@@ -128,7 +128,7 @@
         },
         {
           "item": "ore.silver",
-          "weight": 2
+          "weight": 3
         }
       ],
       "desc": "광부가 흔한 광석을 캐어 솔재 창고에 쌓습니다. 광석은 물빛나루에서 더 비싸게 팔립니다. 금과 원석은 직접 캐야 합니다."
@@ -140,8 +140,8 @@
       "worker": "견습",
       "emoji": "🛠️",
       "region": "region.mulbitnaru",
-      "hireFee": 4000,
-      "wage": 200,
+      "hireFee": 2000,
+      "wage": 100,
       "output": 5,
       "desc": "견습이 창고의 재료로 정해 준 물건을 밤사이 만듭니다. 그 물건의 공방 설비가 있어야 합니다. 품질은 늘 보통입니다."
     },
@@ -152,8 +152,8 @@
       "worker": "대장간 견습",
       "emoji": "⚒️",
       "region": "region.soljae",
-      "hireFee": 4500,
-      "wage": 240,
+      "hireFee": 2000,
+      "wage": 110,
       "output": 5,
       "desc": "견습이 솔재 창고의 광석으로 정해 준 쇠붙이를 밤사이 만듭니다. 대장간 설비가 있어야 합니다. 품질은 늘 보통입니다."
     }

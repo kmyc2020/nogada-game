@@ -49,6 +49,50 @@
       "minDays": 60
     },
     {
+      "id": "trade.share",
+      "label": "균형형·보통: G4 뒤 소득 중 교역 차익 비중 중앙값(교역 하나가 지배하지 않음)",
+      "metric": "tradeShare.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g4",
+      "min": 0.05,
+      "max": 0.35,
+      "minDays": 80
+    },
+    {
+      "id": "trade.share.trader",
+      "label": "매매형·보통: G4 뒤 소득 중 교역 차익 비중 중앙값",
+      "metric": "tradeShare.median",
+      "bot": "trader",
+      "profile": "normal",
+      "grade": "grade.g4",
+      "max": 0.35,
+      "minDays": 80
+    },
+    {
+      "id": "g4.growth",
+      "label": "균형형·보통: G4 뒤 하루 순자산 증가 ÷ 오르기 전(새 콘텐츠로 빨라지되 폭주하지 않음)",
+      "metric": "incomeGrowth.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g4",
+      "min": 1.2,
+      "max": 3.5,
+      "minDays": 80
+    },
+    {
+      "id": "hire.payback.min",
+      "label": "채취 일터 첫 일꾼 회수 기간 최소(일)",
+      "metric": "hirePayback.min",
+      "min": 1.5
+    },
+    {
+      "id": "hire.payback.max",
+      "label": "채취 일터 첫 일꾼 회수 기간 최대(일, 모든 철)",
+      "metric": "hirePayback.max",
+      "max": 10
+    },
+    {
       "id": "g3.labor.normal.reach",
       "label": "노동형·보통: 투자 없이도 60일 안에 G3에 도달하는 비율(의뢰만 하면 막힘 없음)",
       "metric": "gradeDay.reachRate",
@@ -105,12 +149,13 @@
     },
     {
       "id": "dominance.saver",
-      "label": "저축형·보통: 마지막 날 순자산 ÷ 균형형(예금만으로는 앞서지 못하되 버틸 만함)",
+      "label": "저축형·보통: 60일째 순자산 ÷ 균형형(예금만으로는 앞서지 못하되 버틸 만함)",
       "metric": "netWorthVsBalanced.median",
       "bot": "saver",
       "profile": "normal",
       "min": 0.5,
-      "max": 1
+      "max": 1,
+      "atDay": 60
     },
     {
       "id": "dominance.leverage",

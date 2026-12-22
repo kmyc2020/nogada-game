@@ -64,6 +64,10 @@ export const METRICS = [
   'netWorthVsBalanced.median',
   'g2DayVsBalanced.min',
   'shopOptimumInterior',
+  'tradeShare.median',
+  'incomeGrowth.median',
+  'hirePayback.min',
+  'hirePayback.max',
 ] as const;
 export type Metric = (typeof METRICS)[number];
 
@@ -78,6 +82,8 @@ export const targetSchema = z.object({
   max: z.number().optional(),
   /** 이만큼 긴 시뮬에서만 판정한다(빠른 모드 16일로는 G3를 잴 수 없음) */
   minDays: z.number().int().positive().optional(),
+  /** 순자산을 견줄 날(없으면 마지막 날). 시뮬이 더 짧으면 마지막 날 */
+  atDay: z.number().int().positive().optional(),
 });
 
 export type Target = z.infer<typeof targetSchema>;

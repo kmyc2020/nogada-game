@@ -107,6 +107,40 @@ describe('실행기', () => {
     expect(a.quickRounds).toBeGreaterThan(0);
   });
 
+  it('무작위형을 G4부터 돌려도 길 떠나기·일꾼 고용이 불변식을 지킨다(M4-08)', () => {
+    const r = runOne(data, {
+      bot: 'random',
+      profile: normal,
+      seed: 'rnd4',
+      days: 20,
+      prepare: (s) => {
+        s.player.gradeId = 'grade.g4';
+        s.player.money = 50_000;
+      },
+    });
+    expect(r.invariantViolations).toEqual([]);
+    expect(r.trips).toBeGreaterThan(0);
+    expect(r.hired).toBeGreaterThan(0);
+    expect(r.workerValue).toBeGreaterThan(0);
+  });
+
+  it('균형형은 G4에서 교역과 일꾼으로 돈을 번다(M4-08)', () => {
+    const r = runOne(data, {
+      bot: 'balanced',
+      profile: normal,
+      seed: 'g4',
+      days: 10,
+      prepare: (s) => {
+        s.player.gradeId = 'grade.g4';
+        s.player.money = 80_000;
+      },
+    });
+    expect(r.invariantViolations).toEqual([]);
+    expect(r.trips).toBeGreaterThan(3);
+    expect(r.tradeProfit).toBeGreaterThan(0);
+    expect(r.hired).toBeGreaterThan(2);
+  });
+
   it('파산 날 아침에 현금·예금·재고를 잃고, 회복 일수를 센다', () => {
     const r = runOne(data, {
       bot: 'balanced',

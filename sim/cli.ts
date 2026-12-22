@@ -22,9 +22,9 @@ const numberArg = (name: string, fallback: number) => {
   const v = i >= 0 ? Number(args[i + 1]) : NaN;
   return Number.isInteger(v) && v > 0 ? v : fallback;
 };
-// 빠른 모드: G2 판정에 필요한 만큼. 전체 모드: M1 콘텐츠 기준 60일(콘텐츠가 늘면 150일)
-const seeds = numberArg('--seeds', quick ? 20 : 200);
-const days = numberArg('--days', quick ? 16 : 60);
+// 빠른 모드: G2 판정에 필요한 만큼. 전체 모드: G4(약 50일) 뒤 교역·일꾼까지 80일(G5가 생기면 더 길게)
+const seeds = numberArg('--seeds', quick ? 20 : 30);
+const days = numberArg('--days', quick ? 16 : 80);
 
 const data = getGameData();
 const started = performance.now();

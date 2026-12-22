@@ -3,9 +3,11 @@ import type { GameData } from '../src/data';
 import {
   gradeDay,
   group,
+  incomeGrowth,
   interestShare,
   quantile,
   secondGradeId,
+  tradeShare,
   type SimResult,
   type TargetCheck,
 } from './evaluate';
@@ -177,6 +179,38 @@ export function summaryMarkdown(
             `${med((r) => r.farmHarvests)} | ${med((r) => r.craftRounds)} | ${med((r) => r.craftValue)} | ` +
             `${med((r) => r.shopDays)} | ${med((r) => r.incomeShop)} | ${med((r) => r.shopUpkeep)} | ` +
             `${med((r) => r.borrowed)} | ${med((r) => r.loanInterest)} |`,
+        );
+      }
+    }
+  }
+
+  const g4 = sortedGrades[3];
+  if (g4) {
+    lines.push(
+      '',
+      `## ${g4.name} 콘텐츠(보따리 장사·일꾼, 그 등급에 오른 실행만, 합한 값의 중앙값)`,
+      '',
+      '교역 차익 = 다른 지역에서 판 돈 − 산 값 − 운임 − 실은 물건을 여기서 팔았다면 받았을 돈. 일꾼 생산 = 만든 물건의 기준가 합.',
+      '',
+      `| 봇 | 숙련 | ${g4.name} 도달일 | 도달률 | 왕복 | 교역 차익 | 교역 비중 | 순자산 증가 배율 | 고용 | 고용비·일당 | 일꾼 생산 |`,
+      '|---|---|---|---|---|---|---|---|---|---|---|',
+    );
+    for (const profile of profiles) {
+      for (const bot of BOT_IDS) {
+        const runs = group(result, bot, profile.id);
+        if (runs.length === 0) continue;
+        const days = runs.map((r) => gradeDay(r, g4.id));
+        const reached = runs.filter((r) => Number.isFinite(gradeDay(r, g4.id)));
+        if (reached.length === 0) continue;
+        const med = (f: (r: (typeof runs)[number]) => number) =>
+          quantile(reached.map(f).filter(Number.isFinite), 0.5);
+        lines.push(
+          `| ${BOT_NAMES[bot] ?? bot} | ${profile.name} | ${fmt(quantile(days, 0.5), 1)} (${fmt(quantile(days, 0.1))}~${fmt(quantile(days, 0.9))}) | ${pct(reached.length / runs.length)} | ` +
+            `${fmt(med((r) => r.trips))} | ${fmt(med((r) => r.tradeProfit))} | ${pct(med((r) => tradeShare(r, g4.id)))} | ` +
+            `${fmt(
+              med((r) => incomeGrowth(r, g4.id)),
+              2,
+            )} | ${fmt(med((r) => r.hired))} | ${fmt(med((r) => r.workerCost))} | ${fmt(med((r) => r.workerValue))} |`,
         );
       }
     }

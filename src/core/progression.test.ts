@@ -211,7 +211,7 @@ describe('승급 심사', () => {
     const lines = conditionProgress(s, data, data.gradeById['grade.g4']!.requires!);
     expect(lines.map((l) => l.kind)).toEqual(['netWorth', 'reputation', 'record']);
     expect(promotionBlock(s, data)).toBe('requirements-not-met');
-    s.player.reputation = 30;
+    s.player.reputation = 20;
     s.stats['crafts.sold'] = 49;
     expect(promotionBlock(s, data)).toBe('requirements-not-met');
     // 제작품을 장터에 하나 팔면 기록이 오른다. 재료(광석)는 세지 않는다

@@ -488,7 +488,7 @@
       "slot": "slot.vehicle",
       "tier": 1,
       "desc": "고갯길용 두 바퀴 수레입니다. 등짐보다 50칸을 더 실어 한 번에 여러 물건을 나를 수 있습니다.",
-      "price": 9000,
+      "price": 6000,
       "unlock": {
         "grade": "grade.g4"
       },
@@ -506,7 +506,7 @@
       "slot": "slot.vehicle",
       "tier": 2,
       "desc": "소가 끄는 수레입니다. 등짐보다 170칸을 더 싣고, 이동이 1시간 빨라지고, 운임이 20% 줄어듭니다.",
-      "price": 28000,
+      "price": 15000,
       "unlock": {
         "grade": "grade.g4"
       },

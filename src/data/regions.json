@@ -54,7 +54,7 @@
         "farePerVolume": 2
       }
     ],
-    "storageRatio": 0.5,
+    "storageRatio": 1,
     "specialties": ["herb", "wood"]
   }
 ]

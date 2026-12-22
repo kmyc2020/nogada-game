@@ -11,9 +11,11 @@ import {
   RECOVERY_BANKRUPT_DAY,
   RECOVERY_WATCH_DAYS,
   rodPaybacks,
+  totalIncome,
   runOne,
   type RunRecord,
 } from './run';
+import { hireGain } from './tradeBot';
 import { BOT_IDS, type BotId, type Profile, type Target } from './schema';
 
 export interface SimOptions {
@@ -149,6 +151,39 @@ export const interestShare = (r: RunRecord) => {
   return total > 0 ? r.incomeInterest / total : 0;
 };
 
+/** 교역 차익(산 값·운임·여기서 팔았을 때의 값을 뺀 몫) ÷ 그 등급에 오른 뒤 번 돈. 못 오르면 NaN */
+export const tradeShare = (r: RunRecord, gradeId: string): number => {
+  const before = r.incomeAtGrade[gradeId];
+  if (before === undefined) return NaN;
+  const income = totalIncome(r) - before;
+  return income > 0 ? r.tradeProfit / income : NaN;
+};
+
+/** 그 등급에 오른 뒤 하루 순자산 증가 ÷ 오르기 전 열흘의 하루 증가. 앞뒤로 열흘이 안 되면 NaN */
+export const incomeGrowth = (r: RunRecord, gradeId: string): number => {
+  const day = gradeDay(r, gradeId);
+  if (!Number.isFinite(day) || day < 12 || r.netWorthByDay.length < day + 10) return NaN;
+  const n = r.netWorthByDay;
+  const before = (n[day - 2]! - n[day - 12]!) / 10;
+  const after = (n[n.length - 1]! - n[day - 1]!) / (n.length - day);
+  return before > 0 ? after / before : NaN;
+};
+
+/** 채취 일터마다 첫 일꾼의 회수 기간(일). 철마다 따로 잰다 */
+export function hirePaybacks(data: GameData): { siteId: string; day: number; payback: number }[] {
+  const { seasonLength, seasons } = data.game.calendar;
+  const home = data.regions[0]!.id;
+  return data.workers.sites
+    .filter((s) => !s.deprecated && s.kind === 'gather')
+    .flatMap((site) =>
+      seasons.map((_, i) => {
+        const day = i * seasonLength + 1;
+        const gain = hireGain(data, site, 0, day, home);
+        return { siteId: site.id, day, payback: gain > 0 ? site.hireFee / gain : Infinity };
+      }),
+    );
+}
+
 /** 판정에 쓰는 두 번째 등급(M1: G2) */
 export function secondGradeId(data: GameData): string {
   const sorted = [...data.grades].sort((a, b) => a.order - b.order);
@@ -258,13 +293,20 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
     case 'invariantViolations':
       return runs.reduce((n, r) => n + r.invariantViolations.length, 0);
     case 'netWorthVsBalanced.median': {
-      // 이 봇의 마지막 날 순자산 중앙값 ÷ 같은 숙련 균형형의 중앙값(전략 우위 감지)
-      const base = quantile(
-        group(result, 'balanced', t.profile ?? 'normal').map(finalNetWorth),
-        0.5,
-      );
-      return base > 0 ? quantile(runs.map(finalNetWorth), 0.5) / base : NaN;
+      // 이 봇의 마지막 날(또는 atDay) 순자산 중앙값 ÷ 같은 숙련 균형형의 중앙값(전략 우위 감지)
+      const worth = (r: RunRecord) =>
+        t.atDay ? (r.netWorthByDay[t.atDay - 1] ?? finalNetWorth(r)) : finalNetWorth(r);
+      const base = quantile(group(result, 'balanced', t.profile ?? 'normal').map(worth), 0.5);
+      return base > 0 ? quantile(runs.map(worth), 0.5) / base : NaN;
     }
+    case 'tradeShare.median':
+      return quantile(runs.map((r) => tradeShare(r, t.grade ?? g2)).filter(Number.isFinite), 0.5);
+    case 'incomeGrowth.median':
+      return quantile(runs.map((r) => incomeGrowth(r, t.grade ?? g2)).filter(Number.isFinite), 0.5);
+    case 'hirePayback.min':
+      return Math.min(...hirePaybacks(data).map((h) => h.payback));
+    case 'hirePayback.max':
+      return Math.max(...hirePaybacks(data).map((h) => h.payback));
     case 'shopOptimumInterior': {
       const rows = shopCurves(data);
       const lo = SHOP_RATIOS[0]!;
