@@ -17,7 +17,7 @@ const FORBIDDEN: [RegExp, string][] = [
   [/\bsessionStorage\b/, 'sessionStorage'],
   [/\bnavigator\./, 'navigator'],
   [
-    /from ['"](preact|\.\.\/ui|\.\.\/store|\.\.\/minigames|\.\.\/world|\.\.\/gfx)/,
+    /from ['"](preact|\.\.\/ui|\.\.\/store|\.\.\/minigames|(\.\.\/)+(world|gfx)\/)/,
     'UI·store·minigames·world·gfx import',
   ],
 ];
