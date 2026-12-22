@@ -37,8 +37,14 @@ jobs:
       - name: 검사 (타입·포맷·단위 테스트·빌드)
         run: npm run check
 
+      # 내려받기 서버가 멈춰 있을 때가 있어, 3분 안에 안 끝나면 끊고 다시 한다
       - name: Playwright 브라우저 설치
-        run: npx playwright install --with-deps chromium
+        run: |
+          for i in 1 2 3; do
+            timeout -k 10 180 npx playwright install --with-deps chromium && exit 0
+            echo "설치 실패 또는 시간 초과($i번째)"
+          done
+          exit 1
 
       - name: E2E (desktop·mobile·small)
         run: npm run e2e
