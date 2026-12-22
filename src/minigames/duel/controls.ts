@@ -37,7 +37,7 @@ const COLORS: Record<ButtonId, string> = {
   throw: '#6b6257',
   eat: '#7a5c2e',
   bomb: '#8f2f2f',
-  pet: '#4f7f3f',
+  pet: '#e3b34c',
 };
 const KEYS: Record<ButtonId, string> = {
   attack: 'Space',
