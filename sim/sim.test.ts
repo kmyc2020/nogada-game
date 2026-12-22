@@ -13,7 +13,7 @@ import {
 } from '../src/core/jobs/haggle';
 import { createRng } from '../src/core/rng';
 import { createInitialState } from '../src/core/state';
-import { evaluate, quantile, runSim } from './evaluate';
+import { endingDays, evaluate, quantile, runSim } from './evaluate';
 import { fishingResultFor, miningResultFor } from './model';
 import { playHaggle } from './haggleBot';
 import { playLogMarkdown, summarizePlayLog } from './playlog';
@@ -165,6 +165,33 @@ describe('실행기', () => {
     const trader = runOne(data, { bot: 'trader', profile: normal, seed: 'kind', days: 12 });
     expect(trader.rounds[data.jobs.haggle.id] ?? 0).toBeGreaterThan(0);
   });
+
+  it('엔딩 실행: 마지막 등급에서 시작한 봇은 큰장을 완공하고, 짧은 실행은 못 간 것으로 센다', () => {
+    const late = runOne(data, {
+      bot: 'balanced',
+      profile: normal,
+      seed: 'grand',
+      days: 30,
+      prepare: (s) => {
+        s.player.gradeId = 'grade.g6';
+        s.player.money = 300_000;
+        for (const site of data.jobs.explore.sites)
+          s.explore[site.id] = { trips: 1, best: site.stages.length, dry: 0, wins: 1 };
+      },
+    });
+    expect(late.endingDay).toBeLessThanOrEqual(30);
+    expect(late.endingSeconds).toBeGreaterThan(0);
+    const short = runSim(data, {
+      seeds: 1,
+      days: 2,
+      profiles: [normal],
+      bots: ['labor'],
+      recoverySeeds: 0,
+      hourlyRounds: 1,
+      endings: [{ bot: 'balanced', profile: 'normal', seeds: 2, days: 2 }],
+    });
+    expect(endingDays(short, 'balanced', 'normal')).toEqual([Infinity, Infinity]);
+  }, 60_000);
 
   it('분위수: 도달 못 한 실행(무한대)은 큰 값으로 취급한다', () => {
     expect(quantile([1, 2, 3], 0.5)).toBe(2);

@@ -239,6 +239,76 @@
       "profile": "novice",
       "max": 6,
       "minDays": 40
+    },
+    {
+      "id": "g5.balanced.normal",
+      "label": "균형형·보통: G5 도달일 중앙값",
+      "metric": "lateGradeDay.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g5",
+      "min": 65,
+      "max": 85,
+      "minDays": 80
+    },
+    {
+      "id": "g6.balanced.normal",
+      "label": "균형형·보통: G6 도달일 중앙값",
+      "metric": "lateGradeDay.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g6",
+      "min": 90,
+      "max": 110,
+      "minDays": 80
+    },
+    {
+      "id": "ending.balanced.normal",
+      "label": "균형형·보통: 큰장 완공일 중앙값",
+      "metric": "endingDay.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "min": 100,
+      "max": 120,
+      "minDays": 80
+    },
+    {
+      "id": "ending.hours",
+      "label": "균형형·보통: 큰장까지 예상 실제 시간 중앙값(시간)",
+      "metric": "endingHours.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "min": 8,
+      "max": 12,
+      "minDays": 80
+    },
+    {
+      "id": "ending.balanced.novice",
+      "label": "균형형·초보: 큰장 완공일 중앙값(막힘 없음)",
+      "metric": "endingDay.median",
+      "bot": "balanced",
+      "profile": "novice",
+      "max": 160,
+      "minDays": 80
+    },
+    {
+      "id": "ending.others",
+      "label": "보통: 다른 전략의 큰장 완공일 ÷ 균형형(최소, 지름길 없음)",
+      "metric": "endingVsBalanced.min",
+      "profile": "normal",
+      "min": 0.7,
+      "minDays": 80
+    },
+    {
+      "id": "capital.share",
+      "label": "균형형·보통: G5 뒤 소득 중 노가다가 아닌 몫 중앙값(돈이 돈을 번다)",
+      "metric": "capitalShare.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "grade": "grade.g5",
+      "min": 0.55,
+      "max": 0.75,
+      "minDays": 80
     }
   ]
 }

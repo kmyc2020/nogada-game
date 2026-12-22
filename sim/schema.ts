@@ -81,6 +81,11 @@ export const METRICS = [
   'adventureShare.median',
   'lootVsJob.median',
   'bossTries.median',
+  'endingDay.median',
+  'lateGradeDay.median',
+  'endingHours.median',
+  'endingVsBalanced.min',
+  'capitalShare.median',
 ] as const;
 export type Metric = (typeof METRICS)[number];
 

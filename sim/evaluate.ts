@@ -27,6 +27,8 @@ export interface SimOptions {
   seedsByBot?: Partial<Record<BotId, number>>;
   /** 파산 복구 측정 시드 수(없으면 seeds) */
   recoverySeeds?: number;
+  /** 엔딩까지 길게 돌릴 실행(M6-07). 없으면 엔딩 목표는 재지 않는다 */
+  endings?: readonly { bot: BotId; profile: string; seeds: number; days: number }[];
   /** 노가다별 시간당 수입을 잴 판 수 */
   hourlyRounds?: number;
 }
@@ -46,12 +48,18 @@ export interface SimResult {
   rodPaybacks: ReturnType<typeof rodPaybacks>;
   /** 파산 복구 측정(균형형, RECOVERY_BANKRUPT_DAY일 아침에 파산) */
   recovery: RunRecord[];
+  /** 엔딩까지 길게 돌린 실행 */
+  endings: RunRecord[];
 }
 
 type RunTask = Parameters<typeof runOne>[1];
 
 /** 돌릴 실행 목록: 봇 × 숙련 × 시드, 그 뒤에 파산 복구 */
-export function simTasks(opts: SimOptions): { runs: RunTask[]; recovery: RunTask[] } {
+export function simTasks(opts: SimOptions): {
+  runs: RunTask[];
+  recovery: RunTask[];
+  endings: RunTask[];
+} {
   const runs: RunTask[] = [];
   const recovery: RunTask[] = [];
   for (const profile of opts.profiles) {
@@ -72,7 +80,17 @@ export function simTasks(opts: SimOptions): { runs: RunTask[]; recovery: RunTask
       });
     }
   }
-  return { runs, recovery };
+  const endings = (opts.endings ?? []).flatMap((e) => {
+    const profile = opts.profiles.find((p) => p.id === e.profile);
+    if (!profile) return [];
+    return Array.from({ length: e.seeds }, (_, k) => ({
+      bot: e.bot,
+      profile,
+      seed: `sim-${k}`,
+      days: e.days,
+    }));
+  });
+  return { runs, recovery, endings };
 }
 
 /** 전체 실행을 count개로 나눈 index번째 몫(실행 번호 → 기록). 실행끼리 독립이라 나눠 돌려도 결과가 같다 */
@@ -82,8 +100,8 @@ export function runShard(
   index: number,
   count: number,
 ): [number, RunRecord][] {
-  const { runs, recovery } = simTasks(opts);
-  return [...runs, ...recovery].flatMap((task, i): [number, RunRecord][] =>
+  const { runs, recovery, endings } = simTasks(opts);
+  return [...runs, ...recovery, ...endings].flatMap((task, i): [number, RunRecord][] =>
     i % count === index ? [[i, runOne(data, task)]] : [],
   );
 }
@@ -95,9 +113,12 @@ export function runSim(
   records: [number, RunRecord][] = runShard(data, opts, 0, 1),
 ): SimResult {
   const all = [...records].sort((a, b) => a[0] - b[0]).map(([, r]) => r);
-  const n = simTasks(opts).runs.length;
+  const tasks = simTasks(opts);
+  const n = tasks.runs.length;
+  const m = n + tasks.recovery.length;
   const runs = all.slice(0, n);
-  const recovery = all.slice(n);
+  const recovery = all.slice(n, m);
+  const endings = all.slice(m);
   const hourly: HourlyRow[] = [];
   for (const profile of opts.profiles) {
     for (const grade of data.grades) {
@@ -113,6 +134,7 @@ export function runSim(
     hourly,
     rodPaybacks: paybacks,
     recovery,
+    endings,
   };
 }
 
@@ -167,6 +189,22 @@ export const incomeGrowth = (r: RunRecord, gradeId: string): number => {
   const before = (n[day - 2]! - n[day - 12]!) / 10;
   const after = (n[n.length - 1]! - n[day - 1]!) / (n.length - day);
   return before > 0 ? after / before : NaN;
+};
+
+/** 엔딩 실행의 완공일(못 가면 Infinity) */
+export const endingDays = (result: SimResult, bot: BotId, profile: string): number[] =>
+  result.endings
+    .filter((r) => r.bot === bot && r.profile === profile)
+    .map((r) => r.endingDay ?? Infinity);
+
+/** 그 등급에 오른 뒤 번 돈(교역에 쓴 돈을 뺌) 가운데 노가다로 거둔 것이 아닌 몫 */
+export const capitalShare = (r: RunRecord, gradeId: string): number => {
+  const before = r.incomeAtGrade[gradeId];
+  const day = gradeDay(r, gradeId);
+  if (before === undefined || r.laborByDay.length < day + 10) return NaN;
+  const income = totalIncome(r) + r.works.dividend - before;
+  const labor = r.laborByDay.slice(day - 1).reduce((n, v) => n + v, 0);
+  return income > 0 ? Math.max(0, 1 - labor / income) : NaN;
 };
 
 /** 채취 일터마다 첫 일꾼의 회수 기간(일). 철마다 따로 잰다 */
@@ -330,6 +368,37 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
         runs.flatMap((r) =>
           Object.keys(r.adventure.wonDay).map((id) => r.adventure.tries[id] ?? 1),
         ),
+        0.5,
+      );
+    case 'endingDay.median':
+      return quantile(endingDays(result, t.bot ?? 'balanced', t.profile ?? 'normal'), 0.5);
+    case 'lateGradeDay.median':
+      // 80일 안에 다 오르지 못하는 등급은 엔딩까지 돌린 실행에서 잰다
+      return quantile(
+        result.endings
+          .filter((r) => r.bot === t.bot && r.profile === t.profile)
+          .map((r) => gradeDay(r, t.grade ?? g2)),
+        0.5,
+      );
+    case 'endingHours.median':
+      return quantile(
+        result.endings
+          .filter((r) => r.bot === t.bot && r.profile === t.profile)
+          .map((r) => (r.endingSeconds ?? Infinity) / 3600),
+        0.5,
+      );
+    case 'endingVsBalanced.min': {
+      const profile = t.profile ?? 'normal';
+      const base = quantile(endingDays(result, 'balanced', profile), 0.5);
+      const others = [...new Set(result.endings.map((r) => r.bot))].filter((b) => b !== 'balanced');
+      return Math.min(...others.map((b) => quantile(endingDays(result, b, profile), 0.5) / base));
+    }
+    case 'capitalShare.median':
+      return quantile(
+        result.endings
+          .filter((r) => r.bot === t.bot && r.profile === t.profile)
+          .map((r) => capitalShare(r, t.grade ?? g2))
+          .filter(Number.isFinite),
         0.5,
       );
     case 'hirePayback.min':

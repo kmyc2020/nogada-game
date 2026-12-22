@@ -108,6 +108,22 @@ export function createBuilder(host: {
     });
   };
 
+  /** 품질을 보는 세간: 솔재에서 가장 싼 것(못)을 품질이 나올 때까지 만들어 온다 */
+  const FINE_WARE = 'ware.nails';
+  const fineNeed = (): { quality: number; qty: number } | null => {
+    const p = target();
+    const i = p?.needs.findIndex((n) => n.category === 'ware') ?? -1;
+    if (!p || i < 0) return null;
+    const { quality } = p.needs[i]!;
+    const have = get().inventory.reduce(
+      (n, l) => n + (l.itemId === FINE_WARE && l.quality >= quality ? l.qty : 0),
+      0,
+    );
+    const qty = projectItemLeft(get(), p, i) - have;
+    return qty > 0 ? { quality, qty } : null;
+  };
+  const fineRecipe = data.jobs.workshop.recipes.find((r) => r.output.item === FINE_WARE)!;
+
   const buy = (item: string, qty: number): boolean => {
     if (qty <= 0) return true;
     if (!isBuyable(get(), data, item) || !canStore(get(), data, item, qty)) return false;
@@ -116,38 +132,52 @@ export function createBuilder(host: {
     if (cost > data.itemById[item]!.basePrice * qty * 2 || !cash(cost)) return false;
     return act({ type: 'market/buy', itemId: item, qty }).some((e) => e.type === 'market/bought');
   };
+  /** 공방 설비가 없으면 가장 싼 것부터 들인다 */
+  const facility = (slot: string): boolean => {
+    if (get().tools.equipped[slot]) return true;
+    const tool = data.tools
+      .filter((t) => t.slot === slot && t.price > 0 && isUnlocked(get(), data, t.unlock))
+      .sort((a, b) => a.price - b.price)[0];
+    if (!tool || !cash(tool.price)) return false;
+    act({ type: 'tool/buy', toolId: tool.id, equip: true });
+    return !!get().tools.equipped[slot];
+  };
+  /** 이 물건을 qty개가 될 때까지 지금 있는 곳에서 사거나 만든다 */
+  const obtain = (item: string, qty: number) => {
+    const short = () => qty - itemCount(get(), item);
+    if (short() <= 0) return;
+    if (isBuyable(get(), data, item)) {
+      for (let n = short(); n > 0 && !buy(item, n); n = Math.floor(n / 2));
+      return;
+    }
+    const recipe = data.jobs.workshop.recipes.find(
+      (r) => r.output.item === item && r.region === get().player.regionId,
+    );
+    if (!recipe || !isUnlocked(get(), data, recipe.unlock)) return;
+    for (let round = 0; round < 3 && short() > 0; round++) {
+      const batches = Math.min(10, Math.ceil(short() / recipe.output.qty));
+      const ok = recipe.inputs.every((i) =>
+        buy(i.item, i.qty * batches - itemCount(get(), i.item)),
+      );
+      if (!ok && !host.canCraft(recipe.id)) return;
+      if (!facility(recipe.facility)) return;
+      if (!host.craft(recipe.id)) return;
+    }
+  };
   /** 지금 있는 곳에서 재료를 사거나 만든다 */
   const gather = () => {
-    for (const { item, qty } of wanted()) {
-      const short = () => qty - itemCount(get(), item);
-      if (short() <= 0) continue;
-      if (isBuyable(get(), data, item)) {
-        for (let n = short(); n > 0 && !buy(item, n); n = Math.floor(n / 2));
-        continue;
+    if (get().player.regionId === fineRecipe.region)
+      for (let round = 0; round < 3; round++) {
+        const need = fineNeed();
+        if (!need || !facility(fineRecipe.facility)) break;
+        const batches = Math.min(10, Math.ceil(need.qty / fineRecipe.output.qty));
+        const ok = fineRecipe.inputs.every((i) =>
+          buy(i.item, i.qty * batches - itemCount(get(), i.item)),
+        );
+        if (!ok && !host.canCraft(fineRecipe.id)) break;
+        if (!host.craft(fineRecipe.id)) break;
       }
-      const recipe = data.jobs.workshop.recipes.find(
-        (r) => r.output.item === item && r.region === get().player.regionId,
-      );
-      if (!recipe) continue;
-      for (let round = 0; round < 3 && short() > 0; round++) {
-        const batches = Math.min(10, Math.ceil(short() / recipe.output.qty));
-        const ok = recipe.inputs.every((i) => {
-          const need = i.qty * batches - itemCount(get(), i.item);
-          return buy(i.item, need);
-        });
-        if (!ok && !host.canCraft(recipe.id)) break;
-        // 설비가 없으면 가장 싼 것부터 들인다
-        const slot = recipe.facility;
-        if (!get().tools.equipped[slot]) {
-          const tool = data.tools
-            .filter((t) => t.slot === slot && t.price > 0 && isUnlocked(get(), data, t.unlock))
-            .sort((a, b) => a.price - b.price)[0];
-          if (!tool || !cash(tool.price)) break;
-          act({ type: 'tool/buy', toolId: tool.id, equip: true });
-        }
-        if (!host.craft(recipe.id)) break;
-      }
-    }
+    for (const { item, qty } of wanted()) obtain(item, qty);
   };
 
   /** 이 설비가 하루에 더 벌어 줄 돈(유지비를 뺌) */
@@ -227,9 +257,11 @@ export function createBuilder(host: {
       }
     },
     gather,
+    obtain,
     /** 다른 지역에서만 구할 재료가 있으면 그곳에 갈 까닭이 된다 */
     wantsAway: (region: string): boolean => {
       const special = data.regionById[region]?.specialties ?? [];
+      if (region === fineRecipe.region && fineNeed()) return true;
       return wanted().some(({ item, qty }) => {
         if (itemCount(get(), item) >= qty || isBuyable(get(), data, item)) return false;
         return (
@@ -242,6 +274,14 @@ export function createBuilder(host: {
     cargo: (limit: number): CargoLot[] => {
       const out: CargoLot[] = [];
       let room = limit;
+      const fine = target()?.needs.find((n) => n.category === 'ware');
+      if (fine)
+        for (const l of get().inventory) {
+          if (l.itemId !== FINE_WARE || l.quality < fine.quality || room <= 0) continue;
+          const qty = Math.min(l.qty, fine.qty, room);
+          out.push({ itemId: l.itemId, qty, age: l.age, quality: l.quality });
+          room -= qty;
+        }
       for (const { item, qty } of wanted()) {
         const volume = data.itemById[item]!.volume ?? 1;
         let left = qty;
@@ -256,7 +296,10 @@ export function createBuilder(host: {
       }
       return out;
     },
-    keeps: (itemId: string): number => wanted().find((w) => w.item === itemId)?.qty ?? 0,
+    keeps: (itemId: string): number =>
+      itemId === FINE_WARE && target()?.needs.some((n) => n.category === 'ware')
+        ? Infinity
+        : (wanted().find((w) => w.item === itemId)?.qty ?? 0),
     /** 탐험에서만 나는 재료 */
     loot: (): string[] =>
       wanted()

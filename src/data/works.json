@@ -275,7 +275,7 @@
         "grade": "grade.g6"
       },
       "finale": true,
-      "money": 150000,
+      "money": 120000,
       "needs": [
         {
           "category": "ware",
@@ -300,7 +300,7 @@
           "qty": 1
         }
       ],
-      "days": 5,
+      "days": 4,
       "effects": [
         {
           "stat": "market.depthMul",

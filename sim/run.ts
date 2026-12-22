@@ -37,7 +37,7 @@ import { expectedSlotSales, isShopUnlocked, shopReferenceUnit } from '../src/cor
 import { playFarmcare } from './farmcareBot';
 import { cargoCapacity, planTrip, type CargoLot } from '../src/core/region';
 import { crewAt, isWorkersUnlocked, maxWorkers } from '../src/core/workers';
-import { boostedSite } from '../src/core/works';
+import { finaleDay, boostedSite } from '../src/core/works';
 import { createBuilder, newWorksRecord, type WorksRecord } from './worksBot';
 import { createAdventurer, newAdventureRecord, type AdventureRecord } from './adventure';
 import { hireGain, planLeg } from './tradeBot';
@@ -63,6 +63,7 @@ import { isQuickUnlocked, quickExpectation } from '../src/core/mastery';
 import { nextAskMul, playHaggle } from './haggleBot';
 import {
   conditionProgress,
+  currentGrade,
   isUnlocked,
   nextGrade,
   promotionBlock,
@@ -72,7 +73,7 @@ import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
 import { canStore, storageCapacity, storageFree, storageUsed } from '../src/core/storage';
-import { STAT } from '../src/core/statIds';
+import { RECORD, STAT } from '../src/core/statIds';
 import { createInitialState, type GameState } from '../src/core/state';
 import { expectedFishingValue, fishingResultFor, miningResultFor } from './model';
 import { bestSite, estimateCache, roundValue, withItem, withTool } from './estimate';
@@ -156,6 +157,11 @@ export interface RunRecord {
   /** 탐험(M5-08): 쓴 돈, 전리품, 우두머리 도전 횟수 */
   adventure: AdventureRecord;
   works: WorksRecord;
+  /** 큰장이 완공된 날(M6-07)과 그때까지의 실제 플레이 시간(초) */
+  endingDay?: number;
+  endingSeconds?: number;
+  /** 날마다 노가다(낚시·광맥·짐)로 직접 거둔 것의 기준가 */
+  laborByDay: number[];
   /** 등급에 오른 때까지 번 돈(그 뒤 소득의 비중을 잴 때 뺀다) */
   incomeAtGrade: Record<string, number>;
   /** 빠른 작업 판 수(무작위형) */
@@ -249,6 +255,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     workerValue: 0,
     adventure: newAdventureRecord(),
     works: newWorksRecord(),
+    laborByDay: [],
     incomeAtGrade: { [state.player.gradeId]: 0 },
     quickRounds: 0,
     questsDone: 0,
@@ -438,7 +445,34 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (gain > 0) buySupply(p.blastItem, p.maxBlasts - owned(p.blastItem));
   };
 
+  /** 오늘 노가다로 거둔 것의 기준가 */
+  let labor = 0;
+  /** 직접 한 날(노가다별). 가게를 연 뒤(G3) 같은 날 되풀이하는 판은 빠른 작업으로 넘긴다 */
+  const playedOn = new Map<string, number>();
+  const QUICK_FROM = 3;
+  const QUICK_SECONDS = 6;
+  const quickRound = (site: Site): boolean => {
+    const { order } = currentGrade(state, data);
+    if (!invests || order < QUICK_FROM || playedOn.get(site.jobId) !== state.clock.day)
+      return false;
+    if (!isQuickUnlocked(state, data, site.jobId)) return false;
+    if (!quickExpectation(state, data, site.jobId, site.siteId)) return false;
+    const done = act({ type: 'job/quick', jobId: site.jobId, zoneId: site.siteId }).find(
+      (e) => e.type === 'job/completed',
+    );
+    if (done?.type !== 'job/completed') return false;
+    rec.quickRounds += 1;
+    rec.realSeconds += QUICK_SECONDS;
+    labor += done.money ?? 0;
+    for (const i of done.items) labor += i.qty * (data.itemById[i.itemId]?.basePrice ?? 0);
+    // 자리의 실력(직접 한 판의 성과)에는 넣지 않는다
+    for (const i of done.items) noteGot(i.itemId, i.qty);
+    rec.incomeWage += done.money ?? 0;
+    return true;
+  };
+
   const playRound = (site: Site) => {
+    if (bot !== 'random' && quickRound(site)) return true;
     const bait = site.jobId === data.jobs.fishing.id ? chooseBait(site.siteId) : null;
     if (site.jobId === data.jobs.mining.id) stockDynamite(site.siteId);
     const events = act({ type: 'job/start', jobId: site.jobId, zoneId: site.siteId });
@@ -463,6 +497,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
     rec.rounds[site.jobId] = (rec.rounds[site.jobId] ?? 0) + 1;
     rec.realSeconds += profile.secondsPerRound[site.jobId] ?? 60;
+    playedOn.set(site.jobId, state.clock.day);
     const got = new Map(done.items.map((i) => [i.itemId, i.qty]));
     if (done.money) {
       got.set(MONEY_KEY, done.money);
@@ -471,6 +506,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     for (const [itemId, qty] of got) {
       if (itemId !== MONEY_KEY) noteGot(itemId, qty);
       const unit = itemId === MONEY_KEY ? 1 : (data.itemById[itemId]?.basePrice ?? 0);
+      labor += qty * unit;
       rec.roundValue[site.jobId] = (rec.roundValue[site.jobId] ?? 0) + qty * unit;
     }
     const ema = yieldEma.get(site.siteId) ?? new Map<string, number>();
@@ -495,6 +531,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   });
   const adventurer = createAdventurer({
     loot: () => builder.loot(),
+    obtain: (item, qty) => builder.obtain(item, qty),
     data,
     get: () => state,
     act,
@@ -821,6 +858,49 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     return true;
   };
   const basePrice = (id: string) => data.itemById[id]?.basePrice ?? 0;
+  /**
+   * 다음 등급이 '가공품 팔기'를 요구하고 그것만 뒤처졌으면, 이득이 작아도 재료를 사서 하루 한 판 만든다
+   * (사람도 승급 창에서 모자란 조건을 보고 그렇게 한다)
+   */
+  const craftForGrade = (): boolean => {
+    if (!invests || !isUnlocked(state, data, data.jobs.workshop.unlock)) return false;
+    const next = nextGrade(state, data)?.requires;
+    const parts = next && 'all' in next ? next.all : [];
+    const part = (id: string) => parts.find((c) => 'record' in c && c.record === id);
+    const crafts = part(RECORD.craftsSold);
+    const earned = part(RECORD.earned);
+    if (!crafts || !('record' in crafts)) return false;
+    const stat = (id: string) => state.stats[id] ?? 0;
+    const made = state.inventory
+      .filter((l) => data.itemById[l.itemId]!.category === 'craft')
+      .reduce((n, l) => n + l.qty, 0);
+    if (stat(RECORD.craftsSold) + made >= crafts.min) return false;
+    if (earned && 'record' in earned && stat(RECORD.earned) < earned.min * 0.6) return false;
+    const reserved = questItems();
+    const rows = data.jobs.workshop.recipes
+      .filter((r) => !r.deprecated && r.region === state.player.regionId)
+      .filter((r) => data.itemById[r.output.item]!.category === 'craft')
+      .filter(
+        (r) => isUnlocked(state, data, r.unlock) && facilityBatch(state, data, r.facility) > 0,
+      )
+      .filter((r) => !r.inputs.some((i) => reserved.has(i.item)))
+      .map((r) => {
+        const batches = facilityBatch(state, data, r.facility);
+        const cost = r.inputs.reduce((n, i) => {
+          const short = i.qty * batches - heldQty(i.item);
+          if (short <= 0) return n;
+          return isBuyable(state, data, i.item)
+            ? n + quoteBuy(state, data, i.item, short).cost
+            : Infinity;
+        }, 0);
+        return { r, batches, cost: cost / (r.output.qty * batches) };
+      })
+      .sort((a, b) => a.cost - b.cost);
+    const top = rows[0];
+    if (!top || !Number.isFinite(top.cost)) return false;
+    for (const i of top.r.inputs) builder.obtain(i.item, i.qty * top.batches);
+    return playCraft(top.r.id);
+  };
   /** 재료 한 개를 가공해서 받을 값(기준가·품질 추정, 다른 재료값을 뺀 몫). batchOf(설비 칸) > 0인 레시피만 */
   const craftUnitValue = (itemId: string, batchOf: (slot: string) => number): number => {
     let best = 0;
@@ -1075,10 +1155,26 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         (c) => c.itemId === lot.itemId && c.age === lot.age && c.quality === lot.quality,
       );
       const before = rec.incomeMarket;
-      const keep = Math.max(take?.qty ?? 0, builder.keeps(lot.itemId));
+      const keep = Math.max(
+        take?.qty ?? 0,
+        builder.keeps(lot.itemId),
+        adventurer.keeps(lot.itemId),
+      );
       sell(lot.itemId, lot.age, lot.qty - keep, lot.quality);
       rec.incomeAway += rec.incomeMarket - before;
     }
+  };
+  /** 사업 재료와 남은 전리품을 챙겨 집으로 */
+  const goHome = () => {
+    const works = builder.cargo(homeRoom());
+    const volume = (l: CargoLot) => l.qty * (data.itemById[l.itemId]!.volume ?? 1);
+    const room = Math.max(0, homeRoom() - works.reduce((n, l) => n + volume(l), 0));
+    const taken = new Set(works.map((l) => l.itemId));
+    const loot = adventurer.lootCargo(room).filter((l) => !taken.has(l.itemId));
+    // 다 못 실으면 덜어 내고라도 집에 간다
+    return (
+      go(home, new Set(), [...works, ...loot]) || go(home, new Set(), works) || go(home, new Set())
+    );
   };
   const tradeTrip = () => {
     if (!invests || state.player.regionId !== home) return;
@@ -1091,11 +1187,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!go(trip.to, tradeKeep(), loot)) return;
     hireAt();
     builder.gather();
-    sellSurplusAway(trip.to);
     adventurer.smith();
+    sellSurplusAway(trip.to);
     adventurer.explore(trip.hours / 2);
     // 지면 그날이 끝나 그곳에서 자고 이튿날 돌아온다
-    if (!go(home, new Set(), builder.cargo(homeRoom()))) return;
+    if (!goHome()) return;
     rec.trips += 1;
   };
   /** 운송 수단: 왕복 이익이 느는 몫과 줄어드는 시간의 값으로 회수 기간을 본다(이틀에 한 번 다닌다고 본다) */
@@ -1470,11 +1566,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (bot === 'random') {
       randomDay();
     } else {
-      if (invests && state.player.regionId !== home) go(home, new Set(), builder.cargo(homeRoom()));
+      if (invests && state.player.regionId !== home) goHome();
       acceptQuests();
       if (invests) tendFarm();
       let craftedToday = 0;
       if (bot === 'trader') speculate();
+      if (craftForGrade()) craftedToday += 1;
       tradeTrip();
       // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
       const { hours: tripHours } = data.jobs.explore.round;
@@ -1553,6 +1650,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     rec.netWorthByDay.push(netWorth(state, data));
+    rec.laborByDay.push(labor);
+    labor = 0;
+    const ending = finaleDay(state, data);
+    if (ending !== null && rec.endingDay === undefined) {
+      rec.endingDay = ending;
+      rec.endingSeconds = rec.realSeconds;
+    }
     opts.onDay?.(state);
   }
   if (opts.bankruptOnDay !== undefined) {

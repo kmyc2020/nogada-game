@@ -1,6 +1,7 @@
 /** 시뮬레이션 리포트: sim/out/summary.md 와 순자산 곡선 CSV */
 import type { GameData } from '../src/data';
 import {
+  capitalShare,
   gradeDay,
   group,
   incomeGrowth,
@@ -234,6 +235,40 @@ export function summaryMarkdown(
     lines.push(
       `| ${profile.name} | ${days.length} | ${fmt(quantile(days, 0.5))}일 | ${fmt(quantile(days, 0.9))}일 | ${pct(days.filter(Number.isFinite).length / days.length)} |`,
     );
+  }
+
+  if (result.endings.length > 0) {
+    const [g5, g6] = [data.grades[4], data.grades[5]];
+    lines.push(
+      '',
+      '## 엔딩까지(큰장 완공, 길게 돌린 실행의 중앙값)',
+      '',
+      `| 봇 | 숙련 | 실행 | 완공한 실행 | ${g5?.name} | ${g6?.name} | 완공일(10%·90%) | 예상 시간(시간) | ${g5?.name} 뒤 노가다가 아닌 소득 몫 |`,
+      '|---|---|---|---|---|---|---|---|---|',
+    );
+    for (const p of profiles)
+      for (const bot of BOT_IDS) {
+        const runs = result.endings.filter((r) => r.bot === bot && r.profile === p.id);
+        if (runs.length === 0) continue;
+        const day = (q: number) =>
+          fmt(
+            quantile(
+              runs.map((r) => r.endingDay ?? Infinity),
+              q,
+            ),
+          );
+        const mid = (values: number[]) => quantile(values.filter(Number.isFinite), 0.5);
+        const at = (id = '') =>
+          fmt(
+            quantile(
+              runs.map((r) => gradeDay(r, id)),
+              0.5,
+            ),
+          );
+        lines.push(
+          `| ${BOT_NAMES[bot]} | ${p.name} | ${runs.length} | ${runs.filter((r) => r.endingDay !== undefined).length} | ${at(g5?.id)} | ${at(g6?.id)} | ${day(0.5)} (${day(0.1)}·${day(0.9)}) | ${fmt(mid(runs.map((r) => (r.endingSeconds ?? Infinity) / 3600)), 1)} | ${pct(mid(runs.map((r) => capitalShare(r, g5?.id ?? ''))))} |`,
+        );
+      }
   }
 
   lines.push(

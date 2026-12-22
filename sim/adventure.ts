@@ -83,6 +83,8 @@ export interface AdventureHost {
   always: boolean;
   /** 마을 사업에 필요한 전리품이 있으면 그것이 나는 곳에 다닌다 */
   loot?: () => readonly string[];
+  /** 살 수 없는 장비 재료(강철 따위)를 공방에서 만든다 */
+  obtain?: (itemId: string, qty: number) => void;
   /** 이 봇이 탐험을 하는가 */
   enabled: boolean;
   /** 판의 실제 시간을 더한다 */
@@ -126,6 +128,11 @@ export function createAdventurer(host: AdventureHost) {
 
   /** 모자란 재료를 사서 채운다. 살 수 없는 것이 모자라면 false */
   const gather = (items: readonly Ingredient[], buy: boolean): boolean => {
+    // 전리품이 다 있는데 강철 같은 세간만 모자라면 먼저 만든다
+    const has = (i: Ingredient) => itemCount(get(), i.itemId) >= i.qty;
+    if (items.every((i) => has(i) || data.itemById[i.itemId]!.category !== 'loot'))
+      for (const i of items)
+        if (!has(i) && data.itemById[i.itemId]!.category === 'ware') host.obtain?.(i.itemId, i.qty);
     let cost = 0;
     const list: { item: string; qty: number; shop: boolean }[] = [];
     for (const i of items) {
@@ -164,6 +171,25 @@ export function createAdventurer(host: AdventureHost) {
         t.slot === slot && t.tier === tier && (slot === 'slot.armor' || t.id.includes(`.${style}`)),
     );
   };
+
+  /** 다음 단계 장비와 다음 강화에 모자란 전리품(그것이 나는 곳에 가야 한다) */
+  const missing = (): string[] => {
+    const out: string[] = [];
+    for (const slot of ['slot.weapon', 'slot.armor']) {
+      const now = worn(slot);
+      const tool = nextTool(slot);
+      const lists: readonly Ingredient[][] = [
+        tool && isUnlocked(get(), data, tool.unlock) ? [...madeItems(tool)] : [],
+        now ? [...(upgradeCost(data, now, gearPlus(get(), now.id))?.items ?? [])] : [],
+      ];
+      for (const { itemId, qty } of lists.flat())
+        if (data.itemById[itemId]!.category === 'loot' && itemCount(get(), itemId) < qty)
+          out.push(itemId);
+    }
+    return out;
+  };
+  const yields = (s: ExploreSite, id: string) =>
+    s.rare === id || JSON.stringify([s.rooms, s.boss]).includes(`"${id}"`);
 
   /** 대장간에서: 다음 단계 장비를 사고, 아니면 강화한다 */
   const smith = () => {
@@ -256,12 +282,16 @@ export function createAdventurer(host: AdventureHost) {
       const rest = (l?.times ?? 0) >= 3 ? 10 : REST_DAYS;
       if (!l || day - l.day > rest || power() > l.power) return s;
     }
+    // 졌으면 모자란 장비 재료가 나는 곳부터 다닌다
+    if (need.some((id) => lost.has(id)) && purse >= 100) {
+      const short = missing();
+      const site = sites.find((s) => short.some((id) => yields(s, id)));
+      if (site) return site;
+    }
     const want = host.loot?.() ?? [];
     if (want.length > 0 && purse >= 300) {
       const site = sites.find(
-        (s) =>
-          trailRecord(get(), s.id).wins > 0 &&
-          want.some((id) => JSON.stringify(s).includes(`"${id}"`)),
+        (s) => trailRecord(get(), s.id).wins > 0 && want.some((id) => yields(s, id)),
       );
       if (site) return site;
     }
@@ -273,7 +303,11 @@ export function createAdventurer(host: AdventureHost) {
 
   const trip = (site: ExploreSite): boolean => {
     const record = trailRecord(get(), site.id);
-    const bossNext = record.wins === 0 && record.best >= site.stages.length;
+    // 방에서 줍는 재료가 모자라면 지름길을 두고 처음부터 걷는다(우두머리만 주는 것이면 바로)
+    const rooms = JSON.stringify(site.rooms);
+    const forRooms =
+      lost.has(site.id) && missing().some((id) => id !== site.rare && rooms.includes(`"${id}"`));
+    const bossNext = record.wins === 0 && record.best >= site.stages.length && !forRooms;
     const food = purse > 1500 ? 'supply.herbtea' : 'supply.riceball';
     const bombs = record.wins === 0 && purse > 3000 ? job.params.packBombs : 0;
     paying(() => {

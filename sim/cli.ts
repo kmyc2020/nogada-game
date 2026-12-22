@@ -36,6 +36,18 @@ const options: SimOptions = {
   profiles,
   hourlyRounds: quick ? 60 : 300,
   recoverySeeds: quick ? half : 50,
+  // 엔딩까지(M6-07): 균형형은 100~120일, 초보는 160일 안, 다른 전략은 균형형의 0.7배보다 빠르지 않게
+  ...(quick || args.includes('--no-ending')
+    ? {}
+    : {
+        endings: [
+          { bot: 'balanced', profile: 'normal', seeds: 20, days: 130 },
+          { bot: 'balanced', profile: 'novice', seeds: 11, days: 170 },
+          { bot: 'explorer', profile: 'normal', seeds: 7, days: 130 },
+          { bot: 'leverage', profile: 'normal', seeds: 7, days: 130 },
+          { bot: 'trader', profile: 'normal', seeds: 7, days: 130 },
+        ],
+      }),
   ...(quick
     ? { seedsByBot: { saver: half, trader: half, random: half, leverage: 0, explorer: 6 } }
     : {}),
