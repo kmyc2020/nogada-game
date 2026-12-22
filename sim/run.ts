@@ -14,10 +14,12 @@ import { depositRoom, isTermUnlocked } from '../src/core/bank';
 import { borrowRoom, isLoanUnlocked, loanOwed } from '../src/core/loan';
 import { canDeliver, deliverableQty, openOffers } from '../src/core/quests';
 import type { GameEvent } from '../src/core/events';
+import { divePlanFor } from '../src/core/jobs/dive';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
 import { carryPay, carryPlanFor, makeCarryPlan } from '../src/core/jobs/carry';
 import { playCarry } from './carryBot';
+import { playDive } from './diveBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
 import {
@@ -487,6 +489,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       };
     } else if (site.jobId === data.jobs.carry.id) {
       result = playCarry(carryPlanFor(state, data)!, profile.carry, rng);
+    } else if (site.jobId === data.jobs.dive.id) {
+      result = playDive(divePlanFor(state, data)!, data, profile.dive, rng);
     } else {
       result = miningResultFor(miningPlanFor(state, data)!, profile, rng);
     }
@@ -788,7 +792,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         .filter((q) => q.itemId === offer.itemId)
         .reduce((n, q) => n + q.qty, 0);
       const perRound = Math.max(0, ...[...yieldEma.values()].map((m) => m.get(offer.itemId) ?? 0));
-      const expected = perRound * roundsPerDay * share * offer.days;
+      // 후반에는 장사·탐험·사업에 시간을 쓰므로, 요즘 실제로 하루에 얻는 수까지만 믿는다
+      const perDay = Math.min(
+        perRound * roundsPerDay * share,
+        dailyYield.has(offer.itemId) ? dailyYield.get(offer.itemId)! + perRound * 0.5 : Infinity,
+      );
+      const expected = perDay * offer.days;
       if (have - reserved + expected >= offer.qty) act({ type: 'quest/accept', key: offer.key });
     }
   };
@@ -876,13 +885,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const part = (id: string) => parts.find((c) => 'record' in c && c.record === id);
     const crafts = part(RECORD.craftsSold);
     const earned = part(RECORD.earned);
-    if (!crafts || !('record' in crafts)) return false;
     const stat = (id: string) => state.stats[id] ?? 0;
     const made = state.inventory
       .filter((l) => data.itemById[l.itemId]!.category === 'craft')
       .reduce((n, l) => n + l.qty, 0);
-    if (stat(RECORD.craftsSold) + made >= crafts.min) return false;
-    if (earned && 'record' in earned && stat(RECORD.earned) < earned.min * 0.6) return false;
+    const forGrade =
+      !!crafts &&
+      'record' in crafts &&
+      stat(RECORD.craftsSold) + made < crafts.min &&
+      !(earned && 'record' in earned && stat(RECORD.earned) < earned.min * 0.6);
+    // 마을 사업에 낼 먹을거리도 마찬가지로 만든다(M7-01)
+    const forProject = !forGrade && builder.craftNeed() > 0;
+    if (!forGrade && !forProject) return false;
     const reserved = questItems();
     const rows = data.jobs.workshop.recipes
       .filter((r) => !r.deprecated && r.region === state.player.regionId)
@@ -906,7 +920,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const top = rows[0];
     if (!top || !Number.isFinite(top.cost)) return false;
     for (const i of top.r.inputs) builder.obtain(i.item, i.qty * top.batches);
-    return playCraft(top.r.id);
+    const ok = playCraft(top.r.id);
+    // 팔려 나가기 전에 바로 낸다
+    if (ok && forProject) builder.deliver();
+    return ok;
   };
   /** 재료 한 개를 가공해서 받을 값(기준가·품질 추정, 다른 재료값을 뺀 몫). batchOf(설비 칸) > 0인 레시피만 */
   const craftUnitValue = (itemId: string, batchOf: (slot: string) => number): number => {
@@ -1082,7 +1099,73 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       keep,
     });
   };
-  /** 열린 다른 지역 중 왕복 이익(기본 운임까지 뺌)이 가장 큰 곳 */
+  // ── 섬 물질(M7-01): 섬에 간 김에 하고, 딴 것은 집 장터에서 판다 ──
+  const { dive } = data.jobs;
+  const diveSite = (region: string) =>
+    invests && isUnlocked(state, data, dive.unlock)
+      ? dive.sites.find((s) => s.region === region && isUnlocked(state, data, s.unlock))
+      : undefined;
+  /** 딴 것을 집 장터에 판다고 볼 때 물질 한 판의 값(이미 가진 만큼 값이 떨어지는 것까지) */
+  const diveValue = (siteId: string, already = 0): number => {
+    const ema = yieldEma.get(siteId);
+    const fee = 1 - data.market.fee;
+    if (!ema)
+      return (
+        estimate(state, `dive:${siteId}`, () =>
+          roundValue(data, state, profile, dive.id, siteId, SAMPLES),
+        ) *
+        fee *
+        0.7
+      );
+    const { priceMultipliers } = data.regionById[home]!;
+    let v = 0;
+    for (const [itemId, qty] of ema) {
+      const mul = priceMultipliers[data.itemById[itemId]?.category ?? ''] ?? 1;
+      const pressure =
+        (marketCell(state, home, itemId)?.pressure ?? 0) +
+        qty * already +
+        (state.player.regionId === home ? 0 : heldQty(itemId));
+      const depth = marketDepth(state, data, itemId);
+      const price = (data.itemById[itemId]?.basePrice ?? 0) * mul * fee;
+      v += qty * price * Math.exp(-(pressure + qty / 2) / depth);
+    }
+    return v;
+  };
+  /** 섬에 있는 동안, 돌아갈 시간을 남기고 집의 노가다보다 나은 만큼 물질한다 */
+  const diveWhileAway = (back: number, homePerHour: number) => {
+    const site = diveSite(state.player.regionId);
+    if (!site) return;
+    while (
+      hoursLeft(state, data) - back >= dive.round.hours &&
+      storageFree(state, data) > 0 &&
+      diveValue(site.id) > homePerHour * dive.round.hours
+    )
+      if (!playRound({ jobId: dive.id, siteId: site.id, hours: dive.round.hours })) return;
+  };
+  let diveSince: number | null = null;
+  /** 물질 도구: 한 판에 더 버는 돈 × 하루에 물질한 판 수로 회수 기간을 본다 */
+  const tryBuyDiveTool = () => {
+    const site = dive.sites.find((s) => isUnlocked(state, data, s.unlock));
+    if (!invests || !site || !isUnlocked(state, data, dive.unlock)) return;
+    diveSince ??= state.clock.day;
+    // 처음에는 하루 한 판은 한다고 본다
+    const days = state.clock.day - diveSince;
+    const perDay = days < 5 ? 1 : (rec.rounds[dive.id] ?? 0) / days;
+    const value = (s: GameState, key: string) =>
+      estimate(s, key, () => roundValue(data, s, profile, dive.id, site.id, SAMPLES));
+    const now = value(state, 'dive:now');
+    let best: { id: string; price: number; payback: number } | null = null;
+    for (const tool of data.tools) {
+      if (tool.slot !== dive.toolSlot || tool.price <= 0) continue;
+      if (state.tools.owned.includes(tool.id) || !isUnlocked(state, data, tool.unlock)) continue;
+      const gain = (value(withTool(state, tool.slot, tool.id), `dive:${tool.id}`) - now) * perDay;
+      const payback = gain > 0 ? tool.price / gain : Infinity;
+      if (payback <= FACILITY_PAYBACK_DAYS * paybackMul && (!best || payback < best.payback))
+        best = { id: tool.id, price: tool.price, payback };
+    }
+    if (best) buyTool(best.id, best.price);
+  };
+  /** 열린 다른 지역 중 왕복 이익(기본 운임까지 뺌)이 가장 큰 곳. 섬이면 남는 시간의 물질까지 */
   const bestTrip = (): { to: string; profit: number; hours: number } | null => {
     if (state.player.regionId !== home) return null;
     let best: { to: string; profit: number; hours: number } | null = null;
@@ -1093,8 +1176,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const capacity = cargoCapacity(state, data);
       const go = legTo(home, route.to, capacity, tradeKeep());
       const back = legTo(route.to, home, capacity, new Set());
-      const profit = go.profit + back.profit - empty.fare * 2;
-      if (!best || profit > best.profit) best = { to: route.to, profit, hours: empty.hours * 2 };
+      let profit = go.profit + back.profit - empty.fare * 2;
+      let hours = empty.hours * 2;
+      const reef = diveSite(route.to);
+      const dives = reef ? Math.floor((hoursLeft(state, data) - hours) / dive.round.hours) : 0;
+      for (let k = 0; reef && k < dives; k++) profit += diveValue(reef.id, k);
+      hours += dives * dive.round.hours;
+      if (!best || profit > best.profit) best = { to: route.to, profit, hours };
     }
     return best;
   };
@@ -1196,7 +1284,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     builder.gather();
     adventurer.smith();
     sellSurplusAway(trip.to);
-    adventurer.explore(trip.hours / 2);
+    const back = planTrip(state, data, home)!.hours;
+    diveWhileAway(back, perHour);
+    adventurer.explore(back);
     // 지면 그날이 끝나 그곳에서 자고 이튿날 돌아온다
     if (!goHome()) return;
     rec.trips += 1;
@@ -1367,13 +1457,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!events.some((e) => e.type === 'job/started')) return false;
     const plan = hagglePlanFor(state, data)!;
     const keep = new Set([...held.keys(), ...state.quests.active.map((q) => q.itemId)]);
-    const display = defaultDisplay(plan).filter((l) => !keep.has(l.itemId));
+    // 사업·장비 재료도 남긴다
+    const display = defaultDisplay(plan).filter(
+      (l) => !keep.has(l.itemId) && !builder.keeps(l.itemId) && !adventurer.keeps(l.itemId),
+    );
     if (display.length === 0) {
       act({ type: 'job/cancel' });
       return false;
     }
     const rng = createRng('sim.haggle', seed, state.clock.day, state.clock.hour, profile.id);
-    const result = playHaggle(plan, display, profile.haggle, rng, haggleAsk);
+    // 등급에 평판이 모자라면 바가지로 치는 값 아래로 부른다
+    const ask = needsReputation() ? Math.min(haggleAsk, plan.gouge.ratio * 0.96) : haggleAsk;
+    const result = playHaggle(plan, display, profile.haggle, rng, ask);
     const marketValue = haggleMarketValue(plan, result);
     const replay = replayHaggle(plan, result);
     if (replay.ok) haggleAsk = nextAskMul(haggleAsk, replay.session.visits, plan);
@@ -1624,6 +1719,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
           tryBuyFacility();
           tryBuyStorage();
           tryBuyVehicle();
+          tryBuyDiveTool();
           hireAt();
         }
         if (borrows) repayLoan();

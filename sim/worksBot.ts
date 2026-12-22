@@ -225,7 +225,23 @@ export function createBuilder(host: {
     return gain;
   };
 
+  /** 지금 가진 재료를 사업에 낸다 */
+  const deliver = () => {
+    const p = target();
+    p?.needs.forEach((_, i) => {
+      const qty = deliverable(get(), data, p, i);
+      if (qty > 0) act({ type: 'project/deliver', projectId: p.id, need: i, qty });
+    });
+  };
+
   return {
+    deliver,
+    /** 사업에 낼 먹을거리(가공품)가 모자란 수 */
+    craftNeed: (): number => {
+      const p = target();
+      const i = p?.needs.findIndex((n) => n.category === 'craft') ?? -1;
+      return p && i >= 0 ? projectItemLeft(get(), p, i) - deliverable(get(), data, p, i) : 0;
+    },
     /** 저녁(집): 재료를 내고, 넉넉하면 돈을 대고, 설비를 산다 */
     evening: () => {
       if (!active() || get().player.regionId !== data.works.region) return;
@@ -233,10 +249,7 @@ export function createBuilder(host: {
       const p = target();
       if (p) {
         const before = get().stats['spent.works'] ?? 0;
-        p.needs.forEach((_, i) => {
-          const qty = deliverable(get(), data, p, i);
-          if (qty > 0) act({ type: 'project/deliver', projectId: p.id, need: i, qty });
-        });
+        deliver();
         const left = projectMoneyLeft(get(), p);
         const amount = Math.min(left, wealth() - KEEP_CASH - (nextGrade(get(), data)?.fee ?? 0));
         // 한 푼씩 말고 목돈으로
