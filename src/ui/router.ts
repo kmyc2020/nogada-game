@@ -50,6 +50,8 @@ export function useRoute(): Route {
     listeners.add(onChange);
     window.addEventListener('hashchange', onChange);
     window.addEventListener('popstate', onChange);
+    // 첫 그리기와 듣기 시작 사이에 바뀐 주소를 놓치지 않는다
+    onChange();
     return () => {
       listeners.delete(onChange);
       window.removeEventListener('hashchange', onChange);

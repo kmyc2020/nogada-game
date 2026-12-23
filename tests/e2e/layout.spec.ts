@@ -127,3 +127,16 @@ test('창을 열고, 새로고침·뒤로 가기가 창 단위로 동작한다',
   await expect(page.getByTestId('panel-bag')).toHaveCount(0);
   await expect(page.getByTestId('world')).toBeVisible();
 });
+
+test('첫 화면이 그려지자마자 주소가 바뀌어도 그 창이 열린다', async ({ page }) => {
+  await page.addInitScript(() => {
+    const o = new MutationObserver(() => {
+      if (!document.querySelector('[data-testid="world"]')) return;
+      o.disconnect();
+      window.location.hash = '#/bag';
+    });
+    o.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('./?test=1');
+  await expect(page.getByTestId('panel-bag')).toBeVisible();
+});
