@@ -39,9 +39,9 @@ describe('설비', () => {
     expect(facilityBatch(s, data, 'slot.kitchen')).toBe(0);
   });
 
-  it('G3 전에는 설비를 살 수 없다', () => {
+  it('G2 전에는 설비를 살 수 없다', () => {
     const s = fresh();
-    s.player.gradeId = 'grade.g2';
+    s.player.gradeId = 'grade.g1';
     const r = reduce(s, { type: 'tool/buy', toolId: 'tool.rack.bamboo', equip: true }, data);
     expect(r.events[0]).toMatchObject({ type: 'action/rejected', reason: 'locked' });
   });

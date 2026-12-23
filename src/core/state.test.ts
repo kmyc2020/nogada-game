@@ -68,7 +68,7 @@ describe('등급·능력치', () => {
     expect(statValue(s, data, STAT.fishingMaxPower)).toBe(6);
     expect(statValue(s, data, STAT.fishingTensionMax)).toBeCloseTo(145);
     expect(nextGrade(s, data)?.id).toBe('grade.g3');
-    expect(activeEffects(s, data).length).toBe(2 + 4);
+    expect(activeEffects(s, data).length).toBe(3 + 4);
   });
 
   it('없는 능력치를 물으면 예외', () => {

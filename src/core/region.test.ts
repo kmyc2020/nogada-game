@@ -149,7 +149,10 @@ describe('지역 이동 (M4-01)', () => {
 
   it('의뢰·밭은 그 지역에서만 하고, 의뢰 보수는 어디에 있든 같다', () => {
     const home = g4();
-    const away = g4((x) => (x.player.regionId = SOL));
+    const away = g4((x) => {
+      x.player.regionId = SOL;
+      x.stats['money.earned'] = 1500;
+    });
     expect(questBoard(away, data)).toEqual(questBoard(home, data));
     const key = questBoard(home, data)[0]!.key;
     expect(rejectOf(away, { type: 'quest/accept', key })).toBe('wrong-region');

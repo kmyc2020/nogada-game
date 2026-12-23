@@ -23,6 +23,7 @@ const fresh = (seed = 'farm', grade = 'grade.g3', money = 100_000): GameState =>
   const s = createInitialState(data, { seed, now: 0 });
   s.player.gradeId = grade;
   s.player.money = money;
+  s.stats['money.earned'] = 1500;
   return s;
 };
 const sleep = (s: GameState) => reduce(s, { type: 'day/sleep' }, data).state;
@@ -33,8 +34,11 @@ const rejectReason = (r: ReturnType<typeof sow>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
 
 describe('심기', () => {
-  it('G3 전에는 잠겨 있다', () => {
-    expect(rejectReason(sow(fresh('a', 'grade.g2'), radish.id, 1))).toBe('locked');
+  it('돈을 조금 벌기 전에는 잠겨 있고, 등급과 상관없이 열린다', () => {
+    const s = fresh('a', 'grade.g1');
+    expect(rejectReason(sow(s, radish.id, 1))).toBeNull();
+    s.stats['money.earned'] = 1499;
+    expect(rejectReason(sow(s, radish.id, 1))).toBe('locked');
   });
 
   it('씨앗값 + 밭세(칸 × 자라는 날 수)를 한꺼번에 내고, 심는 시간이 든다', () => {

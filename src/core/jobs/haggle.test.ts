@@ -26,6 +26,7 @@ const HAGGLE = 'job.haggle';
 
 function g2(seed = 'haggle'): GameState {
   const s = createInitialState(data, { seed, now: 0 });
+  s.today.jobs[HAGGLE] = 1; // 하루 첫 판 덤은 variety.test.ts에서 따로 본다
   s.player.gradeId = 'grade.g2';
   addToInventory(s.inventory, 'fish.rockfish', 6);
   addToInventory(s.inventory, 'ore.iron', 8);

@@ -18,7 +18,12 @@ import {
 const data = getGameData();
 const CARRY = data.jobs.carry.id;
 const STEP = 1000 / 60;
-const fresh = (seed = 'carry') => createInitialState(data, { seed, now: 0 });
+/** 하루 첫 판 덤은 variety.test.ts에서 따로 본다 */
+const fresh = (seed = 'carry') => {
+  const s = createInitialState(data, { seed, now: 0 });
+  s.today.jobs[CARRY] = 1;
+  return s;
+};
 const SLOW = { reactionMs: 500, maxSpeed: 1, lookahead: 0.2, aimNoise: 0.12, overshoot: 0.5 };
 const NORMAL = { reactionMs: 350, maxSpeed: 1.5, lookahead: 0.3, aimNoise: 0.08, overshoot: 0.8 };
 

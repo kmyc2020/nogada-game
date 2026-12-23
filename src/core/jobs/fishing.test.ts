@@ -20,7 +20,12 @@ const data = getGameData();
 const DOCK = 'zone.dock';
 const BREAKWATER = 'zone.breakwater';
 const FISHING = 'job.fishing';
-const fresh = () => createInitialState(data, { seed: 'fish', now: 0 });
+/** 하루 첫 판 덤은 variety.test.ts에서 따로 본다 */
+const fresh = (d = data, seed = 'fish') => {
+  const s = createInitialState(d, { seed, now: 0 });
+  s.today.jobs[FISHING] = 1;
+  return s;
+};
 
 function run(state: GameState, action: Action, d: GameData = data) {
   return reduce(state, action, d);
@@ -298,7 +303,7 @@ describe('낚시 판 액션', () => {
     });
     const d2 = loadGameData(raw);
     const s1 = run(
-      createInitialState(d2, { seed: 'x', now: 0 }),
+      fresh(d2, 'x'),
       {
         type: 'job/start',
         jobId: FISHING,

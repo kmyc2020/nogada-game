@@ -23,6 +23,7 @@ const reason = (r: ReturnType<typeof act>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
 const fresh = (seed = 'trail'): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
+  s.today.jobs[job.id] = 1; // 하루 첫 판 덤은 variety.test.ts에서 따로 본다
   s.player.gradeId = 'grade.g2';
   s.player.money = 50_000;
   s.stats['money.earned'] = 15_000;
@@ -66,14 +67,14 @@ describe('탐험 계획', () => {
     expect(a.stages.at(-2)!.some((p) => p.kind === 'rest')).toBe(true);
   });
 
-  it('무기가 없거나 번 돈이 모자라면 떠날 수 없다', () => {
+  it('무기가 없거나 G2 전이면 떠날 수 없다', () => {
     const bare = fresh();
     delete bare.tools.equipped['slot.weapon'];
     const start = (s: GameState) =>
       reason(act(s, { type: 'job/start', jobId: job.id, zoneId: site.id }));
     expect(start(bare)).toBe('no-tool');
     const poor = fresh();
-    poor.stats['money.earned'] = 14_999;
+    poor.player.gradeId = 'grade.g1';
     expect(start(poor)).toBe('locked');
   });
 });

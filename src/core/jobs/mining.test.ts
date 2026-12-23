@@ -19,7 +19,12 @@ import {
 const data = getGameData();
 const LAYER = 'mine.backhill';
 const MINING = 'job.mining';
-const fresh = () => createInitialState(data, { seed: 'mine', now: 0 });
+/** 하루 첫 판 덤은 variety.test.ts에서 따로 본다 */
+const fresh = () => {
+  const s = createInitialState(data, { seed: 'mine', now: 0 });
+  s.today.jobs[MINING] = 1;
+  return s;
+};
 
 /** 금 간 칸을 피해 광석 칸만 깨지도록 친 순서 */
 function digOres(plan: MiningPlan, limit = Infinity): number[] {

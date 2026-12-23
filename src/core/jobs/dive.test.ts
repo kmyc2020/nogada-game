@@ -24,6 +24,7 @@ const REEF = 'reef.meonmul';
 
 const fresh = (seed = 'dive', tool?: string): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
+  s.today.jobs[job.id] = 1; // 하루 첫 판 덤은 variety.test.ts에서 따로 본다
   s.player.gradeId = 'grade.g5';
   s.player.regionId = 'region.meonmul';
   s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };

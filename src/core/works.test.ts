@@ -15,6 +15,7 @@ const rich = (edit: (s: GameState) => void = () => {}): GameState => {
   const s = createInitialState(data, { seed: 'works', now: 0 });
   s.player.gradeId = 'grade.g5';
   s.player.money = 500_000;
+  s.stats['money.earned'] = 1500;
   edit(s);
   return s;
 };

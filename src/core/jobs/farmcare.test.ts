@@ -26,6 +26,7 @@ const fresh = (seed = 'care'): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
   s.player.gradeId = 'grade.g3';
   s.player.money = 100_000;
+  s.stats['money.earned'] = 1500;
   return s;
 };
 const act = (s: GameState, a: Parameters<typeof reduce>[1]) => reduce(s, a, data);

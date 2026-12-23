@@ -145,8 +145,8 @@ describe('승급 심사', () => {
         fee: 500,
         unlocks: {
           regions: [],
-          jobs: ['job.haggle', 'job.explore'],
-          zones: ['zone.breakwater', 'mine.pinepass', 'stall.ferry_market'],
+          jobs: ['job.haggle', 'job.workshop', 'job.explore'],
+          zones: ['zone.breakwater', 'mine.pinepass', 'stall.ferry_market', 'trail.backhill'],
           // G2에서 열리는 도구는 데이터가 정한다
           tools: data.tools
             .filter((t) => 'grade' in t.unlock && t.unlock.grade === 'grade.g2')
@@ -201,7 +201,7 @@ describe('승급 심사', () => {
     expect(r.state.player.gradeId).toBe('grade.g3');
     expect(r.events[0]).toMatchObject({
       type: 'grade/promoted',
-      unlocks: { features: ['loan', 'farm', 'shop'] },
+      unlocks: { features: ['loan', 'shop'] },
     });
   });
 

@@ -74,9 +74,8 @@ describe('할 일 안내', () => {
   it('산길이 열리면 무기부터, 무기가 있으면 탐험을 권하고, 다녀오면 사라진다', () => {
     const s = fresh();
     s.stats['rounds.job.fishing'] = 1;
-    s.player.gradeId = 'grade.g2';
     expect(kinds(s)).not.toContain('weapon');
-    s.stats['money.earned'] = 15_000;
+    s.player.gradeId = 'grade.g2';
     expect(todos(s, data).at(-1)).toEqual({ kind: 'weapon', at: 'smith', count: 1 });
     s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
     expect(todos(s, data).at(-1)).toEqual({ kind: 'explore', at: 'trail', count: 1 });
