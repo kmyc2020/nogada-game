@@ -19,7 +19,7 @@ import { drawGround, drawProp, drawWaves } from '../../world/art';
 import { canStand, clearLine, findPath, nearestFree, slide, type Point } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
-import { bar, drawHero, emojiAt, textAt } from '../duel/draw';
+import { bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { RoadEventId } from '../../data';
@@ -1008,6 +1008,7 @@ export function createFieldScene(
 
   function paintFoe(g: Ctx, f: Foe) {
     const r = f.def.radius;
+    if (f.def.tint) drawGlow(g, f.x, f.y, r * 2.1, f.def.tint, now);
     const hop = f.moving
       ? Math.abs(Math.sin(now / (f.mode === 'chase' ? 75 : 130) + f.key)) * 5
       : 0;
@@ -1015,9 +1016,10 @@ export function createFieldScene(
     g.save();
     g.translate(f.x, f.y - hop - (f.mode === 'notice' ? 5 : 0));
     g.scale(f.face > 0 ? -1 : 1, 1);
-    emojiAt(g, f.def.emoji, 0, r * 0.12, r * 2.3);
+    foeAt(g, f.def, 0, r * 0.12, r * 2.3);
     g.restore();
     const top = f.y - r - 18;
+    if (f.def.tint && f.mode === 'roam') textAt(g, f.def.name, f.x, top, 14, '#5b3d8a');
     if (fight) emojiAt(g, '👀', f.x, top, 14);
     else if (f.mode === 'notice') textAt(g, '❗', f.x, top - 4, 24, '#c92a2a');
     else if (f.mode === 'chase') emojiAt(g, '💢', f.x + r, top + 8, 16);

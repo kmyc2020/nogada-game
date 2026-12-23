@@ -207,8 +207,11 @@ export function createAdventurer(host: AdventureHost) {
         out.push(itemId);
     return out;
   };
-  const yields = (s: ExploreSite, id: string) =>
-    s.rare === id || JSON.stringify([s.rooms, s.boss]).includes(`"${id}"`);
+  // 가끔 나오는 특이한 적의 것은 노리고 갈 수 없다
+  const yields = (s: ExploreSite, id: string) => {
+    const usual = s.rooms.filter((r) => r.kind !== 'fight' || !r.odd);
+    return s.rare === id || JSON.stringify([usual, s.boss]).includes(`"${id}"`);
+  };
 
   /** 대장간에서: 다음 단계 장비를 사고, 아니면 강화한다 */
   const smith = () => {

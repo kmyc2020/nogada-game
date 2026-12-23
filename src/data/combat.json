@@ -3426,6 +3426,749 @@
           }
         ]
       }
+    },
+    {
+      "id": "foe.silver_raccoon",
+      "name": "은빛 너구리",
+      "emoji": "🦝",
+      "tint": "#c9d6e6",
+      "level": "특이한 적",
+      "desc": "달빛을 닮은 털을 가진 너구리. 반짝이는 것이면 물고기 비늘도 모읍니다.",
+      "winText": "은빛 너구리가 물고 있던 반짝이는 물고기를 떨어뜨리고 갔습니다.",
+      "loseText": "은빛 너구리에게 골탕을 먹었습니다.",
+      "hp": 400,
+      "radius": 23,
+      "speed": 67,
+      "gapMs": 660,
+      "moves": [
+        {
+          "id": "move.scratch",
+          "kind": "swipe",
+          "name": "할퀴기",
+          "windup": 700,
+          "recover": 450,
+          "radius": 56,
+          "damage": 10
+        },
+        {
+          "id": "move.acorns",
+          "kind": "throw",
+          "name": "도토리 던지기",
+          "windup": 650,
+          "recover": 350,
+          "count": 3,
+          "spread": 44,
+          "speed": 165,
+          "damage": 8,
+          "emoji": "🌰"
+        },
+        {
+          "id": "move.leap",
+          "kind": "leap",
+          "name": "덮치기",
+          "windup": 750,
+          "recover": 900,
+          "open": true,
+          "radius": 46,
+          "air": 320,
+          "damage": 14
+        },
+        {
+          "id": "move.snack",
+          "kind": "rest",
+          "name": "감자 까먹기",
+          "windup": 0,
+          "recover": 1700,
+          "open": true,
+          "heal": 6
+        },
+        {
+          "id": "move.sparkle",
+          "name": "반짝이 뿌리기",
+          "kind": "throw",
+          "windup": 680,
+          "recover": 420,
+          "count": 9,
+          "spread": 360,
+          "speed": 140,
+          "damage": 9,
+          "emoji": "✨"
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.scratch", "move.acorns", "move.snack"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.leap", "move.acorns"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.acorns", "move.acorns", "move.snack"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.sparkle", "move.leap"]
+        }
+      ]
+    },
+    {
+      "id": "foe.king_hedgehog",
+      "name": "왕가시 고슴도치",
+      "emoji": "🦔",
+      "tint": "#d9822b",
+      "level": "특이한 적",
+      "desc": "가시가 두 배나 긴 고슴도치. 구르다 말고 튀어 오릅니다.",
+      "winText": "왕가시 고슴도치가 가시에 꽂고 다니던 물고기를 털어 냈습니다.",
+      "loseText": "왕가시에 찔려 돌아왔습니다.",
+      "hp": 420,
+      "radius": 23,
+      "speed": 52,
+      "gapMs": 560,
+      "moves": [
+        {
+          "id": "move.curl",
+          "kind": "curl",
+          "name": "몸 말기",
+          "windup": 350,
+          "recover": 0,
+          "hold": 1200,
+          "thorns": 7
+        },
+        {
+          "id": "move.roll",
+          "kind": "charge",
+          "name": "구르기",
+          "windup": 650,
+          "recover": 200,
+          "speed": 300,
+          "bounces": 2,
+          "stun": 2000,
+          "damage": 13
+        },
+        {
+          "id": "move.quills",
+          "kind": "throw",
+          "name": "가시 쏘기",
+          "windup": 750,
+          "recover": 500,
+          "count": 8,
+          "spread": 360,
+          "speed": 130,
+          "damage": 9,
+          "emoji": "📌"
+        },
+        {
+          "id": "move.sniff",
+          "kind": "rest",
+          "name": "킁킁대기",
+          "windup": 0,
+          "recover": 1000,
+          "open": false
+        },
+        {
+          "id": "move.bounce",
+          "name": "튀어 오르기",
+          "kind": "leap",
+          "windup": 700,
+          "recover": 1100,
+          "open": true,
+          "radius": 54,
+          "air": 380,
+          "damage": 13
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.curl", "move.roll"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.quills", "move.sniff"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.curl", "move.quills", "move.sniff"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.roll", "move.bounce"]
+        }
+      ],
+      "rage": {
+        "below": 0.4,
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.roll", "move.quills"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.quills", "move.quills", "move.roll"]
+          },
+          {
+            "weight": 1,
+            "moves": ["move.curl", "move.roll"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "foe.flame_fox",
+      "name": "불꼬리 여우",
+      "emoji": "🦊",
+      "tint": "#ff6b2c",
+      "level": "특이한 적",
+      "desc": "꼬리 끝이 불꽃처럼 일렁이는 여우. 달리고 나면 불똥이 튑니다.",
+      "winText": "불꼬리 여우가 꼬리를 흔들며 안개 속으로 사라졌습니다.",
+      "loseText": "불똥에 옷자락을 그을렸습니다.",
+      "hp": 440,
+      "radius": 23,
+      "speed": 99,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.dart",
+          "kind": "charge",
+          "name": "달려들기",
+          "windup": 640,
+          "recover": 200,
+          "speed": 360,
+          "bounces": 0,
+          "stun": 450,
+          "damage": 12
+        },
+        {
+          "id": "move.dart_twice",
+          "kind": "charge",
+          "name": "튕겨 달리기",
+          "windup": 720,
+          "recover": 150,
+          "speed": 330,
+          "bounces": 1,
+          "stun": 1400,
+          "damage": 13
+        },
+        {
+          "id": "move.leaves",
+          "kind": "throw",
+          "name": "나뭇잎 뿌리기",
+          "windup": 640,
+          "recover": 400,
+          "count": 5,
+          "spread": 80,
+          "speed": 170,
+          "damage": 9,
+          "emoji": "🍂"
+        },
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 치기",
+          "windup": 560,
+          "recover": 400,
+          "radius": 62,
+          "damage": 11
+        },
+        {
+          "id": "move.yawn",
+          "kind": "rest",
+          "name": "하품",
+          "windup": 0,
+          "recover": 1400,
+          "open": true
+        },
+        {
+          "id": "move.embers",
+          "name": "불똥 튀기기",
+          "kind": "throw",
+          "windup": 600,
+          "recover": 420,
+          "count": 9,
+          "spread": 360,
+          "speed": 150,
+          "damage": 9,
+          "emoji": "🔥"
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.dart", "move.tail", "move.yawn"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.leaves", "move.dart_twice"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.leaves", "move.leaves", "move.yawn"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.dart", "move.embers", "move.yawn"]
+        }
+      ]
+    },
+    {
+      "id": "foe.white_bat",
+      "name": "흰 박쥐",
+      "emoji": "🦇",
+      "tint": "#ffffff",
+      "level": "특이한 적",
+      "desc": "눈처럼 흰 박쥐. 둘레를 크게 맴돕니다.",
+      "winText": "흰 박쥐가 물고 있던 것을 놓고 날아갔습니다.",
+      "loseText": "흰 박쥐를 쫓다가 길을 잃었습니다.",
+      "hp": 360,
+      "radius": 20,
+      "speed": 104,
+      "gapMs": 440,
+      "moves": [
+        {
+          "id": "move.screech",
+          "kind": "throw",
+          "name": "찢어지는 소리",
+          "windup": 700,
+          "recover": 350,
+          "count": 9,
+          "spread": 360,
+          "speed": 140,
+          "damage": 9,
+          "emoji": "🔔"
+        },
+        {
+          "id": "move.swoop",
+          "kind": "leap",
+          "name": "내리꽂기",
+          "windup": 600,
+          "recover": 650,
+          "open": true,
+          "radius": 42,
+          "air": 300,
+          "damage": 12
+        },
+        {
+          "id": "move.flap",
+          "kind": "swipe",
+          "name": "날개 치기",
+          "windup": 520,
+          "recover": 350,
+          "radius": 54,
+          "damage": 10
+        },
+        {
+          "id": "move.dangle",
+          "kind": "rest",
+          "name": "거꾸로 매달리기",
+          "windup": 0,
+          "recover": 1300,
+          "open": true
+        },
+        {
+          "id": "move.whirl",
+          "name": "크게 맴돌기",
+          "kind": "swipe",
+          "windup": 760,
+          "recover": 1000,
+          "open": true,
+          "radius": 88,
+          "damage": 12
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.screech", "move.swoop"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.flap", "move.screech", "move.dangle"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.swoop", "move.swoop"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.whirl", "move.screech"]
+        }
+      ]
+    },
+    {
+      "id": "foe.stone_turtle",
+      "name": "돌등 자라",
+      "emoji": "🐢",
+      "tint": "#8d99a6",
+      "level": "특이한 적",
+      "desc": "등에 돌이 자란 자라. 발을 구르면 굴이 울립니다.",
+      "winText": "돌등 자라의 등에서 옥빛 돌이 떨어졌습니다.",
+      "loseText": "돌등에 부딪혀 멍이 들었습니다.",
+      "hp": 480,
+      "radius": 25,
+      "speed": 43,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.snap",
+          "kind": "swipe",
+          "name": "덥석 물기",
+          "windup": 600,
+          "recover": 450,
+          "radius": 58,
+          "damage": 15
+        },
+        {
+          "id": "move.curl",
+          "kind": "curl",
+          "name": "목 움츠리기",
+          "windup": 350,
+          "recover": 0,
+          "hold": 1100,
+          "thorns": 8
+        },
+        {
+          "id": "move.spin",
+          "kind": "charge",
+          "name": "미끄러지기",
+          "windup": 700,
+          "recover": 200,
+          "speed": 310,
+          "bounces": 3,
+          "stun": 2100,
+          "damage": 14
+        },
+        {
+          "id": "move.bask",
+          "kind": "rest",
+          "name": "느긋하게 쉬기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true,
+          "heal": 6
+        },
+        {
+          "id": "move.quake",
+          "name": "돌 굴리기",
+          "kind": "throw",
+          "windup": 780,
+          "recover": 420,
+          "count": 10,
+          "spread": 360,
+          "speed": 135,
+          "damage": 11,
+          "emoji": "🪨"
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.curl", "move.spin"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.snap", "move.snap", "move.bask"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.snap", "move.spin"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.quake", "move.snap"]
+        }
+      ]
+    },
+    {
+      "id": "foe.rainbow_octopus",
+      "name": "무지개 문어",
+      "emoji": "🐙",
+      "tint": "#b06cff",
+      "level": "특이한 적",
+      "desc": "몸빛이 끊임없이 바뀌는 문어. 물방울을 천천히 띄웁니다.",
+      "winText": "무지개 문어가 색색 물방울 속에 선물을 남겼습니다.",
+      "loseText": "물방울에 갇혀 떠내려왔습니다.",
+      "hp": 460,
+      "radius": 24,
+      "speed": 65,
+      "gapMs": 500,
+      "moves": [
+        {
+          "id": "move.ink",
+          "kind": "throw",
+          "name": "먹물 쏘기",
+          "windup": 620,
+          "recover": 350,
+          "count": 5,
+          "spread": 64,
+          "speed": 180,
+          "damage": 10,
+          "emoji": "⚫"
+        },
+        {
+          "id": "move.sweep",
+          "kind": "swipe",
+          "name": "다리 휘두르기",
+          "windup": 780,
+          "recover": 1300,
+          "open": true,
+          "radius": 86,
+          "damage": 15
+        },
+        {
+          "id": "move.grab",
+          "kind": "leap",
+          "name": "휘감기",
+          "windup": 640,
+          "recover": 500,
+          "radius": 48,
+          "air": 340,
+          "damage": 13
+        },
+        {
+          "id": "move.burst",
+          "kind": "throw",
+          "name": "먹물 퍼뜨리기",
+          "windup": 760,
+          "recover": 450,
+          "count": 10,
+          "spread": 360,
+          "speed": 130,
+          "damage": 10,
+          "emoji": "⚫"
+        },
+        {
+          "id": "move.blink",
+          "kind": "rest",
+          "name": "두리번거리기",
+          "windup": 0,
+          "recover": 1300,
+          "open": true
+        },
+        {
+          "id": "move.bubbles",
+          "name": "물방울 띄우기",
+          "kind": "throw",
+          "windup": 640,
+          "recover": 420,
+          "count": 12,
+          "spread": 360,
+          "speed": 95,
+          "damage": 10,
+          "emoji": "🫧"
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.ink", "move.sweep"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.grab", "move.burst", "move.blink"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.grab", "move.sweep"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.bubbles", "move.sweep"]
+        }
+      ]
+    },
+    {
+      "id": "foe.silver_snake",
+      "name": "은비늘 뱀",
+      "emoji": "🐍",
+      "tint": "#cfe3f2",
+      "level": "특이한 적",
+      "desc": "비늘이 은처럼 빛나는 뱀. 꼬리로 둘레를 쓸어 냅니다.",
+      "winText": "은비늘 뱀이 허물과 함께 귀한 것을 벗어 두고 갔습니다.",
+      "loseText": "은비늘에 눈이 부셔 넘어졌습니다.",
+      "hp": 430,
+      "radius": 22,
+      "speed": 76,
+      "gapMs": 440,
+      "moves": [
+        {
+          "id": "move.strike",
+          "kind": "charge",
+          "name": "튕겨 달려들기",
+          "windup": 620,
+          "recover": 180,
+          "speed": 400,
+          "bounces": 0,
+          "stun": 1300,
+          "damage": 14
+        },
+        {
+          "id": "move.slither",
+          "kind": "charge",
+          "name": "꿈틀 달려들기",
+          "windup": 520,
+          "recover": 180,
+          "speed": 340,
+          "bounces": 1,
+          "stun": 900,
+          "damage": 12
+        },
+        {
+          "id": "move.coil",
+          "kind": "curl",
+          "name": "똬리 틀기",
+          "windup": 380,
+          "recover": 0,
+          "hold": 950,
+          "thorns": 8
+        },
+        {
+          "id": "move.spit",
+          "kind": "throw",
+          "name": "침 뿜기",
+          "windup": 620,
+          "recover": 350,
+          "count": 4,
+          "spread": 46,
+          "speed": 205,
+          "damage": 10,
+          "emoji": "🟢"
+        },
+        {
+          "id": "move.sun",
+          "kind": "rest",
+          "name": "볕 쬐기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        },
+        {
+          "id": "move.tail",
+          "name": "꼬리 쓸기",
+          "kind": "swipe",
+          "windup": 700,
+          "recover": 900,
+          "open": true,
+          "radius": 82,
+          "damage": 13
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.spit", "move.strike"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.coil", "move.slither", "move.sun"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.slither", "move.strike"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.tail", "move.strike"]
+        }
+      ]
+    },
+    {
+      "id": "foe.gold_deer",
+      "name": "금뿔 사슴",
+      "emoji": "🦌",
+      "tint": "#ffcf33",
+      "level": "특이한 적",
+      "desc": "뿔이 금빛으로 빛나는 사슴. 뿔을 흔들면 별이 쏟아집니다.",
+      "winText": "금뿔 사슴이 고개를 숙이자 발치에 귀한 풀이 돋았습니다.",
+      "loseText": "금빛 뿔에 받혀 별을 보았습니다.",
+      "hp": 500,
+      "radius": 27,
+      "speed": 71,
+      "gapMs": 480,
+      "moves": [
+        {
+          "id": "move.antler",
+          "kind": "charge",
+          "name": "뿔 들이밀기",
+          "windup": 780,
+          "recover": 180,
+          "speed": 430,
+          "bounces": 0,
+          "stun": 1700,
+          "damage": 17
+        },
+        {
+          "id": "move.twice",
+          "kind": "charge",
+          "name": "다시 들이밀기",
+          "windup": 520,
+          "recover": 180,
+          "speed": 400,
+          "bounces": 1,
+          "stun": 1000,
+          "damage": 14
+        },
+        {
+          "id": "move.hoof",
+          "kind": "swipe",
+          "name": "발 구르기",
+          "windup": 620,
+          "recover": 450,
+          "radius": 78,
+          "damage": 13
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "껑충 뛰기",
+          "windup": 560,
+          "recover": 320,
+          "radius": 56,
+          "air": 380,
+          "damage": 12
+        },
+        {
+          "id": "move.graze",
+          "kind": "rest",
+          "name": "풀 뜯기",
+          "windup": 0,
+          "recover": 1600,
+          "open": true,
+          "heal": 10
+        },
+        {
+          "id": "move.stars",
+          "name": "별 뿌리기",
+          "kind": "throw",
+          "windup": 660,
+          "recover": 420,
+          "count": 7,
+          "spread": 100,
+          "speed": 175,
+          "damage": 11,
+          "emoji": "⭐"
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.hoof", "move.antler"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.hop", "move.twice", "move.graze"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.hop", "move.antler"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.stars", "move.antler"]
+        }
+      ]
     }
   ]
 }

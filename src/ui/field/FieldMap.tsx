@@ -85,14 +85,10 @@ export function FieldMapDialog(props: {
         {tracks?.nodes.map((n) =>
           pin(n.at, data.itemById[n.itemId]!.emoji, `node-${n.index}`, 'is-track'),
         )}
-        {tracks?.foes.map((f) =>
-          pin(
-            f.at,
-            data.combat.enemies.find((e) => e.id === f.foeId)!.emoji,
-            `foe-${f.index}`,
-            'is-track',
-          ),
-        )}
+        {tracks?.foes.map((f) => {
+          const { emoji, tint } = data.enemyById[f.foeId]!;
+          return pin(f.at, `${tint ? '✨' : ''}${emoji}`, `foe-${f.index}`, 'is-track');
+        })}
         {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
         {field.doors.map((d) =>
           pin(

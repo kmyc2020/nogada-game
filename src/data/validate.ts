@@ -1725,7 +1725,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkItemRef(site.rare, FILE_NAMES.explore, `${at}.rare`);
     indexById(site.rooms, FILE_NAMES.explore, (j) => `${at}.rooms[${j}].id`, issues);
     site.rooms.forEach((room, j) => {
-      if (room.kind === 'fight') foeRef(room.foe, `${at}.rooms[${j}].foe`);
+      if (room.kind === 'fight') {
+        foeRef(room.foe, `${at}.rooms[${j}].foe`);
+        const like = site.rooms.find((r) => r.id === room.odd);
+        if (room.odd && (like?.kind !== 'fight' || like.odd))
+          push(FILE_NAMES.explore, `${at}.rooms[${j}].odd`, `보통 싸움터가 아닙니다: ${room.odd}`);
+      }
       lootRef(room.loot, `${at}.rooms[${j}].loot`);
     });
     foeRef(site.boss.foe, `${at}.boss.foe`);

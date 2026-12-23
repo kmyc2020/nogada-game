@@ -892,6 +892,7 @@ const handlers: HandlerTable = {
       outcome,
       items: won ? foe.loot.map((l) => ({ ...l })) : [],
       scroll: won && !!foe.scroll,
+      ...(room.odd && { rank: 'odd' as const }),
     });
     if (outcome === 'lost') comeHome(draft, ctx, true);
   },

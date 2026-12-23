@@ -44,6 +44,34 @@ export function emojiAt(g: Ctx, emoji: string, x: number, y: number, size: numbe
   g.fillText(emoji, x, y);
 }
 
+const tinted = new Map<string, HTMLCanvasElement>();
+/** 적의 그림. 특이한 적은 제 빛깔로 물든다(그림 문자 위에만 색을 얹는다) */
+export function foeAt(
+  g: Ctx,
+  foe: { emoji: string; tint?: string | undefined },
+  x: number,
+  y: number,
+  size: number,
+): void {
+  if (!foe.tint) return emojiAt(g, foe.emoji, x, y, size);
+  const side = Math.ceil(size * 1.5);
+  const key = `${foe.emoji}${foe.tint}${side}`;
+  let pic = tinted.get(key);
+  if (!pic) {
+    pic = document.createElement('canvas');
+    pic.width = pic.height = side * 3;
+    const p = pic.getContext('2d')!;
+    p.scale(3, 3);
+    emojiAt(p, foe.emoji, side / 2, side / 2, size);
+    p.globalCompositeOperation = 'source-atop';
+    p.globalAlpha = 0.5;
+    p.fillStyle = foe.tint;
+    p.fillRect(0, 0, side, side);
+    tinted.set(key, pic);
+  }
+  g.drawImage(pic, x - side / 2, y - side / 2, side, side);
+}
+
 /** 땅 색. bush는 덤불의 어두운·밝은 색, path는 길목 */
 export const LAND: Record<
   Theme,

@@ -30,7 +30,17 @@ import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { Controls } from './controls';
-import { bar, disc, drawAir, drawField, drawHero, drawRim, textAt, type Theme } from './draw';
+import {
+  bar,
+  disc,
+  drawAir,
+  drawField,
+  drawHero,
+  drawRim,
+  foeAt,
+  textAt,
+  type Theme,
+} from './draw';
 
 const OVER_MS = 1500;
 /** 맞는 순간 잠깐 멈추는 시간: 손맛 */
@@ -321,11 +331,7 @@ export function createDuelScene(
       g.fill();
       disc(g, 0, 0, r * 0.7, '#8a6a49');
     } else {
-      g.font = `${r * 2.3}px system-ui, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#000';
-      g.fillText(enemy.emoji, 0, r * 0.12);
+      foeAt(g, enemy, 0, r * 0.12, r * 2.3);
     }
     g.restore();
     if (now - foeFlash < 90) disc(g, f.x + dx, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');

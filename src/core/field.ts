@@ -272,6 +272,7 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
         plain[rng.int(0, plain.length - 1)]!.rare = site.rare;
       } else draft.explore[field.site] = { ...record, dry: record.dry + 1 };
     }
+    meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`));
     today = { day, foes, nodes, rested: false, fed: false };
     draft.fields.days[field.id] = today;
   }
@@ -287,8 +288,26 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
   }
 }
 
-const rollLoot = (loot: readonly { item: string; qty: [number, number] }[], rng: Rng) =>
-  loot.map((l) => ({ itemId: l.item, qty: rng.int(...l.qty) })).filter((l) => l.qty > 0);
+/** 특이한 적: 가끔 오늘의 적 하나가 빛깔이 다른 것으로 바뀐다 */
+function meetOdd(data: GameData, field: FieldDef, foes: FieldFoe[], rng: Rng): void {
+  const { chance } = data.fields.params.odd;
+  const site = data.trailById[field.site]!;
+  const odd = site.rooms.flatMap((r) =>
+    r.kind === 'fight' && r.odd && r.odd in field.foes.rooms ? [r] : [],
+  );
+  if (odd.length === 0 || !rng.chance(chance)) return;
+  const room = odd[rng.int(0, odd.length - 1)]!;
+  foes[0] = { ...foes[0]!, room: room.id, loot: rollLoot(room.loot, rng) };
+}
+
+const rollLoot = (
+  loot: readonly { item: string; qty: [number, number]; chance?: number | undefined }[],
+  rng: Rng,
+) =>
+  loot
+    .filter((l) => l.chance === undefined || rng.chance(l.chance))
+    .map((l) => ({ itemId: l.item, qty: rng.int(...l.qty) }))
+    .filter((l) => l.qty > 0);
 
 /** 이 문을 지키는 적. 문에 따로 적혀 있지 않으면 그 산길의 우두머리다 */
 export const doorFoeId = (data: GameData, field: FieldDef, door: DoorDef): string =>
@@ -305,8 +324,7 @@ export function doorBoss(state: GameState, data: GameData, field: FieldDef, door
   const rng = deriveRng(state.meta.seed, 'field', state.clock.day, 0, door.id);
   if (door.guard) {
     const { foe, hp, damage, loot } = door.guard;
-    const got = loot.filter((l) => l.chance === undefined || rng.chance(l.chance));
-    return { foeId: foe, hp, damage, loot: rollLoot(got, rng) };
+    return { foeId: foe, hp, damage, loot: rollLoot(loot, rng) };
   }
   const fresh = 1 - bossTired(state, data, site.id);
   return {

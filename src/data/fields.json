@@ -11,6 +11,7 @@
     "fireHeal": 1,
     "speed": { "walk": 161, "roam": 34, "chase": 104, "back": 62 },
     "sight": { "notice": 118, "noticeMs": 600, "lose": 235, "leash": 215 },
+    "odd": { "chance": 0.15 },
     "workLuck": 1.5,
     "blizzard": { "weather": "weather.blizzard", "hp": 1.25, "damage": 1.2, "loot": 2 }
   },
@@ -406,7 +407,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [6, 8],
         "rooms": { "room.back_bush": 4, "room.back_rock": 1 },
         "spots": [
           [90, 1440],
@@ -659,7 +660,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [6, 8],
         "rooms": { "room.back_rock": 4, "room.back_bush": 2 },
         "spots": [
           [90, 1470],

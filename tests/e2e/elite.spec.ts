@@ -1,8 +1,8 @@
 /** M8-08d ②: 정예의 문은 처음이면 버릇을 보여 주고, 두드리면 그 정예와 싸운다 */
 import { expect, test } from '@playwright/test';
 import { readyToExplore } from './exploreDriver';
-import { calm, FIELD, fieldView } from './fieldDriver';
-import { setup, visit, waitForMinigame } from './helpers';
+import { FIELD, fieldView } from './fieldDriver';
+import { gameState, setup, visit, waitForMinigame } from './helpers';
 
 test('이정표 돌로 벼슬 대장의 문 앞에 가서 엿보고 들어가면 싸움이 붙는다', async ({ page }) => {
   await readyToExplore(page);
@@ -40,8 +40,11 @@ test('이정표 돌로 벼슬 대장의 문 앞에 가서 엿보고 들어가면
     expect(phase).toBe('walk');
   }).toPass({ timeout: 40_000, intervals: [40] });
   await expect(page.getByTestId('field-toast')).toContainText('사냥꾼');
-  await calm(page);
   await page.getByTestId('field-map').click();
   await page.getByTestId('field-scroll').click();
-  await expect(page.getByTestId('round-summary')).toContainText('+4');
+  await expect(page.getByTestId('round-summary')).toBeVisible();
+  // 레어·에픽이 나온 판이면 그 자랑까지 더해지므로, 실제로 오른 만큼과 견준다
+  const now = (await gameState(page)).fame.points['fame.hunter']!;
+  expect(now).toBeGreaterThanOrEqual(11);
+  await expect(page.getByTestId('round-summary')).toContainText(`사냥꾼 명성 +${now - 7}`);
 });

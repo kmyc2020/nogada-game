@@ -4,7 +4,7 @@
 > 최종 갱신: 2026-12-23
 
 ## 어디까지 왔나
-- 배포판 **v0.9.0**(M8-07까지)에 M8-08a 뒷산과 M8-08b 숲 다섯 곳과 장삿길, M8-08c ① 달그늘 세 곳 ② 숨은 곳 열두 군데 ③ 숲의 노가다 자리 다섯 ④ 눈 고개와 천 년 산삼, M8-08d ① 이정표 돌 ② 정예의 문을 더함. 저장 버전 27. 전체 시뮬 목표 41개, E2E 약 150개 × 화면 3가지
+- 배포판 **v0.9.0**(M8-07까지)에 M8-08a 뒷산과 M8-08b 숲 다섯 곳과 장삿길, M8-08c ① 달그늘 세 곳 ② 숨은 곳 열두 군데 ③ 숲의 노가다 자리 다섯 ④ 눈 고개와 천 년 산삼, M8-08d ① 이정표 돌 ② 정예의 문 ③ 특이한 적을 더함. 저장 버전 27. 전체 시뮬 목표 41개, E2E 약 150개 × 화면 3가지
 - M0~M7 세션 작업 끝(M7-03 효과음 보류, M7-07 실기기 QA와 M7-08 v1.0.0만 남음). **M8 맞물리는 마을** 진행 중: 설계 `docs/LOOP.md`, 체크리스트 PLAN §8
 - 일하는 방법 정리(MT-06~08·10) 끝. 큰 것을 만드는 방법은 `big-build` 스킬
 
@@ -14,7 +14,7 @@
 <!-- 멈출 때: 작업 ID / 브랜치와 main 반영 여부 / 끝난 것 / 남은 것 / 깨진 것 / 해 보고 버린 길 / 바로 다음 할 일(파일·함수·명령) -->
 
 ## 다음 할 일 (한 번에 하나)
-1. **M8-08d** ③ 특이한 적 8부터(① 이정표 돌 ② 정예의 문은 끝. PLAN §8, LOOP §6). 콘텐츠 데이터가 88.5KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
+1. **M8-08d** ④ 사냥꾼 비법 행위부터(①~③ 이정표 돌·정예의 문·특이한 적은 끝. PLAN §8, LOOP §4). 콘텐츠 데이터가 90.6KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. M8-08e~f → 09 → 10 → 06 → 11 → 04 → 05
 4. 실기기 QA 결과(B-13)를 받으면 고치고 M7-08 v1.0.0. 플레이 기록 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json` 보정
@@ -30,6 +30,7 @@
 8. **눈 고개** — `?try=field.snowpass`(눈 오는 날, 꼭대기에 눈사람 장수 문) · `?try=secret.snowpass_crack`(바위틈에서 '살펴보기'를 누르면 천 년 산삼). 하던 저장에서는 큰상인부터 솔재 막장 오른쪽 '눈 고개 오르는 길'
 9. **이정표 돌** — 하던 저장에서 물빛나루 의뢰 게시판 오른쪽의 선돌(솔재·섬에도 있음). 숲에서 본 적 있는 돌문을 고르면 그 문 앞에 바로 선다
 10. **정예의 문** — 작고 푸른 돌문 열둘과 갯벌의 심통 물범. 바로 문 앞: `?try=door.rooster_chief`(벼슬 대장) · `door.raccoon_chief` · `door.hedgehog_elder` · `door.seal`(물범) · `door.crab_general` · `door.turtle_elder` · `door.bat_elder` · `door.fox_tower` · `door.octopus_storm` · `door.deer_crown` · `door.snake_granny` · `door.hawk_chief` · `door.snowhare_chief`. 우두머리와 견줘 너무 쉽거나 어려운 것이 있는지
+11. **특이한 적** — 숲마다 이레에 하루쯤 이름을 달고 빛나는 적이 하나 섞여 나온다. `?try=odd.silver_raccoon` · `odd.king_hedgehog` · `odd.flame_fox` · `odd.white_bat` · `odd.stone_turtle` · `odd.rainbow_octopus` · `odd.silver_snake` · `odd.gold_deer`
 
 ## 안 해 본 것 (사용자가 해 봤다는 기록이 없는 것)
 멈추고 답을 기다리는 목록이 아니다. 보고할 때 주소만 곁들인다.

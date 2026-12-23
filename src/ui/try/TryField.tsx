@@ -1,5 +1,6 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
+ * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
@@ -13,6 +14,8 @@ import type { CargoLot } from '../../core/region';
 import { roadNow } from '../../core/road';
 import type { FieldDef, GameData, RoadEventId } from '../../data';
 import { ROAD_EVENTS } from '../../data/schema';
+import { fieldWalk } from '../../minigames/field/map';
+import { canStand } from '../../world/walk';
 import { createGameStore } from '../../store/gameStore';
 import type { KeyValueStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
@@ -119,6 +122,36 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 
+/** 특이한 적 맛보기(`?try=odd.silver_raccoon`): 그 하나만 나온 필드에서 바로 앞에 선다 */
+function atOdd(data: GameData, id: string): { data: GameData; field: FieldDef } | null {
+  for (const f of data.fields.fields) {
+    const site = data.trailById[f.site]!;
+    const odd = site.rooms.find((r) => r.id === `room.${id.replace('.', '_')}`);
+    if (odd?.kind !== 'fight' || !odd.odd || !(odd.odd in f.foes.rooms)) continue;
+    const walk = fieldWalk(f, 12).def;
+    const [x, y] = f.foes.spots.find(([sx, sy]) => canStand(walk, sx, sy + 190, 12))!;
+    const field: FieldDef = {
+      ...f,
+      spawn: [x, y + 178],
+      foes: { ...f.foes, count: [1, 1], spots: [[x, y]] },
+    };
+    const rooms = site.rooms.filter((r) => r.kind !== 'fight' || !r.odd || r === odd);
+    return {
+      data: {
+        ...data,
+        fields: {
+          ...data.fields,
+          params: { ...data.fields.params, odd: { chance: 1 } },
+        },
+        fieldById: { ...data.fieldById, [f.id]: field },
+        trailById: { ...data.trailById, [f.site]: { ...site, rooms } },
+      },
+      field,
+    };
+  }
+  return null;
+}
+
 function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][number]): void {
   if (open.by === 'bomb') addToInventory(s.inventory, data.jobs.explore.params.bombItem, 3);
   if (open.by === 'pet') {
@@ -140,16 +173,21 @@ function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][num
 
 export function TryField(props: { data: GameData; fieldId: string | null }) {
   const secret = props.fieldId?.startsWith('secret') ? props.fieldId : null;
-  const door = useMemo(
-    () => (props.fieldId?.startsWith('door') ? atDoor(props.data, props.fieldId) : null),
+  const near = useMemo(
+    () =>
+      props.fieldId?.startsWith('door')
+        ? atDoor(props.data, props.fieldId)
+        : props.fieldId?.startsWith('odd')
+          ? atOdd(props.data, props.fieldId)
+          : null,
     [],
   );
   const data = useMemo(
-    () => door?.data ?? (secret ? atSecret(props.data, secret) : props.data),
+    () => near?.data ?? (secret ? atSecret(props.data, secret) : props.data),
     [],
   );
   const spot = secret && Object.values(data.fieldById).find((f) => f.spawn === f.secrets[0]?.at);
-  const fieldId = (spot || door?.field)?.id ?? props.fieldId;
+  const fieldId = (spot || near?.field)?.id ?? props.fieldId;
   const trade = fieldId?.startsWith('road') ? fieldId.slice('road.'.length) : null;
   const field = data.fieldById[fieldId ?? ''] ?? data.fields.fields[0]!;
   const [round, setRound] = useState(0);

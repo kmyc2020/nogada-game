@@ -1575,6 +1575,8 @@ export const combatSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
+        /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
+        tint: color.optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -1667,15 +1669,19 @@ export type TraitDef = GearConfig['engrave']['traits'][number];
 
 // ── jobs/explore.json: 탐험 (M5-04, PLAN §4.9) ───────────────
 const lootRange = z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) });
+/** 싸워 이겼을 때 얻는 것. chance = 나올 확률(없으면 꼭) */
+const foughtLoot = lootRange.extend({ chance: ratio.optional() });
 const exploreRoomSchema = z.discriminatedUnion('kind', [
   /** 싸움터: 적 하나를 쫓아내야 나갈 수 있다. hp·damage는 적의 체력·피해 배율 */
   z.strictObject({
     id: contentId,
     kind: z.literal('fight'),
+    /** 특이한 적의 방(M8-08d): 이 방의 적이 나오는 필드에서 가끔 그 하나를 대신한다 */
+    odd: contentId.optional(),
     foe: contentId,
     hp: positive,
     damage: positive,
-    loot: z.array(lootRange).min(1),
+    loot: z.array(foughtLoot).min(1),
   }),
   /** 줍는 곳: 덤불·바위를 쳐서 물건을 꺼낸다. 자리마다 loot 하나(비중) */
   z.strictObject({
@@ -2311,7 +2317,8 @@ export const levelSchema = z.strictObject({
     quest: z.strictObject({ base: count, perGrade: count, max: count }),
     happening: count,
     fight: count,
-    /** 정예. 싸움 한 번 몫(fight)까지 더한 값 */
+    /** 특이한 적과 정예. 싸움 한 번 몫(fight)까지 더한 값 */
+    odd: count,
     elite: count,
     boss: count,
     /** 처음 해 본 것(새 물건·음식·동료) */
@@ -2357,7 +2364,7 @@ export type TalentDef = SelfStatDef['talents'][number];
 const fameByGrade = z.strictObject({ rare: count, epic: count, legend: count, mythic: count });
 /*
  * fame.json 메모
- * - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `elite`·`boss`는 정예·우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
+ * - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `odd`·`elite`·`boss`는 특이한 적·정예·우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
  * - `tiers[]`: 낮은 단부터. `title`의 `{0}`은 분야 이름, `min`은 필요한 명성, `offer`는 이름 보고 온 의뢰가 하루에 붙을 확률과 보수 배율.
  * - `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `tricks[]`(1단부터 차례로 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
  * - 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
@@ -2371,6 +2378,7 @@ export const fameSchema = z.strictObject({
     /** 품질 좋은 공방 판, 그 분야 의뢰, 우두머리를 이김 */
     fine: count,
     quest: count,
+    odd: count,
     elite: count,
     boss: count,
   }),
@@ -2677,6 +2685,8 @@ export const fieldsSchema = z.strictObject({
   params: z.strictObject({
     /** 드는 시간(분): 필드 한 칸 넘기, 보통 적과 싸우기, 우두머리 문 */
     crossMin: z.number().int().positive(),
+    /** 특이한 적(M8-08d): 필드마다 하루에 나올 확률 */
+    odd: z.strictObject({ chance: ratio }),
     /** 숲의 노가다 자리에서 귀한 것이 나올 확률의 배율 */
     workLuck: z.number().min(1),
     fightMin: z.number().int().positive(),
@@ -2844,15 +2854,7 @@ export const fieldsSchema = z.strictObject({
                 foe: contentId,
                 hp: positive,
                 damage: positive,
-                loot: z
-                  .array(
-                    z.strictObject({
-                      item: contentId,
-                      qty: z.tuple([z.number().int().positive(), z.number().int().positive()]),
-                      chance: ratio.optional(),
-                    }),
-                  )
-                  .min(1),
+                loot: z.array(foughtLoot).min(1),
               })
               .optional(),
           }),
