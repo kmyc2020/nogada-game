@@ -3073,3 +3073,17 @@ a {
 .warp__body {
   display: grid;
 }
+
+/* 맛보기: 펫과 함께 일해 보기 */
+.try-pal {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.try-pal .button {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+}

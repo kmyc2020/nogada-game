@@ -5,6 +5,7 @@ import { getGameData } from '../../data';
 import { careAverage, careToday, qualityFor } from '../farm';
 import { reduce } from '../reducer';
 import { deriveRng } from '../rng';
+import { addPet } from '../pets';
 import { createInitialState, type GameState } from '../state';
 import {
   applyTap,
@@ -178,6 +179,22 @@ describe('작물에 돌봄 적용', () => {
     expect(careToday(done.state, data, done.state.clock.day)).toBe(score);
     const again = playRound(done.state, () => []);
     for (const p of again.state.farm.plantings) expect(p.care).toEqual([score]);
+  });
+
+  it('꿀벌은 밭을 돌보고 온 날에만 심은 것을 하루 앞당긴다(M8-08e)', () => {
+    const s = structuredClone(planted());
+    s.pets.with = [addPet(s, data, 'pet.bee').no];
+    const pollen = (r: ReturnType<typeof playRound>) => {
+      const e = r.events.find((x) => x.type === 'job/completed');
+      return e?.type === 'job/completed' ? e.care?.pollen : undefined;
+    };
+    const idle = playRound(s, () => []);
+    expect(pollen(idle)).toBe(0);
+    const tended = playRound(idle.state, best);
+    expect(pollen(tended)).toBe(2);
+    expect(tended.state.farm.plantings.every((p) => p.pollen)).toBe(true);
+    // 한 번 심은 것에 한 번
+    expect(pollen(playRound(tended.state, best))).toBe(0);
   });
 
   it('자라는 날마다 잘 돌보면 품질이 오른다', () => {

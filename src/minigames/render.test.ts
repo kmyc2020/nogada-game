@@ -5,14 +5,20 @@ import { NO_HAPPENING } from '../core/happenings';
 import { makeFirePlan, replayFire, type CookResult } from '../core/cooking';
 import { makeCarryPlan } from '../core/jobs/carry';
 import { makeFishingPlan } from '../core/jobs/fishing';
+import { makeFarmcarePlan } from '../core/jobs/farmcare';
+import { defaultDisplay, makeHagglePlan } from '../core/jobs/haggle';
 import { makeMiningPlan } from '../core/jobs/mining';
+import { addToInventory } from '../core/inventory';
+import { addPet } from '../core/pets';
 import { makeWorkshopPlan } from '../core/jobs/workshop';
-import { createInitialState } from '../core/state';
+import { createInitialState, type GameState } from '../core/state';
 import { createCarryScene } from './carry';
 import { createCookingScene } from './cooking';
 import { loadLayout } from './carry/layout';
 import type { InputEvent, InputFrame, Scene } from './engine/types';
 import { CHUM_BUTTON, createFishingScene } from './fishing';
+import { createFarmcareScene } from './farmcare';
+import { createHaggleScene } from './haggle';
 import { createMiningScene, miningLayout } from './mining';
 import { createWorkshopScene, workshopLayout } from './workshop';
 
@@ -142,5 +148,53 @@ describe('장면 그리기', () => {
     const craft = makeWorkshopPlan(s, data, data.recipeById['recipe.dried_mackerel']!, 9, 8);
     const work = createWorkshopScene({ ...craft, extra: { drift: 1, band: [40, 60] } }, ctx());
     expect(run(work as Scene<unknown>, [mid(workshopLayout().buttons[0]!)])).toContain('extraAsk');
+  });
+});
+
+describe('판에 함께 온 펫(M8-08e)', () => {
+  const withPet = (id: string) => {
+    const s = today(null);
+    s.pets.with = [addPet(s, data, id).no];
+    return s;
+  };
+  const drawn = (texts: string[], emoji: string) => texts.some((x) => x.includes(emoji));
+
+  it('다섯 판 모두 펫을 그린다', () => {
+    const scenes: [string, (s: GameState) => Scene<unknown>][] = [
+      [
+        'pet.pony',
+        (s) =>
+          createCarryScene(makeCarryPlan(s, data, data.jobs.carry.errands[0]!.id, 9, 8), ctx()),
+      ],
+      ['pet.otter', (s) => createFishingScene(makeFishingPlan(s, data, 'zone.dock', 9, 8), ctx())],
+      [
+        'pet.badger',
+        (s) =>
+          createMiningScene(makeMiningPlan(s, data, data.jobs.mining.layers[0]!.id, 9, 8), ctx()),
+      ],
+      [
+        'pet.goat',
+        (s) =>
+          createFarmcareScene(
+            makeFarmcarePlan(s, data, data.jobs.farmcare.fields[0]!.id, 9, 8),
+            ctx(),
+          ),
+      ],
+      [
+        'pet.cat',
+        (s) => {
+          const plan = makeHagglePlan(s, data, data.jobs.haggle.stalls[0]!.id, 9, 8);
+          return createHaggleScene(
+            { plan, display: defaultDisplay(plan), items: data.itemById },
+            ctx(),
+          );
+        },
+      ],
+    ];
+    for (const [id, make] of scenes) {
+      const s = withPet(id);
+      addToInventory(s.inventory, 'fish.rockfish', 6);
+      expect(drawn(run(make(s), [[180, 600]], 5), data.petById[id]!.emoji), id).toBe(true);
+    }
   });
 });

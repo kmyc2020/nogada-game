@@ -21,6 +21,8 @@ import {
 } from '../../core/jobs/farmcare';
 import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
+import { palActor } from '../engine/pal';
+import { palName } from '../../core/jobs/pal';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -73,6 +75,8 @@ export function createFarmcareScene(
   let quitUntil = -1;
   let overAt: number | null = null;
   let finished = false;
+  const pal = palActor(plan.pal);
+  let greeted = false;
 
   const left = () => plan.actions - taps.length;
   /** 지금 손을 놓으면 받을 점수(0~100) */
@@ -80,6 +84,7 @@ export function createFarmcareScene(
 
   const label = (key: string) =>
     (ctx.labels[key] ?? key)
+      .replace('{pal}', palName(plan.pal))
       .replace('{left}', String(left()))
       .replace('{total}', String(plan.actions))
       .replace('{score}', String(expected()))
@@ -147,6 +152,10 @@ export function createFarmcareScene(
   return {
     update(_dtMs, input, t) {
       now = t;
+      if (!greeted) {
+        greeted = true;
+        if (plan.grazed.length > 0) pal.act(t);
+      }
       for (const e of input.events) onEvent(e);
       if (overAt !== null && now >= overAt + OVER_MS && !finished) {
         finished = true;
@@ -311,6 +320,26 @@ export function createFarmcareScene(
     g.fillText(label(overAt === null ? 'expected' : 'final'), w - 16, 12);
     g.textAlign = 'start';
 
+    const { x0, y0, cell, gap } = layout;
+    const [ate] = plan.grazed;
+    pal.draw(
+      g,
+      now,
+      {
+        x: w / 2,
+        y: 34,
+        size: 30,
+        to:
+          ate !== undefined
+            ? {
+                x: x0 + (ate % size) * (cell + gap) + cell / 2,
+                y: y0 + Math.floor(ate / size) * (cell + gap) + cell / 2,
+              }
+            : undefined,
+      },
+      0,
+    );
+
     const message = messageFor();
     g.font = 'bold 17px system-ui, sans-serif';
     g.textAlign = 'center';
@@ -327,6 +356,7 @@ export function createFarmcareScene(
 
   function messageFor(): string {
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
+    if (plan.grazed.length > 0 && taps.length === 0) return label('palGraze');
     return label('ready');
   }
 }

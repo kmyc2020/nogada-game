@@ -210,6 +210,8 @@ export interface Planting {
   /** 이끼 거름을 줬는지, 섞어 심은 짝 작물 (M8-07f) */
   moss?: true | undefined;
   mate?: string | undefined;
+  /** 꿀벌이 꽃가루를 옮겨 하루 빨리 자라게 했는지(한 번만, M8-08e) */
+  pollen?: true | undefined;
 }
 
 export interface ActiveJob {

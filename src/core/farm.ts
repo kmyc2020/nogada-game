@@ -59,7 +59,7 @@ const pairOf = (data: GameData, p: Planting) => (p.mate ? pairFor(data, p.cropId
 
 /** 이 칸이 자라는 날 수 */
 export const growDays = (data: GameData, p: Planting): number =>
-  (data.cropById[p.cropId]?.growthDays ?? 0) - (pairOf(data, p)?.days ?? 0);
+  (data.cropById[p.cropId]?.growthDays ?? 0) - (pairOf(data, p)?.days ?? 0) - (p.pollen ? 1 : 0);
 
 /** 익는 날(이날 아침부터 거둘 수 있다) */
 export function ripeDay(data: GameData, planting: Planting): number {
@@ -226,6 +226,18 @@ export function applyCare(draft: GameState, data: GameData, day: number, care: n
     p.care[index] = Math.max(p.care[index] ?? 0, Math.max(0, Math.min(1, care)));
   }
   return growing.length;
+}
+
+/** 꿀벌(M8-08e): 다 자라려면 가장 많이 남은 칸부터 n칸을 하루 앞당긴다. 한 번 심은 것에 한 번.
+ * 앞당긴 칸 수를 돌려준다 */
+export function pollinate(draft: GameState, data: GameData, day: number, n: number): number {
+  const left = (p: Planting) => p.sownDay + growDays(data, p) - day;
+  const picked = growingPlantings(draft, data, day)
+    .filter((p) => !p.pollen && left(p) > 1)
+    .sort((a, b) => left(b) - left(a) || a.id - b.id)
+    .slice(0, n);
+  for (const p of picked) p.pollen = true;
+  return picked.length;
 }
 
 /** 오늘 돌본 점수(자라는 칸 가운데 가장 낮은 것, 아직 안 돌봤으면 0) */

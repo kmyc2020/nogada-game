@@ -24,6 +24,7 @@ import { lotRarity } from '../rarity';
 import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
+import { palFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 /** 재고 묶음을 가리키는 열쇠 */
@@ -85,6 +86,8 @@ export interface HagglePlan {
   insight: boolean;
   /** 손님의 마지막 값을 물을 수 있는 횟수(M8-07e 이웃 넉살) */
   asks: number;
+  /** 귀띔하거나 손님을 붙잡아 주는 펫(M8-08e) */
+  pal?: Pal;
 }
 
 export type HaggleMove =
@@ -139,6 +142,8 @@ export interface HaggleSession {
   current: number;
   /** 남은 마지막 값 묻기 */
   asksLeft: number;
+  /** 펫이 떠나려는 손님을 붙잡은 횟수 */
+  held: number;
   money: number;
   done: boolean;
 }
@@ -268,6 +273,7 @@ export function makeHagglePlan(
     });
   }
 
+  const pal = palFor(state, data, config.id);
   return {
     jobId: config.id,
     stallId,
@@ -282,7 +288,8 @@ export function makeHagglePlan(
     bands: p.bands,
     gouge: p.gouge,
     insight: statValue(state, data, STAT.haggleInsight) > 0,
-    asks: statValue(state, data, STAT.haggleAsk),
+    asks: statValue(state, data, STAT.haggleAsk) + palUses({ pal }, 'hint'),
+    ...(pal && { pal }),
   };
 }
 
@@ -338,6 +345,7 @@ export function startHaggle(plan: HagglePlan, display: readonly HaggleLotKey[]):
     visits: [],
     current: 0,
     asksLeft: plan.asks,
+    held: 0,
     money: 0,
     done: false,
   };
@@ -450,6 +458,11 @@ export function applyHaggleMove(session: HaggleSession, move: HaggleMove): Haggl
       visit.lastReaction = reaction;
       visit.offers += 1;
       visit.patienceLeft -= ratio > c.walkAway ? 2 : 1;
+      // 고양이가 다리에 몸을 비비면 한 번 더 들어 본다
+      if (visit.patienceLeft <= 0 && session.held < palUses(session.plan, 'hold')) {
+        session.held += 1;
+        visit.patienceLeft = 1;
+      }
       if (visit.patienceLeft <= 0) {
         visit.status = 'left';
         visit.counter = null;

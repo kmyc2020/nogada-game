@@ -283,7 +283,7 @@ export type GameEvent =
       /** 귀한 손님(M8-07d): 보물 짐을 온전히 날랐거나 놓침, 귀한 것 모으는 이에게 팖 */
       guest?: { money: number; done: boolean };
       /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
-      care?: { score: number; plots: number };
+      care?: { score: number; plots: number; /** 꿀벌이 하루 앞당긴 칸 수 */ pollen: number };
       hours: number;
       /** 탐험(M5-04): 어떻게 끝났는지. firstWin이면 우두머리를 처음 쫓아냄 */
       trip?: { siteId: string; won: boolean; lost: boolean; rare: boolean; firstWin: boolean };

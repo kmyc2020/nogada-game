@@ -739,6 +739,7 @@ export const text = {
       missed: '입질을 놓쳤어요',
       broke: '줄이 끊어졌어요',
       escaped: '줄이 느슨해 달아났어요',
+      fetched: '{pal}, 놓친 고기를 물어 왔어요!',
       tooStrong: '낚싯대가 못 버텨요 — 더 좋은 낚싯대가 필요해요',
       tension: '장력 (초록 구간 유지)',
       near: '가까이',
@@ -794,6 +795,8 @@ export const text = {
       glint: '어딘가 반짝입니다 — 그 둘레를 캐 보세요',
       empty: '빈 돌이에요',
       hardHit: '단단한 돌이에요 — 한 번 더!',
+      palDig: '{pal}, 단단한 돌을 단번에 팠어요!',
+      palBurrow: '{pal}, 안전한 칸을 미리 파 뒀어요',
       marked: '표시한 돌이에요 (표시를 풀면 팔 수 있어요)',
       alreadyDug: '이미 판 자리예요',
       quitConfirm: '한 번 더 누르면 그만 캡니다',
@@ -869,6 +872,7 @@ export const text = {
       expected: '이대로면 {score}점',
       final: '돌봄 {score}점',
       ready: '돌볼 칸을 누르세요',
+      palGraze: '{pal}, 잡초 한 칸을 먹어 치웠어요',
       bug: '벌레를 잡았어요',
       pull: '잡초를 뽑았어요',
       tug: '큰 잡초예요 — 한 번 더!',
@@ -960,6 +964,7 @@ export const text = {
       slopeLeft: '비탈: 왼쪽으로 쏠립니다 ⇐',
       slopeRight: '비탈: 오른쪽으로 쏠립니다 ⇒',
       dropped: '상자 하나가 떨어졌어요',
+      palCatch: '{pal}, 상자를 받아 냈어요!',
       arrived: '도착! 상자 {n}개를 날랐어요',
       arrivedAll: '다 날랐어요! 덤 {bonus}냥',
       arrivedEmpty: '도착했지만 남은 상자가 없어요',
@@ -1019,6 +1024,7 @@ export const text = {
       high: '비싸구먼. {counter}냥이면 사겠소.',
       outrageous: '에잇, 너무하오! {counter}냥이 내 최선이오.',
       walkout: '그 값엔 못 사겠소. 다른 데 가 보리다.',
+      palHold: '…어, {pal} 다리에 몸을 비비네. 한 번만 더 들어 봅시다. {counter}냥 어떻소?',
       passed: '그럼 다음에 오리다.',
       nothing: '살 만한 게 없구먼. (지나갑니다)',
       soldFor: '모두 {total}냥에 팔았어요',
@@ -1262,6 +1268,10 @@ export const text = {
   },
 
   /** 해 보는 판: 저장 없이 주소로 바로 연다 */
+  tryPal: {
+    title: '펫과 함께 일해 보기',
+    note: '한 마리를 고르면 그 펫이 거드는 판이 열려요. 여기서 한 일은 저장되지 않아요.',
+  },
   tryField: {
     title: '맛보기: 숲',
     road: '맛보기: 장삿길',

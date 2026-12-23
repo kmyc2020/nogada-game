@@ -149,7 +149,15 @@
         "jobs": ["job.carry"],
         "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
         "desc": "짐 나르기 보수를 더 받습니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.carry",
+          "trick": "catch",
+          "uses": 1,
+          "desc": "한 판에 한 번, 떨어지는 상자를 받아 줍니다."
+        }
+      ]
     },
     {
       "id": "pet.otter",
@@ -180,7 +188,15 @@
         "jobs": ["job.fishing"],
         "rate": [0.15, 0.25, 0.35, 0.45, 0.6],
         "desc": "낚시하고 나면 가끔 한 마리를 더 물어 옵니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.fishing",
+          "trick": "fetch",
+          "uses": 1,
+          "desc": "한 판에 한 번, 놓친 고기를 물어 옵니다."
+        }
+      ]
     },
     {
       "id": "pet.magpie",
@@ -211,7 +227,15 @@
         "jobs": [],
         "rate": [2, 4, 6, 8, 10],
         "desc": "다른 마을의 오늘 시세를 몇 가지 알려 줍니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.haggle",
+          "trick": "hint",
+          "uses": 1,
+          "desc": "한 판에 한 번, 손님이 얼마까지 낼지 귀띔해 줍니다."
+        }
+      ]
     },
     {
       "id": "pet.badger",
@@ -248,7 +272,15 @@
         "jobs": ["job.mining"],
         "rate": [0.15, 0.25, 0.35, 0.45, 0.6],
         "desc": "광맥을 캐고 나면 가끔 하나를 더 파 옵니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.mining",
+          "trick": "dig",
+          "uses": 1,
+          "desc": "한 판에 한 번, 단단한 칸을 곡괭이질 없이 파 줍니다."
+        }
+      ]
     },
     {
       "id": "pet.goat",
@@ -279,7 +311,15 @@
         "jobs": [],
         "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
         "desc": "밭에서 거둘 때 조금 더 거둡니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.farmcare",
+          "trick": "graze",
+          "uses": 1,
+          "desc": "시작할 때 잡초 한 칸을 먹어 치웁니다."
+        }
+      ]
     },
     {
       "id": "pet.cat",
@@ -310,7 +350,15 @@
         "jobs": ["job.haggle"],
         "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
         "desc": "좌판에서 손님을 불러 모아 흥정한 돈을 더 받습니다."
-      }
+      },
+      "play": [
+        {
+          "job": "job.haggle",
+          "trick": "hold",
+          "uses": 1,
+          "desc": "한 판에 한 번, 떠나려는 손님을 붙잡습니다."
+        }
+      ]
     },
     {
       "id": "pet.mole",
@@ -347,7 +395,15 @@
         "facilities": ["slot.forge", "slot.carpentry"],
         "desc": "광맥에서 캔 것과 대장간·목공에서 만든 것이 절반 넘게 늘어납니다.",
         "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
-      }
+      },
+      "play": [
+        {
+          "job": "job.mining",
+          "trick": "burrow",
+          "uses": 2,
+          "desc": "시작할 때 안전한 칸 둘을 미리 파 둡니다."
+        }
+      ]
     },
     {
       "id": "pet.bee",
@@ -378,7 +434,15 @@
         "facilities": ["slot.rack", "slot.kitchen"],
         "desc": "밭에서 거둔 것과 말리거나 부엌에서 만든 것이 절반 넘게 늘어납니다.",
         "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
-      }
+      },
+      "play": [
+        {
+          "job": "job.farmcare",
+          "trick": "pollen",
+          "uses": 4,
+          "desc": "돌본 밭의 네 칸이 하루 빨리 자랍니다(한 번 심은 것에 한 번)."
+        }
+      ]
     },
     {
       "id": "pet.cormorant",
@@ -408,7 +472,15 @@
         "jobs": ["job.fishing", "job.dive"],
         "desc": "낚시와 물질로 잡은 것이 절반 넘게 늘어납니다.",
         "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
-      }
+      },
+      "play": [
+        {
+          "job": "job.fishing",
+          "trick": "fetch",
+          "uses": 2,
+          "desc": "한 판에 두 번, 놓친 고기를 물어 옵니다."
+        }
+      ]
     },
     {
       "id": "pet.pony",
@@ -438,7 +510,15 @@
         "jobs": ["job.carry", "job.haggle"],
         "desc": "짐 나르기 보수와 흥정한 돈을 절반 넘게 더 받습니다.",
         "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
-      }
+      },
+      "play": [
+        {
+          "job": "job.carry",
+          "trick": "catch",
+          "uses": 2,
+          "desc": "한 판에 두 번, 떨어지는 상자를 등으로 받아 줍니다."
+        }
+      ]
     }
   ]
 }

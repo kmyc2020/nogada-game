@@ -14,6 +14,7 @@ import type { FarmcareConfig, GameData } from '../../data';
 import { deriveRng } from '../rng';
 import { statValue } from '../progression';
 import type { GameState } from '../state';
+import { palFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 /** 벌레가 가는 방향: 0 위, 1 오른쪽, 2 아래, 3 왼쪽 */
@@ -52,6 +53,11 @@ export interface FarmcarePlan {
   bigWeedTaps: number;
   penalty: FarmcareConfig['params']['penalty'];
   start: FarmcareBoard;
+  /** 펫이 거들기 전의 밭. 돌봄 점수는 이것과 견준다(M8-08e) */
+  wild: FarmcareBoard;
+  pal?: Pal;
+  /** 염소가 잡초를 먹어 치운 칸 */
+  grazed: number[];
 }
 
 /** 미니게임 성과: 누른 칸 순서(손 하나에 하나) */
@@ -111,6 +117,15 @@ export function makeFarmcarePlan(
   for (let k = 0; k < bugCount; k++) {
     bugs.push({ cell: order.pop()!, dir: rng.int(0, 3) as BugDir });
   }
+  const wild: FarmcareBoard = { cells, bugs, turn: 0 };
+  const start = cloneBoard(wild);
+  const pal = palFor(state, data, config.id);
+  // 염소는 가장 먼저 크게 자랄 잡초부터 먹는다
+  const grazed = cells
+    .flatMap((c, i) => (c.weed > 0 ? [i] : []))
+    .sort((a, b) => cells[a]!.weedTimer - cells[b]!.weedTimer || a - b)
+    .slice(0, palUses({ pal }, 'graze'));
+  for (const i of grazed) Object.assign(start.cells[i]!, { weed: 0, weedTimer: 0 });
   return {
     jobId: config.id,
     fieldId,
@@ -119,7 +134,10 @@ export function makeFarmcarePlan(
     weedGrowTurns: p.weedGrowTurns,
     bigWeedTaps: p.bigWeedTaps,
     penalty: p.penalty,
-    start: { cells, bugs, turn: 0 },
+    start,
+    wild,
+    grazed,
+    ...(pal && { pal }),
   };
 }
 
@@ -274,7 +292,7 @@ export function replayFarmcare(
 
 /** 아무것도 하지 않았을 때의 피해(점수의 기준) */
 export function idleDamage(plan: FarmcarePlan): number {
-  return boardDamage(plan, settleBoard(plan, plan.start));
+  return boardDamage(plan, settleBoard(plan, plan.wild));
 }
 
 export function careScore(plan: FarmcarePlan, final: FarmcareBoard): number {

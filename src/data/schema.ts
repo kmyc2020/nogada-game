@@ -1816,6 +1816,21 @@ export const petSchema = z.strictObject({
     power: byLevel,
   }),
   /**
+   * 판 재주(M8-08e): 데리고 있으면 그 노가다 판에서 uses번 부린다.
+   * catch 떨어지는 상자 받기 / fetch 놓친 고기 물어 오기 / dig 단단한 칸 단번에 파기 / burrow 안전한 칸 미리 파기 /
+   * graze 잡초 먹기 / pollen 심은 것을 하루 빨리 키우기 / hint 손님의 마지막 값 귀띔 / hold 떠나는 손님 붙잡기
+   */
+  play: z
+    .array(
+      z.strictObject({
+        job: contentId,
+        trick: z.enum(['catch', 'fetch', 'dig', 'burrow', 'graze', 'pollen', 'hint', 'hold']),
+        uses: z.number().int().min(1).max(9),
+        desc: z.string().min(1).max(60),
+      }),
+    )
+    .min(1),
+  /**
    * 마을 도움. pay = 보수 +비율, extra = 판이 끝나고 얻은 것 하나를 더 가져올 확률,
    * harvest = 거두는 양 +비율, news = 날마다 알려 주는 다른 지역 시세 가짓수,
    * boost = 그 일로 얻은 보통 물건과 보수 +비율(밭일이면 거둘 때). facilities가 있으면 공방은 그 작업대만

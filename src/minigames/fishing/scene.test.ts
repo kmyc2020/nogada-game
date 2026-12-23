@@ -6,6 +6,7 @@ import {
   type FishingPlan,
   type FishingResult,
 } from '../../core/jobs/fishing';
+import { addPet } from '../../core/pets';
 import { createInitialState } from '../../core/state';
 import type { InputEvent, InputFrame } from '../engine/types';
 import { castGauge, createFishingScene } from './index';
@@ -110,6 +111,20 @@ describe('낚시 장면', () => {
       expect(checkFishingResult(plan, result)).toEqual({ ok: true });
       for (const c of result.catches) expect(Math.abs(c.distance - target)).toBeLessThan(0.05);
     }
+  });
+
+  it('가마우지는 놓친 고기를 두 번까지 물어 오고, 그 성과도 검증을 통과한다(M8-08e)', () => {
+    const s = createInitialState(data, { seed: 'bot', now: 0 });
+    s.pets.with = [addPet(s, data, 'pet.cormorant').no];
+    const helped = makeFishingPlan(s, data, 'zone.dock', 1, 8);
+    /** 입질은 받지만 감지 않는다: 줄이 느슨해 다 달아난다 */
+    const lazy: Bot = (v, down) => v.phase !== 'reeling' && skilled(0.3)(v, down);
+    const alone = play(plan, lazy);
+    const result = play(helped, lazy);
+    expect(alone.catches).toHaveLength(0);
+    expect(result.catches).toHaveLength(2);
+    expect(result.escaped).toBe(alone.escaped - 2);
+    expect(checkFishingResult(helped, result)).toEqual({ ok: true });
   });
 
   it('같은 계획과 같은 입력이면 같은 성과(결정적)', () => {

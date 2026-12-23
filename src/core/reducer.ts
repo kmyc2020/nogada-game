@@ -12,6 +12,7 @@ import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
+import { palFor, palUses } from './jobs/pal';
 import { canFishDark, nightBoatWaits } from './jobs/fishing';
 import {
   CLUES,
@@ -73,6 +74,7 @@ import {
   ripePlantings,
   sowCost,
   applyCare,
+  pollinate,
   canMix,
   graftBlock,
   pairFor,
@@ -368,7 +370,19 @@ function finishRound(
   if (rewards.reputation) changeReputation(draft, ctx.data, rewards.reputation);
   const cared =
     rewards.care !== undefined
-      ? { score: rewards.care, plots: applyCare(draft, ctx.data, active.day, rewards.care) }
+      ? {
+          score: rewards.care,
+          plots: applyCare(draft, ctx.data, active.day, rewards.care),
+          pollen: pollinate(
+            draft,
+            ctx.data,
+            active.day,
+            // 돌보지 않고 그만뒀으면 벌도 쉰다
+            rewards.care > 0
+              ? palUses({ pal: palFor(ctx.before, ctx.data, active.jobId) }, 'pollen')
+              : 0,
+          ),
+        }
       : null;
   if (money > 0) {
     earn(draft, money);

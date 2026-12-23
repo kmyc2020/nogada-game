@@ -14,6 +14,7 @@ import { statValue } from '../progression';
 import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
+import { palFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 export interface CarryBump {
@@ -78,6 +79,8 @@ export interface CarryPlan {
   pile?: CarryBox[];
   /** 보물 짐(M8-07d): 맨 위에 얹힌다. 하나도 안 떨어뜨리면 이만큼 더 받는다(냥) */
   treasure?: number;
+  /** 떨어지는 상자를 받아 주는 펫(M8-08e) */
+  pal?: Pal;
 }
 
 /** 미니게임 성과: 배달한 상자 수와 상자가 떨어진 판 시간 */
@@ -113,6 +116,7 @@ export function makeCarryPlan(
   const errand = data.errandById[errandId];
   if (!errand) throw new Error(`알 수 없는 일감: ${errandId}`);
   const p = config.params;
+  const pal = palFor(state, data, config.id);
   const stability = Math.max(0.1, statValue(state, data, STAT.carryStability));
   const grip = Math.max(0.1, statValue(state, data, STAT.carryGrip));
   const rng = deriveRng(state.meta.seed, config.id, day, hour, errandId);
@@ -191,6 +195,7 @@ export function makeCarryPlan(
     bumps,
     slopes,
     sway,
+    ...(pal && { pal }),
     ...(pile ? { pile } : {}),
     ...(treasure && { treasure: Math.round(errand.boxes * payPerBox * p.treasure.payMul) }),
   };
@@ -211,6 +216,8 @@ export interface CarryBody {
   boxes: number;
   /** 상자가 떨어진 판 시간 */
   drops: number[];
+  /** 펫이 상자를 받아 준 횟수 */
+  caught: number;
   /** 이 시각까지 추스르는 중(흔들림 없음) */
   recoverUntil: number;
   /** 쌓은 상자들(아래부터). 이삿짐일 때만 */
@@ -218,7 +225,16 @@ export interface CarryBody {
 }
 
 export function initialCarryBody(plan: CarryPlan, load?: readonly number[]): CarryBody {
-  const body = { t: 0, lean: 0, vel: 0, support: 0, boxes: plan.boxes, drops: [], recoverUntil: 0 };
+  const body = {
+    t: 0,
+    lean: 0,
+    vel: 0,
+    support: 0,
+    boxes: plan.boxes,
+    drops: [],
+    caught: 0,
+    recoverUntil: 0,
+  };
   return plan.pile ? { ...body, stack: stackOf(plan, load) } : body;
 }
 
@@ -293,7 +309,7 @@ export function stepCarry(
   const dt = (t - t0) / 1000;
   // 받침 위치에는 한계가 없다: 짐과 받침의 상대 기울기(lean − support)만 판정한다
   const support = body.support + supportDelta;
-  let { lean, vel, boxes, recoverUntil } = body;
+  let { lean, vel, boxes, recoverUntil, caught } = body;
   let drops = body.drops;
 
   if (t <= recoverUntil || boxes === 0) {
@@ -312,14 +328,17 @@ export function stepCarry(
     lean += vel * dt;
     const off = lean - support;
     if (Math.abs(off) > ph.dropLean) {
-      boxes -= 1;
-      drops = [...drops, Math.round(t)];
+      if (caught < palUses(plan, 'catch')) caught += 1;
+      else {
+        boxes -= 1;
+        drops = [...drops, Math.round(t)];
+      }
       lean = support + Math.sign(off) * ph.dropLean * 0.3;
       vel = 0;
       recoverUntil = t + ph.recoverMs;
     }
   }
-  return { ...body, t, lean, vel, support, boxes, drops, recoverUntil };
+  return { ...body, t, lean, vel, support, boxes, drops, caught, recoverUntil };
 }
 
 // ── 성과 검증·보수 ───────────────────────────────────────

@@ -24,6 +24,8 @@ import { drawGlow } from '../../gfx/glow';
 import { fitFont } from '../../gfx/words';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
+import { palActor } from '../engine/pal';
+import { palName, palUses } from '../../core/jobs/pal';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 연출 시간(ms) */
@@ -45,7 +47,8 @@ const CHUM_MS = 900;
 /** 줄 놓아주기 버튼(이름난 어부 2단). 감는 동안 밑밥 버튼 자리에 뜬다 */
 export const SLACK_BUTTON: Rect = CHUM_BUTTON;
 
-type Outcome = 'caught' | 'missed' | 'broke' | 'escaped' | 'tooStrong';
+/** fetched = 놓쳤는데 펫이 물어 옴(M8-08e) */
+type Outcome = 'caught' | 'fetched' | 'missed' | 'broke' | 'escaped' | 'tooStrong';
 
 type Phase =
   | { kind: 'ready' }
@@ -112,6 +115,7 @@ export function createFishingScene(
   const label = (key: string, fish?: FishingCatchOption) =>
     (ctx.labels[key] ?? key)
       .replace('{fish}', fish ? `${fish.emoji} ${fish.name}` : '')
+      .replace('{pal}', palName(plan.pal))
       .replace('{n}', String(result.catches.length))
       .replace('{bait}', String(baitLeft()));
 
@@ -128,6 +132,19 @@ export function createFishingScene(
     phase = fish
       ? { kind: 'outcome', outcome, until: at + OUTCOME_MS, fish }
       : { kind: 'outcome', outcome, until: at + OUTCOME_MS };
+  };
+
+  const pal = palActor(plan.pal);
+  let fetched = 0;
+  /** 다 걸었다가 놓친 고기는 펫이 물어 온다. 에픽부터는 펫보다 크다 */
+  const lose = (outcome: 'broke' | 'escaped', at: number, p: { fish: FishingCatchOption }) => {
+    const big = isFind(p.fish) && plan.find?.grade !== 'rare';
+    if (big || p.fish.power > rod.maxPower || fetched >= palUses(plan, 'fetch'))
+      return end(outcome, at, p.fish);
+    fetched += 1;
+    pal.act(at);
+    result.catches.push({ castIndex, distance, itemId: p.fish.itemId });
+    end('fetched', at, p.fish);
   };
 
   const cast = (at: number, gauge: number) => {
@@ -261,13 +278,13 @@ export function createFishingScene(
     const reel = input.isDown && !p.onButton ? params.tensionRisePerSec : -params.tensionFallPerSec;
     p.tension = Math.max(0, p.tension + (reel + pull) * dt);
     if (p.tension >= rod.tensionMax) {
-      end('broke', now, p.fish);
+      lose('broke', now, p);
       return;
     }
     if (p.tension < plan.safeLow) {
       p.slackMs += dtMs;
       if (p.slackMs >= params.slackEscapeSec * 1000) {
-        end('escaped', now, p.fish);
+        lose('escaped', now, p);
         return;
       }
     } else {
@@ -323,6 +340,7 @@ export function createFishingScene(
       glow: shadowsNow().find((s) => s.itemId === plan.find?.itemId)?.distance ?? null,
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
+      fetched,
       chumReady: chumReady(),
       slackReady: slackReady(),
       omen: plan.omen?.legendId ?? null,
@@ -515,6 +533,12 @@ export function createFishingScene(
     g.lineTo(ROD_TIP.x, ROD_TIP.y);
     g.stroke();
 
+    pal.draw(
+      g,
+      now,
+      { x: 150, y: SHORE_Y + 4, size: 32, to: pal.acting(now) ? bobberPos() : undefined },
+      palUses(plan, 'fetch') - fetched,
+    );
     drawOmen(g, view);
     drawSchool(g);
     drawFog(g, view);

@@ -27,3 +27,11 @@ test('맛보기 대숲: 메뉴에서 열고, 숲에서 나오면 결과가 뜨�
   await page.waitForFunction(() => !!window.__nogadaTest);
   expect((await gameState(page)).player.money).toBe(12_345);
 });
+
+test('맛보기: 펫을 고르면 그 펫이 거드는 판이 열린다(M8-08e)', async ({ page }) => {
+  for (const id of ['pet.pony', 'pet.otter', 'pet.mole', 'pet.goat', 'pet.cat']) {
+    await page.goto('?try=pal');
+    await page.getByTestId(id).click();
+    await expect(page.locator('canvas')).toBeVisible();
+  }
+});

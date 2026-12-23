@@ -300,6 +300,14 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
           </strong>
           <span>{pet.trick.desc}</span>
         </li>
+        {pet.play.map((x) => (
+          <li key={x.job} data-testid="pet-play">
+            <strong>
+              🐾 {ty.play} · {Object.values(data.jobs).find((j) => j.id === x.job)?.name}
+            </strong>
+            <span>{x.desc}</span>
+          </li>
+        ))}
         <li>
           <strong>
             🏡 {ty.helps}{' '}

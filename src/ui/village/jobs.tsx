@@ -251,6 +251,12 @@ function petLines(
       const pet = data.petById[e.petId]!;
       return [`${pet.emoji} ${tp.leveled(pet.name, e.level)}`];
     }),
+    ...(done.care?.pollen
+      ? data.pets.pets
+          .filter((x) => x.play.some((y) => y.trick === 'pollen'))
+          .slice(0, 1)
+          .map((x) => `${x.emoji} ${tp.pollen(x.name, done.care!.pollen)}`)
+      : []),
     ...(done.help ?? []).map((h) => {
       const pet = data.petById[h.petId]!;
       const got = h.items.map((i) => `${data.itemById[i.itemId]!.name} ${i.qty}개`).join(', ');

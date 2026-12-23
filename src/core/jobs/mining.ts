@@ -17,6 +17,7 @@ import { statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
+import { palFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 export interface MiningCell {
@@ -72,6 +73,10 @@ export interface MiningPlan {
   liftSides: number;
   /** 전설의 징조: 돌 틈에서 별빛이 샌다 */
   omen?: LegendOmen;
+  /** 칸을 파 주는 펫(M8-08e) */
+  pal?: Pal;
+  /** revealed 가운데 펫이 미리 파 둔 칸 */
+  burrowed: number[];
 }
 
 /** 곡괭이로는 깨지지 않는 돌인지(전설 원석은 들어내야 한다) */
@@ -238,6 +243,10 @@ export function makeMiningPlan(
   const withClue = candidates.filter((i) => oreAround(size, cells, i) > 0);
   const pool = [...withClue, ...candidates.filter((i) => !withClue.includes(i))];
   for (let k = 0; k < startRevealed && k < pool.length; k++) revealed.push(pool[k]!);
+  const pal = palFor(state, data, config.id);
+  // 두더지는 등불이 비춘 칸에 이어서 안전한 칸을 더 파 둔다
+  const burrowed = pool.slice(revealed.length, revealed.length + palUses({ pal }, 'burrow'));
+  revealed.push(...burrowed);
   revealed.sort((a, b) => a - b);
 
   return {
@@ -269,6 +278,8 @@ export function makeMiningPlan(
     ...(hasTrick(state, data, config.id, 3) && { lift: true }),
     liftSides: p.liftSides,
     ...(omen && { omen }),
+    ...(pal && { pal }),
+    burrowed,
   };
 }
 
@@ -400,6 +411,8 @@ export interface MiningReplay {
   felt: number[];
   /** 들어내기를 해 본 칸과 됐는지 */
   lifts: { cell: number; ok: boolean }[];
+  /** 펫이 곡괭이질 없이 파 준 단단한 칸 */
+  helped: number[];
 }
 
 export type MiningReplayResult =
@@ -435,6 +448,7 @@ export function replayMining(
     heard: [],
     felt: [],
     lifts: [],
+    helped: [],
   };
   for (const i of plan.revealed) r.dug[i] = true;
   /** 칸을 다 팠을 때 나온 것. 여러 칸짜리 원석은 마지막 칸에서 통째로 나온다 */
@@ -549,6 +563,15 @@ export function replayMining(
     if (isFlooded(plan, raw, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');
     if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
     const cell = plan.cells[raw]!;
+    // 오소리: 단단한 칸을 처음 치면 곡괭이질 없이 단번에 파 준다(단단한 칸은 금 가지 않는다)
+    const easy = cell.hard && !isUnbreakable(plan, raw) && r.helped.length < palUses(plan, 'dig');
+    if (easy) {
+      r.helped.push(raw);
+      r.dug[raw] = true;
+      collect(raw);
+      checkOver();
+      continue;
+    }
     r.strokesUsed += 1;
     r.strokesLeft -= 1;
     r.hitsOn[raw]! += 1;

@@ -426,6 +426,7 @@ export const villageText = {
     closer: (name: string) => `${name}, 조금 친해졌어요. 또 먹이를 주러 가요.`,
     reaped: (emoji: string, name: string) => `${emoji} ${name} 덕분에 조금 더 거뒀어요.`,
     brought: (name: string, items: string) => `${name}: ${items} 더 가져왔어요!`,
+    pollen: (name: string, n: number) => `${name} 덕에 ${n}칸이 하루 빨리 자라요`,
     paid: (name: string, money: string) => `${name}: 거들어서 ${money} 더 받았어요!`,
   },
   yard: {
@@ -451,6 +452,7 @@ export const villageText = {
       news: (v: number) => `하루 ${v}가지`,
       boost: (v: number) => `+${v}%`,
     },
+    play: '함께 일하면',
     noHelp: '지금은 안 도와요. 데리고 다니거나 동료 집을 지어 주세요.',
     foodValue: (v: number) => `경험치 +${v}`,
     noFood: '좋아하는 먹이가 창고에 없어요.',

@@ -280,6 +280,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         strain: nonNeg,
         moss: z.optional(z.literal(true)),
         mate: z.optional(z.string()),
+        pollen: z.optional(z.literal(true)),
       }),
     ),
     nextId: pos,

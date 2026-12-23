@@ -5,6 +5,7 @@
  * - 낚시: 던질 거리(프로필) → 계획의 어종이 정해짐 → 낚싯대가 감당하는 고기면 숙련·힘에 따른 확률로 끌어올림.
  * - 광맥: 판을 미리 보지 않는 봇이 실제 바위판을 숫자·금 무늬로 추론하며 판다(가끔 아무 데나 파는 실수).
  */
+import { palUses } from '../src/core/jobs/pal';
 import type { GameData } from '../src/data';
 import {
   biteFor,
@@ -90,6 +91,8 @@ export function fishingResultFor(
   const catches: FishingCatch[] = [];
   let broke = 0;
   let escaped = 0;
+  /** 펫이 물어 온 고기(M8-08e) */
+  let fetched = 0;
   /** 귀한 고기를 이미 낚았는지(M8-07a) */
   let taken = false;
   plan.casts.forEach((cast, castIndex) => {
@@ -101,7 +104,13 @@ export function fishingResultFor(
       broke += 1;
       return;
     }
-    if (rng.chance(landChance(data, plan, option, profile))) {
+    const big = option.itemId === plan.find?.itemId && plan.find.grade !== 'rare';
+    const landed = rng.chance(landChance(data, plan, option, profile));
+    if (!landed && !big && fetched < palUses(plan, 'fetch')) {
+      fetched += 1;
+      catches.push({ castIndex, distance, itemId: option.itemId });
+      if (option.itemId === plan.find?.itemId) taken = true;
+    } else if (landed) {
       catches.push({ castIndex, distance, itemId: option.itemId });
       if (option.itemId === plan.find?.itemId) taken = true;
     } else escaped += 1;

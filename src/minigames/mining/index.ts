@@ -34,6 +34,8 @@ import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/
 import { drawGlow, spark } from '../../gfx/glow';
 import { fitFont } from '../../gfx/words';
 import { defineMinigame } from '../engine/host';
+import { palActor } from '../engine/pal';
+import { palName, palUses } from '../../core/jobs/pal';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -94,6 +96,7 @@ export function miningLayout(
 }
 
 type Note =
+  | 'palDig'
   | 'found'
   | 'gem'
   | 'gemPart'
@@ -137,6 +140,8 @@ export function createMiningScene(
   let replay: MiningReplay = replayOf();
   const marks = new Set<number>();
   let mode: Mode = 'dig';
+  /** 칸을 파 주는 펫(M8-08e) */
+  const pal = palActor(plan.pal);
   /** 화약 모드에서 처음 고른 칸(같은 칸을 한 번 더 누르면 터진다) */
   let blastPick: number | null = null;
   /** 결 따라 캐기: 한 번 누른 광석 칸(한 번 더 누르면 캔다), 이미 따라가 본 칸 */
@@ -166,6 +171,7 @@ export function createMiningScene(
   const oreOf = (itemId: string) => plan.ores.find((o) => o.itemId === itemId);
   const label = (key: string) =>
     (ctx.labels[key] ?? key)
+      .replace('{pal}', palName(plan.pal))
       .replace('{n}', String(replay.kept.length))
       .replace('{left}', String(replay.strokesLeft))
       .replace('{blasts}', String(replay.blastsLeft))
@@ -219,8 +225,12 @@ export function createMiningScene(
     hits.push(i);
     const before = replay.collected.length;
     const savesBefore = replay.helmetSaves.length;
+    const helpedBefore = replay.helped.length;
     replay = replayOf();
-    if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
+    if (replay.helped.length > helpedBefore) {
+      pal.act(at);
+      say('palDig', at);
+    } else if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
     else if (replay.collected.length > before) {
       const ore = replay.collected[replay.collected.length - 1];
       say(ore === plan.find?.itemId ? 'gem' : 'found', at, ore);
@@ -483,6 +493,10 @@ export function createMiningScene(
             g.font = `bold ${Math.round(cell * 0.5)}px system-ui, sans-serif`;
             g.fillText(String(n), x + cell / 2, y + cell / 2 + 1);
           }
+        }
+        if (plan.burrowed.includes(i) || replay.helped.includes(i)) {
+          g.font = `${Math.round(cell * 0.26)}px system-ui, sans-serif`;
+          g.fillText('🐾', x + cell * 0.8, y + cell * 0.2);
         }
         if (crackNearby(size, plan.cells, i)) drawCrackLines(g, x, y, cell, '#7a5a3a');
         continue;
@@ -800,6 +814,26 @@ export function createMiningScene(
       g.textAlign = 'start';
     }
 
+    const at = replay.helped.at(-1);
+    const { x0, y0, cell, gap } = layout;
+    pal.draw(
+      g,
+      now,
+      {
+        x: w / 2,
+        y: 38,
+        size: 28,
+        to:
+          at !== undefined && pal.acting(now)
+            ? {
+                x: x0 + (at % size) * (cell + gap) + cell / 2,
+                y: y0 + Math.floor(at / size) * (cell + gap) + cell / 2,
+              }
+            : undefined,
+      },
+      palUses(plan, 'dig') - replay.helped.length,
+    );
+
     const message = messageFor();
     if (message) {
       const width = fitFont(g, message, w - 40, 17) + 28;
@@ -827,6 +861,7 @@ export function createMiningScene(
         plan.find.grade !== 'legend' ? 'glint' : replay.felt.length > 0 ? 'legendFelt' : 'legend',
       );
     if (plan.omen && hits.length === 0) return plan.omen.text;
+    if (plan.burrowed.length > 0 && hits.length === 0) return label('palBurrow');
     return label(plan.floodEvery ? 'leak' : 'ready');
   }
 }

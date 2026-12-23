@@ -26,6 +26,8 @@ import { drawFigure, HERO } from '../../gfx/figure';
 import { inRect, type Rect } from '../engine/grid';
 import { loadLayout } from './layout';
 import { defineMinigame } from '../engine/host';
+import { palActor } from '../engine/pal';
+import { palName, palUses } from '../../core/jobs/pal';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -83,6 +85,9 @@ export function createCarryScene(
   let supportAvg = 0;
   let dropNoteUntil = -1;
   const falling: FallingBox[] = [];
+  /** 떨어지는 상자를 받아 주는 펫(M8-08e) */
+  const pal = palActor(plan.pal);
+  let caughtFrom = { x: 0, y: 0 };
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
     let s = ctx.labels[key] ?? key;
@@ -164,12 +169,13 @@ export function createCarryScene(
       const push = input.moveDx * ph.pointerSensitivity + (input.axis * ph.keySpeed * dtMs) / 1000;
       const delta = -push;
       const before = body.boxes;
+      const { caught } = body;
+      const top = stackTop();
       const prevOff = off();
       body = stepCarry(plan, body, dtMs, delta);
       supportAvg += (body.support - supportAvg) * Math.min(1, (dtMs / 1000) * 1.5);
       if (body.boxes < before) {
         dropNoteUntil = at + DROP_NOTE_MS;
-        const top = stackTop();
         falling.push({
           at,
           dir: Math.sign(prevOff) || 1,
@@ -177,6 +183,10 @@ export function createCarryScene(
           y: top.y,
           kind: stack()[body.boxes]?.kind ?? 'plain',
         });
+      }
+      if (body.caught > caught) {
+        pal.act(at);
+        caughtFrom = top;
       }
       if (body.t >= plan.walkMs) {
         phase = 'over';
@@ -220,6 +230,17 @@ export function createCarryScene(
     if (phase !== 'loading') drawRoadAhead(g, w);
     drawPorter(g);
     drawFalling(g);
+    pal.draw(
+      g,
+      now,
+      {
+        x: porterX() - 78,
+        y: GROUND_Y - 14,
+        size: 34,
+        to: pal.acting(now) ? caughtFrom : undefined,
+      },
+      palUses(plan, 'catch') - body.caught,
+    );
     if (phase === 'loading') drawPile(g);
     else drawGauge(g, w);
     drawHud(g, w);
@@ -506,6 +527,8 @@ export function createCarryScene(
         return { text: label('arrivedAll', { n: body.boxes, bonus: bonus() }), warn: false };
       return { text: label('arrived', { n: body.boxes }), warn: false };
     }
+    if (pal.acting(now, DROP_NOTE_MS))
+      return { text: label('palCatch', { pal: palName(plan.pal) }), warn: false };
     if (now < dropNoteUntil) return { text: label('dropped'), warn: true };
     const t = body.t;
     const bump = plan.bumps.find((b) => b.atMs > t && b.atMs - t <= ph.warnMs);
@@ -542,6 +565,7 @@ export function createCarryScene(
       off: off(),
       boxes: body.boxes,
       drops: [...body.drops],
+      caught: body.caught,
       load: [...load],
       pay: payNow(),
       message: message().text,

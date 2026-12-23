@@ -25,6 +25,8 @@ import {
 import { drawFigure, shadow } from '../../gfx/figure';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
+import { palActor } from '../engine/pal';
+import { palName, palUses } from '../../core/jobs/pal';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 장면이 받는 것: 코어 판 계획 + 플레이어가 고른 진열 + 물건 이름·그림 */
@@ -78,6 +80,10 @@ export function createHaggleScene(
   let reaction: HaggleReaction | null = null;
   /** 지금 손님이 마지막 값을 말했는지 */
   let asked = false;
+  /** 떠나려던 손님을 펫이 붙잡았다(M8-08e) */
+  let stayed = false;
+  const pal = palActor(plan.pal);
+  let clock = 0;
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
     let s = ctx.labels[key] ?? key;
@@ -129,6 +135,7 @@ export function createHaggleScene(
     price = 0;
     reaction = null;
     asked = false;
+    stayed = false;
     if (shown >= session.visits.length) {
       phase = 'done';
       finish();
@@ -145,8 +152,11 @@ export function createHaggleScene(
 
   function act(move: HaggleMove) {
     if (!session || phase !== 'bargain') return;
+    const { held } = session;
     const step = applyHaggleMove(session, move);
     if (!step.ok) return;
+    stayed = session.held > held;
+    if (stayed) pal.act(clock);
     moves.push(move);
     reaction = step.reaction;
     if (step.visit.status !== 'bargain') phase = 'outcome';
@@ -162,6 +172,7 @@ export function createHaggleScene(
     if (!session || session.asksLeft <= 0) return;
     act({ kind: 'ask' });
     asked = true;
+    if (palUses(plan, 'hint') > 0) pal.act(clock);
   };
 
   function setPriceFromX(x: number) {
@@ -183,7 +194,8 @@ export function createHaggleScene(
 
   settlePhase();
 
-  function update(_dtMs: number, input: InputFrame) {
+  function update(_dtMs: number, input: InputFrame, at: number) {
+    clock = at;
     if (phase === 'done') {
       finish();
       return;
@@ -327,6 +339,12 @@ export function createHaggleScene(
     }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
+    pal.draw(
+      g,
+      clock,
+      { x: 24, y: top + 112, size: 26 },
+      palUses(plan, 'hold') > 0 ? palUses(plan, 'hold') - (session?.held ?? 0) : 0,
+    );
     bubble(g, w, top, speech(v));
   }
 
@@ -336,6 +354,8 @@ export function createHaggleScene(
     if (v.status === 'sold') return label('deal', { price: v.price });
     if (v.status === 'left') return label('walkout');
     if (v.status === 'passed') return label('passed');
+    if (stayed && v.counter !== null)
+      return label('palHold', { pal: palName(plan.pal), counter: v.counter });
     if (asked && v.counter !== null) return label('lastPrice', { counter: v.counter });
     if (reaction && v.counter !== null) return label(reaction, { counter: v.counter });
     return c.greeting;
