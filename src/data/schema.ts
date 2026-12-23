@@ -1875,6 +1875,14 @@ const petGrade = z.strictObject({
   drop: z
     .strictObject({ unlock: conditionSchema, chance: ratio, miss: ratio, odd: ratio })
     .optional(),
+  /** 같은 등급의 정수로 상한 올리기(M8-08f). help = 끝까지 올린 펫의 도움이 커지는 몫(배열이 처음 상한에서 끝날 때) */
+  raise: z.strictObject({
+    step: z.number().int().positive(),
+    cost: z.array(z.number().int().positive()).min(1),
+    help: z.number().min(1).max(2).optional(),
+  }),
+  /** 펫 장수에게 파는 값 */
+  price: z.number().int().positive(),
 });
 export const petsSchema = z.strictObject({
   note,
@@ -1882,6 +1890,10 @@ export const petsSchema = z.strictObject({
   xp: z.strictObject({ food: positive, rest: ratio }),
   /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
   grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade }),
+  /** 같은 정수 몇 개가 윗등급 하나가 되는지 */
+  fuse: z.number().int().min(2).max(9),
+  /** 이미 사귄 동물을 숲에서 또 만나는 날의 확률 */
+  again: ratio,
   /** 데리고 다닐 수 있는 수. 맨 앞의 하나가 싸움에 나선다 */
   company: z.number().int().min(1).max(4),
   attrs: z.array(z.strictObject({ id: petAttr, name, emoji, color })).length(4),

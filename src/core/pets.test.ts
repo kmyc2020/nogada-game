@@ -20,7 +20,7 @@ import {
   petLevel,
   petNewsItems,
   petsOf,
-  petToMeet,
+  petsToMeet,
   petChance,
   petsGain,
   growPet,
@@ -108,7 +108,7 @@ describe('만남', () => {
       }
       expect(hasPet(s, p.id)).toBe(true);
       expect(s.pets.with).toEqual([noOf(s, p)]);
-      expect(petToMeet(s, data, p.meet!.site, p.meet!.fork)).toBeNull();
+      expect(petsToMeet(s, data, p.meet!.site, [p.meet!.fork])).toEqual([]);
     },
   );
 

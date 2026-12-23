@@ -28,6 +28,16 @@ export type Action =
   | { type: 'pet/take'; pet: number | null }
   /** 하나만 마당으로 보낸다 */
   | { type: 'pet/leave'; pet: number }
+  | { type: 'pet/lock'; pet: number; on: boolean }
+  /**
+   * 펫 보내기(M8-08f): 정수로 남기거나(essence) 펫 장수에게 판다(sell).
+   * heir = 보내는 펫들이 쌓은 경험치를 물려받을 펫
+   */
+  | { type: 'pet/send'; pets: number[]; to: 'essence' | 'sell'; heir: number | null }
+  /** 같은 정수 셋을 윗등급 하나로 */
+  | { type: 'pet/fuse'; grade: string }
+  /** 정수로 레벨 상한을 올린다 */
+  | { type: 'pet/raise'; pet: number }
   | { type: 'pet/build' }
   /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
   | { type: 'supply/buy'; itemId: string; qty: number }

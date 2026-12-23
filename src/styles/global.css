@@ -2250,9 +2250,34 @@ a {
   flex-wrap: wrap;
 }
 
+/* 펫 보내기: 남는 것과 물려받을 펫 */
+.pet-send {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 2px dashed #d3bd8f;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.pet-send__heir {
+  display: grid;
+  gap: 4px;
+}
+
+.pet-send__heir select {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid #d3bd8f;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: var(--color-text);
+  font: inherit;
+}
+
 /* 맨 앞은 주황, 함께 가는 둘째는 주황 테두리 */
 .pet-pick .button[aria-pressed='true']:not(.button--primary) {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--color-accent);
   outline-offset: -3px;
 }
 

@@ -12,6 +12,7 @@ import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
+import { fuse, fuseBlock, raise, raiseBlock, sendAllBlock, sendOff } from './essence';
 import { palsFor, palUses } from './jobs/pal';
 import { canFishDark, nightBoatWaits } from './jobs/fishing';
 import {
@@ -167,6 +168,7 @@ import {
   growPet,
   harvestHelp,
   leadWith,
+  petCap,
   petOf,
   nextYard,
   roundHelp,
@@ -771,6 +773,44 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     draft.pets.with = draft.pets.with.filter((no) => no !== pet);
     ctx.emit({ type: 'pet/taken', petId: null });
+  },
+  'pet/lock': (draft, { pet, on }, ctx) => {
+    const own = draft.pets.owned.find((p) => p.no === pet);
+    if (!own) return ctx.reject('unknown-pet');
+    own.locked = on;
+  },
+  'pet/send': (draft, { pets, to, heir }, ctx) => {
+    const { data, before } = ctx;
+    const block = sendAllBlock(before, pets, heir);
+    if (block) return ctx.reject(block);
+    const kinds = pets.map((no) => petOf(before, data, no)!.def.id);
+    const { money, essence, exp, level } = sendOff(draft, data, pets, to, heir);
+    if (money > 0) {
+      earn(draft, money);
+      draft.stats['income.pets'] = (draft.stats['income.pets'] ?? 0) + money;
+    }
+    ctx.emit({
+      type: 'pet/sent',
+      kinds,
+      money,
+      essence,
+      heir: heir === null ? null : petOf(before, data, heir)!.def.id,
+      exp: heir === null ? 0 : exp,
+      level,
+    });
+  },
+  'pet/fuse': (draft, { grade }, ctx) => {
+    const block = fuseBlock(ctx.before, ctx.data, grade);
+    if (block) return ctx.reject(block);
+    ctx.emit({ type: 'pet/fused', grade: fuse(draft, ctx.data, grade) });
+  },
+  'pet/raise': (draft, { pet }, ctx) => {
+    const { data, before } = ctx;
+    const block = raiseBlock(before, data, pet);
+    if (block) return ctx.reject(block);
+    raise(draft, data, pet);
+    const now = petOf(draft, data, pet)!;
+    ctx.emit({ type: 'pet/raised', petId: now.def.id, cap: petCap(data, now) });
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;

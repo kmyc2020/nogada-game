@@ -10,7 +10,7 @@ import type { RejectReason } from './events';
 import { bossTired, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
 import { lostItemAt } from './neighbors';
-import { petToMeet } from './pets';
+import { petsToMeet } from './pets';
 import { statValue } from './progression';
 import { rollFind } from './rarity';
 import { deriveRng, type Rng } from './rng';
@@ -338,11 +338,7 @@ export function doorBoss(state: GameState, data: GameData, field: FieldDef, door
 /** 이 필드에서 오늘 만날 수 있는 동물(먹이를 준 날은 없다) */
 export function petHere(state: GameState, data: GameData, field: FieldDef) {
   if (fieldToday(state, field.id)?.fed) return null;
-  for (const fork of field.meets.forks) {
-    const pet = petToMeet(state, data, field.site, fork);
-    if (pet) return pet;
-  }
-  return null;
+  return petsToMeet(state, data, field.site, field.meets.forks)[0] ?? null;
 }
 
 // ── 싸움의 결과 ────────────────────────────────────────────

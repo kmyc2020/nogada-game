@@ -17,6 +17,7 @@ import {
   petWay,
   treatWay,
 } from '../../core/pets';
+import { essenceOf, raiseBlock, raiseCost } from '../../core/essence';
 import { xpForLevel } from '../../core/growth';
 import { isSpoiled } from '../../core/market';
 import type { GameState } from '../../core/state';
@@ -43,6 +44,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { Essences, essenceText, PetBag, SendOff } from './petBag';
 import { meetSpot } from './trail';
 
 const ty = text.village.yard;
@@ -58,27 +60,19 @@ export function YardWindow({ state, data }: WindowProps) {
   const stranger = strangers.find((d) => d.id === picked);
   return (
     <div class="stack" data-testid="yard">
-      <Tiles label={ty.yard}>
-        {mine.map(({ own, def }) => (
-          <Tile
-            key={own.no}
-            emoji={def.emoji}
-            grade={def.rarity && gradeLook(data, def.rarity)}
-            name={def.name}
-            sub={`${attrLook(data, own.attr).emoji} ${ty.level(petLevel(data, { own, def }))}`}
-            tone="up"
-            badge={
-              state.pets.with[0] === own.no
-                ? ty.first
-                : state.pets.with.includes(own.no)
-                  ? ty.with
-                  : undefined
-            }
-            selected={own.no === picked}
-            onPick={() => setPicked(own.no)}
-            testId={`pet-${def.id}`}
-          />
-        ))}
+      <PetBag state={state} data={data} picked={picked} onPick={setPicked} />
+      {pet && (
+        <Friend
+          key={pet.own.no}
+          pet={pet}
+          state={state}
+          data={data}
+          onSent={() => setPicked(state.pets.with[0] ?? data.pets.pets[0]!.id)}
+        />
+      )}
+      <Essences state={state} data={data} />
+      {strangers.length > 0 && <h4 class="section-title">❔ {ty.strangers}</h4>}
+      <Tiles label={ty.strangers}>
         {strangers.map((d) => (
           <Tile
             key={d.id}
@@ -93,7 +87,6 @@ export function YardWindow({ state, data }: WindowProps) {
           />
         ))}
       </Tiles>
-      {pet && <Friend key={pet.own.no} pet={pet} state={state} data={data} />}
       {stranger && <Stranger pet={stranger} state={state} data={data} />}
       <Build state={state} data={data} />
       <Help>
@@ -150,7 +143,8 @@ function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameD
   );
 }
 
-function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: GameData }) {
+function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void }) {
+  const { pet: mine, state, data } = p;
   const { own, def: pet } = mine;
   const { game } = useGameContext();
   const { say, rejected } = useSay();
@@ -201,6 +195,17 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
     );
     setAmount(1);
   };
+  const cost = raiseCost(data, mine);
+  const raise = () => {
+    if (rejected(game.dispatch({ type: 'pet/raise', pet: own.no }))) return;
+    hop();
+    say({ message: ty.raised(pet.name, cap + cost!.step), celebrate: true });
+  };
+  const [parting, setParting] = useState(false);
+  const lock = () => {
+    setParting(false);
+    game.dispatch({ type: 'pet/lock', pet: own.no, on: !own.locked });
+  };
   const lead = state.pets.with[0] === own.no;
   const take = () => {
     if (rejected(game.dispatch({ type: 'pet/take', pet: own.no }))) return;
@@ -238,7 +243,7 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
       </div>
       {left <= 0 ? (
         <p class="center accent" data-testid="pet-grown">
-          🌟 {ty.grown}
+          🌟 {cost ? ty.capped : ty.grown}
         </p>
       ) : food ? (
         <>
@@ -324,6 +329,42 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
           </button>
         )}
       </div>
+      <div class="button-row">
+        {cost && essenceOf(state, cost.grade) > 0 && (
+          <button
+            type="button"
+            class="button"
+            disabled={raiseBlock(state, data, own.no) !== null}
+            onClick={raise}
+            data-testid="pet-raise"
+          >
+            {essenceText(cost.grade, cost.need)} · {ty.raise(cap + cost.step)}
+          </button>
+        )}
+        <button
+          type="button"
+          class="button"
+          aria-pressed={own.locked}
+          onClick={lock}
+          data-testid="pet-lock"
+        >
+          {own.locked ? `🔒 ${ty.locked}` : `🔓 ${ty.unlocked}`}
+        </button>
+        {!own.locked && !together && (
+          <button
+            type="button"
+            class="button"
+            aria-expanded={parting}
+            onClick={() => setParting(!parting)}
+            data-testid="pet-part"
+          >
+            👋 {ty.part}
+          </button>
+        )}
+      </div>
+      {parting && !own.locked && !together && (
+        <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
+      )}
       <ul class="pet-skills">
         <li>
           <strong>

@@ -227,6 +227,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     misses: z.record(z.string(), nonNeg),
     with: z.array(pos),
     yard: nonNeg,
+    essence: z.record(z.string(), nonNeg),
   }),
   bank: z.strictObject({
     deposit: nonNeg,

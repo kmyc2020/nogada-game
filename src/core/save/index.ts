@@ -182,6 +182,8 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     if (no >= state.pets.nextNo || owned.filter((p) => p.no === no).length > 1)
       problems.push(`펫 번호 ${no}`);
   }
+  for (const grade of Object.keys(state.pets.essence))
+    if (!(grade in data.pets.grades)) problems.push(`정수 ${grade}`);
   for (const no of state.pets.with)
     if (!owned.some((p) => p.no === no)) problems.push(`따라오는 펫 ${no}`);
   const active = state.jobs.active;

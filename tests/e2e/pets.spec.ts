@@ -22,6 +22,7 @@ const withPuppy = (exp: number) => ({
   misses: {},
   with: [1],
   yard: 0,
+  essence: {},
 });
 
 test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는다', async ({ page }) => {
@@ -99,4 +100,29 @@ test('둘을 데리고 다니고, 맨 앞을 바꾸고, 하나만 쉬게 한다(
   await page.getByTestId('pet-pet.crow').click();
   await page.getByTestId('pet-leave').click();
   expect((await gameState(page)).pets.with).toEqual([1]);
+});
+
+test('펫 가방: 초성으로 찾고, 여럿을 정수로 바꾸고, 합쳐서 상한을 올린다(M8-08f)', async ({
+  page,
+}) => {
+  await page.goto('/?try=bag');
+  await expect(page.getByTestId('pet-bag')).toBeVisible();
+  const bag = page.getByTestId('pet-bag');
+  await expect(bag.locator('.tile')).toHaveCount(28);
+  await page.getByTestId('bag-search').fill('ㄷㄷㅈ');
+  await expect(bag.locator('.tile')).toHaveCount(3);
+  // 하나는 잠겨 있어 둘만 고를 수 있다
+  await page.getByTestId('bag-choose').click();
+  await page.getByTestId('bag-plain').click();
+  await expect(page.getByTestId('pet-send')).toContainText('2마리');
+  await page.getByTestId('send-essence').click();
+  await expect(page.getByTestId('say')).toContainText('숲으로');
+  await expect(page.getByTestId('essence-rare')).toContainText('4');
+  await page.getByTestId('fuse-rare').click();
+  await expect(page.getByTestId('essence-epic')).toContainText('2');
+  // 남은 두더지는 레어 정수 하나로 상한이 오른다
+  await bag.getByTestId('pet-pet.mole').click();
+  await expect(page.getByTestId('pet-level')).toHaveText('Lv.20 / 20');
+  await page.getByTestId('pet-raise').click();
+  await expect(page.getByTestId('pet-level')).toHaveText('Lv.20 / 24');
 });

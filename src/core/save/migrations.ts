@@ -420,6 +420,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v29 (M8-08f): 펫을 보내고 남는 정수
+  28: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 29 },
+    pets: { ...(s.pets as object), essence: {} },
+  }),
 };
 
 export class MigrationError extends Error {

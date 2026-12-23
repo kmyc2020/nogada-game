@@ -23,7 +23,9 @@ Promise.all([
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
-      : null,
+      : trying === 'bag'
+        ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
+        : null,
 ]).then(
   ([{ getGameData }, Try]) => {
     const data = getGameData();

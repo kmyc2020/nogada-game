@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
-import { petsOf, petFoods, petLevel, giftsOf, petToMeet } from '../../core/pets';
+import { petsOf, petFoods, petLevel, giftsOf, hasPet, petsToMeet } from '../../core/pets';
 import { statValue } from '../../core/progression';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -228,9 +228,9 @@ export function Friends({
 }) {
   const { game } = useGameContext();
   const mine = petsOf(state, data);
-  const meets = (data.fieldsBySite[site.id] ?? [])
-    .flatMap((f) => f.meets.forks)
-    .flatMap((fork) => petToMeet(state, data, site.id, fork) ?? []);
+  const meets = (data.fieldsBySite[site.id] ?? []).flatMap((f) =>
+    petsToMeet(state, data, site.id, f.meets.forks),
+  );
   // 누르면 맨 앞에 서고, 맨 앞을 다시 누르면 마당에서 쉰다
   const lead = state.pets.with[0] ?? null;
   const goes = (no: number | null) => (no === null ? lead === null : state.pets.with.includes(no));
@@ -271,7 +271,7 @@ export function Friends({
             return (
               <li key={p.id} data-ready={ready}>
                 <span class="pet-pick__emoji" aria-hidden="true">
-                  {giftsOf(state, p.id) > 0 ? p.emoji : '❔'}
+                  {giftsOf(state, p.id) > 0 || hasPet(state, p.id) ? p.emoji : '❔'}
                 </span>
                 <span>
                   <strong>{meetSpot(data, p)}</strong>

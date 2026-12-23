@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -7,7 +7,13 @@
   "grades": {
     "common": {
       "cap": 10,
-      "steps": [1, 3, 5, 7, 10]
+      "steps": [1, 3, 5, 7, 10],
+      "raise": {
+        "step": 2,
+        "cost": [1, 1, 2, 2, 3],
+        "help": 1.25
+      },
+      "price": 150
     },
     "rare": {
       "cap": 20,
@@ -19,7 +25,12 @@
         "chance": 0.15,
         "miss": 0.1,
         "odd": 0.08
-      }
+      },
+      "raise": {
+        "step": 4,
+        "cost": [1, 1, 2, 2, 3]
+      },
+      "price": 700
     },
     "epic": {
       "cap": 30,
@@ -31,9 +42,16 @@
         "chance": 0.2,
         "miss": 0.1,
         "odd": 0
-      }
+      },
+      "raise": {
+        "step": 10,
+        "cost": [1, 1, 2, 2, 3]
+      },
+      "price": 3000
     }
   },
+  "fuse": 3,
+  "again": 0.15,
   "company": 2,
   "attrs": [
     {

@@ -72,6 +72,10 @@ export type RejectReason =
   | 'max-plus'
   | 'unknown-pet'
   | 'pet-grown'
+  | 'pet-locked'
+  | 'pet-with'
+  | 'no-essence'
+  | 'cap-max'
   | 'pet-dislikes'
   | 'yard-max'
   | 'unknown-work'
@@ -124,6 +128,18 @@ export type GameEvent =
   | { type: 'pet/leveled'; petId: string; level: number }
   /** 이긴 자리에서 펫이 따라나섰다(M8-08e). follows = 데리고 다닌다(아니면 마당으로) */
   | { type: 'pet/joined'; petId: string; no: number; attr: PetAttr; follows: boolean }
+  /** money = 판 값, essence = 남긴 정수(등급마다), exp = 물려준 경험치 */
+  | {
+      type: 'pet/sent';
+      kinds: string[];
+      money: number;
+      essence: Record<string, number>;
+      heir: string | null;
+      exp: number;
+      level: number | null;
+    }
+  | { type: 'pet/fused'; grade: string }
+  | { type: 'pet/raised'; petId: string; cap: number }
   | { type: 'pet/yard-built'; yard: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }
   | {

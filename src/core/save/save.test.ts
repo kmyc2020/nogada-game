@@ -307,7 +307,15 @@ describe('마이그레이션', () => {
   it('v10 저장은 동료 없이 이어진다', () => {
     const { raw, state } = fixtureOf(10);
     expect((raw.state as { pets?: unknown }).pets).toBeUndefined();
-    expect(state.pets).toEqual({ owned: [], nextNo: 1, gifts: {}, misses: {}, with: [], yard: 0 });
+    expect(state.pets).toEqual({
+      owned: [],
+      nextNo: 1,
+      gifts: {},
+      misses: {},
+      with: [],
+      yard: 0,
+      essence: {},
+    });
   });
 
   it('v11 저장은 설비·마을 사업 없이 이어진다', () => {
@@ -324,6 +332,11 @@ describe('마이그레이션', () => {
     const up = migrateState(v12.state, 12) as GameState;
     expect(up.explore['trail.backhill']).toEqual({ trips: 4, best: 4, dry: 1, wins: 0, tired: 0 });
     expect(up.meta.saveVersion).toBe(SAVE_VERSION);
+  });
+
+  it('v28 저장의 펫은 정수 없이 그대로 이어진다(M8-08f)', () => {
+    const { raw, state } = fixtureOf(28);
+    expect(state.pets).toEqual({ ...(raw.state as unknown as GameState).pets, essence: {} });
   });
 
   it('v27 저장의 친해진 동물은 한 마리씩 되고, 자란 만큼·방향·데리고 다니던 것이 남는다(M8-08e)', () => {

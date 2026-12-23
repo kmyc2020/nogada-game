@@ -1,5 +1,5 @@
 /** 장소 창에서 쓰는 부품: 그림 칸·수량 고르기·탭·도움말. 글 목록 대신 그림을 누르게 한다 */
-import { hasPet, petChance, type PetAttr } from '../../core/pets';
+import { knewPet, petChance, type PetAttr } from '../../core/pets';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
@@ -483,6 +483,6 @@ export function petOddsText(state: GameState, data: GameData, foeId: string): st
   const found = petChance(state, data, foeId);
   if (!found || found.chance <= 0) return null;
   const { def, chance } = found;
-  const name = hasPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${text.field.strange}`;
+  const name = knewPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${text.field.strange}`;
   return text.field.petOdds(name, Math.round(chance * 100));
 }

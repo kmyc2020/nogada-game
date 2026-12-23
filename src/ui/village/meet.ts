@@ -1,4 +1,4 @@
-import { giftsOf, strangerPet } from '../../core/pets';
+import { giftsOf, hasPet, strangerPet } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { MeetInfo } from '../../minigames/field';
@@ -15,7 +15,8 @@ export function meetInfo(
   return {
     duel: strangerPet(data, pet),
     name: pet.name,
-    bond: giftsOf(state, petId),
+    // 이미 사귄 종류를 또 만나면 먹이 한 번에 따라나선다(M8-08f)
+    bond: hasPet(state, petId) ? pet.meet!.gifts - 1 : giftsOf(state, petId),
     need: pet.meet!.gifts,
     likes: likeEmojis(data, pet),
     treat,

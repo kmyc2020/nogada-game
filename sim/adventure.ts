@@ -30,6 +30,7 @@ import {
   petOf,
   type Pet,
 } from '../src/core/pets';
+import { raiseBlock } from '../src/core/essence';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
@@ -307,9 +308,20 @@ export function createAdventurer(host: AdventureHost) {
     const pair = mine.slice(0, data.pets.company).map((p) => p.own.no);
     if (get().pets.with.join() !== pair.join())
       for (const pet of [...pair].reverse()) act({ type: 'pet/take', pet });
+    // 같은 종류로 남는 펫은 정수로 바꿔 데리고 다니는 펫의 상한을 올린다(M8-08f)
+    const kept = new Set<string>(pair.map((no) => petOf(get(), data, no)!.def.id));
+    const spare = mine
+      .filter((p) => !pair.includes(p.own.no))
+      .filter((p) => kept.has(p.def.id) || !kept.add(p.def.id))
+      .map((p) => p.own.no);
+    for (const pet of spare) act({ type: 'pet/lock', pet, on: false });
+    if (spare.length > 0)
+      act({ type: 'pet/send', pets: spare, to: 'essence', heir: pair[0] ?? null });
+    for (const pet of pair)
+      while (raiseBlock(get(), data, pet) === null) act({ type: 'pet/raise', pet });
     // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
     let budget = Math.max(250, (get().lastReport?.earned ?? 0) * FEED_SHARE);
-    for (const pet of mine)
+    for (const pet of mine.filter((p) => !spare.includes(p.own.no)))
       for (const food of petFoods(get(), data, pet.def)) {
         const qty = Math.min(
           feedLimit(get(), data, petOf(get(), data, pet.own.no)!, food.itemId),

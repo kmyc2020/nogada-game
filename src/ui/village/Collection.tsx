@@ -1,7 +1,7 @@
 /** 도감(M6-06): 손에 넣은 물건·친구·우두머리를 그림으로 모은다. 못 찾은 것은 어디로 가면 되는지 알려 준다 */
 import { useState } from 'preact/hooks';
 import { collectibles, collection, isFound, itemSources } from '../../core/collection';
-import { hasPet } from '../../core/pets';
+import { knewPet } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import type { ExploreSite } from '../../data/schema';
@@ -89,7 +89,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
         </h3>
         <Tiles label={t.friends}>
           {data.pets.pets.map((pet) => {
-            const met = hasPet(state, pet.id);
+            const met = knewPet(state, pet.id);
             return (
               <Tile
                 key={pet.id}
@@ -102,7 +102,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
             );
           })}
         </Tiles>
-        {data.pets.pets.map((p) => detail(p.id, hasPet(state, p.id), p, petFrom(data, p)))}
+        {data.pets.pets.map((p) => detail(p.id, knewPet(state, p.id), p, petFrom(data, p)))}
       </section>
       {groups.map((g) => (
         <section class="stack stack--tight" key={g.id}>

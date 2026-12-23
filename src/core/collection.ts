@@ -3,7 +3,7 @@
  * 누적 기록(state.stats의 '접두어.물건ID')과 지금 가진 것에서 센다.
  */
 import type { GameData, ItemDef } from '../data';
-import { hasPet } from './pets';
+import { knewPet } from './pets';
 import { allStocks } from './region';
 import type { GameState } from './state';
 
@@ -45,7 +45,7 @@ export function collection(state: GameState, data: GameData): Collection {
   const { sites } = data.jobs.explore;
   const out = {
     items: { found: items.filter((i) => isFound(state, i.id)).length, total: items.length },
-    friends: { found: pets.filter((p) => hasPet(state, p.id)).length, total: pets.length },
+    friends: { found: pets.filter((p) => knewPet(state, p.id)).length, total: pets.length },
     bosses: {
       found: sites.filter((s) => (state.explore[s.id]?.wins ?? 0) > 0).length,
       total: sites.length,

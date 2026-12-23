@@ -248,6 +248,9 @@ describe('그날의 모습', () => {
         expect(petHere(r.state, data, field)).toBeNull();
         s = run(r.state, { type: 'field/camp' });
       }
+      // 그 뒤로는 가끔 또 만난다(M8-08f). 사귄 날에는 나오지 않는다
+      s = structuredClone(s);
+      s.pets.owned.find((p) => p.kind === pet.id)!.day = s.clock.day;
       expect(petHere(s, data, field)).toBeNull();
       expect(s.fields.out!.met).toHaveLength(pet.meet!.gifts);
     },
