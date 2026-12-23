@@ -25,11 +25,13 @@ import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types
 import type { RoadEventId } from '../../data';
 import {
   drawBamboo,
+  drawBoom,
   drawDoor,
   drawFire,
   drawNode,
   drawRing,
   drawRoad,
+  drawSecret,
   drawSignpost,
   paintAir,
 } from './draw';
@@ -70,6 +72,8 @@ export interface FieldPlan {
   /** 귀한 것의 빛깔(물건 ID별) */
   glows: Readonly<Record<string, string>>;
   meet: MeetInfo | null;
+  /** 숨은 곳을 여는 열쇠의 그림(화약·동료·발자국) */
+  keys: Readonly<Record<string, string>>;
   /** 이어진 곳의 팻말. exits와 같은 순서 */
   signs: readonly string[];
   /** 배낭에 이미 든 것 */
@@ -212,6 +216,14 @@ export function createFieldScene(
   const bag = new Map(Object.entries(plan.bag));
   const lit = new Set(trip.doors.filter((d) => d.lit).map((d) => d.id));
   const shut = new Map(trip.doors.map((d) => [d.id, d.opensOn]));
+  const secrets = trip.secrets.map((s) => ({
+    ...s,
+    x: s.def.at[0],
+    y: s.def.at[1],
+    /** 그림이 놓이는 자리 */
+    look: s.def.look ?? s.def.at,
+  }));
+  type Secret = (typeof secrets)[number];
   /** 함께 다니는 동료(여기서 친해졌으면 바로 따라온다) */
   let pet = fighter.pet;
   let gave = false;
@@ -514,6 +526,34 @@ export function createFieldScene(
   const nearDoor = () =>
     trip.doors.find((d) => Math.hypot(me.x - d.at[0], me.y - d.at[1] - 20) < NEAR + 14) ?? null;
 
+  const nearSecret = () => secrets.find((s) => dist(s, me) < NEAR + 10) ?? null;
+
+  // ── 숨은 곳 ─────────────────────────────────────────
+
+  /** 지금 열 수 있는지. 화약을 쓰거나 여기서 동료가 생기면 달라진다 */
+  function hasKey({ open, can, def }: Secret): boolean {
+    if (open) return true;
+    if (def.open.by === 'bomb') return bombs > 0;
+    return def.open.by === 'pet' ? pet?.id === def.open.pet : can;
+  }
+
+  /** 열쇠가 있으면 열어서 꺼내고, 없으면 무엇이 있어야 하는지 알려 준다 */
+  function search(s: Secret) {
+    const [x, y] = s.look;
+    const tellMe = (key: string) => say(label(key), me.x, me.y - 40, 15, '#5c5c5c');
+    if (s.fullOn !== null) return tellMe('secretEmpty');
+    if (!hasKey(s)) return tellMe(`secret-${s.def.art}`);
+    if (!tell({ type: 'field/secret', secret: s.def.id })) return;
+    if (!s.open) {
+      if (s.def.open.by === 'bomb') bombs -= 1;
+      boomAt = { x, y, at: now, bomb: s.def.open.by === 'bomb' };
+      say(label('secretFound'), x, y - 76, 20, '#d9480f');
+    }
+    s.open = true;
+    s.fullOn = Infinity;
+    gainAll(s.loot, x, y - 16);
+  }
+
   // ── 길에서 만난 일 ──────────────────────────────────
 
   const road = plan.road && {
@@ -524,6 +564,8 @@ export function createFieldScene(
     y: plan.road.at[1],
   };
   let roadFight = false;
+  /** 숨은 곳이 열리는 순간의 먼지 */
+  let boomAt: { x: number; y: number; at: number; bomb: boolean } | null = null;
   const nearRoad = () => (road && !road.done && dist(road, me) < ROAD_NEAR ? road : null);
 
   /** 창을 띄워 묻고 고른 대로 따른다 */
@@ -692,6 +734,8 @@ export function createFieldScene(
     if (!byFire && m) return give(m);
     if (!byFire && d) return knock(d);
     if (!byFire && nearRoad()) return meetRoad();
+    const s = nearSecret();
+    if (!byFire && s) return search(s);
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
@@ -764,6 +808,13 @@ export function createFieldScene(
       if (!lit.has(d.id) && Math.hypot(me.x - x, me.y - y) < 130) {
         lit.add(d.id);
         tell({ type: 'field/light', door: d.id });
+      }
+    }
+    for (const s of secrets) {
+      if (s.def.art === 'wall' || s.def.art === 'burrow') push({ x: s.x, y: s.y - 20 }, 34);
+      if (!s.seen && dist(s, me) < 130) {
+        s.seen = true;
+        tell({ type: 'field/spot', secret: s.def.id });
       }
     }
     if (nearRoad() && !road!.asked) meetRoad();
@@ -1035,6 +1086,18 @@ export function createFieldScene(
               emoji: enemyOf(d.foeId).emoji,
             }),
         });
+    for (const s of secrets) {
+      const [x, y] = s.look;
+      if (!seen(x, y)) continue;
+      const key = s.open ? null : (plan.keys[s.def.id] ?? null);
+      items.push({
+        x,
+        y,
+        lean: true,
+        draw: () =>
+          drawSecret(g, s.def.art, x, y, now, { open: s.open, full: s.fullOn === null, key }),
+      });
+    }
     const { meet } = plan;
     if (meet && !(gave && pet?.id === meet.duel.id) && seen(meetX, meetY))
       items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
@@ -1073,6 +1136,11 @@ export function createFieldScene(
       it.draw();
     }
     g.globalAlpha = 1;
+    if (boomAt) {
+      const q = (now - boomAt.at) / 600;
+      if (q > 1) boomAt = null;
+      else drawBoom(g, boomAt.x, boomAt.y - 20, q, boomAt.bomb);
+    }
     for (const s of stones) {
       shadow(g, s.x, s.y + 12, 5);
       emojiAt(g, cfg.throw.emoji, s.x, s.y, 15);
@@ -1173,6 +1241,8 @@ export function createFieldScene(
     if (m) return { on: !!m.treat, title: label('give'), color: '#c2255c' };
     if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
     if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };
+    const s = nearSecret();
+    if (s) return { on: s.fullOn === null && hasKey(s), title: label('search'), color: '#5b6f2e' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }
@@ -1192,6 +1262,7 @@ export function createFieldScene(
       left,
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       pet: pet?.id ?? null,
+      secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,

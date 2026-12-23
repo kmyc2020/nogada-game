@@ -50,6 +50,9 @@ export type Action =
   | { type: 'field/rest' }
   | { type: 'field/eat' }
   | { type: 'field/light'; door: string }
+  /** 숨은 곳을 처음 봤다 / 열어서 안의 것을 꺼낸다 */
+  | { type: 'field/spot'; secret: string }
+  | { type: 'field/secret'; secret: string }
   | { type: 'field/scroll' }
   | { type: 'field/camp' }
   | { type: 'field/walk' }

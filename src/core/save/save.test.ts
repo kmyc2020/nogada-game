@@ -378,7 +378,13 @@ describe('마이그레이션', () => {
       old.fields.out = out;
       return migrateState(old, 22) as GameState;
     };
-    expect(at({}, null).fields).toEqual({ out: null, days: {}, doors: {}, bridges: [] });
+    expect(at({}, null).fields).toEqual({
+      out: null,
+      days: {},
+      doors: {},
+      bridges: [],
+      secrets: {},
+    });
     const some = at({ 'trail.foggy': trail(1, 0) }, 'trail.foggy');
     expect(Object.keys(some.fields.days)).toEqual(['field.mossbog']);
     expect(some.fields.doors).toEqual({});

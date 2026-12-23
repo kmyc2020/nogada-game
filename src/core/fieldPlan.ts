@@ -6,6 +6,7 @@ import type { FieldDef, GameData } from '../data';
 import { doorBoss, doorOpensOn, fieldNow, petHere, type FieldNodeArt } from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
+import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
 import type { GameState } from './state';
 
 export interface PlanFoe {
@@ -32,6 +33,18 @@ export interface PlanDoor extends Omit<PlanFoe, 'index'> {
   opensOn: number | null;
   lit: boolean;
 }
+export interface PlanSecret {
+  def: SecretDef;
+  /** 열쇠를 갖췄거나 이미 열어 둔 곳 */
+  can: boolean;
+  open: boolean;
+  /** 비어 있으면 다시 차는 날 */
+  fullOn: number | null;
+  /** 가까이서 본 적이 있다 */
+  seen: boolean;
+  /** 오늘 꺼내면 나오는 것 */
+  loot: { itemId: string; qty: number }[];
+}
 export interface FieldTrip {
   field: FieldDef;
   seed: string;
@@ -42,6 +55,7 @@ export interface FieldTrip {
   foes: PlanFoe[];
   nodes: PlanNode[];
   doors: PlanDoor[];
+  secrets: PlanSecret[];
   fireLit: boolean;
   /** 오늘 만날 수 있는 동물 */
   petId: string | null;
@@ -81,6 +95,14 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       opensOn: doorOpensOn(state, door),
       lit: door.id in doors,
       ...doorBoss(state, data, field, door.id),
+    })),
+    secrets: field.secrets.map((def) => ({
+      def,
+      can: secretKey(state, data, def),
+      open: secretOpen(state, def),
+      fullOn: secretFullOn(state, def),
+      seen: def.id in state.fields.secrets,
+      loot: secretLoot(state, def),
     })),
     fireLit: !today.rested,
     petId: petHere(state, data, field)?.id ?? null,

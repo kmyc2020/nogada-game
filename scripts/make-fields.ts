@@ -334,6 +334,8 @@ function put(kind: Kind, px: number, py: number, gap: number, clear: number): bo
   if (x < 16 || x > W - 16 || y < 110 || y > H - 14 || onLand(x, y, 20)) return false;
   if (near(x, y, field!.foes.spots, clear) || near(x, y, field!.nodes.spots, 38)) return false;
   const quiet = [field!.fire, field!.meets.at, ...field!.doors.map((d) => d.at)];
+  const hidden = field!.secrets.flatMap((s) => [s.at, ...(s.look ? [s.look] : [])]);
+  if (near(x, y, hidden, 44)) return false;
   if (near(x, y, quiet, 70)) return false;
   if (props.some((p) => Math.hypot(x - p.x, (y - p.y) * 1.3) < gap)) return false;
   props.push({ kind, x, y });

@@ -945,11 +945,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       f.meets.at,
       ...f.exits.map((e) => e.at),
       ...f.doors.map((d) => d.at),
+      ...f.secrets.flatMap((s) => [s.at, ...(s.look ? [s.look] : [])]),
       ...f.foes.spots,
       ...f.nodes.spots,
     ];
     if (points.some(([x, y]) => x < 0 || y < 0 || x > f.width || y > f.height))
       push(file, at, '지도 밖의 자리가 있습니다');
+    f.secrets.forEach((s, j) => {
+      const { open } = s;
+      if (open.by === 'pet' && !pets.pets.some((p) => p.id === open.pet))
+        push(file, `${at}.secrets[${j}].open`, `없는 동료입니다: ${open.pet}`);
+      for (const l of s.loot) checkItemRef(l.item, file, `${at}.secrets[${j}].loot`);
+    });
     for (const { to } of f.exits) {
       const back = fieldById[to]
         ? fieldById[to]!.exits.some((e) => e.to === f.id)
@@ -959,6 +966,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!back) push(file, `${at}.exits`, `돌아오는 길이 없습니다: ${to}`);
     }
   });
+  indexById(
+    fields.fields.flatMap((f) => f.secrets),
+    FILE_NAMES.fields,
+    (i) => `secrets[${i}].id`,
+    issues,
+  );
   for (const site of explore.sites) {
     const foe = combat.enemies.find((e) => e.id === site.boss.foe);
     if (foe && !foe.tips) push(FILE_NAMES.combat, foe.id, '우두머리에게 버릇(tips)이 없습니다');

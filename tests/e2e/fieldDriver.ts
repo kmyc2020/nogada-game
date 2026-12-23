@@ -1,5 +1,5 @@
 /** 필드 장면을 눌러서 걷는 도우미 (M8-08a·b E2E) */
-import { expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { waitForMinigame } from './helpers';
 
 export interface FieldView {
@@ -40,15 +40,25 @@ export async function tapGround(page: Page, to: { x: number; y: number }) {
   );
 }
 
-/** 땅을 눌러 그 자리 가까이까지 걸어간다. 다 걸은 뒤에만 다시 누른다(걷는 중에 자꾸 누르면 두 갈래 길 사이를 오간다) */
+/** 눌러도 이만큼 거듭 제자리면 길이 막힌 것이다 */
+const STUCK = 12;
+
+/**
+ * 땅을 눌러 그 자리 가까이까지 걸어간다. 다 걸은 뒤에만 다시 누른다(걷는 중에 자꾸 누르면 두 갈래 길 사이를 오간다).
+ * 굽은 갱도는 제대로 걸어도 20초가 넘으므로, 걸린 시간이 아니라 제자리에 멈춘 것으로 막힘을 가린다
+ */
 export async function walkNear(page: Page, to: { x: number; y: number }, near: number) {
   let was = { x: NaN, y: NaN };
-  await expect(async () => {
+  for (let still = 0; still < STUCK;) {
     const { me } = await fieldView(page);
-    const stopped = !(Math.hypot(me.x - was.x, me.y - was.y) > 2);
+    if (Math.hypot(me.x - to.x, me.y - to.y) < near) return;
+    if (Math.hypot(me.x - was.x, me.y - was.y) > 2) still = 0;
+    else {
+      still += 1;
+      await tapGround(page, to);
+    }
     was = me;
-    const away = Math.hypot(me.x - to.x, me.y - to.y);
-    if (away >= near && stopped) await tapGround(page, to);
-    expect(away).toBeLessThan(near);
-  }).toPass({ intervals: [300], timeout: 25_000 });
+    await page.waitForTimeout(300);
+  }
+  throw new Error(`(${was.x}, ${was.y})에서 (${to.x}, ${to.y})로 가는 길이 막혔다`);
 }

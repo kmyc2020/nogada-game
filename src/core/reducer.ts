@@ -119,6 +119,7 @@ import {
 } from './cooking';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
+import { secretFullOn, secretKey, secretLoot, secretOpen } from './secrets';
 import {
   applyFight,
   doorBoss,
@@ -972,6 +973,31 @@ const handlers: HandlerTable = {
     if (door in draft.fields.doors) return ctx.reject('already-done');
     draft.fields.doors[door] = 0;
     ctx.emit({ type: 'field/lit', door });
+  },
+  'field/spot': (draft, { secret }, ctx) => {
+    const { field } = outingOf(draft, ctx);
+    if (!field.secrets.some((s) => s.id === secret)) return ctx.reject('unknown-field');
+    if (secret in draft.fields.secrets) return ctx.reject('already-done');
+    draft.fields.secrets[secret] = 0;
+    ctx.emit({ type: 'field/spotted', secret });
+  },
+  'field/secret': (draft, { secret: id }, ctx) => {
+    const { data, before } = ctx;
+    const { out, field } = outingOf(draft, ctx);
+    const secret = field.secrets.find((s) => s.id === id);
+    if (!secret) return ctx.reject('unknown-field');
+    if (!secretKey(before, data, secret)) return ctx.reject('locked');
+    if (secretFullOn(before, secret) !== null) return ctx.reject('nothing-here');
+    const first = !secretOpen(before, secret);
+    if (first && secret.open.by === 'bomb') {
+      if (!eatFrom(draft, data)(data.jobs.explore.params.bombItem, 1))
+        return ctx.reject('not-enough-items');
+      out.bombs -= 1;
+    }
+    const items = secretLoot(before, secret);
+    draft.fields.secrets[id] = draft.clock.day;
+    intoBag(draft, data, items);
+    ctx.emit({ type: 'field/secret-taken', secret: id, first, items });
   },
   'field/scroll': (draft, _action, ctx) => {
     outingOf(draft, ctx);

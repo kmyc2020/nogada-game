@@ -73,6 +73,7 @@ function harness(
     foods: trip.belt.map((itemId) => ({ itemId, emoji: '🍙', heal: 20 })),
     items: data.itemById,
     glows: {},
+    keys: {},
     meet: null,
     signs: map.exits.map((e) => e.to),
     bag: {},

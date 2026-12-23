@@ -114,6 +114,9 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     ])
       if (!data.itemById[id]) problems.push(`배낭 ${id}`);
   }
+  const secrets = new Set(data.fields.fields.flatMap((f) => f.secrets.map((x) => x.id)));
+  for (const id of Object.keys(state.fields.secrets))
+    if (!secrets.has(id)) problems.push(`숨은 곳 ${id}`);
   for (const id of state.fields.bridges) if (!data.fieldById[id]?.road) problems.push(`다리 ${id}`);
   for (const [id, today] of Object.entries(days)) {
     const field = data.fieldById[id];

@@ -220,6 +220,151 @@ export function drawDoor(
   }
 }
 
+/** 숨은 곳. key = 아직 못 연 곳에 떠 있는 열쇠 그림, full = 안에 든 것이 있다 */
+export function drawSecret(
+  g: Ctx,
+  art: FieldDef['secrets'][number]['art'],
+  x: number,
+  y: number,
+  now: number,
+  o: { open: boolean; full: boolean; key: string | null },
+): void {
+  const shine = o.open && o.full;
+  let top = 60;
+  if (art === 'wall') {
+    shadow(g, x, y + 2, 38);
+    if (o.open) hole(g, x, y, 28, 40);
+    for (const [dx, dy, r, c] of [
+      [-30, -8, 13, '#7a7467'],
+      [30, -9, 14, '#6d685c'],
+      ...(o.open
+        ? []
+        : ([
+            [-13, -12, 16, '#8b8577'],
+            [14, -13, 17, '#96907f'],
+            [0, -32, 16, '#a7a192'],
+            [-19, -34, 12, '#8b8577'],
+            [20, -36, 11, '#7f796b'],
+          ] as const)),
+    ] as const)
+      disc(g, x + dx, y + dy, r, c);
+    if (!o.open) {
+      g.strokeStyle = '#3f3a33';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(x - 6, y - 44);
+      g.lineTo(x + 3, y - 30);
+      g.lineTo(x - 5, y - 19);
+      g.lineTo(x + 5, y - 4);
+      g.stroke();
+    }
+  } else if (art === 'burrow') {
+    shadow(g, x, y + 3, 32);
+    disc(g, x, y - 10, 30, '#8a6a45');
+    disc(g, x - 20, y - 2, 15, '#7b5d3b');
+    disc(g, x + 20, y - 2, 15, '#97764e');
+    if (o.open) hole(g, x, y, 17, 22);
+    else {
+      // 누가 파다 만 자국
+      g.strokeStyle = '#5b4226';
+      g.lineWidth = 3;
+      g.beginPath();
+      for (const dx of [-8, 0, 8]) {
+        g.moveTo(x + dx - 2, y - 20);
+        g.lineTo(x + dx + 2, y - 4);
+      }
+      g.stroke();
+    }
+    top = 50;
+  } else if (art === 'nest') {
+    shadow(g, x, y + 2, 16);
+    g.strokeStyle = '#6b5640';
+    g.lineCap = 'round';
+    g.lineWidth = 10;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 2, y - 66);
+    g.stroke();
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(x + 1, y - 40);
+    g.lineTo(x - 24, y - 60);
+    g.moveTo(x + 1, y - 50);
+    g.lineTo(x + 24, y - 74);
+    g.stroke();
+    g.fillStyle = '#a07f4d';
+    g.beginPath();
+    g.ellipse(x + 2, y - 74, 21, 11, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#5d4527';
+    g.beginPath();
+    g.ellipse(x + 2, y - 78, 15, 6, 0, 0, Math.PI * 2);
+    g.fill();
+    if (o.full) disc(g, x + 2, y - 79, 4 + Math.sin(now / 300), '#bfe6ff');
+    top = 104;
+  } else if (art === 'islet') {
+    g.fillStyle = '#c9b27c';
+    g.beginPath();
+    g.ellipse(x, y, 34, 17, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#86a75a';
+    g.beginPath();
+    g.ellipse(x, y - 4, 26, 12, 0, 0, Math.PI * 2);
+    g.fill();
+    drawBox(g, x, y - 12, o.full ? '✨' : '');
+    top = 46;
+  } else if (art === 'ledge') {
+    g.fillStyle = '#8f8a78';
+    g.beginPath();
+    g.ellipse(x, y, 32, 13, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#7fa35a';
+    g.beginPath();
+    g.ellipse(x, y - 4, 28, 10, 0, 0, Math.PI * 2);
+    g.fill();
+    for (const dx of [-15, 0, 15]) emojiAt(g, o.full ? '🌿' : '🌱', x + dx, y - 13, 18);
+    top = 46;
+  } else {
+    // 너구리 창고: 발자국을 읽을 줄 모르면 낙엽 더미로만 보인다
+    shadow(g, x, y + 4, 26);
+    for (const [dx, dy, r, c] of [
+      [-15, 0, 13, '#a9793c'],
+      [15, 0, 13, '#8f6431'],
+      [0, -7, 17, '#bb8a48'],
+    ] as const)
+      disc(g, x + dx, y + dy, r, c);
+    if (o.open) drawBox(g, x, y - 10, o.full ? '✨' : '');
+    else for (const dx of [-26, 27]) emojiAt(g, '🐾', x + dx, y + 16, 12);
+    top = 46;
+  }
+  if (shine) disc(g, x, y - 18, 30 + Math.sin(now / 260) * 4, 'rgba(255,220,120,0.26)');
+  if (!o.key) return;
+  const by = y - top - 10 + Math.sin(now / 420) * 2;
+  disc(g, x, by, 17, '#8d6b45');
+  disc(g, x, by, 14.5, '#fffaf0');
+  emojiAt(g, o.key, x, by + 1, 18);
+}
+
+function hole(g: Ctx, x: number, y: number, r: number, h: number) {
+  g.fillStyle = '#1d1a18';
+  g.beginPath();
+  g.roundRect(x - r, y - h, r * 2, h + 2, [r, r, 3, 3]);
+  g.fill();
+}
+
+/** 숨은 곳이 열릴 때 피어오르는 먼지. q는 0~1 */
+export function drawBoom(g: Ctx, x: number, y: number, q: number, bomb: boolean): void {
+  g.save();
+  g.globalAlpha = 1 - q;
+  if (bomb && q < 0.4) disc(g, x, y, 20 + q * 90, 'rgba(255,200,90,0.8)');
+  for (let i = 0; i < 9; i++) {
+    const a = (i * Math.PI * 2) / 9;
+    const d = 12 + q * (bomb ? 62 : 34);
+    disc(g, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - q * 14, 11 * (1 - q * 0.5), '#cbbfa6');
+  }
+  g.restore();
+}
+
 export function drawFire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
   shadow(g, x, y + 8, 20);
   g.strokeStyle = '#6d4a2c';

@@ -23,7 +23,7 @@ import { text } from '../text.ko';
 import { lotGrade } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
-import { FieldMapDialog } from './FieldMap';
+import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
 
 const t = text.field;
@@ -57,7 +57,10 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
     data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }] as const),
   );
   const glows: Record<string, string> = {};
-  for (const { itemId, rare } of trip.nodes)
+  const hidden = trip.secrets.flatMap((s) =>
+    s.loot.map((l) => ({ itemId: l.itemId, rare: undefined })),
+  );
+  for (const { itemId, rare } of [...trip.nodes, ...hidden])
     for (const id of [itemId, rare]) {
       const grade = id && lotGrade(data, { itemId: id });
       if (id && grade) glows[id] = grade.color;
@@ -80,6 +83,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       ? meetInfo(state, data, petId, pickTreats(state, data, [petId], trip.belt)[petId] ?? null)
       : null,
     signs: field.exits.map((e) => spotName(data, e.to)),
+    keys: Object.fromEntries(field.secrets.map((s) => [s.id, secretKeyEmoji(data, s)])),
     bag: out.bag,
     name: `${field.emoji} ${field.name}`,
     // 처음 나선 그 자리에서만. 다시 열거나 야영한 뒤에는 되풀이하지 않는다

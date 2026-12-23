@@ -162,6 +162,13 @@ export type GameEvent =
   | { type: 'field/rested'; heal: number }
   | { type: 'field/ate'; itemId: string; heal: number }
   | { type: 'field/lit'; door: string }
+  | { type: 'field/spotted'; secret: string }
+  | {
+      type: 'field/secret-taken';
+      secret: string;
+      first: boolean;
+      items: { itemId: string; qty: number }[];
+    }
   | { type: 'field/camped'; fieldId: string }
   | { type: 'farm/sown'; cropId: string; plots: number; cost: number; mate?: string }
   | { type: 'farm/seeded'; cropId: string; strain: number }
@@ -308,6 +315,7 @@ const QUIET = new Set<GameEvent['type']>([
   'field/ate',
   'field/road-met',
   'field/lit',
+  'field/spotted',
 ]);
 
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */

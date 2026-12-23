@@ -6,6 +6,7 @@ import { calm, walkNear } from './fieldDriver';
 import { backToVillage, gameState, setup, visit, waitForMinigame } from './helpers';
 
 test('바위굴 이무기를 쫓아내면 물길이 열려 섬까지 걸어서 간다', async ({ page }) => {
+  test.setTimeout(60_000); // 갱도 끝까지 실제로 걷는 데만 20초가 넘는다
   await readyToExplore(page, { items: [['supply.herbtea', 4]] });
   await visit(page, 'place.hall');
   await setup(page, { gradeId: 'grade.g4' });

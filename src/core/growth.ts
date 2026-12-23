@@ -166,7 +166,8 @@ export function xpFrom(
     } else if (e.type === 'quest/delivered') {
       const order = data.gradeById[before.player.gradeId]?.order ?? 1;
       n += Math.min(xp.quest.max, xp.quest.base + xp.quest.perGrade * (order - 1));
-    } else if (e.type === 'cook/made' && e.fresh) n += xp.first;
+    } else if ((e.type === 'cook/made' && e.fresh) || (e.type === 'field/secret-taken' && e.first))
+      n += xp.first;
   }
   // 오늘의 일은 그날 처음 손댄 때 한 번
   if (

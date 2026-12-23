@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { scrollsLeft } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
-import type { FieldDef } from '../../data';
+import type { FieldDef, GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround } from '../../world/art';
 import { Dialog } from '../components/Dialog';
@@ -12,6 +12,12 @@ import { FieldRoad } from './FieldRoad';
 const t = text.field;
 /** 작은 그림의 폭(px) */
 const MINI_W = 190;
+
+/** 숨은 곳을 여는 것의 그림: 화약, 동료, 발자국 */
+export function secretKeyEmoji(data: GameData, { open }: FieldDef['secrets'][number]): string {
+  if (open.by === 'bomb') return data.itemById[data.jobs.explore.params.bombItem]!.emoji;
+  return open.by === 'pet' ? data.petById[open.pet]!.emoji : '🐾';
+}
 
 export function FieldMapDialog(props: {
   field: FieldDef;
@@ -88,6 +94,16 @@ export function FieldMapDialog(props: {
         )}
         {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
         {field.doors.map((d) => pin(d.at, d.id in fields.doors ? '👑' : '❔', d.id))}
+        {field.secrets
+          .filter((s) => s.id in fields.secrets)
+          .map((s) =>
+            pin(
+              s.look ?? s.at,
+              fields.secrets[s.id]! > 0 ? '🎁' : `${secretKeyEmoji(data, s)}?`,
+              s.id,
+              'is-secret',
+            ),
+          )}
         {me && pin([me.x, me.y], '📍', 'me', 'is-me')}
       </div>
       <div class="button-row">

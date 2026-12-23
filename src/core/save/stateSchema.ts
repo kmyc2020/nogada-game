@@ -206,6 +206,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ),
     doors: z.record(z.string(), nonNeg),
     bridges: z.array(z.string()),
+    secrets: z.record(z.string(), nonNeg),
   }),
   pets: z.strictObject({
     friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),

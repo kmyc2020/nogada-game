@@ -84,9 +84,11 @@ export interface FieldsState {
   doors: Record<string, number>;
   /** 다리를 고쳐 둔 필드. 짐을 지고 건너는 시간이 줄어든다 */
   bridges: string[];
+  /** 가까이서 본 숨은 곳 → 마지막으로 꺼낸 날(0 = 보기만 함). core/secrets */
+  secrets: Record<string, number>;
 }
 
-export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {}, bridges: [] };
+export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {}, bridges: [], secrets: {} };
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */
 export const gatesOf = (data: GameData, regionId: string): FieldDef[] =>

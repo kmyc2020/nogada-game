@@ -2752,6 +2752,36 @@ export const fieldsSchema = z.strictObject({
         road: z.strictObject({ at: point, events: z.array(z.enum(ROAD_EVENTS)).min(1) }).optional(),
         /** 희귀 재료가 있는 안쪽 필드 */
         deep: z.boolean().optional(),
+        /**
+         * 숨은 곳(core/secrets). at = 다가서는 자리, look = 그림이 놓이는 자리(없으면 at).
+         * open = 여는 법, again = 꺼낸 뒤 다시 차는 날수, loot 가운데 하나가 든다
+         */
+        secrets: z
+          .array(
+            z.strictObject({
+              id: contentId,
+              name,
+              art: z.enum(['wall', 'burrow', 'nest', 'islet', 'ledge', 'store']),
+              at: point,
+              look: point.optional(),
+              open: z.discriminatedUnion('by', [
+                z.strictObject({ by: z.literal('bomb') }),
+                z.strictObject({ by: z.literal('pet'), pet: contentId }),
+                z.strictObject({ by: z.literal('trick') }),
+              ]),
+              again: z.number().int().positive(),
+              loot: z
+                .array(
+                  z.strictObject({
+                    item: contentId,
+                    qty: range(z.number().int().positive()),
+                    weight: positive,
+                  }),
+                )
+                .min(1),
+            }),
+          )
+          .default([]),
         /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수 */
         doors: z.array(
           z.strictObject({ id: contentId, at: point, again: z.number().int().positive() }),

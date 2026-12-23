@@ -131,6 +131,12 @@ export function playOuting(o: OutingOptions): OutingLog | null {
       did({ type: 'field/pick', node: n.index });
       log.ms += REACH_MS;
     }
+    // 열 수 있는 숨은 곳은 들여다본다
+    for (const s of now.secrets)
+      if (s.can && s.fullOn === null && (s.open || s.def.open.by !== 'bomb' || !o.boss)) {
+        did({ type: 'field/secret', secret: s.def.id });
+        log.ms += REACH_MS;
+      }
     const pet = now.petId && data.petById[now.petId];
     const treat = o.feed && pet ? petFoods(get(), data, pet)[0] : undefined;
     if (treat) did({ type: 'field/meet', itemId: treat.itemId });

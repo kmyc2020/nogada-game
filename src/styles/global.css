@@ -3022,6 +3022,12 @@ a {
   font-size: 0.75rem;
 }
 
+.mini-map__pin.is-secret {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .mini-map__pin.is-me {
   font-size: 1.375rem;
   transform: translate(-50%, -90%);

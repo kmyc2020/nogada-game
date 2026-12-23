@@ -89,7 +89,33 @@ function outForTrade(data: GameData, event: string): GameState {
   return s;
 }
 
-export function TryField({ data, fieldId }: { data: GameData; fieldId: string | null }) {
+/** 숨은 곳 맛보기(`?try=secret.…`): 그 앞에서 여는 열쇠를 갖추고 시작한다 */
+function atSecret(data: GameData, id: string): GameData {
+  const all = data.fields.fields.flatMap((f) => f.secrets.map((s) => ({ f, s })));
+  const { f, s } = all.find((x) => x.s.id === id) ?? all[0]!;
+  return {
+    ...data,
+    fieldById: {
+      ...data.fieldById,
+      [f.id]: { ...f, spawn: s.at, secrets: [s, ...f.secrets.filter((x) => x !== s)] },
+    },
+  };
+}
+
+function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][number]): void {
+  if (open.by === 'bomb') addToInventory(s.inventory, data.jobs.explore.params.bombItem, 3);
+  if (open.by === 'pet') {
+    s.pets.friends[open.pet] = { bond: data.petById[open.pet]!.meet.gifts, exp: 0 };
+    s.pets.with = open.pet;
+  }
+  if (open.by === 'trick') s.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = 1_000_000;
+}
+
+export function TryField(props: { data: GameData; fieldId: string | null }) {
+  const secret = props.fieldId?.startsWith('secret') ? props.fieldId : null;
+  const data = useMemo(() => (secret ? atSecret(props.data, secret) : props.data), []);
+  const spot = secret && Object.values(data.fieldById).find((f) => f.spawn === f.secrets[0]?.at);
+  const fieldId = spot ? spot.id : props.fieldId;
   const trade = fieldId?.startsWith('road') ? fieldId.slice('road.'.length) : null;
   const field = data.fieldById[fieldId ?? ''] ?? data.fields.fields[0]!;
   const [round, setRound] = useState(0);
@@ -105,11 +131,13 @@ export function TryField({ data, fieldId }: { data: GameData; fieldId: string | 
         storageOk: true,
         createNewGame: () => outForTrade(data, trade),
       };
-    const game = createGameStore(data, outForWalk(data, field));
+    const ready = outForWalk(data, field);
+    if (spot) giveKey(ready, data, spot.secrets[0]!);
+    const game = createGameStore(data, ready);
     const { player } = game.getState();
     const foods = Array.from({ length: FOODS }, () => OUTFITS[field.site]!.food);
     const gate = gatesOf(data, player.regionId).find((f) => f.site === field.site)!;
-    game.dispatch({ type: 'field/enter', to: gate.id, foods, bombs: 0 });
+    game.dispatch({ type: 'field/enter', to: gate.id, foods, bombs: spot ? 3 : 0 });
     for (const { id } of roadOf(data, field.id, player.regionId)) {
       if (game.getState().fields.out?.at === field.id) break;
       if (data.fieldById[id]) game.dispatch({ type: 'field/go', to: id });

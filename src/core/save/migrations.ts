@@ -353,6 +353,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       jobs: { ...jobs, active: jobs.active?.jobId === 'job.explore' ? null : jobs.active },
     };
   },
+  // v25 → v26: 필드의 숨은 곳(M8-08c ②). 아직 아무 데도 못 봤다
+  25: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 26 },
+    fields: { ...(s.fields as object), secrets: {} },
+  }),
 };
 
 export class MigrationError extends Error {
