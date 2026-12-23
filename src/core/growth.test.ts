@@ -95,6 +95,31 @@ describe('경험치', () => {
     expect(xp({ care: { score: 0.4 } })).toBe(round[0] + 2);
   });
 
+  it('펫이 보탠 몫은 내 솜씨로 치지 않는다(M8-08e)', () => {
+    const s = fresh();
+    s.jobs.recent['job.mining/x'] = [{ items: { 'ore.iron': 9 }, money: 0 }];
+    const mined = (qty: number, extra: number) =>
+      xpFrom(s, s, data, [
+        {
+          type: 'job/completed',
+          jobId: 'job.mining',
+          zoneId: 'x',
+          items: [{ itemId: 'ore.iron', qty: qty + extra }],
+          ...(extra > 0 && {
+            help: [
+              {
+                petId: 'pet.mole',
+                items: [{ itemId: 'ore.iron', qty: extra, quality: 0 }],
+                money: 0,
+              },
+            ],
+          }),
+        } as never,
+      ]);
+    expect(mined(6, 3)).toBe(mined(6, 0));
+    expect(mined(6, 3)).toBeLessThan(mined(9, 0));
+  });
+
   it('의뢰는 등급이 높을수록 더 주고, 처음 얻은 물건은 한 번만 친다', () => {
     const { quest, first } = data.level.xp;
     const s = fresh();

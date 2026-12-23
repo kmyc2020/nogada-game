@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { playWorkshop } from '../../../sim/workshopBot';
 import { getGameData } from '../../data';
+import { addPet } from '../pets';
 import { reduce } from '../reducer';
 import { deriveRng } from '../rng';
 import { createInitialState, type GameState } from '../state';
@@ -130,6 +131,28 @@ describe('공방 판', () => {
     expect(made.reduce((n, l) => n + l.qty, 0)).toBe(mackerel.output.qty);
     expect(made[0]!.quality).toBeGreaterThanOrEqual(2);
     expect(s.stats['crafted.' + mackerel.output.item]).toBe(mackerel.output.qty);
+  });
+
+  it('펫이 더 만든 것도 결과에 보인다(품질이 있어도, M8-08e)', () => {
+    let helped = 0;
+    for (let n = 0; n < 12; n++) {
+      const s = ready(`bee${n}`, 4);
+      s.pets.with = [addPet(s, data, 'pet.bee').no];
+      const { state, events } = play(
+        s,
+        mackerel.id,
+        (p) => playWorkshop(p, 0, deriveRng('b', 'x', 0, 0)).choices,
+      );
+      const done = events.find((e) => e.type === 'job/completed');
+      if (done?.type !== 'job/completed') throw new Error('판이 끝나지 않음');
+      const stock = state.inventory
+        .filter((l) => l.itemId === mackerel.output.item)
+        .reduce((sum, l) => sum + l.qty, 0);
+      if (done.help) helped++;
+      expect(done.quality).toBeGreaterThan(0);
+      expect(done.items[0]!.qty).toBe(stock);
+    }
+    expect(helped).toBeGreaterThan(0);
   });
 
   it('큰 설비는 재료가 넉넉하면 두 묶음, 상한 재료는 쓰지 않는다', () => {

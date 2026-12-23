@@ -4,7 +4,7 @@
 > 최종 갱신: 2026-12-23
 
 ## 어디까지 왔나
-- 배포판 **v0.9.0**(M8-07까지)에 M8-08a 뒷산과 M8-08b 숲 다섯 곳과 장삿길, M8-08c ① 달그늘 세 곳 ② 숨은 곳 열두 군데 ③ 숲의 노가다 자리 다섯 ④ 눈 고개와 천 년 산삼, M8-08d ① 이정표 돌 ② 정예의 문 ③ 특이한 적 ④ 사냥꾼 비법 둘을 더함. 저장 버전 27. 전체 시뮬 목표 41개, E2E 약 150개 × 화면 3가지
+- 배포판 **v0.9.0**(M8-07까지)에 M8-08a 뒷산과 M8-08b 숲 다섯 곳과 장삿길, M8-08c ① 달그늘 세 곳 ② 숨은 곳 열두 군데 ③ 숲의 노가다 자리 다섯 ④ 눈 고개와 천 년 산삼, M8-08d ① 이정표 돌 ② 정예의 문 ③ 특이한 적 ④ 사냥꾼 비법 둘을 더함. M8-08e ② 레어 펫 넷도 더함. 저장 버전 28. 전체 시뮬 목표 41개, E2E 약 150개 × 화면 3가지
 - M0~M7 세션 작업 끝(M7-03 효과음 보류, M7-07 실기기 QA와 M7-08 v1.0.0만 남음). **M8 맞물리는 마을** 진행 중: 설계 `docs/LOOP.md`, 체크리스트 PLAN §8
 - 일하는 방법 정리(MT-06~08·10) 끝. 큰 것을 만드는 방법은 `big-build` 스킬
 
@@ -14,7 +14,7 @@
 <!-- 멈출 때: 작업 ID / 브랜치와 main 반영 여부 / 끝난 것 / 남은 것 / 깨진 것 / 해 보고 버린 길 / 바로 다음 할 일(파일·함수·명령) -->
 
 ## 다음 할 일 (한 번에 하나)
-1. **M8-08e** 펫을 마리마다 저장부터(PLAN §8, LOOP §6.3). 콘텐츠 데이터가 90.6KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
+1. **M8-08e ③** 판 재주(일반 여섯 한 번, 레어 넷 두 번. LOOP §6.3 표), 그다음 ④ 에픽 펫. 규칙은 `core/pets.ts`, 수치는 `data/pets.json`. 탐험 벌이가 한도(0.5)에 0.498로 붙어 있으니 ④에서 먼저 잰다. 콘텐츠 데이터가 92KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 29
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. M8-08e~f → 09 → 10 → 06 → 11 → 04 → 05
 4. 실기기 QA 결과(B-13)를 받으면 고치고 M7-08 v1.0.0. 플레이 기록 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json` 보정
@@ -32,6 +32,7 @@
 10. **정예의 문** — 작고 푸른 돌문 열둘과 갯벌의 심통 물범. 바로 문 앞: `?try=door.rooster_chief`(벼슬 대장) · `door.raccoon_chief` · `door.hedgehog_elder` · `door.seal`(물범) · `door.crab_general` · `door.turtle_elder` · `door.bat_elder` · `door.fox_tower` · `door.octopus_storm` · `door.deer_crown` · `door.snake_granny` · `door.hawk_chief` · `door.snowhare_chief`. 우두머리와 견줘 너무 쉽거나 어려운 것이 있는지
 11. **특이한 적** — 숲마다 이레에 하루쯤 이름을 달고 빛나는 적이 하나 섞여 나온다. `?try=odd.silver_raccoon` · `odd.king_hedgehog` · `odd.flame_fox` · `odd.white_bat` · `odd.stone_turtle` · `odd.rainbow_octopus` · `odd.silver_snake` · `odd.gold_deer`
 12. **사냥꾼 비법 둘** — 덫 놓기(발밑의 덫으로 적을 끌어들이기)와 급소 보기(🎯 쪽으로 돌아가 때리기). `?try=hunter` · `?try=hunter.imugi`. 본편에서는 사냥꾼 명성 25·55에서 배운다
+13. **레어 펫 넷** — 정예를 이기면 따라온다. `?try=pet.mole`(두더지) · `pet.bee`(꿀벌) · `pet.cormorant`(가마우지) · `pet.pony`(조랑말): 문을 두드려 이기면 이 주소에서는 반드시 따라온다. 본편은 15%에서 시작해 못 얻을 때마다 +10%. 하던 저장의 동물 여섯은 그대로 옮겨지고 '단계' 대신 레벨로 보인다
 
 ## 안 해 본 것 (사용자가 해 봤다는 기록이 없는 것)
 멈추고 답을 기다리는 목록이 아니다. 보고할 때 주소만 곁들인다.

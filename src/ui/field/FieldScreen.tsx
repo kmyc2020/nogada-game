@@ -114,7 +114,13 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
   };
 }
 
-const GROWTH = new Set(['self/gained', 'self/leveled', 'fame/gained', 'fame/raised']);
+const GROWTH = new Set([
+  'self/gained',
+  'self/leveled',
+  'pet/leveled',
+  'fame/gained',
+  'fame/raised',
+]);
 
 /** 숨은 곳과 우두머리에게서 들은 전설 소식. 만났으면 그 이름을 크게 알린다 */
 function legendToast(data: GameData, events: readonly GameEvent[]): string | null {
@@ -256,7 +262,11 @@ export function FieldScreen(props: {
                 ? [roadToast(e.event, e.choice)]
                 : e.type === 'pet/joined'
                   ? [joinedText(data, e)]
-                  : [],
+                  : e.type === 'pet/leveled'
+                    ? [
+                        `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
+                      ]
+                    : [],
         ),
         legendToast(data, events),
       ].filter(Boolean);

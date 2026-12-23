@@ -130,10 +130,17 @@ function roundScore(
     for (const [id, qty] of items) n += (data.itemById[id]?.basePrice ?? 0) * qty;
     return n;
   };
-  const got = worth(
-    e.items.map((i) => [i.itemId, i.qty] as const),
-    e.money ?? 0,
-  );
+  // 펫이 보탠 몫은 내 솜씨가 아니고, 최근 판들의 기록에도 없다(M8-08e)
+  const help = e.help ?? [];
+  const got =
+    worth(
+      e.items.map((i) => [i.itemId, i.qty] as const),
+      e.money ?? 0,
+    ) -
+    worth(
+      help.flatMap((h) => h.items.map((i) => [i.itemId, i.qty] as const)),
+      help.reduce((n, h) => n + h.money, 0),
+    );
   if (got <= 0) return 0;
   const recent = before.jobs.recent[`${e.jobId}/${e.zoneId}`] ?? [];
   if (recent.length === 0) return 1;

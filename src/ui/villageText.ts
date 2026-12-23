@@ -422,7 +422,7 @@ export const villageText = {
   },
   pets: {
     friend: (name: string) => `${name}, 이제 친구예요! 마을의 동료 마당에서도 만나요.`,
-    leveled: (name: string, n: number) => `${name}, Lv.${n}이 됐어요!`,
+    leveled: (name: string, n: number) => `${name}, 이제 Lv.${n}이에요!`,
     closer: (name: string) => `${name}, 조금 친해졌어요. 또 먹이를 주러 가요.`,
     reaped: (emoji: string, name: string) => `${emoji} ${name} 덕분에 조금 더 거뒀어요.`,
     brought: (name: string, items: string) => `${name}: ${items} 더 가져왔어요!`,
@@ -458,7 +458,7 @@ export const villageText = {
     take: '데리고 다니기',
     leave: '마당에서 쉬게 하기',
     ate: (sound: string, name: string) => `${sound} ${name}, 맛있게 먹었어요!`,
-    leveled: (name: string, n: number) => `${name}, Lv.${n}이 됐어요!`,
+    leveled: (name: string, n: number) => `${name}, 이제 Lv.${n}이에요!`,
     taken: (sound: string, name: string) => `${sound} ${name}, 신나서 따라나섭니다!`,
     resting: (name: string) => `${name}, 마당에 드러누웠어요.`,
     treat: '별식',

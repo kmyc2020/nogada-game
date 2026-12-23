@@ -307,17 +307,19 @@ const withFirst = (items: { itemId: string; qty: number }[], first: FirstRoundBo
     qty: i.qty + (first?.items.find((f) => f.itemId === i.itemId)?.qty ?? 0),
   }));
 
-/** 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용) */
+/** 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용). quality는 품질을 따로 적지 않은 목록의 품질 */
 function withHelp<T extends { itemId: string; qty: number }>(
   items: readonly T[],
   help: readonly PetHelp[],
+  quality = 0,
 ): T[] {
   const out = items.map((i) => ({ ...i }));
   for (const h of help)
     for (const got of h.items) {
       const same = out.find(
         (i) =>
-          i.itemId === got.itemId && ((i as { quality?: number }).quality ?? 0) === got.quality,
+          i.itemId === got.itemId &&
+          ((i as { quality?: number }).quality ?? quality) === got.quality,
       );
       if (same) same.qty += got.qty;
     }
@@ -470,7 +472,7 @@ function finishRound(
     type: 'job/completed',
     jobId: active.jobId,
     zoneId: active.zoneId,
-    items: withFirst(withFirst(withHelp(items, help), first), hand),
+    items: withFirst(withFirst(withHelp(items, help, rewards.quality), first), hand),
     ...(money > 0 ? { money: money + helpMoney(help) + (first?.money ?? 0) } : {}),
     ...(help.length > 0 ? { help } : {}),
     ...(first ? { first } : {}),
