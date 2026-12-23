@@ -128,6 +128,11 @@ for (const [looseKind, count, looseGap, clear] of plant.loose) {
   for (let i = 0; i < 600 && left > 0; i++)
     if (put(looseKind, rng.range(24, W - 24), rng.range(120, H - 20), looseGap, clear)) left -= 1;
 }
-field.props = props.sort((a, b) => a.y - b.y);
+// 야영한 아침에 서 있는 모닥불 앞은 키 큰 것이 가리지 않게 비운다(다른 자리는 그대로 둔다)
+const TALL: readonly Kind[] = ['bamboo', 'tree', 'pine'];
+const camp = [field.fire[0], field.fire[1] + 84] as const;
+field.props = props
+  .filter((p) => !TALL.includes(p.kind) || !near(p.x, p.y, [camp], 84))
+  .sort((a, b) => a.y - b.y);
 writeFileSync(FILE, JSON.stringify(config));
-console.log(`${field.name}: 소품 ${props.length}개`);
+console.log(`${field.name}: 소품 ${field.props.length}개`);

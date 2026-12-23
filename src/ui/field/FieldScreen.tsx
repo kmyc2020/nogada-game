@@ -43,6 +43,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
   const trip = fieldTripFor(state, data);
   if (!trip) return null;
   const { field, petId } = trip;
+  const out = state.fields.out!;
   const items = Object.fromEntries(
     data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }] as const),
   );
@@ -70,9 +71,15 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       ? meetInfo(state, data, petId, pickTreats(state, data, [petId], trip.belt)[petId] ?? null)
       : null,
     signs: field.exits.map((e) => spotName(data, e.to)),
-    bag: state.fields.out!.bag,
+    bag: out.bag,
     name: `${field.emoji} ${field.name}`,
-    hint: trailRecord(state, field.site).trips === 0 && Object.keys(state.fields.days).length < 2,
+    // 처음 나선 그 자리에서만. 다시 열거나 야영한 뒤에는 되풀이하지 않는다
+    hint:
+      trailRecord(state, field.site).trips === 0 &&
+      out.minutes <= data.fields.params.crossMin &&
+      out.fights === 0 &&
+      Object.keys(out.bag).length === 0,
+    fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
   };
 }
 

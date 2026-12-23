@@ -54,6 +54,8 @@ export const neighborGoal = (id: string) => `@${id}`;
 export interface WorldOptions {
   data: GameData;
   view: WorldView;
+  /** 숲에 나가 있던 저장을 다시 연 것이면 마을 문에서 시작한다 */
+  outside: boolean;
   /** 화면 위·아래를 덮는 상태줄과 단추 높이(CSS px) */
   insets: { top: number; bottom: number };
   /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
@@ -149,7 +151,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let def: RegionMap = data.mapByRegion[view.regionId]!;
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
-  const me = { x: def.spawn[0], y: def.spawn[1], lookX: 0.4, dir: 0.4, back: false, moving: false };
+  const [startX, startY] =
+    (opts.outside && def.places.find((p) => p.window.type === 'field')?.at) || def.spawn;
+  const me = { x: startX, y: startY, lookX: 0.4, dir: 0.4, back: false, moving: false };
   /** 따라오는 동료: 내가 지나온 길을 조금 뒤에서 밟는다 */
   const pet = { x: me.x - 24, y: me.y + 6, face: 1, moving: false };
   let trail: Point[] = [];

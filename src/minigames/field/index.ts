@@ -49,6 +49,8 @@ export interface FieldPlan {
   name: string;
   /** 처음 온 사람에게 하는 안내 */
   hint: boolean;
+  /** 어둠에서 밝아지며 시작한다. 바로 창이 뜰 때는 뒤가 새까맣지 않게 끈다 */
+  fade: boolean;
 }
 
 /** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
@@ -989,7 +991,7 @@ export function createFieldScene(
       g.fillStyle = `rgba(24,28,74,${(late * late * 0.42).toFixed(3)})`;
       g.fillRect(0, 0, w, h);
     }
-    if (now < FADE_MS) {
+    if (plan.fade && now < FADE_MS) {
       g.fillStyle = `rgba(16,24,14,${(1 - now / FADE_MS).toFixed(3)})`;
       g.fillRect(0, 0, w, h);
     }
@@ -1057,6 +1059,7 @@ export function createFieldScene(
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,
       cam: { x: cam.x, y: cam.y },
+      stage: { width: view.width, height: view.height },
       duel: fight?.scene.inspect?.() ?? null,
     }),
   };

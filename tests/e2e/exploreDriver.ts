@@ -21,14 +21,14 @@ export const exploreView = (page: Page) =>
 export const stock = (list: [string, number][]) =>
   list.map(([itemId, qty]) => ({ itemId, qty, age: 0, quality: 0 }));
 
-/** 산길이 열린 저장을 만든다. 무기는 따로 */
+/** 뒷산 마을 문(grotto면 갈림길을 고르는 바위굴)이 열린 저장을 만든다. 무기는 따로 */
 export async function readyToExplore(
   page: Page,
-  opts: { armed?: boolean; items?: [string, number][] } = {},
+  opts: { armed?: boolean; items?: [string, number][]; grotto?: boolean } = {},
 ) {
-  await visit(page, 'place.trail');
+  await visit(page, opts.grotto ? 'place.grotto' : 'place.trail');
   await setup(page, {
-    gradeId: 'grade.g2',
+    gradeId: opts.grotto ? 'grade.g5' : 'grade.g2',
     money: 20_000,
     inventory: stock(opts.items ?? [['supply.riceball', 5]]),
   });

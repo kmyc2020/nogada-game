@@ -69,6 +69,7 @@ function harness(over: { state?: GameState; hp?: number } = {}) {
     bag: {},
     name: map.name,
     hint: true,
+    fade: true,
   };
   const scene = createFieldScene(plan, {
     finish: () => {},

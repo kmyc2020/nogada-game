@@ -83,6 +83,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
     const w = createWorld(host.current!, {
       data,
       view,
+      outside: game.getState().fields.out !== null,
       insets: INSETS,
       onEnter: enter,
       onWalkOut(placeId) {

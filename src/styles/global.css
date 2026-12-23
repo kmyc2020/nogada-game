@@ -2992,6 +2992,7 @@ a {
 
 .dusk__pick {
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 12px;
   text-align: left;
