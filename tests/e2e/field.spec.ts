@@ -89,7 +89,7 @@ test('대숲에서 강아지에게 먹이를 줘서 친해지면 따라온다', 
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());
-    s.pets.friends = { 'pet.puppy': { bond: 1, exp: 0 } };
+    s.pets.gifts = { 'pet.puppy': 1 };
     api.replaceState(s);
   });
   await expect(page.getByTestId('trail-meets').locator('[data-ready="true"]')).toHaveCount(1);
@@ -102,8 +102,9 @@ test('대숲에서 강아지에게 먹이를 줘서 친해지면 따라온다', 
   await expect(page.getByTestId('round-cheer').first()).toContainText('친구');
   await page.getByTestId('round-close').click();
   expect((await gameState(page)).pets).toMatchObject({
-    with: 'pet.puppy',
-    friends: { 'pet.puppy': { bond: 2 } },
+    with: [1],
+    owned: [{ no: 1, kind: 'pet.puppy' }],
+    gifts: { 'pet.puppy': 2 },
   });
 });
 

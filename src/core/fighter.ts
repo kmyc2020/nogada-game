@@ -51,6 +51,6 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
     },
     trap: hasTrick(state, data, data.jobs.explore.id, 2),
     vital: hasTrick(state, data, data.jobs.explore.id, 3),
-    pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
+    pet: friend && duelPet(friend.def, petLevel(data, friend.own), petWay(data, friend.own)),
   };
 }

@@ -3,22 +3,37 @@ import { expect, test } from '@playwright/test';
 import { readyToExplore } from './exploreDriver';
 import { gameState, visit } from './helpers';
 
-const befriend = (petId: string, bond: number, exp = 0) => ({ [petId]: { bond, exp } });
+/** 강아지 한 마리를 데리고 있는 상태의 `pets` */
+const withPuppy = (exp: number) => ({
+  owned: [
+    {
+      no: 1,
+      kind: 'pet.puppy',
+      attr: 'light' as const,
+      exp,
+      cap: 0,
+      way: null,
+      locked: true,
+      day: 1,
+    },
+  ],
+  nextNo: 2,
+  gifts: { 'pet.puppy': 2 },
+  with: [1],
+  yard: 0,
+});
 
 test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는다', async ({ page }) => {
   await readyToExplore(page, { items: [['supply.riceball', 40]] });
   await visit(page, 'place.yard');
   await expect(page.getByTestId('say')).toContainText('산길');
   await expect(page.getByTestId('yard-upgrade')).toBeDisabled();
-  await page.evaluate(
-    (friends) => {
-      const api = window.__nogadaTest!;
-      const s = structuredClone(api.getState());
-      s.pets = { friends, with: 'pet.puppy', yard: 0, ways: {} };
-      api.replaceState(s);
-    },
-    befriend('pet.puppy', 2),
-  );
+  await page.evaluate((pets) => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.pets = pets;
+    api.replaceState(s);
+  }, withPuppy(0));
   await page.getByTestId('pet-pet.otter').click();
   await expect(page.getByTestId('pet-stranger')).toContainText('너럭바위');
   await page.getByTestId('pet-pet.puppy').click();
@@ -33,23 +48,22 @@ test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는�
   await page.getByTestId('yard-upgrade').click();
   await expect(page.getByTestId('pet-help')).toContainText('%');
   const s = await gameState(page);
-  expect(s.pets).toMatchObject({ with: null, yard: 1, friends: { 'pet.puppy': { exp: 300 } } });
+  expect(s.pets).toMatchObject({ with: [], yard: 1, owned: [{ kind: 'pet.puppy', exp: 300 }] });
 });
 
 test('귀한 음식을 먹이면 동료가 자라는 방향이 정해진다', async ({ page }) => {
   await visit(page, 'place.yard');
-  await page.evaluate(() => {
+  await page.evaluate((pets) => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());
     s.player.gradeId = 'grade.g2';
-    s.pets.friends['pet.puppy'] = { bond: 2, exp: 1200 };
-    s.pets.with = 'pet.puppy';
+    s.pets = pets;
     s.inventory = [
       { itemId: 'meal.herb_rice', age: 0, quality: 1, qty: 1 },
       { itemId: 'meal.lunch_box', age: 0, quality: 2, qty: 2 },
     ];
     api.replaceState(s);
-  });
+  }, withPuppy(1200));
   await page.getByTestId('pet-pet.puppy').click();
   await expect(page.getByTestId('pet-help')).toContainText('7%');
   // 흔한 음식은 별식이 아니다

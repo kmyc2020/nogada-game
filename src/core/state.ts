@@ -18,7 +18,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 27;
+export const SAVE_VERSION = 28;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -373,7 +373,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
-    pets: { friends: {}, with: null, yard: 0, ways: {} },
+    pets: { owned: [], nextNo: 1, gifts: {}, with: [], yard: 0 },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1, strains: {}, graftMisses: 0 },

@@ -368,6 +368,47 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       fields: { ...fields, out: fields.out && { ...fields.out, haul: [] } },
     };
   },
+  // v27 → v28: 펫을 마리마다(M8-08e). 친해진 동물이 한 마리씩 되고, 덜 친해진 것은 먹이 횟수만 남는다
+  27: (s) => {
+    const old = s.pets as {
+      friends: Record<string, { bond: number; exp: number }>;
+      with: string | null;
+      yard: number;
+      ways: Record<string, { id: string; rank: number }>;
+    };
+    // 그때의 여섯: [친해지는 데 든 먹이, 속성]
+    const six: Record<string, [number, string]> = {
+      'pet.puppy': [2, 'light'],
+      'pet.otter': [3, 'water'],
+      'pet.magpie': [3, 'wind'],
+      'pet.badger': [3, 'earth'],
+      'pet.goat': [3, 'earth'],
+      'pet.cat': [3, 'wind'],
+    };
+    const owned = Object.entries(old.friends)
+      .filter(([kind, f]) => f.bond >= (six[kind]?.[0] ?? Infinity))
+      .map(([kind, f], i) => ({
+        no: i + 1,
+        kind,
+        attr: six[kind]![1],
+        exp: f.exp,
+        cap: 0,
+        way: old.ways[kind] ?? null,
+        locked: true,
+        day: 0,
+      }));
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 28 },
+      pets: {
+        owned,
+        nextNo: owned.length + 1,
+        gifts: Object.fromEntries(Object.entries(old.friends).map(([k, f]) => [k, f.bond])),
+        with: owned.filter((p) => p.kind === old.with).map((p) => p.no),
+        yard: old.yard,
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

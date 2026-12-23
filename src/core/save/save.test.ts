@@ -307,7 +307,7 @@ describe('마이그레이션', () => {
   it('v10 저장은 동료 없이 이어진다', () => {
     const { raw, state } = fixtureOf(10);
     expect((raw.state as { pets?: unknown }).pets).toBeUndefined();
-    expect(state.pets).toEqual({ friends: {}, with: null, yard: 0, ways: {} });
+    expect(state.pets).toEqual({ owned: [], nextNo: 1, gifts: {}, with: [], yard: 0 });
   });
 
   it('v11 저장은 설비·마을 사업 없이 이어진다', () => {
@@ -324,6 +324,32 @@ describe('마이그레이션', () => {
     const up = migrateState(v12.state, 12) as GameState;
     expect(up.explore['trail.backhill']).toEqual({ trips: 4, best: 4, dry: 1, wins: 0, tired: 0 });
     expect(up.meta.saveVersion).toBe(SAVE_VERSION);
+  });
+
+  it('v27 저장의 친해진 동물은 한 마리씩 되고, 자란 만큼·방향·데리고 다니던 것이 남는다(M8-08e)', () => {
+    const v27 = structuredClone(fixtureOf(27).raw);
+    (v27.state as { pets: unknown }).pets = {
+      friends: {
+        'pet.otter': { bond: 3, exp: 700 },
+        'pet.puppy': { bond: 2, exp: 0 },
+        'pet.cat': { bond: 1, exp: 0 },
+      },
+      with: 'pet.puppy',
+      yard: 2,
+      ways: { 'pet.otter': { id: 'way.busy', rank: 2 } },
+    };
+    const read = readSaveText(JSON.stringify(v27), data);
+    if (!read.ok) throw new Error(JSON.stringify(read));
+    const { pets } = read.file.state;
+    expect(pets.owned).toMatchObject([
+      { no: 1, kind: 'pet.otter', attr: 'water', exp: 700, way: { id: 'way.busy', rank: 2 } },
+      { no: 2, kind: 'pet.puppy', attr: 'light', exp: 0, way: null },
+    ]);
+    expect(pets.with).toEqual([2]);
+    expect(pets.nextNo).toBe(3);
+    expect(pets.yard).toBe(2);
+    // 덜 친해진 동물은 준 먹이만 남아 이어서 친해진다
+    expect(pets.gifts['pet.cat']).toBe(1);
   });
 
   it('v19 저장은 들어준 부탁만큼 호감이 쌓여 있다(M8-07e)', () => {

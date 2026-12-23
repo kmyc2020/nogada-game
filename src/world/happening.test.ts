@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { NO_HAPPENING } from '../core/happenings';
+import { addPet } from '../core/pets';
 import { createInitialState } from '../core/state';
 import { createHappening, HAPPENING_GOAL } from './happening';
 import { todaysGoal, worldView } from './view';
@@ -14,10 +15,7 @@ function setup(id: string, region = 'region.mulbitnaru', pet: string | null = nu
   s.clock.day = 9;
   s.player.regionId = region;
   s.happening = { ...NO_HAPPENING, id };
-  if (pet) {
-    s.pets.friends[pet] = { bond: 99, exp: 0 };
-    s.pets.with = pet;
-  }
+  if (pet) addPet(s, data, pet);
   const map = buildWalkMap(data.mapByRegion[region]!, radius);
   const did: number[] = [];
   const throws: { to: Point; land(): void }[] = [];

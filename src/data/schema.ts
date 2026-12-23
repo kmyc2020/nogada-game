@@ -1787,6 +1787,8 @@ export const petSchema = z.strictObject({
   emoji,
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
+  /** 타고난 속성(LOOP §6.3): 물(불) · 바람(안개) · 땅(번개) · 빛(그림자)을 이긴다 */
+  attr: z.enum(['water', 'wind', 'earth', 'light']),
   desc: z.string().min(1).max(100),
   /** 만나는 자리 번호(fields.json meets.forks)와, 친해지기까지 먹이를 줄 횟수 */
   meet: z.strictObject({

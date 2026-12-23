@@ -4,7 +4,7 @@ import { comingSkies, isMarketDay, moonOn, seasonOf, skyOn } from '../core/calen
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
-import { companion, friends, petRibbon, petWay, type PetRibbon } from '../core/pets';
+import { companion, petsOf, petRibbon, petWay, type PetRibbon } from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
@@ -248,7 +248,7 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
     }),
     pen: play.kind === 'calf' ? { x: play.pen[0], y: play.pen[1] } : null,
     hits: play.kind === 'crate' ? play.hits : 0,
-    helper: play.kind === 'magpie' && companion(state, data)?.id === play.pet,
+    helper: play.kind === 'magpie' && companion(state, data)?.def.id === play.pet,
   };
 }
 
@@ -365,6 +365,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
                     : null,
     };
   }
+  const friend = companion(state, data);
   return {
     regionId,
     outAt: state.fields.out?.at ?? null,
@@ -411,13 +412,13 @@ export function worldView(state: GameState, data: GameData): WorldView {
         workLook(state, data, w.id),
       ]),
     ),
-    pet: companion(state, data)?.emoji ?? null,
-    petRibbon: petRibbon(petWay(state, data, state.pets.with ?? '')),
+    pet: friend?.def.emoji ?? null,
+    petRibbon: friend && petRibbon(petWay(data, friend.own)),
     yard: {
       level: state.pets.yard,
-      pets: friends(state, data)
-        .filter((p) => p.id !== state.pets.with)
-        .map((p) => p.emoji),
+      pets: petsOf(state, data)
+        .filter((p) => !state.pets.with.includes(p.own.no))
+        .map((p) => p.def.emoji),
     },
     happening: happeningView(state, data),
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),

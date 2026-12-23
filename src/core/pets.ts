@@ -13,45 +13,93 @@ import { STAT } from './statIds';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
-export interface PetRecord {
-  /** 먹이를 받은 횟수(친해지기까지) */
-  bond: number;
-  /** 친해진 뒤 먹은 밥값의 합 */
+/** 펫의 속성(LOOP §6.3). 저마다 보스의 성질 하나를 이긴다 */
+export type PetAttr = PetDef['attr'];
+
+/** 내 펫 한 마리(M8-08e). 같은 종류가 여럿 있을 수 있어 번호로 가리킨다 */
+export interface OwnedPet {
+  no: number;
+  /** pets.json의 종류 */
+  kind: string;
+  attr: PetAttr;
+  /** 먹은 밥값의 합 */
   exp: number;
+  /** 정수로 레벨 상한을 올린 횟수(M8-08f) */
+  cap: number;
+  /** 별식으로 정해진 자라는 방향(M8-02c). rank 1 = 귀한 음식, 2 = 그보다 좋은 음식 */
+  way: { id: string; rank: number } | null;
+  /** 실수로 보내지 않게 잠갔는지(M8-08f) */
+  locked: boolean;
+  /** 얻은 날 */
+  day: number;
 }
 
 export interface PetsState {
-  friends: Record<string, PetRecord>;
-  /** 데리고 다니는 동료 */
-  with: string | null;
+  owned: OwnedPet[];
+  nextNo: number;
+  /** 숲에서 만난 동물이 먹이를 받은 횟수(친해지기까지) */
+  gifts: Record<string, number>;
+  /** 데리고 다니는 펫의 번호 */
+  with: number[];
   /** 동료 마당 단계(pets.json yard 번호) */
   yard: number;
-  /** 별식으로 정해진 자라는 방향(M8-02c). rank 1 = 귀한 음식, 2 = 그보다 좋은 음식 */
-  ways: Record<string, { id: string; rank: number }>;
 }
 
-const NEW_PET: PetRecord = { bond: 0, exp: 0 };
-export const petRecord = (state: GameState, petId: string): PetRecord =>
-  state.pets.friends[petId] ?? NEW_PET;
+/** 한 마리와 그 종류의 정의 */
+export interface Pet {
+  own: OwnedPet;
+  def: PetDef;
+}
 
-export const isFriend = (state: GameState, pet: PetDef) =>
-  petRecord(state, pet.id).bond >= pet.meet.gifts;
+export const petsOf = (state: GameState, data: GameData): Pet[] =>
+  state.pets.owned.flatMap((own) => {
+    const def = data.petById[own.kind];
+    return def ? [{ own, def }] : [];
+  });
 
-export const friends = (state: GameState, data: GameData): PetDef[] =>
-  data.pets.pets.filter((p) => isFriend(state, p));
+export const petOf = (state: GameState, data: GameData, no: number): Pet | null =>
+  petsOf(state, data).find((p) => p.own.no === no) ?? null;
+
+export const giftsOf = (state: GameState, kind: string): number => state.pets.gifts[kind] ?? 0;
+
+/** 그 종류를 한 마리라도 데리고 있는지 */
+export const hasPet = (state: GameState, kind: string): boolean =>
+  state.pets.owned.some((p) => p.kind === kind);
+
+/** 새 펫을 얻는다. 처음이면 데리고 다닌다 */
+export function addPet(
+  draft: GameState,
+  data: GameData,
+  kind: string,
+  more: Partial<Pick<OwnedPet, 'attr' | 'exp' | 'locked'>> = {},
+): OwnedPet {
+  const { pets } = draft;
+  const own: OwnedPet = {
+    no: pets.nextNo,
+    kind,
+    attr: data.petById[kind]!.attr,
+    exp: 0,
+    cap: 0,
+    way: null,
+    locked: false,
+    day: draft.clock.day,
+    ...more,
+  };
+  pets.nextNo += 1;
+  pets.owned.push(own);
+  if (pets.with.length === 0) pets.with = [own.no];
+  return own;
+}
 
 export const maxPetLevel = (data: GameData) => data.pets.grow.length + 1;
 
-/** 단계(1부터). 친해지기 전에는 0 */
-export function petLevel(state: GameState, data: GameData, pet: PetDef): number {
-  if (!isFriend(state, pet)) return 0;
-  return levelAt(data, petRecord(state, pet.id).exp);
-}
+/** 단계(1부터) */
+export const petLevel = (data: GameData, own: OwnedPet) => levelAt(data, own.exp);
 const levelAt = (data: GameData, exp: number) => 1 + data.pets.grow.filter((g) => exp >= g).length;
 
 /** 다 자라기까지 더 먹일 밥값 */
-export const expLeft = (state: GameState, data: GameData, petId: string) =>
-  Math.max(0, data.pets.grow.at(-1)! - petRecord(state, petId).exp);
+export const expLeft = (data: GameData, own: OwnedPet) =>
+  Math.max(0, data.pets.grow.at(-1)! - own.exp);
 
 /** 좋아하는 먹이의 밥값(기준가). 안 좋아하면 0 */
 export function foodValue(data: GameData, pet: PetDef, itemId: string): number {
@@ -80,32 +128,32 @@ export function petFoods(state: GameState, data: GameData, pet: PetDef): PetFood
 }
 
 /** 이 먹이를 몇 개까지 먹일 수 있는지(가진 수와 다 자라는 데 필요한 수 중 작은 쪽) */
-export function feedLimit(state: GameState, data: GameData, pet: PetDef, itemId: string): number {
-  const food = petFoods(state, data, pet).find((f) => f.itemId === itemId);
+export function feedLimit(state: GameState, data: GameData, pet: Pet, itemId: string): number {
+  const food = petFoods(state, data, pet.def).find((f) => f.itemId === itemId);
   if (!food) return 0;
-  return Math.min(food.qty, Math.ceil(expLeft(state, data, pet.id) / food.value));
+  return Math.min(food.qty, Math.ceil(expLeft(data, pet.own) / food.value));
 }
 
 export function feedBlock(
   state: GameState,
   data: GameData,
-  petId: string,
+  no: number,
   itemId: string,
   qty: number,
 ): RejectReason | null {
-  const pet = data.petById[petId];
-  if (!pet || !isFriend(state, pet)) return 'unknown-pet';
+  const pet = petOf(state, data, no);
+  if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (expLeft(state, data, petId) <= 0) return 'pet-grown';
-  if (foodValue(data, pet, itemId) <= 0) return 'pet-dislikes';
+  if (expLeft(data, pet.own) <= 0) return 'pet-grown';
+  if (foodValue(data, pet.def, itemId) <= 0) return 'pet-dislikes';
   if (!Number.isInteger(qty) || qty <= 0) return 'invalid-amount';
   if (qty > feedLimit(state, data, pet, itemId)) return 'not-enough-items';
   return null;
 }
 
 /** 먹인 만큼 자란다. 단계가 올랐으면 새 단계를 돌려준다 */
-export function growPet(draft: GameState, data: GameData, petId: string, value: number) {
-  const old = draft.pets.friends[petId]!;
+export function growPet(draft: GameState, data: GameData, no: number, value: number) {
+  const old = draft.pets.owned.find((p) => p.no === no)!;
   const before = levelAt(data, old.exp);
   old.exp = Math.min(data.pets.grow.at(-1)!, old.exp + value);
   const level = levelAt(data, old.exp);
@@ -121,7 +169,7 @@ export function nextYard(state: GameState, data: GameData) {
 export function yardBlock(state: GameState, data: GameData): RejectReason | null {
   const next = nextYard(state, data);
   if (!next) return 'yard-max';
-  if (friends(state, data).length === 0) return 'unknown-pet';
+  if (state.pets.owned.length === 0) return 'unknown-pet';
   if (state.player.money < next.price) return 'not-enough-money';
   return null;
 }
@@ -129,8 +177,7 @@ export function yardBlock(state: GameState, data: GameData): RejectReason | null
 // ── 별식 (M8-02c) ────────────────────────────────────────────
 
 /** 이 동료가 자란 방향(없으면 null) */
-export function petWay(state: GameState, data: GameData, petId: string) {
-  const got = state.pets.ways[petId];
+export function petWay(data: GameData, { way: got }: OwnedPet) {
   const way = got && data.pets.ways.kinds.find((w) => w.id === got.id);
   return way ? { way, rank: got.rank } : null;
 }
@@ -146,16 +193,16 @@ export function treatWay(data: GameData, itemId: string, tier: number) {
 export function treatBlock(
   state: GameState,
   data: GameData,
-  petId: string,
+  no: number,
   meal: { itemId: string; age: number; quality: number },
 ): RejectReason | null {
-  const pet = data.petById[petId];
-  if (!pet || !isFriend(state, pet)) return 'unknown-pet';
+  const pet = petOf(state, data, no);
+  if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (petLevel(state, data, pet) < data.pets.ways.minLevel) return 'pet-young';
+  if (petLevel(data, pet.own) < data.pets.ways.minLevel) return 'pet-young';
   const next = treatWay(data, meal.itemId, meal.quality);
   if (!next) return 'plain-meal';
-  const now = state.pets.ways[petId];
+  const now = pet.own.way;
   // 같은 방향이면 더 좋은 음식이어야 달라진다
   if (now?.id === next.id && now.rank >= next.rank) return 'already-done';
   return isSpoiled(data, meal.itemId, meal.age) ? 'spoiled' : null;
@@ -166,7 +213,7 @@ export function treatBlock(
 /** 그 탐험지의 갈림길에서 만나는 동료(이미 친해졌으면 나오지 않는다) */
 export const petToMeet = (state: GameState, data: GameData, siteId: string, fork: number) =>
   data.pets.pets.find(
-    (p) => p.meet.site === siteId && p.meet.fork === fork && !isFriend(state, p),
+    (p) => p.meet.site === siteId && p.meet.fork === fork && !hasPet(state, p.id),
   ) ?? null;
 
 /**
@@ -194,11 +241,10 @@ export function pickTreats(
 
 /** 먹이를 받았다. 이번에 친해졌으면 true */
 export function giveGift(draft: GameState, data: GameData, petId: string): boolean {
-  const pet = data.petById[petId]!;
-  const record = (draft.pets.friends[petId] ??= { ...NEW_PET });
-  record.bond += 1;
-  if (record.bond !== pet.meet.gifts) return false;
-  draft.pets.with ??= petId;
+  const n = giftsOf(draft, petId) + 1;
+  draft.pets.gifts[petId] = n;
+  if (n < data.petById[petId]!.meet.gifts || hasPet(draft, petId)) return false;
+  addPet(draft, data, petId, { locked: true });
   return true;
 }
 
@@ -247,21 +293,37 @@ export function duelPet(
   };
 }
 
-/** 데리고 다니는 동료(없으면 null) */
-export function companion(state: GameState, data: GameData): PetDef | null {
-  const pet = state.pets.with ? data.petById[state.pets.with] : undefined;
-  return pet && isFriend(state, pet) ? pet : null;
-}
+/** 데리고 다니는 펫들 */
+export const companions = (state: GameState, data: GameData): Pet[] =>
+  state.pets.with.flatMap((no) => petOf(state, data, no) ?? []);
+
+/** 싸움에 나서는 첫째 펫(없으면 null) */
+export const companion = (state: GameState, data: GameData): Pet | null =>
+  companions(state, data)[0] ?? null;
+
+/** 그 종류를 데리고 다니는 중인지 */
+export const isWith = (state: GameState, kind: string): boolean =>
+  state.pets.owned.some((p) => p.kind === kind && state.pets.with.includes(p.no));
 
 // ── 마을 도움 ───────────────────────────────────────────────
 
 /** 지금 돕는 정도(단계 값 × 데리고 다니면 1, 아니면 마당만큼) */
-export function helpRate(state: GameState, data: GameData, pet: PetDef): number {
-  const level = petLevel(state, data, pet);
-  if (level === 0) return 0;
-  const share = state.pets.with === pet.id ? 1 : (data.pets.yard[state.pets.yard]?.share ?? 0);
-  const grown = petWay(state, data, pet.id);
-  return pet.help.rate[level - 1]! * share * (grown?.way.help[grown.rank - 1] ?? 1);
+export function helpRate(state: GameState, data: GameData, { own, def }: Pet): number {
+  const share = state.pets.with.includes(own.no)
+    ? 1
+    : (data.pets.yard[state.pets.yard]?.share ?? 0);
+  const grown = petWay(data, own);
+  return def.help.rate[petLevel(data, own) - 1]! * share * (grown?.way.help[grown.rank - 1] ?? 1);
+}
+
+/** 일을 돕는 펫: 같은 종류가 여럿이면 가장 잘 돕는 하나만(여럿이 돕는 것은 일터가 생긴 뒤, M8-08f) */
+function helpers(state: GameState, data: GameData): { pet: Pet; rate: number }[] {
+  const best = new Map<string, { pet: Pet; rate: number }>();
+  for (const pet of petsOf(state, data)) {
+    const rate = helpRate(state, data, pet);
+    if (rate > (best.get(pet.def.id)?.rate ?? 0)) best.set(pet.def.id, { pet, rate });
+  }
+  return [...best.values()];
 }
 
 export interface PetHelp {
@@ -284,23 +346,22 @@ export function roundHelp(
   money: number,
 ): PetHelp[] {
   const out: PetHelp[] = [];
-  for (const pet of friends(state, data)) {
-    if (!pet.help.jobs.includes(jobId)) continue;
-    const rate = helpRate(state, data, pet);
-    if (rate <= 0) continue;
-    if (pet.help.kind === 'pay') {
+  for (const { pet, rate } of helpers(state, data)) {
+    const { def } = pet;
+    if (!def.help.jobs.includes(jobId)) continue;
+    if (def.help.kind === 'pay') {
       const extra = Math.floor(money * rate);
-      if (extra > 0) out.push({ petId: pet.id, items: [], money: extra });
-    } else if (pet.help.kind === 'extra') {
+      if (extra > 0) out.push({ petId: def.id, items: [], money: extra });
+    } else if (def.help.kind === 'extra') {
       // 귀한 것은 직접 찾은 것뿐이다
       const plain = items.filter((i) => !data.itemById[i.itemId]?.rarity);
       if (plain.length === 0) continue;
       const { day, hour } = state.clock;
-      const rng = deriveRng(state.meta.seed, jobId, day, hour, pet.id);
+      const rng = deriveRng(state.meta.seed, jobId, day, hour, def.id);
       if (!rng.chance(rate)) continue;
       const got = plain[rng.weightedIndex(plain.map((i) => i.qty))]!;
       out.push({
-        petId: pet.id,
+        petId: def.id,
         items: [{ itemId: got.itemId, qty: 1, quality: 0 }],
         money: 0,
       });
@@ -316,11 +377,11 @@ export function harvestHelp(
   yields: readonly { itemId: string; qty: number; quality: number }[],
 ): PetHelp[] {
   const out: PetHelp[] = [];
-  for (const pet of friends(state, data)) {
-    if (pet.help.kind !== 'harvest') continue;
-    const rate = helpRate(state, data, pet);
+  for (const { pet, rate } of helpers(state, data)) {
+    const { def } = pet;
+    if (def.help.kind !== 'harvest') continue;
     const { day, hour } = state.clock;
-    const rng = deriveRng(state.meta.seed, 'farm.harvest', day, hour, pet.id);
+    const rng = deriveRng(state.meta.seed, 'farm.harvest', day, hour, def.id);
     const items = yields
       .filter((y) => !data.itemById[y.itemId]?.rarity)
       .map((y) => {
@@ -328,7 +389,7 @@ export function harvestHelp(
         return { ...y, qty: Math.floor(more) + (rng.chance(more % 1) ? 1 : 0) };
       })
       .filter((y) => y.qty > 0);
-    if (items.length > 0) out.push({ petId: pet.id, items, money: 0 });
+    if (items.length > 0) out.push({ petId: def.id, items, money: 0 });
   }
   return out;
 }
@@ -336,8 +397,8 @@ export function harvestHelp(
 /** 까치가 오늘 알려 주는 다른 지역 시세의 물건들 */
 export function petNewsItems(state: GameState, data: GameData, regionId: string): string[] {
   const count = Math.floor(
-    friends(state, data).reduce(
-      (n, p) => n + (p.help.kind === 'news' ? helpRate(state, data, p) : 0),
+    helpers(state, data).reduce(
+      (n, { pet, rate }) => n + (pet.def.help.kind === 'news' ? rate : 0),
       0,
     ),
   );

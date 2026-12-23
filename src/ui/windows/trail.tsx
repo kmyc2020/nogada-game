@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
-import { friends, petFoods, petLevel, petRecord, petToMeet } from '../../core/pets';
+import { petsOf, petFoods, petLevel, giftsOf, petToMeet } from '../../core/pets';
 import { statValue } from '../../core/progression';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -226,29 +226,29 @@ export function Friends({
   site: ExploreSite;
 }) {
   const { game } = useGameContext();
-  const mine = friends(state, data);
+  const mine = petsOf(state, data);
   const meets = (data.fieldsBySite[site.id] ?? [])
     .flatMap((f) => f.meets.forks)
     .flatMap((fork) => petToMeet(state, data, site.id, fork) ?? []);
-  const take = (petId: string | null) => game.dispatch({ type: 'pet/take', petId });
+  const take = (pet: number | null) => game.dispatch({ type: 'pet/take', pet });
   return (
     <>
       {mine.length > 0 && (
         <div class="pet-pick" role="group" aria-label={tr.pet} data-testid="trail-pets">
           {[null, ...mine].map((p) => (
             <button
-              key={p?.id ?? 'none'}
+              key={p?.own.no ?? 'none'}
               type="button"
-              class={`button${(p?.id ?? null) === state.pets.with ? ' button--primary' : ''}`}
-              aria-pressed={(p?.id ?? null) === state.pets.with}
-              aria-label={p?.name ?? tr.noPet}
+              class={`button${(p?.own.no ?? null) === (state.pets.with[0] ?? null) ? ' button--primary' : ''}`}
+              aria-pressed={(p?.own.no ?? null) === (state.pets.with[0] ?? null)}
+              aria-label={p?.def.name ?? tr.noPet}
               disabled={!!state.jobs.active}
-              onClick={() => take(p?.id ?? null)}
-              data-testid={`take-${p?.id ?? 'none'}`}
+              onClick={() => take(p?.own.no ?? null)}
+              data-testid={`take-${p?.def.id ?? 'none'}`}
             >
               {p ? (
                 <>
-                  <span class="pet-pick__emoji">{p.emoji}</span> {petLevel(state, data, p)}
+                  <span class="pet-pick__emoji">{p.def.emoji}</span> {petLevel(data, p.own)}
                 </>
               ) : (
                 tr.noPet
@@ -264,7 +264,7 @@ export function Friends({
             return (
               <li key={p.id} data-ready={ready}>
                 <span class="pet-pick__emoji" aria-hidden="true">
-                  {petRecord(state, p.id).bond > 0 ? p.emoji : '❔'}
+                  {giftsOf(state, p.id) > 0 ? p.emoji : '❔'}
                 </span>
                 <span>
                   <strong>{meetSpot(data, p)}</strong>

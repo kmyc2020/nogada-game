@@ -210,10 +210,22 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     secrets: z.record(z.string(), nonNeg),
   }),
   pets: z.strictObject({
-    friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),
-    with: z.nullable(z.string()),
+    owned: z.array(
+      z.strictObject({
+        no: pos,
+        kind: z.string(),
+        attr: z.enum(['water', 'wind', 'earth', 'light']),
+        exp: nonNeg,
+        cap: nonNeg,
+        way: z.nullable(z.strictObject({ id: z.string(), rank: pos })),
+        locked: z.boolean(),
+        day: nonNeg,
+      }),
+    ),
+    nextNo: pos,
+    gifts: z.record(z.string(), nonNeg),
+    with: z.array(pos),
     yard: nonNeg,
-    ways: z.record(z.string(), z.strictObject({ id: z.string(), rank: pos })),
   }),
   bank: z.strictObject({
     deposit: nonNeg,

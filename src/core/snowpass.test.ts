@@ -5,6 +5,7 @@ import { fieldToday, gatesOf, roadOf } from './field';
 import { fieldTripFor } from './fieldPlan';
 import { standIn } from './field.testkit';
 import { CLUES, cluesOf, legendsToday } from './legends';
+import { addPet } from './pets';
 import { reduce } from './reducer';
 import { todos } from './todo';
 import { createInitialState, type GameState } from './state';
@@ -28,8 +29,8 @@ function climber(sky: string, ready?: (s: GameState) => void): GameState {
   return standIn(s, data, field);
 }
 const withGoat = (s: GameState) => {
-  s.pets.friends['pet.goat'] = { bond: 3, exp: 0 };
-  s.pets.with = 'pet.goat';
+  addPet(s, data, 'pet.goat');
+  s.pets.gifts['pet.goat'] = 3;
 };
 const withNote = (s: GameState) => {
   s.legends.clues[GINSENG] = [CLUES.site];

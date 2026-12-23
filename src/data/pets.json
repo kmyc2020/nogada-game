@@ -72,6 +72,7 @@
       "name": "강아지",
       "emoji": "🐶",
       "sound": "멍멍!",
+      "attr": "light",
       "meet": {
         "site": "trail.backhill",
         "fork": 0,
@@ -108,6 +109,7 @@
       "name": "수달",
       "emoji": "🦦",
       "sound": "삐이!",
+      "attr": "water",
       "meet": {
         "site": "trail.backhill",
         "fork": 1,
@@ -138,6 +140,7 @@
       "name": "까치",
       "emoji": "🐦",
       "sound": "깍깍!",
+      "attr": "wind",
       "meet": {
         "site": "trail.backhill",
         "fork": 2,
@@ -168,6 +171,7 @@
       "name": "오소리",
       "emoji": "🦡",
       "sound": "킁킁!",
+      "attr": "earth",
       "meet": {
         "site": "trail.foggy",
         "fork": 1,
@@ -204,6 +208,7 @@
       "name": "염소",
       "emoji": "🐐",
       "sound": "매애!",
+      "attr": "earth",
       "meet": {
         "site": "trail.foggy",
         "fork": 2,
@@ -234,6 +239,7 @@
       "name": "섬 고양이",
       "emoji": "🐱",
       "sound": "야옹!",
+      "attr": "wind",
       "meet": {
         "site": "trail.moonshade",
         "fork": 1,

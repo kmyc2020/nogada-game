@@ -195,7 +195,7 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
           gives: food ? [{ itemId: food, qty: 1 }] : [],
         }),
         choice('pet', {
-          block: state.pets.with ? null : 'unknown-pet',
+          block: state.pets.with.length > 0 ? null : 'unknown-pet',
           minutes: road.raccoons.petMin,
         }),
         choice('drop', { gives: cheap && lose ? [{ itemId: cheap.itemId, qty: lose }] : [] }),

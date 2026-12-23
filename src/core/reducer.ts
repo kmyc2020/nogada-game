@@ -164,7 +164,7 @@ import {
   giveGift,
   growPet,
   harvestHelp,
-  isFriend,
+  petOf,
   nextYard,
   roundHelp,
   yardBlock,
@@ -689,38 +689,40 @@ const handlers: HandlerTable = {
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
   },
-  'pet/feed': (draft, { petId, itemId, qty }, ctx) => {
+  'pet/feed': (draft, { pet, itemId, qty }, ctx) => {
     const { data, before } = ctx;
-    const block = feedBlock(before, data, petId, itemId, qty);
+    const block = feedBlock(before, data, pet, itemId, qty);
     if (block) return ctx.reject(block);
     const fresh = (l: { itemId: string; age: number }) => !isSpoiled(data, l.itemId, l.age);
     if (!removeFromInventory(draft.inventory, itemId, qty, fresh))
       return ctx.reject('not-enough-items');
-    const value = foodValue(data, data.petById[petId]!, itemId) * qty;
+    const { def } = petOf(before, data, pet)!;
+    const value = foodValue(data, def, itemId) * qty;
     draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + value;
-    ctx.emit({ type: 'pet/fed', petId, itemId, qty, level: growPet(draft, data, petId, value) });
+    const level = growPet(draft, data, pet, value);
+    ctx.emit({ type: 'pet/fed', petId: def.id, itemId, qty, level });
   },
-  'pet/treat': (draft, { petId, itemId, age, quality }, ctx) => {
+  'pet/treat': (draft, { pet, itemId, age, quality }, ctx) => {
     const { data, before } = ctx;
-    const block = treatBlock(before, data, petId, { itemId, age, quality });
+    const block = treatBlock(before, data, pet, { itemId, age, quality });
     if (block) return ctx.reject(block);
     const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
     if (!removeFromInventory(draft.inventory, itemId, 1, same))
       return ctx.reject('not-enough-items');
     const next = treatWay(data, itemId, quality)!;
-    draft.pets.ways[petId] = next;
-    ctx.emit({ type: 'pet/treated', petId, itemId, way: next.id, rank: next.rank });
+    const own = draft.pets.owned.find((p) => p.no === pet)!;
+    own.way = next;
+    ctx.emit({ type: 'pet/treated', petId: own.kind, itemId, way: next.id, rank: next.rank });
   },
-  'pet/take': (draft, { petId }, ctx) => {
-    if (petId !== null) {
-      const pet = ctx.data.petById[petId];
-      if (!pet || !isFriend(ctx.before, pet)) return ctx.reject('unknown-pet');
-    }
+  'pet/take': (draft, { pet }, ctx) => {
+    const found = pet === null ? null : petOf(ctx.before, ctx.data, pet);
+    if (pet !== null && !found) return ctx.reject('unknown-pet');
     // 탐험 계획이 데려간 동료를 본다
     if (draft.jobs.active) return ctx.reject('job-in-progress');
-    if (draft.pets.with === petId) return;
-    draft.pets.with = petId;
-    ctx.emit({ type: 'pet/taken', petId });
+    const next = pet === null ? [] : [pet];
+    if (draft.pets.with.join() === next.join()) return;
+    draft.pets.with = next;
+    ctx.emit({ type: 'pet/taken', petId: found?.def.id ?? null });
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;

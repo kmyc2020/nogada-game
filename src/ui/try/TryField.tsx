@@ -3,6 +3,7 @@
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+import { addPet } from '../../core/pets';
 import { useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
@@ -159,8 +160,7 @@ function atOdd(data: GameData, id: string): { data: GameData; field: FieldDef } 
 function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][number]): void {
   if (open.by === 'bomb') addToInventory(s.inventory, data.jobs.explore.params.bombItem, 3);
   if (open.by === 'pet') {
-    s.pets.friends[open.pet] = { bond: data.petById[open.pet]!.meet.gifts, exp: 0 };
-    s.pets.with = open.pet;
+    s.pets.with = [addPet(s, data, open.pet).no];
   }
   if (open.by === 'clue') {
     // 전설을 만날 조건을 모두 갖춘 날: 쪽지와 동료를 주고, 여러 번 헛걸음한 것으로 친다
@@ -168,8 +168,7 @@ function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][num
     s.legends.clues[open.legend] = [0, 1, 2, 3];
     s.legends.misses[open.legend] = 9;
     if ('pet' in how) {
-      s.pets.friends[how.pet] = { bond: data.petById[how.pet]!.meet.gifts, exp: 0 };
-      s.pets.with = how.pet;
+      s.pets.with = [addPet(s, data, how.pet).no];
     }
   }
   if (open.by === 'trick') s.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = 1_000_000;

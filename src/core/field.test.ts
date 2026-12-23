@@ -13,7 +13,7 @@ import {
   type FightResult,
 } from './field';
 import { fieldTripFor } from './fieldPlan';
-import { foodValue } from './pets';
+import { foodValue, addPet } from './pets';
 import { statValue } from './progression';
 import { reduce } from './reducer';
 import { itemCount } from './selectors';
@@ -237,8 +237,7 @@ describe('그날의 모습', () => {
       const food = data.items.find((i) => foodValue(data, pet, i.id) > 0)!.id;
       let s = hiker(petId, { [food]: 9, 'supply.wax': 1 });
       for (const other of data.pets.pets)
-        if (other !== pet && other.id !== 'pet.badger')
-          s.pets.friends[other.id] = { bond: other.meet.gifts, exp: 0 };
+        if (other !== pet && other.id !== 'pet.badger') addPet(s, data, other.id);
       s = run(s, enter());
       if (field === flat) s = run(s, go(flat.id));
       expect(no(s, { type: 'field/meet', itemId: 'supply.wax' })).toBe('pet-dislikes');

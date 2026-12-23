@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Place } from '../../data';
 import { hasSeenGuide, markGuideSeen } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
-import { friends } from '../../core/pets';
+import { petsOf } from '../../core/pets';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
@@ -100,7 +100,7 @@ export function PlaceWindow({ place }: { place: Place }) {
     return tip;
   });
   const lines = place.keeper?.lines ?? [];
-  const pets = place.window.type === 'yard' ? friends(state, data).map((p) => p.emoji) : NO_PETS;
+  const pets = place.window.type === 'yard' ? petsOf(state, data).map((p) => p.def.emoji) : NO_PETS;
   const petKey = pets.join('');
   // 친구가 있는 동료 마당은 말풍선이 동물을 가리지 않게 비워 둔다
   const greeting =

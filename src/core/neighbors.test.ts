@@ -27,6 +27,7 @@ import {
 } from './jobs/haggle';
 import { shelfable, shelfLuck } from './shelf';
 import { statValue } from './progression';
+import { addPet } from './pets';
 import { reduce } from './reducer';
 import { minutesLeftOf } from './time';
 import type { RejectReason } from './events';
@@ -64,8 +65,7 @@ function helpOnce(s: GameState, id: string): GameState {
   for (const need of favor.needs) give(ready, need.items[0]!, need.qty);
   if (favor.withPet) {
     const pet = data.pets.pets[0]!.id;
-    ready.pets.friends[pet] = { bond: 99, exp: 0 };
-    ready.pets.with = pet;
+    addPet(ready, data, pet);
   }
   const { state, events } = reduce(ready, { type: 'neighbor/help', id }, data);
   expect(events[0]).toMatchObject({ type: 'neighbor/helped', id });

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData, type GameData, type Rarity } from '../data';
 import { canGrow, freePlots } from './farm';
-import { isFriend } from './pets';
+import { hasPet } from './pets';
 import { makeDivePlan } from './jobs/dive';
 import { daysOf } from './field.testkit';
 import { biteFor, fishingPlanFor, makeFishingPlan } from './jobs/fishing';
@@ -299,7 +299,7 @@ describe('손에 넣기', () => {
   });
 
   it('귀한 것은 동료가 더 주워 오지 않는다', () => {
-    expect(data.pets.pets.every((p) => !isFriend(fresh(), p))).toBe(true);
+    expect(data.pets.pets.every((p) => !hasPet(fresh(), p.id))).toBe(true);
     const graded = data.items.filter((i) => i.rarity).map((i) => i.id);
     const text = JSON.stringify(data.pets);
     expect(graded.filter((id) => text.includes(id))).toEqual([]);

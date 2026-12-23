@@ -4,6 +4,7 @@ import type { Action } from './actions';
 import { standIn } from './field.testkit';
 import { fameTier } from './fame';
 import { itemCount } from './selectors';
+import { addPet } from './pets';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 
@@ -25,8 +26,7 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
   base.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
   const { open } = secret;
   if (ready && open.by === 'pet') {
-    base.pets.friends[open.pet] = { bond: 9, exp: 0 };
-    base.pets.with = open.pet;
+    addPet(base, data, open.pet);
   }
   if (ready && open.by === 'clue') base.legends.clues[open.legend] = [1];
   if (ready && open.by === 'trick') {

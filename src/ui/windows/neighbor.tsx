@@ -70,7 +70,7 @@ export function FavorNeeds(p: {
       ))}
       {favor.withPet && (
         <Chip tone={friend ? 'good' : 'warn'}>
-          {friend?.emoji ?? '🐾'} {t.withPet}
+          {friend?.def.emoji ?? '🐾'} {t.withPet}
         </Chip>
       )}
     </div>

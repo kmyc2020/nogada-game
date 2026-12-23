@@ -14,8 +14,12 @@ test('산의 하늘을 보고 올라가 염소와 함께 바위틈에서 산삼�
     const s = structuredClone(api.getState());
     s.tools.owned.push('tool.weapon.sword5');
     s.tools.equipped['slot.weapon'] = 'tool.weapon.sword5';
-    s.pets.friends['pet.goat'] = { bond: 3, exp: 0 };
-    s.pets.with = 'pet.goat';
+    s.pets.owned = [
+      { no: 1, kind: 'pet.goat', attr: 'earth', exp: 0, cap: 0, way: null, locked: true, day: 1 },
+    ];
+    s.pets.nextNo = 2;
+    s.pets.gifts['pet.goat'] = 3;
+    s.pets.with = [1];
     s.legends.misses[legend] = 9;
     api.replaceState(s);
   }, GINSENG);

@@ -19,7 +19,7 @@ import {
 } from '../src/core/gear';
 import { isBuyable, quoteBuy } from '../src/core/market';
 import { currentFavor, isFavorHeard } from '../src/core/neighbors';
-import { feedLimit, friends, nextYard, petFoods, petLevel } from '../src/core/pets';
+import { feedLimit, nextYard, petFoods, petLevel, petsOf, petOf } from '../src/core/pets';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
@@ -282,23 +282,22 @@ export function createAdventurer(host: AdventureHost) {
     if (!active() || !host.always) return;
     paying(() => {
       const yard = nextYard(get(), data);
-      if (yard && friends(get(), data).length > 0 && purse >= yard.price * 1.5)
+      if (yard && get().pets.owned.length > 0 && purse >= yard.price * 1.5)
         if (withdrawFor(yard.price)) act({ type: 'pet/build' });
     });
-    const mine = friends(get(), data).sort(
-      (a, b) => petLevel(get(), data, b) - petLevel(get(), data, a),
-    );
-    if (mine[0] && get().pets.with !== mine[0].id) act({ type: 'pet/take', petId: mine[0].id });
+    const mine = petsOf(get(), data).sort((a, b) => petLevel(data, b.own) - petLevel(data, a.own));
+    if (mine[0] && get().pets.with[0] !== mine[0].own.no)
+      act({ type: 'pet/take', pet: mine[0].own.no });
     // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
     let budget = Math.max(250, (get().lastReport?.earned ?? 0) * FEED_SHARE);
     for (const pet of mine)
-      for (const food of petFoods(get(), data, pet)) {
+      for (const food of petFoods(get(), data, pet.def)) {
         const qty = Math.min(
-          feedLimit(get(), data, pet, food.itemId),
+          feedLimit(get(), data, petOf(get(), data, pet.own.no)!, food.itemId),
           Math.floor(budget / food.value),
         );
         if (qty <= 0) continue;
-        act({ type: 'pet/feed', petId: pet.id, itemId: food.itemId, qty });
+        act({ type: 'pet/feed', pet: pet.own.no, itemId: food.itemId, qty });
         budget -= qty * food.value;
         rec.spent += qty * food.value;
       }

@@ -49,7 +49,7 @@ import {
   todaysMeal,
   type Ingredient,
 } from '../src/core/cooking';
-import { friends, petLevel, treatWay } from '../src/core/pets';
+import { petLevel, treatWay, petsOf } from '../src/core/pets';
 import { playFire } from '../src/core/testing/cookBot';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
@@ -1091,10 +1091,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
   /** 별식(M8-02c): 탐험형은 자란 동료마다 가장 좋은 음식을 하나씩 해 먹인다. 재료값은 동료에게 쓴 돈 */
   const cookTreat = () => {
-    const pal = friends(state, data).find(
-      (p) =>
-        petLevel(state, data, p) >= data.pets.ways.minLevel &&
-        (state.pets.ways[p.id]?.rank ?? 0) < 2,
+    const pal = petsOf(state, data).find(
+      ({ own }) => petLevel(data, own) >= data.pets.ways.minLevel && (own.way?.rank ?? 0) < 2,
     );
     if (!pal) return;
     let best: { picks: Ingredient[]; value: number } | null = null;
@@ -1107,7 +1105,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const { picks, value } = best as { picks: Ingredient[]; value: number };
     const made = cook(picks);
     if (made?.type !== 'cook/made') return;
-    act({ type: 'pet/treat', petId: pal.id, itemId: made.itemId, age: 0, quality: made.tier });
+    act({ type: 'pet/treat', pet: pal.own.no, itemId: made.itemId, age: 0, quality: made.tier });
     rec.adventure.spent += value;
   };
 

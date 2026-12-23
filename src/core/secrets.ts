@@ -2,6 +2,7 @@
  * 숨은 곳 (M8-08c ②, LOOP §5). 여는 열쇠가 다른 일에서 온다: 화약, 함께 걷는 동료, 사냥꾼의 발자국 읽기.
  * 한 번 열면 계속 열려 있고(열쇠가 다시 필요 없다), 안의 것은 며칠 지나면 다시 생긴다.
  */
+import { isWith } from './pets';
 import type { FieldDef, GameData } from '../data';
 import { hasTrick } from './fame';
 import { CLUES, cluesOf, isFullMatch, rollLegend, searchSight } from './legends';
@@ -28,7 +29,7 @@ export function secretKey(state: GameState, data: GameData, secret: SecretDef): 
   if (secretOpen(state, secret)) return true;
   const { open } = secret;
   if (open.by === 'bomb') return (state.fields.out?.bombs ?? 0) > 0;
-  if (open.by === 'pet') return state.pets.with === open.pet;
+  if (open.by === 'pet') return isWith(state, open.pet);
   if (open.by === 'clue') return cluesOf(state, open.legend).includes(CLUES.site);
   return hasTrick(state, data, data.jobs.explore.id);
 }

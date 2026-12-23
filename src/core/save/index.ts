@@ -174,9 +174,16 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   const { meal } = state.kitchen;
   if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
     problems.push(`먹은 음식 ${meal.itemId}`);
-  for (const [petId, w] of Object.entries(state.pets.ways))
-    if (!data.petById[petId] || !data.pets.ways.kinds.some((k) => k.id === w.id) || w.rank > 2)
-      problems.push(`동료 방향 ${petId}=${w.id}`);
+  const { owned } = state.pets;
+  for (const { no, kind, way } of owned) {
+    if (!data.petById[kind]) problems.push(`펫 ${kind}`);
+    if (way && (!data.pets.ways.kinds.some((k) => k.id === way.id) || way.rank > 2))
+      problems.push(`펫 방향 ${kind}=${way.id}`);
+    if (no >= state.pets.nextNo || owned.filter((p) => p.no === no).length > 1)
+      problems.push(`펫 번호 ${no}`);
+  }
+  for (const no of state.pets.with)
+    if (!owned.some((p) => p.no === no)) problems.push(`따라오는 펫 ${no}`);
   const active = state.jobs.active;
   if (active && (!data.jobById[active.jobId] || !jobSite(data, active.jobId, active.zoneId))) {
     problems.push(`진행 중인 판 ${active.jobId}/${active.zoneId}`);

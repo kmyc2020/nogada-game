@@ -3,14 +3,15 @@ import { useRef, useState } from 'preact/hooks';
 import {
   expLeft,
   feedLimit,
-  friends,
   helpRate,
-  isFriend,
   maxPetLevel,
   nextYard,
   petFoods,
   petLevel,
-  petRecord,
+  giftsOf,
+  petOf,
+  petsOf,
+  type Pet,
   petWay,
   treatWay,
 } from '../../core/pets';
@@ -42,39 +43,45 @@ import { meetSpot } from './trail';
 const ty = text.village.yard;
 
 export function YardWindow({ state, data }: WindowProps) {
-  const [picked, setPicked] = useState(
-    () => state.pets.with ?? friends(state, data)[0]?.id ?? data.pets.pets[0]!.id,
+  const mine = petsOf(state, data);
+  // 내 펫은 번호로, 아직 못 만난 동물은 종류로 고른다
+  const [picked, setPicked] = useState<number | string>(
+    () => state.pets.with[0] ?? mine[0]?.own.no ?? data.pets.pets[0]!.id,
   );
-  const pet = data.petById[picked]!;
+  const strangers = data.pets.pets.filter((d) => !mine.some((p) => p.def === d));
+  const pet = typeof picked === 'number' ? petOf(state, data, picked) : null;
+  const stranger = strangers.find((d) => d.id === picked);
   return (
     <div class="stack" data-testid="yard">
       <Tiles label={ty.yard}>
-        {data.pets.pets.map((p) => {
-          const known = isFriend(state, p);
-          return (
-            <Tile
-              key={p.id}
-              emoji={known || petRecord(state, p.id).bond > 0 ? p.emoji : '❔'}
-              name={known ? p.name : ty.unmet}
-              sub={
-                known
-                  ? ty.level(petLevel(state, data, p))
-                  : `❤️ ${petRecord(state, p.id).bond}/${p.meet.gifts}`
-              }
-              tone={known ? 'up' : 'muted'}
-              badge={state.pets.with === p.id ? ty.with : undefined}
-              selected={p.id === picked}
-              onPick={() => setPicked(p.id)}
-              testId={`pet-${p.id}`}
-            />
-          );
-        })}
+        {mine.map(({ own, def }) => (
+          <Tile
+            key={own.no}
+            emoji={def.emoji}
+            name={def.name}
+            sub={ty.level(petLevel(data, own))}
+            tone="up"
+            badge={state.pets.with.includes(own.no) ? ty.with : undefined}
+            selected={own.no === picked}
+            onPick={() => setPicked(own.no)}
+            testId={`pet-${def.id}`}
+          />
+        ))}
+        {strangers.map((d) => (
+          <Tile
+            key={d.id}
+            emoji={giftsOf(state, d.id) > 0 ? d.emoji : '❔'}
+            name={ty.unmet}
+            sub={`❤️ ${giftsOf(state, d.id)}/${d.meet.gifts}`}
+            tone="muted"
+            selected={d.id === picked}
+            onPick={() => setPicked(d.id)}
+            testId={`pet-${d.id}`}
+          />
+        ))}
       </Tiles>
-      {isFriend(state, pet) ? (
-        <Friend key={pet.id} pet={pet} state={state} data={data} />
-      ) : (
-        <Stranger pet={pet} state={state} data={data} />
-      )}
+      {pet && <Friend key={pet.own.no} pet={pet} state={state} data={data} />}
+      {stranger && <Stranger pet={stranger} state={state} data={data} />}
       <Build state={state} data={data} />
       <Help>
         {ty.help.map((line) => (
@@ -86,7 +93,7 @@ export function YardWindow({ state, data }: WindowProps) {
 }
 
 function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
-  const { bond } = petRecord(state, pet.id);
+  const bond = giftsOf(state, pet.id);
   const trail = data.trailById[pet.meet.site]!;
   return (
     <Detail emoji={bond > 0 ? pet.emoji : '❔'} title={ty.unmet} testId="pet-stranger" still>
@@ -101,7 +108,8 @@ function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: G
   );
 }
 
-function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
+function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: GameData }) {
+  const { own, def: pet } = mine;
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const stage = useRef<HTMLDivElement>(null);
@@ -109,17 +117,17 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
   const [chosen, setChosen] = useState<string | null>(null);
   const [amount, setAmount] = useState(1);
   const food = foods.find((f) => f.itemId === chosen) ?? foods[0];
-  const max = food ? feedLimit(state, data, pet, food.itemId) : 0;
+  const max = food ? feedLimit(state, data, mine, food.itemId) : 0;
   const n = Math.max(1, Math.min(amount, max));
-  const level = petLevel(state, data, pet);
-  const left = expLeft(state, data, pet.id);
-  const { exp } = petRecord(state, pet.id);
+  const level = petLevel(data, own);
+  const left = expLeft(data, own);
+  const { exp } = own;
   const from = level > 1 ? data.pets.grow[level - 2]! : 0;
   const to = data.pets.grow[level - 1] ?? from;
-  const together = state.pets.with === pet.id;
+  const together = state.pets.with.includes(own.no);
   const busy = !!state.jobs.active;
-  const rate = helpRate(state, data, pet);
-  const grown = petWay(state, data, pet.id);
+  const rate = helpRate(state, data, mine);
+  const grown = petWay(data, own);
   const { kind } = pet.help;
   const shown = kind === 'news' ? Math.floor(rate) : Math.round(rate * 100);
 
@@ -134,7 +142,7 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
     if (!food) return;
     const events = game.dispatch({
       type: 'pet/feed',
-      petId: pet.id,
+      pet: own.no,
       itemId: food.itemId,
       qty: n,
     });
@@ -150,7 +158,7 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
     setAmount(1);
   };
   const take = () => {
-    if (rejected(game.dispatch({ type: 'pet/take', petId: together ? null : pet.id }))) return;
+    if (rejected(game.dispatch({ type: 'pet/take', pet: together ? null : own.no }))) return;
     hop();
     say(together ? ty.resting(pet.name) : ty.taken(pet.sound, pet.name));
   };
@@ -211,7 +219,7 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
           <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
         </p>
       )}
-      <Treat pet={pet} state={state} data={data} onTreated={hop} />
+      <Treat pet={mine} state={state} data={data} onTreated={hop} />
       <div class="pet-card">
         <div class="pet-stage" ref={stage} aria-hidden="true">
           <span class="pet-stage__pet">{pet.emoji}</span>
@@ -258,14 +266,15 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
 }
 
 /** 별식(M8-02c): 귀한 음식을 먹이면 자라는 방향이 정해진다. 다른 별식으로 언제든 바꾼다 */
-function Treat(p: { pet: PetDef; state: GameState; data: GameData; onTreated(): void }) {
-  const { pet, state, data } = p;
+function Treat(p: { pet: Pet; state: GameState; data: GameData; onTreated(): void }) {
+  const { state, data } = p;
+  const { own, def: pet } = p.pet;
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const { ways } = data.pets;
-  const grown = petWay(state, data, pet.id);
+  const grown = petWay(data, own);
   const wayOf = (id: string) => ways.kinds.find((w) => w.id === id)!;
-  if (petLevel(state, data, pet) < ways.minLevel)
+  if (petLevel(data, own) < ways.minLevel)
     return (
       <p class="center muted small" data-testid="treat-young">
         🍲 {ty.treatYoung(ways.minLevel)}
@@ -279,7 +288,7 @@ function Treat(p: { pet: PetDef; state: GameState; data: GameData; onTreated(): 
   );
   const give = (l: (typeof meals)[number]) => {
     const { itemId, age, quality } = l;
-    if (rejected(game.dispatch({ type: 'pet/treat', petId: pet.id, itemId, age, quality }))) return;
+    if (rejected(game.dispatch({ type: 'pet/treat', pet: own.no, itemId, age, quality }))) return;
     p.onTreated();
     const way = wayOf(treatWay(data, itemId, quality)!.id);
     say({ message: ty.treated(pet.name, way.emoji, way.name), celebrate: true });
@@ -334,7 +343,7 @@ function Build({ state, data }: { state: GameState; data: GameData }) {
   const { say, rejected } = useSay();
   const now = data.pets.yard[state.pets.yard]!;
   const next = nextYard(state, data);
-  const none = friends(state, data).length === 0;
+  const none = state.pets.owned.length === 0;
   const build = () => {
     if (!next || rejected(game.dispatch({ type: 'pet/build' }))) return;
     say({ message: ty.built(next.name), celebrate: true });

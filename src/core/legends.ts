@@ -5,6 +5,7 @@
  * - 셋 가운데 둘이 맞으면 징조가 보이고, 맞은 것이 실마리로 남는다. 헛걸음이 없다.
  * - 실마리는 전설마다 넷(소문·자리·때·방법)이고 이웃·명성·에픽·징조 어느 길로도 모인다. 다 모으면 조건이 그대로 적힌다.
  */
+import { giftsOf, hasPet, isWith } from './pets';
 import type { GameData, LegendDef, ToolDef } from '../data';
 import { moonOn } from './calendar';
 import type { GameEvent } from './events';
@@ -150,7 +151,7 @@ export function searchSight(
               match: {
                 site: true,
                 when: isLegendTime(state, data, def, day),
-                how: state.pets.with === def.how.pet,
+                how: isWith(state, def.how.pet),
               },
             },
           ]
@@ -319,8 +320,8 @@ export function legendsToday(state: GameState, data: GameData): LegendDef[] {
     if ('trick' in def.how && jobTier(state, data, job.id) < def.how.trick) return false;
     if ('pet' in def.how) {
       const field = fieldOfSecret(data, def.site!)!;
-      if (!(def.how.pet in state.pets.friends) || !isUnlocked(state, data, field.unlock))
-        return false;
+      const known = giftsOf(state, def.how.pet) > 0 || hasPet(state, def.how.pet);
+      if (!known || !isUnlocked(state, data, field.unlock)) return false;
     }
     if (rodNeeded(state, data, def)) return false;
     const start = Math.max(hour, def.when.fromHour ?? 0);

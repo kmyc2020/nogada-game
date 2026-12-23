@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isCalm } from '../../gfx/comfort';
 import { collection } from '../../core/collection';
-import { friends } from '../../core/pets';
+import { petsOf } from '../../core/pets';
 import { currentGrade } from '../../core/progression';
 import type { GameState } from '../../core/state';
 import { finaleDay } from '../../core/works';
@@ -24,7 +24,7 @@ export function EndingShow({ onClose }: { onClose(): void }) {
       people: data.maps.maps
         .flatMap((m) => m.places.flatMap((p) => p.keeper?.look ?? []))
         .slice(0, 14),
-      pets: friends(state, data).map((p) => p.emoji),
+      pets: petsOf(state, data).map((p) => p.def.emoji),
     }),
     [],
   );
