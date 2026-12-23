@@ -78,4 +78,25 @@ describe('제 적이 지키는 돌문(M8-08d)', () => {
     expect(doorOpensOn(state, chief)).toBeNull();
     expect(doorBeaten(state, bamboo, chief)).toBe(false);
   });
+
+  it('이긴 자리에서 레어 펫이 따라나서고, 돌아온 셈에 친구로 남는다(M8-08e)', () => {
+    const seen = new Set<boolean>();
+    for (let n = 0; n < 40 && seen.size < 2; n++) {
+      const s = structuredClone(atBamboo());
+      s.meta.seed = `pet${n}`;
+      const { state, events } = act(s, fight('won'));
+      const joined = events.find((e) => e.type === 'pet/joined');
+      seen.add(!!joined);
+      if (joined?.type !== 'pet/joined') {
+        expect(state.pets.misses['pet.bee']).toBe(1);
+        continue;
+      }
+      expect(joined).toMatchObject({ petId: 'pet.bee', follows: true });
+      expect(state.pets.owned).toMatchObject([{ no: joined.no, kind: 'pet.bee' }]);
+      expect(state.fields.out!.met).toContainEqual({ petId: 'pet.bee', friend: true });
+    }
+    expect(seen.size).toBe(2);
+    // 지면 아무도 따라오지 않고, 확률도 그대로다
+    expect(act(atBamboo(), fight('lost')).state.pets).toMatchObject({ owned: [], misses: {} });
+  });
 });

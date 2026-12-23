@@ -1781,21 +1781,29 @@ export type ExploreRoom = ExploreSite['rooms'][number];
 // ── pets.json: 동료 (M5-05, PLAN §4.9) ──────────────────────
 /** 단계(1~5)마다의 값 */
 const byLevel = z.array(z.number().nonnegative()).min(1);
+/** 속성(LOOP §6.3): 물(불) · 바람(안개) · 땅(번개) · 빛(그림자)을 이긴다 */
+const petAttr = z.enum(['water', 'wind', 'earth', 'light']);
 export const petSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
-  /** 타고난 속성(LOOP §6.3): 물(불) · 바람(안개) · 땅(번개) · 빛(그림자)을 이긴다 */
-  attr: z.enum(['water', 'wind', 'earth', 'light']),
+  /** 등급. 없으면 일반(M8-08e) */
+  rarity: z.enum(['rare']).optional(),
+  /** 정해진 속성. 없으면 마리마다 다르게 타고난다 */
+  attr: petAttr.optional(),
   desc: z.string().min(1).max(100),
   /** 만나는 자리 번호(fields.json meets.forks)와, 친해지기까지 먹이를 줄 횟수 */
-  meet: z.strictObject({
-    site: contentId,
-    fork: z.number().int().nonnegative(),
-    gifts: z.number().int().min(1).max(5),
-  }),
+  meet: z
+    .strictObject({
+      site: contentId,
+      fork: z.number().int().nonnegative(),
+      gifts: z.number().int().min(1).max(5),
+    })
+    .optional(),
+  /** 이기면 따라나서는 적: 정예(foes)와 특이한 적(odd). 만나서 사귀는 동물에게는 없다 */
+  from: z.strictObject({ foes: z.array(contentId).min(1), odd: z.array(contentId) }).optional(),
   /** 좋아하는 것: 시장 분류 또는 물건 */
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
@@ -1809,11 +1817,13 @@ export const petSchema = z.strictObject({
   }),
   /**
    * 마을 도움. pay = 보수 +비율, extra = 판이 끝나고 얻은 것 하나를 더 가져올 확률,
-   * harvest = 거두는 양 +비율, news = 날마다 알려 주는 다른 지역 시세 가짓수
+   * harvest = 거두는 양 +비율, news = 날마다 알려 주는 다른 지역 시세 가짓수,
+   * boost = 그 일로 얻은 보통 물건과 보수 +비율(밭일이면 거둘 때). facilities가 있으면 공방은 그 작업대만
    */
   help: z.strictObject({
-    kind: z.enum(['pay', 'extra', 'harvest', 'news']),
+    kind: z.enum(['pay', 'extra', 'harvest', 'news', 'boost']),
     jobs: z.array(contentId),
+    facilities: z.array(contentId).optional(),
     rate: byLevel,
     desc: z.string().min(1).max(60),
   }),
@@ -1825,12 +1835,23 @@ export type PetTrickKind = PetDef['trick']['kind'];
 const wayRanks = z.tuple([positive, positive]);
 /*
  * pets.json 메모
- * 규칙은 `core/pets.ts`, 싸움 재주는 `core/duel.ts`(stepPet). 재주·도움 배열은 1~5단계 값이다.
+ * 규칙은 `core/pets.ts`, 싸움 재주는 `core/duel.ts`(stepPet). 재주·도움 배열은 그 등급 steps의 다섯 레벨 값이다.
  */
+const petGrade = z.strictObject({
+  cap: z.number().int().positive(),
+  steps: z.array(z.number().int().positive()).length(5),
+  /** chance = 정예를 이겼을 때, miss = 못 얻을 때마다 더함, odd = 특이한 적 */
+  drop: z
+    .strictObject({ unlock: conditionSchema, chance: ratio, miss: ratio, odd: ratio })
+    .optional(),
+});
 export const petsSchema = z.strictObject({
   note,
-  /** 단계 2부터: 그 단계가 되는 데 먹일 밥값(기준가)의 누적 합 */
-  grow: z.array(positive).min(1),
+  /** 먹이 밥값 food냥에 경험치 1, 마당에서 쉬는 펫이 받는 내 경험치의 몫 */
+  xp: z.strictObject({ food: positive, rest: ratio }),
+  /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
+  grades: z.strictObject({ common: petGrade, rare: petGrade }),
+  attrs: z.array(z.strictObject({ id: petAttr, name, emoji, color })).length(4),
   /** 동료 마당. 첫 번째는 처음 모습 */
   yard: z
     .array(

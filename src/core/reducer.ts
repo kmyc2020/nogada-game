@@ -167,6 +167,9 @@ import {
   petOf,
   nextYard,
   roundHelp,
+  rollPet,
+  petsGain,
+  foodXp,
   yardBlock,
   type PetHelp,
 } from './pets';
@@ -282,6 +285,20 @@ function keptSupplies(
   });
 }
 
+/** 이긴 자리에서 펫이 따라나서면 알린다(M8-08e) */
+function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string): void {
+  const own = rollPet(draft, ctx.data, foeId);
+  if (!own) return;
+  draft.fields.out!.met.push({ petId: own.kind, friend: true });
+  ctx.emit({
+    type: 'pet/joined',
+    petId: own.kind,
+    no: own.no,
+    attr: own.attr,
+    follows: draft.pets.with.includes(own.no),
+  });
+}
+
 const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
 
 const withFirst = (items: { itemId: string; qty: number }[], first: FirstRoundBonus | null) =>
@@ -362,7 +379,15 @@ function finishRound(
     const key = `${rules.statPrefix}${itemId}`;
     draft.stats[key] = (draft.stats[key] ?? 0) + qty;
   }
-  const help = roundHelp(ctx.before, ctx.data, active.jobId, items, money);
+  const help = roundHelp(
+    ctx.before,
+    ctx.data,
+    active.jobId,
+    active.zoneId,
+    items,
+    money,
+    rewards.quality,
+  );
   addHelp(draft, help, rules.statPrefix, stock);
   // 하루 첫 판 덤(M8-02a): 탐험에서 진 날은 없다
   const first = rewards.trip?.lost
@@ -697,9 +722,9 @@ const handlers: HandlerTable = {
     if (!removeFromInventory(draft.inventory, itemId, qty, fresh))
       return ctx.reject('not-enough-items');
     const { def } = petOf(before, data, pet)!;
-    const value = foodValue(data, def, itemId) * qty;
-    draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + value;
-    const level = growPet(draft, data, pet, value);
+    const value = foodValue(data, def, itemId);
+    draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + value * qty;
+    const level = growPet(draft, data, pet, foodXp(data, value) * qty);
     ctx.emit({ type: 'pet/fed', petId: def.id, itemId, qty, level });
   },
   'pet/treat': (draft, { pet, itemId, age, quality }, ctx) => {
@@ -896,6 +921,7 @@ const handlers: HandlerTable = {
       scroll: won && !!foe.scroll,
       ...(room.odd && { rank: 'odd' as const }),
     });
+    if (won) meetByFight(draft, ctx, room.foe);
     if (outcome === 'lost') comeHome(draft, ctx, true);
   },
   'field/door': (draft, { door: doorId, result }, ctx) => {
@@ -943,6 +969,7 @@ const handlers: HandlerTable = {
       ...(firstWin && { firstWin }),
       ...(guard && { rank: guard.rank }),
     });
+    if (won) meetByFight(draft, ctx, boss.foeId);
     // 처음 이기면 전설의 자리를 그린 쪽지를 받는다
     const note = !guard && firstWin && site.reward.legend && data.legendById[site.reward.legend];
     if (note)
@@ -1620,7 +1647,7 @@ const handlers: HandlerTable = {
       earn(draft, reward.money);
       draft.stats[`earned.${jobId}`] = (draft.stats[`earned.${jobId}`] ?? 0) + reward.money;
     }
-    const help = roundHelp(before, data, jobId, items, reward.money);
+    const help = roundHelp(before, data, jobId, zoneId, items, reward.money);
     addHelp(draft, help, rules.statPrefix);
     spendHours(draft, data, job.hours);
     draft.stats[`quick.${jobId}`] = (draft.stats[`quick.${jobId}`] ?? 0) + 1;
@@ -1900,6 +1927,7 @@ function gainXp(before: GameState, draft: GameState, data: GameData, events: Gam
   if (xp <= 0) return;
   draft.self.xp += xp;
   events.push({ type: 'self/gained', xp });
+  for (const up of petsGain(draft, data, xp)) events.push({ type: 'pet/leveled', ...up });
   const from = selfLevel(before, data);
   const to = selfLevel(draft, data);
   if (to <= from) return;

@@ -829,9 +829,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (view.pet) {
       const emo = view.pet;
       const ribbon = view.petRibbon;
+      const glow = view.petGlow;
       items.push({
         y: pet.y + 9,
-        draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, { ...pet, ribbon }),
+        draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, { ...pet, ribbon, glow }),
       });
     }
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });

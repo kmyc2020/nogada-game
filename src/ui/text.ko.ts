@@ -1065,6 +1065,11 @@ export const text = {
     doorOpen: '문 열림',
     doorOn: (day: number) => `${day}일째에 열림`,
     scroll: (name: string, n: number) => `${name} (${n}장)`,
+    joined: (name: string) => `✨ ${name}!`,
+    joinedAs: (name: string, follows: boolean) =>
+      follows ? `${name}, 이제 따라다녀요!` : `${name}, 마당으로 먼저 갔어요!`,
+    strange: '낯선 펫',
+    petOdds: (name: string, percent: number) => `${name} · 이기면 ${percent}%로 따라와요`,
     peek: {
       title: '문틈으로 엿보니 이런 버릇이 있어요',
       go: '들어간다',

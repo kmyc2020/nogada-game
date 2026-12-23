@@ -1,20 +1,23 @@
 /**
- * 동료 (PLAN §4.9, M5-05): 산길에서 만나 먹이를 주면 친해지고, 먹이로 자란다.
+ * 동료 (PLAN §4.9, LOOP §6.3): 일반 여섯은 숲에서 만나 먹이를 주면 친해지고, 레어는 정예를 이기면 따라온다.
  *
- * - 만나는 곳은 정해져 있고(확률 아님), 몇 번 더 주면 되는지 늘 보인다.
+ * - 일반이 만나는 곳은 정해져 있고 몇 번 더 주면 되는지 늘 보인다. 레어는 못 얻을 때마다 확률이 오르고 그 값도 보인다.
+ * - 내가 얻은 경험치를 함께 얻어 자란다. 먹이는 지름길이다. 상한 레벨은 등급이 정한다.
  * - 날마다 챙길 의무가 없다. 굶거나 떠나지 않으므로 정산에서 하는 일이 없다.
  * - 데리고 다니는 동료 하나가 싸움에서 재주를 부리고 마을 일을 온 힘으로 돕는다. 나머지는 동료 마당만큼 돕는다.
  */
 import type { GameData, PetDef, PetTrickKind } from '../data';
 import type { RejectReason } from './events';
+import { levelForXp, xpForLevel } from './growth';
 import { isSpoiled } from './market';
-import { priced } from './progression';
+import { isUnlocked, priced } from './progression';
 import { STAT } from './statIds';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
 /** 펫의 속성(LOOP §6.3). 저마다 보스의 성질 하나를 이긴다 */
-export type PetAttr = PetDef['attr'];
+export type PetAttr = NonNullable<PetDef['attr']>;
+export type PetGrade = keyof GameData['pets']['grades'];
 
 /** 내 펫 한 마리(M8-08e). 같은 종류가 여럿 있을 수 있어 번호로 가리킨다 */
 export interface OwnedPet {
@@ -22,7 +25,7 @@ export interface OwnedPet {
   /** pets.json의 종류 */
   kind: string;
   attr: PetAttr;
-  /** 먹은 밥값의 합 */
+  /** 지금까지 얻은 경험치. 상한 레벨에서 멈춘다 */
   exp: number;
   /** 정수로 레벨 상한을 올린 횟수(M8-08f) */
   cap: number;
@@ -39,6 +42,8 @@ export interface PetsState {
   nextNo: number;
   /** 숲에서 만난 동물이 먹이를 받은 횟수(친해지기까지) */
   gifts: Record<string, number>;
+  /** 정예를 이기고도 못 얻은 횟수(종류마다). 얻으면 지운다 */
+  misses: Record<string, number>;
   /** 데리고 다니는 펫의 번호 */
   with: number[];
   /** 동료 마당 단계(pets.json yard 번호) */
@@ -77,7 +82,7 @@ export function addPet(
   const own: OwnedPet = {
     no: pets.nextNo,
     kind,
-    attr: data.petById[kind]!.attr,
+    attr: data.petById[kind]!.attr ?? data.pets.attrs[0]!.id,
     exp: 0,
     cap: 0,
     way: null,
@@ -91,15 +96,52 @@ export function addPet(
   return own;
 }
 
-export const maxPetLevel = (data: GameData) => data.pets.grow.length + 1;
+// ── 등급과 레벨 (M8-08e) ─────────────────────────────────────
 
-/** 단계(1부터) */
-export const petLevel = (data: GameData, own: OwnedPet) => levelAt(data, own.exp);
-const levelAt = (data: GameData, exp: number) => 1 + data.pets.grow.filter((g) => exp >= g).length;
+export const petGrade = (def: PetDef): PetGrade => def.rarity ?? 'common';
 
-/** 다 자라기까지 더 먹일 밥값 */
-export const expLeft = (data: GameData, own: OwnedPet) =>
-  Math.max(0, data.pets.grow.at(-1)! - own.exp);
+/** 지금의 레벨 상한 */
+export const petCap = (data: GameData, { def }: Pet): number => data.pets.grades[petGrade(def)].cap;
+
+export const petLevel = (data: GameData, pet: Pet): number =>
+  Math.min(petCap(data, pet), levelForXp(data, pet.own.exp));
+
+/** 상한까지 더 얻을 수 있는 경험치 */
+export const expLeft = (data: GameData, pet: Pet) =>
+  Math.max(0, xpForLevel(data, petCap(data, pet)) - pet.own.exp);
+
+/** 다섯 칸 배열에서 그 레벨의 값. 정해진 레벨 사이는 고르게 잇는다 */
+function atLevel(data: GameData, def: PetDef, level: number, list: readonly number[]): number {
+  const { steps } = data.pets.grades[petGrade(def)];
+  const i = steps.findIndex((n) => n >= level);
+  if (i < 0) return list.at(-1)!;
+  if (i === 0) return list[0]!;
+  const k = (level - steps[i - 1]!) / (steps[i]! - steps[i - 1]!);
+  return list[i - 1]! + (list[i]! - list[i - 1]!) * k;
+}
+
+/** 먹이 하나로 얻는 경험치 */
+export const foodXp = (data: GameData, value: number) =>
+  value <= 0 ? 0 : Math.max(1, Math.round(value / data.pets.xp.food));
+
+/** 경험치를 얻는다. 레벨이 올랐으면 새 레벨 */
+export function growPet(draft: GameState, data: GameData, no: number, xp: number): number | null {
+  const pet = petOf(draft, data, no)!;
+  const before = petLevel(data, pet);
+  pet.own.exp += Math.min(xp, expLeft(data, pet));
+  const after = petLevel(data, pet);
+  return after > before ? after : null;
+}
+
+/** 내가 얻은 경험치를 펫도 얻는다: 따라오면 그대로, 마당에서 쉬면 절반. 따라오다 자란 펫을 돌려준다 */
+export function petsGain(draft: GameState, data: GameData, xp: number) {
+  const rest = draft.pets.yard > 0 ? Math.floor(xp * data.pets.xp.rest) : 0;
+  return petsOf(draft, data).flatMap(({ own }) => {
+    const near = draft.pets.with.includes(own.no);
+    const level = growPet(draft, data, own.no, near ? xp : rest);
+    return near && level !== null ? [{ petId: own.kind, level }] : [];
+  });
+}
 
 /** 좋아하는 먹이의 밥값(기준가). 안 좋아하면 0 */
 export function foodValue(data: GameData, pet: PetDef, itemId: string): number {
@@ -131,7 +173,7 @@ export function petFoods(state: GameState, data: GameData, pet: PetDef): PetFood
 export function feedLimit(state: GameState, data: GameData, pet: Pet, itemId: string): number {
   const food = petFoods(state, data, pet.def).find((f) => f.itemId === itemId);
   if (!food) return 0;
-  return Math.min(food.qty, Math.ceil(expLeft(data, pet.own) / food.value));
+  return Math.min(food.qty, Math.ceil(expLeft(data, pet) / foodXp(data, food.value)));
 }
 
 export function feedBlock(
@@ -144,20 +186,11 @@ export function feedBlock(
   const pet = petOf(state, data, no);
   if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (expLeft(data, pet.own) <= 0) return 'pet-grown';
+  if (expLeft(data, pet) <= 0) return 'pet-grown';
   if (foodValue(data, pet.def, itemId) <= 0) return 'pet-dislikes';
   if (!Number.isInteger(qty) || qty <= 0) return 'invalid-amount';
   if (qty > feedLimit(state, data, pet, itemId)) return 'not-enough-items';
   return null;
-}
-
-/** 먹인 만큼 자란다. 단계가 올랐으면 새 단계를 돌려준다 */
-export function growPet(draft: GameState, data: GameData, no: number, value: number) {
-  const old = draft.pets.owned.find((p) => p.no === no)!;
-  const before = levelAt(data, old.exp);
-  old.exp = Math.min(data.pets.grow.at(-1)!, old.exp + value);
-  const level = levelAt(data, old.exp);
-  return level > before ? level : null;
 }
 
 /** 다음 마당 단계(값에 단골 값이 붙어 있다). 다 넓혔으면 null */
@@ -199,7 +232,7 @@ export function treatBlock(
   const pet = petOf(state, data, no);
   if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (petLevel(data, pet.own) < data.pets.ways.minLevel) return 'pet-young';
+  if (petLevel(data, pet) < data.pets.ways.minLevel) return 'pet-young';
   const next = treatWay(data, meal.itemId, meal.quality);
   if (!next) return 'plain-meal';
   const now = pet.own.way;
@@ -213,7 +246,7 @@ export function treatBlock(
 /** 그 탐험지의 갈림길에서 만나는 동료(이미 친해졌으면 나오지 않는다) */
 export const petToMeet = (state: GameState, data: GameData, siteId: string, fork: number) =>
   data.pets.pets.find(
-    (p) => p.meet.site === siteId && p.meet.fork === fork && !hasPet(state, p.id),
+    (p) => p.meet?.site === siteId && p.meet.fork === fork && !hasPet(state, p.id),
   ) ?? null;
 
 /**
@@ -243,9 +276,41 @@ export function pickTreats(
 export function giveGift(draft: GameState, data: GameData, petId: string): boolean {
   const n = giftsOf(draft, petId) + 1;
   draft.pets.gifts[petId] = n;
-  if (n < data.petById[petId]!.meet.gifts || hasPet(draft, petId)) return false;
+  if (n < data.petById[petId]!.meet!.gifts || hasPet(draft, petId)) return false;
   addPet(draft, data, petId, { locked: true });
   return true;
+}
+
+// ── 싸워 이겨 얻는 펫 (M8-08e) ───────────────────────────────
+
+/** 이 적을 이기면 따라나설 수 있는 펫과 지금의 확률(아직 때가 아니면 0) */
+export function petChance(state: GameState, data: GameData, foeId: string) {
+  const def = data.pets.pets.find(
+    (p) => p.from?.foes.includes(foeId) || p.from?.odd.includes(foeId),
+  );
+  const drop = def && data.pets.grades[petGrade(def)].drop;
+  if (!def || !drop) return null;
+  const elite = def.from!.foes.includes(foeId);
+  const chance = elite
+    ? Math.min(1, drop.chance + drop.miss * (state.pets.misses[def.id] ?? 0))
+    : drop.odd;
+  return { def, elite, chance: isUnlocked(state, data, drop.unlock) ? chance : 0 };
+}
+
+/** 이긴 자리에서 펫이 따라나서는지 굴린다. 정예에게서 못 얻으면 다음 확률이 오른다 */
+export function rollPet(draft: GameState, data: GameData, foeId: string): OwnedPet | null {
+  const found = petChance(draft, data, foeId);
+  if (!found || found.chance <= 0) return null;
+  const { def, elite, chance } = found;
+  const { day, hour, minute } = draft.clock;
+  const rng = deriveRng(draft.meta.seed, 'pet', day, hour * 60 + minute, foeId);
+  if (!rng.chance(chance)) {
+    if (elite) draft.pets.misses[def.id] = (draft.pets.misses[def.id] ?? 0) + 1;
+    return null;
+  }
+  if (elite) delete draft.pets.misses[def.id];
+  const attr = def.attr ?? data.pets.attrs[rng.int(0, data.pets.attrs.length - 1)]!.id;
+  return addPet(draft, data, def.id, { attr });
 }
 
 // ── 싸움 재주 ───────────────────────────────────────────────
@@ -261,7 +326,12 @@ export interface DuelPet {
   ms: number;
   power: number;
   ribbon: PetRibbon | null;
+  glow: string | null;
 }
+
+/** 레어부터는 속성 빛깔의 빛이 몸을 감싼다 */
+export const petGlow = (data: GameData, { own, def }: Pet): string | null =>
+  def.rarity ? data.pets.attrs.find((a) => a.id === own.attr)!.color : null;
 
 /** 자란 방향이 겉모습에 드러나는 목도리 */
 export interface PetRibbon {
@@ -272,26 +342,33 @@ export interface PetRibbon {
 export const petRibbon = (grown: ReturnType<typeof petWay>): PetRibbon | null =>
   grown && { color: grown.way.color, size: grown.way.size, rank: grown.rank };
 
-export function duelPet(
-  pet: PetDef,
-  level: number,
-  grown: ReturnType<typeof petWay> = null,
-): DuelPet {
-  const i = Math.max(1, level) - 1;
+export function duelPet(data: GameData, pet: Pet): DuelPet {
+  const { def } = pet;
+  const grown = petWay(data, pet.own);
+  const level = petLevel(data, pet);
   const by = (k: 'power' | 'ms' | 'cooldown') => grown?.way[k][grown.rank - 1] ?? 1;
-  const { trick } = pet;
+  const at = (list: readonly number[]) => atLevel(data, def, level, list);
+  const { trick } = def;
   return {
-    id: pet.id,
-    emoji: pet.emoji,
-    sound: pet.sound,
+    id: def.id,
+    emoji: def.emoji,
+    sound: def.sound,
     trickName: trick.name,
     kind: trick.kind,
-    cooldownMs: trick.cooldownMs[i]! * by('cooldown'),
-    ms: trick.ms[i]! * by('ms'),
-    power: trick.power[i]! * by('power'),
+    cooldownMs: at(trick.cooldownMs) * by('cooldown'),
+    ms: at(trick.ms) * by('ms'),
+    power: at(trick.power) * by('power'),
     ribbon: petRibbon(grown),
+    glow: petGlow(data, pet),
   };
 }
+
+/** 아직 사귀지 않은 동물의 싸움 모습(1레벨) */
+export const strangerPet = (data: GameData, def: PetDef): DuelPet =>
+  duelPet(data, {
+    def,
+    own: { no: 0, kind: def.id, attr: 'light', exp: 0, cap: 0, way: null, locked: false, day: 0 },
+  });
 
 /** 데리고 다니는 펫들 */
 export const companions = (state: GameState, data: GameData): Pet[] =>
@@ -308,12 +385,17 @@ export const isWith = (state: GameState, kind: string): boolean =>
 // ── 마을 도움 ───────────────────────────────────────────────
 
 /** 지금 돕는 정도(단계 값 × 데리고 다니면 1, 아니면 마당만큼) */
-export function helpRate(state: GameState, data: GameData, { own, def }: Pet): number {
+export function helpRate(state: GameState, data: GameData, pet: Pet): number {
+  const { own, def } = pet;
   const share = state.pets.with.includes(own.no)
     ? 1
     : (data.pets.yard[state.pets.yard]?.share ?? 0);
   const grown = petWay(data, own);
-  return def.help.rate[petLevel(data, own) - 1]! * share * (grown?.way.help[grown.rank - 1] ?? 1);
+  return (
+    atLevel(data, def, petLevel(data, pet), def.help.rate) *
+    share *
+    (grown?.way.help[grown.rank - 1] ?? 1)
+  );
 }
 
 /** 일을 돕는 펫: 같은 종류가 여럿이면 가장 잘 돕는 하나만(여럿이 돕는 것은 일터가 생긴 뒤, M8-08f) */
@@ -342,13 +424,33 @@ export function roundHelp(
   state: GameState,
   data: GameData,
   jobId: string,
+  zoneId: string,
   items: readonly { itemId: string; qty: number }[],
   money: number,
+  quality = 0,
 ): PetHelp[] {
   const out: PetHelp[] = [];
   for (const { pet, rate } of helpers(state, data)) {
     const { def } = pet;
     if (!def.help.jobs.includes(jobId)) continue;
+    if (def.help.kind === 'boost') {
+      const place = data.recipeById[zoneId]?.facility;
+      if (def.help.facilities && place && !def.help.facilities.includes(place)) continue;
+      const got = {
+        petId: def.id,
+        items: more(
+          state,
+          data,
+          jobId,
+          def.id,
+          items.map((i) => ({ ...i, quality })),
+          rate,
+        ),
+        money: Math.floor(money * rate),
+      };
+      if (got.items.length > 0 || got.money > 0) out.push(got);
+      continue;
+    }
     if (def.help.kind === 'pay') {
       const extra = Math.floor(money * rate);
       if (extra > 0) out.push({ petId: def.id, items: [], money: extra });
@@ -370,6 +472,29 @@ export function roundHelp(
   return out;
 }
 
+/** 보통 물건의 양 × 비율. 끝수는 확률로 올린다. 귀한 것과 소모품은 직접 얻은 것뿐이다 */
+function more(
+  state: GameState,
+  data: GameData,
+  work: string,
+  petId: string,
+  items: readonly { itemId: string; qty: number; quality: number }[],
+  rate: number,
+) {
+  const { day, hour } = state.clock;
+  const rng = deriveRng(state.meta.seed, work, day, hour, petId);
+  return items
+    .filter(({ itemId }) => {
+      const item = data.itemById[itemId];
+      return !item?.rarity && item?.category !== 'supply';
+    })
+    .map((i) => {
+      const extra = i.qty * rate;
+      return { ...i, qty: Math.floor(extra) + (rng.chance(extra % 1) ? 1 : 0) };
+    })
+    .filter((i) => i.qty > 0);
+}
+
 /** 거둘 때 동료가 더 거두는 것: 양 × 비율, 끝수는 확률로 올린다 */
 export function harvestHelp(
   state: GameState,
@@ -379,16 +504,11 @@ export function harvestHelp(
   const out: PetHelp[] = [];
   for (const { pet, rate } of helpers(state, data)) {
     const { def } = pet;
-    if (def.help.kind !== 'harvest') continue;
-    const { day, hour } = state.clock;
-    const rng = deriveRng(state.meta.seed, 'farm.harvest', day, hour, def.id);
-    const items = yields
-      .filter((y) => !data.itemById[y.itemId]?.rarity)
-      .map((y) => {
-        const more = y.qty * rate;
-        return { ...y, qty: Math.floor(more) + (rng.chance(more % 1) ? 1 : 0) };
-      })
-      .filter((y) => y.qty > 0);
+    const farms =
+      def.help.kind === 'harvest' ||
+      (def.help.kind === 'boost' && def.help.jobs.includes(data.jobs.farmcare.id));
+    if (!farms) continue;
+    const items = more(state, data, 'farm.harvest', def.id, yields, rate);
     if (items.length > 0) out.push({ petId: def.id, items, money: 0 });
   }
   return out;

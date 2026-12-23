@@ -1,6 +1,53 @@
 {
-  "note": "동료 (M5-05, PLAN §4.9). grow = 다음 단계까지 먹일 밥값의 합(누적, 냥). share = 데리고 다니지 않는 동료가 마을 일을 돕는 정도",
-  "grow": [300, 1000, 2400, 5000],
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도",
+  "xp": {
+    "food": 10,
+    "rest": 0.5
+  },
+  "grades": {
+    "common": {
+      "cap": 10,
+      "steps": [1, 3, 5, 7, 10]
+    },
+    "rare": {
+      "cap": 20,
+      "steps": [1, 10, 20, 30, 40],
+      "drop": {
+        "unlock": {
+          "grade": "grade.g2"
+        },
+        "chance": 0.15,
+        "miss": 0.1,
+        "odd": 0.08
+      }
+    }
+  },
+  "attrs": [
+    {
+      "id": "water",
+      "name": "물",
+      "emoji": "💧",
+      "color": "#3b8fd6"
+    },
+    {
+      "id": "wind",
+      "name": "바람",
+      "emoji": "🍃",
+      "color": "#4caf7a"
+    },
+    {
+      "id": "earth",
+      "name": "땅",
+      "emoji": "⛰️",
+      "color": "#b0793a"
+    },
+    {
+      "id": "light",
+      "name": "빛",
+      "emoji": "☀️",
+      "color": "#f0b429"
+    }
+  ],
   "yard": [
     {
       "name": "빈 마당",
@@ -26,7 +73,7 @@
   ],
   "ways": {
     "minTier": 2,
-    "minLevel": 3,
+    "minLevel": 5,
     "kinds": [
       {
         "id": "way.strong",
@@ -263,6 +310,134 @@
         "jobs": ["job.haggle"],
         "rate": [0.03, 0.05, 0.07, 0.09, 0.12],
         "desc": "좌판에서 손님을 불러 모아 흥정한 돈을 더 받습니다."
+      }
+    },
+    {
+      "id": "pet.mole",
+      "name": "두더지",
+      "emoji": "🦫",
+      "sound": "뽁뽁!",
+      "rarity": "rare",
+      "from": {
+        "foes": ["foe.hedgehog_elder", "foe.bat_elder", "foe.snake_granny"],
+        "odd": ["foe.king_hedgehog", "foe.white_bat"]
+      },
+      "likes": {
+        "categories": [],
+        "items": [
+          "crop.potato",
+          "crop.radish",
+          "supply.worm",
+          "herb.deodeok",
+          "herb.dried_mushroom"
+        ]
+      },
+      "desc": "앞발이 삽보다 큽니다. 광맥 냄새를 맡으면 땅부터 팝니다.",
+      "trick": {
+        "kind": "dig",
+        "name": "깊은 굴",
+        "desc": "발밑에 굴을 파서 다음 공격 한 번을 피하게 합니다.",
+        "cooldownMs": [11000, 10500, 10000, 9500, 9000],
+        "ms": [10000, 10500, 11000, 11500, 12000],
+        "power": [1, 1, 1, 1, 1]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.mining", "job.workshop"],
+        "facilities": ["slot.forge", "slot.carpentry"],
+        "desc": "광맥에서 캔 것과 대장간·목공에서 만든 것이 절반 넘게 늘어납니다.",
+        "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
+      }
+    },
+    {
+      "id": "pet.bee",
+      "name": "꿀벌",
+      "emoji": "🐝",
+      "sound": "붕붕!",
+      "rarity": "rare",
+      "from": {
+        "foes": ["foe.rooster_chief", "foe.raccoon_chief", "foe.snowhare_chief"],
+        "odd": ["foe.silver_raccoon", "foe.gold_deer"]
+      },
+      "likes": {
+        "categories": ["crop"],
+        "items": ["herb.bellflower", "craft.potato_pancake"]
+      },
+      "desc": "꽃가루를 옮기느라 늘 바쁩니다. 다녀간 밭은 열매가 주렁주렁합니다.",
+      "trick": {
+        "kind": "swirl",
+        "name": "벌떼 맴돌기",
+        "desc": "적의 코앞을 맴돌아 공격 준비를 느리게 합니다.",
+        "cooldownMs": [10800, 10400, 10000, 9600, 9200],
+        "ms": [6500, 6800, 7100, 7400, 7700],
+        "power": [0.85, 0.9, 0.95, 1, 1.05]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.farmcare", "job.workshop"],
+        "facilities": ["slot.rack", "slot.kitchen"],
+        "desc": "밭에서 거둔 것과 말리거나 부엌에서 만든 것이 절반 넘게 늘어납니다.",
+        "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
+      }
+    },
+    {
+      "id": "pet.cormorant",
+      "name": "가마우지",
+      "emoji": "🦆",
+      "sound": "꽈악!",
+      "rarity": "rare",
+      "from": {
+        "foes": ["foe.crab_general", "foe.turtle_elder", "foe.octopus_storm"],
+        "odd": ["foe.stone_turtle", "foe.rainbow_octopus"]
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": []
+      },
+      "desc": "물속에서 숨을 오래 참습니다. 잡은 고기를 자랑하듯 내밉니다.",
+      "trick": {
+        "kind": "splash",
+        "name": "물벼락",
+        "desc": "물을 끼얹어서 한동안 적의 공격을 약하게 합니다.",
+        "cooldownMs": [12000, 11800, 11600, 11400, 11200],
+        "ms": [7000, 7300, 7600, 7900, 8200],
+        "power": [0.5, 0.52, 0.54, 0.56, 0.58]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.fishing", "job.dive"],
+        "desc": "낚시와 물질로 잡은 것이 절반 넘게 늘어납니다.",
+        "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
+      }
+    },
+    {
+      "id": "pet.pony",
+      "name": "조랑말",
+      "emoji": "🐴",
+      "sound": "히힝!",
+      "rarity": "rare",
+      "from": {
+        "foes": ["foe.fox_tower", "foe.deer_crown", "foe.hawk_chief"],
+        "odd": ["foe.flame_fox", "foe.silver_snake"]
+      },
+      "likes": {
+        "categories": ["crop"],
+        "items": ["supply.riceball", "herb.bellflower"]
+      },
+      "desc": "작아도 힘이 장사입니다. 짐을 보면 등부터 들이밉니다.",
+      "trick": {
+        "kind": "ram",
+        "name": "뒷발질",
+        "desc": "달려가 걷어찹니다. 웅크린 적도 넘어뜨리고, 공격하려던 적도 멈춥니다.",
+        "cooldownMs": [11000, 10700, 10400, 10100, 9800],
+        "ms": [1300, 1350, 1400, 1450, 1500],
+        "power": [32, 35, 38, 41, 44]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.carry", "job.haggle"],
+        "desc": "짐 나르기 보수와 흥정한 돈을 절반 넘게 더 받습니다.",
+        "rate": [0.5, 0.55, 0.6, 0.65, 0.7]
       }
     }
   ]

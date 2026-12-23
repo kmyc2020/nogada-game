@@ -697,7 +697,7 @@ export interface PlaceLook {
   /** 밭: 심은 작물 */
   plots?: { total: number; crops: readonly PlotLook[] };
   /** 동료 마당 */
-  yard?: { level: number; pets: readonly string[] };
+  yard?: { level: number; pets: readonly { emoji: string; glow: string | null }[] };
   /** 큰장 터 */
   work?: WorkLook;
 }
@@ -1267,7 +1267,7 @@ function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
     const roll = Math.sin(now / 900) * 16;
     emoji(g, '⚽', a.x + a.w / 2 + roll, bottom - 14, 11);
   }
-  pets.forEach((e, i) => {
+  pets.forEach(({ emoji: e, glow }, i) => {
     const n = pets.length;
     const span = a.w - 34;
     const base = a.x + 17 + (n === 1 ? span / 2 : (i * span) / (n - 1));
@@ -1277,6 +1277,7 @@ function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
       face: Math.cos(now / (1500 + i * 260) + i * 2),
       moving,
       size: 18,
+      glow,
     });
   });
   rail(bottom - 7);

@@ -233,12 +233,21 @@ const itemLooks = (data: GameData) =>
   Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }]));
 
 /** 동료가 한 일: 친해짐, 더 가져온 물건, 더 받은 보수 */
-function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/completed' }>): string[] {
+function petLines(
+  data: GameData,
+  done: Extract<GameEvent, { type: 'job/completed' }>,
+  events: readonly GameEvent[],
+): string[] {
   const tp = text.village.pets;
   return [
     ...(done.met ?? []).map(({ petId, friend }) => {
       const pet = data.petById[petId]!;
       return `${pet.emoji} ${(friend ? tp.friend : tp.closer)(pet.name)}`;
+    }),
+    ...events.flatMap((e) => {
+      if (e.type !== 'pet/leveled') return [];
+      const pet = data.petById[e.petId]!;
+      return [`${pet.emoji} ${tp.leveled(pet.name, e.level)}`];
     }),
     ...(done.help ?? []).map((h) => {
       const pet = data.petById[h.petId]!;
@@ -355,7 +364,7 @@ export function JobsProvider(props: {
       }),
       ...(done.finds && { finds: done.finds }),
       growth: growthOf(events),
-      cheers: [...petLines(data, done), ...fameLines(events)],
+      cheers: [...petLines(data, done, events), ...fameLines(events)],
       legend: legendLines(data, events, done.omen),
     });
   };
@@ -478,7 +487,7 @@ export function JobsProvider(props: {
         appVersion: buildInfo.version,
       }),
     );
-    const cheers = petLines(data, done);
+    const cheers = petLines(data, done, events);
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {

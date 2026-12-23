@@ -49,7 +49,8 @@ export function TrailTabs(props: { data: GameData; label: string; children: Comp
 
 /** 동물을 만나는 자리: 필드 이름 */
 export const meetSpot = (data: GameData, { meet }: PetDef): string =>
-  data.fieldsBySite[meet.site]?.find((f) => f.meets.forks.includes(meet.fork))?.name ?? '';
+  (meet && data.fieldsBySite[meet.site]?.find((f) => f.meets.forks.includes(meet.fork))?.name) ??
+  '';
 
 /** 번 돈 조건이 얼마인지(없으면 null) */
 const earnedNeed = (c: Condition): number | null => {
@@ -248,7 +249,7 @@ export function Friends({
             >
               {p ? (
                 <>
-                  <span class="pet-pick__emoji">{p.def.emoji}</span> {petLevel(data, p.own)}
+                  <span class="pet-pick__emoji">{p.def.emoji}</span> {petLevel(data, p)}
                 </>
               ) : (
                 tr.noPet

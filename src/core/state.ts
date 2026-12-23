@@ -373,7 +373,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
-    pets: { owned: [], nextNo: 1, gifts: {}, with: [], yard: 0 },
+    pets: { owned: [], nextNo: 1, gifts: {}, misses: {}, with: [], yard: 0 },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1, strains: {}, graftMisses: 0 },

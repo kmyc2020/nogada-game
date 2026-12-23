@@ -224,6 +224,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ),
     nextNo: pos,
     gifts: z.record(z.string(), nonNeg),
+    misses: z.record(z.string(), nonNeg),
     with: z.array(pos),
     yard: nonNeg,
   }),

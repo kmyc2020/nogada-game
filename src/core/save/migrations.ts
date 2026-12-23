@@ -385,13 +385,23 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       'pet.goat': [3, 'earth'],
       'pet.cat': [3, 'wind'],
     };
+    // 다섯 단계(먹은 밥값)를 열 레벨(경험치)로: 1·2·3·4·5단계가 1·3·5·7·10레벨. 돕는 정도는 줄지 않는다
+    const fed = [0, 300, 1000, 2400, 5000];
+    const xp = [0, 150, 340, 570, 990];
+    const levelUp = (exp: number) => {
+      const i = fed.filter((n) => exp >= n).length - 1;
+      if (i >= 4) return 990;
+      return (
+        xp[i]! + Math.floor(((exp - fed[i]!) / (fed[i + 1]! - fed[i]!)) * (xp[i + 1]! - xp[i]!))
+      );
+    };
     const owned = Object.entries(old.friends)
       .filter(([kind, f]) => f.bond >= (six[kind]?.[0] ?? Infinity))
       .map(([kind, f], i) => ({
         no: i + 1,
         kind,
         attr: six[kind]![1],
-        exp: f.exp,
+        exp: levelUp(f.exp),
         cap: 0,
         way: old.ways[kind] ?? null,
         locked: true,
@@ -404,6 +414,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
         owned,
         nextNo: owned.length + 1,
         gifts: Object.fromEntries(Object.entries(old.friends).map(([k, f]) => [k, f.bond])),
+        misses: {},
         with: owned.filter((p) => p.kind === old.with).map((p) => p.no),
         yard: old.yard,
       },

@@ -19,7 +19,17 @@ import {
 } from '../src/core/gear';
 import { isBuyable, quoteBuy } from '../src/core/market';
 import { currentFavor, isFavorHeard } from '../src/core/neighbors';
-import { feedLimit, nextYard, petFoods, petLevel, petsOf, petOf } from '../src/core/pets';
+import { doorOpensOn } from '../src/core/field';
+import {
+  feedLimit,
+  hasPet,
+  nextYard,
+  petFoods,
+  petLevel,
+  petsOf,
+  petOf,
+  type Pet,
+} from '../src/core/pets';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
@@ -83,6 +93,8 @@ export interface AdventureHost {
   loot?: () => readonly string[];
   /** 살 수 없는 장비 재료(강철 따위)를 공방에서 만든다 */
   obtain?: (itemId: string, qty: number) => void;
+  /** 노가다마다 이제까지 번 값. 가장 많이 버는 일을 돕는 펫을 데리고 다닌다(M8-08e) */
+  worked?: () => Record<string, number>;
   /** 이 봇이 탐험을 하는가 */
   enabled: boolean;
   /** 판의 실제 시간을 더한다 */
@@ -285,7 +297,12 @@ export function createAdventurer(host: AdventureHost) {
       if (yard && get().pets.owned.length > 0 && purse >= yard.price * 1.5)
         if (withdrawFor(yard.price)) act({ type: 'pet/build' });
     });
-    const mine = petsOf(get(), data).sort((a, b) => petLevel(data, b.own) - petLevel(data, a.own));
+    const worked = host.worked?.() ?? {};
+    const fits = (p: Pet) =>
+      p.def.rarity ? 1 + p.def.help.jobs.reduce((n, id) => n + (worked[id] ?? 0), 0) : 0;
+    const mine = petsOf(get(), data).sort(
+      (a, b) => fits(b) - fits(a) || petLevel(data, b) - petLevel(data, a),
+    );
     if (mine[0] && get().pets.with[0] !== mine[0].own.no)
       act({ type: 'pet/take', pet: mine[0].own.no });
     // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
@@ -350,6 +367,21 @@ export function createAdventurer(host: AdventureHost) {
   const packed = (food: string) =>
     Array.from({ length: Math.min(job.params.packFood, itemCount(get(), food)) }, () => food);
 
+  /**
+   * 우두머리를 이긴 산길에서는 아직 없는 펫을 주는 정예의 문을 두드린다(M8-08e).
+   * 펫을 얻고도 정예만 계속 잡으면 전리품이 노가다 한 시간의 0.7배쯤이다(BALANCE에 적음)
+   */
+  const eliteAt = (site: ExploreSite): string | undefined => {
+    if (!host.always) return undefined;
+    const open = data.fieldsBySite[site.id]!.flatMap((f) => f.doors).filter(
+      (d) =>
+        d.guard?.rank === 'elite' &&
+        doorOpensOn(get(), d) === null &&
+        data.pets.pets.some((p) => p.from?.foes.includes(d.guard!.foe) && !hasPet(get(), p.id)),
+    );
+    return open[get().clock.day % Math.max(1, open.length)]?.id;
+  };
+
   /** 못 이긴 우두머리가 있으면 문까지 가고, 아니면 둘러보며 줍고 싸운다 */
   const outing = (site: ExploreSite, food: string, bombs: number, wins: number): Gone | null => {
     const log = playOuting({
@@ -361,6 +393,7 @@ export function createAdventurer(host: AdventureHost) {
       foods: packed(food),
       bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
       boss: true,
+      ...(wins > 0 && { door: eliteAt(site) }),
       straight: wins === 0 && !lost.has(site.id),
       seek: wins > 0 && host.loot?.().includes(site.rare),
       feed: host.always,

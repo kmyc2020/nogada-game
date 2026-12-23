@@ -307,7 +307,7 @@ describe('마이그레이션', () => {
   it('v10 저장은 동료 없이 이어진다', () => {
     const { raw, state } = fixtureOf(10);
     expect((raw.state as { pets?: unknown }).pets).toBeUndefined();
-    expect(state.pets).toEqual({ owned: [], nextNo: 1, gifts: {}, with: [], yard: 0 });
+    expect(state.pets).toEqual({ owned: [], nextNo: 1, gifts: {}, misses: {}, with: [], yard: 0 });
   });
 
   it('v11 저장은 설비·마을 사업 없이 이어진다', () => {
@@ -342,7 +342,7 @@ describe('마이그레이션', () => {
     if (!read.ok) throw new Error(JSON.stringify(read));
     const { pets } = read.file.state;
     expect(pets.owned).toMatchObject([
-      { no: 1, kind: 'pet.otter', attr: 'water', exp: 700, way: { id: 'way.busy', rank: 2 } },
+      { no: 1, kind: 'pet.otter', attr: 'water', exp: 258, way: { id: 'way.busy', rank: 2 } },
       { no: 2, kind: 'pet.puppy', attr: 'light', exp: 0, way: null },
     ]);
     expect(pets.with).toEqual([2]);

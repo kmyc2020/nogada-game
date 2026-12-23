@@ -9,20 +9,27 @@ import {
   expLeft,
   feedLimit,
   foodValue,
+  foodXp,
   harvestHelp,
   helpRate,
   giftsOf,
   hasPet,
-  maxPetLevel,
+  petCap,
   petFoods,
   petLevel,
   petNewsItems,
   petsOf,
   petToMeet,
+  petChance,
+  petsGain,
+  growPet,
+  rollPet,
+  type OwnedPet,
   petWay,
   pickTreats,
   roundHelp,
 } from './pets';
+import { xpForLevel } from './growth';
 import { reduce } from './reducer';
 import { knownPrice } from './region';
 import { itemCount } from './selectors';
@@ -31,6 +38,9 @@ import { createInitialState, type GameState } from './state';
 const data = getGameData();
 const pet = (id: string) => data.petById[id]!;
 const puppy = pet('pet.puppy');
+/** 만나서 사귀는 여섯 */
+const tame = data.pets.pets.filter((p) => p.meet);
+const MAX = xpForLevel(data, data.pets.grades.common.cap);
 const act = (s: GameState, a: Parameters<typeof reduce>[1]) => reduce(s, a, data);
 const reason = (r: ReturnType<typeof act>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
@@ -48,6 +58,12 @@ const befriend = (s: GameState, p: PetDef, exp = 0) => {
   s.pets.with = [];
   return s;
 };
+/** 그 레벨까지 자란 한 마리의 싸움 모습 */
+const raised = (id: string, level: number, way: OwnedPet['way'] = null) => {
+  const s = befriend(fresh(), pet(id), xpForLevel(data, level));
+  s.pets.owned[0]!.way = way;
+  return duelPet(data, petsOf(s, data)[0]!);
+};
 /** 그 종류의 내 펫 */
 const mine = (s: GameState, p: PetDef) => petsOf(s, data).find((x) => x.def === p)!;
 const noOf = (s: GameState, p: PetDef) => mine(s, p).own.no;
@@ -60,38 +76,38 @@ const liked = (p: PetDef) => data.items.find((i) => foodValue(data, p, i.id) > 0
 
 /** 그 동물이 나오는 필드에 서서 먹이를 건넨다 */
 function visitPet(s: GameState, p: PetDef, itemId = liked(p)) {
-  const field = data.fieldsBySite[p.meet.site]!.find((f) => f.meets.forks.includes(p.meet.fork))!;
+  const field = data.fieldsBySite[p.meet!.site]!.find((f) => f.meets.forks.includes(p.meet!.fork))!;
   return act(standIn(s, data, field), { type: 'field/meet', itemId });
 }
 
 describe('만남', () => {
-  it.each(data.pets.pets.map((p) => [p.name, p] as const))(
+  it.each(tame.map((p) => [p.name, p] as const))(
     '%s: 정해진 필드에 늘 나오고, 정한 횟수만큼 먹이를 주면 친해진다',
     (_, p) => {
       let s = fresh();
-      s.player.regionId = data.trailById[p.meet.site]!.region;
+      s.player.regionId = data.trailById[p.meet!.site]!.region;
       s.player.gradeId = 'grade.g5';
       s.stats['money.earned'] = 10_000_000;
       for (const id of ['trail.backhill', 'trail.grotto'])
         s.explore[id] = { trips: 9, best: 5, dry: 0, wins: 3, tired: 0 };
       // 한 필드에서 둘을 만날 수 있으면 먼저 온 친구가 있어야 다음이 나온다
-      for (const o of data.pets.pets)
-        if (o.meet.site === p.meet.site && o.meet.fork < p.meet.fork) addPet(s, data, o.id);
+      for (const o of tame)
+        if (o.meet!.site === p.meet!.site && o.meet!.fork < p.meet!.fork) addPet(s, data, o.id);
       s.pets.with = [];
       stock(s, liked(p), 9);
-      for (let n = 1; n <= p.meet.gifts; n++) {
+      for (let n = 1; n <= p.meet!.gifts; n++) {
         const before = itemCount(s, liked(p));
         const r = visitPet({ ...s, clock: { ...s.clock, day: n } }, p);
         expect(reason(r)).toBeNull();
         const done = r.events.find((e) => e.type === 'field/met');
-        expect(done).toMatchObject({ petId: p.id, friend: n === p.meet.gifts });
+        expect(done).toMatchObject({ petId: p.id, friend: n === p.meet!.gifts });
         s = r.state;
         expect(itemCount(s, liked(p))).toBe(before - 1);
         expect(giftsOf(s, p.id)).toBe(n);
       }
       expect(hasPet(s, p.id)).toBe(true);
       expect(s.pets.with).toEqual([noOf(s, p)]);
-      expect(petToMeet(s, data, p.meet.site, p.meet.fork)).toBeNull();
+      expect(petToMeet(s, data, p.meet!.site, p.meet!.fork)).toBeNull();
     },
   );
 
@@ -99,7 +115,7 @@ describe('만남', () => {
     const cat = pet('pet.cat');
     const isle = () => {
       const s = fresh();
-      s.player.regionId = data.trailById[cat.meet.site]!.region;
+      s.player.regionId = data.trailById[cat.meet!.site]!.region;
       s.player.gradeId = 'grade.g5';
       s.explore['trail.grotto'] = { trips: 9, best: 5, dry: 0, wins: 3, tired: 0 };
       return s;
@@ -120,8 +136,8 @@ describe('먹이와 단계', () => {
   it('밥값만큼 자라고, 다 자라면 더 먹지 않는다', () => {
     let s = stock(befriend(fresh(), puppy), 'supply.riceball', 2_000);
     const value = foodValue(data, puppy, 'supply.riceball');
-    expect(petLevel(data, mine(s, puppy).own)).toBe(1);
-    const first = Math.ceil(data.pets.grow[0]! / value);
+    expect(petLevel(data, mine(s, puppy))).toBe(1);
+    const first = Math.ceil(xpForLevel(data, 2) / foodXp(data, value));
     const feed = (qty: number) =>
       act(s, { type: 'pet/feed', pet: noOf(s, puppy), itemId: 'supply.riceball', qty });
     const r = feed(first);
@@ -130,8 +146,8 @@ describe('먹이와 단계', () => {
     const all = feedLimit(s, data, mine(s, puppy), 'supply.riceball');
     expect(reason(feed(all + 1))).toBe('not-enough-items');
     s = feed(all).state;
-    expect(petLevel(data, mine(s, puppy).own)).toBe(maxPetLevel(data));
-    expect(expLeft(data, mine(s, puppy).own)).toBe(0);
+    expect(petLevel(data, mine(s, puppy))).toBe(petCap(data, mine(s, puppy)));
+    expect(expLeft(data, mine(s, puppy))).toBe(0);
     expect(reason(feed(1))).toBe('pet-grown');
   });
 
@@ -183,12 +199,12 @@ describe('데리고 다니기와 마당', () => {
 
 describe('마리마다(M8-08e)', () => {
   it('같은 종류가 둘이어도 따로 자라고, 일은 가장 잘 돕는 하나만 돕는다', () => {
-    const s = befriend(befriend(fresh(), puppy, data.pets.grow.at(-1)!), puppy);
+    const s = befriend(befriend(fresh(), puppy, MAX), puppy);
     const [old, young] = petsOf(s, data);
     expect(old!.own.no).not.toBe(young!.own.no);
-    expect(petLevel(data, young!.own)).toBe(1);
+    expect(petLevel(data, young!)).toBe(1);
     s.pets.yard = data.pets.yard.length - 1;
-    const helps = roundHelp(s, data, 'job.carry', [], 1_000);
+    const helps = roundHelp(s, data, 'job.carry', 'zone', [], 1_000);
     expect(helps).toHaveLength(1);
     expect(helps[0]!.money).toBe(Math.floor(1_000 * puppy.help.rate.at(-1)!));
     stock(s, 'supply.riceball', 1);
@@ -199,14 +215,135 @@ describe('마리마다(M8-08e)', () => {
   });
 });
 
+describe('등급과 레벨(M8-08e)', () => {
+  const rare = data.pets.pets.filter((p) => p.rarity === 'rare');
+  it('갓 얻은 레어가 끝까지 키운 일반보다 일도 싸움도 세다', () => {
+    const { common } = data.pets.grades;
+    const best = Math.max(
+      ...tame.filter((p) => ['pay', 'harvest'].includes(p.help.kind)).map((p) => p.help.rate[4]!),
+    );
+    for (const p of rare) {
+      expect(p.help.rate[0]!).toBeGreaterThan(best);
+      const same = tame.filter((t) => t.trick.kind === p.trick.kind);
+      for (const t of same) {
+        const [young, old] = [raised(p.id, 1), raised(t.id, common.cap)];
+        expect(young.power).toBeGreaterThanOrEqual(old.power);
+        expect(young.cooldownMs).toBeLessThanOrEqual(old.cooldownMs);
+        expect(young.ms).toBeGreaterThanOrEqual(old.ms);
+      }
+    }
+  });
+
+  it('상한에서 멈추고, 레벨 사이의 값은 고르게 이어진다', () => {
+    const s = befriend(fresh(), puppy, xpForLevel(data, 4));
+    s.pets.with = [noOf(s, puppy)];
+    const [, two, , four] = puppy.help.rate;
+    expect(helpRate(s, data, mine(s, puppy))).toBeCloseTo((two! + puppy.help.rate[2]!) / 2);
+    expect(growPet(s, data, noOf(s, puppy), 1e9)).toBe(10);
+    expect(mine(s, puppy).own.exp).toBe(MAX);
+    expect(four).toBeLessThan(helpRate(s, data, mine(s, puppy)));
+  });
+
+  it('내가 얻은 경험치를 따라오는 펫은 그대로, 마당에서 쉬는 펫은 집이 있으면 절반 얻는다', () => {
+    const goat = pet('pet.goat');
+    const s = befriend(befriend(fresh(), puppy), goat);
+    s.pets.with = [noOf(s, puppy)];
+    expect(petsGain(s, data, 100)).toEqual([{ petId: puppy.id, level: 2 }]);
+    expect([mine(s, puppy).own.exp, mine(s, goat).own.exp]).toEqual([100, 0]);
+    s.pets.yard = 1;
+    petsGain(s, data, 100);
+    expect([mine(s, puppy).own.exp, mine(s, goat).own.exp]).toEqual([200, 50]);
+  });
+
+  it('정예를 이기면 정한 확률로 따라오고, 못 얻을 때마다 오르며, 얻으면 처음으로 돌아간다', () => {
+    const { drop } = data.pets.grades.rare;
+    const mole = pet('pet.mole');
+    const [first, second] = mole.from!.foes;
+    let got = 0;
+    let tries = 0;
+    for (let n = 0; n < 300; n++) {
+      const s = fresh(`roll${n}`);
+      for (let day = 1; day <= 20 && !hasPet(s, mole.id); day++) {
+        s.clock.day = day;
+        const misses = s.pets.misses[mole.id] ?? 0;
+        expect(petChance(s, data, second!)!.chance).toBeCloseTo(
+          Math.min(1, drop!.chance + drop!.miss * misses),
+        );
+        // 같은 펫을 주는 정예끼리는 못 얻은 횟수를 함께 센다
+        rollPet(s, data, day % 2 ? first! : second!);
+        tries++;
+      }
+      expect(hasPet(s, mole.id)).toBe(true);
+      expect(s.pets.misses[mole.id]).toBeUndefined();
+      got++;
+    }
+    // 보통 세 번
+    expect(tries / got).toBeGreaterThan(2.5);
+    expect(tries / got).toBeLessThan(3.6);
+  });
+
+  it('첫 등급에서는 나오지 않고, 못 얻은 횟수도 세지 않는다. 속성은 마리마다 다르다', () => {
+    const [foe] = pet('pet.bee').from!.foes;
+    const young = fresh();
+    young.player.gradeId = 'grade.g1';
+    expect(petChance(young, data, foe!)!.chance).toBe(0);
+    for (let day = 1; day < 30; day++) {
+      young.clock.day = day;
+      expect(rollPet(young, data, foe!)).toBeNull();
+    }
+    expect(young.pets.misses).toEqual({});
+    const s = fresh();
+    for (let day = 1; day < 200; day++) {
+      s.clock.day = day;
+      rollPet(s, data, foe!);
+    }
+    expect(new Set(s.pets.owned.map((p) => p.attr)).size).toBe(4);
+  });
+
+  it('레어의 일손: 맡은 일의 보통 물건과 보수만 절반 늘고, 귀한 것과 다른 작업대는 그대로다', () => {
+    const s = befriend(fresh(), pet('pet.mole'));
+    s.pets.with = [1];
+    const caught = [
+      { itemId: 'ore.iron', qty: 10 },
+      { itemId: 'gem.moss_jade', qty: 2 },
+    ];
+    const help = roundHelp(s, data, 'job.mining', 'x', caught, 0);
+    expect(help[0]!.items).toEqual([{ itemId: 'ore.iron', qty: 5, quality: 0 }]);
+    const at = (facility: string) =>
+      data.jobs.workshop.recipes.find((r) => r.facility === facility)!;
+    const craft = (facility: string) =>
+      roundHelp(
+        s,
+        data,
+        'job.workshop',
+        at(facility).id,
+        [{ itemId: at(facility).output.item, qty: 4 }],
+        0,
+        3,
+      );
+    expect(craft('slot.forge')[0]!.items[0]).toMatchObject({ qty: 2, quality: 3 });
+    expect(craft('slot.rack')).toEqual([]);
+    const pony = befriend(fresh(), pet('pet.pony'));
+    pony.pets.with = [1];
+    expect(roundHelp(pony, data, 'job.carry', 'x', [], 101)).toEqual([
+      { petId: 'pet.pony', items: [], money: 50 },
+    ]);
+    const bee = befriend(fresh(), pet('pet.bee'));
+    bee.pets.with = [1];
+    expect(
+      harvestHelp(bee, data, [{ itemId: 'crop.potato', qty: 10, quality: 1 }])[0]!.items,
+    ).toEqual([{ itemId: 'crop.potato', qty: 5, quality: 1 }]);
+  });
+});
+
 describe('마을 도움', () => {
-  const grown = data.pets.grow.at(-1)!;
+  const grown = MAX;
   it('강아지는 짐 보수를, 염소는 수확을 정한 비율만큼 보탠다', () => {
     const s = befriend(fresh(), puppy, grown);
     s.pets.with = [noOf(s, puppy)];
-    const [help] = roundHelp(s, data, 'job.carry', [], 1_000);
+    const [help] = roundHelp(s, data, 'job.carry', 'zone', [], 1_000);
     expect(help!.money).toBe(Math.floor(1_000 * puppy.help.rate.at(-1)!));
-    expect(roundHelp(s, data, 'job.fishing', [], 1_000)).toEqual([]);
+    expect(roundHelp(s, data, 'job.fishing', 'zone', [], 1_000)).toEqual([]);
     const goat = pet('pet.goat');
     befriend(s, goat, grown).pets.with = [noOf(s, goat)];
     const [more] = harvestHelp(s, data, [{ itemId: 'item.crop.potato', qty: 100, quality: 0 }]);
@@ -221,8 +358,8 @@ describe('마을 도움', () => {
     let hits = 0;
     for (let day = 0; day < 400; day++) {
       s.clock.day = day;
-      const got = roundHelp(s, data, 'job.fishing', caught, 0);
-      expect(roundHelp(s, data, 'job.fishing', caught, 0)).toEqual(got);
+      const got = roundHelp(s, data, 'job.fishing', 'zone', caught, 0);
+      expect(roundHelp(s, data, 'job.fishing', 'zone', caught, 0)).toEqual(got);
       if (got.length > 0) {
         hits++;
         expect(got[0]!.items).toEqual([{ itemId: 'item.fish.mackerel', qty: 1, quality: 0 }]);
@@ -259,7 +396,7 @@ describe('싸움 재주', () => {
         attackMul: 1,
         foods: [],
         bombs: 0,
-        pet: id ? duelPet(pet(id), 3) : null,
+        pet: id ? raised(id, 5) : null,
       },
     };
     const s = startDuel(plan);
@@ -289,8 +426,8 @@ describe('싸움 재주', () => {
 });
 
 describe('별식 (M8-02c)', () => {
-  const { ways, grow } = data.pets;
-  const exp = grow[ways.minLevel - 2]!;
+  const { ways } = data.pets;
+  const exp = xpForLevel(data, ways.minLevel);
   const dish = (way: string) => data.cooking.dishes.find((d) => d.way === way)!.item;
   const treat = (itemId: string, quality: number) =>
     ({ type: 'pet/treat', pet: 1, itemId, age: 0, quality }) as const;
@@ -338,20 +475,15 @@ describe('별식 (M8-02c)', () => {
     mine(s, puppy).own.way = { id: 'way.busy', rank: 1 };
     expect(helpRate(s, data, mine(s, puppy))).toBeGreaterThan(base * 1.2);
     const splash = data.pets.pets.find((p) => p.trick.kind === 'splash')!;
-    addPet(s, data, splash.id);
-    const by = (id: string, rank: number) => {
-      mine(s, splash).own.way = { id, rank };
-      return duelPet(splash, 3, petWay(data, mine(s, splash).own));
-    };
-    const plain = duelPet(splash, 3);
+    const by = (id: string, rank: number) => raised(splash.id, 5, { id, rank });
+    const plain = raised(splash.id, 5);
     expect(by('way.quick', 2).cooldownMs).toBeLessThan(by('way.quick', 1).cooldownMs);
     expect(by('way.quick', 1).cooldownMs).toBeLessThan(plain.cooldownMs);
     expect(by('way.strong', 1).power).toBeGreaterThan(plain.power);
     // 힘을 다 키워도 적의 공격이 사라지지는 않는다
     const top = by('way.strong', 2);
-    expect(
-      duelPet(splash, maxPetLevel(data), petWay(data, mine(s, splash).own)).power,
-    ).toBeLessThan(0.8);
+    for (const p of data.pets.pets.filter((x) => x.trick.kind === 'splash'))
+      expect(raised(p.id, 99, { id: 'way.strong', rank: 2 }).power).toBeLessThan(0.8);
     expect(top.ribbon).toMatchObject({ rank: 2 });
   });
 });

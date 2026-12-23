@@ -233,7 +233,7 @@ describe('그날의 모습', () => {
     '%s: 정해진 필드에서 하루 한 번 먹이를 받고, 정한 횟수면 친해진다',
     (petId) => {
       const pet = data.petById[petId]!;
-      const field = [bamboo, flat].find((f) => f.meets.forks.includes(pet.meet.fork))!;
+      const field = [bamboo, flat].find((f) => f.meets.forks.includes(pet.meet!.fork))!;
       const food = data.items.find((i) => foodValue(data, pet, i.id) > 0)!.id;
       let s = hiker(petId, { [food]: 9, 'supply.wax': 1 });
       for (const other of data.pets.pets)
@@ -241,15 +241,15 @@ describe('그날의 모습', () => {
       s = run(s, enter());
       if (field === flat) s = run(s, go(flat.id));
       expect(no(s, { type: 'field/meet', itemId: 'supply.wax' })).toBe('pet-dislikes');
-      for (let n = 1; n <= pet.meet.gifts; n++) {
+      for (let n = 1; n <= pet.meet!.gifts; n++) {
         expect(petHere(s, data, field)).toBe(pet);
         const r = act(s, { type: 'field/meet', itemId: food });
-        expect(r.events[0]).toMatchObject({ type: 'field/met', friend: n === pet.meet.gifts });
+        expect(r.events[0]).toMatchObject({ type: 'field/met', friend: n === pet.meet!.gifts });
         expect(petHere(r.state, data, field)).toBeNull();
         s = run(r.state, { type: 'field/camp' });
       }
       expect(petHere(s, data, field)).toBeNull();
-      expect(s.fields.out!.met).toHaveLength(pet.meet.gifts);
+      expect(s.fields.out!.met).toHaveLength(pet.meet!.gifts);
     },
   );
 });

@@ -91,7 +91,9 @@ export function playOuting(o: OutingOptions): OutingLog | null {
   const started = minutesLeftOf(get(), data);
   if (!did({ type: 'field/enter', to: first!.id, foods: [...o.foods], bombs: o.bombs ?? 0 }))
     return null;
-  const spent = () => started - minutesLeftOf(get(), data);
+  const { day } = get().clock;
+  // 해가 져 다음 날이 되었으면 그날 남은 시간을 다 쓴 것이다
+  const spent = () => started - (get().clock.day === day ? minutesLeftOf(get(), data) : 0);
   const trip = () => fieldTripFor(get(), data)!;
   const heal = (upTo: number) => {
     while (get().fields.out!.hp < trip().fighter.maxHp * upTo && did({ type: 'field/eat' }));

@@ -1,4 +1,5 @@
 /** 장소 창에서 쓰는 부품: 그림 칸·수량 고르기·탭·도움말. 글 목록 대신 그림을 누르게 한다 */
+import { hasPet, petChance, type PetAttr } from '../../core/pets';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
@@ -465,4 +466,23 @@ export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/r
   const field = data.fameById[e.field]!;
   const trick = field.tricks[e.tier - 1]?.name ?? null;
   return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
+}
+
+/** 속성의 이름과 그림(M8-08e) */
+export const attrLook = (data: GameData, id: PetAttr) => data.pets.attrs.find((a) => a.id === id)!;
+
+/** 이긴 자리에서 펫이 따라나섰다 */
+export function joinedText(data: GameData, e: Extract<GameEvent, { type: 'pet/joined' }>): string {
+  const { emoji, name } = data.petById[e.petId]!;
+  const attr = attrLook(data, e.attr);
+  return `${emoji} ${text.field.joinedAs(`${attr.emoji} ${attr.name}빛 ${name}`, e.follows)}`;
+}
+
+/** 이 적을 이기면 따라올 수 있는 펫과 지금의 확률 */
+export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {
+  const found = petChance(state, data, foeId);
+  if (!found || found.chance <= 0) return null;
+  const { def, chance } = found;
+  const name = hasPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${text.field.strange}`;
+  return text.field.petOdds(name, Math.round(chance * 100));
 }

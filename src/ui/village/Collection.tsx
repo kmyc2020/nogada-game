@@ -3,12 +3,18 @@ import { useState } from 'preact/hooks';
 import { collectibles, collection, isFound, itemSources } from '../../core/collection';
 import { hasPet } from '../../core/pets';
 import type { GameState } from '../../core/state';
-import type { GameData } from '../../data';
+import type { GameData, PetDef } from '../../data';
 import type { ExploreSite } from '../../data/schema';
 import { text } from '../text.ko';
 import { bossName, Chip, Detail, itemEmoji, lotGrade, Meter, Tile, Tiles } from './kit';
 
 const t = text.collection;
+
+/** 이 동물을 만나는 곳, 또는 이기면 따라오는 정예들 */
+const petFrom = (data: GameData, { meet, from }: PetDef): { emoji: string; name: string }[] =>
+  meet
+    ? [data.trailById[meet.site]!]
+    : (from?.foes ?? []).map((id) => data.combat.enemies.find((e) => e.id === id)!);
 
 export function CollectionBook({ state, data }: { state: GameState; data: GameData }) {
   const [picked, setPicked] = useState<string | null>(null);
@@ -88,7 +94,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
               <Tile
                 key={pet.id}
                 emoji={met ? pet.emoji : '❔'}
-                name={met ? pet.name : data.trailById[pet.meet.site]!.name}
+                name={met ? pet.name : petFrom(data, pet)[0]!.name}
                 tone={met ? 'up' : 'muted'}
                 selected={picked === pet.id}
                 onPick={pick(pet.id)}
@@ -96,9 +102,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
             );
           })}
         </Tiles>
-        {data.pets.pets.map((p) =>
-          detail(p.id, hasPet(state, p.id), p, [data.trailById[p.meet.site]!]),
-        )}
+        {data.pets.pets.map((p) => detail(p.id, hasPet(state, p.id), p, petFrom(data, p)))}
       </section>
       {groups.map((g) => (
         <section class="stack stack--tight" key={g.id}>

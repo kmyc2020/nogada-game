@@ -1,4 +1,5 @@
 /** 탐험 봇의 차림(M5-04). 걸어 다니는 것은 `fieldBot.ts` */
+import { xpForLevel } from '../src/core/growth';
 import { addPet } from '../src/core/pets';
 import { createInitialState, type GameState } from '../src/core/state';
 import type { GameData, SelfStat } from '../src/data';
@@ -31,7 +32,7 @@ export function outfitState(data: GameData, outfit: Outfit, seed: string): GameS
   // 동물은 모두 친해진 뒤로 본다(만남 길이 없는 길을 잰다)
   for (const p of data.pets.pets)
     addPet(state, data, p.id, {
-      exp: p.id === outfit.pet ? (data.pets.grow[(outfit.petLevel ?? 1) - 2] ?? 0) : 0,
+      exp: p.id === outfit.pet ? xpForLevel(data, outfit.petLevel ?? 1) : 0,
     });
   state.pets.with = state.pets.owned.filter((p) => p.kind === outfit.pet).map((p) => p.no);
   return state;

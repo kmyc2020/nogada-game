@@ -422,6 +422,7 @@ export function createDuelScene(
       face: target.x - x,
       moving: busy || far,
       ribbon: pet.ribbon,
+      glow: pet.glow,
       ...(swirl && { lift: 14 }),
     });
     if (trickOn(plan, s, 'bark') && Math.sin(now / 90) > 0)

@@ -4,7 +4,9 @@ import {
   expLeft,
   feedLimit,
   helpRate,
-  maxPetLevel,
+  foodXp,
+  petCap,
+  petChance,
   nextYard,
   petFoods,
   petLevel,
@@ -15,6 +17,7 @@ import {
   petWay,
   treatWay,
 } from '../../core/pets';
+import { xpForLevel } from '../../core/growth';
 import { isSpoiled } from '../../core/market';
 import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
@@ -26,6 +29,8 @@ import {
   Chip,
   Detail,
   Help,
+  attrLook,
+  gradeLook,
   itemEmoji,
   lotGrade,
   likeEmojis,
@@ -58,8 +63,9 @@ export function YardWindow({ state, data }: WindowProps) {
           <Tile
             key={own.no}
             emoji={def.emoji}
+            grade={def.rarity && gradeLook(data, def.rarity)}
             name={def.name}
-            sub={ty.level(petLevel(data, own))}
+            sub={`${attrLook(data, own.attr).emoji} ${ty.level(petLevel(data, { own, def }))}`}
             tone="up"
             badge={state.pets.with.includes(own.no) ? ty.with : undefined}
             selected={own.no === picked}
@@ -72,7 +78,8 @@ export function YardWindow({ state, data }: WindowProps) {
             key={d.id}
             emoji={giftsOf(state, d.id) > 0 ? d.emoji : '❔'}
             name={ty.unmet}
-            sub={`❤️ ${giftsOf(state, d.id)}/${d.meet.gifts}`}
+            grade={d.rarity && gradeLook(data, d.rarity)}
+            sub={d.meet ? `❤️ ${giftsOf(state, d.id)}/${d.meet.gifts}` : '⚔️'}
             tone="muted"
             selected={d.id === picked}
             onPick={() => setPicked(d.id)}
@@ -94,6 +101,7 @@ export function YardWindow({ state, data }: WindowProps) {
 
 function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
   const bond = giftsOf(state, pet.id);
+  if (!pet.meet) return <Wild pet={pet} state={state} data={data} />;
   const trail = data.trailById[pet.meet.site]!;
   return (
     <Detail emoji={bond > 0 ? pet.emoji : '❔'} title={ty.unmet} testId="pet-stranger" still>
@@ -104,6 +112,34 @@ function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: G
         {ty.likes} <span aria-hidden="true">{likeEmojis(data, pet).join(' ')}</span>
       </p>
       {bond > 0 && <p class="center accent">{ty.left(pet.meet.gifts - bond)}</p>}
+    </Detail>
+  );
+}
+
+/** 싸워 이겨야 따라오는 펫(M8-08e): 누구를 이기면 되는지와 지금의 확률 */
+function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
+  const { foes } = pet.from!;
+  const chance = petChance(state, data, foes[0]!)!.chance;
+  return (
+    <Detail
+      emoji="❔"
+      grade={pet.rarity && gradeLook(data, pet.rarity)}
+      title={ty.unmet}
+      testId="pet-wild"
+      still
+    >
+      <p class="center">⚔️ {ty.beat}</p>
+      <div class="chips">
+        {foes.map((id) => {
+          const foe = data.combat.enemies.find((e) => e.id === id)!;
+          return (
+            <Chip key={id}>
+              {foe.emoji} {foe.name}
+            </Chip>
+          );
+        })}
+      </div>
+      <p class="center accent">{chance > 0 ? ty.odds(Math.round(chance * 100)) : ty.notYet}</p>
     </Detail>
   );
 }
@@ -119,11 +155,13 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
   const food = foods.find((f) => f.itemId === chosen) ?? foods[0];
   const max = food ? feedLimit(state, data, mine, food.itemId) : 0;
   const n = Math.max(1, Math.min(amount, max));
-  const level = petLevel(data, own);
-  const left = expLeft(data, own);
+  const level = petLevel(data, mine);
+  const cap = petCap(data, mine);
+  const left = expLeft(data, mine);
   const { exp } = own;
-  const from = level > 1 ? data.pets.grow[level - 2]! : 0;
-  const to = data.pets.grow[level - 1] ?? from;
+  const from = xpForLevel(data, level);
+  const to = xpForLevel(data, level + 1);
+  const attr = attrLook(data, own.attr);
   const together = state.pets.with.includes(own.no);
   const busy = !!state.jobs.active;
   const rate = helpRate(state, data, mine);
@@ -164,12 +202,23 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
   };
 
   return (
-    <Detail emoji={pet.emoji} title={pet.name} testId="pet-panel" still>
+    <Detail
+      emoji={pet.emoji}
+      grade={pet.rarity && gradeLook(data, pet.rarity)}
+      title={pet.name}
+      testId="pet-panel"
+      still
+    >
+      <p class="center">
+        <Chip testId="pet-attr">
+          {attr.emoji} {ty.attr(attr.name)}
+        </Chip>
+      </p>
       <div class="plus-row">
-        <span data-testid="pet-level">{ty.level(level)}</span>
+        <span data-testid="pet-level">{ty.levelOf(level, cap)}</span>
         <Meter
-          value={level >= maxPetLevel(data) ? 1 : exp - from}
-          max={level >= maxPetLevel(data) ? 1 : to - from}
+          value={left <= 0 ? 1 : exp - from}
+          max={left <= 0 ? 1 : to - from}
           label={pet.name}
           tone="good"
         />
@@ -189,7 +238,7 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
                 grade={lotGrade(data, { itemId: f.itemId })}
                 name={data.itemById[f.itemId]!.name}
                 count={f.qty}
-                sub={ty.foodValue(f.value)}
+                sub={ty.foodValue(foodXp(data, f.value))}
                 tone="up"
                 selected={f.itemId === food.itemId}
                 onPick={() => {
@@ -274,7 +323,7 @@ function Treat(p: { pet: Pet; state: GameState; data: GameData; onTreated(): voi
   const { ways } = data.pets;
   const grown = petWay(data, own);
   const wayOf = (id: string) => ways.kinds.find((w) => w.id === id)!;
-  if (petLevel(data, own) < ways.minLevel)
+  if (petLevel(data, p.pet) < ways.minLevel)
     return (
       <p class="center muted small" data-testid="treat-young">
         🍲 {ty.treatYoung(ways.minLevel)}

@@ -124,6 +124,21 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 
+/** 레어 펫 맛보기(`?try=pet.mole`): 그 펫을 주는 정예 앞에 서고, 이기면 반드시 따라온다 */
+function atPet(data: GameData, id: string): { data: GameData; field: FieldDef } {
+  const foe = data.petById[id]?.from?.foes[0];
+  const door = data.fields.fields
+    .flatMap((f) => f.doors)
+    .find((d) => d.guard && d.guard.foe === foe);
+  const { pets } = data;
+  const { rare } = pets.grades;
+  const sure = { ...rare, drop: { ...rare.drop!, chance: 1 } };
+  return atDoor(
+    { ...data, pets: { ...pets, grades: { ...pets.grades, rare: sure } } },
+    door?.id ?? '',
+  );
+}
+
 /** 사냥꾼 비법 맛보기(`?try=hunter`, `?try=hunter.imugi`): 명인이 되어 그 문 앞에 선다 */
 const HUNTER = /^hunter\.?/;
 
@@ -184,7 +199,9 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
           ? atDoor(props.data, props.fieldId)
           : props.fieldId?.startsWith('odd')
             ? atOdd(props.data, props.fieldId)
-            : null,
+            : props.fieldId?.startsWith('pet')
+              ? atPet(props.data, props.fieldId)
+              : null,
     [],
   );
   const data = useMemo(

@@ -3,7 +3,7 @@ import type { GameData, TraitDef } from '../data';
 import type { DuelTalents } from './duel';
 import { hasTrick } from './fame';
 import { traitOf } from './gear';
-import { companion, duelPet, petLevel, petWay, type DuelPet } from './pets';
+import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
 import type { GameState } from './state';
 import { STAT } from './statIds';
@@ -51,6 +51,6 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
     },
     trap: hasTrick(state, data, data.jobs.explore.id, 2),
     vital: hasTrick(state, data, data.jobs.explore.id, 3),
-    pet: friend && duelPet(friend.def, petLevel(data, friend.own), petWay(data, friend.own)),
+    pet: friend && duelPet(data, friend),
   };
 }

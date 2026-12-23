@@ -75,6 +75,8 @@ export interface FieldPlan {
   meet: MeetInfo | null;
   /** 숨은 곳을 여는 열쇠의 그림(화약·동료·발자국) */
   keys: Readonly<Record<string, string>>;
+  /** 방금 이긴 자리에서 따라나선 펫(없으면 null). follows = 데리고 다닌다 */
+  joined?: () => { duel: DuelPet; line: string; follows: boolean } | null;
   /** 들어선 뒤에 열쇠가 생겼는지 지금 상태로 다시 본다 */
   canOpen?: (secretId: string) => boolean;
   /** 노가다 자리(낚시·광맥)와 거기서 한 판 하기 */
@@ -171,6 +173,7 @@ const RING_MS = 420;
 const RING_OUT_MS = 350;
 const NOTE_MS = 1100;
 const FLY_MS = 900;
+const GUEST_MS = 2600;
 /** 먼저 때렸을 때 적이 어지러운 시간 */
 const FIRST_STUN_MS = 1100;
 /** 싸움이 끝난 뒤 다른 적이 못 알아보는 시간 */
@@ -238,6 +241,8 @@ export function createFieldScene(
   /** 함께 다니는 동료(여기서 친해졌으면 바로 따라온다) */
   let pet = fighter.pet;
   let gave = false;
+  /** 새로 만나 인사하고 마당으로 뛰어가는 펫 */
+  let guest: ({ pet: DuelPet; at: number } & Point) | null = null;
   const me = {
     x: plan.start[0],
     y: plan.start[1],
@@ -529,6 +534,7 @@ export function createFieldScene(
     if (foe.door) shut.set(foe.door.id, Infinity);
     if (foe.road && road) road.done = true;
     gainAll(foe.plan.loot, s.foe.x + origin.x, s.foe.y + origin.y);
+    welcome(s.foe.x + origin.x, s.foe.y + origin.y);
   }
 
   // ── 걷기 ────────────────────────────────────────────
@@ -641,6 +647,18 @@ export function createFieldScene(
     const gap = foe.def.radius + cfg.radius + 24;
     if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
     startFight(foe, false);
+  }
+
+  /** 이긴 자리에서 펫이 튀어나와 따라온다. 이미 데리고 다니는 펫이 있으면 잠깐 인사하고 마당으로 간다 */
+  function welcome(x: number, y: number) {
+    const found = plan.joined?.();
+    if (!found) return;
+    say(found.line, x, y - 64, 22, '#d9480f');
+    if (found.follows) {
+      petAt.x = x;
+      petAt.y = y;
+      pet = found.duel;
+    } else guest = { pet: found.duel, x, y, at: now };
   }
 
   function give(m: MeetInfo) {
@@ -1159,8 +1177,23 @@ export function createFieldScene(
         x: petAt.x,
         y: petAt.y + 9,
         draw: () =>
-          drawPet(g, friend.emoji, petAt.x, petAt.y, now, { ...petAt, ribbon: friend.ribbon }),
+          drawPet(g, friend.emoji, petAt.x, petAt.y, now, {
+            ...petAt,
+            ribbon: friend.ribbon,
+            glow: friend.glow,
+          }),
       });
+    if (guest && now - guest.at < GUEST_MS) {
+      const { pet: p, x, y, at } = guest;
+      const run = Math.max(0, now - at - GUEST_MS / 2) / 1000;
+      const gx = x + run * 190;
+      items.push({
+        x: gx,
+        y: y + 9,
+        draw: () =>
+          drawPet(g, p.emoji, gx, y, now, { face: 1, moving: true, size: 30, glow: p.glow }),
+      });
+    }
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
       // 싸움터 안(과 바로 아래)에 선 나무는 비켜서 거의 안 보인다

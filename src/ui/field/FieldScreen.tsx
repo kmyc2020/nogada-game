@@ -9,7 +9,7 @@ import type { GameEvent } from '../../core/events';
 import { doorBeaten, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
-import { pickTreats } from '../../core/pets';
+import { duelPet, petOf, pickTreats } from '../../core/pets';
 import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
@@ -21,7 +21,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
-import { legendLines, lotGrade, raisedText } from '../village/kit';
+import { joinedText, legendLines, lotGrade, petOddsText, raisedText } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
@@ -161,6 +161,8 @@ export function FieldScreen(props: {
   /** 숲에 있는 동안 오른 경험치와 명성. 돌아온 창에서 함께 보여 준다 */
   const grown = useRef<GameEvent[]>([]);
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
+  /** 방금 따라나선 펫. 장면이 한 번 가져간다 */
+  const joined = useRef<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
   const answer = useRef<((go: boolean) => void) | null>(null);
   const plan = useMemo(() => {
@@ -169,6 +171,13 @@ export function FieldScreen(props: {
       ...base,
       // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
       work: props.onWork ? base.work : null,
+      joined: () => {
+        const e = joined.current;
+        joined.current = null;
+        const pet = e && petOf(game.getState(), data, e.no);
+        if (!e || !pet) return null;
+        return { duel: duelPet(data, pet), line: t.joined(pet.def.name), follows: e.follows };
+      },
       canOpen: (id: string) =>
         secretKey(
           game.getState(),
@@ -217,6 +226,7 @@ export function FieldScreen(props: {
     from.current = wasIn;
     const events = game.dispatch(action);
     const after = game.getState();
+    for (const e of events) if (e.type === 'pet/joined') joined.current = e;
     const no = events.find((e) => e.type === 'action/rejected');
     const minutesLeft = minutesLeftOf(after, data);
     if (no?.type === 'action/rejected') {
@@ -244,7 +254,9 @@ export function FieldScreen(props: {
               ? [raisedText(data, e)]
               : e.type === 'field/road-met'
                 ? [roadToast(e.event, e.choice)]
-                : [],
+                : e.type === 'pet/joined'
+                  ? [joinedText(data, e)]
+                  : [],
         ),
         legendToast(data, events),
       ].filter(Boolean);
@@ -347,6 +359,7 @@ export function FieldScreen(props: {
 function PeekDialog(props: { foeId: string; onAnswer(go: boolean): void }) {
   const { data } = useGameContext();
   const boss = data.combat.enemies.find((e) => e.id === props.foeId)!;
+  const odds = useGame((s, d) => petOddsText(s, d, props.foeId));
   return (
     <Dialog label={t.peek.title} testId="field-peek" onClose={() => props.onAnswer(false)}>
       <h2 class="dialog__title">
@@ -354,6 +367,11 @@ function PeekDialog(props: { foeId: string; onAnswer(go: boolean): void }) {
       </h2>
       <p class="muted">{t.peek.title}</p>
       <BossTips boss={boss} />
+      {odds && (
+        <p class="center" data-testid="peek-pet">
+          {odds}
+        </p>
+      )}
       <div class="button-row">
         <button
           type="button"

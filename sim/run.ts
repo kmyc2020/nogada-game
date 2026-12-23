@@ -659,6 +659,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     profileId: profile.id,
     seed,
     always: bot === 'explorer',
+    worked: () => rec.roundValue,
     enabled: invests,
     addSeconds: (sec) => (rec.realSeconds += sec),
     onRewards: (items) => items.forEach((i) => noteGot(i.itemId, i.qty)),
@@ -1092,7 +1093,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 별식(M8-02c): 탐험형은 자란 동료마다 가장 좋은 음식을 하나씩 해 먹인다. 재료값은 동료에게 쓴 돈 */
   const cookTreat = () => {
     const pal = petsOf(state, data).find(
-      ({ own }) => petLevel(data, own) >= data.pets.ways.minLevel && (own.way?.rank ?? 0) < 2,
+      (p) => petLevel(data, p) >= data.pets.ways.minLevel && (p.own.way?.rank ?? 0) < 2,
     );
     if (!pal) return;
     let best: { picks: Ingredient[]; value: number } | null = null;

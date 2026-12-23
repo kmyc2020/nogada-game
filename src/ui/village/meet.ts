@@ -1,4 +1,4 @@
-import { duelPet, giftsOf } from '../../core/pets';
+import { giftsOf, strangerPet } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { MeetInfo } from '../../minigames/field';
@@ -13,10 +13,10 @@ export function meetInfo(
 ): MeetInfo {
   const pet = data.petById[petId]!;
   return {
-    duel: duelPet(pet, 1),
+    duel: strangerPet(data, pet),
     name: pet.name,
     bond: giftsOf(state, petId),
-    need: pet.meet.gifts,
+    need: pet.meet!.gifts,
     likes: likeEmojis(data, pet),
     treat,
   };

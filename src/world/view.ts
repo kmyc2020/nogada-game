@@ -4,7 +4,7 @@ import { comingSkies, isMarketDay, moonOn, seasonOf, skyOn } from '../core/calen
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
-import { companion, petsOf, petRibbon, petWay, type PetRibbon } from '../core/pets';
+import { companion, petsOf, petGlow, petRibbon, petWay, type PetRibbon } from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
@@ -70,8 +70,9 @@ export interface WorldView {
   pet: string | null;
   /** 그 동료가 별식으로 자란 모습(M8-02c) */
   petRibbon: PetRibbon | null;
+  petGlow: string | null;
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
-  yard: { level: number; pets: string[] };
+  yard: { level: number; pets: { emoji: string; glow: string | null }[] };
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
   happening: HappeningView | null;
   /** 마을에 나와 있는 이름 있는 이웃(M8-01) */
@@ -414,11 +415,12 @@ export function worldView(state: GameState, data: GameData): WorldView {
     ),
     pet: friend?.def.emoji ?? null,
     petRibbon: friend && petRibbon(petWay(data, friend.own)),
+    petGlow: friend && petGlow(data, friend),
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)
         .filter((p) => !state.pets.with.includes(p.own.no))
-        .map((p) => p.def.emoji),
+        .map((p) => ({ emoji: p.def.emoji, glow: petGlow(data, p) })),
     },
     happening: happeningView(state, data),
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),

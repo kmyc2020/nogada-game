@@ -407,7 +407,7 @@
         ]
       },
       "nodes": {
-        "count": [6, 8],
+        "count": [5, 7],
         "rooms": { "room.back_bush": 4, "room.back_rock": 1 },
         "spots": [
           [90, 1440],
@@ -459,8 +459,8 @@
             "loot": [
               { "item": "loot.egg", "qty": [2, 3] },
               { "item": "herb.bell_mushroom", "qty": [1, 1] },
-              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
-              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.3 }
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.05 },
+              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         },
@@ -477,8 +477,8 @@
             "loot": [
               { "item": "loot.fur", "qty": [2, 3] },
               { "item": "gem.star_amethyst", "qty": [1, 1] },
-              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
-              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.3 }
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.05 },
+              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -660,7 +660,7 @@
         ]
       },
       "nodes": {
-        "count": [6, 8],
+        "count": [5, 7],
         "rooms": { "room.back_rock": 4, "room.back_bush": 2 },
         "spots": [
           [90, 1470],
@@ -731,8 +731,8 @@
             "loot": [
               { "item": "loot.spine", "qty": [2, 3] },
               { "item": "ore.snow_silver", "qty": [1, 1] },
-              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
-              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.05 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -787,7 +787,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.flat_mud": 5, "room.flat_drift": 1 },
         "spots": [
           [1290, 560],
@@ -839,8 +839,8 @@
             "loot": [
               { "item": "loot.shell", "qty": [1, 2] },
               { "item": "fish.gold_rockfish", "qty": [1, 1] },
-              { "item": "fish.lantern_squid", "qty": [1, 1], "chance": 0.1 },
-              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+              { "item": "fish.lantern_squid", "qty": [1, 1], "chance": 0.05 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         },
@@ -856,9 +856,9 @@
             "damage": 1.1,
             "loot": [
               { "item": "loot.shell", "qty": [1, 2] },
-              { "item": "herb.frost_moss", "qty": [1, 1] },
-              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
-              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+              { "item": "fish.gold_rockfish", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.05 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         },
@@ -1109,7 +1109,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.fog_moss": 5, "room.fog_rock": 1 },
         "spots": [
           [90, 1440],
@@ -1170,9 +1170,9 @@
             "damage": 1.6,
             "loot": [
               { "item": "loot.moss", "qty": [2, 3] },
-              { "item": "herb.frost_moss", "qty": [1, 1] },
-              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.2 },
-              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+              { "item": "gem.star_amethyst", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -1344,7 +1344,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.fog_rock": 3, "room.fog_moss": 3 },
         "spots": [
           [90, 1330],
@@ -1411,9 +1411,9 @@
             "damage": 1.4,
             "loot": [
               { "item": "loot.fur", "qty": [3, 4] },
-              { "item": "gem.moss_jade", "qty": [1, 1] },
-              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.2 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "herb.bell_mushroom", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -1570,7 +1570,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.cave_weed": 4, "room.cave_rock": 2 },
         "spots": [
           [90, 1450],
@@ -1633,9 +1633,9 @@
             "damage": 1.7,
             "loot": [
               { "item": "loot.scale", "qty": [1, 2] },
-              { "item": "fish.spotted_bass", "qty": [1, 1] },
-              { "item": "fish.ink_porgy", "qty": [1, 1], "chance": 0.3 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "fish.gold_rockfish", "qty": [1, 1] },
+              { "item": "fish.ink_porgy", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -1766,7 +1766,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.cave_rock": 5, "room.cave_weed": 1 },
         "spots": [
           [90, 1390],
@@ -1939,7 +1939,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.isle_bush": 5, "room.isle_rock": 1 },
         "spots": [
           [90, 1420],
@@ -1990,9 +1990,9 @@
             "damage": 1.65,
             "loot": [
               { "item": "loot.horn", "qty": [1, 2] },
-              { "item": "herb.wild_ginseng", "qty": [1, 1] },
-              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.3 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "herb.bell_mushroom", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         },
@@ -2008,9 +2008,9 @@
             "damage": 1.75,
             "loot": [
               { "item": "loot.skin", "qty": [1, 2] },
-              { "item": "sea.gold_conch", "qty": [1, 1] },
-              { "item": "sea.star_urchin", "qty": [1, 1], "chance": 0.3 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "fish.gold_rockfish", "qty": [1, 1] },
+              { "item": "sea.star_urchin", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -2220,7 +2220,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.isle_rock": 3, "room.isle_bush": 2 },
         "spots": [
           [90, 1270],
@@ -2413,7 +2413,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.isle_rock": 3, "room.isle_bush": 2 },
         "spots": [
           [80, 820],
@@ -2473,9 +2473,9 @@
             "damage": 1.8,
             "loot": [
               { "item": "loot.plume", "qty": [1, 2] },
-              { "item": "gem.coral", "qty": [1, 1] },
-              { "item": "gem.ember_ruby", "qty": [1, 1], "chance": 0.3 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "gem.star_amethyst", "qty": [1, 1] },
+              { "item": "gem.ember_ruby", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }
@@ -2621,7 +2621,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [4, 5],
         "rooms": { "room.snow_bush": 3, "room.snow_rock": 2 },
         "spots": [
           [90, 1420],
@@ -2678,8 +2678,8 @@
             "loot": [
               { "item": "loot.snowfur", "qty": [1, 2] },
               { "item": "ore.snow_silver", "qty": [1, 1] },
-              { "item": "ore.rainbow_gold", "qty": [1, 1], "chance": 0.3 },
-              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+              { "item": "ore.rainbow_gold", "qty": [1, 1], "chance": 0.08 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
           }
         }

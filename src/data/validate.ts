@@ -1375,29 +1375,61 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   // pets: 만나는 곳(한 갈림길에 하나), 좋아하는 것, 단계 수, 돕는 노가다
-  const petLevels = pets.grow.length + 1;
-  pets.grow.forEach((g, i) => {
-    if (i > 0 && g <= pets.grow[i - 1]!)
-      push(FILE_NAMES.pets, `grow[${i}]`, '오름차순이어야 합니다');
-  });
+  for (const [id, { cap, steps }] of Object.entries(pets.grades)) {
+    if (steps[0] !== 1 || steps.some((n, i) => i > 0 && n <= steps[i - 1]!))
+      push(FILE_NAMES.pets, `grades.${id}.steps`, '1부터 오름차순이어야 합니다');
+    if (steps.at(-1)! < cap)
+      push(FILE_NAMES.pets, `grades.${id}.cap`, '상한까지의 값이 정해져 있어야 합니다');
+  }
   if (pets.yard[0]!.price !== 0)
     push(FILE_NAMES.pets, 'yard[0].price', '처음 모습의 값은 0이어야 합니다');
   if (pets.ways.minTier >= cooking.tiers.length)
     push(FILE_NAMES.pets, 'ways.minTier', '그런 음식 등급이 없습니다');
-  if (pets.ways.minLevel > petLevels)
+  if (pets.ways.minLevel > pets.grades.common.cap)
     push(FILE_NAMES.pets, 'ways.minLevel', '동료가 닿을 수 없는 단계입니다');
   pets.pets.forEach((pet, i) => {
     const at = `pets[${i}]`;
-    const site = trailById[pet.meet.site];
-    if (!site) push(FILE_NAMES.pets, `${at}.meet.site`, `없는 탐험지입니다: ${pet.meet.site}`);
-    else if (!meetsAt(pet.meet.site, pet.meet.fork))
-      push(FILE_NAMES.pets, `${at}.meet.fork`, '만날 수 있는 필드가 없습니다');
-    if (
-      pets.pets.some(
-        (o, j) => j < i && o.meet.site === pet.meet.site && o.meet.fork === pet.meet.fork,
+    const { meet, from } = pet;
+    if (!meet === !from)
+      push(
+        FILE_NAMES.pets,
+        at,
+        '만나는 곳(meet)과 이겨서 얻는 곳(from) 가운데 하나만 있어야 합니다',
+      );
+    if (meet) {
+      if (!trailById[meet.site])
+        push(FILE_NAMES.pets, `${at}.meet.site`, `없는 탐험지입니다: ${meet.site}`);
+      else if (!meetsAt(meet.site, meet.fork))
+        push(FILE_NAMES.pets, `${at}.meet.fork`, '만날 수 있는 필드가 없습니다');
+      if (
+        pets.pets.some((o, j) => j < i && o.meet?.site === meet.site && o.meet.fork === meet.fork)
       )
-    )
-      push(FILE_NAMES.pets, `${at}.meet`, '한 갈림길에는 동료 하나만 나옵니다');
+        push(FILE_NAMES.pets, `${at}.meet`, '한 갈림길에는 동료 하나만 나옵니다');
+      if (!pet.attr)
+        push(FILE_NAMES.pets, `${at}.attr`, '만나서 사귀는 동물은 속성이 정해져 있습니다');
+    }
+    if (from) {
+      if (!pet.rarity || !pets.grades[pet.rarity].drop)
+        push(
+          FILE_NAMES.pets,
+          `${at}.rarity`,
+          '이겨서 얻는 펫은 얻는 확률이 있는 등급이어야 합니다',
+        );
+      const guards = fields.fields.flatMap((f) => f.doors.flatMap((x) => x.guard?.foe ?? []));
+      const odds = explore.sites.flatMap((x) =>
+        x.rooms.flatMap((r) => (r.kind === 'fight' && r.odd ? [r.foe] : [])),
+      );
+      for (const [path, list, known] of [
+        ['foes', from.foes, guards],
+        ['odd', from.odd, odds],
+      ] as const)
+        list.forEach((id, j) => {
+          if (!known.includes(id))
+            push(FILE_NAMES.pets, `${at}.from.${path}[${j}]`, `그 자리에 없는 적입니다: ${id}`);
+          if (pets.pets.some((o, k) => k < i && o.from?.[path].includes(id)))
+            push(FILE_NAMES.pets, `${at}.from.${path}[${j}]`, `다른 펫을 주는 적입니다: ${id}`);
+        });
+    }
     if (pet.likes.categories.length + pet.likes.items.length === 0)
       push(FILE_NAMES.pets, `${at}.likes`, '좋아하는 것이 있어야 합니다');
     pet.likes.items.forEach((id, j) =>
@@ -1413,8 +1445,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ['trick.power', pet.trick.power],
       ['help.rate', pet.help.rate],
     ] as const)
-      if (list.length !== petLevels)
-        push(FILE_NAMES.pets, `${at}.${path}`, `단계 수(${petLevels})만큼 있어야 합니다`);
+      if (list.length !== 5) push(FILE_NAMES.pets, `${at}.${path}`, '값이 다섯 개 있어야 합니다');
     pet.help.jobs.forEach((id, j) => {
       if (!jobById[id]) push(FILE_NAMES.pets, `${at}.help.jobs[${j}]`, `없는 노가다입니다: ${id}`);
     });

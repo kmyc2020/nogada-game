@@ -11,6 +11,8 @@ export interface PetPose {
   lift?: number;
   /** 별식으로 자란 방향: 목도리 색, 몸집, 빛나는 정도(M8-02c) */
   ribbon?: { color: string; size: number; rank: number } | null;
+  /** 레어부터 몸을 감싸는 속성 빛(M8-08e) */
+  glow?: string | null;
 }
 
 export function drawPet(
@@ -19,13 +21,31 @@ export function drawPet(
   x: number,
   y: number,
   now: number,
-  { face = -1, moving = false, size: base = 22, lift = 0, ribbon = null }: PetPose = {},
+  {
+    face = -1,
+    moving = false,
+    size: base = 22,
+    lift = 0,
+    ribbon = null,
+    glow = null,
+  }: PetPose = {},
 ): void {
   const size = base * (ribbon?.size ?? 1);
   const hop = moving
     ? Math.abs(Math.sin(now / 85)) * 5
     : Math.max(0, Math.sin(now / 520 + x)) * 1.5;
   shadow(g, x, y + size * 0.42, size * 0.42);
+  if (glow) {
+    const r = size * (0.95 + Math.sin(now / 480) * 0.06);
+    const light = g.createRadialGradient(x, y - hop - lift, size * 0.2, x, y - hop - lift, r);
+    light.addColorStop(0, `${glow}cc`);
+    light.addColorStop(0.55, `${glow}66`);
+    light.addColorStop(1, `${glow}00`);
+    g.fillStyle = light;
+    g.beginPath();
+    g.arc(x, y - hop - lift, r, 0, Math.PI * 2);
+    g.fill();
+  }
   g.save();
   g.translate(x, y - hop - lift);
   // 그림 문자는 대개 왼쪽을 본다
