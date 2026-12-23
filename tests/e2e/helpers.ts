@@ -41,6 +41,8 @@ export interface Setup {
   /** 있으면 재고를 이것으로 바꾼다 */
   inventory?: GameState['inventory'];
   questsDone?: number;
+  /** 지금까지 번 돈(여는 조건) */
+  earned?: number;
 }
 
 /** 돈·등급·날짜·재고를 정해 둔다(그 과정은 다른 테스트가 따로 본다) */
@@ -54,6 +56,7 @@ export async function setup(page: Page, patch: Setup) {
     if (p.reputation !== undefined) s.player.reputation = p.reputation;
     if (p.inventory) s.inventory = p.inventory;
     if (p.questsDone !== undefined) s.stats['quests.completed'] = p.questsDone;
+    if (p.earned !== undefined) s.stats['money.earned'] = p.earned;
     api.replaceState(s);
   }, patch);
 }

@@ -4,11 +4,12 @@ import { closeRound, gameState, setup, skipDays, visit } from './helpers';
 
 // 밭(M3-02): 심기 → 자기 → 거두기 → 장터에서 품질 표시
 
-const becomeShopkeeper = (page: Page) => setup(page, { gradeId: 'grade.g3', money: 50_000 });
+const becomeShopkeeper = (page: Page) =>
+  setup(page, { gradeId: 'grade.g3', money: 50_000, earned: 1500 });
 
-test('G3 전에는 밭이 잠겨 있다', async ({ page }) => {
+test('돈을 조금 벌기 전에는 밭이 잠겨 있다', async ({ page }) => {
   await visit(page, 'place.farm');
-  await expect(page.getByTestId('place-locked')).toContainText("'가게 주인'");
+  await expect(page.getByTestId('place-locked')).toContainText('번 돈');
   await expect(page.getByTestId('farm')).toHaveCount(0);
 });
 
@@ -16,7 +17,7 @@ test('무를 심고 자라는 날만큼 자면 거둘 수 있고, 거둔 무는 
   await visit(page, 'place.farm');
   await becomeShopkeeper(page);
   await expect(page.getByTestId('farm')).toBeVisible();
-  await expect(page.getByTestId('farm-plots')).toContainText('0 / 4칸');
+  await expect(page.getByTestId('farm-plots')).toContainText('0 / 6칸');
   const radish = data.cropById['crop.radish']!;
   await page.getByTestId('tab-sow').click();
   // 여름 작물은 봄에 고를 수 없다

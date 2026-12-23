@@ -18,28 +18,28 @@ async function setMastery(page: Page, xp: number, recent: Record<string, number>
 test('직접 한 판으로 숙련이 쌓이고, 단계가 오르면 알린다', async ({ page }) => {
   await visit(page, 'place.dock');
   const panel = page.getByTestId('mastery-job.fishing');
-  await expect(panel.getByTestId('mastery-level')).toContainText('8판');
+  await expect(panel.getByTestId('mastery-level')).toContainText('4판');
   await expect(panel.getByTestId('quick-locked')).toBeVisible();
 
-  await setMastery(page, 7, []);
+  await setMastery(page, 3, []);
   await fishWithInjectedResult(page, 2, undefined, true);
   await expect(page.getByTestId('round-leveled')).toContainText('손에 익음');
   await closeRound(page);
   await expect(panel.getByTestId('mastery-level')).toContainText('손에 익음');
   const s = await gameState(page);
-  expect(s.jobs.mastery['job.fishing']).toBe(8);
+  expect(s.jobs.mastery['job.fishing']).toBe(4);
   expect(s.jobs.recent['job.fishing/zone.dock']).toHaveLength(1);
 });
 
 test('숙련이 능숙함이면 이 자리 최근 판을 기준으로 빠른 작업을 한다', async ({ page }) => {
   await visit(page, 'place.dock');
   const panel = page.getByTestId('mastery-job.fishing');
-  await setMastery(page, 25, [{ 'fish.goby': 3 }]);
+  await setMastery(page, 10, [{ 'fish.goby': 3 }]);
   await expect(panel.getByTestId('quick-need')).toContainText('이 자리 기록 1/3판');
 
-  await setMastery(page, 25, [{ 'fish.goby': 3 }, { 'fish.goby': 3 }, { 'fish.goby': 4 }]);
-  // 평균 10/3 × 0.8 ≈ 2.7마리
-  await expect(panel.getByTestId('quick-preview')).toContainText('2.7');
+  await setMastery(page, 10, [{ 'fish.goby': 3 }, { 'fish.goby': 3 }, { 'fish.goby': 4 }]);
+  // 평균 10/3 × 0.9 = 3마리
+  await expect(panel.getByTestId('quick-preview')).toContainText('3');
   const before = await gameState(page);
   await panel.getByTestId('quick-job.fishing').click();
   const summary = page.getByTestId('round-summary');
@@ -48,10 +48,10 @@ test('숙련이 능숙함이면 이 자리 최근 판을 기준으로 빠른 작
   const goby = after.inventory
     .filter((l) => l.itemId === 'fish.goby')
     .reduce((n, l) => n + l.qty, 0);
-  expect([2, 3]).toContain(goby);
+  expect([2, 3, 4]).toContain(goby);
   expect(after.clock.hour).toBeGreaterThan(before.clock.hour);
   // 빠른 작업은 숙련도 최근 기록도 바꾸지 않는다
-  expect(after.jobs.mastery['job.fishing']).toBe(25);
+  expect(after.jobs.mastery['job.fishing']).toBe(10);
   expect(after.jobs.recent['job.fishing/zone.dock']).toHaveLength(3);
 });
 

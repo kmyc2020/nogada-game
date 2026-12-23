@@ -271,8 +271,18 @@ function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/complete
   ];
 }
 
+type Done = Extract<GameEvent, { type: 'job/completed' }>;
+
+const withoutFirst = ({ items, first }: Done) =>
+  items
+    .map((i) => ({
+      ...i,
+      qty: i.qty - (first?.items.find((f) => f.itemId === i.itemId)?.qty ?? 0),
+    }))
+    .filter((i) => i.qty > 0);
+
 /** 하루 첫 판 덤(M8-02a) */
-function firstLine(data: GameData, done: Extract<GameEvent, { type: 'job/completed' }>): string[] {
+function firstLine(data: GameData, done: Done): string[] {
   if (!done.first) return [];
   const { items, money } = done.first;
   const got = items.map((i) => `${data.itemById[i.itemId]!.name} ${i.qty}개`);
@@ -439,18 +449,20 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         siteId: done.zoneId,
         elapsedMs: record.elapsedMs,
         perf: record.perf,
-        items: done.items,
+        // 하루 첫 판 덤은 솜씨가 아니므로 뺀다
+        items: withoutFirst(done),
         at: Date.now(),
         appVersion: buildInfo.version,
       }),
     );
-    const cheers = [...firstLine(data, done), ...petLines(data, done)];
+    const cheers = petLines(data, done);
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {
       const rare = data.itemById[site.rare]!;
       cheers.push(`${rare.emoji} ${te.result.rare(rare.name)}`);
     }
+    cheers.push(...firstLine(data, done));
     setSummary({
       ...base,
       ...(cheers.length > 0 && { cheers }),

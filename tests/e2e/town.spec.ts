@@ -67,7 +67,7 @@ test('조건을 채우면 승급 심사를 받고, 방파제 끝·카본 낚싯�
   await expect(page.getByTestId('fishing-start')).toBeEnabled();
 });
 
-test('가게 주인 심사는 완료한 의뢰 수도 보고, 오르면 대출·밭·가게가 열린다(M3-09)', async ({
+test('가게 주인 심사는 완료한 의뢰 수도 보고, 오르면 대출·가게가 열린다(M3-09)', async ({
   page,
 }) => {
   await visit(page, 'place.hall');
@@ -81,10 +81,8 @@ test('가게 주인 심사는 완료한 의뢰 수도 보고, 오르면 대출·
   await page.getByTestId('promote').click();
   const list = page.getByTestId('unlock-list');
   await expect(list).toContainText('새 기능: 대출');
-  await expect(list).toContainText('새 기능: 밭 빌리기');
+  await expect(list).toContainText('새 기능: 가게 빌리기');
   await expect(page.getByTestId('grade-now')).toContainText('가게 주인');
-  await visit(page, 'place.farm');
-  await expect(page.getByTestId('farm')).toBeVisible();
 });
 
 test('은행에 돈을 넣고 빼면 예금과 현금이 바뀌고, 한도를 넘게는 넣을 수 없다', async ({ page }) => {

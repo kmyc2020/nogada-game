@@ -5,9 +5,9 @@ import type { ExploreSetup } from '../../src/minigames/explore';
 import { exploreView as view, readyToExplore as ready, walkTo } from './exploreDriver';
 import { backToVillage, gameState, setup, visit, waitForMinigame } from './helpers';
 
-test('산길은 돈을 벌어야 열리고, 무기가 없으면 떠날 수 없다', async ({ page }) => {
+test('산길은 좌판상부터 열리고, 무기가 없으면 떠날 수 없다', async ({ page }) => {
   await visit(page, 'place.trail');
-  await expect(page.getByTestId('trail-locked')).toContainText('번 돈');
+  await expect(page.getByTestId('trail-locked')).toContainText('좌판상');
   await ready(page, { armed: false });
   await expect(page.getByTestId('trail-block')).toContainText('대장간');
   await expect(page.getByTestId('trail-start')).toBeDisabled();

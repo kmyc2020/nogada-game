@@ -806,7 +806,11 @@ const handlers: HandlerTable = {
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
-    if (first && first.money > 0) earn(draft, first.money);
+    if (first && first.money > 0) {
+      earn(draft, first.money);
+      const key = `earned.${active.jobId}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) + first.money;
+    }
     draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
     const met = (rewards.met ?? []).map((petId) => ({
       petId,
