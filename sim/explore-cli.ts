@@ -1,6 +1,7 @@
 /**
  * 탐험 자동 시험: 산길·장비·실력마다 우두머리까지 가서 이기는 비율과 전리품 값을 본다.
- * 실행: `npm run sim:explore [판 수]`. `SITE=trail.snowpeak`을 앞에 붙이면 그 산길만 본다
+ * 실행: `npm run sim:explore [판 수]`. `SITE=trail.snowpeak`을 앞에 붙이면 그 산길만 본다.
+ * `ELITE=1`이면 돌문마다 준비 세 단계로 잰다(목표는 LOOP §6.4)
  */
 import { getGameData } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
@@ -59,6 +60,55 @@ const PLANS: Record<string, [string, (style: string) => Outfit][]> = {
     ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
   ],
 };
+
+/** 산길마다 그 무렵의 장비 단과 스탯 점수(권장 레벨의 절반쯤) */
+const LEVELS: Record<string, { tier: number; points: number }> = {
+  'field.bamboo': { tier: 1, points: 4 },
+  'field.flatrock': { tier: 1, points: 4 },
+  'field.mudflat': { tier: 2, points: 6 },
+  'trail.foggy': { tier: 3, points: 16 },
+  'trail.grotto': { tier: 4, points: 24 },
+  'trail.moonshade': { tier: 5, points: 24 },
+  'trail.snowpeak': { tier: 5, points: 24 },
+};
+
+if (process.env.ELITE) {
+  for (const field of data.fields.fields)
+    for (const door of field.doors) {
+      if (!door.id.includes(process.env.ELITE.replace('1', ''))) continue;
+      const { tier, points } = LEVELS[field.id] ?? LEVELS[field.site]!;
+      const third = Math.floor(points / 3);
+      const base = {
+        points: { might: third, body: third, nimble: third },
+        ...(PET && { pet: PET, petLevel: Number(PET_LEVEL ?? 1) }),
+      };
+      const preps: [string, (style: string) => Outfit][] = [
+        ['없이', (s) => ({ ...base, ...kit(tier, 0, [])(s) })],
+        ['반쯤', (s) => ({ ...base, ...kit(tier, 2, food(3))(s) })],
+        ['다', (s) => ({ ...base, ...kit(tier, 4, food(4, 4), 3)(s) })],
+      ];
+      const line = preps.map(([name, make]) => {
+        const by = Object.entries(DUEL_SKILLS).map(([skillName, skill]) => {
+          let won = 0;
+          let ms = 0;
+          let n = 0;
+          for (const style of ['sword', 'spear', 'club'])
+            for (let i = 0; i < RUNS; i++) {
+              const o = { door: door.id, straight: true };
+              const r = runOuting(data, field.site, make(style), skill, `e${i}`, o);
+              if (!r.fought) continue;
+              n += 1;
+              won += r.outcome === 'won' ? 1 : 0;
+              ms += r.duelMs;
+            }
+          return `${skillName}${String(Math.round((won / n) * 100)).padStart(4)}%${String(Math.round(ms / n / 1000)).padStart(3)}초`;
+        });
+        return `${name} ${by.join(' ')}`;
+      });
+      console.log(`${door.id.padEnd(20)} ${line.join(' | ')}`);
+    }
+  process.exit(0);
+}
 
 for (const [siteId, outfits] of Object.entries(PLANS)) {
   if (process.env.SITE && process.env.SITE !== siteId) continue;

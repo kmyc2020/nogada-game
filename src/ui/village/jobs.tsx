@@ -5,7 +5,6 @@
 import type { Action } from '../../core/actions';
 import { crossMinOf } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
-import { fameTitle } from '../../core/fame';
 import { levelProgress } from '../../core/growth';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
@@ -82,7 +81,16 @@ import { formatMoney } from '../format';
 import { close } from '../router';
 import { text } from '../text.ko';
 import { FieldScreen } from '../field/FieldScreen';
-import { GradeDots, gradeLook, legendLines, lotGrade, lotName, Meter, type GradeLook } from './kit';
+import {
+  GradeDots,
+  gradeLook,
+  legendLines,
+  raisedText,
+  lotGrade,
+  lotName,
+  Meter,
+  type GradeLook,
+} from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -240,13 +248,6 @@ function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/complete
   ];
 }
 
-/** 이름이 났을 때 알릴 말 */
-export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/raised' }>): string {
-  const field = data.fameById[e.field]!;
-  const trick = field.tricks[e.tier - 1]?.name ?? null;
-  return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
-}
-
 type Done = Extract<GameEvent, { type: 'job/completed' }>;
 
 const withoutFirst = ({ items, first }: Done) =>
@@ -293,24 +294,28 @@ export function JobsProvider(props: {
   };
 
   const growthOf = (events: GameEvent[]): RoundSummary['growth'] => {
-    const gained = events.find((e) => e.type === 'self/gained');
-    if (gained?.type !== 'self/gained') return undefined;
+    // 숲에서는 정예를 이긴 자리에서도 오르므로 모두 더한다
+    const xp = events.reduce((n, e) => n + (e.type === 'self/gained' ? e.xp : 0), 0);
+    if (xp === 0) return undefined;
     return {
-      xp: gained.xp,
+      xp,
       ...levelProgress(game.getState(), data),
       up: events.some((e) => e.type === 'self/leveled'),
     };
   };
 
   /** 명성이 올랐으면 알릴 말(M8-07d) */
-  const fameLines = (events: GameEvent[]): string[] => [
-    ...events.flatMap((e) => (e.type === 'fame/raised' ? [raisedText(data, e)] : [])),
-    ...events.flatMap((e) =>
-      e.type === 'fame/gained'
-        ? [`🪧 ${text.village.plates.gained(data.fameById[e.field]!.name, e.points)}`]
-        : [],
-    ),
-  ];
+  const fameLines = (events: GameEvent[]): string[] => {
+    const sum = new Map<string, number>();
+    for (const e of events)
+      if (e.type === 'fame/gained') sum.set(e.field, (sum.get(e.field) ?? 0) + e.points);
+    return [
+      ...events.flatMap((e) => (e.type === 'fame/raised' ? [raisedText(data, e)] : [])),
+      ...[...sum].map(
+        ([id, points]) => `🪧 ${text.village.plates.gained(data.fameById[id]!.name, points)}`,
+      ),
+    ];
+  };
 
   /** 숙련 단계가 올랐으면 알릴 말 */
   const leveledText = (events: GameEvent[]): string | undefined => {

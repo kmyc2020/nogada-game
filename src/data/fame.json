@@ -15,6 +15,7 @@
     },
     "fine": 1,
     "quest": 1,
+    "elite": 4,
     "boss": 5
   },
   "fineQuality": 2,

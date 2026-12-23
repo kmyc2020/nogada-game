@@ -2,6 +2,7 @@
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
+import { fameTitle } from '../../core/fame';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
@@ -457,4 +458,11 @@ export function legendLines(
       e.type === 'legend/clue' ? [`📜 ${tl.learned(data.legendById[e.id]!.clues[e.clue]!)}`] : [],
     ),
   ];
+}
+
+/** 이름이 났을 때 알릴 말 */
+export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/raised' }>): string {
+  const field = data.fameById[e.field]!;
+  const trick = field.tricks[e.tier - 1]?.name ?? null;
+  return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
 }

@@ -80,6 +80,9 @@ function boastsOf(state: GameState, data: GameData, events: readonly GameEvent[]
         );
       if ((e.quality ?? 0) >= fineQuality) out.push({ field, points: points.fine });
       if (e.trip?.won) out.push({ field, points: points.boss });
+    } else if (e.type === 'field/fought' && e.rank) {
+      const field = data.fameByJob[data.jobs.explore.id]?.id;
+      if (field && e.outcome === 'won') out.push({ field, points: points[e.rank] });
     } else if (e.type === 'farm/harvested') {
       const field = data.fameByJob[data.jobs.farmcare.id]?.id;
       for (const f of e.finds ?? []) show(field, f.itemId, f.grade);

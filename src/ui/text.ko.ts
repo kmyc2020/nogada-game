@@ -1049,7 +1049,7 @@ export const text = {
     waystone: {
       none: '숲을 걷다가 커다란 돌문을 찾으면 여기에 그 문이 새겨집니다.',
       go: (name: string) => `${name} 앞으로`,
-      beaten: (n: number) => `이긴 횟수 ${n}`,
+      beaten: '이겨 봤음',
       never: '아직 못 이김',
       help: [
         '한 번 그 앞까지 가 본 돌문으로 바로 갑니다. 30분이 들고 삯을 냅니다.',

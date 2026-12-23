@@ -1,5 +1,5 @@
 {
-  "note": "마을 밖 필드 (M8-08, LOOP §5). params = 드는 시간(분)·귀환 주문서·모닥불·걷는 빠르기·적의 눈치. fields = 필드마다 땅(areas)·소품·이어진 곳(exits)·모닥불·적과 줍는 것의 수와 자리. 적의 세기와 전리품은 explore.json site의 방(rooms)에 있다. deep = 희귀 재료가 있는 안쪽. doors = 우두머리 문. 소품은 scripts/make-fields.ts가 흩어 놓는다",
+  "note": "마을 밖 필드 (M8-08, LOOP §5). params = 드는 시간(분)·귀환 주문서·모닥불·걷는 빠르기·적의 눈치. fields = 필드마다 땅(areas)·소품·이어진 곳(exits)·모닥불·적과 줍는 것의 수와 자리. 적의 세기와 전리품은 explore.json site의 방(rooms)에 있다. deep = 희귀 재료가 있는 안쪽. doors = 돌문. guard가 없으면 그 산길의 우두머리, 있으면 정예(elite)나 우두머리(boss)와 그 전리품. 소품은 scripts/make-fields.ts가 흩어 놓는다",
   "params": {
     "crossMin": 30,
     "fightMin": 20,
@@ -75,7 +75,6 @@
       "props": [
         { "kind": "bamboo", "x": 825, "y": 125 },
         { "kind": "bamboo", "x": 717, "y": 127 },
-        { "kind": "bamboo", "x": 265, "y": 128 },
         { "kind": "bamboo", "x": 480, "y": 133 },
         { "kind": "bamboo", "x": 560, "y": 137 },
         { "kind": "bamboo", "x": 107, "y": 141 },
@@ -88,7 +87,6 @@
         { "kind": "bamboo", "x": 695, "y": 152 },
         { "kind": "bamboo", "x": 80, "y": 153 },
         { "kind": "bamboo", "x": 535, "y": 160 },
-        { "kind": "bamboo", "x": 228, "y": 161 },
         { "kind": "flower", "x": 928, "y": 163 },
         { "kind": "bamboo", "x": 57, "y": 165 },
         { "kind": "bamboo", "x": 25, "y": 166 },
@@ -98,7 +96,6 @@
         { "kind": "bamboo", "x": 739, "y": 177 },
         { "kind": "bamboo", "x": 30, "y": 185 },
         { "kind": "bamboo", "x": 574, "y": 187 },
-        { "kind": "flower", "x": 216, "y": 197 },
         { "kind": "bamboo", "x": 125, "y": 199 },
         { "kind": "bamboo", "x": 553, "y": 199 },
         { "kind": "bush", "x": 685, "y": 199 },
@@ -198,7 +195,6 @@
         { "kind": "bush", "x": 322, "y": 626 },
         { "kind": "bamboo", "x": 929, "y": 627 },
         { "kind": "bamboo", "x": 100, "y": 632 },
-        { "kind": "rock", "x": 763, "y": 635 },
         { "kind": "bush", "x": 664, "y": 636 },
         { "kind": "bush", "x": 819, "y": 647 },
         { "kind": "bamboo", "x": 73, "y": 649 },
@@ -206,8 +202,6 @@
         { "kind": "bamboo", "x": 95, "y": 666 },
         { "kind": "bamboo", "x": 20, "y": 677 },
         { "kind": "bamboo", "x": 78, "y": 678 },
-        { "kind": "bamboo", "x": 762, "y": 680 },
-        { "kind": "tree", "x": 696, "y": 684 },
         { "kind": "bamboo", "x": 51, "y": 686 },
         { "kind": "bamboo", "x": 931, "y": 687 },
         { "kind": "flower", "x": 818, "y": 692 },
@@ -404,8 +398,8 @@
           [210, 1290],
           [750, 1230],
           [250, 850],
-          [750, 800],
-          [230, 300],
+          [800, 860],
+          [250, 370],
           [770, 290],
           [720, 1390],
           [380, 800]
@@ -449,7 +443,45 @@
           ]
         }
       ],
-      "doors": [{ "id": "door.boar", "at": [172, 606], "again": 3, "fee": 100 }],
+      "doors": [
+        { "id": "door.boar", "at": [172, 606], "again": 3, "fee": 100 },
+        {
+          "id": "door.rooster_chief",
+          "at": [740, 606],
+          "again": 2,
+          "fee": 60,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.rooster_chief",
+            "hp": 1.2,
+            "damage": 1.0,
+            "loot": [
+              { "item": "loot.egg", "qty": [2, 3] },
+              { "item": "herb.bell_mushroom", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
+              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        },
+        {
+          "id": "door.raccoon_chief",
+          "at": [200, 108],
+          "again": 2,
+          "fee": 60,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.raccoon_chief",
+            "hp": 1.1,
+            "damage": 1.0,
+            "loot": [
+              { "item": "loot.fur", "qty": [2, 3] },
+              { "item": "gem.star_amethyst", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
+              { "item": "gem.amethyst", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "road": { "at": [517, 857], "events": ["raccoons", "trader", "rain", "child", "path"] }
     },
     {
@@ -491,7 +523,6 @@
         { "kind": "pine", "x": 395, "y": 183 },
         { "kind": "pine", "x": 869, "y": 194 },
         { "kind": "pine", "x": 926, "y": 204 },
-        { "kind": "flower", "x": 283, "y": 213 },
         { "kind": "pine", "x": 416, "y": 214 },
         { "kind": "pine", "x": 364, "y": 214 },
         { "kind": "rock", "x": 149, "y": 216 },
@@ -623,7 +654,7 @@
           [780, 1000],
           [720, 680],
           [230, 650],
-          [250, 260],
+          [120, 330],
           [720, 270]
         ]
       },
@@ -685,7 +716,26 @@
         "site": "mine.pinepass",
         "at": [805, 810]
       },
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.hedgehog_elder",
+          "at": [270, 122],
+          "again": 2,
+          "fee": 60,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.hedgehog_elder",
+            "hp": 1.05,
+            "damage": 1.0,
+            "loot": [
+              { "item": "loot.spine", "qty": [2, 3] },
+              { "item": "ore.snow_silver", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "road": { "at": [503, 475], "events": ["bridge", "raccoons", "trader", "rain", "path"] }
     },
     {
@@ -731,7 +781,7 @@
           [500, 820],
           [190, 560],
           [190, 830],
-          [400, 170],
+          [330, 230],
           [960, 240]
         ]
       },
@@ -774,25 +824,73 @@
           ]
         }
       ],
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.crab_general",
+          "at": [500, 108],
+          "again": 2,
+          "fee": 60,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.crab_general",
+            "hp": 1.5,
+            "damage": 1.2,
+            "loot": [
+              { "item": "loot.shell", "qty": [1, 2] },
+              { "item": "fish.gold_rockfish", "qty": [1, 1] },
+              { "item": "fish.lantern_squid", "qty": [1, 1], "chance": 0.1 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        },
+        {
+          "id": "door.turtle_elder",
+          "at": [1160, 108],
+          "again": 2,
+          "fee": 60,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.turtle_elder",
+            "hp": 1.3,
+            "damage": 1.1,
+            "loot": [
+              { "item": "loot.shell", "qty": [1, 2] },
+              { "item": "herb.frost_moss", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1], "chance": 0.1 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        },
+        {
+          "id": "door.seal",
+          "at": [780, 108],
+          "again": 3,
+          "fee": 100,
+          "guard": {
+            "rank": "boss",
+            "foe": "foe.seal",
+            "hp": 1.35,
+            "damage": 1.12,
+            "loot": [
+              { "item": "loot.shell", "qty": [2, 3] },
+              { "item": "gem.coral", "qty": [1, 1] },
+              { "item": "fish.gold_rockfish", "qty": [1, 1] },
+              { "item": "fish.lantern_squid", "qty": [1, 1], "chance": 0.2 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "reed", "x": 619, "y": 119 },
         { "kind": "reed", "x": 596, "y": 119 },
-        { "kind": "reed", "x": 734, "y": 121 },
         { "kind": "reed", "x": 1249, "y": 123 },
-        { "kind": "reed", "x": 1209, "y": 125 },
-        { "kind": "reed", "x": 524, "y": 126 },
         { "kind": "reed", "x": 653, "y": 128 },
-        { "kind": "reed", "x": 757, "y": 129 },
         { "kind": "reed", "x": 939, "y": 129 },
-        { "kind": "reed", "x": 552, "y": 130 },
-        { "kind": "reed", "x": 715, "y": 130 },
         { "kind": "shell", "x": 94, "y": 130 },
         { "kind": "reed", "x": 909, "y": 131 },
         { "kind": "reed", "x": 993, "y": 132 },
         { "kind": "reed", "x": 1286, "y": 132 },
         { "kind": "reed", "x": 682, "y": 133 },
-        { "kind": "reed", "x": 1179, "y": 134 },
         { "kind": "reed", "x": 629, "y": 135 },
         { "kind": "reed", "x": 222, "y": 138 },
         { "kind": "reed", "x": 597, "y": 138 },
@@ -800,10 +898,7 @@
         { "kind": "reed", "x": 1324, "y": 140 },
         { "kind": "reed", "x": 1256, "y": 141 },
         { "kind": "reed", "x": 959, "y": 144 },
-        { "kind": "reed", "x": 474, "y": 145 },
-        { "kind": "reed", "x": 1154, "y": 145 },
         { "kind": "reed", "x": 649, "y": 146 },
-        { "kind": "reed", "x": 1216, "y": 146 },
         { "kind": "reed", "x": 881, "y": 150 },
         { "kind": "reed", "x": 1026, "y": 150 },
         { "kind": "reed", "x": 1293, "y": 151 },
@@ -814,10 +909,8 @@
         { "kind": "reed", "x": 997, "y": 157 },
         { "kind": "reed", "x": 1230, "y": 161 },
         { "kind": "reed", "x": 1272, "y": 162 },
-        { "kind": "reed", "x": 1174, "y": 162 },
         { "kind": "reed", "x": 1312, "y": 163 },
         { "kind": "reed", "x": 900, "y": 165 },
-        { "kind": "reed", "x": 1207, "y": 168 },
         { "kind": "reed", "x": 1060, "y": 169 },
         { "kind": "reed", "x": 1011, "y": 171 },
         { "kind": "reed", "x": 240, "y": 176 },
@@ -1010,7 +1103,7 @@
           [900, 920],
           [410, 720],
           [890, 650],
-          [760, 240],
+          [800, 390],
           [130, 300]
         ]
       },
@@ -1062,12 +1155,31 @@
         "at": [510, 340],
         "look": [510, 300]
       },
-      "doors": [{ "id": "door.toad", "at": [150, 626], "again": 3, "fee": 400 }],
+      "doors": [
+        { "id": "door.toad", "at": [150, 626], "again": 3, "fee": 400 },
+        {
+          "id": "door.bat_elder",
+          "at": [740, 108],
+          "again": 2,
+          "fee": 250,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.bat_elder",
+            "hp": 2.2,
+            "damage": 1.6,
+            "loot": [
+              { "item": "loot.moss", "qty": [2, 3] },
+              { "item": "herb.frost_moss", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.2 },
+              { "item": "gem.jade", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "flower", "x": 848, "y": 127 },
         { "kind": "tree", "x": 911, "y": 133 },
         { "kind": "bush", "x": 133, "y": 144 },
-        { "kind": "flower", "x": 776, "y": 145 },
         { "kind": "rock", "x": 673, "y": 165 },
         { "kind": "reed", "x": 390, "y": 200 },
         { "kind": "tree", "x": 944, "y": 202 },
@@ -1227,7 +1339,7 @@
           [720, 560],
           [330, 600],
           [230, 240],
-          [790, 240]
+          [860, 340]
         ]
       },
       "nodes": {
@@ -1285,10 +1397,28 @@
           ]
         }
       ],
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.fox_tower",
+          "at": [760, 122],
+          "again": 2,
+          "fee": 250,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.fox_tower",
+            "hp": 1.75,
+            "damage": 1.4,
+            "loot": [
+              { "item": "loot.fur", "qty": [3, 4] },
+              { "item": "gem.moss_jade", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.2 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "flower", "x": 964, "y": 138 },
-        { "kind": "rock", "x": 709, "y": 143 },
         { "kind": "pagoda", "x": 438, "y": 174 },
         { "kind": "rock", "x": 609, "y": 177 },
         { "kind": "rock", "x": 545, "y": 191 },
@@ -1488,7 +1618,27 @@
         "at": [210, 370],
         "look": [210, 330]
       },
-      "doors": [{ "id": "door.imugi", "at": [190, 582], "again": 3, "fee": 800 }],
+      "doors": [
+        { "id": "door.imugi", "at": [190, 582], "again": 3, "fee": 800 },
+        {
+          "id": "door.octopus_storm",
+          "at": [260, 1122],
+          "again": 2,
+          "fee": 500,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.octopus_storm",
+            "hp": 2.75,
+            "damage": 1.7,
+            "loot": [
+              { "item": "loot.scale", "qty": [1, 2] },
+              { "item": "fish.spotted_bass", "qty": [1, 1] },
+              { "item": "fish.ink_porgy", "qty": [1, 1], "chance": 0.3 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "spike", "x": 87, "y": 131 },
         { "kind": "spike", "x": 288, "y": 136 },
@@ -1554,7 +1704,6 @@
         { "kind": "rock", "x": 123, "y": 1152 },
         { "kind": "spike", "x": 878, "y": 1194 },
         { "kind": "spike", "x": 370, "y": 1201 },
-        { "kind": "crystal", "x": 247, "y": 1206 },
         { "kind": "spike", "x": 925, "y": 1210 },
         { "kind": "spike", "x": 763, "y": 1297 },
         { "kind": "rock", "x": 652, "y": 1298 },
@@ -1780,10 +1929,10 @@
         "spots": [
           [190, 1290],
           [640, 1380],
-          [270, 1090],
+          [320, 1130],
           [830, 900],
           [340, 590],
-          [680, 240],
+          [760, 370],
           [430, 240],
           [800, 530]
         ]
@@ -1827,12 +1976,48 @@
           ]
         }
       ],
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.deer_crown",
+          "at": [700, 108],
+          "again": 2,
+          "fee": 500,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.deer_crown",
+            "hp": 2.9,
+            "damage": 1.65,
+            "loot": [
+              { "item": "loot.horn", "qty": [1, 2] },
+              { "item": "herb.wild_ginseng", "qty": [1, 1] },
+              { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.3 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        },
+        {
+          "id": "door.snake_granny",
+          "at": [200, 906],
+          "again": 2,
+          "fee": 500,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.snake_granny",
+            "hp": 3.1,
+            "damage": 1.75,
+            "loot": [
+              { "item": "loot.skin", "qty": [1, 2] },
+              { "item": "sea.gold_conch", "qty": [1, 1] },
+              { "item": "sea.star_urchin", "qty": [1, 1], "chance": 0.3 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "moonbell", "x": 167, "y": 122 },
         { "kind": "tree", "x": 824, "y": 149 },
         { "kind": "pine", "x": 110, "y": 187 },
-        { "kind": "moonbell", "x": 636, "y": 188 },
         { "kind": "moonbell", "x": 442, "y": 196 },
         { "kind": "moonbell", "x": 836, "y": 211 },
         { "kind": "moonbell", "x": 172, "y": 231 },
@@ -1911,7 +2096,6 @@
         { "kind": "bush", "x": 445, "y": 850 },
         { "kind": "bush", "x": 945, "y": 905 },
         { "kind": "pine", "x": 396, "y": 924 },
-        { "kind": "pine", "x": 243, "y": 938 },
         { "kind": "moonbell", "x": 134, "y": 951 },
         { "kind": "moonbell", "x": 965, "y": 952 },
         { "kind": "silver", "x": 586, "y": 958 },
@@ -2220,8 +2404,8 @@
           [330, 580],
           [560, 560],
           [980, 480],
-          [860, 250],
-          [620, 220],
+          [880, 390],
+          [600, 250],
           [960, 800],
           [250, 810],
           [1040, 300]
@@ -2275,12 +2459,29 @@
         "at": [1118, 520],
         "look": [1166, 520]
       },
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.hawk_chief",
+          "at": [800, 108],
+          "again": 2,
+          "fee": 500,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.hawk_chief",
+            "hp": 3.4,
+            "damage": 1.8,
+            "loot": [
+              { "item": "loot.plume", "qty": [1, 2] },
+              { "item": "gem.coral", "qty": [1, 1] },
+              { "item": "gem.ember_ruby", "qty": [1, 1], "chance": 0.3 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
-        { "kind": "moonbell", "x": 823, "y": 122 },
         { "kind": "rock", "x": 1128, "y": 124 },
         { "kind": "silver", "x": 1034, "y": 125 },
-        { "kind": "bush", "x": 753, "y": 125 },
         { "kind": "pine", "x": 133, "y": 128 },
         { "kind": "rock", "x": 543, "y": 129 },
         { "kind": "moonbell", "x": 671, "y": 134 },
@@ -2291,10 +2492,8 @@
         { "kind": "rock", "x": 527, "y": 167 },
         { "kind": "pine", "x": 1121, "y": 176 },
         { "kind": "silver", "x": 1058, "y": 183 },
-        { "kind": "moonbell", "x": 865, "y": 185 },
         { "kind": "silver", "x": 132, "y": 193 },
         { "kind": "bush", "x": 46, "y": 195 },
-        { "kind": "pine", "x": 747, "y": 200 },
         { "kind": "rock", "x": 289, "y": 210 },
         { "kind": "silver", "x": 975, "y": 212 },
         { "kind": "rock", "x": 343, "y": 216 },
@@ -2417,7 +2616,7 @@
           [870, 680],
           [850, 360],
           [560, 420],
-          [230, 300]
+          [170, 360]
         ]
       },
       "nodes": {
@@ -2463,7 +2662,27 @@
           ]
         }
       ],
-      "doors": [{ "id": "door.snowman", "at": [500, 120], "again": 3, "fee": 1500 }],
+      "doors": [
+        { "id": "door.snowman", "at": [500, 120], "again": 3, "fee": 1500 },
+        {
+          "id": "door.snowhare_chief",
+          "at": [250, 108],
+          "again": 2,
+          "fee": 900,
+          "guard": {
+            "rank": "elite",
+            "foe": "foe.snowhare_chief",
+            "hp": 3.3,
+            "damage": 1.7,
+            "loot": [
+              { "item": "loot.snowfur", "qty": [1, 2] },
+              { "item": "ore.snow_silver", "qty": [1, 1] },
+              { "item": "ore.rainbow_gold", "qty": [1, 1], "chance": 0.3 },
+              { "item": "gem.ruby", "qty": [1, 1], "chance": 0.3 }
+            ]
+          }
+        }
+      ],
       "props": [
         { "kind": "icefall", "x": 860, "y": 106 },
         { "kind": "rock", "x": 148, "y": 154 },

@@ -1,7 +1,6 @@
 /** 이정표 돌(M8-08d): 한 번 가 본 돌문 앞으로 바로 간다 */
 import { useState } from 'preact/hooks';
-import { trailRecord } from '../../core/explore';
-import { doorOpensOn } from '../../core/field';
+import { doorBeaten, doorFoeId, doorOpensOn } from '../../core/field';
 import { waystones } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
 import { readSettings } from '../../store/settings';
@@ -39,11 +38,8 @@ export function WaystoneWindow({ state, data }: WindowProps) {
     <div class="stack" data-testid="waystone">
       {block && <p class="notice notice--warn">{block}</p>}
       {doors.map(({ field, door }) => {
-        const boss = data.combat.enemies.find(
-          (e) => e.id === data.trailById[field.site]!.boss.foe,
-        )!;
+        const boss = data.enemyById[doorFoeId(data, field, door)]!;
         const day = doorOpensOn(state, door);
-        const { wins } = trailRecord(state, field.site);
         return (
           <button
             key={door.id}
@@ -60,7 +56,11 @@ export function WaystoneWindow({ state, data }: WindowProps) {
               <strong>{tw.go(boss.name)}</strong>
               <small>
                 {field.emoji} {field.name} ·{' '}
-                {day !== null ? t.doorOn(day) : wins > 0 ? tw.beaten(wins) : tw.never}
+                {day !== null
+                  ? t.doorOn(day)
+                  : doorBeaten(state, field, door)
+                    ? tw.beaten
+                    : tw.never}
               </small>
             </span>
             <span>{formatMoney(door.fee)}</span>

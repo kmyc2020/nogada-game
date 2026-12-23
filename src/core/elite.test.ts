@@ -1,0 +1,81 @@
+/** 제 적이 지키는 돌문(M8-08d ②): 정예 열둘과 갯벌 우두머리 */
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../data';
+import type { Action } from './actions';
+import { doorBeaten, doorBoss, doorOpensOn } from './field';
+import { fieldTripFor } from './fieldPlan';
+import { rarityOf } from './rarity';
+import { reduce } from './reducer';
+import { createInitialState, type GameState } from './state';
+
+const data = getGameData();
+const bamboo = data.fieldById['field.bamboo']!;
+const chief = bamboo.doors.find((d) => d.id === 'door.rooster_chief')!;
+const all = data.fields.fields.flatMap((field) => field.doors.map((door) => ({ field, door })));
+const guarded = all.filter((x) => x.door.guard);
+const act = (s: GameState, a: Action) => reduce(s, a, data);
+
+function atBamboo(): GameState {
+  const s = createInitialState(data, { seed: 'elite', now: 0 });
+  s.player.gradeId = 'grade.g2';
+  s.tools.owned.push('tool.weapon.sword1');
+  s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  return act(s, { type: 'field/enter', to: bamboo.id, foods: [], bombs: 0 }).state;
+}
+const fight = (outcome: 'won' | 'lost', door = chief.id): Action => ({
+  type: 'field/door',
+  door,
+  result: { outcome, hp: outcome === 'won' ? 1 : 0, ate: 0, bombs: 0 },
+});
+
+describe('제 적이 지키는 돌문(M8-08d)', () => {
+  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나다', () => {
+    const ranks = guarded.map((x) => x.door.guard!.rank);
+    expect(ranks.filter((r) => r === 'elite')).toHaveLength(12);
+    expect(ranks.filter((r) => r === 'boss')).toHaveLength(1);
+    expect(new Set(guarded.map((x) => x.door.guard!.foe)).size).toBe(guarded.length);
+  });
+
+  it('어느 날 이겨도 레어를 하나는 준다', () => {
+    const s = structuredClone(atBamboo());
+    for (const { field, door } of guarded)
+      for (let day = 1; day <= 12; day++) {
+        s.clock.day = day;
+        const { loot } = doorBoss(s, data, field, door);
+        expect(
+          loot.some((l) => rarityOf(data, l.itemId) === 'rare'),
+          `${door.id} ${day}일째`,
+        ).toBe(true);
+      }
+  });
+
+  it('이기면 전리품과 경험치·사냥꾼 명성을 얻고, 산길의 기록은 그대로다', () => {
+    const s = atBamboo();
+    const plan = fieldTripFor(s, data)!.doors.find((d) => d.id === chief.id)!;
+    expect(plan).toMatchObject({ foeId: 'foe.rooster_chief', elite: true });
+    const { state, events } = act(s, fight('won'));
+    expect(events[0]).toMatchObject({ outcome: 'won', firstWin: true, rank: 'elite' });
+    for (const l of plan.loot) expect(state.fields.out!.bag[l.itemId]).toBe(l.qty);
+    expect(state.explore).toEqual(s.explore);
+    expect(state.fields.out!.won ?? null).toBeNull();
+    expect(state.self.xp - s.self.xp).toBe(data.level.xp.elite - data.level.xp.fight);
+    const hunter = data.fameByJob[data.jobs.explore.id]!.id;
+    expect(state.fame.points[hunter]).toBe(data.fame.points.elite);
+    expect(doorBeaten(state, bamboo, chief)).toBe(true);
+    expect(doorOpensOn(state, chief)).toBe(s.clock.day + chief.again);
+    expect(act(state, fight('won')).events[0]).toMatchObject({ reason: 'door-closed' });
+    // 우두머리 멧돼지의 문은 그대로 열려 있고 아직 못 이긴 채다
+    const boar = bamboo.doors.find((d) => !d.guard)!;
+    expect(doorOpensOn(state, boar)).toBeNull();
+    expect(doorBeaten(state, bamboo, boar)).toBe(false);
+  });
+
+  it('지면 마을로 돌아오지만 우두머리가 지치지는 않고, 문은 이튿날도 열려 있다', () => {
+    const { state } = act(atBamboo(), fight('lost'));
+    expect(state.fields.out).toBeNull();
+    expect(state.explore['trail.backhill']!.tired).toBe(0);
+    expect(state.fields.doors[chief.id]).toBe(0);
+    expect(doorOpensOn(state, chief)).toBeNull();
+    expect(doorBeaten(state, bamboo, chief)).toBe(false);
+  });
+});

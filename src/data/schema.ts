@@ -2311,6 +2311,8 @@ export const levelSchema = z.strictObject({
     quest: z.strictObject({ base: count, perGrade: count, max: count }),
     happening: count,
     fight: count,
+    /** 정예. 싸움 한 번 몫(fight)까지 더한 값 */
+    elite: count,
     boss: count,
     /** 처음 해 본 것(새 물건·음식·동료) */
     first: count,
@@ -2355,7 +2357,7 @@ export type TalentDef = SelfStatDef['talents'][number];
 const fameByGrade = z.strictObject({ rare: count, epic: count, legend: count, mythic: count });
 /*
  * fame.json 메모
- * - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `boss`는 우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
+ * - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `elite`·`boss`는 정예·우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
  * - `tiers[]`: 낮은 단부터. `title`의 `{0}`은 분야 이름, `min`은 필요한 명성, `offer`는 이름 보고 온 의뢰가 하루에 붙을 확률과 보수 배율.
  * - `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `tricks[]`(1단부터 차례로 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
  * - 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
@@ -2369,6 +2371,7 @@ export const fameSchema = z.strictObject({
     /** 품질 좋은 공방 판, 그 분야 의뢰, 우두머리를 이김 */
     fine: count,
     quest: count,
+    elite: count,
     boss: count,
   }),
   /** 공방 판이 자랑거리가 되는 품질(market.json quality의 순번) */
@@ -2824,13 +2827,34 @@ export const fieldsSchema = z.strictObject({
             look: point.optional(),
           })
           .optional(),
-        /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수, fee = 이정표 돌에서 바로 가는 삯 */
+        /** 적이 지키는 돌문. again = 이긴 뒤 다시 열리는 날수, fee = 이정표 돌에서 바로 가는 삯 */
         doors: z.array(
           z.strictObject({
             id: contentId,
             at: point,
             again: z.number().int().positive(),
             fee: z.number().int().positive(),
+            /**
+             * 이 문만의 적(M8-08d). 없으면 그 산길의 우두머리(`explore.json` site.boss)가 지킨다.
+             * rank = 정예(elite)·우두머리(boss), hp·damage = 배율, loot의 chance = 나올 확률(없으면 꼭)
+             */
+            guard: z
+              .strictObject({
+                rank: z.enum(['elite', 'boss']),
+                foe: contentId,
+                hp: positive,
+                damage: positive,
+                loot: z
+                  .array(
+                    z.strictObject({
+                      item: contentId,
+                      qty: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+                      chance: ratio.optional(),
+                    }),
+                  )
+                  .min(1),
+              })
+              .optional(),
           }),
         ),
       }),
@@ -2839,6 +2863,7 @@ export const fieldsSchema = z.strictObject({
 });
 export type FieldsConfig = z.infer<typeof fieldsSchema>;
 export type FieldDef = FieldsConfig['fields'][number];
+export type DoorDef = FieldDef['doors'][number];
 
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {

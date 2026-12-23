@@ -171,14 +171,23 @@ export function drawDoor(
   x: number,
   y: number,
   now: number,
-  o: { open: boolean; lit: boolean; emoji: string },
+  o: { open: boolean; lit: boolean; elite: boolean; emoji: string },
 ): void {
+  // 정예의 문은 작고 푸른 돌, 푸른 등불이다
+  const c = o.elite
+    ? { wall: '#66788a', rim: '#4a5a6b', stone: '#94a8ba', flame: '#74c0fc', glow: '116,192,252' }
+    : { wall: '#7d7869', rim: '#5d594d', stone: '#a19b89', flame: '#ffb84d', glow: '255,190,90' };
+  const k = o.elite ? 0.84 : 1;
+  g.save();
+  g.translate(x, y);
+  g.scale(k, k);
+  g.translate(-x, -y);
   shadow(g, x, y + 2, 44);
-  g.fillStyle = '#7d7869';
+  g.fillStyle = c.wall;
   g.beginPath();
   g.roundRect(x - 42, y - 74, 84, 76, [40, 40, 4, 4]);
   g.fill();
-  g.strokeStyle = '#5d594d';
+  g.strokeStyle = c.rim;
   g.lineWidth = 3;
   g.stroke();
   for (const [sx, sy, r] of [
@@ -188,7 +197,7 @@ export function drawDoor(
     [30, -50, 8],
     [34, -22, 7],
   ] as const)
-    disc(g, x + sx, y + sy, r, '#a19b89');
+    disc(g, x + sx, y + sy, r, c.stone);
   g.fillStyle = o.open ? '#1d1a18' : '#6d4c2c';
   g.beginPath();
   g.roundRect(x - 26, y - 54, 52, 56, [26, 26, 0, 0]);
@@ -215,9 +224,10 @@ export function drawDoor(
   for (const dx of [-54, 54]) {
     g.fillStyle = '#5b4530';
     g.fillRect(x + dx - 2, y - 30, 4, 30);
-    if (o.lit) disc(g, x + dx, y - 36, 15 + Math.sin(now / 160 + dx), 'rgba(255,190,90,0.28)');
-    disc(g, x + dx, y - 36, 6, o.lit ? '#ffb84d' : '#8b8577');
+    if (o.lit) disc(g, x + dx, y - 36, 15 + Math.sin(now / 160 + dx), `rgba(${c.glow},0.28)`);
+    disc(g, x + dx, y - 36, 6, o.lit ? c.flame : '#8b8577');
   }
+  g.restore();
 }
 
 /** 숨은 곳. key = 아직 못 연 곳에 떠 있는 열쇠 그림, full = 안에 든 것이 있다 */

@@ -35,6 +35,11 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     }
   });
 
+  it('이정표 돌로 와서 서는 문 앞이 비어 있다', () => {
+    for (const { id, at } of f.doors)
+      expect(canStand(walk.def, at[0], at[1] + 70 + 12, 7), id).toBe(true);
+  });
+
   it('싸움터가 벽과 물에 많이 가리지 않는다', () => {
     const blocked = (a: readonly [number, number], b: readonly [number, number]) => {
       const o = placeArena(f, pt(a), pt(b));

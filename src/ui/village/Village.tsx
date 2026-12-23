@@ -17,8 +17,8 @@ import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
-import { JobsProvider, raisedText, useJobs } from './jobs';
-import { legendLines } from './kit';
+import { JobsProvider, useJobs } from './jobs';
+import { legendLines, raisedText } from './kit';
 
 const tv = text.village;
 const INSETS = { top: 138, bottom: 150 };

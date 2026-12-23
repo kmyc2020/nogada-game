@@ -5,7 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
-import type { FieldDef, GameData, RoadEventId } from '../data';
+import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
 import { bossTired, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
@@ -142,7 +142,7 @@ export const maxHpOf = (state: GameState, data: GameData): number =>
   Math.round(statValue(state, data, STAT.combatHp));
 
 /** 이 문이 오늘 열려 있는지. 아니면 다시 열리는 날 */
-export function doorOpensOn(state: GameState, door: FieldDef['doors'][number]): number | null {
+export function doorOpensOn(state: GameState, door: DoorDef): number | null {
   const won = state.fields.doors[door.id] ?? 0;
   const next = won > 0 ? won + door.again : 0;
   return next > state.clock.day ? next : null;
@@ -290,12 +290,25 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
 const rollLoot = (loot: readonly { item: string; qty: [number, number] }[], rng: Rng) =>
   loot.map((l) => ({ itemId: l.item, qty: rng.int(...l.qty) })).filter((l) => l.qty > 0);
 
-/** 우두머리 문 안의 적: 체력·피해 배율과 이겼을 때 얻는 것 */
-export function doorBoss(state: GameState, data: GameData, field: FieldDef, doorId: string) {
+/** 이 문을 지키는 적. 문에 따로 적혀 있지 않으면 그 산길의 우두머리다 */
+export const doorFoeId = (data: GameData, field: FieldDef, door: DoorDef): string =>
+  door.guard?.foe ?? data.trailById[field.site]!.boss.foe;
+
+/** 이 문의 적을 이겨 본 적이 있는지 */
+export const doorBeaten = (state: GameState, field: FieldDef, door: DoorDef): boolean =>
+  door.guard ? (state.fields.doors[door.id] ?? 0) > 0 : trailRecord(state, field.site).wins > 0;
+
+/** 문 안의 적: 체력·피해 배율과 이겼을 때 얻는 것 */
+export function doorBoss(state: GameState, data: GameData, field: FieldDef, door: DoorDef) {
   const site = data.trailById[field.site]!;
   const { boss } = site;
+  const rng = deriveRng(state.meta.seed, 'field', state.clock.day, 0, door.id);
+  if (door.guard) {
+    const { foe, hp, damage, loot } = door.guard;
+    const got = loot.filter((l) => l.chance === undefined || rng.chance(l.chance));
+    return { foeId: foe, hp, damage, loot: rollLoot(got, rng) };
+  }
   const fresh = 1 - bossTired(state, data, site.id);
-  const rng = deriveRng(state.meta.seed, 'field', state.clock.day, 0, doorId);
   return {
     foeId: boss.foe,
     hp: boss.hp * fresh,

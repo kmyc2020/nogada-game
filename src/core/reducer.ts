@@ -132,6 +132,7 @@ import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretKey, secretLoot, secretOpen } from './secrets';
 import {
   applyFight,
+  doorBeaten,
   doorBoss,
   doorOpensOn,
   fieldNow,
@@ -902,21 +903,27 @@ const handlers: HandlerTable = {
     if (doorOpensOn(before, door) !== null) return ctx.reject('door-closed');
     if (minutesLeftOf(before, data) < data.fields.params.doorMin)
       return ctx.reject('not-enough-time');
-    const boss = doorBoss(before, data, field, doorId);
+    const boss = doorBoss(before, data, field, door);
     const wrong = applyFight(draft, data, result, eatFrom(draft, data));
     if (wrong) return ctx.reject(wrong);
     passMinutes(draft, data, data.fields.params.doorMin);
     const { outcome } = result;
     const won = outcome === 'won';
     const record = trailRecord(draft, site.id);
-    const firstWin = won && record.wins === 0;
+    // 제 적이 지키는 문은 산길의 기록(길 열기·지친 우두머리)과 상관없다
+    const { guard } = door;
+    const firstWin = won && !doorBeaten(before, field, door);
     draft.fields.doors[doorId] ??= 0;
     if (won) {
       draft.fields.doors[doorId] = draft.clock.day;
       out.fights += 1;
+      intoBag(draft, data, boss.loot);
+    }
+    if (guard) {
+      // 이기고 진 것은 문에만 남는다
+    } else if (won) {
       // 이어 걸으며 둘을 이겼으면 처음 이긴 쪽을 이 나들이의 판으로 친다
       if (firstWin || !out.won?.first) out.won = { site: site.id, first: firstWin };
-      intoBag(draft, data, boss.loot);
       // 길이 뚫리는 효과는 이긴 자리에서 바로 얻는다
       const now = trailRecord(draft, site.id);
       draft.explore[site.id] = { ...now, wins: now.wins + 1, tired: 0 };
@@ -931,9 +938,10 @@ const handlers: HandlerTable = {
       scroll: false,
       door: doorId,
       ...(firstWin && { firstWin }),
+      ...(guard && { rank: guard.rank }),
     });
     // 처음 이기면 전설의 자리를 그린 쪽지를 받는다
-    const note = firstWin && site.reward.legend && data.legendById[site.reward.legend];
+    const note = !guard && firstWin && site.reward.legend && data.legendById[site.reward.legend];
     if (note)
       for (const clue of learnClues(draft, note, [CLUES.site]))
         ctx.emit({ type: 'legend/clue', id: note.id, clue, from: 'find' });

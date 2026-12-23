@@ -1,6 +1,6 @@
 /** 필드 지도: 숲길의 차례와, 지금 있는 곳의 작은 그림 */
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { scrollsLeft } from '../../core/field';
+import { doorFoeId, scrollsLeft } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
 import type { FieldDef, GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -94,7 +94,13 @@ export function FieldMapDialog(props: {
           ),
         )}
         {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
-        {field.doors.map((d) => pin(d.at, d.id in fields.doors ? '👑' : '❔', d.id))}
+        {field.doors.map((d) =>
+          pin(
+            d.at,
+            d.id in fields.doors ? data.enemyById[doorFoeId(data, field, d)]!.emoji : '❔',
+            d.id,
+          ),
+        )}
         {field.work && pin(field.work.at, data.jobById[field.work.job]!.emoji, field.work.id)}
         {field.secrets
           .filter((s) => s.id in fields.secrets)

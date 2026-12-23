@@ -4,6 +4,7 @@ import { getGameData } from '../../data';
 import { canStand, groundAt } from '../../world/walk';
 import type { InputFrame, PadKey, PadPointer } from '../engine/types';
 import type { Action } from '../../core/actions';
+import { maxHpOf } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
 import { addToInventory } from '../../core/inventory';
 import { reduce } from '../../core/reducer';
@@ -275,7 +276,11 @@ describe('필드: 대숲', () => {
   });
 
   it('두드려 얻은 것과 이긴 전리품이 규칙의 배낭과 맞고, 문으로 나가면 창고에 들어간다', () => {
-    const h = harness();
+    // 셋을 줍는 동안 붙은 싸움을 다 견딜 만큼 몸을 단련한 사람
+    const state = structuredClone(hiker());
+    state.self.points.body = 60;
+    state.fields.out!.hp = maxHpOf(state, data);
+    const h = harness({ state });
     const go = (x: number, y: number, done: () => boolean) => {
       for (let i = 0; i < 60 * 90 && !done() && !h.left(); i++) {
         if (h.look().phase === 'fight') brawl(h);

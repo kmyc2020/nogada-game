@@ -53,6 +53,7 @@ import {
   type DishDef,
   type ProjectDef,
   type CombatConfig,
+  type CombatEnemy,
   type MapsConfig,
   type Place,
   type PlaceWindow,
@@ -178,6 +179,7 @@ export interface GameData {
   /** 동료(M5-05) */
   pets: PetsConfig;
   petById: Readonly<Record<string, PetDef>>;
+  enemyById: Readonly<Record<string, CombatEnemy>>;
   maps: MapsConfig;
   mapByRegion: Readonly<Record<string, RegionMap>>;
   /** 지역 ID나 필드 ID → 걸어 다니는 지도 */
@@ -911,6 +913,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  const enemyById = indexById(combat.enemies, FILE_NAMES.combat, (i) => `enemies[${i}].id`, []);
   // fields: 산길의 방·동료 갈림길, 이어진 곳이 서로를 가리키는지
   const fieldById = indexById(fields.fields, FILE_NAMES.fields, (i) => `fields[${i}].id`, issues);
   checkItemRef(fields.params.scroll, FILE_NAMES.fields, 'params.scroll');
@@ -981,13 +984,26 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     (i) => `secrets[${i}].id`,
     issues,
   );
+  const doors = fields.fields.flatMap((f) => f.doors);
+  indexById(doors, FILE_NAMES.fields, (i) => `doors[${i}].id`, issues);
+  for (const { id, guard } of doors) {
+    if (!guard) continue;
+    const foe = combat.enemies.find((e) => e.id === guard.foe);
+    if (!foe) push(FILE_NAMES.fields, `${id}.guard.foe`, `없는 적입니다: ${guard.foe}`);
+    else if (!foe.tips) push(FILE_NAMES.combat, foe.id, '문을 지키는 적에게 버릇(tips)이 없습니다');
+    for (const l of guard.loot) {
+      checkItemRef(l.item, FILE_NAMES.fields, `${id}.guard.loot`);
+      if (l.qty[0] > l.qty[1])
+        push(FILE_NAMES.fields, `${id}.guard.loot`, '구간의 최소가 최대보다 큽니다');
+    }
+  }
   for (const site of explore.sites) {
     const foe = combat.enemies.find((e) => e.id === site.boss.foe);
     if (foe && !foe.tips) push(FILE_NAMES.combat, foe.id, '우두머리에게 버릇(tips)이 없습니다');
     const mine = fields.fields.filter((f) => f.site === site.id);
     if (mine.filter((f) => f.deep).length !== 1)
       push(FILE_NAMES.fields, 'fields', `안쪽(deep) 필드가 하나여야 합니다: ${site.id}`);
-    if (mine.flatMap((f) => f.doors).length !== 1)
+    if (mine.flatMap((f) => f.doors).filter((d) => !d.guard).length !== 1)
       push(FILE_NAMES.fields, 'fields', `우두머리 문이 하나여야 합니다: ${site.id}`);
     const forks = mine.flatMap((f) => f.meets.forks);
     if (new Set(forks).size !== forks.length)
@@ -2261,6 +2277,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       gear,
       pets,
       petById,
+      enemyById,
       maps,
       mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
       mapById: Object.fromEntries([

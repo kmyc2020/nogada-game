@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
 import type { GameEvent } from '../../core/events';
-import { fieldNow, scrollsLeft } from '../../core/field';
+import { doorBeaten, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
 import { pickTreats } from '../../core/pets';
@@ -21,7 +21,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
-import { legendLines, lotGrade } from '../village/kit';
+import { legendLines, lotGrade, raisedText } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
@@ -114,6 +114,8 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
   };
 }
 
+const GROWTH = new Set(['self/gained', 'self/leveled', 'fame/gained', 'fame/raised']);
+
 /** 숨은 곳과 우두머리에게서 들은 전설 소식. 만났으면 그 이름을 크게 알린다 */
 function legendToast(data: GameData, events: readonly GameEvent[]): string | null {
   const e = events.find((x) => x.type === 'field/secret-taken');
@@ -156,6 +158,8 @@ export function FieldScreen(props: {
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(props.arrive ?? null);
   const since = useRef(performance.now());
+  /** 숲에 있는 동안 오른 경험치와 명성. 돌아온 창에서 함께 보여 준다 */
+  const grown = useRef<GameEvent[]>([]);
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
   const answer = useRef<((go: boolean) => void) | null>(null);
@@ -182,17 +186,21 @@ export function FieldScreen(props: {
           setOpen('road');
         }),
     };
-    // 아직 못 이긴 우두머리는 문틈으로 버릇부터 엿본다
-    return made && trailRecord(game.getState(), made.trip.field.site).wins === 0
-      ? {
-          ...made,
-          peek: (door: PlanDoor) =>
-            new Promise<boolean>((resolve) => {
-              answer.current = resolve;
-              setOpen({ peek: door.foeId });
-            }),
-        }
-      : made;
+    // 아직 못 이긴 적은 문틈으로 버릇부터 엿본다
+    return (
+      made && {
+        ...made,
+        peek: (door: PlanDoor) => {
+          const { field } = made.trip;
+          const def = field.doors.find((d) => d.id === door.id)!;
+          if (doorBeaten(game.getState(), field, def)) return null;
+          return new Promise<boolean>((resolve) => {
+            answer.current = resolve;
+            setOpen({ peek: door.foeId });
+          });
+        },
+      }
+    );
   }, [v.field, v.day, props.away]);
   useEffect(() => {
     if (!toast) return;
@@ -216,19 +224,31 @@ export function FieldScreen(props: {
       else setToast(text.reject[no.reason]);
       return { ok: false, minutesLeft };
     }
-    const up = events.find((e) => e.type === 'self/leveled');
-    if (up?.type === 'self/leveled')
-      setToast(`⭐ ${text.village.mirror.up(up.level, after.self.auto)}`);
     const settled = events.find((e) => e.type === 'day/settled');
     if (settled?.type === 'day/settled') props.onReport(settled.report);
     if (!after.fields.out)
-      props.onHome(events, before, Math.round(performance.now() - since.current));
+      props.onHome(
+        [...grown.current, ...events],
+        before,
+        Math.round(performance.now() - since.current),
+      );
     else {
+      grown.current.push(...events.filter((e) => GROWTH.has(e.type)));
       if (!soon && minutesLeft < crossMinOf(after, data, null)) setOpen('dusk');
-      const legend = legendToast(data, events);
-      if (legend) setToast(legend);
-      const met = events.find((e) => e.type === 'field/road-met');
-      if (met?.type === 'field/road-met') setToast(roadToast(met.event, met.choice));
+      // 한꺼번에 온 소식은 한 칸에 모아 서로 덮지 않게 한다
+      const news = [
+        ...events.flatMap((e) =>
+          e.type === 'self/leveled'
+            ? [`⭐ ${text.village.mirror.up(e.level, after.self.auto)}`]
+            : e.type === 'fame/raised'
+              ? [raisedText(data, e)]
+              : e.type === 'field/road-met'
+                ? [roadToast(e.event, e.choice)]
+                : [],
+        ),
+        legendToast(data, events),
+      ].filter(Boolean);
+      if (news.length > 0) setToast(news.join('\n'));
     }
     return { ok: true, minutesLeft };
   }

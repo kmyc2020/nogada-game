@@ -23,6 +23,8 @@ export interface OutingOptions {
   bombs?: number;
   /** 우두머리 문을 두드릴지 */
   boss: boolean;
+  /** 산길의 우두머리 대신 두드릴 문(정예) */
+  door?: string;
   /** 싸움을 피하고 문으로 곧장 갈지 */
   straight?: boolean;
   /** 희귀 재료를 찾으러 가장 안쪽까지 곧장 갈지(싸움은 안쪽에서만) */
@@ -39,6 +41,8 @@ export interface OutingLog {
   /** 실제로 걸린 시간(ms): 싸움 + 걷고 줍는 어림 */
   ms: number;
   minutes: number;
+  /** 문 안의 적과 싸운 시간 */
+  duelMs: number;
   items: { itemId: string; qty: number }[];
   /** 그 가운데 하루 첫 판 덤 */
   extra: { itemId: string; qty: number }[];
@@ -50,7 +54,7 @@ const REACH_MS = 5_000;
 
 /** 우두머리 문까지 곧장 다녀오는 데 드는 시간(분) */
 export function doorTripMinutes(data: GameData, siteId: string): number {
-  const at = data.fieldsBySite[siteId]!.findIndex((f) => f.doors.length > 0);
+  const at = data.fieldsBySite[siteId]!.findIndex((f) => f.doors.some((d) => !d.guard));
   const { crossMin, doorMin } = data.fields.params;
   return (at + 1) * 2 * crossMin + doorMin;
 }
@@ -61,12 +65,17 @@ export function playOuting(o: OutingOptions): OutingLog | null {
   const { params } = data.fields;
   const site = data.trailById[o.siteId]!;
   const [first, ...rest] = data.fieldsBySite[o.siteId]!;
-  const doorAt = data.fieldsBySite[o.siteId]!.findIndex((f) => f.doors.length > 0);
+  // 정해 준 문이 없으면 산길의 우두머리를 찾아간다
+  const goal = data.fieldsBySite[o.siteId]!.flatMap((f) => f.doors).find((d) =>
+    o.door ? d.id === o.door : !d.guard,
+  )!;
+  const doorAt = data.fieldsBySite[o.siteId]!.findIndex((f) => f.doors.includes(goal));
   const log: OutingLog = {
     outcome: 'home',
     fought: false,
     ms: 0,
     minutes: 0,
+    duelMs: 0,
     items: [],
     extra: [],
   };
@@ -178,7 +187,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
       if (!did({ type: 'field/go', to: chain[i]!.id })) break;
       log.ms += CROSS_MS;
     }
-    const door = trip().doors[0];
+    const door = trip().doors.find((d) => d.id === goal.id);
     if (
       !o.boss ||
       !door ||
@@ -189,7 +198,9 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     if (trip().hp < trip().fighter.maxHp * 0.8) did({ type: 'field/rest' });
     heal(0.6);
     log.fought = true;
+    const before = log.ms;
     const result = duel(door, door.id, trip().bombs);
+    log.duelMs = log.ms - before;
     did({ type: 'field/door', door: door.id, result });
     if (result.outcome === 'lost') return { ...log, minutes: spent() };
     log.outcome = 'won';
@@ -205,7 +216,7 @@ export function runOuting(
   outfit: Outfit,
   skill: DuelSkill,
   seed: string,
-  opts: Partial<Pick<OutingOptions, 'boss' | 'straight' | 'budget'>> = {},
+  opts: Partial<Pick<OutingOptions, 'boss' | 'door' | 'straight' | 'budget'>> = {},
 ): OutingLog & { value: number } {
   let state = outfitState(data, outfit, seed);
   const site = data.trailById[siteId]!;

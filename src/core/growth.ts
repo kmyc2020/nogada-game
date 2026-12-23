@@ -163,6 +163,9 @@ export function xpFrom(
         n += (fights - won) * xp.fight + won * xp.boss;
         n += (e.met ?? []).filter((m) => m.friend).length * xp.first;
       }
+    } else if (e.type === 'field/fought' && e.rank) {
+      // 싸움 한 번 몫(fight)은 돌아왔을 때 다른 싸움과 함께 센다
+      if (e.outcome === 'won') n += xp[e.rank] - xp.fight;
     } else if (e.type === 'quest/delivered') {
       const order = data.gradeById[before.player.gradeId]?.order ?? 1;
       n += Math.min(xp.quest.max, xp.quest.base + xp.quest.perGrade * (order - 1));

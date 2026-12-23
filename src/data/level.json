@@ -7,6 +7,7 @@
     "quest": { "base": 15, "perGrade": 5, "max": 40 },
     "happening": 15,
     "fight": 6,
+    "elite": 40,
     "boss": 70,
     "first": 30
   },

@@ -40,6 +40,8 @@ export interface PlanDoor extends Omit<PlanFoe, 'index'> {
   /** 닫혀 있으면 다시 열리는 날 */
   opensOn: number | null;
   lit: boolean;
+  /** 정예의 문은 작고 푸르다 */
+  elite: boolean;
 }
 export interface PlanSecret {
   def: SecretDef;
@@ -107,7 +109,8 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       at: door.at,
       opensOn: doorOpensOn(state, door),
       lit: door.id in doors,
-      ...doorBoss(state, data, field, door.id),
+      elite: door.guard?.rank === 'elite',
+      ...doorBoss(state, data, field, door),
     })),
     secrets: field.secrets.map((def) => ({
       def,

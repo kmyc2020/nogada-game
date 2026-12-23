@@ -8,6 +8,9 @@ export interface FieldView {
   nodes: { x: number; y: number; taken: boolean }[];
   pet: string | null;
   foes: { x: number; y: number; mode: string }[];
+  /** 싸우는 동안만 있다. 자리는 싸움터(origin) 기준 */
+  duel: { foe: { x: number; y: number } } | null;
+  origin: { x: number; y: number } | null;
   cam: { x: number; y: number };
   stage: { width: number; height: number };
 }
