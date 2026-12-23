@@ -85,7 +85,9 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         <ul class="plain-list notice notice--warn" data-testid="report-quests-failed">
           {report.questsFailed.map((f, i) => {
             const tpl = data.questTemplateById[f.templateId];
-            const client = tpl ? (data.questClientById[tpl.client]?.name ?? tpl.client) : '';
+            // 귀한 것 모으는 이의 의뢰는 틀이 없다(M8-07a)
+            const clientId = tpl?.client ?? data.rarity.collector.client;
+            const client = data.questClientById[clientId]?.name ?? '';
             return (
               <li key={i}>
                 {t.questFailed(client, data.itemById[f.itemId]?.name ?? f.itemId, f.qty)}

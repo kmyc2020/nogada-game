@@ -26,6 +26,7 @@ import {
   type MiningResult,
 } from '../../core/jobs/mining';
 import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/grid';
+import { drawGlow, spark } from '../../gfx/glow';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -75,6 +76,8 @@ export function miningLayout(size: number, width = 360, withBlast = false): Mini
 
 type Note =
   | 'found'
+  | 'gem'
+  | 'gemPart'
   | 'empty'
   | 'hardHit'
   | 'marked'
@@ -164,7 +167,7 @@ export function createMiningScene(
       return;
     }
     if (replay.over) {
-      const allFound = replay.collected.length >= plan.cells.filter((c) => c.ore).length;
+      const allFound = !plan.cells.some((c, i) => c.ore && !replay.dug[i]);
       say(allFound ? 'allFound' : replay.strokesLeft > 0 ? 'allFlooded' : 'tired', at);
       overAt = at;
       return;
@@ -183,8 +186,10 @@ export function createMiningScene(
     const savesBefore = replay.helmetSaves.length;
     replay = replayOf();
     if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
-    else if (replay.collected.length > before)
-      say('found', at, replay.collected[replay.collected.length - 1]);
+    else if (replay.collected.length > before) {
+      const ore = replay.collected[replay.collected.length - 1];
+      say(ore === plan.find?.itemId ? 'gem' : 'found', at, ore);
+    } else if (replay.dug[i] && plan.find?.cells.includes(i)) say('gemPart', at);
     else if (!replay.dug[i]) say('hardHit', at);
     else say('empty', at);
     afterMove(at);
@@ -352,6 +357,8 @@ export function createMiningScene(
           // 안전모가 막아 무너진 금 간 돌
           g.font = `${Math.round(cell * 0.5)}px system-ui, sans-serif`;
           g.fillText('🪨', x + cell / 2, y + cell / 2 + 1);
+        } else if (c.ore && c.ore === plan.find?.itemId) {
+          // 귀한 원석은 칸에 걸쳐 drawGlint가 그린다
         } else if (c.ore) {
           g.font = `${Math.round(cell * 0.55)}px system-ui, sans-serif`;
           g.fillText(oreOf(c.ore)?.emoji ?? '◆', x + cell / 2, y + cell / 2 + 1);
@@ -391,12 +398,14 @@ export function createMiningScene(
         // 끝나면 묻혀 있던 것을 흐리게 보여 준다
         g.globalAlpha = 0.6;
         g.font = `${Math.round(cell * 0.42)}px system-ui, sans-serif`;
-        if (c.ore) g.fillText(oreOf(c.ore)?.emoji ?? '◆', x + cell / 2, y + cell / 2 + 1);
+        if (c.ore && c.ore !== plan.find?.itemId)
+          g.fillText(oreOf(c.ore)?.emoji ?? '◆', x + cell / 2, y + cell / 2 + 1);
         else if (c.cracked)
           g.fillText(i === replay.rockfallAt ? '💥' : '⚠️', x + cell / 2, y + cell / 2 + 1);
         g.globalAlpha = 1;
       }
     }
+    drawGlint(g, over);
     drawFlood(g);
     // 화약 범위 미리보기: 고른 칸(키보드는 커서) 둘레
     const preview =
@@ -422,6 +431,43 @@ export function createMiningScene(
     }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
+  }
+
+  /** 귀한 원석(M8-07a): 묻힌 곳 둘레가 반짝인다. 한 귀퉁이를 찾으면 나머지 칸 모양이 드러난다 */
+  function drawGlint(g: CanvasRenderingContext2D, over: boolean) {
+    const { find } = plan;
+    if (!find) return;
+    const { x0, y0, cell, gap } = layout;
+    const at = (i: number) => [
+      x0 + (i % size) * (cell + gap) + cell / 2,
+      y0 + Math.floor(i / size) * (cell + gap) + cell / 2,
+    ];
+    const dug = find.cells.filter((i) => replay.dug[i]);
+    const got = dug.length === find.cells.length;
+    if (dug.length > 0 || over) {
+      const spots = find.cells.map(at);
+      const x = spots.reduce((n, p) => n + p[0]!, 0) / spots.length;
+      const y = spots.reduce((n, p) => n + p[1]!, 0) / spots.length;
+      const r = (cell / 2) * Math.sqrt(find.cells.length);
+      drawGlow(g, x, y, r * 0.75, find.color, now);
+      g.strokeStyle = find.color;
+      g.lineWidth = 3;
+      if (!got) g.setLineDash([6, 5]);
+      g.strokeRect(x - r, y - r, r * 2, r * 2);
+      g.setLineDash([]);
+      if (got || over) {
+        g.fillStyle = '#2b2b2b';
+        g.font = `${Math.round(r * 1.1)}px system-ui, sans-serif`;
+        g.fillText(oreOf(find.itemId)?.emoji ?? '◆', x, y + 1);
+      }
+      return;
+    }
+    for (const i of find.glint) {
+      if (replay.dug[i]) continue;
+      const [x, y] = at(i);
+      const k = Math.sin(now / 260 + i * 1.7);
+      if (k > 0) spark(g, x! + cell * 0.22, y! - cell * 0.2, 2 + k * 5, find.color);
+    }
   }
 
   /** 물 새는 굴: 잠긴 줄은 물로 덮고, 다음에 잠길 줄은 아래가 젖는다 */
@@ -571,6 +617,7 @@ export function createMiningScene(
     if (mode === 'blast') return label('readyBlast');
     if (mode === 'mark') return label('readyMark');
     if (replay.strokesLeft <= 0) return label('strokesOut');
+    if (plan.find && !plan.find.cells.every((i) => replay.dug[i])) return label('glint');
     return label(plan.floodEvery ? 'leak' : 'ready');
   }
 }

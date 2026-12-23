@@ -177,4 +177,35 @@ describe('낚시 장면', () => {
     expect(result.broke).toBeGreaterThanOrEqual(1);
     expect(checkFishingResult(weak, result).ok).toBe(true);
   });
+
+  it('에픽은 두 번 크게 버틴다. 손을 떼고 버티면 낚고, 계속 감으면 줄이 끊어진다(M8-07a)', () => {
+    const always: typeof data = {
+      ...data,
+      rarity: {
+        ...data.rarity,
+        epic: { ...data.rarity.epic, base: 1, max: 1 },
+      },
+    };
+    const s = createInitialState(data, { seed: 'epic', now: 0 });
+    s.player.gradeId = 'grade.g4';
+    s.tools.owned.push('tool.rod.carbon');
+    s.tools.equipped['slot.rod'] = 'tool.rod.carbon';
+    const rich = makeFishingPlan(s, always, 'zone.breakwater', 1, 8);
+    expect(rich.find?.grade).toBe('epic');
+    const hunter =
+      (minds: boolean): Bot =>
+      (v, down) => {
+        const { reach } = data.rarity.fishing;
+        if (v.phase === 'charging' && v.glow !== null)
+          return Math.abs((v.gauge as number) - (v.glow as number)) > reach * 0.5;
+        if (v.rush) return !minds;
+        return skilled(0.5)(v, down);
+      };
+    const calm = play(rich, hunter(true));
+    expect(calm.catches.filter((c) => c.itemId === rich.find!.itemId)).toHaveLength(1);
+    expect(checkFishingResult(rich, calm)).toEqual({ ok: true });
+    const greedy = play(rich, hunter(false));
+    expect(greedy.catches.some((c) => c.itemId === rich.find!.itemId)).toBe(false);
+    expect(greedy.broke).toBeGreaterThan(0);
+  });
 });

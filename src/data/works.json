@@ -69,7 +69,7 @@
       "id": "asset.greenhouse",
       "name": "온실",
       "emoji": "🏡",
-      "desc": "철을 가리지 않고 심습니다. 농부도 겨울 내내 거두고 밭도 넓어집니다.",
+      "desc": "철을 가리지 않고 심습니다. 농부도 겨울 내내 거두고 밭도 넓어집니다. 반짝이는 싹도 더 잘 납니다.",
       "price": 20000,
       "upkeep": 120,
       "unlock": {
@@ -83,7 +83,8 @@
         {
           "stat": "farm.plots",
           "add": 6
-        }
+        },
+        { "stat": "luck.farm", "add": 2 }
       ],
       "site": {
         "id": "worksite.field",

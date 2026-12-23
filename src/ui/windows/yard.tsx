@@ -26,6 +26,7 @@ import {
   Detail,
   Help,
   itemEmoji,
+  lotGrade,
   likeEmojis,
   lotKeyOf,
   lotName,
@@ -176,6 +177,7 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
               <Tile
                 key={f.itemId}
                 emoji={itemEmoji(data, f.itemId)}
+                grade={lotGrade(data, { itemId: f.itemId })}
                 name={data.itemById[f.itemId]!.name}
                 count={f.qty}
                 sub={ty.foodValue(f.value)}
@@ -306,6 +308,7 @@ function Treat(p: { pet: PetDef; state: GameState; data: GameData; onTreated(): 
               <Tile
                 key={lotKeyOf(l)}
                 emoji={itemEmoji(data, l.itemId)}
+                grade={lotGrade(data, l)}
                 name={lotName(data, l)}
                 count={l.qty}
                 sub={`${way.emoji} ${way.name}`}

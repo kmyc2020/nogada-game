@@ -390,6 +390,24 @@ export const villageText = {
     empty: '빈 칸',
     days: (n: number) => `${n}일`,
     ripe: '다 자람!',
+    sprout: (item: string, care: number) =>
+      `반짝이는 싹이 섞였어요! 돌봄 평균 ${care}점이면 거둘 때 ${item}도 함께 열려요.`,
+    found: (n: number) => `✨ 반짝이는 싹 ${n}칸에서 귀한 작물이 열렸어요!`,
+    faded: (n: number) => `돌봄이 모자라 반짝이는 싹 ${n}칸은 열리지 못했어요.`,
+  },
+  rarity: {
+    got: (grade: string, name: string) => `${grade}! ${name}`,
+    uses: '쓰임새',
+    use: {
+      craft: (n: string) => `만들기: ${n}`,
+      gear: (n: string) => `장비: ${n || '강화'}`,
+      dish: (n: string) => `요리: ${n}`,
+      pet: (n: string) => `동료: ${n}`,
+      quest: (n: string) => `의뢰: ${n}`,
+      neighbor: (n: string) => `이웃: ${n}`,
+      works: () => '마을 사업',
+      job: () => '노가다 준비물',
+    },
   },
   shop: {
     tabs: { slots: '진열대', tend: '직접 팔기', report: '어젯밤' },

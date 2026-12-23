@@ -26,6 +26,7 @@ import {
   effectText,
   Help,
   itemEmoji,
+  lotGrade,
   lotKeyOf,
   lotName,
   sortLots,
@@ -192,6 +193,7 @@ function Cook({ state, data }: WindowProps) {
               <Tile
                 key={lotKeyOf(l)}
                 emoji={itemEmoji(data, l.itemId)}
+                grade={lotGrade(data, l)}
                 name={lotName(data, l)}
                 count={left(l)}
                 sub={`${group.name} · ${formatMoney(Math.round(picksValue(data, [l])))}`}
@@ -284,6 +286,7 @@ function Meals(p: {
           <Tile
             key={lotKeyOf(l)}
             emoji={itemEmoji(data, l.itemId)}
+            grade={lotGrade(data, l)}
             name={lotName(data, l)}
             count={l.qty}
             selected={lotKeyOf(l) === picked}
@@ -293,7 +296,12 @@ function Meals(p: {
         ))}
       </Tiles>
       {lot && (
-        <Detail emoji={itemEmoji(data, lot.itemId)} title={lotName(data, lot)} testId="meal-panel">
+        <Detail
+          emoji={itemEmoji(data, lot.itemId)}
+          grade={lotGrade(data, lot)}
+          title={lotName(data, lot)}
+          testId="meal-panel"
+        >
           <Effects data={data} itemId={lot.itemId} tier={lot.quality} />
           <button
             type="button"
@@ -351,7 +359,11 @@ function RecipeBook({ state, data }: WindowProps) {
         })}
       </Tiles>
       {dish && best !== undefined && (
-        <Detail emoji={itemEmoji(data, dish.item)} title={data.itemById[dish.item]!.name}>
+        <Detail
+          emoji={itemEmoji(data, dish.item)}
+          grade={lotGrade(data, { itemId: dish.item })}
+          title={data.itemById[dish.item]!.name}
+        >
           <p class="muted">{dish.desc}</p>
           <p class="small" data-testid="dish-way">
             🐾 {t.way(tiers[data.pets.ways.minTier]!.name, wayName(dish.way))}

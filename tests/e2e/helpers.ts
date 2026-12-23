@@ -130,7 +130,8 @@ export async function fishWithInjectedResult(
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as FishingPlan;
   const catches: FishingResult['catches'] = [];
   for (let i = 0; i < plan.casts.length && catches.length < count; i++) {
-    const option = biteFor(plan, plan.casts[i]!, 0);
+    const taken = catches.some((c) => c.itemId === plan.find?.itemId);
+    const option = biteFor(plan, plan.casts[i]!, 0, taken);
     if (option.power <= plan.rod.maxPower && accept(option.itemId)) {
       catches.push({ castIndex: i, distance: 0, itemId: option.itemId });
     }

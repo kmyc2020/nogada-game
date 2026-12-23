@@ -31,6 +31,7 @@ import {
   emojiAt,
   textAt,
 } from '../duel/draw';
+import { drawGlow } from '../../gfx/glow';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -513,6 +514,9 @@ export function createExploreScene(
     const bob = Math.sin(now / 300 + e.x) * 2;
     const y = ARENA.top + 8 + bob;
     const boss = p.kind === 'boss';
+    const { find } = plan;
+    if (find && p.kind === 'gather' && p.nodes.some((n) => n.itemId === find.itemId))
+      drawGlow(g, e.x, y, 32, find.color, now);
     disc(g, e.x, y, 25, boss ? '#c92a2a' : '#7a5c2e');
     disc(g, e.x, y, 22, '#fff8e6');
     if (p.kind === 'fight' || p.kind === 'boss') {
@@ -749,7 +753,10 @@ export function createExploreScene(
           hero();
           drawn = true;
         }
-        const emoji = itemOf(gather!.nodes[i]!.itemId).emoji;
+        const { itemId } = gather!.nodes[i]!;
+        const { emoji } = itemOf(itemId);
+        if (plan.find?.itemId === itemId && !n.taken)
+          drawGlow(g, n.x, n.y - 4, 26, plan.find.color, now);
         drawNode(g, n, gather!.art, emoji, !!gather!.rare);
       }
       if (!drawn) hero();

@@ -22,10 +22,11 @@ export interface Find {
 export const rarityOf = (data: GameData, itemId: string): Rarity | null =>
   data.itemById[itemId]?.rarity ?? null;
 
-/** 물건의 등급. 공방에서 잘 만든 것은 품질의 등급이 더 높을 수 있다 */
+/** 물건의 등급. 잘 만든 공방 물건과 음식은 품질의 등급이 더 높을 수 있다 */
 export function lotRarity(data: GameData, itemId: string, quality = 0): Rarity | null {
   const own = rarityOf(data, itemId);
-  const made = data.dishByItem[itemId] ? undefined : data.market.quality[quality]?.rarity;
+  const tiers = data.dishByItem[itemId] ? data.cooking.tiers : data.market.quality;
+  const made = tiers[quality]?.rarity;
   return made && gradeRank(data, made) > gradeRank(data, own) ? made : own;
 }
 

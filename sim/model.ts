@@ -8,6 +8,7 @@
 import type { GameData } from '../src/data';
 import {
   biteFor,
+  shadowsOf,
   catchFor,
   type FishingCast,
   type FishingCatch,
@@ -53,14 +54,20 @@ export function landChance(
 }
 
 /** 고기 떼가 온 날 노릴 그림자: 맞힐 확률 × 끌어올릴 확률 × 값이 가장 큰 것 */
-function bestShadow(data: GameData, plan: FishingPlan, cast: FishingCast, profile: Profile) {
+function bestShadow(
+  data: GameData,
+  plan: FishingPlan,
+  cast: FishingCast,
+  profile: Profile,
+  taken: boolean,
+) {
   const { distanceJitter } = profile.fishing;
   const worth = (s: FishShadow) => {
     const fish = plan.catches.find((o) => o.itemId === s.itemId)!;
     const hit = distanceJitter > 0 ? Math.min(1, s.reach / distanceJitter) : 1;
     return hit * landChance(data, plan, fish, profile) * data.itemById[s.itemId]!.basePrice;
   };
-  return [...(cast.shadows ?? [])].sort((a, b) => worth(b) - worth(a))[0];
+  return shadowsOf(plan, cast, taken).sort((a, b) => worth(b) - worth(a))[0];
 }
 
 export function fishingResultFor(
@@ -73,16 +80,19 @@ export function fishingResultFor(
   const catches: FishingCatch[] = [];
   let broke = 0;
   let escaped = 0;
+  /** 귀한 고기를 이미 낚았는지(M8-07a) */
+  let taken = false;
   plan.casts.forEach((cast, castIndex) => {
-    const aim = bestShadow(data, plan, cast, profile)?.distance ?? f.distance;
+    const aim = bestShadow(data, plan, cast, profile, taken)?.distance ?? f.distance;
     const distance = clamp(aim + rng.range(-f.distanceJitter, f.distanceJitter), 0, 1);
-    const option = biteFor(plan, cast, distance);
+    const option = biteFor(plan, cast, distance, taken);
     if (option.power > plan.rod.maxPower) {
       broke += 1;
       return;
     }
     if (rng.chance(landChance(data, plan, option, profile))) {
       catches.push({ castIndex, distance, itemId: option.itemId });
+      if (option.itemId === plan.find?.itemId) taken = true;
     } else escaped += 1;
   });
   return { casts: plan.casts.length, catches, missed: 0, broke, escaped };

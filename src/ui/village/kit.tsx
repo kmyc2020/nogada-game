@@ -4,7 +4,8 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
-import type { Condition, Effect, GameData, PetDef, Place } from '../../data';
+import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
+import { findChance, gradeRank, isEpicOpen, lotRarity } from '../../core/rarity';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 
@@ -39,9 +40,49 @@ export function useSay(): SayApi {
 
 // ── 그림 칸 ────────────────────────────────────────────────
 
+/** 등급 빛깔과 점 수(레어 1 … 초전설 4). 일반이면 없다(M8-07a) */
+export interface GradeLook {
+  name: string;
+  color: string;
+  dots: number;
+}
+
+export function lotGrade(
+  data: GameData,
+  lot: { itemId: string; quality?: number },
+): GradeLook | null {
+  const grade = lotRarity(data, lot.itemId, lot.quality ?? 0);
+  return grade ? gradeLook(data, grade) : null;
+}
+export function gradeLook(data: GameData, grade: Rarity): GradeLook {
+  const g = data.rarity.grades.find((x) => x.id === grade)!;
+  return { name: g.name, color: g.color, dots: gradeRank(data, grade) };
+}
+
+/** 색을 못 가려도 알 수 있게 찍는 점 */
+export function GradeDots({ grade }: { grade: GradeLook }) {
+  return (
+    <span class="grade-dots" style={{ '--grade': grade.color }} role="img" aria-label={grade.name}>
+      {Array.from({ length: grade.dots }, (_, i) => (
+        <i key={i} />
+      ))}
+    </span>
+  );
+}
+/** 등급 이름표 */
+export function GradeTag({ grade }: { grade: GradeLook }) {
+  return (
+    <span class="grade-tag" style={{ '--grade': grade.color }}>
+      {'●'.repeat(grade.dots)} {grade.name}
+    </span>
+  );
+}
+
 export interface TileProps {
   emoji: string;
   name: string;
+  /** 등급이 있으면 테두리 빛깔과 점 */
+  grade?: GradeLook | null | undefined;
   /** 오른쪽 위 숫자(가진 수) */
   count?: number | string;
   /** 이름 아래 한 줄(값) */
@@ -61,7 +102,8 @@ export function Tile(p: TileProps) {
   return (
     <button
       type="button"
-      class={`tile${p.selected ? ' is-on' : ''}${p.locked ? ' is-locked' : ''}`}
+      class={`tile${p.selected ? ' is-on' : ''}${p.locked ? ' is-locked' : ''}${p.grade ? ' has-grade' : ''}`}
+      {...(p.grade && { style: { '--grade': p.grade.color } })}
       aria-pressed={!!p.selected}
       disabled={!!p.disabled}
       onClick={p.onPick}
@@ -69,6 +111,7 @@ export function Tile(p: TileProps) {
       {...(p.locked && { 'data-locked': p.locked })}
     >
       {p.badge && <span class="tile__badge">{p.badge}</span>}
+      {p.grade && <GradeDots grade={p.grade} />}
       {p.count !== undefined && <span class="tile__count">{p.count}</span>}
       <span class="tile__emoji" aria-hidden="true">
         {p.emoji}
@@ -95,6 +138,7 @@ export function Tiles(p: { children: ComponentChildren; testId?: string; label?:
 export function Detail(p: {
   emoji: string;
   title: ComponentChildren;
+  grade?: GradeLook | null | undefined;
   testId?: string;
   /** 처음부터 떠 있는 칸이면 열릴 때 그리로 옮기지 않는다 */
   still?: boolean;
@@ -114,6 +158,7 @@ export function Detail(p: {
           {p.emoji}
         </span>
         <h3 class="detail__title">{p.title}</h3>
+        {p.grade && <GradeTag grade={p.grade} />}
       </div>
       <div class="detail__body">{p.children}</div>
     </div>
@@ -254,6 +299,33 @@ export function Chip(p: { children: ComponentChildren; testId?: string; tone?: '
 
 export const lotKeyOf = (l: { itemId: string; age: number; quality: number }) =>
   `${l.itemId}|${l.age}|${l.quality}`;
+
+/** 지금 이 일에서 귀한 것을 만날 확률. 준비를 갖추면 오르는 것이 보인다(M8-07a) */
+export function FindOdds(p: {
+  state: GameState;
+  data: GameData;
+  jobId: string;
+  extra?: number;
+  share?: number;
+}) {
+  const { state, data, jobId, extra = 0, share = 1 } = p;
+  if (!data.rarity.luck[jobId]) return null;
+  const grades = isEpicOpen(state, data) ? (['rare', 'epic'] as const) : (['rare'] as const);
+  return (
+    <p class="find-odds" data-testid="find-odds">
+      ✨{' '}
+      {grades.map((g) => {
+        const look = gradeLook(data, g);
+        const pct = Math.round(findChance(state, data, jobId, g, extra) * share * 1000) / 10;
+        return (
+          <span key={g} class="grade-tag" style={{ '--grade': look.color }} data-grade={g}>
+            {'●'.repeat(look.dots)} {look.name} {pct}%
+          </span>
+        );
+      })}
+    </p>
+  );
+}
 
 /** 효과 한 줄: '낚싯줄 힘 +10' */
 export const effectText = (e: Effect, data: GameData) => {

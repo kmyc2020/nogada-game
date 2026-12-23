@@ -24,6 +24,7 @@ import {
   Chip,
   Help,
   itemEmoji,
+  lotGrade,
   Meter,
   Tile,
   Tiles,
@@ -201,6 +202,7 @@ function Craft({ state, data, site }: P & { site: WorkSite }) {
           <Tile
             key={r.id}
             emoji={itemEmoji(data, r.output.item)}
+            grade={lotGrade(data, { itemId: r.output.item })}
             name={r.name}
             sub={r.inputs.map((i) => `${itemEmoji(data, i.item)}${i.qty}`).join(' ')}
             selected={now === r.id}

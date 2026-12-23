@@ -1,4 +1,5 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
+import { gradeColor, rarityOf } from '../core/rarity';
 import { isMarketDay, seasonOf } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked } from '../core/progression';
@@ -344,6 +345,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
             return {
               emoji: data.itemById[crop?.item ?? '']?.emoji ?? '🌱',
               growth: Math.min(1, (day - p.sownDay) / Math.max(1, ripe - p.sownDay)),
+              ...(p.find && { glow: gradeColor(data, rarityOf(data, p.find)) }),
             };
           }),
         }

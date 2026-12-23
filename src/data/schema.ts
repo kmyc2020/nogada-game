@@ -1849,7 +1849,16 @@ export const cookingSchema = z.strictObject({
     )
     .min(1),
   /** 재료 값의 합이 min 이상이면 그 등급 */
-  tiers: z.array(z.strictObject({ name, min: z.number().int().min(0) })).min(1),
+  tiers: z
+    .array(
+      z.strictObject({
+        name,
+        min: z.number().int().min(0),
+        /** 이 등급의 음식에 붙는 등급 빛깔(M8-07a) */
+        rarity: gradeKind.optional(),
+      }),
+    )
+    .min(1),
   dishes: z
     .array(
       z.strictObject({
@@ -1920,6 +1929,8 @@ export const raritySchema = z.strictObject({
   /** 물질: 이 줄부터 아래에 있다 */
   dive: z.strictObject({ minRow: z.strictObject({ rare: count, epic: count }) }),
   /** 가진 귀한 것을 보고 찾아오는 의뢰인: 물건마다 하루에 오는 확률 */
+  /** 이어짐 검사(LOOP §12): 귀한 물건마다 쓸 곳, 일마다 운을 올릴 길이 적어도 몇 가지인지 */
+  links: z.strictObject({ itemUses: count, luckSources: count }),
   collector: z.strictObject({
     client: contentId,
     template: contentId,

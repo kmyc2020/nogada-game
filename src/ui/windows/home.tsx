@@ -16,6 +16,7 @@ import {
   Chip,
   Help,
   itemEmoji,
+  lotGrade,
   lotKeyOf,
   lotName,
   Meter,
@@ -133,6 +134,7 @@ export function Storage({ state, data }: { state: GameState; data: GameData }) {
             <Tile
               key={lotKeyOf(l)}
               emoji={itemEmoji(data, l.itemId)}
+              grade={lotGrade(data, l)}
               name={lotName(data, l)}
               count={l.qty}
               badge={

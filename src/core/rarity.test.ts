@@ -119,12 +119,16 @@ describe('판에 숨는 자리', () => {
       const plan = makeFishingPlan(fresh('grade.g3'), ALWAYS_RARE, 'zone.dock', 3, hour);
       if (!plan.find) continue;
       seen += 1;
-      expect(rarityOf(data, plan.find.itemId)).toBe('rare');
-      const cast = plan.casts[plan.find.cast]!;
-      const fish = biteFor(plan, cast, plan.find.distance);
-      expect(fish.itemId).toBe(plan.find.itemId);
+      expect(rarityOf(data, plan.find!.itemId)).toBe('rare');
+      const cast = plan.casts[plan.find!.cast]!;
+      const { distance } = cast.shadows![0]!;
+      const fish = biteFor(plan, cast, distance);
+      expect(fish.itemId).toBe(plan.find!.itemId);
       expect(fish.power).toBeLessThanOrEqual(plan.rod.maxPower);
       expect(plan.catches.filter((c) => c.itemId === fish.itemId)).toHaveLength(1);
+      // 낚을 때까지 남은 미끼마다 다시 오고, 낚으면 더는 오지 않는다
+      expect(plan.casts.slice(plan.find!.cast).every((c) => c.shadows!.length === 1)).toBe(true);
+      expect(biteFor(plan, cast, distance, true).itemId).not.toBe(fish.itemId);
     }
     expect(seen).toBe(14);
     // 첫 낚싯대로는 에픽을 못 버틴다
@@ -236,17 +240,17 @@ describe('손에 넣기', () => {
       ALWAYS_RARE,
     ).state;
     const plan = fishingPlanFor(s, ALWAYS_RARE)!;
-    const { find } = plan;
+    const find = { ...plan.find!, ...plan.casts[plan.find!.cast]!.shadows![0]! };
     const result = {
       casts: plan.casts.length,
-      catches: [{ castIndex: find!.cast, distance: find!.distance, itemId: find!.itemId }],
+      catches: [{ castIndex: find.cast, distance: find.distance, itemId: find.itemId }],
       missed: 0,
       broke: 0,
       escaped: 0,
     };
     const r = reduce(s, { type: 'job/complete', result }, ALWAYS_RARE);
     const e = r.events.find((x) => x.type === 'job/completed');
-    expect(e).toMatchObject({ finds: [{ itemId: find!.itemId, grade: 'rare' }] });
+    expect(e).toMatchObject({ finds: [{ itemId: find.itemId, grade: 'rare' }] });
     expect(r.state.stats['finds.rare']).toBe(1);
   });
 

@@ -17,6 +17,7 @@ import {
   Chip,
   conditionText,
   Help,
+  FindOdds,
   itemEmoji,
   likeEmojis,
   Meter,
@@ -234,6 +235,7 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           {block}
         </p>
       )}
+      <FindOdds state={state} data={data} jobId={config.id} />
       <div class="start-bar">
         <button
           type="button"

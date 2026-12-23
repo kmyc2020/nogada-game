@@ -6,7 +6,7 @@ import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { ExploreSite } from '../../data/schema';
 import { text } from '../text.ko';
-import { bossName, Chip, Detail, itemEmoji, Meter, Tile, Tiles } from './kit';
+import { bossName, Chip, Detail, itemEmoji, lotGrade, Meter, Tile, Tiles } from './kit';
 
 const t = text.collection;
 
@@ -114,6 +114,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
                   key={i.id}
                   emoji={have ? i.emoji : '❔'}
                   name={have ? i.name : t.unknown}
+                  grade={lotGrade(data, { itemId: i.id })}
                   tone={have ? 'up' : 'muted'}
                   selected={picked === i.id}
                   onPick={pick(i.id)}

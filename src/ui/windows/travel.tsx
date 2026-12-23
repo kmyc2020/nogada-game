@@ -25,6 +25,7 @@ import {
   Detail,
   Help,
   itemEmoji,
+  lotGrade,
   lotKeyOf,
   lotName,
   Meter,
@@ -153,6 +154,7 @@ function Trip({ state, data, only }: Way) {
               <Tile
                 key={lotKeyOf(l)}
                 emoji={itemEmoji(data, l.itemId)}
+                grade={lotGrade(data, l)}
                 name={lotName(data, l)}
                 count={l.qty}
                 sub={known ? `${there.emoji} ${formatKoreanNumber(known.price)}` : '?'}
@@ -170,7 +172,11 @@ function Trip({ state, data, only }: Way) {
         </Tiles>
       )}
       {lot && (
-        <Detail emoji={itemEmoji(data, lot.itemId)} title={lotName(data, lot)}>
+        <Detail
+          emoji={itemEmoji(data, lot.itemId)}
+          grade={lotGrade(data, lot)}
+          title={lotName(data, lot)}
+        >
           <p class="muted small" data-testid="cargo-known">
             {knownLabel(state, data, to, lot.itemId)}
           </p>

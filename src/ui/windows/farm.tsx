@@ -20,7 +20,9 @@ import {
   Amount,
   Detail,
   Help,
+  FindOdds,
   itemEmoji,
+  lotGrade,
   lotName,
   Meter,
   Tabs,
@@ -81,7 +83,10 @@ export function FarmWindow({ state, data }: WindowProps) {
         done.items
           .map((i) => `${itemEmoji(data, i.itemId)}${lotName(data, i)} ${i.qty}개`)
           .join(', '),
-      ) + (helper ? ` ${text.village.pets.reaped(helper.emoji, helper.name)}` : ''),
+      ) +
+        (helper ? ` ${text.village.pets.reaped(helper.emoji, helper.name)}` : '') +
+        (done.finds ? ` ${tf.found(done.finds.length)}` : '') +
+        (done.faded ? ` ${tf.faded(done.faded)}` : ''),
     );
   };
   const picked = planted[plot];
@@ -108,6 +113,8 @@ export function FarmWindow({ state, data }: WindowProps) {
               return (
                 <Tile
                   key={i}
+                  grade={p.find ? lotGrade(data, { itemId: p.find }) : null}
+                  badge={p.find ? '✨' : undefined}
                   emoji={
                     inDays <= 0 ? itemEmoji(data, itemOf(p.cropId)) : grown < 0.5 ? '🌱' : '🌿'
                   }
@@ -145,6 +152,15 @@ export function FarmWindow({ state, data }: WindowProps) {
                   data.market.quality[qualityFor(data, careAverage(data, picked))]?.name ?? '',
                 )}
               </span>
+            </p>
+          )}
+          {picked?.find && (
+            <p class="notice" data-testid="farm-sprout">
+              ✨{' '}
+              {tf.sprout(
+                `${itemEmoji(data, picked.find)} ${data.itemById[picked.find]!.name}`,
+                Math.round(data.rarity.farm.minCare * 100),
+              )}
             </p>
           )}
           {ripe > 0 && (
@@ -204,6 +220,7 @@ export function FarmWindow({ state, data }: WindowProps) {
                 <Tile
                   key={c.id}
                   emoji={itemEmoji(data, c.item)}
+                  grade={lotGrade(data, { itemId: c.item })}
                   name={nameOf(c.id)}
                   sub={`${tf.days(c.growthDays)} · ${formatKoreanNumber(c.seedPrice)}`}
                   tone="muted"
@@ -218,8 +235,19 @@ export function FarmWindow({ state, data }: WindowProps) {
           </Tiles>
           {free === 0 && <p class="notice">{t.noFree}</p>}
           {chosen && free > 0 && (
-            <Detail emoji={itemEmoji(data, chosen.item)} title={nameOf(chosen.id)} still>
+            <Detail
+              emoji={itemEmoji(data, chosen.item)}
+              grade={lotGrade(data, { itemId: chosen.item })}
+              title={nameOf(chosen.id)}
+              still
+            >
               <p>{chosen.desc}</p>
+              <FindOdds
+                state={state}
+                data={data}
+                jobId={data.jobs.farmcare.id}
+                share={data.rarity.farm.plotShare}
+              />
               <p class="muted small">
                 {t.cropInfo(
                   chosen.growthDays,

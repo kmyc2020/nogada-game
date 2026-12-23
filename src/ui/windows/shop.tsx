@@ -18,6 +18,7 @@ import {
   Detail,
   Help,
   itemEmoji,
+  lotGrade,
   lotName,
   Tabs,
   Tile,
@@ -170,6 +171,7 @@ export function ShopWindow({ state, data, place }: WindowProps) {
                       <Tile
                         key={key}
                         emoji={itemEmoji(data, o.itemId)}
+                        grade={lotGrade(data, { itemId: o.itemId })}
                         name={lotName(data, o)}
                         count={qty}
                         selected={itemKey === key}

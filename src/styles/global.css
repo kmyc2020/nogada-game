@@ -1292,6 +1292,92 @@ a {
   gap: 8px;
 }
 
+/* ── 등급(M8-07a) ─────────────────────────────────────── */
+.tile.has-grade,
+.loot__item.has-grade {
+  border-color: var(--grade);
+  background: color-mix(in srgb, var(--grade) 9%, #fffdf6);
+}
+
+.tile.has-grade.is-on {
+  background: color-mix(in srgb, var(--grade) 22%, #fff3d6);
+  box-shadow: inset 0 0 0 2px var(--grade);
+}
+
+/* 점은 아래 테두리 위에 앉는다: 왼쪽 위 배지, 오른쪽 위 수량과 겹치지 않게 */
+.grade-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tile .grade-dots {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #fffdf6;
+  transform: translateX(-50%);
+}
+
+.grade-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--grade);
+}
+
+.grade-tag {
+  padding: 1px 8px;
+  border: 1.5px solid var(--grade);
+  border-radius: 999px;
+  background: #fffdf6;
+  color: color-mix(in srgb, var(--grade) 80%, #000);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.find-odds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.find-card {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px;
+  border: 3px solid var(--grade);
+  border-radius: 16px;
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--grade) 38%, #fffdf6),
+    #fffdf6 70%
+  );
+  text-align: center;
+  animation: pop 0.45s ease-out backwards;
+}
+
+.find-card strong {
+  color: color-mix(in srgb, var(--grade) 80%, #000);
+  font-size: 1.125rem;
+}
+
+.find-card__emoji {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.find-card__uses {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
 /* ── 수량 ────────────────────────────────────────────── */
 .amount {
   display: grid;

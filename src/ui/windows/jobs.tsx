@@ -37,7 +37,9 @@ import {
   Chip,
   conditionText,
   Detail,
+  FindOdds,
   itemEmoji,
+  lotGrade,
   lotName,
   Meter,
   Tile,
@@ -79,6 +81,12 @@ function StartBar(p: {
           {p.block ?? t.noTime}
         </p>
       )}
+      <FindOdds
+        state={p.state}
+        data={p.data}
+        jobId={p.jobId}
+        extra={p.data.jobs.fishing.baits.find((b) => b.item === p.choice?.bait)?.luck ?? 0}
+      />
       <div class="start-bar">
         <button
           type="button"
@@ -265,6 +273,7 @@ export function FishingWindow({ state, data, place }: WindowProps) {
             <Tile
               key={b.id}
               emoji={itemEmoji(data, b.id)}
+              grade={lotGrade(data, { itemId: b.id })}
               name={data.itemById[b.id]?.name ?? b.id}
               count={b.owned}
               selected={bait === b.id}
@@ -468,6 +477,7 @@ export function HagglePanel({
             <Tile
               key={lotKey(lot)}
               emoji={itemEmoji(data, lot.itemId)}
+              grade={lotGrade(data, lot)}
               name={lotName(data, lot)}
               count={lot.qty}
               sub={formatMoney(lot.price)}
@@ -529,6 +539,7 @@ export function WorkshopWindow({ state, data }: WindowProps) {
           <Tile
             key={r.id}
             emoji={itemEmoji(data, r.output.item)}
+            grade={lotGrade(data, { itemId: r.output.item })}
             name={data.itemById[r.output.item]?.name ?? r.name}
             sub={
               b === 'no-facility' ? (
@@ -548,6 +559,7 @@ export function WorkshopWindow({ state, data }: WindowProps) {
       </Tiles>
       <Detail
         emoji={itemEmoji(data, recipe.output.item)}
+        grade={lotGrade(data, { itemId: recipe.output.item })}
         title={recipe.name}
         testId="recipe-detail"
         still

@@ -20,6 +20,7 @@ import {
 import { drawFigure, HERO } from '../../gfx/figure';
 import { Stick, STICK_R } from '../../gfx/stick';
 import { disc, emojiAt, textAt } from '../duel/draw';
+import { drawGlow } from '../../gfx/glow';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -79,7 +80,7 @@ export function createDiveScene(
   let cam = 0;
   let clock = 0;
   let overAt: number | null = null;
-  let message = { text: label('start'), at: 0 };
+  let message = { text: label(plan.find ? 'glow' : 'start'), at: 0 };
   const pops: Pop[] = [];
 
   const xOf = (col: number) => left + (col + 0.5) * CELL;
@@ -246,7 +247,12 @@ export function createDiveScene(
       for (let col = 0; col < plan.cols; col++) {
         const y = row * CELL - cam;
         if (y < -CELL || y > BOTTOM - TOP) continue;
-        drawCell(g, s.cells[row * plan.cols + col]!, xOf(col), yOf(row), row * 31 + col * 17);
+        const at = row * plan.cols + col;
+        const cell = s.cells[at]!;
+        // 빛나는 것(M8-07a): 깊은 곳에서도 멀리서 보인다
+        if (at === plan.find?.at && (cell.kind === 'item' || cell.kind === 'pile'))
+          drawGlow(g, xOf(col), yOf(row), 21, plan.find.color, clock);
+        drawCell(g, cell, xOf(col), yOf(row), row * 31 + col * 17);
       }
     drawDiver(g);
     for (const p of pops) {

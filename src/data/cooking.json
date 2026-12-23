@@ -69,11 +69,13 @@
     },
     {
       "name": "귀한",
-      "min": 450
+      "min": 450,
+      "rarity": "rare"
     },
     {
       "name": "잔칫상",
-      "min": 1100
+      "min": 1100,
+      "rarity": "epic"
     }
   ],
   "dishes": [

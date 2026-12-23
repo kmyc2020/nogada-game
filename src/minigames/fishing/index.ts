@@ -10,12 +10,14 @@ import {
   biteWaitSec,
   biteFor,
   EMPTY_FISHING_RESULT,
+  shadowsOf,
   type FishingCatchOption,
   type FishingPlan,
   type FishingResult,
 } from '../../core/jobs/fishing';
 import { createRng, type Rng } from '../../core/rng';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
+import { drawGlow } from '../../gfx/glow';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -52,6 +54,10 @@ type Phase =
       surging: boolean;
       nextSwitch: number;
       rng: Rng;
+      /** 에픽의 고비(M8-07a): 지난 고비 수, 이번 고비가 시작·끝나는 시각 */
+      rushes: number;
+      rushAt: number;
+      rushEnd: number;
     }
   | { kind: 'outcome'; outcome: Outcome; until: number; fish?: FishingCatchOption };
 
@@ -77,6 +83,9 @@ export function createFishingScene(
   let castIndex = -1;
   let earlyUntil = -1;
   let finished = false;
+  const isFind = (fish?: FishingCatchOption) => !!fish && fish.itemId === plan.find?.itemId;
+  /** 귀한 고기를 낚았는지. 낚으면 더는 오지 않는다 */
+  const taken = () => result.catches.some((c) => c.itemId === plan.find?.itemId);
   const baitLeft = () => plan.casts.length - (castIndex + 1);
   const label = (key: string, fish?: FishingCatchOption) =>
     (ctx.labels[key] ?? key)
@@ -114,7 +123,7 @@ export function createFishingScene(
 
   const hook = (at: number) => {
     const c = plan.casts[castIndex]!;
-    const fish = biteFor(plan, c, distance);
+    const fish = biteFor(plan, c, distance, taken());
     const rng = createRng('fishing.pull', c.pullSeed);
     phase = {
       kind: 'reeling',
@@ -127,6 +136,9 @@ export function createFishingScene(
       surging: false,
       nextSwitch: at + rng.range(params.pullCalmSec[0], params.pullCalmSec[1]) * 1000,
       rng,
+      rushes: 0,
+      rushAt: Infinity,
+      rushEnd: Infinity,
     };
   };
 
@@ -176,7 +188,21 @@ export function createFishingScene(
       const [lo, hi] = p.surging ? params.pullSurgeSec : params.pullCalmSec;
       p.nextSwitch = now + p.rng.range(lo, hi) * 1000;
     }
-    const pull = p.surging ? params.pullPerPowerPerSec * p.fish.power : 0;
+    // 에픽: 두 번 크게 버틴다. 예고가 뜬 뒤 손을 떼고 버티면 된다
+    const { at, warnSec, holdSec, pull: rushPull, slip } = plan.rush;
+    if (isFind(p.fish) && plan.find?.grade === 'epic') {
+      if (p.rushAt === Infinity && p.progress >= (at[p.rushes] ?? Infinity)) {
+        p.rushAt = now + warnSec * 1000;
+        p.rushEnd = p.rushAt + holdSec * 1000;
+      } else if (now >= p.rushEnd) {
+        p.rushes += 1;
+        p.rushAt = p.rushEnd = Infinity;
+      }
+    }
+    const rushing = now >= p.rushAt;
+    if (rushing) p.progress = Math.max(0, p.progress - slip * dt);
+    const surge = p.surging ? params.pullPerPowerPerSec * p.fish.power : 0;
+    const pull = rushing ? rushPull : surge;
     const reel = input.isDown ? params.tensionRisePerSec : -params.tensionFallPerSec;
     p.tension = Math.max(0, p.tension + (reel + pull) * dt);
     if (p.tension >= rod.tensionMax) {
@@ -191,7 +217,7 @@ export function createFishingScene(
       }
     } else {
       p.slackMs = 0;
-      if (p.tension <= plan.safeHigh) {
+      if (p.tension <= plan.safeHigh && !rushing) {
         const slow = 1 + params.progressSlowPerPower * (p.fish.power - 1);
         p.progress += ((params.reelProgressPerSec * rod.reelSpeed) / slow) * dt;
       }
@@ -236,12 +262,19 @@ export function createFishingScene(
       gauge: phase.kind === 'charging' ? castGauge(now - phase.start, params.castCycleSec) : null,
       tension: phase.kind === 'reeling' ? phase.tension : null,
       progress: phase.kind === 'reeling' ? phase.progress : null,
+      rush: rushState(),
+      glow: shadowsNow().find((s) => s.itemId === plan.find?.itemId)?.distance ?? null,
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
       baitLeft: baitLeft(),
       biteAt: phase.kind === 'waiting' || phase.kind === 'bite' ? phase.biteAt : null,
     }),
   };
+
+  function rushState(): 'warn' | 'on' | null {
+    if (phase.kind !== 'reeling' || phase.rushAt === Infinity) return null;
+    return now >= phase.rushAt ? 'on' : 'warn';
+  }
 
   // ── 그리기 ────────────────────────────────────────
 
@@ -253,14 +286,17 @@ export function createFishingScene(
   function shadowsNow() {
     const before = phase.kind === 'ready' || phase.kind === 'charging';
     if (!before && phase.kind !== 'flying' && phase.kind !== 'waiting') return [];
-    return plan.casts[before ? castIndex + 1 : castIndex]?.shadows ?? [];
+    const c = plan.casts[before ? castIndex + 1 : castIndex];
+    return c ? shadowsOf(plan, c, taken()) : [];
   }
 
   function drawSchool(g: CanvasRenderingContext2D) {
     for (const [i, s] of shadowsNow().entries()) {
       const { x, y } = bobberPos(s.distance);
-      const size = 13 + i * 9;
+      const glow = s.itemId === plan.find?.itemId;
+      const size = glow ? 22 : 13 + i * 9;
       const sway = Math.sin(now / 420 + i * 2) * 6;
+      if (glow) drawGlow(g, x + sway, y, 26, plan.find!.color, now);
       g.save();
       g.translate(x + sway, y);
       g.rotate(-0.2 + Math.sin(now / 600 + i) * 0.12);
@@ -363,6 +399,10 @@ export function createFishingScene(
       g.textAlign = 'start';
     }
     if (k === 'reeling') {
+      if (isFind(phase.fish)) {
+        const splash = rushState() === 'on' ? 1.5 : 1;
+        drawGlow(g, x, y + 26, 20 * splash, plan.find!.color, now * splash);
+      }
       g.font = '24px system-ui, sans-serif';
       g.textAlign = 'center';
       g.fillText(phase.fish.emoji || '🐟', x, y + 34);
@@ -431,9 +471,11 @@ export function createFishingScene(
       g.fillStyle = 'rgba(255,255,255,0.8)';
       g.fillRect(40, 580, w - 80, 16);
       // 고기 떼: 이 칸에서 떼면 그림자에 닿는다
-      g.fillStyle = 'rgba(14,44,62,0.45)';
-      for (const s of shadowsNow())
+      for (const s of shadowsNow().reverse()) {
+        const glow = s.itemId === plan.find?.itemId;
+        g.fillStyle = glow ? plan.find!.color : 'rgba(14,44,62,0.45)';
         g.fillRect(40 + (w - 80) * (s.distance - s.reach), 572, (w - 80) * s.reach * 2, 32);
+      }
       g.fillStyle = '#c0582b';
       g.fillRect(40, 580, (w - 80) * gauge, 16);
       g.fillRect(40 + (w - 80) * gauge - 2, 570, 4, 36);
@@ -455,7 +497,7 @@ export function createFishingScene(
       const width = Math.min(w - 24, g.measureText(message).width + 28);
       g.fillStyle = 'rgba(255,250,240,0.92)';
       g.fillRect((w - width) / 2, y - 18, width, 36);
-      g.fillStyle = phase.kind === 'bite' ? '#c0402b' : '#2b2b2b';
+      g.fillStyle = phase.kind === 'bite' || rushState() ? '#c0402b' : '#2b2b2b';
       g.fillText(message, w / 2, y);
       g.textAlign = 'start';
       g.textBaseline = 'alphabetic';
@@ -465,6 +507,7 @@ export function createFishingScene(
   function messageFor(): string {
     switch (phase.kind) {
       case 'ready':
+        if (shadowsNow().some((s) => s.itemId === plan.find?.itemId)) return label('glow');
         return label(shadowsNow().length > 0 ? 'school' : 'ready');
       case 'charging':
         return label('charging');
@@ -475,8 +518,10 @@ export function createFishingScene(
       case 'bite':
         return label('bite');
       case 'reeling':
+        if (rushState()) return label(rushState() === 'on' ? 'rush' : 'rushWarn');
         return label(phase.tooStrong ? 'tooStrongHold' : 'reeling');
       case 'outcome':
+        if (phase.outcome === 'caught' && isFind(phase.fish)) return label('found', phase.fish);
         return label(phase.outcome, phase.fish);
     }
   }

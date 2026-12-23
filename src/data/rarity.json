@@ -81,6 +81,7 @@
       "epic": 9
     }
   },
+  "links": { "itemUses": 2, "luckSources": 3 },
   "collector": {
     "client": "client.collector",
     "template": "quest.collector",

@@ -1,6 +1,7 @@
 /**
  * 마을 그림 도구 (MV-02): 땅·건물·소품을 간단한 도형으로 그린다. 상태를 바꾸지 않는다.
  */
+import { drawGlow } from '../gfx/glow';
 import type { Place, RegionMap } from '../data';
 import { textScale } from '../gfx/comfort';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
@@ -448,6 +449,8 @@ export interface PlotLook {
   emoji: string;
   /** 0(방금 심음)~1(다 자람) */
   growth: number;
+  /** 반짝이는 싹이면 그 등급 빛깔(M8-07a) */
+  glow?: string;
 }
 
 function wall(g: Ctx, r: Rect, top: number, color = '#f0e2c2') {
@@ -1031,6 +1034,7 @@ function drawFarm(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
     const crop = crops[i];
     if (!crop) continue;
     const ripe = crop.growth >= 1;
+    if (crop.glow) drawGlow(g, x + (pw - 8) / 2, y + (ph - 8) / 2, (ph - 8) * 0.55, crop.glow, now);
     for (let k = 0; k < 6; k++) {
       const px = x + ((k % 3) + 0.5) * ((pw - 8) / 3);
       const py = y + (Math.floor(k / 3) + 0.55) * ((ph - 8) / 2);

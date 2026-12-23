@@ -58,8 +58,8 @@ export interface FishingPlan {
   bait: string | null;
   /** 던지기마다 미리 정한 값. 길이 = 한 판의 미끼 수 */
   casts: FishingCast[];
-  /** 귀한 고기(M8-07a): cast번째 던질 때 빛나는 그림자로 지나간다 */
-  find?: Find & { cast: number; distance: number };
+  /** 귀한 고기(M8-07a): cast번째부터 빛나는 그림자로 보이고, 낚을 때까지 남은 미끼마다 다시 온다 */
+  find?: Find & { cast: number };
   rush: GameData['rarity']['fishing']['rush'];
 }
 
@@ -216,12 +216,14 @@ export function makeFishingPlan(
   if (found) {
     const { reach } = data.rarity.fishing;
     const swim = deriveRng(state.meta.seed, 'find.fish', day, hour, zoneId);
-    const cast = swim.int(0, casts.length - 1);
-    const distance = swim.range(reach, 1 - reach);
-    find = { ...found, cast, distance };
+    // 놓쳐도 다시 노릴 수 있게 판의 앞쪽에 나타난다
+    const from = swim.int(0, Math.floor((casts.length - 1) / 2));
+    find = { ...found, cast: from };
     // 빛나는 그림자가 맨 앞이라 다른 그림자와 겹쳐도 귀한 고기가 문다
-    const shadow = { distance, reach, itemId: found.itemId };
-    casts[cast]!.shadows = [shadow, ...(casts[cast]!.shadows ?? [])];
+    for (const cast of casts.slice(from)) {
+      const shadow = { distance: swim.range(reach, 1 - reach), reach, itemId: found.itemId };
+      cast.shadows = [shadow, ...(cast.shadows ?? [])];
+    }
     const item = data.itemById[found.itemId]!;
     catches.push({
       itemId: item.id,
@@ -273,14 +275,22 @@ function schoolShadows(
   });
 }
 
+/** 이 던지기에 보이는 그림자. 귀한 고기를 이미 낚았으면(taken) 더는 오지 않는다 */
+export const shadowsOf = (
+  plan: Pick<FishingPlan, 'find'>,
+  cast: FishingCast,
+  taken = false,
+): FishShadow[] => (cast.shadows ?? []).filter((s) => !taken || s.itemId !== plan.find?.itemId);
+
 /** 이 던지기에서 무엇이 무는지: 그림자 안이면 그 고기, 아니면 보통 때와 같다 */
 export function biteFor(
-  plan: Pick<FishingPlan, 'catches'>,
+  plan: Pick<FishingPlan, 'catches' | 'find'>,
   cast: FishingCast,
   distance: number,
+  taken = false,
 ): FishingCatchOption {
   const d = clamp01(distance);
-  const shadow = cast.shadows?.find((s) => Math.abs(s.distance - d) <= s.reach);
+  const shadow = shadowsOf(plan, cast, taken).find((s) => Math.abs(s.distance - d) <= s.reach);
   const hit = shadow && plan.catches.find((o) => o.itemId === shadow.itemId);
   return hit ?? catchFor(plan.catches, d, cast.catchRoll);
 }
@@ -332,6 +342,7 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
     return bad('결과 수가 던진 횟수보다 많음');
 
   let last = -1;
+  let taken = false;
   for (const raw of catches) {
     if (typeof raw !== 'object' || raw === null) return bad('잡은 것이 객체가 아님');
     const c = raw as Partial<Record<keyof FishingCatch, unknown>>;
@@ -342,9 +353,10 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
     if (typeof distance !== 'number' || !(distance >= 0 && distance <= 1))
       return bad('distance가 0~1이 아님');
     const cast = plan.casts[index]!;
-    const expected = biteFor(plan, cast, distance);
+    const expected = biteFor(plan, cast, distance, taken);
     if (c.itemId !== expected.itemId) return bad('계획과 다른 어종');
     if (expected.power > plan.rod.maxPower) return bad('낚싯대가 감당할 수 없는 고기');
+    if (c.itemId === plan.find?.itemId) taken = true;
     last = index;
   }
   return { ok: true };

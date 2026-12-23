@@ -26,6 +26,7 @@ import {
   Detail,
   Help,
   itemEmoji,
+  lotGrade,
   lotKeyOf,
   lotName,
   sortLots,
@@ -123,6 +124,7 @@ function Sell({ state, data }: TabProps) {
             <Tile
               key={lotKeyOf(l)}
               emoji={itemEmoji(data, l.itemId)}
+              grade={lotGrade(data, l)}
               name={lotName(data, l)}
               count={l.qty}
               sub={
@@ -176,7 +178,12 @@ function SellPanel({ lot, state, data }: TabProps & { lot: Lot }) {
       );
   };
   return (
-    <Detail emoji={itemEmoji(data, lot.itemId)} title={lotName(data, lot)} testId="sell-panel">
+    <Detail
+      emoji={itemEmoji(data, lot.itemId)}
+      grade={lotGrade(data, lot)}
+      title={lotName(data, lot)}
+      testId="sell-panel"
+    >
       {item?.perish && (
         <p class="muted">
           {t.age(lot.age)} · {t.freshness(percent(freshnessMultiplier(data, lot.itemId, lot.age)))}

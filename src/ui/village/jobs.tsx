@@ -4,7 +4,8 @@
  */
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
-import type { GameEvent } from '../../core/events';
+import type { FoundItem, GameEvent } from '../../core/events';
+import { itemUses } from '../../core/links';
 import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
 import { foodHeal, foodStock } from '../../core/explore';
 import { divePlanFor, replayDive, type DivePlan, type DiveResult } from '../../core/jobs/dive';
@@ -76,7 +77,7 @@ import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { ScenePlayer } from '../chunks';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
-import { likeEmojis } from './kit';
+import { GradeDots, gradeLook, likeEmojis, lotGrade, lotName, type GradeLook } from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -104,12 +105,14 @@ interface RoundSummary {
   jobId: string;
   siteId: string;
   quick?: boolean;
-  items: { emoji: string; label: string; qty: number }[];
+  items: { emoji: string; label: string; qty: number; grade: GradeLook | null }[];
   /** 노가다별 판 요약(던진 횟수·곡괭이질 등) */
   details: { label: string; value: string | number; testid?: string }[];
   nothing: string;
   /** 크게 알릴 기쁜 소식(희귀 재료·우두머리) */
   cheers?: string[];
+  /** 손에 넣은 귀한 것(M8-07a) */
+  finds?: FoundItem[];
   /** 도움말 한 줄 */
   tip?: string;
   /** 이번 판으로 오른 숙련 단계 */
@@ -339,8 +342,14 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       details,
       items: done.items.map(({ itemId, qty }) => {
         const item = data.itemById[itemId];
-        return { emoji: item?.emoji ?? '📦', label: item?.name ?? itemId, qty };
+        return {
+          emoji: item?.emoji ?? '📦',
+          label: item?.name ?? itemId,
+          qty,
+          grade: lotGrade(data, { itemId }),
+        };
       }),
+      ...(done.finds && { finds: done.finds }),
       cheers: petLines(data, done),
     });
   };
@@ -471,8 +480,14 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       ...(leveled && { leveled }),
       items: (done.sold ?? done.items).map(({ itemId, qty }) => {
         const item = data.itemById[itemId];
-        return { emoji: item?.emoji ?? '📦', label: item?.name ?? itemId, qty };
+        return {
+          emoji: item?.emoji ?? '📦',
+          label: item?.name ?? itemId,
+          qty,
+          grade: lotGrade(data, { itemId }),
+        };
       }),
+      ...(done.finds && { finds: done.finds }),
     });
   };
 
@@ -820,6 +835,29 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
   );
 }
 
+/** 귀한 것을 얻었을 때: 빛나는 카드와 쓰임새 */
+function FindCard({ find }: { find: FoundItem }) {
+  const { data } = useGameContext();
+  const tr = text.village.rarity;
+  const look = gradeLook(data, find.grade);
+  const lot = { itemId: find.itemId, quality: find.quality ?? 0 };
+  const uses = itemUses(data, find.itemId);
+  return (
+    <div class="find-card" style={{ '--grade': look.color }} data-testid="round-find">
+      <span class="find-card__emoji" aria-hidden="true">
+        {data.itemById[find.itemId]!.emoji}
+      </span>
+      <strong>{tr.got(look.name, lotName(data, lot))}</strong>
+      <GradeDots grade={look} />
+      {uses.length > 0 && (
+        <span class="find-card__uses">
+          {uses.map((u) => tr.use[u.kind](u.names.join('·'))).join(' · ')}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** 판 결과: 얻은 것을 그림으로 늘어놓는다 */
 function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(): void }) {
   const { summary } = props;
@@ -840,10 +878,21 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
           💰 {pay.value}
         </p>
       )}
+      {summary.finds?.map((f, i) => (
+        <FindCard key={i} find={f} />
+      ))}
       {summary.items.length > 0 ? (
         <ul class="loot" data-testid="round-items">
           {summary.items.map((item, i) => (
-            <li key={item.label} class="loot__item" style={{ animationDelay: `${i * 90}ms` }}>
+            <li
+              key={item.label}
+              class={`loot__item${item.grade ? ' has-grade' : ''}`}
+              style={{
+                animationDelay: `${i * 90}ms`,
+                ...(item.grade && { '--grade': item.grade.color }),
+              }}
+            >
+              {item.grade && <GradeDots grade={item.grade} />}
               <span class="loot__emoji" aria-hidden="true">
                 {item.emoji}
               </span>
