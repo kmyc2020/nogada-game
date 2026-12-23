@@ -124,13 +124,16 @@ export function rollFind(
 ): Find | null {
   const { key, share = 1, extraLuck = 0, grades = ['epic', 'rare'], can = () => true } = roll;
   const { mul, more = [] } = roll;
+  // 숲의 노가다 자리는 멀리 나간 보람이 있다
+  const far = state.jobs.active?.field ? data.fields.params.workLuck : 1;
   const rng = deriveRng(state.meta.seed, 'find', ...key, `${jobId}/${siteId}`);
   for (const grade of grades) {
     const hit = rng.next();
     const pick = rng.next();
     const pool = poolOf(data, siteId, grade, can, more);
     if (pool.length === 0) continue;
-    const chance = findChance(state, data, jobId, grade, extraLuck) * share * (mul?.[grade] ?? 1);
+    const chance =
+      findChance(state, data, jobId, grade, extraLuck) * share * far * (mul?.[grade] ?? 1);
     if (hit >= chance) continue;
     const { item } = pool[Math.floor(pick * pool.length)]!;
     return { itemId: item, grade, color: gradeColor(data, grade) };

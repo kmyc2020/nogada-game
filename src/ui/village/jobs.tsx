@@ -2,6 +2,9 @@
  * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
  * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
  */
+import type { Action } from '../../core/actions';
+import { crossMinOf } from '../../core/road';
+import { minutesLeftOf } from '../../core/time';
 import { fameTitle } from '../../core/fame';
 import { levelProgress } from '../../core/growth';
 import { createContext, type ComponentChildren } from 'preact';
@@ -433,12 +436,11 @@ export function JobsProvider(props: {
     // 고른 진열·미끼는 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같다)
     if (jobId === haggle.id && display) writeSettings(store, { haggleDisplay: display });
     if (jobId === fishing.id && bait !== undefined) writeSettings(store, { fishingBait: bait });
-    if (
-      showRejection(
-        game.dispatch({ type: 'job/start', jobId, zoneId: siteId, ...(dark && { dark }) }),
-      )
-    )
-      return;
+    // 숲에 나가 있으면 그 필드의 노가다 자리다
+    const action: Action = game.getState().fields.out
+      ? { type: 'field/work' }
+      : { type: 'job/start', jobId, zoneId: siteId, ...(dark && { dark }) };
+    if (showRejection(game.dispatch(action))) return;
     play();
   };
 
@@ -754,7 +756,13 @@ export function JobsProvider(props: {
     <JobsContext.Provider value={value}>
       {props.children}
       {outside && (
-        <FieldScreen covered={props.covered} onHome={cameHome} onReport={props.onReport} />
+        <FieldScreen
+          covered={props.covered || !!active || !!playing || !!guide || !!summary || !!notice}
+          away={!!playing}
+          onWork={start}
+          onHome={cameHome}
+          onReport={props.onReport}
+        />
       )}
       {active && !playing && !guide && (
         <Dialog label={tv.pendingTitle} testId="job-pending" onClose={() => {}}>
@@ -867,7 +875,15 @@ export function JobsProvider(props: {
           })}
         />
       )}
-      {summary && !playing && !guide && !outside && (
+      {outside && notice && (
+        <Dialog label={notice} testId="work-blocked" onClose={() => setNotice(null)}>
+          <p>{notice}</p>
+          <button type="button" class="button button--primary" onClick={() => setNotice(null)}>
+            {text.village.close}
+          </button>
+        </Dialog>
+      )}
+      {summary && !playing && !guide && (
         <SummaryDialog
           summary={summary}
           onAgain={() => {
@@ -911,8 +927,11 @@ function FindCard({ find }: { find: FoundItem }) {
 function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(): void }) {
   const { summary } = props;
   const { data, game } = useGameContext();
-  const enough = useGame(
-    (s, d) => hoursLeft(s, d) >= (d.jobById[summary.jobId]?.hours ?? Infinity),
+  const enough = useGame((s, d) =>
+    s.fields.out
+      ? // 숲에서는 한 판 하고도 건너갈 만큼 남아야 한다
+        minutesLeftOf(s, d) >= d.jobById[summary.jobId]!.hours * 60 + crossMinOf(s, d, null)
+      : hoursLeft(s, d) >= (d.jobById[summary.jobId]?.hours ?? Infinity),
   );
   const pay = summary.details.find(
     (d) => d.testid === 'round-pay' || d.testid === 'round-haggle-money',

@@ -10,7 +10,8 @@
     "findShare": 0.5,
     "fireHeal": 1,
     "speed": { "walk": 161, "roam": 34, "chase": 104, "back": 62 },
-    "sight": { "notice": 118, "noticeMs": 600, "lose": 235, "leash": 215 }
+    "sight": { "notice": 118, "noticeMs": 600, "lose": 235, "leash": 215 },
+    "workLuck": 1.5
   },
   "road": {
     "loadMin": 60,
@@ -676,6 +677,13 @@
           ]
         }
       ],
+      "work": {
+        "id": "work.flatrock_vein",
+        "name": "너럭바위 광맥",
+        "job": "job.mining",
+        "site": "mine.pinepass",
+        "at": [805, 810]
+      },
       "doors": [],
       "road": { "at": [503, 475], "events": ["bridge", "raccoons", "trader", "rain", "path"] }
     },
@@ -1045,6 +1053,14 @@
           ]
         }
       ],
+      "work": {
+        "id": "work.mossbog_water",
+        "name": "안개 물가",
+        "job": "job.fishing",
+        "site": "zone.breakwater",
+        "at": [510, 340],
+        "look": [510, 300]
+      },
       "doors": [{ "id": "door.toad", "at": [150, 626], "again": 3 }],
       "props": [
         { "kind": "flower", "x": 848, "y": 127 },
@@ -1064,7 +1080,6 @@
         { "kind": "reed", "x": 399, "y": 271 },
         { "kind": "reed", "x": 629, "y": 294 },
         { "kind": "bush", "x": 867, "y": 309 },
-        { "kind": "bush", "x": 506, "y": 342 },
         { "kind": "flower", "x": 426, "y": 344 },
         { "kind": "bush", "x": 911, "y": 352 },
         { "kind": "pine", "x": 467, "y": 367 },
@@ -1464,6 +1479,14 @@
           ]
         }
       ],
+      "work": {
+        "id": "work.pools_water",
+        "name": "굴속 웅덩이",
+        "job": "job.fishing",
+        "site": "zone.isle_rock",
+        "at": [210, 370],
+        "look": [210, 330]
+      },
       "doors": [{ "id": "door.imugi", "at": [190, 582], "again": 3 }],
       "props": [
         { "kind": "spike", "x": 87, "y": 131 },
@@ -1488,7 +1511,6 @@
         { "kind": "crystal", "x": 84, "y": 382 },
         { "kind": "spike", "x": 585, "y": 387 },
         { "kind": "spike", "x": 293, "y": 391 },
-        { "kind": "rock", "x": 215, "y": 398 },
         { "kind": "spike", "x": 614, "y": 405 },
         { "kind": "spike", "x": 318, "y": 410 },
         { "kind": "spike", "x": 583, "y": 427 },
@@ -1636,6 +1658,13 @@
           ]
         }
       ],
+      "work": {
+        "id": "work.gallery_vein",
+        "name": "갱 안쪽 광맥",
+        "job": "job.mining",
+        "site": "mine.soljae_pit",
+        "at": [540, 500]
+      },
       "doors": [],
       "props": [
         { "kind": "rock", "x": 637, "y": 143 },
@@ -2237,6 +2266,14 @@
           ]
         }
       ],
+      "work": {
+        "id": "work.cliff_water",
+        "name": "벼랑 끝 바다",
+        "job": "job.fishing",
+        "site": "zone.isle_rock",
+        "at": [1118, 520],
+        "look": [1166, 520]
+      },
       "doors": [],
       "props": [
         { "kind": "moonbell", "x": 823, "y": 122 },
@@ -2295,7 +2332,6 @@
         { "kind": "bush", "x": 274, "y": 481 },
         { "kind": "pine", "x": 402, "y": 483 },
         { "kind": "rock", "x": 675, "y": 487 },
-        { "kind": "rock", "x": 1097, "y": 496 },
         { "kind": "silver", "x": 483, "y": 500 },
         { "kind": "silver", "x": 814, "y": 503 },
         { "kind": "moonbell", "x": 603, "y": 503 },
@@ -2303,7 +2339,6 @@
         { "kind": "bush", "x": 79, "y": 517 },
         { "kind": "silver", "x": 152, "y": 524 },
         { "kind": "rock", "x": 890, "y": 530 },
-        { "kind": "rock", "x": 1087, "y": 535 },
         { "kind": "pine", "x": 687, "y": 537 },
         { "kind": "silver", "x": 471, "y": 541 },
         { "kind": "moonbell", "x": 373, "y": 552 },

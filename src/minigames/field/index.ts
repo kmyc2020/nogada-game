@@ -33,6 +33,7 @@ import {
   drawRoad,
   drawSecret,
   drawSignpost,
+  drawWork,
   paintAir,
 } from './draw';
 import { fieldWalk, placeArena, type FieldWalk } from './map';
@@ -74,6 +75,14 @@ export interface FieldPlan {
   meet: MeetInfo | null;
   /** 숨은 곳을 여는 열쇠의 그림(화약·동료·발자국) */
   keys: Readonly<Record<string, string>>;
+  /** 노가다 자리(낚시·광맥)와 거기서 한 판 하기 */
+  work: {
+    kind: 'water' | 'vein';
+    at: readonly number[];
+    look: readonly number[];
+    name: string;
+  } | null;
+  startWork?: () => void;
   /** 이어진 곳의 팻말. exits와 같은 순서 */
   signs: readonly string[];
   /** 배낭에 이미 든 것 */
@@ -535,6 +544,9 @@ export function createFieldScene(
     return def.open.by === 'pet' ? pet?.id === def.open.pet : can;
   }
 
+  const nearWork = () =>
+    plan.work && dist({ x: plan.work.at[0]!, y: plan.work.at[1]! }, me) < NEAR ? plan.work : null;
+
   const canSearch = (s: Secret) => s.fullOn === null && hasKey(s);
 
   /** 손닿는 숨은 곳. 지금 못 여는 곳은 다쳐서 먹을 것이 급하면 비켜 준다 */
@@ -743,6 +755,7 @@ export function createFieldScene(
     if (!byFire && nearRoad()) return meetRoad();
     const s = nearSecret();
     if (!byFire && s) return search(s);
+    if (!byFire && nearWork()) return plan.startWork?.();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
@@ -817,6 +830,7 @@ export function createFieldScene(
         tell({ type: 'field/light', door: d.id });
       }
     }
+    if (plan.work?.kind === 'vein') push({ x: plan.work.look[0]!, y: plan.work.look[1]! - 16 }, 30);
     for (const s of secrets) {
       if (s.def.art === 'wall' || s.def.art === 'burrow') push({ x: s.x, y: s.y - 20 }, 34);
       if (!s.seen && dist(s, me) < 130) {
@@ -1105,7 +1119,14 @@ export function createFieldScene(
           drawSecret(g, s.def.art, x, y, now, { open: s.open, full: s.fullOn === null, key }),
       });
     }
-    const { meet } = plan;
+    const { work, meet } = plan;
+    if (work && seen(work.look[0]!, work.look[1]!))
+      items.push({
+        x: work.look[0]!,
+        y: work.look[1]!,
+        lean: true,
+        draw: () => drawWork(g, work.kind, work.look[0]!, work.look[1]!, now),
+      });
     if (meet && !(gave && pet?.id === meet.duel.id) && seen(meetX, meetY))
       items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
     if (road && !(road.done && road.id !== 'bridge') && !fight?.foe.road && seen(road.x, road.y))
@@ -1250,6 +1271,8 @@ export function createFieldScene(
     if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };
     const s = nearSecret();
     if (s) return { on: canSearch(s), title: label('search'), color: '#5b6f2e' };
+    const w = nearWork();
+    if (w) return { on: true, title: label(`work-${w.kind}`), color: '#2b6777' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }

@@ -53,6 +53,8 @@ export type Action =
   /** 숨은 곳을 처음 봤다 / 열어서 안의 것을 꺼낸다 */
   | { type: 'field/spot'; secret: string }
   | { type: 'field/secret'; secret: string }
+  /** 이 필드의 노가다 자리에서 한 판 시작. 끝은 job/complete */
+  | { type: 'field/work' }
   | { type: 'field/scroll' }
   | { type: 'field/camp' }
   | { type: 'field/walk' }

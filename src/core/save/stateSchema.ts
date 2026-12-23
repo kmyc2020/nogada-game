@@ -169,6 +169,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         won: z.nullable(z.strictObject({ site: z.string(), first: z.boolean() })),
         rare: z.boolean(),
         load: z.array(lotSchema),
+        haul: z.array(lotSchema),
       }),
     ),
     days: z.record(
@@ -356,6 +357,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         hour: int,
         night: z.optional(z.literal(true)),
         dark: z.optional(z.literal(true)),
+        field: z.optional(z.literal(true)),
       }),
     ),
     mastery: z.record(z.string(), finite),

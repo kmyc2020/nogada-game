@@ -35,6 +35,8 @@ export const spotName = (data: GameData, id: string): string =>
 
 /** 들어서는 자리: 온 쪽의 길목. 야영한 다음 날은 모닥불 앞 */
 function startAt(field: FieldDef, from: string | null): [number, number] {
+  // 노가다 자리에서 한 판 하고 나면 그 자리에서 이어 간다
+  if (from === field.work?.id) return [...field.work!.at];
   if (from === field.id) return [field.fire[0], field.fire[1] + 54];
   const exit = field.exits.find((e) => e.to === from);
   if (!exit) return [...field.spawn];
@@ -83,8 +85,19 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       ? meetInfo(state, data, petId, pickTreats(state, data, [petId], trip.belt)[petId] ?? null)
       : null,
     signs: field.exits.map((e) => spotName(data, e.to)),
+    work: field.work
+      ? {
+          kind: field.work.job === data.jobs.fishing.id ? 'water' : 'vein',
+          at: field.work.at,
+          look: field.work.look ?? field.work.at,
+          name: field.work.name,
+        }
+      : null,
     keys: Object.fromEntries(field.secrets.map((s) => [s.id, secretKeyEmoji(data, s)])),
-    bag: out.bag,
+    bag: out.haul.reduce(
+      (all, l) => ({ ...all, [l.itemId]: (all[l.itemId] ?? 0) + l.qty }),
+      out.bag,
+    ),
     name: `${field.emoji} ${field.name}`,
     // 처음 나선 그 자리에서만. 다시 열거나 야영한 뒤에는 되풀이하지 않는다
     hint:
@@ -104,6 +117,10 @@ export function FieldScreen(props: {
   onHome(events: GameEvent[], before: GameState, elapsedMs: number): void;
   /** 야영하며 하루가 넘어갔다 */
   onReport(report: DayReport): void;
+  /** 노가다 자리에서 한 판 하려 한다 */
+  onWork?(jobId: string, siteId: string): void;
+  /** 노가다 판을 하는 중. 숲은 내려 두었다가 끝나면 그 자리에서 다시 연다 */
+  away?: boolean;
 }) {
   const { game, data } = useGameContext();
   const v = useGame(
@@ -131,6 +148,13 @@ export function FieldScreen(props: {
     const base = makePlan(game.getState(), data, from.current);
     const made = base && {
       ...base,
+      // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
+      work: props.onWork ? base.work : null,
+      startWork: () => {
+        const { work } = base.trip.field;
+        from.current = work!.id;
+        props.onWork?.(work!.job, work!.site);
+      },
       meetRoad: () =>
         new Promise<RoadReply>((resolve) => {
           roadAnswer.current = resolve;
@@ -148,7 +172,7 @@ export function FieldScreen(props: {
             }),
         }
       : made;
-  }, [v.field, v.day]);
+  }, [v.field, v.day, props.away]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), TOAST_MS);
@@ -190,30 +214,32 @@ export function FieldScreen(props: {
   const { field } = plan.trip;
   return (
     <>
-      <ScenePlayer
-        key={`${v.field}/${v.day}`}
-        scene={(s) => s.fieldMinigame}
-        plan={plan}
-        title={`${field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
-        help={t.help}
-        labels={{ ...text.arena.labels, ...t.labels }}
-        fluid
-        noFinish
-        hold={open !== null || props.covered}
-        tools={
-          <button
-            type="button"
-            class="button"
-            onClick={() => setOpen('map')}
-            data-testid="field-map"
-          >
-            🗺️ {t.map}
-          </button>
-        }
-        onReport={act}
-        onInspect={(fn) => (inspect.current = fn)}
-        onFinish={() => {}}
-      />
+      {!props.away && (
+        <ScenePlayer
+          key={`${v.field}/${v.day}`}
+          scene={(s) => s.fieldMinigame}
+          plan={plan}
+          title={`${field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
+          help={t.help}
+          labels={{ ...text.arena.labels, ...t.labels }}
+          fluid
+          noFinish
+          hold={open !== null || props.covered}
+          tools={
+            <button
+              type="button"
+              class="button"
+              onClick={() => setOpen('map')}
+              data-testid="field-map"
+            >
+              🗺️ {t.map}
+            </button>
+          }
+          onReport={act}
+          onInspect={(fn) => (inspect.current = fn)}
+          onFinish={() => {}}
+        />
+      )}
       {toast && (
         <p class="toast toast--play" role="status" data-testid="field-toast">
           {toast}

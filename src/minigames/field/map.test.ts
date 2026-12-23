@@ -22,6 +22,7 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     ...(f.road ? [['길에서 만나는 일', f.road.at] as const] : []),
     ...f.exits.map((e) => [e.to, [inside(e.at[0], f.width), inside(e.at[1], f.height)]] as const),
     ...f.secrets.map((s) => [s.name, s.at] as const),
+    ...(f.work ? [[f.work.name, f.work.at] as const] : []),
     ...f.doors.map((d) => [d.id, [d.at[0], d.at[1] + 30]] as const),
   ].map(([name, at]) => [name as string, at as readonly [number, number]]);
 

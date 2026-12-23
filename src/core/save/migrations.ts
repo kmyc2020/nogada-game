@@ -359,6 +359,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 26 },
     fields: { ...(s.fields as object), secrets: {} },
   }),
+  // v26 → v27: 숲의 노가다 자리에서 얻은 것(M8-08c ③)
+  26: (s) => {
+    const fields = s.fields as { out: object | null };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 27 },
+      fields: { ...fields, out: fields.out && { ...fields.out, haul: [] } },
+    };
+  },
 };
 
 export class MigrationError extends Error {

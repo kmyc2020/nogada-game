@@ -94,6 +94,7 @@ export function FieldMapDialog(props: {
         )}
         {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
         {field.doors.map((d) => pin(d.at, d.id in fields.doors ? '👑' : '❔', d.id))}
+        {field.work && pin(field.work.at, data.jobById[field.work.job]!.emoji, field.work.id)}
         {field.secrets
           .filter((s) => s.id in fields.secrets)
           .map((s) =>

@@ -74,6 +74,7 @@ function harness(
     items: data.itemById,
     glows: {},
     keys: {},
+    work: null,
     meet: null,
     signs: map.exits.map((e) => e.to),
     bag: {},

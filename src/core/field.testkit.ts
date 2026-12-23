@@ -20,6 +20,7 @@ export function standIn(state: GameState, data: GameData, field: FieldDef): Game
     won: null,
     rare: false,
     load: [],
+    haul: [],
   };
   openField(s, state, data, field);
   return s;

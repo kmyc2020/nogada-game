@@ -2659,6 +2659,8 @@ export const fieldsSchema = z.strictObject({
   params: z.strictObject({
     /** 드는 시간(분): 필드 한 칸 넘기, 보통 적과 싸우기, 우두머리 문 */
     crossMin: z.number().int().positive(),
+    /** 숲의 노가다 자리에서 귀한 것이 나올 확률의 배율 */
+    workLuck: z.number().min(1),
     fightMin: z.number().int().positive(),
     doorMin: z.number().int().positive(),
     /** 저물어 걸어서 돌아오면 이튿날 늦게 시작하는 시간 */
@@ -2782,6 +2784,20 @@ export const fieldsSchema = z.strictObject({
             }),
           )
           .default([]),
+        /**
+         * 노가다 자리(M8-08c ③): 마을의 낚시 구역·광맥 층(site)을 여기서 한다. 귀한 것이 params.workLuck배 잘 나온다.
+         * at = 다가서는 자리, look = 그림이 놓이는 자리(없으면 at)
+         */
+        work: z
+          .strictObject({
+            id: contentId,
+            name,
+            job: contentId,
+            site: contentId,
+            at: point,
+            look: point.optional(),
+          })
+          .optional(),
         /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수 */
         doors: z.array(
           z.strictObject({ id: contentId, at: point, again: z.number().int().positive() }),

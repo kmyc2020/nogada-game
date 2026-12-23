@@ -1096,6 +1096,8 @@ export const text = {
       roadDone: '이제 지나갈 수 있다',
       noTreat: '줄 먹이가 없어요',
       search: '살펴보기',
+      'work-water': '낚시',
+      'work-vein': '캐기',
       secretFound: '숨은 곳을 찾았다!',
       secretEmpty: '며칠 뒤에 다시 찬다',
       'secret-wall': '화약이 있으면 뚫릴 것 같다',

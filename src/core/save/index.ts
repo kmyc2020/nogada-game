@@ -111,9 +111,11 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
       ...out.belt,
       ...Object.keys(out.used),
       ...out.load.map((l) => l.itemId),
+      ...out.haul.map((l) => l.itemId),
     ])
       if (!data.itemById[id]) problems.push(`배낭 ${id}`);
   }
+  if (state.jobs.active?.field && !out) problems.push('숲 밖의 노가다 자리');
   const secrets = new Set(data.fields.fields.flatMap((f) => f.secrets.map((x) => x.id)));
   for (const id of Object.keys(state.fields.secrets))
     if (!secrets.has(id)) problems.push(`숨은 곳 ${id}`);

@@ -223,10 +223,15 @@ function joinHappening(draft: GameState, part: number): void {
 }
 
 /** 동료가 보탠 물건과 돈을 더한다(판·거두기 공통) */
-function addHelp(draft: GameState, help: readonly PetHelp[], statPrefix: string): void {
+function addHelp(
+  draft: GameState,
+  help: readonly PetHelp[],
+  statPrefix: string,
+  stock = draft.inventory,
+): void {
   for (const h of help) {
     for (const { itemId, qty, quality } of h.items) {
-      addToInventory(draft.inventory, itemId, qty, 0, quality);
+      addToInventory(stock, itemId, qty, 0, quality);
       draft.stats[statPrefix + itemId] = (draft.stats[statPrefix + itemId] ?? 0) + qty;
     }
     if (h.money > 0) earn(draft, h.money);
@@ -307,6 +312,8 @@ function finishRound(
   const job = ctx.data.jobById[active.jobId]!;
   const items = [...rewards.items].map(([itemId, qty]) => ({ itemId, qty }));
   const money = rewards.money;
+  /** 숲에서 한 판은 배낭에, 나머지는 창고에 */
+  const stock = active.field ? draft.fields.out!.haul : draft.inventory;
   const kept = keptSupplies(ctx, consumed);
   for (const { itemId, qty } of consumed) {
     draft.stats[`used.${itemId}`] = (draft.stats[`used.${itemId}`] ?? 0) + qty;
@@ -339,26 +346,26 @@ function finishRound(
   }
   for (const { itemId, qty } of items) {
     const best = rewards.masterwork === undefined ? 0 : 1;
-    addToInventory(draft.inventory, itemId, qty - best, 0, rewards.quality ?? 0);
-    if (best) addToInventory(draft.inventory, itemId, best, 0, rewards.masterwork);
+    addToInventory(stock, itemId, qty - best, 0, rewards.quality ?? 0);
+    if (best) addToInventory(stock, itemId, best, 0, rewards.masterwork);
     const key = `${rules.statPrefix}${itemId}`;
     draft.stats[key] = (draft.stats[key] ?? 0) + qty;
   }
   const help = roundHelp(ctx.before, ctx.data, active.jobId, items, money);
-  addHelp(draft, help, rules.statPrefix);
+  addHelp(draft, help, rules.statPrefix, stock);
   // 하루 첫 판 덤(M8-02a): 탐험에서 진 날은 없다
   const first = rewards.trip?.lost
     ? null
     : firstRoundBonus(ctx.before, ctx.data, active.jobId, items, money);
   for (const { itemId, qty } of first?.items ?? []) {
-    addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
+    addToInventory(stock, itemId, qty, 0, rewards.quality ?? 0);
     const key = `${rules.statPrefix}${itemId}`;
     draft.stats[key] = (draft.stats[key] ?? 0) + qty;
   }
   // 손재주 덤(M8-07b)
   const hand = rewards.trip?.lost ? null : handBonus(ctx.before, ctx.data, active.jobId, items);
   for (const { itemId, qty } of hand?.items ?? []) {
-    addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
+    addToInventory(stock, itemId, qty, 0, rewards.quality ?? 0);
     const key = `${rules.statPrefix}${itemId}`;
     draft.stats[key] = (draft.stats[key] ?? 0) + qty;
   }
@@ -373,7 +380,12 @@ function finishRound(
   // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
   const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
   const hours = active.night ? 0 : downed ? hoursLeftOf(draft, ctx.data) : job.hours;
-  if (outing) spendMinutes(draft, ctx.data, downed ? minutesLeftOf(draft, ctx.data) : 0);
+  if (active.field) {
+    passMinutes(draft, ctx.data, hours * 60);
+    // 이 판에서 터뜨린 화약은 허리춤에서도 준다
+    const { out } = draft.fields;
+    out!.bombs = packable(draft, ctx.data, { foods: [], bombs: out!.bombs }).bombs;
+  } else if (outing) spendMinutes(draft, ctx.data, downed ? minutesLeftOf(draft, ctx.data) : 0);
   else {
     spendHours(draft, ctx.data, hours);
     // 필드에 다녀온 날은 한 시간이 안 되는 끝이 남아 있다
@@ -408,7 +420,7 @@ function finishRound(
   const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
   if (twisted) joinHappening(draft, 0);
   if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
-  const plain = !rewards.trip && !twisted && !rewards.guest && !active.dark;
+  const plain = !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
   const legend = finds.some((f) => f.grade === 'legend');
   const omen = rewards.sight && settleSight(draft, rewards.sight, legend, ctx.emit);
   if (consumed.length === 0 && sold.length === 0 && plain) {
@@ -507,8 +519,10 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { data } = ctx;
   const list = (r: Record<string, number>) =>
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
-  const { bag, used, met, fights, minutes, won, rare, load } = current(out);
+  const { bag, used, met, fights, minutes, won, rare, load, haul } = current(out);
   draft.fields.out = null;
+  if (!lost)
+    for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
@@ -537,7 +551,8 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
 }
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
-const FIELD_ACTIONS = /^(field|self|debug)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see)$/;
+const FIELD_ACTIONS =
+  /^(field|self|debug)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
 
 const handlers: HandlerTable = {
   'self/spend': (draft, { stat, qty }, ctx) => {
@@ -774,6 +789,7 @@ const handlers: HandlerTable = {
       won: null,
       rare: false,
       load,
+      haul: [],
     };
     crossTo(draft, ctx, to);
   },
@@ -998,6 +1014,27 @@ const handlers: HandlerTable = {
     draft.fields.secrets[id] = draft.clock.day;
     intoBag(draft, data, items);
     ctx.emit({ type: 'field/secret-taken', secret: id, first, items });
+  },
+  'field/work': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const { work } = outingOf(draft, ctx).field;
+    if (!work) return ctx.reject('nothing-here');
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const job = data.jobById[work.job]!;
+    if (
+      !isUnlocked(before, data, job.unlock) ||
+      !isUnlocked(before, data, jobSite(data, job.id, work.site)!.unlock)
+    )
+      return ctx.reject('locked');
+    if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
+      return ctx.reject('weather-closed');
+    // 한 판 하고도 이웃한 곳으로 건너갈 만큼은 남아 있어야 한다
+    if (minutesLeftOf(before, data) < job.hours * 60 + crossMinOf(before, data, null))
+      return ctx.reject('not-enough-time');
+    const { day, hour } = draft.clock;
+    draft.jobs.active = { jobId: job.id, zoneId: work.site, day, hour, field: true };
+    ctx.emit({ type: 'job/started', jobId: job.id, zoneId: work.site });
   },
   'field/scroll': (draft, _action, ctx) => {
     outingOf(draft, ctx);
@@ -1866,6 +1903,7 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
   const handler = handlers[action.type] as Handler<Action>;
   try {
     if (state.fields.out && !FIELD_ACTIONS.test(action.type)) ctx.reject('in-field');
+    if (state.jobs.active?.field && action.type.startsWith('field/')) ctx.reject('job-in-progress');
     const next = produce(state, (draft) => {
       handler(draft, action, ctx);
       gainXp(state, draft, data, events);

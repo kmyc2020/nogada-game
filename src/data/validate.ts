@@ -946,11 +946,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ...f.exits.map((e) => e.at),
       ...f.doors.map((d) => d.at),
       ...f.secrets.flatMap((s) => [s.at, ...(s.look ? [s.look] : [])]),
+      ...(f.work ? [f.work.at, f.work.look ?? f.work.at] : []),
       ...f.foes.spots,
       ...f.nodes.spots,
     ];
     if (points.some(([x, y]) => x < 0 || y < 0 || x > f.width || y > f.height))
       push(file, at, '지도 밖의 자리가 있습니다');
+    if (f.work) {
+      const { job, site } = f.work;
+      const sites = { [fishing.id]: fishing.zones, [mining.id]: mining.layers }[job];
+      if (!sites?.some((s) => s.id === site))
+        push(file, `${at}.work`, `없는 노가다 자리입니다: ${job} ${site}`);
+    }
     f.secrets.forEach((s, j) => {
       const { open } = s;
       if (open.by === 'pet' && !pets.pets.some((p) => p.id === open.pet))

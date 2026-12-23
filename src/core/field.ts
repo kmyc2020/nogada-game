@@ -74,6 +74,8 @@ export interface Outing {
   rare: boolean;
   /** 지고 가는 장삿짐(core/road). 닿은 마을의 창고에 푼다 */
   load: Lot[];
+  /** 노가다 자리에서 얻은 것. 마을에 닿으면 창고에 풀고, 쓰러지면 배낭처럼 잃는다 */
+  haul: Lot[];
 }
 
 export interface FieldsState {

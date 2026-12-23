@@ -339,10 +339,49 @@ export function drawSecret(
   }
   if (shine) disc(g, x, y - 18, 30 + Math.sin(now / 260) * 4, 'rgba(255,220,120,0.26)');
   if (!o.key) return;
-  const by = y - top - 10 + Math.sin(now / 420) * 2;
-  disc(g, x, by, 17, '#8d6b45');
+  badge(g, o.key, x, y - top - 10, now);
+}
+
+/** 노가다 자리: 고기 떼가 도는 물 또는 반짝이는 광맥 */
+export function drawWork(g: Ctx, kind: 'water' | 'vein', x: number, y: number, now: number): void {
+  if (kind === 'water') {
+    g.strokeStyle = 'rgba(255,255,255,0.75)';
+    g.lineWidth = 2;
+    for (const at of [0, 0.5]) {
+      const q = (now / 2200 + at) % 1;
+      g.globalAlpha = 1 - q;
+      g.beginPath();
+      g.ellipse(x, y, 10 + q * 26, 5 + q * 12, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    const a = now / 900;
+    emojiAt(g, '🐟', x + Math.cos(a) * 14, y + Math.sin(a) * 5, 17);
+    badge(g, '🎣', x, y - 44, now);
+    return;
+  }
+  shadow(g, x, y + 2, 34);
+  for (const [dx, dy, r, c] of [
+    [-19, -10, 17, '#6f6a60'],
+    [18, -11, 18, '#7d776b'],
+    [0, -24, 21, '#8d8779'],
+  ] as const)
+    disc(g, x + dx, y + dy, r, c);
+  for (const [dx, dy, c] of [
+    [-15, -13, '#ffd76a'],
+    [3, -30, '#c9d6e8'],
+    [16, -10, '#ffd76a'],
+    [-3, -14, '#e2986a'],
+  ] as const)
+    disc(g, x + dx, y + dy, 3.4 + Math.sin(now / 340 + dx) * 0.8, c);
+  badge(g, '⛏️', x, y - 64, now);
+}
+
+function badge(g: Ctx, emoji: string, x: number, y: number, now: number) {
+  const by = y + Math.sin(now / 420) * 2;
+  disc(g, x, by, 17, '#2b6777');
   disc(g, x, by, 14.5, '#fffaf0');
-  emojiAt(g, o.key, x, by + 1, 18);
+  emojiAt(g, emoji, x, by + 1, 18);
 }
 
 function hole(g: Ctx, x: number, y: number, r: number, h: number) {

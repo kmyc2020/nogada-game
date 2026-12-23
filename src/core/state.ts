@@ -18,7 +18,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 26;
+export const SAVE_VERSION = 27;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -221,6 +221,8 @@ export interface ActiveJob {
   night?: true | undefined;
   /** 밤낚시: 등불을 켜고 밤 물에서 한다 (M8-07f) */
   dark?: true | undefined;
+  /** 숲의 노가다 자리에서 하는 판(M8-08c ③). 얻은 것은 창고가 아니라 배낭에 든다 */
+  field?: true | undefined;
 }
 
 export interface GameState {

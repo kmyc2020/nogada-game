@@ -104,6 +104,8 @@ export function legendSight(
   hour: number,
   bait: string | null = null,
 ): LegendSight | null {
+  // 실마리는 마을 쪽 자리를 가리킨다. 숲의 노가다 자리에는 없다
+  if (state.jobs.active?.field) return null;
   const seen = data.legends.legends
     .filter((l) => l.job === jobId && l.site)
     .map((def) => {

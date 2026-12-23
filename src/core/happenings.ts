@@ -50,7 +50,7 @@ export function twistFor<K extends 'school' | 'leak' | 'moving'>(
   zoneId: string,
 ): PlayOf<K> | null {
   const play = happeningDef(state, data)?.play;
-  if (play?.kind !== kind) return null;
+  if (play?.kind !== kind || state.jobs.active?.field) return null;
   return twistZones(play).includes(zoneId) ? (play as PlayOf<K>) : null;
 }
 
@@ -82,7 +82,7 @@ export function twistJob(data: GameData, play: HappeningPlay): string | null {
 /** 이 노가다 자리의 판이 오늘 바뀌어 있는지 */
 export function isTwisted(state: GameState, data: GameData, zoneId: string): boolean {
   const def = happeningDef(state, data);
-  return !!def && twistZones(def.play).includes(zoneId);
+  return !!def && !state.jobs.active?.field && twistZones(def.play).includes(zoneId);
 }
 
 /** 마을에서 하는 일의 조각 수(노가다를 바꾸는 일은 0) */

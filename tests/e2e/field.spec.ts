@@ -177,3 +177,40 @@ test('섬에서 달그늘 숲으로 나가 달 우물까지 걷는다(M8-08c)', 
   await calm(page);
   expect((await view(page)).phase).toBe('walk');
 });
+
+test('이끼 늪 물가에서 낚시를 하고, 끝나면 그 자리에서 숲이 이어진다(M8-08c ③)', async ({
+  page,
+}) => {
+  await readyToExplore(page, { items: [['supply.herbtea', 4]] });
+  await setup(page, { gradeId: 'grade.g4' });
+  await visit(page, 'place.trail');
+  await page.getByTestId('field-go').click();
+  await waitForMinigame(page, FIELD);
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    for (const to of ['field.flatrock', 'field.mossbog']) {
+      const s = structuredClone(api.getState());
+      for (const d of Object.values(s.fields.days)) delete d.road;
+      api.replaceState(s);
+      api.dispatch({ type: 'field/go', to });
+    }
+    const s = structuredClone(api.getState());
+    for (const d of Object.values(s.fields.days)) delete d.road;
+    api.replaceState(s);
+    api.flush();
+  });
+  await calm(page);
+  await walkNear(page, { x: 510, y: 340 }, 40);
+  const { minutes } = (await gameState(page)).fields.out!;
+  await page.keyboard.press('KeyE');
+  await waitForMinigame(page, 'job.fishing');
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish());
+  await expect(page.getByTestId('round-summary')).toBeVisible();
+  await page.getByTestId('round-close').click();
+  await waitForMinigame(page, FIELD);
+  const { fields, jobs } = await gameState(page);
+  expect(jobs.active).toBeNull();
+  expect(fields.out).toMatchObject({ at: 'field.mossbog', minutes: minutes + 60 });
+  const { me } = await view(page);
+  expect(Math.hypot(me.x - 510, me.y - 340)).toBeLessThan(60);
+});
