@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { canEngrave, engraveCost } from './gear';
-import { makeExplorePlan } from './jobs/explore';
+import { daysOf } from './field.testkit';
+import { fighterOf } from './fighter';
 import { withTrait } from './duel';
 import {
   clientNeighbor,
@@ -167,8 +168,9 @@ describe('이웃이 여는 것 (M8-01)', () => {
       edit?.(s);
     });
   const site = 'trail.backhill';
+  /** 그날 뒷산에서 나는 것 모두 */
   const places = (s: GameState, day: number) =>
-    makeExplorePlan(s, data, site, day, 8)!.stages.flat();
+    daysOf({ ...s, clock: { ...s.clock, day } }, data, site).flatMap((d) => d.nodes);
 
   it('모루의 망치는 부탁을 들은 뒤에만 샛길에 놓이고, 찾으면 사라진다. 팔 수는 없다', () => {
     const s = helpOnce(hiker(), 'neighbor.moru');
@@ -176,13 +178,12 @@ describe('이웃이 여는 것 (M8-01)', () => {
     const heard = reduce(s, { type: 'neighbor/hear', id: 'neighbor.moru' }, data).state;
     expect(lostItemAt(heard, data, 'trail.foggy')).toBeNull();
     for (let day = 10; day < 40; day++) {
-      const found = places(heard, day).filter((p) => p.id === 'room.lost');
-      expect(found).toHaveLength(1);
-      expect(found[0]).toMatchObject({ nodes: [{ itemId: 'loot.hammer', qty: 1 }] });
+      const found = places(heard, day).filter((n) => n.itemId === 'loot.hammer');
+      expect(found).toEqual([expect.objectContaining({ art: 'cache', qty: 1 })]);
     }
     const held = structuredClone(heard);
     give(held, 'loot.hammer', 1);
-    expect(places(held, 10).some((p) => p.id === 'room.lost')).toBe(false);
+    expect(places(held, 10).some((n) => n.itemId === 'loot.hammer')).toBe(false);
     expect(no(held, { type: 'market/sell', itemId: 'loot.hammer', age: 0, qty: 1 })).toBe(
       'unknown-item',
     );
@@ -193,14 +194,11 @@ describe('이웃이 여는 것 (M8-01)', () => {
     const { secret } = data.jobs.explore.params;
     let rares = 0;
     for (let day = 10; day < 60; day++) {
-      expect(places(hiker(), day).some((p) => p.id === 'room.secret')).toBe(false);
-      const found = places(friend, day).filter((p) => p.id === 'room.secret');
-      expect(found).toHaveLength(1);
-      const [place] = found;
-      if (place!.kind !== 'gather') throw new Error('줍는 곳이 아닙니다');
-      expect(place!.nodes.length).toBeGreaterThanOrEqual(secret.nodes[0]);
-      expect(place!.nodes.every((n) => n.qty % secret.qtyMul === 0)).toBe(true);
-      if (place!.rare) rares += 1;
+      expect(places(hiker(), day).some((n) => n.art === 'cache')).toBe(false);
+      const found = places(friend, day).filter((n) => n.art === 'cache');
+      expect(found.length).toBeGreaterThanOrEqual(secret.nodes[0]);
+      expect(found.every((n) => n.qty % secret.qtyMul === 0)).toBe(true);
+      if (found.some((n) => n.rare)) rares += 1;
     }
     expect(rares).toBeGreaterThan(5);
     expect(rares).toBeLessThan(28);
@@ -234,7 +232,7 @@ describe('이웃이 여는 것 (M8-01)', () => {
     for (const i of cost.items) give(s, i.itemId, i.qty * 2);
     const once = reduce(s, act(quick!.id), data).state;
     expect(once.player.money).toBe(s.player.money - cost.money);
-    expect(makeExplorePlan(once, data, site, 10, 8)!.trait).toBe(quick);
+    expect(fighterOf(once, data)!.trait).toBe(quick);
     expect(no(once, act(quick!.id))).toBe('already-done');
     const twice = reduce(once, act(heavy!.id), data).state;
     expect(twice.gear.trait).toEqual({ [toolId]: heavy!.id });

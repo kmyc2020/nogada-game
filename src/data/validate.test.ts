@@ -68,10 +68,10 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /./,
     },
     {
-      name: '갈림길이 없는 방을 가리킴',
-      mutate: (r) => (r.jobs.explore.sites[0].stages[0].rooms['room.none'] = 1),
-      file: 'jobs/explore.json',
-      message: /없는 방/,
+      name: '필드가 없는 방을 가리킴',
+      mutate: (r) => (r.fields.fields[0].foes.rooms['room.none'] = 1),
+      file: 'fields.json',
+      message: /방/,
     },
     {
       name: '탐험지의 없는 적',

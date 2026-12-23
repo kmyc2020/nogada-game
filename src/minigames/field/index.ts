@@ -9,6 +9,7 @@
 import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../../core/duel';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
+import type { DuelPet } from '../../core/pets';
 import { createRng } from '../../core/rng';
 import type { CombatConfig, CombatEnemy, FieldsConfig } from '../../data/schema';
 import { shadow } from '../../gfx/figure';
@@ -21,7 +22,6 @@ import { Controls } from '../duel/controls';
 import { bar, drawHero, emojiAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import type { MeetInfo, PackedFood } from '../explore';
 import type { RoadEventId } from '../../data';
 import {
   drawBamboo,
@@ -36,6 +36,25 @@ import {
 import { fieldWalk, placeArena, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
+
+export interface PackedFood {
+  itemId: string;
+  emoji: string;
+  heal: number;
+}
+
+export interface MeetInfo {
+  /** 친해지면 쓰는 재주(처음 단계) */
+  duel: DuelPet;
+  name: string;
+  /** 지금까지 먹이를 준 횟수와 친해지기까지의 횟수 */
+  bond: number;
+  need: number;
+  /** 좋아하는 것 그림 */
+  likes: string[];
+  /** 건넬 먹이(창고에 없으면 null) */
+  treat: string | null;
+}
 
 export interface FieldPlan {
   trip: FieldTrip;

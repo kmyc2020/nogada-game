@@ -80,6 +80,8 @@ const LANDS: Partial<Record<LandTheme, Partial<Palette> & { cliff?: [string, str
     cliff: ['#5b6875', '#4a5662'],
   },
 };
+/** 달그늘은 낮에도 달밤이라 땅에 푸른빛을 덮는다 */
+const NIGHT_TINT = 'rgba(38,58,108,0.36)';
 /** 안개 낀 골짜기는 제 철 빛깔에 푸른 잿빛을 섞는다 */
 const MIST_TINT = 'rgba(112,140,146,0.34)';
 
@@ -232,6 +234,10 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
   }
   if (def.theme === 'mist') {
     g.fillStyle = MIST_TINT;
+    g.fillRect(view.x, view.y, view.w, view.h);
+  }
+  if (def.theme === 'night') {
+    g.fillStyle = NIGHT_TINT;
     g.fillRect(view.x, view.y, view.w, view.h);
   }
 }
@@ -487,6 +493,83 @@ export function drawProp(
         g.stroke();
       }
       return;
+    case 'silver':
+      g.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const dx = (i - 2.5) * 4;
+        const tall = 24 + noise(x + i, y) * 14;
+        const top = dx * 1.5 + sway * 3 + 4;
+        g.strokeStyle = i % 2 ? '#7f9384' : '#93a694';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.moveTo(x + dx, y);
+        g.quadraticCurveTo(x + dx, y - tall * 0.6, x + top, y - tall);
+        g.stroke();
+        // 바람에 눕는 흰 이삭
+        g.strokeStyle = i % 2 ? '#e8edf2' : '#cfd9e4';
+        g.lineWidth = 3.4;
+        g.beginPath();
+        g.moveTo(x + top, y - tall);
+        g.quadraticCurveTo(x + top + 3, y - tall - 6, x + top + 7 + sway, y - tall - 7);
+        g.stroke();
+      }
+      return;
+    case 'moonbell':
+      for (let i = 0; i < 3; i++) {
+        const fx = x + (i - 1) * 9;
+        const fy = y - 11 - noise(x, i) * 8 + Math.sin(now / 900 + x + i) * 0.6;
+        g.strokeStyle = '#5d7f63';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(x + (i - 1) * 4, y);
+        g.lineTo(fx, fy);
+        g.stroke();
+        g.fillStyle = '#f6efa6';
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2 + 0.4;
+          g.beginPath();
+          g.arc(fx + Math.cos(a) * 2.8, fy + Math.sin(a) * 2.8, 2.7, 0, 7);
+          g.fill();
+        }
+        g.fillStyle = '#fffdf0';
+        g.beginPath();
+        g.arc(fx, fy, 1.8, 0, 7);
+        g.fill();
+      }
+      return;
+    case 'moon': {
+      // 우물에 뜬 달. 물결에 흔들린다
+      for (const [r, a] of [
+        [66, 0.12],
+        [52, 0.2],
+        [40, 0.92],
+      ] as const) {
+        g.fillStyle = `rgba(250,244,200,${a})`;
+        g.beginPath();
+        g.ellipse(x + Math.sin(now / 1500) * 2, y, r, r * 0.78, 0, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(214,204,150,0.6)';
+      for (const [dx, dy, r] of [
+        [-14, -8, 7],
+        [12, 6, 9],
+        [6, -16, 4],
+      ] as const) {
+        g.beginPath();
+        g.ellipse(x + dx, y + dy, r, r * 0.7, 0, 0, 7);
+        g.fill();
+      }
+      g.strokeStyle = 'rgba(120,170,200,0.55)';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let i = -1; i <= 1; i++) {
+        const w = 24 + 8 * Math.sin(now / 800 + i * 2);
+        g.moveTo(x - w, y + i * 17 + 4);
+        g.lineTo(x + w * 0.6, y + i * 17 + 4);
+      }
+      g.stroke();
+      return;
+    }
     case 'shell':
       for (let i = 0; i < 3; i++) {
         const sx = x + (noise(x, i) - 0.5) * 30;

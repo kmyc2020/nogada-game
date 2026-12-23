@@ -118,7 +118,7 @@ import {
   todaysMeal,
 } from './cooking';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
-import { applyTrip, foodHeal, trailRecord } from './explore';
+import { foodHeal, trailRecord } from './explore';
 import {
   applyFight,
   doorBoss,
@@ -367,9 +367,7 @@ function finishRound(
     draft.stats[key] = (draft.stats[key] ?? 0) + first.money;
   }
   draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
-  const met =
-    outing?.met ??
-    (rewards.met ?? []).map((petId) => ({ petId, friend: giveGift(draft, ctx.data, petId) }));
+  const met = outing?.met ?? [];
   // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
   // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
   const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
@@ -389,7 +387,7 @@ function finishRound(
     const record = trailRecord(draft, rewards.trip.siteId);
     const best = Math.max(record.best, rewards.trip.reached);
     draft.explore[rewards.trip.siteId] = { ...record, trips: record.trips + 1, best };
-  } else if (rewards.trip) applyTrip(draft, rewards.trip);
+  }
   draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
   const finds = foundItems(
     ctx.data,
@@ -529,8 +527,6 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
         won: !!won,
         rare: rare && !!bag[data.trailById[siteId]!.rare],
         lost,
-        atLast: false,
-        bossLost: false,
       },
       ...(fights > 0 && { stats: { 'explore.fights': fights } }),
     },

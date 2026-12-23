@@ -1,51 +1,33 @@
-/** 산길 앞(M5-04): 준비물을 챙겨 탐험을 떠난다. 옆 탭에서는 싸움 연습을 할 수 있다 */
+/** 숲으로 나가는 창의 조각들: 차림·가방·동료·싸움 연습 탭 (M5-04) */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { bossTired, foodHeal, foodStock, trailRecord, tripsToRare } from '../../core/explore';
+import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
 import { friends, petFoods, petLevel, petRecord, petToMeet } from '../../core/pets';
-import { isUnlocked, statValue } from '../../core/progression';
-import { hoursLeft, itemCount } from '../../core/selectors';
+import { statValue } from '../../core/progression';
+import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { RECORD, STAT } from '../../core/statIds';
 import type { Condition, ExploreSite, GameData, PetDef } from '../../data';
-import { readSettings, type ExplorePack } from '../../store/settings';
+import type { ExplorePack } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
-import { autoPack, fitPack, useJobs } from '../village/jobs';
+import { autoPack } from '../village/jobs';
 import {
   Chip,
   conditionText,
-  Help,
-  FindOdds,
   itemEmoji,
   likeEmojis,
   Meter,
   Tabs,
   Tile,
   Tiles,
-  type WindowProps,
 } from '../village/kit';
-import { BossTips } from '../field/BossTips';
 import { PracticeTab } from './arena';
 import { plusName } from './smith';
 
 const tr = text.village.trail;
-
-export function TrailWindow({ state, data, place }: WindowProps) {
-  const site = data.trailById[place.window.site!]!;
-  const open = isUnlocked(state, data, site.unlock);
-  return (
-    <TrailTabs data={data} label={tr.tabs.trip}>
-      {open ? (
-        <Prepare state={state} data={data} site={site} />
-      ) : (
-        <Closed state={state} data={data} unlock={site.unlock} />
-      )}
-    </TrailTabs>
-  );
-}
 
 /** 떠나기와 싸움 연습 */
 export function TrailTabs(props: { data: GameData; label: string; children: ComponentChildren }) {
@@ -65,10 +47,9 @@ export function TrailTabs(props: { data: GameData; label: string; children: Comp
   );
 }
 
-/** 동물을 만나는 자리: 필드가 된 산길은 필드 이름, 아니면 몇 번째 갈림길 */
+/** 동물을 만나는 자리: 필드 이름 */
 export const meetSpot = (data: GameData, { meet }: PetDef): string =>
-  data.fieldsBySite[meet.site]?.find((f) => f.meets.forks.includes(meet.fork))?.name ??
-  tr.meet(meet.fork + 1);
+  data.fieldsBySite[meet.site]?.find((f) => f.meets.forks.includes(meet.fork))?.name ?? '';
 
 /** 번 돈 조건이 얼마인지(없으면 null) */
 const earnedNeed = (c: Condition): number | null => {
@@ -102,110 +83,6 @@ export function Closed({
           </span>
         </>
       )}
-    </div>
-  );
-}
-
-function Prepare({ state, data, site }: { state: GameState; data: GameData; site: ExploreSite }) {
-  const { store } = useGameContext();
-  const jobs = useJobs();
-  const config = data.jobs.explore;
-  const record = trailRecord(state, site.id);
-  const [pack, setPack] = useState(() =>
-    fitPack(state, data, readSettings(store).explorePack ?? null, site.id),
-  );
-  const [deep, setDeep] = useState(false);
-  // 산 뒤에 물건이 줄었을 수 있어 볼 때마다 맞춘다
-  const now = fitPack(state, data, pack, site.id);
-  const start = deep ? Math.min(record.best, site.stages.length) : 0;
-  const weapon = data.toolById[state.tools.equipped[config.toolSlot] ?? ''];
-  const boss = data.combat.enemies.find((e) => e.id === site.boss.foe)!;
-  const tired = bossTired(state, data, site.id);
-  const noTime = hoursLeft(state, data) < config.round.hours;
-  const block = !weapon ? tr.noWeapon : noTime ? text.work.noTime : null;
-  return (
-    <div class="stack" data-testid="trail">
-      <div class="trail-road" aria-label={tr.road}>
-        {site.stages.map((_, i) => (
-          <span key={i} class={`trail-road__dot${i < record.best ? ' is-on' : ''}`}>
-            {i < record.best ? '👣' : '·'}
-          </span>
-        ))}
-        <span class={`trail-road__boss${record.wins > 0 ? ' is-on' : ''}`} data-testid="trail-boss">
-          {boss.emoji}
-          <small>{record.wins > 0 ? tr.beaten(record.wins) : boss.name}</small>
-        </span>
-      </div>
-      {record.wins === 0 && (
-        <details class="help" data-testid="trail-tips">
-          <summary>
-            {boss.emoji} {tr.tips(boss.name)}
-          </summary>
-          <BossTips boss={boss} />
-        </details>
-      )}
-      {tired > 0 && (
-        <p class="trail-tired" data-testid="trail-tired">
-          {tr.tired(boss.name, tired)}
-        </p>
-      )}
-      <GearChips state={state} data={data} site={site} />
-      <Friends state={state} data={data} site={site} />
-      <PackPicker state={state} data={data} pack={now} onChange={setPack} />
-      {record.best > 0 && (
-        <div class="chips chips--center" role="group" aria-label={tr.from}>
-          {[false, true].map((v) => (
-            <button
-              key={String(v)}
-              type="button"
-              class={`button${deep === v ? ' button--primary' : ''}`}
-              aria-pressed={deep === v}
-              onClick={() => setDeep(v)}
-              data-testid={v ? 'start-deep' : 'start-first'}
-            >
-              {v
-                ? record.best >= site.stages.length
-                  ? tr.fromBoss
-                  : tr.fromDeep(record.best + 1)
-                : tr.fromStart}
-            </button>
-          ))}
-        </div>
-      )}
-      {block && (
-        <p class="notice notice--warn" data-testid="trail-block">
-          {block}
-        </p>
-      )}
-      <FindOdds state={state} data={data} jobId={config.id} />
-      <div class="start-bar">
-        <button
-          type="button"
-          class="button button--primary button--go"
-          disabled={jobs.busy || !!block}
-          onClick={() => jobs.start(config.id, site.id, { pack: { ...now, start } })}
-          data-testid="trail-start"
-        >
-          🧭 {tr.go}
-          <small>{text.village.job.hours(config.round.hours)}</small>
-        </button>
-        <button
-          type="button"
-          class="button button--round"
-          onClick={() => jobs.openGuide(config.id)}
-          aria-label={text.work.howTo}
-          data-testid={`guide-${config.id}`}
-        >
-          ?
-        </button>
-      </div>
-      <Help>
-        <p>{site.desc}</p>
-        {tr.help.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-        {record.wins === 0 && <p>👑 {tr.reward(boss.name)}</p>}
-      </Help>
     </div>
   );
 }
@@ -350,7 +227,9 @@ export function Friends({
 }) {
   const { game } = useGameContext();
   const mine = friends(state, data);
-  const meets = site.stages.flatMap((_, i) => petToMeet(state, data, site.id, i) ?? []);
+  const meets = (data.fieldsBySite[site.id] ?? [])
+    .flatMap((f) => f.meets.forks)
+    .flatMap((fork) => petToMeet(state, data, site.id, fork) ?? []);
   const take = (petId: string | null) => game.dispatch({ type: 'pet/take', petId });
   return (
     <>

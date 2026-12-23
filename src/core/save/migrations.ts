@@ -322,6 +322,37 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       fields: { ...fields, out: fields.out && { ...fields.out, load: [] }, bridges: [] },
     };
   },
+  // v24 → v25: 달그늘 숲이 필드가 됨(M8-08c). 가 본 만큼 지도가 채워지고, 하던 산길 판은 접는다
+  24: (s) => {
+    const today = (s.clock as { day: number }).day;
+    const { best = 0, wins = 0 } =
+      (s.explore as Record<string, { best?: number; wins?: number }>)['trail.moonshade'] ?? {};
+    const fields = s.fields as { days: object; doors: object };
+    const jobs = s.jobs as { active: { jobId?: string } | null };
+    const seen = (stages: number) => wins > 0 || best >= stages;
+    const day = {
+      day: Math.max(1, today - 1),
+      foes: [],
+      nodes: [],
+      rested: true,
+      fed: true,
+    };
+    const known = [
+      ...(seen(1) ? ['field.deerpass'] : []),
+      ...(seen(2) ? ['field.well'] : []),
+      ...(seen(3) ? ['field.cliff'] : []),
+    ];
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 25 },
+      fields: {
+        ...fields,
+        days: { ...fields.days, ...Object.fromEntries(known.map((id) => [id, { ...day }])) },
+        doors: { ...fields.doors, ...(seen(4) && { 'door.tiger': 0 }) },
+      },
+      jobs: { ...jobs, active: jobs.active?.jobId === 'job.explore' ? null : jobs.active },
+    };
+  },
 };
 
 export class MigrationError extends Error {

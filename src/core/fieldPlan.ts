@@ -5,7 +5,7 @@
 import type { FieldDef, GameData } from '../data';
 import { doorBoss, doorOpensOn, fieldNow, petHere, type FieldNodeArt } from './field';
 import { hasTrick } from './fame';
-import { fighterOf, type Fighter } from './jobs/explore';
+import { fighterOf, type Fighter } from './fighter';
 import type { GameState } from './state';
 
 export interface PlanFoe {

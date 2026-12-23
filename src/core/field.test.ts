@@ -1,7 +1,5 @@
 /** M8-08a: 마을 밖 필드 — 나서기, 그날의 모습, 싸움·줍기, 우두머리 문, 돌아오는 세 가지 길, 야영 */
 import { describe, expect, it } from 'vitest';
-import { DUEL_SKILLS } from '../../sim/duelBot';
-import { playTrip } from '../../sim/exploreBot';
 import { getGameData } from '../data';
 import type { Action } from './actions';
 import { trailRecord } from './explore';
@@ -15,7 +13,6 @@ import {
   type FightResult,
 } from './field';
 import { fieldTripFor } from './fieldPlan';
-import { explorePlanFor } from './jobs/explore';
 import { foodValue } from './pets';
 import { statValue } from './progression';
 import { reduce } from './reducer';
@@ -182,25 +179,13 @@ describe('한 일이 없는 나들이와 진 날', () => {
     expect(trailRecord(did, site.id).trips).toBe(1);
   });
 
-  it('분이 남은 시각에 산길에서 져도 그날은 끝난다', () => {
+  it('분이 남은 시각에 져도 그날은 끝난다', () => {
     const s = hiker();
     s.clock.minute = 30;
-    s.player.gradeId = 'grade.g6';
-    s.stats['money.earned'] = 10_000_000;
-    s.explore[site.id] = { ...trailRecord(s, site.id), wins: 1, trips: 1 };
-    const zoneId = 'trail.moonshade';
-    s.player.regionId = 'region.meonmul';
-    s.explore['trail.grotto'] = { ...trailRecord(s, site.id), wins: 1, trips: 1 };
-    const going = run(s, { type: 'job/start', jobId: 'job.explore', zoneId });
-    const plan = explorePlanFor(going, data)!;
-    const { result } = playTrip(data, plan, {
-      skill: DUEL_SKILLS.masher,
-      seed: 'x',
-      foods: [],
-      start: 0,
-    });
-    expect(result.outcome).toBe('lost');
-    expect(minutesLeftOf(run(going, { type: 'job/complete', result }), data)).toBe(0);
+    const result = { outcome: 'lost' as const, hp: 0, ate: 0, bombs: 0 };
+    const lost = run(s, enter(), { type: 'field/fight', foe: 0, result });
+    expect(lost.fields.out).toBeNull();
+    expect(minutesLeftOf(lost, data)).toBe(0);
   });
 });
 
@@ -388,8 +373,12 @@ describe('숲길로 옆 마을까지 (M8-08b)', () => {
       'region.soljae',
     ];
     const south = [home, 'field.mudflat', 'field.pools', 'field.gallery', 'region.meonmul'];
+    // 달그늘은 섬에서 나갔다 섬으로 돌아온다. 달 우물은 두 곳에서 닿지만 한 번만 적는다
+    const isle = ['region.meonmul', 'field.deerpass', '(field.well)', 'field.cliff'];
     for (const f of data.fields.fields)
-      expect(names(f.id), f.id).toEqual(north.some((n) => n.includes(f.id)) ? north : south);
+      expect(names(f.id), f.id).toEqual(
+        [north, south, isle].find((way) => way.some((n) => n.includes(f.id))),
+      );
   });
 
   it('모든 필드의 길은 되돌아올 수 있고, 마을의 문은 그 마을로 나오는 필드로만 난다', () => {

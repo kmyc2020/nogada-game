@@ -13,7 +13,6 @@
     "packFood": 4,
     "packBombs": 3,
     "bombItem": "supply.dynamite",
-    "restHeal": 0.4,
     "rareChance": 0.35,
     "rareBy": 3,
     "tireStep": 0.06,
@@ -181,38 +180,6 @@
               "qty": [1, 1]
             }
           ]
-        },
-        {
-          "id": "room.back_fire",
-          "kind": "rest"
-        }
-      ],
-      "stages": [
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.back_rooster": 2,
-            "room.back_raccoon": 2,
-            "room.back_bush": 3
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.back_raccoon": 2,
-            "room.back_hedgehog": 3,
-            "room.back_rock": 2,
-            "room.back_bush": 1
-          }
-        },
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.back_hedgehog": 2,
-            "room.back_rooster": 1,
-            "room.back_raccoon": 2
-          },
-          "always": "room.back_fire"
         }
       ],
       "boss": {
@@ -335,46 +302,6 @@
               "qty": [1, 1]
             }
           ]
-        },
-        {
-          "id": "room.fog_fire",
-          "kind": "rest"
-        }
-      ],
-      "stages": [
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.fog_fox": 2,
-            "room.fog_hedgehog": 2,
-            "room.fog_moss": 2
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.fog_bat": 3,
-            "room.fog_fox": 2,
-            "room.fog_rock": 2,
-            "room.fog_moss": 1
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.fog_bat": 2,
-            "room.fog_hedgehog": 2,
-            "room.fog_rock": 2,
-            "room.fog_fire": 1
-          }
-        },
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.fog_fox": 2,
-            "room.fog_bat": 2
-          },
-          "always": "room.fog_fire"
         }
       ],
       "boss": {
@@ -508,10 +435,6 @@
           ]
         },
         {
-          "id": "room.cave_fire",
-          "kind": "rest"
-        },
-        {
           "id": "room.flat_crab",
           "kind": "fight",
           "foe": "foe.crab",
@@ -594,42 +517,6 @@
               "qty": [1, 1]
             }
           ]
-        }
-      ],
-      "stages": [
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.cave_crab": 3,
-            "room.cave_bat": 2,
-            "room.cave_weed": 2
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.cave_octopus": 3,
-            "room.cave_crab": 2,
-            "room.cave_rock": 2,
-            "room.cave_weed": 1
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.cave_turtle": 3,
-            "room.cave_octopus": 2,
-            "room.cave_rock": 2,
-            "room.cave_fire": 1
-          }
-        },
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.cave_octopus": 2,
-            "room.cave_turtle": 2
-          },
-          "always": "room.cave_fire"
         }
       ],
       "boss": {
@@ -762,46 +649,6 @@
               "qty": [1, 1]
             }
           ]
-        },
-        {
-          "id": "room.isle_fire",
-          "kind": "rest"
-        }
-      ],
-      "stages": [
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.isle_hawk": 3,
-            "room.isle_crab": 2,
-            "room.isle_bush": 2
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.isle_snake": 3,
-            "room.isle_hawk": 2,
-            "room.isle_rock": 2,
-            "room.isle_bush": 1
-          }
-        },
-        {
-          "count": [2, 3],
-          "rooms": {
-            "room.isle_deer": 3,
-            "room.isle_snake": 2,
-            "room.isle_rock": 2,
-            "room.isle_fire": 1
-          }
-        },
-        {
-          "count": [2, 2],
-          "rooms": {
-            "room.isle_deer": 2,
-            "room.isle_hawk": 2
-          },
-          "always": "room.isle_fire"
         }
       ],
       "boss": {

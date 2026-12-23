@@ -150,7 +150,7 @@ export function freshPlaces(state: GameState, data: GameData): Place[] {
     const jobId =
       type === 'stall'
         ? data.jobs.haggle.id
-        : type === 'trail' || type === 'field'
+        : type === 'field'
           ? data.jobs.explore.id
           : `job.${type}`;
     const job = data.jobById[jobId];

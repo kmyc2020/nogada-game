@@ -1,7 +1,7 @@
 import { duelPet, petRecord } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
-import type { MeetInfo } from '../../minigames/explore';
+import type { MeetInfo } from '../../minigames/field';
 import { likeEmojis } from './kit';
 
 /** 만난 동물 하나를 장면에 그릴 모습. treat = 건넬 먹이(없으면 null) */

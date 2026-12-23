@@ -17,18 +17,9 @@ import {
   engraveCost,
   traitOf,
 } from '../src/core/gear';
-import { explorePlanFor } from '../src/core/jobs/explore';
 import { isBuyable, quoteBuy } from '../src/core/market';
 import { currentFavor, isFavorHeard } from '../src/core/neighbors';
-import {
-  feedLimit,
-  friends,
-  isFriend,
-  nextYard,
-  petFoods,
-  petLevel,
-  pickTreats,
-} from '../src/core/pets';
+import { feedLimit, friends, nextYard, petFoods, petLevel } from '../src/core/pets';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
@@ -37,7 +28,6 @@ import { canStore, storageFree } from '../src/core/storage';
 import type { CargoLot } from '../src/core/region';
 import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
-import { playTrip } from './exploreBot';
 import { doorTripMinutes, playOuting } from './fieldBot';
 
 export interface AdventureRecord {
@@ -358,7 +348,7 @@ export function createAdventurer(host: AdventureHost) {
   const packed = (food: string) =>
     Array.from({ length: Math.min(job.params.packFood, itemCount(get(), food)) }, () => food);
 
-  /** 필드가 된 산길(M8-08a): 못 이긴 우두머리가 있으면 문까지 가고, 아니면 둘러보며 줍고 싸운다 */
+  /** 못 이긴 우두머리가 있으면 문까지 가고, 아니면 둘러보며 줍고 싸운다 */
   const outing = (site: ExploreSite, food: string, bombs: number, wins: number): Gone | null => {
     const log = playOuting({
       data,
@@ -385,52 +375,8 @@ export function createAdventurer(host: AdventureHost) {
     );
   };
 
-  const walkTrail = (
-    site: ExploreSite,
-    food: string,
-    bombs: number,
-    bossNext: boolean,
-  ): Gone | null => {
-    if (
-      !act({ type: 'job/start', jobId: job.id, zoneId: site.id }).some(
-        (e) => e.type === 'job/started',
-      )
-    )
-      return null;
-    const plan = explorePlanFor(get(), data)!;
-    const foods = packed(food);
-    const strangers = data.pets.pets.filter((p) => !isFriend(get(), p)).map((p) => p.id);
-    const { result, ms } = playTrip(data, plan, {
-      skill,
-      seed: plan.seed,
-      foods,
-      bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
-      start: bossNext ? site.stages.length : 0,
-      treats: host.always ? pickTreats(get(), data, strangers, foods) : {},
-    });
-    const hour = get().clock.hour;
-    const done = act({ type: 'job/complete', result }).find((e) => e.type === 'job/completed');
-    if (done?.type !== 'job/completed') {
-      act({ type: 'job/cancel' });
-      return null;
-    }
-    return {
-      outcome: result.outcome,
-      fought: result.start + result.path.length > site.stages.length,
-      items: done.items,
-      hours: Math.max(job.round.hours, get().clock.hour - hour),
-      // 싸운 시간에 걷고 줍는 시간을 더한다
-      seconds: ms / 1000 + 12 * result.path.length + 20,
-    };
-  };
-
   const trip = (site: ExploreSite): boolean => {
     const record = trailRecord(get(), site.id);
-    // 방에서 줍는 재료가 모자라면 지름길을 두고 처음부터 걷는다(우두머리만 주는 것이면 바로)
-    const rooms = JSON.stringify(site.rooms);
-    const forRooms =
-      lost.has(site.id) && missing().some((id) => id !== site.rare && rooms.includes(`"${id}"`));
-    const bossNext = record.wins === 0 && record.best >= site.stages.length && !forRooms;
     const food = purse > 1500 ? 'supply.herbtea' : 'supply.riceball';
     const bombs = record.wins === 0 && purse > 3000 ? job.params.packBombs : 0;
     paying(() => {
@@ -448,9 +394,7 @@ export function createAdventurer(host: AdventureHost) {
     });
     if (storageFree(get(), data) <= 0) return false;
     const day = get().clock.day;
-    const gone = data.fieldsBySite[site.id]
-      ? outing(site, food, bombs, record.wins)
-      : walkTrail(site, food, bombs, bossNext);
+    const gone = outing(site, food, bombs, record.wins);
     if (!gone) return false;
     const { outcome, fought } = gone;
     lastTripDay = day;
@@ -493,7 +437,7 @@ export function createAdventurer(host: AdventureHost) {
       const site = left >= job.round.hours && target(get().player.regionId);
       if (!site) return false;
       // 처음 만나는 우두머리는 문까지 다녀올 시간이 남은 날에 간다
-      const fresh = trailRecord(get(), site.id).wins === 0 && data.fieldsBySite[site.id];
+      const fresh = trailRecord(get(), site.id).wins === 0;
       if (fresh && left * 60 < doorTripMinutes(data, site.id)) return false;
       return trip(site);
     },

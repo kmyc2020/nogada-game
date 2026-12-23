@@ -158,9 +158,8 @@ export function todos(state: GameState, data: GameData): Todo[] {
   );
   const armed = !!state.tools.equipped[toolSlot];
   add('weapon', 'smith', fresh && !armed ? 1 : 0);
-  // 필드가 된 산길은 마을 문으로 나간다(M8-08a)
   const gate = fresh && gatesOf(data, fresh.region).find((f) => f.site === fresh.id);
-  add('explore', gate ? 'field' : 'trail', fresh && armed ? 1 : 0, gate?.id);
+  add('explore', 'field', gate && armed ? 1 : 0, gate?.id);
   return out;
 }
 

@@ -5,7 +5,6 @@ import type { GameEvent } from './events';
 import { fameOf, fameTier, fameTierFor, fameTitle, gainFame } from './fame';
 import { harvestYield, seedBlock } from './farm';
 import { carryPay, makeCarryPlan } from './jobs/carry';
-import { makeExplorePlan } from './jobs/explore';
 import {
   biteFor,
   castAt,
@@ -353,16 +352,5 @@ describe('비법 행위 1단', () => {
     };
     expect(cook([])).toMatchObject({ reason: 'locked' });
     expect(cook(['fame.cook'])).toMatchObject({ type: 'cook/made', itemId: 'meal.spicy_stew' });
-  });
-
-  it('발자국 읽기: 이름난 사냥꾼에게만 자취가 보인다', () => {
-    const plan = (known: string[]) => {
-      const s = fresh('track', known);
-      const weapon = data.tools.find((t) => t.style)!;
-      s.tools.equipped[data.jobs.explore.toolSlot] = weapon.id;
-      return makeExplorePlan(s, data, 'trail.backhill', 1, 8)!;
-    };
-    expect(plan([]).tracks).toBeUndefined();
-    expect(plan(['fame.hunter']).tracks).toBe(true);
   });
 });

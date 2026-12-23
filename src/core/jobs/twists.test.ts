@@ -14,7 +14,7 @@ import {
   stackOf,
   topHeavy,
 } from './carry';
-import { makeExplorePlan } from './explore';
+import { daysOf } from '../field.testkit';
 import { biteFor, checkFishingResult, makeFishingPlan } from './fishing';
 import { checkMiningResult, isFlooded, makeMiningPlan, replayMining } from './mining';
 
@@ -162,24 +162,17 @@ describe('급한 이삿짐', () => {
 });
 
 describe('비 갠 뒤 버섯 길', () => {
-  const trail = (id: string | null, hour: number) => {
-    const s = on(id, `t${hour}`);
-    s.tools.owned.push('tool.weapon.sword1');
-    s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
-    return makeExplorePlan(s, data, 'trail.backhill', 9, hour)!;
-  };
-
-  it('뒷산 첫 갈림길에 버섯 길이 생기고, 길은 셋을 넘지 않는다', () => {
-    for (let hour = 6; hour < 18; hour++) {
-      const plan = trail('mushroom', hour);
-      const room = plan.stages[0]!.find((p) => p.id === 'room.mushroom');
-      expect(room?.kind).toBe('gather');
-      if (room?.kind === 'gather')
-        expect(room.nodes.every((n) => n.itemId === 'herb.rain_mushroom')).toBe(true);
-      expect(plan.stages.every((s) => s.length <= 3)).toBe(true);
-      const calm = trail(null, hour);
-      expect(calm.stages[0]!.some((p) => p.id === 'room.mushroom')).toBe(false);
-      expect(calm.stages.slice(1)).toEqual(plan.stages.slice(1));
+  it('뒷산 첫 숲에 버섯이 나고, 나머지는 그대로다', () => {
+    for (let n = 0; n < 12; n++) {
+      const wild = (id: string | null) =>
+        daysOf(on(id, `t${n}`), data, 'trail.backhill').map((d) => d.nodes);
+      const [near, far] = wild('mushroom');
+      const [calm, calmFar] = wild(null);
+      const grown = near!.filter((x) => x.art === 'mushroom');
+      expect(grown.length).toBeGreaterThan(0);
+      expect(grown.every((x) => x.itemId === 'herb.rain_mushroom')).toBe(true);
+      expect(near!.filter((x) => x.art !== 'mushroom')).toEqual(calm);
+      expect(far).toEqual(calmFar);
     }
   });
 });

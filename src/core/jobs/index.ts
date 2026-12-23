@@ -33,7 +33,6 @@ import {
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
-import { explorePlanFor, replayExplore, type ExploreResult } from './explore';
 import { statValue } from '../progression';
 import { rollMasterwork } from '../rarity';
 import { STAT } from '../statIds';
@@ -51,7 +50,6 @@ export type JobResult =
   | HaggleResult
   | FarmcareResult
   | WorkshopResult
-  | ExploreResult
   | DiveResult;
 
 /** 판 하나의 보상: 얻는 물건과 바로 받는 돈(짐 나르기 보수 등) */
@@ -77,7 +75,6 @@ export interface JobReward {
   /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
   trip?: TripOutcome & { lost: boolean };
   /** 탐험에서 먹이를 준 동물(M5-05) */
-  met?: string[];
   /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
   consumeFilter?: (lot: Lot) => boolean;
   /** 이 판에서 조건을 맞춘 전설(M8-07f) */
@@ -276,28 +273,13 @@ const workshop: JobRules = {
   startBlock: (state, data, siteId) => craftBlock(state, data, siteId),
 };
 
+/** 숲은 판이 아니라 걸어서 나간다(field/*). 나들이의 셈은 reducer가 하고, 여기서는 자리만 알려 준다 */
 const explore: JobRules = {
   sites: (data) => data.jobs.explore.sites,
-  rewards(state, data, result) {
-    const plan = explorePlanFor(state, data);
-    const replay = plan && replayExplore(data, plan, result);
-    if (!replay) return null;
-    return {
-      items: replay.items,
-      money: 0,
-      ...(replay.used.size > 0 && {
-        consume: replay.used,
-        consumeFilter: (lot: Lot) => usableLot(data, lot),
-      }),
-      trip: { ...replay.trip, lost: (result as ExploreResult).outcome === 'lost' },
-      ...(replay.met.length > 0 && { met: replay.met }),
-      ...(replay.fights > 0 && { stats: { 'explore.fights': replay.fights } }),
-    };
-  },
+  rewards: () => null,
   statPrefix: 'looted.',
   producesItems: true,
-  // 필드가 된 산길은 걸어서 나간다(M8-08a)
-  startBlock: (_, data, siteId) => (data.fieldsBySite[siteId] ? 'locked' : null),
+  startBlock: () => 'locked',
 };
 
 const dive: JobRules = {

@@ -393,10 +393,32 @@ describe('마이그레이션', () => {
     ]);
     expect(all.fields.doors).toEqual({ 'door.toad': 0, 'door.imugi': 0 });
     expect(all.explore['trail.grotto']!.wins).toBe(2);
-    // 아직 산길인 달그늘 숲에서 하던 판은 남는다
-    expect(all.jobs.active).toMatchObject({ zoneId: 'trail.moonshade' });
+    // 달그늘 숲에서 하던 판도 그 숲이 필드가 되며 접힌다(v25)
+    expect(all.jobs.active).toBeNull();
     const out = at({}, null, { at: 'field.bamboo', won: { first: true } }).fields.out;
     expect(out).toMatchObject({ at: 'field.bamboo', won: { site: 'trail.backhill', first: true } });
+  });
+
+  it('v24 저장의 달그늘 숲은 가 본 만큼 필드가 채워지고, 다른 판은 남는다(M8-08c)', () => {
+    const at = (best: number, wins: number, jobId: string) => {
+      const old = structuredClone(fixtureOf(24).raw).state as unknown as {
+        explore: Record<string, object>;
+        jobs: { active: unknown };
+      };
+      old.explore['trail.moonshade'] = { trips: 1, best, dry: 0, wins, tired: 0 };
+      old.jobs.active = { jobId, zoneId: 'x', day: 5, hour: 9 };
+      return migrateState(old, 24) as GameState;
+    };
+    const isle = (s: GameState) =>
+      ['field.deerpass', 'field.well', 'field.cliff'].filter((id) => s.fields.days[id]);
+    const some = at(1, 0, 'job.fishing');
+    expect(isle(some)).toEqual(['field.deerpass']);
+    expect(some.fields.doors).not.toHaveProperty('door.tiger');
+    expect(some.jobs.active).not.toBeNull();
+    const all = at(4, 1, 'job.explore');
+    expect(isle(all)).toHaveLength(3);
+    expect(all.fields.doors['door.tiger']).toBe(0);
+    expect(all.jobs.active).toBeNull();
   });
 
   it('v20 저장은 이미 오른 이름의 단만큼 실마리를 안다(M8-07f)', () => {

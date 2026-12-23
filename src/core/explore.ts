@@ -1,6 +1,6 @@
 /**
  * 탐험 진행 상태 (PLAN §4.9, M5-04): 탐험지마다 어디까지 가 봤는지, 희귀 재료 보장, 우두머리를 쫓아낸 효과.
- * 판 하나의 계획과 검증은 `jobs/explore.ts`.
+ * 나들이 자체는 `core/field.ts`.
  */
 import type { Effect, ExploreSite, GameData } from '../data';
 import { isSpoiled } from './market';
@@ -9,7 +9,7 @@ import type { GameState } from './state';
 export interface TrailRecord {
   /** 다녀온 횟수 */
   trips: number;
-  /** 지름길: 지나 본 갈림길 수(우두머리 앞까지면 갈림길 수와 같다) */
+  /** 가 본 필드 수(예전 산길에서는 갈림길 수) */
   best: number;
   /** 마지막 갈림길까지 갔는데 희귀 재료를 못 얻은 횟수(얻으면 0) */
   dry: number;
@@ -68,23 +68,8 @@ export const bossTired = (state: GameState, data: GameData, siteId: string): num
 
 export interface TripOutcome {
   siteId: string;
-  /** 지나온 갈림길 수(처음부터 센 것) */
+  /** 그 산길에서 가 본 필드 수 */
   reached: number;
-  /** 마지막 갈림길까지 갔는지 */
-  atLast: boolean;
   rare: boolean;
   won: boolean;
-  /** 우두머리와 싸워서 졌는지 */
-  bossLost: boolean;
-}
-
-export function applyTrip(draft: GameState, trip: TripOutcome): void {
-  const old = draft.explore[trip.siteId] ?? { ...NEW_TRAIL };
-  draft.explore[trip.siteId] = {
-    trips: old.trips + 1,
-    best: Math.max(old.best, trip.reached),
-    dry: trip.rare ? 0 : old.dry + (trip.atLast ? 1 : 0),
-    wins: old.wins + (trip.won ? 1 : 0),
-    tired: trip.won ? 0 : old.tired + (trip.bossLost ? 1 : 0),
-  };
 }

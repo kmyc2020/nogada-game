@@ -24,6 +24,7 @@ const OUTFITS: Record<string, { grade: string; tier: number; food: string }> = {
   'trail.backhill': { grade: 'grade.g2', tier: 1, food: 'supply.riceball' },
   'trail.foggy': { grade: 'grade.g4', tier: 3, food: 'supply.herbtea' },
   'trail.grotto': { grade: 'grade.g5', tier: 4, food: 'supply.herbtea' },
+  'trail.moonshade': { grade: 'grade.g5', tier: 5, food: 'supply.herbtea' },
 };
 const FOODS = 4;
 
@@ -47,6 +48,9 @@ function outForWalk(data: GameData, field: FieldDef): GameState {
   s.player.gradeId = grade;
   // 안쪽 필드는 가장 가까운 마을에서 들어온 것으로 한다
   s.player.regionId = data.trailById[field.site]!.region;
+  // 섬에 있다면 바위굴 우두머리는 이미 이겼다
+  if (s.player.regionId === 'region.meonmul')
+    s.explore['trail.grotto'] = { trips: 1, best: 3, dry: 0, wins: 1, tired: 0 };
   s.tools.owned.push(weapon);
   s.tools.equipped[data.jobs.explore.toolSlot] = weapon;
   if (armor) {

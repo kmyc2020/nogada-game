@@ -1691,12 +1691,10 @@ const exploreRoomSchema = z.discriminatedUnion('kind', [
       )
       .min(1),
   }),
-  /** 모닥불: 한 번 쉬어 체력을 채운다 */
-  z.strictObject({ id: contentId, kind: z.literal('rest') }),
 ]);
 /*
  * jobs/explore.json 메모
- * 규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/jobs/explore.ts`(산길 계획·성과 검증·전리품), 장면은 `minigames/explore`. 승률·시간·전리품 값은 `npm run sim:explore`.
+ * 규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/field.ts`(그날의 적과 줍는 것), 장면은 `minigames/field`. 승률·시간·전리품 값은 `npm run sim:explore`.
  */
 export const exploreSchema = z.strictObject({
   id: contentId,
@@ -1705,15 +1703,13 @@ export const exploreSchema = z.strictObject({
   unlock: conditionSchema,
   toolSlot: contentId,
   round: z.strictObject({ hours: z.number().int().positive() }),
-  /** 가방 음식 칸 `packFood`, 화약 `packBombs`, 모닥불 회복 `restHeal`, 희귀 재료 확률 `rareChance`와 늦어도 나오는 횟수 `rareBy` */
+  /** 가방 음식 칸 `packFood`, 화약 `packBombs`, 희귀 재료 확률 `rareChance`와 늦어도 나오는 횟수 `rareBy` */
   params: z.strictObject({
     /** 가방에 넣을 수 있는 먹을 것·화약 수 */
     packFood: z.number().int().positive(),
     packBombs: z.number().int().nonnegative(),
     bombItem: contentId,
-    /** 모닥불에서 차는 체력(최대 체력의 비율) */
-    restHeal: ratio,
-    /** 마지막 갈림길에 희귀 재료가 있을 확률과, 늦어도 몇 번째에는 반드시 있는지 */
+    /** 안쪽 필드에 희귀 재료가 있을 확률과, 늦어도 몇 번째에는 반드시 있는지 */
     rareChance: ratio,
     rareBy: z.number().int().positive(),
     /** 우두머리에게 질 때마다 다음 우두머리의 체력·피해가 주는 비율과 그 한도(이기면 처음으로) */
@@ -1741,19 +1737,8 @@ export const exploreSchema = z.strictObject({
         desc: z.string().min(1).max(120),
         /** 희귀 재료 */
         rare: contentId,
-        /** 방: `fight`(적, 체력·피해 배율, 전리품), `gather`(덤불·바위), `rest`(모닥불) */
+        /** 방: `fight`(적, 체력·피해 배율, 전리품), `gather`(덤불·바위) */
         rooms: z.array(exploreRoomSchema).min(1),
-        /** 갈림길: 길 수, 방 ID → 비중, 늘 있는 방 */
-        stages: z
-          .array(
-            z.strictObject({
-              count: range(z.number().int().min(1).max(3)),
-              rooms: z.record(contentId, positive),
-              always: contentId.optional(),
-            }),
-          )
-          .min(1)
-          .max(5),
         /** 맨 끝 우두머리. 이길 때마다 희귀 재료 하나와 loot */
         boss: z.strictObject({
           foe: contentId,
@@ -1781,7 +1766,7 @@ export const petSchema = z.strictObject({
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
   desc: z.string().min(1).max(100),
-  /** 만나는 갈림길(0부터)과, 친해지기까지 먹이를 줄 횟수 */
+  /** 만나는 자리 번호(fields.json meets.forks)와, 친해지기까지 먹이를 줄 횟수 */
   meet: z.strictObject({
     site: contentId,
     fork: z.number().int().nonnegative(),
@@ -2499,7 +2484,6 @@ export const placeWindowSchema = z.strictObject({
     'shop',
     'workers',
     'travel',
-    'trail',
     'field',
     'smith',
     'yard',
@@ -2585,6 +2569,10 @@ const propsSchema = z.array(
       'spike',
       'beam',
       'crystal',
+      // 달그늘(M8-08c): 은빛 억새·달맞이꽃·물에 비친 달
+      'silver',
+      'moonbell',
+      'moon',
     ]),
     x: z.number(),
     y: z.number(),

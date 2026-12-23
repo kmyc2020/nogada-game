@@ -153,3 +153,22 @@ test('날이 저물면 야영하고, 다음 날 귀환 주문서로 돌아온다
   expect(home.fields.out).toBeNull();
   expect(home.inventory.some((l) => l.itemId === 'supply.homeward')).toBe(false);
 });
+
+test('섬에서 달그늘 숲으로 나가 달 우물까지 걷는다(M8-08c)', async ({ page }) => {
+  await readyToExplore(page, { isle: true });
+  await goOut(page);
+  await calm(page);
+  // 고갯길을 따라 올라가 왼쪽 위 길목으로 나간다
+  for (const [x, y] of [
+    [500, 1080],
+    [490, 726],
+    [226, 700],
+    [226, 380],
+  ] as const)
+    await walkNear(page, { x, y }, 50);
+  await page.keyboard.down('ArrowUp');
+  await expect.poll(async () => (await gameState(page)).fields.out?.at).toBe('field.well');
+  await page.keyboard.up('ArrowUp');
+  await calm(page);
+  expect((await view(page)).phase).toBe('walk');
+});

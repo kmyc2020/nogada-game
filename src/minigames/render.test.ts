@@ -2,20 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { NO_HAPPENING } from '../core/happenings';
-import { NEW_NEIGHBOR } from '../core/neighbors';
 import { makeFirePlan, replayFire, type CookResult } from '../core/cooking';
 import { makeCarryPlan } from '../core/jobs/carry';
-import { makeExplorePlan } from '../core/jobs/explore';
 import { makeFishingPlan } from '../core/jobs/fishing';
 import { makeMiningPlan } from '../core/jobs/mining';
 import { makeWorkshopPlan } from '../core/jobs/workshop';
-import { duelPet } from '../core/pets';
 import { createInitialState } from '../core/state';
 import { createCarryScene } from './carry';
 import { createCookingScene } from './cooking';
 import { loadLayout } from './carry/layout';
 import type { InputEvent, InputFrame, Scene } from './engine/types';
-import { createExploreScene, type ExploreSetup } from './explore';
 import { CHUM_BUTTON, createFishingScene } from './fishing';
 import { createMiningScene, miningLayout } from './mining';
 import { createWorkshopScene, workshopLayout } from './workshop';
@@ -146,43 +142,5 @@ describe('장면 그리기', () => {
     const craft = makeWorkshopPlan(s, data, data.recipeById['recipe.dried_mackerel']!, 9, 8);
     const work = createWorkshopScene({ ...craft, extra: { drift: 1, band: [40, 60] } }, ctx());
     expect(run(work as Scene<unknown>, [mid(workshopLayout().buttons[0]!)])).toContain('extraAsk');
-  });
-
-  const trails = {
-    '발자국 읽기': () => makeExplorePlan(famed(null), data, 'trail.backhill', 9, 8)!,
-    '버섯 길': () => makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!,
-    '숨은 자리': () => {
-      // 살피가 숨겨 둔 자리만 첫 갈림길에 둔다
-      const s = today(null);
-      s.neighbors['neighbor.salpi'] = {
-        ...NEW_NEIGHBOR,
-        step: 3,
-        heard: 3,
-        day: 1,
-      };
-      const plan = makeExplorePlan(s, data, 'trail.backhill', 9, 8)!;
-      const cache = plan.stages.flat().find((p) => p.id === 'room.secret')!;
-      return { ...plan, stages: [[cache], ...plan.stages.slice(1)] };
-    },
-  };
-  it.each(Object.entries(trails))('탐험 (%s)', (_, make) => {
-    const plan = make();
-    const setup: ExploreSetup = {
-      plan,
-      combat: data.combat,
-      start: 0,
-      foods: [],
-      bombs: 0,
-      items: Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }])),
-      rare: '',
-      meets: Object.fromEntries(
-        data.pets.pets.map((pet) => [
-          pet.id,
-          { duel: duelPet(pet, 1), name: pet.name, bond: 0, need: 3, likes: [], treat: null },
-        ]),
-      ),
-    };
-    const taps = [60, 180, 300].map((x) => [x, 420] as const);
-    expect(run(createExploreScene(setup, ctx()) as Scene<unknown>, taps).length).toBeGreaterThan(0);
   });
 });

@@ -963,16 +963,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const foe = combat.enemies.find((e) => e.id === site.boss.foe);
     if (foe && !foe.tips) push(FILE_NAMES.combat, foe.id, '우두머리에게 버릇(tips)이 없습니다');
     const mine = fields.fields.filter((f) => f.site === site.id);
-    if (mine.length === 0) continue;
     if (mine.filter((f) => f.deep).length !== 1)
       push(FILE_NAMES.fields, 'fields', `안쪽(deep) 필드가 하나여야 합니다: ${site.id}`);
     if (mine.flatMap((f) => f.doors).length !== 1)
       push(FILE_NAMES.fields, 'fields', `우두머리 문이 하나여야 합니다: ${site.id}`);
-    site.stages.forEach((_, fork) => {
-      if (mine.filter((f) => f.meets.forks.includes(fork)).length !== 1)
-        push(FILE_NAMES.fields, 'fields', `${site.id} 갈림길 ${fork}의 동료를 만날 곳이 없습니다`);
-    });
+    const forks = mine.flatMap((f) => f.meets.forks);
+    if (new Set(forks).size !== forks.length)
+      push(FILE_NAMES.fields, 'fields', `동료를 만나는 번호가 겹칩니다: ${site.id}`);
   }
+
+  /** 그 산길의 그 번호로 동료나 버섯이 나오는 필드가 있는지 */
+  const meetsAt = (siteId: string, fork: number) =>
+    fields.fields.some((f) => f.site === siteId && f.meets.forks.includes(fork));
 
   // maps: 지역마다 지도 하나, 장소가 가리키는 자리, 모든 노가다·가게 자리에 갈 수 있는지
   const placeById: Record<string, Place> = {};
@@ -996,7 +998,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         dive: reefById,
         stall: stallById,
         shop: spotById,
-        trail: trailById,
       };
       if (type === 'travel' && site) {
         if (!regionById[map.region]?.travel.some((r) => r.to === site))
@@ -1351,8 +1352,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const at = `pets[${i}]`;
     const site = trailById[pet.meet.site];
     if (!site) push(FILE_NAMES.pets, `${at}.meet.site`, `없는 탐험지입니다: ${pet.meet.site}`);
-    else if (pet.meet.fork >= site.stages.length)
-      push(FILE_NAMES.pets, `${at}.meet.fork`, `갈림길은 ${site.stages.length}개입니다`);
+    else if (!meetsAt(pet.meet.site, pet.meet.fork))
+      push(FILE_NAMES.pets, `${at}.meet.fork`, '만날 수 있는 필드가 없습니다');
     if (
       pets.pets.some(
         (o, j) => j < i && o.meet.site === pet.meet.site && o.meet.fork === pet.meet.fork,
@@ -1416,8 +1417,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       checkItemRef(play.item, file, `${at}.play.item`);
       const site = trailById[play.site];
       if (!site) push(file, `${at}.play.site`, `없는 탐험지입니다: ${play.site}`);
-      else if (play.fork >= site.stages.length)
-        push(file, `${at}.play.fork`, `갈림길은 ${site.stages.length}개입니다`);
+      else if (!meetsAt(play.site, play.fork))
+        push(file, `${at}.play.fork`, '버섯이 날 필드가 없습니다');
     }
     if (play.kind === 'barter') {
       play.tiers.forEach((t, j) =>
@@ -1676,17 +1677,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[site.region]?.jobs.includes(explore.id))
       push(FILE_NAMES.explore, `${at}.region`, `지역 ${site.region}에서 탐험을 할 수 없습니다`);
     checkItemRef(site.rare, FILE_NAMES.explore, `${at}.rare`);
-    const rooms = indexById(site.rooms, FILE_NAMES.explore, (j) => `${at}.rooms[${j}].id`, issues);
+    indexById(site.rooms, FILE_NAMES.explore, (j) => `${at}.rooms[${j}].id`, issues);
     site.rooms.forEach((room, j) => {
       if (room.kind === 'fight') foeRef(room.foe, `${at}.rooms[${j}].foe`);
-      if (room.kind !== 'rest') lootRef(room.loot, `${at}.rooms[${j}].loot`);
-    });
-    site.stages.forEach((stage, j) => {
-      const refs = [...Object.keys(stage.rooms), ...(stage.always ? [stage.always] : [])];
-      for (const id of refs)
-        if (!rooms[id]) push(FILE_NAMES.explore, `${at}.stages[${j}]`, `없는 방입니다: ${id}`);
-      if (new Set(refs).size < stage.count[1])
-        push(FILE_NAMES.explore, `${at}.stages[${j}].count`, '길 수보다 방 종류가 적습니다');
+      lootRef(room.loot, `${at}.rooms[${j}].loot`);
     });
     foeRef(site.boss.foe, `${at}.boss.foe`);
     lootRef(site.boss.loot, `${at}.boss.loot`);

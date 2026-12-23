@@ -205,6 +205,9 @@ export function runOuting(
   const site = data.trailById[siteId]!;
   state.player.gradeId = siteId === 'trail.backhill' ? 'grade.g4' : 'grade.g6';
   state.player.regionId = site.region;
+  // 섬은 바위굴 우두머리를 이겨야 열린다
+  if (site.region === 'region.meonmul')
+    state.explore['trail.grotto'] = { trips: 1, best: 3, dry: 0, wins: 1, tired: 0 };
   for (const id of outfit.foods) state.inventory.push({ itemId: id, qty: 1, age: 0, quality: 0 });
   const log = playOuting({
     data,

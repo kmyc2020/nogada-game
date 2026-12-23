@@ -2306,8 +2306,8 @@
           "name": "달그늘 숲",
           "emoji": "🌙",
           "window": {
-            "type": "trail",
-            "site": "trail.moonshade"
+            "type": "field",
+            "site": "field.deerpass"
           },
           "at": [380, 204],
           "art": {

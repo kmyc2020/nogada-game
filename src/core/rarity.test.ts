@@ -4,7 +4,7 @@ import { getGameData, type GameData, type Rarity } from '../data';
 import { canGrow, freePlots } from './farm';
 import { isFriend } from './pets';
 import { makeDivePlan } from './jobs/dive';
-import { makeExplorePlan } from './jobs/explore';
+import { daysOf } from './field.testkit';
 import { biteFor, fishingPlanFor, makeFishingPlan } from './jobs/fishing';
 import { isFlooded, makeMiningPlan, replayMining } from './jobs/mining';
 import { questBoard } from './quests';
@@ -173,25 +173,28 @@ describe('판에 숨는 자리', () => {
     }
   });
 
-  it('산길: 줍는 곳 한 자리에 놓이고, 지름길로 시작해도 만날 수 있다', () => {
-    for (const site of data.jobs.explore.sites)
+  it('숲: 줍는 곳 한 자리에 놓이고, 없는 날에는 놓이지 않는다', () => {
+    const rare = new Set(
+      data.rarity.finds.flatMap((f) =>
+        f.sites.some((x) => x.startsWith('trail.')) ? [f.item] : [],
+      ),
+    );
+    for (const site of data.jobs.explore.sites) {
+      let found = 0;
       for (let day = 1; day < 30; day++) {
         const s = fresh('grade.g5');
-        s.tools.owned.push('tool.weapon.sword1');
-        s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
-        s.explore[site.id] = { trips: 3, best: 2, dry: 0, wins: 0, tired: 0 };
-        const plan = makeExplorePlan(s, ALWAYS_RARE, site.id, day, 9)!;
-        const at = plan.stages.flatMap((places, i) =>
-          places.some(
-            (p) => p.kind === 'gather' && p.nodes.some((n) => n.itemId === plan.find!.itemId),
-          )
-            ? [i]
-            : [],
-        );
-        expect(at).toHaveLength(1);
-        expect(at[0]).toBeGreaterThanOrEqual(2);
-        expect(makeExplorePlan(s, NEVER, site.id, day, 9)!.find).toBeUndefined();
+        s.clock.day = day;
+        for (const wild of daysOf(s, ALWAYS_RARE, site.id)) {
+          const here = wild.nodes.filter((n) => rare.has(n.itemId)).length;
+          expect(here).toBeLessThanOrEqual(1);
+          found += here;
+        }
+        for (const wild of daysOf(s, NEVER, site.id))
+          expect(wild.nodes.filter((n) => rare.has(n.itemId))).toHaveLength(0);
       }
+      // 필드 하나의 확률은 한 판의 절반(findShare)이다
+      expect(found).toBeGreaterThan(10);
+    }
   });
 
   it('밭: 심을 때 싹이 정해지고, 잘 돌본 칸만 귀한 작물이 함께 열린다', () => {

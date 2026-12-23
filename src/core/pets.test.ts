@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData, type PetDef } from '../data';
 import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
-import { explorePlanFor, type ExploreResult } from './jobs/explore';
+import { standIn } from './field.testkit';
 import {
   duelPet,
   expLeft,
@@ -51,34 +51,15 @@ const stock = (s: GameState, itemId: string, qty: number) => {
 /** 그 동물이 좋아하는 물건 하나 */
 const liked = (p: PetDef) => data.items.find((i) => foodValue(data, p, i.id) > 0)!.id;
 
-/** 동물이 나오는 갈림길까지 가서 먹이를 주고 돌아온다 */
+/** 그 동물이 나오는 필드에 서서 먹이를 건넨다 */
 function visitPet(s: GameState, p: PetDef, itemId = liked(p)) {
-  const r = act(s, { type: 'job/start', jobId: 'job.explore', zoneId: p.meet.site });
-  expect(reason(r)).toBeNull();
-  const plan = explorePlanFor(r.state, data)!;
-  const fork = p.meet.fork;
-  const path = plan.stages.slice(0, fork + 1).map((stage, i) => {
-    if (i < fork) return stage.findIndex((x) => x.kind !== 'meet');
-    return stage.findIndex((x) => x.kind === 'meet' && x.petId === p.id);
-  });
-  expect(path[fork]).toBeGreaterThanOrEqual(0);
-  const result: ExploreResult = {
-    start: 0,
-    path,
-    // 앞의 갈림길에서는 싸움이면 이기고, 나머지는 그냥 지나간다. 마지막에는 먹이를 준다
-    done: path.map((c, i) => (plan.stages[i]![c]!.kind === 'fight' || i === fork ? [0] : [])),
-    used: [],
-    gifts: [{ petId: p.id, itemId }],
-    outcome: 'home',
-  };
-  return act(r.state, { type: 'job/complete', result });
+  const field = data.fieldsBySite[p.meet.site]!.find((f) => f.meets.forks.includes(p.meet.fork))!;
+  return act(standIn(s, data, field), { type: 'field/meet', itemId });
 }
 
 describe('만남', () => {
-  // 뒷산과 안개골 친구들은 필드에서 만난다(field.test.ts)
-  const onTrail = data.pets.pets.filter((p) => !data.fieldsBySite[p.meet.site]);
-  it.each(onTrail.map((p) => [p.name, p] as const))(
-    '%s: 정해진 갈림길에 늘 나오고, 정한 횟수만큼 먹이를 주면 친해진다',
+  it.each(data.pets.pets.map((p) => [p.name, p] as const))(
+    '%s: 정해진 필드에 늘 나오고, 정한 횟수만큼 먹이를 주면 친해진다',
     (_, p) => {
       let s = fresh();
       s.player.regionId = data.trailById[p.meet.site]!.region;
@@ -86,13 +67,17 @@ describe('만남', () => {
       s.stats['money.earned'] = 10_000_000;
       for (const id of ['trail.backhill', 'trail.grotto'])
         s.explore[id] = { trips: 9, best: 5, dry: 0, wins: 3, tired: 0 };
+      // 한 필드에서 둘을 만날 수 있으면 먼저 온 친구가 있어야 다음이 나온다
+      for (const o of data.pets.pets)
+        if (o.meet.site === p.meet.site && o.meet.fork < p.meet.fork)
+          s.pets.friends[o.id] = { bond: o.meet.gifts, exp: 0 };
       stock(s, liked(p), 9);
       for (let n = 1; n <= p.meet.gifts; n++) {
         const before = itemCount(s, liked(p));
-        const r = visitPet({ ...s, clock: { ...s.clock, hour: 8 } }, p);
+        const r = visitPet({ ...s, clock: { ...s.clock, day: n } }, p);
         expect(reason(r)).toBeNull();
-        const done = r.events.find((e) => e.type === 'job/completed');
-        expect(done).toMatchObject({ met: [{ petId: p.id, friend: n === p.meet.gifts }] });
+        const done = r.events.find((e) => e.type === 'field/met');
+        expect(done).toMatchObject({ petId: p.id, friend: n === p.meet.gifts });
         s = r.state;
         expect(itemCount(s, liked(p))).toBe(before - 1);
         expect(s.pets.friends[p.id]!.bond).toBe(n);

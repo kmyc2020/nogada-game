@@ -27,7 +27,6 @@ import { MarketWindow } from '../windows/market';
 import { ShopWindow } from '../windows/shop';
 import { SmithWindow } from '../windows/smith';
 import { ToolsWindow } from '../windows/tools';
-import { TrailWindow } from '../windows/trail';
 import { TravelWindow } from '../windows/travel';
 import { WorkersWindow } from '../windows/workers';
 import { WorksWindow } from '../windows/works';
@@ -57,7 +56,6 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   mining: MiningWindow,
   dive: DiveWindow,
   smith: SmithWindow,
-  trail: TrailWindow,
   field: FieldWindow,
   yard: YardWindow,
   works: WorksWindow,

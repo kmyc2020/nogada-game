@@ -115,11 +115,13 @@ export function roadOf(
   const goal = ends.find((r) => r !== from) ?? [...back.keys()].at(-1)!;
   const main: string[] = [];
   for (let id: string | null = goal; id; id = back.get(id) ?? null) main.unshift(id);
+  // 두 길목이 다 닿는 샛길(달 우물)은 먼저 닿는 곳에 한 번만 적는다
+  const told = new Set(main);
   return main.flatMap((id) => [
     { id, side: false },
     ...(block.has(id)
       ? next(id).flatMap((to) =>
-          block.has(to) && !main.includes(to) ? [{ id: to, side: true }] : [],
+          block.has(to) && !told.has(to) && told.add(to) ? [{ id: to, side: true }] : [],
         )
       : []),
   ]);

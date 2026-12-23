@@ -86,4 +86,15 @@ describe('탐험 균형 (봇)', () => {
     },
     SIM_TIMEOUT,
   );
+
+  it(
+    '달그늘 숲: 보통 실력은 넷째 장비로 달 우물의 우두머리를 이기고, 초보는 다섯째 장비로도 어렵다',
+    () => {
+      const win = (skill: keyof typeof DUEL_SKILLS, tier: number, plus: number) =>
+        walk('trail.moonshade', (s) => outfit(s, tier, plus, 'supply.herbtea'), skill, true).win;
+      expect(win('normal', 4, 3)).toBeGreaterThanOrEqual(0.8);
+      expect(win('novice', 5, 0)).toBeLessThanOrEqual(0.3);
+    },
+    SIM_TIMEOUT,
+  );
 });

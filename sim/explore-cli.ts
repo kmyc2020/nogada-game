@@ -4,7 +4,7 @@
  */
 import { getGameData } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
-import { runExpedition, type Outfit } from './exploreBot';
+import type { Outfit } from './exploreBot';
 import { runOuting } from './fieldBot';
 
 const data = getGameData();
@@ -48,6 +48,11 @@ const PLANS: Record<string, [string, (style: string) => Outfit][]> = {
     ['5단 차4 화약3', kit(5, 0, food(4, 4), 3)],
     ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
   ],
+  'trail.moonshade': [
+    ['4단+3 차4', kit(4, 3, food(4, 4))],
+    ['5단 차4', kit(5, 0, food(4, 4))],
+    ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
+  ],
 };
 
 for (const [siteId, outfits] of Object.entries(PLANS)) {
@@ -65,24 +70,17 @@ for (const [siteId, outfits] of Object.entries(PLANS)) {
             ...make(style),
             ...(PET && { pet: PET, petLevel: Number(PET_LEVEL ?? 1) }),
           };
-          if (data.fieldsBySite[siteId]) {
-            // 필드가 된 산길: '닿음'은 우두머리 문까지, '준비'는 걸린 시간(분)
+          {
+            // '닿음'은 우두머리 문까지, '준비'는 걸린 시간(분)
             const r = runOuting(data, siteId, kit, skill, `x${i}`);
             if (r.outcome === 'won') won += 1;
             if (r.fought) reached += 1;
             value += r.value;
             cost += r.minutes;
             ms += r.ms;
-            continue;
           }
-          const r = runExpedition(data, siteId, kit, skill, `x${i}`);
-          if (r.result.outcome === 'won') won += 1;
-          if (r.result.path.length === r.plan.stages.length) reached += 1;
-          value += r.value;
-          cost += r.cost;
-          ms += r.ms;
         }
-        const spentLabel = data.fieldsBySite[siteId] ? '분' : '준비';
+        const spentLabel = '분';
         const pct = (n: number) => String(Math.round((n / RUNS) * 100)).padStart(3);
         const avg = (n: number) => String(Math.round(n / RUNS)).padStart(3);
         return `${skillName} 승${pct(won)} 닿음${pct(reached)} 값${avg(value)} ${spentLabel}${avg(cost)} ${avg(ms / 1000)}초`;

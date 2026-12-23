@@ -1,5 +1,6 @@
 /** 마을 문(M8-08a): 준비물을 챙겨 숲으로 걸어 나간다. 문 쪽으로 계속 걸으면 이 창 없이 바로 나선다 */
 import { useState } from 'preact/hooks';
+import { bossTired } from '../../core/explore';
 import { minutesLeftOf } from '../../core/time';
 import { isUnlocked } from '../../core/progression';
 import type { GameState } from '../../core/state';
@@ -40,10 +41,17 @@ function Prepare({ state, data, field }: { state: GameState; data: GameData; fie
   const now = fitPack(state, data, pack, site.id);
   const weapon = state.tools.equipped[data.jobs.explore.toolSlot];
   const noTime = minutesLeftOf(state, data) < data.fields.params.crossMin;
+  const boss = data.combat.enemies.find((e) => e.id === site.boss.foe)!;
+  const tired = bossTired(state, data, site.id);
   const block = !weapon ? tr.noWeapon : noTime ? text.work.noTime : null;
   return (
     <div class="stack" data-testid="field-gate">
       <FieldRoad fieldId={field.id} />
+      {tired > 0 && (
+        <p class="trail-tired" data-testid="trail-tired">
+          {tr.tired(boss.name, tired)}
+        </p>
+      )}
       <GearChips state={state} data={data} site={site} />
       <Friends state={state} data={data} site={site} />
       <PackPicker state={state} data={data} pack={now} onChange={setPack} />

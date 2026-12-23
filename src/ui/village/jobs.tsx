@@ -9,9 +9,8 @@ import { useContext, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoundItem, GameEvent } from '../../core/events';
 import { itemUses } from '../../core/links';
 import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
-import { foodHeal, foodStock } from '../../core/explore';
+import { foodStock } from '../../core/explore';
 import { divePlanFor, replayDive, type DivePlan, type DiveResult } from '../../core/jobs/dive';
-import { explorePlanFor, type ExplorePlan, type ExploreResult } from '../../core/jobs/explore';
 import {
   farmcarePlanFor,
   replayFarmcare,
@@ -44,20 +43,17 @@ import {
   type WorkshopPlan,
   type WorkshopResult,
 } from '../../core/jobs/workshop';
-import { pickTreats } from '../../core/pets';
 import type { CargoLot } from '../../core/region';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { LegendNews } from '../../core/legends';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { DiveSetup } from '../../minigames/dive';
-import type { ExploreSetup } from '../../minigames/explore';
 import type { HaggleSetup } from '../../minigames/haggle';
 import {
   appendPlayRecord,
   carryPerf,
   divePerf,
-  explorePerf,
   fieldPerf,
   farmcarePerf,
   fishingPerf,
@@ -84,7 +80,6 @@ import { formatMoney } from '../format';
 import { close } from '../router';
 import { text } from '../text.ko';
 import { FieldScreen } from '../field/FieldScreen';
-import { meetInfo } from './meet';
 import { GradeDots, gradeLook, lotGrade, lotName, Meter, type GradeLook } from './kit';
 
 const t = text.work;
@@ -106,7 +101,6 @@ type Playing =
   | { kind: 'haggle'; setup: HaggleSetup }
   | { kind: 'farmcare'; plan: FarmcarePlan }
   | { kind: 'workshop'; plan: WorkshopPlan }
-  | { kind: 'explore'; setup: ExploreSetup }
   | { kind: 'dive'; setup: DiveSetup };
 
 interface RoundSummary {
@@ -223,43 +217,8 @@ export function fitPack(
   };
 }
 
-/** 이번 길에서 만날 수 있는 동물과 건넬 먹이(창고에서 하나씩, 가방에 넣은 것은 뺀다) */
-function meetInfos(
-  state: GameState,
-  data: GameData,
-  plan: ExplorePlan,
-  packed: readonly string[],
-): ExploreSetup['meets'] {
-  const ids = plan.stages.flat().flatMap((p) => (p.kind === 'meet' ? [p.petId] : []));
-  const treats = pickTreats(state, data, ids, packed);
-  return Object.fromEntries(ids.map((id) => [id, meetInfo(state, data, id, treats[id] ?? null)]));
-}
-
 const itemLooks = (data: GameData) =>
   Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }]));
-
-function exploreSetup(
-  state: GameState,
-  data: GameData,
-  plan: ExplorePlan,
-  wanted: ExplorePack | null,
-): ExploreSetup {
-  const pack = fitPack(state, data, wanted, plan.siteId);
-  return {
-    plan,
-    combat: data.combat,
-    start: pack.start,
-    foods: pack.foods.map((itemId) => ({
-      itemId,
-      emoji: data.itemById[itemId]!.emoji,
-      heal: Math.round(foodHeal(data, itemId) * plan.foodMul),
-    })),
-    bombs: pack.bombs,
-    items: itemLooks(data),
-    rare: data.trailById[plan.siteId]!.rare,
-    meets: meetInfos(state, data, plan, pack.foods),
-  };
-}
 
 /** 동료가 한 일: 친해짐, 더 가져온 물건, 더 받은 보수 */
 function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/completed' }>): string[] {
@@ -431,10 +390,6 @@ export function JobsProvider(props: {
     } else if (jobId === data.jobs.dive.id) {
       const plan = divePlanFor(state, data);
       if (plan) next = { kind: 'dive', setup: { plan, items: itemLooks(data) } };
-    } else if (jobId === data.jobs.explore.id) {
-      const plan = explorePlanFor(state, data);
-      const wanted = readSettings(store).explorePack ?? null;
-      if (plan) next = { kind: 'explore', setup: exploreSetup(state, data, plan, wanted) };
     } else if (jobId === data.jobs.workshop.id) {
       const plan = workshopPlanFor(state, data);
       if (plan) next = { kind: 'workshop', plan };
@@ -474,10 +429,9 @@ export function JobsProvider(props: {
   };
 
   const begin = (jobId: string, siteId: string) => {
-    const { display, bait, pack, dark } = choice.current;
+    const { display, bait, dark } = choice.current;
     // 고른 진열·미끼는 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같다)
     if (jobId === haggle.id && display) writeSettings(store, { haggleDisplay: display });
-    if (jobId === data.jobs.explore.id && pack) writeSettings(store, { explorePack: pack });
     if (jobId === fishing.id && bait !== undefined) writeSettings(store, { fishingBait: bait });
     if (
       showRejection(
@@ -496,7 +450,6 @@ export function JobsProvider(props: {
       | HaggleResult
       | FarmcareResult
       | WorkshopResult
-      | ExploreResult
       | DiveResult,
     base: SummaryBase,
     record: { elapsedMs: number; perf: PlayPerf },
@@ -706,31 +659,6 @@ export function JobsProvider(props: {
       );
     };
 
-  const finishExplore =
-    (setup: ExploreSetup) =>
-    (r: ExploreResult, { elapsedMs }: { elapsedMs: number }) =>
-      complete(
-        r,
-        {
-          nothing: te.result.nothing,
-          details: [
-            { label: te.result.outcome, value: te.result[r.outcome], testid: 'round-trip' },
-            {
-              label: te.result.reached,
-              value: te.result.reachedValue(r.path.length),
-              testid: 'round-reached',
-            },
-          ],
-          ...(r.outcome === 'lost' && {
-            tip:
-              r.start + r.path.length === setup.plan.stages.length
-                ? te.result.bossTip
-                : te.result.lostTip,
-          }),
-        },
-        { elapsedMs, perf: explorePerf(setup.plan, r) },
-      );
-
   const finishDive =
     (plan: DivePlan) =>
     (r: DiveResult, { elapsedMs }: { elapsedMs: number }) => {
@@ -899,16 +827,6 @@ export function JobsProvider(props: {
             ...Object.fromEntries(data.market.quality.map((q, i) => [`q${i}`, q.name])),
           }}
           onFinish={finishWorkshop(playing.plan)}
-        />
-      )}
-      {playing?.kind === 'explore' && (
-        <ScenePlayer
-          scene={(s) => s.exploreMinigame}
-          plan={playing.setup}
-          title={data.trailById[playing.setup.plan.siteId]!.name}
-          help={coarsePointer() ? te.helpTouch : te.helpPointer}
-          labels={{ ...text.arena.labels, ...te.labels }}
-          onFinish={finishExplore(playing.setup)}
         />
       )}
       {playing?.kind === 'dive' && (

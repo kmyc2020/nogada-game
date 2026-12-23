@@ -324,10 +324,12 @@ export function paintAir(
       g.fill();
     }
   }
-  if (map.theme !== 'cave') return;
+  const night = map.theme === 'night';
+  if (map.theme !== 'cave' && !night) return;
   const x = o.me.x - cam.x;
   const y = o.me.y - cam.y;
-  const dim = LAMP.dark * (1 - o.ring * 0.75);
+  // 달밤은 굴속보다 훨씬 밝다. 멀리까지 푸르스름하게 보인다
+  const dim = (night ? 0.42 : LAMP.dark) * (1 - o.ring * 0.75);
   const dark = g.createRadialGradient(x, y, LAMP.near, x, y, LAMP.far);
   dark.addColorStop(0, 'rgba(10,16,28,0)');
   dark.addColorStop(0.55, `rgba(10,16,28,${(dim * 0.5).toFixed(3)})`);
@@ -350,6 +352,19 @@ export function paintAir(
   for (const p of map.props)
     if (p.kind === 'crystal')
       glow(p.x, p.y - 12, 58, '120,190,230', 0.34 + 0.08 * Math.sin(now / 700 + p.x));
+    else if (p.kind === 'moonbell')
+      glow(p.x, p.y - 14, 44, '240,235,150', 0.26 + 0.07 * Math.sin(now / 900 + p.x));
+    else if (p.kind === 'moon') glow(p.x, p.y, 190, '200,210,255', 0.42);
+    else if (night && p.kind === 'lamp') glow(p.x, p.y - 40, 90, '255,190,100', 0.42);
+  // 반딧불이
+  for (let i = 0; night && i < 14; i++) {
+    const fx = i * 197 + Math.sin(now / 2300 + i * 2) * 60;
+    const fy = i * 131 + Math.cos(now / 1900 + i) * 40;
+    const px = (((fx - cam.x) % (w + 40)) + w + 40) % (w + 40);
+    const py = (((fy - cam.y) % (h + 40)) + h + 40) % (h + 40);
+    const lit = Math.max(0, Math.sin(now / 620 + i * 1.7));
+    glow(px + cam.x, py + cam.y, 11, '225,245,140', 0.75 * lit);
+  }
   g.restore();
 }
 

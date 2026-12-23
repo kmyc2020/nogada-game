@@ -1,0 +1,50 @@
+/** 싸우러 나가는 나의 힘. 무기·장비·스탯·동료를 한데 모은다 */
+import type { GameData, TraitDef } from '../data';
+import type { DuelTalents } from './duel';
+import { traitOf } from './gear';
+import { companion, duelPet, petLevel, petWay, type DuelPet } from './pets';
+import { computeStats } from './progression';
+import type { GameState } from './state';
+import { STAT } from './statIds';
+
+/** 싸우러 나가는 나: 무기·장비·스탯·동료에서 나온 힘. 필드의 싸움이 쓴다 */
+export interface Fighter {
+  weaponId: string;
+  /** 무기에 새긴 버릇(M8-01) */
+  trait: TraitDef | null;
+  maxHp: number;
+  attackMul: number;
+  /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
+  foodMul: number;
+  talents: DuelTalents;
+  /** 데려가는 동료(M5-05) */
+  pet: DuelPet | null;
+}
+
+/** 무기가 없으면 null */
+export function fighterOf(state: GameState, data: GameData): Fighter | null {
+  const weapon = data.toolById[state.tools.equipped[data.jobs.explore.toolSlot] ?? ''];
+  if (!weapon?.style) return null;
+  const stats = computeStats(state, data);
+  const friend = companion(state, data);
+  return {
+    weaponId: weapon.style,
+    trait: traitOf(state, data, weapon.id),
+    maxHp: Math.round(stats[STAT.combatHp]!),
+    attackMul: stats[STAT.combatAttack]! / 10,
+    foodMul: stats[STAT.combatFoodMul]!,
+    talents: {
+      cooldown: 1 - stats[STAT.combatQuick]!,
+      stoneDelay: stats[STAT.combatStoneDelay]!,
+      heavyStop: stats[STAT.combatHeavyStop]!,
+      heavyEcho: stats[STAT.combatHeavyEcho]!,
+      steady: stats[STAT.combatSteady]! > 0,
+      endure: stats[STAT.combatEndure]!,
+      dashes: stats[STAT.combatDashes]!,
+      counter: stats[STAT.combatCounter]!,
+      dashCut: stats[STAT.combatDashCut]!,
+      open: stats[STAT.combatOpen]!,
+    },
+    pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
+  };
+}
