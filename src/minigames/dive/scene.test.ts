@@ -3,7 +3,7 @@ import { getGameData } from '../../data';
 import { makeDivePlan, replayDive, type DivePlan, type DiveResult } from '../../core/jobs/dive';
 import { createInitialState } from '../../core/state';
 import type { InputFrame, PadKey, PadPointer } from '../engine/types';
-import { createDiveScene } from './index';
+import { createDiveScene, GLIDE } from './index';
 
 const data = getGameData();
 const STEP = 1000 / 60;
@@ -25,9 +25,12 @@ const plan: DivePlan = {
   ),
 };
 
-function harness() {
+function harness(using: DivePlan = plan) {
   let finished: DiveResult | null = null;
-  const scene = createDiveScene({ plan, items: {} }, { finish: (r) => (finished = r), labels: {} });
+  const scene = createDiveScene(
+    { plan: using, items: {} },
+    { finish: (r) => (finished = r), labels: {} },
+  );
   let t = 0;
   const run = (ms: number, pad: { keys?: PadKey[]; pressKey?: PadKey; at?: PadPointer }) => {
     for (let k = 0; k * STEP < ms; k++) {
@@ -95,5 +98,18 @@ describe('물질 장면', () => {
     expect(row).toBeGreaterThanOrEqual(2);
     h.run(300, {});
     expect(h.view().row).toBe(row);
+  });
+
+  it('물길 타기를 켜고 내려가면 세 칸을 숨 하나로 가고, 물질마다 한 번이다', () => {
+    const taught = { ...plan, glide: 3 };
+    const h = harness(taught);
+    const at = { id: 2, startX: GLIDE.x, startY: GLIDE.y, x: GLIDE.x, y: GLIDE.y };
+    h.run(100, { at });
+    expect(h.view()).toMatchObject({ gliding: true, row: 0 });
+    h.run(300, { pressKey: 'down' });
+    // 두 번째 줄의 돌무더기는 그냥 지난다. 지나는 소라는 담긴다
+    expect(h.view()).toMatchObject({ row: 3, breath: taught.breath - 1, bag: 1, glide: null });
+    h.run(300, { pressKey: 'dash' });
+    expect(h.view().gliding).toBe(false);
   });
 });

@@ -90,7 +90,7 @@ export function luckSources(data: GameData, jobId: string): LuckSource[] {
 export function linkProblems(data: GameData): string[] {
   const { itemUses: minUses, luckSources: minLuck } = data.rarity.links;
   const out: string[] = [];
-  for (const { item } of data.rarity.finds) {
+  for (const { item } of [...data.rarity.finds, ...data.legends.legends]) {
     const uses = itemUses(data, item);
     if (uses.length < minUses)
       out.push(

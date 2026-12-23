@@ -345,6 +345,26 @@ describe('마이그레이션', () => {
     expect(up.today.nightBoat).toBe(false);
   });
 
+  it('v20 저장은 이미 오른 이름의 단만큼 실마리를 안다(M8-07f)', () => {
+    const v20 = structuredClone(fixtureOf(20).raw);
+    (v20.state as { fame: { points: object } }).fame.points = {
+      'fame.fisher': 30,
+      'fame.miner': 60,
+    };
+    const up = migrateState(v20.state, 20) as GameState;
+    expect(up.legends).toEqual({
+      clues: {
+        'legend.moon_bream': [0],
+        'legend.old_ferryman': [0],
+        'legend.dragon_pearl': [0],
+        'legend.night_sky': [0, 1],
+      },
+      misses: {},
+    });
+    expect(up.farm.graftMisses).toBe(0);
+    expect(up.today.graft).toBe(false);
+  });
+
   it('v13 저장은 오늘의 일 없이 이어지고, 자고 나면 생긴다', () => {
     const { raw, state } = fixtureOf(13);
     expect((raw.state as { happening?: unknown }).happening).toBeUndefined();
