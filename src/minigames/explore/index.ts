@@ -256,6 +256,7 @@ export function createExploreScene(
         foods,
         bombs,
         pet,
+        talents: plan.talents,
         x: me.x,
         y: me.y,
       },
@@ -406,7 +407,7 @@ export function createExploreScene(
     if (cmd.dash && now >= me.dashReadyAt) {
       const a = me.moving ? Math.atan2(my, mx) : me.dir;
       me.dash = { until: now + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
-      me.dashReadyAt = now + cfg.dash.cooldownMs;
+      me.dashReadyAt = now + cfg.dash.cooldownMs * plan.talents.cooldown;
     }
     if (me.dash && now >= me.dash.until) me.dash = null;
     if (me.swing) {

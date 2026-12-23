@@ -131,6 +131,10 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
               .join(', ');
             setToast(tv.happening.done(def.emoji, got, x.reputation));
           }
+        // 판 결과에는 따로 나오므로 그 밖의 일(의뢰·오늘의 일)로 올랐을 때만
+        const up = events.find((x) => x.type === 'self/leveled');
+        if (up?.type === 'self/leveled' && !events.some((x) => x.type === 'job/completed'))
+          setToast(`⭐ ${tv.mirror.up(up.level, game.getState().self.auto)}`);
         const e = events.find((x) => x.type === 'travel/arrived');
         if (e?.type === 'travel/arrived')
           setToast(

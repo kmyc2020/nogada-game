@@ -245,6 +245,17 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
   }),
   finds: z.record(z.string(), nonNeg),
+  self: z.strictObject({
+    xp: nonNeg,
+    points: z.strictObject({
+      might: nonNeg,
+      body: nonNeg,
+      nimble: nonNeg,
+      craft: nonNeg,
+      eye: nonNeg,
+    }),
+    auto: z.boolean(),
+  }),
   resources: z.record(z.string(), z.number().check(z.nonnegative())),
   today: z.strictObject({
     earned: nonNeg,

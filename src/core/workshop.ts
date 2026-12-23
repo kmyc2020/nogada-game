@@ -11,7 +11,7 @@ import type { RejectReason } from './events';
 import { isSpoiled } from './market';
 import { isUnlocked, statValue } from './progression';
 import type { GameState, Lot } from './state';
-import { RECORD } from './statIds';
+import { RECORD, STAT } from './statIds';
 
 export function isWorkshopUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.jobs.workshop.unlock);
@@ -21,7 +21,9 @@ export function isWorkshopUnlocked(state: GameState, data: GameData): boolean {
 export function facilityBatch(state: GameState, data: GameData, slotId: string): number {
   const facility = data.jobs.workshop.facilities.find((f) => f.slot === slotId);
   if (!facility) return 0;
-  return Math.max(0, Math.floor(statValue(state, data, facility.batchStat)));
+  const own = Math.max(0, Math.floor(statValue(state, data, facility.batchStat)));
+  // 큰 손(M8-07b): 설비가 있을 때만
+  return own > 0 ? own + Math.floor(statValue(state, data, STAT.workshopExtraBatch)) : 0;
 }
 
 /** 재료로 쓸 수 있는 묶음(상하지 않은 것) */

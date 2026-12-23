@@ -13,6 +13,7 @@ import {
   isGouge,
   slotLot,
   startHaggle,
+  customerFace,
   type HaggleLotKey,
   type HaggleMove,
   type HagglePlan,
@@ -27,6 +28,8 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 장면이 받는 것: 코어 판 계획 + 플레이어가 고른 진열 + 물건 이름·그림 */
+const FACES = { glad: '😄', fine: '🙂', pricey: '😟' } as const;
+
 export interface HaggleSetup {
   plan: HagglePlan;
   display: HaggleLotKey[];
@@ -289,6 +292,11 @@ export function createHaggleScene(
     g.font = '20px system-ui, sans-serif';
     g.fillStyle = '#2b2b2b';
     g.fillText(c.emoji, 94, top + 108);
+    // 사람 보는 눈(M8-07b): 지금 부르려는 값을 어떻게 여기는지 머리 위에 보인다
+    if (plan.insight && v.status === 'bargain') {
+      g.font = '24px system-ui, sans-serif';
+      g.fillText(FACES[customerFace(v, price)], 60, top + 14);
+    }
     g.font = 'bold 14px system-ui, sans-serif';
     g.fillStyle = '#2b2b2b';
     g.fillText(c.name, 60, top + 140);

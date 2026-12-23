@@ -1,0 +1,170 @@
+{
+  "note": "내 레벨과 스탯 (M8-07b, LOOP §4.1). next = 다음 레벨까지 base + perLevel × 지금 레벨. xp = 한 일마다 얻는 경험치(round는 못한 판~잘한 판, quest는 등급 순서마다 perGrade씩 오름). stats[].per = 한 점마다(mul이면 배율에, add면 값에 더함, cap은 더하는 양의 끝). talents = 그 점수에 닿으면 생기는 재주. 능력치 뜻은 stats.json",
+  "next": { "base": 40, "perLevel": 8 },
+  "xp": {
+    "round": [10, 15],
+    "quick": 4,
+    "quest": { "base": 15, "perGrade": 5, "max": 40 },
+    "happening": 15,
+    "fight": 6,
+    "boss": 70,
+    "first": 30
+  },
+  "stats": [
+    {
+      "id": "might",
+      "name": "힘",
+      "emoji": "💪",
+      "color": "#c0582b",
+      "lines": ["치는 힘 +2%", "짐 나르기 보수 +1%"],
+      "per": [
+        { "stat": "combat.attack", "mul": 0.02 },
+        { "stat": "carry.payMul", "mul": 0.01 }
+      ],
+      "talents": [
+        {
+          "at": 10,
+          "name": "묵직한 돌팔매",
+          "desc": "던진 돌에 맞으면 적의 준비 동작이 0.5초 늦어져요.",
+          "effects": [{ "stat": "combat.stoneDelay", "add": 500 }]
+        },
+        {
+          "at": 25,
+          "name": "흐름 끊기",
+          "desc": "어떤 무기든 모아치기가 적의 준비 동작을 끊어요.",
+          "effects": [{ "stat": "combat.heavyStop", "add": 800 }]
+        },
+        {
+          "at": 50,
+          "name": "메아리 치기",
+          "desc": "모아치기가 절반의 힘으로 한 번 더 들어가요.",
+          "effects": [{ "stat": "combat.heavyEcho", "add": 0.5 }]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "name": "몸",
+      "emoji": "❤️",
+      "color": "#c23b4f",
+      "lines": ["체력 +3%", "물질하는 숨 +1%"],
+      "per": [
+        { "stat": "combat.hp", "mul": 0.03 },
+        { "stat": "dive.breath", "mul": 0.01 }
+      ],
+      "talents": [
+        {
+          "at": 10,
+          "name": "든든한 배",
+          "desc": "탐험에서 먹은 것이 절반 더 낫게 해요.",
+          "effects": [{ "stat": "combat.foodMul", "add": 0.5 }]
+        },
+        {
+          "at": 25,
+          "name": "버티는 다리",
+          "desc": "맞아도 밀려나지 않고, 모으던 힘이 풀리지 않아요.",
+          "effects": [{ "stat": "combat.steady", "add": 1 }]
+        },
+        {
+          "at": 50,
+          "name": "오뚝이",
+          "desc": "쓰러질 때 체력 3할로 다시 일어나요. 싸움마다 한 번.",
+          "effects": [{ "stat": "combat.endure", "add": 0.3 }]
+        }
+      ]
+    },
+    {
+      "id": "nimble",
+      "name": "날램",
+      "emoji": "🌀",
+      "color": "#2b7fb0",
+      "lines": ["구르기와 재주가 1% 빨리 돌아옴", "걷는 빠르기 +0.5%"],
+      "per": [
+        { "stat": "combat.quick", "add": 0.01, "cap": 0.5 },
+        { "stat": "walk.speed", "mul": 0.005, "cap": 0.25 }
+      ],
+      "talents": [
+        {
+          "at": 10,
+          "name": "두 번 구르기",
+          "desc": "싸울 때 구르기를 이어서 두 번 할 수 있어요.",
+          "effects": [{ "stat": "combat.dashes", "add": 1 }]
+        },
+        {
+          "at": 25,
+          "name": "틈새 치기",
+          "desc": "구르기로 공격을 흘리면 다음 한 대가 두 배로 아파요.",
+          "effects": [{ "stat": "combat.counter", "add": 1 }]
+        },
+        {
+          "at": 50,
+          "name": "바람 가르기",
+          "desc": "구르면서 적을 스치면 베고 지나가요.",
+          "effects": [{ "stat": "combat.dashCut", "add": 1 }]
+        }
+      ]
+    },
+    {
+      "id": "craft",
+      "name": "손재주",
+      "emoji": "✋",
+      "color": "#8a6a1f",
+      "lines": ["노가다와 공방에서 얻는 양 +1%", "음식의 효과 +1%"],
+      "per": [
+        { "stat": "round.yield", "add": 0.01 },
+        { "stat": "meal.power", "add": 0.01 }
+      ],
+      "talents": [
+        {
+          "at": 10,
+          "name": "아끼는 손",
+          "desc": "미끼와 화약을 쓰고도 열에 셋은 남아요.",
+          "effects": [{ "stat": "supply.save", "add": 0.3 }]
+        },
+        {
+          "at": 25,
+          "name": "큰 손",
+          "desc": "공방 한 판에 한 묶음을 더 만들어요.",
+          "effects": [{ "stat": "workshop.extraBatch", "add": 1 }]
+        },
+        {
+          "at": 50,
+          "name": "장인의 손",
+          "desc": "하루 첫 공방 판은 품질이 한 등급 위로 나와요.",
+          "effects": [{ "stat": "workshop.firstUp", "add": 1 }]
+        }
+      ]
+    },
+    {
+      "id": "eye",
+      "name": "눈썰미",
+      "emoji": "👁️",
+      "color": "#6a4fb0",
+      "lines": ["귀한 것이 나올 확률이 1%씩 커짐", "흥정 손님이 쳐 주는 값 +0.5%"],
+      "per": [
+        { "stat": "luck.mul", "mul": 0.01 },
+        { "stat": "haggle.priceMul", "mul": 0.005 }
+      ],
+      "talents": [
+        {
+          "at": 10,
+          "name": "밝은 눈",
+          "desc": "광맥에서 안전한 칸이 둘 더 보여요.",
+          "effects": [{ "stat": "mining.lantern", "add": 2 }]
+        },
+        {
+          "at": 25,
+          "name": "사람 보는 눈",
+          "desc": "좌판 손님이 얼마나 낼 마음인지 얼굴에 보여요.",
+          "effects": [{ "stat": "haggle.insight", "add": 1 }]
+        },
+        {
+          "at": 50,
+          "name": "첫눈에 알아보기",
+          "desc": "일마다 하루 첫 판은 귀한 것이 나올 확률이 두 배예요.",
+          "effects": [{ "stat": "luck.firstMul", "add": 1 }]
+        }
+      ]
+    }
+  ]
+}

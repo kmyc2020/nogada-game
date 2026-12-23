@@ -2506,3 +2506,115 @@ a {
   align-items: center;
   gap: 8px;
 }
+
+/* 내 레벨과 거울 (M8-07b) */
+.hud__points {
+  color: #a34a00;
+  font-weight: 800;
+}
+
+.growth,
+.mirror__level {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.growth p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.mirror {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.mirror__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 290;
+}
+
+.mirror__stat {
+  position: absolute;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 48px;
+  padding: 2px 8px;
+  border: 3px solid;
+  border-radius: 14px;
+  background: #fff9e9;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.mirror__stat.is-on {
+  background: #ffe9a8;
+  box-shadow: 0 0 0 3px rgb(217 164 65 / 0.6);
+}
+
+.mirror__left {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: rgb(255 249 233 / 0.9);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.mirror__left.has-points {
+  background: #ffd43b;
+  font-weight: 800;
+}
+
+.mirror__detail {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.mirror__detail p {
+  margin: 0;
+}
+
+.mirror__talents {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mirror__talents li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 8px;
+  color: var(--color-muted);
+}
+
+.mirror__talents li.is-learned {
+  color: inherit;
+}
+
+.mirror__at {
+  font-weight: 800;
+  text-align: center;
+}

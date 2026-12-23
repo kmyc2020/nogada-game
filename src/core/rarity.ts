@@ -44,6 +44,13 @@ export function luckOf(state: GameState, data: GameData, jobId: string, extra = 
   return Math.max(0, statValue(state, data, stat) + statValue(state, data, STAT.luckAll) + extra);
 }
 
+/** 확률에 곱하는 것(M8-07b): 눈썰미, 하루 첫 판 */
+function luckMul(state: GameState, data: GameData, jobId: string): number {
+  const first =
+    (state.today.jobs[jobId] ?? 0) === 0 ? statValue(state, data, STAT.luckFirstMul) : 0;
+  return statValue(state, data, STAT.luckMul) * (1 + first);
+}
+
 export const isEpicOpen = (state: GameState, data: GameData) =>
   isUnlocked(state, data, data.rarity.epic.unlock);
 
@@ -62,14 +69,15 @@ export function findChance(
   if (!data.rarity.luck[jobId]) return 0;
   const luck = luckOf(state, data, jobId, extra);
   const { rare, epic } = data.rarity;
+  const mul = luckMul(state, data, jobId);
   if (grade === 'rare') {
     // 첫 레어는 늦어도 정해진 판 안에 나온다
     if (!state.stats['finds.rare'] && huntRounds(state, data) + 1 >= rare.firstBy) return 1;
-    return Math.min(rare.max, rare.base + rare.perLuck * luck);
+    return Math.min(1, Math.min(rare.max, rare.base + rare.perLuck * luck) * mul);
   }
   if (!isEpicOpen(state, data)) return 0;
   const missed = (state.finds[jobId] ?? 0) * epic.perMiss;
-  return Math.min(1, Math.min(epic.max, epic.base + epic.perLuck * luck) + missed);
+  return Math.min(1, (Math.min(epic.max, epic.base + epic.perLuck * luck) + missed) * mul);
 }
 
 const poolOf = (

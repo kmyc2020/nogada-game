@@ -486,7 +486,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     }
     const n = Math.hypot(dx, dy);
     if (n > 0) {
-      const dist = cfg.speed * cfg.pushMul * Math.max(0.35, Math.min(1, n)) * dt;
+      const dist = cfg.speed * view.walkMul * cfg.pushMul * Math.max(0.35, Math.min(1, n)) * dt;
       const next = slide(map, me, (dx / n) * dist, (dy / n) * dist);
       me.moving = Math.hypot(next.x - me.x, next.y - me.y) > dist * 0.1;
       me.x = next.x;
@@ -498,7 +498,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving = false;
       return;
     }
-    let left = cfg.speed * (running ? cfg.runMul : 1) * dt;
+    let left = cfg.speed * view.walkMul * (running ? cfg.runMul : 1) * dt;
     me.moving = true;
     while (left > 0 && path.length > 0) {
       const p = path[0]!;

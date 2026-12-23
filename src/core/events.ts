@@ -3,7 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
-import type { Rarity } from '../data';
+import type { Rarity, SelfStat } from '../data';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
 import type { FirstRoundBonus } from './variety';
@@ -75,7 +75,9 @@ export type RejectReason =
   | 'unknown-trait'
   | 'already-ate'
   | 'pet-young'
-  | 'plain-meal';
+  | 'plain-meal'
+  | 'unknown-stat'
+  | 'no-points';
 
 /** 손에 넣은 귀한 것 하나 */
 export interface FoundItem {
@@ -87,6 +89,12 @@ export interface FoundItem {
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
+  /** 경험치와 레벨 (M8-07b). points = 이번에 얻은 점수 */
+  | { type: 'self/gained'; xp: number }
+  | { type: 'self/leveled'; level: number; points: number }
+  | { type: 'self/spent'; stat: SelfStat; qty: number; points: number }
+  | { type: 'self/reset' }
+  | { type: 'self/auto'; on: boolean }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
@@ -210,6 +218,10 @@ export type GameEvent =
       help?: PetHelp[];
       /** 하루 첫 판 덤(M8-02a). items·money에 들어 있다 */
       first?: FirstRoundBonus;
+      /** 손재주로 더 얻은 것(M8-07b). items에 들어 있다 */
+      hand?: FirstRoundBonus;
+      /** 쓰지 않고 남은 미끼·화약(M8-07b) */
+      kept?: { itemId: string; qty: number }[];
       /** 탐험에서 먹이를 준 동료(M5-05). friend면 이번에 친해짐 */
       met?: { petId: string; friend: boolean }[];
       /** 손에 넣은 귀한 것(M8-07a). items에 들어 있다 */
@@ -234,5 +246,5 @@ export type GameEvent =
 
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */
 export function isLoggable(event: GameEvent): boolean {
-  return event.type !== 'action/rejected';
+  return event.type !== 'action/rejected' && event.type !== 'self/gained';
 }

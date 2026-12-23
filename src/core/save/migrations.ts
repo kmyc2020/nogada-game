@@ -7,6 +7,31 @@ import { SAVE_VERSION } from '../state';
 
 export type Migration = (state: Record<string, unknown>) => Record<string, unknown>;
 
+/** v17까지의 기록으로 셈한 경험치(그때의 규칙: 판 13, 빠른 작업 4, 의뢰 25, 싸움 6, 우두머리 70, 처음 30) */
+function pastXp(s: Record<string, unknown>): number {
+  const stats = s.stats as Record<string, number>;
+  const sum = (prefix: string) =>
+    Object.entries(stats).reduce((n, [k, v]) => n + (k.startsWith(prefix) ? v : 0), 0);
+  const items = new Set(
+    Object.keys(stats).flatMap(
+      (k) => /^(?:caught|mined|harvested|crafted|looted|gathered|found)\.(.+)$/.exec(k)?.[1] ?? [],
+    ),
+  );
+  const wins = Object.values(s.explore as Record<string, { wins: number }>).reduce(
+    (n, t) => n + t.wins,
+    0,
+  );
+  const dishes = Object.keys((s.kitchen as { known: object }).known).length;
+  const total =
+    sum('rounds.') * 13 +
+    sum('quick.') * 4 +
+    (stats['quests.completed'] ?? 0) * 25 +
+    (stats['explore.fights'] ?? 0) * 6 +
+    wins * 64 +
+    (items.size + dishes) * 30;
+  return Math.max(0, Math.round(total));
+}
+
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // 1 → 2 (M2-07 정기예금): bank에 정기예금 계좌 목록과 다음 계좌 번호
   1: (s) => ({
@@ -151,6 +176,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       farm: { ...farm, plantings: farm.plantings.map((p) => ({ ...p, find: null })) },
     };
   },
+  /** v17 → v18 (M8-07b): 내 레벨과 스탯. 지금까지 한 일을 세어 그만큼 경험치를 준다 */
+  17: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 18 },
+    self: {
+      xp: pastXp(s),
+      points: { might: 0, body: 0, nimble: 0, craft: 0, eye: 0 },
+      auto: false,
+    },
+  }),
 };
 
 export class MigrationError extends Error {

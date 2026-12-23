@@ -12,7 +12,8 @@ import { mushroomTrail } from '../happenings';
 import { lostItemAt } from '../neighbors';
 import { companion, duelPet, foodValue, petLevel, petWay, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
-import { statValue } from '../progression';
+import type { DuelTalents } from '../duel';
+import { computeStats, statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -63,6 +64,9 @@ export interface ExplorePlan {
   trait: TraitDef | null;
   maxHp: number;
   attackMul: number;
+  /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
+  foodMul: number;
+  talents: DuelTalents;
   packFood: number;
   packBombs: number;
   bombItem: string;
@@ -264,6 +268,7 @@ export function makeExplorePlan(
     }
   }
   const friend = companion(state, data);
+  const stats = computeStats(state, data);
   const { boss } = site;
   const fresh = 1 - bossTired(state, data, siteId);
   stages.push([
@@ -288,6 +293,18 @@ export function makeExplorePlan(
     trait: traitOf(state, data, weapon.id),
     maxHp,
     attackMul: statValue(state, data, STAT.combatAttack) / 10,
+    foodMul: stats[STAT.combatFoodMul]!,
+    talents: {
+      cooldown: 1 - stats[STAT.combatQuick]!,
+      stoneDelay: stats[STAT.combatStoneDelay]!,
+      heavyStop: stats[STAT.combatHeavyStop]!,
+      heavyEcho: stats[STAT.combatHeavyEcho]!,
+      steady: stats[STAT.combatSteady]! > 0,
+      endure: stats[STAT.combatEndure]!,
+      dashes: stats[STAT.combatDashes]!,
+      counter: stats[STAT.combatCounter]!,
+      dashCut: stats[STAT.combatDashCut]!,
+    },
     packFood: config.params.packFood,
     packBombs: config.params.packBombs,
     bombItem: config.params.bombItem,

@@ -5,6 +5,7 @@
 import type { GameData } from '../data';
 import { deriveRng } from './rng';
 import { mealStat } from './cooking';
+import { statValue } from './progression';
 import { STAT } from './statIds';
 import type { GameState } from './state';
 
@@ -29,11 +30,37 @@ export function firstRoundBonus(
 ): FirstRoundBonus | null {
   const rate = firstRoundRate(state, data, jobId);
   if (rate <= 0) return null;
-  const rng = deriveRng(state.meta.seed, 'first-round', state.clock.day, 0, jobId);
+  return bonusAt(state, data, rate, items, money, 'first-round', 0, jobId);
+}
+
+/** 손재주 덤(M8-07b): 직접 한 판에서 얻은 물건이 더 붙는다 */
+export function handBonus(
+  state: GameState,
+  data: GameData,
+  jobId: string,
+  items: readonly { itemId: string; qty: number }[],
+): FirstRoundBonus | null {
+  const rate = statValue(state, data, STAT.roundYield);
+  if (rate <= 0) return null;
+  return bonusAt(state, data, rate, items, 0, 'hand', state.clock.hour, jobId);
+}
+
+function bonusAt(
+  state: GameState,
+  data: GameData,
+  rate: number,
+  items: readonly { itemId: string; qty: number }[],
+  money: number,
+  stream: string,
+  hour: number,
+  jobId: string,
+): FirstRoundBonus | null {
+  const rng = deriveRng(state.meta.seed, stream, state.clock.day, hour, jobId);
   const { excludeTags } = data.mastery.firstRound;
   const more = items.flatMap(({ itemId, qty }) => {
     const item = data.itemById[itemId];
-    if (!item || item.keep || item.tags.some((t) => excludeTags.includes(t))) return [];
+    if (!item || item.keep || item.rarity || item.tags.some((t) => excludeTags.includes(t)))
+      return [];
     const n = qty * rate;
     const extra = Math.floor(n) + (rng.chance(n % 1) ? 1 : 0);
     return extra > 0 ? [{ itemId, qty: extra }] : [];

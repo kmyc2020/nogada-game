@@ -6,8 +6,10 @@
  * - 음식은 하루에 하나 먹고, 그날 내내 능력치가 오른다(`mealEffects`).
  */
 import type { DishDef, Effect, GameData, GroupDef } from '../data';
+import { selfStat } from './growth';
 import { isSpoiled, qualityMultiplier } from './market';
 import { deriveRng } from './rng';
+import { STAT } from './statIds';
 import type { GameState, Lot } from './state';
 
 export interface KitchenState {
@@ -169,7 +171,14 @@ export function todaysMeal(state: GameState) {
 export function mealEffects(state: GameState, data: GameData): Effect[] {
   const meal = todaysMeal(state);
   const dish = meal && dishOf(data, meal.itemId);
-  return dish ? dishEffects(dish, meal.tier) : [];
+  if (!dish) return [];
+  // 손재주만큼 음식의 효과가 세진다(M8-07b). 정수로 더하는 것은 다 찼을 때 하나씩 오른다
+  const power = 1 + selfStat(state, data, STAT.mealPower);
+  return dishEffects(dish, meal.tier).map((e): Effect => {
+    if ('mul' in e) return { ...e, mul: 1 + (e.mul - 1) * power };
+    const add = e.add * power;
+    return { ...e, add: Number.isInteger(e.add) ? Math.trunc(add + 1e-9) : add };
+  });
 }
 
 /** 음식으로만 바뀌는 능력치(다른 능력치를 다 셈하지 않는다) */

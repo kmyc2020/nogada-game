@@ -2,6 +2,7 @@
  * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
  * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
  */
+import { levelProgress } from '../../core/growth';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
 import type { FoundItem, GameEvent } from '../../core/events';
@@ -77,7 +78,7 @@ import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { ScenePlayer } from '../chunks';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
-import { GradeDots, gradeLook, likeEmojis, lotGrade, lotName, type GradeLook } from './kit';
+import { GradeDots, gradeLook, likeEmojis, lotGrade, lotName, Meter, type GradeLook } from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -115,6 +116,8 @@ interface RoundSummary {
   finds?: FoundItem[];
   /** 도움말 한 줄 */
   tip?: string;
+  /** 이번 판으로 얻은 경험치와 그 뒤의 레벨(M8-07b) */
+  growth?: { xp: number; level: number; got: number; need: number; up: boolean } | undefined;
   /** 이번 판으로 오른 숙련 단계 */
   leveled?: string;
 }
@@ -249,7 +252,7 @@ function exploreSetup(
     foods: pack.foods.map((itemId) => ({
       itemId,
       emoji: data.itemById[itemId]!.emoji,
-      heal: foodHeal(data, itemId),
+      heal: Math.round(foodHeal(data, itemId) * plan.foodMul),
     })),
     bombs: pack.bombs,
     items: itemLooks(data),
@@ -313,6 +316,16 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
     return !!rejected;
   };
 
+  const growthOf = (events: GameEvent[]): RoundSummary['growth'] => {
+    const gained = events.find((e) => e.type === 'self/gained');
+    if (gained?.type !== 'self/gained') return undefined;
+    return {
+      xp: gained.xp,
+      ...levelProgress(game.getState(), data),
+      up: events.some((e) => e.type === 'self/leveled'),
+    };
+  };
+
   /** 숙련 단계가 올랐으면 알릴 말 */
   const leveledText = (events: GameEvent[]): string | undefined => {
     const leveled = events.find((e) => e.type === 'mastery/leveled');
@@ -350,6 +363,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         };
       }),
       ...(done.finds && { finds: done.finds }),
+      growth: growthOf(events),
       cheers: petLines(data, done),
     });
   };
@@ -478,6 +492,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       jobId: done.jobId,
       siteId: done.zoneId,
       ...(leveled && { leveled }),
+      growth: growthOf(events),
       items: (done.sold ?? done.items).map(({ itemId, qty }) => {
         const item = data.itemById[itemId];
         return {
@@ -861,7 +876,7 @@ function FindCard({ find }: { find: FoundItem }) {
 /** 판 결과: 얻은 것을 그림으로 늘어놓는다 */
 function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(): void }) {
   const { summary } = props;
-  const { data } = useGameContext();
+  const { data, game } = useGameContext();
   const enough = useGame(
     (s, d) => hoursLeft(s, d) >= (d.jobById[summary.jobId]?.hours ?? Infinity),
   );
@@ -914,6 +929,23 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
         <p class="notice notice--celebrate" data-testid="round-leveled">
           🌟 {summary.leveled}
         </p>
+      )}
+      {summary.growth && (
+        <div class={`growth${summary.growth.up ? ' is-up' : ''}`} data-testid="round-growth">
+          <strong>{text.village.mirror.chip(summary.growth.level)}</strong>
+          <Meter
+            value={summary.growth.got}
+            max={summary.growth.need}
+            label={text.village.mirror.xp}
+            tone="good"
+          />
+          <span>{text.village.mirror.gained(summary.growth.xp)}</span>
+          {summary.growth.up && (
+            <p data-testid="round-level-up">
+              ⭐ {text.village.mirror.up(summary.growth.level, game.getState().self.auto)}
+            </p>
+          )}
+        </div>
       )}
       <ul class="chips">
         {summary.details

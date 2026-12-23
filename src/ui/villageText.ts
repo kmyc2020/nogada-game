@@ -78,6 +78,7 @@ export const villageText = {
     'loan-due': () => '대출 기한이 다 됐어요',
     sell: (n: number) => `장터에서 물건 팔기 (${n}개)`,
     'first-job': () => '나루터에서 낚시하기',
+    points: (n: number) => `집 거울에서 스탯 찍기 (${n}점)`,
     weapon: () => '대장간에서 무기 장만하기',
     explore: () => '산길로 탐험 떠나기',
     'second-job': () => '뒷산에서 광석 캐 보기',
@@ -115,6 +116,28 @@ export const villageText = {
     storage: '창고',
     empty: '창고가 텅 비었어요.',
     fresh: (n: number) => `신선도 ${n}%`,
+  },
+  /** 집 거울: 내 레벨과 스탯(M8-07b) */
+  mirror: {
+    tabs: { room: '잠자리', mirror: '거울' },
+    level: (n: number) => `레벨 ${n}`,
+    xp: '경험치',
+    toNext: (n: number) => `다음까지 ${n}`,
+    left: (n: number) => (n > 0 ? `✨ ${n}점 남음` : '남은 점수 없음'),
+    each: (lines: string) => `한 점마다 ${lines}`,
+    spend: (name: string, n: number) => `${name} ＋${n}`,
+    learned: (name: string) => `⭐ 재주를 익혔어요: ${name}`,
+    autoOn: '✅ 알아서 찍기',
+    autoOff: '⬜ 알아서 찍기',
+    reset: '다시 찍기',
+    resetDone: '모두 되돌렸어요. 마음대로 다시 찍어 보세요.',
+    help: '무슨 일을 하든 경험치가 쌓이고, 레벨이 오를 때마다 1점을 얻어요. 언제든 공짜로 다시 찍을 수 있어요. 10점, 25점, 50점이 되면 재주를 하나씩 익혀요.',
+    /** 화면 위 레벨 칸 */
+    chip: (n: number) => `Lv.${n}`,
+    chipLabel: (n: number, left: number) => `레벨 ${n}${left > 0 ? `, 찍을 점수 ${left}점` : ''}`,
+    up: (n: number, auto: boolean) =>
+      auto ? `레벨 ${n}이 됐어요!` : `레벨 ${n}이 됐어요! 집 거울 앞에서 스탯을 찍어 보세요.`,
+    gained: (xp: number) => `경험치 +${xp}`,
   },
   /** 부뚜막(M8-02b) */
   kitchen: {

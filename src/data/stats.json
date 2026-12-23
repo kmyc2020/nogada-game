@@ -300,5 +300,121 @@
     "name": "공방에서 귀한 것 운",
     "default": 0,
     "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "combat.quick",
+    "name": "빠른 몸놀림",
+    "default": 0,
+    "note": "구르기·돌·동료 재주가 돌아오는 시간을 이만큼(비율) 줄인다(M8-07b)"
+  },
+  {
+    "id": "combat.stoneDelay",
+    "name": "돌에 맞은 적의 머뭇거림",
+    "default": 0,
+    "unit": "ms",
+    "note": "준비하던 공격이 늦어지는 시간"
+  },
+  {
+    "id": "combat.heavyStop",
+    "name": "모아치기로 멈추기",
+    "default": 0,
+    "unit": "ms",
+    "note": "모아치기가 준비 동작을 끊고 멈춰 세우는 시간(무기의 것에 더한다)"
+  },
+  {
+    "id": "combat.heavyEcho",
+    "name": "모아치기 메아리",
+    "default": 0,
+    "note": "모아치기 뒤 한 번 더 들어가는 피해의 비율"
+  },
+  {
+    "id": "combat.foodMul",
+    "name": "먹은 것의 힘",
+    "default": 1,
+    "note": "탐험에서 먹을 때 낫는 양의 배율"
+  },
+  {
+    "id": "combat.steady",
+    "name": "버티기",
+    "default": 0,
+    "note": "1이면 맞아도 밀려나지 않고 모으던 힘이 풀리지 않는다"
+  },
+  {
+    "id": "combat.endure",
+    "name": "다시 일어나기",
+    "default": 0,
+    "note": "싸움마다 한 번, 쓰러질 때 되찾는 체력의 비율"
+  },
+  {
+    "id": "combat.dashes",
+    "name": "이어 구르기",
+    "default": 0,
+    "note": "이어서 더 구를 수 있는 횟수"
+  },
+  {
+    "id": "combat.counter",
+    "name": "틈새 치기",
+    "default": 0,
+    "note": "구르기로 흘린 뒤 다음 한 대에 더해지는 배율"
+  },
+  {
+    "id": "combat.dashCut",
+    "name": "구르며 베기",
+    "default": 0,
+    "note": "구르며 스칠 때의 피해(가벼운 공격의 몇 배)"
+  },
+  {
+    "id": "walk.speed",
+    "name": "걷는 빠르기",
+    "default": 1,
+    "note": "마을에서 걷는 빠르기 배율"
+  },
+  {
+    "id": "round.yield",
+    "name": "얻는 양",
+    "default": 0,
+    "note": "직접 한 판에서 얻는 물건이 더 붙는 비율"
+  },
+  {
+    "id": "meal.power",
+    "name": "음식의 힘",
+    "default": 0,
+    "note": "먹은 음식의 효과가 세지는 비율"
+  },
+  {
+    "id": "supply.save",
+    "name": "아끼는 손",
+    "default": 0,
+    "note": "판에서 쓴 미끼·화약 하나하나가 남을 확률"
+  },
+  {
+    "id": "workshop.extraBatch",
+    "name": "더 만드는 묶음",
+    "default": 0,
+    "note": "설비가 있으면 공방 한 판에 더 만드는 묶음 수"
+  },
+  {
+    "id": "workshop.firstUp",
+    "name": "첫 판 솜씨",
+    "default": 0,
+    "note": "하루 첫 공방 판의 품질이 오르는 단계"
+  },
+  {
+    "id": "luck.mul",
+    "name": "귀한 것 배율",
+    "default": 1,
+    "note": "귀한 것이 나올 확률에 곱한다"
+  },
+  {
+    "id": "luck.firstMul",
+    "name": "첫 판의 운",
+    "default": 0,
+    "note": "일마다 하루 첫 판의 귀한 것 확률에 더해지는 배율"
+  },
+  {
+    "id": "haggle.insight",
+    "name": "사람 보는 눈",
+    "default": 0,
+    "note": "1이면 좌판 손님이 얼마나 낼 마음인지 보인다"
   }
 ]

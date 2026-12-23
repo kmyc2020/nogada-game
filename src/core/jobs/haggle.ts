@@ -75,6 +75,8 @@ export interface HagglePlan {
   bands: readonly [number, number];
   /** 바가지 기준(M2-09): 장터 값의 ratio배 이상에 팔면 손님마다 평판이 reputation만큼 */
   gouge: { ratio: number; reputation: number };
+  /** 손님이 얼마나 낼 마음인지 얼굴에 보인다(M8-07b 사람 보는 눈) */
+  insight: boolean;
 }
 
 export type HaggleMove = { kind: 'offer'; price: number } | { kind: 'accept' } | { kind: 'pass' };
@@ -241,7 +243,17 @@ export function makeHagglePlan(
     startPrice: p.startPrice,
     bands: p.bands,
     gouge: p.gouge,
+    insight: statValue(state, data, STAT.haggleInsight) > 0,
   };
+}
+
+/** 부르려는 값을 본 손님의 얼굴(사람 보는 눈): 반김 / 살 만함 / 비싸함 */
+export function customerFace(
+  visit: Pick<HaggleVisit, 'wtp'>,
+  price: number,
+): 'glad' | 'fine' | 'pricey' {
+  if (price <= visit.wtp * 0.85) return 'glad';
+  return price <= visit.wtp * 1.05 ? 'fine' : 'pricey';
 }
 
 /** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상 */

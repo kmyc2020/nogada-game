@@ -43,10 +43,37 @@ export interface DuelKit {
   bombs: number;
   /** 함께 온 동료(M5-05) */
   pet?: DuelPet | null;
+  talents?: DuelTalents;
   /** 싸움을 시작하는 자리 */
   x?: number;
   y?: number;
 }
+
+/** 내 스탯에서 나온 싸움 재주 (M8-07b). 뜻은 stats.json combat.* */
+export interface DuelTalents {
+  /** 구르기·돌·동료 재주가 돌아오는 시간에 곱한다 */
+  cooldown: number;
+  stoneDelay: number;
+  heavyStop: number;
+  heavyEcho: number;
+  steady: boolean;
+  endure: number;
+  dashes: number;
+  counter: number;
+  dashCut: number;
+}
+
+export const NO_TALENTS: DuelTalents = {
+  cooldown: 1,
+  stoneDelay: 0,
+  heavyStop: 0,
+  heavyEcho: 0,
+  steady: false,
+  endure: 0,
+  dashes: 0,
+  counter: 0,
+  dashCut: 0,
+};
 
 /** 한 간격의 조작. 방향은 길이 1 이하 */
 export interface DuelInput {
@@ -87,6 +114,10 @@ export type DuelEvent =
   | { type: 'eat'; amount: number }
   | { type: 'foeHeal'; amount: number }
   | { type: 'dash' }
+  /** 스탯 재주(M8-07b): 다시 일어남 / 공격을 흘림(다음 한 대가 셈) / 돌에 머뭇거림 */
+  | { type: 'rise' }
+  | { type: 'flow'; x: number; y: number }
+  | { type: 'falter'; x: number; y: number }
   | { type: 'throw' }
   | { type: 'blast'; x: number; y: number; r: number }
   | { type: 'rage' }
@@ -123,8 +154,19 @@ export interface DuelState {
     swing: { heavy: boolean; at: number; dir: number; done: boolean } | null;
     /** 힘을 모으기 시작한 시각(공격을 누르고 있는 동안) */
     chargeAt: number | null;
-    dash: { until: number; dx: number; dy: number } | null;
+    dash: { until: number; dx: number; dy: number; cut?: boolean } | null;
+    /** 다음에 구를 수 있는 시각 */
     dashReadyAt: number;
+    /** 구르기 하나하나가 돌아오는 시각(보통 하나, '두 번 구르기'면 둘) */
+    dashSlots: number[];
+    /** 구르는 덕에 안 맞는 시각까지 */
+    rollSafeUntil: number;
+    /** 이 시각까지 다음 한 대가 세다(틈새 치기) */
+    counterUntil: number;
+    /** 모아치기의 메아리가 들어갈 때와 방향 */
+    echo: { at: number; dir: number } | null;
+    /** 이 싸움에서 다시 일어난 적이 있다 */
+    risen: boolean;
     /** 조금 일찍 누른 공격을 기억하는 시각 */
     bufferedAt: number;
     throwReadyAt: number;
@@ -242,6 +284,8 @@ export const trickOn = (p: DuelPlan, s: DuelState, kind: DuelPet['kind']) =>
 const prey = (p: DuelPlan, s: DuelState): { x: number; y: number } =>
   s.pet && trickOn(p, s, 'bark') ? s.pet : s.me;
 
+const talentsOf = (p: DuelPlan): DuelTalents => p.kit?.talents ?? NO_TALENTS;
+
 /** 다음에 먹을 것(없으면 null) */
 export function nextFood(p: DuelPlan, s: DuelState): { emoji: string; heal: number } | null {
   if (s.me.food <= 0) return null;
@@ -338,6 +382,11 @@ export function startDuel(p: DuelPlan): DuelState {
       chargeAt: null,
       dash: null,
       dashReadyAt: 0,
+      dashSlots: Array.from({ length: 1 + talentsOf(p).dashes }, () => 0),
+      rollSafeUntil: 0,
+      counterUntil: 0,
+      echo: null,
+      risen: false,
       bufferedAt: -1e9,
       throwReadyAt: 0,
       throwBufferedAt: -1e9,
@@ -407,9 +456,19 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
 
 // ── 플레이어 ────────────────────────────────────────────────
 
+/** 공격을 흘린 뒤 다음 한 대가 센 시간 */
+const COUNTER_MS = 2500;
+
 function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY: number): void {
   const me = s.me;
-  if (s.t < me.safeUntil || s.outcome !== 'playing') return;
+  const talents = talentsOf(p);
+  if (s.t < me.safeUntil || s.outcome !== 'playing') {
+    if (talents.counter > 0 && s.t < me.rollSafeUntil && s.t > me.counterUntil) {
+      me.counterUntil = s.t + COUNTER_MS;
+      s.events.push({ type: 'flow', x: me.x, y: me.y });
+    }
+    return;
+  }
   const pet = p.kit?.pet;
   if (s.pet && pet && trickOn(p, s, 'dig')) {
     // 구멍으로 쏙 피한다. 한 번 쓰면 끝
@@ -423,19 +482,31 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   me.hp = Math.max(0, me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
-  me.chargeAt = null;
-  me.swing = null;
-  const a = Math.atan2(me.y - fromY, me.x - fromX);
-  me.kx = Math.cos(a) * 260;
-  me.ky = Math.sin(a) * 260;
+  if (!talents.steady) {
+    me.chargeAt = null;
+    me.swing = null;
+    const a = Math.atan2(me.y - fromY, me.x - fromX);
+    me.kx = Math.cos(a) * 260;
+    me.ky = Math.sin(a) * 260;
+  }
   s.events.push({ type: 'hurt', x: me.x, y: me.y, amount: hurt });
-  if (me.hp <= 0) s.outcome = 'lost';
+  if (me.hp > 0) return;
+  if (talents.endure > 0 && !me.risen) {
+    me.risen = true;
+    me.hp = Math.max(1, Math.round(me.maxHp * talents.endure));
+    me.safeUntil = s.t + p.config.player.safeMs * 1.5;
+    s.events.push({ type: 'rise' });
+  } else s.outcome = 'lost';
 }
+
+/** 모아치기 뒤 메아리가 들어가기까지 */
+const ECHO_MS = 200;
 
 function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   const { me, foe } = s;
   const cfg = p.config.player;
   const weapon = duelWeapon(p);
+  const talents = talentsOf(p);
   const length = Math.hypot(input.moveX, input.moveY);
   const scale = length > 1 ? 1 / length : 1;
   const mx = input.moveX * scale;
@@ -453,14 +524,34 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
   if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
     const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - foe.y, me.x - foe.x);
-    me.dash = { until: s.t + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
-    me.dashReadyAt = s.t + cfg.dash.cooldownMs;
-    me.safeUntil = Math.max(me.safeUntil, s.t + cfg.dash.safeMs);
+    me.dash = { until: s.t + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a), cut: false };
+    // 돌아온 것 하나를 쓰고, 다음 것이 언제 되는지 본다
+    const slot = me.dashSlots.findIndex((at) => at <= s.t);
+    me.dashSlots[Math.max(0, slot)] = s.t + cfg.dash.cooldownMs * talents.cooldown;
+    me.dashReadyAt = Math.min(...me.dashSlots);
+    me.rollSafeUntil = s.t + cfg.dash.safeMs;
+    me.safeUntil = Math.max(me.safeUntil, me.rollSafeUntil);
     me.swing = null;
     me.chargeAt = null;
     s.events.push({ type: 'dash' });
   }
   if (me.dash && s.t >= me.dash.until) me.dash = null;
+  if (me.dash && !me.dash.cut && talents.dashCut > 0) {
+    const d = Math.hypot(foe.x - me.x, foe.y - me.y);
+    const flying = foe.phase === 'act' && foeMove(p, s).kind === 'leap';
+    if (!flying && d <= cfg.radius + duelEnemy(p).radius + 6) {
+      me.dash.cut = true;
+      wound(p, s, weapon.light.damage * talents.dashCut, false);
+      if (s.outcome !== 'playing') return;
+    }
+  }
+  if (me.echo && s.t >= me.echo.at) {
+    const { dir } = me.echo;
+    me.echo = null;
+    const { damage, ...rest } = weapon.heavy;
+    landStrike(p, s, { ...rest, damage: damage * talents.heavyEcho, push: 0 }, true, dir);
+    if (s.outcome !== 'playing') return;
+  }
 
   // 공격: 누르면 바로 한 번 치고, 계속 누르고 있으면 힘을 모은다. 다 모으고 떼면 모아치기
   if (input.attackPressed) me.bufferedAt = s.t;
@@ -468,6 +559,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     const strike = me.swing.heavy ? weapon.heavy : weapon.light;
     if (!me.swing.done && s.t >= me.swing.at + strike.hitAt) {
       me.swing.done = true;
+      if (me.swing.heavy && talents.heavyEcho > 0)
+        me.echo = { at: s.t + ECHO_MS, dir: me.swing.dir };
       landStrike(p, s, strike, me.swing.heavy, me.swing.dir);
       if (s.outcome !== 'playing') return;
     }
@@ -490,7 +583,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (input.throw) me.throwBufferedAt = s.t;
   if (s.t - me.throwBufferedAt <= 220 && s.t >= me.throwReadyAt && !me.swing && !me.dash) {
     me.throwBufferedAt = -1e9;
-    me.throwReadyAt = s.t + cfg.throw.cooldownMs;
+    me.throwReadyAt = s.t + cfg.throw.cooldownMs * talents.cooldown;
     const a = Math.atan2(foe.y - me.y, foe.x - me.x);
     s.rocks.push({
       x: me.x,
@@ -574,6 +667,16 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
   );
 }
 
+/** 바로 들어가는 피해(구르며 베기). 웅크린 적에게는 덜 들어간다 */
+function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void {
+  const f = s.foe;
+  const amount = dealt(p, s, damage, foeIsCurled(p, s));
+  const open = foeIsOpen(p, s);
+  f.hp = Math.max(0, f.hp - amount);
+  s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open });
+  if (f.hp <= 0) s.outcome = 'won';
+}
+
 function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
   const f = s.foe;
   s.rocks = s.rocks.filter((rock) => {
@@ -601,9 +704,13 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
       open: foeIsOpen(p, s),
     });
     f.hp = Math.max(0, f.hp - amount);
+    const { stoneDelay } = talentsOf(p);
     if (f.hp <= 0) s.outcome = 'won';
     else if (curled) s.events.push({ type: 'blocked', x: rock.x, y: rock.y });
-    else if (f.phase === 'recover' && move.kind === 'rest' && move.heal && !f.spoiled) {
+    else if (stoneDelay > 0 && f.phase === 'windup') {
+      f.until += stoneDelay;
+      s.events.push({ type: 'falter', x: f.x, y: f.y });
+    } else if (f.phase === 'recover' && move.kind === 'rest' && move.heal && !f.spoiled) {
       f.spoiled = true;
       s.events.push({ type: 'interrupt', x: f.x, y: f.y });
     }
@@ -650,7 +757,10 @@ function landStrike(
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
   const open = foeIsOpen(p, s);
   const curled = foeIsCurled(p, s) && !strike.pierce;
-  const amount = dealt(p, s, strike.damage, curled);
+  // 공격을 흘린 뒤의 한 대(틈새 치기)
+  const flow = s.t < me.counterUntil ? 1 + talentsOf(p).counter : 1;
+  me.counterUntil = 0;
+  const amount = dealt(p, s, strike.damage * flow, curled);
   foe.hp = Math.max(0, foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
   const hy = foe.y - Math.sin(dir) * enemy.radius * 0.5;
@@ -677,10 +787,11 @@ function landStrike(
       ARENA.bottom - enemy.radius,
     );
   }
-  if (strike.interrupt && foe.phase === 'windup') {
+  const stop = (strike.interrupt ?? 0) + (heavy ? talentsOf(p).heavyStop : 0);
+  if (stop > 0 && foe.phase === 'windup') {
     s.events.push({ type: 'interrupt', x: foe.x, y: foe.y });
     foe.queue = [foe.queue[0]!];
-    setPhase(s, 'stunned', strike.interrupt);
+    setPhase(s, 'stunned', stop);
   }
 }
 
@@ -693,7 +804,7 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
   const { pet, me, foe } = s;
   if (!def || !pet) return;
   if (use && s.t >= pet.readyAt) {
-    pet.readyAt = s.t + def.cooldownMs;
+    pet.readyAt = s.t + def.cooldownMs * talentsOf(p).cooldown;
     pet.from = s.t;
     s.events.push({ type: 'trick' });
     if (def.kind === 'ram') pet.rushing = true;

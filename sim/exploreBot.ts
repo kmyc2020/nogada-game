@@ -107,6 +107,7 @@ export function playTrip(
   let bombs = opts.bombs ?? 0;
   let ms = 0;
   const used = new Map<string, number>();
+  const healOf = (id: string) => Math.round(foodHeal(data, id) * plan.foodMul);
   const use = (id: string, n = 1) => n > 0 && used.set(id, (used.get(id) ?? 0) + n);
   const result: ExploreResult = {
     start,
@@ -152,7 +153,7 @@ export function playTrip(
     }
     // 큰 싸움 앞에서는 먹고 들어간다
     while (place.kind === 'boss' && hp < plan.maxHp * 0.6 && foods.length > 0) {
-      hp = Math.min(plan.maxHp, hp + foodHeal(data, foods[0]!));
+      hp = Math.min(plan.maxHp, hp + healOf(foods[0]!));
       use(foods.shift()!);
     }
     const s = playDuel(
@@ -167,10 +168,11 @@ export function playTrip(
           hp,
           maxHp: plan.maxHp,
           attackMul: plan.attackMul,
-          foods: foods.map((id) => ({ emoji: '', heal: foodHeal(data, id) })),
+          foods: foods.map((id) => ({ emoji: '', heal: healOf(id) })),
           // 화약은 우두머리에게 아껴 둔다
           bombs: place.kind === 'boss' ? bombs : 0,
           pet: plan.pet,
+          talents: plan.talents,
         },
       },
       skill,

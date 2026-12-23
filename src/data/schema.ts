@@ -1952,6 +1952,58 @@ export const raritySchema = z.strictObject({
 export type RarityConfig = z.infer<typeof raritySchema>;
 export type FindDef = RarityConfig['finds'][number];
 
+// ── level.json: 내 레벨과 스탯 (M8-07b, LOOP §4.1) ──────────
+export const levelSchema = z.strictObject({
+  note,
+  /** 다음 레벨까지 = base + perLevel × 지금 레벨 */
+  next: z.strictObject({ base: count, perLevel: count }),
+  xp: z.strictObject({
+    /** 못한 판 ~ 잘한 판 */
+    round: z.tuple([count, count]),
+    quick: count,
+    quest: z.strictObject({ base: count, perGrade: count, max: count }),
+    happening: count,
+    fight: count,
+    boss: count,
+    /** 처음 해 본 것(새 물건·음식·동료) */
+    first: count,
+  }),
+  stats: z
+    .array(
+      z.strictObject({
+        id: z.enum(['might', 'body', 'nimble', 'craft', 'eye']),
+        name,
+        emoji,
+        color,
+        /** 한 점마다 좋아지는 것(화면 문구) */
+        lines: z.array(z.string().min(1)).min(1),
+        per: z
+          .array(
+            z.union([
+              z.strictObject({ stat: statId, mul: positive, cap: positive.optional() }),
+              z.strictObject({ stat: statId, add: positive, cap: positive.optional() }),
+            ]),
+          )
+          .min(1),
+        talents: z
+          .array(
+            z.strictObject({
+              at: count,
+              name,
+              desc: z.string().min(1),
+              effects: z.array(effectSchema).min(1),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .length(5),
+});
+export type LevelConfig = z.infer<typeof levelSchema>;
+export type SelfStatDef = LevelConfig['stats'][number];
+export type SelfStat = SelfStatDef['id'];
+export type TalentDef = SelfStatDef['talents'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
@@ -2128,6 +2180,7 @@ export interface RawGameData {
   neighbors: unknown;
   cooking: unknown;
   rarity: unknown;
+  level: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -2165,5 +2218,6 @@ export const FILE_SCHEMAS = {
   neighbors: neighborsSchema,
   cooking: cookingSchema,
   rarity: raritySchema,
+  level: levelSchema,
   maps: mapsSchema,
 } as const;

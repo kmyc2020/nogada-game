@@ -2,12 +2,17 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { SelfStat } from '../data';
 import type { CookResult, Ingredient } from './cooking';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
+  /** 스탯 찍기·모두 되돌리기·알아서 찍기 (M8-07b) */
+  | { type: 'self/spend'; stat: SelfStat; qty: number }
+  | { type: 'self/reset' }
+  | { type: 'self/auto'; on: boolean }
   /** 도구를 산다. equip이면 사자마자 장착한다(판 도중에는 거부) */
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
   /** 장비를 한 단계 강화한다(대장장이가 있는 지역에서, 늘 성공) — M5-03 */

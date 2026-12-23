@@ -32,7 +32,9 @@ import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
 import { explorePlanFor, replayExplore, type ExploreResult } from './explore';
+import { statValue } from '../progression';
 import { rollMasterwork } from '../rarity';
+import { STAT } from '../statIds';
 import { craftBlock, usableLot } from '../workshop';
 import type { TripOutcome } from '../explore';
 import type { Lot } from '../state';
@@ -217,7 +219,13 @@ const workshop: JobRules = {
     const goods = workshopGoods(state, data, plan);
     if (goods.batches <= 0) return null;
     const { day, hour } = state.jobs.active!;
-    const { quality } = replay.replay;
+    // 장인의 손(M8-07b): 하루 첫 공방 판은 한 등급 위(걸작 아래까지)
+    const first = (state.today.jobs[data.jobs.workshop.id] ?? 0) === 0;
+    const up = first ? Math.floor(statValue(state, data, STAT.workshopFirstUp)) : 0;
+    const quality = Math.min(
+      Math.max(replay.replay.quality, data.rarity.workshop.quality.rare - 1),
+      replay.replay.quality + up,
+    );
     const masterwork = rollMasterwork(state, data, plan.recipeId, quality, [day, hour]);
     return {
       items: new Map([[goods.output.itemId, goods.output.qty]]),

@@ -103,7 +103,9 @@ import {
   yardBlock,
   type PetHelp,
 } from './pets';
-import { firstRoundBonus, type FirstRoundBonus } from './variety';
+import { autoSpend, pointsLeft, selfLevel, xpFrom } from './growth';
+import { deriveRng } from './rng';
+import { firstRoundBonus, handBonus, type FirstRoundBonus } from './variety';
 
 export interface ReduceResult {
   state: GameState;
@@ -191,6 +193,22 @@ function foundItems(
   });
 }
 
+/** 아끼는 손(M8-07b): 쓴 미끼·화약 가운데 남은 것 */
+function keptSupplies(
+  { before, data }: HandlerContext,
+  used: readonly { itemId: string; qty: number }[],
+): { itemId: string; qty: number }[] {
+  const save = statValue(before, data, STAT.supplySave);
+  if (save <= 0) return [];
+  const { day, hour } = before.clock;
+  const rng = deriveRng(before.meta.seed, 'keep', day, hour);
+  return used.flatMap(({ itemId, qty }) => {
+    if (data.itemById[itemId]?.category !== 'supply') return [];
+    const n = Array.from({ length: qty }, () => rng.chance(save)).filter(Boolean).length;
+    return n > 0 ? [{ itemId, qty: n }] : [];
+  });
+}
+
 const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
 
 const withFirst = (items: { itemId: string; qty: number }[], first: FirstRoundBonus | null) =>
@@ -217,6 +235,27 @@ function withHelp<T extends { itemId: string; qty: number }>(
 }
 
 const handlers: HandlerTable = {
+  'self/spend': (draft, { stat, qty }, ctx) => {
+    if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
+    if (!ctx.data.level.stats.some((s) => s.id === stat)) return ctx.reject('unknown-stat');
+    // 판 계획이 능력치를 본다
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (qty > pointsLeft(ctx.before, ctx.data)) return ctx.reject('no-points');
+    draft.self.points[stat] += qty;
+    ctx.emit({ type: 'self/spent', stat, qty, points: draft.self.points[stat] });
+  },
+  'self/reset': (draft, _action, ctx) => {
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    for (const s of ctx.data.level.stats) draft.self.points[s.id] = 0;
+    draft.self.auto = false;
+    ctx.emit({ type: 'self/reset' });
+  },
+  'self/auto': (draft, { on }, ctx) => {
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    draft.self.auto = on;
+    if (on) autoSpend(draft, ctx.data);
+    ctx.emit({ type: 'self/auto', on });
+  },
   'tool/equip': (draft, action, ctx) => {
     const tool = ctx.data.toolById[action.toolId];
     if (!tool) return ctx.reject('unknown-tool');
@@ -834,12 +873,14 @@ const handlers: HandlerTable = {
     const items = [...rewards.items].map(([itemId, qty]) => ({ itemId, qty }));
     const money = rewards.money;
     const consumed = [...(rewards.consume ?? [])].map(([itemId, qty]) => ({ itemId, qty }));
+    const kept = keptSupplies(ctx, consumed);
     for (const { itemId, qty } of consumed) {
       // 계획이 가진 수만큼만 쓰게 하므로 모자랄 수 없다(모자라면 성과를 받지 않는다)
       if (!removeFromInventory(draft.inventory, itemId, qty, rewards.consumeFilter))
         return ctx.reject('invalid-result');
       draft.stats[`used.${itemId}`] = (draft.stats[`used.${itemId}`] ?? 0) + qty;
     }
+    for (const { itemId, qty } of kept) addToInventory(draft.inventory, itemId, qty);
     const sold = rewards.sell ?? [];
     for (const lot of sold) {
       const removed = removeFromInventory(
@@ -879,6 +920,13 @@ const handlers: HandlerTable = {
       ? null
       : firstRoundBonus(ctx.before, ctx.data, active.jobId, items, money);
     for (const { itemId, qty } of first?.items ?? []) {
+      addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
+      const key = `${rules.statPrefix}${itemId}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) + qty;
+    }
+    // 손재주 덤(M8-07b)
+    const hand = rewards.trip?.lost ? null : handBonus(ctx.before, ctx.data, active.jobId, items);
+    for (const { itemId, qty } of hand?.items ?? []) {
       addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
@@ -929,10 +977,12 @@ const handlers: HandlerTable = {
       type: 'job/completed',
       jobId: active.jobId,
       zoneId: active.zoneId,
-      items: withFirst(withHelp(items, help), first),
+      items: withFirst(withFirst(withHelp(items, help), first), hand),
       ...(money > 0 ? { money: money + helpMoney(help) + (first?.money ?? 0) } : {}),
       ...(help.length > 0 ? { help } : {}),
       ...(first ? { first } : {}),
+      ...(hand ? { hand } : {}),
+      ...(kept.length > 0 ? { kept } : {}),
       ...(met.length > 0 ? { met } : {}),
       ...(finds.length > 0 ? { finds } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
@@ -1159,6 +1209,19 @@ const handlers: HandlerTable = {
   },
 };
 
+/** 한 일만큼 경험치를 더한다. 모든 행동 뒤에 지난다(M8-07b) */
+function gainXp(before: GameState, draft: GameState, data: GameData, events: GameEvent[]): void {
+  const xp = xpFrom(before, draft, data, events);
+  if (xp <= 0) return;
+  draft.self.xp += xp;
+  events.push({ type: 'self/gained', xp });
+  const from = selfLevel(before, data);
+  const to = selfLevel(draft, data);
+  if (to <= from) return;
+  if (draft.self.auto) autoSpend(draft, data);
+  events.push({ type: 'self/leveled', level: to, points: to - from });
+}
+
 export function reduce(state: GameState, action: Action, data: GameData): ReduceResult {
   const events: GameEvent[] = [];
   const ctx: HandlerContext = {
@@ -1173,6 +1236,7 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
   try {
     const next = produce(state, (draft) => {
       handler(draft, action, ctx);
+      gainXp(state, draft, data, events);
       const logged = events.filter(isLoggable);
       if (logged.length > 0) {
         draft.log.push(...logged);

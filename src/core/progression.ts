@@ -3,6 +3,7 @@ import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { mealEffects } from './cooking';
 import { trailEffects, trailRecord } from './explore';
 import { toolEffects } from './gear';
+import { selfEffects } from './growth';
 import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
 import { reputationTier } from './reputation';
@@ -40,6 +41,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...worksEffects(state, data));
   effects.push(...neighborEffects(state, data));
   effects.push(...mealEffects(state, data));
+  effects.push(...selfEffects(state, data));
   return effects;
 }
 

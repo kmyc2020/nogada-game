@@ -44,6 +44,7 @@ import {
   type NeighborsConfig,
   type CookingConfig,
   type FindDef,
+  type LevelConfig,
   type RarityConfig,
   type DishDef,
   type ProjectDef,
@@ -150,6 +151,8 @@ export interface GameData {
   cooking: CookingConfig;
   /** 등급과 귀한 것(M8-07a) */
   rarity: RarityConfig;
+  /** 내 레벨과 스탯(M8-07b) */
+  level: LevelConfig;
   /** 나오는 곳(낚시 자리·층·작물·탐험지) → 귀한 것 */
   findsBySite: Readonly<Record<string, readonly FindDef[]>>;
   dishByItem: Readonly<Record<string, DishDef>>;
@@ -222,6 +225,7 @@ const FILE_NAMES = {
   neighbors: 'neighbors.json',
   cooking: 'cooking.json',
   rarity: 'rarity.json',
+  level: 'level.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -341,6 +345,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
   const cooking = parseFile(FILE_SCHEMAS.cooking, raw.cooking, FILE_NAMES.cooking, issues);
   const rarity = parseFile(FILE_SCHEMAS.rarity, raw.rarity, FILE_NAMES.rarity, issues);
+  const level = parseFile(FILE_SCHEMAS.level, raw.level, FILE_NAMES.level, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
   const happenings = parseFile(
     FILE_SCHEMAS.happenings,
@@ -378,6 +383,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !neighbors ||
     !cooking ||
     !rarity ||
+    !level ||
     !combat ||
     !gear ||
     !pets ||
@@ -1404,6 +1410,19 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // level: 능력치, 겹치지 않는 스탯, 재주는 점수가 커지는 차례
+  {
+    const file = FILE_NAMES.level;
+    if (new Set(level.stats.map((s) => s.id)).size !== level.stats.length)
+      push(file, 'stats', '스탯이 겹칩니다');
+    level.stats.forEach((s, i) => {
+      for (const e of [...s.per, ...s.talents.flatMap((t) => t.effects)])
+        if (!statById[e.stat]) push(file, `stats[${i}]`, `없는 능력치입니다: ${e.stat}`);
+      if (s.talents.some((t, k) => k > 0 && t.at <= s.talents[k - 1]!.at))
+        push(file, `stats[${i}].talents`, '점수가 커지는 차례로 적어야 합니다');
+    });
+  }
+
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
   checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
   checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
@@ -1973,6 +1992,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       cooking,
       dishByItem: Object.fromEntries(cooking.dishes.map((d) => [d.item, d])),
       rarity,
+      level,
       findsBySite: findsBySite(rarity.finds),
       assetById,
       projectById,

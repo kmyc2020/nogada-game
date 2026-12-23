@@ -4,12 +4,14 @@ import {
   ARENA,
   duelResult,
   IDLE_INPUT,
+  NO_TALENTS,
   startDuel,
   stepDuel,
   threats,
   type DuelInput,
   type DuelPlan,
   type DuelState,
+  type DuelTalents,
 } from './duel';
 
 const config = getGameData().combat;
@@ -273,6 +275,133 @@ describe('실시간 전투 규칙', () => {
       expect(events.filter((e) => e.type === 'blast')).toHaveLength(1);
       expect(s.foe.phase).toBe('stunned');
       expect(hp - s.foe.hp).toBe(config.player.bomb.damage * 2);
+    });
+  });
+
+  describe('내 스탯의 재주(M8-07b)', () => {
+    const withTalents = (talents: Partial<DuelTalents>, foe = 'foe.boar'): DuelPlan => ({
+      ...planOf(foe),
+      kit: {
+        hp: 100,
+        maxHp: 100,
+        attackMul: 1,
+        foods: [],
+        bombs: 0,
+        talents: { ...NO_TALENTS, ...talents },
+      },
+    });
+
+    it('두 번 구르기: 이어서 두 번 구르고 나서야 기다린다', () => {
+      const p = withTalents({ dashes: 1 });
+      const s = facing(p, 'move.snort', 'recover', 1e6, 200);
+      const { ms, cooldownMs } = config.player.dash;
+      const rolls = run(p, s, cooldownMs * 0.8, { dash: true, moveX: 1 }).filter(
+        (x) => x.type === 'dash',
+      );
+      expect(rolls).toHaveLength(2);
+      expect(ms * 2).toBeLessThan(cooldownMs * 0.8);
+      const one = facing(planOf(), 'move.snort', 'recover', 1e6, 200);
+      const single = run(planOf(), one, cooldownMs * 0.8, { dash: true, moveX: 1 });
+      expect(single.filter((x) => x.type === 'dash')).toHaveLength(1);
+    });
+
+    it('날램: 구르기가 더 빨리 돌아온다', () => {
+      const at = (cooldown: number) => {
+        const p = withTalents({ cooldown });
+        const s = facing(p, 'move.snort', 'recover', 1e6, 200);
+        press(p, s, { dash: true });
+        return s.me.dashReadyAt - s.t;
+      };
+      expect(at(0.5)).toBeCloseTo(at(1) / 2);
+    });
+
+    it('묵직한 돌팔매: 돌에 맞으면 준비 동작이 늦어진다', () => {
+      const p = withTalents({ stoneDelay: 500 });
+      const s = facing(p, 'move.tusk', 'windup', 5000, 90);
+      const { until } = s.foe;
+      const e = run(p, s, 600, { throw: true });
+      expect(e.some((x) => x.type === 'falter')).toBe(true);
+      expect(s.foe.until).toBe(until + 500);
+    });
+
+    it('모아치기 메아리: 절반의 힘으로 한 번 더 들어간다', () => {
+      const p = withTalents({ heavyEcho: 0.5 });
+      const s = facing(p, 'move.snort', 'recover', 1e6);
+      run(p, s, 1500, { attackHeld: true });
+      const hits = run(p, s, 1200).flatMap((e) => (e.type === 'hit' && e.heavy ? [e.amount] : []));
+      expect(hits).toHaveLength(2);
+      expect(hits[1]! / hits[0]!).toBeCloseTo(0.5, 1);
+    });
+
+    it('흐름 끊기: 못 끊던 무기의 모아치기도 준비 동작을 끊는다', () => {
+      const stopped = (heavyStop: number) => {
+        const p = withTalents({ heavyStop });
+        const s = facing(p, 'move.tusk', 'windup', 1e6);
+        run(p, s, 1500, { attackHeld: true });
+        return run(p, s, 600).some((e) => e.type === 'interrupt');
+      };
+      expect(stopped(0)).toBe(false);
+      expect(stopped(800)).toBe(true);
+    });
+
+    it('구르며 베기: 한 번 구를 때 한 번 벤다', () => {
+      const p = withTalents({ dashCut: 1 });
+      const s = facing(p, 'move.snort', 'recover', 1e6, 60);
+      const e = run(p, s, config.player.dash.ms, { dash: true, moveY: -1 });
+      expect(e.filter((x) => x.type === 'hit')).toHaveLength(1);
+    });
+
+    it('틈새 치기: 구르기로 흘리면 다음 한 대만 두 배다', () => {
+      const p = withTalents({ counter: 1 });
+      const s = facing(p, 'move.tusk', 'windup', 40);
+      const e = run(p, s, 300, { dash: true });
+      expect(e.some((x) => x.type === 'flow')).toBe(true);
+      expect(s.me.hp).toBe(100);
+      s.foe.phase = 'recover';
+      s.foe.queue = ['move.snort'];
+      s.foe.until = 1e9;
+      s.me.x = s.foe.x;
+      s.me.y = s.foe.y + 45;
+      const hits = run(p, s, 1500, { attackPressed: true }).flatMap((x) =>
+        x.type === 'hit' ? [x.amount] : [],
+      );
+      // 정수로 어림해 1쯤 어긋난다
+      expect(Math.abs(hits[0]! - hits[1]! * 2)).toBeLessThanOrEqual(1);
+    });
+
+    it('오뚝이: 싸움마다 한 번 일어나고, 두 번째는 쓰러진다', () => {
+      const p = withTalents({ endure: 0.3 });
+      p.kit!.hp = 1;
+      const s = facing(p, 'move.tusk', 'windup', 60);
+      const e = run(p, s, 400);
+      expect(e.some((x) => x.type === 'rise')).toBe(true);
+      expect(s.outcome).toBe('playing');
+      expect(s.me.hp).toBe(30);
+      s.me.hp = 1;
+      s.me.safeUntil = 0;
+      s.me.x = s.foe.x;
+      s.me.y = s.foe.y + 45;
+      s.foe.queue = ['move.tusk'];
+      s.foe.phase = 'windup';
+      s.foe.until = s.t + 60;
+      run(p, s, 400);
+      expect(s.outcome).toBe('lost');
+    });
+
+    it('버티는 다리: 맞아도 모으던 힘이 남고 밀려나지 않는다', () => {
+      const held = (steady: boolean) => {
+        const p = withTalents({ steady });
+        const s = facing(p, 'move.tusk', 'windup', 300);
+        const e = run(p, s, 420, { attackHeld: true });
+        expect(e.some((x) => x.type === 'hurt')).toBe(true);
+        return {
+          charging: s.me.chargeAt !== null && s.t - s.me.chargeAt > 300,
+          kx: s.me.kx,
+          ky: s.me.ky,
+        };
+      };
+      expect(held(true)).toEqual({ charging: true, kx: 0, ky: 0 });
+      expect(held(false).charging).toBe(false);
     });
   });
 });

@@ -1,5 +1,6 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
 import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
+import { levelProgress, pointsLeft } from '../../core/growth';
 import { currentGrade } from '../../core/progression';
 import { dayEndOf, hoursLeftOf } from '../../core/time';
 import type { TodoKind } from '../../core/todo';
@@ -33,6 +34,8 @@ export function StatusBar() {
       gone: (s.clock.hour - dayStartHour) / (dayEndOf(s, data) - dayStartHour),
       money: s.player.money,
       grade: currentGrade(s, data).name,
+      level: levelProgress(s, data).level,
+      points: pointsLeft(s, data),
       region: `${data.regionById[s.player.regionId]?.emoji ?? ''} ${data.regionById[s.player.regionId]?.name ?? ''}`,
     };
   }, shallowEqual);
@@ -69,6 +72,14 @@ export function StatusBar() {
         </span>
         <span class="hud__chip hud__wide" data-testid="status-region" aria-label={t.region}>
           {v.region}
+        </span>
+        <span
+          class="hud__chip"
+          data-testid="status-level"
+          aria-label={text.village.mirror.chipLabel(v.level, v.points)}
+        >
+          {text.village.mirror.chip(v.level)}
+          {v.points > 0 && <span class="hud__points">✨{v.points}</span>}
         </span>
         <span class="hud__chip" data-testid="status-grade" aria-label={t.grade}>
           🎖️ {v.grade}

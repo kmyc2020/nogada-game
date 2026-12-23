@@ -9,11 +9,12 @@ import type { NeighborsState } from './neighbors';
 import type { GameData } from '../data';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
+import { NEW_SELF, type SelfState } from './growth';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -276,6 +277,8 @@ export interface GameState {
   kitchen: KitchenState;
   /** 노가다마다 에픽을 못 만나고 직접 한 판 수(M8-07a) */
   finds: Record<string, number>;
+  /** 내 레벨과 스탯(M8-07b) */
+  self: SelfState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -340,6 +343,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     neighbors: {},
     kitchen: structuredClone(NEW_KITCHEN),
     finds: {},
+    self: structuredClone(NEW_SELF),
     resources: {},
     today: { earned: 0, spent: 0, jobs: {} },
     lastReport: null,

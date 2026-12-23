@@ -60,6 +60,8 @@ const reject: Record<RejectReason, string> = {
   'pet-dislikes': '이 먹이는 좋아하지 않습니다.',
   'pet-young': '아직 어려서 별식을 못 먹습니다. 먹이를 더 주세요.',
   'plain-meal': '귀한 음식이어야 별식이 됩니다.',
+  'unknown-stat': '없는 스탯입니다.',
+  'no-points': '찍을 점수가 없습니다. 레벨이 오르면 1점씩 얻어요.',
   'already-ate': '오늘은 벌써 배부르게 먹었습니다.',
   'yard-max': '마당을 더 넓힐 수 없습니다.',
   'unknown-work': '없는 설비나 사업입니다.',
@@ -1009,6 +1011,9 @@ export const text = {
       stopped: '멈칫!',
       angry: '화났다!',
       dodged: '쏙!',
+      rise: '오뚝!',
+      flow: '지금이다!',
+      falter: '멈칫',
     },
     result: {
       won: '이겼습니다!',

@@ -168,6 +168,18 @@ export function createDuelScene(
         note(e.x, e.y - 28, label('dodged'), '#2f6f3f', 20);
         burst(e.x, e.y + 12, '#8a6a49', 14, 140);
         break;
+      case 'rise':
+        note(s.me.x, s.me.y - 34, label('rise'), '#d9480f', 24);
+        burst(s.me.x, s.me.y, '#ffd43b', 18, 200);
+        shake = 10;
+        break;
+      case 'flow':
+        note(e.x, e.y - 30, label('flow'), '#1971c2', 18);
+        burst(e.x, e.y, '#74c0fc', 10, 150);
+        break;
+      case 'falter':
+        note(e.x, e.y - 52, label('falter'), '#7a5a2b', 16);
+        break;
       case 'rage':
         note(s.foe.x, s.foe.y - 48, label('angry'), '#c92a2a', 20);
         break;

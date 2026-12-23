@@ -30,6 +30,7 @@ import happenings from './happenings.json';
 import neighbors from './neighbors.json';
 import cooking from './cooking.json';
 import rarity from './rarity.json';
+import level from './level.json';
 import maps from './maps.json';
 import type { RawGameData } from './schema';
 
@@ -57,6 +58,7 @@ export const rawGameData: RawGameData = {
   neighbors,
   cooking,
   rarity,
+  level,
   maps,
   jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore, dive },
 };

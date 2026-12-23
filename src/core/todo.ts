@@ -7,6 +7,7 @@ import { isFarmUnlocked, ripePlantings } from './farm';
 import { isGear, makeBlock } from './gear';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
+import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
 import { canDeliver, deliverableQuests } from './quests';
 import { allStocks } from './region';
@@ -59,6 +60,7 @@ export type TodoKind =
   | 'first-cook'
   | 'meal'
   | 'fresh'
+  | 'points'
   | 'more';
 
 export interface Todo {
@@ -122,6 +124,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   if (spoil === 0) add('sell', 'market', sellable);
   const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
   add('first-job', 'fishing', started ? 0 : 1);
+  add('points', 'home', state.jobs.active ? 0 : pointsLeft(state, data));
   // 아직 안 가 본 산길: 무기가 없으면 대장간부터
   const { sites, toolSlot } = data.jobs.explore;
   const fresh = sites.some(

@@ -1,5 +1,6 @@
 /** 집·객줏집: 잠자고, 창고를 들여다보고, 어제 정산을 다시 본다 */
 import { useState } from 'preact/hooks';
+import { pointsLeft } from '../../core/growth';
 import { freshnessMultiplier, isSpoiled } from '../../core/market';
 import { hoursLeft } from '../../core/selectors';
 import { dayEndOf } from '../../core/time';
@@ -21,16 +22,36 @@ import {
   lotName,
   Meter,
   sortLots,
+  Tabs,
   Tile,
   Tiles,
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { MirrorView } from './mirror';
 
 const t = text.today;
 const th = text.village.home;
 
-export function HomeWindow({ state, data }: WindowProps) {
+export function HomeWindow(p: WindowProps) {
+  const [tab, setTab] = useState<'room' | 'mirror'>('room');
+  const tabs = text.village.mirror.tabs;
+  return (
+    <div class="stack">
+      <Tabs
+        tabs={[
+          { id: 'room', emoji: '🛏️', label: tabs.room },
+          { id: 'mirror', emoji: '🪞', label: tabs.mirror, badge: pointsLeft(p.state, p.data) },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'room' ? <Room {...p} /> : <MirrorView state={p.state} data={p.data} />}
+    </div>
+  );
+}
+
+function Room({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { rejected } = useSay();
   const overlays = useOverlays();

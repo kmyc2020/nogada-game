@@ -2,7 +2,8 @@
 import { gradeColor, rarityOf } from '../core/rarity';
 import { isMarketDay, seasonOf } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
-import { isUnlocked } from '../core/progression';
+import { isUnlocked, statValue } from '../core/progression';
+import { STAT } from '../core/statIds';
 import { companion, friends, petRibbon, petWay, type PetRibbon } from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
@@ -40,6 +41,8 @@ export interface PlaceState {
 
 export interface WorldView {
   regionId: string;
+  /** 걷는 빠르기 배율(M8-07b 날램) */
+  walkMul: number;
   day: number;
   hour: number;
   seasonId: string;
@@ -89,6 +92,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'quest-due': '⌛',
   'loan-due': '💸',
   sell: '💰',
+  points: '🪞',
   'first-job': '❗',
   weapon: '⚒️',
   explore: '🧭',
@@ -329,6 +333,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   }
   return {
     regionId,
+    walkMul: statValue(state, data, STAT.walkSpeed),
     day,
     hour: state.clock.hour,
     seasonId: seasonOf(data, day).id,
