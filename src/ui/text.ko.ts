@@ -1305,6 +1305,9 @@ export const text = {
       rise: '오뚝!',
       flow: '지금이다!',
       falter: '멈칫',
+      trapped: '덜컥!',
+      spot: '급소가 보인다!',
+      vital: '급소!',
     },
     result: {
       won: '이겼습니다!',

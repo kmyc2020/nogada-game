@@ -1,5 +1,6 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
+ * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { useMemo, useState } from 'preact/hooks';
@@ -122,6 +123,9 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 
+/** 사냥꾼 비법 맛보기(`?try=hunter`, `?try=hunter.imugi`): 명인이 되어 그 문 앞에 선다 */
+const HUNTER = /^hunter\.?/;
+
 /** 특이한 적 맛보기(`?try=odd.silver_raccoon`): 그 하나만 나온 필드에서 바로 앞에 선다 */
 function atOdd(data: GameData, id: string): { data: GameData; field: FieldDef } | null {
   for (const f of data.fields.fields) {
@@ -175,11 +179,13 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
   const secret = props.fieldId?.startsWith('secret') ? props.fieldId : null;
   const near = useMemo(
     () =>
-      props.fieldId?.startsWith('door')
-        ? atDoor(props.data, props.fieldId)
-        : props.fieldId?.startsWith('odd')
-          ? atOdd(props.data, props.fieldId)
-          : null,
+      HUNTER.test(props.fieldId ?? '')
+        ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
+        : props.fieldId?.startsWith('door')
+          ? atDoor(props.data, props.fieldId)
+          : props.fieldId?.startsWith('odd')
+            ? atOdd(props.data, props.fieldId)
+            : null,
     [],
   );
   const data = useMemo(
@@ -209,6 +215,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
       clock.day += 1;
     if (spot) giveKey(ready, data, spot.secrets[0]!);
+    if (HUNTER.test(props.fieldId ?? ''))
+      ready.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = data.fame.tiers[2]!.min;
     const game = createGameStore(data, ready);
     const { player } = game.getState();
     const foods = Array.from({ length: FOODS }, () => outfitFor(field).food);

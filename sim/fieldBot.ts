@@ -118,6 +118,8 @@ export function playOuting(o: OutingOptions): OutingLog | null {
           bombs,
           pet: fighter.pet,
           talents: fighter.talents,
+          trap: fighter.trap,
+          vital: fighter.vital,
         },
       },
       skill,

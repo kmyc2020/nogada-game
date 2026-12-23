@@ -1,6 +1,7 @@
 /** 싸우러 나가는 나의 힘. 무기·장비·스탯·동료를 한데 모은다 */
 import type { GameData, TraitDef } from '../data';
 import type { DuelTalents } from './duel';
+import { hasTrick } from './fame';
 import { traitOf } from './gear';
 import { companion, duelPet, petLevel, petWay, type DuelPet } from './pets';
 import { computeStats } from './progression';
@@ -17,6 +18,9 @@ export interface Fighter {
   /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
   foodMul: number;
   talents: DuelTalents;
+  /** 사냥꾼 비법(M8-08d): 덫 놓기·급소 보기 */
+  trap: boolean;
+  vital: boolean;
   /** 데려가는 동료(M5-05) */
   pet: DuelPet | null;
 }
@@ -45,6 +49,8 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       dashCut: stats[STAT.combatDashCut]!,
       open: stats[STAT.combatOpen]!,
     },
+    trap: hasTrick(state, data, data.jobs.explore.id, 2),
+    vital: hasTrick(state, data, data.jobs.explore.id, 3),
     pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
   };
 }

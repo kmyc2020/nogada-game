@@ -1536,6 +1536,15 @@ export const combatSchema = z.strictObject({
       stunMs: ms,
       emoji,
     }),
+    /** 사냥꾼의 덫(M8-08d): 싸움이 시작된 자리에 하나. 밟은 적은 발이 묶인다 */
+    trap: z.strictObject({ radius: positive, stunMs: ms, emoji }),
+    /** 사냥꾼의 급소 보기(M8-08d): 체력이 이 비율로 떨어질 때마다 ms 동안 한쪽(arc도)에 급소가 보인다. 그쪽에서 치면 주저앉는다 */
+    vital: z.strictObject({
+      at: z.array(ratio).min(1),
+      ms,
+      arc: z.number().positive().max(360),
+      stunMs: ms,
+    }),
     /** 맞은 뒤 다시 맞지 않는 시간 */
     safeMs: ms,
     /** 빈틈에 때릴 때 피해 배율, 웅크린 적을 때릴 때 배율 */

@@ -44,6 +44,9 @@ export interface DuelKit {
   /** 함께 온 동료(M5-05) */
   pet?: DuelPet | null;
   talents?: DuelTalents;
+  /** 사냥꾼 비법(M8-08d): 시작한 자리의 덫, 고비마다 보이는 급소 */
+  trap?: boolean;
+  vital?: boolean;
   /** 싸움을 시작하는 자리 */
   x?: number;
   y?: number;
@@ -124,6 +127,10 @@ export type DuelEvent =
   | { type: 'throw' }
   | { type: 'blast'; x: number; y: number; r: number }
   | { type: 'rage' }
+  /** 사냥꾼 비법(M8-08d): 덫에 걸림 / 급소가 보임 / 급소를 맞힘 */
+  | { type: 'trapped'; x: number; y: number }
+  | { type: 'spot' }
+  | { type: 'vital'; x: number; y: number }
   | { type: 'trick' }
   /** 동료가 파 준 구멍으로 피했다 */
   | { type: 'dodge'; x: number; y: number };
@@ -222,6 +229,12 @@ export interface DuelState {
     /** 들이받으러 달려가는 중(닿으면 끝) */
     rushing: boolean;
   } | null;
+  /** 아직 밟지 않은 덫 */
+  trap: { x: number; y: number } | null;
+  /** 지금 보이는 급소: 적에게서 본 방향과 사라지는 시각 */
+  vital: { dir: number; until: number } | null;
+  /** 지금까지 보인 급소의 수 */
+  vitals: number;
   shots: Projectile[];
   /** 내가 던진 돌 */
   rocks: Projectile[];
@@ -432,6 +445,9 @@ export function startDuel(p: DuelPlan): DuelState {
           rushing: false,
         }
       : null,
+    trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
+    vital: null,
+    vitals: 0,
     shots: [],
     rocks: [],
     hitsTaken: 0,
@@ -454,6 +470,8 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   stepPet(p, s, dt, input.pet);
   if (s.outcome !== 'playing') return;
   stepFoe(p, s, dt);
+  springTrap(p, s);
+  showVital(p, s);
   stepShots(p, s, dt);
 }
 
@@ -761,6 +779,7 @@ function landStrike(
     return;
   // 뛰어올라 있는 동안은 맞지 않는다
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
+  strikeVital(p, s);
   const open = foeIsOpen(p, s);
   const curled = foeIsCurled(p, s) && !strike.pierce;
   // 공격을 흘린 뒤의 한 대(틈새 치기)
@@ -799,6 +818,62 @@ function landStrike(
     foe.queue = [foe.queue[0]!];
     setPhase(s, 'stunned', stop);
   }
+}
+
+// ── 사냥꾼 비법 (M8-08d) ────────────────────────────────────
+
+/** 하던 것을 멈추고 주저앉는다 */
+function floor(s: DuelState, ms: number): void {
+  s.foe.queue = [s.foe.queue[0]!];
+  setPhase(s, 'stunned', ms);
+}
+
+/** 땅에 있는 적이 덫을 밟으면 발이 묶인다 */
+function springTrap(p: DuelPlan, s: DuelState): void {
+  const { trap, foe } = s;
+  if (!trap || foe.phase === 'stunned') return;
+  if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
+  const { radius, stunMs } = p.config.player.trap;
+  if (Math.hypot(foe.x - trap.x, foe.y - trap.y) > radius) return;
+  s.trap = null;
+  floor(s, stunMs);
+  s.events.push({ type: 'trapped', ...trap });
+}
+
+/** 고비가 있는 적의 체력이 크게 줄면 내가 선 곳의 옆쪽에 급소가 보인다 */
+function showVital(p: DuelPlan, s: DuelState): void {
+  const { foe, me } = s;
+  if (s.vital && s.t >= s.vital.until) s.vital = null;
+  const { at, ms } = p.config.player.vital;
+  if (!p.kit?.vital || !duelEnemy(p).rage) return;
+  const below = at.filter((k) => foe.hp <= foe.maxHp * k).length;
+  if (below <= s.vitals) return;
+  s.vitals = below;
+  const mine = Math.atan2(me.y - foe.y, me.x - foe.x);
+  const first = createRng(p.seed, 'duel-vital', below).chance(0.5) ? 1 : -1;
+  // 벽에 붙어 돌아갈 수 없는 쪽이면 반대쪽
+  const room = (side: number) => {
+    const x = foe.x + Math.cos(mine + side * VITAL_TURN) * 60;
+    const y = foe.y + Math.sin(mine + side * VITAL_TURN) * 60;
+    return x > ARENA.left && x < ARENA.right && y > ARENA.top && y < ARENA.bottom;
+  };
+  const side = room(first) || !room(-first) ? first : -first;
+  s.vital = { dir: mine + side * VITAL_TURN, until: s.t + ms };
+  s.events.push({ type: 'spot' });
+}
+/** 내가 선 쪽에서 이만큼 돌아간 곳에 보인다 */
+const VITAL_TURN = (110 * Math.PI) / 180;
+
+/** 급소가 있는 쪽에서 쳤으면 주저앉는다(이 한 대부터 빈틈) */
+function strikeVital(p: DuelPlan, s: DuelState): void {
+  const { vital, foe, me } = s;
+  const { arc, stunMs } = p.config.player.vital;
+  if (!vital) return;
+  const from = Math.atan2(me.y - foe.y, me.x - foe.x);
+  if (angleDiff(from, vital.dir) > (arc * Math.PI) / 360) return;
+  s.vital = null;
+  floor(s, stunMs);
+  s.events.push({ type: 'vital', x: foe.x, y: foe.y });
 }
 
 // ── 동료 ────────────────────────────────────────────────────

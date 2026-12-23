@@ -26,6 +26,17 @@
       "speed": 300,
       "stunMs": 900,
       "emoji": "🧨"
+    },
+    "trap": {
+      "radius": 16,
+      "stunMs": 1800,
+      "emoji": "🪤"
+    },
+    "vital": {
+      "at": [0.67, 0.34],
+      "ms": 6000,
+      "arc": 110,
+      "stunMs": 1500
     }
   },
   "weapons": [

@@ -405,3 +405,72 @@ describe('실시간 전투 규칙', () => {
     });
   });
 });
+
+describe('사냥꾼 비법(M8-08d)', () => {
+  const kit = { hp: 100, maxHp: 100, attackMul: 1, foods: [], bombs: 0 };
+  const hunter = (enemyId: string, crafts: { trap?: boolean; vital?: boolean }): DuelPlan => ({
+    ...planOf(enemyId),
+    kit: { ...kit, ...crafts },
+  });
+
+  it('덫은 시작한 자리에 하나 놓이고, 밟은 적은 발이 묶여 빈틈이 된다', () => {
+    expect(startDuel(hunter('foe.boar', {})).trap).toBeNull();
+    const p = hunter('foe.boar', { trap: true });
+    const s = facing(p, 'move.charge', 'windup');
+    expect(s.trap).not.toBeNull();
+    [s.foe.x, s.foe.y] = [s.trap!.x, s.trap!.y];
+    s.me.y = s.foe.y - 60;
+    press(p, s, {});
+    expect(s.events.map((e) => e.type)).toContain('trapped');
+    expect(s.foe.phase).toBe('stunned');
+    expect(s.trap).toBeNull();
+    press(p, s, { attackPressed: true });
+    expect(run(p, s, 300).find((e) => e.type === 'hit')).toMatchObject({ open: true });
+  });
+
+  it('뛰어넘는 적은 덫을 밟지 않는다', () => {
+    const p = hunter('foe.toad', { trap: true });
+    const s = startDuel(p);
+    const { moves } = config.enemies.find((e) => e.id === 'foe.toad')!;
+    s.foe.queue = [moves.find((m) => m.kind === 'leap')!.id];
+    s.foe.phase = 'act';
+    [s.foe.sx, s.foe.tx, s.foe.x] = [s.trap!.x, s.trap!.x, s.trap!.x];
+    [s.foe.sy, s.foe.ty, s.foe.y] = [s.trap!.y, s.trap!.y, s.trap!.y];
+    press(p, s, {});
+    expect(s.trap).not.toBeNull();
+  });
+
+  it('고비가 있는 적은 체력이 크게 줄 때마다 급소가 보이고, 그쪽에서 쳐야 주저앉는다', () => {
+    const p = hunter('foe.boar', { vital: true });
+    const at = (turn: number) => {
+      const s = facing(p, 'move.charge', 'windup');
+      s.foe.x = (ARENA.left + ARENA.right) / 2;
+      s.foe.y = (ARENA.top + ARENA.bottom) / 2;
+      [s.me.x, s.me.y] = [s.foe.x, s.foe.y + 45];
+      s.foe.hp = s.foe.maxHp * 0.6;
+      press(p, s, {});
+      expect(s.vitals).toBe(1);
+      const dir = s.vital!.dir + turn;
+      [s.me.x, s.me.y] = [s.foe.x + Math.cos(dir) * 45, s.foe.y + Math.sin(dir) * 45];
+      press(p, s, { attackPressed: true });
+      return { s, events: run(p, s, 300).map((e) => e.type) };
+    };
+    const right = at(0);
+    expect(right.events).toContain('vital');
+    expect(right.s.foe.phase).toBe('stunned');
+    expect(at(Math.PI).events).not.toContain('vital');
+    // 두 번째 고비에 한 번 더, 때를 놓치면 사라진다
+    right.s.foe.hp = 1;
+    press(p, right.s, {});
+    expect(right.s.vitals).toBe(2);
+    right.s.me.safeUntil = 1e9;
+    run(p, right.s, config.player.vital.ms + 50);
+    expect(right.s.vital).toBeNull();
+    // 고비가 없는 적에게는 보이지 않는다
+    const plain = hunter('foe.raccoon', { vital: true });
+    const s = facing(plain, 'move.scratch', 'recover');
+    s.foe.hp = 1;
+    press(plain, s, {});
+    expect(s.vital).toBeNull();
+  });
+});

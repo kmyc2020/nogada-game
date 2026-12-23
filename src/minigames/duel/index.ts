@@ -37,6 +37,7 @@ import {
   drawField,
   drawHero,
   drawRim,
+  emojiAt,
   foeAt,
   textAt,
   type Theme,
@@ -198,6 +199,19 @@ export function createDuelScene(
       case 'falter':
         note(e.x, e.y - 52, label('falter'), '#7a5a2b', 16);
         break;
+      case 'trapped':
+        note(e.x, e.y - 50, label('trapped'), '#2f6f3f', 22);
+        burst(e.x, e.y, '#c9b38c', 14, 170);
+        shake = 7;
+        break;
+      case 'spot':
+        note(s.foe.x, s.foe.y - 66, label('spot'), '#a61e4d', 18);
+        break;
+      case 'vital':
+        note(e.x, e.y - 50, label('vital'), '#a61e4d', 26);
+        burst(e.x, e.y, '#f783ac', 18, 210);
+        shake = 9;
+        break;
       case 'rage':
         note(s.foe.x, s.foe.y - 48, label('angry'), '#c92a2a', 20);
         break;
@@ -276,6 +290,30 @@ export function createDuelScene(
         g.restore();
       }
     }
+  }
+
+  /** 발밑의 덫과, 적 둘레에 빛나는 급소 쪽 */
+  function drawCraft(g: CanvasRenderingContext2D) {
+    if (s.trap) {
+      disc(g, s.trap.x, s.trap.y + 6, cfg.trap.radius, 'rgba(60,45,25,0.35)');
+      emojiAt(g, cfg.trap.emoji, s.trap.x, s.trap.y + 4, 24);
+    }
+    if (!s.vital) return;
+    const { dir, until } = s.vital;
+    const { x, y } = s.foe;
+    const half = (cfg.vital.arc * Math.PI) / 360;
+    const far = enemy.radius + 34;
+    // 곧 사라질 때는 깜빡인다
+    g.globalAlpha = until - s.t < 1500 && Math.sin(now / 70) < 0 ? 0.35 : 0.8;
+    g.fillStyle = 'rgba(247,131,172,0.45)';
+    g.beginPath();
+    g.moveTo(x, y);
+    g.arc(x, y, far, dir - half, dir + half);
+    g.closePath();
+    g.fill();
+    g.globalAlpha = 1;
+    const beat = calm ? 0 : Math.sin(now / 90) * 2;
+    emojiAt(g, '🎯', x + Math.cos(dir) * (far - 8), y + Math.sin(dir) * (far - 8), 22 + beat);
   }
 
   function drawFoe(g: CanvasRenderingContext2D) {
@@ -464,6 +502,7 @@ export function createDuelScene(
     g.save();
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
+    drawCraft(g);
     drawThreats(g);
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
@@ -549,6 +588,8 @@ export function createDuelScene(
       t: s.t,
       me: { ...s.me },
       foe: { ...s.foe },
+      trap: s.trap,
+      vital: s.vital,
       threats: threats(plan, s),
       open: foeIsOpen(plan, s),
     }),

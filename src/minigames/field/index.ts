@@ -404,6 +404,8 @@ export function createFieldScene(
         bombs,
         pet,
         talents: fighter.talents,
+        trap: fighter.trap,
+        vital: fighter.vital,
         x: me.x - origin.x,
         y: me.y - origin.y,
       },
