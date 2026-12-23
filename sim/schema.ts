@@ -64,6 +64,7 @@ export const METRICS = [
   'gradeDay.reachRate',
   'day1Earned.median',
   'firstFind.median',
+  'gradedShare.median',
   'interestShare.max',
   'interestShare.p90max',
   'recoveryDays.median',

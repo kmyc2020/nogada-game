@@ -133,6 +133,15 @@
       "minDays": 40
     },
     {
+      "id": "find.share.normal",
+      "label": "균형형·보통: 레어 이상을 판 돈의 몫 중앙값(엔딩까지, 귀한 것 장사가 본업을 이기지 않음)",
+      "metric": "gradedShare.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "max": 0.1,
+      "minDays": 80
+    },
+    {
       "id": "interest.share",
       "label": "예금 이자의 소득 비중(봇·숙련별 상위 10%, 그중 최대)",
       "metric": "interestShare.p90max",

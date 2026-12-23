@@ -86,6 +86,7 @@ import {
   promotionBlock,
   statValue,
 } from '../src/core/progression';
+import { lotRarity } from '../src/core/rarity';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
@@ -132,6 +133,8 @@ export interface RunRecord {
   gradeDays: Record<string, number>;
   /** 등급(rare·epic) → 판에서 처음 그 등급을 얻은 날(M8-07a) */
   firstFinds: Record<string, number>;
+  /** 레어 이상을 장터에 팔아 받은 돈 */
+  incomeGraded: number;
   /** 날마다(정산 전) 번 돈 */
   earnedByDay: number[];
   /** 날마다 정산 뒤 순자산 */
@@ -254,6 +257,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     seed,
     gradeDays: { [state.player.gradeId]: 1 },
     firstFinds: {},
+    incomeGraded: 0,
     earnedByDay: [],
     netWorthByDay: [],
     incomeMarket: 0,
@@ -324,6 +328,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (e.type === 'action/rejected') {
         const key = `${action.type}:${e.reason}`;
         rec.rejections[key] = (rec.rejections[key] ?? 0) + 1;
+      }
+      if (e.type === 'market/sold' && lotRarity(data, e.itemId, e.quality)) {
+        rec.incomeGraded += e.revenue;
       }
       if (e.type === 'grade/promoted') {
         rec.gradeDays[e.gradeId] = state.clock.day;

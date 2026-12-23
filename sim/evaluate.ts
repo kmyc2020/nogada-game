@@ -398,6 +398,13 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
       const others = [...new Set(result.endings.map((r) => r.bot))].filter((b) => b !== 'balanced');
       return Math.min(...others.map((b) => quantile(endingDays(result, b, profile), 0.5) / base));
     }
+    case 'gradedShare.median':
+      return quantile(
+        result.endings
+          .filter((r) => r.bot === t.bot && r.profile === t.profile)
+          .map((r) => r.incomeGraded / Math.max(1, totalIncome(r))),
+        0.5,
+      );
     case 'capitalShare.median':
       return quantile(
         result.endings

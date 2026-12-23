@@ -465,6 +465,16 @@
 - `effects`: 능력치마다 `add` 또는 `mul`을 **등급 수만큼** 적는다. 0(더하기)·1(곱하기)은 그 등급에 효과가 없다는 뜻.
 - `fire`: 불 보기의 물리와 점수(한 틱 = 1/60초). `need` = 만점에 필요한 시간 비율, `bonus` = 만점일 때 더 쳐 주는 재료 값, `auto` = 알아서 끓일 때의 점수.
 
+### `rarity.json` — 등급과 귀한 것 (M8-07a, PLAN §4.17)
+
+- `grades`: 다섯 등급의 `id`·이름·색. 물건의 등급은 `items.json`의 `rarity`(`rare`·`epic`…), 없으면 일반.
+- `rare`: `base`(운 0일 때 확률)·`perLuck`(운 1마다)·`max`·`firstBy`(처음 레어는 늦어도 이 판째). `epic`: 같은 뜻에 `perMiss`(못 만난 판마다 더함)·`unlock`(열리는 조건).
+- `luck`: 일 → 운 능력치. `luck.all`은 모든 일에 더해진다. 도구·숙련·음식·이웃·사업·동료의 `effects`에 넣는다. 미끼는 `baits[].luck`.
+- `finds[]`: `item`이 `sites`(광맥 층·낚시 자리·작물·탐험지·물질 자리)에서 나온다. 낚시는 `power`(감당할 힘)도 적는다.
+- 일마다의 규칙: `farm`(`plotShare` 칸마다 확률의 몫, `minCare` 함께 열리는 돌봄 평균), `workshop`(걸작이 나오는 품질과 그때의 등급), `fishing`(`reach` 닿는 거리, `rush` 에픽 고비), `mining.epicCells`, `dive.minRow`(등급별 가장 얕은 줄).
+- `quickShare`: 빠른 작업의 확률 몫. `collector`: 모으는 이의 의뢰(`chance` 하루에 붙을 확률, `rewardMul` 기준가 배율).
+- `links`: 이어짐 검사 기준. `itemUses` 귀한 것마다 팔기 말고 쓸 곳, `luckSources` 일마다 운을 올리는 길. 새 귀한 것을 넣으면 공방·장비·음식 재료·동료 먹이·부탁·사업 가운데 쓸 곳을 함께 넣어야 `validate:data`가 통과한다.
+
 ### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
 - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
 - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
