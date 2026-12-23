@@ -42,6 +42,7 @@ export const STAT = {
   extraHours: 'clock.extraHours',
   firstRoundMul: 'variety.firstMul',
   luckAll: 'luck.all',
+  combatOpen: 'combat.open',
   combatQuick: 'combat.quick',
   combatStoneDelay: 'combat.stoneDelay',
   combatHeavyStop: 'combat.heavyStop',

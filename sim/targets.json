@@ -339,6 +339,27 @@
       "min": 0.55,
       "max": 0.85,
       "minDays": 80
+    },
+    {
+      "id": "level.d20",
+      "label": "균형형·보통: 20일째 내 레벨 중앙값",
+      "metric": "level.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "atDay": 20,
+      "min": 11,
+      "max": 15,
+      "minDays": 20
+    },
+    {
+      "id": "level.ending",
+      "label": "균형형·보통: 엔딩 때 내 레벨 중앙값",
+      "metric": "endingLevel.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "min": 45,
+      "max": 55,
+      "minDays": 80
     }
   ]
 }

@@ -2508,6 +2508,11 @@ a {
 }
 
 /* 내 레벨과 거울 (M8-07b) */
+.hud__level {
+  flex: none;
+  margin-left: auto;
+}
+
 .hud__points {
   color: #a34a00;
   font-weight: 800;
@@ -2568,7 +2573,7 @@ a {
 
 .mirror__left {
   position: absolute;
-  bottom: 14%;
+  bottom: 0;
   left: 50%;
   padding: 1px 10px;
   border-radius: 999px;
@@ -2581,6 +2586,13 @@ a {
 .mirror__left.has-points {
   background: #ffd43b;
   font-weight: 800;
+}
+
+/* 좁은 화면에서도 거울을 보며 찍을 수 있게 아래에 붙는다 */
+.mirror__spend {
+  position: sticky;
+  z-index: 1;
+  bottom: 6px;
 }
 
 .mirror__detail {

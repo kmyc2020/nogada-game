@@ -304,6 +304,7 @@ export function makeExplorePlan(
       dashes: stats[STAT.combatDashes]!,
       counter: stats[STAT.combatCounter]!,
       dashCut: stats[STAT.combatDashCut]!,
+      open: stats[STAT.combatOpen]!,
     },
     packFood: config.params.packFood,
     packBombs: config.params.packBombs,

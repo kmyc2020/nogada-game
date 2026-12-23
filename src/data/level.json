@@ -1,6 +1,6 @@
 {
   "note": "내 레벨과 스탯 (M8-07b, LOOP §4.1). next = 다음 레벨까지 base + perLevel × 지금 레벨. xp = 한 일마다 얻는 경험치(round는 못한 판~잘한 판, quest는 등급 순서마다 perGrade씩 오름). stats[].per = 한 점마다(mul이면 배율에, add면 값에 더함, cap은 더하는 양의 끝). talents = 그 점수에 닿으면 생기는 재주. 능력치 뜻은 stats.json",
-  "next": { "base": 40, "perLevel": 8 },
+  "next": { "base": 60, "perLevel": 10 },
   "xp": {
     "round": [10, 15],
     "quick": 4,
@@ -109,10 +109,11 @@
       "name": "손재주",
       "emoji": "✋",
       "color": "#8a6a1f",
-      "lines": ["노가다와 공방에서 얻는 양 +1%", "음식의 효과 +1%"],
+      "lines": ["노가다와 공방에서 얻는 양 +1%", "음식과 먹을 것의 효과 +1%"],
       "per": [
         { "stat": "round.yield", "add": 0.01 },
-        { "stat": "meal.power", "add": 0.01 }
+        { "stat": "meal.power", "add": 0.01 },
+        { "stat": "combat.foodMul", "add": 0.01 }
       ],
       "talents": [
         {
@@ -140,10 +141,15 @@
       "name": "눈썰미",
       "emoji": "👁️",
       "color": "#6a4fb0",
-      "lines": ["귀한 것이 나올 확률이 1%씩 커짐", "흥정 손님이 쳐 주는 값 +0.5%"],
+      "lines": [
+        "귀한 것이 나올 확률이 1%씩 커짐",
+        "빈틈을 칠 때 피해 +2%",
+        "흥정 손님이 쳐 주는 값 +0.5%"
+      ],
       "per": [
         { "stat": "luck.mul", "mul": 0.01 },
-        { "stat": "haggle.priceMul", "mul": 0.005 }
+        { "stat": "haggle.priceMul", "mul": 0.005 },
+        { "stat": "combat.open", "add": 0.02 }
       ],
       "talents": [
         {

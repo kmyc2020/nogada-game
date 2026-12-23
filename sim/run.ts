@@ -8,7 +8,7 @@ import {
   rumorsOn,
   sourceReliability,
 } from '../src/core/world';
-import type { GameData } from '../src/data';
+import type { GameData, SelfStat } from '../src/data';
 import type { Action } from '../src/core/actions';
 import { depositRoom, isTermUnlocked } from '../src/core/bank';
 import { borrowRoom, isLoanUnlocked, loanOwed } from '../src/core/loan';
@@ -86,6 +86,7 @@ import {
   promotionBlock,
   statValue,
 } from '../src/core/progression';
+import { pointsLeft, selfLevel } from '../src/core/growth';
 import { lotRarity } from '../src/core/rarity';
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
@@ -112,6 +113,12 @@ function isCareJob(data: GameData, jobId: string): boolean {
   return [farmcare.id, workshop.id, explore.id].includes(jobId);
 }
 
+/** 봇마다 점수를 찍는 차례(돌아가며). 여기 없으면 다섯을 고르게 찍는다 */
+const SPEND: Partial<Record<BotId, readonly SelfStat[]>> = {
+  explorer: ['might', 'body', 'might', 'body', 'nimble'],
+  trader: ['eye', 'eye', 'craft'],
+};
+
 export interface RunOptions {
   bot: BotId;
   profile: Profile;
@@ -119,6 +126,8 @@ export interface RunOptions {
   days: number;
   /** 이 날 아침에 현금·예금·정기예금·재고·맡은 의뢰를 모두 잃는다(파산 복구 측정, 도구·등급은 남김) */
   bankruptOnDay?: number;
+  /** 스탯 점수를 찍는 차례(M8-07b). 없으면 봇마다 정한 대로 */
+  spend?: readonly SelfStat[];
   /** 시작 상태를 바꾼다(뒤 등급부터 시작하는 점검용) */
   prepare?: (state: GameState) => void;
   /** 날마다 정산 뒤 상태를 본다(밸런스 조사용) */
@@ -137,6 +146,8 @@ export interface RunRecord {
   incomeGraded: number;
   /** 날마다(정산 전) 번 돈 */
   earnedByDay: number[];
+  /** 날마다 정산 뒤 내 레벨(M8-07b) */
+  levelByDay: number[];
   /** 날마다 정산 뒤 순자산 */
   netWorthByDay: number[];
   incomeMarket: number;
@@ -259,6 +270,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     firstFinds: {},
     incomeGraded: 0,
     earnedByDay: [],
+    levelByDay: [],
     netWorthByDay: [],
     incomeMarket: 0,
     incomeWage: 0,
@@ -321,6 +333,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     gotToday.clear();
   };
 
+  const spendOrder = opts.spend ?? SPEND[bot] ?? data.level.stats.map((s) => s.id);
+  let spentPoints = 0;
   const act = (action: Action): GameEvent[] => {
     const r = reduce(state, action, data);
     state = r.state;
@@ -339,6 +353,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     checkInvariants(state, data, action, rec.invariantViolations);
+    // 레벨이 오르면 바로 찍는다(판이 끝난 뒤에만 오르므로 늘 찍을 수 있다)
+    if (r.events.some((e) => e.type === 'self/leveled')) {
+      for (let left = pointsLeft(state, data); left > 0; left--) {
+        const stat = spendOrder[spentPoints++ % spendOrder.length]!;
+        state = reduce(state, { type: 'self/spend', stat, qty: 1 }, data).state;
+      }
+    }
     return r.events;
   };
 
@@ -1946,6 +1967,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     rec.netWorthByDay.push(netWorth(state, data));
+    rec.levelByDay.push(selfLevel(state, data));
     rec.laborByDay.push(labor);
     for (const grade of ['rare', 'epic']) {
       if (state.stats[`finds.${grade}`]) rec.firstFinds[grade] ??= rec.laborByDay.length;

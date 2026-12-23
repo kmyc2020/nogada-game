@@ -61,6 +61,8 @@ export interface DuelTalents {
   dashes: number;
   counter: number;
   dashCut: number;
+  /** 빈틈을 때릴 때 더 곱한다 */
+  open: number;
 }
 
 export const NO_TALENTS: DuelTalents = {
@@ -73,6 +75,7 @@ export const NO_TALENTS: DuelTalents = {
   dashes: 0,
   counter: 0,
   dashCut: 0,
+  open: 1,
 };
 
 /** 한 간격의 조작. 방향은 길이 1 이하 */
@@ -662,7 +665,10 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
   return Math.max(
     1,
     Math.round(
-      damage * duelGear(p).attackMul * (foeIsOpen(p, s) ? openMul : 1) * (curled ? guardMul : 1),
+      damage *
+        duelGear(p).attackMul *
+        (foeIsOpen(p, s) ? openMul * talentsOf(p).open : 1) *
+        (curled ? guardMul : 1),
     ),
   );
 }

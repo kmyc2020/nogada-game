@@ -57,6 +57,14 @@ export function StatusBar() {
             {v.market ? `🎪 ${t.marketDay}` : t.marketDayIn(v.marketIn)}
           </span>
         </span>
+        <span
+          class="hud__chip hud__level"
+          data-testid="status-level"
+          aria-label={text.village.mirror.chipLabel(v.level, v.points)}
+        >
+          {text.village.mirror.chip(v.level)}
+          {v.points > 0 && <span class="hud__points">✨{v.points}</span>}
+        </span>
         <span class="hud__chip hud__money" data-testid="status-money" aria-label={t.money}>
           💰 {formatMoney(v.money)}
         </span>
@@ -72,14 +80,6 @@ export function StatusBar() {
         </span>
         <span class="hud__chip hud__wide" data-testid="status-region" aria-label={t.region}>
           {v.region}
-        </span>
-        <span
-          class="hud__chip"
-          data-testid="status-level"
-          aria-label={text.village.mirror.chipLabel(v.level, v.points)}
-        >
-          {text.village.mirror.chip(v.level)}
-          {v.points > 0 && <span class="hud__points">✨{v.points}</span>}
         </span>
         <span class="hud__chip" data-testid="status-grade" aria-label={t.grade}>
           🎖️ {v.grade}

@@ -161,6 +161,22 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
           {t.left(left)}
         </span>
       </div>
+      <div class="button-row button-row--big mirror__spend">
+        <button
+          type="button"
+          class="button button--primary"
+          disabled={left < 1}
+          onClick={() => spend(1)}
+          data-testid="spend-1"
+        >
+          {t.spend(def.name, 1)}
+        </button>
+        {left >= 5 && (
+          <button type="button" class="button" onClick={() => spend(5)} data-testid="spend-5">
+            {t.spend(def.name, 5)}
+          </button>
+        )}
+      </div>
       <section class="mirror__detail" data-testid="stat-detail">
         <p>
           <strong>
@@ -178,22 +194,6 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
             </li>
           ))}
         </ul>
-        <div class="button-row button-row--big">
-          <button
-            type="button"
-            class="button button--primary"
-            disabled={left < 1}
-            onClick={() => spend(1)}
-            data-testid="spend-1"
-          >
-            {t.spend(def.name, 1)}
-          </button>
-          {left >= 5 && (
-            <button type="button" class="button" onClick={() => spend(5)} data-testid="spend-5">
-              {t.spend(def.name, 5)}
-            </button>
-          )}
-        </div>
       </section>
       <div class="button-row">
         <button

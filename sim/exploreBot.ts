@@ -9,7 +9,7 @@ import {
 import { foodHeal } from '../src/core/explore';
 import { createRng } from '../src/core/rng';
 import { createInitialState } from '../src/core/state';
-import type { GameData } from '../src/data';
+import type { GameData, SelfStat } from '../src/data';
 import { playDuel, type DuelSkill } from './duelBot';
 
 export interface Outfit {
@@ -22,6 +22,8 @@ export interface Outfit {
   /** 데려가는 동료와 단계(M5-05) */
   pet?: string;
   petLevel?: number;
+  /** 찍은 스탯(M8-07b) */
+  points?: Partial<Record<SelfStat, number>>;
 }
 
 export interface Expedition {
@@ -52,6 +54,7 @@ export function runExpedition(
     state.tools.owned.push(id);
     state.tools.equipped[data.toolById[id]!.slot] = id;
   }
+  Object.assign(state.self.points, outfit.points);
   state.gear.plus[outfit.weapon] = outfit.weaponPlus ?? 0;
   if (outfit.armor) state.gear.plus[outfit.armor] = outfit.armorPlus ?? 0;
   // 동물은 모두 친해진 뒤로 본다(만남 길이 없는 길을 잰다)
