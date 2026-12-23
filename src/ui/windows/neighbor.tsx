@@ -186,8 +186,8 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
               : favor
                 ? favor.ask
                 : isNeighborDone(state, def)
-                  ? def.friend
-                  : def.later}
+                  ? def.friend.join(' ')
+                  : def.later.join(' ')}
       </p>
       {heart?.gift && (
         <Gift emoji="🎁" name={heart.gift.name}>

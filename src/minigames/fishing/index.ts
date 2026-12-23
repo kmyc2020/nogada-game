@@ -552,7 +552,7 @@ export function createFishingScene(
     const w = view.width;
     // 남은 미끼: 채운 동그라미 = 남은 것
     g.textBaseline = 'middle';
-    g.fillStyle = '#2b2b2b';
+    g.fillStyle = plan.night ? '#f4ecd8' : '#2b2b2b';
     g.font = '14px system-ui, sans-serif';
     g.textAlign = 'end';
     g.fillText(label('bait'), w - 16 - plan.casts.length * 18, 20);
@@ -572,7 +572,7 @@ export function createFishingScene(
     });
 
     // 바구니
-    g.fillStyle = '#2b2b2b';
+    g.fillStyle = plan.night ? '#f4ecd8' : '#2b2b2b';
     g.font = '16px system-ui, sans-serif';
     g.textBaseline = 'top';
     g.fillText(label('basket'), 16, 10);

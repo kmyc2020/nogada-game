@@ -8,8 +8,14 @@ import { emoji, noise, shade } from '../../world/art';
 const H = 132;
 
 /** 장소 창 위쪽 그림: 가게 안(또는 들판·바다)과 주인, 손님으로 온 나 */
-export function Banner(p: { place: Place; night: boolean; pets?: string }) {
-  const { place, night, pets = '' } = p;
+export function Banner(p: {
+  place: Place;
+  night: boolean;
+  pets?: string;
+  /** 선반에 올려 둔 귀한 것(M8-07e 전시대). 없으면 늘 있던 살림 */
+  shown?: string;
+}) {
+  const { place, night, pets = '', shown = '' } = p;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -30,7 +36,15 @@ export function Banner(p: { place: Place; night: boolean; pets?: string }) {
       if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
       const s = (h / H) * dpr;
       g.setTransform(s, 0, 0, s, 0, 0);
-      drawScene(g, place, (w / h) * H, calm ? 0 : t, night, [...pets]);
+      drawScene(
+        g,
+        place,
+        (w / h) * H,
+        calm ? 0 : t,
+        night,
+        [...pets],
+        shown ? shown.split(' ') : [],
+      );
     };
     raf = requestAnimationFrame(paint);
     const observer = new ResizeObserver(() => {
@@ -42,12 +56,21 @@ export function Banner(p: { place: Place; night: boolean; pets?: string }) {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [place, night, pets]);
+  }, [place, night, pets, shown]);
   return <canvas ref={ref} class="banner__canvas" aria-hidden="true" />;
 }
 
-function drawScene(g: Ctx, place: Place, w: number, now: number, night: boolean, pets: string[]) {
-  const { back, wall, shelf } = place.scene;
+function drawScene(
+  g: Ctx,
+  place: Place,
+  w: number,
+  now: number,
+  night: boolean,
+  pets: string[],
+  shown: string[],
+) {
+  const { back, wall } = place.scene;
+  const shelf = shown.length > 0 ? shown : place.scene.shelf;
   const floor = 100;
   g.fillStyle = wall;
   g.fillRect(0, 0, w, H);

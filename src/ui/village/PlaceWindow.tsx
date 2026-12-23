@@ -121,7 +121,16 @@ export function PlaceWindow({ place }: { place: Place }) {
       data-place={place.id}
     >
       <header class="banner">
-        <Banner place={place} night={state.clock.hour >= 18} pets={petKey} />
+        <Banner
+          place={place}
+          night={state.clock.hour >= 18}
+          pets={petKey}
+          shown={
+            place.window.type === 'home'
+              ? state.shelf.map((x) => data.itemById[x.itemId]!.emoji).join(' ')
+              : ''
+          }
+        />
         <h2 class="banner__sign">
           {place.emoji} {place.name}
         </h2>

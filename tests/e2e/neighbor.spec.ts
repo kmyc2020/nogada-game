@@ -35,7 +35,7 @@ test('할 일 단추로 이웃에게 걸어가 부탁을 듣고, 물건을 구�
   await expect(page.getByTestId('neighbor-give')).toBeDisabled();
   await page.getByTestId('neighbor-close').click();
   await expect(talk).toHaveCount(0);
-  expect((await gameState(page)).neighbors['neighbor.dallae']).toEqual({
+  expect((await gameState(page)).neighbors['neighbor.dallae']).toMatchObject({
     step: 0,
     heard: 1,
     day: 0,
@@ -52,6 +52,10 @@ test('할 일 단추로 이웃에게 걸어가 부탁을 듣고, 물건을 구�
   await page.getByTestId('act-use').click();
   await page.getByTestId('neighbor-give').click();
   await expect(page.getByTestId('neighbor-say')).toContainText('펄떡');
+  // 첫 하트가 차서 이야기를 하나 더 들려준다(M8-07e)
+  await expect(page.getByTestId('hearts')).toHaveAttribute('data-hearts', '1');
+  await page.getByTestId('neighbor-more').click();
+  await expect(page.getByTestId('neighbor-more')).toHaveCount(0);
   await page.getByTestId('neighbor-close').click();
   const s = await gameState(page);
   expect(s.inventory).toEqual([lot('fish.horse_mackerel', 1)]);
@@ -88,4 +92,113 @@ test('모루의 부탁을 다 들어주면 대장간에서 버릇을 새긴다',
   const s = await gameState(page);
   expect(s.gear.trait).toEqual({ [sword]: 'trait.sling' });
   expect(s.player.money).toBeLessThan(5000);
+});
+
+// ── 새 이웃 넷과 호감 하트(M8-07e) ───────────────────────────
+const friend = (bond: number, told: number, step = 3) => ({
+  step,
+  heard: step,
+  day: 1,
+  bond,
+  told,
+  shown: [],
+});
+const talkTo = async (page: Page, id: string) => {
+  // 상태를 바꾼 직후에는 마을에 아직 안 나와 있을 수 있다
+  await expect(async () => {
+    await page.evaluate((x) => window.__nogadaTest!.world.warp(`@${x}`), id);
+    await expect(page.getByTestId('act-use')).toContainText('말 걸기', { timeout: 500 });
+  }).toPass();
+  await page.getByTestId('act-use').click();
+  await expect(page.getByTestId('neighbor')).toBeVisible();
+};
+const G4 = 'grade.g4';
+
+test('하트가 차면 이야기를 듣고 단골 값을 받는다', async ({ page }) => {
+  const { player } = await gameState(page);
+  await meetDay(page, {
+    player: { ...player, gradeId: G4, money: 5000 },
+    neighbors: { 'neighbor.moru': friend(9, 2) },
+  });
+  await expect(page.getByTestId('todo')).toContainText('모루');
+  await talkTo(page, 'neighbor.moru');
+  await expect(page.getByTestId('hearts')).toHaveAttribute('data-hearts', '3');
+  await expect(page.getByTestId('neighbor-reward')).toContainText('단골 값');
+  await page.getByTestId('neighbor-close').click();
+  expect((await gameState(page)).neighbors['neighbor.moru']!.told).toBe(3);
+  // 다 들었으니 이제 말풍선만 뜬다
+  await page.evaluate(() => window.__nogadaTest!.world.warp('@neighbor.moru'));
+  await page.getByTestId('act-use').click();
+  await expect(page.getByTestId('neighbor')).toHaveCount(0);
+});
+
+test('귀한 것을 보여 주면 물건은 남고 하트가 찬다', async ({ page }) => {
+  const { player } = await gameState(page);
+  await meetDay(page, {
+    player: { ...player, gradeId: G4 },
+    neighbors: { 'neighbor.noeul': friend(4, 1) },
+    inventory: [lot('fish.gold_rockfish', 2)],
+  });
+  await talkTo(page, 'neighbor.noeul');
+  await expect(page.getByTestId('hearts')).toHaveAttribute('data-hearts', '1');
+  await page.getByTestId('neighbor-show').getByRole('button').click();
+  await expect(page.getByTestId('hearts')).toHaveAttribute('data-hearts', '2');
+  await expect(page.getByTestId('neighbor-show')).toHaveCount(0);
+  await page.getByTestId('neighbor-more').click();
+  await expect(page.getByTestId('neighbor-more')).toHaveCount(0);
+  const s = await gameState(page);
+  expect(s.inventory).toEqual([lot('fish.gold_rockfish', 2)]);
+  expect(s.neighbors['neighbor.noeul']).toMatchObject({ bond: 5, told: 2 });
+});
+
+test('대패가 달아 준 전시대에 귀한 것을 올리고 내린다', async ({ page }) => {
+  await meetDay(page, {
+    neighbors: { 'neighbor.daepae': friend(9, 3) },
+    inventory: [lot('fish.gold_rockfish', 2)],
+  });
+  await visit(page, 'place.home');
+  await page.getByTestId('shelf-0').click();
+  await page.getByTestId('shelf-pick').getByRole('button').click();
+  await expect(page.getByTestId('shelf-0')).toContainText('운 +');
+  let s = await gameState(page);
+  expect(s.shelf).toMatchObject([{ itemId: 'fish.gold_rockfish' }]);
+  expect(s.inventory).toEqual([lot('fish.gold_rockfish', 1)]);
+  await page.getByTestId('shelf-0').click();
+  s = await gameState(page);
+  expect(s.shelf).toEqual([]);
+  expect(s.inventory).toEqual([lot('fish.gold_rockfish', 2)]);
+});
+
+test('노을의 밤배: 해가 진 뒤 시간을 쓰지 않고 한 판 더 낚는다', async ({ page }) => {
+  await meetDay(page, {
+    clock: { day: 12, hour: 20 },
+    neighbors: { 'neighbor.noeul': friend(9, 3) },
+  });
+  await expect(page.getByTestId('todo')).toContainText('밤배');
+  await visit(page, 'place.dock');
+  await expect(page.getByTestId('night-boat')).toBeVisible();
+  await page.getByTestId('fishing-start').click();
+  await expect(page.getByTestId('play')).toBeVisible();
+  expect((await gameState(page)).jobs.active).toMatchObject({ night: true });
+});
+
+test('넉살에게 배운 대로 손님의 마지막 값을 한 번 묻는다', async ({ page }) => {
+  const { player } = await gameState(page);
+  await meetDay(page, {
+    player: { ...player, gradeId: G4 },
+    neighbors: { 'neighbor.neoksal': friend(9, 3) },
+    inventory: [lot('fish.mackerel', 20)],
+    meta: { ...(await gameState(page)).meta, seed: 'ask' },
+  });
+  await visit(page, 'place.stall');
+  await page.getByTestId('haggle-start').click();
+  const look = () =>
+    page.evaluate(() => window.__nogadaTest!.minigame.inspect?.() as Record<string, number | null>);
+  await expect.poll(async () => (await look())?.asksLeft).toBe(1);
+  await page.keyboard.press('t');
+  await expect.poll(async () => (await look()).asksLeft).toBe(0);
+  const { counter } = await look();
+  expect(counter).toBeGreaterThan(0);
+  await page.keyboard.press('f');
+  await expect.poll(async () => (await look()).status).toBe('sold');
 });
