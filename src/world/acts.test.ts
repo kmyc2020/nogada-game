@@ -12,6 +12,7 @@ function setup(bodies: Body[] = [], on = map) {
     season: () => 'season.spring',
     bodies: () => bodies,
     onOuch: (b) => ouch.push(b.key),
+    onStrike: () => {},
   });
   let now = 1000;
   const run = (me: Point, ms: number) => {

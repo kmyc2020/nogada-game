@@ -8,7 +8,7 @@
  */
 import {
   biteWaitSec,
-  catchFor,
+  biteFor,
   EMPTY_FISHING_RESULT,
   type FishingCatchOption,
   type FishingPlan,
@@ -114,7 +114,7 @@ export function createFishingScene(
 
   const hook = (at: number) => {
     const c = plan.casts[castIndex]!;
-    const fish = catchFor(plan.catches, distance, c.catchRoll);
+    const fish = biteFor(plan, c, distance);
     const rng = createRng('fishing.pull', c.pullSeed);
     phase = {
       kind: 'reeling',
@@ -245,8 +245,42 @@ export function createFishingScene(
 
   // ── 그리기 ────────────────────────────────────────
 
-  function bobberPos() {
-    return { x: 130 + distance * 190, y: SHORE_Y - 40 - distance * 230 };
+  function bobberPos(at = distance) {
+    return { x: 130 + at * 190, y: SHORE_Y - 40 - at * 230 };
+  }
+
+  /** 던지기 전과 던진 자리에 보이는 고기 떼 그림자(M8-01) */
+  const shadowsNow = () => {
+    const before = phase.kind === 'ready' || phase.kind === 'charging';
+    if (!before && phase.kind !== 'flying' && phase.kind !== 'waiting') return [];
+    return plan.casts[before ? castIndex + 1 : castIndex]?.shadows ?? [];
+  };
+
+  function drawSchool(g: CanvasRenderingContext2D) {
+    for (const [i, s] of shadowsNow().entries()) {
+      const { x, y } = bobberPos(s.distance);
+      const size = 13 + i * 9;
+      const sway = Math.sin(now / 420 + i * 2) * 6;
+      g.save();
+      g.translate(x + sway, y);
+      g.rotate(-0.2 + Math.sin(now / 600 + i) * 0.12);
+      g.fillStyle = 'rgba(14,44,62,0.55)';
+      g.beginPath();
+      g.ellipse(0, 0, size, size * 0.42, 0, 0, Math.PI * 2);
+      g.moveTo(-size * 0.8, 0);
+      g.lineTo(-size * 1.5, -size * 0.45 + Math.sin(now / 130) * 2);
+      g.lineTo(-size * 1.5, size * 0.45 + Math.sin(now / 130) * 2);
+      g.fill();
+      g.restore();
+    }
+    // 떼면 찌가 떨어질 자리
+    if (phase.kind !== 'charging' || shadowsNow().length === 0) return;
+    const aim = bobberPos(castGauge(now - phase.start, params.castCycleSec));
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(aim.x, aim.y, 15, 8, 0, 0, Math.PI * 2);
+    g.stroke();
   }
 
   function drawScene(g: CanvasRenderingContext2D, view: StageView) {
@@ -277,6 +311,7 @@ export function createFishingScene(
     g.lineTo(ROD_TIP.x, ROD_TIP.y);
     g.stroke();
 
+    drawSchool(g);
     const k = phase.kind;
     if (k === 'ready' || k === 'charging') return;
     // 줄과 찌
@@ -395,8 +430,13 @@ export function createFishingScene(
       const gauge = castGauge(now - phase.start, params.castCycleSec);
       g.fillStyle = 'rgba(255,255,255,0.8)';
       g.fillRect(40, 580, w - 80, 16);
+      // 고기 떼: 이 칸에서 떼면 그림자에 닿는다
+      g.fillStyle = 'rgba(14,44,62,0.45)';
+      for (const s of shadowsNow())
+        g.fillRect(40 + (w - 80) * (s.distance - s.reach), 572, (w - 80) * s.reach * 2, 32);
       g.fillStyle = '#c0582b';
       g.fillRect(40, 580, (w - 80) * gauge, 16);
+      g.fillRect(40 + (w - 80) * gauge - 2, 570, 4, 36);
       g.fillStyle = '#ffffff';
       g.font = '13px system-ui, sans-serif';
       g.fillText(label('near'), 40, 600);
@@ -425,7 +465,7 @@ export function createFishingScene(
   function messageFor(): string {
     switch (phase.kind) {
       case 'ready':
-        return label('ready');
+        return label(shadowsNow().length > 0 ? 'school' : 'ready');
       case 'charging':
         return label('charging');
       case 'flying':

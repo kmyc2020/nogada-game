@@ -4,13 +4,14 @@
  * 구조를 바꾸면 SAVE_VERSION을 올리고 저장 마이그레이션과 fixture 테스트를 추가한다(CLAUDE.md 규칙 8).
  */
 import type { TrailRecord } from './explore';
+import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -258,6 +259,8 @@ export interface GameState {
   workers: { crew: Worker[]; nextId: number; recipes: Record<string, string> };
   /** 설비와 마을 사업 (M6-01) */
   works: WorksState;
+  /** 오늘의 일 (M8-01) */
+  happening: TodayHappening;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -313,6 +316,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     shop: { spotId: null, slots: [], clerk: false },
     workers: { crew: [], nextId: 1, recipes: {} },
     works: { assets: {}, projects: {} },
+    happening: { ...NO_HAPPENING },
     resources: {},
     today: { earned: 0, spent: 0 },
     lastReport: null,

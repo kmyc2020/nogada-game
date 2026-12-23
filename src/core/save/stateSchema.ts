@@ -234,6 +234,13 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
       }),
     ),
   }),
+  happening: z.strictObject({
+    id: z.string().nullable(),
+    gift: nonNeg,
+    rank: z.number().int().positive(),
+    done: z.array(nonNeg),
+    recent: z.array(z.string()),
+  }),
   resources: z.record(z.string(), z.number().nonnegative()),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
   lastReport: dayReportSchema.nullable(),

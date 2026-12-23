@@ -27,6 +27,8 @@ export interface ActsHost {
   bodies(): Body[];
   /** 사람이 맞았다 */
   onOuch(who: Body): void;
+  /** 막대를 휘둘렀다. within은 그 자리가 닿는지 */
+  onStrike(within: (p: Point) => boolean, now: number): void;
 }
 
 interface Bit {
@@ -48,6 +50,8 @@ interface Stone extends Point {
   vz: number;
   hops: number;
   restAt: number | null;
+  /** 겨눠 던진 돌: 닿는 시각과 그때 할 일. 닿기 전에는 부딪히지 않는다 */
+  aim?: { at: number; land(): void };
 }
 
 /** 돌이 부딪히는 건물 그림(밭·낚시 자리·길은 지나간다) */
@@ -113,6 +117,7 @@ export function createActs(host: ActsHost) {
       return d < 14 || Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < SWING_HALF + 0.3;
     };
     for (const p of host.map().props) if (within(p, 6)) hitProp(p, now);
+    host.onStrike((p) => within(p, 10), now);
     const who = host.bodies().find((b) => within(b, 4));
     if (who) hitBody(who, now);
   }
@@ -159,6 +164,16 @@ export function createActs(host: ActsHost) {
     s.y += s.vy * dt;
     s.vz -= THROW.gravity * dt;
     s.z += s.vz * dt;
+    if (s.aim) {
+      if (now < s.aim.at) return true;
+      s.aim.land();
+      delete s.aim;
+      burst(s.x, s.y, s.z, '#e8dcc0', 5, now);
+      s.vx *= -0.2;
+      s.vy = 40;
+      s.vz = 20;
+      return true;
+    }
     bounceOff(s, now);
     if (s.z > 0) return true;
     s.z = 0;
@@ -211,6 +226,23 @@ export function createActs(host: ActsHost) {
       burst(me.x, me.y, 0, 'rgba(255,255,255,0.7)', 3, now);
       return true;
     },
+    /** 화면의 그 자리(지붕 위)에 닿게 포물선으로 던진다 */
+    throwAt(me: Point, to: Point, now: number, land: () => void) {
+      const sec = 0.5;
+      const lift = 60;
+      const from = { x: me.x, y: me.y, z: THROW.from };
+      stones.push({
+        ...from,
+        vx: (to.x - from.x) / sec,
+        vy: (to.y + lift - from.y) / sec,
+        vz: (lift - from.z + (THROW.gravity * sec * sec) / 2) / sec,
+        hops: 0,
+        restAt: null,
+        aim: { at: now + sec * 1000, land },
+      });
+      burst(me.x, me.y, 0, 'rgba(255,255,255,0.7)', 3, now);
+    },
+    burst,
     clear() {
       bits = [];
       rings = [];

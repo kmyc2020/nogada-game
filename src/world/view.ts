@@ -5,11 +5,20 @@ import { isUnlocked } from '../core/progression';
 import { companion, friends } from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
+import {
+  happeningDef,
+  happeningHere,
+  happeningParts,
+  isHappeningDone,
+  twistJob,
+  twistZones,
+} from '../core/happenings';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Place } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
+import type { HappeningView } from './happening';
 import type { WorkLook } from './works';
 
 export interface PlaceState {
@@ -39,6 +48,8 @@ export interface WorldView {
   pet: string | null;
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: string[] };
+  /** 오늘의 일(M8-01). 이 마을에 없으면 null */
+  happening: HappeningView | null;
   /** 주민을 누르면 하는 말 */
   gossip: string[];
 }
@@ -128,6 +139,41 @@ export function isPlaceLocked(state: GameState, data: GameData, place: Place): b
   return unlock !== null && !isUnlocked(state, data, unlock);
 }
 
+function happeningView(state: GameState, data: GameData): HappeningView | null {
+  const def = happeningHere(state, data);
+  if (!def) return null;
+  const { play } = def;
+  const spot = def.spots[state.player.regionId]!;
+  const { places } = data.mapByRegion[state.player.regionId]!;
+  return {
+    key: `${state.meta.seed}/${state.clock.day}/${def.id}/${state.player.regionId}`,
+    kind: play.kind,
+    emoji: def.emoji,
+    x: spot.at[0],
+    y: spot.at[1],
+    parts: happeningParts(def),
+    done: [...state.happening.done],
+    open: !isHappeningDone(state, data),
+    perches: (spot.places ?? []).flatMap((id) => {
+      const p = places.find((x) => x.id === id);
+      return p ? [{ x: p.art.x + p.art.w * 0.74, y: p.art.y + 4 }] : [];
+    }),
+    pen: play.kind === 'calf' ? { x: play.pen[0], y: play.pen[1] } : null,
+    hits: play.kind === 'crate' ? play.hits : 0,
+    helper: play.kind === 'magpie' && companion(state, data)?.id === play.pet,
+  };
+}
+
+/** 오늘의 일로 판이 바뀐 자리인지(건물 위에 그 그림을 띄운다) */
+function isTodaysPlace(state: GameState, data: GameData, place: Place): boolean {
+  const def = happeningDef(state, data);
+  if (!def || state.happening.done.length > 0) return false;
+  const { type, site } = place.window;
+  if (def.play.kind === 'mushroom') return site === def.play.site;
+  const job = twistJob(data, def.play);
+  return site ? twistZones(def.play).includes(site) : job === `job.${type}`;
+}
+
 export function worldView(state: GameState, data: GameData): WorldView {
   const day = state.clock.day;
   const seed = state.meta.seed;
@@ -137,6 +183,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const next = nextTodo(state, data);
   const weather = weatherOn(data, seed, day);
   const active = state.jobs.active;
+  const today = happeningHere(state, data);
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
     const todo = list.find(
@@ -158,7 +205,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
               ? TODO_MARK[todo.kind]
               : next?.placeId === place.id
                 ? TODO_MARK[next.todo.kind]
-                : null,
+                : today && isTodaysPlace(state, data, place)
+                  ? today.emoji
+                  : null,
     };
   }
   return {
@@ -208,7 +257,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
         .filter((p) => p.id !== state.pets.with)
         .map((p) => p.emoji),
     },
+    happening: happeningView(state, data),
     gossip: [
+      ...(today && !isHappeningDone(state, data) ? [today.news] : []),
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),
       ...eventsOn(data, seed, day).map((e) => e.def.news),
     ],

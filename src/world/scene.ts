@@ -28,6 +28,7 @@ import {
   shadow,
   type Rect,
 } from './art';
+import { createHappening, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawWork } from './works';
 import {
@@ -42,7 +43,10 @@ import {
 
 export type Act = 'attack' | 'dash' | 'throw' | 'use';
 /** '사용'을 누르면 할 일 */
-export type UseTarget = { kind: 'place'; id: string } | { kind: 'talk' };
+export type UseTarget =
+  { kind: 'place'; id: string } | { kind: 'talk' } | { kind: 'happening'; verb: HappeningVerb };
+/** `walkTo`에 주면 오늘의 일이 있는 곳으로 간다 */
+export const HAPPENING_GOAL = '@happening';
 
 export interface WorldOptions {
   data: GameData;
@@ -53,6 +57,9 @@ export interface WorldOptions {
   words: { hello: readonly string[]; ouch: readonly string[] };
   onEnter(placeId: string): void;
   onTarget(target: UseTarget | null): void;
+  /** 오늘의 일 한 조각을 해냈다 / 떠돌이 장수에게 말을 걸었다 */
+  onHappening(part: number): void;
+  onTrade(): void;
 }
 
 export interface WorldHandle {
@@ -66,6 +73,10 @@ export interface WorldHandle {
   /** 그 앞으로 바로 옮긴다 */
   warp(placeId: string): void;
   position(): Point & { moving: boolean; regionId: string; near: string | null };
+  /** 받지 못한 조각을 다시 할 수 있게 한다 */
+  retryHappening(part: number): void;
+  /** 테스트용: 오늘의 일의 모습 */
+  happening(): Readonly<Record<string, unknown>> | null;
   destroy(): void;
 }
 
@@ -212,14 +223,19 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   function setNear() {
     near = placeNear(def, me)?.id ?? null;
-    const next: UseTarget | null = near
-      ? { kind: 'place', id: near }
-      : talker()
-        ? { kind: 'talk' }
-        : null;
-    const same =
-      next?.kind === target?.kind &&
-      (next?.kind !== 'place' || (target?.kind === 'place' && next.id === target.id));
+    // 문 앞보다 오늘의 일이 더 가까우면 그것부터
+    const hap = todays.reach(me, clock);
+    const door = near ? placeOf(near)! : null;
+    const doorD = door ? Math.hypot(door.at[0] - me.x, door.at[1] - me.y) : Infinity;
+    const next: UseTarget | null =
+      hap && hap.d < doorD
+        ? { kind: 'happening', verb: hap.verb }
+        : near
+          ? { kind: 'place', id: near }
+          : talker()
+            ? { kind: 'talk' }
+            : null;
+    const same = JSON.stringify(next) === JSON.stringify(target);
     if (same) return;
     target = next;
     opts.onTarget(next);
@@ -248,6 +264,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         p.keeper?.pos ? [{ x: p.keeper.pos[0], y: p.keeper.pos[1], key: p.id }] : [],
       ),
     ],
+    onStrike: (within, now) => todays.struck(within, now),
     onOuch(b) {
       const { ouch } = opts.words;
       const who = walkers.find((w) => w === b.key) ?? b;
@@ -255,10 +272,21 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     },
   });
 
+  // ── 오늘의 일(M8-01) ─────────────────────────────────────
+  const todays = createHappening({
+    map: () => map,
+    onDo: opts.onHappening,
+    onTrade: opts.onTrade,
+    burst: (x, y, z, color, n) => acts.burst(x, y, z, color, n, clock),
+    throwAt: (to, land) => acts.throwAt(me, to, clock, land),
+  });
+  todays.setView(view.happening);
+
   function act(kind: Act) {
     if (paused) return;
     if (kind === 'use') {
-      if (near) enter(near);
+      if (target?.kind === 'happening') todays.use(me, clock);
+      else if (near) enter(near);
       else {
         const who = talker();
         if (who) chat(who);
@@ -268,7 +296,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (kind === 'attack') {
       if (!roll) acts.swing(me.dir, clock);
     } else if (kind === 'throw') {
-      if (!roll) acts.throwStone(me, me.dir, clock);
+      if (!roll && !todays.aim(me, clock)) acts.throwStone(me, me.dir, clock);
     } else if (clock >= rollReadyAt) {
       stop();
       roll = {
@@ -349,6 +377,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const who = people().find((w) => Math.hypot(w.x - p.x, w.y - 6 - p.y) < 19);
     if (who) {
       chat(who);
+      return;
+    }
+    const spot = todays.stand(clock);
+    if (spot && Math.hypot(spot.x - p.x, spot.y - 14 - p.y) < 34) {
+      go(spot, HAPPENING_GOAL);
       return;
     }
     const place = placeAt(def, p);
@@ -449,7 +482,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving = false;
       const id = goal;
       goal = null;
-      if (id) {
+      if (id === HAPPENING_GOAL) {
+        if (target?.kind === 'happening' && target.verb === 'trade') todays.use(me, clock);
+      } else if (id) {
         me.back = true;
         enter(id);
       }
@@ -721,7 +756,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       items.push({ y: pet.y + 9, draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, pet) });
     }
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
-    items.push(...acts.items(g));
+    items.push(...acts.items(g), ...todays.items(g, now));
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
     acts.drawBits(g, now);
@@ -750,11 +785,40 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const seen = tx > rect.x + m && tx < rect.x + vw - m && ty > rect.y + 150 && ty < rect.y + vh;
       if (!seen) drawGuide(g, me.x, me.y - 4, Math.atan2(ty - me.y, tx - me.x), now);
     }
+    drawTodayBadge(rect);
     if (talk && talk.until > now) drawBubble(g, talk.text, talk.who.x, talk.who.y - 28, rect);
     if (!paused) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       stick.draw(g, home());
     }
+  }
+
+  /** 오늘의 일이 화면 밖이면 가장자리에서 가리킨다 */
+  function drawTodayBadge(rect: Rect) {
+    const at = view.happening && todays.where(clock);
+    if (!at || !view.happening) return;
+    const top = rect.y + opts.insets.top / scale + 26;
+    const bottom = rect.y + rect.h - opts.insets.bottom / scale - 24;
+    const left = rect.x + 26;
+    const right = rect.x + rect.w - 26;
+    if (at.x > left && at.x < right && at.y > top - 10 && at.y < bottom + 30) return;
+    const x = Math.max(left, Math.min(right, at.x));
+    const y = Math.max(top, Math.min(bottom, at.y));
+    const a = Math.atan2(at.y - y, at.x - x);
+    g.fillStyle = '#c0582b';
+    g.beginPath();
+    g.moveTo(x + Math.cos(a) * 25, y + Math.sin(a) * 25);
+    g.lineTo(x + Math.cos(a + 0.6) * 15, y + Math.sin(a + 0.6) * 15);
+    g.lineTo(x + Math.cos(a - 0.6) * 15, y + Math.sin(a - 0.6) * 15);
+    g.fill();
+    g.beginPath();
+    g.arc(x, y, 17, 0, 7);
+    g.fill();
+    g.fillStyle = '#fff8e6';
+    g.beginPath();
+    g.arc(x, y, 14.5, 0, 7);
+    g.fill();
+    emoji(g, view.happening.emoji, x, y + 1, 17);
   }
 
   function addPerson(items: { y: number; draw(): void }[], p: Person, onBoat = false) {
@@ -887,6 +951,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     movePet(dt);
     moveWalkers(dt);
     acts.update(me, dt, clock);
+    todays.update(me, dt, clock);
     setNear();
     moveCamera(dt);
     draw();
@@ -908,6 +973,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const from = view.regionId;
       const moved = next.regionId !== from;
       view = next;
+      todays.setView(view.happening);
       if (moved) {
         def = data.mapByRegion[view.regionId]!;
         map = buildWalkMap(def, cfg.radius);
@@ -942,16 +1008,24 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       } else wake();
     },
     walkTo(id) {
+      if (id === HAPPENING_GOAL) {
+        const spot = todays.stand(clock);
+        if (spot) go(spot, id);
+        return;
+      }
       const p = placeOf(id);
       if (p) go(pointOf(p), id);
     },
     act,
+    retryHappening: (part) => todays.retry(part),
+    happening: () => todays.inspect(clock),
     warp(id) {
+      const spot = id === HAPPENING_GOAL ? todays.stand(clock) : null;
       const p = placeOf(id);
-      if (!p) return;
+      if (!p && !spot) return;
       stop();
-      me.x = p.at[0];
-      me.y = p.at[1];
+      me.x = spot?.x ?? p!.at[0];
+      me.y = spot?.y ?? p!.at[1];
       me.back = false;
       callPet();
       cam.ready = false;

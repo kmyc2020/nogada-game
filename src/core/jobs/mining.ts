@@ -10,6 +10,7 @@
  * 그래서 불가능한 성과는 만들 수 없고, 화면과 코어의 결과가 어긋나지 않는다.
  */
 import type { GameData } from '../../data';
+import { twistFor } from '../happenings';
 import { statValue } from '../progression';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
@@ -50,6 +51,18 @@ export interface MiningPlan {
   blastRadius: number;
   /** 화약으로 쓰는 물건 */
   blastItem: string;
+  /** 물 새는 굴(M8-01): 곡괭이질 이만큼마다 맨 아래부터 한 줄씩 잠긴다 */
+  floodEvery?: number;
+}
+
+/** 곡괭이질을 used번 했을 때 잠긴 줄 수 */
+export function floodedRows(plan: MiningPlan, used: number): number {
+  return plan.floodEvery ? Math.min(plan.size, Math.floor(used / plan.floodEvery)) : 0;
+}
+
+/** 그 칸이 물에 잠겼는지 */
+export function isFlooded(plan: MiningPlan, index: number, used: number): boolean {
+  return Math.floor(index / plan.size) >= plan.size - floodedRows(plan, used);
 }
 
 /** 화약 한 번: 어느 칸을 중심으로, 곡괭이질 몇 번을 한 뒤에 터뜨렸는지 */
@@ -126,6 +139,18 @@ export function makeMiningPlan(
     cells[free.pop()!]!.ore = pick;
   }
   for (const cell of cells) if (!cell.cracked) cell.hard = rng.next() < layer.hardRatio;
+  // 물 새는 굴: 아래 절반에 드러난 광석이 더 있다(다른 난수열이라 보통 판의 자리는 그대로)
+  const leak = twistFor(state, data, 'leak', layerId);
+  if (leak) {
+    const seep = deriveRng(state.meta.seed, 'happening.leak', day, hour, layerId);
+    const low = shuffled(seep, total).filter(
+      (i) => i >= Math.floor(size / 2) * size && !cells[i]!.ore && !cells[i]!.cracked,
+    );
+    for (const i of low.slice(0, leak.extraOre)) {
+      const at = seep.weightedIndex(layer.ores.map((o) => o.weight));
+      cells[i]!.ore = layer.ores[at]!.item;
+    }
+  }
 
   // 미리 판 칸: 광석·금 간 칸이 아닌 곳 중, 단서가 있는(숫자 > 0) 칸을 먼저 고른다
   const revealed: number[] = [];
@@ -152,6 +177,7 @@ export function makeMiningPlan(
     blasts: Math.min(p.maxBlasts, owned),
     blastRadius: p.blastRadius,
     blastItem: p.blastItem,
+    ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
   };
 }
 
@@ -266,7 +292,10 @@ export function replayMining(
     r.over = true;
   };
   const checkOver = () => {
-    if ((r.strokesLeft <= 0 && r.blastsLeft <= 0) || r.collected.length >= oreTotal) r.over = true;
+    const left = plan.floodEvery
+      ? plan.cells.some((c, i) => c.ore && !r.dug[i] && !isFlooded(plan, i, r.strokesUsed))
+      : r.collected.length < oreTotal;
+    if ((r.strokesLeft <= 0 && r.blastsLeft <= 0) || !left) r.over = true;
   };
 
   const blastList = blasts as unknown[];
@@ -288,7 +317,7 @@ export function replayMining(
       nextBlast += 1;
       r.blastsLeft -= 1;
       r.blastsUsed += 1;
-      const area = blastArea(plan, cell);
+      const area = blastArea(plan, cell).filter((i) => !isFlooded(plan, i, r.strokesUsed));
       for (const i of area) {
         const c = plan.cells[i]!;
         if (r.dug[i] || c.cracked) continue;
@@ -313,6 +342,7 @@ export function replayMining(
     if (r.over) return bad('판이 끝난 뒤에 쳤음');
     if (!validCell(raw)) return bad('칸 번호가 올바르지 않음');
     if (r.dug[raw]) return bad('이미 판 칸을 쳤음');
+    if (isFlooded(plan, raw, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');
     if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
     const cell = plan.cells[raw]!;
     r.strokesUsed += 1;

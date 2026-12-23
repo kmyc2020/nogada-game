@@ -1,9 +1,12 @@
 import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
 import { dayInSeason, daysUntilNextSeason, seasonIndex, seasonOf } from '../../core/calendar';
+import { happeningHere, isHappeningDone } from '../../core/happenings';
+import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { text } from '../text.ko';
 
 const t = text.world;
+const th = text.village.happening;
 const percent = (x: number) => Math.round(x * 100);
 
 /** 오늘 계절·다음 계절까지 남은 날과 계절 설명(M3-01) */
@@ -39,6 +42,22 @@ export function WeatherLine({ data, seed, day }: { data: GameData; seed: string;
       </strong>
       <br />
       <span class="muted">{w.note}</span>
+    </p>
+  );
+}
+
+/** 오늘의 일(M8-01). 없으면 아무것도 그리지 않는다 */
+export function HappeningLine({ data, state }: { data: GameData; state: GameState }) {
+  const def = happeningHere(state, data);
+  if (!def) return null;
+  return (
+    <p data-testid="happening-today" data-happening={def.id}>
+      <strong>
+        {th.title}: {def.emoji} {def.name}
+      </strong>{' '}
+      {isHappeningDone(state, data) && <span class="badge">{th.finished}</span>}
+      <br />
+      <span class="muted">{def.news}</span>
     </p>
   );
 }

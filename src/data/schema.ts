@@ -144,6 +144,8 @@ export const itemSchema = z.strictObject({
   /** 창고에서 차지하는 부피 */
   volume: z.number().int().positive(),
   tags: z.array(key),
+  /** 특산물 분류라도 장터에서 팔지 않는다(직접 찾아야 한다) */
+  wild: z.boolean().optional(),
   deprecated: z.boolean().optional(),
   note,
 });
@@ -1592,9 +1594,109 @@ export type WorksConfig = z.infer<typeof worksSchema>;
 export type AssetDef = WorksConfig['assets'][number];
 export type ProjectDef = WorksConfig['projects'][number];
 
-// ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
+// ── happenings.json: 오늘의 일 (M8-01, PLAN §4.12) ─────────────
 
 const point = z.tuple([z.number(), z.number()]);
+const gifts = z
+  .array(
+    z.strictObject({
+      unlock: conditionSchema.optional(),
+      items: z
+        .array(z.strictObject({ item: contentId, qty: z.number().int().positive() }))
+        .min(1)
+        .max(3),
+    }),
+  )
+  .min(1);
+const count = z.number().int().positive();
+export const happeningSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  /** 아침에 들리는 말. 마을 사람들도 이 말을 한다 */
+  news: z.string().min(1).max(60),
+  weight: positive,
+  unlock: conditionSchema.optional(),
+  /** 어제 날씨가 이 가운데 하나여야 한다 */
+  after: z.array(contentId).optional(),
+  /** 오늘 날씨가 이러면 생기지 않는다 */
+  not: z.array(contentId).optional(),
+  /** 이 사건이 시작하는 날에는 이 일이 생긴다 */
+  event: contentId.optional(),
+  /** 지역 ID → 그림이 놓이는 자리. places는 까치가 옮겨 앉는 지붕 */
+  spots: z.record(contentId, z.strictObject({ at: point, places: z.array(contentId).optional() })),
+  play: z.discriminatedUnion('kind', [
+    /** 고기 떼: 물속 그림자(작은 것부터). lean이 클수록 센 고기, reach는 그림자 반쪽 너비 */
+    z.strictObject({
+      kind: z.literal('school'),
+      zones: z.array(contentId).min(1),
+      shadows: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).min(1),
+    }),
+    /** 물 새는 굴: 아래 줄부터 잠긴다. floodRows는 끝까지 캤을 때 잠기는 줄의 비율 */
+    z.strictObject({
+      kind: z.literal('leak'),
+      layers: z.array(contentId).min(1),
+      floodRows: ratio,
+      extraOre: count,
+    }),
+    /** 급한 이삿짐: extra개 더 쌓인 짐에서 골라 싣는다 */
+    z.strictObject({
+      kind: z.literal('moving'),
+      errands: z.array(contentId).min(1),
+      extra: count,
+      kinds: z.record(
+        z.enum(['plain', 'heavy', 'fragile']),
+        z.strictObject({ weight: positive, share: positive, pay: positive }),
+      ),
+    }),
+    /** 비 갠 뒤 버섯: 마을 어귀의 patch송이와, 탐험지 fork번째 갈림길의 새 길 */
+    z.strictObject({
+      kind: z.literal('mushroom'),
+      item: contentId,
+      patch: count,
+      site: contentId,
+      fork: z.number().int().nonnegative(),
+      nodes: range(count),
+    }),
+    /** 떠돌이 장수: tiers[k] 물건을 받고 tiers[k+1] 물건을 준다. base는 등급별 첫 거래의 값어치 */
+    z.strictObject({
+      kind: z.literal('barter'),
+      tiers: z.array(z.array(contentId).min(1)).min(2),
+      gain: z.number().min(1),
+      base: z.array(positive).min(1),
+    }),
+    /** 까치 도둑: pet과 함께면 알아서 물어 온다 */
+    z.strictObject({
+      kind: z.literal('magpie'),
+      pet: contentId,
+      gifts,
+      reputation: z.number().int().nonnegative(),
+    }),
+    /** 달아난 송아지: pen까지 몰면 된다 */
+    z.strictObject({
+      kind: z.literal('calf'),
+      pen: point,
+      gifts,
+      reputation: z.number().int().nonnegative(),
+    }),
+    /** 떠내려온 궤짝: 막대로 hits번 쳐서 연다 */
+    z.strictObject({ kind: z.literal('crate'), hits: count, gifts }),
+  ]),
+});
+export const happeningsSchema = z.strictObject({
+  note,
+  /** 이날부터 생긴다 */
+  fromDay: count,
+  /** 며칠 안에는 같은 일이 다시 생기지 않는다 */
+  noRepeat: z.number().int().nonnegative(),
+  kinds: z.array(happeningSchema).min(1),
+});
+export type HappeningsConfig = z.infer<typeof happeningsSchema>;
+export type HappeningDef = HappeningsConfig['kinds'][number];
+export type HappeningPlay = HappeningDef['play'];
+
+// ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
+
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
 
 /** 장소에서 여는 창. site는 노가다 자리·가게 자리 ID(travel은 가는 지역) */
@@ -1763,6 +1865,7 @@ export interface RawGameData {
   gear: unknown;
   pets: unknown;
   works: unknown;
+  happenings: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1796,5 +1899,6 @@ export const FILE_SCHEMAS = {
   gear: gearSchema,
   pets: petsSchema,
   works: worksSchema,
+  happenings: happeningsSchema,
   maps: mapsSchema,
 } as const;

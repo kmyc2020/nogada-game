@@ -17,7 +17,8 @@ import type { GameEvent } from '../src/core/events';
 import { divePlanFor } from '../src/core/jobs/dive';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
-import { carryPay, carryPlanFor, makeCarryPlan } from '../src/core/jobs/carry';
+import { carryPay, carryPlanFor, makeCarryPlan, neatLoad } from '../src/core/jobs/carry';
+import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
 import { playDive } from './diveBot';
 import { jobRules } from '../src/core/jobs';
@@ -121,6 +122,8 @@ export interface RunRecord {
   incomeMarket: number;
   /** 노가다 품삯으로 바로 받은 돈(짐 나르기 등) */
   incomeWage: number;
+  /** 해낸 오늘의 일 조각 수(M8-01) */
+  happenings: number;
   incomeInterest: number;
   /** 의뢰 보수와 완료·실패 건수(M2-08) */
   incomeQuests: number;
@@ -209,6 +212,8 @@ const FACILITY_PAYBACK_DAYS = 12;
 /** 균형형이 썩지 않는 물건을 나눠 팔 때, 남은 값이 이 비율 밑이면 다음 날로 미룬다 */
 const HOLD_RATIO = 0.75;
 const HOLD_RATIO_MARKET_DAY = 0.6;
+/** 오늘의 일로 바뀐 낚시·광맥 판이 보통 판보다 얼마나 나을지에 대한 봇의 기대 */
+const TWIST_HOPE = 1.4;
 /** 판 산출 기록에서 바로 받은 돈(품삯)을 나타내는 가짜 물건 ID — 1개 = 1냥 */
 const MONEY_KEY = '$money';
 
@@ -231,6 +236,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     netWorthByDay: [],
     incomeMarket: 0,
     incomeWage: 0,
+    happenings: 0,
     incomeInterest: 0,
     incomeQuests: 0,
     spentSupplies: 0,
@@ -349,7 +355,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       // 품삯 일은 보수가 미리 보이므로 해 보지 않고도 어림한다(다 나른다고 보고 조금 깎는다)
       if (site.jobId === data.jobs.carry.id) {
         const plan = makeCarryPlan(state, data, site.siteId, state.clock.day, state.clock.hour);
-        return (carryPay(plan, { delivered: plan.boxes, drops: [] }) * 0.9) / site.hours;
+        const load = plan.pile ? { load: neatLoad(plan) } : {};
+        return (carryPay(plan, { delivered: plan.boxes, drops: [], ...load }) * 0.9) / site.hours;
       }
       return Infinity; // 안 해 본 자리는 먼저 해 본다
     }
@@ -360,7 +367,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       const forQuest = Math.min(qty, need.qty);
       v += forQuest * need.unit + (qty - forQuest) * unitValue(itemId, qty - forQuest);
     }
-    return v / site.hours;
+    // 오늘 고기 떼·물 새는 굴이 있는 자리는 보통 날보다 낫다고 본다(M8-01)
+    return (v / site.hours) * (isTwisted(state, data, site.siteId) ? TWIST_HOPE : 1);
   };
 
   const estimate = estimateCache(data, profile);
@@ -513,6 +521,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       labor += qty * unit;
       rec.roundValue[site.jobId] = (rec.roundValue[site.jobId] ?? 0) + qty * unit;
     }
+    // 오늘만 바뀐 판은 보통 날의 어림에 섞지 않는다
+    if (isTwisted(state, data, site.siteId)) return true;
     const ema = yieldEma.get(site.siteId) ?? new Map<string, number>();
     const keys = new Set([...ema.keys(), ...got.keys()]);
     for (const k of keys) {
@@ -783,6 +793,25 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     );
     return lacking.length > 0 && lacking.every((l) => l.kind === 'boss');
   };
+  /** 마을에 생긴 오늘의 일(M8-01): 시간이 안 들므로 다 한다. 물물교환은 값어치가 늘 때만 */
+  const doHappening = () => {
+    const def = happeningHere(state, data);
+    if (!def) return;
+    const deals = def.play.kind === 'barter' ? barterDeals(state, data, def.play) : [];
+    for (let part = 0; part < happeningParts(def); part++) {
+      const deal = deals[part];
+      if (deal) {
+        const cost = deal.give.qty * unitValue(deal.give.itemId, 0);
+        if (deal.get.qty * unitValue(deal.get.itemId, 0) <= cost) continue;
+      }
+      for (const e of act({ type: 'happening/do', part })) {
+        if (e.type !== 'happening/done') continue;
+        rec.happenings += 1;
+        for (const i of e.items) noteGot(i.itemId, i.qty);
+      }
+    }
+  };
+
   const acceptQuests = () => {
     const can = producible();
     const share = needsReputation() ? QUEST_ROUND_SHARE / 4 : QUEST_ROUND_SHARE;
@@ -1679,6 +1708,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       randomDay();
     } else {
       if (invests && state.player.regionId !== home) goHome();
+      doHappening();
       acceptQuests();
       if (invests) tendFarm();
       let craftedToday = 0;

@@ -6,7 +6,9 @@ import { nextTodo } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
-import type { Act } from '../../world/scene';
+import { happeningHere, isHappeningDone } from '../../core/happenings';
+import { HAPPENING_GOAL, type Act } from '../../world/scene';
+import type { HappeningVerb } from '../../world/happening';
 import { formatMoney } from '../format';
 import { open, type Panel } from '../router';
 import { text } from '../text.ko';
@@ -90,6 +92,14 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
     const next = nextTodo(s, data);
+    const today = happeningHere(s, data);
+    // 급한 일이 없으면 오늘의 일을 권한다
+    if (today && !isHappeningDone(s, data) && (!next || next.todo.kind === 'more'))
+      return {
+        kind: 'happening',
+        label: `${today.emoji} ${today.name}`,
+        placeId: HAPPENING_GOAL,
+      };
     if (!next) return null;
     const { kind, count } = next.todo;
     return { kind, label: tv.todo[kind](count), placeId: next.placeId };
@@ -138,7 +148,12 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
  * 오른쪽 아래 행동 단추. 자리는 전투 화면과 같다.
  * 스틱을 잡은 채 두 번째 손가락으로 누르면 click이 오지 않으므로 pointer 이벤트로 받는다.
  */
-export function ActionPad(p: { place: Place | null; talk: boolean; onAct(act: Act): void }) {
+export function ActionPad(p: {
+  place: Place | null;
+  talk: boolean;
+  verb: HappeningVerb | null;
+  onAct(act: Act): void;
+}) {
   const keys = !isTouch();
   const button = (act: Act, label: string, key: string, more: Record<string, unknown> = {}) => (
     <button
@@ -160,14 +175,21 @@ export function ActionPad(p: { place: Place | null; talk: boolean; onAct(act: Ac
       {keys && <kbd>{key}</kbd>}
     </button>
   );
-  const ready = p.place !== null || p.talk;
+  const ready = p.place !== null || p.talk || p.verb !== null;
+  const use = p.place
+    ? tv.acts.enter
+    : p.verb
+      ? tv.acts.verbs[p.verb]
+      : p.talk
+        ? tv.acts.talk
+        : tv.acts.use;
   return (
     <div class="acts" role="group" aria-label={tv.acts.label}>
       {button('attack', tv.acts.attack, 'Space')}
       {button('dash', tv.acts.dash, 'Shift')}
       {button('throw', tv.acts.throw, 'Q')}
       {/* 창이 열린 뒤 같은 손가락의 click이 창에 떨어지지 않게, 뗄 때 연다 */}
-      {button('use', p.place ? tv.acts.enter : p.talk ? tv.acts.talk : tv.acts.use, 'E', {
+      {button('use', use, 'E', {
         'data-ready': ready,
         'data-testid': p.place ? 'enter' : 'act-use',
         ...(p.place && { 'aria-label': tv.enter(p.place.name) }),

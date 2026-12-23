@@ -17,6 +17,25 @@ export const villageText = {
     use: '사용',
     enter: '들어가기',
     talk: '말 걸기',
+    verbs: { pick: '따기', trade: '바꾸기', hit: '두드리기', aim: '돌 던지기' },
+  },
+  /** 오늘의 일(M8-01) */
+  happening: {
+    title: '오늘의 일',
+    /** 노가다 창에서 오늘 판이 다르다고 알리는 한 줄 */
+    twist: {
+      school: '그림자까지 던지면 그 고기가 물어요. 클수록 맞히기 어려워요.',
+      leak: '아래 줄에 광석이 더 많지만, 캘수록 아래부터 물에 잠겨요.',
+      moving: '실을 짐을 골라요. 무거운 짐은 아래에, 깨지는 짐은 위에!',
+    },
+    mushroom: '첫 갈림길에 버섯 길이 생겼어요.',
+    barterHello: '돈은 안 받소. 물건으로만 바꾸지!',
+    have: (n: number) => `가진 것 ${n}`,
+    swap: '바꾸기',
+    done: (emoji: string, got: string, reputation: number) =>
+      `${emoji} ${got}${reputation > 0 ? ` · 평판 +${reputation}` : ''}`,
+    none: '오늘은 조용합니다.',
+    finished: '끝',
   },
   /** 들려줄 소문이 없을 때 하는 인사 */
   hello: [

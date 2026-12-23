@@ -5,6 +5,7 @@
  */
 import {
   initialCarryBody,
+  neatLoad,
   stepCarry,
   type CarryBody,
   type CarryPlan,
@@ -28,7 +29,9 @@ export interface CarryBotSkill {
 const STEP_MS = 1000 / 60;
 
 export function playCarry(plan: CarryPlan, skill: CarryBotSkill, rng: Rng): CarryResult {
-  let body: CarryBody = initialCarryBody(plan);
+  // 이삿짐 날에는 비싼 짐을 무거운 것부터 싣는다
+  const load = plan.pile ? neatLoad(plan) : undefined;
+  let body: CarryBody = initialCarryBody(plan, load);
   const history: CarryBody[] = [];
   const delaySteps = Math.round(skill.reactionMs / STEP_MS);
   let noise = 0;
@@ -42,5 +45,5 @@ export function playCarry(plan: CarryPlan, skill: CarryBotSkill, rng: Rng): Carr
     const delta = Math.max(-maxStep, Math.min(maxStep, target - body.support));
     body = stepCarry(plan, body, STEP_MS, delta);
   }
-  return { delivered: body.boxes, drops: body.drops };
+  return { delivered: body.boxes, drops: body.drops, ...(load ? { load } : {}) };
 }

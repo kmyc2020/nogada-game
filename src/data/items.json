@@ -379,6 +379,17 @@
     "tags": ["mountain"]
   },
   {
+    "id": "herb.rain_mushroom",
+    "name": "비 갠 버섯",
+    "emoji": "🍄",
+    "category": "herb",
+    "basePrice": 75,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["mountain"],
+    "wild": true
+  },
+  {
     "id": "wood.pine",
     "name": "소나무 목재",
     "emoji": "🪵",

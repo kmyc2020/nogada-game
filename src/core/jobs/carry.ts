@@ -9,6 +9,7 @@
  * - 보수는 돈으로 바로 받는다(장터에 팔지 않으므로 판매 포화가 없다).
  */
 import type { GameData } from '../../data';
+import { twistFor } from '../happenings';
 import { statValue } from '../progression';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
@@ -50,6 +51,16 @@ export interface CarryPhysics {
   recoverMs: number;
 }
 
+/** 이삿짐(M8-01) 상자 하나 */
+export type BoxKind = 'plain' | 'heavy' | 'fragile';
+export interface CarryBox {
+  kind: BoxKind;
+  /** 무게(보통 1) */
+  weight: number;
+  /** 품삯 배율(보통 1) */
+  pay: number;
+}
+
 export interface CarryPlan {
   jobId: string;
   errandId: string;
@@ -62,12 +73,16 @@ export interface CarryPlan {
   bumps: CarryBump[];
   slopes: CarrySlope[];
   sway: CarrySway[];
+  /** 이삿짐: 이 가운데 boxes개를 골라 아래부터 싣는다. 없으면 모두 보통 상자 */
+  pile?: CarryBox[];
 }
 
 /** 미니게임 성과: 배달한 상자 수와 상자가 떨어진 판 시간 */
 export interface CarryResult {
   delivered: number;
   drops: number[];
+  /** 이삿짐: 실은 상자 번호(plan.pile), 맨 아래부터 */
+  load?: number[];
 }
 
 export const EMPTY_CARRY_RESULT: CarryResult = { delivered: 0, drops: [] };
@@ -130,6 +145,21 @@ export function makeCarryPlan(
     { freq: 0.9 + rng.next() * 0.3, phase: rng.next() * Math.PI * 2, amp: swayBase * 0.5 },
   ];
 
+  const moving = twistFor(state, data, 'moving', errandId);
+  let pile: CarryBox[] | undefined;
+  if (moving) {
+    const pick = deriveRng(state.meta.seed, 'happening.moving', day, hour, errandId);
+    const kinds = (['plain', 'heavy', 'fragile'] as const).flatMap((kind) => {
+      const k = moving.kinds[kind];
+      return k ? [{ kind, ...k }] : [];
+    });
+    const shares = kinds.map((k) => k.share);
+    pile = Array.from({ length: errand.boxes + moving.extra }, () => {
+      const { kind, weight, pay } = kinds[pick.weightedIndex(shares)]!;
+      return { kind, weight, pay };
+    });
+  }
+
   return {
     jobId: config.id,
     errandId,
@@ -153,6 +183,7 @@ export function makeCarryPlan(
     bumps,
     slopes,
     sway,
+    ...(pile ? { pile } : {}),
   };
 }
 
@@ -173,10 +204,50 @@ export interface CarryBody {
   drops: number[];
   /** 이 시각까지 추스르는 중(흔들림 없음) */
   recoverUntil: number;
+  /** 쌓은 상자들(아래부터). 이삿짐일 때만 */
+  stack?: readonly CarryBox[];
 }
 
-export function initialCarryBody(plan: CarryPlan): CarryBody {
-  return { t: 0, lean: 0, vel: 0, support: 0, boxes: plan.boxes, drops: [], recoverUntil: 0 };
+export function initialCarryBody(plan: CarryPlan, load?: readonly number[]): CarryBody {
+  const body = { t: 0, lean: 0, vel: 0, support: 0, boxes: plan.boxes, drops: [], recoverUntil: 0 };
+  return plan.pile ? { ...body, stack: stackOf(plan, load) } : body;
+}
+
+// ── 이삿짐 쌓기(M8-01) ───────────────────────────────────
+
+const PLAIN_BOX: CarryBox = { kind: 'plain', weight: 1, pay: 1 };
+
+/** 실은 순서대로의 상자들(아래부터). 짐을 고르지 않는 판이면 보통 상자 boxes개 */
+export function stackOf(plan: CarryPlan, load: readonly number[] = []): CarryBox[] {
+  const { pile } = plan;
+  if (!pile) return Array.from({ length: plan.boxes }, () => PLAIN_BOX);
+  const order = load.length > 0 ? load : pile.map((_, i) => i).slice(0, plan.boxes);
+  return order.map((i) => pile[i]!);
+}
+
+/** 바로 위에 무거운 상자가 올라가 깨진 상자인지 */
+export const isCrushed = (stack: readonly CarryBox[], i: number): boolean =>
+  stack[i]?.kind === 'fragile' && stack[i + 1]?.kind === 'heavy';
+
+/** 무거운 것이 위에 있을수록 커지는 흔들림 배율(고르게 쌓은 짐이 1) */
+export function topHeavy(stack: readonly CarryBox[], boxes: number): number {
+  const on = stack.slice(0, boxes);
+  const mass = on.reduce((n, b) => n + b.weight, 0);
+  if (mass <= 0) return 1;
+  const middle = on.reduce((n, b, i) => n + b.weight * (i + 1), 0) / mass;
+  return (middle / ((on.length + 1) / 2)) ** 2;
+}
+
+/** 좋은 쌓기: 비싼 상자부터 고르고, 무거운 것을 아래·깨지는 것을 위에 */
+export function neatLoad(plan: CarryPlan): number[] {
+  const pile = plan.pile ?? [];
+  const rank: Record<BoxKind, number> = { heavy: 0, plain: 1, fragile: 2 };
+  return pile
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => y.b.pay - x.b.pay || x.i - y.i)
+    .slice(0, plan.boxes)
+    .sort((x, y) => rank[x.b.kind] - rank[y.b.kind] || x.i - y.i)
+    .map((x) => x.i);
 }
 
 /** 지금 받는 바깥 힘(걸음 흔들림 + 비탈) — rad/s² */
@@ -223,7 +294,11 @@ export function stepCarry(
   } else {
     for (const b of plan.bumps) if (b.atMs > t0 && b.atMs <= t) vel += b.dir * ph.bumpImpulse;
     const accel =
-      carryGravity(plan, boxes) * (lean - support) - ph.damping * vel + carryOuterAccel(plan, t);
+      carryGravity(plan, boxes) *
+        (body.stack ? topHeavy(body.stack, boxes) : 1) *
+        (lean - support) -
+      ph.damping * vel +
+      carryOuterAccel(plan, t);
     vel += accel * dt;
     lean += vel * dt;
     const off = lean - support;
@@ -235,7 +310,7 @@ export function stepCarry(
       recoverUntil = t + ph.recoverMs;
     }
   }
-  return { t, lean, vel, support, boxes, drops, recoverUntil };
+  return { ...body, t, lean, vel, support, boxes, drops, recoverUntil };
 }
 
 // ── 성과 검증·보수 ───────────────────────────────────────
@@ -256,15 +331,33 @@ export function checkCarryResult(plan: CarryPlan, result: unknown): CarryResultC
     if (typeof d !== 'number' || !Number.isFinite(d) || d < 0 || d > plan.walkMs)
       return bad('떨어진 시각이 올바르지 않음');
   }
+  if (r.load !== undefined) {
+    const { pile } = plan;
+    if (!pile) return bad('고를 짐이 없는 판임');
+    const load = r.load as unknown[];
+    if (!Array.isArray(load) || load.length !== plan.boxes || new Set(load).size !== load.length)
+      return bad('실은 짐이 올바르지 않음');
+    if (!load.every((i) => typeof i === 'number' && pile[i])) return bad('없는 짐을 실었음');
+  }
   return { ok: true };
+}
+
+/** 가져온 상자들의 품삯 몫(보통 상자 하나 = 1). 깨진 상자는 품삯이 없다 */
+export function carryUnits(plan: CarryPlan, result: CarryResult): number {
+  // 위에서부터 떨어지므로 아래쪽 delivered개를 가져왔다
+  const stack = stackOf(plan, result.load);
+  return stack
+    .slice(0, result.delivered)
+    .reduce((n, b, i) => n + (isCrushed(stack, i) ? 0 : b.pay), 0);
 }
 
 /** 받을 보수(냥): 배달한 상자 × 상자당 보수, 하나도 안 떨어뜨리면 덤 */
 export function carryPay(plan: CarryPlan, result: CarryResult): number {
-  const base = result.delivered * plan.payPerBox;
+  const units = carryUnits(plan, result);
+  const base = Math.round(units * plan.payPerBox);
   const bonus =
     result.delivered === plan.boxes && plan.boxes > 0
-      ? Math.round(plan.boxes * plan.payPerBox * plan.fullBonusRatio)
+      ? Math.round(units * plan.payPerBox * plan.fullBonusRatio)
       : 0;
   return base + bonus;
 }

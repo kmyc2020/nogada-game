@@ -114,6 +114,9 @@ const exitXs = (n: number): number[] => {
   return at.map((k) => ARENA.left + w * k);
 };
 
+type NodeArt = Extract<ExplorePlace, { kind: 'gather' }>['art'];
+const NODE_SIGN: Record<NodeArt, string> = { rock: '⛏️', bush: '🌿', mushroom: '🍄' };
+
 export function createExploreScene(
   setup: ExploreSetup,
   ctx: SceneContext<ExploreResult>,
@@ -518,7 +521,7 @@ export function createExploreScene(
     } else if (p.kind === 'meet') {
       emojiAt(g, setup.meets[p.petId]!.duel.emoji, e.x, y + 1, 26);
       emojiAt(g, '❤️', e.x + 19, y - 16, 15);
-    } else if (p.kind === 'gather') emojiAt(g, p.art === 'rock' ? '⛏️' : '🌿', e.x, y + 1, 26);
+    } else if (p.kind === 'gather') emojiAt(g, NODE_SIGN[p.art], e.x, y + 1, 26);
     else emojiAt(g, '🔥', e.x, y, 26);
     if ('rare' in p && p.rare && !boss) emojiAt(g, '✨', e.x + 20, y - 16, 17);
     // 위로 나가라는 화살촉
@@ -532,19 +535,24 @@ export function createExploreScene(
     g.fill();
   }
 
-  function drawNode(g: Ctx, n: Node, art: 'bush' | 'rock', emoji: string, rare: boolean) {
+  function drawNode(g: Ctx, n: Node, art: NodeArt, emoji: string, rare: boolean) {
     const jig = now - n.shakeAt < 200 ? Math.sin(now / 14) * 3 : 0;
     const x = n.x + jig;
     shadow(g, x, n.y + 15, 20);
     if (n.taken) {
-      if (art === 'bush') disc(g, x, n.y + 12, 7, '#6f8f4a');
+      if (art === 'mushroom') disc(g, x, n.y + 13, 4, '#a99a7a');
+      else if (art === 'bush') disc(g, x, n.y + 12, 7, '#6f8f4a');
       else {
         disc(g, x - 7, n.y + 12, 6, '#8f8a80');
         disc(g, x + 6, n.y + 13, 5, '#7d7970');
       }
       return;
     }
-    if (art === 'bush') {
+    if (art === 'mushroom') {
+      disc(g, x - 11, n.y + 12, 8, LAND[plan.theme].bush[0]!);
+      disc(g, x + 11, n.y + 12, 8, LAND[plan.theme].bush[1]!);
+      emojiAt(g, emoji, x, n.y - 1, 30);
+    } else if (art === 'bush') {
       const c = LAND[plan.theme].bush;
       disc(g, x - 12, n.y + 4, 13, c[0]!);
       disc(g, x + 12, n.y + 4, 13, c[0]!);
@@ -690,7 +698,7 @@ export function createExploreScene(
     if (m) return label(!m.treat ? 'hintNoTreat' : nearPet() ? 'hintGive' : 'hintMeet');
     if (nearHome()) return label('hintLeave');
     if (place?.kind === 'gather' && done.at(-1)!.length === 0)
-      return label(place.art === 'rock' ? 'hintRock' : 'hintBush');
+      return label({ rock: 'hintRock', bush: 'hintBush', mushroom: 'hintMushroom' }[place.art]);
     if (place?.kind === 'rest' && canRest()) return label('hintFire');
     if (path.length === 0) return label('hintStart');
     if (path.length === 1) return label('hintNext');

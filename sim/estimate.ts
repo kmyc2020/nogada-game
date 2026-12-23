@@ -3,6 +3,7 @@
  * 시드를 바꿔 가며 몇 판을 성과 모델로 굴려 평균한다(낚시는 기대값 공식). 결과는 결정적이다.
  */
 import type { GameData } from '../src/data';
+import { NO_HAPPENING } from '../src/core/happenings';
 import { jobRules } from '../src/core/jobs';
 import { carryPay, makeCarryPlan } from '../src/core/jobs/carry';
 import { makeFishingPlan } from '../src/core/jobs/fishing';
@@ -36,6 +37,8 @@ export function roundValue(
       ...state,
       meta: { ...state.meta, seed: `sim.est.${k}` },
       clock: { ...state.clock, day: 1 },
+      // 오늘의 일은 하루뿐이라 오래 쓸 도구의 값을 재는 데 넣지 않는다
+      happening: NO_HAPPENING,
     };
     const rng = createRng('sim.est', k, siteId, profile.id);
     if (jobId === data.jobs.fishing.id) {

@@ -17,6 +17,8 @@ export interface NogadaTestApi {
     position(): ReturnType<WorldHandle['position']> | null;
     walkTo(placeId: string): void;
     warp(placeId: string): void;
+    /** 마을에 놓인 오늘의 일의 모습 */
+    happening(): ReturnType<WorldHandle['happening']>;
   };
   minigame: {
     /** 진행 중인 미니게임 ID(없으면 null) */
@@ -75,6 +77,7 @@ export function installTestHooks(game: GameStore): () => void {
       position: () => activeWorld?.position() ?? null,
       walkTo: (id) => activeWorld?.walkTo(id),
       warp: (id) => activeWorld?.warp(id),
+      happening: () => activeWorld?.happening() ?? null,
     },
     minigame: {
       active: () => activeMinigame?.id ?? null,

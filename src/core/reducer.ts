@@ -52,6 +52,7 @@ import {
   upgradeCost,
   useIngredients,
 } from './gear';
+import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { applyTrip, trailRecord } from './explore';
 import {
   assetBlock,
@@ -123,6 +124,17 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   }
   if (!canSpendHours(before, data, job.hours)) return ctx.reject('not-enough-time');
   return { job, rules, zone };
+}
+
+/** 오늘의 일에 손을 댔다고 적는다(그날 처음이면 해 본 날 수도 센다) */
+function joinHappening(draft: GameState, part: number): void {
+  const { happening } = draft;
+  if (happening.done.includes(part)) return;
+  if (happening.done.length === 0) {
+    const key = `did.${happening.id}`;
+    draft.stats[key] = (draft.stats[key] ?? 0) + 1;
+  }
+  happening.done.push(part);
 }
 
 /** 동료가 보탠 물건과 돈을 더한다(판·거두기 공통) */
@@ -304,6 +316,7 @@ const handlers: HandlerTable = {
   'day/sleep': (draft, _action, ctx) => {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
+    draft.happening = rollHappening(draft, ctx.data);
   },
   'market/buy': (draft, { itemId, qty }, ctx) => {
     const { data, before } = ctx;
@@ -767,10 +780,12 @@ const handlers: HandlerTable = {
     if (rewards.trip) applyTrip(draft, rewards.trip);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
     draft.jobs.active = null;
-    // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 판은 빠른 작업 기준으로 남긴다
+    // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 보통 판은 빠른 작업 기준으로 남긴다
     const levelBefore = masteryLevel(ctx.before, ctx.data, active.jobId);
     draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
-    if (consumed.length === 0 && sold.length === 0 && !rewards.trip) {
+    const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
+    if (twisted) joinHappening(draft, 0);
+    if (consumed.length === 0 && sold.length === 0 && !rewards.trip && !twisted) {
       recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
         items: Object.fromEntries(items.map(({ itemId, qty }) => [itemId, qty])),
         money,
@@ -869,6 +884,36 @@ const handlers: HandlerTable = {
     if (finaleDay(ctx.before, ctx.data) === null) return ctx.reject('locked');
     draft.flags[ENDING_FLAG] = true;
     ctx.emit({ type: 'ending/seen' });
+  },
+  'happening/do': (draft, { part }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const def = happeningHere(before, data);
+    const trade = def && happeningTrade(before, data, part);
+    if (!trade) return ctx.reject('no-happening');
+    if (before.happening.done.includes(part)) return ctx.reject('already-done');
+    for (const { itemId, qty } of trade.give)
+      if (
+        !removeFromInventory(draft.inventory, itemId, qty, (l) => !isSpoiled(data, l.itemId, l.age))
+      )
+        return ctx.reject('not-enough-items');
+    const volume = trade.get.reduce((n, x) => n + x.qty * data.itemById[x.itemId]!.volume, 0);
+    if (volume > storageFree(draft, data)) return ctx.reject('storage-full');
+    for (const { itemId, qty } of trade.get) {
+      addToInventory(draft.inventory, itemId, qty);
+      draft.stats[`found.${itemId}`] = (draft.stats[`found.${itemId}`] ?? 0) + qty;
+    }
+    const was = before.player.reputation;
+    if (trade.reputation) changeReputation(draft, data, trade.reputation);
+    joinHappening(draft, part);
+    ctx.emit({
+      type: 'happening/done',
+      id: def.id,
+      part,
+      given: trade.give,
+      items: trade.get,
+      reputation: draft.player.reputation - was,
+    });
   },
   'debug/grant': (draft, { money, items }, ctx) => {
     const amount = money ?? 0;

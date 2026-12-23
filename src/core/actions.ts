@@ -62,6 +62,8 @@ export type Action =
   | { type: 'ending/see' }
   | { type: 'project/fund'; projectId: string; amount: number }
   | { type: 'project/deliver'; projectId: string; need: number; qty: number }
+  /** 오늘의 일 (M8-01, 시간을 쓰지 않음): 마을에서 하는 일의 조각 하나 */
+  | { type: 'happening/do'; part: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

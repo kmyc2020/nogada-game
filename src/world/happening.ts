@@ -1,0 +1,460 @@
+/**
+ * 마을에 놓인 오늘의 일 (M8-01): 버섯·떠돌이 장수·까치·송아지·궤짝을 그리고 움직인다.
+ * 규칙과 보상은 코어(`happening/do`)가 맡고, 여기서는 손이 닿았는지만 보고 `onDo`로 알린다.
+ */
+import type { Ctx } from '../gfx/figure';
+import { drawFigure, shadow } from '../gfx/figure';
+import { drawPet } from '../gfx/pet';
+import { emoji } from './art';
+import { findPath, slide, type Point, type WalkMap } from './walk';
+
+export type HappeningKind =
+  'school' | 'leak' | 'moving' | 'mushroom' | 'barter' | 'magpie' | 'calf' | 'crate';
+
+/** 마을 그림에 필요한 오늘의 일 */
+export interface HappeningView {
+  /** 날마다 새로 놓기 위한 값 */
+  key: string;
+  kind: HappeningKind;
+  emoji: string;
+  x: number;
+  y: number;
+  parts: number;
+  done: number[];
+  /** 손댈 것이 남았는지(노가다를 바꾸는 일은 아직 안 해 봤는지) */
+  open: boolean;
+  /** 까치가 옮겨 앉는 지붕 */
+  perches: Point[];
+  /** 송아지 울타리 */
+  pen: Point | null;
+  /** 궤짝을 여는 데 드는 횟수 */
+  hits: number;
+  /** 까치 동료가 있어 저절로 되찾는다 */
+  helper: boolean;
+}
+
+/** 오른쪽 아래 '사용'이 하는 일 */
+export type HappeningVerb = 'pick' | 'trade' | 'hit' | 'aim';
+
+export interface HappeningHost {
+  map(): WalkMap;
+  onDo(part: number): void;
+  onTrade(): void;
+  /** 한 조각을 마쳤을 때의 반짝임 */
+  burst(x: number, y: number, z: number, color: string, n: number): void;
+  throwAt(target: Point, land: () => void): void;
+}
+
+const REACH = 42;
+const AIM_REACH = 190;
+const PEN_R = 48;
+/** 송아지가 달아나기 시작하는 거리와 빠르기 */
+const SCARE = 82;
+const CALF_SPEED = 118;
+/** 까치: 딴 데 보는 시간과 이쪽을 보는 시간(ms) */
+const BUSY_MS = 2300;
+const WATCH_MS = 1500;
+const FLY_MS = 520;
+
+const PATCH: readonly Point[] = [
+  { x: -40, y: 4 },
+  { x: 4, y: 20 },
+  { x: 44, y: 2 },
+  { x: -18, y: 36 },
+  { x: 30, y: 40 },
+];
+
+export function createHappening(host: HappeningHost) {
+  let view: HappeningView | null = null;
+  let calf = { x: 0, y: 0, face: 1, moving: false, until: 0, dx: 0, dy: 0 };
+  let route: Point[] = [];
+  let routeAt = 0;
+  let bird = { perch: 0, from: 0, flyAt: -1e9, turnAt: 0, watch: false };
+  let hits = 0;
+  let hitAt = -1e9;
+  /** 이미 알린 조각(상태가 돌아오기 전에 두 번 알리지 않게) */
+  let sent = new Set<number>();
+
+  const open = (part: number) => !!view && !view.done.includes(part) && !sent.has(part);
+  const spotOf = (part: number): Point => {
+    const p = PATCH[part % PATCH.length]!;
+    return { x: view!.x + p.x, y: view!.y + p.y };
+  };
+  const send = (part: number, at: Point, color: string) => {
+    if (!open(part)) return;
+    sent.add(part);
+    host.burst(at.x, at.y, 14, color, 12);
+    host.onDo(part);
+  };
+  const perch = (i: number): Point => view!.perches[i % Math.max(1, view!.perches.length)]!;
+  const birdAt = (now: number): Point => {
+    const k = Math.min(1, (now - bird.flyAt) / FLY_MS);
+    const a = perch(bird.from);
+    const b = perch(bird.perch);
+    return {
+      x: a.x + (b.x - a.x) * k,
+      y: a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * 50,
+    };
+  };
+  const hop = (now: number) => {
+    bird = {
+      perch: (bird.perch + 1) % Math.max(1, view!.perches.length),
+      from: bird.perch,
+      flyAt: now,
+      turnAt: now + FLY_MS + BUSY_MS,
+      watch: false,
+    };
+  };
+
+  /** 손이 닿는 것: 무엇을 할 수 있는지와 그 거리 */
+  function reach(me: Point, now: number): { verb: HappeningVerb; part: number; d: number } | null {
+    if (!view) return null;
+    const { kind } = view;
+    const dist = (p: Point) => Math.hypot(p.x - me.x, p.y - me.y);
+    if (kind === 'mushroom') {
+      let best: { verb: HappeningVerb; part: number; d: number } | null = null;
+      for (let part = 0; part < view.parts; part++) {
+        const d = dist(spotOf(part));
+        if (open(part) && d < (best?.d ?? REACH - 8)) best = { verb: 'pick', part, d };
+      }
+      return best;
+    }
+    const d = dist(view);
+    if (kind === 'barter' && d < REACH + 12 && view.open) return { verb: 'trade', part: 0, d };
+    if (kind === 'crate' && d < REACH && open(0)) return { verb: 'hit', part: 0, d };
+    if (kind === 'magpie' && open(0) && view.perches.length > 0) {
+      const b = birdAt(now);
+      const far = dist({ x: b.x, y: b.y + 60 });
+      // 지붕은 멀리서도 겨눌 수 있어 다른 할 일보다 뒤로 미룬다
+      if (far < AIM_REACH) return { verb: 'aim', part: 0, d: 40 + far };
+    }
+    return null;
+  }
+
+  function knock(now: number) {
+    hits += 1;
+    hitAt = now;
+    host.burst(view!.x, view!.y, 10, '#c98d4b', 7);
+    if (hits >= view!.hits) send(0, view!, '#ffd98a');
+  }
+
+  function shoot(now: number): boolean {
+    if (!open(0) || now - bird.flyAt < FLY_MS) return false;
+    const alert = bird.watch;
+    const at = perch(bird.perch);
+    host.throwAt(at, () => {
+      if (!view || view.kind !== 'magpie' || !open(0)) return;
+      if (alert) hop(now + 500);
+      else send(0, at, '#ffe27a');
+    });
+    // 보고 있을 때 던지면 돌이 닿기 전에 날아간다
+    if (alert) hop(now);
+    return true;
+  }
+
+  function moveCalf(me: Point, dt: number, now: number) {
+    const pen = view!.pen!;
+    if (!open(0)) return;
+    if (Math.hypot(calf.x - pen.x, calf.y - pen.y) < PEN_R) {
+      send(0, calf, '#ffffff');
+      return;
+    }
+    const away = { x: calf.x - me.x, y: calf.y - me.y };
+    const d = Math.hypot(away.x, away.y) || 1;
+    if (d < SCARE) {
+      if (now - routeAt > 350) {
+        route = findPath(host.map(), calf, pen) ?? [];
+        routeAt = now;
+      }
+      const to = route.find((p) => Math.hypot(p.x - calf.x, p.y - calf.y) > 14) ?? pen;
+      const td = Math.hypot(to.x - calf.x, to.y - calf.y) || 1;
+      const ax = away.x / d;
+      const ay = away.y / d;
+      const px = (to.x - calf.x) / td;
+      const py = (to.y - calf.y) / td;
+      // 뒤에서 몰면 울타리 길로, 앞에서 막아서면 되돌아 달아난다
+      const pull = ax * px + ay * py > -0.15 ? 1.1 : 0;
+      const len = Math.hypot(ax + px * pull, ay + py * pull) || 1;
+      calf.dx = (ax + px * pull) / len;
+      calf.dy = (ay + py * pull) / len;
+      calf.until = now + 320;
+    } else if (now >= calf.until) {
+      calf.moving = false;
+      return;
+    }
+    const speed = d < SCARE ? CALF_SPEED : CALF_SPEED * 0.6;
+    let next = slide(host.map(), calf, calf.dx * speed * dt, calf.dy * speed * dt);
+    if (Math.hypot(next.x - calf.x, next.y - calf.y) < speed * dt * 0.3) {
+      // 구석에 몰리면 옆으로 빠져나간다
+      const side = away.x * calf.dy - away.y * calf.dx > 0 ? 1 : -1;
+      next = slide(host.map(), calf, -calf.dy * side * speed * dt, calf.dx * side * speed * dt);
+    }
+    if (Math.abs(next.x - calf.x) > 0.2) calf.face = next.x - calf.x;
+    calf = { ...calf, x: next.x, y: next.y, moving: true };
+  }
+
+  return {
+    setView(next: HappeningView | null) {
+      if (next?.key !== view?.key) {
+        sent = new Set();
+        hits = 0;
+        route = [];
+        bird = { perch: 0, from: 0, flyAt: -1e9, turnAt: 0, watch: false };
+        if (next) calf = { x: next.x, y: next.y, face: -1, moving: false, until: 0, dx: 0, dy: 0 };
+      }
+      view = next;
+    },
+    /** 거부되었으면(창고가 참) 다시 할 수 있게 푼다 */
+    retry(part: number) {
+      sent.delete(part);
+      hits = 0;
+    },
+    reach,
+    /** '사용' */
+    use(me: Point, now: number): boolean {
+      const r = reach(me, now);
+      if (!r) return false;
+      if (r.verb === 'pick') send(r.part, spotOf(r.part), '#d8b48a');
+      else if (r.verb === 'trade') host.onTrade();
+      else if (r.verb === 'hit') knock(now);
+      else shoot(now);
+      return true;
+    },
+    /** 막대를 휘둘렀다 */
+    struck(within: (p: Point) => boolean, now: number) {
+      if (!view) return;
+      if (view.kind === 'crate' && open(0) && within(view)) knock(now);
+      if (view.kind === 'mushroom')
+        for (let i = 0; i < view.parts; i++)
+          if (open(i) && within(spotOf(i))) send(i, spotOf(i), '#d8b48a');
+    },
+    /** 던지기 단추: 까치를 겨눌 수 있으면 겨눠 던지고 true */
+    aim(me: Point, now: number): boolean {
+      return view?.kind === 'magpie' && reach(me, now)?.verb === 'aim' && shoot(now);
+    },
+    update(me: Point, dt: number, now: number) {
+      if (!view) return;
+      if (view.kind === 'calf' && view.pen) moveCalf(me, dt, now);
+      if (view.kind === 'magpie' && open(0) && view.perches.length > 0) {
+        if (now >= bird.turnAt) {
+          bird.watch = !bird.watch;
+          bird.turnAt = now + (bird.watch ? WATCH_MS : BUSY_MS);
+        }
+        const b = birdAt(now);
+        // 까치 동료는 제 말로 달래서 되찾아 온다
+        if (view.helper && Math.hypot(b.x - me.x, b.y + 60 - me.y) < 130) send(0, b, '#ffe27a');
+      }
+    },
+    /** 화면 밖일 때 가리킬 자리(할 것이 없으면 null) */
+    where(now: number): Point | null {
+      if (!view?.open) return null;
+      if (view.kind === 'calf') return calf;
+      if (view.kind === 'magpie' && view.perches.length > 0) return birdAt(now);
+      return view;
+    },
+    /** 걸어갈 자리(까치는 지붕 아래) */
+    stand(now: number): Point | null {
+      const p = this.where(now);
+      if (!p || !view) return null;
+      if (view.kind === 'magpie') return { x: p.x, y: p.y + 120 };
+      return view.kind === 'mushroom' || view.kind === 'calf' ? p : { x: p.x, y: p.y + 18 };
+    },
+    items(g: Ctx, now: number): { y: number; draw(): void }[] {
+      if (!view) return [];
+      const v = view;
+      const out: { y: number; draw(): void }[] = [];
+      if (v.kind === 'school') out.push({ y: -1e5, draw: () => drawSchool(g, v, now) });
+      if (v.kind === 'leak') out.push({ y: v.y, draw: () => drawLeak(g, v, now) });
+      if (v.kind === 'moving') out.push({ y: v.y, draw: () => drawLuggage(g, v) });
+      if (v.kind === 'mushroom')
+        for (let i = 0; i < v.parts; i++) {
+          if (!open(i)) continue;
+          const p = spotOf(i);
+          out.push({
+            y: p.y,
+            draw() {
+              shadow(g, p.x, p.y + 5, 10);
+              emoji(g, v.emoji, p.x, p.y - 4 + Math.sin(now / 400 + i) * 0.8, 25);
+            },
+          });
+        }
+      if (v.kind === 'barter') out.push({ y: v.y + 12, draw: () => drawPeddler(g, v, now) });
+      if (v.kind === 'crate' && open(0))
+        out.push({ y: v.y + 8, draw: () => drawCrate(g, v, hits, now - hitAt) });
+      if (v.kind === 'calf' && v.pen) {
+        const { pen } = v;
+        const inside = !open(0);
+        const at = inside ? { ...pen, face: 1, moving: false } : calf;
+        out.push({ y: pen.y - PEN_R * 0.7, draw: () => drawPen(g, pen, true) });
+        out.push({ y: pen.y + PEN_R * 0.7, draw: () => drawPen(g, pen, false) });
+        out.push({
+          y: at.y + 9,
+          draw: () => drawPet(g, v.emoji, at.x, at.y + 4, now, at),
+        });
+      }
+      if (v.kind === 'magpie' && open(0) && v.perches.length > 0) {
+        const p = birdAt(now);
+        const flying = now - bird.flyAt < FLY_MS;
+        const peck = !bird.watch && !flying ? Math.sin(now / 130) * 2.5 : 0;
+        out.push({
+          y: 2e5,
+          draw() {
+            emoji(g, v.emoji, p.x, p.y - 8 + peck, 27);
+            emoji(g, '✨', p.x + 15, p.y - 1 + peck, 13);
+            if (bird.watch && !flying) emoji(g, '👀', p.x, p.y - 32, 19);
+          },
+        });
+      }
+      return out;
+    },
+    /** 테스트용 */
+    inspect(now: number) {
+      if (!view) return null;
+      return {
+        kind: view.kind,
+        ...(this.where(now) ?? { x: view.x, y: view.y }),
+        watch: bird.watch,
+        hits,
+        open: view.open,
+      };
+    },
+  };
+}
+
+export type HappeningScene = ReturnType<typeof createHappening>;
+
+// ── 그림 ───────────────────────────────────────────────────
+
+/** 물속을 도는 큰 그림자들 */
+function drawSchool(g: Ctx, v: Point, now: number) {
+  for (let i = 0; i < 6; i++) {
+    const a = now / 2600 + (i * Math.PI) / 3;
+    const x = v.x + Math.cos(a) * (34 + (i % 3) * 13);
+    const y = v.y + Math.sin(a) * (15 + (i % 2) * 7);
+    const size = 9 + (i % 3) * 4;
+    g.save();
+    g.translate(x, y);
+    g.rotate(Math.atan2(Math.cos(a) * 0.5, -Math.sin(a)));
+    g.fillStyle = 'rgba(16,48,70,0.5)';
+    g.beginPath();
+    g.ellipse(0, 0, size, size * 0.42, 0, 0, 7);
+    g.moveTo(-size * 0.8, 0);
+    g.lineTo(-size * 1.5, -size * 0.45);
+    g.lineTo(-size * 1.5, size * 0.45);
+    g.fill();
+    g.restore();
+  }
+}
+
+/** 굴 앞에 고인 물과 떨어지는 물방울 */
+function drawLeak(g: Ctx, v: Point, now: number) {
+  g.fillStyle = 'rgba(70,140,190,0.6)';
+  g.beginPath();
+  g.ellipse(v.x, v.y + 10, 34, 11, 0, 0, 7);
+  g.ellipse(v.x + 24, v.y + 20, 18, 7, 0, 0, 7);
+  g.fill();
+  for (let i = 0; i < 3; i++) {
+    const k = (now / 900 + i / 3) % 1;
+    emoji(g, '💧', v.x - 18 + i * 17, v.y - 26 + k * k * 34, 12);
+  }
+}
+
+/** 짐터에 쌓인 이삿짐 */
+function drawLuggage(g: Ctx, v: Point) {
+  shadow(g, v.x, v.y + 14, 34);
+  const box = (x: number, y: number, w: number, h: number, fill: string, icon = '') => {
+    g.fillStyle = fill;
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = '#6d4a2a';
+    g.lineWidth = 1.5;
+    g.strokeRect(x, y, w, h);
+    if (icon) emoji(g, icon, x + w / 2, y + h / 2, 14);
+  };
+  box(v.x - 32, v.y - 8, 30, 22, '#8b7f73', '🪨');
+  box(v.x + 1, v.y - 8, 30, 22, '#c98d4b');
+  box(v.x - 17, v.y - 30, 32, 21, '#9fc3c9', '🏺');
+}
+
+/** 떠돌이 장수와 짐수레 */
+function drawPeddler(g: Ctx, v: Point, now: number) {
+  shadow(g, v.x + 30, v.y + 14, 26);
+  emoji(g, '🛒', v.x + 32, v.y - 2, 34);
+  shadow(g, v.x, v.y + 13, 11);
+  g.save();
+  g.translate(v.x, v.y);
+  drawFigure(
+    g,
+    { shirt: '#7a4f8a', hat: 'straw' },
+    { look: Math.sin(now / 1500), blink: Math.sin(now / 700) > 0.985 },
+  );
+  g.restore();
+}
+
+function drawCrate(g: Ctx, v: Point, hits: number, since: number) {
+  const jig = since < 220 ? Math.sin(since / 14) * 4 : 0;
+  shadow(g, v.x, v.y + 14, 22);
+  g.save();
+  g.translate(v.x + jig, v.y);
+  g.rotate(-0.08);
+  g.fillStyle = '#a9713d';
+  g.fillRect(-21, -20, 42, 32);
+  g.strokeStyle = '#6d4526';
+  g.lineWidth = 2;
+  g.strokeRect(-21, -20, 42, 32);
+  g.beginPath();
+  g.moveTo(-21, -9);
+  g.lineTo(21, -9);
+  g.moveTo(-21, 1);
+  g.lineTo(21, 1);
+  g.stroke();
+  g.fillStyle = '#4f8a5b';
+  g.fillRect(-21, 6, 14, 6);
+  if (hits > 0) {
+    g.strokeStyle = '#2f1d0e';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(-4, -20);
+    g.lineTo(3, -8);
+    g.lineTo(-4, 2);
+    if (hits > 1) {
+      g.moveTo(3, -8);
+      g.lineTo(15, 4);
+      g.moveTo(-4, 2);
+      g.lineTo(-14, 9);
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** 동그란 나무 울타리(뒤쪽 반·앞쪽 반). 앞이 트여 있다 */
+function drawPen(g: Ctx, pen: Point, back: boolean) {
+  const [from, to] = back ? [Math.PI, Math.PI * 2] : [0.1, Math.PI - 0.1];
+  const rx = PEN_R;
+  const ry = PEN_R * 0.62;
+  g.strokeStyle = '#8a5f36';
+  g.lineWidth = 3;
+  const post = (a: number) => {
+    const x = pen.x + Math.cos(a) * rx;
+    const y = pen.y + Math.sin(a) * ry;
+    g.beginPath();
+    g.moveTo(x, y + 4);
+    g.lineTo(x, y - 14);
+    g.stroke();
+  };
+  const n = 7;
+  // 앞쪽은 가운데가 문이다
+  for (let i = 0; i <= n; i++) if (back || i < 2 || i > n - 2) post(from + ((to - from) * i) / n);
+  const rail = (a: number, b: number) => {
+    for (const lift of [4, 10]) {
+      g.beginPath();
+      g.ellipse(pen.x, pen.y - lift, rx, ry, 0, a, b);
+      g.stroke();
+    }
+  };
+  if (back) rail(from, to);
+  else {
+    rail(from, from + 0.42);
+    rail(to - 0.42, to);
+  }
+}

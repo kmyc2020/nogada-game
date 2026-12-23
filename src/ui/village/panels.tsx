@@ -15,7 +15,7 @@ import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
 import { worldView } from '../../world/view';
 import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
-import { ForecastLine, SeasonLine, WeatherLine } from '../components/WorldNews';
+import { ForecastLine, HappeningLine, SeasonLine, WeatherLine } from '../components/WorldNews';
 import { formatMoney } from '../format';
 import { close, open, type Panel } from '../router';
 import { PlayLogSection } from '../screens/PlayLogSection';
@@ -301,6 +301,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         </div>
         <SeasonLine data={data} day={day} />
         <WeatherLine data={data} seed={seed} day={day} />
+        <HappeningLine data={data} state={state} />
         <ForecastLine data={data} seed={seed} day={day} />
       </section>
       <section class="stack stack--tight">

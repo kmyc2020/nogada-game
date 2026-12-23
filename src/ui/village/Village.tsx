@@ -18,6 +18,7 @@ import { usePwa } from '../usePwa';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
 import { JobsProvider, useJobs } from './jobs';
 
+const tv = text.village;
 const INSETS = { top: 138, bottom: 150 };
 const TOAST_MS = 4500;
 
@@ -66,6 +67,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const world = useRef<WorldHandle | null>(null);
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [trading, setTrading] = useState(false);
   const { updateReady } = usePwa();
   const [skipUpdate, setSkipUpdate] = useState(false);
   const map = data.mapByRegion[view.regionId]!;
@@ -81,6 +83,14 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       onEnter: enter,
       words: text.village,
       onTarget: setTarget,
+      onHappening(part) {
+        const events = game.dispatch({ type: 'happening/do', part });
+        const no = events.find((e) => e.type === 'action/rejected');
+        if (no?.type !== 'action/rejected') return;
+        setToast(text.reject[no.reason]);
+        w.retryHappening(part);
+      },
+      onTrade: () => setTrading(true),
     });
     world.current = w;
     setActiveWorld(w);
@@ -101,13 +111,24 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
 
   const windows = windowsChunk.use();
   const ready = windows !== null && windows !== 'failed' ? windows : null;
-  const paused = covered || jobs.busy || route.kind !== 'world';
+  const paused = covered || trading || jobs.busy || route.kind !== 'world';
   useEffect(() => world.current?.setPaused(paused), [paused]);
 
   // 다른 마을에 닿으면 알린다
   useEffect(
     () =>
       game.subscribe((_, events) => {
+        for (const x of events)
+          if (x.type === 'happening/done') {
+            const def = data.happeningById[x.id]!;
+            const got = x.items
+              .map((i) => {
+                const item = data.itemById[i.itemId]!;
+                return `${item.emoji} ${item.name} ${i.qty}`;
+              })
+              .join(', ');
+            setToast(tv.happening.done(def.emoji, got, x.reputation));
+          }
         const e = events.find((x) => x.type === 'travel/arrived');
         if (e?.type === 'travel/arrived')
           setToast(
@@ -181,8 +202,10 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
           target?.kind === 'place' ? (map.places.find((p) => p.id === target.id) ?? null) : null
         }
         talk={target?.kind === 'talk'}
+        verb={target?.kind === 'happening' ? target.verb : null}
         onAct={(a) => world.current?.act(a)}
       />
+      {trading && ready && <ready.BarterDialog onClose={() => setTrading(false)} />}
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}
       {ready && place && <ready.PlaceWindow key={place.id} place={place} />}

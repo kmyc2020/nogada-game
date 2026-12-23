@@ -1,0 +1,423 @@
+{
+  "note": "오늘의 일(M8-01). 아침마다 하나가 정해진다. 무시해도 손해는 없다",
+  "fromDay": 2,
+  "noRepeat": 3,
+  "kinds": [
+    {
+      "id": "happening.school",
+      "name": "고기 떼",
+      "emoji": "🐟",
+      "news": "물속에 큰 그림자가 떼 지어 다녀요. 나루터로 가 봐요!",
+      "weight": 3,
+      "not": ["weather.storm"],
+      "event": "event.good_catch",
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [620, 1000]
+        },
+        "region.meonmul": {
+          "at": [44, 690]
+        }
+      },
+      "play": {
+        "kind": "school",
+        "zones": ["zone.dock", "zone.breakwater", "zone.isle_rock", "zone.offshore"],
+        "shadows": [
+          {
+            "lean": 0,
+            "reach": 0.13
+          },
+          {
+            "lean": 1.5,
+            "reach": 0.08
+          },
+          {
+            "lean": 4,
+            "reach": 0.045
+          }
+        ]
+      }
+    },
+    {
+      "id": "happening.leak",
+      "name": "물 새는 굴",
+      "emoji": "💧",
+      "news": "굴에 물이 새요. 아래쪽 돌이 씻겨 광석이 드러났대요!",
+      "weight": 3,
+      "event": "event.mine_accident",
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [252, 246]
+        },
+        "region.soljae": {
+          "at": [338, 262]
+        }
+      },
+      "play": {
+        "kind": "leak",
+        "layers": ["mine.backhill", "mine.pinepass", "mine.soljae_pit"],
+        "floodRows": 0.75,
+        "extraOre": 3
+      }
+    },
+    {
+      "id": "happening.moving",
+      "name": "급한 이삿짐",
+      "emoji": "🧳",
+      "news": "짐터에 이삿짐이 산더미예요. 깨지는 것도 있대요.",
+      "weight": 3,
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [388, 832]
+        },
+        "region.soljae": {
+          "at": [204, 598]
+        }
+      },
+      "play": {
+        "kind": "moving",
+        "errands": [
+          "errand.fish_crates",
+          "errand.rice_sacks",
+          "errand.firewood",
+          "errand.merchant_cargo",
+          "errand.timber"
+        ],
+        "extra": 3,
+        "kinds": {
+          "plain": {
+            "weight": 1,
+            "share": 4,
+            "pay": 1
+          },
+          "heavy": {
+            "weight": 2,
+            "share": 3,
+            "pay": 1.8
+          },
+          "fragile": {
+            "weight": 1,
+            "share": 3,
+            "pay": 2.4
+          }
+        }
+      }
+    },
+    {
+      "id": "happening.mushroom",
+      "name": "비 갠 뒤 버섯",
+      "emoji": "🍄",
+      "news": "비가 갠 산길 어귀에 버섯이 돋았어요.",
+      "weight": 9,
+      "after": ["weather.rain", "weather.storm"],
+      "not": ["weather.rain", "weather.storm"],
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [725, 206]
+        }
+      },
+      "play": {
+        "kind": "mushroom",
+        "item": "herb.rain_mushroom",
+        "patch": 3,
+        "site": "trail.backhill",
+        "fork": 0,
+        "nodes": [4, 5]
+      }
+    },
+    {
+      "id": "happening.peddler",
+      "name": "떠돌이 장수",
+      "emoji": "🛒",
+      "news": "물건을 물건으로만 바꾸는 장수가 광장에 왔어요.",
+      "weight": 3,
+      "event": "event.foreign_merchant",
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [725, 680]
+        },
+        "region.soljae": {
+          "at": [545, 664]
+        },
+        "region.meonmul": {
+          "at": [588, 582]
+        }
+      },
+      "play": {
+        "kind": "barter",
+        "tiers": [
+          [
+            "fish.goby",
+            "fish.horse_mackerel",
+            "fish.mackerel",
+            "ore.coal",
+            "ore.copper",
+            "ore.iron"
+          ],
+          [
+            "crop.radish",
+            "crop.potato",
+            "crop.cucumber",
+            "herb.bellflower",
+            "herb.deodeok",
+            "ore.silver"
+          ],
+          [
+            "ware.nails",
+            "ware.steel",
+            "ware.brass_bowl",
+            "herb.pine_nut",
+            "craft.kimchi",
+            "craft.cucumber_pickle"
+          ],
+          ["gem.amethyst", "gem.jade", "herb.dried_mushroom", "ware.silver_pin", "loot.pearl"]
+        ],
+        "gain": 1.3,
+        "base": [80, 140, 260, 420, 600, 800]
+      }
+    },
+    {
+      "id": "happening.magpie",
+      "name": "까치 도둑",
+      "emoji": "🐦",
+      "news": "까치가 반짝이는 걸 물고 지붕에 앉았어요. 돌을 던져 봐요!",
+      "weight": 3,
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [594, 304],
+          "places": [
+            "place.home",
+            "place.tools",
+            "place.bank",
+            "place.hall",
+            "place.workshop",
+            "place.smith"
+          ]
+        },
+        "region.soljae": {
+          "at": [555, 344],
+          "places": ["place.sol_inn", "place.sol_forge", "place.sol_bank"]
+        },
+        "region.meonmul": {
+          "at": [205, 300],
+          "places": ["place.isl_inn", "place.isl_bank", "place.isl_tools"]
+        }
+      },
+      "play": {
+        "kind": "magpie",
+        "pet": "pet.magpie",
+        "reputation": 1,
+        "gifts": [
+          {
+            "items": [
+              {
+                "item": "gem.amethyst",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "item": "ware.nails",
+                "qty": 2
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g2"
+            },
+            "items": [
+              {
+                "item": "ware.brass_bowl",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g3"
+            },
+            "items": [
+              {
+                "item": "ware.silver_pin",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g4"
+            },
+            "items": [
+              {
+                "item": "gem.jade",
+                "qty": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "happening.calf",
+      "name": "달아난 송아지",
+      "emoji": "🐄",
+      "news": "송아지가 달아났어요! 밭 옆 울타리로 몰아 주세요.",
+      "weight": 3,
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [560, 640]
+        }
+      },
+      "play": {
+        "kind": "calf",
+        "pen": [184, 508],
+        "reputation": 1,
+        "gifts": [
+          {
+            "items": [
+              {
+                "item": "crop.radish",
+                "qty": 3
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "item": "crop.potato",
+                "qty": 4
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "item": "crop.cucumber",
+                "qty": 3
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g3"
+            },
+            "items": [
+              {
+                "item": "crop.cabbage",
+                "qty": 2
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g4"
+            },
+            "items": [
+              {
+                "item": "crop.melon",
+                "qty": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "happening.crate",
+      "name": "떠내려온 궤짝",
+      "emoji": "📦",
+      "news": "물가에 궤짝이 떠내려왔어요. 막대로 두드려 열어 봐요.",
+      "weight": 3,
+      "spots": {
+        "region.mulbitnaru": {
+          "at": [640, 916]
+        },
+        "region.meonmul": {
+          "at": [250, 744]
+        }
+      },
+      "play": {
+        "kind": "crate",
+        "hits": 3,
+        "gifts": [
+          {
+            "items": [
+              {
+                "item": "supply.shrimp",
+                "qty": 4
+              },
+              {
+                "item": "junk.driftwood",
+                "qty": 2
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "item": "supply.riceball",
+                "qty": 3
+              },
+              {
+                "item": "ware.nails",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "items": [
+              {
+                "item": "ore.silver",
+                "qty": 3
+              },
+              {
+                "item": "junk.old_sandal",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g2"
+            },
+            "items": [
+              {
+                "item": "ware.brass_bowl",
+                "qty": 1
+              },
+              {
+                "item": "supply.shrimp",
+                "qty": 3
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g3"
+            },
+            "items": [
+              {
+                "item": "ware.steel",
+                "qty": 3
+              }
+            ]
+          },
+          {
+            "unlock": {
+              "grade": "grade.g4"
+            },
+            "items": [
+              {
+                "item": "sea.conch",
+                "qty": 4
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

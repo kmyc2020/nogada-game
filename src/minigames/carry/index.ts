@@ -10,13 +10,19 @@
  */
 import {
   carryPay,
+  carryUnits,
   initialCarryBody,
+  isCrushed,
+  stackOf,
   stepCarry,
+  topHeavy,
+  type BoxKind,
   type CarryBody,
   type CarryPlan,
   type CarryResult,
 } from '../../core/jobs/carry';
 import { drawFigure, HERO } from '../../gfx/figure';
+import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -38,13 +44,35 @@ const PORTER_X = 180;
 /** 길가 풍경이 지나가는 빠르기(논리 px/ms) */
 const SCENERY_SPEED = 0.12;
 
-type Phase = 'ready' | 'walking' | 'over';
+type Phase = 'loading' | 'ready' | 'walking' | 'over';
 
 interface FallingBox {
   at: number;
   dir: number;
   x: number;
   y: number;
+  kind: BoxKind;
+}
+
+/** 이삿짐 상자의 색과 그림 */
+const BOX_LOOK: Record<BoxKind, { fill: string; icon: string }> = {
+  plain: { fill: '#c98d4b', icon: '' },
+  heavy: { fill: '#8b7f73', icon: '🪨' },
+  fragile: { fill: '#9fc3c9', icon: '🏺' },
+};
+
+/** 이삿짐 고르기 배치: 짐더미 칸들과 출발 단추. 테스트도 이 값으로 누를 곳을 찾는다 */
+export function loadLayout(pile: number, width = 360): { crates: Rect[]; depart: Rect } {
+  const cols = 5;
+  const gap = 6;
+  const w = (width - 24 - gap * (cols - 1)) / cols;
+  const crates = Array.from({ length: pile }, (_, i) => ({
+    x: 12 + (i % cols) * (w + gap),
+    y: 424 + Math.floor(i / cols) * 52,
+    w,
+    h: 46,
+  }));
+  return { crates, depart: { x: 80, y: 584, w: width - 160, h: 48 } };
 }
 
 export function createCarryScene(
@@ -53,7 +81,13 @@ export function createCarryScene(
 ): Scene<CarryResult> {
   const ph = plan.physics;
   let body: CarryBody = initialCarryBody(plan);
-  let phase: Phase = 'ready';
+  const pile = plan.pile;
+  /** 실은 상자 번호(아래부터) */
+  const load: number[] = [];
+  const spots = pile ? loadLayout(pile.length) : null;
+  let cursor = 0;
+  let keyboardUsed = false;
+  let phase: Phase = pile ? 'loading' : 'ready';
   let now = 0;
   let overAt = 0;
   let finished = false;
@@ -69,25 +103,68 @@ export function createCarryScene(
   };
 
   const off = () => body.lean - body.support;
-  const payNow = () => carryPay(plan, { delivered: body.boxes, drops: body.drops });
-  const bonus = () => Math.round(plan.boxes * plan.payPerBox * plan.fullBonusRatio);
+  /** 등에 진 것(싣는 동안에는 지금까지 실은 것) */
+  const stack = () =>
+    pile && phase === 'loading' ? load.map((i) => pile[i]!) : stackOf(plan, load);
+  const carried = () => (phase === 'loading' ? load.length : body.boxes);
+  const resultOf = (delivered: number, drops: number[]): CarryResult =>
+    load.length === plan.boxes ? { delivered, drops, load: [...load] } : { delivered, drops };
+  const payNow = () =>
+    phase === 'loading'
+      ? Math.round(
+          stack().reduce((n, b, i, all) => n + (isCrushed(all, i) ? 0 : b.pay), 0) * plan.payPerBox,
+        )
+      : carryPay(plan, resultOf(body.boxes, body.drops));
+  const bonus = () =>
+    Math.round(carryUnits(plan, resultOf(plan.boxes, [])) * plan.payPerBox * plan.fullBonusRatio);
 
   /** 도착했으면 남은 상자를 배달, 아니면(중간에 끝냄) 하나도 배달하지 못한 것으로 본다 */
   const snapshot = (): CarryResult => {
-    if (body.t >= plan.walkMs) return { delivered: body.boxes, drops: [...body.drops] };
+    if (body.t >= plan.walkMs) return resultOf(body.boxes, [...body.drops]);
     const t = Math.round(body.t);
-    return {
-      delivered: 0,
-      drops: [...body.drops, ...Array.from({ length: body.boxes }, () => t)],
-    };
+    return resultOf(0, [...body.drops, ...Array.from({ length: body.boxes }, () => t)]);
   };
 
   const startsWalk = (input: InputFrame) =>
     input.axis !== 0 ||
     input.events.some((e) => e.type === 'press' || e.type === 'tap' || e.type === 'command');
 
+  /** 짐더미의 상자를 맨 위에 싣는다. 이미 실은 것을 누르면 그것부터 위를 모두 내린다 */
+  function pickCrate(i: number) {
+    const at = load.indexOf(i);
+    if (at >= 0) load.length = at;
+    else if (load.length < plan.boxes) load.push(i);
+  }
+
+  function depart() {
+    if (load.length < plan.boxes) return;
+    body = initialCarryBody(plan, load);
+    phase = 'walking';
+  }
+
+  function updateLoading(input: InputFrame) {
+    if (!pile || !spots) return;
+    for (const e of input.events) {
+      if (e.type === 'command') {
+        keyboardUsed = true;
+        const step = { left: -1, right: 1, up: -5, down: 5 }[e.command as string] ?? 0;
+        // 짐더미 다음 칸은 출발 단추
+        cursor = Math.max(0, Math.min(pile.length, cursor + step));
+      } else if (e.type === 'tap' && e.byKey) {
+        keyboardUsed = true;
+        if (cursor === pile.length) depart();
+        else pickCrate(cursor);
+      } else if (e.type === 'tap') {
+        const i = spots.crates.findIndex((r) => inRect(r, e.x, e.y));
+        if (i >= 0) pickCrate(i);
+        else if (inRect(spots.depart, e.x, e.y)) depart();
+      }
+    }
+  }
+
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
+    if (phase === 'loading') return updateLoading(input);
     if (phase === 'ready') {
       if (!startsWalk(input)) return;
       phase = 'walking';
@@ -104,7 +181,13 @@ export function createCarryScene(
       if (body.boxes < before) {
         dropNoteUntil = at + DROP_NOTE_MS;
         const top = stackTop();
-        falling.push({ at, dir: Math.sign(prevOff) || 1, x: top.x, y: top.y });
+        falling.push({
+          at,
+          dir: Math.sign(prevOff) || 1,
+          x: top.x,
+          y: top.y,
+          kind: stack()[body.boxes]?.kind ?? 'plain',
+        });
       }
       if (body.t >= plan.walkMs) {
         phase = 'over';
@@ -145,10 +228,11 @@ export function createCarryScene(
     g.fillRect(0, GROUND_Y, w, 3);
 
     drawScenery(g, w);
-    drawRoadAhead(g, w);
+    if (phase !== 'loading') drawRoadAhead(g, w);
     drawPorter(g);
     drawFalling(g);
-    drawGauge(g, w);
+    if (phase === 'loading') drawPile(g);
+    else drawGauge(g, w);
     drawHud(g, w);
     drawMessage(g, w);
   }
@@ -197,9 +281,11 @@ export function createCarryScene(
     g.fillStyle = '#7a5a33';
     g.fillRect(-bw / 2 - 6, -5, bw + 12, 8);
     g.fillRect(-bw / 2 - 2, -5, 5, 70);
-    for (let k = 0; k < body.boxes; k++) {
+    const boxes = stack();
+    for (let k = 0; k < carried(); k++) {
       const y = -(k + 1) * bh - 4;
-      g.fillStyle = k % 2 === 0 ? '#c98d4b' : '#b67a3c';
+      const { kind } = boxes[k]!;
+      g.fillStyle = kind === 'plain' && k % 2 === 1 ? '#b67a3c' : BOX_LOOK[kind].fill;
       g.fillRect(-bw / 2, y, bw, bh - 3);
       g.strokeStyle = danger > 0.75 ? '#c0402b' : '#7a5a33';
       g.lineWidth = danger > 0.75 ? 3 : 1.5;
@@ -208,6 +294,8 @@ export function createCarryScene(
       g.moveTo(-bw / 2, y + (bh - 3) / 2);
       g.lineTo(bw / 2, y + (bh - 3) / 2);
       g.stroke();
+      if (kind !== 'plain')
+        icon(g, isCrushed(boxes, k) ? '💥' : BOX_LOOK[kind].icon, 0, y + bh / 2 - 1, bh * 0.62);
     }
     g.restore();
     // 짊어진 주인공(오른쪽을 보고 걷는다). 모자가 받침에 닿고 발이 땅에 닿게 키운다
@@ -218,6 +306,79 @@ export function createCarryScene(
     drawFigure(g, HERO, { look: 1, step });
     g.restore();
     g.lineCap = 'butt';
+  }
+
+  function icon(g: CanvasRenderingContext2D, emoji: string, x: number, y: number, size: number) {
+    g.font = `${Math.round(size)}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#2b2b2b';
+    g.fillText(emoji, x, y);
+    g.textAlign = 'start';
+    g.textBaseline = 'alphabetic';
+  }
+
+  /** 이삿짐 더미: 상자마다 품삯, 실은 것은 차례 번호 */
+  function drawPile(g: CanvasRenderingContext2D) {
+    if (!pile || !spots) return;
+    g.fillStyle = 'rgba(255,250,240,0.95)';
+    g.fillRect(0, 414, 360, 226);
+    spots.crates.forEach((r, i) => {
+      const { kind, pay } = pile[i]!;
+      const at = load.indexOf(i);
+      g.globalAlpha = at >= 0 ? 0.4 : 1;
+      g.fillStyle = BOX_LOOK[kind].fill;
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.strokeStyle = '#7a5a33';
+      g.lineWidth = 1.5;
+      g.strokeRect(r.x, r.y, r.w, r.h);
+      icon(g, BOX_LOOK[kind].icon || '📦', r.x + r.w / 2, r.y + 15, 19);
+      g.fillStyle = '#2b2b2b';
+      g.font = 'bold 14px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText(`${Math.round(pay * plan.payPerBox)}`, r.x + r.w / 2, r.y + 40);
+      g.globalAlpha = 1;
+      if (at >= 0) {
+        g.fillStyle = '#c0582b';
+        g.beginPath();
+        g.arc(r.x + r.w - 11, r.y + 11, 10, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.fillText(String(at + 1), r.x + r.w - 11, r.y + 16);
+      }
+      g.textAlign = 'start';
+      if (keyboardUsed && cursor === i) outline(g, r);
+    });
+    const full = load.length === plan.boxes;
+    const d = spots.depart;
+    g.fillStyle = full ? '#c0582b' : '#cfc4b2';
+    g.fillRect(d.x, d.y, d.w, d.h);
+    g.fillStyle = full ? '#ffffff' : '#6b6457';
+    g.font = 'bold 18px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(label('depart'), d.x + d.w / 2, d.y + 30);
+    g.textAlign = 'start';
+    if (keyboardUsed && cursor === pile.length) outline(g, d);
+  }
+
+  function outline(g: CanvasRenderingContext2D, r: Rect) {
+    g.strokeStyle = '#2b55a0';
+    g.lineWidth = 3;
+    g.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+  }
+
+  /** 싣는 동안의 귀띔: 눌린 짐 → 윗짐 무게 → 고르는 법 */
+  function loadingNote(): { text: string; warn: boolean } {
+    const boxes = stack();
+    if (boxes.some((_, i) => isCrushed(boxes, i))) return { text: label('crushed'), warn: true };
+    if (boxes.length > 1 && topHeavy(boxes, boxes.length) > 1.12)
+      return { text: label('wobbly'), warn: true };
+    if (boxes.length === plan.boxes) return { text: label('loaded'), warn: false };
+    if (boxes.length === 0)
+      return { text: label('loading', { n: 0, total: plan.boxes }), warn: false };
+    if (topHeavy(boxes, boxes.length) < 0.9) return { text: label('steady'), warn: false };
+    const heavy = pile?.some((b, i) => b.kind === 'heavy' && !load.includes(i));
+    return { text: label(heavy ? 'loadHeavy' : 'loadFragile'), warn: false };
   }
 
   function drawFalling(g: CanvasRenderingContext2D) {
@@ -231,8 +392,9 @@ export function createCarryScene(
       g.globalAlpha = 1 - p * 0.4;
       g.translate(x, y);
       g.rotate(f.dir * p * 1.6);
-      g.fillStyle = '#c98d4b';
+      g.fillStyle = BOX_LOOK[f.kind].fill;
       g.fillRect(-bw / 2, -bh / 2, bw, bh - 2);
+      if (f.kind !== 'plain') icon(g, BOX_LOOK[f.kind].icon, 0, 0, bh * 0.62);
       g.restore();
     }
   }
@@ -323,7 +485,7 @@ export function createCarryScene(
     g.font = '13px system-ui, sans-serif';
     g.fillText(plan.errandName, 16, 10);
     g.font = 'bold 17px system-ui, sans-serif';
-    g.fillText(label('boxes', { n: body.boxes, total: plan.boxes }), 16, 30);
+    g.fillText(label('boxes', { n: carried(), total: plan.boxes }), 16, 30);
     g.textAlign = 'end';
     g.fillText(label('pay', { pay: payNow() }), w - 16, 30);
     g.textAlign = 'start';
@@ -338,6 +500,7 @@ export function createCarryScene(
   }
 
   function message(): { text: string; warn: boolean } {
+    if (phase === 'loading') return loadingNote();
     if (phase === 'ready') return { text: label('ready'), warn: false };
     if (phase === 'over') {
       if (body.boxes === 0) return { text: label('arrivedEmpty'), warn: true };
@@ -381,6 +544,7 @@ export function createCarryScene(
       off: off(),
       boxes: body.boxes,
       drops: [...body.drops],
+      load: [...load],
       pay: payNow(),
       message: message().text,
     }),

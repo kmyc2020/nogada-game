@@ -38,6 +38,8 @@ import {
   type WorkersConfig,
   type WorksConfig,
   type AssetDef,
+  type HappeningDef,
+  type HappeningsConfig,
   type ProjectDef,
   type CombatConfig,
   type MapsConfig,
@@ -133,6 +135,9 @@ export interface GameData {
   shop: ShopConfig;
   workers: WorkersConfig;
   works: WorksConfig;
+  /** 오늘의 일(M8-01) */
+  happenings: HappeningsConfig;
+  happeningById: Readonly<Record<string, HappeningDef>>;
   assetById: Readonly<Record<string, AssetDef>>;
   projectById: Readonly<Record<string, ProjectDef>>;
   combat: CombatConfig;
@@ -197,6 +202,7 @@ const FILE_NAMES = {
   shop: 'shop.json',
   workers: 'workers.json',
   works: 'works.json',
+  happenings: 'happenings.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -308,6 +314,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const pets = parseFile(FILE_SCHEMAS.pets, raw.pets, FILE_NAMES.pets, issues);
   const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
   const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
+  const happenings = parseFile(
+    FILE_SCHEMAS.happenings,
+    raw.happenings,
+    FILE_NAMES.happenings,
+    issues,
+  );
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const dive = parseFile(diveSchema, raw.jobs.dive, FILE_NAMES.dive, issues);
@@ -334,6 +346,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !shop ||
     !workers ||
     !works ||
+    !happenings ||
     !combat ||
     !gear ||
     !pets ||
@@ -367,6 +380,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const errandById = indexById(carry.errands, FILE_NAMES.carry, (i) => `errands[${i}].id`, issues);
   const stallById = indexById(haggle.stalls, FILE_NAMES.haggle, (i) => `stalls[${i}].id`, issues);
   const trailById = indexById(explore.sites, FILE_NAMES.explore, (i) => `sites[${i}].id`, issues);
+  const happeningById = indexById(
+    happenings.kinds,
+    FILE_NAMES.happenings,
+    (i) => `kinds[${i}].id`,
+    issues,
+  );
   const assetById = indexById(works.assets, FILE_NAMES.works, (i) => `assets[${i}].id`, issues);
   const projectById = indexById(
     works.projects,
@@ -541,6 +560,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...quests.templates.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...quests.clients.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...works.assets.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
+    ...happenings.kinds.map((x) => [x.id, FILE_NAMES.happenings] as [string, string]),
     ...works.projects.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
     ...reputation.tiers.map((x) => [x.id, FILE_NAMES.reputation] as [string, string]),
     ...jobList.map((x) => [x.id, 'jobs/*.json'] as [string, string]),
@@ -1165,6 +1185,65 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   });
 
+  // happenings: 자리가 있는 지역, 날씨·사건, 비트는 노가다 자리, 주는 물건
+  happenings.kinds.forEach((h, i) => {
+    const file = FILE_NAMES.happenings;
+    const at = `kinds[${i}]`;
+    const { play } = h;
+    const needs = <T>(list: readonly T[], ok: (x: T) => boolean, path: string, what: string) =>
+      list.forEach((x, j) => {
+        if (!ok(x)) push(file, `${at}.${path}[${j}]`, `없는 ${what}입니다: ${String(x)}`);
+      });
+    if (h.unlock) checkCondition(h.unlock, file, `${at}.unlock`);
+    needs(h.after ?? [], (id) => !!weatherById[id], 'after', '날씨');
+    needs(h.not ?? [], (id) => !!weatherById[id], 'not', '날씨');
+    if (h.event && !eventById[h.event]) push(file, `${at}.event`, `없는 사건입니다: ${h.event}`);
+    if (Object.keys(h.spots).length === 0) push(file, `${at}.spots`, '생기는 지역이 없습니다');
+    for (const [region, spot] of Object.entries(h.spots)) {
+      const map = maps.maps.find((m) => m.region === region);
+      if (!map) push(file, `${at}.spots.${region}`, `지도가 없는 지역입니다: ${region}`);
+      needs(
+        spot.places ?? [],
+        (id) => !!map?.places.some((p) => p.id === id),
+        `spots.${region}.places`,
+        '장소',
+      );
+      if (play.kind === 'magpie' && !spot.places?.length)
+        push(file, `${at}.spots.${region}.places`, '앉을 지붕이 있어야 합니다');
+    }
+    if (play.kind === 'school')
+      needs(play.zones, (id) => !!zoneById[id], 'play.zones', '낚시 자리');
+    if (play.kind === 'leak') needs(play.layers, (id) => !!layerById[id], 'play.layers', '광맥 층');
+    if (play.kind === 'moving')
+      needs(play.errands, (id) => !!errandById[id], 'play.errands', '일감');
+    if (play.kind === 'mushroom') {
+      checkItemRef(play.item, file, `${at}.play.item`);
+      const site = trailById[play.site];
+      if (!site) push(file, `${at}.play.site`, `없는 탐험지입니다: ${play.site}`);
+      else if (play.fork >= site.stages.length)
+        push(file, `${at}.play.fork`, `갈림길은 ${site.stages.length}개입니다`);
+    }
+    if (play.kind === 'barter') {
+      play.tiers.forEach((t, j) =>
+        t.forEach((id, k) => checkItemRef(id, file, `${at}.play.tiers[${j}][${k}]`)),
+      );
+      if (play.base.length !== grades.length)
+        push(file, `${at}.play.base`, `등급 수(${grades.length})만큼 있어야 합니다`);
+    }
+    if (play.kind === 'magpie' && !petById[play.pet])
+      push(file, `${at}.play.pet`, `없는 동료입니다: ${play.pet}`);
+    if ('gifts' in play) {
+      play.gifts.forEach((g, j) => {
+        if (g.unlock) checkCondition(g.unlock, file, `${at}.play.gifts[${j}].unlock`);
+        g.items.forEach((x, k) =>
+          checkItemRef(x.item, file, `${at}.play.gifts[${j}].items[${k}].item`),
+        );
+      });
+      if (play.gifts.every((g) => g.unlock))
+        push(file, `${at}.play.gifts`, '처음부터 받을 수 있는 것이 하나는 있어야 합니다');
+    }
+  });
+
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
   checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
   checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
@@ -1727,6 +1806,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       placeById,
       workSiteById,
       works,
+      happenings,
+      happeningById,
       assetById,
       projectById,
     },

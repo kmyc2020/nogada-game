@@ -7,15 +7,20 @@
  */
 import type { GameData } from '../src/data';
 import {
+  biteFor,
   catchFor,
+  type FishingCast,
   type FishingCatch,
   type FishingCatchOption,
   type FishingPlan,
   type FishingResult,
+  type FishShadow,
 } from '../src/core/jobs/fishing';
 import {
   blastArea,
   crackNearby,
+  floodedRows,
+  isFlooded,
   neighbors,
   oreAround,
   replayMining,
@@ -47,6 +52,17 @@ export function landChance(
   return clamp(f.landRate - penalty, 0.05, 1);
 }
 
+/** 고기 떼가 온 날 노릴 그림자: 맞힐 확률 × 끌어올릴 확률 × 값이 가장 큰 것 */
+function bestShadow(data: GameData, plan: FishingPlan, cast: FishingCast, profile: Profile) {
+  const { distanceJitter } = profile.fishing;
+  const worth = (s: FishShadow) => {
+    const fish = plan.catches.find((o) => o.itemId === s.itemId)!;
+    const hit = distanceJitter > 0 ? Math.min(1, s.reach / distanceJitter) : 1;
+    return hit * landChance(data, plan, fish, profile) * data.itemById[s.itemId]!.basePrice;
+  };
+  return [...(cast.shadows ?? [])].sort((a, b) => worth(b) - worth(a))[0];
+}
+
 export function fishingResultFor(
   data: GameData,
   plan: FishingPlan,
@@ -58,8 +74,9 @@ export function fishingResultFor(
   let broke = 0;
   let escaped = 0;
   plan.casts.forEach((cast, castIndex) => {
-    const distance = clamp(f.distance + rng.range(-f.distanceJitter, f.distanceJitter), 0, 1);
-    const option = catchFor(plan.catches, distance, cast.catchRoll);
+    const aim = bestShadow(data, plan, cast, profile)?.distance ?? f.distance;
+    const distance = clamp(aim + rng.range(-f.distanceJitter, f.distanceJitter), 0, 1);
+    const option = biteFor(plan, cast, distance);
     if (option.power > plan.rod.maxPower) {
       broke += 1;
       return;
@@ -92,7 +109,8 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
     if (!r.ok) throw new Error(`광맥 봇이 불가능한 수를 둠: ${r.problem}`);
     const rep = r.replay;
     if (rep.over) break;
-    const open = cells.map((_, i) => i).filter((i) => !rep.dug[i]);
+    const wet = (i: number) => isFlooded(plan, i, rep.strokesUsed);
+    const open = cells.map((_, i) => i).filter((i) => !rep.dug[i] && !wet(i));
     // 보이는 단서만 쓴다: 판 칸의 숫자, 금 무늬, 단단한 돌 겉모습
     const score = (i: number) => {
       let s = 0.2;
@@ -105,6 +123,11 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
       }
       if (crackNearby(size, cells, i)) s -= 0.6 * m.crackCaution;
       if (cells[i]!.hard) s -= 0.1;
+      // 물 새는 굴: 곧 잠길 아래 줄부터
+      if (plan.floodEvery) {
+        const dry = size - floodedRows(plan, rep.strokesUsed);
+        s += Math.max(0, 0.45 - 0.15 * (dry - 1 - Math.floor(i / size)));
+      }
       return s;
     };
 

@@ -15,6 +15,8 @@ import {
   blastArea,
   crackNearby,
   EMPTY_MINING_RESULT,
+  floodedRows,
+  isFlooded,
   hitsNeeded,
   oreAround,
   replayMining,
@@ -86,7 +88,9 @@ type Note =
   | 'blasted'
   | 'blastConfirm'
   | 'noStrokes'
-  | 'strokesOut';
+  | 'strokesOut'
+  | 'flooded'
+  | 'allFlooded';
 
 type Mode = 'dig' | 'mark' | 'blast';
 
@@ -132,10 +136,15 @@ export function createMiningScene(
       .replace('{blasts}', String(replay.blastsLeft))
       .replace('{got}', String(noteCount))
       .replace('{total}', String(plan.strokes))
+      .replace('{flood}', String(floodIn()))
       .replace(
         '{ore}',
         note?.ore ? `${oreOf(note.ore)?.emoji ?? ''} ${oreOf(note.ore)?.name ?? ''}` : '',
       );
+
+  /** 다음 줄이 잠기기까지 남은 곡괭이질 */
+  const floodIn = () =>
+    plan.floodEvery ? plan.floodEvery - (replay.strokesUsed % plan.floodEvery) : 0;
 
   let noteCount = 0;
   const say = (kind: Note, at: number, ore?: string) => {
@@ -156,7 +165,7 @@ export function createMiningScene(
     }
     if (replay.over) {
       const allFound = replay.collected.length >= plan.cells.filter((c) => c.ore).length;
-      say(allFound ? 'allFound' : 'tired', at);
+      say(allFound ? 'allFound' : replay.strokesLeft > 0 ? 'allFlooded' : 'tired', at);
       overAt = at;
       return;
     }
@@ -166,6 +175,7 @@ export function createMiningScene(
   const dig = (i: number, at: number) => {
     if (overAt !== null) return;
     if (replay.dug[i]) return say('alreadyDug', at);
+    if (isFlooded(plan, i, replay.strokesUsed)) return say('flooded', at);
     if (marks.has(i)) return say('marked', at);
     if (replay.strokesLeft <= 0) return say('noStrokes', at);
     hits.push(i);
@@ -310,6 +320,7 @@ export function createMiningScene(
       helmetsLeft: replay.helmetsLeft,
       helmetSaves: [...replay.helmetSaves],
       cursor,
+      flooded: floodedRows(plan, replay.strokesUsed),
       note: note && now < note.until ? note.kind : null,
       layout,
     }),
@@ -386,6 +397,7 @@ export function createMiningScene(
         g.globalAlpha = 1;
       }
     }
+    drawFlood(g);
     // 화약 범위 미리보기: 고른 칸(키보드는 커서) 둘레
     const preview =
       mode === 'blast' && !over ? (blastPick ?? (keyboardUsed ? cursor : null)) : null;
@@ -410,6 +422,32 @@ export function createMiningScene(
     }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
+  }
+
+  /** 물 새는 굴: 잠긴 줄은 물로 덮고, 다음에 잠길 줄은 아래가 젖는다 */
+  function drawFlood(g: CanvasRenderingContext2D) {
+    if (!plan.floodEvery) return;
+    const { x0, y0, cell, gap } = layout;
+    const step = cell + gap;
+    const rows = floodedRows(plan, replay.strokesUsed);
+    const bottom = y0 + size * step - gap;
+    const near = 1 - floodIn() / plan.floodEvery;
+    const depth = Math.min(size * step, rows * step + near * cell * 0.6 + 6);
+    const top = bottom - depth;
+    const width = size * step - gap;
+    g.fillStyle = 'rgba(52,120,170,0.62)';
+    g.beginPath();
+    g.moveTo(x0 - 4, bottom + 6);
+    for (let k = 0; k <= 24; k++)
+      g.lineTo(x0 - 4 + ((width + 8) * k) / 24, top + Math.sin(k * 0.9 + now / 260) * 2.5);
+    g.lineTo(x0 + width + 4, bottom + 6);
+    g.fill();
+    g.strokeStyle = 'rgba(225,244,255,0.9)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let k = 0; k <= 24; k++)
+      g.lineTo(x0 - 4 + ((width + 8) * k) / 24, top + Math.sin(k * 0.9 + now / 260) * 2.5);
+    g.stroke();
   }
 
   /** 가는 금 무늬: 이 돌이나 이웃에 금 간 돌이 있다는 단서 */
@@ -464,6 +502,11 @@ export function createMiningScene(
     const legendY = layout.markButton.y + BUTTON_H + 14;
     g.fillText(label('legendNumber'), 180, legendY);
     g.fillText(label('legendCrack'), 180, legendY + 20);
+    if (plan.floodEvery && overAt === null) {
+      g.fillStyle = '#1f5c8a';
+      g.font = 'bold 14px system-ui, sans-serif';
+      g.fillText(label('legendFlood'), 180, legendY + 42);
+    }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
   }
@@ -527,7 +570,8 @@ export function createMiningScene(
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
     if (mode === 'blast') return label('readyBlast');
     if (mode === 'mark') return label('readyMark');
-    return label(replay.strokesLeft <= 0 ? 'strokesOut' : 'ready');
+    if (replay.strokesLeft <= 0) return label('strokesOut');
+    return label(plan.floodEvery ? 'leak' : 'ready');
   }
 }
 

@@ -65,7 +65,9 @@ export type RejectReason =
   | 'pet-grown'
   | 'pet-dislikes'
   | 'yard-max'
-  | 'unknown-work';
+  | 'unknown-work'
+  | 'no-happening'
+  | 'already-done';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -116,6 +118,15 @@ export type GameEvent =
   /** started = 이번에 다 모여 공사를 시작했다 */
   | { type: 'project/funded'; projectId: string; amount: number; started: boolean }
   | { type: 'ending/seen' }
+  /** 오늘의 일 한 조각을 마쳤다. given = 물물교환으로 낸 것 */
+  | {
+      type: 'happening/done';
+      id: string;
+      part: number;
+      given: { itemId: string; qty: number }[];
+      items: { itemId: string; qty: number }[];
+      reputation: number;
+    }
   | { type: 'project/delivered'; projectId: string; need: number; qty: number; started: boolean }
   | { type: 'bank/borrowed'; amount: number; owed: number }
   | {

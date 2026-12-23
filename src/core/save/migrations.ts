@@ -121,6 +121,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       ]),
     ),
   }),
+  // v13 → v14 (M8-01): 오늘의 일. 지난 저장은 다음 날 아침부터 생긴다
+  13: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 14 },
+    happening: { id: null, gift: 0, rank: 1, done: [], recent: [] },
+  }),
 };
 
 export class MigrationError extends Error {

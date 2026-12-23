@@ -188,7 +188,7 @@ export function quoteSale(
 /** 지금 있는 지역 장터에서 사들일 수 있는 물건인지(분류·지역 특산물·해금) */
 export function isBuyable(state: GameState, data: GameData, itemId: string): boolean {
   const item = data.itemById[itemId];
-  if (!item || item.deprecated) return false;
+  if (!item || item.deprecated || item.wild) return false;
   const { buy } = data.market;
   const local = data.regionById[state.player.regionId]?.specialties ?? [];
   if (!buy.categories.includes(item.category) && !local.includes(item.category)) return false;

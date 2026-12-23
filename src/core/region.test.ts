@@ -164,7 +164,7 @@ describe('지역 이동 (M4-01)', () => {
     const home = g4();
     const away = g4((x) => (x.player.regionId = SOL));
     const specialties = data.regionById[SOL]!.specialties;
-    const local = data.items.filter((i) => specialties.includes(i.category));
+    const local = data.items.filter((i) => specialties.includes(i.category) && !i.wild);
     expect(local.length).toBeGreaterThanOrEqual(5);
     for (const item of local) {
       expect(isBuyable(home, data, item.id)).toBe(false);

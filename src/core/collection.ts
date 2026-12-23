@@ -17,6 +17,7 @@ export const FOUND_PREFIXES = [
   'gathered.',
   'bought.',
   'sold.',
+  'found.',
 ] as const;
 
 /** 도감에 오르는 물건(소모품은 뺀다) */
@@ -90,6 +91,15 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
     explore.emoji,
     explore.sites.filter(
       (s) => s.rare === itemId || JSON.stringify(s.rooms).includes(`"${itemId}"`),
+    ),
+  );
+  add(
+    '✨',
+    data.happenings.kinds.filter(
+      ({ play }) =>
+        (play.kind === 'mushroom' && play.item === itemId) ||
+        (play.kind === 'barter' && play.tiers.slice(1).some((t) => t.includes(itemId))) ||
+        ('gifts' in play && play.gifts.some((g) => g.items.some((x) => x.item === itemId))),
     ),
   );
   add(

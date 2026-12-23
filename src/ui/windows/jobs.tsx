@@ -18,6 +18,7 @@ import {
   quickLevel,
   recentRounds,
 } from '../../core/mastery';
+import { happeningDef, isTwisted } from '../../core/happenings';
 import { isUnlocked, statValue } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -65,6 +66,7 @@ function StartBar(p: {
   const off = jobs.busy || !p.siteId || !!p.block || noTime;
   return (
     <>
+      <TodayTwist state={p.state} data={p.data} siteId={p.siteId} />
       {(p.block || noTime) && (
         <p class="notice notice--warn" data-testid={p.block ? p.blockTestId : 'no-time'}>
           {p.block ?? t.noTime}
@@ -100,6 +102,21 @@ function StartBar(p: {
         disabled={off}
       />
     </>
+  );
+}
+
+/** 오늘의 일로 판이 바뀌는 자리면 무엇이 다른지 알린다(M8-01) */
+function TodayTwist(p: { state: GameState; data: GameData; siteId: string | null }) {
+  const def = happeningDef(p.state, p.data);
+  if (!def || !p.siteId || !isTwisted(p.state, p.data, p.siteId)) return null;
+  const { twist } = text.village.happening;
+  return (
+    <p class="notice" data-testid="today-twist">
+      <strong>
+        {def.emoji} {def.name}
+      </strong>{' '}
+      {twist[def.play.kind as keyof typeof twist]}
+    </p>
   );
 }
 

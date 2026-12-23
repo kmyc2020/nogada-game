@@ -7,6 +7,7 @@
  */
 import type { ExploreSite, GameData } from '../../data';
 import { bossTired, trailRecord, type TripOutcome } from '../explore';
+import { mushroomTrail } from '../happenings';
 import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
@@ -34,7 +35,13 @@ export type ExplorePlace =
       loot: Loot[];
       rare: string | null;
     }
-  | { kind: 'gather'; id: string; art: 'bush' | 'rock'; nodes: ExploreNode[]; rare: string | null }
+  | {
+      kind: 'gather';
+      id: string;
+      art: 'bush' | 'rock' | 'mushroom';
+      nodes: ExploreNode[];
+      rare: string | null;
+    }
   | { kind: 'rest'; id: string; heal: number }
   /** 친해질 수 있는 동물(M5-05). 먹이를 하나 건넬 수 있다 */
   | { kind: 'meet'; id: string; petId: string };
@@ -124,8 +131,17 @@ export function makeExplorePlan(
     deriveRng(...key, `${siteId}/rare`).chance(config.params.rareChance);
   const maxHp = Math.round(statValue(state, data, STAT.combatHp));
   const last = site.stages.length - 1;
+  const mushrooms = mushroomTrail(state, data, siteId);
   const stages = site.stages.map((_, i): ExplorePlace[] => {
     const rng = deriveRng(...key, `${siteId}/stage${i}`);
+    /** 길이 셋이면 하나를 대신한다(늘 있는 방은 남긴다) */
+    const addPlace = (places: ExplorePlace[], place: ExplorePlace) => {
+      if (places.length < 3) places.splice(rng.int(0, places.length), 0, place);
+      else {
+        const spare = places.filter((p) => p.id !== site.stages[i]!.always && p.kind !== 'meet');
+        places[places.indexOf(spare.at(-1)!)] = place;
+      }
+    };
     const places = pickStage(site, i, rng).map((id): ExplorePlace => {
       const room = site.rooms.find((r) => r.id === id)!;
       const hidden = i === last && rare ? site.rare : null;
@@ -149,15 +165,18 @@ export function makeExplorePlan(
       });
       return { kind: 'gather', id, art: room.art, nodes, rare: hidden };
     });
-    // 아직 안 친한 동물은 정해진 갈림길에 늘 나온다. 길이 셋이면 하나를 대신한다(늘 있는 방은 남긴다)
+    // 아직 안 친한 동물은 정해진 갈림길에 늘 나온다
     const pet = petToMeet(state, data, siteId, i);
-    if (!pet) return places;
-    const meet: ExplorePlace = { kind: 'meet', id: 'room.meet', petId: pet.id };
-    const always = site.stages[i]!.always;
-    if (places.length < 3) places.splice(rng.int(0, places.length), 0, meet);
-    else {
-      const last = places.at(-1)!.id === always ? places.length - 2 : places.length - 1;
-      places[last] = meet;
+    if (pet) addPlace(places, { kind: 'meet', id: 'room.meet', petId: pet.id });
+    if (mushrooms?.fork === i) {
+      // 비 갠 뒤 버섯(M8-01): 오늘만 난 길
+      const spots = [...SPOTS];
+      const [min, max] = mushrooms.nodes;
+      const nodes = Array.from({ length: rng.int(min, max) }, () => {
+        const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0]!;
+        return { itemId: mushrooms.item, qty: 1, x, y };
+      });
+      addPlace(places, { kind: 'gather', id: 'room.mushroom', art: 'mushroom', nodes, rare: null });
     }
     return places;
   });

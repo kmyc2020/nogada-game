@@ -7,6 +7,7 @@
  */
 import { seasonCatchMultiplier } from '../calendar';
 import type { FishingBait, FishingConfig, GameData } from '../../data';
+import { twistFor } from '../happenings';
 import { computeStats, statValue } from '../progression';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
@@ -21,6 +22,13 @@ export interface FishingCatchOption {
   weightFar: number;
 }
 
+/** 물속 그림자: 던진 거리가 reach 안이면 그 고기 */
+export interface FishShadow {
+  distance: number;
+  reach: number;
+  itemId: string;
+}
+
 /** 한 번 던질 때의 미리 정한 값 */
 export interface FishingCast {
   /** 어종 고르기 [0, 1) */
@@ -31,6 +39,8 @@ export interface FishingCast {
   nibbles: number[];
   /** 릴 감기 중 고기가 당기는 무늬용 시드 */
   pullSeed: number;
+  /** 고기 떼(M8-01): 물속 그림자. 이 안에 던지면 그 고기가 문다 */
+  shadows?: FishShadow[];
 }
 
 export interface FishingPlan {
@@ -171,6 +181,28 @@ export function makeFishingPlan(
     }
     casts.push({ catchRoll, waitRoll, nibbles, pullSeed: rng.int(0, 2 ** 31 - 1) });
   }
+  const catches = zone.catches.map((c): FishingCatchOption => {
+    const item = data.itemById[c.item];
+    // 미끼 배율 × 제철 배율(M3-01, 판을 시작한 날의 계절)
+    const mul =
+      baitMultiplier(data, bait, c.item, c.power) * seasonCatchMultiplier(data, day, c.item);
+    return {
+      itemId: c.item,
+      name: item?.name ?? c.item,
+      emoji: item?.emoji ?? '',
+      power: c.power,
+      weightNear: c.weightNear * mul,
+      weightFar: c.weightFar * mul,
+    };
+  });
+  const school = twistFor(state, data, 'school', zoneId);
+  if (school) {
+    const isFish = (o: FishingCatchOption) => data.itemById[o.itemId]?.category === 'fish';
+    const fish = catches.filter((o) => isFish(o) && o.power <= rod.maxPower);
+    const pool = fish.length > 0 ? fish : catches;
+    const swim = deriveRng(state.meta.seed, 'happening.school', day, hour, zoneId);
+    for (const cast of casts) cast.shadows = schoolShadows(swim, pool, school.shadows);
+  }
   return {
     jobId: config.id,
     zoneId,
@@ -178,23 +210,48 @@ export function makeFishingPlan(
     rod,
     safeLow: rod.tensionMax * config.params.safeTensionRatio[0],
     safeHigh: rod.tensionMax * config.params.safeTensionRatio[1],
-    catches: zone.catches.map((c) => {
-      const item = data.itemById[c.item];
-      // 미끼 배율 × 제철 배율(M3-01, 판을 시작한 날의 계절)
-      const mul =
-        baitMultiplier(data, bait, c.item, c.power) * seasonCatchMultiplier(data, day, c.item);
-      return {
-        itemId: c.item,
-        name: item?.name ?? c.item,
-        emoji: item?.emoji ?? '',
-        power: c.power,
-        weightNear: c.weightNear * mul,
-        weightFar: c.weightFar * mul,
-      };
-    }),
+    catches,
     bait: bait ? bait.item : null,
     casts,
   };
+}
+
+/** 그림자들을 서로 겹치지 않게 놓는다. 큰 고기일수록 lean이 커서 힘센 쪽이 잘 뽑힌다 */
+function schoolShadows(
+  rng: ReturnType<typeof deriveRng>,
+  fish: readonly FishingCatchOption[],
+  sizes: readonly { lean: number; reach: number }[],
+): FishShadow[] {
+  // 물속을 그림자 수만큼 칸으로 나눠 차례를 섞는다
+  const slots = sizes.map((_, i) => i);
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [slots[i], slots[j]] = [slots[j]!, slots[i]!];
+  }
+  const room = 1 / sizes.length;
+  return sizes.map(({ lean, reach }, i) => {
+    const r = Math.min(reach, room / 2 - 0.01);
+    const distance = slots[i]! * room + r + rng.next() * (room - 2 * r);
+    const roll = rng.next();
+    const mean = fish.reduce((n, o) => n + o.power, 0) / fish.length;
+    const heavy = fish.map((o) => {
+      const mul = Math.pow(o.power / mean, lean);
+      return { ...o, weightNear: o.weightNear * mul, weightFar: o.weightFar * mul };
+    });
+    return { distance, reach: r, itemId: catchFor(heavy, distance, roll).itemId };
+  });
+}
+
+/** 이 던지기에서 무엇이 무는지: 그림자 안이면 그 고기, 아니면 보통 때와 같다 */
+export function biteFor(
+  plan: Pick<FishingPlan, 'catches'>,
+  cast: FishingCast,
+  distance: number,
+): FishingCatchOption {
+  const d = clamp01(distance);
+  const shadow = cast.shadows?.find((s) => Math.abs(s.distance - d) <= s.reach);
+  const hit = shadow && plan.catches.find((o) => o.itemId === shadow.itemId);
+  return hit ?? catchFor(plan.catches, d, cast.catchRoll);
 }
 
 /** 던진 거리(0~1)와 미리 정한 값으로 무엇이 무는지 정한다 */
@@ -254,7 +311,7 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
     if (typeof distance !== 'number' || !(distance >= 0 && distance <= 1))
       return bad('distance가 0~1이 아님');
     const cast = plan.casts[index]!;
-    const expected = catchFor(plan.catches, distance, cast.catchRoll);
+    const expected = biteFor(plan, cast, distance);
     if (c.itemId !== expected.itemId) return bad('계획과 다른 어종');
     if (expected.power > plan.rod.maxPower) return bad('낚싯대가 감당할 수 없는 고기');
     last = index;
