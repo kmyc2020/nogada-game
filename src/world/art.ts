@@ -772,6 +772,35 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'hearth': {
+      ground();
+      box(g, a.x, a.y + 18, a.w, a.h - 18, 4, '#b58a5c');
+      box(g, a.x - 2, a.y + 14, a.w + 4, 8, 3, '#cda577');
+      g.fillStyle = '#2a1a14';
+      g.beginPath();
+      g.arc(cx, bottom - 1, 10, Math.PI, 0);
+      g.fill();
+      g.fillStyle = '#f7a23b';
+      g.beginPath();
+      g.arc(cx, bottom - 1, 5 + Math.sin(now / 160), Math.PI, 0);
+      g.fill();
+      g.fillStyle = '#3a3a40';
+      g.beginPath();
+      g.ellipse(cx, a.y + 13, 16, 11, 0, 0, Math.PI);
+      g.fill();
+      g.fillStyle = '#54545c';
+      g.beginPath();
+      g.ellipse(cx, a.y + 13, 18, 5, 0, 0, 7);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.5)';
+      for (let i = 0; i < 3; i++) {
+        const p = (now / 1800 + i / 3) % 1;
+        g.beginPath();
+        g.arc(cx + Math.sin(now / 400 + i * 2) * 4, a.y + 6 - p * 22, 2.5 + p * 4, 0, 7);
+        g.fill();
+      }
+      break;
+    }
     case 'ferry':
       drawFerry(g, a, now);
       break;

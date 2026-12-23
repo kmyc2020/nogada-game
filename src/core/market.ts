@@ -286,7 +286,7 @@ export function initMarket(
   for (const region of data.regions) {
     const cells: Record<string, MarketCell> = {};
     for (const item of data.items) {
-      if (item.deprecated) continue;
+      if (item.deprecated || item.keep) continue; // 팔지 않는 물건은 시세가 없다
       const category = data.market.categories[item.category];
       const sd = category ? stationarySd(category.volatility, category.meanReversion) : 0;
       const eps = createRng(seed, 'market.init', region.id, item.id).normal();
@@ -313,7 +313,7 @@ export const marketStep: SettleStep = {
     for (const region of data.regions) {
       const cells = (draft.market[region.id] ??= {});
       for (const item of data.items) {
-        if (item.deprecated) continue;
+        if (item.deprecated || item.keep) continue; // 팔지 않는 물건은 시세가 없다
         const seed = draft.meta.seed;
         const cell = (cells[item.id] ??= newCell(data, seed, region.id, item.id, 0, day));
         const category = data.market.categories[item.category];

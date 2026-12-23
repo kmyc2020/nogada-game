@@ -243,6 +243,10 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     recent: z.array(z.string()),
   }),
   neighbors: z.record(z.string(), z.strictObject({ step: nonNeg, heard: nonNeg, day: nonNeg })),
+  kitchen: z.strictObject({
+    known: z.record(z.string(), int),
+    meal: z.strictObject({ day: int, itemId: z.string(), tier: int }).nullable(),
+  }),
   resources: z.record(z.string(), z.number().nonnegative()),
   today: z.strictObject({
     earned: nonNeg,

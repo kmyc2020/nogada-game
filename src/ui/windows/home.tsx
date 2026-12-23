@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { freshnessMultiplier, isSpoiled } from '../../core/market';
 import { hoursLeft } from '../../core/selectors';
+import { dayEndOf } from '../../core/time';
 import { storageCapacity, storageUsed } from '../../core/storage';
 import type { GameState } from '../../core/state';
 import { ageTomorrow, noRoundLeft } from '../../core/todo';
@@ -81,7 +82,7 @@ export function HomeWindow({ state, data }: WindowProps) {
         <Chip>
           ⏳{' '}
           <span data-testid="today-hours">
-            {t.hoursValue(left, data.game.calendar.dayEndHour - data.game.calendar.dayStartHour)}
+            {t.hoursValue(left, dayEndOf(state, data) - data.game.calendar.dayStartHour)}
           </span>
         </Chip>
         <Chip tone="good">

@@ -1,0 +1,286 @@
+{
+  "note": "요리 (M8-02b, PLAN §4.15). 재료의 종류(groups)가 음식을, 재료 값의 합이 등급(tiers.min, 냥)을 정한다. dishes는 위에서부터 needs가 모두 들어맞는 첫 음식이고, 마지막은 needs가 빈 음식이다. effects의 값은 등급 순서대로",
+  "unlock": {
+    "record": "money.earned",
+    "min": 1200
+  },
+  "slots": 3,
+  "fire": {
+    "ticks": 720,
+    "up": 0.0003,
+    "down": 0.00022,
+    "drag": 0.965,
+    "band": 0.14,
+    "need": 0.75,
+    "bonus": 0.3,
+    "auto": 0.4
+  },
+  "groups": [
+    {
+      "id": "fish",
+      "name": "생선",
+      "emoji": "🐟",
+      "categories": ["fish"],
+      "items": ["craft.dried_mackerel", "craft.dried_rockfish", "craft.dried_goby"]
+    },
+    {
+      "id": "sea",
+      "name": "해물",
+      "emoji": "🐚",
+      "categories": ["sea"],
+      "items": []
+    },
+    {
+      "id": "veg",
+      "name": "채소",
+      "emoji": "🥬",
+      "categories": ["crop"],
+      "items": [
+        "craft.dried_radish",
+        "craft.kimchi",
+        "craft.cucumber_pickle",
+        "craft.spinach_namul",
+        "craft.potato_pancake"
+      ]
+    },
+    {
+      "id": "herb",
+      "name": "산나물",
+      "emoji": "🌿",
+      "categories": ["herb"],
+      "items": []
+    },
+    {
+      "id": "grain",
+      "name": "밥·알",
+      "emoji": "🍙",
+      "categories": [],
+      "items": ["supply.riceball", "loot.acorn", "loot.egg"]
+    }
+  ],
+  "tiers": [
+    {
+      "name": "소박한",
+      "min": 0
+    },
+    {
+      "name": "맛있는",
+      "min": 130
+    },
+    {
+      "name": "귀한",
+      "min": 450
+    },
+    {
+      "name": "잔칫상",
+      "min": 1100
+    }
+  ],
+  "dishes": [
+    {
+      "item": "meal.grilled_fish",
+      "needs": {
+        "fish": 3
+      },
+      "desc": "노릇하게 구운 생선 냄새에 손끝이 가벼워집니다. 낚시가 잘됩니다.",
+      "effects": [
+        {
+          "stat": "fishing.extraCasts",
+          "add": [1, 1, 2, 3]
+        },
+        {
+          "stat": "fishing.reelSpeed",
+          "mul": [1, 1.1, 1.2, 1.3]
+        }
+      ]
+    },
+    {
+      "item": "meal.spicy_stew",
+      "needs": {
+        "fish": 2,
+        "veg": 1
+      },
+      "desc": "땀을 쭉 빼고 나면 곡괭이가 가볍습니다. 광맥을 더 캡니다.",
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": [2, 3, 4, 6]
+        },
+        {
+          "stat": "mining.helmets",
+          "add": [0, 0, 1, 1]
+        }
+      ]
+    },
+    {
+      "item": "meal.fish_porridge",
+      "needs": {
+        "fish": 2,
+        "grain": 1
+      },
+      "desc": "속이 든든해서 웬만한 일에는 쓰러지지 않습니다. 싸울 때 체력이 늡니다.",
+      "effects": [
+        {
+          "stat": "combat.hp",
+          "add": [8, 16, 28, 45]
+        }
+      ]
+    },
+    {
+      "item": "meal.sea_stew",
+      "needs": {
+        "sea": 2,
+        "fish": 1
+      },
+      "desc": "바다가 통째로 들어 있습니다. 힘센 고기도 끌어올립니다.",
+      "effects": [
+        {
+          "stat": "fishing.maxPower",
+          "add": [1, 1, 2, 2]
+        },
+        {
+          "stat": "fishing.tensionMax",
+          "add": [10, 20, 35, 50]
+        }
+      ]
+    },
+    {
+      "item": "meal.sea_porridge",
+      "needs": {
+        "sea": 2,
+        "grain": 1
+      },
+      "desc": "뱃속이 따뜻하면 숨도 길어집니다. 물질하는 숨이 늡니다.",
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": [2, 4, 6, 9]
+        }
+      ]
+    },
+    {
+      "item": "meal.sea_steam",
+      "needs": {
+        "sea": 2
+      },
+      "desc": "상에 올리면 누구나 좋아합니다. 의뢰 보수가 오릅니다.",
+      "effects": [
+        {
+          "stat": "quests.rewardMul",
+          "mul": [1.05, 1.1, 1.16, 1.25]
+        }
+      ]
+    },
+    {
+      "item": "meal.herb_bibim",
+      "needs": {
+        "herb": 2,
+        "veg": 1
+      },
+      "desc": "먼 길 떠나기 전에 먹는 밥입니다. 짐을 더 싣고 다닙니다.",
+      "effects": [
+        {
+          "stat": "cargo.capacity",
+          "add": [10, 20, 35, 60]
+        },
+        {
+          "stat": "travel.hoursCut",
+          "add": [0, 0, 1, 1]
+        }
+      ]
+    },
+    {
+      "item": "meal.herb_rice",
+      "needs": {
+        "herb": 2,
+        "grain": 1
+      },
+      "desc": "한 덩이 먹으면 밤이 되어도 지치지 않습니다. 하루가 길어집니다.",
+      "effects": [
+        {
+          "stat": "clock.extraHours",
+          "add": [0, 1, 1, 2]
+        },
+        {
+          "stat": "carry.stability",
+          "mul": [1.1, 1.1, 1.2, 1.2]
+        }
+      ]
+    },
+    {
+      "item": "meal.herb_soup",
+      "needs": {
+        "herb": 2
+      },
+      "desc": "쓰지만 힘이 솟습니다. 싸울 때 공격이 세집니다.",
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": [1.05, 1.1, 1.18, 1.3]
+        }
+      ]
+    },
+    {
+      "item": "meal.lunch_box",
+      "needs": {
+        "fish": 1,
+        "veg": 1,
+        "grain": 1
+      },
+      "desc": "골고루 담았으니 골고루 해 볼 만합니다. 하루 첫 판 덤이 커집니다.",
+      "effects": [
+        {
+          "stat": "variety.firstMul",
+          "mul": [1.2, 1.4, 1.7, 2]
+        }
+      ]
+    },
+    {
+      "item": "meal.herb_table",
+      "needs": {
+        "fish": 1,
+        "herb": 1,
+        "veg": 1
+      },
+      "desc": "말솜씨까지 좋아지는 밥상입니다. 흥정이 잘됩니다.",
+      "effects": [
+        {
+          "stat": "haggle.priceMul",
+          "mul": [1.04, 1.07, 1.12, 1.18]
+        },
+        {
+          "stat": "haggle.customers",
+          "add": [0, 1, 1, 2]
+        }
+      ]
+    },
+    {
+      "item": "meal.veg_pancake",
+      "needs": {
+        "veg": 2
+      },
+      "desc": "고소한 기름 냄새에 어깨가 펴집니다. 짐 나르는 품삯이 오릅니다.",
+      "effects": [
+        {
+          "stat": "carry.payMul",
+          "mul": [1.1, 1.2, 1.35, 1.5]
+        }
+      ]
+    },
+    {
+      "item": "meal.hotpot",
+      "needs": {},
+      "desc": "이것저것 넣고 끓였습니다. 이름은 없지만 배는 부릅니다.",
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": [1, 1, 2, 3]
+        },
+        {
+          "stat": "fishing.reelSpeed",
+          "mul": [1.05, 1.1, 1.15, 1.2]
+        }
+      ]
+    }
+  ]
+}

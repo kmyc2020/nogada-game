@@ -4,7 +4,7 @@ import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
-import type { Condition, GameData, PetDef, Place } from '../../data';
+import type { Condition, Effect, GameData, PetDef, Place } from '../../data';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 
@@ -255,9 +255,18 @@ export function Chip(p: { children: ComponentChildren; testId?: string; tone?: '
 export const lotKeyOf = (l: { itemId: string; age: number; quality: number }) =>
   `${l.itemId}|${l.age}|${l.quality}`;
 
+/** 효과 한 줄: '낚싯줄 힘 +10' */
+export const effectText = (e: Effect, data: GameData) => {
+  const name = data.statById[e.stat]?.name ?? e.stat;
+  return 'add' in e ? `${name} ${e.add >= 0 ? '+' : ''}${e.add}` : `${name} ×${e.mul}`;
+};
+
 /** 품질이 있으면 이름 앞에 별을 붙인다 */
 export function lotName(data: GameData, lot: Pick<Lot, 'itemId' | 'quality'>): string {
   const item = data.itemById[lot.itemId];
+  // 음식은 품질 자리에 등급을 적는다
+  if (data.dishByItem[lot.itemId])
+    return `${data.cooking.tiers[lot.quality]?.name ?? ''} ${item?.name ?? ''}`;
   const q = lot.quality > 0 ? ` (${data.market.quality[lot.quality]?.name ?? ''})` : '';
   return `${item?.name ?? lot.itemId}${q}`;
 }

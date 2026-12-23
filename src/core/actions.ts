@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { CookResult, Ingredient } from './cooking';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
 
@@ -69,6 +70,12 @@ export type Action =
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
   | { type: 'neighbor/hear'; id: string }
   | { type: 'neighbor/help'; id: string }
+  /**
+   * 요리 (M8-02b, 시간을 쓰지 않음): 고른 재료를 끓인다. result는 불을 본 기록이고,
+   * null이면 맡겨 둔다(만들어 본 음식만) / 음식을 먹는다(하루에 하나)
+   */
+  | { type: 'cook/make'; picks: Ingredient[]; result: CookResult | null }
+  | { type: 'meal/eat'; itemId: string; age: number; quality: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

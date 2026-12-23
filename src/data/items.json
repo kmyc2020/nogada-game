@@ -755,5 +755,148 @@
     "basePrice": 600,
     "volume": 1,
     "tags": ["isle", "dive", "rare"]
+  },
+  {
+    "id": "meal.grilled_fish",
+    "name": "생선구이",
+    "emoji": "🍳",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.spicy_stew",
+    "name": "매운탕",
+    "emoji": "🥘",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.fish_porridge",
+    "name": "어죽",
+    "emoji": "🥣",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.sea_stew",
+    "name": "해물전골",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.sea_porridge",
+    "name": "해물죽",
+    "emoji": "🥣",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.sea_steam",
+    "name": "해물찜",
+    "emoji": "🦐",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.herb_bibim",
+    "name": "산채비빔밥",
+    "emoji": "🍛",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.herb_rice",
+    "name": "약밥",
+    "emoji": "🍘",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.herb_soup",
+    "name": "약초탕",
+    "emoji": "🍵",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.lunch_box",
+    "name": "도시락",
+    "emoji": "🍱",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.herb_table",
+    "name": "산채정식",
+    "emoji": "🍚",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.veg_pancake",
+    "name": "채소전",
+    "emoji": "🥞",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
+  },
+  {
+    "id": "meal.hotpot",
+    "name": "잡탕",
+    "emoji": "🫕",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true
   }
 ]

@@ -101,6 +101,13 @@
       "meanReversion": 0.25,
       "depthMultiplier": 0.8,
       "note": "먼물섬에서만 난다. 뭍으로 싣고 가야 제값을 받는다"
+    },
+    "meal": {
+      "name": "음식",
+      "volatility": 0.02,
+      "meanReversion": 0.5,
+      "depthMultiplier": 0.5,
+      "note": "부뚜막에서 만든 음식. 팔지 않고 먹거나 나눈다"
     }
   },
   "freshness": {
@@ -111,6 +118,10 @@
     "produce": {
       "name": "채소",
       "multipliers": [1, 1, 0.9, 0.8, 0.6, 0.4]
+    },
+    "meal": {
+      "name": "음식",
+      "multipliers": [1, 1, 1, 1]
     }
   },
   "quality": [

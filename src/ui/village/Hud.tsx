@@ -1,7 +1,7 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
 import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
 import { currentGrade } from '../../core/progression';
-import { hoursLeftOf } from '../../core/time';
+import { dayEndOf, hoursLeftOf } from '../../core/time';
 import type { TodoKind } from '../../core/todo';
 import { neighborToVisit, nextTodo, todaysGoal } from '../../world/view';
 import { weatherOn } from '../../core/world';
@@ -20,7 +20,7 @@ export function StatusBar() {
   const v = useGame((s, data) => {
     const season = seasonOf(data, s.clock.day);
     const w = weatherOn(data, s.meta.seed, s.clock.day);
-    const { dayStartHour, dayEndHour } = data.game.calendar;
+    const { dayStartHour } = data.game.calendar;
     return {
       day: s.clock.day,
       season: `${season.emoji} ${t.seasonDay(season.name, dayInSeason(data, s.clock.day))}`,
@@ -30,7 +30,7 @@ export function StatusBar() {
       weatherName: w.name,
       hour: s.clock.hour,
       left: hoursLeftOf(s, data),
-      gone: (s.clock.hour - dayStartHour) / (dayEndHour - dayStartHour),
+      gone: (s.clock.hour - dayStartHour) / (dayEndOf(s, data) - dayStartHour),
       money: s.player.money,
       grade: currentGrade(s, data).name,
       region: `${data.regionById[s.player.regionId]?.emoji ?? ''} ${data.regionById[s.player.regionId]?.name ?? ''}`,

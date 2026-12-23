@@ -2375,3 +2375,41 @@ a {
 .trait__emoji {
   font-size: 1.6rem;
 }
+
+/* 부뚜막 */
+.pot {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 12px 22px;
+  border-radius: 16px 16px 60px 60px;
+  background: #4a4a52;
+}
+
+.pot__slot {
+  width: 64px;
+  height: 64px;
+  border: 3px dashed #c9b48c;
+  border-radius: 50%;
+  background: #d9a15e;
+  color: #4a3420;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.pot__slot:disabled {
+  background: #6a6a72;
+  color: #efe6d2;
+}
+
+.cook-result__emoji {
+  display: block;
+  font-size: 4rem;
+}
+
+.dish-tier {
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  align-items: center;
+  gap: 8px;
+}

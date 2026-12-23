@@ -4,11 +4,14 @@
  */
 import type { GameData } from '../data';
 import { deriveRng } from './rng';
+import { mealStat } from './cooking';
+import { STAT } from './statIds';
 import type { GameState } from './state';
 
 /** 지금 이 노가다를 직접 하면 붙는 덤 비율(없으면 0) */
 export function firstRoundRate(state: GameState, data: GameData, jobId: string): number {
-  return (state.today.jobs[jobId] ?? 0) > 0 ? 0 : (data.mastery.firstRound.rate[jobId] ?? 0);
+  if ((state.today.jobs[jobId] ?? 0) > 0) return 0;
+  return mealStat(state, data, STAT.firstRoundMul, data.mastery.firstRound.rate[jobId] ?? 0);
 }
 
 export interface FirstRoundBonus {

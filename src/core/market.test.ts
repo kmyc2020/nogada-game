@@ -60,7 +60,7 @@ describe('새 게임 시세', () => {
     const a = initMarket(data, 'seed-a');
     expect(a).toEqual(initMarket(data, 'seed-a'));
     expect(a).not.toEqual(initMarket(data, 'seed-b'));
-    for (const item of data.items) {
+    for (const item of data.items.filter((i) => !i.keep)) {
       const cell = a[REGION]![item.id]!;
       expect(cell.pressure).toBe(0);
       expect(cell.history).toHaveLength(1);
@@ -202,7 +202,7 @@ describe('정산의 시세 갱신', () => {
       a = reduce(a, { type: 'day/sleep' }, data).state;
       b = reduce(b, { type: 'day/sleep' }, data).state;
     }
-    for (const item of data.items) {
+    for (const item of data.items.filter((i) => !i.keep)) {
       expect(a.market[REGION]![item.id]!.x).toBe(b.market[REGION]![item.id]!.x);
     }
   });

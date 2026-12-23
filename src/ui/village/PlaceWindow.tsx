@@ -21,6 +21,7 @@ import {
   StallWindow,
   WorkshopWindow,
 } from '../windows/jobs';
+import { KitchenWindow } from '../windows/kitchen';
 import { MarketWindow } from '../windows/market';
 import { ShopWindow } from '../windows/shop';
 import { SmithWindow } from '../windows/smith';
@@ -39,6 +40,7 @@ const tv = text.village;
 
 const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> = {
   home: HomeWindow,
+  kitchen: KitchenWindow,
   hall: HallWindow,
   tools: ToolsWindow,
   bank: BankWindow,

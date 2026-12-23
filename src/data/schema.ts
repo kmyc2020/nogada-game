@@ -1783,6 +1783,61 @@ export type NeighborsConfig = z.infer<typeof neighborsSchema>;
 export type NeighborDef = NeighborsConfig['people'][number];
 export type FavorDef = NeighborDef['favors'][number];
 
+// ── cooking.json: 요리 (M8-02b, PLAN §4.15) ─────────────────
+/** 등급마다의 값 */
+const perTier = z.array(z.number().nonnegative()).min(1);
+export const cookingSchema = z.strictObject({
+  note,
+  unlock: conditionSchema,
+  /** 한 번에 넣는 재료 수 */
+  slots: count,
+  /** 불 보기(한 틱 = 1/60초). bonus = 만점일 때 더 쳐 주는 재료 값, auto = 맡겨 둘 때의 점수 */
+  fire: z.strictObject({
+    ticks: count,
+    up: positive,
+    down: positive,
+    drag: z.number().positive().max(1),
+    band: z.number().positive().max(0.5),
+    need: z.number().positive().max(1),
+    bonus: z.number().nonnegative(),
+    auto: z.number().min(0).max(1),
+  }),
+  groups: z
+    .array(
+      z.strictObject({
+        id: key,
+        name,
+        emoji,
+        categories: z.array(key),
+        items: z.array(contentId),
+      }),
+    )
+    .min(1),
+  /** 재료 값의 합이 min 이상이면 그 등급 */
+  tiers: z.array(z.strictObject({ name, min: z.number().int().min(0) })).min(1),
+  dishes: z
+    .array(
+      z.strictObject({
+        item: contentId,
+        /** 종류 → 적어도 몇 개 */
+        needs: z.record(key, count),
+        desc: z.string().min(1).max(60),
+        effects: z
+          .array(
+            z.union([
+              z.strictObject({ stat: statId, add: perTier }),
+              z.strictObject({ stat: statId, mul: perTier }),
+            ]),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+export type CookingConfig = z.infer<typeof cookingSchema>;
+export type DishDef = CookingConfig['dishes'][number];
+export type GroupDef = CookingConfig['groups'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
@@ -1810,6 +1865,7 @@ export const placeWindowSchema = z.strictObject({
     'smith',
     'yard',
     'works',
+    'kitchen',
   ]),
   site: contentId.optional(),
 });
@@ -1841,6 +1897,7 @@ export const placeSchema = z.strictObject({
       'lighthouse',
       'ferry',
       'lot',
+      'hearth',
     ]),
     ...rect,
     color: color.optional(),
@@ -1955,6 +2012,7 @@ export interface RawGameData {
   works: unknown;
   happenings: unknown;
   neighbors: unknown;
+  cooking: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1990,5 +2048,6 @@ export const FILE_SCHEMAS = {
   works: worksSchema,
   happenings: happeningsSchema,
   neighbors: neighborsSchema,
+  cooking: cookingSchema,
   maps: mapsSchema,
 } as const;

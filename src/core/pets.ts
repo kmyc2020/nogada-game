@@ -280,7 +280,7 @@ export function petNewsItems(state: GameState, data: GameData, regionId: string)
   );
   if (count <= 0) return [];
   const pool = data.items
-    .filter((i) => !i.deprecated && !['supply', 'junk', 'loot'].includes(i.category))
+    .filter((i) => !i.deprecated && !i.keep && !['supply', 'junk', 'loot'].includes(i.category))
     .map((i) => i.id);
   const rng = deriveRng(state.meta.seed, 'pet.news', state.clock.day, 0, regionId);
   const picked: string[] = [];

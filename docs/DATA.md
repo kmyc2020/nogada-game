@@ -453,6 +453,15 @@
 - `spots`: 지역 ID → `at`(마을 지도 자리), `places`(까치가 앉는 건물). 적힌 지역에서만 생긴다.
 - `play.kind`마다 다르다: `school`(낚시 구역과 그림자 수), `leak`(광맥 층·잠기는 줄 비율·더 묻는 광석), `moving`(일감·남는 짐 수·짐 종류의 무게와 품삯), `mushroom`(물건·마을 포기 수·산길과 갈림길), `barter`(`tiers` 차례로 바꾸는 물건, `gain` 거래마다 늘어나는 값어치, `base` 등급별 첫 값어치, `maxQty` 되도록 넘지 않을 개수), `magpie`(되찾아 주는 동료), `calf`(울타리 자리), `crate`(두드리는 횟수). 선물은 `gifts[]` 가운데 열린 것 하나.
 
+### `cooking.json` — 요리 (M8-02b, PLAN §4.15)
+
+- `unlock` 부뚜막이 열리는 조건, `slots` 한 번에 넣는 재료 수.
+- `groups`: 재료의 종류. `items`에 적힌 물건이 먼저고, 없으면 `categories`로 정한다. 어디에도 없으면 재료가 아니다. `keep` 물건은 재료가 될 수 없다.
+- `tiers`: 등급 이름과 재료 값 기준(`min`, 냥). 0부터 커지는 차례.
+- `dishes`: 위에서부터 `needs`(종류 → 적어도 몇 개)가 모두 맞는 첫 음식이 나온다. 좁은 조건을 위에 두고, 맨 마지막에만 `needs`가 빈 음식을 둔다. `item`은 `keep: true`인 `meal.*` 물건.
+- `effects`: 능력치마다 `add` 또는 `mul`을 **등급 수만큼** 적는다. 0(더하기)·1(곱하기)은 그 등급에 효과가 없다는 뜻.
+- `fire`: 불 보기의 물리와 점수(한 틱 = 1/60초). `need` = 만점에 필요한 시간 비율, `bonus` = 만점일 때 더 쳐 주는 재료 값, `auto` = 알아서 끓일 때의 점수.
+
 ### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
 - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
 - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).

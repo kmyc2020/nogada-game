@@ -245,5 +245,18 @@
     "name": "보약",
     "default": 0,
     "note": "1이면 탐험에서 져도 그날 남은 시간을 잃지 않는다(이웃 쑥뜸)"
+  },
+  {
+    "id": "clock.extraHours",
+    "name": "더 일하는 시간",
+    "default": 0,
+    "unit": "시간",
+    "note": "하루가 이만큼 늦게 끝난다(음식)"
+  },
+  {
+    "id": "variety.firstMul",
+    "name": "하루 첫 판 덤",
+    "default": 1,
+    "note": "하루 첫 판 덤 비율에 곱한다(음식)"
   }
 ]

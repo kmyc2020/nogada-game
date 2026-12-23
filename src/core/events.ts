@@ -71,7 +71,8 @@ export type RejectReason =
   | 'already-done'
   | 'no-favor'
   | 'no-companion'
-  | 'unknown-trait';
+  | 'unknown-trait'
+  | 'already-ate';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -134,6 +135,9 @@ export type GameEvent =
     }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
   | { type: 'neighbor/heard'; id: string; step: number }
+  /** 요리 (M8-02b): fresh = 처음 만든 음식 */
+  | { type: 'cook/made'; itemId: string; tier: number; score: number; fresh: boolean }
+  | { type: 'meal/eaten'; itemId: string; tier: number }
   | {
       type: 'neighbor/helped';
       id: string;

@@ -1,6 +1,7 @@
 /** 뒤에서 미리 받는 묶음: 노가다·탐험 판의 장면(M7-06) */
 export { MinigamePlayer } from '../ui/components/MinigamePlayer';
 export { carryMinigame } from './carry';
+export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';
 export { exploreMinigame } from './explore';
 export { farmcareMinigame } from './farmcare';

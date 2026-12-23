@@ -240,7 +240,7 @@ export function shopCurves(data: GameData): { itemId: string; spotId: string; be
   const rows: { itemId: string; spotId: string; best: number }[] = [];
   for (const spot of data.shop.spots) {
     for (const item of data.items) {
-      if (item.deprecated) continue;
+      if (item.deprecated || item.keep) continue;
       const unit = referencePrice(s, data, spot.region, item.id);
       const cost = unit * (1 - data.market.fee);
       const profits = SHOP_RATIOS.map(

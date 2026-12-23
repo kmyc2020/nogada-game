@@ -7,12 +7,13 @@ import type { TrailRecord } from './explore';
 import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { NeighborsState } from './neighbors';
 import type { GameData } from '../data';
+import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -269,6 +270,8 @@ export interface GameState {
   happening: TodayHappening;
   /** 이웃 (M8-01): 말을 나눈 이웃 ID → 들어준 부탁 */
   neighbors: NeighborsState;
+  /** 요리(M8-02b): 만들어 본 음식, 오늘 먹은 음식 */
+  kitchen: KitchenState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -331,6 +334,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     works: { assets: {}, projects: {} },
     happening: { ...NO_HAPPENING },
     neighbors: {},
+    kitchen: structuredClone(NEW_KITCHEN),
     resources: {},
     today: { earned: 0, spent: 0, jobs: {} },
     lastReport: null,

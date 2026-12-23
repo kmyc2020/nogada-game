@@ -2,6 +2,7 @@
  * 지금 챙길 일(MV-02): 마을의 할 일 표시와 '다음 할 일' 단추가 쓴다. 규칙은 바꾸지 않고 상태만 읽는다.
  */
 import type { GameData, PlaceWindow } from '../data';
+import { cookableLots, dishOf, todaysMeal } from './cooking';
 import { isFarmUnlocked, ripePlantings } from './farm';
 import { isGear, makeBlock } from './gear';
 import { freshnessMultiplier, isSpoiled } from './market';
@@ -55,6 +56,8 @@ export type TodoKind =
   | 'first-bank'
   | 'first-farm'
   | 'first-craft'
+  | 'first-cook'
+  | 'meal'
   | 'fresh'
   | 'more';
 
@@ -82,6 +85,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
       (l) =>
         !isSpoiled(data, l.itemId, l.age) &&
         !data.supplyByItem[l.itemId] &&
+        !data.itemById[l.itemId]?.keep &&
         data.itemById[l.itemId]?.category !== 'loot',
     )
     .reduce((n, l) => n + l.qty, 0);
@@ -108,6 +112,13 @@ export function todos(state: GameState, data: GameData): Todo[] {
       isUnlocked(state, data, workshop.unlock) && !state.stats[`rounds.${workshop.id}`];
     add('first-craft', 'workshop', canCraft ? 1 : 0);
   }
+  const canCook = isUnlocked(state, data, data.cooking.unlock) && !noRoundLeft(state, data);
+  const lots = cookableLots(state, data);
+  if (canCook && lots.reduce((n, l) => n + l.qty, 0) >= data.cooking.slots)
+    add('first-cook', 'kitchen', Object.keys(state.kitchen.known).length === 0 ? 1 : 0);
+  // 만들어 둔 음식이 있는데 아직 안 먹었다
+  if (canCook && !todaysMeal(state))
+    add('meal', 'kitchen', state.inventory.filter((l) => dishOf(data, l.itemId)).length);
   if (spoil === 0) add('sell', 'market', sellable);
   const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
   add('first-job', 'fishing', started ? 0 : 1);

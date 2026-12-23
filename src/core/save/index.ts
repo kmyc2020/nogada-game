@@ -5,6 +5,7 @@
  *   코드      NG1.<base64url(deflate(JSON))>.<CRC32(압축 바이트) 16진수 8자리>
  *   불러오기  형식 판별 → (코드) 체크섬 → 압축 해제 → JSON → 봉투 검증 → 마이그레이션 → 상태 검증 → 데이터 참조 검사
  */
+import { dayEndOf } from '../time';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { z } from 'zod';
 import type { GameData } from '../../data';
@@ -85,7 +86,7 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   const { calendar } = data.game;
   if (!data.gradeById[state.player.gradeId]) problems.push(`등급 ${state.player.gradeId}`);
   if (!data.regionById[state.player.regionId]) problems.push(`지역 ${state.player.regionId}`);
-  if (state.clock.hour < calendar.dayStartHour || state.clock.hour > calendar.dayEndHour) {
+  if (state.clock.hour < calendar.dayStartHour || state.clock.hour > dayEndOf(state, data)) {
     problems.push(`시각 ${state.clock.hour}`);
   }
   for (const id of state.tools.owned) if (!data.toolById[id]) problems.push(`도구 ${id}`);

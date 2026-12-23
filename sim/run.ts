@@ -19,6 +19,17 @@ import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/job
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
 import { carryPay, carryPlanFor, makeCarryPlan, neatLoad } from '../src/core/jobs/carry';
 import { currentFavor, favorBlock, isFavorHeard, neighborsHere } from '../src/core/neighbors';
+import {
+  cookableLots,
+  dishFor,
+  dishOf,
+  makeFirePlan,
+  picksValue,
+  tierFor,
+  todaysMeal,
+  type Ingredient,
+} from '../src/core/cooking';
+import { playFire } from '../src/core/testing/cookBot';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
 import { playDive } from './diveBot';
@@ -128,6 +139,8 @@ export interface RunRecord {
   happenings: number;
   /** 이웃의 부탁을 들어준 날들 */
   favors: number[];
+  /** 먹은 음식 수(M8-02b) */
+  meals: number;
   incomeInterest: number;
   /** 의뢰 보수와 완료·실패 건수(M2-08) */
   incomeQuests: number;
@@ -242,6 +255,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeWage: 0,
     happenings: 0,
     favors: [],
+    meals: 0,
     incomeInterest: 0,
     incomeQuests: 0,
     spentSupplies: 0,
@@ -570,7 +584,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   });
 
   const sell = (itemId: string, age: number, qty: number, quality = 0) => {
-    if (qty <= 0) return;
+    if (qty <= 0 || data.itemById[itemId]?.keep) return;
     for (const e of act({ type: 'market/sell', itemId, age, quality, qty })) {
       if (e.type === 'market/sold') rec.incomeMarket += e.revenue;
     }
@@ -833,6 +847,56 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (act({ type: 'neighbor/help', id: def.id }).some((e) => e.type === 'neighbor/helped'))
         rec.favors.push(state.clock.day);
     }
+  };
+
+  /**
+   * 요리(M8-02b): 저녁에 팔기 전 재료 셋을 골라 내일 먹을 것을 하나 끓여 둔다.
+   * 그날 번 돈의 일부만큼만 재료를 쓰고, 그 안에서 제일 좋은 등급을 고른다. 아침에 먹는다
+   */
+  const COOK_SHARE = 0.12;
+  /** 불을 볼 때 늦게 알아차리는 틱과 그때의 점수 어림, 한 번 하는 데 드는 실제 시간 */
+  const COOK_DELAY = 30;
+  const COOK_SCORE = 0.85;
+  const COOK_SECONDS = 25;
+  const eatMeal = () => {
+    const best = state.inventory
+      .filter((l) => dishOf(data, l.itemId) && !isSpoiled(data, l.itemId, l.age))
+      .sort((a, b) => b.quality - a.quality)[0];
+    if (best && !todaysMeal(state))
+      if (act({ type: 'meal/eat', ...best }).some((e) => e.type === 'meal/eaten')) rec.meals += 1;
+  };
+  const cookMeal = () => {
+    if (!isUnlocked(state, data, data.cooking.unlock)) return;
+    if (state.inventory.some((l) => dishOf(data, l.itemId))) return;
+    const budget = state.today.earned * COOK_SHARE;
+    const units = cookableLots(state, data)
+      .flatMap((l) =>
+        Array.from({ length: Math.min(3, l.qty) }, () => ({
+          itemId: l.itemId,
+          age: l.age,
+          quality: l.quality,
+        })),
+      )
+      .map((p) => ({ p, value: picksValue(data, [p]) }))
+      .sort((a, b) => a.value - b.value);
+    let best: { picks: Ingredient[]; tier: number; value: number } | null = null;
+    for (let i = 0; i + 2 < units.length; i++)
+      for (let j = i + 1; j + 1 < units.length; j++)
+        for (let k = j + 1; k < units.length; k++) {
+          const value = units[i]!.value + units[j]!.value + units[k]!.value;
+          if (value > budget && best) break;
+          const tier = tierFor(data, value, COOK_SCORE);
+          if (best && (tier < best.tier || (tier === best.tier && value >= best.value))) continue;
+          best = { picks: [units[i]!.p, units[j]!.p, units[k]!.p], tier, value };
+        }
+    if (!best || best.value > Math.max(budget, data.cooking.tiers[1]!.min)) return;
+    const dish = dishFor(
+      data,
+      best.picks.map((p) => p.itemId),
+    );
+    const plan = makeFirePlan(state, data, dish.item);
+    act({ type: 'cook/make', picks: best.picks, result: playFire(plan, COOK_DELAY) });
+    rec.realSeconds += COOK_SECONDS;
   };
 
   const acceptQuests = () => {
@@ -1705,6 +1769,16 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         const worker = rng.pick(state.workers.crew);
         if (worker && rng.chance(0.3)) act({ type: 'worker/fire', workerId: worker.id });
       },
+      // 아무거나 셋을 끓여 먹는다
+      () => {
+        const picks = [0, 1, 2].flatMap(() => {
+          const l = pickLot();
+          return l ? [{ itemId: l.itemId, age: l.age, quality: l.quality }] : [];
+        });
+        act({ type: 'cook/make', picks, result: { presses: [rng.int(0, 50), rng.int(60, 700)] } });
+        const meal = state.inventory.find((l) => dishOf(data, l.itemId));
+        if (meal) act({ type: 'meal/eat', ...meal });
+      },
     ];
     // 노가다·팔기·승급을 자주 골라야 뒤 등급의 기능(흥정·빠른 작업·정기예금)까지 닿는다
     const weights = moves.map((_, i) => RANDOM_WEIGHTS[i] ?? 1);
@@ -1733,6 +1807,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (invests && state.player.regionId !== home) goHome();
       doHappening();
       doFavors();
+      if (invests) eatMeal();
       acceptQuests();
       if (invests) tendFarm();
       let craftedToday = 0;
@@ -1771,6 +1846,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         tryPromote();
       } else {
         deliverQuests();
+        if (invests) cookMeal();
         builder.evening();
         if (bot === 'trader') sellHeld();
         tendShop();

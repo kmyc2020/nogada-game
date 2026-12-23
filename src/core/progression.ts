@@ -1,5 +1,6 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
 import type { Condition, Effect, GameData, GradeDef } from '../data';
+import { mealEffects } from './cooking';
 import { trailEffects, trailRecord } from './explore';
 import { toolEffects } from './gear';
 import { masteryEffects } from './mastery';
@@ -38,6 +39,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...trailEffects(state, data));
   effects.push(...worksEffects(state, data));
   effects.push(...neighborEffects(state, data));
+  effects.push(...mealEffects(state, data));
   return effects;
 }
 

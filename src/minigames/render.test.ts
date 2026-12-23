@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { NO_HAPPENING } from '../core/happenings';
+import { makeFirePlan, replayFire, type CookResult } from '../core/cooking';
 import { makeCarryPlan } from '../core/jobs/carry';
 import { makeExplorePlan } from '../core/jobs/explore';
 import { makeFishingPlan } from '../core/jobs/fishing';
@@ -9,6 +10,7 @@ import { makeMiningPlan } from '../core/jobs/mining';
 import { duelPet } from '../core/pets';
 import { createInitialState } from '../core/state';
 import { createCarryScene } from './carry';
+import { createCookingScene } from './cooking';
 import { loadLayout } from './carry/layout';
 import type { InputEvent, InputFrame, Scene } from './engine/types';
 import { createExploreScene, type ExploreSetup } from './explore';
@@ -111,6 +113,15 @@ describe('장면 그리기', () => {
       run(scene, taps, 12);
       expect(scene.inspect!()!.phase).not.toBe('loading');
     });
+
+  it('불 보기: 다 끓을 때까지 그리고 기록을 돌려준다', () => {
+    const plan = { ...makeFirePlan(today(null), data, 'meal.hotpot'), emojis: ['🐟', '🐟', '🥬'] };
+    let done: CookResult | null = null;
+    const scene = createCookingScene(plan, { finish: (r) => (done = r), labels: {} });
+    expect(run(scene as Scene<unknown>, [[180, 320]], 15)).toContain('🥬');
+    expect(done).not.toBeNull();
+    expect(replayFire(plan, done)).toBeCloseTo(scene.inspect!()!.score as number, 10);
+  });
 
   const trails = {
     '버섯 길': () => makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!,

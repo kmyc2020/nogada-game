@@ -128,7 +128,7 @@ export function newsletterItems(state: GameState, data: GameData, regionId: stri
   const issued = newsletterDay(data, state.clock.day);
   if (issued === null) return [];
   const pool = data.items
-    .filter((i) => !i.deprecated && i.category !== 'supply' && i.category !== 'junk')
+    .filter((i) => !i.deprecated && !i.keep && i.category !== 'supply' && i.category !== 'junk')
     .map((i) => i.id);
   const rng = deriveRng(state.meta.seed, 'newsletter', issued, 0, regionId);
   const picked: string[] = [];
@@ -206,7 +206,7 @@ function rememberPrices(draft: GameState, data: GameData): void {
   const regionId = draft.player.regionId;
   const prices: Record<string, number> = {};
   for (const item of data.items) {
-    if (!item.deprecated)
+    if (!item.deprecated && !item.keep)
       prices[item.id] = Math.round(referencePrice(draft, data, regionId, item.id));
   }
   draft.visits[regionId] = { day: draft.clock.day, prices };

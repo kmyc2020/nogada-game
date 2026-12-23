@@ -168,6 +168,27 @@
           }
         },
         {
+          "id": "place.kitchen",
+          "name": "부뚜막",
+          "emoji": "🍲",
+          "window": {
+            "type": "kitchen"
+          },
+          "at": [671, 404],
+          "art": {
+            "kind": "hearth",
+            "x": 648,
+            "y": 344,
+            "w": 46,
+            "h": 44
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#e3c79a",
+            "shelf": ["🍲", "🥣", "🧂"]
+          }
+        },
+        {
           "id": "place.yard",
           "name": "동료 마당",
           "emoji": "🐾",
@@ -1473,6 +1494,27 @@
           }
         },
         {
+          "id": "place.sol_kitchen",
+          "name": "고개 부뚜막",
+          "emoji": "🍲",
+          "window": {
+            "type": "kitchen"
+          },
+          "at": [239, 790],
+          "art": {
+            "kind": "hearth",
+            "x": 216,
+            "y": 722,
+            "w": 46,
+            "h": 44
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#e3c79a",
+            "shelf": ["🍲", "🥣", "🧂"]
+          }
+        },
+        {
           "id": "place.sol_forge",
           "name": "대장간",
           "emoji": "🔥",
@@ -2302,6 +2344,27 @@
               "hat": "scarf"
             },
             "lines": ["바람이 세니 이불 꼭 덮고 자요.", "아침에 미역국 끓여 놓을게."]
+          }
+        },
+        {
+          "id": "place.isl_kitchen",
+          "name": "섬 부뚜막",
+          "emoji": "🍲",
+          "window": {
+            "type": "kitchen"
+          },
+          "at": [115, 412],
+          "art": {
+            "kind": "hearth",
+            "x": 92,
+            "y": 348,
+            "w": 46,
+            "h": 44
+          },
+          "scene": {
+            "back": "room",
+            "wall": "#d9dccf",
+            "shelf": ["🍲", "🥣", "🧂"]
           }
         },
         {

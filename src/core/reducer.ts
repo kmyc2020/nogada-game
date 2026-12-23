@@ -62,6 +62,16 @@ import {
   neighborRecord,
   neighborsHere,
 } from './neighbors';
+import {
+  dishFor,
+  dishOf,
+  groupOf,
+  makeFirePlan,
+  picksValue,
+  replayFire,
+  tierFor,
+  todaysMeal,
+} from './cooking';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { applyTrip, trailRecord } from './explore';
 import {
@@ -580,7 +590,7 @@ const handlers: HandlerTable = {
     if (!spot) return ctx.reject('no-shop');
     if (!Number.isInteger(slot) || slot < 0 || slot >= draft.shop.slots.length)
       return ctx.reject('unknown-slot');
-    if (!data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (!data.itemById[itemId] || data.itemById[itemId].keep) return ctx.reject('unknown-item');
     if (!Number.isInteger(quality) || quality < 0 || quality >= data.market.quality.length)
       return ctx.reject('unknown-item');
     if (!Number.isInteger(price) || price < 1 || price > maxShopPrice(data, itemId, quality))
@@ -973,6 +983,49 @@ const handlers: HandlerTable = {
     const { step, day } = neighborRecord(before, id);
     draft.neighbors[id] = { step, day, heard: step + 1 };
     ctx.emit({ type: 'neighbor/heard', id, step });
+  },
+  'cook/make': (draft, { picks, result }, ctx) => {
+    const { data, before } = ctx;
+    const { cooking } = data;
+    if (!isUnlocked(before, data, cooking.unlock)) return ctx.reject('locked');
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    if (picks.length !== cooking.slots) return ctx.reject('invalid-amount');
+    for (const p of picks) {
+      if (!groupOf(data, p.itemId)) return ctx.reject('unknown-item');
+      if (isSpoiled(data, p.itemId, p.age)) return ctx.reject('spoiled');
+      const same = (l: { age: number; quality: number }) =>
+        l.age === p.age && l.quality === p.quality;
+      if (!removeFromInventory(draft.inventory, p.itemId, 1, same))
+        return ctx.reject('not-enough-items');
+    }
+    const { item } = dishFor(
+      data,
+      picks.map((p) => p.itemId),
+    );
+    const known = before.kitchen.known[item];
+    if (result === null && known === undefined) return ctx.reject('invalid-result');
+    const score =
+      result === null ? cooking.fire.auto : replayFire(makeFirePlan(before, data, item), result);
+    if (score === null) return ctx.reject('invalid-result');
+    const tier = tierFor(data, picksValue(data, picks), score);
+    addToInventory(draft.inventory, item, 1, 0, tier);
+    draft.kitchen.known[item] = Math.max(known ?? 0, tier);
+    draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
+    ctx.emit({ type: 'cook/made', itemId: item, tier, score, fresh: known === undefined });
+  },
+  'meal/eat': (draft, { itemId, age, quality }, ctx) => {
+    const { data, before } = ctx;
+    if (!dishOf(data, itemId)) return ctx.reject('unknown-item');
+    // 판 계획이 능력치를 본다
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    if (todaysMeal(before)) return ctx.reject('already-ate');
+    if (isSpoiled(data, itemId, age)) return ctx.reject('spoiled');
+    const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
+    if (!removeFromInventory(draft.inventory, itemId, 1, same))
+      return ctx.reject('not-enough-items');
+    draft.kitchen.meal = { day: before.clock.day, itemId, tier: quality };
+    draft.stats['meals.eaten'] = (draft.stats['meals.eaten'] ?? 0) + 1;
+    ctx.emit({ type: 'meal/eaten', itemId, tier: quality });
   },
   'neighbor/help': (draft, { id }, ctx) => {
     const { data, before } = ctx;

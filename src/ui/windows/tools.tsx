@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { isUnlocked } from '../../core/progression';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
-import type { Effect, GameData, ToolDef } from '../../data';
+import type { GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -12,6 +12,7 @@ import {
   Chip,
   conditionText,
   Detail,
+  effectText,
   Help,
   Tabs,
   Tile,
@@ -28,11 +29,6 @@ function usedFor(jobId: string | undefined, data: GameData): string {
   const job = jobId ? data.jobById[jobId] : undefined;
   return job ? t.usedFor(`${job.emoji} ${job.name}`) : t.usedForAll;
 }
-
-const effectText = (e: Effect, data: GameData) => {
-  const name = data.statById[e.stat]?.name ?? e.stat;
-  return 'add' in e ? `${name} ${e.add >= 0 ? '+' : ''}${e.add}` : `${name} ×${e.mul}`;
-};
 
 /** 진열대에 놓일 도구(더 안 파는 것은 가진 사람에게만) */
 const shelf = (state: GameState, data: GameData, slotId: string) =>

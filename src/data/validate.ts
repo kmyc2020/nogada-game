@@ -42,6 +42,8 @@ import {
   type HappeningsConfig,
   type NeighborDef,
   type NeighborsConfig,
+  type CookingConfig,
+  type DishDef,
   type ProjectDef,
   type CombatConfig,
   type MapsConfig,
@@ -142,6 +144,9 @@ export interface GameData {
   happeningById: Readonly<Record<string, HappeningDef>>;
   /** 이웃(M8-01) */
   neighbors: NeighborsConfig;
+  /** 요리(M8-02b). 음식 물건 ID → 음식 */
+  cooking: CookingConfig;
+  dishByItem: Readonly<Record<string, DishDef>>;
   neighborById: Readonly<Record<string, NeighborDef>>;
   assetById: Readonly<Record<string, AssetDef>>;
   projectById: Readonly<Record<string, ProjectDef>>;
@@ -209,6 +214,7 @@ const FILE_NAMES = {
   works: 'works.json',
   happenings: 'happenings.json',
   neighbors: 'neighbors.json',
+  cooking: 'cooking.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -320,6 +326,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const pets = parseFile(FILE_SCHEMAS.pets, raw.pets, FILE_NAMES.pets, issues);
   const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
   const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
+  const cooking = parseFile(FILE_SCHEMAS.cooking, raw.cooking, FILE_NAMES.cooking, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
   const happenings = parseFile(
     FILE_SCHEMAS.happenings,
@@ -355,6 +362,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !works ||
     !happenings ||
     !neighbors ||
+    !cooking ||
     !combat ||
     !gear ||
     !pets ||
@@ -1289,6 +1297,43 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   });
 
+  // cooking: 재료, 등급 순서, 음식 물건, 효과가 등급마다 있는지, 마지막은 아무거나 넣은 음식
+  {
+    const file = FILE_NAMES.cooking;
+    checkCondition(cooking.unlock, file, 'unlock');
+    cooking.groups.forEach((g, i) => {
+      if (g.categories.length + g.items.length === 0) push(file, `groups[${i}]`, '재료가 없습니다');
+      g.categories.forEach((c, j) => {
+        if (!market.categories[c])
+          push(file, `groups[${i}].categories[${j}]`, `없는 분류입니다: ${c}`);
+      });
+      g.items.forEach((id, j) => checkItemRef(id, file, `groups[${i}].items[${j}]`));
+    });
+    cooking.tiers.forEach((t, i) => {
+      if (i === 0 ? t.min !== 0 : t.min <= cooking.tiers[i - 1]!.min)
+        push(file, `tiers[${i}].min`, '0부터 시작해 점점 커져야 합니다');
+    });
+    cooking.dishes.forEach((d, i) => {
+      const at = `dishes[${i}]`;
+      checkItemRef(d.item, file, `${at}.item`);
+      if (!itemById[d.item]?.keep)
+        push(file, `${at}.item`, '음식은 팔지 않는 물건(keep)이어야 합니다');
+      const wanted = Object.values(d.needs).reduce((n, q) => n + q, 0);
+      if (wanted > cooking.slots) push(file, `${at}.needs`, '한 번에 넣는 재료보다 많습니다');
+      if ((wanted === 0) !== (i === cooking.dishes.length - 1))
+        push(file, `${at}.needs`, '아무거나 넣은 음식은 맨 마지막에 하나만 둡니다');
+      for (const g of Object.keys(d.needs))
+        if (!cooking.groups.some((x) => x.id === g))
+          push(file, `${at}.needs`, `없는 재료 종류입니다: ${g}`);
+      d.effects.forEach((e, j) => {
+        if (!statById[e.stat])
+          push(file, `${at}.effects[${j}].stat`, `없는 능력치입니다: ${e.stat}`);
+        if (('add' in e ? e.add : e.mul).length !== cooking.tiers.length)
+          push(file, `${at}.effects[${j}]`, '값을 등급 수만큼 적어야 합니다');
+      });
+    });
+  }
+
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
   checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
   checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
@@ -1855,6 +1900,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       happeningById,
       neighbors,
       neighborById,
+      cooking,
+      dishByItem: Object.fromEntries(cooking.dishes.map((d) => [d.item, d])),
       assetById,
       projectById,
     },

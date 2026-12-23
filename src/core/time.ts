@@ -3,6 +3,7 @@
  * 게임 시간은 플레이 행동으로만 흐른다(실시간·오프라인 진행 없음).
  */
 import type { GameData } from '../data';
+import { mealStat } from './cooking';
 import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
 import { isMarketDay, seasonOf } from './calendar';
@@ -13,8 +14,12 @@ import type { DayReport, GameState, Lot } from './state';
 
 // ── 활동 시간 ──────────────────────────────────────────────
 
+/** 오늘 일을 마치는 시각(음식으로 늦춰질 수 있다) */
+export const dayEndOf = (state: GameState, data: GameData): number =>
+  data.game.calendar.dayEndHour + mealStat(state, data, STAT.extraHours, 0);
+
 export function hoursLeftOf(state: GameState, data: GameData): number {
-  return Math.max(0, data.game.calendar.dayEndHour - state.clock.hour);
+  return Math.max(0, dayEndOf(state, data) - state.clock.hour);
 }
 
 /** 활동 시간을 쓸 수 있는지. 모자란 행동은 시작할 수 없다 */

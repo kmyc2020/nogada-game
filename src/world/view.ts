@@ -94,6 +94,8 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'first-bank': '🐷',
   'first-farm': '🌱',
   'first-craft': '🐟',
+  'first-cook': '🍳',
+  meal: '🍲',
   fresh: '☀️',
   more: '🎣',
 };
@@ -163,6 +165,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.farm.unlock;
     case 'yard':
       return data.jobs.explore.unlock;
+    case 'kitchen':
+      return data.cooking.unlock;
     case 'shop':
       return data.shop.unlock;
     case 'workers':
