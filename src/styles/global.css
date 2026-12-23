@@ -2968,6 +2968,31 @@ a {
   background: #fff6e1;
 }
 
+.boss-tips {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boss-tips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff6e1;
+}
+
+.boss-tips__emoji {
+  font-size: 1.625rem;
+}
+
+.boss-tips small {
+  display: block;
+}
+
 .mini-map {
   position: relative;
   align-self: center;

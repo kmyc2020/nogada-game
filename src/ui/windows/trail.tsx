@@ -27,6 +27,7 @@ import {
   Tiles,
   type WindowProps,
 } from '../village/kit';
+import { BossTips } from '../field/BossTips';
 import { PracticeTab } from './arena';
 import { plusName } from './smith';
 
@@ -135,6 +136,14 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           <small>{record.wins > 0 ? tr.beaten(record.wins) : boss.name}</small>
         </span>
       </div>
+      {record.wins === 0 && (
+        <details class="help" data-testid="trail-tips">
+          <summary>
+            {boss.emoji} {tr.tips(boss.name)}
+          </summary>
+          <BossTips boss={boss} />
+        </details>
+      )}
       {tired > 0 && (
         <p class="trail-tired" data-testid="trail-tired">
           {tr.tired(boss.name, tired)}

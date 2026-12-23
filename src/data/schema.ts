@@ -1575,6 +1575,17 @@ export const combatSchema = z.strictObject({
         emoji,
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
+        /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
+        tips: z
+          .array(
+            z.strictObject({
+              emoji,
+              see: z.string().min(1).max(40),
+              act: z.string().min(1).max(60),
+            }),
+          )
+          .length(3)
+          .optional(),
         winText: z.string().min(1).max(80),
         loseText: z.string().min(1).max(80),
         hp: damage,

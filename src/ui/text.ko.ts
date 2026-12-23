@@ -1045,6 +1045,11 @@ export const text = {
     doorOpen: '문 열림',
     doorOn: (day: number) => `${day}일째에 열림`,
     scroll: (name: string, n: number) => `${name} (${n}장)`,
+    peek: {
+      title: '문틈으로 엿보니 이런 버릇이 있어요',
+      go: '들어간다',
+      back: '준비하고 올게요',
+    },
     dusk: {
       title: '해가 졌어요',
       body: '어두워서 더 멀리는 못 갑니다. 어떻게 할까요?',

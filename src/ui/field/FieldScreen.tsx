@@ -7,7 +7,7 @@ import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
 import type { GameEvent } from '../../core/events';
 import { fieldNow, scrollsLeft } from '../../core/field';
-import { fieldTripFor } from '../../core/fieldPlan';
+import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
 import { pickTreats } from '../../core/pets';
 import type { DayReport, GameState } from '../../core/state';
@@ -21,6 +21,7 @@ import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
 import { lotGrade } from '../village/kit';
 import { meetInfo } from '../village/meet';
+import { BossTips } from './BossTips';
 import { FieldMapDialog } from './FieldMap';
 
 const t = text.field;
@@ -103,12 +104,26 @@ export function FieldScreen(props: {
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
   const late = v.left < data.fields.params.crossMin;
-  const [open, setOpen] = useState<'map' | 'dusk' | null>(late ? 'dusk' : null);
+  const [open, setOpen] = useState<'map' | 'dusk' | { peek: string } | null>(late ? 'dusk' : null);
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(null);
   const since = useRef(performance.now());
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
-  const plan = useMemo(() => makePlan(game.getState(), data, from.current), [v.field, v.day]);
+  const answer = useRef<((go: boolean) => void) | null>(null);
+  const plan = useMemo(() => {
+    const made = makePlan(game.getState(), data, from.current);
+    // 아직 못 이긴 우두머리는 문틈으로 버릇부터 엿본다
+    return made && trailRecord(game.getState(), made.trip.field.site).wins === 0
+      ? {
+          ...made,
+          peek: (door: PlanDoor) =>
+            new Promise<boolean>((resolve) => {
+              answer.current = resolve;
+              setOpen({ peek: door.foeId });
+            }),
+        }
+      : made;
+  }, [v.field, v.day]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), TOAST_MS);
@@ -187,6 +202,15 @@ export function FieldScreen(props: {
           onClose={() => setOpen(null)}
         />
       )}
+      {typeof open === 'object' && open && (
+        <PeekDialog
+          foeId={open.peek}
+          onAnswer={(go) => {
+            setOpen(null);
+            answer.current?.(go);
+          }}
+        />
+      )}
       {open === 'dusk' && !props.covered && (
         <DuskDialog
           onPick={(action) => {
@@ -197,6 +221,40 @@ export function FieldScreen(props: {
         />
       )}
     </>
+  );
+}
+
+/** 문틈으로 엿본다: 우두머리의 버릇 세 가지를 보고 들어갈지 정한다 */
+function PeekDialog(props: { foeId: string; onAnswer(go: boolean): void }) {
+  const { data } = useGameContext();
+  const boss = data.combat.enemies.find((e) => e.id === props.foeId)!;
+  return (
+    <Dialog label={t.peek.title} testId="field-peek" onClose={() => props.onAnswer(false)}>
+      <h2 class="dialog__title">
+        {boss.emoji} {boss.name}
+      </h2>
+      <p class="muted">{t.peek.title}</p>
+      <BossTips boss={boss} />
+      <div class="button-row">
+        <button
+          type="button"
+          class="button"
+          onClick={() => props.onAnswer(false)}
+          data-testid="peek-back"
+        >
+          {t.peek.back}
+        </button>
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={() => props.onAnswer(true)}
+          data-testid="peek-go"
+          data-autofocus
+        >
+          {t.peek.go}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

@@ -51,6 +51,8 @@ export interface FieldPlan {
   hint: boolean;
   /** 어둠에서 밝아지며 시작한다. 바로 창이 뜰 때는 뒤가 새까맣지 않게 끈다 */
   fade: boolean;
+  /** 돌문을 두드렸을 때 먼저 묻는다(처음 보는 우두머리의 버릇). 들어간다고 하면 true. 없으면 바로 싸운다 */
+  peek?(door: PlanDoor): Promise<boolean>;
 }
 
 /** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
@@ -454,17 +456,23 @@ export function createFieldScene(
   const nearDoor = () =>
     trip.doors.find((d) => Math.hypot(me.x - d.at[0], me.y - d.at[1] - 20) < NEAR + 14) ?? null;
 
+  /** 엿보고 들어가기로 한 문. 다음 걸음에 싸움이 붙는다 */
+  let opened: PlanDoor | null = null;
+
   /** 돌문을 두드린다: 우두머리가 뛰쳐나와 그 자리에서 싸운다 */
   function knock(d: PlanDoor) {
     if (shut.get(d.id) !== null) say(label('doorShut'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
     else if (minutesLeft < params.doorMin)
       say(label('doorLate'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
-    else {
-      const foe = makeFoe({ ...d, at: [d.at[0], d.at[1] + KNOCK_OUT] }, -1, d);
-      const gap = foe.def.radius + cfg.radius + 24;
-      if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
-      startFight(foe, false);
-    }
+    else if (plan.peek) void plan.peek(d).then((ok) => ok && (opened = d));
+    else burst(d);
+  }
+
+  function burst(d: PlanDoor) {
+    const foe = makeFoe({ ...d, at: [d.at[0], d.at[1] + KNOCK_OUT] }, -1, d);
+    const gap = foe.def.radius + cfg.radius + 24;
+    if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
+    startFight(foe, false);
   }
 
   function give(m: MeetInfo) {
@@ -722,6 +730,11 @@ export function createFieldScene(
           if (f !== fight.foe && f.mode === 'back') stepBack(f, dt, fight.origin);
       moveCamera(dt);
       return;
+    }
+    if (opened) {
+      const d = opened;
+      opened = null;
+      return burst(d);
     }
     controls.read(input, extras());
     if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });

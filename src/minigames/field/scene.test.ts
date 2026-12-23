@@ -45,7 +45,9 @@ function hiker(seed = 'field-scene', ready?: (s: GameState) => void): GameState 
 }
 
 /** 진짜 규칙에 이어진 장면. hp를 주면 그만큼 튼튼하게 해서 규칙 대신 모두 받아 준다 */
-function harness(over: { state?: GameState; hp?: number } = {}) {
+function harness(
+  over: { state?: GameState; hp?: number; start?: [number, number]; peek?: FieldPlan['peek'] } = {},
+) {
   let state = over.state ?? hiker();
   const sent: Action[] = [];
   const rejected: string[] = [];
@@ -58,7 +60,8 @@ function harness(over: { state?: GameState; hp?: number } = {}) {
     trip,
     params: data.fields.params,
     combat: data.combat,
-    start: map.spawn,
+    start: over.start ?? map.spawn,
+    ...(over.peek && { peek: over.peek }),
     season: 'season.summer',
     minutesLeft: minutesLeftOf(state, data),
     foods: trip.belt.map((itemId) => ({ itemId, emoji: '🍙', heal: 20 })),
@@ -315,5 +318,31 @@ describe('필드: 대숲', () => {
     expect(h.rejected[0]).toBe('field/go: not-enough-time');
     expect(h.left()).toBe(false);
     expect(h.look().me.y).toBeLessThan(map.height - 34);
+  });
+});
+
+describe('문틈 엿보기', () => {
+  it('두드리면 먼저 묻고, 들어간다고 해야 싸움이 붙는다', async () => {
+    const [x, y] = map.doors[0]!.at;
+    const answers = [false, true];
+    const asked: string[] = [];
+    const h = harness({
+      hp: 9999,
+      start: [x, y + 50],
+      peek: (door) => {
+        asked.push(door.foeId);
+        return Promise.resolve(answers[asked.length - 1]!);
+      },
+    });
+    const knock = async () => {
+      h.step(['item']);
+      await Promise.resolve();
+      await Promise.resolve();
+      h.step();
+      return h.look().phase;
+    };
+    expect(await knock()).toBe('walk');
+    expect(await knock()).toBe('fight');
+    expect(asked).toEqual(['foe.boar', 'foe.boar']);
   });
 });

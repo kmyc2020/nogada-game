@@ -97,6 +97,21 @@ test('마을 문을 나서 줍고, 새로고침해도 이어지고, 걸어서 �
 test('돌문 우두머리를 이기고 돌아오면 고갯길이 뚫린다', async ({ page }) => {
   await readyToExplore(page);
   await goOut(page);
+  // 아직 못 이긴 우두머리는 문을 두드리면 버릇부터 알려 준다
+  await calm(page);
+  await walkNear(page, { x: 172, y: 650 }, 45);
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('boss-tips').locator('li')).toHaveCount(3);
+  await page.getByTestId('peek-back').click();
+  expect((await view(page)).phase).toBe('walk');
+  // 창이 닫히고 장면이 다시 움직인 뒤라야 글쇠를 받는다
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('peek-go')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 5_000 });
+  await page.getByTestId('peek-go').click();
+  await expect.poll(async () => (await view(page)).phase).toBe('fight');
+  await calm(page);
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
     const { hp } = api.getState().fields.out!;

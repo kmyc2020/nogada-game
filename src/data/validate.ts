@@ -952,6 +952,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     }
   });
   for (const site of explore.sites) {
+    const foe = combat.enemies.find((e) => e.id === site.boss.foe);
+    if (foe && !foe.tips) push(FILE_NAMES.combat, foe.id, '우두머리에게 버릇(tips)이 없습니다');
     const mine = fields.fields.filter((f) => f.site === site.id);
     if (mine.length === 0) continue;
     if (mine.filter((f) => f.deep).length !== 1)
