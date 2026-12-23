@@ -46,7 +46,22 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
 }
 
 /** 모든 능력치의 현재 값 */
+/**
+ * 다 정해진(얼린) 상태의 능력치는 다시 물어도 같으므로 기억해 둔다.
+ * 바뀌는 중인 상태(immer 초안)나 테스트가 손으로 만든 상태는 얼지 않았으니 늘 새로 셈한다.
+ */
+const statCache = new WeakMap<GameState, { data: GameData; stats: Record<string, number> }>();
+
 export function computeStats(state: GameState, data: GameData): Record<string, number> {
+  if (!Object.isFrozen(state)) return statsOf(state, data);
+  const hit = statCache.get(state);
+  if (hit?.data === data) return hit.stats;
+  const stats = Object.freeze(statsOf(state, data));
+  statCache.set(state, { data, stats });
+  return stats;
+}
+
+function statsOf(state: GameState, data: GameData): Record<string, number> {
   const defaults: Record<string, number> = {};
   for (const s of data.stats) defaults[s.id] = s.default;
   return applyEffects(defaults, activeEffects(state, data));
