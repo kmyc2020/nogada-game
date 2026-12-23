@@ -1,4 +1,4 @@
-# 전체 검사(MT-03). 세션 브랜치에 올리면 여러 대가 나눠 돌린다: 검사 1대 + 화면 시험 6대 + 전체 시뮬 8대.
+# 전체 검사(MT-03). 세션 브랜치에 올리면 여러 대가 나눠 돌린다: 검사 1대 + 화면 시험 6대 + 전체 시뮬 10대.
 # 공개 저장소의 기본 실행 컴퓨터는 무료이고 한꺼번에 20대까지 쓸 수 있다.
 # 통과한 커밋을 그대로 main에 올리면 배포(deploy.yml)는 여기서 만든 빌드를 다시 시험하지 않고 내보낸다.
 # 커밋 제목에 '작업 중'이 있으면 돌리지 않는다.
@@ -7,6 +7,9 @@ name: 전체 검사
 on:
   push:
     branches: ['claude/**']
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_call:
   workflow_dispatch:
 
@@ -19,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SIM_PARTS: 8
+  SIM_PARTS: 10
 
 jobs:
   check:
@@ -27,9 +30,6 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '작업 중') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      sim: ${{ steps.sim.outputs.cache-hit != 'true' }}
-      sim-key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,16 +44,6 @@ jobs:
           name: dist
           path: dist
           retention-days: 7
-      # 규칙·데이터·시뮬 코드가 그대로면 전체 시뮬 결과도 그대로다. 이미 통과했으면 건너뛴다
-      - id: key
-        run: echo "key=sim-passed-$(npx tsx scripts/check.ts --sim-key)" >> "$GITHUB_OUTPUT"
-      - id: sim
-        uses: actions/cache/restore@v6
-        with:
-          path: sim-passed.txt
-          key: ${{ steps.key.outputs.key }}
-          lookup-only: true
-
   e2e:
     name: 화면 시험 ${{ matrix.project }} ${{ matrix.shard }}/2
     if: ${{ !contains(github.event.head_commit.message, '작업 중') }}
@@ -93,15 +83,35 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  # 규칙·데이터·시뮬 코드가 그대로면 전체 시뮬 결과도 그대로다. 이미 통과했으면 건너뛴다
+  sim-needed:
+    name: 전체 시뮬이 필요한지 보기
+    if: ${{ !contains(github.event.head_commit.message, '작업 중') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      needed: ${{ steps.passed.outputs.cache-hit != 'true' }}
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: key
+        run: echo "key=sim-passed-${{ hashFiles('src/core/**', 'src/data/**', 'sim/**', '!**/*.test.ts', '.nvmrc', 'package-lock.json') }}" >> "$GITHUB_OUTPUT"
+      - id: passed
+        uses: actions/cache/restore@v6
+        with:
+          path: sim-passed.txt
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
   sim:
     name: 전체 시뮬 ${{ matrix.part }}
-    needs: check
-    if: ${{ needs.check.outputs.sim == 'true' }}
+    needs: sim-needed
+    if: ${{ needs.sim-needed.outputs.needed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -118,7 +128,7 @@ jobs:
 
   sim-verdict:
     name: 전체 시뮬 판정
-    needs: [check, sim]
+    needs: [sim-needed, sim]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -147,4 +157,4 @@ jobs:
       - uses: actions/cache/save@v6
         with:
           path: sim-passed.txt
-          key: ${{ needs.check.outputs.sim-key }}
+          key: ${{ needs.sim-needed.outputs.key }}

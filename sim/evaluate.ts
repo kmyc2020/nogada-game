@@ -93,6 +93,23 @@ export function simTasks(opts: SimOptions): {
   return { runs, recovery, endings };
 }
 
+/** 투자를 따지지 않아 금방 도는 봇(하루 셈이 다른 봇의 1/3쯤) */
+const LIGHT_BOTS: readonly BotId[] = ['labor', 'saver', 'random'];
+const taskCost = (t: RunTask) => t.days * (LIGHT_BOTS.includes(t.bot) ? 1 : 3);
+
+/** 일감을 count개 몫으로 고르게 나눈다: 오래 걸리는 것부터 가장 한가한 몫에. [몫] → 실행 번호들 */
+export function dealTasks(tasks: readonly RunTask[], count: number): number[][] {
+  const shares = Array.from({ length: count }, () => ({ load: 0, ids: [] as number[] }));
+  const costs = tasks.map(taskCost);
+  const order = tasks.map((_, i) => i).sort((a, b) => costs[b]! - costs[a]! || a - b);
+  for (const i of order) {
+    const least = shares.reduce((a, b) => (b.load < a.load ? b : a));
+    least.load += costs[i]!;
+    least.ids.push(i);
+  }
+  return shares.map((s) => s.ids);
+}
+
 /** 전체 실행을 count개로 나눈 index번째 몫(실행 번호 → 기록). 실행끼리 독립이라 나눠 돌려도 결과가 같다 */
 export function runShard(
   data: GameData,
@@ -101,9 +118,8 @@ export function runShard(
   count: number,
 ): [number, RunRecord][] {
   const { runs, recovery, endings } = simTasks(opts);
-  return [...runs, ...recovery, ...endings].flatMap((task, i): [number, RunRecord][] =>
-    i % count === index ? [[i, runOne(data, task)]] : [],
-  );
+  const all = [...runs, ...recovery, ...endings];
+  return dealTasks(all, count)[index]!.map((i) => [i, runOne(data, all[i]!)]);
 }
 
 /** 봇 실행과 상관없이 데이터만으로 재는 표 */

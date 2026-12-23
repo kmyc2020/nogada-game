@@ -139,7 +139,7 @@
 ```bash
 npm ci
 npm run dev        # 개발 서버
-npm run check      # 타입 검사 + 데이터 검증 + 단위 테스트 + 빠른 경제 시뮬 + 빌드
+npm run check      # 타입 검사 + 데이터 검증 + 단위 테스트 + 빠른 경제 시뮬 + 빌드 (고치는 동안은 check:fast)
 npm run e2e        # Playwright: desktop(마우스)·mobile(터치)·small(360×640)
 npm run sim        # 전체 경제 시뮬레이션 → sim/out/summary.md
 ```

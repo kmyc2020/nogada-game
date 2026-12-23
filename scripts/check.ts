@@ -117,10 +117,7 @@ function runStep(step: Step): Promise<boolean> {
   });
 }
 
-if (import.meta.main && args.includes('--sim-key')) {
-  // GitHub Actions가 전체 시뮬을 건너뛸지 정할 때 쓴다
-  console.log(hashInputs(SIM_INPUTS, true));
-} else if (import.meta.main) {
+if (import.meta.main) {
   const started = performance.now();
   for (const steps of [quickSteps, ...slowSteps.map((s) => [s])]) {
     const ok = await Promise.all(steps.map(runStep));

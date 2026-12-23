@@ -336,6 +336,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         dx: Math.cos(me.dir),
         dy: Math.sin(me.dir),
       };
+      // 첫 프레임을 기다리지 않고 구르는 중임을 바로 알린다
+      me.moving = true;
       rollReadyAt = clock + cfg.roll.cooldownMs;
     }
   }

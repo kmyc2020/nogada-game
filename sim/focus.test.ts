@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../src/data';
-import { runSim } from './evaluate';
+import { dealTasks, runSim, simTasks } from './evaluate';
 import { focusOptions, focusRows, perRun, spread } from './focus';
 import { profiles, targets } from './schema';
 
@@ -43,5 +43,20 @@ describe('맞춤 시뮬', () => {
     const { rows } = focusRows(data, result, goal);
     expect(rows.join('\n')).toContain('흔들림');
     expect(rows.at(-1)).toContain('시드 4개로는 결정하지 않습니다');
+  });
+
+  it('나눠 돌릴 몫은 빠지거나 겹치지 않고 고르다', () => {
+    const { runs, recovery, endings } = simTasks({
+      seeds: 30,
+      days: 80,
+      profiles,
+      recoverySeeds: 50,
+      endings: [{ bot: 'balanced', profile: 'novice', seeds: 11, days: 170 }],
+    });
+    const all = [...runs, ...recovery, ...endings];
+    const shares = dealTasks(all, 32);
+    expect(shares.flat().sort((a, b) => a - b)).toEqual(all.map((_, i) => i));
+    const days = shares.map((ids) => ids.filter((i) => all[i]!.days > 100).length);
+    expect(Math.max(...days)).toBeLessThanOrEqual(1);
   });
 });
