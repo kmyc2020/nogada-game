@@ -1,5 +1,12 @@
 import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
-import { dayInSeason, daysUntilNextSeason, seasonIndex, seasonOf } from '../../core/calendar';
+import {
+  dayInSeason,
+  daysUntilNextSeason,
+  moonOn,
+  seasonIndex,
+  seasonOf,
+  skyOn,
+} from '../../core/calendar';
 import { happeningHere, isHappeningDone } from '../../core/happenings';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -42,6 +49,31 @@ export function WeatherLine({ data, seed, day }: { data: GameData; seed: string;
       </strong>
       <br />
       <span class="muted">{w.note}</span>
+    </p>
+  );
+}
+
+/** 오늘 온 하늘의 날과 달(M8-07c). 아무 날도 아니면 그리지 않는다 */
+export function SkyLine({ data, day }: { data: GameData; day: number }) {
+  const moon = moonOn(data, day);
+  const skies = skyOn(data, day);
+  if (!moon && skies.length === 0) return null;
+  const tc = text.village.calendar;
+  return (
+    <p data-testid="sky-today" data-sky={skies.map((s) => s.id).join(' ')}>
+      {moon && skies.length === 0 && (
+        <strong>
+          {moon === 'full' ? '🌕' : '🌑'} {tc.moonNight[moon]}
+        </strong>
+      )}
+      {skies.map((s) => (
+        <span key={s.id} class="sky-line">
+          <strong>
+            {s.emoji} {s.name}
+          </strong>{' '}
+          {s.news}
+        </span>
+      ))}
     </p>
   );
 }

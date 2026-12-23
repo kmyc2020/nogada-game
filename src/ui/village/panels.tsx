@@ -16,7 +16,13 @@ import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
 import { worldView } from '../../world/view';
 import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
-import { ForecastLine, HappeningLine, SeasonLine, WeatherLine } from '../components/WorldNews';
+import {
+  ForecastLine,
+  HappeningLine,
+  SeasonLine,
+  SkyLine,
+  WeatherLine,
+} from '../components/WorldNews';
 import { formatMoney } from '../format';
 import { close, open, type Panel } from '../router';
 import { PlayLogSection } from '../screens/PlayLogSection';
@@ -26,6 +32,7 @@ import { useOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
 import { FavorNeeds } from '../windows/neighbor';
+import { Calendar } from './Calendar';
 import { CollectionBook } from './Collection';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
@@ -222,12 +229,13 @@ const sumStats = (stats: Record<string, number>, prefix: string) =>
     .reduce((n, [, v]) => n + v, 0);
 
 function Book({ state, data }: { state: GameState; data: GameData }) {
-  const [tab, setTab] = useState<'money' | 'items'>('money');
+  const [tab, setTab] = useState<'money' | 'calendar' | 'items'>('money');
   return (
     <Frame emoji="📒" title={tv.book.title} testId="panel-book">
       <Tabs
         tabs={[
           { id: 'money', emoji: '💰', label: tv.book.tabs.money },
+          { id: 'calendar', emoji: '📅', label: tv.book.tabs.calendar },
           { id: 'items', emoji: '📖', label: tv.book.tabs.items },
         ]}
         value={tab}
@@ -235,6 +243,8 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
       />
       {tab === 'items' ? (
         <CollectionBook state={state} data={data} />
+      ) : tab === 'calendar' ? (
+        <Calendar state={state} data={data} />
       ) : (
         <Ledger state={state} data={data} />
       )}
@@ -303,6 +313,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         </div>
         <SeasonLine data={data} day={day} />
         <WeatherLine data={data} seed={seed} day={day} />
+        <SkyLine data={data} day={day} />
         <HappeningLine data={data} state={state} />
         <ForecastLine data={data} seed={seed} day={day} />
       </section>

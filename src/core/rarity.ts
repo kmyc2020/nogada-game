@@ -77,7 +77,8 @@ export function findChance(
   }
   if (!isEpicOpen(state, data)) return 0;
   const missed = (state.finds[jobId] ?? 0) * epic.perMiss;
-  return Math.min(1, (Math.min(epic.max, epic.base + epic.perLuck * luck) + missed) * mul);
+  const fog = statValue(state, data, STAT.luckEpicMul);
+  return Math.min(1, (Math.min(epic.max, epic.base + epic.perLuck * luck) + missed) * mul * fog);
 }
 
 const poolOf = (

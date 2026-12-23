@@ -422,5 +422,43 @@
     "name": "빈틈 치기",
     "default": 1,
     "note": "빈틈을 때릴 때의 피해 배율에 곱한다(M8-07b)"
+  },
+  {
+    "id": "fishing.shadows",
+    "name": "큰 그림자",
+    "default": 0,
+    "unit": "번",
+    "note": "낚시 한 판에 큰 고기 그림자가 보이는 던지기 수(흐린 날)"
+  },
+  {
+    "id": "fishing.haze",
+    "name": "흐린 물속",
+    "default": 0,
+    "note": "1이면 물고기 그림자가 흐릿하게 보인다(안개)"
+  },
+  {
+    "id": "fishing.sway",
+    "name": "찌가 밀리는 정도",
+    "default": 0,
+    "note": "가장 멀리 던졌을 때 바람에 밀리는 거리(바람)"
+  },
+  {
+    "id": "workshop.dryMul",
+    "name": "말리는 빠르기",
+    "default": 1,
+    "note": "건조대에서 한 판에 만드는 묶음 수에 곱한다(바람·땡볕)"
+  },
+  {
+    "id": "farmcare.extraDry",
+    "name": "더 마른 칸",
+    "default": 0,
+    "unit": "칸",
+    "note": "밭 돌보기 판에 더 생기는 마른 칸(땡볕)"
+  },
+  {
+    "id": "luck.epicMul",
+    "name": "에픽 배율",
+    "default": 1,
+    "note": "에픽이 나올 확률에 곱한다(안개)"
   }
 ]

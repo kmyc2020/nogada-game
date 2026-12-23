@@ -1,5 +1,5 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
-import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
+import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf, skyOn } from '../../core/calendar';
 import { levelProgress, pointsLeft } from '../../core/growth';
 import { currentGrade } from '../../core/progression';
 import { dayEndOf, hoursLeftOf } from '../../core/time';
@@ -21,14 +21,15 @@ export function StatusBar() {
   const v = useGame((s, data) => {
     const season = seasonOf(data, s.clock.day);
     const w = weatherOn(data, s.meta.seed, s.clock.day);
+    const skies = skyOn(data, s.clock.day);
     const { dayStartHour } = data.game.calendar;
     return {
       day: s.clock.day,
       season: `${season.emoji} ${t.seasonDay(season.name, dayInSeason(data, s.clock.day))}`,
       market: isMarketDay(data, s.clock.day),
       marketIn: daysUntilMarketDay(data, s.clock.day),
-      weather: w.emoji,
-      weatherName: w.name,
+      weather: w.emoji + skies.map((k) => k.emoji).join(''),
+      weatherName: [w.name, ...skies.map((k) => k.name)].join(', '),
       hour: s.clock.hour,
       left: hoursLeftOf(s, data),
       gone: (s.clock.hour - dayStartHour) / (dayEndOf(s, data) - dayStartHour),

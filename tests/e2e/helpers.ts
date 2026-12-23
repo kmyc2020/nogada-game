@@ -37,6 +37,7 @@ export interface Setup {
   gradeId?: string;
   money?: number;
   day?: number;
+  hour?: number;
   reputation?: number;
   /** 있으면 재고를 이것으로 바꾼다 */
   inventory?: GameState['inventory'];
@@ -57,6 +58,7 @@ export async function setup(page: Page, patch: Setup) {
     if (p.gradeId) s.player.gradeId = p.gradeId;
     if (p.money !== undefined) s.player.money = p.money;
     if (p.day !== undefined) s.clock.day = p.day;
+    if (p.hour !== undefined) s.clock.hour = p.hour;
     if (p.reputation !== undefined) s.player.reputation = p.reputation;
     if (p.inventory) s.inventory = p.inventory;
     if (p.questsDone !== undefined) s.stats['quests.completed'] = p.questsDone;

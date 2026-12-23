@@ -15,7 +15,7 @@ import type { SettleStep } from './time';
 import { isUnlocked } from './progression';
 import { STAT } from './statIds';
 import { worksStat } from './works';
-import { eventPriceMultiplier } from './world';
+import { eventPriceMultiplier, weatherPriceMultiplier } from './world';
 
 // ── 신선도 ─────────────────────────────────────────────────
 
@@ -87,6 +87,7 @@ export function priceOn(
     marketDay *
     seasonPriceMultiplier(data, day, itemId) *
     eventPriceMultiplier(data, seed, day, itemId) *
+    weatherPriceMultiplier(data, seed, day, itemId) *
     priceFactor(data, x)
   );
 }

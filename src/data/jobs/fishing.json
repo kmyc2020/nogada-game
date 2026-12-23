@@ -14,6 +14,7 @@
     "castCycleSec": 1.4,
     "biteWaitSec": [1.5, 4.5],
     "farWaitBonusSec": 2,
+    "bigShadow": [{ "lean": 3, "reach": 0.09 }],
     "nibbleCount": [0, 3],
     "earlyPressDelaySec": 0.8,
     "tensionRisePerSec": 60,

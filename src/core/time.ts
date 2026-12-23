@@ -10,6 +10,7 @@ import { isMarketDay, seasonOf } from './calendar';
 import { deriveRng, type Rng } from './rng';
 import { RECORD, STAT } from './statIds';
 import { worksStat } from './works';
+import { weatherOn } from './world';
 import type { DayReport, GameState, Lot } from './state';
 
 // ── 활동 시간 ──────────────────────────────────────────────
@@ -83,13 +84,15 @@ export const freshnessStep: SettleStep = {
   run(draft, { data, day, report }) {
     const pace = Math.max(1, Math.floor(worksStat(draft, data, STAT.storageAgePace)));
     const spoiled = new Map<string, number>();
+    const { ages = [] } = weatherOn(data, draft.meta.seed, day);
+    const heat = new Map(ages.map((a) => [a.category, a.add]));
     const ageAll = (lots: Lot[]): Lot[] => {
       for (const lot of lots) {
         const item = data.itemById[lot.itemId];
         if (!item || item.perish === undefined) continue;
         // 얼음 창고가 있으면 며칠에 한 번만 나이를 먹는다
         if (day % pace !== 0) continue;
-        lot.age += 1;
+        lot.age += 1 + (heat.get(item.category) ?? 0);
         if (freshnessMultiplier(data, lot.itemId, lot.age) === 0) {
           spoiled.set(lot.itemId, (spoiled.get(lot.itemId) ?? 0) + lot.qty);
           lot.qty = 0;

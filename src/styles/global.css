@@ -2630,3 +2630,85 @@ a {
   font-weight: 800;
   text-align: center;
 }
+
+/* 장부의 달력(M8-07c). 장날이 닷새마다라 다섯 칸씩 늘어놓는다 */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.calendar__day {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  min-height: 58px;
+  padding: 4px 2px;
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.6);
+  color: inherit;
+  font: inherit;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.calendar__day.is-past {
+  background: rgb(120 100 70 / 0.12);
+}
+
+.calendar__day.is-sky {
+  background: #e4dcff;
+}
+
+.calendar__day.is-today {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.calendar__day.is-on {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 0;
+}
+
+.calendar__no {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.calendar__sky {
+  min-height: 26px;
+  padding-top: 8px;
+  font-size: 1.3rem;
+}
+
+.calendar__marks {
+  min-height: 14px;
+  font-size: 0.75rem;
+}
+
+.calendar__note {
+  display: grid;
+  gap: 2px;
+  min-height: 92px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.calendar__coming {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.sky-line {
+  display: block;
+}

@@ -306,19 +306,16 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
       message: /없는 노가다.*job\.logging/,
     },
     {
-      name: '계절의 날씨 비중이 빠짐',
-      mutate: (r) => delete r.world.weather.seasons['season.winter'],
+      name: '계절의 날씨 카드가 빠짐',
+      mutate: (r) => delete r.world.weather.cards['season.winter'],
       file: 'world.json',
-      message: /season\.winter.*날씨 비중이 없습니다/,
+      message: /season\.winter.*날씨 카드가 없습니다/,
     },
     {
-      name: '날씨 비중이 모두 0',
-      mutate: (r) => {
-        const w = r.world.weather.seasons['season.spring'];
-        for (const k of Object.keys(w)) w[k] = 0;
-      },
+      name: '날씨 카드가 한 철의 날 수와 다름',
+      mutate: (r) => (r.world.weather.cards['season.spring']['weather.clear'] += 1),
       file: 'world.json',
-      message: /모두 0/,
+      message: /카드가 21장/,
     },
     {
       name: '사건이 없는 물건 시세를 바꿈',

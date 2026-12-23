@@ -31,6 +31,7 @@ import {
 } from './art';
 import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
+import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
 import { drawWork } from './works';
 import {
   buildWalkMap,
@@ -87,7 +88,6 @@ export interface WorldHandle {
 /** 화면 짧은 쪽에 보이는 최소 폭·높이(그림 px) */
 const MIN_W = 360;
 const MIN_H = 400;
-const NIGHT_HOUR = 18;
 const TALK_MS = 5200;
 
 interface Walker {
@@ -596,7 +596,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   /** 지금 밖에 나와 있는 주민: 장날에는 많고, 비 오거나 밤이면 적다 */
   function people(): Walker[] {
-    const wet = view.weatherId === 'weather.rain' || view.weatherId === 'weather.storm';
+    const wet = isWild(view.weatherId);
     const list = walkers.filter((w) => !w.marketDay || view.marketDay);
     return wet || view.hour >= NIGHT_HOUR + 1
       ? list.filter((w, i) => w.id !== null || i % 2 === 0)
@@ -667,11 +667,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     g.setTransform(s, 0, 0, s, -rect.x * s, -rect.y * s);
     const now = clock;
     const season = view.seasonId;
-    const lit = view.hour >= NIGHT_HOUR;
-    const wind = view.weatherId === 'weather.storm' ? 4 : 1;
+    const lit = isLit(view);
+    const wind = windOf(view.weatherId);
     const calm = isCalm();
     pasteGround(rect, s, season);
     drawWaves(g, def, rect, calm ? 0 : now);
+    if (view.skies.includes('searoad')) drawSeaRoad(g, def, calm ? 0 : now);
     acts.drawRings(g, now);
     if (ripple && now - ripple.at < 500) {
       const k = (now - ripple.at) / 500;
@@ -808,7 +809,13 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     for (const it of items) it.draw();
     acts.drawBits(g, now);
 
-    drawSky(rect, now);
+    drawSky(g, view, {
+      rect,
+      now,
+      calm,
+      def,
+      me,
+    });
 
     // 이름표는 어둠 위에 그려 밤에도 읽힌다
     for (const p of def.places) {
@@ -838,6 +845,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (!seen) drawGuide(g, me.x, me.y - 4, Math.atan2(ty - me.y, tx - me.x), now);
     }
     drawTodayBadge(rect);
+    drawDisc(g, view, { x: rect.x + rect.w / 2, y: rect.y + opts.insets.top / scale + 34 }, now);
     if (talk && talk.until > now) drawBubble(g, talk.text, talk.who.x, talk.who.y - 28, rect);
     if (!paused) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -908,83 +916,6 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         if (p.tool) emoji(g, p.tool, p.x + 13, p.y + 2 + p.step * 5, 12);
       },
     });
-  }
-
-  function drawSky(rect: Rect, now: number) {
-    const h = view.hour;
-    const w = view.weatherId;
-    const tint = (color: string) => {
-      g.fillStyle = color;
-      g.fillRect(rect.x, rect.y, rect.w, rect.h);
-    };
-    if (w === 'weather.cloudy') tint('rgba(90,100,120,0.10)');
-    if (w === 'weather.rain') tint('rgba(60,80,110,0.20)');
-    if (w === 'weather.storm') tint('rgba(40,50,80,0.34)');
-    if (h >= 19) tint('rgba(24,28,74,0.44)');
-    else if (h >= NIGHT_HOUR) tint('rgba(60,40,90,0.28)');
-    else if (h >= 17) tint('rgba(255,140,50,0.16)');
-    else if (h >= 16) tint('rgba(255,170,80,0.08)');
-    if (h >= NIGHT_HOUR) {
-      // 등불과 창문 빛
-      g.save();
-      g.globalCompositeOperation = 'lighter';
-      const glow = (x: number, y: number, r: number, a: number) => {
-        const grad = g.createRadialGradient(x, y, 2, x, y, r);
-        grad.addColorStop(0, `rgba(255,190,90,${a})`);
-        grad.addColorStop(1, 'rgba(255,190,90,0)');
-        g.fillStyle = grad;
-        g.fillRect(x - r, y - r, r * 2, r * 2);
-      };
-      for (const p of def.props) if (p.kind === 'lamp') glow(p.x, p.y - 40, 74, 0.5);
-      for (const p of def.places) {
-        const k = p.art.kind;
-        if (k === 'lighthouse') glow(p.art.x + p.art.w / 2, p.art.y + 6, 110, 0.55);
-        else if (['house', 'hall', 'shop', 'bank', 'stall', 'cart'].includes(k))
-          glow(p.at[0], p.at[1] - 24, 62, 0.34);
-      }
-      glow(me.x, me.y, 60, 0.18);
-      g.restore();
-    }
-    if (w === 'weather.rain' || w === 'weather.storm') {
-      const strong = w === 'weather.storm';
-      g.strokeStyle = 'rgba(215,232,250,0.6)';
-      g.lineWidth = 1.3;
-      g.beginPath();
-      const n = Math.round((rect.w * rect.h) / (strong ? 1700 : 2800));
-      for (let i = 0; i < n; i++) {
-        const sp = 520 + noise(i, 3) * 260;
-        const y = ((noise(i, 1) * 1000 + (now / 1000) * sp) % (rect.h + 40)) - 20;
-        const slant = strong ? 9 : 3;
-        const x = (noise(2, i) * (rect.w + 80) - (y / rect.h) * slant * 6 + 400) % (rect.w + 40);
-        g.moveTo(rect.x + x, rect.y + y);
-        g.lineTo(rect.x + x - slant, rect.y + y + 13);
-      }
-      g.stroke();
-      if (strong && !isCalm() && Math.sin(now / 1700) > 0.985) tint('rgba(255,255,255,0.35)');
-    } else if (isCalm()) {
-      // 날리는 꽃잎·낙엽·눈은 그리지 않는다
-    } else if (view.seasonId === 'season.spring' || view.seasonId === 'season.autumn') {
-      // 꽃잎·낙엽
-      const spring = view.seasonId === 'season.spring';
-      for (let i = 0; i < 12; i++) {
-        const y = ((noise(i, 5) * 900 + (now / 1000) * (22 + i)) % (rect.h + 20)) - 10;
-        const x = (noise(5, i) * rect.w + Math.sin(now / 900 + i) * 22 + (now / 1000) * 9) % rect.w;
-        g.fillStyle = spring ? '#ffd3e0' : i % 2 ? '#d9772f' : '#c9a13a';
-        g.beginPath();
-        g.ellipse(rect.x + x, rect.y + y, 3.4, 1.9, now / 500 + i, 0, 7);
-        g.fill();
-      }
-    } else if (view.seasonId === 'season.winter') {
-      g.fillStyle = 'rgba(255,255,255,0.9)';
-      for (let i = 0; i < 34; i++) {
-        const y =
-          ((noise(i, 5) * 900 + (now / 1000) * (26 + noise(i, 8) * 22)) % (rect.h + 20)) - 10;
-        const x = (noise(5, i) * rect.w + Math.sin(now / 1100 + i) * 16 + rect.w) % rect.w;
-        g.beginPath();
-        g.arc(rect.x + x, rect.y + y, 1.2 + noise(i, 2) * 1.4, 0, 7);
-        g.fill();
-      }
-    }
   }
 
   // ── 흐름 ─────────────────────────────────────────────────

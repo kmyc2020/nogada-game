@@ -1,5 +1,8 @@
 {
-  "calm": { "days": 3, "weather": "weather.clear" },
+  "calm": {
+    "days": 3,
+    "weather": "weather.clear"
+  },
   "weather": {
     "forecastAccuracy": 0.8,
     "kinds": [
@@ -14,18 +17,35 @@
         "id": "weather.cloudy",
         "name": "흐림",
         "emoji": "☁️",
-        "effects": [],
-        "note": "구름이 끼었지만 일에는 지장이 없습니다."
+        "effects": [
+          {
+            "stat": "fishing.shadows",
+            "add": 1
+          }
+        ],
+        "note": "구름이 끼어 큰 고기가 얕은 데로 올라옵니다. 낚시 한 판에 한 번 큰 그림자가 보입니다."
       },
       {
         "id": "weather.rain",
         "name": "비",
         "emoji": "🌧️",
         "effects": [
-          { "stat": "fishing.extraCasts", "add": 1 },
-          { "stat": "carry.stability", "mul": 0.85 },
-          { "stat": "carry.payMul", "mul": 1.25 },
-          { "stat": "haggle.customers", "add": -1 }
+          {
+            "stat": "fishing.extraCasts",
+            "add": 1
+          },
+          {
+            "stat": "carry.stability",
+            "mul": 0.85
+          },
+          {
+            "stat": "carry.payMul",
+            "mul": 1.25
+          },
+          {
+            "stat": "haggle.customers",
+            "add": -1
+          }
         ],
         "note": "고기가 잘 물어 미끼를 하나 더 씁니다. 길이 미끄러워 짐이 더 흔들리는 대신 품삯이 25% 오릅니다. 장터 손님은 한 명 줄어듭니다."
       },
@@ -35,39 +55,228 @@
         "emoji": "🌪️",
         "closes": ["job.fishing"],
         "effects": [
-          { "stat": "carry.stability", "mul": 0.75 },
-          { "stat": "carry.payMul", "mul": 1.5 },
-          { "stat": "haggle.customers", "add": -2 }
+          {
+            "stat": "carry.stability",
+            "mul": 0.75
+          },
+          {
+            "stat": "carry.payMul",
+            "mul": 1.5
+          },
+          {
+            "stat": "haggle.customers",
+            "add": -2
+          }
         ],
         "note": "배를 띄울 수 없어 낚시를 못 합니다. 짐은 많이 흔들리지만 품삯이 50% 오릅니다. 광맥은 굴 안이라 그대로입니다."
+      },
+      {
+        "id": "weather.fog",
+        "name": "안개",
+        "emoji": "🌫️",
+        "effects": [
+          {
+            "stat": "luck.epicMul",
+            "mul": 1.5
+          },
+          {
+            "stat": "fishing.haze",
+            "add": 1
+          }
+        ],
+        "note": "안개 속에는 귀한 것이 숨어 있습니다. 무슨 일을 하든 에픽을 만날 확률이 1.5배입니다. 물고기 그림자는 흐릿하게 보입니다."
+      },
+      {
+        "id": "weather.wind",
+        "name": "바람",
+        "emoji": "🍃",
+        "effects": [
+          {
+            "stat": "workshop.dryMul",
+            "mul": 1.5
+          },
+          {
+            "stat": "fishing.sway",
+            "add": 0.16
+          }
+        ],
+        "note": "잘 말라 건조대에서 한 판에 1.5배를 말립니다. 멀리 던진 찌는 바람에 밀리니 깃발을 보고 던지세요."
+      },
+      {
+        "id": "weather.heat",
+        "name": "땡볕",
+        "emoji": "🔥",
+        "effects": [
+          {
+            "stat": "workshop.dryMul",
+            "mul": 2
+          },
+          {
+            "stat": "farmcare.extraDry",
+            "add": 3
+          }
+        ],
+        "ages": [
+          {
+            "category": "fish",
+            "add": 1
+          }
+        ],
+        "note": "건조대에서 한 판에 두 배를 말립니다. 밭에는 마른 칸이 늘고, 생선은 오늘 밤 하루 더 묵은 것처럼 상합니다."
+      },
+      {
+        "id": "weather.snow",
+        "name": "눈",
+        "emoji": "❄️",
+        "effects": [
+          {
+            "stat": "haggle.customers",
+            "add": -1
+          }
+        ],
+        "prices": [
+          {
+            "item": "ore.coal",
+            "mul": 1.25
+          },
+          {
+            "category": "wood",
+            "mul": 1.25
+          }
+        ],
+        "note": "불 땔 것을 찾는 사람이 많아 석탄과 목재 값이 25% 오릅니다. 장터 손님은 한 명 줄어듭니다."
+      },
+      {
+        "id": "weather.blizzard",
+        "name": "눈보라",
+        "emoji": "🌨️",
+        "closes": ["job.fishing"],
+        "effects": [
+          {
+            "stat": "carry.stability",
+            "mul": 0.75
+          },
+          {
+            "stat": "carry.payMul",
+            "mul": 1.5
+          },
+          {
+            "stat": "haggle.customers",
+            "add": -2
+          }
+        ],
+        "note": "앞이 안 보여 낚시를 못 합니다. 짐은 많이 흔들리지만 품삯이 50% 오릅니다. 광맥은 굴 안이라 그대로입니다."
       }
     ],
-    "seasons": {
+    "cards": {
       "season.spring": {
-        "weather.clear": 45,
-        "weather.cloudy": 25,
-        "weather.rain": 25,
-        "weather.storm": 5
+        "weather.clear": 7,
+        "weather.cloudy": 3,
+        "weather.rain": 4,
+        "weather.storm": 1,
+        "weather.fog": 3,
+        "weather.wind": 2
       },
       "season.summer": {
-        "weather.clear": 40,
-        "weather.cloudy": 20,
-        "weather.rain": 30,
-        "weather.storm": 10
+        "weather.clear": 5,
+        "weather.cloudy": 2,
+        "weather.rain": 5,
+        "weather.storm": 2,
+        "weather.fog": 1,
+        "weather.wind": 1,
+        "weather.heat": 4
       },
       "season.autumn": {
-        "weather.clear": 50,
-        "weather.cloudy": 25,
-        "weather.rain": 20,
-        "weather.storm": 5
+        "weather.clear": 7,
+        "weather.cloudy": 3,
+        "weather.rain": 2,
+        "weather.storm": 1,
+        "weather.fog": 4,
+        "weather.wind": 3
       },
       "season.winter": {
-        "weather.clear": 45,
-        "weather.cloudy": 35,
-        "weather.rain": 15,
-        "weather.storm": 5
+        "weather.clear": 6,
+        "weather.cloudy": 3,
+        "weather.fog": 2,
+        "weather.wind": 2,
+        "weather.snow": 6,
+        "weather.blizzard": 1
       }
     }
+  },
+  "moon": {
+    "period": 10,
+    "full": 8,
+    "new": 3
+  },
+  "sky": {
+    "hintDays": 5,
+    "kinds": [
+      {
+        "id": "sky.meteors",
+        "name": "유성우",
+        "emoji": "🌠",
+        "first": 12,
+        "every": 25,
+        "look": "meteors",
+        "news": "밤하늘에 별똥이 쏟아지는 날입니다.",
+        "hint": [
+          "요새 별이 자꾸 떨어져. 곧 하늘이 쏟아질 거야.",
+          "며칠 있으면 별똥 구경하기 좋은 밤이 온다던데."
+        ],
+        "today": ["저것 봐, 별똥이야! 소원 빌었어?", "오늘 밤은 잠들기 아깝네."]
+      },
+      {
+        "id": "sky.sea_road",
+        "name": "바닷길",
+        "emoji": "🌊",
+        "first": 23,
+        "every": 30,
+        "look": "searoad",
+        "news": "바다가 갈라져 모랫길이 드러나는 날입니다.",
+        "hint": [
+          "물이 자꾸 빠지네. 곧 바닷길이 열리겠어.",
+          "할머니가 그러는데 며칠 뒤에 바다가 갈라진대."
+        ],
+        "today": ["바다가 갈라졌어! 저 길 좀 봐.", "저 모랫길 끝에 작은 섬이 있다던데."]
+      },
+      {
+        "id": "sky.snow_moon",
+        "name": "눈 보름",
+        "emoji": "🌕",
+        "first": 48,
+        "every": 30,
+        "look": "snowmoon",
+        "news": "보름달에 온 세상이 하얗게 빛나는 날입니다.",
+        "hint": [
+          "먼 산이 벌써 희끗희끗 빛나. 눈 보름이 가까운가 봐.",
+          "며칠 뒤 달은 눈처럼 하얗다더라."
+        ],
+        "today": ["달빛이 눈처럼 내리네.", "오늘은 밤에도 등불이 필요 없겠어."]
+      },
+      {
+        "id": "sky.solar",
+        "name": "일식",
+        "emoji": "🌑",
+        "first": 33,
+        "every": 40,
+        "look": "solar",
+        "news": "해가 가려 낮이 밤처럼 어두운 날입니다.",
+        "hint": ["해 가장자리가 이상해 보이지 않아?", "며칠 뒤엔 낮에도 등불을 켜야 한대."],
+        "today": ["한낮에 별이 보여!", "닭들이 밤인 줄 알고 다 자러 갔어."]
+      },
+      {
+        "id": "sky.lunar",
+        "name": "월식",
+        "emoji": "🔴",
+        "first": 18,
+        "every": 40,
+        "look": "lunar",
+        "news": "달이 붉게 물드는 날입니다.",
+        "hint": ["달이 조금씩 붉어지는 것 같아.", "며칠 뒤 보름달은 붉을 거래."],
+        "today": ["달이 새빨개! 밭까지 붉게 물들었어.", "붉은 달 아래서는 무도 붉게 익는다던데."]
+      }
+    ]
   },
   "events": {
     "startChance": 0.18,
@@ -78,7 +287,12 @@
         "emoji": "🐟",
         "weight": 3,
         "duration": [2, 3],
-        "prices": [{ "category": "fish", "mul": 0.8 }],
+        "prices": [
+          {
+            "category": "fish",
+            "mul": 0.8
+          }
+        ],
         "news": "고깃배마다 만선이라 생선이 넘쳐 생선 값이 내렸습니다.",
         "rumor": "먼바다에 큰 고기 떼가 몰려온다는 말이 돌아요. 곧 생선이 흔해질지도요."
       },
@@ -88,7 +302,12 @@
         "emoji": "🎉",
         "weight": 3,
         "duration": [2, 3],
-        "prices": [{ "category": "fish", "mul": 1.25 }],
+        "prices": [
+          {
+            "category": "fish",
+            "mul": 1.25
+          }
+        ],
         "news": "혼례 잔치 준비로 생선을 찾는 집이 많아 생선 값이 올랐습니다.",
         "rumor": "윗마을에 큰 혼례가 있다던데요. 잔칫상에 생선이 많이 들 거예요."
       },
@@ -99,8 +318,14 @@
         "weight": 2,
         "duration": [2, 4],
         "prices": [
-          { "category": "ore", "mul": 1.3 },
-          { "category": "gem", "mul": 1.1 }
+          {
+            "category": "ore",
+            "mul": 1.3
+          },
+          {
+            "category": "gem",
+            "mul": 1.1
+          }
         ],
         "news": "이웃 고을 갱도가 무너져 광석이 귀해졌습니다.",
         "rumor": "이웃 고을 갱도에 물이 샌다는 소문이에요. 무너지면 광석이 귀해지겠지요."
@@ -112,8 +337,14 @@
         "weight": 2,
         "duration": [3, 4],
         "prices": [
-          { "item": "ore.iron", "mul": 1.4 },
-          { "item": "ore.copper", "mul": 1.25 }
+          {
+            "item": "ore.iron",
+            "mul": 1.4
+          },
+          {
+            "item": "ore.copper",
+            "mul": 1.25
+          }
         ],
         "news": "관아에서 농기구를 잔뜩 주문해 철광석·구리 광석 값이 올랐습니다.",
         "rumor": "관아가 농기구를 새로 들인다는 말이 있어요. 대장간이 바빠질 거래요."
@@ -124,7 +355,12 @@
         "emoji": "🧳",
         "weight": 2,
         "duration": [2, 3],
-        "prices": [{ "category": "gem", "mul": 1.35 }],
+        "prices": [
+          {
+            "category": "gem",
+            "mul": 1.35
+          }
+        ],
         "news": "먼 데서 온 상인이 원석을 비싸게 사 갑니다.",
         "rumor": "보석을 찾는 외지 상인이 이리로 오고 있대요."
       }

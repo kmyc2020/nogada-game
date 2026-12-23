@@ -678,6 +678,8 @@ export const fishingSchema = z.strictObject({
     biteWaitSec: range(z.number().nonnegative()),
     /** 가장 멀리 던졌을 때 더해지는 기다림(초) */
     farWaitBonusSec: z.number().nonnegative(),
+    /** 흐린 날 큰 그림자(M8-07c): lean이 클수록 힘센 고기, reach는 맞히는 너비 */
+    bigShadow: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).length(1),
     /** 진짜 입질 전 '건드림'(곧 문다는 예고) 횟수 구간 */
     nibbleCount: range(z.number().int().nonnegative()),
     /** 진짜 입질 전에 당기면 입질이 늦어지는 시간(초). 미끼는 잃지 않는다 */
@@ -1082,6 +1084,8 @@ export const workshopSchema = z.strictObject({
       z.strictObject({
         slot: contentId,
         batchStat: z.string().min(1),
+        /** 묶음 수에 곱하는 능력치(날씨에 따라 빨리 마르는 건조대) */
+        mulStat: z.string().min(1).optional(),
         /** 눈금 이름(마름·불기운) */
         gauge: z.string().min(1).max(10),
         /** 손질 뒤 차례마다 저절로 변하는 양 구간(판마다 시드로 정해 미리 보여 준다) */
@@ -1128,6 +1132,13 @@ export type WorkshopConfig = z.infer<typeof workshopSchema>;
 export type RecipeDef = WorkshopConfig['recipes'][number];
 
 // ── world.json: 날씨·사건·소문 (M2-05) ────────────────────
+/** 시세 배율: 시장 분류 또는 물건 하나 */
+const priceMulSchema = z.union([
+  z.strictObject({ category: z.string(), mul: positive }),
+  z.strictObject({ item: contentId, mul: positive }),
+]);
+export type PriceMul = z.infer<typeof priceMulSchema>;
+
 export const worldSchema = z.strictObject({
   /** 새 게임 처음 며칠: 정한 날씨로 고정하고 사건을 일으키지 않는다(처음 배우는 동안 흔들리지 않게) */
   calm: z.strictObject({ days: z.number().int().min(0), weather: contentId }),
@@ -1144,13 +1155,47 @@ export const worldSchema = z.strictObject({
           effects: z.array(effectSchema),
           /** 그날 할 수 없는 노가다 */
           closes: z.array(contentId).optional(),
+          /** 그날만 달라지는 시세 */
+          prices: z.array(priceMulSchema).optional(),
+          /** 그날 밤 더 상하는 물건 분류와 더 묵는 날 수 */
+          ages: z
+            .array(z.strictObject({ category: z.string(), add: z.number().int().positive() }))
+            .optional(),
           /** 플레이어에게 보이는 설명 */
           note: z.string().min(1).max(160),
         }),
       )
       .min(1),
-    /** 계절 ID → 날씨 ID → 비중 */
-    seasons: z.record(z.string(), z.record(z.string(), z.number().nonnegative())),
+    /** 계절 ID → 날씨 ID → 카드 장수. 한 철의 날 수만큼 섞어 하루에 한 장씩 쓴다 */
+    cards: z.record(z.string(), z.record(z.string(), z.number().int().positive())),
+  }),
+  /** 달: period일에 한 바퀴. full·new는 그 안에서 며칠째인지(1부터) */
+  moon: z.strictObject({
+    period: z.number().int().min(2),
+    full: z.number().int().positive(),
+    new: z.number().int().positive(),
+  }),
+  /** 하늘의 날(M8-07c, LOOP §2.2): 정한 날짜에 오고 주기마다 다시 온다 */
+  sky: z.strictObject({
+    /** 며칠 전부터 이웃들이 이야기하는지 */
+    hintDays: z.number().int().min(1).max(9),
+    kinds: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          first: z.number().int().positive(),
+          every: z.number().int().min(10),
+          /** 마을 하늘 그림 */
+          look: z.enum(['meteors', 'searoad', 'snowmoon', 'solar', 'lunar']),
+          news: z.string().min(1).max(80),
+          /** 다가올 때·그날 이웃이 하는 말 */
+          hint: z.array(z.string().min(1).max(60)).min(1),
+          today: z.array(z.string().min(1).max(60)).min(1),
+        }),
+      )
+      .min(1),
   }),
   events: z.strictObject({
     /** 하루에 사건이 새로 시작될 확률 */
@@ -1164,15 +1209,7 @@ export const worldSchema = z.strictObject({
           weight: positive,
           /** 이어지는 일수 구간 */
           duration: range(z.number().int().min(1).max(10)),
-          /** 시세 배율: 시장 분류 또는 물건 하나 */
-          prices: z
-            .array(
-              z.union([
-                z.strictObject({ category: z.string(), mul: positive }),
-                z.strictObject({ item: contentId, mul: positive }),
-              ]),
-            )
-            .min(1),
+          prices: z.array(priceMulSchema).min(1),
           /** 사건이 일어난 동안 장터 소식 */
           news: z.string().min(1).max(120),
           /** 미리 도는 소문 */
@@ -1203,6 +1240,7 @@ export const worldSchema = z.strictObject({
 });
 export type WorldConfig = z.infer<typeof worldSchema>;
 export type WeatherDef = WorldConfig['weather']['kinds'][number];
+export type SkyDef = WorldConfig['sky']['kinds'][number];
 export type EventDef = WorldConfig['events']['kinds'][number];
 export type RumorSourceDef = WorldConfig['rumors']['sources'][number];
 
@@ -2138,6 +2176,8 @@ export const mapsSchema = z.strictObject({
             }),
           )
           .default([]),
+        /** 바닷길이 열리는 날 드러나는 모랫길(M8-07c) */
+        seaRoad: z.array(point).min(2).optional(),
         /** 고용한 일꾼이 서 있을 자리(일터 ID별) */
         crews: z.record(contentId, z.array(point).min(1)),
         /** 오가는 주민. marketDay면 장날에만 나온다 */

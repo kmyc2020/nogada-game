@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { seasonOf } from './calendar';
+import { comingSkies, isSkyKnown, moonOn, nextSkyDay, seasonOf, skyOn } from './calendar';
 import { makeCarryPlan } from './jobs/carry';
-import { makeFishingPlan } from './jobs/fishing';
+import { landAt, makeFishingPlan } from './jobs/fishing';
+import { findChance } from './rarity';
 import { makeHagglePlan } from './jobs/haggle';
 import { priceOn } from './market';
 import { reduce } from './reducer';
@@ -15,8 +16,11 @@ import {
   isJobClosedByWeather,
   rumorsOn,
   sourceReliability,
+  weatherLeft,
   weatherOn,
+  weatherPriceMultiplier,
 } from './world';
+import { facilityBatch } from './workshop';
 
 const data = getGameData();
 const REGION = 'region.mulbitnaru';
@@ -54,23 +58,132 @@ describe('날씨', () => {
     expect(a).not.toEqual(Array.from({ length: 30 }, (_, i) => weatherOn(data, 'v', i + 1).id));
   });
 
-  it('계절별 비중대로 나온다', () => {
-    const counts = new Map<string, Map<string, number>>();
-    for (let day = 1; day <= DAYS; day++) {
-      const season = seasonOf(data, day).id;
-      const m = counts.get(season) ?? new Map<string, number>();
-      const id = weatherOn(data, 'freq', day).id;
-      m.set(id, (m.get(id) ?? 0) + 1);
-      counts.set(season, m);
-    }
-    for (const [season, m] of counts) {
-      const weights = data.world.weather.seasons[season]!;
-      const total = Object.values(weights).reduce((a, b) => a + b, 0);
-      const n = [...m.values()].reduce((a, b) => a + b, 0);
-      for (const [id, w] of Object.entries(weights)) {
-        expect(Math.abs((m.get(id) ?? 0) / n - w / total)).toBeLessThan(0.05);
+  it('철마다 정한 카드 장수만큼 꼭 나온다', () => {
+    for (let k = 0; k < 60; k++) {
+      for (let nth = 0; nth < 8; nth++) {
+        const start = nth * data.game.calendar.seasonLength + 1;
+        const count: Record<string, number> = {};
+        for (let d = 0; d < data.game.calendar.seasonLength; d++) {
+          const { id } = weatherOn(data, `deck-${k}`, start + d);
+          count[id] = (count[id] ?? 0) + 1;
+        }
+        expect(count).toEqual(data.world.weather.cards[seasonOf(data, start).id]);
       }
     }
+  });
+
+  it('하늘의 날에는 낚시를 막는 날씨가 오지 않는다', () => {
+    for (let k = 0; k < 200; k++)
+      for (let day = 1; day <= 160; day++)
+        if (skyOn(data, day).length > 0)
+          expect(isJobClosedByWeather(data, `sky-${k}`, day, 'job.fishing')).toBe(false);
+  });
+
+  it('남은 카드는 내일부터 이번 철 끝까지를 센다', () => {
+    const left = weatherLeft(data, 'left', 45);
+    expect(left.reduce((n, c) => n + c.count, 0)).toBe(15);
+    expect(weatherLeft(data, 'left', 60)).toEqual([]);
+  });
+
+  it('하늘의 날은 정한 날짜에 오고, 닷새 전부터 알려진다', () => {
+    const days = (id: string) =>
+      Array.from({ length: 160 }, (_, i) => i + 1).filter((d) =>
+        skyOn(data, d).some((s) => s.id === id),
+      );
+    expect(days('sky.meteors')).toEqual([12, 37, 62, 87, 112, 137]);
+    expect(days('sky.sea_road')).toEqual([23, 53, 83, 113, 143]);
+    expect(days('sky.snow_moon')).toEqual([48, 78, 108, 138]);
+    expect(days('sky.solar')).toEqual([33, 73, 113, 153]);
+    expect(days('sky.lunar')).toEqual([18, 58, 98, 138]);
+    // 일식은 그믐, 월식과 눈 보름은 보름
+    for (const d of days('sky.solar')) expect(moonOn(data, d)).toBe('new');
+    for (const id of ['sky.lunar', 'sky.snow_moon'])
+      for (const d of days(id)) expect(moonOn(data, d)).toBe('full');
+    const meteors = data.world.sky.kinds.find((s) => s.id === 'sky.meteors')!;
+    expect(isSkyKnown(data, meteors, 6)).toBe(false);
+    expect(comingSkies(data, 7)).toEqual([{ sky: meteors, day: 12 }]);
+    expect(isSkyKnown(data, meteors, 13)).toBe(true);
+    expect(nextSkyDay(meteors, 12)).toBe(37);
+  });
+
+  it('바람과 땡볕에는 건조대가 더 많이 말리고, 다른 설비는 그대로다', () => {
+    const seed = 'drying';
+    const make = (weather: string, tool: string, slot: string) => {
+      const s = stateOn(
+        seed,
+        findDay((d) => weatherOn(data, seed, d).id === weather),
+      );
+      s.tools.equipped[slot] = tool;
+      return facilityBatch(s, data, slot);
+    };
+    const rack = data.tools.find((t) => t.slot === 'slot.rack')!.id;
+    const kitchen = data.tools.find((t) => t.slot === 'slot.kitchen')!.id;
+    const base = make('weather.clear', rack, 'slot.rack');
+    expect(make('weather.wind', rack, 'slot.rack')).toBe(Math.floor(base * 1.5));
+    expect(make('weather.heat', rack, 'slot.rack')).toBe(base * 2);
+    expect(make('weather.heat', kitchen, 'slot.kitchen')).toBe(
+      make('weather.clear', kitchen, 'slot.kitchen'),
+    );
+    const none = stateOn(
+      seed,
+      findDay((d) => weatherOn(data, seed, d).id === 'weather.heat'),
+    );
+    expect(facilityBatch(none, data, 'slot.rack')).toBe(0);
+  });
+
+  it('흐린 날은 큰 그림자 하나, 안개는 흐린 물속과 에픽 1.5배, 바람은 멀리 던질수록 밀린다', () => {
+    const seed = 'fishing-weather';
+    const on = (weather: string) => {
+      const day = findDay((d) => weatherOn(data, seed, d).id === weather);
+      const s = stateOn(seed, day, 'grade.g3');
+      s.stats['finds.rare'] = 1;
+      s.today.jobs['job.fishing'] = 1;
+      return { s, plan: makeFishingPlan(s, data, 'zone.dock', day, 8) };
+    };
+    const big = (p: ReturnType<typeof on>['plan']) =>
+      p.casts.filter((c) => c.shadows?.some((x) => x.itemId !== p.find?.itemId)).length;
+    const clear = on('weather.clear');
+    const cloudy = on('weather.cloudy');
+    const fog = on('weather.fog');
+    const wind = on('weather.wind');
+    expect([clear, cloudy, fog, wind].map((x) => big(x.plan))).toEqual([0, 1, 0, 0]);
+    expect([clear.plan.haze, fog.plan.haze]).toEqual([undefined, true]);
+    const epic = (x: typeof clear) => findChance(x.s, data, 'job.fishing', 'epic');
+    expect(epic(clear)).toBeGreaterThan(0);
+    expect(epic(fog)).toBeCloseTo(epic(clear) * 1.5);
+    expect(clear.plan.casts.every((c) => landAt(c, 0.8) === 0.8)).toBe(true);
+    for (const c of wind.plan.casts) {
+      expect(landAt(c, 0)).toBe(0);
+      expect(Math.abs(landAt(c, 0.8) - 0.8)).toBeGreaterThan(0.02);
+      expect(Math.abs(landAt(c, 0.8) - 0.8)).toBeLessThanOrEqual(0.16);
+    }
+  });
+
+  it('땡볕인 날 밤에는 생선만 하루 더 묵는다', () => {
+    const seed = 'heat';
+    const night = (weather: string) => {
+      const s = stateOn(
+        seed,
+        findDay((d) => weatherOn(data, seed, d).id === weather),
+      );
+      s.inventory = [
+        { itemId: 'fish.mackerel', qty: 2, age: 0, quality: 0 },
+        { itemId: 'crop.radish', qty: 1, age: 0, quality: 0 },
+      ];
+      const next = reduce(s, { type: 'day/sleep' }, data).state;
+      return Object.fromEntries(next.inventory.map((l) => [l.itemId, l.age]));
+    };
+    expect(night('weather.clear')).toEqual({ 'fish.mackerel': 1, 'crop.radish': 1 });
+    expect(night('weather.heat')).toEqual({ 'fish.mackerel': 2, 'crop.radish': 1 });
+  });
+
+  it('눈 오는 날은 석탄과 목재가 비싸다', () => {
+    const seed = 'snowy';
+    const day = findDay((d) => weatherOn(data, seed, d).id === 'weather.snow');
+    expect(seasonOf(data, day).id).toBe('season.winter');
+    expect(weatherPriceMultiplier(data, seed, day, 'ore.coal')).toBe(1.25);
+    expect(weatherPriceMultiplier(data, seed, day, 'wood.pine')).toBe(1.25);
+    expect(weatherPriceMultiplier(data, seed, day, 'fish.mackerel')).toBe(1);
   });
 
   it('내일 예보는 forecastAccuracy 근처로 맞는다', () => {

@@ -8,6 +8,7 @@
 import type { GameData } from '../src/data';
 import {
   biteFor,
+  landAt,
   shadowsOf,
   catchFor,
   type FishingCast,
@@ -84,7 +85,8 @@ export function fishingResultFor(
   let taken = false;
   plan.casts.forEach((cast, castIndex) => {
     const aim = bestShadow(data, plan, cast, profile, taken)?.distance ?? f.distance;
-    const distance = clamp(aim + rng.range(-f.distanceJitter, f.distanceJitter), 0, 1);
+    const gauge = clamp(aim + rng.range(-f.distanceJitter, f.distanceJitter), 0, 1);
+    const distance = landAt(cast, gauge);
     const option = biteFor(plan, cast, distance, taken);
     if (option.power > plan.rod.maxPower) {
       broke += 1;

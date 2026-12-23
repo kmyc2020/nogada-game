@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import {
   canUseBait,
-  catchFor,
+  biteFor,
   fishingPlanFor,
   makeFishingPlan,
   type FishingResult,
@@ -168,11 +168,13 @@ describe('낚시 미끼', () => {
     expect(canUseBait(s, data, 'supply.worm')).toBe(true);
     s = reduce(s, { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' }, data).state;
     const plan = fishingPlanFor(s, data, 'supply.worm')!;
-    const catches = plan.casts.map((cast, castIndex) => ({
-      castIndex,
-      distance: 0,
-      itemId: catchFor(plan.catches, 0, cast.catchRoll).itemId,
-    }));
+    let taken = false;
+    const catches = plan.casts.flatMap((cast, castIndex) => {
+      const { itemId, power } = biteFor(plan, cast, 0, taken);
+      if (power > plan.rod.maxPower) return [];
+      taken ||= itemId === plan.find?.itemId;
+      return [{ castIndex, distance: 0, itemId }];
+    });
     const result: FishingResult = {
       casts: plan.casts.length,
       catches,

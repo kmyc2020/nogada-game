@@ -9,7 +9,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { Dialog } from './Dialog';
-import { ForecastLine, HappeningLine, WeatherLine } from './WorldNews';
+import { ForecastLine, HappeningLine, SkyLine, WeatherLine } from './WorldNews';
 
 const t = text.report;
 
@@ -204,6 +204,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           : t.marketDayIn(daysUntilMarketDay(data, report.next.day))}
       </p>
       <WeatherLine data={data} seed={state.meta.seed} day={report.next.day} />
+      <SkyLine data={data} day={report.next.day} />
       {isLatest && <HappeningLine data={data} state={state} />}
       {isLatest && <ForecastLine data={data} seed={state.meta.seed} day={report.next.day} />}
       {isLatest && <RumorNote state={state} data={data} />}

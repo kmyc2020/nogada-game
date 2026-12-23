@@ -40,6 +40,8 @@ export interface FishingCast {
   nibbles: number[];
   /** 릴 감기 중 고기가 당기는 무늬용 시드 */
   pullSeed: number;
+  /** 바람 부는 날(M8-07c) 가장 멀리 던지면 밀리는 거리(+ 멀리, - 가까이) */
+  gust?: number;
   /** 고기 떼(M8-01): 물속 그림자. 이 안에 던지면 그 고기가 문다 */
   shadows?: FishShadow[];
 }
@@ -61,6 +63,8 @@ export interface FishingPlan {
   /** 귀한 고기(M8-07a): cast번째부터 빛나는 그림자로 보이고, 낚을 때까지 남은 미끼마다 다시 온다 */
   find?: Find & { cast: number };
   rush: GameData['rarity']['fishing']['rush'];
+  /** 안개 낀 날: 그림자가 흐릿하다 */
+  haze?: boolean;
 }
 
 export interface FishingCatch {
@@ -207,6 +211,23 @@ export function makeFishingPlan(
     const swim = deriveRng(state.meta.seed, 'happening.school', day, hour, zoneId);
     for (const cast of casts) cast.shadows = schoolShadows(swim, pool, school.shadows);
   }
+  const big = Math.round(stat(STAT.fishingShadows));
+  if (big > 0 && !school) {
+    // 흐린 날: 몇 번째 던지기엔가 큰 고기가 얕은 데로 올라온다
+    const swim = deriveRng(state.meta.seed, 'cloud.fish', day, hour, zoneId);
+    const order = casts.map((_, i) => ({ i, r: swim.next() })).sort((a, b) => a.r - b.r);
+    const fish = catches.filter(
+      (o) => data.itemById[o.itemId]?.category === 'fish' && o.power <= rod.maxPower,
+    );
+    if (fish.length > 0)
+      for (const { i } of order.slice(0, big))
+        casts[i]!.shadows = schoolShadows(swim, fish, config.params.bigShadow);
+  }
+  const sway = stat(STAT.fishingSway);
+  if (sway > 0) {
+    const wind = deriveRng(state.meta.seed, 'wind.fish', day, hour, zoneId);
+    for (const cast of casts) cast.gust = sway * (wind.next() < 0.5 ? -1 : 1) * wind.range(0.4, 1);
+  }
   const found = rollFind(state, data, config.id, zoneId, {
     key: [day, hour],
     extraLuck: bait?.luck ?? 0,
@@ -246,6 +267,7 @@ export function makeFishingPlan(
     casts,
     ...(find && { find }),
     rush: data.rarity.fishing.rush,
+    ...(stat(STAT.fishingHaze) > 0 && { haze: true }),
   };
 }
 
@@ -274,6 +296,10 @@ function schoolShadows(
     return { distance, reach: r, itemId: catchFor(heavy, distance, roll).itemId };
   });
 }
+
+/** 게이지로 고른 거리에 던졌을 때 찌가 떨어지는 거리. 멀리 던질수록 바람에 많이 밀린다 */
+export const landAt = (cast: FishingCast, gauge: number): number =>
+  clamp01(gauge + (cast.gust ?? 0) * clamp01(gauge));
 
 /** 이 던지기에 보이는 그림자. 귀한 고기를 이미 낚았으면(taken) 더는 오지 않는다 */
 export const shadowsOf = (

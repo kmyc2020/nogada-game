@@ -1732,6 +1732,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     facilitySlots.add(f.slot);
     if (!statById[f.batchStat])
       push(FILE_NAMES.workshop, `${path}.batchStat`, `없는 능력치입니다: ${f.batchStat}`);
+    if (f.mulStat && !statById[f.mulStat])
+      push(FILE_NAMES.workshop, `${path}.mulStat`, `없는 능력치입니다: ${f.mulStat}`);
     if (f.bands.length !== workshop.params.turns)
       push(
         FILE_NAMES.workshop,
@@ -1849,24 +1851,43 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.world, `weather.kinds[${i}].closes[${j}]`, `없는 노가다입니다: ${jobId}`);
     });
   });
+  const worldCategories = new Set(Object.keys(market.categories));
+  world.weather.kinds.forEach((w, i) => {
+    const path = `weather.kinds[${i}]`;
+    (w.prices ?? []).forEach((p) => {
+      if ('item' in p ? !itemById[p.item] : !worldCategories.has(p.category))
+        push(FILE_NAMES.world, `${path}.prices`, '없는 물건이나 시장 분류입니다');
+    });
+    (w.ages ?? []).forEach((a) => {
+      if (!worldCategories.has(a.category))
+        push(FILE_NAMES.world, `${path}.ages`, `없는 시장 분류입니다: ${a.category}`);
+    });
+  });
+  const { seasonLength } = game.calendar;
   for (const season of game.calendar.seasons) {
-    const weights = world.weather.seasons[season.id];
-    if (!weights) {
-      push(FILE_NAMES.world, 'weather.seasons', `계절 ${season.id}의 날씨 비중이 없습니다`);
+    const path = `weather.cards.${season.id}`;
+    const cards = world.weather.cards[season.id];
+    if (!cards) {
+      push(FILE_NAMES.world, 'weather.cards', `계절 ${season.id}의 날씨 카드가 없습니다`);
       continue;
     }
-    for (const id of Object.keys(weights)) {
-      if (!weatherById[id])
-        push(FILE_NAMES.world, `weather.seasons.${season.id}`, `없는 날씨입니다: ${id}`);
+    for (const id of Object.keys(cards)) {
+      if (!weatherById[id]) push(FILE_NAMES.world, path, `없는 날씨입니다: ${id}`);
     }
-    if (Object.values(weights).every((w) => w <= 0))
-      push(FILE_NAMES.world, `weather.seasons.${season.id}`, '날씨 비중이 모두 0입니다');
+    const total = Object.values(cards).reduce((a, b) => a + b, 0);
+    if (total !== seasonLength)
+      push(FILE_NAMES.world, path, `카드가 ${total}장입니다(한 철은 ${seasonLength}일)`);
   }
-  for (const id of Object.keys(world.weather.seasons)) {
+  for (const id of Object.keys(world.weather.cards)) {
     if (!game.calendar.seasons.some((s) => s.id === id))
-      push(FILE_NAMES.world, 'weather.seasons', `없는 계절입니다: ${id}`);
+      push(FILE_NAMES.world, 'weather.cards', `없는 계절입니다: ${id}`);
   }
-  const worldCategories = new Set(Object.keys(market.categories));
+  const firstCards = world.weather.cards[game.calendar.seasons[0]!.id] ?? {};
+  if ((firstCards[world.calm.weather] ?? 0) < world.calm.days)
+    push(FILE_NAMES.world, 'calm.days', '첫 철의 카드에 처음 며칠의 날씨가 모자랍니다');
+  const { moon } = world;
+  if (moon.full > moon.period || moon.new > moon.period || moon.full === moon.new)
+    push(FILE_NAMES.world, 'moon', '보름과 그믐은 한 바퀴 안의 서로 다른 날이어야 합니다');
   game.calendar.seasons.forEach((season, i) => {
     season.prices.forEach((p, j) => {
       const path = `calendar.seasons[${i}].prices[${j}]`;

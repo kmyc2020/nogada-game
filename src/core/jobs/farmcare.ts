@@ -12,7 +12,9 @@
  */
 import type { FarmcareConfig, GameData } from '../../data';
 import { deriveRng } from '../rng';
+import { statValue } from '../progression';
 import type { GameState } from '../state';
+import { STAT } from '../statIds';
 
 /** 벌레가 가는 방향: 0 위, 1 오른쪽, 2 아래, 3 왼쪽 */
 export type BugDir = 0 | 1 | 2 | 3;
@@ -94,7 +96,8 @@ export function makeFarmcarePlan(
     const j = rng.int(0, i);
     [order[i], order[j]] = [order[j]!, order[i]!];
   }
-  const dry = rng.int(p.dry[0], p.dry[1]);
+  const dry =
+    rng.int(p.dry[0], p.dry[1]) + Math.round(statValue(state, data, STAT.farmcareExtraDry));
   const weeds = rng.int(p.weeds[0], p.weeds[1]);
   const bugCount = rng.int(p.bugs[0], p.bugs[1]);
   for (let k = 0; k < dry; k++) cells[order.pop()!]!.dry = true;

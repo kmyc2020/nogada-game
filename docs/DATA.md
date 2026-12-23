@@ -438,8 +438,10 @@
 |---|---|
 | `calm.days`·`calm.weather` | 새 게임 처음 며칠은 이 날씨로 고정하고 사건을 일으키지 않는다 |
 | `weather.forecastAccuracy` | 내일 예보가 맞을 확률(틀리면 다른 날씨 하나를 말함). 화면에 그대로 보여 준다 |
-| `weather.kinds[]` | 날씨: `name`, `emoji`, `effects`(그날 적용되는 능력치 효과 — 효과 DSL), `closes`(그날 할 수 없는 노가다 ID), `note`(화면 설명) |
-| `weather.seasons` | 계절 ID → 날씨 ID → 비중. 모든 계절이 있어야 하고 비중이 모두 0이면 안 된다 |
+| `weather.kinds[]` | 날씨: `name`, `emoji`, `effects`(그날 적용되는 능력치 효과 — 효과 DSL), `closes`(그날 할 수 없는 노가다 ID), `prices`(그날만의 시세 배율), `ages`(그날 밤 더 상하는 분류와 더 묵는 날 수), `note`(화면 설명) |
+| `weather.cards` | 계절 ID → 날씨 ID → 카드 장수(M8-07c). 철마다 섞어 하루에 한 장씩 쓴다. 합이 한 철의 날 수(20)와 같아야 한다 |
+| `moon` | 달: `period`일에 한 바퀴, `full`·`new`는 그 안에서 보름·그믐인 날(1부터) |
+| `sky.hintDays`·`sky.kinds[]` | 하늘의 날(M8-07c): `first`일에 처음, `every`일마다. `look`은 마을 그림(`world/sky.ts`), `hint`는 며칠 전부터·`today`는 그날 이웃이 하는 말. 일을 막는 날씨가 겹치면 가장 가까운 날의 카드와 바꾼다 |
 | `events.startChance` | 날마다 새 사건이 시작할 확률(여러 사건이 겹칠 수 있음) |
 | `events.kinds[]` | 사건: `name`, `emoji`, `weight`(고르는 비중), `duration`(이어지는 일수 구간), `prices`(`{item, mul}` 또는 `{category, mul}` — 그 기간 시세 배율, 겹치면 곱), `news`(일어났을 때 문구), `rumor`(소문 문구) |
 | `rumors.leadDays` | 진짜 소문이 사건보다 며칠 먼저 도는지 구간 |
@@ -447,7 +449,7 @@
 | `rumors.falseChance` | 날마다 헛소문이 생길 확률 |
 | `rumors.sources[]` | 출처: `name`, `trueWeight`(진짜 소문이 이 출처로 도는 비중), `falseWeight`(헛소문 비중). 화면의 '맞을 확률'은 이 값들로 계산한다 |
 
-날씨 효과에 쓰는 능력치: `fishing.extraCasts`(낚시 미끼 추가), `carry.payMul`(짐 품삯 배율), `carry.stability`, `haggle.customers`(음수면 손님이 줄되 최소 1명).
+날씨 효과에 쓰는 능력치: `fishing.extraCasts`(낚시 미끼 추가), `carry.payMul`(짐 품삯 배율), `carry.stability`, `haggle.customers`(음수면 손님이 줄되 최소 1명), `fishing.shadows`(흐림: 큰 그림자), `fishing.haze`·`luck.epicMul`(안개), `fishing.sway`(바람: 멀리 던질수록 밀림), `workshop.dryMul`(바람·땡볕: 건조대 묶음), `farmcare.extraDry`(땡볕).
 
 ### `happenings.json` — 오늘의 일 (M8-01, PLAN §4.12)
 - `fromDay`: 첫 일이 생기는 날. `noRepeat`: 같은 일이 되풀이되지 않는 날 수.

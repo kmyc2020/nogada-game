@@ -22,8 +22,11 @@ export function facilityBatch(state: GameState, data: GameData, slotId: string):
   const facility = data.jobs.workshop.facilities.find((f) => f.slot === slotId);
   if (!facility) return 0;
   const own = Math.max(0, Math.floor(statValue(state, data, facility.batchStat)));
+  const pace = facility.mulStat ? statValue(state, data, facility.mulStat) : 1;
   // 큰 손(M8-07b): 설비가 있을 때만
-  return own > 0 ? own + Math.floor(statValue(state, data, STAT.workshopExtraBatch)) : 0;
+  return own > 0
+    ? Math.floor(own * pace) + Math.floor(statValue(state, data, STAT.workshopExtraBatch))
+    : 0;
 }
 
 /** 재료로 쓸 수 있는 묶음(상하지 않은 것) */

@@ -181,7 +181,23 @@ export const villageText = {
     ],
   },
   bag: { title: '가방', tools: '쓰는 도구' },
-  book: { title: '장부', day: '오늘', tabs: { money: '장부', items: '도감' } },
+  book: { title: '장부', day: '오늘', tabs: { money: '장부', calendar: '달력', items: '도감' } },
+  calendar: {
+    moon: { full: '보름', new: '그믐' },
+    moonNight: { full: '보름날입니다. 밤이 환합니다.', new: '그믐날입니다. 밤이 아주 어둡습니다.' },
+    ripe: (n: number) => `거둘 작물 ${n}칸`,
+    due: (n: number) => `의뢰 마감 ${n}건`,
+    guess: (name: string) => `${name} 예보`,
+    nothing: '아직 적힌 것이 없어요.',
+    cards: (season: string) => `이번 ${season}에 남은 날씨`,
+    cardsHelp:
+      '철마다 날씨 카드 스무 장을 섞어 하루에 한 장씩 씁니다. 남은 것은 이번 철에 꼭 옵니다.',
+    noCards: '오늘이 이번 철의 마지막 날입니다.',
+    sky: '하늘의 날',
+    inDays: (left: number, day: number) => `${left}일 뒤 (${day}일차)`,
+    hidden: (n: number) =>
+      `아직 모르는 하늘의 날이 ${n}가지 있어요. 닷새 전부터 이웃들이 이야기하고, 한 번 겪으면 여기 적힙니다.`,
+  },
   menu: { title: '설정' },
   comfort: {
     title: '보기·조작',

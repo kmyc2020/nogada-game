@@ -1,6 +1,6 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
 import { gradeColor, rarityOf } from '../core/rarity';
-import { isMarketDay, seasonOf } from '../core/calendar';
+import { comingSkies, isMarketDay, moonOn, seasonOf, skyOn } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
@@ -26,7 +26,7 @@ import { hoursLeftOf } from '../core/time';
 import { firstRoundRate } from '../core/variety';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
-import type { Condition, GameData, Look, NeighborDef, Place } from '../data';
+import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { HAPPENING_GOAL, type HappeningView } from './happening';
@@ -47,6 +47,9 @@ export interface WorldView {
   hour: number;
   seasonId: string;
   weatherId: string;
+  /** 보름·그믐과 오늘 온 하늘의 날(M8-07c) */
+  moon: 'full' | 'new' | null;
+  skies: SkyDef['look'][];
   marketDay: boolean;
   /** 처음 며칠 동안 다음에 갈 곳(길잡이 화살표) */
   guide: string | null;
@@ -246,6 +249,14 @@ function isTodaysPlace(state: GameState, data: GameData, place: Place): boolean 
   return site ? twistZones(def.play).includes(site) : job === `job.${type}`;
 }
 
+/** 하늘의 날 이야기: 오늘이면 오늘 이야기, 며칠 안이면 다가온다는 이야기 */
+function skyTalk(data: GameData, day: number): string[] {
+  return [
+    ...skyOn(data, day).flatMap((s) => s.today),
+    ...comingSkies(data, day).flatMap((c) => c.sky.hint),
+  ];
+}
+
 function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
   const { id, name, look, path } = def;
   const favor = currentFavor(state, def);
@@ -262,7 +273,8 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
         : favorBlock(state, data, favor) === null
           ? '❗'
           : null,
-    lines: favor ? null : lines,
+    // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
+    lines: favor ? null : [...skyTalk(data, state.clock.day).slice(0, 1), ...lines],
   };
 }
 
@@ -338,6 +350,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     hour: state.clock.hour,
     seasonId: seasonOf(data, day).id,
     weatherId: weather.id,
+    moon: moonOn(data, day),
+    skies: skyOn(data, day).map((s) => s.look),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
     places,
@@ -384,6 +398,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     happening: happeningView(state, data),
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
     gossip: [
+      ...skyTalk(data, day),
       ...(today && !isHappeningDone(state, data) ? [today.news] : []),
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),
       ...eventsOn(data, seed, day).map((e) => e.def.news),

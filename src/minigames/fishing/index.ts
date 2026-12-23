@@ -10,6 +10,7 @@ import {
   biteWaitSec,
   biteFor,
   EMPTY_FISHING_RESULT,
+  landAt,
   shadowsOf,
   type FishingCatchOption,
   type FishingPlan,
@@ -111,7 +112,7 @@ export function createFishingScene(
     if (baitLeft() <= 0) return;
     castIndex += 1;
     result.casts += 1;
-    distance = gauge;
+    distance = landAt(plan.casts[castIndex]!, gauge);
     phase = { kind: 'flying', start: at };
   };
 
@@ -263,6 +264,7 @@ export function createFishingScene(
       tension: phase.kind === 'reeling' ? phase.tension : null,
       progress: phase.kind === 'reeling' ? phase.progress : null,
       rush: rushState(),
+      gust: windNow(),
       glow: shadowsNow().find((s) => s.itemId === plan.find?.itemId)?.distance ?? null,
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
@@ -290,17 +292,74 @@ export function createFishingScene(
     return c ? shadowsOf(plan, c, taken()) : [];
   }
 
+  /** 지금 던질 찌가 바람에 밀리는 정도(+ 멀리, - 가까이). 바람이 없으면 0 */
+  function windNow(): number {
+    const before = phase.kind === 'ready' || phase.kind === 'charging';
+    return plan.casts[before ? castIndex + 1 : castIndex]?.gust ?? 0;
+  }
+
+  /** 바람결과 깃발: 깃발이 날리는 쪽으로, 길게 날릴수록 많이 밀린다 */
+  function drawWind(g: CanvasRenderingContext2D, view: StageView) {
+    const gust = windNow();
+    if (gust === 0) return;
+    const dir = Math.sign(gust);
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 2;
+    for (let i = 0; i < 7; i++) {
+      const len = 40 + Math.abs(gust) * 260;
+      const run = ((now / 5 + i * 137) % (view.width + len * 2)) - len;
+      const x = dir > 0 ? run : view.width - run;
+      const y = SEA_TOP + 30 + ((i * 53) % (SHORE_Y - SEA_TOP - 60));
+      g.beginPath();
+      g.moveTo(x, y);
+      g.quadraticCurveTo(x + (dir * len) / 2, y - 8, x + dir * len, y - 2);
+      g.stroke();
+    }
+    const px = view.width - 78;
+    const py = SHORE_Y + 6;
+    g.strokeStyle = '#5b4028';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(px, py - 84);
+    g.stroke();
+    const reach = 18 + Math.abs(gust) * 230;
+    const wave = Math.sin(now / 130) * 4;
+    g.fillStyle = '#e0563a';
+    g.beginPath();
+    g.moveTo(px, py - 84);
+    g.quadraticCurveTo(px + (dir * reach) / 2, py - 92 + wave, px + dir * reach, py - 74 - wave);
+    g.lineTo(px, py - 60);
+    g.fill();
+  }
+
+  /** 안개 띠 */
+  function drawFog(g: CanvasRenderingContext2D, view: StageView) {
+    if (!plan.haze) return;
+    for (let i = 0; i < 4; i++) {
+      const y = SEA_TOP + 20 + i * 74;
+      const x = view.width / 2 + Math.sin(now / 2600 + i * 1.9) * 70;
+      const fog = g.createRadialGradient(x, y, 10, x, y, 190);
+      fog.addColorStop(0, 'rgba(236,240,244,0.42)');
+      fog.addColorStop(1, 'rgba(236,240,244,0)');
+      g.fillStyle = fog;
+      g.fillRect(0, y - 190, view.width, 380);
+    }
+  }
+
   function drawSchool(g: CanvasRenderingContext2D) {
     for (const [i, s] of shadowsNow().entries()) {
       const { x, y } = bobberPos(s.distance);
       const glow = s.itemId === plan.find?.itemId;
-      const size = glow ? 22 : 13 + i * 9;
+      const power = plan.catches.find((o) => o.itemId === s.itemId)?.power ?? 1;
+      const size = glow ? 22 : 10 + power * 5;
       const sway = Math.sin(now / 420 + i * 2) * 6;
       if (glow) drawGlow(g, x + sway, y, 26, plan.find!.color, now);
       g.save();
       g.translate(x + sway, y);
       g.rotate(-0.2 + Math.sin(now / 600 + i) * 0.12);
-      g.fillStyle = 'rgba(14,44,62,0.55)';
+      // 안개 낀 날에는 그림자가 흐릿하다
+      g.fillStyle = `rgba(14,44,62,${plan.haze ? 0.2 + 0.1 * Math.sin(now / 900 + i) : 0.55})`;
       g.beginPath();
       g.ellipse(0, 0, size, size * 0.42, 0, 0, Math.PI * 2);
       g.moveTo(-size * 0.8, 0);
@@ -348,6 +407,8 @@ export function createFishingScene(
     g.stroke();
 
     drawSchool(g);
+    drawFog(g, view);
+    drawWind(g, view);
     const k = phase.kind;
     if (k === 'ready' || k === 'charging') return;
     // 줄과 찌
@@ -508,7 +569,8 @@ export function createFishingScene(
     switch (phase.kind) {
       case 'ready':
         if (shadowsNow().some((s) => s.itemId === plan.find?.itemId)) return label('glow');
-        return label(shadowsNow().length > 0 ? 'school' : 'ready');
+        if (shadowsNow().length > 0) return label('school');
+        return label(windNow() === 0 ? 'ready' : 'wind');
       case 'charging':
         return label('charging');
       case 'flying':

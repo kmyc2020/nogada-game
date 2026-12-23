@@ -20,6 +20,7 @@
     {
       "slot": "slot.rack",
       "batchStat": "workshop.rackBatch",
+      "mulStat": "workshop.dryMul",
       "gauge": "마름",
       "drift": [-6, 6],
       "bands": [35, 45, 55, 65, 72, 80],

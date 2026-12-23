@@ -1,5 +1,5 @@
 /** 달력: 계절·해·장날 (PLAN §4.2). 상태 없이 날짜와 데이터만으로 계산한다 */
-import type { GameData } from '../data';
+import type { GameData, SkyDef } from '../data';
 
 /** 0부터 시작하는 계절 순번(해가 바뀌면 다시 0) */
 export function seasonIndex(data: GameData, day: number): number {
@@ -56,4 +56,34 @@ export function seasonCatchMultiplier(data: GameData, day: number, itemId: strin
 /** 다음 계절이 시작될 때까지 남은 일수(1 = 내일부터 다음 계절) */
 export function daysUntilNextSeason(data: GameData, day: number): number {
   return data.game.calendar.seasonLength - dayInSeason(data, day) + 1;
+}
+
+/** 달(M8-07c): 보름이면 'full', 그믐이면 'new' */
+export function moonOn(data: GameData, day: number): 'full' | 'new' | null {
+  const { period, full, new: dark } = data.world.moon;
+  const age = ((day - 1) % period) + 1;
+  return age === full ? 'full' : age === dark ? 'new' : null;
+}
+
+/** 그날 오는 하늘의 날들(보통 하나나 없음) */
+export function skyOn(data: GameData, day: number): SkyDef[] {
+  return data.world.sky.kinds.filter((k) => day >= k.first && (day - k.first) % k.every === 0);
+}
+
+/** today 뒤에 처음 오는 날 */
+export function nextSkyDay(sky: SkyDef, today: number): number {
+  if (today < sky.first) return sky.first;
+  return today + sky.every - ((today - sky.first) % sky.every);
+}
+
+/** 달력에 적히는지: 한 번 겪었거나, 이웃들이 이야기할 만큼 가까운 하늘의 날 */
+export const isSkyKnown = (data: GameData, sky: SkyDef, today: number): boolean =>
+  today >= sky.first || nextSkyDay(sky, today) - today <= data.world.sky.hintDays;
+
+/** 이웃들이 이야기하는 다가오는 하늘의 날(가까운 것부터) */
+export function comingSkies(data: GameData, today: number): { sky: SkyDef; day: number }[] {
+  return data.world.sky.kinds
+    .map((sky) => ({ sky, day: nextSkyDay(sky, today) }))
+    .filter((c) => c.day - today <= data.world.sky.hintDays)
+    .sort((a, b) => a.day - b.day);
 }

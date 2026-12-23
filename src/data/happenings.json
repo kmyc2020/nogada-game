@@ -9,7 +9,7 @@
       "emoji": "🐟",
       "news": "물속에 큰 그림자가 떼 지어 다녀요. 나루터로 가 봐요!",
       "weight": 3,
-      "not": ["weather.storm"],
+      "not": ["weather.storm", "weather.blizzard"],
       "event": "event.good_catch",
       "spots": {
         "region.mulbitnaru": {
@@ -110,7 +110,7 @@
       "news": "비가 갠 산길 어귀에 버섯이 돋았어요.",
       "weight": 9,
       "after": ["weather.rain", "weather.storm"],
-      "not": ["weather.rain", "weather.storm"],
+      "not": ["weather.rain", "weather.storm", "weather.blizzard"],
       "spots": {
         "region.mulbitnaru": {
           "at": [725, 206]
