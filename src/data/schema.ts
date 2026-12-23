@@ -1,7 +1,7 @@
 /**
  * 콘텐츠 데이터(JSON)의 zod 스키마.
  * 형식 검사만 한다. ID 참조·중복·순환 같은 파일 사이의 검사는 `validate.ts`가 한다.
- * 필드 설명은 `docs/DATA.md`.
+ * 필드 설명의 원본은 이 파일의 주석이다(다른 문서에 또 적지 않는다).
  */
 import { z } from 'zod';
 
@@ -83,9 +83,12 @@ export type Effect = z.infer<typeof effectSchema>;
 // ── game.json ──────────────────────────────────────────────
 export const gameSchema = z.strictObject({
   calendar: z.strictObject({
+    /** calendar.dayStartHour·dayEndHour: 하루 활동 시간(08~20 → 12시간) */
     dayStartHour: z.number().int().min(0).max(23),
     dayEndHour: z.number().int().min(1).max(24),
+    /** 계절 하나의 일수 */
     seasonLength: z.number().int().positive(),
+    /** `{ id, name, emoji, desc, prices[], catches[] }` 순서대로 돈다(M3-01). `desc`는 플레이어에게 보이는 계절 설명(필수). `prices[]`는 계절 시세 배율 `{ category, mul }`·`{ item, mul }`(겹치면 곱함, 시세 공식의 S). `catches[]`는 제철 어종 `{ item, mul }` — 그 계절에 시작한 낚시 판의 어종 가중치에 곱한다 */
     seasons: z
       .array(
         z.strictObject({
@@ -114,8 +117,11 @@ export const gameSchema = z.strictObject({
   }),
   start: z.strictObject({
     money,
+    /** 시작 등급(첫 등급이어야 함) */
     gradeId: contentId,
+    /** 시작 지역 */
     regionId: contentId,
+    /** 처음 가진(장착한) 도구. 슬롯마다 하나 */
     tools: z.array(contentId),
   }),
   /** 순자산 계산 계수 (PLAN §4.6) */
@@ -134,9 +140,11 @@ const gradeKind = z.enum(['rare', 'epic', 'legend', 'mythic']);
 export type Rarity = z.infer<typeof gradeKind>;
 
 export const itemSchema = z.strictObject({
+  /** id·name·emoji: ID, 표시 이름, 그림 */
   id: contentId,
   name,
   emoji,
+  /** (선택) `#rrggbb`. 같은 그림을 쓰는 물건을 구분할 때 */
   color: z
     .string()
     .regex(/^#[0-9a-f]{6}$/i)
@@ -149,6 +157,7 @@ export const itemSchema = z.strictObject({
   perish: key.optional(),
   /** 창고에서 차지하는 부피 */
   volume: z.number().int().positive(),
+  /** 분류 보조(의뢰·사건 조건용) */
   tags: z.array(key),
   /** 특산물 분류라도 장터에서 팔지 않는다(직접 찾아야 한다) */
   wild: z.boolean().optional(),
@@ -156,6 +165,7 @@ export const itemSchema = z.strictObject({
   keep: z.boolean().optional(),
   /** 등급(rarity.json grades). 없으면 일반 */
   rarity: gradeKind.optional(),
+  /** (선택) 더 쓰지 않음 */
   deprecated: z.boolean().optional(),
   note,
 });
@@ -168,11 +178,13 @@ export const regionSchema = z.strictObject({
   name,
   emoji,
   description: z.string(),
+  /** 해금 조건 */
   unlock: conditionSchema,
   /** 이 지역에서 할 수 있는 노가다 */
   jobs: z.array(contentId),
   /** 시장 분류별 지역 시세 배율(없으면 1) */
   priceMultipliers: z.record(key, positive),
+  /** `{ to, hours, fare, farePerVolume }` 다른 지역으로 이동하는 데 드는 시간·기본 운임·실은 부피 1마다 더 내는 운임. 돌아오는 길이 반드시 있어야 한다. 시간·운임·적재량은 능력치 `travel.hoursCut`·`travel.fareMul`·`cargo.capacity`가 바꾼다 */
   travel: z.array(
     z.strictObject({
       to: contentId,
@@ -207,6 +219,11 @@ export const gradeSchema = z.strictObject({
   effects: z.array(effectSchema),
   note,
 });
+/*
+ * grades.json 메모
+ * - 승급 안내('오르면 열리는 것')는 데이터에서 자동으로 계산한다: 지역·노가다·자리·도구, 능력치 변화, 기능(은행 `bank.deposit.unlock`·정기예금·대출·의뢰 게시판·밭 `farm.json unlock`·가게 `shop.json unlock`·일꾼 `workers.json unlock`).
+ * - 지금 G3(가게 주인) 조건: 순자산 4만 냥 **그리고** 완료한 의뢰 8건.
+ */
 export const gradesSchema = z.array(gradeSchema).min(1);
 export type GradeDef = z.infer<typeof gradeSchema>;
 
@@ -215,6 +232,7 @@ export const toolSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** 장착 슬롯 */
   slot: contentId,
   /** 같은 슬롯 안에서의 단계(1부터) */
   tier: z.number().int().positive(),
@@ -229,7 +247,9 @@ export const toolSchema = z.strictObject({
     .optional(),
   /** 플레이어에게 보이는 설명: 이 도구가 무엇을 얼마나 좋게 하는지(M2-16) */
   desc: z.string().min(1).max(200),
+  /** 가격(냥). 시작 지급 도구는 0 */
   price: money,
+  /** 구매 가능 조건 */
   unlock: conditionSchema,
   /** 장착했을 때의 효과 */
   effects: z.array(effectSchema),
@@ -274,6 +294,7 @@ export const toolsFileSchema = z.strictObject({
     )
     .min(1),
   tools: z.array(toolSchema).min(1),
+  /** 마을에서 파는 소모품 `{ item, price, job, desc, unlock }`(M2-03). `desc`(필수)는 소모품 가게에 보이는 설명(어떻게 쓰고 무엇이 좋은지). 산 것은 재고에 들어가고 노가다에서 쓰면 줄어든다. `price`는 물건의 `basePrice`(되파는 기준가)보다 비싸야 하고, 물건은 상하지 않아야 한다 */
   supplies: z.array(supplySchema).default([]),
 });
 export type SupplyDef = z.infer<typeof supplySchema>;
@@ -288,10 +309,20 @@ export const statSchema = z.strictObject({
   unit: z.string().optional(),
   note,
 });
+/*
+ * stats.json 메모
+ * `{ id, name, default, unit?, note? }`. `src/core/statIds.ts`의 `STAT`에 있는 ID는 반드시 있어야 한다.
+ * `storage.capacity`(M2-06)는 창고 칸 수다. 쓰는 칸 = 가진 물건의 `volume` × 수량의 합. 칸이 다 차면 장터 사들이기·소모품 사기·물건이 나오는 노가다(낚시·광맥)를 시작할 수 없다(이미 가진 물건을 버리지는 않는다).
+ */
 export const statsSchema = z.array(statSchema).min(1);
 export type StatDef = z.infer<typeof statSchema>;
 
 // ── market.json ────────────────────────────────────────────
+/*
+ * market.json 메모
+ * `categories.<분류>`: `name`, 변동성 `volatility`(σ), 평균 회귀 속도 `meanReversion`(θ)
+ * `freshness.<유형>`: `multipliers[]`는 경과 일수별 가격 배율(커질 수 없음). 배열 길이를 넘기면 상한다
+ */
 export const marketSchema = z.strictObject({
   /** 판매 수수료(장세) 비율 */
   fee: ratio,
@@ -303,6 +334,7 @@ export const marketSchema = z.strictObject({
   historyDays: z.number().int().positive(),
   /** 무작위 변동 배율 exp(X)의 [최소, 최대] */
   priceFactorRange: range(positive),
+  /** 장날: `interval`일마다, `firstDay`부터. 시세 배율 `priceMultiplier`, 깊이 배율 `depthMultiplier` */
   marketDay: z.strictObject({
     interval: z.number().int().positive(),
     firstDay: z.number().int().positive(),
@@ -350,8 +382,15 @@ export const marketSchema = z.strictObject({
 export type MarketConfig = z.infer<typeof marketSchema>;
 
 // ── bank.json ──────────────────────────────────────────────
+/*
+ * bank.json 메모
+ * 예금 한도는 능력치 `bank.depositCap`(등급 효과로 늘어남)이 정한다. 자유예금과 정기예금 원금의 합이 이 한도를 넘을 수 없다.
+ * 대출 한도 = 순자산(대출을 뺀 값) × 능력치 `bank.loanRatio`(등급 효과, G3 0.5) × 신용 `capMul` — 갚을 돈(원금 + 쌓인 이자)의 상한. 밤마다 `floor(원금 × (dailyRate + rateAdd))`가 이자로 쌓이고(정산 리포트에 비용으로 셈), 갚을 때는 이자부터 깎는다. 기한 밤까지 다 갚지 않으면 신용 한 단계 내림·기한을 `termDays` 미룸(압류·게임 오버 없음). 하룻밤 이상 빌린 대출을 연체 없이 다 갚으면 신용 한 단계 오름.
+ * 정기예금 이자는 단리로 만기에 한 번: `floor(원금 × 하루 이율 × 기간)`. 가입한 날을 1일째로 세어 `기간`일째 밤 정산에서 원금과 이자를 현금으로 받는다. 이율·기간은 가입할 때 계좌에 적어 두므로(저장 v2의 `bank.terms[]`) 나중에 데이터를 바꿔도 이미 든 계좌는 그대로다. 중도 해지는 원금만 돌려준다. 저장 파일이 참조하는 상품 ID는 지우지 않는다.
+ */
 export const bankSchema = z.strictObject({
   deposit: z.strictObject({
+    /** 자유예금 해금 조건 */
     unlock: conditionSchema,
     /** 잔액 구간별 일 이율. upTo가 null인 마지막 구간은 위로 끝이 없다 */
     tiers: z
@@ -365,6 +404,7 @@ export const bankSchema = z.strictObject({
     minAmount: money,
     /** 동시에 가질 수 있는 계좌 수 */
     maxAccounts: z.number().int().positive(),
+    /** `{ id, name, days, dailyRate }`. ID 접두어 `term.`. 기간이 짧은 순서로, 길수록 이율이 같거나 높아야 하고, 모든 이율이 자유예금의 가장 높은 이율보다 높아야 한다(검증) */
     products: z
       .array(
         z.strictObject({
@@ -389,6 +429,7 @@ export const bankSchema = z.strictObject({
     interestCap: z.number().min(0).max(5),
     /** 한 번에 빌리는 최소 금액 */
     minAmount: money,
+    /** `start`(처음 신용 단계 번호), `tiers[]`(낮은 단계부터 `{ id, name, rateAdd, capMul, note }` — 이율 가산·한도 배율). 모든 단계의 이율(dailyRate + rateAdd)이 예금·정기예금의 가장 높은 이율보다 높아야 한다(검증 — 빌려서 맡기기만 해도 돈이 붙지 않게) */
     credit: z.strictObject({
       /** 처음 신용 단계(tiers 번호) */
       start: z.number().int().min(0),
@@ -414,7 +455,21 @@ export type CreditTier = BankConfig['loan']['credit']['tiers'][number];
 export type TermProduct = BankConfig['term']['products'][number];
 
 // ── quests.json: 의뢰 게시판 (M2-08) ──────────────────────
+/*
+ * quests.json 메모
+ * 게시판은 저장 시드와 날짜로 정해지고 저장하지 않는다. 맡은 의뢰만 내용(수량·보수·기한)을 저장에 적어 둔다(저장 v3 `quests.active[]`) — 데이터를 바꿔도 이미 맡은 의뢰는 그대로다.
+ * - `region`: 게시판이 있는 지역. 여기서만 맡고 납품하고, 보수도 이 지역 기준가로 정한다(M4-01). 밭도 `farm.json region`에서만 심고 거둔다.
+ * - 보수 = 수량 × 지역 기준가(시세 변동·사건과 무관) × 배율(구간에서 시드로) × 능력치 `quests.rewardMul`(평판 단계, M2-09), `rewardRound` 단위 반올림.
+ * - `gift`(선택, M5-07): 납품하면 덤으로 받는 물건과 수. 맡은 의뢰에 적어 두지 않고 틀에서 읽는다.
+ * - 이름 보고 온 의뢰(M8-07d): 이름난 분야마다 그날 게시판에 없는 그 분야 틀 하나가 더 붙는다. `named: true`인 틀은 여느 날 게시판에는 나오지 않고 이때만 나온다(음식). `tier`는 받아 주는 음식의 가장 낮은 등급이고, 보수도 그 등급의 재료 값으로 정한다. 맡으면 저장의 `minTier`에 적는다(0 = 아무거나).
+ * - G3 틀(마른 고등어·마른 망둑어·오이지·김치·무·감자)은 공방·밭에서 나는 물건을 찾는다(보수 배율 1.35~1.7).
+ * - 같은 틀의 의뢰 내용은 그날 등급과 상관없이 같다(틀마다 따로 난수를 뽑는다). 등급이 오르면 새 틀이 게시판에 섞인다.
+ * - 납품은 상하지 않은 재고에서 오래된 것부터 꺼낸다. 맡기·납품·포기에는 시간이 들지 않는다.
+ * - 기한 = 맡은 날 + `days` − 1일. 그날 밤 정산(9단계 '의뢰')까지 납품하지 않으면 실패로 평판이 `fail`만큼 바뀐다(벌금 없음). 평판이 주는 효과는 `reputation.json`.
+ * - 의뢰 틀을 더 쓰지 않으려면 지우지 말고 `weight`를 아주 작게 하거나 `unlock`을 닫는다(저장의 맡은 의뢰가 틀 ID를 참조).
+ */
 export const questsSchema = z.strictObject({
+  /** 게시판 해금 조건 */
   unlock: conditionSchema,
   /** 게시판이 있는 지역. 여기서만 맡고 납품한다. 보수는 이 지역 기준가로 정한다 */
   region: contentId,
@@ -429,6 +484,7 @@ export const questsSchema = z.strictObject({
     complete: z.number().int().nonnegative(),
     fail: z.number().int().nonpositive(),
   }),
+  /** 의뢰인: `id`(`client.` 접두어), `name`, `emoji` */
   clients: z.array(z.strictObject({ id: contentId, name, emoji, note })).min(1),
   /** 의뢰 틀. 하루 게시판은 해금된 틀에서 가중치로 겹치지 않게 뽑는다 */
   templates: z
@@ -460,7 +516,12 @@ export type QuestTemplate = QuestsConfig['templates'][number];
 export type QuestClient = QuestsConfig['clients'][number];
 
 // ── reputation.json: 평판 범위와 단계 (M2-09) ─────────────
+/*
+ * reputation.json 메모
+ * 평판이 오르는 길: 의뢰 납품. 내리는 길: 의뢰 실패·포기, 좌판 바가지(`jobs/haggle.json` `params.gouge`). 단계 효과에 쓰는 능력치: `haggle.customers`, `haggle.priceMul`(손님 지불 의사 배율), `quests.rewardMul`(새로 붙는 의뢰 보수 배율 — 이미 맡은 의뢰는 그대로).
+ */
 export const reputationSchema = z.strictObject({
+  /** min·max: 평판 범위(0을 포함). 저장의 `player.reputation`은 이 안으로 잘린다 */
   min: z.number().int(),
   max: z.number().int(),
   /** min 오름차순. 첫 단계의 min은 범위의 min과 같아야 한다. 단계 효과는 그 단계에 있을 때만 적용 */
@@ -480,7 +541,12 @@ export type ReputationConfig = z.infer<typeof reputationSchema>;
 export type ReputationTier = ReputationConfig['tiers'][number];
 
 // ── farm.json: 밭과 작물 (M3-02) ───────────────────────────
+/*
+ * farm.json 메모
+ * 밭 칸 수는 능력치 `farm.plots`(기본 0, 등급·도구 효과로 늘림).
+ */
 export const farmSchema = z.strictObject({
+  /** 농사를 열 조건(지금 G3) */
   unlock: conditionSchema,
   /** 밭이 있는 지역. 여기서만 심고 거둔다 */
   region: contentId,
@@ -502,6 +568,7 @@ export const farmSchema = z.strictObject({
   /** 섞어 심기(M8-07f): 짝마다 서로 돕는 것. 수확량, 돌봄 평균, 귀한 싹 확률, 빨라지는 날 */
   pairs: z.array(
     z.strictObject({
+      /** `{ id, item, name, seasons[], growthDays, seedPrice, yield:[최소,최대] }` — `item`은 `crop` 분류 물건, `seasons`는 파종할 수 있는 계절 ID */
       crops: z.tuple([contentId, contentId]),
       yield: positive.optional(),
       care: share.optional(),
@@ -537,7 +604,14 @@ export type FarmConfig = z.infer<typeof farmSchema>;
 export type CropDef = FarmConfig['crops'][number];
 
 // ── shop.json: 가게 (M3-06) ────────────────────────────────
+/*
+ * shop.json 메모
+ * `clerk.wage`: 점원 일당(냥). 점원이 있어야 밤 정산 때 판다
+ * `tending.extraCustomers`: 가게 보기에서 좌판보다 더 오는 손님 = 이 값 × 자리 유동 인구(반올림)
+ * 손님은 진열 칸 하나를 고르고(빈 칸이면 그냥 간다), 판 만큼 장터 판매 압력이 오른다. 임대료·일당은 현금 → 예금 순으로 내고, 둘 다 모자라면 가게를 비운다(빚을 만들지 않음).
+ */
 export const shopSchema = z.strictObject({
+  /** 가게를 열 조건(지금 G3) */
   unlock: conditionSchema,
   /** 빌릴 수 있는 가게 자리 */
   spots: z
@@ -608,7 +682,12 @@ const workSiteBase = {
   deprecated: z.boolean().optional(),
   note,
 };
+/*
+ * workers.json 메모
+ * 직접 하는 노가다는 자원량과 상관없다. 일당은 현금 → 예금 순으로 내고, 모자라면 늦게 온 일꾼부터 그만둔다.
+ */
 export const workersSchema = z.strictObject({
+  /** 일꾼을 고용할 수 있는 조건(지금 G4). 모두 합친 인원 한도는 능력치 `workers.max`(등급 효과) */
   unlock: conditionSchema,
   /** 자원량이 줄 때 1인 생산이 떨어지는 세기 α: 생산 ∝ (R/K)^α */
   yieldPower: z.number().positive().max(3),
@@ -623,6 +702,7 @@ export const workersSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** `{ id(worksite.*), kind, name, worker, emoji, region, unlock?, hireFee, wage, output, desc }` — `region`에 가야 고용하고, 만든 것은 그 지역 창고에 쌓인다(차면 멈춤). `output`은 새내기 한 명의 하루 생산 */
   sites: z
     .array(
       z.discriminatedUnion('kind', [
@@ -649,9 +729,18 @@ export type WorkersConfig = z.infer<typeof workersSchema>;
 export type WorkSite = WorkersConfig['sites'][number];
 
 // ── mastery.json: 숙련도와 빠른 작업 (M2-09) ──────────────
+/*
+ * mastery.json 메모
+ * - 경험치 = 직접 끝낸 판 수(`jobs.mastery[노가다 ID]`). 빠른 작업은 경험치를 주지 않는다.
+ * - `firstRound`(M8-02a): 하루 첫 판 덤. `rate` = 노가다 ID → 그날 처음 직접 한 판에서 더 얻는 비율(없으면 덤 없음), `excludeTags` = 늘지 않는 물건의 꼬리표. 오늘 직접 한 판 수는 저장의 `today.jobs`.
+ * - 최근 판 기록(저장 v4 `jobs.recent["노가다/자리"]`)은 **소모품을 쓰지 않고 팔지도 않은** 직접 한 판만 남긴다(미끼·화약으로 불린 판이 빠른 작업 기준이 되지 않게).
+ * - 빠른 작업 보상: 물건마다 평균 × `ratio`의 정수 부분 + 소수 부분은 (시드·날짜·시각·자리) 난수로 올림, 품삯은 내림. 판과 같은 게임 시간이 들고, 시작 조건(시간·창고·날씨·도구)은 판과 같다.
+ * `items.json`의 `rare` 태그: 참돔·감성돔·자수정 원석·옥 원석(빠른 작업에서 빠짐).
+ */
 export const masterySchema = z.strictObject({
   /** 빠른 작업: 최근 직접 한 판(소모품을 쓰지 않은 판) 평균의 ratio배를 바로 받는다 */
   quick: z.strictObject({
+    /** 빠른 작업이 주는 몫: 최근 판 평균 × 이 배율 */
     ratio: z.number().positive().max(1),
     /** 기억하는 최근 판 수(자리마다) */
     recentRounds: z.number().int().positive(),
@@ -665,6 +754,7 @@ export const masterySchema = z.strictObject({
     rate: z.record(contentId, z.number().positive().max(1)),
     excludeTags: z.array(key),
   }),
+  /** 노가다마다 `job`(노가다 ID, 겹치지 않음), `levels[]` */
   jobs: z
     .array(
       z.strictObject({
@@ -689,17 +779,26 @@ export type MasteryConfig = z.infer<typeof masterySchema>;
 export type MasteryLevel = MasteryConfig['jobs'][number]['levels'][number];
 
 // ── jobs/fishing.json ──────────────────────────────────────
+/*
+ * jobs/fishing.json 메모
+ * #### 미끼 `baits[]` (M2-06)
+ * `{ item, catches[] }`. `item`은 `tools.json supplies`의 낚시(`job.fishing`) 소모품이어야 하고, 낚시 소모품은 모두 미끼 정의가 있어야 한다. `catches[]`는 `{ item, mul }`·`{ category, mul }`·`{ minPower, mul }`(고기 힘이 이 이상) 중 하나로 고른 어종의 가중치 배율이며 겹치면 곱한다. 한 판에 미끼 한 통을 쓰고, 미끼는 판 성과(`bait`)로 돌려주면 코어가 그 미끼의 계획으로 검증한다.
+ */
 export const fishingSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** 노가다 해금 조건 */
   unlock: conditionSchema,
+  /** 이 노가다가 쓰는 도구 슬롯(슬롯의 `job`과 서로 맞아야 함) */
   toolSlot: contentId,
+  /** `casts` 한 판에 던질 수 있는 횟수(미끼 수, 실시간 제한 없음), `hours` 소모하는 게임 시간 */
   round: z.strictObject({
     /** 한 판에 던질 수 있는 횟수(미끼 수). 실시간 제한은 없다 */
     casts: z.number().int().positive(),
     hours: z.number().int().positive(),
   }),
+  /** 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 이른 챔질 때 입질이 늦어지는 시간(`earlyPressDelaySec`), 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` */
   params: z.strictObject({
     /** 던지기 힘 게이지가 한 번 오르내리는 시간(초) */
     castCycleSec: positive,
@@ -740,6 +839,7 @@ export const fishingSchema = z.strictObject({
     /** 고기 힘이 1 늘 때마다 진행 속도가 느려지는 정도(진행 속도 ÷ (1 + 값 × (힘 − 1))) */
     progressSlowPerPower: z.number().nonnegative(),
   }),
+  /** 낚시 구역: `region`, `unlock`, `catches[]` */
   zones: z
     .array(
       z.strictObject({
@@ -795,14 +895,21 @@ export type FishingBait = FishingConfig['baits'][number];
 export type FishingZone = FishingConfig['zones'][number];
 
 // ── jobs/mining.json ───────────────────────────────────────
+/*
+ * jobs/mining.json 메모
+ * 도구 능력치(M2-03): `mining.extraStrokes`(곡괭이 힘에 더함), `mining.hardHitsCut`(단단한 돌을 덜 침, 최소 1번), `mining.lantern`(미리 판 칸), `mining.helmets`(한 판에 낙석을 막는 횟수 — 막은 금 간 돌은 무너진 빈 칸이 된다). 화약은 범위 안의 금 간 돌이 아닌 칸을 모두 깨고(단단한 돌 포함, 곡괭이질 없음) 그다음 범위 안의 금 간 돌을 건드린다(안전모가 없으면 낙석). 곡괭이 힘을 다 써도 화약이 남으면 판이 이어진다.
+ * 판의 숫자 단서 = 이웃 8칸의 광석 수, 가는 금 무늬 = 그 칸이나 이웃 8칸에 금 간 칸(무늬 없는 칸은 안전). `oreCount`·`crackCount`의 최댓값과 `startRevealed`의 합은 판 칸 수를 넘을 수 없다.
+ */
 export const miningSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** 노가다 해금 조건 */
   unlock: conditionSchema,
   /** 도구 슬롯(곡괭이 등은 M2). 없으면 도구 없이 한다 */
   toolSlot: contentId.optional(),
   round: z.strictObject({
+    /** 한 판에 소모하는 게임 시간(실시간 제한 없음) */
     hours: z.number().int().positive(),
   }),
   params: z.strictObject({
@@ -825,6 +932,7 @@ export const miningSchema = z.strictObject({
     /** 한 판에 쓸 수 있는 화약 수 */
     maxBlasts: z.number().int().nonnegative(),
   }),
+  /** 광맥 층: `region`(지역의 `jobs`에 `job.mining`이 있어야 함), `unlock`, `size`·`strokes`(선택, 없으면 `params` 값), `oreCount`·`crackCount`(구간 `[최소, 최대]`), `hardRatio`(금 가지 않은 칸이 단단할 확률), `ores[]` */
   layers: z
     .array(
       z.strictObject({
@@ -854,6 +962,10 @@ export type MiningLayer = MiningConfig['layers'][number];
 
 // ── jobs/dive.json: 섬 물질(M6-04) ─────────────────────────
 const diveTable = z.array(z.strictObject({ item: contentId, weight: positive })).min(1);
+/*
+ * jobs/dive.json 메모
+ * 규칙은 `core/jobs/dive.ts`, 장면은 `minigames/dive`, 봇은 `sim/diveBot.ts`. 물질 도구(`slot.dive`)는 없어도 할 수 있다.
+ */
 export const diveSchema = z.strictObject({
   id: contentId,
   name,
@@ -862,6 +974,7 @@ export const diveSchema = z.strictObject({
   toolSlot: contentId,
   round: z.strictObject({ hours: z.number().int().positive() }),
   params: z.strictObject({
+    /** params.cols·rows: 바다의 칸 수. 0번 줄은 물 위 */
     cols: z.number().int().min(5).max(9),
     /** 물 위 줄(0)까지 센 줄 수 */
     rows: z.number().int().min(5).max(20),
@@ -878,6 +991,7 @@ export const diveSchema = z.strictObject({
     /** 망사리에 이만큼 담으면 올라갈 때 숨이 한 칸에 1씩 더 든다 */
     heavyFrom: z.number().int().positive(),
   }),
+  /** 자리: `id`(`reef.` 접두어), `region`, `unlock`, `bands[]` — 깊이 구간 `depth`(모든 줄이 정확히 한 구간에 들어야 함), 보이는 것 `items`, 돌무더기 `piles`, 칸 종류의 확률 `chance`(합 1 이하, 나머지는 빈 물) */
   sites: z
     .array(
       z.strictObject({
@@ -911,14 +1025,20 @@ export type DiveConfig = z.infer<typeof diveSchema>;
 export type DiveSite = DiveConfig['sites'][number];
 
 // ── jobs/carry.json ────────────────────────────────────────
+/*
+ * jobs/carry.json 메모
+ * 능력치 `carry.stability`는 기우는 세기·흔들림·비탈을, `carry.grip`은 턱 충격을 나눈다. `carry.capacity`는 일감 해금에만 쓴다. 품삯은 돈으로 바로 받는다(장터 판매 포화 없음).
+ */
 export const carrySchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** 노가다 해금 조건 */
   unlock: conditionSchema,
   /** 짐 나르기는 도구 없이도 한다(지게·신발은 능력치만 바꾼다) */
   toolSlot: contentId.optional(),
   round: z.strictObject({
+    /** 한 판에 소모하는 게임 시간 */
     hours: z.number().int().positive(),
   }),
   /** 균형 물리(단위: 기울기 rad, 시간 초). 판정 폭은 실기기 확인 뒤 조정한다 */
@@ -952,6 +1072,7 @@ export const carrySchema = z.strictObject({
     /** 보물 짐(M8-07d): 맡을 확률 [평판 0, 평판 최대], 하나도 안 떨어뜨리면 품삯의 몇 배를 더 받는지 */
     treasure: z.strictObject({ chance: range(share), payMul: positive }),
   }),
+  /** 일감: `region`, `emoji`(그림 칸), `unlock`(보통 `carry.capacity` 능력치 조건), `boxes`, `payPerBox`(냥), `wobble`(흔들림 배율), `bumps`·`slopes`(턱·비탈 개수 구간 `[최소, 최대]`) */
   errands: z
     .array(
       z.strictObject({
@@ -1003,14 +1124,20 @@ const customerShape = {
   walkAway: positive,
 };
 
+/*
+ * jobs/haggle.json 메모
+ * 손님의 숨은 지불 의사(개당) = 손님이 왔을 때의 장터 값(오늘 시세 × 신선도 × 판매 포화) × `wtp` 구간에서 뽑은 배율(내림, 최소 1). 판 물건은 장터에 판 것처럼 판매 압력을 더하므로 같은 판의 다음 손님 장터 값도 내려간다. 장터 수수료는 없다. 능력치 `haggle.slots`는 진열 칸 수, `haggle.priceMul`(M2-09, 평판·숙련)은 지불 의사에 곱하는 배율이다.
+ */
 export const haggleSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** 노가다 해금 조건(G2) */
   unlock: conditionSchema,
   /** 흥정은 도구 없이도 한다(진열대는 능력치만 바꾼다) */
   toolSlot: contentId.optional(),
   round: z.strictObject({
+    /** 한 판에 소모하는 게임 시간 */
     hours: z.number().int().positive(),
   }),
   params: z.strictObject({
@@ -1066,6 +1193,7 @@ export const farmcareSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** unlock·round.hours: 열 조건, 한 판에 드는 게임 시간 */
   unlock: conditionSchema,
   toolSlot: contentId.optional(),
   round: z.strictObject({
@@ -1109,10 +1237,16 @@ export const farmcareSchema = z.strictObject({
 export type FarmcareConfig = z.infer<typeof farmcareSchema>;
 
 // ── jobs/workshop.json: 공방 (M3-04) ───────────────────────
+/*
+ * jobs/workshop.json 메모
+ * 레시피는 데이터만 더하면 새 제품을 만들 수 있다(코드 수정 없음 — `core/workshop.test.ts`).
+ * 공방 작업 미니게임(M3-05):
+ */
 export const workshopSchema = z.strictObject({
   id: contentId,
   name,
   emoji,
+  /** unlock·round.hours: 열 조건, 한 판에 드는 게임 시간 */
   unlock: conditionSchema,
   round: z.strictObject({
     hours: z.number().int().positive(),
@@ -1193,12 +1327,19 @@ const priceMulSchema = z.union([
 ]);
 export type PriceMul = z.infer<typeof priceMulSchema>;
 
+/*
+ * world.json 메모
+ * `calm.days`·`calm.weather`: 새 게임 처음 며칠은 이 날씨로 고정하고 사건을 일으키지 않는다
+ * 모두 저장 시드와 날짜만으로 정해지고 저장하지 않는다(같은 저장이면 같은 날 같은 날씨·사건·소문). 플레이어 행동은 영향을 주지 않는다.
+ * 날씨 효과에 쓰는 능력치: `fishing.extraCasts`(낚시 미끼 추가), `carry.payMul`(짐 품삯 배율), `carry.stability`, `haggle.customers`(음수면 손님이 줄되 최소 1명), `fishing.shadows`(흐림: 큰 그림자), `fishing.haze`·`luck.epicMul`(안개), `fishing.sway`(바람: 멀리 던질수록 밀림), `workshop.dryMul`(바람·땡볕: 건조대 묶음), `farmcare.extraDry`(땡볕).
+ */
 export const worldSchema = z.strictObject({
   /** 새 게임 처음 며칠: 정한 날씨로 고정하고 사건을 일으키지 않는다(처음 배우는 동안 흔들리지 않게) */
   calm: z.strictObject({ days: z.number().int().min(0), weather: contentId }),
   weather: z.strictObject({
     /** 내일 예보가 맞을 확률 */
     forecastAccuracy: ratio,
+    /** 날씨: `name`, `emoji`, `effects`(그날 적용되는 능력치 효과 — 효과 DSL), `closes`(그날 할 수 없는 노가다 ID), `prices`(그날만의 시세 배율), `ages`(그날 밤 더 상하는 분류와 더 묵는 날 수), `note`(화면 설명) */
     kinds: z
       .array(
         z.strictObject({
@@ -1256,6 +1397,7 @@ export const worldSchema = z.strictObject({
   events: z.strictObject({
     /** 하루에 사건이 새로 시작될 확률 */
     startChance: ratio,
+    /** 사건: `name`, `emoji`, `weight`(고르는 비중), `duration`(이어지는 일수 구간), `prices`(`{item, mul}` 또는 `{category, mul}` — 그 기간 시세 배율, 겹치면 곱), `news`(일어났을 때 문구), `rumor`(소문 문구) */
     kinds: z
       .array(
         z.strictObject({
@@ -1346,6 +1488,7 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 const strikeSchema = z.strictObject({
@@ -1366,8 +1509,13 @@ const strikeSchema = z.strictObject({
   /** 준비 중인 적을 멈춰 세운다(비틀거리는 시간) */
   interrupt: ms.optional(),
 });
+/*
+ * combat.json 메모
+ * 탐험(`jobs/explore.json`)과 산길 창의 '연습'에서 쓴다. 규칙은 `core/duel.ts`, 장면은 `minigames/duel`, 봇 대결은 `npm run sim:combat`(적·무기·장비 조합별 승률·시간). 길이는 화면 픽셀(360×640 기준), 시간은 ms, 빠르기는 px/초, 각도는 도.
+ */
 export const combatSchema = z.strictObject({
   note,
+  /** 몸 크기 `radius`, 이동 `speed`, 치는 동안 느려지는 배율 `slow`, 모으는 시간 `chargeMs`, 구르기 `dash`(빠르기·시간·안 맞는 시간 `safeMs`·다시 쓸 때까지 `cooldownMs`), 돌 던지기 `throw`(피해·빠르기·다시 쓸 때까지), 맞은 뒤 안 맞는 시간 `safeMs`, 빈틈 배율 `openMul`, 몸을 만 적에게 주는 배율 `guardMul` */
   player: z.strictObject({
     radius: positive,
     speed: positive,
@@ -1399,6 +1547,7 @@ export const combatSchema = z.strictObject({
         name,
         emoji,
         desc: z.string().min(1).max(120),
+        /** weapons[].light·heavy: 치기·모아치기: 피해, 닿는 거리 `reach`, 넓이 `arc`, 맞는 순간 `hitAt`, 전체 시간 `duration`, 밀어내기 `push`, 파고들기 `lunge`, 가시 뚫기 `pierce`, 준비 끊기 `interrupt`(비틀거리는 시간) */
         light: strikeSchema,
         heavy: strikeSchema,
       }),
@@ -1454,6 +1603,11 @@ const upgradeMaterial = z.strictObject({
   item: contentId,
   qty: z.array(z.number().int().nonnegative()).min(1),
 });
+/*
+ * gear.json 메모
+ * `upgrade.materials[칸][단계]`: 드는 재료와 +1~+5별 수량. 강화는 늘 성공한다
+ * 무기·갑옷은 `tools.json`의 도구다(칸에 `gear: true`: `slot.weapon`·`slot.armor`, ID는 `tool.weapon.*`·`tool.armor.*`). 도구점에는 나오지 않고 대장간 창에서 판다. 만드는 재료와 만드는 지역은 도구의 `made`, 무기 버릇은 `style`(`combat.json`의 무기).
+ */
 export const gearSchema = z.strictObject({
   note,
   upgrade: z.strictObject({
@@ -1529,6 +1683,10 @@ const exploreRoomSchema = z.discriminatedUnion('kind', [
   /** 모닥불: 한 번 쉬어 체력을 채운다 */
   z.strictObject({ id: contentId, kind: z.literal('rest') }),
 ]);
+/*
+ * jobs/explore.json 메모
+ * 규칙은 `core/explore.ts`(능력치·강화·잠금)와 `core/jobs/explore.ts`(산길 계획·성과 검증·전리품), 장면은 `minigames/explore`. 승률·시간·전리품 값은 `npm run sim:explore`.
+ */
 export const exploreSchema = z.strictObject({
   id: contentId,
   name,
@@ -1536,6 +1694,7 @@ export const exploreSchema = z.strictObject({
   unlock: conditionSchema,
   toolSlot: contentId,
   round: z.strictObject({ hours: z.number().int().positive() }),
+  /** 가방 음식 칸 `packFood`, 화약 `packBombs`, 모닥불 회복 `restHeal`, 희귀 재료 확률 `rareChance`와 늦어도 나오는 횟수 `rareBy` */
   params: z.strictObject({
     /** 가방에 넣을 수 있는 먹을 것·화약 수 */
     packFood: z.number().int().positive(),
@@ -1558,6 +1717,7 @@ export const exploreSchema = z.strictObject({
   }),
   /** 탐험에서 먹을 수 있는 것과 차는 체력 */
   foods: z.array(z.strictObject({ item: contentId, heal: z.number().int().positive() })).min(1),
+  /** 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`(`wood`·`mist`·`cave`, 색은 `minigames/duel/draw.ts` LAND), 희귀 재료 `rare` */
   sites: z
     .array(
       z.strictObject({
@@ -1570,6 +1730,7 @@ export const exploreSchema = z.strictObject({
         desc: z.string().min(1).max(120),
         /** 희귀 재료 */
         rare: contentId,
+        /** 방: `fight`(적, 체력·피해 배율, 전리품), `gather`(덤불·바위), `rest`(모닥불) */
         rooms: z.array(exploreRoomSchema).min(1),
         /** 갈림길: 길 수, 방 ID → 비중, 늘 있는 방 */
         stages: z
@@ -1642,6 +1803,10 @@ export type PetWay = z.infer<typeof petsSchema>['ways']['kinds'][number];
 export type PetTrickKind = PetDef['trick']['kind'];
 /** 별식 등급 두 단계의 배율 */
 const wayRanks = z.tuple([positive, positive]);
+/*
+ * pets.json 메모
+ * 규칙은 `core/pets.ts`, 싸움 재주는 `core/duel.ts`(stepPet). 재주·도움 배열은 1~5단계 값이다.
+ */
 export const petsSchema = z.strictObject({
   note,
   /** 단계 2부터: 그 단계가 되는 데 먹일 밥값(기준가)의 누적 합 */
@@ -1657,8 +1822,10 @@ export const petsSchema = z.strictObject({
    * power·ms·cooldown은 싸움 재주, help는 마을 도움에 곱하는 값([귀한 음식, 그보다 좋은 음식])
    */
   ways: z.strictObject({
+    /** ways.minTier·minLevel: 별식으로 쳐 주는 음식 등급, 별식을 먹는 동료 단계 (M8-02c, PLAN §4.16) */
     minTier: z.number().int().min(0),
     minLevel: z.number().int().positive(),
+    /** 자라는 방향. `color` 목도리 색, `size` 몸 크기 배율. `power`·`ms`·`cooldown`(싸움 재주)과 `help`(마을 도움)는 [1단, 2단] 배율 */
     kinds: z
       .array(
         z.strictObject({
@@ -1681,11 +1848,16 @@ export const petsSchema = z.strictObject({
 export type PetsConfig = z.infer<typeof petsSchema>;
 
 // ── works.json: 설비와 마을 사업 (M6-01·M6-02, PLAN §4.4) ─────
+/*
+ * works.json 메모
+ * 마을에 보일 자리는 `maps.json` `works[]`(`{ id, kind, x, y, w, h }`)나 `window.site`가 그 사업인 장소에 있어야 한다(없으면 검증 실패). 조건 DSL `{ "project": id }`(완공), 기록 `projects.done`(완공 수).
+ */
 export const worksSchema = z.strictObject({
   note,
   /** 사업소가 있는 지역. 설비를 사고 출자하는 곳 */
   region: contentId,
   unlock: conditionSchema,
+  /** `{ id(asset.*), name, emoji, desc, price, upkeep, unlock, effects[], site?, make?, auto? }` — `site`: 일터 한 사람 생산·자원량 배율, `make`: 밤마다 그 지역 창고로 들여오는 물건(자리가 있는 만큼), `auto`: 앞 레시피부터 밤마다 `batches`묶음까지 저절로 만듦. 넷 중 하나는 있어야 한다 */
   assets: z
     .array(
       z.strictObject({
@@ -1719,6 +1891,7 @@ export const worksSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** `{ id(project.*), name, emoji, desc, result, unlock, money, needs[], days, dividend, effects[], lastDays?, finale? }` — `needs`는 `item` 하나이거나 `category`+`name`+`emoji`(그 분류 아무거나), `quality` 이상. 다 모인 날부터 `days`일 공사, 완공 뒤 밤마다 `dividend`. `lastDays`가 있으면 효과가 그 날수만 이어진다. `finale`은 엔딩을 여는 마지막 사업(하나)이며, 사업소 목록이 아니라 `maps.json`의 자기 장소(`window: { type: 'works', site: <사업 ID> }`, `art.kind: 'lot'`)에서 짓는다 */
   projects: z
     .array(
       z.strictObject({
@@ -1851,6 +2024,13 @@ export const happeningSchema = z.strictObject({
     z.strictObject({ kind: z.literal('crate'), hits: count, gifts }),
   ]),
 });
+/*
+ * happenings.json 메모
+ * - `fromDay`: 첫 일이 생기는 날. `noRepeat`: 같은 일이 되풀이되지 않는 날 수.
+ * - `kinds[]`: `id`(`happening.*`), `news`(아침 소식이자 마을 사람의 말), `weight`, `unlock`, `after`(어제 날씨가 이 가운데 하나), `not`(오늘 날씨가 이러면 없음), `event`(이 사건이 시작하는 날에는 반드시).
+ * - `spots`: 지역 ID → `at`(마을 지도 자리), `places`(까치가 앉는 건물). 적힌 지역에서만 생긴다.
+ * - `play.kind`마다 다르다: `school`(낚시 구역과 그림자 수), `leak`(광맥 층·잠기는 줄 비율·더 묻는 광석), `moving`(일감·남는 짐 수·짐 종류의 무게와 품삯), `mushroom`(물건·마을 포기 수·산길과 갈림길), `barter`(`tiers` 차례로 바꾸는 물건, `gain` 거래마다 늘어나는 값어치, `base` 등급별 첫 값어치, `maxQty` 되도록 넘지 않을 개수), `magpie`(되찾아 주는 동료), `calf`(울타리 자리), `crate`(두드리는 횟수). 선물은 `gifts[]` 가운데 열린 것 하나.
+ */
 export const happeningsSchema = z.strictObject({
   note,
   /** 이날부터 생긴다 */
@@ -1921,6 +2101,17 @@ export const neighborSchema = z.strictObject({
   later: z.array(line).min(1),
   friend: z.array(line).min(1),
 });
+/*
+ * neighbors.json 메모
+ * - `bond`: 한 일마다 오르는 호감 — `favor`(부탁 하나), `quest`(그 이웃네 의뢰 하나), `fame`(분야 명성이 한 단 오름. 넉살은 장사 평판이 처음으로 한 단 오름), `show`(귀한 것을 처음 보여 줌). `hearts`: 하트 다섯이 차는 호감. 내려가는 일은 없다.
+ * - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
+ * - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
+ * - `field`(분야 명성 `fame.*`, 없으면 null = 장사 평판), `loves`(보여 주면 좋아하는 물건 갈래), `clients`(이 이웃네 의뢰인. 모든 의뢰인은 이웃 꼭 하나와 이어져야 한다), `hearts[5]`(하트마다 들려주는 `text`, 셋째에는 `gift` 단골 값).
+ * - `reward`: 마지막 부탁 뒤의 능력. `effects`는 능력치 효과 DSL.
+ * - 능력치: `gear.engrave`(버릇 새기기), `explore.secret`(숨은 자리), `explore.tonic`(쓰러지면 `job.hours`만 잃음), `workshop.kitchenBatch`, `fishing.nightBoat`(해 진 뒤 하루 한 번 0시간 낚시), `haggle.ask`(한 판에 마지막 값을 묻는 횟수), `home.shelf`(전시대 칸), `price.*`(단골 값 배율: 도구·장비·준비물·씨앗·마당·설비·임대료).
+ * - 해금 조건의 기록 이름으로 `rounds.<노가다>`(직접 한 판)와 `favors.<이웃>`(들어준 부탁)을 쓸 수 있다.
+ * - `gear.json engrave`: `slot`(새길 수 있는 자리), `moneyRatio`(무기 값의 비율), `items`(재료), `traits[]`(`charge`·`heavy`·`throw`·`throwCooldown` 배율). `jobs/explore.json params.secret`: `nodes`(궤짝 수), `qtyMul`, `rareChance`.
+ */
 export const neighborsSchema = z.strictObject({
   note,
   /** 호감(M8-07e). 오르기만 한다 */
@@ -1943,6 +2134,16 @@ export type FavorDef = NeighborDef['favors'][number];
 // ── cooking.json: 요리 (M8-02b, PLAN §4.15) ─────────────────
 /** 등급마다의 값 */
 const perTier = z.array(z.number().nonnegative()).min(1);
+/*
+ * cooking.json 메모
+ * - `unlock` 부뚜막이 열리는 조건, `slots` 한 번에 넣는 재료 수.
+ * - `groups`: 재료의 종류. `items`에 적힌 물건이 먼저고, 없으면 `categories`로 정한다. 어디에도 없으면 재료가 아니다. `keep` 물건은 재료가 될 수 없다.
+ * - `tiers`: 등급 이름과 재료 값 기준(`min`, 냥). 0부터 커지는 차례.
+ * - `dishes`: 위에서부터 `needs`(종류 → 적어도 몇 개)가 모두 맞는 첫 음식이 나온다. 좁은 조건을 위에 두고, 맨 마지막에만 `needs`가 빈 음식을 둔다. `item`은 `keep: true`인 `meal.*` 물건.
+ * - `dishes[].way`: 동료에게 별식으로 줄 때의 방향(`pets.json ways.kinds`의 id).
+ * - `effects`: 능력치마다 `add` 또는 `mul`을 **등급 수만큼** 적는다. 0(더하기)·1(곱하기)은 그 등급에 효과가 없다는 뜻.
+ * - `fire`: 불 보기의 물리와 점수(한 틱 = 1/60초). `need` = 만점에 필요한 시간 비율, `bonus` = 만점일 때 더 쳐 주는 재료 값, `auto` = 알아서 끓일 때의 점수.
+ */
 export const cookingSchema = z.strictObject({
   note,
   unlock: conditionSchema,
@@ -2007,6 +2208,17 @@ export type DishDef = CookingConfig['dishes'][number];
 export type GroupDef = CookingConfig['groups'][number];
 
 // ── rarity.json: 등급과 귀한 것 (M8-07a, LOOP §1) ──────────
+/*
+ * rarity.json 메모
+ * - `grades`: 다섯 등급의 `id`·이름·색. 물건의 등급은 `items.json`의 `rarity`(`rare`·`epic`…), 없으면 일반.
+ * - `rare`: `base`(운 0일 때 확률)·`perLuck`(운 1마다)·`max`·`firstBy`(처음 레어는 늦어도 이 판째). `epic`: 같은 뜻에 `perMiss`(못 만난 판마다 더함)·`unlock`(열리는 조건).
+ * - `luck`: 일 → 운 능력치. `luck.all`은 모든 일에 더해진다. 도구·숙련·음식·이웃·사업·동료의 `effects`에 넣는다. 미끼는 `baits[].luck`.
+ * - `finds[]`: `item`이 `sites`(광맥 층·낚시 자리·작물·탐험지·물질 자리)에서 나온다. 낚시는 `power`(감당할 힘)도 적는다.
+ * - 일마다의 규칙: `farm`(`plotShare` 칸마다 확률의 몫, `minCare` 함께 열리는 돌봄 평균), `workshop`(걸작이 나오는 품질과 그때의 등급), `fishing`(`reach` 닿는 거리, `rush` 에픽 고비), `mining.epicCells`, `dive.minRow`(등급별 가장 얕은 줄).
+ * - `shelf`: 집 전시대에 올려 둔 물건의 등급마다 그 분야 일의 운에 더하는 값(M8-07e).
+ * - `quickShare`: 빠른 작업의 확률 몫. `collector`: 모으는 이의 의뢰(`chance` 하루에 붙을 확률, `rewardMul` 기준가 배율).
+ * - `links`: 이어짐 검사 기준. `itemUses` 귀한 것마다 팔기 말고 쓸 곳, `luckSources` 일마다 운을 올리는 길. 새 귀한 것을 넣으면 공방·장비·음식 재료·동료 먹이·부탁·사업 가운데 쓸 곳을 함께 넣어야 `validate:data`가 통과한다.
+ */
 export const raritySchema = z.strictObject({
   note,
   /** 낮은 등급부터. 테두리 점 수 = 순서 */
@@ -2078,6 +2290,13 @@ export type RarityConfig = z.infer<typeof raritySchema>;
 export type FindDef = RarityConfig['finds'][number];
 
 // ── level.json: 내 레벨과 스탯 (M8-07b, LOOP §4.1) ──────────
+/*
+ * level.json 메모
+ * - `next`: 다음 레벨까지 = `base + perLevel × 지금 레벨`. 레벨은 저장하지 않고 경험치에서 센다(식을 바꾸면 옛 저장의 레벨도 따라 바뀐다).
+ * - `xp`: 한 일마다 얻는 경험치. `round`는 [못한 판, 잘한 판], `quest`는 등급 순서마다 `perGrade`씩 올라 `max`까지, `first`는 제 손으로 처음 얻은 물건·처음 만든 음식·새 동료(산 물건은 치지 않는다).
+ * - `stats[]`: `id`(`might`·`body`·`nimble`·`craft`·`eye`, 저장에 남으므로 바꾸지 않는다), `lines`(화면 문구 — 수치를 바꾸면 함께 고친다), `per`(한 점마다: `mul`은 배율에, `add`는 값에 더하고 `cap`에서 멈춘다), `talents`(`at` 점수에 닿으면 켜지는 `effects`).
+ * - 재주는 모두 능력치다(`combat.stoneDelay`·`combat.heavyStop`·`combat.heavyEcho`·`combat.steady`·`combat.endure`·`combat.dashes`·`combat.counter`·`combat.dashCut`·`supply.save`·`workshop.extraBatch`·`workshop.firstUp`·`luck.firstMul`·`haggle.insight`…). 장비·펫·음식에 같은 능력치를 붙이면 같은 재주가 생긴다.
+ */
 export const levelSchema = z.strictObject({
   note,
   /** 다음 레벨까지 = base + perLevel × 지금 레벨 */
@@ -2131,6 +2350,13 @@ export type TalentDef = SelfStatDef['talents'][number];
 
 // ── fame.json: 분야 명성과 비법 행위 (M8-07d, LOOP §4) ──────
 const fameByGrade = z.strictObject({ rare: count, epic: count, legend: count, mythic: count });
+/*
+ * fame.json 메모
+ * - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `boss`는 우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
+ * - `tiers[]`: 낮은 단부터. `title`의 `{0}`은 분야 이름, `min`은 필요한 명성, `offer`는 이름 보고 온 의뢰가 하루에 붙을 확률과 보수 배율.
+ * - `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `tricks[]`(1단부터 차례로 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
+ * - 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
+ */
 export const fameSchema = z.strictObject({
   note,
   points: z.strictObject({
@@ -2181,6 +2407,14 @@ export type FameField = FameConfig['fields'][number];
 
 // ── legends.json: 전설 찾기 (M8-07f, LOOP §2) ───────────────
 const sentence = z.string().min(1);
+/*
+ * legends.json 메모
+ * - `chance`: 세 조건이 맞은 판에서 만날 확률 `base`와 못 만날 때마다 더하는 `perMiss`. `book`: 도감에 적히는 수첩 이름.
+ * - `fame[]`: 그 분야가 이 단에 오를 때마다 실마리 하나. `fameAll`: 이 단에 오르면 남은 실마리 모두.
+ * - `legends[]`: `id`(`legend.*`, 저장에 남으므로 바꾸지 않는다), `item`(전설 등급 물건), `job`, `site`(자리. 밭은 `plots` 칸 수), `power`(낚시: 낚싯대가 버텨야 하는 힘), `when`(`moon`·`weather`·`rainbow`·`fromHour` 가운데 하나 이상), `how`(`bait` 미끼 / `trick` 배워야 하는 단 / `moss`+`care` 거름과 돌봄 / `breath`+`row` 남길 숨과 문의 깊이).
+ * - 글: `clues[4]`(소문·자리·때·방법 실마리), `exact[3]`(다 모으면 적히는 자리·때·방법), `omen`(징조), `miss[3]`(그 조건만 어긋났을 때).
+ * - `farm.json`의 `moss`(거름 물건, `yield` 수확량, `luckMul` 귀한 싹), `pairs[]`(섞어 심기 짝. `yield`·`care`·`luckMul`·`days` 가운데 돕는 것 하나), `graft`(접붙이기 확률 `base`와 못 될 때마다 `perMiss`).
+ */
 export const legendsSchema = z.strictObject({
   note,
   /** 도감에서 전설을 얻는 곳으로 적히는 이름 */
@@ -2313,8 +2547,14 @@ export const placeSchema = z.strictObject({
 });
 export type Place = z.infer<typeof placeSchema>;
 
+/*
+ * maps.json 메모
+ * 게임 규칙과 무관한 그림·자리 데이터다. 좌표 단위는 px(주인공 키 약 40).
+ * 검증: 자리·지역·일터 ID가 있는지, 모든 노가다·가게 자리가 지도에 있는지. 모든 문 앞까지 걸어갈 수 있는지는 `src/world/walk.test.ts`가 본다. 사람 생김새(`look`)는 옷 색 `shirt`, 모자 `hat`(`none`·`straw`·`gat`·`scarf`·`helmet`), 수염 `beard`.
+ */
 export const mapsSchema = z.strictObject({
   note,
+  /** 걷는 `speed`(px/초)와 몸 `radius`, 스틱을 끝까지 밀 때 `pushMul`·먼 곳을 눌러 갈 때 `runMul` 배율, 구르기 `roll` */
   walk: z.strictObject({
     speed: positive,
     radius: positive,
@@ -2323,6 +2563,7 @@ export const mapsSchema = z.strictObject({
     runMul: positive,
     roll: z.strictObject({ speed: positive, ms, cooldownMs: ms }),
   }),
+  /** 지역마다 한 장: `region`, `width`·`height`, `spawn`(처음 서는 자리) */
   maps: z
     .array(
       z.strictObject({
@@ -2337,6 +2578,7 @@ export const mapsSchema = z.strictObject({
             ...rect,
           }),
         ),
+        /** 나무·바위 같은 꾸밈 */
         props: z.array(
           z.strictObject({
             kind: z.enum(['tree', 'pine', 'bush', 'flower', 'rock', 'boat', 'well', 'lamp']),
@@ -2344,6 +2586,7 @@ export const mapsSchema = z.strictObject({
             y: z.number(),
           }),
         ),
+        /** 들어가는 곳: `window`(여는 창 종류와 노가다·가게 자리 `site`), `at`(문 앞), `art`(건물 그림과 네모 = 벽), `scene`(창 위쪽 그림), `keeper`(주인 생김새·대사·서 있는 자리) */
         places: z.array(placeSchema).min(1),
         /** 산 설비와 마을 사업이 보이는 자리(그림만, 막지 않는다) */
         works: z

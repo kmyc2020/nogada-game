@@ -18,6 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "tsx scripts/check.ts",
+    "retro": "node scripts/retro.mjs",
+    "check:docs": "tsx scripts/check-docs.ts",
     "check:fast": "tsx scripts/check.ts --fast",
     "check:bundle": "tsx scripts/check-bundle.ts",
     "validate:data": "tsx scripts/validate-data.ts",

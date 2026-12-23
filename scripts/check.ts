@@ -1,6 +1,6 @@
 /**
  * `npm run check` — main에 올리기 전에 꼭 통과해야 하는 검사(MT-01).
- *   빠른 것(타입·포맷·데이터·빌드)을 한꺼번에 돌려 틀리면 바로 멈추고, 이어서 단위 테스트와 빠른 시뮬을 차례로 돌린다
+ *   빠른 것(타입·포맷·데이터·문서·빌드)을 한꺼번에 돌려 틀리면 바로 멈추고, 이어서 단위 테스트와 빠른 시뮬을 차례로 돌린다
  *   (둘 다 코어를 다 쓰므로 겹치면 오히려 늦고 시간 제한에 걸린다).
  *   단위 테스트와 시뮬은 입력(코드·데이터)이 같으면 결과도 늘 같다. 똑같은 입력으로 이미 통과했으면 다시 돌리지 않는다.
  *   `--fast`  고치는 동안: 빠른 것 + main과 달라진 코드에 걸린 단위 테스트만(시뮬을 돌려 보는 느린 테스트는 빼고)
@@ -48,6 +48,7 @@ const quickSteps: Step[] = [
     run: 'prettier --check . --log-level warn --cache --cache-location node_modules/.cache/check/prettier.json',
   },
   { name: '데이터', run: 'npm run -s validate:data' },
+  { name: '문서', run: 'npm run -s check:docs' },
   ...(fast ? [] : [{ name: '빌드', run: 'npm run -s build && npm run -s check:bundle' }]),
 ];
 const slowSteps: Step[] = fast

@@ -1,5 +1,5 @@
 {
-  "note": "전투 규칙과 시험장 구성(PLAN §4.9, M5-01). 필드 설명은 docs/DATA.md",
+  "note": "전투 규칙과 시험장 구성(PLAN §4.9, M5-01). 필드 설명은 src/data/schema.ts",
   "player": {
     "radius": 13,
     "speed": 140,
