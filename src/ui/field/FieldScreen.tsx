@@ -14,7 +14,8 @@ import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
 import type { ReportReply } from '../../minigames/engine/types';
-import type { FieldPlan } from '../../minigames/field';
+import type { FieldPlan, RoadReply } from '../../minigames/field';
+import { crossMinOf, roadBlocks, roadFoe, roadNow } from '../../core/road';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
@@ -23,6 +24,7 @@ import { lotGrade } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
 import { FieldMapDialog } from './FieldMap';
+import { RoadDialog, roadToast } from './RoadDialog';
 
 const t = text.field;
 const TOAST_MS = 3200;
@@ -38,6 +40,12 @@ function startAt(field: FieldDef, from: string | null): [number, number] {
   if (!exit) return [...field.spawn];
   const inside = (v: number, max: number) => Math.max(62, Math.min(max - 62, v));
   return [inside(exit.at[0], field.width), inside(exit.at[1], field.height)];
+}
+
+function roadPlan(state: GameState, data: GameData, field: FieldDef): FieldPlan['road'] {
+  const id = roadNow(state, data);
+  if (!id || !field.road) return null;
+  return { id, at: field.road.at, must: roadBlocks(id), foe: roadFoe(state, data) };
 }
 
 function makePlan(state: GameState, data: GameData, from: string | null): FieldPlan | null {
@@ -81,6 +89,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       out.fights === 0 &&
       Object.keys(out.bag).length === 0,
     fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
+    road: roadPlan(state, data, field),
   };
 }
 
@@ -100,18 +109,30 @@ export function FieldScreen(props: {
       hour: s.clock.hour,
       minute: s.clock.minute,
       left: minutesLeftOf(s, d),
+      cross: s.fields.out ? crossMinOf(s, d, null) : 0,
     }),
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
-  const late = v.left < data.fields.params.crossMin;
-  const [open, setOpen] = useState<'map' | 'dusk' | { peek: string } | null>(late ? 'dusk' : null);
+  const late = v.left < v.cross;
+  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | { peek: string } | null>(
+    late ? 'dusk' : null,
+  );
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(null);
   const since = useRef(performance.now());
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
+  const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
   const answer = useRef<((go: boolean) => void) | null>(null);
   const plan = useMemo(() => {
-    const made = makePlan(game.getState(), data, from.current);
+    const base = makePlan(game.getState(), data, from.current);
+    const made = base && {
+      ...base,
+      meetRoad: () =>
+        new Promise<RoadReply>((resolve) => {
+          roadAnswer.current = resolve;
+          setOpen('road');
+        }),
+    };
     // 아직 못 이긴 우두머리는 문틈으로 버릇부터 엿본다
     return made && trailRecord(game.getState(), made.trip.field.site).wins === 0
       ? {
@@ -134,7 +155,7 @@ export function FieldScreen(props: {
   function act(action: Action): ReportReply {
     const before = game.getState();
     const wasIn = before.fields.out?.at ?? null;
-    const soon = minutesLeftOf(before, data) < data.fields.params.crossMin;
+    const soon = minutesLeftOf(before, data) < crossMinOf(before, data, null);
     // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
     from.current = wasIn;
     const events = game.dispatch(action);
@@ -153,7 +174,11 @@ export function FieldScreen(props: {
     if (settled?.type === 'day/settled') props.onReport(settled.report);
     if (!after.fields.out)
       props.onHome(events, before, Math.round(performance.now() - since.current));
-    else if (!soon && minutesLeft < data.fields.params.crossMin) setOpen('dusk');
+    else {
+      if (!soon && minutesLeft < crossMinOf(after, data, null)) setOpen('dusk');
+      const met = events.find((e) => e.type === 'field/road-met');
+      if (met?.type === 'field/road-met') setToast(roadToast(met.event, met.choice));
+    }
     return { ok: true, minutesLeft };
   }
 
@@ -208,6 +233,27 @@ export function FieldScreen(props: {
           onAnswer={(go) => {
             setOpen(null);
             answer.current?.(go);
+          }}
+        />
+      )}
+      {open === 'road' && (
+        <RoadDialog
+          onPick={(choice, spent) => {
+            setOpen(null);
+            const answerRoad = roadAnswer.current;
+            const minutesLeft = minutesLeftOf(game.getState(), data);
+            const none = { fed: 0, blown: 0, got: [] };
+            // 날이 저물어 아무것도 고를 수 없으면 쉴 곳부터 정한다
+            if (!choice && v.left < v.cross) setOpen('dusk');
+            if (!choice || choice === 'fight')
+              return answerRoad?.({ ...none, kind: choice ? 'fight' : 'later', minutesLeft });
+            const reply = act({ type: 'field/road', choice });
+            answerRoad?.({
+              ...none,
+              ...(reply.ok && spent),
+              kind: reply.ok ? 'done' : 'later',
+              minutesLeft: reply.minutesLeft ?? minutesLeft,
+            });
           }}
         />
       )}

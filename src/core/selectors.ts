@@ -9,6 +9,8 @@ export function inventoryValue(state: GameState, data: GameData): number {
   let total = stockValue(state, data, state.player.regionId, state.inventory);
   for (const [regionId, lots] of Object.entries(state.depots))
     total += stockValue(state, data, regionId, lots);
+  const { out } = state.fields;
+  if (out) total += stockValue(state, data, state.player.regionId, out.load);
   return total;
 }
 

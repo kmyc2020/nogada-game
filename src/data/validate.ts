@@ -914,6 +914,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   // fields: 산길의 방·동료 갈림길, 이어진 곳이 서로를 가리키는지
   const fieldById = indexById(fields.fields, FILE_NAMES.fields, (i) => `fields[${i}].id`, issues);
   checkItemRef(fields.params.scroll, FILE_NAMES.fields, 'params.scroll');
+  const { raccoons, child, trader } = fields.road;
+  for (const l of [...raccoons.loot, ...child.gifts])
+    checkItemRef(l.item, FILE_NAMES.fields, 'road');
+  if (!combat.enemies.some((e) => e.id === raccoons.foe))
+    push(FILE_NAMES.fields, 'road.raccoons.foe', `없는 적입니다: ${raccoons.foe}`);
+  for (const c of trader.categories)
+    if (!items.some((i) => i.category === c))
+      push(FILE_NAMES.fields, 'road.trader.categories', `물건이 없는 분류입니다: ${c}`);
   fields.fields.forEach((f, i) => {
     const file = FILE_NAMES.fields;
     const at = `fields[${i}]`;

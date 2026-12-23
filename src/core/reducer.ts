@@ -8,7 +8,7 @@ import { current, produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type FoundItem, type GameEvent, type RejectReason } from './events';
-import { LOG_LIMIT, type ActiveJob, type GameState } from './state';
+import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
@@ -31,7 +31,7 @@ import {
   quoteBuy,
   quoteSale,
 } from './market';
-import { canStore, storageFree } from './storage';
+import { canStore, canStoreVolume, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import {
   canSpendHours,
@@ -71,7 +71,17 @@ import {
 } from './farm';
 import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
-import { arriveAt, planTrip, travel, tripBlock } from './region';
+import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
+import {
+  crossMinOf,
+  loadBlock,
+  openRoad,
+  roadBlocks,
+  roadChoices,
+  roadFoe,
+  roadNow,
+  takeRoad,
+} from './road';
 import {
   engraveBlock,
   engraveCost,
@@ -476,10 +486,11 @@ function passMinutes(draft: GameState, data: GameData, minutes: number): void {
 /** 이웃한 필드로 건너간다 */
 function crossTo(draft: GameState, ctx: HandlerContext, to: string): void {
   const { data, before } = ctx;
-  passMinutes(draft, data, data.fields.params.crossMin);
+  passMinutes(draft, data, crossMinOf(draft, data, to));
   draft.fields.out!.at = to;
   const first = !draft.fields.days[to];
   openField(draft, before, data, data.fieldById[to]!);
+  openRoad(draft, data);
   ctx.emit({ type: 'field/entered', fieldId: to, from: whereAt(before), first });
 }
 
@@ -497,8 +508,9 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { data } = ctx;
   const list = (r: Record<string, number>) =>
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
-  const { bag, used, met, fights, minutes, won, rare } = current(out);
+  const { bag, used, met, fights, minutes, won, rare, load } = current(out);
   draft.fields.out = null;
+  for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
   // 산길을 이어 걸었으면 우두머리를 이긴 산길, 아니면 마지막에 걸은 산길의 판이다
@@ -724,7 +736,7 @@ const handlers: HandlerTable = {
       units,
     });
   },
-  'field/enter': (draft, { to, foods, bombs }, ctx) => {
+  'field/enter': (draft, { to, foods, bombs, cargo = [] }, ctx) => {
     const { data, before } = ctx;
     const field = data.fieldById[to];
     const job = data.jobs.explore;
@@ -734,12 +746,23 @@ const handlers: HandlerTable = {
     if (!isUnlocked(before, data, job.unlock) || !isUnlocked(before, data, field.unlock))
       return ctx.reject('locked');
     if (!before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-    if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
+    const wrong = loadBlock(before, data, cargo);
+    if (wrong) return ctx.reject(wrong);
+    if (storageFree(before, data) + cargoVolume(data, cargo) <= 0)
+      return ctx.reject('storage-full');
     if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
       return ctx.reject('weather-closed');
-    if (minutesLeftOf(before, data) < data.fields.params.crossMin)
+    if (minutesLeftOf(before, data) < crossMinOf(before, data, to, cargo.length > 0))
       return ctx.reject('not-enough-time');
-    const pack = packable(before, data, { foods, bombs });
+    const load: Lot[] = [];
+    for (const { itemId, age, quality, qty } of cargo) {
+      const same = (l: Lot) => l.age === age && l.quality === quality;
+      if (!removeFromInventory(draft.inventory, itemId, qty, same))
+        return ctx.reject('not-enough-items');
+      addToInventory(load, itemId, qty, age, quality);
+    }
+    // 짐으로 실은 것은 허리춤에 차지 못한다
+    const pack = packable(draft, data, { foods, bombs });
     draft.fields.out = {
       at: to,
       hp: maxHpOf(before, data),
@@ -753,6 +776,7 @@ const handlers: HandlerTable = {
       minutes: 0,
       won: null,
       rare: false,
+      load,
     };
     crossTo(draft, ctx, to);
   },
@@ -760,7 +784,8 @@ const handlers: HandlerTable = {
     const { data } = ctx;
     const { field } = outingOf(draft, ctx);
     if (!field.exits.some((e) => e.to === to)) return ctx.reject('unknown-field');
-    if (minutesLeftOf(draft, data) < data.fields.params.crossMin)
+    if (roadBlocks(roadNow(draft, data))) return ctx.reject('road-blocked');
+    if (minutesLeftOf(draft, data) < crossMinOf(draft, data, to))
       return ctx.reject('not-enough-time');
     if (data.fieldById[to]) {
       if (!isUnlocked(ctx.before, data, data.fieldById[to].unlock)) return ctx.reject('locked');
@@ -770,7 +795,11 @@ const handlers: HandlerTable = {
     const region = data.regionById[to];
     if (!region || region.deprecated || !isUnlocked(draft, data, region.unlock))
       return ctx.reject('locked');
-    passMinutes(draft, data, data.fields.params.crossMin);
+    const { load } = draft.fields.out!;
+    if (to !== from && load.length > 0 && !canStoreVolume(draft, data, cargoVolume(data, load), to))
+      return ctx.reject('depot-full');
+    const units = load.reduce((n, l) => n + l.qty, 0);
+    passMinutes(draft, data, crossMinOf(draft, data, to));
     if (to === from) return comeHome(draft, ctx, false);
     // 옆 마을까지 걸어왔다(M8-08b). 얻은 것은 닿은 마을의 창고에 푼다
     const { minutes } = draft.fields.out!;
@@ -783,7 +812,7 @@ const handlers: HandlerTable = {
       to,
       hours: Math.round((minutes / 60) * 10) / 10,
       fare: 0,
-      units: 0,
+      units,
     });
   },
   'field/fight': (draft, { foe: index, result }, ctx) => {
@@ -878,6 +907,45 @@ const handlers: HandlerTable = {
     out.met.push({ petId: pet.id, friend });
     ctx.emit({ type: 'field/met', petId: pet.id, itemId, friend });
   },
+  'field/road': (draft, { choice, result }, ctx) => {
+    const { data } = ctx;
+    const { out } = outingOf(draft, ctx);
+    const event = roadNow(draft, data);
+    const picked = roadChoices(draft, data).find((c) => c.id === choice);
+    if (!event || !picked) return ctx.reject('nothing-here');
+    // 이미 붙은 싸움은 늦은 시각이라도 셈한다
+    if (picked.block && choice !== 'fight') return ctx.reject(picked.block);
+    const eat = eatFrom(draft, data);
+    let items = picked.gets;
+    if (choice === 'fight') {
+      if (!result) return ctx.reject('invalid-result');
+      const wrong = applyFight(draft, data, result, eat);
+      if (wrong) return ctx.reject(wrong);
+      const won = result.outcome === 'won';
+      const foe = roadFoe(ctx.before, data)!;
+      items = won ? foe.loot : [];
+      passMinutes(draft, data, picked.minutes);
+      ctx.emit({
+        type: 'field/fought',
+        foeId: foe.foeId,
+        outcome: result.outcome,
+        items,
+        scroll: false,
+      });
+      if (!won) return comeHome(draft, ctx, true);
+      out.fights += 1;
+      intoBag(draft, data, items);
+    } else {
+      if (choice === 'feed' && !eat(out.belt.shift()!, 1)) return ctx.reject('not-enough-items');
+      if (choice === 'blast') {
+        if (!eat(data.jobs.explore.params.bombItem, 1)) return ctx.reject('not-enough-items');
+        out.bombs -= 1;
+      }
+      passMinutes(draft, data, picked.minutes);
+    }
+    takeRoad(draft, data, picked);
+    ctx.emit({ type: 'field/road-met', event, choice, items });
+  },
   'field/rest': (draft, _action, ctx) => {
     const { data, before } = ctx;
     const { out, today } = outingOf(draft, ctx);
@@ -924,13 +992,14 @@ const handlers: HandlerTable = {
     out.bombs = pack.bombs;
     out.hp = maxHpOf(draft, data);
     openField(draft, current(draft), data, field);
+    openRoad(draft, data);
     ctx.emit({ type: 'field/camped', fieldId: field.id });
   },
   'field/walk': (draft, _action, ctx) => {
     const { data } = ctx;
     outingOf(draft, ctx);
-    const { crossMin, lateHours } = data.fields.params;
-    if (minutesLeftOf(draft, data) >= crossMin) return ctx.reject('too-early');
+    const { lateHours } = data.fields.params;
+    if (minutesLeftOf(draft, data) >= crossMinOf(draft, data, null)) return ctx.reject('too-early');
     comeHome(draft, ctx, false);
     endDay(draft, ctx);
     spendHours(draft, data, lateHours);

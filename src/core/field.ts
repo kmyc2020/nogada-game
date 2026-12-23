@@ -5,7 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
-import type { FieldDef, GameData } from '../data';
+import type { FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
 import { bossTired, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
@@ -16,7 +16,7 @@ import { rollFind } from './rarity';
 import { deriveRng, type Rng } from './rng';
 import { STAT } from './statIds';
 import { usableLot } from './workshop';
-import type { GameState } from './state';
+import type { GameState, Lot } from './state';
 
 /** 그날 나온 적 하나. at = 어슬렁거리는 자리 번호, room = explore.json의 싸움터 방 */
 export interface FieldFoe {
@@ -48,6 +48,8 @@ export interface FieldDay {
   /** 오늘 모닥불에서 쉬었는지 / 만난 동물에게 먹이를 줬는지 */
   rested: boolean;
   fed: boolean;
+  /** 짐을 지고 지나다 만난 일(core/road) */
+  road?: { id: RoadEventId; done?: true | undefined } | undefined;
 }
 
 /** 나가 있는 동안의 나들이 */
@@ -70,6 +72,8 @@ export interface Outing {
   /** 이긴 우두머리의 산길(first = 처음 이김) */
   won: { site: string; first: boolean } | null;
   rare: boolean;
+  /** 지고 가는 장삿짐(core/road). 닿은 마을의 창고에 푼다 */
+  load: Lot[];
 }
 
 export interface FieldsState {
@@ -78,9 +82,11 @@ export interface FieldsState {
   days: Record<string, FieldDay>;
   /** 불이 켜진(앞까지 가 본) 문 → 마지막으로 이긴 날(0 = 아직) */
   doors: Record<string, number>;
+  /** 다리를 고쳐 둔 필드. 짐을 지고 건너는 시간이 줄어든다 */
+  bridges: string[];
 }
 
-export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {} };
+export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {}, bridges: [] };
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */
 export const gatesOf = (data: GameData, regionId: string): FieldDef[] =>

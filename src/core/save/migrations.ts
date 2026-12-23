@@ -313,6 +313,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v23 → v24: 짐을 지고 걷는 장삿길(M8-08b ②)
+  23: (s) => {
+    const fields = s.fields as { out: object | null };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 24 },
+      fields: { ...fields, out: fields.out && { ...fields.out, load: [] }, bridges: [] },
+    };
+  },
 };
 
 export class MigrationError extends Error {

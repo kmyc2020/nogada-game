@@ -1,11 +1,16 @@
-/** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+/** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
+ * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { gatesOf, roadOf } from '../../core/field';
-import type { FieldDef, GameData } from '../../data';
+import { reduce } from '../../core/reducer';
+import type { CargoLot } from '../../core/region';
+import { roadNow } from '../../core/road';
+import type { FieldDef, GameData, RoadEventId } from '../../data';
+import { ROAD_EVENTS } from '../../data/schema';
 import { createGameStore } from '../../store/gameStore';
 import type { KeyValueStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
@@ -52,13 +57,50 @@ function outForWalk(data: GameData, field: FieldDef): GameState {
   return s;
 }
 
+/** 장삿길 맛보기의 짐: 생선과 다리를 고칠 목재 */
+const CARGO: CargoLot[] = [
+  { itemId: 'fish.mackerel', qty: 12, age: 0, quality: 0 },
+  { itemId: 'wood.pine', qty: 4, age: 0, quality: 0 },
+];
+
+/** 짐을 지고 대숲에 나선 참. 첫 숲에서 그 일을 만나는 날을 고른다(없는 일이면 아무 일이나) */
+function outForTrade(data: GameData, event: string): GameState {
+  const gate = data.fieldById['field.bamboo']!;
+  let s = outForWalk(data, gate);
+  for (let i = 0; i < 200; i++) {
+    s = outForWalk(data, gate);
+    s.player.gradeId = 'grade.g4';
+    for (const c of CARGO) addToInventory(s.inventory, c.itemId, c.qty);
+    addToInventory(s.inventory, data.jobs.explore.params.bombItem, 2);
+    const foods = Array.from({ length: FOODS }, () => OUTFITS[gate.site]!.food);
+    s = reduce(s, { type: 'field/enter', to: gate.id, foods, bombs: 2, cargo: CARGO }, data).state;
+    const met = roadNow(s, data);
+    if (met && (met === event || !gate.road!.events.some((e) => e === event))) break;
+  }
+  // 대숲에 없는 일(끊어진 다리)은 그 자리에 놓아 준다
+  if (ROAD_EVENTS.some((e) => e === event) && roadNow(s, data) !== event) {
+    s = structuredClone(s);
+    s.fields.days[gate.id]!.road = { id: event as RoadEventId };
+  }
+  return s;
+}
+
 export function TryField({ data, fieldId }: { data: GameData; fieldId: string | null }) {
+  const trade = fieldId?.startsWith('road') ? fieldId.slice('road.'.length) : null;
   const field = data.fieldById[fieldId ?? ''] ?? data.fields.fields[0]!;
   const [round, setRound] = useState(0);
   const [done, setDone] = useState<Extract<GameEvent, { type: 'job/completed' }> | null>(null);
   const [ended, setEnded] = useState(false);
   const [fights, setFights] = useState(0);
   const context = useMemo(() => {
+    if (trade !== null)
+      return {
+        game: createGameStore(data, outForTrade(data, trade)),
+        data,
+        store: memoryStore(),
+        storageOk: true,
+        createNewGame: () => outForTrade(data, trade),
+      };
     const game = createGameStore(data, outForWalk(data, field));
     const { player } = game.getState();
     const foods = Array.from({ length: FOODS }, () => OUTFITS[field.site]!.food);

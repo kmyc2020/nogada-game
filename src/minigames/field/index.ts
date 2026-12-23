@@ -22,7 +22,17 @@ import { bar, drawHero, emojiAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { MeetInfo, PackedFood } from '../explore';
-import { drawBamboo, drawDoor, drawFire, drawNode, drawRing, drawSignpost, paintAir } from './draw';
+import type { RoadEventId } from '../../data';
+import {
+  drawBamboo,
+  drawDoor,
+  drawFire,
+  drawNode,
+  drawRing,
+  drawRoad,
+  drawSignpost,
+  paintAir,
+} from './draw';
 import { fieldWalk, placeArena, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
@@ -53,6 +63,27 @@ export interface FieldPlan {
   fade: boolean;
   /** 돌문을 두드렸을 때 먼저 묻는다(처음 보는 우두머리의 버릇). 들어간다고 하면 true. 없으면 바로 싸운다 */
   peek?(door: PlanDoor): Promise<boolean>;
+  /** 짐을 지고 가다 만나는 일(core/road). must = 풀어야 지나간다. foe = 싸우기로 하면 나오는 적 */
+  road: {
+    id: RoadEventId;
+    at: readonly [number, number];
+    must: boolean;
+    foe: RoadFoe | null;
+  } | null;
+  /** 만난 일을 물어본다. 창이 고르는 것까지 맡고, 여기서는 그 결과만 받는다 */
+  meetRoad?(): Promise<RoadReply>;
+}
+
+type RoadFoe = Omit<PlanFoe, 'index' | 'at'>;
+export interface RoadReply {
+  /** 끝났다 / 싸우기로 했다(싸움은 장면이 벌이고 알린다) / 나중에 */
+  kind: 'done' | 'fight' | 'later';
+  /** 내준 먹을 것과 화약 */
+  fed: number;
+  blown: number;
+  minutesLeft: number;
+  /** 배낭에 들어온 것 */
+  got: readonly { itemId: string; qty: number }[];
 }
 
 /** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
@@ -66,6 +97,8 @@ interface Foe extends Point {
   plan: Omit<PlanFoe, 'index'>;
   /** 우두머리면 나온 문 */
   door: PlanDoor | null;
+  /** 길에서 만난 너구리 떼의 두목 */
+  road: boolean;
   mode: FoeMode;
   /** 지금 모습이 끝나는 시각(놀람·쉬기) */
   until: number;
@@ -109,6 +142,8 @@ const FIRST_STUN_MS = 1100;
 /** 싸움이 끝난 뒤 다른 적이 못 알아보는 시간 */
 const CALM_MS = 1600;
 const NEAR = 52;
+/** 길에서 만난 일이 말을 걸어 오는 거리. 길 폭을 덮어 모르고 지나치지 않게 한다 */
+const ROAD_NEAR = 84;
 /** 우두머리가 문에서 이만큼 뛰쳐나온다(싸움터가 뒤의 비탈에 걸리지 않게) */
 const KNOCK_OUT = 56;
 /** 지도 끝에서 이만큼 안이면 나가는 것으로 친다 */
@@ -198,6 +233,7 @@ export function createFieldScene(
     def: enemyOf(of.foeId),
     plan: of,
     door,
+    road: false,
     x: of.at[0],
     y: of.at[1],
     mode: 'roam',
@@ -437,14 +473,17 @@ export function createFieldScene(
     calmUntil = now + CALM_MS;
     left = !won;
     const ok = tell(
-      foe.door
-        ? { type: 'field/door', door: foe.door.id, result }
-        : { type: 'field/fight', foe: foe.key, result },
+      foe.road
+        ? { type: 'field/road', choice: 'fight', result }
+        : foe.door
+          ? { type: 'field/door', door: foe.door.id, result }
+          : { type: 'field/fight', foe: foe.key, result },
     );
     foe.mode = 'gone';
     if (!won || !ok) return;
     beaten += 1;
     if (foe.door) shut.set(foe.door.id, Infinity);
+    if (foe.road && road) road.done = true;
     gainAll(foe.plan.loot, s.foe.x + origin.x, s.foe.y + origin.y);
   }
 
@@ -455,6 +494,46 @@ export function createFieldScene(
     plan.meet && !gave && Math.hypot(me.x - meetX, me.y - meetY) < NEAR + 14 ? plan.meet : null;
   const nearDoor = () =>
     trip.doors.find((d) => Math.hypot(me.x - d.at[0], me.y - d.at[1] - 20) < NEAR + 14) ?? null;
+
+  // ── 길에서 만난 일 ──────────────────────────────────
+
+  const road = plan.road && {
+    ...plan.road,
+    done: false,
+    asked: false,
+    x: plan.road.at[0],
+    y: plan.road.at[1],
+  };
+  let roadFight = false;
+  const nearRoad = () => (road && !road.done && dist(road, me) < ROAD_NEAR ? road : null);
+
+  /** 창을 띄워 묻고 고른 대로 따른다 */
+  function meetRoad() {
+    if (!road || road.done || !plan.meetRoad) return;
+    road.asked = true;
+    path = [];
+    aimAt = null;
+    void plan.meetRoad().then((r) => {
+      minutesLeft = r.minutesLeft;
+      foods = foods.slice(r.fed);
+      bombs -= r.blown;
+      if (r.kind === 'fight') roadFight = true;
+      if (r.kind !== 'done') return;
+      road.done = true;
+      gainAll(r.got, road.x, road.y - 20);
+    });
+  }
+
+  /** 너구리 두목이 떼에서 뛰쳐나온다 */
+  function roadBurst() {
+    const of = road!.foe!;
+    const foe = makeFoe({ ...of, at: [road!.x, road!.y] }, -2);
+    foe.road = true;
+    // 떼 한가운데 서 있었으면 조금 물러서서 맞선다
+    const gap = foe.def.radius + cfg.radius + 24;
+    if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
+    startFight(foe, false);
+  }
 
   /** 엿보고 들어가기로 한 문. 다음 걸음에 싸움이 붙는다 */
   let opened: PlanDoor | null = null;
@@ -507,7 +586,9 @@ export function createFieldScene(
     if (me.x > EDGE && me.x < w - EDGE && me.y > EDGE && me.y < h - EDGE) return;
     const exit = map.exits.find((e) => Math.hypot(e.at[0] - me.x, e.at[1] - me.y) < 90);
     if (!exit) return;
-    left = tell({ type: 'field/go', to: exit.to });
+    const blocked = road?.must && !road.done;
+    if (blocked) meetRoad();
+    left = !blocked && tell({ type: 'field/go', to: exit.to });
     if (left) return;
     // 못 나가면(날이 저묾) 안쪽으로 물러선다
     const [ex, ey] = exit.at;
@@ -591,6 +672,7 @@ export function createFieldScene(
     const byFire = nearFire();
     if (!byFire && m) return give(m);
     if (!byFire && d) return knock(d);
+    if (!byFire && nearRoad()) return meetRoad();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
@@ -665,6 +747,7 @@ export function createFieldScene(
         tell({ type: 'field/light', door: d.id });
       }
     }
+    if (nearRoad() && !road!.asked) meetRoad();
     followMe(dt);
     leave();
   }
@@ -737,6 +820,10 @@ export function createFieldScene(
       const d = opened;
       opened = null;
       return burst(d);
+    }
+    if (roadFight) {
+      roadFight = false;
+      return roadBurst();
     }
     controls.read(input, extras());
     if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });
@@ -932,6 +1019,13 @@ export function createFieldScene(
     const { meet } = plan;
     if (meet && !(gave && pet?.id === meet.duel.id) && seen(meetX, meetY))
       items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
+    if (road && !(road.done && road.id !== 'bridge') && !fight?.foe.road && seen(road.x, road.y))
+      items.push({
+        x: road.x,
+        y: road.id === 'bridge' ? road.y - 40 : road.y + 14,
+        lean: true,
+        draw: () => drawRoad(g, road.id, road.x, road.y, now, road.done),
+      });
     for (const f of foes)
       if (f.mode !== 'gone' && f !== fight?.foe && seen(f.x, f.y))
         items.push({ x: f.x, y: f.y + f.def.radius * 0.8, draw: () => paintFoe(g, f) });
@@ -1059,6 +1153,7 @@ export function createFieldScene(
     if (nearFire()) return { on: hp < maxHp, title: label('rest'), color: '#c0582b' };
     if (m) return { on: !!m.treat, title: label('give'), color: '#c2255c' };
     if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
+    if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }
@@ -1078,6 +1173,7 @@ export function createFieldScene(
       left,
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       pet: pet?.id ?? null,
+      road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,
       cam: { x: cam.x, y: cam.y },

@@ -24,6 +24,9 @@ export function LabPanel() {
         >
           {t.start}
         </button>
+        <a class="button" href="?try=road" data-testid="lab-try-road">
+          🎒 {text.tryField.road}
+        </a>
         <a class="button" href="?try=field" data-testid="lab-try-field">
           🎋 {text.tryField.title}
         </a>

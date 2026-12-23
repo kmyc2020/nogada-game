@@ -4,7 +4,7 @@ import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
 import { disc, emojiAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
-import type { FieldDef } from '../../data';
+import type { FieldDef, RoadEventId } from '../../data';
 
 const STALKS = [
   [-7, 58, '#6f9b45'],
@@ -350,5 +350,90 @@ export function paintAir(
   for (const p of map.props)
     if (p.kind === 'crystal')
       glow(p.x, p.y - 12, 58, '120,190,230', 0.34 + 0.08 * Math.sin(now / 700 + p.x));
+  g.restore();
+}
+
+/** 짐을 지고 가다 만나는 일(core/road)의 모습. 다리는 고친 뒤에도 남는다 */
+export function drawRoad(
+  g: Ctx,
+  id: RoadEventId,
+  x: number,
+  y: number,
+  now: number,
+  done: boolean,
+): void {
+  const bob = Math.sin(now / 260) * 2;
+  const mark = () => {
+    if (!done) textAt(g, id === 'path' ? '?' : '!', x, y - 58 + bob, 26, '#d9480f');
+  };
+  g.save();
+  switch (id) {
+    case 'bridge': {
+      // 마른 도랑과 그 위의 널다리
+      g.fillStyle = '#6d8f9c';
+      g.strokeStyle = '#5a4a35';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(x, y, 88, 24, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      for (let i = -3; i <= 3; i++) {
+        if (!done && Math.abs(i) < 2) continue;
+        g.save();
+        g.translate(x + i * 15, y);
+        g.rotate(done ? 0 : i * 0.09);
+        g.fillStyle = '#b0834f';
+        g.fillRect(-6, -34, 12, 68);
+        g.strokeStyle = '#6b4a2b';
+        g.lineWidth = 2;
+        g.strokeRect(-6, -34, 12, 68);
+        g.restore();
+      }
+      break;
+    }
+    case 'raccoons':
+      for (const [dx, dy, size, at] of [
+        [-30, -4, 28, 0],
+        [30, 0, 28, 2],
+        [0, 8, 36, 4],
+      ] as const) {
+        shadow(g, x + dx, y + dy + size * 0.4, size * 0.4);
+        emojiAt(g, '🦝', x + dx, y + dy + Math.sin(now / 200 + at) * 2, size);
+      }
+      break;
+    case 'trader':
+      shadow(g, x, y + 16, 20);
+      emojiAt(g, '🐂', x + 28, y, 34);
+      emojiAt(g, '🧔', x - 8, y - 4 + bob, 34);
+      emojiAt(g, '🧳', x - 32, y + 8, 22);
+      break;
+    case 'rain':
+      emojiAt(g, '🛖', x, y - 6, 58);
+      g.strokeStyle = 'rgba(70,110,150,0.55)';
+      g.lineWidth = 2;
+      for (let i = 0; i < 26; i++) {
+        const rx = x - 120 + ((i * 53) % 240);
+        const ry = y - 110 + ((i * 37 + now / 3) % 160);
+        g.beginPath();
+        g.moveTo(rx, ry);
+        g.lineTo(rx - 4, ry + 13);
+        g.stroke();
+      }
+      break;
+    case 'child':
+      shadow(g, x, y + 14, 12);
+      emojiAt(g, '🧒', x, y + bob * 0.5, 32);
+      emojiAt(g, '💧', x + 14, y - 8 + ((now / 40) % 16), 11);
+      break;
+    case 'path':
+      emojiAt(g, '🌿', x - 20, y + 2, 32);
+      emojiAt(g, '🌿', x + 20, y + 2, 32);
+      g.fillStyle = 'rgba(60,45,25,0.55)';
+      g.beginPath();
+      g.ellipse(x, y, 12, 20, 0, 0, Math.PI * 2);
+      g.fill();
+      break;
+  }
+  mark();
   g.restore();
 }

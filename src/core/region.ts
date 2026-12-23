@@ -39,6 +39,8 @@ export function allStocks(state: GameState): { regionId: string; lots: readonly 
   return [
     { regionId: state.player.regionId, lots: state.inventory },
     ...Object.entries(state.depots).map(([regionId, lots]) => ({ regionId, lots })),
+    // 지고 가는 장삿짐(core/road)
+    { regionId: state.player.regionId, lots: state.fields.out?.load ?? [] },
   ];
 }
 
@@ -201,9 +203,12 @@ export function estimateSale(
   return { revenue: Math.floor(revenue), unknown };
 }
 
-/** 지금 있는 지역의 오늘 시세를 적어 둔다(떠날 때) */
-function rememberPrices(draft: GameState, data: GameData): void {
-  const regionId = draft.player.regionId;
+/** 그 지역의 오늘 시세를 적어 둔다(떠날 때는 지금 있는 지역, 길에서 소문을 들으면 다른 지역) */
+export function seePrices(
+  draft: GameState,
+  data: GameData,
+  regionId: string = draft.player.regionId,
+): void {
   const prices: Record<string, number> = {};
   for (const item of data.items) {
     if (!item.deprecated && !item.keep)
@@ -214,7 +219,7 @@ function rememberPrices(draft: GameState, data: GameData): void {
 
 /** 다른 마을에 닿는다(초안 상태를 바꾼다): 떠나온 곳의 시세를 적고 창고를 바꿔 쓴다 */
 export function arriveAt(draft: GameState, data: GameData, to: string): void {
-  rememberPrices(draft, data);
+  seePrices(draft, data);
   const arriving = draft.depots[to] ?? [];
   delete draft.depots[to];
   if (draft.inventory.length > 0) draft.depots[draft.player.regionId] = draft.inventory;

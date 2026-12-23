@@ -18,7 +18,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 23;
+export const SAVE_VERSION = 24;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {

@@ -38,12 +38,15 @@ export type Action =
    * eat = 걸으며 먹기, light = 문 앞에 가 보기, scroll = 귀환 주문서, camp = 야영(다음 날 그 자리),
    * walk = 저문 뒤 걸어서 돌아가기(다음 날 늦게 시작)
    */
-  | { type: 'field/enter'; to: string; foods: string[]; bombs: number }
+  /** cargo = 지고 가는 장삿짐(M8-08b ②) */
+  | { type: 'field/enter'; to: string; foods: string[]; bombs: number; cargo?: CargoLot[] }
   | { type: 'field/go'; to: string }
   | { type: 'field/fight'; foe: number; result: FightResult }
   | { type: 'field/door'; door: string; result: FightResult }
   | { type: 'field/pick'; node: number }
   | { type: 'field/meet'; itemId: string }
+  /** 길에서 만난 일에서 하나를 고른다. 너구리와 싸웠으면 그 결과도 */
+  | { type: 'field/road'; choice: string; result?: FightResult }
   | { type: 'field/rest' }
   | { type: 'field/eat' }
   | { type: 'field/light'; door: string }

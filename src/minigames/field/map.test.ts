@@ -19,6 +19,7 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     ...f.nodes.spots.map((s, i) => [`줍는 곳 ${i}`, s] as const),
     ['모닥불', f.fire],
     ['동물', f.meets.at],
+    ...(f.road ? [['길에서 만나는 일', f.road.at] as const] : []),
     ...f.exits.map((e) => [e.to, [inside(e.at[0], f.width), inside(e.at[1], f.height)]] as const),
     ...f.doors.map((d) => [d.id, [d.at[0], d.at[1] + 30]] as const),
   ].map(([name, at]) => [name as string, at as readonly [number, number]]);
@@ -47,6 +48,10 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     f.foes.spots.forEach(([x, y], i) =>
       expect(blocked([x, y], [x, y + 40]), `적 ${i}`).toBeLessThan(0.13),
     );
+    if (f.road) {
+      const [x, y] = f.road.at;
+      expect(blocked([x, y], [x, y + 60]), '너구리 떼').toBeLessThan(0.13);
+    }
     for (const d of f.doors)
       expect(blocked([d.at[0], d.at[1] + 56], [d.at[0], d.at[1] + 60]), d.id).toBeLessThan(0.06);
   });

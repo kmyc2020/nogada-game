@@ -3043,3 +3043,13 @@ a {
 .dusk__emoji {
   font-size: 1.75rem;
 }
+
+/* 창이 뜰 때 제목이 초점을 받아도 테두리는 두르지 않는다 */
+.dialog__title:focus {
+  outline: none;
+}
+
+/* 길에서 만난 일: 설명·내줌·받음·시간을 한 줄씩 */
+.road-note {
+  display: block;
+}

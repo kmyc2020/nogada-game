@@ -2662,6 +2662,10 @@ export type RegionMap = MapsConfig['maps'][number];
 // ── fields.json: 마을 밖 필드 (M8-08, LOOP §5) ──────────────
 /** 방 ID → 비중. 싸움과 줍는 곳의 내용(적 세기·전리품)은 explore.json 그 산길의 방에서 가져온다 */
 const roomWeights = z.record(contentId, positive);
+/** 짐을 지고 걷다 만나는 일(M8-08b ②, core/road) */
+export const ROAD_EVENTS = ['bridge', 'raccoons', 'trader', 'rain', 'child', 'path'] as const;
+export type RoadEventId = (typeof ROAD_EVENTS)[number];
+const minutes = z.number().int().nonnegative();
 export const fieldsSchema = z.strictObject({
   note,
   params: z.strictObject({
@@ -2682,6 +2686,47 @@ export const fieldsSchema = z.strictObject({
     speed: z.strictObject({ walk: positive, roam: positive, chase: positive, back: positive }),
     /** 적의 눈치(px): 알아보는 거리 `notice`와 놀라 멈춘 시간 `noticeMs`, 놓치는 거리 `lose`, 집에서 가장 멀리 `leash` */
     sight: z.strictObject({ notice: positive, noticeMs: ms, lose: positive, leash: positive }),
+  }),
+  /** 장삿길: 짐을 지고 걷기와 길에서 만나는 일 */
+  road: z.strictObject({
+    /** 짐을 지고 한 칸 넘어가는 시간(분)과, 이동 시간 줄이기(travel.hoursCut) 1마다 덜 드는 시간 */
+    loadMin: z.number().int().positive(),
+    cutMin: minutes,
+    /** 필드 한 곳에서 일이 생길 확률 */
+    chance: ratio,
+    /** 끊어진 다리: 고치는 목재 수, 멀리 도는 시간, 고친 뒤 그 필드로 넘어갈 때 덜 드는 시간 */
+    bridge: z.strictObject({
+      wood: z.number().int().positive(),
+      roundMin: minutes,
+      cutMin: minutes,
+    }),
+    /** 너구리 떼: 적과 세기, 이겼을 때 전리품, 동료가 쫓는 시간, 던져 주는 짐의 몫 */
+    raccoons: z.strictObject({
+      foe: contentId,
+      hp: positive,
+      damage: positive,
+      loot: z.array(
+        z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) }),
+      ),
+      petMin: minutes,
+      lose: ratio,
+    }),
+    /** 마주친 장수: 바꾸는 몫, 쳐 주는 값의 배수, 부피가 늘 수 있는 배수, 장수가 가진 물건의 분류 */
+    trader: z.strictObject({
+      share: ratio,
+      bonus: positive,
+      bulk: positive,
+      categories: z.array(z.string()).min(1),
+    }),
+    /** 소나기: 기다리는 시간, 서두르면 상하는 물건이 묵는 날수 */
+    rain: z.strictObject({ waitMin: minutes, age: z.number().int().positive() }),
+    /** 길 잃은 아이: 데려다주는 시간과 고맙다고 받는 것 */
+    child: z.strictObject({
+      minutes,
+      gifts: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })).min(1),
+    }),
+    /** 낯선 샛길: 들여다보는 시간과 줍는 횟수 */
+    path: z.strictObject({ minutes, finds: z.number().int().positive() }),
   }),
   fields: z
     .array(
@@ -2715,6 +2760,8 @@ export const fieldsSchema = z.strictObject({
         }),
         /** 여기서 만나는 동료의 갈림길 번호(pets.json meet.fork)와 자리 */
         meets: z.strictObject({ forks: z.array(z.number().int().nonnegative()), at: point }),
+        /** 짐을 지고 지날 때 일이 생기는 자리와 생길 수 있는 일. 옆 마을로 가는 길에만 */
+        road: z.strictObject({ at: point, events: z.array(z.enum(ROAD_EVENTS)).min(1) }).optional(),
         /** 희귀 재료가 있는 안쪽 필드 */
         deep: z.boolean().optional(),
         /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수 */

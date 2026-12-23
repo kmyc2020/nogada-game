@@ -168,6 +168,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         minutes: nonNeg,
         won: z.nullable(z.strictObject({ site: z.string(), first: z.boolean() })),
         rare: z.boolean(),
+        load: z.array(lotSchema),
       }),
     ),
     days: z.record(
@@ -195,9 +196,16 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         ),
         rested: z.boolean(),
         fed: z.boolean(),
+        road: z.optional(
+          z.strictObject({
+            id: z.enum(['bridge', 'raccoons', 'trader', 'rain', 'child', 'path']),
+            done: z.optional(z.literal(true)),
+          }),
+        ),
       }),
     ),
     doors: z.record(z.string(), nonNeg),
+    bridges: z.array(z.string()),
   }),
   pets: z.strictObject({
     friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),

@@ -61,3 +61,64 @@ test('바위굴 이무기를 쫓아내면 물길이 열려 섬까지 걸어서 �
   }).toPass({ timeout: 8_000 });
   await page.keyboard.up('ArrowDown');
 });
+
+test('짐을 지고 걸으면 길에서 일을 만나고, 풀고 나면 솔재에 짐이 닿는다(M8-08b ②)', async ({
+  page,
+}) => {
+  await readyToExplore(page, {
+    items: [
+      ['fish.mackerel', 12],
+      ['wood.pine', 4],
+    ],
+  });
+  await visit(page, 'place.road');
+  await setup(page, { gradeId: 'grade.g4' });
+  await page.getByTestId('cargo-fish.mackerel').click();
+  await page.getByTestId('cargo-wood.pine').click();
+  await expect(page.getByTestId('trip-walk')).toContainText('4시간');
+  await page.getByTestId('trip-walk').click();
+  await waitForMinigame(page, 'field.walk');
+  expect((await gameState(page)).fields.out!.load).toHaveLength(2);
+
+  // 끊어진 다리를 눈앞에 놓는다
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.fields.days['field.bamboo']!.road = { id: 'bridge' };
+    api.replaceState(s);
+    api.flush();
+  });
+  await calm(page);
+  await walkNear(page, { x: 517, y: 857 }, 84);
+  await expect(page.getByTestId('field-road-event')).toBeVisible();
+  // 나중에 하겠다고 닫아도 사용 단추로 다시 열린다
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('field-road-event')).toBeHidden();
+  // 창이 닫히고 숲이 다시 움직인 뒤라야 글쇠를 받는다
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('field-road-event')).toBeVisible({ timeout: 400 });
+  }).toPass({ timeout: 8_000 });
+  // 누르고 있던 공격 글쇠를 떼도 저절로 골라지지 않는다
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
+  await expect(page.getByTestId('field-road-event')).toBeVisible();
+  await page.getByTestId('road-fix').click();
+  await expect(page.getByTestId('field-toast')).toContainText('다리를 고쳤습니다');
+  const { fields } = await gameState(page);
+  expect(fields.bridges).toEqual(['field.bamboo']);
+  expect(fields.out!.load.map((l) => l.itemId)).toEqual(['fish.mackerel']);
+
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    for (const to of ['field.flatrock', 'field.mossbog', 'region.soljae']) {
+      const s = structuredClone(api.getState());
+      for (const d of Object.values(s.fields.days)) delete d.road;
+      api.replaceState(s);
+      api.dispatch({ type: 'field/go', to });
+    }
+  });
+  const end = await gameState(page);
+  expect(end.player.regionId).toBe('region.soljae');
+  expect(end.inventory).toMatchObject([{ itemId: 'fish.mackerel', qty: 12 }]);
+});

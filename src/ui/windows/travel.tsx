@@ -13,11 +13,13 @@ import {
   tripBlock,
   type CargoLot,
 } from '../../core/region';
+import { loadBlock, roadTo } from '../../core/road';
 import type { GameState, Lot } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { close } from '../router';
+import { useJobs } from '../village/jobs';
 import { text } from '../text.ko';
 import {
   Amount,
@@ -79,6 +81,7 @@ const openRoutes = (state: GameState, data: GameData, only: string | undefined) 
 
 function Trip({ state, data, only }: Way) {
   const { game } = useGameContext();
+  const jobs = useJobs();
   const { rejected } = useSay();
   const routes = openRoutes(state, data, only);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -112,6 +115,10 @@ function Trip({ state, data, only }: Way) {
     // 떠나면 새 마을에 서 있게 창을 닫는다. 도착 알림은 마을 화면이 띄운다
     if (!rejected(game.dispatch({ type: 'travel/go', to, cargo }))) close();
   };
+  // 숲길이 이어져 있으면 짐을 지고 걸어갈 수도 있다(M8-08b ②)
+  const road = roadTo(state, data, to);
+  const walkOnly = road ? (road.fields.length + 1) * data.fields.params.crossMin : 0;
+  const canWalk = !!state.tools.equipped[data.jobs.explore.toolSlot];
   return (
     <section class="stack" data-testid="trip">
       <Tiles label={t.where}>
@@ -228,10 +235,30 @@ function Trip({ state, data, only }: Way) {
       >
         {there.emoji} {t.go(there.name, plan.hours)}
       </button>
+      {road && (
+        <button
+          type="button"
+          class="button"
+          disabled={
+            !canWalk ||
+            jobs.busy ||
+            loadBlock(state, data, cargo) !== null ||
+            block === 'depot-full'
+          }
+          onClick={() => rejected(jobs.walkOut(road.fields[0]!, undefined, cargo))}
+          data-testid="trip-walk"
+        >
+          🥾{' '}
+          {canWalk
+            ? t.walk((cargo.length > 0 ? road.minutes : walkOnly) / 60, cargo.length > 0)
+            : t.walkNoWeapon}
+        </button>
+      )}
       <Help>
         <p>{there.description}</p>
         <p>{t.cargoHelp}</p>
         <p>{t.note}</p>
+        {road && <p>{t.walkHelp}</p>}
       </Help>
     </section>
   );

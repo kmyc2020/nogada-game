@@ -45,6 +45,7 @@ import {
   type WorkshopResult,
 } from '../../core/jobs/workshop';
 import { pickTreats } from '../../core/pets';
+import type { CargoLot } from '../../core/region';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { LegendNews } from '../../core/legends';
 import type { DayReport, GameState } from '../../core/state';
@@ -148,7 +149,7 @@ export interface Jobs {
   start(jobId: string, siteId: string, choice?: RoundChoice): void;
   quick(jobId: string, siteId: string): void;
   /** 마을 문을 나서 필드로 간다. 못 가면 까닭이 돌아온다 */
-  walkOut(fieldId: string, pack?: ExplorePack): GameEvent[];
+  walkOut(fieldId: string, pack?: ExplorePack, cargo?: CargoLot[]): GameEvent[];
   openGuide(jobId: string): void;
   /** 방금 거부된 까닭 등 한 줄 알림 */
   notice: string | null;
@@ -755,7 +756,7 @@ export function JobsProvider(props: {
       );
     };
 
-  const walkOut = (fieldId: string, pack?: ExplorePack) => {
+  const walkOut = (fieldId: string, pack?: ExplorePack, cargo: CargoLot[] = []) => {
     if (pack) writeSettings(store, { explorePack: pack });
     const { foods, bombs } =
       pack ??
@@ -765,7 +766,7 @@ export function JobsProvider(props: {
         readSettings(store).explorePack ?? null,
         data.fieldById[fieldId]!.site,
       );
-    const events = game.dispatch({ type: 'field/enter', to: fieldId, foods, bombs });
+    const events = game.dispatch({ type: 'field/enter', to: fieldId, foods, bombs, cargo });
     if (game.getState().fields.out) {
       setSummary(null);
       setNotice(null);

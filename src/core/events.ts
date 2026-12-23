@@ -3,7 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
-import type { Rarity, SelfStat } from '../data';
+import type { Rarity, RoadEventId, SelfStat } from '../data';
 import type { FightResult } from './field';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
@@ -64,6 +64,7 @@ export type RejectReason =
   | 'no-route'
   | 'cargo-limit'
   | 'depot-full'
+  | 'road-blocked'
   | 'unknown-worksite'
   | 'worker-limit'
   | 'unknown-worker'
@@ -152,6 +153,12 @@ export type GameEvent =
     }
   | { type: 'field/picked'; items: { itemId: string; qty: number }[]; rare: boolean }
   | { type: 'field/met'; petId: string; itemId: string; friend: boolean }
+  | {
+      type: 'field/road-met';
+      event: RoadEventId;
+      choice: string;
+      items: { itemId: string; qty: number }[];
+    }
   | { type: 'field/rested'; heal: number }
   | { type: 'field/ate'; itemId: string; heal: number }
   | { type: 'field/lit'; door: string }
@@ -299,6 +306,7 @@ const QUIET = new Set<GameEvent['type']>([
   'fame/gained',
   'field/picked',
   'field/ate',
+  'field/road-met',
   'field/lit',
 ]);
 

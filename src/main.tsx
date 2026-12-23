@@ -19,7 +19,7 @@ render(<ChunkWait failed={false} />, root);
 const trying = new URLSearchParams(location.search).get('try');
 Promise.all([
   import('./content'),
-  trying?.startsWith('field') ? import('./ui/try/TryField') : null,
+  /^(field|road)/.test(trying ?? '') ? import('./ui/try/TryField') : null,
 ]).then(
   ([{ getGameData }, tried]) => {
     const data = getGameData();

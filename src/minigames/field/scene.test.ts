@@ -46,7 +46,13 @@ function hiker(seed = 'field-scene', ready?: (s: GameState) => void): GameState 
 
 /** 진짜 규칙에 이어진 장면. hp를 주면 그만큼 튼튼하게 해서 규칙 대신 모두 받아 준다 */
 function harness(
-  over: { state?: GameState; hp?: number; start?: [number, number]; peek?: FieldPlan['peek'] } = {},
+  over: {
+    state?: GameState;
+    hp?: number;
+    start?: [number, number];
+    peek?: FieldPlan['peek'];
+    road?: Pick<FieldPlan, 'road' | 'meetRoad'>;
+  } = {},
 ) {
   let state = over.state ?? hiker();
   const sent: Action[] = [];
@@ -73,6 +79,8 @@ function harness(
     name: map.name,
     hint: true,
     fade: true,
+    road: null,
+    ...over.road,
   };
   const scene = createFieldScene(plan, {
     finish: () => {},
@@ -344,5 +352,68 @@ describe('문틈 엿보기', () => {
     expect(await knock()).toBe('walk');
     expect(await knock()).toBe('fight');
     expect(asked).toEqual(['foe.boar', 'foe.boar']);
+  });
+});
+
+describe('길에서 만난 일 (M8-08b ②)', () => {
+  const at = map.road!.at;
+  const foe = {
+    foeId: 'foe.raccoon',
+    hp: 0.1,
+    damage: 0.1,
+    loot: [{ itemId: 'loot.fur', qty: 2 }],
+  };
+  const none = { fed: 0, blown: 0, minutesLeft: 600, got: [] };
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it('가까이 가면 한 번만 묻고, 떼 한가운데서 싸우기로 해도 거리를 두고 싸워 이긴 것을 알린다', async () => {
+    let asked = 0;
+    const h = harness({
+      hp: 9999,
+      start: [at[0], at[1]],
+      road: {
+        road: { id: 'raccoons', at, must: true, foe },
+        meetRoad: () => {
+          asked += 1;
+          return Promise.resolve({ ...none, kind: 'fight' as const });
+        },
+      },
+    });
+    await settle();
+    h.step();
+    const { me, duel, origin } = h.look();
+    expect(h.look().phase).toBe('fight');
+    expect(
+      Math.hypot(duel!.foe.x + origin!.x - me.x, duel!.foe.y + origin!.y - me.y),
+    ).toBeGreaterThan(20);
+    brawl(h);
+    expect(asked).toBe(1);
+    expect(h.sent.at(-1)).toMatchObject({
+      type: 'field/road',
+      choice: 'fight',
+      result: { outcome: 'won' },
+    });
+  });
+
+  it('막는 일을 풀지 않고 길 끝으로 가면 나가는 대신 다시 묻는다', async () => {
+    let asked = 0;
+    const [ex, ey] = map.exits[1]!.at;
+    const h = harness({
+      hp: 9999,
+      start: [ex, ey + 40],
+      road: {
+        road: { id: 'bridge', at, must: true, foe: null },
+        meetRoad: () => {
+          asked += 1;
+          return Promise.resolve({ ...none, kind: 'done' as const });
+        },
+      },
+    });
+    for (let i = 0; i < 40 && asked === 0; i++) h.step(['up']);
+    expect(asked).toBe(1);
+    expect(h.sent.some((a) => a.type === 'field/go')).toBe(false);
+    await settle();
+    for (let i = 0; i < 90 && !h.left(); i++) h.step(['up']);
+    expect(h.sent.at(-1)).toEqual({ type: 'field/go', to: map.exits[1]!.to });
   });
 });
