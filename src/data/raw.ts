@@ -34,7 +34,6 @@ import level from './level.json';
 import fame from './fame.json';
 import legends from './legends.json';
 import maps from './maps.json';
-import fields from './fields.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -65,6 +64,5 @@ export const rawGameData: RawGameData = {
   fame,
   legends,
   maps,
-  fields,
   jobs: { fishing, mining, carry, haggle, farmcare, workshop, explore, dive },
 };

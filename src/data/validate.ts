@@ -64,8 +64,6 @@ import {
   type MasteryConfig,
   type FarmConfig,
   type CropDef,
-  type FieldDef,
-  type FieldsConfig,
   type ShopConfig,
   type ShopSpot,
   type MasteryLevel,
@@ -180,12 +178,6 @@ export interface GameData {
   petById: Readonly<Record<string, PetDef>>;
   maps: MapsConfig;
   mapByRegion: Readonly<Record<string, RegionMap>>;
-  /** 지역 ID나 필드 ID → 걸어 다니는 지도 */
-  mapById: Readonly<Record<string, RegionMap>>;
-  fields: FieldsConfig;
-  fieldById: Readonly<Record<string, FieldDef>>;
-  /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
-  fieldsBySite: Readonly<Record<string, readonly FieldDef[]>>;
   placeById: Readonly<Record<string, Place>>;
   workSiteById: Readonly<Record<string, WorkSite>>;
   spotById: Readonly<Record<string, ShopSpot>>;
@@ -251,7 +243,6 @@ const FILE_NAMES = {
   gear: 'gear.json',
   pets: 'pets.json',
   maps: 'maps.json',
-  fields: 'fields.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -336,20 +327,6 @@ const findsBySite = (finds: readonly FindDef[]): Record<string, FindDef[]> => {
   return out;
 };
 
-/** 필드도 마을과 같은 걷는 지도로 본다(장소·주민은 없다) */
-const fieldMap = (f: FieldDef): RegionMap => ({
-  region: f.id,
-  width: f.width,
-  height: f.height,
-  spawn: f.spawn,
-  areas: f.areas,
-  props: f.props,
-  places: [],
-  works: [],
-  crews: {},
-  walkers: [],
-});
-
 export function validateGameData(raw: RawGameData): ValidationResult {
   const issues: DataIssue[] = [];
 
@@ -392,7 +369,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     issues,
   );
   const maps = parseFile(FILE_SCHEMAS.maps, raw.maps, FILE_NAMES.maps, issues);
-  const fields = parseFile(FILE_SCHEMAS.fields, raw.fields, FILE_NAMES.fields, issues);
   const fishing = parseFile(fishingSchema, raw.jobs.fishing, FILE_NAMES.fishing, issues);
   const dive = parseFile(diveSchema, raw.jobs.dive, FILE_NAMES.dive, issues);
   const mining = parseFile(miningSchema, raw.jobs.mining, FILE_NAMES.mining, issues);
@@ -430,7 +406,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !pets ||
     !explore ||
     !maps ||
-    !fields ||
     !fishing ||
     !mining ||
     !dive ||
@@ -911,59 +886,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
-  // fields: 산길의 방·동료 갈림길, 이어진 곳이 서로를 가리키는지
-  const fieldById = indexById(fields.fields, FILE_NAMES.fields, (i) => `fields[${i}].id`, issues);
-  checkItemRef(fields.params.scroll, FILE_NAMES.fields, 'params.scroll');
-  fields.fields.forEach((f, i) => {
-    const file = FILE_NAMES.fields;
-    const at = `fields[${i}]`;
-    checkCondition(f.unlock, file, `${at}.unlock`);
-    const site = trailById[f.site];
-    if (!site) return push(file, `${at}.site`, `없는 탐험지입니다: ${f.site}`);
-    for (const [key, kind] of [
-      ['foes', 'fight'],
-      ['nodes', 'gather'],
-    ] as const) {
-      const part = f[key];
-      for (const id of Object.keys(part.rooms))
-        if (site.rooms.find((r) => r.id === id)?.kind !== kind)
-          push(file, `${at}.${key}.rooms`, `${kind} 방이 아닙니다: ${id}`);
-      if (part.count[0] > part.count[1] || part.count[1] > part.spots.length)
-        push(file, `${at}.${key}.count`, '구간이 뒤집혔거나 자리보다 많습니다');
-    }
-    const points = [
-      f.spawn,
-      f.fire,
-      f.meets.at,
-      ...f.exits.map((e) => e.at),
-      ...f.doors.map((d) => d.at),
-      ...f.foes.spots,
-      ...f.nodes.spots,
-    ];
-    if (points.some(([x, y]) => x < 0 || y < 0 || x > f.width || y > f.height))
-      push(file, at, '지도 밖의 자리가 있습니다');
-    for (const { to } of f.exits) {
-      const back = fieldById[to]
-        ? fieldById[to]!.exits.some((e) => e.to === f.id)
-        : maps.maps
-            .find((m) => m.region === to)
-            ?.places.some((p) => p.window.type === 'field' && p.window.site === f.id);
-      if (!back) push(file, `${at}.exits`, `돌아오는 길이 없습니다: ${to}`);
-    }
-  });
-  for (const site of explore.sites) {
-    const mine = fields.fields.filter((f) => f.site === site.id);
-    if (mine.length === 0) continue;
-    if (mine.filter((f) => f.deep).length !== 1)
-      push(FILE_NAMES.fields, 'fields', `안쪽(deep) 필드가 하나여야 합니다: ${site.id}`);
-    if (mine.flatMap((f) => f.doors).length !== 1)
-      push(FILE_NAMES.fields, 'fields', `우두머리 문이 하나여야 합니다: ${site.id}`);
-    site.stages.forEach((_, fork) => {
-      if (mine.filter((f) => f.meets.forks.includes(fork)).length !== 1)
-        push(FILE_NAMES.fields, 'fields', `${site.id} 갈림길 ${fork}의 동료를 만날 곳이 없습니다`);
-    });
-  }
-
   // maps: 지역마다 지도 하나, 장소가 가리키는 자리, 모든 노가다·가게 자리에 갈 수 있는지
   const placeById: Record<string, Place> = {};
   maps.maps.forEach((map, i) => {
@@ -987,9 +909,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         stall: stallById,
         shop: spotById,
         trail: trailById,
-        field: Object.fromEntries(
-          fields.fields.map((f) => [f.id, { region: trailById[f.site]?.region ?? '' }]),
-        ),
       };
       if (type === 'travel' && site) {
         if (!regionById[map.region]?.travel.some((r) => r.to === site))
@@ -1012,9 +931,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const types = new Set(map.places.map((p) => p.window.type));
     for (const need of ['home', 'market', 'travel'] as const)
       if (!types.has(need)) push(file, `${at}.places`, `${need} 장소가 없습니다`);
-    const reachable = new Set(
-      map.places.map((p) => fieldById[p.window.site ?? '']?.site ?? p.window.site),
-    );
+    const reachable = new Set(map.places.map((p) => p.window.site));
     for (const s of [
       ...fishing.zones,
       ...mining.layers,
@@ -2221,17 +2138,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       petById,
       maps,
       mapByRegion: Object.fromEntries(maps.maps.map((m) => [m.region, m])),
-      mapById: Object.fromEntries([
-        ...maps.maps.map((m) => [m.region, m] as const),
-        ...fields.fields.map((f) => [f.id, fieldMap(f)] as const),
-      ]),
-      fields,
-      fieldById,
-      fieldsBySite: Object.fromEntries(
-        explore.sites
-          .map((s) => [s.id, fields.fields.filter((f) => f.site === s.id)] as const)
-          .filter(([, list]) => list.length > 0),
-      ),
       placeById,
       workSiteById,
       works,

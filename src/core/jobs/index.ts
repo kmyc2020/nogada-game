@@ -296,8 +296,6 @@ const explore: JobRules = {
   },
   statPrefix: 'looted.',
   producesItems: true,
-  // 필드가 된 산길은 걸어서 나간다(M8-08a)
-  startBlock: (_, data, siteId) => (data.fieldsBySite[siteId] ? 'locked' : null),
 };
 
 const dive: JobRules = {

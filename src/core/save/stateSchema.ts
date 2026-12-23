@@ -123,7 +123,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     createdAt: finite,
     debugUsed: z.boolean(),
   }),
-  clock: z.strictObject({ day: pos, hour: nonNeg, minute: z.int().check(z.gte(0), z.lte(59)) }),
+  clock: z.strictObject({ day: pos, hour: nonNeg }),
   player: z.strictObject({
     gradeId: z.string(),
     /** 파산(음수 현금)도 허용한다 */
@@ -153,52 +153,6 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     z.string(),
     z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg, tired: nonNeg }),
   ),
-  fields: z.strictObject({
-    out: z.nullable(
-      z.strictObject({
-        at: z.string(),
-        hp: pos,
-        belt: z.array(z.string()),
-        bombs: nonNeg,
-        pack: z.strictObject({ foods: z.array(z.string()), bombs: nonNeg }),
-        bag: z.record(z.string(), pos),
-        used: z.record(z.string(), pos),
-        met: z.array(z.strictObject({ petId: z.string(), friend: z.boolean() })),
-        fights: nonNeg,
-        minutes: nonNeg,
-        won: z.nullable(z.strictObject({ first: z.boolean() })),
-        rare: z.boolean(),
-      }),
-    ),
-    days: z.record(
-      z.string(),
-      z.strictObject({
-        day: pos,
-        foes: z.array(
-          z.strictObject({
-            at: nonNeg,
-            room: z.string(),
-            loot: itemQtys,
-            scroll: z.optional(z.literal(true)),
-            done: z.optional(z.literal(true)),
-          }),
-        ),
-        nodes: z.array(
-          z.strictObject({
-            at: nonNeg,
-            art: z.enum(['bush', 'rock', 'mushroom', 'cache']),
-            itemId: z.string(),
-            qty: pos,
-            rare: z.optional(z.string()),
-            done: z.optional(z.literal(true)),
-          }),
-        ),
-        rested: z.boolean(),
-        fed: z.boolean(),
-      }),
-    ),
-    doors: z.record(z.string(), nonNeg),
-  }),
   pets: z.strictObject({
     friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),
     with: z.nullable(z.string()),

@@ -19,13 +19,9 @@ import type { DayReport, GameState, Lot } from './state';
 export const dayEndOf = (state: GameState, data: GameData): number =>
   data.game.calendar.dayEndHour + mealStat(state, data, STAT.extraHours, 0);
 
-/** 남은 활동 시간(분) */
-export const minutesLeftOf = (state: GameState, data: GameData): number =>
-  Math.max(0, (dayEndOf(state, data) - state.clock.hour) * 60 - state.clock.minute);
-
-/** 남은 활동 시간(한 시간이 안 되는 끝은 뺀다) */
-export const hoursLeftOf = (state: GameState, data: GameData): number =>
-  Math.floor(minutesLeftOf(state, data) / 60);
+export function hoursLeftOf(state: GameState, data: GameData): number {
+  return Math.max(0, dayEndOf(state, data) - state.clock.hour);
+}
 
 /** 활동 시간을 쓸 수 있는지. 모자란 행동은 시작할 수 없다 */
 export function canSpendHours(state: GameState, data: GameData, hours: number): boolean {
@@ -36,15 +32,6 @@ export function canSpendHours(state: GameState, data: GameData, hours: number): 
 export function spendHours(draft: GameState, data: GameData, hours: number): void {
   if (!canSpendHours(draft, data, hours)) throw new Error('활동 시간이 모자랍니다');
   draft.clock.hour += hours;
-}
-
-/** 필드에서 흐르는 시간(분). 하루가 끝나는 때를 넘지 않는다. 실제로 흐른 분을 돌려준다 */
-export function spendMinutes(draft: GameState, data: GameData, minutes: number): number {
-  const spent = Math.min(minutes, minutesLeftOf(draft, data));
-  const total = draft.clock.hour * 60 + draft.clock.minute + spent;
-  draft.clock.hour = Math.floor(total / 60);
-  draft.clock.minute = total % 60;
-  return spent;
 }
 
 // ── 돈 흐름 기록 ───────────────────────────────────────────
@@ -166,7 +153,7 @@ export function settleDay(
   report.earned = draft.today.earned + report.interest;
   report.spent = draft.today.spent;
   draft.today = { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false, graft: false };
-  draft.clock = { day: day + 1, hour: data.game.calendar.dayStartHour, minute: 0 };
+  draft.clock = { day: day + 1, hour: data.game.calendar.dayStartHour };
   report.money = draft.player.money;
   report.deposit = draft.bank.deposit;
   report.next = {

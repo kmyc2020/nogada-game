@@ -4,7 +4,6 @@
  * 구조를 바꾸면 SAVE_VERSION을 올리고 저장 마이그레이션과 fixture 테스트를 추가한다(CLAUDE.md 규칙 8).
  */
 import type { TrailRecord } from './explore';
-import { NEW_FIELDS, type FieldsState } from './field';
 import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { NeighborsState } from './neighbors';
 import type { ShelfItem } from './shelf';
@@ -18,7 +17,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 22;
+export const SAVE_VERSION = 21;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -237,8 +236,6 @@ export interface GameState {
     day: number;
     /** 활동 시각(시). dayStartHour ~ dayEndHour */
     hour: number;
-    /** 분(0~59). 필드에서만 한 시간보다 잘게 흐른다 (M8-08a) */
-    minute: number;
   };
   player: {
     gradeId: string;
@@ -266,8 +263,6 @@ export interface GameState {
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
-  /** 마을 밖 필드 (M8-08a) */
-  fields: FieldsState;
   /** 동료 (M5-05): 만난 동료의 기록, 데리고 다니는 동료, 마당 단계 */
   pets: PetsState;
   /** 은행: 자유예금, 정기예금, 대출(M3-08, 없으면 null), 신용 단계(bank.json loan.credit.tiers 번호) */
@@ -362,7 +357,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
   }
   return {
     meta: { saveVersion: SAVE_VERSION, seed, createdAt: now, debugUsed: false },
-    clock: { day: 1, hour: calendar.dayStartHour, minute: 0 },
+    clock: { day: 1, hour: calendar.dayStartHour },
     player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
     inventory: [],
     depots: {},
@@ -370,7 +365,6 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     tools: { owned: [...start.tools], equipped },
     gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
-    fields: structuredClone(NEW_FIELDS),
     pets: { friends: {}, with: null, yard: 0, ways: {} },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },

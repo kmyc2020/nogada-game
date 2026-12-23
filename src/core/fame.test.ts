@@ -292,11 +292,7 @@ describe('비법 행위 1단', () => {
       ).reduce((a, b) => a + b);
     expect(qty(5) / qty(0)).toBeGreaterThan(1.2);
     const sown = reduce(
-      {
-        ...one.state,
-        clock: { day: 1, hour: 8, minute: 0 },
-        farm: { ...one.state.farm, plantings: [] },
-      },
+      { ...one.state, clock: { day: 1, hour: 8 }, farm: { ...one.state.farm, plantings: [] } },
       { type: 'farm/sow', cropId: crop.id, plots: 1 },
       data,
     );

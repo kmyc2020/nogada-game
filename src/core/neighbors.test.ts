@@ -27,7 +27,6 @@ import {
 import { shelfable, shelfLuck } from './shelf';
 import { statValue } from './progression';
 import { reduce } from './reducer';
-import { minutesLeftOf } from './time';
 import type { RejectReason } from './events';
 import type { Action } from './actions';
 import { createInitialState, type GameState } from './state';
@@ -208,17 +207,32 @@ describe('이웃이 여는 것 (M8-01)', () => {
 
   it('쑥뜸의 보약이 있으면 탐험에서 져도 남은 시간을 쓴다', () => {
     const lose = (s: GameState) => {
-      const out = reduce(s, { type: 'field/enter', to: 'field.bamboo', foods: [], bombs: 0 }, data);
-      const result = { outcome: 'lost' as const, hp: 0, ate: 0, bombs: 0 };
-      const { state, events } = reduce(out.state, { type: 'field/fight', foe: 0, result }, data);
-      expect(events.some((e) => e.type === 'job/completed')).toBe(true);
-      expect(state.fields.out).toBeNull();
-      return minutesLeftOf(state, data);
+      const going = reduce(
+        s,
+        { type: 'job/start', jobId: 'job.explore', zoneId: site },
+        data,
+      ).state;
+      const result = {
+        start: 0,
+        path: [0],
+        done: [[]],
+        used: [],
+        gifts: [],
+        outcome: 'lost' as const,
+      };
+      const { state, events } = reduce(going, { type: 'job/complete', result }, data);
+      expect(events[0]!.type).toBe('job/completed');
+      return state.clock.hour;
     };
-    const { crossMin, fightMin } = data.fields.params;
-    expect(lose(hiker())).toBe(0);
-    expect(lose(befriend(hiker(), 'neighbor.ssuktteum'))).toBe(
-      minutesLeftOf(hiker(), data) - crossMin - fightMin,
+    const { dayEndHour, dayStartHour } = data.game.calendar;
+    // 첫 길이 싸움터인 날을 고른다
+    const fightDay = (s: GameState) => {
+      while (places(s, s.clock.day)[0]!.kind !== 'fight') s.clock.day += 1;
+      return s;
+    };
+    expect(lose(fightDay(hiker()))).toBe(dayEndHour);
+    expect(lose(fightDay(befriend(hiker(), 'neighbor.ssuktteum')))).toBe(
+      dayStartHour + data.jobs.explore.round.hours,
     );
   });
 

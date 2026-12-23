@@ -267,7 +267,7 @@ describe('마이그레이션', () => {
       const { raw, state } = fixtureOf(v);
       expect(state.player.money, `v${v}`).toBe(raw.state.player.money);
       expect(state.inventory, `v${v}`).toEqual(raw.state.inventory);
-      expect(state.clock, `v${v}`).toMatchObject(raw.state.clock);
+      expect(state.clock, `v${v}`).toEqual(raw.state.clock);
       if (v < 4) expect(state.jobs.recent).toEqual({});
     }
     // v2: 정기예금 계좌가 남고 만기에 원금 + 이자를 받는다
@@ -343,26 +343,6 @@ describe('마이그레이션', () => {
     expect(up.stats['favors.neighbor.dallae']).toBe(3);
     expect(up.shelf).toEqual([]);
     expect(up.today.nightBoat).toBe(false);
-  });
-
-  it('v21 저장의 뒷산 산길은 가 본 만큼 필드로 옮겨진다(M8-08a)', () => {
-    const at = (best: number, wins: number) => {
-      const old = structuredClone(fixtureOf(21).raw).state as unknown as {
-        explore: object;
-        jobs: { active: unknown };
-      };
-      old.explore = { 'trail.backhill': { trips: 3, best, dry: 1, wins, tired: 0 } };
-      old.jobs.active = { jobId: 'job.explore', zoneId: 'trail.backhill', day: 5, hour: 9 };
-      return migrateState(old, 21) as GameState;
-    };
-    expect(Object.keys(at(0, 0).fields.days)).toEqual([]);
-    expect(Object.keys(at(2, 0).fields.days)).toEqual(['field.bamboo', 'field.flatrock']);
-    expect(at(2, 0).fields.doors).toEqual({});
-    expect(at(3, 1).fields).toMatchObject({ out: null, doors: { 'door.boar': 0 } });
-    // 이긴 기록은 그대로, 하던 판은 없던 일로
-    expect(at(3, 1).explore['trail.backhill']!.wins).toBe(1);
-    expect(at(3, 1).jobs.active).toBeNull();
-    for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
   });
 
   it('v20 저장은 이미 오른 이름의 단만큼 실마리를 안다(M8-07f)', () => {

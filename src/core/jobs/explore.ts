@@ -51,49 +51,7 @@ export type ExplorePlace =
   /** 친해질 수 있는 동물(M5-05). 먹이를 하나 건넬 수 있다 */
   | { kind: 'meet'; id: string; petId: string };
 
-/** 싸우러 나가는 나: 무기·장비·스탯·동료에서 나온 힘. 산길과 필드가 함께 쓴다 */
-export interface Fighter {
-  weaponId: string;
-  /** 무기에 새긴 버릇(M8-01) */
-  trait: TraitDef | null;
-  maxHp: number;
-  attackMul: number;
-  /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
-  foodMul: number;
-  talents: DuelTalents;
-  /** 데려가는 동료(M5-05) */
-  pet: DuelPet | null;
-}
-
-/** 무기가 없으면 null */
-export function fighterOf(state: GameState, data: GameData): Fighter | null {
-  const weapon = data.toolById[state.tools.equipped[data.jobs.explore.toolSlot] ?? ''];
-  if (!weapon?.style) return null;
-  const stats = computeStats(state, data);
-  const friend = companion(state, data);
-  return {
-    weaponId: weapon.style,
-    trait: traitOf(state, data, weapon.id),
-    maxHp: Math.round(stats[STAT.combatHp]!),
-    attackMul: stats[STAT.combatAttack]! / 10,
-    foodMul: stats[STAT.combatFoodMul]!,
-    talents: {
-      cooldown: 1 - stats[STAT.combatQuick]!,
-      stoneDelay: stats[STAT.combatStoneDelay]!,
-      heavyStop: stats[STAT.combatHeavyStop]!,
-      heavyEcho: stats[STAT.combatHeavyEcho]!,
-      steady: stats[STAT.combatSteady]! > 0,
-      endure: stats[STAT.combatEndure]!,
-      dashes: stats[STAT.combatDashes]!,
-      counter: stats[STAT.combatCounter]!,
-      dashCut: stats[STAT.combatDashCut]!,
-      open: stats[STAT.combatOpen]!,
-    },
-    pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
-  };
-}
-
-export interface ExplorePlan extends Fighter {
+export interface ExplorePlan {
   jobId: string;
   siteId: string;
   theme: ExploreSite['theme'];
@@ -102,9 +60,19 @@ export interface ExplorePlan extends Fighter {
   stages: ExplorePlace[][];
   /** 시작할 수 있는 가장 깊은 갈림길(0부터) */
   best: number;
+  weaponId: string;
+  /** 무기에 새긴 버릇(M8-01) */
+  trait: TraitDef | null;
+  maxHp: number;
+  attackMul: number;
+  /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
+  foodMul: number;
+  talents: DuelTalents;
   packFood: number;
   packBombs: number;
   bombItem: string;
+  /** 데려가는 동료(M5-05) */
+  pet: DuelPet | null;
   /** 오늘 이 산길에 숨은 귀한 것(M8-07a). 줍는 곳의 자리 하나에 있다 */
   find?: Find;
   /** 발자국 읽기(M8-07d 비법 행위): 길마다 얻을 것과 다음 갈림길이 보인다 */
@@ -171,14 +139,14 @@ export function makeExplorePlan(
 ): ExplorePlan | null {
   const config = data.jobs.explore;
   const site = data.trailById[siteId];
-  const kit = fighterOf(state, data);
-  if (!site || !kit) return null;
+  const weapon = data.toolById[state.tools.equipped[config.toolSlot] ?? ''];
+  if (!site || !weapon?.style) return null;
   const record = trailRecord(state, siteId);
   const key = [state.meta.seed, config.id, day, hour] as const;
   const rare =
     record.dry + 1 >= config.params.rareBy ||
     deriveRng(...key, `${siteId}/rare`).chance(config.params.rareChance);
-  const { maxHp } = kit;
+  const maxHp = Math.round(statValue(state, data, STAT.combatHp));
   const last = site.stages.length - 1;
   const mushrooms = mushroomTrail(state, data, siteId);
   /** 갈림길에 길을 하나 더한다. 길이 셋이면 하나를 대신한다(늘 있는 방과 오늘만 있는 길은 남긴다) */
@@ -302,6 +270,8 @@ export function makeExplorePlan(
       );
     }
   }
+  const friend = companion(state, data);
+  const stats = computeStats(state, data);
   const { boss } = site;
   const fresh = 1 - bossTired(state, data, siteId);
   stages.push([
@@ -322,10 +292,27 @@ export function makeExplorePlan(
     seed: `${state.meta.seed}/${siteId}/${day}/${hour}`,
     stages,
     best: Math.min(record.best, site.stages.length),
-    ...kit,
+    weaponId: weapon.style,
+    trait: traitOf(state, data, weapon.id),
+    maxHp,
+    attackMul: statValue(state, data, STAT.combatAttack) / 10,
+    foodMul: stats[STAT.combatFoodMul]!,
+    talents: {
+      cooldown: 1 - stats[STAT.combatQuick]!,
+      stoneDelay: stats[STAT.combatStoneDelay]!,
+      heavyStop: stats[STAT.combatHeavyStop]!,
+      heavyEcho: stats[STAT.combatHeavyEcho]!,
+      steady: stats[STAT.combatSteady]! > 0,
+      endure: stats[STAT.combatEndure]!,
+      dashes: stats[STAT.combatDashes]!,
+      counter: stats[STAT.combatCounter]!,
+      dashCut: stats[STAT.combatDashCut]!,
+      open: stats[STAT.combatOpen]!,
+    },
     packFood: config.params.packFood,
     packBombs: config.params.packBombs,
     bombItem: config.params.bombItem,
+    pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
     ...(find && { find }),
     ...(hasTrick(state, data, config.id) && { tracks: true }),
   };
