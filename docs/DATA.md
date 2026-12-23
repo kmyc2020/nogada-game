@@ -105,6 +105,7 @@
 | `perish` | (선택) 신선도 유형(`market.json`의 `freshness` 키). 없으면 상하지 않는다 |
 | `volume` | 창고 부피 |
 | `tags[]` | 분류 보조(의뢰·사건 조건용) |
+| `wild` | (선택) 자연에서만 얻는 물건. 장터에서 사들일 수 없다 |
 | `deprecated` | (선택) 더 쓰지 않음 |
 
 ### `regions.json` — 지역
@@ -444,6 +445,12 @@
 | `rumors.sources[]` | 출처: `name`, `trueWeight`(진짜 소문이 이 출처로 도는 비중), `falseWeight`(헛소문 비중). 화면의 '맞을 확률'은 이 값들로 계산한다 |
 
 날씨 효과에 쓰는 능력치: `fishing.extraCasts`(낚시 미끼 추가), `carry.payMul`(짐 품삯 배율), `carry.stability`, `haggle.customers`(음수면 손님이 줄되 최소 1명).
+
+### `happenings.json` — 오늘의 일 (M8-01, PLAN §4.12)
+- `fromDay`: 첫 일이 생기는 날. `noRepeat`: 같은 일이 되풀이되지 않는 날 수.
+- `kinds[]`: `id`(`happening.*`), `news`(아침 소식이자 마을 사람의 말), `weight`, `unlock`, `after`(어제 날씨가 이 가운데 하나), `not`(오늘 날씨가 이러면 없음), `event`(이 사건이 시작하는 날에는 반드시).
+- `spots`: 지역 ID → `at`(마을 지도 자리), `places`(까치가 앉는 건물). 적힌 지역에서만 생긴다.
+- `play.kind`마다 다르다: `school`(낚시 구역과 그림자 수), `leak`(광맥 층·잠기는 줄 비율·더 묻는 광석), `moving`(일감·남는 짐 수·짐 종류의 무게와 품삯), `mushroom`(물건·마을 포기 수·산길과 갈림길), `barter`(`tiers` 차례로 바꾸는 물건, `gain` 거래마다 늘어나는 값어치, `base` 등급별 첫 값어치, `maxQty` 되도록 넘지 않을 개수), `magpie`(되찾아 주는 동료), `calf`(울타리 자리), `crate`(두드리는 횟수). 선물은 `gifts[]` 가운데 열린 것 하나.
 
 ### `quests.json` — 의뢰 게시판 (M2-08)
 

@@ -9,7 +9,9 @@ import {
 } from '../../core/jobs/carry';
 import { createInitialState } from '../../core/state';
 import type { InputEvent, InputFrame } from '../engine/types';
+import { NO_HAPPENING } from '../../core/happenings';
 import { createCarryScene } from './index';
+import { loadLayout } from './layout';
 
 const data = getGameData();
 const STEP = 1000 / 60;
@@ -153,5 +155,38 @@ describe('짐 나르기 장면', () => {
       if (h.view().message === (bump.dir > 0 ? 'bumpRight' : 'bumpLeft')) warned = true;
     }
     expect(warned).toBe(true);
+  });
+});
+
+describe('급한 이삿짐: 싣기 (M8-01)', () => {
+  const state = createInitialState(data, { seed: 'load', now: 0 });
+  const moving = makeCarryPlan(
+    { ...state, happening: { ...NO_HAPPENING, id: 'happening.moving' } },
+    data,
+    'errand.rice_sacks',
+    9,
+    8,
+  );
+  const tapAt = (h: ReturnType<typeof harness>, x: number, y: number) => {
+    h.step({ events: [{ type: 'tap', t: 0, x, y } as InputEvent], x, y });
+    h.step();
+  };
+
+  it('짐을 골라 싣고, 다시 누르면 내리고, 다 실어야 떠난다', () => {
+    const h = harness(moving);
+    const { crates, depart } = loadLayout(moving.pile!.length);
+    const mid = (r: { x: number; y: number; w: number; h: number }) =>
+      [r.x + r.w / 2, r.y + r.h / 2] as const;
+    tapAt(h, ...mid(crates[2]!));
+    expect(h.view().load).toEqual([2]);
+    tapAt(h, ...mid(crates[2]!));
+    expect(h.view().load).toEqual([]);
+    for (let i = 0; i < moving.boxes - 1; i++) tapAt(h, ...mid(crates[i]!));
+    tapAt(h, ...mid(depart));
+    expect(h.view().phase).toBe('loading');
+    tapAt(h, ...mid(crates[moving.boxes]!));
+    tapAt(h, ...mid(depart));
+    expect(h.view().phase).not.toBe('loading');
+    expect((h.view().load as number[]).length).toBe(moving.boxes);
   });
 });

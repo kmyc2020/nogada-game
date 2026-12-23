@@ -1,0 +1,135 @@
+/** 장면이 모든 단계에서 오류 없이 그려지는지: 가짜 캔버스에 처음 몇 초를 그려 본다 */
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../data';
+import { NO_HAPPENING } from '../core/happenings';
+import { makeCarryPlan } from '../core/jobs/carry';
+import { makeExplorePlan } from '../core/jobs/explore';
+import { makeFishingPlan } from '../core/jobs/fishing';
+import { makeMiningPlan } from '../core/jobs/mining';
+import { duelPet } from '../core/pets';
+import { createInitialState } from '../core/state';
+import { createCarryScene } from './carry';
+import { loadLayout } from './carry/layout';
+import type { InputEvent, InputFrame, Scene } from './engine/types';
+import { createExploreScene, type ExploreSetup } from './explore';
+import { createFishingScene } from './fishing';
+import { createMiningScene } from './mining';
+
+const data = getGameData();
+
+/** 무엇을 불러도 되는 2D 캔버스. 글자 너비만 어림해 준다 */
+function fakeCanvas() {
+  const texts: string[] = [];
+  const store: Record<string | symbol, unknown> = {
+    measureText: (s: string) => ({ width: s.length * 8 }),
+    fillText: (s: string) => void texts.push(s),
+  };
+  const any: unknown = new Proxy(() => any, {
+    get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : any),
+    apply: () => any,
+  });
+  const g = new Proxy(store, {
+    get: (o, k) => (k in o ? o[k] : () => any),
+    set: (o, k, v) => ((o[k] = v), true),
+  }) as unknown as CanvasRenderingContext2D;
+  return { g, texts };
+}
+
+const today = (id: string | null) => {
+  const s = structuredClone(createInitialState(data, { seed: 'draw', now: 0 }));
+  s.clock.day = 9;
+  s.player.gradeId = 'grade.g3';
+  s.tools.owned.push('tool.weapon.sword1');
+  s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  s.happening = { ...NO_HAPPENING, id: id && `happening.${id}` };
+  return s;
+};
+
+/** 정해진 때에 한 번씩 누르며 sec초를 그린다 */
+function run(scene: Scene<unknown>, taps: readonly (readonly [number, number])[], sec = 6) {
+  const { g, texts } = fakeCanvas();
+  const STEP = 1000 / 60;
+  const every = 20;
+  for (let n = 1; n < (sec * 1000) / STEP; n++) {
+    const t = n * STEP;
+    const k = Math.floor(n / every) - 1;
+    const at = taps.length > 0 ? taps[Math.max(0, k) % taps.length]! : ([180, 320] as const);
+    const phase = n % every;
+    const [x, y] = at;
+    const events: InputEvent[] = [];
+    if (k >= 0 && taps.length > 0) {
+      if (phase === 0) events.push({ type: 'press', t, x, y });
+      if (phase === 6) {
+        events.push({ type: 'release', t, x, y, heldMs: 100, cancelled: false });
+        events.push({ type: 'tap', t, x, y } as InputEvent);
+      }
+    }
+    const isDown = k >= 0 && phase < 6 && taps.length > 0;
+    const input: InputFrame = {
+      events,
+      isDown,
+      heldMs: isDown ? phase * STEP : 0,
+      x,
+      y,
+      dragDx: 0,
+      moveDx: 0,
+      axis: 0,
+    };
+    scene.update(STEP, input, t);
+    scene.render(g, { width: 360, height: 640 } as Parameters<typeof scene.render>[1]);
+  }
+  return texts;
+}
+
+const ctx = () => ({ finish: () => {}, labels: {} });
+const mid = (r: { x: number; y: number; w: number; h: number }) =>
+  [r.x + r.w / 2, r.y + r.h / 2] as const;
+
+describe('장면 그리기', () => {
+  for (const id of [null, 'school'])
+    it(`낚시 (${id ?? '보통 날'})`, () => {
+      const plan = makeFishingPlan(today(id), data, 'zone.dock', 9, 8);
+      const texts = run(createFishingScene(plan, ctx()) as Scene<unknown>, [[180, 320]], 15);
+      expect(texts.includes('school')).toBe(id === 'school');
+    });
+
+  for (const id of [null, 'leak'])
+    it(`광맥 (${id ?? '보통 날'})`, () => {
+      const plan = makeMiningPlan(today(id), data, 'mine.backhill', 9, 8);
+      const taps = Array.from({ length: 16 }, (_, i) => [40 + (i % 8) * 38, 260] as const);
+      expect(run(createMiningScene(plan, ctx()) as Scene<unknown>, taps).length).toBeGreaterThan(0);
+    });
+
+  for (const id of [null, 'moving'])
+    it(`짐 나르기 (${id ?? '보통 날'})`, () => {
+      const plan = makeCarryPlan(today(id), data, 'errand.rice_sacks', 9, 8);
+      const spots = plan.pile && loadLayout(plan.pile.length);
+      const taps = spots
+        ? [...spots.crates.slice(0, plan.boxes).map(mid), mid(spots.depart)]
+        : [[180, 320] as const];
+      const scene = createCarryScene(plan, ctx()) as Scene<unknown>;
+      run(scene, taps, 12);
+      expect(scene.inspect!()!.phase).not.toBe('loading');
+    });
+
+  it('탐험 (버섯 길)', () => {
+    const plan = makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!;
+    const setup: ExploreSetup = {
+      plan,
+      combat: data.combat,
+      start: 0,
+      foods: [],
+      bombs: 0,
+      items: Object.fromEntries(data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }])),
+      rare: '',
+      meets: Object.fromEntries(
+        data.pets.pets.map((pet) => [
+          pet.id,
+          { duel: duelPet(pet, 1), name: pet.name, bond: 0, need: 3, likes: [], treat: null },
+        ]),
+      ),
+    };
+    const taps = [60, 180, 300].map((x) => [x, 420] as const);
+    expect(run(createExploreScene(setup, ctx()) as Scene<unknown>, taps).length).toBeGreaterThan(0);
+  });
+});

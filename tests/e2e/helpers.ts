@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { catchFor, type FishingPlan, type FishingResult } from '../../src/core/jobs/fishing';
+import { biteFor, type FishingPlan, type FishingResult } from '../../src/core/jobs/fishing';
 import type { GameState } from '../../src/core/state';
 // window.__nogadaTest 타입
 import type {} from '../../src/ui/testHooks';
@@ -73,11 +73,31 @@ export async function standIn(page: Page, regionId: string, gradeId = 'grade.g5'
   );
 }
 
-/** 정산 리포트를 보지 않고 날을 넘긴다(준비용) */
+/** 정산 리포트를 보지 않고 날을 넘긴다(준비용). 오늘의 일은 없는 날로 둔다 */
 export const skipDays = (page: Page, days: number) =>
   page.evaluate((n) => {
-    for (let i = 0; i < n; i++) window.__nogadaTest!.dispatch({ type: 'day/sleep' });
+    const api = window.__nogadaTest!;
+    for (let i = 0; i < n; i++) api.dispatch({ type: 'day/sleep' });
+    const s = structuredClone(api.getState());
+    s.happening.id = null;
+    api.replaceState(s);
   }, days);
+
+/** 9일째 아침으로 두고 오늘의 일을 정한다(M8-01) */
+export const happenToday = (page: Page, kind: string, more: Partial<GameState['player']> = {}) =>
+  page.evaluate(
+    ([id, player]) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      // 날씨가 맑은 날로 정한다(비바람이면 낚시를 못 한다)
+      s.meta.seed = 'shot';
+      s.clock.day = 9;
+      s.happening = { id: `happening.${id as string}`, gift: 0, rank: 1, done: [], recent: [] };
+      Object.assign(s.player, player);
+      api.replaceState(s);
+    },
+    [kind, more] as const,
+  );
 
 /** 미니게임이 열리고 테스트 훅에 등록될 때까지 기다린다 */
 export async function waitForMinigame(page: Page, id: string) {
@@ -107,7 +127,7 @@ export async function fishWithInjectedResult(
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as FishingPlan;
   const catches: FishingResult['catches'] = [];
   for (let i = 0; i < plan.casts.length && catches.length < count; i++) {
-    const option = catchFor(plan.catches, 0, plan.casts[i]!.catchRoll);
+    const option = biteFor(plan, plan.casts[i]!, 0);
     if (option.power <= plan.rod.maxPower && accept(option.itemId)) {
       catches.push({ castIndex: i, distance: 0, itemId: option.itemId });
     }

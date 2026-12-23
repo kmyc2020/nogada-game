@@ -250,11 +250,11 @@ export function createFishingScene(
   }
 
   /** 던지기 전과 던진 자리에 보이는 고기 떼 그림자(M8-01) */
-  const shadowsNow = () => {
+  function shadowsNow() {
     const before = phase.kind === 'ready' || phase.kind === 'charging';
     if (!before && phase.kind !== 'flying' && phase.kind !== 'waiting') return [];
     return plan.casts[before ? castIndex + 1 : castIndex]?.shadows ?? [];
-  };
+  }
 
   function drawSchool(g: CanvasRenderingContext2D) {
     for (const [i, s] of shadowsNow().entries()) {

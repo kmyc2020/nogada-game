@@ -33,6 +33,9 @@ export interface HappeningView {
   helper: boolean;
 }
 
+/** `walkTo`에 주면 오늘의 일이 있는 곳으로 간다 */
+export const HAPPENING_GOAL = '@happening';
+
 /** 오른쪽 아래 '사용'이 하는 일 */
 export type HappeningVerb = 'pick' | 'trade' | 'hit' | 'aim';
 
@@ -143,9 +146,7 @@ export function createHappening(host: HappeningHost) {
     const alert = bird.watch;
     const at = perch(bird.perch);
     host.throwAt(at, () => {
-      if (!view || view.kind !== 'magpie' || !open(0)) return;
-      if (alert) hop(now + 500);
-      else send(0, at, '#ffe27a');
+      if (!alert && view?.kind === 'magpie') send(0, at, '#ffe27a');
     });
     // 보고 있을 때 던지면 돌이 닿기 전에 날아간다
     if (alert) hop(now);
@@ -252,11 +253,22 @@ export function createHappening(host: HappeningHost) {
       if (view.kind === 'magpie' && view.perches.length > 0) return birdAt(now);
       return view;
     },
+    /** 화면 밖이면 가장자리에서 가리킬 곳들. 송아지를 몰 때는 울타리도 가리킨다 */
+    signs(me: Point, now: number): (Point & { emoji: string })[] {
+      const at = this.where(now);
+      if (!at || !view) return [];
+      const out = [{ x: at.x, y: at.y, emoji: view.emoji }];
+      if (view.pen && Math.hypot(at.x - me.x, at.y - me.y) < 200)
+        out.push({ ...view.pen, emoji: '🚩' });
+      return out;
+    },
     /** 걸어갈 자리(까치는 지붕 아래) */
     stand(now: number): Point | null {
       const p = this.where(now);
       if (!p || !view) return null;
       if (view.kind === 'magpie') return { x: p.x, y: p.y + 120 };
+      // 궤짝은 물가에 있어 뭍 쪽에 선다
+      if (view.kind === 'crate') return { x: p.x, y: p.y - 16 };
       return view.kind === 'mushroom' || view.kind === 'calf' ? p : { x: p.x, y: p.y + 18 };
     },
     items(g: Ctx, now: number): { y: number; draw(): void }[] {
@@ -285,6 +297,8 @@ export function createHappening(host: HappeningHost) {
         const { pen } = v;
         const inside = !open(0);
         const at = inside ? { ...pen, face: 1, moving: false } : calf;
+        if (open(0))
+          out.push({ y: pen.y, draw: () => emoji(g, '🚩', pen.x + PEN_R, pen.y - 26, 22) });
         out.push({ y: pen.y - PEN_R * 0.7, draw: () => drawPen(g, pen, true) });
         out.push({ y: pen.y + PEN_R * 0.7, draw: () => drawPen(g, pen, false) });
         out.push({
@@ -384,7 +398,7 @@ function drawPeddler(g: Ctx, v: Point, now: number) {
   g.translate(v.x, v.y);
   drawFigure(
     g,
-    { shirt: '#7a4f8a', hat: 'straw' },
+    { shirt: '#7a4f8a', hat: 'scarf' },
     { look: Math.sin(now / 1500), blink: Math.sin(now / 700) > 0.985 },
   );
   g.restore();

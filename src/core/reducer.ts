@@ -897,8 +897,12 @@ const handlers: HandlerTable = {
         !removeFromInventory(draft.inventory, itemId, qty, (l) => !isSpoiled(data, l.itemId, l.age))
       )
         return ctx.reject('not-enough-items');
-    const volume = trade.get.reduce((n, x) => n + x.qty * data.itemById[x.itemId]!.volume, 0);
-    if (volume > storageFree(draft, data)) return ctx.reject('storage-full');
+    const volumeOf = (list: typeof trade.get) =>
+      list.reduce((n, x) => n + x.qty * data.itemById[x.itemId]!.volume, 0);
+    // 창고가 넘쳐 있어도 짐이 줄어드는 교환은 된다
+    const volume = volumeOf(trade.get);
+    if (volume > volumeOf(trade.give) && volume > storageFree(draft, data))
+      return ctx.reject('storage-full');
     for (const { itemId, qty } of trade.get) {
       addToInventory(draft.inventory, itemId, qty);
       draft.stats[`found.${itemId}`] = (draft.stats[`found.${itemId}`] ?? 0) + qty;

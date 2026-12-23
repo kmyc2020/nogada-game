@@ -326,6 +326,12 @@ describe('마이그레이션', () => {
     expect(up.meta.saveVersion).toBe(SAVE_VERSION);
   });
 
+  it('v13 저장은 오늘의 일 없이 이어지고, 자고 나면 생긴다', () => {
+    const { raw, state } = fixtureOf(13);
+    expect((raw.state as { happening?: unknown }).happening).toBeUndefined();
+    expect(state.happening).toMatchObject({ id: null, done: [], recent: [] });
+  });
+
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {
     const entries = Object.entries(fixtures);
     expect(entries.length).toBeGreaterThanOrEqual(1);

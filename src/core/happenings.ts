@@ -121,13 +121,15 @@ export interface Deal {
 export function barterDeals(state: GameState, data: GameData, play: PlayOf<'barter'>): Deal[] {
   const rng = rngOf(state, 'barter');
   const price = (id: string) => data.itemById[id]!.basePrice;
-  const { tiers, gain, base } = play;
+  const { tiers, gain, base, maxQty } = play;
   let value = base[Math.min(base.length, state.happening.rank) - 1]!;
   /** 값어치에 맞는 것 하나: 하나만 받아도 너무 비싼 물건은 뺀다 */
   const pick = (tier: readonly string[], worth: number) => {
     const fits = tier.filter((id) => price(id) <= worth * 1.25);
+    // 창고를 가득 채울 만큼 많이 오가지 않게, 되도록 개수가 적은 것으로 고른다
+    const few = fits.filter((id) => worth / price(id) <= maxQty);
     const itemId = fits.length
-      ? rng.pick(fits)!
+      ? rng.pick(few.length > 0 ? few : fits)!
       : [...tier].sort((a, b) => price(a) - price(b))[0]!;
     return { itemId, qty: Math.max(1, Math.round(worth / price(itemId))) };
   };

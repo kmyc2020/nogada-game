@@ -1,6 +1,6 @@
 {
   "note": "오늘의 일(M8-01). 아침마다 하나가 정해진다. 무시해도 손해는 없다",
-  "fromDay": 2,
+  "fromDay": 3,
   "noRepeat": 3,
   "kinds": [
     {
@@ -25,11 +25,11 @@
         "shadows": [
           {
             "lean": 0,
-            "reach": 0.13
+            "reach": 0.11
           },
           {
             "lean": 1.5,
-            "reach": 0.08
+            "reach": 0.07
           },
           {
             "lean": 4,
@@ -93,12 +93,12 @@
           "heavy": {
             "weight": 2,
             "share": 3,
-            "pay": 1.8
+            "pay": 1.5
           },
           "fragile": {
             "weight": 1,
             "share": 3,
-            "pay": 2.4
+            "pay": 2
           }
         }
       }
@@ -134,10 +134,10 @@
       "event": "event.foreign_merchant",
       "spots": {
         "region.mulbitnaru": {
-          "at": [725, 680]
+          "at": [566, 776]
         },
         "region.soljae": {
-          "at": [545, 664]
+          "at": [545, 672]
         },
         "region.meonmul": {
           "at": [588, 582]
@@ -173,6 +173,7 @@
           ["gem.amethyst", "gem.jade", "herb.dried_mushroom", "ware.silver_pin", "loot.pearl"]
         ],
         "gain": 1.3,
+        "maxQty": 12,
         "base": [80, 140, 260, 420, 600, 800]
       }
     },
@@ -264,23 +265,23 @@
       "id": "happening.calf",
       "name": "달아난 송아지",
       "emoji": "🐄",
-      "news": "송아지가 달아났어요! 밭 옆 울타리로 몰아 주세요.",
+      "news": "송아지가 달아났어요! 짐터 옆 울타리로 몰아 주세요.",
       "weight": 3,
       "spots": {
         "region.mulbitnaru": {
-          "at": [560, 640]
+          "at": [846, 584]
         }
       },
       "play": {
         "kind": "calf",
-        "pen": [184, 508],
+        "pen": [416, 828],
         "reputation": 1,
         "gifts": [
           {
             "items": [
               {
                 "item": "crop.radish",
-                "qty": 3
+                "qty": 2
               }
             ]
           },
@@ -288,7 +289,7 @@
             "items": [
               {
                 "item": "crop.potato",
-                "qty": 4
+                "qty": 3
               }
             ]
           },
@@ -296,7 +297,7 @@
             "items": [
               {
                 "item": "crop.cucumber",
-                "qty": 3
+                "qty": 2
               }
             ]
           },

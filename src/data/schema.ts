@@ -1663,6 +1663,8 @@ export const happeningSchema = z.strictObject({
       kind: z.literal('barter'),
       tiers: z.array(z.array(contentId).min(1)).min(2),
       gain: z.number().min(1),
+      /** 한 번에 오가는 개수의 대략적인 위쪽 끝 */
+      maxQty: z.number().int().positive(),
       base: z.array(positive).min(1),
     }),
     /** 까치 도둑: pet과 함께면 알아서 물어 온다 */

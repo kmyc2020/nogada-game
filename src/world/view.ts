@@ -18,7 +18,7 @@ import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/wor
 import type { Condition, GameData, Place } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
-import type { HappeningView } from './happening';
+import { HAPPENING_GOAL, type HappeningView } from './happening';
 import type { WorkLook } from './works';
 
 export interface PlaceState {
@@ -156,7 +156,7 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
     open: !isHappeningDone(state, data),
     perches: (spot.places ?? []).flatMap((id) => {
       const p = places.find((x) => x.id === id);
-      return p ? [{ x: p.art.x + p.art.w * 0.74, y: p.art.y + 4 }] : [];
+      return p ? [{ x: p.art.x + p.art.w * 0.93, y: p.art.y + 24 }] : [];
     }),
     pen: play.kind === 'calf' ? { x: play.pen[0], y: play.pen[1] } : null,
     hits: play.kind === 'crate' ? play.hits : 0,
@@ -167,11 +167,28 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
 /** 오늘의 일로 판이 바뀐 자리인지(건물 위에 그 그림을 띄운다) */
 function isTodaysPlace(state: GameState, data: GameData, place: Place): boolean {
   const def = happeningDef(state, data);
-  if (!def || state.happening.done.length > 0) return false;
+  if (!def) return false;
   const { type, site } = place.window;
   if (def.play.kind === 'mushroom') return site === def.play.site;
+  if (state.happening.done.length > 0) return false;
   const job = twistJob(data, def.play);
   return site ? twistZones(def.play).includes(site) : job === `job.${type}`;
+}
+
+/** 아직 남은 오늘의 일로 가는 자리: 노가다를 바꾸는 일이면 그 문 앞. 없으면 null */
+export function todaysGoal(
+  state: GameState,
+  data: GameData,
+): { emoji: string; name: string; placeId: string } | null {
+  const def = happeningHere(state, data);
+  if (!def || isHappeningDone(state, data)) return null;
+  const { emoji, name } = def;
+  if (happeningParts(def) > 0) return { emoji, name, placeId: HAPPENING_GOAL };
+  const place = data.mapByRegion[state.player.regionId]!.places.find((p) => {
+    const unlock = placeUnlock(data, p);
+    return isTodaysPlace(state, data, p) && (!unlock || isUnlocked(state, data, unlock));
+  });
+  return place ? { emoji, name, placeId: place.id } : null;
 }
 
 export function worldView(state: GameState, data: GameData): WorldView {

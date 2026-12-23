@@ -28,7 +28,7 @@ import {
   shadow,
   type Rect,
 } from './art';
-import { createHappening, type HappeningVerb } from './happening';
+import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawWork } from './works';
 import {
@@ -45,8 +45,6 @@ export type Act = 'attack' | 'dash' | 'throw' | 'use';
 /** '사용'을 누르면 할 일 */
 export type UseTarget =
   { kind: 'place'; id: string } | { kind: 'talk' } | { kind: 'happening'; verb: HappeningVerb };
-/** `walkTo`에 주면 오늘의 일이 있는 곳으로 간다 */
-export const HAPPENING_GOAL = '@happening';
 
 export interface WorldOptions {
   data: GameData;
@@ -795,15 +793,17 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   /** 오늘의 일이 화면 밖이면 가장자리에서 가리킨다 */
   function drawTodayBadge(rect: Rect) {
-    const at = view.happening && todays.where(clock);
-    if (!at || !view.happening) return;
+    for (const sign of todays.signs(me, clock)) drawBadge(rect, sign, sign.emoji);
+  }
+
+  function drawBadge(rect: Rect, at: Point, icon: string) {
     const top = rect.y + opts.insets.top / scale + 26;
     const bottom = rect.y + rect.h - opts.insets.bottom / scale - 24;
     const left = rect.x + 26;
     const right = rect.x + rect.w - 26;
-    if (at.x > left && at.x < right && at.y > top - 10 && at.y < bottom + 30) return;
     const x = Math.max(left, Math.min(right, at.x));
     const y = Math.max(top, Math.min(bottom, at.y));
+    if (Math.hypot(at.x - x, at.y - y) < 46) return;
     const a = Math.atan2(at.y - y, at.x - x);
     g.fillStyle = '#c0582b';
     g.beginPath();
@@ -818,7 +818,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     g.beginPath();
     g.arc(x, y, 14.5, 0, 7);
     g.fill();
-    emoji(g, view.happening.emoji, x, y + 1, 17);
+    emoji(g, icon, x, y + 1, 17);
   }
 
   function addPerson(items: { y: number; draw(): void }[], p: Person, onBoat = false) {

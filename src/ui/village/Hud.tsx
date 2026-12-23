@@ -2,12 +2,12 @@
 import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../core/calendar';
 import { currentGrade } from '../../core/progression';
 import { hoursLeftOf } from '../../core/time';
-import { nextTodo } from '../../world/view';
+import type { TodoKind } from '../../core/todo';
+import { nextTodo, todaysGoal } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
-import { happeningHere, isHappeningDone } from '../../core/happenings';
-import { HAPPENING_GOAL, type Act } from '../../world/scene';
+import type { Act } from '../../world/scene';
 import type { HappeningVerb } from '../../world/happening';
 import { formatMoney } from '../format';
 import { open, type Panel } from '../router';
@@ -85,6 +85,18 @@ const BUTTONS: readonly { panel: Panel; emoji: string }[] = [
   { panel: 'menu', emoji: '⚙️' },
 ];
 
+/** 오늘의 일보다 먼저 알릴 일 */
+const URGENT = new Set<TodoKind>([
+  'ending',
+  'spoil',
+  'quest-ready',
+  'promote',
+  'ripe',
+  'quest-due',
+  'loan-due',
+  'day-over',
+]);
+
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
 
 /** 상태줄 아래 한 줄: 지금 하면 좋은 일과 지도·가방·장부·설정 */
@@ -92,13 +104,13 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
     const next = nextTodo(s, data);
-    const today = happeningHere(s, data);
+    const today = todaysGoal(s, data);
     // 급한 일이 없으면 오늘의 일을 권한다
-    if (today && !isHappeningDone(s, data) && (!next || next.todo.kind === 'more'))
+    if (today && !(next && URGENT.has(next.todo.kind)))
       return {
         kind: 'happening',
         label: `${today.emoji} ${today.name}`,
-        placeId: HAPPENING_GOAL,
+        placeId: today.placeId,
       };
     if (!next) return null;
     const { kind, count } = next.todo;
