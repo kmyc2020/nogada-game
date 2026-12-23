@@ -11,7 +11,7 @@ import {
 } from '../../core/calendar';
 import { ripeDay } from '../../core/farm';
 import type { GameState } from '../../core/state';
-import { forecastFor, weatherLeft, weatherOn } from '../../core/world';
+import { forecastFor, isRainbowDay, weatherLeft, weatherOn } from '../../core/world';
 import type { GameData } from '../../data';
 import { SeasonLine } from '../components/WorldNews';
 import { text } from '../text.ko';
@@ -40,6 +40,9 @@ function dayNotes(state: GameState, data: GameData, day: number) {
     marks: [
       ...(isMarketDay(data, day) ? [{ emoji: '🎪', label: text.status.marketDay }] : []),
       ...(moon ? [{ emoji: moon === 'full' ? '🌕' : '🌑', label: t.moon[moon] }] : []),
+      ...(day <= today + 1 && isRainbowDay(data, seed, day)
+        ? [{ emoji: '🌈', label: t.rainbow }]
+        : []),
       ...(ripe > 0 ? [{ emoji: '🧺', label: t.ripe(ripe) }] : []),
       ...(due > 0 ? [{ emoji: '⌛', label: t.due(due) }] : []),
     ],

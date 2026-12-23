@@ -39,7 +39,10 @@ import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
 import { FavorNeeds, Hearts } from '../windows/neighbor';
 import { Calendar } from './Calendar';
+import { CluesView } from './Clues';
 import { CollectionBook } from './Collection';
+import { CombosView } from './Combos';
+import { takePrefill, type BookTab } from './prefill';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
 import { useEscape } from './escape';
@@ -235,19 +238,26 @@ const sumStats = (stats: Record<string, number>, prefix: string) =>
     .reduce((n, [, v]) => n + v, 0);
 
 function Book({ state, data }: { state: GameState; data: GameData }) {
-  const [tab, setTab] = useState<'money' | 'calendar' | 'items'>('money');
+  const [asked] = useState(() => takePrefill('book'));
+  const [tab, setTab] = useState<BookTab>(asked?.tab ?? 'money');
   return (
     <Frame emoji="📒" title={tv.book.title} testId="panel-book">
       <Tabs
         tabs={[
           { id: 'money', emoji: '💰', label: tv.book.tabs.money },
-          { id: 'calendar', emoji: '📅', label: tv.book.tabs.calendar },
+          { id: 'clues', emoji: '📜', label: tv.book.tabs.clues },
+          { id: 'combos', emoji: '🧩', label: tv.book.tabs.combos },
           { id: 'items', emoji: '📖', label: tv.book.tabs.items },
+          { id: 'calendar', emoji: '📅', label: tv.book.tabs.calendar },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'items' ? (
+      {tab === 'clues' ? (
+        <CluesView state={state} data={data} />
+      ) : tab === 'combos' ? (
+        <CombosView state={state} data={data} query={asked?.query} />
+      ) : tab === 'items' ? (
         <CollectionBook state={state} data={data} />
       ) : tab === 'calendar' ? (
         <Calendar state={state} data={data} />

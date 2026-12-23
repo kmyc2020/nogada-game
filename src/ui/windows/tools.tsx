@@ -1,6 +1,6 @@
 /** 도구점: 진열대에서 도구를 골라 산다. 소모품은 옆 탭 */
 import { useState } from 'preact/hooks';
-import { toolPrice } from '../../core/gear';
+import { smithTier, toolPrice } from '../../core/gear';
 import { isUnlocked, priced } from '../../core/progression';
 import { STAT } from '../../core/statIds';
 import { itemCount } from '../../core/selectors';
@@ -189,24 +189,31 @@ export function Supplies({
 }: {
   state: GameState;
   data: GameData;
-  /** 대장간에서만 파는 것 */
-  at?: 'smith';
+  /** 대장간·밭에서만 다루는 것 */
+  at?: 'smith' | 'farm';
 }) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
-  const supplies = data.supplies.filter((s) => !s.deprecated && s.at === at);
+  // 만들어 파는 쇠는 큰 대장간(솔재)에만 있다
+  const supplies = data.supplies.filter(
+    (s) => !s.deprecated && s.at === at && (at !== 'smith' || s.made || smithTier(state, data) > 2),
+  );
   const [picked, setPicked] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const sp = supplies.find((s) => s.item === picked);
   const item = sp && data.itemById[sp.item];
   const costOf = (price: number) => priced(state, data, STAT.priceSupplies, price);
   const each = sp ? costOf(sp.price) : 1;
-  const max = Math.max(1, Math.min(99, Math.floor(state.player.money / each)));
+  const made = sp?.made;
+  const makeable = made
+    ? Math.min(...made.inputs.map((i) => Math.floor(itemCount(state, i.item) / i.qty)))
+    : 99;
+  const max = Math.max(1, Math.min(99, Math.floor(state.player.money / each), makeable));
   const n = Math.min(max, Math.max(1, qty));
   const buy = () => {
     if (!sp || !item) return;
     if (!rejected(game.dispatch({ type: 'supply/buy', itemId: sp.item, qty: n })))
-      say(t.boughtSupply(item.name, n));
+      say((made ? t.madeSupply : t.boughtSupply)(item.name, n * (made?.batch ?? 1)));
   };
   return (
     <section class="stack" data-testid="supply-shop">
@@ -242,6 +249,19 @@ export function Supplies({
           </p>
           {isUnlocked(state, data, sp.unlock) ? (
             <>
+              {made && (
+                <div class="chips" data-testid="supply-inputs">
+                  {made.inputs.map((i) => {
+                    const have = itemCount(state, i.item);
+                    return (
+                      <Chip key={i.item} tone={have >= i.qty * n ? 'good' : 'warn'}>
+                        {data.itemById[i.item]!.emoji} {data.itemById[i.item]!.name} {have}/
+                        {i.qty * n}
+                      </Chip>
+                    );
+                  })}
+                </div>
+              )}
               <Amount
                 value={n}
                 max={max}
@@ -252,11 +272,13 @@ export function Supplies({
               <button
                 type="button"
                 class="button button--primary button--go"
-                disabled={!!state.jobs.active || state.player.money < each * n}
+                disabled={!!state.jobs.active || state.player.money < each * n || makeable < 1}
                 onClick={buy}
                 data-testid="supply-buy"
               >
-                {t.buySupply(n, formatMoney(each * n))}
+                {made
+                  ? t.makeSupply(n * made.batch, formatMoney(each * n))
+                  : t.buySupply(n, formatMoney(each * n))}
               </button>
             </>
           ) : (

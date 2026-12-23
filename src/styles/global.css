@@ -2796,3 +2796,124 @@ a {
   outline: 3px dashed #c0562b;
   outline-offset: 2px;
 }
+
+/* ── 전설과 조합 사전 (M8-07f) ───────────────────────────── */
+
+.notice--legend {
+  border-color: #d9a520;
+  background: linear-gradient(100deg, #fff6d6, #ffe9ad);
+}
+
+.clue-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 2px dashed #d3bd8f;
+  border-radius: 14px;
+  background: #fffdf6;
+}
+
+.clue-card.is-known {
+  border: 2px solid var(--grade);
+}
+
+.clue-card p {
+  margin: 0;
+}
+
+.clue-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clue-card__emoji {
+  font-size: 1.75rem;
+}
+
+.clue-card__emoji.is-shadow {
+  filter: brightness(0) opacity(0.45);
+}
+
+.clue-card__lines {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clue-card__lines li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.clue-card__lines .chip {
+  text-align: center;
+}
+
+.clue-card__lines strong {
+  display: block;
+}
+
+.clue-card__lines .is-blank {
+  color: var(--color-muted);
+}
+
+.combo-search {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #d3bd8f;
+  border-radius: 999px;
+  background: #fffdf6;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.filter {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid #d3bd8f;
+  border-radius: 999px;
+  background: #fffdf6;
+  color: var(--color-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter[aria-pressed='true'],
+.switch[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: #ffe7c4;
+  font-weight: 700;
+}
+
+.switch small {
+  display: block;
+  font-weight: 400;
+}
+
+.combo-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+
+@media (max-width: 420px) {
+  .tabs__tab {
+    font-size: 0.8125rem;
+  }
+}

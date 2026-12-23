@@ -32,10 +32,10 @@ test('집 명패: 이름이 난 분야는 칭호가 걸리고, 비법과 다음 
   await visit(page, 'place.home');
   await page.getByRole('tab', { name: /명패/ }).click();
   await expect(page.getByTestId('plate-fame.miner')).toContainText('이름난 광부');
-  await expect(page.getByTestId('plate-trick')).toContainText('돌 소리 듣기');
+  await expect(page.getByTestId('plate-trick-1')).toContainText('돌 소리 듣기');
   await expect(page.getByTestId('plate-next')).toContainText('광부 명인까지 25');
   await page.getByTestId('plate-fame.cook').click();
-  await expect(page.getByTestId('plate-trick')).toContainText('소문난 요리사가 되면 배워요');
+  await expect(page.getByTestId('plate-trick-1')).toContainText('소문난 요리사가 되면 배워요');
 });
 
 test('명성이 차면 이름이 나고, 그 자리에서 비법을 배운다', async ({ page }) => {

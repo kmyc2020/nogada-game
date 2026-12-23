@@ -14,6 +14,8 @@ export interface Settings {
   explorePack?: ExplorePack;
   /** 시작 전 안내를 이미 본 노가다 ID(M2-15) */
   seenGuides?: string[];
+  /** 조합 사전에 별표 해 둔 것(M8-07f) */
+  comboStars?: string[];
   /** 보기·조작 편의(M7-04) */
   comfort?: Comfort;
 }
@@ -47,8 +49,15 @@ export function readSettings(store: KeyValueStore): Settings {
   try {
     const raw = JSON.parse(store.getItem(SETTINGS_KEY) ?? '{}') as unknown;
     if (typeof raw !== 'object' || raw === null) return {};
-    const { lastExportAt, haggleDisplay, fishingBait, seenGuides, explorePack, comfort } =
-      raw as Record<string, unknown>;
+    const {
+      lastExportAt,
+      haggleDisplay,
+      fishingBait,
+      seenGuides,
+      explorePack,
+      comfort,
+      comboStars,
+    } = raw as Record<string, unknown>;
     const out: Settings = {};
     if (typeof lastExportAt === 'number' && Number.isFinite(lastExportAt))
       out.lastExportAt = lastExportAt;
@@ -67,6 +76,8 @@ export function readSettings(store: KeyValueStore): Settings {
       };
     if (Array.isArray(seenGuides) && seenGuides.every((x) => typeof x === 'string'))
       out.seenGuides = [...seenGuides];
+    if (Array.isArray(comboStars) && comboStars.every((x) => typeof x === 'string'))
+      out.comboStars = [...comboStars];
     if (comfort !== undefined) out.comfort = readComfort(comfort);
     return out;
   } catch {

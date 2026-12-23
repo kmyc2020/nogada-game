@@ -46,6 +46,7 @@ import {
 } from '../../core/jobs/workshop';
 import { duelPet, petRecord, pickTreats } from '../../core/pets';
 import { hoursLeft, itemCount } from '../../core/selectors';
+import type { LegendNews } from '../../core/legends';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { DiveSetup } from '../../minigames/dive';
@@ -115,6 +116,8 @@ interface RoundSummary {
   cheers?: string[];
   /** 손에 넣은 귀한 것(M8-07a) */
   finds?: FoundItem[];
+  /** 전설의 징조와 새로 적은 실마리(M8-07f) */
+  legend?: string[];
   /** 도움말 한 줄 */
   tip?: string;
   /** 이번 판으로 얻은 경험치와 그 뒤의 레벨(M8-07b) */
@@ -126,6 +129,8 @@ interface RoundSummary {
 /** 판을 시작할 때 함께 고르는 것(기기 설정에 남겨 새로고침 뒤에도 같은 것으로 이어 한다) */
 export interface RoundChoice {
   bait?: string | null;
+  /** 밤낚시로 한다(어부 3단) */
+  dark?: boolean;
   display?: HaggleLotKey[];
   pack?: ExplorePack;
 }
@@ -285,6 +290,22 @@ export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/r
   return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
 }
 
+/** 전설 소식: 징조, 어긋난 것, 새로 적은 실마리(M8-07f) */
+export function legendLines(
+  data: GameData,
+  events: readonly GameEvent[],
+  omen: LegendNews | undefined,
+): string[] {
+  const tl = text.village.legend;
+  const def = omen && data.legendById[omen.legendId]!;
+  return [
+    ...(def ? [`✨ ${def.omen} ${omen.missed === null ? tl.closer : def.miss[omen.missed]!}`] : []),
+    ...events.flatMap((e) =>
+      e.type === 'legend/clue' ? [`📜 ${tl.learned(data.legendById[e.id]!.clues[e.clue]!)}`] : [],
+    ),
+  ];
+}
+
 type Done = Extract<GameEvent, { type: 'job/completed' }>;
 
 const withoutFirst = ({ items, first }: Done) =>
@@ -383,6 +404,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       ...(done.finds && { finds: done.finds }),
       growth: growthOf(events),
       cheers: [...petLines(data, done), ...fameLines(events)],
+      legend: legendLines(data, events, done.omen),
     });
   };
 
@@ -452,12 +474,17 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
   };
 
   const begin = (jobId: string, siteId: string) => {
-    const { display, bait, pack } = choice.current;
+    const { display, bait, pack, dark } = choice.current;
     // 고른 진열·미끼는 남겨 두고 판을 띄울 때 읽는다(새로고침 뒤 이어 할 때도 같다)
     if (jobId === haggle.id && display) writeSettings(store, { haggleDisplay: display });
     if (jobId === data.jobs.explore.id && pack) writeSettings(store, { explorePack: pack });
     if (jobId === fishing.id && bait !== undefined) writeSettings(store, { fishingBait: bait });
-    if (showRejection(game.dispatch({ type: 'job/start', jobId, zoneId: siteId }))) return;
+    if (
+      showRejection(
+        game.dispatch({ type: 'job/start', jobId, zoneId: siteId, ...(dark && { dark }) }),
+      )
+    )
+      return;
     play();
   };
 
@@ -511,6 +538,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
     setSummary({
       ...base,
       ...(cheers.length > 0 && { cheers }),
+      legend: legendLines(data, events, done.omen),
       jobId: done.jobId,
       siteId: done.zoneId,
       ...(leveled && { leveled }),
@@ -943,6 +971,11 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
       )}
       {summary.cheers?.map((line) => (
         <p key={line} class="notice notice--celebrate" data-testid="round-cheer">
+          {line}
+        </p>
+      ))}
+      {summary.legend?.map((line) => (
+        <p key={line} class="notice notice--legend" data-testid="round-legend">
           {line}
         </p>
       ))}

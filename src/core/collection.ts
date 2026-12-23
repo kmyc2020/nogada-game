@@ -122,6 +122,11 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
         ('gifts' in play && play.gifts.some((g) => g.items.some((x) => x.item === itemId))),
     ),
   );
+  // 전설은 실마리로 찾아간다(M8-07f)
+  add(
+    '📜',
+    data.legends.legends.filter((l) => l.item === itemId).map(() => data.legends.book),
+  );
   add(
     '🏪',
     data.regions.filter((r) => !r.deprecated && r.specialties.includes(category)),

@@ -10,7 +10,9 @@ import { ageTomorrow, noRoundLeft } from '../../core/todo';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
-import { close } from '../router';
+import { groupOf } from '../../core/cooking';
+import { close, open } from '../router';
+import { putPrefill } from '../village/prefill';
 import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
 import {
@@ -182,6 +184,19 @@ export function Storage({ state, data }: { state: GameState; data: GameData }) {
           {data.itemById[lot.itemId]?.perish &&
             ` · ${th.fresh(Math.round(freshnessMultiplier(data, lot.itemId, lot.age) * 100))}`}
         </p>
+      )}
+      {lot && groupOf(data, lot.itemId) && (
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            putPrefill('book', { tab: 'combos', query: data.itemById[lot.itemId]!.name });
+            open({ kind: 'panel', panel: 'book' });
+          }}
+          data-testid="storage-combos"
+        >
+          🧩 {th.whereUsed}
+        </button>
       )}
     </section>
   );

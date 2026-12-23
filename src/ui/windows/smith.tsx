@@ -63,8 +63,12 @@ export const plusName = (tool: ToolDef, plus: number) =>
 
 export function SmithWindow({ state, data }: WindowProps) {
   const [tab, setTab] = useState<string>('slot.weapon');
-  const hasSupplies = data.supplies.some((s) => s.at === 'smith' && !s.deprecated);
-  const steelHere = hasSupplies && smithTier(state, data) > 2;
+  const steelHere = data.supplies.some(
+    (s) =>
+      s.at === 'smith' &&
+      !s.deprecated &&
+      (s.made ? isUnlocked(state, data, s.unlock) : smithTier(state, data) > 2),
+  );
   return (
     <>
       <Tabs

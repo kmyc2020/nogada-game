@@ -337,7 +337,7 @@ describe('일부러 틀린 데이터는 검증에서 걸린다', () => {
     },
     {
       name: '낚시 소모품에 미끼 정의가 없음',
-      mutate: (r) => r.jobs.fishing.baits.pop(),
+      mutate: (r) => r.jobs.fishing.baits.shift(),
       file: 'tools.json',
       message: /baits에 없습니다/,
     },

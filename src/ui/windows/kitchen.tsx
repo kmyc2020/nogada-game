@@ -22,6 +22,7 @@ import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { takePrefill } from '../village/prefill';
 import {
   Chip,
   Detail,
@@ -76,7 +77,7 @@ function Cook({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const { slots, tiers } = data.cooking;
-  const [pot, setPot] = useState<Ingredient[]>([]);
+  const [pot, setPot] = useState<Ingredient[]>(() => takePrefill('pot') ?? []);
   /** 바꿔 넣기(M8-07d): 이 자리 재료를 다른 종류로 친다 */
   const [swap, setSwap] = useState<Swap | null>(null);
   const [playing, setPlaying] = useState(false);

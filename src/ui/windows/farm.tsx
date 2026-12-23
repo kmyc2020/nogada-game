@@ -1,9 +1,15 @@
 /** 밭: 칸마다 무엇이 자라는지 그림으로 보고, 심고 돌보고 거둔다 */
 import { useState } from 'preact/hooks';
 import {
+  canMix,
+  canTakeGraft,
   careAverage,
   careToday,
   farmPlots,
+  graftBlock,
+  graftChance,
+  growDays,
+  pairFor,
   canGrow,
   qualityFor,
   ripeDay,
@@ -14,11 +20,13 @@ import {
 } from '../../core/farm';
 import { hasTrick } from '../../core/fame';
 import { isUnlocked } from '../../core/progression';
-import { hoursLeft } from '../../core/selectors';
+import { hoursLeft, itemCount } from '../../core/selectors';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
-import { useJobs } from '../village/jobs';
+import { pairEffects } from '../village/Combos';
+import { legendLines, useJobs } from '../village/jobs';
+import { takePrefill } from '../village/prefill';
 import {
   Amount,
   Detail,
@@ -34,6 +42,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { Supplies } from './tools';
 
 const t = text.farm;
 const tf = text.village.farm;
@@ -42,9 +51,14 @@ export function FarmWindow({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const jobs = useJobs();
-  const [tab, setTab] = useState<'field' | 'sow'>('field');
-  const [cropId, setCropId] = useState<string | null>(null);
-  const [plots, setPlots] = useState(1);
+  const [asked] = useState(() => takePrefill('mix'));
+  const [tab, setTab] = useState<'field' | 'sow' | 'moss'>(asked ? 'sow' : 'field');
+  const [cropId, setCropId] = useState<string | null>(asked?.cropId ?? null);
+  const [mateId, setMateId] = useState<string | null>(asked?.mate ?? null);
+  const [feed, setFeed] = useState(false);
+  /** 접붙일 밑그루(칸 ID). 고르고 나면 가지를 자를 칸을 누른다 */
+  const [stock, setStock] = useState<number | null>(null);
+  const [plots, setPlots] = useState(asked ? 2 : 1);
   const [plot, setPlot] = useState(0);
   const day = state.clock.day;
   const left = hoursLeft(state, data);
@@ -65,14 +79,38 @@ export function FarmWindow({ state, data }: WindowProps) {
     crops.find((c) => c.id === cropId && canGrow(state, data, c)) ??
     crops.find((c) => canGrow(state, data, c));
   const n = Math.max(1, Math.min(plots, free));
-  const cost = chosen ? sowCost(state, data, chosen, n) : 0;
+  const mates =
+    chosen && canMix(state, data)
+      ? crops.filter((c) => pairFor(data, chosen.id, c.id) && canGrow(state, data, c))
+      : [];
+  const mate = n >= 2 ? mates.find((c) => c.id === mateId) : undefined;
+  const half = mate ? Math.floor(n / 2) : 0;
+  const cost = chosen
+    ? sowCost(state, data, chosen, n - half) + (mate ? sowCost(state, data, mate, half) : 0)
+    : 0;
+  const seeds = chosen ? chosen.seedPrice * (n - half) + (mate ? mate.seedPrice * half : 0) : 0;
+  const mossItem = data.farm.moss.item;
+  const mossHave = itemCount(state, mossItem);
+  const moss = feed && mossHave >= n;
+  const mossOpen = data.supplies.some((s) => s.at === 'farm' && isUnlocked(state, data, s.unlock));
   const itemOf = (id: string) => data.cropById[id]?.item ?? '';
   const nameOf = (id: string) => data.itemById[itemOf(id)]?.name ?? id;
 
   const sow = () => {
     if (!chosen) return;
-    if (rejected(game.dispatch({ type: 'farm/sow', cropId: chosen.id, plots: n }))) return;
-    say(t.sown(`${itemEmoji(data, chosen.item)} ${nameOf(chosen.id)}`, n));
+    const events = game.dispatch({
+      type: 'farm/sow',
+      cropId: chosen.id,
+      plots: n,
+      ...(mate && { mate: mate.id }),
+      ...(moss && { moss }),
+    });
+    if (rejected(events)) return;
+    say(
+      mate
+        ? tf.sownMix(nameOf(chosen.id), nameOf(mate.id), n)
+        : t.sown(`${itemEmoji(data, chosen.item)} ${nameOf(chosen.id)}`, n),
+    );
     setTab('field');
   };
   const harvest = () => {
@@ -81,16 +119,20 @@ export function FarmWindow({ state, data }: WindowProps) {
     const done = events.find((e) => e.type === 'farm/harvested');
     if (done?.type !== 'farm/harvested') return;
     const helper = done.help && data.petById[done.help[0]!.petId];
-    say(
-      t.harvested(
-        done.items
-          .map((i) => `${itemEmoji(data, i.itemId)}${lotName(data, i)} ${i.qty}개`)
-          .join(', '),
-      ) +
+    const legend = done.finds?.some((f) => f.grade === 'legend');
+    say({
+      ...(legend && { celebrate: true }),
+      lines: legendLines(data, events, done.omen),
+      message:
+        t.harvested(
+          done.items
+            .map((i) => `${itemEmoji(data, i.itemId)}${lotName(data, i)} ${i.qty}개`)
+            .join(', '),
+        ) +
         (helper ? ` ${text.village.pets.reaped(helper.emoji, helper.name)}` : '') +
         (done.finds ? ` ${tf.found(done.finds.length)}` : '') +
         (done.faded ? ` ${tf.faded(done.faded)}` : ''),
-    );
+    });
   };
   const picked = planted[plot];
   const canSeed = hasTrick(state, data, care.id);
@@ -102,16 +144,45 @@ export function FarmWindow({ state, data }: WindowProps) {
     setPlot(0);
   };
 
+  const canGraft =
+    picked &&
+    canTakeGraft(state, data, picked) &&
+    planted.some((p) => graftBlock(state, data, picked, p) === null);
+  const graft = (scion: number) => {
+    if (stock === null) return;
+    const events = game.dispatch({ type: 'farm/graft', stock, scion });
+    setStock(null);
+    if (rejected(events)) return;
+    const done = events.find((e) => e.type === 'farm/grafted');
+    if (done?.type !== 'farm/grafted') return;
+    const got = done.itemId && data.itemById[done.itemId]!;
+    say(got ? { message: tf.grafted(`${got.emoji} ${got.name}`), celebrate: true } : tf.graftFail);
+    setPlot(0);
+  };
+  const base = stock === null ? undefined : planted.find((p) => p.id === stock);
+  const pickPlot = (i: number) => {
+    const p = planted[i]!;
+    if (base && graftBlock(state, data, base, p) === null) graft(p.id);
+    else {
+      setStock(null);
+      setPlot(i);
+    }
+  };
+
   return (
     <div class="stack" data-testid="farm">
       <Tabs
         tabs={[
           { id: 'field', emoji: '🌾', label: tf.tabs.field, badge: ripe },
           { id: 'sow', emoji: '🌱', label: tf.tabs.sow },
+          ...(mossOpen
+            ? [{ id: 'moss' as const, emoji: '🧺', label: tf.tabs.moss, badge: mossHave }]
+            : []),
         ]}
         value={tab}
         onChange={setTab}
       />
+      {tab === 'moss' && <Supplies state={state} data={data} at="farm" />}
       {tab === 'field' && (
         <>
           <p class="visually-hidden" data-testid="farm-plots">
@@ -120,12 +191,20 @@ export function FarmWindow({ state, data }: WindowProps) {
           <Tiles testId="farm-plantings" label={t.planted}>
             {planted.map((p, i) => {
               const inDays = ripeDay(data, p) - day;
-              const grown = (day - p.sownDay) / Math.max(1, ripeDay(data, p) - p.sownDay);
+              const grown = (day - p.sownDay) / growDays(data, p);
               return (
                 <Tile
                   key={i}
                   grade={p.find ? lotGrade(data, { itemId: p.find }) : null}
-                  badge={p.find ? '✨' : undefined}
+                  badge={
+                    base && graftBlock(state, data, base, p) === null
+                      ? '✂️'
+                      : p.find
+                        ? '✨'
+                        : p.moss
+                          ? '🧺'
+                          : undefined
+                  }
                   emoji={
                     inDays <= 0 ? itemEmoji(data, itemOf(p.cropId)) : grown < 0.5 ? '🌱' : '🌿'
                   }
@@ -133,7 +212,7 @@ export function FarmWindow({ state, data }: WindowProps) {
                   sub={inDays <= 0 ? tf.ripe : tf.days(inDays)}
                   tone={inDays <= 0 ? 'up' : 'muted'}
                   selected={plot === i}
-                  onPick={() => setPlot(i)}
+                  onPick={() => pickPlot(i)}
                   testId={`plot-${i}`}
                 />
               );
@@ -164,6 +243,43 @@ export function FarmWindow({ state, data }: WindowProps) {
                 )}
               </span>
             </p>
+          )}
+          {picked && (picked.moss || picked.mate) && (
+            <p class="muted small center" data-testid="farm-extras">
+              {[
+                picked.moss && `🧺 ${tf.fed}`,
+                picked.mate &&
+                  `🤝 ${tf.mixed(
+                    nameOf(picked.mate),
+                    pairEffects(pairFor(data, picked.cropId, picked.mate)!).join(', '),
+                  )}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          {base ? (
+            <div class="notice stack stack--tight center" data-testid="graft-pick">
+              ✂️ {tf.graftPick}
+              <button type="button" class="button" onClick={() => setStock(null)}>
+                {tf.graftStop}
+              </button>
+            </div>
+          ) : (
+            canGraft && (
+              <div class="stack stack--tight center">
+                <button
+                  type="button"
+                  class="button"
+                  disabled={jobs.busy}
+                  onClick={() => setStock(picked.id)}
+                  data-testid="farm-graft"
+                >
+                  ✂️ {tf.graft(Math.round(graftChance(state, data) * 100))}
+                </button>
+                <span class="muted small">{tf.graftHelp}</span>
+              </div>
+            )
           )}
           {picked?.find && (
             <p class="notice" data-testid="farm-sprout">
@@ -294,6 +410,48 @@ export function FarmWindow({ state, data }: WindowProps) {
                   chosen.yield[1],
                 )}
               </p>
+              {mates.length > 0 && free >= 2 && (
+                <>
+                  <h3 class="section-title">🤝 {tf.mate}</h3>
+                  <Tiles label={tf.mate} testId="farm-mates">
+                    <Tile
+                      emoji="🌱"
+                      name={tf.noMate}
+                      selected={!mate}
+                      onPick={() => setMateId(null)}
+                      testId="mate-none"
+                    />
+                    {mates.map((c) => (
+                      <Tile
+                        key={c.id}
+                        emoji={itemEmoji(data, c.item)}
+                        name={nameOf(c.id)}
+                        sub={pairEffects(pairFor(data, chosen.id, c.id)!)[0]}
+                        tone="up"
+                        selected={mate === c}
+                        onPick={() => {
+                          setMateId(c.id);
+                          setPlots(Math.max(2, n));
+                        }}
+                        testId={`mate-${c.id}`}
+                      />
+                    ))}
+                  </Tiles>
+                </>
+              )}
+              {mossHave > 0 && (
+                <button
+                  type="button"
+                  class="button switch"
+                  aria-pressed={moss}
+                  disabled={mossHave < n}
+                  onClick={() => setFeed(!feed)}
+                  data-testid="farm-moss"
+                >
+                  🧺 {tf.mossUse(n, mossHave)}
+                  <small>{tf.mossHelp}</small>
+                </button>
+              )}
               <Amount
                 value={n}
                 max={free}
@@ -312,11 +470,7 @@ export function FarmWindow({ state, data }: WindowProps) {
                 🌱 {t.sow(data.farm.sowHours)}
               </button>
               <p class="muted small center" data-testid="farm-cost">
-                {t.cost(
-                  formatMoney(cost),
-                  formatMoney(chosen.seedPrice * n),
-                  formatMoney(cost - chosen.seedPrice * n),
-                )}
+                {t.cost(formatMoney(cost), formatMoney(seeds), formatMoney(cost - seeds))}
               </p>
             </Detail>
           )}

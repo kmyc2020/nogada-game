@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { seasonOf } from '../../core/calendar';
 import { carryPayPerBox } from '../../core/jobs/carry';
-import { nightBoatWaits } from '../../core/jobs/fishing';
+import { canFishDark, nightBoatWaits } from '../../core/jobs/fishing';
 import {
   haggleSlotsAt,
   makeHagglePlan,
@@ -42,6 +42,7 @@ import {
   FindOdds,
   itemEmoji,
   lotGrade,
+  LegendOdds,
   lotName,
   Meter,
   Tile,
@@ -74,6 +75,15 @@ function StartBar(p: {
   return (
     <>
       <TodayTwist state={p.state} data={p.data} siteId={p.siteId} />
+      {p.siteId && !p.block && (
+        <LegendOdds
+          state={p.state}
+          data={p.data}
+          jobId={p.jobId}
+          siteId={p.siteId}
+          bait={p.choice?.bait ?? null}
+        />
+      )}
       {fresh > 0 && !p.block && !noTime && (
         <p class="notice notice--good" data-testid="first-round">
           ☀️ {t.firstRound(Math.round(fresh * 100))}
@@ -236,6 +246,8 @@ export function FishingWindow({ state, data, place }: WindowProps) {
   const [choice, setChoice] = useState<string | null>(
     () => readSettings(store).fishingBait ?? null,
   );
+  const canDark = canFishDark(state, data);
+  const [dark, setDark] = useState(canDark);
   const rodId = state.tools.equipped[job.toolSlot];
   const rod = rodId ? data.toolById[rodId] : undefined;
   const baits = job.baits
@@ -292,6 +304,17 @@ export function FishingWindow({ state, data, place }: WindowProps) {
           ))}
         </Tiles>
       )}
+      {canDark && (
+        <button
+          type="button"
+          class="button switch"
+          aria-pressed={dark}
+          onClick={() => setDark(!dark)}
+          data-testid="fishing-dark"
+        >
+          🏮 {dark ? tj.darkOn : tj.darkOff}
+        </button>
+      )}
       <StartBar
         state={state}
         data={data}
@@ -300,7 +323,7 @@ export function FishingWindow({ state, data, place }: WindowProps) {
         label={tj.go.fishing}
         block={block}
         blockTestId={closed ? 'fishing-closed' : 'fishing-storage-full'}
-        choice={{ bait }}
+        choice={{ bait, dark: canDark && dark }}
         testId="fishing-start"
       />
     </div>

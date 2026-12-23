@@ -13,6 +13,7 @@ export interface SkyView {
   seasonId: string;
   moon: 'full' | 'new' | null;
   skies: readonly Look[];
+  rainbow?: boolean;
 }
 
 export interface SkyFrame {
@@ -94,6 +95,18 @@ function lamps(g: Ctx, { def, me }: SkyFrame) {
 export function drawDisc(g: Ctx, view: SkyView, { x, y }: { x: number; y: number }, now: number) {
   const { skies, moon } = view;
   const night = view.hour >= NIGHT_HOUR;
+  if (view.rainbow && !night) {
+    // 비 갠 이튿날의 무지개
+    g.lineWidth = 7;
+    ['#e8564a', '#f29a3f', '#f7d84c', '#6cc46a', '#4a9be0', '#8a6bd0'].forEach((color, i) => {
+      g.globalAlpha = 0.42;
+      g.strokeStyle = color;
+      g.beginPath();
+      g.arc(x, y + 150, 176 - i * 7, Math.PI * 1.12, Math.PI * 1.88);
+      g.stroke();
+    });
+    g.globalAlpha = 1;
+  }
   const ring = (r: number, inner: string, outer: string) => {
     const grad = g.createRadialGradient(x, y, r * 0.8, x, y, r * 2.6);
     grad.addColorStop(0, inner);

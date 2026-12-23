@@ -17,7 +17,7 @@ import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
-import { JobsProvider, raisedText, useJobs } from './jobs';
+import { JobsProvider, legendLines, raisedText, useJobs } from './jobs';
 
 const tv = text.village;
 const INSETS = { top: 138, bottom: 150 };
@@ -145,6 +145,11 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
           if (isNeighborMet(game.getState(), data, def))
             setToast(`💗 ${tv.neighbor.closer(def.name)}`);
         }
+        // 이웃 이야기나 의뢰로 들은 실마리. 판과 거두기에서는 그 자리에서 알린다
+        const told = events.some((x) => x.type === 'job/completed' || x.type === 'farm/harvested')
+          ? []
+          : legendLines(data, events, undefined);
+        if (told.length > 0) setToast(told.join('\n'));
         const e = events.find((x) => x.type === 'travel/arrived');
         if (e?.type === 'travel/arrived')
           setToast(

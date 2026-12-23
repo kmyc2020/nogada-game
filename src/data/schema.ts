@@ -2183,6 +2183,8 @@ export type FameField = FameConfig['fields'][number];
 const sentence = z.string().min(1);
 export const legendsSchema = z.strictObject({
   note,
+  /** 도감에서 전설을 얻는 곳으로 적히는 이름 */
+  book: z.strictObject({ name: sentence }),
   /** 세 조건이 맞을 때 만날 확률, 못 만날 때마다 더하는 확률 */
   chance: z.strictObject({ base: share, perMiss: share }),
   /** 그 분야의 명성이 이 단에 오르면 전설마다 실마리 하나 */

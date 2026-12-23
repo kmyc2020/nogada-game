@@ -6,7 +6,8 @@ import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
 import { findChance, gradeRank, isEpicOpen, lotRarity } from '../../core/rarity';
-import { formatMoney } from '../format';
+import { isLegendKnown, legendChance, legendSight } from '../../core/legends';
+import { formatMoney, withJosa } from '../format';
 import { text } from '../text.ko';
 
 const tv = text.village;
@@ -323,6 +324,31 @@ export function FindOdds(p: {
           </span>
         );
       })}
+    </p>
+  );
+}
+
+/** 조건을 다 아는 전설을 지금 여기서 만날 수 있으면 그 확률(M8-07f) */
+export function LegendOdds(p: {
+  state: GameState;
+  data: GameData;
+  jobId: string;
+  siteId: string;
+  bait?: string | null;
+}) {
+  const { state, data } = p;
+  const { day, hour } = state.clock;
+  const sight = legendSight(state, data, p.jobId, p.siteId, day, hour, p.bait ?? null);
+  if (!sight || !isLegendKnown(state, sight.def)) return null;
+  const { site, when, how } = sight.match;
+  if (!site || !when) return null;
+  const name = withJosa(data.itemById[sight.def.item]!.name, '을', '를');
+  return (
+    <p class="notice notice--celebrate" data-testid="legend-odds">
+      ⭐{' '}
+      {how === false
+        ? `${tv.legend.almost(name)} — ${sight.def.exact[2]}`
+        : tv.legend.odds(name, Math.round(legendChance(state, data, sight.def) * 100))}
     </p>
   );
 }

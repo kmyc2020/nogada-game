@@ -409,6 +409,8 @@ export const text = {
     suppliesTitle: '소모품',
     haveQty: (n: number) => `가진 것 ${n}개`,
     buySupply: (qty: number, price: string) => `${qty}개 (${price})`,
+    makeSupply: (qty: number, price: string) => `${qty}개 만들기 (${price})`,
+    madeSupply: (name: string, qty: number) => `${name} ${qty}개를 만들었습니다.`,
     boughtSupply: (name: string, qty: number) => `${name} ${qty}개를 샀습니다.`,
     usedFor: (job: string) => `쓰는 곳: ${job}`,
     usedForAll: '쓰는 곳: 모든 노가다·장사',

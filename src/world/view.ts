@@ -27,7 +27,7 @@ import {
 import { hoursLeftOf } from '../core/time';
 import { firstRoundRate } from '../core/variety';
 import { crewAt } from '../core/workers';
-import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
+import { eventsOn, isJobClosedByWeather, isRainbowDay, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
@@ -52,6 +52,8 @@ export interface WorldView {
   /** 보름·그믐과 오늘 온 하늘의 날(M8-07c) */
   moon: 'full' | 'new' | null;
   skies: SkyDef['look'][];
+  /** 비 갠 이튿날(M8-07f) */
+  rainbow: boolean;
   marketDay: boolean;
   /** 처음 며칠 동안 다음에 갈 곳(길잡이 화살표) */
   guide: string | null;
@@ -367,6 +369,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     weatherId: weather.id,
     moon: moonOn(data, day),
     skies: skyOn(data, day).map((s) => s.look),
+    rainbow: isRainbowDay(data, seed, day),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
     places,
