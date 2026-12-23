@@ -72,7 +72,7 @@ describe('달바다 참돔(낚시)', () => {
 
   it('자리·때·미끼가 모두 맞아야 나오고, 멀리에 나타난다', () => {
     const s = sure(fresh('sea'));
-    const plan = planAt(s, 'zone.breakwater', full, 17, 'supply.glint');
+    const plan = planAt(s, 'zone.breakwater', full, 18, 'supply.glint');
     expect(plan.find?.itemId).toBe('fish.moon_bream');
     const spots = plan.casts.flatMap((c) =>
       (c.shadows ?? []).filter((x) => x.itemId === 'fish.moon_bream').map((x) => x.distance),
@@ -80,20 +80,20 @@ describe('달바다 참돔(낚시)', () => {
     expect(spots.length).toBeGreaterThan(0);
     for (const d of spots) expect(d).toBeGreaterThan(0.8);
     for (const [zone, day, hour, bait] of [
-      ['zone.dock', full, 17, 'supply.glint'],
-      ['zone.breakwater', full + 1, 17, 'supply.glint'],
-      ['zone.breakwater', full, 16, 'supply.glint'],
-      ['zone.breakwater', full, 17, null],
+      ['zone.dock', full, 18, 'supply.glint'],
+      ['zone.breakwater', full + 1, 18, 'supply.glint'],
+      ['zone.breakwater', full, 17, 'supply.glint'],
+      ['zone.breakwater', full, 18, null],
     ] as const)
       expect(planAt(s, zone, day, hour, bait).find?.grade).not.toBe('legend');
   });
 
   it('둘만 맞으면 징조가 보이고 맞은 것이 실마리로 남는다. 다 알면 다시 보이지 않는다', () => {
     const s = fresh('sea');
-    s.clock = { day: full, hour: 17 };
+    s.clock = { day: full, hour: 18 };
     s.player.regionId = 'region.mulbitnaru';
     const started = run(s, { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.breakwater' });
-    const plan = planAt(started.state, 'zone.breakwater', full, 17, null);
+    const plan = planAt(started.state, 'zone.breakwater', full, 18, null);
     expect(plan.omen?.legendId).toBe('legend.moon_bream');
     const empty = { casts: 0, catches: [], missed: 0, broke: 0, escaped: 0 };
     const done = run(started.state, { type: 'job/complete', result: empty });

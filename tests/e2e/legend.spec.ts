@@ -93,7 +93,7 @@ test('밭: 짝과 섞어 심고 이끼 거름을 준 뒤, 가지를 옮겨 붙�
 
 test('대장간에서 구리로 반짝이 미끼를 만들고, 저녁 바다에서 등불을 켠다', async ({ page }) => {
   await morning(page, (s) => {
-    s.clock.hour = 17;
+    s.clock.hour = 18;
     s.legends.clues = { 'legend.moon_bream': [0, 1, 2, 3] };
   });
   await visit(page, 'place.smith');

@@ -677,7 +677,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
   };
 
-  /** 아직 못 만난 전설의 미끼(은실 갈치). 하나는 팔지 않는다(M8-07f) */
+  /** 아직 못 만난 전설의 미끼(은실 갈치·반짝이 미끼)(M8-07f) */
   const legendBaits = (): string[] =>
     !invests
       ? []
@@ -686,6 +686,29 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
             ? [l.how.bait]
             : [],
         );
+  /** 팔지 않고 남길 것: 미끼 하나, 만들어 쓰는 미끼면 하룻저녁 쓸 만큼과 그 재료 */
+  const LEGEND_EVENING = 3;
+  const legendStock = (): Map<string, number> => {
+    const stock = new Map<string, number>();
+    for (const bait of legendBaits()) {
+      const inputs = data.supplyByItem[bait]?.made?.inputs ?? [];
+      stock.set(bait, inputs.length > 0 ? LEGEND_EVENING : 1);
+      for (const i of inputs) stock.set(i.item, i.qty * Math.max(0, LEGEND_EVENING - owned(bait)));
+    }
+    return stock;
+  };
+  /** 저녁마다 전설의 미끼를 만들어 둔다. 장터에서 파는 재료는 산다 */
+  const prepareLegends = () => {
+    for (const bait of legendBaits()) {
+      const made = data.supplyByItem[bait]?.made;
+      if (!made) continue;
+      while (owned(bait) < LEGEND_EVENING) {
+        for (const i of made.inputs)
+          if (data.itemById[i.item]!.category !== 'loot') builder.obtain(i.item, i.qty);
+        if (made.inputs.some((i) => owned(i.item) < i.qty) || !obtainSupply(bait, 1)) break;
+      }
+    }
+  };
 
   /** 균형형: 상하는 물건은 다 팔고, 썩지 않는 물건은 값이 많이 떨어지기 전까지만 판다 */
   const sellBalanced = () => {
@@ -696,7 +719,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       reserve[quest.itemId] = (reserve[quest.itemId] ?? 0) + quest.qty;
     for (const [itemId, h] of held) reserve[itemId] = (reserve[itemId] ?? 0) + h.qty;
     for (const [itemId, qty] of shelfKeep) reserve[itemId] = (reserve[itemId] ?? 0) + qty;
-    for (const itemId of legendBaits()) reserve[itemId] = (reserve[itemId] ?? 0) + 1;
+    for (const [itemId, qty] of legendStock()) reserve[itemId] = (reserve[itemId] ?? 0) + qty;
     const lots = [...state.inventory].sort((a, b) => a.age - b.age);
     for (const lot of lots) {
       const item = data.itemById[lot.itemId];
@@ -1403,7 +1426,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const TRADE_BUDGET = 0.5;
   const wealth = () => state.player.money + state.bank.deposit;
   const tradeKeep = () =>
-    new Set([...questItems(), ...shelfKeep.keys(), ...held.keys(), ...legendBaits()]);
+    new Set([...questItems(), ...shelfKeep.keys(), ...held.keys(), ...legendStock().keys()]);
   const legTo = (from: string, to: string, capacity: number, keep: ReadonlySet<string>) => {
     const route = data.regionById[from]!.travel.find((r) => r.to === to)!;
     const farePerVolume = route.farePerVolume * statValue(state, data, STAT.travelFareMul);
@@ -2130,6 +2153,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
           if (bot === 'explorer') cookTreat();
           cookMeal();
         }
+        prepareLegends();
         builder.evening();
         if (bot === 'trader') sellHeld();
         tendShop();
