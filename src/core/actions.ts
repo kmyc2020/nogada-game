@@ -4,6 +4,7 @@
  */
 import type { SelfStat } from '../data';
 import type { CookResult, Ingredient, Swap } from './cooking';
+import type { FightResult } from './field';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
 
@@ -31,6 +32,24 @@ export type Action =
   | { type: 'grade/promote' }
   /** 다른 지역으로 떠난다(M4-01): 지금 창고에서 고른 짐을 싣고, 시간과 운임을 쓴다 */
   | { type: 'travel/go'; to: string; cargo?: CargoLot[] }
+  /**
+   * 필드 (M8-08a). enter = 마을 문을 나선다(먹을 것·화약을 챙겨서), go = 이어진 필드나 마을로 걷는다,
+   * fight·door = 적·우두머리와 싸운 결과, pick = 줍기, meet = 만난 동물에게 먹이, rest = 모닥불에서 쉬기,
+   * eat = 걸으며 먹기, light = 문 앞에 가 보기, scroll = 귀환 주문서, camp = 야영(다음 날 그 자리),
+   * walk = 저문 뒤 걸어서 돌아가기(다음 날 늦게 시작)
+   */
+  | { type: 'field/enter'; to: string; foods: string[]; bombs: number }
+  | { type: 'field/go'; to: string }
+  | { type: 'field/fight'; foe: number; result: FightResult }
+  | { type: 'field/door'; door: string; result: FightResult }
+  | { type: 'field/pick'; node: number }
+  | { type: 'field/meet'; itemId: string }
+  | { type: 'field/rest' }
+  | { type: 'field/eat' }
+  | { type: 'field/light'; door: string }
+  | { type: 'field/scroll' }
+  | { type: 'field/camp' }
+  | { type: 'field/walk' }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
   | { type: 'day/sleep' }
   /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */

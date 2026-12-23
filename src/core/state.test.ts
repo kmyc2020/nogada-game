@@ -35,7 +35,7 @@ describe('초기 상태', () => {
       createdAt: 1_700_000_000_000,
       debugUsed: false,
     });
-    expect(s.clock).toEqual({ day: 1, hour: data.game.calendar.dayStartHour });
+    expect(s.clock).toEqual({ day: 1, hour: data.game.calendar.dayStartHour, minute: 0 });
     expect(s.player.money).toBe(data.game.start.money);
     expect(s.player.gradeId).toBe('grade.g1');
     expect(s.tools.owned).toEqual(['tool.rod.bamboo']);

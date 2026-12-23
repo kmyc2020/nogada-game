@@ -17,14 +17,17 @@ import {
 
 const data = getGameData();
 const job = data.jobs.explore;
-const site = data.trailById['trail.backhill']!;
+// 뒷산은 필드가 되었다(field.test.ts). 산길 규칙은 아직 산길인 안개골로 본다
+const site = data.trailById['trail.foggy']!;
 const act = (s: GameState, a: Parameters<typeof reduce>[1]) => reduce(s, a, data);
 const reason = (r: ReturnType<typeof act>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
 const fresh = (seed = 'trail'): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
   s.today.jobs[job.id] = 1; // 하루 첫 판 덤은 variety.test.ts에서 따로 본다
-  s.player.gradeId = 'grade.g2';
+  s.player.gradeId = 'grade.g4';
+  s.player.regionId = site.region;
+  delete s.depots[site.region];
   s.player.money = 50_000;
   s.stats['money.earned'] = 15_000;
   s.tools.owned.push('tool.weapon.sword1');
@@ -62,19 +65,19 @@ describe('탐험 계획', () => {
     expect(makeExplorePlan(fresh(), data, site.id, 3, 10)).toEqual(a);
     expect(makeExplorePlan(fresh(), data, site.id, 4, 10)!.stages).not.toEqual(a.stages);
     expect(a.stages).toHaveLength(site.stages.length + 1);
-    expect(a.stages.at(-1)).toMatchObject([{ kind: 'boss', foeId: 'foe.boar' }]);
+    expect(a.stages.at(-1)).toMatchObject([{ kind: 'boss', foeId: site.boss.foe }]);
     for (const stage of a.stages.slice(0, -1)) expect(stage.length).toBeGreaterThanOrEqual(2);
     expect(a.stages.at(-2)!.some((p) => p.kind === 'rest')).toBe(true);
   });
 
-  it('무기가 없거나 G2 전이면 떠날 수 없다', () => {
+  it('무기가 없거나 G4 전이면 떠날 수 없다', () => {
     const bare = fresh();
     delete bare.tools.equipped['slot.weapon'];
     const start = (s: GameState) =>
       reason(act(s, { type: 'job/start', jobId: job.id, zoneId: site.id }));
     expect(start(bare)).toBe('no-tool');
     const poor = fresh();
-    poor.player.gradeId = 'grade.g1';
+    poor.player.gradeId = 'grade.g3';
     expect(start(poor)).toBe('locked');
   });
 });
@@ -127,19 +130,20 @@ describe('성과와 보상', () => {
 
   it('우두머리를 처음 쫓아내면 희귀 재료와 마을에 남는 효과를 얻는다', () => {
     const { state, plan } = started();
-    const cut = statValue(state, data, 'travel.hoursCut');
+    const [effect] = site.reward.effects;
+    const cut = statValue(state, data, effect!.stat);
     const r = finish(state, walk(plan));
     const done = r.events.find((e) => e.type === 'job/completed');
     expect(done).toMatchObject({ trip: { won: true, lost: false, rare: true, firstWin: true } });
     expect(itemCount(r.state, site.rare)).toBeGreaterThan(0);
-    expect(statValue(r.state, data, 'travel.hoursCut')).toBe(cut + 1);
+    expect(statValue(r.state, data, effect!.stat)).toBe(cut + effect!.add!);
     const again = started(r.state);
     const r2 = finish(again.state, walk(again.plan));
     expect(r2.events.find((e) => e.type === 'job/completed')).toMatchObject({
       trip: { won: true, firstWin: false },
     });
     // 두 번 이겨도 효과는 한 번만
-    expect(statValue(r2.state, data, 'travel.hoursCut')).toBe(cut + 1);
+    expect(statValue(r2.state, data, effect!.stat)).toBe(cut + effect!.add!);
   });
 
   it('물길 바위굴은 큰상인부터 열리고, 큰상인이 되려면 안개골 우두머리를 쫓아내야 한다', () => {

@@ -681,8 +681,8 @@
           "name": "뒷산 샛길",
           "emoji": "⛰️",
           "window": {
-            "type": "trail",
-            "site": "trail.backhill"
+            "type": "field",
+            "site": "field.bamboo"
           },
           "at": [725, 150],
           "art": {

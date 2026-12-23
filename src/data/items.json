@@ -508,6 +508,16 @@
     "note": "대장간에서 벼린다. 좋은 장비의 재료"
   },
   {
+    "id": "supply.homeward",
+    "name": "귀환 주문서",
+    "emoji": "📜",
+    "category": "supply",
+    "basePrice": 60,
+    "volume": 1,
+    "tags": ["explore", "consumable"],
+    "note": "필드 어디서든 마을로 바로 돌아온다"
+  },
+  {
     "id": "supply.riceball",
     "name": "주먹밥",
     "emoji": "🍙",

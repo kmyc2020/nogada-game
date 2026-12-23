@@ -4,6 +4,7 @@
  */
 
 import type { Rarity, SelfStat } from '../data';
+import type { FightResult } from './field';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
 import type { FirstRoundBonus } from './variety';
@@ -81,7 +82,14 @@ export type RejectReason =
   | 'pet-young'
   | 'plain-meal'
   | 'unknown-stat'
-  | 'no-points';
+  | 'no-points'
+  /** 필드(M8-08a): 나가 있는 동안에는 할 수 없음 / 필드에 나가 있지 않음 / 아직 날이 밝음 */
+  | 'in-field'
+  | 'not-in-field'
+  | 'too-early'
+  | 'unknown-field'
+  | 'door-closed'
+  | 'nothing-here';
 
 /** 손에 넣은 귀한 것 하나 */
 export interface FoundItem {
@@ -130,6 +138,24 @@ export type GameEvent =
       units: number;
     }
   | { type: 'day/settled'; report: DayReport }
+  /** 필드(M8-08a). first = 처음 와 본 필드 */
+  | { type: 'field/entered'; fieldId: string; from: string; first: boolean }
+  | {
+      type: 'field/fought';
+      foeId: string;
+      outcome: FightResult['outcome'];
+      items: { itemId: string; qty: number }[];
+      scroll: boolean;
+      /** 우두머리 문이면 문 ID */
+      door?: string;
+      firstWin?: boolean;
+    }
+  | { type: 'field/picked'; items: { itemId: string; qty: number }[]; rare: boolean }
+  | { type: 'field/met'; petId: string; itemId: string; friend: boolean }
+  | { type: 'field/rested'; heal: number }
+  | { type: 'field/ate'; itemId: string; heal: number }
+  | { type: 'field/lit'; door: string }
+  | { type: 'field/camped'; fieldId: string }
   | { type: 'farm/sown'; cropId: string; plots: number; cost: number; mate?: string }
   | { type: 'farm/seeded'; cropId: string; strain: number }
   /** 접붙이기: itemId = 에픽 싹이 되었으면 그 물건 (M8-07f) */
@@ -268,7 +294,13 @@ export type GameEvent =
       fee: number;
     };
 
-const QUIET = new Set<GameEvent['type']>(['self/gained', 'fame/gained']);
+const QUIET = new Set<GameEvent['type']>([
+  'self/gained',
+  'fame/gained',
+  'field/picked',
+  'field/ate',
+  'field/lit',
+]);
 
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */
 export function isLoggable(event: GameEvent): boolean {
