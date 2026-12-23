@@ -110,7 +110,7 @@
         [500, 400]
       ],
       "unlock": {
-        "all": [{ "grade": "grade.g2" }, { "record": "money.earned", "min": 15000 }]
+        "all": [{ "grade": "grade.g2" }, { "record": "money.earned", "min": 6000 }]
       },
       "favors": [
         {

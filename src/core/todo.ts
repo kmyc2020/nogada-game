@@ -2,7 +2,7 @@
  * 지금 챙길 일(MV-02): 마을의 할 일 표시와 '다음 할 일' 단추가 쓴다. 규칙은 바꾸지 않고 상태만 읽는다.
  */
 import type { GameData, PlaceWindow } from '../data';
-import { ripePlantings } from './farm';
+import { isFarmUnlocked, ripePlantings } from './farm';
 import { isGear, makeBlock } from './gear';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
@@ -53,6 +53,9 @@ export type TodoKind =
   | 'second-job'
   | 'first-tool'
   | 'first-bank'
+  | 'first-farm'
+  | 'first-craft'
+  | 'fresh'
   | 'more';
 
 export interface Todo {
@@ -95,6 +98,16 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const loan = state.bank.loan;
   add('loan-due', 'bank', loan && loan.dueDay - day <= 1 ? 1 : 0);
   add('day-over', 'home', noRoundLeft(state, data) ? 1 : 0);
+  // 새로 열린 곳(M8-02a): 한 번 해 볼 때까지 알린다
+  const here = state.player.regionId;
+  if (here === data.farm.region && !noRoundLeft(state, data)) {
+    const canFarm = isFarmUnlocked(state, data) && !state.stats['spent.farm'];
+    add('first-farm', 'farm', canFarm ? 1 : 0);
+    const { workshop } = data.jobs;
+    const canCraft =
+      isUnlocked(state, data, workshop.unlock) && !state.stats[`rounds.${workshop.id}`];
+    add('first-craft', 'workshop', canCraft ? 1 : 0);
+  }
   if (spoil === 0) add('sell', 'market', sellable);
   const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
   add('first-job', 'fishing', started ? 0 : 1);

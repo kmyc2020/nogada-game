@@ -18,6 +18,7 @@ import {
   quickLevel,
   recentRounds,
 } from '../../core/mastery';
+import { firstRoundRate } from '../../core/variety';
 import { happeningDef, isTwisted } from '../../core/happenings';
 import { isUnlocked, statValue } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
@@ -64,9 +65,15 @@ function StartBar(p: {
   const job = p.data.jobById[p.jobId]!;
   const noTime = hoursLeft(p.state, p.data) < job.hours;
   const off = jobs.busy || !p.siteId || !!p.block || noTime;
+  const fresh = firstRoundRate(p.state, p.data, p.jobId);
   return (
     <>
       <TodayTwist state={p.state} data={p.data} siteId={p.siteId} />
+      {fresh > 0 && !p.block && !noTime && (
+        <p class="notice notice--good" data-testid="first-round">
+          ☀️ {t.firstRound(Math.round(fresh * 100))}
+        </p>
+      )}
       {(p.block || noTime) && (
         <p class="notice notice--warn" data-testid={p.block ? p.blockTestId : 'no-time'}>
           {p.block ?? t.noTime}

@@ -385,15 +385,7 @@
       "client": "client.quilt",
       "item": "loot.fur",
       "unlock": {
-        "all": [
-          {
-            "grade": "grade.g2"
-          },
-          {
-            "record": "money.earned",
-            "min": 15000
-          }
-        ]
+        "grade": "grade.g2"
       },
       "weight": 1,
       "qty": [5, 8],
@@ -405,15 +397,7 @@
       "client": "client.boatyard",
       "item": "loot.spine",
       "unlock": {
-        "all": [
-          {
-            "grade": "grade.g2"
-          },
-          {
-            "record": "money.earned",
-            "min": 15000
-          }
-        ]
+        "grade": "grade.g2"
       },
       "weight": 1,
       "qty": [4, 7],

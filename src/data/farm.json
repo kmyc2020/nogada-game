@@ -1,6 +1,7 @@
 {
   "unlock": {
-    "grade": "grade.g3"
+    "record": "money.earned",
+    "min": 1500
   },
   "region": "region.mulbitnaru",
   "rentPerPlotDay": 8,

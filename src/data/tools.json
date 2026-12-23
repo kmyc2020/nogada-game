@@ -548,9 +548,9 @@
       "slot": "slot.rack",
       "tier": 1,
       "desc": "대나무 발을 엮은 건조대입니다. 공방에서 건어물·무말랭이를 한 판에 한 묶음씩 말릴 수 있게 됩니다.",
-      "price": 2500,
+      "price": 1500,
       "unlock": {
-        "grade": "grade.g3"
+        "grade": "grade.g2"
       },
       "effects": [
         {

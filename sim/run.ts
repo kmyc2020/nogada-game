@@ -42,6 +42,7 @@ import { playFarmcare } from './farmcareBot';
 import { cargoCapacity, planTrip, type CargoLot } from '../src/core/region';
 import { crewAt, isWorkersUnlocked, maxWorkers } from '../src/core/workers';
 import { finaleDay, boostedSite } from '../src/core/works';
+import { firstRoundRate } from '../src/core/variety';
 import { createBuilder, newWorksRecord, type WorksRecord } from './worksBot';
 import { createAdventurer, newAdventureRecord, type AdventureRecord } from './adventure';
 import { hireGain, planLeg } from './tradeBot';
@@ -360,7 +361,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (site.jobId === data.jobs.carry.id) {
         const plan = makeCarryPlan(state, data, site.siteId, state.clock.day, state.clock.hour);
         const load = plan.pile ? { load: neatLoad(plan) } : {};
-        return (carryPay(plan, { delivered: plan.boxes, drops: [], ...load }) * 0.9) / site.hours;
+        const pay = carryPay(plan, { delivered: plan.boxes, drops: [], ...load }) * 0.9;
+        return (pay * (1 + firstRoundRate(state, data, site.jobId))) / site.hours;
       }
       return Infinity; // 안 해 본 자리는 먼저 해 본다
     }
@@ -372,7 +374,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       v += forQuest * need.unit + (qty - forQuest) * unitValue(itemId, qty - forQuest);
     }
     // 오늘 고기 떼·물 새는 굴이 있는 자리는 보통 날보다 낫다고 본다(M8-01)
-    return (v / site.hours) * (isTwisted(state, data, site.siteId) ? TWIST_HOPE : 1);
+    const hope = isTwisted(state, data, site.siteId) ? TWIST_HOPE : 1;
+    // 하루 첫 판에는 덤이 붙는다(M8-02a)
+    return (v / site.hours) * hope * (1 + firstRoundRate(state, data, site.jobId));
   };
 
   const estimate = estimateCache(data, profile);
@@ -463,7 +467,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   let labor = 0;
   /** 직접 한 날(노가다별). 가게를 연 뒤(G3) 같은 날 되풀이하는 판은 빠른 작업으로 넘긴다 */
   const playedOn = new Map<string, number>();
-  const QUICK_FROM = 3;
+  const QUICK_FROM = 1;
   const QUICK_SECONDS = 6;
   const quickRound = (site: Site): boolean => {
     const { order } = currentGrade(state, data);
@@ -527,6 +531,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
     // 오늘만 바뀐 판은 보통 날의 어림에 섞지 않는다
     if (isTwisted(state, data, site.siteId)) return true;
+    // 첫 판 덤은 빼고 자리의 보통 성과만 어림에 넣는다
+    for (const { itemId, qty } of done.first?.items ?? []) got.set(itemId, got.get(itemId)! - qty);
+    if (done.first?.money) got.set(MONEY_KEY, got.get(MONEY_KEY)! - done.first.money);
     const ema = yieldEma.get(site.siteId) ?? new Map<string, number>();
     const keys = new Set([...ema.keys(), ...got.keys()]);
     for (const k of keys) {

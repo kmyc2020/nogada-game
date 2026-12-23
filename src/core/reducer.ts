@@ -88,6 +88,7 @@ import {
   yardBlock,
   type PetHelp,
 } from './pets';
+import { firstRoundBonus, type FirstRoundBonus } from './variety';
 
 export interface ReduceResult {
   state: GameState;
@@ -160,6 +161,12 @@ function addHelp(draft: GameState, help: readonly PetHelp[], statPrefix: string)
 }
 
 const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
+
+const withFirst = (items: { itemId: string; qty: number }[], first: FirstRoundBonus | null) =>
+  items.map((i) => ({
+    ...i,
+    qty: i.qty + (first?.items.find((f) => f.itemId === i.itemId)?.qty ?? 0),
+  }));
 
 /** 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용) */
 function withHelp<T extends { itemId: string; qty: number }>(
@@ -790,6 +797,17 @@ const handlers: HandlerTable = {
     }
     const help = roundHelp(ctx.before, ctx.data, active.jobId, items, money);
     addHelp(draft, help, rules.statPrefix);
+    // 하루 첫 판 덤(M8-02a): 탐험에서 진 날은 없다
+    const first = rewards.trip?.lost
+      ? null
+      : firstRoundBonus(ctx.before, ctx.data, active.jobId, items, money);
+    for (const { itemId, qty } of first?.items ?? []) {
+      addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
+      const key = `${rules.statPrefix}${itemId}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) + qty;
+    }
+    if (first && first.money > 0) earn(draft, first.money);
+    draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
     const met = (rewards.met ?? []).map((petId) => ({
       petId,
       friend: giveGift(draft, ctx.data, petId),
@@ -819,9 +837,10 @@ const handlers: HandlerTable = {
       type: 'job/completed',
       jobId: active.jobId,
       zoneId: active.zoneId,
-      items: withHelp(items, help),
-      ...(money > 0 ? { money: money + helpMoney(help) } : {}),
+      items: withFirst(withHelp(items, help), first),
+      ...(money > 0 ? { money: money + helpMoney(help) + (first?.money ?? 0) } : {}),
       ...(help.length > 0 ? { help } : {}),
+      ...(first ? { first } : {}),
       ...(met.length > 0 ? { met } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),

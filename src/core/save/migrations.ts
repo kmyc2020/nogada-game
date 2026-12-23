@@ -129,6 +129,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     neighbors: {},
     gear: { ...(s.gear as object), trait: {} },
   }),
+  14: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 15 },
+    today: { ...(s.today as object), jobs: {} },
+  }),
 };
 
 export class MigrationError extends Error {

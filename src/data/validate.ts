@@ -974,6 +974,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (mastery.quick.minRecent > mastery.quick.recentRounds) {
     push(FILE_NAMES.mastery, 'quick.minRecent', 'minRecent는 recentRounds보다 클 수 없습니다');
   }
+  for (const id of Object.keys(mastery.firstRound.rate))
+    if (!jobById[id]) push(FILE_NAMES.mastery, 'firstRound.rate', `없는 노가다: ${id}`);
   mastery.jobs.forEach((entry, i) => {
     const path = `jobs[${i}]`;
     if (!jobById[entry.job])

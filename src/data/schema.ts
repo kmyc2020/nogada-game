@@ -625,6 +625,11 @@ export const masterySchema = z.strictObject({
     /** 이 태그가 붙은 물건(희귀품)은 빠른 작업으로 얻지 않는다 */
     excludeTags: z.array(key),
   }),
+  /** 하루 첫 판 덤(M8-02a): 노가다 ID → 얻은 물건·품삯에 더하는 비율. excludeTags가 붙은 물건은 늘지 않는다 */
+  firstRound: z.strictObject({
+    rate: z.record(contentId, z.number().positive().max(1)),
+    excludeTags: z.array(key),
+  }),
   jobs: z
     .array(
       z.strictObject({

@@ -103,6 +103,8 @@ const isTouch = () => matchMedia('(pointer: coarse)').matches;
 export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
+    const { places } = data.mapByRegion[s.player.regionId]!;
+    const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? '';
     const next = nextTodo(s, data);
     const today = todaysGoal(s, data);
     // 급한 일이 없으면 오늘의 일을 권한다
@@ -122,7 +124,7 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
       };
     if (!next) return null;
     const { kind, count } = next.todo;
-    return { kind, label: tv.todo[kind](count), placeId: next.placeId };
+    return { kind, label: tv.todo[kind](count, placeName(next.placeId)), placeId: next.placeId };
   }, jsonEqual);
   return (
     <div class="tools">

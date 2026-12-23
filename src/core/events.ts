@@ -5,6 +5,7 @@
 
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
+import type { FirstRoundBonus } from './variety';
 import type { DayReport } from './state';
 
 /** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
@@ -188,6 +189,8 @@ export type GameEvent =
       trip?: { siteId: string; won: boolean; lost: boolean; rare: boolean; firstWin: boolean };
       /** 동료가 보탠 것(M5-05). items·money에 들어 있다 */
       help?: PetHelp[];
+      /** 하루 첫 판 덤(M8-02a). items·money에 들어 있다 */
+      first?: FirstRoundBonus;
       /** 탐험에서 먹이를 준 동료(M5-05). friend면 이번에 친해짐 */
       met?: { petId: string; friend: boolean }[];
       /** 빠른 작업으로 받은 판(M2-09) */

@@ -3,7 +3,8 @@
   "name": "밭 돌보기",
   "emoji": "🌱",
   "unlock": {
-    "grade": "grade.g3"
+    "record": "money.earned",
+    "min": 1500
   },
   "round": {
     "hours": 1
@@ -30,7 +31,8 @@
       "name": "나루 텃밭",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "record": "money.earned",
+        "min": 1500
       }
     }
   ]

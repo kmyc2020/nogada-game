@@ -20,6 +20,8 @@ import {
   isNeighborDone,
   neighborsHere,
 } from '../core/neighbors';
+import { hoursLeftOf } from '../core/time';
+import { firstRoundRate } from '../core/variety';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Look, NeighborDef, Place } from '../data';
@@ -90,19 +92,57 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'second-job': '⛏️',
   'first-tool': '🛠️',
   'first-bank': '🐷',
+  'first-farm': '🌱',
+  'first-craft': '🐟',
+  fresh: '☀️',
   more: '🎣',
 };
 
 /** 지금 하면 좋은 일 가운데 이 마을에서 할 수 있는 첫 번째(마을 위쪽 '할 일'과 길잡이 화살표가 함께 쓴다) */
 export function nextTodo(state: GameState, data: GameData): { todo: Todo; placeId: string } | null {
   const { places } = data.mapByRegion[state.player.regionId]!;
-  for (const todo of [...todos(state, data), ...firstSteps(state, data)]) {
+  const fresh = freshPlaces(state, data);
+  // 덤이 붙는 새 일이 있으면 '한 판 더' 대신 그것을 권한다
+  const steps = firstSteps(state, data).filter((t) => t.kind !== 'more' || fresh.length === 0);
+  for (const todo of [...todos(state, data), ...steps]) {
     const place = places.find(
       (p) => p.window.type === todo.at && (!todo.site || p.window.site === todo.site),
     );
     if (place) return { todo, placeId: place.id };
   }
-  return null;
+  const first = fresh[0];
+  if (!first) return null;
+  const { type, site } = first.window;
+  return { todo: { kind: 'fresh', at: type, ...(site && { site }), count: 1 }, placeId: first.id };
+}
+
+/** 이 마을에서 지금 직접 하면 하루 첫 판 덤이 붙는 자리(M8-02a). 덤이 큰 것부터 */
+export function freshPlaces(state: GameState, data: GameData): Place[] {
+  if (state.jobs.active || !Object.keys(state.stats).some((k) => k.startsWith('rounds.')))
+    return [];
+  const left = hoursLeftOf(state, data);
+  const { day } = state.clock;
+  const rated = data.mapByRegion[state.player.regionId]!.places.flatMap((place) => {
+    const { type } = place.window;
+    const jobId =
+      type === 'stall'
+        ? data.jobs.haggle.id
+        : type === 'trail'
+          ? data.jobs.explore.id
+          : `job.${type}`;
+    const job = data.jobById[jobId];
+    const rate = job ? firstRoundRate(state, data, jobId) : 0;
+    if (!job || rate <= 0 || job.hours > left || isPlaceLocked(state, data, place)) return [];
+    if (job.toolSlot && !state.tools.equipped[job.toolSlot]) return [];
+    if (isJobClosedByWeather(data, state.meta.seed, day, jobId)) return [];
+    if (
+      jobId === data.jobs.haggle.id &&
+      !state.inventory.some((l) => data.itemById[l.itemId]?.category !== 'supply')
+    )
+      return [];
+    return [{ place, rate }];
+  });
+  return rated.sort((a, b) => b.rate - a.rate).map((r) => r.place);
 }
 
 /** 그 장소를 쓰기 위한 조건(없으면 처음부터 열려 있음) */
@@ -248,6 +288,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const map = data.mapByRegion[regionId]!;
   const list = todos(state, data);
   const next = nextTodo(state, data);
+  const fresh = new Set(freshPlaces(state, data).map((p) => p.id));
   const weather = weatherOn(data, seed, day);
   const active = state.jobs.active;
   const today = happeningHere(state, data);
@@ -274,7 +315,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
                 ? TODO_MARK[next.todo.kind]
                 : today && isTodaysPlace(state, data, place)
                   ? today.emoji
-                  : null,
+                  : fresh.has(place.id)
+                    ? TODO_MARK.fresh
+                    : null,
     };
   }
   return {

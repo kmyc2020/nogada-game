@@ -83,8 +83,11 @@ export const villageText = {
     'second-job': () => '뒷산에서 광석 캐 보기',
     'first-tool': () => '도구점에서 더 좋은 도구 사기',
     'first-bank': () => '은행에 돈 맡겨 보기',
+    'first-farm': () => '밭이 열렸어요. 씨앗 심어 보기',
+    'first-craft': () => '공방이 열렸어요. 생선 말려 보기',
+    fresh: (_: number, place: string) => `☀️ ${place} 첫 판 덤`,
     more: () => '시간이 남았어요. 한 판 더 하기',
-  } satisfies Record<TodoKind, (n: number) => string>,
+  } satisfies Record<TodoKind, (n: number, place: string) => string>,
   /** 그 장소에 처음 들어갔을 때 한 번만 보여 주는 한 줄(노가다 자리는 판 안내가 따로 있다) */
   firstVisit: {
     home: '시간을 다 쓰면 여기서 자요. 자고 나면 새날이 되고 이자가 붙어요.',

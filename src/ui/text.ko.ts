@@ -189,6 +189,8 @@ export const text = {
     resultFails: '놓친 것',
     resultFailDetail: (missed: number, broke: number, escaped: number) =>
       `입질 놓침 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
+    firstRound: (percent: number) => `오늘 첫 판! 얻는 것이 ${percent}% 더 붙어요.`,
+    firstGot: (got: string) => `오늘 첫 판 덤: ${got}`,
     mastery: '숙련',
     masteryNone: '아직 없음',
     quick: (hours: number) => `빠른 작업 (${hours}시간)`,

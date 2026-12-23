@@ -244,7 +244,11 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
   }),
   neighbors: z.record(z.string(), z.strictObject({ step: nonNeg, heard: nonNeg, day: nonNeg })),
   resources: z.record(z.string(), z.number().nonnegative()),
-  today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
+  today: z.strictObject({
+    earned: nonNeg,
+    spent: nonNeg,
+    jobs: z.record(z.string(), z.number().int().positive()),
+  }),
   lastReport: dayReportSchema.nullable(),
   market: z.record(z.string(), z.record(z.string(), marketCellSchema)),
   jobs: z.strictObject({

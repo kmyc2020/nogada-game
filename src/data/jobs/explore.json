@@ -18,7 +18,11 @@
     "rareBy": 3,
     "tireStep": 0.06,
     "tireMax": 0.3,
-    "secret": { "nodes": [3, 4], "qtyMul": 2, "rareChance": 0.3 }
+    "secret": {
+      "nodes": [3, 4],
+      "qtyMul": 2,
+      "rareChance": 0.3
+    }
   },
   "foods": [
     {
@@ -98,15 +102,7 @@
       "theme": "wood",
       "region": "region.mulbitnaru",
       "unlock": {
-        "all": [
-          {
-            "grade": "grade.g2"
-          },
-          {
-            "record": "money.earned",
-            "min": 15000
-          }
-        ]
+        "grade": "grade.g2"
       },
       "desc": "장닭과 너구리가 어슬렁거리는 산길입니다. 끝에는 심술 멧돼지가 버티고 있습니다.",
       "rare": "loot.tusk",

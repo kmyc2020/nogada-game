@@ -3,7 +3,7 @@
   "name": "공방 작업",
   "emoji": "🛠️",
   "unlock": {
-    "grade": "grade.g3"
+    "grade": "grade.g2"
   },
   "round": {
     "hours": 1
@@ -133,7 +133,7 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "grade": "grade.g2"
       },
       "inputs": [
         {
@@ -172,9 +172,19 @@
       "name": "버섯 말리기",
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
-      "unlock": { "grade": "grade.g3" },
-      "inputs": [{ "item": "herb.rain_mushroom", "qty": 2 }],
-      "output": { "item": "herb.dried_mushroom", "qty": 1 },
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "herb.rain_mushroom",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "herb.dried_mushroom",
+        "qty": 1
+      },
       "desc": "비 갠 버섯 2송이로 말린 버섯 1묶음. 솔재에서나 구하던 것입니다."
     },
     {
@@ -183,7 +193,7 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "grade": "grade.g2"
       },
       "inputs": [
         {
@@ -203,7 +213,7 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "grade": "grade.g2"
       },
       "inputs": [
         {

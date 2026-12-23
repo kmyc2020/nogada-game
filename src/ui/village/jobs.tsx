@@ -271,6 +271,15 @@ function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/complete
   ];
 }
 
+/** 하루 첫 판 덤(M8-02a) */
+function firstLine(data: GameData, done: Extract<GameEvent, { type: 'job/completed' }>): string[] {
+  if (!done.first) return [];
+  const { items, money } = done.first;
+  const got = items.map((i) => `${data.itemById[i.itemId]!.name} ${i.qty}개`);
+  if (money > 0) got.push(formatMoney(money));
+  return [`☀️ ${t.firstGot(got.join(', '))}`];
+}
+
 export function JobsProvider({ children }: { children: ComponentChildren }) {
   const { game, data, store } = useGameContext();
   const active = useGame((s) => s.jobs.active);
@@ -435,7 +444,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
         appVersion: buildInfo.version,
       }),
     );
-    const cheers = petLines(data, done);
+    const cheers = [...firstLine(data, done), ...petLines(data, done)];
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {

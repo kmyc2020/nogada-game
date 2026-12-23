@@ -12,7 +12,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -272,7 +272,12 @@ export interface GameState {
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
-  today: { earned: number; spent: number };
+  today: {
+    earned: number;
+    spent: number;
+    /** 노가다 ID → 오늘 직접 끝낸 판 (M8-02a, 하루 첫 판 덤) */
+    jobs: Record<string, number>;
+  };
   /** 가장 최근 정산 리포트(첫날에는 null) */
   lastReport: DayReport | null;
   /** 지역 ID → 물건 ID → 시세 상태 */
@@ -327,7 +332,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     happening: { ...NO_HAPPENING },
     neighbors: {},
     resources: {},
-    today: { earned: 0, spent: 0 },
+    today: { earned: 0, spent: 0, jobs: {} },
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },

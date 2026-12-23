@@ -1,8 +1,19 @@
 {
   "quick": {
-    "ratio": 0.8,
+    "ratio": 0.9,
     "recentRounds": 5,
     "minRecent": 3,
+    "excludeTags": ["rare"]
+  },
+  "firstRound": {
+    "rate": {
+      "job.fishing": 0.5,
+      "job.mining": 0.5,
+      "job.carry": 1,
+      "job.haggle": 0.15,
+      "job.dive": 0.4,
+      "job.explore": 0.5
+    },
     "excludeTags": ["rare"]
   },
   "jobs": [
@@ -10,7 +21,7 @@
       "job": "job.fishing",
       "levels": [
         {
-          "xp": 8,
+          "xp": 4,
           "name": "손에 익음",
           "effects": [
             {
@@ -20,7 +31,7 @@
           ]
         },
         {
-          "xp": 25,
+          "xp": 10,
           "name": "능숙함",
           "quick": true,
           "effects": [
@@ -46,7 +57,7 @@
       "job": "job.mining",
       "levels": [
         {
-          "xp": 8,
+          "xp": 4,
           "name": "손에 익음",
           "effects": [
             {
@@ -56,7 +67,7 @@
           ]
         },
         {
-          "xp": 25,
+          "xp": 10,
           "name": "능숙함",
           "quick": true,
           "effects": [
@@ -82,7 +93,7 @@
       "job": "job.carry",
       "levels": [
         {
-          "xp": 8,
+          "xp": 4,
           "name": "손에 익음",
           "effects": [
             {
@@ -92,7 +103,7 @@
           ]
         },
         {
-          "xp": 25,
+          "xp": 10,
           "name": "능숙함",
           "quick": true,
           "effects": [
@@ -118,7 +129,7 @@
       "job": "job.haggle",
       "levels": [
         {
-          "xp": 8,
+          "xp": 4,
           "name": "손에 익음",
           "effects": [
             {
@@ -128,7 +139,7 @@
           ]
         },
         {
-          "xp": 25,
+          "xp": 10,
           "name": "능숙함",
           "effects": [
             {
@@ -153,7 +164,7 @@
       "job": "job.dive",
       "levels": [
         {
-          "xp": 8,
+          "xp": 4,
           "name": "손에 익음",
           "effects": [
             {
@@ -163,7 +174,7 @@
           ]
         },
         {
-          "xp": 25,
+          "xp": 10,
           "name": "능숙함",
           "quick": true,
           "effects": [

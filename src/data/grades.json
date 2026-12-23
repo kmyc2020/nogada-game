@@ -8,6 +8,10 @@
       {
         "stat": "bank.depositCap",
         "add": 5000
+      },
+      {
+        "stat": "farm.plots",
+        "add": 2
       }
     ]
   },
@@ -38,7 +42,7 @@
     "requires": {
       "all": [
         {
-          "netWorth": 40000
+          "netWorth": 30000
         },
         {
           "record": "quests.completed",
@@ -53,7 +57,7 @@
       },
       {
         "stat": "farm.plots",
-        "add": 4
+        "add": 2
       },
       {
         "stat": "bank.loanRatio",
