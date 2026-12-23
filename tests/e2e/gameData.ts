@@ -13,7 +13,8 @@ const read = (name: string): unknown =>
   );
 
 function load(): GameData {
-  const raw = {
+  // 형을 적어 두면 새 데이터 파일을 빠뜨렸을 때 타입 검사에서 걸린다
+  const raw: RawGameData = {
     game: read('game.json'),
     items: read('items.json'),
     regions: read('regions.json'),
@@ -32,6 +33,7 @@ function load(): GameData {
     works: read('works.json'),
     happenings: read('happenings.json'),
     neighbors: read('neighbors.json'),
+    cooking: read('cooking.json'),
     combat: read('combat.json'),
     gear: read('gear.json'),
     pets: read('pets.json'),
@@ -46,7 +48,7 @@ function load(): GameData {
       explore: read('jobs/explore.json'),
       dive: read('jobs/dive.json'),
     },
-  } as RawGameData;
+  };
   const r = validateGameData(raw);
   if (!r.ok) throw new Error(formatIssues(r.issues));
   return r.data;
