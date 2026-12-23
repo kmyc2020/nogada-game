@@ -41,6 +41,28 @@ function packedData(): Plugin {
   };
 }
 
+/** 콘텐츠 데이터 묶음을 코드와 나란히 받게 index.html에 적는다(M8-07a) */
+function preloadContent(): Plugin {
+  return {
+    name: 'preload-content',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const file = Object.keys(bundle ?? {}).find((f) => /(^|\/)content-[^/]*\.js$/.test(f));
+        if (!file) throw new Error('콘텐츠 데이터 묶음을 찾지 못했습니다(src/content.ts)');
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'modulepreload', crossorigin: true, href: `./${file}` },
+            injectTo: 'head',
+          },
+        ];
+      },
+    },
+  };
+}
+
 /** 서비스 워커: 만들어진 파일 목록을 넣어 dist/sw.js로 쓴다(M7-05) */
 function serviceWorker(): Plugin {
   let out = 'dist';
@@ -69,7 +91,7 @@ function serviceWorker(): Plugin {
 // base를 상대 경로로 두어 GitHub Pages 하위 경로(/nogada-game/)와 로컬 미리보기에서 모두 동작하게 한다.
 export default defineConfig({
   base: './',
-  plugins: [packedData(), preact(), serviceWorker()],
+  plugins: [packedData(), preact(), preloadContent(), serviceWorker()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __BUILD_SHA__: JSON.stringify(buildSha()),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { getGameData } from '../data';
+import type { GameData } from '../data';
 import { bootGame, newGameState, type BootDeps, type BootResult } from '../store/boot';
 import { browserAutosaveEnv, browserStore, requestPersistentStorage } from '../store/browser';
 import { GameContext } from '../store/useGame';
@@ -8,9 +8,9 @@ import { RecoveryScreen } from './screens/RecoveryScreen';
 import { Village } from './village/Village';
 import { installTestHooks, isTestMode } from './testHooks';
 
-function browserDeps(): BootDeps {
+function browserDeps(data: GameData): BootDeps {
   return {
-    data: getGameData(),
+    data,
     store: browserStore(),
     env: browserAutosaveEnv,
     appVersion: buildInfo.version,
@@ -25,8 +25,8 @@ function showIntroOnBoot(source: 'loaded' | 'new'): boolean {
   return !isTestMode() || new URLSearchParams(location.search).has('intro');
 }
 
-export function App() {
-  const [deps] = useState(browserDeps);
+export function App({ data }: { data: GameData }) {
+  const [deps] = useState(() => browserDeps(data));
   const [boot, setBoot] = useState<BootResult>(() => bootGame(deps));
 
   useEffect(() => {
