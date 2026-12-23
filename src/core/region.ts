@@ -212,6 +212,16 @@ function rememberPrices(draft: GameState, data: GameData): void {
   draft.visits[regionId] = { day: draft.clock.day, prices };
 }
 
+/** 다른 마을에 닿는다(초안 상태를 바꾼다): 떠나온 곳의 시세를 적고 창고를 바꿔 쓴다 */
+export function arriveAt(draft: GameState, data: GameData, to: string): void {
+  rememberPrices(draft, data);
+  const arriving = draft.depots[to] ?? [];
+  delete draft.depots[to];
+  if (draft.inventory.length > 0) draft.depots[draft.player.regionId] = draft.inventory;
+  draft.inventory = arriving;
+  draft.player.regionId = to;
+}
+
 /** 이동한다(초안 상태를 바꾼다). tripBlock을 통과한 뒤에 부른다. 짐이 모자라면 false */
 export function travel(
   draft: GameState,
@@ -228,15 +238,9 @@ export function travel(
     );
     if (!ok) return false;
   }
-  rememberPrices(draft, data);
   spend(draft, plan.fare);
   spendHours(draft, data, plan.hours);
-  const from = draft.player.regionId;
-  const arriving = draft.depots[plan.to] ?? [];
-  delete draft.depots[plan.to];
-  if (draft.inventory.length > 0) draft.depots[from] = draft.inventory;
-  draft.inventory = arriving;
-  draft.player.regionId = plan.to;
+  arriveAt(draft, data, plan.to);
   for (const c of cargo) addToInventory(draft.inventory, c.itemId, c.qty, c.age, c.quality);
   return true;
 }

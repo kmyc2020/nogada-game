@@ -1,6 +1,6 @@
 /** 탐험 장면을 키보드로 조작하는 도우미 (M5-04·05 E2E) */
 import { expect, type Page } from '@playwright/test';
-import { setup, visit } from './helpers';
+import { openPanel, setup, standIn, visit } from './helpers';
 
 export interface ExploreView {
   phase: string;
@@ -21,14 +21,18 @@ export const exploreView = (page: Page) =>
 export const stock = (list: [string, number][]) =>
   list.map(([itemId, qty]) => ({ itemId, qty, age: 0, quality: 0 }));
 
-/** 뒷산 마을 문(grotto면 갈림길을 고르는 바위굴)이 열린 저장을 만든다. 무기는 따로 */
+/** 뒷산 마을 문(forks면 갈림길을 고르는 섬의 달그늘 숲)이 열린 저장을 만든다. 무기는 따로 */
 export async function readyToExplore(
   page: Page,
-  opts: { armed?: boolean; items?: [string, number][]; grotto?: boolean } = {},
+  opts: { armed?: boolean; items?: [string, number][]; forks?: boolean } = {},
 ) {
-  await visit(page, opts.grotto ? 'place.grotto' : 'place.trail');
+  // 창은 챙긴 것을 열 때 한 번만 담으므로, 섬은 물건부터 갖추고 연다
+  if (opts.forks) {
+    await openPanel(page, 'map');
+    await standIn(page, 'region.meonmul');
+  } else await visit(page, 'place.trail');
   await setup(page, {
-    gradeId: opts.grotto ? 'grade.g5' : 'grade.g2',
+    gradeId: opts.forks ? 'grade.g5' : 'grade.g2',
     money: 20_000,
     inventory: stock(opts.items ?? [['supply.riceball', 5]]),
   });
@@ -39,6 +43,7 @@ export async function readyToExplore(
     api.replaceState(s);
     if (armed) api.dispatch({ type: 'tool/buy', toolId: 'tool.weapon.sword1', equip: true });
   }, opts.armed ?? true);
+  if (opts.forks) await visit(page, 'place.isl_trail');
 }
 
 /** 키보드로 그 자리까지 걸어간다 */

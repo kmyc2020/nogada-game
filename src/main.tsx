@@ -17,10 +17,13 @@ if (store) applyComfort(readSettings(store).comfort ?? DEFAULT_COMFORT);
 render(<ChunkWait failed={false} />, root);
 // `?try=<이름>`은 저장을 읽지도 쓰지도 않는 맛보기 판만 연다(MT-09)
 const trying = new URLSearchParams(location.search).get('try');
-Promise.all([import('./content'), trying === 'field' ? import('./ui/try/TryField') : null]).then(
+Promise.all([
+  import('./content'),
+  trying?.startsWith('field') ? import('./ui/try/TryField') : null,
+]).then(
   ([{ getGameData }, tried]) => {
     const data = getGameData();
-    render(tried ? <tried.TryField data={data} /> : <App data={data} />, root);
+    render(tried ? <tried.TryField data={data} fieldId={trying} /> : <App data={data} />, root);
   },
   () => render(<ChunkWait failed />, root),
 );

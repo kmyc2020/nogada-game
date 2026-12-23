@@ -116,7 +116,13 @@ const exitXs = (n: number): number[] => {
 };
 
 type NodeArt = Extract<ExplorePlace, { kind: 'gather' }>['art'];
-const NODE_SIGN: Record<NodeArt, string> = { rock: '⛏️', bush: '🌿', mushroom: '🍄', cache: '🗝️' };
+const NODE_SIGN: Record<NodeArt, string> = {
+  rock: '⛏️',
+  bush: '🌿',
+  mud: '🫧',
+  mushroom: '🍄',
+  cache: '🗝️',
+};
 
 export function createExploreScene(
   setup: ExploreSetup,
@@ -766,9 +772,13 @@ export function createExploreScene(
     if (nearHome()) return label('hintLeave');
     if (place?.kind === 'gather' && done.at(-1)!.length === 0)
       return label(
-        { rock: 'hintRock', bush: 'hintBush', mushroom: 'hintMushroom', cache: 'hintCache' }[
-          place.art
-        ],
+        {
+          rock: 'hintRock',
+          bush: 'hintBush',
+          mud: 'hintBush',
+          mushroom: 'hintMushroom',
+          cache: 'hintCache',
+        }[place.art],
       );
     if (place?.kind === 'rest' && canRest()) return label('hintFire');
     if (path.length === 0) return label('hintStart');

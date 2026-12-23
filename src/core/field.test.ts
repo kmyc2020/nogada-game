@@ -5,7 +5,15 @@ import { playTrip } from '../../sim/exploreBot';
 import { getGameData } from '../data';
 import type { Action } from './actions';
 import { trailRecord } from './explore';
-import { doorOpensOn, fieldToday, maxHpOf, petHere, whereAt, type FightResult } from './field';
+import {
+  doorOpensOn,
+  fieldToday,
+  maxHpOf,
+  petHere,
+  roadOf,
+  whereAt,
+  type FightResult,
+} from './field';
 import { fieldTripFor } from './fieldPlan';
 import { explorePlanFor } from './jobs/explore';
 import { foodValue } from './pets';
@@ -180,7 +188,9 @@ describe('한 일이 없는 나들이와 진 날', () => {
     s.player.gradeId = 'grade.g6';
     s.stats['money.earned'] = 10_000_000;
     s.explore[site.id] = { ...trailRecord(s, site.id), wins: 1, trips: 1 };
-    const zoneId = 'trail.grotto';
+    const zoneId = 'trail.moonshade';
+    s.player.regionId = 'region.meonmul';
+    s.explore['trail.grotto'] = { ...trailRecord(s, site.id), wins: 1, trips: 1 };
     const going = run(s, { type: 'job/start', jobId: 'job.explore', zoneId });
     const plan = explorePlanFor(going, data)!;
     const { result } = playTrip(data, plan, {
@@ -354,5 +364,98 @@ describe('싸움', () => {
     const ate = run(hurt, { type: 'field/eat' });
     expect(ate.fields.out).toMatchObject({ belt: [], used: { [RICE]: 1 } });
     expect(ate.fields.out!.hp).toBeGreaterThan(10);
+  });
+});
+
+describe('숲길로 옆 마을까지 (M8-08b)', () => {
+  const trader = (wins: Record<string, number> = {}) => {
+    const s = hiker('road');
+    s.player.gradeId = 'grade.g5';
+    for (const [id, n] of Object.entries(wins))
+      s.explore[id] = { trips: 1, best: 4, dry: 0, wins: n, tired: 0 };
+    return s;
+  };
+  const from = (to: string): Action => ({ type: 'field/enter', to, foods: [], bombs: 0 });
+
+  it('길의 차례는 어느 필드에서 봐도 같고, 샛길은 갈라지는 곳 뒤에 온다', () => {
+    const names = (id: string) => roadOf(data, id).map((r) => (r.side ? `(${r.id})` : r.id));
+    const north = [
+      home,
+      'field.bamboo',
+      'field.flatrock',
+      'field.mossbog',
+      '(field.temple)',
+      'region.soljae',
+    ];
+    const south = [home, 'field.mudflat', 'field.pools', 'field.gallery', 'region.meonmul'];
+    for (const f of data.fields.fields)
+      expect(names(f.id), f.id).toEqual(north.some((n) => n.includes(f.id)) ? north : south);
+  });
+
+  it('모든 필드의 길은 되돌아올 수 있고, 마을의 문은 그 마을로 나오는 필드로만 난다', () => {
+    for (const f of data.fields.fields)
+      for (const e of f.exits) {
+        const other = data.fieldById[e.to];
+        if (other)
+          expect(
+            other.exits.map((x) => x.to),
+            `${f.id} → ${e.to}`,
+          ).toContain(f.id);
+        else expect(data.regionById[e.to], e.to).toBeDefined();
+      }
+  });
+
+  it('물빛나루에서 솔재까지 걸으면 두 시간이 흐르고, 배낭은 솔재 창고에 풀린다', () => {
+    let s = run(trader(), enter());
+    const left = minutesLeftOf(s, data);
+    const node = today(s).nodes[0]!;
+    s = run(
+      s,
+      { type: 'field/pick', node: 0 },
+      go(flat.id),
+      go('field.mossbog'),
+      go('region.soljae'),
+    );
+    expect(left - minutesLeftOf(s, data)).toBe(params.crossMin * 3);
+    expect(s.player.regionId).toBe('region.soljae');
+    expect(s.fields.out).toBeNull();
+    expect(itemCount(s, node.itemId)).toBeGreaterThanOrEqual(node.qty);
+    // 물빛나루에 두고 온 것은 그곳 창고에 있다
+    expect(s.depots[home]!.some((l) => l.itemId === RICE)).toBe(true);
+    expect(s.stats['travel.trips']).toBe(1);
+    // 솔재 문으로 도로 나서면 이끼 늪이다
+    expect(whereAt(run(s, from('field.mossbog')))).toBe('field.mossbog');
+  });
+
+  it('섬으로 가는 물길은 이무기를 쫓아내야 열린다', () => {
+    const inside = (s: GameState) =>
+      run(s, from('field.mudflat'), go('field.pools'), go('field.gallery'));
+    expect(no(inside(trader()), go('region.meonmul'))).toBe('locked');
+    const s = run(inside(trader({ 'trail.grotto': 1 })), go('region.meonmul'));
+    expect(s.player.regionId).toBe('region.meonmul');
+    expect(whereAt(run(s, from('field.gallery')))).toBe('field.gallery');
+  });
+
+  it('이어 걸은 두 산길의 우두머리와 희귀 재료를 섞지 않는다', () => {
+    const beat = (s: GameState, id: string) =>
+      run(s, { type: 'field/door', door: id, result: won(s.fields.out!.hp) });
+    let s = beat(run(trader({ 'trail.foggy': 1 }), enter()), door.id);
+    s = beat(run(s, go(flat.id), go('field.mossbog')), 'door.toad');
+    const e = act(s, go('region.soljae')).events.find((x) => x.type === 'job/completed');
+    expect(e).toMatchObject({ trip: { siteId: site.id, won: true, firstWin: true } });
+
+    // 뒷산의 희귀 재료를 들고 안개골로 나오면 안개골의 것을 찾은 것이 아니다
+    const walk = run(trader(), enter(), go(flat.id), go('field.mossbog'));
+    const found = structuredClone(walk);
+    found.fields.out!.bag = { [site.rare]: 1 };
+    found.fields.out!.rare = true;
+    const f = act(found, go('region.soljae')).events.find((x) => x.type === 'job/completed');
+    expect(f).toMatchObject({ trip: { siteId: 'trail.foggy', rare: false } });
+  });
+
+  it('등급이 모자라면 다음 숲에 들어설 수 없다', () => {
+    const s = run(hiker(), enter(), go(flat.id));
+    expect(no(s, go('field.mossbog'))).toBe('locked');
+    expect(no(hiker(), from('field.pools'))).not.toBeNull();
   });
 });

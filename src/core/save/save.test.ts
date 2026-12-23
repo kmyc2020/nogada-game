@@ -365,6 +365,40 @@ describe('마이그레이션', () => {
     for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
   });
 
+  it('v22 저장의 안개골·바위굴은 필드로 옮겨지고, 필드에 나가 있던 사람은 그대로 서 있다(M8-08b)', () => {
+    const trail = (best: number, wins: number) => ({ trips: 3, best, dry: 1, wins, tired: 0 });
+    const at = (explore: object, zoneId: string | null, out: object | null = null) => {
+      const old = structuredClone(fixtureOf(22).raw).state as unknown as {
+        explore: object;
+        jobs: { active: unknown };
+        fields: { out: unknown };
+      };
+      old.explore = explore;
+      old.jobs.active = zoneId && { jobId: 'job.explore', zoneId, day: 5, hour: 9 };
+      old.fields.out = out;
+      return migrateState(old, 22) as GameState;
+    };
+    expect(at({}, null).fields).toEqual({ out: null, days: {}, doors: {} });
+    const some = at({ 'trail.foggy': trail(1, 0) }, 'trail.foggy');
+    expect(Object.keys(some.fields.days)).toEqual(['field.mossbog']);
+    expect(some.fields.doors).toEqual({});
+    expect(some.jobs.active).toBeNull();
+    const all = at({ 'trail.foggy': trail(4, 1), 'trail.grotto': trail(4, 2) }, 'trail.moonshade');
+    expect(Object.keys(all.fields.days)).toEqual([
+      'field.mossbog',
+      'field.temple',
+      'field.mudflat',
+      'field.pools',
+      'field.gallery',
+    ]);
+    expect(all.fields.doors).toEqual({ 'door.toad': 0, 'door.imugi': 0 });
+    expect(all.explore['trail.grotto']!.wins).toBe(2);
+    // 아직 산길인 달그늘 숲에서 하던 판은 남는다
+    expect(all.jobs.active).toMatchObject({ zoneId: 'trail.moonshade' });
+    const out = at({}, null, { at: 'field.bamboo', won: { first: true } }).fields.out;
+    expect(out).toMatchObject({ at: 'field.bamboo', won: { site: 'trail.backhill', first: true } });
+  });
+
   it('v20 저장은 이미 오른 이름의 단만큼 실마리를 안다(M8-07f)', () => {
     const v20 = structuredClone(fixtureOf(20).raw);
     (v20.state as { fame: { points: object } }).fame.points = {

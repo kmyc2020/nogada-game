@@ -87,7 +87,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       insets: INSETS,
       onEnter: enter,
       onWalkOut(placeId) {
-        const gate = map.places.find((p) => p.id === placeId)!;
+        // 장면은 한 번만 만들므로 지도는 그때그때 찾는다(마을을 옮겼을 수 있다)
+        const { places } = data.mapByRegion[game.getState().player.regionId]!;
+        const gate = places.find((p) => p.id === placeId)!;
         // 못 나서는 까닭(무기 없음·아직 잠김)은 준비 창이 알려 준다
         if (jobsRef.current.walkOut(gate.window.site!).some((e) => e.type === 'action/rejected'))
           enter(placeId);

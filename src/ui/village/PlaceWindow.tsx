@@ -72,7 +72,8 @@ export function PlaceWindow({ place }: { place: Place }) {
   const jobs = useJobs();
   const panel = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<Say | null>(null);
-  const locked = isPlaceLocked(state, data, place);
+  // 숲으로 난 문은 창이 스스로 무엇이 모자란지 보여 준다
+  const locked = place.window.type !== 'field' && isPlaceLocked(state, data, place);
   const unlock = placeUnlock(data, place);
   useEscape(close);
   useLayoutEffect(() => {

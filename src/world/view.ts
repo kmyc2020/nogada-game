@@ -43,6 +43,8 @@ export interface PlaceState {
 
 export interface WorldView {
   regionId: string;
+  /** 마을 밖에 나가 있으면 지금 있는 필드 */
+  outAt: string | null;
   /** 걷는 빠르기 배율(M8-07b 날램) */
   walkMul: number;
   day: number;
@@ -196,6 +198,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.quests.unlock;
     case 'bank':
       return data.bank.deposit.unlock;
+    case 'field':
+      return data.fieldById[site!]!.unlock;
     case 'travel':
       // 돌아가는 길은 늘 열려 있다
       return site && site !== data.game.start.regionId
@@ -362,6 +366,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   }
   return {
     regionId,
+    outAt: state.fields.out?.at ?? null,
     walkMul: statValue(state, data, STAT.walkSpeed),
     day,
     hour: state.clock.hour,

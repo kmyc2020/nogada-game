@@ -1,4 +1,4 @@
-/** 필드 지도: 이어진 곳의 차례와, 지금 있는 곳의 작은 그림 */
+/** 필드 지도: 숲길의 차례와, 지금 있는 곳의 작은 그림 */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { scrollsLeft } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
@@ -7,6 +7,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround } from '../../world/art';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
+import { FieldRoad } from './FieldRoad';
 
 const t = text.field;
 /** 작은 그림의 폭(px) */
@@ -23,7 +24,6 @@ export function FieldMapDialog(props: {
   const { game, data } = useGameContext();
   const { field } = props;
   const fields = useGame((s) => s.fields);
-  const region = useGame((s) => data.regionById[s.player.regionId]!);
   const scrolls = useGame(scrollsLeft);
   const canvas = useRef<HTMLCanvasElement>(null);
   const me = props.look?.me as { x: number; y: number } | undefined;
@@ -63,25 +63,10 @@ export function FieldMapDialog(props: {
   );
   const day = fields.days[field.id];
   const item = data.itemById[data.fields.params.scroll]!;
-  const spots = [
-    { id: region.id, emoji: region.emoji, name: region.name, known: true },
-    ...data.fieldsBySite[field.site]!.map((f) => ({ ...f, known: !!fields.days[f.id] })),
-  ];
   return (
     <Dialog label={t.map} testId="field-map-dialog" onClose={props.onClose}>
       <h2 class="dialog__title">🗺️ {t.map}</h2>
-      <ol class="field-road">
-        {spots.map((s) => (
-          <li
-            key={s.id}
-            class={s.id === field.id ? 'is-here' : ''}
-            aria-current={s.id === field.id ? 'location' : undefined}
-          >
-            <span aria-hidden="true">{s.known ? s.emoji : '❔'}</span>
-            {s.known ? s.name : t.unknown}
-          </li>
-        ))}
-      </ol>
+      <FieldRoad fieldId={field.id} here={field.id} />
       <div class="mini-map">
         <canvas
           ref={canvas}

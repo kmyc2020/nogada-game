@@ -28,7 +28,7 @@ export interface FieldFoe {
   done?: true | undefined;
 }
 
-export type FieldNodeArt = 'bush' | 'rock' | 'mushroom' | 'cache';
+export type FieldNodeArt = 'bush' | 'rock' | 'mud' | 'mushroom' | 'cache';
 
 /** 그날 나는 것 하나. at = 자리 번호 */
 export interface FieldNode {
@@ -67,8 +67,8 @@ export interface Outing {
   fights: number;
   /** 나와서 흐른 시간(분) */
   minutes: number;
-  /** 우두머리를 이겼는지(first = 처음) */
-  won: { first: boolean } | null;
+  /** 이긴 우두머리의 산길(first = 처음 이김) */
+  won: { site: string; first: boolean } | null;
   rare: boolean;
 }
 
@@ -81,6 +81,43 @@ export interface FieldsState {
 }
 
 export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {} };
+
+/** 이 마을에서 걸어 나갈 수 있는 필드 */
+export const gatesOf = (data: GameData, regionId: string): FieldDef[] =>
+  data.fields.fields.filter((f) => f.exits.some((e) => e.to === regionId));
+
+/**
+ * 이 필드가 놓인 길(M8-08b): 마을에서 옆 마을까지 걷는 차례. 샛길로 빠진 곳은 갈라지는 곳 바로 뒤에 온다.
+ * 옆 마을로 이어지지 않는 길이면 가장 먼 곳까지다.
+ */
+export function roadOf(
+  data: GameData,
+  fieldId: string,
+  startRegion: string = data.game.start.regionId,
+): { id: string; side: boolean }[] {
+  const next = (id: string) =>
+    data.fieldById[id]?.exits.map((e) => e.to) ?? gatesOf(data, id).map((f) => f.id);
+  // 이 필드와 필드로만 이어진 덩어리
+  const block = new Set([fieldId]);
+  for (const id of block) for (const to of next(id)) if (data.fieldById[to]) block.add(to);
+  const ends = data.regions.map((r) => r.id).filter((r) => next(r).some((f) => block.has(f)));
+  const from = ends.includes(startRegion) ? startRegion : ends[0]!;
+  const back = new Map<string, string | null>([[from, null]]);
+  for (const id of back.keys())
+    for (const to of next(id))
+      if (!back.has(to) && (block.has(to) || (id !== from && ends.includes(to)))) back.set(to, id);
+  const goal = ends.find((r) => r !== from) ?? [...back.keys()].at(-1)!;
+  const main: string[] = [];
+  for (let id: string | null = goal; id; id = back.get(id) ?? null) main.unshift(id);
+  return main.flatMap((id) => [
+    { id, side: false },
+    ...(block.has(id)
+      ? next(id).flatMap((to) =>
+          block.has(to) && !main.includes(to) ? [{ id: to, side: true }] : [],
+        )
+      : []),
+  ]);
+}
 
 /** 지금 걸어 다니는 곳: 필드에 나가 있으면 필드 ID, 아니면 마을 지역 ID */
 export const whereAt = (state: GameState): string => state.fields.out?.at ?? state.player.regionId;

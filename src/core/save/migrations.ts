@@ -267,6 +267,52 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // M8-08b: 안개골과 바위굴도 필드가 되었다. 옮기는 방법은 뒷산과 같다. 나들이는 이긴 우두머리의 산길을 함께 적는다
+  22: (s) => {
+    const trails = s.explore as Record<string, { best: number; wins: number }>;
+    const { active } = s.jobs as { active: { zoneId: string } | null };
+    const { day: today } = s.clock as { day: number };
+    const fields = s.fields as {
+      out: { won: { first: boolean } | null } | null;
+      days: Record<string, unknown>;
+      doors: Record<string, number>;
+    };
+    const day = {
+      day: Math.max(1, today - 1),
+      foes: [],
+      nodes: [],
+      rested: true,
+      fed: true,
+    };
+    const seen = (site: string, stages: number) => {
+      const { best = 0, wins = 0 } = trails[site] ?? {};
+      return wins > 0 || best >= stages;
+    };
+    const known = [
+      ...(seen('trail.foggy', 1) ? ['field.mossbog'] : []),
+      ...(seen('trail.foggy', 3) ? ['field.temple'] : []),
+      ...(seen('trail.grotto', 1) ? ['field.mudflat', 'field.pools'] : []),
+      ...(seen('trail.grotto', 3) ? ['field.gallery'] : []),
+    ];
+    const { out } = fields;
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 23 },
+      fields: {
+        out: out && { ...out, won: out.won && { site: 'trail.backhill', ...out.won } },
+        days: { ...fields.days, ...Object.fromEntries(known.map((id) => [id, { ...day }])) },
+        doors: {
+          ...fields.doors,
+          ...(seen('trail.foggy', 4) && { 'door.toad': 0 }),
+          ...(seen('trail.grotto', 4) && { 'door.imugi': 0 }),
+        },
+      },
+      jobs: {
+        ...(s.jobs as object),
+        active: ['trail.foggy', 'trail.grotto'].includes(active?.zoneId ?? '') ? null : active,
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

@@ -38,7 +38,7 @@ import type { CargoLot } from '../src/core/region';
 import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
 import { playTrip } from './exploreBot';
-import { playOuting } from './fieldBot';
+import { doorTripMinutes, playOuting } from './fieldBot';
 
 export interface AdventureRecord {
   /** 장비·강화·준비물·동료에 쓴 돈 */
@@ -370,6 +370,7 @@ export function createAdventurer(host: AdventureHost) {
       bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
       boss: true,
       straight: wins === 0 && !lost.has(site.id),
+      seek: wins > 0 && host.loot?.().includes(site.rare),
       feed: host.always,
       budget: OUTING_MIN,
     });
@@ -488,9 +489,13 @@ export function createAdventurer(host: AdventureHost) {
     },
     /** 이 지역에서 지금 탐험을 떠난다(남은 시간이 back시간 넘게 남을 때만) */
     explore: (back = 0): boolean => {
-      if (hoursLeft(get(), data) < job.round.hours + back) return false;
-      const site = target(get().player.regionId);
-      return site ? trip(site) : false;
+      const left = hoursLeft(get(), data) - back;
+      const site = left >= job.round.hours && target(get().player.regionId);
+      if (!site) return false;
+      // 처음 만나는 우두머리는 문까지 다녀올 시간이 남은 날에 간다
+      const fresh = trailRecord(get(), site.id).wins === 0 && data.fieldsBySite[site.id];
+      if (fresh && left * 60 < doorTripMinutes(data, site.id)) return false;
+      return trip(site);
     },
     /** 다른 지역에 갈 까닭: 그곳 우두머리나, 그곳에서만 벼리는 장비 */
     wantsAway: (region: string): boolean => {

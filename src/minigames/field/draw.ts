@@ -4,6 +4,7 @@ import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
 import { disc, emojiAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
+import type { FieldDef } from '../../data';
 
 const STALKS = [
   [-7, 58, '#6f9b45'],
@@ -110,6 +111,22 @@ export function drawNode(
     disc(g, x - 11 + dx, y + 8, 8, '#4c7d39');
     disc(g, x + 11 + dx, y + 8, 8, '#639a4b');
     emojiAt(g, item, x + dx, y - 3, 28);
+    return;
+  }
+  if (art === 'mud') {
+    // 숨구멍에서 거품이 오르는 뻘 더미
+    disc(g, x - 9 + dx, y + 6, 11, '#8f7c5c');
+    disc(g, x + 9 + dx, y + 6, 11, '#8f7c5c');
+    disc(g, x + dx, y + 1, 14, '#a28e6b');
+    for (const [hx, hy] of [
+      [-6, -2],
+      [5, 1],
+      [0, 7],
+    ] as const)
+      disc(g, x + hx + dx, y + hy, 2.4, '#4f4330');
+    const up = (Math.abs(x * 7 + y) % 1000) / 1000;
+    disc(g, x - 6 + dx, y - 8 - up * 5, 3, 'rgba(235,245,250,0.75)');
+    disc(g, x + 6 + dx, y - 6 - up * 3, 2, 'rgba(235,245,250,0.75)');
     return;
   }
   if (art === 'cache') {
@@ -268,4 +285,70 @@ export function drawRing(
   g.setLineDash([16, 10]);
   g.stroke();
   g.setLineDash([]);
+}
+
+/** 굴속에서 내 둘레가 보이는 반지름(px)과 그 밖의 어둡기 */
+const LAMP = { near: 90, far: 330, dark: 0.78 };
+
+/**
+ * 필드마다의 공기(M8-08b). 안개골에는 안개가 흐르고, 굴속은 내 둘레만 밝다.
+ * 어둠은 길을 감추지 않는다: 멀리 있는 모닥불과 빛나는 돌은 어둠 위로 비쳐 길잡이가 된다.
+ */
+export function paintAir(
+  g: Ctx,
+  view: { width: number; height: number },
+  map: Pick<FieldDef, 'theme' | 'props'>,
+  o: {
+    cam: { x: number; y: number };
+    now: number;
+    me: { x: number; y: number };
+    fire: { x: number; y: number } | null;
+    /** 싸움터가 그어진 정도. 싸울 때는 밝힌다 */
+    ring: number;
+  },
+): void {
+  const { cam, now } = o;
+  const { width: w, height: h } = view;
+  if (map.theme === 'mist') {
+    // 구름 한 덩이마다 빠르기가 달라 깊이가 느껴진다
+    for (let i = 0; i < 7; i++) {
+      const span = w + 420;
+      const drift = i * 211 + now * 0.011 * (1 + (i % 3) * 0.5) - cam.x * (0.6 + (i % 3) * 0.25);
+      const x = (((drift % span) + span) % span) - 210;
+      const tall = h + 200;
+      const y = ((((i * 173 - cam.y * 0.8) % tall) + tall) % tall) - 100;
+      g.fillStyle = `rgba(236,242,243,${(0.17 * (1 - o.ring * 0.6)).toFixed(3)})`;
+      g.beginPath();
+      g.ellipse(x, y, 190, 44, 0, 0, Math.PI * 2);
+      g.ellipse(x + 70, y + 26, 130, 34, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  if (map.theme !== 'cave') return;
+  const x = o.me.x - cam.x;
+  const y = o.me.y - cam.y;
+  const dim = LAMP.dark * (1 - o.ring * 0.75);
+  const dark = g.createRadialGradient(x, y, LAMP.near, x, y, LAMP.far);
+  dark.addColorStop(0, 'rgba(10,16,28,0)');
+  dark.addColorStop(0.55, `rgba(10,16,28,${(dim * 0.5).toFixed(3)})`);
+  dark.addColorStop(1, `rgba(10,16,28,${dim.toFixed(3)})`);
+  g.fillStyle = dark;
+  g.fillRect(0, 0, w, h);
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  const glow = (gx: number, gy: number, r: number, rgb: string, a: number) => {
+    const px = gx - cam.x;
+    const py = gy - cam.y;
+    if (px < -r || py < -r || px > w + r || py > h + r) return;
+    const light = g.createRadialGradient(px, py, 0, px, py, r);
+    light.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`);
+    light.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = light;
+    g.fillRect(px - r, py - r, r * 2, r * 2);
+  };
+  if (o.fire) glow(o.fire.x, o.fire.y, 130 + Math.sin(now / 140) * 5, '255,170,80', 0.5);
+  for (const p of map.props)
+    if (p.kind === 'crystal')
+      glow(p.x, p.y - 12, 58, '120,190,230', 0.34 + 0.08 * Math.sin(now / 700 + p.x));
+  g.restore();
 }

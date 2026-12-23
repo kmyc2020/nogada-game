@@ -71,7 +71,7 @@ import {
 } from './farm';
 import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
-import { planTrip, travel, tripBlock } from './region';
+import { arriveAt, planTrip, travel, tripBlock } from './region';
 import {
   engraveBlock,
   engraveCost,
@@ -491,7 +491,7 @@ const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: numb
   return true;
 };
 
-/** 마을로 돌아온다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다. 한 일이 없으면 판으로 치지 않는다 */
+/** 마을에 닿는다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다. 한 일이 없으면 판으로 치지 않는다 */
 function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { out, field } = outingOf(draft, ctx);
   const { data } = ctx;
@@ -501,19 +501,21 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   draft.fields.out = null;
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
-  const known = data.fieldsBySite[field.site]!.filter((f) => draft.fields.days[f.id]).length;
+  // 산길을 이어 걸었으면 우두머리를 이긴 산길, 아니면 마지막에 걸은 산길의 판이다
+  const siteId = won?.site ?? field.site;
+  const known = data.fieldsBySite[siteId]!.filter((f) => draft.fields.days[f.id]).length;
   finishRound(
     draft,
     ctx,
-    { jobId: data.jobs.explore.id, zoneId: field.site, day, hour },
+    { jobId: data.jobs.explore.id, zoneId: siteId, day, hour },
     {
       items: new Map(Object.entries(bag)),
       money: 0,
       trip: {
-        siteId: field.site,
+        siteId,
         reached: known,
         won: !!won,
-        rare,
+        rare: rare && !!bag[data.trailById[siteId]!.rare],
         lost,
         atLast: false,
         bossLost: false,
@@ -764,9 +766,25 @@ const handlers: HandlerTable = {
       if (!isUnlocked(ctx.before, data, data.fieldById[to].unlock)) return ctx.reject('locked');
       return crossTo(draft, ctx, to);
     }
-    if (to !== draft.player.regionId) return ctx.reject('locked');
+    const from = draft.player.regionId;
+    const region = data.regionById[to];
+    if (!region || region.deprecated || !isUnlocked(draft, data, region.unlock))
+      return ctx.reject('locked');
     passMinutes(draft, data, data.fields.params.crossMin);
+    if (to === from) return comeHome(draft, ctx, false);
+    // 옆 마을까지 걸어왔다(M8-08b). 얻은 것은 닿은 마을의 창고에 푼다
+    const { minutes } = draft.fields.out!;
+    arriveAt(draft, data, to);
     comeHome(draft, ctx, false);
+    draft.stats['travel.trips'] = (draft.stats['travel.trips'] ?? 0) + 1;
+    ctx.emit({
+      type: 'travel/arrived',
+      from,
+      to,
+      hours: Math.round((minutes / 60) * 10) / 10,
+      fare: 0,
+      units: 0,
+    });
   },
   'field/fight': (draft, { foe: index, result }, ctx) => {
     const { data } = ctx;
@@ -814,7 +832,8 @@ const handlers: HandlerTable = {
     if (won) {
       draft.fields.doors[doorId] = draft.clock.day;
       out.fights += 1;
-      out.won = { first: firstWin || !!out.won?.first };
+      // 이어 걸으며 둘을 이겼으면 처음 이긴 쪽을 이 나들이의 판으로 친다
+      if (firstWin || !out.won?.first) out.won = { site: site.id, first: firstWin };
       intoBag(draft, data, boss.loot);
       // 길이 뚫리는 효과는 이긴 자리에서 바로 얻는다
       const now = trailRecord(draft, site.id);

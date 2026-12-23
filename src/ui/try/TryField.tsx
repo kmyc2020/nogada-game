@@ -1,10 +1,11 @@
-/** 맛보기: 대숲 (M8-08a). 주소 `?try=field`로만 열린다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+/** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
-import type { GameData } from '../../data';
+import { gatesOf, roadOf } from '../../core/field';
+import type { FieldDef, GameData } from '../../data';
 import { createGameStore } from '../../store/gameStore';
 import type { KeyValueStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
@@ -13,11 +14,12 @@ import { FieldScreen } from '../field/FieldScreen';
 import { text } from '../text.ko';
 
 const t = text.tryField;
-const FIELD = 'field.bamboo';
-/** 해 보는 사람의 차림: 갓 숲에 나설 만한 때 */
-const GRADE = 'grade.g2';
-const WEAPON = 'tool.weapon.sword1';
-const FOOD = 'supply.riceball';
+/** 해 보는 사람의 차림: 그 산길에 갓 나설 만한 때 */
+const OUTFITS: Record<string, { grade: string; tier: number; food: string }> = {
+  'trail.backhill': { grade: 'grade.g2', tier: 1, food: 'supply.riceball' },
+  'trail.foggy': { grade: 'grade.g4', tier: 3, food: 'supply.herbtea' },
+  'trail.grotto': { grade: 'grade.g5', tier: 4, food: 'supply.herbtea' },
+};
 const FOODS = 4;
 
 /** 창을 닫으면 사라지는 설정 자리 */
@@ -30,37 +32,48 @@ function memoryStore(): KeyValueStore {
   };
 }
 
-function outForWalk(data: GameData): GameState {
+function outForWalk(data: GameData, field: FieldDef): GameState {
+  const { grade, tier, food } = OUTFITS[field.site]!;
+  const [weapon, armor] = [`tool.weapon.sword${tier}`, tier > 1 && `tool.armor.vest${tier}`];
   // 저장과 무관한 맛보기라 시드는 화면에서 새로 만든다
   const s = structuredClone(
     createInitialState(data, { seed: seedToString(Math.floor(Math.random() * 2 ** 32)), now: 0 }),
   );
-  s.player.gradeId = GRADE;
-  s.tools.owned.push(WEAPON);
-  s.tools.equipped[data.jobs.explore.toolSlot] = WEAPON;
-  addToInventory(s.inventory, FOOD, FOODS);
+  s.player.gradeId = grade;
+  // 안쪽 필드는 가장 가까운 마을에서 들어온 것으로 한다
+  s.player.regionId = data.trailById[field.site]!.region;
+  s.tools.owned.push(weapon);
+  s.tools.equipped[data.jobs.explore.toolSlot] = weapon;
+  if (armor) {
+    s.tools.owned.push(armor);
+    s.tools.equipped['slot.armor'] = armor;
+  }
+  addToInventory(s.inventory, food, FOODS);
   return s;
 }
 
-export function TryField({ data }: { data: GameData }) {
+export function TryField({ data, fieldId }: { data: GameData; fieldId: string | null }) {
+  const field = data.fieldById[fieldId ?? ''] ?? data.fields.fields[0]!;
   const [round, setRound] = useState(0);
   const [done, setDone] = useState<Extract<GameEvent, { type: 'job/completed' }> | null>(null);
   const [ended, setEnded] = useState(false);
   const [fights, setFights] = useState(0);
   const context = useMemo(() => {
-    const game = createGameStore(data, outForWalk(data));
-    game.dispatch({
-      type: 'field/enter',
-      to: FIELD,
-      foods: Array.from({ length: FOODS }, () => FOOD),
-      bombs: 0,
-    });
+    const game = createGameStore(data, outForWalk(data, field));
+    const { player } = game.getState();
+    const foods = Array.from({ length: FOODS }, () => OUTFITS[field.site]!.food);
+    const gate = gatesOf(data, player.regionId).find((f) => f.site === field.site)!;
+    game.dispatch({ type: 'field/enter', to: gate.id, foods, bombs: 0 });
+    for (const { id } of roadOf(data, field.id, player.regionId)) {
+      if (game.getState().fields.out?.at === field.id) break;
+      if (data.fieldById[id]) game.dispatch({ type: 'field/go', to: id });
+    }
     return {
       game,
       data,
       store: memoryStore(),
       storageOk: true,
-      createNewGame: () => outForWalk(data),
+      createNewGame: () => outForWalk(data, field),
     };
   }, [round]);
   const goHome = () => location.assign(location.pathname);
@@ -84,7 +97,7 @@ export function TryField({ data }: { data: GameData }) {
       {ended && (
         <Dialog label={t.outcome[outcome]} testId="try-result" onClose={goHome}>
           <h2 class="dialog__title" data-outcome={outcome}>
-            {outcome === 'lost' ? '😵' : '🎋'} {t.outcome[outcome]}
+            {outcome === 'lost' ? '😵' : field.emoji} {t.outcome[outcome]}
           </h2>
           <dl class="kv">
             <dt>{t.beaten}</dt>

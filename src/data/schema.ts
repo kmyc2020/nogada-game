@@ -1679,7 +1679,7 @@ const exploreRoomSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     id: contentId,
     kind: z.literal('gather'),
-    art: z.enum(['bush', 'rock']),
+    art: z.enum(['bush', 'rock', 'mud']),
     nodes: range(z.number().int().min(1).max(8)),
     loot: z
       .array(
@@ -2568,7 +2568,24 @@ const areasSchema = z.array(
 );
 const propsSchema = z.array(
   z.strictObject({
-    kind: z.enum(['tree', 'pine', 'bamboo', 'bush', 'flower', 'rock', 'boat', 'well', 'lamp']),
+    kind: z.enum([
+      'tree',
+      'pine',
+      'bamboo',
+      'bush',
+      'flower',
+      'rock',
+      'boat',
+      'well',
+      'lamp',
+      // 필드(M8-08b): 갈대·조개껍데기·돌탑·돌순·갱목·빛나는 돌
+      'reed',
+      'shell',
+      'pagoda',
+      'spike',
+      'beam',
+      'crystal',
+    ]),
     x: z.number(),
     y: z.number(),
   }),
@@ -2672,7 +2689,7 @@ export const fieldsSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
-        theme: z.enum(['wood', 'mist', 'cave', 'night']),
+        theme: z.enum(['wood', 'shore', 'mist', 'cave', 'night']),
         /** 이어지는 산길 기록(explore.json sites). 적·줍는 것·우두머리·희귀 재료가 거기 있다 */
         site: contentId,
         unlock: conditionSchema,

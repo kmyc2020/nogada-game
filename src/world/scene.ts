@@ -545,9 +545,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   /** 문 앞에서 문 쪽으로 이만큼 걸으면 나선다(초) */
   const GATE_PUSH = 0.22;
   let pushed = 0;
-  function pushGate(up: number, dt: number) {
+  function pushGate(dirY: number, dt: number) {
     const gate = near ? placeOf(near) : null;
-    if (gate?.window.type !== 'field' || up > -0.7 || Math.abs(me.x - gate.at[0]) > 34) {
+    // 문이 아래에 있으면(섬의 배) 아래로 민다
+    const into = gate && gate.art.y > gate.at[1] ? dirY : -dirY;
+    if (gate?.window.type !== 'field' || into < 0.7 || Math.abs(me.x - gate.at[0]) > 34) {
       pushed = 0;
       return;
     }
@@ -985,6 +987,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   return {
     setView(next) {
       const from = view.regionId;
+      const { outAt } = view;
       const moved = next.regionId !== from;
       view = next;
       todays.setView(view.happening);
@@ -997,9 +1000,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         talk = null;
         roll = null;
         acts.clear();
-        // 고갯길·뱃길로 넘어왔으니 떠나온 곳으로 가는 길목에 선다
+        // 걸어서 왔으면 마지막 숲으로 난 문, 고갯길·뱃길로 왔으면 떠나온 곳으로 가는 길목에 선다
         const gates = def.places.filter((p) => p.window.type === 'travel');
-        const gate = gates.find((p) => p.window.site === from) ?? gates[0];
+        const gate =
+          def.places.find((p) => p.window.type === 'field' && p.window.site === outAt) ??
+          gates.find((p) => p.window.site === from) ??
+          gates[0];
         me.x = gate ? gate.at[0] : def.spawn[0];
         me.y = gate ? gate.at[1] : def.spawn[1];
         callPet();

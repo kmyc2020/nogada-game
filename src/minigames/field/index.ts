@@ -22,7 +22,7 @@ import { bar, drawHero, emojiAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { MeetInfo, PackedFood } from '../explore';
-import { drawBamboo, drawDoor, drawFire, drawNode, drawRing, drawSignpost } from './draw';
+import { drawBamboo, drawDoor, drawFire, drawNode, drawRing, drawSignpost, paintAir } from './draw';
 import { fieldWalk, placeArena, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
@@ -510,7 +510,9 @@ export function createFieldScene(
     left = tell({ type: 'field/go', to: exit.to });
     if (left) return;
     // 못 나가면(날이 저묾) 안쪽으로 물러선다
-    step(walkable, me, 0, exit.at[1] > h / 2 ? -40 : 40);
+    const [ex, ey] = exit.at;
+    if (ex < EDGE * 2 || ex > w - EDGE * 2) step(walkable, me, ex > w / 2 ? -40 : 40, 0);
+    else step(walkable, me, 0, ey > h / 2 ? -40 : 40);
     path = [];
     aimAt = null;
   }
@@ -908,12 +910,12 @@ export function createFieldScene(
       draw: () => drawFire(g, fireX, fireY, now, fireLit),
     });
     map.exits.forEach((e, i) => {
-      const y = e.at[1] > map.height / 2 ? map.height - 40 : 118;
-      items.push({
-        x: e.at[0] + 62,
-        y,
-        draw: () => drawSignpost(g, e.at[0] + 62, y, plan.signs[i]!),
-      });
+      const [ex, ey] = e.at;
+      // 옆으로 난 길은 길 위쪽에, 위아래로 난 길은 길 오른쪽에 팻말을 세운다
+      const side = ex < EDGE * 2 || ex > map.width - EDGE * 2;
+      const x = side ? (ex > map.width / 2 ? ex - 46 : ex + 46) : ex + 62;
+      const y = side ? ey - 36 : ey > map.height / 2 ? map.height - 40 : 118;
+      items.push({ x, y, draw: () => drawSignpost(g, x, y, plan.signs[i]!) });
     });
     for (const d of trip.doors)
       if (seen(d.at[0], d.at[1]))
@@ -984,6 +986,13 @@ export function createFieldScene(
     }
     g.globalAlpha = 1;
     g.restore();
+    paintAir(g, stage, map, {
+      cam,
+      now,
+      me,
+      fire: fireLit ? { x: fireX, y: fireY } : null,
+      ring: k,
+    });
     paintDusk(g, stage);
 
     g.fillStyle = 'rgba(28,40,20,0.5)';

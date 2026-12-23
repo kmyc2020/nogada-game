@@ -989,9 +989,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         stall: stallById,
         shop: spotById,
         trail: trailById,
-        field: Object.fromEntries(
-          fields.fields.map((f) => [f.id, { region: trailById[f.site]?.region ?? '' }]),
-        ),
       };
       if (type === 'travel' && site) {
         if (!regionById[map.region]?.travel.some((r) => r.to === site))
@@ -1001,6 +998,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (type === 'works' && site) {
         if (!works.projects.some((p) => p.id === site && p.finale))
           push(file, `${path}.window.site`, `마지막 사업(finale)이 아닙니다: ${site}`);
+        return;
+      }
+      if (type === 'field') {
+        // 숲은 두 마을에서 드나들 수 있다. 이 마을로 난 길이 있으면 된다
+        const field = fieldById[site ?? ''];
+        if (!field) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);
+        else if (!field.exits.some((e) => e.to === map.region))
+          push(file, `${path}.window.site`, `이 마을로 나오는 길이 없습니다: ${site}`);
         return;
       }
       const known = sites[type];

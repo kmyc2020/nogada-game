@@ -85,7 +85,12 @@ describe('할 일 안내', () => {
     s.player.gradeId = 'grade.g2';
     expect(todos(s, data).at(-1)).toEqual({ kind: 'weapon', at: 'smith', count: 1 });
     s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
-    expect(todos(s, data).at(-1)).toEqual({ kind: 'explore', at: 'field', count: 1 });
+    expect(todos(s, data).at(-1)).toEqual({
+      kind: 'explore',
+      at: 'field',
+      site: 'field.bamboo',
+      count: 1,
+    });
     s.explore['trail.backhill'] = { trips: 1, best: 0, dry: 0, wins: 0, tired: 0 };
     expect(kinds(s)).not.toContain('explore');
   });

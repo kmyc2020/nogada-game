@@ -17,21 +17,22 @@ import {
 
 const data = getGameData();
 const job = data.jobs.explore;
-// 뒷산은 필드가 되었다(field.test.ts). 산길 규칙은 아직 산길인 안개골로 본다
-const site = data.trailById['trail.foggy']!;
+// 다른 산길은 필드가 되었다(field.test.ts). 산길 규칙은 아직 산길인 달그늘 숲으로 본다
+const site = data.trailById['trail.moonshade']!;
 const act = (s: GameState, a: Parameters<typeof reduce>[1]) => reduce(s, a, data);
 const reason = (r: ReturnType<typeof act>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
 const fresh = (seed = 'trail'): GameState => {
   const s = createInitialState(data, { seed, now: 0 });
   s.today.jobs[job.id] = 1; // 하루 첫 판 덤은 variety.test.ts에서 따로 본다
-  s.player.gradeId = 'grade.g4';
+  s.player.gradeId = 'grade.g5';
   s.player.regionId = site.region;
   delete s.depots[site.region];
   s.player.money = 50_000;
   s.stats['money.earned'] = 15_000;
   s.tools.owned.push('tool.weapon.sword1');
   s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
   return s;
 };
 const started = (s = fresh()) => {
@@ -70,7 +71,7 @@ describe('탐험 계획', () => {
     expect(a.stages.at(-2)!.some((p) => p.kind === 'rest')).toBe(true);
   });
 
-  it('무기가 없거나 G4 전이면 떠날 수 없다', () => {
+  it('무기가 없거나 G5 전이면 떠날 수 없다', () => {
     const bare = fresh();
     delete bare.tools.equipped['slot.weapon'];
     const start = (s: GameState) =>

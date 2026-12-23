@@ -2,7 +2,7 @@
  * 마을 그림 도구 (MV-02): 땅·건물·소품을 간단한 도형으로 그린다. 상태를 바꾸지 않는다.
  */
 import { drawGlow } from '../gfx/glow';
-import type { Place, RegionMap } from '../data';
+import type { FieldDef, Place, RegionMap } from '../data';
 import { textScale } from '../gfx/comfort';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
@@ -67,6 +67,22 @@ const PALETTES: Record<string, Palette> = {
     flower: ['#d3e2ee', '#ffffff', '#c9dbe6'],
   },
 };
+/** 필드의 땅 빛깔(M8-08b). 없는 것은 계절 빛깔을 그대로 쓴다. 굴속과 갯벌은 철을 타지 않는다 */
+type LandTheme = NonNullable<Terrain['theme']>;
+const LANDS: Partial<Record<LandTheme, Partial<Palette> & { cliff?: [string, string] }>> = {
+  shore: { grass: '#c3b08c', tuft: '#ad9a76', hill: '#8fa068', hillDark: '#7c8d57' },
+  mist: { cliff: ['#76807a', '#626c67'] },
+  cave: {
+    grass: '#8a98a3',
+    tuft: '#7a8894',
+    hill: '#3a4551',
+    hillDark: '#313b46',
+    cliff: ['#5b6875', '#4a5662'],
+  },
+};
+/** 안개 낀 골짜기는 제 철 빛깔에 푸른 잿빛을 섞는다 */
+const MIST_TINT = 'rgba(112,140,146,0.34)';
+
 export const paletteOf = (seasonId: string): Palette =>
   PALETTES[seasonId] ?? PALETTES['season.spring']!;
 
@@ -106,7 +122,9 @@ export function shade(hex: string, by: number): string {
 const GROUND_ORDER = [['hill'], ['sand'], ['sea'], ['road', 'plaza'], ['stone'], ['pier']] as const;
 
 /** 땅 그림에 필요한 것 */
-type Terrain = Pick<RegionMap, 'width' | 'height' | 'areas'>;
+type Terrain = Pick<RegionMap, 'width' | 'height' | 'areas'> & {
+  theme?: FieldDef['theme'];
+};
 
 /** 땅 구역 가운데 보이는 것. 지도 끝에 닿은 땅은 바깥까지 이어 그린다 */
 function areasIn(def: Terrain, kinds: readonly string[], view: Rect) {
@@ -128,7 +146,10 @@ function areasIn(def: Terrain, kinds: readonly string[], view: Rect) {
  * 파도와 바다 위 부두는 `drawWaves`가 프레임마다 그린다
  */
 export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
-  const pal = paletteOf(seasonId);
+  const land = def.theme && LANDS[def.theme];
+  const pal = { ...paletteOf(seasonId), ...land };
+  const [cliff, crack] = land?.cliff ?? ['#8c7a5c', '#76664b'];
+  const bare = def.theme === 'cave';
   g.fillStyle = pal.grass;
   g.fillRect(view.x, view.y, view.w, view.h);
   // 풀포기
@@ -153,11 +174,20 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
     const list = areasIn(def, kinds, view);
     const kind = kinds[0];
     if (kind === 'road') {
-      for (const a of list) box(g, a.x - 2, a.y - 2, a.w + 4, a.h + 4, 12, '#c3a877');
       for (const a of list)
-        box(g, a.x, a.y, a.w, a.h, 10, seasonId === 'season.winter' ? '#e6d9be' : '#dcc393');
+        box(g, a.x - 2, a.y - 2, a.w + 4, a.h + 4, 12, bare ? '#75818b' : '#c3a877');
+      for (const a of list)
+        box(
+          g,
+          a.x,
+          a.y,
+          a.w,
+          a.h,
+          10,
+          bare ? '#a3adb3' : seasonId === 'season.winter' ? '#e6d9be' : '#dcc393',
+        );
       for (const a of list) {
-        g.fillStyle = 'rgba(140,110,60,0.22)';
+        g.fillStyle = bare ? 'rgba(60,75,90,0.25)' : 'rgba(140,110,60,0.22)';
         for (let i = 0; i < (a.w * a.h) / 1500; i++) {
           const x = a.x + noise(i, a.x + a.y) * (a.w - 12) + 6;
           const y = a.y + noise(a.y + a.w, i) * (a.h - 12) + 6;
@@ -172,14 +202,17 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
         g.fillStyle = pal.hillDark;
         for (let x = a.x; x < a.x + a.w; x += 46) {
           const n = noise(x, a.h);
+          const top = a.y + a.h - 60 - n * 90;
+          // 굴 벽은 얇아서 바위 무늬가 벽 밖으로 나가지 않게 한다
+          if (bare && top - 36 < a.y) continue;
           g.beginPath();
-          g.arc(x + 23, a.y + a.h - 60 - n * 90, 22 + n * 14, Math.PI, 0);
+          g.arc(x + 23, top, 22 + n * 14, Math.PI, 0);
           g.fill();
         }
         // 절벽
-        g.fillStyle = '#8c7a5c';
+        g.fillStyle = cliff;
         g.fillRect(a.x, a.y + a.h - 12, a.w, 14);
-        g.fillStyle = '#76664b';
+        g.fillStyle = crack;
         for (let x = a.x; x < a.x + a.w; x += 17)
           g.fillRect(x + noise(x, 1) * 8, a.y + a.h - 10 + noise(x, 2) * 5, 9, 3);
       } else if (kind === 'sand') {
@@ -196,6 +229,10 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
       } else if (kind === 'stone') drawStone(g, a);
       else if (kind === 'pier') drawPier(g, a);
     }
+  }
+  if (def.theme === 'mist') {
+    g.fillStyle = MIST_TINT;
+    g.fillRect(view.x, view.y, view.w, view.h);
   }
 }
 
@@ -429,6 +466,114 @@ export function drawProp(
       g.fillStyle = '#ffe7a3';
       g.fillRect(x - 3.5, y - 45, 7, 7);
       return;
+    case 'reed':
+      g.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const dx = (i - 2.5) * 4.5;
+        const tall = 24 + noise(x + i, y) * 16;
+        const top = dx * 1.3 + sway * 2.2;
+        g.strokeStyle = i % 2 ? '#9a9a58' : '#83874c';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x + dx, y);
+        g.quadraticCurveTo(x + dx, y - tall * 0.6, x + top, y - tall);
+        g.stroke();
+        if (i % 2 === 0) continue;
+        g.strokeStyle = '#8f6a43';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(x + top, y - tall);
+        g.lineTo(x + top + sway * 0.5, y - tall - 7);
+        g.stroke();
+      }
+      return;
+    case 'shell':
+      for (let i = 0; i < 3; i++) {
+        const sx = x + (noise(x, i) - 0.5) * 30;
+        const sy = y + (noise(i, y) - 0.5) * 16;
+        g.fillStyle = i === 1 ? '#e9c7b8' : '#f3ead6';
+        g.beginPath();
+        g.arc(sx, sy, 4.4, Math.PI, 0);
+        g.lineTo(sx, sy + 3.4);
+        g.fill();
+        g.strokeStyle = 'rgba(120,90,70,0.5)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(sx, sy + 3);
+        g.lineTo(sx, sy - 4);
+        g.stroke();
+      }
+      return;
+    case 'pagoda': {
+      shadow(g, x, y + 1, 17);
+      const tiers = 3 + Math.floor(noise(x, y) * 3);
+      let ty = y;
+      for (let i = 0; i < tiers; i++) {
+        const w = 32 - i * (22 / tiers);
+        const h = 11 - i;
+        box(g, x - w / 2 + (noise(x, i) - 0.5) * 4, ty - h, w, h, 4, i % 2 ? '#a29f95' : '#8d8a80');
+        ty -= h - 1;
+      }
+      g.fillStyle = 'rgba(94,128,84,0.75)';
+      g.beginPath();
+      g.ellipse(x - 7, y - 4, 7, 3, 0, 0, 7);
+      g.fill();
+      return;
+    }
+    case 'spike': {
+      shadow(g, x, y, 13);
+      for (const [dx, w, h, color] of [
+        [-8, 5, 17, '#56636f'],
+        [8, 5, 21, '#4d5965'],
+        [0, 8, 34, '#66747f'],
+      ] as const) {
+        const tall = h * (0.8 + noise(x, y + dx) * 0.4);
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x + dx - w, y);
+        g.quadraticCurveTo(x + dx - 1, y - tall * 0.5, x + dx, y - tall);
+        g.quadraticCurveTo(x + dx + 1, y - tall * 0.5, x + dx + w, y);
+        g.fill();
+      }
+      return;
+    }
+    case 'beam':
+      shadow(g, x - 30, y, 7);
+      shadow(g, x + 30, y, 7);
+      g.fillStyle = '#6b4c30';
+      g.fillRect(x - 34, y - 62, 8, 62);
+      g.fillRect(x + 26, y - 62, 8, 62);
+      g.fillStyle = '#8a6540';
+      g.fillRect(x - 32, y - 62, 3, 62);
+      g.fillRect(x + 28, y - 62, 3, 62);
+      box(g, x - 42, y - 70, 84, 11, 3, '#7d5a38');
+      return;
+    case 'crystal': {
+      shadow(g, x, y, 11);
+      const hue = noise(x, y) > 0.5 ? ['#7fd6e8', '#c5f3fa'] : ['#b6a0ee', '#e4d8ff'];
+      for (const [dx, w, h] of [
+        [-7, 5, 15],
+        [7, 5, 18],
+        [0, 6, 26],
+      ] as const) {
+        g.fillStyle = hue[0]!;
+        g.beginPath();
+        g.moveTo(x + dx - w, y);
+        g.lineTo(x + dx - w + 1, y - h + 6);
+        g.lineTo(x + dx, y - h);
+        g.lineTo(x + dx + w - 1, y - h + 6);
+        g.lineTo(x + dx + w, y);
+        g.fill();
+        g.fillStyle = hue[1]!;
+        g.beginPath();
+        g.moveTo(x + dx - w + 2, y - 1);
+        g.lineTo(x + dx - w + 2.5, y - h + 7);
+        g.lineTo(x + dx, y - h + 2);
+        g.lineTo(x + dx, y - 1);
+        g.fill();
+      }
+      return;
+    }
   }
 }
 

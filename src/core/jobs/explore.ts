@@ -43,7 +43,7 @@ export type ExplorePlace =
   | {
       kind: 'gather';
       id: string;
-      art: 'bush' | 'rock' | 'mushroom' | 'cache';
+      art: 'bush' | 'rock' | 'mud' | 'mushroom' | 'cache';
       nodes: ExploreNode[];
       rare: string | null;
     }

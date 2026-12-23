@@ -75,9 +75,8 @@ function visitPet(s: GameState, p: PetDef, itemId = liked(p)) {
 }
 
 describe('만남', () => {
-  // 뒷산 친구들은 필드에서 만난다(field.test.ts)
+  // 뒷산과 안개골 친구들은 필드에서 만난다(field.test.ts)
   const onTrail = data.pets.pets.filter((p) => !data.fieldsBySite[p.meet.site]);
-  const badger = pet('pet.badger');
   it.each(onTrail.map((p) => [p.name, p] as const))(
     '%s: 정해진 갈림길에 늘 나오고, 정한 횟수만큼 먹이를 주면 친해진다',
     (_, p) => {
@@ -105,15 +104,17 @@ describe('만남', () => {
   );
 
   it('창고에 없는 먹이나 안 좋아하는 물건을 줬다는 결과는 받지 않는다', () => {
-    const north = () => {
+    const cat = pet('pet.cat');
+    const isle = () => {
       const s = fresh();
-      s.player.regionId = data.trailById[badger.meet.site]!.region;
+      s.player.regionId = data.trailById[cat.meet.site]!.region;
       s.player.gradeId = 'grade.g5';
+      s.explore['trail.grotto'] = { trips: 9, best: 5, dry: 0, wins: 3, tired: 0 };
       return s;
     };
-    expect(reason(visitPet(north(), badger))).not.toBeNull();
-    const s = stock(north(), 'supply.wax', 3);
-    expect(reason(visitPet(s, badger, 'supply.wax'))).not.toBeNull();
+    expect(reason(visitPet(isle(), cat))).not.toBeNull();
+    const s = stock(isle(), 'supply.wax', 3);
+    expect(reason(visitPet(s, cat, 'supply.wax'))).not.toBeNull();
   });
 
   it('건넬 먹이는 값싼 것부터, 가방에 넣은 몫은 남긴다', () => {

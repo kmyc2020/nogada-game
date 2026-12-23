@@ -25,6 +25,8 @@ export interface OutingOptions {
   boss: boolean;
   /** 싸움을 피하고 문으로 곧장 갈지 */
   straight?: boolean;
+  /** 희귀 재료를 찾으러 가장 안쪽까지 곧장 갈지(싸움은 안쪽에서만) */
+  seek?: boolean;
   /** 새 동물에게 먹이를 줄지 */
   feed?: boolean;
   /** 이만큼(분) 쓰면 더 들어가지 않고 돌아온다 */
@@ -46,11 +48,20 @@ export interface OutingLog {
 const CROSS_MS = 14_000;
 const REACH_MS = 5_000;
 
+/** 우두머리 문까지 곧장 다녀오는 데 드는 시간(분) */
+export function doorTripMinutes(data: GameData, siteId: string): number {
+  const at = data.fieldsBySite[siteId]!.findIndex((f) => f.doors.length > 0);
+  const { crossMin, doorMin } = data.fields.params;
+  return (at + 1) * 2 * crossMin + doorMin;
+}
+
 /** 나서지 못하면 null */
 export function playOuting(o: OutingOptions): OutingLog | null {
   const { data, get, act, skill } = o;
   const { params } = data.fields;
+  const site = data.trailById[o.siteId]!;
   const [first, ...rest] = data.fieldsBySite[o.siteId]!;
+  const doorAt = data.fieldsBySite[o.siteId]!.findIndex((f) => f.doors.length > 0);
   const log: OutingLog = {
     outcome: 'home',
     fought: false,
@@ -123,7 +134,9 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     const pet = now.petId && data.petById[now.petId];
     const treat = o.feed && pet ? petFoods(get(), data, pet)[0] : undefined;
     if (treat) did({ type: 'field/meet', itemId: treat.itemId });
-    if (o.straight) return true;
+    if (o.straight || (o.seek && !now.field.deep)) return true;
+    // 더 일찍 열리는 길목(갯벌)은 싸우지 않고 지나간다
+    if (JSON.stringify(now.field.unlock) !== JSON.stringify(site.unlock)) return true;
     for (const foe of now.foes) {
       const left = minutesLeftOf(get(), data);
       if (left < params.crossMin * 2 + params.fightMin || spent() >= (o.budget ?? Infinity)) break;
@@ -144,25 +157,29 @@ export function playOuting(o: OutingOptions): OutingLog | null {
   log.ms += CROSS_MS;
   if (!comb()) return { ...log, minutes: spent() };
   // 안쪽까지 갔다가 되돌아온다
-  const deep = rest.filter(() => !o.straight && spent() < (o.budget ?? Infinity) / 2);
+  const roomy = o.seek || (!o.straight && spent() < (o.budget ?? Infinity) / 2);
+  const deep = rest.filter((_, i) => roomy || (o.boss && i + 1 <= doorAt));
   const chain = [first!, ...deep];
   for (const to of deep) {
-    if (minutesLeftOf(get(), data) < params.crossMin * 3) break;
+    // 들어갔다가 돌아 나올 만큼은 남긴다
+    if (minutesLeftOf(get(), data) < params.crossMin * (chain.indexOf(to) + 2)) break;
     if (!did({ type: 'field/go', to: to.id })) break;
     log.ms += CROSS_MS;
     if (!comb()) return { ...log, minutes: spent() };
   }
-  for (let i = chain.findIndex((f) => f.id === get().fields.out!.at) - 1; i >= 0; i--) {
-    did({ type: 'field/go', to: chain[i]!.id });
-    log.ms += CROSS_MS;
-  }
-  const door = trip().doors[0];
-  if (
-    o.boss &&
-    door &&
-    door.opensOn === null &&
-    minutesLeftOf(get(), data) >= params.doorMin + params.crossMin
-  ) {
+  for (let i = chain.findIndex((f) => f.id === get().fields.out!.at); i >= 0; i--) {
+    if (chain[i]!.id !== get().fields.out!.at) {
+      if (!did({ type: 'field/go', to: chain[i]!.id })) break;
+      log.ms += CROSS_MS;
+    }
+    const door = trip().doors[0];
+    if (
+      !o.boss ||
+      !door ||
+      door.opensOn !== null ||
+      minutesLeftOf(get(), data) < params.doorMin + params.crossMin * (i + 1)
+    )
+      continue;
     if (trip().hp < trip().fighter.maxHp * 0.8) did({ type: 'field/rest' });
     heal(0.6);
     log.fought = true;
@@ -171,8 +188,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     if (result.outcome === 'lost') return { ...log, minutes: spent() };
     log.outcome = 'won';
   }
-  const home = data.regionById[data.trailById[o.siteId]!.region]!.id;
-  if (!did({ type: 'field/go', to: home })) did({ type: 'field/walk' });
+  if (!did({ type: 'field/go', to: site.region })) did({ type: 'field/walk' });
   return { ...log, minutes: spent() };
 }
 
@@ -186,7 +202,9 @@ export function runOuting(
   opts: Partial<Pick<OutingOptions, 'boss' | 'straight' | 'budget'>> = {},
 ): OutingLog & { value: number } {
   let state = outfitState(data, outfit, seed);
-  state.player.gradeId = 'grade.g4';
+  const site = data.trailById[siteId]!;
+  state.player.gradeId = siteId === 'trail.backhill' ? 'grade.g4' : 'grade.g6';
+  state.player.regionId = site.region;
   for (const id of outfit.foods) state.inventory.push({ itemId: id, qty: 1, age: 0, quality: 0 });
   const log = playOuting({
     data,

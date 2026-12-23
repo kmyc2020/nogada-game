@@ -8,6 +8,7 @@ import { isGear, makeBlock } from './gear';
 import { nightBoatWaits } from './jobs/fishing';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
+import { gatesOf } from './field';
 import { legendsToday } from './legends';
 import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
@@ -88,8 +89,8 @@ const LEGEND_AT = {
 /** 급한 것부터 */
 export function todos(state: GameState, data: GameData): Todo[] {
   const out: Todo[] = [];
-  const add = (kind: TodoKind, at: Todo['at'], count: number) => {
-    if (count > 0) out.push({ kind, at, count });
+  const add = (kind: TodoKind, at: Todo['at'], count: number, site?: string) => {
+    if (count > 0) out.push({ kind, at, count, ...(site && { site }) });
   };
   const finale = data.works.projects.find((p) => p.finale);
   if (finale && endingWaits(state, data))
@@ -158,8 +159,8 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const armed = !!state.tools.equipped[toolSlot];
   add('weapon', 'smith', fresh && !armed ? 1 : 0);
   // 필드가 된 산길은 마을 문으로 나간다(M8-08a)
-  const way = fresh && data.fieldsBySite[fresh.id] ? 'field' : 'trail';
-  add('explore', way, fresh && armed ? 1 : 0);
+  const gate = fresh && gatesOf(data, fresh.region).find((f) => f.site === fresh.id);
+  add('explore', gate ? 'field' : 'trail', fresh && armed ? 1 : 0, gate?.id);
   return out;
 }
 

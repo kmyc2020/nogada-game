@@ -41,7 +41,7 @@ export function TrailWindow({ state, data, place }: WindowProps) {
       {open ? (
         <Prepare state={state} data={data} site={site} />
       ) : (
-        <Closed state={state} data={data} site={site} />
+        <Closed state={state} data={data} unlock={site.unlock} />
       )}
     </TrailTabs>
   );
@@ -79,13 +79,13 @@ const earnedNeed = (c: Condition): number | null => {
 export function Closed({
   state,
   data,
-  site,
+  unlock,
 }: {
   state: GameState;
   data: GameData;
-  site: ExploreSite;
+  unlock: Condition;
 }) {
-  const need = earnedNeed(site.unlock);
+  const need = earnedNeed(unlock);
   const earned = Math.floor(state.stats[RECORD.earned] ?? 0);
   return (
     <div class="locked" data-testid="trail-locked">
@@ -93,7 +93,7 @@ export function Closed({
         🔒
       </span>
       <strong>{text.village.locked}</strong>
-      <span>{conditionText(data, site.unlock)}</span>
+      <span>{conditionText(data, unlock)}</span>
       {need !== null && (
         <>
           <Meter value={earned} max={need} label={tr.earned} tone="good" />

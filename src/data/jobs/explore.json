@@ -510,6 +510,90 @@
         {
           "id": "room.cave_fire",
           "kind": "rest"
+        },
+        {
+          "id": "room.flat_crab",
+          "kind": "fight",
+          "foe": "foe.crab",
+          "hp": 0.44,
+          "damage": 0.8,
+          "loot": [
+            {
+              "item": "loot.shell",
+              "qty": [0, 1]
+            },
+            {
+              "item": "supply.shrimp",
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.flat_turtle",
+          "kind": "fight",
+          "foe": "foe.turtle",
+          "hp": 0.44,
+          "damage": 0.8,
+          "loot": [
+            {
+              "item": "loot.shell",
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.flat_raccoon",
+          "kind": "fight",
+          "foe": "foe.raccoon",
+          "hp": 0.46,
+          "damage": 0.8,
+          "loot": [
+            {
+              "item": "loot.fur",
+              "qty": [1, 2]
+            }
+          ]
+        },
+        {
+          "id": "room.flat_mud",
+          "kind": "gather",
+          "art": "mud",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "supply.worm",
+              "weight": 5,
+              "qty": [1, 2]
+            },
+            {
+              "item": "fish.goby",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "sea.seaweed",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.flat_drift",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [3, 4],
+          "loot": [
+            {
+              "item": "junk.driftwood",
+              "weight": 3,
+              "qty": [1, 1]
+            },
+            {
+              "item": "loot.shell",
+              "weight": 1,
+              "qty": [1, 1]
+            }
+          ]
         }
       ],
       "stages": [

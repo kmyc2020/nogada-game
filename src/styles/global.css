@@ -2936,6 +2936,7 @@ a {
 
 .field-road {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
   margin: 0;
@@ -2947,7 +2948,8 @@ a {
 
 .field-road li {
   display: grid;
-  flex: 1 1 0;
+  flex: 1 1 74px;
+  align-content: start;
   justify-items: center;
   max-width: 120px;
   padding: 6px 4px;
@@ -2963,7 +2965,13 @@ a {
   line-height: 1.2;
 }
 
+.field-road li.is-side {
+  background: rgb(255 255 255 / 25%);
+  opacity: 0.85;
+}
+
 .field-road li.is-here {
+  opacity: 1;
   border-style: solid;
   background: #fff6e1;
 }

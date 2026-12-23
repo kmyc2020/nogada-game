@@ -700,23 +700,24 @@
         },
         {
           "id": "place.grotto",
-          "name": "물길 바위굴",
-          "emoji": "🌊",
+          "name": "갯벌 나가는 길",
+          "emoji": "🐚",
           "window": {
-            "type": "trail",
-            "site": "trail.grotto"
+            "type": "field",
+            "site": "field.mudflat"
           },
           "at": [92, 884],
           "art": {
-            "kind": "cave",
-            "x": 46,
+            "kind": "gate",
+            "x": 65,
             "y": 796,
-            "w": 92,
-            "h": 74
+            "w": 54,
+            "h": 74,
+            "color": "#5f8f9a"
           },
           "scene": {
-            "back": "cave",
-            "wall": "#3f5560",
+            "back": "sea",
+            "wall": "#a9d6e8",
             "shelf": []
           }
         },
@@ -1796,8 +1797,8 @@
           "name": "안개골",
           "emoji": "🌫️",
           "window": {
-            "type": "trail",
-            "site": "trail.foggy"
+            "type": "field",
+            "site": "field.mossbog"
           },
           "at": [657, 222],
           "art": {
@@ -2630,6 +2631,28 @@
               "beard": true
             },
             "lines": ["돌아갈 짐은 다 실었나?", "해 지기 전에 떠나야 편하다네."]
+          }
+        },
+        {
+          "id": "place.isl_cave",
+          "name": "바위굴 가는 배",
+          "emoji": "🚣",
+          "window": {
+            "type": "field",
+            "site": "field.gallery"
+          },
+          "at": [270, 722],
+          "art": {
+            "kind": "ferry",
+            "x": 212,
+            "y": 752,
+            "w": 100,
+            "h": 62
+          },
+          "scene": {
+            "back": "sea",
+            "wall": "#5f7f96",
+            "shelf": []
           }
         }
       ],
