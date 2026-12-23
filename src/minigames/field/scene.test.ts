@@ -8,6 +8,7 @@ import { maxHpOf } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
 import { addToInventory } from '../../core/inventory';
 import { reduce } from '../../core/reducer';
+import { addPet } from '../../core/pets';
 import { createInitialState, type GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import { createFieldScene, type FieldPlan } from './index';
@@ -323,6 +324,13 @@ describe('필드: 대숲', () => {
     brawl(h);
     const last = h.sent.filter((a) => a.type === 'field/door').at(-1);
     expect(last).toMatchObject({ door: 'door.boar', result: { outcome: 'won' } });
+  });
+
+  it('둘째 펫도 뒤를 따라온다(M8-08e)', () => {
+    const state = structuredClone(hiker());
+    state.pets.with = [];
+    for (const id of ['pet.goat', 'pet.magpie']) addPet(state, data, id);
+    expect(harness({ state }).look()).toMatchObject({ pet: 'pet.goat', buddy: 'pet.magpie' });
   });
 
   it('못 여는 숨은 곳 옆에서도 다쳤으면 음식을 먹는다', () => {

@@ -4,7 +4,15 @@ import { comingSkies, isMarketDay, moonOn, seasonOf, skyOn } from '../core/calen
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
-import { companion, petsOf, petGlow, petRibbon, petWay, type PetRibbon } from '../core/pets';
+import {
+  companions,
+  petsOf,
+  petGlow,
+  petRibbon,
+  petWay,
+  type PetRibbon,
+  isWith,
+} from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
@@ -66,11 +74,8 @@ export interface WorldView {
   shop: { spotId: string; goods: string[]; clerk: boolean } | null;
   /** 설비·마을 사업이 보일 모습 */
   works: Record<string, WorkLook>;
-  /** 뒤를 따라오는 동료 그림(M5-05) */
-  pet: string | null;
-  /** 그 동료가 별식으로 자란 모습(M8-02c) */
-  petRibbon: PetRibbon | null;
-  petGlow: string | null;
+  /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
+  pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null }[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: { emoji: string; glow: string | null }[] };
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
@@ -249,7 +254,7 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
     }),
     pen: play.kind === 'calf' ? { x: play.pen[0], y: play.pen[1] } : null,
     hits: play.kind === 'crate' ? play.hits : 0,
-    helper: play.kind === 'magpie' && companion(state, data)?.def.id === play.pet,
+    helper: play.kind === 'magpie' && isWith(state, play.pet),
   };
 }
 
@@ -366,7 +371,6 @@ export function worldView(state: GameState, data: GameData): WorldView {
                     : null,
     };
   }
-  const friend = companion(state, data);
   return {
     regionId,
     outAt: state.fields.out?.at ?? null,
@@ -413,9 +417,11 @@ export function worldView(state: GameState, data: GameData): WorldView {
         workLook(state, data, w.id),
       ]),
     ),
-    pet: friend?.def.emoji ?? null,
-    petRibbon: friend && petRibbon(petWay(data, friend.own)),
-    petGlow: friend && petGlow(data, friend),
+    pets: companions(state, data).map((p) => ({
+      emoji: p.def.emoji,
+      ribbon: petRibbon(petWay(data, p.own)),
+      glow: petGlow(data, p),
+    })),
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)

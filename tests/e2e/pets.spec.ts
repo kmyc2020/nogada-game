@@ -44,7 +44,7 @@ test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는�
   await expect(page.getByTestId('say')).toContainText('Lv.2');
   await expect(page.getByTestId('pet-level')).toHaveText('Lv.2 / 10');
   // 쉬는 동료는 집이 있어야 돕는다
-  await page.getByTestId('pet-take').click();
+  await page.getByTestId('pet-leave').click();
   await expect(page.getByTestId('pet-help')).toHaveText('쉬는 중');
   await page.getByTestId('yard-upgrade').click();
   await expect(page.getByTestId('pet-help')).toContainText('%');
@@ -74,4 +74,29 @@ test('귀한 음식을 먹이면 동료가 자라는 방향이 정해진다', as
   await expect(page.getByTestId('pet-way')).toContainText('일손');
   await expect(page.getByTestId('pet-help')).toContainText('9%');
   await expect(page.getByTestId('treat-meal.lunch_box')).toBeDisabled();
+});
+
+test('둘을 데리고 다니고, 맨 앞을 바꾸고, 하나만 쉬게 한다(M8-08e)', async ({ page }) => {
+  await readyToExplore(page);
+  const puppy = withPuppy(60);
+  const crow = { ...puppy.owned[0]!, no: 2, kind: 'pet.crow', attr: 'wind' as const };
+  await page.evaluate(
+    (pets) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.pets = pets;
+      api.replaceState(s);
+    },
+    { ...puppy, owned: [puppy.owned[0]!, crow], nextNo: 3 },
+  );
+  await visit(page, 'place.yard');
+  await page.getByTestId('pet-pet.crow').click();
+  await page.getByTestId('pet-take').click();
+  expect((await gameState(page)).pets.with).toEqual([2, 1]);
+  await page.getByTestId('pet-pet.puppy').click();
+  await page.getByTestId('pet-take').click();
+  expect((await gameState(page)).pets.with).toEqual([1, 2]);
+  await page.getByTestId('pet-pet.crow').click();
+  await page.getByTestId('pet-leave').click();
+  expect((await gameState(page)).pets.with).toEqual([1]);
 });

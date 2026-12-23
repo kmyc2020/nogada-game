@@ -223,14 +223,8 @@
         "hp": 1,
         "damage": 1,
         "loot": [
-          {
-            "item": "loot.fur",
-            "qty": [2, 3]
-          },
-          {
-            "item": "loot.spine",
-            "qty": [1, 2]
-          }
+          { "item": "loot.fur", "qty": [2, 3] },
+          { "item": "loot.spine", "qty": [1, 2] }
         ]
       },
       "reward": {
@@ -391,10 +385,9 @@
         "hp": 1.65,
         "damage": 1.45,
         "loot": [
-          {
-            "item": "loot.moss",
-            "qty": [3, 4]
-          }
+          { "item": "loot.moss", "qty": [2, 3] },
+          { "item": "gem.star_amethyst", "qty": [1, 1], "chance": 0.5 },
+          { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.03 }
         ]
       },
       "reward": {
@@ -652,10 +645,9 @@
         "hp": 2.05,
         "damage": 1.65,
         "loot": [
-          {
-            "item": "loot.scale",
-            "qty": [3, 5]
-          }
+          { "item": "loot.scale", "qty": [2, 3] },
+          { "item": "fish.gold_rockfish", "qty": [1, 1], "chance": 0.5 },
+          { "item": "fish.ink_porgy", "qty": [1, 1], "chance": 0.03 }
         ]
       },
       "reward": {
@@ -830,14 +822,10 @@
         "hp": 2.7,
         "damage": 1.45,
         "loot": [
-          {
-            "item": "loot.horn",
-            "qty": [2, 3]
-          },
-          {
-            "item": "loot.skin",
-            "qty": [2, 3]
-          }
+          { "item": "loot.horn", "qty": [1, 2] },
+          { "item": "loot.skin", "qty": [1, 2] },
+          { "item": "ore.snow_silver", "qty": [1, 1], "chance": 0.5 },
+          { "item": "gem.ember_ruby", "qty": [1, 1], "chance": 0.03 }
         ]
       },
       "reward": {
@@ -948,14 +936,10 @@
         "hp": 3.1,
         "damage": 1.75,
         "loot": [
-          {
-            "item": "loot.snowfur",
-            "qty": [2, 3]
-          },
-          {
-            "item": "loot.icicle",
-            "qty": [2, 3]
-          }
+          { "item": "loot.snowfur", "qty": [1, 2] },
+          { "item": "loot.icicle", "qty": [1, 2] },
+          { "item": "ore.snow_silver", "qty": [1, 1], "chance": 0.5 },
+          { "item": "ore.rainbow_gold", "qty": [1, 1], "chance": 0.03 }
         ]
       },
       "reward": {

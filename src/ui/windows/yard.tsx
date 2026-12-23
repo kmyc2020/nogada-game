@@ -67,7 +67,13 @@ export function YardWindow({ state, data }: WindowProps) {
             name={def.name}
             sub={`${attrLook(data, own.attr).emoji} ${ty.level(petLevel(data, { own, def }))}`}
             tone="up"
-            badge={state.pets.with.includes(own.no) ? ty.with : undefined}
+            badge={
+              state.pets.with[0] === own.no
+                ? ty.first
+                : state.pets.with.includes(own.no)
+                  ? ty.with
+                  : undefined
+            }
             selected={own.no === picked}
             onPick={() => setPicked(own.no)}
             testId={`pet-${def.id}`}
@@ -195,10 +201,16 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
     );
     setAmount(1);
   };
+  const lead = state.pets.with[0] === own.no;
   const take = () => {
-    if (rejected(game.dispatch({ type: 'pet/take', pet: together ? null : own.no }))) return;
+    if (rejected(game.dispatch({ type: 'pet/take', pet: own.no }))) return;
     hop();
-    say(together ? ty.resting(pet.name) : ty.taken(pet.sound, pet.name));
+    say(together ? ty.led(pet.name) : ty.taken(pet.sound, pet.name));
+  };
+  const leave = () => {
+    if (rejected(game.dispatch({ type: 'pet/leave', pet: own.no }))) return;
+    hop();
+    say(ty.resting(pet.name));
   };
 
   return (
@@ -278,9 +290,28 @@ function Friend({ pet: mine, state, data }: { pet: Pet; state: GameState; data: 
         <p class="muted small">{pet.desc}</p>
       </div>
       <div class="button-row">
-        <button type="button" class="button" disabled={busy} onClick={take} data-testid="pet-take">
-          {together ? ty.leave : `🐾 ${ty.take}`}
-        </button>
+        {!lead && (
+          <button
+            type="button"
+            class="button"
+            disabled={busy}
+            onClick={take}
+            data-testid="pet-take"
+          >
+            {together ? `⚔️ ${ty.lead}` : `🐾 ${ty.take}`}
+          </button>
+        )}
+        {together && (
+          <button
+            type="button"
+            class="button"
+            disabled={busy}
+            onClick={leave}
+            data-testid="pet-leave"
+          >
+            {ty.leave}
+          </button>
+        )}
         {left > 0 && food && (
           <button
             type="button"

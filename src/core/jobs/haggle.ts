@@ -24,7 +24,7 @@ import { lotRarity } from '../rarity';
 import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
-import { palFor, palUses, type Pal } from './pal';
+import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 /** 재고 묶음을 가리키는 열쇠 */
@@ -87,7 +87,7 @@ export interface HagglePlan {
   /** 손님의 마지막 값을 물을 수 있는 횟수(M8-07e 이웃 넉살) */
   asks: number;
   /** 귀띔하거나 손님을 붙잡아 주는 펫(M8-08e) */
-  pal?: Pal;
+  pals: Pal[];
 }
 
 export type HaggleMove =
@@ -195,13 +195,15 @@ export function makeHagglePlan(
   const p = config.params;
   const rng = deriveRng(state.meta.seed, config.id, day, hour, stallId);
 
+  const pals = palsFor(state, data, config.id);
   // 진열대는 손님을 늘리고, 궂은 날씨는 줄인다(최소 1명). 가게 보기는 손님이 더 온다(M3-07)
   const count = Math.max(
     1,
     rng.int(p.customers[0], p.customers[1]) +
       Math.round(statValue(state, data, STAT.haggleCustomers)) +
       (isMarketDay(data, day) ? p.marketDayCustomers : 0) +
-      shopExtraCustomers(data, stallId),
+      shopExtraCustomers(data, stallId) +
+      palUses({ pals }, 'crowd'),
   );
   // 평판·숙련이 손님이 쳐 주는 값을 바꾼다
   const priceMul = statValue(state, data, STAT.hagglePriceMul);
@@ -273,7 +275,6 @@ export function makeHagglePlan(
     });
   }
 
-  const pal = palFor(state, data, config.id);
   return {
     jobId: config.id,
     stallId,
@@ -288,8 +289,8 @@ export function makeHagglePlan(
     bands: p.bands,
     gouge: p.gouge,
     insight: statValue(state, data, STAT.haggleInsight) > 0,
-    asks: statValue(state, data, STAT.haggleAsk) + palUses({ pal }, 'hint'),
-    ...(pal && { pal }),
+    asks: statValue(state, data, STAT.haggleAsk) + palUses({ pals }, 'hint'),
+    pals,
   };
 }
 

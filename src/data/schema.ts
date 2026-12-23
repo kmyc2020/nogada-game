@@ -1761,7 +1761,7 @@ export const exploreSchema = z.strictObject({
           foe: contentId,
           hp: positive,
           damage: positive,
-          loot: z.array(lootRange),
+          loot: z.array(foughtLoot),
         }),
         /** 우두머리를 처음 쫓아내면 늘 얻는 효과 */
         reward: z.strictObject({
@@ -1790,7 +1790,7 @@ export const petSchema = z.strictObject({
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
   /** 등급. 없으면 일반(M8-08e) */
-  rarity: z.enum(['rare']).optional(),
+  rarity: z.enum(['rare', 'epic']).optional(),
   /** 정해진 속성. 없으면 마리마다 다르게 타고난다 */
   attr: petAttr.optional(),
   desc: z.string().min(1).max(100),
@@ -1818,13 +1818,29 @@ export const petSchema = z.strictObject({
   /**
    * 판 재주(M8-08e): 데리고 있으면 그 노가다 판에서 uses번 부린다.
    * catch 떨어지는 상자 받기 / fetch 놓친 고기 물어 오기 / dig 단단한 칸 단번에 파기 / burrow 안전한 칸 미리 파기 /
-   * graze 잡초 먹기 / pollen 심은 것을 하루 빨리 키우기 / hint 손님의 마지막 값 귀띔 / hold 떠나는 손님 붙잡기
+   * graze 잡초 먹기 / gulp 벌레 먹기 / pollen 심은 것을 하루 빨리 키우기 / hint 손님의 마지막 값 귀띔 / hold 떠나는 손님 붙잡기 / crowd 손님 더 부르기 /
+   * melt 단단한 칸이 한 번에 깨짐 / lure 큰 그림자 부르기 / breath 물질하는 숨 더하기 / scout 지도에 숨은 곳 비추기
    */
   play: z
     .array(
       z.strictObject({
         job: contentId,
-        trick: z.enum(['catch', 'fetch', 'dig', 'burrow', 'graze', 'pollen', 'hint', 'hold']),
+        trick: z.enum([
+          'catch',
+          'fetch',
+          'dig',
+          'burrow',
+          'graze',
+          'pollen',
+          'hint',
+          'hold',
+          'gulp',
+          'crowd',
+          'melt',
+          'lure',
+          'breath',
+          'scout',
+        ]),
         uses: z.number().int().min(1).max(9),
         desc: z.string().min(1).max(60),
       }),
@@ -1865,7 +1881,9 @@ export const petsSchema = z.strictObject({
   /** 먹이 밥값 food냥에 경험치 1, 마당에서 쉬는 펫이 받는 내 경험치의 몫 */
   xp: z.strictObject({ food: positive, rest: ratio }),
   /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
-  grades: z.strictObject({ common: petGrade, rare: petGrade }),
+  grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade }),
+  /** 데리고 다닐 수 있는 수. 맨 앞의 하나가 싸움에 나선다 */
+  company: z.number().int().min(1).max(4),
   attrs: z.array(z.strictObject({ id: petAttr, name, emoji, color })).length(4),
   /** 동료 마당. 첫 번째는 처음 모습 */
   yard: z

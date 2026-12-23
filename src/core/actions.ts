@@ -24,7 +24,10 @@ export type Action =
   | { type: 'pet/feed'; pet: number; itemId: string; qty: number }
   /** 별식 먹이기(M8-02c): 귀한 음식을 주면 자라는 방향이 정해진다 */
   | { type: 'pet/treat'; pet: number; itemId: string; age: number; quality: number }
+  /** 데리고 다니며 맨 앞에 세운다. null이면 모두 쉰다 */
   | { type: 'pet/take'; pet: number | null }
+  /** 하나만 마당으로 보낸다 */
+  | { type: 'pet/leave'; pet: number }
   | { type: 'pet/build' }
   /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
   | { type: 'supply/buy'; itemId: string; qty: number }

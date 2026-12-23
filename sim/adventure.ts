@@ -303,8 +303,10 @@ export function createAdventurer(host: AdventureHost) {
     const mine = petsOf(get(), data).sort(
       (a, b) => fits(b) - fits(a) || petLevel(data, b) - petLevel(data, a),
     );
-    if (mine[0] && get().pets.with[0] !== mine[0].own.no)
-      act({ type: 'pet/take', pet: mine[0].own.no });
+    // 가장 도움이 되는 둘을 데리고, 더 나은 쪽을 앞에 세운다
+    const pair = mine.slice(0, data.pets.company).map((p) => p.own.no);
+    if (get().pets.with.join() !== pair.join())
+      for (const pet of [...pair].reverse()) act({ type: 'pet/take', pet });
     // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
     let budget = Math.max(250, (get().lastReport?.earned ?? 0) * FEED_SHARE);
     for (const pet of mine)

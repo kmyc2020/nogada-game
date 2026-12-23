@@ -13,6 +13,7 @@ import type { DiveSite, GameData } from '../../data';
 import { hasTrick } from '../fame';
 import { legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
 import { statValue } from '../progression';
+import { palsFor, palUses, type Pal } from './pal';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
@@ -36,6 +37,8 @@ export interface DivePlan {
   rows: number;
   dives: number;
   breath: number;
+  /** 숨을 나눠 주는 펫(M8-08e) */
+  pals: Pal[];
   digCost: number;
   jellyCost: number;
   bubbleGain: number;
@@ -148,7 +151,8 @@ export function makeDivePlan(
     const under = row * cols + start;
     if (cells[under]!.kind === 'rock') cells[under] = { kind: 'water' };
   }
-  const breath = Math.floor(statValue(state, data, STAT.diveBreath));
+  const pals = palsFor(state, data, config.id);
+  const breath = Math.floor(statValue(state, data, STAT.diveBreath)) + palUses({ pals }, 'breath');
   const sight = legendSight(state, data, config.id, siteId, day, hour);
   const legend =
     sight && 'breath' in sight.def.how && sight.match.site && sight.match.when
@@ -186,6 +190,7 @@ export function makeDivePlan(
     rows,
     dives: p.dives,
     breath,
+    pals,
     digCost: p.digCost,
     jellyCost: p.jellyCost,
     bubbleGain: p.bubbleGain,

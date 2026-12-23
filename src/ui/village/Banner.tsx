@@ -42,7 +42,7 @@ export function Banner(p: {
         (w / h) * H,
         calm ? 0 : t,
         night,
-        [...pets],
+        pets ? pets.split(' ') : [],
         shown ? shown.split(' ') : [],
       );
     };

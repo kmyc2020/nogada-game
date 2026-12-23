@@ -20,8 +20,21 @@
         "miss": 0.1,
         "odd": 0.08
       }
+    },
+    "epic": {
+      "cap": 30,
+      "steps": [1, 15, 30, 55, 80],
+      "drop": {
+        "unlock": {
+          "grade": "grade.g3"
+        },
+        "chance": 0.2,
+        "miss": 0.1,
+        "odd": 0
+      }
     }
   },
+  "company": 2,
   "attrs": [
     {
       "id": "water",
@@ -517,6 +530,172 @@
           "trick": "catch",
           "uses": 2,
           "desc": "한 판에 두 번, 떨어지는 상자를 등으로 받아 줍니다."
+        }
+      ]
+    },
+    {
+      "id": "pet.ember_fox",
+      "name": "꼬마 불여우",
+      "emoji": "🦊",
+      "sound": "캬릉!",
+      "rarity": "epic",
+      "from": {
+        "foes": ["foe.boar"],
+        "odd": []
+      },
+      "likes": {
+        "categories": [],
+        "items": ["loot.egg", "craft.potato_pancake", "supply.riceball"]
+      },
+      "desc": "꼬리 끝에 불씨가 켜져 있습니다. 화덕 옆자리는 늘 제 것입니다.",
+      "trick": {
+        "kind": "ram",
+        "name": "불꼬리",
+        "desc": "불붙은 꼬리로 후려칩니다. 웅크린 적도 넘어뜨리고, 공격하려던 적도 멈춥니다.",
+        "cooldownMs": [10300, 9900, 9500, 9000, 8500],
+        "ms": [1400, 1500, 1600, 1700, 1800],
+        "power": [40, 46, 52, 58, 64]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.mining", "job.workshop"],
+        "facilities": ["slot.forge", "slot.carpentry"],
+        "desc": "광맥에서 캔 것과 대장간·목공에서 만든 것이 두 배로 늘어납니다.",
+        "rate": [1, 1.1, 1.2, 1.35, 1.5]
+      },
+      "play": [
+        {
+          "job": "job.mining",
+          "trick": "melt",
+          "uses": 1,
+          "desc": "돌을 달궈 단단한 칸도 한 번에 깨집니다."
+        }
+      ]
+    },
+    {
+      "id": "pet.gold_toad",
+      "name": "금두꺼비",
+      "emoji": "🐸",
+      "sound": "두껍!",
+      "rarity": "epic",
+      "from": {
+        "foes": ["foe.toad", "foe.snowman"],
+        "odd": []
+      },
+      "likes": {
+        "categories": [],
+        "items": ["supply.worm", "herb.dried_mushroom", "crop.radish"]
+      },
+      "desc": "등이 금빛으로 반짝입니다. 밭에 앉혀 두면 벌레가 씨도 안 남습니다.",
+      "trick": {
+        "kind": "swirl",
+        "name": "끈끈한 혀",
+        "desc": "혀로 붙잡아 적의 공격 준비를 느리게 합니다.",
+        "cooldownMs": [9800, 9400, 9000, 8600, 8200],
+        "ms": [7600, 8000, 8400, 8800, 9200],
+        "power": [1, 1.06, 1.12, 1.18, 1.25]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.farmcare", "job.workshop"],
+        "facilities": ["slot.rack", "slot.kitchen"],
+        "desc": "밭에서 거둔 것과 말리거나 부엌에서 만든 것이 두 배로 늘어납니다.",
+        "rate": [1, 1.1, 1.2, 1.35, 1.5]
+      },
+      "play": [
+        {
+          "job": "job.farmcare",
+          "trick": "gulp",
+          "uses": 2,
+          "desc": "시작할 때 벌레 두 마리를 삼킵니다."
+        }
+      ]
+    },
+    {
+      "id": "pet.seal_pup",
+      "name": "아기 물범",
+      "emoji": "🦭",
+      "sound": "꾸잉!",
+      "rarity": "epic",
+      "from": {
+        "foes": ["foe.seal", "foe.imugi"],
+        "odd": []
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": []
+      },
+      "desc": "하얀 배를 깔고 미끄러져 다닙니다. 큰 고기가 어디 있는지 늘 압니다.",
+      "trick": {
+        "kind": "splash",
+        "name": "물장구",
+        "desc": "물을 크게 튀겨서 한동안 적의 공격을 약하게 합니다.",
+        "cooldownMs": [11200, 10900, 10600, 10300, 10000],
+        "ms": [8200, 8600, 9000, 9400, 9800],
+        "power": [0.56, 0.57, 0.58, 0.585, 0.59]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.fishing", "job.dive"],
+        "desc": "낚시와 물질로 잡은 것이 두 배로 늘어납니다.",
+        "rate": [1, 1.1, 1.2, 1.35, 1.5]
+      },
+      "play": [
+        {
+          "job": "job.fishing",
+          "trick": "lure",
+          "uses": 2,
+          "desc": "한 판에 두 번, 큰 그림자를 불러옵니다."
+        },
+        {
+          "job": "job.dive",
+          "trick": "breath",
+          "uses": 4,
+          "desc": "숨을 나눠 줘서 네 칸 더 헤엄칩니다."
+        }
+      ]
+    },
+    {
+      "id": "pet.crow",
+      "name": "세 발 까마귀",
+      "emoji": "🐦‍⬛",
+      "sound": "까아악!",
+      "rarity": "epic",
+      "from": {
+        "foes": ["foe.tiger"],
+        "odd": []
+      },
+      "likes": {
+        "categories": [],
+        "items": ["loot.egg", "supply.riceball", "herb.bellflower"]
+      },
+      "desc": "다리가 셋이라 하나는 늘 보물을 쥐고 있습니다. 높이 날아 숨은 곳을 다 봅니다.",
+      "trick": {
+        "kind": "dig",
+        "name": "검은 날개",
+        "desc": "날개로 감싸 다음 공격 한 번을 피하게 합니다.",
+        "cooldownMs": [9000, 8700, 8400, 8100, 7800],
+        "ms": [12000, 12500, 13000, 13500, 14000],
+        "power": [1, 1, 1, 1, 1]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.haggle", "job.carry"],
+        "desc": "흥정한 돈과 짐 나르기 보수를 두 배로 받습니다.",
+        "rate": [1, 1.1, 1.2, 1.35, 1.5]
+      },
+      "play": [
+        {
+          "job": "job.haggle",
+          "trick": "crowd",
+          "uses": 1,
+          "desc": "소문을 내서 손님이 한 명 더 옵니다."
+        },
+        {
+          "job": "job.explore",
+          "trick": "scout",
+          "uses": 1,
+          "desc": "숲의 지도에 숨은 곳을 비춰 줍니다."
         }
       ]
     }

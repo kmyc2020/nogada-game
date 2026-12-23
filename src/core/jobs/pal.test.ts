@@ -13,6 +13,7 @@ import {
   type CarryPlan,
 } from './carry';
 import { boardDamage, idleDamage, makeFarmcarePlan, replayFarmcare, settleBoard } from './farmcare';
+import { makeDivePlan } from './dive';
 import { makeFishingPlan } from './fishing';
 import {
   applyHaggleMove,
@@ -22,7 +23,8 @@ import {
   startHaggle,
 } from './haggle';
 import { checkMiningResult, EMPTY_MINING_RESULT, makeMiningPlan, replayMining } from './mining';
-import { palFor } from './pal';
+import { palLeft, palsFor, palUses } from './pal';
+import { palActor } from '../../minigames/engine/pal';
 
 const data = getGameData();
 const { carry, fishing, mining, haggle, farmcare } = data.jobs;
@@ -43,9 +45,9 @@ describe('판 재주', () => {
   it('모든 펫이 재주를 하나는 갖고, 데리고 있을 때만 제 일에서 돕는다', () => {
     for (const def of data.pets.pets) {
       const s = withPet(def.id);
-      for (const x of def.play) expect(palFor(s, data, x.job)).toMatchObject({ petId: def.id });
+      for (const x of def.play) expect(palsFor(s, data, x.job)).toMatchObject([{ petId: def.id }]);
       s.pets.with = [];
-      for (const x of def.play) expect(palFor(s, data, x.job)).toBeUndefined();
+      for (const x of def.play) expect(palsFor(s, data, x.job)).toEqual([]);
     }
   });
 
@@ -167,12 +169,73 @@ describe('판 재주', () => {
     expect(session.held).toBe(1);
   });
 
+  it('같은 일을 하는 둘은 함께 거든다: 두더지가 칸을 파 두고 오소리도 한 칸을 판다', () => {
+    const s = withPet('pet.mole');
+    s.pets.with.push(addPet(s, data, 'pet.badger').no);
+    s.pets.with = [...new Set(s.pets.with)];
+    const plan = makeMiningPlan(s, data, mining.layers.at(-1)!.id, 1, 8);
+    expect(plan.pals.map((p) => p.petId)).toEqual(['pet.mole', 'pet.badger']);
+    expect(plan.burrowed).toHaveLength(2);
+    const hard = plan.cells.findIndex((c, i) => c.hard && !plan.revealed.includes(i));
+    const r = replayMining(plan, [hard]);
+    expect(r.ok && r.replay.helped).toEqual([hard]);
+  });
+
+  it('같은 재주를 가진 둘은 앞의 펫부터 쓰고, 남은 횟수는 저마다 보인다', () => {
+    const s = withPet('pet.otter');
+    s.pets.with.push(addPet(s, data, 'pet.cormorant').no);
+    s.pets.with = [...new Set(s.pets.with)];
+    const { pals } = makeFishingPlan(s, data, fishing.zones[0]!.id, 1, 8);
+    expect(palUses({ pals }, 'fetch')).toBe(3);
+    expect([0, 1, 2, 3].map((n) => palLeft(pals, 'fetch', n))).toEqual([
+      [1, 2],
+      [0, 2],
+      [0, 1],
+      [0, 0],
+    ]);
+    const actor = palActor(pals);
+    actor.act(0, 'fetch', 1);
+    expect(actor.who()).toBe('🦦 수달');
+    actor.act(0, 'fetch', 2);
+    expect(actor.who()).toContain('가마우지');
+  });
+
+  it('꼬마 불여우와 함께면 단단한 칸도 한 번에 깨진다', () => {
+    const layer = mining.layers.at(-1)!.id;
+    expect(makeMiningPlan(withPet(), data, layer, 1, 8).hardHits).toBeGreaterThan(1);
+    expect(makeMiningPlan(withPet('pet.ember_fox'), data, layer, 1, 8).hardHits).toBe(1);
+  });
+
+  it('금두꺼비는 벌레 둘을 삼키고, 점수는 삼키기 전의 밭과 견준다', () => {
+    const field = farmcare.fields[0]!.id;
+    const alone = makeFarmcarePlan(withPet(), data, field, 3, 8);
+    const plan = makeFarmcarePlan(withPet('pet.gold_toad'), data, field, 3, 8);
+    expect(plan.start.bugs).toEqual(alone.start.bugs.slice(2));
+    expect(idleDamage(plan)).toBe(idleDamage(alone));
+  });
+
+  it('아기 물범은 큰 그림자 둘을 더 부르고, 물질하는 숨을 넷 더한다', () => {
+    const zone = fishing.zones[0]!.id;
+    const count = (id?: string) =>
+      makeFishingPlan(withPet(id), data, zone, 1, 8).casts.filter((c) => c.shadows?.length).length;
+    expect(count('pet.seal_pup') - count()).toBe(2);
+    const site = data.jobs.dive.sites[0]!.id;
+    const breath = (id?: string) => makeDivePlan(withPet(id), data, site, 1, 8).breath;
+    expect(breath('pet.seal_pup') - breath()).toBe(4);
+  });
+
+  it('세 발 까마귀는 손님을 한 명 더 부른다(앞의 손님은 그대로)', () => {
+    const stall = haggle.stalls[0]!.id;
+    const alone = makeHagglePlan(withPet(), data, stall, 1, 8).customers;
+    const more = makeHagglePlan(withPet('pet.crow'), data, stall, 1, 8).customers;
+    expect(more).toHaveLength(alone.length + 1);
+    expect(more.slice(0, alone.length)).toEqual(alone);
+  });
+
   it('수달·가마우지는 낚시 판에 함께 온다', () => {
     const zone = fishing.zones[0]!.id;
-    const uses = (id: string) => makeFishingPlan(withPet(id), data, zone, 1, 8).pal?.uses;
+    const uses = (id: string) => makeFishingPlan(withPet(id), data, zone, 1, 8).pals[0]?.uses;
     expect([uses('pet.otter'), uses('pet.cormorant')]).toEqual([1, 2]);
-    expect(
-      makeCarryPlan(withPet('pet.otter'), data, carry.errands[0]!.id, 1, 8).pal,
-    ).toBeUndefined();
+    expect(makeCarryPlan(withPet('pet.otter'), data, carry.errands[0]!.id, 1, 8).pals).toEqual([]);
   });
 });

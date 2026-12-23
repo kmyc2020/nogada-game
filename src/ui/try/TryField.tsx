@@ -9,7 +9,7 @@ import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
-import { gatesOf, roadOf } from '../../core/field';
+import { doorFoeId, gatesOf, roadOf } from '../../core/field';
 import { peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
@@ -126,17 +126,18 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
 
 /** 레어 펫 맛보기(`?try=pet.mole`): 그 펫을 주는 정예 앞에 서고, 이기면 반드시 따라온다 */
 function atPet(data: GameData, id: string): { data: GameData; field: FieldDef } {
-  const foe = data.petById[id]?.from?.foes[0];
-  const door = data.fields.fields
-    .flatMap((f) => f.doors)
-    .find((d) => d.guard && d.guard.foe === foe);
+  const def = data.petById[id];
+  const at = data.fields.fields.flatMap((field) =>
+    field.doors.filter((d) => def?.from?.foes[0] === doorFoeId(data, field, d)),
+  )[0];
   const { pets } = data;
-  const { rare } = pets.grades;
-  const sure = { ...rare, drop: { ...rare.drop!, chance: 1 } };
-  return atDoor(
-    { ...data, pets: { ...pets, grades: { ...pets.grades, rare: sure } } },
-    door?.id ?? '',
-  );
+  const sure = Object.fromEntries(
+    Object.entries(pets.grades).map(([k, g]) => [
+      k,
+      g.drop ? { ...g, drop: { ...g.drop, chance: 1, unlock: {} } } : g,
+    ]),
+  ) as typeof pets.grades;
+  return atDoor({ ...data, pets: { ...pets, grades: sure } }, at?.id ?? '');
 }
 
 /** 사냥꾼 비법 맛보기(`?try=hunter`, `?try=hunter.imugi`): 명인이 되어 그 문 앞에 선다 */

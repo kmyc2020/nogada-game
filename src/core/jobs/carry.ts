@@ -14,7 +14,7 @@ import { statValue } from '../progression';
 import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
-import { palFor, palUses, type Pal } from './pal';
+import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 export interface CarryBump {
@@ -80,7 +80,7 @@ export interface CarryPlan {
   /** 보물 짐(M8-07d): 맨 위에 얹힌다. 하나도 안 떨어뜨리면 이만큼 더 받는다(냥) */
   treasure?: number;
   /** 떨어지는 상자를 받아 주는 펫(M8-08e) */
-  pal?: Pal;
+  pals: Pal[];
 }
 
 /** 미니게임 성과: 배달한 상자 수와 상자가 떨어진 판 시간 */
@@ -116,7 +116,7 @@ export function makeCarryPlan(
   const errand = data.errandById[errandId];
   if (!errand) throw new Error(`알 수 없는 일감: ${errandId}`);
   const p = config.params;
-  const pal = palFor(state, data, config.id);
+  const pals = palsFor(state, data, config.id);
   const stability = Math.max(0.1, statValue(state, data, STAT.carryStability));
   const grip = Math.max(0.1, statValue(state, data, STAT.carryGrip));
   const rng = deriveRng(state.meta.seed, config.id, day, hour, errandId);
@@ -195,7 +195,7 @@ export function makeCarryPlan(
     bumps,
     slopes,
     sway,
-    ...(pal && { pal }),
+    pals,
     ...(pile ? { pile } : {}),
     ...(treasure && { treasure: Math.round(errand.boxes * payPerBox * p.treasure.payMul) }),
   };

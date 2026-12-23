@@ -25,7 +25,7 @@ import { fitFont } from '../../gfx/words';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
-import { palName, palUses } from '../../core/jobs/pal';
+import { palUses } from '../../core/jobs/pal';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 연출 시간(ms) */
@@ -112,10 +112,11 @@ export function createFishingScene(
   /** 귀한 고기를 낚았는지. 낚으면 더는 오지 않는다 */
   const taken = () => result.catches.some((c) => c.itemId === plan.find?.itemId);
   const baitLeft = () => plan.casts.length - (castIndex + 1);
+  const pal = palActor(plan.pals);
   const label = (key: string, fish?: FishingCatchOption) =>
     (ctx.labels[key] ?? key)
       .replace('{fish}', fish ? `${fish.emoji} ${fish.name}` : '')
-      .replace('{pal}', palName(plan.pal))
+      .replace('{pal}', pal.who())
       .replace('{n}', String(result.catches.length))
       .replace('{bait}', String(baitLeft()));
 
@@ -134,7 +135,6 @@ export function createFishingScene(
       : { kind: 'outcome', outcome, until: at + OUTCOME_MS };
   };
 
-  const pal = palActor(plan.pal);
   let fetched = 0;
   /** 다 걸었다가 놓친 고기는 펫이 물어 온다. 에픽부터는 펫보다 크다 */
   const lose = (outcome: 'broke' | 'escaped', at: number, p: { fish: FishingCatchOption }) => {
@@ -142,7 +142,7 @@ export function createFishingScene(
     if (big || p.fish.power > rod.maxPower || fetched >= palUses(plan, 'fetch'))
       return end(outcome, at, p.fish);
     fetched += 1;
-    pal.act(at);
+    pal.act(at, 'fetch', fetched);
     result.catches.push({ castIndex, distance, itemId: p.fish.itemId });
     end('fetched', at, p.fish);
   };
@@ -536,8 +536,13 @@ export function createFishingScene(
     pal.draw(
       g,
       now,
-      { x: 150, y: SHORE_Y + 4, size: 32, to: pal.acting(now) ? bobberPos() : undefined },
-      palUses(plan, 'fetch') - fetched,
+      {
+        x: plan.pals.length > 1 ? 178 : 150,
+        y: SHORE_Y + 4,
+        size: 32,
+        to: pal.acting(now) ? bobberPos() : undefined,
+      },
+      { fetch: fetched },
     );
     drawOmen(g, view);
     drawSchool(g);

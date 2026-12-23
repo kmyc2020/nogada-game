@@ -1415,7 +1415,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           `${at}.rarity`,
           '이겨서 얻는 펫은 얻는 확률이 있는 등급이어야 합니다',
         );
-      const guards = fields.fields.flatMap((f) => f.doors.flatMap((x) => x.guard?.foe ?? []));
+      const guards = [
+        ...fields.fields.flatMap((f) => f.doors.flatMap((x) => x.guard?.foe ?? [])),
+        ...explore.sites.map((x) => x.boss.foe),
+      ];
       const odds = explore.sites.flatMap((x) =>
         x.rooms.flatMap((r) => (r.kind === 'fight' && r.odd ? [r.foe] : [])),
       );

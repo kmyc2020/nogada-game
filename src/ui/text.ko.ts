@@ -873,6 +873,8 @@ export const text = {
       final: '돌봄 {score}점',
       ready: '돌볼 칸을 누르세요',
       palGraze: '{pal}, 잡초 한 칸을 먹어 치웠어요',
+      palGulp: '{pal}, 벌레를 삼켜 버렸어요',
+      palBoth: '{pal}, 잡초와 벌레를 먹어 치웠어요',
       bug: '벌레를 잡았어요',
       pull: '잡초를 뽑았어요',
       tug: '큰 잡초예요 — 한 번 더!',

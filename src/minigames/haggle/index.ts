@@ -26,7 +26,7 @@ import { drawFigure, shadow } from '../../gfx/figure';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
-import { palName, palUses } from '../../core/jobs/pal';
+import { palUses } from '../../core/jobs/pal';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 장면이 받는 것: 코어 판 계획 + 플레이어가 고른 진열 + 물건 이름·그림 */
@@ -82,7 +82,7 @@ export function createHaggleScene(
   let asked = false;
   /** 떠나려던 손님을 펫이 붙잡았다(M8-08e) */
   let stayed = false;
-  const pal = palActor(plan.pal);
+  const pal = palActor(plan.pals);
   let clock = 0;
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
@@ -156,7 +156,7 @@ export function createHaggleScene(
     const step = applyHaggleMove(session, move);
     if (!step.ok) return;
     stayed = session.held > held;
-    if (stayed) pal.act(clock);
+    if (stayed) pal.act(clock, 'hold', session.held);
     moves.push(move);
     reaction = step.reaction;
     if (step.visit.status !== 'bargain') phase = 'outcome';
@@ -172,7 +172,7 @@ export function createHaggleScene(
     if (!session || session.asksLeft <= 0) return;
     act({ kind: 'ask' });
     asked = true;
-    if (palUses(plan, 'hint') > 0) pal.act(clock);
+    if (palUses(plan, 'hint') > 0) pal.act(clock, 'hint');
   };
 
   function setPriceFromX(x: number) {
@@ -342,8 +342,11 @@ export function createHaggleScene(
     pal.draw(
       g,
       clock,
-      { x: 24, y: top + 112, size: 26 },
-      palUses(plan, 'hold') > 0 ? palUses(plan, 'hold') - (session?.held ?? 0) : 0,
+      { x: plan.pals.length > 1 ? 36 : 24, y: top + 112, size: plan.pals.length > 1 ? 21 : 26 },
+      {
+        hold: session?.held ?? 0,
+        hint: palUses(plan, 'hint') - (session?.asksLeft ?? 0),
+      },
     );
     bubble(g, w, top, speech(v));
   }
@@ -355,7 +358,7 @@ export function createHaggleScene(
     if (v.status === 'left') return label('walkout');
     if (v.status === 'passed') return label('passed');
     if (stayed && v.counter !== null)
-      return label('palHold', { pal: palName(plan.pal), counter: v.counter });
+      return label('palHold', { pal: pal.who(), counter: v.counter });
     if (asked && v.counter !== null) return label('lastPrice', { counter: v.counter });
     if (reaction && v.counter !== null) return label(reaction, { counter: v.counter });
     return c.greeting;

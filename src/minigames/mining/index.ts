@@ -35,7 +35,6 @@ import { drawGlow, spark } from '../../gfx/glow';
 import { fitFont } from '../../gfx/words';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
-import { palName, palUses } from '../../core/jobs/pal';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -141,7 +140,9 @@ export function createMiningScene(
   const marks = new Set<number>();
   let mode: Mode = 'dig';
   /** 칸을 파 주는 펫(M8-08e) */
-  const pal = palActor(plan.pal);
+  const pal = palActor(plan.pals);
+  // 미리 파 둔 칸은 시작할 때 그 펫의 이름으로 알린다
+  if (plan.burrowed.length > 0) pal.act(-Infinity, 'burrow');
   /** 화약 모드에서 처음 고른 칸(같은 칸을 한 번 더 누르면 터진다) */
   let blastPick: number | null = null;
   /** 결 따라 캐기: 한 번 누른 광석 칸(한 번 더 누르면 캔다), 이미 따라가 본 칸 */
@@ -171,7 +172,7 @@ export function createMiningScene(
   const oreOf = (itemId: string) => plan.ores.find((o) => o.itemId === itemId);
   const label = (key: string) =>
     (ctx.labels[key] ?? key)
-      .replace('{pal}', palName(plan.pal))
+      .replace('{pal}', pal.who())
       .replace('{n}', String(replay.kept.length))
       .replace('{left}', String(replay.strokesLeft))
       .replace('{blasts}', String(replay.blastsLeft))
@@ -228,7 +229,7 @@ export function createMiningScene(
     const helpedBefore = replay.helped.length;
     replay = replayOf();
     if (replay.helped.length > helpedBefore) {
-      pal.act(at);
+      pal.act(at, 'dig', replay.helped.length);
       say('palDig', at);
     } else if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
     else if (replay.collected.length > before) {
@@ -831,7 +832,7 @@ export function createMiningScene(
               }
             : undefined,
       },
-      palUses(plan, 'dig') - replay.helped.length,
+      { dig: replay.helped.length },
     );
 
     const message = messageFor();

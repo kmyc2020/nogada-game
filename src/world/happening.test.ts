@@ -106,6 +106,13 @@ describe('마을에 놓인 오늘의 일 (M8-01)', () => {
     expect(did).toEqual([0]);
   });
 
+  it('까치가 둘째로 따라와도 돕는다(M8-08e)', () => {
+    const { s } = setup('happening.magpie', undefined, 'pet.magpie');
+    const puppy = addPet(s, data, 'pet.puppy');
+    s.pets.with = [puppy.no, ...s.pets.with.filter((no) => no !== puppy.no)];
+    expect(worldView(s, data).happening!.helper).toBe(true);
+  });
+
   it('송아지는 뒤에서 따라가며 몰면 울타리까지 간다', () => {
     const { scene, did, view, map } = setup('happening.calf');
     const pen = view!.pen!;

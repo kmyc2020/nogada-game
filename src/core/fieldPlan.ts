@@ -14,6 +14,7 @@ import {
 } from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
+import { companions, duelPet, type DuelPet } from './pets';
 import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
 import type { GameState } from './state';
 
@@ -59,6 +60,8 @@ export interface FieldTrip {
   field: FieldDef;
   seed: string;
   fighter: Fighter;
+  /** 뒤따르는 둘째 펫. 싸우지는 않지만 숨은 곳은 연다 */
+  buddy: DuelPet | null;
   hp: number;
   belt: string[];
   bombs: number;
@@ -84,10 +87,12 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   if (!out || !field || !today || !fighter) return null;
   const { rooms } = data.trailById[field.site]!;
   const wild = blizzardAt(state, data, field);
+  const buddy = companions(state, data)[1];
   return {
     field,
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
     fighter,
+    buddy: buddy ? duelPet(data, buddy) : null,
     hp: out.hp,
     belt: [...out.belt],
     bombs: out.bombs,

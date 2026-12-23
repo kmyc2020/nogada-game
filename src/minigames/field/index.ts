@@ -240,7 +240,10 @@ export function createFieldScene(
   type Secret = (typeof secrets)[number];
   /** 함께 다니는 동료(여기서 친해졌으면 바로 따라온다) */
   let pet = fighter.pet;
+  /** 뒤따르는 둘째 */
+  let buddy = trip.buddy;
   let gave = false;
+  const mine = (id: string) => pet?.id === id || buddy?.id === id;
   /** 새로 만나 인사하고 마당으로 뛰어가는 펫 */
   let guest: ({ pet: DuelPet; at: number } & Point) | null = null;
   const me = {
@@ -255,6 +258,7 @@ export function createFieldScene(
     safeUntil: 0,
   };
   const petAt = { x: me.x - 26, y: me.y + 14, face: 1, moving: false };
+  const buddyAt = { x: me.x - 52, y: me.y + 18, face: 1, moving: false };
   let path: Point[] = [];
   let aimAt: { foe: Foe } | { node: Node } | null = null;
   let fight: {
@@ -553,7 +557,8 @@ export function createFieldScene(
     if (def.open.by === 'bomb') return bombs > 0;
     // 우두머리를 이기고 여기서 쪽지를 받을 수 있다
     if (def.open.by === 'clue') return can || !!plan.canOpen?.(def.id);
-    return def.open.by === 'pet' ? pet?.id === def.open.pet : can;
+    const { open: how } = def;
+    return how.by === 'pet' ? mine(how.pet) : can;
   }
 
   const nearWork = () =>
@@ -654,11 +659,8 @@ export function createFieldScene(
     const found = plan.joined?.();
     if (!found) return;
     say(found.line, x, y - 64, 22, '#d9480f');
-    if (found.follows) {
-      petAt.x = x;
-      petAt.y = y;
-      pet = found.duel;
-    } else guest = { pet: found.duel, x, y, at: now };
+    if (found.follows) comeAlong(found.duel, x, y);
+    else guest = { pet: found.duel, x, y, at: now };
   }
 
   function give(m: MeetInfo) {
@@ -669,22 +671,31 @@ export function createFieldScene(
     gave = true;
     say(`${plan.items[m.treat]?.emoji ?? ''} ❤️`, meetX, meetY - 30, 24, '#c2255c');
     if (m.bond + 1 < m.need) return;
-    petAt.x = meetX;
-    petAt.y = meetY;
-    pet ??= m.duel;
+    comeAlong(m.duel, meetX, meetY);
   }
 
-  /** 뒤를 졸졸 따라온다 */
+  /** 빈 자리에 새 펫이 붙는다. 둘이 다 찼으면 마당으로 갔다 */
+  function comeAlong(duel: DuelPet, x: number, y: number) {
+    if (pet && buddy) return;
+    Object.assign(pet ? buddyAt : petAt, { x, y });
+    if (pet) buddy = duel;
+    else pet = duel;
+  }
+
+  /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   function followMe(dt: number) {
-    const tx = me.x + (Math.cos(me.dir) > 0 ? -26 : 26);
-    const ty = me.y + 14;
-    const d = Math.hypot(tx - petAt.x, ty - petAt.y);
-    petAt.moving = d > 5;
+    const side = Math.cos(me.dir) > 0 ? -26 : 26;
+    trot(petAt, me.x + side, me.y + 14, dt);
+    trot(buddyAt, me.x + side * 2, me.y + 20, dt);
+  }
+  function trot(at: typeof petAt, tx: number, ty: number, dt: number) {
+    const d = Math.hypot(tx - at.x, ty - at.y);
+    at.moving = d > 5;
     if (d <= 3) return;
     const go = Math.min(d, Math.max(70, d * 5) * dt);
-    if (Math.abs(tx - petAt.x) > 2) petAt.face = tx - petAt.x;
-    petAt.x += ((tx - petAt.x) / d) * go;
-    petAt.y += ((ty - petAt.y) / d) * go;
+    if (Math.abs(tx - at.x) > 2) at.face = tx - at.x;
+    at.x += ((tx - at.x) / d) * go;
+    at.y += ((ty - at.y) / d) * go;
   }
 
   /** 지도 끝에 닿으면 이어진 곳으로 나간다 */
@@ -848,7 +859,7 @@ export function createFieldScene(
     for (const n of nodes) push(n.taken ? null : n, 27);
     push({ x: fireX, y: fireY }, 26);
 
-    if (plan.meet && !(gave && pet?.id === plan.meet.duel.id)) push({ x: meetX, y: meetY }, 28);
+    if (plan.meet && !(gave && mine(plan.meet.duel.id))) push({ x: meetX, y: meetY }, 28);
     for (const d of trip.doors) {
       const [x, y] = d.at;
       push({ x, y: y - 34 }, 46);
@@ -1157,7 +1168,7 @@ export function createFieldScene(
         lean: true,
         draw: () => drawWork(g, work.kind, work.look[0]!, work.look[1]!, now),
       });
-    if (meet && !(gave && pet?.id === meet.duel.id) && seen(meetX, meetY))
+    if (meet && !(gave && mine(meet.duel.id)) && seen(meetX, meetY))
       items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
     if (road && !(road.done && road.id !== 'bridge') && !fight?.foe.road && seen(road.x, road.y))
       items.push({
@@ -1171,18 +1182,21 @@ export function createFieldScene(
         items.push({ x: f.x, y: f.y + f.def.radius * 0.8, draw: () => paintFoe(g, f) });
     const starting = fight !== null && now - fight.at < RING_MS;
     if (!fight) items.push({ x: me.x, y: me.y + FEET, draw: () => paintMe(g) });
-    const friend = pet;
-    if (!fight && friend)
-      items.push({
-        x: petAt.x,
-        y: petAt.y + 9,
-        draw: () =>
-          drawPet(g, friend.emoji, petAt.x, petAt.y, now, {
-            ...petAt,
-            ribbon: friend.ribbon,
-            glow: friend.glow,
-          }),
-      });
+    for (const [friend, at] of [
+      [pet, petAt],
+      [buddy, buddyAt],
+    ] as const)
+      if (!fight && friend)
+        items.push({
+          x: at.x,
+          y: at.y + 9,
+          draw: () =>
+            drawPet(g, friend.emoji, at.x, at.y, now, {
+              ...at,
+              ribbon: friend.ribbon,
+              glow: friend.glow,
+            }),
+        });
     if (guest && now - guest.at < GUEST_MS) {
       const { pet: p, x, y, at } = guest;
       const run = Math.max(0, now - at - GUEST_MS / 2) / 1000;
@@ -1338,6 +1352,7 @@ export function createFieldScene(
       left,
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       pet: pet?.id ?? null,
+      buddy: buddy?.id ?? null,
       secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),

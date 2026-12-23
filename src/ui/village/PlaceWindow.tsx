@@ -101,7 +101,7 @@ export function PlaceWindow({ place }: { place: Place }) {
   });
   const lines = place.keeper?.lines ?? [];
   const pets = place.window.type === 'yard' ? petsOf(state, data).map((p) => p.def.emoji) : NO_PETS;
-  const petKey = pets.join('');
+  const petKey = pets.join(' ');
   // 친구가 있는 동료 마당은 말풍선이 동물을 가리지 않게 비워 둔다
   const greeting =
     pets !== NO_PETS

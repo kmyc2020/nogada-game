@@ -12,7 +12,7 @@ import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
-import { palFor, palUses } from './jobs/pal';
+import { palsFor, palUses } from './jobs/pal';
 import { canFishDark, nightBoatWaits } from './jobs/fishing';
 import {
   CLUES,
@@ -166,6 +166,7 @@ import {
   giveGift,
   growPet,
   harvestHelp,
+  leadWith,
   petOf,
   nextYard,
   roundHelp,
@@ -379,7 +380,7 @@ function finishRound(
             active.day,
             // 돌보지 않고 그만뒀으면 벌도 쉰다
             rewards.care > 0
-              ? palUses({ pal: palFor(ctx.before, ctx.data, active.jobId) }, 'pollen')
+              ? palUses({ pals: palsFor(ctx.before, ctx.data, active.jobId) }, 'pollen')
               : 0,
           ),
         }
@@ -758,12 +759,18 @@ const handlers: HandlerTable = {
   'pet/take': (draft, { pet }, ctx) => {
     const found = pet === null ? null : petOf(ctx.before, ctx.data, pet);
     if (pet !== null && !found) return ctx.reject('unknown-pet');
-    // 탐험 계획이 데려간 동료를 본다
+    // 판과 탐험의 계획이 데려간 동료를 본다
     if (draft.jobs.active) return ctx.reject('job-in-progress');
-    const next = pet === null ? [] : [pet];
+    const next = pet === null ? [] : leadWith(ctx.before, ctx.data, pet);
     if (draft.pets.with.join() === next.join()) return;
     draft.pets.with = next;
     ctx.emit({ type: 'pet/taken', petId: found?.def.id ?? null });
+  },
+  'pet/leave': (draft, { pet }, ctx) => {
+    if (!draft.pets.with.includes(pet)) return ctx.reject('unknown-pet');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    draft.pets.with = draft.pets.with.filter((no) => no !== pet);
+    ctx.emit({ type: 'pet/taken', petId: null });
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;

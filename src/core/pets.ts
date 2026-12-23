@@ -71,7 +71,7 @@ export const giftsOf = (state: GameState, kind: string): number => state.pets.gi
 export const hasPet = (state: GameState, kind: string): boolean =>
   state.pets.owned.some((p) => p.kind === kind);
 
-/** 새 펫을 얻는다. 처음이면 데리고 다닌다 */
+/** 새 펫을 얻는다. 데리고 다닐 자리가 비었으면 뒤에 붙는다 */
 export function addPet(
   draft: GameState,
   data: GameData,
@@ -92,7 +92,7 @@ export function addPet(
   };
   pets.nextNo += 1;
   pets.owned.push(own);
-  if (pets.with.length === 0) pets.with = [own.no];
+  if (pets.with.length < data.pets.company) pets.with.push(own.no);
   return own;
 }
 
@@ -373,6 +373,10 @@ export const strangerPet = (data: GameData, def: PetDef): DuelPet =>
 /** 데리고 다니는 펫들 */
 export const companions = (state: GameState, data: GameData): Pet[] =>
   state.pets.with.flatMap((no) => petOf(state, data, no) ?? []);
+
+/** 맨 앞에 세운다. 자리가 차 있으면 맨 뒤가 마당으로 간다 */
+export const leadWith = (state: GameState, data: GameData, no: number): number[] =>
+  [no, ...state.pets.with.filter((x) => x !== no)].slice(0, data.pets.company);
 
 /** 싸움에 나서는 첫째 펫(없으면 null) */
 export const companion = (state: GameState, data: GameData): Pet | null =>

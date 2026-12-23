@@ -27,7 +27,6 @@ import { inRect, type Rect } from '../engine/grid';
 import { loadLayout } from './layout';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
-import { palName, palUses } from '../../core/jobs/pal';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -86,7 +85,7 @@ export function createCarryScene(
   let dropNoteUntil = -1;
   const falling: FallingBox[] = [];
   /** 떨어지는 상자를 받아 주는 펫(M8-08e) */
-  const pal = palActor(plan.pal);
+  const pal = palActor(plan.pals);
   let caughtFrom = { x: 0, y: 0 };
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
@@ -185,7 +184,7 @@ export function createCarryScene(
         });
       }
       if (body.caught > caught) {
-        pal.act(at);
+        pal.act(at, 'catch', body.caught);
         caughtFrom = top;
       }
       if (body.t >= plan.walkMs) {
@@ -239,7 +238,7 @@ export function createCarryScene(
         size: 34,
         to: pal.acting(now) ? caughtFrom : undefined,
       },
-      palUses(plan, 'catch') - body.caught,
+      { catch: body.caught },
     );
     if (phase === 'loading') drawPile(g);
     else drawGauge(g, w);
@@ -528,7 +527,7 @@ export function createCarryScene(
       return { text: label('arrived', { n: body.boxes }), warn: false };
     }
     if (pal.acting(now, DROP_NOTE_MS))
-      return { text: label('palCatch', { pal: palName(plan.pal) }), warn: false };
+      return { text: label('palCatch', { pal: pal.who() }), warn: false };
     if (now < dropNoteUntil) return { text: label('dropped'), warn: true };
     const t = body.t;
     const bump = plan.bumps.find((b) => b.atMs > t && b.atMs - t <= ph.warnMs);

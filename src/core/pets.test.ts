@@ -5,6 +5,7 @@ import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
 import { standIn } from './field.testkit';
 import {
   addPet,
+  companion,
   duelPet,
   expLeft,
   feedLimit,
@@ -188,6 +189,29 @@ describe('데리고 다니기와 마당', () => {
     expect(reason(act(s, { type: 'pet/build' }))).toBe('yard-max');
   });
 
+  it('둘까지 데리고 다니고, 새로 부르면 맨 앞에 서며 셋째는 마당으로 간다(M8-08e)', () => {
+    const [a, b, c] = ['pet.puppy', 'pet.goat', 'pet.magpie'].map(pet);
+    let s = befriend(befriend(befriend(fresh(), a!), b!), c!);
+    const [na, nb, nc] = [a!, b!, c!].map((p) => noOf(s, p));
+    const take = (no: number) => (s = act(s, { type: 'pet/take', pet: no }).state).pets.with;
+    expect(take(na!)).toEqual([na]);
+    expect(take(nb!)).toEqual([nb, na]);
+    // 둘 다 온 힘으로 돕고, 싸움에는 맨 앞이 나선다
+    for (const p of [a!, b!]) expect(helpRate(s, data, mine(s, p))).toBe(p.help.rate[0]);
+    expect(companion(s, data)!.def.id).toBe(b!.id);
+    expect(take(na!)).toEqual([na, nb]);
+    expect(take(nc!)).toEqual([nc, na]);
+    s = act(s, { type: 'pet/leave', pet: nc! }).state;
+    expect(s.pets.with).toEqual([na]);
+    expect(reason(act(s, { type: 'pet/leave', pet: nc! }))).toBe('unknown-pet');
+  });
+
+  it('새로 얻은 펫은 빈자리가 있을 때만 바로 따라온다', () => {
+    const s = fresh();
+    for (const id of ['pet.puppy', 'pet.goat', 'pet.magpie']) addPet(s, data, id);
+    expect(s.pets.with).toEqual([1, 2]);
+  });
+
   it('친구가 없거나 돈이 모자라면 못 넓히고, 안 친한 동물은 못 데려간다', () => {
     expect(reason(act(fresh(), { type: 'pet/build' }))).toBe('unknown-pet');
     const poor = befriend(fresh(), puppy);
@@ -232,6 +256,33 @@ describe('등급과 레벨(M8-08e)', () => {
         expect(young.ms).toBeGreaterThanOrEqual(old.ms);
       }
     }
+  });
+
+  it('갓 얻은 에픽이 끝까지 키운 레어보다 일도 싸움도 세다', () => {
+    const { cap } = data.pets.grades.rare;
+    for (const p of data.pets.pets.filter((x) => x.rarity === 'epic')) {
+      expect(p.help.rate[0]!).toBeGreaterThan(Math.max(...rare.map((r) => r.help.rate.at(-1)!)));
+      for (const r of rare.filter((x) => x.trick.kind === p.trick.kind)) {
+        const [young, old] = [raised(p.id, 1), raised(r.id, cap)];
+        expect(young.power).toBeGreaterThanOrEqual(old.power);
+        expect(young.cooldownMs).toBeLessThanOrEqual(old.cooldownMs);
+        expect(young.ms).toBeGreaterThanOrEqual(old.ms);
+      }
+    }
+  });
+
+  it('에픽 펫은 대상인(G3)부터 우두머리가 주고, 우두머리마다 하나씩 맡는다', () => {
+    const epic = data.pets.pets.filter((x) => x.rarity === 'epic');
+    const bosses = data.jobs.explore.sites.map((x) => x.boss.foe);
+    for (const foe of bosses)
+      expect(epic.filter((p) => p.from!.foes.includes(foe))).toHaveLength(1);
+    const s = fresh();
+    expect(petChance(s, data, 'foe.boar')).toMatchObject({
+      def: { id: 'pet.ember_fox' },
+      chance: 0,
+    });
+    s.player.gradeId = 'grade.g3';
+    expect(petChance(s, data, 'foe.boar')!.chance).toBe(data.pets.grades.epic.drop!.chance);
   });
 
   it('상한에서 멈추고, 레벨 사이의 값은 고르게 이어진다', () => {

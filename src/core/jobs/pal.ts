@@ -19,27 +19,37 @@ export interface Pal {
   uses: number;
 }
 
-/** 이 노가다를 함께 할 펫. 여럿이면 많이 부리는 쪽 */
-export function palFor(state: GameState, data: GameData, jobId: string): Pal | undefined {
-  return companions(state, data)
-    .flatMap((p) =>
-      p.def.play
-        .filter((x) => x.job === jobId)
-        .map(({ trick, uses }) => ({
-          petId: p.def.id,
-          name: p.def.name,
-          emoji: p.def.emoji,
-          glow: petGlow(data, p),
-          trick,
-          uses,
-        })),
-    )
-    .sort((a, b) => b.uses - a.uses)[0];
+/** 이 노가다를 함께 할 펫들(데리고 다니는 차례) */
+export function palsFor(state: GameState, data: GameData, jobId: string): Pal[] {
+  return companions(state, data).flatMap((p) =>
+    p.def.play
+      .filter((x) => x.job === jobId)
+      .map(({ trick, uses }) => ({
+        petId: p.def.id,
+        name: p.def.name,
+        emoji: p.def.emoji,
+        glow: petGlow(data, p),
+        trick,
+        uses,
+      })),
+  );
 }
 
 /** 판에 띄우는 이름 */
-export const palName = (pal?: Pal): string => (pal ? `${pal.emoji} ${pal.name}` : '');
+export const palName = (pals: readonly Pal[]): string =>
+  pals.map((p) => `${p.emoji} ${p.name}`).join(' · ');
 
-/** 이 재주를 부릴 수 있는 횟수(그 재주가 아니면 0) */
-export const palUses = (plan: { pal?: Pal | undefined }, trick: PalTrick): number =>
-  plan.pal?.trick === trick ? plan.pal.uses : 0;
+/** 펫마다 남은 횟수. 같은 재주를 가진 둘이면 앞의 펫부터 쓴다 */
+export function palLeft(pals: readonly Pal[], trick: PalTrick, spent: number): number[] {
+  let used = Math.max(0, spent);
+  return pals.map((p) => {
+    if (p.trick !== trick) return 0;
+    const own = Math.min(p.uses, used);
+    used -= own;
+    return p.uses - own;
+  });
+}
+
+/** 이 재주를 부릴 수 있는 횟수. 같은 재주를 가진 둘이면 더한다 */
+export const palUses = ({ pals }: { pals: readonly Pal[] }, trick: PalTrick): number =>
+  pals.reduce((n, p) => n + (p.trick === trick ? p.uses : 0), 0);

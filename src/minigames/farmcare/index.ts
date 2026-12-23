@@ -22,7 +22,6 @@ import {
 import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
-import { palName } from '../../core/jobs/pal';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
 /** 판이 끝난 뒤 결과를 보여 주는 시간(ms) */
@@ -75,7 +74,7 @@ export function createFarmcareScene(
   let quitUntil = -1;
   let overAt: number | null = null;
   let finished = false;
-  const pal = palActor(plan.pal);
+  const pal = palActor(plan.pals);
   let greeted = false;
 
   const left = () => plan.actions - taps.length;
@@ -84,7 +83,7 @@ export function createFarmcareScene(
 
   const label = (key: string) =>
     (ctx.labels[key] ?? key)
-      .replace('{pal}', palName(plan.pal))
+      .replace('{pal}', pal.who())
       .replace('{left}', String(left()))
       .replace('{total}', String(plan.actions))
       .replace('{score}', String(expected()))
@@ -154,7 +153,11 @@ export function createFarmcareScene(
       now = t;
       if (!greeted) {
         greeted = true;
-        if (plan.grazed.length > 0) pal.act(t);
+        if (plan.grazed.length + plan.gulped.length > 0)
+          pal.act(t, [
+            ...(plan.grazed.length > 0 ? (['graze'] as const) : []),
+            ...(plan.gulped.length > 0 ? (['gulp'] as const) : []),
+          ]);
       }
       for (const e of input.events) onEvent(e);
       if (overAt !== null && now >= overAt + OVER_MS && !finished) {
@@ -321,24 +324,19 @@ export function createFarmcareScene(
     g.textAlign = 'start';
 
     const { x0, y0, cell, gap } = layout;
-    const [ate] = plan.grazed;
-    pal.draw(
-      g,
-      now,
-      {
-        x: w / 2,
-        y: 34,
-        size: 30,
-        to:
-          ate !== undefined
-            ? {
-                x: x0 + (ate % size) * (cell + gap) + cell / 2,
-                y: y0 + Math.floor(ate / size) * (cell + gap) + cell / 2,
-              }
-            : undefined,
-      },
-      0,
-    );
+    const [ate] = [...plan.grazed, ...plan.gulped];
+    pal.draw(g, now, {
+      x: w / 2,
+      y: 34,
+      size: 30,
+      to:
+        ate !== undefined
+          ? {
+              x: x0 + (ate % size) * (cell + gap) + cell / 2,
+              y: y0 + Math.floor(ate / size) * (cell + gap) + cell / 2,
+            }
+          : undefined,
+    });
 
     const message = messageFor();
     g.font = 'bold 17px system-ui, sans-serif';
@@ -356,7 +354,10 @@ export function createFarmcareScene(
 
   function messageFor(): string {
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
-    if (plan.grazed.length > 0 && taps.length === 0) return label('palGraze');
+    if (taps.length === 0 && plan.grazed.length + plan.gulped.length > 0)
+      return label(
+        plan.grazed.length === 0 ? 'palGulp' : plan.gulped.length === 0 ? 'palGraze' : 'palBoth',
+      );
     return label('ready');
   }
 }

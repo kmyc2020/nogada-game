@@ -155,7 +155,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     (opts.outside && def.places.find((p) => p.window.type === 'field')?.at) || def.spawn;
   const me = { x: startX, y: startY, lookX: 0.4, dir: 0.4, back: false, moving: false };
   /** 따라오는 동료: 내가 지나온 길을 조금 뒤에서 밟는다 */
-  const pet = { x: me.x - 24, y: me.y + 6, face: 1, moving: false };
+  /** 뒤따르는 펫이 서 있는 자리. 앞에 선 순서대로 */
+  const pets: { x: number; y: number; face: number; moving: boolean }[] = [];
   let trail: Point[] = [];
   let path: Point[] = [];
   let goal: string | null = null;
@@ -564,21 +565,39 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   const PET_GAP = 30;
-  function movePet(dt: number) {
+  function movePets(dt: number) {
     const last = trail.at(-1);
     if (!last || Math.hypot(last.x - me.x, last.y - me.y) > 4) trail.push({ x: me.x, y: me.y });
+    seatPets();
+    // 따라오는 펫이 없으면 온 길을 쌓아 두지 않는다
+    if (pets.length === 0) trail = trail.slice(-1);
     let left = PET_GAP;
     let to: Point = me;
-    for (let i = trail.length - 1; i > 0 && left > 0; i--) {
+    let n = 0;
+    let cut = 0;
+    for (let i = trail.length - 1; i > 0 && n < pets.length; i--) {
       const a = trail[i]!;
       const b = trail[i - 1]!;
       left -= Math.hypot(a.x - b.x, a.y - b.y);
       to = b;
-      if (left <= 0) trail = trail.slice(i - 1);
+      if (left > 0) continue;
+      stepPet(pets[n++]!, to, dt);
+      left += PET_GAP;
+      cut = i - 1;
     }
     // 아직 온 길이 짧으면 제자리에 있다
+    for (const p of pets.slice(n)) p.moving = false;
+    if (n > 0 && n === pets.length) trail = trail.slice(cut);
+  }
+  /** 자리가 없는 펫은 곁에 세운다 */
+  function seatPets() {
+    while (pets.length < view.pets.length)
+      pets.push({ x: me.x - 24 * (pets.length + 1), y: me.y + 4, face: 1, moving: false });
+    pets.length = view.pets.length;
+  }
+  function stepPet(pet: (typeof pets)[number], to: Point, dt: number) {
     const d = Math.hypot(to.x - pet.x, to.y - pet.y);
-    pet.moving = left <= 0 && d > 2;
+    pet.moving = d > 2;
     if (!pet.moving) return;
     if (Math.abs(to.x - pet.x) > 1) pet.face = to.x - pet.x;
     const step = Math.min(d, Math.max(60, d * 6) * dt);
@@ -586,10 +605,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     pet.y += ((to.y - pet.y) / d) * step;
   }
   /** 옮겨 왔을 때 동료도 곁에 둔다 */
-  function callPet() {
+  function callPets() {
     trail = [];
-    pet.x = me.x - 24;
-    pet.y = me.y + 4;
+    pets.length = 0;
+    seatPets();
   }
 
   function moveWalkers(dt: number) {
@@ -826,15 +845,14 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
       }),
     });
-    if (view.pet) {
-      const emo = view.pet;
-      const ribbon = view.petRibbon;
-      const glow = view.petGlow;
-      items.push({
-        y: pet.y + 9,
-        draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, { ...pet, ribbon, glow }),
-      });
-    }
+    view.pets.forEach(({ emoji, ribbon, glow }, i) => {
+      const at = pets[i];
+      if (at)
+        items.push({
+          y: at.y + 9,
+          draw: () => drawPet(g, emoji, at.x, at.y + 4, now, { ...at, ribbon, glow }),
+        });
+    });
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
     items.push(...acts.items(g), ...todays.items(g, now));
     items.sort((a, b) => a.y - b.y);
@@ -965,7 +983,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     moveMe(dt);
     // 들어가면서 멈췄을 수 있다
     if (paused) return;
-    movePet(dt);
+    movePets(dt);
     moveWalkers(dt);
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);
@@ -1009,10 +1027,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
           gates[0];
         me.x = gate ? gate.at[0] : def.spawn[0];
         me.y = gate ? gate.at[1] : def.spawn[1];
-        callPet();
+        callPets();
         cam.ready = false;
         setNear();
       }
+      seatPets();
       if (paused) draw();
     },
     setPaused(next) {
@@ -1053,7 +1072,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.x = spot?.x ?? p!.at[0];
       me.y = spot?.y ?? p!.at[1];
       me.back = false;
-      callPet();
+      callPets();
       cam.ready = false;
       setNear();
       if (paused) draw();

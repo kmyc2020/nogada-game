@@ -17,7 +17,7 @@ import { statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
-import { palFor, palUses, type Pal } from './pal';
+import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 
 export interface MiningCell {
@@ -74,7 +74,7 @@ export interface MiningPlan {
   /** 전설의 징조: 돌 틈에서 별빛이 샌다 */
   omen?: LegendOmen;
   /** 칸을 파 주는 펫(M8-08e) */
-  pal?: Pal;
+  pals: Pal[];
   /** revealed 가운데 펫이 미리 파 둔 칸 */
   burrowed: number[];
 }
@@ -167,13 +167,15 @@ export function makeMiningPlan(
   if (!layer) throw new Error(`알 수 없는 광맥 층: ${layerId}`);
   const p = config.params;
   const size = layer.size ?? p.size;
+  const pals = palsFor(state, data, config.id);
   const strokes =
     (layer.strokes ?? p.strokes) +
     Math.max(0, Math.round(statValue(state, data, STAT.miningExtraStrokes)));
-  const hardHits = Math.max(
-    1,
-    p.hardHits - Math.round(statValue(state, data, STAT.miningHardHitsCut)),
-  );
+  // 꼬마 불여우가 돌을 달구면 단단한 칸도 한 번이다
+  const hardHits =
+    palUses({ pals }, 'melt') > 0
+      ? 1
+      : Math.max(1, p.hardHits - Math.round(statValue(state, data, STAT.miningHardHitsCut)));
   const rockfallKeepRatio = p.rockfallKeepRatio;
   const startRevealed =
     p.startRevealed + Math.max(0, Math.round(statValue(state, data, STAT.miningLantern)));
@@ -243,9 +245,8 @@ export function makeMiningPlan(
   const withClue = candidates.filter((i) => oreAround(size, cells, i) > 0);
   const pool = [...withClue, ...candidates.filter((i) => !withClue.includes(i))];
   for (let k = 0; k < startRevealed && k < pool.length; k++) revealed.push(pool[k]!);
-  const pal = palFor(state, data, config.id);
   // 두더지는 등불이 비춘 칸에 이어서 안전한 칸을 더 파 둔다
-  const burrowed = pool.slice(revealed.length, revealed.length + palUses({ pal }, 'burrow'));
+  const burrowed = pool.slice(revealed.length, revealed.length + palUses({ pals }, 'burrow'));
   revealed.push(...burrowed);
   revealed.sort((a, b) => a - b);
 
@@ -278,7 +279,7 @@ export function makeMiningPlan(
     ...(hasTrick(state, data, config.id, 3) && { lift: true }),
     liftSides: p.liftSides,
     ...(omen && { omen }),
-    ...(pal && { pal }),
+    pals,
     burrowed,
   };
 }

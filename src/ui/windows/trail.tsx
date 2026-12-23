@@ -231,7 +231,13 @@ export function Friends({
   const meets = (data.fieldsBySite[site.id] ?? [])
     .flatMap((f) => f.meets.forks)
     .flatMap((fork) => petToMeet(state, data, site.id, fork) ?? []);
-  const take = (pet: number | null) => game.dispatch({ type: 'pet/take', pet });
+  // 누르면 맨 앞에 서고, 맨 앞을 다시 누르면 마당에서 쉰다
+  const lead = state.pets.with[0] ?? null;
+  const goes = (no: number | null) => (no === null ? lead === null : state.pets.with.includes(no));
+  const pick = (no: number | null) =>
+    game.dispatch(
+      no !== null && no === lead ? { type: 'pet/leave', pet: no } : { type: 'pet/take', pet: no },
+    );
   return (
     <>
       {mine.length > 0 && (
@@ -240,11 +246,11 @@ export function Friends({
             <button
               key={p?.own.no ?? 'none'}
               type="button"
-              class={`button${(p?.own.no ?? null) === (state.pets.with[0] ?? null) ? ' button--primary' : ''}`}
-              aria-pressed={(p?.own.no ?? null) === (state.pets.with[0] ?? null)}
+              class={`button${(p?.own.no ?? null) === lead ? ' button--primary' : ''}`}
+              aria-pressed={goes(p?.own.no ?? null)}
               aria-label={p?.def.name ?? tr.noPet}
               disabled={!!state.jobs.active}
-              onClick={() => take(p?.own.no ?? null)}
+              onClick={() => pick(p?.own.no ?? null)}
               data-testid={`take-${p?.def.id ?? 'none'}`}
             >
               {p ? (

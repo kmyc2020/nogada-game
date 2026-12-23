@@ -1,4 +1,5 @@
 /** 필드 지도: 숲길의 차례와, 지금 있는 곳의 작은 그림 */
+import { palsFor, palUses } from '../../core/jobs/pal';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { doorFoeId, scrollsLeft } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
@@ -38,6 +39,9 @@ export function FieldMapDialog(props: {
   const fighting = props.look?.phase === 'fight';
   const trip = fieldTripFor(game.getState(), data);
   const tracks = trip?.tracks ? trip : null;
+  // 세 발 까마귀(M8-08e)는 쪽지로만 아는 곳 말고는 모두 비춰 준다
+  const scouted =
+    palUses({ pals: palsFor(game.getState(), data, data.jobs.explore.id) }, 'scout') > 0;
   const k = MINI_W / field.width;
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -99,11 +103,11 @@ export function FieldMapDialog(props: {
         )}
         {field.work && pin(field.work.at, data.jobById[field.work.job]!.emoji, field.work.id)}
         {field.secrets
-          .filter((s) => s.id in fields.secrets)
+          .filter((s) => s.id in fields.secrets || (scouted && s.open.by !== 'clue'))
           .map((s) =>
             pin(
               s.look ?? s.at,
-              fields.secrets[s.id]! > 0 ? '🎁' : `${secretKeyEmoji(data, s)}?`,
+              (fields.secrets[s.id] ?? 0) > 0 ? '🎁' : `${secretKeyEmoji(data, s)}?`,
               s.id,
               'is-secret',
             ),

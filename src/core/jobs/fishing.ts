@@ -15,7 +15,7 @@ import { computeStats, statValue } from '../progression';
 import { canLand, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
-import { palFor, type Pal } from './pal';
+import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 import { hoursLeftOf } from '../time';
 
@@ -79,7 +79,7 @@ export interface FishingPlan {
   /** 안개 낀 날: 그림자가 흐릿하다 */
   haze?: boolean;
   /** 놓친 고기를 물어 오는 펫(M8-08e) */
-  pal?: Pal;
+  pals: Pal[];
 }
 
 export interface FishingCatch {
@@ -249,7 +249,9 @@ export function makeFishingPlan(
     const swim = deriveRng(state.meta.seed, 'happening.school', day, hour, zoneId);
     for (const cast of casts) cast.shadows = schoolShadows(swim, pool, school.shadows);
   }
-  const big = Math.round(stat(STAT.fishingShadows));
+  const pals = palsFor(state, data, config.id);
+  // 아기 물범은 흐린 날처럼 큰 그림자를 불러온다
+  const big = Math.round(stat(STAT.fishingShadows)) + palUses({ pals }, 'lure');
   if (big > 0 && !school) {
     // 흐린 날: 몇 번째 던지기엔가 큰 고기가 얕은 데로 올라온다
     const swim = deriveRng(state.meta.seed, 'cloud.fish', day, hour, zoneId);
@@ -314,7 +316,6 @@ export function makeFishingPlan(
     });
   }
   const omen = sight && !legend ? omenFor(state, data, sight) : null;
-  const pal = palFor(state, data, config.id);
   return {
     jobId: config.id,
     zoneId,
@@ -328,7 +329,7 @@ export function makeFishingPlan(
     ...(find && { find }),
     rush: data.rarity.fishing.rush,
     ...((dark || stat(STAT.fishingHaze) > 0) && { haze: true }),
-    ...(pal && { pal }),
+    pals,
     ...(hasTrick(state, data, config.id, 2) && { slack: true }),
     ...(omen && { omen }),
   };
