@@ -347,8 +347,8 @@
       "bot": "balanced",
       "profile": "normal",
       "atDay": 20,
-      "min": 11,
-      "max": 15,
+      "min": 17,
+      "max": 23,
       "minDays": 20
     },
     {

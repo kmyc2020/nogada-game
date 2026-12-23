@@ -475,6 +475,13 @@
 - `quickShare`: 빠른 작업의 확률 몫. `collector`: 모으는 이의 의뢰(`chance` 하루에 붙을 확률, `rewardMul` 기준가 배율).
 - `links`: 이어짐 검사 기준. `itemUses` 귀한 것마다 팔기 말고 쓸 곳, `luckSources` 일마다 운을 올리는 길. 새 귀한 것을 넣으면 공방·장비·음식 재료·동료 먹이·부탁·사업 가운데 쓸 곳을 함께 넣어야 `validate:data`가 통과한다.
 
+### `level.json` — 내 레벨과 스탯 (M8-07b, PLAN §4.18)
+
+- `next`: 다음 레벨까지 = `base + perLevel × 지금 레벨`. 레벨은 저장하지 않고 경험치에서 센다(식을 바꾸면 옛 저장의 레벨도 따라 바뀐다).
+- `xp`: 한 일마다 얻는 경험치. `round`는 [못한 판, 잘한 판], `quest`는 등급 순서마다 `perGrade`씩 올라 `max`까지, `first`는 제 손으로 처음 얻은 물건·처음 만든 음식·새 동료(산 물건은 치지 않는다).
+- `stats[]`: `id`(`might`·`body`·`nimble`·`craft`·`eye`, 저장에 남으므로 바꾸지 않는다), `lines`(화면 문구 — 수치를 바꾸면 함께 고친다), `per`(한 점마다: `mul`은 배율에, `add`는 값에 더하고 `cap`에서 멈춘다), `talents`(`at` 점수에 닿으면 켜지는 `effects`).
+- 재주는 모두 능력치다(`combat.stoneDelay`·`combat.heavyStop`·`combat.heavyEcho`·`combat.steady`·`combat.endure`·`combat.dashes`·`combat.counter`·`combat.dashCut`·`supply.save`·`workshop.extraBatch`·`workshop.firstUp`·`luck.firstMul`·`haggle.insight`…). 장비·펫·음식에 같은 능력치를 붙이면 같은 재주가 생긴다.
+
 ### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
 - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
 - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).

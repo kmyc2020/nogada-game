@@ -42,6 +42,16 @@ describe('탐험 균형 (봇)', () => {
     expect(win('trail.foggy', 4, 3)).toBeGreaterThanOrEqual(0.8);
   });
 
+  it('싸움 스탯에 20점을 찍으면 초보의 승률이 25%p 넘게 오른다(M8-07b)', () => {
+    const win = (points: Outfit['points']) =>
+      many(
+        'trail.grotto',
+        (s) => ({ ...outfit(s, 4, 0, 'supply.herbtea'), ...(points && { points }) }),
+        'novice',
+      ).win;
+    expect(win({ might: 10, body: 10 }) - win(undefined)).toBeGreaterThanOrEqual(0.25);
+  });
+
   it('끝까지 가도 전리품 값은 그맘때 같은 시간 수입(시간당 140냥·600냥, BALANCE §3)의 절반을 넘지 않는다', () => {
     const kit = (s: string) => outfit(s, 3, 3, 'supply.herbtea');
     const hours = data.jobs.explore.round.hours;
