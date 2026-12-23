@@ -120,6 +120,14 @@ test('처음 온 사람은 할 일만 따라가도 첫날을 마친다(M7-02)', 
   await expect(page.getByTestId('first-tip')).toBeVisible();
   await setup(page, { inventory: [] });
   await page.getByTestId('place-close').click();
+  // 첫 판으로 레벨이 올랐다: 집 거울에서 한 점 찍고 나온다(M8-07b)
+  await kind('points');
+  await todo.click();
+  await expect(page.getByTestId('place-home')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('tab', { name: /거울/ }).click();
+  await page.getByTestId('spend-1').click();
+  await expect(page.getByTestId('points-left')).toContainText('남은 점수 없음');
+  await page.getByTestId('place-close').click();
   await kind('second-job');
   await page.goto('./?test=1#/at/place.market');
   await expect(page.getByTestId('place-market')).toBeVisible();
