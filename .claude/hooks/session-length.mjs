@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 대화 길이 알림(MT-06, MT-10에서 바꿈). 길이는 자동 압축(`.claude/settings.json`의 autoCompactWindow)이 맡고, 이 훅은 두 가지만 한다.
+ * 대화 길이 알림(MT-06, MT-10에서 바꿈). 길이는 자동 압축의 기본값(auto, 약 40만 토큰)이 맡고, 이 훅은 두 가지만 한다.
  *   1. 요약된 직후: 기록 파일을 다시 보고 이어 가게 한다. 요약에서는 자세한 지시가 빠질 수 있다
  *   2. 기준을 훌쩍 넘었을 때: 자동 압축이 안 걸린 것이므로 사용자에게 알리게 한다. Claude는 자기 대화 길이를 모른다
  * 어떻게: 대화 기록(transcript)의 마지막 응답에 적힌 토큰 수를 읽는다. 기준을 처음 넘을 때와 그 뒤 STEP마다 한 번씩만 말한다.
@@ -18,8 +18,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** 처음 알리는 길이(토큰). 자동 압축 20만이 걸려 있으면 여기까지 오지 않는다 */
-const FIRST = Number(process.env.SESSION_LENGTH_FIRST) || 250_000;
+/** 처음 알리는 길이(토큰). 자동 압축이 기본값이면 37만쯤에서 줄어 여기까지 오지 않는다 */
+const FIRST = Number(process.env.SESSION_LENGTH_FIRST) || 450_000;
 /** 그 뒤로 다시 알리는 간격 */
 const STEP = Number(process.env.SESSION_LENGTH_STEP) || 100_000;
 /** 기록 파일의 끝에서 읽는 크기. 파일이 수십 MB여도 빠르게 */
@@ -64,7 +64,7 @@ const AFTER_COMPACT =
   '먼저 PROGRESS.md와 하던 작업의 docs/PLAN.md 줄, git status를 보고 요약과 다르면 파일을 믿으십시오.';
 const NOT_COMPACTED =
   '자동 압축이 걸리지 않은 것 같습니다. 하던 조각을 끝내고 기록을 push한 뒤, 답의 끝에 ' +
-  '`/autocompact 200k`를 한 번 입력하시면 된다고 한 줄로 알리십시오.';
+  '`/autocompact auto`를 한 번 입력하시면 된다고 한 줄로 알리십시오.';
 
 function say(event, fact) {
   const additionalContext = `[대화 길이 알림] ${fact}`;
