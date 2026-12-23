@@ -130,6 +130,8 @@ export interface RunRecord {
   seed: string;
   /** 등급 ID → 처음 오른 날(시작 등급은 1) */
   gradeDays: Record<string, number>;
+  /** 등급(rare·epic) → 판에서 처음 그 등급을 얻은 날(M8-07a) */
+  firstFinds: Record<string, number>;
   /** 날마다(정산 전) 번 돈 */
   earnedByDay: number[];
   /** 날마다 정산 뒤 순자산 */
@@ -251,6 +253,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     profile: profile.id,
     seed,
     gradeDays: { [state.player.gradeId]: 1 },
+    firstFinds: {},
     earnedByDay: [],
     netWorthByDay: [],
     incomeMarket: 0,
@@ -1937,6 +1940,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
     rec.netWorthByDay.push(netWorth(state, data));
     rec.laborByDay.push(labor);
+    for (const grade of ['rare', 'epic']) {
+      if (state.stats[`finds.${grade}`]) rec.firstFinds[grade] ??= rec.laborByDay.length;
+    }
     labor = 0;
     const ending = finaleDay(state, data);
     if (ending !== null && rec.endingDay === undefined) {

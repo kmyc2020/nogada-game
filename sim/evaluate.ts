@@ -285,6 +285,11 @@ export function metricValue(data: GameData, result: SimResult, t: Target): numbe
       return runs.length
         ? runs.filter((r) => Number.isFinite(gradeDay(r, g2))).length / runs.length
         : 0;
+    case 'firstFind.median':
+      return quantile(
+        runs.map((r) => r.firstFinds[t.rarity ?? 'rare'] ?? Infinity),
+        0.5,
+      );
     case 'day1Earned.median':
       return quantile(
         runs.map((r) => r.earnedByDay[0] ?? 0),

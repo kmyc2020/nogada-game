@@ -109,7 +109,28 @@
       "bot": "labor",
       "profile": "normal",
       "min": 700,
-      "max": 1000
+      "max": 1150
+    },
+    {
+      "id": "find.rare.normal",
+      "label": "균형형·보통: 첫 레어를 만난 날 중앙값",
+      "metric": "firstFind.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "rarity": "rare",
+      "min": 1,
+      "max": 4
+    },
+    {
+      "id": "find.epic.normal",
+      "label": "균형형·보통: 첫 에픽을 만난 날 중앙값",
+      "metric": "firstFind.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "rarity": "epic",
+      "min": 20,
+      "max": 35,
+      "minDays": 40
     },
     {
       "id": "interest.share",
