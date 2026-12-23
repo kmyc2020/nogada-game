@@ -156,6 +156,11 @@ test('날이 저물면 야영하고, 다음 날 귀환 주문서로 돌아온다
 
 test('섬에서 달그늘 숲으로 나가 달 우물까지 걷는다(M8-08c)', async ({ page }) => {
   await readyToExplore(page, { isle: true });
+  // 섬의 숲은 옆 마을로 이어지지 않는다. 방법 안내는 문에서 연다
+  await expect(page.getByTestId('field-gate')).not.toContainText('옆 마을');
+  await page.getByTestId('guide-job.explore').click();
+  await expect(page.getByTestId('guide-goal')).toContainText('숲을 걸어');
+  await page.getByTestId('guide-close').click();
   await goOut(page);
   await calm(page);
   // 고갯길을 따라 올라가 왼쪽 위 길목으로 나간다
