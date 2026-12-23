@@ -51,9 +51,10 @@ const SIM_TIMEOUT = 30_000;
 
 /**
  * 60일째를 보는 저축형 비교는 뺀다: 균형형이 첫 설비·밭에 돈을 들이는 10일째에는 뜻이 없고,
- * 시드 3개로는 흔들린다. `npm run sim:quick`과 전체 시뮬이 더 많은 시드로 판정한다(M8-02a).
+ * 시드 3개로는 흔들린다. G2 도달일 비율도 뺀다: 첫 레어를 하루 일찍 만난 것만으로 5일 가운데 하루가 움직인다(M8-07a).
+ * 둘 다 `npm run sim:quick`과 전체 시뮬이 더 많은 시드로 판정한다(M8-02a).
  */
-const shortTargets = targets.filter((t) => t.id !== 'dominance.saver');
+const shortTargets = targets.filter((t) => t.id !== 'dominance.saver' && t.id !== 'dominance.g2');
 
 const failedIds = (d: GameData) =>
   evaluate(d, small(d), shortTargets)

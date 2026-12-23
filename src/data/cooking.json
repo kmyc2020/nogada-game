@@ -92,6 +92,10 @@
         {
           "stat": "fishing.reelSpeed",
           "mul": [1, 1.1, 1.2, 1.3]
+        },
+        {
+          "stat": "luck.fishing",
+          "add": [0, 1, 3, 6]
         }
       ]
     },
@@ -111,6 +115,10 @@
         {
           "stat": "mining.helmets",
           "add": [0, 0, 1, 1]
+        },
+        {
+          "stat": "luck.mining",
+          "add": [0, 1, 3, 6]
         }
       ]
     },
@@ -160,6 +168,10 @@
         {
           "stat": "dive.breath",
           "add": [2, 4, 6, 9]
+        },
+        {
+          "stat": "luck.dive",
+          "add": [0, 1, 3, 6]
         }
       ]
     },
@@ -226,6 +238,10 @@
         {
           "stat": "combat.attack",
           "mul": [1.05, 1.1, 1.18, 1.3]
+        },
+        {
+          "stat": "luck.explore",
+          "add": [0, 1, 3, 6]
         }
       ]
     },
@@ -242,6 +258,10 @@
         {
           "stat": "variety.firstMul",
           "mul": [1.2, 1.4, 1.7, 2]
+        },
+        {
+          "stat": "luck.all",
+          "add": [0, 1, 2, 4]
         }
       ]
     },
@@ -276,6 +296,10 @@
         {
           "stat": "carry.payMul",
           "mul": [1.1, 1.2, 1.35, 1.5]
+        },
+        {
+          "stat": "luck.farm",
+          "add": [0, 2, 5, 10]
         }
       ]
     },

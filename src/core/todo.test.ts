@@ -56,7 +56,7 @@ describe('할 일 안내', () => {
     expect(noRoundLeft(s, data)).toBe(true);
     expect(todos(s, data).find((t) => t.kind === 'day-over')?.at).toBe('home');
     s.player.gradeId = 'grade.g3';
-    s.farm.plantings.push({ id: 1, cropId: 'crop.radish', sownDay: 1, care: [] });
+    s.farm.plantings.push({ id: 1, cropId: 'crop.radish', sownDay: 1, care: [], find: null });
     expect(kinds(s)).not.toContain('ripe');
     s.clock.day = ripeDay(data, s.farm.plantings[0]!);
     expect(todos(s, data).find((t) => t.kind === 'ripe')).toMatchObject({ at: 'farm', count: 1 });

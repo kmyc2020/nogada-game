@@ -3,6 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
+import type { Rarity } from '../data';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
 import type { FirstRoundBonus } from './variety';
@@ -76,6 +77,14 @@ export type RejectReason =
   | 'pet-young'
   | 'plain-meal';
 
+/** 손에 넣은 귀한 것 하나 */
+export interface FoundItem {
+  itemId: string;
+  grade: Rarity;
+  /** 공방에서 나온 걸작·보물이면 그 품질 */
+  quality?: number;
+}
+
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
@@ -113,6 +122,9 @@ export type GameEvent =
       plots: number;
       /** 동료가 더 거둔 것(items에 들어 있다, M5-05) */
       help?: PetHelp[];
+      /** 반짝이는 싹에서 열린 귀한 것(M8-07a, items에 들어 있다)과 돌봄이 모자라 못 연 칸 수 */
+      finds?: FoundItem[];
+      faded?: number;
     }
   | { type: 'shop/rented'; spotId: string }
   | { type: 'shop/closed'; spotId: string }
@@ -200,6 +212,8 @@ export type GameEvent =
       first?: FirstRoundBonus;
       /** 탐험에서 먹이를 준 동료(M5-05). friend면 이번에 친해짐 */
       met?: { petId: string; friend: boolean }[];
+      /** 손에 넣은 귀한 것(M8-07a). items에 들어 있다 */
+      finds?: FoundItem[];
       /** 빠른 작업으로 받은 판(M2-09) */
       quick?: true;
     }

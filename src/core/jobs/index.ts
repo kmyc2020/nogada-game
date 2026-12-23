@@ -32,6 +32,7 @@ import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
 import { explorePlanFor, replayExplore, type ExploreResult } from './explore';
+import { rollMasterwork } from '../rarity';
 import { craftBlock, usableLot } from '../workshop';
 import type { TripOutcome } from '../explore';
 import type { Lot } from '../state';
@@ -64,6 +65,8 @@ export interface JobReward {
   care?: number;
   /** 얻는 물건의 품질(공방, M3-05). 없으면 0 */
   quality?: number;
+  /** 하나가 더 좋은 품질로 나왔으면 그 품질(걸작·보물, M8-07a) */
+  masterwork?: number;
   /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
   trip?: TripOutcome & { lost: boolean };
   /** 탐험에서 먹이를 준 동물(M5-05) */
@@ -213,12 +216,16 @@ const workshop: JobRules = {
     if (!replay.ok) return null;
     const goods = workshopGoods(state, data, plan);
     if (goods.batches <= 0) return null;
+    const { day, hour } = state.jobs.active!;
+    const { quality } = replay.replay;
+    const masterwork = rollMasterwork(state, data, plan.recipeId, quality, [day, hour]);
     return {
       items: new Map([[goods.output.itemId, goods.output.qty]]),
       money: 0,
       consume: goods.inputs,
       consumeFilter: (lot) => usableLot(data, lot),
-      quality: replay.replay.quality,
+      quality,
+      ...(masterwork !== null && { masterwork }),
       stats: { 'workshop.batches': goods.batches },
     };
   },

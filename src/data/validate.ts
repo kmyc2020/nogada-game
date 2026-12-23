@@ -43,6 +43,8 @@ import {
   type NeighborDef,
   type NeighborsConfig,
   type CookingConfig,
+  type FindDef,
+  type RarityConfig,
   type DishDef,
   type ProjectDef,
   type CombatConfig,
@@ -146,6 +148,10 @@ export interface GameData {
   neighbors: NeighborsConfig;
   /** 요리(M8-02b). 음식 물건 ID → 음식 */
   cooking: CookingConfig;
+  /** 등급과 귀한 것(M8-07a) */
+  rarity: RarityConfig;
+  /** 나오는 곳(낚시 자리·층·작물·탐험지) → 귀한 것 */
+  findsBySite: Readonly<Record<string, readonly FindDef[]>>;
   dishByItem: Readonly<Record<string, DishDef>>;
   neighborById: Readonly<Record<string, NeighborDef>>;
   assetById: Readonly<Record<string, AssetDef>>;
@@ -215,6 +221,7 @@ const FILE_NAMES = {
   happenings: 'happenings.json',
   neighbors: 'neighbors.json',
   cooking: 'cooking.json',
+  rarity: 'rarity.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -297,6 +304,12 @@ function collectConditionRefs(
   return out;
 }
 
+const findsBySite = (finds: readonly FindDef[]): Record<string, FindDef[]> => {
+  const out: Record<string, FindDef[]> = {};
+  for (const f of finds) for (const s of f.sites) (out[s] ??= []).push(f);
+  return out;
+};
+
 export function validateGameData(raw: RawGameData): ValidationResult {
   const issues: DataIssue[] = [];
 
@@ -327,6 +340,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const explore = parseFile(exploreSchema, raw.jobs.explore, FILE_NAMES.explore, issues);
   const works = parseFile(FILE_SCHEMAS.works, raw.works, FILE_NAMES.works, issues);
   const cooking = parseFile(FILE_SCHEMAS.cooking, raw.cooking, FILE_NAMES.cooking, issues);
+  const rarity = parseFile(FILE_SCHEMAS.rarity, raw.rarity, FILE_NAMES.rarity, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
   const happenings = parseFile(
     FILE_SCHEMAS.happenings,
@@ -363,6 +377,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !happenings ||
     !neighbors ||
     !cooking ||
+    !rarity ||
     !combat ||
     !gear ||
     !pets ||
@@ -1340,6 +1355,55 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // rarity: 등급 차례, 운 능력치, 나오는 곳마다 레어가 있는지, 등급이 붙은 물건은 얻을 길이 있는지
+  {
+    const file = FILE_NAMES.rarity;
+    if (rarity.grades.map((g) => g.id).join() !== 'common,rare,epic,legend,mythic')
+      push(file, 'grades', '일반·레어·에픽·전설·초전설 차례로 적어야 합니다');
+    checkCondition(rarity.epic.unlock, file, 'epic.unlock');
+    for (const [job, stat] of Object.entries(rarity.luck)) {
+      if (!jobById[job]) push(file, `luck.${job}`, `없는 노가다입니다: ${job}`);
+      if (!statById[stat]) push(file, `luck.${job}`, `없는 능력치입니다: ${stat}`);
+    }
+    if (!questClientById[rarity.collector.client])
+      push(file, 'collector.client', `없는 의뢰인입니다: ${rarity.collector.client}`);
+    if (questTemplateById[rarity.collector.template])
+      push(file, 'collector.template', '의뢰 틀 ID와 겹칩니다');
+    for (const [grade, q] of Object.entries(rarity.workshop.quality))
+      if (market.quality[q]?.rarity !== grade)
+        push(file, `workshop.quality.${grade}`, `market.json의 ${q}번 품질이 ${grade}가 아닙니다`);
+    const fishing_ = fishing.zones.map((z) => z.id);
+    const sites = [
+      ...fishing_,
+      ...mining.layers.map((l) => l.id),
+      ...farm.crops.map((c) => c.id),
+      ...explore.sites.map((s) => s.id),
+      ...dive.sites.map((s) => s.id),
+    ];
+    rarity.finds.forEach((f, i) => {
+      const at = `finds[${i}]`;
+      checkItemRef(f.item, file, `${at}.item`);
+      const grade = itemById[f.item]?.rarity;
+      if (grade !== 'rare' && grade !== 'epic')
+        push(file, `${at}.item`, '물건의 등급이 레어나 에픽이어야 합니다');
+      if (!itemById[f.item]?.wild) push(file, `${at}.item`, '장터에서 팔지 않아야 합니다(wild)');
+      f.sites.forEach((s, j) => {
+        if (!sites.includes(s)) push(file, `${at}.sites[${j}]`, `없는 곳입니다: ${s}`);
+      });
+      if (f.sites.some((s) => fishing_.includes(s)) !== (f.power !== undefined))
+        push(file, `${at}.power`, '고기의 힘은 낚시 자리에서만 적습니다');
+    });
+    const found = findsBySite(rarity.finds);
+    for (const s of sites)
+      if (!found[s]?.some((f) => itemById[f.item]?.rarity === 'rare') && !s.startsWith('crop.'))
+        push(file, 'finds', `레어가 나오지 않는 곳입니다: ${s}`);
+    const made = new Set(workshop.recipes.map((r) => r.output.item));
+    items.forEach((it, i) => {
+      if (it.rarity && !made.has(it.id) && !rarity.finds.some((f) => f.item === it.id))
+        push(FILE_NAMES.items, `[${i}].rarity`, '얻을 길이 없는 귀한 것입니다');
+    });
+  }
+
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
   checkCondition(explore.unlock, FILE_NAMES.explore, 'unlock');
   checkItemRef(explore.params.bombItem, FILE_NAMES.explore, 'params.bombItem');
@@ -1908,6 +1972,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       neighborById,
       cooking,
       dishByItem: Object.fromEntries(cooking.dishes.map((d) => [d.item, d])),
+      rarity,
+      findsBySite: findsBySite(rarity.finds),
       assetById,
       projectById,
     },

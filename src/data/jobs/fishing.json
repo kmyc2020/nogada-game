@@ -250,7 +250,8 @@
           "item": "fish.rockfish",
           "mul": 1.4
         }
-      ]
+      ],
+      "luck": 1
     },
     {
       "item": "supply.shrimp",
@@ -263,7 +264,8 @@
           "minPower": 3,
           "mul": 2.5
         }
-      ]
+      ],
+      "luck": 3
     }
   ]
 }

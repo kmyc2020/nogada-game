@@ -65,6 +65,11 @@
       "id": "client.quilt",
       "name": "솜틀집",
       "emoji": "🧵"
+    },
+    {
+      "id": "client.collector",
+      "name": "귀한 것 모으는 이",
+      "emoji": "🧐"
     }
   ],
   "templates": [

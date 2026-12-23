@@ -123,6 +123,12 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
       }
       if (crackNearby(size, cells, i)) s -= 0.6 * m.crackCaution;
       if (cells[i]!.hard) s -= 0.1;
+      // 귀한 원석(M8-07a): 반짝이는 둘레부터, 한 귀퉁이를 찾으면 나머지 칸부터
+      const { find } = plan;
+      if (find && !find.cells.every((c) => rep.dug[c])) {
+        if (find.cells.includes(i) && find.cells.some((c) => rep.dug[c])) s += 2;
+        else if (find.glint.includes(i)) s += 0.5;
+      }
       // 물 새는 굴: 곧 잠길 아래 줄부터
       if (plan.floodEvery) {
         const dry = size - floodedRows(plan, rep.strokesUsed);

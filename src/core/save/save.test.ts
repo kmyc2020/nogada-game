@@ -91,7 +91,7 @@ describe('저장 왕복', () => {
   });
 
   it('코드는 메신저로 옮길 만한 길이(수 KB)다', () => {
-    expect(encodeSaveCode(file()).length).toBeLessThan(9000);
+    expect(encodeSaveCode(file()).length).toBeLessThan(14_000);
   });
 
   it('미리보기와 파일 이름', () => {

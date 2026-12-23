@@ -140,6 +140,10 @@
         {
           "stat": "fishing.hookWindowMs",
           "add": 200
+        },
+        {
+          "stat": "luck.fishing",
+          "add": 1
         }
       ]
     },
@@ -170,6 +174,10 @@
         {
           "stat": "fishing.hookWindowMs",
           "add": 400
+        },
+        {
+          "stat": "luck.fishing",
+          "add": 2
         }
       ]
     },
@@ -207,6 +215,10 @@
         {
           "stat": "fishing.hookWindowMs",
           "add": 500
+        },
+        {
+          "stat": "luck.fishing",
+          "add": 4
         }
       ]
     },
@@ -307,6 +319,10 @@
         {
           "stat": "mining.extraStrokes",
           "add": 3
+        },
+        {
+          "stat": "luck.mining",
+          "add": 1
         }
       ]
     },
@@ -329,6 +345,10 @@
         {
           "stat": "mining.hardHitsCut",
           "add": 1
+        },
+        {
+          "stat": "luck.mining",
+          "add": 3
         }
       ]
     },
@@ -347,6 +367,10 @@
         {
           "stat": "mining.lantern",
           "add": 2
+        },
+        {
+          "stat": "luck.mining",
+          "add": 1
         }
       ]
     },
@@ -365,6 +389,10 @@
         {
           "stat": "mining.lantern",
           "add": 4
+        },
+        {
+          "stat": "luck.mining",
+          "add": 2
         }
       ]
     },
@@ -408,6 +436,10 @@
         {
           "stat": "dive.breath",
           "add": 5
+        },
+        {
+          "stat": "luck.dive",
+          "add": 1
         }
       ]
     },
@@ -433,6 +465,10 @@
         {
           "stat": "dive.breath",
           "add": 10
+        },
+        {
+          "stat": "luck.dive",
+          "add": 2
         }
       ]
     },
@@ -458,6 +494,10 @@
         {
           "stat": "dive.breath",
           "add": 16
+        },
+        {
+          "stat": "luck.dive",
+          "add": 4
         }
       ]
     },
@@ -574,6 +614,10 @@
         {
           "stat": "workshop.rackBatch",
           "add": 2
+        },
+        {
+          "stat": "luck.workshop",
+          "add": 2
         }
       ]
     },
@@ -609,6 +653,10 @@
       "effects": [
         {
           "stat": "workshop.kitchenBatch",
+          "add": 2
+        },
+        {
+          "stat": "luck.workshop",
           "add": 2
         }
       ]
@@ -672,6 +720,10 @@
         {
           "stat": "workshop.forgeBatch",
           "add": 2
+        },
+        {
+          "stat": "luck.workshop",
+          "add": 1
         }
       ]
     },
@@ -690,6 +742,10 @@
         {
           "stat": "workshop.forgeBatch",
           "add": 4
+        },
+        {
+          "stat": "luck.workshop",
+          "add": 3
         }
       ]
     },
@@ -708,6 +764,10 @@
         {
           "stat": "workshop.carpentryBatch",
           "add": 2
+        },
+        {
+          "stat": "luck.workshop",
+          "add": 1
         }
       ]
     },
@@ -726,6 +786,10 @@
         {
           "stat": "workshop.carpentryBatch",
           "add": 4
+        },
+        {
+          "stat": "luck.workshop",
+          "add": 3
         }
       ]
     },
@@ -1314,6 +1378,10 @@
         {
           "stat": "combat.hp",
           "add": 38
+        },
+        {
+          "stat": "luck.explore",
+          "add": 1
         }
       ],
       "made": {
@@ -1349,6 +1417,10 @@
         {
           "stat": "combat.hp",
           "add": 58
+        },
+        {
+          "stat": "luck.explore",
+          "add": 2
         }
       ],
       "made": {
@@ -1384,6 +1456,10 @@
         {
           "stat": "combat.hp",
           "add": 82
+        },
+        {
+          "stat": "luck.explore",
+          "add": 3
         }
       ],
       "made": {
@@ -1419,6 +1495,10 @@
         {
           "stat": "combat.hp",
           "add": 110
+        },
+        {
+          "stat": "luck.explore",
+          "add": 4
         }
       ],
       "made": {

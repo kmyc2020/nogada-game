@@ -127,6 +127,10 @@ export const gameSchema = z.strictObject({
 export type GameConfig = z.infer<typeof gameSchema>;
 
 // ── items.json ─────────────────────────────────────────────
+/** 일반보다 높은 등급(M8-07a) */
+const gradeKind = z.enum(['rare', 'epic', 'legend', 'mythic']);
+export type Rarity = z.infer<typeof gradeKind>;
+
 export const itemSchema = z.strictObject({
   id: contentId,
   name,
@@ -148,6 +152,8 @@ export const itemSchema = z.strictObject({
   wild: z.boolean().optional(),
   /** 남의 물건(이웃이 잃은 것). 팔 수 없고 도감·시세표에 오르지 않는다 */
   keep: z.boolean().optional(),
+  /** 등급(rarity.json grades). 없으면 일반 */
+  rarity: gradeKind.optional(),
   deprecated: z.boolean().optional(),
   note,
 });
@@ -330,7 +336,7 @@ export const marketSchema = z.strictObject({
     }),
   ),
   /** 품질 단계(M3-02): 순번이 재고 묶음의 quality(0 = 보통). 시세에 mul을 곱한다 */
-  quality: z.array(z.strictObject({ name, mul: positive })).min(1),
+  quality: z.array(z.strictObject({ name, mul: positive, rarity: gradeKind.optional() })).min(1),
 });
 export type MarketConfig = z.infer<typeof marketSchema>;
 
@@ -722,6 +728,8 @@ export const fishingSchema = z.strictObject({
       z.strictObject({
         /** 소모품 물건 ID(tools.json supplies에 있어야 함) */
         item: contentId,
+        /** 귀한 것 운(rarity.json) */
+        luck: z.number().nonnegative().optional(),
         /** 가중치 배율. 물건·시장 분류·고기 힘(이상) 중 하나로 고른다. 겹치면 곱한다 */
         catches: z
           .array(
@@ -1867,6 +1875,72 @@ export type CookingConfig = z.infer<typeof cookingSchema>;
 export type DishDef = CookingConfig['dishes'][number];
 export type GroupDef = CookingConfig['groups'][number];
 
+// ── rarity.json: 등급과 귀한 것 (M8-07a, LOOP §1) ──────────
+const share = z.number().min(0).max(1);
+export const raritySchema = z.strictObject({
+  note,
+  /** 낮은 등급부터. 테두리 점 수 = 순서 */
+  grades: z
+    .array(z.strictObject({ id: z.union([z.literal('common'), gradeKind]), name, color }))
+    .length(5),
+  rare: z.strictObject({ base: share, perLuck: share, max: share, firstBy: count }),
+  epic: z.strictObject({
+    base: share,
+    perLuck: share,
+    max: share,
+    /** 못 만난 판마다 더하는 확률 */
+    perMiss: share,
+    unlock: conditionSchema,
+  }),
+  /** 노가다 → 운 능력치 */
+  luck: z.record(contentId, statId),
+  /** 빠른 작업의 레어 확률 = 직접 한 판의 몇 배 */
+  quickShare: share,
+  /** 밭: 한 칸의 확률 = 한 판의 몇 배, 돌봄 평균이 이만큼은 되어야 열린다 */
+  farm: z.strictObject({ plotShare: share, minCare: share }),
+  /** 공방: 이 품질부터 하나가 더 좋은 품질로 나온다(market.json quality의 순번) */
+  workshop: z.strictObject({
+    minQuality: count,
+    quality: z.strictObject({ rare: count, epic: count }),
+  }),
+  /** 낚시: 빛나는 그림자의 크기, 에픽 고비(감은 정도가 at을 넘을 때마다) */
+  fishing: z.strictObject({
+    reach: positive,
+    rush: z.strictObject({
+      at: z.array(share).min(1),
+      warnSec: positive,
+      holdSec: positive,
+      /** 고비 동안 1초에 오르는 장력, 풀려 나가는 감은 정도 */
+      pull: positive,
+      slip: positive,
+    }),
+  }),
+  /** 광맥: 에픽 원석이 걸친 칸 수 */
+  mining: z.strictObject({ epicCells: count }),
+  /** 물질: 이 줄부터 아래에 있다 */
+  dive: z.strictObject({ minRow: z.strictObject({ rare: count, epic: count }) }),
+  /** 가진 귀한 것을 보고 찾아오는 의뢰인: 물건마다 하루에 오는 확률 */
+  collector: z.strictObject({
+    client: contentId,
+    template: contentId,
+    chance: share,
+    days: count,
+    rewardMul: z.tuple([positive, positive]),
+  }),
+  finds: z
+    .array(
+      z.strictObject({
+        item: contentId,
+        sites: z.array(contentId).min(1),
+        /** 낚시: 고기의 힘 */
+        power: count.optional(),
+      }),
+    )
+    .min(1),
+});
+export type RarityConfig = z.infer<typeof raritySchema>;
+export type FindDef = RarityConfig['finds'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
@@ -2042,6 +2116,7 @@ export interface RawGameData {
   happenings: unknown;
   neighbors: unknown;
   cooking: unknown;
+  rarity: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -2078,5 +2153,6 @@ export const FILE_SCHEMAS = {
   happenings: happeningsSchema,
   neighbors: neighborsSchema,
   cooking: cookingSchema,
+  rarity: raritySchema,
   maps: mapsSchema,
 } as const;

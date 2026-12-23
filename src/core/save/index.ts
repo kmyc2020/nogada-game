@@ -117,6 +117,7 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   }
   for (const p of state.farm.plantings) {
     if (!data.cropById[p.cropId]) problems.push(`작물 ${p.cropId}`);
+    if (p.find && !data.itemById[p.find]) problems.push(`반짝이는 싹 ${p.find}`);
   }
   if (state.bank.credit >= data.bank.loan.credit.tiers.length) {
     problems.push(`신용 단계 ${state.bank.credit}`);

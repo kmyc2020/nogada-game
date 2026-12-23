@@ -13,6 +13,7 @@ import { lostItemAt } from '../neighbors';
 import { companion, duelPet, foodValue, petLevel, petWay, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
+import { rollFind, type Find } from '../rarity';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
 
@@ -67,6 +68,8 @@ export interface ExplorePlan {
   bombItem: string;
   /** 데려가는 동료(M5-05) */
   pet: DuelPet | null;
+  /** 오늘 이 산길에 숨은 귀한 것(M8-07a). 줍는 곳의 자리 하나에 있다 */
+  find?: Find;
 }
 
 export interface ExploreResult {
@@ -96,7 +99,7 @@ const SPOTS: [number, number][] = [
 ];
 
 /** 그날그날 더해지는 길 */
-const EXTRA = new Set(['room.meet', 'room.mushroom', 'room.lost', 'room.secret']);
+const EXTRA = new Set(['room.meet', 'room.mushroom', 'room.lost', 'room.secret', 'room.glow']);
 
 function pickStage(
   site: GameData['jobs']['explore']['sites'][number],
@@ -228,6 +231,38 @@ export function makeExplorePlan(
       return { kind: 'gather', id: 'room.secret', art: 'cache', nodes, rare };
     });
   }
+  const find = rollFind(state, data, config.id, siteId, { key: [day, hour] });
+  if (find) {
+    // 지름길로 시작해도 만날 수 있게 가 본 곳보다 안쪽에 둔다
+    const from = Math.min(record.best, last);
+    const rng = deriveRng(...key, `${siteId}/find`);
+    const spots = stages
+      .slice(from)
+      .flat()
+      .flatMap((p) => (p.kind === 'gather' && !EXTRA.has(p.id) ? p.nodes : []));
+    if (spots.length > 0) {
+      const node = spots[rng.int(0, spots.length - 1)]!;
+      node.itemId = find.itemId;
+      node.qty = 1;
+    } else {
+      const [x, y] = SPOTS[rng.int(0, SPOTS.length - 1)]!;
+      const nodes = [{ itemId: find.itemId, qty: 1, x, y }];
+      // 희귀 재료가 꼭 나올 차례면 이 길에도 있다
+      const sure = stages[last]!.every((p) => !('rare' in p) || p.rare !== null);
+      addPlace(
+        last,
+        stages[last]!,
+        {
+          kind: 'gather',
+          id: 'room.glow',
+          art: 'cache',
+          nodes,
+          rare: sure ? site.rare : null,
+        },
+        rng,
+      );
+    }
+  }
   const friend = companion(state, data);
   const { boss } = site;
   const fresh = 1 - bossTired(state, data, siteId);
@@ -257,6 +292,7 @@ export function makeExplorePlan(
     packBombs: config.params.packBombs,
     bombItem: config.params.bombItem,
     pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
+    ...(find && { find }),
   };
 }
 

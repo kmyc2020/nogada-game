@@ -6,6 +6,7 @@ import type { Action } from '../actions';
 import { reduce } from '../reducer';
 import { createInitialState, type GameState } from '../state';
 import {
+  biteFor,
   biteWaitSec,
   catchFor,
   checkFishingResult,
@@ -20,7 +21,7 @@ const data = getGameData();
 const DOCK = 'zone.dock';
 const BREAKWATER = 'zone.breakwater';
 const FISHING = 'job.fishing';
-/** 하루 첫 판 덤은 variety.test.ts에서 따로 본다 */
+/** 하루 첫 판 덤은 variety.test.ts에서, 귀한 고기는 rarity.test.ts에서 따로 본다 */
 const fresh = (d = data, seed = 'fish') => {
   const s = createInitialState(d, { seed, now: 0 });
   s.today.jobs[FISHING] = 1;
@@ -42,7 +43,7 @@ function caught(plan: FishingPlan, n: number, d = 0.5): FishingResult {
   const catches = Array.from({ length: n }, (_, castIndex) => ({
     castIndex,
     distance: d,
-    itemId: catchFor(plan.catches, d, plan.casts[castIndex]!.catchRoll).itemId,
+    itemId: biteFor(plan, plan.casts[castIndex]!, d).itemId,
   }));
   return { ...EMPTY_FISHING_RESULT, casts: n, catches };
 }
@@ -312,7 +313,7 @@ describe('낚시 판 액션', () => {
       d2,
     ).state;
     const plan = fishingPlanFor(s1, d2)!;
-    expect(plan.catches.map((c) => c.name)).toEqual(['가자미']);
+    expect(plan.catches.filter((c) => c.weightNear > 0).map((c) => c.name)).toEqual(['가자미']);
     const r = run(s1, { type: 'job/complete', result: caught(plan, 2) }, d2);
     expect(r.state.inventory).toEqual([{ itemId: 'fish.flounder', qty: 2, age: 0, quality: 0 }]);
   });

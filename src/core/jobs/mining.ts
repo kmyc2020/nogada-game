@@ -12,6 +12,7 @@
 import type { GameData } from '../../data';
 import { twistFor } from '../happenings';
 import { statValue } from '../progression';
+import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -53,6 +54,16 @@ export interface MiningPlan {
   blastItem: string;
   /** 물 새는 굴(M8-01): 곡괭이질 이만큼마다 맨 아래부터 한 줄씩 잠긴다 */
   floodEvery?: number;
+  /**
+   * 귀한 원석(M8-07a): 에픽은 여러 칸에 걸쳐 있어 모두 파야 나온다.
+   * glint = 반짝임이 비치는 둘레(이 안 어딘가에 있다)
+   */
+  find?: Find & { cells: number[]; glint: number[] };
+}
+
+/** 아직 못 판 광석 칸이 남았는지. 물에 잠긴 칸은 뺀다 */
+export function oreLeft(plan: MiningPlan, dug: readonly boolean[], used: number): boolean {
+  return plan.cells.some((c, i) => c.ore && !dug[i] && !isFlooded(plan, i, used));
 }
 
 /** 곡괭이질을 used번 했을 때 잠긴 줄 수 */
@@ -152,6 +163,18 @@ export function makeMiningPlan(
     }
   }
 
+  const found = rollFind(state, data, config.id, layerId, { key: [day, hour] });
+  const find = found && {
+    ...found,
+    ...buryFind(
+      deriveRng(state.meta.seed, 'find.mine', day, hour, layerId),
+      cells,
+      size,
+      found,
+      data.rarity.mining.epicCells,
+    ),
+  };
+
   // 미리 판 칸: 광석·금 간 칸이 아닌 곳 중, 단서가 있는(숫자 > 0) 칸을 먼저 고른다
   const revealed: number[] = [];
   const candidates = free.filter((i) => !cells[i]!.ore && !cells[i]!.cracked);
@@ -169,16 +192,58 @@ export function makeMiningPlan(
     rockfallKeepRatio,
     cells,
     revealed,
-    ores: layer.ores.map((o) => {
-      const item = data.itemById[o.item];
-      return { itemId: o.item, name: item?.name ?? o.item, emoji: item?.emoji ?? '' };
+    ores: [...layer.ores.map((o) => o.item), ...(find ? [find.itemId] : [])].map((itemId) => {
+      const item = data.itemById[itemId];
+      return { itemId, name: item?.name ?? itemId, emoji: item?.emoji ?? '' };
     }),
     helmets,
     blasts: Math.min(p.maxBlasts, owned),
     blastRadius: p.blastRadius,
     blastItem: p.blastItem,
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
+    ...(find && { find }),
   };
+}
+
+/** 귀한 원석을 묻는다: 레어는 한 칸, 에픽은 네모난 여러 칸(금 간 칸을 피해서) */
+function buryFind(
+  rng: Rng,
+  cells: MiningCell[],
+  size: number,
+  find: Find,
+  epicCells: number,
+): { cells: number[]; glint: number[] } {
+  const block = (at: number, side: number): number[] | null => {
+    const x = at % size;
+    const y = Math.floor(at / size);
+    if (x + side > size || y + side > size) return null;
+    return Array.from(
+      { length: side * side },
+      (_, k) => at + (k % side) + Math.floor(k / side) * size,
+    );
+  };
+  const spots = shuffled(rng, cells.length);
+  const pick = (side: number, ok: (c: MiningCell) => boolean) => {
+    for (const at of spots) {
+      const list = block(at, side);
+      if (list?.every((i) => ok(cells[i]!))) return list;
+    }
+    return null;
+  };
+  const wide = find.grade === 'epic' ? Math.round(Math.sqrt(epicCells)) : 1;
+  const empty = (c: MiningCell) => !c.cracked && !c.ore;
+  const safe = (c: MiningCell) => !c.cracked;
+  const at = pick(wide, empty) ?? pick(wide, safe) ?? pick(1, safe) ?? [0];
+  for (const i of at) {
+    cells[i]!.ore = find.itemId;
+    cells[i]!.cracked = false;
+    if (at.length > 1) cells[i]!.hard = false;
+  }
+  // 반짝임은 원석보다 넓게 비친다. 어느 쪽으로 넓은지는 모른다
+  const side = Math.min(size, Math.round(Math.sqrt(at.length)) + 2);
+  const left = Math.max(0, Math.min(size - side, (at[0]! % size) - rng.int(0, 2)));
+  const top = Math.max(0, Math.min(size - side, Math.floor(at[0]! / size) - rng.int(0, 2)));
+  return { cells: at, glint: block(top * size + left, side)! };
 }
 
 /** 화약이 무너뜨리는 칸(중심 포함, 판 밖은 뺀다) */
@@ -276,7 +341,13 @@ export function replayMining(
     blastsLeft: plan.blasts,
   };
   for (const i of plan.revealed) r.dug[i] = true;
-  const oreTotal = plan.cells.filter((c) => c.ore !== null).length;
+  /** 칸을 다 팠을 때 나온 것. 여러 칸짜리 원석은 마지막 칸에서 통째로 나온다 */
+  const collect = (i: number) => {
+    const { ore } = plan.cells[i]!;
+    if (!ore) return;
+    if (plan.find?.cells.includes(i) && !plan.find.cells.every((k) => r.dug[k])) return;
+    r.collected.push(ore);
+  };
   const validCell = (raw: unknown): raw is number =>
     typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < total;
 
@@ -292,9 +363,7 @@ export function replayMining(
     r.over = true;
   };
   const checkOver = () => {
-    const left = plan.floodEvery
-      ? plan.cells.some((c, i) => c.ore && !r.dug[i] && !isFlooded(plan, i, r.strokesUsed))
-      : r.collected.length < oreTotal;
+    const left = oreLeft(plan, r.dug, r.strokesUsed);
     if ((r.strokesLeft <= 0 && r.blastsLeft <= 0) || !left) r.over = true;
   };
 
@@ -322,7 +391,7 @@ export function replayMining(
         const c = plan.cells[i]!;
         if (r.dug[i] || c.cracked) continue;
         r.dug[i] = true;
-        if (c.ore) r.collected.push(c.ore);
+        collect(i);
       }
       for (const i of area) {
         if (r.over) break;
@@ -353,7 +422,7 @@ export function replayMining(
       if (r.over) break;
     } else if (r.hitsOn[raw]! >= hitsNeeded(plan, raw)) {
       r.dug[raw] = true;
-      if (cell.ore) r.collected.push(cell.ore);
+      collect(raw);
     }
     checkOver();
   }
@@ -366,7 +435,8 @@ export function replayMining(
     r.rockfallAt === null
       ? r.collected.length
       : Math.ceil(r.collected.length * plan.rockfallKeepRatio);
-  r.kept = r.collected.slice(0, keep);
+  // 귀한 원석은 낙석에도 꼭 쥐고 나온다
+  r.kept = r.collected.filter((id, i) => i < keep || id === plan.find?.itemId);
   return { ok: true, replay: r };
 }
 

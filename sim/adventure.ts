@@ -33,7 +33,7 @@ import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
 import { STAT } from '../src/core/statIds';
-import { canStore } from '../src/core/storage';
+import { canStore, storageFree } from '../src/core/storage';
 import type { CargoLot } from '../src/core/region';
 import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
@@ -360,9 +360,12 @@ export function createAdventurer(host: AdventureHost) {
       for (const [itemId, qty] of want) {
         const short = qty - itemCount(get(), itemId);
         const price = (data.supplyByItem[itemId]?.price ?? 0) * short;
-        if (short > 0 && withdrawFor(price)) act({ type: 'supply/buy', itemId, qty: short });
+        // 짐을 사고도 창고에 한 칸은 남아야 길을 나설 수 있다
+        if (short > 0 && canStore(get(), data, itemId, short + 1) && withdrawFor(price))
+          act({ type: 'supply/buy', itemId, qty: short });
       }
     });
+    if (storageFree(get(), data) <= 0) return false;
     if (
       !act({ type: 'job/start', jobId: job.id, zoneId: site.id }).some(
         (e) => e.type === 'job/started',

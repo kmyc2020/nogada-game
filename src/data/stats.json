@@ -258,5 +258,47 @@
     "name": "하루 첫 판 덤",
     "default": 1,
     "note": "하루 첫 판 덤 비율에 곱한다(음식)"
+  },
+  {
+    "id": "luck.all",
+    "name": "무슨 일에서나 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.fishing",
+    "name": "낚시에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.mining",
+    "name": "광맥에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.dive",
+    "name": "물질에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.explore",
+    "name": "탐험에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.farm",
+    "name": "밭에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
+  },
+  {
+    "id": "luck.workshop",
+    "name": "공방에서 귀한 것 운",
+    "default": 0,
+    "note": "1마다 한 판에 레어를 만날 확률이 1%p 오른다"
   }
 ]

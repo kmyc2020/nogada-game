@@ -9,6 +9,7 @@ import { seasonCatchMultiplier } from '../calendar';
 import type { FishingBait, FishingConfig, GameData } from '../../data';
 import { twistFor } from '../happenings';
 import { computeStats, statValue } from '../progression';
+import { canLand, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -57,6 +58,9 @@ export interface FishingPlan {
   bait: string | null;
   /** 던지기마다 미리 정한 값. 길이 = 한 판의 미끼 수 */
   casts: FishingCast[];
+  /** 귀한 고기(M8-07a): cast번째 던질 때 빛나는 그림자로 지나간다 */
+  find?: Find & { cast: number; distance: number };
+  rush: GameData['rarity']['fishing']['rush'];
 }
 
 export interface FishingCatch {
@@ -203,6 +207,31 @@ export function makeFishingPlan(
     const swim = deriveRng(state.meta.seed, 'happening.school', day, hour, zoneId);
     for (const cast of casts) cast.shadows = schoolShadows(swim, pool, school.shadows);
   }
+  const found = rollFind(state, data, config.id, zoneId, {
+    key: [day, hour],
+    extraLuck: bait?.luck ?? 0,
+    can: canLand(state, data),
+  });
+  let find: FishingPlan['find'];
+  if (found) {
+    const { reach } = data.rarity.fishing;
+    const swim = deriveRng(state.meta.seed, 'find.fish', day, hour, zoneId);
+    const cast = swim.int(0, casts.length - 1);
+    const distance = swim.range(reach, 1 - reach);
+    find = { ...found, cast, distance };
+    // 빛나는 그림자가 맨 앞이라 다른 그림자와 겹쳐도 귀한 고기가 문다
+    const shadow = { distance, reach, itemId: found.itemId };
+    casts[cast]!.shadows = [shadow, ...(casts[cast]!.shadows ?? [])];
+    const item = data.itemById[found.itemId]!;
+    catches.push({
+      itemId: item.id,
+      name: item.name,
+      emoji: item.emoji,
+      power: data.findsBySite[zoneId]!.find((f) => f.item === item.id)!.power!,
+      weightNear: 0,
+      weightFar: 0,
+    });
+  }
   return {
     jobId: config.id,
     zoneId,
@@ -213,6 +242,8 @@ export function makeFishingPlan(
     catches,
     bait: bait ? bait.item : null,
     casts,
+    ...(find && { find }),
+    rush: data.rarity.fishing.rush,
   };
 }
 

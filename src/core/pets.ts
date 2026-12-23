@@ -286,11 +286,14 @@ export function roundHelp(
     if (pet.help.kind === 'pay') {
       const extra = Math.floor(money * rate);
       if (extra > 0) out.push({ petId: pet.id, items: [], money: extra });
-    } else if (pet.help.kind === 'extra' && items.length > 0) {
+    } else if (pet.help.kind === 'extra') {
+      // 귀한 것은 직접 찾은 것뿐이다
+      const plain = items.filter((i) => !data.itemById[i.itemId]?.rarity);
+      if (plain.length === 0) continue;
       const { day, hour } = state.clock;
       const rng = deriveRng(state.meta.seed, jobId, day, hour, pet.id);
       if (!rng.chance(rate)) continue;
-      const got = items[rng.weightedIndex(items.map((i) => i.qty))]!;
+      const got = plain[rng.weightedIndex(plain.map((i) => i.qty))]!;
       out.push({
         petId: pet.id,
         items: [{ itemId: got.itemId, qty: 1, quality: 0 }],
@@ -314,6 +317,7 @@ export function harvestHelp(
     const { day, hour } = state.clock;
     const rng = deriveRng(state.meta.seed, 'farm.harvest', day, hour, pet.id);
     const items = yields
+      .filter((y) => !data.itemById[y.itemId]?.rarity)
       .map((y) => {
         const more = y.qty * rate;
         return { ...y, qty: Math.floor(more) + (rng.chance(more % 1) ? 1 : 0) };

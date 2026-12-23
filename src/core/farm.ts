@@ -9,6 +9,7 @@ import type { CropDef, GameData } from '../data';
 import { seasonOf } from './calendar';
 import { storageFree } from './storage';
 import { isUnlocked, statValue } from './progression';
+import { rollFind } from './rarity';
 import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
 import { STAT } from './statIds';
@@ -100,6 +101,35 @@ export function harvestYield(state: GameState, data: GameData, planting: Plantin
   };
 }
 
+/**
+ * 심을 때 반짝이는 싹이 섞였는지(M8-07a). 에픽이면 옆 칸까지 두 칸이 함께 반짝인다.
+ * 칸마다 물건 ID나 null. 열리려면 돌봄 평균이 minCare는 되어야 한다
+ */
+export function sproutFinds(
+  state: GameState,
+  data: GameData,
+  crop: CropDef,
+  plots: number,
+): (string | null)[] {
+  const jobId = data.jobs.farmcare.id;
+  const out: (string | null)[] = Array.from({ length: plots }, () => null);
+  for (let i = 0; i < plots; i++) {
+    if (out[i]) continue;
+    const find = rollFind(state, data, jobId, crop.id, {
+      key: [state.clock.day, state.farm.nextId + i],
+      share: data.rarity.farm.plotShare,
+    });
+    if (!find) continue;
+    out[i] = find.itemId;
+    if (find.grade === 'epic' && i + 1 < plots) out[i + 1] = find.itemId;
+  }
+  return out;
+}
+
+/** 반짝이는 싹이 열릴 만큼 돌봤는지 */
+export const findOpens = (data: GameData, p: Planting): boolean =>
+  !!p.find && careAverage(data, p) >= data.rarity.farm.minCare;
+
 /** 이날 아직 자라는 칸들(밭 돌보기가 돌보는 칸) */
 export function growingPlantings(state: GameState, data: GameData, day: number): Planting[] {
   return state.farm.plantings.filter((p) => p.sownDay <= day && !isRipe(data, p, day));
@@ -132,7 +162,11 @@ export function ripePlantings(state: GameState, data: GameData): Planting[] {
 }
 
 /** 거둘 것을 모두 창고에 넣을 수 있는지(부피 합) */
-export function canStoreHarvest(state: GameState, data: GameData, yields: HarvestYield[]): boolean {
+export function canStoreHarvest(
+  state: GameState,
+  data: GameData,
+  yields: readonly { itemId: string; qty: number }[],
+): boolean {
   const volume = yields.reduce((n, y) => n + y.qty * (data.itemById[y.itemId]?.volume ?? 1), 0);
   return volume <= storageFree(state, data);
 }

@@ -60,9 +60,45 @@ function offerFrom(
   };
 }
 
+/**
+ * 귀한 것 모으는 이(M8-07a): 창고에 있는 레어 이상의 물건을 보고 찾아와 장터보다 훨씬 후하게 산다.
+ * 물건마다 그날 오는지는 시드로 정해지고, 하루에 한 명만 온다.
+ */
+function collectorOffer(state: GameState, data: GameData): QuestOffer | null {
+  const { client, template, chance, days, rewardMul } = data.rarity.collector;
+  const { day } = state.clock;
+  const { region, rewardRound } = data.quests;
+  const visits = data.items
+    .filter((i) => i.rarity && !i.deprecated && deliverableQty(state, data, i.id) > 0)
+    .map((item) => {
+      const rng = deriveRng(state.meta.seed, 'quests.collector', day, 0, item.id);
+      return { item, roll: rng.next(), mul: rng.range(...rewardMul) };
+    })
+    .filter((v) => v.roll < chance)
+    .sort((a, b) => a.roll - b.roll);
+  const best = visits[0];
+  if (!best) return null;
+  const unit = regionalBasePrice(data, region, best.item.id);
+  const reward = unit * best.mul * statValue(state, data, STAT.questsRewardMul);
+  return {
+    key: `${day}:${template}:${best.item.id}`,
+    templateId: template,
+    clientId: client,
+    itemId: best.item.id,
+    qty: 1,
+    days,
+    reward: roundTo(reward, rewardRound),
+  };
+}
+
 /** 오늘 게시판에 붙은 의뢰 전체(이미 맡은 것 포함). 게시판이 잠겨 있으면 빈 목록 */
 export function questBoard(state: GameState, data: GameData): QuestOffer[] {
   if (!isQuestBoardUnlocked(state, data)) return [];
+  const visitor = collectorOffer(state, data);
+  return visitor ? [...dailyOffers(state, data), visitor] : dailyOffers(state, data);
+}
+
+function dailyOffers(state: GameState, data: GameData): QuestOffer[] {
   const day = state.clock.day;
   const pool = data.quests.templates.filter(
     (tpl) => !data.itemById[tpl.item]?.deprecated && isUnlocked(state, data, tpl.unlock),

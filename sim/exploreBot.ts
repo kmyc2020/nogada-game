@@ -128,6 +128,11 @@ export function playTrip(
     // 새 동물은 좋아하는 먹이가 있으면 먼저 만난다
     const friend = stage.findIndex((p) => p.kind === 'meet' && opts.treats?.[p.petId]);
     if (friend >= 0) choice = friend;
+    // 빛나는 것이 보이는 길로 간다(M8-07a)
+    const glow = stage.findIndex(
+      (p) => p.kind === 'gather' && p.nodes.some((n) => n.itemId === plan.find?.itemId),
+    );
+    if (glow >= 0) choice = glow;
     const place = stage[choice]!;
     result.path.push(choice);
     if (place.kind === 'meet') {

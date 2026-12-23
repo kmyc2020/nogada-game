@@ -63,25 +63,45 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
   const out: { emoji: string; name: string }[] = [];
   const add = (emoji: string, names: readonly { name: string }[]) =>
     names.forEach(({ name }) => out.push({ emoji, name }));
+  // 귀한 것(M8-07a): 어느 자리에 숨는지
+  const hides = data.rarity.finds.find((f) => f.item === itemId)?.sites ?? [];
+  const at = (id: string, own: boolean) => own || hides.includes(id);
   add(
     fishing.emoji,
-    fishing.zones.filter((z) => z.catches.some((c) => c.item === itemId)),
+    fishing.zones.filter((z) =>
+      at(
+        z.id,
+        z.catches.some((c) => c.item === itemId),
+      ),
+    ),
   );
   add(
     mining.emoji,
-    mining.layers.filter((l) => l.ores.some((o) => o.item === itemId)),
+    mining.layers.filter((l) =>
+      at(
+        l.id,
+        l.ores.some((o) => o.item === itemId),
+      ),
+    ),
   );
   add(
     dive.emoji,
     dive.sites.filter((s) =>
-      s.bands.some((b) => [...b.items, ...b.piles].some((e) => e.item === itemId)),
+      at(
+        s.id,
+        s.bands.some((b) => [...b.items, ...b.piles].some((e) => e.item === itemId)),
+      ),
     ),
   );
   add(
     '🌱',
     data.farm.crops
-      .filter((c) => c.item === itemId)
-      .map(() => ({ name: data.jobs.farmcare.fields[0]!.name })),
+      .filter((c) => at(c.id, c.item === itemId))
+      .map((c) => ({
+        name: hides.includes(c.id)
+          ? data.itemById[c.item]!.name
+          : data.jobs.farmcare.fields[0]!.name,
+      })),
   );
   add(
     workshop.emoji,
@@ -89,8 +109,8 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
   );
   add(
     explore.emoji,
-    explore.sites.filter(
-      (s) => s.rare === itemId || JSON.stringify(s.rooms).includes(`"${itemId}"`),
+    explore.sites.filter((s) =>
+      at(s.id, s.rare === itemId || JSON.stringify(s.rooms).includes(`"${itemId}"`)),
     ),
   );
   add(

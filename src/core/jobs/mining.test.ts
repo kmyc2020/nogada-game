@@ -56,7 +56,7 @@ describe('광맥 판 계획', () => {
     for (let hour = 6; hour < 20; hour++) {
       const plan = makeMiningPlan(fresh(), data, LAYER, 2, hour);
       expect(plan.cells).toHaveLength(size * size);
-      const ores = plan.cells.filter((c) => c.ore).length;
+      const ores = plan.cells.filter((c) => c.ore && c.ore !== plan.find?.itemId).length;
       const cracks = plan.cells.filter((c) => c.cracked).length;
       expect(ores).toBeGreaterThanOrEqual(layer.oreCount[0]);
       expect(ores).toBeLessThanOrEqual(layer.oreCount[1]);

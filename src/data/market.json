@@ -140,6 +140,16 @@
     {
       "name": "명품",
       "mul": 1.8
+    },
+    {
+      "name": "걸작",
+      "mul": 3,
+      "rarity": "rare"
+    },
+    {
+      "name": "보물",
+      "mul": 6,
+      "rarity": "epic"
     }
   ]
 }

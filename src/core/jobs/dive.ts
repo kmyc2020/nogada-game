@@ -11,6 +11,7 @@
  */
 import type { DiveSite, GameData } from '../../data';
 import { statValue } from '../progression';
+import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -38,6 +39,8 @@ export interface DivePlan {
   /** 처음 들어가는 줄(열) */
   start: number;
   cells: DiveCell[];
+  /** 빛나는 것(M8-07a): at번 칸. 에픽은 깊은 곳 돌무더기 속에 있다 */
+  find?: Find & { at: number };
 }
 
 /** 위·아래·왼쪽·오른쪽으로 한 칸, P = 캐기 */
@@ -130,6 +133,20 @@ export function makeDivePlan(
     const under = row * cols + start;
     if (cells[under]!.kind === 'rock') cells[under] = { kind: 'water' };
   }
+  const found = rollFind(state, data, config.id, siteId, { key: [day, hour] });
+  let find: DivePlan['find'];
+  if (found) {
+    const hide = deriveRng(state.meta.seed, 'find.dive', day, hour, siteId);
+    const top = data.rarity.dive.minRow[found.grade === 'epic' ? 'epic' : 'rare'];
+    const spots = cells
+      .map((c, i) => ({ c, i }))
+      .filter(({ c, i }) => {
+        return i >= top * cols && c.kind !== 'rock' && c.kind !== 'bubble';
+      });
+    const { i } = spots[hide.int(0, spots.length - 1)]!;
+    cells[i] = { kind: found.grade === 'epic' ? 'pile' : 'item', item: found.itemId };
+    find = { ...found, at: i };
+  }
   return {
     jobId: config.id,
     siteId,
@@ -143,6 +160,7 @@ export function makeDivePlan(
     heavyFrom: p.heavyFrom,
     start,
     cells,
+    ...(find && { find }),
   };
 }
 

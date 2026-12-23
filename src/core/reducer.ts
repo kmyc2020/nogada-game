@@ -7,7 +7,7 @@ import { RECORD, STAT } from './statIds';
 import { produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
-import { isLoggable, type GameEvent, type RejectReason } from './events';
+import { isLoggable, type FoundItem, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type GameState } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
@@ -34,14 +34,17 @@ import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mast
 import {
   canStoreHarvest,
   freePlots,
+  findOpens,
   harvestYield,
+  sproutFinds,
   canGrow,
   isFarmUnlocked,
   ripePlantings,
   sowCost,
   applyCare,
 } from './farm';
-import { recordCraftSale } from './workshop';
+import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
+import { isCraftedItem, recordCraftSale } from './workshop';
 import { planTrip, travel, tripBlock } from './region';
 import {
   engraveBlock,
@@ -170,6 +173,22 @@ function addHelp(draft: GameState, help: readonly PetHelp[], statPrefix: string)
     if (h.money > 0) earn(draft, h.money);
     draft.stats['pets.helped'] = (draft.stats['pets.helped'] ?? 0) + 1;
   }
+}
+
+/** 얻은 것 가운데 귀한 것. 공방은 재료가 귀해도 걸작·보물로 나온 하나만 센다 */
+function foundItems(
+  data: GameData,
+  got: readonly { itemId: string }[],
+  masterwork?: number,
+): FoundItem[] {
+  if (got.length > 0 && isCraftedItem(data, got[0]!.itemId)) {
+    const grade = masterwork && data.market.quality[masterwork]?.rarity;
+    return grade ? [{ itemId: got[0]!.itemId, grade, quality: masterwork }] : [];
+  }
+  return got.flatMap(({ itemId }) => {
+    const grade = rarityOf(data, itemId);
+    return grade ? [{ itemId, grade }] : [];
+  });
 }
 
 const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
@@ -681,12 +700,14 @@ const handlers: HandlerTable = {
     if (!canSpendHours(draft, data, data.farm.sowHours)) return ctx.reject('not-enough-time');
     spend(draft, cost);
     spendHours(draft, data, data.farm.sowHours);
+    const sprouts = sproutFinds(before, data, crop, plots);
     for (let i = 0; i < plots; i++) {
       draft.farm.plantings.push({
         id: draft.farm.nextId,
         cropId,
         sownDay: draft.clock.day,
         care: [],
+        find: sprouts[i]!,
       });
       draft.farm.nextId += 1;
     }
@@ -700,7 +721,12 @@ const handlers: HandlerTable = {
     const ripe = ripePlantings(before, data);
     if (ripe.length === 0) return ctx.reject('nothing-to-harvest');
     if (!canSpendHours(draft, data, data.farm.harvestHours)) return ctx.reject('not-enough-time');
-    const yields = ripe.map((p) => harvestYield(before, data, p));
+    const opened = ripe.filter((p) => findOpens(data, p));
+    const faded = ripe.filter((p) => p.find).length - opened.length;
+    const yields = [
+      ...ripe.map((p) => harvestYield(before, data, p)),
+      ...opened.map((p) => ({ itemId: p.find!, qty: 1, quality: 0 })),
+    ];
     if (!canStoreHarvest(before, data, yields)) return ctx.reject('storage-full');
     spendHours(draft, data, data.farm.harvestHours);
     const items = new Map<string, { itemId: string; qty: number; quality: number }>();
@@ -715,6 +741,16 @@ const handlers: HandlerTable = {
     const done = new Set(ripe.map((p) => p.id));
     draft.farm.plantings = draft.farm.plantings.filter((p) => !done.has(p.id));
     draft.stats['farm.harvests'] = (draft.stats['farm.harvests'] ?? 0) + ripe.length;
+    const finds = foundItems(
+      data,
+      opened.map((p) => ({ itemId: p.find! })),
+    );
+    recordFinds(
+      draft,
+      data,
+      data.jobs.farmcare.id,
+      finds.map((f) => f.grade),
+    );
     const help = harvestHelp(before, data, [...items.values()]);
     addHelp(draft, help, 'harvested.');
     ctx.emit({
@@ -722,6 +758,8 @@ const handlers: HandlerTable = {
       items: withHelp([...items.values()], help),
       plots: ripe.length,
       ...(help.length > 0 ? { help } : {}),
+      ...(finds.length > 0 ? { finds } : {}),
+      ...(faded > 0 ? { faded } : {}),
     });
   },
   'quest/abandon': (draft, { questId }, ctx) => {
@@ -748,6 +786,19 @@ const handlers: HandlerTable = {
     const reward = quickReward(before, data, jobId, zoneId);
     if (!reward) return ctx.reject('no-recent');
     const items = [...reward.items].map(([itemId, qty]) => ({ itemId, qty }));
+    // 빠른 작업에서도 가끔 레어까지는 나온다(M8-07a)
+    const find = rollFind(before, data, jobId, zoneId, {
+      key: [before.clock.day, before.clock.hour],
+      share: data.rarity.quickShare,
+      grades: ['rare'],
+      can: canLand(before, data),
+    });
+    if (find) items.push({ itemId: find.itemId, qty: 1 });
+    const finds = foundItems(data, find ? [find] : []);
+    countFinds(
+      draft,
+      finds.map((f) => f.grade),
+    );
     for (const { itemId, qty } of items) {
       addToInventory(draft.inventory, itemId, qty);
       const key = `${rules.statPrefix}${itemId}`;
@@ -768,6 +819,7 @@ const handlers: HandlerTable = {
       items: withHelp(items, help),
       ...(reward.money > 0 ? { money: reward.money + helpMoney(help) } : {}),
       ...(help.length > 0 ? { help } : {}),
+      ...(finds.length > 0 ? { finds } : {}),
       hours: job.hours,
       quick: true,
     });
@@ -814,7 +866,9 @@ const handlers: HandlerTable = {
       draft.stats[`earned.${active.jobId}`] = (draft.stats[`earned.${active.jobId}`] ?? 0) + money;
     }
     for (const { itemId, qty } of items) {
-      addToInventory(draft.inventory, itemId, qty, 0, rewards.quality ?? 0);
+      const best = rewards.masterwork === undefined ? 0 : 1;
+      addToInventory(draft.inventory, itemId, qty - best, 0, rewards.quality ?? 0);
+      if (best) addToInventory(draft.inventory, itemId, best, 0, rewards.masterwork);
       const key = `${rules.statPrefix}${itemId}`;
       draft.stats[key] = (draft.stats[key] ?? 0) + qty;
     }
@@ -847,6 +901,17 @@ const handlers: HandlerTable = {
     const firstWin = !!rewards.trip?.won && trailRecord(ctx.before, rewards.trip.siteId).wins === 0;
     if (rewards.trip) applyTrip(draft, rewards.trip);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
+    const finds = foundItems(
+      ctx.data,
+      items.flatMap(({ itemId, qty }) => Array.from({ length: qty }, () => ({ itemId }))),
+      rewards.masterwork,
+    );
+    recordFinds(
+      draft,
+      ctx.data,
+      active.jobId,
+      finds.map((f) => f.grade),
+    );
     draft.jobs.active = null;
     // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 보통 판은 빠른 작업 기준으로 남긴다
     const levelBefore = masteryLevel(ctx.before, ctx.data, active.jobId);
@@ -869,6 +934,7 @@ const handlers: HandlerTable = {
       ...(help.length > 0 ? { help } : {}),
       ...(first ? { first } : {}),
       ...(met.length > 0 ? { met } : {}),
+      ...(finds.length > 0 ? { finds } : {}),
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),

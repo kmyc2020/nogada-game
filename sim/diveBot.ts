@@ -99,7 +99,8 @@ export function playDive(
       };
       const back = wayUp(plan, there);
       if (!back || cost + back.cost + skill.spare > s.breath) continue;
-      const value = dig ? pileValue(row) : price(cell.item);
+      // 빛나는 것은 돌무더기 속에 있어도 보인다(M8-07a)
+      const value = dig && plan.find?.at !== i ? pileValue(row) : price(cell.item);
       options.push({ score: value / (cost + 1), moves: r.moves + (dig ? 'P' : '') });
     }
     options.sort((a, b) => b.score - a.score);

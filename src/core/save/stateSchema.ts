@@ -206,6 +206,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         cropId: z.string(),
         sownDay: pos,
         care: z.array(z.number().check(z.gte(0), z.lte(1))),
+        find: z.nullable(z.string()),
       }),
     ),
     nextId: pos,
@@ -243,6 +244,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     known: z.record(z.string(), int),
     meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
   }),
+  finds: z.record(z.string(), nonNeg),
   resources: z.record(z.string(), z.number().check(z.nonnegative())),
   today: z.strictObject({
     earned: nonNeg,

@@ -27,6 +27,10 @@
             {
               "stat": "fishing.hookWindowMs",
               "add": 100
+            },
+            {
+              "stat": "luck.fishing",
+              "add": 1
             }
           ]
         },
@@ -38,6 +42,10 @@
             {
               "stat": "fishing.reelSpeed",
               "mul": 1.05
+            },
+            {
+              "stat": "luck.fishing",
+              "add": 1
             }
           ]
         },
@@ -47,6 +55,10 @@
           "effects": [
             {
               "stat": "fishing.extraCasts",
+              "add": 1
+            },
+            {
+              "stat": "luck.fishing",
               "add": 1
             }
           ]
@@ -63,6 +75,10 @@
             {
               "stat": "mining.lantern",
               "add": 1
+            },
+            {
+              "stat": "luck.mining",
+              "add": 1
             }
           ]
         },
@@ -74,6 +90,10 @@
             {
               "stat": "mining.extraStrokes",
               "add": 1
+            },
+            {
+              "stat": "luck.mining",
+              "add": 1
             }
           ]
         },
@@ -83,6 +103,10 @@
           "effects": [
             {
               "stat": "mining.extraStrokes",
+              "add": 1
+            },
+            {
+              "stat": "luck.mining",
               "add": 1
             }
           ]
@@ -170,6 +194,10 @@
             {
               "stat": "dive.breath",
               "add": 1
+            },
+            {
+              "stat": "luck.dive",
+              "add": 1
             }
           ]
         },
@@ -181,6 +209,10 @@
             {
               "stat": "dive.breath",
               "add": 1
+            },
+            {
+              "stat": "luck.dive",
+              "add": 1
             }
           ]
         },
@@ -191,6 +223,10 @@
             {
               "stat": "dive.breath",
               "add": 2
+            },
+            {
+              "stat": "luck.dive",
+              "add": 1
             }
           ]
         }

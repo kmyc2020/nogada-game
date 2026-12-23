@@ -1011,6 +1011,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
   const playCraft = (recipeId: string): boolean => {
     const config = data.jobs.workshop;
+    if (storageFree(state, data) <= 0) return false;
     const events = act({ type: 'job/start', jobId: config.id, zoneId: recipeId });
     if (!events.some((e) => e.type === 'job/started')) return false;
     const plan = workshopPlanFor(state, data)!;
@@ -2012,7 +2013,10 @@ export function jobHourly(
           const plan = makeMiningPlan(state, data, site.id, 1, data.game.calendar.dayStartHour);
           items = miningRewards(plan, miningResultFor(plan, profile, rng));
         }
-        for (const [itemId, qty] of items) value += qty * (data.itemById[itemId]?.basePrice ?? 0);
+        // 가끔 나오는 귀한 것은 표본에 따라 크게 흔들려서 평소에 버는 돈끼리 견준다(몫은 따로 잰다)
+        for (const [itemId, qty] of items)
+          if (!data.itemById[itemId]?.rarity)
+            value += qty * (data.itemById[itemId]?.basePrice ?? 0);
       }
       out.push({ jobId: job.id, siteId: site.id, valuePerHour: value / rounds / job.hours });
     }

@@ -526,6 +526,198 @@
         "qty": 1
       },
       "desc": "참나무 목재 4개와 쇠장식용 철광석 2개로 참나무 궤 1개."
+    },
+    {
+      "id": "recipe.star_pin",
+      "name": "별무늬 비녀 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.star_amethyst",
+          "qty": 1
+        },
+        {
+          "item": "ore.silver",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "ware.star_pin",
+        "qty": 1
+      },
+      "desc": "별무늬 자수정 1개와 은광석 4개로 비녀 1개."
+    },
+    {
+      "id": "recipe.snow_bell",
+      "name": "눈꽃 방울 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.snow_silver",
+          "qty": 2
+        },
+        {
+          "item": "ore.coal",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.snow_bell",
+        "qty": 1
+      },
+      "desc": "눈꽃 은 2개와 석탄 2개로 방울 1개."
+    },
+    {
+      "id": "recipe.moss_ring",
+      "name": "이끼 옥가락지 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.moss_jade",
+          "qty": 1
+        },
+        {
+          "item": "ore.gold",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.moss_ring",
+        "qty": 1
+      },
+      "desc": "이끼 옥 1개와 금광석 3개로 가락지 1개."
+    },
+    {
+      "id": "recipe.coral_charm",
+      "name": "산호 노리개 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.coral",
+          "qty": 1
+        },
+        {
+          "item": "ore.silver",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "ware.coral_charm",
+        "qty": 1
+      },
+      "desc": "산호 가지 1개와 은광석 4개로 노리개 1개."
+    },
+    {
+      "id": "recipe.ember_lamp",
+      "name": "불씨 등잔 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.ember_ruby",
+          "qty": 1
+        },
+        {
+          "item": "ore.copper",
+          "qty": 6
+        }
+      ],
+      "output": {
+        "item": "ware.ember_lamp",
+        "qty": 1
+      },
+      "desc": "불씨 홍옥 1개와 구리 광석 6개로 꺼지지 않는 등잔 1개."
+    },
+    {
+      "id": "recipe.rainbow_box",
+      "name": "무지개 자개함 만들기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "ore.rainbow_gold",
+          "qty": 1
+        },
+        {
+          "item": "wood.oak",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.rainbow_box",
+        "qty": 1
+      },
+      "desc": "무지개 금 1개와 참나무 목재 3개로 자개함 1개."
+    },
+    {
+      "id": "recipe.pearl_crown",
+      "name": "검은 진주 떨잠 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.black_pearl",
+          "qty": 1
+        },
+        {
+          "item": "ore.gold",
+          "qty": 5
+        }
+      ],
+      "output": {
+        "item": "ware.pearl_crown",
+        "qty": 1
+      },
+      "desc": "검은 진주 1개와 금광석 5개로 떨잠 1개."
+    },
+    {
+      "id": "recipe.amber_seal",
+      "name": "호박 도장 만들기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "inputs": [
+        {
+          "item": "gem.amber",
+          "qty": 1
+        },
+        {
+          "item": "wood.pine",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.amber_seal",
+        "qty": 1
+      },
+      "desc": "호박 조각 1개와 소나무 목재 2개로 도장 1개."
     }
   ]
 }

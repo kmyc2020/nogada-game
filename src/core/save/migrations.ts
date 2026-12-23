@@ -141,6 +141,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     kitchen: { known: {}, meal: null },
     pets: { ...(s.pets as object), ways: {} },
   }),
+  /** v16 → v17 (M8-07a): 에픽을 못 만난 판 수, 심은 칸의 반짝이는 싹 */
+  16: (s) => {
+    const farm = s.farm as { plantings: object[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 17 },
+      finds: {},
+      farm: { ...farm, plantings: farm.plantings.map((p) => ({ ...p, find: null })) },
+    };
+  },
 };
 
 export class MigrationError extends Error {

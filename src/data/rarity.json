@@ -1,0 +1,203 @@
+{
+  "note": "등급과 귀한 것 (M8-07a, LOOP §1). grades = 물건·장비·도구·동료·적이 함께 쓰는 다섯 등급. rare·epic = 직접 한 판마다 만날 확률(운 1마다 perLuck), firstBy = 처음 레어는 늦어도 이 판에, perMiss = 못 만난 판마다 더하는 확률. finds = 어디서 나오는지(광맥 층·낚시 자리·작물·탐험지). 물건의 등급은 items.json rarity",
+  "grades": [
+    {
+      "id": "common",
+      "name": "일반",
+      "color": "#8a8175"
+    },
+    {
+      "id": "rare",
+      "name": "레어",
+      "color": "#2f6fd0"
+    },
+    {
+      "id": "epic",
+      "name": "에픽",
+      "color": "#8a3fc4"
+    },
+    {
+      "id": "legend",
+      "name": "전설",
+      "color": "#c98a12"
+    },
+    {
+      "id": "mythic",
+      "name": "초전설",
+      "color": "#d6336c"
+    }
+  ],
+  "rare": {
+    "base": 0.08,
+    "perLuck": 0.01,
+    "max": 0.25,
+    "firstBy": 10
+  },
+  "epic": {
+    "base": 0.01,
+    "perLuck": 0.003,
+    "max": 0.06,
+    "perMiss": 0.002,
+    "unlock": {
+      "grade": "grade.g3"
+    }
+  },
+  "luck": {
+    "job.fishing": "luck.fishing",
+    "job.mining": "luck.mining",
+    "job.dive": "luck.dive",
+    "job.explore": "luck.explore",
+    "job.farmcare": "luck.farm",
+    "job.workshop": "luck.workshop"
+  },
+  "quickShare": 0.5,
+  "farm": {
+    "plotShare": 0.4,
+    "minCare": 0.4
+  },
+  "workshop": {
+    "minQuality": 2,
+    "quality": {
+      "rare": 4,
+      "epic": 5
+    }
+  },
+  "fishing": {
+    "reach": 0.11,
+    "rush": {
+      "at": [0.4, 0.75],
+      "warnSec": 0.7,
+      "holdSec": 1.3,
+      "pull": 45,
+      "slip": 0.12
+    }
+  },
+  "mining": {
+    "epicCells": 4
+  },
+  "dive": {
+    "minRow": {
+      "rare": 4,
+      "epic": 9
+    }
+  },
+  "collector": {
+    "client": "client.collector",
+    "template": "quest.collector",
+    "chance": 0.3,
+    "days": 3,
+    "rewardMul": [1.9, 2.5]
+  },
+  "finds": [
+    {
+      "item": "fish.gold_rockfish",
+      "sites": ["zone.dock", "zone.breakwater"],
+      "power": 3
+    },
+    {
+      "item": "fish.rainbow_mackerel",
+      "sites": ["zone.dock"],
+      "power": 1
+    },
+    {
+      "item": "fish.spotted_bass",
+      "sites": ["zone.breakwater", "zone.isle_rock"],
+      "power": 4
+    },
+    {
+      "item": "fish.silver_hairtail",
+      "sites": ["zone.isle_rock", "zone.offshore"],
+      "power": 4
+    },
+    {
+      "item": "fish.ink_porgy",
+      "sites": ["zone.dock", "zone.breakwater", "zone.isle_rock"],
+      "power": 5
+    },
+    {
+      "item": "fish.lantern_squid",
+      "sites": ["zone.breakwater", "zone.isle_rock", "zone.offshore"],
+      "power": 4
+    },
+    {
+      "item": "gem.star_amethyst",
+      "sites": ["mine.backhill", "mine.pinepass"]
+    },
+    {
+      "item": "ore.snow_silver",
+      "sites": ["mine.pinepass", "mine.soljae_pit"]
+    },
+    {
+      "item": "gem.moss_jade",
+      "sites": ["mine.pinepass", "mine.soljae_pit"]
+    },
+    {
+      "item": "gem.ember_ruby",
+      "sites": ["mine.pinepass", "mine.soljae_pit"]
+    },
+    {
+      "item": "ore.rainbow_gold",
+      "sites": ["mine.backhill", "mine.soljae_pit"]
+    },
+    {
+      "item": "crop.flower_radish",
+      "sites": ["crop.radish", "crop.spinach"]
+    },
+    {
+      "item": "crop.honey_potato",
+      "sites": ["crop.potato", "crop.melon", "crop.cucumber"]
+    },
+    {
+      "item": "crop.frost_cabbage",
+      "sites": ["crop.cabbage"]
+    },
+    {
+      "item": "crop.sun_cucumber",
+      "sites": ["crop.cucumber", "crop.melon", "crop.potato"]
+    },
+    {
+      "item": "crop.snow_spinach",
+      "sites": ["crop.spinach", "crop.cabbage", "crop.radish"]
+    },
+    {
+      "item": "sea.pattern_abalone",
+      "sites": ["reef.meonmul"]
+    },
+    {
+      "item": "gem.coral",
+      "sites": ["reef.meonmul"]
+    },
+    {
+      "item": "sea.gold_conch",
+      "sites": ["reef.meonmul"]
+    },
+    {
+      "item": "gem.black_pearl",
+      "sites": ["reef.meonmul"]
+    },
+    {
+      "item": "sea.star_urchin",
+      "sites": ["reef.meonmul"]
+    },
+    {
+      "item": "herb.wild_ginseng",
+      "sites": ["trail.backhill", "trail.foggy"]
+    },
+    {
+      "item": "herb.bell_mushroom",
+      "sites": ["trail.backhill", "trail.moonshade"]
+    },
+    {
+      "item": "herb.frost_moss",
+      "sites": ["trail.foggy", "trail.grotto"]
+    },
+    {
+      "item": "herb.cloud_mushroom",
+      "sites": ["trail.foggy", "trail.moonshade"]
+    },
+    {
+      "item": "gem.amber",
+      "sites": ["trail.backhill", "trail.grotto", "trail.moonshade"]
+    }
+  ]
+}
