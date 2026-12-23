@@ -68,6 +68,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
+  const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
   const [skipUpdate, setSkipUpdate] = useState(false);
   const map = data.mapByRegion[view.regionId]!;
@@ -91,6 +92,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         w.retryHappening(part);
       },
       onTrade: () => setTrading(true),
+      onNeighbor: setTalking,
     });
     world.current = w;
     setActiveWorld(w);
@@ -111,7 +113,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
 
   const windows = windowsChunk.use();
   const ready = windows !== null && windows !== 'failed' ? windows : null;
-  const paused = covered || trading || jobs.busy || route.kind !== 'world';
+  const paused = covered || trading || talking !== null || jobs.busy || route.kind !== 'world';
   useEffect(() => world.current?.setPaused(paused), [paused]);
 
   // 다른 마을에 닿으면 알린다
@@ -206,6 +208,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         onAct={(a) => world.current?.act(a)}
       />
       {trading && ready && <ready.BarterDialog onClose={() => setTrading(false)} />}
+      {talking && ready && <ready.NeighborDialog id={talking} onClose={() => setTalking(null)} />}
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}
       {ready && place && <ready.PlaceWindow key={place.id} place={place} />}

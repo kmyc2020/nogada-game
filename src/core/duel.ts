@@ -11,6 +11,7 @@ import type {
   CombatMove,
   CombatStrike,
   CombatWeapon,
+  TraitDef,
 } from '../data/schema';
 import type { DuelPet } from './pets';
 import { createRng } from './rng';
@@ -182,6 +183,29 @@ export interface DuelState {
   hitsTaken: number;
   /** 화면 효과용. 매 간격 비운다 */
   events: DuelEvent[];
+}
+
+/** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
+export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatConfig {
+  if (!trait) return config;
+  const { charge = 1, heavy = 1, throw: stone = 1, throwCooldown = 1 } = trait.mods;
+  const { player } = config;
+  return {
+    ...config,
+    player: {
+      ...player,
+      chargeMs: Math.round(player.chargeMs * charge),
+      throw: {
+        ...player.throw,
+        damage: Math.round(player.throw.damage * stone),
+        cooldownMs: Math.round(player.throw.cooldownMs * throwCooldown),
+      },
+    },
+    weapons: config.weapons.map((w) => ({
+      ...w,
+      heavy: { ...w.heavy, damage: Math.round(w.heavy.damage * heavy) },
+    })),
+  };
 }
 
 /** 곧 맞을 자리. 화면은 바닥에 칠하고 봇은 피한다 */

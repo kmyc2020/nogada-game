@@ -5,7 +5,9 @@
  * - 벼린 쇠의 품질 평균이 장비 품질이 되고, 품질과 강화만큼 능력치가 비율로 오른다.
  * - 강화는 늘 성공하고 부서지지 않는다. 난수를 쓰지 않는다.
  */
-import type { Effect, GameData, ToolDef } from '../data';
+import type { Effect, GameData, ToolDef, TraitDef } from '../data';
+import { statValue } from './progression';
+import { STAT } from './statIds';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
 
@@ -87,6 +89,42 @@ export function upgradeBlock(
   const cost = upgradeCost(data, tool, gearPlus(state, toolId));
   if (!cost) return 'max-plus';
   if (smithTier(state, data) < tool.tier) return 'wrong-region';
+  if (!hasIngredients(state, cost.items)) return 'not-enough-items';
+  if (state.player.money < cost.money) return 'not-enough-money';
+  return null;
+}
+
+// ── 버릇 새기기 (M8-01) ──────────────────────────────────────
+
+/** 이웃 모루에게 배워 버릇을 새길 수 있는지 */
+export const canEngrave = (state: GameState, data: GameData) =>
+  statValue(state, data, STAT.gearEngrave) > 0;
+
+/** 그 무기에 새긴 버릇 */
+export const traitOf = (state: GameState, data: GameData, toolId: string): TraitDef | null =>
+  data.gear.engrave.traits.find((t) => t.id === state.gear.trait[toolId]) ?? null;
+
+export const engraveCost = (data: GameData, tool: ToolDef) => ({
+  money: Math.round(tool.price * data.gear.engrave.moneyRatio),
+  items: data.gear.engrave.items.map((i): Ingredient => ({ itemId: i.item, qty: i.qty })),
+});
+
+export function engraveBlock(
+  state: GameState,
+  data: GameData,
+  toolId: string,
+  traitId: string,
+): RejectReason | null {
+  const { slot, traits } = data.gear.engrave;
+  const tool = data.toolById[toolId];
+  if (!tool || tool.slot !== slot) return 'unknown-tool';
+  if (!traits.some((t) => t.id === traitId)) return 'unknown-trait';
+  if (!canEngrave(state, data)) return 'locked';
+  if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
+  if (state.jobs.active) return 'job-in-progress';
+  if (state.gear.trait[toolId] === traitId) return 'already-done';
+  if (smithTier(state, data) < 1) return 'wrong-region';
+  const cost = engraveCost(data, tool);
   if (!hasIngredients(state, cost.items)) return 'not-enough-items';
   if (state.player.money < cost.money) return 'not-enough-money';
   return null;

@@ -11,6 +11,8 @@ export type Action =
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
   /** 장비를 한 단계 강화한다(대장장이가 있는 지역에서, 늘 성공) — M5-03 */
   | { type: 'gear/upgrade'; toolId: string }
+  /** 무기에 버릇을 새긴다(다시 새기면 바뀐다, M8-01) */
+  | { type: 'gear/engrave'; toolId: string; traitId: string }
   /** 동료 (M5-05, 시간을 쓰지 않음): 먹이 주기 / 데리고 다니기(null = 마당에서 쉬게) / 마당 넓히기 */
   | { type: 'pet/feed'; petId: string; itemId: string; qty: number }
   | { type: 'pet/take'; petId: string | null }
@@ -64,6 +66,9 @@ export type Action =
   | { type: 'project/deliver'; projectId: string; need: number; qty: number }
   /** 오늘의 일 (M8-01, 시간을 쓰지 않음): 마을에서 하는 일의 조각 하나 */
   | { type: 'happening/do'; part: number }
+  /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
+  | { type: 'neighbor/hear'; id: string }
+  | { type: 'neighbor/help'; id: string }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

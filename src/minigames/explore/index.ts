@@ -6,7 +6,7 @@
  * - 조작은 마을·전투와 같다. 사용은 모닥불·돌아가는 팻말 옆에서는 그것을, 아니면 먹을 것을 쓴다.
  * - 제한 시간은 없다. 보상은 코어(`replayExplore`)가 계산하고 여기서는 지나온 길만 돌려준다.
  */
-import { ARENA, duelWeapon, type DuelPlan } from '../../core/duel';
+import { ARENA, duelWeapon, withTrait, type DuelPlan } from '../../core/duel';
 import {
   placeLoot,
   type ExplorePlace,
@@ -115,13 +115,14 @@ const exitXs = (n: number): number[] => {
 };
 
 type NodeArt = Extract<ExplorePlace, { kind: 'gather' }>['art'];
-const NODE_SIGN: Record<NodeArt, string> = { rock: '⛏️', bush: '🌿', mushroom: '🍄' };
+const NODE_SIGN: Record<NodeArt, string> = { rock: '⛏️', bush: '🌿', mushroom: '🍄', cache: '🗝️' };
 
 export function createExploreScene(
   setup: ExploreSetup,
   ctx: SceneContext<ExploreResult>,
 ): Scene<ExploreResult> {
-  const { plan, combat } = setup;
+  const { plan } = setup;
+  const combat = withTrait(setup.combat, plan.trait);
   const cfg = combat.player;
   const label = (key: string) => ctx.labels[key] ?? key;
   const weapon = duelWeapon({
@@ -521,7 +522,8 @@ export function createExploreScene(
     } else if (p.kind === 'meet') {
       emojiAt(g, setup.meets[p.petId]!.duel.emoji, e.x, y + 1, 26);
       emojiAt(g, '❤️', e.x + 19, y - 16, 15);
-    } else if (p.kind === 'gather') emojiAt(g, NODE_SIGN[p.art], e.x, y + 1, 26);
+    } else if (p.kind === 'gather')
+      emojiAt(g, p.id === 'room.lost' ? '❗' : NODE_SIGN[p.art], e.x, y + 1, 26);
     else emojiAt(g, '🔥', e.x, y, 26);
     if ('rare' in p && p.rare && !boss) emojiAt(g, '✨', e.x + 20, y - 16, 17);
     // 위로 나가라는 화살촉
@@ -543,7 +545,7 @@ export function createExploreScene(
       if (art === 'mushroom') disc(g, x, n.y + 13, 4, '#a99a7a');
       else if (art === 'bush') disc(g, x, n.y + 12, 7, '#6f8f4a');
       else {
-        disc(g, x - 7, n.y + 12, 6, '#8f8a80');
+        disc(g, x - 7, n.y + 12, 6, art === 'cache' ? '#8a5f36' : '#8f8a80');
         disc(g, x + 6, n.y + 13, 5, '#7d7970');
       }
       return;
@@ -552,6 +554,21 @@ export function createExploreScene(
       disc(g, x - 11, n.y + 12, 8, LAND[plan.theme].bush[0]!);
       disc(g, x + 11, n.y + 12, 8, LAND[plan.theme].bush[1]!);
       emojiAt(g, emoji, x, n.y - 1, 30);
+    } else if (art === 'cache') {
+      // 나무 궤짝
+      g.fillStyle = '#9a6a3c';
+      g.strokeStyle = '#5f3f22';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.roundRect(x - 19, n.y - 8, 38, 24, 4);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#b98350';
+      g.beginPath();
+      g.roundRect(x - 21, n.y - 15, 42, 10, 4);
+      g.fill();
+      g.stroke();
+      emojiAt(g, emoji, x, n.y + 4, 16);
     } else if (art === 'bush') {
       const c = LAND[plan.theme].bush;
       disc(g, x - 12, n.y + 4, 13, c[0]!);
@@ -698,7 +715,11 @@ export function createExploreScene(
     if (m) return label(!m.treat ? 'hintNoTreat' : nearPet() ? 'hintGive' : 'hintMeet');
     if (nearHome()) return label('hintLeave');
     if (place?.kind === 'gather' && done.at(-1)!.length === 0)
-      return label({ rock: 'hintRock', bush: 'hintBush', mushroom: 'hintMushroom' }[place.art]);
+      return label(
+        { rock: 'hintRock', bush: 'hintBush', mushroom: 'hintMushroom', cache: 'hintCache' }[
+          place.art
+        ],
+      );
     if (place?.kind === 'rest' && canRest()) return label('hintFire');
     if (path.length === 0) return label('hintStart');
     if (path.length === 1) return label('hintNext');

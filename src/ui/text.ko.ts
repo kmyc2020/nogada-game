@@ -62,6 +62,9 @@ const reject: Record<RejectReason, string> = {
   'unknown-work': '없는 설비나 사업입니다.',
   'no-happening': '지금은 할 수 없는 일입니다.',
   'already-done': '이미 한 일입니다.',
+  'no-favor': '지금은 부탁할 일이 없답니다.',
+  'no-companion': '동료를 데리고 와야 합니다.',
+  'unknown-trait': '없는 버릇입니다.',
   'depot-full': '도착할 곳의 창고 자리가 모자랍니다. 짐을 줄이세요.',
 };
 
@@ -1047,6 +1050,7 @@ export const text = {
       hintBush: '덤불을 두드려 보세요',
       hintRock: '바위를 두 번 두드리세요',
       hintMushroom: '버섯을 톡 쳐서 따세요',
+      hintCache: '궤짝을 두드려 열어 보세요',
       hintFire: '모닥불 옆에서 쉴 수 있어요',
       hintRest: '사용을 누르면 쉬어요',
       hintLeave: '사용을 누르면 마을로 돌아가요',

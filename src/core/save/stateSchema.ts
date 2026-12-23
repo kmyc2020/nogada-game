@@ -147,6 +147,7 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
   gear: z.strictObject({
     plus: z.record(z.string(), z.number().int().positive()),
     quality: z.record(z.string(), z.number().int().positive()),
+    trait: z.record(z.string(), z.string()),
   }),
   explore: z.record(
     z.string(),
@@ -241,6 +242,7 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     done: z.array(nonNeg),
     recent: z.array(z.string()),
   }),
+  neighbors: z.record(z.string(), z.strictObject({ step: nonNeg, heard: nonNeg, day: nonNeg })),
   resources: z.record(z.string(), z.number().nonnegative()),
   today: z.strictObject({ earned: nonNeg, spent: nonNeg }),
   lastReport: dayReportSchema.nullable(),

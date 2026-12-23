@@ -20,9 +20,9 @@ export const FOUND_PREFIXES = [
   'found.',
 ] as const;
 
-/** 도감에 오르는 물건(소모품은 뺀다) */
+/** 도감에 오르는 물건(소모품과 남의 물건은 뺀다) */
 export const collectibles = (data: GameData): ItemDef[] =>
-  data.items.filter((i) => !i.deprecated && i.category !== 'supply');
+  data.items.filter((i) => !i.deprecated && !i.keep && i.category !== 'supply');
 
 export function isFound(state: GameState, itemId: string): boolean {
   return (

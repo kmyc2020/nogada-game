@@ -112,8 +112,19 @@ describe('장면 그리기', () => {
       expect(scene.inspect!()!.phase).not.toBe('loading');
     });
 
-  it('탐험 (버섯 길)', () => {
-    const plan = makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!;
+  const trails = {
+    '버섯 길': () => makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!,
+    '숨은 자리': () => {
+      // 살피가 숨겨 둔 자리만 첫 갈림길에 둔다
+      const s = today(null);
+      s.neighbors['neighbor.salpi'] = { step: 3, heard: 3, day: 1 };
+      const plan = makeExplorePlan(s, data, 'trail.backhill', 9, 8)!;
+      const cache = plan.stages.flat().find((p) => p.id === 'room.secret')!;
+      return { ...plan, stages: [[cache], ...plan.stages.slice(1)] };
+    },
+  };
+  it.each(Object.entries(trails))('탐험 (%s)', (_, make) => {
+    const plan = make();
     const setup: ExploreSetup = {
       plan,
       combat: data.combat,

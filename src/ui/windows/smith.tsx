@@ -1,6 +1,9 @@
 /** 대장간(M5-03): 무기·갑옷을 사거나 벼리고, 두드려 강화한다. 재료도 판다 */
 import { useRef, useState } from 'preact/hooks';
 import {
+  canEngrave,
+  engraveBlock,
+  engraveCost,
   gearMul,
   gearPlus,
   gearQuality,
@@ -8,6 +11,7 @@ import {
   makeBlock,
   maxPlus,
   smithTier,
+  traitOf,
   upgradeBlock,
   upgradeCost,
   type Ingredient,
@@ -117,10 +121,11 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
 }
 
 /** 드는 재료. 모자라면 붉게 */
-function Needs({ state, data, items }: { state: GameState; data: GameData; items: Ingredient[] }) {
+function Needs(p: { state: GameState; data: GameData; items: Ingredient[]; testId?: string }) {
+  const { state, data, items } = p;
   if (items.length === 0) return null;
   return (
-    <div class="chips" data-testid="gear-needs">
+    <div class="chips" data-testid={p.testId ?? 'gear-needs'}>
       {items.map((i) => {
         const have = itemCount(state, i.itemId);
         return (
@@ -133,6 +138,58 @@ function Needs({ state, data, items }: { state: GameState; data: GameData; items
   );
 }
 
+/** 버릇 새기기(이웃 모루를 다 도우면 열린다, M8-01) */
+function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
+  const { tool, state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const now = traitOf(state, data, tool.id);
+  const cost = engraveCost(data, tool);
+  const { traits } = data.gear.engrave;
+  // 지금 새긴 것이 아닌 버릇으로 드는 것이 모자란지 본다
+  const other = traits.find((x) => x.id !== now?.id)!;
+  const block = engraveBlock(state, data, tool.id, other.id);
+  return (
+    <section class="stack stack--tight" data-testid="engrave">
+      <h3 class="section-title">🔖 {ts.engrave.title}</h3>
+      <Needs state={state} data={data} items={cost.items} testId="engrave-needs" />
+      <ul class="plain-list stack stack--tight">
+        {traits.map((x) => (
+          <li key={x.id} class="trait">
+            <span aria-hidden="true" class="trait__emoji">
+              {x.emoji}
+            </span>
+            <span>
+              <strong>{x.name}</strong>
+              <br />
+              <small class="muted">{x.desc}</small>
+            </span>
+            <button
+              type="button"
+              class="button"
+              disabled={x.id === now?.id || block !== null}
+              onClick={() => {
+                const events = game.dispatch({
+                  type: 'gear/engrave',
+                  toolId: tool.id,
+                  traitId: x.id,
+                });
+                if (rejected(events)) return;
+                p.onDone();
+                say(ts.engrave.done(tool.name, x.name));
+              }}
+              data-testid={`engrave-${x.id}`}
+            >
+              {x.id === now?.id ? '✔' : formatMoney(cost.money)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {block && <p class="muted small center">{ts.blocks[block] ?? text.reject[block]}</p>}
+    </section>
+  );
+}
+
 function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; data: GameData }) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
@@ -142,6 +199,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const plus = gearPlus(state, tool.id);
   const quality = gearQuality(state, tool.id);
   const power = gearPower(data, tool, plus, quality);
+  const trait = traitOf(state, data, tool.id);
   const cost = owned ? upgradeCost(data, tool, plus) : null;
   const made = madeItems(tool);
   const unlocked = isUnlocked(state, data, tool.unlock);
@@ -189,6 +247,11 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
           {cost && ` → ${gearPower(data, tool, plus + 1, quality).value}`}
         </Chip>
         {quality > 0 && <Chip>⭐ {data.market.quality[quality]?.name}</Chip>}
+        {trait && (
+          <Chip tone="good" testId="gear-trait">
+            {trait.emoji} {trait.name}
+          </Chip>
+        )}
       </div>
       {owned ? (
         <>
@@ -230,6 +293,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             <p class="muted small center" data-testid="gear-block">
               {ts.blocks[upBlock] ?? text.reject[upBlock]}
             </p>
+          )}
+          {tool.slot === data.gear.engrave.slot && canEngrave(state, data) && (
+            <Engrave tool={tool} state={state} data={data} onDone={hammer} />
           )}
         </>
       ) : !unlocked ? (

@@ -146,6 +146,8 @@ export const itemSchema = z.strictObject({
   tags: z.array(key),
   /** 특산물 분류라도 장터에서 팔지 않는다(직접 찾아야 한다) */
   wild: z.boolean().optional(),
+  /** 남의 물건(이웃이 잃은 것). 팔 수 없고 도감·시세표에 오르지 않는다 */
+  keep: z.boolean().optional(),
   deprecated: z.boolean().optional(),
   note,
 });
@@ -1361,8 +1363,33 @@ export const gearSchema = z.strictObject({
   smiths: z
     .array(z.strictObject({ region: contentId, maxTier: z.number().int().positive() }))
     .min(1),
+  /** 무기에 새기는 버릇(M8-01). 하나만 새길 수 있고 다시 새기면 바뀐다 */
+  engrave: z.strictObject({
+    slot: contentId,
+    /** 드는 돈 ÷ 무기 값, 재료 */
+    moneyRatio: positive,
+    items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })),
+    traits: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          desc: z.string().min(1).max(60),
+          /** 싸움에 곱하는 배율: 모으는 시간, 모아치기 피해, 돌 피해, 돌 쉬는 시간 */
+          mods: z.strictObject({
+            charge: positive.optional(),
+            heavy: positive.optional(),
+            throw: positive.optional(),
+            throwCooldown: positive.optional(),
+          }),
+        }),
+      )
+      .min(2),
+  }),
 });
 export type GearConfig = z.infer<typeof gearSchema>;
+export type TraitDef = GearConfig['engrave']['traits'][number];
 
 // ── jobs/explore.json: 탐험 (M5-04, PLAN §4.9) ───────────────
 const lootRange = z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) });
@@ -1415,6 +1442,12 @@ export const exploreSchema = z.strictObject({
     /** 우두머리에게 질 때마다 다음 우두머리의 체력·피해가 주는 비율과 그 한도(이기면 처음으로) */
     tireStep: ratio,
     tireMax: ratio,
+    /** 살피가 알려 준 숨은 자리(M8-01): 자리 수, 그 산길 물건이 나오는 개수 배율, 희귀 재료가 있을 확률 */
+    secret: z.strictObject({
+      nodes: range(z.number().int().min(1).max(8)),
+      qtyMul: z.number().int().positive(),
+      rareChance: ratio,
+    }),
   }),
   /** 탐험에서 먹을 수 있는 것과 차는 체력 */
   foods: z.array(z.strictObject({ item: contentId, heal: z.number().int().positive() })).min(1),
@@ -1697,6 +1730,54 @@ export type HappeningsConfig = z.infer<typeof happeningsSchema>;
 export type HappeningDef = HappeningsConfig['kinds'][number];
 export type HappeningPlay = HappeningDef['play'];
 
+// ── neighbors.json: 이웃 (M8-01, PLAN §4.12) ─────────────────
+const line = z.string().min(1).max(80);
+export const neighborSchema = z.strictObject({
+  id: contentId,
+  name,
+  /** 하는 일 */
+  title: name,
+  emoji,
+  look: lookSchema,
+  /** 다니는 마을과 길 */
+  region: contentId,
+  path: z.array(point).min(2),
+  /** 마을에 나타나는 때 */
+  unlock: conditionSchema,
+  /** 차례로 이어지는 부탁. 다음 부탁은 하루 지난 뒤에 말한다 */
+  favors: z
+    .array(
+      z.strictObject({
+        ask: line,
+        /** 물건마다 items 가운데 아무거나 섞어 qty개 */
+        needs: z
+          .array(z.strictObject({ items: z.array(contentId).min(1), qty: count }))
+          .min(1)
+          .max(3),
+        /** 동료를 데리고 와야 한다 */
+        withPet: z.boolean().optional(),
+        /** 이 부탁을 들은 뒤 그 산길에서 찾을 수 있는 잃은 물건 */
+        lost: z.strictObject({ item: contentId, site: contentId }).optional(),
+        thanks: line,
+      }),
+    )
+    .min(1),
+  /** 다 들어주면 늘 얻는 것 */
+  reward: z.strictObject({
+    name,
+    emoji,
+    text: line,
+    effects: z.array(effectSchema).min(1),
+  }),
+  /** 부탁이 없는 날 하는 말 / 다 들어준 뒤에 하는 말 */
+  later: z.array(line).min(1),
+  friend: z.array(line).min(1),
+});
+export const neighborsSchema = z.strictObject({ note, people: z.array(neighborSchema).min(1) });
+export type NeighborsConfig = z.infer<typeof neighborsSchema>;
+export type NeighborDef = NeighborsConfig['people'][number];
+export type FavorDef = NeighborDef['favors'][number];
+
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
 const rect = { x: z.number(), y: z.number(), w: positive, h: positive };
@@ -1868,6 +1949,7 @@ export interface RawGameData {
   pets: unknown;
   works: unknown;
   happenings: unknown;
+  neighbors: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -1902,5 +1984,6 @@ export const FILE_SCHEMAS = {
   pets: petsSchema,
   works: worksSchema,
   happenings: happeningsSchema,
+  neighbors: neighborsSchema,
   maps: mapsSchema,
 } as const;

@@ -99,7 +99,9 @@ interface TabProps {
 }
 
 function Sell({ state, data }: TabProps) {
-  const lots = sortLots(data, state.inventory).filter((l) => data.itemById[l.itemId]);
+  const lots = sortLots(data, state.inventory).filter(
+    (l) => data.itemById[l.itemId] && !data.itemById[l.itemId]!.keep,
+  );
   const [key, setKey] = useState<string | null>(null);
   if (lots.length === 0)
     return (

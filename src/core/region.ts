@@ -45,7 +45,7 @@ export function allStocks(state: GameState): { regionId: string; lots: readonly 
 /** 시세표에 보일 물건인지: 어느 지역의 특산물이면 그 지역이 열린 뒤부터 */
 export function isItemKnown(state: GameState, data: GameData, itemId: string): boolean {
   const category = data.itemById[itemId]?.category;
-  if (category === undefined) return false;
+  if (category === undefined || data.itemById[itemId]!.keep) return false;
   const homes = data.regions.filter((r) => r.specialties.includes(category));
   return homes.length === 0 || homes.some((r) => isUnlocked(state, data, r.unlock));
 }

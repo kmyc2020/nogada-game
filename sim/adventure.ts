@@ -13,6 +13,7 @@ import {
   maxPlus,
   upgradeCost,
   type Ingredient,
+  engraveBlock,
 } from '../src/core/gear';
 import { explorePlanFor } from '../src/core/jobs/explore';
 import { isBuyable, quoteBuy } from '../src/core/market';
@@ -235,9 +236,20 @@ export function createAdventurer(host: AdventureHost) {
             break;
           }
         }
-        if (!did) return;
+        if (!did) {
+          engrave();
+          return;
+        }
       }
     });
+  };
+
+  /** 이웃 모루에게 배웠으면 무기에 버릇을 새긴다(M8-01): 모아치기를 쓰는 솜씨면 묵직한 날, 아니면 돌팔매 끈 */
+  const engrave = () => {
+    const weapon = get().tools.equipped[data.gear.engrave.slot];
+    const traitId = skill.heavy ? 'trait.heavy' : 'trait.sling';
+    if (weapon && engraveBlock(get(), data, weapon, traitId) === null)
+      act({ type: 'gear/engrave', toolId: weapon, traitId });
   };
 
   /** 동료: 동료 집을 짓고, 남는 먹이를 먹이고, 가장 자란 동료를 데리고 다닌다 */

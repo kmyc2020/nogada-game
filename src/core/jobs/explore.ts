@@ -5,9 +5,11 @@
  * 무엇이 있는지는 모두 (저장 시드·날·시각·탐험지)로 정해진다. 화면은 지나온 길과 얻은 자리·먹은 것만 돌려주고,
  * 보상은 여기서 계획을 다시 보고 계산한다.
  */
-import type { ExploreSite, GameData } from '../../data';
+import type { ExploreSite, GameData, TraitDef } from '../../data';
 import { bossTired, trailRecord, type TripOutcome } from '../explore';
+import { traitOf } from '../gear';
 import { mushroomTrail } from '../happenings';
+import { lostItemAt } from '../neighbors';
 import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
@@ -38,7 +40,7 @@ export type ExplorePlace =
   | {
       kind: 'gather';
       id: string;
-      art: 'bush' | 'rock' | 'mushroom';
+      art: 'bush' | 'rock' | 'mushroom' | 'cache';
       nodes: ExploreNode[];
       rare: string | null;
     }
@@ -56,6 +58,8 @@ export interface ExplorePlan {
   /** 시작할 수 있는 가장 깊은 갈림길(0부터) */
   best: number;
   weaponId: string;
+  /** 무기에 새긴 버릇(M8-01) */
+  trait: TraitDef | null;
   maxHp: number;
   attackMul: number;
   packFood: number;
@@ -90,6 +94,9 @@ const SPOTS: [number, number][] = [
   [0.22, 0.76],
   [0.8, 0.78],
 ];
+
+/** 그날그날 더해지는 길 */
+const EXTRA = new Set(['room.meet', 'room.mushroom', 'room.lost', 'room.secret']);
 
 function pickStage(
   site: GameData['jobs']['explore']['sites'][number],
@@ -132,16 +139,20 @@ export function makeExplorePlan(
   const maxHp = Math.round(statValue(state, data, STAT.combatHp));
   const last = site.stages.length - 1;
   const mushrooms = mushroomTrail(state, data, siteId);
+  /** 갈림길에 길을 하나 더한다. 길이 셋이면 하나를 대신한다(늘 있는 방과 오늘만 있는 길은 남긴다) */
+  const addPlace = (i: number, places: ExplorePlace[], place: ExplorePlace, rng: Rng): boolean => {
+    if (places.length < 3) {
+      places.splice(rng.int(0, places.length), 0, place);
+      return true;
+    }
+    const spare = [...places]
+      .reverse()
+      .find((p) => p.id !== site.stages[i]!.always && !EXTRA.has(p.id));
+    if (spare) places[places.indexOf(spare)] = place;
+    return !!spare;
+  };
   const stages = site.stages.map((_, i): ExplorePlace[] => {
     const rng = deriveRng(...key, `${siteId}/stage${i}`);
-    /** 길이 셋이면 하나를 대신한다(늘 있는 방은 남긴다) */
-    const addPlace = (places: ExplorePlace[], place: ExplorePlace) => {
-      if (places.length < 3) places.splice(rng.int(0, places.length), 0, place);
-      else {
-        const spare = places.filter((p) => p.id !== site.stages[i]!.always && p.kind !== 'meet');
-        places[places.indexOf(spare.at(-1)!)] = place;
-      }
-    };
     const places = pickStage(site, i, rng).map((id): ExplorePlace => {
       const room = site.rooms.find((r) => r.id === id)!;
       const hidden = i === last && rare ? site.rare : null;
@@ -167,7 +178,7 @@ export function makeExplorePlan(
     });
     // 아직 안 친한 동물은 정해진 갈림길에 늘 나온다
     const pet = petToMeet(state, data, siteId, i);
-    if (pet) addPlace(places, { kind: 'meet', id: 'room.meet', petId: pet.id });
+    if (pet) addPlace(i, places, { kind: 'meet', id: 'room.meet', petId: pet.id }, rng);
     if (mushrooms?.fork === i) {
       // 비 갠 뒤 버섯(M8-01): 오늘만 난 길
       const spots = [...SPOTS];
@@ -176,10 +187,47 @@ export function makeExplorePlan(
         const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0]!;
         return { itemId: mushrooms.item, qty: 1, x, y };
       });
-      addPlace(places, { kind: 'gather', id: 'room.mushroom', art: 'mushroom', nodes, rare: null });
+      addPlace(
+        i,
+        places,
+        { kind: 'gather', id: 'room.mushroom', art: 'mushroom', nodes, rare: null },
+        rng,
+      );
     }
     return places;
   });
+  const extraPlace = (fork: string, make: (rng: Rng) => ExplorePlace) => {
+    const rng = deriveRng(...key, `${siteId}/${fork}`);
+    const place = make(rng);
+    const from = rng.int(0, last);
+    for (let k = 0; k <= last; k++) {
+      const i = (from + k) % (last + 1);
+      if (addPlace(i, stages[i]!, place, rng)) return;
+    }
+  };
+  // 이웃이 산에서 잃은 물건(M8-01)
+  const lost = lostItemAt(state, data, siteId);
+  if (lost)
+    extraPlace('lost', (rng) => {
+      const [x, y] = SPOTS[rng.int(0, SPOTS.length - 1)]!;
+      const nodes = [{ itemId: lost, qty: 1, x, y }];
+      return { kind: 'gather', id: 'room.lost', art: 'cache', nodes, rare: null };
+    });
+  // 살피가 숨겨 둔 자리(M8-01): 이 산길에서 나는 것이 배로 나온다
+  else if (statValue(state, data, STAT.exploreSecret) > 0) {
+    const { secret } = config.params;
+    const table = site.rooms.flatMap((r) => (r.kind === 'gather' ? r.loot : []));
+    extraPlace('secret', (rng) => {
+      const spots = [...SPOTS];
+      const nodes = Array.from({ length: rng.int(secret.nodes[0], secret.nodes[1]) }, () => {
+        const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0]!;
+        const loot = table[rng.weightedIndex(table.map((l) => l.weight))]!;
+        return { itemId: loot.item, qty: rng.int(loot.qty[0], loot.qty[1]) * secret.qtyMul, x, y };
+      });
+      const rare = rng.chance(secret.rareChance) ? site.rare : null;
+      return { kind: 'gather', id: 'room.secret', art: 'cache', nodes, rare };
+    });
+  }
   const friend = companion(state, data);
   const { boss } = site;
   const fresh = 1 - bossTired(state, data, siteId);
@@ -202,6 +250,7 @@ export function makeExplorePlan(
     stages,
     best: Math.min(record.best, site.stages.length),
     weaponId: weapon.style,
+    trait: traitOf(state, data, weapon.id),
     maxHp,
     attackMul: statValue(state, data, STAT.combatAttack) / 10,
     packFood: config.params.packFood,

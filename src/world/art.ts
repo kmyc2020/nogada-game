@@ -1095,6 +1095,28 @@ export function drawGuide(g: Ctx, x: number, y: number, angle: number, now: numb
 }
 
 /** 말풍선(주민이 하는 말). 폭에 맞춰 줄을 나눈다 */
+/** 이름 있는 이웃의 머리 위: 이름과 부탁 표시(M8-01) */
+export function drawNameTag(
+  g: Ctx,
+  name: string,
+  mark: string | null,
+  x: number,
+  y: number,
+  now: number,
+) {
+  const k = textScale();
+  g.font = `700 ${11.5 * k}px ${FONT}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 3.5;
+  g.strokeStyle = 'rgba(60,40,15,0.85)';
+  g.fillStyle = '#ffe9a8';
+  g.strokeText(name, x, y);
+  g.fillText(name, x, y);
+  if (mark) emoji(g, mark, x, y - 17 * k + Math.sin(now / 260) * 2, 19);
+}
+
 export function drawBubble(g: Ctx, text: string, x: number, y: number, view: Rect) {
   const k = textScale();
   g.font = `600 ${12.5 * k}px ${FONT}`;

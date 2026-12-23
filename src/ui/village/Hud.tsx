@@ -3,11 +3,11 @@ import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf } from '../../co
 import { currentGrade } from '../../core/progression';
 import { hoursLeftOf } from '../../core/time';
 import type { TodoKind } from '../../core/todo';
-import { nextTodo, todaysGoal } from '../../world/view';
+import { neighborToVisit, nextTodo, todaysGoal } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
-import type { Act } from '../../world/scene';
+import { neighborGoal, type Act } from '../../world/scene';
 import type { HappeningVerb } from '../../world/happening';
 import { formatMoney } from '../format';
 import { open, type Panel } from '../router';
@@ -106,11 +106,19 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
     const next = nextTodo(s, data);
     const today = todaysGoal(s, data);
     // 급한 일이 없으면 오늘의 일을 권한다
-    if (today && !(next && URGENT.has(next.todo.kind)))
+    const calm = !(next && URGENT.has(next.todo.kind));
+    if (today && calm)
       return {
         kind: 'happening',
         label: `${today.emoji} ${today.name}`,
         placeId: today.placeId,
+      };
+    const who = neighborToVisit(s, data);
+    if (who && calm)
+      return {
+        kind: 'neighbor',
+        label: `${who.mark} ${(who.mark === '❗' ? tv.neighbor.give : tv.neighbor.call)(who.name)}`,
+        placeId: neighborGoal(who.id),
       };
     if (!next) return null;
     const { kind, count } = next.todo;

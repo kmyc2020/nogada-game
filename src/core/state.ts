@@ -5,6 +5,7 @@
  */
 import type { TrailRecord } from './explore';
 import { NO_HAPPENING, type TodayHappening } from './happenings';
+import type { NeighborsState } from './neighbors';
 import type { GameData } from '../data';
 import type { GameEvent } from './events';
 import { initMarket } from './market';
@@ -236,7 +237,12 @@ export interface GameState {
     equipped: Record<string, string>;
   };
   /** 장비 (M5-03): 도구 ID → 강화 단계 / 벼린 품질(0이면 적지 않는다) */
-  gear: { plus: Record<string, number>; quality: Record<string, number> };
+  gear: {
+    plus: Record<string, number>;
+    quality: Record<string, number>;
+    /** 새긴 버릇(M8-01): 도구 ID → 버릇 ID */
+    trait: Record<string, string>;
+  };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
   /** 동료 (M5-05): 만난 동료의 기록, 데리고 다니는 동료, 마당 단계 */
@@ -261,6 +267,8 @@ export interface GameState {
   works: WorksState;
   /** 오늘의 일 (M8-01) */
   happening: TodayHappening;
+  /** 이웃 (M8-01): 말을 나눈 이웃 ID → 들어준 부탁 */
+  neighbors: NeighborsState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -307,7 +315,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     depots: {},
     visits: {},
     tools: { owned: [...start.tools], equipped },
-    gear: { plus: {}, quality: {} },
+    gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
     pets: { friends: {}, with: null, yard: 0 },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
@@ -317,6 +325,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     workers: { crew: [], nextId: 1, recipes: {} },
     works: { assets: {}, projects: {} },
     happening: { ...NO_HAPPENING },
+    neighbors: {},
     resources: {},
     today: { earned: 0, spent: 0 },
     lastReport: null,

@@ -13,9 +13,16 @@ import {
   twistJob,
   twistZones,
 } from '../core/happenings';
+import {
+  currentFavor,
+  favorBlock,
+  isFavorHeard,
+  isNeighborDone,
+  neighborsHere,
+} from '../core/neighbors';
 import { crewAt } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
-import type { Condition, GameData, Place } from '../data';
+import type { Condition, GameData, Look, NeighborDef, Place } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { HAPPENING_GOAL, type HappeningView } from './happening';
@@ -50,8 +57,21 @@ export interface WorldView {
   yard: { level: number; pets: string[] };
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
   happening: HappeningView | null;
+  /** 마을에 나와 있는 이름 있는 이웃(M8-01) */
+  neighbors: NeighborView[];
   /** 주민을 누르면 하는 말 */
   gossip: string[];
+}
+
+export interface NeighborView {
+  id: string;
+  name: string;
+  look: Look;
+  path: NeighborDef['path'];
+  /** 머리 위 표시: 새 부탁 💬, 지금 건넬 수 있음 ❗ */
+  mark: string | null;
+  /** 부탁이 없으면 하는 말. null이면 부탁을 듣는 창을 연다 */
+  lines: string[] | null;
 }
 
 const TODO_MARK: Record<Todo['kind'], string> = {
@@ -175,6 +195,36 @@ function isTodaysPlace(state: GameState, data: GameData, place: Place): boolean 
   return site ? twistZones(def.play).includes(site) : job === `job.${type}`;
 }
 
+function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
+  const { id, name, look, path } = def;
+  const favor = currentFavor(state, def);
+  const lines = isNeighborDone(state, def) ? def.friend : def.later;
+  return {
+    id,
+    name,
+    look,
+    path,
+    mark: !favor
+      ? null
+      : !isFavorHeard(state, def)
+        ? '💬'
+        : favorBlock(state, data, favor) === null
+          ? '❗'
+          : null,
+    lines: favor ? null : lines,
+  };
+}
+
+/** 찾아가면 좋은 이웃: 부탁을 들어줄 수 있거나 아직 못 들은 부탁이 있다 */
+export function neighborToVisit(
+  state: GameState,
+  data: GameData,
+): { id: string; name: string; mark: string } | null {
+  const list = neighborsHere(state, data).map((n) => neighborView(state, data, n));
+  const found = list.find((n) => n.mark === '❗') ?? list.find((n) => n.mark);
+  return found ? { id: found.id, name: found.name, mark: found.mark! } : null;
+}
+
 /** 아직 남은 오늘의 일로 가는 자리: 노가다를 바꾸는 일이면 그 문 앞. 없으면 null */
 export function todaysGoal(
   state: GameState,
@@ -275,6 +325,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
         .map((p) => p.emoji),
     },
     happening: happeningView(state, data),
+    neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
     gossip: [
       ...(today && !isHappeningDone(state, data) ? [today.news] : []),
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),

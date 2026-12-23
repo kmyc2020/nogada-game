@@ -3,6 +3,7 @@ import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { trailEffects, trailRecord } from './explore';
 import { toolEffects } from './gear';
 import { masteryEffects } from './mastery';
+import { neighborEffects } from './neighbors';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
@@ -36,6 +37,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...masteryEffects(state, data));
   effects.push(...trailEffects(state, data));
   effects.push(...worksEffects(state, data));
+  effects.push(...neighborEffects(state, data));
   return effects;
 }
 

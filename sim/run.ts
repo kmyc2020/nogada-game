@@ -18,6 +18,7 @@ import { divePlanFor } from '../src/core/jobs/dive';
 import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
 import { carryPay, carryPlanFor, makeCarryPlan, neatLoad } from '../src/core/jobs/carry';
+import { currentFavor, favorBlock, isFavorHeard, neighborsHere } from '../src/core/neighbors';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
 import { playDive } from './diveBot';
@@ -124,6 +125,8 @@ export interface RunRecord {
   incomeWage: number;
   /** 해낸 오늘의 일 조각 수(M8-01) */
   happenings: number;
+  /** 이웃의 부탁을 들어준 날들 */
+  favors: number[];
   incomeInterest: number;
   /** 의뢰 보수와 완료·실패 건수(M2-08) */
   incomeQuests: number;
@@ -237,6 +240,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeMarket: 0,
     incomeWage: 0,
     happenings: 0,
+    favors: [],
     incomeInterest: 0,
     incomeQuests: 0,
     spentSupplies: 0,
@@ -809,6 +813,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         rec.happenings += 1;
         for (const i of e.items) noteGot(i.itemId, i.qty);
       }
+    }
+  };
+
+  /** 이웃의 부탁(M8-01): 듣고, 마침 가진 것으로 되면 건넨다. 부탁 때문에 일을 바꾸지는 않는다 */
+  const doFavors = () => {
+    for (const def of neighborsHere(state, data)) {
+      const favor = currentFavor(state, def);
+      if (!favor) continue;
+      if (!isFavorHeard(state, def)) act({ type: 'neighbor/hear', id: def.id });
+      if (favorBlock(state, data, favor) !== null) continue;
+      if (act({ type: 'neighbor/help', id: def.id }).some((e) => e.type === 'neighbor/helped'))
+        rec.favors.push(state.clock.day);
     }
   };
 
@@ -1709,6 +1725,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     } else {
       if (invests && state.player.regionId !== home) goHome();
       doHappening();
+      doFavors();
       acceptQuests();
       if (invests) tendFarm();
       let craftedToday = 0;

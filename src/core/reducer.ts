@@ -3,7 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
-import { RECORD } from './statIds';
+import { RECORD, STAT } from './statIds';
 import { produce } from 'immer';
 import type { GameData } from '../data';
 import type { Action, ActionType } from './actions';
@@ -12,7 +12,7 @@ import { LOG_LIMIT, type GameState } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
-import { isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
+import { statValue, isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
 import {
   addSalePressure,
   isBuyable,
@@ -44,6 +44,8 @@ import {
 import { recordCraftSale } from './workshop';
 import { planTrip, travel, tripBlock } from './region';
 import {
+  engraveBlock,
+  engraveCost,
   gearPlus,
   isGear,
   madeItems,
@@ -52,6 +54,14 @@ import {
   upgradeCost,
   useIngredients,
 } from './gear';
+import {
+  currentFavor,
+  favorBlock,
+  giveFavor,
+  isFavorHeard,
+  neighborRecord,
+  neighborsHere,
+} from './neighbors';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { applyTrip, trailRecord } from './explore';
 import {
@@ -230,6 +240,17 @@ const handlers: HandlerTable = {
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/upgraded', toolId, plus: cost.plus, price: cost.money });
   },
+  'gear/engrave': (draft, { toolId, traitId }, ctx) => {
+    const { data, before } = ctx;
+    const block = engraveBlock(before, data, toolId, traitId);
+    if (block) return ctx.reject(block);
+    const cost = engraveCost(data, data.toolById[toolId]!);
+    spend(draft, cost.money);
+    useIngredients(draft, data, cost.items);
+    draft.gear.trait[toolId] = traitId;
+    draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
+    ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
+  },
   'pet/feed': (draft, { petId, itemId, qty }, ctx) => {
     const { data, before } = ctx;
     const block = feedBlock(before, data, petId, itemId, qty);
@@ -340,7 +361,7 @@ const handlers: HandlerTable = {
     const { data } = ctx;
     const { itemId, age } = action;
     const quality = action.quality ?? 0;
-    if (!data.itemById[itemId]) return ctx.reject('unknown-item');
+    if (!data.itemById[itemId] || data.itemById[itemId].keep) return ctx.reject('unknown-item');
     if (!Number.isInteger(action.qty) || action.qty <= 0) return ctx.reject('invalid-amount');
     if (isSpoiled(data, itemId, age)) return ctx.reject('spoiled');
     const regionId = draft.player.regionId;
@@ -774,7 +795,9 @@ const handlers: HandlerTable = {
       friend: giveGift(draft, ctx.data, petId),
     }));
     // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
-    const hours = rewards.trip?.lost ? hoursLeftOf(draft, ctx.data) : job.hours;
+    // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
+    const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
+    const hours = downed ? hoursLeftOf(draft, ctx.data) : job.hours;
     spendHours(draft, ctx.data, hours);
     const firstWin = !!rewards.trip?.won && trailRecord(ctx.before, rewards.trip.siteId).wins === 0;
     if (rewards.trip) applyTrip(draft, rewards.trip);
@@ -917,6 +940,34 @@ const handlers: HandlerTable = {
       given: trade.give,
       items: trade.get,
       reputation: draft.player.reputation - was,
+    });
+  },
+  'neighbor/hear': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    const def = neighborsHere(before, data).find((n) => n.id === id);
+    if (!def || !currentFavor(before, def)) return ctx.reject('no-favor');
+    if (isFavorHeard(before, def)) return ctx.reject('already-done');
+    const { step, day } = neighborRecord(before, id);
+    draft.neighbors[id] = { step, day, heard: step + 1 };
+    ctx.emit({ type: 'neighbor/heard', id, step });
+  },
+  'neighbor/help': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const def = neighborsHere(before, data).find((n) => n.id === id);
+    const favor = def && currentFavor(before, def);
+    if (!favor) return ctx.reject('no-favor');
+    const block = favorBlock(before, data, favor);
+    if (block) return ctx.reject(block);
+    const given = giveFavor(draft, data, favor);
+    const step = neighborRecord(before, id).step + 1;
+    draft.neighbors[id] = { step, heard: step, day: before.clock.day };
+    ctx.emit({
+      type: 'neighbor/helped',
+      id,
+      step,
+      given,
+      finished: step >= def.favors.length,
     });
   },
   'debug/grant': (draft, { money, items }, ctx) => {

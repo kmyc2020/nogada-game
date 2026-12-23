@@ -106,6 +106,7 @@
 | `volume` | 창고 부피 |
 | `tags[]` | 분류 보조(의뢰·사건 조건용) |
 | `wild` | (선택) 자연에서만 얻는 물건. 장터에서 사들일 수 없다 |
+| `keep` | (선택) 이웃이 잃어버린 물건. 팔 수 없고 도감·시세표에 나오지 않는다 |
 | `deprecated` | (선택) 더 쓰지 않음 |
 
 ### `regions.json` — 지역
@@ -451,6 +452,13 @@
 - `kinds[]`: `id`(`happening.*`), `news`(아침 소식이자 마을 사람의 말), `weight`, `unlock`, `after`(어제 날씨가 이 가운데 하나), `not`(오늘 날씨가 이러면 없음), `event`(이 사건이 시작하는 날에는 반드시).
 - `spots`: 지역 ID → `at`(마을 지도 자리), `places`(까치가 앉는 건물). 적힌 지역에서만 생긴다.
 - `play.kind`마다 다르다: `school`(낚시 구역과 그림자 수), `leak`(광맥 층·잠기는 줄 비율·더 묻는 광석), `moving`(일감·남는 짐 수·짐 종류의 무게와 품삯), `mushroom`(물건·마을 포기 수·산길과 갈림길), `barter`(`tiers` 차례로 바꾸는 물건, `gain` 거래마다 늘어나는 값어치, `base` 등급별 첫 값어치, `maxQty` 되도록 넘지 않을 개수), `magpie`(되찾아 주는 동료), `calf`(울타리 자리), `crate`(두드리는 횟수). 선물은 `gifts[]` 가운데 열린 것 하나.
+
+### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
+- `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
+- `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
+- `reward`: 마지막 부탁 뒤의 능력. `effects`는 능력치 효과 DSL.
+- 능력치: `gear.engrave`(버릇 새기기), `explore.secret`(숨은 자리), `explore.tonic`(쓰러지면 `job.hours`만 잃음), `workshop.kitchenBatch`.
+- `gear.json engrave`: `slot`(새길 수 있는 자리), `moneyRatio`(무기 값의 비율), `items`(재료), `traits[]`(`charge`·`heavy`·`throw`·`throwCooldown` 배율). `jobs/explore.json params.secret`: `nodes`(궤짝 수), `qtyMul`, `rareChance`.
 
 ### `quests.json` — 의뢰 게시판 (M2-08)
 

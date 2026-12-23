@@ -1,0 +1,186 @@
+{
+  "note": "이웃(M8-01, PLAN §4.12). 부탁 셋으로 이어지는 짧은 이야기. 부탁은 늘 다른 일의 것이고, 다 들어주면 돈으로 못 사는 것을 준다. 기한이 없고 사이가 식지 않는다",
+  "people": [
+    {
+      "id": "neighbor.dallae",
+      "name": "달래",
+      "title": "주막 주인",
+      "emoji": "🍲",
+      "look": { "shirt": "#d9688a", "hat": "none" },
+      "region": "region.mulbitnaru",
+      "path": [
+        [560, 744],
+        [500, 744],
+        [500, 596],
+        [760, 596]
+      ],
+      "unlock": { "record": "money.earned", "min": 1200 },
+      "favors": [
+        {
+          "ask": "주막을 새로 열었는데 솥이 텅 비었어요. 갓 잡은 잔고기 네 마리만 구해 줄래요?",
+          "needs": [{ "items": ["fish.goby", "fish.horse_mackerel"], "qty": 4 }],
+          "thanks": "어머, 아직 펄떡거리네! 첫 손님상은 이걸로 됐어요."
+        },
+        {
+          "ask": "고기만 넣었더니 국이 비려요. 시원한 무랑 기름진 고등어가 있으면 맛이 잡힐 텐데.",
+          "needs": [
+            { "items": ["crop.radish"], "qty": 2 },
+            { "items": ["fish.mackerel"], "qty": 2 }
+          ],
+          "thanks": "이 맛이야! 어제는 두 그릇씩 먹고 간 손님도 있었어요."
+        },
+        {
+          "ask": "산 너머 손님들이 고향 나물 맛이 그립대요. 산나물이랑 감자를 구할 수 있을까요?",
+          "needs": [
+            { "items": ["herb.bellflower", "herb.deodeok"], "qty": 3 },
+            { "items": ["crop.potato"], "qty": 3 }
+          ],
+          "thanks": "손님이 울면서 먹더라니까요. 이제 이 주막은 반은 당신 거예요."
+        }
+      ],
+      "reward": {
+        "name": "주막 부엌",
+        "emoji": "🍳",
+        "text": "달래가 주막 부엌을 빌려줍니다. 공방 부엌에서 한 번에 한 묶음 더 만듭니다.",
+        "effects": [{ "stat": "workshop.kitchenBatch", "add": 1 }]
+      },
+      "later": ["오늘은 덕분에 장사 잘했어요. 또 들러요!", "국 끓이다 나왔어요. 내일 봐요."],
+      "friend": ["부엌은 언제든 써요. 불만 잘 끄고!", "오늘 국은 누구 덕에 맛있게요?"]
+    },
+    {
+      "id": "neighbor.moru",
+      "name": "모루",
+      "title": "떠돌이 대장장이",
+      "emoji": "⚒️",
+      "look": { "shirt": "#6b5a52", "hat": "none", "beard": true },
+      "region": "region.mulbitnaru",
+      "path": [
+        [870, 425],
+        [520, 425],
+        [520, 560]
+      ],
+      "unlock": { "grade": "grade.g2" },
+      "favors": [
+        {
+          "ask": "화덕은 빌렸는데 넣을 게 없군. 석탄 여섯에 철광석 셋이면 불을 지필 수 있겠네.",
+          "needs": [
+            { "items": ["ore.coal"], "qty": 6 },
+            { "items": ["ore.iron"], "qty": 3 }
+          ],
+          "thanks": "좋은 불이야. 이제 두드리기만 하면 되는데… 이런, 내 망치!"
+        },
+        {
+          "ask": "산을 넘다 스승님 망치를 잃어버렸네. 뒷산 샛길 어딘가에 있을 텐데, 찾아 주겠나?",
+          "needs": [{ "items": ["loot.hammer"], "qty": 1 }],
+          "lost": { "item": "loot.hammer", "site": "trail.backhill" },
+          "thanks": "이 손때를 다시 만지는군! 스승님도 웃으실 걸세."
+        },
+        {
+          "ask": "망치가 돌아왔으니 솜씨를 보여 줘야지. 은광석 다섯과 굵은 가시 셋을 가져오게.",
+          "needs": [
+            { "items": ["ore.silver"], "qty": 5 },
+            { "items": ["loot.spine"], "qty": 3 }
+          ],
+          "thanks": "됐네. 쇠에 버릇을 새기는 법, 자네 무기에는 언제든 해 주지."
+        }
+      ],
+      "reward": {
+        "name": "버릇 새기기",
+        "emoji": "🔖",
+        "text": "대장간에서 무기에 새 버릇을 하나 새길 수 있습니다. 싸우는 손맛이 달라지고, 다시 새겨도 됩니다.",
+        "effects": [{ "stat": "gear.engrave", "add": 1 }]
+      },
+      "later": ["쇠는 식을 때까지 기다려야 하네. 내일 보세.", "어허, 손 조심하게. 아직 뜨거워."],
+      "friend": [
+        "대장간에서 버릇을 새겨 보게. 바꾸고 싶으면 또 오고.",
+        "스승님 망치가 오늘도 잘 울리는군."
+      ]
+    },
+    {
+      "id": "neighbor.salpi",
+      "name": "살피",
+      "title": "사냥꾼",
+      "emoji": "🏹",
+      "look": { "shirt": "#5d7a3f", "hat": "straw" },
+      "region": "region.mulbitnaru",
+      "path": [
+        [725, 210],
+        [718, 248],
+        [500, 250],
+        [500, 400]
+      ],
+      "unlock": {
+        "all": [{ "grade": "grade.g2" }, { "record": "money.earned", "min": 15000 }]
+      },
+      "favors": [
+        {
+          "ask": "사흘째 산에만 있었더니 배가 등에 붙었어. 주먹밥 두 개만 나눠 줄래?",
+          "needs": [{ "items": ["supply.riceball"], "qty": 2 }],
+          "thanks": "살았다! 너, 산에 가려면 나 같은 친구 하나는 있어야 해."
+        },
+        {
+          "ask": "산짐승하고 친해져 본 적 있어? 같이 다니는 동료를 한번 데려와 봐. 줄 산 달걀도 두 알.",
+          "needs": [{ "items": ["loot.egg"], "qty": 2 }],
+          "withPet": true,
+          "thanks": "하하, 벌써 너만 따라다니네. 짐승은 거짓말을 안 하거든."
+        },
+        {
+          "ask": "길을 하나 터 보려는데 연장이 모자라. 엄니 조각 하나랑 말린 생선 두 개면 돼.",
+          "needs": [
+            { "items": ["loot.tusk"], "qty": 1 },
+            { "items": ["craft.dried_mackerel", "craft.dried_goby"], "qty": 2 }
+          ],
+          "thanks": "다 됐어! 산길마다 내 표시를 해 뒀으니까, 열쇠 그림을 찾아가 봐."
+        }
+      ],
+      "reward": {
+        "name": "숨은 길",
+        "emoji": "🗝️",
+        "text": "탐험할 때마다 갈림길 한 곳에 살피가 숨겨 둔 자리가 나옵니다.",
+        "effects": [{ "stat": "explore.secret", "add": 1 }]
+      },
+      "later": ["오늘은 덫을 손봐야 해. 내일 또 보자.", "쉿, 바람 냄새가 바뀌었어."],
+      "friend": ["열쇠 그림이 보이면 그쪽으로 가. 후회 안 해.", "산은 아는 만큼 보여."]
+    },
+    {
+      "id": "neighbor.ssuktteum",
+      "name": "쑥뜸",
+      "title": "약방 어른",
+      "emoji": "🌿",
+      "look": { "shirt": "#e6e0cf", "hat": "gat", "beard": true },
+      "region": "region.mulbitnaru",
+      "path": [
+        [120, 780],
+        [205, 776],
+        [205, 592],
+        [110, 592]
+      ],
+      "unlock": { "record": "money.earned", "min": 5000 },
+      "favors": [
+        {
+          "ask": "비가 그치면 산 어귀에 귀한 버섯이 난다네. 두 송이만 있으면 약을 달일 텐데.",
+          "needs": [{ "items": ["herb.rain_mushroom"], "qty": 2 }],
+          "thanks": "향이 좋구먼. 비 온 다음 날을 용케 놓치지 않았어."
+        },
+        {
+          "ask": "다음은 이끼라네. 안개골 깊은 데서만 자라는 것이 셋 있어야 해.",
+          "needs": [{ "items": ["loot.moss"], "qty": 3 }],
+          "thanks": "이 푸른빛 좀 보게. 젊을 적엔 나도 그 골짜기를 다녔지."
+        },
+        {
+          "ask": "이제 먼 섬의 돌미역 다섯이면 끝이야. 산의 것과 바다의 것이 만나야 약이 되거든.",
+          "needs": [{ "items": ["sea.seaweed"], "qty": 5 }],
+          "thanks": "드디어 됐네. 이 보약은 자네 몫일세. 다쳐도 금세 일어날 게야."
+        }
+      ],
+      "reward": {
+        "name": "보약",
+        "emoji": "🍵",
+        "text": "탐험에서 져도 하루가 끝나지 않습니다. 털고 일어나 남은 시간을 쓸 수 있습니다.",
+        "effects": [{ "stat": "explore.tonic", "add": 1 }]
+      },
+      "later": ["약은 천천히 달여야 하네. 내일 보세.", "무리하지 말고 쉬엄쉬엄하게."],
+      "friend": ["보약은 늘 달여 두겠네. 다치거든 마시게.", "자네 얼굴빛이 많이 좋아졌어."]
+    }
+  ]
+}

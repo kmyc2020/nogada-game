@@ -19,6 +19,7 @@ import {
   drawGround,
   drawGuide,
   drawLabel,
+  drawNameTag,
   drawPlace,
   drawProp,
   drawWaves,
@@ -46,6 +47,9 @@ export type Act = 'attack' | 'dash' | 'throw' | 'use';
 export type UseTarget =
   { kind: 'place'; id: string } | { kind: 'talk' } | { kind: 'happening'; verb: HappeningVerb };
 
+/** `walkTo`에 주면 그 이웃에게 걸어가 말을 건다 */
+export const neighborGoal = (id: string) => `@${id}`;
+
 export interface WorldOptions {
   data: GameData;
   view: WorldView;
@@ -58,6 +62,8 @@ export interface WorldOptions {
   /** 오늘의 일 한 조각을 해냈다 / 떠돌이 장수에게 말을 걸었다 */
   onHappening(part: number): void;
   onTrade(): void;
+  /** 부탁이 있는 이웃에게 말을 걸었다 */
+  onNeighbor(id: string): void;
 }
 
 export interface WorldHandle {
@@ -95,6 +101,8 @@ interface Walker {
   moving: boolean;
   lookX: number;
   marketDay: boolean;
+  /** 이름 있는 이웃이면 그 ID */
+  id: string | null;
 }
 
 interface Person extends Point {
@@ -184,24 +192,42 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   function makeWalkers() {
-    walkers = def.walkers.map((w, n) => {
-      const pts = w.path.map(([x, y]) => ({ x, y }));
-      const start = n % pts.length;
-      const p = pts[start]!;
-      return {
-        look: w.look,
-        path: pts,
-        i: start,
-        x: p.x,
-        y: p.y,
-        dir: 1,
-        wait: n * 700,
-        moving: false,
-        lookX: 0,
-        marketDay: !!w.marketDay,
-      };
+    walkers = def.walkers.map((w, n) => makeWalker(w, n, null));
+    placeNeighbors();
+  }
+  function makeWalker(
+    w: {
+      look: Look;
+      path: readonly (readonly [number, number])[];
+      marketDay?: boolean | undefined;
+    },
+    n: number,
+    id: string | null,
+  ): Walker {
+    const pts = w.path.map(([x, y]) => ({ x, y }));
+    const start = n % pts.length;
+    const p = pts[start]!;
+    return {
+      id,
+      look: w.look,
+      path: pts,
+      i: start,
+      x: p.x,
+      y: p.y,
+      dir: 1,
+      wait: n * 700,
+      moving: false,
+      lookX: 0,
+      marketDay: !!w.marketDay,
+    };
+  }
+  /** 새로 만날 수 있게 된 이웃을 마을에 들인다(이미 있는 이웃은 걷던 자리에 둔다) */
+  function placeNeighbors() {
+    view.neighbors.forEach((v, n) => {
+      if (!walkers.some((w) => w.id === v.id)) walkers.push(makeWalker(v, n, v.id));
     });
   }
+  const neighborOf = (w: Walker) => view.neighbors.find((v) => v.id === w.id) ?? null;
 
   const pointOf = (place: Place): Point => ({ x: place.at[0], y: place.at[1] });
   const placeOf = (id: string) => def.places.find((p) => p.id === id);
@@ -247,7 +273,14 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   function chat(who: Walker) {
-    const list = view.gossip.length > 0 ? view.gossip : opts.words.hello;
+    const neighbor = neighborOf(who);
+    if (neighbor && !neighbor.lines) {
+      stop();
+      held.clear();
+      opts.onNeighbor(neighbor.id);
+      return;
+    }
+    const list = neighbor?.lines ?? (view.gossip.length > 0 ? view.gossip : opts.words.hello);
     talk = { who, text: list[gossipAt++ % list.length]!, until: clock + TALK_MS };
     who.lookX = Math.sign(me.x - who.x);
   }
@@ -321,6 +354,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     running = len > 220;
   }
 
+  /** 이웃에게 걸어간다. 가는 동안 이웃은 서서 기다린다 */
+  function visit(who: Walker) {
+    if (Math.hypot(who.x - me.x, who.y - me.y) < TALK_REACH) chat(who);
+    else go({ x: who.x + (me.x < who.x ? -26 : 26), y: who.y + 4 }, neighborGoal(who.id!));
+  }
+
   function stop() {
     path = [];
     goal = null;
@@ -374,7 +413,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function tap(p: Point) {
     const who = people().find((w) => Math.hypot(w.x - p.x, w.y - 6 - p.y) < 19);
     if (who) {
-      chat(who);
+      if (who.id) visit(who);
+      else chat(who);
       return;
     }
     const spot = todays.stand(clock);
@@ -482,6 +522,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       goal = null;
       if (id === HAPPENING_GOAL) {
         if (target?.kind === 'happening' && target.verb === 'trade') todays.use(me, clock);
+      } else if (id?.startsWith('@')) {
+        const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
+        if (who) chat(who);
       } else if (id) {
         me.back = true;
         enter(id);
@@ -520,7 +563,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   function moveWalkers(dt: number) {
     for (const w of walkers) {
-      if (talk?.who === w) {
+      if (talk?.who === w || (w.id && goal === neighborGoal(w.id))) {
         w.moving = false;
         continue;
       }
@@ -555,7 +598,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function people(): Walker[] {
     const wet = view.weatherId === 'weather.rain' || view.weatherId === 'weather.storm';
     const list = walkers.filter((w) => !w.marketDay || view.marketDay);
-    return wet || view.hour >= NIGHT_HOUR + 1 ? list.filter((_, i) => i % 2 === 0) : list;
+    return wet || view.hour >= NIGHT_HOUR + 1
+      ? list.filter((w, i) => w.id !== null || i % 2 === 0)
+      : list;
   }
 
   // ── 그리기 ───────────────────────────────────────────────
@@ -774,6 +819,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         hero: me,
       });
     }
+    for (const w of walkers) {
+      const v = neighborOf(w);
+      if (v && (!talk || talk.who !== w || talk.until <= now))
+        drawNameTag(g, v.name, v.mark, w.x, w.y - 35 - acts.hop(w, now), now);
+    }
     const guide =
       view.guide && near !== view.guide ? def.places.find((p) => p.id === view.guide) : null;
     if (guide) {
@@ -974,6 +1024,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const moved = next.regionId !== from;
       view = next;
       todays.setView(view.happening);
+      if (!moved) placeNeighbors();
       if (moved) {
         def = data.mapByRegion[view.regionId]!;
         map = buildWalkMap(def, cfg.radius);
@@ -1013,6 +1064,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         if (spot) go(spot, id);
         return;
       }
+      const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
+      if (who) return visit(who);
       const p = placeOf(id);
       if (p) go(pointOf(p), id);
     },
@@ -1020,7 +1073,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     retryHappening: (part) => todays.retry(part),
     happening: () => todays.inspect(clock),
     warp(id) {
-      const spot = id === HAPPENING_GOAL ? todays.stand(clock) : null;
+      const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
+      const spot =
+        id === HAPPENING_GOAL ? todays.stand(clock) : who ? { x: who.x + 26, y: who.y + 4 } : null;
       const p = placeOf(id);
       if (!p && !spot) return;
       stop();

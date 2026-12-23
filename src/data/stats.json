@@ -227,5 +227,23 @@
     "default": 18,
     "unit": "칸",
     "note": "한 칸 움직일 때마다 1씩 쓴다"
+  },
+  {
+    "id": "gear.engrave",
+    "name": "버릇 새기기",
+    "default": 0,
+    "note": "1이면 대장간에서 무기에 버릇을 새긴다(이웃 모루)"
+  },
+  {
+    "id": "explore.secret",
+    "name": "산길의 숨은 자리",
+    "default": 0,
+    "note": "1이면 탐험마다 갈림길 한 곳에 숨은 자리가 나온다(이웃 살피)"
+  },
+  {
+    "id": "explore.tonic",
+    "name": "보약",
+    "default": 0,
+    "note": "1이면 탐험에서 져도 그날 남은 시간을 잃지 않는다(이웃 쑥뜸)"
   }
 ]

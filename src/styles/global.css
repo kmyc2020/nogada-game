@@ -2330,3 +2330,48 @@ a {
   font-size: 2rem;
   line-height: 1.2;
 }
+
+/* 이웃과 이야기(M8-01) */
+.talk {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+}
+.talk__face {
+  flex: none;
+  width: 132px;
+  height: 118px;
+  border: 2px solid #8d6b45;
+  border-radius: var(--radius);
+}
+.talk__say {
+  position: relative;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 2px solid #8d6b45;
+  border-radius: var(--radius);
+  background: #fffdf6;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+.talk__gift {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  padding: 0.7rem 0.9rem;
+  border: 2px solid #d9a441;
+  border-radius: var(--radius);
+  background: #fff3cf;
+}
+.talk__emoji {
+  font-size: 2.2rem;
+}
+.trait {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space);
+}
+.trait__emoji {
+  font-size: 1.6rem;
+}

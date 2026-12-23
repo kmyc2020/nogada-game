@@ -203,5 +203,33 @@
       "region": "region.meonmul",
       "maxTier": 6
     }
-  ]
+  ],
+  "engrave": {
+    "slot": "slot.weapon",
+    "moneyRatio": 0.1,
+    "items": [{ "item": "ore.coal", "qty": 3 }],
+    "traits": [
+      {
+        "id": "trait.quick",
+        "name": "잽싼 손잡이",
+        "emoji": "💨",
+        "desc": "힘을 훨씬 빨리 모읍니다.",
+        "mods": { "charge": 0.6 }
+      },
+      {
+        "id": "trait.heavy",
+        "name": "묵직한 날",
+        "emoji": "💥",
+        "desc": "모아치기가 훨씬 세집니다.",
+        "mods": { "heavy": 1.35 }
+      },
+      {
+        "id": "trait.sling",
+        "name": "돌팔매 끈",
+        "emoji": "🪨",
+        "desc": "돌을 더 세게, 더 자주 던집니다.",
+        "mods": { "throw": 2.4, "throwCooldown": 0.6 }
+      }
+    ]
+  }
 }

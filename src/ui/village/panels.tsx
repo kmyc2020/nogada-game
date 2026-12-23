@@ -2,6 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { termTotal } from '../../core/bank';
+import { currentFavor, isFavorHeard, isNeighborDone, neighborRecord } from '../../core/neighbors';
 import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -24,6 +25,7 @@ import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
+import { FavorNeeds } from '../windows/neighbor';
 import { CollectionBook } from './Collection';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
@@ -304,6 +306,10 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         <HappeningLine data={data} state={state} />
         <ForecastLine data={data} seed={seed} day={day} />
       </section>
+      <section class="stack stack--tight" data-testid="book-neighbors">
+        <h3 class="section-title">🤝 {tv.neighbor.title}</h3>
+        <NeighborList state={state} data={data} />
+      </section>
       <section class="stack stack--tight">
         <h3 class="section-title">🏅 {t.recordsTitle}</h3>
         <dl class="kv">
@@ -330,6 +336,39 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         </dl>
       </section>
     </>
+  );
+}
+
+/** 말을 나눈 이웃과 지금 들은 부탁 */
+function NeighborList({ state, data }: { state: GameState; data: GameData }) {
+  const known = data.neighbors.people.filter((n) => state.neighbors[n.id]);
+  if (known.length === 0) return <p class="muted">{tv.neighbor.met}</p>;
+  return (
+    <ul class="plain-list stack stack--tight">
+      {known.map((n) => {
+        const favor = isFavorHeard(state, n) ? currentFavor(state, n) : null;
+        const done = isNeighborDone(state, n);
+        return (
+          <li key={n.id} data-testid={`book-${n.id}`}>
+            <strong>
+              {n.emoji} {n.name}
+            </strong>{' '}
+            <span class="badge">
+              {done
+                ? `${n.reward.emoji} ${n.reward.name}`
+                : tv.neighbor.step(neighborRecord(state, n.id).step, n.favors.length)}
+            </span>
+            {done && (
+              <>
+                <br />
+                <span class="muted">{n.reward.text}</span>
+              </>
+            )}
+            {favor && <FavorNeeds state={state} data={data} favor={favor} />}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

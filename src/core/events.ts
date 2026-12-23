@@ -67,13 +67,17 @@ export type RejectReason =
   | 'yard-max'
   | 'unknown-work'
   | 'no-happening'
-  | 'already-done';
+  | 'already-done'
+  | 'no-favor'
+  | 'no-companion'
+  | 'unknown-trait';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
+  | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
   /** level = 단계가 올랐으면 새 단계 */
   | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }
   | { type: 'pet/taken'; petId: string | null }
@@ -126,6 +130,15 @@ export type GameEvent =
       given: { itemId: string; qty: number }[];
       items: { itemId: string; qty: number }[];
       reputation: number;
+    }
+  /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
+  | { type: 'neighbor/heard'; id: string; step: number }
+  | {
+      type: 'neighbor/helped';
+      id: string;
+      step: number;
+      given: { itemId: string; qty: number }[];
+      finished: boolean;
     }
   | { type: 'project/delivered'; projectId: string; need: number; qty: number; started: boolean }
   | { type: 'bank/borrowed'; amount: number; owed: number }

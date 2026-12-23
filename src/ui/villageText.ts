@@ -37,6 +37,20 @@ export const villageText = {
     none: '오늘은 조용합니다.',
     finished: '끝',
   },
+  /** 이웃(M8-01) */
+  neighbor: {
+    title: '이웃',
+    give: (name: string) => `${name}에게 건네기`,
+    call: (name: string) => `${name} 만나기`,
+    or: ' · ',
+    withPet: '동료와 함께',
+    hand: '건네기',
+    lost: (site: string) => `${site}에 가면 ❗ 표시가 있는 길을 찾으세요.`,
+    later: '나중에 올게요',
+    bye: '또 봐요',
+    met: '알게 된 이웃이 없습니다. 마을을 걷다 보면 말을 거는 사람이 있을 거예요.',
+    step: (done: number, all: number) => `부탁 ${done}/${all}`,
+  },
   /** 들려줄 소문이 없을 때 하는 인사 */
   hello: [
     '오늘도 부지런하네그려.',
@@ -163,6 +177,10 @@ export const villageText = {
     tabs: { tools: '도구', supplies: '소모품' },
   },
   smith: {
+    engrave: {
+      title: '버릇 새기기',
+      done: (gear: string, trait: string) => `${gear} — ${trait} 새김!`,
+    },
     tabs: { weapon: '무기', armor: '갑옷', supplies: '재료' },
     plus: '강화',
     buy: (price: string) => `사기 (${price})`,

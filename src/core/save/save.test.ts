@@ -300,7 +300,7 @@ describe('마이그레이션', () => {
     const { raw, state } = fixtureOf(9);
     expect(raw.state.stats['money.earned']).toBeUndefined();
     expect(state.stats['money.earned']).toBeGreaterThan(0);
-    expect(state.gear).toEqual({ plus: {}, quality: {} });
+    expect(state.gear).toEqual({ plus: {}, quality: {}, trait: {} });
     expect(state.explore).toEqual({});
   });
 
@@ -330,6 +330,8 @@ describe('마이그레이션', () => {
     const { raw, state } = fixtureOf(13);
     expect((raw.state as { happening?: unknown }).happening).toBeUndefined();
     expect(state.happening).toMatchObject({ id: null, done: [], recent: [] });
+    expect(state.neighbors).toEqual({});
+    expect(state.gear.trait).toEqual({});
   });
 
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {

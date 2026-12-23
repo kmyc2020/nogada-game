@@ -1,4 +1,5 @@
 /** 탐험 봇(M5-04): 실력별 전투 봇으로 산길 하나를 끝까지 간다. 규칙은 화면과 같은 코어 함수 */
+import { withTrait } from '../src/core/duel';
 import {
   makeExplorePlan,
   replayExplore,
@@ -151,7 +152,7 @@ export function playTrip(
     }
     const s = playDuel(
       {
-        config: data.combat,
+        config: withTrait(data.combat, plan.trait),
         seed: `${plan.seed}/${i + 1}`,
         enemyId: place.foeId,
         weaponId: plan.weaponId,

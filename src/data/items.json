@@ -538,6 +538,17 @@
     "tags": ["loot", "material"]
   },
   {
+    "id": "loot.hammer",
+    "name": "모루의 망치",
+    "emoji": "🔨",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true
+  },
+  {
     "id": "loot.spine",
     "name": "굵은 가시",
     "emoji": "📌",
