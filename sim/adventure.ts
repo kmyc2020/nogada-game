@@ -13,10 +13,13 @@ import {
   maxPlus,
   upgradeCost,
   type Ingredient,
-  engraveBlock,
+  canEngrave,
+  engraveCost,
+  traitOf,
 } from '../src/core/gear';
 import { explorePlanFor } from '../src/core/jobs/explore';
 import { isBuyable, quoteBuy } from '../src/core/market';
+import { currentFavor, isFavorHeard } from '../src/core/neighbors';
 import {
   feedLimit,
   friends,
@@ -29,6 +32,7 @@ import {
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
+import { STAT } from '../src/core/statIds';
 import { canStore } from '../src/core/storage';
 import type { CargoLot } from '../src/core/region';
 import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
@@ -173,6 +177,21 @@ export function createAdventurer(host: AdventureHost) {
     );
   };
 
+  /** 버릇 새기기를 가르쳐 줄 이웃과, 들은 부탁에 드는 물건(M8-01). 사람처럼 일부러 모은다 */
+  const teacher = data.neighbors.people.find((n) =>
+    n.reward.effects.some((e) => e.stat === STAT.gearEngrave),
+  );
+  const favorItems = (): Ingredient[] => {
+    if (!teacher || !isFavorHeard(get(), teacher)) return [];
+    const favor = currentFavor(get(), teacher);
+    return (favor?.needs ?? []).map((n) => ({ itemId: n.items[0]!, qty: n.qty }));
+  };
+  const helpTeacher = () => {
+    const items = favorItems();
+    if (!teacher || items.length === 0 || get().player.regionId !== teacher.region) return;
+    if (gather(items, false) && gather(items, true)) act({ type: 'neighbor/help', id: teacher.id });
+  };
+
   /** 다음 단계 장비와 다음 강화에 모자란 전리품(그것이 나는 곳에 가야 한다) */
   const missing = (): string[] => {
     const out: string[] = [];
@@ -187,6 +206,9 @@ export function createAdventurer(host: AdventureHost) {
         if (data.itemById[itemId]!.category === 'loot' && itemCount(get(), itemId) < qty)
           out.push(itemId);
     }
+    for (const { itemId, qty } of favorItems())
+      if (data.itemById[itemId]!.category === 'loot' && itemCount(get(), itemId) < qty)
+        out.push(itemId);
     return out;
   };
   const yields = (s: ExploreSite, id: string) =>
@@ -196,6 +218,7 @@ export function createAdventurer(host: AdventureHost) {
   const smith = () => {
     if (!active()) return;
     paying(() => {
+      helpTeacher();
       for (let n = 0; n < 20; n++) {
         const slots = ['slot.weapon', 'slot.armor'].sort(
           (a, b) => (worn(a)?.tier ?? 0) - (worn(b)?.tier ?? 0),
@@ -246,10 +269,13 @@ export function createAdventurer(host: AdventureHost) {
 
   /** 이웃 모루에게 배웠으면 무기에 버릇을 새긴다(M8-01): 모아치기를 쓰는 솜씨면 묵직한 날, 아니면 돌팔매 끈 */
   const engrave = () => {
-    const weapon = get().tools.equipped[data.gear.engrave.slot];
+    const weapon = worn(data.gear.engrave.slot);
     const traitId = skill.heavy ? 'trait.heavy' : 'trait.sling';
-    if (weapon && engraveBlock(get(), data, weapon, traitId) === null)
-      act({ type: 'gear/engrave', toolId: weapon, traitId });
+    if (!weapon || !canEngrave(get(), data) || traitOf(get(), data, weapon.id)?.id === traitId)
+      return;
+    const cost = engraveCost(data, weapon);
+    if (cost.money > purse || !gather(cost.items, false) || !gather(cost.items, true)) return;
+    if (withdrawFor(cost.money)) act({ type: 'gear/engrave', toolId: weapon.id, traitId });
   };
 
   /** 동료: 동료 집을 짓고, 남는 먹이를 먹이고, 가장 자란 동료를 데리고 다닌다 */
@@ -438,7 +464,8 @@ export function createAdventurer(host: AdventureHost) {
       if (!active()) return 0;
       const item = data.itemById[itemId]!;
       if (item.category === 'supply') return Infinity;
-      return item.category === 'loot' ? KEEP_LOOT : 0;
+      if (item.category === 'loot') return KEEP_LOOT;
+      return favorItems().find((i) => i.itemId === itemId)?.qty ?? 0;
     },
   };
 }
