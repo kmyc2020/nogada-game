@@ -55,7 +55,7 @@ test('반짝이는 싹은 잘 돌보면 귀한 작물이 함께 열린다', asyn
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());
-    const plant = { cropId: 'crop.spinach', sownDay: 1, find: 'crop.snow_spinach' };
+    const plant = { cropId: 'crop.spinach', sownDay: 1, find: 'crop.snow_spinach', strain: 0 };
     s.farm.plantings = [
       { ...plant, id: 1, care: [1, 1, 1, 1, 1] },
       { ...plant, id: 2, care: [0, 0, 0, 0, 0] },

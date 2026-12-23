@@ -34,6 +34,7 @@ function load(): GameData {
     happenings: read('happenings.json'),
     neighbors: read('neighbors.json'),
     cooking: read('cooking.json'),
+    fame: read('fame.json'),
     rarity: read('rarity.json'),
     level: read('level.json'),
     combat: read('combat.json'),
