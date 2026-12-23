@@ -2722,7 +2722,7 @@ a {
 /* 집의 명패(M8-07d): 나무 벽에 줄로 매단 명패 여섯 */
 .plates {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 22px 10px;
   padding: 22px 12px 14px;
   border-radius: 12px;

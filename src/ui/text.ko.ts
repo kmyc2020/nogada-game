@@ -703,7 +703,7 @@ export const text = {
       '누르면 감기(장력↑), 떼면 풀기(장력↓). 장력을 초록 구간에 두면 고기가 끌려옵니다. 너무 세면 줄이 끊어지고, 너무 느슨하면 달아납니다.',
       '미끼를 다 쓰면 한 판이 끝납니다. 시간 제한은 없으니 마지막 고기까지 천천히 감으세요.',
     ],
-    helpPointer: '마우스 왼쪽 버튼 또는 Space: 누르기·떼기 · Esc: 일시정지',
+    helpPointer: '마우스 왼쪽 버튼 또는 Space: 누르기·떼기 · T: 밑밥(어부의 비법) · Esc: 일시정지',
     helpTouch: '화면 아무 곳이나 누르기·떼기',
     labels: {
       basket: '바구니 {n}마리',
@@ -758,7 +758,7 @@ export const text = {
       '화약(좌판상부터, 마을 소모품)은 ‘화약’ 버튼이나 B 키로 고른 칸 둘레 3×3을 곡괭이질 없이 무너뜨립니다. 같은 칸을 한 번 더 누르면 터지고, 범위에 금 간 돌이 있으면 낙석이 납니다.',
     ],
     helpPointer:
-      '클릭: 파기 · 오른쪽 클릭: 표시 · 방향키로 고르고 Space: 파기, F: 표시, B: 화약 · Esc: 일시정지',
+      '클릭: 파기 · 오른쪽 클릭: 표시 · 방향키로 고르고 Space: 파기, F: 표시, B: 화약, T: 듣기 · Esc: 일시정지',
     helpTouch: '누르기: 파기 · 길게 누르기 또는 ‘표시 모드’: 표시',
     labels: {
       basket: '캔 광석 {n}개',
@@ -784,7 +784,7 @@ export const text = {
       listenModeOff: '👂 듣기',
       listenModeOn: '👂 듣는 중',
       readyListen: '두드려 볼 줄을 고르세요(힘 하나)',
-      heard: '이 줄에 광석 {got}개! 가장 귀한 것은 {ore}',
+      heard: '광석 {got}개! 가장 귀한 것 {ore}',
       silent: '이 줄은 텅 빈 소리가 나요',
       heardAlready: '이미 들어 본 줄이에요',
       blastModeOff: '🧨 화약 {blasts}',
@@ -864,7 +864,8 @@ export const text = {
       '차례마다 손질 3가지 중 하나를 고릅니다. 눈금이 정해진 만큼 움직이고, 그 차례의 저절로 변하는 양이 더해집니다.',
       '눈금이 그 차례의 목표 구간 안이면 만점, 벗어난 만큼 점수가 깎입니다. 모든 차례의 평균이 품질을 정합니다.',
     ],
-    helpPointer: '클릭: 손질 고르기 · ←·→로 고르고 Space/Enter · Esc: 일시정지',
+    helpPointer:
+      '클릭: 손질 고르기 · ←·→로 고르고 Space/Enter · ↓: 덤 차례 없이 마치기 · Esc: 일시정지',
     helpTouch: '손질 버튼 누르기',
     labels: {
       turn: '차례 {n}/{total}',

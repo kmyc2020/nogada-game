@@ -484,6 +484,13 @@
 - `stats[]`: `id`(`might`·`body`·`nimble`·`craft`·`eye`, 저장에 남으므로 바꾸지 않는다), `lines`(화면 문구 — 수치를 바꾸면 함께 고친다), `per`(한 점마다: `mul`은 배율에, `add`는 값에 더하고 `cap`에서 멈춘다), `talents`(`at` 점수에 닿으면 켜지는 `effects`).
 - 재주는 모두 능력치다(`combat.stoneDelay`·`combat.heavyStop`·`combat.heavyEcho`·`combat.steady`·`combat.endure`·`combat.dashes`·`combat.counter`·`combat.dashCut`·`supply.save`·`workshop.extraBatch`·`workshop.firstUp`·`luck.firstMul`·`haggle.insight`…). 장비·펫·음식에 같은 능력치를 붙이면 같은 재주가 생긴다.
 
+### `fame.json` — 분야 명성과 비법 행위 (M8-07d, PLAN §4.20)
+
+- `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `boss`는 우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
+- `tiers[]`: 낮은 단부터. `title`의 `{0}`은 분야 이름, `min`은 필요한 명성, `offer`는 이름 보고 온 의뢰가 하루에 붙을 확률과 보수 배율.
+- `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `trick`(1단에서 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
+- 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
+
 ### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
 - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
 - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
@@ -508,6 +515,7 @@
 - `region`: 게시판이 있는 지역. 여기서만 맡고 납품하고, 보수도 이 지역 기준가로 정한다(M4-01). 밭도 `farm.json region`에서만 심고 거둔다.
 - 보수 = 수량 × 지역 기준가(시세 변동·사건과 무관) × 배율(구간에서 시드로) × 능력치 `quests.rewardMul`(평판 단계, M2-09), `rewardRound` 단위 반올림.
 - `gift`(선택, M5-07): 납품하면 덤으로 받는 물건과 수. 맡은 의뢰에 적어 두지 않고 틀에서 읽는다.
+- 이름 보고 온 의뢰(M8-07d): 이름난 분야마다 그날 게시판에 없는 그 분야 틀 하나가 더 붙는다. `named: true`인 틀은 여느 날 게시판에는 나오지 않고 이때만 나온다(음식). `tier`는 받아 주는 음식의 가장 낮은 등급이고, 보수도 그 등급의 재료 값으로 정한다. 맡으면 저장의 `minTier`에 적는다(0 = 아무거나).
 - G3 틀(마른 고등어·마른 망둑어·오이지·김치·무·감자)은 공방·밭에서 나는 물건을 찾는다(보수 배율 1.35~1.7).
 - 같은 틀의 의뢰 내용은 그날 등급과 상관없이 같다(틀마다 따로 난수를 뽑는다). 등급이 오르면 새 틀이 게시판에 섞인다.
 - 납품은 상하지 않은 재고에서 오래된 것부터 꺼낸다. 맡기·납품·포기에는 시간이 들지 않는다.
