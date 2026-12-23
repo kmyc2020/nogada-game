@@ -393,13 +393,21 @@ export function sortLots(data: GameData, lots: readonly Lot[]): Lot[] {
   );
 }
 
-/** 열리는 조건을 읽을 수 있는 말로(등급·능력치·기록). 모르는 조건은 '잠김' */
 /** 탐험지 우두머리의 이름 */
 export function bossName(d: GameData, siteId: string): string {
   const foe = d.trailById[siteId]?.boss.foe;
   return d.combat.enemies.find((e) => e.id === foe)?.name ?? siteId;
 }
 
+/** 기록 이름: 일마다의 판 수와 이웃마다의 부탁은 데이터의 이름으로 짓는다 */
+function recordName(d: GameData, record: string): string | undefined {
+  const job = Object.values(d.jobs).find((j) => record === `rounds.${j.id}`);
+  if (job) return text.town.roundsOf(job.name);
+  const friend = d.neighbors.people.find((n) => record === `favors.${n.id}`);
+  return friend ? text.town.favorsOf(friend.name) : text.town.records[record];
+}
+
+/** 열리는 조건을 읽을 수 있는 말로(등급·능력치·기록). 모르는 조건은 '잠김' */
 export function conditionText(d: GameData, unlock: Condition): string {
   const parts: string[] = [];
   const walk = (c: Condition) => {
@@ -413,7 +421,7 @@ export function conditionText(d: GameData, unlock: Condition): string {
     } else if ('boss' in c) parts.push(text.town.boss(bossName(d, c.boss)));
     else if ('project' in c) parts.push(text.town.project(d.projectById[c.project]?.name ?? ''));
     else if ('record' in c) {
-      const name = text.town.records[c.record];
+      const name = recordName(d, c.record);
       const amount = c.record === RECORD.earned ? formatMoney(c.min) : `${c.min}`;
       if (name) parts.push(text.work.recordLocked(name, amount));
     }

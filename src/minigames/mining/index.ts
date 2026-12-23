@@ -32,6 +32,7 @@ import {
 } from '../../core/jobs/mining';
 import { gridCellAt, inRect, stepCursor, type Grid, type Rect } from '../engine/grid';
 import { drawGlow, spark } from '../../gfx/glow';
+import { fitFont } from '../../gfx/words';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -701,6 +702,8 @@ export function createMiningScene(
   }
 
   function drawButtons(g: CanvasRenderingContext2D) {
+    // 단추가 넷이 넘으면 이름을 짧게 쓴다(켠 것은 색으로 보인다)
+    const narrow = layout.markButton.w < 72;
     const button = (r: Rect, text: string, on: boolean) => {
       g.fillStyle = on ? '#c0582b' : 'rgba(255,250,240,0.92)';
       g.fillRect(r.x, r.y, r.w, r.h);
@@ -708,35 +711,39 @@ export function createMiningScene(
       g.lineWidth = 1.5;
       g.strokeRect(r.x + 0.75, r.y + 0.75, r.w - 1.5, r.h - 1.5);
       g.fillStyle = on ? '#ffffff' : '#2b2b2b';
-      g.font = `bold ${r.w < 90 ? 13 : 16}px system-ui, sans-serif`;
+      fitFont(g, text, r.w - 6, r.w < 90 ? 13 : 16);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(text, r.x + r.w / 2, r.y + r.h / 2);
     };
     button(
       layout.markButton,
-      label(mode === 'mark' ? 'markModeOn' : 'markModeOff'),
+      label(narrow ? 'markModeShort' : mode === 'mark' ? 'markModeOn' : 'markModeOff'),
       mode === 'mark',
     );
     if (layout.blastButton)
       button(
         layout.blastButton,
-        label(mode === 'blast' ? 'blastModeOn' : 'blastModeOff'),
+        label(narrow ? 'blastModeShort' : mode === 'blast' ? 'blastModeOn' : 'blastModeOff'),
         mode === 'blast',
       );
     if (layout.listenButton)
       button(
         layout.listenButton,
-        label(mode === 'listen' ? 'listenModeOn' : 'listenModeOff'),
+        label(mode === 'listen' && !narrow ? 'listenModeOn' : 'listenModeOff'),
         mode === 'listen',
       );
     if (layout.liftButton)
       button(
         layout.liftButton,
-        label(mode === 'lift' ? 'liftModeOn' : 'liftModeOff'),
+        label(mode === 'lift' && !narrow ? 'liftModeOn' : 'liftModeOff'),
         mode === 'lift',
       );
-    button(layout.quitButton, label('quitButton'), now < quitUntil && overAt === null);
+    button(
+      layout.quitButton,
+      label(narrow ? 'quitShort' : 'quitButton'),
+      now < quitUntil && overAt === null,
+    );
     // 범례
     g.fillStyle = '#2b2b2b';
     g.font = '13px system-ui, sans-serif';
@@ -795,11 +802,10 @@ export function createMiningScene(
 
     const message = messageFor();
     if (message) {
-      g.font = 'bold 17px system-ui, sans-serif';
+      const width = fitFont(g, message, w - 40, 17) + 28;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       const y = 92;
-      const width = Math.min(w - 16, g.measureText(message).width + 28);
       g.fillStyle = 'rgba(255,250,240,0.94)';
       g.fillRect((w - width) / 2, y - 18, width, 36);
       g.fillStyle = note?.kind === 'rockfall' ? '#c0402b' : '#2b2b2b';

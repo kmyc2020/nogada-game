@@ -21,6 +21,7 @@ import {
 import { createRng, type Rng } from '../../core/rng';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
+import { fitFont } from '../../gfx/words';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
@@ -704,11 +705,10 @@ export function createFishingScene(
     // 안내 문구
     const message = messageFor();
     if (message) {
-      g.font = 'bold 18px system-ui, sans-serif';
+      const width = fitFont(g, message, w - 44, 18) + 28;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       const y = 172;
-      const width = Math.min(w - 24, g.measureText(message).width + 28);
       g.fillStyle = 'rgba(255,250,240,0.92)';
       g.fillRect((w - width) / 2, y - 18, width, 36);
       g.fillStyle = phase.kind === 'bite' || rushState() ? '#c0402b' : '#2b2b2b';

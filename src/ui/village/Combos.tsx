@@ -180,7 +180,11 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
               key={e.combo.id}
               emoji={e.emoji}
               name={e.name}
-              sub={e.parts.map((x) => x.emoji).join('') || t.anything}
+              sub={
+                e.combo.kind === 'mix'
+                  ? e.effects[0]
+                  : e.parts.map((x) => x.emoji).join('') || t.anything
+              }
               tone={e.ready ? 'up' : 'muted'}
               badge={stars.includes(e.combo.id) ? '★' : undefined}
               selected={now === e}
