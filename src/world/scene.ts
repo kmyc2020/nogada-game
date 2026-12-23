@@ -796,7 +796,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     });
     if (view.pet) {
       const emo = view.pet;
-      items.push({ y: pet.y + 9, draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, pet) });
+      const ribbon = view.petRibbon;
+      items.push({
+        y: pet.y + 9,
+        draw: () => drawPet(g, emo, pet.x, pet.y + 4, now, { ...pet, ribbon }),
+      });
     }
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
     items.push(...acts.items(g), ...todays.items(g, now));

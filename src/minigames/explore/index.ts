@@ -738,7 +738,7 @@ export function createExploreScene(
       if (endAt === null) drawHomeSign(g);
       if (place?.kind === 'rest') drawFire(g);
       drawMeet(g);
-      if (pet) drawPet(g, pet.emoji, petAt.x, petAt.y, now, petAt);
+      if (pet) drawPet(g, pet.emoji, petAt.x, petAt.y, now, { ...petAt, ribbon: pet.ribbon });
       const hero = () =>
         drawHero(g, { me, t: now, now, cfg, weapon, ...(endAt !== null && { cheer: true }) });
       const gather = place?.kind === 'gather' ? place : null;

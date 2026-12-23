@@ -10,7 +10,7 @@ import { bossTired, trailRecord, type TripOutcome } from '../explore';
 import { traitOf } from '../gear';
 import { mushroomTrail } from '../happenings';
 import { lostItemAt } from '../neighbors';
-import { companion, duelPet, foodValue, petLevel, petToMeet, type DuelPet } from '../pets';
+import { companion, duelPet, foodValue, petLevel, petWay, petToMeet, type DuelPet } from '../pets';
 import { deriveRng, type Rng } from '../rng';
 import { statValue } from '../progression';
 import type { GameState } from '../state';
@@ -256,7 +256,7 @@ export function makeExplorePlan(
     packFood: config.params.packFood,
     packBombs: config.params.packBombs,
     bombItem: config.params.bombItem,
-    pet: friend && duelPet(friend, petLevel(state, data, friend)),
+    pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
   };
 }
 

@@ -29,6 +29,7 @@ import {
   todaysMeal,
   type Ingredient,
 } from '../src/core/cooking';
+import { friends, petLevel, treatWay } from '../src/core/pets';
 import { playFire } from '../src/core/testing/cookBot';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
@@ -88,6 +89,7 @@ import {
 import { reduce } from '../src/core/reducer';
 import { createRng } from '../src/core/rng';
 import { hoursLeft, netWorth } from '../src/core/selectors';
+import { dayEndOf } from '../src/core/time';
 import { canStore, storageCapacity, storageFree, storageUsed } from '../src/core/storage';
 import { RECORD, STAT } from '../src/core/statIds';
 import { createInitialState, type GameState } from '../src/core/state';
@@ -854,6 +856,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
    * 그날 번 돈의 일부만큼만 재료를 쓰고, 그 안에서 제일 좋은 등급을 고른다. 아침에 먹는다
    */
   const COOK_SHARE = 0.12;
+  /** 동료 별식 하나에 쓰는 몫(그날 번 돈 가운데) */
+  const TREAT_SHARE = 0.35;
   /** 불을 볼 때 늦게 알아차리는 틱과 그때의 점수 어림, 한 번 하는 데 드는 실제 시간 */
   const COOK_DELAY = 30;
   const COOK_SCORE = 0.85;
@@ -865,10 +869,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (best && !todaysMeal(state))
       if (act({ type: 'meal/eat', ...best }).some((e) => e.type === 'meal/eaten')) rec.meals += 1;
   };
-  const cookMeal = () => {
-    if (!isUnlocked(state, data, data.cooking.unlock)) return;
-    if (state.inventory.some((l) => dishOf(data, l.itemId))) return;
-    const budget = state.today.earned * COOK_SHARE;
+  /** 창고의 재료 셋으로 되는 요리를 하나씩 본다(재료값이 limit을 넘는 것은 뺀다) */
+  const eachPot = (limit: number, see: (picks: Ingredient[], value: number) => void) => {
     const units = cookableLots(state, data)
       .flatMap((l) =>
         Array.from({ length: Math.min(3, l.qty) }, () => ({
@@ -879,24 +881,59 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       )
       .map((p) => ({ p, value: picksValue(data, [p]) }))
       .sort((a, b) => a.value - b.value);
-    let best: { picks: Ingredient[]; tier: number; value: number } | null = null;
     for (let i = 0; i + 2 < units.length; i++)
       for (let j = i + 1; j + 1 < units.length; j++)
         for (let k = j + 1; k < units.length; k++) {
           const value = units[i]!.value + units[j]!.value + units[k]!.value;
-          if (value > budget && best) break;
-          const tier = tierFor(data, value, COOK_SCORE);
-          if (best && (tier < best.tier || (tier === best.tier && value >= best.value))) continue;
-          best = { picks: [units[i]!.p, units[j]!.p, units[k]!.p], tier, value };
+          if (value > limit) break;
+          see([units[i]!.p, units[j]!.p, units[k]!.p], value);
         }
-    if (!best || best.value > Math.max(budget, data.cooking.tiers[1]!.min)) return;
-    const dish = dishFor(
+  };
+  const dishOfPicks = (picks: Ingredient[]) =>
+    dishFor(
       data,
-      best.picks.map((p) => p.itemId),
+      picks.map((p) => p.itemId),
     );
-    const plan = makeFirePlan(state, data, dish.item);
-    act({ type: 'cook/make', picks: best.picks, result: playFire(plan, COOK_DELAY) });
+  const cook = (picks: Ingredient[]) => {
+    const plan = makeFirePlan(state, data, dishOfPicks(picks).item);
     rec.realSeconds += COOK_SECONDS;
+    return act({ type: 'cook/make', picks, result: playFire(plan, COOK_DELAY) }).find(
+      (e) => e.type === 'cook/made',
+    );
+  };
+  /** 하루 벌이 어림(팔기 전 저녁이라 어제 번 돈도 본다) */
+  const dayIncome = () => Math.max(state.today.earned, state.lastReport?.earned ?? 0);
+  const cookMeal = () => {
+    if (state.inventory.some((l) => dishOf(data, l.itemId))) return;
+    const limit = Math.max(dayIncome() * COOK_SHARE, data.cooking.tiers[1]!.min);
+    let best: { picks: Ingredient[]; tier: number; value: number } | null = null;
+    eachPot(limit, (picks, value) => {
+      const tier = tierFor(data, value, COOK_SCORE);
+      if (!best || tier > best.tier || (tier === best.tier && value < best.value))
+        best = { picks, tier, value };
+    });
+    if (best) cook((best as { picks: Ingredient[] }).picks);
+  };
+  /** 별식(M8-02c): 탐험형은 자란 동료마다 가장 좋은 음식을 하나씩 해 먹인다. 재료값은 동료에게 쓴 돈 */
+  const cookTreat = () => {
+    const pal = friends(state, data).find(
+      (p) =>
+        petLevel(state, data, p) >= data.pets.ways.minLevel &&
+        (state.pets.ways[p.id]?.rank ?? 0) < 2,
+    );
+    if (!pal) return;
+    let best: { picks: Ingredient[]; value: number } | null = null;
+    eachPot(dayIncome() * TREAT_SHARE, (picks, value) => {
+      if (treatWay(data, dishOfPicks(picks).item, tierFor(data, value, COOK_SCORE))?.rank !== 2)
+        return;
+      if (!best || value < best.value) best = { picks, value };
+    });
+    if (!best) return;
+    const { picks, value } = best as { picks: Ingredient[]; value: number };
+    const made = cook(picks);
+    if (made?.type !== 'cook/made') return;
+    act({ type: 'pet/treat', petId: pal.id, itemId: made.itemId, age: 0, quality: made.tier });
+    rec.adventure.spent += value;
   };
 
   const acceptQuests = () => {
@@ -1846,7 +1883,10 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         tryPromote();
       } else {
         deliverQuests();
-        if (invests) cookMeal();
+        if (invests && isUnlocked(state, data, data.cooking.unlock)) {
+          if (bot === 'explorer') cookTreat();
+          cookMeal();
+        }
         builder.evening();
         if (bot === 'trader') sellHeld();
         tendShop();
@@ -1929,8 +1969,11 @@ function checkInvariants(state: GameState, data: GameData, action: Action, out: 
       if (!Number.isFinite(cell.x) || !Number.isFinite(cell.pressure)) bad(`시세 ${itemId}`);
     }
   }
-  const { dayStartHour, dayEndHour } = data.game.calendar;
-  if (state.clock.hour < dayStartHour || state.clock.hour > dayEndHour)
+  // 먹은 음식에 따라 하루가 길어진다(약밥)
+  if (
+    state.clock.hour < data.game.calendar.dayStartHour ||
+    state.clock.hour > dayEndOf(state, data)
+  )
     bad(`시각 ${state.clock.hour}`);
   if (!Number.isFinite(netWorth(state, data))) bad('순자산 NaN');
 }

@@ -1182,6 +1182,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
   if (pets.yard[0]!.price !== 0)
     push(FILE_NAMES.pets, 'yard[0].price', '처음 모습의 값은 0이어야 합니다');
+  if (pets.ways.minTier >= cooking.tiers.length)
+    push(FILE_NAMES.pets, 'ways.minTier', '그런 음식 등급이 없습니다');
+  if (pets.ways.minLevel > petLevels)
+    push(FILE_NAMES.pets, 'ways.minLevel', '동료가 닿을 수 없는 단계입니다');
   pets.pets.forEach((pet, i) => {
     const at = `pets[${i}]`;
     const site = trailById[pet.meet.site];
@@ -1316,6 +1320,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     cooking.dishes.forEach((d, i) => {
       const at = `dishes[${i}]`;
       checkItemRef(d.item, file, `${at}.item`);
+      if (!pets.ways.kinds.some((w) => w.id === d.way))
+        push(file, `${at}.way`, `없는 방향입니다: ${d.way}`);
       if (!itemById[d.item]?.keep)
         push(file, `${at}.item`, '음식은 팔지 않는 물건(keep)이어야 합니다');
       const wanted = Object.values(d.needs).reduce((n, q) => n + q, 0);

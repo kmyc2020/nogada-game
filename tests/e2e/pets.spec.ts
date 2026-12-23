@@ -54,7 +54,7 @@ test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는�
     (friends) => {
       const api = window.__nogadaTest!;
       const s = structuredClone(api.getState());
-      s.pets = { friends, with: 'pet.puppy', yard: 0 };
+      s.pets = { friends, with: 'pet.puppy', yard: 0, ways: {} };
       api.replaceState(s);
     },
     befriend('pet.puppy', 2),
@@ -74,4 +74,29 @@ test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는�
   await expect(page.getByTestId('pet-help')).toContainText('%');
   const s = await gameState(page);
   expect(s.pets).toMatchObject({ with: null, yard: 1, friends: { 'pet.puppy': { exp: 300 } } });
+});
+
+test('귀한 음식을 먹이면 동료가 자라는 방향이 정해진다', async ({ page }) => {
+  await visit(page, 'place.yard');
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.player.gradeId = 'grade.g2';
+    s.pets.friends['pet.puppy'] = { bond: 2, exp: 1200 };
+    s.pets.with = 'pet.puppy';
+    s.inventory = [
+      { itemId: 'meal.herb_rice', age: 0, quality: 1, qty: 1 },
+      { itemId: 'meal.lunch_box', age: 0, quality: 2, qty: 2 },
+    ];
+    api.replaceState(s);
+  });
+  await page.getByTestId('pet-pet.puppy').click();
+  await expect(page.getByTestId('pet-help')).toContainText('7%');
+  // 흔한 음식은 별식이 아니다
+  await expect(page.getByTestId('treat-meal.herb_rice')).toHaveCount(0);
+  await page.getByTestId('treat-meal.lunch_box').click();
+  await expect(page.getByTestId('say')).toContainText('일손');
+  await expect(page.getByTestId('pet-way')).toContainText('일손');
+  await expect(page.getByTestId('pet-help')).toContainText('9%');
+  await expect(page.getByTestId('treat-meal.lunch_box')).toBeDisabled();
 });

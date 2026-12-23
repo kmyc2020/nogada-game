@@ -58,6 +58,8 @@ const reject: Record<RejectReason, string> = {
   'unknown-pet': '아직 친해지지 않은 동료입니다.',
   'pet-grown': '이미 다 자랐습니다.',
   'pet-dislikes': '이 먹이는 좋아하지 않습니다.',
+  'pet-young': '아직 어려서 별식을 못 먹습니다. 먹이를 더 주세요.',
+  'plain-meal': '귀한 음식이어야 별식이 됩니다.',
   'already-ate': '오늘은 벌써 배부르게 먹었습니다.',
   'yard-max': '마당을 더 넓힐 수 없습니다.',
   'unknown-work': '없는 설비나 사업입니다.',

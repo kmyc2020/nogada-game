@@ -258,6 +258,8 @@
 | `pets[].likes` | 좋아하는 물건 `items`와 분류 `categories` |
 | `pets[].trick` | 싸움 재주 `kind`(bark·splash·swirl·dig·ram), 다시 쓰기까지 `cooldownMs`, 이어지는 시간 `ms`, 세기 `power` |
 | `pets[].help` | 마을 도움 `kind`(pay 보수·extra 하나 더·harvest 수확·news 시세)와 비율 `rate`, 돕는 노가다 `jobs` |
+| `ways.minTier`·`minLevel` | 별식으로 쳐 주는 음식 등급, 별식을 먹는 동료 단계 (M8-02c, PLAN §4.16) |
+| `ways.kinds[]` | 자라는 방향. `color` 목도리 색, `size` 몸 크기 배율. `power`·`ms`·`cooldown`(싸움 재주)과 `help`(마을 도움)는 [1단, 2단] 배율 |
 
 ### `jobs/dive.json` — 섬 물질 (M6-04)
 
@@ -459,6 +461,7 @@
 - `groups`: 재료의 종류. `items`에 적힌 물건이 먼저고, 없으면 `categories`로 정한다. 어디에도 없으면 재료가 아니다. `keep` 물건은 재료가 될 수 없다.
 - `tiers`: 등급 이름과 재료 값 기준(`min`, 냥). 0부터 커지는 차례.
 - `dishes`: 위에서부터 `needs`(종류 → 적어도 몇 개)가 모두 맞는 첫 음식이 나온다. 좁은 조건을 위에 두고, 맨 마지막에만 `needs`가 빈 음식을 둔다. `item`은 `keep: true`인 `meal.*` 물건.
+- `dishes[].way`: 동료에게 별식으로 줄 때의 방향(`pets.json ways.kinds`의 id).
 - `effects`: 능력치마다 `add` 또는 `mul`을 **등급 수만큼** 적는다. 0(더하기)·1(곱하기)은 그 등급에 효과가 없다는 뜻.
 - `fire`: 불 보기의 물리와 점수(한 틱 = 1/60초). `need` = 만점에 필요한 시간 비율, `bonus` = 만점일 때 더 쳐 주는 재료 값, `auto` = 알아서 끓일 때의 점수.
 

@@ -72,7 +72,9 @@ export type RejectReason =
   | 'no-favor'
   | 'no-companion'
   | 'unknown-trait'
-  | 'already-ate';
+  | 'already-ate'
+  | 'pet-young'
+  | 'plain-meal';
 
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
@@ -82,6 +84,7 @@ export type GameEvent =
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
   /** level = 단계가 올랐으면 새 단계 */
   | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }
+  | { type: 'pet/treated'; petId: string; itemId: string; way: string; rank: number }
   | { type: 'pet/taken'; petId: string | null }
   | { type: 'pet/yard-built'; yard: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }

@@ -11,7 +11,10 @@ import {
   petFoods,
   petLevel,
   petRecord,
+  petWay,
+  treatWay,
 } from '../../core/pets';
+import { isSpoiled } from '../../core/market';
 import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -24,6 +27,9 @@ import {
   Help,
   itemEmoji,
   likeEmojis,
+  lotKeyOf,
+  lotName,
+  sortLots,
   Meter,
   Tile,
   Tiles,
@@ -111,6 +117,7 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
   const together = state.pets.with === pet.id;
   const busy = !!state.jobs.active;
   const rate = helpRate(state, data, pet);
+  const grown = petWay(state, data, pet.id);
   const { kind } = pet.help;
   const shown = kind === 'news' ? Math.floor(rate) : Math.round(rate * 100);
 
@@ -201,9 +208,11 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
           <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
         </p>
       )}
+      <Treat pet={pet} state={state} data={data} onTreated={hop} />
       <div class="pet-card">
         <div class="pet-stage" ref={stage} aria-hidden="true">
           <span class="pet-stage__pet">{pet.emoji}</span>
+          {grown && <span class="pet-stage__way">{grown.way.emoji}</span>}
           <span class="pet-stage__heart">❤️</span>
         </div>
         <p class="muted small">{pet.desc}</p>
@@ -242,6 +251,76 @@ function Friend({ pet, state, data }: { pet: PetDef; state: GameState; data: Gam
         </li>
       </ul>
     </Detail>
+  );
+}
+
+/** 별식(M8-02c): 귀한 음식을 먹이면 자라는 방향이 정해진다. 다른 별식으로 언제든 바꾼다 */
+function Treat(p: { pet: PetDef; state: GameState; data: GameData; onTreated(): void }) {
+  const { pet, state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const { ways } = data.pets;
+  const grown = petWay(state, data, pet.id);
+  const wayOf = (id: string) => ways.kinds.find((w) => w.id === id)!;
+  if (petLevel(state, data, pet) < ways.minLevel)
+    return (
+      <p class="center muted small" data-testid="treat-young">
+        🍲 {ty.treatYoung(ways.minLevel)}
+      </p>
+    );
+  const meals = sortLots(
+    data,
+    state.inventory.filter(
+      (l) => treatWay(data, l.itemId, l.quality) && !isSpoiled(data, l.itemId, l.age),
+    ),
+  );
+  const give = (l: (typeof meals)[number]) => {
+    const { itemId, age, quality } = l;
+    if (rejected(game.dispatch({ type: 'pet/treat', petId: pet.id, itemId, age, quality }))) return;
+    p.onTreated();
+    const way = wayOf(treatWay(data, itemId, quality)!.id);
+    say({ message: ty.treated(pet.name, way.emoji, way.name), celebrate: true });
+  };
+  return (
+    <section class="stack stack--tight" data-testid="treat">
+      <h4 class="section-title">
+        🍲 {ty.treat}{' '}
+        {grown && (
+          <Chip tone="good" testId="pet-way">
+            {grown.way.emoji} {grown.way.name}
+            {grown.rank > 1 && ' ✨'}
+          </Chip>
+        )}
+      </h4>
+      {grown && <p class="muted small">{grown.way.desc}</p>}
+      {meals.length === 0 ? (
+        <p class="muted small" data-testid="no-treat">
+          {ty.noTreat(data.cooking.tiers[ways.minTier]!.name)}
+        </p>
+      ) : (
+        <Tiles label={ty.treat} testId="treats">
+          {meals.map((l) => {
+            const next = treatWay(data, l.itemId, l.quality)!;
+            const way = wayOf(next.id);
+            return (
+              <Tile
+                key={lotKeyOf(l)}
+                emoji={itemEmoji(data, l.itemId)}
+                name={lotName(data, l)}
+                count={l.qty}
+                sub={`${way.emoji} ${way.name}`}
+                tone="up"
+                disabled={
+                  !!state.jobs.active || (grown?.way.id === next.id && grown.rank >= next.rank)
+                }
+                onPick={() => give(l)}
+                testId={`treat-${l.itemId}`}
+              />
+            );
+          })}
+        </Tiles>
+      )}
+    </section>
   );
 }
 

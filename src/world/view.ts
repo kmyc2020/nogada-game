@@ -2,7 +2,7 @@
 import { isMarketDay, seasonOf } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked } from '../core/progression';
-import { companion, friends } from '../core/pets';
+import { companion, friends, petRibbon, petWay, type PetRibbon } from '../core/pets';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
@@ -55,6 +55,8 @@ export interface WorldView {
   works: Record<string, WorkLook>;
   /** 뒤를 따라오는 동료 그림(M5-05) */
   pet: string | null;
+  /** 그 동료가 별식으로 자란 모습(M8-02c) */
+  petRibbon: PetRibbon | null;
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: string[] };
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
@@ -365,6 +367,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       ]),
     ),
     pet: companion(state, data)?.emoji ?? null,
+    petRibbon: petRibbon(petWay(state, data, state.pets.with ?? '')),
     yard: {
       level: state.pets.yard,
       pets: friends(state, data)

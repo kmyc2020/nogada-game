@@ -7,7 +7,7 @@
  */
 import { dayEndOf } from '../time';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import type { GameData } from '../../data';
 import { jobSite } from '../jobs';
 import { SAVE_VERSION, type GameState } from '../state';
@@ -57,7 +57,7 @@ export type LoadResult =
 
 const envelopeSchema = z.object({
   format: z.literal(SAVE_FORMAT),
-  saveVersion: z.number().int().positive(),
+  saveVersion: z.int().check(z.positive()),
   appVersion: z.string(),
   savedAt: z.number(),
   state: z.unknown(),
@@ -140,6 +140,14 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   for (const quest of state.quests.active) {
     if (!data.itemById[quest.itemId]) problems.push(`의뢰 물건 ${quest.itemId}`);
   }
+  for (const id of Object.keys(state.kitchen.known))
+    if (!data.dishByItem[id]) problems.push(`음식 ${id}`);
+  const { meal } = state.kitchen;
+  if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
+    problems.push(`먹은 음식 ${meal.itemId}`);
+  for (const [petId, w] of Object.entries(state.pets.ways))
+    if (!data.petById[petId] || !data.pets.ways.kinds.some((k) => k.id === w.id) || w.rank > 2)
+      problems.push(`동료 방향 ${petId}=${w.id}`);
   const active = state.jobs.active;
   if (active && (!data.jobById[active.jobId] || !jobSite(data, active.jobId, active.zoneId))) {
     problems.push(`진행 중인 판 ${active.jobId}/${active.zoneId}`);

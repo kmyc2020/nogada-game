@@ -73,6 +73,8 @@ export function bossesIn(c: Condition | undefined): string[] {
 
 /** 번 돈 가운데 탐험 주머니로 옮기는 몫 */
 const SHARE = 0.4;
+/** 하루 벌이 가운데 동료 먹이로 쓰는 몫 */
+const FEED_SHARE = 0.08;
 /** 우두머리에게 지면 장비를 고치기 전에는 이만큼 쉰다(일) */
 const REST_DAYS = 2;
 /** 흔한 전리품은 이만큼만 남기고 판다 */
@@ -290,7 +292,8 @@ export function createAdventurer(host: AdventureHost) {
       (a, b) => petLevel(get(), data, b) - petLevel(get(), data, a),
     );
     if (mine[0] && get().pets.with !== mine[0].id) act({ type: 'pet/take', petId: mine[0].id });
-    let budget = 250;
+    // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
+    let budget = Math.max(250, (get().lastReport?.earned ?? 0) * FEED_SHARE);
     for (const pet of mine)
       for (const food of petFoods(get(), data, pet)) {
         const qty = Math.min(
@@ -450,13 +453,28 @@ export function createAdventurer(host: AdventureHost) {
       if (!active()) return [];
       const out: CargoLot[] = [];
       let room = limit;
-      for (const l of get().inventory) {
-        const item = data.itemById[l.itemId]!;
-        if (item.category !== 'loot' || room <= 0) continue;
-        const qty = Math.min(l.qty, Math.floor(room / (item.volume ?? 1)));
-        if (qty > 0) out.push({ itemId: l.itemId, qty, age: l.age, quality: l.quality });
-        room -= qty * (item.volume ?? 1);
+      const load = (l: (typeof lots)[number], most: number) => {
+        const volume = data.itemById[l.itemId]!.volume ?? 1;
+        const qty = Math.min(l.qty, most, Math.floor(room / volume));
+        if (qty <= 0) return 0;
+        out.push({ itemId: l.itemId, qty, age: l.age, quality: l.quality });
+        room -= qty * volume;
+        return qty;
+      };
+      const lots = get().inventory.filter((l) => data.itemById[l.itemId]!.category === 'loot');
+      // 다음 장비에 드는 만큼부터 싣고, 남는 자리에 다른 것을 싣는다(흔한 것이 자리를 다 차지하지 않게)
+      const need = new Map<string, number>();
+      for (const slot of ['slot.weapon', 'slot.armor']) {
+        const tool = nextTool(slot);
+        for (const { itemId, qty } of tool ? madeItems(tool) : [])
+          need.set(itemId, (need.get(itemId) ?? 0) + qty);
       }
+      for (const l of lots) {
+        const want = need.get(l.itemId) ?? 0;
+        if (want > 0) need.set(l.itemId, want - load(l, want));
+      }
+      const loaded = new Set(out.map((l) => l.itemId));
+      for (const l of lots) if (!loaded.has(l.itemId)) load(l, Infinity);
       return out;
     },
     /** 팔지 않고 남길 전리품·준비물 수 */

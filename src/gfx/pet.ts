@@ -9,6 +9,8 @@ export interface PetPose {
   size?: number;
   /** 땅에서 뜬 높이(까치) */
   lift?: number;
+  /** 별식으로 자란 방향: 목도리 색, 몸집, 빛나는 정도(M8-02c) */
+  ribbon?: { color: string; size: number; rank: number } | null;
 }
 
 export function drawPet(
@@ -17,8 +19,9 @@ export function drawPet(
   x: number,
   y: number,
   now: number,
-  { face = -1, moving = false, size = 22, lift = 0 }: PetPose = {},
+  { face = -1, moving = false, size: base = 22, lift = 0, ribbon = null }: PetPose = {},
 ): void {
+  const size = base * (ribbon?.size ?? 1);
   const hop = moving
     ? Math.abs(Math.sin(now / 85)) * 5
     : Math.max(0, Math.sin(now / 520 + x)) * 1.5;
@@ -32,6 +35,23 @@ export function drawPet(
   g.textBaseline = 'middle';
   g.fillStyle = '#000';
   g.fillText(emoji, 0, 0);
+  if (ribbon) {
+    // 목도리
+    g.strokeStyle = ribbon.color;
+    g.lineWidth = size * 0.16;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.arc(0, size * 0.08, size * 0.4, 0.5, Math.PI - 0.5);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(size * 0.2, size * 0.4);
+    g.lineTo(size * 0.32, size * 0.62);
+    g.stroke();
+    if (ribbon.rank > 1 && Math.sin(now / 300) > -0.3) {
+      g.font = `${size * 0.4}px system-ui, sans-serif`;
+      g.fillText('✨', size * 0.42, -size * 0.42);
+    }
+  }
   g.restore();
 }
 

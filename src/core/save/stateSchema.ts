@@ -1,18 +1,20 @@
 /**
  * 저장된 GameState의 형식 검증(zod). 불러오기·백업 복구 때 마이그레이션 뒤에 쓴다.
- * `z.ZodType<GameState>`로 선언해 GameState 타입과 어긋나면 타입 검사에서 걸린다.
+ * `z.ZodMiniType<GameState>`로 선언해 GameState 타입과 어긋나면 타입 검사에서 걸린다.
  */
-import { z } from 'zod';
+// 첫 화면에 실리므로 가벼운 zod/mini를 쓴다(M8-02c)
+import * as z from 'zod/mini';
 import type { GameEvent } from '../events';
 import type { GameState } from '../state';
 
-const int = z.number().int();
-const nonNeg = z.number().int().nonnegative();
-const finite = z.number().refine(Number.isFinite, '유한한 수여야 합니다');
+const int = z.int();
+const nonNeg = z.int().check(z.nonnegative());
+const pos = z.int().check(z.positive());
+const finite = z.number().check(z.refine(Number.isFinite, '유한한 수여야 합니다'));
 
 const lotSchema = z.strictObject({
   itemId: z.string(),
-  qty: z.number().int().positive(),
+  qty: pos,
   age: nonNeg,
   quality: nonNeg,
 });
@@ -27,7 +29,7 @@ const marketCellSchema = z.strictObject({
 const shopSlotSchema = z.strictObject({
   itemId: z.string(),
   quality: nonNeg,
-  price: z.number().int().positive(),
+  price: pos,
 });
 
 const shopDayReportSchema = z.strictObject({
@@ -39,7 +41,7 @@ const shopDayReportSchema = z.strictObject({
     z.strictObject({
       itemId: z.string(),
       quality: nonNeg,
-      price: z.number().int().positive(),
+      price: pos,
       visitors: nonNeg,
       sold: nonNeg,
       revenue: nonNeg,
@@ -54,15 +56,15 @@ const shopDayReportSchema = z.strictObject({
   evicted: z.boolean(),
 });
 
-const itemQtys = z.array(z.strictObject({ itemId: z.string(), qty: z.number().int().positive() }));
+const itemQtys = z.array(z.strictObject({ itemId: z.string(), qty: pos }));
 const workerDayReportSchema = z.strictObject({
   sites: z.array(
     z.strictObject({
       siteId: z.string(),
-      workers: z.number().int().positive(),
+      workers: pos,
       made: itemQtys,
       used: itemQtys,
-      stopped: z.enum(['storage', 'input', 'recipe']).nullable(),
+      stopped: z.nullable(z.enum(['storage', 'input', 'recipe'])),
     }),
   ),
   wage: nonNeg,
@@ -70,7 +72,7 @@ const workerDayReportSchema = z.strictObject({
 });
 
 const dayReportSchema = z.strictObject({
-  day: z.number().int().positive(),
+  day: pos,
   earned: nonNeg,
   spent: nonNeg,
   spoiled: z.array(z.strictObject({ itemId: z.string(), qty: nonNeg })),
@@ -82,29 +84,27 @@ const dayReportSchema = z.strictObject({
     z.strictObject({
       templateId: z.string(),
       itemId: z.string(),
-      qty: z.number().int().positive(),
+      qty: pos,
     }),
   ),
-  cropsWithered: z.array(
-    z.strictObject({ cropId: z.string(), plots: z.number().int().positive() }),
-  ),
+  cropsWithered: z.array(z.strictObject({ cropId: z.string(), plots: pos })),
   loanInterest: nonNeg,
   loanOverdue: z.boolean(),
-  shop: shopDayReportSchema.nullable(),
-  workers: workerDayReportSchema.nullable(),
-  works: z
-    .strictObject({
+  shop: z.nullable(shopDayReportSchema),
+  workers: z.nullable(workerDayReportSchema),
+  works: z.nullable(
+    z.strictObject({
       upkeep: nonNeg,
       dividend: nonNeg,
       made: itemQtys,
       stopped: z.array(z.string()),
       built: z.array(z.string()),
-    })
-    .nullable(),
+    }),
+  ),
   money: int,
   deposit: nonNeg,
   next: z.strictObject({
-    day: z.number().int().positive(),
+    day: pos,
     seasonId: z.string(),
     isMarketDay: z.boolean(),
   }),
@@ -116,14 +116,14 @@ const eventSchema = z.custom<GameEvent>(
   '이벤트 형식이 아닙니다',
 );
 
-export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
+export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
   meta: z.strictObject({
-    saveVersion: z.number().int().positive(),
-    seed: z.string().min(1),
+    saveVersion: pos,
+    seed: z.string().check(z.minLength(1)),
     createdAt: finite,
     debugUsed: z.boolean(),
   }),
-  clock: z.strictObject({ day: z.number().int().positive(), hour: nonNeg }),
+  clock: z.strictObject({ day: pos, hour: nonNeg }),
   player: z.strictObject({
     gradeId: z.string(),
     /** 파산(음수 현금)도 허용한다 */
@@ -136,7 +136,7 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
   visits: z.record(
     z.string(),
     z.strictObject({
-      day: z.number().int().positive(),
+      day: pos,
       prices: z.record(z.string(), nonNeg),
     }),
   ),
@@ -145,8 +145,8 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
     equipped: z.record(z.string(), z.string()),
   }),
   gear: z.strictObject({
-    plus: z.record(z.string(), z.number().int().positive()),
-    quality: z.record(z.string(), z.number().int().positive()),
+    plus: z.record(z.string(), pos),
+    quality: z.record(z.string(), pos),
     trait: z.record(z.string(), z.string()),
   }),
   explore: z.record(
@@ -155,116 +155,112 @@ export const gameStateSchema: z.ZodType<GameState> = z.strictObject({
   ),
   pets: z.strictObject({
     friends: z.record(z.string(), z.strictObject({ bond: nonNeg, exp: nonNeg })),
-    with: z.string().nullable(),
+    with: z.nullable(z.string()),
     yard: nonNeg,
+    ways: z.record(z.string(), z.strictObject({ id: z.string(), rank: pos })),
   }),
   bank: z.strictObject({
     deposit: nonNeg,
     terms: z.array(
       z.strictObject({
-        id: z.number().int().positive(),
+        id: pos,
         productId: z.string(),
-        amount: z.number().int().positive(),
-        dailyRate: z.number().min(0).max(0.1),
-        days: z.number().int().positive(),
-        startDay: z.number().int().positive(),
+        amount: pos,
+        dailyRate: z.number().check(z.gte(0), z.lte(0.1)),
+        days: pos,
+        startDay: pos,
       }),
     ),
-    nextTermId: z.number().int().positive(),
-    loan: z
-      .strictObject({
+    nextTermId: pos,
+    loan: z.nullable(
+      z.strictObject({
         principal: nonNeg,
         interest: nonNeg,
-        startDay: z.number().int().positive(),
-        dueDay: z.number().int().positive(),
+        startDay: pos,
+        dueDay: pos,
         overdue: z.boolean(),
-      })
-      .nullable(),
+      }),
+    ),
     credit: nonNeg,
   }),
   quests: z.strictObject({
     active: z.array(
       z.strictObject({
-        id: z.number().int().positive(),
+        id: pos,
         templateId: z.string(),
         clientId: z.string(),
         itemId: z.string(),
-        qty: z.number().int().positive(),
+        qty: pos,
         reward: nonNeg,
-        acceptedDay: z.number().int().positive(),
-        dueDay: z.number().int().positive(),
+        acceptedDay: pos,
+        dueDay: pos,
       }),
     ),
     taken: z.array(z.string()),
-    nextId: z.number().int().positive(),
+    nextId: pos,
   }),
   farm: z.strictObject({
     plantings: z.array(
       z.strictObject({
-        id: z.number().int().positive(),
+        id: pos,
         cropId: z.string(),
-        sownDay: z.number().int().positive(),
-        care: z.array(z.number().min(0).max(1)),
+        sownDay: pos,
+        care: z.array(z.number().check(z.gte(0), z.lte(1))),
       }),
     ),
-    nextId: z.number().int().positive(),
+    nextId: pos,
   }),
   shop: z.strictObject({
-    spotId: z.string().nullable(),
-    slots: z.array(shopSlotSchema.nullable()),
+    spotId: z.nullable(z.string()),
+    slots: z.array(z.nullable(shopSlotSchema)),
     clerk: z.boolean(),
   }),
   workers: z.strictObject({
-    crew: z.array(
-      z.strictObject({ id: z.number().int().positive(), siteId: z.string(), days: nonNeg }),
-    ),
-    nextId: z.number().int().positive(),
+    crew: z.array(z.strictObject({ id: pos, siteId: z.string(), days: nonNeg })),
+    nextId: pos,
     recipes: z.record(z.string(), z.string()),
   }),
   works: z.strictObject({
-    assets: z.record(
-      z.string(),
-      z.strictObject({ day: z.number().int().positive(), resting: z.boolean() }),
-    ),
+    assets: z.record(z.string(), z.strictObject({ day: pos, resting: z.boolean() })),
     projects: z.record(
       z.string(),
       z.strictObject({
         paid: nonNeg,
         items: z.record(z.string(), nonNeg),
-        startedDay: z.number().int().positive().nullable(),
+        startedDay: z.nullable(pos),
       }),
     ),
   }),
   happening: z.strictObject({
-    id: z.string().nullable(),
+    id: z.nullable(z.string()),
     gift: nonNeg,
-    rank: z.number().int().positive(),
+    rank: pos,
     done: z.array(nonNeg),
     recent: z.array(z.string()),
   }),
   neighbors: z.record(z.string(), z.strictObject({ step: nonNeg, heard: nonNeg, day: nonNeg })),
   kitchen: z.strictObject({
     known: z.record(z.string(), int),
-    meal: z.strictObject({ day: int, itemId: z.string(), tier: int }).nullable(),
+    meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
   }),
-  resources: z.record(z.string(), z.number().nonnegative()),
+  resources: z.record(z.string(), z.number().check(z.nonnegative())),
   today: z.strictObject({
     earned: nonNeg,
     spent: nonNeg,
-    jobs: z.record(z.string(), z.number().int().positive()),
+    jobs: z.record(z.string(), pos),
   }),
-  lastReport: dayReportSchema.nullable(),
+  lastReport: z.nullable(dayReportSchema),
   market: z.record(z.string(), z.record(z.string(), marketCellSchema)),
   jobs: z.strictObject({
-    active: z
-      .strictObject({ jobId: z.string(), zoneId: z.string(), day: int, hour: int })
-      .nullable(),
+    active: z.nullable(
+      z.strictObject({ jobId: z.string(), zoneId: z.string(), day: int, hour: int }),
+    ),
     mastery: z.record(z.string(), finite),
     recent: z.record(
       z.string(),
       z.array(
         z.strictObject({
-          items: z.record(z.string(), z.number().int().nonnegative()),
+          items: z.record(z.string(), nonNeg),
           money: nonNeg,
         }),
       ),

@@ -16,6 +16,7 @@ import {
   petLevel,
   petNewsItems,
   petToMeet,
+  petWay,
   pickTreats,
   roundHelp,
 } from './pets';
@@ -265,4 +266,66 @@ describe('싸움 재주', () => {
       expect(sum(p.id)).toBeGreaterThan(sum(null));
     },
   );
+});
+
+describe('별식 (M8-02c)', () => {
+  const { ways, grow } = data.pets;
+  const exp = grow[ways.minLevel - 2]!;
+  const dish = (way: string) => data.cooking.dishes.find((d) => d.way === way)!.item;
+  const treat = (itemId: string, quality: number) =>
+    ({ type: 'pet/treat', petId: puppy.id, itemId, age: 0, quality }) as const;
+  const ready = (itemId: string, quality: number, e = exp) => {
+    const s = befriend(fresh(), puppy, e);
+    s.pets.with = puppy.id;
+    s.inventory.push({ itemId, age: 0, quality, qty: 1 });
+    return s;
+  };
+
+  it('귀한 음식을 먹이면 방향이 정해지고, 음식을 하나 쓴다', () => {
+    const r = act(ready(dish('way.busy'), 2), treat(dish('way.busy'), 2));
+    expect(r.events).toEqual([
+      { type: 'pet/treated', petId: puppy.id, itemId: dish('way.busy'), way: 'way.busy', rank: 1 },
+    ]);
+    expect(itemCount(r.state, dish('way.busy'))).toBe(0);
+    expect(petWay(r.state, data, puppy.id)).toMatchObject({ rank: 1, way: { id: 'way.busy' } });
+  });
+
+  it('어린 동료, 흔한 음식, 같은 방향의 같은 등급은 받지 않는다', () => {
+    const strong = dish('way.strong');
+    expect(reason(act(ready(strong, 2, 0), treat(strong, 2)))).toBe('pet-young');
+    expect(reason(act(ready(strong, 1), treat(strong, 1)))).toBe('plain-meal');
+    const again = ready(strong, 2);
+    again.pets.ways[puppy.id] = { id: 'way.strong', rank: 1 };
+    expect(reason(act(again, treat(strong, 2)))).toBe('already-done');
+    // 더 좋은 음식이면 한 번 더 자라고, 다른 방향으로도 바꿀 수 있다
+    const better = ready(strong, 3);
+    better.pets.ways[puppy.id] = { id: 'way.strong', rank: 1 };
+    expect(act(better, treat(strong, 3)).state.pets.ways[puppy.id]!.rank).toBe(2);
+    const other = ready(dish('way.quick'), 2);
+    other.pets.ways[puppy.id] = { id: 'way.strong', rank: 2 };
+    expect(act(other, treat(dish('way.quick'), 2)).state.pets.ways[puppy.id]).toEqual({
+      id: 'way.quick',
+      rank: 1,
+    });
+  });
+
+  it('일손은 마을 도움을, 힘과 재주는 싸움 재주를 키운다', () => {
+    const s = ready(dish('way.busy'), 2);
+    const base = helpRate(s, data, puppy);
+    s.pets.ways[puppy.id] = { id: 'way.busy', rank: 1 };
+    expect(helpRate(s, data, puppy)).toBeGreaterThan(base * 1.2);
+    const splash = data.pets.pets.find((p) => p.trick.kind === 'splash')!;
+    const by = (id: string, rank: number) => {
+      s.pets.ways[splash.id] = { id, rank };
+      return duelPet(splash, 3, petWay(s, data, splash.id));
+    };
+    const plain = duelPet(splash, 3);
+    expect(by('way.quick', 2).cooldownMs).toBeLessThan(by('way.quick', 1).cooldownMs);
+    expect(by('way.quick', 1).cooldownMs).toBeLessThan(plain.cooldownMs);
+    expect(by('way.strong', 1).power).toBeGreaterThan(plain.power);
+    // 힘을 다 키워도 적의 공격이 사라지지는 않는다
+    const top = by('way.strong', 2);
+    expect(duelPet(splash, maxPetLevel(data), petWay(s, data, splash.id)).power).toBeLessThan(0.8);
+    expect(top.ribbon).toMatchObject({ rank: 2 });
+  });
 });

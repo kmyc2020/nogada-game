@@ -307,7 +307,7 @@ describe('마이그레이션', () => {
   it('v10 저장은 동료 없이 이어진다', () => {
     const { raw, state } = fixtureOf(10);
     expect((raw.state as { pets?: unknown }).pets).toBeUndefined();
-    expect(state.pets).toEqual({ friends: {}, with: null, yard: 0 });
+    expect(state.pets).toEqual({ friends: {}, with: null, yard: 0, ways: {} });
   });
 
   it('v11 저장은 설비·마을 사업 없이 이어진다', () => {

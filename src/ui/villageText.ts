@@ -150,6 +150,7 @@ export const villageText = {
     ate: (name: string) => `${name}, 잘 먹었습니다! 오늘 하루 힘이 납니다.`,
     newDish: '새 음식을 알아냈어요!',
     anything: '아무거나',
+    way: (tier: string, way: string) => `${tier} 음식부터 동료에게 주면 ${way} 쪽으로 자라요`,
     help: [
       '재료의 종류가 어떤 음식이 될지를 정해요. 섞어 보면 새 음식이 나와요.',
       '비싼 재료를 넣을수록 좋은 음식이 되고, 먹었을 때 힘이 더 세져요. 불을 잘 보면 재료 값을 더 쳐 줘요.',
@@ -314,6 +315,12 @@ export const villageText = {
     leveled: (name: string, n: number) => `${name}, ${n}단계로 자랐어요!`,
     taken: (sound: string, name: string) => `${sound} ${name}, 신나서 따라나섭니다!`,
     resting: (name: string) => `${name}, 마당에 드러누웠어요.`,
+    treat: '별식',
+    treatYoung: (n: number) => `${n}단계가 되면 별식을 먹고 자라는 방향을 정할 수 있어요.`,
+    noTreat: (tier: string) =>
+      `부뚜막에서 ${tier} 음식을 만들어 오면 자라는 방향이 달라져요. 음식마다 방향이 다르고, 언제든 바꿀 수 있어요.`,
+    treated: (name: string, emoji: string, way: string) =>
+      `${name}, ${emoji} ${way} 쪽으로 자랐어요!`,
     yard: '마당',
     build: (price: string) => `만들기 ${price}`,
     built: (name: string) => `${name}, 다 만들었어요! 모두 좋아서 뛰어다녀요.`,

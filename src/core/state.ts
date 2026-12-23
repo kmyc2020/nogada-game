@@ -325,7 +325,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     tools: { owned: [...start.tools], equipped },
     gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
-    pets: { friends: {}, with: null, yard: 0 },
+    pets: { friends: {}, with: null, yard: 0, ways: {} },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1 },

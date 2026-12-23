@@ -134,11 +134,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 15 },
     today: { ...(s.today as object), jobs: {} },
   }),
-  /** v15 → v16 (M8-02b): 요리 */
+  /** v15 → v16 (M8-02b·c): 요리, 동료가 자란 방향 */
   15: (s) => ({
     ...s,
     meta: { ...(s.meta as object), saveVersion: 16 },
     kitchen: { known: {}, meal: null },
+    pets: { ...(s.pets as object), ways: {} },
   }),
 };
 

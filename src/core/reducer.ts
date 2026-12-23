@@ -88,6 +88,8 @@ import {
 } from './works';
 import {
   feedBlock,
+  treatBlock,
+  treatWay,
   foodValue,
   giveGift,
   growPet,
@@ -278,6 +280,17 @@ const handlers: HandlerTable = {
     const value = foodValue(data, data.petById[petId]!, itemId) * qty;
     draft.stats['spent.pets'] = (draft.stats['spent.pets'] ?? 0) + value;
     ctx.emit({ type: 'pet/fed', petId, itemId, qty, level: growPet(draft, data, petId, value) });
+  },
+  'pet/treat': (draft, { petId, itemId, age, quality }, ctx) => {
+    const { data, before } = ctx;
+    const block = treatBlock(before, data, petId, { itemId, age, quality });
+    if (block) return ctx.reject(block);
+    const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
+    if (!removeFromInventory(draft.inventory, itemId, 1, same))
+      return ctx.reject('not-enough-items');
+    const next = treatWay(data, itemId, quality)!;
+    draft.pets.ways[petId] = next;
+    ctx.emit({ type: 'pet/treated', petId, itemId, way: next.id, rank: next.rank });
   },
   'pet/take': (draft, { petId }, ctx) => {
     if (petId !== null) {

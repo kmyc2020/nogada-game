@@ -316,6 +316,10 @@ function RecipeBook({ state, data }: WindowProps) {
   const [picked, setPicked] = useState<string | null>(null);
   const dish = dishes.find((d) => d.item === picked);
   const best = dish && state.kitchen.known[dish.item];
+  const wayName = (id: string) => {
+    const w = data.pets.ways.kinds.find((x) => x.id === id)!;
+    return `${w.emoji} ${w.name}`;
+  };
   const emojiOf = (id: string) => groups.find((g) => g.id === id)!.emoji;
   const needs = (d: (typeof dishes)[number]) =>
     Object.entries(d.needs).flatMap(([g, n]) => Array.from({ length: n }, () => emojiOf(g)));
@@ -349,6 +353,9 @@ function RecipeBook({ state, data }: WindowProps) {
       {dish && best !== undefined && (
         <Detail emoji={itemEmoji(data, dish.item)} title={data.itemById[dish.item]!.name}>
           <p class="muted">{dish.desc}</p>
+          <p class="small" data-testid="dish-way">
+            🐾 {t.way(tiers[data.pets.ways.minTier]!.name, wayName(dish.way))}
+          </p>
           {tiers.map((x, i) => (
             <div key={x.name} class="dish-tier">
               <span>{x.name}</span>

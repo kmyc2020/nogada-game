@@ -24,6 +24,8 @@ export interface PetsState {
   with: string | null;
   /** 동료 마당 단계(pets.json yard 번호) */
   yard: number;
+  /** 별식으로 정해진 자라는 방향(M8-02c). rank 1 = 귀한 음식, 2 = 그보다 좋은 음식 */
+  ways: Record<string, { id: string; rank: number }>;
 }
 
 const NEW_PET: PetRecord = { bond: 0, exp: 0 };
@@ -119,6 +121,41 @@ export function yardBlock(state: GameState, data: GameData): RejectReason | null
   return null;
 }
 
+// ── 별식 (M8-02c) ────────────────────────────────────────────
+
+/** 이 동료가 자란 방향(없으면 null) */
+export function petWay(state: GameState, data: GameData, petId: string) {
+  const got = state.pets.ways[petId];
+  const way = got && data.pets.ways.kinds.find((w) => w.id === got.id);
+  return way ? { way, rank: got.rank } : null;
+}
+
+/** 이 음식을 먹이면 정해지는 방향과 정도. 별식이 못 되면 null */
+export function treatWay(data: GameData, itemId: string, tier: number) {
+  const { ways } = data.pets;
+  const dish = data.dishByItem[itemId];
+  if (!dish || tier < ways.minTier) return null;
+  return { id: dish.way, rank: Math.min(2, 1 + tier - ways.minTier) };
+}
+
+export function treatBlock(
+  state: GameState,
+  data: GameData,
+  petId: string,
+  meal: { itemId: string; age: number; quality: number },
+): RejectReason | null {
+  const pet = data.petById[petId];
+  if (!pet || !isFriend(state, pet)) return 'unknown-pet';
+  if (state.jobs.active) return 'job-in-progress';
+  if (petLevel(state, data, pet) < data.pets.ways.minLevel) return 'pet-young';
+  const next = treatWay(data, meal.itemId, meal.quality);
+  if (!next) return 'plain-meal';
+  const now = state.pets.ways[petId];
+  // 같은 방향이면 더 좋은 음식이어야 달라진다
+  if (now?.id === next.id && now.rank >= next.rank) return 'already-done';
+  return isSpoiled(data, meal.itemId, meal.age) ? 'spoiled' : null;
+}
+
 // ── 만남 ────────────────────────────────────────────────────
 
 /** 그 탐험지의 갈림길에서 만나는 동료(이미 친해졌으면 나오지 않는다) */
@@ -172,10 +209,25 @@ export interface DuelPet {
   cooldownMs: number;
   ms: number;
   power: number;
+  ribbon: PetRibbon | null;
 }
 
-export function duelPet(pet: PetDef, level: number): DuelPet {
+/** 자란 방향이 겉모습에 드러나는 목도리 */
+export interface PetRibbon {
+  color: string;
+  size: number;
+  rank: number;
+}
+export const petRibbon = (grown: ReturnType<typeof petWay>): PetRibbon | null =>
+  grown && { color: grown.way.color, size: grown.way.size, rank: grown.rank };
+
+export function duelPet(
+  pet: PetDef,
+  level: number,
+  grown: ReturnType<typeof petWay> = null,
+): DuelPet {
   const i = Math.max(1, level) - 1;
+  const by = (k: 'power' | 'ms' | 'cooldown') => grown?.way[k][grown.rank - 1] ?? 1;
   const { trick } = pet;
   return {
     id: pet.id,
@@ -183,9 +235,10 @@ export function duelPet(pet: PetDef, level: number): DuelPet {
     sound: pet.sound,
     trickName: trick.name,
     kind: trick.kind,
-    cooldownMs: trick.cooldownMs[i]!,
-    ms: trick.ms[i]!,
-    power: trick.power[i]!,
+    cooldownMs: trick.cooldownMs[i]! * by('cooldown'),
+    ms: trick.ms[i]! * by('ms'),
+    power: trick.power[i]! * by('power'),
+    ribbon: petRibbon(grown),
   };
 }
 
@@ -202,7 +255,8 @@ export function helpRate(state: GameState, data: GameData, pet: PetDef): number 
   const level = petLevel(state, data, pet);
   if (level === 0) return 0;
   const share = state.pets.with === pet.id ? 1 : (data.pets.yard[state.pets.yard]?.share ?? 0);
-  return pet.help.rate[level - 1]! * share;
+  const grown = petWay(state, data, pet.id);
+  return pet.help.rate[level - 1]! * share * (grown?.way.help[grown.rank - 1] ?? 1);
 }
 
 export interface PetHelp {

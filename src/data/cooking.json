@@ -79,6 +79,7 @@
   "dishes": [
     {
       "item": "meal.grilled_fish",
+      "way": "way.quick",
       "needs": {
         "fish": 3
       },
@@ -96,6 +97,7 @@
     },
     {
       "item": "meal.spicy_stew",
+      "way": "way.strong",
       "needs": {
         "fish": 2,
         "veg": 1
@@ -114,6 +116,7 @@
     },
     {
       "item": "meal.fish_porridge",
+      "way": "way.strong",
       "needs": {
         "fish": 2,
         "grain": 1
@@ -128,6 +131,7 @@
     },
     {
       "item": "meal.sea_stew",
+      "way": "way.strong",
       "needs": {
         "sea": 2,
         "fish": 1
@@ -146,6 +150,7 @@
     },
     {
       "item": "meal.sea_porridge",
+      "way": "way.quick",
       "needs": {
         "sea": 2,
         "grain": 1
@@ -160,6 +165,7 @@
     },
     {
       "item": "meal.sea_steam",
+      "way": "way.busy",
       "needs": {
         "sea": 2
       },
@@ -173,6 +179,7 @@
     },
     {
       "item": "meal.herb_bibim",
+      "way": "way.quick",
       "needs": {
         "herb": 2,
         "veg": 1
@@ -191,6 +198,7 @@
     },
     {
       "item": "meal.herb_rice",
+      "way": "way.busy",
       "needs": {
         "herb": 2,
         "grain": 1
@@ -209,6 +217,7 @@
     },
     {
       "item": "meal.herb_soup",
+      "way": "way.strong",
       "needs": {
         "herb": 2
       },
@@ -222,6 +231,7 @@
     },
     {
       "item": "meal.lunch_box",
+      "way": "way.busy",
       "needs": {
         "fish": 1,
         "veg": 1,
@@ -237,6 +247,7 @@
     },
     {
       "item": "meal.herb_table",
+      "way": "way.quick",
       "needs": {
         "fish": 1,
         "herb": 1,
@@ -256,6 +267,7 @@
     },
     {
       "item": "meal.veg_pancake",
+      "way": "way.busy",
       "needs": {
         "veg": 2
       },
@@ -269,6 +281,7 @@
     },
     {
       "item": "meal.hotpot",
+      "way": "way.busy",
       "needs": {},
       "desc": "이것저것 넣고 끓였습니다. 이름은 없지만 배는 부릅니다.",
       "effects": [

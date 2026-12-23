@@ -2376,6 +2376,13 @@ a {
   font-size: 1.6rem;
 }
 
+.pet-stage__way {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  font-size: 1.4rem;
+}
+
 /* 부뚜막 */
 .pot {
   display: flex;

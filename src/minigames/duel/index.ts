@@ -357,6 +357,7 @@ export function createDuelScene(
     drawPet(g, pet.emoji, x, y, now, {
       face: target.x - x,
       moving: busy || far,
+      ribbon: pet.ribbon,
       ...(swirl && { lift: 14 }),
     });
     if (trickOn(plan, s, 'bark') && Math.sin(now / 90) > 0)

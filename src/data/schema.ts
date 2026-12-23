@@ -1536,7 +1536,10 @@ export const petSchema = z.strictObject({
   }),
 });
 export type PetDef = z.infer<typeof petSchema>;
+export type PetWay = z.infer<typeof petsSchema>['ways']['kinds'][number];
 export type PetTrickKind = PetDef['trick']['kind'];
+/** 별식 등급 두 단계의 배율 */
+const wayRanks = z.tuple([positive, positive]);
 export const petsSchema = z.strictObject({
   note,
   /** 단계 2부터: 그 단계가 되는 데 먹일 밥값(기준가)의 누적 합 */
@@ -1547,6 +1550,30 @@ export const petsSchema = z.strictObject({
       z.strictObject({ name, emoji, price: money, share: ratio, desc: z.string().min(1).max(60) }),
     )
     .min(1),
+  /**
+   * 별식(M8-02c): minTier 등급부터의 음식을 minLevel 단계부터 먹이면 자라는 방향이 정해진다.
+   * power·ms·cooldown은 싸움 재주, help는 마을 도움에 곱하는 값([귀한 음식, 그보다 좋은 음식])
+   */
+  ways: z.strictObject({
+    minTier: z.number().int().min(0),
+    minLevel: z.number().int().positive(),
+    kinds: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          desc: z.string().min(1).max(60),
+          color,
+          size: positive,
+          power: wayRanks,
+          ms: wayRanks,
+          cooldown: wayRanks,
+          help: wayRanks,
+        }),
+      )
+      .min(1),
+  }),
   pets: z.array(petSchema).min(1),
 });
 export type PetsConfig = z.infer<typeof petsSchema>;
@@ -1819,6 +1846,8 @@ export const cookingSchema = z.strictObject({
     .array(
       z.strictObject({
         item: contentId,
+        /** 동료에게 먹이면 자라는 방향(pets.json ways) */
+        way: contentId,
         /** 종류 → 적어도 몇 개 */
         needs: z.record(key, count),
         desc: z.string().min(1).max(60),
