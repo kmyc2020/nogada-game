@@ -526,8 +526,6 @@ export function createFieldScene(
   const nearDoor = () =>
     trip.doors.find((d) => Math.hypot(me.x - d.at[0], me.y - d.at[1] - 20) < NEAR + 14) ?? null;
 
-  const nearSecret = () => secrets.find((s) => dist(s, me) < NEAR + 10) ?? null;
-
   // ── 숨은 곳 ─────────────────────────────────────────
 
   /** 지금 열 수 있는지. 화약을 쓰거나 여기서 동료가 생기면 달라진다 */
@@ -535,6 +533,15 @@ export function createFieldScene(
     if (open) return true;
     if (def.open.by === 'bomb') return bombs > 0;
     return def.open.by === 'pet' ? pet?.id === def.open.pet : can;
+  }
+
+  const canSearch = (s: Secret) => s.fullOn === null && hasKey(s);
+
+  /** 손닿는 숨은 곳. 지금 못 여는 곳은 다쳐서 먹을 것이 급하면 비켜 준다 */
+  function nearSecret(): Secret | null {
+    const s = secrets.find((v) => dist(v, me) < NEAR + 10);
+    if (!s) return null;
+    return canSearch(s) || hp >= maxHp || foods.length === 0 ? s : null;
   }
 
   /** 열쇠가 있으면 열어서 꺼내고, 없으면 무엇이 있어야 하는지 알려 준다 */
@@ -1242,7 +1249,7 @@ export function createFieldScene(
     if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
     if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };
     const s = nearSecret();
-    if (s) return { on: s.fullOn === null && hasKey(s), title: label('search'), color: '#5b6f2e' };
+    if (s) return { on: canSearch(s), title: label('search'), color: '#5b6f2e' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }

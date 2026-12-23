@@ -319,6 +319,15 @@ describe('필드: 대숲', () => {
     expect(last).toMatchObject({ door: 'door.boar', result: { outcome: 'won' } });
   });
 
+  it('못 여는 숨은 곳 옆에서도 다쳤으면 음식을 먹는다', () => {
+    const state = structuredClone(hiker());
+    state.fields.out!.hp = 10;
+    const store = map.secrets[0]!;
+    const h = harness({ state, start: [...store.at] });
+    h.step(['item']);
+    expect(h.sent.map((a) => a.type)).toContain('field/eat');
+  });
+
   it('날이 저물어 못 나가면 안쪽으로 물러서고 계속 걸을 수 있다', () => {
     const state = structuredClone(hiker());
     state.clock = { ...state.clock, hour: data.game.calendar.dayEndHour - 1, minute: 45 };
