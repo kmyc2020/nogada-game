@@ -876,7 +876,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     for (let part = 0; part < happeningParts(def); part++) {
       const deal = deals[part];
       if (deal) {
-        const cost = deal.give.qty * unitValue(deal.give.itemId, 0);
+        const { give } = deal;
+        const have = state.inventory
+          .filter((l) => l.itemId === give.itemId && !isSpoiled(data, l.itemId, l.age))
+          .reduce((n, l) => n + l.qty, 0);
+        if (have < give.qty) continue;
+        const cost = give.qty * unitValue(give.itemId, 0);
         if (deal.get.qty * unitValue(deal.get.itemId, 0) <= cost) continue;
       }
       for (const e of act({ type: 'happening/do', part })) {
