@@ -106,35 +106,41 @@ export function runShard(
   );
 }
 
+/** 봇 실행과 상관없이 데이터만으로 재는 표 */
+export function measureStatic(
+  data: GameData,
+  opts: SimOptions,
+): Pick<SimResult, 'hourly' | 'rodPaybacks'> {
+  const hourly: HourlyRow[] = [];
+  const rounds = opts.hourlyRounds ?? 60;
+  if (rounds === 0) return { hourly, rodPaybacks: [] };
+  for (const profile of opts.profiles) {
+    for (const grade of data.grades) {
+      for (const row of jobHourly(data, profile, grade.id, rounds)) {
+        hourly.push({ profile: profile.id, gradeId: grade.id, ...row });
+      }
+    }
+  }
+  return { hourly, rodPaybacks: opts.profiles.flatMap((p) => rodPaybacks(data, p)) };
+}
+
 /** records를 주면(나눠 돌린 결과) 그것으로 집계하고, 없으면 여기서 다 돌린다 */
 export function runSim(
   data: GameData,
   opts: SimOptions,
   records: [number, RunRecord][] = runShard(data, opts, 0, 1),
+  table = measureStatic(data, opts),
 ): SimResult {
   const all = [...records].sort((a, b) => a[0] - b[0]).map(([, r]) => r);
   const tasks = simTasks(opts);
   const n = tasks.runs.length;
   const m = n + tasks.recovery.length;
-  const runs = all.slice(0, n);
-  const recovery = all.slice(n, m);
-  const endings = all.slice(m);
-  const hourly: HourlyRow[] = [];
-  for (const profile of opts.profiles) {
-    for (const grade of data.grades) {
-      for (const row of jobHourly(data, profile, grade.id, opts.hourlyRounds ?? 60)) {
-        hourly.push({ profile: profile.id, gradeId: grade.id, ...row });
-      }
-    }
-  }
-  const paybacks = opts.profiles.flatMap((p) => rodPaybacks(data, p));
   return {
     options: { seeds: opts.seeds, days: opts.days },
-    runs,
-    hourly,
-    rodPaybacks: paybacks,
-    recovery,
-    endings,
+    runs: all.slice(0, n),
+    recovery: all.slice(n, m),
+    endings: all.slice(m),
+    ...table,
   };
 }
 

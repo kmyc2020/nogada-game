@@ -1,5 +1,6 @@
-# main에 push되면 검사(타입·포맷·단위 테스트·빌드·E2E)를 통과한 경우에만 GitHub Pages에 배포한다.
-# 검사가 실패하면 배포하지 않으므로 직전 배포가 그대로 유지된다.
+# main에 push되면 GitHub Pages에 배포한다. 검사를 통과한 것만 나간다(실패하면 직전 배포가 그대로 유지된다).
+# 세션 브랜치에서 '전체 검사'(verify.yml)를 이미 통과한 커밋이면 그때 만든 빌드를 그대로 내보내고(MT-03),
+# 아니면 여기서 전체 검사를 먼저 돌린다.
 name: 검사 후 Pages 배포
 
 on:
@@ -12,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -20,55 +22,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  passed:
+    name: 이미 통과한 커밋인지 보기
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 3
+    outputs:
+      run-id: ${{ steps.find.outputs.run-id }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: 의존성 설치
-        run: npm ci
-
-      - name: 검사 (타입·포맷·단위 테스트·빌드)
-        run: npm run check
-
-      # 내려받기 서버가 멈춰 있을 때가 있어, 3분 안에 안 끝나면 끊고 다시 한다
-      - name: Playwright 브라우저 설치
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # 이 저장소의 세션 브랜치 push로 돌아 끝까지 통과한 전체 검사 가운데 같은 커밋인 것
         run: |
-          for i in 1 2 3; do
-            timeout -k 10 180 npx playwright install --with-deps chromium && exit 0
-            echo "설치 실패 또는 시간 초과($i번째)"
-          done
-          exit 1
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" \
+            --jq '[.workflow_runs[] | select(.head_repository.full_name == env.GITHUB_REPOSITORY)][0].id // empty') || id=''
+          echo "run-id=$id" >> "$GITHUB_OUTPUT"
+          echo "통과한 검사: ${id:-없음}"
 
-      - name: E2E (desktop·mobile·small)
-        run: npm run e2e
-
-      - name: E2E 실패 보고서 업로드
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
+  verify:
+    needs: passed
+    if: ${{ needs.passed.outputs.run-id == '' }}
+    uses: ./.github/workflows/verify.yml
 
   deploy:
-    needs: build
+    needs: [passed, verify]
+    if: ${{ !cancelled() && needs.passed.result == 'success' && (needs.passed.outputs.run-id != '' || needs.verify.result == 'success') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+          run-id: ${{ needs.passed.outputs.run-id || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v5

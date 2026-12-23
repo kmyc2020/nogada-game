@@ -81,28 +81,28 @@ export function bestSite(
 
 /** 상태에서 도구를 사서 장착한 모습(시험용 사본) */
 export function withTool(state: GameState, slotId: string, toolId: string): GameState {
-  const trial = structuredClone(state);
-  trial.tools.owned.push(toolId);
-  trial.tools.equipped[slotId] = toolId;
-  return trial;
+  const { owned, equipped } = state.tools;
+  const tools = {
+    ...state.tools,
+    owned: [...owned, toolId],
+    equipped: { ...equipped, [slotId]: toolId },
+  };
+  return { ...state, tools };
 }
 
 /** 상태에 물건을 더한 모습(화약 시험용 사본) */
 export function withItem(state: GameState, itemId: string, qty: number): GameState {
-  const trial = structuredClone(state);
-  trial.inventory = trial.inventory.filter((l) => l.itemId !== itemId);
-  trial.inventory.push({ itemId, qty, age: 0, quality: 0 });
-  return trial;
+  const others = state.inventory.filter((l) => l.itemId !== itemId);
+  return { ...state, inventory: [...others, { itemId, qty, age: 0, quality: 0 }] };
 }
 
-/** 추정 결과를 (등급·장착 도구·숙련 단계·열쇠) 기준으로 기억한다(숙련 경험치는 판마다 바뀌므로 단계만) */
-// 추정은 실행 시드와 무관하므로(시드 'sim.est.k'로 굴림) 같은 데이터·숙련 프로필이면 실행 사이에 나눠 쓴다
-const shared = new WeakMap<GameData, Map<string, unknown>>();
-
+/**
+ * 추정 결과를 (등급·장착 도구·숙련 단계·열쇠) 기준으로 기억한다(숙련 경험치는 판마다 바뀌므로 단계만).
+ * 기억은 실행(봇 한 명의 한 삶)마다 따로 둔다. 추정은 레벨·진열·끼니에도 조금씩 닿아서, 실행끼리 나눠 쓰면
+ * 먼저 돈 실행에 따라 값이 달라지고 코어 수나 나눈 몫 수가 바뀌면 결과도 바뀐다(MT-02에서 고침).
+ */
 export function estimateCache(data: GameData, profile: Profile) {
-  let cache = shared.get(data);
-  if (!cache) shared.set(data, (cache = new Map()));
-  const store = cache;
+  const store = new Map<string, unknown>();
   return <T>(state: GameState, key: string, compute: () => T): T => {
     const sig = [
       profile.id,

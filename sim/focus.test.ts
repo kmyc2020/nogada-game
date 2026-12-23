@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../src/data';
+import { runSim } from './evaluate';
+import { focusOptions, focusRows, perRun, spread } from './focus';
+import { profiles, targets } from './schema';
+
+const data = getGameData();
+const pick = (...ids: string[]) => targets.filter((t) => ids.includes(t.id));
+
+describe('맞춤 시뮬', () => {
+  it('고른 목표에 필요한 봇·숙련·날수만 돌린다', () => {
+    const legend = focusOptions(pick('find.legend.normal'), []);
+    expect(legend).toMatchObject({ bots: ['balanced'], days: 80, recoverySeeds: 0, endings: [] });
+    expect(legend.profiles.map((p) => p.id)).toEqual(['normal']);
+    // 견주는 목표는 균형형도 함께 돌린다
+    expect(focusOptions(pick('dominance.saver'), []).bots).toEqual(['balanced', 'saver']);
+    // 엔딩 목표는 매일 도는 봇을 돌리지 않는다
+    const late = focusOptions(pick('ending.balanced.novice'), ['--seeds', '5']);
+    expect(late.bots).toEqual([]);
+    expect(late.endings).toEqual([{ bot: 'balanced', profile: 'novice', seeds: 5, days: 170 }]);
+    // 봇을 안 정한 목표(불변식)는 모두 돌린다
+    expect(focusOptions(pick('invariants'), []).bots).toHaveLength(7);
+    expect(focusOptions(pick('invariants'), []).profiles).toEqual(profiles);
+  });
+
+  it('모든 목표를 하나씩 골라도 판정할 수 있는 설정이 나온다', () => {
+    for (const t of targets) {
+      const o = focusOptions([t], []);
+      expect(o.days, t.id).toBeGreaterThanOrEqual(t.minDays ?? 1);
+      const work = (o.bots ?? []).length + (o.endings ?? []).length + (o.recoverySeeds ?? 0);
+      expect(work + (o.hourlyRounds ?? 0), t.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('값·흔들리는 범위·판마다 값을 보이고, 시드가 적으면 알린다', () => {
+    const goal = pick('day1.labor.normal');
+    const result = runSim(data, { ...focusOptions(goal, ['--seeds', '4', '--days', '2']) });
+    const [lo, hi] = spread(data, result, goal[0]!)!;
+    const each = perRun(data, result, goal[0]!);
+    expect(each).toHaveLength(4);
+    expect(lo).toBeGreaterThanOrEqual(each[0]!);
+    expect(hi).toBeLessThanOrEqual(each[3]!);
+    const { rows } = focusRows(data, result, goal);
+    expect(rows.join('\n')).toContain('흔들림');
+    expect(rows.at(-1)).toContain('시드 4개로는 결정하지 않습니다');
+  });
+});
