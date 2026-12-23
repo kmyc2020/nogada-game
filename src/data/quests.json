@@ -512,6 +512,76 @@
       "qty": [1, 1],
       "days": [6, 9],
       "rewardMul": [1.6, 2]
+    },
+    {
+      "id": "quest.meal_grill",
+      "client": "client.inn",
+      "item": "meal.grilled_fish",
+      "named": true,
+      "tier": 1,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "weight": 3,
+      "qty": [1, 2],
+      "days": [2, 3],
+      "rewardMul": [1.8, 2.2]
+    },
+    {
+      "id": "quest.meal_lunch",
+      "client": "client.hunter",
+      "item": "meal.lunch_box",
+      "named": true,
+      "tier": 1,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "weight": 3,
+      "qty": [1, 2],
+      "days": [2, 3],
+      "rewardMul": [1.8, 2.2]
+    },
+    {
+      "id": "quest.meal_stew",
+      "client": "client.soup",
+      "item": "meal.spicy_stew",
+      "named": true,
+      "tier": 1,
+      "unlock": {
+        "grade": "grade.g1"
+      },
+      "weight": 3,
+      "qty": [1, 2],
+      "days": [2, 3],
+      "rewardMul": [1.8, 2.2]
+    },
+    {
+      "id": "quest.meal_table",
+      "client": "client.feast",
+      "item": "meal.herb_table",
+      "named": true,
+      "tier": 2,
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "weight": 2,
+      "qty": [1, 2],
+      "days": [3, 4],
+      "rewardMul": [1.7, 2.1]
+    },
+    {
+      "id": "quest.meal_steam",
+      "client": "client.lodge",
+      "item": "meal.sea_steam",
+      "named": true,
+      "tier": 2,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "weight": 2,
+      "qty": [1, 1],
+      "days": [3, 4],
+      "rewardMul": [1.8, 2.2]
     }
   ]
 }

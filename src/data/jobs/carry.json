@@ -21,7 +21,8 @@
     "slopeAccel": 0.66,
     "warnSec": 2,
     "recoverSec": 1,
-    "fullBonusRatio": 0.2
+    "fullBonusRatio": 0.2,
+    "treasure": { "chance": [0.08, 0.2], "payMul": 1.5 }
   },
   "errands": [
     {

@@ -61,7 +61,7 @@ describe('활동 시간과 돈 흐름', () => {
     spend(s, 30.2);
     earn(s, -5);
     expect(s.player.money).toBe(data.game.start.money + 100 - 30);
-    expect(s.today).toEqual({ earned: 100, spent: 30, jobs: {} });
+    expect(s.today).toEqual({ earned: 100, spent: 30, jobs: {}, fame: {} });
   });
 });
 
@@ -73,7 +73,7 @@ describe('잠자기와 일일 정산', () => {
     spend(s0, 120);
     const { state, events } = sleep(s0);
     expect(state.clock).toEqual({ day: 2, hour: data.game.calendar.dayStartHour });
-    expect(state.today).toEqual({ earned: 0, spent: 0, jobs: {} });
+    expect(state.today).toEqual({ earned: 0, spent: 0, jobs: {}, fame: {} });
     expect(state.lastReport).toMatchObject({
       day: 1,
       earned: 500,

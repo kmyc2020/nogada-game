@@ -15,6 +15,11 @@
     "biteWaitSec": [1.5, 4.5],
     "farWaitBonusSec": 2,
     "bigShadow": [{ "lean": 3, "reach": 0.09 }],
+    "chum": [
+      { "lean": 4, "reach": 0.08 },
+      { "lean": 2, "reach": 0.1 },
+      { "lean": 1, "reach": 0.12 }
+    ],
     "nibbleCount": [0, 3],
     "earlyPressDelaySec": 0.8,
     "tensionRisePerSec": 60,

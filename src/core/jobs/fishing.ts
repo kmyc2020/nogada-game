@@ -7,6 +7,7 @@
  */
 import { seasonCatchMultiplier } from '../calendar';
 import type { FishingBait, FishingConfig, GameData } from '../../data';
+import { hasTrick } from '../fame';
 import { twistFor } from '../happenings';
 import { computeStats, statValue } from '../progression';
 import { canLand, rollFind, type Find } from '../rarity';
@@ -44,6 +45,8 @@ export interface FishingCast {
   gust?: number;
   /** 고기 떼(M8-01): 물속 그림자. 이 안에 던지면 그 고기가 문다 */
   shadows?: FishShadow[];
+  /** 바로 앞에 밑밥을 뿌렸을 때 모이는 그림자(M8-07d 비법 행위) */
+  chum?: FishShadow[];
 }
 
 export interface FishingPlan {
@@ -88,6 +91,8 @@ export interface FishingResult {
   escaped: number;
   /** 쓴 미끼(소모품 물건 ID). 없거나 null이면 미끼 없이 */
   bait?: string | null;
+  /** 던지지 않고 밑밥으로 뿌린 차례들(M8-07d) */
+  chums?: number[];
 }
 
 export const EMPTY_FISHING_RESULT: FishingResult = {
@@ -223,6 +228,14 @@ export function makeFishingPlan(
       for (const { i } of order.slice(0, big))
         casts[i]!.shadows = schoolShadows(swim, fish, config.params.bigShadow);
   }
+  if (hasTrick(state, data, config.id)) {
+    const swim = deriveRng(state.meta.seed, 'chum.fish', day, hour, zoneId);
+    const fish = catches.filter(
+      (o) => data.itemById[o.itemId]?.category !== 'junk' && o.power <= rod.maxPower,
+    );
+    if (fish.length > 0)
+      for (const cast of casts.slice(1)) cast.chum = schoolShadows(swim, fish, config.params.chum);
+  }
   const sway = stat(STAT.fishingSway);
   if (sway > 0) {
     const wind = deriveRng(state.meta.seed, 'wind.fish', day, hour, zoneId);
@@ -308,6 +321,25 @@ export const shadowsOf = (
   taken = false,
 ): FishShadow[] => (cast.shadows ?? []).filter((s) => !taken || s.itemId !== plan.find?.itemId);
 
+/** 그 차례의 던지기. 바로 앞에 밑밥을 뿌렸으면 모여든 그림자로 바뀐다(귀한 고기는 그대로 있다) */
+export function castAt(
+  plan: Pick<FishingPlan, 'casts' | 'find'>,
+  index: number,
+  chums: readonly number[],
+): FishingCast {
+  const cast = plan.casts[index]!;
+  if (!cast.chum || !chums.includes(index - 1)) return cast;
+  const glow = (cast.shadows ?? []).filter((s) => s.itemId === plan.find?.itemId);
+  return { ...cast, shadows: [...glow, ...cast.chum] };
+}
+
+/** 이번 차례에 밑밥을 뿌릴 수 있는지: 배운 사람이고, 뒤에 던질 미끼가 남았고, 방금 뿌리지 않았다 */
+export const canChum = (
+  plan: Pick<FishingPlan, 'casts'>,
+  index: number,
+  chums: readonly number[],
+): boolean => !!plan.casts[index + 1]?.chum && !chums.includes(index - 1);
+
 /** 이 던지기에서 무엇이 무는지: 그림자 안이면 그 고기, 아니면 보통 때와 같다 */
 export function biteFor(
   plan: Pick<FishingPlan, 'catches' | 'find'>,
@@ -364,7 +396,16 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
   if (!Array.isArray(r.catches)) return bad('catches가 배열이 아님');
   const catches = r.catches as unknown[];
   const failed = (r.missed as number) + (r.broke as number);
-  if (catches.length + failed + (r.escaped as number) > casts)
+  const chums: unknown = r.chums ?? [];
+  if (!Array.isArray(chums)) return bad('chums가 배열이 아님');
+  const spread: number[] = [];
+  for (const i of chums as unknown[]) {
+    if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= casts)
+      return bad('밑밥 차례가 올바르지 않음');
+    if (i <= (spread.at(-1) ?? -1) || !canChum(plan, i, spread)) return bad('밑밥을 뿌릴 수 없음');
+    spread.push(i);
+  }
+  if (catches.length + failed + (r.escaped as number) + spread.length > casts)
     return bad('결과 수가 던진 횟수보다 많음');
 
   let last = -1;
@@ -378,7 +419,8 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
       return bad('castIndex가 올바르지 않음');
     if (typeof distance !== 'number' || !(distance >= 0 && distance <= 1))
       return bad('distance가 0~1이 아님');
-    const cast = plan.casts[index]!;
+    if (spread.includes(index)) return bad('밑밥으로 뿌린 차례에 낚았음');
+    const cast = castAt(plan, index, spread);
     const expected = biteFor(plan, cast, distance, taken);
     if (c.itemId !== expected.itemId) return bad('계획과 다른 어종');
     if (expected.power > plan.rod.maxPower) return bad('낚싯대가 감당할 수 없는 고기');

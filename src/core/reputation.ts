@@ -29,3 +29,13 @@ export function changeReputation(draft: GameState, data: GameData, delta: number
   draft.player.reputation = Math.min(max, Math.max(min, draft.player.reputation + delta));
   return draft.player.reputation;
 }
+
+/** 귀한 손님이 올 확률(M8-07d): 평판이 0이면 앞의 값, 가장 높으면 뒤의 값 */
+export function guestChance(
+  state: GameState,
+  data: GameData,
+  [low, high]: readonly [number, number],
+): number {
+  const share = Math.max(0, state.player.reputation) / data.reputation.max;
+  return low + (high - low) * share;
+}

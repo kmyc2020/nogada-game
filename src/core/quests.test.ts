@@ -84,7 +84,7 @@ describe('게시판 생성', () => {
   it('가게 주인이 되면 공방·밭 물건 의뢰 틀이 더해진다', () => {
     const g3Ids = new Set(
       q.templates
-        .filter((tpl) => 'grade' in tpl.unlock && tpl.unlock.grade === 'grade.g3')
+        .filter((tpl) => !tpl.named && 'grade' in tpl.unlock && tpl.unlock.grade === 'grade.g3')
         .map((tpl) => tpl.id),
     );
     expect(g3Ids.size).toBeGreaterThan(0);
@@ -133,6 +133,7 @@ describe('맡기·납품·포기', () => {
         reward: 10,
         acceptedDay: 1,
         dueDay: 3,
+        minTier: 0,
       });
     }
     expect(accept(s, offer!).events[0]).toMatchObject({ reason: 'quest-limit' });
@@ -179,6 +180,7 @@ describe('맡기·납품·포기', () => {
         reward: 500,
         acceptedDay: 1,
         dueDay: 5,
+        minTier: 0,
       },
     ];
     give(s, 'ware.steel', 3);

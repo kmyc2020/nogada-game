@@ -10,6 +10,7 @@
  * 그래서 불가능한 성과는 만들 수 없고, 화면과 코어의 결과가 어긋나지 않는다.
  */
 import type { GameData } from '../../data';
+import { hasTrick } from '../fame';
 import { twistFor } from '../happenings';
 import { statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
@@ -30,6 +31,8 @@ export interface MiningOreOption {
   itemId: string;
   name: string;
   emoji: string;
+  /** 기준가(돌 소리로 가장 귀한 것을 가린다) */
+  value: number;
 }
 
 export interface MiningPlan {
@@ -59,6 +62,8 @@ export interface MiningPlan {
    * glint = 반짝임이 비치는 둘레(이 안 어딘가에 있다)
    */
   find?: Find & { cells: number[]; glint: number[] };
+  /** 돌 소리 듣기(M8-07d 비법 행위)를 할 수 있다 */
+  listen?: true;
 }
 
 /** 아직 못 판 광석 칸이 남았는지. 물에 잠긴 칸은 뺀다 */
@@ -82,7 +87,10 @@ export interface MiningBlast {
   after: number;
 }
 
-/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나)와 화약을 쓴 때·곳 */
+/** 돌 소리 듣기를 곡괭이질 순서에 적는 값: 줄 번호(0부터) → 음수 */
+export const listenHit = (row: number) => -(row + 1);
+
+/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나, 돌 소리는 listenHit)와 화약을 쓴 때·곳 */
 export interface MiningResult {
   hits: number[];
   blasts?: MiningBlast[];
@@ -194,7 +202,12 @@ export function makeMiningPlan(
     revealed,
     ores: [...layer.ores.map((o) => o.item), ...(find ? [find.itemId] : [])].map((itemId) => {
       const item = data.itemById[itemId];
-      return { itemId, name: item?.name ?? itemId, emoji: item?.emoji ?? '' };
+      return {
+        itemId,
+        name: item?.name ?? itemId,
+        emoji: item?.emoji ?? '',
+        value: item?.basePrice ?? 0,
+      };
     }),
     helmets,
     blasts: Math.min(p.maxBlasts, owned),
@@ -202,6 +215,7 @@ export function makeMiningPlan(
     blastItem: p.blastItem,
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
     ...(find && { find }),
+    ...(hasTrick(state, data, config.id) && { listen: true }),
   };
 }
 
@@ -244,6 +258,24 @@ function buryFind(
   const left = Math.max(0, Math.min(size - side, (at[0]! % size) - rng.int(0, 2)));
   const top = Math.max(0, Math.min(size - side, Math.floor(at[0]! / size) - rng.int(0, 2)));
   return { cells: at, glint: block(top * size + left, side)! };
+}
+
+/** 그 줄을 두드렸을 때 들리는 것: 아직 안 판 광석 칸 수와 그 가운데 가장 귀한 것 */
+export function rowSound(
+  plan: MiningPlan,
+  dug: readonly boolean[],
+  row: number,
+): { count: number; best: MiningOreOption | null } {
+  let count = 0;
+  let best: MiningOreOption | null = null;
+  for (let i = row * plan.size; i < (row + 1) * plan.size; i++) {
+    const { ore } = plan.cells[i]!;
+    if (!ore || dug[i]) continue;
+    count += 1;
+    const option = plan.ores.find((o) => o.itemId === ore);
+    if (option && option.value > (best?.value ?? -1)) best = option;
+  }
+  return { count, best };
 }
 
 /** 화약이 무너뜨리는 칸(중심 포함, 판 밖은 뺀다) */
@@ -307,6 +339,8 @@ export interface MiningReplay {
   helmetSaves: number[];
   blastsUsed: number;
   blastsLeft: number;
+  /** 돌 소리를 들은 줄 */
+  heard: number[];
 }
 
 export type MiningReplayResult =
@@ -339,6 +373,7 @@ export function replayMining(
     helmetSaves: [],
     blastsUsed: 0,
     blastsLeft: plan.blasts,
+    heard: [],
   };
   for (const i of plan.revealed) r.dug[i] = true;
   /** 칸을 다 팠을 때 나온 것. 여러 칸짜리 원석은 마지막 칸에서 통째로 나온다 */
@@ -409,6 +444,18 @@ export function replayMining(
     if (k === list.length) break;
     const raw = list[k];
     if (r.over) return bad('판이 끝난 뒤에 쳤음');
+    if (typeof raw === 'number' && raw < 0) {
+      const row = -raw - 1;
+      if (!plan.listen) return bad('돌 소리를 들을 줄 모름');
+      if (!Number.isInteger(row) || row >= plan.size) return bad('줄 번호가 올바르지 않음');
+      if (r.heard.includes(row)) return bad('이미 들은 줄임');
+      if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
+      r.heard.push(row);
+      r.strokesUsed += 1;
+      r.strokesLeft -= 1;
+      checkOver();
+      continue;
+    }
     if (!validCell(raw)) return bad('칸 번호가 올바르지 않음');
     if (r.dug[raw]) return bad('이미 판 칸을 쳤음');
     if (isFlooded(plan, raw, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');

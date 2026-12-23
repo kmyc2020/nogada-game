@@ -27,6 +27,12 @@ export interface Ingredient {
   quality: number;
 }
 
+/** 바꿔 넣기(M8-07d): at번째 재료를 group 종류로 친다 */
+export interface Swap {
+  at: number;
+  group: string;
+}
+
 /** 재료의 종류. 요리에 못 쓰는 물건이면 null */
 export function groupOf(data: GameData, itemId: string): GroupDef | null {
   const item = data.itemById[itemId];
@@ -40,12 +46,12 @@ export function groupOf(data: GameData, itemId: string): GroupDef | null {
 }
 
 /** 이 재료들로 나오는 음식: 위에서부터 needs가 모두 들어맞는 첫 음식 */
-export function dishFor(data: GameData, itemIds: readonly string[]): DishDef {
+export function dishFor(data: GameData, itemIds: readonly string[], swap?: Swap): DishDef {
   const have: Record<string, number> = {};
-  for (const id of itemIds) {
-    const g = groupOf(data, id);
-    if (g) have[g.id] = (have[g.id] ?? 0) + 1;
-  }
+  itemIds.forEach((id, i) => {
+    const g = swap?.at === i ? swap.group : groupOf(data, id)?.id;
+    if (g) have[g] = (have[g] ?? 0) + 1;
+  });
   const { dishes } = data.cooking;
   return (
     dishes.find((d) => Object.entries(d.needs).every(([g, n]) => (have[g] ?? 0) >= n)) ??

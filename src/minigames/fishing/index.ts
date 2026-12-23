@@ -9,6 +9,8 @@
 import {
   biteWaitSec,
   biteFor,
+  canChum,
+  castAt,
   EMPTY_FISHING_RESULT,
   landAt,
   shadowsOf,
@@ -19,6 +21,7 @@ import {
 import { createRng, type Rng } from '../../core/rng';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
+import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 
@@ -35,11 +38,16 @@ const TOO_STRONG_MS = 1500;
 const SEA_TOP = 210;
 const SHORE_Y = 520;
 const ROD_TIP = { x: 92, y: 470 };
+/** 밑밥 버튼(이름난 어부) */
+export const CHUM_BUTTON: Rect = { x: 196, y: 556, w: 148, h: 52 };
+const CHUM_MS = 900;
 
 type Outcome = 'caught' | 'missed' | 'broke' | 'escaped' | 'tooStrong';
 
 type Phase =
   | { kind: 'ready' }
+  /** 밑밥을 뿌리는 중(M8-07d) */
+  | { kind: 'chumming'; start: number }
   | { kind: 'charging'; start: number }
   | { kind: 'flying'; start: number }
   | { kind: 'waiting'; biteAt: number; nibbles: number[] }
@@ -84,6 +92,10 @@ export function createFishingScene(
   let castIndex = -1;
   let earlyUntil = -1;
   let finished = false;
+  /** 밑밥으로 뿌린 차례들 */
+  const chums: number[] = [];
+  const castOf = (i: number) => castAt(plan, i, chums);
+  const chumReady = () => phase.kind === 'ready' && canChum(plan, castIndex + 1, chums);
   const isFind = (fish?: FishingCatchOption) => !!fish && fish.itemId === plan.find?.itemId;
   /** 귀한 고기를 낚았는지. 낚으면 더는 오지 않는다 */
   const taken = () => result.catches.some((c) => c.itemId === plan.find?.itemId);
@@ -97,6 +109,7 @@ export function createFishingScene(
   const snapshot = (): FishingResult => ({
     ...result,
     catches: result.catches.map((c) => ({ ...c })),
+    ...(chums.length > 0 && { chums: [...chums] }),
   });
 
   const end = (outcome: Outcome, at: number, fish?: FishingCatchOption) => {
@@ -116,14 +129,21 @@ export function createFishingScene(
     phase = { kind: 'flying', start: at };
   };
 
+  const chum = (at: number) => {
+    castIndex += 1;
+    result.casts += 1;
+    chums.push(castIndex);
+    phase = { kind: 'chumming', start: at };
+  };
+
   const startWaiting = (at: number) => {
-    const c = plan.casts[castIndex]!;
+    const c = castOf(castIndex);
     const wait = biteWaitSec(plan, c, distance) * 1000;
     phase = { kind: 'waiting', biteAt: at + wait, nibbles: c.nibbles.map((f) => at + f * wait) };
   };
 
   const hook = (at: number) => {
-    const c = plan.casts[castIndex]!;
+    const c = castOf(castIndex);
     const fish = biteFor(plan, c, distance, taken());
     const rng = createRng('fishing.pull', c.pullSeed);
     phase = {
@@ -147,6 +167,10 @@ export function createFishingScene(
   const onEvent = (e: InputEvent) => {
     switch (phase.kind) {
       case 'ready':
+        if (chumReady()) {
+          if (e.type === 'command' && e.command === 'trick') return chum(e.t);
+          if (e.type === 'press' && inRect(CHUM_BUTTON, e.x, e.y)) return chum(e.t);
+        }
         if (e.type === 'press') phase = { kind: 'charging', start: e.t };
         break;
       case 'charging':
@@ -233,6 +257,7 @@ export function createFishingScene(
     update(dtMs, input, t) {
       now = t;
       for (const e of input.events) onEvent(e);
+      if (phase.kind === 'chumming' && now - phase.start >= CHUM_MS) phase = { kind: 'ready' };
       if (phase.kind === 'flying' && now - phase.start >= FLY_MS)
         startWaiting(phase.start + FLY_MS);
       if (phase.kind === 'waiting' && now >= phase.biteAt)
@@ -268,6 +293,8 @@ export function createFishingScene(
       glow: shadowsNow().find((s) => s.itemId === plan.find?.itemId)?.distance ?? null,
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
+      chumReady: chumReady(),
+      shadows: shadowsNow().map((s) => s.distance),
       baitLeft: baitLeft(),
       biteAt: phase.kind === 'waiting' || phase.kind === 'bite' ? phase.biteAt : null,
     }),
@@ -284,18 +311,22 @@ export function createFishingScene(
     return { x: 130 + at * 190, y: SHORE_Y - 40 - at * 230 };
   }
 
+  /** 아직 던지지 않았다 */
+  function isBefore() {
+    return ['ready', 'charging', 'chumming'].includes(phase.kind);
+  }
+
   /** 던지기 전과 던진 자리에 보이는 고기 떼 그림자(M8-01) */
   function shadowsNow() {
-    const before = phase.kind === 'ready' || phase.kind === 'charging';
+    const before = isBefore();
     if (!before && phase.kind !== 'flying' && phase.kind !== 'waiting') return [];
-    const c = plan.casts[before ? castIndex + 1 : castIndex];
-    return c ? shadowsOf(plan, c, taken()) : [];
+    const i = before ? castIndex + 1 : castIndex;
+    return plan.casts[i] ? shadowsOf(plan, castOf(i), taken()) : [];
   }
 
   /** 지금 던질 찌가 바람에 밀리는 정도(+ 멀리, - 가까이). 바람이 없으면 0 */
   function windNow(): number {
-    const before = phase.kind === 'ready' || phase.kind === 'charging';
-    return plan.casts[before ? castIndex + 1 : castIndex]?.gust ?? 0;
+    return plan.casts[isBefore() ? castIndex + 1 : castIndex]?.gust ?? 0;
   }
 
   /** 바람결과 깃발: 깃발이 날리는 쪽으로, 길게 날릴수록 많이 밀린다 */
@@ -410,7 +441,8 @@ export function createFishingScene(
     drawFog(g, view);
     drawWind(g, view);
     const k = phase.kind;
-    if (k === 'ready' || k === 'charging') return;
+    if (k === 'chumming') drawChum(g, (now - phase.start) / CHUM_MS);
+    if (isBefore()) return;
     // 줄과 찌
     let { x, y } = bobberPos();
     if (k === 'flying') {
@@ -468,6 +500,29 @@ export function createFishingScene(
       g.textAlign = 'center';
       g.fillText(phase.fish.emoji || '🐟', x, y + 34);
       g.textAlign = 'start';
+    }
+  }
+
+  /** 밑밥이 흩뿌려지고 잔물결이 인다 */
+  function drawChum(g: CanvasRenderingContext2D, k: number) {
+    for (let i = 0; i < 16; i++) {
+      const f = Math.min(1, k * 1.6 - (i % 5) * 0.08);
+      if (f <= 0) continue;
+      const to = bobberPos(0.18 + ((i * 7) % 16) / 19);
+      const x = ROD_TIP.x + (to.x - ROD_TIP.x) * f;
+      const y = ROD_TIP.y + (to.y - ROD_TIP.y) * f - Math.sin(f * Math.PI) * 60;
+      if (f < 1) {
+        g.fillStyle = '#e6b566';
+        g.beginPath();
+        g.arc(x, y, 4, 0, Math.PI * 2);
+        g.fill();
+      } else {
+        g.strokeStyle = `rgba(255,255,255,${Math.max(0, 1 - k) * 2})`;
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(x, y, 5 + k * 14, 2 + k * 6, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
     }
   }
 
@@ -548,6 +603,25 @@ export function createFishingScene(
       g.textAlign = 'start';
     }
 
+    // 밑밥 뿌리기: 미끼 하나를 써서 고기를 모은다
+    if (chumReady()) {
+      const b = CHUM_BUTTON;
+      g.fillStyle = '#fff3d6';
+      g.fillRect(b.x, b.y, b.w, b.h);
+      g.strokeStyle = '#5b4028';
+      g.lineWidth = 2;
+      g.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2);
+      g.fillStyle = '#2b2b2b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'bold 16px system-ui, sans-serif';
+      g.fillText(label('chum'), b.x + b.w / 2, b.y + 18);
+      g.font = '13px system-ui, sans-serif';
+      g.fillText(label('chumCost'), b.x + b.w / 2, b.y + 38);
+      g.textAlign = 'start';
+      g.textBaseline = 'alphabetic';
+    }
+
     // 안내 문구
     const message = messageFor();
     if (message) {
@@ -567,9 +641,12 @@ export function createFishingScene(
 
   function messageFor(): string {
     switch (phase.kind) {
+      case 'chumming':
+        return label('chumming');
       case 'ready':
         if (shadowsNow().some((s) => s.itemId === plan.find?.itemId)) return label('glow');
-        if (shadowsNow().length > 0) return label('school');
+        if (shadowsNow().length > 0)
+          return label(chums.includes(castIndex) ? 'gathered' : 'school');
         return label(windNow() === 0 ? 'ready' : 'wind');
       case 'charging':
         return label('charging');

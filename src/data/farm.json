@@ -10,6 +10,7 @@
   "keepDays": 3,
   "careYieldBonus": 0.3,
   "qualityThresholds": [0.5, 0.85],
+  "seeds": { "minCare": 0.5, "max": 5, "yieldPer": 0.08, "luckPer": 0.15 },
   "crops": [
     {
       "id": "crop.radish",

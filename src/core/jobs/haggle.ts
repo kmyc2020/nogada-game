@@ -20,6 +20,8 @@ import {
   referencePrice,
 } from '../market';
 import { statValue } from '../progression';
+import { lotRarity } from '../rarity';
+import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -38,6 +40,8 @@ export interface HaggleLot extends HaggleLotKey {
   category: string;
   /** 오늘 장터 값 × 신선도(판매 압력 반영 전, 실수) */
   unitPrice: number;
+  /** 레어 이상(M8-07d): 귀한 것 모으는 이가 본다 */
+  rare?: true;
 }
 
 export interface HaggleCustomer {
@@ -57,6 +61,8 @@ export interface HaggleCustomer {
   prefers: Readonly<Record<string, number>>;
   /** 진열에서 물건을 고르는 난수 [0, 1) */
   pick: number;
+  /** 귀한 것 모으는 이(M8-07d): 레어 이상만 산다 */
+  rareOnly?: true;
 }
 
 export interface HagglePlan {
@@ -223,11 +229,34 @@ export function makeHagglePlan(
         referencePrice(state, data, region, lot.itemId) *
         freshnessMultiplier(data, lot.itemId, lot.age) *
         qualityMultiplier(data, lot.quality),
+      ...(lotRarity(data, lot.itemId, lot.quality) && { rare: true }),
     });
     markets[lot.itemId] ??= {
       pressure: marketCell(state, region, lot.itemId)?.pressure ?? 0,
       depth: marketDepth(state, data, lot.itemId),
     };
+  }
+
+  // 귀한 것을 가졌다는 소문을 듣고 온다. 그것 말고는 보지 않는다
+  const guest = deriveRng(state.meta.seed, 'guest.haggle', day, hour, stallId);
+  if (guest.chance(guestChance(state, data, p.collector.chance)) && lots.some((l) => l.rare)) {
+    const c = p.collector;
+    customers.push({
+      typeId: c.id,
+      name: c.name,
+      emoji: c.emoji,
+      look: c.look,
+      greeting: c.greeting,
+      mult: guest.range(c.wtp[0], c.wtp[1]) * priceMul,
+      want: guest.int(c.qty[0], c.qty[1]),
+      patience: c.patience,
+      counterStart: c.counterStart,
+      counterStep: c.counterStep,
+      walkAway: c.walkAway,
+      prefers: {},
+      pick: guest.next(),
+      rareOnly: true,
+    });
   }
 
   return {
@@ -256,8 +285,12 @@ export function customerFace(
   return price <= visit.wtp * 1.05 ? 'fine' : 'pricey';
 }
 
-/** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상 */
-export function isGouge(plan: HagglePlan, visit: Pick<HaggleVisit, 'marketPrice' | 'price'>) {
+/** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상. 귀한 것을 찾아온 이에게는 없다 */
+export function isGouge(
+  plan: HagglePlan,
+  visit: Pick<HaggleVisit, 'customer' | 'marketPrice' | 'price'>,
+) {
+  if (plan.customers[visit.customer]?.rareOnly) return false;
   return visit.marketPrice > 0 && visit.price >= visit.marketPrice * plan.gouge.ratio;
 }
 
@@ -329,6 +362,7 @@ function arrive(session: HaggleSession): void {
     const weights = session.display.map((lotIndex, slot) => {
       if ((session.left[slot] ?? 0) <= 0) return 0;
       const lot = plan.lots[lotIndex]!;
+      if (c.rareOnly) return lot.rare ? 1 : 0;
       return c.prefers[lot.category] ?? 1;
     });
     const total = weights.reduce((a, b) => a + b, 0);

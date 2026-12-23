@@ -4,6 +4,7 @@ import { seasonOf } from '../../core/calendar';
 import { carryPayPerBox } from '../../core/jobs/carry';
 import {
   haggleSlotsAt,
+  makeHagglePlan,
   lotKey,
   shopExtraCustomers,
   type HaggleLotKey,
@@ -454,6 +455,14 @@ export function HagglePanel({
     if (on.has(k)) setChoice(display.filter((d) => lotKey(d) !== k));
     else if (display.length < slots) setChoice([...display, keyOf(lot)]);
   };
+  // 귀한 것 모으는 이(M8-07d)가 온다는 소문은 진열을 고를 때 들린다
+  const collector = makeHagglePlan(
+    state,
+    data,
+    stallId,
+    state.clock.day,
+    state.clock.hour,
+  ).customers.some((c) => c.rareOnly);
   const [lo, hi] = job.params.customers;
   const extra =
     Math.round(statValue(state, data, STAT.haggleCustomers)) + shopExtraCustomers(data, stallId);
@@ -467,6 +476,11 @@ export function HagglePanel({
           🧺 {tj.pickGoods(display.length, slots)}
         </Chip>
       </div>
+      {collector && (
+        <p class="notice notice--celebrate" data-testid="haggle-collector">
+          💎 {text.village.plates.collector}
+        </p>
+      )}
       {lots.length === 0 ? (
         <p class="empty" data-testid="display-empty">
           {t.displayEmpty}

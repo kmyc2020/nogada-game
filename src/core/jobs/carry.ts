@@ -11,6 +11,7 @@
 import type { GameData } from '../../data';
 import { twistFor } from '../happenings';
 import { statValue } from '../progression';
+import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
@@ -75,6 +76,8 @@ export interface CarryPlan {
   sway: CarrySway[];
   /** 이삿짐: 이 가운데 boxes개를 골라 아래부터 싣는다. 없으면 모두 보통 상자 */
   pile?: CarryBox[];
+  /** 보물 짐(M8-07d): 맨 위에 얹힌다. 하나도 안 떨어뜨리면 이만큼 더 받는다(냥) */
+  treasure?: number;
 }
 
 /** 미니게임 성과: 배달한 상자 수와 상자가 떨어진 판 시간 */
@@ -160,12 +163,17 @@ export function makeCarryPlan(
     });
   }
 
+  // 믿을 만한 짐꾼에게는 귀한 손님이 보물 상자를 맡긴다. 한 번 떨어뜨리면 끝이다
+  const payPerBox = carryPayPerBox(state, data, errand.payPerBox);
+  const guest = deriveRng(state.meta.seed, 'guest.carry', day, hour, errandId);
+  const treasure = !moving && guest.chance(guestChance(state, data, p.treasure.chance));
+
   return {
     jobId: config.id,
     errandId,
     errandName: errand.name,
     boxes: errand.boxes,
-    payPerBox: carryPayPerBox(state, data, errand.payPerBox),
+    payPerBox,
     fullBonusRatio: p.fullBonusRatio,
     walkMs,
     physics: {
@@ -184,6 +192,7 @@ export function makeCarryPlan(
     slopes,
     sway,
     ...(pile ? { pile } : {}),
+    ...(treasure && { treasure: Math.round(errand.boxes * payPerBox * p.treasure.payMul) }),
   };
 }
 
@@ -359,5 +368,5 @@ export function carryPay(plan: CarryPlan, result: CarryResult): number {
     result.delivered === plan.boxes && plan.boxes > 0
       ? Math.round(units * plan.payPerBox * plan.fullBonusRatio)
       : 0;
-  return base + bonus;
+  return base + bonus + (result.delivered === plan.boxes ? (plan.treasure ?? 0) : 0);
 }

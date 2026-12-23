@@ -54,6 +54,9 @@ export function mapKey(key: string): ActionKey | null {
     case 's':
     case 'S':
       return 'down';
+    case 't':
+    case 'T':
+      return 'trick';
     case 'f':
     case 'F':
     case 'm':
@@ -167,7 +170,7 @@ export class InputTracker {
 
   /** repeat: 키를 누르고 있어 반복된 입력. 방향 명령만 다시 내고 나머지는 무시한다 */
   keyDown(key: ActionKey, t: number, repeat = false): void {
-    if (key !== 'action' && (!repeat || (key !== 'mark' && key !== 'tool'))) {
+    if (key !== 'action' && (!repeat || (key !== 'mark' && key !== 'tool' && key !== 'trick'))) {
       this.queue.push({ kind: 'command', t, x: this.x, y: this.y, command: key });
     }
     if (repeat) return;

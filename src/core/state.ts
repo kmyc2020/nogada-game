@@ -9,12 +9,13 @@ import type { NeighborsState } from './neighbors';
 import type { GameData } from '../data';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
+import { NEW_FAME, type FameState } from './fame';
 import { NEW_SELF, type SelfState } from './growth';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -179,6 +180,8 @@ export interface Quest {
   acceptedDay: number;
   /** 이날 정산까지 납품하지 않으면 실패 */
   dueDay: number;
+  /** 음식 의뢰(M8-07d): 이 등급 이상. 다른 의뢰는 0 */
+  minTier: number;
 }
 
 /** 직접 한 판 하나의 산출(빠른 작업 기준, M2-09) */
@@ -199,6 +202,8 @@ export interface Planting {
   care: number[];
   /** 반짝이는 싹(M8-07a): 잘 돌보면 함께 열리는 귀한 작물 */
   find: string | null;
+  /** 받은 씨로 심었으면 씨의 단계(M8-07d) */
+  strain: number;
 }
 
 export interface ActiveJob {
@@ -262,7 +267,12 @@ export interface GameState {
   /** 의뢰 (M2-08): 맡은 의뢰, 오늘 게시판에서 이미 맡은 의뢰의 키(정산 때 비움), 다음 번호 */
   quests: { active: Quest[]; taken: string[]; nextId: number };
   /** 밭 (M3-02): 심은 칸들, 다음 칸 번호 */
-  farm: { plantings: Planting[]; nextId: number };
+  farm: {
+    plantings: Planting[];
+    nextId: number;
+    /** 작물 ID → 받아 둔 씨의 단계(M8-07d) */
+    strains: Record<string, number>;
+  };
   /** 가게 (M3-06): 빌린 자리(없으면 null), 진열 칸(칸 수 = 자리의 칸 수, 빈 칸 null), 점원 */
   shop: { spotId: string | null; slots: (ShopSlot | null)[]; clerk: boolean };
   /** 일꾼 (M4-04): 고용한 순서대로, 다음 번호, 공방 일손에게 시킨 레시피(일터 ID → 레시피 ID) */
@@ -279,6 +289,8 @@ export interface GameState {
   finds: Record<string, number>;
   /** 내 레벨과 스탯(M8-07b) */
   self: SelfState;
+  /** 분야 명성(M8-07d) */
+  fame: FameState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -287,6 +299,8 @@ export interface GameState {
     spent: number;
     /** 노가다 ID → 오늘 직접 끝낸 판 (M8-02a, 하루 첫 판 덤) */
     jobs: Record<string, number>;
+    /** 분야 ID → 처음이 아닌 자랑으로 오늘 오른 명성 (M8-07d) */
+    fame: Record<string, number>;
   };
   /** 가장 최근 정산 리포트(첫날에는 null) */
   lastReport: DayReport | null;
@@ -335,7 +349,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     pets: { friends: {}, with: null, yard: 0, ways: {} },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
-    farm: { plantings: [], nextId: 1 },
+    farm: { plantings: [], nextId: 1, strains: {} },
     shop: { spotId: null, slots: [], clerk: false },
     workers: { crew: [], nextId: 1, recipes: {} },
     works: { assets: {}, projects: {} },
@@ -344,8 +358,9 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     kitchen: structuredClone(NEW_KITCHEN),
     finds: {},
     self: structuredClone(NEW_SELF),
+    fame: structuredClone(NEW_FAME),
     resources: {},
-    today: { earned: 0, spent: 0, jobs: {} },
+    today: { earned: 0, spent: 0, jobs: {}, fame: {} },
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },

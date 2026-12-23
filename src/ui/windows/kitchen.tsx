@@ -1,5 +1,6 @@
 /** 부뚜막(M8-02b): 재료 셋을 솥에 넣고 불을 봐서 음식을 만들고, 하루에 하나 먹는다 */
 import { useState } from 'preact/hooks';
+import { canSwap } from '../../core/fame';
 import {
   cookableLots,
   dishEffects,
@@ -12,6 +13,7 @@ import {
   todaysMeal,
   type CookResult,
   type Ingredient,
+  type Swap,
 } from '../../core/cooking';
 import { isSpoiled } from '../../core/market';
 import type { GameData } from '../../data';
@@ -75,6 +77,8 @@ function Cook({ state, data }: WindowProps) {
   const { say, rejected } = useSay();
   const { slots, tiers } = data.cooking;
   const [pot, setPot] = useState<Ingredient[]>([]);
+  /** 바꿔 넣기(M8-07d): 이 자리 재료를 다른 종류로 친다 */
+  const [swap, setSwap] = useState<Swap | null>(null);
   const [playing, setPlaying] = useState(false);
   const [made, setMade] = useState<{ itemId: string; tier: number; fresh: boolean } | null>(null);
   const busy = !!state.jobs.active;
@@ -87,6 +91,7 @@ function Cook({ state, data }: WindowProps) {
     ? dishFor(
         data,
         pot.map((p) => p.itemId),
+        swap ?? undefined,
       )
     : null;
   const known = !!dish && state.kitchen.known[dish.item] !== undefined;
@@ -95,9 +100,10 @@ function Cook({ state, data }: WindowProps) {
 
   const cook = (result: CookResult | null) => {
     setPlaying(false);
-    const events = game.dispatch({ type: 'cook/make', picks: pot, result });
+    const events = game.dispatch({ type: 'cook/make', picks: pot, result, ...(swap && { swap }) });
     if (rejected(events)) return;
     setPot([]);
+    setSwap(null);
     const e = events.find((x) => x.type === 'cook/made');
     if (e?.type === 'cook/made') setMade({ itemId: e.itemId, tier: e.tier, fresh: e.fresh });
   };
@@ -132,10 +138,13 @@ function Cook({ state, data }: WindowProps) {
             <button
               key={i}
               type="button"
-              class="pot__slot"
+              class={`pot__slot${swap?.at === i ? ' is-swapped' : ''}`}
               disabled={!p}
               aria-label={p ? t.takeOut(lotName(data, p)) : t.emptySlot}
-              onClick={() => setPot(pot.filter((_, k) => k !== i))}
+              onClick={() => {
+                setPot(pot.filter((_, k) => k !== i));
+                setSwap(null);
+              }}
               data-testid={`pot-${i}`}
             >
               {p ? itemEmoji(data, p.itemId) : '＋'}
@@ -157,6 +166,9 @@ function Cook({ state, data }: WindowProps) {
               : t.tierUp(tiers[low]!.name, tiers[high]!.name)}
           </span>
           {known && <Effects data={data} itemId={dish.item} tier={low} />}
+          {canSwap(state, data) && (
+            <SwapPicker data={data} pot={pot} swap={swap} onChange={setSwap} />
+          )}
           <div class="button-row">
             {known && (
               <button
@@ -263,6 +275,66 @@ function Cook({ state, data }: WindowProps) {
             )}
           </div>
         </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** 바꿔 넣기(M8-07d 비법 행위): 재료를 하나 고르고, 어떤 종류로 칠지 고른다 */
+function SwapPicker(p: {
+  data: GameData;
+  pot: Ingredient[];
+  swap: Swap | null;
+  onChange(swap: Swap | null): void;
+}) {
+  const { data, pot, swap, onChange } = p;
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <div class="stack stack--tight" data-testid="swap">
+      <span class="small">
+        📜 <strong>{t.swap}</strong> {t.swapHelp}
+      </span>
+      <div class="button-row">
+        {pot.map((x, i) => (
+          <button
+            key={i}
+            type="button"
+            class="button"
+            aria-pressed={open === i || swap?.at === i}
+            onClick={() => {
+              setOpen(open === i ? null : i);
+              onChange(null);
+            }}
+            data-testid={`swap-${i}`}
+          >
+            {swap?.at === i
+              ? t.swapAs(
+                  itemEmoji(data, x.itemId),
+                  data.cooking.groups.find((g) => g.id === swap.group)!.name,
+                )
+              : itemEmoji(data, x.itemId)}
+          </button>
+        ))}
+      </div>
+      {open !== null && (
+        <div class="button-row">
+          {data.cooking.groups
+            .filter((g) => g.id !== groupOf(data, pot[open]!.itemId)?.id)
+            .map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                class="button"
+                onClick={() => {
+                  onChange({ at: open, group: g.id });
+                  setOpen(null);
+                }}
+                data-testid={`swap-as-${g.id}`}
+              >
+                {g.name}
+              </button>
+            ))}
+        </div>
       )}
     </div>
   );

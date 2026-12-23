@@ -119,7 +119,7 @@ export const villageText = {
   },
   /** 집 거울: 내 레벨과 스탯(M8-07b) */
   mirror: {
-    tabs: { room: '잠자리', mirror: '거울' },
+    tabs: { room: '잠자리', mirror: '거울', plates: '명패' },
     level: (n: number) => `레벨 ${n}`,
     xp: '경험치',
     toNext: (n: number) => `다음까지 ${n}`,
@@ -139,6 +139,28 @@ export const villageText = {
       auto ? `레벨 ${n}이 됐어요!` : `레벨 ${n}이 됐어요! 집 거울 앞에서 스탯을 찍어 보세요.`,
     gained: (xp: number) => `경험치 +${xp}`,
   },
+  /** 집 명패: 분야 명성(M8-07d) */
+  plates: {
+    fame: (name: string, n: number) => `${name} 명성 ${n}`,
+    next: (title: string, left: number) => `${title}까지 ${left}`,
+    locked: (title: string) => `(${title}가 되면 배워요)`,
+    how: {
+      'fame.fisher': '귀한 물고기와 바다 보물, 생선과 조개 의뢰로 이름이 나요.',
+      'fame.miner': '귀한 원석, 광석과 원석 의뢰로 이름이 나요.',
+      'fame.farmer': '반짝이는 귀한 작물, 작물 의뢰로 이름이 나요.',
+      'fame.maker': '특상품과 명품, 공방 물건 의뢰로 이름이 나요.',
+      'fame.cook': '빼어난 음식과 상차림 의뢰로 이름이 나요.',
+      'fame.hunter': '산길의 귀한 것과 우두머리, 산나물과 재료 의뢰로 이름이 나요.',
+    } as Record<string, string>,
+    help: '같은 일을 되풀이한다고 이름이 나지는 않아요. 처음 얻은 귀한 것이 가장 큰 자랑거리예요. 이름이 나면 비법을 하나 배우고, 게시판에 이름을 보고 온 의뢰가 붙어요.',
+    gained: (name: string, n: number) => `${name} 명성 +${n}`,
+    raised: (title: string, trick: string | null) =>
+      `이제 ${title}예요!${trick ? ` 비법을 배웠어요: ${trick}` : ''}`,
+    named: (name: string) => `${name} 이름을 보고 왔어요`,
+    collector: '귀한 것 모으는 이가 온다는 소문이에요. 귀한 물건을 진열해 두세요!',
+    guestCarry: '보물 짐을 온전히 날랐어요!',
+    guestHaggle: '귀한 것 모으는 이가 후하게 사 갔어요!',
+  },
   /** 부뚜막(M8-02b) */
   kitchen: {
     tabs: { cook: '요리', book: (n: number, all: number) => `음식 책 ${n}/${all}` },
@@ -153,6 +175,10 @@ export const villageText = {
     tierUp: (low: string, high: string) => `${low} 음식 → 불을 잘 보면 ${high} 음식`,
     start: '불 보기',
     auto: '알아서 끓이기',
+    swap: '바꿔 넣기',
+    swapHelp: '한 재료를 다른 종류로 쳐서 끓여요',
+    swapAs: (item: string, group: string) => `${item} → ${group}`,
+    minTier: (name: string) => `${name} 이상`,
     fireTitle: '불 보기',
     fireHelp: '누르고 있으면 불이 세지고 놓으면 약해져요 · 불꽃을 초록 칸에 맞추기 · Esc 멈춤',
     labels: {
@@ -429,6 +455,11 @@ export const villageText = {
     empty: '빈 칸',
     days: (n: number) => `${n}일`,
     ripe: '다 자람!',
+    seed: (name: string, n: number) => `${name} 씨 받기 (${n}단계 씨)`,
+    seedHelp: '이 칸은 거두지 않고 씨로 남겨요. 다음에 심으면 더 많이 열려요.',
+    seeded: (name: string, n: number) =>
+      `${name} ${n}단계 씨를 받았어요! 다음에 심을 때 저절로 써요.`,
+    strain: (n: number, pct: number) => `받아 둔 ${n}단계 씨로 심어요 (거두는 양 +${pct}%)`,
     sprout: (item: string, care: number) =>
       `반짝이는 싹이 섞였어요! 돌봄 평균 ${care}점이면 거둘 때 ${item}도 함께 열려요.`,
     found: (n: number) => `✨ 반짝이는 싹 ${n}칸에서 귀한 작물이 열렸어요!`,

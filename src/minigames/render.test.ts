@@ -7,6 +7,7 @@ import { makeCarryPlan } from '../core/jobs/carry';
 import { makeExplorePlan } from '../core/jobs/explore';
 import { makeFishingPlan } from '../core/jobs/fishing';
 import { makeMiningPlan } from '../core/jobs/mining';
+import { makeWorkshopPlan } from '../core/jobs/workshop';
 import { duelPet } from '../core/pets';
 import { createInitialState } from '../core/state';
 import { createCarryScene } from './carry';
@@ -14,8 +15,9 @@ import { createCookingScene } from './cooking';
 import { loadLayout } from './carry/layout';
 import type { InputEvent, InputFrame, Scene } from './engine/types';
 import { createExploreScene, type ExploreSetup } from './explore';
-import { createFishingScene } from './fishing';
-import { createMiningScene } from './mining';
+import { CHUM_BUTTON, createFishingScene } from './fishing';
+import { createMiningScene, miningLayout } from './mining';
+import { createWorkshopScene, workshopLayout } from './workshop';
 
 const data = getGameData();
 
@@ -83,6 +85,13 @@ function run(scene: Scene<unknown>, taps: readonly (readonly [number, number])[]
   return texts;
 }
 
+/** 여섯 분야에서 모두 이름난 사람(M8-07d): 비법 행위 그림까지 그려 본다 */
+const famed = (id: string | null) => {
+  const s = today(id);
+  for (const f of data.fame.fields) s.fame.points[f.id] = data.fame.tiers[0]!.min;
+  return s;
+};
+
 const ctx = () => ({ finish: () => {}, labels: {} });
 const mid = (r: { x: number; y: number; w: number; h: number }) =>
   [r.x + r.w / 2, r.y + r.h / 2] as const;
@@ -123,7 +132,23 @@ describe('장면 그리기', () => {
     expect(replayFire(plan, done)).toBeCloseTo(scene.inspect!()!.score as number, 10);
   });
 
+  it('이름난 사람의 낚시·광맥·공방(비법 행위)', () => {
+    const fish = createFishingScene(makeFishingPlan(famed(null), data, 'zone.dock', 9, 8), ctx());
+    expect(run(fish as Scene<unknown>, [mid(CHUM_BUTTON)], 5)).toContain('chum');
+    const mine = makeMiningPlan(famed(null), data, 'mine.backhill', 9, 8);
+    const at = miningLayout(mine.size, 360, mine.blasts > 0, true).listenButton!;
+    const texts = run(createMiningScene(mine, ctx()) as Scene<unknown>, [mid(at), [60, 180]]);
+    expect(texts).toContain('listenModeOn');
+    const s = famed(null);
+    s.tools.equipped['slot.rack'] = 'tool.rack.bamboo';
+    s.inventory.push({ itemId: 'fish.mackerel', qty: 99, age: 0, quality: 0 });
+    const craft = makeWorkshopPlan(s, data, data.recipeById['recipe.dried_mackerel']!, 9, 8);
+    const work = createWorkshopScene({ ...craft, extra: { drift: 1, band: [40, 60] } }, ctx());
+    expect(run(work as Scene<unknown>, [mid(workshopLayout().buttons[0]!)])).toContain('extraAsk');
+  });
+
   const trails = {
+    '발자국 읽기': () => makeExplorePlan(famed(null), data, 'trail.backhill', 9, 8)!,
     '버섯 길': () => makeExplorePlan(today('mushroom'), data, 'trail.backhill', 9, 8)!,
     '숨은 자리': () => {
       // 살피가 숨겨 둔 자리만 첫 갈림길에 둔다

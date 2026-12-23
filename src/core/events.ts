@@ -45,6 +45,9 @@ export type RejectReason =
   | 'no-free-plot'
   | 'nothing-to-harvest'
   | 'nothing-to-tend'
+  /** 씨 받기(M8-07d): 잘 돌보지 않은 칸 / 가진 씨보다 나아지지 않음 */
+  | 'poor-care'
+  | 'no-better-seed'
   | 'no-facility'
   | 'unknown-spot'
   | 'wrong-region'
@@ -95,6 +98,9 @@ export type GameEvent =
   | { type: 'self/spent'; stat: SelfStat; qty: number; points: number }
   | { type: 'self/reset' }
   | { type: 'self/auto'; on: boolean }
+  /** 분야 명성(M8-07d). tier = 새 단 */
+  | { type: 'fame/gained'; field: string; points: number }
+  | { type: 'fame/raised'; field: string; tier: number }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
@@ -124,6 +130,7 @@ export type GameEvent =
     }
   | { type: 'day/settled'; report: DayReport }
   | { type: 'farm/sown'; cropId: string; plots: number; cost: number }
+  | { type: 'farm/seeded'; cropId: string; strain: number }
   | {
       type: 'farm/harvested';
       items: { itemId: string; qty: number; quality: number }[];
@@ -209,6 +216,8 @@ export type GameEvent =
       sold?: { itemId: string; age: number; quality: number; qty: number }[];
       /** 얻은 물건의 품질(공방, M3-05). 없으면 생략 */
       quality?: number;
+      /** 귀한 손님(M8-07d): 보물 짐을 온전히 날랐거나 놓침, 귀한 것 모으는 이에게 팖 */
+      guest?: { money: number; done: boolean };
       /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
       care?: { score: number; plots: number };
       hours: number;
@@ -244,7 +253,9 @@ export type GameEvent =
       fee: number;
     };
 
+const QUIET = new Set<GameEvent['type']>(['self/gained', 'fame/gained']);
+
 /** 상태 로그에 남기지 않는 이벤트(거부 등) */
 export function isLoggable(event: GameEvent): boolean {
-  return event.type !== 'action/rejected' && event.type !== 'self/gained';
+  return event.type !== 'action/rejected' && !QUIET.has(event.type);
 }

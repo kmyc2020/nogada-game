@@ -7,9 +7,12 @@ import {
   canGrow,
   qualityFor,
   ripeDay,
+  seedBlock,
   sowCost,
+  strainOf,
   witherDay,
 } from '../../core/farm';
+import { hasTrick } from '../../core/fame';
 import { isUnlocked } from '../../core/progression';
 import { hoursLeft } from '../../core/selectors';
 import { useGameContext } from '../../store/useGame';
@@ -90,6 +93,14 @@ export function FarmWindow({ state, data }: WindowProps) {
     );
   };
   const picked = planted[plot];
+  const canSeed = hasTrick(state, data, care.id);
+  const block = picked && canSeed ? seedBlock(state, data, picked) : null;
+  const seed = () => {
+    if (!picked) return;
+    if (rejected(game.dispatch({ type: 'farm/seed', plantingId: picked.id }))) return;
+    say(tf.seeded(nameOf(picked.cropId), picked.strain + 1));
+    setPlot(0);
+  };
 
   return (
     <div class="stack" data-testid="farm">
@@ -163,6 +174,23 @@ export function FarmWindow({ state, data }: WindowProps) {
               )}
             </p>
           )}
+          {picked && canSeed && ripeDay(data, picked) <= day && (
+            <div class="stack stack--tight center">
+              <button
+                type="button"
+                class="button"
+                disabled={jobs.busy || block !== null}
+                onClick={seed}
+                data-testid="farm-seed"
+              >
+                📜{' '}
+                {tf.seed(nameOf(picked.cropId), Math.min(picked.strain + 1, data.farm.seeds.max))}
+              </button>
+              <span class="muted small" data-testid="farm-seed-note">
+                {block ? text.reject[block] : tf.seedHelp}
+              </span>
+            </div>
+          )}
           {ripe > 0 && (
             <button
               type="button"
@@ -222,6 +250,7 @@ export function FarmWindow({ state, data }: WindowProps) {
                   emoji={itemEmoji(data, c.item)}
                   grade={lotGrade(data, { itemId: c.item })}
                   name={nameOf(c.id)}
+                  badge={strainOf(state, c.id) > 0 ? `🌱${strainOf(state, c.id)}` : undefined}
                   sub={`${tf.days(c.growthDays)} · ${formatKoreanNumber(c.seedPrice)}`}
                   tone="muted"
                   locked={ok ? null : t.outOfSeason(seasons)}
@@ -242,6 +271,15 @@ export function FarmWindow({ state, data }: WindowProps) {
               still
             >
               <p>{chosen.desc}</p>
+              {strainOf(state, chosen.id) > 0 && (
+                <p class="up" data-testid="farm-strain">
+                  🌱{' '}
+                  {tf.strain(
+                    strainOf(state, chosen.id),
+                    Math.round(strainOf(state, chosen.id) * data.farm.seeds.yieldPer * 100),
+                  )}
+                </p>
+              )}
               <FindOdds
                 state={state}
                 data={data}

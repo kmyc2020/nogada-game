@@ -45,6 +45,8 @@ import {
   type CookingConfig,
   type FindDef,
   type LevelConfig,
+  type FameConfig,
+  type FameField,
   type RarityConfig,
   type DishDef,
   type ProjectDef,
@@ -153,6 +155,11 @@ export interface GameData {
   rarity: RarityConfig;
   /** 내 레벨과 스탯(M8-07b) */
   level: LevelConfig;
+  /** 분야 명성(M8-07d). 노가다 ID·물건 분류 → 분야 */
+  fame: FameConfig;
+  fameById: Readonly<Record<string, FameField>>;
+  fameByJob: Readonly<Record<string, FameField>>;
+  fameByCategory: Readonly<Record<string, FameField>>;
   /** 나오는 곳(낚시 자리·층·작물·탐험지) → 귀한 것 */
   findsBySite: Readonly<Record<string, readonly FindDef[]>>;
   dishByItem: Readonly<Record<string, DishDef>>;
@@ -226,6 +233,7 @@ const FILE_NAMES = {
   cooking: 'cooking.json',
   rarity: 'rarity.json',
   level: 'level.json',
+  fame: 'fame.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -346,6 +354,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const cooking = parseFile(FILE_SCHEMAS.cooking, raw.cooking, FILE_NAMES.cooking, issues);
   const rarity = parseFile(FILE_SCHEMAS.rarity, raw.rarity, FILE_NAMES.rarity, issues);
   const level = parseFile(FILE_SCHEMAS.level, raw.level, FILE_NAMES.level, issues);
+  const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
   const happenings = parseFile(
     FILE_SCHEMAS.happenings,
@@ -384,6 +393,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !cooking ||
     !rarity ||
     !level ||
+    !fame ||
     !combat ||
     !gear ||
     !pets ||
@@ -567,6 +577,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [haggle.customers, 'customer', FILE_NAMES.haggle, (i) => `customers[${i}].id`],
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
     [quests.clients, 'client', FILE_NAMES.quests, (i) => `clients[${i}].id`],
+    [fame.fields, 'fame', FILE_NAMES.fame, (i) => `fields[${i}].id`],
     [reputation.tiers, 'rep', FILE_NAMES.reputation, (i) => `tiers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
@@ -604,6 +615,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...quests.clients.map((x) => [x.id, FILE_NAMES.quests] as [string, string]),
     ...works.assets.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
     ...happenings.kinds.map((x) => [x.id, FILE_NAMES.happenings] as [string, string]),
+    ...fame.fields.map((x) => [x.id, FILE_NAMES.fame] as [string, string]),
     ...neighbors.people.map((x) => [x.id, FILE_NAMES.neighbors] as [string, string]),
     ...gear.engrave.traits.map((x) => [x.id, FILE_NAMES.gear] as [string, string]),
     ...works.projects.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
@@ -1046,6 +1058,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     else if (item.deprecated) {
       push(FILE_NAMES.quests, `${path}.item`, `더 쓰지 않는(deprecated) 물건입니다: ${tpl.item}`);
     }
+    if (item && (item.category === 'meal') !== (tpl.tier !== undefined))
+      push(FILE_NAMES.quests, `${path}.tier`, '음식 의뢰에만, 음식 의뢰라면 꼭 적습니다');
+    if (tpl.tier !== undefined && !cooking.tiers[tpl.tier]?.min)
+      push(FILE_NAMES.quests, `${path}.tier`, '재료 값이 정해진 음식 등급이어야 합니다');
     if (tpl.gift) checkItemRef(tpl.gift.item, FILE_NAMES.quests, `${path}.gift.item`);
     if (tpl.rewardMul[0] <= 1) {
       push(
@@ -1421,6 +1437,34 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (s.talents.some((t, k) => k > 0 && t.at <= s.talents[k - 1]!.at))
         push(file, `stats[${i}].talents`, '점수가 커지는 차례로 적어야 합니다');
     });
+  }
+
+  // fame: 노가다와 물건 분류는 한 분야에만, 단은 점수가 커지는 차례
+  const fameById = indexById(fame.fields, FILE_NAMES.fame, (i) => `fields[${i}].id`, issues);
+  const fameBy = (keys: (f: FameField) => readonly string[]) =>
+    Object.fromEntries(fame.fields.flatMap((f) => keys(f).map((k) => [k, f])));
+  {
+    const file = FILE_NAMES.fame;
+    const once = (list: string[], path: string) => {
+      if (new Set(list).size !== list.length) push(file, path, '두 분야에 함께 적혀 있습니다');
+    };
+    once(
+      fame.fields.flatMap((f) => f.jobs),
+      'fields.jobs',
+    );
+    once(
+      fame.fields.flatMap((f) => f.categories),
+      'fields.categories',
+    );
+    fame.fields.forEach((f, i) => {
+      for (const job of f.jobs)
+        if (!jobById[job]) push(file, `fields[${i}].jobs`, `없는 노가다입니다: ${job}`);
+      for (const c of f.categories)
+        if (!items.some((it) => it.category === c))
+          push(file, `fields[${i}].categories`, `물건이 없는 분류입니다: ${c}`);
+    });
+    if (fame.tiers.some((t, i) => i > 0 && t.min <= fame.tiers[i - 1]!.min))
+      push(file, 'tiers', '점수가 커지는 차례로 적어야 합니다');
   }
 
   // jobs/explore: 먹을 것, 방이 가리키는 적과 물건, 갈림길이 가리키는 방
@@ -2014,6 +2058,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       dishByItem: Object.fromEntries(cooking.dishes.map((d) => [d.item, d])),
       rarity,
       level,
+      fame,
+      fameById,
+      fameByJob: fameBy((f) => f.jobs),
+      fameByCategory: fameBy((f) => f.categories),
       findsBySite: findsBySite(rarity.finds),
       assetById,
       projectById,

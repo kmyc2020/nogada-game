@@ -542,6 +542,51 @@ export function createExploreScene(
     g.fill();
   }
 
+  /** 발자국 읽기(M8-07d): 길마다 얻을 것, 아래에는 그다음 갈림길 */
+  function drawTracks(g: Ctx) {
+    if (!plan.tracks || exits.length === 0) return;
+    const chip = (text: string, x: number, y: number) => {
+      g.font = '15px system-ui, sans-serif';
+      const w = g.measureText(text).width + 14;
+      g.fillStyle = 'rgba(255,250,235,0.92)';
+      g.beginPath();
+      g.roundRect(x - w / 2, y - 12, w, 24, 12);
+      g.fill();
+      textAt(g, text, x, y, 15, '#3b2f1e');
+    };
+    for (const e of exits) chip(hidden(e.place), e.x, ARENA.top + 80);
+    const next = plan.stages[stageIndex() + 1];
+    if (next)
+      chip(
+        `👣 ${label('nextFork')} ${next.map(signOf).join(' ')}`,
+        (ARENA.left + ARENA.right) / 2,
+        ARENA.top + 110,
+      );
+  }
+
+  function hidden(p: ExplorePlace): string {
+    if (p.kind === 'rest') return `❤️ +${p.heal}`;
+    if (p.kind === 'meet') return '🐾';
+    const all = p.kind === 'gather' ? p.nodes.map((_, i) => i) : [0];
+    const got = new Map<string, number>();
+    for (const l of placeLoot(p, all)) got.set(l.itemId, (got.get(l.itemId) ?? 0) + l.qty);
+    const rich = [...got].sort(([a], [b]) => Number(b === setup.rare) - Number(a === setup.rare));
+    return rich
+      .slice(0, 2)
+      .map(([id, qty]) => `${itemOf(id).emoji}${qty}`)
+      .join(' ');
+  }
+
+  function signOf(p: ExplorePlace): string {
+    if (p.kind === 'rest') return '🔥';
+    if (p.kind === 'meet') return setup.meets[p.petId]!.duel.emoji;
+    if (p.kind === 'gather') return (p.rare ? '✨' : '') + NODE_SIGN[p.art];
+    return (
+      (p.kind === 'boss' ? '👑' : '') +
+      (combat.enemies.find((f) => f.id === p.foeId)?.emoji ?? '❓')
+    );
+  }
+
   function drawNode(g: Ctx, n: Node, art: NodeArt, emoji: string, rare: boolean) {
     const jig = now - n.shakeAt < 200 ? Math.sin(now / 14) * 3 : 0;
     const x = n.x + jig;
@@ -762,6 +807,7 @@ export function createExploreScene(
       }
       if (!drawn) hero();
       for (const e of exits) drawSign(g, e);
+      drawTracks(g);
       drawAir(g, view, plan.theme, now);
       const h = hint();
       if (h) textAt(g, h, 206, ARENA.bottom - 14, 15, '#3b2f1e');

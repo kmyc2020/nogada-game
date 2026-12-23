@@ -1,6 +1,7 @@
 /** 의뢰 게시판: 붙은 종이를 떼어 맡고, 물건을 모아 납품한다 */
 import { useState } from 'preact/hooks';
 import { referencePrice } from '../../core/market';
+import { fameTier, fameTitle } from '../../core/fame';
 import { deliverableQty, openOffers } from '../../core/quests';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -18,11 +19,20 @@ export function BoardWindow({ state, data }: WindowProps) {
   const offers = openOffers(state, data);
   const active = state.quests.active;
   const [tab, setTab] = useState<'offers' | 'active'>(
-    active.some((a) => deliverableQty(state, data, a.itemId) >= a.qty) ? 'active' : 'offers',
+    active.some((a) => deliverableQty(state, data, a.itemId, a.minTier) >= a.qty)
+      ? 'active'
+      : 'offers',
   );
   const [abandoning, setAbandoning] = useState<number | null>(null);
   const full = active.length >= q.maxActive;
   const client = (id: string) => data.questClientById[id];
+
+  /** 음식 의뢰(M8-07d)는 바란 등급을 함께 적는다 */
+  const wanted = (o: { itemId: string; qty: number; minTier: number }) =>
+    t.questOffer(data.itemById[o.itemId]?.name ?? o.itemId, o.qty) +
+    (o.minTier > 0
+      ? ` (${text.village.kitchen.minTier(data.cooking.tiers[o.minTier]!.name)})`
+      : '');
 
   const gift = (templateId: string) => {
     const g = data.questTemplateById[templateId]?.gift;
@@ -70,17 +80,30 @@ export function BoardWindow({ state, data }: WindowProps) {
               const market = o.qty * referencePrice(state, data, q.region, o.itemId);
               const vs = market > 0 ? Math.round((o.reward / market - 1) * 100) : 0;
               const c = client(o.clientId);
+              const field = o.field && data.fameById[o.field];
               return (
-                <li key={o.key} class="paper" data-testid={`offer-${o.templateId}`}>
+                <li
+                  key={o.key}
+                  class={`paper${o.field ? ' paper--named' : ''}`}
+                  data-testid={`offer-${o.templateId}`}
+                >
+                  {field && (
+                    <strong class="up small" data-testid="offer-named">
+                      🪧{' '}
+                      {text.village.plates.named(
+                        fameTitle(data, field, fameTier(state, data, field.id))!,
+                      )}
+                    </strong>
+                  )}
                   <span class="paper__who">
                     {c?.emoji} {c?.name}
                   </span>
                   <span class="paper__want">
-                    <span aria-hidden="true">{itemEmoji(data, o.itemId)}</span>{' '}
-                    {t.questOffer(data.itemById[o.itemId]?.name ?? o.itemId, o.qty)}
+                    <span aria-hidden="true">{itemEmoji(data, o.itemId)}</span> {wanted(o)}
                   </span>
                   <strong class="paper__pay">
-                    💰 {formatMoney(o.reward)} <small class="up">{t.questVsMarket(vs)}</small>
+                    💰 {formatMoney(o.reward)}{' '}
+                    {o.minTier === 0 && <small class="up">{t.questVsMarket(vs)}</small>}
                   </strong>
                   {gift(o.templateId) && (
                     <span class="up small" data-testid="offer-gift">
@@ -109,7 +132,7 @@ export function BoardWindow({ state, data }: WindowProps) {
         ) : (
           <ul class="papers" data-testid="quest-active">
             {active.map((quest) => {
-              const have = deliverableQty(state, data, quest.itemId);
+              const have = deliverableQty(state, data, quest.itemId, quest.minTier);
               const left = Math.max(0, quest.dueDay - day);
               const c = client(quest.clientId);
               return (
@@ -118,8 +141,7 @@ export function BoardWindow({ state, data }: WindowProps) {
                     {c?.emoji} {c?.name}
                   </span>
                   <span class="paper__want">
-                    <span aria-hidden="true">{itemEmoji(data, quest.itemId)}</span>{' '}
-                    {t.questOffer(data.itemById[quest.itemId]?.name ?? quest.itemId, quest.qty)}
+                    <span aria-hidden="true">{itemEmoji(data, quest.itemId)}</span> {wanted(quest)}
                   </span>
                   {gift(quest.templateId) && <span class="up small">{gift(quest.templateId)}</span>}
                   <Meter

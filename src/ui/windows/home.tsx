@@ -29,12 +29,13 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { MirrorView } from './mirror';
+import { PlatesView } from './plates';
 
 const t = text.today;
 const th = text.village.home;
 
 export function HomeWindow(p: WindowProps) {
-  const [tab, setTab] = useState<'room' | 'mirror'>('room');
+  const [tab, setTab] = useState<'room' | 'mirror' | 'plates'>('room');
   const tabs = text.village.mirror.tabs;
   return (
     <div class="stack">
@@ -42,11 +43,14 @@ export function HomeWindow(p: WindowProps) {
         tabs={[
           { id: 'room', emoji: '🛏️', label: tabs.room },
           { id: 'mirror', emoji: '🪞', label: tabs.mirror, badge: pointsLeft(p.state, p.data) },
+          { id: 'plates', emoji: '🪧', label: tabs.plates },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'room' ? <Room {...p} /> : <MirrorView state={p.state} data={p.data} />}
+      {tab === 'room' && <Room {...p} />}
+      {tab === 'mirror' && <MirrorView state={p.state} data={p.data} />}
+      {tab === 'plates' && <PlatesView state={p.state} data={p.data} />}
     </div>
   );
 }

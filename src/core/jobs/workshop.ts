@@ -12,7 +12,8 @@
 import type { GameData, RecipeDef } from '../../data';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
-import { craftBatches, craftInputs, craftOutput } from '../workshop';
+import { craftBatches, craftInputs, craftOutput, usableQty } from '../workshop';
+import { hasTrick } from '../fame';
 
 export interface WorkshopAction {
   name: string;
@@ -45,11 +46,14 @@ export interface WorkshopPlan {
   qualityThresholds: number[];
   /** 판을 시작할 때 만들 수 있는 묶음 수(표시용 — 보상은 끝낼 때 다시 센다) */
   batches: number;
+  /** 한 번 더 벼리기(M8-07d 비법 행위): 덤 차례. 재료 한 벌이 더 있어야 한다 */
+  extra?: { drift: number; band: [number, number] };
 }
 
-/** 미니게임 성과: 차례마다 고른 손질 번호(0~2) */
+/** 미니게임 성과: 차례마다 고른 손질 번호(0~2). extra = 덤 차례의 손질 */
 export interface WorkshopResult {
   choices: number[];
+  extra?: number;
 }
 
 /** 손질 번호를 정하지 않은 차례에 쓰는 손질(가운데) */
@@ -77,6 +81,12 @@ export function makeWorkshopPlan(
   const rng = deriveRng(state.meta.seed, config.id, day, hour, recipe.id);
   const start = rng.int(p.start[0], p.start[1]);
   const drifts = facility.bands.map(() => rng.int(facility.drift[0], facility.drift[1]));
+  const batches = craftBatches(state, data, recipe);
+  const bands = facility.bands.map((b): [number, number] => [b - p.bandHalf, b + p.bandHalf]);
+  const spare =
+    batches > 0 &&
+    [...craftInputs(recipe, batches + 1)].every(([id, qty]) => usableQty(state, data, id) >= qty);
+  const more = deriveRng(state.meta.seed, 'extra.craft', day, hour, recipe.id);
   return {
     jobId: config.id,
     recipeId: recipe.id,
@@ -85,17 +95,27 @@ export function makeWorkshopPlan(
     gaugeMax: p.gaugeMax,
     start,
     drifts,
-    bands: facility.bands.map((b) => [b - p.bandHalf, b + p.bandHalf]),
+    bands,
     falloff: p.falloff,
     actions: facility.actions.map((a) => ({ ...a })),
     qualityThresholds: [...p.qualityThresholds],
-    batches: craftBatches(state, data, recipe),
+    batches,
+    ...(spare &&
+      hasTrick(state, data, config.id) && {
+        extra: { drift: more.int(...facility.drift), band: bands.at(-1)! },
+      }),
   };
 }
 
 export function startState(plan: WorkshopPlan): WorkshopState {
   return { gauge: plan.start, pending: 0 };
 }
+
+/** 덤 차례는 마지막 차례 다음이다 */
+export const driftAt = (plan: WorkshopPlan, turn: number): number =>
+  plan.drifts[turn] ?? plan.extra?.drift ?? 0;
+export const bandAt = (plan: WorkshopPlan, turn: number): [number, number] =>
+  plan.bands[turn] ?? plan.extra!.band;
 
 /**
  * 한 차례: 지난 손질에서 이어진 변화 + 이번 손질 + 저절로 변하는 양을 더한 눈금(0 ~ 최댓값),
@@ -108,7 +128,7 @@ export function nextState(
   choice: number,
 ): WorkshopState {
   const action = plan.actions[choice];
-  const raw = state.gauge + state.pending + (action?.delta ?? 0) + (plan.drifts[turn] ?? 0);
+  const raw = state.gauge + state.pending + (action?.delta ?? 0) + driftAt(plan, turn);
   return {
     gauge: Math.max(0, Math.min(plan.gaugeMax, raw)),
     pending: action?.later ?? 0,
@@ -117,7 +137,7 @@ export function nextState(
 
 /** 한 차례 점수: 구간 안이면 1, 벗어난 거리만큼 falloff까지 줄어 0 */
 export function turnScore(plan: WorkshopPlan, turn: number, gauge: number): number {
-  const [lo, hi] = plan.bands[turn]!;
+  const [lo, hi] = bandAt(plan, turn);
   const off = gauge < lo ? lo - gauge : gauge > hi ? gauge - hi : 0;
   return Math.max(0, 1 - off / plan.falloff);
 }
@@ -137,6 +157,8 @@ export interface WorkshopReplay {
   /** 평균 점수 0~1(소수 둘째 자리) */
   score: number;
   quality: number;
+  /** 덤 차례가 바꿔 준 차례(가장 못한 차례). 나아지지 않았거나 하지 않았으면 null */
+  mended: number | null;
 }
 
 /** 고른 손질을 계획 위에서 다시 해 본다(모자란 차례는 가운데 손질). 모양이 틀리면 실패 */
@@ -151,6 +173,12 @@ export function replayWorkshop(
   if (choices.length > turns) return { ok: false, reason: 'too-many' };
   if (choices.some((c) => !Number.isInteger(c) || c < 0 || c >= plan.actions.length))
     return { ok: false, reason: 'choice' };
+  const { extra } = result as { extra?: unknown };
+  if (extra !== undefined) {
+    if (!plan.extra || choices.length < turns) return { ok: false, reason: 'extra' };
+    if (!Number.isInteger(extra) || !plan.actions[extra as number])
+      return { ok: false, reason: 'choice' };
+  }
   const gauges: number[] = [];
   const scores: number[] = [];
   let state = startState(plan);
@@ -159,8 +187,19 @@ export function replayWorkshop(
     gauges.push(state.gauge);
     scores.push(turnScore(plan, turn, state.gauge));
   }
+  let mended: number | null = null;
+  if (extra !== undefined) {
+    const last = nextState(plan, state, turns, extra as number);
+    const again = turnScore(plan, turns, last.gauge);
+    const worst = scores.indexOf(Math.min(...scores));
+    gauges.push(last.gauge);
+    if (again > scores[worst]!) {
+      scores[worst] = again;
+      mended = worst;
+    }
+  }
   const score = Math.round((scores.reduce((a, b) => a + b, 0) / turns) * 100) / 100;
-  return { ok: true, replay: { gauges, scores, score, quality: qualityOf(plan, score) } };
+  return { ok: true, replay: { gauges, scores, score, quality: qualityOf(plan, score), mended } };
 }
 
 /** 끝낸 판의 재료·제품(끝낼 때의 재고로 묶음 수를 다시 센다) */
@@ -168,12 +207,14 @@ export function workshopGoods(
   state: GameState,
   data: GameData,
   plan: WorkshopPlan,
+  extra = false,
 ): { batches: number; inputs: Map<string, number>; output: { itemId: string; qty: number } } {
   const recipe = data.recipeById[plan.recipeId]!;
   const batches = craftBatches(state, data, recipe);
   return {
     batches,
-    inputs: craftInputs(recipe, batches),
+    // 한 번 더 벼리면 재료 한 벌이 더 든다
+    inputs: craftInputs(recipe, batches + (extra ? 1 : 0)),
     output: craftOutput(recipe, batches),
   };
 }

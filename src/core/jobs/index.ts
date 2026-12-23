@@ -63,6 +63,8 @@ export interface JobReward {
   sell?: { itemId: string; age: number; quality: number; qty: number }[];
   /** 평판 변화(좌판 흥정 바가지, M2-09) */
   reputation?: number;
+  /** 귀한 손님(M8-07d): 더 받은 돈과 일을 온전히 마쳤는지. 빠른 작업 기준으로 남기지 않는다 */
+  guest?: { money: number; done: boolean };
   /** 오늘 자라는 작물에 줄 돌봄 점수 0~1(밭 돌보기, M3-03) */
   care?: number;
   /** 얻는 물건의 품질(공방, M3-05). 없으면 0 */
@@ -141,10 +143,14 @@ const carry: JobRules = {
     const plan = carryPlanFor(state, data);
     if (!plan || !checkCarryResult(plan, result).ok) return null;
     const r = result as CarryResult;
+    const safe = r.delivered === plan.boxes;
     return {
       items: new Map(),
       money: carryPay(plan, r),
       stats: { 'carried.boxes': r.delivered, 'carried.dropped': r.drops.length },
+      ...(plan.treasure && {
+        guest: safe ? { money: plan.treasure, done: true } : { money: 0, done: false },
+      }),
     };
   },
   statPrefix: 'carried.',
@@ -161,6 +167,9 @@ const haggle: JobRules = {
     const { session } = replay;
     const sales = haggleSales(session);
     const count = (status: string) => session.visits.filter((v) => v.status === status).length;
+    const guest = session.visits.find(
+      (v) => v.status === 'sold' && plan.customers[v.customer]!.rareOnly,
+    );
     const gouges = session.visits.filter((v) => v.status === 'sold' && isGouge(plan, v)).length;
     return {
       items: new Map(),
@@ -173,6 +182,7 @@ const haggle: JobRules = {
         ...(gouges > 0 ? { 'haggle.gouges': gouges } : {}),
       },
       ...(gouges > 0 ? { reputation: gouges * plan.gouge.reputation } : {}),
+      ...(guest && { guest: { money: guest.price * guest.qty, done: true } }),
     };
   },
   statPrefix: 'haggled.',
@@ -216,7 +226,7 @@ const workshop: JobRules = {
     if (!plan) return null;
     const replay = replayWorkshop(plan, result);
     if (!replay.ok) return null;
-    const goods = workshopGoods(state, data, plan);
+    const goods = workshopGoods(state, data, plan, (result as WorkshopResult).extra !== undefined);
     if (goods.batches <= 0) return null;
     const { day, hour } = state.jobs.active!;
     // 장인의 손(M8-07b): 하루 첫 공방 판은 한 등급 위(걸작 아래까지)

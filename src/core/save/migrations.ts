@@ -186,6 +186,19 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       auto: false,
     },
   }),
+  /** v18 → v19 (M8-07d): 분야 명성, 받아 둔 씨. 이름은 이제부터 알려진다 */
+  18: (s) => {
+    const farm = s.farm as { plantings: object[] };
+    const quests = s.quests as { active: object[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 19 },
+      quests: { ...quests, active: quests.active.map((q) => ({ ...q, minTier: 0 })) },
+      fame: { points: {}, seen: {} },
+      farm: { ...farm, strains: {}, plantings: farm.plantings.map((p) => ({ ...p, strain: 0 })) },
+      today: { ...(s.today as object), fame: {} },
+    };
+  },
 };
 
 export class MigrationError extends Error {

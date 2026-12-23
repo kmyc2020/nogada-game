@@ -25,6 +25,7 @@ import { canStore, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, hoursLeftOf, settleDay, spend, spendHours } from './time';
 import { isJobClosedByWeather } from './world';
+import { canSwap, fameTier, gainFame } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
 import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
@@ -36,7 +37,9 @@ import {
   freePlots,
   findOpens,
   harvestYield,
+  seedBlock,
   sproutFinds,
+  strainOf,
   canGrow,
   isFarmUnlocked,
   ripePlantings,
@@ -544,6 +547,7 @@ const handlers: HandlerTable = {
       reward: offer.reward,
       acceptedDay: day,
       dueDay: day + offer.days - 1,
+      minTier: offer.minTier,
     };
     draft.quests.nextId += 1;
     draft.quests.active.push(quest);
@@ -567,7 +571,7 @@ const handlers: HandlerTable = {
       draft.inventory,
       itemId,
       qty,
-      (lot) => !isSpoiled(data, itemId, lot.age),
+      (lot) => !isSpoiled(data, itemId, lot.age) && lot.quality >= quest.minTier,
     );
     if (!removed) return ctx.reject('not-enough-items');
     draft.quests.active = draft.quests.active.filter((q) => q.id !== questId);
@@ -747,6 +751,7 @@ const handlers: HandlerTable = {
         sownDay: draft.clock.day,
         care: [],
         find: sprouts[i]!,
+        strain: strainOf(before, cropId),
       });
       draft.farm.nextId += 1;
     }
@@ -800,6 +805,19 @@ const handlers: HandlerTable = {
       ...(finds.length > 0 ? { finds } : {}),
       ...(faded > 0 ? { faded } : {}),
     });
+  },
+  'farm/seed': (draft, { plantingId }, ctx) => {
+    const { data, before } = ctx;
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (draft.player.regionId !== data.farm.region) return ctx.reject('wrong-region');
+    const plot = before.farm.plantings.find((p) => p.id === plantingId);
+    if (!plot) return ctx.reject('nothing-to-harvest');
+    const block = seedBlock(before, data, plot);
+    if (block) return ctx.reject(block);
+    const strain = strainOf(before, plot.cropId) + 1;
+    draft.farm.strains[plot.cropId] = strain;
+    draft.farm.plantings = draft.farm.plantings.filter((p) => p.id !== plantingId);
+    ctx.emit({ type: 'farm/seeded', cropId: plot.cropId, strain });
   },
   'quest/abandon': (draft, { questId }, ctx) => {
     const quest = draft.quests.active.find((q) => q.id === questId);
@@ -966,7 +984,9 @@ const handlers: HandlerTable = {
     draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
     const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
     if (twisted) joinHappening(draft, 0);
-    if (consumed.length === 0 && sold.length === 0 && !rewards.trip && !twisted) {
+    if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
+    const plain = !rewards.trip && !twisted && !rewards.guest;
+    if (consumed.length === 0 && sold.length === 0 && plain) {
       recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
         items: Object.fromEntries(items.map(({ itemId, qty }) => [itemId, qty])),
         money,
@@ -989,6 +1009,7 @@ const handlers: HandlerTable = {
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),
       ...(rewards.quality ? { quality: rewards.quality } : {}),
+      ...(rewards.guest ? { guest: rewards.guest } : {}),
       ...(rewards.trip
         ? {
             trip: {
@@ -1113,7 +1134,7 @@ const handlers: HandlerTable = {
     draft.neighbors[id] = { step, day, heard: step + 1 };
     ctx.emit({ type: 'neighbor/heard', id, step });
   },
-  'cook/make': (draft, { picks, result }, ctx) => {
+  'cook/make': (draft, { picks, result, swap }, ctx) => {
     const { data, before } = ctx;
     const { cooking } = data;
     if (!isUnlocked(before, data, cooking.unlock)) return ctx.reject('locked');
@@ -1127,9 +1148,13 @@ const handlers: HandlerTable = {
       if (!removeFromInventory(draft.inventory, p.itemId, 1, same))
         return ctx.reject('not-enough-items');
     }
+    if (swap && !canSwap(before, data)) return ctx.reject('locked');
+    if (swap && !(picks[swap.at] && cooking.groups.some((g) => g.id === swap.group)))
+      return ctx.reject('invalid-result');
     const { item } = dishFor(
       data,
       picks.map((p) => p.itemId),
+      swap,
     );
     const known = before.kitchen.known[item];
     if (result === null && known === undefined) return ctx.reject('invalid-result');
@@ -1222,6 +1247,18 @@ function gainXp(before: GameState, draft: GameState, data: GameData, events: Gam
   events.push({ type: 'self/leveled', level: to, points: to - from });
 }
 
+/** 자랑거리만큼 그 분야의 이름이 알려진다. 모든 행동 뒤에 지난다(M8-07d) */
+function spreadFame(before: GameState, draft: GameState, data: GameData, events: GameEvent[]) {
+  const done = events.find((e) => e.type === 'quest/delivered');
+  const quest =
+    done?.type === 'quest/delivered' && before.quests.active.find((q) => q.id === done.questId);
+  for (const { field, points } of gainFame(draft, data, events, quest ? quest.itemId : null)) {
+    events.push({ type: 'fame/gained', field, points });
+    const tier = fameTier(draft, data, field);
+    if (tier > fameTier(before, data, field)) events.push({ type: 'fame/raised', field, tier });
+  }
+}
+
 export function reduce(state: GameState, action: Action, data: GameData): ReduceResult {
   const events: GameEvent[] = [];
   const ctx: HandlerContext = {
@@ -1237,6 +1274,7 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
     const next = produce(state, (draft) => {
       handler(draft, action, ctx);
       gainXp(state, draft, data, events);
+      spreadFame(state, draft, data, events);
       const logged = events.filter(isLoggable);
       if (logged.length > 0) {
         draft.log.push(...logged);

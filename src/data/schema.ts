@@ -22,6 +22,8 @@ const note = z.string().optional();
 const money = z.number().int().nonnegative();
 const positive = z.number().positive();
 const ratio = z.number().min(0).max(1);
+const share = ratio;
+const count = z.number().int().positive();
 /** [최소, 최대] 구간 */
 const range = (item: z.ZodNumber) =>
   z.tuple([item, item]).refine(([lo, hi]) => lo <= hi, '구간의 앞 값이 뒤 값보다 클 수 없습니다');
@@ -437,6 +439,10 @@ export const questsSchema = z.strictObject({
         rewardMul: range(positive),
         /** 납품하면 덤으로 받는 물건(장비 재료, M5-07) */
         gift: z.strictObject({ item: contentId, qty: z.number().int().positive() }).optional(),
+        /** 이름을 보고서만 찾아온다(M8-07d) */
+        named: z.literal(true).optional(),
+        /** 음식 의뢰(M8-07d): 이 등급 이상이어야 하고, 보수는 그 등급의 재료 값으로 셈한다 */
+        tier: count.optional(),
         note,
       }),
     )
@@ -482,6 +488,8 @@ export const farmSchema = z.strictObject({
   careYieldBonus: z.number().min(0).max(2),
   /** 돌봄 평균이 이 값 이상이면 품질 1, 2, … */
   qualityThresholds: z.array(ratio),
+  /** 씨 받기(M8-07d): 돌봄 평균이 minCare는 되어야 받고, 단계마다 수확량과 반짝이는 싹이 는다 */
+  seeds: z.strictObject({ minCare: ratio, max: count, yieldPer: positive, luckPer: positive }),
   crops: z
     .array(
       z.strictObject({
@@ -680,6 +688,8 @@ export const fishingSchema = z.strictObject({
     farWaitBonusSec: z.number().nonnegative(),
     /** 흐린 날 큰 그림자(M8-07c): lean이 클수록 힘센 고기, reach는 맞히는 너비 */
     bigShadow: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).length(1),
+    /** 밑밥 뿌리기(M8-07d): 다음 던질 때 모이는 그림자 셋 */
+    chum: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).length(3),
     /** 진짜 입질 전 '건드림'(곧 문다는 예고) 횟수 구간 */
     nibbleCount: range(z.number().int().nonnegative()),
     /** 진짜 입질 전에 당기면 입질이 늦어지는 시간(초). 미끼는 잃지 않는다 */
@@ -904,6 +914,8 @@ export const carrySchema = z.strictObject({
     recoverSec: z.number().nonnegative(),
     /** 상자를 하나도 떨어뜨리지 않으면 보수에 더하는 비율 */
     fullBonusRatio: z.number().nonnegative(),
+    /** 보물 짐(M8-07d): 맡을 확률 [평판 0, 평판 최대], 하나도 안 떨어뜨리면 품삯의 몇 배를 더 받는지 */
+    treasure: z.strictObject({ chance: range(share), payMul: positive }),
   }),
   errands: z
     .array(
@@ -932,6 +944,30 @@ export type CarryConfig = z.infer<typeof carrySchema>;
 export type CarryErrand = CarryConfig['errands'][number];
 
 // ── jobs/haggle.json ───────────────────────────────────────
+/** 흥정 손님 하나가 하는 짓 */
+const customerShape = {
+  id: contentId,
+  name,
+  emoji,
+  /** 흥정 판에 서 있는 모습 */
+  look: lookSchema,
+  /** 손님이 와서 하는 말(유형의 힌트) */
+  greeting: z.string().min(1).max(80),
+  /** 도움말에 보이는 유형 설명 */
+  hint: z.string().min(1).max(120),
+  /** 숨은 최대 지불 의사 = 오늘 장터 값 × 이 구간의 고른 값 */
+  wtp: range(positive),
+  /** 사려는 개수 구간 */
+  qty: range(z.number().int().min(1).max(20)),
+  /** 비싸다고 버티는 횟수(0이 되면 떠난다) */
+  patience: z.number().int().min(1).max(6),
+  /** 첫 역제안 = 지불 의사 × counterStart, 한 번 더 버틸 때마다 counterStep씩 오른다(지불 의사를 넘지 않음) */
+  counterStart: z.number().positive().max(1),
+  counterStep: z.number().nonnegative().max(1),
+  /** 부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어든다 */
+  walkAway: positive,
+};
+
 export const haggleSchema = z.strictObject({
   id: contentId,
   name,
@@ -956,6 +992,8 @@ export const haggleSchema = z.strictObject({
     bands: z.tuple([positive, positive]),
     /** 바가지(M2-09): 오늘 장터 값의 ratio배 이상에 팔면 손님 한 명마다 평판이 reputation만큼 바뀐다 */
     gouge: z.strictObject({ ratio: positive, reputation: z.number().int().nonpositive() }),
+    /** 귀한 것 모으는 이(M8-07d): 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대] */
+    collector: z.strictObject({ chance: range(share), ...customerShape }),
   }),
   /** 좌판 자리 */
   stalls: z
@@ -975,28 +1013,9 @@ export const haggleSchema = z.strictObject({
   customers: z
     .array(
       z.strictObject({
-        id: contentId,
-        name,
-        emoji,
-        /** 흥정 판에 서 있는 모습 */
-        look: lookSchema,
+        ...customerShape,
         /** 나타나는 비중 */
         weight: positive,
-        /** 손님이 와서 하는 말(유형의 힌트) */
-        greeting: z.string().min(1).max(80),
-        /** 도움말에 보이는 유형 설명 */
-        hint: z.string().min(1).max(120),
-        /** 숨은 최대 지불 의사 = 오늘 장터 값 × 이 구간의 고른 값 */
-        wtp: range(positive),
-        /** 사려는 개수 구간 */
-        qty: range(z.number().int().min(1).max(20)),
-        /** 비싸다고 버티는 횟수(0이 되면 떠난다) */
-        patience: z.number().int().min(1).max(6),
-        /** 첫 역제안 = 지불 의사 × counterStart, 한 번 더 버틸 때마다 counterStep씩 오른다(지불 의사를 넘지 않음) */
-        counterStart: z.number().positive().max(1),
-        counterStep: z.number().nonnegative().max(1),
-        /** 부른 값 ÷ 지불 의사가 이보다 크면 인내심이 두 번 줄어든다 */
-        walkAway: positive,
         /** 시장 분류 → 고르는 비중. 없는 분류는 1, 0이면 보지 않는다 */
         prefers: z.record(z.string(), z.number().nonnegative()),
       }),
@@ -1719,7 +1738,6 @@ const gifts = z
     }),
   )
   .min(1);
-const count = z.number().int().positive();
 export const happeningSchema = z.strictObject({
   id: contentId,
   name,
@@ -1923,7 +1941,6 @@ export type DishDef = CookingConfig['dishes'][number];
 export type GroupDef = CookingConfig['groups'][number];
 
 // ── rarity.json: 등급과 귀한 것 (M8-07a, LOOP §1) ──────────
-const share = z.number().min(0).max(1);
 export const raritySchema = z.strictObject({
   note,
   /** 낮은 등급부터. 테두리 점 수 = 순서 */
@@ -2041,6 +2058,52 @@ export type LevelConfig = z.infer<typeof levelSchema>;
 export type SelfStatDef = LevelConfig['stats'][number];
 export type SelfStat = SelfStatDef['id'];
 export type TalentDef = SelfStatDef['talents'][number];
+
+// ── fame.json: 분야 명성과 비법 행위 (M8-07d, LOOP §4) ──────
+const fameByGrade = z.strictObject({ rare: count, epic: count, legend: count, mythic: count });
+export const fameSchema = z.strictObject({
+  note,
+  points: z.strictObject({
+    /** 그 종류를 처음 손에 넣음 / 또 손에 넣음 */
+    first: fameByGrade,
+    again: fameByGrade,
+    /** 품질 좋은 공방 판, 그 분야 의뢰, 우두머리를 이김 */
+    fine: count,
+    quest: count,
+    boss: count,
+  }),
+  /** 공방 판이 자랑거리가 되는 품질(market.json quality의 순번) */
+  fineQuality: count,
+  /** 처음이 아닌 자랑이 분야마다 하루에 올리는 최대 */
+  repeatPerDay: count,
+  tiers: z
+    .array(
+      z.strictObject({
+        /** {0} = 분야 이름 */
+        title: name,
+        min: count,
+        /** 이름 보고 온 의뢰: 분야마다 하루에 붙을 확률, 보수 배율 */
+        offer: z.strictObject({ chance: share, rewardMul: positive }),
+      }),
+    )
+    .length(4),
+  fields: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        color,
+        jobs: z.array(contentId),
+        /** 이 분류의 물건을 바라는 의뢰가 이 분야의 일이다 */
+        categories: z.array(z.string().min(1)).min(1),
+        trick: z.strictObject({ name, desc: z.string().min(1) }),
+      }),
+    )
+    .length(6),
+});
+export type FameConfig = z.infer<typeof fameSchema>;
+export type FameField = FameConfig['fields'][number];
 
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
@@ -2221,6 +2284,7 @@ export interface RawGameData {
   cooking: unknown;
   rarity: unknown;
   level: unknown;
+  fame: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -2259,5 +2323,6 @@ export const FILE_SCHEMAS = {
   cooking: cookingSchema,
   rarity: raritySchema,
   level: levelSchema,
+  fame: fameSchema,
   maps: mapsSchema,
 } as const;

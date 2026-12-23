@@ -246,6 +246,7 @@ describe('바가지', () => {
       reward: 10,
       acceptedDay: 1,
       dueDay: 3,
+      minTier: 0,
     });
     s.quests.nextId = 2;
     expect(reduce(s, { type: 'quest/deliver', questId: 1 }, data).events[0]).toMatchObject({

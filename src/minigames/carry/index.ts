@@ -21,6 +21,7 @@ import {
   type CarryPlan,
   type CarryResult,
 } from '../../core/jobs/carry';
+import { drawGlow } from '../../gfx/glow';
 import { drawFigure, HERO } from '../../gfx/figure';
 import { inRect, type Rect } from '../engine/grid';
 import { loadLayout } from './layout';
@@ -103,7 +104,8 @@ export function createCarryScene(
         )
       : carryPay(plan, resultOf(body.boxes, body.drops));
   const bonus = () =>
-    Math.round(carryUnits(plan, resultOf(plan.boxes, [])) * plan.payPerBox * plan.fullBonusRatio);
+    Math.round(carryUnits(plan, resultOf(plan.boxes, [])) * plan.payPerBox * plan.fullBonusRatio) +
+    (plan.treasure ?? 0);
 
   /** 도착했으면 남은 상자를 배달, 아니면(중간에 끝냄) 하나도 배달하지 못한 것으로 본다 */
   const snapshot = (): CarryResult => {
@@ -281,6 +283,12 @@ export function createCarryScene(
       g.moveTo(-bw / 2, y + (bh - 3) / 2);
       g.lineTo(bw / 2, y + (bh - 3) / 2);
       g.stroke();
+      // 보물 짐(M8-07d): 하나라도 떨어지면 덤이 사라지므로 빛도 꺼진다
+      if (plan.treasure && k === plan.boxes - 1) {
+        const top = y + (bh - 3) / 2;
+        drawGlow(g, 0, top, bh * 0.9, '#f2b632', now);
+        icon(g, '💎', 0, top, bh * 0.75);
+      }
       if (kind !== 'plain')
         icon(g, isCrushed(boxes, k) ? '💥' : BOX_LOOK[kind].icon, 0, y + bh / 2 - 1, bh * 0.62);
     }
@@ -488,7 +496,10 @@ export function createCarryScene(
 
   function message(): { text: string; warn: boolean } {
     if (phase === 'loading') return loadingNote();
-    if (phase === 'ready') return { text: label('ready'), warn: false };
+    if (phase === 'ready')
+      return plan.treasure
+        ? { text: label('treasure', { bonus: bonus() }), warn: false }
+        : { text: label('ready'), warn: false };
     if (phase === 'over') {
       if (body.boxes === 0) return { text: label('arrivedEmpty'), warn: true };
       if (body.boxes === plan.boxes)

@@ -7,6 +7,7 @@
  * - 조작: 누르기(탭·클릭)=파기, 길게 누르기·오른쪽 클릭·표시 모드·F 키=표시, 방향키+Space=키보드.
  * - 도구(M2-03): 안전모가 있으면 금 간 돌 한 번은 낙석 없이 무너진다. 화약은 '화약' 버튼(B 키)으로
  *   화약 모드에서 칸을 고르면 3×3 범위가 보이고, 같은 칸을 한 번 더 누르면(키보드는 Space) 터진다.
+ * - 돌 소리 듣기(M8-07d): 이름난 광부는 '듣기' 버튼(T 키)으로 한 줄을 두드려 그 줄의 광석 수를 안다(힘 하나).
  *
  * 판 계획(광석·금·단단함 배치)은 코어가 정하고, 여기서는 친 칸 순서(성과)만 만든다.
  * 캔 것·낙석 계산은 코어의 재생(replayMining)을 그대로 쓴다(화면과 보상이 어긋나지 않게).
@@ -18,8 +19,10 @@ import {
   floodedRows,
   isFlooded,
   hitsNeeded,
+  listenHit,
   oreAround,
   replayMining,
+  rowSound,
   type MiningBlast,
   type MiningPlan,
   type MiningReplay,
@@ -49,18 +52,26 @@ export interface MiningLayout extends Grid {
   markButton: Rect;
   /** 화약 버튼(이 판에 쓸 화약이 없으면 null) */
   blastButton: Rect | null;
+  /** 돌 소리 듣기 버튼(배우지 않았으면 null) */
+  listenButton: Rect | null;
   quitButton: Rect;
 }
 
 /** 판 크기에 맞춘 배치. 테스트(E2E)도 이 값으로 칸 위치를 찾는다 */
-export function miningLayout(size: number, width = 360, withBlast = false): MiningLayout {
+export function miningLayout(
+  size: number,
+  width = 360,
+  withBlast = false,
+  withListen = false,
+): MiningLayout {
   const cell = Math.floor((width - BOARD_SIDE * 2 - GAP * (size - 1)) / size);
   const boardW = cell * size + GAP * (size - 1);
   const x0 = Math.round((width - boardW) / 2);
   const buttonsY = BOARD_TOP + boardW + 20;
-  const n = withBlast ? 3 : 2;
-  const w = (boardW - 12 * (n - 1)) / n;
-  const at = (k: number): Rect => ({ x: x0 + k * (w + 12), y: buttonsY, w, h: BUTTON_H });
+  const n = 2 + Number(withBlast) + Number(withListen);
+  const between = n > 3 ? 6 : 12;
+  const w = (boardW - between * (n - 1)) / n;
+  const at = (k: number): Rect => ({ x: x0 + k * (w + between), y: buttonsY, w, h: BUTTON_H });
   return {
     x0,
     y0: BOARD_TOP,
@@ -70,6 +81,7 @@ export function miningLayout(size: number, width = 360, withBlast = false): Mini
     gap: GAP,
     markButton: at(0),
     blastButton: withBlast ? at(1) : null,
+    listenButton: withListen ? at(n - 2) : null,
     quitButton: at(n - 1),
   };
 }
@@ -93,16 +105,19 @@ type Note =
   | 'noStrokes'
   | 'strokesOut'
   | 'flooded'
+  | 'heard'
+  | 'silent'
+  | 'heardAlready'
   | 'allFlooded';
 
-type Mode = 'dig' | 'mark' | 'blast';
+type Mode = 'dig' | 'mark' | 'blast' | 'listen';
 
 export function createMiningScene(
   plan: MiningPlan,
   ctx: SceneContext<MiningResult>,
 ): Scene<MiningResult> {
   const { size } = plan;
-  const layout = miningLayout(size, 360, plan.blasts > 0);
+  const layout = miningLayout(size, 360, plan.blasts > 0, !!plan.listen);
   const hits: number[] = [];
   const blasts: MiningBlast[] = [];
   let replay: MiningReplay = replayOf();
@@ -150,6 +165,7 @@ export function createMiningScene(
     plan.floodEvery ? plan.floodEvery - (replay.strokesUsed % plan.floodEvery) : 0;
 
   let noteCount = 0;
+  let heardAt = -1e9;
   const say = (kind: Note, at: number, ore?: string) => {
     note = ore ? { kind, until: at + NOTE_MS, ore } : { kind, until: at + NOTE_MS };
   };
@@ -213,6 +229,23 @@ export function createMiningScene(
     afterMove(at);
   };
 
+  /** 그 줄의 벽을 두드려 소리를 듣는다: 광석이 몇 개, 가장 귀한 것이 무엇인지 */
+  const listen = (i: number, at: number) => {
+    if (overAt !== null) return;
+    const row = Math.floor(i / size);
+    if (replay.heard.includes(row)) return say('heardAlready', at);
+    if (isFlooded(plan, i, replay.strokesUsed)) return say('flooded', at);
+    if (replay.strokesLeft <= 0) return say('noStrokes', at);
+    hits.push(listenHit(row));
+    replay = replayOf();
+    const { count, best } = rowSound(plan, replay.dug, row);
+    noteCount = count;
+    mode = 'dig';
+    heardAt = at;
+    say(count > 0 ? 'heard' : 'silent', at, best?.itemId);
+    afterMove(at);
+  };
+
   /** 화약 모드에서 칸 고르기: 처음엔 범위를 보여 주고, 같은 칸을 다시 고르면 터뜨린다 */
   const pickBlast = (i: number, at: number) => {
     if (blastPick === i) return blast(i, at);
@@ -248,6 +281,7 @@ export function createMiningScene(
           keyboardUsed = true;
           if (mode === 'mark') toggleMark(cursor);
           else if (mode === 'blast') blast(cursor, e.t);
+          else if (mode === 'listen') listen(cursor, e.t);
           else dig(cursor, e.t);
           return;
         }
@@ -256,12 +290,17 @@ export function createMiningScene(
           if (replay.blastsLeft > 0 && overAt === null) setMode('blast');
           return;
         }
+        if (layout.listenButton && inside(layout.listenButton, e.x, e.y)) {
+          if (overAt === null) setMode('listen');
+          return;
+        }
         if (inside(layout.quitButton, e.x, e.y)) return quit(e.t);
         const i = cellAt(e.x, e.y);
         if (i === null) return;
         cursor = i;
         if (mode === 'mark') toggleMark(i);
         else if (mode === 'blast') pickBlast(i, e.t);
+        else if (mode === 'listen') listen(i, e.t);
         else dig(i, e.t);
         return;
       }
@@ -280,6 +319,8 @@ export function createMiningScene(
         if (e.command === 'mark') toggleMark(cursor);
         else if (e.command === 'tool') {
           if (replay.blastsLeft > 0 && overAt === null) setMode('blast');
+        } else if (e.command === 'trick') {
+          if (plan.listen && overAt === null) setMode('listen');
         } else cursor = stepCursor(layout, cursor, e.command);
         return;
       default:
@@ -319,6 +360,8 @@ export function createMiningScene(
       marks: [...marks].sort((a, b) => a - b),
       markMode: mode === 'mark',
       blastMode: mode === 'blast',
+      listenMode: mode === 'listen',
+      heard: replay.heard.map((row) => ({ row, ...rowSound(plan, replay.dug, row) })),
       blastPick,
       blastsLeft: replay.blastsLeft,
       blastsUsed: replay.blastsUsed,
@@ -407,6 +450,7 @@ export function createMiningScene(
     }
     drawGlint(g, over);
     drawFlood(g);
+    drawSounds(g);
     // 화약 범위 미리보기: 고른 칸(키보드는 커서) 둘레
     const preview =
       mode === 'blast' && !over ? (blastPick ?? (keyboardUsed ? cursor : null)) : null;
@@ -496,6 +540,39 @@ export function createMiningScene(
     g.stroke();
   }
 
+  /** 돌 소리: 들은 줄 왼쪽 끝에 남은 광석 수와 가장 귀한 것이 붙는다 */
+  function drawSounds(g: CanvasRenderingContext2D) {
+    const { x0, y0, cell, gap } = layout;
+    const width = size * (cell + gap) - gap;
+    if (mode === 'listen' && keyboardUsed) {
+      g.fillStyle = 'rgba(247,225,74,0.28)';
+      g.fillRect(x0, y0 + Math.floor(cursor / size) * (cell + gap), width, cell);
+    }
+    for (const row of replay.heard) {
+      const y = y0 + row * (cell + gap);
+      const { count, best } = rowSound(plan, replay.dug, row);
+      const wave = (now - heardAt) / 700;
+      if (row === replay.heard.at(-1) && wave < 1) {
+        g.strokeStyle = `rgba(255,255,255,${0.9 - wave * 0.9})`;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(x0, y + cell / 2, Math.max(1, wave * width), -0.5, 0.5);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(43,43,43,0.88)';
+      g.beginPath();
+      g.roundRect(x0 - 9, y - 3, best ? 38 : 22, 19, 9);
+      g.fill();
+      g.fillStyle = '#fff3c4';
+      g.font = 'bold 13px system-ui, sans-serif';
+      g.fillText(String(count), x0 + 2, y + 7);
+      if (best) {
+        g.font = '13px system-ui, sans-serif';
+        g.fillText(best.emoji, x0 + 17, y + 7);
+      }
+    }
+  }
+
   /** 가는 금 무늬: 이 돌이나 이웃에 금 간 돌이 있다는 단서 */
   function drawCrackLines(
     g: CanvasRenderingContext2D,
@@ -523,7 +600,7 @@ export function createMiningScene(
       g.lineWidth = 1.5;
       g.strokeRect(r.x + 0.75, r.y + 0.75, r.w - 1.5, r.h - 1.5);
       g.fillStyle = on ? '#ffffff' : '#2b2b2b';
-      g.font = 'bold 16px system-ui, sans-serif';
+      g.font = `bold ${r.w < 90 ? 13 : 16}px system-ui, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(text, r.x + r.w / 2, r.y + r.h / 2);
@@ -538,6 +615,12 @@ export function createMiningScene(
         layout.blastButton,
         label(mode === 'blast' ? 'blastModeOn' : 'blastModeOff'),
         mode === 'blast',
+      );
+    if (layout.listenButton)
+      button(
+        layout.listenButton,
+        label(mode === 'listen' ? 'listenModeOn' : 'listenModeOff'),
+        mode === 'listen',
       );
     button(layout.quitButton, label('quitButton'), now < quitUntil && overAt === null);
     // 범례
@@ -616,6 +699,7 @@ export function createMiningScene(
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
     if (mode === 'blast') return label('readyBlast');
     if (mode === 'mark') return label('readyMark');
+    if (mode === 'listen') return label('readyListen');
     if (replay.strokesLeft <= 0) return label('strokesOut');
     if (plan.find && !plan.find.cells.every((i) => replay.dug[i])) return label('glint');
     return label(plan.floodEvery ? 'leak' : 'ready');

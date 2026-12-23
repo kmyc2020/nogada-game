@@ -1,0 +1,130 @@
+{
+  "note": "분야 명성과 비법 행위 (M8-07d, LOOP §4). fields = 여섯 분야: jobs의 귀한 것과 categories 물건의 의뢰가 그 분야의 자랑이 된다. points = 자랑거리마다 오르는 명성(first = 그 종류를 처음), repeatPerDay = 처음이 아닌 자랑이 하루에 올리는 최대. tiers = 낮은 단부터, title의 {0}은 분야 이름. offer = 이름 보고 온 의뢰가 그 단에서 하루에 붙을 확률과 보수 배율. trick = 1단에서 배우는 비법 행위",
+  "points": {
+    "first": {
+      "rare": 4,
+      "epic": 10,
+      "legend": 15,
+      "mythic": 25
+    },
+    "again": {
+      "rare": 1,
+      "epic": 4,
+      "legend": 8,
+      "mythic": 12
+    },
+    "fine": 1,
+    "quest": 1,
+    "boss": 5
+  },
+  "fineQuality": 2,
+  "repeatPerDay": 6,
+  "tiers": [
+    {
+      "title": "소문난 {0}",
+      "min": 8,
+      "offer": {
+        "chance": 0.5,
+        "rewardMul": 1.1
+      }
+    },
+    {
+      "title": "이름난 {0}",
+      "min": 25,
+      "offer": {
+        "chance": 0.6,
+        "rewardMul": 1.2
+      }
+    },
+    {
+      "title": "{0} 명인",
+      "min": 55,
+      "offer": {
+        "chance": 0.7,
+        "rewardMul": 1.3
+      }
+    },
+    {
+      "title": "전설의 {0}",
+      "min": 100,
+      "offer": {
+        "chance": 0.8,
+        "rewardMul": 1.45
+      }
+    }
+  ],
+  "fields": [
+    {
+      "id": "fame.fisher",
+      "name": "어부",
+      "emoji": "🎣",
+      "color": "#2f7fa8",
+      "jobs": ["job.fishing", "job.dive"],
+      "categories": ["fish", "sea"],
+      "trick": {
+        "name": "밑밥 뿌리기",
+        "desc": "미끼 하나를 밑밥으로 뿌리면 다음 던질 때 그림자 셋이 모입니다. 큰 그림자를 골라 던지세요."
+      }
+    },
+    {
+      "id": "fame.miner",
+      "name": "광부",
+      "emoji": "⛏️",
+      "color": "#7a6248",
+      "jobs": ["job.mining"],
+      "categories": ["ore", "gem"],
+      "trick": {
+        "name": "돌 소리 듣기",
+        "desc": "곡괭이질 하나로 한 줄을 두드려, 그 줄에 광석이 몇 개 있고 가장 귀한 것이 무엇인지 듣습니다."
+      }
+    },
+    {
+      "id": "fame.farmer",
+      "name": "농부",
+      "emoji": "🌾",
+      "color": "#5a8a3c",
+      "jobs": ["job.farmcare"],
+      "categories": ["crop"],
+      "trick": {
+        "name": "씨 받기",
+        "desc": "잘 자란 한 칸을 거두지 않고 씨로 받습니다. 그 작물을 다음에 심으면 더 많이 열리고, 받을수록 좋아집니다."
+      }
+    },
+    {
+      "id": "fame.maker",
+      "name": "장인",
+      "emoji": "🔨",
+      "color": "#a0522d",
+      "jobs": ["job.workshop"],
+      "categories": ["craft", "ware", "wood"],
+      "trick": {
+        "name": "한 번 더 벼리기",
+        "desc": "다 된 물건에 재료 한 벌을 더 넣고 한 차례 더 손질합니다. 가장 못한 차례를 바꿔 주고, 나빠지지는 않습니다."
+      }
+    },
+    {
+      "id": "fame.cook",
+      "name": "요리사",
+      "emoji": "🍲",
+      "color": "#c0562b",
+      "jobs": [],
+      "categories": ["meal"],
+      "trick": {
+        "name": "바꿔 넣기",
+        "desc": "재료 하나를 다른 종류로 쳐서 끓입니다. 없는 재료가 있어도 먹고 싶은 음식을 할 수 있습니다."
+      }
+    },
+    {
+      "id": "fame.hunter",
+      "name": "사냥꾼",
+      "emoji": "🏹",
+      "color": "#4d6b4f",
+      "jobs": ["job.explore"],
+      "categories": ["herb", "loot"],
+      "trick": {
+        "name": "발자국 읽기",
+        "desc": "갈림길에서 길마다 무엇을 얻을지, 그다음 갈림길에 무엇이 있는지 발자국으로 읽습니다."
+      }
+    }
+  ]
+}

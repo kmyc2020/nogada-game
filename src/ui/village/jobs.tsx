@@ -2,6 +2,7 @@
  * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
  * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
  */
+import { fameTitle } from '../../core/fame';
 import { levelProgress } from '../../core/growth';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
@@ -277,6 +278,13 @@ function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/complete
   ];
 }
 
+/** 이름이 났을 때 알릴 말 */
+export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/raised' }>): string {
+  const field = data.fameById[e.field]!;
+  const trick = e.tier === 1 ? field.trick.name : null;
+  return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
+}
+
 type Done = Extract<GameEvent, { type: 'job/completed' }>;
 
 const withoutFirst = ({ items, first }: Done) =>
@@ -326,6 +334,16 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
     };
   };
 
+  /** 명성이 올랐으면 알릴 말(M8-07d) */
+  const fameLines = (events: GameEvent[]): string[] => [
+    ...events.flatMap((e) => (e.type === 'fame/raised' ? [raisedText(data, e)] : [])),
+    ...events.flatMap((e) =>
+      e.type === 'fame/gained'
+        ? [`🪧 ${text.village.plates.gained(data.fameById[e.field]!.name, e.points)}`]
+        : [],
+    ),
+  ];
+
   /** 숙련 단계가 올랐으면 알릴 말 */
   const leveledText = (events: GameEvent[]): string | undefined => {
     const leveled = events.find((e) => e.type === 'mastery/leveled');
@@ -364,7 +382,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       }),
       ...(done.finds && { finds: done.finds }),
       growth: growthOf(events),
-      cheers: petLines(data, done),
+      cheers: [...petLines(data, done), ...fameLines(events)],
     });
   };
 
@@ -485,7 +503,11 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       const rare = data.itemById[site.rare]!;
       cheers.push(`${rare.emoji} ${te.result.rare(rare.name)}`);
     }
-    cheers.push(...firstLine(data, done));
+    if (done.guest?.done)
+      cheers.push(
+        `💎 ${done.jobId === carry.id ? text.village.plates.guestCarry : text.village.plates.guestHaggle}`,
+      );
+    cheers.push(...firstLine(data, done), ...fameLines(events));
     setSummary({
       ...base,
       ...(cheers.length > 0 && { cheers }),

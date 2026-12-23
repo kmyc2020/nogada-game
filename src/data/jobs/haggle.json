@@ -18,6 +18,21 @@
     "gouge": {
       "ratio": 1.25,
       "reputation": -1
+    },
+    "collector": {
+      "chance": [0.2, 0.45],
+      "id": "customer.collector",
+      "name": "귀한 것 모으는 이",
+      "emoji": "🧐",
+      "look": { "shirt": "#5a3f7a", "hat": "gat" },
+      "greeting": "귀한 것이 있다기에 멀리서 왔소. 그것 말고는 됐소.",
+      "hint": "레어 이상만 하나 산다. 귀한 것이라면 장터 값의 두 배도 낸다.",
+      "wtp": [1.9, 2.4],
+      "qty": [1, 1],
+      "patience": 4,
+      "counterStart": 0.82,
+      "counterStep": 0.05,
+      "walkAway": 1.6
     }
   },
   "stalls": [

@@ -7,6 +7,8 @@
  */
 import type { CropDef, GameData } from '../data';
 import { seasonOf } from './calendar';
+import type { RejectReason } from './events';
+import { hasTrick } from './fame';
 import { storageFree } from './storage';
 import { isUnlocked, statValue } from './progression';
 import { rollFind } from './rarity';
@@ -96,7 +98,9 @@ export function harvestYield(state: GameState, data: GameData, planting: Plantin
     plantingId: planting.id,
     cropId: crop.id,
     itemId: crop.item,
-    qty: Math.round(base * (1 + data.farm.careYieldBonus * care)),
+    qty: Math.round(
+      base * (1 + data.farm.careYieldBonus * care + data.farm.seeds.yieldPer * planting.strain),
+    ),
     quality: qualityFor(data, care),
   };
 }
@@ -117,13 +121,28 @@ export function sproutFinds(
     if (out[i]) continue;
     const find = rollFind(state, data, jobId, crop.id, {
       key: [state.clock.day, state.farm.nextId + i],
-      share: data.rarity.farm.plotShare,
+      share: data.rarity.farm.plotShare * (1 + data.farm.seeds.luckPer * strainOf(state, crop.id)),
     });
     if (!find) continue;
     out[i] = find.itemId;
     if (find.grade === 'epic' && i + 1 < plots) out[i + 1] = find.itemId;
   }
   return out;
+}
+
+/** 받아 둔 씨의 단계(0 = 장터에서 산 씨) */
+export const strainOf = (state: GameState, cropId: string): number =>
+  state.farm.strains[cropId] ?? 0;
+
+/** 이 칸에서 더 좋은 씨를 받을 수 있는지. 못 받으면 까닭 (M8-07d 비법 행위 '씨 받기') */
+export function seedBlock(state: GameState, data: GameData, p: Planting): RejectReason | null {
+  const { minCare, max } = data.farm.seeds;
+  if (!hasTrick(state, data, data.jobs.farmcare.id)) return 'locked';
+  if (!isRipe(data, p, state.clock.day)) return 'nothing-to-harvest';
+  if (careAverage(data, p) < minCare) return 'poor-care';
+  const have = strainOf(state, p.cropId);
+  // 더 좋은 씨는 지금 가진 씨로 키운 것에서만 나온다
+  return have >= max || p.strain < have ? 'no-better-seed' : null;
 }
 
 /** 반짝이는 싹이 열릴 만큼 돌봤는지 */

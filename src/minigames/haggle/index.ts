@@ -391,7 +391,7 @@ export function createHaggleScene(
     g.fillText(label('price', { price }), w / 2, L.priceY);
     g.font = '13px system-ui, sans-serif';
     // 바가지 값이면 붉게 경고한다(이 값에 팔면 평판이 내려간다)
-    const gouge = isGouge(setup.plan, { marketPrice: v.marketPrice, price });
+    const gouge = isGouge(setup.plan, { ...v, price });
     g.fillStyle = gouge ? '#b3261e' : '#6b5b45';
     const detail = label('priceDetail', { pct, total: price * v.qty });
     g.fillText(gouge ? `${detail} · ${label('gouge')}` : detail, w / 2, L.priceY + 28);
@@ -496,7 +496,7 @@ export function createHaggleScene(
         counter: v?.counter ?? null,
         patienceLeft: v?.patienceLeft ?? 0,
         marketPrice: v?.marketPrice ?? 0,
-        gouge: !!v && isGouge(plan, { marketPrice: v.marketPrice, price }),
+        gouge: !!v && isGouge(plan, { ...v, price }),
         reaction,
         current: session ? (currentVisit(session)?.customer ?? null) : null,
       };

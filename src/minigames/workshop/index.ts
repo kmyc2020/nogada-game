@@ -9,6 +9,8 @@
  * 판 계획은 코어가 정하고, 여기서는 고른 손질 순서(성과)만 만든다. 눈금 변화와 점수는 코어 함수를 그대로 쓴다.
  */
 import {
+  bandAt,
+  driftAt,
   nextState,
   qualityOf,
   replayWorkshop,
@@ -31,6 +33,8 @@ const BUTTON_H = 72;
 
 export interface WorkshopLayout {
   buttons: Rect[];
+  /** 덤 차례에서 '이대로 마치기' */
+  finish: Rect;
 }
 
 export function workshopLayout(width = 360): WorkshopLayout {
@@ -39,6 +43,7 @@ export function workshopLayout(width = 360): WorkshopLayout {
   const w = (width - side * 2 - gap * 2) / 3;
   return {
     buttons: [0, 1, 2].map((k) => ({ x: side + k * (w + gap), y: BUTTON_Y, w, h: BUTTON_H })),
+    finish: { x: side, y: BUTTON_Y + BUTTON_H + 10, w: width - side * 2, h: 48 },
   };
 }
 
@@ -50,7 +55,11 @@ export function createWorkshopScene(
 ): Scene<WorkshopResult> {
   const layout = workshopLayout();
   const turns = plan.bands.length;
+  /** 그림의 칸 수: 한 번 더 벼리기를 배웠으면 덤 칸이 하나 더 있다 */
+  const cols = turns + (plan.extra ? 1 : 0);
   const choices: number[] = [];
+  /** 덤 차례에서 고른 손질 */
+  let extra: number | undefined;
   const states: WorkshopState[] = [];
   let state = startState(plan);
   let selected = 1;
@@ -61,25 +70,46 @@ export function createWorkshopScene(
   let finished = false;
 
   const label = (key: string) => ctx.labels[key] ?? key;
-  const scores = () => states.map((s, t) => turnScore(plan, t, s.gauge));
+  const scores = () => states.slice(0, turns).map((s, t) => turnScore(plan, t, s.gauge));
+  /** 차례를 다 마치고 한 번 더 벼릴지 고르는 중 */
+  const mending = () => overAt === null && choices.length >= turns;
   const average = () => {
     const xs = scores();
     return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
   };
   const finalReplay = () => {
-    const r = replayWorkshop(plan, { choices });
+    const r = replayWorkshop(plan, snapshot());
     if (!r.ok) throw new Error(r.reason);
     return r.replay;
   };
 
-  const snapshot = (): WorkshopResult => ({ choices: [...choices] });
+  const snapshot = (): WorkshopResult => ({
+    choices: [...choices],
+    ...(extra !== undefined && { extra }),
+  });
+
+  const finish = (at: number) => {
+    overAt = at;
+    const { quality, mended } = finalReplay();
+    const text = extra === undefined ? 'done' : mended === null ? 'extraSame' : 'extraDone';
+    note = {
+      text: label(text)
+        .replace('{turn}', String((mended ?? 0) + 1))
+        .replace('{quality}', label(`q${quality}`)),
+      until: at + OVER_MS,
+    };
+  };
 
   const choose = (c: number, at: number) => {
     if (overAt !== null) return;
     const turn = choices.length;
     state = nextState(plan, state, turn, c);
-    choices.push(c);
     states.push(state);
+    if (turn >= turns) {
+      extra = c;
+      return finish(at);
+    }
+    choices.push(c);
     const score = turnScore(plan, turn, state.gauge);
     note = {
       text: (score >= 1
@@ -90,14 +120,8 @@ export function createWorkshopScene(
       ).replace('{action}', plan.actions[c]!.name),
       until: at + NOTE_MS,
     };
-    if (choices.length >= turns) {
-      overAt = at;
-      const q = finalReplay().quality;
-      note = {
-        text: label('done').replace('{quality}', label(`q${q}`)),
-        until: at + OVER_MS,
-      };
-    }
+    // 모두 딱 맞았으면 더 벼릴 것이 없다
+    if (choices.length >= turns && (!plan.extra || scores().every((s) => s >= 1))) finish(at);
   };
 
   const onEvent = (e: InputEvent) => {
@@ -113,13 +137,14 @@ export function createWorkshopScene(
         if (k >= 0) {
           selected = k;
           choose(k, e.t);
-        }
+        } else if (mending() && inRect(layout.finish, e.x, e.y)) finish(e.t);
         return;
       }
       case 'command':
         keyboardUsed = true;
         if (e.command === 'left') selected = Math.max(0, selected - 1);
         else if (e.command === 'right') selected = Math.min(2, selected + 1);
+        else if ((e.command === 'trick' || e.command === 'down') && mending()) finish(e.t);
         return;
       default:
         return;
@@ -146,7 +171,7 @@ export function createWorkshopScene(
     currentResult: snapshot,
 
     inspect: () => ({
-      phase: overAt === null ? 'working' : 'over',
+      phase: overAt !== null ? 'over' : mending() ? 'extra' : 'working',
       now,
       turn: choices.length,
       turns,
@@ -166,7 +191,7 @@ export function createWorkshopScene(
     return CHART.y + CHART.h - (v / plan.gaugeMax) * CHART.h;
   }
   function xOf(turn: number) {
-    return CHART.x + (turn + 0.5) * (CHART.w / turns);
+    return CHART.x + (turn + 0.5) * (CHART.w / cols);
   }
 
   function drawBackground(g: CanvasRenderingContext2D, view: StageView) {
@@ -178,12 +203,21 @@ export function createWorkshopScene(
   }
 
   function drawChart(g: CanvasRenderingContext2D) {
-    const colW = CHART.w / turns;
+    const colW = CHART.w / cols;
     g.fillStyle = 'rgba(255,255,255,0.55)';
     g.fillRect(CHART.x, CHART.y, CHART.w, CHART.h);
     const current = choices.length;
-    plan.bands.forEach(([lo, hi], t) => {
+    // 덤 차례가 고쳐 줄 가장 못한 차례
+    const worst = mending() ? scores().indexOf(Math.min(...scores())) : -1;
+    for (let t = 0; t < cols; t++) {
+      const [lo, hi] = bandAt(plan, t);
       const x = CHART.x + t * colW;
+      if (t === worst) {
+        g.strokeStyle = '#c0402b';
+        g.lineWidth = 3;
+        g.strokeRect(x + 2, CHART.y + 1, colW - 4, CHART.h - 2);
+      }
+      g.globalAlpha = t >= turns && !mending() && extra === undefined ? 0.4 : 1;
       if (t === current && overAt === null) {
         g.fillStyle = 'rgba(247,225,74,0.25)';
         g.fillRect(x, CHART.y, colW, CHART.h);
@@ -195,11 +229,17 @@ export function createWorkshopScene(
       g.font = '12px system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'top';
-      g.fillText(String(t + 1), x + colW / 2, CHART.y + CHART.h + 4);
-      g.fillStyle = plan.drifts[t]! < 0 ? '#2b55a0' : '#a33a2a';
+      g.fillText(
+        t >= turns ? label('extraCol') : String(t + 1),
+        x + colW / 2,
+        CHART.y + CHART.h + 4,
+      );
+      const drift = driftAt(plan, t);
+      g.fillStyle = drift < 0 ? '#2b55a0' : '#a33a2a';
       g.font = 'bold 12px system-ui, sans-serif';
-      g.fillText(signed(plan.drifts[t]!), x + colW / 2, CHART.y + CHART.h + 20);
-    });
+      g.fillText(signed(drift), x + colW / 2, CHART.y + CHART.h + 20);
+      g.globalAlpha = 1;
+    }
     g.fillStyle = '#5e554b';
     g.font = '11px system-ui, sans-serif';
     g.textAlign = 'end';
@@ -266,6 +306,22 @@ export function createWorkshopScene(
         r.y + 48,
       );
     });
+    if (mending()) {
+      const r = layout.finish;
+      g.fillStyle = '#fffaf0';
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.strokeStyle = '#5e554b';
+      g.lineWidth = 1.5;
+      g.strokeRect(r.x + 0.75, r.y + 0.75, r.w - 1.5, r.h - 1.5);
+      g.fillStyle = '#2b2b2b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'bold 16px system-ui, sans-serif';
+      g.fillText(label('extraSkip'), r.x + r.w / 2, r.y + r.h / 2);
+      g.textAlign = 'start';
+      g.textBaseline = 'alphabetic';
+      return;
+    }
     g.fillStyle = '#2b2b2b';
     g.font = '13px system-ui, sans-serif';
     g.textAlign = 'center';
@@ -308,7 +364,8 @@ export function createWorkshopScene(
     );
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const message = note && (now < note.until || overAt !== null) ? note.text : label('ready');
+    const shownNote = note && (now < note.until || overAt !== null) ? note.text : label('ready');
+    const message = mending() ? label('extraAsk') : shownNote;
     g.font = 'bold 16px system-ui, sans-serif';
     const width = Math.min(w - 16, g.measureText(message).width + 28);
     g.fillStyle = 'rgba(255,250,240,0.94)';

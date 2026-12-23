@@ -9,6 +9,7 @@
  *   실패(기한 지남·포기): 평판 +fail(음수). 벌금은 없다.
  */
 import type { GameData, QuestTemplate } from '../data';
+import { fameTier, fieldOfItem } from './fame';
 import { regionalBasePrice, isSpoiled } from './market';
 import { isUnlocked, statValue } from './progression';
 import { stockAt } from './region';
@@ -29,6 +30,10 @@ export interface QuestOffer {
   /** 기한(일), 맡은 날이 1일째 */
   days: number;
   reward: number;
+  /** 음식 의뢰(M8-07d): 이 등급 이상. 다른 의뢰는 0 */
+  minTier: number;
+  /** 이름 보고 온 의뢰(M8-07d): 그 분야 */
+  field?: string;
 }
 
 export function isQuestBoardUnlocked(state: GameState, data: GameData): boolean {
@@ -48,7 +53,10 @@ function offerFrom(
   const qty = rng.int(tpl.qty[0], tpl.qty[1]);
   const days = rng.int(tpl.days[0], tpl.days[1]);
   const mul = rng.range(tpl.rewardMul[0], tpl.rewardMul[1]);
-  const unit = regionalBasePrice(data, data.quests.region, tpl.item);
+  const unit =
+    tpl.tier !== undefined
+      ? data.cooking.tiers[tpl.tier]!.min
+      : regionalBasePrice(data, data.quests.region, tpl.item);
   return {
     key: `${day}:${tpl.id}`,
     templateId: tpl.id,
@@ -57,6 +65,7 @@ function offerFrom(
     qty,
     days,
     reward: roundTo(qty * unit * mul * rewardMul, data.quests.rewardRound),
+    minTier: tpl.tier ?? 0,
   };
 }
 
@@ -88,6 +97,7 @@ function collectorOffer(state: GameState, data: GameData): QuestOffer | null {
     qty: 1,
     days,
     reward: roundTo(reward, rewardRound),
+    minTier: 0,
   };
 }
 
@@ -95,14 +105,40 @@ function collectorOffer(state: GameState, data: GameData): QuestOffer | null {
 export function questBoard(state: GameState, data: GameData): QuestOffer[] {
   if (!isQuestBoardUnlocked(state, data)) return [];
   const visitor = collectorOffer(state, data);
-  return visitor ? [...dailyOffers(state, data), visitor] : dailyOffers(state, data);
+  const daily = dailyOffers(state, data);
+  return [...daily, ...namedOffers(state, data, daily), ...(visitor ? [visitor] : [])];
+}
+
+const openTemplates = (state: GameState, data: GameData) =>
+  data.quests.templates.filter(
+    (tpl) => !data.itemById[tpl.item]?.deprecated && isUnlocked(state, data, tpl.unlock),
+  );
+
+/** 이름 보고 온 의뢰(M8-07d): 이름난 분야마다 그 분야의 일이 하나 더 붙고 보수가 후하다 */
+function namedOffers(state: GameState, data: GameData, daily: readonly QuestOffer[]): QuestOffer[] {
+  const { day } = state.clock;
+  const base = statValue(state, data, STAT.questsRewardMul);
+  const out: QuestOffer[] = [];
+  for (const field of data.fame.fields) {
+    const tier = data.fame.tiers[fameTier(state, data, field.id) - 1];
+    if (!tier) continue;
+    const rng = deriveRng(state.meta.seed, 'quests.named', day, 0, field.id);
+    const come = rng.chance(tier.offer.chance);
+    const pool = openTemplates(state, data).filter(
+      (tpl) =>
+        fieldOfItem(data, tpl.item)?.id === field.id && !daily.some((o) => o.templateId === tpl.id),
+    );
+    const at = rng.weightedIndex(pool.map((tpl) => tpl.weight));
+    if (!come || at < 0) continue;
+    const offer = offerFrom(state, data, pool[at]!, day, base * tier.offer.rewardMul);
+    out.push({ ...offer, key: `${day}:${field.id}:${offer.templateId}`, field: field.id });
+  }
+  return out;
 }
 
 function dailyOffers(state: GameState, data: GameData): QuestOffer[] {
   const day = state.clock.day;
-  const pool = data.quests.templates.filter(
-    (tpl) => !data.itemById[tpl.item]?.deprecated && isUnlocked(state, data, tpl.unlock),
-  );
+  const pool = openTemplates(state, data).filter((tpl) => !tpl.named);
   const rng = deriveRng(state.meta.seed, 'quests.board', day, 0);
   const count = rng.int(data.quests.perDay[0], data.quests.perDay[1]);
   const offers: QuestOffer[] = [];
@@ -122,16 +158,21 @@ export function openOffers(state: GameState, data: GameData): QuestOffer[] {
 }
 
 /** 납품에 쓸 수 있는(상하지 않은) 재고 수: 게시판이 있는 지역의 창고 */
-export function deliverableQty(state: GameState, data: GameData, itemId: string): number {
+export function deliverableQty(
+  state: GameState,
+  data: GameData,
+  itemId: string,
+  minTier = 0,
+): number {
   return stockAt(state, data.quests.region)
-    .filter((l) => l.itemId === itemId && !isSpoiled(data, itemId, l.age))
+    .filter((l) => l.itemId === itemId && l.quality >= minTier && !isSpoiled(data, itemId, l.age))
     .reduce((n, l) => n + l.qty, 0);
 }
 
 export function canDeliver(state: GameState, data: GameData, quest: Quest): boolean {
   return (
     state.player.regionId === data.quests.region &&
-    deliverableQty(state, data, quest.itemId) >= quest.qty
+    deliverableQty(state, data, quest.itemId, quest.minTier) >= quest.qty
   );
 }
 

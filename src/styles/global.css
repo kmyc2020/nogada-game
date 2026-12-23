@@ -1737,6 +1737,12 @@ a {
   border-top: 5px solid #c94f4f;
 }
 
+/* 이름 보고 온 의뢰(M8-07d) */
+.paper--named {
+  border-top-color: #d9a441;
+  background: #fff3cf;
+}
+
 .paper__who {
   color: var(--color-muted);
   font-size: 0.8125rem;
@@ -2711,4 +2717,74 @@ a {
 
 .sky-line {
   display: block;
+}
+
+/* 집의 명패(M8-07d): 나무 벽에 줄로 매단 명패 여섯 */
+.plates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 22px 10px;
+  padding: 22px 12px 14px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(90deg, #a87b4c 0 38px, #966b3f 38px 40px);
+}
+
+.plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 92px;
+  padding: 8px 4px;
+  border: 3px solid #6b4a2a;
+  border-radius: 8px;
+  background: #c9ad85;
+  color: #5b4a36;
+  font: inherit;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+/* 명패를 매단 줄 */
+.plate::before {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  width: 40px;
+  height: 14px;
+  border: 2px solid #e9d8b4;
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  content: '';
+  transform: translateX(-50%);
+}
+
+.plate.is-named {
+  border-color: var(--plate);
+  background: linear-gradient(#fff3d3, #f0d7a0);
+  color: #2b2b2b;
+}
+
+.plate.is-on {
+  box-shadow: 0 0 0 4px #ffd43b;
+}
+
+.plate__emoji {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
+.plate:not(.is-named) .plate__emoji {
+  opacity: 0.55;
+}
+
+.plate__stars {
+  color: #8a5200;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+}
+
+.pot__slot.is-swapped {
+  outline: 3px dashed #c0562b;
+  outline-offset: 2px;
 }

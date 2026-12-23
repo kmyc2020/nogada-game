@@ -3,7 +3,7 @@
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
 import type { SelfStat } from '../data';
-import type { CookResult, Ingredient } from './cooking';
+import type { CookResult, Ingredient, Swap } from './cooking';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
 
@@ -54,6 +54,8 @@ export type Action =
   /** 밭 (M3-02): 빈 칸 plots개에 작물을 심는다(씨앗값 + 밭세를 한꺼번에) / 익은 것을 모두 거둔다 */
   | { type: 'farm/sow'; cropId: string; plots: number }
   | { type: 'farm/harvest' }
+  /** 씨 받기(M8-07d): 익은 한 칸을 거두지 않고 더 좋은 씨로 받는다 */
+  | { type: 'farm/seed'; plantingId: number }
   /** 가게 (M3-06, 시간을 쓰지 않음): 자리 빌리기 / 비우기 / 진열 칸 정하기·비우기 / 점원 고용·내보내기 */
   | { type: 'shop/rent'; spotId: string }
   | { type: 'shop/close' }
@@ -79,9 +81,10 @@ export type Action =
   | { type: 'neighbor/help'; id: string }
   /**
    * 요리 (M8-02b, 시간을 쓰지 않음): 고른 재료를 끓인다. result는 불을 본 기록이고,
-   * null이면 맡겨 둔다(만들어 본 음식만) / 음식을 먹는다(하루에 하나)
+   * null이면 맡겨 둔다(만들어 본 음식만). swap = 재료 하나를 다른 종류로 친다(M8-07d) /
+   * 음식을 먹는다(하루에 하나)
    */
-  | { type: 'cook/make'; picks: Ingredient[]; result: CookResult | null }
+  | { type: 'cook/make'; picks: Ingredient[]; result: CookResult | null; swap?: Swap }
   | { type: 'meal/eat'; itemId: string; age: number; quality: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }

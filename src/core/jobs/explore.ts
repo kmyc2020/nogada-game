@@ -7,6 +7,7 @@
  */
 import type { ExploreSite, GameData, TraitDef } from '../../data';
 import { bossTired, trailRecord, type TripOutcome } from '../explore';
+import { hasTrick } from '../fame';
 import { traitOf } from '../gear';
 import { mushroomTrail } from '../happenings';
 import { lostItemAt } from '../neighbors';
@@ -74,6 +75,8 @@ export interface ExplorePlan {
   pet: DuelPet | null;
   /** 오늘 이 산길에 숨은 귀한 것(M8-07a). 줍는 곳의 자리 하나에 있다 */
   find?: Find;
+  /** 발자국 읽기(M8-07d 비법 행위): 길마다 얻을 것과 다음 갈림길이 보인다 */
+  tracks?: true;
 }
 
 export interface ExploreResult {
@@ -311,6 +314,7 @@ export function makeExplorePlan(
     bombItem: config.params.bombItem,
     pet: friend && duelPet(friend, petLevel(state, data, friend), petWay(state, data, friend.id)),
     ...(find && { find }),
+    ...(hasTrick(state, data, config.id) && { tracks: true }),
   };
 }
 

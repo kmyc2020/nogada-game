@@ -16,7 +16,7 @@ import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { ActionPad, StatusBar, ToolBar } from './Hud';
-import { JobsProvider, useJobs } from './jobs';
+import { JobsProvider, raisedText, useJobs } from './jobs';
 
 const tv = text.village;
 const INSETS = { top: 138, bottom: 150 };
@@ -135,6 +135,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         const up = events.find((x) => x.type === 'self/leveled');
         if (up?.type === 'self/leveled' && !events.some((x) => x.type === 'job/completed'))
           setToast(`⭐ ${tv.mirror.up(up.level, game.getState().self.auto)}`);
+        const raised = events.find((x) => x.type === 'fame/raised');
+        if (raised?.type === 'fame/raised' && !events.some((x) => x.type === 'job/completed'))
+          setToast(raisedText(data, raised));
         const e = events.find((x) => x.type === 'travel/arrived');
         if (e?.type === 'travel/arrived')
           setToast(
