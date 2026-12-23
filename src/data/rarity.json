@@ -186,7 +186,7 @@
     },
     {
       "item": "herb.wild_ginseng",
-      "sites": ["trail.backhill", "trail.foggy"]
+      "sites": ["trail.backhill", "trail.foggy", "trail.snowpeak"]
     },
     {
       "item": "herb.bell_mushroom",
@@ -194,7 +194,7 @@
     },
     {
       "item": "herb.frost_moss",
-      "sites": ["trail.foggy", "trail.grotto"]
+      "sites": ["trail.foggy", "trail.grotto", "trail.snowpeak"]
     },
     {
       "item": "herb.cloud_mushroom",
@@ -202,7 +202,7 @@
     },
     {
       "item": "gem.amber",
-      "sites": ["trail.backhill", "trail.grotto", "trail.moonshade"]
+      "sites": ["trail.backhill", "trail.grotto", "trail.moonshade", "trail.snowpeak"]
     }
   ],
   "shelf": {

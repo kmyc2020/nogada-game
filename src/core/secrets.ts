@@ -4,6 +4,7 @@
  */
 import type { FieldDef, GameData } from '../data';
 import { hasTrick } from './fame';
+import { CLUES, cluesOf, isFullMatch, rollLegend, searchSight } from './legends';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
@@ -28,12 +29,25 @@ export function secretKey(state: GameState, data: GameData, secret: SecretDef): 
   const { open } = secret;
   if (open.by === 'bomb') return (state.fields.out?.bombs ?? 0) > 0;
   if (open.by === 'pet') return state.pets.with === open.pet;
+  if (open.by === 'clue') return cluesOf(state, open.legend).includes(CLUES.site);
   return hasTrick(state, data, data.jobs.explore.id);
 }
 
-/** 안에 든 것. 같은 날 다시 봐도 같다 */
-export function secretLoot(state: GameState, secret: SecretDef): { itemId: string; qty: number }[] {
+/** 안에 든 것. 같은 날 다시 봐도 같다. 전설의 조건이 맞은 날에는 그 전설이 함께 있을 수 있다 */
+export function secretLoot(
+  state: GameState,
+  data: GameData,
+  secret: SecretDef,
+): { itemId: string; qty: number }[] {
   const rng = deriveRng(state.meta.seed, 'secret', state.clock.day, 0, secret.id);
   const pick = secret.loot[rng.weightedIndex(secret.loot.map((l) => l.weight))]!;
-  return [{ itemId: pick.item, qty: rng.int(...pick.qty) }];
+  const sight = searchSight(state, data, secret.id);
+  const legend =
+    sight && isFullMatch(sight.match)
+      ? rollLegend(state, data, sight.def, state.clock.day, 0)
+      : null;
+  return [
+    ...(legend ? [{ itemId: legend.itemId, qty: 1 }] : []),
+    { itemId: pick.item, qty: rng.int(...pick.qty) },
+  ];
 }

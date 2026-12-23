@@ -75,6 +75,8 @@ export interface FieldPlan {
   meet: MeetInfo | null;
   /** 숨은 곳을 여는 열쇠의 그림(화약·동료·발자국) */
   keys: Readonly<Record<string, string>>;
+  /** 들어선 뒤에 열쇠가 생겼는지 지금 상태로 다시 본다 */
+  canOpen?: (secretId: string) => boolean;
   /** 노가다 자리(낚시·광맥)와 거기서 한 판 하기 */
   work: {
     kind: 'water' | 'vein';
@@ -541,6 +543,8 @@ export function createFieldScene(
   function hasKey({ open, can, def }: Secret): boolean {
     if (open) return true;
     if (def.open.by === 'bomb') return bombs > 0;
+    // 우두머리를 이기고 여기서 쪽지를 받을 수 있다
+    if (def.open.by === 'clue') return can || !!plan.canOpen?.(def.id);
     return def.open.by === 'pet' ? pet?.id === def.open.pet : can;
   }
 
@@ -1201,6 +1205,7 @@ export function createFieldScene(
       me,
       fire: fireLit ? { x: fireX, y: fireY } : null,
       ring: k,
+      sky: plan.trip.sky?.id,
     });
     paintDusk(g, stage);
 

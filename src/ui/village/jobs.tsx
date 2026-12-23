@@ -48,7 +48,6 @@ import {
 } from '../../core/jobs/workshop';
 import type { CargoLot } from '../../core/region';
 import { hoursLeft, itemCount } from '../../core/selectors';
-import type { LegendNews } from '../../core/legends';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { DiveSetup } from '../../minigames/dive';
@@ -83,7 +82,7 @@ import { formatMoney } from '../format';
 import { close } from '../router';
 import { text } from '../text.ko';
 import { FieldScreen } from '../field/FieldScreen';
-import { GradeDots, gradeLook, lotGrade, lotName, Meter, type GradeLook } from './kit';
+import { GradeDots, gradeLook, legendLines, lotGrade, lotName, Meter, type GradeLook } from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -244,22 +243,6 @@ export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/r
   const field = data.fameById[e.field]!;
   const trick = field.tricks[e.tier - 1]?.name ?? null;
   return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
-}
-
-/** 전설 소식: 징조, 어긋난 것, 새로 적은 실마리(M8-07f) */
-export function legendLines(
-  data: GameData,
-  events: readonly GameEvent[],
-  omen: LegendNews | undefined,
-): string[] {
-  const tl = text.village.legend;
-  const def = omen && data.legendById[omen.legendId]!;
-  return [
-    ...(def ? [`✨ ${def.omen} ${omen.missed === null ? tl.closer : def.miss[omen.missed]!}`] : []),
-    ...events.flatMap((e) =>
-      e.type === 'legend/clue' ? [`📜 ${tl.learned(data.legendById[e.id]!.clues[e.clue]!)}`] : [],
-    ),
-  ];
 }
 
 type Done = Extract<GameEvent, { type: 'job/completed' }>;

@@ -675,6 +675,125 @@
         ],
         "text": "호랑이가 창고를 지켜 주기로 했습니다! 물건을 200칸 더 쌓아 둡니다."
       }
+    },
+    {
+      "id": "trail.snowpeak",
+      "name": "눈마루",
+      "emoji": "🏔️",
+      "theme": "snow",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "desc": "솔재 위로 한 철 내내 눈이 덮인 높은 산입니다. 마을에 비가 오거나 흐리면 여기에는 눈이 내립니다.",
+      "rare": "loot.snowflake",
+      "rooms": [
+        {
+          "id": "room.snow_hare",
+          "kind": "fight",
+          "foe": "foe.snowhare",
+          "hp": 1.25,
+          "damage": 1.5,
+          "loot": [
+            {
+              "item": "loot.snowfur",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.snow_owl",
+          "kind": "fight",
+          "foe": "foe.snowowl",
+          "hp": 1.25,
+          "damage": 1.5,
+          "loot": [
+            {
+              "item": "loot.plume",
+              "qty": [2, 3]
+            }
+          ]
+        },
+        {
+          "id": "room.snow_wolf",
+          "kind": "fight",
+          "foe": "foe.snowwolf",
+          "hp": 1.2,
+          "damage": 1.5,
+          "loot": [
+            {
+              "item": "loot.snowfur",
+              "qty": [2, 4]
+            }
+          ]
+        },
+        {
+          "id": "room.snow_bush",
+          "kind": "gather",
+          "art": "bush",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "herb.deodeok",
+              "weight": 2,
+              "qty": [1, 1]
+            },
+            {
+              "item": "herb.pine_nut",
+              "weight": 2,
+              "qty": [1, 2]
+            },
+            {
+              "item": "loot.icicle",
+              "weight": 3,
+              "qty": [1, 1]
+            }
+          ]
+        },
+        {
+          "id": "room.snow_rock",
+          "kind": "gather",
+          "art": "rock",
+          "nodes": [4, 5],
+          "loot": [
+            {
+              "item": "ore.gold",
+              "weight": 3,
+              "qty": [1, 2]
+            },
+            {
+              "item": "loot.icicle",
+              "weight": 3,
+              "qty": [1, 2]
+            }
+          ]
+        }
+      ],
+      "boss": {
+        "foe": "foe.snowman",
+        "hp": 3.1,
+        "damage": 1.75,
+        "loot": [
+          {
+            "item": "loot.snowfur",
+            "qty": [2, 3]
+          },
+          {
+            "item": "loot.icicle",
+            "qty": [2, 3]
+          }
+        ]
+      },
+      "reward": {
+        "effects": [
+          {
+            "stat": "combat.hp",
+            "add": 12
+          }
+        ],
+        "text": "눈사람 장수가 목도리를 둘러 주었습니다! 최대 체력이 12 늘어납니다.",
+        "legend": "legend.old_ginseng"
+      }
     }
   ]
 }

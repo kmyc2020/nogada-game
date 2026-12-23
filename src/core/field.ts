@@ -17,6 +17,7 @@ import { deriveRng, type Rng } from './rng';
 import { STAT } from './statIds';
 import { usableLot } from './workshop';
 import type { GameState, Lot } from './state';
+import { peakWeatherOn } from './world';
 
 /** 그날 나온 적 하나. at = 어슬렁거리는 자리 번호, room = explore.json의 싸움터 방 */
 export interface FieldFoe {
@@ -74,7 +75,7 @@ export interface Outing {
   rare: boolean;
   /** 지고 가는 장삿짐(core/road). 닿은 마을의 창고에 푼다 */
   load: Lot[];
-  /** 노가다 자리에서 얻은 것. 마을에 닿으면 창고에 풀고, 쓰러지면 배낭처럼 잃는다 */
+  /** 노가다 자리에서 얻은 것. 마을에 닿거나 쓰러져 실려 오면 창고에 푼다 */
   haul: Lot[];
 }
 
@@ -179,6 +180,16 @@ export function packable(
 export const scrollsLeft = (state: GameState, data: GameData): number =>
   stockOf(state, data, data.fields.params.scroll);
 
+/** 높은 산의 오늘 하늘. 마을과 같은 하늘인 곳은 null */
+export const fieldSky = (state: GameState, data: GameData, field: FieldDef) =>
+  field.high ? peakWeatherOn(data, state.meta.seed, state.clock.day) : null;
+
+/** 눈보라 치는 날이면 적이 세지고 전리품이 느는 정도, 아니면 null */
+export function blizzardAt(state: GameState, data: GameData, field: FieldDef) {
+  const { blizzard } = data.fields.params;
+  return fieldSky(state, data, field)?.id === blizzard.weather ? blizzard : null;
+}
+
 // ── 그날의 필드 ────────────────────────────────────────────
 
 const pickWeighted = (rooms: Record<string, number>, rng: Rng): string => {
@@ -203,10 +214,14 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
     const rng = deriveRng(...key, field.id);
     const draw = (from: number[]) => from.splice(rng.int(0, from.length - 1), 1)[0]!;
     const spots = field.foes.spots.map((_, i) => i);
+    const lootMul = blizzardAt(draft, data, field)?.loot ?? 1;
     const foes = Array.from({ length: rng.int(...field.foes.count) }, (): FieldFoe => {
       const id = pickWeighted(field.foes.rooms, rng);
       const room = site.rooms.find((r) => r.id === id)!;
-      const loot = room.kind === 'fight' ? rollLoot(room.loot, rng) : [];
+      const loot = (room.kind === 'fight' ? rollLoot(room.loot, rng) : []).map((l) => ({
+        ...l,
+        qty: l.qty * lootMul,
+      }));
       const scroll = rng.chance(data.fields.params.scrollChance);
       return { at: draw(spots), room: id, loot, ...(scroll && { scroll }) };
     });

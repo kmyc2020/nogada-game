@@ -16,11 +16,12 @@ import type { FieldDef, GameData } from '../../data';
 import type { ReportReply } from '../../minigames/engine/types';
 import type { FieldPlan, RoadReply } from '../../minigames/field';
 import { crossMinOf, roadBlocks, roadFoe, roadNow } from '../../core/road';
+import { secretKey } from '../../core/secrets';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
-import { lotGrade } from '../village/kit';
+import { legendLines, lotGrade } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
@@ -72,7 +73,8 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
     params: data.fields.params,
     combat: data.combat,
     start: startAt(field, from),
-    season: seasonOf(data, state.clock.day).id,
+    // 높은 산은 늘 겨울 빛깔이다
+    season: field.high ? 'season.winter' : seasonOf(data, state.clock.day).id,
     minutesLeft: minutesLeftOf(state, data),
     foods: trip.belt.map((itemId) => ({
       itemId,
@@ -108,6 +110,15 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
     fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
     road: roadPlan(state, data, field),
   };
+}
+
+/** 숨은 곳과 우두머리에게서 들은 전설 소식. 만났으면 그 이름을 크게 알린다 */
+function legendToast(data: GameData, events: readonly GameEvent[]): string | null {
+  const e = events.find((x) => x.type === 'field/secret-taken');
+  const taken = e?.type === 'field/secret-taken' ? e : null;
+  const got = taken?.items.find((i) => data.itemById[i.itemId]?.rarity === 'legend');
+  if (got) return `⭐ ${t.legendFound(data.itemById[got.itemId]!.name)}`;
+  return legendLines(data, events, taken?.legend).join(' ') || null;
 }
 
 export function FieldScreen(props: {
@@ -150,6 +161,12 @@ export function FieldScreen(props: {
       ...base,
       // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
       work: props.onWork ? base.work : null,
+      canOpen: (id: string) =>
+        secretKey(
+          game.getState(),
+          data,
+          base.trip.field.secrets.find((s) => s.id === id)!,
+        ),
       startWork: () => {
         const { work } = base.trip.field;
         from.current = work!.id;
@@ -204,6 +221,8 @@ export function FieldScreen(props: {
       props.onHome(events, before, Math.round(performance.now() - since.current));
     else {
       if (!soon && minutesLeft < crossMinOf(after, data, null)) setOpen('dusk');
+      const legend = legendToast(data, events);
+      if (legend) setToast(legend);
       const met = events.find((e) => e.type === 'field/road-met');
       if (met?.type === 'field/road-met') setToast(roadToast(met.event, met.choice));
     }
@@ -219,7 +238,7 @@ export function FieldScreen(props: {
           key={`${v.field}/${v.day}`}
           scene={(s) => s.fieldMinigame}
           plan={plan}
-          title={`${field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
+          title={`${plan.trip.sky?.emoji ?? field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
           help={t.help}
           labels={{ ...text.arena.labels, ...t.labels }}
           fluid

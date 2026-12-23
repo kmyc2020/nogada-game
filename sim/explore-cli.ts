@@ -1,6 +1,6 @@
 /**
  * 탐험 자동 시험: 산길·장비·실력마다 우두머리까지 가서 이기는 비율과 전리품 값을 본다.
- * 실행: `npm run sim:explore [판 수]`
+ * 실행: `npm run sim:explore [판 수]`. `SITE=trail.snowpeak`을 앞에 붙이면 그 산길만 본다
  */
 import { getGameData } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
@@ -53,9 +53,15 @@ const PLANS: Record<string, [string, (style: string) => Outfit][]> = {
     ['5단 차4', kit(5, 0, food(4, 4))],
     ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
   ],
+  'trail.snowpeak': [
+    ['4단+3 차4', kit(4, 3, food(4, 4))],
+    ['5단 차4', kit(5, 0, food(4, 4))],
+    ['5단+5 차4 화약3', kit(5, 5, food(4, 4), 3)],
+  ],
 };
 
 for (const [siteId, outfits] of Object.entries(PLANS)) {
+  if (process.env.SITE && process.env.SITE !== siteId) continue;
   console.log(`\n${data.trailById[siteId]!.name}`);
   for (const [name, make] of outfits)
     for (const style of ['sword', 'spear', 'club']) {

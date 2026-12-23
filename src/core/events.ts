@@ -168,6 +168,8 @@ export type GameEvent =
       secret: string;
       first: boolean;
       items: { itemId: string; qty: number }[];
+      /** 여기에 있는 전설을 놓쳤을 때의 소식 */
+      legend?: LegendNews;
     }
   | { type: 'field/camped'; fieldId: string }
   | { type: 'farm/sown'; cropId: string; plots: number; cost: number; mate?: string }

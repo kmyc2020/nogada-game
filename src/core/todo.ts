@@ -9,7 +9,7 @@ import { nightBoatWaits } from './jobs/fishing';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
 import { gatesOf } from './field';
-import { legendsToday } from './legends';
+import { fieldOfSecret, legendsToday } from './legends';
 import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
 import { canDeliver, deliverableQuests } from './quests';
@@ -84,6 +84,7 @@ const LEGEND_AT = {
   mining: 'mining',
   dive: 'dive',
   farmcare: 'farm',
+  explore: 'field',
 } as const;
 
 /** 급한 것부터 */
@@ -99,7 +100,8 @@ export function todos(state: GameState, data: GameData): Todo[] {
     out.push({
       kind: 'legend',
       at: LEGEND_AT[def.job.replace('job.', '') as keyof typeof LEGEND_AT],
-      ...(def.site && { site: def.site }),
+      // 숨은 곳의 전설은 그 필드로 나가는 문이 자리다
+      ...(def.site && { site: fieldOfSecret(data, def.site)?.id ?? def.site }),
       count: 1,
       item: def.item,
     });

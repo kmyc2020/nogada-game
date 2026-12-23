@@ -204,6 +204,11 @@
         "weather.snow": 6,
         "weather.blizzard": 1
       }
+    },
+    "high": {
+      "weather.cloudy": "weather.snow",
+      "weather.rain": "weather.snow",
+      "weather.storm": "weather.blizzard"
     }
   },
   "moon": {

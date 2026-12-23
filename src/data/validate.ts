@@ -962,6 +962,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       const { open } = s;
       if (open.by === 'pet' && !pets.pets.some((p) => p.id === open.pet))
         push(file, `${at}.secrets[${j}].open`, `없는 동료입니다: ${open.pet}`);
+      if (open.by === 'clue' && !legends.legends.some((l) => l.id === open.legend))
+        push(file, `${at}.secrets[${j}].open`, `없는 전설입니다: ${open.legend}`);
       for (const l of s.loot) checkItemRef(l.item, file, `${at}.secrets[${j}].loot`);
     });
     for (const { to } of f.exits) {
@@ -1615,6 +1617,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       [fishing.id]: fishing.zones,
       [mining.id]: mining.layers,
       [dive.id]: dive.sites,
+      [explore.id]: fields.fields.flatMap((f) => f.secrets),
     };
     const known = sites[l.job];
     if (l.job === farmcare.id ? !l.plots || l.site : !known?.some((s) => s.id === l.site))
@@ -1624,6 +1627,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const { weather } = l.when;
     if (weather && !world.weather.kinds.some((w) => w.id === weather))
       push(file, `${at}.when.weather`, `없는 날씨입니다: ${weather}`);
+    if ((l.job === explore.id) !== 'pet' in l.how)
+      push(file, `${at}.how`, '함께 갈 동료는 탐험 전설에만 적습니다');
+    if ('pet' in l.how) {
+      const { pet } = l.how;
+      if (!pets.pets.some((p) => p.id === pet))
+        push(file, `${at}.how.pet`, `없는 동료입니다: ${pet}`);
+    }
     if ('bait' in l.how) {
       const { bait } = l.how;
       if (!fishing.baits.some((b) => b.item === bait))
@@ -1705,6 +1715,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     foeRef(site.boss.foe, `${at}.boss.foe`);
     lootRef(site.boss.loot, `${at}.boss.loot`);
     checkEffects(site.reward.effects, FILE_NAMES.explore, `${at}.reward.effects`);
+    const { legend } = site.reward;
+    if (legend && !legends.legends.some((l) => l.id === legend))
+      push(FILE_NAMES.explore, `${at}.reward.legend`, `없는 전설입니다: ${legend}`);
   });
 
   // regions

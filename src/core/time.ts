@@ -125,7 +125,10 @@ export const freshnessStep: SettleStep = {
       else delete draft.depots[regionId];
     }
     const { out } = draft.fields;
-    if (out) out.load = ageAll(out.load);
+    if (out) {
+      out.load = ageAll(out.load);
+      out.haul = ageAll(out.haul);
+    }
     report.spoiled = [...spoiled].map(([itemId, qty]) => ({ itemId, qty }));
   },
 };

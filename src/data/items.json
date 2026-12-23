@@ -735,6 +735,35 @@
     "note": "먼물섬 달그늘 숲의 희귀 재료"
   },
   {
+    "id": "loot.snowfur",
+    "name": "눈빛 털",
+    "emoji": "🧶",
+    "color": "#cfe3f2",
+    "category": "loot",
+    "basePrice": 40,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.icicle",
+    "name": "녹지 않는 고드름",
+    "emoji": "🧊",
+    "category": "loot",
+    "basePrice": 46,
+    "volume": 1,
+    "tags": ["loot", "material"]
+  },
+  {
+    "id": "loot.snowflake",
+    "name": "눈꽃 결정",
+    "emoji": "❄️",
+    "category": "loot",
+    "basePrice": 420,
+    "volume": 1,
+    "tags": ["loot", "material", "rare"],
+    "note": "솔재 눈 고개의 희귀 재료"
+  },
+  {
     "id": "sea.seaweed",
     "name": "돌미역",
     "emoji": "🌿",
@@ -1282,6 +1311,19 @@
     "note": "귀에 대면 종소리가 들리는 진주"
   },
   {
+    "id": "herb.old_ginseng",
+    "name": "천 년 산삼",
+    "emoji": "🌱",
+    "color": "#d9a441",
+    "category": "herb",
+    "basePrice": 9000,
+    "volume": 1,
+    "tags": ["mountain", "rare"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "사람 모양으로 자란, 눈 속에서만 잎을 여는 삼"
+  },
+  {
     "id": "herb.wild_ginseng",
     "name": "산삼",
     "emoji": "🌱",
@@ -1490,5 +1532,26 @@
     "volume": 1,
     "tags": ["craft"],
     "rarity": "legend"
+  },
+  {
+    "id": "ware.ginseng_jar",
+    "name": "천 년 산삼 꿀단지",
+    "emoji": "🍯",
+    "color": "#d9a441",
+    "category": "ware",
+    "basePrice": 14000,
+    "volume": 1,
+    "tags": ["craft"],
+    "rarity": "legend"
+  },
+  {
+    "id": "ware.snow_norigae",
+    "name": "눈꽃 노리개",
+    "emoji": "🎐",
+    "color": "#9fd3ea",
+    "category": "ware",
+    "basePrice": 950,
+    "volume": 1,
+    "tags": ["craft"]
   }
 ]

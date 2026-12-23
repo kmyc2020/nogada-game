@@ -39,8 +39,9 @@ export function allStocks(state: GameState): { regionId: string; lots: readonly 
   return [
     { regionId: state.player.regionId, lots: state.inventory },
     ...Object.entries(state.depots).map(([regionId, lots]) => ({ regionId, lots })),
-    // 지고 가는 장삿짐(core/road)
+    // 지고 가는 장삿짐(core/road)과 숲의 노가다 자리에서 얻은 것
     { regionId: state.player.regionId, lots: state.fields.out?.load ?? [] },
+    { regionId: state.player.regionId, lots: state.fields.out?.haul ?? [] },
   ];
 }
 

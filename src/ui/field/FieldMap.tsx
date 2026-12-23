@@ -13,9 +13,10 @@ const t = text.field;
 /** 작은 그림의 폭(px) */
 const MINI_W = 190;
 
-/** 숨은 곳을 여는 것의 그림: 화약, 동료, 발자국 */
+/** 숨은 곳을 여는 것의 그림: 화약, 동료, 그림 쪽지, 발자국 */
 export function secretKeyEmoji(data: GameData, { open }: FieldDef['secrets'][number]): string {
   if (open.by === 'bomb') return data.itemById[data.jobs.explore.params.bombItem]!.emoji;
+  if (open.by === 'clue') return '📜';
   return open.by === 'pet' ? data.petById[open.pet]!.emoji : '🐾';
 }
 

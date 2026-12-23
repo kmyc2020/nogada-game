@@ -2,7 +2,7 @@
 import { ARENA } from '../../core/duel';
 import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
-import { disc, emojiAt, textAt } from '../duel/draw';
+import { disc, drawSnow, emojiAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
 import type { FieldDef, RoadEventId } from '../../data';
 
@@ -324,6 +324,30 @@ export function drawSecret(
     g.fill();
     for (const dx of [-15, 0, 15]) emojiAt(g, o.full ? '🌿' : '🌱', x + dx, y - 13, 18);
     top = 46;
+  } else if (art === 'crack') {
+    // 눈 덮인 바위 사이의 틈
+    shadow(g, x, y + 2, 34);
+    for (const [dx, dy, r, c] of [
+      [-21, -14, 19, '#7f8d9a'],
+      [21, -13, 18, '#73818e'],
+      [-19, -28, 13, '#8c9aa6'],
+      [20, -28, 12, '#808e9b'],
+    ] as const)
+      disc(g, x + dx, y + dy, r, c);
+    g.fillStyle = '#25303a';
+    g.beginPath();
+    g.moveTo(x - 7, y + 2);
+    g.lineTo(x - 3, y - 36);
+    g.lineTo(x + 4, y - 36);
+    g.lineTo(x + 8, y + 2);
+    g.fill();
+    g.fillStyle = '#f7fbfd';
+    g.beginPath();
+    g.ellipse(x - 20, y - 38, 15, 6, -0.15, 0, Math.PI * 2);
+    g.ellipse(x + 21, y - 38, 14, 6, 0.15, 0, Math.PI * 2);
+    g.fill();
+    if (o.open && o.full) emojiAt(g, '🌱', x + 1, y - 4 + Math.sin(now / 500), 15);
+    top = 58;
   } else {
     // 너구리 창고: 발자국을 읽을 줄 모르면 낙엽 더미로만 보인다
     shadow(g, x, y + 4, 26);
@@ -489,9 +513,13 @@ export function paintAir(
     fire: { x: number; y: number } | null;
     /** 싸움터가 그어진 정도. 싸울 때는 밝힌다 */
     ring: number;
+    /** 높은 산의 오늘 하늘 */
+    sky?: string | undefined;
   },
 ): void {
   const { cam, now } = o;
+  if (o.sky === 'weather.snow' || o.sky === 'weather.blizzard')
+    drawSnow(g, view, now, { cam, wild: o.sky === 'weather.blizzard' });
   const { width: w, height: h } = view;
   if (map.theme === 'mist') {
     // 구름 한 덩이마다 빠르기가 달라 깊이가 느껴진다

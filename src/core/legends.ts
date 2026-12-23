@@ -16,7 +16,7 @@ import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
 import { STAT } from './statIds';
 import { dayEndOf, hoursLeftOf } from './time';
-import { isJobClosedByWeather, isRainbowDay, weatherOn } from './world';
+import { isJobClosedByWeather, isRainbowDay, peakWeatherOn, weatherOn } from './world';
 
 export interface LegendsState {
   /** 전설 ID → 아는 실마리 번호(0 소문, 1 자리, 2 때, 3 방법) */
@@ -52,9 +52,10 @@ export function isLegendTime(
   day: number,
   hour = Infinity,
 ): boolean {
-  const { moon, weather, rainbow, fromHour } = def.when;
+  const { moon, weather, high, rainbow, fromHour } = def.when;
+  const skyOn = high ? peakWeatherOn : weatherOn;
   if (moon && moonOn(data, day) !== moon) return false;
-  if (weather && weatherOn(data, state.meta.seed, day).id !== weather) return false;
+  if (weather && skyOn(data, state.meta.seed, day).id !== weather) return false;
   if (rainbow && !isRainbowDay(data, state.meta.seed, day)) return false;
   return hour >= (fromHour ?? 0);
 }
@@ -132,6 +133,31 @@ const pickSight = (seen: LegendSight[]): LegendSight | null =>
       score(s.match) >= 2 && score(s.match) > (best ? score(best.match) : 0) ? s : best,
     null,
   );
+
+/** 숨은 곳을 살펴볼 때의 전설: 그 자리에 있고, 하늘과 함께 간 동료를 본다 */
+export function searchSight(
+  state: GameState,
+  data: GameData,
+  secretId: string,
+): LegendSight | null {
+  const { day } = state.clock;
+  return pickSight(
+    data.legends.legends.flatMap((def) =>
+      'pet' in def.how && def.site === secretId
+        ? [
+            {
+              def,
+              match: {
+                site: true,
+                when: isLegendTime(state, data, def, day),
+                how: state.pets.with === def.how.pet,
+              },
+            },
+          ]
+        : [],
+    ),
+  );
+}
 
 /** 거둘 때의 전설: 같은 작물 여러 칸, 하늘, 거름과 돌봄 */
 export function harvestSight(
@@ -270,6 +296,10 @@ export function rodNeeded(state: GameState, data: GameData, def: LegendDef): Too
   return rods.filter((t) => lift(t) >= power).sort((a, b) => a.price - b.price)[0] ?? null;
 }
 
+/** 그 숨은 곳이 있는 필드 */
+export const fieldOfSecret = (data: GameData, secretId: string) =>
+  data.fields.fields.find((f) => f.secrets.some((s) => s.id === secretId));
+
 /** 조건을 다 아는 전설 가운데 오늘 만나러 갈 수 있는 것 */
 export function legendsToday(state: GameState, data: GameData): LegendDef[] {
   const { day, hour } = state.clock;
@@ -287,6 +317,11 @@ export function legendsToday(state: GameState, data: GameData): LegendDef[] {
     if (!isUnlocked(state, data, job.unlock)) return false;
     if (isJobClosedByWeather(data, state.meta.seed, day, job.id)) return false;
     if ('trick' in def.how && jobTier(state, data, job.id) < def.how.trick) return false;
+    if ('pet' in def.how) {
+      const field = fieldOfSecret(data, def.site!)!;
+      if (!(def.how.pet in state.pets.friends) || !isUnlocked(state, data, field.unlock))
+        return false;
+    }
     if (rodNeeded(state, data, def)) return false;
     const start = Math.max(hour, def.when.fromHour ?? 0);
     return hoursLeftOf(state, data) >= job.hours && start + job.hours <= dayEndOf(state, data);

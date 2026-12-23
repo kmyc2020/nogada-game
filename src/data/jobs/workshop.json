@@ -625,6 +625,34 @@
       "desc": "산호 가지 1개와 은광석 4개로 노리개 1개."
     },
     {
+      "id": "recipe.snow_norigae",
+      "name": "눈꽃 노리개 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "inputs": [
+        {
+          "item": "loot.snowflake",
+          "qty": 1
+        },
+        {
+          "item": "loot.icicle",
+          "qty": 2
+        },
+        {
+          "item": "loot.snowfur",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.snow_norigae",
+        "qty": 1
+      },
+      "desc": "눈꽃 결정 1개, 고드름 2개, 눈빛 털 3뭉치로 노리개 1개."
+    },
+    {
       "id": "recipe.ember_lamp",
       "name": "불씨 등잔 만들기",
       "facility": "slot.forge",
@@ -839,6 +867,30 @@
         "qty": 1
       },
       "desc": "용궁 진주 1개와 금광석 3개로 풍경 1개."
+    },
+    {
+      "id": "recipe.ginseng_jar",
+      "name": "천 년 산삼 꿀단지 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "herb.old_ginseng",
+          "qty": 1
+        },
+        {
+          "item": "herb.pine_nut",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.ginseng_jar",
+        "qty": 1
+      },
+      "desc": "천 년 산삼 1개와 잣 3개로 꿀단지 1개."
     }
   ]
 }

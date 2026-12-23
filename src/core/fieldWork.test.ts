@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import type { Action } from './actions';
+import { isFound } from './collection';
 import { standIn } from './field.testkit';
 import { fishingPlanFor } from './jobs/fishing';
 import { miningPlanFor } from './jobs/mining';
 import { findChance, rollFind } from './rarity';
 import { reduce } from './reducer';
-import { itemCount } from './selectors';
+import { inventoryValue, itemCount } from './selectors';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -50,7 +51,7 @@ describe('필드의 노가다 자리(M8-08c ③)', () => {
     },
   );
 
-  it('캔 것은 배낭에 들고, 마을에 닿으면 창고에 들어간다. 쓰러지면 잃는다', () => {
+  it('캔 것은 배낭에 들고, 마을에 닿으면 창고에 들어간다. 쓰러져 실려 와도 그대로다', () => {
     const field = data.fieldById['field.flatrock']!;
     // 광석이 나오는 판을 찾는다
     for (let i = 0; i < 40; i++) {
@@ -78,10 +79,23 @@ describe('필드의 노가다 자리(M8-08c ③)', () => {
         result: { outcome: 'lost', hp: 0, ate: 0, bombs: 0 },
       });
       expect(lost.state.fields.out).toBeNull();
-      expect(itemCount(lost.state, itemId)).toBe(itemCount(s, itemId));
+      expect(itemCount(lost.state, itemId)).toBe(itemCount(s, itemId) + qty);
       return;
     }
     throw new Error('광석이 나오는 판이 없다');
+  });
+
+  it('숲에서 낚은 것도 야영하면 묵고, 가진 것과 순자산에 들어간다', () => {
+    const s = worker(data.fieldById['field.mossbog']!);
+    const [fish] = data.items.filter((i) => i.category === 'fish' && i.perish !== undefined);
+    const empty = inventoryValue(s, data);
+    s.fields.out!.haul.push({ itemId: fish!.id, qty: 3, age: 0, quality: 0 });
+    expect(inventoryValue(s, data)).toBeGreaterThan(empty);
+    expect(isFound(s, fish!.id)).toBe(true);
+    s.clock.hour = data.game.calendar.dayEndHour - 1;
+    const camped = act(s, { type: 'field/camp' }).state;
+    expect(camped.clock.day).toBe(s.clock.day + 1);
+    expect(camped.fields.out!.haul[0]!.age).toBeGreaterThan(0);
   });
 
   it('한 판 하고 건너갈 시간이 없으면 시작하지 못한다', () => {

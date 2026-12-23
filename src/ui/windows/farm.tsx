@@ -25,7 +25,7 @@ import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { pairEffects } from '../village/Combos';
-import { legendLines, useJobs } from '../village/jobs';
+import { useJobs } from '../village/jobs';
 import { takePrefill } from '../village/prefill';
 import {
   Amount,
@@ -41,6 +41,7 @@ import {
   Tiles,
   useSay,
   type WindowProps,
+  legendLines,
 } from '../village/kit';
 import { Supplies } from './tools';
 

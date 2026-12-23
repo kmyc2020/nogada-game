@@ -1363,6 +1363,8 @@ export const worldSchema = z.strictObject({
         }),
       )
       .min(1),
+    /** 높은 산의 하늘: 마을이 왼쪽 날씨면 산에는 오른쪽. 없는 것은 마을과 같다 */
+    high: z.record(contentId, contentId),
     /** 계절 ID → 날씨 ID → 카드 장수. 한 철의 날 수만큼 섞어 하루에 한 장씩 쓴다 */
     cards: z.record(z.string(), z.record(z.string(), z.number().int().positive())),
   }),
@@ -1724,14 +1726,14 @@ export const exploreSchema = z.strictObject({
   }),
   /** 탐험에서 먹을 수 있는 것과 차는 체력 */
   foods: z.array(z.strictObject({ item: contentId, heal: z.number().int().positive() })).min(1),
-  /** 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`(`wood`·`mist`·`cave`, 색은 `minigames/duel/draw.ts` LAND), 희귀 재료 `rare` */
+  /** 산길: 지역, 여는 조건 `unlock`, 그림 분위기 `theme`(`wood`·`mist`·`cave`·`night`·`snow`, 색은 `minigames/duel/draw.ts` LAND), 희귀 재료 `rare` */
   sites: z
     .array(
       z.strictObject({
         id: contentId,
         name,
         emoji,
-        theme: z.enum(['wood', 'mist', 'cave', 'night']),
+        theme: z.enum(['wood', 'mist', 'cave', 'night', 'snow']),
         region: contentId,
         unlock: conditionSchema,
         desc: z.string().min(1).max(120),
@@ -1747,7 +1749,12 @@ export const exploreSchema = z.strictObject({
           loot: z.array(lootRange),
         }),
         /** 우두머리를 처음 쫓아내면 늘 얻는 효과 */
-        reward: z.strictObject({ effects: z.array(effectSchema), text: z.string().min(1).max(80) }),
+        reward: z.strictObject({
+          effects: z.array(effectSchema),
+          text: z.string().min(1).max(80),
+          /** 그림 쪽지: 이 전설의 자리 실마리를 함께 얻는다 */
+          legend: contentId.optional(),
+        }),
       }),
     )
     .min(1),
@@ -2407,7 +2414,7 @@ const sentence = z.string().min(1);
  * legends.json 메모
  * - `chance`: 세 조건이 맞은 판에서 만날 확률 `base`와 못 만날 때마다 더하는 `perMiss`. `book`: 도감에 적히는 수첩 이름.
  * - `fame[]`: 그 분야가 이 단에 오를 때마다 실마리 하나. `fameAll`: 이 단에 오르면 남은 실마리 모두.
- * - `legends[]`: `id`(`legend.*`, 저장에 남으므로 바꾸지 않는다), `item`(전설 등급 물건), `job`, `site`(자리. 밭은 `plots` 칸 수), `power`(낚시: 낚싯대가 버텨야 하는 힘), `when`(`moon`·`weather`·`rainbow`·`fromHour` 가운데 하나 이상), `how`(`bait` 미끼 / `trick` 배워야 하는 단 / `moss`+`care` 거름과 돌봄 / `breath`+`row` 남길 숨과 문의 깊이).
+ * - `legends[]`: `id`(`legend.*`, 저장에 남으므로 바꾸지 않는다), `item`(전설 등급 물건), `job`, `site`(자리. 밭은 `plots` 칸 수), `power`(낚시: 낚싯대가 버텨야 하는 힘), `when`(`moon`·`weather`·`rainbow`·`fromHour` 가운데 하나 이상), `how`(`bait` 미끼 / `trick` 배워야 하는 단 / `moss`+`care` 거름과 돌봄 / `breath`+`row` 남길 숨과 문의 깊이 / `pet` 함께 갈 동료. 탐험의 `site`는 숨은 곳 ID).
  * - 글: `clues[4]`(소문·자리·때·방법 실마리), `exact[3]`(다 모으면 적히는 자리·때·방법), `omen`(징조), `miss[3]`(그 조건만 어긋났을 때).
  * - `farm.json`의 `moss`(거름 물건, `yield` 수확량, `luckMul` 귀한 싹), `pairs[]`(섞어 심기 짝. `yield`·`care`·`luckMul`·`days` 가운데 돕는 것 하나), `graft`(접붙이기 확률 `base`와 못 될 때마다 `perMiss`).
  */
@@ -2437,6 +2444,8 @@ export const legendsSchema = z.strictObject({
         when: z.strictObject({
           moon: z.enum(['full', 'new']).optional(),
           weather: contentId.optional(),
+          /** 마을이 아니라 높은 산의 날씨로 본다 */
+          high: z.literal(true).optional(),
           rainbow: z.literal(true).optional(),
           fromHour: count.optional(),
         }),
@@ -2446,6 +2455,8 @@ export const legendsSchema = z.strictObject({
           z.strictObject({ moss: z.literal(true), care: share }),
           /** 숨을 이 비율보다 많이 남기고 row째 줄의 문에 들어간다 */
           z.strictObject({ breath: share, row: count }),
+          /** 이 동료와 함께 간다 */
+          z.strictObject({ pet: contentId }),
         ]),
         /** 소문·자리·때·방법 */
         clues: z.array(sentence).length(4),
@@ -2573,6 +2584,8 @@ const propsSchema = z.array(
       'silver',
       'moonbell',
       'moon',
+      // 눈마루: 얼어붙은 폭포
+      'icefall',
     ]),
     x: z.number(),
     y: z.number(),
@@ -2670,6 +2683,13 @@ export const fieldsSchema = z.strictObject({
     scrollChance: ratio,
     /** 필드 하나에서 귀한 것이 나올 확률의 몫(하루에 여러 필드를 돌아도 예전 한 판만큼) */
     findShare: ratio,
+    /** 눈보라 치는 산(high)의 보통 적: 체력·피해·전리품 배율 */
+    blizzard: z.strictObject({
+      weather: contentId,
+      hp: positive,
+      damage: positive,
+      loot: z.number().int().positive(),
+    }),
     /** 하루 한 번 모닥불에서 차는 체력(최대 체력의 몫) */
     fireHeal: ratio,
     /** 걷는 빠르기(px/초): 나(`walk`), 적이 어슬렁거릴 때·쫓을 때·돌아갈 때 */
@@ -2724,7 +2744,9 @@ export const fieldsSchema = z.strictObject({
         id: contentId,
         name,
         emoji,
-        theme: z.enum(['wood', 'shore', 'mist', 'cave', 'night']),
+        theme: z.enum(['wood', 'shore', 'mist', 'cave', 'night', 'snow']),
+        /** 높은 산: 하늘이 마을과 다르다(world.json weather.high) */
+        high: z.literal(true).optional(),
         /** 이어지는 산길 기록(explore.json sites). 적·줍는 것·우두머리·희귀 재료가 거기 있다 */
         site: contentId,
         unlock: conditionSchema,
@@ -2763,13 +2785,15 @@ export const fieldsSchema = z.strictObject({
             z.strictObject({
               id: contentId,
               name,
-              art: z.enum(['wall', 'burrow', 'nest', 'islet', 'ledge', 'store']),
+              art: z.enum(['wall', 'burrow', 'nest', 'islet', 'ledge', 'store', 'crack']),
               at: point,
               look: point.optional(),
               open: z.discriminatedUnion('by', [
                 z.strictObject({ by: z.literal('bomb') }),
                 z.strictObject({ by: z.literal('pet'), pet: contentId }),
                 z.strictObject({ by: z.literal('trick') }),
+                // 수첩에 그 전설의 자리가 적혀 있으면
+                z.strictObject({ by: z.literal('clue'), legend: contentId }),
               ]),
               again: z.number().int().positive(),
               loot: z

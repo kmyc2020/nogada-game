@@ -13,7 +13,16 @@ import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
 import { canFishDark, nightBoatWaits } from './jobs/fishing';
-import { gatherClues, harvestSight, isFullMatch, rollLegend, settleSight } from './legends';
+import {
+  CLUES,
+  gatherClues,
+  harvestSight,
+  isFullMatch,
+  learnClues,
+  rollLegend,
+  searchSight,
+  settleSight,
+} from './legends';
 import {
   statValue,
   isUnlocked,
@@ -521,8 +530,7 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
   const { bag, used, met, fights, minutes, won, rare, load, haul } = current(out);
   draft.fields.out = null;
-  if (!lost)
-    for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
+  for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
@@ -892,6 +900,11 @@ const handlers: HandlerTable = {
       door: doorId,
       ...(firstWin && { firstWin }),
     });
+    // 처음 이기면 전설의 자리를 그린 쪽지를 받는다
+    const note = firstWin && site.reward.legend && data.legendById[site.reward.legend];
+    if (note)
+      for (const clue of learnClues(draft, note, [CLUES.site]))
+        ctx.emit({ type: 'legend/clue', id: note.id, clue, from: 'find' });
     if (outcome === 'lost') comeHome(draft, ctx, true);
   },
   'field/pick': (draft, { node: index }, ctx) => {
@@ -1010,10 +1023,13 @@ const handlers: HandlerTable = {
         return ctx.reject('not-enough-items');
       out.bombs -= 1;
     }
-    const items = secretLoot(before, secret);
+    const items = secretLoot(before, data, secret);
+    const sight = searchSight(before, data, id);
     draft.fields.secrets[id] = draft.clock.day;
     intoBag(draft, data, items);
-    ctx.emit({ type: 'field/secret-taken', secret: id, first, items });
+    const got = !!sight && items.some((i) => i.itemId === sight.def.item);
+    const legend = sight && settleSight(draft, sight, got, ctx.emit);
+    ctx.emit({ type: 'field/secret-taken', secret: id, first, items, ...(legend && { legend }) });
   },
   'field/work': (draft, _action, ctx) => {
     const { data, before } = ctx;

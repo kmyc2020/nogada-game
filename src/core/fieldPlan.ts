@@ -2,8 +2,16 @@
  * 필드 한 곳을 걸어 다니는 데 필요한 것(M8-08a): 지금 상태에서 적·줍는 것·문·내 힘을 모아 준다.
  * 화면(`minigames/field`)과 시뮬 봇이 함께 쓴다. 저장하지 않는 파생값이다.
  */
-import type { FieldDef, GameData } from '../data';
-import { doorBoss, doorOpensOn, fieldNow, petHere, type FieldNodeArt } from './field';
+import type { FieldDef, GameData, WeatherDef } from '../data';
+import {
+  blizzardAt,
+  doorBoss,
+  doorOpensOn,
+  fieldNow,
+  fieldSky,
+  petHere,
+  type FieldNodeArt,
+} from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
 import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
@@ -61,6 +69,8 @@ export interface FieldTrip {
   petId: string | null;
   /** 발자국 읽기(사냥꾼 비법): 지도에 오늘의 적과 줍는 것이 보인다 */
   tracks: boolean;
+  /** 마을과 다른 하늘(높은 산). 마을과 같은 곳은 null */
+  sky: WeatherDef | null;
 }
 
 /** 필드에 나가 있지 않으면 null */
@@ -71,6 +81,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const today = field && days[field.id];
   if (!out || !field || !today || !fighter) return null;
   const { rooms } = data.trailById[field.site]!;
+  const wild = blizzardAt(state, data, field);
   return {
     field,
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
@@ -81,7 +92,9 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     foes: today.foes.flatMap((f, index) => {
       const room = rooms.find((r) => r.id === f.room);
       if (f.done || room?.kind !== 'fight') return [];
-      const { foe: foeId, hp, damage } = room;
+      const { foe: foeId } = room;
+      const hp = room.hp * (wild?.hp ?? 1);
+      const damage = room.damage * (wild?.damage ?? 1);
       const { scroll } = data.fields.params;
       const loot = [...f.loot, ...(f.scroll ? [{ itemId: scroll, qty: 1 }] : [])];
       return [{ index, foeId, at: field.foes.spots[f.at]!, hp, damage, loot }];
@@ -102,10 +115,11 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       open: secretOpen(state, def),
       fullOn: secretFullOn(state, def),
       seen: def.id in state.fields.secrets,
-      loot: secretLoot(state, def),
+      loot: secretLoot(state, data, def),
     })),
     fireLit: !today.rested,
     petId: petHere(state, data, field)?.id ?? null,
     tracks: hasTrick(state, data, data.jobs.explore.id),
+    sky: fieldSky(state, data, field),
   };
 }

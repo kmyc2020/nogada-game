@@ -93,6 +93,15 @@ export const LAND: Record<
     path: '#b3b2b8',
     bush: ['#34507a', '#4a6b93'],
   },
+  snow: {
+    out: '#a9bccb',
+    ground: '#e6eef3',
+    patch: 'rgba(170,195,215,0.35)',
+    grass: 'rgba(140,165,185,0.45)',
+    flower: '#ffffff',
+    path: '#cfd9e0',
+    bush: ['#5a8474', '#e8f0f2'],
+  },
 };
 
 /** 싸움터. 곳곳이 달라 보이게 vary로 풀 자리를 흩는다 */
@@ -225,11 +234,44 @@ export function drawNight(g: Ctx, view: StageView, now: number): void {
   }
 }
 
-/** 탐험지마다의 공기: 안개, 굴속 어둠, 달밤 */
+/** 눈: 바람에 흔들리며 내린다. wild = 눈보라. cam을 주면 걸어도 땅에 붙어 보인다 */
+export function drawSnow(
+  g: Ctx,
+  view: { width: number; height: number },
+  now: number,
+  o: { wild?: boolean; cam?: { x: number; y: number } } = {},
+): void {
+  const { wild = false, cam = { x: 0, y: 0 } } = o;
+  const w = view.width + 40;
+  const h = view.height + 40;
+  if (wild) {
+    g.fillStyle = 'rgba(232,240,247,0.3)';
+    g.fillRect(0, 0, view.width, view.height);
+  }
+  g.fillStyle = 'rgba(255,255,255,0.95)';
+  g.strokeStyle = 'rgba(110,142,172,0.7)';
+  g.lineWidth = 1;
+  g.beginPath();
+  const many = Math.round((w * h) / (wild ? 3200 : 7000));
+  for (let i = 0; i < many; i++) {
+    const near = 0.6 + (i % 5) * 0.16;
+    const drift = wild ? now * 0.24 * near : Math.sin(now / 1300 + i) * 16;
+    const x = (((i * 97.3 + drift - cam.x * near) % w) + w) % w;
+    const y = (((i * 61.7 + now * (wild ? 0.2 : 0.055) * near - cam.y * near) % h) + h) % h;
+    const r = 1.3 + near * 1.5;
+    g.moveTo(x - 20 + r, y - 20);
+    g.arc(x - 20, y - 20, r, 0, 7);
+  }
+  g.stroke();
+  g.fill();
+}
+
+/** 탐험지마다의 공기: 안개, 굴속 어둠, 달밤, 눈 */
 export function drawAir(g: Ctx, view: StageView, theme: Theme | undefined, now: number): void {
   if (theme === 'mist') drawMist(g, view, now);
   if (theme === 'cave') drawCave(g, view, now);
   if (theme === 'night') drawNight(g, view, now);
+  if (theme === 'snow') drawSnow(g, view, now);
 }
 
 export function bar(g: Ctx, y: number, title: string, v: number, max: number, color: string): void {

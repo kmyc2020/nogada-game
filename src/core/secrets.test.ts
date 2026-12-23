@@ -28,6 +28,7 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
     base.pets.friends[open.pet] = { bond: 9, exp: 0 };
     base.pets.with = open.pet;
   }
+  if (ready && open.by === 'clue') base.legends.clues[open.legend] = [1];
   if (ready && open.by === 'trick') {
     const fame = data.fameByJob['job.explore']!;
     base.fame.points[fame.id] = 1_000_000;
@@ -42,7 +43,7 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
 }
 
 describe('숨은 곳(M8-08c ②)', () => {
-  it('열두 곳이고, 여는 법마다 둘씩이다', () => {
+  it('여는 법마다 둘씩이고, 그림 쪽지로 여는 곳이 하나 있다', () => {
     const ways = all.map(({ s }) => (s.open.by === 'pet' ? s.open.pet : s.open.by));
     const count = Object.fromEntries(ways.map((w) => [w, ways.filter((v) => v === w).length]));
     expect(count).toEqual({
@@ -52,6 +53,7 @@ describe('숨은 곳(M8-08c ②)', () => {
       'pet.magpie': 2,
       'pet.otter': 2,
       'pet.goat': 2,
+      clue: 1,
     });
   });
 

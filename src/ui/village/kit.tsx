@@ -6,7 +6,13 @@ import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
 import { findChance, gradeRank, isEpicOpen, lotRarity } from '../../core/rarity';
-import { isLegendKnown, legendChance, legendSight, rodNeeded } from '../../core/legends';
+import {
+  isLegendKnown,
+  legendChance,
+  legendSight,
+  rodNeeded,
+  type LegendNews,
+} from '../../core/legends';
 import { formatMoney, withJosa } from '../format';
 import { text } from '../text.ko';
 
@@ -435,4 +441,20 @@ export function conditionText(d: GameData, unlock: Condition): string {
   };
   walk(unlock);
   return parts.length > 0 ? parts.join(text.work.lockJoin) : text.work.locked;
+}
+
+/** 전설 소식: 징조, 어긋난 것, 새로 적은 실마리(M8-07f) */
+export function legendLines(
+  data: GameData,
+  events: readonly GameEvent[],
+  omen: LegendNews | undefined,
+): string[] {
+  const tl = text.village.legend;
+  const def = omen && data.legendById[omen.legendId]!;
+  return [
+    ...(def ? [`✨ ${def.omen} ${omen.missed === null ? tl.closer : def.miss[omen.missed]!}`] : []),
+    ...events.flatMap((e) =>
+      e.type === 'legend/clue' ? [`📜 ${tl.learned(data.legendById[e.id]!.clues[e.clue]!)}`] : [],
+    ),
+  ];
 }

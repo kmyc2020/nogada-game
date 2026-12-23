@@ -72,6 +72,13 @@ type LandTheme = NonNullable<Terrain['theme']>;
 const LANDS: Partial<Record<LandTheme, Partial<Palette> & { cliff?: [string, string] }>> = {
   shore: { grass: '#c3b08c', tuft: '#ad9a76', hill: '#8fa068', hillDark: '#7c8d57' },
   mist: { cliff: ['#76807a', '#626c67'] },
+  snow: {
+    grass: '#e6eef3',
+    tuft: '#c9d8e2',
+    hill: '#c3d2de',
+    hillDark: '#aabccb',
+    cliff: ['#8b9aa8', '#74838f'],
+  },
   cave: {
     grass: '#8a98a3',
     tuft: '#7a8894',
@@ -152,6 +159,10 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
   const pal = { ...paletteOf(seasonId), ...land };
   const [cliff, crack] = land?.cliff ?? ['#8c7a5c', '#76664b'];
   const bare = def.theme === 'cave';
+  const white = def.theme === 'snow';
+  const rim = bare ? '#75818b' : white ? '#b3c0ca' : '#c3a877';
+  const dirt = seasonId === 'season.winter' ? '#e6d9be' : '#dcc393';
+  const path = bare ? '#a3adb3' : white ? '#cfd9e0' : dirt;
   g.fillStyle = pal.grass;
   g.fillRect(view.x, view.y, view.w, view.h);
   // 풀포기
@@ -176,20 +187,10 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
     const list = areasIn(def, kinds, view);
     const kind = kinds[0];
     if (kind === 'road') {
-      for (const a of list)
-        box(g, a.x - 2, a.y - 2, a.w + 4, a.h + 4, 12, bare ? '#75818b' : '#c3a877');
-      for (const a of list)
-        box(
-          g,
-          a.x,
-          a.y,
-          a.w,
-          a.h,
-          10,
-          bare ? '#a3adb3' : seasonId === 'season.winter' ? '#e6d9be' : '#dcc393',
-        );
+      for (const a of list) box(g, a.x - 2, a.y - 2, a.w + 4, a.h + 4, 12, rim);
+      for (const a of list) box(g, a.x, a.y, a.w, a.h, 10, path);
       for (const a of list) {
-        g.fillStyle = bare ? 'rgba(60,75,90,0.25)' : 'rgba(140,110,60,0.22)';
+        g.fillStyle = bare || white ? 'rgba(60,75,90,0.25)' : 'rgba(140,110,60,0.22)';
         for (let i = 0; i < (a.w * a.h) / 1500; i++) {
           const x = a.x + noise(i, a.x + a.y) * (a.w - 12) + 6;
           const y = a.y + noise(a.y + a.w, i) * (a.h - 12) + 6;
@@ -205,8 +206,8 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
         for (let x = a.x; x < a.x + a.w; x += 46) {
           const n = noise(x, a.h);
           const top = a.y + a.h - 60 - n * 90;
-          // 굴 벽은 얇아서 바위 무늬가 벽 밖으로 나가지 않게 한다
-          if (bare && top - 36 < a.y) continue;
+          // 얇은 비탈과 굴 벽에서는 무늬가 밖으로 나가지 않게 한다
+          if (top - 36 < a.y) continue;
           g.beginPath();
           g.arc(x + 23, top, 22 + n * 14, Math.PI, 0);
           g.fill();
@@ -600,6 +601,30 @@ export function drawProp(
       g.fillStyle = 'rgba(94,128,84,0.75)';
       g.beginPath();
       g.ellipse(x - 7, y - 4, 7, 3, 0, 0, 7);
+      g.fill();
+      return;
+    }
+    case 'icefall': {
+      // 비탈에서 흘러내리다 그대로 얼어붙은 폭포
+      for (let i = 0; i < 9; i++) {
+        const fx = x - 60 + i * 15;
+        const long = 78 + noise(x + i, y) * 34;
+        const ice = g.createLinearGradient(0, y - 104, 0, y - 104 + long);
+        ice.addColorStop(0, '#dff3fb');
+        ice.addColorStop(0.6, i % 2 ? '#9fd3ea' : '#b9e2f2');
+        ice.addColorStop(1, '#eefaff');
+        g.fillStyle = ice;
+        g.beginPath();
+        g.moveTo(fx - 10, y - 104);
+        g.lineTo(fx + 10, y - 104);
+        g.lineTo(fx + 5, y - 104 + long * 0.7);
+        g.lineTo(fx, y - 104 + long);
+        g.lineTo(fx - 6, y - 104 + long * 0.66);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.beginPath();
+      for (let i = 0; i < 7; i++) g.ellipse(x - 60 + i * 20, y + 2, 18, 9, 0, 0, 7);
       g.fill();
       return;
     }

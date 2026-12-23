@@ -6,6 +6,7 @@ import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { gatesOf, roadOf } from '../../core/field';
+import { peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
 import { roadNow } from '../../core/road';
@@ -25,6 +26,7 @@ const OUTFITS: Record<string, { grade: string; tier: number; food: string }> = {
   'trail.foggy': { grade: 'grade.g4', tier: 3, food: 'supply.herbtea' },
   'trail.grotto': { grade: 'grade.g5', tier: 4, food: 'supply.herbtea' },
   'trail.moonshade': { grade: 'grade.g5', tier: 5, food: 'supply.herbtea' },
+  'trail.snowpeak': { grade: 'grade.g5', tier: 5, food: 'supply.herbtea' },
 };
 const FOODS = 4;
 
@@ -108,6 +110,16 @@ function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][num
     s.pets.friends[open.pet] = { bond: data.petById[open.pet]!.meet.gifts, exp: 0 };
     s.pets.with = open.pet;
   }
+  if (open.by === 'clue') {
+    // 전설을 만날 조건을 모두 갖춘 날: 쪽지와 동료를 주고, 여러 번 헛걸음한 것으로 친다
+    const { how } = data.legendById[open.legend]!;
+    s.legends.clues[open.legend] = [0, 1, 2, 3];
+    s.legends.misses[open.legend] = 9;
+    if ('pet' in how) {
+      s.pets.friends[how.pet] = { bond: data.petById[how.pet]!.meet.gifts, exp: 0 };
+      s.pets.with = how.pet;
+    }
+  }
   if (open.by === 'trick') s.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = 1_000_000;
 }
 
@@ -132,6 +144,10 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         createNewGame: () => outForTrade(data, trade),
       };
     const ready = outForWalk(data, field);
+    // 높은 산은 눈 오는 날에 가 본다
+    const { clock, meta } = ready;
+    while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
+      clock.day += 1;
     if (spot) giveKey(ready, data, spot.secrets[0]!);
     const game = createGameStore(data, ready);
     const { player } = game.getState();
