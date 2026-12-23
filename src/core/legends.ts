@@ -5,7 +5,7 @@
  * - 셋 가운데 둘이 맞으면 징조가 보이고, 맞은 것이 실마리로 남는다. 헛걸음이 없다.
  * - 실마리는 전설마다 넷(소문·자리·때·방법)이고 이웃·명성·에픽·징조 어느 길로도 모인다. 다 모으면 조건이 그대로 적힌다.
  */
-import type { GameData, LegendDef } from '../data';
+import type { GameData, LegendDef, ToolDef } from '../data';
 import { moonOn } from './calendar';
 import type { GameEvent } from './events';
 import { careAverage, isRipe } from './farm';
@@ -226,7 +226,7 @@ export function gatherClues(
   data: GameData,
   events: GameEvent[],
 ): void {
-  const { legends, fame } = data.legends;
+  const { legends, fame, fameAll } = data.legends;
   const learn = (def: LegendDef, from: 'neighbor' | 'fame' | 'find') => {
     for (const clue of learnClues(draft, def, nextClue(draft, def)))
       events.push({ type: 'legend/clue', id: def.id, clue, from });
@@ -247,10 +247,25 @@ export function gatherClues(
       const steps = fame.filter((t) => t > from && t <= e.tier).length;
       for (const def of legends)
         if (data.fameByJob[def.job]?.id === e.field)
-          for (let i = 0; i < steps; i++) learn(def, 'fame');
+          for (let i = 0; i < (e.tier >= fameAll ? def.clues.length : steps); i++)
+            learn(def, 'fame');
     } else if (e.type === 'job/completed') epic(e.jobId, e.finds);
     else if (e.type === 'farm/harvested') epic(data.jobs.farmcare.id, e.finds);
   }
+}
+
+/** 지금 낚싯대가 이 전설을 못 버티면, 버티는 것 가운데 가장 싼 낚싯대. 버티면 null */
+export function rodNeeded(state: GameState, data: GameData, def: LegendDef): ToolDef | null {
+  const power = def.power ?? 0;
+  if (statValue(state, data, STAT.fishingMaxPower) >= power) return null;
+  const base = data.statById[STAT.fishingMaxPower]?.default ?? 0;
+  const lift = (t: ToolDef) =>
+    t.effects.reduce(
+      (n, e) => n + (e.stat === STAT.fishingMaxPower && 'add' in e ? e.add : 0),
+      base,
+    );
+  const rods = data.tools.filter((t) => t.slot === data.jobs.fishing.toolSlot && !t.deprecated);
+  return rods.filter((t) => lift(t) >= power).sort((a, b) => a.price - b.price)[0] ?? null;
 }
 
 /** 조건을 다 아는 전설 가운데 오늘 만나러 갈 수 있는 것 */
@@ -270,6 +285,7 @@ export function legendsToday(state: GameState, data: GameData): LegendDef[] {
     if (!isUnlocked(state, data, job.unlock)) return false;
     if (isJobClosedByWeather(data, state.meta.seed, day, job.id)) return false;
     if ('trick' in def.how && jobTier(state, data, job.id) < def.how.trick) return false;
+    if (rodNeeded(state, data, def)) return false;
     const start = Math.max(hour, def.when.fromHour ?? 0);
     return hoursLeftOf(state, data) >= job.hours && start + job.hours <= dayEndOf(state, data);
   });

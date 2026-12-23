@@ -1,5 +1,5 @@
 {
-  "note": "전설 찾기(M8-07f, LOOP §2). 자리·때·방법 세 조건이 맞으면 chance.base, 못 만날 때마다 perMiss만큼 오른다. clues = 소문·자리·때·방법 실마리, exact = 실마리를 다 모으면 수첩에 적히는 자리·때·방법. fame = 그 분야가 이 단에 오를 때마다 실마리 하나. miss = 그 조건만 어긋났을 때 하는 말",
+  "note": "전설 찾기(M8-07f, LOOP §2). 자리·때·방법 세 조건이 맞으면 chance.base, 못 만날 때마다 perMiss만큼 오른다. clues = 소문·자리·때·방법 실마리, exact = 실마리를 다 모으면 수첩에 적히는 자리·때·방법. fame = 그 분야가 이 단에 오를 때마다 실마리 하나, fameAll 단에 오르면 남은 실마리 모두. miss = 그 조건만 어긋났을 때 하는 말",
   "book": {
     "name": "실마리 수첩"
   },
@@ -8,6 +8,7 @@
     "perMiss": 0.15
   },
   "fame": [2, 3],
+  "fameAll": 4,
   "legends": [
     {
       "id": "legend.moon_bream",

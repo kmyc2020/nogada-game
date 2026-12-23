@@ -8,7 +8,14 @@ import {
   rumorsOn,
   sourceReliability,
 } from '../src/core/world';
-import type { GameData, SelfStat } from '../src/data';
+import type { CropDef, GameData, LegendDef, SelfStat } from '../src/data';
+import {
+  isLegendKnown,
+  isLegendTime,
+  legendChance,
+  legendsToday,
+  rodNeeded,
+} from '../src/core/legends';
 import type { Action } from '../src/core/actions';
 import { depositRoom, isTermUnlocked } from '../src/core/bank';
 import { borrowRoom, isLoanUnlocked, loanOwed } from '../src/core/loan';
@@ -50,13 +57,16 @@ import { playDive } from './diveBot';
 import { jobRules } from '../src/core/jobs';
 import { isMarketDay } from '../src/core/calendar';
 import {
+  canMix,
   careToday,
   freePlots,
   isCropInSeason,
   isFarmUnlocked,
   farmPlots,
+  pairFor,
   ripePlantings,
   sowCost,
+  witherDay,
 } from '../src/core/farm';
 import { farmcarePlanFor } from '../src/core/jobs/farmcare';
 import { workshopPlanFor } from '../src/core/jobs/workshop';
@@ -155,6 +165,9 @@ export interface RunRecord {
   gradeDays: Record<string, number>;
   /** 등급(rare·epic) → 판에서 처음 그 등급을 얻은 날(M8-07a) */
   firstFinds: Record<string, number>;
+  /** 전설을 노려 한 판 수와 만난 수(M8-07f) */
+  legendRounds: number;
+  legends: number;
   /** 레어 이상을 장터에 팔아 받은 돈 */
   incomeGraded: number;
   /** 날마다(정산 전) 번 돈 */
@@ -283,6 +296,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     seed,
     gradeDays: { [state.player.gradeId]: 1 },
     firstFinds: {},
+    legendRounds: 0,
+    legends: 0,
     incomeGraded: 0,
     earnedByDay: [],
     levelByDay: [],
@@ -483,6 +498,9 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 낚시 자리에서 쓸 미끼(값어치가 값보다 크면). 없으면 null */
   const chooseBait = (zoneId: string): string | null => {
     if (!invests) return null;
+    // 전설을 노리는 판에는 그 미끼를 쓴다(M8-07f)
+    const wanted = hunting && 'bait' in hunting.how ? hunting.how.bait : null;
+    if (wanted) return owned(wanted) > 0 ? wanted : null;
     let best: { item: string; gain: number } | null = null;
     for (const b of data.jobs.fishing.baits) {
       const supply = data.supplyByItem[b.item];
@@ -554,7 +572,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const playRound = (site: Site) => {
     const night = nightBoatWaits(state, data, site.jobId);
-    if (bot !== 'random' && !night && quickRound(site)) return true;
+    if (bot !== 'random' && !night && !hunting && quickRound(site)) return true;
     const bait = site.jobId === data.jobs.fishing.id ? chooseBait(site.siteId) : null;
     if (site.jobId === data.jobs.mining.id) stockDynamite(site.siteId);
     const events = act({ type: 'job/start', jobId: site.jobId, zoneId: site.siteId });
@@ -609,6 +627,19 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     return true;
   };
 
+  /** 전설의 준비물(반짝이 미끼·이끼 거름)을 만드는 데 모자란 전리품: 산길에서 주워 온다(M8-07f) */
+  const legendLoot = (): string[] =>
+    !invests
+      ? []
+      : data.legends.legends
+          .filter((l) => isLegendKnown(state, l) && !state.stats[`legends.${l.id}`])
+          .flatMap((l) =>
+            'bait' in l.how ? [l.how.bait] : 'moss' in l.how ? [data.farm.moss.item] : [],
+          )
+          .filter((id) => owned(id) === 0)
+          .flatMap((id) => data.supplyByItem[id]?.made?.inputs ?? [])
+          .filter((i) => data.itemById[i.item]!.category === 'loot' && owned(i.item) < i.qty)
+          .map((i) => i.item);
   const builder = createBuilder({
     data,
     get: () => state,
@@ -619,7 +650,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     canCraft: (id) => craftBlock(state, data, id) === null,
   });
   const adventurer = createAdventurer({
-    loot: () => builder.loot(),
+    loot: () => [...builder.loot(), ...legendLoot()],
     obtain: (item, qty) => builder.obtain(item, qty),
     data,
     get: () => state,
@@ -646,6 +677,16 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
   };
 
+  /** 아직 못 만난 전설의 미끼(은실 갈치). 하나는 팔지 않는다(M8-07f) */
+  const legendBaits = (): string[] =>
+    !invests
+      ? []
+      : data.legends.legends.flatMap((l) =>
+          'bait' in l.how && isLegendKnown(state, l) && !state.stats[`legends.${l.id}`]
+            ? [l.how.bait]
+            : [],
+        );
+
   /** 균형형: 상하는 물건은 다 팔고, 썩지 않는 물건은 값이 많이 떨어지기 전까지만 판다 */
   const sellBalanced = () => {
     const holdRatio = isMarketDayToday() ? HOLD_RATIO_MARKET_DAY : HOLD_RATIO;
@@ -655,6 +696,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       reserve[quest.itemId] = (reserve[quest.itemId] ?? 0) + quest.qty;
     for (const [itemId, h] of held) reserve[itemId] = (reserve[itemId] ?? 0) + h.qty;
     for (const [itemId, qty] of shelfKeep) reserve[itemId] = (reserve[itemId] ?? 0) + qty;
+    for (const itemId of legendBaits()) reserve[itemId] = (reserve[itemId] ?? 0) + 1;
     const lots = [...state.inventory].sort((a, b) => a.age - b.age);
     for (const lot of lots) {
       const item = data.itemById[lot.itemId];
@@ -682,9 +724,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
    * 밭(M3-02): 아침에 익은 것을 거두고, 빈 칸에 오늘 시세로 하루 이익이 가장 큰 제철 작물을 심는다.
    * 돌봄(M3-03) 없이 기본 수확만 본다. 이익 = 기대 수확 × 시세 × 0.8(팔 때 값이 떨어짐) − 씨앗·밭세
    */
+  /** 무지개 참외(M8-07f): 거름 준 네 칸이 익었으면 시들기 전까지 비 갠 이튿날을 기다린다 */
+  const melon = data.legends.legends.find((l) => l.plots)!;
+  const waitsForSky = (ripe: ReturnType<typeof ripePlantings>): boolean =>
+    invests &&
+    isLegendKnown(state, melon) &&
+    !isLegendTime(state, data, melon, state.clock.day) &&
+    ripe.filter((p) => p.moss).length >= melon.plots! &&
+    ripe.every((p) => witherDay(data, p) > state.clock.day + 1);
   const tendFarm = () => {
     if (!isFarmUnlocked(state, data) || state.jobs.active) return;
-    if (ripePlantings(state, data).length > 0 && hoursLeft(state, data) >= data.farm.harvestHours) {
+    const ripe = ripePlantings(state, data);
+    if (ripe.length > 0 && !waitsForSky(ripe) && hoursLeft(state, data) >= data.farm.harvestHours) {
       const done = act({ type: 'farm/harvest' }).find((e) => e.type === 'farm/harvested');
       if (done?.type === 'farm/harvested') {
         rec.farmHarvests += done.plots;
@@ -722,10 +773,36 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (plots <= 0) return;
     const need = sowCost(state, data, crop, plots) - state.player.money;
     if (need > 0) act({ type: 'bank/withdraw', amount: need });
-    const sown = act({ type: 'farm/sow', cropId: crop.id, plots }).find(
-      (e) => e.type === 'farm/sown',
+    // 참외 이야기를 다 들었으면 이끼 거름을 준다
+    const moss = data.farm.moss.item;
+    if (invests && isLegendKnown(state, melon) && plots >= melon.plots!)
+      obtainSupply(moss, plots - owned(moss));
+    const fed = owned(moss) >= plots && plots >= melon.plots!;
+    const mate = data.farm.crops.find(
+      (c) =>
+        !fed &&
+        plots >= 2 &&
+        canMix(state, data) &&
+        pairFor(data, crop.id, c.id) &&
+        isMateWorth(crop, c),
     );
+    const sown = act({
+      type: 'farm/sow',
+      cropId: crop.id,
+      plots,
+      ...(mate && { mate: mate.id }),
+      ...(fed && { moss: true }),
+    }).find((e) => e.type === 'farm/sown');
     if (sown?.type === 'farm/sown') rec.farmSpent += sown.cost;
+  };
+
+  /** 짝 작물이 제철이고 값이 비슷하면 섞어 심는다(M8-07f) */
+  const isMateWorth = (crop: CropDef, mate: CropDef): boolean => {
+    if (mate.id === crop.id || mate.deprecated || !isCropInSeason(data, mate, state.clock.day))
+      return false;
+    const perDay = (c: CropDef) =>
+      (((c.yield[0] + c.yield[1]) / 2) * data.itemById[c.item]!.basePrice) / c.growthDays;
+    return perDay(mate) >= perDay(crop) * 0.7;
   };
 
   /** 자라는 작물이 있고 오늘 아직 돌보지 않았으면 밭 돌보기 한 판 */
@@ -1325,7 +1402,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 물건을 사는 데 쓸 수 있는 돈의 비율(한 번에 다 걸지 않는다) */
   const TRADE_BUDGET = 0.5;
   const wealth = () => state.player.money + state.bank.deposit;
-  const tradeKeep = () => new Set([...questItems(), ...shelfKeep.keys(), ...held.keys()]);
+  const tradeKeep = () =>
+    new Set([...questItems(), ...shelfKeep.keys(), ...held.keys(), ...legendBaits()]);
   const legTo = (from: string, to: string, capacity: number, keep: ReadonlySet<string>) => {
     const route = data.regionById[from]!.travel.find((r) => r.to === to)!;
     const farePerVolume = route.farePerVolume * statValue(state, data, STAT.travelFareMul);
@@ -1530,6 +1608,85 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     if (!goHome()) return;
     rec.trips += 1;
   };
+  // ── 전설 찾기(M8-07f) ──────────────────────────────
+  /** 지금 판에서 노리는 전설 */
+  let hunting: LegendDef | null = null;
+  const regionOf = (def: LegendDef) =>
+    (jobRules(data, def.job)?.sites(data) ?? []).find((s) => s.id === def.site);
+  /** 오늘 만나러 갈 전설: 아직 못 만난 것, 또는 만날 때 버는 돈이 보통 판보다 나은 것 */
+  const legendGoals = (): LegendDef[] => {
+    if (!invests) return [];
+    const perHour = Math.max(0, ...sites().map(siteValuePerHour).filter(Number.isFinite));
+    return legendsToday(state, data).filter((def) => {
+      const site = regionOf(def);
+      if (!site || !isUnlocked(state, data, site.unlock)) return false;
+      if (!isUnlocked(state, data, data.regionById[site.region]!.unlock)) return false;
+      if (!state.stats[`legends.${def.id}`]) return true;
+      const worth = legendChance(state, data, def) * data.itemById[def.item]!.basePrice * 0.8;
+      return worth > perHour * data.jobById[def.job]!.hours;
+    });
+  };
+  /** 만들어 파는 소모품: 드는 것이 없으면 사냥꾼에게서 받아 온 것을 쓴다 */
+  const obtainSupply = (itemId: string, qty: number): boolean => {
+    if (qty <= 0) return true;
+    const def = data.supplyByItem[itemId];
+    if (!def || !isUnlocked(state, data, def.unlock)) return false;
+    const price = def.price * qty;
+    if (state.player.money - price < RESERVE && state.bank.deposit > 0)
+      act({ type: 'bank/withdraw', amount: Math.min(state.bank.deposit, price + RESERVE) });
+    return buySupply(itemId, qty);
+  };
+  /** 준비물을 갖춘다. 못 갖추면 그날은 넘긴다 */
+  const readyFor = (def: LegendDef): boolean => {
+    if (!('bait' in def.how)) return true;
+    const { bait } = def.how;
+    return owned(bait) > 0 || obtainSupply(bait, 1);
+  };
+  /** 전설 하나를 노려 거푸 한다. 만났거나 시간이 다하면 끝 */
+  const huntHere = (def: LegendDef, keepHours: number): boolean => {
+    const { hours } = data.jobById[def.job]!;
+    const met = () => state.stats[`legends.${def.id}`] ?? 0;
+    const before = met();
+    let played = false;
+    while (
+      met() === before &&
+      hoursLeft(state, data) - keepHours >= hours &&
+      state.clock.hour >= (def.when.fromHour ?? 0) &&
+      storageFree(state, data) > 0 &&
+      readyFor(def)
+    ) {
+      hunting = def;
+      const ok = playRound({ jobId: def.job, siteId: def.site!, hours });
+      hunting = null;
+      if (!ok) break;
+      played = true;
+      rec.legendRounds += 1;
+    }
+    return played;
+  };
+  /** 다른 지역의 전설: 갈치처럼 가진 미끼만 들고 다녀온다 */
+  const legendTrip = () => {
+    if (state.player.regionId !== home) return;
+    for (const def of legendGoals()) {
+      const { region } = regionOf(def)!;
+      if (region === home || !readyFor(def)) continue;
+      const trip = planTrip(state, data, region);
+      if (!trip || hoursLeft(state, data) < trip.hours * 2 + data.jobById[def.job]!.hours) continue;
+      const pack = 'bait' in def.how ? def.how.bait : null;
+      const lot = state.inventory.find((l) => l.itemId === pack);
+      if (!go(region, tradeKeep(), lot ? [{ ...lot, qty: 1 }] : [])) continue;
+      huntHere(def, planTrip(state, data, home)!.hours);
+      sellSurplusAway(region);
+      if (goHome()) rec.trips += 1;
+      return;
+    }
+  };
+  /** 이 마을의 전설: 때가 되면 다른 판보다 먼저 */
+  const legendHere = (): boolean =>
+    legendGoals().some(
+      (def) => regionOf(def)!.region === state.player.regionId && huntHere(def, 0),
+    );
+
   /** 운송 수단: 왕복 이익이 느는 몫과 줄어드는 시간의 값으로 회수 기간을 본다(이틀에 한 번 다닌다고 본다) */
   const tryBuyVehicle = () => {
     const now = bestTrip();
@@ -1928,10 +2085,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (craftForGrade()) craftedToday += 1;
       // 등급에 우두머리만 남았으면 장사보다 먼저 도전한다
       if (onlyBossLeft()) adventurer.explore();
+      legendTrip();
       tradeTrip();
       // 하루 일과: 시간이 남는 동안 가장 나아 보이는 자리에서 한 판(매매형은 하루 끝 무렵 흥정)
       const { hours: tripHours } = data.jobs.explore.round;
       while (hoursLeft(state, data) >= minHours) {
+        if (legendHere()) continue;
         if (hoursLeft(state, data) < tripHours + 2 && adventurer.explore()) continue;
         if (hoursLeft(state, data) <= data.jobs.haggle.round.hours * 2) {
           const stall = haggleStall();
@@ -1986,6 +2145,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
           tryBuyStorage();
           tryBuyVehicle();
           tryBuyDiveTool();
+          // 전설을 노리는데 낚싯대가 못 버티면 넉넉할 때 마련한다(M8-07f)
+          for (const def of data.legends.legends) {
+            const rod = isLegendKnown(state, def) ? rodNeeded(state, data, def) : null;
+            const cash = state.player.money + state.bank.deposit;
+            if (rod && isUnlocked(state, data, rod.unlock) && cash > rod.price * 3)
+              buyTool(rod.id, rod.price);
+          }
           hireAt();
         }
         if (borrows) repayLoan();
@@ -2019,9 +2185,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     rec.netWorthByDay.push(netWorth(state, data));
+    rec.legends = data.legends.legends.reduce(
+      (n, l) => n + (state.stats[`legends.${l.id}`] ?? 0),
+      0,
+    );
     rec.levelByDay.push(selfLevel(state, data));
     rec.laborByDay.push(labor);
-    for (const grade of ['rare', 'epic']) {
+    for (const grade of ['rare', 'epic', 'legend']) {
       if (state.stats[`finds.${grade}`]) rec.firstFinds[grade] ??= rec.laborByDay.length;
     }
     labor = 0;

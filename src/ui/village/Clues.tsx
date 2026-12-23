@@ -5,6 +5,7 @@ import {
   isLegendTime,
   legendChance,
   legendsToday,
+  rodNeeded,
 } from '../../core/legends';
 import { isFound } from '../../core/collection';
 import type { GameState } from '../../core/state';
@@ -29,6 +30,7 @@ export function CluesView({ state, data }: { state: GameState; data: GameData })
         const item = data.itemById[def.item]!;
         const missed = state.legends.misses[def.id] ?? 0;
         const now = today.includes(def);
+        const rod = known ? rodNeeded(state, data, def) : null;
         const day = isLegendTime(state, data, def, state.clock.day);
         return (
           <article
@@ -61,6 +63,11 @@ export function CluesView({ state, data }: { state: GameState; data: GameData })
                 );
               })}
             </ol>
+            {rod && (
+              <p class="notice" data-testid="legend-rod">
+                {rod.emoji} {t.rod(rod.name)}
+              </p>
+            )}
             {known && (
               <p class={now ? 'notice notice--good' : 'muted'} data-testid="legend-when">
                 {now ? `⭐ ${t.now}` : day ? t.prepare : t.wait}{' '}

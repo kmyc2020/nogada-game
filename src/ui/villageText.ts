@@ -249,6 +249,7 @@ export const villageText = {
       `만날 확률 ${pct}%${missed > 0 ? ` (못 만난 판 ${missed}번)` : ''}`,
     odds: (name: string, pct: number) => `${name} 만날 수 있어요! 확률 ${pct}%`,
     almost: (name: string) => `${name} 만나려면 하나 남았어요`,
+    rod: (name: string) => `지금 낚싯대로는 줄이 끊어져요. ${name}부터 버텨요.`,
     closer: '아깝게 놓쳤어요. 다음에는 더 잘 만날 수 있어요.',
     learned: (line: string) => `실마리를 적었어요: “${line}”`,
     help: '전설은 자리·때·방법이 모두 맞아야 만날 수 있어요. 실마리는 이웃의 이야기, 분야의 명성, 에픽을 얻은 날, 조건이 둘 맞은 판에서 모여요. 넷을 다 모으면 만나는 법이 그대로 적히고, 못 만날 때마다 다음 확률이 올라요.',

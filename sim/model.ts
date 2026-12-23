@@ -21,13 +21,22 @@ import {
 import {
   blastArea,
   crackNearby,
+  isUnbreakable,
+  liftHit,
+  listenHit,
   floodedRows,
   isFlooded,
   neighbors,
+  openSides,
   oreAround,
   replayMining,
+  rowSound,
+  sidesOf,
+  veinFrom,
+  veinHit,
   type MiningBlast,
   type MiningPlan,
+  type MiningReplay,
   type MiningResult,
 } from '../src/core/jobs/mining';
 import type { Rng } from '../src/core/rng';
@@ -111,6 +120,34 @@ export function expectedFishingValue(data: GameData, plan: FishingPlan, profile:
   return (sum / steps) * plan.casts.length;
 }
 
+/**
+ * 전설 원석이 있는 판(M8-07f): 별빛이 새면 줄마다 돌 소리를 들어 자리를 좁히고, 곡괭이가 튕긴 칸의
+ * 둘레를 파낸 뒤 들어낸다. 할 일이 없으면 null
+ */
+function legendMove(plan: MiningPlan, rep: MiningReplay, hits: readonly number[]): number | null {
+  const { find, size } = plan;
+  if (find?.grade !== 'legend' || find.cells.every((c) => rep.dug[c])) return null;
+  const wet = (i: number) => isFlooded(plan, i, rep.strokesUsed);
+  if (rep.felt.length > 0) {
+    if (openSides(plan, rep.dug) >= plan.liftSides) {
+      const cell = rep.felt[0]!;
+      return wet(cell) ? null : liftHit(cell);
+    }
+    const around = [...new Set(find.cells.flatMap((i) => sidesOf(size, i)))].filter(
+      (i) => !rep.dug[i] && !find.cells.includes(i) && !wet(i),
+    );
+    around.sort((a, b) => Number(plan.cells[a]!.hard) - Number(plan.cells[b]!.hard));
+    return around[0] ?? null;
+  }
+  const row = rep.heard.find((r) => rowSound(plan, rep.dug, r).best?.itemId === find.itemId);
+  if (row === undefined) {
+    const next = [...Array(size).keys()].find((r) => !rep.heard.includes(r) && !wet(r * size));
+    return next === undefined ? null : listenHit(next);
+  }
+  const line = [...Array(size).keys()].map((k) => row * size + k);
+  return line.find((i) => !rep.dug[i] && !wet(i) && !hits.includes(i)) ?? null;
+}
+
 export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): MiningResult {
   const m = profile.mining;
   const { size, cells } = plan;
@@ -165,6 +202,21 @@ export function miningResultFor(plan: MiningPlan, profile: Profile, rng: Rng): M
       }
       blasts.push({ cell: center, after: hits.length });
       continue;
+    }
+    const legend = legendMove(plan, rep, hits);
+    if (legend !== null) {
+      hits.push(legend);
+      continue;
+    }
+    // 결 따라 캐기(M8-07f): 방금 캔 광석 곁에 광석이 있을 법하면 힘 하나로 이어 캔다
+    const last = hits.at(-1);
+    if (plan.vein && last !== undefined && rep.dug[last] && cells[last]!.ore && !wet(last)) {
+      const near = sidesOf(size, last).filter((i) => !rep.dug[i] && !wet(i));
+      const sure = near.reduce((n, i) => n + Math.max(0, score(i) - 0.2), 0);
+      if (sure > 0.9 && veinFrom(plan, rep.dug, last).every((i) => !isUnbreakable(plan, i))) {
+        hits.push(veinHit(last));
+        continue;
+      }
     }
     // 치다 만 단단한 돌은 마저 깬다
     const partial = open.find((i) => (rep.hitsOn[i] ?? 0) > 0);

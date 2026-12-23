@@ -6,14 +6,17 @@ import { harvestYield } from './farm';
 import { checkFishingResult, makeFishingPlan } from './jobs/fishing';
 import { makeDivePlan, replayDive } from './jobs/dive';
 import { liftHit, makeMiningPlan, openSides, replayMining, sidesOf } from './jobs/mining';
+import type { GameEvent } from './events';
 import {
   CLUES,
   cluesOf,
+  gatherClues,
   isLegendKnown,
   isLegendTime,
   legendChance,
   legendsToday,
   legendSight,
+  rodNeeded,
 } from './legends';
 import { reduce } from './reducer';
 import { createInitialState, type GameState, type Planting } from './state';
@@ -291,6 +294,39 @@ describe('실마리가 모이는 길', () => {
         s = run(s, { type: 'neighbor/listen', id: p.id }).state;
       }
     for (const l of legends) expect(isLegendKnown(s, l), l.id).toBe(true);
+  });
+
+  it('명성만으로도 다섯 가지를 모두 알 수 있다', () => {
+    let s = fresh('name');
+    const seen: number[] = [];
+    // 분야마다 한 단 바로 아래에서 자랑 하나(처음 얻은 레어)로 오른다
+    for (const tier of data.fame.tiers) {
+      for (const field of data.fame.fields) {
+        s.fame.points[field.id] = tier.min - 1;
+        const before = s;
+        s = structuredClone(s);
+        s.fame.points[field.id] = tier.min;
+        const at = data.fame.tiers.indexOf(tier) + 1;
+        const events: GameEvent[] = [
+          { type: 'fame/raised', field: field.id, tier: at, title: '' } as GameEvent,
+        ];
+        gatherClues(before, s, data, events);
+      }
+      seen.push(cluesOf(s, 'legend.moon_bream').length);
+    }
+    expect(seen).toEqual([0, 1, 2, 4]);
+    for (const l of legends) expect(isLegendKnown(s, l), l.id).toBe(true);
+  });
+
+  it('낚싯대가 못 버티는 고기면 버티는 낚싯대를 알려 준다', () => {
+    const s = fresh('rod');
+    const def = by('moon_bream');
+    const need = rodNeeded(s, data, def)!;
+    expect(need.slot).toBe(data.jobs.fishing.toolSlot);
+    s.tools.owned.push(need.id);
+    s.tools.equipped[need.slot] = need.id;
+    expect(rodNeeded(s, data, def)).toBeNull();
+    expect(rodNeeded(s, data, by('night_sky'))).toBeNull();
   });
 
   it('때는 달·날씨·무지개로 정해진다', () => {

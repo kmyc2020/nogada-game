@@ -2189,6 +2189,8 @@ export const legendsSchema = z.strictObject({
   chance: z.strictObject({ base: share, perMiss: share }),
   /** 그 분야의 명성이 이 단에 오르면 전설마다 실마리 하나 */
   fame: z.array(count).min(1),
+  /** 이 단에 오르면 그 분야 전설의 남은 실마리를 모두 안다. 명성만으로도 끝까지 모인다 */
+  fameAll: count,
   legends: z
     .array(
       z.strictObject({

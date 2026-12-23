@@ -6,7 +6,7 @@ import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
 import { findChance, gradeRank, isEpicOpen, lotRarity } from '../../core/rarity';
-import { isLegendKnown, legendChance, legendSight } from '../../core/legends';
+import { isLegendKnown, legendChance, legendSight, rodNeeded } from '../../core/legends';
 import { formatMoney, withJosa } from '../format';
 import { text } from '../text.ko';
 
@@ -342,6 +342,13 @@ export function LegendOdds(p: {
   if (!sight || !isLegendKnown(state, sight.def)) return null;
   const { site, when, how } = sight.match;
   if (!site || !when) return null;
+  const rod = rodNeeded(state, data, sight.def);
+  if (rod)
+    return (
+      <p class="notice" data-testid="legend-odds">
+        ⭐ {tv.legend.rod(`${rod.emoji} ${rod.name}`)}
+      </p>
+    );
   const name = withJosa(data.itemById[sight.def.item]!.name, '을', '를');
   return (
     <p class="notice notice--celebrate" data-testid="legend-odds">

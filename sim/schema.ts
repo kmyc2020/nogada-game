@@ -100,7 +100,7 @@ export const targetSchema = z.object({
   bot: z.enum(BOT_IDS).optional(),
   profile: z.string().optional(),
   grade: z.string().optional(),
-  rarity: z.enum(['rare', 'epic']).optional(),
+  rarity: z.enum(['rare', 'epic', 'legend']).optional(),
   min: z.number().optional(),
   max: z.number().optional(),
   /** 이만큼 긴 시뮬에서만 판정한다(빠른 모드 16일로는 G3를 잴 수 없음) */

@@ -88,6 +88,12 @@ export function playDive(
     const options: { score: number; moves: string }[] = [];
     for (const [i, r] of reach(plan, s)) {
       const cell = s.cells[i]!;
+      if (cell.kind === 'gate') {
+        // 용궁 문(M8-07f): 숨이 절반 넘게 남게 갈 수 있으면 먼저 간다
+        if (s.breath - r.cost > cell.need)
+          options.push({ score: price(cell.item), moves: r.moves });
+        continue;
+      }
       if (cell.kind !== 'item' && cell.kind !== 'pile') continue;
       const dig = cell.kind === 'pile';
       const row = Math.floor(i / plan.cols);

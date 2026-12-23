@@ -133,6 +133,17 @@
       "minDays": 40
     },
     {
+      "id": "find.legend.normal",
+      "label": "균형형·보통: 첫 전설을 만난 날 중앙값",
+      "metric": "firstFind.median",
+      "bot": "balanced",
+      "profile": "normal",
+      "rarity": "legend",
+      "min": 40,
+      "max": 65,
+      "minDays": 80
+    },
+    {
       "id": "find.share.normal",
       "label": "균형형·보통: 레어 이상을 판 돈의 몫 중앙값(엔딩까지, 귀한 것 장사가 본업을 이기지 않음)",
       "metric": "gradedShare.median",
