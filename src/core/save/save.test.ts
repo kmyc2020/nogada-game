@@ -350,6 +350,7 @@ describe('마이그레이션', () => {
     (v20.state as { fame: { points: object } }).fame.points = {
       'fame.fisher': 30,
       'fame.miner': 60,
+      'fame.farmer': 100,
     };
     const up = migrateState(v20.state, 20) as GameState;
     expect(up.legends).toEqual({
@@ -358,6 +359,7 @@ describe('마이그레이션', () => {
         'legend.old_ferryman': [0],
         'legend.dragon_pearl': [0],
         'legend.night_sky': [0, 1],
+        'legend.rainbow_melon': [0, 1, 2, 3],
       },
       misses: {},
     });

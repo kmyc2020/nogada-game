@@ -216,8 +216,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     };
   },
   /**
-   * v20 → v21 (M8-07f): 전설의 실마리, 접붙이기. 이미 2단·3단에 오른 분야는 그만큼 실마리를 준다.
-   * 그때의 단(25·55점)과 분야의 전설을 적어 둔다(데이터가 바뀌어도 이 변환은 그대로다)
+   * v20 → v21 (M8-07f): 전설의 실마리, 접붙이기. 이미 2단·3단에 오른 분야는 그만큼, 4단이면 모두 준다.
+   * 그때의 단(25·55·100점)과 분야의 전설을 적어 둔다(데이터가 바뀌어도 이 변환은 그대로다)
    */
   20: (s) => {
     const { points } = s.fame as { points: Record<string, number> };
@@ -227,7 +227,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       'fame.farmer': ['legend.rainbow_melon'],
     };
     const clues = Object.entries(fields).flatMap(([field, ids]) => {
-      const known = [25, 55].filter((min) => (points[field] ?? 0) >= min).map((_, i) => i);
+      const have = points[field] ?? 0;
+      const known = have >= 100 ? [0, 1, 2, 3] : have >= 55 ? [0, 1] : have >= 25 ? [0] : [];
       return known.length > 0 ? ids.map((id) => [id, known] as const) : [];
     });
     return {

@@ -489,8 +489,16 @@
 
 - `points`: 자랑거리마다 오르는 명성. `first`는 그 종류를 처음 얻었을 때, `again`은 다시 얻었을 때(등급별). `fine`은 품질 `fineQuality` 이상인 것을 만들거나 거두었을 때, `quest`는 그 분야 물건 의뢰를 마쳤을 때, `boss`는 우두머리를 이겼을 때. 처음이 아닌 자랑은 하루에 `repeatPerDay`까지만 오른다.
 - `tiers[]`: 낮은 단부터. `title`의 `{0}`은 분야 이름, `min`은 필요한 명성, `offer`는 이름 보고 온 의뢰가 하루에 붙을 확률과 보수 배율.
-- `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `trick`(1단에서 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
+- `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `tricks[]`(1단부터 차례로 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
 - 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
+
+### `legends.json` — 전설과 실마리 (M8-07f, PLAN §4.22)
+
+- `chance`: 세 조건이 맞은 판에서 만날 확률 `base`와 못 만날 때마다 더하는 `perMiss`. `book`: 도감에 적히는 수첩 이름.
+- `fame[]`: 그 분야가 이 단에 오를 때마다 실마리 하나. `fameAll`: 이 단에 오르면 남은 실마리 모두.
+- `legends[]`: `id`(`legend.*`, 저장에 남으므로 바꾸지 않는다), `item`(전설 등급 물건), `job`, `site`(자리. 밭은 `plots` 칸 수), `power`(낚시: 낚싯대가 버텨야 하는 힘), `when`(`moon`·`weather`·`rainbow`·`fromHour` 가운데 하나 이상), `how`(`bait` 미끼 / `trick` 배워야 하는 단 / `moss`+`care` 거름과 돌봄 / `breath`+`row` 남길 숨과 문의 깊이).
+- 글: `clues[4]`(소문·자리·때·방법 실마리), `exact[3]`(다 모으면 적히는 자리·때·방법), `omen`(징조), `miss[3]`(그 조건만 어긋났을 때).
+- `farm.json`의 `moss`(거름 물건, `yield` 수확량, `luckMul` 귀한 싹), `pairs[]`(섞어 심기 짝. `yield`·`care`·`luckMul`·`days` 가운데 돕는 것 하나), `graft`(접붙이기 확률 `base`와 못 될 때마다 `perMiss`).
 
 ### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13. 호감 M8-07e, §4.21)
 - `bond`: 한 일마다 오르는 호감 — `favor`(부탁 하나), `quest`(그 이웃네 의뢰 하나), `fame`(분야 명성이 한 단 오름. 넉살은 장사 평판이 처음으로 한 단 오름), `show`(귀한 것을 처음 보여 줌). `hearts`: 하트 다섯이 차는 호감. 내려가는 일은 없다.
