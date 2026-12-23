@@ -242,8 +242,15 @@ export const supplySchema = z.strictObject({
   price: z.number().int().positive(),
   /** 이 소모품을 쓰는 노가다 */
   job: contentId,
-  /** 파는 곳. 없으면 도구점, smith면 대장장이 */
-  at: z.enum(['smith']).optional(),
+  /** 파는 곳. 없으면 도구점, smith면 대장장이, farm이면 밭 */
+  at: z.enum(['smith', 'farm']).optional(),
+  /** 재료를 가져가야 만들어 주는 것(M8-07f): price는 한 번 만드는 값, batch는 한 번에 나오는 수 */
+  made: z
+    .strictObject({
+      batch: count,
+      inputs: z.array(z.strictObject({ item: contentId, qty: count })).min(1),
+    })
+    .optional(),
   /** 플레이어에게 보이는 설명: 어떻게 쓰고 무엇이 좋은지(M2-16) */
   desc: z.string().min(1).max(200),
   unlock: conditionSchema,
@@ -490,6 +497,20 @@ export const farmSchema = z.strictObject({
   qualityThresholds: z.array(ratio),
   /** 씨 받기(M8-07d): 돌봄 평균이 minCare는 되어야 받고, 단계마다 수확량과 반짝이는 싹이 는다 */
   seeds: z.strictObject({ minCare: ratio, max: count, yieldPer: positive, luckPer: positive }),
+  /** 이끼 거름(M8-07f): 심을 때 한 칸에 하나. 수확량이 늘고 귀한 싹이 섞일 확률이 luckMul배 */
+  moss: z.strictObject({ item: contentId, yield: positive, luckMul: positive }),
+  /** 섞어 심기(M8-07f): 짝마다 서로 돕는 것. 수확량, 돌봄 평균, 귀한 싹 확률, 빨라지는 날 */
+  pairs: z.array(
+    z.strictObject({
+      crops: z.tuple([contentId, contentId]),
+      yield: positive.optional(),
+      care: share.optional(),
+      luckMul: positive.optional(),
+      days: count.optional(),
+    }),
+  ),
+  /** 접붙이기(M8-07f): 에픽 작물이 될 확률, 못 될 때마다 더하는 확률 */
+  graft: z.strictObject({ base: share, perMiss: share }),
   crops: z
     .array(
       z.strictObject({
@@ -690,6 +711,14 @@ export const fishingSchema = z.strictObject({
     bigShadow: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).length(1),
     /** 밑밥 뿌리기(M8-07d): 다음 던질 때 모이는 그림자 셋 */
     chum: z.array(z.strictObject({ lean: z.number().nonnegative(), reach: ratio })).length(3),
+    /** 밤낚시(M8-07f): 이 시각부터, 귀한 고기 확률에 곱하는 값, 밤에는 어디서나 나오는 것 */
+    dark: z.strictObject({
+      fromHour: count,
+      mul: z.strictObject({ rare: positive, epic: positive }),
+      finds: z.array(z.strictObject({ item: contentId, power: count })),
+    }),
+    /** 줄 놓아주기(M8-07f): 고기가 도로 멀어지는 몫 */
+    slackBack: ratio,
     /** 진짜 입질 전 '건드림'(곧 문다는 예고) 횟수 구간 */
     nibbleCount: range(z.number().int().nonnegative()),
     /** 진짜 입질 전에 당기면 입질이 늦어지는 시간(초). 미끼는 잃지 않는다 */
@@ -742,6 +771,8 @@ export const fishingSchema = z.strictObject({
         item: contentId,
         /** 귀한 것 운(rarity.json) */
         luck: z.number().nonnegative().optional(),
+        /** 전설을 낚았을 때만 닳는 미끼(M8-07f) */
+        keep: z.literal(true).optional(),
         /** 가중치 배율. 물건·시장 분류·고기 힘(이상) 중 하나로 고른다. 겹치면 곱한다 */
         catches: z
           .array(
@@ -789,6 +820,8 @@ export const miningSchema = z.strictObject({
     blastItem: contentId,
     /** 화약이 무너뜨리는 반경(1 = 3×3) */
     blastRadius: z.number().int().min(1).max(2),
+    /** 통째로 들어내기(M8-07f): 둘레 가운데 트여 있어야 하는 칸 수 */
+    liftSides: count,
     /** 한 판에 쓸 수 있는 화약 수 */
     maxBlasts: z.number().int().nonnegative(),
   }),
@@ -840,6 +873,8 @@ export const diveSchema = z.strictObject({
     jellyCost: z.number().int().positive(),
     /** 공기 방울이 채워 주는 숨 */
     bubbleGain: z.number().int().positive(),
+    /** 물길 타기(M8-07f): 숨 하나로 가는 칸 수 */
+    glide: count,
     /** 망사리에 이만큼 담으면 올라갈 때 숨이 한 칸에 1씩 더 든다 */
     heavyFrom: z.number().int().positive(),
   }),
@@ -1172,6 +1207,8 @@ export const worldSchema = z.strictObject({
           emoji,
           /** 그날 적용되는 능력치 효과 */
           effects: z.array(effectSchema),
+          /** 비가 오는 날. 이튿날 비가 안 오면 무지개가 뜬다(M8-07f) */
+          wet: z.literal(true).optional(),
           /** 그날 할 수 없는 노가다 */
           closes: z.array(contentId).optional(),
           /** 그날만 달라지는 시세 */
@@ -1876,6 +1913,8 @@ export const neighborSchema = z.strictObject({
     z.strictObject({
       text: line,
       gift: z.strictObject({ name, effects: z.array(effectSchema).min(1) }).optional(),
+      /** 함께 들려주는 전설 실마리: 전설마다 아직 모르는 것 하나(M8-07f) */
+      clues: z.array(contentId).optional(),
     }),
   ),
   /** 부탁이 없는 날 하는 말 / 다 들어준 뒤에 하는 말 */
@@ -2004,6 +2043,8 @@ export const raritySchema = z.strictObject({
       /** 고비 동안 1초에 오르는 장력, 풀려 나가는 감은 정도 */
       pull: positive,
       slip: positive,
+      /** 전설은 고비가 더 많다(M8-07f) */
+      legendAt: z.array(share).min(1),
     }),
   }),
   /** 광맥: 에픽 원석이 걸친 칸 수 */
@@ -2126,13 +2167,65 @@ export const fameSchema = z.strictObject({
         jobs: z.array(contentId),
         /** 이 분류의 물건을 바라는 의뢰가 이 분야의 일이다 */
         categories: z.array(z.string().min(1)).min(1),
-        trick: z.strictObject({ name, desc: z.string().min(1) }),
+        /** 1단부터 차례로 배우는 비법 행위. 그 놀이가 생기는 단계에 늘어난다 */
+        tricks: z
+          .array(z.strictObject({ name, desc: z.string().min(1) }))
+          .min(1)
+          .max(3),
       }),
     )
     .length(6),
 });
 export type FameConfig = z.infer<typeof fameSchema>;
 export type FameField = FameConfig['fields'][number];
+
+// ── legends.json: 전설 찾기 (M8-07f, LOOP §2) ───────────────
+const sentence = z.string().min(1);
+export const legendsSchema = z.strictObject({
+  note,
+  /** 세 조건이 맞을 때 만날 확률, 못 만날 때마다 더하는 확률 */
+  chance: z.strictObject({ base: share, perMiss: share }),
+  /** 그 분야의 명성이 이 단에 오르면 전설마다 실마리 하나 */
+  fame: z.array(count).min(1),
+  legends: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        item: contentId,
+        job: contentId,
+        /** 자리. 밭은 자리 대신 plots(같은 작물을 함께 거두는 칸 수) */
+        site: contentId.optional(),
+        plots: count.optional(),
+        /** 낚시: 고기의 힘 */
+        power: count.optional(),
+        /** 나타나는 거리(없으면 아무 데나) */
+        reach: z.tuple([share, share]).optional(),
+        when: z.strictObject({
+          moon: z.enum(['full', 'new']).optional(),
+          weather: contentId.optional(),
+          rainbow: z.literal(true).optional(),
+          fromHour: count.optional(),
+        }),
+        how: z.union([
+          z.strictObject({ bait: contentId }),
+          z.strictObject({ trick: count }),
+          z.strictObject({ moss: z.literal(true), care: share }),
+          /** 숨을 이 비율보다 많이 남기고 row째 줄의 문에 들어간다 */
+          z.strictObject({ breath: share, row: count }),
+        ]),
+        /** 소문·자리·때·방법 */
+        clues: z.array(sentence).length(4),
+        /** 다 모으면 그대로 적히는 자리·때·방법 */
+        exact: z.array(sentence).length(3),
+        omen: sentence,
+        /** 자리·때·방법만 어긋났을 때 하는 말 */
+        miss: z.array(sentence).length(3),
+      }),
+    )
+    .min(1),
+});
+export type LegendsConfig = z.infer<typeof legendsSchema>;
+export type LegendDef = LegendsConfig['legends'][number];
 
 // ── maps.json: 걸어 다니는 마을 지도 (MV, PLAN §4.7) ──────────
 
@@ -2314,6 +2407,7 @@ export interface RawGameData {
   rarity: unknown;
   level: unknown;
   fame: unknown;
+  legends: unknown;
   maps: unknown;
   jobs: {
     fishing: unknown;
@@ -2353,5 +2447,6 @@ export const FILE_SCHEMAS = {
   rarity: raritySchema,
   level: levelSchema,
   fame: fameSchema,
+  legends: legendsSchema,
   maps: mapsSchema,
 } as const;

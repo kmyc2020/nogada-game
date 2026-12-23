@@ -32,6 +32,12 @@ export function formatKoreanNumber(value: number): string {
   return sign + shown.join(' ');
 }
 
+/** 받침에 맞춘 조사: withJosa('달바다 참돔', '을', '를') → '달바다 참돔을' */
+export function withJosa(word: string, after: string, open: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  return word + (code >= 0 && code < 11172 && code % 28 > 0 ? after : open);
+}
+
 /** 돈 표시: 12345 → "1만 2,345냥" */
 export function formatMoney(value: number): string {
   return `${formatKoreanNumber(value)}냥`;

@@ -215,6 +215,29 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       today: { ...(s.today as object), nightBoat: false },
     };
   },
+  /**
+   * v20 → v21 (M8-07f): 전설의 실마리, 접붙이기. 이미 2단·3단에 오른 분야는 그만큼 실마리를 준다.
+   * 그때의 단(25·55점)과 분야의 전설을 적어 둔다(데이터가 바뀌어도 이 변환은 그대로다)
+   */
+  20: (s) => {
+    const { points } = s.fame as { points: Record<string, number> };
+    const fields: Record<string, string[]> = {
+      'fame.fisher': ['legend.moon_bream', 'legend.old_ferryman', 'legend.dragon_pearl'],
+      'fame.miner': ['legend.night_sky'],
+      'fame.farmer': ['legend.rainbow_melon'],
+    };
+    const clues = Object.entries(fields).flatMap(([field, ids]) => {
+      const known = [25, 55].filter((min) => (points[field] ?? 0) >= min).map((_, i) => i);
+      return known.length > 0 ? ids.map((id) => [id, known] as const) : [];
+    });
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 21 },
+      legends: { clues: Object.fromEntries(clues), misses: {} },
+      farm: { ...(s.farm as object), graftMisses: 0 },
+      today: { ...(s.today as object), graft: false },
+    };
+  },
 };
 
 export class MigrationError extends Error {

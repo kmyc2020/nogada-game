@@ -719,6 +719,126 @@
         "qty": 1
       },
       "desc": "호박 조각 1개와 소나무 목재 2개로 도장 1개."
+    },
+    {
+      "id": "recipe.moon_print",
+      "name": "달 참돔 어탁 뜨기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "fish.moon_bream",
+          "qty": 1
+        },
+        {
+          "item": "wood.pine",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.moon_print",
+        "qty": 1
+      },
+      "desc": "달 먹은 참돔 1마리와 소나무 목재 2개로 어탁 1장."
+    },
+    {
+      "id": "recipe.old_print",
+      "name": "나루 할배 어탁 뜨기",
+      "facility": "slot.carpentry",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "fish.old_ferryman",
+          "qty": 1
+        },
+        {
+          "item": "wood.oak",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.old_print",
+        "qty": 1
+      },
+      "desc": "나루 할배 1마리와 참나무 목재 2개로 어탁 1장."
+    },
+    {
+      "id": "recipe.star_lamp",
+      "name": "밤하늘 등 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "gem.night_sky",
+          "qty": 1
+        },
+        {
+          "item": "ore.silver",
+          "qty": 4
+        }
+      ],
+      "output": {
+        "item": "ware.star_lamp",
+        "qty": 1
+      },
+      "desc": "밤하늘 원석 1개와 은광석 4개로 등 1개."
+    },
+    {
+      "id": "recipe.rainbow_jar",
+      "name": "무지개 정과 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.rainbow_melon",
+          "qty": 1
+        },
+        {
+          "item": "herb.pine_nut",
+          "qty": 2
+        }
+      ],
+      "output": {
+        "item": "ware.rainbow_jar",
+        "qty": 1
+      },
+      "desc": "무지개 덩이 1개와 잣 2개로 정과 1단지."
+    },
+    {
+      "id": "recipe.dragon_bell",
+      "name": "용궁 풍경 만들기",
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "gem.dragon_pearl",
+          "qty": 1
+        },
+        {
+          "item": "ore.gold",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "ware.dragon_bell",
+        "qty": 1
+      },
+      "desc": "용궁 진주 1개와 금광석 3개로 풍경 1개."
     }
   ]
 }

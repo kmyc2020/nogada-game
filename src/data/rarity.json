@@ -69,7 +69,8 @@
       "warnSec": 0.7,
       "holdSec": 1.3,
       "pull": 45,
-      "slip": 0.12
+      "slip": 0.12,
+      "legendAt": [0.3, 0.55, 0.8]
     }
   },
   "mining": {

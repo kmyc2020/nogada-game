@@ -54,13 +54,15 @@ export function PlatesView({ state, data }: Pick<WindowProps, 'state' | 'data'>)
           {t.fame(field.name, points)}
           {next && ` · ${t.next(fameTitle(data, field, tier + 1)!, next.min - points)}`}
         </p>
-        <p class={tier > 0 ? '' : 'muted'} data-testid="plate-trick">
-          <strong>
-            {tier > 0 ? '📜' : '🔒'} {field.trick.name}
-          </strong>{' '}
-          {field.trick.desc}
-          {tier === 0 && ` ${t.locked(fameTitle(data, field, 1)!)}`}
-        </p>
+        {field.tricks.map((trick, i) => (
+          <p key={trick.name} class={tier > i ? '' : 'muted'} data-testid={`plate-trick-${i + 1}`}>
+            <strong>
+              {tier > i ? '📜' : '🔒'} {trick.name}
+            </strong>{' '}
+            {trick.desc}
+            {tier <= i && ` ${t.locked(fameTitle(data, field, i + 1)!)}`}
+          </p>
+        ))}
         <p class="muted">{t.how[field.id]}</p>
       </section>
       <Help>

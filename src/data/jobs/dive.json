@@ -23,7 +23,8 @@
     "digCost": 2,
     "jellyCost": 3,
     "bubbleGain": 6,
-    "heavyFrom": 6
+    "heavyFrom": 6,
+    "glide": 3
   },
   "sites": [
     {

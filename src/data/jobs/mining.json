@@ -16,7 +16,8 @@
     "startRevealed": 1,
     "blastItem": "supply.dynamite",
     "blastRadius": 1,
-    "maxBlasts": 3
+    "maxBlasts": 3,
+    "liftSides": 4
   },
   "layers": [
     {

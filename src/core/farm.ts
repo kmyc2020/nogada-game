@@ -5,18 +5,20 @@
  * 익은 뒤 keepDays가 지나면 그날 밤 정산에서 시든다(리포트에 남김).
  * 돌봄(M3-03 밭 돌보기)은 날마다 0~1 점수로 쌓이고, 평균이 수확량·품질을 올린다. 돌보지 않아도 기본 수확은 나온다.
  */
-import type { CropDef, GameData } from '../data';
+import type { CropDef, FarmConfig, GameData } from '../data';
 import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
 import { hasTrick } from './fame';
 import { storageFree } from './storage';
 import { isUnlocked, priced, statValue } from './progression';
-import { rollFind } from './rarity';
+import { rarityOf, rollFind } from './rarity';
 import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
 import { STAT } from './statIds';
 import type { SettleStep } from './time';
 import { worksStat } from './works';
+
+type FarmPair = FarmConfig['pairs'][number];
 
 export function isFarmUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.farm.unlock);
@@ -49,10 +51,19 @@ export function sowCost(state: GameState, data: GameData, crop: CropDef, plots: 
   return plots * priced(state, data, STAT.priceSeeds, each);
 }
 
+/** 두 작물을 섞어 심었을 때 서로 돕는 것(M8-07f). 짝이 아니면 undefined */
+export const pairFor = (data: GameData, a: string, b: string): FarmPair | undefined =>
+  data.farm.pairs.find((p) => p.crops.includes(a) && p.crops.includes(b) && a !== b);
+
+const pairOf = (data: GameData, p: Planting) => (p.mate ? pairFor(data, p.cropId, p.mate) : null);
+
+/** 이 칸이 자라는 날 수 */
+export const growDays = (data: GameData, p: Planting): number =>
+  (data.cropById[p.cropId]?.growthDays ?? 0) - (pairOf(data, p)?.days ?? 0);
+
 /** 익는 날(이날 아침부터 거둘 수 있다) */
 export function ripeDay(data: GameData, planting: Planting): number {
-  const crop = data.cropById[planting.cropId];
-  return planting.sownDay + (crop?.growthDays ?? 0);
+  return planting.sownDay + growDays(data, planting);
 }
 
 /** 시드는 날(이날 밤 정산에서 시든다) */
@@ -69,7 +80,7 @@ export function careAverage(data: GameData, planting: Planting): number {
   const crop = data.cropById[planting.cropId];
   if (!crop) return 0;
   const sum = planting.care.reduce((n, x) => n + Math.max(0, Math.min(1, x)), 0);
-  return Math.min(1, sum / crop.growthDays);
+  return Math.min(1, sum / growDays(data, planting) + (pairOf(data, planting)?.care ?? 0));
 }
 
 /** 돌봄 평균에 따른 품질 단계(0 = 보통) */
@@ -100,7 +111,12 @@ export function harvestYield(state: GameState, data: GameData, planting: Plantin
     cropId: crop.id,
     itemId: crop.item,
     qty: Math.round(
-      base * (1 + data.farm.careYieldBonus * care + data.farm.seeds.yieldPer * planting.strain),
+      base *
+        (1 +
+          data.farm.careYieldBonus * care +
+          data.farm.seeds.yieldPer * planting.strain +
+          (planting.moss ? data.farm.moss.yield : 0) +
+          (pairOf(data, planting)?.yield ?? 0)),
     ),
     quality: qualityFor(data, care),
   };
@@ -115,14 +131,18 @@ export function sproutFinds(
   data: GameData,
   crop: CropDef,
   plots: number,
+  /** 확률에 곱하는 것: 이끼 거름, 섞어 심은 짝 */
+  mul = 1,
+  first = state.farm.nextId,
 ): (string | null)[] {
   const jobId = data.jobs.farmcare.id;
   const out: (string | null)[] = Array.from({ length: plots }, () => null);
   for (let i = 0; i < plots; i++) {
     if (out[i]) continue;
     const find = rollFind(state, data, jobId, crop.id, {
-      key: [state.clock.day, state.farm.nextId + i],
-      share: data.rarity.farm.plotShare * (1 + data.farm.seeds.luckPer * strainOf(state, crop.id)),
+      key: [state.clock.day, first + i],
+      share:
+        mul * data.rarity.farm.plotShare * (1 + data.farm.seeds.luckPer * strainOf(state, crop.id)),
     });
     if (!find) continue;
     out[i] = find.itemId;
@@ -144,6 +164,45 @@ export function seedBlock(state: GameState, data: GameData, p: Planting): Reject
   const have = strainOf(state, p.cropId);
   // 더 좋은 씨는 지금 가진 씨로 키운 것에서만 나온다
   return have >= max || p.strain < have ? 'no-better-seed' : null;
+}
+
+/** 섞어 심기를 할 수 있는지(농부 2단) */
+export const canMix = (state: GameState, data: GameData): boolean =>
+  hasTrick(state, data, data.jobs.farmcare.id, 2);
+
+// ── 접붙이기 (농부 3단, M8-07f) ──────────────────────────────
+
+export const graftChance = (state: GameState, data: GameData): number =>
+  Math.min(1, data.farm.graft.base + data.farm.graft.perMiss * state.farm.graftMisses);
+
+/** 이 작물에서 날 수 있는 에픽 */
+const epicOf = (data: GameData, cropId: string): string | undefined =>
+  data.findsBySite[cropId]?.find((f) => rarityOf(data, f.item) === 'epic')?.item;
+
+/** 접붙일 밑그루가 될 수 있는 칸: 자라는 중이고 에픽이 날 수 있으며 아직 에픽 싹이 아니다 */
+export const canTakeGraft = (state: GameState, data: GameData, p: Planting): boolean => {
+  const epic = epicOf(data, p.cropId);
+  return !isRipe(data, p, state.clock.day) && !!epic && p.find !== epic;
+};
+
+export function graftBlock(
+  state: GameState,
+  data: GameData,
+  stock: Planting | undefined,
+  scion: Planting | undefined,
+): RejectReason | null {
+  if (!hasTrick(state, data, data.jobs.farmcare.id, 3)) return 'locked';
+  if (state.today.graft) return 'already-done';
+  if (!stock || !scion || stock.cropId === scion.cropId) return 'nothing-to-tend';
+  if (isRipe(data, scion, state.clock.day) || !canTakeGraft(state, data, stock))
+    return 'nothing-to-tend';
+  return null;
+}
+
+/** 접붙인 싹이 에픽이 되는지. 되면 그 물건 */
+export function rollGraft(state: GameState, data: GameData, stock: Planting): string | null {
+  const rng = deriveRng(state.meta.seed, 'graft', state.clock.day, stock.id);
+  return rng.next() < graftChance(state, data) ? (epicOf(data, stock.cropId) ?? null) : null;
 }
 
 /** 반짝이는 싹이 열릴 만큼 돌봤는지 */

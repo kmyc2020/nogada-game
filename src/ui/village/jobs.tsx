@@ -281,7 +281,7 @@ function petLines(data: GameData, done: Extract<GameEvent, { type: 'job/complete
 /** 이름이 났을 때 알릴 말 */
 export function raisedText(data: GameData, e: Extract<GameEvent, { type: 'fame/raised' }>): string {
   const field = data.fameById[e.field]!;
-  const trick = e.tier === 1 ? field.trick.name : null;
+  const trick = field.tricks[e.tier - 1]?.name ?? null;
   return `🎉 ${text.village.plates.raised(fameTitle(data, field, e.tier)!, trick)}`;
 }
 

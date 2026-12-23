@@ -41,6 +41,8 @@ const ROD_TIP = { x: 92, y: 470 };
 /** 밑밥 버튼(이름난 어부) */
 export const CHUM_BUTTON: Rect = { x: 196, y: 556, w: 148, h: 52 };
 const CHUM_MS = 900;
+/** 줄 놓아주기 버튼(이름난 어부 2단). 감는 동안 밑밥 버튼 자리에 뜬다 */
+export const SLACK_BUTTON: Rect = CHUM_BUTTON;
 
 type Outcome = 'caught' | 'missed' | 'broke' | 'escaped' | 'tooStrong';
 
@@ -67,6 +69,10 @@ type Phase =
       rushes: number;
       rushAt: number;
       rushEnd: number;
+      /** 줄 놓아주기를 썼는지(한 마리에 한 번) */
+      gave: boolean;
+      /** 버튼을 누른 손가락은 줄을 감지 않는다 */
+      onButton: boolean;
     }
   | { kind: 'outcome'; outcome: Outcome; until: number; fish?: FishingCatchOption };
 
@@ -96,6 +102,8 @@ export function createFishingScene(
   const chums: number[] = [];
   const castOf = (i: number) => castAt(plan, i, chums);
   const chumReady = () => phase.kind === 'ready' && canChum(plan, castIndex + 1, chums);
+  const slackReady = () =>
+    phase.kind === 'reeling' && !!plan.slack && !phase.gave && !phase.tooStrong;
   const isFind = (fish?: FishingCatchOption) => !!fish && fish.itemId === plan.find?.itemId;
   /** 귀한 고기를 낚았는지. 낚으면 더는 오지 않는다 */
   const taken = () => result.catches.some((c) => c.itemId === plan.find?.itemId);
@@ -160,7 +168,19 @@ export function createFishingScene(
       rushes: 0,
       rushAt: Infinity,
       rushEnd: Infinity,
+      gave: false,
+      onButton: false,
     };
+  };
+
+  /** 줄 놓아주기: 거리를 조금 내주고 장력을 가운데로. 버티던 고비도 넘긴다 */
+  const giveLine = (at: number) => {
+    if (phase.kind !== 'reeling') return;
+    phase.gave = true;
+    phase.tension = (plan.safeLow + plan.safeHigh) / 2;
+    phase.slackMs = 0;
+    phase.progress = Math.max(0, phase.progress - params.slackBack);
+    if (phase.rushAt !== Infinity) phase.rushEnd = at;
   };
 
   /** 이번 간격의 입력 하나를 처리한다 */
@@ -194,6 +214,14 @@ export function createFishingScene(
           else end('missed', e.t);
         }
         break;
+      case 'reeling':
+        if (e.type === 'command' && e.command === 'trick' && slackReady()) giveLine(e.t);
+        if (e.type === 'press' && slackReady() && inRect(SLACK_BUTTON, e.x, e.y)) {
+          giveLine(e.t);
+          phase.onButton = true;
+        }
+        if (e.type === 'release') phase.onButton = false;
+        break;
       default:
         break;
     }
@@ -213,9 +241,10 @@ export function createFishingScene(
       const [lo, hi] = p.surging ? params.pullSurgeSec : params.pullCalmSec;
       p.nextSwitch = now + p.rng.range(lo, hi) * 1000;
     }
-    // 에픽: 두 번 크게 버틴다. 예고가 뜬 뒤 손을 떼고 버티면 된다
-    const { at, warnSec, holdSec, pull: rushPull, slip } = plan.rush;
-    if (isFind(p.fish) && plan.find?.grade === 'epic') {
+    // 에픽은 두 번, 전설은 세 번 크게 버틴다. 예고가 뜬 뒤 손을 떼고 버티면 된다
+    const { warnSec, holdSec, pull: rushPull, slip } = plan.rush;
+    const at = plan.find?.grade === 'legend' ? plan.rush.legendAt : plan.rush.at;
+    if (isFind(p.fish) && plan.find?.grade !== 'rare') {
       if (p.rushAt === Infinity && p.progress >= (at[p.rushes] ?? Infinity)) {
         p.rushAt = now + warnSec * 1000;
         p.rushEnd = p.rushAt + holdSec * 1000;
@@ -228,7 +257,7 @@ export function createFishingScene(
     if (rushing) p.progress = Math.max(0, p.progress - slip * dt);
     const surge = p.surging ? params.pullPerPowerPerSec * p.fish.power : 0;
     const pull = rushing ? rushPull : surge;
-    const reel = input.isDown ? params.tensionRisePerSec : -params.tensionFallPerSec;
+    const reel = input.isDown && !p.onButton ? params.tensionRisePerSec : -params.tensionFallPerSec;
     p.tension = Math.max(0, p.tension + (reel + pull) * dt);
     if (p.tension >= rod.tensionMax) {
       end('broke', now, p.fish);
@@ -294,6 +323,8 @@ export function createFishingScene(
       outcome: phase.kind === 'outcome' ? phase.outcome : null,
       caught: result.catches.length,
       chumReady: chumReady(),
+      slackReady: slackReady(),
+      omen: plan.omen?.legendId ?? null,
       shadows: shadowsNow().map((s) => s.distance),
       baitLeft: baitLeft(),
       biteAt: phase.kind === 'waiting' || phase.kind === 'bite' ? phase.biteAt : null,
@@ -378,6 +409,30 @@ export function createFishingScene(
     }
   }
 
+  /** 전설의 징조: 커다란 그림자가 물 밑을 천천히 가로지른다 */
+  function drawOmen(g: CanvasRenderingContext2D, view: StageView) {
+    if (!plan.omen) return;
+    const run = (now % 9000) / 5200;
+    if (run > 1) return;
+    const x = -120 + run * (view.width + 240);
+    const y = SEA_TOP + 88 + Math.sin(run * 5) * 16;
+    drawGlow(g, x, y, 46, plan.omen.color, now);
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = 'rgba(10,30,46,0.6)';
+    g.beginPath();
+    g.ellipse(0, 0, 74, 24, 0, 0, Math.PI * 2);
+    g.moveTo(-60, 0);
+    g.lineTo(-108, -26 + Math.sin(now / 200) * 6);
+    g.lineTo(-96, 2);
+    g.lineTo(-108, 26 + Math.sin(now / 200) * 6);
+    g.moveTo(-8, -18);
+    g.lineTo(-26, -40);
+    g.lineTo(18, -20);
+    g.fill();
+    g.restore();
+  }
+
   function drawSchool(g: CanvasRenderingContext2D) {
     for (const [i, s] of shadowsNow().entries()) {
       const { x, y } = bobberPos(s.distance);
@@ -459,6 +514,7 @@ export function createFishingScene(
     g.lineTo(ROD_TIP.x, ROD_TIP.y);
     g.stroke();
 
+    drawOmen(g, view);
     drawSchool(g);
     drawFog(g, view);
     drawWind(g, view);
@@ -626,7 +682,8 @@ export function createFishingScene(
     }
 
     // 밑밥 뿌리기: 미끼 하나를 써서 고기를 모은다
-    if (chumReady()) {
+    const button = chumReady() ? 'chum' : slackReady() ? 'slack' : null;
+    if (button) {
       const b = CHUM_BUTTON;
       g.fillStyle = '#fff3d6';
       g.fillRect(b.x, b.y, b.w, b.h);
@@ -637,9 +694,9 @@ export function createFishingScene(
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.font = 'bold 16px system-ui, sans-serif';
-      g.fillText(label('chum'), b.x + b.w / 2, b.y + 18);
+      g.fillText(label(button), b.x + b.w / 2, b.y + 18);
       g.font = '13px system-ui, sans-serif';
-      g.fillText(label('chumCost'), b.x + b.w / 2, b.y + 38);
+      g.fillText(label(`${button}Cost`), b.x + b.w / 2, b.y + 38);
       g.textAlign = 'start';
       g.textBaseline = 'alphabetic';
     }
@@ -666,7 +723,9 @@ export function createFishingScene(
       case 'chumming':
         return label('chumming');
       case 'ready':
-        if (shadowsNow().some((s) => s.itemId === plan.find?.itemId)) return label('glow');
+        if (shadowsNow().some((s) => s.itemId === plan.find?.itemId))
+          return label(plan.find?.grade === 'legend' ? 'legend' : 'glow');
+        if (plan.omen && castIndex < 1) return plan.omen.text;
         if (shadowsNow().length > 0)
           return label(chums.includes(castIndex) ? 'gathered' : 'school');
         return label(windNow() === 0 ? 'ready' : 'wind');

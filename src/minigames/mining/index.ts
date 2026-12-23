@@ -19,10 +19,12 @@ import {
   floodedRows,
   isFlooded,
   hitsNeeded,
+  liftHit,
   listenHit,
   oreAround,
   replayMining,
   rowSound,
+  veinHit,
   type MiningBlast,
   type MiningPlan,
   type MiningReplay,
@@ -54,6 +56,8 @@ export interface MiningLayout extends Grid {
   blastButton: Rect | null;
   /** 돌 소리 듣기 버튼(배우지 않았으면 null) */
   listenButton: Rect | null;
+  /** 통째로 들어내기 버튼(배우지 않았으면 null) */
+  liftButton: Rect | null;
   quitButton: Rect;
 }
 
@@ -63,12 +67,13 @@ export function miningLayout(
   width = 360,
   withBlast = false,
   withListen = false,
+  withLift = false,
 ): MiningLayout {
   const cell = Math.floor((width - BOARD_SIDE * 2 - GAP * (size - 1)) / size);
   const boardW = cell * size + GAP * (size - 1);
   const x0 = Math.round((width - boardW) / 2);
   const buttonsY = BOARD_TOP + boardW + 20;
-  const n = 2 + Number(withBlast) + Number(withListen);
+  const n = 2 + Number(withBlast) + Number(withListen) + Number(withLift);
   const between = n > 3 ? 6 : 12;
   const w = (boardW - between * (n - 1)) / n;
   const at = (k: number): Rect => ({ x: x0 + k * (w + between), y: buttonsY, w, h: BUTTON_H });
@@ -81,7 +86,8 @@ export function miningLayout(
     gap: GAP,
     markButton: at(0),
     blastButton: withBlast ? at(1) : null,
-    listenButton: withListen ? at(n - 2) : null,
+    listenButton: withListen ? at(1 + Number(withBlast)) : null,
+    liftButton: withLift ? at(n - 2) : null,
     quitButton: at(n - 1),
   };
 }
@@ -108,16 +114,23 @@ type Note =
   | 'heard'
   | 'silent'
   | 'heardAlready'
-  | 'allFlooded';
+  | 'allFlooded'
+  | 'veinConfirm'
+  | 'vein'
+  | 'veinNone'
+  | 'unbroken'
+  | 'lifted'
+  | 'liftTight'
+  | 'liftNone';
 
-type Mode = 'dig' | 'mark' | 'blast' | 'listen';
+type Mode = 'dig' | 'mark' | 'blast' | 'listen' | 'lift';
 
 export function createMiningScene(
   plan: MiningPlan,
   ctx: SceneContext<MiningResult>,
 ): Scene<MiningResult> {
   const { size } = plan;
-  const layout = miningLayout(size, 360, plan.blasts > 0, !!plan.listen);
+  const layout = miningLayout(size, 360, plan.blasts > 0, !!plan.listen, !!plan.lift);
   const hits: number[] = [];
   const blasts: MiningBlast[] = [];
   let replay: MiningReplay = replayOf();
@@ -125,6 +138,9 @@ export function createMiningScene(
   let mode: Mode = 'dig';
   /** 화약 모드에서 처음 고른 칸(같은 칸을 한 번 더 누르면 터진다) */
   let blastPick: number | null = null;
+  /** 결 따라 캐기: 한 번 누른 광석 칸(한 번 더 누르면 캔다), 이미 따라가 본 칸 */
+  let veinPick: number | null = null;
+  const veined = new Set<number>();
   let cursor = firstCursor();
   let keyboardUsed = false;
   let now = 0;
@@ -193,6 +209,8 @@ export function createMiningScene(
 
   const dig = (i: number, at: number) => {
     if (overAt !== null) return;
+    if (canVein(i)) return followVein(i, at);
+    veinPick = null;
     if (replay.dug[i]) return say('alreadyDug', at);
     if (isFlooded(plan, i, replay.strokesUsed)) return say('flooded', at);
     if (marks.has(i)) return say('marked', at);
@@ -205,9 +223,48 @@ export function createMiningScene(
     else if (replay.collected.length > before) {
       const ore = replay.collected[replay.collected.length - 1];
       say(ore === plan.find?.itemId ? 'gem' : 'found', at, ore);
-    } else if (replay.dug[i] && plan.find?.cells.includes(i)) say('gemPart', at);
+    } else if (replay.felt.includes(i)) say('unbroken', at);
+    else if (replay.dug[i] && plan.find?.cells.includes(i)) say('gemPart', at);
     else if (!replay.dug[i]) say('hardHit', at);
     else say('empty', at);
+    afterMove(at);
+  };
+
+  /** 결 따라 캐기를 해 볼 수 있는, 캐낸 광석 칸 */
+  const canVein = (i: number) =>
+    !!plan.vein && replay.dug[i] && !!plan.cells[i]!.ore && !veined.has(i);
+
+  const followVein = (i: number, at: number) => {
+    if (veinPick !== i) {
+      veinPick = i;
+      return say('veinConfirm', at);
+    }
+    veinPick = null;
+    if (isFlooded(plan, i, replay.strokesUsed)) return say('flooded', at);
+    if (replay.strokesLeft <= 0) return say('noStrokes', at);
+    hits.push(veinHit(i));
+    const before = replay.dug;
+    const got = replay.collected.length;
+    replay = replayOf();
+    noteCount = replay.collected.length - got;
+    replay.dug.forEach((d, k) => d && !before[k] && veined.add(k));
+    veined.add(i);
+    say(noteCount > 0 ? 'vein' : 'veinNone', at, plan.cells[i]!.ore!);
+    afterMove(at);
+  };
+
+  /** 원석을 한 번에 들어낸다. 둘레가 충분히 트여 있어야 한다 */
+  const lift = (i: number, at: number) => {
+    if (overAt !== null) return;
+    if (replay.dug[i]) return say('alreadyDug', at);
+    if (isFlooded(plan, i, replay.strokesUsed)) return say('flooded', at);
+    if (replay.strokesLeft <= 0) return say('noStrokes', at);
+    hits.push(liftHit(i));
+    replay = replayOf();
+    mode = 'dig';
+    const { ok } = replay.lifts.at(-1)!;
+    const near = plan.find?.cells.includes(i);
+    say(ok ? 'lifted' : near ? 'liftTight' : 'liftNone', at, ok ? plan.find!.itemId : undefined);
     afterMove(at);
   };
 
@@ -282,6 +339,7 @@ export function createMiningScene(
           if (mode === 'mark') toggleMark(cursor);
           else if (mode === 'blast') blast(cursor, e.t);
           else if (mode === 'listen') listen(cursor, e.t);
+          else if (mode === 'lift') lift(cursor, e.t);
           else dig(cursor, e.t);
           return;
         }
@@ -294,6 +352,10 @@ export function createMiningScene(
           if (overAt === null) setMode('listen');
           return;
         }
+        if (layout.liftButton && inside(layout.liftButton, e.x, e.y)) {
+          if (overAt === null) setMode('lift');
+          return;
+        }
         if (inside(layout.quitButton, e.x, e.y)) return quit(e.t);
         const i = cellAt(e.x, e.y);
         if (i === null) return;
@@ -301,6 +363,7 @@ export function createMiningScene(
         if (mode === 'mark') toggleMark(i);
         else if (mode === 'blast') pickBlast(i, e.t);
         else if (mode === 'listen') listen(i, e.t);
+        else if (mode === 'lift') lift(i, e.t);
         else dig(i, e.t);
         return;
       }
@@ -320,7 +383,9 @@ export function createMiningScene(
         else if (e.command === 'tool') {
           if (replay.blastsLeft > 0 && overAt === null) setMode('blast');
         } else if (e.command === 'trick') {
-          if (plan.listen && overAt === null) setMode('listen');
+          // 두 가지를 다 배웠으면 듣기 → 들어내기 → 캐기로 돈다
+          if (plan.listen && overAt === null)
+            setMode(mode === 'listen' && plan.lift ? 'lift' : mode === 'lift' ? 'lift' : 'listen');
         } else cursor = stepCursor(layout, cursor, e.command);
         return;
       default:
@@ -361,6 +426,10 @@ export function createMiningScene(
       markMode: mode === 'mark',
       blastMode: mode === 'blast',
       listenMode: mode === 'listen',
+      liftMode: mode === 'lift',
+      veinPick,
+      felt: [...replay.felt],
+      omen: plan.omen?.legendId ?? null,
       heard: replay.heard.map((row) => ({ row, ...rowSound(plan, replay.dug, row) })),
       blastPick,
       blastsLeft: replay.blastsLeft,
@@ -405,6 +474,7 @@ export function createMiningScene(
         } else if (c.ore) {
           g.font = `${Math.round(cell * 0.55)}px system-ui, sans-serif`;
           g.fillText(oreOf(c.ore)?.emoji ?? '◆', x + cell / 2, y + cell / 2 + 1);
+          if (canVein(i)) drawGrain(g, x, y, cell, i === veinPick);
         } else {
           const n = oreAround(size, plan.cells, i);
           if (n > 0) {
@@ -448,6 +518,7 @@ export function createMiningScene(
         g.globalAlpha = 1;
       }
     }
+    drawStarlight(g);
     drawGlint(g, over);
     drawFlood(g);
     drawSounds(g);
@@ -475,6 +546,38 @@ export function createMiningScene(
     }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
+  }
+
+  /** 아직 따라가 보지 않은 광석의 결 */
+  function drawGrain(
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    cell: number,
+    picked: boolean,
+  ) {
+    g.strokeStyle = picked ? '#c0582b' : 'rgba(122,90,58,0.75)';
+    g.lineWidth = picked ? 3 : 1.5;
+    g.beginPath();
+    for (const k of [0.12, 0.24]) {
+      g.moveTo(x + 3, y + cell * (1 - k));
+      g.quadraticCurveTo(x + cell / 2, y + cell * (0.9 - k), x + cell - 3, y + cell * (1 - k));
+    }
+    g.stroke();
+    if (picked) g.strokeRect(x + 1.5, y + 1.5, cell - 3, cell - 3);
+  }
+
+  /** 전설의 징조: 돌 틈에서 별빛이 샌다. 전설이 있는 판에서는 판 어디서나 희미하게 반짝인다 */
+  function drawStarlight(g: CanvasRenderingContext2D) {
+    const legend = plan.find?.grade === 'legend' && !plan.find.cells.every((i) => replay.dug[i]);
+    const color = plan.omen?.color ?? (legend ? plan.find!.color : null);
+    if (!color) return;
+    const { x0, y0, cell, gap } = layout;
+    const width = size * (cell + gap);
+    for (let i = 0; i < 9; i++) {
+      const k = Math.sin(now / 520 + i * 2.1);
+      if (k > 0.2) spark(g, x0 + ((i * 83) % width), y0 + ((i * 131) % width), 2 + k * 4, color);
+    }
   }
 
   /** 귀한 원석(M8-07a): 묻힌 곳 둘레가 반짝인다. 한 귀퉁이를 찾으면 나머지 칸 모양이 드러난다 */
@@ -505,6 +608,11 @@ export function createMiningScene(
         g.fillText(oreOf(find.itemId)?.emoji ?? '◆', x, y + 1);
       }
       return;
+    }
+    // 곡괭이가 튕긴 자리: 전설 원석이 여기 있다
+    for (const i of replay.felt) {
+      const [x, y] = at(i);
+      drawGlow(g, x!, y!, cell * 0.4, find.color, now);
     }
     for (const i of find.glint) {
       if (replay.dug[i]) continue;
@@ -622,6 +730,12 @@ export function createMiningScene(
         label(mode === 'listen' ? 'listenModeOn' : 'listenModeOff'),
         mode === 'listen',
       );
+    if (layout.liftButton)
+      button(
+        layout.liftButton,
+        label(mode === 'lift' ? 'liftModeOn' : 'liftModeOff'),
+        mode === 'lift',
+      );
     button(layout.quitButton, label('quitButton'), now < quitUntil && overAt === null);
     // 범례
     g.fillStyle = '#2b2b2b';
@@ -700,8 +814,13 @@ export function createMiningScene(
     if (mode === 'blast') return label('readyBlast');
     if (mode === 'mark') return label('readyMark');
     if (mode === 'listen') return label('readyListen');
+    if (mode === 'lift') return label('readyLift');
     if (replay.strokesLeft <= 0) return label('strokesOut');
-    if (plan.find && !plan.find.cells.every((i) => replay.dug[i])) return label('glint');
+    if (plan.find && !plan.find.cells.every((i) => replay.dug[i]))
+      return label(
+        plan.find.grade !== 'legend' ? 'glint' : replay.felt.length > 0 ? 'legendFelt' : 'legend',
+      );
+    if (plan.omen && hits.length === 0) return plan.omen.text;
     return label(plan.floodEvery ? 'leak' : 'ready');
   }
 }

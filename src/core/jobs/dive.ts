@@ -10,6 +10,8 @@
  * 한 판에 dives번 들어간다. 성과는 움직임 순서뿐이고 코어가 같은 규칙으로 다시 해 본다(재생).
  */
 import type { DiveSite, GameData } from '../../data';
+import { hasTrick } from '../fame';
+import { legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
 import { statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
@@ -22,7 +24,9 @@ export type DiveCell =
   | { kind: 'item'; item: string }
   | { kind: 'pile'; item: string }
   | { kind: 'jelly' }
-  | { kind: 'bubble' };
+  | { kind: 'bubble' }
+  /** 용궁 문(M8-07f): 숨이 need보다 많이 남았을 때 들어가면 열린다 */
+  | { kind: 'gate'; item: string; need: number };
 
 export interface DivePlan {
   jobId: string;
@@ -41,10 +45,15 @@ export interface DivePlan {
   cells: DiveCell[];
   /** 빛나는 것(M8-07a): at번 칸. 에픽은 깊은 곳 돌무더기 속에 있다 */
   find?: Find & { at: number };
+  /** 물길 타기(M8-07f 비법 행위): 숨 하나로 가는 칸 수. 모르면 0 */
+  glide: number;
+  /** 전설의 징조: 깊은 데서 종소리가 들린다 */
+  omen?: LegendOmen;
 }
 
-/** 위·아래·왼쪽·오른쪽으로 한 칸, P = 캐기 */
-export type DiveMove = 'U' | 'D' | 'L' | 'R' | 'P';
+/** 위·아래·왼쪽·오른쪽으로 한 칸, P = 캐기, 소문자 = 물길 타기 */
+type Dir = 'U' | 'D' | 'L' | 'R';
+export type DiveMove = Dir | 'P' | Lowercase<Dir>;
 export interface DiveResult {
   moves: string;
 }
@@ -60,6 +69,10 @@ export interface DiveState {
   /** 물 위로 가져온 것 */
   kept: string[];
   cells: DiveCell[];
+  /** 이번 물질에서 물길을 탔는지 */
+  glided: boolean;
+  /** 숨이 모자라 용궁 문이 안 열린 적이 있는지 */
+  shut: boolean;
   over: boolean;
 }
 
@@ -73,9 +86,11 @@ export interface DiveStep {
   surfaced: boolean;
   /** 숨이 다해 놓친 것 */
   dropped: string[] | null;
+  /** 용궁 문: 열림 / 안 열림 */
+  gate?: 'open' | 'shut';
 }
 
-const DELTA: Record<Exclude<DiveMove, 'P'>, readonly [number, number]> = {
+const DELTA: Record<Dir, readonly [number, number]> = {
   U: [0, -1],
   D: [0, 1],
   L: [-1, 0],
@@ -133,9 +148,26 @@ export function makeDivePlan(
     const under = row * cols + start;
     if (cells[under]!.kind === 'rock') cells[under] = { kind: 'water' };
   }
+  const breath = Math.floor(statValue(state, data, STAT.diveBreath));
+  const sight = legendSight(state, data, config.id, siteId, day, hour);
+  const legend =
+    sight && 'breath' in sight.def.how && sight.match.site && sight.match.when
+      ? rollLegend(state, data, sight.def, day, hour)
+      : null;
+  const omen = sight ? omenFor(state, data, sight) : null;
   const found = rollFind(state, data, config.id, siteId, { key: [day, hour] });
   let find: DivePlan['find'];
-  if (found) {
+  if (legend && sight && 'breath' in sight.def.how) {
+    const { how } = sight.def;
+    const hide = deriveRng(state.meta.seed, 'legend.dive', day, hour, siteId);
+    const col = Math.max(0, Math.min(cols - 1, start + hide.int(-1, 1)));
+    const at = how.row * cols + col;
+    cells[at] = { kind: 'gate', item: legend.itemId, need: breath * how.breath };
+    // 문까지 가는 길을 틔운다
+    for (let row = 1; row < how.row; row++)
+      if (cells[row * cols + col]!.kind === 'rock') cells[row * cols + col] = { kind: 'water' };
+    find = { ...legend, at };
+  } else if (found) {
     const hide = deriveRng(state.meta.seed, 'find.dive', day, hour, siteId);
     const top = data.rarity.dive.minRow[found.grade === 'epic' ? 'epic' : 'rare'];
     const spots = cells
@@ -153,7 +185,7 @@ export function makeDivePlan(
     cols,
     rows,
     dives: p.dives,
-    breath: Math.floor(statValue(state, data, STAT.diveBreath)),
+    breath,
     digCost: p.digCost,
     jellyCost: p.jellyCost,
     bubbleGain: p.bubbleGain,
@@ -161,6 +193,8 @@ export function makeDivePlan(
     start,
     cells,
     ...(find && { find }),
+    glide: hasTrick(state, data, config.id, 2) ? p.glide : 0,
+    ...(omen && { omen }),
   };
 }
 
@@ -172,6 +206,8 @@ export const startDive = (plan: DivePlan): DiveState => ({
   bag: [],
   kept: [],
   cells: plan.cells,
+  glided: false,
+  shut: false,
   over: false,
 });
 
@@ -184,6 +220,7 @@ export const cellAt = (plan: DivePlan, s: DiveState, col: number, row: number): 
 export function moveCost(plan: DivePlan, s: DiveState, move: DiveMove): number | null {
   if (s.over) return null;
   if (move === 'P') return cellAt(plan, s, s.col, s.row)?.kind === 'pile' ? plan.digCost : null;
+  if (isGlide(move)) return glidePath(plan, s, move).length > 0 ? 1 : null;
   const [dx, dy] = DELTA[move];
   const to = cellAt(plan, s, s.col + dx, s.row + dy);
   if (!to || to.kind === 'rock') return null;
@@ -191,6 +228,23 @@ export function moveCost(plan: DivePlan, s: DiveState, move: DiveMove): number |
   if (s.row === 0 && move !== 'D') return 0;
   const heavy = move === 'U' && s.bag.length >= plan.heavyFrom ? 1 : 0;
   return 1 + heavy + (to.kind === 'jelly' ? plan.jellyCost : 0);
+}
+
+export const isGlide = (move: DiveMove): move is Lowercase<Dir> => 'udlr'.includes(move);
+
+/** 물길을 타고 지나는 칸들. 바위나 끝에서 멈추고, 물 위로 나오면 거기서 끝난다. 탈 수 없으면 빈 목록 */
+export function glidePath(plan: DivePlan, s: DiveState, move: Lowercase<Dir>): number[] {
+  if (s.glided || (s.row === 0 && move !== 'd')) return [];
+  const [dx, dy] = DELTA[move.toUpperCase() as Dir];
+  const out: number[] = [];
+  for (let k = 1; k <= plan.glide; k++) {
+    const row = s.row + dy * k;
+    const to = cellAt(plan, s, s.col + dx * k, row);
+    if (!to || to.kind === 'rock') break;
+    out.push(row * plan.cols + s.col + dx * k);
+    if (row === 0) break;
+  }
+  return out;
 }
 
 export function stepDive(plan: DivePlan, s: DiveState, move: DiveMove): DiveStep | null {
@@ -205,12 +259,26 @@ export function stepDive(plan: DivePlan, s: DiveState, move: DiveMove): DiveStep
     surfaced: false,
     dropped: null,
   };
-  if (move !== 'P') {
+  next.breath -= cost;
+  if (isGlide(move)) {
+    const path = glidePath(plan, s, move);
+    const end = path.pop()!;
+    // 지나는 길에 있는 것도 담는다. 해파리는 빠르게 지나쳐 쏘이지 않는다
+    for (const i of path) {
+      const c = next.cells[i]!;
+      if (c.kind !== 'item') continue;
+      out.got = c.item;
+      next.bag.push(c.item);
+      next.cells[i] = { kind: 'water' };
+    }
+    next.glided = true;
+    next.col = end % plan.cols;
+    next.row = Math.floor(end / plan.cols);
+  } else if (move !== 'P') {
     const [dx, dy] = DELTA[move];
     next.col += dx;
     next.row += dy;
   }
-  next.breath -= cost;
   const at = next.row * plan.cols + next.col;
   const cell = next.cells[at]!;
   if (next.row === 0) {
@@ -227,7 +295,17 @@ export function stepDive(plan: DivePlan, s: DiveState, move: DiveMove): DiveStep
     out.aired = true;
     next.breath = Math.min(plan.breath, next.breath + plan.bubbleGain);
     next.cells[at] = { kind: 'water' };
-  } else if (cell.kind === 'jelly') out.stung = true;
+  } else if (cell.kind === 'gate') {
+    if (next.breath > cell.need) {
+      out.gate = 'open';
+      out.got = cell.item;
+      next.bag.push(cell.item);
+      next.cells[at] = { kind: 'water' };
+    } else {
+      out.gate = 'shut';
+      next.shut = true;
+    }
+  } else if (cell.kind === 'jelly' && !isGlide(move)) out.stung = true;
   if (next.breath <= 0) {
     // 먼저 담은 것부터 절반만 쥐고 떠오른다
     const hold = Math.floor(next.bag.length / 2);
@@ -243,6 +321,7 @@ function surface(plan: DivePlan, s: DiveState): void {
   s.kept.push(...s.bag);
   s.bag = [];
   s.breath = plan.breath;
+  s.glided = false;
   s.divesLeft -= 1;
   if (s.divesLeft <= 0) s.over = true;
 }
@@ -254,7 +333,7 @@ export function replayDive(plan: DivePlan, result: unknown): DiveState | null {
   if (typeof moves !== 'string' || moves.length > 2000) return null;
   let s = startDive(plan);
   for (const m of moves) {
-    if (!'UDLRP'.includes(m)) return null;
+    if (!'UDLRPudlr'.includes(m)) return null;
     const step = stepDive(plan, s, m as DiveMove);
     if (!step) return null;
     s = step.state;

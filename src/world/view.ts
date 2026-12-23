@@ -89,6 +89,7 @@ export interface NeighborView {
 
 const TODO_MARK: Record<Todo['kind'], string> = {
   ending: '🎆',
+  legend: '⭐',
   spoil: '⏰',
   'quest-ready': '🎁',
   promote: '⭐',
@@ -124,6 +125,9 @@ export function nextTodo(state: GameState, data: GameData): { todo: Todo; placeI
       (p) => p.window.type === todo.at && (!todo.site || p.window.site === todo.site),
     );
     if (place) return { todo, placeId: place.id };
+    // 전설이 다른 마을에 있으면 마을 어귀로 이끈다
+    const gate = todo.kind === 'legend' && places.find((p) => p.window.type === 'travel');
+    if (gate) return { todo, placeId: gate.id };
   }
   const first = fresh[0];
   if (!first) return null;

@@ -47,6 +47,8 @@ import {
   type LevelConfig,
   type FameConfig,
   type FameField,
+  type LegendDef,
+  type LegendsConfig,
   type RarityConfig,
   type DishDef,
   type ProjectDef,
@@ -158,6 +160,8 @@ export interface GameData {
   /** 분야 명성(M8-07d). 노가다 ID·물건 분류 → 분야 */
   fame: FameConfig;
   fameById: Readonly<Record<string, FameField>>;
+  legends: LegendsConfig;
+  legendById: Readonly<Record<string, LegendDef>>;
   fameByJob: Readonly<Record<string, FameField>>;
   fameByCategory: Readonly<Record<string, FameField>>;
   /** 나오는 곳(낚시 자리·층·작물·탐험지) → 귀한 것 */
@@ -234,6 +238,7 @@ const FILE_NAMES = {
   rarity: 'rarity.json',
   level: 'level.json',
   fame: 'fame.json',
+  legends: 'legends.json',
   combat: 'combat.json',
   gear: 'gear.json',
   pets: 'pets.json',
@@ -355,6 +360,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const rarity = parseFile(FILE_SCHEMAS.rarity, raw.rarity, FILE_NAMES.rarity, issues);
   const level = parseFile(FILE_SCHEMAS.level, raw.level, FILE_NAMES.level, issues);
   const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
+  const legends = parseFile(FILE_SCHEMAS.legends, raw.legends, FILE_NAMES.legends, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
   const happenings = parseFile(
     FILE_SCHEMAS.happenings,
@@ -394,6 +400,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !rarity ||
     !level ||
     !fame ||
+    !legends ||
     !combat ||
     !gear ||
     !pets ||
@@ -578,6 +585,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [quests.templates, 'quest', FILE_NAMES.quests, (i) => `templates[${i}].id`],
     [quests.clients, 'client', FILE_NAMES.quests, (i) => `clients[${i}].id`],
     [fame.fields, 'fame', FILE_NAMES.fame, (i) => `fields[${i}].id`],
+    [legends.legends, 'legend', FILE_NAMES.legends, (i) => `legends[${i}].id`],
     [reputation.tiers, 'rep', FILE_NAMES.reputation, (i) => `tiers[${i}].id`],
     [jobList, 'job', 'jobs/*.json', () => 'id'],
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
@@ -616,6 +624,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     ...works.assets.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
     ...happenings.kinds.map((x) => [x.id, FILE_NAMES.happenings] as [string, string]),
     ...fame.fields.map((x) => [x.id, FILE_NAMES.fame] as [string, string]),
+    ...legends.legends.map((x) => [x.id, FILE_NAMES.legends] as [string, string]),
     ...neighbors.people.map((x) => [x.id, FILE_NAMES.neighbors] as [string, string]),
     ...gear.engrave.traits.map((x) => [x.id, FILE_NAMES.gear] as [string, string]),
     ...works.projects.map((x) => [x.id, FILE_NAMES.works] as [string, string]),
@@ -778,6 +787,15 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const cropById = indexById(farm.crops, FILE_NAMES.farm, (i) => `crops[${i}].id`, issues);
   checkCondition(farm.unlock, FILE_NAMES.farm, 'unlock');
   if (!regionById[farm.region]) push(FILE_NAMES.farm, 'region', `없는 지역입니다: ${farm.region}`);
+  checkItemRef(farm.moss.item, FILE_NAMES.farm, 'moss.item');
+  farm.pairs.forEach((pair, i) => {
+    for (const id of pair.crops) {
+      const crop = farm.crops.find((c) => c.id === id);
+      if (!crop) push(FILE_NAMES.farm, `pairs[${i}].crops`, `없는 작물입니다: ${id}`);
+      else if ((pair.days ?? 0) >= crop.growthDays)
+        push(FILE_NAMES.farm, `pairs[${i}].days`, '자라는 날보다 많이 줄일 수 없습니다');
+    }
+  });
   farm.crops.forEach((crop, i) => {
     const path = `crops[${i}]`;
     if (!itemById[crop.item])
@@ -1153,6 +1171,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         '사는 값이 되파는 기준가보다 비싸야 합니다(사고팔아 돈이 불어나지 않게)',
       );
     checkCondition(supply.unlock, FILE_NAMES.tools, `${path}.unlock`);
+    supply.made?.inputs.forEach((x, j) =>
+      checkItemRef(x.item, FILE_NAMES.tools, `${path}.made.inputs[${j}].item`),
+    );
   });
   const tierSeen = new Set<string>();
   toolsFile.tools.forEach((tool, i) => {
@@ -1331,6 +1352,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (i > 0 && min <= all[i - 1]!)
       push(FILE_NAMES.neighbors, `bond.hearts[${i}]`, '점점 커져야 합니다');
   });
+  const legendById = indexById(
+    legends.legends,
+    FILE_NAMES.legends,
+    (i) => `legends[${i}].id`,
+    issues,
+  );
   neighbors.people.forEach((n, i) => {
     const file = FILE_NAMES.neighbors;
     const at = `people[${i}]`;
@@ -1350,6 +1377,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(file, `${at}.hearts`, '하트 수만큼 적어야 합니다');
     n.hearts.forEach((h, j) => {
       if (h.gift) checkEffects(h.gift.effects, file, `${at}.hearts[${j}].gift.effects`);
+      for (const id of h.clues ?? [])
+        if (!legendById[id]) push(file, `${at}.hearts[${j}].clues`, `없는 전설입니다: ${id}`);
     });
     n.favors.forEach((f, j) => {
       const here = `${at}.favors[${j}]`;
@@ -1448,10 +1477,45 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(file, 'finds', `레어가 나오지 않는 곳입니다: ${s}`);
     const made = new Set(workshop.recipes.map((r) => r.output.item));
     items.forEach((it, i) => {
-      if (it.rarity && !made.has(it.id) && !rarity.finds.some((f) => f.item === it.id))
+      const wild =
+        rarity.finds.some((f) => f.item === it.id) || legends.legends.some((l) => l.item === it.id);
+      if (it.rarity && !made.has(it.id) && !wild)
         push(FILE_NAMES.items, `[${i}].rarity`, '얻을 길이 없는 귀한 것입니다');
     });
   }
+
+  // legends: 자리·때·방법이 있는 것인지, 이웃 길만으로도 실마리가 다 모이는지
+  legends.legends.forEach((l, i) => {
+    const file = FILE_NAMES.legends;
+    const at = `legends[${i}]`;
+    checkItemRef(l.item, file, `${at}.item`);
+    const item = itemById[l.item];
+    if (item?.rarity !== 'legend' || !item.wild)
+      push(file, `${at}.item`, '등급이 전설이고 장터에서 팔지 않아야 합니다(rarity, wild)');
+    const sites: Record<string, readonly { id: string }[]> = {
+      [fishing.id]: fishing.zones,
+      [mining.id]: mining.layers,
+      [dive.id]: dive.sites,
+    };
+    const known = sites[l.job];
+    if (l.job === farmcare.id ? !l.plots || l.site : !known?.some((s) => s.id === l.site))
+      push(file, `${at}.site`, `그 노가다에 없는 자리입니다: ${l.site ?? '(없음)'}`);
+    if ((l.job === fishing.id) !== (l.power !== undefined))
+      push(file, `${at}.power`, '고기의 힘은 낚시 전설에만 적습니다');
+    const { weather } = l.when;
+    if (weather && !world.weather.kinds.some((w) => w.id === weather))
+      push(file, `${at}.when.weather`, `없는 날씨입니다: ${weather}`);
+    if ('bait' in l.how) {
+      const { bait } = l.how;
+      if (!fishing.baits.some((b) => b.item === bait))
+        push(file, `${at}.how.bait`, `없는 미끼입니다: ${bait}`);
+    }
+    const told = neighbors.people.map(
+      (n) => n.hearts.filter((h) => h.clues?.includes(l.id)).length,
+    );
+    if (Math.max(...told) < l.clues.length)
+      push(file, `${at}.clues`, '한 이웃과 친해지는 것만으로 실마리를 다 모을 수 있어야 합니다');
+  });
 
   // level: 능력치, 겹치지 않는 스탯, 재주는 점수가 커지는 차례
   {
@@ -1607,7 +1671,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (baitSeen.has(bait.item))
       push(FILE_NAMES.fishing, `${path}.item`, `같은 미끼가 두 번 있습니다: ${bait.item}`);
     baitSeen.add(bait.item);
-    if (supplyByItem[bait.item]?.job !== fishing.id)
+    if (!bait.keep && supplyByItem[bait.item]?.job !== fishing.id)
       push(
         FILE_NAMES.fishing,
         `${path}.item`,
@@ -2087,6 +2151,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       level,
       fame,
       fameById,
+      legends,
+      legendById,
       fameByJob: fameBy((f) => f.jobs),
       fameByCategory: fameBy((f) => f.categories),
       findsBySite: findsBySite(rarity.finds),

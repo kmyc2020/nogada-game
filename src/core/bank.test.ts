@@ -50,7 +50,14 @@ describe('입출금', () => {
     expect([s.player.money, s.bank.deposit]).toEqual([400, 600]);
     const r = reduce(s, withdraw(100), data);
     expect([r.state.player.money, r.state.bank.deposit]).toEqual([500, 500]);
-    expect(r.state.today).toEqual({ earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false });
+    expect(r.state.today).toEqual({
+      earned: 0,
+      spent: 0,
+      jobs: {},
+      fame: {},
+      nightBoat: false,
+      graft: false,
+    });
     expect(r.events).toEqual([{ type: 'bank/withdrew', amount: 100, balance: 500 }]);
   });
 

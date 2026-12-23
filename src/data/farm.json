@@ -10,7 +10,47 @@
   "keepDays": 3,
   "careYieldBonus": 0.3,
   "qualityThresholds": [0.5, 0.85],
-  "seeds": { "minCare": 0.5, "max": 5, "yieldPer": 0.08, "luckPer": 0.15 },
+  "seeds": {
+    "minCare": 0.5,
+    "max": 5,
+    "yieldPer": 0.08,
+    "luckPer": 0.15
+  },
+  "moss": {
+    "item": "supply.moss",
+    "yield": 0.1,
+    "luckMul": 1.5
+  },
+  "pairs": [
+    {
+      "crops": ["crop.potato", "crop.spinach"],
+      "yield": 0.2
+    },
+    {
+      "crops": ["crop.radish", "crop.potato"],
+      "care": 0.15
+    },
+    {
+      "crops": ["crop.radish", "crop.spinach"],
+      "luckMul": 2
+    },
+    {
+      "crops": ["crop.radish", "crop.cabbage"],
+      "days": 1
+    },
+    {
+      "crops": ["crop.cabbage", "crop.spinach"],
+      "yield": 0.2
+    },
+    {
+      "crops": ["crop.cucumber", "crop.melon"],
+      "care": 0.2
+    }
+  ],
+  "graft": {
+    "base": 0.2,
+    "perMiss": 0.15
+  },
   "crops": [
     {
       "id": "crop.radish",

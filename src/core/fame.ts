@@ -31,10 +31,10 @@ export function fameTitle(data: GameData, field: FameField, tier: number): strin
   return data.fame.tiers[tier - 1]?.title.replace('{0}', field.name) ?? null;
 }
 
-/** 그 노가다의 1단 비법 행위를 할 수 있는지 */
-export function hasTrick(state: GameState, data: GameData, jobId: string): boolean {
+/** 그 노가다의 비법 행위를 할 수 있는지. tier = 몇째 단의 것인지 */
+export function hasTrick(state: GameState, data: GameData, jobId: string, tier = 1): boolean {
   const field = data.fameByJob[jobId];
-  return !!field && fameTier(state, data, field.id) > 0;
+  return !!field && fameTier(state, data, field.id) >= tier;
 }
 
 /** 요리는 노가다가 아니라 따로 묻는다 */

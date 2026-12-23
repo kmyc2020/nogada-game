@@ -14,11 +14,25 @@
     "castCycleSec": 1.4,
     "biteWaitSec": [1.5, 4.5],
     "farWaitBonusSec": 2,
-    "bigShadow": [{ "lean": 3, "reach": 0.09 }],
+    "bigShadow": [
+      {
+        "lean": 3,
+        "reach": 0.09
+      }
+    ],
     "chum": [
-      { "lean": 4, "reach": 0.08 },
-      { "lean": 2, "reach": 0.1 },
-      { "lean": 1, "reach": 0.12 }
+      {
+        "lean": 4,
+        "reach": 0.08
+      },
+      {
+        "lean": 2,
+        "reach": 0.1
+      },
+      {
+        "lean": 1,
+        "reach": 0.12
+      }
     ],
     "nibbleCount": [0, 3],
     "earlyPressDelaySec": 0.8,
@@ -30,7 +44,21 @@
     "pullPerPowerPerSec": 12,
     "pullCalmSec": [0.5, 1.4],
     "pullSurgeSec": [0.3, 0.8],
-    "progressSlowPerPower": 0.25
+    "progressSlowPerPower": 0.25,
+    "dark": {
+      "fromHour": 17,
+      "mul": {
+        "rare": 1.3,
+        "epic": 1.6
+      },
+      "finds": [
+        {
+          "item": "fish.lantern_squid",
+          "power": 4
+        }
+      ]
+    },
+    "slackBack": 0.2
   },
   "zones": [
     {
@@ -272,6 +300,31 @@
         }
       ],
       "luck": 3
+    },
+    {
+      "item": "supply.glint",
+      "catches": [
+        {
+          "category": "junk",
+          "mul": 0.3
+        },
+        {
+          "minPower": 3,
+          "mul": 2.5
+        }
+      ],
+      "luck": 6
+    },
+    {
+      "item": "fish.silver_hairtail",
+      "catches": [
+        {
+          "minPower": 5,
+          "mul": 2
+        }
+      ],
+      "luck": 0,
+      "keep": true
     }
   ]
 }

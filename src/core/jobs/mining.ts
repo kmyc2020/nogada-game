@@ -12,6 +12,7 @@
 import type { GameData } from '../../data';
 import { hasTrick } from '../fame';
 import { twistFor } from '../happenings';
+import { isFullMatch, legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
 import { statValue } from '../progression';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
@@ -64,7 +65,18 @@ export interface MiningPlan {
   find?: Find & { cells: number[]; glint: number[] };
   /** 돌 소리 듣기(M8-07d 비법 행위)를 할 수 있다 */
   listen?: true;
+  /** 결 따라 캐기, 통째로 들어내기(M8-07f 비법 행위 2·3단)를 할 수 있다 */
+  vein?: true;
+  lift?: true;
+  /** 들어내려면 둘레에서 이만큼 트여 있어야 한다 */
+  liftSides: number;
+  /** 전설의 징조: 돌 틈에서 별빛이 샌다 */
+  omen?: LegendOmen;
 }
+
+/** 곡괭이로는 깨지지 않는 돌인지(전설 원석은 들어내야 한다) */
+export const isUnbreakable = (plan: Pick<MiningPlan, 'find'>, index: number): boolean =>
+  plan.find?.grade === 'legend' && plan.find.cells.includes(index);
 
 /** 아직 못 판 광석 칸이 남았는지. 물에 잠긴 칸은 뺀다 */
 export function oreLeft(plan: MiningPlan, dug: readonly boolean[], used: number): boolean {
@@ -90,7 +102,40 @@ export interface MiningBlast {
 /** 돌 소리 듣기를 곡괭이질 순서에 적는 값: 줄 번호(0부터) → 음수 */
 export const listenHit = (row: number) => -(row + 1);
 
-/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나, 돌 소리는 listenHit)와 화약을 쓴 때·곳 */
+/** 결 따라 캐기: 캐낸 광석 칸 → 그 칸에서 이어진 같은 광석을 모두 캔다 */
+export const veinHit = (cell: number) => VEIN + cell;
+/** 통째로 들어내기: 원석이 걸친 칸 하나 */
+export const liftHit = (cell: number) => LIFT + cell;
+const VEIN = 1000;
+const LIFT = 2000;
+
+/** 그 광석 칸에서 결을 따라 이어진, 아직 안 판 같은 광석 칸들(위아래·양옆) */
+export function veinFrom(plan: MiningPlan, dug: readonly boolean[], cell: number): number[] {
+  const { ore } = plan.cells[cell]!;
+  const seen = new Set([cell]);
+  for (const at of seen)
+    for (const n of sidesOf(plan.size, at))
+      if (ore && plan.cells[n]!.ore === ore && !plan.find?.cells.includes(n)) seen.add(n);
+  return [...seen].filter((i) => !dug[i]);
+}
+
+/** 위아래·양옆 칸 */
+export const sidesOf = (size: number, index: number): number[] =>
+  neighbors(size, index).filter(
+    (n) => n % size === index % size || Math.floor(n / size) === Math.floor(index / size),
+  );
+
+/** 원석 덩이의 둘레 가운데 트인 곳 수(판의 가장자리도 트인 것으로 친다) */
+export function openSides(plan: MiningPlan, dug: readonly boolean[]): number {
+  const block = plan.find?.cells ?? [];
+  return block.reduce((n, i) => {
+    const sides = sidesOf(plan.size, i);
+    const out = sides.filter((s) => !block.includes(s));
+    return n + (4 - sides.length) + out.filter((s) => dug[s]).length;
+  }, 0);
+}
+
+/** 미니게임 성과: 곡괭이질한 칸 순서(한 번 칠 때마다 하나, 비법 행위는 listenHit·veinHit·liftHit)와 화약을 쓴 때·곳 */
 export interface MiningResult {
   hits: number[];
   blasts?: MiningBlast[];
@@ -171,7 +216,11 @@ export function makeMiningPlan(
     }
   }
 
-  const found = rollFind(state, data, config.id, layerId, { key: [day, hour] });
+  const sight = legendSight(state, data, config.id, layerId, day, hour);
+  const legend =
+    sight && isFullMatch(sight.match) ? rollLegend(state, data, sight.def, day, hour) : null;
+  const omen = sight && !legend ? omenFor(state, data, sight) : null;
+  const found = legend ?? rollFind(state, data, config.id, layerId, { key: [day, hour] });
   const find = found && {
     ...found,
     ...buryFind(
@@ -216,6 +265,10 @@ export function makeMiningPlan(
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
     ...(find && { find }),
     ...(hasTrick(state, data, config.id) && { listen: true }),
+    ...(hasTrick(state, data, config.id, 2) && { vein: true }),
+    ...(hasTrick(state, data, config.id, 3) && { lift: true }),
+    liftSides: p.liftSides,
+    ...(omen && { omen }),
   };
 }
 
@@ -244,7 +297,7 @@ function buryFind(
     }
     return null;
   };
-  const wide = find.grade === 'epic' ? Math.round(Math.sqrt(epicCells)) : 1;
+  const wide = find.grade !== 'rare' ? Math.round(Math.sqrt(epicCells)) : 1;
   const empty = (c: MiningCell) => !c.cracked && !c.ore;
   const safe = (c: MiningCell) => !c.cracked;
   const at = pick(wide, empty) ?? pick(wide, safe) ?? pick(1, safe) ?? [0];
@@ -253,6 +306,8 @@ function buryFind(
     cells[i]!.cracked = false;
     if (at.length > 1) cells[i]!.hard = false;
   }
+  // 전설은 반짝이지 않는다. 돌 소리로 찾는다
+  if (find.grade === 'legend') return { cells: at, glint: [] };
   // 반짝임은 원석보다 넓게 비친다. 어느 쪽으로 넓은지는 모른다
   const side = Math.min(size, Math.round(Math.sqrt(at.length)) + 2);
   const left = Math.max(0, Math.min(size - side, (at[0]! % size) - rng.int(0, 2)));
@@ -341,6 +396,10 @@ export interface MiningReplay {
   blastsLeft: number;
   /** 돌 소리를 들은 줄 */
   heard: number[];
+  /** 곡괭이가 튕긴 칸(전설 원석이 여기 있다) */
+  felt: number[];
+  /** 들어내기를 해 본 칸과 됐는지 */
+  lifts: { cell: number; ok: boolean }[];
 }
 
 export type MiningReplayResult =
@@ -374,6 +433,8 @@ export function replayMining(
     blastsUsed: 0,
     blastsLeft: plan.blasts,
     heard: [],
+    felt: [],
+    lifts: [],
   };
   for (const i of plan.revealed) r.dug[i] = true;
   /** 칸을 다 팠을 때 나온 것. 여러 칸짜리 원석은 마지막 칸에서 통째로 나온다 */
@@ -424,7 +485,7 @@ export function replayMining(
       const area = blastArea(plan, cell).filter((i) => !isFlooded(plan, i, r.strokesUsed));
       for (const i of area) {
         const c = plan.cells[i]!;
-        if (r.dug[i] || c.cracked) continue;
+        if (r.dug[i] || c.cracked || isUnbreakable(plan, i)) continue;
         r.dug[i] = true;
         collect(i);
       }
@@ -456,6 +517,33 @@ export function replayMining(
       checkOver();
       continue;
     }
+    if (typeof raw === 'number' && raw >= VEIN) {
+      const lift = raw >= LIFT;
+      const cell = raw - (lift ? LIFT : VEIN);
+      if (lift ? !plan.lift : !plan.vein) return bad('그 비법을 모름');
+      if (!validCell(cell)) return bad('칸 번호가 올바르지 않음');
+      if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
+      if (lift ? r.dug[cell] : !r.dug[cell] || !plan.cells[cell]!.ore)
+        return bad('그 비법을 쓸 수 없는 칸');
+      if (isFlooded(plan, cell, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');
+      const block = plan.find?.cells.includes(cell) ? plan.find.cells : null;
+      const ok = !!block && openSides(plan, r.dug) >= plan.liftSides;
+      const veins = lift ? [] : veinFrom(plan, r.dug, cell);
+      const free = veins.filter((i) => !isFlooded(plan, i, r.strokesUsed));
+      r.strokesUsed += 1;
+      r.strokesLeft -= 1;
+      if (lift) {
+        r.lifts.push({ cell, ok });
+        if (block && !ok && !r.felt.includes(cell)) r.felt.push(cell);
+      }
+      for (const i of ok ? block : free) {
+        r.dug[i] = true;
+        if (!ok) collect(i);
+      }
+      if (ok) r.collected.push(plan.find!.itemId);
+      checkOver();
+      continue;
+    }
     if (!validCell(raw)) return bad('칸 번호가 올바르지 않음');
     if (r.dug[raw]) return bad('이미 판 칸을 쳤음');
     if (isFlooded(plan, raw, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');
@@ -464,7 +552,9 @@ export function replayMining(
     r.strokesUsed += 1;
     r.strokesLeft -= 1;
     r.hitsOn[raw]! += 1;
-    if (cell.cracked) {
+    if (isUnbreakable(plan, raw)) {
+      if (!r.felt.includes(raw)) r.felt.push(raw);
+    } else if (cell.cracked) {
       touchCrack(raw);
       if (r.over) break;
     } else if (r.hitsOn[raw]! >= hitsNeeded(plan, raw)) {

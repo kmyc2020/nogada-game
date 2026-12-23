@@ -8,6 +8,7 @@ import { isGear, makeBlock } from './gear';
 import { nightBoatWaits } from './jobs/fishing';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
+import { legendsToday } from './legends';
 import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
 import { canDeliver, deliverableQuests } from './quests';
@@ -42,6 +43,7 @@ export function noRoundLeft(state: GameState, data: GameData): boolean {
 
 export type TodoKind =
   | 'ending'
+  | 'legend'
   | 'spoil'
   | 'quest-ready'
   | 'promote'
@@ -72,7 +74,16 @@ export interface Todo {
   /** 같은 창이 여러 곳이면 어느 자리인지 */
   site?: string;
   count: number;
+  /** 무엇을 만나러 가는지(전설) */
+  item?: string;
 }
+
+const LEGEND_AT = {
+  fishing: 'fishing',
+  mining: 'mining',
+  dive: 'dive',
+  farmcare: 'farm',
+} as const;
 
 /** 급한 것부터 */
 export function todos(state: GameState, data: GameData): Todo[] {
@@ -83,6 +94,14 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const finale = data.works.projects.find((p) => p.finale);
   if (finale && endingWaits(state, data))
     out.push({ kind: 'ending', at: 'works', site: finale.id, count: 1 });
+  for (const def of legendsToday(state, data))
+    out.push({
+      kind: 'legend',
+      at: LEGEND_AT[def.job.replace('job.', '') as keyof typeof LEGEND_AT],
+      ...(def.site && { site: def.site }),
+      count: 1,
+      item: def.item,
+    });
   const day = state.clock.day;
   const sellable = state.inventory
     .filter(

@@ -7,6 +7,7 @@ import type { Rarity, SelfStat } from '../data';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
 import type { FirstRoundBonus } from './variety';
+import type { LegendNews } from './legends';
 import type { DayReport } from './state';
 
 /** 액션이 거부된 이유(코드). 화면 문구는 ui/text.ko.ts에서 고른다 */
@@ -129,8 +130,12 @@ export type GameEvent =
       units: number;
     }
   | { type: 'day/settled'; report: DayReport }
-  | { type: 'farm/sown'; cropId: string; plots: number; cost: number }
+  | { type: 'farm/sown'; cropId: string; plots: number; cost: number; mate?: string }
   | { type: 'farm/seeded'; cropId: string; strain: number }
+  /** 접붙이기: itemId = 에픽 싹이 되었으면 그 물건 (M8-07f) */
+  | { type: 'farm/grafted'; cropId: string; itemId: string | null }
+  /** 전설 실마리 하나를 알게 됐다(번호 0 소문 … 3 방법) */
+  | { type: 'legend/clue'; id: string; clue: number; from: 'neighbor' | 'fame' | 'find' | 'omen' }
   | {
       type: 'farm/harvested';
       items: { itemId: string; qty: number; quality: number }[];
@@ -140,6 +145,8 @@ export type GameEvent =
       /** 반짝이는 싹에서 열린 귀한 것(M8-07a, items에 들어 있다)과 돌봄이 모자라 못 연 칸 수 */
       finds?: FoundItem[];
       faded?: number;
+      /** 전설의 징조(M8-07f) */
+      omen?: LegendNews;
     }
   | { type: 'shop/rented'; spotId: string }
   | { type: 'shop/closed'; spotId: string }
@@ -210,6 +217,8 @@ export type GameEvent =
   | { type: 'job/started'; jobId: string; zoneId: string }
   | {
       type: 'job/completed';
+      /** 전설의 징조(M8-07f) */
+      omen?: LegendNews;
       jobId: string;
       zoneId: string;
       /** 얻은 물건(계획의 어종 순서) */

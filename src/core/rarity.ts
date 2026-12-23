@@ -85,12 +85,17 @@ const poolOf = (
   data: GameData,
   siteId: string,
   grade: Rarity,
-  can: (f: FindDef) => boolean,
-): readonly FindDef[] =>
-  (data.findsBySite[siteId] ?? []).filter((f) => rarityOf(data, f.item) === grade && can(f));
+  can: (f: Pick<FindDef, 'power'>) => boolean,
+  more: NonNullable<FindRoll['more']>,
+) => {
+  const own = data.findsBySite[siteId] ?? [];
+  return [...own, ...more.filter((m) => !own.some((f) => f.item === m.item))].filter(
+    (f) => rarityOf(data, f.item) === grade && can(f),
+  );
+};
 
 /** 지금 낚싯대가 버티는 고기인지(낚시가 아니면 늘 된다) */
-export function canLand(state: GameState, data: GameData): (f: FindDef) => boolean {
+export function canLand(state: GameState, data: GameData): (f: Pick<FindDef, 'power'>) => boolean {
   const max = statValue(state, data, STAT.fishingMaxPower);
   return (f) => f.power === undefined || f.power <= max;
 }
@@ -102,8 +107,11 @@ export interface FindRoll {
   share?: number;
   extraLuck?: number;
   grades?: readonly ('rare' | 'epic')[];
+  /** 등급마다 확률에 곱하는 값과 이 판에만 더 섞이는 것(밤낚시, M8-07f) */
+  mul?: Readonly<Record<'rare' | 'epic', number>>;
+  more?: readonly { item: string; power?: number }[];
   /** 지금 손에 넣을 수 있는 것인지(낚싯대가 버티는지) */
-  can?: (f: FindDef) => boolean;
+  can?: (f: Pick<FindDef, 'power'>) => boolean;
 }
 
 /** 이 자리에서 귀한 것이 나오는지, 나오면 무엇인지. 에픽부터 본다 */
@@ -115,13 +123,15 @@ export function rollFind(
   roll: FindRoll,
 ): Find | null {
   const { key, share = 1, extraLuck = 0, grades = ['epic', 'rare'], can = () => true } = roll;
+  const { mul, more = [] } = roll;
   const rng = deriveRng(state.meta.seed, 'find', ...key, `${jobId}/${siteId}`);
   for (const grade of grades) {
     const hit = rng.next();
     const pick = rng.next();
-    const pool = poolOf(data, siteId, grade, can);
+    const pool = poolOf(data, siteId, grade, can, more);
     if (pool.length === 0) continue;
-    if (hit >= findChance(state, data, jobId, grade, extraLuck) * share) continue;
+    const chance = findChance(state, data, jobId, grade, extraLuck) * share * (mul?.[grade] ?? 1);
+    if (hit >= chance) continue;
     const { item } = pool[Math.floor(pick * pool.length)]!;
     return { itemId: item, grade, color: gradeColor(data, grade) };
   }

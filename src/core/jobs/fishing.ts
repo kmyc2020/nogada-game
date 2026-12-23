@@ -9,6 +9,8 @@ import { seasonCatchMultiplier } from '../calendar';
 import type { FishingBait, FishingConfig, GameData } from '../../data';
 import { hasTrick } from '../fame';
 import { twistFor } from '../happenings';
+import { isFullMatch, legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
+import { isSpoiled } from '../market';
 import { computeStats, statValue } from '../progression';
 import { canLand, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
@@ -51,8 +53,12 @@ export interface FishingCast {
 }
 
 export interface FishingPlan {
-  /** 밤배(M8-07e): 어두운 밤바다에 등불을 켠다. 그림만 다르다 */
+  /** 밤바다(밤배 M8-07e, 밤낚시 M8-07f): 등불을 켠 그림 */
   night?: true;
+  /** 줄 놓아주기(M8-07f 비법 행위)를 할 수 있다 */
+  slack?: true;
+  /** 전설의 징조: 커다란 그림자가 지나간다 */
+  omen?: LegendOmen;
   jobId: string;
   zoneId: string;
   params: FishingConfig['params'];
@@ -115,8 +121,9 @@ export function fishingPlanFor(
   const active = state.jobs.active;
   const config = data.jobs.fishing;
   if (!active || active.jobId !== config.id) return null;
-  const plan = makeFishingPlan(state, data, active.zoneId, active.day, active.hour, bait);
-  return active.night ? { ...plan, night: true } : plan;
+  const { zoneId, day, hour, dark } = active;
+  const plan = makeFishingPlan(state, data, zoneId, day, hour, bait, dark);
+  return active.night || dark ? { ...plan, night: true } : plan;
 }
 
 /** 노을의 밤배(M8-07e): 해가 진 뒤 하루에 한 번, 시간을 쓰지 않고 낚시 한 판을 더 한다 */
@@ -130,14 +137,21 @@ export function nightBoatWaits(state: GameState, data: GameData, jobId: string):
   );
 }
 
+/** 밤낚시(어부 3단): 저녁부터 등불을 켜고 밤 물에서 할 수 있다 */
+export const canFishDark = (state: GameState, data: GameData): boolean =>
+  hasTrick(state, data, data.jobs.fishing.id, 3) &&
+  state.clock.hour >= data.jobs.fishing.params.dark.fromHour;
+
 export function baitDef(data: GameData, itemId: string): FishingBait | undefined {
   return data.jobs.fishing.baits.find((b) => b.item === itemId);
 }
 
-/** 미끼를 쓸 수 있는지: 낚시 미끼이고 한 통 이상 가졌다 */
+/** 미끼를 쓸 수 있는지: 낚시 미끼이고 한 통 이상 가졌다(상한 생선은 못 쓴다) */
 export function canUseBait(state: GameState, data: GameData, itemId: string): boolean {
   if (!baitDef(data, itemId)) return false;
-  return state.inventory.some((l) => l.itemId === itemId && l.qty > 0);
+  return state.inventory.some(
+    (l) => l.itemId === itemId && l.qty > 0 && !isSpoiled(data, itemId, l.age),
+  );
 }
 
 /** 성과의 미끼 칸: 없으면 null, 문자열이면 그 값, 그 밖의 값이면 undefined(잘못된 성과) */
@@ -177,6 +191,7 @@ export function makeFishingPlan(
   day: number,
   hour: number,
   baitItem: string | null = null,
+  dark = false,
 ): FishingPlan {
   const config = data.jobs.fishing;
   const bait = baitItem ? baitDef(data, baitItem) : undefined;
@@ -256,21 +271,29 @@ export function makeFishingPlan(
     const wind = deriveRng(state.meta.seed, 'wind.fish', day, hour, zoneId);
     for (const cast of casts) cast.gust = sway * (wind.next() < 0.5 ? -1 : 1) * wind.range(0.4, 1);
   }
-  const found = rollFind(state, data, config.id, zoneId, {
-    key: [day, hour],
-    extraLuck: bait?.luck ?? 0,
-    can: canLand(state, data),
-  });
+  const sight = legendSight(state, data, config.id, zoneId, day, hour, baitItem);
+  const legend =
+    sight && isFullMatch(sight.match) ? rollLegend(state, data, sight.def, day, hour) : null;
+  const night = dark ? config.params.dark : null;
+  const found =
+    legend ??
+    rollFind(state, data, config.id, zoneId, {
+      key: [day, hour],
+      extraLuck: bait?.luck ?? 0,
+      can: canLand(state, data),
+      ...(night && { mul: night.mul, more: night.finds }),
+    });
   let find: FishingPlan['find'];
   if (found) {
     const { reach } = data.rarity.fishing;
+    const [near, far] = (legend && sight!.def.reach) ?? [reach, 1 - reach];
     const swim = deriveRng(state.meta.seed, 'find.fish', day, hour, zoneId);
     // 놓쳐도 다시 노릴 수 있게 판의 앞쪽에 나타난다
     const from = swim.int(0, Math.floor((casts.length - 1) / 2));
     find = { ...found, cast: from };
     // 빛나는 그림자가 맨 앞이라 다른 그림자와 겹쳐도 귀한 고기가 문다
     for (const cast of casts.slice(from)) {
-      const shadow = { distance: swim.range(reach, 1 - reach), reach, itemId: found.itemId };
+      const shadow = { distance: swim.range(near, far), reach, itemId: found.itemId };
       cast.shadows = [shadow, ...(cast.shadows ?? [])];
     }
     const item = data.itemById[found.itemId]!;
@@ -278,11 +301,16 @@ export function makeFishingPlan(
       itemId: item.id,
       name: item.name,
       emoji: item.emoji,
-      power: data.findsBySite[zoneId]!.find((f) => f.item === item.id)!.power!,
+      power: legend
+        ? sight!.def.power!
+        : [...(data.findsBySite[zoneId] ?? []), ...config.params.dark.finds].find(
+            (f) => f.item === item.id,
+          )!.power!,
       weightNear: 0,
       weightFar: 0,
     });
   }
+  const omen = sight && !legend ? omenFor(state, data, sight) : null;
   return {
     jobId: config.id,
     zoneId,
@@ -295,7 +323,9 @@ export function makeFishingPlan(
     casts,
     ...(find && { find }),
     rush: data.rarity.fishing.rush,
-    ...(stat(STAT.fishingHaze) > 0 && { haze: true }),
+    ...((dark || stat(STAT.fishingHaze) > 0) && { haze: true }),
+    ...(hasTrick(state, data, config.id, 2) && { slack: true }),
+    ...(omen && { omen }),
   };
 }
 

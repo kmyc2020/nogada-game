@@ -5,11 +5,13 @@
 import type { Condition, GameData } from '../../data';
 import type { GameState } from '../state';
 import {
+  baitDef,
   canUseBait,
   checkFishingResult,
   fishingPlanFor,
   fishingResultBait,
   fishingRewards,
+  type FishingPlan,
   type FishingResult,
 } from './fishing';
 import {
@@ -40,6 +42,7 @@ import type { TripOutcome } from '../explore';
 import type { Lot } from '../state';
 import { growingPlantings } from '../farm';
 import type { RejectReason } from '../events';
+import { legendSight, type LegendSight } from '../legends';
 
 export type JobResult =
   | FishingResult
@@ -77,6 +80,8 @@ export interface JobReward {
   met?: string[];
   /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
   consumeFilter?: (lot: Lot) => boolean;
+  /** 이 판에서 조건을 맞춘 전설(M8-07f) */
+  sight?: LegendSight | null;
 }
 
 export interface JobSite {
@@ -99,6 +104,9 @@ export interface JobRules {
   startBlock?(state: GameState, data: GameData, siteId: string): RejectReason | null;
 }
 
+const landed = (plan: FishingPlan, items: ReadonlyMap<string, number>) =>
+  !!plan.find && items.has(plan.find.itemId);
+
 const fishing: JobRules = {
   sites: (data) => data.jobs.fishing.zones,
   rewards(state, data, result) {
@@ -107,14 +115,29 @@ const fishing: JobRules = {
     if (bait !== null && !canUseBait(state, data, bait)) return null;
     const plan = fishingPlanFor(state, data, bait);
     if (!plan || !checkFishingResult(plan, result).ok) return null;
+    const items = fishingRewards(plan, result as FishingResult);
+    const { zoneId, day, hour } = state.jobs.active!;
+    // 귀한 고기 미끼는 전설을 낚았을 때만 닳는다(M8-07f)
+    const spent =
+      bait &&
+      (!baitDef(data, bait)!.keep || (plan.find?.grade === 'legend' && landed(plan, items)));
     return {
-      items: fishingRewards(plan, result as FishingResult),
+      items,
       money: 0,
-      ...(bait ? { consume: new Map([[bait, 1]]) } : {}),
+      ...(spent && {
+        consume: new Map([[bait, 1]]),
+        consumeFilter: (lot: Lot) => usableLot(data, lot),
+      }),
+      sight: legendSight(state, data, plan.jobId, zoneId, day, hour, bait),
     };
   },
   statPrefix: 'caught.',
   producesItems: true,
+};
+
+const roundSight = (state: GameState, data: GameData): LegendSight | null => {
+  const { jobId, zoneId, day, hour } = state.jobs.active!;
+  return legendSight(state, data, jobId, zoneId, day, hour);
 };
 
 const mining: JobRules = {
@@ -131,6 +154,7 @@ const mining: JobRules = {
       money: 0,
       ...(used > 0 ? { consume: new Map([[plan.blastItem, used]]) } : {}),
       ...(saves > 0 ? { stats: { 'mining.helmetSaves': saves } } : {}),
+      sight: roundSight(state, data),
     };
   },
   statPrefix: 'mined.',
@@ -280,10 +304,12 @@ const dive: JobRules = {
     const plan = divePlanFor(state, data);
     const end = plan && replayDive(plan, result);
     if (!plan || !end) return null;
+    const sight = roundSight(state, data);
     return {
       items: diveHaul(end),
       money: 0,
       stats: { 'dive.dives': plan.dives - end.divesLeft },
+      sight: sight && { ...sight, match: { ...sight.match, how: end.shut ? false : null } },
     };
   },
   statPrefix: 'gathered.',

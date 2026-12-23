@@ -37,6 +37,7 @@ function load(): GameData {
     fame: read('fame.json'),
     rarity: read('rarity.json'),
     level: read('level.json'),
+    legends: read('legends.json'),
     combat: read('combat.json'),
     gear: read('gear.json'),
     pets: read('pets.json'),

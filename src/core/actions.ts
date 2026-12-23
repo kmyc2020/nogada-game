@@ -52,10 +52,13 @@ export type Action =
   | { type: 'quest/deliver'; questId: number }
   | { type: 'quest/abandon'; questId: number }
   /** 밭 (M3-02): 빈 칸 plots개에 작물을 심는다(씨앗값 + 밭세를 한꺼번에) / 익은 것을 모두 거둔다 */
-  | { type: 'farm/sow'; cropId: string; plots: number }
+  /** mate = 번갈아 심을 짝 작물, moss = 칸마다 이끼 거름 하나 (M8-07f) */
+  | { type: 'farm/sow'; cropId: string; plots: number; mate?: string; moss?: boolean }
   | { type: 'farm/harvest' }
   /** 씨 받기(M8-07d): 익은 한 칸을 거두지 않고 더 좋은 씨로 받는다 */
   | { type: 'farm/seed'; plantingId: number }
+  /** 접붙이기(M8-07f): scion 칸을 잘라 stock 칸에 붙인다. 하루에 한 번 */
+  | { type: 'farm/graft'; stock: number; scion: number }
   /** 가게 (M3-06, 시간을 쓰지 않음): 자리 빌리기 / 비우기 / 진열 칸 정하기·비우기 / 점원 고용·내보내기 */
   | { type: 'shop/rent'; spotId: string }
   | { type: 'shop/close' }
@@ -95,7 +98,7 @@ export type Action =
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */
-  | { type: 'job/start'; jobId: string; zoneId: string }
+  | { type: 'job/start'; jobId: string; zoneId: string; dark?: boolean }
   /** 진행 중인 판을 성과로 끝낸다: 검증 → 보상 → 시간 소모 */
   | { type: 'job/complete'; result: JobResult }
   /** 진행 중인 판을 없던 일로 한다(새로고침 등으로 끊긴 판). 시간을 쓰지 않고, 다시 시작하면 같은 판이 나온다 */

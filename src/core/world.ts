@@ -75,6 +75,10 @@ export function weatherOn(data: GameData, seed: string, day: number): WeatherDef
   return weatherDeck(data, seed, nth)[(day - 1) % seasonLength]!;
 }
 
+/** 무지개 뜨는 날(M8-07f): 어제 비가 왔고 오늘은 갰다 */
+export const isRainbowDay = (data: GameData, seed: string, day: number): boolean =>
+  day > 1 && !!weatherOn(data, seed, day - 1).wet && !weatherOn(data, seed, day).wet;
+
 /** 이번 철에 내일부터 남은 날씨 카드(날씨 차례대로) */
 export function weatherLeft(
   data: GameData,

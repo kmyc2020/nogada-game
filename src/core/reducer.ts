@@ -12,7 +12,8 @@ import { LOG_LIMIT, type GameState } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
-import { nightBoatWaits } from './jobs/fishing';
+import { canFishDark, nightBoatWaits } from './jobs/fishing';
+import { gatherClues, harvestSight, isFullMatch, rollLegend, settleSight } from './legends';
 import {
   statValue,
   isUnlocked,
@@ -54,6 +55,10 @@ import {
   ripePlantings,
   sowCost,
   applyCare,
+  canMix,
+  graftBlock,
+  pairFor,
+  rollGraft,
 } from './farm';
 import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
 import { isCraftedItem, recordCraftSale } from './workshop';
@@ -401,11 +406,16 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     const price = priced(before, data, STAT.priceSupplies, supply.price) * qty;
     if (draft.player.money < price) return ctx.reject('not-enough-money');
-    if (!canStore(before, data, itemId, qty)) return ctx.reject('storage-full');
+    // 만들어 주는 것(M8-07f)은 qty번 만든다: 재료를 가져가고 한 번에 batch개가 나온다
+    const got = qty * (supply.made?.batch ?? 1);
+    for (const need of supply.made?.inputs ?? [])
+      if (!removeFromInventory(draft.inventory, need.item, need.qty * qty))
+        return ctx.reject('not-enough-items');
+    if (!canStore(draft, data, itemId, got)) return ctx.reject('storage-full');
     spend(draft, price);
-    addToInventory(draft.inventory, itemId, qty);
+    addToInventory(draft.inventory, itemId, got);
     draft.stats['spent.supplies'] = (draft.stats['spent.supplies'] ?? 0) + price;
-    ctx.emit({ type: 'supply/bought', itemId, qty, price });
+    ctx.emit({ type: 'supply/bought', itemId, qty: got, price });
   },
   'grade/promote': (draft, _action, ctx) => {
     const { data, before } = ctx;
@@ -746,7 +756,7 @@ const handlers: HandlerTable = {
     }
     ctx.emit({ type: 'worker/recipe-set', siteId, recipeId });
   },
-  'farm/sow': (draft, { cropId, plots }, ctx) => {
+  'farm/sow': (draft, { cropId, plots, mate, moss }, ctx) => {
     const { data, before } = ctx;
     if (!isFarmUnlocked(before, data)) return ctx.reject('locked');
     if (draft.player.regionId !== data.farm.region) return ctx.reject('wrong-region');
@@ -756,25 +766,49 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     if (!canGrow(before, data, crop)) return ctx.reject('out-of-season');
     if (plots > freePlots(before, data)) return ctx.reject('no-free-plot');
-    const cost = sowCost(before, data, crop, plots);
+    // 섞어 심기(M8-07f): 짝 작물과 한 칸씩 번갈아 심는다
+    const other = mate === undefined ? undefined : data.cropById[mate];
+    if (mate !== undefined) {
+      if (!other || other.deprecated || !pairFor(data, cropId, mate))
+        return ctx.reject('unknown-crop');
+      if (!canMix(before, data)) return ctx.reject('locked');
+      if (!canGrow(before, data, other)) return ctx.reject('out-of-season');
+      if (plots < 2) return ctx.reject('invalid-amount');
+    }
+    const mates = other ? Math.floor(plots / 2) : 0;
+    const cost =
+      sowCost(before, data, crop, plots - mates) +
+      (other ? sowCost(before, data, other, mates) : 0);
+    const { item: mossItem, luckMul } = data.farm.moss;
+    if (moss && !removeFromInventory(draft.inventory, mossItem, plots))
+      return ctx.reject('not-enough-items');
     if (draft.player.money < cost) return ctx.reject('not-enough-money');
     if (!canSpendHours(draft, data, data.farm.sowHours)) return ctx.reject('not-enough-time');
     spend(draft, cost);
     spendHours(draft, data, data.farm.sowHours);
-    const sprouts = sproutFinds(before, data, crop, plots);
+    const mul = (moss ? luckMul : 1) * ((mate && pairFor(data, cropId, mate)?.luckMul) || 1);
+    const first = draft.farm.nextId;
+    const rows = [
+      sproutFinds(before, data, crop, plots - mates, mul, first),
+      other ? sproutFinds(before, data, other, mates, mul, first + plots - mates) : [],
+    ];
     for (let i = 0; i < plots; i++) {
+      const row = other ? i % 2 : 0;
+      const id = row ? other!.id : cropId;
       draft.farm.plantings.push({
         id: draft.farm.nextId,
-        cropId,
+        cropId: id,
         sownDay: draft.clock.day,
         care: [],
-        find: sprouts[i]!,
-        strain: strainOf(before, cropId),
+        find: rows[row]![other ? Math.floor(i / 2) : i]!,
+        strain: strainOf(before, id),
+        ...(moss && { moss }),
+        ...(other && { mate: row ? cropId : other.id }),
       });
       draft.farm.nextId += 1;
     }
     draft.stats['spent.farm'] = (draft.stats['spent.farm'] ?? 0) + cost;
-    ctx.emit({ type: 'farm/sown', cropId, plots, cost });
+    ctx.emit({ type: 'farm/sown', cropId, plots, cost, ...(mate !== undefined && { mate }) });
   },
   'farm/harvest': (draft, _action, ctx) => {
     const { data, before } = ctx;
@@ -785,7 +819,12 @@ const handlers: HandlerTable = {
     if (!canSpendHours(draft, data, data.farm.harvestHours)) return ctx.reject('not-enough-time');
     const opened = ripe.filter((p) => findOpens(data, p));
     const faded = ripe.filter((p) => p.find).length - opened.length;
+    const { day, hour } = before.clock;
+    const sight = harvestSight(before, data, ripe);
+    const legend =
+      sight && isFullMatch(sight.match) ? rollLegend(before, data, sight.def, day, hour) : null;
     const yields = [
+      ...(legend ? [{ itemId: legend.itemId, qty: 1, quality: 0 }] : []),
       ...ripe.map((p) => harvestYield(before, data, p)),
       ...opened.map((p) => ({ itemId: p.find!, qty: 1, quality: 0 })),
     ];
@@ -805,8 +844,11 @@ const handlers: HandlerTable = {
     draft.stats['farm.harvests'] = (draft.stats['farm.harvests'] ?? 0) + ripe.length;
     const finds = foundItems(
       data,
-      opened.map((p) => ({ itemId: p.find! })),
+      [...(legend ? [legend.itemId] : []), ...opened.map((p) => p.find!)].map((itemId) => ({
+        itemId,
+      })),
     );
+    const omen = sight && settleSight(draft, sight, !!legend, ctx.emit);
     recordFinds(
       draft,
       data,
@@ -822,7 +864,23 @@ const handlers: HandlerTable = {
       ...(help.length > 0 ? { help } : {}),
       ...(finds.length > 0 ? { finds } : {}),
       ...(faded > 0 ? { faded } : {}),
+      ...(omen && { omen }),
     });
+  },
+  'farm/graft': (draft, { stock, scion }, ctx) => {
+    const { data, before } = ctx;
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (draft.player.regionId !== data.farm.region) return ctx.reject('wrong-region');
+    const plot = (id: number) => before.farm.plantings.find((p) => p.id === id);
+    const base = plot(stock);
+    const block = graftBlock(before, data, base, plot(scion));
+    if (block || !base) return ctx.reject(block ?? 'nothing-to-tend');
+    const itemId = rollGraft(before, data, base);
+    draft.farm.plantings = draft.farm.plantings.filter((p) => p.id !== scion);
+    if (itemId) draft.farm.plantings.find((p) => p.id === stock)!.find = itemId;
+    draft.farm.graftMisses = itemId ? 0 : before.farm.graftMisses + 1;
+    draft.today.graft = true;
+    ctx.emit({ type: 'farm/grafted', cropId: base.cropId, itemId });
   },
   'farm/seed': (draft, { plantingId }, ctx) => {
     const { data, before } = ctx;
@@ -849,10 +907,19 @@ const handlers: HandlerTable = {
       reputation: draft.player.reputation,
     });
   },
-  'job/start': (draft, { jobId, zoneId }, ctx) => {
+  'job/start': (draft, { jobId, zoneId, dark }, ctx) => {
     const { night } = checkJobStart(ctx, jobId, zoneId);
+    if (dark && (jobId !== ctx.data.jobs.fishing.id || !canFishDark(ctx.before, ctx.data)))
+      return ctx.reject('locked');
     const { day, hour } = draft.clock;
-    draft.jobs.active = { jobId, zoneId, day, hour, ...(night && { night }) };
+    draft.jobs.active = {
+      jobId,
+      zoneId,
+      day,
+      hour,
+      ...(night && { night }),
+      ...(dark && { dark }),
+    };
     ctx.emit({ type: 'job/started', jobId, zoneId });
   },
   'job/quick': (draft, { jobId, zoneId }, ctx) => {
@@ -1006,7 +1073,9 @@ const handlers: HandlerTable = {
     const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
     if (twisted) joinHappening(draft, 0);
     if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
-    const plain = !rewards.trip && !twisted && !rewards.guest;
+    const plain = !rewards.trip && !twisted && !rewards.guest && !active.dark;
+    const legend = finds.some((f) => f.grade === 'legend');
+    const omen = rewards.sight && settleSight(draft, rewards.sight, legend, ctx.emit);
     if (consumed.length === 0 && sold.length === 0 && plain) {
       recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
         items: Object.fromEntries(items.map(({ itemId, qty }) => [itemId, qty])),
@@ -1026,6 +1095,7 @@ const handlers: HandlerTable = {
       ...(kept.length > 0 ? { kept } : {}),
       ...(met.length > 0 ? { met } : {}),
       ...(finds.length > 0 ? { finds } : {}),
+      ...(omen && { omen }),
       ...(consumed.length > 0 ? { consumed } : {}),
       ...(sold.length > 0 ? { sold } : {}),
       ...(cared ? { care: cared } : {}),
@@ -1372,6 +1442,7 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
       gainXp(state, draft, data, events);
       spreadFame(state, draft, data, events);
       befriend(state, draft, data, events);
+      gatherClues(state, draft, data, events);
       const logged = events.filter(isLoggable);
       if (logged.length > 0) {
         draft.log.push(...logged);

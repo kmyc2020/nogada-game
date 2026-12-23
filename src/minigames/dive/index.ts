@@ -8,6 +8,7 @@
  */
 import {
   cellAt,
+  isGlide,
   moveCost,
   startDive,
   stepDive,
@@ -37,6 +38,8 @@ const TOP = 58;
 const BOTTOM = 484;
 const HOME = { x: 74, y: 562 };
 const DIG = { x: 292, y: 562, r: 46 };
+/** 물길 타기(이름난 어부): 누르고 나서 갈 쪽을 고른다 */
+export const GLIDE = { x: 217, y: 610, r: 26 };
 const STICK_ZONE_X = 190;
 /** 한 칸 헤엄치는 시간(누르고 있으면 이 간격으로 이어진다) */
 const STEP_MS = 190;
@@ -75,13 +78,19 @@ export function createDiveScene(
   let stungAt = -1e9;
   let face = 1;
   let touch = true;
+  let gliding = false;
   let stickId: number | null = null;
   const queued: DiveMove[] = [];
   let cam = 0;
   let clock = 0;
   let overAt: number | null = null;
-  let message = { text: label(plan.find ? 'glow' : 'start'), at: 0 };
+  let message = { text: startText(), at: 0 };
   const pops: Pop[] = [];
+
+  function startText(): string {
+    if (plan.find?.grade === 'legend') return label('gate');
+    return plan.find ? label('glow') : (plan.omen?.text ?? label('start'));
+  }
 
   const xOf = (col: number) => left + (col + 0.5) * CELL;
   const yOf = (row: number) => (row + 0.5) * CELL;
@@ -100,8 +109,8 @@ export function createDiveScene(
   };
 
   const act = (move: DiveMove): void => {
-    if (move === 'L') face = -1;
-    if (move === 'R') face = 1;
+    if (move === 'L' || move === 'l') face = -1;
+    if (move === 'R' || move === 'r') face = 1;
     const before = s;
     const step = stepDive(plan, s, move);
     if (!step) {
@@ -121,6 +130,8 @@ export function createDiveScene(
       pops.push({ emoji: item?.emoji ?? '📦', text: item?.name ?? step.got, ...at });
       if (s.bag.length === plan.heavyFrom) say(label('heavy'));
     }
+    if (isGlide(move)) gliding = false;
+    if (step.gate) say(label(step.gate === 'open' ? 'gateOpen' : 'gateShut'));
     if (step.aired) pops.push({ emoji: '💨', text: label('air'), ...at });
     if (step.stung) {
       stungAt = clock;
@@ -150,7 +161,9 @@ export function createDiveScene(
         stickId = p.id;
         const near = Math.hypot(p.startX - HOME.x, p.startY - HOME.y) < STICK_R;
         stick.press(p.startX, p.startY, near ? HOME : undefined);
-      } else if (p.x >= STICK_ZONE_X) press('P');
+      } else if (canGlide() && Math.hypot(p.x - GLIDE.x, p.y - GLIDE.y) <= GLIDE.r + 4)
+        toggleGlide();
+      else if (p.x >= STICK_ZONE_X) press('P');
     }
     const held = pad.pointers.find((p) => p.id === stickId);
     if (held) stick.move(held.x, held.y);
@@ -162,6 +175,7 @@ export function createDiveScene(
     for (const k of pad.keyPressed) {
       touch = false;
       if (k === 'attack' || k === 'item') press('P');
+      else if (k === 'dash') toggleGlide();
       else if (k in KEYS) press(KEYS[k as keyof typeof KEYS]);
     }
     const v = stick.vector();
@@ -182,6 +196,13 @@ export function createDiveScene(
   const camTarget = () =>
     Math.max(0, Math.min(worldH - (BOTTOM - TOP), yOf(s.row) - (BOTTOM - TOP) * 0.42));
 
+  const canGlide = () => plan.glide > 0 && !s.glided;
+  const toggleGlide = () => {
+    if (!canGlide()) return;
+    gliding = !gliding;
+    if (gliding) say(label('glideReady'));
+  };
+
   const canDig = () => cellAt(plan, s, s.col, s.row)?.kind === 'pile';
 
   return {
@@ -197,7 +218,7 @@ export function createDiveScene(
       if (clock < busyUntil) return;
       const next = queued.shift() ?? held;
       if (!next) return;
-      if (next !== 'P') return act(next);
+      if (next !== 'P') return act(gliding && canGlide() ? (next.toLowerCase() as DiveMove) : next);
       // 물 위에서는 같은 단추로 들어간다
       if (s.row === 0) act('D');
       else if (canDig()) act('P');
@@ -220,6 +241,9 @@ export function createDiveScene(
       ready: clock >= busyUntil && overAt === null,
       over: s.over,
       dig: DIG,
+      glide: canGlide() ? GLIDE : null,
+      gliding,
+      omen: plan.omen?.legendId ?? null,
       stick: HOME,
     }),
   };
@@ -243,6 +267,7 @@ export function createDiveScene(
     drawLight(g);
     drawWalls(g, view);
     drawBuoy(g);
+    drawBell(g);
     for (let row = 1; row < plan.rows; row++)
       for (let col = 0; col < plan.cols; col++) {
         const y = row * CELL - cam;
@@ -250,7 +275,7 @@ export function createDiveScene(
         const at = row * plan.cols + col;
         const cell = s.cells[at]!;
         // 빛나는 것(M8-07a): 깊은 곳에서도 멀리서 보인다
-        if (at === plan.find?.at && (cell.kind === 'item' || cell.kind === 'pile'))
+        if (at === plan.find?.at && ['item', 'pile', 'gate'].includes(cell.kind))
           drawGlow(g, xOf(col), yOf(row), 21, plan.find.color, clock);
         drawCell(g, cell, xOf(col), yOf(row), row * 31 + col * 17);
       }
@@ -331,6 +356,37 @@ export function createDiveScene(
       .forEach((id, i) => emojiAt(g, items[id]?.emoji ?? '📦', x + 20 + i * 15, y - 6, 14));
   }
 
+  /** 용궁 문: 돌기둥 둘과 지붕, 가운데 진주 */
+  function drawGate(g: Ctx, x: number, y: number): void {
+    g.fillStyle = '#c9dfe0';
+    g.fillRect(x - 19, y - 12, 7, 34);
+    g.fillRect(x + 12, y - 12, 7, 34);
+    g.fillStyle = '#3f7f8c';
+    g.beginPath();
+    g.moveTo(x - 27, y - 10);
+    g.quadraticCurveTo(x, y - 34, x + 27, y - 10);
+    g.lineTo(x + 20, y - 8);
+    g.lineTo(x - 20, y - 8);
+    g.fill();
+    disc(g, x, y + 7 + Math.sin(clock / 500) * 2, 8, '#f3fbff');
+  }
+
+  /** 전설의 징조: 깊은 데서 종소리가 물결로 퍼진다 */
+  function drawBell(g: Ctx): void {
+    const color = plan.omen?.color;
+    if (!color) return;
+    for (let i = 0; i < 3; i++) {
+      const k = (clock / 3200 + i / 3) % 1;
+      g.globalAlpha = (1 - k) * 0.55;
+      g.strokeStyle = color;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.arc(180, worldH - 40, 20 + k * 300, Math.PI, 0);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
   function drawCell(g: Ctx, cell: DiveCell, x: number, y: number, seed: number): void {
     const sway = Math.sin(clock / 600 + seed) * 2;
     if (cell.kind === 'rock') {
@@ -348,6 +404,8 @@ export function createDiveScene(
       disc(g, x, y + 1, 11, '#a39175');
       if ((clock / 260 + seed) % 7 < 1) textAt(g, '✦', x + 9, y - 9, 13, '#fff7cf', false);
       textAt(g, '?', x, y + 2, 14, '#fff4d8', false);
+    } else if (cell.kind === 'gate') {
+      drawGate(g, x, y);
     } else if (cell.kind === 'item') {
       disc(g, x, y + 2, 16, 'rgba(255,255,255,0.16)');
       emojiAt(g, items[cell.item]?.emoji ?? '📦', x + sway * 0.6, y + 2, 25);
@@ -480,6 +538,12 @@ export function createDiveScene(
     disc(g, DIG.x, DIG.y, DIG.r, surface ? '#2f7f9f' : '#c0582b');
     textAt(g, label(surface ? 'enter' : 'dig'), DIG.x, DIG.y - (touch ? 0 : 7), 19, '#fff', false);
     if (!touch) textAt(g, 'Space', DIG.x, DIG.y + 15, 12, '#fff', false);
+    if (plan.glide > 0) {
+      g.globalAlpha = canGlide() ? 1 : 0.35;
+      disc(g, GLIDE.x, GLIDE.y, GLIDE.r, gliding ? '#e6a23a' : '#2f7f9f');
+      textAt(g, label('glide'), GLIDE.x, GLIDE.y - (touch ? 0 : 5), 13, '#fff', false);
+      if (!touch) textAt(g, 'Shift', GLIDE.x, GLIDE.y + 10, 10, '#fff', false);
+    }
     g.globalAlpha = 1;
     const hint =
       clock - message.at < (canDig() ? 700 : 2600)

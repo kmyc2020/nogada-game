@@ -11,12 +11,13 @@ import type { GameData } from '../data';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
 import { NEW_FAME, type FameState } from './fame';
+import { NEW_LEGENDS, type LegendsState } from './legends';
 import { NEW_SELF, type SelfState } from './growth';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -205,6 +206,9 @@ export interface Planting {
   find: string | null;
   /** 받은 씨로 심었으면 씨의 단계(M8-07d) */
   strain: number;
+  /** 이끼 거름을 줬는지, 섞어 심은 짝 작물 (M8-07f) */
+  moss?: true | undefined;
+  mate?: string | undefined;
 }
 
 export interface ActiveJob {
@@ -214,6 +218,8 @@ export interface ActiveJob {
   hour: number;
   /** 밤배로 하는 판: 남은 시간이 없어도 되고 시간을 쓰지 않는다 (M8-07e) */
   night?: true | undefined;
+  /** 밤낚시: 등불을 켜고 밤 물에서 한다 (M8-07f) */
+  dark?: true | undefined;
 }
 
 export interface GameState {
@@ -275,6 +281,8 @@ export interface GameState {
     nextId: number;
     /** 작물 ID → 받아 둔 씨의 단계(M8-07d) */
     strains: Record<string, number>;
+    /** 접붙이기가 안 된 횟수(M8-07f). 되면 0 */
+    graftMisses: number;
   };
   /** 가게 (M3-06): 빌린 자리(없으면 null), 진열 칸(칸 수 = 자리의 칸 수, 빈 칸 null), 점원 */
   shop: { spotId: string | null; slots: (ShopSlot | null)[]; clerk: boolean };
@@ -296,6 +304,8 @@ export interface GameState {
   self: SelfState;
   /** 분야 명성(M8-07d) */
   fame: FameState;
+  /** 전설의 실마리와 못 만난 판 수(M8-07f) */
+  legends: LegendsState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -308,6 +318,8 @@ export interface GameState {
     fame: Record<string, number>;
     /** 오늘 밤배를 탔는지 (M8-07e) */
     nightBoat: boolean;
+    /** 오늘 접붙였는지 (M8-07f) */
+    graft: boolean;
   };
   /** 가장 최근 정산 리포트(첫날에는 null) */
   lastReport: DayReport | null;
@@ -356,7 +368,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     pets: { friends: {}, with: null, yard: 0, ways: {} },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
-    farm: { plantings: [], nextId: 1, strains: {} },
+    farm: { plantings: [], nextId: 1, strains: {}, graftMisses: 0 },
     shop: { spotId: null, slots: [], clerk: false },
     workers: { crew: [], nextId: 1, recipes: {} },
     works: { assets: {}, projects: {} },
@@ -367,8 +379,9 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     finds: {},
     self: structuredClone(NEW_SELF),
     fame: structuredClone(NEW_FAME),
+    legends: structuredClone(NEW_LEGENDS),
     resources: {},
-    today: { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false },
+    today: { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false, graft: false },
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },

@@ -1556,6 +1556,50 @@
       "note": "낚시 판에서 고르면 한 통 줄어든다"
     },
     {
+      "item": "supply.glint",
+      "price": 60,
+      "job": "job.fishing",
+      "at": "smith",
+      "made": {
+        "batch": 1,
+        "inputs": [
+          {
+            "item": "ore.copper",
+            "qty": 1
+          },
+          {
+            "item": "loot.fur",
+            "qty": 1
+          }
+        ]
+      },
+      "desc": "번쩍이는 구리 조각에 털을 묶은 미끼. 낚시 한 판에 하나 씁니다. 큰 고기와 귀한 고기가 잘 뭅니다.",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "note": "모루가 만들어 준다"
+    },
+    {
+      "item": "supply.moss",
+      "price": 40,
+      "job": "job.farmcare",
+      "at": "farm",
+      "made": {
+        "batch": 4,
+        "inputs": [
+          {
+            "item": "loot.moss",
+            "qty": 2
+          }
+        ]
+      },
+      "desc": "안개 이끼를 삭힌 거름 네 포대. 심을 때 한 칸에 하나 뿌리면 더 많이 열리고 귀한 싹이 잘 섞입니다.",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "note": "밭에서 심을 때 쓴다"
+    },
+    {
       "item": "supply.riceball",
       "price": 25,
       "job": "job.explore",

@@ -10,7 +10,7 @@ import type { Place } from '../../data';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
 import { neighborGoal, type Act } from '../../world/scene';
 import type { HappeningVerb } from '../../world/happening';
-import { formatMoney } from '../format';
+import { formatMoney, withJosa } from '../format';
 import { open, type Panel } from '../router';
 import { text } from '../text.ko';
 
@@ -100,6 +100,7 @@ const BUTTONS: readonly { panel: Panel; emoji: string }[] = [
 /** 오늘의 일보다 먼저 알릴 일 */
 const URGENT = new Set<TodoKind>([
   'ending',
+  'legend',
   'spoil',
   'quest-ready',
   'promote',
@@ -136,8 +137,9 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
         placeId: neighborGoal(who.id),
       };
     if (!next) return null;
-    const { kind, count } = next.todo;
-    return { kind, label: tv.todo[kind](count, placeName(next.placeId)), placeId: next.placeId };
+    const { kind, count, item } = next.todo;
+    const name = item ? withJosa(data.itemById[item]!.name, '을', '를') : placeName(next.placeId);
+    return { kind, label: tv.todo[kind](count, name), placeId: next.placeId };
   }, jsonEqual);
   return (
     <div class="tools">
