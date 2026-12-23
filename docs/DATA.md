@@ -474,6 +474,7 @@
 - `luck`: 일 → 운 능력치. `luck.all`은 모든 일에 더해진다. 도구·숙련·음식·이웃·사업·동료의 `effects`에 넣는다. 미끼는 `baits[].luck`.
 - `finds[]`: `item`이 `sites`(광맥 층·낚시 자리·작물·탐험지·물질 자리)에서 나온다. 낚시는 `power`(감당할 힘)도 적는다.
 - 일마다의 규칙: `farm`(`plotShare` 칸마다 확률의 몫, `minCare` 함께 열리는 돌봄 평균), `workshop`(걸작이 나오는 품질과 그때의 등급), `fishing`(`reach` 닿는 거리, `rush` 에픽 고비), `mining.epicCells`, `dive.minRow`(등급별 가장 얕은 줄).
+- `shelf`: 집 전시대에 올려 둔 물건의 등급마다 그 분야 일의 운에 더하는 값(M8-07e).
 - `quickShare`: 빠른 작업의 확률 몫. `collector`: 모으는 이의 의뢰(`chance` 하루에 붙을 확률, `rewardMul` 기준가 배율).
 - `links`: 이어짐 검사 기준. `itemUses` 귀한 것마다 팔기 말고 쓸 곳, `luckSources` 일마다 운을 올리는 길. 새 귀한 것을 넣으면 공방·장비·음식 재료·동료 먹이·부탁·사업 가운데 쓸 곳을 함께 넣어야 `validate:data`가 통과한다.
 
@@ -491,11 +492,14 @@
 - `fields[]`: `id`(`fame.*`, 저장에 남으므로 바꾸지 않는다), `jobs`(이 노가다에서 얻은 귀한 것), `categories`(이 분류 물건의 의뢰), `trick`(1단에서 배우는 비법 행위의 이름과 설명. 규칙은 코드에 있다).
 - 다른 파일에 있는 값: 낚시 `params.chum`(밑밥에 모이는 그림자), 농사 `seeds`(`minCare` 넘게 돌본 칸만 씨로, `max` 단계, 단계마다 `yieldPer`·`luckPer`), 짐 `params.treasure`(보물 짐이 올 확률 [평판 0, 평판 최대]과 덤으로 더 받는 품삯 배율), 흥정 `params.collector`(귀한 것 모으는 이. `chance`는 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대]).
 
-### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13)
+### `neighbors.json` — 이웃과 부탁 (M8-01b, PLAN §4.13. 호감 M8-07e, §4.21)
+- `bond`: 한 일마다 오르는 호감 — `favor`(부탁 하나), `quest`(그 이웃네 의뢰 하나), `fame`(분야 명성이 한 단 오름. 넉살은 장사 평판이 처음으로 한 단 오름), `show`(귀한 것을 처음 보여 줌). `hearts`: 하트 다섯이 차는 호감. 내려가는 일은 없다.
 - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
 - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
+- `field`(분야 명성 `fame.*`, 없으면 null = 장사 평판), `loves`(보여 주면 좋아하는 물건 갈래), `clients`(이 이웃네 의뢰인. 모든 의뢰인은 이웃 꼭 하나와 이어져야 한다), `hearts[5]`(하트마다 들려주는 `text`, 셋째에는 `gift` 단골 값).
 - `reward`: 마지막 부탁 뒤의 능력. `effects`는 능력치 효과 DSL.
-- 능력치: `gear.engrave`(버릇 새기기), `explore.secret`(숨은 자리), `explore.tonic`(쓰러지면 `job.hours`만 잃음), `workshop.kitchenBatch`.
+- 능력치: `gear.engrave`(버릇 새기기), `explore.secret`(숨은 자리), `explore.tonic`(쓰러지면 `job.hours`만 잃음), `workshop.kitchenBatch`, `fishing.nightBoat`(해 진 뒤 하루 한 번 0시간 낚시), `haggle.ask`(한 판에 마지막 값을 묻는 횟수), `home.shelf`(전시대 칸), `price.*`(단골 값 배율: 도구·장비·준비물·씨앗·마당·설비·임대료).
+- 해금 조건의 기록 이름으로 `rounds.<노가다>`(직접 한 판)와 `favors.<이웃>`(들어준 부탁)을 쓸 수 있다.
 - `gear.json engrave`: `slot`(새길 수 있는 자리), `moneyRatio`(무기 값의 비율), `items`(재료), `traits[]`(`charge`·`heavy`·`throw`·`throwCooldown` 배율). `jobs/explore.json params.secret`: `nodes`(궤짝 수), `qtyMul`, `rareChance`.
 
 ### `quests.json` — 의뢰 게시판 (M2-08)
