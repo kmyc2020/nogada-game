@@ -1,0 +1,114 @@
+/** 필드 지도: 이어진 곳의 차례와, 지금 있는 곳의 작은 그림 */
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { scrollsLeft } from '../../core/field';
+import type { FieldDef } from '../../data';
+import { useGame, useGameContext } from '../../store/useGame';
+import { drawGround } from '../../world/art';
+import { Dialog } from '../components/Dialog';
+import { text } from '../text.ko';
+
+const t = text.field;
+/** 작은 그림의 폭(px) */
+const MINI_W = 190;
+
+export function FieldMapDialog(props: {
+  field: FieldDef;
+  season: string;
+  /** 장면이 알려 주는 지금 모습(내 자리) */
+  look: Readonly<Record<string, unknown>> | null;
+  onScroll(): void;
+  onClose(): void;
+}) {
+  const { data } = useGameContext();
+  const { field } = props;
+  const fields = useGame((s) => s.fields);
+  const region = useGame((s) => data.regionById[s.player.regionId]!);
+  const scrolls = useGame(scrollsLeft);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const me = props.look?.me as { x: number; y: number } | undefined;
+  const k = MINI_W / field.width;
+  useLayoutEffect(() => {
+    const el = canvas.current!;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    el.width = Math.round(MINI_W * dpr);
+    el.height = Math.round(field.height * k * dpr);
+    const g = el.getContext('2d')!;
+    g.scale(k * dpr, k * dpr);
+    drawGround(g, field, props.season, { x: 0, y: 0, w: field.width, h: field.height });
+    g.fillStyle = 'rgba(38,84,48,0.6)';
+    for (const p of field.props) {
+      if (p.kind !== 'bamboo' && p.kind !== 'pine' && p.kind !== 'tree') continue;
+      g.beginPath();
+      g.arc(p.x, p.y, 13, 0, 7);
+      g.fill();
+    }
+  }, []);
+  const pin = (at: readonly [number, number], emoji: string, id: string, big = false) => (
+    <span
+      key={id}
+      class={`mini-map__pin${big ? ' is-me' : ''}`}
+      style={{
+        left: `${Math.max(5, Math.min(95, (at[0] / field.width) * 100))}%`,
+        top: `${Math.max(4, Math.min(96, (at[1] / field.height) * 100))}%`,
+      }}
+      data-pin={id}
+    >
+      {emoji}
+    </span>
+  );
+  const day = fields.days[field.id];
+  const item = data.itemById[data.fields.params.scroll]!;
+  const spots = [
+    { id: region.id, emoji: region.emoji, name: region.name, known: true },
+    ...data.fieldsBySite[field.site]!.map((f) => ({ ...f, known: !!fields.days[f.id] })),
+  ];
+  return (
+    <Dialog label={t.map} testId="field-map-dialog" onClose={props.onClose}>
+      <h2 class="dialog__title">🗺️ {t.map}</h2>
+      <ol class="field-road">
+        {spots.map((s) => (
+          <li
+            key={s.id}
+            class={s.id === field.id ? 'is-here' : ''}
+            aria-current={s.id === field.id ? 'location' : undefined}
+          >
+            <span aria-hidden="true">{s.known ? s.emoji : '❔'}</span>
+            {s.known ? s.name : t.unknown}
+          </li>
+        ))}
+      </ol>
+      <div class="mini-map">
+        <canvas
+          ref={canvas}
+          style={{ width: `${MINI_W}px`, height: `${Math.round(field.height * k)}px` }}
+        />
+        {field.exits.map((e) =>
+          pin(e.at, data.fieldById[e.to]?.emoji ?? data.regionById[e.to]!.emoji, e.to),
+        )}
+        {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
+        {field.doors.map((d) => pin(d.at, d.id in fields.doors ? '👑' : '❔', d.id))}
+        {me && pin([me.x, me.y], '📍', 'me', true)}
+      </div>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button"
+          disabled={scrolls === 0}
+          onClick={props.onScroll}
+          data-testid="field-scroll"
+        >
+          {item.emoji} {t.scroll(item.name, scrolls)}
+        </button>
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={props.onClose}
+          data-testid="field-map-close"
+          data-autofocus
+        >
+          {t.goOn}
+        </button>
+      </div>
+    </Dialog>
+  );
+}

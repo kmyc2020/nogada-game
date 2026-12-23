@@ -41,7 +41,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   );
   return (
     <UiContext.Provider value={overlays}>
-      <JobsProvider>
+      <JobsProvider covered={!!report} onReport={setReport}>
         <Stage storageOk={storageOk} covered={!!report || !!intro || ending} />
       </JobsProvider>
       {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
@@ -62,6 +62,8 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
 function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean }) {
   const { game, data } = useGameContext();
   const jobs = useJobs();
+  const jobsRef = useRef(jobs);
+  jobsRef.current = jobs;
   const route = useRoute();
   const view = useGame(worldView, jsonEqual);
   const host = useRef<HTMLDivElement>(null);
@@ -83,6 +85,12 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       view,
       insets: INSETS,
       onEnter: enter,
+      onWalkOut(placeId) {
+        const gate = map.places.find((p) => p.id === placeId)!;
+        // 못 나서는 까닭(무기 없음·아직 잠김)은 준비 창이 알려 준다
+        if (jobsRef.current.walkOut(gate.window.site!).some((e) => e.type === 'action/rejected'))
+          enter(placeId);
+      },
       words: text.village,
       onTarget: setTarget,
       onHappening(part) {

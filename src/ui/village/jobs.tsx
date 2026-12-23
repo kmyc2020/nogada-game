@@ -44,10 +44,10 @@ import {
   type WorkshopPlan,
   type WorkshopResult,
 } from '../../core/jobs/workshop';
-import { duelPet, petRecord, pickTreats } from '../../core/pets';
+import { pickTreats } from '../../core/pets';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { LegendNews } from '../../core/legends';
-import type { GameState } from '../../core/state';
+import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { DiveSetup } from '../../minigames/dive';
 import type { ExploreSetup } from '../../minigames/explore';
@@ -57,6 +57,7 @@ import {
   carryPerf,
   divePerf,
   explorePerf,
+  fieldPerf,
   farmcarePerf,
   fishingPerf,
   hagglePerf,
@@ -79,8 +80,11 @@ import { Dialog } from '../components/Dialog';
 import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
 import { ScenePlayer } from '../chunks';
 import { formatMoney } from '../format';
+import { close } from '../router';
 import { text } from '../text.ko';
-import { GradeDots, gradeLook, likeEmojis, lotGrade, lotName, Meter, type GradeLook } from './kit';
+import { FieldScreen } from '../field/FieldScreen';
+import { meetInfo } from './meet';
+import { GradeDots, gradeLook, lotGrade, lotName, Meter, type GradeLook } from './kit';
 
 const t = text.work;
 const tv = text.village;
@@ -126,6 +130,8 @@ interface RoundSummary {
   leveled?: string;
 }
 
+type SummaryBase = Pick<RoundSummary, 'nothing' | 'details' | 'tip'>;
+
 /** 판을 시작할 때 함께 고르는 것(기기 설정에 남겨 새로고침 뒤에도 같은 것으로 이어 한다) */
 export interface RoundChoice {
   bait?: string | null;
@@ -141,6 +147,8 @@ export interface Jobs {
   playing: boolean;
   start(jobId: string, siteId: string, choice?: RoundChoice): void;
   quick(jobId: string, siteId: string): void;
+  /** 마을 문을 나서 필드로 간다. 못 가면 까닭이 돌아온다 */
+  walkOut(fieldId: string, pack?: ExplorePack): GameEvent[];
   openGuide(jobId: string): void;
   /** 방금 거부된 까닭 등 한 줄 알림 */
   notice: string | null;
@@ -223,22 +231,7 @@ function meetInfos(
 ): ExploreSetup['meets'] {
   const ids = plan.stages.flat().flatMap((p) => (p.kind === 'meet' ? [p.petId] : []));
   const treats = pickTreats(state, data, ids, packed);
-  return Object.fromEntries(
-    ids.map((id) => {
-      const pet = data.petById[id]!;
-      return [
-        id,
-        {
-          duel: duelPet(pet, 1),
-          name: pet.name,
-          bond: petRecord(state, id).bond,
-          need: pet.meet.gifts,
-          likes: likeEmojis(data, pet),
-          treat: treats[id] ?? null,
-        },
-      ];
-    }),
-  );
+  return Object.fromEntries(ids.map((id) => [id, meetInfo(state, data, id, treats[id] ?? null)]));
 }
 
 const itemLooks = (data: GameData) =>
@@ -325,9 +318,15 @@ function firstLine(data: GameData, done: Done): string[] {
   return [`☀️ ${t.firstGot(got.join(', '))}`];
 }
 
-export function JobsProvider({ children }: { children: ComponentChildren }) {
+export function JobsProvider(props: {
+  /** 정산 리포트처럼 판 위에 뜬 창이 있다 */
+  covered: boolean;
+  onReport(report: DayReport): void;
+  children: ComponentChildren;
+}) {
   const { game, data, store } = useGameContext();
   const active = useGame((s) => s.jobs.active);
+  const outside = useGame((s) => s.fields.out !== null);
   const fishing = data.jobs.fishing;
   const mining = data.jobs.mining;
   const carry = data.jobs.carry;
@@ -498,13 +497,23 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       | WorkshopResult
       | ExploreResult
       | DiveResult,
-    base: Pick<RoundSummary, 'nothing' | 'details' | 'tip'>,
+    base: SummaryBase,
     record: { elapsedMs: number; perf: PlayPerf },
   ) => {
     setPlaying(null);
     const before = game.getState();
     const events = game.dispatch({ type: 'job/complete', result });
     if (showRejection(events)) return;
+    showDone(events, before, base, record);
+  };
+
+  /** 셈이 끝난 판을 적어 두고 결과 창을 띄운다 */
+  const showDone = (
+    events: GameEvent[],
+    before: GameState,
+    base: SummaryBase,
+    record: { elapsedMs: number; perf: PlayPerf },
+  ) => {
     const leveled = leveledText(events);
     const done = events.find((e) => e.type === 'job/completed');
     if (done?.type !== 'job/completed') return;
@@ -746,22 +755,78 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
       );
     };
 
+  const walkOut = (fieldId: string, pack?: ExplorePack) => {
+    if (pack) writeSettings(store, { explorePack: pack });
+    const { foods, bombs } =
+      pack ??
+      fitPack(
+        game.getState(),
+        data,
+        readSettings(store).explorePack ?? null,
+        data.fieldById[fieldId]!.site,
+      );
+    const events = game.dispatch({ type: 'field/enter', to: fieldId, foods, bombs });
+    if (game.getState().fields.out) {
+      setSummary(null);
+      setNotice(null);
+      close();
+    }
+    return events;
+  };
+
+  /** 필드에서 마을로 돌아왔다 */
+  const cameHome = (events: GameEvent[], before: GameState, elapsedMs: number) => {
+    const done = events.find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') return;
+    const lost = done.trip?.lost ?? false;
+    const out = before.fields.out!;
+    const outcome = lost ? 'lost' : 'home';
+    // 오늘 발을 들인 곳
+    const visited = Object.values(before.fields.days).filter(
+      (d) => d.day === before.clock.day,
+    ).length;
+    showDone(
+      events,
+      before,
+      {
+        nothing: te.result.nothing,
+        details: [
+          { label: te.result.outcome, value: te.result[outcome], testid: 'round-trip' },
+          { label: text.field.fights, value: out.fights, testid: 'round-fights' },
+        ],
+        ...(lost && { tip: te.result.lostTip }),
+      },
+      {
+        elapsedMs,
+        perf: fieldPerf(
+          out,
+          { outcome, places: visited, fights: out.fights },
+          data.jobs.explore.params.bombItem,
+        ),
+      },
+    );
+  };
+
   const value = useMemo<Jobs>(
     () => ({
-      busy: !!active || !!playing,
-      playing: !!playing,
+      busy: !!active || !!playing || outside,
+      playing: !!playing || outside,
       start,
       quick,
+      walkOut,
       openGuide: (jobId) => setGuide({ jobId }),
       notice,
       clearNotice: () => setNotice(null),
     }),
-    [active, playing, notice],
+    [active, playing, notice, outside],
   );
 
   return (
     <JobsContext.Provider value={value}>
-      {children}
+      {props.children}
+      {outside && (
+        <FieldScreen covered={props.covered} onHome={cameHome} onReport={props.onReport} />
+      )}
       {active && !playing && !guide && (
         <Dialog label={tv.pendingTitle} testId="job-pending" onClose={() => {}}>
           <h2 class="dialog__title">
@@ -883,7 +948,7 @@ export function JobsProvider({ children }: { children: ComponentChildren }) {
           })}
         />
       )}
-      {summary && !playing && !guide && (
+      {summary && !playing && !guide && !outside && (
         <SummaryDialog
           summary={summary}
           onAgain={() => {

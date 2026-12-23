@@ -59,6 +59,8 @@ export interface WorldOptions {
   /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
   words: { hello: readonly string[]; ouch: readonly string[] };
   onEnter(placeId: string): void;
+  /** 마을 문 쪽으로 계속 걸었다: 창 없이 바로 나선다(M8-08a) */
+  onWalkOut(placeId: string): void;
   onTarget(target: UseTarget | null): void;
   /** 오늘의 일 한 조각을 해냈다 / 떠돌이 장수에게 말을 걸었다 */
   onHappening(part: number): void;
@@ -494,8 +496,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.x = next.x;
       me.y = next.y;
       face(dx, dy);
+      pushGate(dy / n, dt);
       return;
     }
+    pushed = 0;
     if (path.length === 0) {
       me.moving = false;
       return;
@@ -532,6 +536,25 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         enter(id);
       }
     }
+  }
+
+  /** 문 앞에서 문 쪽으로 이만큼 걸으면 나선다(초) */
+  const GATE_PUSH = 0.22;
+  let pushed = 0;
+  function pushGate(up: number, dt: number) {
+    const gate = near ? placeOf(near) : null;
+    if (gate?.window.type !== 'field' || up > -0.7 || Math.abs(me.x - gate.at[0]) > 34) {
+      pushed = 0;
+      return;
+    }
+    pushed += dt;
+    if (pushed < GATE_PUSH) return;
+    // 손을 떼었다가 다시 걸어야 또 나선다
+    pushed = -Infinity;
+    stop();
+    held.clear();
+    stick.release();
+    opts.onWalkOut(gate.id);
   }
 
   const PET_GAP = 30;

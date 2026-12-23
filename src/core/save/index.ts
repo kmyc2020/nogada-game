@@ -103,6 +103,22 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     if (regionId === state.player.regionId) problems.push(`지금 지역 창고 중복 ${regionId}`);
     for (const lot of lots) if (!data.itemById[lot.itemId]) problems.push(`물건 ${lot.itemId}`);
   }
+  const { out, days } = state.fields;
+  if (out) {
+    if (!data.fieldById[out.at]) problems.push(`필드 ${out.at}`);
+    for (const id of [...Object.keys(out.bag), ...out.belt, ...Object.keys(out.used)])
+      if (!data.itemById[id]) problems.push(`배낭 ${id}`);
+  }
+  for (const [id, today] of Object.entries(days)) {
+    const field = data.fieldById[id];
+    const rooms = field && data.trailById[field.site]?.rooms;
+    if (!rooms) problems.push(`필드 ${id}`);
+    else if (
+      today.foes.some((f) => !field.foes.spots[f.at] || !rooms.some((r) => r.id === f.room)) ||
+      today.nodes.some((n) => !field.nodes.spots[n.at] || !data.itemById[n.itemId])
+    )
+      problems.push(`필드의 하루 ${id}`);
+  }
   for (const regionId of Object.keys(state.visits)) {
     if (!data.regionById[regionId]) problems.push(`방문 지역 ${regionId}`);
   }

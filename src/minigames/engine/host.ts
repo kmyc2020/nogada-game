@@ -54,7 +54,11 @@ function runScene<Result>(
     for (const cb of finishListeners) cb(value);
   };
 
-  const scene = create({ finish, labels: opts.labels ?? {} });
+  const scene = create({
+    finish,
+    report: (action) => opts.onReport?.(action) ?? { ok: true },
+    labels: opts.labels ?? {},
+  });
   const input = new InputTracker({
     ...DEFAULT_INPUT_CONFIG,
     centerX: stage.width / 2,

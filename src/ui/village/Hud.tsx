@@ -31,6 +31,7 @@ export function StatusBar() {
       weather: w.emoji + skies.map((k) => k.emoji).join(''),
       weatherName: [w.name, ...skies.map((k) => k.name)].join(', '),
       hour: s.clock.hour,
+      minute: s.clock.minute,
       left: hoursLeftOf(s, data),
       gone: (s.clock.hour - dayStartHour) / (dayEndOf(s, data) - dayStartHour),
       money: s.player.money,
@@ -77,7 +78,7 @@ export function StatusBar() {
               {v.left > 0 ? '☀️' : '🌙'}
             </span>
           </span>
-          {t.clock(v.hour)} · {v.left > 0 ? t.hoursLeft(v.left) : t.dayOver}
+          {t.clock(v.hour, v.minute)} · {v.left > 0 ? t.hoursLeft(v.left) : t.dayOver}
         </span>
         <span class="hud__chip hud__wide" data-testid="status-region" aria-label={t.region}>
           {v.region}

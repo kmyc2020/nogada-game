@@ -1600,6 +1600,15 @@
       "note": "밭에서 심을 때 쓴다"
     },
     {
+      "item": "supply.homeward",
+      "price": 150,
+      "job": "job.explore",
+      "desc": "읽으면 필드 어디서든 마지막에 나온 마을로 바로 돌아옵니다. 시간이 들지 않습니다.",
+      "unlock": {
+        "grade": "grade.g2"
+      }
+    },
+    {
       "item": "supply.riceball",
       "price": 25,
       "job": "job.explore",

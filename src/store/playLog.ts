@@ -17,6 +17,7 @@ import { replayHaggle, type HagglePlan, type HaggleResult } from '../core/jobs/h
 import { replayMining, type MiningPlan, type MiningResult } from '../core/jobs/mining';
 import { replayFarmcare, type FarmcarePlan, type FarmcareResult } from '../core/jobs/farmcare';
 import { replayWorkshop, type WorkshopPlan, type WorkshopResult } from '../core/jobs/workshop';
+import type { Outing } from '../core/field';
 import type { GameState } from '../core/state';
 import { KEY_PREFIX, type KeyValueStore } from './storage';
 
@@ -199,6 +200,17 @@ export function explorePerf(plan: ExplorePlan, r: ExploreResult): ExplorePerf {
     foods: count(false),
     bombs: count(true),
   };
+}
+
+/** 필드 나들이(M8-08a) */
+export function fieldPerf(
+  out: Pick<Outing, 'used'>,
+  done: { outcome: 'home' | 'lost'; places: number; fights: number },
+  bombItem: string,
+): ExplorePerf {
+  const { [bombItem]: bombs = 0, ...foods } = out.used;
+  const eaten = Object.values(foods).reduce((n, qty) => n + qty, 0);
+  return { kind: 'explore', start: 0, ...done, foods: eaten, bombs };
 }
 
 export function divePerf(plan: DivePlan, r: DiveResult): DivePerf {

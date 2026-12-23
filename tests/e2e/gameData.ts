@@ -42,6 +42,7 @@ function load(): GameData {
     gear: read('gear.json'),
     pets: read('pets.json'),
     maps: read('maps.json'),
+    fields: read('fields.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),

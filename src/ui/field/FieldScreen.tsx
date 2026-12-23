@@ -1,0 +1,247 @@
+/**
+ * 필드 화면 (M8-08a): 마을 문을 나서면 마을 위에 숲이 펼쳐진다. 나들이는 상태에 있어 새로고침해도 이어진다.
+ * 장면이 알리는 일을 규칙에 넘기고, 지도와 저물녘 창을 띄운다.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { Action } from '../../core/actions';
+import { seasonOf } from '../../core/calendar';
+import type { GameEvent } from '../../core/events';
+import { fieldNow, scrollsLeft } from '../../core/field';
+import { fieldTripFor } from '../../core/fieldPlan';
+import { foodHeal, trailRecord } from '../../core/explore';
+import { pickTreats } from '../../core/pets';
+import type { DayReport, GameState } from '../../core/state';
+import { minutesLeftOf } from '../../core/time';
+import type { FieldDef, GameData } from '../../data';
+import type { ReportReply } from '../../minigames/engine/types';
+import type { FieldPlan } from '../../minigames/field';
+import { useGame, useGameContext } from '../../store/useGame';
+import { ScenePlayer } from '../chunks';
+import { Dialog } from '../components/Dialog';
+import { text } from '../text.ko';
+import { lotGrade } from '../village/kit';
+import { meetInfo } from '../village/meet';
+import { FieldMapDialog } from './FieldMap';
+
+const t = text.field;
+const TOAST_MS = 3200;
+
+/** 갈 수 있는 곳의 이름(필드이거나 마을) */
+export const spotName = (data: GameData, id: string): string =>
+  data.fieldById[id]?.name ?? data.regionById[id]?.name ?? id;
+
+/** 들어서는 자리: 온 쪽의 길목. 야영한 다음 날은 모닥불 앞 */
+function startAt(field: FieldDef, from: string | null): [number, number] {
+  if (from === field.id) return [field.fire[0], field.fire[1] + 54];
+  const exit = field.exits.find((e) => e.to === from);
+  if (!exit) return [...field.spawn];
+  const inside = (v: number, max: number) => Math.max(62, Math.min(max - 62, v));
+  return [inside(exit.at[0], field.width), inside(exit.at[1], field.height)];
+}
+
+function makePlan(state: GameState, data: GameData, from: string | null): FieldPlan | null {
+  const trip = fieldTripFor(state, data);
+  if (!trip) return null;
+  const { field, petId } = trip;
+  const items = Object.fromEntries(
+    data.items.map((i) => [i.id, { emoji: i.emoji, name: i.name }] as const),
+  );
+  const glows: Record<string, string> = {};
+  for (const { itemId, rare } of trip.nodes)
+    for (const id of [itemId, rare]) {
+      const grade = id && lotGrade(data, { itemId: id });
+      if (id && grade) glows[id] = grade.color;
+    }
+  return {
+    trip,
+    params: data.fields.params,
+    combat: data.combat,
+    start: startAt(field, from),
+    season: seasonOf(data, state.clock.day).id,
+    minutesLeft: minutesLeftOf(state, data),
+    foods: trip.belt.map((itemId) => ({
+      itemId,
+      emoji: data.itemById[itemId]!.emoji,
+      heal: Math.round(foodHeal(data, itemId) * trip.fighter.foodMul),
+    })),
+    items,
+    glows,
+    meet: petId
+      ? meetInfo(state, data, petId, pickTreats(state, data, [petId], trip.belt)[petId] ?? null)
+      : null,
+    signs: field.exits.map((e) => spotName(data, e.to)),
+    bag: state.fields.out!.bag,
+    name: `${field.emoji} ${field.name}`,
+    hint: trailRecord(state, field.site).trips === 0 && Object.keys(state.fields.days).length < 2,
+  };
+}
+
+export function FieldScreen(props: {
+  /** 정산 리포트 같은 다른 창이 위에 떠 있다 */
+  covered: boolean;
+  /** 마을에 닿았다. events에는 나들이의 셈(job/completed)이 들어 있다 */
+  onHome(events: GameEvent[], before: GameState, elapsedMs: number): void;
+  /** 야영하며 하루가 넘어갔다 */
+  onReport(report: DayReport): void;
+}) {
+  const { game, data } = useGameContext();
+  const v = useGame(
+    (s, d) => ({
+      field: fieldNow(s, d)?.id ?? null,
+      day: s.clock.day,
+      hour: s.clock.hour,
+      minute: s.clock.minute,
+      left: minutesLeftOf(s, d),
+    }),
+    (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  );
+  const late = v.left < data.fields.params.crossMin;
+  const [open, setOpen] = useState<'map' | 'dusk' | null>(late ? 'dusk' : null);
+  const [toast, setToast] = useState<string | null>(null);
+  const from = useRef<string | null>(null);
+  const since = useRef(performance.now());
+  const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
+  const plan = useMemo(() => makePlan(game.getState(), data, from.current), [v.field, v.day]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  /** 규칙에 넘기고, 마을에 닿았거나 날이 저물었으면 그에 맞는 창을 띄운다 */
+  function act(action: Action): ReportReply {
+    const before = game.getState();
+    const wasIn = before.fields.out?.at ?? null;
+    const soon = minutesLeftOf(before, data) < data.fields.params.crossMin;
+    // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
+    from.current = wasIn;
+    const events = game.dispatch(action);
+    const after = game.getState();
+    const no = events.find((e) => e.type === 'action/rejected');
+    const minutesLeft = minutesLeftOf(after, data);
+    if (no?.type === 'action/rejected') {
+      if (no.reason === 'not-enough-time') setOpen('dusk');
+      else setToast(text.reject[no.reason]);
+      return { ok: false, minutesLeft };
+    }
+    const up = events.find((e) => e.type === 'self/leveled');
+    if (up?.type === 'self/leveled')
+      setToast(`⭐ ${text.village.mirror.up(up.level, after.self.auto)}`);
+    const settled = events.find((e) => e.type === 'day/settled');
+    if (settled?.type === 'day/settled') props.onReport(settled.report);
+    if (!after.fields.out)
+      props.onHome(events, before, Math.round(performance.now() - since.current));
+    else if (!soon && minutesLeft < data.fields.params.crossMin) setOpen('dusk');
+    return { ok: true, minutesLeft };
+  }
+
+  if (!plan) return null;
+  const { field } = plan.trip;
+  return (
+    <>
+      <ScenePlayer
+        key={`${v.field}/${v.day}`}
+        scene={(s) => s.fieldMinigame}
+        plan={plan}
+        title={`${field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
+        help={t.help}
+        labels={{ ...text.arena.labels, ...t.labels }}
+        fluid
+        noFinish
+        hold={open !== null || props.covered}
+        tools={
+          <button
+            type="button"
+            class="button"
+            onClick={() => setOpen('map')}
+            data-testid="field-map"
+          >
+            🗺️ {t.map}
+          </button>
+        }
+        onReport={act}
+        onInspect={(fn) => (inspect.current = fn)}
+        onFinish={() => {}}
+      />
+      {toast && (
+        <p class="toast toast--play" role="status" data-testid="field-toast">
+          {toast}
+        </p>
+      )}
+      {open === 'map' && (
+        <FieldMapDialog
+          field={field}
+          season={plan.season}
+          look={inspect.current?.() ?? null}
+          onScroll={() => {
+            setOpen(null);
+            act({ type: 'field/scroll' });
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open === 'dusk' && !props.covered && (
+        <DuskDialog
+          onPick={(action) => {
+            setOpen(null);
+            act(action);
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </>
+  );
+}
+
+/** 날이 저물었다: 주문서로 돌아갈지, 걸어서 늦게 갈지, 여기서 잘지 */
+function DuskDialog(props: { onPick(action: Action): void; onClose(): void }) {
+  const { data } = useGameContext();
+  const scrolls = useGame(scrollsLeft);
+  const { lateHours, scroll } = data.fields.params;
+  const item = data.itemById[scroll]!;
+  const choice = (
+    id: string,
+    emoji: string,
+    name: string,
+    note: string,
+    action: Action,
+    off = false,
+  ) => (
+    <button
+      type="button"
+      class="button dusk__pick"
+      disabled={off}
+      onClick={() => props.onPick(action)}
+      data-testid={`dusk-${id}`}
+    >
+      <span class="dusk__emoji" aria-hidden="true">
+        {emoji}
+      </span>
+      <span>
+        <strong>{name}</strong>
+        <small>{note}</small>
+      </span>
+    </button>
+  );
+  return (
+    <Dialog label={t.dusk.title} testId="field-dusk" onClose={props.onClose}>
+      <h2 class="dialog__title">🌙 {t.dusk.title}</h2>
+      <p>{t.dusk.body}</p>
+      <div class="stack">
+        {choice('camp', '🏕️', t.dusk.camp, t.dusk.campNote, { type: 'field/camp' })}
+        {choice(
+          'scroll',
+          item.emoji,
+          item.name,
+          scrolls > 0 ? t.dusk.scrollNote(scrolls) : t.dusk.noScroll,
+          { type: 'field/scroll' },
+          scrolls === 0,
+        )}
+        {choice('walk', '🚶', t.dusk.walk, t.dusk.walkNote(lateHours), { type: 'field/walk' })}
+      </div>
+      <button type="button" class="button" onClick={props.onClose} data-testid="dusk-stay">
+        {t.dusk.stay}
+      </button>
+    </Dialog>
+  );
+}

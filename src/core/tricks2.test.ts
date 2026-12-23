@@ -43,7 +43,7 @@ describe('어부 2·3단', () => {
     expect(canFishDark({ ...at(2), clock: s.clock }, data)).toBe(false);
     const start = { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' } as const;
     expect(reduce(s, { ...start, dark: true }, data).state.jobs.active?.dark).toBe(true);
-    const day = { ...s, clock: { day: 1, hour: 9 } };
+    const day = { ...s, clock: { day: 1, hour: 9, minute: 0 } };
     expect(reduce(day, { ...start, dark: true }, data).state.jobs.active).toBeNull();
   });
 

@@ -2489,6 +2489,7 @@ export const placeWindowSchema = z.strictObject({
     'workers',
     'travel',
     'trail',
+    'field',
     'smith',
     'yard',
     'works',
@@ -2547,6 +2548,21 @@ export const placeSchema = z.strictObject({
 });
 export type Place = z.infer<typeof placeSchema>;
 
+/** 땅. 뒤에 적은 것이 앞의 것을 덮는다(바다 위의 부두) */
+const areasSchema = z.array(
+  z.strictObject({
+    kind: z.enum(['hill', 'road', 'plaza', 'sand', 'sea', 'pier', 'stone', 'field']),
+    ...rect,
+  }),
+);
+const propsSchema = z.array(
+  z.strictObject({
+    kind: z.enum(['tree', 'pine', 'bamboo', 'bush', 'flower', 'rock', 'boat', 'well', 'lamp']),
+    x: z.number(),
+    y: z.number(),
+  }),
+);
+
 /*
  * maps.json 메모
  * 게임 규칙과 무관한 그림·자리 데이터다. 좌표 단위는 px(주인공 키 약 40).
@@ -2571,21 +2587,9 @@ export const mapsSchema = z.strictObject({
         width: positive,
         height: positive,
         spawn: point,
-        /** 땅. 뒤에 적은 것이 앞의 것을 덮는다(바다 위의 부두) */
-        areas: z.array(
-          z.strictObject({
-            kind: z.enum(['hill', 'road', 'plaza', 'sand', 'sea', 'pier', 'stone', 'field']),
-            ...rect,
-          }),
-        ),
+        areas: areasSchema,
         /** 나무·바위 같은 꾸밈 */
-        props: z.array(
-          z.strictObject({
-            kind: z.enum(['tree', 'pine', 'bush', 'flower', 'rock', 'boat', 'well', 'lamp']),
-            x: z.number(),
-            y: z.number(),
-          }),
-        ),
+        props: propsSchema,
         /** 들어가는 곳: `window`(여는 창 종류와 노가다·가게 자리 `site`), `at`(문 앞), `art`(건물 그림과 네모 = 벽), `scene`(창 위쪽 그림), `keeper`(주인 생김새·대사·서 있는 자리) */
         places: z.array(placeSchema).min(1),
         /** 산 설비와 마을 사업이 보이는 자리(그림만, 막지 않는다) */
@@ -2627,6 +2631,73 @@ export const mapsSchema = z.strictObject({
 export type MapsConfig = z.infer<typeof mapsSchema>;
 export type RegionMap = MapsConfig['maps'][number];
 
+// ── fields.json: 마을 밖 필드 (M8-08, LOOP §5) ──────────────
+/** 방 ID → 비중. 싸움과 줍는 곳의 내용(적 세기·전리품)은 explore.json 그 산길의 방에서 가져온다 */
+const roomWeights = z.record(contentId, positive);
+export const fieldsSchema = z.strictObject({
+  note,
+  params: z.strictObject({
+    /** 드는 시간(분): 필드 한 칸 넘기, 보통 적과 싸우기, 우두머리 문 */
+    crossMin: z.number().int().positive(),
+    fightMin: z.number().int().positive(),
+    doorMin: z.number().int().positive(),
+    /** 저물어 걸어서 돌아오면 이튿날 늦게 시작하는 시간 */
+    lateHours: z.number().int().positive(),
+    /** 귀환 주문서와 보통 적이 떨어뜨릴 확률 */
+    scroll: contentId,
+    scrollChance: ratio,
+    /** 하루 한 번 모닥불에서 차는 체력(최대 체력의 몫) */
+    fireHeal: ratio,
+    /** 걷는 빠르기(px/초): 나(`walk`), 적이 어슬렁거릴 때·쫓을 때·돌아갈 때 */
+    speed: z.strictObject({ walk: positive, roam: positive, chase: positive, back: positive }),
+    /** 적의 눈치(px): 알아보는 거리 `notice`와 놀라 멈춘 시간 `noticeMs`, 놓치는 거리 `lose`, 집에서 가장 멀리 `leash` */
+    sight: z.strictObject({ notice: positive, noticeMs: ms, lose: positive, leash: positive }),
+  }),
+  fields: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        theme: z.enum(['wood', 'mist', 'cave', 'night']),
+        /** 이어지는 산길 기록(explore.json sites). 적·줍는 것·우두머리·희귀 재료가 거기 있다 */
+        site: contentId,
+        unlock: conditionSchema,
+        width: positive,
+        height: positive,
+        spawn: point,
+        areas: areasSchema,
+        props: propsSchema,
+        /** 이어진 곳(필드나 지역)과 그리로 나가는 자리 */
+        exits: z.array(z.strictObject({ to: contentId, at: point })).min(1),
+        fire: point,
+        /** 날마다 나오는 적: 수, 방 비중, 어슬렁거리는 자리 */
+        foes: z.strictObject({
+          count: range(z.number().int().min(1).max(8)),
+          rooms: roomWeights,
+          spots: z.array(point).min(1),
+        }),
+        /** 날마다 나는 것: 수, 방 비중, 자리(남는 자리에 그날의 덤이 놓인다) */
+        nodes: z.strictObject({
+          count: range(z.number().int().min(1).max(12)),
+          rooms: roomWeights,
+          spots: z.array(point).min(1),
+        }),
+        /** 여기서 만나는 동료의 갈림길 번호(pets.json meet.fork)와 자리 */
+        meets: z.strictObject({ forks: z.array(z.number().int().nonnegative()), at: point }),
+        /** 희귀 재료가 있는 안쪽 필드 */
+        deep: z.boolean().optional(),
+        /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수 */
+        doors: z.array(
+          z.strictObject({ id: contentId, at: point, again: z.number().int().positive() }),
+        ),
+      }),
+    )
+    .min(1),
+});
+export type FieldsConfig = z.infer<typeof fieldsSchema>;
+export type FieldDef = FieldsConfig['fields'][number];
+
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {
   game: unknown;
@@ -2656,6 +2727,7 @@ export interface RawGameData {
   fame: unknown;
   legends: unknown;
   maps: unknown;
+  fields: unknown;
   jobs: {
     fishing: unknown;
     mining: unknown;
@@ -2696,4 +2768,5 @@ export const FILE_SCHEMAS = {
   fame: fameSchema,
   legends: legendsSchema,
   maps: mapsSchema,
+  fields: fieldsSchema,
 } as const;

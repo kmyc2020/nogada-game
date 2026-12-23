@@ -2917,3 +2917,91 @@ a {
     font-size: 0.8125rem;
   }
 }
+
+/* ── 필드(M8-08a) ── */
+/* 판이 떠 있는 동안 연 창은 판 위에 놓는다 */
+.is-playing .dialog {
+  z-index: 110;
+}
+
+.play__tools {
+  display: flex;
+  gap: 6px;
+}
+
+.toast--play {
+  position: fixed;
+  z-index: 105;
+}
+
+.field-road {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 14px;
+  background: #cfe0ae;
+  list-style: none;
+}
+
+.field-road li {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  max-width: 120px;
+  padding: 6px 4px;
+  border: 2px dashed #7f9a55;
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.field-road li > span {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.field-road li.is-here {
+  border-style: solid;
+  background: #fff6e1;
+}
+
+.mini-map {
+  position: relative;
+  align-self: center;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 3px solid var(--color-wood-dark);
+  border-radius: 12px;
+  line-height: 0;
+}
+
+.mini-map__pin {
+  position: absolute;
+  font-size: 1rem;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.mini-map__pin.is-me {
+  font-size: 1.375rem;
+  transform: translate(-50%, -90%);
+}
+
+.dusk__pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.dusk__pick small {
+  display: block;
+  font-weight: 400;
+}
+
+.dusk__emoji {
+  font-size: 1.75rem;
+}

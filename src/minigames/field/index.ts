@@ -1,15 +1,19 @@
 /**
- * 필드 — 해 보는 판 (M8-08a ①, LOOP §5): 숲을 걸어 다니다 적과 부딪히면 화면이 바뀌지 않고 그 자리에서 싸운다.
+ * 필드 (M8-08a, LOOP §5): 숲을 걸어 다니다 적과 부딪히면 화면이 바뀌지 않고 그 자리에서 싸운다.
  *
  * - 걷기와 적의 움직임은 여기서, 싸움은 전투 장면(`duel`)의 규칙과 그림을 필드의 그 자리로 옮겨 쓴다.
  * - 적은 어슬렁거리다 나를 알아보면 쫓아온다. 나보다 느리고 집에서 멀어지면 돌아가므로 피해 지나갈 수 있다.
- * - 먼저 때리면 적이 잠깐 어지러운 채로 싸움이 시작된다.
- * - 저장·보상·게임 시간은 없다. 손맛이 확인된 뒤 규칙과 함께 붙인다.
+ * - 먼저 때리면 적이 잠깐 어지러운 채로 싸움이 시작된다. 우두머리는 돌문을 두드리면 뛰쳐나온다.
+ * - 일어난 일은 그때그때 `ctx.report`로 알린다(싸운 결과·주운 것·쉰 것). 보상과 시간은 코어가 셈한다.
  */
-import { ARENA, duelWeapon, NO_TALENTS, type DuelInput, type DuelPlan } from '../../core/duel';
+import type { Action } from '../../core/actions';
+import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../../core/duel';
+import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import { createRng } from '../../core/rng';
-import type { CombatConfig, CombatEnemy } from '../../data/schema';
+import type { CombatConfig, CombatEnemy, FieldsConfig } from '../../data/schema';
 import { shadow } from '../../gfx/figure';
+import { drawGlow } from '../../gfx/glow';
+import { drawHearts, drawPet } from '../../gfx/pet';
 import { drawGround, drawProp, drawWaves } from '../../world/art';
 import { canStand, clearLine, findPath, nearestFree, slide, type Point } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
@@ -17,36 +21,47 @@ import { Controls } from '../duel/controls';
 import { bar, drawHero, emojiAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { drawBamboo, drawFire, drawNode, drawRing, drawSignpost } from './draw';
-import { fieldWalk, placeArena, type FieldMap, type FieldProp, type FieldWalk } from './map';
+import type { MeetInfo, PackedFood } from '../explore';
+import { drawBamboo, drawDoor, drawFire, drawNode, drawRing, drawSignpost } from './draw';
+import { fieldWalk, placeArena, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
 
 export interface FieldPlan {
-  map: FieldMap;
+  trip: FieldTrip;
+  params: FieldsConfig['params'];
   combat: CombatConfig;
-  seed: string;
-  weaponId: string;
-  maxHp: number;
-  attackMul: number;
-  foods: { emoji: string; heal: number }[];
+  /** 처음 서는 자리 */
+  start: readonly [number, number];
+  season: string;
+  minutesLeft: number;
+  /** 허리춤의 먹을 것(앞에서부터 먹는다) */
+  foods: PackedFood[];
   items: Readonly<Record<string, { emoji: string; name: string }>>;
+  /** 귀한 것의 빛깔(물건 ID별) */
+  glows: Readonly<Record<string, string>>;
+  meet: MeetInfo | null;
+  /** 이어진 곳의 팻말. exits와 같은 순서 */
+  signs: readonly string[];
+  /** 배낭에 이미 든 것 */
+  bag: Readonly<Record<string, number>>;
+  /** 들어설 때 크게 보여 주는 이름 */
+  name: string;
+  /** 처음 온 사람에게 하는 안내 */
+  hint: boolean;
 }
 
-export interface FieldResult {
-  /** 마을로 돌아옴 / 숲을 다 건넘 / 쓰러짐 */
-  outcome: 'home' | 'through' | 'lost';
-  beaten: number;
-  foes: number;
-  bag: { itemId: string; qty: number }[];
-}
+/** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
+export type FieldResult = null;
 
 type FoeMode = 'roam' | 'notice' | 'chase' | 'back' | 'gone';
 
 interface Foe extends Point {
   key: number;
   def: CombatEnemy;
-  spot: FieldMap['foes'][number];
+  plan: Omit<PlanFoe, 'index'>;
+  /** 우두머리면 나온 문 */
+  door: PlanDoor | null;
   mode: FoeMode;
   /** 지금 모습이 끝나는 시각(놀람·쉬기) */
   until: number;
@@ -55,8 +70,7 @@ interface Foe extends Point {
   moving: boolean;
 }
 interface Node extends Point {
-  art: FieldMap['nodes'][number]['art'];
-  item: string;
+  plan: PlanNode;
   hits: number;
   shakeAt: number;
   taken: boolean;
@@ -91,42 +105,62 @@ const FIRST_STUN_MS = 1100;
 /** 싸움이 끝난 뒤 다른 적이 못 알아보는 시간 */
 const CALM_MS = 1600;
 const NEAR = 52;
+/** 우두머리가 문에서 이만큼 뛰쳐나온다(싸움터가 뒤의 비탈에 걸리지 않게) */
+const KNOCK_OUT = 56;
+/** 지도 끝에서 이만큼 안이면 나가는 것으로 친다 */
+const EDGE = 34;
 const GROUND_PAD = 140;
+/** 하루가 이만큼(분) 남았을 때부터 저녁빛이 든다 */
+const DUSK_MIN = 180;
+const FADE_MS = 450;
+const NAME_MS = 1900;
 
 export function createFieldScene(
   plan: FieldPlan,
   ctx: SceneContext<FieldResult>,
 ): Scene<FieldResult> {
-  const { map, combat } = plan;
+  const { trip, params } = plan;
+  const { field: map, fighter } = trip;
+  const { speed, sight } = params;
+  const combat = withTrait(plan.combat, fighter.trait);
   const cfg = combat.player;
   const label = (key: string) => ctx.labels[key] ?? key;
   const weapon = duelWeapon({
     config: combat,
-    weaponId: plan.weaponId,
+    weaponId: fighter.weaponId,
     enemyId: '',
     gearId: '',
     seed: '',
   });
   const walkable = fieldWalk(map, FOOT_R);
+  /** 길을 찾을 때는 몸을 조금 크게 쳐서 다리 모서리나 나무에 걸리지 않게 한다 */
+  const routes = fieldWalk(map, FOOT_R + 4);
   /** 싸울 때: 나무와 바위는 비켜서 있고 비탈과 물만 막는다 */
   const bare = fieldWalk(map, FOOT_R, true);
-  const rng = createRng(plan.seed, 'field');
+  const rng = createRng(trip.seed, 'field');
   const controls = new Controls();
   controls.roaming = true;
   controls.strip = false;
 
   let now = 0;
-  let hp = plan.maxHp;
+  const { maxHp } = fighter;
+  let hp = trip.hp;
   let foods = [...plan.foods];
-  let fireLit = true;
-  let outcome: FieldResult['outcome'] = 'home';
-  let finished = false;
+  let { bombs, fireLit } = trip;
+  let { minutesLeft } = plan;
+  /** 필드를 떠났거나 쓰러져 화면이 곧 바뀐다 */
+  let left = false;
   let beaten = 0;
-  const bag = new Map<string, number>();
+  const bag = new Map(Object.entries(plan.bag));
+  const lit = new Set(trip.doors.filter((d) => d.lit).map((d) => d.id));
+  const shut = new Map(trip.doors.map((d) => [d.id, d.opensOn]));
+  /** 함께 다니는 동료(여기서 친해졌으면 바로 따라온다) */
+  let pet = fighter.pet;
+  let gave = false;
   const me = {
-    x: map.spawn[0],
-    y: map.spawn[1],
-    dir: -Math.PI / 2,
+    x: plan.start[0],
+    y: plan.start[1],
+    dir: plan.start[1] > map.height / 2 ? -Math.PI / 2 : Math.PI / 2,
     moving: false,
     swing: null as { heavy: boolean; at: number; dir: number; done: boolean } | null,
     dash: null as { until: number; dx: number; dy: number } | null,
@@ -134,6 +168,7 @@ export function createFieldScene(
     throwReadyAt: 0,
     safeUntil: 0,
   };
+  const petAt = { x: me.x - 26, y: me.y + 14, face: 1, moving: false };
   let path: Point[] = [];
   let aimAt: { foe: Foe } | { node: Node } | null = null;
   let fight: {
@@ -146,39 +181,49 @@ export function createFieldScene(
   } | null = null;
   let closing: { origin: Point; from: Point; at: number } | null = null;
   let calmUntil = 1200;
-  let hintUntil = 7000;
+  const hintUntil = plan.hint ? 7000 : 0;
   let stones: Stone[] = [];
   let flies: Fly[] = [];
   let notes: Note[] = [];
   const cam = { x: 0, y: 0, ready: false };
   let view: StageView = { width: 360, height: 640 };
 
-  const foes: Foe[] = map.foes.map((spot, key) => ({
+  const enemyOf = (id: string) => combat.enemies.find((e) => e.id === id)!;
+  const makeFoe = (of: Foe['plan'], key: number, door: PlanDoor | null = null): Foe => ({
     key,
-    def: combat.enemies.find((e) => e.id === spot.id)!,
-    spot,
-    x: spot.at[0],
-    y: spot.at[1],
+    def: enemyOf(of.foeId),
+    plan: of,
+    door,
+    x: of.at[0],
+    y: of.at[1],
     mode: 'roam',
     until: 300 + key * 400,
-    goal: { x: spot.at[0], y: spot.at[1] },
+    goal: { x: of.at[0], y: of.at[1] },
     face: key % 2 ? 1 : -1,
     moving: false,
-  }));
-  const nodes: Node[] = map.nodes.map((n) => ({
-    art: n.art,
-    item: n.item,
+  });
+  const foes = trip.foes.map((f) => makeFoe(f, f.index));
+  const nodes: Node[] = trip.nodes.map((n) => ({
+    plan: n,
     x: n.at[0],
     y: n.at[1],
     hits: 0,
     shakeAt: -1e9,
     taken: false,
   }));
+  const [meetX, meetY] = map.meets.at;
   const [fireX, fireY] = map.fire;
 
   const say = (text: string, x: number, y: number, size = 18, color = '#2b8a3e') =>
     notes.push({ text, x, y, size, color, at: now });
   const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  /** 규칙에 알린다. 받아들여졌는지를 돌려준다 */
+  function tell(action: Action): boolean {
+    const reply = ctx.report?.(action) ?? { ok: true };
+    minutesLeft = reply.minutesLeft ?? minutesLeft;
+    return reply.ok;
+  }
 
   /** 몸을 한 걸음 옮긴다. 막히면 미끄러진다 */
   function step(land: FieldWalk, p: Point, dx: number, dy: number) {
@@ -192,21 +237,29 @@ export function createFieldScene(
     bag.set(itemId, (bag.get(itemId) ?? 0) + qty);
     for (let i = 0; i < qty; i++)
       flies.push({ emoji: it.emoji, x, y, vx: ((i % 5) - 1) * 40, at: now + i * 80 });
-    say(`${it.emoji} +${qty}`, x, y - 30, 18);
+    const rare = itemId in plan.glows;
+    say(
+      rare ? `✨ ${it.name}!` : `${it.emoji} +${qty}`,
+      x,
+      y - 30,
+      rare ? 22 : 18,
+      rare ? '#d9480f' : undefined,
+    );
   }
+  const gainAll = (items: readonly { itemId: string; qty: number }[], x: number, y: number) =>
+    items.forEach((i, n) => gain(i.itemId, i.qty, x, y - n * 20));
 
   // ── 적 ──────────────────────────────────────────────
 
   function notice(f: Foe) {
     f.mode = 'notice';
-    f.until = now + map.sight.noticeMs;
+    f.until = now + sight.noticeMs;
     f.moving = false;
   }
 
   function stepFoe(f: Foe, dt: number) {
     if (f.mode === 'gone') return;
-    const { speed, sight } = map;
-    const home = { x: f.spot.at[0], y: f.spot.at[1] };
+    const home = { x: f.plan.at[0], y: f.plan.at[1] };
     const d = dist(f, me);
     const toward = (to: Point, v: number) => {
       const gap = dist(f, to);
@@ -256,18 +309,19 @@ export function createFieldScene(
     const origin = placeArena(map, me, foe);
     const duel: DuelPlan = {
       config: combat,
-      seed: `${plan.seed}/${foe.key}`,
+      seed: `${trip.seed}/${foe.door?.id ?? foe.key}`,
       enemyId: foe.def.id,
-      weaponId: plan.weaponId,
+      weaponId: fighter.weaponId,
       gearId: '',
-      foe: { hp: foe.spot.hp, damage: foe.spot.damage },
+      foe: { hp: foe.plan.hp, damage: foe.plan.damage },
       kit: {
         hp,
-        maxHp: plan.maxHp,
-        attackMul: plan.attackMul,
+        maxHp,
+        attackMul: fighter.attackMul,
         foods,
-        bombs: 0,
-        talents: NO_TALENTS,
+        bombs,
+        pet,
+        talents: fighter.talents,
         x: me.x - origin.x,
         y: me.y - origin.y,
       },
@@ -284,7 +338,7 @@ export function createFieldScene(
     s.me.safeUntil = 500;
     s.foe.until = foe.def.gapMs + 200;
     if (first) {
-      s.foe.hp = Math.max(1, s.foe.hp - Math.round(weapon.light.damage * plan.attackMul));
+      s.foe.hp = Math.max(1, s.foe.hp - Math.round(weapon.light.damage * fighter.attackMul));
       s.foe.phase = 'stunned';
       s.foe.until = FIRST_STUN_MS;
       say(label('first'), foe.x, foe.y - 52, 20, '#d9480f');
@@ -323,7 +377,7 @@ export function createFieldScene(
     const f = fight!;
     // 테두리가 다 그어질 때까지는 스틱만 읽어 손이 끊기지 않게 한다
     if (now - f.at < RING_MS) {
-      controls.read(input, { bomb: false, pet: false });
+      controls.read(input, extras());
       controls.take();
       return;
     }
@@ -347,20 +401,29 @@ export function createFieldScene(
     keep(s.me, f.meWas);
   }
 
+  const extras = () => ({ bomb: trip.bombs > 0, pet: pet !== null });
+
   function endFight() {
     const { scene, foe, origin, from } = fight!;
     const s = scene.state;
-    hp = s.me.hp;
-    foods = foods.slice(foods.length - s.me.food);
+    const won = s.outcome === 'won';
+    const result = {
+      outcome: won ? 'won' : 'lost',
+      hp: won ? s.me.hp : 0,
+      ate: foods.length - s.me.food,
+      bombs: bombs - s.me.bombs,
+    } as const;
+    hp = Math.ceil(result.hp);
+    foods = foods.slice(result.ate);
+    bombs = s.me.bombs;
     me.x = s.me.x + origin.x;
     me.y = s.me.y + origin.y;
     me.dir = s.me.dir;
-    fight = null;
-    if (s.outcome !== 'won') {
-      outcome = 'lost';
-      finish();
-      return;
+    if (s.pet) {
+      petAt.x = s.pet.x + origin.x;
+      petAt.y = s.pet.y + origin.y;
     }
+    fight = null;
     // 비켜서 있던 나무나 바위와 겹치면 가까운 빈 곳으로
     const f = feetOf(me);
     if (!canStand(walkable.def, f.x, f.y, FOOT_R) && nearestFree(walkable, f) !== null)
@@ -368,27 +431,79 @@ export function createFieldScene(
     closing = { origin, from, at: now };
     controls.roaming = true;
     calmUntil = now + CALM_MS;
+    left = !won;
+    const ok = tell(
+      foe.door
+        ? { type: 'field/door', door: foe.door.id, result }
+        : { type: 'field/fight', foe: foe.key, result },
+    );
     foe.mode = 'gone';
+    if (!won || !ok) return;
     beaten += 1;
-    gain(foe.spot.item, foe.spot.qty, s.foe.x + origin.x, s.foe.y + origin.y);
-  }
-
-  const result = (): FieldResult => ({
-    outcome: finished ? outcome : 'home',
-    beaten,
-    foes: foes.length,
-    bag: [...bag].map(([itemId, qty]) => ({ itemId, qty })),
-  });
-
-  function finish() {
-    if (finished) return;
-    finished = true;
-    ctx.finish(result());
+    if (foe.door) shut.set(foe.door.id, Infinity);
+    gainAll(foe.plan.loot, s.foe.x + origin.x, s.foe.y + origin.y);
   }
 
   // ── 걷기 ────────────────────────────────────────────
 
   const nearFire = () => fireLit && Math.hypot(me.x - fireX, me.y - fireY) < NEAR;
+  const nearMeet = () =>
+    plan.meet && !gave && Math.hypot(me.x - meetX, me.y - meetY) < NEAR + 14 ? plan.meet : null;
+  const nearDoor = () =>
+    trip.doors.find((d) => Math.hypot(me.x - d.at[0], me.y - d.at[1] - 20) < NEAR + 14) ?? null;
+
+  /** 돌문을 두드린다: 우두머리가 뛰쳐나와 그 자리에서 싸운다 */
+  function knock(d: PlanDoor) {
+    if (shut.get(d.id) !== null) say(label('doorShut'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
+    else if (minutesLeft < params.doorMin)
+      say(label('doorLate'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
+    else {
+      const foe = makeFoe({ ...d, at: [d.at[0], d.at[1] + KNOCK_OUT] }, -1, d);
+      const gap = foe.def.radius + cfg.radius + 24;
+      if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
+      startFight(foe, false);
+    }
+  }
+
+  function give(m: MeetInfo) {
+    if (!m.treat || !tell({ type: 'field/meet', itemId: m.treat })) {
+      say(label('noTreat'), meetX, meetY - 74, 15, '#5c5c5c');
+      return;
+    }
+    gave = true;
+    say(`${plan.items[m.treat]?.emoji ?? ''} ❤️`, meetX, meetY - 30, 24, '#c2255c');
+    if (m.bond + 1 < m.need) return;
+    petAt.x = meetX;
+    petAt.y = meetY;
+    pet ??= m.duel;
+  }
+
+  /** 뒤를 졸졸 따라온다 */
+  function followMe(dt: number) {
+    const tx = me.x + (Math.cos(me.dir) > 0 ? -26 : 26);
+    const ty = me.y + 14;
+    const d = Math.hypot(tx - petAt.x, ty - petAt.y);
+    petAt.moving = d > 5;
+    if (d <= 3) return;
+    const go = Math.min(d, Math.max(70, d * 5) * dt);
+    if (Math.abs(tx - petAt.x) > 2) petAt.face = tx - petAt.x;
+    petAt.x += ((tx - petAt.x) / d) * go;
+    petAt.y += ((ty - petAt.y) / d) * go;
+  }
+
+  /** 지도 끝에 닿으면 이어진 곳으로 나간다 */
+  function leave() {
+    const { width: w, height: h } = map;
+    if (me.x > EDGE && me.x < w - EDGE && me.y > EDGE && me.y < h - EDGE) return;
+    const exit = map.exits.find((e) => Math.hypot(e.at[0] - me.x, e.at[1] - me.y) < 90);
+    if (!exit) return;
+    left = tell({ type: 'field/go', to: exit.to });
+    if (left) return;
+    // 못 나가면(날이 저묾) 안쪽으로 물러선다
+    step(walkable, me, 0, exit.at[1] > h / 2 ? -40 : 40);
+    path = [];
+    aimAt = null;
+  }
 
   function nearestTarget(): { p: Point; hit(): void } | null {
     let best: { p: Point; hit(): void } | null = null;
@@ -415,9 +530,11 @@ export function createFieldScene(
   function hitNode(n: Node) {
     n.hits += 1;
     n.shakeAt = now;
-    if (n.hits < (n.art === 'rock' ? 2 : 1)) return;
+    if (n.hits < (n.plan.art === 'rock' ? 2 : 1)) return;
     n.taken = true;
-    gain(n.item, 1 + (n.art === 'bush' ? 1 : 0), n.x, n.y);
+    if (!tell({ type: 'field/pick', node: n.plan.index })) return;
+    const { itemId, qty, rare } = n.plan;
+    gainAll([{ itemId, qty }, ...(rare ? [{ itemId: rare, qty: 1 }] : [])], n.x, n.y);
   }
 
   function swing() {
@@ -432,7 +549,7 @@ export function createFieldScene(
     const foe = foes.find((f) => f.mode !== 'gone' && dist(f, p) < f.def.radius + 14);
     const node = nodes.find((n) => !n.taken && dist(n, p) < 26);
     aimAt = foe ? { foe } : node ? { node } : null;
-    path = findPath(walkable, feetOf(me), node ? { x: node.x, y: node.y + 26 } : p) ?? [];
+    path = findPath(routes, feetOf(me), node ? { x: node.x, y: node.y + 26 } : p) ?? [];
   }
 
   /** 눌러 둔 곳으로 걸어간다 */
@@ -446,7 +563,7 @@ export function createFieldScene(
         path = [];
         swing();
         return { x: 0, y: 0 };
-      } else if ('foe' in aimAt) path = findPath(walkable, feetOf(me), feetOf(t)) ?? [];
+      } else if ('foe' in aimAt) path = findPath(routes, feetOf(me), feetOf(t)) ?? [];
     }
     while (path[0] && dist(path[0], feetOf(me)) < 5) path.shift();
     const to = path[0];
@@ -455,14 +572,21 @@ export function createFieldScene(
     return { x: (to.x - me.x) / d, y: (to.y - me.y - FEET) / d };
   }
 
-  function eat() {
-    const heal = nearFire() ? plan.maxHp : (foods[0]?.heal ?? 0);
-    const amount = Math.min(heal, plan.maxHp - hp);
+  /** 사용: 모닥불·동물·돌문 옆에서는 그것을, 아니면 먹을 것을 */
+  function use() {
+    const m = nearMeet();
+    const d = nearDoor();
+    const byFire = nearFire();
+    if (!byFire && m) return give(m);
+    if (!byFire && d) return knock(d);
+    const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
+    const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
-      if (hp >= plan.maxHp) say(label('full'), me.x, me.y - 34, 15, '#5c5c5c');
+      if (hp >= maxHp) say(label('full'), me.x, me.y - 34, 15, '#5c5c5c');
       return;
     }
-    if (nearFire()) fireLit = false;
+    if (!tell({ type: byFire ? 'field/rest' : 'field/eat' })) return;
+    if (byFire) fireLit = false;
     else foods = foods.slice(1);
     hp += amount;
     say(`+${amount}`, me.x, me.y - 34, 22);
@@ -484,7 +608,7 @@ export function createFieldScene(
     if (cmd.dash && now >= me.dashReadyAt) {
       const a = me.moving ? Math.atan2(my, mx) : me.dir;
       me.dash = { until: now + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
-      me.dashReadyAt = now + cfg.dash.cooldownMs;
+      me.dashReadyAt = now + cfg.dash.cooldownMs * fighter.talents.cooldown;
     }
     if (me.dash && now >= me.dash.until) me.dash = null;
     if (cmd.throw && now >= me.throwReadyAt) {
@@ -502,7 +626,9 @@ export function createFieldScene(
         until: now + 700,
       });
     }
-    if (cmd.eat) eat();
+    if (cmd.eat) use();
+    if (fight) return;
+    if (cmd.pet && pet) say(pet.sound, petAt.x, petAt.y - 22, 17, '#2f6f3f');
     if (cmd.attackPressed || cmd.attackHeld) swing();
     if (me.swing) {
       if (!me.swing.done && now >= me.swing.at + weapon.light.hitAt) {
@@ -512,17 +638,23 @@ export function createFieldScene(
       }
       if (me.swing && now >= me.swing.at + weapon.light.duration) me.swing = null;
     }
-    const v = me.dash ? cfg.dash.speed : map.speed.walk * (me.swing ? cfg.slow : 1);
+    const v = me.dash ? cfg.dash.speed : speed.walk * (me.swing ? cfg.slow : 1);
     step(walkable, me, (me.dash ? me.dash.dx : mx) * v * dt, (me.dash ? me.dash.dy : my) * v * dt);
     if (me.moving && !me.swing) me.dir = Math.atan2(my, mx);
     for (const n of nodes) push(n.taken ? null : n, 27);
     push({ x: fireX, y: fireY }, 26);
 
-    if (me.y > map.height - 34) finish();
-    else if (me.y < 34) {
-      outcome = 'through';
-      finish();
+    if (plan.meet && !(gave && pet?.id === plan.meet.duel.id)) push({ x: meetX, y: meetY }, 28);
+    for (const d of trip.doors) {
+      const [x, y] = d.at;
+      push({ x, y: y - 34 }, 46);
+      if (!lit.has(d.id) && Math.hypot(me.x - x, me.y - y) < 130) {
+        lit.add(d.id);
+        tell({ type: 'field/light', door: d.id });
+      }
     }
+    followMe(dt);
+    leave();
   }
 
   function push(p: Point | null, r: number) {
@@ -575,7 +707,7 @@ export function createFieldScene(
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
-    if (finished) return;
+    if (left) return;
     const dt = dtMs / 1000;
     controls.place(view.width, view.height);
     notes = notes.filter((n) => now - n.at < NOTE_MS);
@@ -583,14 +715,16 @@ export function createFieldScene(
     if (closing && now - closing.at > RING_OUT_MS) closing = null;
     if (fight) {
       stepFight(dtMs, input);
-      for (const f of foes) if (f !== fight?.foe && f.mode === 'back') stepBack(f, dt);
+      if (fight)
+        for (const f of foes)
+          if (f !== fight.foe && f.mode === 'back') stepBack(f, dt, fight.origin);
       moveCamera(dt);
       return;
     }
-    controls.read(input, { bomb: false, pet: false });
+    controls.read(input, extras());
     if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });
     walk(dtMs, controls.take());
-    if (!fight && !finished) {
+    if (!fight && !left) {
       stepStones(dt);
       for (const f of foes) {
         stepFoe(f, dt);
@@ -601,8 +735,7 @@ export function createFieldScene(
   }
 
   /** 싸움이 벌어진 동안 비켜서는 적: 싸움터를 벗어나면 멈춰 구경한다 */
-  function stepBack(f: Foe, dt: number) {
-    const o = fight!.origin;
+  function stepBack(f: Foe, dt: number, o: Point) {
     f.moving = inArena(o, f, 34);
     if (!f.moving) return;
     const cx = o.x + (ARENA.left + ARENA.right) / 2;
@@ -644,7 +777,7 @@ export function createFieldScene(
       canvas.height = Math.ceil(area.h * k);
       const c = canvas.getContext('2d')!;
       c.setTransform(k, 0, 0, k, -area.x * k, -area.y * k);
-      drawGround(c, map, 'season.summer', area);
+      drawGround(c, map, plan.season, area);
       ground = { canvas, ...area, k };
     }
     const { canvas, x, y } = ground!;
@@ -655,10 +788,10 @@ export function createFieldScene(
     g.restore();
   }
 
-  function paintProp(g: Ctx, p: FieldProp) {
+  function paintProp(g: Ctx, p: FieldTrip['field']['props'][number]) {
     const near = fight ? null : me;
     if (p.kind !== 'bamboo') {
-      drawProp(g, { kind: p.kind, x: p.x, y: p.y }, 'season.summer', now, 1.4);
+      drawProp(g, p, plan.season, now, 1.4);
       return;
     }
     const dx = near ? p.x - near.x : 99;
@@ -686,6 +819,25 @@ export function createFieldScene(
     if (fight) emojiAt(g, '👀', f.x, top, 14);
     else if (f.mode === 'notice') textAt(g, '❗', f.x, top - 4, 24, '#c92a2a');
     else if (f.mode === 'chase') emojiAt(g, '💢', f.x + r, top + 8, 16);
+  }
+
+  /** 만난 동물: 머리 위에 하트와 좋아하는 것 */
+  function paintMeet(g: Ctx, m: MeetInfo) {
+    drawPet(g, m.duel.emoji, meetX, meetY, now, { face: me.x - meetX, size: 32, moving: gave });
+    const top = meetY - 34;
+    drawHearts(g, meetX, top, m.bond + (gave ? 1 : 0), m.need);
+    if (gave) return;
+    const w = m.likes.length * 22 + 16;
+    g.fillStyle = 'rgba(255,253,246,0.95)';
+    g.strokeStyle = '#8d6b45';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(meetX - w / 2, top - 42, w, 30, 13);
+    g.fill();
+    g.stroke();
+    m.likes.forEach((e, i) =>
+      emojiAt(g, e, meetX + (i - (m.likes.length - 1) / 2) * 22, top - 26, 17),
+    );
   }
 
   function paintMe(g: Ctx) {
@@ -722,12 +874,16 @@ export function createFieldScene(
     for (const n of nodes)
       if (!n.taken && seen(n.x, n.y)) {
         const shake = now - n.shakeAt < 260 ? Math.sin((now - n.shakeAt) / 22) : 0;
-        const item = plan.items[n.item]?.emoji ?? '';
+        const item = plan.items[n.plan.itemId]?.emoji ?? '';
+        const glow = plan.glows[n.plan.itemId] ?? (n.plan.rare && '#ffd43b');
         items.push({
           x: n.x,
           y: n.y + 12,
           lean: true,
-          draw: () => drawNode(g, n.art, n.x, n.y, shake, item),
+          draw: () => {
+            if (glow) drawGlow(g, n.x, n.y - 4, 28, glow, now);
+            drawNode(g, n.plan.art, n.x, n.y, shake, item);
+          },
         });
       }
     items.push({
@@ -736,17 +892,42 @@ export function createFieldScene(
       lean: true,
       draw: () => drawFire(g, fireX, fireY, now, fireLit),
     });
-    items.push({
-      x: map.spawn[0] + 58,
-      y: map.height - 40,
-      draw: () => drawSignpost(g, map.spawn[0] + 58, map.height - 40, label('toVillage')),
+    map.exits.forEach((e, i) => {
+      const y = e.at[1] > map.height / 2 ? map.height - 40 : 118;
+      items.push({
+        x: e.at[0] + 62,
+        y,
+        draw: () => drawSignpost(g, e.at[0] + 62, y, plan.signs[i]!),
+      });
     });
-    items.push({ x: 706, y: 118, draw: () => drawSignpost(g, 706, 118, label('toNext')) });
+    for (const d of trip.doors)
+      if (seen(d.at[0], d.at[1]))
+        items.push({
+          x: d.at[0],
+          y: d.at[1],
+          draw: () =>
+            drawDoor(g, d.at[0], d.at[1], now, {
+              open: shut.get(d.id) === null && fight?.foe.door !== d,
+              lit: lit.has(d.id),
+              emoji: enemyOf(d.foeId).emoji,
+            }),
+        });
+    const { meet } = plan;
+    if (meet && !(gave && pet?.id === meet.duel.id) && seen(meetX, meetY))
+      items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
     for (const f of foes)
       if (f.mode !== 'gone' && f !== fight?.foe && seen(f.x, f.y))
         items.push({ x: f.x, y: f.y + f.def.radius * 0.8, draw: () => paintFoe(g, f) });
     const starting = fight !== null && now - fight.at < RING_MS;
     if (!fight) items.push({ x: me.x, y: me.y + FEET, draw: () => paintMe(g) });
+    const friend = pet;
+    if (!fight && friend)
+      items.push({
+        x: petAt.x,
+        y: petAt.y + 9,
+        draw: () =>
+          drawPet(g, friend.emoji, petAt.x, petAt.y, now, { ...petAt, ribbon: friend.ribbon }),
+      });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) {
       // 싸움터 안(과 바로 아래)에 선 나무는 비켜서 거의 안 보인다
@@ -787,8 +968,8 @@ export function createFieldScene(
       textAt(g, n.text, n.x, n.y - q * 24, n.size, n.color);
     }
     g.globalAlpha = 1;
-    if (!fight && nearFire()) textAt(g, label('rest'), fireX, fireY - 50, 15, '#d9480f');
     g.restore();
+    paintDusk(g, stage);
 
     g.fillStyle = 'rgba(28,40,20,0.5)';
     g.beginPath();
@@ -798,10 +979,32 @@ export function createFieldScene(
     else paintHud(g, stage);
   }
 
+  /** 저녁이 될수록 어두워진다. 들어설 때는 어둠에서 밝아진다 */
+  function paintDusk(g: Ctx, { width: w, height: h }: StageView) {
+    const late = Math.max(0, 1 - minutesLeft / DUSK_MIN);
+    if (late > 0) {
+      const warm = Math.min(1, late * 2) * (1 - late);
+      g.fillStyle = `rgba(255,140,50,${(warm * 0.36).toFixed(3)})`;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = `rgba(24,28,74,${(late * late * 0.42).toFixed(3)})`;
+      g.fillRect(0, 0, w, h);
+    }
+    if (now < FADE_MS) {
+      g.fillStyle = `rgba(16,24,14,${(1 - now / FADE_MS).toFixed(3)})`;
+      g.fillRect(0, 0, w, h);
+    }
+    if (now < NAME_MS && !fight) {
+      g.globalAlpha = Math.min(1, (NAME_MS - now) / 500);
+      textAt(g, plan.name, w / 2, h * 0.3, 32, '#2f5d34');
+      g.globalAlpha = 1;
+    }
+  }
+
   function paintHud(g: Ctx, stage: StageView) {
-    bar(g, 14, `${weapon.emoji} ${label('me')}`, hp, plan.maxHp, '#2f9e6e');
+    bar(g, 14, `${weapon.emoji} ${label('me')}`, hp, maxHp, '#2f9e6e');
     let x = 24;
-    for (const [id, qty] of bag) {
+    // 마지막에 얻은 것부터 화면에 들어가는 만큼
+    for (const [id, qty] of [...bag].reverse().slice(0, 7)) {
       emojiAt(g, plan.items[id]?.emoji ?? '📦', x, 48, 17);
       textAt(g, String(qty), x + 19, 49, 14, '#3a2f22');
       x += 46;
@@ -821,24 +1024,36 @@ export function createFieldScene(
       attack: { on: true, title: label('attack') },
       dash: { on: now >= me.dashReadyAt, title: label('dash') },
       throw: { on: now >= me.throwReadyAt, title: label('throw') },
-      eat: {
-        on: nearFire() || (foods.length > 0 && hp < plan.maxHp),
-        title: nearFire() ? '🔥' : `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`,
-      },
+      eat: useLook(),
+      ...(trip.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
+      ...(pet && { pet: { on: true, title: pet.emoji } }),
     });
+  }
+
+  function useLook() {
+    const m = nearMeet();
+    if (nearFire()) return { on: hp < maxHp, title: label('rest'), color: '#c0582b' };
+    if (m) return { on: !!m.treat, title: label('give'), color: '#c2255c' };
+    if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
+    const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
+    return { on: foods.length > 0 && hp < maxHp, title };
   }
 
   return {
     update,
     render,
-    currentResult: result,
+    currentResult: () => null,
     inspect: () => ({
       phase: fight ? 'fight' : 'walk',
       me: fight
         ? { x: fight.scene.state.me.x + fight.origin.x, y: fight.scene.state.me.y + fight.origin.y }
         : { x: me.x, y: me.y },
       hp: fight ? fight.scene.state.me.hp : hp,
+      foods: foods.length,
       beaten,
+      left,
+      nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
+      pet: pet?.id ?? null,
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,
       cam: { x: cam.x, y: cam.y },

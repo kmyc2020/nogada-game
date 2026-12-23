@@ -3,7 +3,7 @@ import { ARENA } from '../../core/duel';
 import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
 import { disc, emojiAt, textAt } from '../duel/draw';
-import type { NodeArt } from './map';
+import type { FieldNodeArt } from '../../core/field';
 
 const STALKS = [
   [-7, 58, '#6f9b45'],
@@ -96,9 +96,26 @@ export function drawBamboo(g: Ctx, x: number, y: number, now: number, bend: numb
   g.restore();
 }
 
-export function drawNode(g: Ctx, art: NodeArt, x: number, y: number, shake: number, item: string) {
+export function drawNode(
+  g: Ctx,
+  art: FieldNodeArt,
+  x: number,
+  y: number,
+  shake: number,
+  item: string,
+) {
   const dx = shake * 3;
   shadow(g, x, y + 10, 20);
+  if (art === 'mushroom') {
+    disc(g, x - 11 + dx, y + 8, 8, '#4c7d39');
+    disc(g, x + 11 + dx, y + 8, 8, '#639a4b');
+    emojiAt(g, item, x + dx, y - 3, 28);
+    return;
+  }
+  if (art === 'cache') {
+    drawBox(g, x + dx, y, item);
+    return;
+  }
   if (art === 'rock') {
     disc(g, x + dx, y - 2, 18, '#8b8577');
     disc(g, x - 9 + dx, y + 4, 11, '#7a7467');
@@ -112,6 +129,78 @@ export function drawNode(g: Ctx, art: NodeArt, x: number, y: number, shake: numb
   disc(g, x + dx, y - 9, 15, '#639a4b');
   emojiAt(g, item, x - 7 + dx, y - 5, 12);
   emojiAt(g, item, x + 8 + dx, y + 1, 12);
+}
+
+/** 나무 궤짝 */
+function drawBox(g: Ctx, x: number, y: number, item: string): void {
+  g.strokeStyle = '#5f3f22';
+  g.lineWidth = 2;
+  for (const [color, w, top, h] of [
+    ['#9a6a3c', 38, -10, 24],
+    ['#b98350', 42, -17, 10],
+  ] as const) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x - w / 2, y + top, w, h, 4);
+    g.fill();
+    g.stroke();
+  }
+  emojiAt(g, item, x, y + 2, 16);
+}
+
+/** 우두머리의 돌문. open이면 어둠 속에 눈이 빛난다 */
+export function drawDoor(
+  g: Ctx,
+  x: number,
+  y: number,
+  now: number,
+  o: { open: boolean; lit: boolean; emoji: string },
+): void {
+  shadow(g, x, y + 2, 44);
+  g.fillStyle = '#7d7869';
+  g.beginPath();
+  g.roundRect(x - 42, y - 74, 84, 76, [40, 40, 4, 4]);
+  g.fill();
+  g.strokeStyle = '#5d594d';
+  g.lineWidth = 3;
+  g.stroke();
+  for (const [sx, sy, r] of [
+    [-34, -22, 7],
+    [-30, -50, 8],
+    [0, -70, 8],
+    [30, -50, 8],
+    [34, -22, 7],
+  ] as const)
+    disc(g, x + sx, y + sy, r, '#a19b89');
+  g.fillStyle = o.open ? '#1d1a18' : '#6d4c2c';
+  g.beginPath();
+  g.roundRect(x - 26, y - 54, 52, 56, [26, 26, 0, 0]);
+  g.fill();
+  if (o.open) {
+    const blink = Math.sin(now / 700) > 0.94 ? 0.3 : 1;
+    for (const dx of [-8, 8]) {
+      g.fillStyle = '#ff8f3a';
+      g.beginPath();
+      g.ellipse(x + dx, y - 26, 4, 3 * blink, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else {
+    g.strokeStyle = '#4d331c';
+    g.beginPath();
+    g.moveTo(x, y - 54);
+    g.lineTo(x, y + 2);
+    g.stroke();
+  }
+  disc(g, x, y - 88, 15, '#8d6b45');
+  disc(g, x, y - 88, 12.5, '#f7e7c2');
+  emojiAt(g, o.emoji, x, y - 87, 17);
+  // 앞까지 와 본 문은 등불이 켜져 있다
+  for (const dx of [-54, 54]) {
+    g.fillStyle = '#5b4530';
+    g.fillRect(x + dx - 2, y - 30, 4, 30);
+    if (o.lit) disc(g, x + dx, y - 36, 15 + Math.sin(now / 160 + dx), 'rgba(255,190,90,0.28)');
+    disc(g, x + dx, y - 36, 6, o.lit ? '#ffb84d' : '#8b8577');
+  }
 }
 
 export function drawFire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {

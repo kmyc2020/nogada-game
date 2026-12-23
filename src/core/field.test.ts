@@ -1,0 +1,312 @@
+/** M8-08a: 마을 밖 필드 — 나서기, 그날의 모습, 싸움·줍기, 우두머리 문, 돌아오는 세 가지 길, 야영 */
+import { describe, expect, it } from 'vitest';
+import { getGameData } from '../data';
+import type { Action } from './actions';
+import { trailRecord } from './explore';
+import { doorOpensOn, fieldToday, maxHpOf, petHere, whereAt, type FightResult } from './field';
+import { foodValue } from './pets';
+import { statValue } from './progression';
+import { reduce } from './reducer';
+import { itemCount } from './selectors';
+import { createInitialState, type GameState } from './state';
+import { minutesLeftOf } from './time';
+
+const data = getGameData();
+const { params } = data.fields;
+const bamboo = data.fieldById['field.bamboo']!;
+const flat = data.fieldById['field.flatrock']!;
+const site = data.trailById['trail.backhill']!;
+const door = bamboo.doors[0]!;
+const RICE = 'supply.riceball';
+const home = 'region.mulbitnaru';
+
+const act = (s: GameState, a: Action) => reduce(s, a, data);
+const no = (s: GameState, a: Action) => {
+  const e = act(s, a).events[0];
+  return e?.type === 'action/rejected' ? e.reason : null;
+};
+/** 거부되지 않는 행동들을 차례로 */
+const run = (s: GameState, ...actions: Action[]): GameState =>
+  actions.reduce((now, a) => {
+    expect(no(now, a), a.type).toBeNull();
+    return act(now, a).state;
+  }, s);
+
+function hiker(seed = 'field', stock: Record<string, number> = { [RICE]: 6 }): GameState {
+  const s = createInitialState(data, { seed, now: 0 });
+  s.player.gradeId = 'grade.g2';
+  s.player.money = 50_000;
+  s.stats['money.earned'] = 15_000;
+  s.tools.owned.push('tool.weapon.sword1');
+  s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  s.today.jobs['job.explore'] = 1; // 하루 첫 판 덤은 따로 본다
+  for (const [itemId, qty] of Object.entries(stock))
+    s.inventory.push({ itemId, qty, age: 0, quality: 0 });
+  return s;
+}
+const enter = (foods: string[] = [], bombs = 0): Action => ({
+  type: 'field/enter',
+  to: bamboo.id,
+  foods,
+  bombs,
+});
+const go = (to: string): Action => ({ type: 'field/go', to });
+const won = (hp = 50, more: Partial<FightResult> = {}): FightResult => ({
+  outcome: 'won',
+  hp,
+  ate: 0,
+  bombs: 0,
+  ...more,
+});
+const today = (s: GameState) => fieldToday(s, s.fields.out!.at)!;
+
+describe('나서고 돌아오기', () => {
+  it('문을 나서면 시간이 흐르고 필드에 선다. 돌아오면 얻은 것이 창고로 들어가고 탐험 한 판이 된다', () => {
+    const s = hiker();
+    const out = run(s, enter([RICE, RICE]));
+    expect(whereAt(out)).toBe(bamboo.id);
+    expect(out.player.regionId).toBe(home);
+    expect(minutesLeftOf(s, data) - minutesLeftOf(out, data)).toBe(params.crossMin);
+    expect(out.fields.out).toMatchObject({ hp: maxHpOf(s, data), belt: [RICE, RICE] });
+    const node = today(out).nodes[0]!;
+    const picked = run(out, { type: 'field/pick', node: 0 });
+    expect(itemCount(picked, node.itemId)).toBe(itemCount(s, node.itemId));
+    const r = act(picked, go(home));
+    expect(r.state.fields.out).toBeNull();
+    expect(itemCount(r.state, node.itemId)).toBe(itemCount(s, node.itemId) + node.qty);
+    expect(r.events.find((e) => e.type === 'job/completed')).toMatchObject({
+      jobId: 'job.explore',
+      zoneId: site.id,
+      hours: 1,
+      trip: { won: false, lost: false },
+    });
+    expect(r.state.stats['rounds.job.explore']).toBe(1);
+    expect(r.state.self.xp).toBeGreaterThan(0);
+    expect(trailRecord(r.state, site.id).trips).toBe(1);
+  });
+
+  it('무기·등급·남은 시간이 모자라면 나설 수 없고, 필드에서는 마을 일을 할 수 없다', () => {
+    const bare = hiker();
+    delete bare.tools.equipped['slot.weapon'];
+    expect(no(bare, enter())).toBe('no-tool');
+    const low = hiker();
+    low.player.gradeId = 'grade.g1';
+    expect(no(low, enter())).toBe('locked');
+    const late = hiker();
+    late.clock.hour = 19;
+    late.clock.minute = 40;
+    expect(no(late, enter())).toBe('not-enough-time');
+    expect(no(hiker(), { type: 'job/start', jobId: 'job.explore', zoneId: site.id })).toBe(
+      'locked',
+    );
+    const out = run(hiker(), enter());
+    for (const a of [
+      { type: 'day/sleep' },
+      { type: 'market/sell', itemId: RICE, age: 0, qty: 1 },
+      { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' },
+    ] as const)
+      expect(no(out, a)).toBe('in-field');
+    expect(no(out, enter())).toBe('unknown-field');
+    expect(no(out, go('field.nowhere'))).toBe('unknown-field');
+    for (const a of [
+      { type: 'field/rest' },
+      { type: 'field/scroll' },
+      { type: 'field/camp' },
+    ] as const)
+      expect(no(hiker(), a)).toBe('not-in-field');
+  });
+
+  it('창고에 있는 먹을 것과 화약만, 정한 수까지 챙긴다', () => {
+    const s = hiker('pack', { [RICE]: 2, 'supply.dynamite': 9, 'fish.goby': 3 });
+    const out = run(s, enter([RICE, RICE, RICE, 'fish.goby', RICE], 9)).fields.out!;
+    expect(out.belt).toEqual([RICE, RICE]);
+    expect(out.bombs).toBe(data.jobs.explore.params.packBombs);
+  });
+
+  it('귀환 주문서는 시간을 쓰지 않고 마을로 돌아온다', () => {
+    const out = run(hiker('scroll', { [params.scroll]: 1 }), enter(), go(flat.id));
+    const back = run(out, { type: 'field/scroll' });
+    expect(whereAt(back)).toBe(home);
+    expect(back.clock).toEqual(out.clock);
+    expect(itemCount(back, params.scroll)).toBe(0);
+    expect(no(run(back, enter()), { type: 'field/scroll' })).toBe('not-enough-items');
+  });
+
+  it('저물면 걸어 돌아가 이튿날 늦게 시작하거나, 야영하고 그 자리에서 새날을 맞는다', () => {
+    const out = run(hiker(), enter([RICE, RICE]), go(flat.id), { type: 'field/pick', node: 0 });
+    expect(no(out, { type: 'field/walk' })).toBe('too-early');
+    const dusk = structuredClone(out);
+    dusk.clock.hour = data.game.calendar.dayEndHour;
+    dusk.clock.minute = 0;
+    dusk.fields.out!.hp = 5;
+    expect(no(dusk, go(bamboo.id))).toBe('not-enough-time');
+    const walked = run(dusk, { type: 'field/walk' });
+    const { dayStartHour } = data.game.calendar;
+    expect(walked.clock).toEqual({ day: 2, hour: dayStartHour + params.lateHours, minute: 0 });
+    expect(walked.fields.out).toBeNull();
+
+    const camped = run(run(dusk, { type: 'field/eat' }), { type: 'field/camp' });
+    expect(camped.clock).toEqual({ day: 2, hour: dayStartHour, minute: 0 });
+    expect(whereAt(camped)).toBe(flat.id);
+    expect(camped.fields.out).toMatchObject({ hp: maxHpOf(camped, data), belt: [RICE, RICE] });
+    expect(camped.fields.out!.bag).toEqual(out.fields.out!.bag);
+    expect(camped.lastReport?.day).toBe(1);
+    expect(today(camped).nodes.every((n) => !n.done)).toBe(true);
+  });
+});
+
+describe('그날의 모습', () => {
+  it('하루 안에서는 다시 가도 그대로이고, 날이 바뀌면 새로 난다', () => {
+    const s = run(hiker(), enter(), { type: 'field/pick', node: 0 });
+    const again = run(s, go(home), enter());
+    expect(today(again)).toEqual(today(s));
+    expect(no(again, { type: 'field/pick', node: 0 })).toBe('nothing-here');
+    const next = run(again, go(home), { type: 'day/sleep' }, enter());
+    expect(today(next)).not.toEqual(today(s));
+    expect(run(hiker(), enter()).fields).toEqual(run(hiker(), enter()).fields);
+    for (const f of [bamboo, flat]) {
+      const day = fieldToday(run(hiker('n'), enter(), go(flat.id)), f.id)!;
+      expect(day.foes.length).toBeGreaterThanOrEqual(f.foes.count[0]);
+      expect(new Set(day.foes.map((x) => x.at)).size).toBe(day.foes.length);
+      expect(new Set(day.nodes.map((x) => x.at)).size).toBe(day.nodes.length);
+    }
+  });
+
+  it('희귀 재료는 안쪽 필드에 있고, 없는 날이 이어지면 꼭 나온다', () => {
+    const { rareBy } = data.jobs.explore.params;
+    for (let i = 0; i < 20; i++) {
+      const s = hiker(`rare${i}`);
+      s.explore[site.id] = { trips: 5, best: 2, dry: rareBy - 1, wins: 0, tired: 0 };
+      const out = run(s, enter());
+      expect(today(out).nodes.some((n) => n.rare)).toBe(false);
+      const deep = run(out, go(flat.id));
+      const at = today(deep).nodes.findIndex((n) => n.rare === site.rare);
+      expect(at).toBeGreaterThanOrEqual(0);
+      const got = run(deep, { type: 'field/pick', node: at });
+      expect(got.fields.out!.bag[site.rare]).toBe(1);
+      expect(trailRecord(got, site.id).dry).toBe(0);
+    }
+  });
+
+  it.each(['pet.puppy', 'pet.otter', 'pet.magpie'])(
+    '%s: 정해진 필드에서 하루 한 번 먹이를 받고, 정한 횟수면 친해진다',
+    (petId) => {
+      const pet = data.petById[petId]!;
+      const field = [bamboo, flat].find((f) => f.meets.forks.includes(pet.meet.fork))!;
+      const food = data.items.find((i) => foodValue(data, pet, i.id) > 0)!.id;
+      let s = hiker(petId, { [food]: 9, 'supply.wax': 1 });
+      for (const other of data.pets.pets)
+        if (other !== pet && other.id !== 'pet.badger')
+          s.pets.friends[other.id] = { bond: other.meet.gifts, exp: 0 };
+      s = run(s, enter());
+      if (field === flat) s = run(s, go(flat.id));
+      expect(no(s, { type: 'field/meet', itemId: 'supply.wax' })).toBe('pet-dislikes');
+      for (let n = 1; n <= pet.meet.gifts; n++) {
+        expect(petHere(s, data, field)).toBe(pet);
+        const r = act(s, { type: 'field/meet', itemId: food });
+        expect(r.events[0]).toMatchObject({ type: 'field/met', friend: n === pet.meet.gifts });
+        expect(petHere(r.state, data, field)).toBeNull();
+        s = run(r.state, { type: 'field/camp' });
+      }
+      expect(petHere(s, data, field)).toBeNull();
+      expect(s.fields.out!.met).toHaveLength(pet.meet.gifts);
+    },
+  );
+});
+
+describe('싸움', () => {
+  it('이기면 전리품이 배낭에 들어가고 20분이 흐른다', () => {
+    const s = run(hiker(), enter([RICE]));
+    const foe = today(s).foes[0]!;
+    const r = act(s, { type: 'field/fight', foe: 0, result: won(41.5, { ate: 1 }) });
+    expect(r.state.fields.out).toMatchObject({
+      hp: 42,
+      belt: [],
+      used: { [RICE]: 1 },
+      fights: 1,
+      bag: { [foe.loot[0]!.itemId]: foe.loot[0]!.qty },
+    });
+    expect(itemCount(r.state, RICE)).toBe(itemCount(s, RICE) - 1);
+    expect(minutesLeftOf(s, data) - minutesLeftOf(r.state, data)).toBe(params.fightMin);
+    expect(no(r.state, { type: 'field/fight', foe: 0, result: won() })).toBe('nothing-here');
+  });
+
+  it('지면 얻은 것을 들고 마을에서 쉬고 그날은 끝난다', () => {
+    const s = run(hiker(), enter(), { type: 'field/pick', node: 0 });
+    const result = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
+    const r = act(s, { type: 'field/fight', foe: 0, result });
+    expect(whereAt(r.state)).toBe(home);
+    expect(minutesLeftOf(r.state, data)).toBe(0);
+    const got = today(s).nodes[0]!;
+    expect(itemCount(r.state, got.itemId)).toBeGreaterThanOrEqual(got.qty);
+    expect(r.events.find((e) => e.type === 'job/completed')).toMatchObject({
+      trip: { lost: true },
+    });
+  });
+
+  it('말이 안 되는 결과는 받지 않는다', () => {
+    const s = run(hiker(), enter([RICE], 0));
+    const bad: Partial<FightResult>[] = [
+      { hp: 0 },
+      { hp: maxHpOf(s, data) + 1 },
+      { hp: NaN },
+      { outcome: 'lost' },
+      { ate: 2 },
+      { ate: -1 },
+      { bombs: 1 },
+      { outcome: 'draw' as never },
+    ];
+    for (const b of bad)
+      expect(no(s, { type: 'field/fight', foe: 0, result: won(50, b) })).toBe('invalid-result');
+    expect(no(s, { type: 'field/fight', foe: 99, result: won() })).toBe('nothing-here');
+  });
+
+  it('우두머리를 이기면 그 자리에서 길이 뚫리고, 문은 며칠 뒤 다시 열린다', () => {
+    const s = run(hiker(), enter(), { type: 'field/light', door: door.id });
+    expect(s.fields.doors).toEqual({ [door.id]: 0 });
+    expect(no(s, { type: 'field/light', door: door.id })).toBe('already-done');
+    const cut = statValue(s, data, 'travel.hoursCut');
+    const fight: Action = { type: 'field/door', door: door.id, result: won() };
+    const r = act(s, fight);
+    expect(r.events[0]).toMatchObject({ door: door.id, outcome: 'won', firstWin: true });
+    expect(statValue(r.state, data, 'travel.hoursCut')).toBe(cut + 1);
+    expect(r.state.fields.out!.bag[site.rare]).toBe(1);
+    expect(no(r.state, fight)).toBe('door-closed');
+    expect(doorOpensOn(r.state, door)).toBe(1 + door.again);
+    const back = act(r.state, go(home));
+    expect(back.events.find((e) => e.type === 'job/completed')).toMatchObject({
+      trip: { won: true, firstWin: true, rare: true },
+    });
+    expect(trailRecord(back.state, site.id)).toMatchObject({ trips: 1, wins: 1, tired: 0 });
+    let later = back.state;
+    for (let d = 0; d < door.again; d++) later = run(later, { type: 'day/sleep' });
+    expect(act(run(later, enter()), fight).events[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('우두머리에게 지면 다음번에는 지쳐 있고, 한 시간이 안 남으면 들어갈 수 없다', () => {
+    const s = run(hiker(), enter());
+    const lost = { outcome: 'lost', hp: 0, ate: 0, bombs: 0 } as const;
+    const r = act(s, { type: 'field/door', door: door.id, result: lost });
+    expect(trailRecord(r.state, site.id)).toMatchObject({ tired: 1, wins: 0, trips: 1 });
+    const late = structuredClone(s);
+    late.clock.hour = data.game.calendar.dayEndHour - 1;
+    late.clock.minute = 10;
+    expect(no(late, { type: 'field/door', door: door.id, result: won() })).toBe('not-enough-time');
+  });
+
+  it('모닥불은 하루에 한 번, 허리춤의 먹을 것은 걸으면서도 먹는다', () => {
+    const s = structuredClone(run(hiker(), enter([RICE])));
+    expect(no(s, { type: 'field/rest' })).toBe('nothing-here');
+    s.fields.out!.hp = 10;
+    const rested = run(s, { type: 'field/rest' });
+    const heal = Math.round(maxHpOf(s, data) * params.fireHeal);
+    expect(rested.fields.out!.hp).toBe(Math.min(maxHpOf(s, data), 10 + heal));
+    expect(no(rested, { type: 'field/rest' })).toBe('already-done');
+    expect(no(rested, { type: 'field/eat' })).toBe('nothing-here');
+    const hurt = structuredClone(rested);
+    hurt.fields.out!.hp = 10;
+    const ate = run(hurt, { type: 'field/eat' });
+    expect(ate.fields.out).toMatchObject({ belt: [], used: { [RICE]: 1 } });
+    expect(ate.fields.out!.hp).toBeGreaterThan(10);
+  });
+});

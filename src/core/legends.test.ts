@@ -90,7 +90,7 @@ describe('달바다 참돔(낚시)', () => {
 
   it('둘만 맞으면 징조가 보이고 맞은 것이 실마리로 남는다. 다 알면 다시 보이지 않는다', () => {
     const s = fresh('sea');
-    s.clock = { day: full, hour: 18 };
+    s.clock = { day: full, hour: 18, minute: 0 };
     s.player.regionId = 'region.mulbitnaru';
     const started = run(s, { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.breakwater' });
     const plan = planAt(started.state, 'zone.breakwater', full, 18, null);
@@ -112,7 +112,7 @@ describe('안개나루 할배(귀한 갈치 미끼)', () => {
   it('못 낚으면 갈치가 그대로 남고, 낚으면 하나 준다', () => {
     const s = sure(fresh('fog'));
     const fog = dayWhen((d) => weatherOn(data, 'fog', d).id === 'weather.fog');
-    s.clock = { day: fog, hour: 9 };
+    s.clock = { day: fog, hour: 9, minute: 0 };
     s.player.regionId = 'region.meonmul';
     s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
     s.works.projects['project.lighthouse'] = { paid: 1, items: {}, startedDay: -99 };
@@ -219,7 +219,7 @@ describe('무지개 참외(밭)', () => {
     }));
   const field = (moss: boolean) => {
     const s = sure(fresh('rain'));
-    s.clock = { day, hour: 9 };
+    s.clock = { day, hour: 9, minute: 0 };
     s.farm.plantings = plots(moss);
     return s;
   };

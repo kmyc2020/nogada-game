@@ -1,19 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA } from '../../core/duel';
 import { getGameData } from '../../data';
-import rawMap from '../../data/tryField.json';
 import { canStand, groundAt } from '../../world/walk';
 import type { InputFrame, PadKey, PadPointer } from '../engine/types';
-import { createFieldScene, type FieldPlan, type FieldResult } from './index';
-import { fieldWalk, placeArena, type FieldMap } from './map';
+import type { Action } from '../../core/actions';
+import { fieldTripFor } from '../../core/fieldPlan';
+import { addToInventory } from '../../core/inventory';
+import { reduce } from '../../core/reducer';
+import { createInitialState, type GameState } from '../../core/state';
+import { minutesLeftOf } from '../../core/time';
+import { createFieldScene, type FieldPlan } from './index';
+import { fieldWalk, placeArena } from './map';
 
 const data = getGameData();
-const map = rawMap as unknown as FieldMap;
+const map = data.fieldById['field.bamboo']!;
 const STEP = 1000 / 60;
 
 interface Look {
   phase: 'walk' | 'fight';
   me: { x: number; y: number };
+  left: boolean;
+  nodes: { x: number; y: number; taken: boolean }[];
   hp: number;
   beaten: number;
   foes: { id: string; x: number; y: number; mode: string }[];
@@ -25,20 +32,57 @@ interface Look {
   } | null;
 }
 
-function harness(over: Partial<FieldPlan> = {}) {
-  let result: FieldResult | null = null;
+/** 무기와 주먹밥을 챙겨 대숲에 나선 사람 */
+function hiker(seed = 'field-scene', ready?: (s: GameState) => void): GameState {
+  const s = structuredClone(createInitialState(data, { seed, now: 0 }));
+  s.player.gradeId = 'grade.g2';
+  s.tools.owned.push('tool.weapon.sword1');
+  s.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+  addToInventory(s.inventory, 'supply.riceball', 4);
+  ready?.(s);
+  const foods = Array.from({ length: 4 }, () => 'supply.riceball');
+  return reduce(s, { type: 'field/enter', to: map.id, foods, bombs: 0 }, data).state;
+}
+
+/** 진짜 규칙에 이어진 장면. hp를 주면 그만큼 튼튼하게 해서 규칙 대신 모두 받아 준다 */
+function harness(over: { state?: GameState; hp?: number } = {}) {
+  let state = over.state ?? hiker();
+  const sent: Action[] = [];
+  const rejected: string[] = [];
+  const trip = fieldTripFor(state, data)!;
+  if (over.hp) {
+    trip.hp = over.hp;
+    trip.fighter = { ...trip.fighter, maxHp: over.hp };
+  }
   const plan: FieldPlan = {
-    map,
+    trip,
+    params: data.fields.params,
     combat: data.combat,
-    seed: 'field-test',
-    weaponId: 'style.sword',
-    maxHp: 90,
-    attackMul: 1.35,
-    foods: [{ emoji: '🍙', heal: 20 }],
+    start: map.spawn,
+    season: 'season.summer',
+    minutesLeft: minutesLeftOf(state, data),
+    foods: trip.belt.map((itemId) => ({ itemId, emoji: '🍙', heal: 20 })),
     items: data.itemById,
-    ...over,
+    glows: {},
+    meet: null,
+    signs: map.exits.map((e) => e.to),
+    bag: {},
+    name: map.name,
+    hint: true,
   };
-  const scene = createFieldScene(plan, { finish: (r) => (result = r), labels: {} });
+  const scene = createFieldScene(plan, {
+    finish: () => {},
+    labels: {},
+    report(action) {
+      sent.push(action);
+      if (over.hp) return { ok: true };
+      const r = reduce(state, action, data);
+      const no = r.events.find((e) => e.type === 'action/rejected');
+      if (no?.type === 'action/rejected') rejected.push(`${action.type}: ${no.reason}`);
+      state = r.state;
+      return { ok: !no, minutesLeft: minutesLeftOf(state, data) };
+    },
+  });
   let t = 0;
   let held = new Set<PadKey>();
   let pointers: PadPointer[] = [];
@@ -76,13 +120,13 @@ function harness(over: Partial<FieldPlan> = {}) {
   };
   // 카메라가 자리를 잡은 뒤부터 누른다
   step();
-  return { step, look, tap, result: () => result };
+  return { step, look, tap, sent, rejected, state: () => state, left: () => look().left };
 }
 type H = ReturnType<typeof harness>;
 
 /** 적 쪽으로 다가가며 공격을 두드린다 */
 function brawl(h: H, onStep?: () => void) {
-  for (let i = 0; i < 60 * 120 && h.look().phase === 'fight' && !h.result(); i++) {
+  for (let i = 0; i < 60 * 120 && h.look().phase === 'fight' && !h.left(); i++) {
     const { me, duel, origin } = h.look();
     const dx = duel!.foe.x + origin!.x - me.x;
     const dy = duel!.foe.y + origin!.y - me.y;
@@ -99,45 +143,56 @@ function brawl(h: H, onStep?: () => void) {
 
 describe('필드: 대숲', () => {
   it('싸움터는 둘을 모두 품고 비탈과 물을 피한다', () => {
-    for (const f of map.foes)
-      for (const [dx, dy] of [
-        [40, 0],
-        [-40, 0],
-        [0, 40],
-        [0, -40],
-      ] as const) {
-        const foe = { x: f.at[0], y: f.at[1] };
-        const me = { x: foe.x + dx, y: foe.y + dy };
-        const o = placeArena(map, me, foe);
-        for (const p of [me, foe]) {
-          expect(p.x - o.x).toBeGreaterThan(ARENA.left + 30);
-          expect(p.x - o.x).toBeLessThan(ARENA.right - 30);
-          expect(p.y - o.y).toBeGreaterThan(ARENA.top + 30);
-          expect(p.y - o.y).toBeLessThan(ARENA.bottom - 30);
-        }
-        let bad = 0;
-        for (let x = ARENA.left; x <= ARENA.right; x += 20)
-          for (let y = ARENA.top; y <= ARENA.bottom; y += 20)
-            if (['hill', 'sea'].includes(groundAt(map, x + o.x, y + o.y))) bad += 1;
-        expect(bad).toBeLessThan(18);
+    const [doorX, doorY] = map.doors[0]!.at;
+    const around = [
+      [40, 0],
+      [-40, 0],
+      [0, 40],
+      [0, -40],
+    ] as const;
+    const pairs = [
+      ...map.foes.spots.flatMap((at) => around.map((by) => [at, by] as const)),
+      // 우두머리는 문 앞으로 나오고 나는 그 아래에 있다
+      [
+        [doorX, doorY + 56],
+        [0, 60],
+      ] as const,
+    ];
+    for (const [at, [dx, dy]] of pairs) {
+      const foe = { x: at[0], y: at[1] };
+      const me = { x: foe.x + dx, y: foe.y + dy };
+      const o = placeArena(map, me, foe);
+      for (const p of [me, foe]) {
+        expect(p.x - o.x).toBeGreaterThan(ARENA.left + 30);
+        expect(p.x - o.x).toBeLessThan(ARENA.right - 30);
+        expect(p.y - o.y).toBeGreaterThan(ARENA.top + 30);
+        expect(p.y - o.y).toBeLessThan(ARENA.bottom - 30);
       }
+      let bad = 0;
+      for (let x = ARENA.left; x <= ARENA.right; x += 20)
+        for (let y = ARENA.top; y <= ARENA.bottom; y += 20)
+          if (['hill', 'sea'].includes(groundAt(map, x + o.x, y + o.y))) bad += 1;
+      expect(bad, `${at}`).toBeLessThan(18);
+    }
   });
 
   it('땅을 눌러 숲 끝까지 걸어갈 수 있다(부딪힌 적은 싸워 이기며)', () => {
-    const h = harness({ maxHp: 5000 });
-    for (let i = 0; i < 60 * 240 && !h.result(); i++) {
+    const h = harness({ hp: 5000 });
+    for (let i = 0; i < 60 * 240 && !h.left(); i++) {
       if (h.look().phase === 'fight') brawl(h);
       else if (i % 60 === 0) h.tap(638, 20);
       else h.step();
     }
-    expect(h.result()?.outcome).toBe('through');
+    expect(h.sent.at(-1)).toEqual({ type: 'field/go', to: 'field.flatrock' });
   });
 
-  it('여섯 마리를 모두 찾아가 이길 수 있고, 싸우는 동안에도 뒤에도 비탈과 물에 빠지지 않는다', () => {
-    const h = harness({ maxHp: 20_000 });
+  it('나온 적을 모두 찾아가 이길 수 있고, 싸우는 동안에도 뒤에도 비탈과 물에 빠지지 않는다', () => {
+    const h = harness({ hp: 20_000 });
     const bare = fieldWalk(map, 5, true);
     const full = fieldWalk(map, 5);
-    for (let n = 0; n < map.foes.length; n++) {
+    const all = h.look().foes.length;
+    expect(all).toBeGreaterThanOrEqual(map.foes.count[0]);
+    for (let n = 0; n < all; n++) {
       for (let i = 0; i < 60 * 60 && h.look().phase === 'walk'; i++) {
         const f = h.look().foes[n]!;
         if (f.mode === 'gone') break;
@@ -154,9 +209,9 @@ describe('필드: 대숲', () => {
       const { me } = h.look();
       expect(canStand(full.def, me.x, me.y + 12, 5)).toBe(true);
     }
-    expect(h.look().beaten).toBe(6);
+    expect(h.look().beaten).toBe(all);
     h.step();
-    expect(h.result()).toBeNull();
+    expect(h.left()).toBe(false);
   });
 
   it('먼저 때리면 적이 어지러운 채로 싸움이 시작된다', () => {
@@ -192,13 +247,72 @@ describe('필드: 대숲', () => {
     expect(h.look().phase).toBe('walk');
   });
 
-  it('쓰러지면 끝난다', () => {
-    const h = harness({ maxHp: 8 });
-    for (let i = 0; i < 60 * 120 && !h.result(); i++) {
+  it('쓰러지면 진 것으로 알리고 나들이가 끝난다', () => {
+    const state = structuredClone(hiker());
+    state.fields.out!.hp = 6;
+    const h = harness({ state });
+    for (let i = 0; i < 60 * 120 && !h.left(); i++) {
       const f = h.look().foes[0]!;
       if (h.look().phase === 'walk' && i % 30 === 0) h.tap(f.x, f.y);
       else h.step();
     }
-    expect(h.result()?.outcome).toBe('lost');
+    expect(h.rejected).toEqual([]);
+    expect(h.state().fields.out).toBeNull();
+  });
+
+  it('두드려 얻은 것과 이긴 전리품이 규칙의 배낭과 맞고, 문으로 나가면 창고에 들어간다', () => {
+    const h = harness();
+    const go = (x: number, y: number, done: () => boolean) => {
+      for (let i = 0; i < 60 * 90 && !done() && !h.left(); i++) {
+        if (h.look().phase === 'fight') brawl(h);
+        else if (i % 40 === 0) h.tap(x, y);
+        else h.step();
+      }
+    };
+    for (let n = 0; n < 3; n++) {
+      const { x, y } = h.look().nodes[n]!;
+      go(x, y, () => h.look().nodes[n]!.taken);
+    }
+    expect(h.look().nodes.filter((n) => n.taken).length).toBeGreaterThanOrEqual(3);
+    const bag = { ...h.state().fields.out!.bag };
+    expect(Object.keys(bag).length).toBeGreaterThan(0);
+    go(480, 1510, () => false);
+    expect(h.rejected).toEqual([]);
+    const s = h.state();
+    expect(s.fields.out).toBeNull();
+    for (const [id, qty] of Object.entries(bag))
+      expect(
+        s.inventory.reduce((n, l) => n + (l.itemId === id ? l.qty : 0), 0),
+      ).toBeGreaterThanOrEqual(qty);
+  });
+
+  it('돌문을 두드리면 우두머리가 나와 싸우고, 문의 결과로 알린다', () => {
+    const h = harness({ hp: 20_000 });
+    const [x, y] = map.doors[0]!.at;
+    for (
+      let i = 0;
+      i < 60 * 180 && Math.hypot(h.look().me.x - x, h.look().me.y - y - 20) > 60;
+      i++
+    ) {
+      if (h.look().phase === 'fight') brawl(h);
+      else if (i % 40 === 0) h.tap(x, y + 36);
+      else h.step();
+    }
+    expect(h.sent).toContainEqual({ type: 'field/light', door: 'door.boar' });
+    h.step(['item']);
+    expect(h.look().phase).toBe('fight');
+    brawl(h);
+    const last = h.sent.filter((a) => a.type === 'field/door').at(-1);
+    expect(last).toMatchObject({ door: 'door.boar', result: { outcome: 'won' } });
+  });
+
+  it('날이 저물어 못 나가면 안쪽으로 물러서고 계속 걸을 수 있다', () => {
+    const state = structuredClone(hiker());
+    state.clock = { ...state.clock, hour: data.game.calendar.dayEndHour - 1, minute: 45 };
+    const h = harness({ state });
+    for (let i = 0; i < 60 * 3; i++) h.step(['down']);
+    expect(h.rejected[0]).toBe('field/go: not-enough-time');
+    expect(h.left()).toBe(false);
+    expect(h.look().me.y).toBeLessThan(map.height - 34);
   });
 });

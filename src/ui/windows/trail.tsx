@@ -1,4 +1,5 @@
 /** 산길 앞(M5-04): 준비물을 챙겨 탐험을 떠난다. 옆 탭에서는 싸움 연습을 할 수 있다 */
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { bossTired, foodHeal, foodStock, trailRecord, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
@@ -8,7 +9,7 @@ import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { RECORD, STAT } from '../../core/statIds';
 import type { Condition, ExploreSite, GameData } from '../../data';
-import { readSettings } from '../../store/settings';
+import { readSettings, type ExplorePack } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -34,24 +35,31 @@ const tr = text.village.trail;
 export function TrailWindow({ state, data, place }: WindowProps) {
   const site = data.trailById[place.window.site!]!;
   const open = isUnlocked(state, data, site.unlock);
+  return (
+    <TrailTabs data={data} label={tr.tabs.trip}>
+      {open ? (
+        <Prepare state={state} data={data} site={site} />
+      ) : (
+        <Closed state={state} data={data} site={site} />
+      )}
+    </TrailTabs>
+  );
+}
+
+/** 떠나기와 싸움 연습 */
+export function TrailTabs(props: { data: GameData; label: string; children: ComponentChildren }) {
   const [tab, setTab] = useState<'trip' | 'practice'>('trip');
   return (
     <>
       <Tabs
         tabs={[
-          { id: 'trip', emoji: '🧭', label: tr.tabs.trip },
+          { id: 'trip', emoji: '🧭', label: props.label },
           { id: 'practice', emoji: '⚔️', label: tr.tabs.practice },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'practice' ? (
-        <PracticeTab data={data} />
-      ) : open ? (
-        <Prepare state={state} data={data} site={site} />
-      ) : (
-        <Closed state={state} data={data} site={site} />
-      )}
+      {tab === 'practice' ? <PracticeTab data={props.data} /> : props.children}
     </>
   );
 }
@@ -62,7 +70,15 @@ const earnedNeed = (c: Condition): number | null => {
   return 'record' in c && c.record === RECORD.earned ? c.min : null;
 };
 
-function Closed({ state, data, site }: { state: GameState; data: GameData; site: ExploreSite }) {
+export function Closed({
+  state,
+  data,
+  site,
+}: {
+  state: GameState;
+  data: GameData;
+  site: ExploreSite;
+}) {
   const need = earnedNeed(site.unlock);
   const earned = Math.floor(state.stats[RECORD.earned] ?? 0);
   return (
@@ -88,10 +104,7 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
   const { store } = useGameContext();
   const jobs = useJobs();
   const config = data.jobs.explore;
-  const { packFood, packBombs, bombItem } = config.params;
   const record = trailRecord(state, site.id);
-  const stock = foodStock(state, data);
-  const bombStock = itemCount(state, bombItem);
   const [pack, setPack] = useState(() =>
     fitPack(state, data, readSettings(store).explorePack ?? null, site.id),
   );
@@ -100,14 +113,9 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
   const now = fitPack(state, data, pack, site.id);
   const start = deep ? Math.min(record.best, site.stages.length) : 0;
   const weapon = data.toolById[state.tools.equipped[config.toolSlot] ?? ''];
-  const armor = data.toolById[state.tools.equipped['slot.armor'] ?? ''];
   const boss = data.combat.enemies.find((e) => e.id === site.boss.foe)!;
-  const rare = data.itemById[site.rare]!;
   const tired = bossTired(state, data, site.id);
   const noTime = hoursLeft(state, data) < config.round.hours;
-  const packed = (id: string) => now.foods.filter((f) => f === id).length;
-  const add = (id: string) => setPack({ ...now, foods: [...now.foods, id] });
-  const drop = (i: number) => setPack({ ...now, foods: now.foods.filter((_, n) => n !== i) });
   const block = !weapon ? tr.noWeapon : noTime ? text.work.noTime : null;
   return (
     <div class="stack" data-testid="trail">
@@ -127,89 +135,9 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           {tr.tired(boss.name, tired)}
         </p>
       )}
-      <div class="chips chips--center">
-        <Chip testId="trail-weapon">
-          {weapon
-            ? `${weapon.emoji} ${plusName(weapon, gearPlus(state, weapon.id))}`
-            : `🗡️ ${tr.none}`}
-        </Chip>
-        <Chip testId="trail-armor">
-          {armor ? `${armor.emoji} ${plusName(armor, gearPlus(state, armor.id))}` : `🦺 ${tr.none}`}
-        </Chip>
-        <Chip tone="good">❤️ {Math.round(statValue(state, data, STAT.combatHp))}</Chip>
-        <Chip tone="good">
-          💪 {Math.round(statValue(state, data, STAT.combatAttack) * 10) / 10}
-        </Chip>
-        <Chip testId="trail-rare">
-          {rare.emoji} {rare.name} · {tr.rareIn(tripsToRare(state, data, site))}
-        </Chip>
-      </div>
-
+      <GearChips state={state} data={data} site={site} />
       <Friends state={state} data={data} site={site} />
-
-      <h3 class="section-title">
-        🎒 {tr.pack} {now.foods.length}/{packFood}
-      </h3>
-      <div class="pack" data-testid="trail-pack">
-        {Array.from({ length: packFood }, (_, i) => {
-          const id = now.foods[i];
-          return (
-            <button
-              key={i}
-              type="button"
-              class={`pack__slot${id ? ' is-on' : ''}`}
-              disabled={!id}
-              onClick={() => drop(i)}
-              aria-label={id ? tr.takeOut(data.itemById[id]!.name) : tr.empty}
-              data-testid={`pack-${i}`}
-            >
-              {id ? itemEmoji(data, id) : ''}
-              {id && <small>+{foodHeal(data, id)}</small>}
-            </button>
-          );
-        })}
-        {(bombStock > 0 || now.bombs > 0) && (
-          <button
-            type="button"
-            class={`pack__slot pack__slot--bomb${now.bombs > 0 ? ' is-on' : ''}`}
-            onClick={() =>
-              setPack({
-                ...now,
-                bombs: now.bombs >= Math.min(packBombs, bombStock) ? 0 : now.bombs + 1,
-              })
-            }
-            aria-label={tr.bombs(now.bombs)}
-            data-testid="pack-bomb"
-          >
-            {itemEmoji(data, bombItem)}
-            <small>
-              {now.bombs}/{Math.min(packBombs, bombStock)}
-            </small>
-          </button>
-        )}
-      </div>
-      {stock.length > 0 ? (
-        <Tiles label={tr.pack} testId="trail-foods">
-          {stock.map((f) => (
-            <Tile
-              key={f.itemId}
-              emoji={itemEmoji(data, f.itemId)}
-              name={data.itemById[f.itemId]!.name}
-              count={f.qty - packed(f.itemId)}
-              sub={`❤️ +${f.heal}`}
-              tone="up"
-              disabled={now.foods.length >= packFood || packed(f.itemId) >= f.qty}
-              onPick={() => add(f.itemId)}
-              testId={`food-${f.itemId}`}
-            />
-          ))}
-        </Tiles>
-      ) : (
-        <p class="muted small center" data-testid="trail-nofood">
-          {tr.noFood}
-        </p>
-      )}
-
+      <PackPicker state={state} data={data} pack={now} onChange={setPack} />
       {record.best > 0 && (
         <div class="chips chips--center" role="group" aria-label={tr.from}>
           {[false, true].map((v) => (
@@ -257,16 +185,6 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
           ?
         </button>
       </div>
-      {now.foods.length < packFood && stock.some((f) => packed(f.itemId) < f.qty) && (
-        <button
-          type="button"
-          class="button"
-          onClick={() => setPack({ ...autoPack(state, data), start: 0 })}
-          data-testid="trail-autopack"
-        >
-          {tr.auto}
-        </button>
-      )}
       <Help>
         <p>{site.desc}</p>
         {tr.help.map((line) => (
@@ -278,8 +196,144 @@ function Prepare({ state, data, site }: { state: GameState; data: GameData; site
   );
 }
 
+/** 지금 차림: 무기·갑옷·힘과 희귀 재료 */
+export function GearChips({
+  state,
+  data,
+  site,
+}: {
+  state: GameState;
+  data: GameData;
+  site: ExploreSite;
+}) {
+  const weapon = data.toolById[state.tools.equipped[data.jobs.explore.toolSlot] ?? ''];
+  const armor = data.toolById[state.tools.equipped['slot.armor'] ?? ''];
+  const rare = data.itemById[site.rare]!;
+  return (
+    <div class="chips chips--center">
+      <Chip testId="trail-weapon">
+        {weapon
+          ? `${weapon.emoji} ${plusName(weapon, gearPlus(state, weapon.id))}`
+          : `🗡️ ${tr.none}`}
+      </Chip>
+      <Chip testId="trail-armor">
+        {armor ? `${armor.emoji} ${plusName(armor, gearPlus(state, armor.id))}` : `🦺 ${tr.none}`}
+      </Chip>
+      <Chip tone="good">❤️ {Math.round(statValue(state, data, STAT.combatHp))}</Chip>
+      <Chip tone="good">💪 {Math.round(statValue(state, data, STAT.combatAttack) * 10) / 10}</Chip>
+      <Chip testId="trail-rare">
+        {rare.emoji} {rare.name} · {tr.rareIn(tripsToRare(state, data, site))}
+      </Chip>
+    </div>
+  );
+}
+
+/** 가방 채우기: 먹을 것과 화약 */
+export function PackPicker({
+  state,
+  data,
+  pack,
+  onChange,
+}: {
+  state: GameState;
+  data: GameData;
+  pack: ExplorePack;
+  onChange(pack: ExplorePack): void;
+}) {
+  const { packFood, packBombs, bombItem } = data.jobs.explore.params;
+  const stock = foodStock(state, data);
+  const bombStock = itemCount(state, bombItem);
+  const packed = (id: string) => pack.foods.filter((f) => f === id).length;
+  const add = (id: string) => onChange({ ...pack, foods: [...pack.foods, id] });
+  const drop = (i: number) => onChange({ ...pack, foods: pack.foods.filter((_, n) => n !== i) });
+  return (
+    <>
+      <h3 class="section-title">
+        🎒 {tr.pack} {pack.foods.length}/{packFood}
+      </h3>
+      <div class="pack" data-testid="trail-pack">
+        {Array.from({ length: packFood }, (_, i) => {
+          const id = pack.foods[i];
+          return (
+            <button
+              key={i}
+              type="button"
+              class={`pack__slot${id ? ' is-on' : ''}`}
+              disabled={!id}
+              onClick={() => drop(i)}
+              aria-label={id ? tr.takeOut(data.itemById[id]!.name) : tr.empty}
+              data-testid={`pack-${i}`}
+            >
+              {id ? itemEmoji(data, id) : ''}
+              {id && <small>+{foodHeal(data, id)}</small>}
+            </button>
+          );
+        })}
+        {(bombStock > 0 || pack.bombs > 0) && (
+          <button
+            type="button"
+            class={`pack__slot pack__slot--bomb${pack.bombs > 0 ? ' is-on' : ''}`}
+            onClick={() =>
+              onChange({
+                ...pack,
+                bombs: pack.bombs >= Math.min(packBombs, bombStock) ? 0 : pack.bombs + 1,
+              })
+            }
+            aria-label={tr.bombs(pack.bombs)}
+            data-testid="pack-bomb"
+          >
+            {itemEmoji(data, bombItem)}
+            <small>
+              {pack.bombs}/{Math.min(packBombs, bombStock)}
+            </small>
+          </button>
+        )}
+      </div>
+      {stock.length > 0 ? (
+        <Tiles label={tr.pack} testId="trail-foods">
+          {stock.map((f) => (
+            <Tile
+              key={f.itemId}
+              emoji={itemEmoji(data, f.itemId)}
+              name={data.itemById[f.itemId]!.name}
+              count={f.qty - packed(f.itemId)}
+              sub={`❤️ +${f.heal}`}
+              tone="up"
+              disabled={pack.foods.length >= packFood || packed(f.itemId) >= f.qty}
+              onPick={() => add(f.itemId)}
+              testId={`food-${f.itemId}`}
+            />
+          ))}
+        </Tiles>
+      ) : (
+        <p class="muted small center" data-testid="trail-nofood">
+          {tr.noFood}
+        </p>
+      )}
+      {pack.foods.length < packFood && stock.some((f) => packed(f.itemId) < f.qty) && (
+        <button
+          type="button"
+          class="button"
+          onClick={() => onChange({ ...autoPack(state, data), start: pack.start })}
+          data-testid="trail-autopack"
+        >
+          {tr.auto}
+        </button>
+      )}
+    </>
+  );
+}
+
 /** 함께 갈 동료 고르기와, 이 길에서 만날 수 있는 동물 */
-function Friends({ state, data, site }: { state: GameState; data: GameData; site: ExploreSite }) {
+export function Friends({
+  state,
+  data,
+  site,
+}: {
+  state: GameState;
+  data: GameData;
+  site: ExploreSite;
+}) {
   const { game } = useGameContext();
   const mine = friends(state, data);
   const meets = site.stages.flatMap((_, i) => petToMeet(state, data, site.id, i) ?? []);

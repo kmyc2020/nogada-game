@@ -149,7 +149,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   add('points', 'home', state.jobs.active ? 0 : pointsLeft(state, data));
   // 아직 안 가 본 산길: 무기가 없으면 대장간부터
   const { sites, toolSlot } = data.jobs.explore;
-  const fresh = sites.some(
+  const fresh = sites.find(
     (s) =>
       s.region === state.player.regionId &&
       trailRecord(state, s.id).trips === 0 &&
@@ -157,7 +157,9 @@ export function todos(state: GameState, data: GameData): Todo[] {
   );
   const armed = !!state.tools.equipped[toolSlot];
   add('weapon', 'smith', fresh && !armed ? 1 : 0);
-  add('explore', 'trail', fresh && armed ? 1 : 0);
+  // 필드가 된 산길은 마을 문으로 나간다(M8-08a)
+  const way = fresh && data.fieldsBySite[fresh.id] ? 'field' : 'trail';
+  add('explore', way, fresh && armed ? 1 : 0);
   return out;
 }
 

@@ -1,6 +1,8 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Action } from '../../core/actions';
 import { createStage } from '../../minigames/engine/stage';
-import type { MinigameHandle, MinigameModule } from '../../minigames/engine/types';
+import type { MinigameHandle, MinigameModule, ReportReply } from '../../minigames/engine/types';
 import { setActiveMinigame } from '../testHooks';
 import { text } from '../text.ko';
 
@@ -14,6 +16,16 @@ export interface PlayerProps<Plan, Result> {
   labels?: Readonly<Record<string, string>>;
   /** 9:16에 맞추지 않고 화면을 꽉 채운다(필드) */
   fluid?: boolean;
+  /** 머리글에 더 놓는 단추(필드의 지도) */
+  tools?: ComponentChildren;
+  /** 다른 창이 떠 있는 동안 멈춰 둔다('멈춤' 창은 띄우지 않는다) */
+  hold?: boolean;
+  /** 끝이 없는 판(필드): '지금 끝내기'를 숨긴다 */
+  noFinish?: boolean;
+  /** 판이 끝나기 전에 일어난 일(필드) */
+  onReport?(action: Action): ReportReply;
+  /** 장면 속 모습을 들여다보는 길을 넘겨준다(지도의 내 자리) */
+  onInspect?(inspect: () => Readonly<Record<string, unknown>> | null): void;
   /** elapsedMs: 판이 흐른 시간(일시정지 제외) — 플레이 기록용 */
   onFinish(result: Result, info: { elapsedMs: number }): void;
 }
@@ -31,13 +43,23 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
   const initial = useRef(props);
   const onFinishRef = useRef(props.onFinish);
   onFinishRef.current = props.onFinish;
+  const onReportRef = useRef(props.onReport);
+  onReportRef.current = props.onReport;
+  const hold = props.hold ?? false;
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
 
   useEffect(() => {
     const host = stageRef.current;
     if (!host) return;
     const { module, plan, labels } = initial.current;
     const stage = createStage(host, { fluid: initial.current.fluid ?? false });
-    const handle = module.mount(stage, plan, labels ? { labels } : {});
+    const handle = module.mount(stage, plan, {
+      ...(labels && { labels }),
+      ...(initial.current.onReport && {
+        onReport: (action: Action) => onReportRef.current!(action),
+      }),
+    });
     handleRef.current = handle;
     handle.onPauseChange(setPaused);
     handle.onFinish((result) => {
@@ -45,6 +67,8 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
       onFinishRef.current(result, { elapsedMs: Math.round(handle.elapsedMs) });
     });
     setPaused(handle.paused);
+    initial.current.onInspect?.(() => handle.inspect());
+    if (holdRef.current) handle.pause();
     setActiveMinigame({
       id: module.id,
       finish: (result) => handle.finishNow(result as Result | undefined),
@@ -56,7 +80,7 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     host.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !holdRef.current) {
         e.preventDefault();
         if (handle.paused) resumeAndFocus();
         else handle.pause();
@@ -79,19 +103,31 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     stageRef.current?.focus({ preventScroll: true });
   };
 
+  // 창이 떠 있는 동안 멈췄다가 닫히면 이어 간다
+  const wasHeld = useRef(hold);
+  useEffect(() => {
+    if (hold === wasHeld.current) return;
+    wasHeld.current = hold;
+    if (hold) handleRef.current?.pause();
+    else resumeAndFocus();
+  }, [hold]);
+
   return (
     <div class="play" role="dialog" aria-modal="true" aria-label={props.title} data-testid="play">
       <header class="play__bar">
         <h2 class="play__title">{props.title}</h2>
-        <button
-          type="button"
-          class="button"
-          onClick={() => handleRef.current?.pause()}
-          disabled={paused}
-          data-testid="play-pause"
-        >
-          ⏸ {t.pause}
-        </button>
+        <div class="play__tools">
+          {props.tools}
+          <button
+            type="button"
+            class="button"
+            onClick={() => handleRef.current?.pause()}
+            disabled={paused}
+            data-testid="play-pause"
+          >
+            ⏸ {t.pause}
+          </button>
+        </div>
       </header>
       <div
         ref={stageRef}
@@ -101,13 +137,13 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
         data-testid="minigame-stage"
       />
       <p class="play__help">{props.help}</p>
-      {paused && (
+      {paused && !hold && (
         <div class="play__paused" role="alertdialog" aria-labelledby="play-paused-title">
           <div class="card stack">
             <h3 id="play-paused-title" class="card__title">
               {t.pausedTitle}
             </h3>
-            <p class="muted">{t.pausedBody}</p>
+            <p class="muted">{props.noFinish ? t.pausedField : t.pausedBody}</p>
             <div class="button-row">
               <button
                 type="button"
@@ -117,14 +153,16 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
               >
                 {t.resume}
               </button>
-              <button
-                type="button"
-                class="button"
-                onClick={() => handleRef.current?.finishNow()}
-                data-testid="play-finish"
-              >
-                {t.finishNow}
-              </button>
+              {!props.noFinish && (
+                <button
+                  type="button"
+                  class="button"
+                  onClick={() => handleRef.current?.finishNow()}
+                  data-testid="play-finish"
+                >
+                  {t.finishNow}
+                </button>
+              )}
             </div>
           </div>
         </div>

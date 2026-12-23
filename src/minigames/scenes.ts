@@ -5,6 +5,7 @@ export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';
 export { exploreMinigame } from './explore';
 export { farmcareMinigame } from './farmcare';
+export { fieldMinigame } from './field';
 export { fishingMinigame } from './fishing';
 export { haggleMinigame } from './haggle';
 export { miningMinigame } from './mining';

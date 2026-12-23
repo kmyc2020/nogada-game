@@ -239,6 +239,34 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       today: { ...(s.today as object), graft: false },
     };
   },
+  // M8-08a: 뒷산이 걸어 다니는 필드가 되었다. 가 본 갈림길만큼 필드를 가 본 것으로 치고(내용은 새날에 다시 정해진다),
+  // 우두머리 앞까지 갔거나 이겼으면 그 문의 불을 켠다
+  21: (s) => {
+    const trails = s.explore as Record<string, { best: number; wins: number }>;
+    const { best = 0, wins = 0 } = trails['trail.backhill'] ?? {};
+    const { active } = s.jobs as { active: { zoneId: string } | null };
+    const seen = [
+      ...(best >= 1 || wins > 0 ? ['field.bamboo'] : []),
+      ...(best >= 2 ? ['field.flatrock'] : []),
+    ];
+    const day = { day: 1, foes: [], nodes: [], rested: true, fed: true };
+    const { day: today } = s.clock as { day: number };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 22 },
+      clock: { ...(s.clock as object), minute: 0 },
+      fields: {
+        out: null,
+        days: Object.fromEntries(seen.map((id) => [id, { ...day, day: Math.max(1, today - 1) }])),
+        doors: best >= 3 || wins > 0 ? { 'door.boar': 0 } : {},
+      },
+      // 하던 산길 판은 없던 일로 한다(시간을 쓰지 않았다)
+      jobs: {
+        ...(s.jobs as object),
+        active: active?.zoneId === 'trail.backhill' ? null : active,
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

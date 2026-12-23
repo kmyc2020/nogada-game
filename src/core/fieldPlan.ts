@@ -1,0 +1,85 @@
+/**
+ * 필드 한 곳을 걸어 다니는 데 필요한 것(M8-08a): 지금 상태에서 적·줍는 것·문·내 힘을 모아 준다.
+ * 화면(`minigames/field`)과 시뮬 봇이 함께 쓴다. 저장하지 않는 파생값이다.
+ */
+import type { FieldDef, GameData } from '../data';
+import { doorBoss, doorOpensOn, fieldNow, petHere, type FieldNodeArt } from './field';
+import { fighterOf, type Fighter } from './jobs/explore';
+import type { GameState } from './state';
+
+export interface PlanFoe {
+  /** 그날의 적 번호(`field/fight`의 foe) */
+  index: number;
+  foeId: string;
+  at: readonly [number, number];
+  /** 전투 데이터에 곱하는 체력과 피해 */
+  hp: number;
+  damage: number;
+  loot: { itemId: string; qty: number }[];
+}
+export interface PlanNode {
+  index: number;
+  art: FieldNodeArt;
+  at: readonly [number, number];
+  itemId: string;
+  qty: number;
+  rare?: string | undefined;
+}
+export interface PlanDoor extends Omit<PlanFoe, 'index'> {
+  id: string;
+  /** 닫혀 있으면 다시 열리는 날 */
+  opensOn: number | null;
+  lit: boolean;
+}
+export interface FieldTrip {
+  field: FieldDef;
+  seed: string;
+  fighter: Fighter;
+  hp: number;
+  belt: string[];
+  bombs: number;
+  foes: PlanFoe[];
+  nodes: PlanNode[];
+  doors: PlanDoor[];
+  fireLit: boolean;
+  /** 오늘 만날 수 있는 동물 */
+  petId: string | null;
+}
+
+/** 필드에 나가 있지 않으면 null */
+export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null {
+  const { out, days, doors } = state.fields;
+  const field = fieldNow(state, data);
+  const fighter = fighterOf(state, data);
+  const today = field && days[field.id];
+  if (!out || !field || !today || !fighter) return null;
+  const { rooms } = data.trailById[field.site]!;
+  return {
+    field,
+    seed: `${state.meta.seed}/${field.id}/${today.day}`,
+    fighter,
+    hp: out.hp,
+    belt: [...out.belt],
+    bombs: out.bombs,
+    foes: today.foes.flatMap((f, index) => {
+      const room = rooms.find((r) => r.id === f.room);
+      if (f.done || room?.kind !== 'fight') return [];
+      const { foe: foeId, hp, damage } = room;
+      const { scroll } = data.fields.params;
+      const loot = [...f.loot, ...(f.scroll ? [{ itemId: scroll, qty: 1 }] : [])];
+      return [{ index, foeId, at: field.foes.spots[f.at]!, hp, damage, loot }];
+    }),
+    nodes: today.nodes.flatMap(({ at, art, itemId, qty, rare, done }, index) =>
+      done ? [] : [{ index, art, at: field.nodes.spots[at]!, itemId, qty, rare }],
+    ),
+    doors: field.doors.map((door) => ({
+      id: door.id,
+      at: door.at,
+      opensOn: doorOpensOn(state, door),
+      lit: door.id in doors,
+      ...doorBoss(state, data, field, door.id),
+    })),
+    fireLit: !today.rested,
+    petId: petHere(state, data, field)?.id ?? null,
+  };
+}

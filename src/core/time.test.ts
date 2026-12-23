@@ -79,7 +79,7 @@ describe('잠자기와 일일 정산', () => {
     earn(s0, 500);
     spend(s0, 120);
     const { state, events } = sleep(s0);
-    expect(state.clock).toEqual({ day: 2, hour: data.game.calendar.dayStartHour });
+    expect(state.clock).toEqual({ day: 2, hour: data.game.calendar.dayStartHour, minute: 0 });
     expect(state.today).toEqual({
       earned: 0,
       spent: 0,

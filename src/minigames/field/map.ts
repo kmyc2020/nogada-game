@@ -1,49 +1,16 @@
-/** 필드의 땅과 싸움터 자리 (M8-08a ①). 순수 함수 */
+/** 필드의 땅과 싸움터 자리 (M8-08a). 순수 함수 */
 import { ARENA } from '../../core/duel';
-import type { RegionMap } from '../../data/schema';
+import type { FieldDef } from '../../data/schema';
 import { buildWalkMap, groundAt, type Land, type Point, type WalkMap } from '../../world/walk';
 
-export type NodeArt = 'bush' | 'rock';
-type AreaKind = RegionMap['areas'][number]['kind'];
-type PropKind = RegionMap['props'][number]['kind'] | 'bamboo';
-
-export interface FieldProp {
-  kind: PropKind;
-  x: number;
-  y: number;
-}
-
-export interface FieldMap {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-  spawn: [number, number];
-  fire: [number, number];
-  /** 걷는 빠르기(px/초): 나, 어슬렁거리는 적, 쫓는 적, 돌아가는 적 */
-  speed: { walk: number; roam: number; chase: number; back: number };
-  /** notice: 알아보는 거리, noticeMs: 놀라 멈춘 시간, lose: 놓치는 거리, leash: 집에서 가장 멀리 */
-  sight: { notice: number; noticeMs: number; lose: number; leash: number };
-  areas: { kind: AreaKind; x: number; y: number; w: number; h: number }[];
-  foes: {
-    id: string;
-    at: [number, number];
-    hp: number;
-    damage: number;
-    item: string;
-    qty: number;
-  }[];
-  nodes: { art: NodeArt; at: [number, number]; item: string }[];
-  props: FieldProp[];
-}
+/** 땅만(적·줍는 것은 그날의 계획에 있다) */
+export type FieldMap = Pick<FieldDef, 'width' | 'height' | 'areas' | 'props'>;
 
 export type FieldWalk = WalkMap<Land>;
 
 /** 걷는 땅. 대나무는 헤치고 지나간다. bare면 나무·바위도 없는 셈 친다(싸울 때는 비켜서 있다) */
 export function fieldWalk(map: FieldMap, radius: number, bare = false): FieldWalk {
-  const props: Land['props'] = [];
-  if (!bare)
-    for (const { kind, x, y } of map.props) if (kind !== 'bamboo') props.push({ kind, x, y });
+  const props = bare ? [] : map.props.filter((p) => p.kind !== 'bamboo');
   const { width, height, areas } = map;
   return buildWalkMap<Land>({ width, height, areas, places: [], props }, radius);
 }

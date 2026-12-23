@@ -6,6 +6,8 @@
  * 미니게임은 입력 장치 종류를 모른다: 마우스·터치·펜·키보드는 추상 입력(InputFrame)으로 바뀐다.
  */
 
+import type { Action } from '../../core/actions';
+
 /** 논리 해상도(9:16). 판정·물리는 이 좌표계로 계산해 화면 크기와 무관하게 같다. */
 export const LOGICAL_WIDTH = 360;
 export const LOGICAL_HEIGHT = 640;
@@ -93,8 +95,16 @@ export interface Stage extends StageView {
 export interface SceneContext<Result> {
   /** 판을 끝낸다(한 번만 유효) */
   finish(result: Result): void;
+  /** 판이 끝나기 전에 일어난 일을 알리고 답을 받는다(필드). 받는 쪽이 없으면 모두 된 것으로 친다 */
+  report?(action: Action): ReportReply;
   /** 화면에 그릴 문구(UI 문구는 text.ko.ts에서 넘겨받는다) */
   readonly labels: Readonly<Record<string, string>>;
+}
+
+/** 규칙이 받아들였는지와 그 뒤의 게임 시각 */
+export interface ReportReply {
+  ok: boolean;
+  minutesLeft?: number;
 }
 
 /** 미니게임 본체: 고정 간격 갱신 + 그리기 */
@@ -109,6 +119,7 @@ export interface Scene<Result> {
 }
 
 export interface MinigameOptions {
+  onReport?(action: Action): ReportReply;
   labels?: Readonly<Record<string, string>>;
   /** 화면이 숨겨지면 자동 일시정지(기본 true) */
   autoPause?: boolean;

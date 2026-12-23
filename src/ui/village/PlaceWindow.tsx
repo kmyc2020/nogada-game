@@ -11,6 +11,7 @@ import { text } from '../text.ko';
 import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
 import { FarmWindow } from '../windows/farm';
+import { FieldWindow } from '../windows/field';
 import { HallWindow } from '../windows/hall';
 import { HomeWindow } from '../windows/home';
 import {
@@ -57,6 +58,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   dive: DiveWindow,
   smith: SmithWindow,
   trail: TrailWindow,
+  field: FieldWindow,
   yard: YardWindow,
   works: WorksWindow,
   fishing: FishingWindow,
