@@ -40,12 +40,15 @@ export async function tapGround(page: Page, to: { x: number; y: number }) {
   );
 }
 
-/** 땅을 눌러 그 자리 가까이까지 걸어간다 */
+/** 땅을 눌러 그 자리 가까이까지 걸어간다. 다 걸은 뒤에만 다시 누른다(걷는 중에 자꾸 누르면 두 갈래 길 사이를 오간다) */
 export async function walkNear(page: Page, to: { x: number; y: number }, near: number) {
+  let was = { x: NaN, y: NaN };
   await expect(async () => {
     const { me } = await fieldView(page);
+    const stopped = !(Math.hypot(me.x - was.x, me.y - was.y) > 2);
+    was = me;
     const away = Math.hypot(me.x - to.x, me.y - to.y);
-    if (away >= near) await tapGround(page, to);
+    if (away >= near && stopped) await tapGround(page, to);
     expect(away).toBeLessThan(near);
   }).toPass({ intervals: [300], timeout: 25_000 });
 }
