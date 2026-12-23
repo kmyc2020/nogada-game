@@ -199,6 +199,22 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       today: { ...(s.today as object), fame: {} },
     };
   },
+  /** v19 → v20 (M8-07e): 이웃의 호감, 집 전시대, 밤배. 들어준 부탁만큼 호감을 준다 */
+  19: (s) => {
+    const met = s.neighbors as Record<string, { step: number; heard: number; day: number }>;
+    const stats = { ...(s.stats as Record<string, number>) };
+    for (const [id, r] of Object.entries(met)) if (r.step > 0) stats[`favors.${id}`] = r.step;
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 20 },
+      neighbors: Object.fromEntries(
+        Object.entries(met).map(([id, r]) => [id, { ...r, bond: 3 * r.step, told: 0, shown: [] }]),
+      ),
+      shelf: [],
+      stats,
+      today: { ...(s.today as object), nightBoat: false },
+    };
+  },
 };
 
 export class MigrationError extends Error {

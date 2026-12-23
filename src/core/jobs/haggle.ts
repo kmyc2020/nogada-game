@@ -83,9 +83,16 @@ export interface HagglePlan {
   gouge: { ratio: number; reputation: number };
   /** 손님이 얼마나 낼 마음인지 얼굴에 보인다(M8-07b 사람 보는 눈) */
   insight: boolean;
+  /** 손님의 마지막 값을 물을 수 있는 횟수(M8-07e 이웃 넉살) */
+  asks: number;
 }
 
-export type HaggleMove = { kind: 'offer'; price: number } | { kind: 'accept' } | { kind: 'pass' };
+export type HaggleMove =
+  | { kind: 'offer'; price: number }
+  | { kind: 'accept' }
+  | { kind: 'pass' }
+  /** 마지막 값 묻기: 손님이 낼 수 있는 가장 높은 값을 역제안으로 말한다 */
+  | { kind: 'ask' };
 
 /** 미니게임 성과: 늘어놓은 묶음과 흥정 기록(차례대로) */
 export interface HaggleResult {
@@ -130,6 +137,8 @@ export interface HaggleSession {
   visits: HaggleVisit[];
   /** 지금 손님(visits 인덱스). 다 끝났으면 visits.length와 같다 */
   current: number;
+  /** 남은 마지막 값 묻기 */
+  asksLeft: number;
   money: number;
   done: boolean;
 }
@@ -273,6 +282,7 @@ export function makeHagglePlan(
     bands: p.bands,
     gouge: p.gouge,
     insight: statValue(state, data, STAT.haggleInsight) > 0,
+    asks: statValue(state, data, STAT.haggleAsk),
   };
 }
 
@@ -327,6 +337,7 @@ export function startHaggle(plan: HagglePlan, display: readonly HaggleLotKey[]):
     sold: {},
     visits: [],
     current: 0,
+    asksLeft: plan.asks,
     money: 0,
     done: false,
   };
@@ -453,6 +464,10 @@ export function applyHaggleMove(session: HaggleSession, move: HaggleMove): Haggl
     reaction = 'deal';
     visit.lastReaction = reaction;
     settle(session, visit, visit.counter);
+  } else if (move.kind === 'ask') {
+    if (session.asksLeft <= 0) return bad('마지막 값을 물을 수 없음');
+    session.asksLeft -= 1;
+    visit.counter = visit.wtp;
   } else if (move.kind === 'pass') {
     visit.status = 'passed';
   } else {

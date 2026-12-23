@@ -460,5 +460,65 @@
     "name": "에픽 배율",
     "default": 1,
     "note": "에픽이 나올 확률에 곱한다(안개)"
+  },
+  {
+    "id": "price.tools",
+    "name": "일 도구 값",
+    "default": 1,
+    "note": "도구점 일 도구 값에 곱한다(이웃 물결의 단골 값)"
+  },
+  {
+    "id": "price.gear",
+    "name": "장비 값",
+    "default": 1,
+    "note": "무기·갑옷 값과 강화·새기기 품삯에 곱한다(이웃 모루의 단골 값)"
+  },
+  {
+    "id": "price.supplies",
+    "name": "준비물 값",
+    "default": 1,
+    "note": "미끼·화약·주먹밥 같은 준비물 값에 곱한다(이웃 달래의 단골 값)"
+  },
+  {
+    "id": "price.seeds",
+    "name": "씨앗 값",
+    "default": 1,
+    "note": "씨앗 값과 밭세에 곱한다(이웃 쑥뜸의 단골 값)"
+  },
+  {
+    "id": "price.yard",
+    "name": "동료 마당 값",
+    "default": 1,
+    "note": "동료 마당을 넓히는 값에 곱한다(이웃 살피의 단골 값)"
+  },
+  {
+    "id": "price.works",
+    "name": "설비 값",
+    "default": 1,
+    "note": "마을 설비 값에 곱한다(이웃 대패의 단골 값)"
+  },
+  {
+    "id": "price.rent",
+    "name": "가게 임대료",
+    "default": 1,
+    "note": "가게 임대료에 곱한다(이웃 넉살의 단골 값)"
+  },
+  {
+    "id": "fishing.nightBoat",
+    "name": "밤배",
+    "default": 0,
+    "note": "1이면 하루에 한 번, 남은 시간이 없어도 낚시 한 판을 한다(이웃 노을)"
+  },
+  {
+    "id": "haggle.ask",
+    "name": "마지막 값 묻기",
+    "default": 0,
+    "note": "좌판 흥정 한 판에 손님의 가장 높은 값을 물을 수 있는 횟수(이웃 넉살)"
+  },
+  {
+    "id": "home.shelf",
+    "name": "집 전시대",
+    "default": 0,
+    "note": "집에 올려 둘 수 있는 귀한 것의 수(이웃 대패)"
   }
 ]

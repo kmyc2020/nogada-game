@@ -19,7 +19,7 @@ import {
   qualityMultiplier,
   referencePrice,
 } from './market';
-import { isUnlocked, statValue } from './progression';
+import { isUnlocked, priced, statValue } from './progression';
 import { draftStockAt, stockAt } from './region';
 import { changeReputation } from './reputation';
 import type { Rng } from './rng';
@@ -268,7 +268,10 @@ export function runShopDay(draft: GameState, data: GameData, rng: Rng): ShopDayR
 export function shopUpkeep(state: GameState, data: GameData): { rent: number; wage: number } {
   const spot = currentSpot(state, data);
   if (!spot) return { rent: 0, wage: 0 };
-  return { rent: spot.rent, wage: state.shop.clerk ? data.shop.clerk.wage : 0 };
+  return {
+    rent: priced(state, data, STAT.priceRent, spot.rent),
+    wage: state.shop.clerk ? data.shop.clerk.wage : 0,
+  };
 }
 
 /** 가게를 비운다(진열·점원도 없어진다) */

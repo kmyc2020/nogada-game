@@ -2446,6 +2446,14 @@ a {
   font-size: 1.1rem;
   line-height: 1.55;
 }
+.hearts {
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.paper__who .hearts {
+  font-size: 0.7rem;
+}
 .talk__gift {
   display: flex;
   align-items: center;

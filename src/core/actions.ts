@@ -79,6 +79,12 @@ export type Action =
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
   | { type: 'neighbor/hear'; id: string }
   | { type: 'neighbor/help'; id: string }
+  /** 새로 찬 하트의 이야기를 듣는다 / 귀한 것을 보여 준다(물건은 그대로) (M8-07e) */
+  | { type: 'neighbor/listen'; id: string }
+  | { type: 'neighbor/show'; id: string; itemId: string; quality: number }
+  /** 집 전시대에 올리고 내리기 (M8-07e) */
+  | { type: 'shelf/put'; itemId: string; age: number; quality: number }
+  | { type: 'shelf/take'; index: number }
   /**
    * 요리 (M8-02b, 시간을 쓰지 않음): 고른 재료를 끓인다. result는 불을 본 기록이고,
    * null이면 맡겨 둔다(만들어 본 음식만). swap = 재료 하나를 다른 종류로 친다(M8-07d) /

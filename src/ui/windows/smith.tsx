@@ -13,6 +13,7 @@ import {
   smithTier,
   traitOf,
   upgradeBlock,
+  toolPrice,
   upgradeCost,
   type Ingredient,
 } from '../../core/gear';
@@ -104,8 +105,8 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
               key={x.id}
               emoji={x.emoji}
               name={plusName(x, gearPlus(state, x.id))}
-              sub={owned ? t.owned : formatKoreanNumber(x.price)}
-              tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
+              sub={owned ? t.owned : formatKoreanNumber(toolPrice(state, data, x))}
+              tone={!owned && state.player.money < toolPrice(state, data, x) ? 'down' : 'muted'}
               badge={state.tools.equipped[slotId] === x.id ? t.equipped : undefined}
               locked={!owned && !open ? conditionText(data, x.unlock) : null}
               selected={picked === x.id}
@@ -144,7 +145,7 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const now = traitOf(state, data, tool.id);
-  const cost = engraveCost(data, tool);
+  const cost = engraveCost(state, data, tool);
   const { traits } = data.gear.engrave;
   // 지금 새긴 것이 아닌 버릇으로 드는 것이 모자란지 본다
   const other = traits.find((x) => x.id !== now?.id)!;
@@ -200,7 +201,8 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const quality = gearQuality(state, tool.id);
   const power = gearPower(data, tool, plus, quality);
   const trait = traitOf(state, data, tool.id);
-  const cost = owned ? upgradeCost(data, tool, plus) : null;
+  const price = toolPrice(state, data, tool);
+  const cost = owned ? upgradeCost(state, data, tool, plus) : null;
   const made = madeItems(tool);
   const unlocked = isUnlocked(state, data, tool.unlock);
   const busy = !!state.jobs.active;
@@ -306,14 +308,14 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
           <button
             type="button"
             class="button button--primary button--go"
-            disabled={busy || !!buyBlock || state.player.money < tool.price}
+            disabled={busy || !!buyBlock || state.player.money < price}
             onClick={buy}
             data-testid="gear-buy"
           >
             {made.length > 0 ? '🔨' : '🛒'}{' '}
-            {(made.length > 0 ? ts.make : ts.buy)(formatMoney(tool.price))}
+            {(made.length > 0 ? ts.make : ts.buy)(formatMoney(price))}
           </button>
-          {(buyBlock || state.player.money < tool.price) && (
+          {(buyBlock || state.player.money < price) && (
             <p class="muted small center" data-testid="gear-block">
               {buyBlock ? (ts.blocks[buyBlock] ?? text.reject[buyBlock]) : t.noMoney}
             </p>

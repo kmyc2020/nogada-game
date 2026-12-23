@@ -152,7 +152,7 @@ export function settleDay(
   // 10. 리포트: 하루 누계를 옮기고 다음 날로 넘어간다
   report.earned = draft.today.earned + report.interest;
   report.spent = draft.today.spent;
-  draft.today = { earned: 0, spent: 0, jobs: {}, fame: {} };
+  draft.today = { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false };
   draft.clock = { day: day + 1, hour: data.game.calendar.dayStartHour };
   report.money = draft.player.money;
   report.deposit = draft.bank.deposit;

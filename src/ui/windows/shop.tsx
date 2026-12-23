@@ -1,7 +1,9 @@
 /** 내 가게(M3-06): 자리 빌리기, 진열대에 물건 놓기, 점원, 어젯밤 판매, 직접 팔기 */
 import { useState } from 'preact/hooks';
 import { isSpoiled, qualityMultiplier, referencePrice } from '../../core/market';
+import { priced } from '../../core/progression';
 import { stockAt } from '../../core/region';
+import { STAT } from '../../core/statIds';
 import {
   currentSpot,
   maxShopPrice,
@@ -59,7 +61,7 @@ export function ShopWindow({ state, data, place }: WindowProps) {
       <div class="stack" data-testid={`shop-spot-${here.id}`}>
         <p class="center">{here.desc}</p>
         <div class="chips">
-          <Chip>💰 {ts.perNight(formatMoney(here.rent))}</Chip>
+          <Chip>💰 {ts.perNight(formatMoney(priced(state, data, STAT.priceRent, here.rent)))}</Chip>
           <Chip>🧺 {text.village.job.slots(here.slots)}</Chip>
           <Chip>🧑‍🤝‍🧑 {ts.customers(Math.round(shopCustomerRate(state, data, here)))}</Chip>
         </div>

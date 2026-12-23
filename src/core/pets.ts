@@ -8,6 +8,8 @@
 import type { GameData, PetDef, PetTrickKind } from '../data';
 import type { RejectReason } from './events';
 import { isSpoiled } from './market';
+import { priced } from './progression';
+import { STAT } from './statIds';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
@@ -110,8 +112,11 @@ export function growPet(draft: GameState, data: GameData, petId: string, value: 
   return level > before ? level : null;
 }
 
-export const nextYard = (state: GameState, data: GameData) =>
-  data.pets.yard[state.pets.yard + 1] ?? null;
+/** 다음 마당 단계(값에 단골 값이 붙어 있다). 다 넓혔으면 null */
+export function nextYard(state: GameState, data: GameData) {
+  const next = data.pets.yard[state.pets.yard + 1];
+  return next ? { ...next, price: priced(state, data, STAT.priceYard, next.price) } : null;
+}
 
 export function yardBlock(state: GameState, data: GameData): RejectReason | null {
   const next = nextYard(state, data);

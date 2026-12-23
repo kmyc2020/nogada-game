@@ -1,5 +1,6 @@
 /** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isNeighborMet } from '../../core/neighbors';
 import type { DayReport } from '../../core/state';
 import { applyUpdate } from '../../pwa/register';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
@@ -138,6 +139,12 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         const raised = events.find((x) => x.type === 'fame/raised');
         if (raised?.type === 'fame/raised' && !events.some((x) => x.type === 'job/completed'))
           setToast(raisedText(data, raised));
+        const friend = events.find((x) => x.type === 'neighbor/closer' && x.hearts !== null);
+        if (friend?.type === 'neighbor/closer') {
+          const def = data.neighborById[friend.id]!;
+          if (isNeighborMet(game.getState(), data, def))
+            setToast(`💗 ${tv.neighbor.closer(def.name)}`);
+        }
         const e = events.find((x) => x.type === 'travel/arrived');
         if (e?.type === 'travel/arrived')
           setToast(

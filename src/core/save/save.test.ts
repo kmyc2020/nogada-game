@@ -326,6 +326,25 @@ describe('마이그레이션', () => {
     expect(up.meta.saveVersion).toBe(SAVE_VERSION);
   });
 
+  it('v19 저장은 들어준 부탁만큼 호감이 쌓여 있다(M8-07e)', () => {
+    const v19 = structuredClone(fixtureOf(19).raw);
+    (v19.state as { neighbors: unknown }).neighbors = {
+      'neighbor.dallae': { step: 3, heard: 3, day: 9 },
+    };
+    const up = migrateState(v19.state, 19) as GameState;
+    expect(up.neighbors['neighbor.dallae']).toEqual({
+      step: 3,
+      heard: 3,
+      day: 9,
+      bond: 3 * data.neighbors.bond.favor,
+      told: 0,
+      shown: [],
+    });
+    expect(up.stats['favors.neighbor.dallae']).toBe(3);
+    expect(up.shelf).toEqual([]);
+    expect(up.today.nightBoat).toBe(false);
+  });
+
   it('v13 저장은 오늘의 일 없이 이어지고, 자고 나면 생긴다', () => {
     const { raw, state } = fixtureOf(13);
     expect((raw.state as { happening?: unknown }).happening).toBeUndefined();

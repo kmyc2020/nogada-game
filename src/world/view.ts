@@ -20,6 +20,8 @@ import {
   favorBlock,
   isFavorHeard,
   isNeighborDone,
+  showable,
+  untoldHeart,
   neighborsHere,
 } from '../core/neighbors';
 import { hoursLeftOf } from '../core/time';
@@ -79,7 +81,7 @@ export interface NeighborView {
   name: string;
   look: Look;
   path: NeighborDef['path'];
-  /** 머리 위 표시: 새 부탁 💬, 지금 건넬 수 있음 ❗ */
+  /** 머리 위 표시: 지금 건넬 수 있음 ❗, 하트가 찼음 💗, 새 부탁 💬, 자랑할 것이 있음 ✨ */
   mark: string | null;
   /** 부탁이 없으면 하는 말. null이면 부탁을 듣는 창을 연다 */
   lines: string[] | null;
@@ -90,6 +92,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   spoil: '⏰',
   'quest-ready': '🎁',
   promote: '⭐',
+  'night-boat': '🏮',
   'day-over': '🌙',
   ripe: '🧺',
   'quest-due': '⌛',
@@ -261,20 +264,28 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
   const { id, name, look, path } = def;
   const favor = currentFavor(state, def);
   const lines = isNeighborDone(state, def) ? def.friend : def.later;
+  const heard = favor !== null && isFavorHeard(state, def);
+  const proud = showable(state, data, def).length > 0;
+  const heart = untoldHeart(state, data, def) !== null;
+  const mark =
+    heard && favorBlock(state, data, favor) === null
+      ? '❗'
+      : heart
+        ? '💗'
+        : favor && !heard
+          ? '💬'
+          : proud
+            ? '✨'
+            : null;
   return {
     id,
     name,
     look,
     path,
-    mark: !favor
-      ? null
-      : !isFavorHeard(state, def)
-        ? '💬'
-        : favorBlock(state, data, favor) === null
-          ? '❗'
-          : null,
+    mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
-    lines: favor ? null : [...skyTalk(data, state.clock.day).slice(0, 1), ...lines],
+    lines:
+      favor || heart || proud ? null : [...skyTalk(data, state.clock.day).slice(0, 1), ...lines],
   };
 }
 
@@ -284,7 +295,7 @@ export function neighborToVisit(
   data: GameData,
 ): { id: string; name: string; mark: string } | null {
   const list = neighborsHere(state, data).map((n) => neighborView(state, data, n));
-  const found = list.find((n) => n.mark === '❗') ?? list.find((n) => n.mark);
+  const found = ['❗', '💗', '💬'].flatMap((m) => list.filter((n) => n.mark === m))[0];
   return found ? { id: found.id, name: found.name, mark: found.mark! } : null;
 }
 

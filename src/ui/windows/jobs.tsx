@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { seasonOf } from '../../core/calendar';
 import { carryPayPerBox } from '../../core/jobs/carry';
+import { nightBoatWaits } from '../../core/jobs/fishing';
 import {
   haggleSlotsAt,
   makeHagglePlan,
@@ -66,7 +67,8 @@ function StartBar(p: {
 }) {
   const jobs = useJobs();
   const job = p.data.jobById[p.jobId]!;
-  const noTime = hoursLeft(p.state, p.data) < job.hours;
+  const night = nightBoatWaits(p.state, p.data, p.jobId);
+  const noTime = !night && hoursLeft(p.state, p.data) < job.hours;
   const off = jobs.busy || !p.siteId || !!p.block || noTime;
   const fresh = firstRoundRate(p.state, p.data, p.jobId);
   return (
@@ -75,6 +77,11 @@ function StartBar(p: {
       {fresh > 0 && !p.block && !noTime && (
         <p class="notice notice--good" data-testid="first-round">
           ☀️ {t.firstRound(Math.round(fresh * 100))}
+        </p>
+      )}
+      {night && !p.block && (
+        <p class="notice notice--good" data-testid="night-boat">
+          🏮 {t.nightBoat}
         </p>
       )}
       {(p.block || noTime) && (
@@ -97,7 +104,7 @@ function StartBar(p: {
           data-testid={p.testId}
         >
           {job.emoji} {p.label}
-          <small>{tj.hours(job.hours)}</small>
+          <small>{night ? t.nightFree : tj.hours(job.hours)}</small>
         </button>
         <button
           type="button"
@@ -115,7 +122,7 @@ function StartBar(p: {
         jobId={p.jobId}
         siteId={p.siteId}
         hours={job.hours}
-        disabled={off}
+        disabled={off || night}
       />
     </>
   );

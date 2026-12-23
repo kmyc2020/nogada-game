@@ -3,12 +3,14 @@
  *
  * - 부탁은 늘 다른 일의 것이다. 기한이 없고, 안 들어줘도 사이가 식지 않는다.
  * - 다음 부탁은 하루 지난 뒤에 한다. 다 들어주면 돈으로 못 사는 능력을 늘 얻는다(능력치 효과).
+ * - 호감(M8-07e)은 하던 일을 하면 따라 오르고, 내려가는 일은 없다. 하트가 차면 찾아갔을 때 이야기를 들려준다.
  */
 import type { Effect, FavorDef, GameData, NeighborDef } from '../data';
 import type { RejectReason } from './events';
 import { isSpoiled } from './market';
 import { companion } from './pets';
 import { isUnlocked } from './progression';
+import { lotRarity } from './rarity';
 import { allStocks } from './region';
 import type { GameState } from './state';
 
@@ -19,19 +21,38 @@ export interface NeighborRecord {
   heard: number;
   /** 마지막 부탁을 들어준 날(다음 부탁은 그다음 날부터) */
   day: number;
+  /** 호감 (M8-07e) */
+  bond: number;
+  /** 들은 하트 이야기 수 */
+  told: number;
+  /** 보여 준 귀한 것(물건 ID, 잘 만든 것은 `물건 ID@등급`) */
+  shown: string[];
 }
 export type NeighborsState = Record<string, NeighborRecord>;
 
-const NEW: NeighborRecord = { step: 0, heard: 0, day: 0 };
+export const NEW_NEIGHBOR: NeighborRecord = {
+  step: 0,
+  heard: 0,
+  day: 0,
+  bond: 0,
+  told: 0,
+  shown: [],
+};
 export const neighborRecord = (state: GameState, id: string): NeighborRecord =>
-  state.neighbors[id] ?? NEW;
+  state.neighbors[id] ?? NEW_NEIGHBOR;
 
 export const isNeighborDone = (state: GameState, def: NeighborDef) =>
   neighborRecord(state, def.id).step >= def.favors.length;
 
+/** 말을 나눈 적이 있는지. 만나기 전에도 그 이웃의 의뢰를 하면 호감은 쌓인다 */
+export const talkedTo = (state: GameState, id: string): boolean => {
+  const r = state.neighbors[id];
+  return !!r && r.heard + r.told + r.shown.length > 0;
+};
+
 /** 만날 수 있는 이웃인지(한번 말을 나눴으면 늘 있다) */
 export const isNeighborMet = (state: GameState, data: GameData, def: NeighborDef) =>
-  state.neighbors[def.id] !== undefined || isUnlocked(state, data, def.unlock);
+  talkedTo(state, def.id) || isUnlocked(state, data, def.unlock);
 
 /** 지금 마을에 나와 있는 이웃 */
 export const neighborsHere = (state: GameState, data: GameData): NeighborDef[] =>
@@ -96,7 +117,60 @@ export function giveFavor(
 
 /** 다 들어준 이웃이 주는 효과 */
 export const neighborEffects = (state: GameState, data: GameData): Effect[] =>
-  data.neighbors.people.flatMap((n) => (isNeighborDone(state, n) ? n.reward.effects : []));
+  data.neighbors.people.flatMap((n) => [
+    ...(isNeighborDone(state, n) ? n.reward.effects : []),
+    ...n.hearts.slice(0, neighborRecord(state, n.id).told).flatMap((h) => h.gift?.effects ?? []),
+  ]);
+
+// ── 호감 (M8-07e) ────────────────────────────────────────────
+
+export const heartsFor = (data: GameData, bond: number): number =>
+  data.neighbors.bond.hearts.filter((min) => bond >= min).length;
+
+export const heartsOf = (state: GameState, data: GameData, id: string): number =>
+  heartsFor(data, neighborRecord(state, id).bond);
+
+/** 아직 못 들은 하트 이야기(번호). 없으면 null */
+export function untoldHeart(state: GameState, data: GameData, def: NeighborDef): number | null {
+  const { told } = neighborRecord(state, def.id);
+  return told < heartsOf(state, data, def.id) ? told : null;
+}
+
+export const clientNeighbor = (data: GameData, clientId: string): NeighborDef | undefined =>
+  data.neighbors.people.find((n) => n.clients.includes(clientId));
+
+/** 이 이웃에게 아직 안 보여 준, 지금 가진 귀한 것(종류마다 하나) */
+export function showable(
+  state: GameState,
+  data: GameData,
+  def: NeighborDef,
+): { itemId: string; quality: number; key: string }[] {
+  const { shown } = neighborRecord(state, def.id);
+  const out = new Map<string, { itemId: string; quality: number; key: string }>();
+  for (const { itemId, quality, qty } of state.inventory) {
+    const item = data.itemById[itemId];
+    if (qty <= 0 || !item || !def.loves.includes(item.category)) continue;
+    const grade = lotRarity(data, itemId, quality);
+    if (!grade) continue;
+    const key = grade === item.rarity ? itemId : `${itemId}@${grade}`;
+    if (!shown.includes(key) && !out.has(key)) out.set(key, { itemId, quality, key });
+  }
+  return [...out.values()];
+}
+
+/** 호감을 더한다(초안을 바꾼다). 하트가 새로 차면 그 수를 돌려준다 */
+export function addBond(
+  draft: GameState,
+  data: GameData,
+  id: string,
+  points: number,
+): number | null {
+  const record = (draft.neighbors[id] ??= { ...NEW_NEIGHBOR, shown: [] });
+  const before = heartsFor(data, record.bond);
+  record.bond += points;
+  const after = heartsFor(data, record.bond);
+  return after > before ? after : null;
+}
 
 /** 이 산길에서 찾을 수 있는 잃은 물건(부탁을 들었고 아직 못 찾았을 때) */
 export function lostItemAt(state: GameState, data: GameData, siteId: string): string | null {

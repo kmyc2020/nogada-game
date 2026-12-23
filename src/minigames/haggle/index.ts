@@ -3,7 +3,7 @@
  *
  * - 실시간 제한이 없다: 손님은 값을 부를 때까지 기다리고, 결과도 '다음 손님'을 누를 때까지 남는다.
  * - 값은 슬라이더(끌기)·−/+ 버튼·←→(1냥)·↑↓(장터 값의 5%)로 고른다. 부르기 = 버튼·Space·Enter,
- *   역제안 받기 = 버튼·F, 보내기 = 버튼·B.
+ *   역제안 받기 = 버튼·F, 보내기 = 버튼·B, 마지막 값 묻기(이웃 넉살) = 버튼·T.
  *
  * 손님 반응·역제안·판매는 코어(applyHaggleMove)가 정한다. 여기서는 흥정 기록(moves)만 쌓는다.
  */
@@ -49,6 +49,7 @@ export const HAGGLE_LAYOUT = {
   offer: { x: 12, y: 508, w: 164, h: 52 } as Rect,
   accept: { x: 184, y: 508, w: 164, h: 52 } as Rect,
   pass: { x: 12, y: 572, w: 120, h: 44 } as Rect,
+  ask: { x: 144, y: 572, w: 204, h: 44 } as Rect,
   next: { x: 60, y: 508, w: 240, h: 52 } as Rect,
 };
 const L = HAGGLE_LAYOUT;
@@ -75,6 +76,8 @@ export function createHaggleScene(
   let finished = false;
   /** 마지막 반응(말풍선) */
   let reaction: HaggleReaction | null = null;
+  /** 지금 손님이 마지막 값을 말했는지 */
+  let asked = false;
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
     let s = ctx.labels[key] ?? key;
@@ -125,6 +128,7 @@ export function createHaggleScene(
     shown += 1;
     price = 0;
     reaction = null;
+    asked = false;
     if (shown >= session.visits.length) {
       phase = 'done';
       finish();
@@ -154,6 +158,11 @@ export function createHaggleScene(
     if (v?.status === 'bargain' && v.counter !== null) act({ kind: 'accept' });
   };
   const pass = () => act({ kind: 'pass' });
+  const ask = () => {
+    if (!session || session.asksLeft <= 0) return;
+    act({ kind: 'ask' });
+    asked = true;
+  };
 
   function setPriceFromX(x: number) {
     const v = visit();
@@ -193,6 +202,7 @@ export function createHaggleScene(
           else if (inRect(L.offer, e.x, e.y)) offer();
           else if (inRect(L.accept, e.x, e.y)) accept();
           else if (inRect(L.pass, e.x, e.y)) pass();
+          else if (inRect(L.ask, e.x, e.y)) ask();
         } else if (e.type === 'longpress' && !e.byKey) {
           if (inRect(L.minus, e.x, e.y)) nudge(-bigStep());
           else if (inRect(L.plus, e.x, e.y)) nudge(bigStep());
@@ -203,6 +213,7 @@ export function createHaggleScene(
           else if (e.command === 'down') nudge(-bigStep());
           else if (e.command === 'mark') accept();
           else if (e.command === 'tool') pass();
+          else if (e.command === 'trick') ask();
         }
       } else if (phase === 'outcome') {
         if ((e.type === 'tap' || e.type === 'longpress') && (e.byKey || inRect(L.next, e.x, e.y))) {
@@ -325,6 +336,7 @@ export function createHaggleScene(
     if (v.status === 'sold') return label('deal', { price: v.price });
     if (v.status === 'left') return label('walkout');
     if (v.status === 'passed') return label('passed');
+    if (asked && v.counter !== null) return label('lastPrice', { counter: v.counter });
     if (reaction && v.counter !== null) return label(reaction, { counter: v.counter });
     return c.greeting;
   }
@@ -430,7 +442,9 @@ export function createHaggleScene(
     g.font = '12px system-ui, sans-serif';
     g.fillStyle = '#6b5b45';
     g.textAlign = 'start';
-    g.fillText(label('marketMark'), L.pass.x + L.pass.w + 12, L.pass.y + L.pass.h / 2);
+    if (plan.asks > 0)
+      button(g, L.ask, label('ask', { n: session?.asksLeft ?? 0 }), (session?.asksLeft ?? 0) > 0);
+    else g.fillText(label('marketMark'), L.pass.x + L.pass.w + 12, L.pass.y + L.pass.h / 2);
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
   }
@@ -494,6 +508,7 @@ export function createHaggleScene(
         slot: v?.slot ?? -1,
         qty: v?.qty ?? 0,
         counter: v?.counter ?? null,
+        asksLeft: session?.asksLeft ?? 0,
         patienceLeft: v?.patienceLeft ?? 0,
         marketPrice: v?.marketPrice ?? 0,
         gouge: !!v && isGouge(plan, { ...v, price }),

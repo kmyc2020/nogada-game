@@ -12,7 +12,16 @@ import { LOG_LIMIT, type GameState } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite } from './jobs';
-import { statValue, isUnlocked, nextGrade, promotionBlock, unlocksBetween } from './progression';
+import { nightBoatWaits } from './jobs/fishing';
+import {
+  statValue,
+  isUnlocked,
+  nextGrade,
+  priced,
+  promotionBlock,
+  unlocksBetween,
+} from './progression';
+import { shelfLuck, shelfRoom } from './shelf';
 import {
   addSalePressure,
   isBuyable,
@@ -27,7 +36,7 @@ import { canSpendHours, earn, hoursLeftOf, settleDay, spend, spendHours } from '
 import { isJobClosedByWeather } from './world';
 import { canSwap, fameTier, gainFame } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
-import { changeReputation } from './reputation';
+import { changeReputation, reputationTier } from './reputation';
 import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
 import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
 import { apprenticeRecipes, isWorkersUnlocked, maxWorkers } from './workers';
@@ -57,16 +66,22 @@ import {
   madeItems,
   makeBlock,
   upgradeBlock,
+  toolPrice,
   upgradeCost,
   useIngredients,
 } from './gear';
 import {
   currentFavor,
+  addBond,
+  clientNeighbor,
   favorBlock,
   giveFavor,
   isFavorHeard,
   neighborRecord,
   neighborsHere,
+  NEW_NEIGHBOR,
+  showable,
+  untoldHeart,
 } from './neighbors';
 import {
   dishFor,
@@ -82,6 +97,7 @@ import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happe
 import { applyTrip, trailRecord } from './explore';
 import {
   assetBlock,
+  assetPrice,
   deliverable,
   ENDING_FLAG,
   finaleDay,
@@ -153,8 +169,9 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
     return ctx.reject('weather-closed');
   }
-  if (!canSpendHours(before, data, job.hours)) return ctx.reject('not-enough-time');
-  return { job, rules, zone };
+  const night = !canSpendHours(before, data, job.hours);
+  if (night && !nightBoatWaits(before, data, jobId)) return ctx.reject('not-enough-time');
+  return { job, rules, zone, night };
 }
 
 /** 오늘의 일에 손을 댔다고 적는다(그날 처음이면 해 본 날 수도 센다) */
@@ -281,21 +298,22 @@ const handlers: HandlerTable = {
     if (!tool) return ctx.reject('unknown-tool');
     if (draft.tools.owned.includes(tool.id)) return ctx.reject('already-owned');
     if (tool.deprecated || !isUnlocked(before, data, tool.unlock)) return ctx.reject('locked');
-    if (draft.player.money < tool.price) return ctx.reject('not-enough-money');
+    const price = toolPrice(before, data, tool);
+    if (draft.player.money < price) return ctx.reject('not-enough-money');
     const gear = isGear(data, tool);
     if ((equip || gear) && draft.jobs.active) return ctx.reject('job-in-progress');
     const cannotMake = makeBlock(before, data, tool);
     if (cannotMake) return ctx.reject(cannotMake);
-    spend(draft, tool.price);
+    spend(draft, price);
     const quality = useIngredients(draft, data, madeItems(tool));
     if (quality > 0) draft.gear.quality[tool.id] = quality;
     draft.tools.owned.push(tool.id);
     const spent = gear ? 'spent.gear' : 'spent.tools';
-    draft.stats[spent] = (draft.stats[spent] ?? 0) + tool.price;
+    draft.stats[spent] = (draft.stats[spent] ?? 0) + price;
     ctx.emit({
       type: 'tool/bought',
       toolId: tool.id,
-      price: tool.price,
+      price,
       ...(quality > 0 ? { quality } : {}),
     });
     if (equip) {
@@ -313,7 +331,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const block = upgradeBlock(before, data, toolId);
     if (block) return ctx.reject(block);
-    const cost = upgradeCost(data, data.toolById[toolId]!, gearPlus(before, toolId))!;
+    const cost = upgradeCost(before, data, data.toolById[toolId]!, gearPlus(before, toolId))!;
     spend(draft, cost.money);
     useIngredients(draft, data, cost.items);
     draft.gear.plus[toolId] = cost.plus;
@@ -324,7 +342,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const block = engraveBlock(before, data, toolId, traitId);
     if (block) return ctx.reject(block);
-    const cost = engraveCost(data, data.toolById[toolId]!);
+    const cost = engraveCost(before, data, data.toolById[toolId]!);
     spend(draft, cost.money);
     useIngredients(draft, data, cost.items);
     draft.gear.trait[toolId] = traitId;
@@ -381,7 +399,7 @@ const handlers: HandlerTable = {
     if (supply.deprecated || !isUnlocked(before, data, supply.unlock)) return ctx.reject('locked');
     if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
     if (draft.jobs.active) return ctx.reject('job-in-progress');
-    const price = supply.price * qty;
+    const price = priced(before, data, STAT.priceSupplies, supply.price) * qty;
     if (draft.player.money < price) return ctx.reject('not-enough-money');
     if (!canStore(before, data, itemId, qty)) return ctx.reject('storage-full');
     spend(draft, price);
@@ -738,7 +756,7 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     if (!canGrow(before, data, crop)) return ctx.reject('out-of-season');
     if (plots > freePlots(before, data)) return ctx.reject('no-free-plot');
-    const cost = sowCost(data, crop, plots);
+    const cost = sowCost(before, data, crop, plots);
     if (draft.player.money < cost) return ctx.reject('not-enough-money');
     if (!canSpendHours(draft, data, data.farm.sowHours)) return ctx.reject('not-enough-time');
     spend(draft, cost);
@@ -832,13 +850,15 @@ const handlers: HandlerTable = {
     });
   },
   'job/start': (draft, { jobId, zoneId }, ctx) => {
-    checkJobStart(ctx, jobId, zoneId);
-    draft.jobs.active = { jobId, zoneId, day: draft.clock.day, hour: draft.clock.hour };
+    const { night } = checkJobStart(ctx, jobId, zoneId);
+    const { day, hour } = draft.clock;
+    draft.jobs.active = { jobId, zoneId, day, hour, ...(night && { night }) };
     ctx.emit({ type: 'job/started', jobId, zoneId });
   },
   'job/quick': (draft, { jobId, zoneId }, ctx) => {
     const { data, before } = ctx;
-    const { job, rules } = checkJobStart(ctx, jobId, zoneId);
+    const { job, rules, night } = checkJobStart(ctx, jobId, zoneId);
+    if (night) return ctx.reject('not-enough-time');
     if (!isQuickUnlocked(before, data, jobId)) return ctx.reject('locked');
     const reward = quickReward(before, data, jobId, zoneId);
     if (!reward) return ctx.reject('no-recent');
@@ -962,8 +982,9 @@ const handlers: HandlerTable = {
     // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
     // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
     const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
-    const hours = downed ? hoursLeftOf(draft, ctx.data) : job.hours;
+    const hours = active.night ? 0 : downed ? hoursLeftOf(draft, ctx.data) : job.hours;
     spendHours(draft, ctx.data, hours);
+    if (active.night) draft.today.nightBoat = true;
     const firstWin = !!rewards.trip?.won && trailRecord(ctx.before, rewards.trip.siteId).wins === 0;
     if (rewards.trip) applyTrip(draft, rewards.trip);
     draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
@@ -1037,7 +1058,7 @@ const handlers: HandlerTable = {
   'works/buy': (draft, { assetId }, ctx) => {
     const block = assetBlock(ctx.before, ctx.data, assetId);
     if (block) return ctx.reject(block);
-    const { price } = ctx.data.assetById[assetId]!;
+    const price = assetPrice(ctx.before, ctx.data, ctx.data.assetById[assetId]!);
     spend(draft, price);
     draft.works.assets[assetId] = { day: draft.clock.day, resting: false };
     draft.stats['spent.works'] = (draft.stats['spent.works'] ?? 0) + price;
@@ -1130,9 +1151,51 @@ const handlers: HandlerTable = {
     const def = neighborsHere(before, data).find((n) => n.id === id);
     if (!def || !currentFavor(before, def)) return ctx.reject('no-favor');
     if (isFavorHeard(before, def)) return ctx.reject('already-done');
-    const { step, day } = neighborRecord(before, id);
-    draft.neighbors[id] = { step, day, heard: step + 1 };
+    const record = neighborRecord(before, id);
+    const { step } = record;
+    draft.neighbors[id] = { ...record, shown: [...record.shown], heard: step + 1 };
     ctx.emit({ type: 'neighbor/heard', id, step });
+  },
+  'neighbor/listen': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    const def = neighborsHere(before, data).find((n) => n.id === id);
+    const heart = def ? untoldHeart(before, data, def) : null;
+    if (heart === null) return ctx.reject('no-favor');
+    // 단골 값·전시대처럼 판 계획을 바꿀 수 있으므로 판 도중에는 듣지 않는다
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    draft.neighbors[id]!.told = heart + 1;
+    ctx.emit({ type: 'neighbor/told', id, heart });
+  },
+  'neighbor/show': (draft, { id, itemId, quality }, ctx) => {
+    const { data, before } = ctx;
+    const def = neighborsHere(before, data).find((n) => n.id === id);
+    const found =
+      def && showable(before, data, def).find((x) => x.itemId === itemId && x.quality === quality);
+    if (!found) return ctx.reject('already-done');
+    (draft.neighbors[id] ??= { ...NEW_NEIGHBOR, shown: [] }).shown.push(found.key);
+    ctx.emit({ type: 'neighbor/shown', id, itemId });
+  },
+  'shelf/put': (draft, { itemId, age, quality }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    if (before.shelf.length >= shelfRoom(before, data)) return ctx.reject('storage-full');
+    if (shelfLuck(data, itemId, quality) <= 0 || isSpoiled(data, itemId, age))
+      return ctx.reject('unknown-item');
+    const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
+    if (!removeFromInventory(draft.inventory, itemId, 1, same))
+      return ctx.reject('not-enough-items');
+    draft.shelf.push({ itemId, quality, age });
+    ctx.emit({ type: 'shelf/changed', itemId, put: true });
+  },
+  'shelf/take': (draft, { index }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const item = before.shelf[index];
+    if (!item) return ctx.reject('unknown-item');
+    if (!canStore(before, data, item.itemId, 1)) return ctx.reject('storage-full');
+    draft.shelf.splice(index, 1);
+    addToInventory(draft.inventory, item.itemId, 1, item.age, item.quality);
+    ctx.emit({ type: 'shelf/changed', itemId: item.itemId, put: false });
   },
   'cook/make': (draft, { picks, result, swap }, ctx) => {
     const { data, before } = ctx;
@@ -1190,8 +1253,11 @@ const handlers: HandlerTable = {
     const block = favorBlock(before, data, favor);
     if (block) return ctx.reject(block);
     const given = giveFavor(draft, data, favor);
-    const step = neighborRecord(before, id).step + 1;
-    draft.neighbors[id] = { step, heard: step, day: before.clock.day };
+    const record = neighborRecord(before, id);
+    const step = record.step + 1;
+    const { day } = before.clock;
+    draft.neighbors[id] = { ...record, shown: [...record.shown], step, heard: step, day };
+    draft.stats[`favors.${id}`] = step;
     ctx.emit({
       type: 'neighbor/helped',
       id,
@@ -1259,6 +1325,36 @@ function spreadFame(before: GameState, draft: GameState, data: GameData, events:
   }
 }
 
+/** 하던 일을 하면 이웃과 친해진다. 내려가는 일은 없다. 모든 행동 뒤에 지난다(M8-07e) */
+function befriend(before: GameState, draft: GameState, data: GameData, events: GameEvent[]): void {
+  const { bond, people } = data.neighbors;
+  const closer = (id: string, points: number) =>
+    events.push({
+      type: 'neighbor/closer',
+      id,
+      points,
+      hearts: addBond(draft, data, id, points),
+    });
+  for (const e of [...events]) {
+    if (e.type === 'neighbor/helped') closer(e.id, bond.favor);
+    else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
+    else if (e.type === 'quest/delivered') {
+      const quest = before.quests.active.find((q) => q.id === e.questId);
+      const friend = quest && clientNeighbor(data, quest.clientId);
+      if (friend) closer(friend.id, bond.quest);
+    } else if (e.type === 'fame/raised') {
+      for (const n of people) if (n.field === e.field) closer(n.id, bond.fame);
+    }
+  }
+  // 장사 평판이 지금까지 가장 높은 단계에 올랐을 때
+  const now = reputationTier(draft, data).min;
+  const best = before.stats[BEST_REPUTATION] ?? reputationTier(before, data).min;
+  if (now <= best) return;
+  draft.stats[BEST_REPUTATION] = now;
+  for (const n of people) if (n.field === null) closer(n.id, bond.fame);
+}
+const BEST_REPUTATION = 'reputation.best';
+
 export function reduce(state: GameState, action: Action, data: GameData): ReduceResult {
   const events: GameEvent[] = [];
   const ctx: HandlerContext = {
@@ -1275,6 +1371,7 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
       handler(draft, action, ctx);
       gainXp(state, draft, data, events);
       spreadFame(state, draft, data, events);
+      befriend(state, draft, data, events);
       const logged = events.filter(isLoggable);
       if (logged.length > 0) {
         draft.log.push(...logged);

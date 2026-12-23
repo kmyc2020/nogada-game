@@ -202,7 +202,7 @@ export function createAdventurer(host: AdventureHost) {
       const tool = nextTool(slot);
       const lists: readonly Ingredient[][] = [
         tool && isUnlocked(get(), data, tool.unlock) ? [...madeItems(tool)] : [],
-        now ? [...(upgradeCost(data, now, gearPlus(get(), now.id))?.items ?? [])] : [],
+        now ? [...(upgradeCost(get(), data, now, gearPlus(get(), now.id))?.items ?? [])] : [],
       ];
       for (const { itemId, qty } of lists.flat())
         if (data.itemById[itemId]!.category === 'loot' && itemCount(get(), itemId) < qty)
@@ -248,7 +248,7 @@ export function createAdventurer(host: AdventureHost) {
           const now = worn(slot);
           if (!now) continue;
           const plus = gearPlus(get(), now.id);
-          const cost = plus < maxPlus(data) ? upgradeCost(data, now, plus) : null;
+          const cost = plus < maxPlus(data) ? upgradeCost(get(), data, now, plus) : null;
           // 다음 단계를 살 수 있는 등급이면 강화에는 주머니의 일부만 쓴다
           const better = tool && isUnlocked(get(), data, tool.unlock);
           if (!cost || cost.money > purse * (better ? 0.35 : 1)) continue;
@@ -275,7 +275,7 @@ export function createAdventurer(host: AdventureHost) {
     const traitId = skill.heavy ? 'trait.heavy' : 'trait.sling';
     if (!weapon || !canEngrave(get(), data) || traitOf(get(), data, weapon.id)?.id === traitId)
       return;
-    const cost = engraveCost(data, weapon);
+    const cost = engraveCost(get(), data, weapon);
     if (cost.money > purse || !gather(cost.items, false) || !gather(cost.items, true)) return;
     if (withdrawFor(cost.money)) act({ type: 'gear/engrave', toolId: weapon.id, traitId });
   };

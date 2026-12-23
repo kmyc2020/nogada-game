@@ -1,5 +1,5 @@
 {
-  "note": "등급과 귀한 것 (M8-07a, LOOP §1). grades = 물건·장비·도구·동료·적이 함께 쓰는 다섯 등급. rare·epic = 직접 한 판마다 만날 확률(운 1마다 perLuck), firstBy = 처음 레어는 늦어도 이 판에, perMiss = 못 만난 판마다 더하는 확률. finds = 어디서 나오는지(광맥 층·낚시 자리·작물·탐험지). 물건의 등급은 items.json rarity",
+  "note": "등급과 귀한 것 (M8-07a, LOOP §1). grades = 물건·장비·도구·동료·적이 함께 쓰는 다섯 등급. rare·epic = 직접 한 판마다 만날 확률(운 1마다 perLuck), firstBy = 처음 레어는 늦어도 이 판에, perMiss = 못 만난 판마다 더하는 확률. finds = 어디서 나오는지(광맥 층·낚시 자리·작물·탐험지). 물건의 등급은 items.json rarity. shelf = 집 전시대에 올려 둔 것이 그 일의 운에 더하는 값",
   "grades": [
     {
       "id": "common",
@@ -81,7 +81,10 @@
       "epic": 9
     }
   },
-  "links": { "itemUses": 2, "luckSources": 3 },
+  "links": {
+    "itemUses": 2,
+    "luckSources": 3
+  },
   "collector": {
     "client": "client.collector",
     "template": "quest.collector",
@@ -162,23 +165,23 @@
     },
     {
       "item": "sea.pattern_abalone",
-      "sites": ["reef.meonmul"]
+      "sites": ["reef.meonmul", "reef.deep"]
     },
     {
       "item": "gem.coral",
-      "sites": ["reef.meonmul"]
+      "sites": ["reef.meonmul", "reef.deep"]
     },
     {
       "item": "sea.gold_conch",
-      "sites": ["reef.meonmul"]
+      "sites": ["reef.meonmul", "reef.deep"]
     },
     {
       "item": "gem.black_pearl",
-      "sites": ["reef.meonmul"]
+      "sites": ["reef.meonmul", "reef.deep"]
     },
     {
       "item": "sea.star_urchin",
-      "sites": ["reef.meonmul"]
+      "sites": ["reef.meonmul", "reef.deep"]
     },
     {
       "item": "herb.wild_ginseng",
@@ -200,5 +203,11 @@
       "item": "gem.amber",
       "sites": ["trail.backhill", "trail.grotto", "trail.moonshade"]
     }
-  ]
+  ],
+  "shelf": {
+    "rare": 1,
+    "epic": 3,
+    "legend": 6,
+    "mythic": 10
+  }
 }

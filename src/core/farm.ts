@@ -10,7 +10,7 @@ import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
 import { hasTrick } from './fame';
 import { storageFree } from './storage';
-import { isUnlocked, statValue } from './progression';
+import { isUnlocked, priced, statValue } from './progression';
 import { rollFind } from './rarity';
 import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
@@ -44,8 +44,9 @@ export const hasGreenhouse = (state: GameState, data: GameData) =>
   worksStat(state, data, STAT.farmAllSeason) >= 1;
 
 /** 칸 수만큼 심는 값: 씨앗값 + 밭세(자라는 날 수만큼) */
-export function sowCost(data: GameData, crop: CropDef, plots: number): number {
-  return plots * (crop.seedPrice + data.farm.rentPerPlotDay * crop.growthDays);
+export function sowCost(state: GameState, data: GameData, crop: CropDef, plots: number): number {
+  const each = crop.seedPrice + data.farm.rentPerPlotDay * crop.growthDays;
+  return plots * priced(state, data, STAT.priceSeeds, each);
 }
 
 /** 익는 날(이날 아침부터 거둘 수 있다) */

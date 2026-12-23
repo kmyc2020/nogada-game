@@ -65,7 +65,7 @@ export function FarmWindow({ state, data }: WindowProps) {
     crops.find((c) => c.id === cropId && canGrow(state, data, c)) ??
     crops.find((c) => canGrow(state, data, c));
   const n = Math.max(1, Math.min(plots, free));
-  const cost = chosen ? sowCost(data, chosen, n) : 0;
+  const cost = chosen ? sowCost(state, data, chosen, n) : 0;
   const itemOf = (id: string) => data.cropById[id]?.item ?? '';
   const nameOf = (id: string) => data.itemById[itemOf(id)]?.name ?? id;
 

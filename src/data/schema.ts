@@ -1840,6 +1840,12 @@ export const neighborSchema = z.strictObject({
   path: z.array(point).min(2),
   /** 마을에 나타나는 때 */
   unlock: conditionSchema,
+  /** 명성이 오르면 함께 좋아하는 분야(M8-07e). null이면 장사 평판을 본다 */
+  field: z.nullable(contentId),
+  /** 보여 주면 좋아하는 귀한 것의 분류 */
+  loves: z.array(key).min(1),
+  /** 이 이웃과 이어진 게시판 의뢰인 */
+  clients: z.array(contentId).min(1),
   /** 차례로 이어지는 부탁. 다음 부탁은 하루 지난 뒤에 말한다 */
   favors: z
     .array(
@@ -1865,11 +1871,32 @@ export const neighborSchema = z.strictObject({
     text: line,
     effects: z.array(effectSchema).min(1),
   }),
+  /** 하트마다 들려주는 것(M8-07e). gift가 있으면 그때부터 늘 도와준다 */
+  hearts: z.array(
+    z.strictObject({
+      text: line,
+      gift: z.strictObject({ name, effects: z.array(effectSchema).min(1) }).optional(),
+    }),
+  ),
   /** 부탁이 없는 날 하는 말 / 다 들어준 뒤에 하는 말 */
   later: z.array(line).min(1),
   friend: z.array(line).min(1),
 });
-export const neighborsSchema = z.strictObject({ note, people: z.array(neighborSchema).min(1) });
+export const neighborsSchema = z.strictObject({
+  note,
+  /** 호감(M8-07e). 오르기만 한다 */
+  bond: z.strictObject({
+    favor: count,
+    quest: count,
+    /** 그 분야 명성(없으면 장사 평판)이 한 단 오를 때 */
+    fame: count,
+    /** 귀한 것을 처음 보여 줄 때(종류마다 한 번) */
+    show: count,
+    /** 하트가 차는 호감 */
+    hearts: z.array(count).min(1),
+  }),
+  people: z.array(neighborSchema).min(1),
+});
 export type NeighborsConfig = z.infer<typeof neighborsSchema>;
 export type NeighborDef = NeighborsConfig['people'][number];
 export type FavorDef = NeighborDef['favors'][number];
@@ -1983,6 +2010,8 @@ export const raritySchema = z.strictObject({
   mining: z.strictObject({ epicCells: count }),
   /** 물질: 이 줄부터 아래에 있다 */
   dive: z.strictObject({ minRow: z.strictObject({ rare: count, epic: count }) }),
+  /** 집 전시대(M8-07e): 올려 둔 것이 그 일의 귀한 것 운에 더하는 값 */
+  shelf: z.strictObject({ rare: positive, epic: positive, legend: positive, mythic: positive }),
   /** 가진 귀한 것을 보고 찾아오는 의뢰인: 물건마다 하루에 오는 확률 */
   /** 이어짐 검사(LOOP §12): 귀한 물건마다 쓸 곳, 일마다 운을 올릴 길이 적어도 몇 가지인지 */
   links: z.strictObject({ itemUses: count, luckSources: count }),

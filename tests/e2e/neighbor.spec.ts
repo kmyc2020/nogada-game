@@ -67,7 +67,7 @@ test('모루의 부탁을 다 들어주면 대장간에서 버릇을 새긴다',
   const { tools, player } = await gameState(page);
   await meetDay(page, {
     player: { ...player, gradeId: 'grade.g2', money: 5000 },
-    neighbors: { 'neighbor.moru': { step: 2, heard: 3, day: 5 } },
+    neighbors: { 'neighbor.moru': { step: 2, heard: 3, day: 5, bond: 0, told: 0, shown: [] } },
     inventory: [lot('ore.silver', 5), lot('loot.spine', 3), lot('ore.coal', 3)],
     tools: {
       owned: [...tools.owned, sword],

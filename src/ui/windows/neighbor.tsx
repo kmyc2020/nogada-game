@@ -1,12 +1,17 @@
 /** 이웃과 이야기(M8-01): 얼굴을 보며 부탁을 듣고, 물건을 건네고, 다 들어주면 새 능력을 받는다 */
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { companion } from '../../core/pets';
 import {
   currentFavor,
   favorBlock,
   favorCounts,
+  heartsOf,
   isFavorHeard,
+  isNeighborDone,
   neighborRecord,
+  showable,
+  untoldHeart,
 } from '../../core/neighbors';
 import type { GameState } from '../../core/state';
 import type { FavorDef, GameData, NeighborDef } from '../../data';
@@ -14,7 +19,7 @@ import { drawFigure, shadow } from '../../gfx/figure';
 import { useGame, useGameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
-import { Chip, itemEmoji } from '../village/kit';
+import { Chip, itemEmoji, lotGrade, lotName, Tile, Tiles } from '../village/kit';
 
 const t = text.village.neighbor;
 const W = 132;
@@ -72,55 +77,129 @@ export function FavorNeeds(p: {
   );
 }
 
+/** 호감 하트(M8-07e). 글 없이도 얼마나 친한지 보인다 */
+export function Hearts(p: { state: GameState; data: GameData; id: string }) {
+  const { hearts } = p.data.neighbors.bond;
+  const full = heartsOf(p.state, p.data, p.id);
+  return (
+    <span
+      class="hearts"
+      role="img"
+      aria-label={t.hearts(full, hearts.length)}
+      data-testid="hearts"
+      data-hearts={full}
+    >
+      {'❤️'.repeat(full)}
+      {'🤍'.repeat(hearts.length - full)}
+    </span>
+  );
+}
+
+function Gift(p: { emoji: string; name: string; children?: ComponentChildren }) {
+  return (
+    <div class="talk__gift" data-testid="neighbor-reward">
+      <span class="talk__emoji" aria-hidden="true">
+        {p.emoji}
+      </span>
+      <span>
+        <strong>{p.name}</strong>
+        <br />
+        {p.children}
+      </span>
+    </div>
+  );
+}
+
+/** 지금 듣고 있는 말: 하트 이야기, 방금 들어준 부탁, 방금 보여 준 것. 없으면 부탁 */
+type Talk =
+  | { kind: 'heart'; index: number }
+  | { kind: 'helped'; favor: FavorDef; finished: boolean }
+  | { kind: 'shown'; line: string };
+
 export function NeighborDialog({ id, onClose }: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
   const state = useGame((s) => s);
   const def = data.neighborById[id]!;
-  /** 방금 들어준 부탁 */
-  const [helped, setHelped] = useState<{ favor: FavorDef; finished: boolean } | null>(null);
+  const [talk, setTalk] = useState<Talk | null>(null);
   const favor = currentFavor(state, def);
-  useEffect(() => {
-    if (favor && !isFavorHeard(state, def)) game.dispatch({ type: 'neighbor/hear', id });
-  }, []);
-  if (!favor && !helped) return null;
+  const untold = untoldHeart(state, data, def);
+  const proud = showable(state, data, def);
+
+  /** 다음에 할 이야기로: 하트 이야기가 먼저, 그다음 부탁 */
+  const next = () => {
+    const now = game.getState();
+    const heart = untoldHeart(now, data, def);
+    if (heart !== null) {
+      game.dispatch({ type: 'neighbor/listen', id });
+      setTalk({ kind: 'heart', index: heart });
+      return;
+    }
+    setTalk(null);
+    const f = currentFavor(now, def);
+    if (f && !isFavorHeard(now, def)) game.dispatch({ type: 'neighbor/hear', id });
+  };
+  useEffect(next, []);
 
   const give = () => {
     const e = game
       .dispatch({ type: 'neighbor/help', id })
       .find((x) => x.type === 'neighbor/helped');
-    if (favor && e?.type === 'neighbor/helped') setHelped({ favor, finished: e.finished });
+    if (favor && e?.type === 'neighbor/helped')
+      setTalk({ kind: 'helped', favor, finished: e.finished });
   };
+  const show = (itemId: string, quality: number) => {
+    const e = game
+      .dispatch({ type: 'neighbor/show', id, itemId, quality })
+      .find((x) => x.type === 'neighbor/shown');
+    if (e) setTalk({ kind: 'shown', line: t.wow[proud.length % t.wow.length]! });
+  };
+
+  const heart = talk?.kind === 'heart' ? def.hearts[talk.index]! : null;
+  const asking = !talk && favor !== null;
+  const ready = asking && favorBlock(state, data, favor) === null;
+  const more = talk !== null && (untold !== null || favor !== null || proud.length > 0);
+  const bond = neighborRecord(state, id).bond;
+  const toNext = data.neighbors.bond.hearts.find((min) => min > bond);
   const { reward } = def;
-  const ready = favor !== null && favorBlock(state, data, favor) === null;
   return (
     <Dialog label={def.name} testId="neighbor" onClose={onClose}>
       <div class="talk">
-        <Portrait def={def} happy={helped !== null} />
+        <Portrait def={def} happy={talk !== null} />
         <div class="talk__who">
           <h2 class="dialog__title">
             {def.emoji} {def.name}
           </h2>
+          <Hearts state={state} data={data} id={id} />
           <p class="muted">
             {def.title} · {t.step(neighborRecord(state, id).step, def.favors.length)}
           </p>
+          {toNext !== undefined && <p class="muted small">{t.nextHeart(toNext - bond)}</p>}
         </div>
       </div>
       <p class="talk__say" data-testid="neighbor-say">
-        {helped ? helped.favor.thanks : favor!.ask}
+        {talk?.kind === 'helped'
+          ? talk.favor.thanks
+          : talk?.kind === 'shown'
+            ? talk.line
+            : heart
+              ? heart.text
+              : favor
+                ? favor.ask
+                : isNeighborDone(state, def)
+                  ? def.friend
+                  : def.later}
       </p>
-      {helped?.finished && (
-        <div class="talk__gift" data-testid="neighbor-reward">
-          <span class="talk__emoji" aria-hidden="true">
-            {reward.emoji}
-          </span>
-          <span>
-            <strong>{reward.name}</strong>
-            <br />
-            {reward.text}
-          </span>
-        </div>
+      {heart?.gift && (
+        <Gift emoji="🎁" name={heart.gift.name}>
+          {t.regular}
+        </Gift>
       )}
-      {!helped && favor && (
+      {talk?.kind === 'helped' && talk.finished && (
+        <Gift emoji={reward.emoji} name={reward.name}>
+          {reward.text}
+        </Gift>
+      )}
+      {asking && (
         <>
           <FavorNeeds state={state} data={data} favor={favor} center />
           {favor.lost && !ready && (
@@ -128,8 +207,27 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
           )}
         </>
       )}
+      {!talk && proud.length > 0 && (
+        <section class="stack stack--tight" data-testid="neighbor-show">
+          <h3 class="section-title">✨ {t.showTitle}</h3>
+          <Tiles label={t.showTitle}>
+            {proud.map((l) => (
+              <Tile
+                key={l.key}
+                emoji={itemEmoji(data, l.itemId)}
+                grade={lotGrade(data, l)}
+                name={lotName(data, l)}
+                sub={`💗 +${data.neighbors.bond.show}`}
+                tone="up"
+                onPick={() => show(l.itemId, l.quality)}
+              />
+            ))}
+          </Tiles>
+          <p class="muted small center">{t.showHelp}</p>
+        </section>
+      )}
       <div class="button-row">
-        {!helped && (
+        {asking && (
           <button
             type="button"
             class="button button--primary button--go"
@@ -140,6 +238,16 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
             🎁 {t.hand}
           </button>
         )}
+        {more && (
+          <button
+            type="button"
+            class="button button--primary"
+            onClick={next}
+            data-testid="neighbor-more"
+          >
+            💬 {t.more}
+          </button>
+        )}
         <button
           type="button"
           class="button"
@@ -147,7 +255,7 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
           data-autofocus
           data-testid="neighbor-close"
         >
-          {helped ? t.bye : t.later}
+          {asking ? t.later : t.bye}
         </button>
       </div>
     </Dialog>

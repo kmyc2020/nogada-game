@@ -650,7 +650,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!projectById[p]) push(file, path, `없는 마을 사업을 참조합니다: ${p}`);
     }
     for (const r of refs.records) {
-      if (!RECORD_IDS.includes(r)) push(file, path, `없는 기록을 참조합니다: ${r}`);
+      const [kind, id] = [r.slice(0, r.indexOf('.')), r.slice(r.indexOf('.') + 1)];
+      const ok =
+        RECORD_IDS.includes(r) ||
+        (kind === 'rounds' && !!jobById[id]) ||
+        (kind === 'favors' && !!neighborById[id]);
+      if (!ok) push(file, path, `없는 기록을 참조합니다: ${r}`);
     }
   };
   const checkEffects = (effects: readonly Effect[], file: string, path: string) => {
@@ -1317,6 +1322,15 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   // neighbors: 다니는 마을, 부탁하는 물건, 잃은 물건이 있는 산길, 보상 효과
+  const spokenFor = neighbors.people.flatMap((n) => n.clients);
+  quests.clients.forEach((c) => {
+    if (spokenFor.filter((id) => id === c.id).length !== 1)
+      push(FILE_NAMES.neighbors, 'people', `의뢰인은 이웃 한 명과 이어져야 합니다: ${c.id}`);
+  });
+  neighbors.bond.hearts.forEach((min, i, all) => {
+    if (i > 0 && min <= all[i - 1]!)
+      push(FILE_NAMES.neighbors, `bond.hearts[${i}]`, '점점 커져야 합니다');
+  });
   neighbors.people.forEach((n, i) => {
     const file = FILE_NAMES.neighbors;
     const at = `people[${i}]`;
@@ -1324,6 +1338,19 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(file, `${at}.region`, `지도가 없는 지역입니다: ${n.region}`);
     checkCondition(n.unlock, file, `${at}.unlock`);
     checkEffects(n.reward.effects, file, `${at}.reward.effects`);
+    if (n.field && !fame.fields.some((f) => f.id === n.field))
+      push(file, `${at}.field`, `없는 분야입니다: ${n.field}`);
+    n.loves.forEach((c, j) => {
+      if (!market.categories[c]) push(file, `${at}.loves[${j}]`, `없는 분류입니다: ${c}`);
+    });
+    n.clients.forEach((c, j) => {
+      if (!questClientById[c]) push(file, `${at}.clients[${j}]`, `없는 의뢰인입니다: ${c}`);
+    });
+    if (n.hearts.length !== neighbors.bond.hearts.length)
+      push(file, `${at}.hearts`, '하트 수만큼 적어야 합니다');
+    n.hearts.forEach((h, j) => {
+      if (h.gift) checkEffects(h.gift.effects, file, `${at}.hearts[${j}].gift.effects`);
+    });
     n.favors.forEach((f, j) => {
       const here = `${at}.favors[${j}]`;
       f.needs.forEach((need, k) =>

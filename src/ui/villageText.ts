@@ -50,6 +50,15 @@ export const villageText = {
     bye: '또 봐요',
     met: '알게 된 이웃이 없습니다. 마을을 걷다 보면 말을 거는 사람이 있을 거예요.',
     step: (done: number, all: number) => `부탁 ${done}/${all}`,
+    hearts: (n: number, all: number) => `호감 하트 ${n}/${all}`,
+    nextHeart: (left: number) => `다음 하트까지 ${left}`,
+    closer: (name: string) => `${name}, 더 친해졌어요. 찾아가 보세요!`,
+    more: '이어서 듣기',
+    regular: '단골이니까요. 이제부터 늘 이 값이에요.',
+    showTitle: '귀한 것 보여 주기',
+    showHelp: '보여만 주는 거예요. 물건은 그대로 남아요.',
+    wow: ['와, 이런 건 처음 봐요!', '이걸 직접 구했다고요?', '눈이 다 부시네요!'],
+    face: (name: string) => `${name}네`,
   },
   /** 들려줄 소문이 없을 때 하는 인사 */
   hello: [
@@ -72,6 +81,7 @@ export const villageText = {
     spoil: (n: number) => `내일 상하는 물건 ${n}개 팔기`,
     'quest-ready': (n: number) => `의뢰 물건 가져다주기 (${n}건)`,
     promote: () => '등급 올리기',
+    'night-boat': () => '노을의 밤배 타기',
     'day-over': () => '해가 졌어요. 집에서 자기',
     ripe: (n: number) => `다 자란 작물 거두기 (${n}칸)`,
     'quest-due': (n: number) => `오늘 밤이 기한인 의뢰 (${n}건)`,
@@ -138,6 +148,17 @@ export const villageText = {
     up: (n: number, auto: boolean) =>
       auto ? `레벨 ${n}이 됐어요!` : `레벨 ${n}이 됐어요! 집 거울 앞에서 스탯을 찍어 보세요.`,
     gained: (xp: number) => `경험치 +${xp}`,
+  },
+  /** 집 전시대(M8-07e) */
+  shelf: {
+    title: '전시대',
+    empty: '빈 자리',
+    luck: (n: number) => `운 +${n}`,
+    put: '올려 두기',
+    take: '내리기',
+    pick: '올려 둘 것을 고르세요',
+    none: '올려 둘 만한 귀한 것이 아직 없어요.',
+    help: '올려 둔 동안 그 일에서 귀한 것이 더 잘 나와요. 팔거나 쓰고 싶으면 언제든 내리면 돼요.',
   },
   /** 집 명패: 분야 명성(M8-07d) */
   plates: {

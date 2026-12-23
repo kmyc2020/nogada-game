@@ -28,7 +28,7 @@ test('밭이 열리면 한 번 심어 볼 때까지 할 일로 알린다', async
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
     const st = structuredClone(api.getState());
-    st.neighbors['neighbor.dallae'] = { step: 0, heard: 1, day: 0 };
+    st.neighbors['neighbor.dallae'] = { step: 0, heard: 1, day: 0, bond: 0, told: 0, shown: [] };
     api.replaceState(st);
   });
   await page.evaluate(() => {

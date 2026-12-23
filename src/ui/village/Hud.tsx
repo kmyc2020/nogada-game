@@ -106,6 +106,7 @@ const URGENT = new Set<TodoKind>([
   'ripe',
   'quest-due',
   'loan-due',
+  'night-boat',
   'day-over',
 ]);
 

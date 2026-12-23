@@ -4,11 +4,12 @@
  * - 마을 사업(project): 돈과 물건을 나누어 낼 수 있다. 다 채우면 그날 공사를 시작하고, 정한 날이 지나면 완공된다.
  *   완공은 날짜의 순수 함수(시작한 날 + 공사 일수)라 정산 때 상태를 바꾸지 않는다. 완공 뒤에는 밤마다 배당이 들어온다.
  */
-import type { Effect, GameData, ProjectDef, WorkSite } from '../data';
+import type { AssetDef, Effect, GameData, ProjectDef, WorkSite } from '../data';
 import { isSpoiled } from './market';
 import { storageFree } from './storage';
 import { addToInventory, removeFromInventory } from './inventory';
-import { isUnlocked, statValue } from './progression';
+import { isUnlocked, priced, statValue } from './progression';
+import { STAT } from './statIds';
 import { draftStockAt, stockAt } from './region';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
@@ -54,13 +55,16 @@ export const assetRuns = (state: GameState, id: string) =>
 export const runningAssets = (state: GameState, data: GameData) =>
   data.works.assets.filter((a) => assetRuns(state, a.id));
 
+export const assetPrice = (state: GameState, data: GameData, asset: AssetDef): number =>
+  priced(state, data, STAT.priceWorks, asset.price);
+
 export function assetBlock(state: GameState, data: GameData, id: string): RejectReason | null {
   const asset = data.assetById[id];
   if (!asset) return 'unknown-work';
   if (!isWorksUnlocked(state, data) || !isUnlocked(state, data, asset.unlock)) return 'locked';
   if (hasAsset(state, id)) return 'already-owned';
   if (state.player.regionId !== data.works.region) return 'wrong-region';
-  if (state.player.money < asset.price) return 'not-enough-money';
+  if (state.player.money < assetPrice(state, data, asset)) return 'not-enough-money';
   return null;
 }
 

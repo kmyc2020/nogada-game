@@ -411,17 +411,39 @@ export function createFishingScene(
 
   function drawScene(g: CanvasRenderingContext2D, view: StageView) {
     // 하늘·바다·나루
-    g.fillStyle = '#d7ebf2';
+    const { night } = plan;
+    g.fillStyle = night ? '#1d2b4a' : '#d7ebf2';
     g.fillRect(0, 0, view.width, SEA_TOP);
+    if (night) {
+      // 달과 별, 물에 비친 등불
+      g.fillStyle = '#f7ecc0';
+      g.beginPath();
+      g.arc(view.width - 60, SEA_TOP * 0.42, 15, 0, Math.PI * 2);
+      g.fill();
+      for (let i = 0; i < 14; i++)
+        g.fillRect((i * 97) % view.width, (i * 41) % (SEA_TOP - 12), 2, 2);
+    }
     const sea = g.createLinearGradient(0, SEA_TOP, 0, SHORE_Y);
-    sea.addColorStop(0, '#3f7f9e');
-    sea.addColorStop(1, '#79b2c8');
+    sea.addColorStop(0, night ? '#1f3f5e' : '#3f7f9e');
+    sea.addColorStop(1, night ? '#45708c' : '#79b2c8');
     g.fillStyle = sea;
     g.fillRect(0, SEA_TOP, view.width, SHORE_Y - SEA_TOP);
     g.fillStyle = '#8a6a4a';
     g.fillRect(0, SHORE_Y, view.width, view.height - SHORE_Y);
     g.fillStyle = '#6f5238';
     for (let x = 0; x < view.width; x += 40) g.fillRect(x, SHORE_Y, 3, view.height - SHORE_Y);
+
+    if (night) {
+      const glow = g.createRadialGradient(92, SHORE_Y - 34, 4, 92, SHORE_Y - 34, 120);
+      glow.addColorStop(0, 'rgba(255,214,120,0.75)');
+      glow.addColorStop(1, 'rgba(255,214,120,0)');
+      g.fillStyle = glow;
+      g.fillRect(0, SHORE_Y - 154, 220, 240);
+      g.font = '22px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('🏮', 92, SHORE_Y - 22);
+      g.textAlign = 'start';
+    }
 
     // 낚시하는 주인공
     shadow(g, 50, SHORE_Y + 8, 24);

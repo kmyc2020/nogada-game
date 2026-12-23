@@ -1,12 +1,22 @@
 {
-  "note": "이웃(M8-01, PLAN §4.12). 부탁 셋으로 이어지는 짧은 이야기. 부탁은 늘 다른 일의 것이고, 다 들어주면 돈으로 못 사는 것을 준다. 기한이 없고 사이가 식지 않는다",
+  "note": "이웃(M8-01 PLAN §4.13, 호감 M8-07e §4.21). 부탁 셋으로 이어지는 짧은 이야기. 부탁은 늘 다른 일의 것이고, 다 들어주면 돈으로 못 사는 것을 준다. 기한이 없고 사이가 식지 않는다. bond = 한 일마다 오르는 호감(favor 부탁, quest 그 이웃의 의뢰, fame 분야 명성이나 평판이 한 단 오름, show 귀한 것을 처음 보여 줌), hearts = 하트가 차는 호감. people의 hearts = 하트마다 들려주는 것",
+  "bond": {
+    "favor": 3,
+    "quest": 1,
+    "fame": 2,
+    "show": 1,
+    "hearts": [2, 5, 9, 14, 20]
+  },
   "people": [
     {
       "id": "neighbor.dallae",
       "name": "달래",
       "title": "주막 주인",
       "emoji": "🍲",
-      "look": { "shirt": "#d9688a", "hat": "none" },
+      "look": {
+        "shirt": "#d9688a",
+        "hat": "none"
+      },
       "region": "region.mulbitnaru",
       "path": [
         [560, 744],
@@ -14,26 +24,49 @@
         [500, 596],
         [760, 596]
       ],
-      "unlock": { "record": "money.earned", "min": 1200 },
+      "unlock": {
+        "record": "money.earned",
+        "min": 1200
+      },
+      "field": "fame.cook",
+      "loves": ["meal"],
+      "clients": ["client.inn", "client.soup"],
       "favors": [
         {
           "ask": "주막을 새로 열었는데 솥이 텅 비었어요. 갓 잡은 잔고기 네 마리만 구해 줄래요?",
-          "needs": [{ "items": ["fish.goby", "fish.horse_mackerel"], "qty": 4 }],
+          "needs": [
+            {
+              "items": ["fish.goby", "fish.horse_mackerel"],
+              "qty": 4
+            }
+          ],
           "thanks": "어머, 아직 펄떡거리네! 첫 손님상은 이걸로 됐어요."
         },
         {
           "ask": "고기만 넣었더니 국이 비려요. 시원한 무랑 기름진 고등어가 있으면 맛이 잡힐 텐데.",
           "needs": [
-            { "items": ["crop.radish"], "qty": 2 },
-            { "items": ["fish.mackerel"], "qty": 2 }
+            {
+              "items": ["crop.radish"],
+              "qty": 2
+            },
+            {
+              "items": ["fish.mackerel"],
+              "qty": 2
+            }
           ],
           "thanks": "이 맛이야! 어제는 두 그릇씩 먹고 간 손님도 있었어요."
         },
         {
           "ask": "산 너머 손님들이 고향 나물 맛이 그립대요. 산나물이랑 감자를 구할 수 있을까요?",
           "needs": [
-            { "items": ["herb.bellflower", "herb.deodeok"], "qty": 3 },
-            { "items": ["crop.potato"], "qty": 3 }
+            {
+              "items": ["herb.bellflower", "herb.deodeok"],
+              "qty": 3
+            },
+            {
+              "items": ["crop.potato"],
+              "qty": 3
+            }
           ],
           "thanks": "손님이 울면서 먹더라니까요. 이제 이 주막은 반은 당신 거예요."
         }
@@ -43,10 +76,42 @@
         "emoji": "🍳",
         "text": "달래가 주막 부엌을 빌려줍니다. 공방 부엌에서 한 번에 한 묶음 더 만들고, 손맛 비결 덕에 걸작이 더 잘 나옵니다.",
         "effects": [
-          { "stat": "workshop.kitchenBatch", "add": 1 },
-          { "stat": "luck.workshop", "add": 2 }
+          {
+            "stat": "workshop.kitchenBatch",
+            "add": 1
+          },
+          {
+            "stat": "luck.workshop",
+            "add": 2
+          }
         ]
       },
+      "hearts": [
+        {
+          "text": "재료가 비쌀수록 음식 등급이 올라가요. 귀한 물고기를 아끼지 말아 봐요."
+        },
+        {
+          "text": "생선, 채소, 밥을 하나씩 담으면 도시락이에요. 바쁜 날에 딱이죠."
+        },
+        {
+          "text": "우리 사이에 제값을 다 받을 수 있나요. 도구점 준비물은 제 이름을 대세요.",
+          "gift": {
+            "name": "단골 값: 준비물 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.supplies",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "동료가 세 단계만큼 컸거든 귀한 음식을 먹여 봐요. 자라는 모습이 달라져요."
+        },
+        {
+          "text": "당신이 끓인 국 냄새를 맡으면 고향 생각이 나요. 여기가 이제 고향인가 봐요."
+        }
+      ],
       "later": ["오늘은 덕분에 장사 잘했어요. 또 들러요!", "국 끓이다 나왔어요. 내일 봐요."],
       "friend": ["부엌은 언제든 써요. 불만 잘 끄고!", "오늘 국은 누구 덕에 맛있게요?"]
     },
@@ -55,34 +120,63 @@
       "name": "모루",
       "title": "떠돌이 대장장이",
       "emoji": "⚒️",
-      "look": { "shirt": "#6b5a52", "hat": "none", "beard": true },
+      "look": {
+        "shirt": "#6b5a52",
+        "hat": "none",
+        "beard": true
+      },
       "region": "region.mulbitnaru",
       "path": [
         [870, 425],
         [520, 425],
         [520, 560]
       ],
-      "unlock": { "grade": "grade.g2" },
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "field": "fame.miner",
+      "loves": ["ore", "gem"],
+      "clients": ["client.smithy", "client.jeweler"],
       "favors": [
         {
           "ask": "화덕은 빌렸는데 넣을 게 없군. 석탄 여섯에 철광석 셋이면 불을 지필 수 있겠네.",
           "needs": [
-            { "items": ["ore.coal"], "qty": 6 },
-            { "items": ["ore.iron"], "qty": 3 }
+            {
+              "items": ["ore.coal"],
+              "qty": 6
+            },
+            {
+              "items": ["ore.iron"],
+              "qty": 3
+            }
           ],
           "thanks": "좋은 불이야. 이제 두드리기만 하면 되는데… 이런, 내 망치!"
         },
         {
           "ask": "산을 넘다 스승님 망치를 잃어버렸네. 뒷산 샛길 어딘가에 있을 텐데, 찾아 주겠나?",
-          "needs": [{ "items": ["loot.hammer"], "qty": 1 }],
-          "lost": { "item": "loot.hammer", "site": "trail.backhill" },
+          "needs": [
+            {
+              "items": ["loot.hammer"],
+              "qty": 1
+            }
+          ],
+          "lost": {
+            "item": "loot.hammer",
+            "site": "trail.backhill"
+          },
           "thanks": "이 손때를 다시 만지는군! 스승님도 웃으실 걸세."
         },
         {
           "ask": "망치가 돌아왔으니 솜씨를 보여 줘야지. 은광석 다섯과 굵은 가시 셋을 가져오게.",
           "needs": [
-            { "items": ["ore.silver"], "qty": 5 },
-            { "items": ["loot.spine"], "qty": 3 }
+            {
+              "items": ["ore.silver"],
+              "qty": 5
+            },
+            {
+              "items": ["loot.spine"],
+              "qty": 3
+            }
           ],
           "thanks": "됐네. 쇠에 버릇을 새기는 법, 자네 무기에는 언제든 해 주지."
         }
@@ -91,8 +185,39 @@
         "name": "버릇 새기기",
         "emoji": "🔖",
         "text": "대장간에서 무기에 새 버릇을 하나 새길 수 있습니다. 싸우는 손맛이 달라지고, 다시 새겨도 됩니다.",
-        "effects": [{ "stat": "gear.engrave", "add": 1 }]
+        "effects": [
+          {
+            "stat": "gear.engrave",
+            "add": 1
+          }
+        ]
       },
+      "hearts": [
+        {
+          "text": "별무늬 자수정은 뒷산 굴에도 박혀 있다네. 깊은 데만 볼 것 없어."
+        },
+        {
+          "text": "별무늬 자수정 하나에 은 넷이면 비녀가 되지. 솔재 대장간에서 해 보게."
+        },
+        {
+          "text": "자네 연장은 내가 봐 주지. 남들한테는 비밀일세.",
+          "gift": {
+            "name": "단골 값: 무기·갑옷과 강화 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.gear",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "불씨 홍옥을 얻거든 구리 여섯과 함께 녹이게. 꺼지지 않는 등잔이 되네."
+        },
+        {
+          "text": "스승님은 달 없는 밤에 막장에서 빛나는 돌을 보셨다네. 자네라면 만날지도."
+        }
+      ],
       "later": ["쇠는 식을 때까지 기다려야 하네. 내일 보세.", "어허, 손 조심하게. 아직 뜨거워."],
       "friend": [
         "대장간에서 버릇을 새겨 보게. 바꾸고 싶으면 또 오고.",
@@ -104,7 +229,10 @@
       "name": "살피",
       "title": "사냥꾼",
       "emoji": "🏹",
-      "look": { "shirt": "#5d7a3f", "hat": "straw" },
+      "look": {
+        "shirt": "#5d7a3f",
+        "hat": "straw"
+      },
       "region": "region.mulbitnaru",
       "path": [
         [725, 210],
@@ -113,25 +241,52 @@
         [500, 400]
       ],
       "unlock": {
-        "all": [{ "grade": "grade.g2" }, { "record": "money.earned", "min": 6000 }]
+        "all": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "money.earned",
+            "min": 6000
+          }
+        ]
       },
+      "field": "fame.hunter",
+      "loves": ["loot", "herb"],
+      "clients": ["client.hunter", "client.quilt"],
       "favors": [
         {
           "ask": "사흘째 산에만 있었더니 배가 등에 붙었어. 주먹밥 두 개만 나눠 줄래?",
-          "needs": [{ "items": ["supply.riceball"], "qty": 2 }],
+          "needs": [
+            {
+              "items": ["supply.riceball"],
+              "qty": 2
+            }
+          ],
           "thanks": "살았다! 너, 산에 가려면 나 같은 친구 하나는 있어야 해."
         },
         {
           "ask": "산짐승하고 친해져 본 적 있어? 같이 다니는 동료를 한번 데려와 봐. 줄 산 달걀도 두 알.",
-          "needs": [{ "items": ["loot.egg"], "qty": 2 }],
+          "needs": [
+            {
+              "items": ["loot.egg"],
+              "qty": 2
+            }
+          ],
           "withPet": true,
           "thanks": "하하, 벌써 너만 따라다니네. 짐승은 거짓말을 안 하거든."
         },
         {
           "ask": "길을 하나 터 보려는데 연장이 모자라. 엄니 조각 하나랑 말린 생선 두 개면 돼.",
           "needs": [
-            { "items": ["loot.tusk"], "qty": 1 },
-            { "items": ["craft.dried_mackerel", "craft.dried_goby"], "qty": 2 }
+            {
+              "items": ["loot.tusk"],
+              "qty": 1
+            },
+            {
+              "items": ["craft.dried_mackerel", "craft.dried_goby"],
+              "qty": 2
+            }
           ],
           "thanks": "다 됐어! 산길마다 내 표시를 해 뒀으니까, 열쇠 그림을 찾아가 봐."
         }
@@ -141,10 +296,42 @@
         "emoji": "🗝️",
         "text": "탐험할 때마다 갈림길 한 곳에 살피가 숨겨 둔 자리가 나옵니다. 산에서 귀한 것도 더 잘 눈에 띕니다.",
         "effects": [
-          { "stat": "explore.secret", "add": 1 },
-          { "stat": "luck.explore", "add": 2 }
+          {
+            "stat": "explore.secret",
+            "add": 1
+          },
+          {
+            "stat": "luck.explore",
+            "add": 2
+          }
         ]
       },
+      "hearts": [
+        {
+          "text": "은방울 버섯은 뒷산 샛길에도 있어. 갈림길을 끝까지 가 봐."
+        },
+        {
+          "text": "생선 둘에 달걀 하나, 어죽이야. 먹고 가면 웬만해선 안 쓰러져."
+        },
+        {
+          "text": "동료 집 짓는 건 내 친구들이 도와줄 거야. 품삯은 조금만 받으래.",
+          "gift": {
+            "name": "단골 값: 동료 마당 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.yard",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "호박 조각은 뒷산에도, 바위굴에도 있어. 반짝이면 무조건 주워."
+        },
+        {
+          "text": "산 너머에는 이름 붙은 짐승이 있대. 갈 때는 꼭 나한테 말하고 가."
+        }
+      ],
       "later": ["오늘은 덫을 손봐야 해. 내일 또 보자.", "쉿, 바람 냄새가 바뀌었어."],
       "friend": ["열쇠 그림이 보이면 그쪽으로 가. 후회 안 해.", "산은 아는 만큼 보여."]
     },
@@ -153,7 +340,11 @@
       "name": "쑥뜸",
       "title": "약방 어른",
       "emoji": "🌿",
-      "look": { "shirt": "#e6e0cf", "hat": "gat", "beard": true },
+      "look": {
+        "shirt": "#e6e0cf",
+        "hat": "gat",
+        "beard": true
+      },
       "region": "region.mulbitnaru",
       "path": [
         [120, 780],
@@ -161,21 +352,42 @@
         [205, 592],
         [110, 592]
       ],
-      "unlock": { "record": "money.earned", "min": 5000 },
+      "unlock": {
+        "record": "money.earned",
+        "min": 5000
+      },
+      "field": "fame.farmer",
+      "loves": ["crop", "herb"],
+      "clients": ["client.apothecary"],
       "favors": [
         {
           "ask": "비가 그치면 산 어귀에 귀한 버섯이 난다네. 두 송이만 있으면 약을 달일 텐데.",
-          "needs": [{ "items": ["herb.rain_mushroom"], "qty": 2 }],
+          "needs": [
+            {
+              "items": ["herb.rain_mushroom"],
+              "qty": 2
+            }
+          ],
           "thanks": "향이 좋구먼. 비 온 다음 날을 용케 놓치지 않았어."
         },
         {
           "ask": "다음은 이끼라네. 안개골 깊은 데서만 자라는 것이 셋 있어야 해.",
-          "needs": [{ "items": ["loot.moss"], "qty": 3 }],
+          "needs": [
+            {
+              "items": ["loot.moss"],
+              "qty": 3
+            }
+          ],
           "thanks": "이 푸른빛 좀 보게. 젊을 적엔 나도 그 골짜기를 다녔지."
         },
         {
           "ask": "이제 먼 섬의 돌미역 다섯이면 끝이야. 산의 것과 바다의 것이 만나야 약이 되거든.",
-          "needs": [{ "items": ["sea.seaweed"], "qty": 5 }],
+          "needs": [
+            {
+              "items": ["sea.seaweed"],
+              "qty": 5
+            }
+          ],
           "thanks": "드디어 됐네. 이 보약은 자네 몫일세. 다쳐도 금세 일어날 게야."
         }
       ],
@@ -184,12 +396,468 @@
         "emoji": "🍵",
         "text": "탐험에서 져도 하루가 끝나지 않습니다. 털고 일어나 남은 시간을 쓸 수 있습니다. 약초 거름을 나눠 줘서 밭에 반짝이는 싹도 더 잘 납니다.",
         "effects": [
-          { "stat": "explore.tonic", "add": 1 },
-          { "stat": "luck.farm", "add": 2 }
+          {
+            "stat": "explore.tonic",
+            "add": 1
+          },
+          {
+            "stat": "luck.farm",
+            "add": 2
+          }
         ]
       },
+      "hearts": [
+        {
+          "text": "꽃무는 무밭이나 시금치밭에 섞여 난다네. 잘 돌봐야 눈에 띄지."
+        },
+        {
+          "text": "산나물 둘에 밥 하나면 약밥이 된다네. 하루가 든든하지."
+        },
+        {
+          "text": "씨앗은 내 밭 것을 나눠 주겠네. 값은 조금만 받지.",
+          "gift": {
+            "name": "단골 값: 씨앗과 밭세 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.seeds",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "구름 버섯은 안개 짙은 골짜기나 섬의 달그늘 숲에서 난다네."
+        },
+        {
+          "text": "눈 덮인 고개에 천 년 묵은 뿌리가 있다는 말을 들었네. 젊을 적 꿈이었지."
+        }
+      ],
       "later": ["약은 천천히 달여야 하네. 내일 보세.", "무리하지 말고 쉬엄쉬엄하게."],
       "friend": ["보약은 늘 달여 두겠네. 다치거든 마시게.", "자네 얼굴빛이 많이 좋아졌어."]
+    },
+    {
+      "id": "neighbor.noeul",
+      "name": "노을",
+      "title": "사공",
+      "emoji": "🛶",
+      "look": {
+        "shirt": "#d9803a",
+        "hat": "straw",
+        "beard": true
+      },
+      "region": "region.mulbitnaru",
+      "path": [
+        [488, 960],
+        [488, 880],
+        [300, 880],
+        [640, 880],
+        [488, 880]
+      ],
+      "unlock": {
+        "record": "rounds.job.fishing",
+        "min": 5
+      },
+      "field": "fame.fisher",
+      "loves": ["fish"],
+      "clients": ["client.lodge", "client.feast"],
+      "favors": [
+        {
+          "ask": "노가 부러졌는데 깎을 나무가 없구먼. 떠내려온 나무 세 토막만 건져 주겠나?",
+          "needs": [
+            {
+              "items": ["junk.driftwood"],
+              "qty": 3
+            }
+          ],
+          "thanks": "이만하면 훌륭한 노가 되겠어. 물길은 내가 훤하니 심심하면 놀러 오게."
+        },
+        {
+          "ask": "밤바다에는 등불이 있어야지. 등잔 만들 구리 넷이랑, 노 저으며 먹을 주먹밥 둘만.",
+          "needs": [
+            {
+              "items": ["ore.copper"],
+              "qty": 4
+            },
+            {
+              "items": ["supply.riceball"],
+              "qty": 2
+            }
+          ],
+          "thanks": "불빛이 곱구먼. 물고기도 구경하러 모이겠어."
+        },
+        {
+          "ask": "돛을 기워야 배가 나가는데. 털뭉치 넷이랑 뱃길에 씹을 말린 생선 셋이면 되겠네.",
+          "needs": [
+            {
+              "items": ["loot.fur"],
+              "qty": 4
+            },
+            {
+              "items": ["craft.dried_goby", "craft.dried_mackerel", "craft.dried_rockfish"],
+              "qty": 3
+            }
+          ],
+          "thanks": "자, 오늘 밤부터 배를 띄우세. 해가 져도 자네 자리는 비워 두지."
+        }
+      ],
+      "reward": {
+        "name": "밤배",
+        "emoji": "🌙",
+        "text": "해가 져서 남은 시간이 없어도, 하루에 한 번 노을의 밤배를 타고 낚시 한 판을 더 합니다.",
+        "effects": [
+          {
+            "stat": "fishing.nightBoat",
+            "add": 1
+          }
+        ]
+      },
+      "hearts": [
+        {
+          "text": "무지개 전갱이는 나루터에만 온다네. 먼 데까지 갈 것 없어."
+        },
+        {
+          "text": "생선 셋을 구워 먹고 나오게. 손이 가벼워서 미끼를 더 던지게 돼."
+        },
+        {
+          "text": "뱃삯은 됐고, 짐삯만 조금 내게. 우리 사이에 뭘.",
+          "gift": {
+            "name": "단골 값: 다른 고장 가는 삯 5% 싸게",
+            "effects": [
+              {
+                "stat": "travel.fareMul",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "먹빛 감성돔은 힘이 장사라네. 좋은 낚싯대가 아니면 줄만 끊기지."
+        },
+        {
+          "text": "보름밤에 달을 삼킨 고기를 본 적이 있지. 아무도 안 믿더구먼."
+        }
+      ],
+      "later": ["오늘 물때는 지나갔네. 내일 보세.", "노을이 고우면 내일도 맑지."],
+      "friend": ["해가 지거든 물가로 오게. 배는 늘 묶어 두었네.", "밤 물고기는 등불을 좋아하지."]
+    },
+    {
+      "id": "neighbor.mulgyeol",
+      "name": "물결",
+      "title": "해녀",
+      "emoji": "🤿",
+      "look": {
+        "shirt": "#2f6f8a",
+        "hat": "scarf"
+      },
+      "region": "region.meonmul",
+      "path": [
+        [430, 690],
+        [600, 680],
+        [600, 590],
+        [440, 590]
+      ],
+      "unlock": {
+        "record": "rounds.job.dive",
+        "min": 1
+      },
+      "field": "fame.fisher",
+      "loves": ["sea"],
+      "clients": ["client.isle"],
+      "favors": [
+        {
+          "ask": "물속에 오래 있으면 손이 곱아. 물옷 안에 넣을 털뭉치 다섯만 구해 줄래?",
+          "needs": [
+            {
+              "items": ["loot.fur"],
+              "qty": 5
+            }
+          ],
+          "thanks": "와, 따뜻하다! 이제 열 번은 더 들어가겠어."
+        },
+        {
+          "ask": "깊은 바위에 줄을 매려는데 못이 없어. 못 셋이랑 소나무 목재 둘이면 돼.",
+          "needs": [
+            {
+              "items": ["ware.nails"],
+              "qty": 3
+            },
+            {
+              "items": ["wood.pine"],
+              "qty": 2
+            }
+          ],
+          "thanks": "줄이 튼튼하네. 이걸 잡고 내려가면 길을 안 잃어."
+        },
+        {
+          "ask": "할머니가 뭍의 맛을 그리워하셔. 잣 셋이랑 김치나 오이지 둘만 가져다줄래?",
+          "needs": [
+            {
+              "items": ["herb.pine_nut"],
+              "qty": 3
+            },
+            {
+              "items": ["craft.kimchi", "craft.cucumber_pickle"],
+              "qty": 2
+            }
+          ],
+          "thanks": "할머니가 우리만 아는 자리를 알려 주래. 숨은 꼭 남겨 두고 와!"
+        }
+      ],
+      "reward": {
+        "name": "깊은 자리",
+        "emoji": "🌊",
+        "text": "해녀 바위 옆에 할머니 해녀들만 아는 깊은 자리가 열립니다. 처음부터 깊어서 숨이 빠듯하지만 귀한 것이 많습니다.",
+        "effects": [
+          {
+            "stat": "luck.dive",
+            "add": 2
+          }
+        ]
+      },
+      "hearts": [
+        {
+          "text": "금테 소라는 네 칸 아래부터 보여. 얕은 데서 찾지 마."
+        },
+        {
+          "text": "해물 둘이랑 밥 하나로 죽을 쑤어 먹어 봐. 숨이 길어져."
+        },
+        {
+          "text": "섬 만물상이랑 도구점에 말해 뒀어. 네 연장은 싸게 해 주래.",
+          "gift": {
+            "name": "단골 값: 일 도구 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.tools",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "별 성게랑 검은 진주는 아홉 칸보다 깊은 데만 있어. 숨을 아껴서 내려가."
+        },
+        {
+          "text": "바람 부는 날 물속에서 종소리가 들린대. 할머니는 용궁 문 여는 소리래."
+        }
+      ],
+      "later": ["오늘은 물이 차. 내일 또 와!", "망사리 말리는 중이야."],
+      "friend": ["깊은 자리에서는 욕심내지 마. 숨이 먼저야.", "바다는 늘 그 자리에 있어."]
+    },
+    {
+      "id": "neighbor.daepae",
+      "name": "대패",
+      "title": "목수",
+      "emoji": "🪚",
+      "look": {
+        "shirt": "#a8743a",
+        "hat": "none"
+      },
+      "region": "region.mulbitnaru",
+      "path": [
+        [260, 575],
+        [150, 575],
+        [430, 575],
+        [430, 600]
+      ],
+      "unlock": {
+        "record": "rounds.job.workshop",
+        "min": 2
+      },
+      "field": "fame.maker",
+      "loves": ["craft", "ware", "wood"],
+      "clients": ["client.boatyard", "client.bride"],
+      "favors": [
+        {
+          "ask": "아교는 물고기로 끓인단다. 볼락 셋이면 의자 다리 열두 개는 붙이겠는데.",
+          "needs": [
+            {
+              "items": ["fish.rockfish", "fish.black_rockfish"],
+              "qty": 3
+            }
+          ],
+          "thanks": "끈적끈적, 아주 잘 됐어. 이제 안 삐걱거리겠지?"
+        },
+        {
+          "ask": "손잡이에 박을 돌을 찾고 있어. 자수정 둘이랑, 새겨 볼 도토리 넷만 부탁해.",
+          "needs": [
+            {
+              "items": ["gem.amethyst"],
+              "qty": 2
+            },
+            {
+              "items": ["loot.acorn"],
+              "qty": 4
+            }
+          ],
+          "thanks": "예쁘다! 도토리에 새긴 건 네 얼굴인데… 좀 닮았나?"
+        },
+        {
+          "ask": "선물을 다 만들었어! 달아 주러 갈 테니, 손수 만든 음식 하나만 준비해 줘.",
+          "needs": [
+            {
+              "items": [
+                "meal.grilled_fish",
+                "meal.spicy_stew",
+                "meal.fish_porridge",
+                "meal.lunch_box",
+                "meal.veg_pancake",
+                "meal.herb_bibim",
+                "meal.herb_rice",
+                "meal.herb_soup",
+                "meal.herb_table",
+                "meal.sea_stew",
+                "meal.sea_porridge",
+                "meal.sea_steam",
+                "meal.hotpot"
+              ],
+              "qty": 1
+            }
+          ],
+          "thanks": "잘 먹었어! 벽에 전시대를 달아 뒀으니까, 아끼는 걸 올려 봐."
+        }
+      ],
+      "reward": {
+        "name": "집 전시대",
+        "emoji": "🖼️",
+        "text": "집에 귀한 것을 세 개까지 올려 두는 전시대가 생깁니다. 올려 둔 동안 그 일에서 귀한 것이 더 잘 나옵니다.",
+        "effects": [
+          {
+            "stat": "home.shelf",
+            "add": 3
+          }
+        ]
+      },
+      "hearts": [
+        {
+          "text": "아주 잘 만든 물건은 등급이 붙어. 여섯 차례를 모두 신경 써 봐."
+        },
+        {
+          "text": "바람 부는 날이나 땡볕에는 건조대가 한 번에 더 많이 말려 준단다."
+        },
+        {
+          "text": "마을 설비는 내가 지으니까, 네 건 품삯을 덜 받을게.",
+          "gift": {
+            "name": "단골 값: 마을 설비 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.works",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "무지개 금 하나에 참나무 목재 셋이면 자개함이야. 나도 꼭 한번 보고 싶어."
+        },
+        {
+          "text": "언젠가 네 전시대가 이 마을에서 제일 유명해질 거야. 내가 만들었으니까!"
+        }
+      ],
+      "later": ["대팻밥 좀 치우고 올게. 내일 봐!", "나무는 서두르면 갈라져."],
+      "friend": ["전시대에 뭐 올렸어? 구경 가도 돼?", "오늘 나뭇결이 참 고와."]
+    },
+    {
+      "id": "neighbor.neoksal",
+      "name": "넉살",
+      "title": "맞수 장수",
+      "emoji": "🪭",
+      "look": {
+        "shirt": "#8a3f7a",
+        "hat": "gat"
+      },
+      "region": "region.mulbitnaru",
+      "path": [
+        [700, 760],
+        [860, 760],
+        [860, 640],
+        [600, 740]
+      ],
+      "unlock": {
+        "record": "rounds.job.haggle",
+        "min": 3
+      },
+      "field": null,
+      "loves": ["ware", "gem", "ore"],
+      "clients": ["client.collector"],
+      "favors": [
+        {
+          "ask": "자네 좌판이 요즘 잘된다며? 그럼 이것도 구해 보시지. 감자 셋이랑 자수정 하나!",
+          "needs": [
+            {
+              "items": ["crop.potato"],
+              "qty": 3
+            },
+            {
+              "items": ["gem.amethyst"],
+              "qty": 1
+            }
+          ],
+          "thanks": "허, 진짜 구해 왔네. 제법인걸."
+        },
+        {
+          "ask": "손님이 산 달걀을 찾는데 나는 산이 무서워서 말이야… 셋만! 말린 생선 둘도.",
+          "needs": [
+            {
+              "items": ["loot.egg"],
+              "qty": 3
+            },
+            {
+              "items": ["craft.dried_goby", "craft.dried_mackerel", "craft.dried_rockfish"],
+              "qty": 2
+            }
+          ],
+          "thanks": "산에 갔다 왔다고? 자네, 장사꾼치고 간이 크군."
+        },
+        {
+          "ask": "마지막 내기일세. 장터에서 제일 반짝이는 것! 옥 원석이나 은비녀 하나면 인정하지.",
+          "needs": [
+            {
+              "items": ["gem.jade", "ware.silver_pin"],
+              "qty": 1
+            }
+          ],
+          "thanks": "내가 졌네, 졌어! 좋아, 내 비장의 한마디를 가르쳐 주지."
+        }
+      ],
+      "reward": {
+        "name": "마지막 값 묻기",
+        "emoji": "🗣️",
+        "text": "좌판 흥정 한 판에 한 번, 손님이 낼 수 있는 가장 높은 값을 솔직하게 말하게 합니다.",
+        "effects": [
+          {
+            "stat": "haggle.ask",
+            "add": 1
+          }
+        ]
+      },
+      "hearts": [
+        {
+          "text": "귀한 물건을 좌판에 올려 두게. 귀한 것만 모으는 이가 소문을 듣고 오거든."
+        },
+        {
+          "text": "손님이 '조금' 비싸다고 하면 다 온 걸세. 거기서 아주 조금만 깎게."
+        },
+        {
+          "text": "가게 주인한테 내가 잘 말해 뒀네. 자릿세를 깎아 주라고.",
+          "gift": {
+            "name": "단골 값: 가게 임대료 5% 싸게",
+            "effects": [
+              {
+                "stat": "price.rent",
+                "mul": 0.95
+              }
+            ]
+          }
+        },
+        {
+          "text": "검은 진주 하나에 금 다섯이면 떨잠이 되지. 내가 본 것 가운데 제일 비쌌네."
+        },
+        {
+          "text": "맞수라고 했지만, 실은 자네가 온 뒤로 장터가 살아났네. 고맙네."
+        }
+      ],
+      "later": ["오늘은 내가 더 팔 걸세. 두고 보라고!", "흥, 내일 다시 겨루지."],
+      "friend": ["누가 더 팔았나 세어 볼까? 아니, 됐네.", "맞수가 있어야 장사가 재밌지."]
     }
   ]
 }

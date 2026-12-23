@@ -2,14 +2,34 @@
 import { useState } from 'preact/hooks';
 import { referencePrice } from '../../core/market';
 import { fameTier, fameTitle } from '../../core/fame';
+import { clientNeighbor, isNeighborMet } from '../../core/neighbors';
 import { deliverableQty, openOffers } from '../../core/quests';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { Hearts } from './neighbor';
 import { Help, itemEmoji, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
 
 const t = text.town;
 const tb = text.village.board;
+
+/** 의뢰인. 아는 이웃네 의뢰면 하트도 보인다(납품하면 더 친해진다, M8-07e) */
+function Client(p: Pick<WindowProps, 'state' | 'data'> & { clientId: string }) {
+  const c = p.data.questClientById[p.clientId];
+  const n = clientNeighbor(p.data, p.clientId);
+  const known = n && isNeighborMet(p.state, p.data, n);
+  return (
+    <span class="paper__who">
+      {c?.emoji} {c?.name}
+      {known && (
+        <>
+          {' '}
+          · {text.village.neighbor.face(n.name)} <Hearts state={p.state} data={p.data} id={n.id} />
+        </>
+      )}
+    </span>
+  );
+}
 
 export function BoardWindow({ state, data }: WindowProps) {
   const { game } = useGameContext();
@@ -79,7 +99,6 @@ export function BoardWindow({ state, data }: WindowProps) {
             {offers.map((o) => {
               const market = o.qty * referencePrice(state, data, q.region, o.itemId);
               const vs = market > 0 ? Math.round((o.reward / market - 1) * 100) : 0;
-              const c = client(o.clientId);
               const field = o.field && data.fameById[o.field];
               return (
                 <li
@@ -95,9 +114,7 @@ export function BoardWindow({ state, data }: WindowProps) {
                       )}
                     </strong>
                   )}
-                  <span class="paper__who">
-                    {c?.emoji} {c?.name}
-                  </span>
+                  <Client state={state} data={data} clientId={o.clientId} />
                   <span class="paper__want">
                     <span aria-hidden="true">{itemEmoji(data, o.itemId)}</span> {wanted(o)}
                   </span>
@@ -134,12 +151,9 @@ export function BoardWindow({ state, data }: WindowProps) {
             {active.map((quest) => {
               const have = deliverableQty(state, data, quest.itemId, quest.minTier);
               const left = Math.max(0, quest.dueDay - day);
-              const c = client(quest.clientId);
               return (
                 <li key={quest.id} class="paper" data-testid={`quest-${quest.id}`}>
-                  <span class="paper__who">
-                    {c?.emoji} {c?.name}
-                  </span>
+                  <Client state={state} data={data} clientId={quest.clientId} />
                   <span class="paper__want">
                     <span aria-hidden="true">{itemEmoji(data, quest.itemId)}</span> {wanted(quest)}
                   </span>

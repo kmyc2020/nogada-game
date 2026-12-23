@@ -45,7 +45,7 @@ describe('심기', () => {
     const s = fresh();
     const r = sow(s, radish.id, 2);
     const cost = 2 * (radish.seedPrice + f.rentPerPlotDay * radish.growthDays);
-    expect(sowCost(data, radish, 2)).toBe(cost);
+    expect(sowCost(s, data, radish, 2)).toBe(cost);
     expect(r.state.player.money).toBe(s.player.money - cost);
     expect(r.state.clock.hour).toBe(s.clock.hour + f.sowHours);
     expect(r.state.farm.plantings.map((p) => p.id)).toEqual([1, 2]);

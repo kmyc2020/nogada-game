@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { NO_HAPPENING } from '../core/happenings';
+import { NEW_NEIGHBOR } from '../core/neighbors';
 import { makeFirePlan, replayFire, type CookResult } from '../core/cooking';
 import { makeCarryPlan } from '../core/jobs/carry';
 import { makeExplorePlan } from '../core/jobs/explore';
@@ -153,7 +154,12 @@ describe('장면 그리기', () => {
     '숨은 자리': () => {
       // 살피가 숨겨 둔 자리만 첫 갈림길에 둔다
       const s = today(null);
-      s.neighbors['neighbor.salpi'] = { step: 3, heard: 3, day: 1 };
+      s.neighbors['neighbor.salpi'] = {
+        ...NEW_NEIGHBOR,
+        step: 3,
+        heard: 3,
+        day: 1,
+      };
       const plan = makeExplorePlan(s, data, 'trail.backhill', 9, 8)!;
       const cache = plan.stages.flat().find((p) => p.id === 'room.secret')!;
       return { ...plan, stages: [[cache], ...plan.stages.slice(1)] };

@@ -6,6 +6,7 @@
 import type { TrailRecord } from './explore';
 import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { NeighborsState } from './neighbors';
+import type { ShelfItem } from './shelf';
 import type { GameData } from '../data';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
@@ -15,7 +16,7 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -211,6 +212,8 @@ export interface ActiveJob {
   zoneId: string;
   day: number;
   hour: number;
+  /** 밤배로 하는 판: 남은 시간이 없어도 되고 시간을 쓰지 않는다 (M8-07e) */
+  night?: true | undefined;
 }
 
 export interface GameState {
@@ -283,6 +286,8 @@ export interface GameState {
   happening: TodayHappening;
   /** 이웃 (M8-01): 말을 나눈 이웃 ID → 들어준 부탁 */
   neighbors: NeighborsState;
+  /** 집 전시대에 올려 둔 것 (M8-07e) */
+  shelf: ShelfItem[];
   /** 요리(M8-02b): 만들어 본 음식, 오늘 먹은 음식 */
   kitchen: KitchenState;
   /** 노가다마다 에픽을 못 만나고 직접 한 판 수(M8-07a) */
@@ -301,6 +306,8 @@ export interface GameState {
     jobs: Record<string, number>;
     /** 분야 ID → 처음이 아닌 자랑으로 오늘 오른 명성 (M8-07d) */
     fame: Record<string, number>;
+    /** 오늘 밤배를 탔는지 (M8-07e) */
+    nightBoat: boolean;
   };
   /** 가장 최근 정산 리포트(첫날에는 null) */
   lastReport: DayReport | null;
@@ -355,12 +362,13 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     works: { assets: {}, projects: {} },
     happening: { ...NO_HAPPENING },
     neighbors: {},
+    shelf: [],
     kitchen: structuredClone(NEW_KITCHEN),
     finds: {},
     self: structuredClone(NEW_SELF),
     fame: structuredClone(NEW_FAME),
     resources: {},
-    today: { earned: 0, spent: 0, jobs: {}, fame: {} },
+    today: { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false },
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },

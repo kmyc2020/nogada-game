@@ -15,10 +15,23 @@ import { borrowRoom, isLoanUnlocked, loanOwed } from '../src/core/loan';
 import { canDeliver, deliverableQty, openOffers } from '../src/core/quests';
 import type { GameEvent } from '../src/core/events';
 import { divePlanFor } from '../src/core/jobs/dive';
-import { fishingPlanFor, fishingRewards, makeFishingPlan } from '../src/core/jobs/fishing';
+import {
+  fishingPlanFor,
+  fishingRewards,
+  makeFishingPlan,
+  nightBoatWaits,
+} from '../src/core/jobs/fishing';
 import { makeMiningPlan, miningPlanFor, miningRewards } from '../src/core/jobs/mining';
 import { carryPay, carryPlanFor, makeCarryPlan, neatLoad } from '../src/core/jobs/carry';
-import { currentFavor, favorBlock, isFavorHeard, neighborsHere } from '../src/core/neighbors';
+import {
+  currentFavor,
+  favorBlock,
+  isFavorHeard,
+  neighborsHere,
+  showable,
+  untoldHeart,
+} from '../src/core/neighbors';
+import { shelfable, shelfLuck, shelfRoom } from '../src/core/shelf';
 import {
   cookableLots,
   dishFor,
@@ -157,6 +170,8 @@ export interface RunRecord {
   happenings: number;
   /** 이웃의 부탁을 들어준 날들 */
   favors: number[];
+  /** 들은 이웃 하트 이야기 수(M8-07e) */
+  hearts: number;
   /** 먹은 음식 수(M8-02b) */
   meals: number;
   incomeInterest: number;
@@ -276,6 +291,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     incomeWage: 0,
     happenings: 0,
     favors: [],
+    hearts: 0,
     meals: 0,
     incomeInterest: 0,
     incomeQuests: 0,
@@ -537,7 +553,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   };
 
   const playRound = (site: Site) => {
-    if (bot !== 'random' && quickRound(site)) return true;
+    const night = nightBoatWaits(state, data, site.jobId);
+    if (bot !== 'random' && !night && quickRound(site)) return true;
     const bait = site.jobId === data.jobs.fishing.id ? chooseBait(site.siteId) : null;
     if (site.jobId === data.jobs.mining.id) stockDynamite(site.siteId);
     const events = act({ type: 'job/start', jobId: site.jobId, zoneId: site.siteId });
@@ -693,17 +710,17 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         craftUnitValue(crop.item, (slot) => facilityBatch(state, data, slot)) * 0.9,
       );
       const value = ((crop.yield[0] + crop.yield[1]) / 2) * unit * 0.8;
-      const perDay = (value - sowCost(data, crop, 1)) / crop.growthDays;
+      const perDay = (value - sowCost(state, data, crop, 1)) / crop.growthDays;
       if (perDay > 0 && (!best || perDay > best.perDay)) best = { cropId: crop.id, perDay };
     }
     if (!best) return;
     const crop = data.cropById[best.cropId]!;
     // 남는 돈은 예금에 있으므로 씨앗값만큼 꺼낸다
     const cash = state.player.money + state.bank.deposit;
-    const afford = Math.floor((cash - RESERVE) / sowCost(data, crop, 1));
+    const afford = Math.floor((cash - RESERVE) / sowCost(state, data, crop, 1));
     const plots = Math.min(free, afford);
     if (plots <= 0) return;
-    const need = sowCost(data, crop, plots) - state.player.money;
+    const need = sowCost(state, data, crop, plots) - state.player.money;
     if (need > 0) act({ type: 'bank/withdraw', amount: need });
     const sown = act({ type: 'farm/sow', cropId: crop.id, plots }).find(
       (e) => e.type === 'farm/sown',
@@ -873,12 +890,34 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 이웃의 부탁(M8-01): 듣고, 마침 가진 것으로 되면 건넨다. 부탁 때문에 일을 바꾸지는 않는다 */
   const doFavors = () => {
     for (const def of neighborsHere(state, data)) {
+      while (untoldHeart(state, data, def) !== null) {
+        const told = act({ type: 'neighbor/listen', id: def.id });
+        if (!told.some((e) => e.type === 'neighbor/told')) break;
+        rec.hearts += 1;
+      }
+      for (const { itemId, quality } of showable(state, data, def))
+        act({ type: 'neighbor/show', id: def.id, itemId, quality });
       const favor = currentFavor(state, def);
       if (!favor) continue;
       if (!isFavorHeard(state, def)) act({ type: 'neighbor/hear', id: def.id });
       if (favorBlock(state, data, favor) !== null) continue;
       if (act({ type: 'neighbor/help', id: def.id }).some((e) => e.type === 'neighbor/helped'))
         rec.favors.push(state.clock.day);
+    }
+  };
+
+  /** 집 전시대(M8-07e): 저녁에 팔기 전 운이 가장 많이 붙는 귀한 것을 올린다 */
+  const fillShelf = () => {
+    for (const lot of shelfable(state, data)) {
+      const luck = shelfLuck(data, lot.itemId, lot.quality);
+      if (state.shelf.length >= shelfRoom(state, data)) {
+        const lucks = state.shelf.map((x) => shelfLuck(data, x.itemId, x.quality));
+        const worst = Math.min(...lucks);
+        if (lucks.length === 0 || worst >= luck) return;
+        act({ type: 'shelf/take', index: lucks.indexOf(worst) });
+      }
+      const { itemId, age, quality } = lot;
+      act({ type: 'shelf/put', itemId, age, quality });
     }
   };
 
@@ -1909,12 +1948,20 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         }
         if (!playRound(options[0]!)) break;
       }
+      // 노을의 밤배(M8-07e): 해가 진 뒤 한 판 더
+      if (nightBoatWaits(state, data, data.jobs.fishing.id)) {
+        const spots = sites().filter((s) => s.jobId === data.jobs.fishing.id);
+        spots.sort((a, b) => siteValuePerHour(b) - siteValuePerHour(a));
+        if (spots[0]) playRound(spots[0]);
+      }
+      doFavors();
       if (bot === 'labor') {
         deliverQuests();
         sellAll();
         tryPromote();
       } else {
         deliverQuests();
+        fillShelf();
         if (invests && isUnlocked(state, data, data.cooking.unlock)) {
           if (bot === 'explorer') cookTreat();
           cookMeal();

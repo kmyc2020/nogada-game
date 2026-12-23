@@ -242,7 +242,18 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     done: z.array(nonNeg),
     recent: z.array(z.string()),
   }),
-  neighbors: z.record(z.string(), z.strictObject({ step: nonNeg, heard: nonNeg, day: nonNeg })),
+  neighbors: z.record(
+    z.string(),
+    z.strictObject({
+      step: nonNeg,
+      heard: nonNeg,
+      day: nonNeg,
+      bond: nonNeg,
+      told: nonNeg,
+      shown: z.array(z.string()),
+    }),
+  ),
+  shelf: z.array(z.strictObject({ itemId: z.string(), quality: nonNeg, age: nonNeg })),
   kitchen: z.strictObject({
     known: z.record(z.string(), int),
     meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
@@ -269,12 +280,19 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     spent: nonNeg,
     jobs: z.record(z.string(), pos),
     fame: z.record(z.string(), nonNeg),
+    nightBoat: z.boolean(),
   }),
   lastReport: z.nullable(dayReportSchema),
   market: z.record(z.string(), z.record(z.string(), marketCellSchema)),
   jobs: z.strictObject({
     active: z.nullable(
-      z.strictObject({ jobId: z.string(), zoneId: z.string(), day: int, hour: int }),
+      z.strictObject({
+        jobId: z.string(),
+        zoneId: z.string(),
+        day: int,
+        hour: int,
+        night: z.optional(z.literal(true)),
+      }),
     ),
     mastery: z.record(z.string(), finite),
     recent: z.record(

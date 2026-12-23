@@ -5,6 +5,7 @@ import type { GameData, PlaceWindow } from '../data';
 import { cookableLots, dishOf, todaysMeal } from './cooking';
 import { isFarmUnlocked, ripePlantings } from './farm';
 import { isGear, makeBlock } from './gear';
+import { nightBoatWaits } from './jobs/fishing';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
 import { pointsLeft } from './growth';
@@ -44,6 +45,7 @@ export type TodoKind =
   | 'spoil'
   | 'quest-ready'
   | 'promote'
+  | 'night-boat'
   | 'day-over'
   | 'ripe'
   | 'quest-due'
@@ -103,6 +105,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   );
   const loan = state.bank.loan;
   add('loan-due', 'bank', loan && loan.dueDay - day <= 1 ? 1 : 0);
+  add('night-boat', 'fishing', nightBoatWaits(state, data, data.jobs.fishing.id) ? 1 : 0);
   add('day-over', 'home', noRoundLeft(state, data) ? 1 : 0);
   // 새로 열린 곳(M8-02a): 한 번 해 볼 때까지 알린다
   const here = state.player.regionId;

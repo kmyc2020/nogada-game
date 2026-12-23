@@ -67,6 +67,11 @@
       "emoji": "🧵"
     },
     {
+      "id": "client.isle",
+      "name": "섬 해녀들",
+      "emoji": "🤿"
+    },
+    {
       "id": "client.collector",
       "name": "귀한 것 모으는 이",
       "emoji": "🧐"
@@ -512,6 +517,45 @@
       "qty": [1, 1],
       "days": [6, 9],
       "rewardMul": [1.6, 2]
+    },
+    {
+      "id": "quest.isle_seaweed",
+      "client": "client.isle",
+      "item": "sea.seaweed",
+      "unlock": {
+        "record": "rounds.job.dive",
+        "min": 1
+      },
+      "weight": 3,
+      "qty": [4, 8],
+      "days": [2, 4],
+      "rewardMul": [1.4, 1.8]
+    },
+    {
+      "id": "quest.isle_conch",
+      "client": "client.isle",
+      "item": "sea.conch",
+      "unlock": {
+        "record": "rounds.job.dive",
+        "min": 1
+      },
+      "weight": 2,
+      "qty": [3, 6],
+      "days": [3, 5],
+      "rewardMul": [1.4, 1.8]
+    },
+    {
+      "id": "quest.isle_urchin",
+      "client": "client.isle",
+      "item": "sea.urchin",
+      "unlock": {
+        "record": "rounds.job.dive",
+        "min": 1
+      },
+      "weight": 2,
+      "qty": [2, 4],
+      "days": [3, 5],
+      "rewardMul": [1.4, 1.8]
     },
     {
       "id": "quest.meal_grill",

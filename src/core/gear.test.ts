@@ -72,7 +72,7 @@ describe('강화', () => {
     s = buy(s, sword(1).id).state;
     let last = statValue(s, data, STAT.combatAttack);
     for (let plus = 1; plus <= maxPlus(data); plus++) {
-      const cost = upgradeCost(data, sword(1), plus - 1)!;
+      const cost = upgradeCost(s, data, sword(1), plus - 1)!;
       const money = s.player.money;
       const r = act(s, { type: 'gear/upgrade', toolId: sword(1).id });
       expect(r.events).toEqual([

@@ -2,7 +2,13 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { termTotal } from '../../core/bank';
-import { currentFavor, isFavorHeard, isNeighborDone, neighborRecord } from '../../core/neighbors';
+import {
+  currentFavor,
+  isFavorHeard,
+  isNeighborDone,
+  neighborRecord,
+  talkedTo,
+} from '../../core/neighbors';
 import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -31,7 +37,7 @@ import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
-import { FavorNeeds } from '../windows/neighbor';
+import { FavorNeeds, Hearts } from '../windows/neighbor';
 import { Calendar } from './Calendar';
 import { CollectionBook } from './Collection';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
@@ -352,7 +358,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
 
 /** 말을 나눈 이웃과 지금 들은 부탁 */
 function NeighborList({ state, data }: { state: GameState; data: GameData }) {
-  const known = data.neighbors.people.filter((n) => state.neighbors[n.id]);
+  const known = data.neighbors.people.filter((n) => talkedTo(state, n.id));
   if (known.length === 0) return <p class="muted">{tv.neighbor.met}</p>;
   return (
     <ul class="plain-list stack stack--tight">
@@ -364,6 +370,7 @@ function NeighborList({ state, data }: { state: GameState; data: GameData }) {
             <strong>
               {n.emoji} {n.name}
             </strong>{' '}
+            <Hearts state={state} data={data} id={n.id} />{' '}
             <span class="badge">
               {done
                 ? `${n.reward.emoji} ${n.reward.name}`

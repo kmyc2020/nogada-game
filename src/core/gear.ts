@@ -6,7 +6,7 @@
  * - 강화는 늘 성공하고 부서지지 않는다. 난수를 쓰지 않는다.
  */
 import type { Effect, GameData, ToolDef, TraitDef } from '../data';
-import { statValue } from './progression';
+import { priced, statValue } from './progression';
 import { STAT } from './statIds';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
@@ -52,15 +52,24 @@ export interface UpgradeCost {
   items: Ingredient[];
 }
 
+/** 도구·장비를 살 때 내는 돈(단골 값 포함) */
+export const toolPrice = (state: GameState, data: GameData, tool: ToolDef): number =>
+  priced(state, data, isGear(data, tool) ? STAT.priceGear : STAT.priceTools, tool.price);
+
 /** 다음 강화에 드는 것(다 올렸으면 null) */
-export function upgradeCost(data: GameData, tool: ToolDef, plus: number): UpgradeCost | null {
+export function upgradeCost(
+  state: GameState,
+  data: GameData,
+  tool: ToolDef,
+  plus: number,
+): UpgradeCost | null {
   const { moneyRatio, materials } = data.gear.upgrade;
   const ratio = moneyRatio[plus];
   if (ratio === undefined) return null;
   const items = (materials[tool.slot]?.[tool.tier - 1] ?? [])
     .map((m) => ({ itemId: m.item, qty: m.qty[plus] ?? 0 }))
     .filter((m) => m.qty > 0);
-  return { plus: plus + 1, money: Math.round(tool.price * ratio), items };
+  return { plus: plus + 1, money: Math.round(toolPrice(state, data, tool) * ratio), items };
 }
 
 const have = (state: GameState, itemId: string) =>
@@ -86,7 +95,7 @@ export function upgradeBlock(
   if (!tool || !isGear(data, tool)) return 'unknown-tool';
   if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
   if (state.jobs.active) return 'job-in-progress';
-  const cost = upgradeCost(data, tool, gearPlus(state, toolId));
+  const cost = upgradeCost(state, data, tool, gearPlus(state, toolId));
   if (!cost) return 'max-plus';
   if (smithTier(state, data) < tool.tier) return 'wrong-region';
   if (!hasIngredients(state, cost.items)) return 'not-enough-items';
@@ -104,8 +113,8 @@ export const canEngrave = (state: GameState, data: GameData) =>
 export const traitOf = (state: GameState, data: GameData, toolId: string): TraitDef | null =>
   data.gear.engrave.traits.find((t) => t.id === state.gear.trait[toolId]) ?? null;
 
-export const engraveCost = (data: GameData, tool: ToolDef) => ({
-  money: Math.round(tool.price * data.gear.engrave.moneyRatio),
+export const engraveCost = (state: GameState, data: GameData, tool: ToolDef) => ({
+  money: Math.round(toolPrice(state, data, tool) * data.gear.engrave.moneyRatio),
   items: data.gear.engrave.items.map((i): Ingredient => ({ itemId: i.item, qty: i.qty })),
 });
 
@@ -124,7 +133,7 @@ export function engraveBlock(
   if (state.jobs.active) return 'job-in-progress';
   if (state.gear.trait[toolId] === traitId) return 'already-done';
   if (smithTier(state, data) < 1) return 'wrong-region';
-  const cost = engraveCost(data, tool);
+  const cost = engraveCost(state, data, tool);
   if (!hasIngredients(state, cost.items)) return 'not-enough-items';
   if (state.player.money < cost.money) return 'not-enough-money';
   return null;

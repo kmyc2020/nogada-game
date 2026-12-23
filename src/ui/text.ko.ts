@@ -196,6 +196,8 @@ export const text = {
     resultFails: '놓친 것',
     resultFailDetail: (missed: number, broke: number, escaped: number) =>
       `입질 놓침 ${missed} · 끊김 ${broke} · 달아남 ${escaped}`,
+    nightBoat: '노을의 밤배가 기다려요. 오늘 밤 한 판, 시간이 들지 않아요.',
+    nightFree: '밤배 · 0시간',
     firstRound: (percent: number) => `오늘 첫 판! 얻는 것이 ${percent}% 더 붙어요.`,
     firstGot: (got: string) => `오늘 첫 판 덤: ${got}`,
     mastery: '숙련',
@@ -973,6 +975,8 @@ export const text = {
       accept: '{counter}냥에 받기',
       noCounter: '되부른 값 없음',
       pass: '보내기',
+      ask: '🗣️ 마지막 값 묻기',
+      lastPrice: '솔직히 말하지. {counter}냥까지는 내겠네.',
       marketMark: '파랑 = 장터 값 · 빨강 = 바가지',
       deal: '좋소, 개당 {price}냥에 가져가겠소.',
       slightly: '조금만 깎아 주오. {counter}냥이면 어떻소?',

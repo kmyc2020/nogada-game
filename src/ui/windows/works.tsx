@@ -4,6 +4,7 @@ import { isCalm } from '../../gfx/comfort';
 import { isUnlocked } from '../../core/progression';
 import {
   assetBlock,
+  assetPrice,
   builtDay,
   deliverable,
   endingWaits,
@@ -335,7 +336,13 @@ function Assets({ state, data }: P) {
               key={a.id}
               emoji={a.emoji}
               name={a.name}
-              sub={own ? (own.resting ? tw.resting : tw.running) : formatMoney(a.price)}
+              sub={
+                own
+                  ? own.resting
+                    ? tw.resting
+                    : tw.running
+                  : formatMoney(assetPrice(state, data, a))
+              }
               tone={own && !own.resting ? 'up' : 'muted'}
               badge={own ? '✅' : undefined}
               locked={isUnlocked(state, data, a.unlock) ? null : conditionText(data, a.unlock)}
@@ -421,7 +428,7 @@ function Asset({ state, data, asset }: P & { asset: AssetDef }) {
           onClick={buy}
           data-testid="asset-buy"
         >
-          {tw.buy(formatMoney(asset.price))}
+          {tw.buy(formatMoney(assetPrice(state, data, asset)))}
         </button>
       )}
     </Detail>

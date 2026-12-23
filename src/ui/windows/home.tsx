@@ -30,6 +30,7 @@ import {
 } from '../village/kit';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
+import { ShelfView } from './shelf';
 
 const t = text.today;
 const th = text.village.home;
@@ -118,6 +119,7 @@ function Room({ state, data }: WindowProps) {
           {t.spent} {formatMoney(state.today.spent)}
         </Chip>
       </div>
+      <ShelfView state={state} data={data} />
       <Storage state={state} data={data} />
       {state.lastReport && (
         <button

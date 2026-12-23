@@ -6,6 +6,7 @@ import { toolEffects } from './gear';
 import { selfEffects } from './growth';
 import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
+import { shelfEffects } from './shelf';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
@@ -40,6 +41,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...trailEffects(state, data));
   effects.push(...worksEffects(state, data));
   effects.push(...neighborEffects(state, data));
+  effects.push(...shelfEffects(state, data));
   effects.push(...mealEffects(state, data));
   effects.push(...selfEffects(state, data));
   return effects;
@@ -72,6 +74,10 @@ export function statValue(state: GameState, data: GameData, statId: string): num
   if (value === undefined) throw new Error(`알 수 없는 능력치: ${statId}`);
   return value;
 }
+
+/** 단골 값을 붙인 값(M8-07e). stat = price.* */
+export const priced = (state: GameState, data: GameData, stat: string, price: number): number =>
+  Math.round(price * statValue(state, data, stat));
 
 /** 누적 기록과, 상태에서 바로 세는 기록 */
 function recordValue(state: GameState, data: GameData, id: string): number {

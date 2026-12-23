@@ -1,6 +1,8 @@
 /** 도구점: 진열대에서 도구를 골라 산다. 소모품은 옆 탭 */
 import { useState } from 'preact/hooks';
-import { isUnlocked } from '../../core/progression';
+import { toolPrice } from '../../core/gear';
+import { isUnlocked, priced } from '../../core/progression';
+import { STAT } from '../../core/statIds';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData, ToolDef } from '../../data';
@@ -82,8 +84,10 @@ function Shelves({ state, data }: { state: GameState; data: GameData }) {
                       key={x.id}
                       emoji={x.emoji}
                       name={x.name}
-                      sub={owned ? t.owned : formatKoreanNumber(x.price)}
-                      tone={!owned && state.player.money < x.price ? 'down' : 'muted'}
+                      sub={owned ? t.owned : formatKoreanNumber(toolPrice(state, data, x))}
+                      tone={
+                        !owned && state.player.money < toolPrice(state, data, x) ? 'down' : 'muted'
+                      }
                       badge={equipped ? t.equipped : undefined}
                       locked={!owned && !open ? conditionText(data, x.unlock) : null}
                       selected={picked === x.id}
@@ -119,7 +123,8 @@ function ToolPanel({
   const owned = state.tools.owned.includes(tool.id);
   const equipped = state.tools.equipped[tool.slot] === tool.id;
   const unlocked = isUnlocked(state, data, tool.unlock);
-  const short = tool.price - state.player.money;
+  const price = toolPrice(state, data, tool);
+  const short = price - state.player.money;
   const busy = !!state.jobs.active;
   const buy = () => {
     if (!rejected(game.dispatch({ type: 'tool/buy', toolId: tool.id, equip: true })))
@@ -165,7 +170,7 @@ function ToolPanel({
           onClick={buy}
           data-testid="tool-buy"
         >
-          {short > 0 ? `${t.noMoney} (−${formatMoney(short)})` : t.buy(formatMoney(tool.price))}
+          {short > 0 ? `${t.noMoney} (−${formatMoney(short)})` : t.buy(formatMoney(price))}
         </button>
       )}
       <Help>
@@ -194,7 +199,9 @@ export function Supplies({
   const [qty, setQty] = useState(1);
   const sp = supplies.find((s) => s.item === picked);
   const item = sp && data.itemById[sp.item];
-  const max = sp ? Math.max(1, Math.min(99, Math.floor(state.player.money / sp.price))) : 1;
+  const costOf = (price: number) => priced(state, data, STAT.priceSupplies, price);
+  const each = sp ? costOf(sp.price) : 1;
+  const max = Math.max(1, Math.min(99, Math.floor(state.player.money / each)));
   const n = Math.min(max, Math.max(1, qty));
   const buy = () => {
     if (!sp || !item) return;
@@ -213,7 +220,7 @@ export function Supplies({
               emoji={it.emoji}
               name={it.name}
               {...(have > 0 && { count: have })}
-              sub={formatKoreanNumber(s.price)}
+              sub={formatKoreanNumber(costOf(s.price))}
               tone="muted"
               locked={isUnlocked(state, data, s.unlock) ? null : conditionText(data, s.unlock)}
               selected={picked === s.item}
@@ -245,11 +252,11 @@ export function Supplies({
               <button
                 type="button"
                 class="button button--primary button--go"
-                disabled={!!state.jobs.active || state.player.money < sp.price * n}
+                disabled={!!state.jobs.active || state.player.money < each * n}
                 onClick={buy}
                 data-testid="supply-buy"
               >
-                {t.buySupply(n, formatMoney(sp.price * n))}
+                {t.buySupply(n, formatMoney(each * n))}
               </button>
             </>
           ) : (

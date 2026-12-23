@@ -14,6 +14,7 @@ import { canLand, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { STAT } from '../statIds';
+import { hoursLeftOf } from '../time';
 
 export interface FishingCatchOption {
   itemId: string;
@@ -50,6 +51,8 @@ export interface FishingCast {
 }
 
 export interface FishingPlan {
+  /** 밤배(M8-07e): 어두운 밤바다에 등불을 켠다. 그림만 다르다 */
+  night?: true;
   jobId: string;
   zoneId: string;
   params: FishingConfig['params'];
@@ -112,7 +115,19 @@ export function fishingPlanFor(
   const active = state.jobs.active;
   const config = data.jobs.fishing;
   if (!active || active.jobId !== config.id) return null;
-  return makeFishingPlan(state, data, active.zoneId, active.day, active.hour, bait);
+  const plan = makeFishingPlan(state, data, active.zoneId, active.day, active.hour, bait);
+  return active.night ? { ...plan, night: true } : plan;
+}
+
+/** 노을의 밤배(M8-07e): 해가 진 뒤 하루에 한 번, 시간을 쓰지 않고 낚시 한 판을 더 한다 */
+export function nightBoatWaits(state: GameState, data: GameData, jobId: string): boolean {
+  const { fishing } = data.jobs;
+  return (
+    jobId === fishing.id &&
+    !state.today.nightBoat &&
+    hoursLeftOf(state, data) < fishing.round.hours &&
+    statValue(state, data, STAT.fishingNightBoat) > 0
+  );
 }
 
 export function baitDef(data: GameData, itemId: string): FishingBait | undefined {

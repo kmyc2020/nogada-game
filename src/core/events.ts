@@ -165,6 +165,12 @@ export type GameEvent =
     }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
   | { type: 'neighbor/heard'; id: string; step: number }
+  /** 호감이 올랐다. hearts = 하트가 새로 찼으면 그 수 (M8-07e) */
+  | { type: 'neighbor/closer'; id: string; points: number; hearts: number | null }
+  /** 하트 이야기를 들었다(번호는 0부터) / 귀한 것을 보여 줬다 */
+  | { type: 'neighbor/told'; id: string; heart: number }
+  | { type: 'neighbor/shown'; id: string; itemId: string }
+  | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */
   | { type: 'cook/made'; itemId: string; tier: number; score: number; fresh: boolean }
   | { type: 'meal/eaten'; itemId: string; tier: number }
