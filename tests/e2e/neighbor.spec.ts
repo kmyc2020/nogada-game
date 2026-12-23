@@ -12,7 +12,7 @@ const put = (page: Page, patch: Partial<GameState>) =>
 /** 이웃을 만날 만큼 번 날 */
 const meetDay = (page: Page, more: Partial<GameState> = {}) =>
   put(page, {
-    clock: { day: 12, hour: 8 },
+    clock: { day: 12, hour: 8, minute: 0 },
     happening: { id: null, gift: 0, rank: 1, done: [], recent: [] },
     stats: { 'rounds.job.fishing': 5, 'money.earned': 3000 },
     ...more,
@@ -171,7 +171,7 @@ test('대패가 달아 준 전시대에 귀한 것을 올리고 내린다', asyn
 
 test('노을의 밤배: 해가 진 뒤 시간을 쓰지 않고 한 판 더 낚는다', async ({ page }) => {
   await meetDay(page, {
-    clock: { day: 12, hour: 20 },
+    clock: { day: 12, hour: 20, minute: 0 },
     neighbors: { 'neighbor.noeul': friend(9, 3) },
   });
   await expect(page.getByTestId('todo')).toContainText('밤배');

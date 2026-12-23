@@ -1,9 +1,13 @@
 /** M8-08a: 마을 밖 필드 — 나서기, 그날의 모습, 싸움·줍기, 우두머리 문, 돌아오는 세 가지 길, 야영 */
 import { describe, expect, it } from 'vitest';
+import { DUEL_SKILLS } from '../../sim/duelBot';
+import { playTrip } from '../../sim/exploreBot';
 import { getGameData } from '../data';
 import type { Action } from './actions';
 import { trailRecord } from './explore';
 import { doorOpensOn, fieldToday, maxHpOf, petHere, whereAt, type FightResult } from './field';
+import { fieldTripFor } from './fieldPlan';
+import { explorePlanFor } from './jobs/explore';
 import { foodValue } from './pets';
 import { statValue } from './progression';
 import { reduce } from './reducer';
@@ -155,7 +159,49 @@ describe('나서고 돌아오기', () => {
   });
 });
 
+describe('한 일이 없는 나들이와 진 날', () => {
+  it('아무것도 하지 않고 돌아오면 한 판으로 치지 않는다', () => {
+    const s = hiker();
+    const r = act(run(s, enter()), go(home));
+    expect(r.state.fields.out).toBeNull();
+    expect(r.state.self.xp).toBe(s.self.xp);
+    expect(r.state.jobs.mastery).toEqual(s.jobs.mastery);
+    expect(r.state.today.jobs).toEqual(s.today.jobs);
+    expect(trailRecord(r.state, site.id).trips).toBe(0);
+    // 하나라도 주우면 한 판이다
+    const did = run(s, enter(), { type: 'field/pick', node: 0 }, go(home));
+    expect(did.self.xp).toBeGreaterThan(s.self.xp);
+    expect(trailRecord(did, site.id).trips).toBe(1);
+  });
+
+  it('분이 남은 시각에 산길에서 져도 그날은 끝난다', () => {
+    const s = hiker();
+    s.clock.minute = 30;
+    s.player.gradeId = 'grade.g6';
+    s.stats['money.earned'] = 10_000_000;
+    s.explore[site.id] = { ...trailRecord(s, site.id), wins: 1, trips: 1 };
+    const zoneId = 'trail.grotto';
+    const going = run(s, { type: 'job/start', jobId: 'job.explore', zoneId });
+    const plan = explorePlanFor(going, data)!;
+    const { result } = playTrip(data, plan, {
+      skill: DUEL_SKILLS.masher,
+      seed: 'x',
+      foods: [],
+      start: 0,
+    });
+    expect(result.outcome).toBe('lost');
+    expect(minutesLeftOf(run(going, { type: 'job/complete', result }), data)).toBe(0);
+  });
+});
+
 describe('그날의 모습', () => {
+  it('발자국 읽기: 이름난 사냥꾼은 지도에서 오늘의 적과 줍는 것을 본다', () => {
+    const s = structuredClone(run(hiker(), enter()));
+    expect(fieldTripFor(s, data)!.tracks).toBe(false);
+    s.fame.points['fame.hunter'] = 1e6;
+    expect(fieldTripFor(s, data)!.tracks).toBe(true);
+  });
+
   it('하루 안에서는 다시 가도 그대로이고, 날이 바뀌면 새로 난다', () => {
     const s = run(hiker(), enter(), { type: 'field/pick', node: 0 });
     const again = run(s, go(home), enter());

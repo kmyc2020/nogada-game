@@ -45,6 +45,7 @@ function outForWalk(data: GameData): GameState {
 export function TryField({ data }: { data: GameData }) {
   const [round, setRound] = useState(0);
   const [done, setDone] = useState<Extract<GameEvent, { type: 'job/completed' }> | null>(null);
+  const [ended, setEnded] = useState(false);
   const [fights, setFights] = useState(0);
   const context = useMemo(() => {
     const game = createGameStore(data, outForWalk(data));
@@ -66,19 +67,21 @@ export function TryField({ data }: { data: GameData }) {
   const outcome = done?.trip?.lost ? 'lost' : 'home';
   return (
     <GameContext.Provider value={context}>
-      {!done && (
+      {!ended && (
         <FieldScreen
           key={round}
           covered={false}
           onHome={(events, before) => {
             setFights(before.fields.out!.fights);
             const end = events.find((e) => e.type === 'job/completed');
-            if (end?.type === 'job/completed') setDone(end);
+            // 한 일 없이 돌아오면 셈이 없다
+            setDone(end?.type === 'job/completed' ? end : null);
+            setEnded(true);
           }}
           onReport={() => {}}
         />
       )}
-      {done && (
+      {ended && (
         <Dialog label={t.outcome[outcome]} testId="try-result" onClose={goHome}>
           <h2 class="dialog__title" data-outcome={outcome}>
             {outcome === 'lost' ? '😵' : '🎋'} {t.outcome[outcome]}
@@ -88,7 +91,7 @@ export function TryField({ data }: { data: GameData }) {
             <dd>{fights}</dd>
             <dt>{t.found}</dt>
             <dd>
-              {done.items.length === 0
+              {!done?.items.length
                 ? t.none
                 : done.items.map((b) => `${data.itemById[b.itemId]!.emoji} ${b.qty}`).join('  ')}
             </dd>
@@ -99,7 +102,7 @@ export function TryField({ data }: { data: GameData }) {
               type="button"
               class="button button--primary"
               onClick={() => {
-                setDone(null);
+                setEnded(false);
                 setRound(round + 1);
               }}
               data-testid="try-again"

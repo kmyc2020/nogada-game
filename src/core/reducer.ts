@@ -365,7 +365,11 @@ function finishRound(
   const downed = rewards.trip?.lost && statValue(ctx.before, ctx.data, STAT.exploreTonic) <= 0;
   const hours = active.night ? 0 : downed ? hoursLeftOf(draft, ctx.data) : job.hours;
   if (outing) spendMinutes(draft, ctx.data, downed ? minutesLeftOf(draft, ctx.data) : 0);
-  else spendHours(draft, ctx.data, hours);
+  else {
+    spendHours(draft, ctx.data, hours);
+    // 필드에 다녀온 날은 한 시간이 안 되는 끝이 남아 있다
+    if (downed) spendMinutes(draft, ctx.data, minutesLeftOf(draft, ctx.data));
+  }
   if (active.night) draft.today.nightBoat = true;
   const firstWin =
     outing?.firstWin ??
@@ -487,7 +491,7 @@ const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: numb
   return true;
 };
 
-/** 마을로 돌아온다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다 */
+/** 마을로 돌아온다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다. 한 일이 없으면 판으로 치지 않는다 */
 function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { out, field } = outingOf(draft, ctx);
   const { data } = ctx;
@@ -495,6 +499,7 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
   const { bag, used, met, fights, minutes, won, rare } = current(out);
   draft.fields.out = null;
+  if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
   const known = data.fieldsBySite[field.site]!.filter((f) => draft.fields.days[f.id]).length;
   finishRound(

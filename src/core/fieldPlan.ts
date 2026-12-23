@@ -4,6 +4,7 @@
  */
 import type { FieldDef, GameData } from '../data';
 import { doorBoss, doorOpensOn, fieldNow, petHere, type FieldNodeArt } from './field';
+import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './jobs/explore';
 import type { GameState } from './state';
 
@@ -44,6 +45,8 @@ export interface FieldTrip {
   fireLit: boolean;
   /** 오늘 만날 수 있는 동물 */
   petId: string | null;
+  /** 발자국 읽기(사냥꾼 비법): 지도에 오늘의 적과 줍는 것이 보인다 */
+  tracks: boolean;
 }
 
 /** 필드에 나가 있지 않으면 null */
@@ -81,5 +84,6 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     })),
     fireLit: !today.rested,
     petId: petHere(state, data, field)?.id ?? null,
+    tracks: hasTrick(state, data, data.jobs.explore.id),
   };
 }

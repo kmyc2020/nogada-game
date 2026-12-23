@@ -1,6 +1,7 @@
 /** 필드 지도: 이어진 곳의 차례와, 지금 있는 곳의 작은 그림 */
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { scrollsLeft } from '../../core/field';
+import { fieldTripFor } from '../../core/fieldPlan';
 import type { FieldDef } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround } from '../../world/art';
@@ -14,18 +15,22 @@ const MINI_W = 190;
 export function FieldMapDialog(props: {
   field: FieldDef;
   season: string;
-  /** 장면이 알려 주는 지금 모습(내 자리) */
+  /** 장면이 알려 주는 지금 모습(내 자리, 싸우는 중인지) */
   look: Readonly<Record<string, unknown>> | null;
   onScroll(): void;
   onClose(): void;
 }) {
-  const { data } = useGameContext();
+  const { game, data } = useGameContext();
   const { field } = props;
   const fields = useGame((s) => s.fields);
   const region = useGame((s) => data.regionById[s.player.regionId]!);
   const scrolls = useGame(scrollsLeft);
   const canvas = useRef<HTMLCanvasElement>(null);
   const me = props.look?.me as { x: number; y: number } | undefined;
+  // 싸우다 말고 주문서로 빠져나갈 수는 없다
+  const fighting = props.look?.phase === 'fight';
+  const trip = fieldTripFor(game.getState(), data);
+  const tracks = trip?.tracks ? trip : null;
   const k = MINI_W / field.width;
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -43,10 +48,10 @@ export function FieldMapDialog(props: {
       g.fill();
     }
   }, []);
-  const pin = (at: readonly [number, number], emoji: string, id: string, big = false) => (
+  const pin = (at: readonly [number, number], emoji: string, id: string, size = '') => (
     <span
       key={id}
-      class={`mini-map__pin${big ? ' is-me' : ''}`}
+      class={`mini-map__pin${size && ` ${size}`}`}
       style={{
         left: `${Math.max(5, Math.min(95, (at[0] / field.width) * 100))}%`,
         top: `${Math.max(4, Math.min(96, (at[1] / field.height) * 100))}%`,
@@ -85,15 +90,26 @@ export function FieldMapDialog(props: {
         {field.exits.map((e) =>
           pin(e.at, data.fieldById[e.to]?.emoji ?? data.regionById[e.to]!.emoji, e.to),
         )}
+        {tracks?.nodes.map((n) =>
+          pin(n.at, data.itemById[n.itemId]!.emoji, `node-${n.index}`, 'is-track'),
+        )}
+        {tracks?.foes.map((f) =>
+          pin(
+            f.at,
+            data.combat.enemies.find((e) => e.id === f.foeId)!.emoji,
+            `foe-${f.index}`,
+            'is-track',
+          ),
+        )}
         {pin(field.fire, day?.rested ? '🪵' : '🔥', 'fire')}
         {field.doors.map((d) => pin(d.at, d.id in fields.doors ? '👑' : '❔', d.id))}
-        {me && pin([me.x, me.y], '📍', 'me', true)}
+        {me && pin([me.x, me.y], '📍', 'me', 'is-me')}
       </div>
       <div class="button-row">
         <button
           type="button"
           class="button"
-          disabled={scrolls === 0}
+          disabled={scrolls === 0 || fighting}
           onClick={props.onScroll}
           data-testid="field-scroll"
         >

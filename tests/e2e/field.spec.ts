@@ -8,6 +8,7 @@ interface FieldView {
   me: { x: number; y: number };
   nodes: { x: number; y: number; taken: boolean }[];
   pet: string | null;
+  foes: { x: number; y: number; mode: string }[];
   cam: { x: number; y: number };
   stage: { width: number; height: number };
 }
@@ -163,6 +164,20 @@ test('날이 저물면 야영하고, 다음 날 귀환 주문서로 돌아온다
   expect(morning.clock.day).toBe(day + 1);
   expect(morning.fields.out?.at).toBe('field.bamboo');
   await waitForMinigame(page, FIELD);
+  // 적에게 다가가 싸움이 붙으면 주문서를 못 쓴다
+  await expect(async () => {
+    const { phase, foes } = await view(page);
+    if (phase !== 'fight')
+      await tapGround(
+        page,
+        foes.find((f) => f.mode !== 'gone')!,
+      );
+    expect(phase).toBe('fight');
+  }).toPass({ intervals: [300], timeout: 30_000 });
+  await page.getByTestId('field-map').click();
+  await expect(page.getByTestId('field-scroll')).toBeDisabled();
+  await calm(page);
+  await page.evaluate(() => window.__nogadaTest!.dispatch({ type: 'field/pick', node: 0 }));
   await page.getByTestId('field-map').click();
   await page.getByTestId('field-scroll').click();
   await expect(page.getByTestId('round-summary')).toBeVisible();

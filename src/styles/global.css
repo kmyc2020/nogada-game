@@ -2985,6 +2985,10 @@ a {
   transform: translate(-50%, -50%);
 }
 
+.mini-map__pin.is-track {
+  font-size: 0.75rem;
+}
+
 .mini-map__pin.is-me {
   font-size: 1.375rem;
   transform: translate(-50%, -90%);
