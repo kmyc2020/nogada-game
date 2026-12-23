@@ -45,8 +45,12 @@ export interface Setup {
   earned?: number;
 }
 
+/** 앱이 떠서 테스트 훅이 생길 때까지 기다린다(콘텐츠 데이터를 따로 받아 첫 화면이 load 뒤에 뜬다) */
+const ready = (page: Page) => page.waitForFunction(() => !!window.__nogadaTest);
+
 /** 돈·등급·날짜·재고를 정해 둔다(그 과정은 다른 테스트가 따로 본다) */
 export async function setup(page: Page, patch: Setup) {
+  await ready(page);
   await page.evaluate((p) => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());
@@ -63,6 +67,7 @@ export async function setup(page: Page, patch: Setup) {
 
 /** 섬 뱃길을 열고(우두머리를 이긴 것으로) 그 지역에 서 있게 한다 */
 export async function standIn(page: Page, regionId: string, gradeId = 'grade.g5') {
+  await ready(page);
   await page.evaluate(
     ([region, grade]) => {
       const api = window.__nogadaTest!;
@@ -77,18 +82,25 @@ export async function standIn(page: Page, regionId: string, gradeId = 'grade.g5'
 }
 
 /** 정산 리포트를 보지 않고 날을 넘긴다(준비용). 오늘의 일은 없는 날로 둔다 */
-export const skipDays = (page: Page, days: number) =>
-  page.evaluate((n) => {
+export const skipDays = async (page: Page, days: number) => {
+  await ready(page);
+  await page.evaluate((n) => {
     const api = window.__nogadaTest!;
     for (let i = 0; i < n; i++) api.dispatch({ type: 'day/sleep' });
     const s = structuredClone(api.getState());
     s.happening.id = null;
     api.replaceState(s);
   }, days);
+};
 
 /** 9일째 아침으로 두고 오늘의 일을 정한다(M8-01) */
-export const happenToday = (page: Page, kind: string, more: Partial<GameState['player']> = {}) =>
-  page.evaluate(
+export const happenToday = async (
+  page: Page,
+  kind: string,
+  more: Partial<GameState['player']> = {},
+) => {
+  await ready(page);
+  await page.evaluate(
     ([id, player]) => {
       const api = window.__nogadaTest!;
       const s = structuredClone(api.getState());
@@ -101,6 +113,7 @@ export const happenToday = (page: Page, kind: string, more: Partial<GameState['p
     },
     [kind, more] as const,
   );
+};
 
 /** 미니게임이 열리고 테스트 훅에 등록될 때까지 기다린다 */
 export async function waitForMinigame(page: Page, id: string) {
