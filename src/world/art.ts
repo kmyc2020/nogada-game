@@ -105,8 +105,11 @@ export function shade(hex: string, by: number): string {
 
 const GROUND_ORDER = [['hill'], ['sand'], ['sea'], ['road', 'plaza'], ['stone'], ['pier']] as const;
 
+/** 땅 그림에 필요한 것 */
+type Terrain = Pick<RegionMap, 'width' | 'height' | 'areas'>;
+
 /** 땅 구역 가운데 보이는 것. 지도 끝에 닿은 땅은 바깥까지 이어 그린다 */
-function areasIn(def: RegionMap, kinds: readonly string[], view: Rect) {
+function areasIn(def: Terrain, kinds: readonly string[], view: Rect) {
   const edge = 400;
   return def.areas
     .filter((a) => kinds.includes(a.kind))
@@ -124,7 +127,7 @@ function areasIn(def: RegionMap, kinds: readonly string[], view: Rect) {
  * 움직이지 않는 땅. 무거워서 장면이 넓게 한 번 그려 두고 옮겨 붙인다(M7-06).
  * 파도와 바다 위 부두는 `drawWaves`가 프레임마다 그린다
  */
-export function drawGround(g: Ctx, def: RegionMap, seasonId: string, view: Rect) {
+export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
   const pal = paletteOf(seasonId);
   g.fillStyle = pal.grass;
   g.fillRect(view.x, view.y, view.w, view.h);
@@ -230,7 +233,7 @@ function drawPier(g: Ctx, a: Rect) {
 }
 
 /** 프레임마다: 바다의 파도와, 파도가 덮은 방파제·부두를 다시 그린다 */
-export function drawWaves(g: Ctx, def: RegionMap, view: Rect, now: number) {
+export function drawWaves(g: Ctx, def: Terrain, view: Rect, now: number) {
   const seas = areasIn(def, ['sea'], view);
   if (seas.length === 0) return;
   for (const a of seas) drawSea(g, a, view, now);

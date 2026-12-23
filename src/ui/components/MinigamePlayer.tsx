@@ -12,6 +12,8 @@ export interface PlayerProps<Plan, Result> {
   title: string;
   help: string;
   labels?: Readonly<Record<string, string>>;
+  /** 9:16에 맞추지 않고 화면을 꽉 채운다(필드) */
+  fluid?: boolean;
   /** elapsedMs: 판이 흐른 시간(일시정지 제외) — 플레이 기록용 */
   onFinish(result: Result, info: { elapsedMs: number }): void;
 }
@@ -34,7 +36,7 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     const host = stageRef.current;
     if (!host) return;
     const { module, plan, labels } = initial.current;
-    const stage = createStage(host);
+    const stage = createStage(host, { fluid: initial.current.fluid ?? false });
     const handle = module.mount(stage, plan, labels ? { labels } : {});
     handleRef.current = handle;
     handle.onPauseChange(setPaused);

@@ -66,9 +66,17 @@ export interface DuelSceneOptions {
   autoStart?: boolean;
   /** 이어 쓸 조작(탐험에서 누르던 스틱이 끊기지 않게) */
   controls?: Controls;
+  /** 승부가 난 뒤 끝나기까지 */
+  overMs?: number;
 }
 
-export type DuelScene = Scene<DuelResult> & { readonly state: DuelState };
+export type DuelScene = Scene<DuelResult> & {
+  readonly state: DuelState;
+  /** 땅을 뺀 싸움(적·나·위험한 자리·글자). 필드가 숲 위의 그 자리에 옮겨 그린다 */
+  paintFight(g: CanvasRenderingContext2D): void;
+  /** 체력 막대와 단추, 승부 글자 */
+  paintHud(g: CanvasRenderingContext2D, view: StageView): void;
+};
 
 export function createDuelScene(
   plan: DuelPlan,
@@ -205,7 +213,7 @@ export function createDuelScene(
       return;
     }
     if (phase === 'over') {
-      if (!finished && now - overAt >= OVER_MS) {
+      if (!finished && now - overAt >= (opts.overMs ?? OVER_MS)) {
         finished = true;
         ctx.finish(duelResult(s));
       }
@@ -446,10 +454,8 @@ export function createDuelScene(
     });
   }
 
-  function render(g: CanvasRenderingContext2D, view: StageView) {
+  function paintFight(g: CanvasRenderingContext2D) {
     g.save();
-    drawField(g, view, opts.theme, opts.vary);
-    drawRim(g);
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
     drawThreats(g);
@@ -497,9 +503,18 @@ export function createDuelScene(
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
-    drawAir(g, view, opts.theme, now);
     g.restore();
+  }
 
+  function render(g: CanvasRenderingContext2D, view: StageView) {
+    drawField(g, view, opts.theme, opts.vary);
+    drawRim(g);
+    paintFight(g);
+    drawAir(g, view, opts.theme, now);
+    paintHud(g, view);
+  }
+
+  function paintHud(g: CanvasRenderingContext2D, view: StageView) {
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');
     bar(g, 38, `${weapon.emoji} ${label('me')}`, s.me.hp, s.me.maxHp, '#2f9e6e');
     drawControls(g);
@@ -520,6 +535,8 @@ export function createDuelScene(
     state: s,
     update,
     render,
+    paintFight,
+    paintHud,
     currentResult: () => duelResult(s),
     inspect: () => ({
       phase,

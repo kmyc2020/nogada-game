@@ -1025,6 +1025,48 @@ export const text = {
     stageLabel: '미니게임 화면',
   },
 
+  /** 해 보는 판(M8-08a ①): 저장 없이 주소로 바로 연다 */
+  tryField: {
+    title: '맛보기: 대숲',
+    help: '방향키·WASD 이동(땅을 눌러도 걸어감) · Space 공격 · Shift 구르기 · Q 던지기 · E 먹기 · Esc 멈춤',
+    labels: {
+      me: '나',
+      attack: '공격',
+      dash: '구르기',
+      throw: '던지기',
+      won: '이겼다!',
+      lost: '으악!',
+      open: '지금!',
+      blocked: '팅!',
+      stopped: '멈칫!',
+      angry: '화났다!',
+      dodged: '쏙!',
+      rise: '오뚝!',
+      flow: '지금이다!',
+      falter: '멈칫',
+      first: '먼저 쳤다!',
+      lured: '이리 와!',
+      rest: '🔥 쉬기',
+      full: '배가 부르다',
+      toVillage: '물빛나루',
+      toNext: '너럭바위',
+      hint1: '길을 따라 숲 위쪽 끝까지 가 보세요',
+      hint2: '적은 피해 가도 되고, 먼저 때리면 유리합니다',
+    },
+    outcome: {
+      home: '숲에서 나왔습니다',
+      through: '대숲을 다 건넜습니다!',
+      lost: '쓰러졌습니다',
+    },
+    note: '맛보기라서 저장되지 않습니다. 하던 게임은 그대로 있습니다.',
+    beaten: '쫓아낸 동물',
+    beatenValue: (n: number, all: number) => `${all}마리 가운데 ${n}마리`,
+    found: '주운 것',
+    none: '없음',
+    again: '한 번 더',
+    back: '내 마을로',
+  },
+
   arena: {
     how: [
       '바닥이 빨갛게 물드는 곳은 곧 공격이 떨어지는 곳입니다. 미리 비켜나세요.',

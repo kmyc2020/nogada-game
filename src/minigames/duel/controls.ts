@@ -20,6 +20,8 @@ export interface Extras {
 }
 /** 이보다 왼쪽을 누르면 이동 */
 const STICK_ZONE_X = 165;
+/** 이보다 적게 움직이고 떼면 끌기가 아니라 누름 */
+const TAP_MOVE = 12;
 
 export type ButtonId = keyof typeof BUTTONS;
 
@@ -54,19 +56,38 @@ export class Controls {
   attackHeld = false;
   /** 이번에 새로 누른 것이 있었나 */
   started = false;
+  /** 걸어 다니는 중: 단추가 아닌 곳은 모두 스틱이고, 누르고 바로 떼면 `tap`이 된다 */
+  roaming = false;
+  /** 이번에 누르고 뗀 곳(roaming일 때) */
+  tap: { x: number; y: number } | null = null;
+  /** 단추가 옮겨 간 거리. 360×640보다 큰 판에서 아래 구석에 붙인다 */
+  private dx = 0;
+  private dy = 0;
+  private readonly dragged = new Map<number, { x: number; y: number; far: boolean }>();
   private readonly stick = new Stick();
   private readonly roles = new Map<number, 'stick' | ButtonId>();
   /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
   private readonly pending = new Set<ButtonId>();
 
+  /** 판의 크기에 맞춰 스틱은 왼쪽 아래, 단추는 오른쪽 아래에 둔다 */
+  place(width: number, height: number): void {
+    this.dx = width - 360;
+    this.dy = height - 640;
+  }
+  private get home() {
+    return { x: HOME.x, y: HOME.y + this.dy };
+  }
+
   read(input: InputFrame, extras: Extras): void {
     const pad = input.pad;
     this.started = false;
+    this.tap = null;
     this.move = { x: 0, y: 0 };
     if (!pad) return;
     for (const p of pad.pressed) {
       this.touch = this.started = true;
-      const role = roleOf(p, extras);
+      const role = this.roleOf(p, extras);
+      this.dragged.set(p.id, { x: p.startX, y: p.startY, far: false });
       this.roles.set(p.id, role);
       if (role !== 'stick') this.pending.add(role);
     }
@@ -78,7 +99,17 @@ export class Controls {
       else if (k === 'item') this.pending.add('eat');
     }
     const alive = new Set(pad.pointers.map((p) => p.id));
-    for (const id of this.roles.keys()) if (!alive.has(id)) this.roles.delete(id);
+    for (const p of pad.pointers) {
+      const d = this.dragged.get(p.id);
+      if (d && Math.hypot(p.x - d.x, p.y - d.y) > TAP_MOVE) d.far = true;
+    }
+    for (const [id, role] of this.roles) {
+      if (alive.has(id)) continue;
+      const d = this.dragged.get(id);
+      if (this.roaming && role === 'stick' && d && !d.far) this.tap = { x: d.x, y: d.y };
+      this.roles.delete(id);
+      this.dragged.delete(id);
+    }
 
     this.attackHeld = pad.keys.has('attack');
     let stickPointer: PadPointer | null = null;
@@ -90,8 +121,9 @@ export class Controls {
     if (stickPointer) {
       const { stick } = this;
       if (!stick.active) {
-        const near = Math.hypot(stickPointer.startX - HOME.x, stickPointer.startY - HOME.y);
-        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? HOME : undefined);
+        const { home } = this;
+        const near = Math.hypot(stickPointer.startX - home.x, stickPointer.startY - home.y);
+        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? home : undefined);
       }
       stick.move(stickPointer.x, stickPointer.y);
       const v = stick.vector();
@@ -122,13 +154,18 @@ export class Controls {
     return out;
   }
 
+  /** strip: 싸움터 아래의 어두운 띠. 땅이 화면을 다 채우는 필드에서는 뺀다 */
+  strip = true;
+
   draw(g: CanvasRenderingContext2D, looks: Partial<Record<ButtonId, ButtonLook>>): void {
-    g.fillStyle = 'rgba(40,60,30,0.35)';
-    g.fillRect(0, ARENA.bottom + 10, 360, 640);
-    this.stick.draw(g, HOME);
+    if (this.strip) {
+      g.fillStyle = 'rgba(40,60,30,0.35)';
+      g.fillRect(0, ARENA.bottom + 10, 360, 640);
+    }
+    this.stick.draw(g, this.home);
     for (const [key, look] of Object.entries(looks)) {
       const id = key as ButtonId;
-      const b = BUTTONS[id];
+      const b = this.button(id);
       g.globalAlpha = look.on ? 1 : 0.6;
       disc(g, b.x, b.y, b.r, look.color ?? COLORS[id]);
       if (look.left) {
@@ -144,13 +181,22 @@ export class Controls {
       g.globalAlpha = 1;
     }
   }
-}
 
-function roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
-  for (const id of ['dash', 'throw', 'eat', 'bomb', 'pet'] as const) {
-    if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
+  private button(id: ButtonId) {
     const b = BUTTONS[id];
-    if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
+    return { x: b.x + this.dx, y: b.y + this.dy, r: b.r };
   }
-  return p.x < STICK_ZONE_X ? 'stick' : 'attack';
+
+  private roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
+    for (const id of ['dash', 'throw', 'eat', 'bomb', 'pet'] as const) {
+      if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
+      const b = this.button(id);
+      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
+    }
+    if (this.roaming) {
+      const b = this.button('attack');
+      return Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 8 ? 'attack' : 'stick';
+    }
+    return p.x < STICK_ZONE_X + this.dx / 2 ? 'stick' : 'attack';
+  }
 }

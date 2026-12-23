@@ -1,0 +1,182 @@
+/** 필드 그림: 대나무, 두드릴 것, 모닥불, 싸움터 테두리 */
+import { ARENA } from '../../core/duel';
+import { shadow, type Ctx } from '../../gfx/figure';
+import { noise } from '../../world/art';
+import { disc, emojiAt, textAt } from '../duel/draw';
+import type { NodeArt } from './map';
+
+const STALKS = [
+  [-7, 58, '#6f9b45'],
+  [6, 66, '#7fae50'],
+  [0, 74, '#8bbb5a'],
+] as const;
+
+/** 대나무 그림의 크기(px)와 뿌리 자리 */
+const BAMBOO = { w: 68, h: 102, x: 34, y: 94 };
+const KINDS = 5;
+/** 바람에 흔들리는 모양 수와 가장 많이 기우는 정도(px) */
+const SWAYS = 7;
+const SWAY = 2.4;
+let sprites: { k: number; list: HTMLCanvasElement[] } | null = null;
+
+/** 뿌리는 두고 위로 갈수록 기운다 */
+const tilt = (g: Ctx, lean: number) => g.transform(1, 0, -lean / 70, 1, 0, 0);
+
+/**
+ * 줄기와 잎이 많아 프레임마다 그리면 폰이 버벅인다. 생김새와 기운 정도마다 한 번 그려 두고
+ * 화소에 맞춰 그대로 붙인다(늘리거나 기울여 붙이면 느린 폰에서 세 배 느리다).
+ */
+function bambooSprites(k: number): HTMLCanvasElement[] {
+  if (sprites?.k === k) return sprites.list;
+  const list = Array.from({ length: KINDS * SWAYS }, (_, n) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(BAMBOO.w * k);
+    canvas.height = Math.ceil(BAMBOO.h * k);
+    const c = canvas.getContext('2d')!;
+    c.scale(k, k);
+    c.translate(BAMBOO.x, BAMBOO.y);
+    tilt(c, (((n % SWAYS) / (SWAYS - 1)) * 2 - 1) * SWAY);
+    paintBamboo(c, Math.floor(n / SWAYS) + 1);
+    return canvas;
+  });
+  sprites = { k, list };
+  return list;
+}
+
+function paintBamboo(g: Ctx, seed: number): void {
+  shadow(g, 0, 0, 14);
+  g.lineCap = 'round';
+  for (const [dx, tall, color] of STALKS) {
+    const h = tall * (0.86 + noise(seed + dx, seed * 7) * 0.28);
+    const tx = dx * 1.5 + (noise(seed, dx) - 0.5) * 5;
+    g.strokeStyle = color;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(dx, 0);
+    g.quadraticCurveTo(dx, -h * 0.6, tx, -h);
+    g.stroke();
+    // 마디
+    g.strokeStyle = 'rgba(50,80,30,0.45)';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    for (let q = 0.2; q < 0.95; q += 0.2) {
+      const mx = dx + (tx - dx) * q * q;
+      g.moveTo(mx - 3, -h * q);
+      g.lineTo(mx + 3, -h * q);
+    }
+    g.stroke();
+    // 잎
+    g.fillStyle = dx === 0 ? '#6ea043' : '#5c8c38';
+    for (let i = 0; i < 5; i++) {
+      const a = -0.5 + i * 0.95 + noise(dx, seed) * 0.6;
+      g.beginPath();
+      g.ellipse(tx + Math.cos(a) * 9, -h + 5 + Math.sin(a) * 7, 9, 3, a, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+}
+
+/** 대나무 한 무더기. bend는 사람이 헤치고 지나갈 때 휘는 정도(px) */
+export function drawBamboo(g: Ctx, x: number, y: number, now: number, bend: number): void {
+  const m = g.getTransform();
+  const list = bambooSprites(m.a);
+  const wind = Math.round(((Math.sin(now / 1100 + x * 0.7) + 1) / 2) * (SWAYS - 1));
+  const kind = list[Math.floor(noise(x, y) * KINDS) * SWAYS + wind]!;
+  g.save();
+  if (bend === 0) {
+    const px = m.a * (x - BAMBOO.x) + m.e;
+    const py = m.d * (y - BAMBOO.y) + m.f;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(kind, Math.round(px), Math.round(py));
+  } else {
+    g.translate(x, y);
+    tilt(g, bend);
+    g.drawImage(kind, -BAMBOO.x, -BAMBOO.y, BAMBOO.w, BAMBOO.h);
+  }
+  g.restore();
+}
+
+export function drawNode(g: Ctx, art: NodeArt, x: number, y: number, shake: number, item: string) {
+  const dx = shake * 3;
+  shadow(g, x, y + 10, 20);
+  if (art === 'rock') {
+    disc(g, x + dx, y - 2, 18, '#8b8577');
+    disc(g, x - 9 + dx, y + 4, 11, '#7a7467');
+    disc(g, x - 4 + dx, y - 8, 9, '#a7a192');
+    disc(g, x + 7 + dx, y - 3, 3.5, '#2e2b28');
+    disc(g, x + 1 + dx, y + 5, 2.6, '#2e2b28');
+    return;
+  }
+  disc(g, x - 11 + dx, y, 13, '#4c7d39');
+  disc(g, x + 11 + dx, y, 13, '#4c7d39');
+  disc(g, x + dx, y - 9, 15, '#639a4b');
+  emojiAt(g, item, x - 7 + dx, y - 5, 12);
+  emojiAt(g, item, x + 8 + dx, y + 1, 12);
+}
+
+export function drawFire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
+  shadow(g, x, y + 8, 20);
+  g.strokeStyle = '#6d4a2c';
+  g.lineWidth = 6;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x - 13, y + 8);
+  g.lineTo(x + 13, y + 1);
+  g.moveTo(x + 13, y + 8);
+  g.lineTo(x - 13, y + 1);
+  g.stroke();
+  if (!lit) return;
+  disc(g, x, y - 4, 34 + Math.sin(now / 130) * 2, 'rgba(255,190,90,0.22)');
+  emojiAt(g, '🔥', x, y - 9 + Math.sin(now / 90), 26);
+}
+
+export function drawSignpost(g: Ctx, x: number, y: number, title: string): void {
+  shadow(g, x, y, 9);
+  g.fillStyle = '#7a5a3a';
+  g.fillRect(x - 2.5, y - 26, 5, 27);
+  g.font = '800 13px system-ui, sans-serif';
+  const w = g.measureText(title).width + 18;
+  g.fillStyle = '#7a5a3a';
+  g.beginPath();
+  g.roundRect(x - w / 2 - 2, y - 46, w + 4, 25, 6);
+  g.fill();
+  g.fillStyle = '#f3dfb4';
+  g.beginPath();
+  g.roundRect(x - w / 2, y - 44, w, 21, 5);
+  g.fill();
+  textAt(g, title, x, y - 33, 13, '#4a3520', false);
+}
+
+/** 싸움터: 둘레를 어둡게 하고, 둘 사이에서 테두리가 퍼져 나온다. k는 0(없음)~1(다 그어짐) */
+export function drawRing(
+  g: Ctx,
+  view: { x: number; y: number; w: number; h: number },
+  origin: { x: number; y: number },
+  from: { x: number; y: number },
+  k: number,
+): void {
+  const ease = 1 - (1 - k) ** 3;
+  const mix = (a: number, b: number) => a + (b - a) * ease;
+  const l = mix(from.x, origin.x + ARENA.left - 8);
+  const r = mix(from.x, origin.x + ARENA.right + 8);
+  const t = mix(from.y, origin.y + ARENA.top - 8);
+  const b = mix(from.y, origin.y + ARENA.bottom + 8);
+  const round = 46 * ease;
+  g.fillStyle = `rgba(24,38,16,${0.42 * ease})`;
+  g.beginPath();
+  g.rect(view.x, view.y, view.w, view.h);
+  g.roundRect(l, t, r - l, b - t, round);
+  g.fill('evenodd');
+  g.fillStyle = `rgba(236,222,170,${0.32 * ease})`;
+  g.beginPath();
+  g.roundRect(l, t, r - l, b - t, round);
+  g.fill();
+  g.strokeStyle = 'rgba(120,88,48,0.75)';
+  g.lineWidth = 9;
+  g.stroke();
+  g.strokeStyle = '#f3dfae';
+  g.lineWidth = 4;
+  g.setLineDash([16, 10]);
+  g.stroke();
+  g.setLineDash([]);
+}

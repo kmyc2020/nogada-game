@@ -43,13 +43,27 @@ export function fitStage(
   };
 }
 
-/** host 안에 캔버스를 만들고 host 크기를 따라간다 */
+/**
+ * 자리를 꽉 채우는 판의 논리 크기(순수). 세로로 긴 자리는 싸움터 아래에 단추가, 가로로 긴 자리는 옆에 단추가
+ * 놓이므로 둘 가운데 더 크게 보이는 쪽을 고른다
+ */
+export function fluidSize(boxWidth: number, boxHeight: number): { width: number; height: number } {
+  const w = Math.max(1, boxWidth);
+  const h = Math.max(1, boxHeight);
+  const scale = Math.max(
+    Math.min(w / LOGICAL_WIDTH, h / LOGICAL_HEIGHT),
+    Math.min(w / 700, h / 480),
+  );
+  return { width: w / scale, height: h / scale };
+}
+
+/** host 안에 캔버스를 만들고 host 크기를 따라간다. fluid면 논리 크기도 자리에 맞춰 바뀐다 */
 export function createStage(
   host: HTMLElement,
-  opts: { width?: number; height?: number; maxDpr?: number } = {},
+  opts: { width?: number; height?: number; maxDpr?: number; fluid?: boolean } = {},
 ): Stage {
-  const width = opts.width ?? LOGICAL_WIDTH;
-  const height = opts.height ?? LOGICAL_HEIGHT;
+  let width = opts.width ?? LOGICAL_WIDTH;
+  let height = opts.height ?? LOGICAL_HEIGHT;
   const canvas = document.createElement('canvas');
   canvas.className = 'stage__canvas';
   host.appendChild(canvas);
@@ -58,8 +72,10 @@ export function createStage(
 
   let fit = fitStage(1, 1, 1, opts);
   const layout = () => {
+    if (opts.fluid) ({ width, height } = fluidSize(host.clientWidth, host.clientHeight));
     fit = fitStage(host.clientWidth, host.clientHeight, window.devicePixelRatio, {
-      ...opts,
+      width,
+      height,
       maxDpr: (opts.maxDpr ?? 2) * quality.scale,
     });
     canvas.style.width = `${fit.cssWidth}px`;
@@ -75,8 +91,12 @@ export function createStage(
     host,
     canvas,
     ctx,
-    width,
-    height,
+    get width() {
+      return width;
+    },
+    get height() {
+      return height;
+    },
     toLogical(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
       return {

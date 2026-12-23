@@ -15,8 +15,13 @@ const store = browserStore();
 if (store) applyComfort(readSettings(store).comfort ?? DEFAULT_COMFORT);
 // 데이터는 index.html이 코드와 나란히 미리 받는다(vite.config.ts)
 render(<ChunkWait failed={false} />, root);
-import('./content').then(
-  ({ getGameData }) => render(<App data={getGameData()} />, root),
+// `?try=<이름>`은 저장을 읽지도 쓰지도 않는 맛보기 판만 연다(MT-09)
+const trying = new URLSearchParams(location.search).get('try');
+Promise.all([import('./content'), trying === 'field' ? import('./ui/try/TryField') : null]).then(
+  ([{ getGameData }, tried]) => {
+    const data = getGameData();
+    render(tried ? <tried.TryField data={data} /> : <App data={data} />, root);
+  },
   () => render(<ChunkWait failed />, root),
 );
 startPwa();

@@ -9,8 +9,11 @@ export interface Point {
   y: number;
 }
 
-export interface WalkMap {
-  def: RegionMap;
+/** 걷는 데 필요한 땅. 마을과 필드가 함께 쓴다 */
+export type Land = Pick<RegionMap, 'width' | 'height' | 'areas' | 'places' | 'props'>;
+
+export interface WalkMap<D extends Land = RegionMap> {
+  def: D;
   cols: number;
   rows: number;
   /** 1이면 그 칸 가운데에 설 수 없다 */
@@ -45,7 +48,7 @@ const PROP_RADIUS: Partial<Record<RegionMap['props'][number]['kind'], number>> =
 };
 
 /** 땅: 마지막에 적힌 것이 위에 있다. 비탈과 바다에는 설 수 없다 */
-export function groundAt(def: RegionMap, x: number, y: number): string {
+export function groundAt(def: Pick<Land, 'areas'>, x: number, y: number): string {
   let kind = 'grass';
   for (const a of def.areas)
     if (x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h) kind = a.kind;
@@ -53,7 +56,7 @@ export function groundAt(def: RegionMap, x: number, y: number): string {
 }
 
 /** 몸 반지름을 생각해 이 자리에 설 수 있는지(정밀) */
-export function canStand(def: RegionMap, x: number, y: number, r: number): boolean {
+export function canStand(def: Land, x: number, y: number, r: number): boolean {
   if (x < r || y < r || x > def.width - r || y > def.height - r) return false;
   for (const [dx, dy] of [
     [0, 0],
@@ -77,7 +80,7 @@ export function canStand(def: RegionMap, x: number, y: number, r: number): boole
   return true;
 }
 
-export function buildWalkMap(def: RegionMap, radius: number): WalkMap {
+export function buildWalkMap<D extends Land>(def: D, radius: number): WalkMap<D> {
   const cols = Math.ceil(def.width / CELL);
   const rows = Math.ceil(def.height / CELL);
   const blocked = new Uint8Array(cols * rows);
@@ -87,17 +90,17 @@ export function buildWalkMap(def: RegionMap, radius: number): WalkMap {
   return { def, cols, rows, blocked, radius };
 }
 
-const cellOf = (map: WalkMap, p: Point) => ({
+const cellOf = (map: WalkMap<Land>, p: Point) => ({
   c: Math.min(map.cols - 1, Math.max(0, Math.floor(p.x / CELL))),
   r: Math.min(map.rows - 1, Math.max(0, Math.floor(p.y / CELL))),
 });
-const centerOf = (map: WalkMap, i: number): Point => ({
+const centerOf = (map: WalkMap<Land>, i: number): Point => ({
   x: ((i % map.cols) + 0.5) * CELL,
   y: (Math.floor(i / map.cols) + 0.5) * CELL,
 });
 
 /** 가장 가까운, 설 수 있는 칸(지붕이나 바다를 눌러도 그 근처까지 간다) */
-export function nearestFree(map: WalkMap, p: Point): number | null {
+export function nearestFree(map: WalkMap<Land>, p: Point): number | null {
   const { c, r } = cellOf(map, p);
   let best: number | null = null;
   let bestD = Infinity;
@@ -124,7 +127,7 @@ export function nearestFree(map: WalkMap, p: Point): number | null {
 }
 
 /** 두 점 사이를 곧장 걸어갈 수 있는지 */
-export function clearLine(map: WalkMap, a: Point, b: Point): boolean {
+export function clearLine(map: WalkMap<Land>, a: Point, b: Point): boolean {
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (CELL / 2)));
   for (let i = 0; i <= n; i++) {
     const { c, r } = cellOf(map, {
@@ -148,7 +151,7 @@ const NEIGHBORS = [
 ] as const;
 
 /** 길찾기(A*). 갈 수 없는 곳이면 null. 돌려주는 길에는 출발점이 없다 */
-export function findPath(map: WalkMap, from: Point, to: Point): Point[] | null {
+export function findPath(map: WalkMap<Land>, from: Point, to: Point): Point[] | null {
   const start = nearestFree(map, from);
   const goal = nearestFree(map, to);
   if (start === null || goal === null) return null;
@@ -245,7 +248,7 @@ export function findPath(map: WalkMap, from: Point, to: Point): Point[] | null {
 }
 
 /** 한 걸음. 막히면 벽을 따라 미끄러진다 */
-export function slide(map: WalkMap, p: Point, dx: number, dy: number): Point {
+export function slide(map: WalkMap<Land>, p: Point, dx: number, dy: number): Point {
   const ok = (x: number, y: number) => canStand(map.def, x, y, map.radius);
   if (ok(p.x + dx, p.y + dy)) return { x: p.x + dx, y: p.y + dy };
   if (dx !== 0 && ok(p.x + dx, p.y)) return { x: p.x + dx, y: p.y };

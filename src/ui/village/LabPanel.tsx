@@ -24,6 +24,9 @@ export function LabPanel() {
         >
           {t.start}
         </button>
+        <a class="button" href="?try=field" data-testid="lab-try-field">
+          🎋 {text.tryField.title}
+        </a>
       </div>
       {result && (
         <section class="card stack" data-testid="lab-result">
