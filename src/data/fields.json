@@ -7,6 +7,7 @@
     "lateHours": 2,
     "scroll": "supply.homeward",
     "scrollChance": 0.05,
+    "findShare": 0.5,
     "fireHeal": 1,
     "speed": { "walk": 161, "roam": 34, "chase": 104, "back": 62 },
     "sight": { "notice": 118, "noticeMs": 600, "lose": 235, "leash": 215 }

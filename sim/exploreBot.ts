@@ -8,7 +8,7 @@ import {
 } from '../src/core/jobs/explore';
 import { foodHeal } from '../src/core/explore';
 import { createRng } from '../src/core/rng';
-import { createInitialState } from '../src/core/state';
+import { createInitialState, type GameState } from '../src/core/state';
 import type { GameData, SelfStat } from '../src/data';
 import { playDuel, type DuelSkill } from './duelBot';
 
@@ -37,18 +37,9 @@ export interface Expedition {
   rare: boolean;
 }
 
-/** 갈림길 고르기: 다쳤으면 모닥불, 아니면 싸우거나(brave) 줍는다 */
-export type Taste = 'brave' | 'careful' | 'any';
-
-export function runExpedition(
-  data: GameData,
-  siteId: string,
-  outfit: Outfit,
-  skill: DuelSkill,
-  seed: string,
-  taste: Taste = 'any',
-): Expedition {
-  const state = createInitialState(data, { seed, now: 0 });
+/** 차림을 갖춘 새 상태 */
+export function outfitState(data: GameData, outfit: Outfit, seed: string): GameState {
+  const state = structuredClone(createInitialState(data, { seed, now: 0 }));
   for (const id of [outfit.weapon, outfit.armor]) {
     if (!id) continue;
     state.tools.owned.push(id);
@@ -64,6 +55,21 @@ export function runExpedition(
       exp: p.id === outfit.pet ? (data.pets.grow[(outfit.petLevel ?? 1) - 2] ?? 0) : 0,
     };
   state.pets.with = outfit.pet ?? null;
+  return state;
+}
+
+/** 갈림길 고르기: 다쳤으면 모닥불, 아니면 싸우거나(brave) 줍는다 */
+export type Taste = 'brave' | 'careful' | 'any';
+
+export function runExpedition(
+  data: GameData,
+  siteId: string,
+  outfit: Outfit,
+  skill: DuelSkill,
+  seed: string,
+  taste: Taste = 'any',
+): Expedition {
+  const state = outfitState(data, outfit, seed);
   const plan = makeExplorePlan(state, data, siteId, 1, 8)!;
   const { result, ms } = playTrip(data, plan, {
     skill,

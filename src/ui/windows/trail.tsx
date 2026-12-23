@@ -8,7 +8,7 @@ import { isUnlocked, statValue } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { RECORD, STAT } from '../../core/statIds';
-import type { Condition, ExploreSite, GameData } from '../../data';
+import type { Condition, ExploreSite, GameData, PetDef } from '../../data';
 import { readSettings, type ExplorePack } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -63,6 +63,11 @@ export function TrailTabs(props: { data: GameData; label: string; children: Comp
     </>
   );
 }
+
+/** 동물을 만나는 자리: 필드가 된 산길은 필드 이름, 아니면 몇 번째 갈림길 */
+export const meetSpot = (data: GameData, { meet }: PetDef): string =>
+  data.fieldsBySite[meet.site]?.find((f) => f.meets.forks.includes(meet.fork))?.name ??
+  tr.meet(meet.fork + 1);
 
 /** 번 돈 조건이 얼마인지(없으면 null) */
 const earnedNeed = (c: Condition): number | null => {
@@ -374,7 +379,7 @@ export function Friends({
                   {petRecord(state, p.id).bond > 0 ? p.emoji : '❔'}
                 </span>
                 <span>
-                  <strong>{tr.meet(p.meet.fork + 1)}</strong>
+                  <strong>{meetSpot(data, p)}</strong>
                   <br />
                   {likeEmojis(data, p, 3).join('')} {ready ? `✅ ${tr.treatReady}` : tr.treatNone}
                 </span>

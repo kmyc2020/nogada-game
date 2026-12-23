@@ -37,6 +37,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { meetSpot } from './trail';
 
 const ty = text.village.yard;
 
@@ -90,7 +91,7 @@ function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: G
   return (
     <Detail emoji={bond > 0 ? pet.emoji : '❔'} title={ty.unmet} testId="pet-stranger" still>
       <p class="center">
-        {trail.emoji} {ty.where(trail.name, pet.meet.fork + 1)}
+        {trail.emoji} {ty.where(trail.name, meetSpot(data, pet))}
       </p>
       <p class="center pet-likes">
         {ty.likes} <span aria-hidden="true">{likeEmojis(data, pet).join(' ')}</span>

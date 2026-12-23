@@ -129,7 +129,7 @@
           "loot": [
             {
               "item": "loot.fur",
-              "qty": [2, 3]
+              "qty": [1, 2]
             }
           ]
         },
@@ -142,7 +142,7 @@
           "loot": [
             {
               "item": "loot.spine",
-              "qty": [2, 3]
+              "qty": [1, 1]
             }
           ]
         },
@@ -154,8 +154,8 @@
           "loot": [
             {
               "item": "loot.acorn",
-              "weight": 4,
-              "qty": [1, 2]
+              "weight": 9,
+              "qty": [1, 1]
             },
             {
               "item": "herb.bellflower",
@@ -172,12 +172,12 @@
           "loot": [
             {
               "item": "ore.coal",
-              "weight": 4,
-              "qty": [1, 2]
+              "weight": 5,
+              "qty": [1, 1]
             },
             {
               "item": "ore.iron",
-              "weight": 2,
+              "weight": 1,
               "qty": [1, 1]
             }
           ]

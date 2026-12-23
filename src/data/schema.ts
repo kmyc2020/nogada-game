@@ -2646,6 +2646,8 @@ export const fieldsSchema = z.strictObject({
     /** 귀환 주문서와 보통 적이 떨어뜨릴 확률 */
     scroll: contentId,
     scrollChance: ratio,
+    /** 필드 하나에서 귀한 것이 나올 확률의 몫(하루에 여러 필드를 돌아도 예전 한 판만큼) */
+    findShare: ratio,
     /** 하루 한 번 모닥불에서 차는 체력(최대 체력의 몫) */
     fireHeal: ratio,
     /** 걷는 빠르기(px/초): 나(`walk`), 적이 어슬렁거릴 때·쫓을 때·돌아갈 때 */

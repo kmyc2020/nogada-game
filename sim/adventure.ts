@@ -38,6 +38,7 @@ import type { CargoLot } from '../src/core/region';
 import type { Condition, ExploreSite, GameData, ToolDef } from '../src/data';
 import { DUEL_SKILLS } from './duelBot';
 import { playTrip } from './exploreBot';
+import { playOuting } from './fieldBot';
 
 export interface AdventureRecord {
   /** 장비·강화·준비물·동료에 쓴 돈 */
@@ -98,6 +99,9 @@ export interface AdventureHost {
   addSeconds: (sec: number) => void;
   onRewards: (items: readonly { itemId: string; qty: number }[]) => void;
 }
+
+/** 필드에서 이만큼(분) 보내면 돌아온다 */
+const OUTING_MIN = 180;
 
 const STYLES = ['sword', 'spear', 'club'] as const;
 
@@ -343,6 +347,82 @@ export function createAdventurer(host: AdventureHost) {
     return sites[host.always || stuck ? day % sites.length : 0]!;
   };
 
+  interface Gone {
+    outcome: 'won' | 'lost' | 'home';
+    /** 우두머리와 싸웠는지 */
+    fought: boolean;
+    items: readonly { itemId: string; qty: number }[];
+    hours: number;
+    seconds: number;
+  }
+  const packed = (food: string) =>
+    Array.from({ length: Math.min(job.params.packFood, itemCount(get(), food)) }, () => food);
+
+  /** 필드가 된 산길(M8-08a): 못 이긴 우두머리가 있으면 문까지 가고, 아니면 둘러보며 줍고 싸운다 */
+  const outing = (site: ExploreSite, food: string, bombs: number, wins: number): Gone | null => {
+    const log = playOuting({
+      data,
+      get,
+      act,
+      siteId: site.id,
+      skill,
+      foods: packed(food),
+      bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
+      boss: true,
+      straight: wins === 0 && !lost.has(site.id),
+      feed: host.always,
+      budget: OUTING_MIN,
+    });
+    return (
+      log && {
+        outcome: log.outcome,
+        fought: log.fought,
+        items: log.items,
+        hours: log.minutes / 60,
+        seconds: log.ms / 1000,
+      }
+    );
+  };
+
+  const walkTrail = (
+    site: ExploreSite,
+    food: string,
+    bombs: number,
+    bossNext: boolean,
+  ): Gone | null => {
+    if (
+      !act({ type: 'job/start', jobId: job.id, zoneId: site.id }).some(
+        (e) => e.type === 'job/started',
+      )
+    )
+      return null;
+    const plan = explorePlanFor(get(), data)!;
+    const foods = packed(food);
+    const strangers = data.pets.pets.filter((p) => !isFriend(get(), p)).map((p) => p.id);
+    const { result, ms } = playTrip(data, plan, {
+      skill,
+      seed: plan.seed,
+      foods,
+      bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
+      start: bossNext ? site.stages.length : 0,
+      treats: host.always ? pickTreats(get(), data, strangers, foods) : {},
+    });
+    const hour = get().clock.hour;
+    const done = act({ type: 'job/complete', result }).find((e) => e.type === 'job/completed');
+    if (done?.type !== 'job/completed') {
+      act({ type: 'job/cancel' });
+      return null;
+    }
+    return {
+      outcome: result.outcome,
+      fought: result.start + result.path.length > site.stages.length,
+      items: done.items,
+      hours: Math.max(job.round.hours, get().clock.hour - hour),
+      // 싸운 시간에 걷고 줍는 시간을 더한다
+      seconds: ms / 1000 + 12 * result.path.length + 20,
+    };
+  };
+
   const trip = (site: ExploreSite): boolean => {
     const record = trailRecord(get(), site.id);
     // 방에서 줍는 재료가 모자라면 지름길을 두고 처음부터 걷는다(우두머리만 주는 것이면 바로)
@@ -366,55 +446,33 @@ export function createAdventurer(host: AdventureHost) {
       }
     });
     if (storageFree(get(), data) <= 0) return false;
-    if (
-      !act({ type: 'job/start', jobId: job.id, zoneId: site.id }).some(
-        (e) => e.type === 'job/started',
-      )
-    )
-      return false;
-    const plan = explorePlanFor(get(), data)!;
-    const foods = Array.from(
-      { length: Math.min(job.params.packFood, itemCount(get(), food)) },
-      () => food,
-    );
-    const strangers = data.pets.pets.filter((p) => !isFriend(get(), p)).map((p) => p.id);
-    const { result, ms } = playTrip(data, plan, {
-      skill,
-      seed: plan.seed,
-      foods,
-      bombs: Math.min(bombs, itemCount(get(), job.params.bombItem)),
-      start: bossNext ? site.stages.length : 0,
-      treats: host.always ? pickTreats(get(), data, strangers, foods) : {},
-    });
-    const fought = result.start + result.path.length > site.stages.length;
-    const hour = get().clock.hour;
-    const done = act({ type: 'job/complete', result }).find((e) => e.type === 'job/completed');
-    if (done?.type !== 'job/completed') {
-      act({ type: 'job/cancel' });
-      return false;
-    }
-    lastTripDay = get().clock.day;
+    const day = get().clock.day;
+    const gone = data.fieldsBySite[site.id]
+      ? outing(site, food, bombs, record.wins)
+      : walkTrail(site, food, bombs, bossNext);
+    if (!gone) return false;
+    const { outcome, fought } = gone;
+    lastTripDay = day;
     rec.trips += 1;
-    rec.hours += Math.max(job.round.hours, get().clock.hour - hour);
-    rec.lootValue += done.items.reduce(
+    rec.hours += gone.hours;
+    rec.lootValue += gone.items.reduce(
       (n, i) => n + i.qty * (data.itemById[i.itemId]?.basePrice ?? 0),
       0,
     );
-    host.onRewards(done.items);
-    // 싸운 시간에 걷고 줍는 시간을 더한다
-    host.addSeconds(ms / 1000 + 12 * result.path.length + 20);
+    host.onRewards(gone.items);
+    host.addSeconds(gone.seconds);
     if (record.wins === 0 && fought) rec.tries[site.id] = (rec.tries[site.id] ?? 0) + 1;
-    if (result.outcome === 'lost') {
+    if (outcome === 'lost') {
       const before = lost.get(site.id);
       const now = power();
       lost.set(site.id, {
-        day: get().clock.day,
+        day,
         power: now,
         times: before && before.power >= now ? before.times + 1 : 1,
       });
     }
-    if (result.outcome === 'won' && record.wins === 0) {
-      rec.wonDay[site.id] = get().clock.day;
+    if (outcome === 'won' && record.wins === 0) {
+      rec.wonDay[site.id] = day;
       rec.wonTier[site.id] = worn('slot.weapon')?.tier ?? 0;
     }
     return true;

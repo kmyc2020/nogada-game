@@ -171,6 +171,7 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
     });
     const find = rollFind(before, data, data.jobs.explore.id, field.site, {
       key: [day, data.fields.fields.indexOf(field)],
+      share: data.fields.params.findShare,
     });
     if (find) {
       const node = nodes[rng.int(0, nodes.length - 1)]!;
