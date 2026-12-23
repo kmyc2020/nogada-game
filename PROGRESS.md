@@ -14,7 +14,7 @@
 <!-- 멈출 때: 작업 ID / 브랜치와 main 반영 여부 / 끝난 것 / 남은 것 / 깨진 것 / 해 보고 버린 길 / 바로 다음 할 일(파일·함수·명령) -->
 
 ## 다음 할 일 (한 번에 하나)
-1. **M8-08d** 정예·준최종·최종의 문과 이정표 돌부터(PLAN §8). 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
+1. **M8-08d** ② 정예의 문부터(① 이정표 돌은 끝. PLAN §8). 문과 우두머리는 지금 산길마다 하나씩이라(`explore.json sites[].boss`) 문마다 적을 갖도록 넓혀야 한다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. M8-08e~f → 09 → 10 → 06 → 11 → 04 → 05
 4. 실기기 QA 결과(B-13)를 받으면 고치고 M7-08 v1.0.0. 플레이 기록 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json` 보정
@@ -28,6 +28,7 @@
 6. **숨은 곳** — `?try=secret.flatrock_wall`(화약) · `secret.flatrock_burrow`(오소리) · `secret.temple_nest`(까치) · `secret.pools_islet`(수달) · `secret.cliff_ledge`(염소) · `secret.bamboo_store`(발자국). 바로 앞에서 열쇠를 갖추고 시작하니 '살펴보기'(E)만 누르면 된다
 7. **숲의 노가다 자리** — 하던 저장에서: 너럭바위 한가운데 돌바닥(⛏️), 이끼 늪 위쪽 물가(🎣), 물웅덩이 굴·무너진 갱·바닷가 벼랑. 지도에 그림으로 나온다
 8. **눈 고개** — `?try=field.snowpass`(눈 오는 날, 꼭대기에 눈사람 장수 문) · `?try=secret.snowpass_crack`(바위틈에서 '살펴보기'를 누르면 천 년 산삼). 하던 저장에서는 큰상인부터 솔재 막장 오른쪽 '눈 고개 오르는 길'
+9. **이정표 돌** — 하던 저장에서 물빛나루 의뢰 게시판 오른쪽의 선돌(솔재·섬에도 있음). 숲에서 본 적 있는 돌문을 고르면 그 문 앞에 바로 선다
 
 ## 안 해 본 것 (사용자가 해 봤다는 기록이 없는 것)
 멈추고 답을 기다리는 목록이 아니다. 보고할 때 주소만 곁들인다.

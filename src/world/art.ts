@@ -967,6 +967,39 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       } else emoji(g, '🏮', cx + w / 2 + 1, a.y + a.h * 0.62, 13);
       break;
     }
+    case 'waystone': {
+      // 이끼 낀 선돌에 길 그림이 새겨져 있다
+      shadow(g, cx, bottom - 2, 20);
+      g.fillStyle = '#7f8b88';
+      g.beginPath();
+      g.moveTo(a.x + 3, bottom);
+      g.lineTo(a.x + 6, a.y + 12);
+      g.quadraticCurveTo(cx, a.y - 8, a.x + a.w - 6, a.y + 12);
+      g.lineTo(a.x + a.w - 3, bottom);
+      g.fill();
+      g.fillStyle = '#9aa6a2';
+      g.beginPath();
+      g.moveTo(a.x + 7, bottom - 3);
+      g.lineTo(a.x + 10, a.y + 13);
+      g.quadraticCurveTo(cx - 2, a.y - 2, a.x + a.w - 11, a.y + 12);
+      g.lineTo(a.x + a.w - 9, bottom - 3);
+      g.fill();
+      g.strokeStyle = '#ffe08a';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx, bottom - 9);
+      g.lineTo(cx, a.y + 13);
+      g.moveTo(cx - 7, a.y + 20);
+      g.lineTo(cx, a.y + 12);
+      g.lineTo(cx + 7, a.y + 20);
+      g.stroke();
+      g.fillStyle = '#6f9a58';
+      g.beginPath();
+      g.ellipse(cx - 9, bottom - 2, 9, 4, 0, 0, 7);
+      g.ellipse(cx + 10, bottom - 1, 7, 3, 0, 0, 7);
+      g.fill();
+      break;
+    }
     case 'trail': {
       for (const dx of [-34, 34]) {
         shadow(g, cx + dx, bottom - 2, 14);

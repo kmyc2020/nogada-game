@@ -28,6 +28,7 @@ import { ShopWindow } from '../windows/shop';
 import { SmithWindow } from '../windows/smith';
 import { ToolsWindow } from '../windows/tools';
 import { TravelWindow } from '../windows/travel';
+import { WaystoneWindow } from '../windows/waystone';
 import { WorkersWindow } from '../windows/workers';
 import { WorksWindow } from '../windows/works';
 import { YardWindow } from '../windows/yard';
@@ -60,6 +61,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   yard: YardWindow,
   works: WorksWindow,
   fishing: FishingWindow,
+  waystone: WaystoneWindow,
 };
 
 const NO_PETS: string[] = [];

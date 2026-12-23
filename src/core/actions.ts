@@ -55,6 +55,8 @@ export type Action =
   | { type: 'field/secret'; secret: string }
   /** 이 필드의 노가다 자리에서 한 판 시작. 끝은 job/complete */
   | { type: 'field/work' }
+  /** 이정표 돌: 가 본 문 앞으로 바로 간다 */
+  | { type: 'field/warp'; door: string; foods: string[]; bombs: number }
   | { type: 'field/scroll' }
   | { type: 'field/camp' }
   | { type: 'field/walk' }

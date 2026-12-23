@@ -862,6 +862,27 @@
             },
             "lines": ["물때 맞춰 가면 반나절이면 닿지.", "섬사람들은 채소랑 연장을 아주 반긴다네."]
           }
+        },
+        {
+          "id": "place.waystone",
+          "name": "이정표 돌",
+          "emoji": "🗿",
+          "window": {
+            "type": "waystone"
+          },
+          "at": [539, 688],
+          "art": {
+            "kind": "waystone",
+            "x": 522,
+            "y": 628,
+            "w": 34,
+            "h": 44
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": []
+          }
         }
       ],
       "crews": {
@@ -1849,6 +1870,27 @@
             "wall": "#dfe9f0",
             "shelf": []
           }
+        },
+        {
+          "id": "place.sol_waystone",
+          "name": "이정표 돌",
+          "emoji": "🗿",
+          "window": {
+            "type": "waystone"
+          },
+          "at": [427, 750],
+          "art": {
+            "kind": "waystone",
+            "x": 410,
+            "y": 690,
+            "w": 34,
+            "h": 44
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": []
+          }
         }
       ],
       "crews": {
@@ -2125,11 +2167,6 @@
           "kind": "rock",
           "x": 558,
           "y": 729
-        },
-        {
-          "kind": "bush",
-          "x": 453,
-          "y": 734
         },
         {
           "kind": "pine",
@@ -2675,6 +2712,27 @@
             "wall": "#5f7f96",
             "shelf": []
           }
+        },
+        {
+          "id": "place.isl_waystone",
+          "name": "이정표 돌",
+          "emoji": "🗿",
+          "window": {
+            "type": "waystone"
+          },
+          "at": [449, 670],
+          "art": {
+            "kind": "waystone",
+            "x": 432,
+            "y": 610,
+            "w": 34,
+            "h": 44
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": []
+          }
         }
       ],
       "works": [],
@@ -3010,11 +3068,6 @@
           "kind": "flower",
           "x": 236,
           "y": 512
-        },
-        {
-          "kind": "flower",
-          "x": 426,
-          "y": 645
         },
         {
           "kind": "flower",

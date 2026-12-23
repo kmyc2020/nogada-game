@@ -3059,3 +3059,17 @@ a {
 .road-note {
   display: block;
 }
+
+/* 이정표 돌: 얼굴 · 이름과 곳 · 삯 */
+.warp {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  text-align: left;
+}
+.warp__face {
+  font-size: 1.6em;
+}
+.warp__body {
+  display: grid;
+}

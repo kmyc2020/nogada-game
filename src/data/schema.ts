@@ -2500,6 +2500,7 @@ export const placeWindowSchema = z.strictObject({
     'yard',
     'works',
     'kitchen',
+    'waystone',
   ]),
   site: contentId.optional(),
 });
@@ -2532,6 +2533,7 @@ export const placeSchema = z.strictObject({
       'ferry',
       'lot',
       'hearth',
+      'waystone',
     ]),
     ...rect,
     color: color.optional(),
@@ -2822,9 +2824,14 @@ export const fieldsSchema = z.strictObject({
             look: point.optional(),
           })
           .optional(),
-        /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수 */
+        /** 우두머리가 있는 문. again = 이긴 뒤 다시 열리는 날수, fee = 이정표 돌에서 바로 가는 삯 */
         doors: z.array(
-          z.strictObject({ id: contentId, at: point, again: z.number().int().positive() }),
+          z.strictObject({
+            id: contentId,
+            at: point,
+            again: z.number().int().positive(),
+            fee: z.number().int().positive(),
+          }),
         ),
       }),
     )

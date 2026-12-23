@@ -83,6 +83,7 @@ import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import {
   crossMinOf,
+  waystones,
   loadBlock,
   openRoad,
   roadBlocks,
@@ -514,6 +515,36 @@ function crossTo(draft: GameState, ctx: HandlerContext, to: string): void {
   ctx.emit({ type: 'field/entered', fieldId: to, from: whereAt(before), first });
 }
 
+/** 허리춤을 챙겨 마을 밖으로 나선다 */
+function setOut(
+  draft: GameState,
+  ctx: HandlerContext,
+  to: string,
+  want: { foods: readonly string[]; bombs: number },
+  load: Lot[],
+): void {
+  const { data, before } = ctx;
+  // 짐으로 실은 것은 허리춤에 차지 못한다
+  const pack = packable(draft, data, want);
+  draft.fields.out = {
+    at: to,
+    hp: maxHpOf(before, data),
+    belt: [...pack.foods],
+    bombs: pack.bombs,
+    pack,
+    bag: {},
+    used: {},
+    met: [],
+    fights: 0,
+    minutes: 0,
+    won: null,
+    rare: false,
+    load,
+    haul: [],
+  };
+  crossTo(draft, ctx, to);
+}
+
 /** 창고에서 꺼내 쓰고 쓴 것으로 적는다 */
 const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: number) => {
   if (!removeFromInventory(draft.inventory, itemId, qty, (l) => usableLot(data, l))) return false;
@@ -781,25 +812,26 @@ const handlers: HandlerTable = {
         return ctx.reject('not-enough-items');
       addToInventory(load, itemId, qty, age, quality);
     }
-    // 짐으로 실은 것은 허리춤에 차지 못한다
-    const pack = packable(draft, data, { foods, bombs });
-    draft.fields.out = {
-      at: to,
-      hp: maxHpOf(before, data),
-      belt: [...pack.foods],
-      bombs: pack.bombs,
-      pack,
-      bag: {},
-      used: {},
-      met: [],
-      fights: 0,
-      minutes: 0,
-      won: null,
-      rare: false,
-      load,
-      haul: [],
-    };
-    crossTo(draft, ctx, to);
+    setOut(draft, ctx, to, { foods, bombs }, load);
+  },
+  'field/warp': (draft, { door: doorId, foods, bombs }, ctx) => {
+    const { data, before } = ctx;
+    const job = data.jobs.explore;
+    const spot = waystones(before, data).find((w) => w.door.id === doorId);
+    if (before.fields.out || !spot) return ctx.reject('unknown-field');
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    if (!isUnlocked(before, data, spot.field.unlock)) return ctx.reject('locked');
+    if (!before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
+    if (doorOpensOn(before, spot.door) !== null) return ctx.reject('door-closed');
+    if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
+    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
+      return ctx.reject('weather-closed');
+    const { crossMin, doorMin } = data.fields.params;
+    if (minutesLeftOf(before, data) < crossMin + doorMin) return ctx.reject('not-enough-time');
+    if (before.player.money < spot.door.fee) return ctx.reject('not-enough-money');
+    spend(draft, spot.door.fee);
+    draft.stats['spent.waystone'] = (draft.stats['spent.waystone'] ?? 0) + spot.door.fee;
+    setOut(draft, ctx, spot.field.id, { foods, bombs }, []);
   },
   'field/go': (draft, { to }, ctx) => {
     const { data } = ctx;

@@ -39,6 +39,8 @@ function startAt(field: FieldDef, from: string | null): [number, number] {
   // 노가다 자리에서 한 판 하고 나면 그 자리에서 이어 간다
   if (from === field.work?.id) return [...field.work!.at];
   if (from === field.id) return [field.fire[0], field.fire[1] + 54];
+  const door = field.doors.find((d) => d.id === from);
+  if (door) return [door.at[0], door.at[1] + 70];
   const exit = field.exits.find((e) => e.to === from);
   if (!exit) return [...field.spawn];
   const inside = (v: number, max: number) => Math.max(62, Math.min(max - 62, v));
@@ -132,6 +134,8 @@ export function FieldScreen(props: {
   onWork?(jobId: string, siteId: string): void;
   /** 노가다 판을 하는 중. 숲은 내려 두었다가 끝나면 그 자리에서 다시 연다 */
   away?: boolean;
+  /** 이정표 돌로 왔으면 그 문 */
+  arrive?: string | null;
 }) {
   const { game, data } = useGameContext();
   const v = useGame(
@@ -150,7 +154,7 @@ export function FieldScreen(props: {
     late ? 'dusk' : null,
   );
   const [toast, setToast] = useState<string | null>(null);
-  const from = useRef<string | null>(null);
+  const from = useRef<string | null>(props.arrive ?? null);
   const since = useRef(performance.now());
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);

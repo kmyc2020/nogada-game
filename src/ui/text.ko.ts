@@ -1046,6 +1046,16 @@ export const text = {
     go: '숲으로 나서기',
     map: '지도',
     goOn: '계속 걷기',
+    waystone: {
+      none: '숲을 걷다가 커다란 돌문을 찾으면 여기에 그 문이 새겨집니다.',
+      go: (name: string) => `${name} 앞으로`,
+      beaten: (n: number) => `이긴 횟수 ${n}`,
+      never: '아직 못 이김',
+      help: [
+        '한 번 그 앞까지 가 본 돌문으로 바로 갑니다. 30분이 들고 삯을 냅니다.',
+        '장삿짐은 가져갈 수 없습니다. 돌아올 때는 걷거나 귀환 주문서를 씁니다.',
+      ],
+    },
     legendFound: (name: string) => `전설을 만났다! ${name}`,
     sky: (field: string, sky: string) => `오늘 ${field}: ${sky}`,
     blizzard: '적이 세지만 전리품이 두 배입니다',

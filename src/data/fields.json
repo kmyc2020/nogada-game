@@ -449,7 +449,7 @@
           ]
         }
       ],
-      "doors": [{ "id": "door.boar", "at": [172, 606], "again": 3 }],
+      "doors": [{ "id": "door.boar", "at": [172, 606], "again": 3, "fee": 100 }],
       "road": { "at": [517, 857], "events": ["raccoons", "trader", "rain", "child", "path"] }
     },
     {
@@ -1062,7 +1062,7 @@
         "at": [510, 340],
         "look": [510, 300]
       },
-      "doors": [{ "id": "door.toad", "at": [150, 626], "again": 3 }],
+      "doors": [{ "id": "door.toad", "at": [150, 626], "again": 3, "fee": 400 }],
       "props": [
         { "kind": "flower", "x": 848, "y": 127 },
         { "kind": "tree", "x": 911, "y": 133 },
@@ -1488,7 +1488,7 @@
         "at": [210, 370],
         "look": [210, 330]
       },
-      "doors": [{ "id": "door.imugi", "at": [190, 582], "again": 3 }],
+      "doors": [{ "id": "door.imugi", "at": [190, 582], "again": 3, "fee": 800 }],
       "props": [
         { "kind": "spike", "x": 87, "y": 131 },
         { "kind": "spike", "x": 288, "y": 136 },
@@ -2074,7 +2074,7 @@
           ]
         }
       ],
-      "doors": [{ "id": "door.tiger", "at": [500, 120], "again": 3 }],
+      "doors": [{ "id": "door.tiger", "at": [500, 120], "again": 3, "fee": 800 }],
       "props": [
         { "kind": "rock", "x": 740, "y": 132 },
         { "kind": "bush", "x": 136, "y": 137 },
@@ -2463,7 +2463,7 @@
           ]
         }
       ],
-      "doors": [{ "id": "door.snowman", "at": [500, 120], "again": 3 }],
+      "doors": [{ "id": "door.snowman", "at": [500, 120], "again": 3, "fee": 1500 }],
       "props": [
         { "kind": "icefall", "x": 860, "y": 106 },
         { "kind": "rock", "x": 148, "y": 154 },

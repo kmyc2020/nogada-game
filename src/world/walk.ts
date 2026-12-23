@@ -38,6 +38,7 @@ const SOLID_ART = new Set<Place['art']['kind']>([
   'cave',
   'lighthouse',
   'hearth',
+  'waystone',
 ]);
 /** 줄기만 막는 소품과 그 크기 */
 const PROP_RADIUS: Partial<Record<RegionMap['props'][number]['kind'], number>> = {

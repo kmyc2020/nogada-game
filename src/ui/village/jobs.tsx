@@ -146,6 +146,8 @@ export interface Jobs {
   quick(jobId: string, siteId: string): void;
   /** 마을 문을 나서 필드로 간다. 못 가면 까닭이 돌아온다 */
   walkOut(fieldId: string, pack?: ExplorePack, cargo?: CargoLot[]): GameEvent[];
+  /** 이정표 돌로 그 문 앞에 바로 선다 */
+  warp(doorId: string, pack: ExplorePack): GameEvent[];
   openGuide(jobId: string): void;
   /** 방금 거부된 까닭 등 한 줄 알림 */
   notice: string | null;
@@ -669,6 +671,8 @@ export function JobsProvider(props: {
       );
     };
 
+  /** 이정표 돌로 왔으면 그 문 앞에서 시작한다 */
+  const arrive = useRef<string | null>(null);
   const walkOut = (fieldId: string, pack?: ExplorePack, cargo: CargoLot[] = []) => {
     if (pack) writeSettings(store, { explorePack: pack });
     const { foods, bombs } =
@@ -679,7 +683,19 @@ export function JobsProvider(props: {
         readSettings(store).explorePack ?? null,
         data.fieldById[fieldId]!.site,
       );
-    const events = game.dispatch({ type: 'field/enter', to: fieldId, foods, bombs, cargo });
+    arrive.current = null;
+    return leave({ type: 'field/enter', to: fieldId, foods, bombs, cargo });
+  };
+
+  const warp = (door: string, pack: ExplorePack) => {
+    writeSettings(store, { explorePack: pack });
+    arrive.current = door;
+    return leave({ type: 'field/warp', door, foods: pack.foods, bombs: pack.bombs });
+  };
+
+  /** 마을을 나선다. 나섰으면 떠 있던 창을 닫는다 */
+  const leave = (action: Action) => {
+    const events = game.dispatch(action);
     if (game.getState().fields.out) {
       setSummary(null);
       setNotice(null);
@@ -728,6 +744,7 @@ export function JobsProvider(props: {
       start,
       quick,
       walkOut,
+      warp,
       openGuide: (jobId) => setGuide({ jobId }),
       notice,
       clearNotice: () => setNotice(null),
@@ -742,6 +759,7 @@ export function JobsProvider(props: {
         <FieldScreen
           covered={props.covered || !!active || !!playing || !!guide || !!summary || !!notice}
           away={!!playing}
+          arrive={arrive.current}
           onWork={start}
           onHome={cameHome}
           onReport={props.onReport}

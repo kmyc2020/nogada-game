@@ -31,6 +31,12 @@ export function crossMinOf(
   return Math.max(params.crossMin, road.loadMin - cut - bridge);
 }
 
+/** 이정표 돌이 데려다주는 문: 한 번 그 앞까지 가 본 곳(M8-08d) */
+export const waystones = (state: GameState, data: GameData) =>
+  data.fields.fields.flatMap((field) =>
+    field.doors.filter((d) => d.id in state.fields.doors).map((door) => ({ field, door })),
+  );
+
 /** 짐을 지고 걸어갈 길: 지금 마을에서 to까지 차례로 지나는 필드. 이어지지 않거나 잠긴 곳이 있으면 null */
 export function roadTo(
   state: GameState,
