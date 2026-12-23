@@ -44,14 +44,12 @@ jobs:
     if: ${{ needs.passed.outputs.run-id == '' }}
     uses: ./.github/workflows/verify.yml
 
-  deploy:
+  package:
+    name: 통과한 빌드 가져오기
     needs: [passed, verify]
     if: ${{ !cancelled() && needs.passed.result == 'success' && (needs.passed.outputs.run-id != '' || needs.verify.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 5
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -63,5 +61,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  # 올린 직후에는 목록에 아직 안 보일 때가 있어 따로 떼어 둔다
+  deploy:
+    needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5

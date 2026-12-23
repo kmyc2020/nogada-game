@@ -3,7 +3,7 @@
  *   빠른 것(타입·포맷·데이터·빌드)을 한꺼번에 돌려 틀리면 바로 멈추고, 이어서 단위 테스트와 빠른 시뮬을 차례로 돌린다
  *   (둘 다 코어를 다 쓰므로 겹치면 오히려 늦고 시간 제한에 걸린다).
  *   단위 테스트와 시뮬은 입력(코드·데이터)이 같으면 결과도 늘 같다. 똑같은 입력으로 이미 통과했으면 다시 돌리지 않는다.
- *   `--fast`  고치는 동안: 빠른 것 + main과 달라진 코드에 걸린 단위 테스트만
+ *   `--fast`  고치는 동안: 빠른 것 + main과 달라진 코드에 걸린 단위 테스트만(시뮬을 돌려 보는 느린 테스트는 빼고)
  *   `--force` 이미 통과한 것도 다시 돌린다
  * 실패한 검사만 출력을 모두 보인다.
  */
@@ -51,7 +51,12 @@ const quickSteps: Step[] = [
   ...(fast ? [] : [{ name: '빌드', run: 'npm run -s build && npm run -s check:bundle' }]),
 ];
 const slowSteps: Step[] = fast
-  ? [{ name: '달라진 단위 테스트', run: 'vitest run --changed origin/main --passWithNoTests' }]
+  ? [
+      {
+        name: '달라진 단위 테스트',
+        run: "vitest run --changed origin/main --passWithNoTests --exclude 'sim/{targets,sim}*.test.ts'",
+      },
+    ]
   : [
       { name: '단위 테스트', run: 'vitest run', inputs: UNIT_INPUTS },
       { name: '빠른 시뮬', run: 'npm run -s sim:quick', inputs: SIM_INPUTS, skipTests: true },
