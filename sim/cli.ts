@@ -24,7 +24,7 @@ import {
   simTasks,
   type SimOptions,
 } from './evaluate';
-import { focusOptions, focusRows } from './focus';
+import { focusOptions, focusRows, FULL_DAYS } from './focus';
 import type { RunRecord } from './run';
 import { netWorthCsv, summaryMarkdown } from './report';
 import { profiles, targets } from './schema';
@@ -68,7 +68,7 @@ const options: SimOptions = focusAt >= 0 ? focusOptions(focused, args) : standar
 function standardOptions(): SimOptions {
   // 빠른 모드: G2 판정에 필요한 만큼. 전체 모드: G4(약 50일) 뒤 교역·일꾼까지 80일
   const seeds = numberArg('--seeds', quick ? 20 : 30);
-  const days = numberArg('--days', quick ? 16 : 80);
+  const days = numberArg('--days', quick ? 16 : FULL_DAYS);
   // 빠른 모드는 check마다 돌므로, 판정 핵심(노동형·균형형) 밖의 봇은 시드를 절반만 쓴다
   const half = Math.max(1, Math.round(seeds / 2));
   return {

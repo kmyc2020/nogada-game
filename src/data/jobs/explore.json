@@ -502,7 +502,7 @@
             {
               "item": "ore.silver",
               "weight": 3,
-              "qty": [1, 2]
+              "qty": [1, 1]
             },
             {
               "item": "ore.gold",
@@ -764,7 +764,7 @@
             {
               "item": "ore.gold",
               "weight": 3,
-              "qty": [1, 2]
+              "qty": [1, 1]
             },
             {
               "item": "loot.horn",
@@ -933,7 +933,7 @@
             {
               "item": "ore.gold",
               "weight": 3,
-              "qty": [1, 2]
+              "qty": [1, 1]
             },
             {
               "item": "loot.icicle",

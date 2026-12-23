@@ -14,7 +14,7 @@
 <!-- 멈출 때: 작업 ID / 브랜치와 main 반영 여부 / 끝난 것 / 남은 것 / 깨진 것 / 해 보고 버린 길 / 바로 다음 할 일(파일·함수·명령) -->
 
 ## 다음 할 일 (한 번에 하나)
-1. **M8-08e** 펫을 마리마다 저장부터(PLAN §8, LOOP §6.5~6.9). 콘텐츠 데이터가 90.6KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
+1. **M8-08e** 펫을 마리마다 저장부터(PLAN §8, LOOP §6.3). 콘텐츠 데이터가 90.6KB로 한도(100KB)에 가까우니 `combat.json`을 숲에 갈 때 받는 묶음으로 옮길지 먼저 본다. 필드의 틀은 `data/fields.json`(소품은 `scripts/make-fields.ts`)·`core/field.ts`·`core/road.ts`·`minigames/field`에 있다. 저장 모양을 바꾸면 28
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. M8-08e~f → 09 → 10 → 06 → 11 → 04 → 05
 4. 실기기 QA 결과(B-13)를 받으면 고치고 M7-08 v1.0.0. 플레이 기록 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json` 보정

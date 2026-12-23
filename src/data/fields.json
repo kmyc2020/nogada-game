@@ -787,7 +787,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.flat_mud": 5, "room.flat_drift": 1 },
         "spots": [
           [1290, 560],
@@ -1109,7 +1109,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.fog_moss": 5, "room.fog_rock": 1 },
         "spots": [
           [90, 1440],
@@ -1344,7 +1344,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.fog_rock": 3, "room.fog_moss": 3 },
         "spots": [
           [90, 1330],
@@ -1570,7 +1570,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.cave_weed": 4, "room.cave_rock": 2 },
         "spots": [
           [90, 1450],
@@ -1766,7 +1766,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.cave_rock": 5, "room.cave_weed": 1 },
         "spots": [
           [90, 1390],
@@ -1939,7 +1939,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.isle_bush": 5, "room.isle_rock": 1 },
         "spots": [
           [90, 1420],
@@ -2220,7 +2220,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.isle_rock": 3, "room.isle_bush": 2 },
         "spots": [
           [90, 1270],
@@ -2413,7 +2413,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.isle_rock": 3, "room.isle_bush": 2 },
         "spots": [
           [80, 820],
@@ -2621,7 +2621,7 @@
         ]
       },
       "nodes": {
-        "count": [7, 9],
+        "count": [5, 7],
         "rooms": { "room.snow_bush": 3, "room.snow_rock": 2 },
         "spots": [
           [90, 1420],

@@ -35,6 +35,9 @@ const isRecovery = (t: Target) => t.metric.startsWith('recovery');
 const isStatic = (t: Target) => STATIC_METRICS.includes(t.metric);
 const isEnding = (t: Target) => ENDING_METRICS.includes(t.metric);
 
+/** 전체 시뮬이 도는 날 수(엔딩까지 보는 것은 따로) */
+export const FULL_DAYS = 80;
+
 /** 고른 목표를 재는 데 필요한 만큼만 돌리는 설정 */
 export function focusOptions(focused: readonly Target[], args: readonly string[]): SimOptions {
   const number = (name: string) => {
@@ -44,7 +47,10 @@ export function focusOptions(focused: readonly Target[], args: readonly string[]
   const seeds = number('--seeds') ?? FOCUS_SEEDS;
   const daily = focused.filter((t) => !isStatic(t) && !isEnding(t) && !isRecovery(t));
   const late = focused.filter(isEnding);
-  const days = number('--days') ?? Math.max(16, ...focused.map((t) => t.minDays ?? t.atDay ?? 0));
+  // minDays는 '그만큼은 돌아야 잰다'일 뿐이라, 전체 시뮬과 같은 날까지 돌려야 같은 값이 나온다
+  const days =
+    number('--days') ??
+    Math.max(16, ...focused.map((t) => (t.minDays ? FULL_DAYS : (t.atDay ?? 0))));
   const used = new Set(focused.flatMap((t) => (t.profile ? [t.profile] : [])));
   const all = focused.some((t) => !t.profile && !isStatic(t));
   const compares = (t: Target) => t.metric.includes('VsBalanced');
