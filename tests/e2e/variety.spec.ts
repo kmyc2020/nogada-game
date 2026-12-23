@@ -5,6 +5,13 @@ import { closeRound, fishWithInjectedResult, gameState, setup, visit } from './h
 
 test('그날 첫 판에는 덤이 붙고, 두 번째부터는 붙지 않는다', async ({ page }) => {
   await visit(page, 'place.dock');
+  // 고기가 하나씩이면 덤이 안 붙기도 하므로 시드를 정해 둔다
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const st = structuredClone(api.getState());
+    st.meta.seed = 'first-bonus';
+    api.replaceState(st);
+  });
   await expect(page.getByTestId('first-round')).toContainText('50%');
   await fishWithInjectedResult(page, 2, undefined, true);
   await expect(page.getByTestId('round-cheer').last()).toContainText('오늘 첫 판 덤');
