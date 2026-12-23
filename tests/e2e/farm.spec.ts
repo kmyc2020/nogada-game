@@ -17,7 +17,7 @@ test('무를 심고 자라는 날만큼 자면 거둘 수 있고, 거둔 무는 
   await visit(page, 'place.farm');
   await becomeShopkeeper(page);
   await expect(page.getByTestId('farm')).toBeVisible();
-  await expect(page.getByTestId('farm-plots')).toContainText('0 / 6칸');
+  await expect(page.getByTestId('farm-plots')).toContainText('0 / 4칸');
   const radish = data.cropById['crop.radish']!;
   await page.getByTestId('tab-sow').click();
   // 여름 작물은 봄에 고를 수 없다

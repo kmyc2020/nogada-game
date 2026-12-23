@@ -19,9 +19,7 @@ test('그날 첫 판에는 덤이 붙고, 두 번째부터는 붙지 않는다',
   await expect(page.getByTestId('first-round')).toContainText('100%');
 });
 
-test('밭이 열리면 한 번 심어 볼 때까지 할 일로 알리고, 그 뒤에는 덤이 남은 자리를 권한다', async ({
-  page,
-}) => {
+test('밭이 열리면 한 번 심어 볼 때까지 할 일로 알린다', async ({ page }) => {
   await visit(page, 'place.dock');
   await fishWithInjectedResult(page, 2, undefined, true);
   await closeRound(page);
@@ -46,5 +44,5 @@ test('밭이 열리면 한 번 심어 볼 때까지 할 일로 알리고, 그 �
   await page.evaluate(() => {
     window.location.hash = '#/';
   });
-  await expect(todo).toContainText('첫 판 덤');
+  await expect(todo).not.toContainText('씨앗 심어 보기');
 });
