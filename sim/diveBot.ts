@@ -33,10 +33,12 @@ function reach(plan: DivePlan, s: DiveState): Map<number, Reach> {
   const at = (col: number, row: number) => row * plan.cols + col;
   const best = new Map<number, Reach>([[at(s.col, s.row), { cost: 0, moves: '' }]]);
   const queue = [at(s.col, s.row)];
-  while (queue.length > 0) {
-    const i = queue.shift()!;
+  // 칸마다 새로 베끼지 않고 하나를 옮겨 쓴다
+  const spot = { ...s };
+  for (const i of queue) {
     const here = best.get(i)!;
-    const spot = { ...s, col: i % plan.cols, row: Math.floor(i / plan.cols) };
+    spot.col = i % plan.cols;
+    spot.row = Math.floor(i / plan.cols);
     // 물 위로 나온 길은 거기서 끝난다(다시 들어가면 새 물질)
     if (spot.row === 0 && here.moves !== '' && s.row !== 0) continue;
     for (const [m, dx, dy] of DIRS) {

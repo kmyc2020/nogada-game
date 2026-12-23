@@ -33,13 +33,14 @@ export function roundValue(
   let sum = 0;
   for (let k = 0; k < samples; k++) {
     // 1일차(조용한 날: 맑음·사건 없음)로 두어 날씨가 추정을 흔들지 않게 한다
-    const s = {
+    // 얼려 두면 능력치를 한 번만 셈한다(progression.computeStats)
+    const s = Object.freeze({
       ...state,
       meta: { ...state.meta, seed: `sim.est.${k}` },
       clock: { ...state.clock, day: 1 },
       // 오늘의 일은 하루뿐이라 오래 쓸 도구의 값을 재는 데 넣지 않는다
       happening: NO_HAPPENING,
-    };
+    });
     const rng = createRng('sim.est', k, siteId, profile.id);
     if (jobId === data.jobs.fishing.id) {
       sum += expectedFishingValue(data, makeFishingPlan(s, data, siteId, 1, HOUR, bait), profile);
