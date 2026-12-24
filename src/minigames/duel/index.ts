@@ -16,6 +16,7 @@ import {
   foeIsOpen,
   foeMove,
   nextFood,
+  RING_WIDTH,
   startDuel,
   stepDuel,
   threats,
@@ -24,6 +25,7 @@ import {
   type DuelPlan,
   type DuelResult,
   type DuelState,
+  type Threat,
 } from '../../core/duel';
 import { shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
@@ -48,6 +50,7 @@ const OVER_MS = 1500;
 const STOP_LIGHT_MS = 35;
 const STOP_HEAVY_MS = 90;
 const NOTE_MS = 800;
+const TAU = Math.PI * 2;
 const TRICK_COLOR = '#4f9f5f';
 
 type Phase = 'ready' | 'fight' | 'over';
@@ -213,7 +216,13 @@ export function createDuelScene(
         shake = 9;
         break;
       case 'rage':
-        note(s.foe.x, s.foe.y - 48, label('angry'), '#c92a2a', 20);
+        note(s.foe.x, s.foe.y - 48, label(e.last ? 'lastStand' : 'angry'), '#c92a2a', 22);
+        burst(s.foe.x, s.foe.y, '#ff6b6b', 20, 230);
+        shake = 10;
+        break;
+      case 'drop':
+        shake = Math.max(shake, 3);
+        burst(e.x, e.y, '#d8c7a3', 8, 120);
         break;
     }
   }
@@ -254,8 +263,64 @@ export function createDuelScene(
 
   // ── 그리기 ──────────────────────────────────────────
 
+  /** 퍼지는 고리: 틈은 비워 두고, 준비하는 동안에는 틈이 열릴 쪽을 푸르게 보여 준다 */
+  function drawRing(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'ring' }>) {
+    const arcs = [...th.gaps].map((a) => ((a % TAU) + TAU) % TAU).sort((a, b) => a - b);
+    const { x, y, half } = th;
+    g.save();
+    g.beginPath();
+    g.rect(ARENA.left, ARENA.top, ARENA.right - ARENA.left, ARENA.bottom - ARENA.top);
+    g.clip();
+    if (th.soon) {
+      const far = th.r + 40 + 90 * th.progress;
+      for (const a of arcs) {
+        g.fillStyle = 'rgba(116,192,252,0.4)';
+        g.beginPath();
+        g.moveTo(x, y);
+        g.arc(x, y, far, a - half, a + half);
+        g.closePath();
+        g.fill();
+      }
+    }
+    const r = th.soon ? th.r + 6 : th.r;
+    for (const [i, a] of arcs.entries()) {
+      const to = arcs[i + 1] ?? arcs[0]! + TAU;
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,60,40,0.45)';
+      g.lineWidth = RING_WIDTH;
+      g.beginPath();
+      g.arc(x, y, r, a + half, to - half);
+      g.stroke();
+      g.strokeStyle = 'rgba(201,42,42,0.9)';
+      g.lineWidth = 2.5;
+      g.stroke();
+    }
+    if (!th.soon) {
+      g.font = '14px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#000';
+      const n = Math.max(6, Math.min(20, Math.round((r * TAU) / 46)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU;
+        if (arcs.some((c) => Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))) < half))
+          continue;
+        g.fillText(th.emoji, x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+    }
+    g.restore();
+  }
+
   function drawThreats(g: CanvasRenderingContext2D) {
     for (const th of threats(plan, s)) {
+      if (th.kind === 'ring') {
+        drawRing(g, th);
+        continue;
+      }
+      if (th.kind === 'circle' && th.pool) {
+        drawPool(g, th);
+        continue;
+      }
       const alpha = 0.3 + th.progress * 0.2;
       g.fillStyle = `rgba(255,60,40,${alpha})`;
       g.strokeStyle = 'rgba(201,42,42,0.85)';
@@ -269,6 +334,8 @@ export function createDuelScene(
         g.beginPath();
         g.arc(th.x, th.y, th.r * th.progress, 0, Math.PI * 2);
         g.fill();
+        // 떨어지는 것은 위에서 내려온다
+        if (th.emoji) emojiAt(g, th.emoji, th.x, th.y - (1 - th.progress) ** 2 * 150, 26);
       } else {
         g.save();
         g.beginPath();
@@ -288,7 +355,27 @@ export function createDuelScene(
           g.stroke();
         }
         g.restore();
+        if (th.emoji)
+          for (let d = enemy.radius + 12; d < th.length; d += 24)
+            emojiAt(g, th.emoji, th.x + th.dx * d, th.y + th.dy * d, 17);
       }
+    }
+  }
+
+  /** 바닥에 고인 것: 밟으면 다친다 */
+  function drawPool(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'circle' }>) {
+    g.fillStyle = 'rgba(70,45,70,0.5)';
+    g.strokeStyle = 'rgba(201,42,42,0.8)';
+    g.lineWidth = 2;
+    g.setLineDash([6, 5]);
+    g.beginPath();
+    g.arc(th.x, th.y, th.r, 0, TAU);
+    g.fill();
+    g.stroke();
+    g.setLineDash([]);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + 0.5;
+      emojiAt(g, th.emoji!, th.x + Math.cos(a) * th.r * 0.5, th.y + Math.sin(a) * th.r * 0.5, 15);
     }
   }
 
@@ -348,6 +435,9 @@ export function createDuelScene(
         sx = 1.12;
         sy = 0.92;
       }
+    } else if (f.phase === 'act' && move.kind === 'spin') {
+      rot = Math.sin(now / 60) * 0.3;
+      sx = Math.cos(now / 70) * 0.25 + 0.9;
     } else if (f.phase === 'stunned') rot = Math.sin(now / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(now / 90) * 0.06;
 
@@ -506,7 +596,7 @@ export function createDuelScene(
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
     drawCraft(g);
-    drawThreats(g);
+    if (s.outcome === 'playing') drawThreats(g);
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
     // 아래에 있는 쪽을 나중에 그린다

@@ -1499,11 +1499,59 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('rest'), ...moveBase, heal: positive.int().optional() }),
   /** 몸 말기: hold 동안 피해가 거의 안 들어가고 때린 쪽이 thorns를 받는다 */
   z.strictObject({ kind: z.literal('curl'), ...moveBase, hold: ms, thorns: damage }),
+  /**
+   * 떨어뜨리기(M8-10d): every마다 하나씩 count번, 표시가 뜬 뒤 delay가 지나면 그 자리에 떨어진다. 적은 그동안 다음 행동을 한다.
+   * shape은 chase(그때그때 내가 선 자리), line(적에서 내 쪽으로 줄지어), scatter(싸움터 여기저기). stay가 있으면 떨어진 자리가 그만큼 고여 밟으면 다친다
+   */
+  z.strictObject({
+    kind: z.literal('rain'),
+    ...moveBase,
+    shape: z.enum(['chase', 'line', 'scatter']),
+    count: positive.int().max(12),
+    every: ms,
+    delay: ms,
+    radius: positive,
+    stay: ms.optional(),
+    damage,
+    emoji,
+  }),
+  /** 고리(M8-10d): 적에게서 퍼져 나가는 고리 rings겹. 고리마다 gap도 너비의 틈이 gaps곳 있고, 겹마다 turn도씩 돌아간다. 틈에 서거나 구르기로 넘는다 */
+  z.strictObject({
+    kind: z.literal('ring'),
+    ...moveBase,
+    rings: positive.int().max(5),
+    every: ms,
+    speed: positive,
+    gaps: positive.int().max(4),
+    gap: z.number().min(30).max(180),
+    turn: z.number().min(0).max(180),
+    damage,
+    emoji,
+  }),
+  /** 돌리기(M8-10d): 몸에서 뻗은 arms개의 줄기를 hold 동안 초마다 turn도씩 돌린다. flip이면 가운데에서 거꾸로 돈다. 붙어서 같이 돌거나 구르기로 넘는다 */
+  z.strictObject({
+    kind: z.literal('spin'),
+    ...moveBase,
+    arms: positive.int().max(5),
+    length: positive,
+    half: positive,
+    turn: positive,
+    hold: ms,
+    flip: z.boolean().optional(),
+    damage,
+    emoji,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
+});
+/** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
+const duelStage = z.strictObject({
+  below: ratio,
+  enter: z.array(contentId).min(1).max(4).optional(),
+  phrases: z.array(duelPhrase).min(1),
 });
 const strikeSchema = z.strictObject({
   damage,
@@ -1621,8 +1669,10 @@ export const combatSchema = z.strictObject({
         moves: z.array(duelMoveSchema).min(1),
         /** 이어서 하는 행동 묶음. 순서가 늘 같아 버릇을 읽을 수 있다 */
         phrases: z.array(duelPhrase).min(1),
-        /** 체력이 이 비율 이하이면 다음 묶음부터 rage를 쓴다 */
-        rage: z.strictObject({ below: ratio, phrases: z.array(duelPhrase).min(1) }).optional(),
+        /** 화났을 때의 고비 */
+        rage: duelStage.optional(),
+        /** 상위 우두머리의 마지막 고비(M8-10d). rage 다음에 온다 */
+        last: duelStage.optional(),
       }),
     )
     .min(1),

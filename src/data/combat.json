@@ -632,14 +632,14 @@
           "act": "동그라미 밖으로 나가요. 크게 뛴 뒤 ⭐이 돌면 때려요"
         },
         {
-          "emoji": "💧",
-          "see": "빨간 줄이 여러 갈래로 뻗으면 물방울이 날아와요",
-          "act": "줄과 줄 사이에 서면 안 맞아요"
+          "emoji": "💦",
+          "see": "울음소리가 고리로 퍼져요",
+          "act": "푸른 틈으로 가거나, 닿는 순간 구르기로 넘어요"
         },
         {
-          "emoji": "💤",
-          "see": "꾸벅꾸벅 졸면 힘이 다시 차요",
-          "act": "졸 때 달려가 때려요"
+          "emoji": "💧",
+          "see": "늪물이 발밑에 떨어져 고여요. 꾸벅꾸벅 졸면 힘이 차요",
+          "act": "고인 곳을 비켜 두고, 졸 때 달려가 때려요"
         }
       ],
       "winText": "두꺼비가 하품을 하고 못 속으로 들어갔습니다. 안개가 걷혔습니다.",
@@ -711,6 +711,52 @@
           "recover": 1700,
           "open": true,
           "heal": 12
+        },
+        {
+          "id": "move.bog_rain",
+          "name": "늪물 떨구기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 440,
+          "delay": 880,
+          "radius": 34,
+          "stay": 2100,
+          "damage": 8,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.croak_ring",
+          "name": "개굴 울음",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 300,
+          "rings": 2,
+          "every": 760,
+          "speed": 124,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 50,
+          "damage": 8,
+          "emoji": "💦"
+        },
+        {
+          "id": "move.croak_big",
+          "name": "크게 개굴개굴",
+          "kind": "ring",
+          "windup": 900,
+          "recover": 1500,
+          "open": true,
+          "rings": 4,
+          "every": 680,
+          "speed": 129,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 50,
+          "damage": 8,
+          "emoji": "💦"
         }
       ],
       "phrases": [
@@ -719,28 +765,33 @@
           "moves": ["move.spit", "move.bigjump"]
         },
         {
-          "weight": 2,
-          "moves": ["move.belly", "move.drops", "move.croak"]
+          "weight": 3,
+          "moves": ["move.bog_rain", "move.bigjump"]
         },
         {
           "weight": 2,
+          "moves": ["move.belly", "move.croak_ring", "move.croak"]
+        },
+        {
+          "weight": 1,
           "moves": ["move.hop", "move.bigjump"]
         }
       ],
       "rage": {
-        "below": 0.5,
+        "below": 0.55,
+        "enter": ["move.croak_ring", "move.hop", "move.bigjump"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.hop", "move.hop", "move.bigjump"]
           },
           {
-            "weight": 2,
-            "moves": ["move.drops", "move.spit", "move.bigjump"]
+            "weight": 3,
+            "moves": ["move.bog_rain", "move.croak_ring", "move.bigjump"]
           },
           {
-            "weight": 1,
-            "moves": ["move.drops", "move.drops", "move.croak"]
+            "weight": 2,
+            "moves": ["move.drops", "move.spit", "move.croak"]
           }
         ]
       }
@@ -985,13 +1036,13 @@
         },
         {
           "emoji": "🌀",
-          "see": "발밑에 빨간 동그라미가 생기면 솟구쳐요",
-          "act": "동그라미 밖으로 나가요. 솟은 뒤가 가장 좋은 기회예요"
+          "see": "소용돌이 세 줄기가 돌다가 거꾸로 돌아요",
+          "act": "머리 곁에 붙어 같이 돌고, 바뀔 때 구르세요"
         },
         {
-          "emoji": "🔥",
-          "see": "힘이 반쯤 빠지면 물살을 세 번 이어 타요",
-          "act": "앞의 두 번은 피하기만 하고, 세 번째 뒤에 때려요"
+          "emoji": "🌊",
+          "see": "힘이 빠질수록 물기둥과 파도가 겹쳐 와요",
+          "act": "파도는 구르기로 넘고, 솟구친 뒤 ⭐이 돌 때 때려요"
         }
       ],
       "winText": "이무기가 고개를 끄덕이고 깊은 물로 내려갔습니다. 물길이 열렸습니다.",
@@ -1075,6 +1126,51 @@
           "recover": 1600,
           "open": true,
           "heal": 12
+        },
+        {
+          "id": "move.whirlpool",
+          "name": "소용돌이",
+          "kind": "spin",
+          "windup": 900,
+          "recover": 1300,
+          "open": true,
+          "arms": 3,
+          "length": 176,
+          "half": 9,
+          "turn": 40,
+          "hold": 3400,
+          "flip": true,
+          "damage": 11,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.tide",
+          "name": "밀물 세 겹",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 300,
+          "rings": 3,
+          "every": 700,
+          "speed": 133,
+          "gaps": 2,
+          "gap": 82,
+          "turn": 50,
+          "damage": 11,
+          "emoji": "🌊"
+        },
+        {
+          "id": "move.spout",
+          "name": "물기둥 솟기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 5,
+          "every": 360,
+          "delay": 800,
+          "radius": 33,
+          "damage": 10,
+          "emoji": "💦"
         }
       ],
       "phrases": [
@@ -1088,23 +1184,32 @@
         },
         {
           "weight": 2,
-          "moves": ["move.wave", "move.tail", "move.breathe"]
+          "moves": ["move.whirlpool", "move.tail"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.tide", "move.tail", "move.breathe"]
         }
       ],
       "rage": {
-        "below": 0.5,
+        "below": 0.6,
+        "enter": ["move.spout", "move.tide", "move.dive"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.surge_again", "move.surge_again", "move.surge"]
           },
           {
-            "weight": 2,
-            "moves": ["move.wave", "move.jet", "move.dive"]
+            "weight": 3,
+            "moves": ["move.spout", "move.jet", "move.dive"]
           },
           {
             "weight": 2,
-            "moves": ["move.tail", "move.wave", "move.breathe"]
+            "moves": ["move.whirlpool", "move.breathe"]
+          },
+          {
+            "weight": 1,
+            "moves": ["move.tide", "move.dive"]
           }
         ]
       }
@@ -1360,14 +1465,14 @@
           "act": "둘 다 피하고, 크게 덮친 뒤 ⭐이 돌면 때려요"
         },
         {
-          "emoji": "💨",
-          "see": "빨간 길이 쭉 뻗으면 내달려요",
-          "act": "길 옆으로 구르세요. 벽에 부딪히면 한참 비틀거려요"
+          "emoji": "🌑",
+          "see": "그림자 발톱이 줄지어 뻗은 다음 내달려요",
+          "act": "옆으로 비키고 한 번 더 비켜요. 벽에 부딪히면 때려요"
         },
         {
           "emoji": "🌙",
-          "see": "빨간 줄이 여러 갈래로 뻗으면 바람이나 빛이 날아와요",
-          "act": "줄과 줄 사이에 서요. 하품할 때가 기회예요"
+          "see": "포효는 고리로 퍼지고, 달빛은 발밑을 따라와요",
+          "act": "고리는 구르기로 넘고, 하품할 때를 놓치지 말아요"
         }
       ],
       "winText": "호랑이가 빙그레 웃더니 길을 비켜 주었습니다. 숲에 달빛이 환해졌습니다.",
@@ -1461,6 +1566,49 @@
           "recover": 1600,
           "open": true,
           "heal": 14
+        },
+        {
+          "id": "move.moonfall",
+          "name": "달빛 떨구기",
+          "kind": "rain",
+          "windup": 560,
+          "recover": 150,
+          "shape": "chase",
+          "count": 6,
+          "every": 310,
+          "delay": 760,
+          "radius": 31,
+          "damage": 10,
+          "emoji": "🌙"
+        },
+        {
+          "id": "move.roar_ring",
+          "name": "산 울리는 포효",
+          "kind": "ring",
+          "windup": 800,
+          "recover": 250,
+          "rings": 3,
+          "every": 640,
+          "speed": 143,
+          "gaps": 2,
+          "gap": 80,
+          "turn": 50,
+          "damage": 11,
+          "emoji": "💨"
+        },
+        {
+          "id": "move.shadow_claw",
+          "name": "그림자 발톱",
+          "kind": "rain",
+          "windup": 520,
+          "recover": 120,
+          "shape": "line",
+          "count": 8,
+          "every": 70,
+          "delay": 560,
+          "radius": 30,
+          "damage": 11,
+          "emoji": "🌑"
         }
       ],
       "phrases": [
@@ -1470,35 +1618,36 @@
         },
         {
           "weight": 2,
-          "moves": ["move.claw", "move.rush"]
+          "moves": ["move.shadow_claw", "move.rush"]
         },
         {
           "weight": 2,
           "moves": ["move.moon", "move.hop", "move.pounce"]
         },
         {
-          "weight": 1,
-          "moves": ["move.roar", "move.claw", "move.yawn"]
+          "weight": 2,
+          "moves": ["move.roar_ring", "move.claw", "move.yawn"]
         }
       ],
       "rage": {
-        "below": 0.5,
+        "below": 0.6,
+        "enter": ["move.roar_ring", "move.hop", "move.pounce"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.hop", "move.hop", "move.pounce"]
           },
           {
-            "weight": 2,
-            "moves": ["move.rush_again", "move.rush_again", "move.rush"]
+            "weight": 3,
+            "moves": ["move.shadow_claw", "move.shadow_claw", "move.rush"]
           },
           {
             "weight": 2,
-            "moves": ["move.roar", "move.moon", "move.pounce"]
+            "moves": ["move.moonfall", "move.rush_again", "move.rush"]
           },
           {
-            "weight": 1,
-            "moves": ["move.claw", "move.roar", "move.yawn"]
+            "weight": 2,
+            "moves": ["move.roar_ring", "move.moon", "move.yawn"]
           }
         ]
       }
@@ -1748,9 +1897,9 @@
       "desc": "눈덩이를 던지고 데굴데굴 굴러옵니다. 구르다 바위에 부딪히면 몸이 풀어집니다.",
       "tips": [
         {
-          "emoji": "⚪",
-          "see": "빨간 줄이 여러 갈래로 뻗으면 눈덩이가 날아와요",
-          "act": "줄과 줄 사이에 서요. 화나면 두 번 이어 던져요"
+          "emoji": "❄️",
+          "see": "눈보라 네 줄기가 돌다가 거꾸로 돌아요",
+          "act": "몸 가까이 붙어 같이 돌고, 바뀔 때 구르세요"
         },
         {
           "emoji": "🌀",
@@ -1758,9 +1907,9 @@
           "act": "길 옆으로 구르세요. 바위에 부딪히면 몸이 풀어져 한참 못 움직여요"
         },
         {
-          "emoji": "💥",
-          "see": "발밑에 큰 동그라미가 생기면 쿵 내려앉아요",
-          "act": "동그라미 밖으로 나가요. ⭐이 도는 동안 때려요"
+          "emoji": "🧊",
+          "see": "힘이 빠지면 얼음판을 깔고 눈사태를 불러요",
+          "act": "얼음을 밟지 않게 넓은 쪽으로 다니다 ⭐이 돌면 때려요"
         }
       ],
       "winText": "눈사람 장수가 껄껄 웃으며 품에서 그림 쪽지를 꺼내 주었습니다.",
@@ -1855,6 +2004,51 @@
           "windup": 0,
           "recover": 1650,
           "open": true
+        },
+        {
+          "id": "move.avalanche",
+          "name": "눈사태",
+          "kind": "rain",
+          "windup": 700,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 11,
+          "every": 120,
+          "delay": 900,
+          "radius": 36,
+          "damage": 11,
+          "emoji": "⚪"
+        },
+        {
+          "id": "move.blizzard",
+          "name": "눈보라 돌리기",
+          "kind": "spin",
+          "windup": 900,
+          "recover": 1400,
+          "open": true,
+          "arms": 4,
+          "length": 190,
+          "half": 9,
+          "turn": 35,
+          "hold": 3600,
+          "flip": true,
+          "damage": 12,
+          "emoji": "❄️"
+        },
+        {
+          "id": "move.ice",
+          "name": "얼음판 깔기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 460,
+          "delay": 900,
+          "radius": 36,
+          "stay": 3200,
+          "damage": 10,
+          "emoji": "🧊"
         }
       ],
       "phrases": [
@@ -1868,31 +2062,32 @@
         },
         {
           "weight": 2,
-          "moves": ["move.snowball", "move.arm", "move.melt"]
+          "moves": ["move.avalanche", "move.arm", "move.melt"]
         },
         {
-          "weight": 1,
-          "moves": ["move.ring", "move.roll"]
+          "weight": 2,
+          "moves": ["move.blizzard", "move.arm"]
         }
       ],
       "rage": {
-        "below": 0.5,
+        "below": 0.6,
+        "enter": ["move.ice", "move.blizzard"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.snowball", "move.snowball_again", "move.roll"]
           },
           {
-            "weight": 2,
-            "moves": ["move.roll_far", "move.slam"]
+            "weight": 3,
+            "moves": ["move.avalanche", "move.roll_far"]
           },
           {
             "weight": 2,
-            "moves": ["move.ring", "move.snowball", "move.slam"]
+            "moves": ["move.ice", "move.slam"]
           },
           {
-            "weight": 1,
-            "moves": ["move.arm", "move.ring", "move.melt"]
+            "weight": 2,
+            "moves": ["move.blizzard", "move.melt"]
           }
         ]
       }
@@ -1910,9 +2105,9 @@
           "act": "둘은 비키고, 셋째가 내려앉은 뒤에 때려요"
         },
         {
-          "emoji": "📣",
-          "see": "목청을 높이면 깃털이 사방으로 날아요",
-          "act": "멀리 서서 깃털 사이로 비켜요"
+          "emoji": "🪶",
+          "see": "깃털이 떨어질 동그라미가 발밑을 따라와요",
+          "act": "서 있지 말고 계속 걸으며 덮치기까지 비켜요"
         },
         {
           "emoji": "🔥",
@@ -1976,11 +2171,29 @@
           "windup": 0,
           "recover": 1300,
           "open": true
+        },
+        {
+          "id": "move.feather_rain",
+          "name": "깃털 떨구기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 380,
+          "delay": 820,
+          "radius": 31,
+          "damage": 8,
+          "emoji": "🪶"
         }
       ],
       "phrases": [
         {
           "weight": 3,
+          "moves": ["move.feather_rain", "move.flutter", "move.flutter_last"]
+        },
+        {
+          "weight": 2,
           "moves": ["move.flutter", "move.flutter", "move.flutter_last"]
         },
         {
@@ -1988,20 +2201,25 @@
           "moves": ["move.shout", "move.peck", "move.crow"]
         },
         {
-          "weight": 2,
-          "moves": ["move.peck", "move.flutter", "move.flutter_last"]
+          "weight": 1,
+          "moves": ["move.feather_rain", "move.shout", "move.crow"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.shout", "move.feather_rain", "move.flutter_last"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.flutter", "move.flutter", "move.flutter", "move.flutter_last"]
           },
           {
-            "weight": 2,
-            "moves": ["move.shout", "move.shout", "move.flutter_last"]
+            "weight": 3,
+            "moves": ["move.feather_rain", "move.shout", "move.flutter_last"]
+          },
+          {
+            "weight": 1,
+            "moves": ["move.feather_rain", "move.peck", "move.crow"]
           }
         ]
       }
@@ -2015,13 +2233,13 @@
       "tips": [
         {
           "emoji": "🌰",
-          "see": "도토리를 넓게 뿌려요",
-          "act": "가까이 붙지 말고 틈으로 비켜요"
+          "see": "나무를 흔들면 도토리가 여기저기 떨어져요",
+          "act": "빈 바닥으로 다니며 달려들 길을 찾아요"
         },
         {
           "emoji": "🍠",
-          "see": "싸우다 말고 고구마를 꺼내 먹어요",
-          "act": "달려가 때리세요. 돌을 던져 맞혀도 못 먹어요"
+          "see": "도토리가 쏟아지는 사이에 고구마를 까먹어요",
+          "act": "비를 뚫고 때리거나 돌로 맞히면 못 먹어요"
         },
         {
           "emoji": "💨",
@@ -2086,36 +2304,51 @@
           "recover": 1800,
           "open": true,
           "heal": 30
+        },
+        {
+          "id": "move.acorn_shower",
+          "name": "도토리 우수수",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 9,
+          "every": 150,
+          "delay": 950,
+          "radius": 30,
+          "damage": 8,
+          "emoji": "🌰"
         }
       ],
       "phrases": [
         {
           "weight": 3,
+          "moves": ["move.acorn_shower", "move.snack"]
+        },
+        {
+          "weight": 2,
           "moves": ["move.scratch", "move.acorns", "move.leap_again"]
         },
         {
           "weight": 2,
-          "moves": ["move.acorns", "move.acorns", "move.snack"]
-        },
-        {
-          "weight": 2,
-          "moves": ["move.leap_again", "move.snack"]
+          "moves": ["move.acorns", "move.leap", "move.leap_again"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.acorn_shower", "move.leap", "move.leap_again"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.leap", "move.leap_again"]
+            "moves": ["move.acorn_shower", "move.leap", "move.leap_again"]
           },
           {
             "weight": 2,
-            "moves": ["move.acorns", "move.leap", "move.leap_again"]
+            "moves": ["move.acorns", "move.acorns", "move.leap_again"]
           },
           {
-            "weight": 1,
-            "moves": ["move.acorns", "move.snack"]
+            "weight": 2,
+            "moves": ["move.acorn_shower", "move.snack"]
           }
         ]
       }
@@ -2134,8 +2367,8 @@
         },
         {
           "emoji": "📌",
-          "see": "가시가 두 번 이어서 퍼져요",
-          "act": "첫 번째 틈에 서서 두 번째를 봐요"
+          "see": "가시 줄기 셋을 뻗어 빙빙 돌려요",
+          "act": "바짝 붙어 도는 쪽으로 같이 걷거나, 구르기로 넘어요"
         },
         {
           "emoji": "⭐",
@@ -2202,6 +2435,21 @@
           "windup": 0,
           "recover": 1300,
           "open": true
+        },
+        {
+          "id": "move.whirl",
+          "name": "가시 돌리기",
+          "kind": "spin",
+          "windup": 750,
+          "recover": 900,
+          "open": true,
+          "arms": 3,
+          "length": 112,
+          "half": 8,
+          "turn": 55,
+          "hold": 2500,
+          "damage": 9,
+          "emoji": "📌"
         }
       ],
       "phrases": [
@@ -2210,27 +2458,32 @@
           "moves": ["move.curl", "move.roll"]
         },
         {
+          "weight": 3,
+          "moves": ["move.whirl", "move.quills"]
+        },
+        {
           "weight": 2,
           "moves": ["move.quills", "move.quills_again"]
         },
         {
-          "weight": 2,
+          "weight": 1,
           "moves": ["move.curl", "move.quills", "move.sniff"]
         }
       ],
       "rage": {
-        "below": 0.4,
+        "below": 0.45,
+        "enter": ["move.whirl", "move.roll"],
         "phrases": [
           {
             "weight": 3,
+            "moves": ["move.quills", "move.whirl"]
+          },
+          {
+            "weight": 2,
             "moves": ["move.roll", "move.quills_again"]
           },
           {
             "weight": 2,
-            "moves": ["move.quills", "move.quills_again", "move.roll"]
-          },
-          {
-            "weight": 1,
             "moves": ["move.curl", "move.roll"]
           }
         ]
@@ -2249,9 +2502,9 @@
           "act": "한 번 물러났다고 바로 들어가지 말아요"
         },
         {
-          "emoji": "↔️",
-          "see": "벽에 두 번 튕기며 옆걸음 쳐요",
-          "act": "멈춰 비틀거릴 때 때려요"
+          "emoji": "🪨",
+          "see": "땅을 찍으면 돌 고리가 퍼져요",
+          "act": "푸르게 비치는 틈으로 가거나, 닿을 때 구르기로 넘어요"
         },
         {
           "emoji": "🫧",
@@ -2324,6 +2577,36 @@
           "windup": 0,
           "recover": 1600,
           "open": true
+        },
+        {
+          "id": "move.quake",
+          "name": "땅 내리찍기",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 300,
+          "rings": 1,
+          "every": 0,
+          "speed": 129,
+          "gaps": 2,
+          "gap": 86,
+          "turn": 50,
+          "damage": 9,
+          "emoji": "🪨"
+        },
+        {
+          "id": "move.quake_twice",
+          "name": "두 번 내리찍기",
+          "kind": "ring",
+          "windup": 760,
+          "recover": 300,
+          "rings": 2,
+          "every": 780,
+          "speed": 129,
+          "gaps": 2,
+          "gap": 86,
+          "turn": 50,
+          "damage": 9,
+          "emoji": "🪨"
         }
       ],
       "phrases": [
@@ -2332,28 +2615,33 @@
           "moves": ["move.pinch", "move.pinch_big"]
         },
         {
-          "weight": 2,
-          "moves": ["move.curl", "move.sidle"]
+          "weight": 3,
+          "moves": ["move.quake", "move.sidle"]
         },
         {
           "weight": 2,
-          "moves": ["move.spray", "move.spray", "move.foam"]
+          "moves": ["move.spray", "move.quake", "move.foam"]
+        },
+        {
+          "weight": 1,
+          "moves": ["move.curl", "move.sidle"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.quake_twice", "move.pinch_big"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.pinch", "move.pinch_big", "move.sidle"]
+            "moves": ["move.quake_twice", "move.sidle"]
           },
           {
             "weight": 2,
-            "moves": ["move.sidle", "move.sidle"]
+            "moves": ["move.pinch", "move.quake", "move.pinch_big"]
           },
           {
             "weight": 1,
-            "moves": ["move.spray", "move.pinch_big", "move.foam"]
+            "moves": ["move.spray", "move.quake_twice", "move.foam"]
           }
         ]
       }
@@ -2366,9 +2654,9 @@
       "desc": "갯벌에서 가장 나이 많은 자라. 느리지만 한 번 물면 아픕니다.",
       "tips": [
         {
-          "emoji": "😴",
-          "see": "볕을 쬐며 힘을 되찾아요",
-          "act": "쉴 때마다 꼭 때리거나 돌로 맞혀요"
+          "emoji": "☀️",
+          "see": "물결을 일으켜 놓고 볕을 쬐어요",
+          "act": "고리의 틈을 이어 밟고 들어가, 쉬는 동안 때려요"
         },
         {
           "emoji": "🐢",
@@ -2376,9 +2664,9 @@
           "act": "손을 멈추고 옆으로 비켜요"
         },
         {
-          "emoji": "🌊",
-          "see": "발을 구르면 흙탕물이 사방으로 튀어요",
-          "act": "멀리서 틈을 보고 들어가요"
+          "emoji": "💧",
+          "see": "물결이 여러 겹 퍼지고 틈이 조금씩 돌아가요",
+          "act": "틈을 따라 한쪽으로 돌며 걸어요"
         }
       ],
       "winText": "자라 어른이 등딱지에 붙은 귀한 이끼를 떼어 주었습니다.",
@@ -2437,6 +2725,36 @@
           "recover": 1800,
           "open": true,
           "heal": 28
+        },
+        {
+          "id": "move.ripple",
+          "name": "물결 두 겹",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 250,
+          "rings": 2,
+          "every": 900,
+          "speed": 97,
+          "gaps": 2,
+          "gap": 92,
+          "turn": 50,
+          "damage": 7,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.ripple_far",
+          "name": "물결 네 겹",
+          "kind": "ring",
+          "windup": 800,
+          "recover": 250,
+          "rings": 4,
+          "every": 900,
+          "speed": 97,
+          "gaps": 2,
+          "gap": 90,
+          "turn": 50,
+          "damage": 7,
+          "emoji": "💧"
         }
       ],
       "phrases": [
@@ -2445,28 +2763,29 @@
           "moves": ["move.curl", "move.spin"]
         },
         {
-          "weight": 2,
-          "moves": ["move.mud", "move.snap", "move.bask"]
+          "weight": 3,
+          "moves": ["move.ripple", "move.bask"]
         },
         {
           "weight": 2,
-          "moves": ["move.snap", "move.mud"]
+          "moves": ["move.ripple", "move.mud", "move.snap"]
         }
       ],
       "rage": {
-        "below": 0.4,
+        "below": 0.45,
+        "enter": ["move.ripple_far", "move.spin"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.mud", "move.curl", "move.spin"]
+            "moves": ["move.ripple", "move.spin"]
           },
           {
             "weight": 2,
-            "moves": ["move.snap", "move.snap", "move.mud"]
+            "moves": ["move.ripple_far", "move.bask"]
           },
           {
             "weight": 1,
-            "moves": ["move.spin", "move.bask"]
+            "moves": ["move.mud", "move.curl", "move.spin"]
           }
         ]
       }
@@ -2484,14 +2803,14 @@
           "act": "첫 번째는 비키기만 하고, 두 번째 뒤에 때려요"
         },
         {
-          "emoji": "💦",
-          "see": "몸을 일으키면 쿵 떨어져 물이 튀어요",
-          "act": "동그라미 밖으로 구른 뒤 물방울을 비켜요"
+          "emoji": "🌊",
+          "see": "쿵 떨어지면 파도 고리가 퍼져요",
+          "act": "틈으로 가거나 구르기로 넘고, 드러누우면 때려요"
         },
         {
-          "emoji": "🔥",
-          "see": "힘이 반쯤 빠지면 세 번 이어 미끄러져요",
-          "act": "벽에 박고 ⭐이 돌 때까지 참아요"
+          "emoji": "💦",
+          "see": "힘이 빠지면 바닥에 물이 고여요",
+          "act": "물을 밟지 않는 길을 먼저 봐 두고 미끄러짐을 비켜요"
         }
       ],
       "winText": "심통 물범이 콧방귀를 뀌며 자리를 비켜 주었습니다. 깔고 있던 산호가 나왔습니다.",
@@ -2561,6 +2880,52 @@
           "windup": 0,
           "recover": 1500,
           "open": true
+        },
+        {
+          "id": "move.belly_wave",
+          "name": "배로 물 가르기",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 250,
+          "rings": 2,
+          "every": 760,
+          "speed": 124,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 50,
+          "damage": 8,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.puddle",
+          "name": "물바다 만들기",
+          "kind": "rain",
+          "windup": 650,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 6,
+          "every": 130,
+          "delay": 850,
+          "radius": 38,
+          "stay": 2900,
+          "damage": 7,
+          "emoji": "💦"
+        },
+        {
+          "id": "move.tide_wall",
+          "name": "큰 파도 세 겹",
+          "kind": "ring",
+          "windup": 850,
+          "recover": 1300,
+          "open": true,
+          "rings": 3,
+          "every": 700,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 82,
+          "turn": 50,
+          "damage": 8,
+          "emoji": "🌊"
         }
       ],
       "phrases": [
@@ -2569,28 +2934,33 @@
           "moves": ["move.slide", "move.slide_far"]
         },
         {
-          "weight": 2,
-          "moves": ["move.flop", "move.splash", "move.sulk"]
+          "weight": 3,
+          "moves": ["move.flop", "move.belly_wave", "move.sulk"]
         },
         {
           "weight": 2,
-          "moves": ["move.slap", "move.slide_far"]
+          "moves": ["move.puddle", "move.slide_far"]
+        },
+        {
+          "weight": 1,
+          "moves": ["move.flop", "move.splash", "move.slap"]
         }
       ],
       "rage": {
-        "below": 0.5,
+        "below": 0.6,
+        "enter": ["move.puddle", "move.flop", "move.belly_wave"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.slide", "move.slide", "move.slide_far"]
           },
           {
-            "weight": 2,
-            "moves": ["move.flop", "move.splash", "move.slide_far"]
+            "weight": 3,
+            "moves": ["move.puddle", "move.flop", "move.splash", "move.slide_far"]
           },
           {
-            "weight": 1,
-            "moves": ["move.splash", "move.slap", "move.sulk"]
+            "weight": 2,
+            "moves": ["move.belly_wave", "move.slap", "move.sulk"]
           }
         ]
       }
@@ -2604,8 +2974,8 @@
       "tips": [
         {
           "emoji": "🔔",
-          "see": "소리가 두 겹으로 퍼져요",
-          "act": "첫 겹을 지난 자리에서 두 번째를 비켜요"
+          "see": "소리 고리 셋이 빠르게 겹쳐 퍼져요",
+          "act": "틈 셋 가운데 가까운 것을 골라 이어 밟아요"
         },
         {
           "emoji": "🦇",
@@ -2686,6 +3056,21 @@
           "windup": 0,
           "recover": 1500,
           "open": true
+        },
+        {
+          "id": "move.echo",
+          "name": "소리 겹치기",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 250,
+          "rings": 3,
+          "every": 520,
+          "speed": 152,
+          "gaps": 3,
+          "gap": 78,
+          "turn": 42,
+          "damage": 8,
+          "emoji": "🔔"
         }
       ],
       "phrases": [
@@ -2694,28 +3079,33 @@
           "moves": ["move.dive", "move.swoop"]
         },
         {
+          "weight": 3,
+          "moves": ["move.echo", "move.swoop"]
+        },
+        {
           "weight": 2,
           "moves": ["move.screech", "move.screech_again", "move.dangle"]
         },
         {
-          "weight": 2,
-          "moves": ["move.flap", "move.screech", "move.swoop"]
+          "weight": 1,
+          "moves": ["move.flap", "move.echo", "move.dangle"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.echo", "move.dive", "move.swoop"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.dive", "move.dive", "move.swoop"]
           },
           {
-            "weight": 2,
-            "moves": ["move.screech", "move.screech_again", "move.swoop"]
+            "weight": 3,
+            "moves": ["move.echo", "move.dive", "move.swoop"]
           },
           {
-            "weight": 1,
-            "moves": ["move.flap", "move.dangle"]
+            "weight": 2,
+            "moves": ["move.screech", "move.screech_again", "move.dangle"]
           }
         ]
       }
@@ -2734,8 +3124,8 @@
         },
         {
           "emoji": "🪨",
-          "see": "꼬리로 돌을 쳐 부채꼴로 날려요",
-          "act": "옆으로 크게 비켜요"
+          "see": "돌탑이 이쪽으로 줄지어 쓰러져요",
+          "act": "줄 옆으로 비켜요. 곧바로 달려들 수도 있어요"
         },
         {
           "emoji": "🥱",
@@ -2800,32 +3190,65 @@
           "windup": 0,
           "recover": 1500,
           "open": true
+        },
+        {
+          "id": "move.tower",
+          "name": "돌탑 쓰러뜨리기",
+          "kind": "rain",
+          "windup": 560,
+          "recover": 120,
+          "shape": "line",
+          "count": 6,
+          "every": 95,
+          "delay": 640,
+          "radius": 31,
+          "damage": 10,
+          "emoji": "🪨"
+        },
+        {
+          "id": "move.tower_fall",
+          "name": "돌 무더기 떨구기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 360,
+          "delay": 820,
+          "radius": 33,
+          "damage": 9,
+          "emoji": "🪨"
         }
       ],
       "phrases": [
         {
           "weight": 3,
-          "moves": ["move.dart", "move.dart_twice"]
+          "moves": ["move.tower", "move.dart", "move.dart_twice"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.tower", "move.tower", "move.tail"]
         },
         {
           "weight": 2,
           "moves": ["move.stones", "move.tail", "move.yawn"]
         },
         {
-          "weight": 2,
-          "moves": ["move.tail", "move.stones", "move.dart_twice"]
+          "weight": 1,
+          "moves": ["move.tail", "move.tower_fall", "move.yawn"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.tower_fall", "move.tower", "move.dart_twice"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.dart", "move.dart", "move.dart_twice"]
+            "moves": ["move.tower", "move.tower", "move.dart_twice"]
           },
           {
-            "weight": 2,
-            "moves": ["move.stones", "move.stones", "move.dart_twice"]
+            "weight": 3,
+            "moves": ["move.tower_fall", "move.dart", "move.dart_twice"]
           },
           {
             "weight": 1,
@@ -2843,8 +3266,8 @@
       "tips": [
         {
           "emoji": "⚫",
-          "see": "먹물이 앞으로 한 번, 사방으로 한 번 나와요",
-          "act": "앞의 것을 비킨 자리에 서 있지 말고 움직여요"
+          "see": "먹물이 발밑에 떨어져 웅덩이로 고여요",
+          "act": "구석이 아니라 넓은 쪽으로 걸으며 떨어뜨리게 해요"
         },
         {
           "emoji": "🐙",
@@ -2852,9 +3275,9 @@
           "act": "멀리 물러났다가 끝나면 바로 붙어요"
         },
         {
-          "emoji": "🔥",
-          "see": "힘이 빠지면 휘감기를 이어서 해요",
-          "act": "구르기를 아껴 두었다가 써요"
+          "emoji": "🐙",
+          "see": "다리 넷을 뻗어 빙빙 돌려요",
+          "act": "도는 쪽으로 같이 걷거나 다리 끝 밖으로 물러나요"
         }
       ],
       "winText": "먹구름 문어가 먹물을 걷고 품고 있던 농어를 놓아주었습니다.",
@@ -2915,36 +3338,71 @@
           "windup": 0,
           "recover": 1450,
           "open": true
+        },
+        {
+          "id": "move.ink_pool",
+          "name": "먹물 고이기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 3,
+          "every": 520,
+          "delay": 900,
+          "radius": 36,
+          "stay": 2700,
+          "damage": 9,
+          "emoji": "⚫"
+        },
+        {
+          "id": "move.legs",
+          "name": "다리 돌리기",
+          "kind": "spin",
+          "windup": 850,
+          "recover": 1300,
+          "open": true,
+          "arms": 4,
+          "length": 124,
+          "half": 8,
+          "turn": 49,
+          "hold": 2800,
+          "damage": 10,
+          "emoji": "🟣"
         }
       ],
       "phrases": [
         {
           "weight": 3,
+          "moves": ["move.ink_pool", "move.sweep"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.legs", "move.blink"]
+        },
+        {
+          "weight": 2,
           "moves": ["move.ink", "move.burst", "move.sweep"]
         },
         {
-          "weight": 2,
-          "moves": ["move.grab", "move.sweep"]
-        },
-        {
-          "weight": 2,
-          "moves": ["move.burst", "move.grab", "move.blink"]
+          "weight": 1,
+          "moves": ["move.ink_pool", "move.grab", "move.blink"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.ink_pool", "move.legs"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.grab", "move.grab", "move.sweep"]
+            "moves": ["move.ink_pool", "move.grab", "move.sweep"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.burst", "move.legs"]
           },
           {
             "weight": 2,
-            "moves": ["move.ink", "move.burst", "move.sweep"]
-          },
-          {
-            "weight": 1,
-            "moves": ["move.burst", "move.burst", "move.blink"]
+            "moves": ["move.grab", "move.grab", "move.sweep"]
           }
         ]
       }
@@ -2967,9 +3425,9 @@
           "act": "꼭 때리거나 돌로 맞혀 멈춰요"
         },
         {
-          "emoji": "🍃",
-          "see": "껑충 뛴 자리에서 잎이 흩어져요",
-          "act": "내려앉은 곳에서 떨어져 서요"
+          "emoji": "🌿",
+          "see": "뿌리가 이쪽으로 줄지어 솟아요",
+          "act": "줄 옆으로 비킨 다음 뿔 들이밀기까지 봐요"
         }
       ],
       "winText": "쌍뿔 사슴이 고개를 숙이고 산삼이 난 자리를 보여 주었습니다.",
@@ -3040,6 +3498,35 @@
           "recover": 1700,
           "open": true,
           "heal": 34
+        },
+        {
+          "id": "move.roots",
+          "name": "나무뿌리 솟기",
+          "kind": "rain",
+          "windup": 540,
+          "recover": 120,
+          "shape": "line",
+          "count": 7,
+          "every": 85,
+          "delay": 620,
+          "radius": 31,
+          "damage": 10,
+          "emoji": "🌿"
+        },
+        {
+          "id": "move.stamp",
+          "name": "땅 울리기",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 300,
+          "rings": 2,
+          "every": 720,
+          "speed": 133,
+          "gaps": 2,
+          "gap": 82,
+          "turn": 50,
+          "damage": 10,
+          "emoji": "🍂"
         }
       ],
       "phrases": [
@@ -3048,28 +3535,33 @@
           "moves": ["move.twice", "move.antler"]
         },
         {
-          "weight": 2,
-          "moves": ["move.hop", "move.leaves", "move.graze"]
+          "weight": 3,
+          "moves": ["move.roots", "move.antler"]
         },
         {
           "weight": 2,
-          "moves": ["move.hoof", "move.antler"]
+          "moves": ["move.hop", "move.stamp", "move.graze"]
+        },
+        {
+          "weight": 1,
+          "moves": ["move.hoof", "move.leaves", "move.graze"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.stamp", "move.roots", "move.roots", "move.antler"],
         "phrases": [
           {
             "weight": 3,
             "moves": ["move.twice", "move.twice", "move.antler"]
           },
           {
-            "weight": 2,
-            "moves": ["move.hop", "move.leaves", "move.antler"]
+            "weight": 3,
+            "moves": ["move.roots", "move.stamp", "move.antler"]
           },
           {
-            "weight": 1,
-            "moves": ["move.hoof", "move.graze"]
+            "weight": 2,
+            "moves": ["move.hop", "move.leaves", "move.graze"]
           }
         ]
       }
@@ -3088,13 +3580,13 @@
         },
         {
           "emoji": "🟢",
-          "see": "침을 두 번 이어 뿜어요",
-          "act": "옆으로 계속 걸으며 비켜요"
+          "see": "침이 떨어진 자리에 독이 고여요",
+          "act": "한쪽 벽을 따라 걸으며 가운데를 비워 두어요"
         },
         {
-          "emoji": "☀️",
-          "see": "볕을 쬐면 눈을 감아요",
-          "act": "가장 긴 기회예요. 모아치기를 넣어요"
+          "emoji": "🐍",
+          "see": "꼬리를 돌리다 거꾸로 되돌려요",
+          "act": "같이 돌다가 방향이 바뀌면 구르기로 넘어요"
         }
       ],
       "winText": "바위 뱀 할멈이 바위틈에서 금빛 소라를 밀어 내주었습니다.",
@@ -3166,12 +3658,47 @@
           "windup": 0,
           "recover": 1650,
           "open": true
+        },
+        {
+          "id": "move.venom",
+          "name": "독 고이기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 460,
+          "delay": 880,
+          "radius": 33,
+          "stay": 2500,
+          "damage": 9,
+          "emoji": "🟢"
+        },
+        {
+          "id": "move.tail_whip",
+          "name": "꼬리 휘돌리기",
+          "kind": "spin",
+          "windup": 800,
+          "recover": 1100,
+          "open": true,
+          "arms": 2,
+          "length": 150,
+          "half": 9,
+          "turn": 72,
+          "hold": 2800,
+          "flip": true,
+          "damage": 10,
+          "emoji": "🟤"
         }
       ],
       "phrases": [
         {
           "weight": 3,
-          "moves": ["move.spit", "move.spit_wide", "move.strike"]
+          "moves": ["move.venom", "move.strike"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.tail_whip", "move.spit"]
         },
         {
           "weight": 2,
@@ -3183,19 +3710,20 @@
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.venom", "move.tail_whip"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.coil", "move.slither", "move.strike"]
+            "moves": ["move.venom", "move.slither", "move.strike"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.spit", "move.tail_whip"]
           },
           {
             "weight": 2,
-            "moves": ["move.spit", "move.spit_wide", "move.slither"]
-          },
-          {
-            "weight": 1,
-            "moves": ["move.strike", "move.sun"]
+            "moves": ["move.coil", "move.slither", "move.sun"]
           }
         ]
       }
@@ -3214,13 +3742,13 @@
         },
         {
           "emoji": "💨",
-          "see": "바람을 넓게 일으켜요",
-          "act": "바람 사이로 비스듬히 걸어요"
+          "see": "회오리 세 줄기가 돌다가 거꾸로 돌아요",
+          "act": "가까이 붙어 같이 돌면 때릴 틈도 나요"
         },
         {
-          "emoji": "🔥",
-          "see": "힘이 빠지면 쉬지 않고 내리꽂아요",
-          "act": "두 번 다 내려앉은 다음에 때려요"
+          "emoji": "🪶",
+          "see": "깃이 여섯 번 이어 떨어져요",
+          "act": "크게 원을 그리며 걷고, 내리꽂은 뒤에 때려요"
         }
       ],
       "winText": "벼랑 매 대장이 둥지에서 산호 가지를 물어다 주었습니다.",
@@ -3279,6 +3807,36 @@
           "windup": 0,
           "recover": 1550,
           "open": true
+        },
+        {
+          "id": "move.quill_rain",
+          "name": "깃 내리꽂기",
+          "kind": "rain",
+          "windup": 560,
+          "recover": 150,
+          "shape": "chase",
+          "count": 6,
+          "every": 300,
+          "delay": 760,
+          "radius": 29,
+          "damage": 12,
+          "emoji": "🪶"
+        },
+        {
+          "id": "move.whirlwind",
+          "name": "회오리 일으키기",
+          "kind": "spin",
+          "windup": 850,
+          "recover": 1200,
+          "open": true,
+          "arms": 3,
+          "length": 170,
+          "half": 9,
+          "turn": 44,
+          "hold": 3200,
+          "flip": true,
+          "damage": 14,
+          "emoji": "💨"
         }
       ],
       "phrases": [
@@ -3287,28 +3845,33 @@
           "moves": ["move.swoop", "move.swoop", "move.stoop"]
         },
         {
-          "weight": 2,
-          "moves": ["move.gust", "move.beak", "move.preen"]
+          "weight": 3,
+          "moves": ["move.quill_rain", "move.stoop"]
         },
         {
           "weight": 2,
-          "moves": ["move.beak", "move.gust", "move.stoop"]
+          "moves": ["move.whirlwind", "move.beak"]
+        },
+        {
+          "weight": 1,
+          "moves": ["move.gust", "move.beak", "move.preen"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.whirlwind", "move.stoop"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.swoop", "move.stoop", "move.stoop"]
+            "moves": ["move.quill_rain", "move.swoop", "move.stoop"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.gust", "move.whirlwind"]
           },
           {
             "weight": 2,
-            "moves": ["move.gust", "move.gust", "move.stoop"]
-          },
-          {
-            "weight": 1,
-            "moves": ["move.swoop", "move.swoop", "move.preen"]
+            "moves": ["move.swoop", "move.stoop", "move.stoop"]
           }
         ]
       }
@@ -3327,8 +3890,8 @@
         },
         {
           "emoji": "❄️",
-          "see": "내려앉으며 눈을 사방으로 튕겨요",
-          "act": "조금 떨어져 눈송이 사이를 비켜요"
+          "see": "내려앉으며 눈 고리를 퍼뜨려요",
+          "act": "틈으로 가거나 구르기로 넘고, 다음 뛰기를 봐요"
         },
         {
           "emoji": "🔥",
@@ -3404,32 +3967,67 @@
           "windup": 0,
           "recover": 1550,
           "open": true
+        },
+        {
+          "id": "move.snow_ring",
+          "name": "눈 고리",
+          "kind": "ring",
+          "windup": 420,
+          "recover": 120,
+          "rings": 1,
+          "every": 0,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 50,
+          "damage": 7,
+          "emoji": "❄️"
+        },
+        {
+          "id": "move.snow_rings",
+          "name": "눈 고리 세 겹",
+          "kind": "ring",
+          "windup": 700,
+          "recover": 250,
+          "rings": 3,
+          "every": 620,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 50,
+          "damage": 8,
+          "emoji": "❄️"
         }
       ],
       "phrases": [
         {
           "weight": 3,
+          "moves": ["move.hop", "move.snow_ring", "move.hop", "move.snow_ring", "move.bigjump"]
+        },
+        {
+          "weight": 2,
           "moves": ["move.hop", "move.hop", "move.hop", "move.bigjump"]
         },
         {
           "weight": 2,
-          "moves": ["move.snowburst", "move.kick", "move.groom"]
+          "moves": ["move.snow_rings", "move.kick", "move.groom"]
         },
         {
-          "weight": 2,
+          "weight": 1,
           "moves": ["move.flurry", "move.hop", "move.bigjump"]
         }
       ],
       "rage": {
-        "below": 0.45,
+        "below": 0.5,
+        "enter": ["move.snow_rings", "move.hop", "move.bigjump"],
         "phrases": [
           {
             "weight": 3,
-            "moves": ["move.hop", "move.snowburst", "move.bigjump"]
+            "moves": ["move.hop", "move.snow_ring", "move.snowburst", "move.bigjump"]
           },
           {
-            "weight": 2,
-            "moves": ["move.snowburst", "move.snowburst", "move.bigjump"]
+            "weight": 3,
+            "moves": ["move.snow_rings", "move.hop", "move.bigjump"]
           },
           {
             "weight": 1,

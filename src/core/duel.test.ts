@@ -142,6 +142,26 @@ describe('실시간 전투 규칙', () => {
         }
         if (m.kind === 'charge' || m.kind === 'throw')
           expect(m.windup, m.id).toBeGreaterThanOrEqual(500);
+        // 떨어지는 것: 한가운데 있어도 떨어지기 전에 걸어 나간다
+        if (m.kind === 'rain')
+          expect((config.player.speed * m.delay) / 1000, m.id).toBeGreaterThan(
+            m.radius + config.player.radius * 0.7,
+          );
+        // 고리: 붙어 있을 때 틈까지, 그리고 겹과 겹 사이에 다음 틈까지 걸어간다
+        if (m.kind === 'ring') {
+          const near = e.radius + config.player.radius + 20;
+          const walk = ((m.turn - m.gap / 2) * Math.PI * near) / 180;
+          expect((config.player.speed * m.windup) / 1000, m.id).toBeGreaterThan(walk);
+          if (m.rings > 1)
+            expect((config.player.speed * m.every) / 1000, m.id).toBeGreaterThan(
+              (m.turn * Math.PI * near) / 180,
+            );
+        }
+        // 도는 줄기: 곁에 붙으면 걷는 빠르기로 같이 돌 수 있다
+        if (m.kind === 'spin')
+          expect(config.player.speed, m.id).toBeGreaterThan(
+            ((m.turn * Math.PI) / 180) * (e.radius + config.player.radius + 20) * 1.2,
+          );
       }
   });
 
@@ -403,6 +423,116 @@ describe('실시간 전투 규칙', () => {
       expect(held(true)).toEqual({ charging: true, kx: 0, ky: 0 });
       expect(held(false).charging).toBe(false);
     });
+  });
+});
+
+describe('떨어뜨리기·고리·돌리기와 고비(M8-10d)', () => {
+  /** 적이 그 행동을 막 시작하는 순간에 세우고, 손을 뗀 뒤 다음 행동은 오지 않게 한다 */
+  const cast = (enemyId: string, move: string, gap = 90, x?: number) => {
+    const p = planOf(enemyId, 'style.sword', 'gear.fine');
+    const s = facing(p, move, 'windup', 0, gap);
+    if (x) s.me.x = x;
+    const m = config.enemies.find((e) => e.id === enemyId)!.moves.find((x) => x.id === move)!;
+    press(p, s, {});
+    if (s.foe.phase !== 'act') s.foe.until = 1e9;
+    return { p, s, m };
+  };
+
+  it('쫓아오며 떨어지는 것은 서 있으면 맞고, 계속 걸으면 안 맞는다', () => {
+    const still = cast('foe.rooster_chief', 'move.feather_rain');
+    run(still.p, still.s, 3000);
+    expect(still.s.hitsTaken).toBeGreaterThanOrEqual(2);
+    expect(still.s.hazards).toEqual([]);
+    const walk = cast('foe.rooster_chief', 'move.feather_rain', 90, ARENA.left + 20);
+    run(walk.p, walk.s, 2000, { moveX: 1 });
+    expect(walk.s.hitsTaken).toBe(0);
+  });
+
+  it('떨어진 자리에 고이면 밟을 때 다치고, 시간이 지나면 마른다', () => {
+    const { p, s, m } = cast('foe.octopus_storm', 'move.ink_pool');
+    if (m.kind !== 'rain') throw new Error('떨어뜨리기가 아닙니다');
+    run(p, s, m.delay + 100);
+    const pool = s.hazards.find((h) => h.kind === 'pool')!;
+    expect(pool.damage).toBeLessThan(m.damage);
+    s.me.safeUntil = 0;
+    const hits = s.hitsTaken;
+    run(p, s, 100);
+    expect(s.hitsTaken).toBe(hits + 1);
+    run(p, s, m.every * m.count + m.delay + m.stay! + 500, { moveX: 1 });
+    expect(s.hazards).toEqual([]);
+  });
+
+  it('고리는 틈에 서면 지나가고, 틈 밖이면 한 겹에 한 번 맞고, 구르면 넘는다', () => {
+    const at = (offset: number, dash = false) => {
+      const { p, s } = cast('foe.crab_general', 'move.quake');
+      const h = s.hazards[0]!;
+      if (h.kind !== 'ring') throw new Error('고리가 아닙니다');
+      const a = h.gaps[0]! + offset;
+      s.me.x = s.foe.x + Math.cos(a) * 90;
+      s.me.y = s.foe.y + Math.sin(a) * 90;
+      for (let t = 0; t < 2500; t += STEP) {
+        const r = 25 + (h.speed * (s.t - h.born)) / 1000;
+        // 고리가 코앞에 왔을 때 고리 쪽으로 구른다
+        const roll = dash && r > 66;
+        press(p, s, roll ? { dash: true, moveX: -Math.cos(a), moveY: -Math.sin(a) } : {});
+        if (roll) dash = false;
+      }
+      return s.hitsTaken;
+    };
+    expect(at(0)).toBe(0);
+    expect(at(Math.PI / 2)).toBe(1);
+    expect(at(Math.PI / 2, true)).toBe(0);
+  });
+
+  it('다음 겹의 틈은 퍼지기 전에 미리 보인다', () => {
+    const { p, s, m } = cast('foe.turtle_elder', 'move.ripple');
+    if (m.kind !== 'ring') throw new Error('고리가 아닙니다');
+    run(p, s, m.every - 200);
+    const rings = threats(p, s).filter((th) => th.kind === 'ring');
+    expect(rings.map((th) => th.soon)).toEqual([false, true]);
+    expect(rings[0]!.gaps).not.toEqual(rings[1]!.gaps);
+  });
+
+  it('도는 줄기는 가만히 있으면 맞고, 줄기 끝 밖에 있으면 안 맞는다', () => {
+    const near = cast('foe.hedgehog_elder', 'move.whirl', 60);
+    run(near.p, near.s, 2000);
+    expect(near.s.hitsTaken).toBeGreaterThan(0);
+    const far = cast('foe.hedgehog_elder', 'move.whirl', 150);
+    run(far.p, far.s, 2000);
+    expect(far.s.hitsTaken).toBe(0);
+  });
+
+  it('고비에 들어서면 여는 공격을 한 번 하고, 그 뒤로 그 고비의 묶음을 쓴다', () => {
+    const boar = config.enemies.find((e) => e.id === 'foe.boar')!;
+    const only = (move: string) => [{ weight: 1, moves: [move] }];
+    const staged = {
+      ...config,
+      enemies: [
+        {
+          ...boar,
+          phrases: only('move.tusk'),
+          rage: { below: 0.6, enter: ['move.stomp'], phrases: only('move.recharge') },
+          last: { below: 0.3, enter: ['move.charge'], phrases: only('move.snort') },
+        },
+      ],
+    };
+    const p = { ...planOf(), config: staged };
+    const s = startDuel(p);
+    const next = (left: number) => {
+      s.foe.hp = Math.round(s.foe.maxHp * left);
+      s.foe.phase = 'recover';
+      s.foe.until = 0;
+      press(p, s, {});
+      return [s.foe.stage, s.foe.queue[0]];
+    };
+    expect(next(0.9)).toEqual([0, 'move.tusk']);
+    expect(next(0.5)).toEqual([1, 'move.stomp']);
+    expect(s.events).toContainEqual({ type: 'rage', last: false });
+    expect(next(0.5)).toEqual([1, 'move.recharge']);
+    // 한꺼번에 크게 다쳐도 고비는 차례로 온다
+    expect(next(0.1)).toEqual([2, 'move.charge']);
+    expect(s.events).toContainEqual({ type: 'rage', last: true });
+    expect(next(0.1)).toEqual([2, 'move.snort']);
   });
 });
 

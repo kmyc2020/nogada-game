@@ -940,7 +940,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           }),
         );
       checkPhrases(enemy.phrases, `${path}.phrases`);
-      if (enemy.rage) checkPhrases(enemy.rage.phrases, `${path}.rage.phrases`);
+      for (const key of ['rage', 'last'] as const) {
+        const stage = enemy[key];
+        if (!stage) continue;
+        checkPhrases(stage.phrases, `${path}.${key}.phrases`);
+        if (stage.enter) checkPhrases([{ moves: stage.enter }], `${path}.${key}.enter`);
+      }
     });
   }
 

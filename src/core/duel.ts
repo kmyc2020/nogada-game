@@ -130,7 +130,10 @@ export type DuelEvent =
   | { type: 'falter'; x: number; y: number }
   | { type: 'throw' }
   | { type: 'blast'; x: number; y: number; r: number }
-  | { type: 'rage' }
+  /** 고비에 들어섰다. last면 마지막 고비 */
+  | { type: 'rage'; last: boolean }
+  /** 떨어뜨린 것이 터졌다 */
+  | { type: 'drop'; x: number; y: number }
   /** 사냥꾼 비법(M8-08d): 덫에 걸림 / 급소가 보임 / 급소를 맞힘 */
   | { type: 'trapped'; x: number; y: number }
   | { type: 'spot' }
@@ -149,6 +152,31 @@ export interface Projectile {
   /** 화약: 터지는 시각과 둘레 */
   blast?: { at: number; r: number };
 }
+
+/** 적의 손을 떠나 저 혼자 도는 위험(M8-10d). 적이 다음 행동을 하는 동안에도 이어진다. 시각은 판 시간(ms) */
+export type Hazard = { id: number; born: number; damage: number; emoji: string } & (
+  | {
+      kind: 'mark';
+      /** 떨어지는 시각. follow면 born에 내가 선 자리로 정해진다 */
+      at: number;
+      follow: boolean;
+      x: number;
+      y: number;
+      r: number;
+      stay: number;
+    }
+  | { kind: 'pool'; until: number; x: number; y: number; r: number }
+  | {
+      kind: 'ring';
+      x: number;
+      y: number;
+      speed: number;
+      /** 틈의 가운데 방향들과 틈 너비의 절반(rad) */
+      gaps: number[];
+      half: number;
+      hit: boolean;
+    }
+);
 
 export interface DuelState {
   /** 판이 흐른 시간(ms) */
@@ -219,6 +247,8 @@ export interface DuelState {
     /** 걸어 다닐 때 도는 쪽 */
     side: 1 | -1;
     enraged: boolean;
+    /** 몇째 고비인가: 0 처음, 1 화남, 2 마지막 */
+    stage: 0 | 1 | 2;
     phraseCount: number;
     lastPhrase: number;
   };
@@ -240,6 +270,8 @@ export interface DuelState {
   /** 지금까지 보인 급소의 수 */
   vitals: number;
   shots: Projectile[];
+  hazards: Hazard[];
+  hazardCount: number;
   /** 내가 던진 돌 */
   rocks: Projectile[];
   hitsTaken: number;
@@ -272,7 +304,31 @@ export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatC
 
 /** 곧 맞을 자리. 화면은 바닥에 칠하고 봇은 피한다 */
 export type Threat =
-  | { kind: 'circle'; x: number; y: number; r: number; progress: number }
+  | {
+      kind: 'circle';
+      x: number;
+      y: number;
+      r: number;
+      progress: number;
+      /** 떨어지는 것이나 고인 것이면 그 그림과 차례 */
+      emoji?: string;
+      hazard?: number;
+      pool?: boolean;
+    }
+  | {
+      kind: 'ring';
+      x: number;
+      y: number;
+      r: number;
+      gaps: number[];
+      half: number;
+      speed: number;
+      progress: number;
+      emoji: string;
+      /** 아직 퍼지지 않았다. 틈이 열릴 쪽만 먼저 보인다 */
+      soon: boolean;
+      hazard?: number;
+    }
   | {
       kind: 'lane';
       x: number;
@@ -283,6 +339,8 @@ export type Threat =
       /** 보여 줄 길이(돌진은 벽까지) */
       length: number;
       progress: number;
+      /** 도는 줄기에 늘어놓을 그림 */
+      emoji?: string;
     };
 
 function find<T extends { id: string }>(list: readonly T[], id: string): T {
@@ -341,7 +399,86 @@ function throwAngles(move: Extract<CombatMove, { kind: 'throw' }>, dir: number):
   });
 }
 
-export function threats(p: DuelPlan, s: DuelState): Threat[] {
+/** 고리의 두께와 처음 크기 */
+export const RING_WIDTH = 16;
+/** 다음 겹의 틈을 미리 보여 주는 시간 */
+const RING_TELL = 600;
+const ringRadius = (p: DuelPlan, ageMs: number, speed: number) =>
+  duelEnemy(p).radius + (speed * Math.max(0, ageMs)) / 1000;
+
+/** 겹마다 틈이 어느 쪽인가. 내가 선 쪽에서 turn만큼 비켜난 곳부터 돌아간다 */
+const ringGaps = (move: Extract<CombatMove, { kind: 'ring' }>, s: DuelState, i: number) =>
+  Array.from(
+    { length: move.gaps },
+    (_, k) =>
+      s.foe.dir + ((s.foe.side * move.turn * (i + 1) + (360 / move.gaps) * k) * Math.PI) / 180,
+  );
+
+const inGap = (a: number, gaps: readonly number[], half: number) =>
+  gaps.some((g) => angleDiff(a, g) <= half);
+
+/** 도는 줄기들의 방향 */
+const armAngles = (arms: number, dir: number) =>
+  Array.from({ length: arms }, (_, i) => dir + (i / arms) * Math.PI * 2);
+
+/** 곧 다칠 자리: 적이 하려는 것과, 이미 손을 떠난 것 */
+export const threats = (p: DuelPlan, s: DuelState): Threat[] => [
+  ...hazardThreats(p, s),
+  ...foeThreats(p, s),
+];
+
+function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
+  const list: Threat[] = [];
+  for (const h of s.hazards) {
+    const { x, y, emoji } = h;
+    if (s.t < h.born) {
+      // 붙어 있어도 다음 겹의 틈을 찾아갈 수 있게 미리 보여 준다
+      if (h.kind !== 'ring' || h.born - s.t > RING_TELL) continue;
+      const { gaps, half, speed, id } = h;
+      const progress = 1 - (h.born - s.t) / RING_TELL;
+      const r = duelEnemy(p).radius;
+      list.push({
+        kind: 'ring',
+        x,
+        y,
+        r,
+        gaps,
+        half,
+        speed,
+        progress,
+        emoji,
+        soon: true,
+        hazard: id,
+      });
+      continue;
+    }
+    if (h.kind === 'mark') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      list.push({ kind: 'circle', x, y, r: h.r, progress, emoji, hazard: h.id });
+    } else if (h.kind === 'pool')
+      list.push({ kind: 'circle', x, y, r: h.r, progress: 1, emoji, hazard: h.id, pool: true });
+    else {
+      const { gaps, half, speed } = h;
+      const r = ringRadius(p, s.t - h.born, speed);
+      list.push({
+        kind: 'ring',
+        x,
+        y,
+        r,
+        gaps,
+        half,
+        speed,
+        progress: 1,
+        emoji,
+        soon: false,
+        hazard: h.id,
+      });
+    }
+  }
+  return list;
+}
+
+function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
   const f = s.foe;
   if (f.phase !== 'windup' && f.phase !== 'act') return [];
   const move = foeMove(p, s);
@@ -364,13 +501,42 @@ export function threats(p: DuelPlan, s: DuelState): Threat[] {
       length: 120,
       progress,
     }));
+  if (move.kind === 'spin') {
+    const { half, length, emoji } = move;
+    return armAngles(move.arms, f.dir).map((a) => ({
+      kind: 'lane',
+      x: f.x,
+      y: f.y,
+      dx: Math.cos(a),
+      dy: Math.sin(a),
+      half,
+      length,
+      progress,
+      emoji,
+    }));
+  }
+  if (move.kind === 'ring')
+    return [
+      {
+        kind: 'ring',
+        x: f.x,
+        y: f.y,
+        r: duelEnemy(p).radius,
+        gaps: ringGaps(move, s, 0),
+        half: (move.gap * Math.PI) / 360,
+        speed: move.speed,
+        progress,
+        emoji: move.emoji,
+        soon: true,
+      },
+    ];
   return [];
 }
 
 function pickPhrase(p: DuelPlan, s: DuelState): void {
   const enemy = duelEnemy(p);
   const f = s.foe;
-  const phrases = f.enraged && enemy.rage ? enemy.rage.phrases : enemy.phrases;
+  const { phrases } = (f.stage === 2 && enemy.last) || (f.stage > 0 && enemy.rage) || enemy;
   const rng = createRng(p.seed, 'duel', enemy.id, f.phraseCount);
   const index = rng.weightedIndex(
     phrases.map((ph, i) => (phrases.length > 1 && i === f.lastPhrase ? 0 : ph.weight)),
@@ -436,6 +602,7 @@ export function startDuel(p: DuelPlan): DuelState {
       spoiled: false,
       side: 1,
       enraged: false,
+      stage: 0,
       phraseCount: 0,
       lastPhrase: -1,
     },
@@ -453,6 +620,8 @@ export function startDuel(p: DuelPlan): DuelState {
     vital: null,
     vitals: 0,
     shots: [],
+    hazards: [],
+    hazardCount: 0,
     rocks: [],
     hitsTaken: 0,
     events: [],
@@ -474,6 +643,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   stepPet(p, s, dt, input.pet);
   if (s.outcome !== 'playing') return;
   stepFoe(p, s, dt);
+  stepHazards(p, s);
   springTrap(p, s);
   showVital(p, s);
   stepShots(p, s, dt);
@@ -952,16 +1122,26 @@ function setPhase(s: DuelState, phase: DuelState['foe']['phase'], ms: number): v
   s.foe.until = s.t + ms;
 }
 
+/** 고비를 여는 큰 공격 앞의 숨 고르기 */
+const ENTER_MS = 700;
+
 /** 이번 행동을 끝내고 다음 행동으로. 묶음이 끝났으면 새 묶음과 숨 고르기 */
 function nextMove(p: DuelPlan, s: DuelState): void {
   const f = s.foe;
   const enemy = duelEnemy(p);
   f.queue.shift();
-  if (enemy.rage && !f.enraged && f.hp <= f.maxHp * enemy.rage.below) {
+  const next = f.stage === 0 ? enemy.rage : f.stage === 1 ? enemy.last : undefined;
+  if (next && f.hp <= f.maxHp * next.below) {
+    f.stage = f.stage === 0 ? 1 : 2;
     f.enraged = true;
     f.lastPhrase = -1;
     f.queue = [];
-    s.events.push({ type: 'rage' });
+    s.events.push({ type: 'rage', last: f.stage === 2 });
+    if (next.enter) {
+      f.queue = [...next.enter];
+      f.phraseCount += 1;
+      return setPhase(s, 'gap', ENTER_MS);
+    }
   }
   if (f.queue.length > 0) return beginMove(p, s);
   pickPhrase(p, s);
@@ -1064,7 +1244,22 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
           if (hitY) f.vy = -f.vy;
         } else setPhase(s, 'stunned', move.stun);
       }
-    } else if (s.t >= f.until) setPhase(s, 'recover', move.recover);
+    } else {
+      if (move.kind === 'spin') {
+        const back = move.flip && s.t > f.from + move.hold / 2 ? -1 : 1;
+        f.dir += ((move.turn * Math.PI) / 180) * f.side * back * dt;
+        const reach = move.half + p.config.player.radius * 0.6;
+        const rx = s.me.x - f.x;
+        const ry = s.me.y - f.y;
+        const struck = armAngles(move.arms, f.dir).some((a) => {
+          const along = rx * Math.cos(a) + ry * Math.sin(a);
+          const across = ry * Math.cos(a) - rx * Math.sin(a);
+          return along > 0 && along < move.length && Math.abs(across) < reach;
+        });
+        if (struck) hurtMe(p, s, move.damage, f.x, f.y);
+      }
+      if (s.t >= f.until) setPhase(s, 'recover', move.recover);
+    }
     return;
   }
   // recover · stunned
@@ -1115,10 +1310,134 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'curl':
       setPhase(s, 'act', move.hold);
       return;
+    case 'spin':
+      setPhase(s, 'act', move.hold);
+      return;
+    case 'rain':
+      dropMarks(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'ring':
+      for (let i = 0; i < move.rings; i++)
+        s.hazards.push({
+          kind: 'ring',
+          id: s.hazardCount++,
+          born: s.t + i * move.every,
+          x: f.x,
+          y: f.y,
+          speed: move.speed,
+          gaps: ringGaps(move, s, i),
+          half: (move.gap * Math.PI) / 360,
+          hit: false,
+          damage: move.damage,
+          emoji: move.emoji,
+        });
+      s.events.push({ type: 'land', x: f.x, y: f.y });
+      setPhase(s, 'recover', move.recover);
+      return;
     case 'rest':
       setPhase(s, 'recover', move.recover);
   }
 }
+
+/** 떨어뜨릴 자리를 차례로 표시한다 */
+function dropMarks(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'rain' }>): void {
+  const f = s.foe;
+  const at = prey(p, s);
+  const dir = Math.atan2(at.y - f.y, at.x - f.x);
+  const rng = createRng(p.seed, 'duel-rain', s.hazardCount);
+  const r = move.radius;
+  for (let i = 0; i < move.count; i++) {
+    let { x, y } = at;
+    if (move.shape === 'line') {
+      const far = duelEnemy(p).radius + r * (0.8 + i * 1.5);
+      x = f.x + Math.cos(dir) * far;
+      y = f.y + Math.sin(dir) * far;
+      if (x < ARENA.left || x > ARENA.right || y < ARENA.top || y > ARENA.bottom) break;
+    } else if (move.shape === 'scatter' && i > 0) {
+      x = rng.range(ARENA.left + r, ARENA.right - r);
+      y = rng.range(ARENA.top + r, ARENA.bottom - r);
+    }
+    const born = s.t + i * move.every;
+    s.hazards.push({
+      kind: 'mark',
+      id: s.hazardCount++,
+      born,
+      at: born + move.delay,
+      follow: move.shape === 'chase',
+      x,
+      y,
+      r,
+      stay: move.stay ?? 0,
+      damage: move.damage,
+      emoji: move.emoji,
+    });
+  }
+}
+
+/** 고인 것을 밟으면 떨어진 것에 맞는 것보다 덜 다친다 */
+const POOL_MUL = 0.6;
+
+function stepHazards(p: DuelPlan, s: DuelState): void {
+  const { me } = s;
+  const body = p.config.player.radius;
+  const left: Hazard[] = [];
+  for (const h of s.hazards) {
+    if (s.t < h.born) {
+      left.push(h);
+      continue;
+    }
+    if (h.kind === 'mark') {
+      if (h.follow) {
+        const at = prey(p, s);
+        h.x = at.x;
+        h.y = at.y;
+        h.follow = false;
+      }
+      if (s.t < h.at) {
+        left.push(h);
+        continue;
+      }
+      s.events.push({ type: 'drop', x: h.x, y: h.y });
+      touchMe(p, s, h.damage, h.x, h.y, h.r);
+      if (h.stay > 0)
+        left.push({
+          kind: 'pool',
+          id: s.hazardCount++,
+          born: s.t,
+          until: s.t + h.stay,
+          x: h.x,
+          y: h.y,
+          r: h.r * 0.85,
+          damage: Math.max(1, Math.round(h.damage * POOL_MUL)),
+          emoji: h.emoji,
+        });
+    } else if (h.kind === 'pool') {
+      if (s.t >= h.until) continue;
+      // 가장자리를 스치는 것은 봐준다
+      if (s.t >= me.safeUntil && Math.hypot(me.x - h.x, me.y - h.y) < h.r)
+        hurtMe(p, s, h.damage, h.x, h.y);
+      left.push(h);
+    } else {
+      const r = ringRadius(p, s.t - h.born, h.speed);
+      if (r > RING_END) continue;
+      const d = Math.hypot(me.x - h.x, me.y - h.y);
+      if (!h.hit && Math.abs(d - r) < RING_WIDTH / 2 + body * 0.4) {
+        const a = Math.atan2(me.y - h.y, me.x - h.x);
+        if (!inGap(a, h.gaps, h.half)) {
+          // 구르기로 넘는 동안은 지나가고, 맞으면 이 고리는 더 때리지 않는다
+          const safe = s.t < me.safeUntil;
+          hurtMe(p, s, h.damage, h.x, h.y);
+          h.hit = !safe;
+        }
+      }
+      left.push(h);
+    }
+  }
+  s.hazards = left;
+}
+/** 고리가 이만큼 커지면 싸움터를 다 벗어난 것이다 */
+const RING_END = 520;
 
 function stepShots(p: DuelPlan, s: DuelState, dt: number): void {
   s.shots = s.shots.filter((shot) => {

@@ -12,6 +12,7 @@ import {
   startDuel,
   stepDuel,
   threats,
+  type Threat,
   type DuelInput,
   type DuelPlan,
   type DuelResult,
@@ -68,6 +69,13 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
   let noticed = false;
   let held = 0;
   let cool = 0;
+  /** 떨어지는 것·고리마다 처음 본 때와 알아챘는지 */
+  const seen = new Map<number, { at: number; noticed: boolean }>();
+  const seesHazard = (id: number) => {
+    let v = seen.get(id);
+    if (!v) seen.set(id, (v = { at: s.t, noticed: rng.chance(skill.notice) }));
+    return v.noticed && s.t - v.at >= skill.reactMs;
+  };
 
   while (s.outcome === 'playing' && s.t < MAX_MS) {
     const input: DuelInput = { ...IDLE_INPUT };
@@ -78,7 +86,14 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       noticed = rng.chance(skill.notice);
     }
     const aware = noticed && s.t - dangerAt >= skill.reactMs;
-    const flee = aware ? escape(plan, s) : null;
+    const flee = escape(
+      plan,
+      s,
+      threats(plan, s).filter((th) =>
+        'hazard' in th && th.hazard !== undefined ? seesHazard(th.hazard) : aware,
+      ),
+      skill.dashes,
+    );
     const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
     const dist = Math.hypot(s.foe.x - s.me.x, s.foe.y - s.me.y) - enemy.radius - me.radius;
     const curled =
@@ -97,8 +112,11 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       const toward = Math.atan2(s.foe.y - s.me.y, s.foe.x - s.me.x);
       const want = curled ? 70 : reach;
       if (dist > want) {
-        input.moveX = Math.cos(toward);
-        input.moveY = Math.sin(toward);
+        // 고인 곳과 떨어질 자리는 돌아서 간다
+        const bad = threats(plan, s).filter(
+          (th) => th.kind === 'circle' && th.hazard !== undefined && seesHazard(th.hazard),
+        );
+        [input.moveX, input.moveY] = around(s, toward, bad);
       } else if (curled && dist < want - 15) {
         input.moveX = -Math.cos(toward);
         input.moveY = -Math.sin(toward);
@@ -137,9 +155,19 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
 type Dir = [number, number];
 
 /** 위험한 자리에 있으면 나가는 방향. 곧 터지면 urgent */
-function escape(plan: DuelPlan, s: DuelState): { dir: Dir; urgent: boolean } | null {
+function escape(
+  plan: DuelPlan,
+  s: DuelState,
+  list: Threat[],
+  dashes: boolean,
+): { dir: Dir; urgent: boolean } | null {
   const pad = plan.config.player.radius + 6;
-  for (const th of threats(plan, s)) {
+  for (const th of list) {
+    if (th.kind === 'ring') {
+      const away = ringEscape(s, th, dashes);
+      if (away) return away;
+      continue;
+    }
     if (th.kind === 'circle') {
       const d = Math.hypot(s.me.x - th.x, s.me.y - th.y);
       if (d > th.r + pad) continue;
@@ -159,6 +187,38 @@ function escape(plan: DuelPlan, s: DuelState): { dir: Dir; urgent: boolean } | n
     return { dir: [-th.dy * side, th.dx * side], urgent: th.progress >= 0.75 };
   }
   return null;
+}
+
+/** 가려는 쪽 바로 앞이 위험하면 조금씩 틀어 돌아간다 */
+function around(s: DuelState, toward: number, bad: Threat[]): Dir {
+  for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+    const x = s.me.x + Math.cos(toward + turn) * 26;
+    const y = s.me.y + Math.sin(toward + turn) * 26;
+    if (bad.every((th) => th.kind !== 'circle' || Math.hypot(x - th.x, y - th.y) > th.r + 6))
+      return [Math.cos(toward + turn), Math.sin(toward + turn)];
+  }
+  return [0, 0];
+}
+
+/** 다가오는 고리: 가까운 틈까지 걸어갈 수 있으면 걷고, 늦었으면 닿기 직전에 고리 쪽으로 구른다 */
+function ringEscape(
+  s: DuelState,
+  th: Extract<Threat, { kind: 'ring' }>,
+  dashes: boolean,
+): { dir: Dir; urgent: boolean } | null {
+  const d = Math.hypot(s.me.x - th.x, s.me.y - th.y);
+  if (d < th.r - 8) return null;
+  const a = Math.atan2(s.me.y - th.y, s.me.x - th.x);
+  const turn = th.gaps
+    .map((g) => Math.atan2(Math.sin(g - a), Math.cos(g - a)))
+    .sort((p, q) => Math.abs(p) - Math.abs(q))[0]!;
+  const need = Math.abs(turn) - th.half * 0.6;
+  if (need <= 0) return null;
+  const eta = ((d - th.r - 14) / th.speed) * 1000;
+  if (dashes && !th.soon && eta < 60 && s.t >= s.me.dashReadyAt)
+    return { dir: [-Math.cos(a), -Math.sin(a)], urgent: true };
+  const side = Math.sign(turn);
+  return { dir: [-Math.sin(a) * side, Math.cos(a) * side], urgent: false };
 }
 
 /** 벽에 막히는 쪽이면 벽을 따라 돈다 */
