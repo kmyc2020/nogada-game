@@ -30,7 +30,8 @@ export function outfitState(data: GameData, outfit: Outfit, seed: string): GameS
   state.gear.plus[outfit.weapon] = outfit.weaponPlus ?? 0;
   if (outfit.armor) state.gear.plus[outfit.armor] = outfit.armorPlus ?? 0;
   // 동물은 모두 친해진 뒤로 본다(만남 길이 없는 길을 잰다)
-  for (const p of data.pets.pets)
+  // 새끼 용은 뺀다. 데리고 있기만 해도 운이 두 배라 갓 나선 사람의 벌이가 부풀려진다
+  for (const p of data.pets.pets.filter((x) => !x.soar))
     addPet(state, data, p.id, {
       exp: p.id === outfit.pet ? xpForLevel(data, outfit.petLevel ?? 1) : 0,
     });
