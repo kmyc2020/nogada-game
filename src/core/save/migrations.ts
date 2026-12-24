@@ -462,6 +462,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 34 },
     kitchen: { ...(s.kitchen as object), second: null },
   }),
+  // v35 (M8-10b): 펫이 승급한 횟수
+  34: (s) => {
+    const pets = s.pets as { owned: object[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 35 },
+      pets: { ...pets, owned: pets.owned.map((p) => ({ ...p, up: 0 })) },
+    };
+  },
 };
 
 export class MigrationError extends Error {

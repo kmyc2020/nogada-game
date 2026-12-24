@@ -97,8 +97,8 @@ describe('정수 쓰기', () => {
     const state = structuredClone(act(s, { type: 'pet/fuse', grade: 'common' }).state);
     expect(state.pets.essence).toEqual({ common: 1, rare: 1 });
     expect(act(state, { type: 'pet/fuse', grade: 'common' }).no).toBe('no-essence');
-    state.pets.essence['epic'] = 9;
-    expect(act(state, { type: 'pet/fuse', grade: 'epic' }).no).toBe('cap-max');
+    state.pets.essence['legend'] = 9;
+    expect(act(state, { type: 'pet/fuse', grade: 'legend' }).no).toBe('cap-max');
     expect(act(state, { type: 'pet/fuse', grade: 'nope' }).no).toBe('cap-max');
   });
 

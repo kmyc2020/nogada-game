@@ -13,6 +13,7 @@ import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { jobRules, jobSite, type JobReward } from './jobs';
 import { fuse, fuseBlock, raise, raiseBlock, sendAllBlock, sendOff } from './essence';
+import { promote, promoteBlock, promoteItems, promoteMeal, promotesTo } from './petUp';
 import { palsFor, palUses } from './jobs/pal';
 import { canFishDark, nightBoatWaits } from './jobs/fishing';
 import {
@@ -869,6 +870,26 @@ const handlers: HandlerTable = {
     raise(draft, data, pet);
     const now = petOf(draft, data, pet)!;
     ctx.emit({ type: 'pet/raised', petId: now.def.id, cap: petCap(data, now) });
+  },
+  'pet/promote': (draft, { pet, itemId }, ctx) => {
+    const { data, before } = ctx;
+    const block = promoteBlock(before, data, pet, itemId);
+    if (block) return ctx.reject(block);
+    const to = promotesTo(data, petOf(before, data, pet)!)!;
+    // 재료는 값싼 품질부터, 음식은 전설 한 그릇
+    const lot = promoteItems(before, data, to)
+      .filter((l) => l.itemId === itemId)
+      .sort((a, b) => a.quality - b.quality || b.age - a.age)[0]!;
+    for (const l of [lot, promoteMeal(before, data, to)])
+      if (l)
+        removeFromInventory(
+          draft.inventory,
+          l.itemId,
+          1,
+          (x) => x.age === l.age && x.quality === l.quality,
+        );
+    const grade = promote(draft, data, pet);
+    ctx.emit({ type: 'pet/promoted', petId: petOf(draft, data, pet)!.def.id, grade });
   },
   'pet/post': (draft, { pet, post }, ctx) => {
     const { data, before } = ctx;

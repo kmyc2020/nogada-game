@@ -43,6 +43,23 @@ const PRESETS: Record<string, Preset> = {
       s.pets.essence = { common: 5, rare: 2, epic: 1 };
     },
   },
+  // 끝 레벨까지 자란 강아지와 수달, 승급에 줄 것을 다 가진 마당. 둘을 함께 데리고 있어 짝패도 보인다
+  promote: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.pets.yard = 2;
+      s.player.gradeId = 'grade.g5';
+      const { cap, raise } = data.pets.grades.common;
+      const last = cap + raise.step * raise.cost.length;
+      for (const { id, meet } of data.pets.pets)
+        if (meet) addPet(s, data, id, { exp: xpForLevel(data, last), locked: true });
+      for (const p of s.pets.owned) p.cap = raise.cost.length;
+      s.pets.essence = { rare: 30, epic: 30, legend: 6 };
+      for (const id of ['fish.gold_rockfish', 'fish.lantern_squid', 'fish.moon_bream'])
+        addToInventory(s.inventory, id, 3);
+      addToInventory(s.inventory, 'meal.moon_porridge', 2, 0, data.cooking.tiers.length - 1);
+    },
+  },
   // 펫이 일하는 마을: 일터마다 벌써 둘씩 가 있고, 하룻밤 자면 가져온 것이 보인다
   posts: {
     place: 'place.yard',

@@ -238,6 +238,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         way: z.nullable(z.strictObject({ id: z.string(), rank: pos })),
         locked: z.boolean(),
         day: nonNeg,
+        up: nonNeg,
       }),
     ),
     nextNo: pos,

@@ -1492,6 +1492,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     for (const { item } of post.products ?? [])
       if (!itemById[item]) push(FILE_NAMES.pets, `${at}.products`, `없는 물건입니다: ${item}`);
   });
+  pets.duos.forEach((duo, i) => {
+    const at = `duos[${i}]`;
+    for (const id of duo.pets)
+      if (!pets.pets.some((p) => p.id === id))
+        push(FILE_NAMES.pets, `${at}.pets`, `없는 펫입니다: ${id}`);
+    const same = (o: typeof duo) => duo.pets.every((id) => o.pets.includes(id));
+    if (duo.pets[0] === duo.pets[1] || pets.duos.findIndex(same) !== i)
+      push(FILE_NAMES.pets, `${at}.pets`, '서로 다른 두 종류의 짝이 하나씩 있어야 합니다');
+    if (!pets.pets.some((p) => p.meet && duo.pets.includes(p.id)))
+      push(FILE_NAMES.pets, `${at}.pets`, '짝에는 일반 여섯 가운데 하나가 끼어야 합니다');
+    checkEffects(duo.effects, FILE_NAMES.pets, `${at}.effects`);
+  });
   if (pets.ways.minTier >= cooking.tiers.length)
     push(FILE_NAMES.pets, 'ways.minTier', '그런 음식 등급이 없습니다');
   if (pets.ways.minLevel > pets.grades.common.cap)

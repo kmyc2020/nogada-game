@@ -43,13 +43,20 @@ import { shelfable, shelfLuck, shelfRoom } from '../src/core/shelf';
 import {
   cookableLots,
   dishFor,
+  eatBlock,
+  FULL_MATCH,
+  planCook,
+  secretKnown,
+  secretSkill,
   dishOf,
   makeFirePlan,
   picksValue,
   tierFor,
-  todaysMeal,
   type Ingredient,
 } from '../src/core/cooking';
+import { secretPicks } from '../src/core/combos';
+import { cookTier } from '../src/core/fame';
+import { gemOf, gemsIn, pairOf, socketsOf } from '../src/core/gems';
 import { petLevel, treatWay, petsOf } from '../src/core/pets';
 import { playFire } from '../src/core/testing/cookBot';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
@@ -676,6 +683,24 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
   };
 
+  /** 대장간이 있는 마을에서는 팔기 전에 빈 보석 자리를 가진 보석으로 채운다(M8-09b). 센 것부터, 짝이 되면 짝부터 */
+  const setGems = () => {
+    if (!data.gear.smiths.some((s) => s.region === state.player.regionId)) return;
+    for (const id of Object.values(state.tools.equipped)) {
+      const tool = data.toolById[id]!;
+      for (let at = gemsIn(state, id).length; at < socketsOf(state, data, tool); at++) {
+        const worth = (gem: string) =>
+          gemOf(data, gem)!.power + (pairOf(data, [...gemsIn(state, id), gem]) ? 1 : 0);
+        const gem = state.inventory
+          .map((l) => l.itemId)
+          .filter((x) => gemOf(data, x))
+          .sort((a, b) => worth(b) - worth(a))[0];
+        if (!gem) return;
+        act({ type: 'gear/gem', toolId: id, at, itemId: gem });
+      }
+    }
+  };
+
   const sellAll = () => {
     for (const lot of [...state.inventory]) {
       if (!isSpoiled(data, lot.itemId, lot.age)) sell(lot.itemId, lot.age, lot.qty, lot.quality);
@@ -1051,7 +1076,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const best = state.inventory
       .filter((l) => dishOf(data, l.itemId) && !isSpoiled(data, l.itemId, l.age))
       .sort((a, b) => b.quality - a.quality)[0];
-    if (best && !todaysMeal(state))
+    if (best && eatBlock(state, data, best.itemId) === null)
       if (act({ type: 'meal/eat', ...best }).some((e) => e.type === 'meal/eaten')) rec.meals += 1;
   };
   /** 창고의 재료 셋으로 되는 요리를 하나씩 본다(재료값이 limit을 넘는 것은 뺀다) */
@@ -1080,7 +1105,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       picks.map((p) => p.itemId),
     );
   const cook = (picks: Ingredient[]) => {
-    const plan = makeFirePlan(state, data, dishOfPicks(picks).item);
+    // 우연히 비법 재료가 맞으면 비법 음식의 불을 본다
+    const { item } = planCook(
+      state,
+      data,
+      picks.map((p) => p.itemId),
+    );
+    const plan = makeFirePlan(state, data, item);
     rec.realSeconds += COOK_SECONDS;
     return act({ type: 'cook/make', picks, result: playFire(plan, COOK_DELAY) }).find(
       (e) => e.type === 'cook/made',
@@ -1089,10 +1120,25 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   /** 하루 벌이 어림(팔기 전 저녁이라 어제 번 돈도 본다) */
   const dayIncome = () => Math.max(state.today.earned, state.lastReport?.earned ?? 0);
   const cookMeal = () => {
-    if (state.inventory.some((l) => dishOf(data, l.itemId))) return;
+    // 두 그릇 상을 배웠으면 서로 다른 음식 둘을 해 둔다(M8-10a)
+    const ready = state.inventory.filter((l) => dishOf(data, l.itemId)).map((l) => l.itemId);
+    if (ready.length >= (cookTier(state, data) >= 2 ? 2 : 1)) return;
     const limit = Math.max(dayIncome() * COOK_SHARE, data.cooking.tiers[1]!.min);
     let best: { picks: Ingredient[]; tier: number; value: number } | null = null;
+    // 재료를 아는 비법은 가진 것으로 되면 끓인다(M8-10a)
+    for (const secret of data.cooking.secrets) {
+      if (
+        ready.includes(secret.item) ||
+        secretKnown(state, data, secret) !== FULL_MATCH ||
+        !secretSkill(state, data, secret)
+      )
+        continue;
+      const picks = secretPicks(state, data, secret);
+      if (picks && picksValue(data, picks) <= limit)
+        best = { picks, tier: secret.tier + 0.5, value: picksValue(data, picks) };
+    }
     eachPot(limit, (picks, value) => {
+      if (ready.length > 0 && ready.includes(dishOfPicks(picks).item)) return;
       const tier = tierFor(data, value, COOK_SCORE);
       if (!best || tier > best.tier || (tier === best.tier && value < best.value))
         best = { picks, tier, value };
@@ -2157,11 +2203,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         if (invests && isUnlocked(state, data, data.cooking.unlock)) {
           if (bot === 'explorer') cookTreat();
           cookMeal();
+          cookMeal();
         }
         prepareLegends();
         builder.evening();
         if (bot === 'trader') sellHeld();
         tendShop();
+        if (invests) setGems();
         sellBalanced();
         adventurer.smith();
         adventurer.tendPets();

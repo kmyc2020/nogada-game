@@ -18,6 +18,14 @@ import {
   treatWay,
 } from '../../core/pets';
 import { essenceOf, raiseBlock, raiseCost } from '../../core/essence';
+import {
+  activeDuo,
+  lastLevel,
+  promoteBlock,
+  promoteItems,
+  promoteMeal,
+  promotesTo,
+} from '../../core/petUp';
 import { xpForLevel } from '../../core/growth';
 import { isSpoiled } from '../../core/market';
 import type { GameState } from '../../core/state';
@@ -31,6 +39,7 @@ import {
   Detail,
   Help,
   attrLook,
+  effectText,
   gradeLook,
   itemEmoji,
   lotGrade,
@@ -44,7 +53,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
-import { Essences, essenceText, PetBag, SendOff } from './petBag';
+import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
 
@@ -52,15 +61,31 @@ const ty = text.village.yard;
 
 export function YardWindow({ state, data }: WindowProps) {
   const mine = petsOf(state, data);
+  const duo = activeDuo(state, data);
   // 내 펫은 번호로, 아직 못 만난 동물은 종류로 고른다
   const [picked, setPicked] = useState<number | string>(
     () => state.pets.with[0] ?? mine[0]?.own.no ?? data.pets.pets[0]!.id,
   );
-  const strangers = data.pets.pets.filter((d) => !mine.some((p) => p.def === d));
+  const strangers = data.pets.pets.filter((d) => !mine.some((p) => p.own.kind === d.id));
   const pet = typeof picked === 'number' ? petOf(state, data, picked) : null;
   const stranger = strangers.find((d) => d.id === picked);
   return (
     <div class="stack" data-testid="yard">
+      {duo && (
+        <div class="notice center" data-testid="pet-duo">
+          <strong>
+            {duo.pets.map((id) => data.petById[id]!.emoji).join('')} {ty.duo} · {duo.name}
+          </strong>
+          <span class="muted small">{duo.desc}</span>
+          <div class="chips">
+            {duo.effects.map((e) => (
+              <Chip key={e.stat} tone="good">
+                {effectText(e, data)}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
       <PetBag state={state} data={data} picked={picked} onPick={setPicked} />
       {pet && (
         <Friend
@@ -287,6 +312,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
           <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
         </p>
       )}
+      <Promote pet={mine} state={state} data={data} onDone={hop} />
       <Treat pet={mine} state={state} data={data} onTreated={hop} />
       <div class="pet-card">
         <div class="pet-stage" ref={stage} aria-hidden="true">
@@ -394,6 +420,73 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         </li>
       </ul>
     </Detail>
+  );
+}
+
+/** 승급(M8-10b): 끝 레벨이면 정수 셋과 그 등급 재료를 골라 등급을 올린다 */
+function Promote(p: { pet: Pet; state: GameState; data: GameData; onDone(): void }) {
+  const { pet, state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const [picked, setPicked] = useState<string | null>(null);
+  const to = promotesTo(data, pet);
+  if (!to) return null;
+  const name = gradeName(data, to);
+  const last = lastLevel(data, pet);
+  if (raiseCost(data, pet) || petLevel(data, pet) < last)
+    return (
+      <p class="center muted small" data-testid="promote-later">
+        ⬆️ {ty.promoteAt(last, name)}
+      </p>
+    );
+  const need = data.pets.promote.essence;
+  const items = [...new Set(promoteItems(state, data, to).map((l) => l.itemId))];
+  const item = items.find((id) => id === picked) ?? items[0];
+  const meal = promoteMeal(state, data, to);
+  const promote = () => {
+    if (rejected(game.dispatch({ type: 'pet/promote', pet: pet.own.no, itemId: item! }))) return;
+    p.onDone();
+    say({ message: ty.promoted(pet.def.name, name), celebrate: true });
+  };
+  return (
+    <section class="stack stack--tight" data-testid="promote">
+      <h4 class="section-title">⬆️ {ty.promoteTo(name)}</h4>
+      <div class="chips">
+        <Chip tone={essenceOf(state, to) >= need ? 'good' : 'warn'}>
+          {essenceText(to, Math.min(need, essenceOf(state, to)))}/{need}
+        </Chip>
+        {meal !== undefined && <Chip tone={meal ? 'good' : 'warn'}>🍲 {ty.promoteMeal}</Chip>}
+      </div>
+      {items.length === 0 ? (
+        <p class="muted small">{ty.noPromoteItem(name)}</p>
+      ) : (
+        <>
+          <p class="muted small">{ty.promoteItem(name)}</p>
+          <Tiles label={ty.promoteItem(name)}>
+            {items.map((id) => (
+              <Tile
+                key={id}
+                emoji={itemEmoji(data, id)}
+                grade={lotGrade(data, { itemId: id })}
+                name={data.itemById[id]!.name}
+                selected={id === item}
+                onPick={() => setPicked(id)}
+                testId={`promote-${id}`}
+              />
+            ))}
+          </Tiles>
+        </>
+      )}
+      <button
+        type="button"
+        class="button button--primary button--go"
+        disabled={!item || promoteBlock(state, data, pet.own.no, item) !== null}
+        onClick={promote}
+        data-testid="promote-go"
+      >
+        ⬆️ {ty.promote}
+      </button>
+    </section>
   );
 }
 

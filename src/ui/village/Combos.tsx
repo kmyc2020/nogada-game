@@ -4,8 +4,10 @@ import { combos, type Combo } from '../../core/combos';
 import { dishEffects, groupOf, secretSkill, secretTitle } from '../../core/cooking';
 import { hasGreenhouse } from '../../core/farm';
 import { fameTitle } from '../../core/fame';
+import { scaleGem } from '../../core/gems';
+import { activeDuo, duoPets } from '../../core/petUp';
 import type { GameState } from '../../core/state';
-import type { FarmConfig, GameData } from '../../data';
+import type { Effect, FarmConfig, GameData } from '../../data';
 import { readSettings, writeSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { matchesText } from '../hangul';
@@ -24,9 +26,11 @@ const FIELDS = {
   farm: /^farm|^luck\.farm/,
   fight: /^combat|^explore|^luck\.explore/,
   trade: /^haggle|^quests|^carry|^cargo|^travel|^shop/,
-  all: /^clock|^variety|^luck\.all/,
+  work: /^workshop|^luck\.workshop/,
+  all: /^clock|^variety|^luck\.(all|\w*mul)|^round|^supply|^walk|^meal/i,
 } as const;
 type Field = keyof typeof FIELDS;
+const KINDS = ['dish', 'gem', 'duo', 'alloy', 'mix'] as const;
 
 export const pairEffects = (pair: FarmConfig['pairs'][number]): string[] => [
   ...(pair.yield ? [t.pair.yield(Math.round(pair.yield * 100))] : []),
@@ -60,10 +64,36 @@ function whyNot(state: GameState, data: GameData, combo: Combo): string {
     return sharesSeason(data, combo.pair.crops) || hasGreenhouse(state, data)
       ? t.needField
       : t.needHouse;
-  const { secret } = combo;
-  return secret && !secretSkill(state, data, secret)
-    ? text.village.kitchen.secret.need(secretTitle(data, secret))
-    : t.needMore;
+  if (combo.kind === 'gem') return t.needGems;
+  if (combo.kind === 'duo') return activeDuo(state, data) === combo.duo ? t.paired : t.needPets;
+  if (combo.kind === 'dish' && combo.secret && !secretSkill(state, data, combo.secret))
+    return text.village.kitchen.secret.need(secretTitle(data, combo.secret));
+  return t.needMore;
+}
+
+const fieldsOf = (stats: readonly string[]) =>
+  (Object.keys(FIELDS) as Field[]).filter((f) => stats.some((s) => FIELDS[f].test(s)));
+
+function plainEntry(
+  data: GameData,
+  combo: Extract<Combo, { ready: boolean }>,
+  emoji: string,
+  name: string,
+  parts: Entry['parts'],
+  list: readonly Effect[],
+  more: string[],
+): Entry {
+  const effects = [...new Set(list.map((e) => effectText(e, data)))];
+  return {
+    combo,
+    emoji,
+    name,
+    parts,
+    fields: fieldsOf(list.map((e) => e.stat)),
+    effects,
+    ready: combo.ready,
+    words: [name, ...parts.map((p) => p.name), ...effects, ...more],
+  };
 }
 
 function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
@@ -81,6 +111,37 @@ function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
       ready: combo.ready,
       words: [name, t.mix, ...effects],
     };
+  }
+  if (combo.kind === 'gem') {
+    const { natures } = data.gear.gems;
+    const parts = combo.pair.natures.map((id) => natures.find((n) => n.id === id)!);
+    // 거꾸로 찾기: 보석 이름을 쳐도 그 성질의 짝이 나온다
+    const gems = parts.flatMap((n) => n.items.map((id) => data.itemById[id]!.name));
+    const effects = combo.pair[combo.use].map((e) => scaleGem(e, 1));
+    return plainEntry(
+      data,
+      combo,
+      '💎',
+      `${combo.pair.name} · ${t.gemUse[combo.use]}`,
+      parts,
+      effects,
+      [t.kinds.gem, ...gems],
+    );
+  }
+  if (combo.kind === 'alloy') {
+    const { alloy } = combo;
+    const parts = alloy.items.map((x) => {
+      const { emoji, name } = data.itemById[x.item]!;
+      return { emoji, name: `${name} ${x.qty}` };
+    });
+    const effects = [...alloy.weapon, ...alloy.armor];
+    return plainEntry(data, combo, alloy.emoji, alloy.name, parts, effects, [t.kinds.alloy]);
+  }
+  if (combo.kind === 'duo') {
+    const { duo } = combo;
+    const parts = duo.pets.map((id) => data.petById[id]!);
+    const emoji = parts.map((x) => x.emoji).join('');
+    return plainEntry(data, combo, emoji, duo.name, parts, duo.effects, [t.kinds.duo]);
   }
   const { groups, tiers } = data.cooking;
   const item = data.itemById[combo.id]!;
@@ -100,9 +161,7 @@ function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
     emoji: item.emoji,
     name: item.name,
     parts,
-    fields: (Object.keys(FIELDS) as Field[]).filter((f) =>
-      combo.stats.some((s) => FIELDS[f].test(s)),
-    ),
+    fields: fieldsOf(combo.stats),
     effects: top.map((e) => effectText(e, data)),
     ready: combo.picks !== null,
     words: [
@@ -114,11 +173,14 @@ function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
   };
 }
 
+const WINDOWS = { dish: 'kitchen', mix: 'farm', gem: 'smith', alloy: 'smith' } as const;
+
 export function CombosView(p: { state: GameState; data: GameData; query?: string | undefined }) {
   const { state, data } = p;
-  const { store } = useGameContext();
+  const { store, game } = useGameContext();
   const [query, setQuery] = useState(p.query ?? '');
   const [field, setField] = useState<Field | null>(null);
+  const [kind, setKind] = useState<Combo['kind'] | null>(null);
   const [only, setOnly] = useState<'ready' | 'star' | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [stars, setStars] = useState<string[]>(() => readSettings(store).comboStars ?? []);
@@ -129,6 +191,7 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
     .filter(
       (e) =>
         e.words.some((w) => matchesText(w, query)) &&
+        (!kind || e.combo.kind === kind) &&
         (!field || e.fields.includes(field)) &&
         (only !== 'ready' || e.ready) &&
         (only !== 'star' || stars.includes(e.combo.id)),
@@ -140,19 +203,33 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
     setStars(next);
     writeSettings(store, { comboStars: next });
   };
-  /** 하러 갈 곳. 이 마을에 없으면 null */
+  /** 하러 갈 곳. 이 마을에 없으면 undefined. 짝패는 어디서나 부른다 */
   const placeFor = (c: Combo) =>
     data.mapByRegion[state.player.regionId]!.places.find(
-      (x) => x.window.type === (c.kind === 'dish' ? 'kitchen' : 'farm'),
+      (x) => x.window.type === (c.kind === 'duo' ? 'yard' : WINDOWS[c.kind]),
     );
   const go = ({ combo }: Entry) => {
+    if (combo.kind === 'duo') {
+      // 맨 앞은 짝패에 먼저 적힌 쪽이 되도록 뒤쪽부터 부른다
+      for (const { own } of duoPets(state, data, combo.duo)!.reverse())
+        game.dispatch({ type: 'pet/take', pet: own.no });
+      return;
+    }
     const place = placeFor(combo);
     if (!place) return;
     if (combo.kind === 'dish') putPrefill('pot', combo.picks!);
-    else putPrefill('mix', { cropId: combo.pair.crops[0]!, mate: combo.pair.crops[1]! });
+    else if (combo.kind === 'mix')
+      putPrefill('mix', { cropId: combo.pair.crops[0]!, mate: combo.pair.crops[1]! });
+    else putPrefill('smith', combo.kind === 'gem' ? 'gems' : 'slot.weapon');
     open({ kind: 'at', placeId: place.id });
   };
+  const unknown = (kinds: Combo['kind']) =>
+    all.filter(
+      (e) =>
+        !e.combo.known && e.combo.kind === kinds && (e.combo.kind !== 'dish' || e.combo.secret),
+    ).length;
   const farmer = data.fameByJob[data.jobs.farmcare.id]!;
+  const smith = data.fameByJob[data.jobs.workshop.id]!;
   const mixLocked = all.some((e) => e.combo.kind === 'mix' && !e.combo.known);
   return (
     <div class="stack" data-testid="combos">
@@ -165,6 +242,20 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
         onInput={(e) => setQuery(e.currentTarget.value)}
         data-testid="combo-search"
       />
+      <div class="filters" role="group" aria-label={t.filter}>
+        {KINDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            class="filter"
+            aria-pressed={kind === id}
+            onClick={() => setKind(kind === id ? null : id)}
+            data-testid={`combo-kind-${id}`}
+          >
+            {t.kinds[id]}
+          </button>
+        ))}
+      </div>
       <div class="filters" role="group" aria-label={t.filter}>
         {(['ready', 'star'] as const).map((id) => (
           <button
@@ -244,11 +335,15 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
             <button
               type="button"
               class="button button--primary"
-              disabled={!now.ready || !placeFor(now.combo) || !!state.jobs.active}
+              disabled={
+                !now.ready ||
+                (now.combo.kind !== 'duo' && !placeFor(now.combo)) ||
+                !!state.jobs.active
+              }
               onClick={() => go(now)}
               data-testid="combo-go"
             >
-              {now.combo.kind === 'dish' ? t.cook : t.sow}
+              {t.go[now.combo.kind]}
             </button>
             <button
               type="button"
@@ -279,6 +374,14 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
             ))}
           </p>
         </section>
+      )}
+      <p class="muted" data-testid="combo-unknown">
+        ❔ {t.unknown(unknown('dish'), unknown('gem'), unknown('duo'))}
+      </p>
+      {unknown('alloy') > 0 && (
+        <p class="muted" data-testid="combo-alloy-locked">
+          🔒 {t.alloyLocked(data.gear.alloys.list.length, fameTitle(data, smith, 2)!)}
+        </p>
       )}
       {mixLocked && (
         <p class="muted" data-testid="combo-mix-locked">

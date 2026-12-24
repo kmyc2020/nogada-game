@@ -35,6 +35,8 @@ export interface OwnedPet {
   locked: boolean;
   /** 얻은 날 */
   day: number;
+  /** 승급한 횟수(M8-10b). 등급은 태어난 등급에서 이만큼 위다 */
+  up: number;
 }
 
 export interface PetsState {
@@ -58,6 +60,55 @@ export interface PetsState {
   tip: { day: number; field: string } | null;
 }
 
+const PET_RANKS = ['common', 'rare', 'epic', 'legend'] as const;
+
+/**
+ * 승급한 펫의 모습(M8-10b). 번호 = 승급한 횟수(0은 그대로).
+ * 마을 도움은 같은 분야의 그 등급 펫과 같고, 싸움 재주는 종류를 지키며 그 등급만큼 세진다. 판 재주는 제 것에 더해진다.
+ */
+function makeForms({ pets, promote }: GameData['pets'], base: PetDef): PetDef[] {
+  const forms = [base];
+  for (const rarity of PET_RANKS.slice(PET_RANKS.indexOf(base.rarity ?? 'common') + 1)) {
+    if (rarity === 'common') continue;
+    const last = forms.at(-1)!;
+    const peers = pets.filter((p) => p.rarity === rarity);
+    const peer = peers.find((p) => p.field === base.field);
+    const { cooldownMs, ms, power } =
+      peers.find((p) => p.trick.kind === base.trick.kind)?.trick ??
+      promote.tricks[rarity]?.[base.trick.kind] ??
+      last.trick;
+    const play = last.play.map(
+      (x) => peer?.play.find((y) => y.job === x.job && y.trick === x.trick && y.uses > x.uses) ?? x,
+    );
+    for (const y of peer?.play ?? [])
+      if (!play.some((x) => x.job === y.job && x.trick === y.trick)) play.push(y);
+    forms.push({
+      ...last,
+      rarity,
+      trick: { ...base.trick, cooldownMs, ms, power },
+      play,
+      help: peer?.help ?? {
+        ...last.help,
+        rate: promote.help,
+        desc: promote.helpDesc[base.field] ?? last.help.desc,
+      },
+    });
+  }
+  return forms;
+}
+
+const formCache = new WeakMap<PetDef, readonly PetDef[]>();
+/** 그 종류가 승급할 때마다의 모습 */
+export function petForms(data: GameData, kind: string): readonly PetDef[] {
+  const base = data.petById[kind];
+  if (!base) return [];
+  const hit = formCache.get(base);
+  if (hit) return hit;
+  const forms = makeForms(data.pets, base);
+  formCache.set(base, forms);
+  return forms;
+}
+
 /** 한 마리와 그 종류의 정의 */
 export interface Pet {
   own: OwnedPet;
@@ -66,7 +117,7 @@ export interface Pet {
 
 export const petsOf = (state: GameState, data: GameData): Pet[] =>
   state.pets.owned.flatMap((own) => {
-    const def = data.petById[own.kind];
+    const def = petForms(data, own.kind)[own.up];
     return def ? [{ own, def }] : [];
   });
 
@@ -100,6 +151,7 @@ export function addPet(
     way: null,
     locked: false,
     day: draft.clock.day,
+    up: 0,
     ...more,
   };
   pets.nextNo += 1;
@@ -413,7 +465,17 @@ export function duelPet(data: GameData, pet: Pet): DuelPet {
 export const strangerPet = (data: GameData, def: PetDef): DuelPet =>
   duelPet(data, {
     def,
-    own: { no: 0, kind: def.id, attr: 'light', exp: 0, cap: 0, way: null, locked: false, day: 0 },
+    own: {
+      no: 0,
+      kind: def.id,
+      attr: 'light',
+      exp: 0,
+      cap: 0,
+      way: null,
+      locked: false,
+      day: 0,
+      up: 0,
+    },
   });
 
 /** 데리고 다니는 펫들 */
@@ -575,11 +637,13 @@ export function harvestHelp(
 
 /** 까치가 오늘 알려 주는 다른 지역 시세의 물건들 */
 export function petNewsItems(state: GameState, data: GameData, regionId: string): string[] {
+  // 승급한 까치는 다른 일을 도우면서도 소식을 끝까지 전한다
   const count = Math.floor(
-    helpers(state, data).reduce(
-      (n, { pet, rate }) => n + (pet.def.help.kind === 'news' ? rate : 0),
-      0,
-    ),
+    helpers(state, data).reduce((n, { pet, rate }) => {
+      const { help } = data.petById[pet.own.kind]!;
+      if (help.kind !== 'news') return n;
+      return n + (pet.own.up > 0 ? help.rate.at(-1)! : rate);
+    }, 0),
   );
   if (count <= 0) return [];
   const pool = data.items

@@ -1,8 +1,12 @@
 /**
- * 조합 사전 (M8-07f, LOOP §8): 섞어서 만드는 것을 한 자리에서 찾는다. 지금은 음식과 섞어 심기.
- * 무엇이 들어가고 지금 할 수 있는지만 코어가 정하고, 검색·거르기·문구는 화면이 맡는다.
+ * 조합 사전(LOOP §8): 음식과 비법 음식, 섞어 심기, 보석 짝, 쇠 섞기, 펫 짝패를 한자리에서 찾는다.
+ * 저마다의 규칙은 제 파일에 있고, 여기서는 아는 것인지와 지금 되는지만 모은다.
  */
-import type { DishDef, GameData, SecretDish } from '../data';
+import type { AlloyDef, DishDef, GameData, GemPair, PetDuo, SecretDish } from '../data';
+import { canAlloy } from './gear';
+import { gemUse, pairRecord, socketsOf, type GemUse } from './gems';
+import { activeDuo, duoPets, knowsDuo } from './petUp';
+import { itemCount } from './selectors';
 import {
   cookableLots,
   dishEffects,
@@ -42,7 +46,35 @@ export interface MixCombo {
   /** 오늘 바로 심을 수 있는지 */
   ready: boolean;
 }
-export type Combo = DishCombo | MixCombo;
+/** 보석 짝(M8-09b): 두 자리에 박은 보석의 성질 */
+export interface GemCombo {
+  kind: 'gem';
+  id: string;
+  use: GemUse;
+  pair: GemPair;
+  /** 박아 봐서 아는 짝인지 */
+  known: boolean;
+  /** 보석 둘과 박을 도구가 다 있는지 */
+  ready: boolean;
+}
+export interface AlloyCombo {
+  kind: 'alloy';
+  id: string;
+  alloy: AlloyDef;
+  known: boolean;
+  /** 재료가 다 있는지 */
+  ready: boolean;
+}
+/** 펫 짝패(M8-10b) */
+export interface DuoCombo {
+  kind: 'duo';
+  id: string;
+  duo: PetDuo;
+  known: boolean;
+  /** 둘 다 있고 아직 함께 다니지 않는지 */
+  ready: boolean;
+}
+export type Combo = DishCombo | MixCombo | GemCombo | AlloyCombo | DuoCombo;
 
 /** 이 음식이 나오는 가장 싼 재료. 비법 음식이 되어 버리면 그 재료를 하나씩 빼고 다시 고른다 */
 export function dishPicks(state: GameState, data: GameData, dish: DishDef): Ingredient[] | null {
@@ -150,5 +182,45 @@ export function combos(state: GameState, data: GameData): Combo[] {
       known: mix,
       ready: mix && canSow && pair.crops.every((id) => canGrow(state, data, data.cropById[id]!)),
     })),
+    ...gemCombos(state, data),
+    ...data.gear.alloys.list.map((alloy): AlloyCombo => ({
+      kind: 'alloy',
+      id: alloy.id,
+      alloy,
+      known: canAlloy(state, data),
+      ready:
+        canAlloy(state, data) &&
+        alloy.items.every(({ item, qty }) => itemCount(state, item) >= qty),
+    })),
+    ...data.pets.duos.map((duo): DuoCombo => ({
+      kind: 'duo',
+      id: `duo.${duo.pets.join('+')}`,
+      duo,
+      known: knowsDuo(state, duo),
+      ready: activeDuo(state, data) !== duo && duoPets(state, data, duo) !== null,
+    })),
   ];
+}
+
+function gemCombos(state: GameState, data: GameData): GemCombo[] {
+  const { natures, pairs } = data.gear.gems;
+  const have = Object.fromEntries(
+    natures.map((n) => [n.id, n.items.reduce((sum, id) => sum + itemCount(state, id), 0)]),
+  );
+  const tools = state.tools.owned.map((id) => data.toolById[id]!);
+  return (['gear', 'work'] as const).flatMap((use) => {
+    const worthy = tools.some((x) => gemUse(data, x) === use && socketsOf(state, data, x) >= 2);
+    return pairs.map((pair): GemCombo => {
+      const [a, b] = pair.natures;
+      const record = pairRecord(use, pair);
+      return {
+        kind: 'gem',
+        id: record,
+        use,
+        pair,
+        known: (state.stats[record] ?? 0) > 0,
+        ready: worthy && have[a]! >= (a === b ? 2 : 1) && have[b]! >= 1,
+      };
+    });
+  });
 }

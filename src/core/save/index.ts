@@ -5,6 +5,7 @@
  *   코드      NG1.<base64url(deflate(JSON))>.<CRC32(압축 바이트) 16진수 8자리>
  *   불러오기  형식 판별 → (코드) 체크섬 → 압축 해제 → JSON → 봉투 검증 → 마이그레이션 → 상태 검증 → 데이터 참조 검사
  */
+import { petForms } from '../pets';
 import { dayEndOf } from '../time';
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import * as z from 'zod/mini';
@@ -175,8 +176,8 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
       problems.push(`먹은 음식 ${meal.itemId}`);
   const { owned } = state.pets;
-  for (const { no, kind, way } of owned) {
-    if (!data.petById[kind]) problems.push(`펫 ${kind}`);
+  for (const { no, kind, way, up } of owned) {
+    if (!petForms(data, kind)[up]) problems.push(`펫 ${kind}+${up}`);
     if (way && (!data.pets.ways.kinds.some((k) => k.id === way.id) || way.rank > 2))
       problems.push(`펫 방향 ${kind}=${way.id}`);
     if (no >= state.pets.nextNo || owned.filter((p) => p.no === no).length > 1)

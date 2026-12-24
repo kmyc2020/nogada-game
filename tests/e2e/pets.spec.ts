@@ -15,6 +15,7 @@ const withPuppy = (exp: number) => ({
       way: null,
       locked: true,
       day: 1,
+      up: 0,
     },
   ],
   nextNo: 2,

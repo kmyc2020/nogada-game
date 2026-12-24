@@ -43,6 +43,8 @@ export type Action =
   | { type: 'pet/fuse'; grade: string }
   /** 정수로 레벨 상한을 올린다 */
   | { type: 'pet/raise'; pet: number }
+  /** 끝 레벨의 펫을 윗등급으로 올린다. itemId = 바칠 그 등급 재료 (M8-10b) */
+  | { type: 'pet/promote'; pet: number; itemId: string }
   | { type: 'pet/build' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }

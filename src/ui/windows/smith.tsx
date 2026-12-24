@@ -58,6 +58,8 @@ import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
 const t = text.town;
+import { takePrefill } from '../village/prefill';
+
 const ts = text.village.smith;
 
 /** 장비의 능력치 한 줄(강화·품질 포함). 무기는 공격 배율, 갑옷은 더해지는 체력 */
@@ -80,7 +82,7 @@ export const plusName = (tool: ToolDef, plus: number) =>
   plus > 0 ? `${tool.name} +${plus}` : tool.name;
 
 export function SmithWindow({ state, data }: WindowProps) {
-  const [tab, setTab] = useState<string>('slot.weapon');
+  const [tab, setTab] = useState<string>(() => takePrefill('smith') ?? 'slot.weapon');
   const steelHere = data.supplies.some(
     (s) =>
       s.at === 'smith' &&

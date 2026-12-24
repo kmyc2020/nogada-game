@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, help·helpDesc는 아직 전설 펫이 없어 따로 적은 것. duos = 함께 다니는 둘의 짝패",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -51,6 +51,16 @@
       },
       "price": 3000,
       "work": [0.5, 0.55, 0.6, 0.65, 0.7]
+    },
+    "legend": {
+      "cap": 50,
+      "steps": [1, 50, 100, 150, 200],
+      "raise": {
+        "step": 30,
+        "cost": [1, 1, 2, 2, 3]
+      },
+      "price": 15000,
+      "work": [1, 1.2, 1.4, 1.7, 2]
     }
   },
   "fuse": 3,
@@ -939,6 +949,322 @@
           "trick": "scout",
           "uses": 1,
           "desc": "숲의 지도에 숨은 곳을 비춰 줍니다."
+        }
+      ]
+    }
+  ],
+  "promote": {
+    "essence": 3,
+    "help": [2, 2.5, 3, 3.5, 4],
+    "helpDesc": {
+      "mine": "광맥에서 캔 것과 대장간·목공에서 만든 것이 세 배로 늘어납니다.",
+      "farm": "밭에서 거둔 것과 말리거나 부엌에서 만든 것이 세 배로 늘어납니다.",
+      "sea": "낚시와 물질로 잡은 것이 세 배로 늘어납니다.",
+      "road": "흥정한 돈과 짐 나르기 보수를 세 배로 받습니다."
+    },
+    "tricks": {
+      "rare": {
+        "bark": {
+          "cooldownMs": [11500, 11200, 10900, 10600, 10300],
+          "ms": [4700, 4900, 5100, 5300, 5500],
+          "power": [0, 0, 0, 0, 0]
+        }
+      },
+      "epic": {
+        "bark": {
+          "cooldownMs": [10000, 9750, 9500, 9250, 9000],
+          "ms": [5700, 5900, 6100, 6300, 6500],
+          "power": [0, 0, 0, 0, 0]
+        }
+      },
+      "legend": {
+        "bark": {
+          "cooldownMs": [8800, 8600, 8400, 8200, 8000],
+          "ms": [6700, 6900, 7100, 7300, 7500],
+          "power": [0, 0, 0, 0, 0]
+        },
+        "splash": {
+          "cooldownMs": [9500, 9300, 9100, 8900, 8700],
+          "ms": [10000, 10500, 11000, 11500, 12000],
+          "power": [0.59, 0.592, 0.594, 0.597, 0.6]
+        },
+        "swirl": {
+          "cooldownMs": [7800, 7600, 7400, 7200, 7000],
+          "ms": [9400, 9800, 10200, 10600, 11000],
+          "power": [1.3, 1.35, 1.4, 1.45, 1.5]
+        },
+        "dig": {
+          "cooldownMs": [7600, 7400, 7200, 7000, 6800],
+          "ms": [14000, 14500, 15000, 15500, 16000],
+          "power": [1, 1, 1, 1, 1]
+        },
+        "ram": {
+          "cooldownMs": [8200, 7900, 7600, 7300, 7000],
+          "ms": [1850, 1950, 2050, 2150, 2200],
+          "power": [66, 72, 78, 84, 90]
+        }
+      }
+    }
+  },
+  "duos": [
+    {
+      "pets": ["pet.puppy", "pet.otter"],
+      "name": "개울가 단짝",
+      "desc": "물장구를 치며 고기를 몰아 줍니다.",
+      "effects": [
+        {
+          "stat": "fishing.extraCasts",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.puppy", "pet.magpie"],
+      "name": "소문난 심부름꾼",
+      "desc": "하나는 달리고 하나는 날아서 소식을 전합니다.",
+      "effects": [
+        {
+          "stat": "quests.rewardMul",
+          "mul": 1.1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.puppy", "pet.badger"],
+      "name": "땅파기 시합",
+      "desc": "서로 더 깊이 파겠다고 우깁니다.",
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "pets": ["pet.puppy", "pet.goat"],
+      "name": "마당 지킴이",
+      "desc": "밭을 지키다 반짝이는 싹을 찾아냅니다.",
+      "effects": [
+        {
+          "stat": "luck.farm",
+          "add": 6
+        }
+      ]
+    },
+    {
+      "pets": ["pet.puppy", "pet.cat"],
+      "name": "개와 고양이",
+      "desc": "티격태격하는 모습에 손님이 웃고 맙니다.",
+      "effects": [
+        {
+          "stat": "haggle.ask",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.otter", "pet.magpie"],
+      "name": "강과 하늘",
+      "desc": "위에서 보고 아래에서 몹니다.",
+      "effects": [
+        {
+          "stat": "fishing.shadows",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.otter", "pet.badger"],
+      "name": "물길과 땅굴",
+      "desc": "물속 바위틈 길을 다 압니다.",
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 4
+        }
+      ]
+    },
+    {
+      "pets": ["pet.otter", "pet.goat"],
+      "name": "진흙 미끄럼",
+      "desc": "적신 땅에서 들이받으니 적이 멀리 미끄러집니다.",
+      "effects": [
+        {
+          "stat": "combat.heavyEcho",
+          "add": 0.12
+        }
+      ]
+    },
+    {
+      "pets": ["pet.otter", "pet.cat"],
+      "name": "생선 도둑들",
+      "desc": "줄이 끊어질 뻔한 고기를 덮칩니다.",
+      "effects": [
+        {
+          "stat": "fishing.rushCut",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.magpie", "pet.badger"],
+      "name": "반짝이 사냥꾼",
+      "desc": "반짝이는 것이라면 땅속까지 압니다.",
+      "effects": [
+        {
+          "stat": "mining.glow",
+          "add": 0.2
+        }
+      ]
+    },
+    {
+      "pets": ["pet.magpie", "pet.goat"],
+      "name": "벼랑 길동무",
+      "desc": "지름길만 골라 앞장섭니다.",
+      "effects": [
+        {
+          "stat": "walk.speed",
+          "mul": 1.1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.magpie", "pet.cat"],
+      "name": "살금살금",
+      "desc": "발소리를 죽이는 법을 배웁니다.",
+      "effects": [
+        {
+          "stat": "combat.quick",
+          "add": 0.08
+        }
+      ]
+    },
+    {
+      "pets": ["pet.badger", "pet.goat"],
+      "name": "고집쟁이 둘",
+      "desc": "절대 물러서지 않습니다. 보는 사람도 버티게 됩니다.",
+      "effects": [
+        {
+          "stat": "combat.endure",
+          "add": 0.3
+        }
+      ]
+    },
+    {
+      "pets": ["pet.badger", "pet.cat"],
+      "name": "밤마실",
+      "desc": "밤새 돌아다니며 귀한 것을 봐 둡니다.",
+      "effects": [
+        {
+          "stat": "luck.all",
+          "add": 2
+        }
+      ]
+    },
+    {
+      "pets": ["pet.goat", "pet.cat"],
+      "name": "느긋한 낮잠",
+      "desc": "옆에 있으면 서두를 일이 없어 덜 흘립니다.",
+      "effects": [
+        {
+          "stat": "supply.save",
+          "add": 0.15
+        }
+      ]
+    },
+    {
+      "pets": ["pet.mole", "pet.badger"],
+      "name": "땅속 대장 둘",
+      "desc": "한 줄을 파면 아래 줄까지 무너집니다.",
+      "effects": [
+        {
+          "stat": "mining.cleave",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.bee", "pet.goat"],
+      "name": "꽃밭 지기",
+      "desc": "가는 곳마다 조금씩 더 거둡니다.",
+      "effects": [
+        {
+          "stat": "round.yield",
+          "add": 0.1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.cormorant", "pet.otter"],
+      "name": "물고기 박사들",
+      "desc": "큰 고기가 다니는 길을 둘이서 막습니다.",
+      "effects": [
+        {
+          "stat": "fishing.shadows",
+          "add": 1
+        },
+        {
+          "stat": "fishing.rushCut",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.pony", "pet.puppy"],
+      "name": "짐꾼 형제",
+      "desc": "앞에서 끌고 뒤에서 짖습니다.",
+      "effects": [
+        {
+          "stat": "carry.capacity",
+          "add": 3
+        }
+      ]
+    },
+    {
+      "pets": ["pet.ember_fox", "pet.cat"],
+      "name": "화덕 옆자리",
+      "desc": "따뜻한 자리에서 졸다가 한 벌 더 굽습니다.",
+      "effects": [
+        {
+          "stat": "workshop.extraBatch",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.gold_toad", "pet.magpie"],
+      "name": "복을 부르는 둘",
+      "desc": "울음소리만 들어도 좋은 일이 생깁니다.",
+      "effects": [
+        {
+          "stat": "luck.mul",
+          "mul": 1.15
+        }
+      ]
+    },
+    {
+      "pets": ["pet.seal_pup", "pet.otter"],
+      "name": "하얀 배 둘",
+      "desc": "배 위에 숨 주머니를 올려 줍니다.",
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 6
+        },
+        {
+          "stat": "dive.stingproof",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "pets": ["pet.crow", "pet.magpie"],
+      "name": "깍깍 까아악",
+      "desc": "온 하늘의 소문을 모아 보물을 찾습니다.",
+      "effects": [
+        {
+          "stat": "luck.epicMul",
+          "mul": 1.3
         }
       ]
     }

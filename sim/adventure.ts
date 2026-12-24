@@ -31,6 +31,7 @@ import {
   petOf,
   type Pet,
 } from '../src/core/pets';
+import { promoteBlock, promoteItems, promotesTo } from '../src/core/petUp';
 import { raiseBlock } from '../src/core/essence';
 import { postAt } from '../src/core/posts';
 import { isUnlocked, nextGrade } from '../src/core/progression';
@@ -338,6 +339,13 @@ export function createAdventurer(host: AdventureHost) {
       act({ type: 'pet/send', pets: spare, to: 'essence', heir: pair[0] ?? null });
     for (const pet of pair)
       while (raiseBlock(get(), data, pet) === null) act({ type: 'pet/raise', pet });
+    // 끝까지 자란 펫은 가진 재료로 승급시킨다(M8-10b)
+    for (const pet of pair) {
+      const to = promotesTo(data, petOf(get(), data, pet)!);
+      const item = to && promoteItems(get(), data, to)[0];
+      if (item && promoteBlock(get(), data, pet, item.itemId) === null)
+        act({ type: 'pet/promote', pet, itemId: item.itemId });
+    }
     // 많이 버는 날에는 더 먹인다(M8-02c). 다 자란 동료라야 별식을 먹는다
     let budget = Math.max(250, (get().lastReport?.earned ?? 0) * FEED_SHARE);
     for (const pet of mine.filter((p) => !spare.includes(p.own.no)))

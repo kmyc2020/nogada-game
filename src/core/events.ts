@@ -3,6 +3,7 @@
  * 이벤트는 상태를 바꾸지 않는다. 작업이 늘면 종류를 추가한다.
  */
 
+import type { PetGrade } from './pets';
 import type { PetAttr } from './pets';
 import type { Rarity, RoadEventId, SelfStat } from '../data';
 import type { FightResult } from './field';
@@ -78,6 +79,9 @@ export type RejectReason =
   | 'post-full'
   | 'no-essence'
   | 'cap-max'
+  | 'rank-max'
+  | 'not-last-level'
+  | 'no-legend-meal'
   | 'pet-dislikes'
   | 'yard-max'
   | 'unknown-work'
@@ -156,6 +160,7 @@ export type GameEvent =
   | { type: 'pet/arranged'; pets: number }
   | { type: 'pet/fused'; grade: string }
   | { type: 'pet/raised'; petId: string; cap: number }
+  | { type: 'pet/promoted'; petId: string; grade: PetGrade }
   | { type: 'pet/yard-built'; yard: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }
   | {

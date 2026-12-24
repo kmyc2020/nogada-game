@@ -8,6 +8,7 @@ import { selfEffects } from './growth';
 import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
 import { shelfEffects } from './shelf';
+import { duoEffects } from './petUp';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
@@ -45,6 +46,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...shelfEffects(state, data));
   effects.push(...mealEffects(state, data));
   effects.push(...selfEffects(state, data));
+  effects.push(...duoEffects(state, data));
   return effects;
 }
 

@@ -114,3 +114,25 @@ test('맛보기: 비법 책에서 재료를 채워 비법 음식 두 그릇을 �
   await page.getByRole('tab', { name: '요리' }).click();
   await expect(page.getByTestId('todays-meal')).toHaveCount(2);
 });
+
+test('맛보기: 끝까지 자란 강아지를 레어로 승급시키고, 짝패와 조합 사전을 본다(M8-10b)', async ({
+  page,
+}) => {
+  await page.goto('?try=promote');
+  await expect(page.getByTestId('pet-duo')).toContainText('개울가 단짝');
+  await expect(page.getByTestId('pet-panel')).toContainText('강아지');
+  await page.getByTestId('promote-fish.gold_rockfish').click();
+  await page.getByTestId('promote-go').click();
+  await expect(page.getByTestId('pet-panel')).toContainText('레어');
+  await expect(page.getByTestId('promote-later')).toContainText('Lv.40');
+  // 조합 사전에서 짝패를 찾아 바로 부른다
+  await page.getByTestId('place-close').click();
+  await openPanel(page, 'book', 'try=promote');
+  await page.getByRole('tab', { name: /조합/ }).click();
+  await page.getByTestId('combo-kind-duo').click();
+  await expect(page.getByTestId('combo-list').getByRole('button')).toHaveCount(15);
+  await page.getByTestId('combo-search').fill('낮잠');
+  await page.getByTestId('combo-duo.pet.goat+pet.cat').click();
+  await page.getByTestId('combo-go').click();
+  await expect(page.getByTestId('combo-need')).toContainText('함께 다니고');
+});

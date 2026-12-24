@@ -1908,7 +1908,7 @@ export const petSchema = z.strictObject({
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
   /** 등급. 없으면 일반(M8-08e) */
-  rarity: z.enum(['rare', 'epic']).optional(),
+  rarity: z.enum(['rare', 'epic', 'legend']).optional(),
   /** 정해진 속성. 없으면 마리마다 다르게 타고난다 */
   attr: petAttr.optional(),
   /** 일터에서 온 힘을 내는 분야 */
@@ -2035,7 +2035,29 @@ export const petsSchema = z.strictObject({
   /** 먹이 밥값 food냥에 경험치 1, 마당에서 쉬는 펫이 받는 내 경험치의 몫 */
   xp: z.strictObject({ food: positive, rest: ratio }),
   /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
-  grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade }),
+  grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade, legend: petGrade }),
+  /**
+   * 승급(M8-10b): 윗등급 정수 essence개. help·helpDesc = 전설의 마을 도움(분야마다의 글),
+   * tricks = 그 등급에 같은 재주를 가진 펫이 없을 때의 값
+   */
+  promote: z.strictObject({
+    essence: z.number().int().positive(),
+    help: byLevel,
+    helpDesc: z.record(petField, z.string().min(1).max(60)),
+    tricks: z.record(
+      z.enum(['rare', 'epic', 'legend']),
+      z.record(key, z.strictObject({ cooldownMs: byLevel, ms: byLevel, power: byLevel })),
+    ),
+  }),
+  /** 짝패(M8-10b): 둘을 함께 데리고 다니면 붙는 효과. 승급해도 종류는 그대로라 짝도 그대로다 */
+  duos: z.array(
+    z.strictObject({
+      pets: z.tuple([contentId, contentId]),
+      name,
+      desc: z.string().min(1).max(60),
+      effects: z.array(effectSchema).min(1),
+    }),
+  ),
   /** 같은 정수 몇 개가 윗등급 하나가 되는지 */
   fuse: z.number().int().min(2).max(9),
   /** 이미 사귄 동물을 숲에서 또 만나는 날의 확률 */
@@ -2093,6 +2115,7 @@ export const petsSchema = z.strictObject({
   pets: z.array(petSchema).min(1),
 });
 export type PetsConfig = z.infer<typeof petsSchema>;
+export type PetDuo = PetsConfig['duos'][number];
 
 // ── works.json: 설비와 마을 사업 (M6-01·M6-02, PLAN §4.4) ─────
 /*

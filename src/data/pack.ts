@@ -26,6 +26,24 @@ export function dropNotes(data: GameData): GameData {
   return root as unknown as GameData;
 }
 
+/**
+ * 같은 꼴의 작은 것이 줄지은 목록(필드의 나무·돌 천사백 개 같은 것)은 칸 이름을 한 번만 적고
+ * 값을 칸마다 모아 적는다. 비슷한 값이 붙어 있어 훨씬 작게 눌린다(M8-10b)
+ */
+const COLS = '$cols';
+function columnKeys(list: readonly unknown[], seen: ReadonlyMap<object, unknown>): string[] | null {
+  const [head] = list;
+  if (list.length < 3 || !isNode(head) || Array.isArray(head)) return null;
+  const keys = Object.keys(head);
+  const same = (v: unknown) =>
+    isNode(v) &&
+    !Array.isArray(v) &&
+    !seen.has(v) &&
+    Object.keys(v).join() === keys.join() &&
+    Object.values(v).every((x) => !isNode(x));
+  return keys.length > 0 && new Set(list).size === list.length && list.every(same) ? keys : null;
+}
+
 export function packGameData(data: GameData): string {
   const seen = new Map<object, string[]>();
   const walk = (value: unknown, path: string[]): unknown => {
@@ -33,6 +51,12 @@ export function packGameData(data: GameData): string {
     const first = seen.get(value);
     if (first) return { [REF]: first };
     seen.set(value, path);
+    const keys = Array.isArray(value) && columnKeys(value, seen);
+    if (keys) {
+      const rows = value as Node[];
+      rows.forEach((v, i) => seen.set(v, [...path, String(i)]));
+      return { [COLS]: Object.fromEntries(keys.map((k) => [k, rows.map((v) => v[k])])) };
+    }
     if (Array.isArray(value)) return value.map((v, i) => walk(v, [...path, String(i)]));
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, [...path, k])]));
   };
@@ -41,6 +65,22 @@ export function packGameData(data: GameData): string {
 
 export function unpackGameData(packed: string): GameData {
   const root = JSON.parse(packed) as Node;
+  // 모아 적은 목록을 먼저 편다. 다른 곳에서 그 안의 것을 가리킬 수 있다
+  const spread = (node: Node) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (!isNode(v)) continue;
+      const cols = v[COLS] as Record<string, unknown[]> | undefined;
+      if (!cols) {
+        spread(v);
+        continue;
+      }
+      const keys = Object.keys(cols);
+      node[k] = cols[keys[0]!]!.map((_, i) =>
+        Object.fromEntries(keys.map((key) => [key, cols[key]![i]])),
+      );
+    }
+  };
+  spread(root);
   const at = (path: string[]) => path.reduce<unknown>((o, k) => (o as Node)[k], root);
   const walk = (node: Node) => {
     for (const [k, v] of Object.entries(node)) {
