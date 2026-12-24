@@ -7,8 +7,8 @@
  * - 일어난 일은 그때그때 `ctx.report`로 알린다(싸운 결과·주운 것·쉰 것). 보상과 시간은 코어가 셈한다.
  */
 import type { Action } from '../../core/actions';
-import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../../core/duel';
-import { withShape } from '../../core/forge';
+import { ARENA, duelWeapon, type DuelInput, type DuelPlan } from '../../core/duel';
+import { combatFor } from '../../core/fighter';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import type { FightResult } from '../../core/field';
 import type { DuelPet } from '../../core/pets';
@@ -238,7 +238,7 @@ export function createFieldScene(
   const { trip, params } = plan;
   const { field: map, fighter } = trip;
   const { speed, sight } = params;
-  const combat = withShape(withTrait(combatOf(plan.combat), fighter.trait), fighter.shape);
+  const combat = combatFor(combatOf(plan.combat), fighter);
   const cfg = combat.player;
   const label = (key: string) => ctx.labels[key] ?? key;
   const weapon = duelWeapon({
@@ -502,6 +502,7 @@ export function createFieldScene(
       weaponId: fighter.weaponId,
       glow: fighter.glow,
       blade: fighter.blade,
+      shield: fighter.shield,
       gearId: '',
       foe: { hp: foe.plan.hp, damage: foe.plan.damage },
       kit: {
@@ -1378,6 +1379,8 @@ export function createFieldScene(
       weapon,
       glow: fighter.glow,
       blade: fighter.blade,
+      shield: fighter.shield,
+      path: fighter.path?.def.kind ?? null,
     });
     g.restore();
   }

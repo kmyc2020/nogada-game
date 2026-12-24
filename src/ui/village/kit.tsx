@@ -373,10 +373,12 @@ export function LegendOdds(p: {
 
 /** 효과 한 줄: '낚싯줄 힘 +10' */
 export const effectText = (e: Effect, data: GameData) => {
-  const name = data.statById[e.stat]?.name ?? e.stat;
+  const { name = e.stat, unit } = data.statById[e.stat] ?? {};
   if ('mul' in e) return `${name} ×${e.mul}`;
+  if (unit === 'ms') return `${name} +${e.add / 1000}초`;
   // 1보다 작은 더하기는 모두 비율이나 확률이다
-  const add = Math.abs(e.add) < 1 ? `${Math.round(e.add * 1000) / 10}%` : `${e.add}`;
+  const add =
+    Math.abs(e.add) < 1 || unit === '%' ? `${Math.round(e.add * 1000) / 10}%` : `${e.add}`;
   return `${name} ${e.add >= 0 ? '+' : ''}${add}`;
 };
 

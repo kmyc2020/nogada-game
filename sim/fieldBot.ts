@@ -1,8 +1,7 @@
 /** 필드 봇(M8-08a): 뒷산처럼 필드가 된 산길을 한 바퀴 돌고 온다. 화면과 똑같이 `field/*` 행동만 쓴다 */
 import type { Action } from '../src/core/actions';
 import { doorsIn } from '../src/core/dsl';
-import { withTrait } from '../src/core/duel';
-import { withShape } from '../src/core/forge';
+import { combatFor } from '../src/core/fighter';
 import type { GameEvent } from '../src/core/events';
 import { foodHeal } from '../src/core/explore';
 import type { FightResult } from '../src/core/field';
@@ -106,7 +105,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     const { fighter, hp, belt, seed } = trip();
     const s = playDuel(
       {
-        config: withShape(withTrait(combatOf(data.combat), fighter.trait), fighter.shape),
+        config: combatFor(combatOf(data.combat), fighter),
         seed: `${seed}/${key}`,
         enemyId: foe.foeId,
         weaponId: fighter.weaponId,

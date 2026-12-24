@@ -1519,6 +1519,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   );
   if (gear.forge.tiers.some((t, i) => i > 0 && t <= gear.forge.tiers[i - 1]!))
     push(FILE_NAMES.gear, 'forge.tiers', '단계마다 점수가 늘어나야 합니다');
+  gear.paths.list.forEach((x, i) => {
+    const at = `paths.list[${i}]`;
+    if (gear.paths.list.findIndex((y) => y.id === x.id) !== i)
+      push(FILE_NAMES.gear, `${at}.id`, `ID가 겹칩니다: ${x.id}`);
+    if (gear.paths.list.filter((y) => y.style === x.style).length !== 2)
+      push(FILE_NAMES.gear, `${at}.style`, `갈래는 무기마다 둘이어야 합니다: ${x.style}`);
+  });
+  for (const w of combat.weapons)
+    if (!gear.paths.list.some((x) => x.style === w.id))
+      push(FILE_NAMES.gear, 'paths.list', `갈래가 없는 무기입니다: ${w.id}`);
+  if (gear.paths.tiers.some((t, i) => i > 0 && t <= gear.paths.tiers[i - 1]!))
+    push(FILE_NAMES.gear, 'paths.tiers', '단계마다 익힘이 늘어나야 합니다');
   gear.smiths.forEach((x, i) => {
     if (!regionById[x.region])
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);

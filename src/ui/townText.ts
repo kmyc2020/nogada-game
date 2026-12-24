@@ -2,6 +2,8 @@
  * 가게·장터·대장간 창처럼 뒤에서 받는 묶음에서만 쓰는 글(M8-04 준비). text.ko에서 나눠 첫 화면을 가볍게 했다.
  * 첫 화면에서도 쓰는 몇 마디만 text.ko의 같은 이름 칸에 남아 있다.
  */
+import { withJosa } from './format';
+
 export const townText = {
   town: {
     gradeTop: '더 오를 등급이 아직 없습니다.',
@@ -57,6 +59,8 @@ export const townText = {
     equip: '장착',
     noMoney: '돈이 모자랍니다',
     bought: (name: string) => `${name}을(를) 사서 장착했습니다.`,
+    unequip: '벗어 두기',
+    unequipped: (name: string) => `${withJosa(name, '을', '를')} 벗어 두었습니다.`,
     equippedNotice: (name: string) => `${name}을(를) 장착했습니다.`,
     cap: '예금 한도',
     rates: (lines: string) => `하루 이율: ${lines}. 한도를 넘는 돈에는 이자가 붙지 않습니다.`,
@@ -368,7 +372,36 @@ export const townText = {
       byBoss: (foe: string, base: number, sky: number) =>
         `큰 사냥에서 깨어난 채로 얻기도 합니다(${foe}, 지금 ${base}%, 좋아하는 날씨에는 ${sky}%).`,
     },
-    tabs: { weapon: '무기', armor: '갑옷', work: '작업 도구', gems: '보석', supplies: '준비물' },
+    path: {
+      title: '갈래',
+      help: '들고 이길수록 손에 익어 세 단까지 자랍니다. 언제든 바꿀 수 있고, 익힌 것은 남습니다.',
+      pick: '이 갈래로',
+      now: '지금 갈래',
+      skill: (now: number, need: number) => `익힘 ${now}/${need}`,
+      full: '다 익혔습니다',
+      picked: (name: string) => `이제부터 ${name}, 이 갈래로 싸웁니다.`,
+      grew: (name: string, tier: number) =>
+        `${withJosa(name, '이', '가')} ${tier}단으로 자랐습니다!`,
+    },
+    fuse: {
+      title: '전설 합치기',
+      help: '다른 전설 무기의 특별한 힘을 이 무기로 옮깁니다. 옮겨 준 무기는 그동안 들 수 없고, 언제든 값없이 도로 나눌 수 있습니다.',
+      none: '전설 무기가 둘은 있어야 합니다.',
+      go: (name: string, price: string) => `${name}의 힘 받기 (${price})`,
+      done: (name: string) => `${name}의 힘이 옮겨 왔습니다.`,
+      now: (name: string) => `${name}의 힘을 받고 있습니다`,
+      split: '도로 나누기',
+      splitDone: '힘을 돌려주었습니다.',
+      lent: '다른 전설에 힘을 내준 무기입니다. 받은 쪽에서 나누면 돌아옵니다.',
+    },
+    tabs: {
+      weapon: '무기',
+      armor: '갑옷',
+      shield: '방패',
+      work: '작업 도구',
+      gems: '보석',
+      supplies: '준비물',
+    },
     gems: {
       tools: '보석 자리가 있는 도구',
       steady: '맞아도 밀리지 않음',

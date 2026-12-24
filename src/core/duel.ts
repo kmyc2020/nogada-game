@@ -11,6 +11,7 @@ import type {
   CombatMove,
   CombatStrike,
   CombatWeapon,
+  PathKind,
   TraitDef,
 } from '../data/schema';
 import type { DenStat } from './denStats';
@@ -28,6 +29,8 @@ export interface DuelSetup {
   blade?: string | null;
   /** 무기에 도는 보석 빛 */
   glow?: string | null;
+  /** 든 방패의 도구 ID(그림에 쓴다) */
+  shield?: string | null;
   gearId: string;
 }
 
@@ -84,8 +87,21 @@ export interface DuelTalents {
   dashCut: number;
   /** 빈틈을 때릴 때 더 곱한다 */
   open: number;
+  /** 든 방패(M9-20b). 있으면 돌 던지기 단추가 막기가 된다 */
+  shield: ShieldTalent | null;
   /** 끝없는 굴에서 고른 힘(denStats.ts) */
   den?: Record<DenStat, number>;
+}
+
+/** 방패의 힘. 뜻은 stats.json combat.guard·parry·mirror·thorn·mend·gong */
+export interface ShieldTalent {
+  cut: number;
+  parry: number;
+  mirror: number;
+  thorn: number;
+  mend: number;
+  /** 밀리초 */
+  gong: number;
 }
 
 export const NO_TALENTS: DuelTalents = {
@@ -104,6 +120,7 @@ export const NO_TALENTS: DuelTalents = {
   counter: 0,
   dashCut: 0,
   open: 1,
+  shield: null,
 };
 
 /** 한 간격의 조작. 방향은 길이 1 이하 */
@@ -148,6 +165,11 @@ export type DuelEvent =
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
+  /** 무기의 갈래(M9-20b): 한 번 더 베기, 창끝, 쳐 내기, 땅울림 */
+  | { type: 'flurry'; x: number; y: number; dir: number }
+  | { type: 'tip'; x: number; y: number }
+  | { type: 'swat'; x: number; y: number }
+  | { type: 'quake'; x: number; y: number }
   | { type: 'wall'; x: number; y: number }
   | { type: 'land'; x: number; y: number }
   | { type: 'interrupt'; x: number; y: number }
@@ -188,6 +210,10 @@ export type DuelEvent =
   | { type: 'hook' }
   | { type: 'free' }
   | { type: 'ward'; x: number; y: number }
+  /** 방패(M9-20b): 들었다 / 그냥 막았다 / 딱 맞춰 막았다(gong = 온 싸움터가 울림) */
+  | { type: 'guard' }
+  | { type: 'fend'; x: number; y: number }
+  | { type: 'parry'; x: number; y: number; gong: boolean }
   /** 불새가 되살렸다 */
   | { type: 'revive' }
   /** 여의주를 쳤다(left = 남은 단단함) / 깼다. 창끝의 번개가 번졌다 */
@@ -231,6 +257,8 @@ export interface Projectile {
   emoji: string;
   /** 화약: 터지는 시각과 둘레 */
   blast?: { at: number; r: number };
+  /** 묵직한 칼이 날린 칼바람(M9-20b) */
+  wave?: true;
   /** 활에서 나간 화살. echo는 메아리나 되돌아온 것 */
   arrow?: { strike: CombatStrike; heavy: boolean; echo?: true };
 }
@@ -374,6 +402,8 @@ export interface DuelState {
     fangUntil: number;
     /** 모아치기의 메아리가 들어갈 때와 방향 */
     echo: { at: number; dir: number } | null;
+    /** 빠른 칼이 한 번 더 벨 때(M9-20b) */
+    again: { at: number; dir: number; power: number } | null;
     /** 모아치기가 남긴 불길. next = 다음에 태울 때 */
     flames: { x: number; y: number; until: number; next: number }[];
     /** 지금까지 맞힌 치기의 수(번개 촉) */
@@ -385,6 +415,10 @@ export interface DuelState {
     /** 조금 일찍 누른 공격을 기억하는 시각 */
     bufferedAt: number;
     throwReadyAt: number;
+    /** 방패를 든 때와 내리는 때 */
+    guard: { at: number; until: number } | null;
+    /** 이번 간격에 딱 맞춰 막아 상대를 흔들 시간(ms). 하던 동작을 다 셈한 뒤에 듣는다 */
+    stagger: number;
     throwBufferedAt: number;
     /** 남은 먹을 것·화약 수 */
     food: number;
@@ -1092,12 +1126,15 @@ export function startDuel(p: DuelPlan): DuelState {
       counterUntil: 0,
       fangUntil: 0,
       echo: null,
+      again: null,
       flames: [],
       hits: 0,
       warded: 0,
       risen: false,
       bufferedAt: -1e9,
       throwReadyAt: 0,
+      guard: null,
+      stagger: 0,
       throwBufferedAt: -1e9,
       food: p.kit ? p.kit.foods.length : p.config.food.count,
       bombs: p.kit?.bombs ?? 0,
@@ -1193,6 +1230,12 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   springTrap(p, s);
   showVital(p, s);
   stepShots(p, s, dt);
+  if (s.me.stagger > 0) {
+    // 숨었다 나왔다 하며 덮치던 것은 멈추지 않는다
+    const hiding = s.foe.dive !== null || (s.foe.phase === 'act' && foeMove(p, s).kind === 'veil');
+    if (s.outcome === 'playing' && !hiding) floor(p, s, s.me.stagger);
+    s.me.stagger = 0;
+  }
 }
 
 // ── 플레이어 ────────────────────────────────────────────────
@@ -1223,6 +1266,8 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     s.events.push({ type: 'dodge', x: me.x, y: me.y });
     return;
   }
+  const cut = fend(p, s, fromX, fromY);
+  if (cut === null || s.outcome !== 'playing') return;
   const boon = pet?.boon;
   if (s.pet && s.pet.shield > 0) {
     s.pet.shield -= 1;
@@ -1239,12 +1284,12 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   }
   const weak = pet && trickOn(p, s, 'splash') ? 1 - pet.power : 1;
   const most = denOf(p, 'turtle') > 0 ? Math.ceil(me.maxHp * denOf(p, 'turtle')) : Infinity;
-  const sore = weak * (p.foe?.damage ?? 1) * (duelWeapon(p).bow?.hurtMul ?? 1);
+  const sore = weak * (1 - cut) * (p.foe?.damage ?? 1) * (duelWeapon(p).bow?.hurtMul ?? 1);
   const hurt = Math.min(most, Math.max(1, Math.round(amount * sore)));
   me.hp = Math.max(0, me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
-  if (!talents.steady) {
+  if (!talents.steady && cut === 0) {
     me.chargeAt = null;
     me.swing = null;
     const a = Math.atan2(me.y - fromY, me.x - fromX);
@@ -1264,6 +1309,40 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     me.safeUntil = s.t + p.config.player.safeMs * 2;
     s.events.push({ type: 'revive' });
   } else s.outcome = 'lost';
+}
+
+/** 방패가 닿는 상대까지의 거리. 이 안에서 막으면 상대가 흔들린다 */
+const PARRY_REACH = 92;
+
+/**
+ * 방패로 막기(M9-20b). 줄어드는 피해의 비율을 돌려주고, 딱 맞춰 막아 다치지 않으면 null.
+ * 딱 맞추면 가까운 상대는 하던 것을 멈추고 주저앉고, 막기가 바로 다시 찬다.
+ */
+function fend(p: DuelPlan, s: DuelState, fromX: number, fromY: number): number | null {
+  const { me, foe } = s;
+  const { shield } = talentsOf(p);
+  if (!shield || !me.guard) return 0;
+  const weapon = duelWeapon(p);
+  const { parryMs, stunMs, safeMs } = p.config.player.guard;
+  const near = Math.hypot(foe.x - me.x, foe.y - me.y) <= duelEnemy(p).radius + PARRY_REACH;
+  if (s.t - me.guard.at > parryMs) {
+    s.events.push({ type: 'fend', x: me.x, y: me.y });
+    if (shield.thorn > 0 && near && !foeIsAway(s))
+      wound(p, s, weapon.light.damage * shield.thorn, false);
+    return shield.cut;
+  }
+  me.guard = null;
+  me.throwReadyAt = s.t;
+  me.safeUntil = s.t + safeMs;
+  me.dir = Math.atan2(fromY - me.y, fromX - me.x);
+  s.events.push({ type: 'parry', x: me.x, y: me.y, gong: shield.gong > 0 });
+  charge(p, s, ENERGY.dodge);
+  if (shield.mend > 0)
+    me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * shield.mend)));
+  if (foeIsAway(s) || !(near || shield.gong > 0)) return null;
+  wound(p, s, weapon.heavy.damage * shield.parry, true);
+  me.stagger = stunMs + shield.gong;
+  return null;
 }
 
 /** 짝 힘 '다시 타는 숨': 다시 일어난 뒤 다치지 않는 시간 */
@@ -1375,6 +1454,13 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     if (s.outcome !== 'playing') return;
   }
 
+  if (me.again && s.t >= me.again.at) {
+    const { dir, power } = me.again;
+    me.again = null;
+    landStrike(p, s, { ...weapon.light, damage: weapon.light.damage * power, push: 0 }, false, dir);
+    if (s.outcome !== 'playing') return;
+  }
+
   // 공격: 누르면 바로 한 번 치고, 계속 누르고 있으면 힘을 모은다. 다 모으고 떼면 모아치기
   if (input.attackPressed) me.bufferedAt = s.t;
   if (me.swing) {
@@ -1389,12 +1475,13 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
         if (heavy && talents.flame > 0)
           leaveFlame(s, me.x + Math.cos(dir) * strike.reach, me.y + Math.sin(dir) * strike.reach);
         landStrike(p, s, strike, heavy, dir);
+        if (s.outcome === 'playing') afterSwing(p, s, strike, heavy, dir);
       }
       if (s.outcome !== 'playing') return;
     }
     if (me.swing && s.t >= me.swing.at + strike.duration) me.swing = null;
   }
-  if (!me.swing && !me.dash) {
+  if (!me.swing && !me.dash && !me.guard) {
     if (me.chargeAt !== null && !input.attackHeld) {
       const pull = chargeRatio(p, s);
       me.chargeAt = null;
@@ -1409,9 +1496,21 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     }
   }
 
+  if (me.guard && (s.t >= me.guard.until || me.dash)) me.guard = null;
   // 돌 던지기: 적 쪽으로 알아서 겨눈다
   if (input.throw) me.throwBufferedAt = s.t;
-  if (s.t - me.throwBufferedAt <= 220 && s.t >= me.throwReadyAt && !me.swing && !me.dash) {
+  if (talents.shield) {
+    // 방패가 있으면 막기. 휘두르던 것을 끊고 바로 든다
+    if (s.t - me.throwBufferedAt <= 120 && s.t >= me.throwReadyAt && !me.dash) {
+      const { guard } = cfg;
+      me.throwBufferedAt = -1e9;
+      me.throwReadyAt = s.t + guard.ms + guard.cooldownMs * talents.cooldown;
+      me.guard = { at: s.t, until: s.t + guard.ms };
+      me.swing = null;
+      me.chargeAt = null;
+      s.events.push({ type: 'guard' });
+    }
+  } else if (s.t - me.throwBufferedAt <= 220 && s.t >= me.throwReadyAt && !me.swing && !me.dash) {
     me.throwBufferedAt = -1e9;
     me.throwReadyAt = s.t + cfg.throw.cooldownMs * talents.cooldown;
     const to = Math.atan2(mark.y - me.y, mark.x - me.x);
@@ -1449,7 +1548,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   }
 
   // 움직임
-  const busy = me.swing !== null || me.chargeAt !== null;
+  const busy = me.swing !== null || me.chargeAt !== null || me.guard !== null;
   const pace = (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1);
   const speed = me.dash
     ? cfg.dash.speed
@@ -1498,6 +1597,21 @@ function loose(p: DuelPlan, s: DuelState, arrow: NonNullable<Projectile['arrow']
   if (me.swing) me.swing.dir = me.dir;
   const [vx, vy] = [Math.cos(me.dir) * speed, Math.sin(me.dir) * speed];
   s.rocks.push({ x: me.x, y: me.y, vx, vy, damage: arrow.strike.damage, emoji: '', arrow });
+  const volley = arrow.echo ? 0 : pathOf(p, 'volley');
+  if (volley === 0) return;
+  const strike = { ...arrow.strike, damage: arrow.strike.damage * volley, push: 0 };
+  for (const off of [-VOLLEY_SPREAD, VOLLEY_SPREAD]) {
+    const a = me.dir + off;
+    s.rocks.push({
+      x: me.x,
+      y: me.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      damage: strike.damage,
+      emoji: '',
+      arrow: { strike, heavy: false, echo: true },
+    });
+  }
 }
 
 /** 날아가던 화살이 닿은 것을 친다. 더 날아가면 true */
@@ -1720,6 +1834,60 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
 
 const SPARK_EVERY = 4;
 
+// ── 무기의 갈래(M9-20b) ─────────────────────────────────────
+
+/** 빠른 칼: 몇 대째마다 한 번 더 베고, 그 사이의 시간 */
+const FLURRY_EVERY = 4;
+const FLURRY_MS = 110;
+/** 몰아치는 방망이: 몇 대째에 휘청하는가 */
+const DAZE_EVERY = 6;
+/** 땅울림 방망이: 울림이 닿는 거리 */
+export const QUAKE_RADIUS = 120;
+/** 긴 창: 창끝은 닿는 거리의 이만큼부터 */
+const TIP_FROM = 0.55;
+/** 겹화살: 양옆으로 벌어지는 각도 */
+const VOLLEY_SPREAD = 0.13;
+
+/** 지금 갈래의 힘. 그 갈래가 아니면 0 */
+const pathOf = (p: DuelPlan, kind: PathKind): number =>
+  p.config.path?.kind === kind ? p.config.path.power : 0;
+
+/** 휘두른 뒤에 갈래의 힘이 따라온다: 칼바람, 땅울림, 날아오는 것 쳐 내기 */
+function afterSwing(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean, dir: number) {
+  const { me, foe } = s;
+  const wave = heavy ? pathOf(p, 'wave') : 0;
+  if (wave > 0) {
+    const [cx, cy] = [Math.cos(dir), Math.sin(dir)];
+    s.rocks.push({
+      x: me.x + cx * 20,
+      y: me.y + cy * 20,
+      vx: cx * 460,
+      vy: cy * 460,
+      damage: strike.damage * wave,
+      emoji: '',
+      wave: true,
+    });
+  }
+  const sweep = pathOf(p, 'sweep');
+  if (sweep > 0)
+    s.shots = s.shots.filter((shot) => {
+      const far = Math.hypot(shot.x - me.x, shot.y - me.y) - p.config.player.radius;
+      const off = angleDiff(Math.atan2(shot.y - me.y, shot.x - me.x), dir);
+      if (far > strike.reach + 14 || off > (strike.arc * Math.PI) / 360) return true;
+      sendBack(p, s, shot, sweep);
+      s.events.push({ type: 'swat', x: shot.x, y: shot.y });
+      return false;
+    });
+  const quake = heavy ? pathOf(p, 'quake') : 0;
+  if (quake > 0) {
+    s.events.push({ type: 'quake', x: me.x, y: me.y });
+    const flying = foe.phase === 'act' && foeMove(p, s).kind === 'leap';
+    const d = Math.hypot(foe.x - me.x, foe.y - me.y) - duelEnemy(p).radius;
+    if (!flying && !foeIsAway(s) && foe.twins.length === 0 && d <= QUAKE_RADIUS)
+      wound(p, s, strike.damage * quake, false);
+  }
+}
+
 function landStrike(
   p: DuelPlan,
   s: DuelState,
@@ -1750,7 +1918,10 @@ function landStrike(
   // 뛰어올라 있거나 숨어 있는 동안은 맞지 않는다
   if (foeIsAway(s)) return;
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
-  landOn(p, s, strike, heavy, dir);
+  const gap = d - enemy.radius - p.config.player.radius;
+  const tip = gap >= strike.reach * TIP_FROM ? pathOf(p, 'tip') : 0;
+  if (tip > 0) s.events.push({ type: 'tip', x: foe.x, y: foe.y });
+  landOn(p, s, { ...strike, damage: strike.damage * (1 + tip) }, heavy, dir);
 }
 
 /** 한 대가 적에게 닿았다(휘두르기와 화살이 함께 쓴다) */
@@ -1771,6 +1942,11 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
   me.fangUntil = 0;
   // 네 번째 치기마다 번개가 따라 떨어진다(번개 촉)
   if (!heavy) me.hits += 1;
+  const flurry = pathOf(p, 'flurry');
+  if (flurry > 0 && !heavy && me.hits % FLURRY_EVERY === 0) {
+    me.again = { at: s.t + FLURRY_MS, dir, power: flurry };
+    s.events.push({ type: 'flurry', x: me.x, y: me.y, dir });
+  }
   const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
   const { arc } = talentsOf(p);
   const kind = 1 + denOf(p, heavy ? 'heavy' : 'light');
@@ -1829,6 +2005,13 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
       ARENA.top + enemy.radius,
       ARENA.bottom - enemy.radius,
     );
+  }
+  // 몰아치면 휘청한다. 날뛰는 중에는 버틴다
+  const daze = pathOf(p, 'daze');
+  if (daze > 0 && !heavy && me.hits % DAZE_EVERY === 0 && foe.phase !== 'act') {
+    s.events.push({ type: 'interrupt', x: foe.x, y: foe.y });
+    floor(p, s, daze);
+    return;
   }
   const stop = (strike.interrupt ?? 0) + (heavy ? talentsOf(p).heavyStop : 0);
   if (stop > 0 && foe.phase === 'windup') {
@@ -3564,7 +3747,26 @@ function stepShots(p: DuelPlan, s: DuelState, dt: number): void {
     if (shot.x < ARENA.left || shot.x > ARENA.right || shot.y < ARENA.top || shot.y > ARENA.bottom)
       return false;
     if (s.t < s.me.safeUntil) return true;
-    return !touchMe(p, s, shot.damage, shot.x - shot.vx * 0.02, shot.y - shot.vy * 0.02, 5);
+    const hit = touchMe(p, s, shot.damage, shot.x - shot.vx * 0.02, shot.y - shot.vy * 0.02, 5);
+    if (hit && s.events.some((e) => e.type === 'parry')) {
+      const { parry, mirror } = talentsOf(p).shield!;
+      sendBack(p, s, shot, parry * (1 + mirror));
+    }
+    return !hit;
+  });
+}
+
+/** 딱 맞춰 막은 날아오는 것은 던진 쪽으로 되돌아간다 */
+function sendBack(p: DuelPlan, s: DuelState, shot: Projectile, power: number): void {
+  const { x, y } = s.me;
+  const a = Math.atan2(s.foe.y - y, s.foe.x - x);
+  s.rocks.push({
+    ...shot,
+    x,
+    y,
+    vx: Math.cos(a) * 420,
+    vy: Math.sin(a) * 420,
+    damage: duelWeapon(p).heavy.damage * power,
   });
 }
 

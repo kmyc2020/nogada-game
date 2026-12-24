@@ -102,6 +102,7 @@ export type RejectReason =
   | 'unknown-work'
   | 'no-happening'
   | 'already-done'
+  | 'tool-lent'
   | 'same-dish'
   | 'no-favor'
   | 'no-companion'
@@ -140,10 +141,15 @@ export type GameEvent =
   | { type: 'fame/gained'; field: string; points: number }
   | { type: 'fame/raised'; field: string; tier: number }
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
+  | { type: 'tool/unequipped'; slotId: string; toolId: string }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
   | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
   | { type: 'gear/broke'; toolId: string }
+  | { type: 'gear/pathed'; pathId: string }
+  /** 갈래가 한 단 자랐다 */
+  | { type: 'gear/skilled'; pathId: string; tier: number }
+  | { type: 'gear/fused'; toolId: string; guestId: string | null; price: number }
   | { type: 'gear/alloyed'; toolId: string; alloyId: string; price: number }
   | { type: 'gear/awakened'; toolId: string; by: 'item' | 'boss' }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }

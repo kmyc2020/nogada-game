@@ -102,6 +102,13 @@
       "job": "job.explore",
       "gear": true,
       "desc": "탐험에서 버티는 체력이 늘어납니다."
+    },
+    {
+      "id": "slot.shield",
+      "name": "방패",
+      "job": "job.explore",
+      "optional": true,
+      "desc": "싸울 때 돌 던지기 대신 막기를 씁니다. 맞기 직전에 막으면 상대가 크게 흔들립니다. 활은 두 손으로 쏘아서 방패를 함께 들 수 없습니다."
     }
   ],
   "tools": [
@@ -2231,6 +2238,110 @@
           { "item": "loot.dragon_scale", "qty": 3 },
           { "item": "loot.snowflake", "qty": 4 },
           { "item": "ware.steel", "qty": 24 }
+        ]
+      }
+    },
+    {
+      "id": "tool.shield.wood",
+      "name": "솥뚜껑 방패",
+      "emoji": "🍳",
+      "slot": "slot.shield",
+      "tier": 1,
+      "desc": "솥뚜껑에 끈을 단 것입니다. 맞기 직전에 막으면 상대가 휘청입니다.",
+      "price": 1500,
+      "unlock": { "grade": "grade.g2" },
+      "effects": [
+        { "stat": "combat.guard", "add": 0.6 },
+        { "stat": "combat.parry", "add": 0.8 }
+      ]
+    },
+    {
+      "id": "tool.shield.thorn",
+      "name": "가시 방패",
+      "emoji": "🦔",
+      "slot": "slot.shield",
+      "tier": 2,
+      "desc": "가시를 촘촘히 박았습니다. 그냥 막아도 때린 쪽이 아픕니다.",
+      "price": 9000,
+      "unlock": { "grade": "grade.g3" },
+      "effects": [
+        { "stat": "combat.guard", "add": 0.65 },
+        { "stat": "combat.parry", "add": 0.9 },
+        { "stat": "combat.thorn", "add": 0.8 }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "ware.steel", "qty": 4 },
+          { "item": "loot.spine", "qty": 8 }
+        ]
+      }
+    },
+    {
+      "id": "tool.shield.mirror",
+      "name": "거울 방패",
+      "emoji": "🪞",
+      "slot": "slot.shield",
+      "tier": 3,
+      "desc": "은을 반들반들 닦았습니다. 날아오는 것을 딱 맞춰 막으면 되쏩니다.",
+      "price": 28000,
+      "unlock": { "grade": "grade.g4" },
+      "effects": [
+        { "stat": "combat.guard", "add": 0.65 },
+        { "stat": "combat.parry", "add": 1 },
+        { "stat": "combat.mirror", "add": 1.5 }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "ore.silver", "qty": 12 },
+          { "item": "ware.steel", "qty": 6 }
+        ]
+      }
+    },
+    {
+      "id": "tool.shield.shell",
+      "name": "거북 방패",
+      "emoji": "🐢",
+      "slot": "slot.shield",
+      "tier": 4,
+      "desc": "두꺼운 등딱지로 만들었습니다. 딱 맞춰 막을 때마다 숨이 찹니다.",
+      "price": 70000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.guard", "add": 0.8 },
+        { "stat": "combat.parry", "add": 1 },
+        { "stat": "combat.mend", "add": 0.05 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          { "item": "loot.skin", "qty": 6 },
+          { "item": "loot.pearl", "qty": 3 },
+          { "item": "ware.steel", "qty": 10 }
+        ]
+      }
+    },
+    {
+      "id": "tool.shield.gong",
+      "name": "징 방패",
+      "emoji": "🔔",
+      "slot": "slot.shield",
+      "tier": 5,
+      "desc": "큰 놋쇠 징입니다. 딱 맞춰 막으면 온 싸움터가 울려 상대가 오래 흔들립니다.",
+      "price": 140000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.guard", "add": 0.7 },
+        { "stat": "combat.parry", "add": 1.4 },
+        { "stat": "combat.gong", "add": 700 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          { "item": "ware.steel", "qty": 16 },
+          { "item": "ore.gold", "qty": 10 },
+          { "item": "loot.claw", "qty": 2 }
         ]
       }
     }

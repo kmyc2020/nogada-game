@@ -149,6 +149,12 @@ const GROWTH = new Set([
   'fame/raised',
 ]);
 
+/** 무기의 갈래가 한 단 자랐다(M9-20b) */
+const skilledText = (data: GameData, e: Extract<GameEvent, { type: 'gear/skilled' }>) => {
+  const { emoji, name } = data.gear.paths.list.find((x) => x.id === e.pathId)!;
+  return `${emoji} ${townText.smith.path.grew(name, e.tier)}`;
+};
+
 /** 숨은 곳과 우두머리에게서 들은 전설 소식. 만났으면 그 이름을 크게 알린다 */
 function legendToast(data: GameData, events: readonly GameEvent[]): string | null {
   const e = events.find((x) => x.type === 'field/secret-taken');
@@ -324,9 +330,13 @@ export function FieldScreen(props: {
                       ? [
                           `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
                         ]
-                      : e.type === 'gear/awakened'
-                        ? [`🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`]
-                        : [],
+                      : e.type === 'gear/skilled'
+                        ? [skilledText(data, e)]
+                        : e.type === 'gear/awakened'
+                          ? [
+                              `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
+                            ]
+                          : [],
         ),
         legendToast(data, events),
         ...deepNews(events),

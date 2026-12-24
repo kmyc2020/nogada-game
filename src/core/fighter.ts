@@ -1,6 +1,6 @@
 /** 싸우러 나가는 나의 힘. 무기·장비·스탯·동료를 한데 모은다 */
-import type { GameData, TraitDef } from '../data';
-import type { DuelTalents } from './duel';
+import type { CombatConfig, GameData, ToolDef, TraitDef } from '../data';
+import { withTrait, type DuelTalents, type ShieldTalent } from './duel';
 import { hasTrick } from './fame';
 import { gradeColor } from './rarity';
 import { alloyOf, isAwake, traitOf } from './gear';
@@ -10,7 +10,8 @@ import { computeStats } from './progression';
 import { boonSum, boonTalents } from './abyss';
 import { foodMulOf, maxHpOf } from './field';
 import { gearInUse } from './repair';
-import { shapeMods, toolShape } from './forge';
+import { shapeMods, toolShape, withShape } from './forge';
+import { pathFor, withPath, type PathPower } from './paths';
 import { gemGlow } from './gems';
 import type { GameState } from './state';
 import { STAT } from './statIds';
@@ -22,10 +23,14 @@ export interface Fighter {
   trait: TraitDef | null;
   /** 두드린 모양의 배율(M9-20a) */
   shape: ReturnType<typeof shapeMods>;
+  /** 고른 갈래(M9-20b) */
+  path: PathPower | null;
   /** 입힌 쇠의 빛깔(M8-09b) */
   blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
   glow: string | null;
+  /** 든 방패의 도구 ID(M9-20b). 활을 들었으면 null */
+  shield: string | null;
   maxHp: number;
   attackMul: number;
   /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
@@ -41,6 +46,21 @@ export interface Fighter {
 /** 날램과 보석을 아무리 겹쳐도 쉬는 시간은 이보다 짧아지지 않는다 */
 const MIN_COOLDOWN = 0.4;
 
+/** 방패의 힘(M9-20b). read = 능력치 읽기 */
+const shieldTalent = (read: (stat: string) => number): ShieldTalent => ({
+  cut: Math.min(0.9, read(STAT.combatGuard)),
+  parry: read(STAT.combatParry),
+  mirror: read(STAT.combatMirror),
+  thorn: read(STAT.combatThorn),
+  mend: read(STAT.combatMend),
+  gong: read(STAT.combatGong),
+});
+/** 그 방패 하나만 들었을 때의 힘(연습·맛보기) */
+export const shieldOf = (tool: ToolDef): ShieldTalent =>
+  shieldTalent((id) =>
+    tool.effects.reduce((n, e) => (e.stat === id && 'add' in e ? n + e.add : n), 0),
+  );
+
 /** 신난 동료(끝없는 굴의 힘) */
 const cheered = (pet: DuelPet, mul: number): DuelPet => ({ ...pet, power: pet.power * mul });
 
@@ -50,10 +70,15 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   if (!weapon?.style) return null;
   const stats = computeStats(state, data);
   const friend = companion(state, data);
+  // 활은 두 손으로 쏘므로 방패를 들지 못한다
+  const twoHands = !!data.combat.weapons.find((w) => w.id === weapon.style)?.bow;
+  const shield = stats[STAT.combatGuard]! > 0 && !twoHands;
   return {
+    shield: shield ? (state.tools.equipped['slot.shield'] ?? null) : null,
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
     shape: shapeMods(data, toolShape(state, weapon.id)),
+    path: pathFor(state, data, weapon.style),
     // 깨어난 무기는 제 빛을 낸다(M8-06d)
     blade: isAwake(state, weapon.id)
       ? gradeColor(data, 'mythic')
@@ -69,6 +94,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       heavyEcho: stats[STAT.combatHeavyEcho]!,
       flame: stats[STAT.combatFlame]!,
       arc: stats[STAT.combatArc]!,
+      shield: shield ? shieldTalent((id) => stats[id]!) : null,
       fang: stats[STAT.combatFang]!,
       back: stats[STAT.combatBack]!,
       ward: Math.floor(stats[STAT.combatWard]!),
@@ -86,3 +112,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       cheered(duelPet(data, friend, petKit(state, data, friend)), 1 + boonSum(state, data, 'pal')),
   };
 }
+
+/** 버릇·갈래·두드린 모양을 차례로 얹은 싸움 규칙 */
+export const combatFor = (config: CombatConfig, f: Pick<Fighter, 'trait' | 'path' | 'shape'>) =>
+  withShape(withPath(withTrait(config, f.trait), f.path), f.shape);

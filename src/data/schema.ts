@@ -298,6 +298,8 @@ export const toolsFileSchema = z.strictObject({
         job: contentId.optional(),
         /** 장비 칸(무기·갑옷): 도구점이 아니라 대장장이가 팔고 강화한다 — M5-03 */
         gear: z.boolean().optional(),
+        /** 벗어 둘 수 있는 칸(방패·옷, M9-20b). 강화와 수리가 없다 */
+        optional: z.literal(true).optional(),
         desc: z.string().min(1).max(200),
         note,
       }),
@@ -1922,6 +1924,11 @@ export const combatSchema = z.strictObject({
       arc: z.number().positive().max(360),
       stunMs: ms,
     }),
+    /**
+     * 방패(M9-20b): 든 지 parryMs 안에 맞으면 딱 맞춰 막은 것. ms = 들고 있는 시간, stunMs = 상대가 흔들리는 시간,
+     * safeMs = 막은 뒤 안 맞는 시간
+     */
+    guard: z.strictObject({ parryMs: ms, ms, cooldownMs: ms, stunMs: ms, safeMs: ms }),
     /** 맞은 뒤 다시 맞지 않는 시간 */
     safeMs: ms,
     /** 빈틈에 때릴 때 피해 배율, 웅크린 적을 때릴 때 배율 */
@@ -2043,6 +2050,8 @@ export type CombatConfig = Omit<CombatBase, 'enemies'> & {
   /** 모아치기가 남기는 불(무기에 새긴 버릇에서 온다) */
   burn?: number;
   spark?: number;
+  /** 무기의 갈래와 지금 단의 힘(M9-20b) */
+  path?: { kind: PathKind; power: number };
 };
 export type CombatWeapon = CombatConfig['weapons'][number];
 export type CombatStrike = CombatWeapon['light'];
@@ -2054,7 +2063,36 @@ const shapeModsSchema = z.strictObject({
   heavy: positive.optional(),
   reach: positive.optional(),
 });
+export type PathDef = z.infer<typeof gearSchema>['paths']['list'][number];
 export type ShapeMods = z.infer<typeof shapeModsSchema>;
+
+/** 무기의 갈래가 싸움에서 하는 일(M9-20b). 세기 `power`의 뜻도 저마다 다르다 */
+const PATH_KINDS = [
+  /** 네 번째마다 한 번 더 벤다(그 피해의 비율) */
+  'flurry',
+  /** 모아치기가 칼바람을 날린다(모아치기 피해의 비율) */
+  'wave',
+  /** 창끝으로 맞히면 더 아프다(더하는 비율) */
+  'tip',
+  /** 날아오는 것을 쳐서 되돌린다(모아치기 피해의 배) */
+  'sweep',
+  /** 모아치기가 둘레를 울린다(모아치기 피해의 비율) */
+  'quake',
+  /** 여섯 번째마다 휘청하게 한다(ms) */
+  'daze',
+  /** 양옆으로 한 대씩 더 쏜다(그 피해의 비율) */
+  'volley',
+  /** 끝까지 당긴 화살이 웅크린 적을 뚫고 준비를 끊는다(ms) */
+  'skewer',
+] as const;
+export type PathKind = (typeof PATH_KINDS)[number];
+/** 그냥 치기·모아치기에 곱하는 배율 */
+const pathMods = z.strictObject({
+  damage: positive.optional(),
+  duration: positive.optional(),
+  reach: positive.optional(),
+  arc: positive.optional(),
+});
 
 // ── gear.json: 장비 강화와 대장장이 (M5-03, PLAN §4.9) ─────────
 /** 강화 단계마다 드는 재료 수. 0이면 그 단계에는 안 든다 */
@@ -2208,6 +2246,39 @@ export const gearSchema = z.strictObject({
       )
       .length(3),
   }),
+  /** 무기의 갈래(M9-20b): 무기마다 둘. 들고 이길수록 그 갈래의 익힘이 쌓여 3단까지 자란다 */
+  paths: z.strictObject({
+    /** 단계마다 드는 익힘. 처음부터 1단이다 */
+    tiers: z.tuple([z.literal(0), count, count]),
+    /** 이긴 싸움마다 쌓이는 익힘 */
+    gain: z.strictObject({
+      foe: count,
+      odd: count,
+      elite: count,
+      boss: count,
+      hunt: count,
+      final: count,
+    }),
+    list: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          style: contentId,
+          name,
+          emoji,
+          desc: z.string().min(1).max(60),
+          kind: z.enum(PATH_KINDS),
+          power: z.tuple([positive, positive, positive]),
+          light: pathMods,
+          heavy: pathMods,
+          /** 힘을 모으는 시간의 배율 */
+          charge: positive.optional(),
+        }),
+      )
+      .min(2),
+  }),
+  /** 전설 합치기(M9-20b): 이 단의 무기 하나가 다른 하나의 힘을 받는다. 드는 돈 ÷ 받는 무기 값 */
+  fuse: z.strictObject({ slot: contentId, tier: count, moneyRatio: positive }),
   /** 쇠 섞기(M8-09b): 장인 비법 2단. 무기·갑옷마다 하나씩 입히고, 다시 입히면 바뀐다 */
   alloys: z.strictObject({
     /** 드는 돈 ÷ 장비 값 */

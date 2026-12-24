@@ -324,6 +324,9 @@ describe('마이그레이션', () => {
       awake: [],
       awakeMiss: {},
       shape: {},
+      path: {},
+      skill: {},
+      fused: {},
     });
     expect(state.explore).toEqual({});
   });

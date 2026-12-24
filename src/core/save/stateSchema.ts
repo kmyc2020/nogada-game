@@ -169,6 +169,9 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     awake: z.array(z.string()),
     awakeMiss: z.record(z.string(), pos),
     shape: z.record(z.string(), z.tuple([nonNeg, nonNeg, nonNeg])),
+    path: z.record(z.string(), z.string()),
+    skill: z.record(z.string(), nonNeg),
+    fused: z.record(z.string(), z.string()),
   }),
   explore: z.record(
     z.string(),

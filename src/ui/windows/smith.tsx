@@ -13,6 +13,7 @@ import {
   gearPlus,
   gearQuality,
   isAwake,
+  isLent,
   knowsTrait,
   madeItems,
   bossBeaten,
@@ -61,6 +62,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { Awaken } from './awaken';
+import { Fuse, Paths } from './paths';
 import { Forge, shapedName } from './forge';
 import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
@@ -111,6 +113,7 @@ export function SmithWindow({ state, data }: WindowProps) {
         tabs={[
           { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
           { id: 'slot.armor', emoji: '🦺', label: ts.tabs.armor },
+          { id: 'slot.shield', emoji: '🛡️', label: ts.tabs.shield },
           ...(work ? [{ id: 'work', emoji: '⛏️', label: ts.tabs.work }] : []),
           ...(gemTools(state, data).length > 0
             ? [{ id: 'gems', emoji: '💎', label: ts.tabs.gems }]
@@ -124,6 +127,8 @@ export function SmithWindow({ state, data }: WindowProps) {
         <Supplies state={state} data={data} at="smith" />
       ) : tab === 'gems' ? (
         <Gems state={state} data={data} />
+      ) : tab === 'slot.shield' ? (
+        <Shelves state={state} data={data} slotId={tab} />
       ) : tab === 'work' ? (
         <Shelves state={state} data={data} only={(x) => isWorkMade(data, x)} />
       ) : (
@@ -546,7 +551,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
               <button
                 type="button"
                 class="button"
-                disabled={busy}
+                disabled={busy || isLent(state, tool.id)}
                 onClick={equip}
                 data-testid="gear-equip"
               >
@@ -574,9 +579,13 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             </p>
           )}
           {tool.slot === data.gear.forge.slot && (
+            <Paths tool={tool} state={state} data={data} onDone={hammer} />
+          )}
+          {tool.slot === data.gear.forge.slot && (
             <Forge key={tool.id} tool={tool} state={state} data={data} onDone={hammer} />
           )}
           <Awaken tool={tool} state={state} data={data} onDone={hammer} />
+          <Fuse tool={tool} state={state} data={data} onDone={hammer} />
           {tool.slot === data.gear.engrave.slot && canEngrave(state, data) && (
             <Engrave tool={tool} state={state} data={data} onDone={hammer} />
           )}

@@ -137,7 +137,16 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     cool -= STEP;
     if (flee) {
       [input.moveX, input.moveY] = flee.dir;
-      if (skill.dashes && flee.urgent) input.dash = true;
+      // 맞기 바로 전이면 막고, 아직 멀었으면 구른다. 못 구르면 일찍이라도 든다
+      const last = s.foe.phase === 'windup' && s.foe.until - s.t < me.guard.parryMs * 0.8;
+      const block =
+        !!plan.kit?.talents?.shield &&
+        s.t >= s.me.throwReadyAt &&
+        (last || s.t < s.me.dashReadyAt);
+      if (skill.dashes && flee.urgent) {
+        if (block) input.throw = true;
+        else input.dash = !s.me.guard;
+      }
       held = 0;
     } else if (shot) {
       [input.moveX, input.moveY] = shot;
@@ -187,7 +196,14 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     }
     // 실에 걸렸으면 굴러서 끊는다
     if (skill.dashes && acting === 'yank' && s.t - s.foe.from > skill.reactMs) input.dash = true;
-    if (skill.throws && !flee && !shot && !curled && dist > weapon.light.reach + 10)
+    if (
+      skill.throws &&
+      !plan.kit?.talents?.shield &&
+      !flee &&
+      !shot &&
+      !curled &&
+      dist > weapon.light.reach + 10
+    )
       input.throw = true;
     // 적이 공격을 준비할 때 화약으로 끊는다
     if (skill.throws && aware && s.me.bombs > 0 && s.foe.phase === 'windup') input.bomb = true;

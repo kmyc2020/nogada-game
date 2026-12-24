@@ -13,6 +13,8 @@ import type { Pin } from './state';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
+  /** 벗어 둘 수 있는 칸(방패·옷)을 비운다(M9-20b) */
+  | { type: 'tool/unequip'; slotId: string }
   /** 갖고 싶은 것 하나 꽂기. null이면 뺀다(M9-02) */
   | { type: 'pin/set'; pin: Pin | null }
   /** 스탯 찍기·모두 되돌리기·알아서 찍기 (M8-07b) */
@@ -31,6 +33,10 @@ export type Action =
    * 달구고 두드리기(M9-20a): 친 차례대로 모양을 다시 계산한다. 값은 늘 내고,
    * keep이 아니면 있던 모양을 그대로 둔다
    */
+  /** 무기 종류마다 갈래를 고른다. 언제든 바꾼다(M9-20b) */
+  | { type: 'gear/path'; pathId: string }
+  /** 전설 둘의 힘을 합친다. guestId가 null이면 도로 나눈다(M9-20b) */
+  | { type: 'gear/fuse'; toolId: string; guestId: string | null }
   | { type: 'gear/forge'; toolId: string; strikes: Strike[]; keep: boolean }
   /** 보석을 at번째 자리에 박거나(있던 것은 돌아온다) null이면 뺀다(M8-09b) */
   | { type: 'gear/alloy'; toolId: string; alloyId: string }

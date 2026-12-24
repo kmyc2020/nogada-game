@@ -1,6 +1,6 @@
 /** 전투·탐험이 함께 쓰는 그림: 글자·막대·땅·주인공과 무기 */
 import { ARENA, type DuelState } from '../../core/duel';
-import type { CombatConfig, CombatWeapon, ExploreSite } from '../../data/schema';
+import type { CombatConfig, CombatWeapon, ExploreSite, PathKind } from '../../data/schema';
 import { drawFigure, HERO, robeGlow, shadow } from '../../gfx/figure';
 import type { StageView } from '../engine/types';
 
@@ -1260,7 +1260,13 @@ export interface HeroView {
   blade?: string | null;
   /** 무기에 박은 보석의 빛깔 */
   glow?: string | null;
-  me: Pick<DuelState['me'], 'x' | 'y' | 'dir' | 'moving' | 'swing' | 'dash' | 'safeUntil'>;
+  /** 무기의 갈래 */
+  path?: PathKind | null;
+  /** 든 방패의 도구 ID */
+  shield?: string | null;
+  me: Pick<DuelState['me'], 'x' | 'y' | 'dir' | 'moving' | 'swing' | 'dash' | 'safeUntil'> & {
+    guard?: DuelState['me']['guard'];
+  };
   /** 규칙의 시각(휘두르기·구르기)과 화면의 시각(걸음·깜빡임) */
   t: number;
   now: number;
@@ -1295,7 +1301,10 @@ export function drawHero(g: Ctx, v: HeroView): void {
     ...(v.hurt && { flash: '#ff8787' }),
   });
   g.restore();
-  if (!v.down && !v.cheer) drawWeapon(g, v);
+  if (!v.down && !v.cheer) {
+    if (!me.guard) drawWeapon(g, v);
+    if (v.shield) drawShield(g, v, v.shield);
+  }
   g.globalAlpha = 1;
 
   const charge = v.charge ?? 0;
@@ -1308,6 +1317,59 @@ export function drawHero(g: Ctx, v: HeroView): void {
   }
 }
 
+/** 방패마다 바탕·테두리·가운데 꼭지의 빛깔 */
+const SHIELDS: Record<string, readonly [string, string, string]> = {
+  'tool.shield.wood': ['#6c757d', '#495057', '#adb5bd'],
+  'tool.shield.thorn': ['#8a5a2b', '#5c3a18', '#dee2e6'],
+  'tool.shield.mirror': ['#d0ebff', '#868e96', '#ffffff'],
+  'tool.shield.shell': ['#5c8a4a', '#36562b', '#a9d08e'],
+  'tool.shield.gong': ['#e0b03a', '#9c6f12', '#fff3bf'],
+};
+
+/** 방패: 평소에는 옆구리에 끼고, 막을 때는 앞으로 내민다. 막 든 참에는 테두리가 빛난다 */
+function drawShield(g: Ctx, v: HeroView, id: string): void {
+  const { me, t, cfg } = v;
+  const [face, rim, boss] = SHIELDS[id] ?? SHIELDS['tool.shield.wood']!;
+  const up = me.guard ?? null;
+  const k = up ? Math.min(1, (t - up.at) / 70) : 0;
+  const a = me.dir - (1 - k) * 1.9;
+  const x = me.x + Math.cos(a) * (12 + k * 7);
+  const y = me.y + Math.sin(a) * (10 + k * 7) + 2;
+  const r = 9 + k * 6;
+  if (up && t - up.at <= cfg.guard.parryMs) {
+    g.save();
+    g.shadowColor = '#ffd43b';
+    g.shadowBlur = 18;
+    disc(g, x, y, r + 3, '#ffe066');
+    g.restore();
+  }
+  if (id === 'tool.shield.thorn') {
+    g.fillStyle = '#dee2e6';
+    for (let i = 0; i < 10; i++) {
+      const s = (i / 10) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(x + Math.cos(s - 0.2) * r, y + Math.sin(s - 0.2) * r);
+      g.lineTo(x + Math.cos(s) * (r + 5), y + Math.sin(s) * (r + 5));
+      g.lineTo(x + Math.cos(s + 0.2) * r, y + Math.sin(s + 0.2) * r);
+      g.fill();
+    }
+  }
+  disc(g, x, y, r, rim);
+  disc(g, x, y, r - 2.2, face);
+  if (id === 'tool.shield.shell') {
+    g.strokeStyle = rim;
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      const s = (i / 6) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(x + Math.cos(s) * r * 0.35, y + Math.sin(s) * r * 0.35);
+      g.lineTo(x + Math.cos(s) * (r - 2), y + Math.sin(s) * (r - 2));
+      g.stroke();
+    }
+  }
+  disc(g, x, y, r * 0.32, boss);
+}
+
 function drawWeapon(g: Ctx, v: HeroView): void {
   const { me, t, cfg, weapon } = v;
   const glow = robeGlow(v.now) ?? v.glow;
@@ -1317,7 +1379,12 @@ function drawWeapon(g: Ctx, v: HeroView): void {
     return;
   }
   const strike = swing?.heavy ? weapon.heavy : weapon.light;
-  const thrust = weapon.light.arc < 80;
+  const thrust = strike.arc < 80;
+  // 갈래에 따라 가늘거나 굵다(M9-20b)
+  const { path } = v;
+  const bulk =
+    path === 'flurry' || path === 'daze' ? 0.7 : path === 'wave' || path === 'quake' ? 1.5 : 1;
+  const long = path === 'tip' ? 8 : 0;
   const reach = strike.reach + cfg.radius;
   let angle = me.dir + (thrust ? 0 : 0.7);
   let push = 6;
@@ -1357,14 +1424,14 @@ function drawWeapon(g: Ctx, v: HeroView): void {
     g.shadowBlur = 12;
   }
   if (weapon.id === 'style.spear') {
-    line(g, push - 8, push + 38, 4, '#8a5a2b');
-    line(g, push + 38, push + 48, 6, v.blade ?? '#ced4da');
+    line(g, push - 8, push + 38 + long, 4, '#8a5a2b');
+    line(g, push + 38 + long, push + 48 + long, path === 'sweep' ? 9 : 6, v.blade ?? '#ced4da');
   } else if (weapon.id === 'style.club') {
     line(g, push, push + 14, 5, '#8a5a2b');
-    line(g, push + 14, push + 34, 11, v.blade ?? '#a06a35');
+    line(g, push + 14, push + 34, 11 * bulk, v.blade ?? '#a06a35');
   } else {
     line(g, push, push + 9, 5, '#8a5a2b');
-    line(g, push + 10, push + 36, 5, v.blade ?? '#dee2e6');
+    line(g, push + 10, push + 36, 5 * bulk, v.blade ?? '#dee2e6');
   }
   g.restore();
 }

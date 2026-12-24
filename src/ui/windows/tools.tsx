@@ -76,7 +76,8 @@ export function ToolsWindow({ state, data }: WindowProps) {
 }
 
 /** 재료를 가져가면 만들어 주는 작업 도구인지(대장간의 '작업 도구' 탭, M8-09a) */
-export const isWorkMade = (data: GameData, x: ToolDef) => !!x.made && !data.slotById[x.slot]?.gear;
+export const isWorkMade = (data: GameData, x: ToolDef) =>
+  !!x.made && !data.slotById[x.slot]?.gear && !data.slotById[x.slot]?.optional;
 
 /** 드는 재료와 가진 수 */
 export function Needs(p: {
@@ -106,14 +107,18 @@ export function Shelves(p: {
   data: GameData;
   /** 대장간에서는 재료로 만드는 것만 보인다 */
   only?: (tool: ToolDef) => boolean;
+  /** 벗어 둘 수 있는 칸 하나만(방패) */
+  slotId?: string;
 }) {
-  const { state, data, only = () => true } = p;
-  const [picked, setPicked] = useState<string | null>(null);
+  const { state, data, only = () => true, slotId } = p;
+  const [picked, setPicked] = useState<string | null>(
+    (slotId && state.tools.equipped[slotId]) || null,
+  );
   const tool = picked ? data.toolById[picked] : undefined;
   return (
     <section class="stack" data-testid="tool-shop">
       {data.slots
-        .filter((slot) => !slot.gear)
+        .filter((slot) => (slotId ? slot.id === slotId : !slot.gear && !slot.optional))
         .map((slot) => {
           const tools = shelf(state, data, slot.id).filter(only);
           if (tools.length === 0) return null;
@@ -195,7 +200,20 @@ function ToolPanel({
       </div>
       <PinButton pin={{ kind: 'tool', id: tool.id }} />
       {owned && <Awaken tool={tool} state={state} data={data} />}
-      {equipped ? (
+      {equipped && data.slotById[tool.slot]?.optional ? (
+        <button
+          type="button"
+          class="button button--go"
+          disabled={busy}
+          onClick={() => {
+            if (!rejected(game.dispatch({ type: 'tool/unequip', slotId: tool.slot })))
+              say(t.unequipped(tool.name));
+          }}
+          data-testid="tool-unequip"
+        >
+          ✅ {t.unequip}
+        </button>
+      ) : equipped ? (
         <p class="center accent" data-testid="tool-equipped">
           ✅ {t.equipped}
         </p>

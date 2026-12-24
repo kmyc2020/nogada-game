@@ -1,8 +1,7 @@
 /** 끝없는 굴 봇(M8-11a): 화면과 같은 행동으로 한 층씩 내려가 어디까지 버티는지 본다 */
 import { abyssCombat, abyssOf, boonOffer, isBossFloor } from '../src/core/abyss';
 import type { Action } from '../src/core/actions';
-import { withTrait } from '../src/core/duel';
-import { withShape } from '../src/core/forge';
+import { combatFor } from '../src/core/fighter';
 import { foodHeal } from '../src/core/explore';
 import { fieldTripFor } from '../src/core/fieldPlan';
 import { standIn } from '../src/core/field.testkit';
@@ -67,10 +66,7 @@ function fight(data: GameData, state: GameState, skill: DuelSkill) {
   const trip = fieldTripFor(state, data)!;
   const foe = trip.doors[0] ?? trip.foes[0]!;
   const { fighter } = trip;
-  const config = withShape(
-    withTrait(combatOf(abyssCombat(state, data)), fighter.trait),
-    fighter.shape,
-  );
+  const config = combatFor(combatOf(abyssCombat(state, data)), fighter);
   const foods = trip.belt.map((itemId) => ({
     itemId,
     emoji: '',

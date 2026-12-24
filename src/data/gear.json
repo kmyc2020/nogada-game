@@ -1129,5 +1129,108 @@
         ]
       }
     ]
-  }
+  },
+  "paths": {
+    "tiers": [0, 40, 140],
+    "gain": {
+      "foe": 1,
+      "odd": 3,
+      "elite": 4,
+      "boss": 6,
+      "hunt": 8,
+      "final": 12
+    },
+    "list": [
+      {
+        "id": "path.sword_quick",
+        "style": "style.sword",
+        "name": "빠른 칼",
+        "emoji": "💨",
+        "desc": "가볍게 잇달아 베고, 네 번째마다 한 번 더 벱니다.",
+        "kind": "flurry",
+        "power": [0.3, 0.5, 0.7],
+        "light": { "damage": 0.78, "duration": 0.74 },
+        "heavy": { "damage": 0.9 }
+      },
+      {
+        "id": "path.sword_heavy",
+        "style": "style.sword",
+        "name": "묵직한 칼",
+        "emoji": "🌬️",
+        "desc": "느리지만 세게 베고, 모아치면 칼바람이 앞으로 날아갑니다.",
+        "kind": "wave",
+        "power": [0.3, 0.45, 0.6],
+        "light": { "damage": 1.3, "duration": 1.25 },
+        "heavy": { "damage": 1.15, "duration": 1.1 }
+      },
+      {
+        "id": "path.spear_tip",
+        "style": "style.spear",
+        "name": "찌르는 창",
+        "emoji": "🎯",
+        "desc": "더 멀리 닿고, 창끝으로 맞히면 더 아픕니다. 거리를 재며 싸웁니다.",
+        "kind": "tip",
+        "power": [0.12, 0.2, 0.28],
+        "light": { "reach": 1.12 },
+        "heavy": { "reach": 1.1 }
+      },
+      {
+        "id": "path.spear_sweep",
+        "style": "style.spear",
+        "name": "휘두르는 창",
+        "emoji": "🌀",
+        "desc": "넓게 휘둘러 치고, 날아오는 것을 쳐서 되돌려 보냅니다.",
+        "kind": "sweep",
+        "power": [1, 1.5, 2],
+        "light": { "damage": 0.85, "reach": 0.85, "arc": 3.6 },
+        "heavy": { "damage": 1.05, "reach": 0.9, "arc": 3.6 }
+      },
+      {
+        "id": "path.club_quake",
+        "style": "style.club",
+        "name": "땅울림 방망이",
+        "emoji": "💥",
+        "desc": "모아치면 땅이 울려, 빗나가도 둘레의 적이 다칩니다.",
+        "kind": "quake",
+        "power": [0.4, 0.6, 0.8],
+        "light": {},
+        "heavy": { "damage": 1.05 }
+      },
+      {
+        "id": "path.club_daze",
+        "style": "style.club",
+        "name": "몰아치는 방망이",
+        "emoji": "💫",
+        "desc": "가볍게 두들기고, 여섯 번째마다 상대가 휘청합니다.",
+        "kind": "daze",
+        "power": [500, 700, 900],
+        "light": { "damage": 0.8, "duration": 0.72 },
+        "heavy": { "damage": 0.9 }
+      },
+      {
+        "id": "path.bow_volley",
+        "style": "style.bow",
+        "name": "겹화살",
+        "emoji": "🪶",
+        "desc": "한 번에 세 대가 부챗살처럼 나갑니다. 가까울수록 다 맞습니다.",
+        "kind": "volley",
+        "power": [0.25, 0.35, 0.45],
+        "light": { "damage": 0.8 },
+        "heavy": { "damage": 0.85 }
+      },
+      {
+        "id": "path.bow_skewer",
+        "style": "style.bow",
+        "name": "꿰뚫는 화살",
+        "emoji": "🏹",
+        "desc": "오래 당기는 대신, 웅크린 적도 뚫고 준비하던 것을 멈춥니다.",
+        "kind": "skewer",
+        "power": [400, 700, 1000],
+        "light": { "damage": 0.9 },
+        "heavy": { "damage": 1.35 },
+        "charge": 1.2
+      }
+    ]
+  },
+  "fuse": { "slot": "slot.weapon", "tier": 7, "moneyRatio": 0.3 }
 }

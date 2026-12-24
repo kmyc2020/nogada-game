@@ -340,6 +340,48 @@
     "note": "한 싸움에 맞아도 다치지 않는 횟수"
   },
   {
+    "id": "combat.guard",
+    "name": "막는 힘",
+    "default": 0,
+    "unit": "%",
+    "note": "방패로 막을 때 줄어드는 피해의 비율. 0이면 방패가 없다"
+  },
+  {
+    "id": "combat.parry",
+    "name": "되받아치기",
+    "default": 0,
+    "unit": "%",
+    "note": "딱 맞춰 막았을 때 돌려주는 피해(모아치기 피해의 비율)"
+  },
+  {
+    "id": "combat.mirror",
+    "name": "되쏘기",
+    "default": 0,
+    "unit": "%",
+    "note": "딱 맞춰 막은 날아오는 것을 되쏠 때 더하는 피해(되받아치기의 배율)"
+  },
+  {
+    "id": "combat.thorn",
+    "name": "가시",
+    "default": 0,
+    "unit": "%",
+    "note": "방패로 그냥 막아도 돌려주는 피해(그냥 치기 피해의 비율)"
+  },
+  {
+    "id": "combat.mend",
+    "name": "다시 차는 숨",
+    "default": 0,
+    "unit": "%",
+    "note": "딱 맞춰 막았을 때 차는 체력의 비율"
+  },
+  {
+    "id": "combat.gong",
+    "name": "울림",
+    "default": 0,
+    "unit": "ms",
+    "note": "딱 맞춰 막았을 때 상대가 더 흔들리는 시간(밀리초)"
+  },
+  {
     "id": "combat.arc",
     "name": "번지는 번개",
     "default": 0,

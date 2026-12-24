@@ -30,13 +30,15 @@ Promise.all([
           ? import('./ui/try/TryInn').then((m) => m.TryInn)
           : /^lord(\.|$)/.test(trying ?? '')
             ? import('./ui/try/TryLord').then((m) => m.TryLord)
-            : /^ring(\.|$)/.test(trying ?? '')
-              ? import('./ui/try/TryRing').then((m) => m.TryRing)
-              : /^(own|forge|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
-                    trying ?? '',
-                  )
-                ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
-                : null,
+            : /^(shield|path)(\.|$)/.test(trying ?? '')
+              ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
+              : /^ring(\.|$)/.test(trying ?? '')
+                ? import('./ui/try/TryRing').then((m) => m.TryRing)
+                : /^(own|forge|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                      trying ?? '',
+                    )
+                  ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
+                  : null,
   trying ? import('./data/words').then((w) => w.wordsReady) : null,
 ]).then(
   ([{ getGameData }, Try]) => {

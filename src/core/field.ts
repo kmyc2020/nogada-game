@@ -6,7 +6,8 @@
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
 import { isOwnSky, ragingFoe, prepMul, type HuntTrace } from './hunts';
-import { wearByFight, type FightKind } from './repair';
+import { practice } from './paths';
+import { gearInUse, wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
 import { bossTired, foodHeal, trailRecord } from './explore';
@@ -424,6 +425,9 @@ export function applyFight(
   // 먹고 나은 만큼은 더 맞은 것이다
   const healed = eaten.reduce((n, id) => n + foodHeal(data, id), 0) * foodMulOf(draft, data);
   const hurt = (out.hp + healed - hp) / maxHpOf(draft, data);
+  // 무기는 손에 든 그대로다. 이겨야 손에 익는다
+  const style = gearInUse(draft, data, data.jobs.explore.toolSlot)?.style;
+  if (style && outcome === 'won') practice(draft, data, style, kind);
   wearByFight(draft, data, { kind, lost: outcome === 'lost', hurt });
   out.hp = Math.ceil(hp);
   return null;

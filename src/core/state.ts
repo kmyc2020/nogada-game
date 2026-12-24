@@ -23,7 +23,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 48;
+export const SAVE_VERSION = 49;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -302,6 +302,12 @@ export interface GameState {
     awakeMiss: Record<string, number>;
     /** 두드린 모양(M9-20a): 도구 ID → [무겁게, 날카롭게, 길게]의 단계 */
     shape: Record<string, [number, number, number]>;
+    /** 고른 갈래(M9-20b): 무기 종류 → 갈래 ID */
+    path: Record<string, string>;
+    /** 갈래마다 쌓인 익힘 */
+    skill: Record<string, number>;
+    /** 합친 전설(M9-20b): 힘을 받은 도구 ID → 힘을 내준 도구 ID */
+    fused: Record<string, string>;
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
@@ -429,6 +435,9 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       awake: [],
       awakeMiss: {},
       shape: {},
+      path: {},
+      skill: {},
+      fused: {},
     },
     explore: {},
     fields: structuredClone(NEW_FIELDS),

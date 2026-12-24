@@ -2872,6 +2872,32 @@ a {
 .talk__emoji {
   font-size: 2.2rem;
 }
+.path-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.path-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: center;
+  padding: 12px 10px;
+  border: 2px solid var(--line, #d8c49a);
+  border-radius: 14px;
+  text-align: center;
+}
+.path-card.is-on {
+  border-color: #e67700;
+}
+.path-card__emoji {
+  font-size: 2rem;
+}
+.path-card .meter,
+.path-card .button {
+  width: 100%;
+}
+
 .trait {
   display: grid;
   grid-template-columns: auto 1fr auto;

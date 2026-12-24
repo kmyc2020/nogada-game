@@ -26,6 +26,7 @@ import {
   foeMove,
   foeStage,
   nextFood,
+  QUAKE_RADIUS,
   RING_WIDTH,
   stagesOf,
   startDuel,
@@ -150,6 +151,10 @@ export function createDuelScene(
   /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */
   const hasBombs = s.me.bombs > 0;
   const pet = plan.kit?.pet ?? null;
+  /** 땅울림 방망이의 울림 */
+  let tremor = { at: -1e9, x: 0, y: 0 };
+  /** 딱 맞춰 막은 자리에서 퍼지는 고리 */
+  let clang = { at: -1e9, x: 0, y: 0, big: false };
   let boom = { x: 0, y: 0, r: 0, at: -1e9 };
   let phase: Phase = opts.autoStart ? 'fight' : 'ready';
   let now = 0;
@@ -364,6 +369,31 @@ export function createDuelScene(
       case 'free':
         note(s.me.x, s.me.y - 34, label('free'), '#2f6f3f', 20);
         burst(s.me.x, s.me.y, '#f1eefb', 12, 160);
+        break;
+      case 'fend':
+        note(e.x, e.y - 30, label('fend'), '#5c6b78', 17);
+        burst(e.x, e.y, '#ced4da', 8, 130);
+        break;
+      case 'parry':
+        note(e.x, e.y - 40, label('parry'), '#e67700', 30);
+        burst(e.x + Math.cos(s.me.dir) * 18, e.y + Math.sin(s.me.dir) * 18, '#ffe066', 26, 280);
+        shake = 12;
+        clang = { at: now, x: e.x, y: e.y, big: e.gong };
+        break;
+      case 'flurry':
+        note(e.x, e.y - 34, label('flurry'), '#1c7ed6', 18);
+        break;
+      case 'tip':
+        note(e.x, e.y - 50, label('tip'), '#d9480f', 20);
+        break;
+      case 'swat':
+        note(e.x, e.y - 20, label('swat'), '#e67700', 20);
+        burst(e.x, e.y, '#ffe066', 10, 180);
+        break;
+      case 'quake':
+        tremor = { at: now, x: e.x, y: e.y };
+        shake = 11;
+        burst(e.x, e.y, '#c9a26b', 18, 230);
         break;
       case 'ward':
         note(e.x, e.y - 34, label('ward'), '#6741d9', 22);
@@ -1525,6 +1555,8 @@ export function createDuelScene(
     drawHero(g, {
       glow: plan.glow ?? null,
       blade: plan.blade ?? null,
+      shield: plan.shield ?? null,
+      path: plan.config.path?.kind ?? null,
       me: s.me,
       t: s.t,
       now,
@@ -1616,7 +1648,11 @@ export function createDuelScene(
         on: s.t >= s.me.dashReadyAt,
         title: label(isMounted(s) ? 'getOff' : 'dash'),
       },
-      throw: { on: s.t >= s.me.throwReadyAt, title: label('throw') },
+      throw: {
+        on: s.t >= s.me.throwReadyAt || s.me.guard !== null,
+        title: label(plan.kit?.talents?.shield ? 'guard' : 'throw'),
+        ...(plan.kit?.talents?.shield && { color: s.me.guard ? '#e0a92e' : '#3d6b8a' }),
+      },
       eat: {
         on: food !== null && s.me.hp < s.me.maxHp,
         title: `${food?.emoji ?? plan.config.food.emoji}${s.me.food}`,
@@ -1777,6 +1813,26 @@ export function createDuelScene(
         drawArrow(g, rock, { full: heavy, back: !!echo, glow: plan.glow ?? null });
         continue;
       }
+      if (rock.wave) {
+        g.save();
+        g.translate(rock.x, rock.y);
+        g.rotate(Math.atan2(rock.vy, rock.vx));
+        g.strokeStyle = plan.glow ?? '#e7f5ff';
+        g.shadowColor = plan.glow ?? '#74c0fc';
+        g.shadowBlur = 10;
+        g.lineCap = 'round';
+        for (const [r, w] of [
+          [26, 7],
+          [18, 3],
+        ] as const) {
+          g.lineWidth = w;
+          g.beginPath();
+          g.arc(-r * 0.6, 0, r, -0.95, 0.95);
+          g.stroke();
+        }
+        g.restore();
+        continue;
+      }
       g.save();
       g.translate(rock.x, rock.y);
       g.rotate(now / 60);
@@ -1792,6 +1848,21 @@ export function createDuelScene(
       drawPetShow(g, pet, now - shown.at, { me: s.me, foe: s.foe, from: shown.from });
       drawAfter(g, pet, now - struck.at, struck);
       drawBlessing(g, pet, now, s.me, s.t < s.pet.furyUntil, s.pet.shield > 0);
+    }
+    if (now - tremor.at < 360) {
+      const k = (now - tremor.at) / 360;
+      g.globalAlpha = 0.8 * (1 - k);
+      for (const lag of [0, 0.25])
+        if (k > lag)
+          ring(g, tremor.x, tremor.y, QUAKE_RADIUS * Math.min(1, k * 1.4 - lag), 1, '#a47148');
+      g.globalAlpha = 1;
+    }
+    if (now - clang.at < 420) {
+      const k = (now - clang.at) / 420;
+      g.globalAlpha = 1 - k;
+      for (const more of clang.big ? [0, 26, 52] : [0])
+        ring(g, clang.x, clang.y, 16 + more + k * (clang.big ? 170 : 62), 1, '#ffd43b');
+      g.globalAlpha = 1;
     }
     if (now - boom.at < 260) {
       const k = (now - boom.at) / 260;

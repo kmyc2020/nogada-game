@@ -123,6 +123,7 @@ import {
   roadNow,
   takeRoad,
 } from './road';
+import { pathTier } from './paths';
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
   alloyBlock,
@@ -131,9 +132,12 @@ import {
   engraveBlock,
   engraveCost,
   gearPlus,
+  isLent,
   isGear,
   madeItems,
   makeBlock,
+  meldBlock,
+  meldCost,
   upgradeBlock,
   toolPrice,
   upgradeCost,
@@ -722,6 +726,23 @@ const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: numb
   return true;
 };
 
+/** 싸움의 결과를 적고, 무기의 갈래가 한 단 자랐으면 알린다(M9-20b) */
+function fought(draft: GameState, ctx: HandlerContext, ...rest: Tail<typeof applyFight>) {
+  const { data } = ctx;
+  const tiers = () => data.gear.paths.list.map((x) => pathTier(draft, data, x.id));
+  const before = tiers();
+  const wrong = applyFight(draft, data, ...rest);
+  if (!wrong)
+    tiers().forEach((tier, i) => {
+      if (tier > before[i]!)
+        ctx.emit({ type: 'gear/skilled', pathId: data.gear.paths.list[i]!.id, tier });
+    });
+  return wrong;
+}
+type Tail<F> = F extends (draft: GameState, data: GameData, ...rest: infer R) => unknown
+  ? R
+  : never;
+
 /** 마을에 닿는다. 배낭을 창고에 풀고 나들이를 탐험 한 판으로 셈한다. 한 일이 없으면 판으로 치지 않는다 */
 function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { out, field } = outingOf(draft, ctx);
@@ -781,7 +802,7 @@ function fightDeep(
   const foe = floorFoes(before, data).find((f) => f.index === index);
   if (!foe || run.beaten.includes(index) || boss !== isBossRoom(data, run))
     return ctx.reject('nothing-here');
-  const wrong = applyFight(draft, data, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
+  const wrong = fought(draft, ctx, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
   if (wrong) return ctx.reject(wrong);
   const won = result.outcome === 'won';
   if (won) {
@@ -949,6 +970,7 @@ const handlers: HandlerTable = {
     if (!draft.tools.owned.includes(tool.id)) return ctx.reject('tool-not-owned');
     // 판 계획이 장착 도구로 정해지므로 판 도중에는 바꿀 수 없다
     if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (isLent(draft, tool.id)) return ctx.reject('tool-lent');
     const previous = draft.tools.equipped[tool.slot] ?? null;
     if (previous === tool.id) return;
     draft.tools.equipped[tool.slot] = tool.id;
@@ -958,6 +980,13 @@ const handlers: HandlerTable = {
       toolId: tool.id,
       previousToolId: previous,
     });
+  },
+  'tool/unequip': (draft, { slotId }, ctx) => {
+    const toolId = ctx.before.tools.equipped[slotId];
+    if (!ctx.data.slotById[slotId]?.optional || !toolId) return ctx.reject('unknown-tool');
+    if (ctx.before.jobs.active) return ctx.reject('job-in-progress');
+    delete draft.tools.equipped[slotId];
+    ctx.emit({ type: 'tool/unequipped', slotId, toolId });
   },
   'tool/buy': (draft, { toolId, equip }, ctx) => {
     const { data, before } = ctx;
@@ -1024,6 +1053,29 @@ const handlers: HandlerTable = {
     draft.gear.trait[toolId] = traitId;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
+  },
+  'gear/path': (draft, { pathId }, ctx) => {
+    const def = ctx.data.gear.paths.list.find((x) => x.id === pathId);
+    if (!def) return ctx.reject('unknown-tool');
+    if (ctx.before.jobs.active || ctx.before.fields.out) return ctx.reject('job-in-progress');
+    if (ctx.before.gear.path[def.style] === pathId) return ctx.reject('already-done');
+    draft.gear.path[def.style] = pathId;
+    ctx.emit({ type: 'gear/pathed', pathId });
+  },
+  'gear/fuse': (draft, { toolId, guestId }, ctx) => {
+    const { data, before } = ctx;
+    const block = meldBlock(before, data, toolId, guestId);
+    if (block) return ctx.reject(block);
+    const price = guestId ? meldCost(before, data, data.toolById[toolId]!) : 0;
+    if (guestId) {
+      spend(draft, price);
+      draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + price;
+      draft.gear.fused[toolId] = guestId;
+      // 힘을 내준 것을 들고 있었으면 받은 쪽으로 바꿔 든다
+      const { slot } = data.toolById[toolId]!;
+      if (draft.tools.equipped[slot] === guestId) draft.tools.equipped[slot] = toolId;
+    } else delete draft.gear.fused[toolId];
+    ctx.emit({ type: 'gear/fused', toolId, guestId, price });
   },
   'gear/forge': (draft, { toolId, strikes, keep }, ctx) => {
     const { data, before } = ctx;
@@ -1516,7 +1568,7 @@ const handlers: HandlerTable = {
     const room = foe && site.rooms.find((r) => r.id === foe.room);
     if (!foe || foe.done || room?.kind !== 'fight') return ctx.reject('nothing-here');
     const kind = room.odd ? 'odd' : 'foe';
-    const wrong = applyFight(draft, data, result, eatFrom(draft, data), kind);
+    const wrong = fought(draft, ctx, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
     const { outcome } = result;
     const won = outcome === 'won';
@@ -1550,7 +1602,7 @@ const handlers: HandlerTable = {
       return ctx.reject('not-enough-time');
     const boss = doorBoss(before, data, field, door);
     const kind = door.guard?.rank ?? 'boss';
-    const wrong = applyFight(draft, data, result, eatFrom(draft, data), kind);
+    const wrong = fought(draft, ctx, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
     passMinutes(draft, data, data.fields.params.doorMin);
     const { outcome } = result;
@@ -1641,7 +1693,7 @@ const handlers: HandlerTable = {
     let items = picked.gets;
     if (choice === 'fight') {
       if (!result) return ctx.reject('invalid-result');
-      const wrong = applyFight(draft, data, result, eat, 'foe');
+      const wrong = fought(draft, ctx, result, eat, 'foe');
       if (wrong) return ctx.reject(wrong);
       const won = result.outcome === 'won';
       const foe = roadFoe(ctx.before, data)!;

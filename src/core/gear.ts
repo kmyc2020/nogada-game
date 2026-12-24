@@ -35,13 +35,58 @@ export const isAwake = (state: GameState, toolId: string): boolean =>
 export const toolName = (state: GameState, tool: ToolDef): string =>
   tool.awake && isAwake(state, tool.id) ? tool.awake.name : tool.name;
 
-/** 도구에 적힌 힘. 깨어났으면 더하는 힘과 곱하는 힘이 함께 커진다 */
+/** 도구에 적힌 힘. 깨어났으면 더하는 힘과 곱하는 힘이 함께 커진다. 합친 전설이 있으면 그 특별한 힘이 붙는다 */
 export function ownEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
+  const guest = data.toolById[state.gear.fused[tool.id] ?? ''];
+  return [...awakeEffects(state, data, tool), ...(guest ? specialEffects(state, data, guest) : [])];
+}
+
+/** 전설 무기만의 힘: 곱하는 공격력 말고 더하는 것 */
+export const specialEffects = (state: GameState, data: GameData, tool: ToolDef): Effect[] =>
+  awakeEffects(state, data, tool).filter((e) => 'add' in e);
+
+function awakeEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
   if (!isAwake(state, tool.id)) return tool.effects;
   const { add, mul } = data.gear.awake;
   return tool.effects.map((e) =>
     'add' in e ? { ...e, add: e.add * add } : { ...e, mul: e.mul * mul },
   );
+}
+
+// ── 전설 합치기(M9-20b) ─────────────────────────────────────
+
+/** 힘을 내주어 따로 들 수 없는 무기인지 */
+export const isLent = (state: GameState, toolId: string): boolean =>
+  Object.values(state.gear.fused).includes(toolId);
+
+export const canFuse = (data: GameData, tool: ToolDef): boolean =>
+  tool.slot === data.gear.fuse.slot && tool.tier === data.gear.fuse.tier;
+
+export const meldCost = (state: GameState, data: GameData, tool: ToolDef): number =>
+  Math.round(toolPrice(state, data, tool) * data.gear.fuse.moneyRatio);
+
+/** hostId가 guestId의 힘을 받을 수 없는 까닭. guestId가 null이면 도로 나누기 */
+export function meldBlock(
+  state: GameState,
+  data: GameData,
+  hostId: string,
+  guestId: string | null,
+): RejectReason | null {
+  const host = data.toolById[hostId];
+  if (!host || !canFuse(data, host)) return 'unknown-tool';
+  if (!state.tools.owned.includes(hostId)) return 'tool-not-owned';
+  if (state.jobs.active || state.fields.out) return 'job-in-progress';
+  const now = state.gear.fused[hostId];
+  if (guestId === null) return now ? null : 'unknown-tool';
+  const guest = data.toolById[guestId];
+  if (!guest || !canFuse(data, guest) || guestId === hostId) return 'unknown-tool';
+  if (!state.tools.owned.includes(guestId)) return 'tool-not-owned';
+  if (now === guestId) return 'already-done';
+  if (isLent(state, hostId) || isLent(state, guestId) || state.gear.fused[guestId])
+    return 'tool-lent';
+  if (smithTier(state, data) < host.tier) return 'wrong-region';
+  if (state.player.money < meldCost(state, data, host)) return 'not-enough-money';
+  return null;
 }
 
 /** 전설 장비를 깨우는 재료: 초전설이면 무엇이든 하나 */
