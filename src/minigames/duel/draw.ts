@@ -557,6 +557,154 @@ export function drawImugiBody(
   g.restore();
 }
 
+/**
+ * 옆에서 본 흰 그늘 범(M8-06b). 왼쪽을 본다. walk로 다리가 움직인다.
+ * ghost면 떨어져 나온 그림자: 새까맣고 눈만 빛난다
+ */
+export function drawTiger(
+  g: Ctx,
+  r: number,
+  o: { walk: number; glow: boolean; tired: boolean; ghost: boolean; now: number },
+): void {
+  const ink = o.ghost ? '#120c26' : '#2b2342';
+  const fur = o.ghost ? '#241a45' : o.tired ? '#dcdce8' : '#ffffff';
+  const dim = o.ghost ? '#1a1236' : '#c9c8e6';
+  g.save();
+  g.scale(r / 27, r / 27);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 등에서 피어오르는 그늘
+  if (!o.ghost)
+    for (let i = 0; i < 7; i++) {
+      const t = (o.now / 1300 + i / 7) % 1;
+      const x = -14 + i * 8 + Math.sin(i * 3 + t * 4) * 5;
+      disc(g, x, -12 - t * 26, 8 * (1 - t) + 1, `rgba(72,49,140,${0.45 * (1 - t)})`);
+    }
+  // 꼬리
+  const sway = Math.sin(o.now / 190) * 6;
+  for (const [w, color] of [
+    [10, ink],
+    [6, fur],
+  ] as const) {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(24, 0);
+    g.bezierCurveTo(42, 4, 40, -22 + sway, 52, -24 + sway);
+    g.stroke();
+  }
+  disc(g, 51, -24 + sway, 4.4, ink);
+  // 다리: 먼 쪽 둘, 가까운 쪽 둘
+  const leg = (x: number, phase: number, color: string) => {
+    const swing = Math.sin(o.walk + phase) * 7;
+    for (const [w, c] of [
+      [13, ink],
+      [9, color],
+    ] as const) {
+      g.strokeStyle = c;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x, 8);
+      g.lineTo(x + swing, 23);
+      g.lineTo(x + swing - 3, 24);
+      g.stroke();
+    }
+  };
+  leg(-9, Math.PI, dim);
+  leg(23, 0, dim);
+  // 몸
+  const body = (grow: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(7, 1, 25 + grow, 14 + grow, -0.06, 0, Math.PI * 2);
+    g.fill();
+  };
+  body(2.2, ink);
+  body(0, fur);
+  leg(-14, 0, fur);
+  leg(17, Math.PI, fur);
+  g.fillStyle = fur;
+  g.beginPath();
+  g.ellipse(4, 3, 20, 10, 0, 0, Math.PI * 2);
+  g.fill();
+  // 줄무늬
+  g.strokeStyle = o.ghost ? '#3b2a73' : ink;
+  g.lineWidth = 3;
+  g.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const x = -3 + i * 7;
+    g.moveTo(x, -12);
+    g.quadraticCurveTo(x + 4, -6, x + 1, 0);
+  }
+  g.stroke();
+  // 머리
+  const bow = o.tired ? 7 : 0;
+  g.translate(-21, -9 + bow);
+  for (const side of [-1, 1]) {
+    disc(g, side * 10, -11, 6.4, ink);
+    disc(g, side * 10, -11, 4.2, o.ghost ? '#3b2a73' : '#f3c4d3');
+  }
+  disc(g, 0, 0, 16.6, ink);
+  disc(g, 0, 0, 14.6, fur);
+  disc(g, -4.5, 7, 6, o.ghost ? '#2e2158' : '#f1efff');
+  disc(g, 3.5, 7, 6, o.ghost ? '#2e2158' : '#f1efff');
+  g.strokeStyle = o.ghost ? '#3b2a73' : ink;
+  g.lineWidth = 2.4;
+  g.beginPath();
+  // 이마의 무늬와 볼의 줄
+  g.moveTo(-5, -11);
+  g.lineTo(4, -11);
+  g.moveTo(-4, -7.5);
+  g.lineTo(3, -7.5);
+  g.moveTo(-0.5, -12);
+  g.lineTo(-0.5, -4);
+  g.moveTo(14, 0);
+  g.lineTo(9, 1);
+  g.moveTo(13, 5);
+  g.lineTo(9, 5);
+  g.moveTo(-14, 0);
+  g.lineTo(-11, 1);
+  g.stroke();
+  for (const side of [-1, 1]) {
+    const x = side * 6 - 0.8;
+    if (o.tired) {
+      g.beginPath();
+      g.moveTo(x - 2.6, -0.5);
+      g.lineTo(x + 2.6, 0.8);
+      g.stroke();
+      continue;
+    }
+    const eye = o.glow ? '#ff6b6b' : '#74c0fc';
+    disc(g, x, 0, 6.5, o.ghost || o.glow ? 'rgba(255,224,102,0.35)' : 'rgba(0,0,0,0)');
+    disc(g, x, 0, 3.7, o.ghost ? '#ffe066' : ink);
+    if (!o.ghost) {
+      disc(g, x, 0, 2.9, eye);
+      disc(g, x - 0.5, 0, 1.4, '#0b0820');
+    }
+  }
+  g.fillStyle = o.ghost ? '#0b0820' : '#e8799a';
+  g.beginPath();
+  g.moveTo(-3, 3.5);
+  g.lineTo(2, 3.5);
+  g.lineTo(-0.5, 6.5);
+  g.closePath();
+  g.fill();
+  // 달처럼 휜 송곳니
+  g.fillStyle = o.ghost ? '#ffe066' : '#fff3bf';
+  g.strokeStyle = ink;
+  g.lineWidth = 0.9;
+  for (const x of [-5, 4]) {
+    g.beginPath();
+    g.moveTo(x - 1.8, 9);
+    g.lineTo(x + 1.8, 9);
+    g.lineTo(x, 16);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.restore();
+}
+
 /** 떠 있는 여의주. crack(0~1)이 오를수록 금이 간다. charge(0~1)가 차면 벼락을 부른다 */
 export function drawOrb(
   g: Ctx,

@@ -14,6 +14,7 @@ import {
   duelWeapon,
   bodyTip,
   foeIsAway,
+  ghostAt,
   FLAME_RADIUS,
   foeIsCrusted,
   foeIsCurled,
@@ -59,6 +60,7 @@ import {
   drawSilk,
   drawSpider,
   drawTails,
+  drawTiger,
   emojiAt,
   foeAt,
   textAt,
@@ -316,6 +318,10 @@ export function createDuelScene(
         note(e.x, e.y - 34, label('crack'), '#d9480f', 26);
         burst(e.x, e.y, '#ffe066', 30, 280);
         shake = 13;
+        break;
+      case 'fang':
+        note(e.x, e.y - 40, label('fang'), '#5f3dc4', 20);
+        burst(e.x, e.y, '#dee2ff', 16, 220);
         break;
       case 'arc':
         arc = { at: now, from: e.from, to: e.to };
@@ -617,6 +623,54 @@ export function createDuelScene(
     }
   }
 
+  /** 범에게서 떨어져 나와 지나온 길을 되짚는 그림자 */
+  function drawGhosts(g: CanvasRenderingContext2D) {
+    for (const h of s.hazards) {
+      if (h.kind !== 'ghost') continue;
+      const { x, y } = ghostAt(s, h);
+      const waits = s.t < h.at;
+      g.save();
+      g.globalAlpha = waits ? 0.55 : 0.9;
+      g.translate(x, y);
+      if (h.b.x > h.a.x) g.scale(-1, 1);
+      const walk = waits || calm ? 0 : now / 45;
+      drawTiger(g, enemy.radius, { walk, glow: false, tired: false, ghost: true, now });
+      g.restore();
+    }
+  }
+
+  /** 달빛 한 자리만 남기고 덮는 어둠. 깔리기 전에는 옅다 */
+  function drawMoonlight(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'flood' }>) {
+    const { left, top, right, bottom } = ARENA;
+    const { x, y } = th.spots[0]!;
+    g.save();
+    g.fillStyle = `rgba(18,10,48,${0.16 + 0.5 * th.progress ** 2})`;
+    g.beginPath();
+    g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+    g.moveTo(x + th.r, y);
+    g.arc(x, y, th.r, 0, TAU);
+    g.fill('evenodd');
+    g.beginPath();
+    g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+    g.clip();
+    const glow = g.createRadialGradient(x, y, th.r * 0.2, x, y, th.r);
+    glow.addColorStop(0, 'rgba(255,249,219,0.6)');
+    glow.addColorStop(1, 'rgba(255,236,153,0.25)');
+    disc(g, x, y, th.r, 'rgba(255,255,255,0)');
+    g.fillStyle = glow;
+    g.fill();
+    g.strokeStyle = '#ffe066';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(x, y, th.r, 0, TAU);
+    g.stroke();
+    if (th.progress < 1) {
+      ring(g, x, y, th.r, 1 - th.progress, '#1971c2');
+      textAt(g, '⬇', x, y - 14 + (calm ? 0 : Math.sin(now / 110) * 4), 24, '#1971c2');
+    }
+    g.restore();
+  }
+
   /** 창끝에서 번진 번개. 옮겨붙을 것이 없으면 둘레로 튄다 */
   function drawArc(g: CanvasRenderingContext2D) {
     const age = now - arc.at;
@@ -741,7 +795,8 @@ export function createDuelScene(
         continue;
       }
       if (th.kind === 'flood') {
-        drawFlood(g, th);
+        if (th.moon) drawMoonlight(g, th);
+        else drawFlood(g, th);
         continue;
       }
       if (th.kind === 'circle' && th.pool) {
@@ -951,6 +1006,7 @@ export function createDuelScene(
     const r = enemy.radius;
     const move = foeMove(plan, s);
     if (foeIsAway(s)) return;
+    const tiger = enemy.aura === 'tiger';
     let lift = 0;
     let rot = 0;
     let sx = 1;
@@ -973,7 +1029,7 @@ export function createDuelScene(
       lift = Math.sin(k * Math.PI) * 70;
       sy = 1.12;
     } else if (f.phase === 'act' && move.kind === 'charge') {
-      if (move.bounces > 0) rot = now / 55;
+      if (move.bounces > 0 && !tiger) rot = now / 55;
       else {
         rot = Math.sin(now / 40) * 0.12;
         sx = 1.12;
@@ -983,7 +1039,7 @@ export function createDuelScene(
       rot = Math.sin(now / 60) * 0.3;
       sx = Math.cos(now / 70) * 0.25 + 0.9;
     } else if (f.dive) {
-      rot = f.dir + Math.PI / 2;
+      rot = tiger ? 0 : f.dir + Math.PI / 2;
       lift = 10;
     } else if (f.phase === 'stunned') rot = Math.sin(now / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(now / 90) * 0.06;
@@ -1006,7 +1062,7 @@ export function createDuelScene(
     // 거미는 늘 노리는 쪽으로 머리를 둔다
     if (spider && !f.dive) rot += f.dir + Math.PI / 2;
     // 덮치는 동안 지나온 자리에 잔상이 남는다
-    if (f.dive && !calm && enemy.aura !== 'imugi')
+    if (f.dive && !calm && enemy.aura !== 'imugi' && !tiger)
       for (const back of [52, 28]) {
         g.save();
         g.globalAlpha = 0.18 + (52 - back) / 160;
@@ -1055,7 +1111,10 @@ export function createDuelScene(
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
-    g.scale(!winged && !spider && enemy.aura !== 'lump' && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
+    // 튕겨 달리거나 스쳐 가는 범은 가는 쪽을 본다
+    const runs = tiger && f.phase === 'act' && (move.kind === 'charge' || !!f.dive);
+    const right = (runs ? f.vx : Math.cos(f.dir)) > 0.1;
+    g.scale(!winged && !spider && enemy.aura !== 'lump' && right ? -sx : sx, sy);
     if (enemy.aura === 'eel' || enemy.aura === 'imugi') {
       // 몸은 위에서 마디로 그렸다
     } else if (spider) {
@@ -1065,6 +1124,15 @@ export function createDuelScene(
         glow: f.enraged,
         tired: foeIsOpen(plan, s) || s.outcome === 'won',
         baby: false,
+      });
+    } else if (tiger) {
+      const walks = f.phase === 'gap' || runs;
+      drawTiger(g, r, {
+        walk: walks && !calm ? now / (runs ? 45 : 110) : 0,
+        glow: f.enraged,
+        tired: foeIsOpen(plan, s) || s.outcome === 'won',
+        ghost: false,
+        now: calm ? 0 : now,
       });
     } else if (enemy.aura === 'lump') {
       const hard = foeIsCrusted(plan, s) && move.kind === 'crust';
@@ -1279,7 +1347,10 @@ export function createDuelScene(
     drawSilks(g);
     drawSerpent(g);
     drawFlames(g);
-    if (s.outcome === 'playing' && !foggy) drawThreats(g);
+    if (s.outcome === 'playing' && !foggy) {
+      drawThreats(g);
+      drawGhosts(g);
+    }
     if (!foggy) drawStrands(g);
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
@@ -1295,6 +1366,7 @@ export function createDuelScene(
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawThreats(g);
+      drawGhosts(g);
       drawStrands(g);
       if (foeIsAway(s)) drawEyes(g);
       else if (s.foe.dive) drawFoe(g);

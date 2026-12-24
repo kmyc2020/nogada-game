@@ -55,6 +55,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       heavyEcho: stats[STAT.combatHeavyEcho]!,
       flame: stats[STAT.combatFlame]!,
       arc: stats[STAT.combatArc]!,
+      fang: stats[STAT.combatFang]!,
       ward: Math.floor(stats[STAT.combatWard]!),
       steady: stats[STAT.combatSteady]! > 0,
       endure: stats[STAT.combatEndure]!,

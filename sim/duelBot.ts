@@ -195,6 +195,8 @@ function escape(
     if (th.kind === 'flood') {
       const off = (v: { x: number; y: number }) => Math.hypot(v.x - s.me.x, v.y - s.me.y);
       const spot = th.spots.reduce((a, b) => (off(b) < off(a) ? b : a));
+      // 떠도는 달빛은 안에 있기만 하면 하던 일을 한다
+      if (th.moon && off(spot) < th.r * 0.7) continue;
       // 안에 들어섰으면 끝날 때까지 기다린다
       if (off(spot) < th.r * 0.5) return { dir: [0, 0], urgent: false };
       const a = Math.atan2(spot.y - s.me.y, spot.x - s.me.x);

@@ -5443,6 +5443,191 @@
       },
       "winText": "하늘로 솟던 이무기가 힘을 잃고 갱 바닥에 길게 누웠습니다. 깨진 여의주 조각이 등불처럼 굴 안을 비춥니다.",
       "loseText": "머리카락이 온통 곤두선 채로 갱 어귀에서 깨어났습니다."
+    },
+    "foe.white_tiger": {
+      "hp": 680,
+      "radius": 29,
+      "speed": 88,
+      "gapMs": 390,
+      "moves": [
+        {
+          "id": "move.pounce",
+          "kind": "leap",
+          "name": "크게 덮치기",
+          "windup": 760,
+          "recover": 1300,
+          "open": true,
+          "radius": 82,
+          "air": 500,
+          "damage": 23
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "소리 없이 뛰기",
+          "windup": 520,
+          "recover": 190,
+          "radius": 54,
+          "air": 320,
+          "damage": 14
+        },
+        {
+          "id": "move.claw",
+          "kind": "swipe",
+          "name": "앞발 후려치기",
+          "windup": 620,
+          "recover": 420,
+          "radius": 88,
+          "damage": 19
+        },
+        {
+          "id": "move.claw_big",
+          "kind": "swipe",
+          "name": "온 힘으로 후려치기",
+          "windup": 720,
+          "recover": 1350,
+          "open": true,
+          "radius": 102,
+          "damage": 24
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "그늘 가르기",
+          "windup": 680,
+          "recover": 200,
+          "speed": 450,
+          "bounces": 0,
+          "stun": 1500,
+          "damage": 21
+        },
+        {
+          "id": "move.rush_twice",
+          "kind": "charge",
+          "name": "그늘 두 번 가르기",
+          "windup": 660,
+          "recover": 200,
+          "speed": 440,
+          "bounces": 1,
+          "stun": 1700,
+          "damage": 21
+        },
+        {
+          "id": "move.scratch",
+          "kind": "rain",
+          "name": "그림자 발톱",
+          "windup": 540,
+          "recover": 160,
+          "shape": "line",
+          "count": 8,
+          "every": 75,
+          "delay": 640,
+          "radius": 30,
+          "damage": 13,
+          "emoji": "🌑"
+        },
+        {
+          "id": "move.roar",
+          "kind": "ring",
+          "name": "달을 부르는 포효",
+          "windup": 800,
+          "recover": 300,
+          "rings": 3,
+          "every": 700,
+          "speed": 140,
+          "gaps": 2,
+          "gap": 80,
+          "turn": 55,
+          "damage": 14,
+          "emoji": "💨"
+        },
+        {
+          "id": "move.echo",
+          "kind": "echo",
+          "name": "그림자 떼어 놓기",
+          "windup": 700,
+          "recover": 250,
+          "lag": 950,
+          "hold": 15000,
+          "mul": 0.7
+        },
+        {
+          "id": "move.wane",
+          "kind": "moon",
+          "name": "달 이지러뜨리기",
+          "windup": 760,
+          "recover": 250,
+          "tell": 1500,
+          "hold": 9500,
+          "radius": 84,
+          "speed": 36,
+          "damage": 11
+        },
+        {
+          "id": "move.stalk",
+          "kind": "veil",
+          "name": "어둠에서 덮치기",
+          "windup": 560,
+          "recover": 1600,
+          "open": true,
+          "dives": 3,
+          "tell": 860,
+          "speed": 600,
+          "stun": 2800,
+          "damage": 22
+        },
+        {
+          "id": "move.yawn",
+          "kind": "rest",
+          "name": "앞발 핥기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.hop", "move.pounce"] },
+        { "weight": 3, "moves": ["move.scratch", "move.claw_big"] },
+        { "weight": 3, "moves": ["move.rush", "move.yawn"] }
+      ],
+      "rage": {
+        "below": 0.76,
+        "name": "그림자가 따로 움직인다",
+        "mood": "#5f3dc4",
+        "enter": ["move.echo", "move.claw"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.echo", "move.pounce"] },
+          { "weight": 3, "moves": ["move.rush_twice", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.hop", "move.claw", "move.yawn"] }
+        ]
+      },
+      "last": {
+        "below": 0.5,
+        "name": "달이 이지러진다",
+        "mood": "#364fc7",
+        "enter": ["move.wane"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.wane", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.hop", "move.pounce"] },
+          { "weight": 3, "moves": ["move.echo", "move.rush"] },
+          { "weight": 2, "moves": ["move.roar", "move.yawn"] }
+        ]
+      },
+      "end": {
+        "below": 0.24,
+        "name": "그믐밤, 두 눈만 빛난다",
+        "mood": "#1f1838",
+        "fog": "night",
+        "enter": ["move.stalk"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.stalk"] },
+          { "weight": 3, "moves": ["move.echo", "move.hop", "move.pounce"] },
+          { "weight": 3, "moves": ["move.wane", "move.claw_big"] },
+          { "weight": 2, "moves": ["move.rush_twice", "move.claw_big"] }
+        ]
+      },
+      "winText": "범이 큰 앞발을 거두고 달을 물어다 주었습니다. 그늘이 걷힌 자리에 하얀 이빨 하나가 빛납니다.",
+      "loseText": "하얀 꼬리가 등을 떠미는 꿈을 꾸다 마을 어귀에서 깼습니다."
     }
   }
 }

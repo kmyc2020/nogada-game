@@ -1720,10 +1720,30 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     damage,
     emoji,
   }),
+  /**
+   * 그림자 떼어 놓기(M8-06b): hold 동안, 후려치거나 덮치거나 달린 자리를 제 그림자가 lag 뒤에 한 번 더 친다. 피해는 본디의 mul배
+   */
+  z.strictObject({
+    kind: z.literal('echo'),
+    ...moveBase,
+    lag: positive,
+    hold: positive,
+    mul: ratio,
+  }),
+  /** 달 이지러뜨리기(M8-06b): tell 뒤부터 hold 동안 떠도는 달빛(반지름 radius, 빠르기 speed) 밖에 있으면 다친다. 적은 그동안 다음 행동을 한다 */
+  z.strictObject({
+    kind: z.literal('moon'),
+    ...moveBase,
+    tell: positive,
+    hold: positive,
+    radius: positive,
+    speed: positive,
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1830,8 +1850,10 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기 */
-        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi']).optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기, 흰 그늘 범 */
+        aura: z
+          .enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi', 'tiger'])
+          .optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -3471,7 +3493,9 @@ export const fieldsSchema = z.strictObject({
                     /** 제 날씨(M8-06b): 이런 날에는 hunts.sky만큼 세지고 주는 것 가운데 이것이 하나 는다 */
                     sky: z
                       .strictObject({
-                        weather: z.array(contentId).min(1),
+                        weather: z.array(contentId).min(1).optional(),
+                        /** 날씨 대신 달: 보름이나 그믐 */
+                        moon: z.enum(['full', 'new']).optional(),
                         /** 그 이튿날까지 */
                         next: z.boolean().optional(),
                         more: contentId,
@@ -3500,8 +3524,10 @@ export const fieldsSchema = z.strictObject({
                             items: z.array(contentId).min(1),
                           })
                           .optional(),
+                        /** 가게가 밤에도 팔아 손님이 이만큼 곱해진다 */
+                        shop: positive.optional(),
                         /** 마을에 그려지는 그림과 자리 */
-                        art: z.enum(['bonfire', 'lamps', 'beacon']),
+                        art: z.enum(['bonfire', 'lamps', 'beacon', 'guard']),
                         region: contentId,
                         at: point,
                         trophy: z.strictObject({ name, emoji }),

@@ -31,6 +31,7 @@ import { addToInventory } from './inventory';
 import { statValue } from './progression';
 import { reduce } from './reducer';
 import { planTrip } from './region';
+import { shopCustomerRate } from './shop';
 import { repairCost } from './repair';
 import { crossMinOf } from './road';
 import { weatherOn } from './world';
@@ -408,7 +409,7 @@ describe('최종 보스 번개 이무기(M8-06b)', () => {
     const s = hunter();
     const door = huntDoors(data).find(({ door }) => door.id === IMUGI)!.door;
     const stormy = (day: number) =>
-      day > 0 && door.guard!.hunt!.sky!.weather.includes(weatherOn(data, s.meta.seed, day).id);
+      day > 0 && door.guard!.hunt!.sky!.weather!.includes(weatherOn(data, s.meta.seed, day).id);
     let next = 0;
     for (let day = 1; day <= 400; day++) {
       s.clock.day = day;
@@ -458,5 +459,43 @@ describe('최종 보스 번개 이무기(M8-06b)', () => {
     s.tools.owned.push('tool.weapon.spear7');
     s.tools.equipped['slot.weapon'] = 'tool.weapon.spear7';
     expect(fighterOf(s, data)!.talents.arc).toBeGreaterThan(0);
+  });
+});
+
+describe('최종 보스 흰 그늘 범(M8-06b)', () => {
+  const TIGER = 'door.white_tiger';
+
+  it('날씨가 어떻든 그믐이 제 날이다', () => {
+    const s = hunter();
+    const { door } = huntDoors(data).find((x) => x.door.id === TIGER)!;
+    const days = Array.from({ length: 40 }, (_, i) => i + 1).filter((day) => {
+      s.clock.day = day;
+      return isOwnSky(s, data, door);
+    });
+    expect(days).toEqual([3, 13, 23, 33]);
+  });
+
+  it('이기면 가게가 밤에도 팔아 손님이 는다', () => {
+    const s = hunter();
+    const spot = data.shop.spots[0]!;
+    const before = shopCustomerRate(s, data, spot);
+    s.fields.doors[TIGER] = 1;
+    expect(shopCustomerRate(s, data, spot)).toBeCloseTo(before * 1.3);
+  });
+
+  it('이겨 봐야 달 이빨 칼과 달 이빨 낫을 만든다', () => {
+    const s = hunter();
+    for (const id of ['tool.weapon.sword7', 'tool.hoe.fang']) {
+      const tool = data.toolById[id]!;
+      s.player.regionId = tool.made!.region;
+      for (const i of tool.made!.items) addToInventory(s.inventory, i.item, i.qty);
+      s.fields.doors[TIGER] = 0;
+      expect(makeBlock(s, data, tool)).toBe('boss-first');
+      s.fields.doors[TIGER] = 1;
+      expect(makeBlock(s, data, tool)).toBeNull();
+    }
+    s.tools.owned.push('tool.weapon.sword7');
+    s.tools.equipped['slot.weapon'] = 'tool.weapon.sword7';
+    expect(fighterOf(s, data)!.talents.fang).toBe(1);
   });
 });

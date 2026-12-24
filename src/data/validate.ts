@@ -1020,6 +1020,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const w of sky?.weather ?? [])
         if (!world.weather.kinds.some((k) => k.id === w))
           push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, `없는 날씨입니다: ${w}`);
+      if (sky && !sky.weather === !sky.moon)
+        push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, '날씨나 달 가운데 하나만 정합니다');
       if (sky && !guard.loot.some((l) => l.item === sky.more))
         push(
           FILE_NAMES.fields,

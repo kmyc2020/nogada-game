@@ -6,6 +6,8 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
+      // 수천 번 재는 확률 시험이 GitHub의 느린 컴퓨터에서 5초를 넘긴다
+      testTimeout: 20_000,
       include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'sim/**/*.test.ts'],
       environment: 'node',
     },

@@ -56,6 +56,7 @@ export const STAT = {
   combatFlame: 'combat.flame',
   combatWard: 'combat.ward',
   combatArc: 'combat.arc',
+  combatFang: 'combat.fang',
   combatFoodMul: 'combat.foodMul',
   combatSteady: 'combat.steady',
   combatEndure: 'combat.endure',

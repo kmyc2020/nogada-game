@@ -32,7 +32,7 @@ import {
 import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
-import { drawBeacon, drawBonfire, drawLamps, drawWork } from './works';
+import { drawBeacon, drawBonfire, drawGuard, drawLamps, drawWork } from './works';
 import {
   buildWalkMap,
   findPath,
@@ -761,7 +761,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       });
     }
     for (const { at, art } of view.changes) {
-      const draw = { lamps: drawLamps, bonfire: drawBonfire, beacon: drawBeacon }[art];
+      const draw = { lamps: drawLamps, bonfire: drawBonfire, beacon: drawBeacon, guard: drawGuard }[
+        art
+      ];
       items.push({ y: at[1] + 6, draw: () => draw(g, at[0], at[1], calm ? 0 : now, lit) });
     }
     for (const p of def.places) {

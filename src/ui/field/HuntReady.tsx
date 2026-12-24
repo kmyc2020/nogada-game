@@ -12,6 +12,7 @@ import { isUnlocked } from '../../core/progression';
 import type { DoorDef, GameData, HuntNature } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
+import { villageText } from '../villageText';
 import { conditionText } from '../village/kit';
 
 const t = text.field.hunt;
@@ -37,7 +38,9 @@ export function HuntReady({ door }: { door: DoorDef }) {
   const nature = natureOf(data, door)!;
   const { trace, unlock, region, sky } = door.guard!.hunt!;
   const own = isOwnSky(state, data, door);
-  const skyName = data.world.weather.kinds.find((w) => w.id === sky?.weather[0])?.name ?? '';
+  const first = data.world.weather.kinds.find((w) => w.id === sky?.weather?.[0])?.name ?? '';
+  // 달을 보는 보스는 날씨 대신 달의 이름으로
+  const when = sky?.moon ? villageText.calendar.moon[sky.moon] : t.weather(first);
   const preps = prepsFor(state, data, nature);
   const need = traceNeed(data, door);
   const { found } = traceOf(state, door.id);
@@ -81,7 +84,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
       </ul>
       {sky && (
         <p class={own ? 'notice notice--warn' : 'muted small'} data-testid="hunt-sky">
-          🌬️ {own ? t.sky(skyName, !!sky.next) : t.skyHint(skyName, !!sky.next)}
+          🌬️ {own ? t.sky(when, !!sky.next) : t.skyHint(when, !!sky.next)}
         </p>
       )}
       <small class="muted">{t.note}</small>

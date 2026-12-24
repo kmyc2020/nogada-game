@@ -866,6 +866,19 @@
     "note": "용이 되지 못한 이무기가 놓친 구슬 조각. 흔들면 안에서 천둥소리가 납니다"
   },
   {
+    "id": "loot.moon_fang",
+    "name": "달 이빨",
+    "emoji": "🌙",
+    "color": "#dee2ff",
+    "category": "loot",
+    "basePrice": 9000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "흰 그늘 범이 물고 있던 달 조각. 그믐밤에도 희미하게 빛납니다"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

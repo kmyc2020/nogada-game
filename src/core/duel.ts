@@ -69,6 +69,8 @@ export interface DuelTalents {
   ward: number;
   /** 창끝에서 옆으로 번지는 번개: 치는 피해에 더하는 비율. 둘레의 부서지는 것도 함께 친다(번개 창) */
   arc: number;
+  /** 구르기를 마친 뒤 첫 한 대에 더하는 배율(달 이빨 칼) */
+  fang: number;
   steady: boolean;
   endure: number;
   dashes: number;
@@ -86,6 +88,7 @@ export const NO_TALENTS: DuelTalents = {
   flame: 0,
   ward: 0,
   arc: 0,
+  fang: 0,
   steady: false,
   endure: 0,
   dashes: 0,
@@ -170,6 +173,8 @@ export type DuelEvent =
   | { type: 'orbHit'; x: number; y: number; left: number }
   | { type: 'orbBreak'; x: number; y: number }
   | { type: 'arc'; from: Spot; to: Spot[] }
+  /** 구르기 뒤의 첫 한 대가 들어갔다 */
+  | { type: 'fang'; x: number; y: number }
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
@@ -273,6 +278,20 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       stun: number;
       heal: number;
     }
+  /** 뒤따르는 그림자: at부터 until까지 a에서 b로 달린다 */
+  | { kind: 'ghost'; at: number; until: number; a: Spot; b: Spot; r: number; hit: boolean }
+  /** 떠도는 달빛. at부터 until까지 이 밖은 어둠이다. (tx, ty) 쪽으로 흘러간다 */
+  | {
+      kind: 'moon';
+      at: number;
+      until: number;
+      x: number;
+      y: number;
+      tx: number;
+      ty: number;
+      r: number;
+      speed: number;
+    }
 );
 
 export interface Spot {
@@ -307,6 +326,8 @@ export interface DuelState {
     rollSafeUntil: number;
     /** 이 시각까지 다음 한 대가 세다(틈새 치기) */
     counterUntil: number;
+    /** 이 시각까지 다음 한 대가 세다(달 이빨) */
+    fangUntil: number;
     /** 모아치기의 메아리가 들어갈 때와 방향 */
     echo: { at: number; dir: number } | null;
     /** 모아치기가 남긴 불길. next = 다음에 태울 때 */
@@ -367,6 +388,8 @@ export interface DuelState {
     stage: number;
     /** 껍질에 남은 단단함(굳은 동안만) */
     shell: number;
+    /** 제 그림자가 따로 움직이는 동안 */
+    echo: { until: number; lag: number; mul: number } | null;
     phraseCount: number;
     lastPhrase: number;
   };
@@ -472,6 +495,8 @@ export type Threat =
       progress: number;
       emoji: string;
       hazard: number;
+      /** 붉은 빛 대신 어둠으로 그린다 */
+      moon?: true;
     }
   /** 밀려오는 장막. at은 (nx, ny) 쪽으로 잰 자리, soon이면 아직 오지 않고 틈만 보인다 */
   | {
@@ -652,6 +677,12 @@ export function bodyTip(s: DuelState, h: { born: number; grow: number; a: Spot; 
   return { x: h.a.x + (h.b.x - h.a.x) * k, y: h.a.y + (h.b.y - h.a.y) * k };
 }
 
+/** 뒤따르는 그림자가 지금 있는 곳 */
+export function ghostAt(s: DuelState, h: { at: number; until: number; a: Spot; b: Spot }): Spot {
+  const k = clamp((s.t - h.at) / Math.max(1, h.until - h.at), 0, 1);
+  return { x: h.a.x + (h.b.x - h.a.x) * k, y: h.a.y + (h.b.y - h.a.y) * k };
+}
+
 function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
   const list: Threat[] = [];
   for (const h of s.hazards) {
@@ -711,6 +742,21 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
         hazard: h.id,
         body: true,
       });
+      continue;
+    }
+    if (h.kind === 'ghost') {
+      const { x, y } = ghostAt(s, h);
+      const length = Math.hypot(h.b.x - x, h.b.y - y);
+      if (length < 1) continue;
+      const [dx, dy] = [(h.b.x - x) / length, (h.b.y - y) / length];
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      list.push({ kind: 'lane', x, y, dx, dy, half: h.r, length, progress, hazard: h.id });
+      continue;
+    }
+    if (h.kind === 'moon') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      const spots = [{ x: h.x, y: h.y }];
+      list.push({ kind: 'flood', spots, r: h.r, progress, emoji, hazard: h.id, moon: true });
       continue;
     }
     if (h.kind === 'strand') {
@@ -924,6 +970,7 @@ export function startDuel(p: DuelPlan): DuelState {
       dashSlots: Array.from({ length: 1 + talentsOf(p).dashes }, () => 0),
       rollSafeUntil: 0,
       counterUntil: 0,
+      fangUntil: 0,
       echo: null,
       flames: [],
       hits: 0,
@@ -964,6 +1011,7 @@ export function startDuel(p: DuelPlan): DuelState {
       enraged: false,
       stage: 0,
       shell: 0,
+      echo: null,
       phraseCount: 0,
       lastPhrase: -1,
     },
@@ -1061,6 +1109,9 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   } else s.outcome = 'lost';
 }
 
+/** 구르기를 마친 뒤 첫 한 대가 센 시간 */
+const FANG_MS = 1200;
+
 /** 모아치기 뒤 메아리가 들어가기까지 */
 const ECHO_MS = 200;
 
@@ -1098,7 +1149,10 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     me.chargeAt = null;
     s.events.push({ type: 'dash' });
   }
-  if (me.dash && s.t >= me.dash.until) me.dash = null;
+  if (me.dash && s.t >= me.dash.until) {
+    me.dash = null;
+    if (talents.fang > 0) me.fangUntil = s.t + FANG_MS;
+  }
   if (me.dash && !me.dash.cut && talents.dashCut > 0) {
     const d = Math.hypot(foe.x - me.x, foe.y - me.y);
     const flying = foe.phase === 'act' && foeMove(p, s).kind === 'leap';
@@ -1420,11 +1474,14 @@ function landStrike(
   // 공격을 흘린 뒤의 한 대(틈새 치기)
   const flow = s.t < me.counterUntil ? 1 + talentsOf(p).counter : 1;
   me.counterUntil = 0;
+  const fang = s.t < me.fangUntil ? 1 + talentsOf(p).fang : 1;
+  if (fang > 1) s.events.push({ type: 'fang', x: foe.x, y: foe.y });
+  me.fangUntil = 0;
   // 네 번째 치기마다 번개가 따라 떨어진다(번개 촉)
   if (!heavy) me.hits += 1;
   const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
   const { arc } = talentsOf(p);
-  const amount = dealt(p, s, strike.damage * flow * (1 + spark + arc), curled);
+  const amount = dealt(p, s, strike.damage * flow * fang * (1 + spark + arc), curled);
   if (arc > 0) arcOut(p, s);
   foe.hp = Math.max(0, foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
@@ -1878,6 +1935,7 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
       if (k >= 1) {
         s.events.push({ type: 'land', x: f.x, y: f.y });
         touchMe(p, s, move.damage, f.x, f.y, move.radius);
+        stampEcho(s, move.radius, move.damage);
         setPhase(s, 'recover', move.recover);
       }
     } else if (move.kind === 'charge') {
@@ -1909,6 +1967,7 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
         f.x = inX(f.x);
         f.y = inY(f.y);
         s.events.push({ type: 'wall', x: f.x, y: f.y });
+        runEcho(p, s, move.speed, move.damage);
         if (f.bounces > 0) {
           f.bounces -= 1;
           f.struck = false;
@@ -1968,6 +2027,7 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'swipe':
       s.events.push({ type: 'land', x: f.x, y: f.y });
       touchMe(p, s, move.damage, f.x, f.y, move.radius);
+      stampEcho(s, move.radius, move.damage);
       setPhase(s, 'recover', move.recover);
       return;
     case 'throw':
@@ -1982,6 +2042,8 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'charge':
       f.struck = false;
       f.trail = { x: f.x, y: f.y };
+      f.sx = f.x;
+      f.sy = f.y;
       setPhase(s, 'act', 1e9);
       return;
     case 'curl':
@@ -2057,6 +2119,14 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       return;
     case 'strand':
       tieStrands(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'echo':
+      f.echo = { until: s.t + move.hold, lag: move.lag, mul: move.mul };
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'moon':
+      raiseMoon(p, s, move);
       setPhase(s, 'recover', move.recover);
       return;
     case 'orb':
@@ -2466,6 +2536,91 @@ function floatOrb(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: '
   });
 }
 
+// ── 뒤따르는 그림자와 이지러지는 달 (M8-06b) ─────────────────
+
+/** 후려치거나 덮친 자리를 그림자가 뒤늦게 한 번 더 친다 */
+function stampEcho(s: DuelState, r: number, damage: number): void {
+  const { foe } = s;
+  if (!foe.echo || s.t >= foe.echo.until) return;
+  s.hazards.push({
+    kind: 'mark',
+    id: s.hazardCount++,
+    born: s.t,
+    at: s.t + foe.echo.lag,
+    follow: false,
+    x: foe.x,
+    y: foe.y,
+    r,
+    stay: 0,
+    damage: Math.round(damage * foe.echo.mul),
+    emoji: '🐾',
+  });
+}
+
+/** 방금 달려온 길을 그림자가 뒤늦게 따라 달린다. 다음 길은 여기서부터 잰다 */
+function runEcho(p: DuelPlan, s: DuelState, speed: number, damage: number): void {
+  const { foe } = s;
+  const a = { x: foe.sx, y: foe.sy };
+  const b = { x: foe.x, y: foe.y };
+  foe.sx = foe.x;
+  foe.sy = foe.y;
+  const far = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!foe.echo || s.t >= foe.echo.until || far < 30) return;
+  const at = s.t + foe.echo.lag;
+  s.hazards.push({
+    kind: 'ghost',
+    id: s.hazardCount++,
+    born: s.t,
+    at,
+    until: at + (far / speed) * 1000,
+    a,
+    b,
+    r: duelEnemy(p).radius * 0.85,
+    hit: false,
+    damage: Math.round(damage * foe.echo.mul),
+    emoji: '',
+  });
+}
+
+/** 달빛이 다음에 흘러갈 곳: 지금 자리에서 넉넉히 떨어진 데 */
+function driftTo(p: DuelPlan, s: DuelState, from: Spot, r: number): Spot {
+  const rng = createRng(p.seed, 'duel-moon', Math.round(s.t));
+  let to = from;
+  for (let n = 0; n < 12; n++) {
+    to = {
+      x: rng.range(ARENA.left + r * 0.8, ARENA.right - r * 0.8),
+      y: rng.range(ARENA.top + r * 0.8, ARENA.bottom - r * 0.8),
+    };
+    if (Math.hypot(to.x - from.x, to.y - from.y) > 110) break;
+  }
+  return to;
+}
+
+/** 내 가까이에 달빛 한 자리를 남긴다. 이미 떠 있으면 그대로 둔다 */
+function raiseMoon(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'moon' }>): void {
+  if (s.hazards.some((h) => h.kind === 'moon')) return;
+  const r = move.radius;
+  const from = {
+    x: clamp(s.me.x, ARENA.left + r * 0.8, ARENA.right - r * 0.8),
+    y: clamp(s.me.y, ARENA.top + r * 0.8, ARENA.bottom - r * 0.8),
+  };
+  const to = driftTo(p, s, from, r);
+  s.hazards.push({
+    kind: 'moon',
+    id: s.hazardCount++,
+    born: s.t,
+    at: s.t + move.tell,
+    until: s.t + move.tell + move.hold,
+    ...from,
+    tx: to.x,
+    ty: to.y,
+    r,
+    speed: move.speed,
+    damage: move.damage,
+    emoji: '',
+  });
+}
+
 /** 점을 지나 싸움터 끝에서 끝까지 가는 줄 */
 function across(x: number, y: number, a: number): [Spot, Spot] {
   const [dx, dy] = [Math.cos(a), Math.sin(a)];
@@ -2649,6 +2804,27 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
           emoji: h.emoji,
         });
       }
+      left.push(h);
+    } else if (h.kind === 'ghost') {
+      if (s.t >= h.until) continue;
+      const { x, y } = ghostAt(s, h);
+      if (s.t >= h.at && !h.hit) h.hit = touchMe(p, s, h.damage, x, y, h.r);
+      left.push(h);
+    } else if (h.kind === 'moon') {
+      if (s.t >= h.until) continue;
+      const far = Math.hypot(h.tx - h.x, h.ty - h.y);
+      if (far < 4) {
+        const to = driftTo(p, s, h, h.r);
+        h.tx = to.x;
+        h.ty = to.y;
+      } else {
+        h.x += ((h.tx - h.x) / far) * h.speed * dt;
+        h.y += ((h.ty - h.y) / far) * h.speed * dt;
+      }
+      // 발만 걸쳐도 멀쩡하고, 다치면 빛 쪽으로 밀려난다
+      const dark = Math.hypot(me.x - h.x, me.y - h.y) > h.r + body * 0.4;
+      if (dark && s.t >= h.at && s.t >= me.safeUntil)
+        hurtMe(p, s, h.damage, me.x * 2 - h.x, me.y * 2 - h.y);
       left.push(h);
     } else if (h.kind === 'silk') {
       if (s.t < h.until) left.push(h);

@@ -121,8 +121,9 @@ describe('필드의 노가다 자리(M8-08c ③)', () => {
       return n / 6000;
     };
     const chance = findChance(s, data, 'job.mining', 'rare', 0);
-    expect(hits(s)).toBeCloseTo(chance, 1.7);
-    expect(hits(here) / hits(s)).toBeGreaterThan(1.3);
-    expect(hits(here) / hits(s)).toBeLessThan(1.7);
+    const [village, field] = [hits(s), hits(here)];
+    expect(village).toBeCloseTo(chance, 1.7);
+    expect(field / village).toBeGreaterThan(1.3);
+    expect(field / village).toBeLessThan(1.7);
   });
 });

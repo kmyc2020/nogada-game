@@ -716,6 +716,29 @@
       ]
     },
     {
+      "id": "tool.hoe.fang",
+      "name": "달 이빨 낫",
+      "emoji": "🌙",
+      "slot": "slot.hoe",
+      "tier": 2,
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.white_tiger",
+        "items": [
+          { "item": "loot.moon_fang", "qty": 2 },
+          { "item": "loot.shadow_plume", "qty": 1 },
+          { "item": "ware.steel", "qty": 10 }
+        ]
+      },
+      "desc": "초승달처럼 휜 전설의 낫. 밭을 돌볼 때 누른 칸과 그 오른쪽 두 칸을 한 번에 돌봅니다.",
+      "price": 120000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "farmcare.reach", "add": 2 },
+        { "stat": "luck.farm", "add": 7 }
+      ]
+    },
+    {
       "id": "tool.stall.shelf",
       "name": "나무 진열대",
       "emoji": "🪵",
@@ -1248,6 +1271,30 @@
             "item": "loot.claw",
             "qty": 3
           }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.sword7",
+      "name": "달 이빨 칼",
+      "emoji": "🌙",
+      "slot": "slot.weapon",
+      "style": "style.sword",
+      "tier": 7,
+      "desc": "흰 그늘 범의 이빨을 갈아 만든 전설의 칼. 구르기를 마치고 처음 베는 한 대가 두 배로 들어갑니다.",
+      "price": 260000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.attack", "mul": 3.6 },
+        { "stat": "combat.fang", "add": 1 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.white_tiger",
+        "items": [
+          { "item": "loot.moon_fang", "qty": 2 },
+          { "item": "loot.shadow_plume", "qty": 3 },
+          { "item": "ware.steel", "qty": 24 }
         ]
       }
     },
@@ -1981,6 +2028,15 @@
       "at": "smith",
       "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
       "desc": "전설 조각 넷을 뭉쳐 번개를 가둔 구슬. 번개 창과 번개 등불에 드는 전설 재료입니다.",
+      "unlock": { "grade": "grade.g5" }
+    },
+    {
+      "item": "loot.moon_fang",
+      "price": 9500,
+      "job": "job.explore",
+      "at": "smith",
+      "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
+      "desc": "전설 조각 넷을 달빛에 벼린 이빨. 달 이빨 칼과 달 이빨 낫에 드는 전설 재료입니다.",
       "unlock": { "grade": "grade.g5" }
     },
     {

@@ -3,6 +3,7 @@
  * 준비 하나마다 문 안의 적이 `fields.json hunts.prep`만큼 약해진다.
  */
 import type { DoorDef, FieldDef, GameData, HuntNature } from '../data';
+import { moonOn } from './calendar';
 import { dishOf, todaysMeals } from './cooking';
 import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
@@ -97,7 +98,11 @@ export function prepsFor(
 export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boolean => {
   const sky = door.guard?.hunt?.sky;
   const { day } = state.clock;
-  const on = (d: number) => d > 0 && sky!.weather.includes(weatherOn(data, state.meta.seed, d).id);
+  const on = (d: number) =>
+    d > 0 &&
+    (sky?.moon
+      ? moonOn(data, d) === sky.moon
+      : !!sky?.weather?.includes(weatherOn(data, state.meta.seed, d).id));
   return !!sky && (on(day) || (!!sky.next && on(day - 1)));
 };
 
@@ -120,6 +125,10 @@ export const trailCut = (state: GameState, data: GameData, siteId: string | unde
     (n, { short }) => n + (short && short.site === siteId ? short.hours : 0),
     0,
   );
+/** 가게가 밤에도 물건을 팔아 늘어난 손님의 배율 */
+export const nightShop = (state: GameState, data: GameData): number =>
+  villageChanges(state, data).reduce((n, { shop }) => n * (shop ?? 1), 1);
+
 export type VillageChange = NonNullable<
   NonNullable<NonNullable<DoorDef['guard']>['hunt']>['change']
 > & { door: string };

@@ -9,6 +9,7 @@
  */
 import type { GameData, ShopSpot } from '../data';
 import { isMarketDay } from './calendar';
+import { nightShop } from './hunts';
 import { removeFromInventory } from './inventory';
 import {
   addSalePressure,
@@ -75,7 +76,8 @@ export function shopCustomerRate(
     spot.traffic *
     statValue(state, data, STAT.shopCustomersMul) *
     marketDay *
-    postCustomers(state, data)
+    postCustomers(state, data) *
+    nightShop(state, data)
   );
 }
 

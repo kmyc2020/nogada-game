@@ -886,6 +886,121 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('흰 그늘 범의 그림자·달빛과 달 이빨 칼(M8-06b)', () => {
+    const q = planOf('foe.white_tiger', 'style.sword', 'gear.fine');
+    const cast = (move: string, gap = 150) => {
+      const s = facing(q, move, 'windup', 0, gap);
+      press(q, s, {});
+      return s;
+    };
+    const still = (s: DuelState) => Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+
+    it('그림자를 떼어 놓은 동안에만, 후려친 자리를 뒤늦게 한 번 더 친다', () => {
+      const swiped = (echo: boolean) => {
+        const s = facing(q, 'move.claw', 'windup', 0, 60);
+        if (echo) s.foe.echo = { until: 1e9, lag: 950, mul: 0.7 };
+        press(q, s, {});
+        still(s);
+        const first = s.me.maxHp - s.me.hp;
+        s.me.hp = s.me.maxHp;
+        s.me.safeUntil = 0;
+        const early = run(q, s, 850).some((e) => e.type === 'hurt');
+        run(q, s, 200);
+        return { first, early, second: s.me.maxHp - s.me.hp };
+      };
+      expect(swiped(false)).toMatchObject({ early: false, second: 0 });
+      const { first, early, second } = swiped(true);
+      expect(early).toBe(false);
+      expect(second).toBeGreaterThan(0);
+      expect(second).toBeLessThan(first);
+    });
+
+    it('달린 길은 그림자가 되짚고, 비켜서면 안 맞는다', () => {
+      const chased = (aside: number) => {
+        const s = facing(q, 'move.rush', 'windup', 0, 150);
+        s.foe.echo = { until: 1e9, lag: 950, mul: 0.7 };
+        s.foe.vx = 0;
+        s.foe.vy = 1;
+        for (let t = 0; t < 3000 && !s.hazards.some((h) => h.kind === 'ghost'); t += STEP)
+          press(q, s, {});
+        const h = s.hazards.find((v) => v.kind === 'ghost');
+        if (h?.kind !== 'ghost') throw new Error('그림자가 없습니다');
+        still(s);
+        Object.assign(s.foe, { x: ARENA.left + 30, y: ARENA.top + 30 });
+        s.me.hp = s.me.maxHp;
+        s.me.safeUntil = 0;
+        Object.assign(s.me, { x: (h.a.x + h.b.x) / 2 + aside, y: (h.a.y + h.b.y) / 2 });
+        run(q, s, h.until - s.t + 50);
+        expect(s.hazards.some((v) => v.kind === 'ghost')).toBe(false);
+        return s.me.hp < s.me.maxHp;
+      };
+      expect(chased(0)).toBe(true);
+      expect(chased(70)).toBe(false);
+    });
+
+    it('달빛 안은 멀쩡하고 밖은 다친다. 어둠이 깔리기 전에는 안 다치고, 달빛은 흘러간다', () => {
+      const s = cast('move.wane', 180);
+      still(s);
+      const h = s.hazards.find((v) => v.kind === 'moon');
+      if (h?.kind !== 'moon') throw new Error('달빛이 없습니다');
+      const from = { x: h.x, y: h.y };
+      const follow = (ms: number, off: number) => {
+        let hurt = 0;
+        for (let t = 0; t < ms; t += STEP) {
+          s.me.x = h.x;
+          s.me.y = h.y + off;
+          press(q, s, {});
+          hurt += s.events.filter((e) => e.type === 'hurt').length;
+        }
+        return hurt;
+      };
+      const out = h.y > (ARENA.top + ARENA.bottom) / 2 ? -h.r - 30 : h.r + 30;
+      expect(follow(1200, out)).toBe(0);
+      expect(follow(3000, 0)).toBe(0);
+      expect(Math.hypot(h.x - from.x, h.y - from.y)).toBeGreaterThan(40);
+      s.me.safeUntil = 0;
+      expect(follow(300, h.y > (ARENA.top + ARENA.bottom) / 2 ? -h.r - 30 : h.r + 30)).toBe(1);
+      run(q, s, h.until - s.t + 50);
+      expect(s.hazards).toHaveLength(0);
+    });
+
+    it('달 이빨 칼은 구르기를 마친 뒤 첫 한 대만 두 배로 들어간다', () => {
+      const blows = (fang: number) => {
+        const p: DuelPlan = {
+          ...q,
+          kit: {
+            hp: 100,
+            maxHp: 100,
+            attackMul: 1,
+            foods: [],
+            bombs: 0,
+            talents: { ...NO_TALENTS, fang },
+          },
+        };
+        const s = facing(p, 'move.yawn', 'gap', 1e9, 45);
+        const near = () => Object.assign(s.me, { x: s.foe.x, y: s.foe.y + 45 });
+        press(p, s, { dash: true });
+        for (let t = 0; t < 600 && s.me.dash; t += STEP) press(p, s, {});
+        return [0, 1].map(() => {
+          near();
+          const e = run(p, s, 500);
+          expect(e.some((v) => v.type === 'hit')).toBe(false);
+          near();
+          const hit = [...run(p, s, STEP, { attackPressed: true }), ...run(p, s, 400)].find(
+            (v) => v.type === 'hit',
+          );
+          return hit?.type === 'hit' ? hit.amount : 0;
+        });
+      };
+      const [plain, plain2] = blows(0);
+      expect(plain).toBeGreaterThan(0);
+      expect(plain2).toBe(plain);
+      const [first, second] = blows(1);
+      expect(first).toBeGreaterThan(plain! * 1.8);
+      expect(second).toBe(plain);
+    });
+  });
+
   describe('안개 거미의 거미줄·줄·실과 안개 옷(M8-06b)', () => {
     const q = planOf('foe.mist_spider', 'style.sword', 'gear.fine');
     /** 그 공격을 막 시작한 판 */

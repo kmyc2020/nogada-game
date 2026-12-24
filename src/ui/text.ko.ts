@@ -1129,10 +1129,11 @@ export const text = {
         found < need
           ? `${trace}! (${found}/${need}) ${field}의 잠긴 돌문에 난 것과 같습니다.`
           : `${trace}! (${found}/${need}) ${field}의 큰 돌문이 열렸습니다. 큰 사냥에 나설 수 있습니다!`,
-      sky: (weather: string, next: boolean) =>
-        `${next ? '하늘이 아직 사납습니다' : `오늘은 날씨가 ${weather}입니다`}. 더 사납지만 귀한 것을 하나 더 주고, 져도 모닥불에서 다시 일어납니다.`,
-      skyHint: (weather: string, next: boolean) =>
-        `날씨가 ${weather}일 때${next ? '나 그 이튿날' : ''} 오면 더 세지만 귀한 것을 하나 더 줍니다.`,
+      weather: (name: string) => `날씨가 ${name}`,
+      sky: (when: string, next: boolean) =>
+        `${next ? '하늘이 아직 사납습니다' : `오늘은 ${when}입니다`}. 더 사납지만 귀한 것을 하나 더 주고, 져도 모닥불에서 다시 일어납니다.`,
+      skyHint: (when: string, next: boolean) =>
+        `${when}일 때${next ? '나 그 이튿날' : ''} 오면 더 세지만 귀한 것을 하나 더 줍니다.`,
       change: (name: string, desc: string) => `${name}: ${desc}`,
       legend: (names: string) => `이제 대장간에서 만들 수 있습니다: ${names}`,
       trophies: '이긴 큰 사냥감',
@@ -1386,6 +1387,7 @@ export const text = {
       hook: '걸렸다! 굴러요!',
       free: '실이 끊겼다!',
       ward: '안개 옷이 막았다!',
+      fang: '달 이빨!',
       dodged: '쏙!',
       rise: '오뚝!',
       flow: '지금이다!',

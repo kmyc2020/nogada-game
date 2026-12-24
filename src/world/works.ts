@@ -564,3 +564,70 @@ export function drawBeacon(g: Ctx, x: number, y: number, now: number, lit: boole
   g.roundRect(x - 7, y - 65, 14, 6, 2);
   g.fill();
 }
+
+/** 가게 앞을 지키는 흰 범과 밤 장터의 등(M8-06b). 낮에는 자고 밤에는 눈을 뜬다 */
+export function drawGuard(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
+  // 등을 건 장대
+  g.fillStyle = '#6b4a2f';
+  g.fillRect(x + 17, y - 52, 4, 54);
+  g.fillRect(x + 4, y - 52, 17, 3);
+  const glow = g.createRadialGradient(x + 7, y - 40, 2, x + 7, y - 40, lit ? 84 : 26);
+  glow.addColorStop(0, `rgba(255,214,120,${(lit ? 0.6 : 0.35) + Math.sin(now / 240) * 0.05})`);
+  glow.addColorStop(1, 'rgba(255,214,120,0)');
+  g.fillStyle = glow;
+  g.fillRect(x - 80, y - 126, 172, 172);
+  g.fillStyle = '#e8590c';
+  g.beginPath();
+  g.ellipse(x + 7, y - 40, 7, 8.5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ffe8a1';
+  g.beginPath();
+  g.ellipse(x + 7, y - 40, 3.6, 5.6, 0, 0, Math.PI * 2);
+  g.fill();
+  shadow(g, x - 6, y + 2, 21);
+  const breath = Math.sin(now / 620) * 0.8;
+  const blob = (cx: number, cy: number, rx: number, ry: number) => {
+    for (const [grow, color] of [
+      [1.6, '#2b2342'],
+      [0, '#ffffff'],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(cx, cy, rx + grow, ry + grow, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  };
+  g.strokeStyle = '#2b2342';
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(x + 10, y - 3);
+  g.quadraticCurveTo(x + 22, y + 3, x + 8, y + 3);
+  g.stroke();
+  blob(x - 2, y - 7, 16, 8 + breath * 0.5);
+  g.lineWidth = 2;
+  g.beginPath();
+  for (const k of [0, 5, 10]) {
+    g.moveTo(x - 3 + k, y - 14 - breath * 0.4);
+    g.lineTo(x - 1 + k, y - 7);
+  }
+  g.stroke();
+  blob(x - 21, y - 14, 2.6, 2.8);
+  blob(x - 10, y - 14, 2.6, 2.8);
+  blob(x - 16, y - 7, 8.4, 7);
+  for (const side of [-1, 1]) {
+    const ex = x - 16 + side * 3.4;
+    if (lit) {
+      g.fillStyle = '#339af0';
+      g.fillRect(ex - 1.3, y - 9, 2.6, 2.8);
+    } else {
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(ex - 1.8, y - 7.6);
+      g.lineTo(ex + 1.8, y - 7.6);
+      g.stroke();
+    }
+  }
+  g.fillStyle = '#e8799a';
+  g.fillRect(x - 17, y - 4.8, 2.4, 1.8);
+}
