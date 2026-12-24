@@ -448,6 +448,22 @@ export function conditionText(d: GameData, unlock: Condition): string {
   return parts.length > 0 ? parts.join(text.work.lockJoin) : text.work.locked;
 }
 
+/** 큰 사냥 소식: 찾은 흔적과 처음 이겨 배운 버릇(M8-06a) */
+function huntLines(data: GameData, events: readonly GameEvent[]): string[] {
+  const th = text.field.hunt;
+  return events.flatMap((e) => {
+    if (e.type === 'hunt/trace') {
+      const field = data.fieldById[e.field]!;
+      const { name, emoji } = field.doors.find((d) => d.id === e.door)!.guard!.hunt!.trace;
+      return [`${emoji} ${th.trace(name, field.name, e.found, e.need)}`];
+    }
+    if (e.type !== 'field/fought' || !e.firstWin) return [];
+    return data.gear.engrave.traits
+      .filter((x) => x.from?.door === e.door)
+      .map((x) => `${x.emoji} ${th.trait(x.name)}`);
+  });
+}
+
 /** 전설 소식: 징조, 어긋난 것, 새로 적은 실마리(M8-07f) */
 export function legendLines(
   data: GameData,
@@ -461,6 +477,7 @@ export function legendLines(
     ...events.flatMap((e) =>
       e.type === 'legend/clue' ? [`📜 ${tl.learned(data.legendById[e.id]!.clues[e.clue]!)}`] : [],
     ),
+    ...huntLines(data, events),
   ];
 }
 

@@ -78,11 +78,11 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { Dialog } from '../components/Dialog';
 import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
-import { ScenePlayer } from '../chunks';
+import { FieldScreen, ScenePlayer } from '../chunks';
 import { formatMoney } from '../format';
 import { close } from '../router';
 import { text } from '../text.ko';
-import { FieldScreen } from '../field/FieldScreen';
+
 import {
   GradeDots,
   gradeLook,

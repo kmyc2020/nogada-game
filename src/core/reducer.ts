@@ -139,6 +139,7 @@ import {
   secretRecord,
   todaysMeal,
 } from './cooking';
+import { isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretKey, secretLoot, secretOpen } from './secrets';
@@ -496,6 +497,7 @@ function finishRound(
   const plain =
     !rewards.mend && !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
   const legend = finds.some((f) => f.grade === 'legend');
+  if (!rewards.mend && !rewards.trip) sniffTrace(draft, ctx.data, ctx.emit);
   const omen = rewards.sight && settleSight(draft, rewards.sight, legend, ctx.emit);
   if (consumed.length === 0 && sold.length === 0 && plain) {
     recordRecent(draft, ctx.data, active.jobId, active.zoneId, {
@@ -757,7 +759,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const block = engraveBlock(before, data, toolId, traitId);
     if (block) return ctx.reject(block);
-    const cost = engraveCost(before, data, data.toolById[toolId]!);
+    const cost = engraveCost(before, data, data.toolById[toolId]!, traitId);
     spend(draft, cost.money);
     useIngredients(draft, data, cost.items);
     draft.gear.trait[toolId] = traitId;
@@ -1117,10 +1119,11 @@ const handlers: HandlerTable = {
     const door = field.doors.find((d) => d.id === doorId);
     if (!door) return ctx.reject('unknown-field');
     if (doorOpensOn(before, door) !== null) return ctx.reject('door-closed');
+    if (isSealed(before, data, door)) return ctx.reject('door-sealed');
     if (minutesLeftOf(before, data) < data.fields.params.doorMin)
       return ctx.reject('not-enough-time');
     const boss = doorBoss(before, data, field, door);
-    const kind = door.guard?.rank === 'elite' ? 'elite' : 'boss';
+    const kind = door.guard?.rank ?? 'boss';
     const wrong = applyFight(draft, data, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
     passMinutes(draft, data, data.fields.params.doorMin);

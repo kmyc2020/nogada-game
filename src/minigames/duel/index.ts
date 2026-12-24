@@ -143,6 +143,11 @@ export function createDuelScene(
   function show(e: DuelEvent) {
     switch (e.type) {
       case 'hit':
+        if (e.burn) {
+          note(e.x - 18, e.y - 30, String(e.amount), '#f76707', 17);
+          burst(e.x, e.y, '#ff922b', 6, 90);
+          break;
+        }
         foeFlash = now;
         stopUntil = now + (e.heavy ? STOP_HEAVY_MS : STOP_LIGHT_MS);
         note(

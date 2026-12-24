@@ -651,6 +651,9 @@ export function createFieldScene(
     }
   }
 
+  /** 흔적이 모자라 잠긴 큰 사냥의 문 */
+  const sealed = ({ hunt }: PlanDoor) => !!hunt && hunt.found < hunt.need;
+
   function burst(d: PlanDoor) {
     const foe = makeFoe({ ...d, at: [d.at[0], d.at[1] + KNOCK_OUT] }, -1, d);
     const gap = foe.def.radius + cfg.radius + 24;
@@ -1146,9 +1149,10 @@ export function createFieldScene(
           y: d.at[1],
           draw: () =>
             drawDoor(g, d.at[0], d.at[1], now, {
-              open: shut.get(d.id) === null && fight?.foe.door !== d,
+              open: shut.get(d.id) === null && fight?.foe.door !== d && !sealed(d),
               lit: lit.has(d.id),
               elite: d.elite,
+              hunt: d.hunt,
               emoji: enemyOf(d.foeId).emoji,
             }),
         });

@@ -122,10 +122,19 @@ export const canEngrave = (state: GameState, data: GameData) =>
 export const traitOf = (state: GameState, data: GameData, toolId: string): TraitDef | null =>
   data.gear.engrave.traits.find((t) => t.id === state.gear.trait[toolId]) ?? null;
 
-export const engraveCost = (state: GameState, data: GameData, tool: ToolDef) => ({
-  money: Math.round(toolPrice(state, data, tool) * data.gear.engrave.moneyRatio),
-  items: data.gear.engrave.items.map((i): Ingredient => ({ itemId: i.item, qty: i.qty })),
-});
+/** 새기는 데 드는 것. 에픽 버릇은 제 재료가 더 든다 */
+export function engraveCost(state: GameState, data: GameData, tool: ToolDef, traitId: string) {
+  const { moneyRatio, items, traits } = data.gear.engrave;
+  const more = traits.find((t) => t.id === traitId)?.from?.items ?? [];
+  return {
+    money: Math.round(toolPrice(state, data, tool) * moneyRatio),
+    items: [...items, ...more].map((i): Ingredient => ({ itemId: i.item, qty: i.qty })),
+  };
+}
+
+/** 배운 버릇인지: 에픽 버릇은 그 문의 보스를 한 번 이겨야 안다 */
+export const knowsTrait = (state: GameState, trait: TraitDef): boolean =>
+  !trait.from || (state.fields.doors[trait.from.door] ?? 0) > 0;
 
 export function engraveBlock(
   state: GameState,
@@ -136,13 +145,14 @@ export function engraveBlock(
   const { slot, traits } = data.gear.engrave;
   const tool = data.toolById[toolId];
   if (!tool || tool.slot !== slot) return 'unknown-tool';
-  if (!traits.some((t) => t.id === traitId)) return 'unknown-trait';
-  if (!canEngrave(state, data)) return 'locked';
+  const trait = traits.find((t) => t.id === traitId);
+  if (!trait) return 'unknown-trait';
+  if (!canEngrave(state, data) || !knowsTrait(state, trait)) return 'locked';
   if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
   if (state.jobs.active) return 'job-in-progress';
   if (state.gear.trait[toolId] === traitId) return 'already-done';
   if (smithTier(state, data) < 1) return 'wrong-region';
-  const cost = engraveCost(state, data, tool);
+  const cost = engraveCost(state, data, tool, traitId);
   if (!hasIngredients(state, cost.items)) return 'not-enough-items';
   if (state.player.money < cost.money) return 'not-enough-money';
   return null;

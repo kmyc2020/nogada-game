@@ -762,6 +762,19 @@
     "tags": ["loot", "material"]
   },
   {
+    "id": "loot.ember_tail",
+    "name": "잿불 꼬리털",
+    "emoji": "🔥",
+    "color": "#e8590c",
+    "category": "loot",
+    "basePrice": 2400,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "epic",
+    "wild": true,
+    "note": "손에 쥐면 따뜻하고, 어두운 데서 붉게 빛나는 꼬리털"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

@@ -93,6 +93,14 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
       ),
     ),
   );
+  // 큰 사냥의 보스가 주는 것(M8-06a)
+  add(
+    '👑',
+    data.fields.fields
+      .flatMap((f) => f.doors)
+      .filter((d) => d.guard?.hunt && d.guard.loot.some((l) => l.item === itemId))
+      .map((d) => data.enemyById[d.guard!.foe]!),
+  );
   add(
     '🌱',
     data.farm.crops

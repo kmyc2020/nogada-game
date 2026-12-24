@@ -17,6 +17,7 @@ import type { ReportReply } from '../../minigames/engine/types';
 import type { FieldPlan, RoadReply } from '../../minigames/field';
 import { crossMinOf, roadBlocks, roadFoe, roadNow } from '../../core/road';
 import { secretKey } from '../../core/secrets';
+import { isSealed } from '../../core/hunts';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
@@ -24,6 +25,7 @@ import { text } from '../text.ko';
 import { joinedText, legendLines, lotGrade, petOddsText, raisedText } from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
+import { HuntReady } from './HuntReady';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
 
@@ -158,7 +160,7 @@ export function FieldScreen(props: {
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
   const late = v.left < v.cross;
-  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | { peek: string } | null>(
+  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | { peek: PlanDoor } | null>(
     late ? 'dusk' : null,
   );
   const [toast, setToast] = useState<string | null>(null);
@@ -208,7 +210,7 @@ export function FieldScreen(props: {
         peek: (door: PlanDoor) => {
           return new Promise<boolean>((resolve) => {
             answer.current = resolve;
-            setOpen({ peek: door.foeId });
+            setOpen({ peek: door });
           });
         },
       }
@@ -321,7 +323,7 @@ export function FieldScreen(props: {
       )}
       {typeof open === 'object' && open && (
         <PeekDialog
-          foeId={open.peek}
+          plan={open.peek}
           onAnswer={(go) => {
             setOpen(null);
             answer.current?.(go);
@@ -363,17 +365,25 @@ export function FieldScreen(props: {
 }
 
 /** 문틈으로 엿본다: 우두머리의 버릇 세 가지를 보고 들어갈지 정한다 */
-function PeekDialog(props: { foeId: string; onAnswer(go: boolean): void }) {
+function PeekDialog(props: { plan: PlanDoor; onAnswer(go: boolean): void }) {
   const { data } = useGameContext();
-  const boss = data.combat.enemies.find((e) => e.id === props.foeId)!;
-  const odds = useGame((s, d) => petOddsText(s, d, props.foeId));
+  const { foeId, id } = props.plan;
+  const door = useGame((s, d) => fieldNow(s, d)?.doors.find((x) => x.id === id));
+  const sealed = useGame((s, d) => !!door && isSealed(s, d, door));
+  const boss = data.combat.enemies.find((e) => e.id === foeId)!;
+  const odds = useGame((s, d) => petOddsText(s, d, foeId));
   return (
     <Dialog label={t.peek.title} testId="field-peek" onClose={() => props.onAnswer(false)}>
       <h2 class="dialog__title">
         {boss.emoji} {boss.name}
       </h2>
-      <p class="muted">{t.peek.title}</p>
-      <BossTips boss={boss} />
+      {door?.guard?.hunt && <HuntReady door={door} />}
+      {!sealed && (
+        <>
+          <p class="muted">{t.peek.title}</p>
+          <BossTips boss={boss} />
+        </>
+      )}
       {odds && (
         <p class="center" data-testid="peek-pet">
           {odds}
@@ -391,11 +401,12 @@ function PeekDialog(props: { foeId: string; onAnswer(go: boolean): void }) {
         <button
           type="button"
           class="button button--primary"
+          disabled={sealed}
           onClick={() => props.onAnswer(true)}
           data-testid="peek-go"
           data-autofocus
         >
-          {t.peek.go}
+          {sealed ? t.peek.sealed : t.peek.go}
         </button>
       </div>
     </Dialog>

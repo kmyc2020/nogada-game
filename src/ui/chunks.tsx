@@ -47,11 +47,14 @@ export function chunk<T extends object>(load: () => Promise<T>): Chunk<T> {
 
 export const windowsChunk = chunk(() => import('./village/windows'));
 export const scenesChunk = chunk(() => import('../minigames/scenes'));
+/** 마을 밖(M8-06a에서 나눔) */
+const fieldChunk = chunk(() => import('./field/FieldScreen'));
 
 /** 첫 화면이 뜬 뒤에 나머지를 받아 둔다 */
 export function preloadChunks() {
   windowsChunk.preload();
   scenesChunk.preload();
+  fieldChunk.preload();
 }
 
 export function ChunkWait({ failed }: { failed: boolean }) {
@@ -89,4 +92,13 @@ export function ScenePlayer<Plan, Result>({
   const scenes = scenesChunk.use();
   if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
   return <scenes.MinigamePlayer module={scene(scenes)} {...rest} />;
+}
+
+type FieldProps = Parameters<typeof import('./field/FieldScreen').FieldScreen>[0];
+
+/** 마을 밖 필드. 첫 화면 뒤에 받는다 */
+export function FieldScreen(props: FieldProps) {
+  const field = fieldChunk.use();
+  if (field === null || field === 'failed') return <ChunkWait failed={field === 'failed'} />;
+  return <field.FieldScreen {...props} />;
 }

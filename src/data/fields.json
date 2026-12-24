@@ -1,5 +1,5 @@
 {
-  "note": "마을 밖 필드 (M8-08, LOOP §5). params = 드는 시간(분)·귀환 주문서·모닥불·걷는 빠르기·적의 눈치. fields = 필드마다 땅(areas)·소품·이어진 곳(exits)·모닥불·적과 줍는 것의 수와 자리. 적의 세기와 전리품은 explore.json site의 방(rooms)에 있다. deep = 희귀 재료가 있는 안쪽. doors = 돌문. guard가 없으면 그 산길의 우두머리, 있으면 정예(elite)나 우두머리(boss)와 그 전리품. 소품은 scripts/make-fields.ts가 흩어 놓는다",
+  "note": "마을 밖 필드 (M8-08, LOOP §5). params = 드는 시간(분)·귀환 주문서·모닥불·걷는 빠르기·적의 눈치. fields = 필드마다 땅(areas)·소품·이어진 곳(exits)·모닥불·적과 줍는 것의 수와 자리. 적의 세기와 전리품은 explore.json site의 방(rooms)에 있다. deep = 희귀 재료가 있는 안쪽. doors = 돌문. guard가 없으면 그 산길의 우두머리, 있으면 정예(elite)·우두머리(boss)·큰 사냥(hunt)과 그 전리품. hunts = 큰 사냥의 흔적과 성질마다의 준비 넷(core/hunts). 소품은 scripts/make-fields.ts가 흩어 놓는다",
   "params": {
     "crossMin": 30,
     "fightMin": 20,
@@ -14,6 +14,24 @@
     "odd": { "chance": 0.15 },
     "workLuck": 1.5,
     "blizzard": { "weather": "weather.blizzard", "hp": 1.25, "damage": 1.2, "loot": 2 }
+  },
+  "hunts": {
+    "chance": 0.15,
+    "within": 8,
+    "need": 2,
+    "prep": { "hp": 0.93, "damage": 0.88 },
+    "natures": [
+      {
+        "id": "fire",
+        "name": "불",
+        "emoji": "🔥",
+        "color": "#e8590c",
+        "pet": "water",
+        "food": { "name": "해물 음식", "emoji": "🐚", "groups": ["sea"], "items": [] },
+        "gem": "water",
+        "alloy": "alloy.snow"
+      }
+    ]
   },
   "road": {
     "loadMin": 60,
@@ -734,6 +752,29 @@
               { "item": "gem.amber", "qty": [1, 1], "chance": 0.05 },
               { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
             ]
+          }
+        },
+        {
+          "id": "door.ember_fox",
+          "at": [480, 590],
+          "again": 4,
+          "fee": 240,
+          "guard": {
+            "rank": "hunt",
+            "foe": "foe.ember_fox",
+            "hp": 3,
+            "damage": 2.2,
+            "loot": [
+              { "item": "loot.ember_tail", "qty": [1, 1] },
+              { "item": "gem.ember_ruby", "qty": [1, 1] },
+              { "item": "loot.fur", "qty": [3, 4] }
+            ],
+            "hunt": {
+              "nature": "fire",
+              "region": "region.mulbitnaru",
+              "unlock": { "grade": "grade.g4" },
+              "trace": { "name": "그을린 발자국", "emoji": "🐾" }
+            }
           }
         }
       ],

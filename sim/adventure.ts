@@ -301,7 +301,7 @@ export function createAdventurer(host: AdventureHost) {
     const traitId = skill.heavy ? 'trait.heavy' : 'trait.sling';
     if (!weapon || !canEngrave(get(), data) || traitOf(get(), data, weapon.id)?.id === traitId)
       return;
-    const cost = engraveCost(get(), data, weapon);
+    const cost = engraveCost(get(), data, weapon, traitId);
     if (cost.money > purse || !gather(cost.items, false) || !gather(cost.items, true)) return;
     if (withdrawFor(cost.money)) act({ type: 'gear/engrave', toolId: weapon.id, traitId });
   };

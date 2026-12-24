@@ -869,6 +869,27 @@
       ]
     },
     {
+      "id": "tool.forge.ember",
+      "name": "불씨 화덕",
+      "emoji": "🦊",
+      "slot": "slot.forge",
+      "tier": 3,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.ember_tail", "qty": 2 },
+          { "item": "ware.steel", "qty": 10 }
+        ]
+      },
+      "desc": "잿불 여우의 불씨가 꺼지지 않는 화덕. 한 판에 네 묶음을 만들고, 레어와 에픽이 훨씬 잘 나옵니다.",
+      "price": 60000,
+      "unlock": { "grade": "grade.g4" },
+      "effects": [
+        { "stat": "workshop.forgeBatch", "add": 4 },
+        { "stat": "luck.workshop", "add": 12 }
+      ]
+    },
+    {
       "id": "tool.carpentry.bench",
       "name": "목수 작업대",
       "emoji": "🪚",

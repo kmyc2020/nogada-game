@@ -790,7 +790,7 @@
       "sound": "캬릉!",
       "rarity": "epic",
       "from": {
-        "foes": ["foe.boar"],
+        "foes": ["foe.boar", "foe.ember_fox"],
         "odd": []
       },
       "likes": {

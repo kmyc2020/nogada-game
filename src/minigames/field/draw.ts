@@ -171,13 +171,23 @@ export function drawDoor(
   x: number,
   y: number,
   now: number,
-  o: { open: boolean; lit: boolean; elite: boolean; emoji: string },
+  o: {
+    open: boolean;
+    lit: boolean;
+    elite: boolean;
+    emoji: string;
+    /** 큰 사냥의 문: 성질의 빛깔과 찾은 흔적. 모자라면 쇠사슬이 걸려 있다 */
+    hunt: { color: string; emoji: string; found: number; need: number } | null;
+  },
 ): void {
   // 정예의 문은 작고 푸른 돌, 푸른 등불이다
   const c = o.elite
     ? { wall: '#66788a', rim: '#4a5a6b', stone: '#94a8ba', flame: '#74c0fc', glow: '116,192,252' }
     : { wall: '#7d7869', rim: '#5d594d', stone: '#a19b89', flame: '#ffb84d', glow: '255,190,90' };
-  const k = o.elite ? 0.84 : 1;
+  // 큰 사냥의 문은 더 크고 검으며, 테두리 돌이 보스의 성질로 빛난다
+  if (o.hunt) Object.assign(c, { wall: '#4a4440', rim: '#2e2a28', stone: o.hunt.color });
+  const sealed = o.hunt && o.hunt.found < o.hunt.need;
+  const k = o.elite ? 0.84 : o.hunt ? 1.18 : 1;
   g.save();
   g.translate(x, y);
   g.scale(k, k);
@@ -216,6 +226,26 @@ export function drawDoor(
     g.moveTo(x, y - 54);
     g.lineTo(x, y + 2);
     g.stroke();
+  }
+  if (o.hunt && sealed) {
+    // 가위표로 건 쇠사슬과, 문에 난 흔적
+    g.strokeStyle = '#adb5bd';
+    g.lineWidth = 4;
+    g.setLineDash([5, 3]);
+    g.beginPath();
+    g.moveTo(x - 25, y - 44);
+    g.lineTo(x + 25, y - 6);
+    g.moveTo(x + 25, y - 44);
+    g.lineTo(x - 25, y - 6);
+    g.stroke();
+    g.setLineDash([]);
+    for (let i = 0; i < o.hunt.need; i++) {
+      const tx = x + (i - (o.hunt.need - 1) / 2) * 22;
+      disc(g, tx, y - 25, 10, i < o.hunt.found ? '#fff3bf' : '#5c5650');
+      g.globalAlpha = i < o.hunt.found ? 1 : 0.35;
+      emojiAt(g, o.hunt.emoji, tx, y - 24, 13);
+      g.globalAlpha = 1;
+    }
   }
   disc(g, x, y - 88, 15, '#8d6b45');
   disc(g, x, y - 88, 12.5, '#f7e7c2');

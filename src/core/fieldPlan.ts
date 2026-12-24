@@ -2,7 +2,7 @@
  * 필드 한 곳을 걸어 다니는 데 필요한 것(M8-08a): 지금 상태에서 적·줍는 것·문·내 힘을 모아 준다.
  * 화면(`minigames/field`)과 시뮬 봇이 함께 쓴다. 저장하지 않는 파생값이다.
  */
-import type { FieldDef, GameData, WeatherDef } from '../data';
+import type { DoorDef, FieldDef, GameData, WeatherDef } from '../data';
 import {
   blizzardAt,
   doorBoss,
@@ -14,6 +14,7 @@ import {
 } from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
+import { natureOf, traceOf } from './hunts';
 import { companions, duelPet, type DuelPet } from './pets';
 import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
 import type { GameState } from './state';
@@ -43,6 +44,8 @@ export interface PlanDoor extends Omit<PlanFoe, 'index'> {
   lit: boolean;
   /** 정예의 문은 작고 푸르다 */
   elite: boolean;
+  /** 큰 사냥의 문(M8-06a): 성질의 빛깔과 찾은 흔적. 모자라면 잠겨 있다 */
+  hunt: { color: string; emoji: string; found: number; need: number } | null;
 }
 export interface PlanSecret {
   def: SecretDef;
@@ -115,6 +118,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       opensOn: doorOpensOn(state, door),
       lit: door.id in doors,
       elite: door.guard?.rank === 'elite',
+      hunt: huntLook(state, data, door),
       ...doorBoss(state, data, field, door),
     })),
     secrets: field.secrets.map((def) => ({
@@ -130,4 +134,12 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     tracks: hasTrick(state, data, data.jobs.explore.id),
     sky: fieldSky(state, data, field),
   };
+}
+
+function huntLook(state: GameState, data: GameData, door: DoorDef): PlanDoor['hunt'] {
+  const nature = natureOf(data, door);
+  if (!nature) return null;
+  const { need } = data.fields.hunts;
+  const { emoji } = door.guard!.hunt!.trace;
+  return { color: nature.color, emoji, found: Math.min(need, traceOf(state, door.id).found), need };
 }

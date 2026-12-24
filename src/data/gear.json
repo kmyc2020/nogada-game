@@ -241,6 +241,14 @@
           "throw": 2.4,
           "throwCooldown": 0.6
         }
+      },
+      {
+        "id": "trait.ember",
+        "name": "불씨 날",
+        "emoji": "🔥",
+        "desc": "모아치기가 불을 붙여 그 피해의 절반이 더 들어갑니다.",
+        "mods": { "burn": 0.5 },
+        "from": { "door": "door.ember_fox", "items": [{ "item": "loot.ember_tail", "qty": 1 }] }
       }
     ]
   },
@@ -288,7 +296,8 @@
       "foe": 2,
       "odd": 4,
       "elite": 8,
-      "boss": 10
+      "boss": 10,
+      "hunt": 12
     },
     "lostExtra": 10,
     "warnAt": 39,

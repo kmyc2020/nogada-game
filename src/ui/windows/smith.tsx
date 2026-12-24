@@ -12,6 +12,7 @@ import {
   gearMul,
   gearPlus,
   gearQuality,
+  knowsTrait,
   madeItems,
   makeBlock,
   maxPlus,
@@ -21,6 +22,7 @@ import {
   toolPrice,
   upgradeCost,
 } from '../../core/gear';
+import { itemCount } from '../../core/selectors';
 import { gemsIn, pairOf } from '../../core/gems';
 import { isUnlocked } from '../../core/progression';
 import {
@@ -204,16 +206,21 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
   );
 }
 
+const foeOfDoor = (data: GameData, doorId: string): string => {
+  const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === doorId)!;
+  return data.enemyById[door.guard!.foe]!.name;
+};
+
 /** 버릇 새기기(이웃 모루를 다 도우면 열린다, M8-01) */
 function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
   const { tool, state, data } = p;
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const now = traitOf(state, data, tool.id);
-  const cost = engraveCost(state, data, tool);
   const { traits } = data.gear.engrave;
   // 지금 새긴 것이 아닌 버릇으로 드는 것이 모자란지 본다
-  const other = traits.find((x) => x.id !== now?.id)!;
+  const other = traits.find((x) => x.id !== now?.id && !x.from)!;
+  const cost = engraveCost(state, data, tool, other.id);
   const block = engraveBlock(state, data, tool.id, other.id);
   return (
     <section class="stack stack--tight" data-testid="engrave">
@@ -228,12 +235,25 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
             <span>
               <strong>{x.name}</strong>
               <br />
-              <small class="muted">{x.desc}</small>
+              <small class="muted">
+                {knowsTrait(state, x) ? x.desc : ts.engrave.unknown(foeOfDoor(data, x.from!.door))}
+              </small>
+              {knowsTrait(state, x) && x.from && (
+                <small class="muted">
+                  {' '}
+                  {x.from.items
+                    .map((i) => {
+                      const { emoji, name } = data.itemById[i.item]!;
+                      return `${emoji} ${name} ${itemCount(state, i.item)}/${i.qty}`;
+                    })
+                    .join(' ')}
+                </small>
+              )}
             </span>
             <button
               type="button"
               class="button"
-              disabled={x.id === now?.id || block !== null}
+              disabled={engraveBlock(state, data, tool.id, x.id) !== null}
               onClick={() => {
                 const events = game.dispatch({
                   type: 'gear/engrave',
@@ -246,7 +266,7 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
               }}
               data-testid={`engrave-${x.id}`}
             >
-              {x.id === now?.id ? '✔' : formatMoney(cost.money)}
+              {x.id === now?.id ? '✔' : knowsTrait(state, x) ? formatMoney(cost.money) : '🔒'}
             </button>
           </li>
         ))}

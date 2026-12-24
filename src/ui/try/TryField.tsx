@@ -130,32 +130,29 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 
-/** 큰 사냥 맛보기(`?try=hunt.ember_fox`): 아직 숲에 없는 문을 그 필드에만 놓고 그 앞에 선다(M8-06a) */
-const HUNTS: Record<string, { field: string; at: [number, number]; outfit: Outfit }> = {
-  ember_fox: { field: 'field.flatrock', at: [480, 590], outfit: OUTFITS['trail.grotto']! },
+/** 큰 사냥 맛보기(`?try=hunt.ember_fox`): 문이 열려 있고 준비 넷 가운데 셋을 갖춘 채 그 앞에 선다(M8-06a) */
+const HUNTS: Record<string, { outfit: Outfit; pet: string; meal: string; gem: string }> = {
+  ember_fox: {
+    outfit: OUTFITS['trail.grotto']!,
+    pet: 'pet.otter',
+    meal: 'meal.sea_stew',
+    gem: 'gem.pearl',
+  },
 };
-const HUNT = /^hunt\./;
+const HUNT = /^hunt\.?/;
+const huntId = (id: string): string => {
+  const hunt = id.replace(HUNT, '');
+  return hunt in HUNTS ? hunt : 'ember_fox';
+};
 
-function atHunt(data: GameData, id: string): { data: GameData; field: FieldDef } {
-  const { field, at } = HUNTS[id] ?? HUNTS.ember_fox!;
-  const foe = `foe.${id in HUNTS ? id : 'ember_fox'}`;
-  const f = data.fieldById[field]!;
-  const door: FieldDef['doors'][number] = {
-    id: 'door.hunt',
-    at,
-    again: 4,
-    fee: 0,
-    guard: { rank: 'boss', foe, hp: 2.2, damage: 1.5, loot: [{ item: 'loot.fur', qty: [3, 4] }] },
-  };
-  const near: FieldDef = { ...f, spawn: [at[0], at[1] + 70], doors: [door, ...f.doors] };
-  return {
-    data: {
-      ...data,
-      fields: { ...data.fields, fields: data.fields.fields.map((x) => (x === f ? near : x)) },
-      fieldById: { ...data.fieldById, [field]: near },
-    },
-    field: near,
-  };
+function readyForHunt(s: GameState, data: GameData, hunt: string): void {
+  const { pet, meal, gem } = HUNTS[hunt]!;
+  s.fields.traces[`door.${hunt}`] = { found: data.fields.hunts.need, missed: 0 };
+  s.pets.with = [addPet(s, data, pet).no];
+  const weapon = s.tools.equipped[data.jobs.explore.toolSlot]!;
+  for (const id of Object.values(s.tools.equipped)) s.gear.plus[id] = 3;
+  s.gear.gems[weapon] = [gem];
+  s.kitchen.meal = { day: s.clock.day, itemId: meal, tier: 1 };
 }
 
 /** 레어 펫 맛보기(`?try=pet.mole`): 그 펫을 주는 정예 앞에 서고, 이기면 반드시 따라온다 */
@@ -231,7 +228,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       HUNTER.test(props.fieldId ?? '')
         ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
         : HUNT.test(props.fieldId ?? '')
-          ? atHunt(props.data, props.fieldId!.replace(HUNT, ''))
+          ? atDoor(props.data, `door.${huntId(props.fieldId!)}`)
           : props.fieldId?.startsWith('door')
             ? atDoor(props.data, props.fieldId)
             : props.fieldId?.startsWith('odd')
@@ -262,13 +259,14 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         storageOk: true,
         createNewGame: () => outForTrade(data, trade),
       };
-    const hunt = props.fieldId?.replace(HUNT, '') ?? '';
-    const outfit = HUNTS[hunt]?.outfit ?? outfitFor(field);
+    const hunt = HUNT.test(props.fieldId ?? '') ? huntId(props.fieldId!) : null;
+    const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
     const ready = outForWalk(data, field, outfit);
     // 높은 산은 눈 오는 날에 가 본다
     const { clock, meta } = ready;
     while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
       clock.day += 1;
+    if (hunt) readyForHunt(ready, data, hunt);
     if (spot) giveKey(ready, data, spot.secrets[0]!);
     if (HUNTER.test(props.fieldId ?? ''))
       ready.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = data.fame.tiers[2]!.min;

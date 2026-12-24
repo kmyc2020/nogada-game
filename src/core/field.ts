@@ -5,6 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
+import { prepMul, type HuntTrace } from './hunts';
 import { wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
@@ -88,13 +89,22 @@ export interface FieldsState {
   days: Record<string, FieldDay>;
   /** 불이 켜진(앞까지 가 본) 문 → 마지막으로 이긴 날(0 = 아직) */
   doors: Record<string, number>;
+  /** 큰 사냥의 문 → 찾은 흔적과 못 찾은 판 수(core/hunts) */
+  traces: Record<string, HuntTrace>;
   /** 다리를 고쳐 둔 필드. 짐을 지고 건너는 시간이 줄어든다 */
   bridges: string[];
   /** 가까이서 본 숨은 곳 → 마지막으로 꺼낸 날(0 = 보기만 함). core/secrets */
   secrets: Record<string, number>;
 }
 
-export const NEW_FIELDS: FieldsState = { out: null, days: {}, doors: {}, bridges: [], secrets: {} };
+export const NEW_FIELDS: FieldsState = {
+  out: null,
+  days: {},
+  doors: {},
+  traces: {},
+  bridges: [],
+  secrets: {},
+};
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */
 export const gatesOf = (data: GameData, regionId: string): FieldDef[] =>
@@ -329,7 +339,13 @@ export function doorBoss(state: GameState, data: GameData, field: FieldDef, door
   const rng = deriveRng(state.meta.seed, 'field', state.clock.day, 0, door.id);
   if (door.guard) {
     const { foe, hp, damage, loot } = door.guard;
-    return { foeId: foe, hp, damage, loot: rollLoot(loot, rng) };
+    const prep = prepMul(state, data, door);
+    return {
+      foeId: foe,
+      hp: hp * prep.hp,
+      damage: damage * prep.damage,
+      loot: rollLoot(loot, rng),
+    };
   }
   const fresh = 1 - bossTired(state, data, site.id);
   return {

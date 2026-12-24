@@ -17,7 +17,8 @@
     "quest": 1,
     "odd": 2,
     "elite": 4,
-    "boss": 5
+    "boss": 5,
+    "hunt": 8
   },
   "fineQuality": 2,
   "repeatPerDay": 6,

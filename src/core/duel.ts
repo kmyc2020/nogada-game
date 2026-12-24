@@ -114,7 +114,15 @@ export const IDLE_INPUT: DuelInput = {
 };
 
 export type DuelEvent =
-  | { type: 'hit'; x: number; y: number; amount: number; heavy: boolean; open: boolean }
+  | {
+      type: 'hit';
+      x: number;
+      y: number;
+      amount: number;
+      heavy: boolean;
+      open: boolean;
+      burn?: true;
+    }
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
@@ -260,6 +268,8 @@ export interface DuelState {
     spoiled: boolean;
     /** 걸어 다닐 때 도는 쪽 */
     side: 1 | -1;
+    /** 붙은 불(불씨 날): 남은 번, 다음에 타는 시각, 한 번의 피해 */
+    burn: { left: number; at: number; damage: number } | null;
     enraged: boolean;
     /** 몇째 고비인가: 0 처음, 1 화남, 2 마지막 */
     stage: 0 | 1 | 2;
@@ -296,7 +306,7 @@ export interface DuelState {
 /** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
 export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatConfig {
   if (!trait) return config;
-  const { charge = 1, heavy = 1, throw: stone = 1, throwCooldown = 1 } = trait.mods;
+  const { charge = 1, heavy = 1, throw: stone = 1, throwCooldown = 1, burn } = trait.mods;
   const { player } = config;
   return {
     ...config,
@@ -313,6 +323,7 @@ export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatC
       ...w,
       heavy: { ...w.heavy, damage: Math.round(w.heavy.damage * heavy) },
     })),
+    ...(burn && { burn }),
   };
 }
 
@@ -651,6 +662,7 @@ export function startDuel(p: DuelPlan): DuelState {
       struck: false,
       spoiled: false,
       side: 1,
+      burn: null,
       enraged: false,
       stage: 0,
       phraseCount: 0,
@@ -791,6 +803,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
       if (s.outcome !== 'playing') return;
     }
   }
+  burnFoe(s);
+  if (s.outcome !== 'playing') return;
   if (me.echo && s.t >= me.echo.at) {
     const { dir } = me.echo;
     me.echo = null;
@@ -917,6 +931,23 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
   );
 }
 
+/** 모아치기가 남긴 불이 타는 횟수와 간격 */
+const BURN_TICKS = 3;
+const BURN_MS = 450;
+
+/** 붙은 불이 탄다. 둔갑한 동안에는 어느 것이 진짜인지 드러나지 않게 멈춘다 */
+function burnFoe(s: DuelState): void {
+  const { foe } = s;
+  if (!foe.burn || foe.twins.length > 0 || s.t < foe.burn.at) return;
+  const { damage: amount } = foe.burn;
+  foe.hp = Math.max(0, foe.hp - amount);
+  s.events.push({ type: 'hit', x: foe.x, y: foe.y, amount, heavy: false, open: false, burn: true });
+  foe.burn.left -= 1;
+  foe.burn.at += BURN_MS;
+  if (foe.burn.left <= 0) foe.burn = null;
+  if (foe.hp <= 0) s.outcome = 'won';
+}
+
 /** 바로 들어가는 피해(구르며 베기). 웅크린 적에게는 덜 들어간다 */
 function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void {
   const f = s.foe;
@@ -1032,6 +1063,12 @@ function landStrike(
     s.outcome = 'won';
     return;
   }
+  if (heavy && p.config.burn)
+    foe.burn = {
+      left: BURN_TICKS,
+      at: s.t + BURN_MS,
+      damage: Math.max(1, Math.round((amount * p.config.burn) / BURN_TICKS)),
+    };
   if (curled) {
     s.events.push({ type: 'blocked', x: hx, y: hy });
     const move = foeMove(p, s);

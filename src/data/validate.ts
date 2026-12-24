@@ -1003,6 +1003,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   for (const { id, guard } of doors) {
     if (!guard) continue;
     const foe = combat.enemies.find((e) => e.id === guard.foe);
+    if ((guard.rank === 'hunt') !== !!guard.hunt)
+      push(
+        FILE_NAMES.fields,
+        `${id}.guard.hunt`,
+        '큰 사냥(rank hunt)에만, 그리고 꼭 있어야 합니다',
+      );
+    if (guard.hunt) {
+      const { nature, region } = guard.hunt;
+      if (!fields.hunts.natures.some((n) => n.id === nature))
+        push(FILE_NAMES.fields, `${id}.guard.hunt.nature`, `없는 성질입니다: ${nature}`);
+      if (!regionById[region])
+        push(FILE_NAMES.fields, `${id}.guard.hunt.region`, `없는 지역입니다: ${region}`);
+      checkCondition(guard.hunt.unlock, FILE_NAMES.fields, `${id}.guard.hunt.unlock`);
+    }
     if (!foe) push(FILE_NAMES.fields, `${id}.guard.foe`, `없는 적입니다: ${guard.foe}`);
     else if (!foe.tips) push(FILE_NAMES.combat, foe.id, '문을 지키는 적에게 버릇(tips)이 없습니다');
     for (const l of guard.loot) {
@@ -1011,6 +1025,28 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.fields, `${id}.guard.loot`, '구간의 최소가 최대보다 큽니다');
     }
   }
+  fields.hunts.natures.forEach((n, i) => {
+    const at = `hunts.natures[${i}]`;
+    n.food.items.forEach((id) => checkItemRef(id, FILE_NAMES.fields, `${at}.food.items`));
+    for (const g of n.food.groups)
+      if (!cooking.groups.some((x) => x.id === g))
+        push(FILE_NAMES.fields, `${at}.food.groups`, `없는 재료 종류입니다: ${g}`);
+    if (!gear.gems.natures.some((x) => x.id === n.gem))
+      push(FILE_NAMES.fields, `${at}.gem`, `없는 보석 성질입니다: ${n.gem}`);
+    if (!gear.alloys.list.some((x) => x.id === n.alloy))
+      push(FILE_NAMES.fields, `${at}.alloy`, `없는 쇠입니다: ${n.alloy}`);
+  });
+  gear.engrave.traits.forEach(({ from }, i) => {
+    if (!from) return;
+    if (!doors.some((d) => d.id === from.door && d.guard?.hunt))
+      push(
+        FILE_NAMES.gear,
+        `engrave.traits[${i}].from.door`,
+        `큰 사냥의 문이 아닙니다: ${from.door}`,
+      );
+    for (const x of from.items)
+      checkItemRef(x.item, FILE_NAMES.gear, `engrave.traits[${i}].from.items`);
+  });
   for (const site of explore.sites) {
     const foe = combat.enemies.find((e) => e.id === site.boss.foe);
     if (foe && !foe.tips) push(FILE_NAMES.combat, foe.id, '우두머리에게 버릇(tips)이 없습니다');
@@ -1793,9 +1829,17 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!found[s]?.some((f) => itemById[f.item]?.rarity === 'rare') && !s.startsWith('crop.'))
         push(file, 'finds', `레어가 나오지 않는 곳입니다: ${s}`);
     const made = new Set(workshop.recipes.map((r) => r.output.item));
+    // 큰 사냥의 보스만 주는 것(M8-06a)
+    const hunted = new Set(
+      fields.fields.flatMap((f) =>
+        f.doors.flatMap((d) => (d.guard?.hunt ? d.guard.loot.map((l) => l.item) : [])),
+      ),
+    );
     items.forEach((it, i) => {
       const wild =
-        rarity.finds.some((f) => f.item === it.id) || legends.legends.some((l) => l.item === it.id);
+        rarity.finds.some((f) => f.item === it.id) ||
+        legends.legends.some((l) => l.item === it.id) ||
+        hunted.has(it.id);
       if (it.rarity && !made.has(it.id) && !wild)
         push(FILE_NAMES.items, `[${i}].rarity`, '얻을 길이 없는 귀한 것입니다');
     });

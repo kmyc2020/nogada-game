@@ -1731,7 +1731,11 @@ export type FoeBody = z.infer<typeof foesSchema>['foes'][string];
 
 /** 싸울 때 쓰는 온전한 규칙 */
 export type CombatEnemy = FoeCard & FoeBody;
-export type CombatConfig = Omit<CombatBase, 'enemies'> & { enemies: CombatEnemy[] };
+export type CombatConfig = Omit<CombatBase, 'enemies'> & {
+  enemies: CombatEnemy[];
+  /** 모아치기가 남기는 불(무기에 새긴 버릇에서 온다) */
+  burn?: number;
+};
 export type CombatWeapon = CombatConfig['weapons'][number];
 export type CombatStrike = CombatWeapon['light'];
 export type CombatMove = CombatEnemy['moves'][number];
@@ -1788,7 +1792,16 @@ export const gearSchema = z.strictObject({
             heavy: positive.optional(),
             throw: positive.optional(),
             throwCooldown: positive.optional(),
+            /** 모아치기가 남기는 불: 그 피해의 이만큼이 조금 뒤까지 더 들어간다 */
+            burn: positive.optional(),
           }),
+          /** 큰 사냥에서 처음 이겨야 배우는 에픽 버릇(M8-06a): 그 문과 따로 드는 재료 */
+          from: z
+            .strictObject({
+              door: contentId,
+              items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })),
+            })
+            .optional(),
         }),
       )
       .min(2),
@@ -1816,6 +1829,7 @@ export const gearSchema = z.strictObject({
       odd: z.number().int().positive(),
       elite: z.number().int().positive(),
       boss: z.number().int().positive(),
+      hunt: z.number().int().positive(),
     }),
     /** 지면 더 닳는 만큼 */
     lostExtra: z.number().int().positive(),
@@ -2714,6 +2728,7 @@ export const levelSchema = z.strictObject({
     odd: count,
     elite: count,
     boss: count,
+    hunt: count,
     /** 처음 해 본 것(새 물건·음식·동료) */
     first: count,
   }),
@@ -2774,6 +2789,7 @@ export const fameSchema = z.strictObject({
     odd: count,
     elite: count,
     boss: count,
+    hunt: count,
   }),
   /** 공방 판이 자랑거리가 되는 품질(market.json quality의 순번) */
   fineQuality: count,
@@ -3105,6 +3121,35 @@ export const fieldsSchema = z.strictObject({
     /** 적의 눈치(px): 알아보는 거리 `notice`와 놀라 멈춘 시간 `noticeMs`, 놓치는 거리 `lose`, 집에서 가장 멀리 `leash` */
     sight: z.strictObject({ notice: positive, noticeMs: ms, lose: positive, leash: positive }),
   }),
+  /** 큰 사냥(M8-06a, core/hunts): 흔적으로 여는 문과 성질마다의 준비 넷 */
+  hunts: z.strictObject({
+    /** 직접 한 판에 흔적을 찾을 확률, 늦어도 이 판 안에, 문을 여는 데 드는 흔적 */
+    chance: ratio,
+    within: z.number().int().positive(),
+    need: z.number().int().positive(),
+    /** 준비 하나마다 적의 체력과 피해에 곱하는 값 */
+    prep: z.strictObject({ hp: positive.max(1), damage: positive.max(1) }),
+    /** 성질: 맞는 펫의 속성, 음식(재료 종류나 비법의 재료), 보석의 성질, 쇠 */
+    natures: z
+      .array(
+        z.strictObject({
+          id: key,
+          name,
+          emoji,
+          color: z.string(),
+          pet: z.enum(['water', 'wind', 'earth', 'light']),
+          food: z.strictObject({
+            name,
+            emoji,
+            groups: z.array(key),
+            items: z.array(contentId),
+          }),
+          gem: key,
+          alloy: contentId,
+        }),
+      )
+      .min(1),
+  }),
   /** 장삿길: 짐을 지고 걷기와 길에서 만나는 일 */
   road: z.strictObject({
     /** 짐을 지고 한 칸 넘어가는 시간(분)과, 이동 시간 줄이기(travel.hoursCut) 1마다 덜 드는 시간 */
@@ -3239,15 +3284,24 @@ export const fieldsSchema = z.strictObject({
             fee: z.number().int().positive(),
             /**
              * 이 문만의 적(M8-08d). 없으면 그 산길의 우두머리(`explore.json` site.boss)가 지킨다.
-             * rank = 정예(elite)·우두머리(boss), hp·damage = 배율, loot의 chance = 나올 확률(없으면 꼭)
+             * rank = 정예(elite)·우두머리(boss)·큰 사냥(hunt), hp·damage = 배율, loot의 chance = 나올 확률(없으면 꼭)
              */
             guard: z
               .strictObject({
-                rank: z.enum(['elite', 'boss']),
+                rank: z.enum(['elite', 'boss', 'hunt']),
                 foe: contentId,
                 hp: positive,
                 damage: positive,
                 loot: z.array(foughtLoot).min(1),
+                /** 큰 사냥(M8-06a): 성질(hunts.natures)과, 흔적이 나오는 고장·때·이름 */
+                hunt: z
+                  .strictObject({
+                    nature: key,
+                    region: contentId,
+                    unlock: conditionSchema,
+                    trace: z.strictObject({ name, emoji }),
+                  })
+                  .optional(),
               })
               .optional(),
           }),
@@ -3259,6 +3313,7 @@ export const fieldsSchema = z.strictObject({
 export type FieldsConfig = z.infer<typeof fieldsSchema>;
 export type FieldDef = FieldsConfig['fields'][number];
 export type DoorDef = FieldDef['doors'][number];
+export type HuntNature = FieldsConfig['hunts']['natures'][number];
 
 /** 검증 전 원본 파일 묶음. 키 = 파일 이름 */
 export interface RawGameData {

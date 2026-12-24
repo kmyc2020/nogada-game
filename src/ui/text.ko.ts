@@ -80,6 +80,7 @@ const reject: Record<RejectReason, string> = {
   'too-early': '아직 날이 밝습니다. 길을 따라 걸어서 돌아갈 수 있어요.',
   'unknown-field': '여기서 갈 수 없는 곳입니다.',
   'door-closed': '문이 닫혀 있습니다. 며칠 뒤에 다시 열립니다.',
+  'door-sealed': '흔적이 모자라 문이 열리지 않습니다.',
   'nothing-here': '여기에는 이제 아무것도 없습니다.',
   'already-ate': '오늘은 벌써 배부르게 먹었습니다.',
   'same-dish': '같은 음식을 두 그릇 먹을 수는 없어요. 다른 음식을 고르세요.',
@@ -1107,6 +1108,26 @@ export const text = {
       title: '⚠️ 이렇게 공격해요',
       go: '들어간다',
       back: '준비하고 올게요',
+      sealed: '아직 잠겨 있어요',
+    },
+    /** 큰 사냥(M8-06a) */
+    hunt: {
+      title: (nature: string, n: number) => `${nature}의 성질 · 준비 ${n}/4`,
+      pet: (attr: string) => `${attr} 속성 펫을 맨 앞에`,
+      food: (name: string) => `오늘 ${name} 먹기`,
+      gem: (nature: string, name: string) => `${nature} 보석(${name}) 박기`,
+      alloy: (name: string) => `장비에 ${name} 입히기`,
+      note: '하나 갖출 때마다 덜 아프고 더 잘 듣습니다. 둘이면 해볼 만하고, 다 갖출 필요는 없습니다.',
+      ok: '갖춤',
+      no: '아직',
+      sealed: (region: string, need: number) =>
+        `${region}에서 직접 일하다 보면 눈에 띕니다. ${need}개를 찾으면 문이 영영 열립니다.`,
+      early: (hint: string) => `아직은 알아보기 어려운 흔적입니다. ${hint}`,
+      trace: (trace: string, field: string, found: number, need: number) =>
+        found < need
+          ? `${trace}! (${found}/${need}) ${field}의 잠긴 돌문에 난 것과 같습니다.`
+          : `${trace}! (${found}/${need}) ${field}의 큰 돌문이 열렸습니다. 큰 사냥에 나설 수 있습니다!`,
+      trait: (name: string) => `새 버릇을 배웠습니다: ${name}. 대장간에서 무기에 새길 수 있습니다.`,
     },
     dusk: {
       title: '해가 졌어요',

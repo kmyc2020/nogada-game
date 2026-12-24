@@ -10,6 +10,7 @@
     "odd": 20,
     "elite": 40,
     "boss": 70,
+    "hunt": 120,
     "first": 30
   },
   "stats": [

@@ -103,6 +103,7 @@ export type RejectReason =
   | 'too-early'
   | 'unknown-field'
   | 'door-closed'
+  | 'door-sealed'
   | 'nothing-here';
 
 /** 손에 넣은 귀한 것 하나 */
@@ -197,7 +198,7 @@ export type GameEvent =
       door?: string;
       firstWin?: boolean;
       /** 특이한 적이거나 제 적이 지키는 문이면 그 등급. 산길 우두머리는 돌아왔을 때 `trip.won`으로 센다 */
-      rank?: 'odd' | 'elite' | 'boss';
+      rank?: 'odd' | 'elite' | 'boss' | 'hunt';
     }
   | { type: 'field/picked'; items: { itemId: string; qty: number }[]; rare: boolean }
   | { type: 'field/met'; petId: string; itemId: string; friend: boolean }
@@ -210,6 +211,8 @@ export type GameEvent =
   | { type: 'field/rested'; heal: number }
   | { type: 'field/ate'; itemId: string; heal: number }
   | { type: 'field/lit'; door: string }
+  /** 큰 사냥의 흔적을 찾음(M8-06a) */
+  | { type: 'hunt/trace'; door: string; field: string; found: number; need: number }
   | { type: 'field/spotted'; secret: string }
   | {
       type: 'field/secret-taken';

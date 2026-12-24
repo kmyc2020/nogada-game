@@ -3086,6 +3086,56 @@ a {
   display: block;
 }
 
+.hunt {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.hunt__trace {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px;
+  border: 2px dashed var(--nature);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.hunt__trace .is-off {
+  opacity: 0.25;
+}
+
+.hunt__preps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hunt__preps li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #f1eee6;
+  font-size: 0.9375rem;
+}
+
+.hunt__preps .is-ready {
+  border-color: var(--nature);
+  background: #fff6e1;
+}
+
+.hunt__emoji {
+  font-size: 1.5rem;
+}
+
 .mini-map {
   position: relative;
   align-self: center;

@@ -419,6 +419,7 @@ export const villageText = {
     engrave: {
       title: '버릇 새기기',
       done: (gear: string, trait: string) => `${gear} — ${trait} 새김!`,
+      unknown: (foe: string) => `큰 사냥에서 ${foe}를 이기면 배웁니다.`,
     },
     naming: '이름 새기기: 오늘 여섯 차례를 모두 맞추면 하나가 전설 물건이 됩니다.',
     alloy: {

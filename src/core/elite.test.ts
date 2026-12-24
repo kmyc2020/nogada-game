@@ -29,23 +29,25 @@ const fight = (outcome: 'won' | 'lost', door = chief.id): Action => ({
 });
 
 describe('제 적이 지키는 돌문(M8-08d)', () => {
-  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나다', () => {
+  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나, 큰 사냥이 하나다', () => {
     const ranks = guarded.map((x) => x.door.guard!.rank);
     expect(ranks.filter((r) => r === 'elite')).toHaveLength(12);
     expect(ranks.filter((r) => r === 'boss')).toHaveLength(1);
+    expect(ranks.filter((r) => r === 'hunt')).toHaveLength(1);
     expect(new Set(guarded.map((x) => x.door.guard!.foe)).size).toBe(guarded.length);
   });
 
-  it('어느 날 이겨도 레어를 하나는 준다', () => {
+  it('어느 날 이겨도 레어를 하나는, 큰 사냥은 에픽을 둘 준다', () => {
     const s = structuredClone(atBamboo());
     for (const { field, door } of guarded)
       for (let day = 1; day <= 12; day++) {
         s.clock.day = day;
         const { loot } = doorBoss(s, data, field, door);
+        const [grade, least] = door.guard!.rank === 'hunt' ? ['epic', 2] : ['rare', 1];
         expect(
-          loot.some((l) => rarityOf(data, l.itemId) === 'rare'),
+          loot.filter((l) => rarityOf(data, l.itemId) === grade).length,
           `${door.id} ${day}일째`,
-        ).toBe(true);
+        ).toBeGreaterThanOrEqual(Number(least));
       }
   });
 

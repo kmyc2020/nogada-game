@@ -229,7 +229,7 @@ describe('이웃이 여는 것 (M8-01)', () => {
     const s = befriend(hiker(), 'neighbor.moru');
     expect(canEngrave(s, data)).toBe(true);
     expect(no(s, act(quick!.id))).toBe('not-enough-items');
-    const cost = engraveCost(s, data, data.toolById[toolId]!);
+    const cost = engraveCost(s, data, data.toolById[toolId]!, quick!.id);
     for (const i of cost.items) give(s, i.itemId, i.qty * 2);
     const once = reduce(s, act(quick!.id), data).state;
     expect(once.player.money).toBe(s.player.money - cost.money);

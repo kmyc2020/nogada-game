@@ -499,6 +499,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       pets: { ...pets, with: [...pets.with, ...more].slice(0, slots), extra: {} },
     };
   },
+  // v36 → v37: 큰 사냥의 흔적(M8-06a)
+  36: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 37 },
+    fields: { ...(s.fields as object), traces: {} },
+  }),
 };
 
 export class MigrationError extends Error {
