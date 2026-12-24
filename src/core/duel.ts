@@ -1868,10 +1868,14 @@ function castWalls(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 
   const { me } = s;
   const rng = createRng(p.seed, 'duel-sweep', s.hazardCount);
   const half = move.gap / 2;
-  let last: number | null = null;
-  const flat = rng.chance(0.4);
-  const nx = flat ? (me.x > (ARENA.left + ARENA.right) / 2 ? 1 : -1) : 0;
-  const ny = flat ? 0 : me.y > (ARENA.top + ARENA.bottom) / 2 ? 1 : -1;
+  // 앞의 장막이 아직 지나가는 중이면 같은 쪽에서 그 뒤를 잇는다(엇갈리면 피할 길이 없다)
+  const before = s.hazards.filter((h) => h.kind === 'wall').at(-1);
+  let last = before?.gap ?? null;
+  const flat = before ? before.nx !== 0 : rng.chance(0.4);
+  const nx = before?.nx ?? (flat ? (me.x > (ARENA.left + ARENA.right) / 2 ? 1 : -1) : 0);
+  const ny = before?.ny ?? (flat ? 0 : me.y > (ARENA.top + ARENA.bottom) / 2 ? 1 : -1);
+  const speed = before?.speed ?? move.speed;
+  const first = Math.max(s.t + WALL_TELL, before ? before.born + move.every : 0);
   const [lo, hi] = flat ? [ARENA.top, ARENA.bottom] : [ARENA.left, ARENA.right];
   // 다음 줄이 올 때까지 여유 있게 걸을 수 있는 거리
   const walk = (p.config.player.speed * (move.every - 350)) / 1000 + half;
@@ -1885,10 +1889,10 @@ function castWalls(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 
     s.hazards.push({
       kind: 'wall',
       id: s.hazardCount++,
-      born: s.t + WALL_TELL + i * move.every,
+      born: first + i * move.every,
       nx,
       ny,
-      speed: move.speed,
+      speed,
       gap,
       half,
       hit: false,

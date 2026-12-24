@@ -877,6 +877,20 @@ describe('큰 사냥의 공격(M8-06a)', () => {
         }
     });
 
+    it('장막이 지나가는 중에 또 불러도 같은 쪽에서 뒤를 잇는다', () => {
+      for (let i = 0; i < 20; i++) {
+        const { plan, s } = start('move.curtains', `again${i}`, spots[i]!);
+        run(plan, s, 2_500, { moveX: i % 2 ? 1 : -1, moveY: i % 3 ? 1 : -1 });
+        Object.assign(s.foe, { queue: ['move.curtains'], phase: 'windup', until: s.t });
+        press(plan, s, {});
+        const walls = s.hazards.flatMap((h) => (h.kind === 'wall' ? [h] : []));
+        expect(walls.length).toBeGreaterThan(5);
+        expect(new Set(walls.map((w) => `${w.nx},${w.ny}`)).size).toBe(1);
+        for (const [n, w] of walls.slice(1).entries())
+          expect(w.born - walls[n]!.born).toBeGreaterThanOrEqual(1_300);
+      }
+    });
+
     it('틈 밖에 가만히 서 있으면 한 줄에 한 번만 맞는다', () => {
       const { plan, s } = start('move.curtain', 'still', { x: 180, y: 290 });
       const [wall] = s.hazards;

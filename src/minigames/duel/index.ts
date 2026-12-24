@@ -672,7 +672,7 @@ export function createDuelScene(
     draw(g, enemy.radius, { open, glow: f.enraged });
   }
 
-  /** 맞바람: 적에게서 바깥으로 달리는 줄기 */
+  /** 맞바람과 소용돌이: 적에게서 바깥으로, 또는 적에게로 달리는 줄기 */
   function drawWind(g: CanvasRenderingContext2D) {
     const f = s.foe;
     const move = foeMove(plan, s);
@@ -686,7 +686,9 @@ export function createDuelScene(
     const strong = f.phase === 'act' ? 0.75 : 0.35;
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU + (i % 3) * 0.05;
-      const k = calm ? (i % 5) / 5 : (now / 620 + i * 0.37) % 1;
+      const flow = calm ? (i % 5) / 5 : (now / 620 + i * 0.37) % 1;
+      // 끌어당기는 바람은 안쪽으로 흐른다
+      const k = move.push < 0 ? 1 - flow : flow;
       const d = enemy.radius + 14 + k * 330;
       g.strokeStyle = `rgba(255,255,255,${strong * (1 - k)})`;
       g.beginPath();
@@ -770,8 +772,15 @@ export function createDuelScene(
       rot += f.dir + Math.PI / 2;
     }
     if (enemy.aura === 'eel') {
-      const hot = foeIsCurled(plan, s) || (f.phase === 'act' && move.kind === 'charge');
-      drawEel(g, coil, r, { dir: f.dir, hot, glow: f.enraged, now, lift });
+      const rushing = f.phase === 'act' && move.kind === 'charge';
+      const hot = s.outcome === 'playing' && (foeIsCurled(plan, s) || rushing);
+      // 튕기면 가는 쪽으로 머리를 돌린다
+      const dir = rushing ? Math.atan2(f.vy, f.vx) : f.dir;
+      g.save();
+      g.translate(dx, 0);
+      if (s.outcome === 'won') g.globalAlpha = Math.max(0, 1 - (now - overAt) / 1100);
+      drawEel(g, coil, r, { dir, hot, glow: f.enraged, now, lift });
+      g.restore();
       if (hot && !calm)
         for (let i = 0; i < 5; i++) {
           const a = (i / 5) * TAU + Math.floor(now / 70) * 1.7;
