@@ -32,12 +32,16 @@ describe('전투 균형 (봇)', () => {
     }
   });
 
-  it('보통 실력의 한 판은 20초~1분이다', () => {
-    for (const e of config.enemies)
-      for (const w of config.weapons) {
-        const { seconds } = many('normal', e.id, w.id, 'gear.cheap');
-        expect(seconds).toBeGreaterThanOrEqual(20);
-        expect(seconds).toBeLessThanOrEqual(60);
+  // 적이 늘수록 오래 걸려 무기마다 나눠 잰다
+  it.each(config.weapons.map((w) => w.id))(
+    '보통 실력의 한 판은 20초~1분이다 (%s)',
+    (weaponId) => {
+      for (const e of config.enemies) {
+        const { seconds } = many('normal', e.id, weaponId, 'gear.cheap');
+        expect(seconds, e.id).toBeGreaterThanOrEqual(20);
+        expect(seconds, e.id).toBeLessThanOrEqual(60);
       }
-  }, 30_000);
+    },
+    30_000,
+  );
 });
