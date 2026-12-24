@@ -336,6 +336,19 @@ export type GameEvent =
       host: string;
     }
   /** 펫 겨루기를 끝냈다. pet = 재주를 배운 펫 */
+  /** 물의 주인(M9-20a). came이 아니면 미끼와 하늘 가운데 무엇이 맞았는지 */
+  | { type: 'lord/called'; zone: string; came: boolean; bait: boolean; sky: boolean }
+  | {
+      type: 'lord/finished';
+      zone: string;
+      won: boolean;
+      first: boolean;
+      money: number;
+      size: number;
+      /** 지금까지 가장 큰지 */
+      record: boolean;
+      gift: { item: string; qty: number } | null;
+    }
   | {
       type: 'ring/finished';
       who: string;

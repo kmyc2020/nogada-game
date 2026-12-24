@@ -318,17 +318,31 @@
     {
       "item": "supply.lure",
       "catches": [
-        { "category": "junk", "mul": 0 },
-        { "minPower": 3, "mul": 1.8 }
+        {
+          "category": "junk",
+          "mul": 0
+        },
+        {
+          "minPower": 3,
+          "mul": 1.8
+        }
       ],
       "luck": 4,
       "lose": "broke"
     },
     {
       "item": "supply.float",
-      "catches": [{ "category": "junk", "mul": 0.5 }],
+      "catches": [
+        {
+          "category": "junk",
+          "mul": 0.5
+        }
+      ],
       "luck": 2,
-      "float": { "hookWindowMs": 400, "waitMul": 0.6 }
+      "float": {
+        "hookWindowMs": 400,
+        "waitMul": 0.6
+      }
     },
     {
       "item": "fish.silver_hairtail",
@@ -340,6 +354,149 @@
       ],
       "luck": 0,
       "keep": true
+    }
+  ],
+  "lordHours": 1,
+  "lords": [
+    {
+      "zone": "zone.dock",
+      "name": "수염 어른",
+      "kind": "whisker",
+      "colors": ["#8a7a4e", "#e8dcae"],
+      "desc": "나루터 밑에서 백 년을 산 배만 한 망둥어",
+      "bait": "supply.worm",
+      "skies": ["weather.rain", "weather.snow"],
+      "baitHint": "꿈틀대는 흙냄새를 좋아한대요.",
+      "skyHint": "하늘에서 떨어지는 소리가 물을 두드리면 올라온대요.",
+      "size": [210, 380],
+      "rules": {
+        "line": 7,
+        "pattern": 3,
+        "holds": 5,
+        "turnAt": 0,
+        "watch": 3,
+        "rocks": 15,
+        "hideHurt": 2,
+        "dist": 14,
+        "leapHurt": 2,
+        "reels": 8
+      },
+      "money": 3000,
+      "power": [
+        {
+          "stat": "fishing.tensionMax",
+          "mul": 1.05
+        }
+      ],
+      "gift": {
+        "item": "fish.gold_rockfish",
+        "qty": 1
+      }
+    },
+    {
+      "zone": "zone.breakwater",
+      "name": "방파제 문지기",
+      "kind": "barnacle",
+      "colors": ["#4e6470", "#c6d6da"],
+      "desc": "온몸에 따개비를 갑옷처럼 두른 농어",
+      "bait": "supply.shrimp",
+      "skies": ["weather.cloudy"],
+      "baitHint": "등이 굽은 작은 것만 골라 먹는대요.",
+      "skyHint": "해가 가려 그늘이 질 때만 굴 밖으로 나온대요.",
+      "size": [260, 460],
+      "rules": {
+        "line": 7,
+        "pattern": 4,
+        "holds": 6,
+        "turnAt": 0,
+        "watch": 4,
+        "rocks": 13,
+        "hideHurt": 2,
+        "dist": 17,
+        "leapHurt": 2,
+        "reels": 10
+      },
+      "money": 8000,
+      "power": [
+        {
+          "stat": "fishing.reelSpeed",
+          "mul": 1.05
+        }
+      ],
+      "gift": {
+        "item": "fish.spotted_bass",
+        "qty": 1
+      }
+    },
+    {
+      "zone": "zone.isle_rock",
+      "name": "바위 등",
+      "kind": "mossback",
+      "colors": ["#5a6b45", "#b8c79a"],
+      "desc": "등에 솔 한 그루가 자라 섬인 줄 알았던 고기",
+      "bait": "supply.glint",
+      "skies": ["weather.fog"],
+      "baitHint": "번쩍이는 것을 보면 참지 못한대요.",
+      "skyHint": "앞이 안 보이는 날이면 바위가 하나 늘어나 있대요.",
+      "size": [340, 620],
+      "rules": {
+        "line": 7,
+        "pattern": 4,
+        "holds": 7,
+        "turnAt": 4,
+        "watch": 4,
+        "rocks": 12,
+        "hideHurt": 2,
+        "dist": 20,
+        "leapHurt": 2,
+        "reels": 12
+      },
+      "money": 20000,
+      "power": [
+        {
+          "stat": "fishing.hookWindowMs",
+          "mul": 1.1
+        }
+      ],
+      "gift": {
+        "item": "fish.silver_hairtail",
+        "qty": 1
+      }
+    },
+    {
+      "zone": "zone.offshore",
+      "name": "달 끄는 이",
+      "kind": "ribbon",
+      "colors": ["#8fa8d8", "#f2f6ff"],
+      "desc": "밤바다에 달길을 내며 다니는 은빛 대왕 갈치",
+      "bait": "supply.lure",
+      "skies": ["weather.wind"],
+      "baitHint": "진짜 먹이는 거들떠보지도 않는대요.",
+      "skyHint": "돛이 팽팽해지는 날에 등지느러미가 보였대요.",
+      "size": [520, 980],
+      "rules": {
+        "line": 7,
+        "pattern": 5,
+        "holds": 8,
+        "turnAt": 4,
+        "watch": 5,
+        "rocks": 11,
+        "hideHurt": 2,
+        "dist": 23,
+        "leapHurt": 3,
+        "reels": 14
+      },
+      "money": 50000,
+      "power": [
+        {
+          "stat": "luck.fishing",
+          "add": 3
+        }
+      ],
+      "gift": {
+        "item": "fish.ink_porgy",
+        "qty": 1
+      }
     }
   ]
 }

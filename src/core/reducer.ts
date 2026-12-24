@@ -139,6 +139,8 @@ import {
   upgradeCost,
   useIngredients,
 } from './gear';
+import { baitDef } from './jobs/fishing';
+import { KNOWS_BAIT, KNOWS_SKY, lordBlock, lordOf, lordSize, lordSkyToday } from './lords';
 import { forgeBlock, forgeCost, forgedShape, forgeSeed } from './forge';
 import {
   currentFavor,
@@ -2577,6 +2579,55 @@ const handlers: HandlerTable = {
       // 졌을 때의 명성은 그 장날에 한 번만
       fame: won ? win[master ? 3 : fairLevel(before, data, contest)]! : tries === 1 ? lose : 0,
       host: contest.host,
+    });
+  },
+  'lord/call': (draft, { zone, bait }, ctx) => {
+    const { data, before } = ctx;
+    const block = lordBlock(before, data, zone, bait);
+    if (block) return ctx.reject(block);
+    const lord = lordOf(data, zone)!;
+    const sky = lordSkyToday(before, data, lord);
+    const liked = bait === lord.bait;
+    if (!baitDef(data, bait)?.keep) removeFromInventory(draft.inventory, bait, 1);
+    const { lords } = draft;
+    const known = (lords.known[zone] ?? 0) | (liked ? KNOWS_BAIT : 0) | (sky ? KNOWS_SKY : 0);
+    if (known > 0) lords.known[zone] = known;
+    const came = liked && sky;
+    if (came) {
+      lords.at = zone;
+      draft.stats['lords.calls'] = (draft.stats['lords.calls'] ?? 0) + 1;
+    } else lords.tried[zone] = before.clock.day;
+    spendHours(draft, data, data.jobs.fishing.lordHours);
+    ctx.emit({ type: 'lord/called', zone, came, bait: liked, sky });
+  },
+  'lord/finish': (draft, { won }, ctx) => {
+    const { data, before } = ctx;
+    const zone = before.lords.at;
+    const lord = zone && lordOf(data, zone);
+    if (!lord) return ctx.reject('nothing-here');
+    const { lords } = draft;
+    lords.at = null;
+    const first = won && !lords.wins[zone];
+    const size = lordSize(before, lord);
+    const record = won && size > (lords.best[zone] ?? 0);
+    if (won) {
+      lords.wins[zone] = (lords.wins[zone] ?? 0) + 1;
+      if (record) lords.best[zone] = size;
+      // 이긴 날에는 쉬게 둔다. 놓친 날에는 다시 부를 수 있다
+      lords.tried[zone] = before.clock.day;
+      addToInventory(draft.inventory, lord.gift.item, lord.gift.qty);
+    }
+    const money = first ? lord.money : 0;
+    earn(draft, money);
+    ctx.emit({
+      type: 'lord/finished',
+      zone,
+      won,
+      first,
+      money,
+      size,
+      record,
+      gift: won ? lord.gift : null,
     });
   },
   'ring/enter': (draft, { who, team }, ctx) => {

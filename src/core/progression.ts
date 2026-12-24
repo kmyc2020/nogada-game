@@ -17,6 +17,7 @@ import { netWorth } from './selectors';
 import { RECORD, STAT } from './statIds';
 import type { GameState } from './state';
 import { builtCount, isBuilt, worksEffects } from './works';
+import { lordEffects } from './lords';
 import { villageChanges } from './hunts';
 import { weatherOn } from './world';
 import { skyOn } from './calendar';
@@ -60,6 +61,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...selfEffects(state, data));
   effects.push(...duoEffects(state, data));
   effects.push(...petSkillEffects(state, data));
+  effects.push(...lordEffects(state, data));
   const soar = soarOf(state, data)?.soar;
   if (soar) effects.push({ stat: STAT.luckMul, mul: soar.luck });
   return effects;

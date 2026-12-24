@@ -200,6 +200,9 @@ export type Action =
   | { type: 'fair/enter'; who: string }
   | { type: 'fair/finish'; won: boolean }
   /** 펫 겨루기(M9-06): team의 첫째가 앞장선다 */
+  /** 물의 주인 부르기와 겨루기의 끝(M9-20a) */
+  | { type: 'lord/call'; zone: string; bait: string }
+  | { type: 'lord/finish'; won: boolean }
   | { type: 'ring/enter'; who: string; team: number[] }
   | { type: 'ring/finish'; won: boolean }
   | { type: 'inn/enter'; who: string }

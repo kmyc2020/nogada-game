@@ -12,6 +12,7 @@ export { fieldMinigame } from './field';
 export { fishingMinigame } from './fishing';
 export { forgeMinigame } from './forge';
 export { haggleMinigame } from './haggle';
+export { lordMinigame } from './lord';
 export { miningMinigame } from './mining';
 export { skyMinigame } from './sky';
 export { spaMinigame } from './spa';

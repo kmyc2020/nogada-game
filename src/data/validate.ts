@@ -2342,6 +2342,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   const baitSeen = new Set<string>();
+  fishing.lords.forEach((lord, i) => {
+    const path = `lords[${i}]`;
+    if (!fishing.zones.some((z) => z.id === lord.zone))
+      push(FILE_NAMES.fishing, `${path}.zone`, `없는 낚시 구역입니다: ${lord.zone}`);
+    if (!fishing.baits.some((b) => b.item === lord.bait))
+      push(FILE_NAMES.fishing, `${path}.bait`, `미끼가 아닙니다: ${lord.bait}`);
+    for (const sky of lord.skies) {
+      const kind = world.weather.kinds.find((w) => w.id === sky);
+      if (!kind || kind.closes?.includes(fishing.id))
+        push(FILE_NAMES.fishing, `${path}.skies`, `낚시할 수 있는 날씨가 아닙니다: ${sky}`);
+    }
+    checkItemRef(lord.gift.item, FILE_NAMES.fishing, `${path}.gift.item`);
+    checkEffects(lord.power, FILE_NAMES.fishing, `${path}.power`);
+  });
   fishing.baits.forEach((bait, i) => {
     const path = `baits[${i}]`;
     checkItemRef(bait.item, FILE_NAMES.fishing, `${path}.item`);

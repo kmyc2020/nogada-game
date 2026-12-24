@@ -794,6 +794,43 @@ export type MasteryLevel = MasteryConfig['jobs'][number]['levels'][number];
  * #### 미끼 `baits[]` (M2-06)
  * `{ item, catches[] }`. `item`은 `tools.json supplies`의 낚시(`job.fishing`) 소모품이어야 하고, 낚시 소모품은 모두 미끼 정의가 있어야 한다. `catches[]`는 `{ item, mul }`·`{ category, mul }`·`{ minPower, mul }`(고기 힘이 이 이상) 중 하나로 고른 어종의 가중치 배율이며 겹치면 곱한다. 한 판에 미끼 한 통을 쓰고, 미끼는 판 성과(`bait`)로 돌려주면 코어가 그 미끼의 계획으로 검증한다.
  */
+const lordSchema = z.strictObject({
+  zone: contentId,
+  name,
+  /** 그림의 갈래와 등·배의 빛깔 */
+  kind: z.enum(['whisker', 'barnacle', 'mossback', 'ribbon']),
+  colors: z.tuple([z.string().regex(/^#[0-9a-f]{6}$/), z.string().regex(/^#[0-9a-f]{6}$/)]),
+  desc: z.string().min(1).max(40),
+  /** 좋아하는 미끼와 날씨, 그것을 넌지시 알려 주는 소문 */
+  bait: contentId,
+  skies: z.array(contentId).min(1),
+  baitHint: z.string().min(1).max(40),
+  skyHint: z.string().min(1).max(40),
+  /** 크기(cm) */
+  size: z.tuple([count, count]),
+  rules: z.strictObject({
+    /** 낚싯줄. 다 닳으면 놓친다 */
+    line: count,
+    /** 버티기: 되풀이하는 차례의 길이, 막아 낼 횟수, 몸을 뒤집는 때(0이면 안 뒤집음), 지켜볼 수 있는 횟수 */
+    pattern: z.number().int().min(3).max(6),
+    holds: count,
+    turnAt: z.number().int().nonnegative(),
+    watch: z.number().int().nonnegative(),
+    /** 가두기: 처음부터 막힌 칸, 바위 틈에 숨으면 닳는 줄 */
+    rocks: z.number().int().positive().max(24),
+    hideHurt: count,
+    /** 감아올리기: 거리, 솟구치면 닳는 줄, 이보다 오래 끌면 차례마다 줄이 닳는다 */
+    dist: count,
+    leapHurt: count,
+    reels: count,
+  }),
+  /** 처음 이기면 주는 돈과, 그 뒤로 늘 듣는 힘 */
+  money: count,
+  power: z.array(effectSchema).min(1),
+  /** 이길 때마다 놓아준 답례 */
+  gift: z.strictObject({ item: contentId, qty: count }),
+});
+
 export const fishingSchema = z.strictObject({
   id: contentId,
   name,
@@ -908,8 +945,13 @@ export const fishingSchema = z.strictObject({
       }),
     )
     .default([]),
+  /** 물의 주인(M9-20a): 부르는 데 드는 시간과, 낚시터마다 하나씩. 규칙은 core/lords.ts·lordFight.ts */
+  lordHours: z.number().int().positive(),
+  lords: z.array(lordSchema),
 });
 export type FishingConfig = z.infer<typeof fishingSchema>;
+export type LordDef = FishingConfig['lords'][number];
+export type LordRules = LordDef['rules'];
 export type FishingBait = FishingConfig['baits'][number];
 export type FishingZone = FishingConfig['zones'][number];
 

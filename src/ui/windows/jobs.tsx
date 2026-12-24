@@ -52,6 +52,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { townText } from '../townText';
+import { LordPanel } from './lord';
 
 const t = text.work;
 const tj = windowText.job;
@@ -334,6 +335,7 @@ export function FishingWindow({ state, data, place }: WindowProps) {
         choice={{ bait, dark: canDark && dark }}
         testId="fishing-start"
       />
+      <LordPanel state={state} data={data} zoneId={place.window.site!} bait={bait} />
     </div>
   );
 }
