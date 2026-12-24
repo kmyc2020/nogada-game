@@ -49,6 +49,7 @@ import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { LabPanel } from './LabPanel';
 import { useEscape } from './escape';
 import { placeUnlock } from '../../world/view';
+import { townText } from '../townText';
 
 const tv = text.village;
 
@@ -103,7 +104,7 @@ export function PanelWindow({
       return <Menu />;
     case 'lab':
       return (
-        <Frame emoji="🕹️" title={text.lab.linkTitle} testId="panel-lab">
+        <Frame emoji="🕹️" title={townText.lab.linkTitle} testId="panel-lab">
           <LabPanel />
         </Frame>
       );
@@ -224,7 +225,7 @@ function OwnedTools({ state, data }: { state: GameState; data: GameData }) {
                 <span class="board__notes">{tool?.desc}</span>
               </span>
               {equipped.includes(id) && (
-                <span class="badge badge--accent">{text.assets.equipped}</span>
+                <span class="badge badge--accent">{townText.assets.equipped}</span>
               )}
             </li>
           );
@@ -271,7 +272,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
 }
 
 function Ledger({ state, data }: { state: GameState; data: GameData }) {
-  const t = text.assets;
+  const t = townText.assets;
   const s = state.stats;
   const { day } = state.clock;
   const loan = state.bank.loan ? state.bank.loan.principal + state.bank.loan.interest : 0;
@@ -322,10 +323,10 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         <h3 class="section-title">☀️ {windowText.book.day}</h3>
         <div class="chips">
           <Chip tone="good">
-            {text.today.earned} {formatMoney(state.today.earned)}
+            {townText.today.earned} {formatMoney(state.today.earned)}
           </Chip>
           <Chip>
-            {text.today.spent} {formatMoney(state.today.spent)}
+            {townText.today.spent} {formatMoney(state.today.spent)}
           </Chip>
         </div>
         <SeasonLine data={data} day={day} />
@@ -505,15 +506,15 @@ function Menu() {
       </section>
       <PlayLogSection />
       <section class="card stack">
-        <h2 class="card__title">{text.lab.linkTitle}</h2>
-        <p class="muted">{text.lab.linkHelp}</p>
+        <h2 class="card__title">{townText.lab.linkTitle}</h2>
+        <p class="muted">{townText.lab.linkHelp}</p>
         <button
           type="button"
           class="button"
           onClick={() => open({ kind: 'panel', panel: 'lab' })}
           data-testid="lab-link"
         >
-          {text.lab.linkButton}
+          {townText.lab.linkButton}
         </button>
       </section>
       <p class="build-info" data-testid="build-info" aria-label={text.buildInfoLabel}>

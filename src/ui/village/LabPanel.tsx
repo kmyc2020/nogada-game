@@ -3,8 +3,9 @@ import { useState } from 'preact/hooks';
 import { DEMO_PLAN, demoMinigame, type DemoResult } from '../../minigames/demo';
 import { MinigamePlayer } from '../components/MinigamePlayer';
 import { text } from '../text.ko';
+import { townText } from '../townText';
 
-const t = text.lab;
+const t = townText.lab;
 const RESULT_KEYS = Object.keys(t.result) as (keyof DemoResult & keyof typeof t.result)[];
 
 /** 입력 연습: 엔진·기기 입력 확인용(설정에서 연다) */

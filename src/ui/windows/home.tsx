@@ -36,8 +36,9 @@ import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
 import { ShelfView, Trophies } from './shelf';
+import { townText } from '../townText';
 
-const t = text.today;
+const t = townText.today;
 const th = windowText.home;
 
 export function HomeWindow(p: WindowProps) {

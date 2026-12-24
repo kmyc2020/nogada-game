@@ -31,7 +31,15 @@ function packedData(): Plugin {
     apply: 'build',
     enforce: 'pre',
     load(id) {
-      if (!id.replaceAll('\\', '/').endsWith('/src/data/load.ts')) return null;
+      const file = id.replaceAll('\\', '/');
+      // 보스의 버릇 안내는 필드 묶음에서만 받는다(src/data/foeTips.ts)
+      if (file.endsWith('/src/data/combat.json')) {
+        const { enemies } = loadGameData().combat;
+        return JSON.stringify({
+          enemies: enemies.flatMap(({ id, tips }) => (tips ? [{ id, tips }] : [])),
+        });
+      }
+      if (!file.endsWith('/src/data/load.ts')) return null;
       return [
         "import { unpackGameData } from './pack';",
         `const packed = ${JSON.stringify(packGameData(dropNotes(loadGameData())))};`,

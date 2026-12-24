@@ -6,8 +6,9 @@ import type { GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
 import { foeOfDoor, useSay } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.village.smith.awaken;
+const t = townText.smith.awaken;
 
 export function Awaken(p: { tool: ToolDef; state: GameState; data: GameData; onDone?(): void }) {
   const { tool, state, data } = p;
@@ -56,9 +57,7 @@ export function Awaken(p: { tool: ToolDef; state: GameState; data: GameData; onD
                 data-testid={`awaken-${x.id}`}
               >
                 {x.emoji} {t.go(x.name)} <small>×{itemCount(state, x.id)}</small>
-                {block && (
-                  <small> · {text.village.smith.blocks[block] ?? text.reject[block]}</small>
-                )}
+                {block && <small> · {townText.smith.blocks[block] ?? text.reject[block]}</small>}
               </button>
             );
           })}

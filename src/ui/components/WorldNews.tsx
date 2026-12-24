@@ -13,8 +13,9 @@ import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
+import { townText } from '../townText';
 
-const t = text.world;
+const t = townText.world;
 const th = text.village.happening;
 const percent = (x: number) => Math.round(x * 100);
 

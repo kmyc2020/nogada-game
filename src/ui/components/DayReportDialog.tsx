@@ -11,9 +11,9 @@ import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
-import { text } from '../text.ko';
 import { Dialog } from './Dialog';
 import { ForecastLine, HappeningLine, SkyLine, WeatherLine } from './WorldNews';
+import { townText } from '../townText';
 
 const t = lateText.report;
 
@@ -134,7 +134,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       {report.shop && (
         <p class={report.shop.evicted ? 'notice notice--warn' : ''} data-testid="report-shop">
           {report.shop.evicted
-            ? text.shop.evicted
+            ? townText.shop.evicted
             : report.shop.open
               ? t.shopLine(
                   report.shop.slots.reduce((n, r) => n + r.sold, 0),
@@ -240,7 +240,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       </p>
       {report.next.day > 1 && dayInSeason(data, report.next.day) === 1 && (
         <p class="notice" data-testid="report-season">
-          <strong>{text.world.seasonStarts(season.emoji, season.name)}</strong> {season.desc}
+          <strong>{townText.world.seasonStarts(season.emoji, season.name)}</strong> {season.desc}
         </p>
       )}
       <p class={report.next.isMarketDay ? 'accent' : 'muted'}>

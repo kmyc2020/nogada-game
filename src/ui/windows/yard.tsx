@@ -37,7 +37,6 @@ import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
-import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import {
   Amount,
@@ -62,6 +61,7 @@ import {
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
+import { townText } from '../townText';
 
 const ty = windowText.yard;
 
@@ -398,7 +398,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
               onChange={setAmount}
               label={ty.likes}
               testId="feed-qty"
-              allLabel={text.market.all}
+              allLabel={townText.market.all}
               allTestId="feed-all"
             />
           )}

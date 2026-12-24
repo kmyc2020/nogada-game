@@ -24,7 +24,6 @@ import { workLook } from '../../world/view';
 import { drawGrand, drawWork, type WorkLook } from '../../world/works';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
-import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import { useOverlays } from '../uiContext';
 import {
@@ -41,6 +40,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { townText } from '../townText';
 
 const tw = windowText.works;
 
@@ -270,7 +270,7 @@ function Funding({ state, data, project }: P & { project: ProjectDef }) {
             onChange={setAmount}
             label={tw.money}
             testId="fund-amount"
-            allLabel={text.market.all}
+            allLabel={townText.market.all}
             allTestId="fund-all"
             wide
           />

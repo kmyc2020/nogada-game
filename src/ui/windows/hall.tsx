@@ -17,8 +17,9 @@ import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { bossName, Chip, Help, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.town;
+const t = townText.town;
 const th = text.village.hall;
 
 export function HallWindow({ state, data }: WindowProps) {
@@ -158,13 +159,13 @@ function conditionLabel(line: ConditionProgress, data: GameData): string {
     case 'stat':
       return data.statById[line.statId]?.name ?? line.statId;
     case 'record':
-      return t.records[line.recordId] ?? line.recordId;
+      return text.town.records[line.recordId] ?? line.recordId;
     case 'grade':
       return t.gradeAtLeast(data.gradeById[line.gradeId]?.name ?? line.gradeId);
     case 'boss':
-      return t.boss(bossName(data, line.siteId));
+      return text.town.boss(bossName(data, line.siteId));
     case 'project':
-      return t.project(data.projectById[line.projectId]?.name ?? '');
+      return text.town.project(data.projectById[line.projectId]?.name ?? '');
     case 'flag':
       return t.flag;
     default:

@@ -51,6 +51,7 @@ import {
   Tiles,
   type WindowProps,
 } from '../village/kit';
+import { townText } from '../townText';
 
 const t = text.work;
 const tj = windowText.job;
@@ -262,7 +263,7 @@ export function FishingWindow({ state, data, place }: WindowProps) {
   const bait = baits.some((b) => b.id === choice && b.owned > 0) ? choice : null;
   const weather = weatherOn(data, state.meta, state.clock.day);
   const closed = isJobClosedByWeather(data, state.meta, state.clock.day, job.id)
-    ? text.world.closedNotice(`${weather.emoji} ${weather.name}`)
+    ? townText.world.closedNotice(`${weather.emoji} ${weather.name}`)
     : null;
   const season = seasonOf(data, state.clock.day).catches.filter((c) => c.mul > 1);
   const casts =
@@ -634,7 +635,7 @@ export function WorkshopWindow({ state, data }: WindowProps) {
       </Detail>
       {hasTrick(state, data, job.id, 3) && !state.today.named && (
         <p class="notice notice--good" data-testid="workshop-naming">
-          ✒️ {text.village.smith.naming}
+          ✒️ {townText.smith.naming}
         </p>
       )}
       <StartBar

@@ -44,6 +44,7 @@ import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
 import { setRobe } from '../../gfx/figure';
 import { windowText } from '../windowText';
+import { townText } from '../townText';
 
 const t = text.field;
 const deep = windowText.abyss;
@@ -312,9 +313,7 @@ export function FieldScreen(props: {
                           `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
                         ]
                       : e.type === 'gear/awakened'
-                        ? [
-                            `🌠 ${text.village.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
-                          ]
+                        ? [`🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`]
                         : [],
         ),
         legendToast(data, events),
@@ -540,7 +539,7 @@ function PeekDialog(props: {
       {!sealed && (
         <>
           <p class="muted">{t.peek.title}</p>
-          <BossTips boss={boss} />
+          <BossTips foeId={boss.id} />
         </>
       )}
       {odds && (

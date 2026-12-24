@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { combatOf } from '../data/foes';
+import { tipsOf } from '../data/foeTips';
 import {
   ABYSS_HOLE,
   abyssCombat,
@@ -205,7 +206,7 @@ describe('끝없는 굴', () => {
       expect(ids.size).toBe(def.moves.length);
       for (const stage of [def, def.rage!, def.last!])
         for (const p of stage.phrases) for (const m of p.moves) expect(ids.has(m), m).toBe(true);
-      expect(def.tips!.length).toBeGreaterThanOrEqual(3);
+      expect(tipsOf(boss!.foeId).length).toBeGreaterThanOrEqual(3);
     }
   });
 

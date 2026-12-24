@@ -65,10 +65,11 @@ import { Awaken } from './awaken';
 import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
-const t = text.town;
+const t = townText.town;
 import { takePrefill } from '../village/prefill';
+import { townText } from '../townText';
 
-const ts = text.village.smith;
+const ts = townText.smith;
 
 /** 장비의 능력치 한 줄(강화·품질 포함). 무기는 공격 배율, 갑옷은 더해지는 체력 */
 export function gearPower(
@@ -150,17 +151,17 @@ function QuickRepair({ state, data }: { state: GameState; data: GameData }) {
             disabled={!!block}
             onClick={() => {
               if (!rejected(game.dispatch({ type: 'gear/repair', toolId: x.id })))
-                say(ts.repair.done(x.name));
+                say(text.village.smith.repair.done(x.name));
             }}
             data-testid={`repair-${x.id}`}
           >
             🔧{' '}
-            {ts.repair.quick(
+            {text.village.smith.repair.quick(
               x.name,
               durability(state, x.id),
               formatMoney(repairCost(state, data, x)!.money),
             )}
-            {block && <small> · {ts.repair.lacking}</small>}
+            {block && <small> · {text.village.smith.repair.lacking}</small>}
           </button>
         );
       })}
@@ -192,7 +193,7 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
                 !owned
                   ? formatKoreanNumber(toolPrice(state, data, x))
                   : wears(data, x)
-                    ? ts.repair.left(durability(state, x.id))
+                    ? text.village.smith.repair.left(durability(state, x.id))
                     : t.owned
               }
               tone={
@@ -356,7 +357,7 @@ function Repair(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): 
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const jobs = useJobs();
-  const tr = ts.repair;
+  const tr = text.village.smith.repair;
   const left = durability(state, tool.id);
   const band = wearBand(data, left);
   const cost = repairCost(state, data, tool);

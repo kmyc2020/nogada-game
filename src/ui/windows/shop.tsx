@@ -13,7 +13,6 @@ import {
 } from '../../core/shop';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
-import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import {
   Amount,
@@ -30,8 +29,9 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { HagglePanel } from './jobs';
+import { townText } from '../townText';
 
-const t = text.shop;
+const t = townText.shop;
 const ts = windowText.shop;
 
 const keyOf = (itemId: string, quality: number) => `${itemId}|${quality}`;

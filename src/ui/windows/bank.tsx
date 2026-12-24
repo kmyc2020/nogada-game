@@ -24,7 +24,6 @@ import { STAT } from '../../core/statIds';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
-import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import {
   Amount,
@@ -39,8 +38,9 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.town;
+const t = townText.town;
 const tb = windowText.bank;
 const percentOf = (rate: number) => String(Math.round(rate * 1000) / 10);
 const pct = (rate: number) => String(Math.round(rate * 10000) / 100);

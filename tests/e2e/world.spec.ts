@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { fateOf } from '../../src/core/calendar';
 import { e2eData } from './gameData';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../../src/core/world';
-import { text } from '../../src/ui/text.ko';
 import { closeReport, gameState, goToBed, openPanel, setup, visit } from './helpers';
+import { townText } from '../../src/ui/townText';
 
 const data = e2eData;
 
@@ -59,5 +59,5 @@ test('장터 소식 탭에 지금 일어난 일과 들리는 소문이 출처·�
 
   // 조용한 날에는 없다는 안내가 나온다
   await setup(page, { day: findDay((d) => eventsOn(data, seed, d).length === 0) });
-  await expect(news).toContainText(text.world.noEvents);
+  await expect(news).toContainText(townText.world.noEvents);
 });

@@ -39,8 +39,9 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.trade;
+const t = townText.trade;
 const tt = windowText.travel;
 
 type P = { state: GameState; data: GameData };

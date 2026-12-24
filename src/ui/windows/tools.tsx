@@ -36,8 +36,9 @@ import {
 } from '../village/kit';
 
 import { Awaken } from './awaken';
+import { townText } from '../townText';
 
-const t = text.town;
+const t = townText.town;
 const tt = text.village.tools;
 
 /** 도구 칸·소모품을 쓰는 노가다: 데이터의 노가다 이름(없으면 모든 노가다) */
@@ -215,11 +216,11 @@ function ToolPanel({
           <Needs state={state} data={data} items={madeItems(tool)} testId="tool-needs" />
           {!bossBeaten(state, tool) ? (
             <p class="notice" data-testid="boss-first">
-              🔒 {text.village.smith.bossFirst(foeOfDoor(data, tool.made!.door!))}
+              🔒 {townText.smith.bossFirst(foeOfDoor(data, tool.made!.door!))}
             </p>
           ) : block === 'wrong-region' ? (
             <p class="notice" data-testid="tool-made-at">
-              🔨 {text.village.smith.madeAt(data.regionById[tool.made!.region]!.name)}
+              🔨 {townText.smith.madeAt(data.regionById[tool.made!.region]!.name)}
             </p>
           ) : (
             <button
@@ -234,7 +235,7 @@ function ToolPanel({
                 : short > 0
                   ? `${t.noMoney} (−${formatMoney(short)})`
                   : tool.made
-                    ? `🔨 ${text.village.smith.make(formatMoney(price))}`
+                    ? `🔨 ${townText.smith.make(formatMoney(price))}`
                     : t.buy(formatMoney(price))}
             </button>
           )}
@@ -333,7 +334,7 @@ export function Supplies({
                 value={n}
                 max={max}
                 onChange={setQty}
-                label={text.market.buyQtyLabel}
+                label={townText.market.buyQtyLabel}
                 testId="supply-qty"
               />
               <button

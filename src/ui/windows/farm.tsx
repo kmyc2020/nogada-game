@@ -48,6 +48,7 @@ import {
   legendLines,
 } from '../village/kit';
 import { Supplies } from './tools';
+import { townText } from '../townText';
 
 const t = lateText.farm;
 const tf = windowText.farm;
@@ -470,7 +471,7 @@ export function FarmWindow({ state, data }: WindowProps) {
                 onChange={setPlots}
                 label={t.plotsLabel}
                 testId="farm-sow-plots"
-                allLabel={text.market.all}
+                allLabel={townText.market.all}
               />
               <button
                 type="button"

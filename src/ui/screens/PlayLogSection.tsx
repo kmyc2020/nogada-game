@@ -3,9 +3,9 @@ import { shareOrDownload } from '../../store/browser';
 import { clearPlayLog, playLogJson, readPlayLog } from '../../store/playLog';
 import { useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
-import { text } from '../text.ko';
+import { townText } from '../townText';
 
-const t = text.playLog;
+const t = townText.playLog;
 
 /** 설정 > 플레이 기록: 판 수, 내보내기, 지우기 */
 export function PlayLogSection() {

@@ -332,7 +332,7 @@ export function abyssField(state: GameState, data: GameData): FieldDef | null {
 
 // ── 섞인 보스 ──────────────────────────────────────────────
 
-/** 섞인 보스의 이름과 안내. 몸의 버릇 둘에 넋의 버릇 하나를 알려 준다 */
+/** 섞인 보스의 이름표. 버릇 안내는 data/foeTips.ts */
 export function mixedCard(data: GameData, id: string): FoeCard | null {
   const [body, soul] = id.split(MIX).map((x) => data.enemyById[x]);
   if (!body || !soul) return null;
@@ -342,7 +342,6 @@ export function mixedCard(data: GameData, id: string): FoeCard | null {
     id,
     name: `${data.abyss.souls[soul.id]!} ${body.name}`,
     tint,
-    tips: [...(body.tips ?? []).slice(0, 2), ...(soul.tips ?? []).slice(0, 2)],
   };
 }
 

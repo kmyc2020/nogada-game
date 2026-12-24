@@ -37,8 +37,9 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.market;
+const t = townText.market;
 const tm = windowText.market;
 const percent = (x: number) => Math.round(x * 100);
 
@@ -390,7 +391,7 @@ function PriceBoard({ state, data }: TabProps) {
 export function Sparkline({ values }: { values: readonly number[] }) {
   const w = 72;
   const h = 26;
-  const label = text.market.trendLabel(values.join(', '));
+  const label = townText.market.trendLabel(values.join(', '));
   if (values.length < 2) return <span class="visually-hidden">{label}</span>;
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;

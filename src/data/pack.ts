@@ -9,7 +9,7 @@ const REF = '$ref';
 type Node = Record<string, unknown>;
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null;
 
-/** 개발하는 사람만 보는 메모(note)를 뺀다. 화면에 나오는 메모가 있는 파일은 그대로 둔다 */
+/** 개발하는 사람만 보는 메모(note)와, 따로 받는 보스 안내(foeTips.ts)를 뺀다. 화면에 나오는 메모가 있는 파일은 그대로 둔다 */
 const SHOWN_NOTES = new Set(['bank', 'reputation', 'world']);
 export function dropNotes(data: GameData): GameData {
   const seen = new Set<object>();
@@ -23,6 +23,7 @@ export function dropNotes(data: GameData): GameData {
   // 남길 것을 먼저 훑어 표시한다. 색인(weatherById 등)에서 같은 것을 다시 만나도 그대로 둔다
   for (const k of SHOWN_NOTES) walk(root[k], false);
   walk(root, true);
+  for (const e of (root as unknown as GameData).combat.enemies) delete e.tips;
   return root as unknown as GameData;
 }
 

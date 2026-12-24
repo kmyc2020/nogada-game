@@ -15,11 +15,11 @@ import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { Effect, GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
-import { text } from '../text.ko';
 import { Chip, Detail, Help, Tile, Tiles, useSay } from '../village/kit';
 import { plusName } from './smith';
+import { townText } from '../townText';
 
-const tg = text.village.smith.gems;
+const tg = townText.smith.gems;
 
 /** 비율이 아니라 그대로 보여 줄 능력치 */
 const PLAIN = new Set(['combat.hp', 'luck.all', 'luck.explore', 'combat.dashes']);
@@ -63,7 +63,7 @@ export function Gems({ state, data }: { state: GameState; data: GameData }) {
                 .map((id) => data.itemById[id]?.emoji)
                 .join('') || tg.none
             }
-            badge={state.tools.equipped[x.slot] === x.id ? text.town.equipped : undefined}
+            badge={state.tools.equipped[x.slot] === x.id ? townText.town.equipped : undefined}
             selected={picked === x.id}
             onPick={() => setPicked(x.id)}
             testId={`gem-tool-${x.id}`}

@@ -10,8 +10,9 @@ import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import { Hearts } from './neighbor';
 import { Help, itemEmoji, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+import { townText } from '../townText';
 
-const t = text.town;
+const t = townText.town;
 const tb = windowText.board;
 
 /** 의뢰인. 아는 이웃네 의뢰면 하트도 보인다(납품하면 더 친해진다, M8-07e) */
