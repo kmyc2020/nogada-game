@@ -13,7 +13,7 @@ import { gearInUse } from './repair';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 import { STAT } from './statIds';
-import { weatherOn } from './world';
+import { isRainbowDay, weatherOn } from './world';
 
 export interface HuntTrace {
   found: number;
@@ -133,6 +133,10 @@ export const villageChanges = (state: GameState, data: GameData): VillageChange[
     const { change } = door.guard!.hunt!;
     return change && (state.fields.doors[door.id] ?? 0) > 0 ? [{ ...change, door: door.id }] : [];
   });
+/** 그날 무지개가 서는지: 비 갠 이튿날, 또는 물빛 용이 푼 무지개가 있으면 날마다 */
+export const isRainbowUp = (state: GameState, data: GameData, day: number): boolean =>
+  isRainbowDay(data, state.meta.seed, day) ||
+  villageChanges(state, data).some((c) => c.art === 'rainbow');
 /** 그 두 고장 사이의 길이 짧아진 시간(M8-06b) */
 export const routeCut = (state: GameState, data: GameData, a: string, b: string): number =>
   villageChanges(state, data).reduce(

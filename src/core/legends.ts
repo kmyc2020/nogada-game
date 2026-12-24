@@ -18,7 +18,8 @@ import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
 import { STAT } from './statIds';
 import { dayEndOf, hoursLeftOf } from './time';
-import { isJobClosedByWeather, isRainbowDay, peakWeatherOn, weatherOn } from './world';
+import { isRainbowUp } from './hunts';
+import { isJobClosedByWeather, peakWeatherOn, weatherOn } from './world';
 
 export interface LegendsState {
   /** 전설 ID → 아는 실마리 번호(0 소문, 1 자리, 2 때, 3 방법) */
@@ -58,7 +59,7 @@ export function isLegendTime(
   const skyOn = high ? peakWeatherOn : weatherOn;
   if (moon && moonOn(data, day) !== moon) return false;
   if (weather && skyOn(data, state.meta.seed, day).id !== weather) return false;
-  if (rainbow && !isRainbowDay(data, state.meta.seed, day)) return false;
+  if (rainbow && !isRainbowUp(state, data, day)) return false;
   return hour >= (fromHour ?? 0);
 }
 

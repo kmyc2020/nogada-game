@@ -22,7 +22,14 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
-import { joinedText, legendLines, lotGrade, petOddsText, raisedText } from '../village/kit';
+import {
+  joinedText,
+  leftText,
+  legendLines,
+  lotGrade,
+  petOddsText,
+  raisedText,
+} from '../village/kit';
 import { meetInfo } from '../village/meet';
 import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
@@ -241,6 +248,9 @@ export function FieldScreen(props: {
     const minutesLeft = minutesLeftOf(after, data);
     if (no?.type === 'action/rejected') {
       if (no.reason === 'not-enough-time') setOpen('dusk');
+      else if (no.reason === 'locked' && action.type === 'field/go' && data.fieldById[action.to])
+        // 무엇을 해야 열리는지 남은 것만 알려 준다
+        setToast(t.pathLocked(leftText(after, data, data.fieldById[action.to]!.unlock)));
       else setToast(text.reject[no.reason]);
       return { ok: false, minutesLeft };
     }

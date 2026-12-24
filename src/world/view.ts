@@ -36,12 +36,12 @@ import {
 import { hoursLeftOf } from '../core/time';
 import { firstRoundRate } from '../core/variety';
 import { crewAt } from '../core/workers';
-import { eventsOn, isJobClosedByWeather, isRainbowDay, rumorsOn, weatherOn } from '../core/world';
+import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { HAPPENING_GOAL, type HappeningView } from './happening';
-import { villageChanges, type VillageChange } from '../core/hunts';
+import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
 import type { WorkLook } from './works';
 
 export interface PlaceState {
@@ -393,9 +393,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     weatherId: weather.id,
     moon: moonOn(data, day),
     skies: skyOn(data, day).map((s) => s.look),
-    // 물빛 용이 푼 무지개는 날마다 선다(M8-06b)
-    rainbow:
-      isRainbowDay(data, seed, day) || villageChanges(state, data).some((c) => c.art === 'rainbow'),
+    rainbow: isRainbowUp(state, data, day),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
     places,

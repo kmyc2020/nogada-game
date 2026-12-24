@@ -3542,9 +3542,9 @@ export const fieldsSchema = z.strictObject({
                           .optional(),
                         /** 가게가 밤에도 팔아 손님이 이만큼 곱해진다 */
                         shop: positive.optional(),
-                        /** 마을에 그려지는 그림과 자리 */
                         /** 귀한 것 운이 어디서나 이만큼 오른다 */
                         luck: positive.optional(),
+                        /** 마을에 그려지는 그림과 자리 */
                         art: z.enum(['bonfire', 'lamps', 'beacon', 'guard', 'rainbow']),
                         region: contentId,
                         at: point,

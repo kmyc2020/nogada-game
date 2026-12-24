@@ -1095,6 +1095,7 @@ export const text = {
     sky: (field: string, sky: string) => `오늘 ${field}: ${sky}`,
     blizzard: '적이 세지만 전리품이 두 배입니다',
     unknown: '안 가 본 곳',
+    pathLocked: (left: string) => `🔒 ${left} 뒤에 열립니다`,
     fights: '이긴 싸움',
     clock: (hour: number, minute: number) => `${hour}:${String(minute).padStart(2, '0')}`,
     doorOpen: '문 열림',

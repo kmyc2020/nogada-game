@@ -215,3 +215,24 @@ test('이끼 늪 물가에서 낚시를 하고, 끝나면 그 자리에서 숲�
   const { me } = await view(page);
   expect(Math.hypot(me.x - 510, me.y - 340)).toBeLessThan(60);
 });
+
+test('잠긴 얼음 폭포로 가려 하면 아직 못 이긴 보스를 알려 준다(M8-06b)', async ({ page }) => {
+  await readyToExplore(page);
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.player.gradeId = 'grade.g5';
+    s.player.regionId = 'region.soljae';
+    s.fields.doors['door.charcoal'] = 1;
+    api.replaceState(s);
+    api.dispatch({ type: 'field/enter', to: 'field.snowpass', foods: [], bombs: 0 });
+  });
+  await calm(page);
+  await walkNear(page, { x: 900, y: 300 }, 60);
+  await page.keyboard.down('ArrowRight');
+  const toast = page.getByTestId('field-toast');
+  await expect(toast).toContainText('안개 거미');
+  await page.keyboard.up('ArrowRight');
+  await expect(toast).toContainText('흰 그늘 범');
+  await expect(toast).not.toContainText('숯덩이');
+});

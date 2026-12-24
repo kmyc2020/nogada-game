@@ -4,6 +4,7 @@ import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { fameTitle } from '../../core/fame';
+import { isUnlocked } from '../../core/progression';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
@@ -448,6 +449,13 @@ export function conditionText(d: GameData, unlock: Condition): string {
   walk(unlock);
   return parts.length > 0 ? parts.join(text.work.lockJoin) : text.work.locked;
 }
+
+/** 조건 가운데 아직 못 채운 것만 읽을 수 있는 말로 */
+export const leftText = (state: GameState, d: GameData, unlock: Condition): string =>
+  conditionText(
+    d,
+    'all' in unlock ? { all: unlock.all.filter((c) => !isUnlocked(state, d, c)) } : unlock,
+  );
 
 /** 그 문을 지키는 적의 이름 */
 export const foeOfDoor = (data: GameData, doorId: string): string => {

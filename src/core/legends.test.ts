@@ -231,6 +231,20 @@ describe('무지개 참외(밭)', () => {
     expect(e?.type === 'farm/harvested' && e.finds?.[0]?.grade).toBe('legend');
   });
 
+  it('물빛 용이 푼 무지개가 있으면 비 갠 이튿날이 아니어도 열린다(M8-06b)', () => {
+    const plain = dayWhen((d) => d > 8 && !isRainbowDay(data, 'rain', d));
+    const melon = (won: boolean) => {
+      const s = field(true);
+      s.clock.day = plain;
+      for (const p of s.farm.plantings) p.sownDay = plain - 3;
+      if (won) s.fields.doors['door.water_dragon'] = 1;
+      const { state } = run(s, { type: 'farm/harvest' });
+      return state.inventory.some((l) => l.itemId === 'crop.rainbow_melon');
+    };
+    expect(melon(false)).toBe(false);
+    expect(melon(true)).toBe(true);
+  });
+
   it('거름이 없으면 자리와 때만 알게 된다', () => {
     const { state } = run(field(false), { type: 'farm/harvest' });
     expect(state.inventory.some((l) => l.itemId === 'crop.rainbow_melon')).toBe(false);
