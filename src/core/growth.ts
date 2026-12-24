@@ -182,7 +182,12 @@ export function xpFrom(
       const order = data.gradeById[before.player.gradeId]?.order ?? 1;
       n += Math.min(xp.quest.max, xp.quest.base + xp.quest.perGrade * (order - 1));
     } else if (
-      ((e.type === 'cook/made' || e.type === 'gear/gemmed') && e.fresh) ||
+      (e.type === 'gear/gemmed' && e.fresh) ||
+      // 내 요리는 지우고 다시 지을 수 있으니 처음 쓰는 재료가 있을 때만 친다
+      (e.type === 'cook/made' &&
+        e.fresh &&
+        (!data.cooking.own.items.includes(e.itemId) ||
+          after.kitchen.tasted.length > before.kitchen.tasted.length)) ||
       (e.type === 'field/secret-taken' && e.first)
     )
       n += xp.first;

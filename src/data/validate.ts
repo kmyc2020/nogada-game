@@ -1922,14 +1922,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         tasteOf.set(id, x.id);
       }
     });
-    for (const x of items)
-      if (
-        !x.keep &&
-        !x.deprecated &&
-        !tasteOf.has(x.id) &&
-        cooking.groups.some((g) => g.items.includes(x.id) || g.categories.includes(x.category))
-      )
-        push(file, 'own.tastes', `맛이 없는 재료입니다: ${x.id}`);
     own.pairs.forEach((x, i) => {
       check(x.effect, `own.pairs[${i}].effect`);
       if (x.tastes[0] === x.tastes[1] || !x.tastes.every((t) => own.tastes.some((y) => y.id === t)))

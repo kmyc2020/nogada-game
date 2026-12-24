@@ -31,5 +31,5 @@ export const forgeText = {
   stay: '지금 모양 그대로',
   taken: (name: string) => `${withJosa(name, '이', '가')} 되었습니다.`,
   stayed: '있던 모양을 그대로 두었습니다.',
-  power: { light: '치기', heavy: '모아치기', reach: '닿는 거리' },
+  power: { light: '치기', heavy: '모아치기', reach: '닿는 거리', bow: '화살 빠르기' },
 };

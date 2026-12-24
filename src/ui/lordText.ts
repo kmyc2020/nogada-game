@@ -60,6 +60,7 @@ export const lordText = {
   sky: '하늘',
   needBait: '위에서 미끼를 고르면 부를 수 있어요',
   call: (hours: number) => `부르기 (${hours}시간)`,
+  waiting: (zone: string) => `${zone}에서 겨루다 만 주인이 있어요. 거기서 마저 겨루고 오세요.`,
   resume: '하던 겨루기 이어서',
   tomorrow: '오늘은 물이 조용해요. 내일 다시 불러 보세요.',
   wrong: {

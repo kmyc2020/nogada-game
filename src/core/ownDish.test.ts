@@ -1,7 +1,8 @@
 /** M9-20a: 내 요리 — 맛을 섞어 짓고, 이름을 붙이고, 먹으면 그 힘이 듣는다 */
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { makeFirePlan } from './cooking';
+import { groupOf, makeFirePlan } from './cooking';
+import { natureOfMeal } from './hunts';
 import { OWN_FIRE, ownEffects, ownPicks, tastePairs, tastesIn, withOwn } from './ownDish';
 import { statValue } from './progression';
 import { reduce } from './reducer';
@@ -93,5 +94,43 @@ describe('내 요리', () => {
     const top = tiers.length - 1;
     for (const e of [...own.tastes, ...own.pairs].map((x) => x.effect))
       expect('add' in e ? e.add[top]! > 0 : e.mul[top]! > 1).toBe(true);
+  });
+
+  it('실린 재료에는 모두 맛이 적혀 있다', () => {
+    for (const x of data.items)
+      if (!x.keep && !x.deprecated && groupOf(data, x.id))
+        expect(
+          own.tastes.filter((t) => t.items.includes(x.id)),
+          x.id,
+        ).toHaveLength(1);
+  });
+
+  it('다른 고을 창고에 그릇이 남아 있으면 못 지운다', () => {
+    const s = structuredClone(cook(kitchen(), cooked).state);
+    s.inventory = [];
+    const forget = { type: 'cook/forget', slot: 0 } as const;
+    s.depots['region.away'] = [{ itemId: own.items[0]!, age: 0, quality: 0, qty: 1 }];
+    expect(reduce(s, forget, data).events[0]).toMatchObject({ reason: 'own-in-use' });
+    s.depots = {};
+    expect(reduce(s, forget, data).state.kitchen.own[0]).toBeNull();
+  });
+
+  it('지우고 다시 지어도 처음 만든 경험치를 또 주지 않는다', () => {
+    const first = cook(kitchen(), cooked).state;
+    const s = structuredClone(first);
+    s.inventory = kitchen().inventory;
+    s.kitchen.own[0] = null;
+    const again = cook(s, cooked).state;
+    expect(first.self.xp - kitchen().self.xp).toBeGreaterThan(again.self.xp - s.self.xp);
+  });
+
+  it('산삼을 넣은 내 요리도 산삼 음식으로 쳐 준다', () => {
+    const nature = data.fields.hunts.natures.find((n) => n.food.items.length > 0)!;
+    const s = kitchen((k) => {
+      k.kitchen.own = [
+        { name: '보약', emoji: '🍲', items: [nature.food.items[0]!, 'fish.goby', 'fish.goby'] },
+      ];
+    });
+    expect(natureOfMeal(withOwn(s, data), own.items[0]!)?.id).toBe(nature.id);
   });
 });

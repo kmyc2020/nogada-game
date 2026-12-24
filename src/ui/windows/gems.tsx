@@ -22,7 +22,7 @@ import { townText } from '../townText';
 const tg = townText.smith.gems;
 
 /** 비율이 아니라 그대로 보여 줄 능력치 */
-const PLAIN = new Set(['combat.hp', 'luck.all', 'luck.explore', 'combat.dashes']);
+const PLAIN = new Set(['combat.hp', 'luck.all', 'luck.explore', 'luck.fishing', 'combat.dashes']);
 /** 켜고 끄는 재주는 수 대신 말로 적는다 */
 const SWITCH: Record<string, string> = { 'combat.steady': tg.steady };
 

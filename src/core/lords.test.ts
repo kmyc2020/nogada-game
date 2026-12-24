@@ -63,6 +63,11 @@ describe('물의 주인 부르기(M9-20a)', () => {
     expect(state.clock).not.toEqual(s.clock);
   });
 
+  it('겨루다 만 주인이 있으면 다른 주인을 못 부르고 까닭을 말한다', () => {
+    const at = call(harbor(true), dock.bait).state;
+    expect(lordBlock(at, data, 'zone.breakwater', dock.bait)).toBe('lord-waiting');
+  });
+
   it('놓치면 그날 다시 부를 수 있고, 이기면 답례·첫 상·늘 듣는 힘을 얻고 쉬게 둔다', () => {
     const at = call(harbor(true), dock.bait).state;
     const lost = reduce(at, { type: 'lord/finish', won: false }, data).state;

@@ -1033,7 +1033,9 @@ const handlers: HandlerTable = {
     const shape = forgedShape(data.gear.forge, forgeSeed(before, toolId), strikes);
     spend(draft, cost.money);
     useIngredients(draft, data, cost.items);
-    if (keep) draft.gear.shape[toolId] = shape;
+    // 한 단계도 못 오른 모양은 밋밋한 것과 같다
+    if (keep && shape.some((n) => n > 0)) draft.gear.shape[toolId] = shape;
+    else if (keep) delete draft.gear.shape[toolId];
     draft.stats['forged.count'] = (draft.stats['forged.count'] ?? 0) + 1;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/forged', toolId, shape, keep, price: cost.money });

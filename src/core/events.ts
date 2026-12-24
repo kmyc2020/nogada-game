@@ -60,6 +60,7 @@ export type RejectReason =
   | 'wrong-region'
   | 'boss-first'
   | 'own-in-use'
+  | 'lord-waiting'
   | 'own-full'
   | 'shop-rented'
   | 'no-shop'

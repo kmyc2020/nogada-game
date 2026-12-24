@@ -47,7 +47,7 @@ export function lordBlock(
   if (!lord || !zone) return 'unknown-zone';
   if (zone.region !== state.player.regionId) return 'wrong-region';
   if (state.jobs.active) return 'job-in-progress';
-  if (state.lords.at) return 'already-done';
+  if (state.lords.at) return 'lord-waiting';
   if (!state.tools.equipped[data.jobs.fishing.toolSlot]) return 'no-tool';
   if (isJobClosedByWeather(data, state.meta, state.clock.day, data.jobs.fishing.id))
     return 'weather-closed';

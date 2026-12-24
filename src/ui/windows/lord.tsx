@@ -123,6 +123,10 @@ export function LordPanel(p: {
         >
           {t.resume}
         </button>
+      ) : lords.at ? (
+        <p class="muted small center" data-testid="lord-waiting">
+          {t.waiting(data.zoneById[lords.at]!.name)}
+        </p>
       ) : resting ? (
         <p class="muted small center" data-testid="lord-resting">
           {t.tomorrow}
@@ -138,7 +142,7 @@ export function LordPanel(p: {
           {bait ? `${itemEmoji(data, bait)} ${t.call(data.jobs.fishing.lordHours)}` : t.needBait}
         </button>
       )}
-      {bait && block && !resting && lords.at !== zoneId && (
+      {bait && block && !resting && !lords.at && (
         <p class="muted small center">{text.reject[block]}</p>
       )}
       {plan && lordScene(plan, finish)}

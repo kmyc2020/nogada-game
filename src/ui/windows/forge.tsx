@@ -32,8 +32,10 @@ export function shapedName(state: GameState, data: GameData, tool: ToolDef, shap
 }
 
 /** 모양이 붙인 힘 */
-export function ShapeChips({ data, shape }: { data: GameData; shape: Shape | null }) {
-  const mods = shapeMods(data, shape);
+export function ShapeChips(p: { data: GameData; tool: ToolDef; shape: Shape | null }) {
+  const { data, tool } = p;
+  const mods = shapeMods(data, p.shape);
+  const bow = data.combat.weapons.some((w) => w.id === tool.style && w.bow);
   if (!mods) return <Chip>{t.noPower}</Chip>;
   return (
     <>
@@ -41,14 +43,20 @@ export function ShapeChips({ data, shape }: { data: GameData; shape: Shape | nul
         .filter((k) => mods[k] > 1)
         .map((k) => (
           <Chip key={k} tone="good">
-            {t.power[k]} +{Math.round((mods[k] - 1) * 100)}%
+            {t.power[k === 'reach' && bow ? 'bow' : k]} +{Math.round((mods[k] - 1) * 100)}%
           </Chip>
         ))}
     </>
   );
 }
 
-function ShapeCard(p: { data: GameData; title: string; name: string; shape: Shape | null }) {
+function ShapeCard(p: {
+  data: GameData;
+  tool: ToolDef;
+  title: string;
+  name: string;
+  shape: Shape | null;
+}) {
   return (
     <div class="forge-card">
       <small class="muted">{p.title}</small>
@@ -59,7 +67,7 @@ function ShapeCard(p: { data: GameData; title: string; name: string; shape: Shap
           .join('  ')}
       </span>
       <div class="chips chips--center">
-        <ShapeChips data={p.data} shape={p.shape} />
+        <ShapeChips data={p.data} tool={p.tool} shape={p.shape} />
       </div>
     </div>
   );
@@ -101,7 +109,7 @@ export function Forge(p: { tool: ToolDef; state: GameState; data: GameData; onDo
       <h3 class="section-title">🔨 {t.heading}</h3>
       {now ? (
         <div class="chips chips--center" data-testid="forge-now">
-          <ShapeChips data={data} shape={now} />
+          <ShapeChips data={data} tool={tool} shape={now} />
         </div>
       ) : (
         <p class="muted center">{t.intro}</p>
@@ -138,17 +146,20 @@ export function Forge(p: { tool: ToolDef; state: GameState; data: GameData; onDo
         />
       )}
       {made && (
-        <Dialog label={t.result} testId="forge-result" onClose={() => settle(!now)}>
+        // 둘 가운데 하나를 골라야 닫힌다. 실수로 닫아 새 모양을 잃지 않게
+        <Dialog label={t.result} testId="forge-result" onClose={() => {}}>
           <h2 class="dialog__title center">{t.result}</h2>
           <div class="forge-cards">
             <ShapeCard
               data={data}
+              tool={tool}
               title={t.fresh}
               name={shapedName(state, data, tool, made.shape)}
               shape={made.shape}
             />
             <ShapeCard
               data={data}
+              tool={tool}
               title={now ? t.now : t.plain}
               name={shapedName(state, data, tool)}
               shape={now}

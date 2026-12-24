@@ -3262,7 +3262,10 @@ export const cookingSchema = z.strictObject({
 });
 export type SecretDish = CookingConfig['secrets'][number];
 export type CookingConfig = z.infer<typeof cookingSchema>;
-export type DishDef = CookingConfig['dishes'][number];
+export type DishDef = CookingConfig['dishes'][number] & {
+  /** 내 요리에 든 재료(M9-20a). 콘텐츠에는 없고 `withOwn`이 채운다 */
+  items?: readonly string[];
+};
 export type TasteDef = CookingConfig['own']['tastes'][number];
 export type GroupDef = CookingConfig['groups'][number];
 

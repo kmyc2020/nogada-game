@@ -25,14 +25,16 @@ export const OWN_FIRE = 'own';
 const tidy = (name: string) =>
   [...name.replace(/\s+/g, ' ').trim()].slice(0, OWN_NAME_MAX).join('').trim();
 
+/** 재료의 맛. 맛을 따로 적지 않은 재료는 첫 맛(새 재료를 넣어도 다른 데이터를 고치지 않게) */
 export const tasteOf = (data: GameData, itemId: string): TasteDef | null =>
-  data.cooking.own.tastes.find((t) => t.items.includes(itemId)) ?? null;
+  data.cooking.own.tastes.find((t) => t.items.includes(itemId)) ??
+  (groupOf(data, itemId) ? data.cooking.own.tastes[0]! : null);
 
 /** 든 맛과 그 수(많은 것부터) */
 export function tastesIn(data: GameData, itemIds: readonly string[]) {
   const { tastes } = data.cooking.own;
   return tastes
-    .map((taste) => ({ taste, n: itemIds.filter((id) => taste.items.includes(id)).length }))
+    .map((taste) => ({ taste, n: itemIds.filter((id) => tasteOf(data, id) === taste).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
 }
@@ -112,11 +114,13 @@ export const renamed = (data: GameData, dish: OwnDish, name: string, emoji: stri
   emoji: data.cooking.own.emojis.includes(emoji) ? emoji : dish.emoji,
 });
 
-/** 지우지 못하는 까닭: 남은 그릇이 있거나 오늘 먹었다 */
+/** 지우지 못하는 까닭: 남은 그릇이 있거나(다른 고을 창고까지) 오늘 먹었다 */
 export function forgetBlock(state: GameState, data: GameData, slot: number): RejectReason | null {
   const itemId = data.cooking.own.items[slot];
   if (!itemId || !state.kitchen.own[slot]) return 'unknown-item';
-  const left = state.inventory.some((l) => l.itemId === itemId && l.qty > 0);
+  const left = [state.inventory, ...Object.values(state.depots)].some((lots) =>
+    lots.some((l) => l.itemId === itemId && l.qty > 0),
+  );
   return left || todaysMeals(state).some((m) => m.itemId === itemId) ? 'own-in-use' : null;
 }
 
@@ -170,6 +174,7 @@ export function withOwn(state: GameState, data: GameData): GameData {
       ...base.dishByItem[id]!,
       way: tastesIn(base, dish.items)[0]?.taste.way ?? base.dishByItem[id]!.way,
       needs,
+      items: dish.items,
       effects: ownEffects(base, dish.items),
     };
   });

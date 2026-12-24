@@ -143,13 +143,16 @@ export function shapeMods(data: GameData, shape: Shape | null): ShapePower | nul
   return mods;
 }
 
-/** 두드린 모양을 얹은 싸움 규칙. 모양이 없으면 그대로 */
+/** 두드린 모양을 얹은 싸움 규칙. 모양이 없으면 그대로. 활은 길이만큼 화살이 빨라지고 가까이서도 덜 약하다 */
 export function withShape(config: CombatConfig, mods: ShapePower | null | undefined): CombatConfig {
   if (!mods) return config;
   return {
     ...config,
     weapons: config.weapons.map((w) => ({
       ...w,
+      ...(w.bow && {
+        bow: { ...w.bow, speed: w.bow.speed * mods.reach, near: w.bow.near / mods.reach },
+      }),
       light: {
         ...w.light,
         damage: w.light.damage * mods.light,

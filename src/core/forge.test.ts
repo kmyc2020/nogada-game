@@ -10,6 +10,7 @@ import {
   forgeSeed,
   gainAt,
   SPOTS,
+  shapeMods,
   shapeWord,
   startForge,
   strike,
@@ -127,5 +128,13 @@ describe('달구고 두드리기(M9-20a)', () => {
       expect(shapeWord(data, shape)).toBe(forge.ways[spot]!.word);
     }
     expect(shapeWord(data, [2, 2, 2])).toBe(forge.even);
+  });
+
+  it('활은 끝을 두드리면 화살이 빨라지고 가까이서도 덜 약하다', () => {
+    const bow = (tip: number) =>
+      withShape(combatOf(data.combat), shapeMods(data, [0, 0, tip])).weapons.find((w) => w.bow)!
+        .bow!;
+    expect(bow(3).speed).toBeGreaterThan(bow(0).speed);
+    expect(bow(3).near).toBeLessThan(bow(0).near);
   });
 });

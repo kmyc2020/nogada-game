@@ -87,7 +87,8 @@ export const prepCount = (state: GameState, data: GameData, door: DoorDef): numb
 
 /** 이 음식이 그 성질을 이기는 음식인지 */
 function fitsNature(data: GameData, { food }: HuntNature, itemId: string): boolean {
-  const parts = data.cooking.secrets.find((s) => s.item === itemId)?.items ?? [];
+  const parts =
+    data.cooking.secrets.find((s) => s.item === itemId)?.items ?? dishOf(data, itemId)?.items ?? [];
   return (
     food.items.some((id) => parts.includes(id)) ||
     food.groups.some((g) => (dishOf(data, itemId)?.needs[g] ?? 0) > 0)
