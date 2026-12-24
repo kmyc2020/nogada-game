@@ -11,6 +11,7 @@
 | `docs/MILESTONES.md` | 사용자가 GitHub에서 보는 단계 목록. 조각이 끝날 때 여기에도 체크하고, 쉬운 말로만 적는다 |
 | `docs/PLAN.md` §8 | 맡은 작업 줄과 그 줄이 가리키는 절만(`grep -n '^##'`로 찾는다) |
 | `docs/LOOP.md` · `docs/FUN.md` | M8 후반을 만들 때, 그 절만 |
+| `docs/IDEAS.md` | 더할 것 후보. 사용자가 고른 것을 읽는 법도 여기 있다 |
 | `docs/PROCESS.md` | 일하는 방법을 바꾸거나 돌아볼 때 |
 | `docs/DATA.md` · `BALANCE.md` · `HISTORY.md` | 필요할 때 검색만 |
 
