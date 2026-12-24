@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { addPet } from './pets';
-import { duelEnemy, startDuel, stepDuel, withTrait, type DuelPlan } from './duel';
+import { combatOf } from '../data/foes';
+import {
+  ARENA,
+  duelEnemy,
+  markOf,
+  NO_TALENTS,
+  startDuel,
+  stepDuel,
+  withTrait,
+  type DuelPlan,
+} from './duel';
 import { doorBoss } from './field';
 import { fieldTripFor } from './fieldPlan';
 import { engraveBlock, engraveCost } from './gear';
@@ -9,6 +19,7 @@ import { huntDoors, isSealed, natureOf, prepsFor, sniffTrace, traceOf } from './
 import { addToInventory } from './inventory';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
+import type { Action } from './actions';
 import type { GameEvent } from './events';
 
 const data = getGameData();
@@ -87,6 +98,12 @@ describe('흔적으로 여는 문(M8-06a)', () => {
   it('잠긴 문은 두드릴 수 없고, 이기면 나흘 뒤에 다시 열린다', () => {
     const s = atDoor();
     expect(reduce(s, fight, data).events[0]).toMatchObject({ reason: 'door-sealed' });
+    // 앞까지 가 봤어도 이정표 돌로 가서 헛걸음하지 않는다
+    const home = hunter();
+    home.fields.doors[FOX] = 0;
+    const warp: Action = { type: 'field/warp', door: FOX, foods: [], bombs: 0 };
+    expect(reduce(home, warp, data).events[0]).toMatchObject({ reason: 'door-sealed' });
+    expect(reduce(open(home), warp, data).state.fields.out?.at).toBe(field.id);
     expect(fieldTripFor(s, data)!.doors.find((d) => d.id === FOX)!.hunt).toMatchObject({
       found: 0,
     });
@@ -129,6 +146,11 @@ describe('성질과 준비 넷', () => {
     s.tools.owned.push('tool.weapon.club4');
     s.gear.gems['tool.weapon.club4'] = ['gem.pearl'];
     expect(ready(s)).toEqual([]);
+    // 망가진 칼은 들고 있어도 1단 칼로 싸우니 박은 것도 듣지 않는다
+    s.gear.gems['tool.weapon.sword4'] = ['gem.pearl'];
+    expect(ready(s)).toEqual(['gem']);
+    s.gear.wear['tool.weapon.sword4'] = 100;
+    expect(ready(s)).toEqual([]);
   });
 });
 
@@ -155,49 +177,76 @@ describe('에픽 버릇 불씨 날', () => {
     expect(engraveBlock(s, smith, tool.id, 'trait.ember')).toBeNull();
   });
 
-  it('모아치기가 불을 붙여 조금 뒤까지 더 들어간다', async () => {
-    const { combatOf } = await import('../data/foes');
-    const base = combatOf(data.combat);
+  /** 불씨 날로 가만히 선 적을 때린다. frames 동안 모아치기를 every마다 */
+  const swing = (enemyId: string, o: { every: number; frames: number; echo?: number }) => {
     const ember = data.gear.engrave.traits.find((x) => x.id === 'trait.ember')!;
-    const total = (config: typeof base) => {
-      const plan: DuelPlan = {
-        config,
-        enemyId: 'foe.boar',
-        weaponId: 'style.sword',
-        gearId: data.combat.gears[0]!.id,
-        seed: 'burn',
-        foe: { hp: 50, damage: 0 },
-      } as never;
-      const s = startDuel(plan);
-      let burnt = 0;
-      let heavy = 0;
-      for (let i = 0; i < 4000 && !burnt; i++) {
-        s.me.x = s.foe.x;
-        s.me.y = s.foe.y + duelEnemy(plan).radius + 20;
-        // 모았다가 놓기를 되풀이한다
-        stepDuel(plan, s, 16, {
-          moveX: 0,
-          moveY: 0,
-          attackHeld: i % 90 < 80,
-          attackPressed: i % 90 === 0,
-          dash: false,
-          throw: false,
-          eat: false,
-          bomb: false,
-          pet: false,
-        });
-        for (const e of s.events)
-          if (e.type === 'hit') {
-            if (e.burn) burnt += e.amount;
-            else if (e.heavy) heavy += e.amount;
-          }
-        if (s.outcome !== 'playing') break;
-      }
-      return { burnt, heavy };
+    const config = withTrait(combatOf(data.combat), ember);
+    const plan: DuelPlan = {
+      config,
+      enemyId,
+      weaponId: 'style.sword',
+      gearId: data.combat.gears[0]!.id,
+      seed: 'burn',
+      foe: { hp: 500, damage: 0 },
+      kit: {
+        hp: 9999,
+        maxHp: 9999,
+        attackMul: 1,
+        foods: [],
+        bombs: 0,
+        talents: { ...NO_TALENTS, heavyEcho: o.echo ?? 0 },
+      },
     };
-    expect(total(base).burnt).toBe(0);
-    const hot = total(withTrait(base, ember));
-    expect(hot.heavy).toBeGreaterThan(0);
-    expect(hot.burnt).toBeGreaterThan(0);
+    const s = startDuel(plan);
+    const hits: { at: number; burn: boolean; heavy: boolean; amount: number; split: boolean }[] =
+      [];
+    for (let i = 0; i < o.frames; i++) {
+      const mark = markOf(s);
+      s.me.x = mark.x;
+      s.me.y = Math.min(ARENA.bottom - 20, mark.y + duelEnemy(plan).radius + 20);
+      const t = i % o.every;
+      stepDuel(plan, s, 16, {
+        moveX: 0,
+        moveY: 0,
+        attackHeld: t < 70,
+        attackPressed: t === 0,
+        dash: false,
+        throw: false,
+        eat: false,
+        bomb: false,
+        pet: false,
+      });
+      for (const e of s.events)
+        if (e.type === 'hit')
+          hits.push({
+            at: s.t,
+            burn: !!e.burn,
+            heavy: e.heavy,
+            amount: e.amount,
+            split: s.foe.twins.length > 0,
+          });
+    }
+    return hits;
+  };
+  const sum = (list: { amount: number }[]) => list.reduce((n, h) => n + h.amount, 0);
+
+  it('모아치기 피해의 절반이 조금 뒤까지 더 들어가고, 이어 치거나 메아리가 쳐도 버려지지 않는다', () => {
+    for (const echo of [0, 0.5])
+      for (const every of [80, 200]) {
+        const hits = swing('foe.boar', { every, frames: 3000, echo });
+        const heavy = sum(hits.filter((h) => h.heavy));
+        const burnt = sum(hits.filter((h) => h.burn));
+        expect(heavy).toBeGreaterThan(200);
+        // 끝날 때 덜 탄 것과 반올림만큼만 모자란다
+        expect(burnt / heavy, `메아리 ${echo}, 간격 ${every}`).toBeGreaterThan(0.38);
+        expect(burnt / heavy).toBeLessThan(0.58);
+      }
+  });
+
+  it('둔갑한 동안에는 멈추고, 풀린 뒤에도 하나씩 탄다', () => {
+    const burns = swing('foe.ember_fox', { every: 80, frames: 6000 }).filter((h) => h.burn);
+    expect(burns.length).toBeGreaterThan(10);
+    expect(burns.some((h) => h.split)).toBe(false);
+    burns.slice(1).forEach((h, i) => expect(h.at - burns[i]!.at).toBeGreaterThan(400));
   });
 });

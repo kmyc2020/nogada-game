@@ -1097,6 +1097,7 @@ export const text = {
     fights: '이긴 싸움',
     clock: (hour: number, minute: number) => `${hour}:${String(minute).padStart(2, '0')}`,
     doorOpen: '문 열림',
+    doorSealed: '🐾 흔적을 모으면 열림',
     doorOn: (day: number) => `${day}일째에 열림`,
     scroll: (name: string, n: number) => `${name} (${n}장)`,
     joined: (name: string) => `✨ ${name}!`,

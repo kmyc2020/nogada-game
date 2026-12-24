@@ -1039,6 +1039,7 @@ const handlers: HandlerTable = {
     if (!isUnlocked(before, data, spot.field.unlock)) return ctx.reject('locked');
     if (!before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
     if (doorOpensOn(before, spot.door) !== null) return ctx.reject('door-closed');
+    if (isSealed(before, data, spot.door)) return ctx.reject('door-sealed');
     if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
     if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
       return ctx.reject('weather-closed');

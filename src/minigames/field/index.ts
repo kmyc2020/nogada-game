@@ -98,8 +98,8 @@ export interface FieldPlan {
   hint: boolean;
   /** 어둠에서 밝아지며 시작한다. 바로 창이 뜰 때는 뒤가 새까맣지 않게 끈다 */
   fade: boolean;
-  /** 돌문을 두드렸을 때 먼저 묻는다(처음 보는 우두머리의 버릇). 들어간다고 하면 true. 없으면 바로 싸운다 */
-  peek?(door: PlanDoor): Promise<boolean> | null;
+  /** 돌문을 두드렸을 때 먼저 묻는다(처음 보는 우두머리의 버릇). 들어간다고 하면 지금 준비대로의 세기를 준다. 없으면 바로 싸운다 */
+  peek?(door: PlanDoor): Promise<PlanDoor | null> | null;
   /** 짐을 지고 가다 만나는 일(core/road). must = 풀어야 지나간다. foe = 싸우기로 하면 나오는 적 */
   road: {
     id: RoadEventId;
@@ -646,7 +646,7 @@ export function createFieldScene(
       say(label('doorLate'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
     else {
       const look = plan.peek?.(d);
-      if (look) void look.then((ok) => ok && (opened = d));
+      if (look) void look.then((ready) => ready && (opened = ready));
       else burst(d);
     }
   }
@@ -1149,7 +1149,7 @@ export function createFieldScene(
           y: d.at[1],
           draw: () =>
             drawDoor(g, d.at[0], d.at[1], now, {
-              open: shut.get(d.id) === null && fight?.foe.door !== d && !sealed(d),
+              open: shut.get(d.id) === null && fight?.foe.door?.id !== d.id && !sealed(d),
               lit: lit.has(d.id),
               elite: d.elite,
               hunt: d.hunt,

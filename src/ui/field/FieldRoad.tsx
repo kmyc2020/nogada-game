@@ -1,5 +1,6 @@
 /** 숲길의 차례(M8-08b): 마을에서 옆 마을까지. 안 가 본 곳은 가려지고, 불이 켜진 문이 함께 보인다 */
 import { doorFoeId, doorOpensOn, roadOf } from '../../core/field';
+import { isSealed } from '../../core/hunts';
 import { isUnlocked } from '../../core/progression';
 import { useGame, useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
@@ -34,7 +35,11 @@ export function FieldRoad(props: { fieldId: string; here?: string }) {
                 return (
                   <small key={d.id} data-testid={`door-${d.id}`}>
                     {data.enemyById[doorFoeId(data, field, d)]!.emoji}{' '}
-                    {day === null ? t.doorOpen : t.doorOn(day)}
+                    {isSealed(state, data, d)
+                      ? t.doorSealed
+                      : day === null
+                        ? t.doorOpen
+                        : t.doorOn(day)}
                   </small>
                 );
               })}

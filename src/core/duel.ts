@@ -938,7 +938,9 @@ const BURN_MS = 450;
 /** 붙은 불이 탄다. 둔갑한 동안에는 어느 것이 진짜인지 드러나지 않게 멈춘다 */
 function burnFoe(s: DuelState): void {
   const { foe } = s;
-  if (!foe.burn || foe.twins.length > 0 || s.t < foe.burn.at) return;
+  if (!foe.burn) return;
+  if (foe.twins.length > 0) foe.burn.at = Math.max(foe.burn.at, s.t + BURN_MS);
+  if (s.t < foe.burn.at) return;
   const { damage: amount } = foe.burn;
   foe.hp = Math.max(0, foe.hp - amount);
   s.events.push({ type: 'hit', x: foe.x, y: foe.y, amount, heavy: false, open: false, burn: true });
@@ -1063,12 +1065,16 @@ function landStrike(
     s.outcome = 'won';
     return;
   }
-  if (heavy && p.config.burn)
+  if (heavy && p.config.burn) {
+    // 아직 안 탄 불은 새 불에 보탠다
+    const { burn } = foe;
+    const rest = burn ? burn.left * burn.damage : 0;
     foe.burn = {
       left: BURN_TICKS,
-      at: s.t + BURN_MS,
-      damage: Math.max(1, Math.round((amount * p.config.burn) / BURN_TICKS)),
+      at: burn?.at ?? s.t + BURN_MS,
+      damage: Math.max(1, Math.round((amount * p.config.burn + rest) / BURN_TICKS)),
     };
+  }
   if (curled) {
     s.events.push({ type: 'blocked', x: hx, y: hy });
     const move = foeMove(p, s);

@@ -363,7 +363,7 @@ describe('문틈 엿보기', () => {
       start: [x, y + 50],
       peek: (door) => {
         asked.push(door.foeId);
-        return Promise.resolve(answers[asked.length - 1]!);
+        return Promise.resolve(answers[asked.length - 1]! ? door : null);
       },
     });
     const knock = async () => {

@@ -8,6 +8,7 @@ import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
 import { companion } from './pets';
 import { isUnlocked } from './progression';
+import { gearInUse } from './repair';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
@@ -64,7 +65,7 @@ export function prepsFor(
 ): { kind: PrepKind; ok: boolean }[] {
   const worn = data.slots
     .filter((slot) => slot.gear)
-    .flatMap((slot) => state.tools.equipped[slot.id] ?? []);
+    .flatMap((slot) => gearInUse(state, data, slot.id)?.id ?? []);
   const { food } = nature;
   const ate = todaysMeals(state).some(({ itemId }) => {
     const parts = data.cooking.secrets.find((s) => s.item === itemId)?.items ?? [];

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
 import type { GameEvent } from '../../core/events';
-import { fieldNow, scrollsLeft } from '../../core/field';
+import { doorBoss, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
 import { duelPet, petOf, pickTreats } from '../../core/pets';
@@ -208,8 +208,13 @@ export function FieldScreen(props: {
       made && {
         ...made,
         peek: (door: PlanDoor) => {
-          return new Promise<boolean>((resolve) => {
-            answer.current = resolve;
+          return new Promise<PlanDoor | null>((resolve) => {
+            // 필드에 들어선 뒤에 바뀐 준비(여기서 막 사귄 펫)까지 셈한다
+            answer.current = (go) => {
+              const { field } = base.trip;
+              const def = field.doors.find((d) => d.id === door.id)!;
+              resolve(go ? { ...door, ...doorBoss(game.getState(), data, field, def) } : null);
+            };
             setOpen({ peek: door });
           });
         },

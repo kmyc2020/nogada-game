@@ -1,6 +1,7 @@
 /** 이정표 돌(M8-08d): 한 번 가 본 돌문 앞으로 바로 간다 */
 import { useState } from 'preact/hooks';
 import { doorBeaten, doorFoeId, doorOpensOn } from '../../core/field';
+import { isSealed } from '../../core/hunts';
 import { waystones } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
 import { readSettings } from '../../store/settings';
@@ -41,12 +42,15 @@ export function WaystoneWindow({ state, data }: WindowProps) {
       {doors.map(({ field, door }) => {
         const boss = data.enemyById[doorFoeId(data, field, door)]!;
         const day = doorOpensOn(state, door);
+        const sealed = isSealed(state, data, door);
         return (
           <button
             key={door.id}
             type="button"
             class="button warp"
-            disabled={jobs.busy || !!block || day !== null || state.player.money < door.fee}
+            disabled={
+              jobs.busy || !!block || sealed || day !== null || state.player.money < door.fee
+            }
             onClick={() => rejected(jobs.warp(door.id, now))}
             data-testid={`warp-${door.id}`}
           >
@@ -57,11 +61,13 @@ export function WaystoneWindow({ state, data }: WindowProps) {
               <strong>{tw.go(boss.name)}</strong>
               <small>
                 {field.emoji} {field.name} ·{' '}
-                {day !== null
-                  ? t.doorOn(day)
-                  : doorBeaten(state, field, door)
-                    ? tw.beaten
-                    : tw.never}
+                {sealed
+                  ? t.doorSealed
+                  : day !== null
+                    ? t.doorOn(day)
+                    : doorBeaten(state, field, door)
+                      ? tw.beaten
+                      : tw.never}
               </small>
             </span>
             <span>{formatMoney(door.fee)}</span>
