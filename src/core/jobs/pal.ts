@@ -9,6 +9,8 @@ import type { GameState } from '../state';
 export type PalTrick = PetDef['play'][number]['trick'];
 
 export interface Pal {
+  /** 펫의 번호. 재주가 여럿인 펫은 재주마다 한 줄이라 이것으로 묶는다 */
+  no: number;
   petId: string;
   name: string;
   emoji: string;
@@ -25,6 +27,7 @@ export function palsFor(state: GameState, data: GameData, jobId: string): Pal[] 
     p.def.play
       .filter((x) => x.job === jobId)
       .map(({ trick, uses }) => ({
+        no: p.own.no,
         petId: p.def.id,
         name: p.def.name,
         emoji: p.def.emoji,
@@ -35,9 +38,15 @@ export function palsFor(state: GameState, data: GameData, jobId: string): Pal[] 
   );
 }
 
+/** 함께 온 펫(재주가 여럿이어도 한 마리에 한 번) */
+export const palTeam = (pals: readonly Pal[]): Pal[] =>
+  pals.filter((p, i) => pals.findIndex((x) => x.no === p.no) === i);
+
 /** 판에 띄우는 이름 */
 export const palName = (pals: readonly Pal[]): string =>
-  pals.map((p) => `${p.emoji} ${p.name}`).join(' · ');
+  palTeam(pals)
+    .map((p) => `${p.emoji} ${p.name}`)
+    .join(' · ');
 
 /** 펫마다 남은 횟수. 같은 재주를 가진 둘이면 앞의 펫부터 쓴다 */
 export function palLeft(pals: readonly Pal[], trick: PalTrick, spent: number): number[] {

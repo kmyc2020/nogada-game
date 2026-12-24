@@ -1073,11 +1073,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const COOK_SCORE = 0.85;
   const COOK_SECONDS = 25;
   const eatMeal = () => {
-    const best = state.inventory
+    // 좋은 것부터, 두 그릇 상을 배웠으면 다른 음식을 하나 더 먹는다
+    const ready = state.inventory
       .filter((l) => dishOf(data, l.itemId) && !isSpoiled(data, l.itemId, l.age))
-      .sort((a, b) => b.quality - a.quality)[0];
-    if (best && eatBlock(state, data, best.itemId) === null)
-      if (act({ type: 'meal/eat', ...best }).some((e) => e.type === 'meal/eaten')) rec.meals += 1;
+      .sort((a, b) => b.quality - a.quality);
+    for (const meal of ready)
+      if (eatBlock(state, data, meal.itemId) === null)
+        if (act({ type: 'meal/eat', ...meal }).some((e) => e.type === 'meal/eaten')) rec.meals += 1;
   };
   /** 창고의 재료 셋으로 되는 요리를 하나씩 본다(재료값이 limit을 넘는 것은 뺀다) */
   const eachPot = (limit: number, see: (picks: Ingredient[], value: number) => void) => {

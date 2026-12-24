@@ -48,6 +48,7 @@ import {
 import { mendTool } from '../../core/repair';
 import type { CargoLot } from '../../core/region';
 import { hoursLeft, itemCount } from '../../core/selectors';
+import { palsFor } from '../../core/jobs/pal';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { DiveSetup } from '../../minigames/dive';
@@ -235,6 +236,7 @@ const itemLooks = (data: GameData) =>
 
 /** 동료가 한 일: 친해짐, 더 가져온 물건, 더 받은 보수 */
 function petLines(
+  state: GameState,
   data: GameData,
   done: Extract<GameEvent, { type: 'job/completed' }>,
   events: readonly GameEvent[],
@@ -253,8 +255,8 @@ function petLines(
       return [`${pet.emoji} ${tp.leveled(pet.name, e.level)}`];
     }),
     ...(done.care?.pollen
-      ? data.pets.pets
-          .filter((x) => x.play.some((y) => y.trick === 'pollen'))
+      ? palsFor(state, data, data.jobs.farmcare.id)
+          .filter((x) => x.trick === 'pollen')
           .slice(0, 1)
           .map((x) => `${x.emoji} ${tp.pollen(x.name, done.care!.pollen)}`)
       : []),
@@ -383,7 +385,7 @@ export function JobsProvider(props: {
       }),
       ...(done.finds && { finds: done.finds }),
       growth: growthOf(events),
-      cheers: [...petLines(data, done, events), ...fameLines(events)],
+      cheers: [...petLines(game.getState(), data, done, events), ...fameLines(events)],
       legend: legendLines(data, events, done.omen),
     });
   };
@@ -506,7 +508,7 @@ export function JobsProvider(props: {
         appVersion: buildInfo.version,
       }),
     );
-    const cheers = [...gearLines(data, events), ...petLines(data, done, events)];
+    const cheers = [...gearLines(data, events), ...petLines(game.getState(), data, done, events)];
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {

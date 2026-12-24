@@ -537,7 +537,7 @@ export function createFishingScene(
       g,
       now,
       {
-        x: plan.pals.length > 1 ? 178 : 150,
+        x: pal.count > 1 ? 178 : 150,
         y: SHORE_Y + 4,
         size: 32,
         to: pal.acting(now) ? bobberPos() : undefined,

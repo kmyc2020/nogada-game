@@ -1,5 +1,5 @@
 /** 판에 함께 온 펫(M8-08e): 한쪽에 앉아 있다가 재주를 부리면 튀어 오른다. 남은 횟수는 발자국으로 보인다 */
-import { palLeft, palName, type Pal, type PalTrick } from '../../core/jobs/pal';
+import { palLeft, palName, palTeam, type Pal, type PalTrick } from '../../core/jobs/pal';
 import { drawPet } from '../../gfx/pet';
 
 const LEAP_MS = 700;
@@ -13,6 +13,8 @@ export interface PalSpot {
 }
 
 export interface PalActor {
+  /** 함께 온 마릿수 */
+  count: number;
   /** 이 재주를 가진 펫이 나선다. spent = 이번까지 쓴 횟수(적으면 그 차례의 펫만 나선다) */
   act: (now: number, trick: PalTrick | readonly PalTrick[], spent?: number) => void;
   /** 방금 나선 펫의 이름 */
@@ -31,7 +33,10 @@ export interface PalActor {
 export function palActor(pals: readonly Pal[]): PalActor {
   let at = -Infinity;
   let doing: readonly Pal[] = [];
+  // 재주가 여럿이어도 한 마리로 그린다(M8-10b)
+  const team = palTeam(pals);
   return {
+    count: team.length,
     act: (now, trick, spent) => {
       at = now;
       const tricks = typeof trick === 'string' ? [trick] : trick;
@@ -44,10 +49,10 @@ export function palActor(pals: readonly Pal[]): PalActor {
     acting: (now, ms = LEAP_MS) => now - at < ms,
     draw(g, now, { x: x0, y, size = 28, to }, spent = {}) {
       const k = Math.max(0, Math.min(1, (now - at) / LEAP_MS));
-      pals.forEach((pal, i) => {
+      team.forEach((pal, i) => {
         const x = x0 - i * size * 1.15;
         // 갔다가 돌아온다
-        const go = doing.includes(pal) && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0;
+        const go = doing.some((p) => p.no === pal.no) && k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0;
         const dx = to ? (to.x - x) * go : 0;
         const dy = to ? (to.y - y) * go : -34 * go;
         drawPet(g, pal.emoji, x + dx, y + dy, now, {
@@ -56,8 +61,10 @@ export function palActor(pals: readonly Pal[]): PalActor {
           face: to ? Math.sign(to.x - x) || 1 : 1,
           glow: pal.glow,
         });
-        const used = spent[pal.trick];
-        const paws = used === undefined ? 0 : palLeft(pals, pal.trick, used)[i]!;
+        const paws = pals.reduce((n, p, at) => {
+          const used = p.no === pal.no ? spent[p.trick] : undefined;
+          return n + (used === undefined ? 0 : palLeft(pals, p.trick, used)[at]!);
+        }, 0);
         if (paws <= 0) return;
         g.save();
         g.font = '11px system-ui, sans-serif';

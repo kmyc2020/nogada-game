@@ -22,6 +22,7 @@ import { isBuyable, quoteBuy } from '../src/core/market';
 import { currentFavor, isFavorHeard } from '../src/core/neighbors';
 import { doorOpensOn } from '../src/core/field';
 import {
+  companions,
   feedLimit,
   hasPet,
   nextYard,
@@ -31,8 +32,8 @@ import {
   petOf,
   type Pet,
 } from '../src/core/pets';
-import { promoteBlock, promoteItems, promotesTo } from '../src/core/petUp';
-import { raiseBlock } from '../src/core/essence';
+import { lastLevel, promoteBlock, promoteItems, promotesTo } from '../src/core/petUp';
+import { essenceOf, fuseBlock, raiseBlock } from '../src/core/essence';
 import { postAt } from '../src/core/posts';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
@@ -343,6 +344,15 @@ export function createAdventurer(host: AdventureHost) {
     for (const pet of pair) {
       const to = promotesTo(data, petOf(get(), data, pet)!);
       const item = to && promoteItems(get(), data, to)[0];
+      const ranks = ['common', 'rare', 'epic', 'legend'] as const;
+      const below = item && ranks[ranks.indexOf(to) - 1];
+      // 정수가 모자라면 아랫등급 셋을 합친다
+      while (
+        below &&
+        essenceOf(get(), to) < data.pets.promote.essence &&
+        fuseBlock(get(), data, below) === null
+      )
+        act({ type: 'pet/fuse', grade: below });
       if (item && promoteBlock(get(), data, pet, item.itemId) === null)
         act({ type: 'pet/promote', pet, itemId: item.itemId });
     }
@@ -569,7 +579,13 @@ export function createAdventurer(host: AdventureHost) {
       const item = data.itemById[itemId]!;
       if (item.category === 'supply') return Infinity;
       if (item.category === 'loot') return KEEP_LOOT;
-      return favorItems().find((i) => i.itemId === itemId)?.qty ?? 0;
+      // 끝까지 자란 펫이 있으면 승급에 쓸 재료를 남긴다(M8-10b)
+      const promoting =
+        host.always &&
+        companions(get(), data).some(
+          (p) => petLevel(data, p) >= lastLevel(data, p) && item.rarity === promotesTo(data, p),
+        );
+      return Math.max(promoting ? 1 : 0, favorItems().find((i) => i.itemId === itemId)?.qty ?? 0);
     },
   };
 }

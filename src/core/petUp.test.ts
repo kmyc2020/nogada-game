@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { combos } from './combos';
+import { palName, palsFor, palTeam } from './jobs/pal';
 import { raiseBlock } from './essence';
 import { xpForLevel } from './growth';
 import {
@@ -14,6 +15,7 @@ import {
   petLevel,
   petNewsItems,
   petOf,
+  roundHelp,
 } from './pets';
 import { activeDuo, lastLevel, promoteBlock } from './petUp';
 import { statValue } from './progression';
@@ -174,5 +176,62 @@ describe('조합 사전', () => {
     expect(combos(s, data).find((c) => c.id === 'duo.pet.goat+pet.cat')).toMatchObject({
       ready: true,
     });
+  });
+});
+
+describe('승급한 펫의 도움과 재주(코드 리뷰 고침)', () => {
+  const { fishing, mining, farmcare } = data.jobs;
+  it('승급하지 않은 같은 종류가 마당에 있어도 승급한 펫의 도움이 사라지지 않는다', () => {
+    const s = fresh();
+    const [strong, plain] = [grown(s, 'pet.otter'), grown(s, 'pet.otter')];
+    const pet = s.pets.owned.find((p) => p.no === strong)!;
+    pet.up = 1;
+    s.pets.with = [strong];
+    const help = () =>
+      roundHelp(
+        s,
+        data,
+        fishing.id,
+        fishing.zones[0]!.id,
+        [{ itemId: 'fish.rockfish', qty: 100 }],
+        0,
+      )
+        .flatMap((h) => h.items)
+        .reduce((n, i) => n + i.qty, 0);
+    const alone = (s.pets.owned = s.pets.owned.filter((p) => p.no !== plain)) && help();
+    expect(alone).toBeGreaterThan(10);
+    const other = grown(s, 'pet.otter');
+    s.pets.with = [strong, other];
+    expect(help()).toBeGreaterThanOrEqual(alone);
+  });
+  it('까치 둘이 함께 있어도 소식은 한 마리 몫이다', () => {
+    const s = fresh();
+    const no = grown(s, 'pet.magpie');
+    s.pets.owned.find((p) => p.no === no)!.up = 1;
+    s.pets.with = [no];
+    const other = grown(s, 'pet.magpie');
+    const news = (...pets: number[]) => {
+      s.pets.with = pets;
+      return petNewsItems(s, data, 'region.soljae').length;
+    };
+    expect(news(no, other)).toBe(Math.max(news(no), news(other)));
+  });
+  it('재주가 여럿인 펫도 판에는 한 마리로 나온다', () => {
+    const s = fresh();
+    const no = grown(s, 'pet.badger');
+    s.pets.owned.find((p) => p.no === no)!.up = 2;
+    s.pets.with = [no, grown(s, 'pet.badger')];
+    const pals = palsFor(s, data, mining.id);
+    expect(pals.length).toBeGreaterThan(2);
+    expect(palTeam(pals)).toHaveLength(2);
+    s.pets.with = [no];
+    expect(palName(palsFor(s, data, mining.id))).toBe('🦡 오소리');
+  });
+  it('밭에서 꽃가루를 묻히는 펫은 승급한 염소다', () => {
+    const s = fresh();
+    const no = grown(s, 'pet.goat');
+    s.pets.owned.find((p) => p.no === no)!.up = 1;
+    s.pets.with = [no];
+    expect(palsFor(s, data, farmcare.id).find((p) => p.trick === 'pollen')?.petId).toBe('pet.goat');
   });
 });

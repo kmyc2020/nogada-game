@@ -519,12 +519,16 @@ export function helpRate(state: GameState, data: GameData, pet: Pet): number {
   );
 }
 
-/** 일을 돕는 펫: 같은 종류가 여럿이면 가장 잘 돕는 하나만(여럿이 돕는 것은 일터가 생긴 뒤, M8-08f) */
+/**
+ * 일을 돕는 펫: 같은 종류가 같은 식으로 도우면 가장 잘 돕는 하나만(여럿이 돕는 것은 일터, M8-08f).
+ * 승급하면 돕는 방식이 달라지고 비율의 뜻도 달라 서로 견주지 않는다(M8-10b)
+ */
 function helpers(state: GameState, data: GameData): { pet: Pet; rate: number }[] {
   const best = new Map<string, { pet: Pet; rate: number }>();
   for (const pet of petsOf(state, data)) {
     const rate = helpRate(state, data, pet);
-    if (rate > (best.get(pet.def.id)?.rate ?? 0)) best.set(pet.def.id, { pet, rate });
+    const key = `${pet.def.id}/${pet.def.help.kind}`;
+    if (rate > (best.get(key)?.rate ?? 0)) best.set(key, { pet, rate });
   }
   return [...best.values()];
 }
@@ -642,7 +646,7 @@ export function petNewsItems(state: GameState, data: GameData, regionId: string)
     helpers(state, data).reduce((n, { pet, rate }) => {
       const { help } = data.petById[pet.own.kind]!;
       if (help.kind !== 'news') return n;
-      return n + (pet.own.up > 0 ? help.rate.at(-1)! : rate);
+      return Math.max(n, pet.own.up > 0 ? help.rate.at(-1)! : rate);
     }, 0),
   );
   if (count <= 0) return [];

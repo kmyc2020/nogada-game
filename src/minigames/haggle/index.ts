@@ -342,7 +342,7 @@ export function createHaggleScene(
     pal.draw(
       g,
       clock,
-      { x: plan.pals.length > 1 ? 36 : 24, y: top + 112, size: plan.pals.length > 1 ? 21 : 26 },
+      { x: pal.count > 1 ? 36 : 24, y: top + 112, size: pal.count > 1 ? 21 : 26 },
       {
         hold: session?.held ?? 0,
         hint: palUses(plan, 'hint') - (session?.asksLeft ?? 0),
