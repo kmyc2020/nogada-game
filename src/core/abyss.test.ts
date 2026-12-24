@@ -84,6 +84,20 @@ describe('끝없는 굴', () => {
     expect(state.clock.minute + state.clock.hour * 60).toBeGreaterThan(0);
   });
 
+  it('아주 깊은 이정표에서도 고를 힘이 바닥나 갇히지 않는다', () => {
+    const s = atHole();
+    s.fields.abyss = 400;
+    let { state } = act(s, { type: 'abyss/enter', floor: 401 });
+    while (state.fields.out!.abyss!.picks > 0) {
+      const [boon] = boonOffer(state, data);
+      expect(boon).toBeDefined();
+      state = act(state, { type: 'abyss/pick', boon: boon!.id }).state;
+    }
+    expect(boonOffer(state, data)).toEqual([]);
+    const { state: next } = act(clear(state).state, { type: 'abyss/down', boon: null });
+    expect(next.fields.out!.abyss!.floor).toBe(402);
+  });
+
   it('이정표: 열 층의 보스를 이기면 다음에 그 아래부터 시작하고, 그만큼 힘을 고르고 들어간다', () => {
     const s = atHole();
     s.fields.abyss = 27;

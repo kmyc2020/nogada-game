@@ -57,6 +57,8 @@ describe('승급', () => {
       s.pets.essence[to] = promote.essence;
       add(s, ITEM[to]);
       if (to === 'legend') {
+        // 귀한 하늘 상은 저절로 쓰이지 않는다
+        add(s, data.cooking.sky.dish.item, 1, data.cooking.tiers.length - 1);
         expect(promoteBlock(s, data, no, ITEM[to])).toBe('no-legend-meal');
         add(s, 'meal.moon_porridge', 1, data.cooking.tiers.length - 1);
       }
@@ -79,6 +81,7 @@ describe('승급', () => {
       power = helpRate(data, petOf(s, data, no)!);
     }
     expect(s.inventory.some((l) => l.itemId === 'meal.moon_porridge')).toBe(false);
+    expect(s.inventory.some((l) => l.itemId === data.cooking.sky.dish.item)).toBe(true);
     expect(promoteBlock(s, data, no, ITEM.legend)).toBe('rank-max');
   });
 

@@ -78,7 +78,11 @@ export function abyssStarts(state: GameState, { abyss: { every, lord } }: GameDa
 
 /** 그 층에서 시작하면 고르고 들어가는 힘의 수 */
 export const startPicks = ({ abyss }: GameData, floor: number): number =>
-  Math.floor((floor - 1) / abyss.picksPer);
+  Math.min(
+    Math.floor((floor - 1) / abyss.picksPer),
+    // 끝까지 겹치면 더 고를 것이 없다
+    abyss.boons.reduce((n, b) => n + b.max, 0),
+  );
 
 // ── 힘 ─────────────────────────────────────────────────────
 

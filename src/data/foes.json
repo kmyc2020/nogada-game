@@ -6062,7 +6062,7 @@
       "loseText": "붉은 물결에 휩쓸렸습니다. 하늘은 아직 어둡습니다."
     },
     "foe.sun_eater": {
-      "hp": 800,
+      "hp": 750,
       "radius": 38,
       "speed": 88,
       "gapMs": 380,

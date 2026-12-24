@@ -53,6 +53,8 @@ export function promoteMeal(
     state.inventory.find(
       (l) =>
         data.dishByItem[l.itemId] &&
+        // 초전설 재료로 끓인 하늘 상은 저절로 쓰지 않는다
+        l.itemId !== data.cooking.sky.dish.item &&
         lotRarity(data, l.itemId, l.quality) === 'legend' &&
         !isSpoiled(data, l.itemId, l.age),
     ) ?? null
