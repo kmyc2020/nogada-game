@@ -307,3 +307,22 @@ test('맛보기: 끝없는 굴 10층에서 힘을 고르고 섞인 보스의 문
   await page.getByTestId('field-map').click();
   await expect(page.getByTestId('abyss-bag').locator('li')).toHaveCount(1);
 });
+
+test('맛보기: 100층의 해 먹는 어둠에게 도전하고, 해 조각으로 다 두드린 칼을 더 두드린다', async ({
+  page,
+}) => {
+  await page.goto('/?try=abyss.100');
+  await page.getByTestId('abyss-auto').click();
+  await page.keyboard.down('KeyW');
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('field-peek')).toContainText('해 먹는 어둠', { timeout: 300 });
+  }).toPass();
+  await page.keyboard.up('KeyW');
+  await page.goto('/?try=sun');
+  const plus = page.getByTestId('gear-plus');
+  await page.getByText('보름달 이빨 칼').or(page.getByText('달 이빨 칼')).first().click();
+  await expect(plus).toHaveText('5/5');
+  await page.getByTestId('gear-upgrade').click();
+  await expect(plus).toContainText('+6');
+});

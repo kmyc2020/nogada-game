@@ -15,6 +15,7 @@ import {
   bodyTip,
   isCovered,
   foeIsAway,
+  isSwallowed,
   ghostAt,
   FLAME_RADIUS,
   foeIsCrusted,
@@ -57,7 +58,10 @@ import {
   drawImugi,
   drawImugiBody,
   drawMoth,
+  drawDusk,
+  drawLamp,
   drawOrb,
+  drawSky,
   drawSilk,
   drawSpider,
   drawTails,
@@ -147,6 +151,8 @@ export function createDuelScene(
   /** 마지막으로 온통 덮친 때와 고비에 들어선 때(그림) */
   let floodAt = -1e9;
   let stageAt = -1e9;
+  /** 막 덮친 어둠과 그때 켜져 있던 등불 */
+  let dusk: { at: number; spots: Spot[]; r: number } = { at: -1e9, spots: [], r: 0 };
   /** 안개의 짙기(천천히 바뀐다) */
   let fog = 0;
   /** 방금 튕긴 줄들 */
@@ -327,6 +333,26 @@ export function createDuelScene(
         note(e.x, e.y - 34, label('ward'), '#6741d9', 22);
         burst(e.x, e.y, '#d0bfff', 24, 210);
         break;
+      case 'lit':
+        note(e.x, e.y - 36, label(e.left > 0 ? 'lit' : 'allLit'), '#e67700', e.left > 0 ? 18 : 24);
+        burst(e.x, e.y - 8, '#ffe066', 14, 170);
+        break;
+      case 'dawn':
+        floodAt = now;
+        shake = 12;
+        break;
+      case 'dusk':
+        dusk = { at: now, spots: e.spots, r: e.r };
+        shake = 15;
+        break;
+      case 'swallow':
+        note(s.me.x, s.me.y - 46, label('swallowed'), '#ffd43b', 22);
+        shake = 14;
+        break;
+      case 'spit':
+        note(e.x, e.y - 46, label('spit'), '#c92a2a', 20);
+        shake = 12;
+        break;
       case 'orbHit':
         note(e.x, e.y - 28, label('chip'), '#e67700', 16);
         burst(e.x, e.y, '#ffe066', 8, 160);
@@ -399,7 +425,14 @@ export function createDuelScene(
     }
     if (now < stopUntil) return;
     const { dive, phase: act } = s.foe;
-    const thick = dive && !coil.length ? 1 : foeStage(plan, s)?.fog && act !== 'stunned' ? 0.85 : 0;
+    const inside = isSwallowed(plan, s);
+    const thick = inside
+      ? 0
+      : dive && !coil.length
+        ? 1
+        : foeStage(plan, s)?.fog && act !== 'stunned'
+          ? 0.85
+          : 0;
     fog += (thick - fog) * Math.min(1, dt * 5);
     // 싸움터 밖에 숨었으면 긴 몸은 머리 뒤로 곧게 늘어선다
     const hid = foeIsAway(s);
@@ -778,6 +811,85 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 어둠이 차오르는 싸움터. 켜진 등불 둘레만 환하다 */
+  function paintDusk(
+    g: CanvasRenderingContext2D,
+    spots: readonly Spot[],
+    r: number,
+    color: string,
+    lit: number,
+  ) {
+    const { left, top, right, bottom } = ARENA;
+    g.save();
+    g.beginPath();
+    g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+    g.clip();
+    for (const v of spots) {
+      const glow = g.createRadialGradient(v.x, v.y, r * 0.2, v.x, v.y, r);
+      glow.addColorStop(0, `rgba(255,224,102,${0.55 * lit})`);
+      glow.addColorStop(1, `rgba(255,224,102,${0.18 * lit})`);
+      g.fillStyle = glow;
+      g.beginPath();
+      g.arc(v.x, v.y, r, 0, TAU);
+      g.fill();
+      ring(g, v.x, v.y, r, 1, '#ffe066');
+    }
+    for (const v of spots) {
+      g.beginPath();
+      g.rect(left - 6, top - 6, right - left + 12, bottom - top + 12);
+      g.moveTo(v.x + r, v.y);
+      g.arc(v.x, v.y, r, 0, TAU);
+      g.clip('evenodd');
+    }
+    g.fillStyle = color;
+    g.fillRect(left - 6, top - 6, right - left + 12, bottom - top + 12);
+    g.restore();
+  }
+
+  /** 등불들. 꺼진 것 위에는 '켜요!'가 뜨고, 남은 시간은 테두리로 보인다 */
+  function drawLamps(g: CanvasRenderingContext2D) {
+    for (const h of s.hazards) {
+      if (h.kind !== 'lamps') continue;
+      const left = Math.max(0, 1 - (s.t - h.born) / (h.at - h.born));
+      for (const v of h.lamps) {
+        g.save();
+        g.translate(v.x, v.y);
+        drawLamp(g, v.lit, calm ? 0 : now);
+        g.restore();
+        if (v.lit) continue;
+        ring(g, v.x, v.y - 4, 25, left, '#ffe066');
+        const bob = calm ? 0 : Math.sin(now / 130) * 3;
+        textAt(g, label('light'), v.x, v.y - 42 + bob, 14, '#e67700');
+      }
+    }
+  }
+
+  /** 배 속: 벌겋게 울렁이는 벽 */
+  function drawBelly(g: CanvasRenderingContext2D) {
+    const { left, top, right, bottom } = ARENA;
+    const [cx, cy] = [(left + right) / 2, (top + bottom) / 2];
+    const beat = calm ? 0 : Math.sin(now / 260);
+    g.save();
+    g.beginPath();
+    g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+    g.clip();
+    const wall = g.createRadialGradient(cx, cy, 20, cx, cy, 270 + beat * 14);
+    wall.addColorStop(0, 'rgba(120,48,60,0.94)');
+    wall.addColorStop(0.6, 'rgba(66,20,52,0.96)');
+    wall.addColorStop(1, 'rgba(16,8,26,0.99)');
+    g.fillStyle = wall;
+    g.fillRect(left - 6, top - 6, right - left + 12, bottom - top + 12);
+    g.strokeStyle = 'rgba(214,110,130,0.22)';
+    g.lineWidth = 7;
+    for (let i = 0; i < 5; i++) {
+      const k = 80 + i * 46 + beat * 6;
+      g.beginPath();
+      g.ellipse(cx, cy, k * 0.82, k, 0, 0, TAU);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   /** 기둥이 솟고 나머지가 차츰 붉어진다 */
   function drawBreath(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'breath' }>) {
     const red = `rgba(255,60,40,${0.12 + 0.36 * th.progress ** 2})`;
@@ -951,7 +1063,9 @@ export function createDuelScene(
         continue;
       }
       if (th.kind === 'flood') {
-        if (!th.moon) drawFlood(g, th);
+        if (th.lamps)
+          paintDusk(g, th.spots, th.r, `rgba(10,6,28,${0.12 + 0.62 * th.progress ** 2})`, 1);
+        else if (!th.moon) drawFlood(g, th);
         continue;
       }
       if (th.kind === 'circle' && th.pool) {
@@ -1271,7 +1385,10 @@ export function createDuelScene(
     // 튕겨 달리거나 스쳐 가는 범은 가는 쪽을 본다
     const runs = tiger && f.phase === 'act' && (move.kind === 'charge' || !!f.dive);
     const right = (runs ? f.vx : Math.cos(f.dir)) > 0.1;
-    g.scale(!winged && !spider && enemy.aura !== 'lump' && right ? -sx : sx, sy);
+    g.scale(
+      !winged && !spider && enemy.aura !== 'lump' && enemy.aura !== 'dusk' && right ? -sx : sx,
+      sy,
+    );
     if (enemy.aura === 'eel' || enemy.aura === 'imugi' || dragon) {
       // 몸은 위에서 마디로 그렸다
     } else if (spider) {
@@ -1291,6 +1408,12 @@ export function createDuelScene(
         ghost: false,
         now: calm ? 0 : now,
       });
+    } else if (enemy.aura === 'dusk') {
+      const gulps = move.kind === 'leap' && !!move.swallow;
+      const ready = f.phase === 'windup' ? (s.t - f.from) / (f.until - f.from) : 0;
+      const bite = !gulps ? 0.15 : f.phase === 'act' ? 1 : ready;
+      const tired = foeIsOpen(plan, s) || s.outcome === 'won';
+      drawDusk(g, r, { stage: f.stage, bite, tired, now: calm ? 0 : now });
     } else if (enemy.aura === 'lump') {
       const hard = foeIsCrusted(plan, s) && move.kind === 'crust';
       const ripe = hard ? (s.t - f.from) / move.hold : 0;
@@ -1473,6 +1596,10 @@ export function createDuelScene(
         }
       g.globalAlpha = 1;
     }
+    const sky = s.outcome === 'playing' ? foeStage(plan, s)?.sky : undefined;
+    if (sky) drawSky(g, sky, calm ? 0 : now);
+    const dark = 1 - (now - dusk.at) / 620;
+    if (dark > 0) paintDusk(g, dusk.spots, dusk.r, `rgba(6,3,18,${0.92 * dark})`, dark);
     const flash = 1 - (now - floodAt) / 320;
     if (flash <= 0) return;
     g.fillStyle = `rgba(255,150,40,${0.75 * flash})`;
@@ -1496,6 +1623,8 @@ export function createDuelScene(
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
     drawMood(g);
+    const inside = isSwallowed(plan, s) && s.outcome === 'playing';
+    if (inside) drawBelly(g);
     drawCraft(g);
     drawWind(g);
     drawWeb(g);
@@ -1508,6 +1637,7 @@ export function createDuelScene(
       drawThreats(g);
       drawGhosts(g);
     }
+    drawLamps(g);
     if (!foggy) {
       drawPillars(g);
       drawStrands(g);
@@ -1525,6 +1655,7 @@ export function createDuelScene(
     if (s.pet && s.pet.y > Math.max(s.me.y, s.foe.y)) drawFriend(g);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
+      drawLamps(g);
       drawThreats(g);
       drawGhosts(g);
       drawPillars(g);

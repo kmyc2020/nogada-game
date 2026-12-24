@@ -255,6 +255,8 @@ export const villageText = {
     buy: (price: string) => `사기 (${price})`,
     make: (price: string) => `벼리기 (${price})`,
     upgrade: (plus: number, price: string) => `두드려 +${plus} (${price})`,
+    past: (plus: number) => `해 조각으로 +${plus}`,
+    pastHint: '해 조각이 있으면 끝없이 더 두드릴 수 있어요. 끝없는 굴 100층에서 얻습니다.',
     maxed: '더 두드릴 데가 없네!',
     made: (name: string) => `자, ${name}일세. 조심해서 쓰게!`,
     madeGood: (name: string, quality: string) => `쇠가 좋더니 ${quality} ${name}이 나왔구먼!`,

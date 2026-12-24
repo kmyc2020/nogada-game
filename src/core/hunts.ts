@@ -107,7 +107,9 @@ export function prepsFor(
   const worn = data.slots
     .filter((slot) => slot.gear)
     .flatMap((slot) => gearInUse(state, data, slot.id)?.id ?? []);
-  const ate = todaysMeals(state).some(({ itemId }) => fitsNature(data, nature, itemId));
+  const ate = todaysMeals(state).some(
+    ({ itemId }) => itemId === data.cooking.sky.dish.item || fitsNature(data, nature, itemId),
+  );
   const pet = companion(state, data);
   return [
     {

@@ -6060,6 +6060,312 @@
       },
       "winText": "용의 눈에서 붉은 빛이 가십니다. 삼켰던 해와 달이 다시 떠오르고, 용이 처음으로 고개를 숙입니다.",
       "loseText": "붉은 물결에 휩쓸렸습니다. 하늘은 아직 어둡습니다."
+    },
+    "foe.sun_eater": {
+      "hp": 800,
+      "radius": 38,
+      "speed": 88,
+      "gapMs": 380,
+      "moves": [
+        {
+          "id": "move.claw",
+          "kind": "swipe",
+          "name": "어둠 할퀴기",
+          "windup": 660,
+          "recover": 420,
+          "radius": 94,
+          "damage": 20
+        },
+        {
+          "id": "move.pounce",
+          "kind": "leap",
+          "name": "덮쳐누르기",
+          "windup": 760,
+          "recover": 1300,
+          "open": true,
+          "radius": 82,
+          "air": 520,
+          "damage": 24
+        },
+        {
+          "id": "move.gulp",
+          "kind": "leap",
+          "name": "통째로 삼키기",
+          "windup": 1250,
+          "recover": 1700,
+          "open": true,
+          "radius": 92,
+          "air": 420,
+          "damage": 10,
+          "swallow": {
+            "hold": 7200,
+            "radius": 26,
+            "shell": 8,
+            "stun": 3600,
+            "every": 1150,
+            "delay": 850,
+            "blast": 36,
+            "strike": 12,
+            "spit": 24,
+            "emoji": "🌑"
+          }
+        },
+        {
+          "id": "move.lamps",
+          "kind": "lamps",
+          "name": "하늘 꺼뜨리기",
+          "windup": 620,
+          "recover": 900,
+          "count": 3,
+          "radius": 60,
+          "tell": 5600,
+          "stun": 3800,
+          "damage": 34
+        },
+        {
+          "id": "move.lamps_four",
+          "kind": "lamps",
+          "name": "마지막 불 꺼뜨리기",
+          "windup": 620,
+          "recover": 900,
+          "count": 4,
+          "radius": 54,
+          "tell": 6400,
+          "stun": 4600,
+          "damage": 38
+        },
+        {
+          "id": "move.rest",
+          "kind": "rest",
+          "name": "숨 고르기",
+          "windup": 0,
+          "recover": 1600,
+          "open": true
+        },
+        {
+          "id": "move.wave",
+          "kind": "ring",
+          "name": "어둠 물결",
+          "windup": 700,
+          "recover": 300,
+          "rings": 2,
+          "every": 820,
+          "speed": 128,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 45,
+          "damage": 15,
+          "emoji": "🌑"
+        },
+        {
+          "id": "move.embers",
+          "kind": "rain",
+          "name": "불비",
+          "windup": 560,
+          "recover": 200,
+          "shape": "line",
+          "count": 7,
+          "every": 90,
+          "delay": 700,
+          "radius": 31,
+          "damage": 15,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "불꼬리 가르기",
+          "windup": 700,
+          "recover": 200,
+          "speed": 430,
+          "bounces": 0,
+          "stun": 1500,
+          "damage": 22,
+          "trail": { "every": 46, "radius": 17, "stay": 2600, "damage": 8, "emoji": "🔥" }
+        },
+        {
+          "id": "move.brood",
+          "kind": "brood",
+          "name": "불씨 흩뿌리기",
+          "windup": 620,
+          "recover": 900,
+          "count": 4,
+          "speed": 44,
+          "heal": 26,
+          "damage": 12,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.breath",
+          "kind": "breath",
+          "name": "눈보라 숨결",
+          "windup": 520,
+          "recover": 1700,
+          "open": true,
+          "count": 3,
+          "radius": 27,
+          "tell": 2300,
+          "damage": 28
+        },
+        {
+          "id": "move.net",
+          "kind": "strand",
+          "name": "바둑판 얼음 줄",
+          "windup": 700,
+          "recover": 1300,
+          "open": true,
+          "shape": "grid",
+          "count": 2,
+          "every": 1250,
+          "tell": 1250,
+          "half": 9,
+          "gap": 104,
+          "damage": 20
+        },
+        {
+          "id": "move.veil",
+          "kind": "veil",
+          "name": "눈안개 속으로",
+          "windup": 560,
+          "recover": 1500,
+          "open": true,
+          "dives": 2,
+          "tell": 880,
+          "speed": 580,
+          "stun": 2800,
+          "damage": 22
+        },
+        {
+          "id": "move.orb",
+          "kind": "orb",
+          "name": "해 띄우기",
+          "windup": 700,
+          "recover": 250,
+          "radius": 18,
+          "shell": 7,
+          "every": 1400,
+          "strikes": 8,
+          "delay": 880,
+          "blast": 35,
+          "stun": 3200,
+          "heal": 0.04,
+          "damage": 19,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.beat",
+          "kind": "strand",
+          "name": "벼락 장단",
+          "windup": 640,
+          "recover": 900,
+          "shape": "bands",
+          "count": 4,
+          "every": 860,
+          "tell": 900,
+          "half": 21,
+          "gap": 112,
+          "damage": 17
+        },
+        {
+          "id": "move.thunder",
+          "kind": "ring",
+          "name": "천둥 울음",
+          "windup": 760,
+          "recover": 300,
+          "rings": 3,
+          "every": 700,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 82,
+          "turn": 50,
+          "damage": 17,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.whirl",
+          "kind": "whirl",
+          "name": "하늘 빨아들이기",
+          "windup": 760,
+          "recover": 250,
+          "tell": 1300,
+          "hold": 7500,
+          "radius": 40,
+          "pull": 66,
+          "damage": 20
+        },
+        {
+          "id": "move.shade",
+          "kind": "shade",
+          "name": "그림자 일으키기",
+          "windup": 620,
+          "recover": 200,
+          "count": 1,
+          "lag": 1400,
+          "hold": 8000,
+          "radius": 17,
+          "damage": 15
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.claw", "move.pounce"] },
+        { "weight": 3, "moves": ["move.wave", "move.rest"] },
+        { "weight": 4, "moves": ["move.gulp"] }
+      ],
+      "rage": {
+        "below": 0.84,
+        "name": "노을을 삼킨다",
+        "mood": "#c2410c",
+        "sky": "ember",
+        "enter": ["move.lamps"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.embers", "move.pounce"] },
+          { "weight": 3, "moves": ["move.rush", "move.brood", "move.rest"] },
+          { "weight": 3, "moves": ["move.claw", "move.gulp"] }
+        ]
+      },
+      "last": {
+        "below": 0.64,
+        "name": "눈구름을 삼킨다",
+        "mood": "#5c7cfa",
+        "sky": "snow",
+        "fog": "mist",
+        "enter": ["move.breath"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.veil"] },
+          { "weight": 3, "moves": ["move.net", "move.claw"] },
+          { "weight": 3, "moves": ["move.wave", "move.gulp"] },
+          { "weight": 2, "moves": ["move.lamps"] }
+        ]
+      },
+      "end": {
+        "below": 0.43,
+        "name": "먹구름을 삼킨다",
+        "mood": "#7048e8",
+        "sky": "rain",
+        "enter": ["move.lamps", "move.orb"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.beat", "move.pounce"] },
+          { "weight": 3, "moves": ["move.thunder", "move.rush", "move.rest"] },
+          { "weight": 3, "moves": ["move.orb", "move.claw"] },
+          { "weight": 3, "moves": ["move.embers", "move.gulp"] }
+        ]
+      },
+      "peak": {
+        "below": 0.22,
+        "name": "마지막 해를 삼킨다",
+        "mood": "#1b1033",
+        "sky": "star",
+        "enter": ["move.lamps_four"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.whirl", "move.embers", "move.pounce"] },
+          { "weight": 3, "moves": ["move.shade", "move.thunder", "move.rest"] },
+          { "weight": 4, "moves": ["move.gulp"] },
+          { "weight": 3, "moves": ["move.breath", "move.beat"] },
+          { "weight": 3, "moves": ["move.lamps_four"] }
+        ]
+      },
+      "winText": "어둠이 갈라지며 삼켰던 해가 굴러 나옵니다. 백 층 아래가 대낮처럼 밝아집니다.",
+      "loseText": "캄캄한 배 속에서 눈을 떴더니 갱 앞입니다. 해는 아직 그 안에 있습니다."
     }
   }
 }

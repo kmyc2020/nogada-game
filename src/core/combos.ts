@@ -101,7 +101,9 @@ function cheapPicks(
   without?: string,
 ): Ingredient[] | null {
   const stock = cookableLots(state, data)
-    .filter((l) => l.itemId !== without)
+    .filter(
+      (l) => l.itemId !== without && data.itemById[l.itemId]?.rarity !== data.cooking.sky.grade,
+    )
     .flatMap((l) =>
       Array.from({ length: Math.min(l.qty, data.cooking.slots) }, () => ({
         itemId: l.itemId,

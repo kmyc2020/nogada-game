@@ -67,7 +67,11 @@
     "mythic": {
       "cap": 100,
       "steps": [1, 100, 300, 600, 1000],
-      "raise": { "step": 100, "cost": [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+      "raise": {
+        "step": 100,
+        "cost": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        "past": { "item": "loot.sun_shard", "power": 0.05 }
+      },
       "drop": {
         "unlock": { "grade": "grade.g5" },
         "chance": 0.01,

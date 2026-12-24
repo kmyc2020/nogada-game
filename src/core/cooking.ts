@@ -115,6 +115,8 @@ export interface CookPlan {
   item: string;
   /** 비법 음식이면 정해진 등급 */
   secret?: SecretDish;
+  /** 이 등급보다 낮아지지 않는다(비법 음식과 하늘 상) */
+  least: number;
   /** 새로 알게 된 실마리: 재료 둘이 맞은 비법과, 셋이 맞았지만 솜씨가 모자란 비법 */
   hints: { secret: SecretDish; mask: number }[];
 }
@@ -126,8 +128,12 @@ export function planCook(
   itemIds: readonly string[],
   swap?: Swap,
 ): CookPlan {
+  // 초전설 재료가 하나라도 들어가면 무엇과 끓여도 하늘 상이다(M8-11a)
+  const { sky } = data.cooking;
+  if (itemIds.some((id) => data.itemById[id]?.rarity === sky.grade))
+    return { item: sky.dish.item, least: sky.tier, hints: [] };
   const { item } = dishFor(data, itemIds, swap);
-  if (swap) return { item, hints: [] };
+  if (swap) return { item, least: 0, hints: [] };
   const all = data.cooking.secrets.map((secret) => ({
     secret,
     mask: secretMatch(secret, itemIds),
@@ -140,7 +146,9 @@ export function planCook(
     const known = secretKnown(state, data, secret);
     return (known | mask) !== known;
   });
-  return done ? { item: done.item, secret: done, hints } : { item, hints };
+  return done
+    ? { item: done.item, secret: done, least: done.tier, hints }
+    : { item, least: 0, hints };
 }
 
 /** 천하일미(요리사 비법 3단): 귀한 음식부터 가끔 가장 높은 등급이 된다 */

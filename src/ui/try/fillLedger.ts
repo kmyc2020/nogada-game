@@ -1,4 +1,5 @@
 /** 맛보기와 시험이 함께 쓰는 전설 장부 채우기(M8-06e). full이 아니면 줄마다 몇 칸씩 비워 둔다 */
+import { LORD_STAT } from '../../core/abyss';
 import { FOUND_PREFIXES } from '../../core/collection';
 import { pairRecord } from '../../core/gems';
 import { xpForLevel } from '../../core/growth';
@@ -34,6 +35,7 @@ export function fillLedger(s: GameState, data: GameData, full: boolean): void {
     if (!s.tools.owned.includes(id)) s.tools.owned.push(id);
     s.gear.awake.push(id);
   }
+  if (full) s.stats[LORD_STAT] = 1;
   const { fields } = data.fields;
   for (const { id } of most(
     fields.flatMap((f) => f.doors),

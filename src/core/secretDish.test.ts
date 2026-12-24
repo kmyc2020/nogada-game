@@ -195,3 +195,31 @@ describe('두 그릇 상과 천하일미', () => {
 it('섞어 심기 짝이 열 가지다', () => {
   expect(data.farm.pairs).toHaveLength(10);
 });
+
+describe('하늘 상(M8-11a)', () => {
+  const sky = data.cooking.sky.dish.item;
+
+  it('초전설 재료가 하나라도 들어가면 솜씨와 상관없이 하늘 상이 된다', () => {
+    const e = madeOf(boil(cook(0), ['herb.snow_elixir', 'loot.acorn', 'loot.acorn']));
+    expect(e).toMatchObject({ itemId: sky, tier: data.cooking.sky.tier });
+    expect(planCook(cook(3), data, epic.items).item).toBe(epic.item);
+  });
+
+  it('조합 사전이 재료를 골라 줄 때 초전설 재료를 꺼내 쓰지 않는다', () => {
+    const s = cook(0);
+    s.inventory = [
+      { itemId: 'herb.snow_elixir', qty: 3, age: 0, quality: 0 },
+      { itemId: 'loot.acorn', qty: 1, age: 0, quality: 0 },
+    ];
+    expect(data.cooking.dishes.map((d) => dishPicks(s, data, d))).toEqual(
+      data.cooking.dishes.map(() => null),
+    );
+  });
+
+  it('먹은 날은 공격과 체력이 크게 오른다', () => {
+    const s = cook(0);
+    const before = statValue(s, data, 'combat.attack');
+    s.kitchen.meal = { day: s.clock.day, itemId: sky, tier: data.cooking.sky.tier };
+    expect(statValue(s, data, 'combat.attack')).toBeGreaterThan(before * 1.3);
+  });
+});

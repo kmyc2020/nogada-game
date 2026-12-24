@@ -595,7 +595,7 @@ export function duelPet(data: GameData, pet: Pet): DuelPet {
     kind: trick.kind,
     cooldownMs: at(trick.cooldownMs) * by('cooldown'),
     ms: at(trick.ms) * by('ms'),
-    power: at(trick.power) * by('power'),
+    power: at(trick.power) * by('power') * past(data, pet),
     ribbon: petRibbon(grown),
     glow: petGlow(data, pet),
     ...(trick.boon && { boon: trick.boon }),
@@ -637,11 +637,18 @@ export const isWith = (state: GameState, kind: string): boolean =>
 
 // ── 마을 도움 ───────────────────────────────────────────────
 
+/** 끝 레벨을 넘은 초전설 펫은 넘은 만큼 힘과 도움이 커진다(M8-11a) */
+export function past(data: GameData, pet: Pet): number {
+  const { cap, raise } = data.pets.grades[petGrade(pet.def)];
+  const over = petLevel(data, pet) - cap - raise.step * raise.cost.length;
+  return raise.past && over > 0 ? 1 + raise.past.power * (over / raise.step) : 1;
+}
+
 /** 배열이 처음 상한에서 끝나는 등급(일반)은 상한을 올린 만큼 도움이 더 커진다 */
 export function beyond(data: GameData, pet: Pet): number {
   const { cap, raise } = data.pets.grades[petGrade(pet.def)];
   const over = petLevel(data, pet) - cap;
-  if (!raise.help || over <= 0) return 1;
+  if (!raise.help || over <= 0) return past(data, pet);
   return 1 + (raise.help - 1) * (over / (raise.step * raise.cost.length));
 }
 

@@ -14,7 +14,7 @@ export function foeIssues(combat: CombatBase, foes: unknown = raw): string[] {
     const ids = foe.moves.map((m) => m.id);
     const known = new Set(ids);
     if (known.size !== ids.length) out.push(`${id}: 행동 ID가 중복되었습니다`);
-    const used = [foe, foe.rage, foe.last, foe.end].flatMap((s) =>
+    const used = [foe, foe.rage, foe.last, foe.end, foe.peak].flatMap((s) =>
       s ? [...s.phrases.flatMap((p) => p.moves), ...(('enter' in s && s.enter) || [])] : [],
     );
     for (const m of new Set(used)) if (!known.has(m)) out.push(`${id}: 없는 행동입니다: ${m}`);

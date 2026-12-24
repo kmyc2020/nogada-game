@@ -21,7 +21,8 @@ import {
   treatWay,
   petAttrs,
 } from '../../core/pets';
-import { essenceOf, raiseBlock, raiseCost } from '../../core/essence';
+import { itemCount } from '../../core/selectors';
+import { essenceOf, pastCost, raiseBlock, raiseCost } from '../../core/essence';
 import {
   activeDuo,
   lastLevel,
@@ -310,10 +311,11 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
     setAmount(1);
   };
   const cost = raiseCost(data, mine);
+  const more = pastCost(data, mine);
   const raise = () => {
     if (rejected(game.dispatch({ type: 'pet/raise', pet: own.no }))) return;
     hop();
-    say({ message: ty.raised(pet.name, cap + cost!.step), celebrate: true });
+    say({ message: ty.raised(pet.name, cap + (cost ?? more)!.step), celebrate: true });
   };
   const [parting, setParting] = useState(false);
   const lock = () => {
@@ -480,6 +482,11 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             data-testid="pet-raise"
           >
             {essenceText(cost.grade, cost.need)} · {ty.raise(cap + cost.step)}
+          </button>
+        )}
+        {more && itemCount(state, more.item) > 0 && (
+          <button type="button" class="button" onClick={raise} data-testid="pet-raise">
+            {itemEmoji(data, more.item)} {ty.past} · {ty.raise(cap + more.step)}
           </button>
         )}
         <button

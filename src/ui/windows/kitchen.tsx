@@ -131,7 +131,7 @@ function Cook({ state, data }: WindowProps) {
   const dish = plan && dishOf(data, plan.item)!;
   const known = !!dish && state.kitchen.known[dish.item] !== undefined;
   const value = picksValue(data, pot);
-  const least = plan?.secret?.tier ?? 0;
+  const least = plan?.least ?? 0;
   const [low, high] = [
     relished(state, data, Math.max(least, tierFor(data, value, 0))),
     relished(state, data, Math.max(least, tierFor(data, value, 1))),

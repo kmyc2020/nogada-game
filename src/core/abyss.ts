@@ -54,12 +54,26 @@ export const isAbyssOpen = (state: GameState, data: GameData): boolean =>
     f.doors.some((d) => d.guard?.rank === 'final' && (state.fields.doors[d.id] ?? 0) > 0),
   );
 
+/** 백 층마다 초최종 보스 '해 먹는 어둠'이 있다 */
+export const isLordFloor = ({ lord }: AbyssConfig, floor: number): boolean =>
+  floor % lord.every === 0;
+
+/** 해 먹는 어둠을 이긴 횟수 */
+export const LORD_STAT = 'abyss.lord';
+export const lordBeaten = (state: GameState): boolean => (state.stats[LORD_STAT] ?? 0) > 0;
+
 export const isBossFloor = ({ every }: AbyssConfig, floor: number): boolean => floor % every === 0;
 
 /** 시작할 수 있는 층: 1층과, 이긴 보스 바로 아래 층마다 */
-export function abyssStarts(state: GameState, { abyss: { every } }: GameData): number[] {
-  const n = Math.floor(state.fields.abyss / every);
-  return [1, ...Array.from({ length: n }, (_, i) => (i + 1) * every + 1)];
+export function abyssStarts(state: GameState, { abyss: { every, lord } }: GameData): number[] {
+  const best = state.fields.abyss;
+  const n = Math.floor(best / every);
+  const marks = Array.from({ length: n }, (_, i) => (i + 1) * every + 1);
+  const gates = Array.from(
+    { length: Math.floor((best + 1) / lord.every) },
+    (_, i) => (i + 1) * lord.every,
+  );
+  return [1, ...marks, ...gates].sort((a, b) => a - b);
 }
 
 /** 그 층에서 시작하면 고르고 들어가는 힘의 수 */
@@ -115,17 +129,21 @@ export function boonTalents(state: GameState, data: GameData, t: DuelTalents): D
 // ── 층 ─────────────────────────────────────────────────────
 
 const bandOf = ({ abyss }: GameData, floor: number) =>
-  abyss.bands[Math.floor((floor - 1) / abyss.every) % abyss.bands.length]!;
+  isLordFloor(abyss, floor)
+    ? { ...abyss.bands[0]!, ...abyss.lord.den }
+    : abyss.bands[Math.floor((floor - 1) / abyss.every) % abyss.bands.length]!;
 
 export const floorName = (data: GameData, floor: number): string => bandOf(data, floor).name;
+
+type Kind = keyof AbyssConfig['power'] | 'lord';
 
 /** 그 층의 적이 얼마나 센지(전투 데이터에 곱하는 값) */
 export function floorPower(
   { abyss }: GameData,
   floor: number,
-  kind: keyof AbyssConfig['power'],
+  kind: Kind,
 ): { hp: number; damage: number } {
-  const { hp, damage } = abyss.power[kind];
+  const { hp, damage } = kind === 'lord' ? abyss.lord.power : abyss.power[kind];
   const { grow } = abyss;
   return {
     hp: hp * grow.hp ** (floor - 1),
@@ -136,6 +154,7 @@ export function floorPower(
 /** 이 층의 보스: 두 최종 보스의 몸과 넋이 섞인다 */
 function bossOf(state: GameState, data: GameData, run: AbyssRun): string {
   const { bosses, souls, every } = data.abyss;
+  if (isLordFloor(data.abyss, run.floor)) return data.abyss.lord.foe;
   const n = run.floor / every - 1;
   if (bosses[n]) return bosses[n].join(MIX);
   const rng = rngOf(state, run, run.floor, 'boss');
@@ -152,7 +171,7 @@ export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
   const { floor } = run;
   // 단단한 등딱지: 맞을 때마다 덜 아프다
   const guard = Math.max(0.3, 1 - boonSum(state, data, 'guard'));
-  const power = (kind: keyof AbyssConfig['power']) => {
+  const power = (kind: Kind) => {
     const p = floorPower(data, floor, kind);
     return { hp: p.hp, damage: p.damage * guard };
   };
@@ -162,7 +181,7 @@ export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
         index: 0,
         foeId: bossOf(state, data, run),
         at: BOSS_AT,
-        ...power('boss'),
+        ...power(isLordFloor(abyss, floor) ? 'lord' : 'boss'),
         loot: [],
       },
     ];

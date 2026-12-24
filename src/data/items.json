@@ -2232,5 +2232,30 @@
     "volume": 1,
     "tags": ["meal"],
     "keep": true
+  },
+  {
+    "id": "meal.sky_table",
+    "name": "하늘 상",
+    "emoji": "🌈",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "초전설 재료를 하나 넣고 끓인 상"
+  },
+  {
+    "id": "loot.sun_shard",
+    "name": "해 조각",
+    "emoji": "🌞",
+    "color": "#ffd43b",
+    "category": "loot",
+    "basePrice": 50000,
+    "volume": 1,
+    "tags": ["rare"],
+    "rarity": "mythic",
+    "keep": true,
+    "note": "해 먹는 어둠이 토해 낸 해의 조각. 다 두드린 장비를 더 두드리거나, 다 자란 초전설 펫을 더 자라게 합니다"
   }
 ]

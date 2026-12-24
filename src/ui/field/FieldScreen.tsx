@@ -327,6 +327,8 @@ export function FieldScreen(props: {
     const name = data.rarity.grades.find((g) => g.id === essence?.grade)?.name;
     return [
       ...(essence && name ? [deep.essence(name, essence.qty)] : []),
+      ...(e.prize ? [deep.prize(data.itemById[e.prize.itemId]!.name, e.prize.qty)] : []),
+      ...(e.first ? [deep.dawn] : []),
       ...(e.best && e.essence ? [deep.record(e.floor), deep.milestone(e.floor + 1)] : []),
     ];
   }

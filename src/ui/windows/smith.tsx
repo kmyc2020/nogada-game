@@ -448,7 +448,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const trait = traitOf(state, data, tool.id);
   const alloy = alloyOf(state, data, tool.id);
   const price = toolPrice(state, data, tool);
-  const cost = owned ? upgradeCost(state, data, tool, plus) : null;
+  const next = owned ? upgradeCost(state, data, tool, plus) : null;
+  // 다 두드린 뒤에는 해 조각이 있을 때만
+  const cost = next?.past && itemCount(state, next.items[0]!.itemId) === 0 ? null : next;
   const made = madeItems(tool);
   const unlocked = isUnlocked(state, data, tool.unlock);
   const busy = !!state.jobs.active;
@@ -523,9 +525,14 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
         <>
           <div class="plus-row">
             <span>{ts.plus}</span>
-            <Meter value={plus} max={maxPlus(data)} label={ts.plus} tone="good" />
+            <Meter
+              value={Math.min(plus, maxPlus(data))}
+              max={maxPlus(data)}
+              label={ts.plus}
+              tone="good"
+            />
             <strong data-testid="gear-plus">
-              {plus}/{maxPlus(data)}
+              {plus > maxPlus(data) ? `🌞 +${plus}` : `${plus}/${maxPlus(data)}`}
             </strong>
           </div>
           {wears(data, tool) && <Repair tool={tool} state={state} data={data} onDone={hammer} />}
@@ -550,12 +557,13 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
                 onClick={upgrade}
                 data-testid="gear-upgrade"
               >
-                🔨 {ts.upgrade(plus + 1, formatMoney(cost.money))}
+                🔨 {cost.past ? ts.past(plus + 1) : ts.upgrade(plus + 1, formatMoney(cost.money))}
               </button>
             ) : (
               <p class="center accent">🌟 {ts.maxed}</p>
             )}
           </div>
+          {!cost && state.fields.abyss > 0 && <p class="muted small center">{ts.pastHint}</p>}
           {upBlock && upBlock !== 'max-plus' && (
             <p class="muted small center" data-testid="gear-block">
               {ts.blocks[upBlock] ?? text.reject[upBlock]}

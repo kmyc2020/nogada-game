@@ -11,6 +11,7 @@ import {
   boonSum,
   floorFoes,
   isAbyssOpen,
+  lordBeaten,
   startPicks,
   type AbyssRun,
 } from './abyss';
@@ -18,13 +19,20 @@ import type { Action } from './actions';
 import { maxHpOf } from './field';
 import { fieldTripFor } from './fieldPlan';
 import { standIn } from './field.testkit';
+import { maxPlus } from './gear';
+import { xpForLevel } from './growth';
 import { addToInventory } from './inventory';
+import { addPet, duelPet, helpRate, petLevel, petOf } from './pets';
+import { lastLevel } from './petUp';
+import { statValue } from './progression';
+import { itemCount } from './selectors';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 import { fieldWalk } from '../minigames/field/map';
 import { canStand, findPath } from '../world/walk';
 
 const data = getGameData();
+const SHARD = data.abyss.lord.prize;
 
 function atHole(open = true): GameState {
   const s = structuredClone(createInitialState(data, { seed: 'deep', now: 0 }));
@@ -182,5 +190,78 @@ describe('끝없는 굴', () => {
         for (const p of stage.phrases) for (const m of p.moves) expect(ids.has(m), m).toBe(true);
       expect(def.tips!.length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('백 층의 보스는 해 먹는 어둠이고, 99층까지 비우면 그 앞에서 시작할 수 있다', () => {
+    expect(floorFoes(inside({ floor: 100 }), data).map((f) => f.foeId)).toEqual(['foe.sun_eater']);
+    expect(floorFoes(inside({ floor: 110 }), data)[0]!.foeId).toContain('&');
+    const s = atHole();
+    s.fields.abyss = 98;
+    expect(abyssStarts(s, data)).not.toContain(100);
+    s.fields.abyss = 99;
+    expect(abyssStarts(s, data).slice(-2)).toEqual([91, 100]);
+  });
+
+  it('이길 때마다 해 조각을 창고에 넣어 주고, 처음 이긴 것은 한 번만 알린다', () => {
+    const cleared = (s: GameState) => {
+      const { state, events } = clear(s);
+      return { state, e: events.find((x) => x.type === 'abyss/cleared') };
+    };
+    const first = cleared(inside({ floor: 100 }));
+    expect(first.e).toMatchObject({ prize: { itemId: SHARD, qty: 1 }, first: true });
+    expect(itemCount(first.state, SHARD)).toBe(1);
+    expect(lordBeaten(first.state)).toBe(true);
+    const next = structuredClone(first.state);
+    next.fields.out!.abyss = { floor: 200, day: 1, boons: [], picks: 0, beaten: [] };
+    const again = cleared(next);
+    expect(again.e).toMatchObject({ prize: { qty: 2 }, first: false });
+    expect(itemCount(again.state, SHARD)).toBe(3);
+    expect(cleared(inside({ floor: 90 })).e).not.toHaveProperty('prize');
+  });
+});
+
+describe('해 조각을 쓰는 곳', () => {
+  it('다 두드린 장비를 끝없이 더 두드린다. 조각이 없으면 여기까지다', () => {
+    const s = structuredClone(createInitialState(data, { seed: 'sun', now: 0 }));
+    const id = 'tool.weapon.sword5';
+    s.player.regionId = 'region.meonmul';
+    s.tools.owned.push(id);
+    s.tools.equipped['slot.weapon'] = id;
+    s.gear.plus[id] = maxPlus(data);
+    const up = (x: GameState) => act(x, { type: 'gear/upgrade', toolId: id });
+    expect(no(up(s))).toBe('max-plus');
+    addToInventory(s.inventory, SHARD, 2);
+    const two = up(up(s).state);
+    expect(two.state.gear.plus[id]).toBe(maxPlus(data) + 2);
+    expect(two.state.player.money).toBe(s.player.money);
+    expect(itemCount(two.state, SHARD)).toBe(0);
+    expect(statValue(two.state, data, 'combat.attack')).toBeGreaterThan(
+      statValue(s, data, 'combat.attack'),
+    );
+    expect(no(up(two.state))).toBe('max-plus');
+  });
+
+  it('끝까지 올린 초전설 펫만 상한이 더 오르고, 그만큼 힘이 커진다', () => {
+    const s = structuredClone(createInitialState(data, { seed: 'sun', now: 0 }));
+    addToInventory(s.inventory, SHARD, 5);
+    const def = data.petById['pet.firebird']!;
+    const last = lastLevel(data, { def });
+    const { no: bird } = addPet(s, data, def.id, { exp: xpForLevel(data, last + 100) });
+    const raise = (x: GameState) => act(x, { type: 'pet/raise', pet: bird });
+    expect(no(raise(s))).toBe('no-essence');
+    s.pets.owned.find((p) => p.no === bird)!.cap = data.pets.grades.mythic.raise.cost.length;
+    const pet = (x: GameState) => petOf(x, data, bird)!;
+    expect(petLevel(data, pet(s))).toBe(last);
+    const r = raise(s);
+    expect(petLevel(data, pet(r.state))).toBe(last + 100);
+    expect(itemCount(r.state, SHARD)).toBe(4);
+    expect(duelPet(data, pet(r.state)).power).toBeCloseTo(duelPet(data, pet(s)).power * 1.05);
+    expect(helpRate(data, pet(r.state))).toBeCloseTo(helpRate(data, pet(s)) * 1.05);
+    // 레어 펫은 끝까지 올려도 조각을 쓰지 않는다
+    const rare = data.pets.pets.find((p) => p.rarity === 'rare')!;
+    const more = structuredClone(s);
+    const { no: other } = addPet(more, data, rare.id);
+    more.pets.owned.find((p) => p.no === other)!.cap = data.pets.grades.rare.raise.cost.length;
+    expect(no(act(more, { type: 'pet/raise', pet: other }))).toBe('cap-max');
   });
 });

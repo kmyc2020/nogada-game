@@ -3,6 +3,7 @@
  * 따로 저장하지 않고 지금까지의 기록에서 센다.
  */
 import type { GameData } from '../data';
+import { lordBeaten } from './abyss';
 import { isFound } from './collection';
 import { combos } from './combos';
 import { fameTier } from './fame';
@@ -24,7 +25,17 @@ export interface LedgerRow {
   left: LedgerLeft[];
 }
 export type LedgerId =
-  'legend' | 'mythic' | 'awake' | 'final' | 'door' | 'secret' | 'pet' | 'dragon' | 'fame' | 'combo';
+  | 'legend'
+  | 'mythic'
+  | 'awake'
+  | 'final'
+  | 'deep'
+  | 'door'
+  | 'secret'
+  | 'pet'
+  | 'dragon'
+  | 'fame'
+  | 'combo';
 
 type Cell = { done: boolean; left: LedgerLeft };
 type Row = { emoji: string; cells(state: GameState, data: GameData): Cell[] };
@@ -67,6 +78,13 @@ const ROWS: Record<LedgerId, Row> = {
           ? [{ done: beaten(state, door.id), left: data.enemyById[door.guard!.foe]!.name }]
           : [],
       ),
+  },
+  // 끝없는 굴 바닥의 초최종 보스(M8-11a)
+  deep: {
+    emoji: '🌞',
+    cells: (state, data) => [
+      { done: lordBeaten(state), left: data.enemyById[data.abyss.lord.foe]!.name },
+    ],
   },
   door: {
     emoji: '⛩️',

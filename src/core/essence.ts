@@ -7,6 +7,8 @@
  */
 import type { GameData } from '../data';
 import type { RejectReason } from './events';
+import { removeFromInventory } from './inventory';
+import { itemCount } from './selectors';
 import { growPet, petGrade, petOf, petsOf, type Pet, type PetGrade } from './pets';
 import { unpost } from './posts';
 import type { GameState } from './state';
@@ -48,18 +50,28 @@ export function raiseCost(data: GameData, { own, def }: Pet) {
   return need === undefined ? null : { grade, need, step };
 }
 
+/** 끝 레벨 뒤에 해 조각으로 한 단계 더 올리는 데 드는 것. 그런 등급이 아니거나 아직 정수로 올릴 수 있으면 null(M8-11a) */
+export function pastCost(data: GameData, pet: Pet) {
+  const { past, step } = data.pets.grades[petGrade(pet.def)].raise;
+  return past && !raiseCost(data, pet) ? { item: past.item, step } : null;
+}
+
 export function raiseBlock(state: GameState, data: GameData, no: number): RejectReason | null {
   const pet = petOf(state, data, no);
   if (!pet) return 'unknown-pet';
   const cost = raiseCost(data, pet);
-  if (!cost) return 'cap-max';
+  if (!cost) {
+    const past = pastCost(data, pet);
+    return past && itemCount(state, past.item) > 0 ? null : 'cap-max';
+  }
   return essenceOf(state, cost.grade) < cost.need ? 'no-essence' : null;
 }
 
 export function raise(draft: GameState, data: GameData, no: number): void {
   const pet = petOf(draft, data, no)!;
-  const { grade, need } = raiseCost(data, pet)!;
-  draft.pets.essence[grade] = essenceOf(draft, grade) - need;
+  const cost = raiseCost(data, pet);
+  if (cost) draft.pets.essence[cost.grade] = essenceOf(draft, cost.grade) - cost.need;
+  else removeFromInventory(draft.inventory, pastCost(data, pet)!.item, 1);
   pet.own.cap += 1;
 }
 

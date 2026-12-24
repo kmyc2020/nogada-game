@@ -153,6 +153,9 @@ import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './s
 import {
   ABYSS_BOSS,
   abyssStarts,
+  isLordFloor,
+  LORD_STAT,
+  lordBeaten,
   boonOffer,
   boonSum,
   floorEssence,
@@ -767,11 +770,21 @@ function fightDeep(
     draft.pets.essence[grade] = (draft.pets.essence[grade] ?? 0) + qty;
     healBy(draft, data, data.abyss.rest.boss);
   }
+  // 초최종 보스는 이길 때마다 해 조각을 토해 낸다. 배낭이 아니라 창고로 바로 간다
+  const prize = isLordFloor(data.abyss, run.floor)
+    ? { itemId: data.abyss.lord.prize, qty: run.floor / data.abyss.lord.every }
+    : null;
+  const first = !!prize && !lordBeaten(draft);
+  if (prize) {
+    addToInventory(draft.inventory, prize.itemId, prize.qty);
+    draft.stats[LORD_STAT] = (draft.stats[LORD_STAT] ?? 0) + 1;
+  }
   ctx.emit({
     type: 'abyss/cleared',
     floor: run.floor,
     best,
     ...(essence && { essence: { grade: essence.grade, qty: essence.qty } }),
+    ...(prize && { prize, first }),
   });
 }
 
@@ -905,7 +918,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const block = upgradeBlock(before, data, toolId);
     if (block) return ctx.reject(block);
-    const cost = upgradeCost(before, data, data.toolById[toolId]!, gearPlus(before, toolId))!;
+    const cost = upgradeCost(before, data, data.toolById[toolId]!, gearPlus(before, toolId));
     spend(draft, cost.money);
     useIngredients(draft, data, cost.items);
     draft.gear.plus[toolId] = cost.plus;
@@ -2249,7 +2262,7 @@ const handlers: HandlerTable = {
     if (swap && !canSwap(before, data)) return ctx.reject('locked');
     if (swap && !(picks[swap.at] && cooking.groups.some((g) => g.id === swap.group)))
       return ctx.reject('invalid-result');
-    const { item, secret, hints } = planCook(
+    const { item, least, hints } = planCook(
       before,
       data,
       picks.map((p) => p.itemId),
@@ -2260,8 +2273,8 @@ const handlers: HandlerTable = {
     const score =
       result === null ? cooking.fire.auto : replayFire(makeFirePlan(before, data, item), result);
     if (score === null) return ctx.reject('invalid-result');
-    // 비법은 정해진 등급보다 낮아지지 않고, 비싼 재료로 끓이면 더 높아진다
-    const plain = Math.max(secret?.tier ?? 0, tierFor(data, picksValue(data, picks), score));
+    // 비법과 하늘 상은 정해진 등급보다 낮아지지 않고, 비싼 재료로 끓이면 더 높아진다
+    const plain = Math.max(least, tierFor(data, picksValue(data, picks), score));
     const tier = relished(before, data, feastTier(before, data, item, plain, score));
     for (const { secret: near, mask } of hints) {
       const key = secretRecord(near);

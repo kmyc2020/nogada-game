@@ -2,6 +2,7 @@
   "note": "장비 강화와 대장장이(PLAN §4.9, M5-03)",
   "upgrade": {
     "moneyRatio": [0.08, 0.12, 0.16, 0.2, 0.24],
+    "past": { "item": "loot.sun_shard", "qty": 1 },
     "rate": {
       "slot.weapon": 0.06,
       "slot.armor": 0.05

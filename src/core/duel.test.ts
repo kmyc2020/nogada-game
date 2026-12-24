@@ -8,6 +8,7 @@ import {
   foeIsAway,
   foeIsOpen,
   IDLE_INPUT,
+  isSwallowed,
   markOf,
   NO_TALENTS,
   startDuel,
@@ -1455,6 +1456,92 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     s.foe.until = 1e9;
     run(p, s, 3_000);
     expect(s.hazards).toEqual([]);
+  });
+});
+
+describe('해 먹는 어둠(M8-11a)', () => {
+  const p = planOf('foe.sun_eater', 'style.sword', 'gear.fine');
+  const { moves } = config.enemies.find((e) => e.id === 'foe.sun_eater')!;
+  const lampMove = moves.find((m) => m.kind === 'lamps')!;
+  const lampsOf = (s: DuelState) => {
+    const h = s.hazards.find((v) => v.kind === 'lamps');
+    return h?.kind === 'lamps' ? h : null;
+  };
+  /** 등불이 막 놓인 때 */
+  const dark = () => {
+    const s = facing(p, lampMove.id, 'windup', 0, 120);
+    run(p, s, 50);
+    return s;
+  };
+  /** 등불 곁에 서서 한 번 친다 */
+  const kindle = (s: DuelState, i: number) => {
+    const v = lampsOf(s)!.lamps[i]!;
+    [s.me.x, s.me.y] = [v.x, v.y + 26];
+    press(p, s, { attackPressed: true });
+    return run(p, s, 350);
+  };
+
+  it('등불을 켜고 그 빛 안에 서면 덮치는 어둠에 안 다치고, 안 켜거나 밖에 서면 다친다', () => {
+    const wait = (s: DuelState) => run(p, s, lampMove.kind === 'lamps' ? lampMove.tell : 0);
+    const lazy = dark();
+    expect(wait(lazy).map((e) => e.type)).toContain('dusk');
+    expect(lazy.me.hp).toBeLessThan(lazy.me.maxHp);
+    const lit = dark();
+    expect(kindle(lit, 0).map((e) => e.type)).toContain('lit');
+    const safe = structuredClone(lit);
+    wait(safe);
+    expect(safe.me.hp).toBe(safe.me.maxHp);
+    [lit.me.x, lit.me.y] = [lampsOf(lit)!.lamps[1]!.x, lampsOf(lit)!.lamps[1]!.y];
+    wait(lit);
+    expect(lit.me.hp).toBeLessThan(lit.me.maxHp);
+  });
+
+  it('등불을 다 켜면 어둠이 걷히고 주저앉는다', () => {
+    const s = dark();
+    const n = lampsOf(s)!.lamps.length;
+    const events = Array.from({ length: n }, (_, i) => kindle(s, i)).flat();
+    expect(events.filter((e) => e.type === 'lit')).toHaveLength(n);
+    expect(events.map((e) => e.type)).toContain('dawn');
+    expect(s.foe.phase).toBe('stunned');
+    expect(lampsOf(s)).toBeNull();
+  });
+
+  const gulp = moves.find((m) => m.kind === 'leap' && m.swallow)!;
+  const swallowed = () => {
+    const s = facing(p, gulp.id, 'gap', 0);
+    const events = run(p, s, gulp.windup + 900).map((e) => e.type);
+    expect(events).toContain('swallow');
+    return s;
+  };
+
+  it('삼켜지면 배 속의 해를 깨고 나오고, 나오면 주저앉아 있다', () => {
+    const s = swallowed();
+    expect(isSwallowed(p, s)).toBe(true);
+    s.me.safeUntil = 1e9;
+    const sun = s.hazards.find((h) => h.kind === 'orb')!;
+    for (let i = 0; i < 12 && isSwallowed(p, s); i++) {
+      if (sun.kind === 'orb') [s.me.x, s.me.y] = [sun.x, sun.y + 40];
+      press(p, s, { attackPressed: true });
+      run(p, s, 330);
+    }
+    expect(isSwallowed(p, s)).toBe(false);
+    expect(s.foe.phase).toBe('stunned');
+    expect(foeIsOpen(p, s)).toBe(true);
+  });
+
+  it('못 깨면 다치며 뱉어지고 싸움은 이어진다', () => {
+    const s = swallowed();
+    const { hp } = s.me;
+    const events = run(p, s, 12_000).map((e) => e.type);
+    expect(events).toContain('spit');
+    expect(s.me.hp).toBeLessThan(hp);
+  });
+
+  it('구르기로 피하면 삼켜지지 않는다', () => {
+    const s = facing(p, gulp.id, 'gap', 0);
+    s.me.safeUntil = 1e9;
+    expect(run(p, s, gulp.windup + 900).map((e) => e.type)).toContain('land');
+    expect(isSwallowed(p, s)).toBe(false);
   });
 });
 

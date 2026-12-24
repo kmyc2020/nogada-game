@@ -26,6 +26,8 @@ export interface DiveLog {
   cleared: number;
   /** 보스마다 싸운 시간(초) */
   bosses: Record<number, number>;
+  /** 마지막 싸움이 끝난 모습: 고비, 남은 체력의 몫(적), 맞은 수, 내 최대 체력 */
+  last?: { stage: number; foe: number; hits: number; maxHp: number };
   /** 보통 층 하나를 비우는 데 걸린 싸움 시간(초) */
   floorSec: Record<number, number>;
 }
@@ -114,6 +116,12 @@ export function dive(
         skill,
       );
       sec += s.t / 1000;
+      log.last = {
+        stage: s.foe.stage,
+        foe: s.foe.hp / s.foe.maxHp,
+        hits: s.hitsTaken,
+        maxHp: s.me.maxHp,
+      };
       const won = s.outcome === 'won';
       if (!won) {
         if (boss) log.bosses[floor] = sec;

@@ -333,6 +333,22 @@
     "perFire": 0.15
   },
   "fame": { "epic": 2, "legend": 3 },
+  "sky": {
+    "grade": "mythic",
+    "tier": 4,
+    "dish": {
+      "item": "meal.sky_table",
+      "way": "way.busy",
+      "needs": {},
+      "desc": "초전설 재료를 넣으면 무엇과 끓여도 하늘 상이 됩니다.",
+      "effects": [
+        { "stat": "combat.attack", "mul": [1.4, 1.4, 1.4, 1.4, 1.4] },
+        { "stat": "combat.hp", "mul": [1.4, 1.4, 1.4, 1.4, 1.4] },
+        { "stat": "combat.endure", "add": [1, 1, 1, 1, 1] },
+        { "stat": "luck.mul", "mul": [1.5, 1.5, 1.5, 1.5, 1.5] }
+      ]
+    }
+  },
   "secrets": [
     {
       "item": "meal.gold_grill",

@@ -224,6 +224,9 @@ export type GameEvent =
       floor: number;
       best: boolean;
       essence?: { grade: string; qty: number };
+      /** 초최종 보스가 준 해 조각과, 처음 이겼는지 */
+      prize?: { itemId: string; qty: number };
+      first?: boolean;
     }
   | { type: 'abyss/entered'; floor: number }
   | { type: 'field/rested'; heal: number }

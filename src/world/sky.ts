@@ -14,6 +14,8 @@ export interface SkyView {
   moon: 'full' | 'new' | null;
   skies: readonly Look[];
   rainbow?: boolean;
+  /** 해 먹는 어둠을 이긴 마을: 밤에도 해가, 낮에도 달이 함께 뜬다(M8-11a) */
+  twin?: boolean;
 }
 
 export interface SkyFrame {
@@ -120,6 +122,11 @@ export function drawDisc(g: Ctx, view: SkyView, { x, y }: { x: number; y: number
     g.arc(x, y, r, 0, 7);
     g.fill();
   };
+  // 큰 하늘의 날이 아니면 해와 달이 나란히
+  if (view.twin && !skies.some((s) => ['solar', 'lunar', 'snowmoon'].includes(s))) {
+    twins(g, x, y, now);
+    return;
+  }
   if (skies.includes('solar')) {
     ring(17 + Math.sin(now / 900) * 0.8, 'rgba(255,236,170,0.95)', 'rgba(255,180,60,0)');
     ball(16, '#0d0d22');
@@ -145,6 +152,29 @@ export function drawDisc(g: Ctx, view: SkyView, { x, y }: { x: number; y: number
     g.arc(x + dx, y + dy, r, 0, 7);
     g.fill();
   }
+}
+
+/** 나란히 뜬 해와 달. 한 뼘 떨어져 서로를 비춘다 */
+function twins(g: Ctx, x: number, y: number, now: number) {
+  const disc = (cx: number, r: number, color: string, halo: string) => {
+    const grad = g.createRadialGradient(cx, y, r * 0.7, cx, y, r * 2.3);
+    grad.addColorStop(0, halo);
+    grad.addColorStop(1, 'rgba(255,240,190,0)');
+    g.fillStyle = grad;
+    g.fillRect(cx - r * 2.3, y - r * 2.3, r * 4.6, r * 4.6);
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(cx, y, r, 0, 7);
+    g.fill();
+  };
+  disc(x - 17, 13 + Math.sin(now / 900) * 0.5, '#ffc933', 'rgba(255,190,60,0.75)');
+  disc(x + 17, 11, '#fff8dc', 'rgba(230,236,255,0.7)');
+  // 초승 그늘
+  g.fillStyle = 'rgba(120,130,180,0.28)';
+  g.beginPath();
+  g.arc(x + 17, y, 11, -1.2, 1.9);
+  g.arc(x + 13, y - 2, 11, 1.7, -1, true);
+  g.fill();
 }
 
 /** 눈 보름: 땅이 하얗게 빛나고 달빛 가루가 떠다닌다 */

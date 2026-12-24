@@ -1457,6 +1457,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   // gear: 장비 칸마다 강화 비율과 단계별 재료, 대장장이 지역
+  checkItemRef(gear.upgrade.past.item, FILE_NAMES.gear, 'upgrade.past.item');
   const levels = gear.upgrade.moneyRatio.length;
   for (const slot of toolsFile.slots.filter((x) => x.gear)) {
     if (gear.upgrade.rate[slot.id] === undefined)
@@ -1811,8 +1812,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (i === 0 ? t.min !== 0 : t.min <= cooking.tiers[i - 1]!.min)
         push(file, `tiers[${i}].min`, '0부터 시작해 점점 커져야 합니다');
     });
-    cooking.dishes.forEach((d, i) => {
-      const at = `dishes[${i}]`;
+    [...cooking.dishes, cooking.sky.dish].forEach((d, i) => {
+      const at = cooking.dishes[i] ? `dishes[${i}]` : 'sky.dish';
       checkItemRef(d.item, file, `${at}.item`);
       if (!pets.ways.kinds.some((w) => w.id === d.way))
         push(file, `${at}.way`, `없는 방향입니다: ${d.way}`);
@@ -1820,7 +1821,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(file, `${at}.item`, '음식은 팔지 않는 물건(keep)이어야 합니다');
       const wanted = Object.values(d.needs).reduce((n, q) => n + q, 0);
       if (wanted > cooking.slots) push(file, `${at}.needs`, '한 번에 넣는 재료보다 많습니다');
-      if ((wanted === 0) !== (i === cooking.dishes.length - 1))
+      if ((wanted === 0) !== i >= cooking.dishes.length - 1)
         push(file, `${at}.needs`, '아무거나 넣은 음식은 맨 마지막에 하나만 둡니다');
       for (const g of Object.keys(d.needs))
         if (!cooking.groups.some((x) => x.id === g))
@@ -1923,7 +1924,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       const wild =
         rarity.finds.some((f) => f.item === it.id) ||
         legends.legends.some((l) => l.item === it.id) ||
-        hunted.has(it.id);
+        hunted.has(it.id) ||
+        it.id === abyss.lord.prize;
       if (it.rarity && !made.has(it.id) && !wild)
         push(FILE_NAMES.items, `[${i}].rarity`, '얻을 길이 없는 귀한 것입니다');
     });
@@ -2008,6 +2010,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const id of b.rooms) if (!rooms.includes(id)) bad(`bands[${i}].rooms`, id);
       for (const id of b.elites) if (!enemyById[id]) bad(`bands[${i}].elites`, id);
     });
+    if (!enemyById[abyss.lord.foe]) bad('lord.foe', abyss.lord.foe);
+    checkItemRef(abyss.lord.prize, FILE_NAMES.abyss, 'lord.prize');
     abyss.bosses.forEach((pair, i) => {
       for (const id of pair) if (!enemyById[id] || !abyss.souls[id]) bad(`bosses[${i}]`, id);
     });
@@ -2646,9 +2650,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       neighborById,
       cooking,
       dishByItem: Object.fromEntries(
-        [...cooking.dishes, ...cooking.secrets.map((s) => secretDish(cooking, itemById, s))].map(
-          (d) => [d.item, d],
-        ),
+        [
+          ...cooking.dishes,
+          cooking.sky.dish,
+          ...cooking.secrets.map((s) => secretDish(cooking, itemById, s)),
+        ].map((d) => [d.item, d]),
       ),
       rarity,
       level,

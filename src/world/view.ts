@@ -1,6 +1,7 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
 import { ledgerFull } from '../core/ledger';
 import { gradeColor, rarityOf } from '../core/rarity';
+import { lordBeaten } from '../core/abyss';
 import { comingSkies, isMarketDay, mapNow, mapOn, moonOn, seasonOf, skyOn } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
@@ -66,6 +67,8 @@ export interface WorldView {
   weatherId: string;
   /** 보름·그믐과 오늘 온 하늘의 날(M8-07c) */
   moon: 'full' | 'new' | null;
+  /** 해 먹는 어둠을 이겨 해와 달이 함께 뜨는 하늘(M8-11a) */
+  twin: boolean;
   skies: SkyDef['look'][];
   /** 용이 부른 하늘(M8-06e). 지도가 본다 */
   called: CalledSky | null;
@@ -406,6 +409,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     moon: moonOn(data, day),
     skies: skyOn(data, state.meta, day).map((s) => s.look),
     called: state.meta.called,
+    twin: lordBeaten(state),
     rainbow: isRainbowUp(state, data, day),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,

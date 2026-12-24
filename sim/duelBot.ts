@@ -58,6 +58,8 @@ export const DUEL_SKILLS = {
 const STEP = 1000 / 60;
 /** 이보다 긴 판은 끝나지 않는 것으로 본다 */
 const MAX_MS = 180_000;
+/** 고비 다섯짜리는 더 오래 싸운다(M8-11a) */
+const LONG_MS = 480_000;
 
 export const runDuel = (plan: DuelPlan, skill: DuelSkill): DuelResult =>
   duelResult(playDuel(plan, skill));
@@ -82,7 +84,8 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     return v.noticed && s.t - v.at >= skill.reactMs;
   };
 
-  while (s.outcome === 'playing' && s.t < MAX_MS) {
+  const limit = duelEnemy(plan).peak ? LONG_MS : MAX_MS;
+  while (s.outcome === 'playing' && s.t < limit) {
     const input: DuelInput = { ...IDLE_INPUT };
     const key = `${s.foe.phraseCount}:${s.foe.queue.length}:${s.foe.phase === 'windup' || s.foe.phase === 'act'}:${s.foe.bounces}:${s.foe.dive?.left}`;
     if (key !== dangerKey) {
@@ -109,7 +112,13 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       : undefined;
     // 여의주가 떠 있으면 먼저 깬다
     const orb = noticed ? s.hazards.find((h) => h.kind === 'orb') : undefined;
-    const goal = orb ?? (away ? middle : blind ? markOf(s) : (coal ?? s.foe));
+    const lamps = noticed ? s.hazards.find((h) => h.kind === 'lamps') : undefined;
+    // 꺼진 등불은 가까운 것부터 켠다
+    const lamp =
+      lamps?.kind === 'lamps'
+        ? lamps.lamps.filter((v) => !v.lit).sort((a, b) => far(s, a) - far(s, b))[0]
+        : undefined;
+    const goal = lamp ?? orb ?? (away ? middle : blind ? markOf(s) : (coal ?? s.foe));
     const flee = escape(
       plan,
       s,
@@ -119,7 +128,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       skill.dashes,
     );
     const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
-    const size = orb ? orb.r : goal === coal ? coal!.r : enemy.radius;
+    const size = lamp ? 6 : orb ? orb.r : goal === coal ? coal!.r : enemy.radius;
     const dist = far(s, goal) - size - me.radius;
     const curled =
       skill.readsCurl &&
@@ -148,7 +157,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       }
       // 거미줄을 밟았으면 헛치더라도 걷는다
       const canHit =
-        (dist <= weapon.light.reach && !curled && (!away || !!orb)) ||
+        (dist <= weapon.light.reach && !curled && (!away || !!orb || !!lamp)) ||
         (noticed && onSilk(s) && !curled);
       if (held > 0) {
         // 다 모았으면 뗀다
@@ -194,6 +203,8 @@ function escape(
   const pad = plan.config.player.radius + 6;
   for (const th of list) {
     if (th.kind === 'flood') {
+      // 등불을 켜는 동안은 하던 대로 하고, 곧 덮치면 켜진 쪽으로 간다
+      if (th.lamps && (th.spots.length === 0 || th.progress < 0.72)) continue;
       const off = (v: { x: number; y: number }) => Math.hypot(v.x - s.me.x, v.y - s.me.y);
       const spot = th.spots.reduce((a, b) => (off(b) < off(a) ? b : a));
       // 떠도는 달빛은 안에 있기만 하면 하던 일을 한다

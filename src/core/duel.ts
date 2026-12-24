@@ -157,6 +157,13 @@ export type DuelEvent =
   | { type: 'flood' }
   /** 숨결이 한 곳에서 터져 나왔다. spots = 막아 준 기둥 */
   | { type: 'breath'; from: Spot; spots: Spot[]; r: number }
+  /** 하늘 꺼뜨리기: 등불이 켜졌다 / 어둠이 덮쳤다 / 다 켜서 걷혔다 (M8-11a) */
+  | { type: 'lit'; x: number; y: number; left: number }
+  | { type: 'dusk'; spots: Spot[]; r: number }
+  | { type: 'dawn' }
+  /** 삼켜졌다 / 못 나와 뱉어졌다 */
+  | { type: 'swallow' }
+  | { type: 'spit'; x: number; y: number }
   | { type: 'fake'; x: number; y: number }
   /** 돌진하던 적이 제가 심은 번개 구슬에 부딪혔다 / 그물에 번개가 흘렀다 */
   | { type: 'shock'; x: number; y: number }
@@ -300,6 +307,8 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
     }
   /** 한가운데의 소용돌이. at부터 until까지 끌어당긴다 */
   | { kind: 'whirl'; at: number; until: number; x: number; y: number; r: number; pull: number }
+  /** 꺼졌거나 켜진 등불들. at에 어둠이 덮친다 */
+  | { kind: 'lamps'; at: number; lamps: (Spot & { lit: boolean })[]; r: number; stun: number }
 );
 
 export interface Spot {
@@ -509,6 +518,8 @@ export type Threat =
       hazard: number;
       /** 붉은 빛 대신 어둠으로 그린다 */
       moon?: true;
+      /** 등불이 지키는 자리. 아직 하나도 안 켰으면 spots가 비어 있다 */
+      lamps?: true;
     }
   /** 기둥 뒤를 뺀 모두가 위험하다. (x, y)는 숨결이 나오는 곳 */
   | {
@@ -578,9 +589,17 @@ const orbsBy = (s: DuelState): Spot[] =>
     (h) => h.kind === 'orb' && Math.hypot(h.x - s.me.x, h.y - s.me.y) < 90,
   ) as Spot[];
 
+/** 손이 닿을 만큼 가까운, 아직 꺼진 등불 */
+const lampsBy = (s: DuelState): Spot[] =>
+  s.hazards.flatMap((h) =>
+    h.kind === 'lamps'
+      ? h.lamps.filter((v) => !v.lit && Math.hypot(v.x - s.me.x, v.y - s.me.y) < 90)
+      : [],
+  );
+
 /** 내가 겨누는 것: 둔갑했으면 가장 가까운 것(진짜인지 모른다) */
 export const markOf = (s: DuelState): Spot =>
-  [...s.foe.twins, ...orbsBy(s)].reduce<Spot>(
+  [...s.foe.twins, ...orbsBy(s), ...lampsBy(s)].reduce<Spot>(
     (near, x) =>
       Math.hypot(x.x - s.me.x, x.y - s.me.y) < Math.hypot(near.x - s.me.x, near.y - s.me.y)
         ? x
@@ -611,6 +630,10 @@ export function foeIsOpen(p: DuelPlan, s: DuelState): boolean {
 
 /** 안개에 숨어 아직 덮쳐 오지 않았다. 싸움터 밖이라 맞지 않는다 */
 export const foeIsAway = (s: DuelState) => s.foe.dive !== null && s.t < s.foe.dive.at;
+
+/** 배 속에 갇혔는가(M8-11a) */
+export const isSwallowed = (p: DuelPlan, s: DuelState) =>
+  foeIsAway(s) && foeMove(p, s).kind === 'leap';
 
 /** 껍질을 두르고 달아오르는 중인가 */
 export const foeIsCrusted = (p: DuelPlan, s: DuelState) =>
@@ -790,6 +813,12 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       list.push({ kind: 'flood', spots, r: h.r, progress, emoji, hazard: h.id, moon: true });
       continue;
     }
+    if (h.kind === 'lamps') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      const spots = h.lamps.filter((v) => v.lit).map(({ x, y }) => ({ x, y }));
+      list.push({ kind: 'flood', spots, r: h.r, progress, emoji, hazard: h.id, lamps: true });
+      continue;
+    }
     if (h.kind === 'whirl') {
       const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
       const { x, y, r } = h;
@@ -883,6 +912,7 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
   const progress =
     f.phase === 'act' ? 1 : clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1);
   if (move.kind === 'swipe') return [{ kind: 'circle', x: f.x, y: f.y, r: move.radius, progress }];
+  if (move.kind === 'leap' && f.dive) return [];
   if (move.kind === 'leap') return [{ kind: 'circle', x: f.tx, y: f.ty, r: move.radius, progress }];
   if (move.kind === 'charge') {
     const half = duelEnemy(p).radius;
@@ -1426,7 +1456,7 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     const body = duelEnemy(p).radius + 5;
     if (popTwins(p, s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= body)) return false;
     const near = (x: number, y: number) => Math.hypot(x - rock.x, y - rock.y) <= COAL_RADIUS + 6;
-    if (snuff(s, near) || knockOrb(p, s, CHIP.light, near)) return false;
+    if (snuff(s, near) || knockOrb(p, s, CHIP.light, near) || light(p, s, near)) return false;
     if (foeIsAway(s) || Math.hypot(f.x - rock.x, f.y - rock.y) > body) return true;
     const move = foeMove(p, s);
     // 덮쳐 오는 것을 떨어뜨리려면 가까이서 쳐야 한다
@@ -1466,6 +1496,7 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
   snuff(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + COAL_RADIUS);
   shear(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 20);
   knockOrb(p, s, CHIP.bomb, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 14);
+  light(p, s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 14);
   if (foeIsAway(s) || Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
   unmask(p, s);
   chip(p, s, CHIP.bomb);
@@ -1505,6 +1536,7 @@ function landStrike(
   // 밟고 선 것은 어디를 보고 치든 걷힌다
   shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
   knockOrb(p, s, heavy ? CHIP.heavy : CHIP.light, reached(14));
+  light(p, s, reached(16));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -1687,6 +1719,24 @@ function knockOrb(
   return hit;
 }
 
+/** 꺼진 등불을 켠다. 다 켜면 어둠이 걷히며 적이 주저앉는다 */
+function light(p: DuelPlan, s: DuelState, struck: (x: number, y: number) => boolean): boolean {
+  const h = s.hazards.find((v) => v.kind === 'lamps');
+  if (h?.kind !== 'lamps') return false;
+  let hit = false;
+  for (const v of h.lamps) {
+    if (v.lit || !struck(v.x, v.y)) continue;
+    v.lit = true;
+    hit = true;
+    s.events.push({ type: 'lit', x: v.x, y: v.y, left: h.lamps.filter((l) => !l.lit).length });
+  }
+  if (hit && h.lamps.every((v) => v.lit)) {
+    s.events.push({ type: 'dawn' });
+    floor(p, s, h.stun);
+  }
+  return hit;
+}
+
 /** 거미줄을 밟았을 때 걸음에 곱하는 값 */
 const SILK_SLOW = 0.45;
 export const onSilk = (s: DuelState): boolean =>
@@ -1743,7 +1793,7 @@ function floor(p: DuelPlan, s: DuelState, ms: number): void {
   foe.y = clamp(foe.y, ARENA.top + r, ARENA.bottom - r);
   foe.queue = [foe.queue[0]!];
   // 온통 덮던 것과 길을 막던 몸통도 함께 멎는다
-  s.hazards = s.hazards.filter((h) => !['flood', 'body', 'breath'].includes(h.kind));
+  s.hazards = s.hazards.filter((h) => !['flood', 'body', 'breath', 'lamps'].includes(h.kind));
   setPhase(s, 'stunned', foe.phase === 'stunned' ? Math.max(ms, foe.until - s.t) : ms);
 }
 
@@ -1981,13 +2031,16 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
     return;
   }
   if (f.phase === 'act') {
-    if (move.kind === 'leap') {
+    if (move.kind === 'leap' && f.dive) stepBelly(p, s, move);
+    else if (move.kind === 'leap') {
       const k = clamp((s.t - f.from) / Math.max(1, move.air), 0, 1);
       f.x = f.sx + (f.tx - f.sx) * k;
       f.y = f.sy + (f.ty - f.sy) * k;
       if (k >= 1) {
         s.events.push({ type: 'land', x: f.x, y: f.y });
+        const { hp } = s.me;
         touchMe(p, s, move.damage, f.x, f.y, move.radius);
+        if (move.swallow && s.me.hp < hp && s.me.hp > 0) return swallowMe(s, move.swallow);
         stampEcho(s, move.radius, move.damage);
         setPhase(s, 'recover', move.recover);
       }
@@ -2202,6 +2255,10 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
         emoji: '',
       });
       setPhase(s, 'recover', move.recover);
+      return;
+    case 'lamps':
+      setLamps(p, s, move);
+      setPhase(s, 'act', move.tell);
       return;
     case 'orb':
       floatOrb(p, s, move);
@@ -2610,6 +2667,78 @@ function floatOrb(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: '
   });
 }
 
+// ── 등불과 배 속 (M8-11a) ───────────────────────────
+
+/** 꺼진 등불을 싸움터에 고르게 놓는다. 하나는 늘 나에게서 가깝다 */
+function setLamps(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'lamps' }>): void {
+  const { me } = s;
+  const rng = createRng(p.seed, 'duel-lamps', s.hazardCount, s.foe.phraseCount);
+  const [cx, cy] = [(ARENA.left + ARENA.right) / 2, (ARENA.top + ARENA.bottom) / 2];
+  const mine = Math.atan2(me.y - cy, me.x - cx) + rng.range(-0.4, 0.4);
+  const lamps = Array.from({ length: move.count }, (_, i) => {
+    const a = mine + (i / move.count) * Math.PI * 2;
+    return { x: cx + Math.cos(a) * 104, y: cy + Math.sin(a) * 128, lit: false };
+  });
+  s.hazards = s.hazards.filter((h) => h.kind !== 'lamps');
+  s.hazards.push({
+    kind: 'lamps',
+    id: s.hazardCount++,
+    born: s.t,
+    at: s.t + move.tell,
+    lamps,
+    r: move.radius,
+    stun: move.stun,
+    damage: move.damage,
+    emoji: '',
+  });
+}
+
+type LeapMove = Extract<CombatMove, { kind: 'leap' }>;
+
+/** 삼켜졌다. 바깥의 것은 모두 사라지고 한가운데에 해가 뜬다 */
+function swallowMe(s: DuelState, w: NonNullable<LeapMove['swallow']>): void {
+  const [x, y] = [(ARENA.left + ARENA.right) / 2, (ARENA.top + ARENA.bottom) / 2];
+  s.shots = [];
+  s.foe.dive = { left: 0, at: s.t + w.hold, until: 0 };
+  s.hazards = [
+    {
+      kind: 'orb',
+      id: s.hazardCount++,
+      born: s.t,
+      x,
+      y,
+      r: w.radius,
+      hp: w.shell,
+      shell: w.shell,
+      at: s.t + w.every,
+      every: w.every,
+      left: Math.ceil(w.hold / w.every) + 1,
+      delay: w.delay,
+      blast: w.blast,
+      stun: w.stun,
+      heal: 0,
+      damage: w.strike,
+      emoji: w.emoji,
+    },
+  ];
+  // 해 위에 겹쳐 서지 않게 아래쪽에 내려선다
+  Object.assign(s.me, { x, y: y + 95, kx: 0, ky: 0 });
+  if (s.pet) Object.assign(s.pet, { x: x + 40, y: y + 110 });
+  Object.assign(s.foe, { x, y });
+  s.events.push({ type: 'swallow' });
+}
+
+/** 배 속: 해를 깨면 주저앉으며 끝나고(knockOrb), 못 깨면 뱉어진다 */
+function stepBelly(p: DuelPlan, s: DuelState, move: LeapMove): void {
+  if (foeIsAway(s)) return;
+  const { me, foe } = s;
+  s.hazards = [];
+  me.safeUntil = Math.min(me.safeUntil, s.t);
+  s.events.push({ type: 'spit', x: me.x, y: me.y });
+  hurtMe(p, s, move.swallow!.spit, foe.x, foe.y);
+  setPhase(s, 'recover', move.recover);
+}
+
 // ── 기둥과 숨결 (M8-06b) ─────────────────────────────
 
 /** 적 둘레에 고르게 기둥을 세운다. 하나는 늘 내가 걸어갈 만한 데 있다 */
@@ -2925,6 +3054,15 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       const { x, y, spots, r } = h;
       s.events.push({ type: 'breath', from: { x, y }, spots, r });
       if (!isCovered(me, h, spots, r)) hurtMe(p, s, h.damage, x, y);
+    } else if (h.kind === 'lamps') {
+      if (s.t < h.at) {
+        left.push(h);
+        continue;
+      }
+      const spots = h.lamps.filter((v) => v.lit);
+      s.events.push({ type: 'dusk', spots, r: h.r });
+      const safe = spots.some((v) => Math.hypot(me.x - v.x, me.y - v.y) <= h.r + body * 0.4);
+      if (!safe) hurtMe(p, s, h.damage, s.foe.x, s.foe.y);
     } else if (h.kind === 'ghost') {
       if (s.t >= h.until) continue;
       const { x, y } = ghostAt(s, h);
@@ -3082,7 +3220,7 @@ export const foeStage = (p: DuelPlan, s: DuelState) => stagesOf(duelEnemy(p))[s.
 
 /** 차례로 오는 고비들 */
 export function stagesOf(e: CombatEnemy) {
-  const all = [e.rage, e.last, e.end];
+  const all = [e.rage, e.last, e.end, e.peak];
   return all.flatMap((v) => v ?? []);
 }
 

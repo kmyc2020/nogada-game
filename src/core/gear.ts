@@ -97,22 +97,27 @@ export interface UpgradeCost {
   plus: number;
   money: number;
   items: Ingredient[];
+  /** 끝까지 두드린 뒤 해 조각으로 더 올리는 것(M8-11a) */
+  past?: true;
 }
 
 /** 도구·장비를 살 때 내는 돈(단골 값 포함) */
 export const toolPrice = (state: GameState, data: GameData, tool: ToolDef): number =>
   priced(state, data, isGear(data, tool) ? STAT.priceGear : STAT.priceTools, tool.price);
 
-/** 다음 강화에 드는 것(다 올렸으면 null) */
+/** 다음 강화에 드는 것 */
 export function upgradeCost(
   state: GameState,
   data: GameData,
   tool: ToolDef,
   plus: number,
-): UpgradeCost | null {
+): UpgradeCost {
   const { moneyRatio, materials } = data.gear.upgrade;
   const ratio = moneyRatio[plus];
-  if (ratio === undefined) return null;
+  if (ratio === undefined) {
+    const { item, qty } = data.gear.upgrade.past;
+    return { plus: plus + 1, money: 0, items: [{ itemId: item, qty }], past: true };
+  }
   const items = (materials[tool.slot]?.[tool.tier - 1] ?? [])
     .map((m) => ({ itemId: m.item, qty: m.qty[plus] ?? 0 }))
     .filter((m) => m.qty > 0);
@@ -151,7 +156,7 @@ export function upgradeBlock(
   if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
   if (state.jobs.active) return 'job-in-progress';
   const cost = upgradeCost(state, data, tool, gearPlus(state, toolId));
-  if (!cost) return 'max-plus';
+  if (cost.past && !hasIngredients(state, cost.items)) return 'max-plus';
   if (smithTier(state, data) < tool.tier) return 'wrong-region';
   if (!hasIngredients(state, cost.items)) return 'not-enough-items';
   if (state.player.money < cost.money) return 'not-enough-money';

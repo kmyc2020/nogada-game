@@ -18,6 +18,13 @@
     "boss": { "hp": 2.2, "damage": 1.5 }
   },
   "grow": { "hp": 1.045, "damage": 1.03 },
+  "lord": {
+    "foe": "foe.sun_eater",
+    "every": 100,
+    "power": { "hp": 1.58, "damage": 0.42 },
+    "den": { "name": "해가 묻힌 굴", "theme": "night" },
+    "prize": "loot.sun_shard"
+  },
   "essence": [
     { "upTo": 20, "grade": "rare", "qty": 4 },
     { "upTo": 50, "grade": "epic", "qty": 3 },
@@ -127,8 +134,7 @@
     ["foe.white_tiger", "foe.thunder_imugi"],
     ["foe.charcoal", "foe.white_tiger"],
     ["foe.water_dragon", "foe.mist_spider"],
-    ["foe.water_dragon", "foe.charcoal"],
-    ["foe.water_dragon", "foe.white_tiger"]
+    ["foe.water_dragon", "foe.charcoal"]
   ],
   "boons": [
     {

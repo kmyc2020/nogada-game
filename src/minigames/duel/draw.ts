@@ -1372,3 +1372,156 @@ function line(g: Ctx, a: number, b: number, width: number, color: string): void 
   g.lineTo(b, 0);
   g.stroke();
 }
+
+// ── 해 먹는 어둠 (M8-11a) ───────────────────────────
+
+/** 고비마다 삼킨 하늘이 배 속에 비친다: 해, 노을, 눈, 번개, 마지막 해 */
+const DUSK_SUNS = ['#ffd43b', '#ff922b', '#a5d8ff', '#b197fc', '#fff3bf'];
+
+/** 해 먹는 어둠: 가장자리가 일렁이는 새까만 몸, 배 속에 비치는 해, 쩍 벌어지는 입 */
+export function drawDusk(
+  g: Ctx,
+  r: number,
+  o: { stage: number; bite: number; tired: boolean; now: number },
+): void {
+  const { stage, bite, now } = o;
+  const sun = DUSK_SUNS[Math.min(stage, DUSK_SUNS.length - 1)]!;
+  // 가려진 해의 테
+  const beat = 0.75 + Math.sin(now / 300) * 0.25;
+  const halo = g.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 1.9);
+  halo.addColorStop(0, sun);
+  halo.addColorStop(1, 'rgba(255,255,255,0)');
+  g.save();
+  g.globalAlpha = (o.tired ? 0.25 : 0.5) * beat;
+  g.fillStyle = halo;
+  g.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+  g.restore();
+  // 일렁이는 가장자리. 고비마다 길어진다
+  const n = 26;
+  const long = o.tired ? 0.08 : 0.16 + stage * 0.05;
+  for (const [k, color] of [
+    [1.08, '#3b2a63'],
+    [1, '#0d0a1a'],
+  ] as const) {
+    g.fillStyle = color;
+    g.beginPath();
+    for (let i = 0; i <= n * 2; i++) {
+      const a = (i / (n * 2)) * Math.PI * 2;
+      const lick = i % 2 ? long * (0.7 + 0.5 * Math.sin(now / 170 + i * 1.9)) : 0;
+      const d = r * k * (0.96 + lick);
+      g.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    g.closePath();
+    g.fill();
+  }
+  // 배 속에 비치는 해
+  const inside = g.createRadialGradient(0, r * 0.38, 0, 0, r * 0.38, r * 0.62);
+  inside.addColorStop(0, sun);
+  inside.addColorStop(0.3, sun);
+  inside.addColorStop(1, 'rgba(13,10,26,0)');
+  g.save();
+  g.globalAlpha = 0.45 + 0.2 * beat;
+  disc(g, 0, r * 0.38, r * 0.62, 'rgba(0,0,0,0)');
+  g.fillStyle = inside;
+  g.fill();
+  g.restore();
+  // 입: 벌릴수록 크고, 안에 이가 줄지어 있다
+  const w = r * (0.5 + bite * 0.22);
+  const h = r * (0.1 + bite * 0.5);
+  g.fillStyle = '#4a1030';
+  g.beginPath();
+  g.ellipse(0, r * 0.12, w, h, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#f1ecff';
+  g.beginPath();
+  for (let i = -2; i <= 2; i++) {
+    const x = (i / 2.6) * w;
+    const lip = h * Math.sqrt(Math.max(0, 1 - (x / w) ** 2));
+    for (const side of [-1, 1]) {
+      const y = r * 0.12 + side * lip;
+      g.moveTo(x - r * 0.08, y);
+      g.lineTo(x + r * 0.08, y);
+      g.lineTo(x, y - side * Math.min(lip, r * 0.2));
+    }
+  }
+  g.fill();
+  // 눈
+  for (const side of [-1, 1]) {
+    const [x, y] = [side * r * 0.4, -r * 0.36 - bite * r * 0.12];
+    if (o.tired) {
+      g.strokeStyle = '#8a7fb0';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(x - r * 0.13, y);
+      g.lineTo(x + r * 0.13, y + r * 0.04);
+      g.stroke();
+      continue;
+    }
+    disc(g, x, y, r * 0.2, 'rgba(255,255,255,0.18)');
+    g.fillStyle = sun;
+    g.beginPath();
+    g.moveTo(x - side * r * 0.2, y + r * 0.06);
+    g.quadraticCurveTo(x, y - r * 0.2, x + side * r * 0.2, y - r * 0.12);
+    g.quadraticCurveTo(x + side * r * 0.05, y + r * 0.16, x - side * r * 0.2, y + r * 0.06);
+    g.fill();
+    disc(g, x + side * r * 0.02, y - r * 0.02, r * 0.055, '#0d0a1a');
+  }
+}
+
+/** 돌등. 켜지면 불빛이 흔들린다 */
+export function drawLamp(g: Ctx, lit: boolean, now: number): void {
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  g.beginPath();
+  g.ellipse(0, 15, 13, 5, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#5c6270';
+  g.fillRect(-4, 0, 8, 14);
+  g.fillRect(-9, 11, 18, 5);
+  g.fillStyle = '#7b8394';
+  g.fillRect(-9, -15, 18, 16);
+  g.fillStyle = lit ? '#ffe066' : '#1f2430';
+  g.fillRect(-5.5, -12, 11, 10);
+  if (lit) disc(g, 0, -7, 3 + Math.sin(now / 90) * 0.8, '#ffffff');
+  g.fillStyle = '#5c6270';
+  g.beginPath();
+  g.moveTo(-13, -14);
+  g.lineTo(0, -25);
+  g.lineTo(13, -14);
+  g.closePath();
+  g.fill();
+}
+
+/** 삼킨 하늘이 싸움터에 쏟아진다: 불티, 비, 눈, 별 */
+export function drawSky(g: Ctx, kind: 'ember' | 'rain' | 'snow' | 'star', now: number): void {
+  const { left, top, right, bottom } = ARENA;
+  const [w, h] = [right - left, bottom - top];
+  g.save();
+  g.beginPath();
+  g.roundRect(left - 6, top - 6, w + 12, h + 12, 18);
+  g.clip();
+  const many = kind === 'rain' ? 46 : 34;
+  for (let i = 0; i < many; i++) {
+    const x0 = left + ((i * 97.3) % w);
+    if (kind === 'star') {
+      const y = top + ((i * 61.7) % h);
+      disc(g, x0, y, 1.6, `rgba(255,255,255,${0.35 + 0.35 * Math.sin(now / 500 + i * 1.7)})`);
+      continue;
+    }
+    const pace = { ember: 5200, rain: 620, snow: 4200 }[kind] * (0.8 + (i % 5) * 0.12);
+    const k = (now / pace + i * 0.381) % 1;
+    const y = kind === 'ember' ? bottom - k * h : top + k * h;
+    if (kind === 'rain') {
+      g.strokeStyle = 'rgba(208,220,255,0.4)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(x0, y);
+      g.lineTo(x0 - 4, y + 15);
+      g.stroke();
+    } else {
+      const x = x0 + Math.sin(now / 700 + i) * 12;
+      const color = kind === 'snow' ? 'rgba(255,255,255,0.8)' : 'rgba(255,146,43,0.75)';
+      disc(g, x, y, 1.8 + (i % 3) * 0.7, color);
+    }
+  }
+  g.restore();
+}

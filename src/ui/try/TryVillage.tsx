@@ -1,5 +1,7 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
+import { LORD_STAT } from '../../core/abyss';
+import { maxPlus } from '../../core/gear';
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
 import { addToInventory } from '../../core/inventory';
@@ -186,7 +188,13 @@ const PRESETS: Record<string, Preset> = {
       });
       // 앞의 둘은 이미 끓여 본 것이라 알아서 끓일 수 있다
       for (const x of secrets.slice(0, 2)) s.kitchen.known[x.item] = x.tier;
-      for (const id of ['fish.lantern_squid', 'fish.squid', 'fish.silver_hairtail'])
+      // 눈꽃 불로초를 넣으면 하늘 상이 된다(M8-11a)
+      for (const id of [
+        'fish.lantern_squid',
+        'fish.squid',
+        'fish.silver_hairtail',
+        'herb.snow_elixir',
+      ])
         addToInventory(s.inventory, id, 1);
     },
   },
@@ -289,6 +297,18 @@ const PRESETS: Record<string, Preset> = {
         ['ware.steel', 60],
       ] as const)
         addToInventory(s.inventory, itemId, qty);
+    },
+  },
+  // 해 먹는 어둠을 이긴 뒤(M8-11a): 해와 달이 함께 뜬 섬에서 해 조각으로 전설 장비를 더 두드린다
+  sun: {
+    place: 'place.isl_smith',
+    prepare(s, data) {
+      PRESETS.awaken!.prepare(s, data);
+      s.fields.abyss = 100;
+      s.stats[LORD_STAT] = 1;
+      addToInventory(s.inventory, data.abyss.lord.prize, 5);
+      for (const x of data.tools)
+        if (s.tools.owned.includes(x.id)) s.gear.plus[x.id] = maxPlus(data);
     },
   },
   // 초전설 재료 다섯을 들고, 다 벼려 둔 전설 장비 앞에 선 섬 대장간(M8-06d)

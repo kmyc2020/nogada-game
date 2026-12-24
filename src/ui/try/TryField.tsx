@@ -13,7 +13,9 @@ import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { startPicks } from '../../core/abyss';
-import { doorFoeId, gatesOf, roadOf } from '../../core/field';
+import { maxPlus } from '../../core/gear';
+import { xpForLevel } from '../../core/growth';
+import { doorFoeId, gatesOf, maxHpOf, roadOf } from '../../core/field';
 import { huntDoors, traceNeed } from '../../core/hunts';
 import { doorsIn } from '../../core/dsl';
 import { isLegendTime } from '../../core/legends';
@@ -85,6 +87,24 @@ function outForWalk(data: GameData, field: FieldDef, outfit = outfitFor(field)):
   }
   addToInventory(s.inventory, food, FOODS);
   return s;
+}
+
+/** 초최종 보스 앞의 차림: 깨운 전설 장비, 다 자란 불새, 하늘 상(M8-11a) */
+function readyForLord(s: GameState, data: GameData): void {
+  for (const id of ['tool.weapon.sword7', 'tool.armor.vest7']) {
+    s.tools.owned.push(id);
+    s.tools.equipped[data.toolById[id]!.slot] = id;
+    s.gear.plus[id] = maxPlus(data);
+    s.gear.awake.push(id);
+  }
+  const { sky } = data.cooking;
+  s.kitchen.meal = { day: s.clock.day, itemId: sky.dish.item, tier: sky.tier };
+  s.self.xp = xpForLevel(data, 50);
+  Object.assign(s.self.points, { might: 25, body: 25 });
+  const bird = addPet(s, data, 'pet.firebird', { attr: 'light', exp: xpForLevel(data, 300) });
+  s.pets.owned.find((p) => p.no === bird.no)!.cap = 2;
+  s.pets.with = [bird.no];
+  s.fields.out!.hp = maxHpOf(s, data);
 }
 
 /** 장삿길 맛보기의 짐: 생선과 다리를 고칠 목재 */
@@ -427,6 +447,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       const s = structuredClone(game.getState());
       const picks = startPicks(data, floor);
       s.fields.abyss = floor - 1;
+      if (floor >= data.abyss.lord.every) readyForLord(s, data);
       s.fields.out!.abyss = { floor, day: s.clock.day, boons: [], picks, beaten: [] };
       game.replaceState(s);
     }
