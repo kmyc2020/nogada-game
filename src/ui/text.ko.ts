@@ -466,6 +466,7 @@ export const text = {
       give: '먹이 주기',
       knock: '두드리기',
       road: '보기',
+      talk: '말 걸기',
       roadDone: '이제 지나갈 수 있다',
       noTreat: '줄 먹이가 없어요',
       search: '살펴보기',

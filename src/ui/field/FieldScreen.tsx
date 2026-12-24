@@ -44,6 +44,8 @@ import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
+import { wandererNow } from '../../core/wanderers';
+import { WandererDialog } from './WandererDialog';
 import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
 import { setWear } from '../../gfx/figure';
@@ -78,6 +80,13 @@ function roadPlan(state: GameState, data: GameData, field: FieldDef): FieldPlan[
   const id = roadNow(state, data);
   if (!id || !field.road) return null;
   return { id, at: field.road.at, must: roadBlocks(id), foe: roadFoe(state, data) };
+}
+
+/** 이 숲에 머무는 떠돌이 고수(M9-20c) */
+function masterPlan(state: GameState, data: GameData, field: FieldDef) {
+  const here = state.fields.out?.abyss ? null : wandererNow(state, data);
+  if (here?.field !== field.id) return {};
+  return { wanderer: { look: here.who.look, arm: here.who.arm, at: here.at } };
 }
 
 function makePlan(state: GameState, data: GameData, from: string | null): FieldPlan | null {
@@ -139,6 +148,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       Object.keys(out.bag).length === 0,
     fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
     road: roadPlan(state, data, field),
+    ...masterPlan(state, data, field),
   };
 }
 
@@ -203,7 +213,7 @@ export function FieldScreen(props: {
   const { late } = v;
   setWear(v.wear);
   const [open, setOpen] = useState<
-    'map' | 'dusk' | 'road' | 'hole' | 'pin' | { peek: PlanDoor } | null
+    'map' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | { peek: PlanDoor } | null
   >(late ? 'dusk' : null);
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(props.arrive ?? null);
@@ -213,6 +223,7 @@ export function FieldScreen(props: {
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
   /** 방금 따라나선 펫. 장면이 한 번 가져간다 */
   const joined = useRef<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
+  const masterAnswer = useRef<((r: { gone: boolean; minutesLeft: number }) => void) | null>(null);
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
   const answer = useRef<((go: boolean, breath?: boolean) => void) | null>(null);
   const plan = useMemo(() => {
@@ -246,6 +257,11 @@ export function FieldScreen(props: {
         props.onWork?.(work!.job, work!.site);
       },
       atHole: () => setOpen('hole'),
+      meetWanderer: () =>
+        new Promise<{ gone: boolean; minutesLeft: number }>((resolve) => {
+          masterAnswer.current = resolve;
+          setOpen('master');
+        }),
       meetRoad: () =>
         new Promise<RoadReply>((resolve) => {
           roadAnswer.current = resolve;
@@ -524,6 +540,16 @@ export function FieldScreen(props: {
               kind: reply.ok ? 'done' : 'later',
               minutesLeft: reply.minutesLeft ?? minutesLeft,
             });
+          }}
+        />
+      )}
+      {open === 'master' && (
+        <WandererDialog
+          onDone={(gone, events) => {
+            grown.current.push(...events.filter((e) => GROWTH.has(e.type)));
+            const after = game.getState();
+            setOpen(isDusk(after, data) ? 'dusk' : null);
+            masterAnswer.current?.({ gone, minutesLeft: minutesLeftOf(after, data) });
           }}
         />
       )}

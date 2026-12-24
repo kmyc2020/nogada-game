@@ -218,6 +218,9 @@ export type Action =
   | { type: 'ring/finish'; won: boolean }
   | { type: 'inn/enter'; who: string }
   | { type: 'inn/finish'; won: boolean }
+  /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */
+  | { type: 'wander/enter' }
+  | { type: 'wander/finish'; won: boolean; known: number }
   /** 집 꾸미기 (M8-04, 시간을 쓰지 않음): 꾸미개를 산다 / 방의 자리에 놓는다(null = 치운다) */
   | { type: 'room/buy'; piece: string }
   | { type: 'room/put'; spot: number; piece: string | null }

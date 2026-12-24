@@ -4560,6 +4560,66 @@ export const innSchema = z.strictObject({
 });
 export type InnConfig = z.infer<typeof innSchema>;
 
+// ── wanderers.json: 떠돌이 고수 여섯 (M9-20c, IDEAS 16가) ────
+/**
+ * wanderers.json 메모
+ * - 한 번에 한 명이 숲 하나에 `stayDays`일 머문다. 꺾지 못한 사람이 차례로 나오고, 다 꺾으면 돌아가며 나온다.
+ * - `style`은 자세를 속이는 법(core/blade.ts): `plain` 그대로 / `hide` 첫 칼만 보임 / `feint` 들썩이면 딴 데 /
+ *   `early` 다음 칼이 보임 / `flip` 칼을 바꿔 쥐면 초식을 거꾸로 / `all` 다칠 때마다 바꿈.
+ * - `forms[]`: 초식. `lines`는 칼이 오는 차례(0 머리·1 허리·2 찌르기), `trap`이면 그 뒤의 빈틈은 늘 함정.
+ * - `art`: 처음 이겼을 때 배우는 한 수. 늘 붙는 능력치다.
+ */
+const bladeStyle = z.enum(['plain', 'hide', 'feint', 'early', 'flip', 'all']);
+export type BladeStyle = z.infer<typeof bladeStyle>;
+export const wanderersSchema = z.strictObject({
+  note,
+  field: contentId,
+  stayDays: z.number().int().positive(),
+  hours: z.number().int().positive(),
+  fame: z.strictObject({
+    first: z.number().int().positive(),
+    again: z.number().int().positive(),
+  }),
+  /** 머무는 자리: 숲의 모닥불 곁 */
+  spots: z
+    .array(z.strictObject({ field: z.string(), at: z.tuple([z.number(), z.number()]) }))
+    .min(1),
+  people: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        look: lookSchema,
+        arm: z.enum(['sword', 'staff', 'twin', 'fan', 'spear']),
+        says: sentence,
+        style: bladeStyle,
+        hp: z.number().int().positive(),
+        hurt: z.number().int().positive(),
+        forms: z
+          .array(
+            z.strictObject({
+              name,
+              lines: z.array(holdSchema).min(2).max(5),
+              trap: z.literal(true).optional(),
+            }),
+          )
+          .min(3)
+          .max(6),
+        money,
+        art: z.strictObject({
+          name,
+          emoji,
+          desc: sentence,
+          effects: z.array(effectSchema).min(1),
+        }),
+        tips: z.tuple([sentence, sentence]),
+      }),
+    )
+    .min(1),
+});
+export type WanderersConfig = z.infer<typeof wanderersSchema>;
+export type WandererDef = WanderersConfig['people'][number];
+
 // ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
 const ringHabit = z.strictObject({
   /** 무엇을 할지: 섞어서 / 정한 차례 / 나를 따라 / 내가 한 것을 이기게 / 밀리면 바꿔 세움 */
@@ -4685,6 +4745,7 @@ export interface RawGameData {
   abyss: unknown;
   fair: unknown;
   inn: unknown;
+  wanderers: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -4734,5 +4795,6 @@ export const FILE_SCHEMAS = {
   abyss: abyssSchema,
   fair: fairSchema,
   inn: innSchema,
+  wanderers: wanderersSchema,
   ring: ringSchema,
 } as const;

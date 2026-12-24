@@ -70,6 +70,7 @@ import {
   type AbyssConfig,
   type FairConfig,
   type InnConfig,
+  type WanderersConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -196,6 +197,7 @@ export interface GameData {
   abyss: AbyssConfig;
   fair: FairConfig;
   inn: InnConfig;
+  wanderers: WanderersConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -269,6 +271,7 @@ const FILE_NAMES = {
   abyss: 'abyss.json',
   fair: 'fair.json',
   inn: 'inn.json',
+  wanderers: 'wanderers.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -439,6 +442,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const abyss = parseFile(FILE_SCHEMAS.abyss, raw.abyss, FILE_NAMES.abyss, issues);
   const fair = parseFile(FILE_SCHEMAS.fair, raw.fair, FILE_NAMES.fair, issues);
   const inn = parseFile(FILE_SCHEMAS.inn, raw.inn, FILE_NAMES.inn, issues);
+  const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
   const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
   const legends = parseFile(FILE_SCHEMAS.legends, raw.legends, FILE_NAMES.legends, issues);
@@ -484,6 +488,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !abyss ||
     !fair ||
     !inn ||
+    !wanderers ||
     !ring ||
     !fame ||
     !legends ||
@@ -2197,6 +2202,24 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     indexById(inn.rivals, file, (i) => `rivals[${i}].id`, issues);
   }
 
+  // wanderers: 분야·능력치가 있는지, 첫 두 칼이 겹치는 초식이 없는지(수첩으로 짚을 수 있어야 한다)
+  {
+    const file = FILE_NAMES.wanderers;
+    if (!fame.fields.some((f) => f.id === wanderers.field))
+      push(file, 'field', `없는 것을 가리킵니다: ${wanderers.field}`);
+    wanderers.spots.forEach((s, i) => {
+      if (!fields.fields.some((f) => f.id === s.field))
+        push(file, `spots[${i}].field`, `없는 것을 가리킵니다: ${s.field}`);
+    });
+    indexById(wanderers.people, file, (i) => `people[${i}].id`, issues);
+    wanderers.people.forEach((w, i) => {
+      checkEffects(w.art.effects, file, `people[${i}].art.effects`);
+      const heads = w.forms.map((f) => f.lines.slice(0, 2).join(''));
+      if (new Set(heads).size < heads.length)
+        push(file, `people[${i}].forms`, '첫 두 칼이 같은 초식이 있습니다');
+    });
+  }
+
   // ring: 가리키는 펫·속성·재주·물건, 고수마다 다른 재주
   {
     const file = FILE_NAMES.ring;
@@ -2901,6 +2924,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       abyss,
       fair,
       inn,
+      wanderers,
       ring,
       fame,
       fameById,

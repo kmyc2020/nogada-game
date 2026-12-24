@@ -5,9 +5,11 @@
 import { cue } from '../../audio/cue';
 import type { FairKind, FairSetup } from '../../core/fairPlay';
 import { isCalm } from '../../gfx/comfort';
-import type { Look } from '../../data/schema';
+import type { Look, WandererDef } from '../../data/schema';
 import { defineMinigame } from '../engine/host';
 import type { Scene, SceneContext } from '../engine/types';
+import type { BladeSetup } from '../../core/blade';
+import { bladeBoard } from './blade';
 import { cookBoard } from './cook';
 import { box, buttonPad, words, write } from './frame';
 import { raceBoard } from './race';
@@ -26,26 +28,40 @@ export interface InnPlan {
   rival: { name: string; look: Look };
   tip: string | null;
 }
+/** 떠돌이 고수와 칼 맞대기(M9-20c) */
+export interface BladePlan {
+  kind: 'blade';
+  setup: BladeSetup;
+  rival: Pick<WandererDef, 'name' | 'look' | 'arm' | 'forms'>;
+  tip: string | null;
+}
 export interface FairResult {
   won: boolean;
+  /** 칼 맞대기: 수첩에 적힌 초식(비트) */
+  known?: number;
 }
 
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
 export function createFairScene(
-  plan: FairPlan | InnPlan,
+  plan: FairPlan | InnPlan | BladePlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
   const board =
     plan.kind === 'inn'
       ? innBoard(plan.setup, plan.rival.look, say, plan.tip)
-      : BOARDS[plan.kind](plan, plan.rival.look, say);
+      : plan.kind === 'blade'
+        ? bladeBoard(plan.setup, plan.rival, say, plan.tip)
+        : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;
   let finished = false;
-  const result = (): FairResult => ({ won: board.won() === true });
+  const result = (): FairResult => ({
+    won: board.won() === true,
+    ...(board.known && { known: board.known() }),
+  });
 
   return {
     update(_dt, input, t) {

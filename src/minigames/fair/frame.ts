@@ -18,6 +18,8 @@ export interface Btn {
   off?: boolean;
   on?: boolean;
   tone?: 'main' | 'plain' | 'warn';
+  /** 이름의 빛깔 */
+  ink?: string;
   press(): void;
 }
 
@@ -26,6 +28,8 @@ export interface Board {
   buttons(): Btn[];
   draw(g: Ctx, view: StageView, now: number): void;
   won(): boolean | null;
+  /** 칼 맞대기: 수첩에 적힌 초식 */
+  known?(): number;
   inspect(): Record<string, unknown>;
   /** 방금 고른 것이 움직이는 동안 */
   busy(now: number): boolean;
@@ -158,7 +162,17 @@ export function buttonPad() {
         );
         const cy = b.y + b.h / 2;
         const ink = main && !b.on ? '#ffffff' : '#33261a';
-        write(g, b.label, b.x + b.w / 2, b.sub ? cy - 9 : cy, 16, ink, 'center', true, b.w - 8);
+        write(
+          g,
+          b.label,
+          b.x + b.w / 2,
+          b.sub ? cy - 9 : cy,
+          16,
+          b.ink ?? ink,
+          'center',
+          true,
+          b.w - 8,
+        );
         if (b.sub) write(g, b.sub, b.x + b.w / 2, cy + 12, 12.5, ink, 'center', false, b.w - 8);
         g.globalAlpha = 1;
         if (keyed && b.id === focus) {

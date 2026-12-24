@@ -7,6 +7,7 @@ import { getGameData } from '../../data';
 import type { Action } from '../actions';
 import { NEW_FAIR } from '../fair';
 import { NEW_INN } from '../inn';
+import { NEW_WANDERERS } from '../wanderers';
 import { reduce } from '../reducer';
 import { createInitialState, SAVE_VERSION, type GameState } from '../state';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
@@ -473,6 +474,10 @@ describe('마이그레이션', () => {
 
   it('v43의 저장은 아무와도 씨름하지 않은 채로 올라온다(M9-03)', () => {
     expect(fixtureOf(43).state.inn).toEqual(NEW_INN);
+  });
+
+  it('v50 저장은 떠돌이 고수를 아직 못 만난 채 이어진다(M9-20c)', () => {
+    expect(fixtureOf(50).state.wanderers).toEqual(NEW_WANDERERS);
   });
 
   it('v41의 저장은 빈 방과 빈 장날 기록으로 올라온다(M8-04)', () => {

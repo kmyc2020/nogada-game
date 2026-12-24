@@ -5,6 +5,9 @@ import { noise } from '../../world/art';
 import { disc, drawSnow, emojiAt, foeAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
 import type { FieldDef, RoadEventId } from '../../data';
+import type { Look, WandererDef } from '../../data/schema';
+import { weapon } from '../fair/blade';
+import { person } from '../fair/frame';
 
 const STALKS = [
   [-7, 58, '#6f9b45'],
@@ -470,6 +473,26 @@ export function drawSecret(
   if (shine) disc(g, x, y - 18, 30 + Math.sin(now / 260) * 4, 'rgba(255,220,120,0.26)');
   if (!o.key) return;
   badge(g, o.key, x, y - top - 10, now);
+}
+
+/** 떠돌이 고수: 칼을 짚고 서서 다가오는 사람을 본다 */
+export function drawMaster(
+  g: Ctx,
+  look: Look,
+  arm: WandererDef['arm'],
+  x: number,
+  y: number,
+  meX: number,
+  now: number,
+): void {
+  const side = meX < x ? -1 : 1;
+  person(g, look, x, y + Math.sin(now / 600) * 0.8, 1.15, { look: side });
+  g.save();
+  g.translate(x + side * 13, y + 4);
+  g.scale(0.42, 0.42);
+  weapon(g, arm, 0, 0, -0.25, side);
+  g.restore();
+  badge(g, '🗡️', x, y - 46, now);
 }
 
 /** 노가다 자리: 고기 떼가 도는 물 또는 반짝이는 광맥 */

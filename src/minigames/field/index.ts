@@ -13,7 +13,7 @@ import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPla
 import type { FightResult } from '../../core/field';
 import type { DuelPet } from '../../core/pets';
 import { createRng } from '../../core/rng';
-import type { CombatBase, CombatEnemy, FieldsConfig } from '../../data/schema';
+import type { CombatBase, CombatEnemy, FieldsConfig, WandererDef } from '../../data/schema';
 import { combatOf } from '../../data/foes';
 import { shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
@@ -44,6 +44,7 @@ import {
   drawHole,
   drawNode,
   drawRing,
+  drawMaster,
   drawRoad,
   drawSecret,
   drawSignpost,
@@ -124,6 +125,9 @@ export interface FieldPlan {
     must: boolean;
     foe: RoadFoe | null;
   } | null;
+  /** 모닥불 곁의 떠돌이 고수(M9-20c)와 말 걸기. gone = 꺾어서 떠난다 */
+  wanderer?: Pick<WandererDef, 'look' | 'arm'> & { at: readonly [number, number] };
+  meetWanderer?(): Promise<{ gone: boolean; minutesLeft: number }>;
   /** 만난 일을 물어본다. 창이 고르는 것까지 맡고, 여기서는 그 결과만 받는다 */
   meetRoad?(): Promise<RoadReply>;
 }
@@ -692,6 +696,20 @@ export function createFieldScene(
   const nearWork = () =>
     plan.work && dist({ x: plan.work.at[0]!, y: plan.work.at[1]! }, me) < NEAR ? plan.work : null;
 
+  // ── 떠돌이 고수 ─────────────────────────────────────
+
+  let master = plan.wanderer ?? null;
+  const masterAt: Point = { x: master?.at[0] ?? 0, y: master?.at[1] ?? 0 };
+  const nearMaster = () => master !== null && dist(masterAt, me) < NEAR;
+  function meetMaster() {
+    path = [];
+    aimAt = null;
+    void plan.meetWanderer?.().then((r) => {
+      ({ minutesLeft } = r);
+      if (r.gone) master = null;
+    });
+  }
+
   // ── 끝없는 굴의 구멍 ────────────────────────────────
 
   /** 이 층의 적이 남아 있지 않으면 구멍이 열린다 */
@@ -978,6 +996,7 @@ export function createFieldScene(
     if (!byFire && m) return give(m);
     if (!byFire && d) return knock(d);
     if (!byFire && nearRoad()) return meetRoad();
+    if (!byFire && nearMaster()) return meetMaster();
     const s = nearSecret();
     if (!byFire && s) return search(s);
     if (!byFire && nearWork()) return plan.startWork?.();
@@ -1064,6 +1083,7 @@ export function createFieldScene(
         tell({ type: 'field/light', door: d.id });
       }
     }
+    if (master) push({ x: masterAt.x, y: masterAt.y + 8 }, 16);
     if (plan.work?.kind === 'vein') push({ x: plan.work.look[0]!, y: plan.work.look[1]! - 16 }, 30);
     for (const s of secrets) {
       if (s.def.art === 'wall' || s.def.art === 'burrow') push({ x: s.x, y: s.y - 20 }, 34);
@@ -1478,6 +1498,14 @@ export function createFieldScene(
         lean: true,
         draw: () => drawWork(g, work.kind, work.look[0]!, work.look[1]!, now),
       });
+    if (master && seen(masterAt.x, masterAt.y)) {
+      const { look, arm } = master;
+      items.push({
+        x: masterAt.x,
+        y: masterAt.y + 14,
+        draw: () => drawMaster(g, look, arm, masterAt.x, masterAt.y, me.x, now),
+      });
+    }
     if (meet && !(gave && mine(meet.duel.id)) && seen(meetX, meetY))
       items.push({ x: meetX, y: meetY + 12, lean: true, draw: () => paintMeet(g, meet) });
     if (road && !(road.done && road.id !== 'bridge') && !fight?.foe.road && seen(road.x, road.y))
@@ -1671,6 +1699,7 @@ export function createFieldScene(
     if (m) return { on: !!m.treat, title: label('give'), color: '#c2255c' };
     if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
     if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };
+    if (nearMaster()) return { on: true, title: label('talk'), color: '#364fc7' };
     const s = nearSecret();
     if (s) return { on: canSearch(s), title: label('search'), color: '#5b6f2e' };
     const w = nearWork();
@@ -1700,6 +1729,7 @@ export function createFieldScene(
       up,
       buddy: buddy?.id ?? null,
       secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
+      wanderer: master && { ...masterAt },
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,

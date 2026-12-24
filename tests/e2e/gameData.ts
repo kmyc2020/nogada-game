@@ -46,6 +46,7 @@ function load(): GameData {
     abyss: read('abyss.json'),
     fair: read('fair.json'),
     inn: read('inn.json'),
+    wanderers: read('wanderers.json'),
     ring: read('ring.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),

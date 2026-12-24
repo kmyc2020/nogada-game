@@ -10,6 +10,7 @@ import type { FieldDef, GameData } from '../../data';
 import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { FieldRoad } from '../field/FieldRoad';
+import { bladeText } from '../fairText';
 import { text } from '../text.ko';
 import { fitPack, useJobs } from '../village/jobs';
 import { FindOdds, Help, useSay, type WindowProps } from '../village/kit';
@@ -29,6 +30,24 @@ export function FieldWindow({ state, data, place }: WindowProps) {
         <Closed state={state} data={data} unlock={field.unlock} />
       )}
     </TrailTabs>
+  );
+}
+
+/** 떠돌이 고수에게 배운 한 수(M9-20c) */
+function Arts({ state, data }: { state: GameState; data: GameData }) {
+  const known = data.wanderers.people.filter((w) => state.wanderers.wins[w.id]);
+  if (known.length === 0) return null;
+  return (
+    <details data-testid="arts">
+      <summary>
+        🗡️ {bladeText.arts} {known.length}/{data.wanderers.people.length}
+      </summary>
+      {known.map(({ id, art }) => (
+        <p key={id} class="small">
+          {art.emoji} <strong>{art.name}</strong> · {art.desc}
+        </p>
+      ))}
+    </details>
   );
 }
 
@@ -52,6 +71,7 @@ function Prepare({ state, data, field }: { state: GameState; data: GameData; fie
   return (
     <div class="stack" data-testid="field-gate">
       <FieldRoad fieldId={field.id} />
+      <Arts state={state} data={data} />
       {sky && (
         <p class="notice" data-testid="field-sky">
           {sky.emoji} {t.sky(field.name, sky.name)}

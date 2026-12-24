@@ -73,6 +73,7 @@ import {
 } from './time';
 import { isJobClosedByWeather } from './world';
 import { innBlock, innRival } from './inn';
+import { wandererBlock, wandererNow, wandererOf } from './wanderers';
 import { ringBlock, ringMaster } from './ring';
 import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
 import { canSwap, fameTier, gainFame } from './fame';
@@ -784,7 +785,7 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
 const FIELD_ACTIONS =
-  /^(field|abyss|self|debug|pin)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+  /^(field|wander|abyss|self|debug|pin)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
 
 /** 끝없는 굴에서도 되는 필드의 일. 땅 위의 것(줍기·길·이정표)은 손이 닿지 않는다 */
 const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;
@@ -2792,6 +2793,43 @@ const handlers: HandlerTable = {
       fame: first ? data.inn.fame.first : won ? data.inn.fame.again : 0,
       host: data.inn.host,
       tip: rival.tips[heard] ?? null,
+    });
+  },
+  'wander/enter': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = wandererBlock(before, data);
+    if (block) return ctx.reject(block);
+    passMinutes(draft, data, data.wanderers.hours * 60);
+    draft.wanderers.at = wandererNow(before, data)!.who.id;
+    draft.wanderers.bouts++;
+  },
+  'wander/finish': (draft, { won, known }, ctx) => {
+    const { data, before } = ctx;
+    const who = before.wanderers.at;
+    const def = who && wandererOf(data, who);
+    if (!def) return ctx.reject('nothing-here');
+    if (!Number.isInteger(known) || known < 0 || known >= 2 ** def.forms.length)
+      return ctx.reject('invalid-result');
+    const { wanderers } = draft;
+    const { fame, field } = data.wanderers;
+    const first = won && !wanderers.wins[who];
+    const list = won ? wanderers.wins : wanderers.losses;
+    list[who] = (list[who] ?? 0) + 1;
+    wanderers.at = null;
+    wanderers.seen[who] = (wanderers.seen[who] ?? 0) | known;
+    if (won) wanderers.beaten = draft.clock.day;
+    const money = first ? def.money : 0;
+    earn(draft, money);
+    ctx.emit({
+      type: 'wander/finished',
+      who,
+      won,
+      first,
+      money,
+      field,
+      fame: first ? fame.first : won ? fame.again : 0,
+      // 이미 꺾은 상대의 버릇은 다 안다
+      tip: (!won && !wanderers.wins[who] && def.tips[wanderers.losses[who]! - 1]) || null,
     });
   },
   'room/buy': (draft, { piece }, ctx) => {

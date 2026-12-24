@@ -385,6 +385,17 @@ export type GameEvent =
       host: string;
       tip: string | null;
     }
+  /** 떠돌이 고수와 칼 맞대기를 끝냈다. first = 처음 꺾고 한 수를 배웠다. tip = 져서 새로 알게 된 버릇 */
+  | {
+      type: 'wander/finished';
+      who: string;
+      won: boolean;
+      first: boolean;
+      money: number;
+      field: string;
+      fame: number;
+      tip: string | null;
+    }
   | { type: 'neighbor/shown'; id: string; itemId: string }
   | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */

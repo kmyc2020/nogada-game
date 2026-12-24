@@ -17,6 +17,9 @@ const GROUNDS: Readonly<Record<string, Place>> = {
   spa: { ground: 'snow', sea: 0 },
 };
 
+/** 열려 있는 판들. 숲에서 칼을 맞대면 숲 위에 판이 하나 더 열린다(M9-20c) */
+const opened: Parameters<typeof setActiveMinigame>[0][] = [];
+
 export interface PlayerProps<Plan, Result> {
   module: MinigameModule<Plan, Result>;
   plan: Plan;
@@ -80,14 +83,16 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     setPaused(handle.paused);
     initial.current.onInspect?.(() => handle.inspect());
     if (holdRef.current) handle.pause();
-    setActiveMinigame({
+    const me: (typeof opened)[number] = {
       id: module.id,
       finish: (result) => handle.finishNow(result as Result | undefined),
       pause: () => handle.pause(),
       isPaused: () => handle.paused,
       plan,
       inspect: () => handle.inspect(),
-    });
+    };
+    opened.push(me);
+    setActiveMinigame(me);
     host.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
@@ -101,9 +106,13 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     document.documentElement.classList.add('is-playing');
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.documentElement.classList.remove('is-playing');
-      setActiveMinigame(null);
-      setOverPlace(null);
+      opened.splice(opened.indexOf(me), 1);
+      // 아래에 판이 남아 있으면 그 판으로 돌아간다. 소리는 그 판이 스스로 다시 맞춘다
+      if (opened.length === 0) {
+        document.documentElement.classList.remove('is-playing');
+        setOverPlace(null);
+      }
+      setActiveMinigame(opened.at(-1) ?? null);
       handle.destroy();
       stage.destroy();
       handleRef.current = null;
