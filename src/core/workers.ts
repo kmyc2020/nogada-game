@@ -128,7 +128,7 @@ export function assignedRecipe(state: GameState, data: GameData, site: WorkSite)
 // ── 정산 ───────────────────────────────────────────────────
 
 /** 기대값 x를 정수로: 소수 부분은 확률로 올린다 */
-const roundRandom = (x: number, rng: Rng) => {
+export const roundRandom = (x: number, rng: Rng) => {
   const base = Math.floor(x + 1e-9);
   return base + (rng.chance(Math.max(0, x - base)) ? 1 : 0);
 };
@@ -173,25 +173,17 @@ function gather(
   };
 }
 
-function craft(
+/** 그 지역 창고의 재료로 레시피를 goal묶음까지 만든다(일손과 일터의 펫이 함께 쓴다) */
+export function craftNight(
   draft: GameState,
   data: GameData,
-  site: WorkSite,
-  crew: readonly Worker[],
-  rng: Rng,
-): WorkerSiteReport {
-  const report: WorkerSiteReport = {
-    siteId: site.id,
-    workers: crew.length,
-    made: [],
-    used: [],
-    stopped: null,
-  };
-  const recipe = assignedRecipe(draft, data, site);
-  if (!recipe) return { ...report, stopped: 'recipe' };
-  const goal = roundRandom(siteOutput(data, site, crew, 0), rng);
+  regionId: string,
+  recipe: RecipeDef,
+  goal: number,
+): Pick<WorkerSiteReport, 'made' | 'used' | 'stopped'> {
+  const out: ReturnType<typeof craftNight> = { made: [], used: [], stopped: null };
   const have = (itemId: string) =>
-    stockAt(draft, site.region)
+    stockAt(draft, regionId)
       .filter((l) => l.itemId === itemId && usableLot(data, l))
       .reduce((n, l) => n + l.qty, 0);
   const byInputs = Math.min(...recipe.inputs.map((i) => Math.floor(have(i.item) / i.qty)));
@@ -202,20 +194,34 @@ function craft(
     recipe.inputs.reduce((n, i) => n + i.qty * volumeOf(i.item), 0);
   const byRoom =
     grow > 0
-      ? Math.floor(Math.max(0, storageFree(draft, data, site.region)) / grow)
+      ? Math.floor(Math.max(0, storageFree(draft, data, regionId)) / grow)
       : Number.POSITIVE_INFINITY;
   const batches = Math.max(0, Math.min(goal, byInputs, byRoom));
-  if (batches < goal) report.stopped = byInputs <= byRoom ? 'input' : 'storage';
-  if (batches === 0) return report;
-  const stock = draftStockAt(draft, site.region);
+  if (batches < goal) out.stopped = byInputs <= byRoom ? 'input' : 'storage';
+  if (batches === 0) return out;
+  const stock = draftStockAt(draft, regionId);
   for (const [itemId, qty] of craftInputs(recipe, batches)) {
     removeFromInventory(stock, itemId, qty, (l) => usableLot(data, l));
-    report.used.push({ itemId, qty });
+    out.used.push({ itemId, qty });
   }
-  const out = craftOutput(recipe, batches);
-  addToInventory(stock, out.itemId, out.qty);
-  report.made.push(out);
-  return report;
+  const made = craftOutput(recipe, batches);
+  addToInventory(stock, made.itemId, made.qty);
+  out.made.push(made);
+  return out;
+}
+
+function craft(
+  draft: GameState,
+  data: GameData,
+  site: WorkSite,
+  crew: readonly Worker[],
+  rng: Rng,
+): WorkerSiteReport {
+  const line = { siteId: site.id, workers: crew.length };
+  const recipe = assignedRecipe(draft, data, site);
+  if (!recipe) return { ...line, made: [], used: [], stopped: 'recipe' };
+  const goal = roundRandom(siteOutput(data, site, crew, 0), rng);
+  return { ...line, ...craftNight(draft, data, site.region, recipe, goal) };
 }
 
 /** 정산 2단계: 생산과 자원량 변화. 일꾼이 없는 곳도 자원은 회복한다 */

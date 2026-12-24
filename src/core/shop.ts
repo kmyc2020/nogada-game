@@ -20,6 +20,7 @@ import {
   referencePrice,
 } from './market';
 import { isUnlocked, priced, statValue } from './progression';
+import { postCustomers } from './posts';
 import { draftStockAt, stockAt } from './region';
 import { changeReputation } from './reputation';
 import type { Rng } from './rng';
@@ -69,7 +70,13 @@ export function shopCustomerRate(
 ): number {
   const { sales } = data.shop;
   const marketDay = isMarketDay(data, day) ? sales.marketDay : 1;
-  return sales.customers * spot.traffic * statValue(state, data, STAT.shopCustomersMul) * marketDay;
+  return (
+    sales.customers *
+    spot.traffic *
+    statValue(state, data, STAT.shopCustomersMul) *
+    marketDay *
+    postCustomers(state, data)
+  );
 }
 
 /**

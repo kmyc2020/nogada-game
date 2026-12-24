@@ -426,6 +426,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 29 },
     pets: { ...(s.pets as object), essence: {} },
   }),
+  // v30 (M8-08f): 펫 일터
+  29: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 30 },
+    pets: { ...(s.pets as object), posts: {}, orders: {}, tip: null },
+    lastReport: s.lastReport ? { ...(s.lastReport as object), pets: null } : null,
+  }),
 };
 
 export class MigrationError extends Error {

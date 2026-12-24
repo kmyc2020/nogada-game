@@ -8,6 +8,7 @@
 import type { GameData } from '../data';
 import type { RejectReason } from './events';
 import { growPet, petGrade, petOf, petsOf, type Pet, type PetGrade } from './pets';
+import { unpost } from './posts';
 import type { GameState } from './state';
 
 /** 낮은 등급부터 */
@@ -123,6 +124,7 @@ export function sendOff(
     if (nos.includes(no))
       draft.stats[`pets.sent.${kind}`] = (draft.stats[`pets.sent.${kind}`] ?? 0) + 1;
   pets.owned = pets.owned.filter((p) => !nos.includes(p.no));
+  unpost(draft, nos);
   // 숲으로 돌아간 동물은 처음부터 다시 사귄다
   for (const kind of Object.keys(pets.gifts))
     if (!pets.owned.some((p) => p.kind === kind) && data.petById[kind]?.meet)

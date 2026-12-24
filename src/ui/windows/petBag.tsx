@@ -9,6 +9,7 @@ import {
   sendBlock,
   sendGain,
 } from '../../core/essence';
+import { postAt, postOf } from '../../core/posts';
 import { expLeft, petGrade, petLevel, petsOf, type Pet, type PetGrade } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -25,6 +26,9 @@ const tb = ty.bag;
 const MANY = 7;
 const SORTS = ['grade', 'level', 'new'] as const;
 type Sort = (typeof SORTS)[number];
+/** 있는 곳: 어디든 · 함께 다님 · 일터 · 마당에서 쉼 */
+const WHERES = ['any', 'with', 'work', 'rest'] as const;
+type Where = (typeof WHERES)[number];
 
 /** 일반은 등급표에 없는 등급이라 흰 점으로 보인다 */
 export const gradeName = (data: GameData, grade: PetGrade): string =>
@@ -43,6 +47,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
   const [query, setQuery] = useState('');
   const [grade, setGrade] = useState<PetGrade | null>(null);
   const [attr, setAttr] = useState<string | null>(null);
+  const [where, setWhere] = useState<Where>('any');
   const [only, setOnly] = useState<'capped' | 'raise' | null>(null);
   const [sort, setSort] = useState<Sort>('grade');
   const [picks, setChosen] = useState<number[] | null>(null);
@@ -56,6 +61,8 @@ export function PetBag({ state, data, picked, onPick }: Props) {
       def.trick.name,
       ...def.play.map((x) => Object.values(data.jobs).find((j) => j.id === x.job)?.name ?? ''),
     ].join('/');
+  const whereIs = ({ own }: Pet): Where =>
+    state.pets.with.includes(own.no) ? 'with' : postAt(state, own.no) ? 'work' : 'rest';
   const front = (p: Pet) => {
     const i = state.pets.with.indexOf(p.own.no);
     return i < 0 ? 99 : i;
@@ -72,6 +79,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
         (matchesText(words(p), query) &&
           (!grade || petGrade(p.def) === grade) &&
           (!attr || p.own.attr === attr) &&
+          (where === 'any' || whereIs(p) === where) &&
           (only !== 'capped' || expLeft(data, p) <= 0) &&
           (only !== 'raise' || raiseBlock(state, data, p.own.no) === null)),
     )
@@ -89,7 +97,8 @@ export function PetBag({ state, data, picked, onPick }: Props) {
   const toggle = (no: number) =>
     setChosen(send.includes(no) ? send.filter((x) => x !== no) : [...send, no]);
   const plain = shown.filter(
-    (p) => petGrade(p.def) !== 'epic' && sendBlock(state, p.own.no) === null,
+    (p) =>
+      petGrade(p.def) !== 'epic' && whereIs(p) !== 'work' && sendBlock(state, p.own.no) === null,
   );
   const chip = (id: string, on: boolean, label: string, flip: () => void) => (
     <button
@@ -121,6 +130,9 @@ export function PetBag({ state, data, picked, onPick }: Props) {
             {chip('sort', false, `↕ ${tb.sort[sort]}`, () =>
               setSort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]!),
             )}
+            {chip('where', where !== 'any', `📍 ${tb.where[where]}`, () =>
+              setWhere(WHERES[(WHERES.indexOf(where) + 1) % WHERES.length]!),
+            )}
             {(['raise', 'capped'] as const).map((id) =>
               chip(id, only === id, tb.only[id], () => setOnly(only === id ? null : id)),
             )}
@@ -147,6 +159,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
           const block = sendBlock(state, own.no);
           const at = state.pets.with.indexOf(own.no);
           const on = send.includes(own.no);
+          const post = postOf(data, postAt(state, own.no) ?? '');
           return (
             <Tile
               key={own.no}
@@ -162,9 +175,11 @@ export function PetBag({ state, data, picked, onPick }: Props) {
                     ? ty.first
                     : at > 0
                       ? ty.with
-                      : own.locked && many
-                        ? '🔒'
-                        : undefined
+                      : post
+                        ? post.emoji
+                        : own.locked && many
+                          ? '🔒'
+                          : undefined
               }
               selected={chosen ? on : own.no === picked}
               disabled={!!chosen && block !== null}

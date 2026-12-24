@@ -1383,6 +1383,26 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   }
   if (pets.yard[0]!.price !== 0)
     push(FILE_NAMES.pets, 'yard[0].price', '처음 모습의 값은 0이어야 합니다');
+  pets.posts.forEach((post, i) => {
+    const at = `posts[${i}]`;
+    if (pets.posts.findIndex((p) => p.id === post.id) !== i)
+      push(FILE_NAMES.pets, `${at}.id`, `같은 ID가 있습니다: ${post.id}`);
+    if (!regions.some((r) => r.id === post.region))
+      push(FILE_NAMES.pets, `${at}.region`, `없는 지역입니다: ${post.region}`);
+    const site = workers.sites.find((w) => w.id === post.worksite);
+    if (post.worksite && (!site || site.region !== post.region || site.kind !== post.kind))
+      push(FILE_NAMES.pets, `${at}.worksite`, `맞는 일꾼의 일터가 아닙니다: ${post.worksite}`);
+    if (post.kind === 'craft' && !post.worksite)
+      push(
+        FILE_NAMES.pets,
+        `${at}.worksite`,
+        '만드는 일터에는 레시피를 빌려 올 곳이 있어야 합니다',
+      );
+    if (post.kind === 'gather' && !post.worksite === !post.products)
+      push(FILE_NAMES.pets, at, 'worksite와 products 가운데 하나만 있어야 합니다');
+    for (const { item } of post.products ?? [])
+      if (!itemById[item]) push(FILE_NAMES.pets, `${at}.products`, `없는 물건입니다: ${item}`);
+  });
   if (pets.ways.minTier >= cooking.tiers.length)
     push(FILE_NAMES.pets, 'ways.minTier', '그런 음식 등급이 없습니다');
   if (pets.ways.minLevel > pets.grades.common.cap)

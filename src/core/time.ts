@@ -153,6 +153,7 @@ export function settleDay(
     loanOverdue: false,
     shop: null,
     workers: null,
+    pets: null,
     works: null,
     money: 0,
     deposit: 0,

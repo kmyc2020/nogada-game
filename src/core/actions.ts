@@ -39,6 +39,12 @@ export type Action =
   /** 정수로 레벨 상한을 올린다 */
   | { type: 'pet/raise'; pet: number }
   | { type: 'pet/build' }
+  /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
+  | { type: 'pet/post'; pet: number; post: string | null }
+  /** 일터를 분야와 힘에 맞춰 한 번에 채운다 */
+  | { type: 'pet/arrange' }
+  /** 일터에서 할 것(레시피·음식·물건)을 정한다 */
+  | { type: 'pet/order'; post: string; order: string | null }
   /** 마을에서 소모품(화약 등)을 qty개 산다. 판 도중에는 거부(판 계획이 가진 수를 본다) */
   | { type: 'supply/buy'; itemId: string; qty: number }
   /** 다음 등급 심사를 받는다: 조건 확인 → 심사비 → 등급 오름 */

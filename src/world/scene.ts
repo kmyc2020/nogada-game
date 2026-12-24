@@ -826,6 +826,23 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         );
       }
     }
+    for (const { x, y, pets: crew } of view.posts)
+      crew.forEach(({ emoji, ribbon, glow }, i) => {
+        // 일하느라 제자리에서 왔다 갔다 한다
+        const at = x + (i - (crew.length - 1) / 2) * 28;
+        const t = now / 900 + i * 2.1 + x;
+        const px = at + (calm ? 0 : Math.sin(t) * 7);
+        items.push({
+          y: y + 9,
+          draw: () =>
+            drawPet(g, emoji, px, y + 4, now, {
+              face: Math.cos(t) > 0 ? 1 : -1,
+              moving: !calm && Math.sin(t * 1.7) > 0,
+              ribbon,
+              glow,
+            }),
+        });
+      });
     for (const w of people())
       addPerson(items, {
         x: w.x,

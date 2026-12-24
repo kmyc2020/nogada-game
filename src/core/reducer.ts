@@ -82,6 +82,7 @@ import {
   rollGraft,
 } from './farm';
 import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
+import { arrangePosts, orderBlock, postBlock, putAtPost, unpost } from './posts';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import {
@@ -766,6 +767,7 @@ const handlers: HandlerTable = {
     const next = pet === null ? [] : leadWith(ctx.before, ctx.data, pet);
     if (draft.pets.with.join() === next.join()) return;
     draft.pets.with = next;
+    unpost(draft, next);
     ctx.emit({ type: 'pet/taken', petId: found?.def.id ?? null });
   },
   'pet/leave': (draft, { pet }, ctx) => {
@@ -811,6 +813,25 @@ const handlers: HandlerTable = {
     raise(draft, data, pet);
     const now = petOf(draft, data, pet)!;
     ctx.emit({ type: 'pet/raised', petId: now.def.id, cap: petCap(data, now) });
+  },
+  'pet/post': (draft, { pet, post }, ctx) => {
+    const { data, before } = ctx;
+    const block = postBlock(before, data, pet, post);
+    if (block) return ctx.reject(block);
+    if (post === null) unpost(draft, [pet]);
+    else putAtPost(draft, pet, post);
+    ctx.emit({ type: 'pet/posted', petId: petOf(before, data, pet)!.def.id, postId: post });
+  },
+  'pet/arrange': (draft, _action, ctx) => {
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    draft.pets.posts = arrangePosts(ctx.before, ctx.data);
+    ctx.emit({ type: 'pet/arranged', pets: Object.values(draft.pets.posts).flat().length });
+  },
+  'pet/order': (draft, { post, order }, ctx) => {
+    const block = orderBlock(ctx.before, ctx.data, post, order);
+    if (block) return ctx.reject(block);
+    if (order === null) delete draft.pets.orders[post];
+    else draft.pets.orders[post] = order;
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;

@@ -31,6 +31,7 @@ import {
   type Pet,
 } from '../src/core/pets';
 import { raiseBlock } from '../src/core/essence';
+import { postAt } from '../src/core/posts';
 import { isUnlocked, nextGrade } from '../src/core/progression';
 import { hoursLeft, itemCount } from '../src/core/selectors';
 import type { GameState } from '../src/core/state';
@@ -308,10 +309,17 @@ export function createAdventurer(host: AdventureHost) {
     const pair = mine.slice(0, data.pets.company).map((p) => p.own.no);
     if (get().pets.with.join() !== pair.join())
       for (const pet of [...pair].reverse()) act({ type: 'pet/take', pet });
+    // 남은 펫은 일터로 보낸다(M8-08f). 만들 것은 일꾼에게 시키던 그대로다
+    for (const post of data.pets.posts) {
+      const order = post.worksite && get().workers.recipes[post.worksite];
+      if (post.kind === 'craft' && order && get().pets.orders[post.id] !== order)
+        act({ type: 'pet/order', post: post.id, order });
+    }
+    if (mine.length > pair.length) act({ type: 'pet/arrange' });
     // 같은 종류로 남는 펫은 정수로 바꿔 데리고 다니는 펫의 상한을 올린다(M8-08f)
     const kept = new Set<string>(pair.map((no) => petOf(get(), data, no)!.def.id));
     const spare = mine
-      .filter((p) => !pair.includes(p.own.no))
+      .filter((p) => !pair.includes(p.own.no) && postAt(get(), p.own.no) === null)
       .filter((p) => kept.has(p.def.id) || !kept.add(p.def.id))
       .map((p) => p.own.no);
     for (const pet of spare) act({ type: 'pet/lock', pet, on: false });

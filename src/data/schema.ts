@@ -1783,6 +1783,8 @@ export type ExploreRoom = ExploreSite['rooms'][number];
 const byLevel = z.array(z.number().nonnegative()).min(1);
 /** 속성(LOOP §6.3): 물(불) · 바람(안개) · 땅(번개) · 빛(그림자)을 이긴다 */
 const petAttr = z.enum(['water', 'wind', 'earth', 'light']);
+/** 펫의 분야(M8-08f): 채굴 · 농사 · 낚시 · 장사와 숲 */
+const petField = z.enum(['mine', 'farm', 'sea', 'road']);
 export const petSchema = z.strictObject({
   id: contentId,
   name,
@@ -1793,6 +1795,8 @@ export const petSchema = z.strictObject({
   rarity: z.enum(['rare', 'epic']).optional(),
   /** 정해진 속성. 없으면 마리마다 다르게 타고난다 */
   attr: petAttr.optional(),
+  /** 일터에서 온 힘을 내는 분야 */
+  field: petField,
   desc: z.string().min(1).max(100),
   /** 만나는 자리 번호(fields.json meets.forks)와, 친해지기까지 먹이를 줄 횟수 */
   meet: z
@@ -1862,6 +1866,7 @@ export const petSchema = z.strictObject({
 export type PetDef = z.infer<typeof petSchema>;
 export type PetWay = z.infer<typeof petsSchema>['ways']['kinds'][number];
 export type PetTrickKind = PetDef['trick']['kind'];
+export type PetPost = z.infer<typeof petPost>;
 /** 별식 등급 두 단계의 배율 */
 const wayRanks = z.tuple([positive, positive]);
 /*
@@ -1883,6 +1888,31 @@ const petGrade = z.strictObject({
   }),
   /** 펫 장수에게 파는 값 */
   price: z.number().int().positive(),
+  /** 일터에 두면 하는 일(일꾼 한 명 = 1). steps의 다섯 레벨 값 */
+  work: byLevel,
+});
+/** 펫 일터(M8-08f). 밤 정산 때 일한다. 일꾼의 자원량은 쓰지 않는다 */
+const petPost = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  field: petField,
+  /**
+   * gather = 물건을 가져옴, craft = 정해 준 레시피를 만듦, kitchen = 정해 준 음식을 만듦, farm = 밭을 돌보고 시들기 전에 거둠,
+   * shop = 가게 손님을 더 부름, cart = 정해 준 물건을 다른 마을에 팖, patrol = 숲의 귀한 재료와 특이한 적을 찾음
+   */
+  kind: z.enum(['gather', 'craft', 'kitchen', 'farm', 'shop', 'cart', 'patrol']),
+  region: contentId,
+  /** 물건 목록(gather)이나 레시피(craft)를 빌려 오는 일꾼의 일터 */
+  worksite: contentId.optional(),
+  products: z.array(z.strictObject({ item: contentId, weight: positive })).optional(),
+  /** 마을에서 일하는 모습이 보이는 자리의 가운데(가게는 빌린 가게 앞) */
+  spot: z.tuple([z.number(), z.number()]),
+  /** 지역이 열린 것에 더해 필요한 조건 */
+  unlock: conditionSchema.optional(),
+  /** 힘 1(일꾼 한 명)이 하룻밤에 하는 양: 개수 / 묶음 / 그릇 / 돌봄 점수 / 손님 배수에 더할 값 / 나르는 부피 / 찾을 확률 */
+  output: positive,
+  desc: z.string().min(1).max(70),
 });
 export const petsSchema = z.strictObject({
   note,
@@ -1897,10 +1927,25 @@ export const petsSchema = z.strictObject({
   /** 데리고 다닐 수 있는 수. 맨 앞의 하나가 싸움에 나선다 */
   company: z.number().int().min(1).max(4),
   attrs: z.array(z.strictObject({ id: petAttr, name, emoji, color })).length(4),
-  /** 동료 마당. 첫 번째는 처음 모습 */
+  fields: z.array(z.strictObject({ id: petField, name, emoji })).length(4),
+  /** 분야가 안 맞는 펫이 일터에서 내는 힘의 몫 */
+  off: ratio,
+  /** 펫 일터. 앞에 적힌 것일수록 '알아서 배치'가 먼저 채운다 */
+  posts: z.array(petPost).min(1),
+  /** 동료 마당. 첫 번째는 처음 모습. posts = 펫을 둘 수 있는 일터 수와 한 곳에 두는 마리 수 */
   yard: z
     .array(
-      z.strictObject({ name, emoji, price: money, share: ratio, desc: z.string().min(1).max(60) }),
+      z.strictObject({
+        name,
+        emoji,
+        price: money,
+        share: ratio,
+        posts: z.strictObject({
+          sites: z.number().int().positive(),
+          each: z.number().int().positive(),
+        }),
+        desc: z.string().min(1).max(60),
+      }),
     )
     .min(1),
   /**

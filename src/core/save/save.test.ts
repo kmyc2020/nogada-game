@@ -315,6 +315,9 @@ describe('마이그레이션', () => {
       with: [],
       yard: 0,
       essence: {},
+      posts: {},
+      orders: {},
+      tip: null,
     });
   });
 
@@ -336,7 +339,13 @@ describe('마이그레이션', () => {
 
   it('v28 저장의 펫은 정수 없이 그대로 이어진다(M8-08f)', () => {
     const { raw, state } = fixtureOf(28);
-    expect(state.pets).toEqual({ ...(raw.state as unknown as GameState).pets, essence: {} });
+    expect(state.pets).toEqual({
+      ...(raw.state as unknown as GameState).pets,
+      essence: {},
+      posts: {},
+      orders: {},
+      tip: null,
+    });
   });
 
   it('v27 저장의 친해진 동물은 한 마리씩 되고, 자란 만큼·방향·데리고 다니던 것이 남는다(M8-08e)', () => {

@@ -272,7 +272,9 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
         plain[rng.int(0, plain.length - 1)]!.rare = site.rare;
       } else draft.explore[field.site] = { ...record, dry: record.dry + 1 };
     }
-    meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`));
+    const { tip } = before.pets;
+    const sure = tip?.day === day && tip.field === field.id;
+    meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`), sure);
     today = { day, foes, nodes, rested: false, fed: false };
     draft.fields.days[field.id] = today;
   }
@@ -288,14 +290,14 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
   }
 }
 
-/** 특이한 적: 가끔 오늘의 적 하나가 빛깔이 다른 것으로 바뀐다 */
-function meetOdd(data: GameData, field: FieldDef, foes: FieldFoe[], rng: Rng): void {
+/** 특이한 적: 가끔 오늘의 적 하나가 빛깔이 다른 것으로 바뀐다. sure = 순찰하던 펫이 보아 둔 자리 */
+function meetOdd(data: GameData, field: FieldDef, foes: FieldFoe[], rng: Rng, sure: boolean) {
   const { chance } = data.fields.params.odd;
   const site = data.trailById[field.site]!;
   const odd = site.rooms.flatMap((r) =>
     r.kind === 'fight' && r.odd && r.odd in field.foes.rooms ? [r] : [],
   );
-  if (odd.length === 0 || !rng.chance(chance)) return;
+  if (odd.length === 0 || (!rng.chance(chance) && !sure)) return;
   const room = odd[rng.int(0, odd.length - 1)]!;
   foes[0] = { ...foes[0]!, room: room.id, loot: rollLoot(room.loot, rng) };
 }

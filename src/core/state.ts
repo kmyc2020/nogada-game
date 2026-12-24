@@ -16,9 +16,10 @@ import { NEW_LEGENDS, type LegendsState } from './legends';
 import { NEW_SELF, type SelfState } from './growth';
 import { initMarket } from './market';
 import type { PetsState } from './pets';
+import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 29;
+export const SAVE_VERSION = 30;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -65,6 +66,8 @@ export interface DayReport {
   shop: ShopDayReport | null;
   /** 이날 밤 일꾼 생산·일당 (M4-04). 일꾼이 없었으면 null */
   workers: WorkerDayReport | null;
+  /** 이날 밤 일터의 펫이 한 일 (M8-08f). 둔 펫이 없으면 null */
+  pets: PetsDayReport | null;
   /** 이날 밤 설비 유지비·생산과 사업 배당 (M6-01). 아무 일도 없었으면 null */
   works: WorksDayReport | null;
   /** 정산 뒤 현금·예금 */
@@ -375,7 +378,18 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     gear: { plus: {}, quality: {}, trait: {} },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
-    pets: { owned: [], nextNo: 1, gifts: {}, misses: {}, with: [], yard: 0, essence: {} },
+    pets: {
+      owned: [],
+      nextNo: 1,
+      gifts: {},
+      misses: {},
+      with: [],
+      yard: 0,
+      essence: {},
+      posts: {},
+      orders: {},
+      tip: null,
+    },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },
     farm: { plantings: [], nextId: 1, strains: {}, graftMisses: 0 },

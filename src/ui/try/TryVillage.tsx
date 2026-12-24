@@ -2,7 +2,10 @@
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
+import { addToInventory } from '../../core/inventory';
 import { addPet } from '../../core/pets';
+import { arrangePosts } from '../../core/posts';
+import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -37,6 +40,27 @@ const PRESETS: Record<string, Preset> = {
         }
       }
       s.pets.essence = { common: 5, rare: 2, epic: 1 };
+    },
+  },
+  // 펫이 일하는 마을: 일터마다 벌써 둘씩 가 있고, 하룻밤 자면 가져온 것이 보인다
+  posts: {
+    place: 'place.yard',
+    prepare(s, data) {
+      PRESETS.bag!.prepare(s, data);
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 50_000;
+      s.fields.days = {
+        'field.bamboo': { day: 1, foes: [], nodes: [], rested: false, fed: false },
+      };
+      s.kitchen.known = { 'meal.grilled_fish': 0, 'meal.spicy_stew': 0 };
+      s.pets.orders = { 'post.kitchen': 'meal.grilled_fish', 'post.cart': 'craft.dried_mackerel' };
+      for (const [itemId, qty] of [
+        ['fish.mackerel', 30],
+        ['crop.radish', 10],
+        ['craft.dried_mackerel', 30],
+      ] as const)
+        addToInventory(s.inventory, itemId, qty);
+      s.pets.posts = arrangePosts(s, data);
     },
   },
 };

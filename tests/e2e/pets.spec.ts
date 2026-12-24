@@ -23,6 +23,9 @@ const withPuppy = (exp: number) => ({
   with: [1],
   yard: 0,
   essence: {},
+  posts: {},
+  orders: {},
+  tip: null,
 });
 
 test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는다', async ({ page }) => {
@@ -125,4 +128,48 @@ test('펫 가방: 초성으로 찾고, 여럿을 정수로 바꾸고, 합쳐서 
   await expect(page.getByTestId('pet-level')).toHaveText('Lv.20 / 20');
   await page.getByTestId('pet-raise').click();
   await expect(page.getByTestId('pet-level')).toHaveText('Lv.20 / 24');
+});
+
+test('펫 일터: 알아서 배치하고, 한 마리를 옮기고, 자고 나면 가져온 것이 보인다(M8-08f)', async ({
+  page,
+}) => {
+  await readyToExplore(page);
+  const puppy = withPuppy(60);
+  const kinds = ['pet.otter', 'pet.goat'];
+  await page.evaluate(
+    (pets) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.pets = pets;
+      api.replaceState(s);
+    },
+    {
+      ...puppy,
+      yard: 1,
+      owned: [
+        puppy.owned[0]!,
+        ...kinds.map((kind, i) => ({ ...puppy.owned[0]!, no: i + 2, kind })),
+      ],
+      nextNo: 4,
+    },
+  );
+  await visit(page, 'place.yard');
+  await page.getByTestId('post-arrange').click();
+  expect((await gameState(page)).pets.posts).toEqual({ 'post.fishery': [2], 'post.field': [3] });
+  // 어장의 수달을 불러오고 염소를 보낸다
+  const posts = page.getByTestId('pet-posts');
+  await posts.getByTestId('post.fishery').click();
+  await page.getByTestId('post-crew').getByTestId('worker-2').click();
+  await page.getByTestId('post-spare').getByTestId('worker-3').click();
+  expect((await gameState(page)).pets.posts).toEqual({ 'post.fishery': [3] });
+  // 펫 자세히에서 보내고 부른다
+  await page.getByTestId('pet-bag').getByTestId('pet-pet.otter').click();
+  await page.getByTestId('pet-work').click();
+  await page.getByTestId('send-post.field').click();
+  await expect(page.getByTestId('pet-at')).toContainText('너른 들');
+  await page.evaluate(() => window.__nogadaTest!.dispatch({ type: 'day/sleep' }));
+  expect((await gameState(page)).lastReport!.pets!.posts.map((p) => p.postId)).toEqual([
+    'post.fishery',
+    'post.field',
+  ]);
 });

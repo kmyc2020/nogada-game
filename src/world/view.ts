@@ -13,6 +13,7 @@ import {
   type PetRibbon,
   isWith,
 } from '../core/pets';
+import { postAt, postCrew } from '../core/posts';
 import type { GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
@@ -78,6 +79,12 @@ export interface WorldView {
   pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null }[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: { emoji: string; glow: string | null }[] };
+  /** 이 마을의 일터에서 일하는 펫들(M8-08f) */
+  posts: {
+    x: number;
+    y: number;
+    pets: { emoji: string; glow: string | null; ribbon: PetRibbon | null }[];
+  }[];
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
   happening: HappeningView | null;
   /** 마을에 나와 있는 이름 있는 이웃(M8-01) */
@@ -422,10 +429,24 @@ export function worldView(state: GameState, data: GameData): WorldView {
       ribbon: petRibbon(petWay(data, p.own)),
       glow: petGlow(data, p),
     })),
+    posts: data.pets.posts.flatMap((post) => {
+      const crew = postCrew(state, data, post.id);
+      if (post.region !== map.region || crew.length === 0) return [];
+      // 가게를 돕는 펫은 빌린 가게 앞에 있다
+      const shop =
+        post.kind === 'shop' && map.places.find((p) => p.window.site === state.shop.spotId);
+      const [x, y] = shop ? [shop.at[0], shop.at[1] + 30] : post.spot;
+      const pets = crew.map((p) => ({
+        emoji: p.def.emoji,
+        glow: petGlow(data, p),
+        ribbon: petRibbon(petWay(data, p.own)),
+      }));
+      return [{ x, y, pets }];
+    }),
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)
-        .filter((p) => !state.pets.with.includes(p.own.no))
+        .filter((p) => !state.pets.with.includes(p.own.no) && !postAt(state, p.own.no))
         .map((p) => ({ emoji: p.def.emoji, glow: petGlow(data, p) })),
     },
     happening: happeningView(state, data),

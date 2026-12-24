@@ -50,6 +50,12 @@ export interface PetsState {
   yard: number;
   /** 등급마다 가진 정수(M8-08f) */
   essence: Record<string, number>;
+  /** 일터마다 둔 펫의 번호(M8-08f, core/posts) */
+  posts: Record<string, number[]>;
+  /** 일터마다 정해 준 것(레시피·음식·물건의 ID) */
+  orders: Record<string, string>;
+  /** 순찰하던 펫이 알려 준, 특이한 적이 나오는 날과 필드 */
+  tip: { day: number; field: string } | null;
 }
 
 /** 한 마리와 그 종류의 정의 */
@@ -120,7 +126,12 @@ export const expLeft = (data: GameData, pet: Pet) =>
   Math.max(0, xpForLevel(data, petCap(data, pet)) - pet.own.exp);
 
 /** 다섯 칸 배열에서 그 레벨의 값. 정해진 레벨 사이는 고르게 잇는다 */
-function atLevel(data: GameData, def: PetDef, level: number, list: readonly number[]): number {
+export function atLevel(
+  data: GameData,
+  def: PetDef,
+  level: number,
+  list: readonly number[],
+): number {
   const { steps } = data.pets.grades[petGrade(def)];
   const i = steps.findIndex((n) => n >= level);
   if (i < 0) return list.at(-1)!;
@@ -142,12 +153,14 @@ export function growPet(draft: GameState, data: GameData, no: number, xp: number
   return after > before ? after : null;
 }
 
-/** 내가 얻은 경험치를 펫도 얻는다: 따라오면 그대로, 마당에서 쉬면 절반. 따라오다 자란 펫을 돌려준다 */
+/** 내가 얻은 경험치를 펫도 얻는다: 따라오면 그대로, 일터에 있거나 마당에서 쉬면 절반. 따라오다 자란 펫을 돌려준다 */
 export function petsGain(draft: GameState, data: GameData, xp: number) {
   const rest = draft.pets.yard > 0 ? Math.floor(xp * data.pets.xp.rest) : 0;
+  const busy = Object.values(draft.pets.posts).flat();
+  const half = Math.floor(xp * data.pets.xp.rest);
   return petsOf(draft, data).flatMap(({ own }) => {
     const near = draft.pets.with.includes(own.no);
-    const level = growPet(draft, data, own.no, near ? xp : rest);
+    const level = growPet(draft, data, own.no, near ? xp : busy.includes(own.no) ? half : rest);
     return near && level !== null ? [{ petId: own.kind, level }] : [];
   });
 }
@@ -422,7 +435,7 @@ export const isWith = (state: GameState, kind: string): boolean =>
 // ── 마을 도움 ───────────────────────────────────────────────
 
 /** 배열이 처음 상한에서 끝나는 등급(일반)은 상한을 올린 만큼 도움이 더 커진다 */
-function beyond(data: GameData, pet: Pet): number {
+export function beyond(data: GameData, pet: Pet): number {
   const { cap, raise } = data.pets.grades[petGrade(pet.def)];
   const over = petLevel(data, pet) - cap;
   if (!raise.help || over <= 0) return 1;

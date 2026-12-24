@@ -136,3 +136,4 @@
 - [M8-08e ③] 판 재주 열 가지: 규칙은 `core/jobs/pal.ts`와 각 판의 계획(성과 모양은 그대로라 저장은 28, 심은 것에 선택 칸 `pollen` 하나). 그림은 `minigames/engine/pal.ts`. 맛보기 `?try=pal`
 - [M8-08e ④] 에픽 펫 넷(우두머리, G3부터)과 두 마리 데리고 다니기: `pets.company`, 액션 `pet/take`(맨 앞에 세움)·`pet/leave`. 판의 재주는 데리고 다니는 펫 모두에게서 더한다. 저장은 28 그대로(`with`가 이미 목록). 이것으로 M8-08e 끝
 - [M8-08f ①] 정수와 펫 가방: 규칙 `core/essence.ts`, 창 `windows/petBag.tsx`, 저장 29(`pets.essence`). 마을의 창을 바로 여는 맛보기 틀 `ui/try/TryVillage.tsx`(`?try=bag`). 봇이 정수로 상한을 올려도 `adventure.loot` 60판 0.467
+- [M8-08f ②] 펫 일터 열한 곳: 배치 규칙 `core/posts.ts`, 밤일 `core/postWork.ts`(정산 2.7단계, 공방 일은 일꾼과 `craftNight`을 함께 씀), 창 `windows/petPosts.tsx`, 저장 30(`pets.posts·orders·tip`, `lastReport.pets`). 마당 4단계 펫 마을. `?try=posts`

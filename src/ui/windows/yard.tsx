@@ -45,6 +45,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { Essences, essenceText, PetBag, SendOff } from './petBag';
+import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
 
 const ty = text.village.yard;
@@ -70,6 +71,7 @@ export function YardWindow({ state, data }: WindowProps) {
           onSent={() => setPicked(state.pets.with[0] ?? data.pets.pets[0]!.id)}
         />
       )}
+      {mine.length > 0 && <Posts state={state} data={data} />}
       <Essences state={state} data={data} />
       {strangers.length > 0 && <h4 class="section-title">❔ {ty.strangers}</h4>}
       <Tiles label={ty.strangers}>
@@ -362,6 +364,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
           </button>
         )}
       </div>
+      {!together && <SendToWork pet={mine} state={state} data={data} />}
       {parting && !own.locked && !together && (
         <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
       )}

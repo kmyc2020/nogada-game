@@ -1231,10 +1231,8 @@ function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
       box(g, a.x - 1 + (i * (a.w - 3)) / 6, y - 5, 4.5, 15, 2, '#b98a55');
   };
   rail(top - 3);
-  if (level >= 1) {
-    // 동료 집
-    const hx = a.x + 8;
-    const hy = a.y + 12;
+  // 동료 집. 펫 마을이 되면 한 채가 더 선다
+  const house = (hx: number, hy: number, roof: string) => {
     box(g, hx + 3, hy + 13, 28, 20, 2, '#e2c08d');
     g.fillStyle = '#5b3f28';
     g.beginPath();
@@ -1242,13 +1240,15 @@ function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
     g.lineTo(hx + 24, hy + 33);
     g.lineTo(hx + 10, hy + 33);
     g.fill();
-    g.fillStyle = snow ? '#f4f6f8' : '#c0582b';
+    g.fillStyle = snow ? '#f4f6f8' : roof;
     g.beginPath();
     g.moveTo(hx - 2, hy + 15);
     g.lineTo(hx + 17, hy - 2);
     g.lineTo(hx + 36, hy + 15);
     g.fill();
-  }
+  };
+  if (level >= 1) house(a.x + 8, a.y + 12, '#c0582b');
+  if (level >= 3) house(a.x + a.w - 42, a.y + 6, '#4b8fbf');
   if (level >= 2) {
     // 시소와 공
     const sx = a.x + a.w - 24;

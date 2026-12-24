@@ -92,6 +92,19 @@ const dayReportSchema = z.strictObject({
   loanOverdue: z.boolean(),
   shop: z.nullable(shopDayReportSchema),
   workers: z.nullable(workerDayReportSchema),
+  pets: z.nullable(
+    z.strictObject({
+      posts: z.array(
+        z.strictObject({
+          postId: z.string(),
+          made: itemQtys,
+          money: nonNeg,
+          stopped: z.nullable(z.enum(['storage', 'recipe', 'input'])),
+          field: z.nullable(z.string()),
+        }),
+      ),
+    }),
+  ),
   works: z.nullable(
     z.strictObject({
       upkeep: nonNeg,
@@ -228,6 +241,9 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     with: z.array(pos),
     yard: nonNeg,
     essence: z.record(z.string(), nonNeg),
+    posts: z.record(z.string(), z.array(pos)),
+    orders: z.record(z.string(), z.string()),
+    tip: z.nullable(z.strictObject({ day: pos, field: z.string() })),
   }),
   bank: z.strictObject({
     deposit: nonNeg,

@@ -178,6 +178,7 @@ describe('데리고 다니기와 마당', () => {
     const full = puppy.help.rate[0]!;
     expect(helpRate(s, data, mine(s, puppy))).toBe(full);
     s = act(s, { type: 'pet/take', pet: null }).state;
+    s = { ...s, player: { ...s.player, money: 1_000_000 } };
     for (const yard of data.pets.yard.slice(1)) {
       const money = s.player.money;
       const r = act(s, { type: 'pet/build' });

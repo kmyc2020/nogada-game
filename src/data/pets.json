@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -13,7 +13,8 @@
         "cost": [1, 1, 2, 2, 3],
         "help": 1.25
       },
-      "price": 150
+      "price": 150,
+      "work": [0.06, 0.08, 0.1, 0.12, 0.15]
     },
     "rare": {
       "cap": 20,
@@ -30,7 +31,8 @@
         "step": 4,
         "cost": [1, 1, 2, 2, 3]
       },
-      "price": 700
+      "price": 700,
+      "work": [0.25, 0.28, 0.31, 0.33, 0.35]
     },
     "epic": {
       "cap": 30,
@@ -47,7 +49,8 @@
         "step": 10,
         "cost": [1, 1, 2, 2, 3]
       },
-      "price": 3000
+      "price": 3000,
+      "work": [0.5, 0.55, 0.6, 0.65, 0.7]
     }
   },
   "fuse": 3,
@@ -85,21 +88,44 @@
       "emoji": "🌱",
       "price": 0,
       "share": 0,
-      "desc": "데리고 다니는 동료만 일을 돕습니다."
+      "desc": "데리고 다니는 동료만 일을 돕습니다.",
+      "posts": {
+        "sites": 1,
+        "each": 1
+      }
     },
     {
       "name": "동료 집",
       "emoji": "🏡",
       "price": 5000,
       "share": 0.5,
-      "desc": "마당에서 쉬는 동료들도 절반만큼 일을 돕습니다."
+      "desc": "마당에서 쉬는 동료들도 절반만큼 일을 돕습니다.",
+      "posts": {
+        "sites": 11,
+        "each": 1
+      }
     },
     {
       "name": "놀이터",
       "emoji": "🎡",
       "price": 20000,
       "share": 1,
-      "desc": "모든 동료가 마음껏 놀고, 모두 온 힘으로 돕습니다."
+      "desc": "모든 동료가 마음껏 놀고, 모두 온 힘으로 돕습니다.",
+      "posts": {
+        "sites": 11,
+        "each": 2
+      }
+    },
+    {
+      "name": "펫 마을",
+      "emoji": "🏘️",
+      "price": 200000,
+      "share": 1,
+      "posts": {
+        "sites": 11,
+        "each": 3
+      },
+      "desc": "집이 여러 채 늘어섭니다. 일터마다 셋씩 보낼 수 있습니다."
     }
   ],
   "ways": {
@@ -144,6 +170,191 @@
       }
     ]
   },
+  "fields": [
+    {
+      "id": "mine",
+      "name": "채굴",
+      "emoji": "⛏️"
+    },
+    {
+      "id": "farm",
+      "name": "농사",
+      "emoji": "🌾"
+    },
+    {
+      "id": "sea",
+      "name": "낚시",
+      "emoji": "🐟"
+    },
+    {
+      "id": "road",
+      "name": "장사·숲",
+      "emoji": "🧭"
+    }
+  ],
+  "off": 0.5,
+  "posts": [
+    {
+      "id": "post.fishery",
+      "name": "앞바다 어장",
+      "emoji": "🎣",
+      "field": "sea",
+      "kind": "gather",
+      "region": "region.mulbitnaru",
+      "worksite": "worksite.fishery",
+      "spot": [545, 985],
+      "output": 24,
+      "desc": "밤마다 흔한 생선을 물어 옵니다. 어장의 물고기는 줄지 않습니다."
+    },
+    {
+      "id": "post.field",
+      "name": "너른 들",
+      "emoji": "🥬",
+      "field": "farm",
+      "kind": "gather",
+      "region": "region.mulbitnaru",
+      "worksite": "worksite.field",
+      "spot": [230, 302],
+      "output": 13,
+      "desc": "철에 맞는 채소를 거둬 옵니다."
+    },
+    {
+      "id": "post.vein",
+      "name": "솔재 광맥",
+      "emoji": "⛏️",
+      "field": "mine",
+      "kind": "gather",
+      "region": "region.soljae",
+      "worksite": "worksite.vein",
+      "spot": [362, 290],
+      "output": 30,
+      "desc": "흔한 광석을 캐서 솔재 창고에 쌓습니다."
+    },
+    {
+      "id": "post.dive",
+      "name": "섬 물질터",
+      "emoji": "🤿",
+      "field": "sea",
+      "kind": "gather",
+      "region": "region.meonmul",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          }
+        ]
+      },
+      "products": [
+        {
+          "item": "sea.seaweed",
+          "weight": 5
+        },
+        {
+          "item": "sea.conch",
+          "weight": 3
+        },
+        {
+          "item": "sea.urchin",
+          "weight": 2
+        }
+      ],
+      "spot": [570, 745],
+      "output": 16,
+      "desc": "미역과 소라, 성게를 건져 섬 창고에 넣습니다."
+    },
+    {
+      "id": "post.workshop",
+      "name": "공방",
+      "emoji": "🛠️",
+      "field": "mine",
+      "kind": "craft",
+      "region": "region.mulbitnaru",
+      "worksite": "worksite.workshop",
+      "spot": [402, 590],
+      "output": 5,
+      "desc": "정해 준 물건을 창고의 재료로 밤새 만듭니다."
+    },
+    {
+      "id": "post.forge",
+      "name": "대장간",
+      "emoji": "⚒️",
+      "field": "mine",
+      "kind": "craft",
+      "region": "region.soljae",
+      "worksite": "worksite.forge",
+      "spot": [155, 514],
+      "output": 5,
+      "desc": "정해 준 쇠붙이를 솔재 창고의 재료로 밤새 만듭니다."
+    },
+    {
+      "id": "post.shop",
+      "name": "내 가게",
+      "emoji": "🏪",
+      "field": "road",
+      "kind": "shop",
+      "region": "region.mulbitnaru",
+      "spot": [300, 790],
+      "output": 0.4,
+      "desc": "가게 앞에서 재롱을 부려 손님을 더 부릅니다. 점원이 있어야 문을 엽니다."
+    },
+    {
+      "id": "post.farm",
+      "name": "내 밭",
+      "emoji": "🌱",
+      "field": "farm",
+      "kind": "farm",
+      "region": "region.mulbitnaru",
+      "spot": [195, 505],
+      "output": 2,
+      "desc": "밤마다 물을 주고, 시들기 전에 거둡니다."
+    },
+    {
+      "id": "post.kitchen",
+      "name": "부엌",
+      "emoji": "🍲",
+      "field": "farm",
+      "kind": "kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "record": "money.earned",
+        "min": 1200
+      },
+      "spot": [671, 412],
+      "output": 4,
+      "desc": "만들어 본 음식 가운데 정해 준 것을 값싼 재료로 끓입니다."
+    },
+    {
+      "id": "post.cart",
+      "name": "장삿길 수레",
+      "emoji": "🛒",
+      "field": "road",
+      "kind": "cart",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "spot": [880, 600],
+      "output": 24,
+      "desc": "정해 준 물건을 물빛나루 창고에서 실어다 값이 가장 좋은 다른 마을에 팝니다."
+    },
+    {
+      "id": "post.patrol",
+      "name": "숲 순찰",
+      "emoji": "🐾",
+      "field": "road",
+      "kind": "patrol",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "spot": [725, 180],
+      "output": 0.8,
+      "desc": "가 본 숲을 돌며 귀한 재료를 주워 오고, 특이한 적이 나온 자리를 알려 줍니다."
+    }
+  ],
   "pets": [
     {
       "id": "pet.puppy",
@@ -166,6 +377,7 @@
           "craft.potato_pancake"
         ]
       },
+      "field": "road",
       "desc": "꼬리를 쉴 새 없이 흔듭니다. 밥 냄새를 맡으면 어디든 따라옵니다.",
       "trick": {
         "kind": "bark",
@@ -205,6 +417,7 @@
         "categories": ["fish"],
         "items": []
       },
+      "field": "sea",
       "desc": "물고기라면 자다가도 일어납니다. 배 위에 조개를 올려놓고 다닙니다.",
       "trick": {
         "kind": "splash",
@@ -244,6 +457,7 @@
         "categories": [],
         "items": ["loot.acorn", "supply.worm", "supply.shrimp", "herb.pine_nut", "crop.melon"]
       },
+      "field": "road",
       "desc": "이 마을 저 마을 소식을 다 압니다. 반짝이는 것도 좋아하지만 벌레를 더 좋아합니다.",
       "trick": {
         "kind": "swirl",
@@ -289,6 +503,7 @@
           "herb.dried_mushroom"
         ]
       },
+      "field": "mine",
       "desc": "땅만 보면 파고 싶어 합니다. 파 놓은 구멍을 메우는 법은 모릅니다.",
       "trick": {
         "kind": "dig",
@@ -328,6 +543,7 @@
         "categories": ["crop"],
         "items": ["herb.bellflower"]
       },
+      "field": "farm",
       "desc": "무엇이든 일단 먹어 보고 생각합니다. 고집이 셉니다.",
       "trick": {
         "kind": "ram",
@@ -367,6 +583,7 @@
         "categories": ["fish"],
         "items": ["craft.dried_goby", "craft.dried_mackerel", "craft.dried_rockfish"]
       },
+      "field": "road",
       "desc": "부르면 못 들은 척하지만 생선을 꺼내면 어느새 옆에 있습니다.",
       "trick": {
         "kind": "swirl",
@@ -411,6 +628,7 @@
           "herb.dried_mushroom"
         ]
       },
+      "field": "mine",
       "desc": "앞발이 삽보다 큽니다. 광맥 냄새를 맡으면 땅부터 팝니다.",
       "trick": {
         "kind": "dig",
@@ -450,6 +668,7 @@
         "categories": ["crop"],
         "items": ["herb.bellflower", "craft.potato_pancake"]
       },
+      "field": "farm",
       "desc": "꽃가루를 옮기느라 늘 바쁩니다. 다녀간 밭은 열매가 주렁주렁합니다.",
       "trick": {
         "kind": "swirl",
@@ -489,6 +708,7 @@
         "categories": ["fish"],
         "items": []
       },
+      "field": "sea",
       "desc": "물속에서 숨을 오래 참습니다. 잡은 고기를 자랑하듯 내밉니다.",
       "trick": {
         "kind": "splash",
@@ -527,6 +747,7 @@
         "categories": ["crop"],
         "items": ["supply.riceball", "herb.bellflower"]
       },
+      "field": "road",
       "desc": "작아도 힘이 장사입니다. 짐을 보면 등부터 들이밉니다.",
       "trick": {
         "kind": "ram",
@@ -565,6 +786,7 @@
         "categories": [],
         "items": ["loot.egg", "craft.potato_pancake", "supply.riceball"]
       },
+      "field": "mine",
       "desc": "꼬리 끝에 불씨가 켜져 있습니다. 화덕 옆자리는 늘 제 것입니다.",
       "trick": {
         "kind": "ram",
@@ -604,6 +826,7 @@
         "categories": [],
         "items": ["supply.worm", "herb.dried_mushroom", "crop.radish"]
       },
+      "field": "farm",
       "desc": "등이 금빛으로 반짝입니다. 밭에 앉혀 두면 벌레가 씨도 안 남습니다.",
       "trick": {
         "kind": "swirl",
@@ -643,6 +866,7 @@
         "categories": ["fish"],
         "items": []
       },
+      "field": "sea",
       "desc": "하얀 배를 깔고 미끄러져 다닙니다. 큰 고기가 어디 있는지 늘 압니다.",
       "trick": {
         "kind": "splash",
@@ -687,6 +911,7 @@
         "categories": [],
         "items": ["loot.egg", "supply.riceball", "herb.bellflower"]
       },
+      "field": "road",
       "desc": "다리가 셋이라 하나는 늘 보물을 쥐고 있습니다. 높이 날아 숨은 곳을 다 봅니다.",
       "trick": {
         "kind": "dig",

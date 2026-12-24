@@ -1,3 +1,6 @@
+import { Fragment } from 'preact';
+import { postOf } from '../../core/posts';
+import type { PetsDayReport } from '../../core/postWork';
 import { dayInSeason, daysUntilMarketDay, seasonOf } from '../../core/calendar';
 import { marketCell } from '../../core/market';
 import { eventsOn, rumorsOn } from '../../core/world';
@@ -16,6 +19,14 @@ const t = text.report;
 /** 시세가 이만큼(비율) 넘게 바뀐 물건만 보여 준다 */
 const PRICE_NOTE_MIN = 0.03;
 const PRICE_NOTE_MAX_ROWS = 4;
+
+/** 일터의 펫들이 가져온 것(물건마다 모두 더해서) */
+function petsMade(report: PetsDayReport): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { itemId, qty } of report.posts.flatMap((p) => p.made))
+    out.set(itemId, (out.get(itemId) ?? 0) + qty);
+  return out;
+}
 
 /** 정산 리포트: 하루를 마치면 전면으로 보여 준다(어제 정산 다시 보기도 같은 창) */
 export function DayReportDialog({ report, onClose }: { report: DayReport; onClose(): void }) {
@@ -155,6 +166,39 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           {report.workers.left > 0 && (
             <p class="notice notice--warn">{t.workersLeft(report.workers.left)}</p>
           )}
+        </div>
+      )}
+
+      {report.pets && (
+        <div class="stack stack--tight" data-testid="report-pets">
+          <p>
+            {t.petsLine(
+              [
+                ...[...petsMade(report.pets)].map(
+                  ([itemId, qty]) => `${data.itemById[itemId]?.name ?? itemId} ${qty}`,
+                ),
+                ...report.pets.posts.flatMap((p) =>
+                  p.money > 0 ? [t.petsSold(formatMoney(p.money))] : [],
+                ),
+              ].join(', ') || t.petsNone,
+            )}
+          </p>
+          {report.pets.posts.map((p) => {
+            const field = p.field && data.fieldById[p.field];
+            const post = postOf(data, p.postId);
+            return (
+              <Fragment key={p.postId}>
+                {field && <p class="notice notice--celebrate">{t.petsTip(field.name)}</p>}
+                {p.stopped && (
+                  <p class="notice notice--warn">
+                    {post?.kind === 'cart'
+                      ? t.cartStopped[p.stopped]
+                      : t.workersStopped[p.stopped](post?.name ?? p.postId)}
+                  </p>
+                )}
+              </Fragment>
+            );
+          })}
         </div>
       )}
 

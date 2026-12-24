@@ -74,6 +74,7 @@ export type RejectReason =
   | 'pet-grown'
   | 'pet-locked'
   | 'pet-with'
+  | 'post-full'
   | 'no-essence'
   | 'cap-max'
   | 'pet-dislikes'
@@ -138,6 +139,8 @@ export type GameEvent =
       exp: number;
       level: number | null;
     }
+  | { type: 'pet/posted'; petId: string; postId: string | null }
+  | { type: 'pet/arranged'; pets: number }
   | { type: 'pet/fused'; grade: string }
   | { type: 'pet/raised'; petId: string; cap: number }
   | { type: 'pet/yard-built'; yard: number; price: number }
