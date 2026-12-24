@@ -21,6 +21,8 @@ import { drawGround, drawProp, drawWaves } from '../../world/art';
 import { canStand, clearLine, findPath, nearestFree, slide, type Point } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
+import { cue, setOverPlace } from '../../audio/cue';
+import { seaNear } from '../../audio/nature';
 import { bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
@@ -192,6 +194,9 @@ const BREATH_COLORS = ['#e8590c', '#b197fc', '#f59f00', '#5f3dc4'] as const;
 const FIRST_STUN_MS = 1100;
 /** 싸움이 끝난 뒤 다른 적이 못 알아보는 시간 */
 const CALM_MS = 1600;
+/** 필드에서 활이 먼저 닿는 거리와, 줍고 캐는 것에 손이 닿는 거리 */
+const FIELD_SHOT = 120;
+const HAND_REACH = 70;
 const NEAR = 52;
 /** 길에서 만난 일이 말을 걸어 오는 거리. 길 폭을 덮어 모르고 지나치지 않게 한다 */
 const ROAD_NEAR = 84;
@@ -204,6 +209,8 @@ const GROUND_PAD = 140;
 const DUSK_MIN = 180;
 const FADE_MS = 450;
 const NAME_MS = 1900;
+
+const LISTEN_MS = 700;
 
 export function createFieldScene(
   plan: FieldPlan,
@@ -814,13 +821,20 @@ export function createFieldScene(
     aimAt = null;
   }
 
+  /** 활은 필드에서도 멀리서 먼저 쏜다(M9-03). 줍는 것은 다가가야 한다 */
+  const foeReach = Math.min(weapon.light.reach, FIELD_SHOT);
+  const nodeReach = Math.min(weapon.light.reach, HAND_REACH);
+  /** 멀리서 쏠 때는 사이가 막히지 않아야 한다 */
+  const inSight = (p: Point) =>
+    !weapon.bow || dist(p, me) < 80 || clearLine(walkable, feetOf(p), feetOf(me));
+
   function nearestTarget(): { p: Point; hit(): void } | null {
     let best: { p: Point; hit(): void } | null = null;
     let bestD = Infinity;
-    const reach = weapon.light.reach + cfg.radius;
+    const reach = foeReach + cfg.radius;
     for (const f of foes) {
       const d = dist(f, me) - f.def.radius;
-      if (f.mode !== 'gone' && d < reach + 10 && d < bestD) {
+      if (f.mode !== 'gone' && d < reach + 10 && d < bestD && inSight(f)) {
         best = { p: f, hit: () => engage(f, true) };
         bestD = d;
       }
@@ -828,7 +842,7 @@ export function createFieldScene(
     if (best) return best;
     for (const n of nodes) {
       const d = dist(n, me) - 18;
-      if (!n.taken && d < reach && d < bestD) {
+      if (!n.taken && d < nodeReach + cfg.radius && d < bestD) {
         best = { p: n, hit: () => hitNode(n) };
         bestD = d;
       }
@@ -836,9 +850,18 @@ export function createFieldScene(
     return best;
   }
 
+  /** 자연 소리(M9-03): 갯벌에서는 물가에 다가갈수록 파도가 커진다 */
+  let listenAt = 0;
+  function listen() {
+    listenAt = now + LISTEN_MS;
+    const sea = map.theme === 'shore' ? seaNear(map.areas, me) : 0;
+    setOverPlace({ ground: map.theme, sea });
+  }
+
   function hitNode(n: Node) {
     n.hits += 1;
     n.shakeAt = now;
+    cue(n.plan.art === 'rock' ? 'pick' : 'dig');
     if (n.hits < (n.plan.art === 'rock' ? 2 : 1)) return;
     n.taken = true;
     if (!tell({ type: 'field/pick', node: n.plan.index })) return;
@@ -851,6 +874,7 @@ export function createFieldScene(
     const t = nearestTarget();
     if (t) me.dir = Math.atan2(t.p.y - me.y, t.p.x - me.x);
     me.swing = { heavy: false, at: now, dir: me.dir, done: false };
+    cue(weapon.bow ? 'bow' : 'swing');
   }
 
   /** 땅·적·덤불을 눌렀다 */
@@ -868,7 +892,7 @@ export function createFieldScene(
       const r = 'foe' in aimAt ? aimAt.foe.def.radius : 18;
       const gone = 'foe' in aimAt ? aimAt.foe.mode === 'gone' : aimAt.node.taken;
       if (gone) aimAt = null;
-      else if (dist(t, me) - r < weapon.light.reach + 2) {
+      else if (dist(t, me) - r < ('foe' in aimAt ? foeReach : nodeReach) + 2 && inSight(t)) {
         path = [];
         swing();
         return { x: 0, y: 0 };
@@ -922,6 +946,7 @@ export function createFieldScene(
     if (cmd.dash && now >= me.dashReadyAt) {
       const a = me.moving ? Math.atan2(my, mx) : me.dir;
       me.dash = { until: now + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
+      cue('dash');
       me.dashReadyAt = now + cfg.dash.cooldownMs * fighter.talents.cooldown;
     }
     if (me.dash && now >= me.dash.until) me.dash = null;
@@ -932,6 +957,7 @@ export function createFieldScene(
         .sort((a, b) => dist(a, me) - dist(b, me))[0];
       const a = f ? Math.atan2(f.y - me.y, f.x - me.x) : me.dir;
       const { speed } = cfg.throw;
+      cue('throw');
       stones.push({
         x: me.x,
         y: me.y,
@@ -1038,6 +1064,7 @@ export function createFieldScene(
     notes = notes.filter((n) => now - n.at < NOTE_MS);
     flies = flies.filter((f) => now - f.at < FLY_MS);
     if (closing && now - closing.at > RING_OUT_MS) closing = null;
+    if (now >= listenAt) listen();
     if (fight) {
       stepFight(dtMs, input);
       if (fight)

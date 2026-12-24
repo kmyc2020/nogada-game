@@ -12,6 +12,7 @@
  * 판 계획(광석·금·단단함 배치)은 코어가 정하고, 여기서는 친 칸 순서(성과)만 만든다.
  * 캔 것·낙석 계산은 코어의 재생(replayMining)을 그대로 쓴다(화면과 보상이 어긋나지 않게).
  */
+import { cue } from '../../audio/cue';
 import {
   blastArea,
   crackNearby,
@@ -205,6 +206,7 @@ export function createMiningScene(
   /** 한 수를 둔 뒤: 낙석·끝·힘 소진 안내 */
   const afterMove = (at: number) => {
     if (replay.rockfallAt !== null) {
+      cue('blast');
       say('rockfall', at);
       overAt = at;
       return;
@@ -238,6 +240,8 @@ export function createMiningScene(
     const meltedBefore = replay.melted;
     const cleavedBefore = replay.cleaved.length;
     replay = replayOf();
+    cue('pick');
+    if (replay.collected.length > before) cue('item');
     if (replay.helped.length > helpedBefore) {
       if (replay.melted > meltedBefore) {
         pal.act(at, 'smelt');

@@ -151,6 +151,9 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
           (th) => th.kind === 'circle' && th.hazard !== undefined && seesHazard(th.hazard),
         );
         [input.moveX, input.moveY] = around(s, toward, bad);
+      } else if (weapon.bow && !away && skill.notice > 0 && dist < weapon.bow.near + 25) {
+        // 바짝 붙으면 약하니 물러나며 당긴다
+        [input.moveX, input.moveY] = inward(s, toward + Math.PI);
       } else if (curled && dist < want - 15) {
         input.moveX = -Math.cos(toward);
         input.moveY = -Math.sin(toward);
@@ -168,6 +171,11 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
         const left = s.foe.until - s.t;
         if (skill.heavy && foeIsOpen(plan, s) && left > weapon.light.duration + me.chargeMs + 250) {
           held = STEP - weapon.light.duration;
+          input.attackHeld = true;
+          held = 1;
+        }
+        // 활은 늘 끝까지 당긴다
+        if (skill.notice > 0 && weapon.bow) {
           input.attackHeld = true;
           held = 1;
         }

@@ -8,6 +8,7 @@
  *
  * 판 계획은 코어가 정하고, 여기서는 고른 손질 순서(성과)만 만든다. 눈금 변화와 점수는 코어 함수를 그대로 쓴다.
  */
+import { cue } from '../../audio/cue';
 import {
   bandAt,
   driftAt,
@@ -94,6 +95,7 @@ export function createWorkshopScene(
   const finish = (at: number) => {
     overAt = at;
     const { quality, mended } = finalReplay();
+    cue('good');
     const text = extra === undefined ? 'done' : mended === null ? 'extraSame' : 'extraDone';
     note = {
       text: label(text)
@@ -114,6 +116,7 @@ export function createWorkshopScene(
     }
     choices.push(c);
     const score = turnScore(plan, turn, state.gauge);
+    cue(score >= 1 ? 'pick' : 'knock');
     note = {
       text: (score >= 1
         ? label('inBand')

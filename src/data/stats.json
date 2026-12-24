@@ -352,6 +352,12 @@
     "note": "구르기를 마친 뒤 처음 치는 한 대에 더해지는 배율"
   },
   {
+    "id": "combat.back",
+    "name": "되돌아오는 화살",
+    "default": 0,
+    "note": "끝까지 당긴 화살이 맞은 뒤 되돌아와 한 번 더 맞히는 피해의 비율"
+  },
+  {
     "id": "combat.huntGuard",
     "name": "용 비늘",
     "default": 0,

@@ -7,6 +7,7 @@
  *
  * 손님 반응·역제안·판매는 코어(applyHaggleMove)가 정한다. 여기서는 흥정 기록(moves)만 쌓는다.
  */
+import { cue } from '../../audio/cue';
 import {
   applyHaggleMove,
   currentVisit,
@@ -160,6 +161,7 @@ export function createHaggleScene(
     moves.push(move);
     reaction = step.reaction;
     if (step.visit.status !== 'bargain') phase = 'outcome';
+    cue(step.visit.status === 'sold' ? 'coin' : 'tap');
   }
 
   const offer = () => act({ kind: 'offer', price });

@@ -10,6 +10,10 @@ export interface Comfort {
   calm: boolean;
   /** 글자와 테두리를 더 진하게 */
   contrast: boolean;
+  /** 소리 크기(M9-03) */
+  sound: 'normal' | 'soft' | 'off';
+  /** 비·파도·바람·풀벌레 */
+  nature: boolean;
 }
 
 export const DEFAULT_COMFORT: Comfort = {
@@ -17,9 +21,12 @@ export const DEFAULT_COMFORT: Comfort = {
   speed: 'normal',
   calm: false,
   contrast: false,
+  sound: 'normal',
+  nature: true,
 };
 
 export const TEXT_SCALE = { normal: 1, big: 1.15, huge: 1.3 } as const;
+export const SOUND_VOLUME = { normal: 0.8, soft: 0.35, off: 0 } as const;
 export const GAME_SPEED = { normal: 1, slow: 0.8, slower: 0.6 } as const;
 
 let now: Comfort = DEFAULT_COMFORT;
@@ -42,6 +49,8 @@ export function readComfort(raw: unknown): Comfort {
     speed: pick(GAME_SPEED, r.speed),
     calm: r.calm === true,
     contrast: r.contrast === true,
+    sound: pick(SOUND_VOLUME, r.sound),
+    nature: r.nature !== false,
   };
 }
 

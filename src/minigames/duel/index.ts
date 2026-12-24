@@ -42,12 +42,15 @@ import { shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
+import { cue } from '../../audio/cue';
 import { Controls } from './controls';
+import { hearDuel } from './sound';
 import {
   bar,
   disc,
   drawAir,
   drawField,
+  drawArrow,
   drawHero,
   drawRim,
   drawBolt,
@@ -453,8 +456,12 @@ export function createDuelScene(
       v.y += uy * (d - slack) + ux * sway;
     }
     stepDuel(plan, s, dtMs, controls.take());
-    for (const e of s.events) show(e);
+    for (const e of s.events) {
+      hearDuel(e, weapon.bow !== undefined);
+      show(e);
+    }
     if (s.outcome !== 'playing') {
+      cue(s.outcome === 'won' ? 'won' : 'lost');
       phase = 'over';
       overAt = now;
     }
@@ -1675,6 +1682,11 @@ export function createDuelScene(
     }
     for (const rock of s.rocks) {
       shadow(g, rock.x, rock.y + 12, 5);
+      if (rock.arrow) {
+        const { heavy, echo } = rock.arrow;
+        drawArrow(g, rock, { full: heavy, back: !!echo, glow: plan.glow ?? null });
+        continue;
+      }
       g.save();
       g.translate(rock.x, rock.y);
       g.rotate(now / 60);

@@ -8,6 +8,7 @@
  *
  * 판 계획은 코어가 정하고, 여기서는 누른 칸 순서(성과)만 만든다. 밭의 변화와 점수는 코어 함수를 그대로 쓴다.
  */
+import { cue } from '../../audio/cue';
 import {
   applyTap,
   reachOf,
@@ -110,6 +111,7 @@ export function createFarmcareScene(
     if (!step) return say('idle', at);
     board = step.board;
     taps.push(i);
+    cue('dig');
     lastTap = { cell: i, until: at + 350 };
     say(step.kind, at);
     // 벌레도 잡초도 마른 흙도 없으면 새 일이 생기지 않으므로 손이 남아도 끝낸다

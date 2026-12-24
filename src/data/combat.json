@@ -108,6 +108,34 @@
         "push": 30,
         "interrupt": 1100
       }
+    },
+    {
+      "id": "style.bow",
+      "name": "활",
+      "emoji": "🏹",
+      "desc": "멀리서 쏩니다. 오래 당길수록 세고, 바짝 붙은 적에게는 약하고, 맞으면 더 아픕니다.",
+      "bow": {
+        "speed": 560,
+        "near": 60,
+        "nearMul": 0.5,
+        "hurtMul": 1.5
+      },
+      "light": {
+        "damage": 5,
+        "reach": 150,
+        "arc": 10,
+        "hitAt": 90,
+        "duration": 380,
+        "push": 2
+      },
+      "heavy": {
+        "damage": 18,
+        "reach": 190,
+        "arc": 10,
+        "hitAt": 80,
+        "duration": 360,
+        "push": 10
+      }
     }
   ],
   "gears": [

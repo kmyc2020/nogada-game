@@ -237,9 +237,9 @@ describe('전설 장비 깨우기', () => {
   const awaken = (s: GameState, toolId = SWORD, itemId = 'gem.sea_heart') =>
     reduce(s, { type: 'gear/awaken', toolId, itemId }, data);
 
-  it('열 가지 모두 최종 보스의 문에서 온 것이다', () => {
+  it('열한 가지 모두 최종 보스의 문에서 온 것이다', () => {
     const list = data.tools.filter((x) => x.awake);
-    expect(list).toHaveLength(10);
+    expect(list).toHaveLength(11);
     for (const x of list) expect(x.made?.door, x.id).toBeDefined();
   });
 

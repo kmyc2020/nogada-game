@@ -1312,6 +1312,10 @@ function drawWeapon(g: Ctx, v: HeroView): void {
   const { me, t, cfg, weapon } = v;
   const glow = robeGlow(v.now) ?? v.glow;
   const swing = me.swing;
+  if (weapon.bow) {
+    drawBow(g, v, glow);
+    return;
+  }
   const strike = swing?.heavy ? weapon.heavy : weapon.light;
   const thrust = weapon.light.arc < 80;
   const reach = strike.reach + cfg.radius;
@@ -1362,6 +1366,85 @@ function drawWeapon(g: Ctx, v: HeroView): void {
     line(g, push, push + 9, 5, '#8a5a2b');
     line(g, push + 10, push + 36, 5, v.blade ?? '#dee2e6');
   }
+  g.restore();
+}
+
+/** 활: 당길수록 시위가 뒤로 가고 살이 메겨진다 */
+function drawBow(g: Ctx, v: HeroView, glow: string | null | undefined): void {
+  const { me, t, weapon } = v;
+  const { swing } = me;
+  const early = swing && t < swing.at + weapon.light.hitAt;
+  const pull = v.charging ? (v.charge ?? 0) : early ? 0.5 : 0;
+  g.save();
+  g.translate(me.x, me.y);
+  g.rotate(swing ? swing.dir : me.dir);
+  g.lineCap = 'round';
+  if (glow) {
+    g.shadowColor = glow;
+    g.shadowBlur = 12;
+  }
+  const bend = pull * 5;
+  g.strokeStyle = v.blade ?? '#a06a35';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(12 - bend, -22);
+  g.quadraticCurveTo(34, 0, 12 - bend, 22);
+  g.stroke();
+  // 놓은 뒤에는 시위가 떤다
+  const buzz = swing && !early ? Math.sin(t / 12) * 3 * Math.max(0, 1 - (t - swing.at) / 300) : 0;
+  g.strokeStyle = '#f1f3f5';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(12 - bend, -22);
+  g.lineTo(12 - bend - pull * 16 + buzz, 0);
+  g.lineTo(12 - bend, 22);
+  g.stroke();
+  if (pull > 0) {
+    g.translate(12 - bend - pull * 16 + 30, 0);
+    drawShaft(g, pull >= 1);
+  }
+  g.restore();
+}
+
+/** 화살 하나. 살촉이 (0, 0)에서 오른쪽을 본다 */
+function drawShaft(g: Ctx, full: boolean): void {
+  line(g, -28, 0, 2.5, '#8a5a2b');
+  g.fillStyle = '#e9ecef';
+  g.beginPath();
+  g.moveTo(-29, -4);
+  g.lineTo(-20, 0);
+  g.lineTo(-29, 4);
+  g.fill();
+  g.fillStyle = full ? '#f59f00' : '#adb5bd';
+  g.beginPath();
+  g.moveTo(8, 0);
+  g.lineTo(-2, -4.5);
+  g.lineTo(-2, 4.5);
+  g.fill();
+}
+
+/** 날아가는 화살. 끝까지 당긴 것은 긴 꼬리를 끈다 */
+export function drawArrow(
+  g: Ctx,
+  a: { x: number; y: number; vx: number; vy: number },
+  o: { full: boolean; back: boolean; glow: string | null },
+): void {
+  g.save();
+  g.translate(a.x, a.y);
+  g.rotate(Math.atan2(a.vy, a.vx));
+  const color = o.glow ?? (o.back ? '#66d9e8' : '#ffffff');
+  const long = o.full || o.back ? 74 : 34;
+  const tail = g.createLinearGradient(-long, 0, 0, 0);
+  tail.addColorStop(0, 'rgba(255,255,255,0)');
+  tail.addColorStop(1, color);
+  g.fillStyle = tail;
+  const half = o.full ? 6 : 3;
+  g.beginPath();
+  g.moveTo(-long, 0);
+  g.lineTo(0, -half);
+  g.lineTo(0, half);
+  g.fill();
+  drawShaft(g, o.full);
   g.restore();
 }
 

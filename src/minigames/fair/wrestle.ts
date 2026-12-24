@@ -2,6 +2,7 @@
  * 씨름판: 상대의 몸짓을 보고 맞는 기술로 받는다. 어깨를 들썩이면 눈속임일 때가 많고, 버릇은 상대마다 정해져 있다.
  * 가을 장날(fairPlay)과 저녁 주막(innWrestle)이 같은 판을 쓰고, 주막은 지난 차례와 귀띔을 더 보여 준다.
  */
+import { cue } from '../../audio/cue';
 import {
   BOUTS,
   grapple,
@@ -98,6 +99,7 @@ function grappleBoard<G extends Bout>(rules: Rules<G>, rival: Look, say: Say): B
     before = game;
     game = rules.grapple(game, answer);
     moved = clock;
+    if (game.last?.hit) cue('thud');
     const real = game.last?.real;
     const shown = before.show.hold;
     if (before.show.twitch && real != null && shown !== null && real !== shown)

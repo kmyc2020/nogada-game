@@ -310,7 +310,7 @@ export const windowText = {
       `아직 모르는 하늘의 날이 ${n}가지 있어요. 닷새 전부터 이웃들이 이야기하고, 한 번 겪으면 여기 적힙니다.`,
   },
   comfort: {
-    title: '보기·조작',
+    title: '보기·조작·소리',
     help: '무엇을 골라도 버는 돈과 보상은 똑같습니다. 이 기기에만 적용됩니다.',
     text: { title: '글자 크기', normal: '보통', big: '크게', huge: '아주 크게' },
     speed: {
@@ -320,6 +320,7 @@ export const windowText = {
       slower: '아주 느긋하게',
     },
     look: { title: '화면', calm: '움직임 줄이기', contrast: '글자 진하게' },
+    sound: { title: '소리', normal: '보통', soft: '작게', off: '끄기', nature: '비·파도·풀벌레' },
   },
   job: {
     go: {

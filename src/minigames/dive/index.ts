@@ -6,6 +6,7 @@
  * - 숨 막대의 금은 '지금 올라가는 데 드는 숨'이다. 막대가 금에 닿기 전에 올라와야 한다.
  * 규칙은 코어(`core/jobs/dive`)가 갖고, 여기서는 움직임을 받아 그린다.
  */
+import { cue } from '../../audio/cue';
 import { isGreat } from '../../core/rarity';
 import {
   cellAt,
@@ -125,6 +126,7 @@ export function createDiveScene(
     movedAt = clock;
     busyUntil = clock + (move === 'P' ? DIG_MS : STEP_MS);
     if (move === 'P') digAt = clock;
+    cue(step.stung ? 'zap' : step.got ? 'item' : move === 'P' ? 'dig' : 'bubble');
     const at = { col: s.col, row: s.row, at: clock };
     if (step.got) {
       const item = items[step.got];

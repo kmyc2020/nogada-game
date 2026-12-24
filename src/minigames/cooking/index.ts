@@ -3,6 +3,7 @@
  * 불꽃을 초록 칸에 두는 동안 맛이 든다. 못 맞춰도 재료 값만큼의 음식은 나온다.
  * 움직임과 점수는 코어(core/cooking)의 stepFire를 그대로 쓴다.
  */
+import { cue } from '../../audio/cue';
 import {
   fireScore,
   fireTarget,
@@ -20,6 +21,7 @@ export interface CookSetup extends FirePlan {
   emojis: string[];
 }
 
+const BUBBLE_MS = 420;
 const OVER_MS = 1300;
 const GAUGE = { x: 300, y: 130, w: 34, h: 330 };
 const POT = { x: 150, y: 350, r: 92 };
@@ -31,6 +33,8 @@ export function createCookingScene(
   const presses: number[] = [];
   let fire = startFire();
   let fanning = false;
+  /** 불이 맞으면 보글거리고, 어긋나면 치직거린다 */
+  let bubbleAt = 0;
   let now = 0;
   let overAt: number | null = null;
   let finished = false;
@@ -52,9 +56,17 @@ export function createCookingScene(
       if (input.isDown !== fanning) {
         fanning = input.isDown;
         presses.push(fire.tick);
+        if (fanning) cue('dash');
       }
       fire = stepFire(plan, fire, fanning);
-      if (fire.tick >= plan.ticks) overAt = now;
+      if (now >= bubbleAt) {
+        bubbleAt = now + BUBBLE_MS;
+        cue(inBand() ? 'bubble' : 'sizzle');
+      }
+      if (fire.tick >= plan.ticks) {
+        overAt = now;
+        cue('good');
+      }
     },
     render(g, view) {
       drawRoom(g, view);

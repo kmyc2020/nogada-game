@@ -94,7 +94,7 @@
       "name": "무기",
       "job": "job.explore",
       "gear": true,
-      "desc": "탐험에서 적을 쫓아낼 때 씁니다. 칼은 빠르고, 창은 멀리 닿고, 방망이는 묵직합니다."
+      "desc": "탐험에서 적을 쫓아낼 때 씁니다. 칼은 빠르고, 창은 멀리 닿고, 방망이는 묵직하고, 활은 멀리서 쏩니다."
     },
     {
       "id": "slot.armor",
@@ -1756,6 +1756,229 @@
           { "item": "loot.coal_heart", "qty": 2 },
           { "item": "loot.ember_tail", "qty": 3 },
           { "item": "ware.steel", "qty": 24 }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.bow1",
+      "name": "버들 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 1,
+      "desc": "버들가지를 휘어 만든 활입니다. 손이 느려도 멀리서 쏘면 됩니다.",
+      "price": 800,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.bow2",
+      "name": "뿔 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 2,
+      "desc": "뿔을 덧대어 더 멀리, 더 세게 나갑니다.",
+      "price": 3000,
+      "unlock": {
+        "grade": "grade.g2"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.25
+        }
+      ]
+    },
+    {
+      "id": "tool.weapon.bow3",
+      "name": "벼린 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 3,
+      "desc": "벼린 쇠로 끝을 두른 활입니다. 화살이 곧게 납니다.",
+      "price": 10000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 4
+          },
+          {
+            "item": "loot.tusk",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.bow4",
+      "name": "은빛 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 4,
+      "desc": "은을 먹인 활입니다. 화살이 은빛 줄을 긋습니다.",
+      "price": 30000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.05
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 8
+          },
+          {
+            "item": "ore.silver",
+            "qty": 10
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.bow5",
+      "name": "물빛 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 5,
+      "desc": "안개 구슬을 박은 활입니다. 시위 소리가 물소리 같습니다.",
+      "price": 80000,
+      "unlock": {
+        "grade": "grade.g4"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 2.6
+        }
+      ],
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 14
+          },
+          {
+            "item": "ore.gold",
+            "qty": 12
+          },
+          {
+            "item": "loot.pearl",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.bow6",
+      "name": "달빛 활",
+      "emoji": "🏹",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 6,
+      "desc": "달빛 발톱을 끝에 단 활입니다. 화살이 초승달처럼 휩니다.",
+      "price": 150000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 3.2
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          {
+            "item": "ware.steel",
+            "qty": 20
+          },
+          {
+            "item": "loot.horn",
+            "qty": 8
+          },
+          {
+            "item": "loot.claw",
+            "qty": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "tool.weapon.bow7",
+      "name": "물빛 용 활",
+      "awake": {
+        "name": "하늘 가르는 용 활",
+        "desc": "화살이 용처럼 울며 날아갑니다. 되돌아오는 화살이 두 배로 셉니다."
+      },
+      "emoji": "🌊",
+      "slot": "slot.weapon",
+      "style": "style.bow",
+      "tier": 7,
+      "desc": "물빛 용의 비늘로 휘어 만든 전설의 활. 끝까지 당겨 맞힌 화살이 되돌아와 한 번 더 맞힙니다.",
+      "price": 260000,
+      "unlock": {
+        "grade": "grade.g5"
+      },
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 3.6
+        },
+        {
+          "stat": "combat.back",
+          "add": 0.2
+        }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.water_dragon",
+        "items": [
+          {
+            "item": "loot.dragon_scale",
+            "qty": 2
+          },
+          {
+            "item": "loot.snowflake",
+            "qty": 3
+          },
+          {
+            "item": "ware.steel",
+            "qty": 24
+          }
         ]
       }
     },

@@ -21,9 +21,9 @@ describe('전설 장부', () => {
     expect(row(s, 'door')).toMatchObject({ found: 1, total: 27 });
   });
 
-  it('전설 여섯, 초전설 다섯, 깨울 것 열, 이름난 분야 여섯을 센다', () => {
+  it('전설 여섯, 초전설 다섯, 깨울 것 열하나, 이름난 분야 여섯을 센다', () => {
     const totals = Object.fromEntries(ledger(fresh(), data).map((r) => [r.id, r.total]));
-    expect(totals).toMatchObject({ legend: 6, mythic: 5, awake: 10, fame: 6, dragon: 1, pet: 65 });
+    expect(totals).toMatchObject({ legend: 6, mythic: 5, awake: 11, fame: 6, dragon: 1, pet: 65 });
   });
 
   it('떠나보낸 펫의 속성도 칸으로 남는다', () => {

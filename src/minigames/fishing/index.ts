@@ -6,6 +6,7 @@
  * 판 계획(어종·입질 대기·건드림·고기 힘 무늬)은 코어가 정하고, 여기서는 플레이해서 성과만 만든다.
  * 판정 수치는 계획(plan.params·plan.rod)에서 읽는다. 여기 있는 상수는 연출용이다.
  */
+import { cue } from '../../audio/cue';
 import { isGreat } from '../../core/rarity';
 import {
   biteWaitSec,
@@ -132,6 +133,7 @@ export function createFishingScene(
     if (outcome === 'missed') result.missed += 1;
     else if (outcome === 'broke' || outcome === 'tooStrong') result.broke += 1;
     else if (outcome === 'escaped') result.escaped += 1;
+    cue(outcome === 'caught' || outcome === 'fetched' ? (isFind(fish) ? 'great' : 'good') : 'snap');
     phase = fish
       ? { kind: 'outcome', outcome, until: at + OUTCOME_MS, fish }
       : { kind: 'outcome', outcome, until: at + OUTCOME_MS };
@@ -156,6 +158,7 @@ export function createFishingScene(
     result.casts += 1;
     distance = landAt(plan.casts[castIndex]!, gauge);
     phase = { kind: 'flying', start: at };
+    cue('throw');
   };
 
   const chum = (at: number) => {
@@ -163,13 +166,20 @@ export function createFishingScene(
     result.casts += 1;
     chums.push(castIndex);
     phase = { kind: 'chumming', start: at };
+    cue('splash');
   };
 
   const startWaiting = (at: number) => {
+    cue('splash');
     const c = castOf(castIndex);
     const wait = biteWaitSec(plan, c, distance) * 1000;
     if (herded(plan, castOf(castIndex), taken())) pal.act(at, 'herd');
     phase = { kind: 'waiting', biteAt: at + wait, nibbles: c.nibbles.map((f) => at + f * wait) };
+  };
+
+  const hearBite = (biteAt: number) => {
+    phase = { kind: 'bite', biteAt };
+    cue('bite');
   };
 
   const hook = (at: number) => {
@@ -281,6 +291,7 @@ export function createFishingScene(
     const pull = rushing ? rushPull : surge;
     const reel = input.isDown && !p.onButton ? params.tensionRisePerSec : -params.tensionFallPerSec;
     p.tension = Math.max(0, p.tension + (reel + pull) * dt);
+    if (reel > 0) cue('reel');
     if (p.tension >= rod.tensionMax) {
       lose('broke', now, p);
       return;
@@ -311,8 +322,7 @@ export function createFishingScene(
       if (phase.kind === 'chumming' && now - phase.start >= CHUM_MS) phase = { kind: 'ready' };
       if (phase.kind === 'flying' && now - phase.start >= FLY_MS)
         startWaiting(phase.start + FLY_MS);
-      if (phase.kind === 'waiting' && now >= phase.biteAt)
-        phase = { kind: 'bite', biteAt: phase.biteAt };
+      if (phase.kind === 'waiting' && now >= phase.biteAt) hearBite(phase.biteAt);
       if (phase.kind === 'bite' && now > phase.biteAt + rod.hookWindowMs) end('missed', now);
       updateReel(dtMs, input);
       if (phase.kind === 'outcome' && now >= phase.until) {

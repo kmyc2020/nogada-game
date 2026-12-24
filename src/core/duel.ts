@@ -72,6 +72,8 @@ export interface DuelTalents {
   arc: number;
   /** 구르기를 마친 뒤 첫 한 대에 더하는 배율(달 이빨 칼) */
   fang: number;
+  /** 끝까지 당긴 화살이 되돌아와 한 번 더 맞히는 피해의 비율(물빛 용 활) */
+  back: number;
   steady: boolean;
   endure: number;
   dashes: number;
@@ -92,6 +94,7 @@ export const NO_TALENTS: DuelTalents = {
   ward: 0,
   arc: 0,
   fang: 0,
+  back: 0,
   steady: false,
   endure: 0,
   dashes: 0,
@@ -200,6 +203,15 @@ export type DuelEvent =
   /** 동료가 파 준 구멍으로 피했다 */
   | { type: 'dodge'; x: number; y: number };
 
+/** 휘두르기 하나. pull은 활을 당긴 만큼(0~1) */
+export interface Swing {
+  heavy: boolean;
+  at: number;
+  dir: number;
+  done: boolean;
+  pull?: number;
+}
+
 export interface Projectile {
   x: number;
   y: number;
@@ -209,6 +221,8 @@ export interface Projectile {
   emoji: string;
   /** 화약: 터지는 시각과 둘레 */
   blast?: { at: number; r: number };
+  /** 활에서 나간 화살. echo는 메아리나 되돌아온 것 */
+  arrow?: { strike: CombatStrike; heavy: boolean; echo?: true };
 }
 
 /** 적의 손을 떠나 저 혼자 도는 위험(M8-10d). 적이 다음 행동을 하는 동안에도 이어진다. 시각은 판 시간(ms) */
@@ -334,7 +348,7 @@ export interface DuelState {
     /** 이 시각까지 맞지 않는다 */
     safeUntil: number;
     /** 휘두르는 중: 시작 시각, 맞는 판정을 했는지 */
-    swing: { heavy: boolean; at: number; dir: number; done: boolean } | null;
+    swing: Swing | null;
     /** 힘을 모으기 시작한 시각(공격을 누르고 있는 동안) */
     chargeAt: number | null;
     dash: { until: number; dx: number; dy: number; cut?: boolean } | null;
@@ -1171,7 +1185,8 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   }
   const weak = pet && trickOn(p, s, 'splash') ? 1 - pet.power : 1;
   const most = denOf(p, 'turtle') > 0 ? Math.ceil(me.maxHp * denOf(p, 'turtle')) : Infinity;
-  const hurt = Math.min(most, Math.max(1, Math.round(amount * weak * (p.foe?.damage ?? 1))));
+  const sore = weak * (p.foe?.damage ?? 1) * (duelWeapon(p).bow?.hurtMul ?? 1);
+  const hurt = Math.min(most, Math.max(1, Math.round(amount * sore)));
   me.hp = Math.max(0, me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
@@ -1296,29 +1311,38 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     const { dir } = me.echo;
     me.echo = null;
     const { damage, ...rest } = weapon.heavy;
-    landStrike(p, s, { ...rest, damage: damage * talents.heavyEcho, push: 0 }, true, dir);
+    const echo = { ...rest, damage: damage * talents.heavyEcho, push: 0 };
+    if (weapon.bow) loose(p, s, { strike: echo, heavy: true, echo: true });
+    else landStrike(p, s, echo, true, dir);
     if (s.outcome !== 'playing') return;
   }
 
   // 공격: 누르면 바로 한 번 치고, 계속 누르고 있으면 힘을 모은다. 다 모으고 떼면 모아치기
   if (input.attackPressed) me.bufferedAt = s.t;
   if (me.swing) {
-    const strike = me.swing.heavy ? weapon.heavy : weapon.light;
+    const strike = strikeOf(weapon, me.swing);
     if (!me.swing.done && s.t >= me.swing.at + strike.hitAt) {
       me.swing.done = true;
       if (me.swing.heavy && talents.heavyEcho > 0)
         me.echo = { at: s.t + ECHO_MS, dir: me.swing.dir };
-      if (me.swing.heavy && talents.flame > 0) leaveFlame(s, strike.reach, me.swing.dir);
-      landStrike(p, s, strike, me.swing.heavy, me.swing.dir);
+      if (weapon.bow) loose(p, s, { strike, heavy: me.swing.heavy });
+      else {
+        const { dir, heavy } = me.swing;
+        if (heavy && talents.flame > 0)
+          leaveFlame(s, me.x + Math.cos(dir) * strike.reach, me.y + Math.sin(dir) * strike.reach);
+        landStrike(p, s, strike, heavy, dir);
+      }
       if (s.outcome !== 'playing') return;
     }
     if (me.swing && s.t >= me.swing.at + strike.duration) me.swing = null;
   }
   if (!me.swing && !me.dash) {
     if (me.chargeAt !== null && !input.attackHeld) {
-      const ready = chargeRatio(p, s) >= 1;
+      const pull = chargeRatio(p, s);
       me.chargeAt = null;
-      if (ready) swing(p, s, true);
+      if (pull >= 1) swing(p, s, true);
+      // 활은 덜 당겨도 당긴 만큼 나간다
+      else if (weapon.bow && pull >= MIN_PULL) swing(p, s, false, pull);
     } else if (s.t - me.bufferedAt <= 220) {
       me.bufferedAt = -1e9;
       swing(p, s, false);
@@ -1395,12 +1419,73 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   me.y = clamp(me.y, ARENA.top + cfg.radius, ARENA.bottom - cfg.radius);
 }
 
-function swing(p: DuelPlan, s: DuelState, heavy: boolean): void {
+/** 이만큼은 당겨야 놓았을 때 나간다(짧게 누르면 이미 한 발 나갔다) */
+const MIN_PULL = 0.35;
+
+/** 이번에 치는 것. 활을 덜 당겼으면 그만큼만 세다 */
+export function strikeOf(w: CombatWeapon, v: Pick<Swing, 'heavy' | 'pull'>): CombatStrike {
+  if (v.heavy || !v.pull) return v.heavy ? w.heavy : w.light;
+  const damage = w.light.damage + (w.heavy.damage - w.light.damage) * v.pull * 0.8;
+  return { ...w.light, damage };
+}
+
+/** 화살을 놓는다. 겨누는 것은 놓는 순간에 정한다 */
+function loose(p: DuelPlan, s: DuelState, arrow: NonNullable<Projectile['arrow']>): void {
+  const { me } = s;
+  const { speed } = duelWeapon(p).bow!;
+  const mark = markOf(s);
+  me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
+  if (me.swing) me.swing.dir = me.dir;
+  const [vx, vy] = [Math.cos(me.dir) * speed, Math.sin(me.dir) * speed];
+  s.rocks.push({ x: me.x, y: me.y, vx, vy, damage: arrow.strike.damage, emoji: '', arrow });
+}
+
+/** 날아가던 화살이 닿은 것을 친다. 더 날아가면 true */
+function stepArrow(p: DuelPlan, s: DuelState, rock: Projectile): boolean {
+  const { me, foe } = s;
+  const { heavy, strike, echo } = rock.arrow!;
+  const { bow } = duelWeapon(p);
+  const enemy = duelEnemy(p);
+  const within = (r: number) => (x: number, y: number) => Math.hypot(x - rock.x, y - rock.y) <= r;
+  const power = heavy ? CHIP.heavy : CHIP.light;
+  shear(s, within(26));
+  if (popTwins(p, s, within(enemy.radius + 5))) return false;
+  if (snuff(s, within(COAL_RADIUS + 8)) || knockOrb(p, s, power, within(20))) return false;
+  if (light(p, s, within(22))) return false;
+  if (foeIsAway(s) || !within(enemy.radius + 5)(foe.x, foe.y)) return true;
+  if (foe.phase === 'act') {
+    const { kind } = foeMove(p, s);
+    // 뛰어올라 있으면 밑으로 지나가고, 덮쳐 오는 것은 끝까지 당긴 화살만 떨어뜨린다
+    if (kind === 'leap' || (kind === 'veil' && !heavy)) return true;
+  }
+  const { flame, back } = talentsOf(p);
+  if (heavy && !echo && flame > 0) leaveFlame(s, foe.x, foe.y);
+  const gap = Math.hypot(foe.x - me.x, foe.y - me.y) - enemy.radius - p.config.player.radius;
+  const damage = rock.damage * (gap < bow!.near ? bow!.nearMul : 1);
+  landOn(p, s, { ...strike, damage }, heavy, Math.atan2(rock.vy, rock.vx));
+  if (heavy && !echo && back > 0) {
+    // 지나쳐 갔다가 돌아선다
+    const again = { ...strike, damage: rock.damage * back, push: 0 };
+    const at = (v: number, d: number, lo: number, hi: number) => clamp(v + d * 0.2, lo, hi);
+    s.rocks.push({
+      ...rock,
+      x: at(foe.x, rock.vx, ARENA.left + 1, ARENA.right - 1),
+      y: at(foe.y, rock.vy, ARENA.top + 1, ARENA.bottom - 1),
+      vx: -rock.vx,
+      vy: -rock.vy,
+      damage: again.damage,
+      arrow: { strike: again, heavy: false, echo: true },
+    });
+  }
+  return false;
+}
+
+function swing(p: DuelPlan, s: DuelState, heavy: boolean, pull?: number): void {
   const { me } = s;
   const strike = heavy ? duelWeapon(p).heavy : duelWeapon(p).light;
   const mark = markOf(s);
   me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
-  me.swing = { heavy, at: s.t, dir: me.dir, done: false };
+  me.swing = { heavy, at: s.t, dir: me.dir, done: false, ...(pull && { pull }) };
   me.chargeAt = null;
   if (strike.lunge) {
     // 감쇠(초당 9)를 거쳐 모두 lunge만큼 나아가는 처음 빠르기
@@ -1431,12 +1516,12 @@ const FLAME_LIFE = 3200;
 const FLAME_MS = 400;
 const FLAMES = 3;
 
-/** 휘두른 앞쪽 땅에 불길을 남긴다. 헛쳐도 남는다 */
-function leaveFlame(s: DuelState, reach: number, dir: number): void {
+/** 휘두른 앞쪽(활이면 맞은 곳) 땅에 불길을 남긴다. 헛쳐도 남는다 */
+function leaveFlame(s: DuelState, x: number, y: number): void {
   const { me } = s;
   me.flames.push({
-    x: clamp(me.x + Math.cos(dir) * reach, ARENA.left, ARENA.right),
-    y: clamp(me.y + Math.sin(dir) * reach, ARENA.top, ARENA.bottom),
+    x: clamp(x, ARENA.left, ARENA.right),
+    y: clamp(y, ARENA.top, ARENA.bottom),
     until: s.t + FLAME_LIFE,
     next: s.t + FLAME_MS,
   });
@@ -1494,7 +1579,10 @@ function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void 
 
 function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
   const f = s.foe;
-  s.rocks = s.rocks.filter((rock) => {
+  const flying = s.rocks;
+  // 맞은 화살이 되돌아오면 여기에 새로 담긴다
+  s.rocks = [];
+  const left = flying.filter((rock) => {
     rock.x += rock.vx * dt;
     rock.y += rock.vy * dt;
     if (rock.blast) {
@@ -1504,6 +1592,7 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     }
     if (rock.x < ARENA.left || rock.x > ARENA.right || rock.y < ARENA.top || rock.y > ARENA.bottom)
       return false;
+    if (rock.arrow) return stepArrow(p, s, rock);
     const body = duelEnemy(p).radius + 5;
     if (popTwins(p, s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= body)) return false;
     const near = (x: number, y: number) => Math.hypot(x - rock.x, y - rock.y) <= COAL_RADIUS + 6;
@@ -1538,6 +1627,7 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     }
     return false;
   });
+  s.rocks = [...left, ...s.rocks];
 }
 
 function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number, r: number): void {
@@ -1598,6 +1688,13 @@ function landStrike(
   // 뛰어올라 있거나 숨어 있는 동안은 맞지 않는다
   if (foeIsAway(s)) return;
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
+  landOn(p, s, strike, heavy, dir);
+}
+
+/** 한 대가 적에게 닿았다(휘두르기와 화살이 함께 쓴다) */
+function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean, dir: number) {
+  const { me, foe } = s;
+  const enemy = duelEnemy(p);
   unmask(p, s);
   chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   strikeVital(p, s);
@@ -1655,7 +1752,7 @@ function landStrike(
   if (curled) {
     s.events.push({ type: 'blocked', x: hx, y: hy });
     const move = foeMove(p, s);
-    if (move.kind === 'curl') hurtMe(p, s, move.thorns, foe.x, foe.y);
+    if (move.kind === 'curl' && !duelWeapon(p).bow) hurtMe(p, s, move.thorns, foe.x, foe.y);
     return;
   }
   if (foe.phase !== 'act') {

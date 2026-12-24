@@ -234,6 +234,15 @@ const HUNTS: Record<string, HuntTry> = {
     weapon: 'tool.weapon.club7',
     door: 'ember_fox',
   },
+  // 새 무기 '달빛 활'로 우두머리를 멀리서 쏜다(M9-03)
+  bow: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
+    pet: 'pet.magpie',
+    meal: 'meal.herb_soup',
+    gem: 'gem.ruby',
+    weapon: 'tool.weapon.bow6',
+    door: 'mist_moth',
+  },
   mist_moth: {
     outfit: OUTFITS['trail.grotto']!,
     pet: 'pet.magpie',

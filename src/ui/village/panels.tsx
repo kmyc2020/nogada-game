@@ -15,6 +15,7 @@ import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { assetBookValue } from '../../core/works';
 import type { GameData } from '../../data';
+import { refreshSound } from '../../audio/cue';
 import { applyComfort, comfort, type Comfort } from '../../gfx/comfort';
 import { askInstall } from '../../pwa/register';
 import { writeSettings } from '../../store/settings';
@@ -412,6 +413,7 @@ function ComfortSection() {
     const next = { ...now, ...patch };
     writeSettings(store, { comfort: next });
     applyComfort(next);
+    refreshSound();
     setNow(next);
   };
   const choice = (id: string, label: string, on: boolean, patch: Partial<Comfort>) => (
@@ -452,6 +454,16 @@ function ComfortSection() {
         <div class="choice__row">
           {choice('calm', tc.look.calm, now.calm, { calm: !now.calm })}
           {choice('contrast', tc.look.contrast, now.contrast, { contrast: !now.contrast })}
+        </div>
+      </fieldset>
+      <fieldset class="choice">
+        <legend>{tc.sound.title}</legend>
+        <div class="choice__row">
+          {(['normal', 'soft', 'off'] as const).map((k) =>
+            choice(`sound-${k}`, tc.sound[k], now.sound === k, { sound: k }),
+          )}
+          {now.sound !== 'off' &&
+            choice('nature', tc.sound.nature, now.nature, { nature: !now.nature })}
         </div>
       </fieldset>
     </section>

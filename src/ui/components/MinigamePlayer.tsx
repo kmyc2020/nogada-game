@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { setOverPlace, type Place } from '../../audio/cue';
 import type { Action } from '../../core/actions';
 import { createStage } from '../../minigames/engine/stage';
 import type { MinigameHandle, MinigameModule, ReportReply } from '../../minigames/engine/types';
@@ -7,6 +8,13 @@ import { setActiveMinigame } from '../testHooks';
 import { text } from '../text.ko';
 
 const t = text.minigame;
+
+/** 판이 벌어지는 곳의 자연 소리(M9-03). 필드는 스스로 정한다 */
+const GROUNDS: Readonly<Record<string, Place>> = {
+  fishing: { ground: 'shore', sea: 1 },
+  mining: { ground: 'cave', sea: 0 },
+  dive: { ground: 'under', sea: 0 },
+};
 
 export interface PlayerProps<Plan, Result> {
   module: MinigameModule<Plan, Result>;
@@ -53,6 +61,8 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     const host = stageRef.current;
     if (!host) return;
     const { module, plan, labels } = initial.current;
+    const ground = GROUNDS[module.id];
+    if (ground) setOverPlace(ground);
     const stage = createStage(host, { fluid: initial.current.fluid ?? false });
     const handle = module.mount(stage, plan, {
       ...(labels && { labels }),
@@ -92,6 +102,7 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
       window.removeEventListener('keydown', onKey);
       document.documentElement.classList.remove('is-playing');
       setActiveMinigame(null);
+      setOverPlace(null);
       handle.destroy();
       stage.destroy();
       handleRef.current = null;

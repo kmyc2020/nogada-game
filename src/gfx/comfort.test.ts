@@ -11,6 +11,8 @@ describe('보기·조작 편의(M7-04)', () => {
       speed: 'slow',
       calm: true,
       contrast: true,
+      sound: 'normal',
+      nature: true,
     });
   });
   it('느긋하게 하면 같은 판이 천천히 흐르고, 입력 시각도 판 시간으로 바뀐다', () => {

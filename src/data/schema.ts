@@ -1896,6 +1896,10 @@ export const combatSchema = z.strictObject({
         /** weapons[].light·heavy: 치기·모아치기: 피해, 닿는 거리 `reach`, 넓이 `arc`, 맞는 순간 `hitAt`, 전체 시간 `duration`, 밀어내기 `push`, 파고들기 `lunge`, 가시 뚫기 `pierce`, 준비 끊기 `interrupt`(비틀거리는 시간) */
         light: strikeSchema,
         heavy: strikeSchema,
+        /** weapons[].bow: 활. 화살의 빠르기 `speed`, 몸 가장자리에서 `near`보다 가까우면 `nearMul`만 들어간다. 두 손이 묶여 맞으면 `hurtMul`배 아프다(M9-03) */
+        bow: z
+          .strictObject({ speed: positive, near: positive, nearMul: positive, hurtMul: positive })
+          .optional(),
       }),
     )
     .min(1),

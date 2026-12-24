@@ -2,6 +2,7 @@
  * 큰 장날 겨루기(M8-04). 철마다 다른 놀이 네 가지가 한 틀을 쓴다.
  * 규칙은 core/fairPlay, 여기서는 그리고 고르게만 한다. 성과는 이겼는지뿐이고 상은 코어가 준다.
  */
+import { cue } from '../../audio/cue';
 import type { FairKind, FairSetup } from '../../core/fairPlay';
 import { isCalm } from '../../gfx/comfort';
 import type { Look } from '../../data/schema';
@@ -59,9 +60,12 @@ export function createFairScene(
       if (board.busy(now)) return;
       if (board.won() !== null) {
         overAt = now;
+        cue(board.won() ? 'won' : 'lost');
         return;
       }
-      pad.read(input, board.buttons())?.press();
+      const pressed = pad.read(input, board.buttons());
+      if (pressed) cue(plan.kind === 'wrestle' || plan.kind === 'inn' ? 'grab' : 'tap');
+      pressed?.press();
     },
     render(g, view) {
       board.draw(g, view, now);

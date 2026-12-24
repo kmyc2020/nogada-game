@@ -8,6 +8,7 @@
  *
  * 물리는 코어(stepCarry)를 그대로 쓴다(시뮬·검증과 어긋나지 않게). 여기서는 받침을 얼마나 옮겼는지만 넘긴다.
  */
+import { cue } from '../../audio/cue';
 import {
   carryPay,
   carryUnits,
@@ -127,6 +128,7 @@ export function createCarryScene(
     const at = load.indexOf(i);
     if (at >= 0) load.length = at;
     else if (load.length < plan.boxes) load.push(i);
+    cue('knock');
   }
 
   function depart() {
@@ -174,6 +176,7 @@ export function createCarryScene(
       body = stepCarry(plan, body, dtMs, delta);
       supportAvg += (body.support - supportAvg) * Math.min(1, (dtMs / 1000) * 1.5);
       if (body.boxes < before) {
+        cue('thud');
         dropNoteUntil = at + DROP_NOTE_MS;
         falling.push({
           at,

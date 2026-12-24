@@ -41,3 +41,12 @@ Promise.all([
   () => render(<ChunkWait failed />, root),
 );
 startPwa();
+// 소리는 화면이 뜬 뒤에 받는다. 첫 누름부터 난다(M9-03)
+setTimeout(
+  () =>
+    void import('./audio/speaker').then(
+      (m) => m.startSpeaker(),
+      () => {},
+    ),
+  600,
+);

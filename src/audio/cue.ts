@@ -1,0 +1,89 @@
+/**
+ * 소리를 부르는 쪽(M9-03). 소리를 만드는 `speaker.ts`는 뒤에서 받으므로, 아직이면 아무 일도 하지 않는다.
+ * 규칙(core)은 소리를 모른다: 장면과 화면만 부른다.
+ */
+export type Cue =
+  | 'tap'
+  | 'no'
+  | 'coin'
+  | 'item'
+  | 'good'
+  | 'great'
+  | 'bell'
+  | 'swing'
+  | 'bow'
+  | 'hit'
+  | 'heavy'
+  | 'block'
+  | 'crack'
+  | 'hurt'
+  | 'dash'
+  | 'throw'
+  | 'blast'
+  | 'zap'
+  | 'roar'
+  | 'magic'
+  | 'eat'
+  | 'won'
+  | 'lost'
+  | 'splash'
+  | 'nibble'
+  | 'bite'
+  | 'reel'
+  | 'snap'
+  | 'pick'
+  | 'dig'
+  | 'knock'
+  | 'sizzle'
+  | 'bubble'
+  | 'thud'
+  | 'grab';
+
+/** 서 있는 곳. sea는 바다와 얼마나 가까운가(0~1) */
+export type Ground = 'village' | 'wood' | 'shore' | 'mist' | 'cave' | 'night' | 'snow' | 'under';
+export interface Place {
+  ground: Ground;
+  sea: number;
+}
+export interface Sky {
+  weather: string;
+  hour: number;
+  season: string;
+}
+
+export interface Speaker {
+  cue(name: Cue): void;
+  /** 자연 소리를 지금 있는 곳에 맞춘다 */
+  tune(place: Place, sky: Sky): void;
+  /** 소리 설정이 바뀌었다 */
+  refresh(): void;
+}
+
+let speaker: Speaker | null = null;
+let base: Place = { ground: 'village', sea: 0 };
+let over: Place | null = null;
+let sky: Sky = { weather: 'weather.clear', hour: 10, season: '' };
+
+const tune = () => speaker?.tune(over ?? base, sky);
+
+export const cue = (name: Cue): void => speaker?.cue(name);
+export const refreshSound = (): void => speaker?.refresh();
+
+export function plugSpeaker(next: Speaker): void {
+  speaker = next;
+  tune();
+}
+/** 마을에서 서 있는 곳 */
+export function setPlace(place: Place): void {
+  base = place;
+  tune();
+}
+/** 판이나 필드에 있는 동안의 곳. null이면 마을로 돌아온다 */
+export function setOverPlace(place: Place | null): void {
+  over = place;
+  tune();
+}
+export function setSky(next: Sky): void {
+  sky = next;
+  tune();
+}

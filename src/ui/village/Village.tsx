@@ -1,4 +1,7 @@
 /** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
+import { setPlace, setSky } from '../../audio/cue';
+import { hearEvents } from '../../audio/events';
+import { seaNear } from '../../audio/nature';
 import { wearsRobe } from '../../core/abyss';
 import { setRobe } from '../../gfx/figure';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -125,6 +128,18 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   }, []);
   useEffect(() => world.current?.setView(view), [view]);
 
+  // 자연 소리: 바다에 다가갈수록 파도가 커진다(M9-03)
+  useEffect(() => {
+    setSky({ weather: view.weatherId, hour: view.hour, season: view.seasonId });
+    const listen = () => {
+      const me = world.current?.position();
+      if (me) setPlace({ ground: 'village', sea: seaNear(map.areas, me) });
+    };
+    listen();
+    const id = setInterval(listen, 700);
+    return () => clearInterval(id);
+  }, [view.regionId, view.weatherId, view.hour, view.seasonId]);
+
   // 다른 마을의 장소이거나 없는 장소면 마을로 돌아온다. 지도로 바로 열었으면 그 앞으로 옮긴다
   useEffect(() => {
     if (route.kind !== 'at') return;
@@ -145,6 +160,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   useEffect(
     () =>
       game.subscribe((_, events) => {
+        hearEvents(events);
         for (const x of events)
           if (x.type === 'happening/done') {
             const def = data.happeningById[x.id]!;
