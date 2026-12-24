@@ -463,7 +463,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [5, 6],
         "rooms": { "room.back_bush": 4, "room.back_rock": 1 },
         "spots": [
           [90, 1440],
@@ -716,7 +716,7 @@
         ]
       },
       "nodes": {
-        "count": [5, 7],
+        "count": [5, 6],
         "rooms": { "room.back_rock": 4, "room.back_bush": 2 },
         "spots": [
           [90, 1470],
@@ -762,7 +762,7 @@
           "again": 7,
           "loot": [
             { "item": "herb.wild_ginseng", "qty": [1, 1], "weight": 3 },
-            { "item": "herb.bell_mushroom", "qty": [2, 2], "weight": 3 }
+            { "item": "herb.bell_mushroom", "qty": [1, 2], "weight": 3 }
           ]
         },
         {
@@ -1234,7 +1234,7 @@
         ]
       },
       "nodes": {
-        "count": [4, 5],
+        "count": [4, 4],
         "rooms": { "room.fog_moss": 5, "room.fog_rock": 1 },
         "spots": [
           [90, 1440],
@@ -1268,7 +1268,7 @@
           "open": { "by": "pet", "pet": "pet.otter" },
           "again": 7,
           "loot": [
-            { "item": "herb.frost_moss", "qty": [2, 2], "weight": 3 },
+            { "item": "herb.frost_moss", "qty": [1, 2], "weight": 3 },
             { "item": "gem.moss_jade", "qty": [1, 1], "weight": 2 }
           ]
         }
@@ -1294,7 +1294,7 @@
             "hp": 2.2,
             "damage": 1.6,
             "loot": [
-              { "item": "loot.moss", "qty": [2, 3] },
+              { "item": "loot.moss", "qty": [1, 2] },
               { "item": "gem.star_amethyst", "qty": [1, 1] },
               { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.08 },
               { "item": "gem.jade", "qty": [1, 1], "chance": 0.2 }
@@ -1469,7 +1469,7 @@
         ]
       },
       "nodes": {
-        "count": [4, 5],
+        "count": [4, 4],
         "rooms": { "room.fog_rock": 3, "room.fog_moss": 3 },
         "spots": [
           [90, 1330],
@@ -1506,7 +1506,7 @@
           "again": 7,
           "loot": [
             { "item": "gem.amber", "qty": [1, 1], "weight": 2 },
-            { "item": "gem.moss_jade", "qty": [1, 2], "weight": 3 }
+            { "item": "gem.moss_jade", "qty": [1, 1], "weight": 3 }
           ]
         },
         {
@@ -1556,7 +1556,7 @@
               { "item": "loot.moth_dust", "qty": [1, 1] },
               { "item": "loot.legend_shard", "qty": [1, 1] },
               { "item": "gem.amber", "qty": [1, 1] },
-              { "item": "loot.moss", "qty": [3, 4] }
+              { "item": "loot.moss", "qty": [2, 3] }
             ],
             "hunt": {
               "nature": "mist",

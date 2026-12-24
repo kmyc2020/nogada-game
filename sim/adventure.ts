@@ -506,10 +506,11 @@ export function createAdventurer(host: AdventureHost) {
     lastTripDay = day;
     rec.trips += 1;
     rec.hours += gone.hours;
-    rec.lootValue += gone.items.reduce(
-      (n, i) => n + i.qty * (data.itemById[i.itemId]?.basePrice ?? 0),
-      0,
-    );
+    // 초전설 재료는 하늘의 날에만 나와 탐험을 더 한다고 늘지 않는다. 시간당 값에서는 뺀다(BALANCE §5)
+    rec.lootValue += gone.items.reduce((n, i) => {
+      const item = data.itemById[i.itemId];
+      return item && item.rarity !== 'mythic' ? n + i.qty * item.basePrice : n;
+    }, 0);
     host.onRewards(gone.items);
     host.addSeconds(gone.seconds);
     if (record.wins === 0 && fought) rec.tries[site.id] = (rec.tries[site.id] ?? 0) + 1;
