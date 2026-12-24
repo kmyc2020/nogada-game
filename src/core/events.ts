@@ -5,6 +5,7 @@
 
 import type { PetGrade } from './pets';
 import type { PetAttr } from './pets';
+import type { PetFavor } from '../data/schema';
 import type { Rarity, RoadEventId, SelfStat } from '../data';
 import type { FightResult } from './field';
 import type { Unlocks } from './progression';
@@ -83,6 +84,8 @@ export type RejectReason =
   | 'egg-offer'
   | 'egg-meal'
   | 'cry-rest'
+  | 'favor-done'
+  | 'favor-idle'
   | 'post-full'
   | 'no-essence'
   | 'cap-max'
@@ -180,6 +183,15 @@ export type GameEvent =
   /** 놀아 주었다(M9-04): 익힌 재주와 찾아낸 빛깔이 있으면 그 ID */
   | { type: 'pet/played'; pet: number; hearts: number; skill: string | null; coat: string | null }
   | { type: 'pet/showed'; pet: number; money: number }
+  /** 펫이 큰 부탁을 들어줬다(M9-05). n = 한 만큼, field = 흰 범이 알려 준 숲 */
+  | {
+      type: 'pet/favored';
+      petId: string;
+      kind: PetFavor['kind'];
+      n: number;
+      door: string | null;
+      field: string | null;
+    }
   | { type: 'pet/born'; pet: number }
   | { type: 'pet/promoted'; petId: string; grade: PetGrade }
   | { type: 'pet/yard-built'; yard: number; price: number }

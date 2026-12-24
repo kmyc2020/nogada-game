@@ -257,6 +257,18 @@ export function moonGrow(draft: GameState, data: GameData, day: number): number 
   return n;
 }
 
+/** 자라던 칸을 그 자리에서 모두 익힌다(달 토끼의 부탁, M9-05). 남은 날은 정성껏 돌본 것으로 친다 */
+export function ripenNow(draft: GameState, data: GameData, day: number): number {
+  const growing = growingPlantings(draft, data, day);
+  for (const p of growing) {
+    const skip = ripeDay(data, p) - day;
+    while (p.care.length < day - p.sownDay) p.care.push(0);
+    p.care.push(...Array.from({ length: skip }, () => 1));
+    p.sownDay -= skip;
+  }
+  return growing.length;
+}
+
 /** 오늘 돌본 점수(자라는 칸 가운데 가장 낮은 것, 아직 안 돌봤으면 0) */
 export function careToday(state: GameState, data: GameData, day: number): number | null {
   const growing = growingPlantings(state, data, day);

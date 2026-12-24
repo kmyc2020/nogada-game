@@ -6,6 +6,7 @@
  *       글쇠는 Space 공격, Shift 구르기, Q 던지기, E·Enter 사용(들어가기·말 걸기) — 전투와 같다.
  *       땅을 누르면 걸어가고, 건물을 누르면 문 앞까지 가서 들어간다.
  */
+import { PET_RANKS } from '../core/pets';
 import type { GameData, Look, Place, RegionMap } from '../data';
 import { isCalm } from '../gfx/comfort';
 import { HERO } from '../gfx/figure';
@@ -156,6 +157,19 @@ const ACT_KEYS: Record<string, Act> = {
 const TALK_REACH = 40;
 const CREW_SHIRTS = ['#c98a3a', '#5f8f7a', '#a3567a', '#6a7fb0', '#8a7a3a', '#b5533c'];
 
+/** 전설 펫을 알아보는 주민(M9-05). 그런 펫과 걸을 때 받는다 */
+let aweArt: typeof import('./awe') | null = null;
+let askedAwe = false;
+const askAwe = () => {
+  if (askedAwe) return;
+  askedAwe = true;
+  import('./awe').then(
+    (m) => (aweArt = m),
+    () => (askedAwe = false),
+  );
+};
+const LEGEND = PET_RANKS.indexOf('legend');
+
 export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
   const { data } = opts;
   const cfg = data.maps.walk;
@@ -163,6 +177,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let def: RegionMap = mapOn(data, view, view.regionId, view.day, view.steps);
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
+  let awe: import('./awe').Awe | null = null;
   const [startX, startY] =
     (opts.outside && def.places.find((p) => p.window.type === 'field')?.at) || def.spawn;
   const me = { x: startX, y: startY, lookX: 0.4, dir: 0.4, back: false, moving: false };
@@ -624,9 +639,27 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     seatPets();
   }
 
+  /** 함께 걷는 가장 귀한 펫(전설부터) */
+  const star = () =>
+    view.pets.reduce<WorldView['pets'][number] | null>(
+      (best, p) => (p.rank >= LEGEND && p.rank > (best?.rank ?? 0) ? p : best),
+      null,
+    );
+  function moveAwe(dt: number) {
+    const pet = star();
+    if (!pet || opts.scenery) return;
+    askAwe();
+    awe ??= aweArt?.createAwe() ?? null;
+    const home =
+      isWild(view.weatherId) ||
+      view.hour >= NIGHT_HOUR ||
+      me.y > data.mapByRegion[def.region]!.height;
+    awe?.update(me, people(), { name: pet.name, mythic: pet.rank > LEGEND }, !home, dt, clock);
+  }
+
   function moveWalkers(dt: number) {
     for (const w of walkers) {
-      if (talk?.who === w || (w.id && goal === neighborGoal(w.id))) {
+      if (talk?.who === w || awe?.gazing(w, clock) || (w.id && goal === neighborGoal(w.id))) {
         w.moving = false;
         continue;
       }
@@ -887,7 +920,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     for (const w of people())
       addPerson(items, {
         x: w.x,
-        y: w.y - acts.hop(w, now),
+        y: w.y - acts.hop(w, now) - (awe?.hop(w, now) ?? 0),
         look: w.look,
         lookX: w.lookX,
         step: w.moving ? Math.sin(now / 110) : 0,
@@ -918,6 +951,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         });
     });
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
+    const adored = !opts.scenery && star() ? awe : null;
+    if (adored) items.push(...adored.items(g, now));
     items.push(...acts.items(g), ...todays.items(g, now));
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
@@ -963,6 +998,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     }
     drawTodayBadge(rect);
     drawDisc(g, view, { x: rect.x + rect.w / 2, y: rect.y + opts.insets.top / scale + 34 }, now);
+    adored?.drawWords(g, people(), !!talk, rect, now);
     if (talk && talk.until > now) drawBubble(g, talk.text, talk.who.x, talk.who.y - 28, rect);
     if (!paused) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1051,6 +1087,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     // 들어가면서 멈췄을 수 있다
     if (paused) return;
     movePets(dt);
+    moveAwe(dt);
     moveWalkers(dt);
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);

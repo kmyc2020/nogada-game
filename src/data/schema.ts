@@ -2341,6 +2341,15 @@ const petBurst = z.strictObject({
   carry: z.literal(true).optional(),
 });
 export type PetBurst = z.infer<typeof petBurst>;
+/** 하루 한 번 큰 부탁(M9-05 ②). value: flight 횟수 / sun 시간 */
+const petFavor = z.strictObject({
+  kind: z.enum(['mend', 'haul', 'flow', 'track', 'recall', 'ripen', 'market', 'flight', 'sun']),
+  emoji,
+  name,
+  desc: z.string().min(1).max(80),
+  value: z.number().int().positive().optional(),
+});
+export type PetFavor = z.infer<typeof petFavor>;
 export const petSchema = z.strictObject({
   id: contentId,
   name,
@@ -2377,6 +2386,8 @@ export const petSchema = z.strictObject({
   grow: z.array(petGift).max(3).optional(),
   /** 전설부터: 큰 재주(M9-05) */
   burst: petBurst.optional(),
+  /** 전설부터: 하루 한 번 큰 부탁(M9-05 ②) */
+  favor: petFavor.optional(),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
   trick: z.strictObject({
     kind: z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']),
@@ -4048,6 +4059,7 @@ export const abyssSchema = z.strictObject({
           'stone',
           'pace',
           'burst',
+          'favor',
           'twin',
           'mist',
           'well',

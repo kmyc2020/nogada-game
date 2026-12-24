@@ -95,7 +95,7 @@ export interface WorldView {
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
-  pets: (PetLook & { soars: boolean; pace: number })[];
+  pets: (PetLook & { name: string; soars: boolean; pace: number })[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: PetLook[] };
   /** 이 마을의 일터에서 일하는 펫들(M8-08f) */
@@ -459,6 +459,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
       ...petLook(data, p),
+      name: p.def.name,
       soars: !!p.def.soar,
       pace: data.pets.grades[petGrade(p.def)].pace,
     })),

@@ -105,6 +105,7 @@ import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } fr
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import { cryBlock } from './cry';
+import { doFavor, petFavorBlock } from './petFavor';
 import { eggBlock, feedEgg, petOfEgg } from './eggs';
 import {
   crossMinOf,
@@ -1247,6 +1248,11 @@ const handlers: HandlerTable = {
     draft.pets.showed = draft.clock.day;
     ctx.emit({ type: 'pet/showed', pet: no, money });
   },
+  'pet/favor': (draft, { pet, door }, ctx) => {
+    const block = petFavorBlock(ctx.before, ctx.data, pet, door);
+    if (block) return ctx.reject(block);
+    for (const e of doFavor(draft, ctx.data, pet, door)) ctx.emit(e);
+  },
   'pet/gear-make': (draft, { slot, at }, ctx) => {
     const { data, before } = ctx;
     const block = makeGearBlock(before, data, slot, at);
@@ -1504,6 +1510,8 @@ const handlers: HandlerTable = {
     draft.fields.doors[doorId] ??= 0;
     if (won) {
       draft.fields.doors[doorId] = draft.clock.day;
+      // 불새가 불러낸 것은 한 번뿐이다
+      if (draft.pets.favor.door === doorId) draft.pets.favor.door = null;
       out.fights += 1;
       intoBag(draft, data, boss.loot);
     }

@@ -17,6 +17,7 @@ import {
 } from './market';
 import { routeCut } from './hunts';
 import { palsFor, palUses } from './jobs/pal';
+import { favorsOf } from './petFavor';
 import { soarOf, petNewsItems } from './pets';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
@@ -94,6 +95,9 @@ export function planTrip(
   const cut =
     Math.floor(statValue(state, data, STAT.travelHoursCut)) +
     routeCut(state, data, state.player.regionId, to);
+  // 천마에게 부탁한 날에는 세 번까지 단숨에 난다(M9-05)
+  if (favorsOf(state).flights > 0)
+    return { to, hours: 0, volume, capacity: cargoCapacity(state, data), fare: 0 };
   // 새끼 용의 하늘길(M8-06e): 삯이 없고, 짐이 없으면 시간도 들지 않는다
   const soar = soarOf(state, data)?.soar;
   if (soar)
@@ -263,6 +267,7 @@ export function travel(
   }
   spend(draft, plan.fare);
   spendHours(draft, data, plan.hours);
+  if (favorsOf(draft).flights > 0) draft.pets.favor.flights -= 1;
   arriveAt(draft, data, plan.to);
   for (const c of cargo) addToInventory(draft.inventory, c.itemId, c.qty, c.age, c.quality);
   return true;

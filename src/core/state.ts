@@ -21,7 +21,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 45;
+export const SAVE_VERSION = 46;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -439,6 +439,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       nest: null,
       showed: 0,
       spa: 0,
+      favor: { day: 0, done: [], flights: 0, door: null },
     },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },

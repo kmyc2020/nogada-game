@@ -65,6 +65,8 @@ export type Action =
   | { type: 'pet/goal'; pet: number; skill: string }
   | { type: 'pet/skill'; pet: number; skill: string; on: boolean }
   | { type: 'pet/show'; pet: number }
+  /** 하루 한 번 큰 부탁(M9-05). door = 불새가 다시 불러낼 문 */
+  | { type: 'pet/favor'; pet: number; door: string | null }
   /** 펫 장비. at = 장비의 자리(null이면 새로 만든다) */
   | { type: 'pet/gear-make'; slot: PetGearSlot; at: number | null }
   | { type: 'pet/gear-wear'; at: number; pet: number | null }

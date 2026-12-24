@@ -1,5 +1,6 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
+import { huntDoors, traceNeed } from '../../core/hunts';
 import { LORD_STAT, TRIAL_STAT } from '../../core/abyss';
 import { maxPlus } from '../../core/gear';
 import { daysUntilMarketDay } from '../../core/calendar';
@@ -111,6 +112,45 @@ const PRESETS: Record<string, Preset> = {
       s.pets.with = s.pets.owned.map((p) => p.no);
       s.pets.owned[2]!.coat = 'coat.blossom';
       s.pets.owned[2]!.coats = ['coat.blossom'];
+    },
+  },
+  // 하루 한 번 큰 부탁 아홉(M9-05 ②). 저마다 할 일이 있고, 밖을 걸으면 마을이 알아본다
+  favor: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g6';
+      s.player.money = 3_000_000;
+      s.self.xp = xpForLevel(data, 60);
+      s.clock.hour = 14;
+      s.pets.yard = 2;
+      for (const def of data.pets.pets)
+        if (def.favor) addPet(s, data, def.id, { exp: xpForLevel(data, 60), locked: true });
+      const no = (kind: string) => s.pets.owned.find((p) => p.kind === kind)!.no;
+      s.pets.with = [no('pet.firebird'), no('pet.moon_rabbit')];
+      for (const id of ['tool.weapon.sword4', 'tool.armor.vest4']) {
+        s.tools.owned.push(id);
+        s.tools.equipped[data.toolById[id]!.slot] = id;
+        s.gear.wear[id] = 80;
+      }
+      const lots = (s.depots['region.soljae'] ??= []);
+      addToInventory(lots, 'ore.silver', 20);
+      for (const x of data.workers.sites) if (x.kind === 'gather') s.resources[x.id] = 5;
+      for (const { door } of huntDoors(data).slice(0, 4)) {
+        s.fields.traces[door.id] = { found: traceNeed(data, door), missed: 0 };
+        s.fields.doors[door.id] = s.clock.day;
+      }
+      const day = s.clock.day;
+      s.farm.plantings = data.farm.crops
+        .slice(0, 3)
+        .map((c, i) => ({
+          id: i + 1,
+          cropId: c.id,
+          sownDay: day,
+          care: [],
+          find: null,
+          strain: 0,
+        }));
+      s.farm.nextId = 4;
     },
   },
   // 먹이 한 번이면 처음 자라는 불새와, 다 자란 전설·초전설들(M9-04)

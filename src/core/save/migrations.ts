@@ -585,6 +585,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v45 → v46: 펫의 큰 부탁(M9-05)
+  45: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 46 },
+    pets: { ...(s.pets as object), favor: { day: 0, done: [], flights: 0, door: null } },
+  }),
 };
 
 export class MigrationError extends Error {

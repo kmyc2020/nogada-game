@@ -104,4 +104,36 @@ export const petText = {
     born: (name: string) => `${withJosa(name, '이', '가')} 태어났어요! 이름을 지어 주세요.`,
     of: (a: string, b: string) => `${withJosa(a, '과', '와')} ${b}의 새끼`,
   },
+  favor: {
+    title: '하루 한 번 큰 부탁',
+    ask: '부탁하기',
+    pick: '다시 불러낼 보스',
+    tomorrow: (name: string) =>
+      `${withJosa(name, '이', '가')} 쉬고 있어요. 내일 다시 부탁할 수 있어요.`,
+    flights: (n: number) => `오늘 ${n}번 더 날 수 있어요. 고갯길이나 뱃길에서 떠나세요.`,
+    called: (field: string) => `${field}의 문이 오늘 열려 있어요!`,
+    idle: {
+      mend: '닳은 장비가 없어요',
+      haul: '옮길 짐이나 빈자리가 없어요',
+      flow: '줄어든 일터가 없어요',
+      track: '찾을 흔적이 없어요',
+      recall: '문이 닫힌 보스가 없어요',
+      ripen: '자라는 밭이 없어요',
+      market: '떨어진 값이 없어요',
+      flight: '부탁하기',
+      sun: '아직 아침이에요',
+    },
+    done: {
+      mend: (n: number, _w: string) => `가마가 활활! 장비 ${n}개가 새것처럼 반짝여요!`,
+      haul: (n: number, _w: string) => `은실을 타고 짐 ${n}개가 건너왔어요!`,
+      flow: (n: number, _w: string) => `콸콸! 일터 ${n}곳이 가득 찼어요!`,
+      track: (_n: number, where: string) =>
+        where ? `오늘 ${where}에 특이한 적이 나왔대요!` : '큰 사냥의 흔적을 물어 왔어요!',
+      recall: (_n: number, foe: string) => `불꽃이 피어올라요! 오늘 ${foe}, 한 번 더!`,
+      ripen: (n: number, _w: string) => `보름달이 떴어요! ${n}칸이 모두 익었어요!`,
+      market: (n: number, _w: string) => `구름 손님이 몰려와요! 물건 ${n}가지 값이 돌아왔어요!`,
+      flight: (n: number, _w: string) => `날개를 폈어요! 오늘 ${n}번, 어디든 단숨에!`,
+      sun: (n: number, _w: string) => `해를 붙잡았어요! 오늘이 ${n}시간 길어졌어요!`,
+    },
+  },
 } as const;

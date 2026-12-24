@@ -65,6 +65,7 @@ import {
 } from '../village/kit';
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { GearTab, KinTab, LookTab, Nest, SkillTab } from './petCare';
+import { Favor } from './petFavor';
 import { Growth, Portrait } from './petGrowth';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
@@ -457,6 +458,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
           )}
           <Promote pet={mine} state={state} data={data} onDone={hop} />
           <Treat pet={mine} state={state} data={data} onTreated={hop} />
+          <Favor key={own.no} pet={mine} state={state} data={data} onDone={hop} />
           <Growth pet={mine} data={data} />
           {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
           {!pet.soar && !together && full && (

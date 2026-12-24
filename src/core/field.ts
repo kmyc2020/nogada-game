@@ -168,6 +168,8 @@ export const foodMulOf = (state: GameState, data: GameData): number =>
 /** 이 문이 오늘 열려 있는지. 아니면 다시 열리는 날 */
 export function doorOpensOn(state: GameState, data: GameData, door: DoorDef): number | null {
   const won = state.fields.doors[door.id] ?? 0;
+  // 불새가 오늘 다시 불러냈다(M9-05)
+  if (state.pets.favor.day === state.clock.day && state.pets.favor.door === door.id) return null;
   // 성난 용은 문이 쉬는 날에도 나온다(M8-06e). 이긴 그날은 끝이다
   if (won < state.clock.day && ragingFoe(state, data, door)) return null;
   const next = won > 0 ? won + door.again : 0;

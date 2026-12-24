@@ -71,6 +71,8 @@ const reject: Record<RejectReason, string> = {
   'cap-max': '상한을 끝까지 올렸습니다.',
   'egg-offer': '바칠 것이 아직 모자랍니다. 다섯 가지를 하나씩 모두 모아 주세요.',
   'egg-meal': '이 알은 천하일미 음식만 먹습니다.',
+  'favor-done': '오늘은 이미 부탁을 들어줬습니다. 내일 다시 부탁해 주세요.',
+  'favor-idle': '지금은 부탁할 일이 없습니다.',
   'cry-rest': '용이 목을 쉬고 있습니다. 며칠 뒤에 다시 불러 주세요.',
   'rank-max': '더 오를 등급이 없습니다.',
   'not-last-level': '끝 레벨까지 키워야 승급할 수 있습니다.',
