@@ -39,7 +39,7 @@ const BOTTOM = 484;
 const HOME = { x: 74, y: 562 };
 const DIG = { x: 292, y: 562, r: 46 };
 /** 물길 타기(이름난 어부): 누르고 나서 갈 쪽을 고른다 */
-export const GLIDE = { x: 217, y: 610, r: 26 };
+export const GLIDE = { x: 213, y: 602, r: 34 };
 const STICK_ZONE_X = 190;
 /** 한 칸 헤엄치는 시간(누르고 있으면 이 간격으로 이어진다) */
 const STEP_MS = 190;
@@ -159,9 +159,9 @@ export function createDiveScene(
       touch = true;
       if (p.x < STICK_ZONE_X && stickId === null) {
         stickId = p.id;
-        const near = Math.hypot(p.startX - HOME.x, p.startY - HOME.y) < STICK_R;
+        const near = Math.hypot(p.startX - HOME.x, p.startY - HOME.y) < STICK_R + 24;
         stick.press(p.startX, p.startY, near ? HOME : undefined);
-      } else if (canGlide() && Math.hypot(p.x - GLIDE.x, p.y - GLIDE.y) <= GLIDE.r + 4)
+      } else if (canGlide() && Math.hypot(p.x - GLIDE.x, p.y - GLIDE.y) <= GLIDE.r + 10)
         toggleGlide();
       else if (p.x >= STICK_ZONE_X) press('P');
     }

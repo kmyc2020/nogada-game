@@ -17,13 +17,36 @@ describe('화면 스틱', () => {
     expect(s.vector()).toEqual({ x: 0, y: 0 });
   });
 
-  it('바탕 위를 누르면 그쪽으로 바로 밀리고, 멀리 끌면 중심이 따라와 금방 꺾인다', () => {
+  it('바탕을 누르면 중심이 제자리에 고정되어, 멀리 끌어도 끌려오지 않는다', () => {
     const s = new Stick();
     s.press(108, 500, { x: 78, y: 500 });
     expect(s.vector().x).toBeCloseTo(1);
     s.move(400, 500);
-    // 중심이 손가락 STICK_R 뒤까지 따라왔으므로 그보다 조금 더 되돌리면 반대쪽이다
-    s.move(400 - STICK_R - 30, 500);
+    s.move(78, 460);
+    // 손가락이 바탕의 위쪽이면 어디를 거쳐 왔든 위로 간다
+    expect(s.vector().x).toBeCloseTo(0);
+    expect(s.vector().y).toBeCloseTo(-1);
+  });
+
+  it('바탕 밖을 끌어도 그림은 바탕 자리에서만 그린다', () => {
+    const at: number[][] = [];
+    const g = new Proxy(
+      {},
+      {
+        get:
+          (_, k) =>
+          (...a: number[]) =>
+            k === 'arc' && at.push(a),
+        set: () => true,
+      },
+    );
+    const s = new Stick();
+    s.press(300, 200);
+    s.move(400, 200);
+    s.draw(g as never, { x: 78, y: 500 });
+    for (const [x, y] of at) expect(Math.hypot(x! - 78, y! - 500)).toBeLessThan(STICK_R);
+    // 되돌리면 금방 반대로 꺾인다
+    s.move(400 - STICK_R - 30, 200);
     expect(s.vector().x).toBeCloseTo(-1);
   });
 });

@@ -851,8 +851,8 @@ a {
   right: calc(env(safe-area-inset-right) + 8px);
   bottom: calc(env(safe-area-inset-bottom) + 10px);
   z-index: 10;
-  width: 172px;
-  height: 172px;
+  width: 192px;
+  height: 192px;
   pointer-events: none;
 }
 
@@ -861,14 +861,14 @@ a {
   display: grid;
   place-content: center;
   justify-items: center;
-  width: 58px;
-  height: 58px;
+  width: 70px;
+  height: 70px;
   padding: 0;
   border: 2.5px solid rgb(255 255 255 / 0.85);
   border-radius: 50%;
   background: rgb(84 74 60 / 0.82);
   color: #fff;
-  font-size: min(0.8125rem, 14px);
+  font-size: min(0.9375rem, 16px);
   font-weight: 800;
   line-height: 1.15;
   white-space: nowrap;
@@ -894,28 +894,28 @@ a {
 .act--attack {
   right: 0;
   bottom: 0;
-  width: 86px;
-  height: 86px;
+  width: 98px;
+  height: 98px;
   background: rgb(176 76 32 / 0.92);
-  font-size: min(1.0625rem, 20px);
+  font-size: min(1.1875rem, 22px);
 }
 
 .act--dash {
-  right: 96px;
+  right: 108px;
   bottom: 0;
   background: rgb(47 111 143 / 0.88);
 }
 
 .act--throw {
-  right: 86px;
-  bottom: 66px;
+  right: 92px;
+  bottom: 78px;
 }
 
 .act--use {
-  right: 10px;
-  bottom: 96px;
-  width: 66px;
-  height: 66px;
+  right: 6px;
+  bottom: 110px;
+  width: 80px;
+  height: 80px;
   opacity: 0.6;
 }
 

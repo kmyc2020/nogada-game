@@ -6,12 +6,12 @@ import { disc, textAt } from './draw';
 
 const HOME = { x: 74, y: 562 };
 const BUTTONS = {
-  attack: { x: 306, y: 582, r: 42 },
-  dash: { x: 226, y: 604, r: 28 },
-  throw: { x: 236, y: 538, r: 28 },
-  eat: { x: 306, y: 506, r: 27 },
-  bomb: { x: 176, y: 508, r: 25 },
-  pet: { x: 174, y: 567, r: 26 },
+  attack: { x: 306, y: 584, r: 49 },
+  dash: { x: 219, y: 600, r: 36 },
+  throw: { x: 243, y: 524, r: 35 },
+  eat: { x: 320, y: 497, r: 35 },
+  bomb: { x: 172, y: 487, r: 32 },
+  pet: { x: 163, y: 554, r: 31 },
 } as const;
 /** 없으면 그 자리도 다른 뜻(공격·이동)으로 쓰는 단추 */
 export interface Extras {
@@ -19,7 +19,11 @@ export interface Extras {
   pet: boolean;
 }
 /** 이보다 왼쪽을 누르면 이동 */
-const STICK_ZONE_X = 165;
+const STICK_ZONE_X = 145;
+/** 바탕에서 이만큼 벗어나 눌러도 스틱을 잡은 것으로 본다 */
+const STICK_NEAR = 24;
+/** 단추 둘레의 덤. 겹치는 곳은 가까운 단추가 받는다 */
+const BUTTON_SLACK = 14;
 /** 이보다 적게 움직이고 떼면 끌기가 아니라 누름 */
 const TAP_MOVE = 12;
 
@@ -123,7 +127,11 @@ export class Controls {
       if (!stick.active) {
         const { home } = this;
         const near = Math.hypot(stickPointer.startX - home.x, stickPointer.startY - home.y);
-        stick.press(stickPointer.startX, stickPointer.startY, near < STICK_R ? home : undefined);
+        stick.press(
+          stickPointer.startX,
+          stickPointer.startY,
+          near < STICK_R + STICK_NEAR ? home : undefined,
+        );
       }
       stick.move(stickPointer.x, stickPointer.y);
       const v = stick.vector();
@@ -175,7 +183,7 @@ export class Controls {
         g.arc(b.x, b.y, b.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - look.left));
         g.stroke();
       }
-      const size = id === 'attack' ? 18 : id === 'pet' ? 24 : look.title.length > 4 ? 11 : 13;
+      const size = id === 'attack' ? 20 : id === 'pet' ? 27 : look.title.length > 4 ? 12 : 15;
       textAt(g, look.title, b.x, b.y - (this.touch ? 0 : 7), size, '#fff', false);
       if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
       g.globalAlpha = 1;
@@ -188,15 +196,16 @@ export class Controls {
   }
 
   private roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
-    for (const id of ['dash', 'throw', 'eat', 'bomb', 'pet'] as const) {
+    let best: ButtonId | null = null;
+    let least = BUTTON_SLACK;
+    for (const id of Object.keys(BUTTONS) as ButtonId[]) {
       if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
       const b = this.button(id);
-      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 5) return id;
+      const off = Math.hypot(p.x - b.x, p.y - b.y) - b.r;
+      if (off <= least) [best, least] = [id, off];
     }
-    if (this.roaming) {
-      const b = this.button('attack');
-      return Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 8 ? 'attack' : 'stick';
-    }
+    if (best) return best;
+    if (this.roaming) return 'stick';
     return p.x < STICK_ZONE_X + this.dx / 2 ? 'stick' : 'attack';
   }
 }

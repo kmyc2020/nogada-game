@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
 import type { GameEvent } from '../../core/events';
-import { doorBeaten, fieldNow, scrollsLeft } from '../../core/field';
+import { fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
 import { duelPet, petOf, pickTreats } from '../../core/pets';
@@ -201,14 +201,11 @@ export function FieldScreen(props: {
           setOpen('road');
         }),
     };
-    // 아직 못 이긴 적은 문틈으로 버릇부터 엿본다
+    // 싸우기 전에 문틈으로 패턴부터 본다. 이긴 적 있어도 늘 보여 준다(사용자 요청)
     return (
       made && {
         ...made,
         peek: (door: PlanDoor) => {
-          const { field } = made.trip;
-          const def = field.doors.find((d) => d.id === door.id)!;
-          if (doorBeaten(game.getState(), field, def)) return null;
           return new Promise<boolean>((resolve) => {
             answer.current = resolve;
             setOpen({ peek: door.foeId });

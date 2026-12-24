@@ -391,7 +391,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (paused || finger || e.button > 0) return;
     const p = local(e);
     const h = home();
-    const onBase = Math.hypot(p.x - h.x, p.y - h.y) < STICK_R + 8;
+    const onBase = Math.hypot(p.x - h.x, p.y - h.y) < STICK_R + 14;
     finger = { id: e.pointerId, startX: p.x, startY: p.y, onBase };
     if (onBase) {
       stop();

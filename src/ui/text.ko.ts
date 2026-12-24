@@ -1103,7 +1103,7 @@ export const text = {
     strange: '낯선 펫',
     petOdds: (name: string, percent: number) => `${name} · 이기면 ${percent}%로 따라와요`,
     peek: {
-      title: '문틈으로 엿보니 이런 버릇이 있어요',
+      title: '⚠️ 이렇게 공격해요',
       go: '들어간다',
       back: '준비하고 올게요',
     },
