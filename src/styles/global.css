@@ -193,6 +193,219 @@ a {
   gap: calc(var(--space) * 2);
 }
 
+.title {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  padding: calc(env(safe-area-inset-top) + 28px) calc(env(safe-area-inset-right) + 16px)
+    calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 16px);
+  overflow: hidden;
+}
+
+.title__world {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 글과 단추가 놓이는 위아래만 살짝 어둡게 */
+.title__world::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgb(20 26 20 / 0.42),
+    transparent 30%,
+    transparent 46%,
+    rgb(20 26 20 / 0.62)
+  );
+}
+
+/* 처마 밑에 매단 나무 간판 */
+.title__sign {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.32em;
+  margin: 0;
+  padding: 0.34em 0.8em 0.4em;
+  border: 4px solid #3b2210;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(
+      182deg,
+      transparent 0 9px,
+      rgb(59 34 16 / 0.28) 9px 10px,
+      transparent 10px 17px
+    ),
+    #8a5a2e;
+  box-shadow:
+    inset 0 0 0 2px #c08a4e,
+    0 8px 18px rgb(0 0 0 / 0.4);
+  color: #fff1cf;
+  font-size: clamp(1.7rem, 7.4vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-shadow: 0 3px 0 #3b2210;
+}
+
+.title__sign::before,
+.title__sign::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 4px;
+  height: 60px;
+  background: #3b2210;
+}
+
+.title__sign::before {
+  left: 14%;
+}
+
+.title__sign::after {
+  right: 14%;
+}
+
+.title__menu {
+  position: relative;
+  align-self: end;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 400px);
+}
+
+.title__menu .notice {
+  margin: 0;
+}
+
+.title__go {
+  display: grid;
+  gap: 2px;
+  min-height: 76px;
+  padding: 10px 14px;
+  text-align: center;
+}
+
+.title__go strong {
+  font-size: 1.5rem;
+}
+
+.title__go span {
+  font-weight: 600;
+}
+
+.title__version {
+  margin: 0;
+  color: #fff;
+  font-size: 0.8125rem;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* 폰을 눕히면 간판은 왼쪽, 단추는 오른쪽 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .title {
+    grid-template: 1fr / 1fr 1fr;
+    gap: 16px;
+    padding-top: calc(env(safe-area-inset-top) + 14px);
+  }
+
+  .title__sign {
+    align-self: start;
+    font-size: 1.6rem;
+  }
+
+  .title__world::after {
+    background: linear-gradient(90deg, transparent 45%, rgb(20 26 20 / 0.6));
+  }
+}
+
+.slots {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.slot__row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.slot__play {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slot__pic {
+  flex: none;
+  width: 116px;
+  height: 60px;
+  border-radius: 8px;
+}
+
+.slot__text {
+  flex: 1 1 150px;
+  display: grid;
+  gap: 1px;
+  font-size: 0.875rem;
+}
+
+.slot__text strong {
+  font-size: 1rem;
+}
+
+.slot__more {
+  flex: none;
+  align-self: center;
+  width: 46px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.slot__name {
+  display: flex;
+  gap: 8px;
+}
+
+.slot__name input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  font: inherit;
+}
+
 .build-info {
   margin: 0;
   color: var(--color-muted);

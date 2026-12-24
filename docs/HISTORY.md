@@ -169,3 +169,4 @@
 - [M8-05] M8 마감: FUN §7·LOOP §12의 숫자를 다시 재서 적음. 수치는 그대로
 - [M7-07·08] v1.0.0: 사용자가 폰 조작·최종 보스·겨루기를 확인. 맛보기 고르는 화면(`.try-pal`)이 `body`의 `overflow: hidden` 때문에 내려가지 않던 것을 고침(시험은 바퀴로 굴려 봄. `scrollIntoView`는 막힌 화면도 움직여서 못 잡음)
 - [M8-04b] 장사 겨루기 손보기(v1.0.1): 맞수의 값이 다 보여 답을 보고 누르는 놀이였음. `Buyer.call`·`cough`와 `TradeGame.habit`을 넣어 씨름처럼 속임수를 읽게 함
+- [M9-01] 저장 여섯 칸과 시작 화면(v1.1.0): `store/slots.ts`·`ui/title/TitleScreen.tsx`. 배경은 `createWorld`의 `scenery`. 새 게임은 빈 칸에서

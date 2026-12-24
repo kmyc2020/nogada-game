@@ -66,6 +66,8 @@ export interface WorldOptions {
   view: WorldView;
   /** 숲에 나가 있던 저장을 다시 연 것이면 마을 문에서 시작한다 */
   outside: boolean;
+  /** 시작 화면의 배경: 사람들은 걸어 다니지만 조작도 이름표도 없다(M9-01) */
+  scenery?: boolean;
   /** 화면 위·아래를 덮는 상태줄과 단추 높이(CSS px) */
   insets: { top: number; bottom: number };
   /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
@@ -452,7 +454,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   const typing = (t: EventTarget | null) =>
     t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(t.tagName);
   const onKeyDown = (e: KeyboardEvent) => {
-    if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (paused || opts.scenery || e.ctrlKey || e.metaKey || e.altKey) return;
     if (KEYS[e.code]) {
       if (e.target instanceof HTMLInputElement) return;
       e.preventDefault();
@@ -932,6 +934,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me,
     });
 
+    if (opts.scenery) return;
     // 이름표는 어둠 위에 그려 밤에도 읽힌다
     for (const p of def.places) {
       const box = { x: p.art.x - 40, y: p.art.y - 60, w: p.art.w + 80, h: p.art.h + 70 };

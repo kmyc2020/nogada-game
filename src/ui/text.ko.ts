@@ -128,6 +128,7 @@ export const text = {
   },
 
   boot: {
+    slotName: (slot: number) => `저장 ${slot}`,
     chunkWait: '준비하는 중…',
     chunkFailed:
       '이 화면을 받지 못했어요. 인터넷을 확인하고 새로고침해 주세요. 진행 상황은 저장돼 있습니다.',
@@ -143,6 +144,7 @@ export const text = {
     backupBroken: '읽을 수 없음',
     restore: '이 백업으로 이어 하기',
     newGame: '새 게임 시작',
+    otherSave: '다른 저장 고르기',
   },
 
   buildInfoLabel: '버전',

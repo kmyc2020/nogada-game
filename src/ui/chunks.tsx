@@ -50,6 +50,9 @@ export const scenesChunk = chunk(() => import('../minigames/scenes'));
 /** 마을 밖(M8-06a에서 나눔) */
 const fieldChunk = chunk(() => import('./field/FieldScreen'));
 
+/** 시작 화면(M9-01). 저장이 있는 사람만 받는다 */
+export const titleChunk = chunk(() => import('./title/TitleScreen'));
+
 /** 첫 화면이 뜬 뒤에 나머지를 받아 둔다 */
 export function preloadChunks() {
   windowsChunk.preload();

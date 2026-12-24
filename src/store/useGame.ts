@@ -8,12 +8,25 @@ import type { GameData } from '../data';
 import type { GameStore } from './gameStore';
 import type { KeyValueStore } from './storage';
 
+/** 저장 칸을 오가는 일(M9-01). 맛보기와 저장이 안 되는 환경에는 없다 */
+export interface SlotActions {
+  /** 지금 칸의 이름 */
+  name: string;
+  /** 저장하고 시작 화면으로 */
+  toTitle(): void;
+  /** 빈 칸에서 새로 시작한다. 빈 칸이 없으면 false */
+  newGame(): boolean;
+  /** 지금 저장을 빈 칸에 복사하고 그 칸의 이름을 돌려준다. 빈 칸이 없으면 null */
+  copy(): string | null;
+}
+
 export interface GameContextValue {
   game: GameStore;
   data: GameData;
   /** 실제로 쓰는 저장소(백업·설정 읽기용) */
   store: KeyValueStore;
   storageOk: boolean;
+  slots?: SlotActions;
   /** 새 게임 상태 만들기(시드·시각은 브라우저에서) */
   createNewGame(): GameState;
 }

@@ -1,17 +1,10 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
-import {
-  encodeSaveCode,
-  exportFileName,
-  previewOf,
-  readSaveText,
-  saveFileToJson,
-  type LoadResult,
-  type SaveFile,
-} from '../../core/save';
-import { copyText, readFileText, shareOrDownload } from '../../store/browser';
+import { encodeSaveCode, exportFileName, saveFileToJson } from '../../core/save';
+import { copyText, shareOrDownload } from '../../store/browser';
 import { readSettings, writeSettings } from '../../store/settings';
 import { readBackups } from '../../store/storage';
 import { useGame, useGameContext } from '../../store/useGame';
+import { ImportSave, SavePreviewCard } from '../components/ImportSave';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { text } from '../text.ko';
@@ -27,25 +20,6 @@ function useMessage() {
     </p>
   );
   return [node, setMessage] as const;
-}
-
-function SavePreviewCard({ file }: { file: SaveFile }) {
-  const { data } = useGameContext();
-  const p = previewOf(file);
-  return (
-    <dl class="kv" data-testid="save-preview">
-      <dt>{t.previewDay(p.day)}</dt>
-      <dd>{data.gradeById[p.gradeId]?.name ?? p.gradeId}</dd>
-      <dt>{t.previewMoney}</dt>
-      <dd>{formatMoney(p.money)}</dd>
-      <dt>{t.previewDeposit}</dt>
-      <dd>{formatMoney(p.deposit)}</dd>
-      <dt>{t.previewSavedAt}</dt>
-      <dd>{new Date(p.savedAt).toLocaleString('ko-KR')}</dd>
-      <dt>{t.previewVersion}</dt>
-      <dd>v{p.appVersion}</dd>
-    </dl>
-  );
 }
 
 function ExportSection({ onExported }: { onExported(): void }) {
@@ -109,96 +83,6 @@ function ExportSection({ onExported }: { onExported(): void }) {
   );
 }
 
-function ImportSection() {
-  const { game, data } = useGameContext();
-  const [input, setInput] = useState('');
-  const [result, setResult] = useState<LoadResult | null>(null);
-  const [message, setMessage] = useMessage();
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const read = (value: string) => {
-    setMessage(null);
-    setResult(readSaveText(value, data));
-  };
-
-  const onFile = async (event: Event) => {
-    // await 뒤에는 currentTarget이 null이 되므로 먼저 잡아 둔다.
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    read(await readFileText(file));
-  };
-
-  const replace = () => {
-    if (!result?.ok) return;
-    game.replaceState(result.file.state);
-    setResult(null);
-    setInput('');
-    setMessage(t.loaded);
-  };
-
-  return (
-    <section class="card stack">
-      <h2 class="card__title">{t.importTitle}</h2>
-      <p class="muted">{t.importHelp}</p>
-      <label class="field">
-        <span class="field__label">{t.pasteLabel}</span>
-        <textarea
-          class="code-box"
-          rows={3}
-          placeholder={t.pastePlaceholder}
-          value={input}
-          data-testid="import-code"
-          onInput={(e) => setInput(e.currentTarget.value)}
-        />
-      </label>
-      <div class="button-row">
-        <button
-          type="button"
-          class="button"
-          disabled={input.trim() === ''}
-          onClick={() => read(input)}
-        >
-          {t.read}
-        </button>
-        <button type="button" class="button" onClick={() => fileRef.current?.click()}>
-          {t.chooseFile}
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,.txt,application/json,text/plain"
-          class="visually-hidden"
-          data-testid="import-file"
-          onChange={onFile}
-        />
-      </div>
-      {message}
-      {result && !result.ok && (
-        <p class="notice notice--warn" role="alert" data-testid="import-error">
-          {t.errors[result.code]}
-        </p>
-      )}
-      {result?.ok && (
-        <div class="stack confirm-box">
-          <h3 class="card__title">{t.previewTitle}</h3>
-          <SavePreviewCard file={result.file} />
-          <p class="muted">{t.replaceNote}</p>
-          <div class="button-row">
-            <button type="button" class="button button--primary" onClick={replace}>
-              {t.replace}
-            </button>
-            <button type="button" class="button" onClick={() => setResult(null)}>
-              {t.cancel}
-            </button>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function BackupSection() {
   const { game, data, store } = useGameContext();
   // 하루가 바뀌거나 상태가 교체되면 백업 목록도 바뀐다
@@ -236,7 +120,7 @@ function BackupSection() {
               </div>
               {pending === b.index && b.result.ok && (
                 <div class="stack confirm-box">
-                  <SavePreviewCard file={b.result.file} />
+                  <SavePreviewCard file={b.result.file} data={data} />
                   <p class="muted">{t.replaceNote}</p>
                   <div class="button-row">
                     <button
@@ -264,14 +148,51 @@ function BackupSection() {
   );
 }
 
+/** 칸 옮기기: 시작 화면으로 나가 다른 저장을 고르거나, 지금 저장을 빈 칸에 복사해 둔다 */
+function SlotSection() {
+  const { slots } = useGameContext();
+  const [message, setMessage] = useMessage();
+  if (!slots) return null;
+  return (
+    <section class="card stack">
+      <h2 class="card__title">{t.slots.title}</h2>
+      <p class="muted" data-testid="slot-now">
+        {t.slots.now(slots.name)}
+      </p>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={() => slots.toTitle()}
+          data-testid="to-title"
+        >
+          {t.slots.toTitle}
+        </button>
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            const name = slots.copy();
+            setMessage(name === null ? t.slots.full : t.slots.copied(name));
+          }}
+          data-testid="slot-copy"
+        >
+          {t.slots.copy}
+        </button>
+      </div>
+      {message}
+    </section>
+  );
+}
+
 function NewGameSection() {
-  const { game, createNewGame } = useGameContext();
+  const { game, slots, createNewGame } = useGameContext();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useMessage();
   return (
     <section class="card stack">
       <h2 class="card__title">{t.newGameTitle}</h2>
-      <p class="muted">{t.newGameHelp}</p>
+      <p class="muted">{slots ? t.newGameHelp : t.newGameHelpHere}</p>
       {message}
       {confirming ? (
         <div class="stack confirm-box">
@@ -283,8 +204,12 @@ function NewGameSection() {
               type="button"
               class="button button--danger"
               onClick={() => {
-                game.replaceState(createNewGame());
                 setConfirming(false);
+                if (slots) {
+                  if (!slots.newGame()) setMessage(t.slots.full);
+                  return;
+                }
+                game.replaceState(createNewGame());
                 setMessage(t.started);
               }}
             >
@@ -306,9 +231,9 @@ function NewGameSection() {
   );
 }
 
-/** 설정 → 저장: 내보내기·불러오기·백업·새 게임 */
+/** 설정 → 저장: 칸·새 게임·내보내기·불러오기·백업 */
 export function SaveMenu({ now }: { now: () => number }) {
-  const { store } = useGameContext();
+  const { game, data, store } = useGameContext();
   const [settings, setSettings] = useState(() => readSettings(store));
   const days =
     settings.lastExportAt === undefined
@@ -317,15 +242,26 @@ export function SaveMenu({ now }: { now: () => number }) {
   return (
     <div class="stack" data-testid="save-menu">
       <h2 class="section-title">{t.title}</h2>
+      <SlotSection />
+      <NewGameSection />
       <p class="muted" data-testid="last-export">
         {t.lastExport(days)}
       </p>
       <ExportSection
         onExported={() => setSettings(writeSettings(store, { lastExportAt: now() }))}
       />
-      <ImportSection />
+      <ImportSave
+        data={data}
+        title={t.importTitle}
+        help={t.importHelp}
+        action={t.replace}
+        note={t.replaceNote}
+        onLoad={(file) => {
+          game.replaceState(file.state);
+          return t.loaded;
+        }}
+      />
       <BackupSection />
-      <NewGameSection />
     </div>
   );
 }

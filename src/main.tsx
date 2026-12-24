@@ -3,8 +3,8 @@ import { applyComfort, DEFAULT_COMFORT } from './gfx/comfort';
 import { startPwa } from './pwa/register';
 import { browserStore } from './store/browser';
 import { readSettings } from './store/settings';
-import { App } from './ui/App';
-import { ChunkWait } from './ui/chunks';
+import { App, opensTitle } from './ui/App';
+import { ChunkWait, titleChunk } from './ui/chunks';
 import './styles/global.css';
 
 const root = document.getElementById('app');
@@ -17,6 +17,7 @@ if (store) applyComfort(readSettings(store).comfort ?? DEFAULT_COMFORT);
 render(<ChunkWait failed={false} />, root);
 // `?try=<이름>`은 저장을 읽지도 쓰지도 않는 맛보기 판만 연다(MT-09)
 const trying = new URLSearchParams(location.search).get('try');
+if (!trying && opensTitle()) titleChunk.preload();
 Promise.all([
   import('./content'),
   /^(field|road|secret|door|hunt|odd|pet|ride|abyss|trial)/.test(trying ?? '')

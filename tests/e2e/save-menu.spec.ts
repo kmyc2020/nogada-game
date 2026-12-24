@@ -20,6 +20,9 @@ async function startNewGame(page: Page) {
   await page.getByRole('button', { name: '새 게임 시작' }).click();
   await page.getByRole('button', { name: '네, 시작합니다' }).click();
   await expect(page.getByTestId('status-day')).toHaveText('1일차');
+  // 빈 칸에서 새로 시작하므로 창이 닫히고 마을에 선다(M9-01)
+  await expect(page.getByTestId('panel-menu')).toHaveCount(0);
+  await openPanel(page, 'menu');
 }
 
 test('코드 내보내기 → 새 게임 → 코드 불러오기 → 상태가 완전히 같다', async ({ page }) => {
@@ -83,18 +86,30 @@ test('파일로 내보내고 파일로 불러온다', async ({ page }, testInfo)
   expect(after).toBe(before);
 });
 
-test('새 게임은 확인을 거치고, 이전 진행은 백업에서 되돌릴 수 있다', async ({ page }) => {
-  await playSomeDays(page);
+test('새 게임은 확인을 거치고, 이전 진행은 제 칸에 그대로 남아 시작 화면에서 이어 한다', async ({
+  page,
+}) => {
+  const before = await playSomeDays(page);
   await page.getByRole('button', { name: '새 게임 시작' }).click();
   await page.getByRole('button', { name: '취소' }).click();
   await expect(page.getByTestId('status-day')).toHaveText('3일차');
 
   await startNewGame(page);
-  // 백업 1 = 새 게임 직전(3일차)
-  await page.getByRole('button', { name: '이 백업으로 되돌리기' }).first().click();
-  await expect(page.getByTestId('save-preview')).toContainText('3일차');
-  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('slot-now')).toContainText('저장 2');
+  await page.getByTestId('to-title').click();
+  await page.getByTestId('title-load').click();
+  await page.getByTestId('slot-1').getByRole('button', { name: /3일차/ }).click();
   await expect(page.getByTestId('status-day')).toHaveText('3일차');
+  const after = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+  expect(after).toBe(before);
+});
+
+test('자동 백업으로 되돌릴 수 있다', async ({ page }) => {
+  await playSomeDays(page);
+  await page.getByRole('button', { name: '이 백업으로 되돌리기' }).first().click();
+  await expect(page.getByTestId('save-preview')).toContainText('2일차');
+  await page.getByRole('button', { name: '이 저장으로 바꾸기' }).click();
+  await expect(page.getByTestId('status-day')).toHaveText('2일차');
 });
 
 test('예전 버전(v1) 저장 파일도 불러와 최신 버전으로 이어 한다', async ({ page }) => {

@@ -9,10 +9,13 @@ export function RecoveryScreen({
   boot,
   onNewGame,
   onRestore,
+  onTitle,
 }: {
   boot: Corrupt;
   onNewGame(): void;
   onRestore(index: number): void;
+  /** 다른 칸에 저장이 있으면 시작 화면으로 돌아갈 수 있다 */
+  onTitle?(): void;
 }) {
   return (
     <main class="recovery" data-testid="recovery">
@@ -46,6 +49,11 @@ export function RecoveryScreen({
       <button type="button" class="button button--primary" onClick={onNewGame}>
         {text.boot.newGame}
       </button>
+      {onTitle && (
+        <button type="button" class="button" onClick={onTitle}>
+          {text.boot.otherSave}
+        </button>
+      )}
     </main>
   );
 }
