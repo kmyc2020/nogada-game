@@ -10,6 +10,7 @@
  */
 import type { GameData, RecipeDef, WorkSite } from '../data';
 import { hasGreenhouse, isCropInSeason } from './farm';
+import { villageChanges } from './hunts';
 import { addToInventory, removeFromInventory } from './inventory';
 import { isUnlocked, statValue } from './progression';
 import { draftStockAt, stockAt } from './region';
@@ -160,6 +161,18 @@ function gather(
       free -= volume;
       harvest += 1;
       made.set(item, (made.get(item) ?? 0) + 1);
+    }
+    // 환해진 굴에서는 일꾼마다 가끔 귀한 것을 하나 더 캔다(M8-06b)
+    for (const { dig } of villageChanges(draft, data)) {
+      if (dig?.site !== site.id || harvest === 0) continue;
+      for (let i = 0; i < crew.length; i++) {
+        if (!rng.chance(dig.chance)) continue;
+        const item = rng.pick(dig.items)!;
+        const volume = data.itemById[item]?.volume ?? 1;
+        if (volume > free) break;
+        free -= volume;
+        made.set(item, (made.get(item) ?? 0) + 1);
+      }
     }
     for (const [itemId, qty] of made) addToInventory(stock, itemId, qty);
   }

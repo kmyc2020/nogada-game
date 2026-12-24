@@ -1032,6 +1032,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         for (const x of change.short.between)
           if (!regionById[x])
             push(FILE_NAMES.fields, `${id}.guard.hunt.change.short`, `없는 지역입니다: ${x}`);
+      if (change?.dig) {
+        const { site, items } = change.dig;
+        if (!workers.sites.some((x) => x.id === site && x.kind === 'gather'))
+          push(FILE_NAMES.fields, `${id}.guard.hunt.change.dig`, `없는 일터입니다: ${site}`);
+        for (const x of items)
+          if (!itemById[x])
+            push(FILE_NAMES.fields, `${id}.guard.hunt.change.dig`, `없는 물건입니다: ${x}`);
+      }
       for (const stat of change?.calm ?? [])
         if (!statById[stat])
           push(FILE_NAMES.fields, `${id}.guard.hunt.change.calm`, `없는 능력치입니다: ${stat}`);

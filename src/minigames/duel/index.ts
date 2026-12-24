@@ -12,6 +12,7 @@ import {
   duelEnemy,
   duelResult,
   duelWeapon,
+  bodyTip,
   foeIsAway,
   FLAME_RADIUS,
   foeIsCrusted,
@@ -51,7 +52,10 @@ import {
   drawEel,
   drawFog,
   drawLump,
+  drawImugi,
+  drawImugiBody,
   drawMoth,
+  drawOrb,
   drawSilk,
   drawSpider,
   drawTails,
@@ -141,14 +145,19 @@ export function createDuelScene(
   /** 안개의 짙기(천천히 바뀐다) */
   let fog = 0;
   /** 방금 튕긴 줄들 */
+  /** 창끝에서 번진 번개 */
+  let arc: { at: number; from: Spot; to: Spot[] } = { at: -1e9, from: { x: 0, y: 0 }, to: [] };
   let snaps: { at: number; a: Spot; b: Spot }[] = [];
   /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
   let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
   /** 장어의 마디. 머리를 따라 끌려온다 */
-  const coil = Array.from({ length: enemy.aura === 'eel' ? 15 : 0 }, (_, i) => ({
-    x: s.foe.x,
-    y: s.foe.y - i * 8,
-  }));
+  const coil = Array.from(
+    { length: enemy.aura === 'eel' ? 15 : enemy.aura === 'imugi' ? 20 : 0 },
+    (_, i) => ({
+      x: s.foe.x,
+      y: s.foe.y - i * 8,
+    }),
+  );
   const controls = opts.controls ?? new Controls();
   let notes: Note[] = [];
   let sparks: Spark[] = [];
@@ -299,6 +308,18 @@ export function createDuelScene(
         note(e.x, e.y - 34, label('ward'), '#6741d9', 22);
         burst(e.x, e.y, '#d0bfff', 24, 210);
         break;
+      case 'orbHit':
+        note(e.x, e.y - 28, label('chip'), '#e67700', 16);
+        burst(e.x, e.y, '#ffe066', 8, 160);
+        break;
+      case 'orbBreak':
+        note(e.x, e.y - 34, label('crack'), '#d9480f', 26);
+        burst(e.x, e.y, '#ffe066', 30, 280);
+        shake = 13;
+        break;
+      case 'arc':
+        arc = { at: now, from: e.from, to: e.to };
+        break;
       case 'zap':
         zap = { at: now, spots: e.spots };
         shake = Math.max(shake, 4);
@@ -351,9 +372,16 @@ export function createDuelScene(
     }
     if (now < stopUntil) return;
     const { dive, phase: act } = s.foe;
-    const thick = dive ? 1 : foeStage(plan, s)?.fog && act !== 'stunned' ? 0.85 : 0;
+    const thick = dive && !coil.length ? 1 : foeStage(plan, s)?.fog && act !== 'stunned' ? 0.85 : 0;
     fog += (thick - fog) * Math.min(1, dt * 5);
+    // 싸움터 밖에 숨었으면 긴 몸은 머리 뒤로 곧게 늘어선다
+    const hid = foeIsAway(s);
     for (const [i, v] of coil.entries()) {
+      if (hid) {
+        v.x = s.foe.x - s.foe.vx * i * 10;
+        v.y = s.foe.y - s.foe.vy * i * 10;
+        continue;
+      }
       const to = i === 0 ? s.foe : coil[i - 1]!;
       const d = Math.hypot(to.x - v.x, to.y - v.y);
       const slack = i === 0 ? 0 : 8;
@@ -565,6 +593,46 @@ export function createDuelScene(
         drawSilk(g, h.x, h.y, h.r, (h.until - s.t) / (h.until - h.born));
   }
 
+  /** 길을 막은 몸통과 떠 있는 여의주 */
+  function drawSerpent(g: CanvasRenderingContext2D) {
+    g.save();
+    g.beginPath();
+    g.rect(ARENA.left, ARENA.top, ARENA.right - ARENA.left, ARENA.bottom - ARENA.top);
+    g.clip();
+    for (const h of s.hazards)
+      if (h.kind === 'body')
+        drawImugiBody(g, h.a, bodyTip(s, h), h.half, {
+          now: calm ? 0 : now,
+          fade: Math.min(1, (h.until - s.t) / 260),
+        });
+    g.restore();
+    for (const h of s.hazards) {
+      if (h.kind !== 'orb') continue;
+      shadow(g, h.x, h.y + h.r + 8, h.r * 0.8);
+      g.save();
+      g.translate(h.x, h.y + (calm ? 0 : Math.sin(now / 260) * 4));
+      const charge = Math.max(0, Math.min(1, 1 - (h.at - s.t) / h.every));
+      drawOrb(g, h.r, { crack: 1 - h.hp / h.shell, charge, now: calm ? 0 : now });
+      g.restore();
+    }
+  }
+
+  /** 창끝에서 번진 번개. 옮겨붙을 것이 없으면 둘레로 튄다 */
+  function drawArc(g: CanvasRenderingContext2D) {
+    const age = now - arc.at;
+    if (age > 170 || s.outcome !== 'playing') return;
+    const { x, y } = arc.from;
+    const to = arc.to.length
+      ? arc.to
+      : [0, 1, 2].map((i) => {
+          const a = arc.at + i * 2.1;
+          return { x: x + Math.cos(a) * 46, y: y + Math.sin(a) * 46 };
+        });
+    g.globalAlpha = 1 - age / 200;
+    for (const v of to) drawBolt(g, arc.from, v, Math.floor(now / 45), 2.6);
+    g.globalAlpha = 1;
+  }
+
   /** 매어 둔 줄과 방금 튕긴 줄, 나를 잡아당기는 실 */
   function drawStrands(g: CanvasRenderingContext2D) {
     const line = (a: Spot, b: Spot, width: number, color: string) => {
@@ -576,7 +644,7 @@ export function createDuelScene(
       g.stroke();
     };
     for (const h of s.hazards) {
-      if (h.kind !== 'strand' || s.t < h.born) continue;
+      if (h.kind !== 'strand' || s.t < h.born || coil.length) continue;
       // 튕기기 직전에는 팽팽하게 떤다
       const taut = (s.t - h.born) / (h.at - h.born) > 0.7 && !calm;
       const d = taut ? Math.sin(now / 14) * 1.6 : 0;
@@ -585,7 +653,11 @@ export function createDuelScene(
     }
     for (const v of snaps) {
       const age = (now - v.at) / 220;
-      if (age < 1) line(v.a, v.b, 14 * (1 - age), `rgba(255,255,255,${0.9 * (1 - age)})`);
+      if (age < 1 && coil.length) {
+        g.globalAlpha = 1 - age;
+        for (const k of [0, 5]) drawBolt(g, v.a, v.b, Math.floor(now / 45) + k, 7);
+        g.globalAlpha = 1;
+      } else if (age < 1) line(v.a, v.b, 14 * (1 - age), `rgba(255,255,255,${0.9 * (1 - age)})`);
     }
     const f = s.foe;
     if (f.phase === 'act' && foeMove(plan, s).kind === 'yank' && s.outcome === 'playing') {
@@ -655,6 +727,7 @@ export function createDuelScene(
         drawEdge(g, th);
         continue;
       }
+      if (th.kind === 'lane' && th.body) continue;
       if (th.kind === 'circle' && th.coal) {
         drawCoal(g, th);
         continue;
@@ -933,7 +1006,7 @@ export function createDuelScene(
     // 거미는 늘 노리는 쪽으로 머리를 둔다
     if (spider && !f.dive) rot += f.dir + Math.PI / 2;
     // 덮치는 동안 지나온 자리에 잔상이 남는다
-    if (f.dive && !calm)
+    if (f.dive && !calm && enemy.aura !== 'imugi')
       for (const back of [52, 28]) {
         g.save();
         g.globalAlpha = 0.18 + (52 - back) / 160;
@@ -966,12 +1039,24 @@ export function createDuelScene(
           drawBolt(g, { x: f.x, y: f.y - lift }, out, i + Math.floor(now / 60), 2);
         }
     }
+    if (enemy.aura === 'imugi') {
+      const moving = f.phase === 'act' && (move.kind === 'charge' || move.kind === 'veil');
+      const dir = moving ? Math.atan2(f.vy, f.vx) : f.dir;
+      g.save();
+      g.translate(dx, 0);
+      if (s.outcome === 'won') g.globalAlpha = Math.max(0, 1 - (now - overAt) / 1100);
+      const hot =
+        s.outcome === 'playing' && (moving || (f.phase === 'act' && move.kind === 'spin'));
+      const tired = foeIsOpen(plan, s) || s.outcome === 'won';
+      drawImugi(g, coil, r, { dir, hot, glow: f.enraged, tired, now: calm ? 0 : now });
+      g.restore();
+    }
     g.save();
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
     g.scale(!winged && !spider && enemy.aura !== 'lump' && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
-    if (enemy.aura === 'eel') {
+    if (enemy.aura === 'eel' || enemy.aura === 'imugi') {
       // 몸은 위에서 마디로 그렸다
     } else if (spider) {
       const still = f.phase === 'windup' || f.phase === 'recover' || calm;
@@ -1192,6 +1277,7 @@ export function createDuelScene(
     // 안개가 짙으면 맞을 자리를 안개 위에 그린다
     const foggy = fog > 0.05 && s.outcome === 'playing';
     drawSilks(g);
+    drawSerpent(g);
     drawFlames(g);
     if (s.outcome === 'playing' && !foggy) drawThreats(g);
     if (!foggy) drawStrands(g);
@@ -1233,6 +1319,7 @@ export function createDuelScene(
       g.fillText(rock.emoji, 0, 0);
       g.restore();
     }
+    drawArc(g);
     if (now - boom.at < 260) {
       const k = (now - boom.at) / 260;
       disc(g, boom.x, boom.y, boom.r * (0.4 + k * 0.6), `rgba(255,180,60,${0.75 * (1 - k)})`);

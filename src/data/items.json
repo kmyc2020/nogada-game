@@ -853,6 +853,19 @@
     "note": "안개로 자은 실타래. 손에 쥐면 있는지 없는지 모를 만큼 가볍습니다"
   },
   {
+    "id": "loot.thunder_bead",
+    "name": "여의주 조각",
+    "emoji": "🔆",
+    "color": "#ffd43b",
+    "category": "loot",
+    "basePrice": 9000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "용이 되지 못한 이무기가 놓친 구슬 조각. 흔들면 안에서 천둥소리가 납니다"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

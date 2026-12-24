@@ -400,3 +400,63 @@ describe('최종 보스 안개 거미(M8-06b)', () => {
     expect(fighterOf(s, data)!.talents.ward).toBe(1);
   });
 });
+
+describe('최종 보스 번개 이무기(M8-06b)', () => {
+  const IMUGI = 'door.thunder_imugi';
+
+  it('폭풍이 친 날과 그 이튿날이 제 날씨다', () => {
+    const s = hunter();
+    const door = huntDoors(data).find(({ door }) => door.id === IMUGI)!.door;
+    const stormy = (day: number) =>
+      day > 0 && door.guard!.hunt!.sky!.weather.includes(weatherOn(data, s.meta.seed, day).id);
+    let next = 0;
+    for (let day = 1; day <= 400; day++) {
+      s.clock.day = day;
+      expect(isOwnSky(s, data, door)).toBe(stormy(day) || stormy(day - 1));
+      if (!stormy(day) && stormy(day - 1)) next += 1;
+    }
+    expect(next).toBeGreaterThan(0);
+  });
+
+  it('이기면 솔재 광부가 가끔 귀한 원석을 더 캐 온다', () => {
+    const rare = (won: boolean) => {
+      let n = 0;
+      for (let i = 0; i < 40; i++) {
+        const s = structuredClone(createInitialState(data, { seed: `dig${i}`, now: 0 }));
+        s.player.gradeId = 'grade.g5';
+        s.player.money = 100_000;
+        s.workers.crew = [1, 2, 3].map((id) => ({ id, siteId: 'worksite.vein', days: 0 }));
+        if (won) s.fields.doors[IMUGI] = 1;
+        const next = reduce(s, { type: 'day/sleep' }, data).state;
+        const got = (next.depots['region.soljae'] ?? []).filter((l) =>
+          ['ore.snow_silver', 'gem.moss_jade'].includes(l.itemId),
+        );
+        n += got.reduce((sum, l) => sum + l.qty, 0);
+      }
+      return n;
+    };
+    expect(rare(false)).toBe(0);
+    // 광부 셋이 마흔 밤, 저마다 다섯에 한 번쯤
+    expect(rare(true)).toBeGreaterThan(10);
+    expect(rare(true)).toBeLessThan(40);
+  });
+
+  it('이겨 봐야 번개 창과 번개 등불을 만든다', () => {
+    const s = hunter();
+    for (const id of ['tool.weapon.spear7', 'tool.lamp.thunder']) {
+      const tool = data.toolById[id]!;
+      s.player.regionId = tool.made!.region;
+      for (const i of tool.made!.items) addToInventory(s.inventory, i.item, i.qty);
+      expect(makeBlock(s, data, tool)).toBe('boss-first');
+    }
+    s.fields.doors[IMUGI] = 1;
+    for (const id of ['tool.weapon.spear7', 'tool.lamp.thunder']) {
+      const tool = data.toolById[id]!;
+      s.player.regionId = tool.made!.region;
+      expect(makeBlock(s, data, tool)).toBeNull();
+    }
+    s.tools.owned.push('tool.weapon.spear7');
+    s.tools.equipped['slot.weapon'] = 'tool.weapon.spear7';
+    expect(fighterOf(s, data)!.talents.arc).toBeGreaterThan(0);
+  });
+});

@@ -164,6 +164,13 @@ const HUNTS: Record<string, HuntTry> = {
     gem: 'gem.ruby',
     alloy: 'alloy.moss',
   },
+  thunder_imugi: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
+    pet: 'pet.badger',
+    meal: 'meal.herb_bibim',
+    gem: 'gem.jade',
+    alloy: 'alloy.copper',
+  },
   // 전설 무기 '숯불 방망이'로 잿불 여우를 만난다
   flame: {
     outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },

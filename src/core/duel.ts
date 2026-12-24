@@ -67,6 +67,8 @@ export interface DuelTalents {
   flame: number;
   /** 한 싸움에 맞아도 다치지 않는 횟수(안개 옷) */
   ward: number;
+  /** 창끝에서 옆으로 번지는 번개: 치는 피해에 더하는 비율. 둘레의 부서지는 것도 함께 친다(번개 창) */
+  arc: number;
   steady: boolean;
   endure: number;
   dashes: number;
@@ -83,6 +85,7 @@ export const NO_TALENTS: DuelTalents = {
   heavyEcho: 0,
   flame: 0,
   ward: 0,
+  arc: 0,
   steady: false,
   endure: 0,
   dashes: 0,
@@ -163,6 +166,10 @@ export type DuelEvent =
   | { type: 'hook' }
   | { type: 'free' }
   | { type: 'ward'; x: number; y: number }
+  /** 여의주를 쳤다(left = 남은 단단함) / 깼다. 창끝의 번개가 번졌다 */
+  | { type: 'orbHit'; x: number; y: number; left: number }
+  | { type: 'orbBreak'; x: number; y: number }
+  | { type: 'arc'; from: Spot; to: Spot[] }
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
@@ -248,6 +255,24 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
   | { kind: 'silk'; until: number; x: number; y: number; r: number }
   /** 곧 튕길 줄들. aim이면 born에 내가 선 자리를 지나도록 정해진다 */
   | { kind: 'strand'; at: number; aim: boolean; lines: [Spot, Spot][]; half: number }
+  /** 싸움터를 가로지른 이무기의 몸통. born부터 grow 동안 a에서 b로 뻗는다 */
+  | { kind: 'body'; until: number; grow: number; a: Spot; b: Spot; half: number }
+  /** 떠 있는 여의주. at에 벼락을 부르고 left번 부르면 돌아간다 */
+  | {
+      kind: 'orb';
+      x: number;
+      y: number;
+      r: number;
+      hp: number;
+      shell: number;
+      at: number;
+      every: number;
+      left: number;
+      delay: number;
+      blast: number;
+      stun: number;
+      heal: number;
+    }
 );
 
 export interface Spot {
@@ -477,6 +502,8 @@ export type Threat =
       progress: number;
       /** 도는 줄기에 늘어놓을 그림 */
       emoji?: string;
+      /** 길을 막고 누운 몸통. 따로 그린다 */
+      body?: true;
     };
 
 function find<T extends { id: string }>(list: readonly T[], id: string): T {
@@ -498,9 +525,15 @@ export const trickOn = (p: DuelPlan, s: DuelState, kind: DuelPet['kind']) =>
 const prey = (p: DuelPlan, s: DuelState): { x: number; y: number } =>
   s.pet && trickOn(p, s, 'bark') ? s.pet : s.me;
 
+/** 손이 닿을 만큼 가까운 여의주 */
+const orbsBy = (s: DuelState): Spot[] =>
+  s.hazards.filter(
+    (h) => h.kind === 'orb' && Math.hypot(h.x - s.me.x, h.y - s.me.y) < 90,
+  ) as Spot[];
+
 /** 내가 겨누는 것: 둔갑했으면 가장 가까운 것(진짜인지 모른다) */
 export const markOf = (s: DuelState): Spot =>
-  s.foe.twins.reduce<Spot>(
+  [...s.foe.twins, ...orbsBy(s)].reduce<Spot>(
     (near, x) =>
       Math.hypot(x.x - s.me.x, x.y - s.me.y) < Math.hypot(near.x - s.me.x, near.y - s.me.y)
         ? x
@@ -613,6 +646,12 @@ export const threats = (p: DuelPlan, s: DuelState): Threat[] => [
   ...foeThreats(p, s),
 ];
 
+/** 지나가는 몸통의 앞 끝 */
+export function bodyTip(s: DuelState, h: { born: number; grow: number; a: Spot; b: Spot }): Spot {
+  const k = clamp((s.t - h.born) / Math.max(1, h.grow), 0, 1);
+  return { x: h.a.x + (h.b.x - h.a.x) * k, y: h.a.y + (h.b.y - h.a.y) * k };
+}
+
 function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
   const list: Threat[] = [];
   for (const h of s.hazards) {
@@ -654,7 +693,26 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       list.push({ kind: 'circle', x, y, r, progress: 1, emoji, hazard: h.id, coal: true });
       continue;
     }
-    if (h.kind === 'silk') continue;
+    if (h.kind === 'silk' || h.kind === 'orb') continue;
+    if (h.kind === 'body') {
+      const { a, half } = h;
+      const tip = bodyTip(s, h);
+      const length = Math.hypot(tip.x - a.x, tip.y - a.y);
+      if (length < 1) continue;
+      const [dx, dy] = [(tip.x - a.x) / length, (tip.y - a.y) / length];
+      list.push({
+        kind: 'lane',
+        ...a,
+        dx,
+        dy,
+        half,
+        length,
+        progress: 1,
+        hazard: h.id,
+        body: true,
+      });
+      continue;
+    }
     if (h.kind === 'strand') {
       if (s.t < h.born) continue;
       const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
@@ -1263,7 +1321,8 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
       return false;
     const body = duelEnemy(p).radius + 5;
     if (popTwins(p, s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= body)) return false;
-    if (snuff(s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= COAL_RADIUS + 6)) return false;
+    const near = (x: number, y: number) => Math.hypot(x - rock.x, y - rock.y) <= COAL_RADIUS + 6;
+    if (snuff(s, near) || knockOrb(p, s, CHIP.light, near)) return false;
     if (foeIsAway(s) || Math.hypot(f.x - rock.x, f.y - rock.y) > body) return true;
     const move = foeMove(p, s);
     // 덮쳐 오는 것을 떨어뜨리려면 가까이서 쳐야 한다
@@ -1302,6 +1361,7 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
   popTwins(p, s, (tx, ty) => Math.hypot(tx - x, ty - y) <= r + duelEnemy(p).radius);
   snuff(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + COAL_RADIUS);
   shear(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 20);
+  knockOrb(p, s, CHIP.bomb, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 14);
   if (foeIsAway(s) || Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
   unmask(p, s);
   chip(p, s, CHIP.bomb);
@@ -1340,6 +1400,7 @@ function landStrike(
   snuff(s, reached(COAL_RADIUS));
   // 밟고 선 것은 어디를 보고 치든 걷힌다
   shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
+  knockOrb(p, s, heavy ? CHIP.heavy : CHIP.light, reached(14));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -1362,7 +1423,9 @@ function landStrike(
   // 네 번째 치기마다 번개가 따라 떨어진다(번개 촉)
   if (!heavy) me.hits += 1;
   const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
-  const amount = dealt(p, s, strike.damage * flow * (1 + spark), curled);
+  const { arc } = talentsOf(p);
+  const amount = dealt(p, s, strike.damage * flow * (1 + spark + arc), curled);
+  if (arc > 0) arcOut(p, s);
   foe.hp = Math.max(0, foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
   const hy = foe.y - Math.sin(dir) * enemy.radius * 0.5;
@@ -1473,6 +1536,50 @@ function chip(p: DuelPlan, s: DuelState, power: number): void {
   s.events.push({ type: 'crack', x: foe.x, y: foe.y });
 }
 
+/** 창끝의 번개가 번지는 거리 */
+const ARC_REACH = 105;
+
+/** 맞은 적에게서 둘레의 불씨·거미줄·여의주로 번개가 번진다 */
+function arcOut(p: DuelPlan, s: DuelState): void {
+  const { x, y } = s.foe;
+  const near = (cx: number, cy: number) => Math.hypot(cx - x, cy - y) <= ARC_REACH;
+  const to = s.hazards.flatMap((h) =>
+    (h.kind === 'coal' || h.kind === 'silk' || h.kind === 'orb') && near(h.x, h.y)
+      ? [{ x: h.x, y: h.y }]
+      : [],
+  );
+  s.events.push({ type: 'arc', from: { x, y }, to });
+  if (to.length === 0) return;
+  snuff(s, near);
+  shear(s, near);
+  knockOrb(p, s, CHIP.light, near);
+}
+
+/** 여의주를 친다. 다 깎이면 깨지며 적이 주저앉는다 */
+function knockOrb(
+  p: DuelPlan,
+  s: DuelState,
+  power: number,
+  struck: (x: number, y: number) => boolean,
+): boolean {
+  let hit = false;
+  for (const h of s.hazards) {
+    if (h.kind !== 'orb' || !struck(h.x, h.y)) continue;
+    const { x, y } = h;
+    h.hp -= power;
+    hit = true;
+    if (h.hp > 0) {
+      s.events.push({ type: 'orbHit', x, y, left: h.hp });
+      continue;
+    }
+    s.hazards = s.hazards.filter((v) => v !== h);
+    s.events.push({ type: 'orbBreak', x, y });
+    floor(p, s, h.stun);
+    return true;
+  }
+  return hit;
+}
+
 /** 거미줄을 밟았을 때 걸음에 곱하는 값 */
 const SILK_SLOW = 0.45;
 export const onSilk = (s: DuelState): boolean =>
@@ -1528,7 +1635,8 @@ function floor(p: DuelPlan, s: DuelState, ms: number): void {
   foe.x = clamp(foe.x, ARENA.left + r, ARENA.right - r);
   foe.y = clamp(foe.y, ARENA.top + r, ARENA.bottom - r);
   foe.queue = [foe.queue[0]!];
-  s.hazards = s.hazards.filter((h) => h.kind !== 'flood');
+  // 온통 덮던 것과 길을 막던 몸통도 함께 멎는다
+  s.hazards = s.hazards.filter((h) => h.kind !== 'flood' && h.kind !== 'body');
   setPhase(s, 'stunned', foe.phase === 'stunned' ? Math.max(ms, foe.until - s.t) : ms);
 }
 
@@ -1951,6 +2059,10 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       tieStrands(p, s, move);
       setPhase(s, 'recover', move.recover);
       return;
+    case 'orb':
+      floatOrb(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
     case 'yank': {
       const [rx, ry] = [s.me.x - f.x, s.me.y - f.y];
       const along = rx * f.vx + ry * f.vy;
@@ -2070,6 +2182,23 @@ function stepDive(p: DuelPlan, s: DuelState, move: Veil, dt: number): void {
     // 앞의 절반 동안만 따라 겨눈다
     if (s.t < dive.at - move.tell / 2) lineUp(p, s, move);
     return;
+  }
+  if (move.body && s.t - dt * 1000 < dive.at) {
+    const { half, stay, damage } = move.body;
+    const grow = dive.until - dive.at;
+    const far = (move.speed * grow) / 1000;
+    s.hazards.push({
+      kind: 'body',
+      id: s.hazardCount++,
+      born: s.t,
+      until: s.t + grow + stay,
+      grow,
+      a: { x: foe.x, y: foe.y },
+      b: { x: foe.x + foe.vx * far, y: foe.y + foe.vy * far },
+      half,
+      damage,
+      emoji: '',
+    });
   }
   foe.x += foe.vx * move.speed * dt;
   foe.y += foe.vy * move.speed * dt;
@@ -2300,6 +2429,43 @@ function laySilk(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 's
   }
 }
 
+// ── 여의주 (M8-06b) ─────────────────────────────────────────
+
+/** 나에게서 떨어진 곳에 구슬을 띄운다. 이미 떠 있으면 그대로 둔다 */
+function floatOrb(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'orb' }>): void {
+  if (s.hazards.some((h) => h.kind === 'orb')) return;
+  const rng = createRng(p.seed, 'duel-orb', s.hazardCount);
+  let at: Spot = s.foe;
+  for (let n = 0; n < 16; n++) {
+    at = {
+      x: rng.range(ARENA.left + 50, ARENA.right - 50),
+      y: rng.range(ARENA.top + 60, ARENA.bottom - 60),
+    };
+    const far = Math.hypot(at.x - s.me.x, at.y - s.me.y);
+    const clear = Math.hypot(at.x - s.foe.x, at.y - s.foe.y) > 100;
+    if (clear && far > 100 && far < 230) break;
+  }
+  s.hazards.push({
+    kind: 'orb',
+    id: s.hazardCount++,
+    born: s.t,
+    x: at.x,
+    y: at.y,
+    r: move.radius,
+    hp: move.shell,
+    shell: move.shell,
+    at: s.t + move.every,
+    every: move.every,
+    left: move.strikes,
+    delay: move.delay,
+    blast: move.blast,
+    stun: move.stun,
+    heal: Math.round(s.foe.maxHp * move.heal),
+    damage: move.damage,
+    emoji: move.emoji,
+  });
+}
+
 /** 점을 지나 싸움터 끝에서 끝까지 가는 줄 */
 function across(x: number, y: number, a: number): [Spot, Spot] {
   const [dx, dy] = [Math.cos(a), Math.sin(a)];
@@ -2325,7 +2491,24 @@ function tieStrands(
   for (let i = 0; i < move.count; i++) {
     const lines: [Spot, Spot][] = [];
     if (move.shape === 'aim') lines.push(across(0, 0, turn + i * 1.05));
-    else {
+    else if (move.shape === 'bands') {
+      // 첫 띠는 내가 선 자리를 지난다
+      const tall = turn < Math.PI / 2;
+      const [from, to, mine] = tall ? [left, right, s.me.x] : [top, bottom, s.me.y];
+      const start = from + ((mine - from + (i % 2) * (move.gap / 2)) % move.gap);
+      for (let v = start; v <= to; v += move.gap)
+        lines.push(
+          tall
+            ? [
+                { x: v, y: top },
+                { x: v, y: bottom },
+              ]
+            : [
+                { x: left, y: v },
+                { x: right, y: v },
+              ],
+        );
+    } else {
       const shift = (i % 2) * (move.gap / 2);
       for (let x = left + ((ox + shift) % move.gap); x <= right; x += move.gap)
         lines.push([
@@ -2434,6 +2617,38 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       }
       // 막 튀어나올 때는 스쳐도 안 데인다
       if (s.t > h.born + 220) touchMe(p, s, h.damage, h.x, h.y, h.r);
+      left.push(h);
+    } else if (h.kind === 'body') {
+      if (s.t >= h.until) continue;
+      const near = nearest(me, h.a, bodyTip(s, h));
+      if (Math.hypot(me.x - near.x, me.y - near.y) < h.half + body * 0.5)
+        hurtMe(p, s, h.damage, near.x, near.y + 0.1);
+      left.push(h);
+    } else if (h.kind === 'orb') {
+      if (s.t >= h.at && h.left === 0) {
+        const { foe } = s;
+        const amount = Math.min(h.heal, foe.maxHp - foe.hp);
+        foe.hp += amount;
+        if (amount > 0) s.events.push({ type: 'foeHeal', amount });
+        continue;
+      }
+      if (s.t >= h.at) {
+        h.left -= 1;
+        h.at += h.every;
+        left.push({
+          kind: 'mark',
+          id: s.hazardCount++,
+          born: s.t,
+          at: s.t + h.delay,
+          follow: false,
+          x: me.x,
+          y: me.y,
+          r: h.blast,
+          stay: 0,
+          damage: h.damage,
+          emoji: h.emoji,
+        });
+      }
       left.push(h);
     } else if (h.kind === 'silk') {
       if (s.t < h.until) left.push(h);

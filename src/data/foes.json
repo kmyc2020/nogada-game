@@ -5261,6 +5261,188 @@
       },
       "winText": "거미가 다리를 접고 웅크리자 절터를 덮은 안개가 천천히 걷혔습니다. 거미줄 끝에서 명주실 한 타래가 반짝입니다.",
       "loseText": "고치에 돌돌 말린 채로 절 문 밖에 놓여 있었습니다."
+    },
+    "foe.thunder_imugi": {
+      "hp": 680,
+      "radius": 29,
+      "speed": 84,
+      "gapMs": 400,
+      "moves": [
+        {
+          "id": "move.bolt",
+          "kind": "rain",
+          "name": "벼락 부르기",
+          "windup": 560,
+          "recover": 160,
+          "shape": "chase",
+          "count": 4,
+          "every": 430,
+          "delay": 840,
+          "radius": 32,
+          "damage": 13,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 후려치기",
+          "windup": 660,
+          "recover": 1300,
+          "open": true,
+          "radius": 96,
+          "damage": 25
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "뿔로 들이받기",
+          "windup": 680,
+          "recover": 300,
+          "speed": 440,
+          "bounces": 1,
+          "stun": 1500,
+          "damage": 23
+        },
+        {
+          "id": "move.breath",
+          "kind": "spin",
+          "name": "번개 뿜기",
+          "windup": 720,
+          "recover": 1250,
+          "open": true,
+          "arms": 2,
+          "length": 420,
+          "half": 13,
+          "turn": 44,
+          "hold": 2600,
+          "damage": 18,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.cross",
+          "kind": "veil",
+          "name": "몸으로 가로막기",
+          "windup": 560,
+          "recover": 1600,
+          "open": true,
+          "dives": 3,
+          "tell": 860,
+          "speed": 620,
+          "stun": 2800,
+          "damage": 22,
+          "body": { "half": 13, "stay": 1900, "damage": 11 }
+        },
+        {
+          "id": "move.cross_wild",
+          "kind": "veil",
+          "name": "온 갱을 휘감기",
+          "windup": 560,
+          "recover": 1700,
+          "open": true,
+          "dives": 5,
+          "tell": 690,
+          "speed": 680,
+          "stun": 3000,
+          "damage": 22,
+          "body": { "half": 13, "stay": 1700, "damage": 11 }
+        },
+        {
+          "id": "move.orb",
+          "kind": "orb",
+          "name": "여의주 띄우기",
+          "windup": 700,
+          "recover": 250,
+          "radius": 17,
+          "shell": 7,
+          "every": 1300,
+          "strikes": 9,
+          "delay": 820,
+          "blast": 36,
+          "stun": 3200,
+          "heal": 0.05,
+          "damage": 18,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.beat",
+          "kind": "strand",
+          "name": "벼락 장단",
+          "windup": 640,
+          "recover": 900,
+          "shape": "bands",
+          "count": 4,
+          "every": 860,
+          "tell": 900,
+          "half": 21,
+          "gap": 112,
+          "damage": 17
+        },
+        {
+          "id": "move.beat_long",
+          "kind": "strand",
+          "name": "몰아치는 벼락 장단",
+          "windup": 640,
+          "recover": 1100,
+          "open": true,
+          "shape": "bands",
+          "count": 7,
+          "every": 780,
+          "tell": 860,
+          "half": 21,
+          "gap": 112,
+          "damage": 17
+        },
+        {
+          "id": "move.rest",
+          "kind": "rest",
+          "name": "비늘 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.bolt", "move.tail"] },
+        { "weight": 3, "moves": ["move.rush", "move.rest"] },
+        { "weight": 3, "moves": ["move.beat", "move.tail"] }
+      ],
+      "rage": {
+        "below": 0.76,
+        "name": "긴 몸이 갱을 가른다",
+        "mood": "#1c7ed6",
+        "enter": ["move.cross"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.cross"] },
+          { "weight": 3, "moves": ["move.bolt", "move.breath"] },
+          { "weight": 2, "moves": ["move.beat", "move.rush", "move.tail"] }
+        ]
+      },
+      "last": {
+        "below": 0.5,
+        "name": "여의주가 떠오른다",
+        "mood": "#e67700",
+        "enter": ["move.orb", "move.bolt"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.orb", "move.tail"] },
+          { "weight": 3, "moves": ["move.cross", "move.rush"] },
+          { "weight": 3, "moves": ["move.breath"] },
+          { "weight": 2, "moves": ["move.beat", "move.tail"] }
+        ]
+      },
+      "end": {
+        "below": 0.24,
+        "name": "하늘로 오르려 한다",
+        "mood": "#5f3dc4",
+        "enter": ["move.beat_long"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.beat_long"] },
+          { "weight": 3, "moves": ["move.orb", "move.cross_wild"] },
+          { "weight": 3, "moves": ["move.bolt", "move.rush", "move.tail"] },
+          { "weight": 2, "moves": ["move.breath", "move.beat"] }
+        ]
+      },
+      "winText": "하늘로 솟던 이무기가 힘을 잃고 갱 바닥에 길게 누웠습니다. 깨진 여의주 조각이 등불처럼 굴 안을 비춥니다.",
+      "loseText": "머리카락이 온통 곤두선 채로 갱 어귀에서 깨어났습니다."
     }
   }
 }

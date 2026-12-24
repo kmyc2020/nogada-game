@@ -526,3 +526,41 @@ export function drawLamps(g: Ctx, x: number, y: number, now: number, lit: boolea
   }
   g.stroke();
 }
+
+/** 솔재 굴 앞의 번개 등불(M8-06b): 유리 단지 안에서 번개가 튄다 */
+export function drawBeacon(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
+  const flick = 0.8 + Math.sin(now / 90) * 0.12 + Math.sin(now / 37) * 0.08;
+  const glow = g.createRadialGradient(x, y - 48, 3, x, y - 48, lit ? 120 : 46);
+  glow.addColorStop(0, `rgba(255,236,153,${(lit ? 0.7 : 0.45) * flick})`);
+  glow.addColorStop(1, 'rgba(255,236,153,0)');
+  g.fillStyle = glow;
+  g.fillRect(x - 122, y - 170, 244, 244);
+  shadow(g, x, y + 1, 13);
+  g.fillStyle = '#5a4632';
+  g.fillRect(x - 3, y - 34, 6, 35);
+  g.fillStyle = '#7a5f42';
+  g.fillRect(x - 9, y - 3, 18, 5);
+  g.fillStyle = '#c98a3a';
+  g.fillRect(x - 10, y - 37, 20, 5);
+  g.fillStyle = 'rgba(214,236,255,0.75)';
+  g.strokeStyle = '#4a5a6b';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.roundRect(x - 9, y - 60, 18, 23, 6);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#f59f00';
+  g.lineWidth = 2.4;
+  g.lineJoin = 'round';
+  g.beginPath();
+  const jolt = Math.round(now / 110) % 2 ? 2 : -2;
+  g.moveTo(x + jolt, y - 58);
+  g.lineTo(x - 4, y - 49);
+  g.lineTo(x + 3, y - 48);
+  g.lineTo(x - jolt, y - 39);
+  g.stroke();
+  g.fillStyle = '#c98a3a';
+  g.beginPath();
+  g.roundRect(x - 7, y - 65, 14, 6, 2);
+  g.fill();
+}

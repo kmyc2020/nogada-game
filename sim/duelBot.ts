@@ -106,7 +106,9 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
           .flatMap((h) => (h.kind === 'coal' && s.t > h.until ? [h] : []))
           .sort((a, b) => far(s, a) - far(s, b))[0]
       : undefined;
-    const goal = away ? middle : blind ? markOf(s) : (coal ?? s.foe);
+    // 여의주가 떠 있으면 먼저 깬다
+    const orb = noticed ? s.hazards.find((h) => h.kind === 'orb') : undefined;
+    const goal = orb ?? (away ? middle : blind ? markOf(s) : (coal ?? s.foe));
     const flee = escape(
       plan,
       s,
@@ -116,7 +118,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       skill.dashes,
     );
     const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
-    const size = goal === coal ? coal!.r : enemy.radius;
+    const size = orb ? orb.r : goal === coal ? coal!.r : enemy.radius;
     const dist = far(s, goal) - size - me.radius;
     const curled =
       skill.readsCurl &&
@@ -145,7 +147,8 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       }
       // 거미줄을 밟았으면 헛치더라도 걷는다
       const canHit =
-        (dist <= weapon.light.reach && !curled && !away) || (noticed && onSilk(s) && !curled);
+        (dist <= weapon.light.reach && !curled && (!away || !!orb)) ||
+        (noticed && onSilk(s) && !curled);
       if (held > 0) {
         // 다 모았으면 뗀다
         input.attackHeld = held < me.chargeMs + 60;

@@ -1584,6 +1584,8 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     speed: positive,
     stun: ms,
     damage,
+    /** 긴 몸(M8-06b): 안개 없이 지나가고, 지나간 길에 몸통(너비의 절반 half)이 stay 동안 남아 길을 막는다. 구르기로 넘는다 */
+    body: z.strictObject({ half: positive, stay: ms, damage }).optional(),
   }),
   /** 맞바람(M8-06a): hold 동안 초마다 push만큼 나를 밀어내며, every마다 count개와 한 개 더를 번갈아 부채꼴로 날린다 */
   z.strictObject({
@@ -1676,12 +1678,13 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
   }),
   /**
    * 줄 튕기기(M8-06b): 싸움터를 가로지르는 줄이 tell 동안 보였다가 튕기며 둘레 half를 친다.
-   * aim은 every마다 내가 선 자리를 지나는 줄 count개, grid는 every마다 바둑판으로 엮은 줄(사이 gap) count벌
+   * aim은 every마다 내가 선 자리를 지나는 줄 count개, grid는 every마다 바둑판으로 엮은 줄(사이 gap) count벌,
+   * bands는 나란한 띠 count벌이 every마다 반 칸씩 어긋나며 장단을 맞춘다
    */
   z.strictObject({
     kind: z.literal('strand'),
     ...moveBase,
-    shape: z.enum(['aim', 'grid']),
+    shape: z.enum(['aim', 'grid', 'bands']),
     count: positive.int().max(8),
     every: positive,
     tell: positive,
@@ -1699,10 +1702,28 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     hold: positive,
     damage,
   }),
+  /**
+   * 여의주 띄우기(M8-06b): 구슬(반지름 radius)이 떠서 every마다 strikes번 내 자리(둘레 blast)에 벼락을 부른다. delay 뒤에 떨어진다.
+   * 약하게 치면 하나, 세게 치면 셋씩 shell을 다 깎으면 깨지고 적이 stun 동안 주저앉는다. 못 깨면 적이 체력의 heal만큼 되찾는다
+   */
+  z.strictObject({
+    kind: z.literal('orb'),
+    ...moveBase,
+    radius: positive,
+    shell: positive.int(),
+    every: ms,
+    strikes: positive.int().max(12),
+    delay: ms,
+    blast: positive,
+    stun: ms,
+    heal: ratio,
+    damage,
+    emoji,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1809,8 +1830,8 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미 */
-        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider']).optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기 */
+        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi']).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -3449,7 +3470,12 @@ export const fieldsSchema = z.strictObject({
                     need: count.optional(),
                     /** 제 날씨(M8-06b): 이런 날에는 hunts.sky만큼 세지고 주는 것 가운데 이것이 하나 는다 */
                     sky: z
-                      .strictObject({ weather: z.array(contentId).min(1), more: contentId })
+                      .strictObject({
+                        weather: z.array(contentId).min(1),
+                        /** 그 이튿날까지 */
+                        next: z.boolean().optional(),
+                        more: contentId,
+                      })
                       .optional(),
                     /** 처음 이기면 마을에 남는 변화와 집에 놓이는 기념물(M8-06b). calm = 궂은 날씨에도 줄지 않는 능력치 */
                     change: z
@@ -3466,8 +3492,16 @@ export const fieldsSchema = z.strictObject({
                             hours: count,
                           })
                           .optional(),
+                        /** 그 일터의 일꾼마다 날마다 chance로 귀한 것 하나를 더 캔다 */
+                        dig: z
+                          .strictObject({
+                            site: contentId,
+                            chance: ratio,
+                            items: z.array(contentId).min(1),
+                          })
+                          .optional(),
                         /** 마을에 그려지는 그림과 자리 */
-                        art: z.enum(['bonfire', 'lamps']),
+                        art: z.enum(['bonfire', 'lamps', 'beacon']),
                         region: contentId,
                         at: point,
                         trophy: z.strictObject({ name, emoji }),

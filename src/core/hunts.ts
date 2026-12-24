@@ -94,8 +94,12 @@ export function prepsFor(
 }
 
 /** 오늘이 이 최종 보스의 제 날씨인지(M8-06b): 더 세고, 더 주고, 져도 그날이 끝나지 않는다 */
-export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boolean =>
-  !!door.guard?.hunt?.sky?.weather.includes(weatherOn(data, state.meta.seed, state.clock.day).id);
+export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boolean => {
+  const sky = door.guard?.hunt?.sky;
+  const { day } = state.clock;
+  const on = (d: number) => d > 0 && sky!.weather.includes(weatherOn(data, state.meta.seed, d).id);
+  return !!sky && (on(day) || (!!sky.next && on(day - 1)));
+};
 
 /** 최종 보스를 이겨 마을에 남은 변화들 */
 export const villageChanges = (state: GameState, data: GameData): VillageChange[] =>

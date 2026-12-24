@@ -420,6 +420,177 @@ export function drawSilk(g: Ctx, x: number, y: number, r: number, stay: number):
   g.restore();
 }
 
+/** 번개 이무기(M8-06b): body는 머리부터 꼬리까지의 마디. 등지느러미와 갈기, 사슴 같은 뿔이 있다 */
+export function drawImugi(
+  g: Ctx,
+  body: readonly { x: number; y: number }[],
+  r: number,
+  o: { dir: number; hot: boolean; glow: boolean; tired: boolean; now: number },
+): void {
+  const thick = (i: number) => r * (0.6 - 0.44 * (i / body.length) ** 1.6);
+  g.save();
+  if (o.hot)
+    for (const [i, v] of body.entries()) disc(g, v.x, v.y, thick(i) + 7, 'rgba(255,224,102,0.5)');
+  for (let i = body.length - 1; i > 0; i--)
+    disc(g, body[i]!.x, body[i]!.y, thick(i) + 2, '#1b1740');
+  for (let i = body.length - 1; i > 0; i--) {
+    const v = body[i]!;
+    const to = body[i - 1]!;
+    const a = Math.atan2(to.y - v.y, to.x - v.x);
+    disc(g, v.x, v.y, thick(i), i % 2 ? '#3b3f98' : '#4c53b8');
+    // 등지느러미와 비늘의 금빛 테
+    g.fillStyle = o.hot || o.glow ? '#ffe066' : '#f59f00';
+    g.beginPath();
+    g.moveTo(v.x + Math.cos(a) * 5, v.y + Math.sin(a) * 5);
+    g.lineTo(v.x + Math.cos(a + 2.5) * thick(i) * 0.75, v.y + Math.sin(a + 2.5) * thick(i) * 0.75);
+    g.lineTo(v.x + Math.cos(a - 2.5) * thick(i) * 0.75, v.y + Math.sin(a - 2.5) * thick(i) * 0.75);
+    g.closePath();
+    g.fill();
+  }
+  const head = body[0]!;
+  g.translate(head.x, head.y);
+  g.rotate(o.dir);
+  g.scale(r / 29, r / 29);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 갈기
+  g.fillStyle = o.glow ? '#ff922b' : '#e67700';
+  for (let i = -3; i <= 3; i++) {
+    const a = Math.PI + i * 0.36;
+    const wave = Math.sin(o.now / 110 + i) * 3;
+    g.beginPath();
+    g.moveTo(Math.cos(a + 0.3) * 15, Math.sin(a + 0.3) * 15);
+    g.lineTo(Math.cos(a) * 36, Math.sin(a) * 34 + wave);
+    g.lineTo(Math.cos(a - 0.3) * 15, Math.sin(a - 0.3) * 15);
+    g.closePath();
+    g.fill();
+  }
+  for (const side of [-1, 1]) {
+    // 뿔
+    for (const [w, color] of [
+      [7, '#1b1740'],
+      [3.6, '#fff3bf'],
+    ] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(-4, side * 11);
+      g.quadraticCurveTo(-16, side * 20, -26, side * 19);
+      g.moveTo(-14, side * 18);
+      g.lineTo(-17, side * 28);
+      g.stroke();
+    }
+    // 수염
+    g.strokeStyle = '#ffd43b';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(26, side * 7);
+    g.quadraticCurveTo(38, side * 18, 26, side * (27 + Math.sin(o.now / 140 + side) * 3));
+    g.stroke();
+  }
+  const face = (grow: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(-15 - grow, 0);
+    g.quadraticCurveTo(-13, -19 - grow, 6, -17 - grow);
+    g.quadraticCurveTo(18, -12 - grow, 31 + grow, -9 - grow);
+    g.quadraticCurveTo(37 + grow, 0, 31 + grow, 9 + grow);
+    g.quadraticCurveTo(18, 12 + grow, 6, 17 + grow);
+    g.quadraticCurveTo(-13, 19 + grow, -15 - grow, 0);
+    g.fill();
+  };
+  face(2, '#1b1740');
+  face(0, o.tired ? '#8287b8' : '#4c53b8');
+  g.fillStyle = o.tired ? '#a8acce' : '#747ce0';
+  g.beginPath();
+  g.ellipse(17, 0, 14, 6, 0, 0, Math.PI * 2);
+  g.fill();
+  for (const side of [-1, 1]) {
+    disc(g, 28, side * 4, 1.6, '#1b1740');
+    disc(g, 7, side * 10, 5, '#1b1740');
+    disc(g, 7, side * 10, 3.8, o.tired ? '#adb5bd' : o.glow ? '#ff6b6b' : '#ffe066');
+    disc(g, 8.6, side * 10, 1.7, '#1b1740');
+  }
+  g.restore();
+}
+
+/** 싸움터를 가로질러 누운 이무기의 몸통. fade(0~1)는 사라지기 직전에 옅어진다 */
+export function drawImugiBody(
+  g: Ctx,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  half: number,
+  o: { now: number; fade: number },
+): void {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < 2) return;
+  g.save();
+  g.globalAlpha = o.fade;
+  g.translate(a.x, a.y);
+  g.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+  g.fillStyle = 'rgba(0,0,0,0.18)';
+  g.fillRect(0, -half + 7, length, half * 2);
+  g.fillStyle = '#1b1740';
+  g.fillRect(0, -half - 2, length, half * 2 + 4);
+  g.fillStyle = '#4c53b8';
+  g.fillRect(0, -half, length, half * 2);
+  g.fillStyle = '#747ce0';
+  g.fillRect(0, half * 0.45, length, half * 0.55);
+  const flow = (o.now / 14) % 20;
+  g.lineWidth = 2;
+  g.strokeStyle = '#3b3f98';
+  g.beginPath();
+  for (let x = flow; x < length; x += 20) {
+    g.moveTo(x - 7, -half);
+    g.quadraticCurveTo(x + 5, 0, x - 7, half);
+  }
+  g.stroke();
+  g.fillStyle = '#f59f00';
+  for (let x = flow; x < length - 4; x += 20) {
+    g.beginPath();
+    g.moveTo(x - 7, -6);
+    g.lineTo(x + 6, -1);
+    g.lineTo(x - 7, 4);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+/** 떠 있는 여의주. crack(0~1)이 오를수록 금이 간다. charge(0~1)가 차면 벼락을 부른다 */
+export function drawOrb(
+  g: Ctx,
+  r: number,
+  o: { crack: number; charge: number; now: number },
+): void {
+  const beat = Math.sin(o.now / 120) * 2;
+  const glow = g.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.5);
+  glow.addColorStop(0, `rgba(255,236,153,${0.5 + o.charge * 0.4})`);
+  glow.addColorStop(1, 'rgba(255,236,153,0)');
+  g.fillStyle = glow;
+  g.fillRect(-r * 2.5, -r * 2.5, r * 5, r * 5);
+  g.strokeStyle = '#e67700';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(0, 0, r + 6 + beat * 0.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * o.charge);
+  g.stroke();
+  disc(g, 0, 0, r + 1.5, '#7a4a00');
+  disc(g, 0, 0, r, '#ffd43b');
+  disc(g, -r * 0.2, -r * 0.2, r * 0.66, '#ffec99');
+  disc(g, -r * 0.35, -r * 0.4, r * 0.24, '#ffffff');
+  const n = Math.round(o.crack * 6);
+  g.strokeStyle = '#7a4a00';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.2 + 0.4;
+    g.moveTo(Math.cos(a) * r * 0.15, Math.sin(a) * r * 0.15);
+    g.lineTo(Math.cos(a + 0.35) * r * 0.55, Math.sin(a + 0.35) * r * 0.55);
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.stroke();
+}
+
 /** 두 점 사이에 튀는 번개. seed가 바뀔 때마다 모양이 바뀐다 */
 export function drawBolt(
   g: Ctx,

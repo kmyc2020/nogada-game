@@ -785,6 +785,107 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('번개 이무기의 몸통·여의주·벼락 장단과 번개 창(M8-06b)', () => {
+    const q = planOf('foe.thunder_imugi', 'style.sword', 'gear.fine');
+    const cast = (move: string, gap = 150, p = q) => {
+      const s = facing(p, move, 'windup', 0, gap);
+      press(p, s, {});
+      return s;
+    };
+    const still = (s: DuelState) => Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+    const orbOf = (s: DuelState) => {
+      const h = s.hazards.find((v) => v.kind === 'orb');
+      if (h?.kind !== 'orb') throw new Error('여의주가 없습니다');
+      return h;
+    };
+
+    it('지나간 자리에 누운 몸통은 닿으면 아프고, 때가 되면 사라진다', () => {
+      const s = cast('move.cross');
+      for (let t = 0; t < 6000 && !s.hazards.some((h) => h.kind === 'body'); t += STEP)
+        press(q, s, {});
+      const h = s.hazards.find((v) => v.kind === 'body');
+      if (h?.kind !== 'body') throw new Error('몸통이 없습니다');
+      s.hazards = [h];
+      Object.assign(s.foe, { x: ARENA.left + 30, y: ARENA.top + 30 });
+      still(s);
+      const mid = { x: (h.a.x + h.b.x) / 2, y: (h.a.y + h.b.y) / 2 };
+      const way = Math.atan2(h.b.y - h.a.y, h.b.x - h.a.x) + Math.PI / 2;
+      s.t = Math.max(s.t, h.until - 600);
+      s.me.safeUntil = 0;
+      s.me.hp = s.me.maxHp;
+      Object.assign(s.me, { x: mid.x + Math.cos(way) * 60, y: mid.y + Math.sin(way) * 60 });
+      run(q, s, 50);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      Object.assign(s.me, mid);
+      run(q, s, 50);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+      run(q, s, 700);
+      expect(s.hazards).toHaveLength(0);
+    });
+
+    it('여의주는 하나만 떠서 벼락을 부르고, 돌로도 깎인다. 깨면 주저앉는다', () => {
+      const s = cast('move.orb');
+      Object.assign(s.foe, { phase: 'windup', until: 0, queue: ['move.orb'] });
+      press(q, s, {});
+      expect(s.hazards.filter((h) => h.kind === 'orb')).toHaveLength(1);
+      still(s);
+      const h = orbOf(s);
+      run(q, s, h.every + 50);
+      expect(s.hazards.some((v) => v.kind !== 'orb')).toBe(true);
+      s.hazards = [h];
+      const rock = { x: h.x, y: h.y, vx: 0, vy: 0, damage: 1 };
+      s.rocks = [{ ...rock } as DuelState['rocks'][number]];
+      const e = run(q, s, 20);
+      expect(e.some((v) => v.type === 'orbHit')).toBe(true);
+      expect(h.hp).toBe(h.shell - 1);
+      expect(s.rocks).toHaveLength(0);
+      h.hp = 1;
+      s.rocks = [{ ...rock } as DuelState['rocks'][number]];
+      const broke = run(q, s, 20);
+      expect(broke.some((v) => v.type === 'orbBreak')).toBe(true);
+      expect(foeIsOpen(q, s)).toBe(true);
+    });
+
+    it('벼락 장단은 내 자리부터 치고, 다음 박에는 옆 칸을 친다', () => {
+      const s = cast('move.beat', 200);
+      still(s);
+      const beats = s.hazards.flatMap((h) => (h.kind === 'strand' ? [h] : []));
+      expect(beats).toHaveLength(4);
+      const across = (i: number) =>
+        beats[i]!.lines.map(([a, b]) => (Math.abs(a.y - b.y) < 1 ? a.y - s.me.y : a.x - s.me.x));
+      const nearest = (i: number) => Math.min(...across(i).map(Math.abs));
+      expect(nearest(0)).toBeLessThan(1);
+      expect(nearest(1)).toBeGreaterThan(50);
+      expect(nearest(2)).toBeLessThan(1);
+    });
+
+    it('번개 창은 찌를 때 가까운 여의주도 함께 깎는다', () => {
+      const left = (arc: number) => {
+        const p: DuelPlan = {
+          ...q,
+          kit: {
+            hp: 100,
+            maxHp: 100,
+            attackMul: 1,
+            foods: [],
+            bombs: 0,
+            talents: { ...NO_TALENTS, arc },
+          },
+        };
+        const s = cast('move.orb', 45, p);
+        still(s);
+        const h = orbOf(s);
+        // 창이 닿지 않는 적의 등 뒤
+        Object.assign(h, { x: s.foe.x, y: s.foe.y - 90, at: 1e9 });
+        run(p, s, 400, { attackPressed: true });
+        expect(s.foe.hp).toBeLessThan(s.foe.maxHp);
+        return h.hp;
+      };
+      expect(left(0)).toBe(7);
+      expect(left(0.12)).toBeLessThan(7);
+    });
+  });
+
   describe('안개 거미의 거미줄·줄·실과 안개 옷(M8-06b)', () => {
     const q = planOf('foe.mist_spider', 'style.sword', 'gear.fine');
     /** 그 공격을 막 시작한 판 */

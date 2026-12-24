@@ -2017,6 +2017,50 @@
               "trace": { "name": "번개 맞은 돌", "emoji": "🪨" }
             }
           }
+        },
+        {
+          "id": "door.thunder_imugi",
+          "at": [830, 740],
+          "again": 5,
+          "fee": 520,
+          "guard": {
+            "rank": "final",
+            "foe": "foe.thunder_imugi",
+            "hp": 6,
+            "damage": 2.5,
+            "loot": [
+              { "item": "loot.thunder_bead", "qty": [2, 2] },
+              { "item": "loot.eel_skin", "qty": [1, 1] },
+              { "item": "gem.black_pearl", "qty": [2, 2] }
+            ],
+            "hunt": {
+              "nature": "thunder",
+              "region": "region.soljae",
+              "unlock": { "grade": "grade.g5" },
+              "trace": { "name": "녹아 붙은 비늘", "emoji": "🐉" },
+              "need": 3,
+              "sky": {
+                "weather": ["weather.storm", "weather.blizzard"],
+                "next": true,
+                "more": "loot.eel_skin"
+              },
+              "change": {
+                "name": "환해진 솔재 굴",
+                "emoji": "💡",
+                "desc": "번개 등불이 굴 안을 밤새 비춥니다. 솔재 광맥의 광부가 가끔 귀한 원석을 캐 옵니다.",
+                "calm": [],
+                "dig": {
+                  "site": "worksite.vein",
+                  "chance": 0.2,
+                  "items": ["ore.snow_silver", "ore.snow_silver", "gem.moss_jade"]
+                },
+                "art": "beacon",
+                "region": "region.soljae",
+                "at": [298, 224],
+                "trophy": { "name": "이무기의 뿔", "emoji": "🐉" }
+              }
+            }
+          }
         }
       ],
       "props": [

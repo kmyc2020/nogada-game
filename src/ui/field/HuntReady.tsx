@@ -81,7 +81,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
       </ul>
       {sky && (
         <p class={own ? 'notice notice--warn' : 'muted small'} data-testid="hunt-sky">
-          🌬️ {own ? t.sky(skyName) : t.skyHint(skyName)}
+          🌬️ {own ? t.sky(skyName, !!sky.next) : t.skyHint(skyName, !!sky.next)}
         </p>
       )}
       <small class="muted">{t.note}</small>

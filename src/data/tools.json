@@ -543,6 +543,31 @@
       ]
     },
     {
+      "id": "tool.lamp.thunder",
+      "name": "번개 등불",
+      "emoji": "💡",
+      "slot": "slot.lamp",
+      "tier": 4,
+      "made": {
+        "region": "region.soljae",
+        "door": "door.thunder_imugi",
+        "items": [
+          { "item": "loot.thunder_bead", "qty": 2 },
+          { "item": "loot.eel_skin", "qty": 1 },
+          { "item": "ware.brass_bowl", "qty": 4 }
+        ]
+      },
+      "desc": "번개를 가둔 전설의 등불. 귀한 원석이 묻힌 줄이 빛나고, 안전한 칸 8개를 더 파 두며, 곡괭이를 4번 더 칩니다.",
+      "price": 120000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "mining.glow", "add": 1 },
+        { "stat": "mining.lantern", "add": 8 },
+        { "stat": "mining.extraStrokes", "add": 4 },
+        { "stat": "luck.mining", "add": 9 }
+      ]
+    },
+    {
       "id": "tool.helmet.leather",
       "name": "가죽 안전모",
       "emoji": "⛑️",
@@ -1405,6 +1430,30 @@
       }
     },
     {
+      "id": "tool.weapon.spear7",
+      "name": "번개 창",
+      "emoji": "⚡",
+      "slot": "slot.weapon",
+      "style": "style.spear",
+      "tier": 7,
+      "desc": "이무기의 여의주 조각을 물린 전설의 창. 찌를 때마다 번개가 번져 둘레의 불씨와 거미줄, 여의주까지 함께 칩니다.",
+      "price": 260000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.attack", "mul": 3.6 },
+        { "stat": "combat.arc", "add": 0.12 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.thunder_imugi",
+        "items": [
+          { "item": "loot.thunder_bead", "qty": 2 },
+          { "item": "loot.eel_skin", "qty": 3 },
+          { "item": "ware.steel", "qty": 24 }
+        ]
+      }
+    },
+    {
       "id": "tool.weapon.club1",
       "name": "참나무 방망이",
       "emoji": "🏏",
@@ -1923,6 +1972,15 @@
       "at": "smith",
       "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
       "desc": "전설 조각 넷을 풀어 자은 명주실. 안개 옷과 안개 낚싯줄에 드는 전설 재료입니다.",
+      "unlock": { "grade": "grade.g5" }
+    },
+    {
+      "item": "loot.thunder_bead",
+      "price": 9500,
+      "job": "job.explore",
+      "at": "smith",
+      "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
+      "desc": "전설 조각 넷을 뭉쳐 번개를 가둔 구슬. 번개 창과 번개 등불에 드는 전설 재료입니다.",
       "unlock": { "grade": "grade.g5" }
     },
     {
