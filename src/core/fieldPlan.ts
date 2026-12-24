@@ -14,7 +14,7 @@ import {
 } from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
-import { isOwnSky, natureOf, traceNeed, traceOf } from './hunts';
+import { huntLookOf, isOwnSky, traceNeed, traceOf } from './hunts';
 import { companions, duelPet, type DuelPet } from './pets';
 import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
 import type { GameState } from './state';
@@ -140,9 +140,9 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
 }
 
 function huntLook(state: GameState, data: GameData, door: DoorDef): PlanDoor['hunt'] {
-  const nature = natureOf(data, door);
-  if (!nature) return null;
+  const look = huntLookOf(data, door);
+  if (!look) return null;
   const need = traceNeed(data, door);
   const { emoji } = door.guard!.hunt!.trace;
-  return { color: nature.color, emoji, found: Math.min(need, traceOf(state, door.id).found), need };
+  return { color: look.color, emoji, found: Math.min(need, traceOf(state, door.id).found), need };
 }

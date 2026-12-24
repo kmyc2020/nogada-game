@@ -2,6 +2,7 @@
  * 전투 봇 (M5-01): 사람처럼 늦게 보고(반응 지연) 가끔 놓치며, 위험한 자리를 피하고 다가가 때린다.
  */
 import {
+  isCovered,
   ARENA,
   duelEnemy,
   duelResult,
@@ -201,6 +202,18 @@ function escape(
       if (off(spot) < th.r * 0.5) return { dir: [0, 0], urgent: false };
       const a = Math.atan2(spot.y - s.me.y, spot.x - s.me.x);
       return { dir: [Math.cos(a), Math.sin(a)], urgent: th.progress > 0.8 && off(spot) > th.r };
+    }
+    if (th.kind === 'breath') {
+      if (isCovered(s.me, th, th.spots, th.r * 0.6)) return { dir: [0, 0], urgent: false };
+      // 가장 가까운 기둥의 뒤로 간다
+      const back = th.spots
+        .map((v) => {
+          const a = Math.atan2(v.y - th.y, v.x - th.x);
+          return { x: v.x + Math.cos(a) * th.r, y: v.y + Math.sin(a) * th.r };
+        })
+        .sort((a, b) => far(s, a) - far(s, b))[0]!;
+      const a = Math.atan2(back.y - s.me.y, back.x - s.me.x);
+      return { dir: [Math.cos(a), Math.sin(a)], urgent: th.progress > 0.8 && far(s, back) > 40 };
     }
     if (th.kind === 'wall') {
       const away = wallEscape(s, th, dashes);

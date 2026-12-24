@@ -420,26 +420,181 @@ export function drawSilk(g: Ctx, x: number, y: number, r: number, stay: number):
   g.restore();
 }
 
+/** 긴 몸을 가진 것의 빛깔 */
+export interface SerpentSkin {
+  ink: string;
+  dark: string;
+  scale: string;
+  light: string;
+  fin: string;
+  finHot: string;
+  mane: string;
+  maneHot: string;
+  horn: string;
+  beard: string;
+  aura: string;
+  weary: string;
+  wearyLight: string;
+  /** 발 넷과 물결 꼬리(용) */
+  legs?: true;
+}
+const IMUGI_SKIN: SerpentSkin = {
+  ink: '#1b1740',
+  dark: '#3b3f98',
+  scale: '#4c53b8',
+  light: '#747ce0',
+  fin: '#f59f00',
+  finHot: '#ffe066',
+  mane: '#e67700',
+  maneHot: '#ff922b',
+  horn: '#fff3bf',
+  beard: '#ffd43b',
+  aura: 'rgba(255,224,102,0.5)',
+  weary: '#8287b8',
+  wearyLight: '#a8acce',
+};
+const DRAGON_SKIN: SerpentSkin = {
+  ink: '#0b3142',
+  dark: '#1098ad',
+  scale: '#3bc9db',
+  light: '#c5f6fa',
+  fin: '#e3fafc',
+  finHot: '#ffffff',
+  mane: '#ff6b35',
+  maneHot: '#ff6b35',
+  horn: '#ffe8a1',
+  beard: '#ffffff',
+  aura: 'rgba(197,246,250,0.55)',
+  weary: '#83aeb8',
+  wearyLight: '#c3d9de',
+  legs: true,
+};
+/** 용의 갈기와 등지느러미는 고비마다 불·안개·번개·그림자의 빛깔이 된다 */
+const DRAGON_MANES = [
+  { mane: '#ff6b35', fin: '#ffc078', aura: 'rgba(255,146,43,0.5)' },
+  { mane: '#e5dbff', fin: '#f3f0ff', aura: 'rgba(229,219,255,0.6)' },
+  { mane: '#ffd43b', fin: '#fff3bf', aura: 'rgba(255,224,102,0.55)' },
+  { mane: '#5f3dc4', fin: '#9775fa', aura: 'rgba(95,61,196,0.5)' },
+];
+export const dragonSkin = (stage: number): SerpentSkin => {
+  const { mane, fin, aura } = DRAGON_MANES[Math.min(stage, DRAGON_MANES.length - 1)]!;
+  return { ...DRAGON_SKIN, mane, maneHot: mane, fin, finHot: fin, aura };
+};
+
+/** 용의 발 넷과 물결처럼 퍼지는 꼬리 */
+function drawPaws(
+  g: Ctx,
+  body: readonly { x: number; y: number }[],
+  r: number,
+  skin: SerpentSkin,
+  now: number,
+): void {
+  g.lineCap = 'round';
+  for (const [k, i] of [4, 11].entries()) {
+    const v = body[i]!;
+    const to = body[i - 1]!;
+    const a = Math.atan2(to.y - v.y, to.x - v.x);
+    for (const side of [-1, 1]) {
+      const swing = Math.sin(now / 170 + k * 2 + side) * 0.25;
+      const b = a + side * (1.25 + swing);
+      const knee = { x: v.x + Math.cos(b) * r * 0.95, y: v.y + Math.sin(b) * r * 0.95 };
+      for (const [w, color] of [
+        [r * 0.36, skin.ink],
+        [r * 0.22, skin.scale],
+      ] as const) {
+        g.strokeStyle = color;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(v.x, v.y);
+        g.lineTo(knee.x, knee.y);
+        g.stroke();
+      }
+      g.strokeStyle = skin.horn;
+      g.lineWidth = 2.6;
+      g.beginPath();
+      for (const t of [-0.6, 0, 0.6]) {
+        g.moveTo(knee.x, knee.y);
+        g.lineTo(knee.x + Math.cos(b + t) * r * 0.34, knee.y + Math.sin(b + t) * r * 0.34);
+      }
+      g.stroke();
+    }
+  }
+  const tip = body[body.length - 1]!;
+  const near = body[body.length - 3]!;
+  const a = Math.atan2(tip.y - near.y, tip.x - near.x);
+  g.fillStyle = skin.mane;
+  for (const t of [-0.55, 0, 0.55]) {
+    const b = a + t + Math.sin(now / 160 + t * 3) * 0.15;
+    const long = r * (t ? 0.85 : 1.15);
+    g.beginPath();
+    g.moveTo(tip.x + Math.cos(a + 1.5) * 4, tip.y + Math.sin(a + 1.5) * 4);
+    g.quadraticCurveTo(
+      tip.x + Math.cos(b + 0.4) * long * 0.7,
+      tip.y + Math.sin(b + 0.4) * long * 0.7,
+      tip.x + Math.cos(b) * long,
+      tip.y + Math.sin(b) * long,
+    );
+    g.lineTo(tip.x + Math.cos(a - 1.5) * 4, tip.y + Math.sin(a - 1.5) * 4);
+    g.fill();
+  }
+}
+
+/** 얼음 기둥. 솟는 동안 grow(0~1) */
+export function drawPillar(g: Ctx, x: number, y: number, r: number, grow: number): void {
+  const tall = r * 2.5 * grow;
+  shadow(g, x, y + r * 0.35, r * 1.05);
+  for (const [dx, w, h, face, side] of [
+    [-r * 0.55, r * 0.62, 0.62, '#a5d8ff', '#74c0fc'],
+    [r * 0.55, r * 0.6, 0.72, '#a5d8ff', '#4dabf7'],
+    [0, r * 0.9, 1, '#e7f5ff', '#91d5ff'],
+  ] as const) {
+    const top = y + r * 0.35 - tall * h;
+    for (const [color, to] of [
+      [face, -1],
+      [side, 1],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(x + dx + w * 0.1, top);
+      g.lineTo(x + dx + (to * w) / 2, top + tall * h * 0.28);
+      g.lineTo(x + dx + (to * w) / 2, y + r * 0.35);
+      g.lineTo(x + dx + w * 0.1, y + r * 0.45);
+      g.closePath();
+      g.fill();
+    }
+    g.strokeStyle = '#1864ab';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(x + dx + w * 0.1, top);
+    g.lineTo(x + dx - w / 2, top + tall * h * 0.28);
+    g.lineTo(x + dx - w / 2, y + r * 0.35);
+    g.lineTo(x + dx + w / 2, y + r * 0.35);
+    g.lineTo(x + dx + w / 2, top + tall * h * 0.28);
+    g.closePath();
+    g.stroke();
+  }
+}
+
 /** 번개 이무기(M8-06b): body는 머리부터 꼬리까지의 마디. 등지느러미와 갈기, 사슴 같은 뿔이 있다 */
 export function drawImugi(
   g: Ctx,
   body: readonly { x: number; y: number }[],
   r: number,
   o: { dir: number; hot: boolean; glow: boolean; tired: boolean; now: number },
+  skin: SerpentSkin = IMUGI_SKIN,
 ): void {
   const thick = (i: number) => r * (0.6 - 0.44 * (i / body.length) ** 1.6);
   g.save();
-  if (o.hot)
-    for (const [i, v] of body.entries()) disc(g, v.x, v.y, thick(i) + 7, 'rgba(255,224,102,0.5)');
-  for (let i = body.length - 1; i > 0; i--)
-    disc(g, body[i]!.x, body[i]!.y, thick(i) + 2, '#1b1740');
+  if (o.hot) for (const [i, v] of body.entries()) disc(g, v.x, v.y, thick(i) + 7, skin.aura);
+  for (let i = body.length - 1; i > 0; i--) disc(g, body[i]!.x, body[i]!.y, thick(i) + 2, skin.ink);
+  if (skin.legs) drawPaws(g, body, r, skin, o.now);
   for (let i = body.length - 1; i > 0; i--) {
     const v = body[i]!;
     const to = body[i - 1]!;
     const a = Math.atan2(to.y - v.y, to.x - v.x);
-    disc(g, v.x, v.y, thick(i), i % 2 ? '#3b3f98' : '#4c53b8');
+    disc(g, v.x, v.y, thick(i), i % 2 ? skin.dark : skin.scale);
     // 등지느러미와 비늘의 금빛 테
-    g.fillStyle = o.hot || o.glow ? '#ffe066' : '#f59f00';
+    g.fillStyle = o.hot || o.glow ? skin.finHot : skin.fin;
     g.beginPath();
     g.moveTo(v.x + Math.cos(a) * 5, v.y + Math.sin(a) * 5);
     g.lineTo(v.x + Math.cos(a + 2.5) * thick(i) * 0.75, v.y + Math.sin(a + 2.5) * thick(i) * 0.75);
@@ -454,7 +609,7 @@ export function drawImugi(
   g.lineCap = 'round';
   g.lineJoin = 'round';
   // 갈기
-  g.fillStyle = o.glow ? '#ff922b' : '#e67700';
+  g.fillStyle = o.glow ? skin.maneHot : skin.mane;
   for (let i = -3; i <= 3; i++) {
     const a = Math.PI + i * 0.36;
     const wave = Math.sin(o.now / 110 + i) * 3;
@@ -468,8 +623,8 @@ export function drawImugi(
   for (const side of [-1, 1]) {
     // 뿔
     for (const [w, color] of [
-      [7, '#1b1740'],
-      [3.6, '#fff3bf'],
+      [7, skin.ink],
+      [3.6, skin.horn],
     ] as const) {
       g.strokeStyle = color;
       g.lineWidth = w;
@@ -481,7 +636,7 @@ export function drawImugi(
       g.stroke();
     }
     // 수염
-    g.strokeStyle = '#ffd43b';
+    g.strokeStyle = skin.beard;
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(26, side * 7);
@@ -499,17 +654,17 @@ export function drawImugi(
     g.quadraticCurveTo(-13, 19 + grow, -15 - grow, 0);
     g.fill();
   };
-  face(2, '#1b1740');
-  face(0, o.tired ? '#8287b8' : '#4c53b8');
-  g.fillStyle = o.tired ? '#a8acce' : '#747ce0';
+  face(2, skin.ink);
+  face(0, o.tired ? skin.weary : skin.scale);
+  g.fillStyle = o.tired ? skin.wearyLight : skin.light;
   g.beginPath();
   g.ellipse(17, 0, 14, 6, 0, 0, Math.PI * 2);
   g.fill();
   for (const side of [-1, 1]) {
-    disc(g, 28, side * 4, 1.6, '#1b1740');
-    disc(g, 7, side * 10, 5, '#1b1740');
+    disc(g, 28, side * 4, 1.6, skin.ink);
+    disc(g, 7, side * 10, 5, skin.ink);
     disc(g, 7, side * 10, 3.8, o.tired ? '#adb5bd' : o.glow ? '#ff6b6b' : '#ffe066');
-    disc(g, 8.6, side * 10, 1.7, '#1b1740');
+    disc(g, 8.6, side * 10, 1.7, skin.ink);
   }
   g.restore();
 }

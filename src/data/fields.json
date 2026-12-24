@@ -21,6 +21,7 @@
     "need": 2,
     "prep": { "hp": 0.93, "damage": 0.88 },
     "sky": { "hp": 1.08, "damage": 1.07, "againMin": 120 },
+    "whole": { "id": "water", "name": "네 성질", "emoji": "🌈", "color": "#0c8599" },
     "natures": [
       {
         "id": "fire",
@@ -2910,9 +2911,13 @@
         { "kind": "road", "x": 474, "y": 640, "w": 52, "h": 860 },
         { "kind": "road", "x": 474, "y": 640, "w": 286, "h": 52 },
         { "kind": "road", "x": 708, "y": 180, "w": 52, "h": 512 },
-        { "kind": "road", "x": 474, "y": 180, "w": 286, "h": 52 }
+        { "kind": "road", "x": 474, "y": 180, "w": 286, "h": 52 },
+        { "kind": "road", "x": 708, "y": 274, "w": 292, "h": 52 }
       ],
-      "exits": [{ "to": "region.soljae", "at": [500, 1480] }],
+      "exits": [
+        { "to": "region.soljae", "at": [500, 1480] },
+        { "to": "field.icefall", "at": [980, 300] }
+      ],
       "fire": [320, 780],
       "foes": {
         "count": [5, 6],
@@ -3092,6 +3097,155 @@
         { "kind": "pine", "x": 815, "y": 1442 },
         { "kind": "pine", "x": 387, "y": 1445 },
         { "kind": "bush", "x": 139, "y": 1456 }
+      ]
+    },
+    {
+      "id": "field.icefall",
+      "name": "얼음 폭포",
+      "emoji": "🧊",
+      "theme": "snow",
+      "high": true,
+      "site": "trail.snowpeak",
+      "unlock": {
+        "all": [
+          { "grade": "grade.g5" },
+          { "door": "door.charcoal" },
+          { "door": "door.mist_spider" },
+          { "door": "door.thunder_imugi" },
+          { "door": "door.white_tiger" }
+        ]
+      },
+      "width": 900,
+      "height": 1000,
+      "spawn": [90, 740],
+      "areas": [
+        { "kind": "hill", "x": 0, "y": 0, "w": 900, "h": 96 },
+        { "kind": "road", "x": 0, "y": 714, "w": 476, "h": 52 },
+        { "kind": "road", "x": 424, "y": 240, "w": 52, "h": 526 },
+        { "kind": "plaza", "x": 300, "y": 240, "w": 300, "h": 190 }
+      ],
+      "exits": [{ "to": "field.snowpass", "at": [20, 740] }],
+      "fire": [200, 840],
+      "foes": {
+        "count": [1, 2],
+        "rooms": { "room.snow_wolf": 2, "room.snow_owl": 1 },
+        "spots": [
+          [200, 560],
+          [690, 560]
+        ]
+      },
+      "nodes": {
+        "count": [3, 4],
+        "rooms": { "room.snow_bush": 1, "room.snow_rock": 3 },
+        "spots": [
+          [110, 420],
+          [800, 420],
+          [120, 900],
+          [780, 900],
+          [560, 880],
+          [330, 640]
+        ]
+      },
+      "meets": { "forks": [], "at": [300, 900] },
+      "secrets": [],
+      "doors": [
+        {
+          "id": "door.water_dragon",
+          "at": [450, 240],
+          "again": 6,
+          "fee": 1800,
+          "guard": {
+            "rank": "final",
+            "foe": "foe.water_dragon",
+            "hp": 8,
+            "damage": 3.6,
+            "loot": [
+              { "item": "loot.dragon_scale", "qty": [2, 2] },
+              { "item": "loot.snowflake", "qty": [1, 2] },
+              { "item": "ore.rainbow_gold", "qty": [3, 3] }
+            ],
+            "hunt": {
+              "nature": "water",
+              "region": "region.soljae",
+              "unlock": {
+                "all": [
+                  { "grade": "grade.g5" },
+                  { "door": "door.charcoal" },
+                  { "door": "door.mist_spider" },
+                  { "door": "door.thunder_imugi" },
+                  { "door": "door.white_tiger" }
+                ]
+              },
+              "trace": { "name": "무지갯빛 비늘 조각", "emoji": "🌈" },
+              "need": 3,
+              "change": {
+                "name": "온 고을의 무지개",
+                "emoji": "🌈",
+                "desc": "용이 푼 물보라가 날마다 무지개를 세웁니다. 무슨 일에서나 귀한 것이 조금 더 잘 나옵니다.",
+                "calm": [],
+                "luck": 2,
+                "art": "rainbow",
+                "region": "region.mulbitnaru",
+                "at": [500, 100],
+                "trophy": { "name": "물빛 용의 구슬", "emoji": "🔮" }
+              }
+            }
+          }
+        }
+      ],
+      "props": [
+        { "kind": "icefall", "x": 330, "y": 106 },
+        { "kind": "icefall", "x": 450, "y": 106 },
+        { "kind": "icefall", "x": 570, "y": 106 },
+        { "kind": "pine", "x": 37, "y": 155 },
+        { "kind": "bush", "x": 449, "y": 168 },
+        { "kind": "pine", "x": 341, "y": 172 },
+        { "kind": "crystal", "x": 655, "y": 185 },
+        { "kind": "pine", "x": 715, "y": 185 },
+        { "kind": "rock", "x": 597, "y": 186 },
+        { "kind": "crystal", "x": 250, "y": 190 },
+        { "kind": "pine", "x": 773, "y": 199 },
+        { "kind": "pine", "x": 534, "y": 200 },
+        { "kind": "pine", "x": 185, "y": 207 },
+        { "kind": "pine", "x": 852, "y": 223 },
+        { "kind": "pine", "x": 196, "y": 265 },
+        { "kind": "bush", "x": 60, "y": 274 },
+        { "kind": "rock", "x": 836, "y": 289 },
+        { "kind": "crystal", "x": 190, "y": 330 },
+        { "kind": "crystal", "x": 720, "y": 330 },
+        { "kind": "pine", "x": 726, "y": 395 },
+        { "kind": "pine", "x": 185, "y": 420 },
+        { "kind": "pine", "x": 187, "y": 498 },
+        { "kind": "pine", "x": 706, "y": 499 },
+        { "kind": "pine", "x": 129, "y": 509 },
+        { "kind": "bush", "x": 795, "y": 517 },
+        { "kind": "pine", "x": 394, "y": 565 },
+        { "kind": "pine", "x": 783, "y": 576 },
+        { "kind": "pine", "x": 842, "y": 578 },
+        { "kind": "crystal", "x": 610, "y": 610 },
+        { "kind": "pine", "x": 65, "y": 626 },
+        { "kind": "pine", "x": 509, "y": 641 },
+        { "kind": "rock", "x": 225, "y": 642 },
+        { "kind": "pine", "x": 127, "y": 653 },
+        { "kind": "pine", "x": 856, "y": 655 },
+        { "kind": "rock", "x": 651, "y": 696 },
+        { "kind": "pine", "x": 374, "y": 700 },
+        { "kind": "pine", "x": 755, "y": 708 },
+        { "kind": "pine", "x": 521, "y": 710 },
+        { "kind": "pine", "x": 561, "y": 775 },
+        { "kind": "rock", "x": 668, "y": 782 },
+        { "kind": "pine", "x": 730, "y": 790 },
+        { "kind": "pine", "x": 829, "y": 802 },
+        { "kind": "rock", "x": 502, "y": 816 },
+        { "kind": "pine", "x": 369, "y": 837 },
+        { "kind": "pine", "x": 59, "y": 917 },
+        { "kind": "pine", "x": 388, "y": 920 },
+        { "kind": "rock", "x": 222, "y": 934 },
+        { "kind": "pine", "x": 850, "y": 943 },
+        { "kind": "bush", "x": 667, "y": 949 },
+        { "kind": "bush", "x": 563, "y": 950 },
+        { "kind": "pine", "x": 123, "y": 960 },
+        { "kind": "pine", "x": 725, "y": 966 }
       ]
     }
   ]

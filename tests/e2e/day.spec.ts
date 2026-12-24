@@ -110,6 +110,13 @@ test('처음 온 사람은 할 일만 따라가도 첫날을 마친다(M7-02)', 
   const kind = (k: string) => expect(todo).toHaveAttribute('data-kind', k);
   await page.goto('./?test=1');
   await kind('first-job');
+  // 세 마리가 모두 같은 물고기인 날(열에 하나쯤)에는 첫 판에 레벨이 안 오르므로 씨앗을 정해 둔다
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.meta.seed = 'first-day';
+    api.replaceState(s);
+  });
   await fishWithInjectedResult(page, 3);
   await backToVillage(page);
   await page.evaluate(() => window.__nogadaTest!.world.warp('place.home'));

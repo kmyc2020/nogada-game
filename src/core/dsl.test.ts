@@ -8,6 +8,7 @@ const ctx: ConditionContext = {
   netWorth: () => 5000,
   money: () => 300,
   beaten: (id) => id === 'trail.done',
+  beatenDoor: (id) => id === 'door.done',
   built: (id) => id === 'project.done',
   hasFlag: (id) => id === 'flag.bridge',
   stat: (id) => (id === 'fishing.maxPower' ? 4 : 0),

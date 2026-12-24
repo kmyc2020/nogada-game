@@ -3115,6 +3115,10 @@ a {
   list-style: none;
 }
 
+.hunt__preps.is-whole {
+  grid-template-columns: 1fr;
+}
+
 .hunt__preps li {
   display: grid;
   grid-template-columns: auto 1fr auto;

@@ -12,7 +12,7 @@ import { duoEffects } from './petUp';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
 import { netWorth } from './selectors';
-import { RECORD } from './statIds';
+import { RECORD, STAT } from './statIds';
 import type { GameState } from './state';
 import { builtCount, isBuilt, worksEffects } from './works';
 import { villageChanges } from './hunts';
@@ -39,14 +39,14 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
     if (tool) effects.push(...toolEffects(state, data, tool));
   }
   // 꺼지지 않는 모닥불이 있는 마을에서는 궂은 날에도 손님이 줄지 않는다(M8-06b)
-  const calm = villageChanges(state, data)
-    .filter((c) => c.region === state.player.regionId)
-    .flatMap((c) => c.calm);
+  const changes = villageChanges(state, data);
+  const calm = changes.filter((c) => c.region === state.player.regionId).flatMap((c) => c.calm);
   effects.push(
     ...weatherOn(data, state.meta.seed, state.clock.day).effects.filter(
       (e) => !calm.includes(e.stat) || ('add' in e ? e.add > 0 : e.mul > 1),
     ),
   );
+  for (const { luck } of changes) if (luck) effects.push({ stat: STAT.luckAll, add: luck });
   effects.push(...reputationTier(state, data).effects);
   effects.push(...masteryEffects(state, data));
   effects.push(...trailEffects(state, data));
@@ -111,6 +111,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     reputation: () => state.player.reputation,
     record: (id) => recordValue(state, data, id),
     beaten: (siteId) => trailRecord(state, siteId).wins > 0,
+    beatenDoor: (id) => (state.fields.doors[id] ?? 0) > 0,
     built: (id) => isBuilt(state, data, id),
   };
 }

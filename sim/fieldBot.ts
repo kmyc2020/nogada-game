@@ -1,5 +1,6 @@
 /** 필드 봇(M8-08a): 뒷산처럼 필드가 된 산길을 한 바퀴 돌고 온다. 화면과 똑같이 `field/*` 행동만 쓴다 */
 import type { Action } from '../src/core/actions';
+import { doorsIn } from '../src/core/dsl';
 import { withTrait } from '../src/core/duel';
 import type { GameEvent } from '../src/core/events';
 import { foodHeal } from '../src/core/explore';
@@ -230,6 +231,9 @@ export function runOuting(
   // 섬은 바위굴 우두머리를 이겨야 열린다
   if (site.region === 'region.meonmul')
     state.explore['trail.grotto'] = { trips: 1, best: 3, dry: 0, wins: 1, tired: 0 };
+  // 앞의 문을 이겨야 열리는 필드(얼음 폭포)는 그 문들을 이긴 것으로 친다
+  for (const { unlock } of data.fieldsBySite[siteId]!)
+    for (const id of doorsIn(unlock)) state.fields.doors[id] = 1;
   for (const id of outfit.foods) state.inventory.push({ itemId: id, qty: 1, age: 0, quality: 0 });
   const log = playOuting({
     data,

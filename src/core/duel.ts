@@ -155,6 +155,8 @@ export type DuelEvent =
   | { type: 'rage'; last: boolean }
   /** 온통 덮쳤다 / 둔갑: 가짜를 쳤다, 진짜를 찾았다 (M8-06a) */
   | { type: 'flood' }
+  /** 숨결이 한 곳에서 터져 나왔다. spots = 막아 준 기둥 */
+  | { type: 'breath'; from: Spot; spots: Spot[]; r: number }
   | { type: 'fake'; x: number; y: number }
   /** 돌진하던 적이 제가 심은 번개 구슬에 부딪혔다 / 그물에 번개가 흘렀다 */
   | { type: 'shock'; x: number; y: number }
@@ -221,6 +223,8 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       hit: boolean;
     }
   | { kind: 'flood'; at: number; spots: Spot[]; r: number }
+  /** 숨결: at에 (x, y)에서 터진다. spots = 뒤에 숨을 기둥 */
+  | { kind: 'breath'; at: number; x: number; y: number; spots: Spot[]; r: number }
   /** 번개 그물: 구슬들과, 다음에 번개가 흐르는 시각과 남은 번 */
   | {
       kind: 'web';
@@ -498,6 +502,16 @@ export type Threat =
       /** 붉은 빛 대신 어둠으로 그린다 */
       moon?: true;
     }
+  /** 기둥 뒤를 뺀 모두가 위험하다. (x, y)는 숨결이 나오는 곳 */
+  | {
+      kind: 'breath';
+      x: number;
+      y: number;
+      spots: Spot[];
+      r: number;
+      progress: number;
+      hazard: number;
+    }
   /** 밀려오는 장막. at은 (nx, ny) 쪽으로 잰 자리, soon이면 아직 오지 않고 틈만 보인다 */
   | {
       kind: 'wall';
@@ -677,6 +691,15 @@ export function bodyTip(s: DuelState, h: { born: number; grow: number; a: Spot; 
   return { x: h.a.x + (h.b.x - h.a.x) * k, y: h.a.y + (h.b.y - h.a.y) * k };
 }
 
+/** 숨결이 닿지 않는지: from에서 볼 때 기둥 뒤에 있다. 기둥 옆에 바짝 붙어도 봐준다 */
+export const isCovered = (at: Spot, from: Spot, spots: readonly Spot[], r: number): boolean =>
+  spots.some((v) => {
+    const far = Math.max(1, Math.hypot(v.x - from.x, v.y - from.y));
+    const [dx, dy] = [(v.x - from.x) / far, (v.y - from.y) / far];
+    const [rx, ry] = [at.x - from.x, at.y - from.y];
+    return rx * dx + ry * dy > far - r * 0.3 && Math.abs(ry * dx - rx * dy) <= r;
+  });
+
 /** 뒤따르는 그림자가 지금 있는 곳 */
 export function ghostAt(s: DuelState, h: { at: number; until: number; a: Spot; b: Spot }): Spot {
   const k = clamp((s.t - h.at) / Math.max(1, h.until - h.at), 0, 1);
@@ -757,6 +780,12 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
       const spots = [{ x: h.x, y: h.y }];
       list.push({ kind: 'flood', spots, r: h.r, progress, emoji, hazard: h.id, moon: true });
+      continue;
+    }
+    if (h.kind === 'breath') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      const { x, y, spots, r } = h;
+      list.push({ kind: 'breath', x, y, spots, r, progress, hazard: h.id });
       continue;
     }
     if (h.kind === 'strand') {
@@ -1693,7 +1722,7 @@ function floor(p: DuelPlan, s: DuelState, ms: number): void {
   foe.y = clamp(foe.y, ARENA.top + r, ARENA.bottom - r);
   foe.queue = [foe.queue[0]!];
   // 온통 덮던 것과 길을 막던 몸통도 함께 멎는다
-  s.hazards = s.hazards.filter((h) => h.kind !== 'flood' && h.kind !== 'body');
+  s.hazards = s.hazards.filter((h) => !['flood', 'body', 'breath'].includes(h.kind));
   setPhase(s, 'stunned', foe.phase === 'stunned' ? Math.max(ms, foe.until - s.t) : ms);
 }
 
@@ -2060,6 +2089,10 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'flood':
       setPhase(s, 'act', move.waves * move.every);
       spread(p, s, move);
+      return;
+    case 'breath':
+      raisePillars(p, s, move);
+      setPhase(s, 'act', move.tell);
       return;
     case 'web':
       castWeb(p, s, move);
@@ -2536,6 +2569,41 @@ function floatOrb(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: '
   });
 }
 
+// ── 기둥과 숨결 (M8-06b) ─────────────────────────────
+
+/** 적 둘레에 고르게 기둥을 세운다. 하나는 늘 내가 걸어갈 만한 데 있다 */
+function raisePillars(
+  p: DuelPlan,
+  s: DuelState,
+  move: Extract<CombatMove, { kind: 'breath' }>,
+): void {
+  const { foe, me } = s;
+  const rng = createRng(p.seed, 'duel-pillar', s.hazardCount, foe.phraseCount);
+  // 기둥 뒤에 설 자리가 남게 벽에서 떨어뜨린다
+  const pad = move.radius + 30;
+  const mine = Math.atan2(me.y - foe.y, me.x - foe.x) + rng.range(-0.55, 0.55);
+  const spots = Array.from({ length: move.count }, (_, i) => {
+    const a = mine + (i / move.count) * Math.PI * 2 + (i ? rng.range(-0.3, 0.3) : 0);
+    const far = rng.range(95, 125);
+    return {
+      x: clamp(foe.x + Math.cos(a) * far, ARENA.left + pad, ARENA.right - pad),
+      y: clamp(foe.y + Math.sin(a) * far, ARENA.top + pad, ARENA.bottom - pad),
+    };
+  });
+  s.hazards.push({
+    kind: 'breath',
+    id: s.hazardCount++,
+    born: s.t,
+    at: s.t + move.tell,
+    x: foe.x,
+    y: foe.y,
+    spots,
+    r: move.radius,
+    damage: move.damage,
+    emoji: '',
+  });
+}
+
 // ── 뒤따르는 그림자와 이지러지는 달 (M8-06b) ─────────────────
 
 /** 후려치거나 덮친 자리를 그림자가 뒤늦게 한 번 더 친다 */
@@ -2805,6 +2873,14 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
         });
       }
       left.push(h);
+    } else if (h.kind === 'breath') {
+      if (s.t < h.at) {
+        left.push(h);
+        continue;
+      }
+      const { x, y, spots, r } = h;
+      s.events.push({ type: 'breath', from: { x, y }, spots, r });
+      if (!isCovered(me, h, spots, r)) hurtMe(p, s, h.damage, x, y);
     } else if (h.kind === 'ghost') {
       if (s.t >= h.until) continue;
       const { x, y } = ghostAt(s, h);

@@ -8,10 +8,11 @@ import { dishOf, todaysMeals } from './cooking';
 import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
 import { companion } from './pets';
-import { isUnlocked } from './progression';
+import { isUnlocked, statValue } from './progression';
 import { gearInUse } from './repair';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
+import { STAT } from './statIds';
 import { weatherOn } from './world';
 
 export interface HuntTrace {
@@ -63,6 +64,26 @@ export type PrepKind = 'pet' | 'food' | 'gem' | 'alloy';
 
 export const natureOf = (data: GameData, door: DoorDef): HuntNature | null =>
   data.fields.hunts.natures.find((n) => n.id === door.guard?.hunt?.nature) ?? null;
+
+/** 네 성질을 모두 지닌 적의 문인지(M8-06b) */
+export const isWhole = (data: GameData, door: DoorDef): boolean =>
+  door.guard?.hunt?.nature === data.fields.hunts.whole.id;
+
+/** 큰 사냥이면 그 성질의 이름과 빛깔 */
+export const huntLookOf = (
+  data: GameData,
+  door: DoorDef,
+): { name: string; emoji: string; color: string } | null =>
+  isWhole(data, door) ? data.fields.hunts.whole : natureOf(data, door);
+
+/** 갖춘 준비 넷: 성질이 하나면 펫·음식·보석·쇠, 넷을 모두 지녔으면 성질마다 아무것이나 하나 */
+export const prepCount = (state: GameState, data: GameData, door: DoorDef): number => {
+  if (isWhole(data, door))
+    return data.fields.hunts.natures.filter((n) => prepsFor(state, data, n).some((p) => p.ok))
+      .length;
+  const nature = natureOf(data, door);
+  return nature ? prepsFor(state, data, nature).filter((p) => p.ok).length : 0;
+};
 
 /** 이 성질에 맞는 준비 넷을 갖췄는지 */
 export function prepsFor(
@@ -139,10 +160,11 @@ export function prepMul(
   data: GameData,
   door: DoorDef,
 ): { hp: number; damage: number } {
-  const nature = natureOf(data, door);
-  if (!nature) return { hp: 1, damage: 1 };
-  const n = prepsFor(state, data, nature).filter((p) => p.ok).length;
+  if (!door.guard?.hunt) return { hp: 1, damage: 1 };
+  const n = prepCount(state, data, door);
   const { hp, damage } = data.fields.hunts.prep;
   const sky = isOwnSky(state, data, door) ? data.fields.hunts.sky : { hp: 1, damage: 1 };
-  return { hp: hp ** n * sky.hp, damage: damage ** n * sky.damage };
+  // 용 비늘 갑옷은 어느 성질이든 조금씩 막는다
+  const scale = Math.max(0, 1 - statValue(state, data, STAT.huntGuard));
+  return { hp: hp ** n * sky.hp, damage: damage ** n * sky.damage * scale };
 }

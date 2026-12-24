@@ -761,6 +761,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       });
     }
     for (const { at, art } of view.changes) {
+      // 무지개는 하늘에 그린다
+      if (art === 'rainbow') continue;
       const draw = { lamps: drawLamps, bonfire: drawBonfire, beacon: drawBeacon, guard: drawGuard }[
         art
       ];

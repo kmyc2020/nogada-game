@@ -5628,6 +5628,216 @@
       },
       "winText": "범이 큰 앞발을 거두고 달을 물어다 주었습니다. 그늘이 걷힌 자리에 하얀 이빨 하나가 빛납니다.",
       "loseText": "하얀 꼬리가 등을 떠미는 꿈을 꾸다 마을 어귀에서 깼습니다."
+    },
+    "foe.water_dragon": {
+      "hp": 760,
+      "radius": 28,
+      "speed": 92,
+      "gapMs": 400,
+      "moves": [
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 후려치기",
+          "windup": 640,
+          "recover": 420,
+          "radius": 92,
+          "damage": 19
+        },
+        {
+          "id": "move.dive",
+          "kind": "leap",
+          "name": "솟구쳐 덮치기",
+          "windup": 780,
+          "recover": 1300,
+          "open": true,
+          "radius": 80,
+          "air": 520,
+          "damage": 23
+        },
+        {
+          "id": "move.breath",
+          "kind": "breath",
+          "name": "얼음 숨결",
+          "windup": 520,
+          "recover": 1700,
+          "open": true,
+          "count": 3,
+          "radius": 27,
+          "tell": 2300,
+          "damage": 26
+        },
+        {
+          "id": "move.breath_two",
+          "kind": "breath",
+          "name": "깊은 숨결",
+          "windup": 520,
+          "recover": 1800,
+          "open": true,
+          "count": 2,
+          "radius": 26,
+          "tell": 2300,
+          "damage": 26
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "불꼬리 가르기",
+          "windup": 700,
+          "recover": 200,
+          "speed": 430,
+          "bounces": 0,
+          "stun": 1500,
+          "damage": 21,
+          "trail": { "every": 46, "radius": 17, "stay": 2600, "damage": 8, "emoji": "🔥" }
+        },
+        {
+          "id": "move.embers",
+          "kind": "rain",
+          "name": "불비",
+          "windup": 560,
+          "recover": 200,
+          "shape": "line",
+          "count": 7,
+          "every": 90,
+          "delay": 700,
+          "radius": 31,
+          "damage": 13,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.veil",
+          "kind": "veil",
+          "name": "안개 속 헤엄치기",
+          "windup": 560,
+          "recover": 1500,
+          "open": true,
+          "dives": 2,
+          "tell": 880,
+          "speed": 580,
+          "stun": 2800,
+          "damage": 21
+        },
+        {
+          "id": "move.wave",
+          "kind": "sweep",
+          "name": "큰 물결",
+          "windup": 640,
+          "recover": 700,
+          "waves": 2,
+          "every": 1700,
+          "speed": 130,
+          "gap": 96,
+          "damage": 15,
+          "emoji": "🌊"
+        },
+        {
+          "id": "move.thunder",
+          "kind": "ring",
+          "name": "천둥 울음",
+          "windup": 760,
+          "recover": 300,
+          "rings": 3,
+          "every": 700,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 82,
+          "turn": 50,
+          "damage": 15,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.orb",
+          "kind": "orb",
+          "name": "여의주 굴리기",
+          "windup": 700,
+          "recover": 250,
+          "radius": 18,
+          "shell": 7,
+          "every": 1400,
+          "strikes": 8,
+          "delay": 880,
+          "blast": 35,
+          "stun": 3200,
+          "heal": 0.04,
+          "damage": 17,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.shade",
+          "kind": "shade",
+          "name": "그림자 일으키기",
+          "windup": 620,
+          "recover": 200,
+          "count": 1,
+          "lag": 1400,
+          "hold": 8000,
+          "radius": 17,
+          "damage": 13
+        },
+        {
+          "id": "move.wane",
+          "kind": "moon",
+          "name": "달 가리기",
+          "windup": 760,
+          "recover": 250,
+          "tell": 1500,
+          "hold": 9000,
+          "radius": 88,
+          "speed": 32,
+          "damage": 11
+        },
+        {
+          "id": "move.rest",
+          "kind": "rest",
+          "name": "숨 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.rush", "move.rest"] },
+        { "weight": 3, "moves": ["move.embers", "move.dive"] },
+        { "weight": 3, "moves": ["move.tail", "move.breath"] }
+      ],
+      "rage": {
+        "below": 0.77,
+        "name": "안개를 두른다",
+        "mood": "#7d74a8",
+        "fog": "mist",
+        "enter": ["move.breath"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.veil"] },
+          { "weight": 3, "moves": ["move.wave", "move.dive"] },
+          { "weight": 3, "moves": ["move.tail", "move.rest"] }
+        ]
+      },
+      "last": {
+        "below": 0.52,
+        "name": "여의주가 운다",
+        "mood": "#e67700",
+        "enter": ["move.breath_two", "move.orb"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.orb", "move.tail"] },
+          { "weight": 3, "moves": ["move.thunder", "move.rest"] },
+          { "weight": 3, "moves": ["move.embers", "move.dive"] }
+        ]
+      },
+      "end": {
+        "below": 0.26,
+        "name": "그늘이 물을 덮는다",
+        "mood": "#364fc7",
+        "enter": ["move.breath_two"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.shade", "move.tail", "move.rest"] },
+          { "weight": 3, "moves": ["move.wane", "move.dive"] },
+          { "weight": 4, "moves": ["move.breath_two"] },
+          { "weight": 2, "moves": ["move.rush", "move.rest"] }
+        ]
+      },
+      "winText": "용이 긴 숨을 내쉬자 얼어붙은 폭포가 한꺼번에 녹아 쏟아집니다. 물보라 위로 무지개가 섭니다.",
+      "loseText": "차가운 물결에 실려 폭포 아래에서 깨어났습니다."
     }
   }
 }

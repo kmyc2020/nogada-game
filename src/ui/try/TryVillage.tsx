@@ -23,7 +23,13 @@ interface Preset {
 }
 
 /** 맛보기에서 이미 이긴 것으로 하는 최종 보스들 */
-const FINALS = ['door.charcoal', 'door.mist_spider', 'door.thunder_imugi', 'door.white_tiger'];
+const FINALS = [
+  'door.charcoal',
+  'door.mist_spider',
+  'door.thunder_imugi',
+  'door.white_tiger',
+  'door.water_dragon',
+];
 
 const PRESETS: Record<string, Preset> = {
   // 여러 마리가 모인 펫 가방과 정수
@@ -204,6 +210,9 @@ const PRESETS: Record<string, Preset> = {
         ['loot.thunder_bead', 4],
         ['loot.moon_fang', 4],
         ['loot.shadow_plume', 4],
+        ['loot.dragon_scale', 5],
+        ['loot.snowflake', 4],
+        ['loot.icicle', 10],
         ['loot.eel_skin', 4],
         ['loot.legend_shard', 4],
         ['loot.ember_tail', 4],

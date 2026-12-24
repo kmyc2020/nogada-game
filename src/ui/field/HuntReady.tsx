@@ -1,7 +1,9 @@
 /** 큰 사냥의 문 앞(M8-06a): 사냥감의 성질과 내 준비 넷을 나란히 보인다. 잠겨 있으면 찾은 흔적도 */
 import {
   isOwnSky,
+  huntLookOf,
   isSealed,
+  isWhole,
   natureOf,
   prepsFor,
   traceNeed,
@@ -10,6 +12,7 @@ import {
 } from '../../core/hunts';
 import { isUnlocked } from '../../core/progression';
 import type { DoorDef, GameData, HuntNature } from '../../data';
+import type { GameState } from '../../core/state';
 import { useGame, useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
 import { villageText } from '../villageText';
@@ -32,16 +35,35 @@ function prepLook(data: GameData, nature: HuntNature, kind: PrepKind): [string, 
   return [alloy.emoji, t.alloy(alloy.name)];
 }
 
+/** 네 성질을 모두 지닌 적(M8-06b): 성질마다 넷 가운데 아무것이나 하나 */
+function prepRows(state: GameState, data: GameData, door: DoorDef) {
+  if (isWhole(data, door))
+    return data.fields.hunts.natures.map((n) => {
+      const pet = data.pets.attrs.find((a) => a.id === n.pet)!.name;
+      const gem = data.gear.gems.natures.find((x) => x.id === n.gem)!.name;
+      const alloy = data.gear.alloys.list.find((a) => a.id === n.alloy)!.name;
+      const label = t.anyOf(n.name, pet, n.food.name, gem, alloy);
+      const ok = prepsFor(state, data, n).some((p) => p.ok);
+      return { key: n.id, emoji: n.emoji, label, ok };
+    });
+  const nature = natureOf(data, door)!;
+  return prepsFor(state, data, nature).map(({ kind, ok }) => {
+    const [emoji, label] = prepLook(data, nature, kind);
+    return { key: kind, emoji, label, ok };
+  });
+}
+
 export function HuntReady({ door }: { door: DoorDef }) {
   const { data } = useGameContext();
   const state = useGame((s) => s);
-  const nature = natureOf(data, door)!;
+  const nature = huntLookOf(data, door)!;
+  const whole = isWhole(data, door);
   const { trace, unlock, region, sky } = door.guard!.hunt!;
   const own = isOwnSky(state, data, door);
   const first = data.world.weather.kinds.find((w) => w.id === sky?.weather?.[0])?.name ?? '';
   // 달을 보는 보스는 날씨 대신 달의 이름으로
   const when = sky?.moon ? villageText.calendar.moon[sky.moon] : t.weather(first);
-  const preps = prepsFor(state, data, nature);
+  const preps = prepRows(state, data, door);
   const need = traceNeed(data, door);
   const { found } = traceOf(state, door.id);
   return (
@@ -64,13 +86,12 @@ export function HuntReady({ door }: { door: DoorDef }) {
         </p>
       )}
       <h3 class="section-title">
-        {nature.emoji} {t.title(nature.name, preps.filter((p) => p.ok).length)}
+        {nature.emoji} {(whole ? t.whole : t.title)(nature.name, preps.filter((p) => p.ok).length)}
       </h3>
-      <ul class="hunt__preps">
-        {preps.map(({ kind, ok }) => {
-          const [emoji, label] = prepLook(data, nature, kind);
+      <ul class={`hunt__preps${whole ? ' is-whole' : ''}`}>
+        {preps.map(({ key, emoji, label, ok }) => {
           return (
-            <li key={kind} class={ok ? 'is-ready' : ''} data-testid={`prep-${kind}`} data-ok={ok}>
+            <li key={key} class={ok ? 'is-ready' : ''} data-testid={`prep-${key}`} data-ok={ok}>
               <span class="hunt__emoji" aria-hidden="true">
                 {emoji}
               </span>
@@ -87,7 +108,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
           🌬️ {own ? t.sky(when, !!sky.next) : t.skyHint(when, !!sky.next)}
         </p>
       )}
-      <small class="muted">{t.note}</small>
+      <small class="muted">{whole ? t.wholeNote : t.note}</small>
     </section>
   );
 }

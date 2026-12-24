@@ -1119,6 +1119,11 @@ export const text = {
       food: (name: string) => `오늘 ${name} 먹기`,
       gem: (nature: string, name: string) => `${nature} 보석(${name}) 박기`,
       alloy: (name: string) => `장비에 ${name} 입히기`,
+      whole: (nature: string, n: number) => `${nature}을 지님 · 준비 ${n}/4`,
+      anyOf: (nature: string, pet: string, food: string, gem: string, alloy: string) =>
+        `${nature}: ${pet} 펫 · ${food} · ${gem} 보석 · ${alloy} 중 하나`,
+      wholeNote:
+        '성질마다 하나씩만 맞추면 됩니다. 펫은 맨 앞, 음식은 오늘 먹은 것, 보석과 쇠는 입은 장비를 봅니다.',
       note: '하나 갖출 때마다 덜 아프고 더 잘 듣습니다. 둘이면 해볼 만하고, 다 갖출 필요는 없습니다.',
       ok: '갖춤',
       no: '아직',
@@ -1388,6 +1393,7 @@ export const text = {
       free: '실이 끊겼다!',
       ward: '안개 옷이 막았다!',
       fang: '달 이빨!',
+      hide: '여기!',
       dodged: '쏙!',
       rise: '오뚝!',
       flow: '지금이다!',

@@ -43,6 +43,8 @@ export interface DivePlan {
   jellyCost: number;
   /** 해파리에 쏘이지 않는다(허물 물옷, M8-09a) */
   stingproof?: true;
+  /** 돌무더기 속이 보인다(용 구슬 물옷, M8-06b) */
+  pearl?: true;
   bubbleGain: number;
   heavyFrom: number;
   /** 처음 들어가는 줄(열) */
@@ -197,6 +199,7 @@ export function makeDivePlan(
     digCost: p.digCost,
     jellyCost: safe ? 0 : p.jellyCost,
     ...(safe && { stingproof: true }),
+    ...(statValue(state, data, STAT.divePearl) > 0 && { pearl: true }),
     bubbleGain: p.bubbleGain,
     heavyFrom: p.heavyFrom,
     start,

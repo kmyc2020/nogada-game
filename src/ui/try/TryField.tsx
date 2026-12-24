@@ -12,6 +12,7 @@ import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { doorFoeId, gatesOf, roadOf } from '../../core/field';
 import { huntDoors, traceNeed } from '../../core/hunts';
+import { doorsIn } from '../../core/dsl';
 import { peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
@@ -176,6 +177,14 @@ const HUNTS: Record<string, HuntTry> = {
     pet: 'pet.puppy',
     meal: 'meal.ginseng_porridge',
     gem: 'gem.amethyst',
+    alloy: 'alloy.silver',
+  },
+  // 네 성질에 하나씩: 물 펫(불), 산나물 음식(안개), 옥(번개), 은쇠(그림자)
+  water_dragon: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 7 },
+    pet: 'pet.otter',
+    meal: 'meal.herb_soup',
+    gem: 'gem.jade',
     alloy: 'alloy.silver',
   },
   // 전설 무기 '숯불 방망이'로 잿불 여우를 만난다
@@ -343,6 +352,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     const { clock, meta } = ready;
     while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
       clock.day += 1;
+    // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
+    for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (spot) giveKey(ready, data, spot.secrets[0]!);
     if (HUNTER.test(props.fieldId ?? ''))

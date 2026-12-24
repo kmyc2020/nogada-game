@@ -1001,6 +1001,33 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('물빛 용의 얼음 숨결(M8-06b)', () => {
+    const q = planOf('foe.water_dragon', 'style.sword', 'gear.fine');
+    /** 숨결을 불 때 기둥의 어느 쪽(1 = 적의 반대쪽, -1 = 적 쪽)에 섰는지 */
+    const blown = (side: number) => {
+      const s = facing(q, 'move.breath', 'windup', 0, 150);
+      press(q, s, {});
+      const h = s.hazards.find((v) => v.kind === 'breath');
+      if (h?.kind !== 'breath') throw new Error('숨결이 없습니다');
+      Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+      s.me.hp = s.me.maxHp;
+      s.me.safeUntil = 0;
+      const v = h.spots[0]!;
+      const far = Math.hypot(v.x - h.x, v.y - h.y);
+      s.me.x = v.x + ((v.x - h.x) / far) * 30 * side;
+      s.me.y = v.y + ((v.y - h.y) / far) * 30 * side;
+      const early = run(q, s, h.at - s.t - 50).some((e) => e.type === 'hurt');
+      expect(run(q, s, 120).map((e) => e.type)).toContain('breath');
+      expect(s.hazards.some((x) => x.kind === 'breath')).toBe(false);
+      return { early, hurt: s.me.hp < s.me.maxHp };
+    };
+
+    it('기둥 뒤에 숨으면 멀쩡하고, 기둥 앞에 서면 다친다', () => {
+      expect(blown(1)).toEqual({ early: false, hurt: false });
+      expect(blown(-1)).toEqual({ early: false, hurt: true });
+    });
+  });
+
   describe('안개 거미의 거미줄·줄·실과 안개 옷(M8-06b)', () => {
     const q = planOf('foe.mist_spider', 'style.sword', 'gear.fine');
     /** 그 공격을 막 시작한 판 */

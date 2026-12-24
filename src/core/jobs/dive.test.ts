@@ -181,4 +181,9 @@ describe('성과 검증과 보상', () => {
     const p = custom({});
     for (const m of all) expect(() => stepDive(p, startDive(p), m)).not.toThrow();
   });
+
+  it('용 구슬 물옷을 입으면 돌무더기 속이 보이고 해파리에도 쏘이지 않는다(M8-06b)', () => {
+    expect(planOf('pearl').pearl).toBeUndefined();
+    expect(planOf('pearl', 'tool.dive.dragon')).toMatchObject({ pearl: true, stingproof: true });
+  });
 });

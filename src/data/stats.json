@@ -352,6 +352,18 @@
     "note": "구르기를 마친 뒤 처음 치는 한 대에 더해지는 배율"
   },
   {
+    "id": "combat.huntGuard",
+    "name": "용 비늘",
+    "default": 0,
+    "note": "큰 사냥의 적에게 받는 피해가 주는 몫"
+  },
+  {
+    "id": "dive.pearl",
+    "name": "용 구슬",
+    "default": 0,
+    "note": "돌무더기를 캐기 전에 속에 든 것이 보인다"
+  },
+  {
     "id": "combat.foodMul",
     "name": "먹은 것의 힘",
     "default": 1,

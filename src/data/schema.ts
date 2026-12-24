@@ -47,6 +47,7 @@ export type Condition =
   | { reputation: number }
   | { record: string; min: number }
   | { boss: string }
+  | { door: string }
   | { project: string }
   | { all: Condition[] }
   | { any: Condition[] }
@@ -65,6 +66,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ record: z.string().min(1), min: z.number() }),
     /** 이 탐험지의 우두머리를 쫓아낸 적이 있다(M5-06) */
     z.strictObject({ boss: contentId }),
+    /** 이 돌문의 적을 이긴 적이 있다(M8-06b) */
+    z.strictObject({ door: contentId }),
     /** 이 마을 사업이 완공되었다(M6-02) */
     z.strictObject({ project: contentId }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
@@ -1740,10 +1743,21 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     speed: positive,
     damage,
   }),
+  /**
+   * 숨결(M8-06b): 기둥 count개를 세우고 tell 뒤에 싸움터를 통째로 쓴다. 적 쪽에서 볼 때 기둥(반지름 radius) 뒤에 숨은 자리만 멀쩡하다. 구르기로도 넘는다
+   */
+  z.strictObject({
+    kind: z.literal('breath'),
+    ...moveBase,
+    count: positive.int().max(4),
+    radius: positive,
+    tell: ms,
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1850,9 +1864,9 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기, 흰 그늘 범 */
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기, 흰 그늘 범, 물빛 용(고비마다 빛깔이 바뀜) */
         aura: z
-          .enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi', 'tiger'])
+          .enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi', 'tiger', 'dragon'])
           .optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
@@ -3317,6 +3331,8 @@ export const fieldsSchema = z.strictObject({
     prep: z.strictObject({ hp: positive.max(1), damage: positive.max(1) }),
     /** 최종 보스가 제 날씨에 세지는 배율과, 졌을 때 다시 일어나는 데 걸리는 분 */
     sky: z.strictObject({ hp: positive, damage: positive, againMin: count }),
+    /** 네 성질을 모두 지닌 적의 이름과 빛깔(M8-06b). 준비는 성질마다 하나씩만 맞추면 된다 */
+    whole: z.strictObject({ id: key, name, emoji, color }),
     /** 성질: 맞는 펫의 속성, 음식(재료 종류나 비법의 재료), 보석의 성질, 쇠 */
     natures: z
       .array(
@@ -3481,7 +3497,7 @@ export const fieldsSchema = z.strictObject({
                 hp: positive,
                 damage: positive,
                 loot: z.array(foughtLoot).min(1),
-                /** 큰 사냥(M8-06a): 성질(hunts.natures)과, 흔적이 나오는 고장·때·이름 */
+                /** 큰 사냥(M8-06a): 성질(hunts.natures의 하나, 또는 넷을 모두 지닌 hunts.whole)과, 흔적이 나오는 고장·때·이름 */
                 hunt: z
                   .strictObject({
                     nature: key,
@@ -3527,7 +3543,9 @@ export const fieldsSchema = z.strictObject({
                         /** 가게가 밤에도 팔아 손님이 이만큼 곱해진다 */
                         shop: positive.optional(),
                         /** 마을에 그려지는 그림과 자리 */
-                        art: z.enum(['bonfire', 'lamps', 'beacon', 'guard']),
+                        /** 귀한 것 운이 어디서나 이만큼 오른다 */
+                        luck: positive.optional(),
+                        art: z.enum(['bonfire', 'lamps', 'beacon', 'guard', 'rainbow']),
                         region: contentId,
                         at: point,
                         trophy: z.strictObject({ name, emoji }),

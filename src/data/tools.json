@@ -695,6 +695,31 @@
       ]
     },
     {
+      "id": "tool.dive.dragon",
+      "name": "용 구슬 물옷",
+      "emoji": "🐉",
+      "slot": "slot.dive",
+      "tier": 5,
+      "desc": "용 구슬이 바닷속을 비추는 전설의 물옷. 돌무더기 속에 무엇이 들었는지 캐기 전에 보이고, 해파리에도 쏘이지 않습니다.",
+      "price": 140000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "dive.pearl", "add": 1 },
+        { "stat": "dive.stingproof", "add": 1 },
+        { "stat": "dive.breath", "add": 22 },
+        { "stat": "luck.dive", "add": 8 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.water_dragon",
+        "items": [
+          { "item": "loot.dragon_scale", "qty": 2 },
+          { "item": "loot.icicle", "qty": 10 },
+          { "item": "ware.steel", "qty": 8 }
+        ]
+      }
+    },
+    {
       "id": "tool.hoe.horn",
       "name": "사슴뿔 호미",
       "emoji": "🦌",
@@ -1921,6 +1946,30 @@
           { "item": "ware.steel", "qty": 20 }
         ]
       }
+    },
+    {
+      "id": "tool.armor.vest8",
+      "name": "용 비늘 갑옷",
+      "emoji": "🐉",
+      "slot": "slot.armor",
+      "tier": 8,
+      "desc": "물빛 용이 벗어 준 비늘을 엮은 전설의 갑옷. 큰 사냥의 적에게 받는 피해가 언제나 일 할 오 푼 줍니다.",
+      "price": 320000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.hp", "add": 165 },
+        { "stat": "combat.huntGuard", "add": 0.15 },
+        { "stat": "luck.explore", "add": 6 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.water_dragon",
+        "items": [
+          { "item": "loot.dragon_scale", "qty": 3 },
+          { "item": "loot.snowflake", "qty": 4 },
+          { "item": "ware.steel", "qty": 24 }
+        ]
+      }
     }
   ],
   "supplies": [
@@ -2037,6 +2086,15 @@
       "at": "smith",
       "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
       "desc": "전설 조각 넷을 달빛에 벼린 이빨. 달 이빨 칼과 달 이빨 낫에 드는 전설 재료입니다.",
+      "unlock": { "grade": "grade.g5" }
+    },
+    {
+      "item": "loot.dragon_scale",
+      "price": 12500,
+      "job": "job.explore",
+      "at": "smith",
+      "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 5 }] },
+      "desc": "전설 조각 다섯을 물빛으로 달군 비늘. 용 비늘 갑옷과 용 구슬 물옷에 드는 전설 재료입니다.",
       "unlock": { "grade": "grade.g5" }
     },
     {

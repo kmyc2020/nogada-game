@@ -21,6 +21,7 @@ import {
   isOwnSky,
   isSealed,
   natureOf,
+  prepCount,
   prepsFor,
   sniffTrace,
   traceNeed,
@@ -497,5 +498,80 @@ describe('최종 보스 흰 그늘 범(M8-06b)', () => {
     s.tools.owned.push('tool.weapon.sword7');
     s.tools.equipped['slot.weapon'] = 'tool.weapon.sword7';
     expect(fighterOf(s, data)!.talents.fang).toBe(1);
+  });
+});
+
+describe('최종 보스 물빛 용(M8-06b)', () => {
+  const DRAGON = 'door.water_dragon';
+  const { field, door } = huntDoors(data).find((x) => x.door.id === DRAGON)!;
+  const four = huntDoors(data)
+    .filter((x) => x.door.guard!.rank === 'final' && x.door.id !== DRAGON)
+    .map((x) => x.door.id);
+
+  it('네 최종을 모두 이겨야 눈 고개 너머 얼음 폭포로 갈 수 있다', () => {
+    expect(four).toHaveLength(4);
+    const s = hunter();
+    s.player.regionId = 'region.soljae';
+    const at = reduce(s, { type: 'field/enter', to: 'field.snowpass', foods: [], bombs: 0 }, data);
+    const go = (state: GameState) => reduce(state, { type: 'field/go', to: field.id }, data);
+    const now = structuredClone(at.state);
+    expect(now.fields.out!.at).toBe('field.snowpass');
+    for (const id of four) {
+      expect(go(now).events[0]).toMatchObject({ type: 'action/rejected', reason: 'locked' });
+      now.fields.doors[id] = 1;
+    }
+    expect(go(now).state.fields.out!.at).toBe(field.id);
+  });
+
+  it('성질마다 아무 준비나 하나면 그 성질을 맞춘 것이고, 둘을 갖춰도 하나로 센다', () => {
+    const s = hunter();
+    const bare = doorBoss(s, data, field, door);
+    expect(prepCount(s, data, door)).toBe(0);
+    s.gear.gems['tool.weapon.sword4'] = ['gem.pearl'];
+    expect(prepCount(s, data, door)).toBe(1);
+    // 불에 맞는 것을 하나 더
+    s.pets.with = [addPet(s, data, 'pet.otter').no];
+    expect(prepCount(s, data, door)).toBe(1);
+    s.kitchen.meal = { day: s.clock.day, itemId: 'meal.herb_soup', tier: 1 };
+    s.gear.gems['tool.armor.vest4'] = ['gem.jade'];
+    s.gear.alloy['tool.weapon.sword4'] = 'alloy.silver';
+    expect(prepCount(s, data, door)).toBe(4);
+    const now = doorBoss(s, data, field, door);
+    const { hp, damage } = hunts.prep;
+    expect(now.hp / bare.hp).toBeCloseTo(hp ** 4, 2);
+    expect(now.damage / bare.damage).toBeCloseTo(damage ** 4, 2);
+  });
+
+  it('이기면 온 고을에 무지개가 서고 어느 일이나 귀한 것 운이 오른다', () => {
+    const s = hunter();
+    const luck = statValue(s, data, 'luck.all');
+    s.fields.doors[DRAGON] = 1;
+    expect(statValue(s, data, 'luck.all')).toBe(luck + 2);
+    expect(villageChanges(s, data).map((c) => c.art)).toEqual(['rainbow']);
+  });
+
+  it('이겨 봐야 용 비늘 갑옷과 용 구슬 물옷을 짓는다. 갑옷은 큰 사냥의 적에게만 덜 다친다', () => {
+    const s = hunter();
+    for (const id of ['tool.armor.vest8', 'tool.dive.dragon']) {
+      const tool = data.toolById[id]!;
+      s.player.regionId = tool.made!.region;
+      for (const i of tool.made!.items) addToInventory(s.inventory, i.item, i.qty);
+      expect(makeBlock(s, data, tool)).toBe('boss-first');
+      s.fields.doors[DRAGON] = 1;
+      expect(makeBlock(s, data, tool)).toBeNull();
+      s.fields.doors[DRAGON] = 0;
+    }
+    const elite = data.fields.fields
+      .flatMap((f) => f.doors.map((d) => ({ f, d })))
+      .find(({ d }) => d.guard?.rank === 'elite')!;
+    const hurt = () => [
+      doorBoss(s, data, field, door).damage,
+      doorBoss(s, data, elite.f, elite.d).damage,
+    ];
+    const [hunt, other] = hurt();
+    s.tools.owned.push('tool.armor.vest8');
+    s.tools.equipped['slot.armor'] = 'tool.armor.vest8';
+    expect(hurt()[0]! / hunt!).toBeCloseTo(0.85, 2);
+    expect(hurt()[1]).toBe(other);
   });
 });

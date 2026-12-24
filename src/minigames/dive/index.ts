@@ -403,7 +403,9 @@ export function createDiveScene(
       disc(g, x + 10, y + 10, 10, '#7c6c56');
       disc(g, x, y + 1, 11, '#a39175');
       if ((clock / 260 + seed) % 7 < 1) textAt(g, '✦', x + 9, y - 9, 13, '#fff7cf', false);
-      textAt(g, '?', x, y + 2, 14, '#fff4d8', false);
+      // 용 구슬이 비추면 속에 든 것이 보인다
+      if (plan.pearl) emojiAt(g, items[cell.item]?.emoji ?? '📦', x, y + 1, 19);
+      else textAt(g, '?', x, y + 2, 14, '#fff4d8', false);
     } else if (cell.kind === 'gate') {
       drawGate(g, x, y);
     } else if (cell.kind === 'item') {

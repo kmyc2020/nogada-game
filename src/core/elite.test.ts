@@ -29,12 +29,12 @@ const fight = (outcome: 'won' | 'lost', door = chief.id): Action => ({
 });
 
 describe('제 적이 지키는 돌문(M8-08d)', () => {
-  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나, 준최종이 넷, 최종이 넷이다', () => {
+  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나, 준최종이 넷, 최종이 다섯이다', () => {
     const ranks = guarded.map((x) => x.door.guard!.rank);
     expect(ranks.filter((r) => r === 'elite')).toHaveLength(12);
     expect(ranks.filter((r) => r === 'boss')).toHaveLength(1);
     expect(ranks.filter((r) => r === 'hunt')).toHaveLength(4);
-    expect(ranks.filter((r) => r === 'final')).toHaveLength(4);
+    expect(ranks.filter((r) => r === 'final')).toHaveLength(5);
     expect(new Set(guarded.map((x) => x.door.guard!.foe)).size).toBe(guarded.length);
   });
 

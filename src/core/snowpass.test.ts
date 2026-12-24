@@ -39,7 +39,11 @@ const withNote = (s: GameState) => {
 describe('눈마루(M8-08c ④)', () => {
   it('솔재에서만 이어지고, 옆 마을로 빠지지 않는다', () => {
     expect(gatesOf(data, 'region.soljae').map((f) => f.id)).toContain(field.id);
-    expect(roadOf(data, field.id).map((r) => r.id)).toEqual(['region.soljae', field.id]);
+    expect(roadOf(data, field.id).map((r) => r.id)).toEqual([
+      'region.soljae',
+      field.id,
+      'field.icefall',
+    ]);
   });
 
   it('마을에 비가 오거나 흐리면 산에는 눈, 폭풍이면 눈보라가 온다', () => {

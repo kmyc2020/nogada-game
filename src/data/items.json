@@ -879,6 +879,19 @@
     "note": "흰 그늘 범이 물고 있던 달 조각. 그믐밤에도 희미하게 빛납니다"
   },
   {
+    "id": "loot.dragon_scale",
+    "name": "용 비늘",
+    "emoji": "🐉",
+    "color": "#3bc9db",
+    "category": "loot",
+    "basePrice": 12000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "물빛 용이 벗어 준 비늘. 기울이면 일곱 빛깔이 물결칩니다"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

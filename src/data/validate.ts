@@ -313,12 +313,14 @@ function collectConditionRefs(
     stats: string[];
     records: string[];
     bosses: string[];
+    doors: string[];
     projects: string[];
   } = {
     grades: [],
     stats: [],
     records: [],
     bosses: [],
+    doors: [],
     projects: [],
   },
 ) {
@@ -326,6 +328,7 @@ function collectConditionRefs(
   else if ('stat' in condition) out.stats.push(condition.stat);
   else if ('record' in condition) out.records.push(condition.record);
   else if ('boss' in condition) out.bosses.push(condition.boss);
+  else if ('door' in condition) out.doors.push(condition.door);
   else if ('project' in condition) out.projects.push(condition.project);
   else if ('all' in condition) condition.all.forEach((c) => collectConditionRefs(c, out));
   else if ('any' in condition) condition.any.forEach((c) => collectConditionRefs(c, out));
@@ -713,6 +716,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     for (const b of refs.bosses) {
       if (!trailById[b]) push(file, path, `없는 탐험지를 참조합니다: ${b}`);
     }
+    for (const d of refs.doors) {
+      if (!fields.fields.some((f) => f.doors.some((x) => x.id === d)))
+        push(file, path, `없는 돌문을 참조합니다: ${d}`);
+    }
     for (const p of refs.projects) {
       if (!projectById[p]) push(file, path, `없는 마을 사업을 참조합니다: ${p}`);
     }
@@ -1011,7 +1018,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       );
     if (guard.hunt) {
       const { nature, region } = guard.hunt;
-      if (!fields.hunts.natures.some((n) => n.id === nature))
+      if (![fields.hunts.whole, ...fields.hunts.natures].some((n) => n.id === nature))
         push(FILE_NAMES.fields, `${id}.guard.hunt.nature`, `없는 성질입니다: ${nature}`);
       if (!regionById[region])
         push(FILE_NAMES.fields, `${id}.guard.hunt.region`, `없는 지역입니다: ${region}`);

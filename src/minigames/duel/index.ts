@@ -13,6 +13,7 @@ import {
   duelResult,
   duelWeapon,
   bodyTip,
+  isCovered,
   foeIsAway,
   ghostAt,
   FLAME_RADIUS,
@@ -61,6 +62,8 @@ import {
   drawSpider,
   drawTails,
   drawTiger,
+  drawPillar,
+  dragonSkin,
   emojiAt,
   foeAt,
   textAt,
@@ -149,12 +152,20 @@ export function createDuelScene(
   /** 방금 튕긴 줄들 */
   /** 창끝에서 번진 번개 */
   let arc: { at: number; from: Spot; to: Spot[] } = { at: -1e9, from: { x: 0, y: 0 }, to: [] };
+  /** 마지막으로 휩쓴 숨결 */
+  let gale: { at: number; from: Spot; spots: Spot[]; r: number } = {
+    at: -1e9,
+    from: { x: 0, y: 0 },
+    spots: [],
+    r: 1,
+  };
   let snaps: { at: number; a: Spot; b: Spot }[] = [];
   /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
   let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
+  const dragon = enemy.aura === 'dragon';
   /** 장어의 마디. 머리를 따라 끌려온다 */
   const coil = Array.from(
-    { length: enemy.aura === 'eel' ? 15 : enemy.aura === 'imugi' ? 20 : 0 },
+    { length: enemy.aura === 'eel' ? 15 : enemy.aura === 'imugi' ? 20 : dragon ? 22 : 0 },
     (_, i) => ({
       x: s.foe.x,
       y: s.foe.y - i * 8,
@@ -318,6 +329,10 @@ export function createDuelScene(
         note(e.x, e.y - 34, label('crack'), '#d9480f', 26);
         burst(e.x, e.y, '#ffe066', 30, 280);
         shake = 13;
+        break;
+      case 'breath':
+        gale = { at: now, from: e.from, spots: e.spots, r: e.r };
+        shake = 14;
         break;
       case 'fang':
         note(e.x, e.y - 40, label('fang'), '#5f3dc4', 20);
@@ -671,6 +686,94 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 숨결이 닿는 곳을 칠한다. 기둥 뒤로 길게 뻗은 그늘(shade)은 따로 칠한다 */
+  function paintBreath(
+    g: CanvasRenderingContext2D,
+    from: Spot,
+    spots: readonly Spot[],
+    r: number,
+    color: string,
+    shade?: string,
+  ) {
+    const { left, top, right, bottom } = ARENA;
+    const [w, h] = [right - left, bottom - top];
+    const lane = (v: Spot) => {
+      const a = Math.atan2(v.y - from.y, v.x - from.x);
+      const [dx, dy] = [Math.cos(a), Math.sin(a)];
+      [
+        [-r * 0.3, -r],
+        [700, -r],
+        [700, r],
+        [-r * 0.3, r],
+      ].forEach(([along, across], i) => {
+        const x = v.x + dx * along! - dy * across!;
+        const y = v.y + dy * along! + dx * across!;
+        if (i) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      });
+      g.closePath();
+    };
+    g.save();
+    g.beginPath();
+    g.roundRect(left - 6, top - 6, w + 12, h + 12, 18);
+    g.clip();
+    if (shade)
+      for (const v of spots) {
+        g.fillStyle = shade;
+        g.beginPath();
+        lane(v);
+        g.fill();
+      }
+    // 그늘을 하나씩 도려낸 나머지에 칠한다
+    for (const v of spots) {
+      g.beginPath();
+      g.rect(left - 6, top - 6, w + 12, h + 12);
+      lane(v);
+      g.clip('evenodd');
+    }
+    g.fillStyle = color;
+    g.fillRect(left - 6, top - 6, w + 12, h + 12);
+    g.restore();
+  }
+
+  /** 기둥이 솟고 나머지가 차츰 붉어진다 */
+  function drawBreath(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'breath' }>) {
+    const red = `rgba(255,60,40,${0.12 + 0.36 * th.progress ** 2})`;
+    paintBreath(g, th, th.spots, th.r, red, 'rgba(116,192,252,0.4)');
+    // 머리 앞에 숨을 모은다
+    ring(g, th.x, th.y, enemy.radius + 14, th.progress, '#ffffff');
+  }
+
+  function drawPillars(g: CanvasRenderingContext2D) {
+    for (const h of s.hazards) {
+      if (h.kind !== 'breath') continue;
+      const grow = Math.min(1, (s.t - h.born) / 260);
+      for (const { x, y } of [...h.spots].sort((a, b) => a.y - b.y)) {
+        drawPillar(g, x, y, h.r, grow);
+        const a = Math.atan2(y - h.y, x - h.x);
+        const off = h.r + 14 + (calm ? 0 : Math.sin(now / 110) * 3);
+        textAt(g, label('hide'), x + Math.cos(a) * off, y + Math.sin(a) * off, 13, '#1864ab');
+      }
+    }
+  }
+
+  /** 휩쓸고 지나가는 숨결 */
+  function drawGale(g: CanvasRenderingContext2D) {
+    const k = (now - gale.at) / 520;
+    if (k >= 1) return;
+    const { from, spots, r } = gale;
+    paintBreath(g, from, spots, r, `rgba(231,245,255,${0.85 * (1 - k)})`);
+    if (calm) return;
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.4;
+      const d = 40 + k * 420 + (i % 5) * 22;
+      const at = { x: from.x + Math.cos(a) * d, y: from.y + Math.sin(a) * d };
+      if (at.x < ARENA.left || at.x > ARENA.right || at.y < ARENA.top || at.y > ARENA.bottom)
+        continue;
+      if (!isCovered(at, from, spots, r)) disc(g, at.x, at.y, 7 * (1 - k) + 2, '#ffffff');
+    }
+  }
+
   /** 창끝에서 번진 번개. 옮겨붙을 것이 없으면 둘레로 튄다 */
   function drawArc(g: CanvasRenderingContext2D) {
     const age = now - arc.at;
@@ -795,6 +898,10 @@ export function createDuelScene(
       }
       if (th.kind === 'ring') {
         drawRing(g, th);
+        continue;
+      }
+      if (th.kind === 'breath') {
+        drawBreath(g, th);
         continue;
       }
       if (th.kind === 'flood') {
@@ -1064,7 +1171,7 @@ export function createDuelScene(
     // 거미는 늘 노리는 쪽으로 머리를 둔다
     if (spider && !f.dive) rot += f.dir + Math.PI / 2;
     // 덮치는 동안 지나온 자리에 잔상이 남는다
-    if (f.dive && !calm && enemy.aura !== 'imugi' && !tiger)
+    if (f.dive && !calm && !dragon && enemy.aura !== 'imugi' && !tiger)
       for (const back of [52, 28]) {
         g.save();
         g.globalAlpha = 0.18 + (52 - back) / 160;
@@ -1097,16 +1204,18 @@ export function createDuelScene(
           drawBolt(g, { x: f.x, y: f.y - lift }, out, i + Math.floor(now / 60), 2);
         }
     }
-    if (enemy.aura === 'imugi') {
+    if (enemy.aura === 'imugi' || dragon) {
       const moving = f.phase === 'act' && (move.kind === 'charge' || move.kind === 'veil');
       const dir = moving ? Math.atan2(f.vy, f.vx) : f.dir;
       g.save();
       g.translate(dx, 0);
       if (s.outcome === 'won') g.globalAlpha = Math.max(0, 1 - (now - overAt) / 1100);
       const hot =
-        s.outcome === 'playing' && (moving || (f.phase === 'act' && move.kind === 'spin'));
+        s.outcome === 'playing' &&
+        (moving || (f.phase === 'act' && ['spin', 'breath'].includes(move.kind)));
       const tired = foeIsOpen(plan, s) || s.outcome === 'won';
-      drawImugi(g, coil, r, { dir, hot, glow: f.enraged, tired, now: calm ? 0 : now });
+      const look = { dir, hot, glow: f.enraged, tired, now: calm ? 0 : now };
+      drawImugi(g, coil, r, look, dragon ? dragonSkin(f.stage) : undefined);
       g.restore();
     }
     g.save();
@@ -1117,7 +1226,7 @@ export function createDuelScene(
     const runs = tiger && f.phase === 'act' && (move.kind === 'charge' || !!f.dive);
     const right = (runs ? f.vx : Math.cos(f.dir)) > 0.1;
     g.scale(!winged && !spider && enemy.aura !== 'lump' && right ? -sx : sx, sy);
-    if (enemy.aura === 'eel' || enemy.aura === 'imugi') {
+    if (enemy.aura === 'eel' || enemy.aura === 'imugi' || dragon) {
       // 몸은 위에서 마디로 그렸다
     } else if (spider) {
       const still = f.phase === 'windup' || f.phase === 'recover' || calm;
@@ -1353,7 +1462,10 @@ export function createDuelScene(
       drawThreats(g);
       drawGhosts(g);
     }
-    if (!foggy) drawStrands(g);
+    if (!foggy) {
+      drawPillars(g);
+      drawStrands(g);
+    }
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
     // 아래에 있는 쪽을 나중에 그린다
@@ -1369,6 +1481,7 @@ export function createDuelScene(
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawThreats(g);
       drawGhosts(g);
+      drawPillars(g);
       drawStrands(g);
       if (foeIsAway(s)) drawEyes(g);
       else if (s.foe.dive) drawFoe(g);
@@ -1393,6 +1506,7 @@ export function createDuelScene(
       g.fillText(rock.emoji, 0, 0);
       g.restore();
     }
+    drawGale(g);
     drawArc(g);
     if (now - boom.at < 260) {
       const k = (now - boom.at) / 260;

@@ -377,8 +377,8 @@ describe('숲길로 옆 마을까지 (M8-08b)', () => {
     const south = [home, 'field.mudflat', 'field.pools', 'field.gallery', 'region.meonmul'];
     // 달그늘은 섬에서 나갔다 섬으로 돌아온다. 달 우물은 두 곳에서 닿지만 한 번만 적는다
     const isle = ['region.meonmul', 'field.deerpass', '(field.well)', 'field.cliff'];
-    // 눈 고개는 솔재에서 올라갔다 되돌아온다
-    const peak = ['region.soljae', 'field.snowpass'];
+    // 눈 고개는 솔재에서 올라갔다 되돌아온다. 그 너머가 얼음 폭포다
+    const peak = ['region.soljae', 'field.snowpass', 'field.icefall'];
     for (const f of data.fields.fields)
       expect(names(f.id), f.id).toEqual(
         [north, south, isle, peak].find((way) => way.some((n) => n.includes(f.id))),

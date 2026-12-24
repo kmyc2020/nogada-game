@@ -393,7 +393,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
     weatherId: weather.id,
     moon: moonOn(data, day),
     skies: skyOn(data, day).map((s) => s.look),
-    rainbow: isRainbowDay(data, seed, day),
+    // 물빛 용이 푼 무지개는 날마다 선다(M8-06b)
+    rainbow:
+      isRainbowDay(data, seed, day) || villageChanges(state, data).some((c) => c.art === 'rainbow'),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
     places,
