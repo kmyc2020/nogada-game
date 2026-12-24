@@ -337,7 +337,10 @@ const withFirst = (items: { itemId: string; qty: number }[], first: FirstRoundBo
     qty: i.qty + (first?.items.find((f) => f.itemId === i.itemId)?.qty ?? 0),
   }));
 
-/** 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용). quality는 품질을 따로 적지 않은 목록의 품질 */
+/**
+ * 얻은 물건 목록에 동료가 보탠 것을 합친다(알림용). quality는 품질을 따로 적지 않은 목록의 품질.
+ * 전설 펫이 가져온 명품은 품질을 적는 목록에만 새 줄로 넣는다(판 결과는 펫의 줄에 따로 나온다)
+ */
 function withHelp<T extends { itemId: string; qty: number }>(
   items: readonly T[],
   help: readonly PetHelp[],
@@ -351,7 +354,9 @@ function withHelp<T extends { itemId: string; qty: number }>(
           i.itemId === got.itemId &&
           ((i as { quality?: number }).quality ?? quality) === got.quality,
       );
+      const like = items.find((i) => i.itemId === got.itemId);
       if (same) same.qty += got.qty;
+      else if (like && 'quality' in like) out.push({ ...like, ...got });
     }
   return out;
 }

@@ -169,9 +169,9 @@ interface Note extends Point {
 /** 몸 가운데에서 발까지. 땅에 설 수 있는지는 발로 본다 */
 const FEET = 12;
 const FOOT_R = 7;
-/** 테두리가 그어지는 동안은 아직 싸우지 않는다 */
 /** 등에 타면 걷는 것보다 얼마나 빠른지 */
 const RIDE = 1.35;
+/** 테두리가 그어지는 동안은 아직 싸우지 않는다 */
 const RING_MS = 420;
 const RING_OUT_MS = 350;
 const NOTE_MS = 1100;
@@ -699,15 +699,15 @@ export function createFieldScene(
     else pet = duel;
   }
 
-  /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   /** 흰 범 새끼의 등에 타고 있는지(M8-06c). 싸울 때는 내려선다 */
-  const riding = (p: DuelPet) => p.id === trip.mount;
+  const riding = (p: DuelPet) => p.id === trip.mount && (p === pet || pet?.id !== trip.mount);
   const onBack = () => ({
     x: me.x,
     y: me.y + 6,
     moving: me.moving,
     ...(Math.abs(Math.cos(me.dir)) > 0.1 && { face: Math.cos(me.dir) }),
   });
+  /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   function followMe(dt: number) {
     const side = Math.cos(me.dir) > 0 ? -26 : 26;
     if (pet && riding(pet)) {

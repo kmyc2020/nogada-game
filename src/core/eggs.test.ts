@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { eggsOf, mealAttr } from './eggs';
+import { canGrow, freePlots } from './farm';
 import { crossMinOf } from './road';
 import { makeFarmcarePlan } from './jobs/farmcare';
 import { biteFor, herded, makeFishingPlan } from './jobs/fishing';
@@ -141,6 +142,24 @@ describe('전설 펫의 힘', () => {
     // 이미 더 좋은 것을 깎지 않는다
     const [best] = roundHelp(s, data, 'job.fishing', zone, items, 0, 4)[0]!.items;
     expect(best).toMatchObject({ quality: 4, qty: 2000 });
+  });
+
+  it('꼬마 거미가 거둔 명품은 거둔 소식에도 따로 나온다', () => {
+    let s = withPet('pet.tiny_spider');
+    s.player.money = 100_000;
+    s.stats['money.earned'] = 1500;
+    const plots = freePlots(s, data);
+    const crop = data.farm.crops.find((c) => canGrow(s, data, c))!;
+    s = structuredClone(reduce(s, { type: 'farm/sow', cropId: crop.id, plots }, data).state);
+    s.clock.day += crop.growthDays;
+    s.clock.hour = data.game.calendar.dayStartHour;
+    const { state, events } = reduce(s, { type: 'farm/harvest' }, data);
+    const e = events.find((x) => x.type === 'farm/harvested');
+    const fine = (l: { itemId: string; quality: number }) =>
+      l.itemId === crop.item && l.quality === grades.legend.fine;
+    const kept = state.inventory.find(fine)!.qty;
+    expect(kept).toBeGreaterThan(0);
+    expect(e?.type === 'farm/harvested' && e.items.find(fine)?.qty).toBe(kept);
   });
 
   it('숯돼지는 단단한 돌 셋을 한꺼번에 녹이고, 나머지는 한 번에 깬다', () => {

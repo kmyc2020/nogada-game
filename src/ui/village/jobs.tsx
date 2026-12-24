@@ -262,7 +262,7 @@ function petLines(
       : []),
     ...(done.help ?? []).map((h) => {
       const pet = data.petById[h.petId]!;
-      const got = h.items.map((i) => `${data.itemById[i.itemId]!.name} ${i.qty}개`).join(', ');
+      const got = h.items.map((i) => `${lotName(data, i)} ${i.qty}개`).join(', ');
       return `${pet.emoji} ${h.money > 0 ? tp.paid(pet.name, formatMoney(h.money)) : tp.brought(pet.name, got)}`;
     }),
   ];
