@@ -13,9 +13,10 @@ import { readSettings, writeSettings } from '../../store/settings';
 import { readBackups } from '../../store/storage';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 
-const t = text.save;
+const t = lateText.save;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function useMessage() {

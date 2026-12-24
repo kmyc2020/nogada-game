@@ -21,6 +21,7 @@ import { isSealed } from '../../core/hunts';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import {
   eggText,
@@ -303,7 +304,7 @@ export function FieldScreen(props: {
           plan={plan}
           title={`${plan.trip.sky?.emoji ?? field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
           help={t.help}
-          labels={{ ...text.arena.labels, ...t.labels }}
+          labels={{ ...lateText.arena.labels, ...t.labels }}
           fluid
           noFinish
           hold={open !== null || props.covered}

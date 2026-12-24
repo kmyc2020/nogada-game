@@ -23,6 +23,7 @@ import { isUnlocked } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import { pairEffects } from '../village/Combos';
 import { useJobs } from '../village/jobs';
@@ -45,7 +46,7 @@ import {
 } from '../village/kit';
 import { Supplies } from './tools';
 
-const t = text.farm;
+const t = lateText.farm;
 const tf = text.village.farm;
 
 export function FarmWindow({ state, data }: WindowProps) {

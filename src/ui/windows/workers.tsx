@@ -19,7 +19,7 @@ import {
 import type { GameData, WorkSite } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 import {
   Chip,
   Help,
@@ -32,7 +32,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 
-const t = text.workers;
+const t = lateText.workers;
 
 type P = { state: GameState; data: GameData };
 

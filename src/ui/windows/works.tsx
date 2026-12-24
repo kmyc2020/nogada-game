@@ -23,6 +23,7 @@ import { useGameContext } from '../../store/useGame';
 import { workLook } from '../../world/view';
 import { drawGrand, drawWork, type WorkLook } from '../../world/works';
 import { formatMoney } from '../format';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import { useOverlays } from '../uiContext';
 import {
@@ -88,7 +89,7 @@ function Finale({ state, data }: P) {
       onClick={openEnding}
       data-testid="ending-again"
     >
-      🎆 {text.ending.again}
+      🎆 {lateText.ending.again}
     </button>
   );
 }

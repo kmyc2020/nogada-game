@@ -6,7 +6,6 @@ import { applyUpdate } from '../../pwa/register';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene';
 import { worldView } from '../../world/view';
-import { DayReportDialog } from '../components/DayReportDialog';
 import { DebugPanel, isDebugMode } from '../components/DebugPanel';
 import { IntroDialog } from '../components/IntroDialog';
 import { ChunkWait, preloadChunks, windowsChunk } from '../chunks';
@@ -45,7 +44,12 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
       <JobsProvider covered={!!report} onReport={setReport}>
         <Stage storageOk={storageOk} covered={!!report || !!intro || ending} />
       </JobsProvider>
-      {report && <DayReportDialog report={report} onClose={() => setReport(null)} />}
+      {report &&
+        (ready ? (
+          <ready.DayReportDialog report={report} onClose={() => setReport(null)} />
+        ) : (
+          <ChunkWait failed={windows === 'failed'} />
+        ))}
       {ending && ready && (
         <ready.EndingShow
           onClose={() => {

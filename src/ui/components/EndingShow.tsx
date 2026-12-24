@@ -10,9 +10,9 @@ import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawFestival, type Cast } from '../../world/festival';
 import { formatMoney } from '../format';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 
-const te = text.ending;
+const te = lateText.ending;
 
 export function EndingShow({ onClose }: { onClose(): void }) {
   const { game, data } = useGameContext();

@@ -7,10 +7,10 @@ import { combatOf } from '../../data/foes';
 import { duelMinigame } from '../../minigames/duel';
 import { Dialog } from '../components/Dialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 import { Help, Tile, Tiles } from '../village/kit';
 
-const t = text.arena;
+const t = lateText.arena;
 
 export function PracticeTab({ data }: { data: GameData }) {
   const c = combatOf(data.combat);

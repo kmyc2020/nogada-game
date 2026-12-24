@@ -4,9 +4,10 @@ import type { RoadEventId } from '../../data';
 import type { RoadReply } from '../../minigames/field';
 import { useGame, useGameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 
-const t = text.road;
+const t = lateText.road;
 type Look = [emoji: string, name: string, note: string, after: string];
 const lookOf = (event: RoadEventId, choice: string): Look =>
   (t.events[event].choices as Record<string, Look>)[choice]!;

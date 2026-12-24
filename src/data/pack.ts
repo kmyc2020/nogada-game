@@ -44,6 +44,30 @@ function columnKeys(list: readonly unknown[], seen: ReadonlyMap<object, unknown>
   return keys.length > 0 && new Set(list).size === list.length && list.every(same) ? keys : null;
 }
 
+/**
+ * '아이디로 찾기' 표가 이미 적은 목록을 그대로 되짚은 것이면 어느 목록을 무슨 칸으로 찾는지만 적는다.
+ * 아이디를 두 번 적지 않아 콘텐츠 묶음이 크게 준다(M8-06d)
+ */
+const INDEX = '$index';
+function indexOf(
+  root: unknown,
+  value: Node,
+  seen: ReadonlyMap<object, string[]>,
+): { list: string[]; key: string } | null {
+  const rows = Object.entries(value);
+  const [head] = rows;
+  const at = head && isNode(head[1]) ? seen.get(head[1]) : undefined;
+  if (!at || Array.isArray(value)) return null;
+  const list = at.slice(0, -1);
+  const from = list.reduce<unknown>((o, k) => (o as Node)[k], root);
+  if (!Array.isArray(from) || from.length !== rows.length) return null;
+  if (!rows.every(([, v], i) => v === from[i])) return null;
+  const key = Object.keys(head![1] as Node).find((k) =>
+    rows.every(([id, v]) => (v as Node)[k] === id),
+  );
+  return key ? { list, key } : null;
+}
+
 export function packGameData(data: GameData): string {
   const seen = new Map<object, string[]>();
   const walk = (value: unknown, path: string[]): unknown => {
@@ -51,6 +75,8 @@ export function packGameData(data: GameData): string {
     const first = seen.get(value);
     if (first) return { [REF]: first };
     seen.set(value, path);
+    const index = indexOf(data, value, seen);
+    if (index) return { [INDEX]: index };
     const keys = Array.isArray(value) && columnKeys(value, seen);
     if (keys) {
       const rows = value as Node[];
@@ -85,6 +111,12 @@ export function unpackGameData(packed: string): GameData {
   const walk = (node: Node) => {
     for (const [k, v] of Object.entries(node)) {
       if (!isNode(v)) continue;
+      const index = v[INDEX] as { list: string[]; key: string } | undefined;
+      if (index) {
+        const rows = at(index.list) as Node[];
+        node[k] = Object.fromEntries(rows.map((row) => [row[index.key] as string, row]));
+        continue;
+      }
       const ref = v[REF];
       if (Array.isArray(ref)) node[k] = at(ref as string[]);
       else walk(v);

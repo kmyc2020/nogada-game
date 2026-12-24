@@ -10,11 +10,12 @@ import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import { Dialog } from './Dialog';
 import { ForecastLine, HappeningLine, SkyLine, WeatherLine } from './WorldNews';
 
-const t = text.report;
+const t = lateText.report;
 
 /** 시세가 이만큼(비율) 넘게 바뀐 물건만 보여 준다 */
 const PRICE_NOTE_MIN = 0.03;
