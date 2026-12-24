@@ -5,11 +5,11 @@ import { knewPet } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import type { ExploreSite } from '../../data/schema';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 import { PinButton } from './PinNote';
 import { bossName, Chip, Detail, itemEmoji, lotGrade, Meter, Tile, Tiles } from './kit';
 
-const t = text.collection;
+const t = lateText.collection;
 
 /** 이 동물을 만나는 곳, 또는 이기면 따라오는 정예들 */
 const petFrom = (data: GameData, { meet, from }: PetDef): { emoji: string; name: string }[] =>

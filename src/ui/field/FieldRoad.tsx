@@ -5,9 +5,9 @@ import { isUnlocked } from '../../core/progression';
 import { wandererNow } from '../../core/wanderers';
 import { useGame, useGameContext } from '../../store/useGame';
 import { bladeText } from '../fairText';
-import { text } from '../text.ko';
+import { fieldText } from '../fieldText';
 
-const t = text.field;
+const t = fieldText;
 
 export function FieldRoad(props: { fieldId: string; here?: string }) {
   const { data } = useGameContext();

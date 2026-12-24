@@ -13,7 +13,7 @@ import { createInitialState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import { ScenePlayer } from '../chunks';
 import { jobText } from '../jobTexts';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 
 const HOUR = 8;
 
@@ -94,7 +94,7 @@ export function TryPal({ data }: { data: GameData }) {
     setRound(round + 1);
   };
   if (pet) return <Board data={data} pet={pet} round={round} onFinish={back} />;
-  const t = text.tryPal;
+  const t = lateText.tryPal;
   return (
     <main class="try-pal">
       <h1>{t.title}</h1>
@@ -119,7 +119,7 @@ export function TryPal({ data }: { data: GameData }) {
         class="button button--primary"
         onClick={() => location.assign(location.pathname)}
       >
-        {text.tryField.back}
+        {lateText.tryField.back}
       </button>
     </main>
   );

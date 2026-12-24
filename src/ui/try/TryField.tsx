@@ -34,10 +34,10 @@ import type { KeyValueStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
 import { FieldScreen } from '../field/FieldScreen';
-import { text } from '../text.ko';
+import { lateText } from '../lateText';
 import { windowText } from '../windowText';
 
-const t = text.tryField;
+const t = lateText.tryField;
 /** 해 보는 사람의 차림: 그 산길에 갓 나설 만한 때 */
 interface Outfit {
   grade: string;

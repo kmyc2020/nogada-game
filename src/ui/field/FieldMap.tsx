@@ -8,10 +8,10 @@ import type { FieldDef, GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround } from '../../world/art';
 import { Dialog } from '../components/Dialog';
-import { text } from '../text.ko';
+import { fieldText } from '../fieldText';
 import { FieldRoad } from './FieldRoad';
 
-const t = text.field;
+const t = fieldText;
 /** 작은 그림의 폭(px) */
 const MINI_W = 190;
 

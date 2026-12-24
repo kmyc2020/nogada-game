@@ -11,13 +11,14 @@ import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { FieldRoad } from '../field/FieldRoad';
 import { bladeText } from '../fairText';
+import { fieldText } from '../fieldText';
 import { text } from '../text.ko';
 import { fitPack, useJobs } from '../village/jobs';
 import { FindOdds, Help, useSay, type WindowProps } from '../village/kit';
 import { Closed, Friends, GearChips, PackPicker, TrailTabs, WornNotice } from './trail';
 
 const tr = text.village.trail;
-const t = text.field;
+const t = fieldText;
 
 export function FieldWindow({ state, data, place }: WindowProps) {
   const field = data.fieldById[place.window.site!]!;

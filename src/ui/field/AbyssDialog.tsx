@@ -18,7 +18,7 @@ import { scrollsLeft } from '../../core/field';
 import type { BoonDef } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
-import { text } from '../text.ko';
+import { fieldText } from '../fieldText';
 import { windowText } from '../windowText';
 
 const t = windowText.abyss;
@@ -160,7 +160,7 @@ export function TrialNext(props: {
           data-testid="trial-on"
           data-autofocus
         >
-          {next ? t.trial.goNext : done ? t.up : text.field.goOn}
+          {next ? t.trial.goNext : done ? t.up : fieldText.goOn}
         </button>
       </div>
     </Dialog>
@@ -315,7 +315,7 @@ export function AbyssBag(props: {
           onClick={props.onScroll}
           data-testid="field-scroll"
         >
-          {item.emoji} {text.field.scroll(item.name, scrolls)}
+          {item.emoji} {fieldText.scroll(item.name, scrolls)}
         </button>
         <button type="button" class="button" disabled={props.fighting} onClick={props.onUp}>
           {t.up}
@@ -327,7 +327,7 @@ export function AbyssBag(props: {
           data-testid="field-map-close"
           data-autofocus
         >
-          {text.field.goOn}
+          {fieldText.goOn}
         </button>
       </div>
     </Dialog>

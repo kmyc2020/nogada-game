@@ -5,6 +5,53 @@ import type { RoadEventId } from '../data';
  * 첫 화면 코드(village·components의 늘 떠 있는 것)에서 부르면 이 글이 모두 첫 화면으로 따라간다.
  */
 export const lateText = {
+  /** 해 보는 판: 저장 없이 주소로 바로 연다 */
+  tryPal: {
+    title: '펫과 함께 일해 보기',
+    note: '한 마리를 고르면 그 펫이 거드는 판이 열려요. 여기서 한 일은 저장되지 않아요.',
+  },
+  tryField: {
+    title: '맛보기: 숲',
+    road: '맛보기: 장삿길',
+    outcome: { home: '마을로 돌아왔습니다', lost: '쓰러졌습니다' },
+    note: '맛보기라서 저장되지 않습니다. 하던 게임은 그대로 있습니다.',
+    beaten: '이긴 싸움',
+    found: '주운 것',
+    none: '없음',
+    again: '한 번 더',
+    back: '내 마을로',
+  },
+
+  collection: {
+    title: '도감',
+    percent: (n: number) => `${n}% 모음`,
+    of: (n: number, total: number) => `${n}/${total}`,
+    unknown: '???',
+    bosses: '우두머리',
+    friends: '동물 친구',
+  },
+
+  debug: {
+    open: '디버그',
+    title: '디버그 패널',
+    warning: '시험용 기능입니다. 쓰면 이 저장에 디버그 사용 표시가 남습니다.',
+    used: '이 저장은 디버그 기능을 쓴 적이 있습니다.',
+    money: '돈 주기',
+    giveMoney: (amount: string) => `+${amount}`,
+    item: '물건 주기',
+    itemLabel: '물건',
+    qtyLabel: '수량',
+    giveItem: '주기',
+    days: '날 넘기기',
+    skipDays: (n: number) => `${n}일 자기`,
+    market: '시세',
+    freeze: '시세 변동 멈추기',
+    grade: '등급 바꾸기',
+    gradeLabel: '등급',
+    setGrade: '바꾸기',
+    close: '닫기',
+    done: '적용했습니다.',
+  },
   /** 두목의 문 앞(M9-20c): 휘파람에 달려올 부하 */
   band: (n: number) =>
     n > 0

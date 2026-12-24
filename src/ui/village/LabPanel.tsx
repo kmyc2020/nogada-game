@@ -2,6 +2,7 @@ import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { DEMO_PLAN, demoMinigame, type DemoResult } from '../../minigames/demo';
 import { MinigamePlayer } from '../components/MinigamePlayer';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import { townText } from '../townText';
 
@@ -26,10 +27,10 @@ export function LabPanel() {
           {t.start}
         </button>
         <a class="button" href="?try=road" data-testid="lab-try-road">
-          🎒 {text.tryField.road}
+          🎒 {lateText.tryField.road}
         </a>
         <a class="button" href="?try=field" data-testid="lab-try-field">
-          🎋 {text.tryField.title}
+          🎋 {lateText.tryField.title}
         </a>
       </div>
       {result && (

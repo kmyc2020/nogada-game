@@ -3,10 +3,11 @@ import type { Action } from '../../core/actions';
 import { MARKET_FROZEN_FLAG } from '../../core/market';
 import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { lateText } from '../lateText';
 import { text } from '../text.ko';
 import { Dialog } from './Dialog';
 
-const t = text.debug;
+const t = lateText.debug;
 const MONEY_STEPS = [1_000, 10_000, 100_000] as const;
 const DAY_STEPS = [1, 5] as const;
 

@@ -14,7 +14,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
-import { text } from '../text.ko';
+import { fieldText } from '../fieldText';
 import { windowText } from '../windowText';
 
 const t = windowText.shelf;
@@ -97,7 +97,7 @@ export function ShelfView({ state, data }: Pick<WindowProps, 'state' | 'data'>) 
 export function Trophies({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
   const won = villageChanges(state, data);
   if (won.length === 0) return null;
-  const title = text.field.hunt.trophies;
+  const title = fieldText.hunt.trophies;
   return (
     <section class="stack stack--tight" data-testid="trophies">
       <h3 class="section-title">🏆 {title}</h3>
@@ -111,7 +111,7 @@ export function Trophies({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
               <strong>{c.trophy.name}</strong>
               <br />
               <small class="muted">
-                {c.emoji} {text.field.hunt.change(c.name, c.desc)}
+                {c.emoji} {fieldText.hunt.change(c.name, c.desc)}
               </small>
             </span>
           </li>

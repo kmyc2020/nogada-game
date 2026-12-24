@@ -8,12 +8,13 @@ import { minutesLeftOf } from '../../core/time';
 import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { fieldText } from '../fieldText';
 import { text } from '../text.ko';
 import { fitPack, useJobs } from '../village/jobs';
 import { Help, useSay, type WindowProps } from '../village/kit';
 import { PackPicker, WornNotice } from './trail';
 
-const t = text.field;
+const t = fieldText;
 const tw = t.waystone;
 
 export function WaystoneWindow({ state, data }: WindowProps) {

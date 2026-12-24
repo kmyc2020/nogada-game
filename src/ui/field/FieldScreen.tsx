@@ -28,6 +28,7 @@ import { ScenePlayer } from '../chunks';
 import type { FoeCard } from '../../data/schema';
 import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
+import { fieldText } from '../fieldText';
 import { text } from '../text.ko';
 import {
   eggText,
@@ -52,7 +53,7 @@ import { setWear } from '../../gfx/figure';
 import { windowText } from '../windowText';
 import { townText } from '../townText';
 
-const t = text.field;
+const t = fieldText;
 const deep = windowText.abyss;
 const TOAST_MS = 3200;
 /** 끝없는 굴에서 올라왔다는 표시(필드 ID 자리에 쓴다) */

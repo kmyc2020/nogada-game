@@ -17,11 +17,11 @@ import { isUnlocked } from '../../core/progression';
 import type { DoorDef, GameData, HuntNature } from '../../data';
 import type { GameState } from '../../core/state';
 import { useGame, useGameContext } from '../../store/useGame';
-import { text } from '../text.ko';
+import { fieldText } from '../fieldText';
 import { windowText } from '../windowText';
 import { conditionText } from '../village/kit';
 
-const t = text.field.hunt;
+const t = fieldText.hunt;
 
 function prepLook(data: GameData, nature: HuntNature, kind: PrepKind): [string, string] {
   if (kind === 'pet') {
