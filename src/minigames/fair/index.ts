@@ -1,0 +1,99 @@
+/**
+ * 큰 장날 겨루기(M8-04). 철마다 다른 놀이 네 가지가 한 틀을 쓴다.
+ * 규칙은 core/fairPlay, 여기서는 그리고 고르게만 한다. 성과는 이겼는지뿐이고 상은 코어가 준다.
+ */
+import type { FairKind, FairSetup } from '../../core/fairPlay';
+import { isCalm } from '../../gfx/comfort';
+import type { Look } from '../../data/schema';
+import { defineMinigame } from '../engine/host';
+import type { Scene, SceneContext } from '../engine/types';
+import { cookBoard } from './cook';
+import { box, buttonPad, words, write } from './frame';
+import { raceBoard } from './race';
+import { tradeBoard } from './trade';
+import { wrestleBoard } from './wrestle';
+
+export interface FairPlan extends FairSetup {
+  kind: FairKind;
+  rival: { name: string; look: Look };
+}
+export interface FairResult {
+  won: boolean;
+}
+
+const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
+
+export function createFairScene(plan: FairPlan, ctx: SceneContext<FairResult>): Scene<FairResult> {
+  const say = words(ctx.labels);
+  const board = BOARDS[plan.kind](plan, plan.rival.look, say);
+  const pad = buttonPad();
+  let now = 0;
+  let overAt: number | null = null;
+  let finished = false;
+  const result = (): FairResult => ({ won: board.won() === true });
+
+  return {
+    update(_dt, input, t) {
+      now = t;
+      if (overAt !== null) {
+        if (now > overAt + 500 && input.events.some((e) => e.type === 'tap') && !finished) {
+          finished = true;
+          ctx.finish(result());
+        }
+        return;
+      }
+      if (board.busy(now)) return;
+      if (board.won() !== null) {
+        overAt = now;
+        return;
+      }
+      pad.read(input, board.buttons())?.press();
+    },
+    render(g, view) {
+      board.draw(g, view, now);
+      box(g, -4, -8, 368, 44, 'rgba(58,36,18,0.88)');
+      write(g, say(`title.${plan.kind}`), 12, 19, 15, '#ffe9b8', 'left', true, 180);
+      write(
+        g,
+        say('versus', { name: plan.rival.name }),
+        348,
+        19,
+        14,
+        '#ffffff',
+        'right',
+        true,
+        160,
+      );
+      if (overAt === null) {
+        if (!board.busy(now) && board.won() === null) pad.draw(g, board.buttons());
+        else {
+          g.globalAlpha = 0.45;
+          pad.draw(g, board.buttons());
+          g.globalAlpha = 1;
+        }
+        return;
+      }
+      const won = result().won;
+      const k = isCalm() ? 1 : Math.min(1, (now - overAt) / 260);
+      g.fillStyle = `rgba(30,18,8,${0.55 * k})`;
+      g.fillRect(0, 0, 360, 640);
+      box(g, 30, 230, 300, 170, won ? '#fff3c4' : '#f2ece0', won ? '#d0862a' : '#8a7a62', 18);
+      write(g, won ? '🎉' : '🍡', 180, 272, 44);
+      write(g, say(won ? 'over.won' : 'over.lost'), 180, 322, 24, '#33261a', 'center', true, 280);
+      write(g, say('over.tap'), 180, 366, 15, '#6b5a45', 'center', false);
+      if (won && !isCalm())
+        for (let i = 0; i < 28; i++) {
+          g.fillStyle = ['#ff8f6b', '#ffd45e', '#8fe3c7', '#9cc4ff'][i % 4]!;
+          g.fillRect((i * 53) % 360, ((now / 6 + i * 71) % 700) - 30, 7, 11);
+        }
+    },
+    currentResult: result,
+    inspect: () => ({
+      phase: overAt === null ? 'play' : 'over',
+      buttons: board.buttons().map(({ id, x, y, w, h, off }) => ({ id, x, y, w, h, off: !!off })),
+      ...board.inspect(),
+    }),
+  };
+}
+
+export const fairMinigame = defineMinigame('fair', createFairScene);

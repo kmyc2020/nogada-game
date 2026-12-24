@@ -3,6 +3,7 @@ export { MinigamePlayer } from '../ui/components/MinigamePlayer';
 export { carryMinigame } from './carry';
 export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';
+export { fairMinigame } from './fair';
 export { farmcareMinigame } from './farmcare';
 export { fieldMinigame } from './field';
 export { fishingMinigame } from './fishing';
