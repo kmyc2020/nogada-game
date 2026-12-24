@@ -1,0 +1,35 @@
+/** 달구고 두드리기(M9-20a)의 글 */
+import { withJosa } from './format';
+
+export const forgeText = {
+  labels: {
+    title: '달구고 두드리기',
+    heat: '🔥 다시 달구기',
+    heatSub: '남은 타를 버리고 새로 뜨겁게 · {n}번 남음',
+    heatNo: '지금은 달굴 수 없어요',
+    heatOf: '달굼 {n}/{all} · 식을수록 덜 늘어나요',
+    next: '빛나는 자리',
+    crackSoon: '금이 가요 −{n}',
+    tip: '빛나는 자리를 치면 두 배로 늘어나요',
+    risky: '{part}을 또 치면 금이 가요!',
+    cracked: '금이 가서 줄어들었어요',
+    reheated: '쇠가 다시 벌겋게 달았어요',
+    over: '모양이 잡혔어요!',
+    overTap: '눌러서 대보기',
+  } as Record<string, string>,
+  help: '아래 단추로 칠 자리를 고릅니다. 시간 제한은 없어요. 등을 치면 무거워지고, 날을 치면 날카로워지고, 끝을 치면 길어져요. 같은 자리를 세 번 잇달아 치면 금이 가요.',
+  heading: '달구고 두드리기',
+  intro: '직접 두드려 모양을 잡습니다. 어디를 치느냐에 따라 무기의 성격이 달라져요.',
+  go: (price: string) => `🔨 달구기 (${price})`,
+  again: (price: string) => `🔨 다시 달구기 (${price})`,
+  result: '어느 모양으로 할까요?',
+  fresh: '새로 두드린 모양',
+  now: '지금 모양',
+  plain: '밋밋한 모양',
+  noPower: '붙은 힘이 없어요',
+  take: '새 모양으로',
+  stay: '지금 모양 그대로',
+  taken: (name: string) => `${withJosa(name, '이', '가')} 되었습니다.`,
+  stayed: '있던 모양을 그대로 두었습니다.',
+  power: { light: '치기', heavy: '모아치기', reach: '닿는 거리' },
+};

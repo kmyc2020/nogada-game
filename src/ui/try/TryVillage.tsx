@@ -262,6 +262,17 @@ const PRESETS: Record<string, Preset> = {
         for (const id of items) addToInventory(s.inventory, id, 2);
     },
   },
+  // 달구고 두드리기(M9-20a): 무기 넷과 석탄을 갖춘 대장간
+  forge: {
+    place: 'place.sol_smith',
+    prepare(s, data) {
+      PRESETS.work!.prepare(s, data);
+      for (const kind of ['sword', 'spear', 'club', 'bow'])
+        s.tools.owned.push(`tool.weapon.${kind}4`);
+      s.tools.equipped[data.gear.forge.slot] = 'tool.weapon.sword4';
+      for (const { item, qty } of data.gear.forge.items) addToInventory(s.inventory, item, qty * 9);
+    },
+  },
   // 이름난 장인이 되어 여덟 쇠의 재료를 들고 선 대장간
   alloy: {
     place: 'place.sol_smith',

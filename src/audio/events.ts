@@ -34,7 +34,17 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'travel/arrived',
     ],
   ],
-  ['knock', ['gear/upgraded', 'gear/repaired', 'gear/alloyed', 'gear/engraved', 'gear/gemmed']],
+  [
+    'knock',
+    [
+      'gear/upgraded',
+      'gear/repaired',
+      'gear/alloyed',
+      'gear/engraved',
+      'gear/forged',
+      'gear/gemmed',
+    ],
+  ],
   ['eat', ['meal/eaten', 'pet/fed', 'pet/treated']],
   [
     'coin',

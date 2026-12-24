@@ -2,6 +2,7 @@
 import { abyssCombat, abyssOf, boonOffer, isBossFloor } from '../src/core/abyss';
 import type { Action } from '../src/core/actions';
 import { withTrait } from '../src/core/duel';
+import { withShape } from '../src/core/forge';
 import { foodHeal } from '../src/core/explore';
 import { fieldTripFor } from '../src/core/fieldPlan';
 import { standIn } from '../src/core/field.testkit';
@@ -66,7 +67,10 @@ function fight(data: GameData, state: GameState, skill: DuelSkill) {
   const trip = fieldTripFor(state, data)!;
   const foe = trip.doors[0] ?? trip.foes[0]!;
   const { fighter } = trip;
-  const config = withTrait(combatOf(abyssCombat(state, data)), fighter.trait);
+  const config = withShape(
+    withTrait(combatOf(abyssCombat(state, data)), fighter.trait),
+    fighter.shape,
+  );
   const foods = trip.belt.map((itemId) => ({
     itemId,
     emoji: '',

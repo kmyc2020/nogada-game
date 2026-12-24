@@ -2006,6 +2006,14 @@ export type CombatWeapon = CombatConfig['weapons'][number];
 export type CombatStrike = CombatWeapon['light'];
 export type CombatMove = CombatEnemy['moves'][number];
 
+/** 두드린 모양이 싸움에 곱하는 배율(M9-20a): 그냥 치기·모아치기의 피해, 닿는 거리 */
+const shapeModsSchema = z.strictObject({
+  light: positive.optional(),
+  heavy: positive.optional(),
+  reach: positive.optional(),
+});
+export type ShapeMods = z.infer<typeof shapeModsSchema>;
+
 // ── gear.json: 장비 강화와 대장장이 (M5-03, PLAN §4.9) ─────────
 /** 강화 단계마다 드는 재료 수. 0이면 그 단계에는 안 든다 */
 const upgradeMaterial = z.strictObject({
@@ -2129,6 +2137,35 @@ export const gearSchema = z.strictObject({
     /** 잘 든 날: 힘의 배율과 이어지는 나들이 수 */
     keen: z.strictObject({ mul: positive, outings: z.number().int().positive() }),
   }),
+  /** 달구고 두드리기(M9-20a). 규칙은 core/forge.ts. ways는 등·날·끝의 차례 */
+  forge: z.strictObject({
+    slot: contentId,
+    /** 드는 돈 ÷ 무기 값 */
+    moneyRatio: positive,
+    items: z.array(z.strictObject({ item: contentId, qty: count })).min(1),
+    /** 달구는 횟수와, 한 달굼에서 몇 타째에 늘어나는 만큼 */
+    heats: count,
+    gain: z.array(count).min(2),
+    /** 같은 자리를 이만큼 잇달아 치면 금이 가고 줄어드는 만큼 */
+    crackAt: z.number().int().min(2),
+    crackLoss: count,
+    /** 단계마다 드는 점수 */
+    tiers: z.tuple([count, count, count]),
+    /** 셋이 고를 때 이름 앞에 붙는 말 */
+    even: name,
+    ways: z
+      .array(
+        z.strictObject({
+          name,
+          part: name,
+          emoji,
+          word: name,
+          desc: z.string().min(1).max(40),
+          tiers: z.array(shapeModsSchema).length(3),
+        }),
+      )
+      .length(3),
+  }),
   /** 쇠 섞기(M8-09b): 장인 비법 2단. 무기·갑옷마다 하나씩 입히고, 다시 입히면 바뀐다 */
   alloys: z.strictObject({
     /** 드는 돈 ÷ 장비 값 */
@@ -2189,6 +2226,7 @@ export const gearSchema = z.strictObject({
 });
 export type GearConfig = z.infer<typeof gearSchema>;
 export type TraitDef = GearConfig['engrave']['traits'][number];
+export type ForgeConfig = GearConfig['forge'];
 export type AlloyDef = GearConfig['alloys']['list'][number];
 export type GemNature = GearConfig['gems']['natures'][number];
 export type GemPair = GearConfig['gems']['pairs'][number];

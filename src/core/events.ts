@@ -8,6 +8,7 @@ import type { PetAttr } from './pets';
 import type { PetFavor } from '../data/schema';
 import type { Rarity, RoadEventId, SelfStat } from '../data';
 import type { FightResult } from './field';
+import type { Shape } from './forge';
 import type { Unlocks } from './progression';
 import type { PetHelp } from './pets';
 import type { FirstRoundBonus } from './variety';
@@ -145,6 +146,7 @@ export type GameEvent =
   | { type: 'gear/alloyed'; toolId: string; alloyId: string; price: number }
   | { type: 'gear/awakened'; toolId: string; by: 'item' | 'boss' }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
+  | { type: 'gear/forged'; toolId: string; shape: Shape; keep: boolean; price: number }
   /** fresh: 이 짝을 처음 이뤘다 */
   | {
       type: 'gear/gemmed';

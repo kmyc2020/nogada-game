@@ -8,6 +8,7 @@
  */
 import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../../core/duel';
+import { withShape } from '../../core/forge';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import type { FightResult } from '../../core/field';
 import type { DuelPet } from '../../core/pets';
@@ -237,7 +238,7 @@ export function createFieldScene(
   const { trip, params } = plan;
   const { field: map, fighter } = trip;
   const { speed, sight } = params;
-  const combat = withTrait(combatOf(plan.combat), fighter.trait);
+  const combat = withShape(withTrait(combatOf(plan.combat), fighter.trait), fighter.shape);
   const cfg = combat.player;
   const label = (key: string) => ctx.labels[key] ?? key;
   const weapon = duelWeapon({

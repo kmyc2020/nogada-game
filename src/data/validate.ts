@@ -1512,6 +1512,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   gear.engrave.items.forEach((x, i) =>
     checkItemRef(x.item, FILE_NAMES.gear, `engrave.items[${i}].item`),
   );
+  if (gear.forge.slot !== gear.engrave.slot)
+    push(FILE_NAMES.gear, 'forge.slot', `무기 칸이 아닙니다: ${gear.forge.slot}`);
+  gear.forge.items.forEach((x, i) =>
+    checkItemRef(x.item, FILE_NAMES.gear, `forge.items[${i}].item`),
+  );
+  if (gear.forge.tiers.some((t, i) => i > 0 && t <= gear.forge.tiers[i - 1]!))
+    push(FILE_NAMES.gear, 'forge.tiers', '단계마다 점수가 늘어나야 합니다');
   gear.smiths.forEach((x, i) => {
     if (!regionById[x.region])
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);

@@ -139,6 +139,7 @@ import {
   upgradeCost,
   useIngredients,
 } from './gear';
+import { forgeBlock, forgeCost, forgedShape, forgeSeed } from './forge';
 import {
   currentFavor,
   addBond,
@@ -1021,6 +1022,19 @@ const handlers: HandlerTable = {
     draft.gear.trait[toolId] = traitId;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
+  },
+  'gear/forge': (draft, { toolId, strikes, keep }, ctx) => {
+    const { data, before } = ctx;
+    const block = forgeBlock(before, data, toolId);
+    if (block) return ctx.reject(block);
+    const cost = forgeCost(before, data, data.toolById[toolId]!);
+    const shape = forgedShape(data.gear.forge, forgeSeed(before, toolId), strikes);
+    spend(draft, cost.money);
+    useIngredients(draft, data, cost.items);
+    if (keep) draft.gear.shape[toolId] = shape;
+    draft.stats['forged.count'] = (draft.stats['forged.count'] ?? 0) + 1;
+    draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
+    ctx.emit({ type: 'gear/forged', toolId, shape, keep, price: cost.money });
   },
   'gear/alloy': (draft, { toolId, alloyId }, ctx) => {
     const { data, before } = ctx;

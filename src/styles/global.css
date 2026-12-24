@@ -2952,6 +2952,28 @@ a {
   font-size: 1.5rem;
 }
 
+.own-emojis__one[aria-pressed='true'] {
+  border-color: var(--color-accent, #d0862a);
+  background: #ffe9b8;
+}
+
+.forge-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.forge-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 6px;
+  border: 2px solid #d9c6a3;
+  border-radius: 12px;
+  text-align: center;
+}
+
 .cook-result__emoji {
   display: block;
   font-size: 4rem;

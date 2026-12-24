@@ -22,7 +22,6 @@ import {
   smithTier,
   traitOf,
   upgradeBlock,
-  toolName,
   toolPrice,
   upgradeCost,
 } from '../../core/gear';
@@ -62,6 +61,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { Awaken } from './awaken';
+import { Forge, shapedName } from './forge';
 import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
@@ -89,9 +89,10 @@ export function gearPower(
   return { label: stat.name, value: String(Math.round(value * 10) / 10) };
 }
 
-export function plusName(state: GameState, tool: ToolDef): string {
+export function plusName(state: GameState, data: GameData, tool: ToolDef): string {
   const plus = gearPlus(state, tool.id);
-  return plus > 0 ? `${toolName(state, tool)} +${plus}` : toolName(state, tool);
+  const name = shapedName(state, data, tool);
+  return plus > 0 ? `${name} +${plus}` : name;
 }
 
 export function SmithWindow({ state, data }: WindowProps) {
@@ -189,7 +190,7 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
             <Tile
               key={x.id}
               emoji={x.emoji}
-              name={plusName(state, x)}
+              name={plusName(state, data, x)}
               sub={
                 !owned
                   ? formatKoreanNumber(toolPrice(state, data, x))
@@ -486,7 +487,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const buyBlock = makeBlock(state, data, tool);
   const upBlock = owned ? upgradeBlock(state, data, tool.id) : null;
   return (
-    <Detail emoji={tool.emoji} title={plusName(state, tool)} testId="gear-panel" still>
+    <Detail emoji={tool.emoji} title={plusName(state, data, tool)} testId="gear-panel" still>
       <div class="anvil" ref={anvil} aria-hidden="true">
         <span class="anvil__gear">{tool.emoji}</span>
         <span class="anvil__hammer">🔨</span>
@@ -571,6 +572,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             <p class="muted small center" data-testid="gear-block">
               {ts.blocks[upBlock] ?? text.reject[upBlock]}
             </p>
+          )}
+          {tool.slot === data.gear.forge.slot && (
+            <Forge key={tool.id} tool={tool} state={state} data={data} onDone={hammer} />
           )}
           <Awaken tool={tool} state={state} data={data} onDone={hammer} />
           {tool.slot === data.gear.engrave.slot && canEngrave(state, data) && (

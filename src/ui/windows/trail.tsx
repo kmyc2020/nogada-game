@@ -104,10 +104,10 @@ export function GearChips({
   return (
     <div class="chips chips--center">
       <Chip testId="trail-weapon">
-        {weapon ? `${weapon.emoji} ${plusName(state, weapon)}` : `🗡️ ${tr.none}`}
+        {weapon ? `${weapon.emoji} ${plusName(state, data, weapon)}` : `🗡️ ${tr.none}`}
       </Chip>
       <Chip testId="trail-armor">
-        {armor ? `${armor.emoji} ${plusName(state, armor)}` : `🦺 ${tr.none}`}
+        {armor ? `${armor.emoji} ${plusName(state, data, armor)}` : `🦺 ${tr.none}`}
       </Chip>
       <Chip tone="good">❤️ {Math.round(statValue(state, data, STAT.combatHp))}</Chip>
       <Chip tone="good">💪 {Math.round(statValue(state, data, STAT.combatAttack) * 10) / 10}</Chip>

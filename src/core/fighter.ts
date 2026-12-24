@@ -10,6 +10,7 @@ import { computeStats } from './progression';
 import { boonSum, boonTalents } from './abyss';
 import { foodMulOf, maxHpOf } from './field';
 import { gearInUse } from './repair';
+import { shapeMods, toolShape } from './forge';
 import { gemGlow } from './gems';
 import type { GameState } from './state';
 import { STAT } from './statIds';
@@ -19,6 +20,8 @@ export interface Fighter {
   weaponId: string;
   /** 무기에 새긴 버릇(M8-01) */
   trait: TraitDef | null;
+  /** 두드린 모양의 배율(M9-20a) */
+  shape: ReturnType<typeof shapeMods>;
   /** 입힌 쇠의 빛깔(M8-09b) */
   blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
@@ -50,6 +53,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   return {
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
+    shape: shapeMods(data, toolShape(state, weapon.id)),
     // 깨어난 무기는 제 빛을 낸다(M8-06d)
     blade: isAwake(state, weapon.id)
       ? gradeColor(data, 'mythic')

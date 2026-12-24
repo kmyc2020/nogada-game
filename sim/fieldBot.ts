@@ -2,6 +2,7 @@
 import type { Action } from '../src/core/actions';
 import { doorsIn } from '../src/core/dsl';
 import { withTrait } from '../src/core/duel';
+import { withShape } from '../src/core/forge';
 import type { GameEvent } from '../src/core/events';
 import { foodHeal } from '../src/core/explore';
 import type { FightResult } from '../src/core/field';
@@ -105,7 +106,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     const { fighter, hp, belt, seed } = trip();
     const s = playDuel(
       {
-        config: withTrait(combatOf(data.combat), fighter.trait),
+        config: withShape(withTrait(combatOf(data.combat), fighter.trait), fighter.shape),
         seed: `${seed}/${key}`,
         enemyId: foe.foeId,
         weaponId: fighter.weaponId,

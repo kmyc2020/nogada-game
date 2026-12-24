@@ -10,6 +10,7 @@ export { fairMinigame } from './fair';
 export { farmcareMinigame } from './farmcare';
 export { fieldMinigame } from './field';
 export { fishingMinigame } from './fishing';
+export { forgeMinigame } from './forge';
 export { haggleMinigame } from './haggle';
 export { miningMinigame } from './mining';
 export { skyMinigame } from './sky';

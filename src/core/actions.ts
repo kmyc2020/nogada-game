@@ -6,6 +6,7 @@ import type { PetGearSlot } from '../data/schema';
 import type { SelfStat } from '../data';
 import type { CookResult, Ingredient, Swap } from './cooking';
 import type { FightResult } from './field';
+import type { Strike } from './forge';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
 import type { Pin } from './state';
@@ -26,6 +27,11 @@ export type Action =
   | { type: 'gear/repair'; toolId: string }
   /** 무기에 버릇을 새긴다(다시 새기면 바뀐다, M8-01) */
   | { type: 'gear/engrave'; toolId: string; traitId: string }
+  /**
+   * 달구고 두드리기(M9-20a): 친 차례대로 모양을 다시 계산한다. 값은 늘 내고,
+   * keep이 아니면 있던 모양을 그대로 둔다
+   */
+  | { type: 'gear/forge'; toolId: string; strikes: Strike[]; keep: boolean }
   /** 보석을 at번째 자리에 박거나(있던 것은 돌아온다) null이면 뺀다(M8-09b) */
   | { type: 'gear/alloy'; toolId: string; alloyId: string }
   /** 전설 장비 깨우기(M8-06d): 초전설 재료 하나를 쓴다 */

@@ -57,7 +57,7 @@ export function Gems({ state, data }: { state: GameState; data: GameData }) {
           <Tile
             key={x.id}
             emoji={x.emoji}
-            name={plusName(state, x)}
+            name={plusName(state, data, x)}
             sub={
               gemsIn(state, x.id)
                 .map((id) => data.itemById[id]?.emoji)
