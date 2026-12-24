@@ -306,6 +306,7 @@
   "gems": {
     "note": "보석 박기(M8-09b, LOOP §8). 규칙은 core/gems.ts. 값은 보석의 힘 1마다. once는 힘과 상관없이 한 번",
     "minTier": 3,
+    "workSlots": ["slot.rod", "slot.pickaxe", "slot.lamp", "slot.dive"],
     "sockets": 2,
     "extra": { "job": "job.mining", "tier": 2 },
     "power": { "common": 1, "rare": 2, "epic": 3, "legend": 5, "mythic": 8 },
@@ -470,6 +471,115 @@
           { "stat": "combat.attack", "mul": 0.01 }
         ],
         "work": [{ "stat": "luck.all", "add": 3 }]
+      }
+    ]
+  },
+  "alloys": {
+    "moneyRatio": 0.12,
+    "list": [
+      {
+        "id": "alloy.silver",
+        "name": "은쇠",
+        "emoji": "🌙",
+        "color": "#c9d6e8",
+        "desc": "그림자 속에서도 희게 빛나는 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "ore.silver", "qty": 4 }
+        ],
+        "weapon": [{ "stat": "combat.open", "mul": 1.15 }],
+        "armor": [{ "stat": "combat.counter", "add": 0.4 }]
+      },
+      {
+        "id": "alloy.copper",
+        "name": "구리쇠",
+        "emoji": "⚡",
+        "color": "#d08a4e",
+        "desc": "찌르르 울려 상대를 멈춰 세우는 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "ore.copper", "qty": 12 }
+        ],
+        "weapon": [{ "stat": "combat.heavyStop", "add": 500 }],
+        "armor": [{ "stat": "combat.quick", "add": 0.08 }]
+      },
+      {
+        "id": "alloy.snow",
+        "name": "눈꽃쇠",
+        "emoji": "❄️",
+        "color": "#a9e0f2",
+        "desc": "닿은 것을 굳게 하는 찬 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "loot.icicle", "qty": 3 }
+        ],
+        "weapon": [{ "stat": "combat.stoneDelay", "add": 400 }],
+        "armor": [{ "stat": "combat.foodMul", "add": 0.25 }]
+      },
+      {
+        "id": "alloy.moss",
+        "name": "이끼쇠",
+        "emoji": "🌿",
+        "color": "#7fa866",
+        "desc": "젖은 이끼를 먹여 질기게 만든 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "loot.moss", "qty": 6 }
+        ],
+        "weapon": [{ "stat": "combat.dashCut", "add": 0.5 }],
+        "armor": [{ "stat": "combat.endure", "add": 0.15 }]
+      },
+      {
+        "id": "alloy.gold",
+        "name": "금쇠",
+        "emoji": "✨",
+        "color": "#f2c14e",
+        "desc": "귀한 것이 저절로 꼬인다는 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "ore.gold", "qty": 3 }
+        ],
+        "weapon": [{ "stat": "luck.explore", "add": 4 }],
+        "armor": [{ "stat": "luck.explore", "add": 4 }]
+      },
+      {
+        "id": "alloy.horn",
+        "name": "뿔쇠",
+        "emoji": "🦌",
+        "color": "#c7a27a",
+        "desc": "뿔 가루를 섞어 두 번 울리는 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "loot.horn", "qty": 4 }
+        ],
+        "weapon": [{ "stat": "combat.heavyEcho", "add": 0.25 }],
+        "armor": [{ "stat": "combat.attack", "mul": 1.04 }]
+      },
+      {
+        "id": "alloy.shell",
+        "name": "등딱지쇠",
+        "emoji": "🐢",
+        "color": "#5f8f8a",
+        "desc": "등딱지처럼 밀리지 않는 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 2 },
+          { "item": "loot.shell", "qty": 5 }
+        ],
+        "weapon": [{ "stat": "combat.steady", "add": 1 }],
+        "armor": [{ "stat": "combat.hp", "add": 15 }]
+      },
+      {
+        "id": "alloy.star",
+        "name": "별쇠",
+        "emoji": "🌠",
+        "color": "#b9a2ff",
+        "desc": "밤하늘 원석을 녹여 넣은 쇠",
+        "items": [
+          { "item": "ware.steel", "qty": 3 },
+          { "item": "gem.night_sky", "qty": 1 }
+        ],
+        "weapon": [{ "stat": "combat.attack", "mul": 1.1 }],
+        "armor": [{ "stat": "combat.hp", "mul": 1.1 }]
       }
     ]
   }

@@ -2,7 +2,7 @@
 import type { GameData, TraitDef } from '../data';
 import type { DuelTalents } from './duel';
 import { hasTrick } from './fame';
-import { traitOf } from './gear';
+import { alloyOf, traitOf } from './gear';
 import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
 import { gearInUse } from './repair';
@@ -15,6 +15,8 @@ export interface Fighter {
   weaponId: string;
   /** 무기에 새긴 버릇(M8-01) */
   trait: TraitDef | null;
+  /** 입힌 쇠의 빛깔(M8-09b) */
+  blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
   glow: string | null;
   maxHp: number;
@@ -41,6 +43,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   return {
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
+    blade: alloyOf(state, data, weapon.id)?.color ?? null,
     glow: gemGlow(state, data, weapon.id),
     maxHp: Math.round(stats[STAT.combatHp]!),
     attackMul: stats[STAT.combatAttack]! / 10,

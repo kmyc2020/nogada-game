@@ -73,3 +73,19 @@ test('맛보기: 무기에 보석 둘을 박아 짝을 찾고, 뺐다가 다시 
   await expect(page.getByTestId('gem-pair')).toHaveCount(0);
   await expect(page.getByTestId('socket-0')).toHaveAttribute('aria-label', /홍옥/);
 });
+
+test('맛보기: 이름난 장인이 칼에 별쇠를 입힌다(M8-09b)', async ({ page }) => {
+  await page.goto('?try=alloy');
+  await page.getByTestId('gear-tool.weapon.sword4').click();
+  await page.getByTestId('alloy-alloy.star').click();
+  await expect(page.getByTestId('alloy-needs')).toContainText('밤하늘 원석');
+  await page.getByTestId('alloy-go').click();
+  await expect(page.getByTestId('gear-alloy')).toContainText('별쇠');
+  await expect(page.getByTestId('alloy-go')).toBeDisabled();
+});
+
+test('맛보기: 천하제일 장인의 화덕에서 이름 새기기를 알려 준다(M8-09b)', async ({ page }) => {
+  await page.goto('?try=name');
+  await expect(page.getByTestId('workshop-naming')).toBeVisible();
+  await expect(page.getByTestId('workshop-start')).toBeEnabled();
+});

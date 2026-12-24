@@ -24,13 +24,14 @@ const tg = text.village.smith.gems;
 
 /** 비율이 아니라 그대로 보여 줄 능력치 */
 const PLAIN = new Set(['combat.hp', 'luck.all', 'luck.explore', 'combat.dashes']);
-const SWITCH = new Set(['combat.steady']);
+/** 켜고 끄는 재주는 수 대신 말로 적는다 */
+const SWITCH: Record<string, string> = { 'combat.steady': tg.steady };
 
 /** 보석 효과 한 줄: "공격 +4%" */
 export function gemText(data: GameData, e: Effect): string {
   const stat = data.statById[e.stat];
   const name = stat?.name ?? e.stat;
-  if (SWITCH.has(e.stat)) return name;
+  if (SWITCH[e.stat]) return SWITCH[e.stat]!;
   const pct = (x: number) => `${name} +${Math.round(x * 1000) / 10}%`;
   if ('mul' in e) return pct(e.mul - 1);
   if (stat?.unit === 'ms') return `${name} +${e.add / 1000}초`;

@@ -150,6 +150,11 @@
       "name": "보물",
       "mul": 6,
       "rarity": "epic"
+    },
+    {
+      "name": "이름난 보물",
+      "mul": 12,
+      "rarity": "legend"
     }
   ]
 }

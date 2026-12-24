@@ -105,6 +105,29 @@ const PRESETS: Record<string, Preset> = {
         for (const id of items) addToInventory(s.inventory, id, 2);
     },
   },
+  // 이름난 장인이 되어 여덟 쇠의 재료를 들고 선 대장간
+  alloy: {
+    place: 'place.sol_smith',
+    prepare(s, data) {
+      PRESETS.gems!.prepare(s, data);
+      const field = data.fameByJob[data.jobs.workshop.id]!;
+      s.fame.points[field.id] = data.fame.tiers[1]!.min;
+      for (const { items } of data.gear.alloys.list)
+        for (const { item, qty } of items) addToInventory(s.inventory, item, qty * 2);
+    },
+  },
+  // 천하제일 장인의 화덕. 여섯 차례를 모두 맞추면 이름을 새긴다
+  name: {
+    place: 'place.sol_forge',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.regionId = 'region.soljae';
+      s.fame.points[data.fameByJob[data.jobs.workshop.id]!.id] = data.fame.tiers[2]!.min;
+      s.tools.owned.push('tool.forge.small');
+      s.tools.equipped[data.toolById['tool.forge.small']!.slot] = 'tool.forge.small';
+      for (const id of ['ore.iron', 'ore.coal', 'ore.silver']) addToInventory(s.inventory, id, 12);
+    },
+  },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다
   repair: {
     place: 'place.sol_smith',

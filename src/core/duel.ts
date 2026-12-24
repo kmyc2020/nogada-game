@@ -23,6 +23,8 @@ export interface DuelSetup {
   seed: string;
   enemyId: string;
   weaponId: string;
+  /** 입힌 쇠의 빛깔 */
+  blade?: string | null;
   /** 무기에 도는 보석 빛 */
   glow?: string | null;
   gearId: string;

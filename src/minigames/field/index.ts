@@ -404,6 +404,7 @@ export function createFieldScene(
       enemyId: foe.def.id,
       weaponId: fighter.weaponId,
       glow: fighter.glow,
+      blade: fighter.blade,
       gearId: '',
       foe: { hp: foe.plan.hp, damage: foe.plan.damage },
       kit: {
@@ -1077,7 +1078,7 @@ export function createFieldScene(
   }
 
   function paintMe(g: Ctx) {
-    drawHero(g, { me, t: now, now, cfg, weapon, glow: fighter.glow });
+    drawHero(g, { me, t: now, now, cfg, weapon, glow: fighter.glow, blade: fighter.blade });
   }
 
   /** 싸움터가 그어진 정도 */

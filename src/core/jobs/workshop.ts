@@ -49,6 +49,8 @@ export interface WorkshopPlan {
   batches: number;
   /** 한 번 더 벼리기(M8-07d 비법 행위): 덤 차례. 재료 한 벌이 더 있어야 한다 */
   extra?: { drift: number; band: [number, number] };
+  /** 이름 새기기(M8-09b 비법 행위): 모든 차례를 맞추면 하나가 전설 물건이 된다 */
+  naming?: boolean;
 }
 
 /** 미니게임 성과: 차례마다 고른 손질 번호(0~2). extra = 덤 차례의 손질 */
@@ -109,6 +111,7 @@ export function makeWorkshopPlan(
     actions: facility.actions.map((a) => ({ ...a })),
     qualityThresholds: [...p.qualityThresholds],
     batches,
+    ...(!!inputs && !state.today.named && hasTrick(state, data, config.id, 3) && { naming: true }),
     ...(spare &&
       hasTrick(state, data, config.id) && {
         extra: { drift: more.int(...facility.drift), band: bands.at(-1)! },

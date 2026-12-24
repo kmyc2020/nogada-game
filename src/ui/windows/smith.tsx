@@ -1,6 +1,11 @@
 /** 대장간(M5-03): 무기·갑옷을 사거나 벼리고, 두드려 강화한다. 재료도 판다 */
 import { useRef, useState } from 'preact/hooks';
 import {
+  alloyBlock,
+  alloyCost,
+  alloyFor,
+  alloyOf,
+  canAlloy,
   canEngrave,
   engraveBlock,
   engraveCost,
@@ -32,7 +37,7 @@ import {
 import { hoursLeftOf } from '../../core/time';
 import { facilityBatch } from '../../core/workshop';
 import type { GameState } from '../../core/state';
-import type { GameData, ToolDef } from '../../data';
+import type { AlloyDef, GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -49,7 +54,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
-import { Gems, gemTools } from './gems';
+import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
 const t = text.town;
@@ -249,6 +254,68 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
   );
 }
 
+/** 쇠 섞기(M8-09b, 장인 비법 2단): 쇠를 고르면 힘과 드는 것이 보인다 */
+function Alloys(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
+  const { tool, state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const now = alloyOf(state, data, tool.id);
+  const [picked, setPicked] = useState<string | null>(null);
+  const alloy = data.gear.alloys.list.find((x) => x.id === picked);
+  const cost = alloy && alloyCost(state, data, tool, alloy);
+  const block = alloy && alloyBlock(state, data, tool.id, alloy.id);
+  const power = (x: AlloyDef) =>
+    alloyFor(data, tool, x)
+      .map((e) => gemText(data, e))
+      .join(' ');
+  return (
+    <section class="stack stack--tight" data-testid="alloys">
+      <h3 class="section-title">⚗️ {ts.alloy.title}</h3>
+      <Tiles label={ts.alloy.title}>
+        {data.gear.alloys.list.map((x) => (
+          <Tile
+            key={x.id}
+            emoji={x.emoji}
+            name={x.name}
+            sub={power(x)}
+            badge={x.id === now?.id ? '✔' : undefined}
+            selected={picked === x.id}
+            onPick={() => setPicked(x.id)}
+            testId={`alloy-${x.id}`}
+          />
+        ))}
+      </Tiles>
+      {alloy && cost && (
+        <>
+          <p class="muted center">{alloy.desc}</p>
+          <Needs state={state} data={data} items={cost.items} testId="alloy-needs" />
+          <button
+            type="button"
+            class="button button--go"
+            disabled={!!block}
+            onClick={() => {
+              const events = game.dispatch({
+                type: 'gear/alloy',
+                toolId: tool.id,
+                alloyId: alloy.id,
+              });
+              if (rejected(events)) return;
+              p.onDone();
+              say(ts.alloy.done(tool.name, alloy.name));
+            }}
+            data-testid="alloy-go"
+          >
+            ⚗️ {ts.alloy.go(alloy.name, formatMoney(cost.money))}
+          </button>
+          {block && block !== 'already-done' && (
+            <p class="muted small center">{ts.blocks[block] ?? text.reject[block]}</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 /** 내구도와 고치기(M8-09a): 맡기거나, 솔재에서는 제 화덕에서 직접 벼린다 */
 function Repair(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
   const { tool, state, data } = p;
@@ -343,6 +410,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const quality = gearQuality(state, tool.id);
   const power = gearPower(data, tool, plus, quality);
   const trait = traitOf(state, data, tool.id);
+  const alloy = alloyOf(state, data, tool.id);
   const price = toolPrice(state, data, tool);
   const cost = owned ? upgradeCost(state, data, tool, plus) : null;
   const made = madeItems(tool);
@@ -399,6 +467,11 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             {pairOf(data, gemsIn(state, tool.id))?.pair.name}
           </Chip>
         )}
+        {alloy && (
+          <Chip testId="gear-alloy">
+            {alloy.emoji} {alloy.name}
+          </Chip>
+        )}
         {trait && (
           <Chip tone="good" testId="gear-trait">
             {trait.emoji} {trait.name}
@@ -449,6 +522,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
           )}
           {tool.slot === data.gear.engrave.slot && canEngrave(state, data) && (
             <Engrave tool={tool} state={state} data={data} onDone={hammer} />
+          )}
+          {canAlloy(state, data) && (
+            <Alloys key={tool.id} tool={tool} state={state} data={data} onDone={hammer} />
           )}
         </>
       ) : !unlocked ? (

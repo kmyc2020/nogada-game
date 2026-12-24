@@ -4,7 +4,7 @@
  */
 import type { GameData } from '../data';
 import { deriveRng } from './rng';
-import { mealStat } from './cooking';
+import { onJob } from './gems';
 import { statValue } from './progression';
 import { STAT } from './statIds';
 import type { GameState } from './state';
@@ -12,7 +12,8 @@ import type { GameState } from './state';
 /** 지금 이 노가다를 직접 하면 붙는 덤 비율(없으면 0) */
 export function firstRoundRate(state: GameState, data: GameData, jobId: string): number {
   if ((state.today.jobs[jobId] ?? 0) > 0) return 0;
-  return mealStat(state, data, STAT.firstRoundMul, data.mastery.firstRound.rate[jobId] ?? 0);
+  const rate = data.mastery.firstRound.rate[jobId] ?? 0;
+  return rate && rate * statValue(onJob(state, jobId), data, STAT.firstRoundMul);
 }
 
 export interface FirstRoundBonus {

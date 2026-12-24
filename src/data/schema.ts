@@ -1728,11 +1728,32 @@ export const gearSchema = z.strictObject({
     /** 잘 든 날: 힘의 배율과 이어지는 나들이 수 */
     keen: z.strictObject({ mul: positive, outings: z.number().int().positive() }),
   }),
+  /** 쇠 섞기(M8-09b): 장인 비법 2단. 무기·갑옷마다 하나씩 입히고, 다시 입히면 바뀐다 */
+  alloys: z.strictObject({
+    /** 드는 돈 ÷ 장비 값 */
+    moneyRatio: positive,
+    list: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          color: z.string().regex(/^#[0-9a-f]{6}$/),
+          desc: z.string().min(1).max(40),
+          items: z.array(z.strictObject({ item: contentId, qty: count })).min(1),
+          weapon: z.array(effectSchema).min(1),
+          armor: z.array(effectSchema).min(1),
+        }),
+      )
+      .min(2),
+  }),
   /** 보석 박기(M8-09b). 규칙은 core/gems.ts */
   gems: z.strictObject({
     note,
     /** 이 단계부터 보석 자리가 있다. 재료로 만든 작업 도구는 단계와 상관없이 있다 */
     minTier: count,
+    /** 보석 자리가 있는 작업 도구 칸. 판에서 물건을 얻는 일이어야 효과가 다 듣는다 */
+    workSlots: z.array(contentId),
     sockets: z.literal(2),
     /** 이 일의 비법 단계에 오르면 자리가 하나 더 생긴다(짝은 앞의 두 자리로만 본다) */
     extra: z.strictObject({ job: contentId, tier: count }),
@@ -1767,6 +1788,7 @@ export const gearSchema = z.strictObject({
 });
 export type GearConfig = z.infer<typeof gearSchema>;
 export type TraitDef = GearConfig['engrave']['traits'][number];
+export type AlloyDef = GearConfig['alloys']['list'][number];
 export type GemNature = GearConfig['gems']['natures'][number];
 export type GemPair = GearConfig['gems']['pairs'][number];
 
@@ -2468,7 +2490,7 @@ export const raritySchema = z.strictObject({
   /** 공방: 이 품질부터 하나가 더 좋은 품질로 나온다(market.json quality의 순번) */
   workshop: z.strictObject({
     minQuality: count,
-    quality: z.strictObject({ rare: count, epic: count }),
+    quality: z.strictObject({ rare: count, epic: count, legend: count }),
   }),
   /** 낚시: 빛나는 그림자의 크기, 에픽 고비(감은 정도가 at을 넘을 때마다) */
   fishing: z.strictObject({

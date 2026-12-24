@@ -357,7 +357,7 @@ export function createWorkshopScene(
     const avg = Math.round(average() * 100);
     g.fillText(
       label('average')
-        .replace('{score}', String(avg))
+        .replace('{score}', `${plan.naming && scores().every((s) => s >= 1) ? '✒️ ' : ''}${avg}`)
         .replace('{quality}', label(`q${qualityOf(plan, average())}`)),
       w - 16,
       12,

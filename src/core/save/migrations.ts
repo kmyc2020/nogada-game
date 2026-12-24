@@ -449,6 +449,13 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 32 },
     gear: { ...(s.gear as object), gems: {} },
   }),
+  // v33 (M8-09b): 입힌 쇠와 오늘 새긴 이름
+  32: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 33 },
+    gear: { ...(s.gear as object), alloy: {} },
+    today: { ...(s.today as object), named: false },
+  }),
 };
 
 export class MigrationError extends Error {

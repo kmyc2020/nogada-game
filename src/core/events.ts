@@ -123,6 +123,7 @@ export type GameEvent =
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
   | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
   | { type: 'gear/broke'; toolId: string }
+  | { type: 'gear/alloyed'; toolId: string; alloyId: string; price: number }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
   /** fresh: 이 짝을 처음 이뤘다 */
   | {

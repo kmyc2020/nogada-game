@@ -23,12 +23,12 @@ export function gemOf(data: GameData, itemId: string): { nature: GemNature; powe
 
 /** 이 도구의 보석 자리 수(없으면 0) */
 export function socketsOf(state: GameState, data: GameData, tool: ToolDef): number {
-  const { minTier, sockets, extra } = data.gear.gems;
+  const { minTier, workSlots, sockets, extra } = data.gear.gems;
   const use = gemUse(data, tool);
   const worthy =
     use === 'gear'
       ? tool.tier >= minTier
-      : !!data.slotById[tool.slot]?.job && (tool.tier >= minTier || !!tool.made);
+      : workSlots.includes(tool.slot) && (tool.tier >= minTier || !!tool.made);
   if (!worthy) return 0;
   return sockets + (hasTrick(state, data, extra.job, extra.tier) ? 1 : 0);
 }
@@ -53,6 +53,16 @@ export const scaleGem = (e: GemEffect, power: number): Effect => {
   if ('mul' in e) return { stat: e.stat, mul: n(1 + e.mul * power) };
   return { stat: e.stat, add: e.once ? e.add : n(e.add * power) };
 };
+
+/**
+ * 그 일을 하고 있는 것으로 친 상태. 작업 도구의 보석은 일하는 동안만 들으므로,
+ * 시작하기 전에 확률이나 덤을 셈할 때 쓴다. 박은 보석이 없으면 그대로 돌려준다
+ */
+export function onJob(state: GameState, jobId: string): GameState {
+  if (state.jobs.active?.jobId === jobId || Object.keys(state.gear.gems).length === 0) return state;
+  const active = { ...state.jobs.active, jobId } as NonNullable<GameState['jobs']['active']>;
+  return { ...state, jobs: { ...state.jobs, active } };
+}
 
 /** 박은 보석들이 주는 효과(언제 듣는지는 따지지 않는다) */
 export function gemEffects(data: GameData, tool: ToolDef, gems: readonly string[]): Effect[] {

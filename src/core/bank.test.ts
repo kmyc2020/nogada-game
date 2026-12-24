@@ -57,6 +57,7 @@ describe('입출금', () => {
       fame: {},
       nightBoat: false,
       graft: false,
+      named: false,
     });
     expect(r.events).toEqual([{ type: 'bank/withdrew', amount: 100, balance: 500 }]);
   });

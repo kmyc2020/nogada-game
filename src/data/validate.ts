@@ -1372,6 +1372,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[x.region])
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);
   });
+  gear.alloys.list.forEach((x, i) => {
+    const at = `alloys.list[${i}]`;
+    if (gear.alloys.list.findIndex((y) => y.id === x.id) !== i)
+      push(FILE_NAMES.gear, `${at}.id`, `ID가 겹칩니다: ${x.id}`);
+    x.items.forEach((n, j) => checkItemRef(n.item, FILE_NAMES.gear, `${at}.items[${j}].item`));
+    checkEffects(x.weapon, FILE_NAMES.gear, `${at}.weapon`);
+    checkEffects(x.armor, FILE_NAMES.gear, `${at}.armor`);
+  });
   // 보석(M8-09b): 광물 가운데 보석은 모두 성질이 하나, 짝은 성질 둘의 모든 짝에 하나씩
   const { natures, pairs, power, extra } = gear.gems;
   const natureIds = natures.map((n) => n.id);
@@ -1383,6 +1391,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (power[item.rarity ?? 'common'] === undefined)
       push(FILE_NAMES.gear, 'gems.power', `등급의 힘이 없습니다: ${item.rarity}`);
   }
+  for (const id of gear.gems.workSlots)
+    if (!slotById[id]?.job || slotById[id]?.gear)
+      push(FILE_NAMES.gear, 'gems.workSlots', `작업 도구 칸이 아닙니다: ${id}`);
   if (!jobById[extra.job])
     push(FILE_NAMES.gear, 'gems.extra.job', `없는 노가다입니다: ${extra.job}`);
   const pairKey = (a: string, b: string) => [a, b].sort().join('+');

@@ -382,9 +382,16 @@ export const villageText = {
       title: '버릇 새기기',
       done: (gear: string, trait: string) => `${gear} — ${trait} 새김!`,
     },
+    naming: '이름 새기기: 오늘 여섯 차례를 모두 맞추면 하나가 전설 물건이 됩니다.',
+    alloy: {
+      title: '쇠 섞기',
+      go: (name: string, price: string) => `${name} 입히기 (${price})`,
+      done: (gear: string, alloy: string) => `${gear}에 ${alloy}를 입혔습니다.`,
+    },
     tabs: { weapon: '무기', armor: '갑옷', work: '작업 도구', gems: '보석', supplies: '준비물' },
     gems: {
       tools: '보석 자리가 있는 도구',
+      steady: '맞아도 밀리지 않음',
       none: '빈자리',
       sockets: '보석 자리',
       empty: '빈자리',

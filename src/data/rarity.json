@@ -59,7 +59,8 @@
     "minQuality": 2,
     "quality": {
       "rare": 4,
-      "epic": 5
+      "epic": 5,
+      "legend": 6
     }
   },
   "fishing": {

@@ -5,6 +5,7 @@
  * - 셋 가운데 둘이 맞으면 징조가 보이고, 맞은 것이 실마리로 남는다. 헛걸음이 없다.
  * - 실마리는 전설마다 넷(소문·자리·때·방법)이고 이웃·명성·에픽·징조 어느 길로도 모인다. 다 모으면 조건이 그대로 적힌다.
  */
+import { onJob } from './gems';
 import { giftsOf, hasPet, isWith } from './pets';
 import type { GameData, LegendDef, ToolDef } from '../data';
 import { moonOn } from './calendar';
@@ -65,7 +66,10 @@ export function isLegendTime(
 export function legendChance(state: GameState, data: GameData, def: LegendDef): number {
   const { base, perMiss } = data.legends.chance;
   const missed = state.legends.misses[def.id] ?? 0;
-  return Math.min(1, (base + perMiss * missed) * statValue(state, data, STAT.luckMul));
+  return Math.min(
+    1,
+    (base + perMiss * missed) * statValue(onJob(state, def.job), data, STAT.luckMul),
+  );
 }
 
 /** 이 판에서 만나는지(조건이 모두 맞을 때만 묻는다) */

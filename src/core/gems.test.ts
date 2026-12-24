@@ -5,8 +5,10 @@ import type { Action } from './actions';
 import { fighterOf } from './fighter';
 import { gemEffects, gemOf, pairOf, socketsOf } from './gems';
 import { computeStats, statValue } from './progression';
+import { findChance } from './rarity';
 import { reduce } from './reducer';
 import { itemCount } from './selectors';
+import { firstRoundRate } from './variety';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -82,6 +84,26 @@ describe('보석 박기', () => {
       return statValue(x, data, 'round.yield');
     };
     expect(at('job.mining')).toBeCloseTo(at('job.fishing') + 0.01 * gemOf(data, 'gem.jade')!.power);
+  });
+
+  it('판을 시작하기 전에 보이는 확률과 첫 판 덤에도 그 일의 보석이 들어간다', () => {
+    const s = ready();
+    s.inventory.push({ itemId: 'gem.star_amethyst', qty: 2, age: 0, quality: 0 });
+    const lucky = run(s, gem(PICK, 0, 'gem.star_amethyst'));
+    expect(findChance(lucky, data, 'job.mining', 'rare')).toBeGreaterThan(
+      findChance(s, data, 'job.mining', 'rare'),
+    );
+    expect(findChance(lucky, data, 'job.fishing', 'rare')).toBe(
+      findChance(s, data, 'job.fishing', 'rare'),
+    );
+    const hot = run(s, gem(PICK, 0, 'gem.ruby'));
+    expect(firstRoundRate(hot, data, 'job.mining')).toBeCloseTo(
+      firstRoundRate(s, data, 'job.mining') * (1 + 0.08 * gemOf(data, 'gem.ruby')!.power),
+    );
+  });
+
+  it('얻는 것이 없는 밭 돌보기의 도구에는 자리가 없다', () => {
+    expect(socketsOf(ready(), data, data.toolById['tool.hoe.horn']!)).toBe(0);
   });
 
   it('자리가 없거나 없는 보석, 모르는 물건은 박을 수 없다', () => {

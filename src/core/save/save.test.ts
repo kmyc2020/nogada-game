@@ -307,6 +307,7 @@ describe('마이그레이션', () => {
       wear: {},
       keen: {},
       gems: {},
+      alloy: {},
     });
     expect(state.explore).toEqual({});
   });

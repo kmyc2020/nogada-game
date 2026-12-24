@@ -327,6 +327,8 @@ export function bar(g: Ctx, y: number, title: string, v: number, max: number, co
 }
 
 export interface HeroView {
+  /** 입힌 쇠의 빛깔 */
+  blade?: string | null;
   /** 무기에 박은 보석의 빛깔 */
   glow?: string | null;
   me: Pick<DuelState['me'], 'x' | 'y' | 'dir' | 'moving' | 'swing' | 'dash' | 'safeUntil'>;
@@ -422,13 +424,13 @@ function drawWeapon(g: Ctx, v: HeroView): void {
   }
   if (weapon.id === 'style.spear') {
     line(g, push - 8, push + 38, 4, '#8a5a2b');
-    line(g, push + 38, push + 48, 6, '#ced4da');
+    line(g, push + 38, push + 48, 6, v.blade ?? '#ced4da');
   } else if (weapon.id === 'style.club') {
     line(g, push, push + 14, 5, '#8a5a2b');
-    line(g, push + 14, push + 34, 11, '#a06a35');
+    line(g, push + 14, push + 34, 11, v.blade ?? '#a06a35');
   } else {
     line(g, push, push + 9, 5, '#8a5a2b');
-    line(g, push + 10, push + 36, 5, '#dee2e6');
+    line(g, push + 10, push + 36, 5, v.blade ?? '#dee2e6');
   }
   g.restore();
 }

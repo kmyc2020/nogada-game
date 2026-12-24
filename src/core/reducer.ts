@@ -99,6 +99,8 @@ import {
 } from './road';
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
+  alloyBlock,
+  alloyCost,
   engraveBlock,
   engraveCost,
   gearPlus,
@@ -453,6 +455,7 @@ function finishRound(
     if (downed) spendMinutes(draft, ctx.data, minutesLeftOf(draft, ctx.data));
   }
   if (active.night) draft.today.nightBoat = true;
+  if (rewards.named) draft.today.named = true;
   const firstWin =
     outing?.firstWin ??
     (!!rewards.trip?.won && trailRecord(ctx.before, rewards.trip.siteId).wins === 0);
@@ -699,7 +702,7 @@ const handlers: HandlerTable = {
     const cannotMake = makeBlock(before, data, tool);
     if (cannotMake) return ctx.reject(cannotMake);
     spend(draft, price);
-    const quality = useIngredients(draft, data, madeItems(tool));
+    const quality = useIngredients(draft, data, madeItems(tool), true);
     if (gear && quality > 0) draft.gear.quality[tool.id] = quality;
     draft.tools.owned.push(tool.id);
     const spent = gear ? 'spent.gear' : 'spent.tools';
@@ -751,6 +754,18 @@ const handlers: HandlerTable = {
     draft.gear.trait[toolId] = traitId;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
+  },
+  'gear/alloy': (draft, { toolId, alloyId }, ctx) => {
+    const { data, before } = ctx;
+    const block = alloyBlock(before, data, toolId, alloyId);
+    if (block) return ctx.reject(block);
+    const alloy = data.gear.alloys.list.find((x) => x.id === alloyId)!;
+    const cost = alloyCost(before, data, data.toolById[toolId]!, alloy);
+    spend(draft, cost.money);
+    useIngredients(draft, data, cost.items);
+    draft.gear.alloy[toolId] = alloyId;
+    draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
+    ctx.emit({ type: 'gear/alloyed', toolId, alloyId, price: cost.money });
   },
   'gear/gem': (draft, { toolId, at, itemId }, ctx) => {
     const { data, before } = ctx;

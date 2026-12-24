@@ -19,7 +19,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 32;
+export const SAVE_VERSION = 33;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -276,6 +276,8 @@ export interface GameState {
     keen: Record<string, number>;
     /** 박은 보석(M8-09b): 도구 ID → 물건 ID들. 앞의 둘이 짝을 이룬다. 비었으면 적지 않는다 */
     gems: Record<string, string[]>;
+    /** 입힌 쇠(M8-09b): 도구 ID → 쇠 ID */
+    alloy: Record<string, string>;
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
@@ -338,6 +340,8 @@ export interface GameState {
     nightBoat: boolean;
     /** 오늘 접붙였는지 (M8-07f) */
     graft: boolean;
+    /** 오늘 이름을 새겼는지(장인 비법 3단, M8-09b) */
+    named: boolean;
   };
   /** 가장 최근 정산 리포트(첫날에는 null) */
   lastReport: DayReport | null;
@@ -381,7 +385,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     depots: {},
     visits: {},
     tools: { owned: [...start.tools], equipped },
-    gear: { plus: {}, quality: {}, trait: {}, wear: {}, keen: {}, gems: {} },
+    gear: { plus: {}, quality: {}, trait: {}, wear: {}, keen: {}, gems: {}, alloy: {} },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
     pets: {
@@ -411,7 +415,15 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     fame: structuredClone(NEW_FAME),
     legends: structuredClone(NEW_LEGENDS),
     resources: {},
-    today: { earned: 0, spent: 0, jobs: {}, fame: {}, nightBoat: false, graft: false },
+    today: {
+      earned: 0,
+      spent: 0,
+      jobs: {},
+      fame: {},
+      nightBoat: false,
+      graft: false,
+      named: false,
+    },
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },

@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import { seasonOf } from '../../core/calendar';
 import { carryPayPerBox } from '../../core/jobs/carry';
+import { hasTrick } from '../../core/fame';
 import { canFishDark, nightBoatWaits } from '../../core/jobs/fishing';
 import {
   haggleSlotsAt,
@@ -630,6 +631,11 @@ export function WorkshopWindow({ state, data }: WindowProps) {
           </Chip>
         </div>
       </Detail>
+      {hasTrick(state, data, job.id, 3) && !state.today.named && (
+        <p class="notice notice--good" data-testid="workshop-naming">
+          ✒️ {text.village.smith.naming}
+        </p>
+      )}
       <StartBar
         state={state}
         data={data}

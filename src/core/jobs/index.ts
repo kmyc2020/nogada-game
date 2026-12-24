@@ -75,6 +75,8 @@ export interface JobReward {
   mend?: { toolId: string; cost: RepairCost; keen: boolean };
   /** 하나가 더 좋은 품질로 나왔으면 그 품질(걸작·보물, M8-07a) */
   masterwork?: number;
+  /** 이름을 새겼다(장인 비법 3단, M8-09b) */
+  named?: boolean;
   /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
   trip?: TripOutcome & { lost: boolean };
   /** 탐험에서 먹이를 준 동물(M5-05) */
@@ -283,7 +285,10 @@ const workshop: JobRules = {
       Math.max(replay.replay.quality, data.rarity.workshop.quality.rare - 1),
       replay.replay.quality + up,
     );
-    const masterwork = rollMasterwork(state, data, plan.recipeId, quality, [day, hour]);
+    const named = !!plan.naming && replay.replay.score >= 1;
+    const masterwork = named
+      ? data.rarity.workshop.quality.legend
+      : rollMasterwork(state, data, plan.recipeId, quality, [day, hour]);
     return {
       items: new Map([[goods.output.itemId, goods.output.qty]]),
       money: 0,
@@ -291,6 +296,7 @@ const workshop: JobRules = {
       consumeFilter: (lot) => usableLot(data, lot),
       quality,
       ...(masterwork !== null && { masterwork }),
+      ...(named && { named }),
       stats: { 'workshop.batches': goods.batches },
     };
   },

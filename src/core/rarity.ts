@@ -6,6 +6,7 @@
  * 에픽은 못 만난 판마다 조금씩 잘 나오고, 손에 넣으면 처음으로 돌아간다.
  */
 import type { FindDef, GameData, Rarity } from '../data';
+import { onJob } from './gems';
 import { isUnlocked, statValue } from './progression';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
@@ -38,7 +39,8 @@ export const gradeColor = (data: GameData, grade: Rarity | null): string =>
   data.rarity.grades[gradeRank(data, grade)]!.color;
 
 /** 이 노가다의 귀한 것 운. extra는 미끼처럼 판마다 더하는 운 */
-export function luckOf(state: GameState, data: GameData, jobId: string, extra = 0): number {
+export function luckOf(idle: GameState, data: GameData, jobId: string, extra = 0): number {
+  const state = onJob(idle, jobId);
   const stat = data.rarity.luck[jobId];
   if (!stat) return 0;
   return Math.max(0, statValue(state, data, stat) + statValue(state, data, STAT.luckAll) + extra);
@@ -60,13 +62,14 @@ const huntRounds = (state: GameState, data: GameData) =>
 
 /** 직접 한 판에 만날 확률 */
 export function findChance(
-  state: GameState,
+  idle: GameState,
   data: GameData,
   jobId: string,
   grade: 'rare' | 'epic',
   extra = 0,
 ): number {
   if (!data.rarity.luck[jobId]) return 0;
+  const state = onJob(idle, jobId);
   const luck = luckOf(state, data, jobId, extra);
   const { rare, epic } = data.rarity;
   const mul = luckMul(state, data, jobId);

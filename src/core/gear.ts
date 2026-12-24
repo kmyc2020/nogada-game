@@ -5,11 +5,12 @@
  * - 벼린 쇠의 품질 평균이 장비 품질이 되고, 품질과 강화만큼 능력치가 비율로 오른다.
  * - 강화는 늘 성공하고 부서지지 않는다. 난수를 쓰지 않는다.
  */
-import type { Effect, GameData, ToolDef, TraitDef } from '../data';
+import type { Effect, GameData, ToolDef, TraitDef, AlloyDef } from '../data';
 import { priced, statValue } from './progression';
 import { wearMul } from './repair';
 import { STAT } from './statIds';
 import type { RejectReason } from './events';
+import { hasTrick } from './fame';
 import { activeGems } from './gems';
 import type { GameState, Lot } from './state';
 
@@ -27,7 +28,7 @@ export function gearMul(data: GameData, slotId: string, plus: number, quality: n
 
 /** 이 장비가 주는 효과(강화·품질 포함). 장비가 아니면 도구 효과 그대로 */
 export function toolEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
-  const gems = activeGems(state, data, tool);
+  const gems = [...activeGems(state, data, tool), ...alloyEffects(state, data, tool)];
   if (!isGear(data, tool)) return [...tool.effects, ...gems];
   const mul =
     gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id)) *
@@ -147,11 +148,60 @@ export function engraveBlock(
   return null;
 }
 
-/** 재료를 쓴다. 품질이 좋은 것부터 넣고, 품질이 있는 재료(벼린 쇠)의 평균 품질을 돌려준다 */
+// ── 쇠 섞기 (M8-09b) ─────────────────────────────────────────
+
+/** 입힌 쇠 */
+export const alloyOf = (state: GameState, data: GameData, toolId: string): AlloyDef | null =>
+  data.gear.alloys.list.find((x) => x.id === state.gear.alloy[toolId]) ?? null;
+
+/** 그 쇠를 이 장비에 입히면 붙는 힘 */
+export const alloyFor = (data: GameData, tool: ToolDef, alloy: AlloyDef): Effect[] =>
+  tool.slot === data.gear.engrave.slot ? alloy.weapon : alloy.armor;
+
+function alloyEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
+  const alloy = alloyOf(state, data, tool.id);
+  return alloy ? alloyFor(data, tool, alloy) : [];
+}
+
+export const alloyCost = (state: GameState, data: GameData, tool: ToolDef, alloy: AlloyDef) => ({
+  money: Math.round(toolPrice(state, data, tool) * data.gear.alloys.moneyRatio),
+  items: alloy.items.map((i): Ingredient => ({ itemId: i.item, qty: i.qty })),
+});
+
+/** 쇠를 섞을 수 있는 장인인지(비법 2단) */
+export const canAlloy = (state: GameState, data: GameData): boolean =>
+  hasTrick(state, data, data.jobs.workshop.id, 2);
+
+export function alloyBlock(
+  state: GameState,
+  data: GameData,
+  toolId: string,
+  alloyId: string,
+): RejectReason | null {
+  const tool = data.toolById[toolId];
+  const alloy = data.gear.alloys.list.find((x) => x.id === alloyId);
+  if (!tool || !isGear(data, tool)) return 'unknown-tool';
+  if (!alloy) return 'unknown-trait';
+  if (!canAlloy(state, data)) return 'locked';
+  if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
+  if (state.jobs.active) return 'job-in-progress';
+  if (state.gear.alloy[toolId] === alloyId) return 'already-done';
+  if (smithTier(state, data) < 1) return 'wrong-region';
+  const cost = alloyCost(state, data, tool, alloy);
+  if (!hasIngredients(state, cost.items)) return 'not-enough-items';
+  if (state.player.money < cost.money) return 'not-enough-money';
+  return null;
+}
+
+/**
+ * 재료를 쓰고, 품질이 있는 재료(벼린 쇠)의 평균 품질을 돌려준다.
+ * 새로 벼릴 때만 품질이 결과에 남으므로 좋은 것부터 넣고, 나머지는 못한 것부터 쓴다
+ */
 export function useIngredients(
   draft: GameState,
   data: GameData,
   items: readonly Ingredient[],
+  best = false,
 ): number {
   let graded = 0;
   let sum = 0;
@@ -160,7 +210,7 @@ export function useIngredients(
     let left = qty;
     const lots: Lot[] = draft.inventory
       .filter((l) => l.itemId === itemId)
-      .sort((a, b) => b.quality - a.quality || b.age - a.age);
+      .sort((a, b) => (best ? b.quality - a.quality : a.quality - b.quality) || b.age - a.age);
     for (const lot of lots) {
       const take = Math.min(left, lot.qty);
       lot.qty -= take;

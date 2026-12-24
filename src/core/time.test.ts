@@ -68,6 +68,7 @@ describe('활동 시간과 돈 흐름', () => {
       fame: {},
       nightBoat: false,
       graft: false,
+      named: false,
     });
   });
 });
@@ -87,6 +88,7 @@ describe('잠자기와 일일 정산', () => {
       fame: {},
       nightBoat: false,
       graft: false,
+      named: false,
     });
     expect(state.lastReport).toMatchObject({
       day: 1,
