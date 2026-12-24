@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
-import { petsOf, petFoods, petLevel, giftsOf, hasPet, petsToMeet } from '../../core/pets';
+import { petsOf, petFoods, petLevel, giftsOf, hasPet, petSlots, petsToMeet } from '../../core/pets';
 import { statValue } from '../../core/progression';
 import { gearInUse, isBroken, shakyGear } from '../../core/repair';
 import { itemCount } from '../../core/selectors';
@@ -252,35 +252,31 @@ export function Friends({
   );
   // 누르면 맨 앞에 서고, 맨 앞을 다시 누르면 마당에서 쉰다
   const lead = state.pets.with[0] ?? null;
-  const goes = (no: number | null) => (no === null ? lead === null : state.pets.with.includes(no));
-  const pick = (no: number | null) =>
-    game.dispatch(
-      no !== null && no === lead ? { type: 'pet/leave', pet: no } : { type: 'pet/take', pet: no },
-    );
+  // 자리가 차 있으면 함께하는 펫 안에서만 차례를 바꾼다. 여기서 다른 펫의 도움이 사라지지 않게 한다(M8-10e)
+  const free = state.pets.with.length < petSlots(state, data);
+  const goes = (no: number) => state.pets.with.includes(no);
+  const pick = (no: number) =>
+    game.dispatch(no === lead ? { type: 'pet/leave', pet: no } : { type: 'pet/take', pet: no });
   return (
     <>
       {mine.length > 0 && (
         <div class="pet-pick" role="group" aria-label={tr.pet} data-testid="trail-pets">
-          {[null, ...mine].map((p) => (
-            <button
-              key={p?.own.no ?? 'none'}
-              type="button"
-              class={`button${(p?.own.no ?? null) === lead ? ' button--primary' : ''}`}
-              aria-pressed={goes(p?.own.no ?? null)}
-              aria-label={p?.def.name ?? tr.noPet}
-              disabled={!!state.jobs.active}
-              onClick={() => pick(p?.own.no ?? null)}
-              data-testid={`take-${p?.def.id ?? 'none'}`}
-            >
-              {p ? (
-                <>
-                  <span class="pet-pick__emoji">{p.def.emoji}</span> {petLevel(data, p)}
-                </>
-              ) : (
-                tr.noPet
-              )}
-            </button>
-          ))}
+          {mine
+            .filter((p) => free || goes(p.own.no))
+            .map((p) => (
+              <button
+                key={p.own.no}
+                type="button"
+                class={`button${p.own.no === lead ? ' button--primary' : ''}`}
+                aria-pressed={goes(p.own.no)}
+                aria-label={p.def.name}
+                disabled={!!state.jobs.active}
+                onClick={() => pick(p.own.no)}
+                data-testid={`take-${p.def.id}`}
+              >
+                <span class="pet-pick__emoji">{p.def.emoji}</span> {petLevel(data, p)}
+              </button>
+            ))}
         </div>
       )}
       {meets.length > 0 && (

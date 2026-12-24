@@ -502,7 +502,6 @@ export const villageText = {
     tired: (name: string, share: number) =>
       `💦 ${name}도 지쳤어요! 이번에는 ${Math.round(share * 100)}% 약합니다`,
     pet: '함께 갈 동료',
-    noPet: '혼자',
     treatReady: '먹이 있음',
     treatNone: '먹이 없음',
   },

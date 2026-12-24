@@ -438,7 +438,8 @@ export function createDuelScene(
       disc(g, s.trap.x, s.trap.y + 6, cfg.trap.radius, 'rgba(60,45,25,0.35)');
       emojiAt(g, cfg.trap.emoji, s.trap.x, s.trap.y + 4, 24);
     }
-    if (!s.vital) return;
+    // 둔갑한 동안 급소를 보이면 어느 쪽이 진짜인지 드러난다
+    if (!s.vital || s.foe.twins.length > 0) return;
     const { dir, until } = s.vital;
     const { x, y } = s.foe;
     const half = (cfg.vital.arc * Math.PI) / 360;

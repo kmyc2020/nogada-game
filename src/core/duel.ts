@@ -769,7 +769,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
 
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
   if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
-    const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - foe.y, me.x - foe.x);
+    const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - mark.y, me.x - mark.x);
     me.dash = { until: s.t + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a), cut: false };
     // 돌아온 것 하나를 쓰고, 다음 것이 언제 되는지 본다
     const slot = me.dashSlots.findIndex((at) => at <= s.t);
@@ -1016,8 +1016,8 @@ function landStrike(
     return;
   // 뛰어올라 있는 동안은 맞지 않는다
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
-  strikeVital(p, s);
   unmask(p, s);
+  strikeVital(p, s);
   const open = foeIsOpen(p, s);
   const curled = foeIsCurled(p, s) && !strike.pierce;
   // 공격을 흘린 뒤의 한 대(틈새 치기)
@@ -1118,10 +1118,12 @@ function splitUp(p: DuelPlan, s: DuelState, count: number): void {
 
 // ── 사냥꾼 비법 (M8-08d) ────────────────────────────────────
 
-/** 하던 것을 멈추고 주저앉는다 */
+/** 하던 것을 멈추고 주저앉는다. 이미 주저앉았으면 더 긴 쪽을 따르고, 온통 덮던 것도 함께 멎는다 */
 function floor(s: DuelState, ms: number): void {
-  s.foe.queue = [s.foe.queue[0]!];
-  setPhase(s, 'stunned', ms);
+  const { foe } = s;
+  foe.queue = [foe.queue[0]!];
+  s.hazards = s.hazards.filter((h) => h.kind !== 'flood');
+  setPhase(s, 'stunned', foe.phase === 'stunned' ? Math.max(ms, foe.until - s.t) : ms);
 }
 
 /** 땅에 있는 적이 덫을 밟으면 발이 묶인다 */
@@ -1538,10 +1540,12 @@ function dropMarks(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 
 function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'flood' }>): void {
   const rng = createRng(p.seed, 'duel-flood', s.hazardCount);
   const r = move.radius;
-  let from: Spot = { x: s.me.x, y: s.me.y };
+  // 어느 자리에 섰든 다음 차례에 갈 곳이 있게, 자리마다 저마다의 다음 자리를 둔다
+  let last: Spot[] = [];
   for (let i = 0; i < move.waves; i++) {
     const spots: Spot[] = [];
-    for (let tries = 0; spots.length < move.safe && tries < 60; tries++) {
+    for (let tries = 0; spots.length < move.safe; tries++) {
+      const from = last[spots.length] ?? s.me;
       const a = rng.range(0, Math.PI * 2);
       const far = rng.range(80, 80 + move.every / 18);
       const x = clamp(from.x + Math.cos(a) * far, ARENA.left + r, ARENA.right - r);
@@ -1550,7 +1554,9 @@ function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'fl
         Math.hypot(x - from.x, y - from.y) > 60 &&
         Math.hypot(x - s.foe.x, y - s.foe.y) > duelEnemy(p).radius + r * 0.7 &&
         spots.every((v) => Math.hypot(x - v.x, y - v.y) > r * 2.2);
-      if (clear || tries > 50) spots.push({ x, y });
+      if (!clear && tries < 50) continue;
+      spots.push({ x, y });
+      tries = 0;
     }
     const born = s.t + i * move.every;
     s.hazards.push({
@@ -1563,7 +1569,7 @@ function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'fl
       damage: move.damage,
       emoji: move.emoji,
     });
-    from = spots[0]!;
+    last = spots;
   }
 }
 

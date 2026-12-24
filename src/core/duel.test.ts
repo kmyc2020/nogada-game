@@ -626,13 +626,41 @@ describe('큰 사냥의 공격(M8-06a)', () => {
       const q = { ...p, seed: `flood${seed}` };
       const s = facing(q, move.id, 'windup', 0, 150);
       press(q, s, {});
-      const waves = s.hazards.flatMap((h) => (h.kind === 'flood' ? [h.spots[0]!] : []));
+      const waves = s.hazards.flatMap((h) => (h.kind === 'flood' ? [h.spots] : []));
       expect(waves).toHaveLength(move.waves);
-      [{ x: s.me.x, y: s.me.y }, ...waves].reduce((a, b) => {
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(walk);
-        return b;
-      });
+      // 어느 자리에 섰든 다음 자리 가운데 하나에는 닿는다
+      const near = (a: { x: number; y: number }, to: (typeof waves)[number]) =>
+        Math.min(...to.map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+      expect(near(s.me, waves[0]!)).toBeLessThan(walk);
+      for (let i = 1; i < waves.length; i++)
+        for (const a of waves[i - 1]!) expect(near(a, waves[i]!)).toBeLessThan(walk);
     }
+  });
+
+  it('급소: 둔갑한 진짜를 급소 쪽에서 쳐도 더 오래 주저앉고, 덮던 불은 함께 멎는다', () => {
+    const s = cast('move.split');
+    const move = moveOf('move.split');
+    if (move.kind !== 'split') throw new Error('둔갑이 아닙니다');
+    Object.assign(s.me, { x: s.foe.x, y: s.foe.y + 45 });
+    s.vital = { dir: Math.PI / 2, until: 1e9 };
+    const events = run(p, s, 400, { attackPressed: true }).map((e) => e.type);
+    expect(events).toEqual(expect.arrayContaining(['unmask', 'vital']));
+    expect(s.foe.until - s.foe.from).toBe(move.stun);
+
+    const b = cast('move.blaze');
+    Object.assign(b.me, { x: b.foe.x, y: b.foe.y + 45 });
+    b.vital = { dir: Math.PI / 2, until: 1e9 };
+    run(p, b, 400, { attackPressed: true });
+    expect(b.foe.phase).toBe('stunned');
+    expect(b.hazards).toEqual([]);
+  });
+
+  it('선 채로 구르면 눈앞의 것에게서 멀어진다(진짜가 어디인지 드러나지 않게)', () => {
+    const s = cast('move.split');
+    const twin = s.foe.twins[0]!;
+    Object.assign(s.me, { x: twin.x, y: twin.y + 50 });
+    press(p, s, { dash: true });
+    expect(s.me.dash!.dy).toBeCloseTo(1);
   });
 
   it('불꼬리 달리기: 달린 자리에 불길이 남았다가 꺼진다', () => {

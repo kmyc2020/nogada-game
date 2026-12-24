@@ -560,7 +560,8 @@ export function createFieldScene(
     // 우두머리를 이기고 여기서 쪽지를 받을 수 있다
     if (def.open.by === 'clue') return can || !!plan.canOpen?.(def.id);
     const { open: how } = def;
-    return how.by === 'pet' ? mine(how.pet) : can;
+    // 함께하는 펫이면 곁에서 안 걸어도 열고(can), 여기서 막 사귄 펫도 연다
+    return can || (how.by === 'pet' && mine(how.pet));
   }
 
   const nearWork = () =>
