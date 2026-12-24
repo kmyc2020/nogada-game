@@ -1612,6 +1612,33 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       push(FILE_NAMES.pets, `${at}.pets`, '짝에는 일반 여섯 가운데 하나가 끼어야 합니다');
     checkEffects(duo.effects, FILE_NAMES.pets, `${at}.effects`);
   });
+  pets.skills.list.forEach((skill, i) => {
+    const at = `skills.list[${i}]`;
+    if (pets.skills.list.findIndex((s) => s.id === skill.id) !== i)
+      push(FILE_NAMES.pets, at, '같은 재주가 둘 있습니다');
+    if (!skill.effects.length && !skill.duel && !skill.gift)
+      push(FILE_NAMES.pets, at, '하는 일이 없는 재주입니다');
+    checkEffects(skill.effects, FILE_NAMES.pets, `${at}.effects`);
+  });
+  for (const { id, value } of pets.gear.slots) {
+    if (value.length !== pets.gear.cost.length)
+      push(FILE_NAMES.pets, `gear.${id}`, '값과 힘의 단계 수가 다릅니다');
+    for (const c of pets.gear.cost)
+      for (const { item } of c.items[id] ?? [{ item: '' }])
+        if (!itemById[item]) push(FILE_NAMES.pets, `gear.${id}`, `없는 물건입니다: ${item}`);
+  }
+  for (const { nature } of pets.gear.gems)
+    if (!gear.gems.natures.some((n) => n.id === nature))
+      push(FILE_NAMES.pets, 'gear.gems', `없는 성질입니다: ${nature}`);
+  for (const { id, when } of pets.coats) {
+    const known: readonly string[] = [
+      ...world.weather.kinds,
+      ...world.sky.kinds,
+      ...game.calendar.seasons,
+    ].map((k) => k.id);
+    for (const x of [...(when.weather ?? []), ...(when.sky ?? []), when.season ?? known[0]!])
+      if (!known.includes(x)) push(FILE_NAMES.pets, id, `없는 날씨·철입니다: ${x}`);
+  }
   if (pets.ways.minTier >= cooking.tiers.length)
     push(FILE_NAMES.pets, 'ways.minTier', '그런 음식 등급이 없습니다');
   if (pets.ways.minLevel > pets.grades.common.cap)

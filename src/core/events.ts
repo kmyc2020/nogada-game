@@ -78,6 +78,8 @@ export type RejectReason =
   | 'pet-locked'
   | 'pet-with'
   | 'pets-full'
+  | 'skills-full'
+  | 'pet-shy'
   | 'egg-offer'
   | 'egg-meal'
   | 'cry-rest'
@@ -175,6 +177,10 @@ export type GameEvent =
   | { type: 'pet/arranged'; pets: number }
   | { type: 'pet/fused'; grade: string }
   | { type: 'pet/raised'; petId: string; cap: number }
+  /** 놀아 주었다(M9-04): 익힌 재주와 찾아낸 빛깔이 있으면 그 ID */
+  | { type: 'pet/played'; pet: number; hearts: number; skill: string | null; coat: string | null }
+  | { type: 'pet/showed'; pet: number; money: number }
+  | { type: 'pet/born'; pet: number }
   | { type: 'pet/promoted'; petId: string; grade: PetGrade }
   | { type: 'pet/yard-built'; yard: number; price: number }
   | { type: 'supply/bought'; itemId: string; qty: number; price: number }

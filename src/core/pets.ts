@@ -8,6 +8,7 @@
  *   앞의 둘(`company`)은 곁에서 걸으며 판 재주를 부리고, 맨 앞이 싸움에 나선다. 나머지는 도움만 준다.
  */
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
+import type { PetGearSlot } from '../data/schema';
 import type { RejectReason } from './events';
 import { levelForXp, selfLevel, xpForLevel } from './growth';
 import { isSpoiled } from './market';
@@ -39,6 +40,35 @@ export interface OwnedPet {
   day: number;
   /** 승급한 횟수(M8-10b). 등급은 태어난 등급에서 이만큼 위다 */
   up: number;
+  /** 지어 준 이름(M9-04 ③) */
+  name: string | null;
+  /** 찾아낸 숨은 빛깔들과 지금 입은 것 */
+  coats: string[];
+  coat: string | null;
+  /** 놀아 주며 쌓인 친함(하트) */
+  bond: number;
+  /** 익힌 재주, 끼운 재주, 배우는 재주마다 쌓인 하트, 지금 배우는 것(M9-04 ②) */
+  skills: { known: string[]; on: string[]; hearts: Record<string, number>; goal: string | null };
+  /** 닮은 부모 둘의 종류. 새끼는 정수나 돈이 되지 않는다 */
+  kin: [string, string] | null;
+}
+
+/** 펫 장비 하나(M9-04 ②). on = 걸고 있는 펫의 번호 */
+export interface PetGear {
+  slot: PetGearSlot;
+  tier: number;
+  gem: string | null;
+  on: number | null;
+}
+
+/** 품고 있는 둥지(M9-04 ③). day = 깨어나는 날 */
+export interface PetNest {
+  day: number;
+  kin: [string, string];
+  kind: string;
+  attr: PetAttr;
+  coat: string | null;
+  skill: string | null;
 }
 
 export interface PetExtra {
@@ -67,9 +97,33 @@ export interface PetsState {
   orders: Record<string, string>;
   /** 순찰하던 펫이 알려 준, 특이한 적이 나오는 날과 필드 */
   tip: { day: number; field: string } | null;
+  gear: PetGear[];
+  nest: PetNest | null;
+  /** 마지막으로 장날에 뽐낸 날(없으면 0), 온천에서 들은 이야기의 수(M9-04 ④) */
+  showed: number;
+  spa: number;
 }
 
-const PET_RANKS = ['common', 'rare', 'epic', 'legend', 'mythic'] as const;
+/** 갓 온 펫. 저장에 없는 펫의 모습을 셈할 때도 쓴다 */
+export const freshPet = (no: number, kind: string, attr: PetAttr, day: number): OwnedPet => ({
+  no,
+  kind,
+  attr,
+  exp: 0,
+  cap: 0,
+  way: null,
+  locked: false,
+  day,
+  up: 0,
+  name: null,
+  coats: [],
+  coat: null,
+  bond: 0,
+  skills: { known: [], on: [], hearts: {}, goal: null },
+  kin: null,
+});
+
+export const PET_RANKS = ['common', 'rare', 'epic', 'legend', 'mythic'] as const;
 
 /**
  * 승급한 펫의 모습(M8-10b). 번호 = 승급한 횟수(0은 그대로).
@@ -239,18 +293,8 @@ export function addPet(
   more: Partial<Pick<OwnedPet, 'attr' | 'exp' | 'locked'>> = {},
 ): OwnedPet {
   const { pets } = draft;
-  const own: OwnedPet = {
-    no: pets.nextNo,
-    kind,
-    attr: data.petById[kind]!.attr ?? data.pets.attrs[0]!.id,
-    exp: 0,
-    cap: 0,
-    way: null,
-    locked: false,
-    day: draft.clock.day,
-    up: 0,
-    ...more,
-  };
+  const attr = data.petById[kind]!.attr ?? data.pets.attrs[0]!.id;
+  const own = { ...freshPet(pets.nextNo, kind, attr, draft.clock.day), ...more };
   pets.nextNo += 1;
   pets.owned.push(own);
   const twin = pets.owned.some((p) => p.kind === kind && pets.with.includes(p.no));
@@ -575,6 +619,8 @@ export interface PetLook {
   form: number;
   /** 등급의 차례(0 일반 ~ 4 초전설) */
   rank: number;
+  /** 입은 숨은 빛깔(M9-04 ③) */
+  coat: string | null;
 }
 export const petLook = (data: GameData, pet: Pet): PetLook => ({
   emoji: pet.def.emoji,
@@ -582,7 +628,15 @@ export const petLook = (data: GameData, pet: Pet): PetLook => ({
   glow: petGlow(data, pet),
   form: petForm(data, pet),
   rank: PET_RANKS.indexOf(petGrade(pet.def)),
+  coat: data.pets.coats.find((c) => c.id === pet.own.coat)?.color ?? null,
 });
+/** 지어 준 이름, 없으면 종류의 이름 */
+/** 그 종류로 부를 때의 이름. 함께 다니는 녀석에게 지어 준 이름이 있으면 그것 */
+export const callOf = (state: GameState, data: GameData, kind: string): string =>
+  state.pets.with.flatMap(
+    (no) => state.pets.owned.find((p) => p.no === no && p.kind === kind) ?? [],
+  )[0]?.name ?? data.petById[kind]!.name;
+export const petName = ({ own, def }: Pet): string => own.name ?? def.name;
 
 /** 싸움에 데려간 동료(단계까지 반영한 재주) */
 export interface DuelPet extends PetLook {
@@ -621,25 +675,39 @@ export interface PetRibbon {
 export const petRibbon = (grown: ReturnType<typeof petWay>): PetRibbon | null =>
   grown && { color: grown.way.color, size: grown.way.size, rank: grown.rank };
 
-/** base = 하늘에서 함께하는 새끼 용이 보태는 힘 */
-export function duelPet(data: GameData, pet: Pet, base?: PetGifts): DuelPet {
+/** 재주와 장비가 싸움 재주에 보태는 몫(M9-04 ②). 비율은 더한다 */
+export interface PetKit {
+  power: number;
+  ms: number;
+  pace: number;
+  quick: number;
+  gifts: PetGifts;
+}
+export const NO_KIT: PetKit = { power: 0, ms: 0, pace: 0, quick: 0, gifts: {} };
+
+/** 힘과 재주, 장비를 다 겹쳐도 재주를 쉬는 시간은 이보다 짧아지지 않는다 */
+const MIN_REST = 0.45;
+
+/** kit = 재주와 장비, 하늘에서 함께하는 새끼 용이 보태는 몫(core/petSkills) */
+export function duelPet(data: GameData, pet: Pet, kit: PetKit = NO_KIT): DuelPet {
   const { def } = pet;
   const grown = petWay(data, pet.own);
   const level = petLevel(data, pet);
   const by = (k: 'power' | 'ms' | 'cooldown') => grown?.way[k][grown.rank - 1] ?? 1;
   const at = (list: readonly number[]) => atLevel(data, def, level, list);
   const { trick } = def;
-  const gifts = petGifts(data, pet, base);
+  const gifts = petGifts(data, pet, kit.gifts);
+  const rest = by('cooldown') * (1 - (gifts.quick ?? 0)) * (1 - kit.quick);
   return {
     ...petLook(data, pet),
     id: def.id,
     sound: def.sound,
     trickName: trick.name,
     kind: trick.kind,
-    cooldownMs: at(trick.cooldownMs) * by('cooldown') * (1 - (gifts.quick ?? 0)),
-    ms: at(trick.ms) * by('ms'),
-    power: at(trick.power) * by('power') * past(data, pet),
-    pace: data.pets.grades[petGrade(def)].pace,
+    cooldownMs: at(trick.cooldownMs) * Math.max(MIN_REST, rest),
+    ms: at(trick.ms) * by('ms') * (1 + kit.ms),
+    power: at(trick.power) * by('power') * past(data, pet) * (1 + kit.power),
+    pace: data.pets.grades[petGrade(def)].pace * (1 + kit.pace),
     gifts,
     ...(trick.boon && { boon: trick.boon }),
   };
@@ -649,17 +717,7 @@ export function duelPet(data: GameData, pet: Pet, base?: PetGifts): DuelPet {
 export const strangerPet = (data: GameData, def: PetDef): DuelPet =>
   duelPet(data, {
     def,
-    own: {
-      no: 0,
-      kind: def.id,
-      attr: 'light',
-      exp: 0,
-      cap: 0,
-      way: null,
-      locked: false,
-      day: 0,
-      up: 0,
-    },
+    own: freshPet(0, def.id, 'light', 0),
   });
 
 /** 곁에서 걷는 펫들(함께하는 펫 가운데 앞의 둘) */

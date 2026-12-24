@@ -9,4 +9,5 @@ export { fieldMinigame } from './field';
 export { fishingMinigame } from './fishing';
 export { haggleMinigame } from './haggle';
 export { miningMinigame } from './mining';
+export { petPlayMinigame } from './petplay';
 export { workshopMinigame } from './workshop';

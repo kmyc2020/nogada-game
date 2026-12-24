@@ -1,3 +1,4 @@
+import { freshPet } from '../pets';
 import { describe, expect, it } from 'vitest';
 import { xpForLevel } from '../growth';
 import { getGameData } from '../../data';
@@ -339,6 +340,10 @@ describe('마이그레이션', () => {
       posts: {},
       orders: {},
       tip: null,
+      gear: [],
+      nest: null,
+      showed: 0,
+      spa: 0,
     });
   });
 
@@ -367,6 +372,10 @@ describe('마이그레이션', () => {
       posts: {},
       orders: {},
       tip: null,
+      gear: [],
+      nest: null,
+      showed: 0,
+      spa: 0,
     });
   });
 
@@ -434,6 +443,17 @@ describe('마이그레이션', () => {
     expect(at(3, 1).explore['trail.backhill']!.wins).toBe(1);
     expect(at(3, 1).jobs.active).toBeNull();
     for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
+  });
+
+  it('v44의 저장은 펫이 재주·이름·빛깔 없이 그대로 올라온다(M9-04)', () => {
+    const old = structuredClone(fixtureOf(44).raw.state) as unknown as GameState;
+    const pet = { no: 1, kind: 'pet.goat', attr: 'earth', exp: 70, cap: 1, way: null } as const;
+    const was = { ...pet, locked: true, day: 3, up: 0 };
+    old.pets.owned = [was as unknown as GameState['pets']['owned'][number]];
+    old.pets.with = [1];
+    const { pets } = migrateState(old, 44) as GameState;
+    expect(pets.owned).toEqual([{ ...freshPet(1, 'pet.goat', 'earth', 3), ...was }]);
+    expect(pets).toMatchObject({ with: [1], gear: [], nest: null, showed: 0, spa: 0 });
   });
 
   it('v43의 저장은 아무와도 씨름하지 않은 채로 올라온다(M9-03)', () => {

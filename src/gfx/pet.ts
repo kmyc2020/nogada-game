@@ -17,6 +17,8 @@ export interface PetPose {
   /** 자란 횟수와 등급의 차례(M9-04) */
   form?: number;
   rank?: number;
+  /** 숨은 빛깔(M9-04 ③) */
+  coat?: string | null;
 }
 
 /** 직접 그린 그림은 처음 필요할 때 받는다. 그때까지는 그림 문자로 */
@@ -46,12 +48,13 @@ export function drawPet(
     glow = null,
     form = 0,
     rank = 0,
+    coat = null,
   }: PetPose = {},
 ): void {
   // 자랄수록 조금 커진다. 앞을 가리지 않게 다 자라도 4분의 1만
   const size = base * (ribbon?.size ?? 1) * (1 + form * 0.08);
   const scale = size / 22;
-  if (rank >= 3) askArt();
+  if (rank >= 3 || coat) askArt();
   const hop = moving
     ? Math.abs(Math.sin(now / 85)) * 5
     : Math.max(0, Math.sin(now / 520 + x)) * 1.5;
@@ -101,7 +104,8 @@ export function drawPet(
   };
   const grown = form > 0 && art;
   if (grown) scaled(() => grown.drawBehind(g, emoji, form, now, glow ?? '#ffd43b'));
-  if (own) scaled(() => own(g, now));
+  if (coat && art) art.drawCoat(g, emoji, coat, size, now);
+  else if (own) scaled(() => own(g, now));
   else g.fillText(emoji, 0, 0);
   if (grown) scaled(() => grown.drawGrown(g, emoji, form, now, glow ?? '#ffd43b'));
   if (ribbon) {

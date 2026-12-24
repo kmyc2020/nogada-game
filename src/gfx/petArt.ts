@@ -552,3 +552,69 @@ export function drawGrown(g: Ctx, emoji: string, form: number, now: number, glow
     star(g, i % 2 ? '#ffffff' : glow, Math.cos(a) * 16, Math.sin(a) * 11, 2.8, a);
   }
 }
+
+// ── 숨은 빛깔 (M9-04 ③) ─────────────────────────────────────
+
+const SHEET = 128;
+let sheets: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
+const still = new Map<string, HTMLCanvasElement>();
+
+/** 몸만 그 빛깔로 물들인 그림. 그림 문자는 한 번만 물들이고, 움직이는 그림은 늘 새로 물들인다 */
+function dyed(emoji: string, coat: string, now: number): HTMLCanvasElement {
+  const key = `${emoji}${coat}`;
+  const kept = still.get(key);
+  if (kept) return kept;
+  const make = () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = SHEET;
+    return c;
+  };
+  const own = ART[emoji];
+  const [plain, out] = own ? (sheets ??= [make(), make()]) : [make(), make()];
+  const a = plain.getContext('2d')!;
+  a.setTransform(1, 0, 0, 1, 0, 0);
+  a.clearRect(0, 0, SHEET, SHEET);
+  a.translate(SHEET / 2, SHEET / 2);
+  if (own) {
+    a.scale(3, 3);
+    own(a, now);
+  } else {
+    a.font = '66px system-ui, sans-serif';
+    a.textAlign = 'center';
+    a.textBaseline = 'middle';
+    a.fillStyle = '#000';
+    a.fillText(emoji, 0, 0);
+  }
+  const b = out.getContext('2d')!;
+  b.globalCompositeOperation = 'source-over';
+  b.clearRect(0, 0, SHEET, SHEET);
+  b.drawImage(plain, 0, 0);
+  b.fillStyle = coat;
+  for (const [mode, alpha] of [
+    ['color', 0.85],
+    ['soft-light', 0.6],
+    ['source-over', 0.2],
+  ] as const) {
+    b.globalCompositeOperation = mode;
+    b.globalAlpha = alpha;
+    b.fillRect(0, 0, SHEET, SHEET);
+  }
+  b.globalAlpha = 1;
+  b.globalCompositeOperation = 'destination-in';
+  b.drawImage(plain, 0, 0);
+  if (!own) still.set(key, out);
+  return out;
+}
+
+export function drawCoat(g: Ctx, emoji: string, coat: string, size: number, now: number): void {
+  const w = (size / 22) * (SHEET / 3);
+  g.drawImage(dyed(emoji, coat, now), -w / 2, -w / 2, w, w);
+  // 몸에서 같은 빛깔이 반짝인다
+  for (let i = 0; i < 3; i++) {
+    const t = (now / 1500 + i / 3) % 1;
+    const r = size * 0.045 * Math.sin(t * Math.PI);
+    const x = Math.cos(i * 2.4 + Math.floor(now / 1500 + i / 3)) * size * 0.42;
+    blob(g, '#ffffff', x, size * (0.25 - t * 0.6), r, r);
+    blob(g, coat, x, size * (0.25 - t * 0.6), r * 0.6, r * 0.6);
+  }
+}

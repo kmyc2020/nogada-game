@@ -2,6 +2,7 @@
  * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
  * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
  */
+import { callOf } from '../../core/pets';
 import type { Action } from '../../core/actions';
 import { crossMinOf } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
@@ -252,7 +253,7 @@ function petLines(
       if (e.type !== 'pet/leveled') return [];
       if (events.slice(i + 1).some((x) => x.type === e.type && x.petId === e.petId)) return [];
       const pet = data.petById[e.petId]!;
-      return [`${pet.emoji} ${tp.leveled(pet.name, e.level)}`];
+      return [`${pet.emoji} ${tp.leveled(callOf(state, data, e.petId), e.level)}`];
     }),
     ...(done.care?.moon
       ? palsFor(state, data, data.jobs.farmcare.id)
@@ -269,7 +270,7 @@ function petLines(
     ...(done.help ?? []).map((h) => {
       const pet = data.petById[h.petId]!;
       const got = h.items.map((i) => `${lotName(data, i)} ${i.qty}개`).join(', ');
-      return `${pet.emoji} ${h.money > 0 ? tp.paid(pet.name, formatMoney(h.money)) : tp.brought(pet.name, got)}`;
+      return `${pet.emoji} ${h.money > 0 ? tp.paid(callOf(state, data, h.petId), formatMoney(h.money)) : tp.brought(callOf(state, data, h.petId), got)}`;
     }),
   ];
 }

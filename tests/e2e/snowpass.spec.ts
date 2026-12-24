@@ -25,6 +25,12 @@ test('산의 하늘을 보고 올라가 염소와 함께 바위틈에서 산삼�
         locked: true,
         day: 1,
         up: 0,
+        name: null,
+        coats: [],
+        coat: null,
+        bond: 0,
+        skills: { known: [], on: [], hearts: {}, goal: null },
+        kin: null,
       },
     ];
     s.pets.nextNo = 2;

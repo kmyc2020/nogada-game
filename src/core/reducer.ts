@@ -3,6 +3,19 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { cleanName, findCoat, hatchNest, makeNest, nestBlock } from './petNest';
+import {
+  cherish,
+  equipBlock,
+  gearCost,
+  gemGift,
+  goalBlock,
+  makeGearBlock,
+  playBlock,
+  showBlock,
+  showPay,
+  wearGear,
+} from './petSkills';
 import { RECORD, STAT } from './statIds';
 import { current, produce } from 'immer';
 import type { DoorDef, GameData } from '../data';
@@ -11,6 +24,7 @@ import { isLoggable, type FoundItem, type GameEvent, type RejectReason } from '.
 import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
+import { itemCount } from './selectors';
 import { jobRules, jobSite, type JobReward } from './jobs';
 import { fuse, fuseBlock, raise, raiseBlock, sendAllBlock, sendOff } from './essence';
 import { promote, promoteBlock, promoteItems, promoteMeal, promotesTo } from './petUp';
@@ -1200,6 +1214,88 @@ const handlers: HandlerTable = {
     if (block) return ctx.reject(block);
     if (order === null) delete draft.pets.orders[post];
     else draft.pets.orders[post] = order;
+  },
+  'pet/play': (draft, { pet: no, hearts }, ctx) => {
+    const { data, before } = ctx;
+    const block = playBlock(before, data, no);
+    if (block) return ctx.reject(block);
+    if (!Number.isInteger(hearts) || hearts < 1 || hearts > 3) return ctx.reject('invalid-amount');
+    spendHours(draft, data, data.pets.skills.hours);
+    const pet = petOf(draft, data, no)!;
+    const skill = cherish(data, pet, hearts);
+    ctx.emit({ type: 'pet/played', pet: no, hearts, skill, coat: findCoat(draft, data, pet) });
+  },
+  'pet/goal': (draft, { pet, skill }, ctx) => {
+    const block = goalBlock(ctx.before, ctx.data, pet, skill);
+    if (block) return ctx.reject(block);
+    petOf(draft, ctx.data, pet)!.own.skills.goal = skill;
+  },
+  'pet/skill': (draft, { pet, skill, on }, ctx) => {
+    const block = equipBlock(ctx.before, ctx.data, pet, skill, on);
+    if (block) return ctx.reject(block);
+    const { skills } = petOf(draft, ctx.data, pet)!.own;
+    skills.on = on ? [...skills.on, skill] : skills.on.filter((id) => id !== skill);
+  },
+  'pet/show': (draft, { pet: no }, ctx) => {
+    const { data, before } = ctx;
+    const block = showBlock(before, data, no);
+    if (block) return ctx.reject(block);
+    const pet = petOf(draft, data, no)!;
+    const money = showPay(data, pet);
+    earn(draft, money);
+    pet.own.bond += data.pets.skills.show.bond;
+    draft.pets.showed = draft.clock.day;
+    ctx.emit({ type: 'pet/showed', pet: no, money });
+  },
+  'pet/gear-make': (draft, { slot, at }, ctx) => {
+    const { data, before } = ctx;
+    const block = makeGearBlock(before, data, slot, at);
+    if (block) return ctx.reject(block);
+    const now = at === null ? null : draft.pets.gear[at]!;
+    const cost = gearCost(data, slot, now?.tier ?? 0)!;
+    spend(draft, cost.money);
+    for (const { item, qty } of cost.items) removeFromInventory(draft.inventory, item, qty);
+    if (now) now.tier += 1;
+    else draft.pets.gear.push({ slot, tier: 1, gem: null, on: null });
+  },
+  'pet/gear-wear': (draft, { at, pet }, ctx) => {
+    if (!draft.pets.gear[at]) return ctx.reject('unknown-item');
+    if (pet !== null && !petOf(draft, ctx.data, pet)) return ctx.reject('unknown-pet');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    wearGear(draft, at, pet);
+  },
+  'pet/gear-gem': (draft, { at, itemId }, ctx) => {
+    const gear = draft.pets.gear[at];
+    if (!gear || (itemId !== null && !gemGift(ctx.data, itemId))) return ctx.reject('unknown-item');
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    if (itemId !== null) {
+      if (itemCount(draft, itemId) < 1) return ctx.reject('not-enough-items');
+      removeFromInventory(draft.inventory, itemId, 1);
+    }
+    // 뺀 보석은 그대로 돌아온다
+    if (gear.gem) addToInventory(draft.inventory, gear.gem, 1);
+    gear.gem = itemId;
+  },
+  'pet/name': (draft, { pet, name }, ctx) => {
+    const own = draft.pets.owned.find((p) => p.no === pet);
+    if (!own) return ctx.reject('unknown-pet');
+    own.name = cleanName(name);
+  },
+  'pet/coat': (draft, { pet, coat }, ctx) => {
+    const own = draft.pets.owned.find((p) => p.no === pet);
+    if (!own) return ctx.reject('unknown-pet');
+    if (coat !== null && !own.coats.includes(coat)) return ctx.reject('locked');
+    own.coat = coat;
+  },
+  'pet/nest': (draft, { type: _, ...want }, ctx) => {
+    const block = nestBlock(ctx.before, ctx.data, want);
+    if (block) return ctx.reject(block);
+    draft.pets.nest = makeNest(ctx.before, ctx.data, want);
+  },
+  'pet/meet-young': (draft, _action, ctx) => {
+    const { nest } = draft.pets;
+    if (!nest || nest.day > draft.clock.day) return ctx.reject('nothing-here');
+    ctx.emit({ type: 'pet/born', pet: hatchNest(draft, ctx.data, nest).no });
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;

@@ -1,23 +1,12 @@
 /** M5-05: 마당에서 동료를 키우고, 데리고 다닌다 */
 import { expect, test } from '@playwright/test';
+import { freshPet } from '../../src/core/pets';
 import { readyToExplore } from './exploreDriver';
 import { gameState, visit } from './helpers';
 
 /** 강아지 한 마리를 데리고 있는 상태의 `pets` */
 const withPuppy = (exp: number) => ({
-  owned: [
-    {
-      no: 1,
-      kind: 'pet.puppy',
-      attr: 'light' as const,
-      exp,
-      cap: 0,
-      way: null,
-      locked: true,
-      day: 1,
-      up: 0,
-    },
-  ],
+  owned: [{ ...freshPet(1, 'pet.puppy', 'light', 1), exp, locked: true }],
   nextNo: 2,
   gifts: { 'pet.puppy': 2 },
   misses: {},
@@ -28,6 +17,10 @@ const withPuppy = (exp: number) => ({
   posts: {},
   orders: {},
   tip: null,
+  gear: [],
+  nest: null,
+  showed: 0,
+  spa: 0,
 });
 
 test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는다', async ({ page }) => {

@@ -9,6 +9,7 @@ import { selfEffects } from './growth';
 import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
 import { shelfEffects } from './shelf';
+import { petSkillEffects } from './petSkills';
 import { duoEffects } from './petUp';
 import { reputationTier } from './reputation';
 import { applyEffects, evaluateCondition, type ConditionContext } from './dsl';
@@ -58,6 +59,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...mealEffects(state, data));
   effects.push(...selfEffects(state, data));
   effects.push(...duoEffects(state, data));
+  effects.push(...petSkillEffects(state, data));
   const soar = soarOf(state, data)?.soar;
   if (soar) effects.push({ stat: STAT.luckMul, mul: soar.luck });
   return effects;

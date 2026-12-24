@@ -561,6 +561,30 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 44 },
     inn: { bouts: 0, at: null, wins: {}, losses: {} },
   }),
+  // v44 → v45: 펫의 재주·장비·이름·빛깔·새끼·온천(M9-04)
+  44: (s) => {
+    const pets = s.pets as { owned: object[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 45 },
+      pets: {
+        ...pets,
+        owned: pets.owned.map((p) => ({
+          ...p,
+          name: null,
+          coats: [],
+          coat: null,
+          bond: 0,
+          skills: { known: [], on: [], hearts: {}, goal: null },
+          kin: null,
+        })),
+        gear: [],
+        nest: null,
+        showed: 0,
+        spa: 0,
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

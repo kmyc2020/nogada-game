@@ -4,7 +4,8 @@ import type { DuelTalents } from './duel';
 import { hasTrick } from './fame';
 import { gradeColor } from './rarity';
 import { alloyOf, isAwake, traitOf } from './gear';
-import { companion, duelPet, petGifts, soarOf, type DuelPet } from './pets';
+import { companion, duelPet, type DuelPet } from './pets';
+import { petKit } from './petSkills';
 import { computeStats } from './progression';
 import { boonSum, boonTalents } from './abyss';
 import { foodMulOf, maxHpOf } from './field';
@@ -46,7 +47,6 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   if (!weapon?.style) return null;
   const stats = computeStats(state, data);
   const friend = companion(state, data);
-  const dragon = soarOf(state, data);
   return {
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
@@ -79,9 +79,6 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
     vital: hasTrick(state, data, data.jobs.explore.id, 3),
     pet:
       friend &&
-      cheered(
-        duelPet(data, friend, dragon ? petGifts(data, dragon) : {}),
-        1 + boonSum(state, data, 'pal'),
-      ),
+      cheered(duelPet(data, friend, petKit(state, data, friend)), 1 + boonSum(state, data, 'pal')),
   };
 }

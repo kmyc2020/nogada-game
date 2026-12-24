@@ -5,6 +5,7 @@
  * - 같은 정수 셋이 윗등급 하나가 되어 흔한 펫도 끝까지 쓸모가 있다.
  * - 잠근 펫과 함께 다니는 펫은 보내지 않는다.
  */
+import { returnGear } from './petSkills';
 import type { GameData } from '../data';
 import type { RejectReason } from './events';
 import { removeFromInventory } from './inventory';
@@ -101,10 +102,12 @@ export function sendGain(
   const out: SendOff = { money: 0, essence: {}, exp: 0 };
   for (const { own, def } of petsOf(state, data)) {
     if (!nos.includes(own.no)) continue;
+    out.exp += own.exp;
+    // 새끼는 정수도 돈도 되지 않는다(M9-04 ③)
+    if (own.kin) continue;
     const grade = petGrade(def);
     if (to === 'sell') out.money += data.pets.grades[grade].price;
     else out.essence[grade] = (out.essence[grade] ?? 0) + 1;
-    out.exp += own.exp;
   }
   return out;
 }
@@ -141,6 +144,7 @@ export function sendOff(
         draft.stats[key] = (draft.stats[key] ?? 0) + 1;
   pets.owned = pets.owned.filter((p) => !nos.includes(p.no));
   unpost(draft, nos);
+  returnGear(draft, nos);
   // 숲으로 돌아간 동물은 처음부터 다시 사귄다
   for (const kind of Object.keys(pets.gifts))
     if (!pets.owned.some((p) => p.kind === kind) && data.petById[kind]?.meet)

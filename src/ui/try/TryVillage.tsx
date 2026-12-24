@@ -2,6 +2,7 @@
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
 import { LORD_STAT, TRIAL_STAT } from '../../core/abyss';
 import { maxPlus } from '../../core/gear';
+import { daysUntilMarketDay } from '../../core/calendar';
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
 import { addToInventory } from '../../core/inventory';
@@ -70,6 +71,32 @@ const PRESETS: Record<string, Preset> = {
         if (!soar) addPet(s, data, id, { exp: rarity ? 0 : xpForLevel(data, 8), locked: true });
       s.pets.with = s.pets.with.slice(0, 2);
       addToInventory(s.inventory, data.pets.extra.tonic.item, 2);
+    },
+  },
+  // 재주를 가르치고, 장비를 만들고, 빛깔을 찾고, 둥지를 트는 마당(M9-04 ②③). 장날이다
+  care: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g4';
+      s.player.money = 3_000_000;
+      s.clock.day = 1 + daysUntilMarketDay(data, 1);
+      for (const id of ['pet.goat', 'pet.magpie', 'pet.charcoal_pig', 'pet.firebird'])
+        if (data.petById[id]) addPet(s, data, id, { exp: xpForLevel(data, 12), locked: true });
+      for (const p of s.pets.owned) {
+        p.bond = 41;
+        p.coats = p.kind === 'pet.goat' ? ['coat.snow', 'coat.dusk'] : ['coat.wave'];
+      }
+      const [goat] = s.pets.owned;
+      goat!.coat = 'coat.dusk';
+      goat!.skills = {
+        known: ['skill.stride', 'skill.bite'],
+        on: ['skill.stride'],
+        hearts: { 'skill.dig': 2 },
+        goal: 'skill.dig',
+      };
+      for (const c of data.pets.gear.cost)
+        for (const i of Object.values(c.items).flat()) addToInventory(s.inventory, i.item, i.qty);
+      for (const id of ['gem.ruby', 'gem.amethyst']) addToInventory(s.inventory, id, 2);
     },
   },
   // 먹이 한 번이면 처음 자라는 불새와, 다 자란 전설·초전설들(M9-04)

@@ -15,6 +15,7 @@ import {
   petGrowth,
   petLevel,
   petLook,
+  petName,
   giftsOf,
   petOf,
   petsOf,
@@ -39,6 +40,7 @@ import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { petText } from '../petText';
 import { windowText } from '../windowText';
 import {
   Amount,
@@ -55,12 +57,14 @@ import {
   lotName,
   sortLots,
   Meter,
+  Tabs,
   Tile,
   Tiles,
   useSay,
   type WindowProps,
 } from '../village/kit';
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
+import { GearTab, KinTab, LookTab, Nest, SkillTab } from './petCare';
 import { Growth, Portrait } from './petGrowth';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
@@ -95,6 +99,7 @@ export function YardWindow({ state, data }: WindowProps) {
           </div>
         </div>
       )}
+      <Nest state={state} data={data} onBorn={setPicked} />
       <PetBag state={state} data={data} picked={picked} onPick={setPicked} />
       {pet && (
         <Friend
@@ -260,9 +265,13 @@ function Dragon(p: { state: GameState; data: GameData; soar: Soar; onCried(): vo
   );
 }
 
+const TAB_EMOJI = { grow: '🍚', skill: '🎓', gear: '📿', look: '🎨', kin: '🪺' };
+
 function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void }) {
   const { pet: mine, state, data } = p;
   const { own, def: pet } = mine;
+  const name = petName(mine);
+  const [tab, setTab] = useState<keyof typeof petText.tabs>('grow');
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const stage = useRef<HTMLDivElement>(null);
@@ -314,10 +323,10 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         .at(-1);
     say(
       form
-        ? { message: ty.grow.now(pet.name, form.gift.name), celebrate: true }
+        ? { message: ty.grow.now(name, form.gift.name), celebrate: true }
         : up !== null
-          ? { message: ty.leveled(pet.name, up), celebrate: true }
-          : ty.ate(pet.sound, pet.name),
+          ? { message: ty.leveled(name, up), celebrate: true }
+          : ty.ate(pet.sound, name),
     );
     setAmount(1);
   };
@@ -326,7 +335,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
   const raise = () => {
     if (rejected(game.dispatch({ type: 'pet/raise', pet: own.no }))) return;
     hop();
-    say({ message: ty.raised(pet.name, cap + (cost ?? more)!.step), celebrate: true });
+    say({ message: ty.raised(name, cap + (cost ?? more)!.step), celebrate: true });
   };
   const [parting, setParting] = useState(false);
   const lock = () => {
@@ -337,25 +346,25 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
   const take = () => {
     if (rejected(game.dispatch({ type: 'pet/take', pet: own.no }))) return;
     hop();
-    say(together ? ty.led(pet.name) : ty.taken(pet.sound, pet.name));
+    say(together ? ty.led(name) : ty.taken(pet.sound, name));
   };
   const join = () => {
     if (rejected(game.dispatch({ type: 'pet/join', pet: own.no }))) return;
     hop();
-    say(ty.taken(pet.sound, pet.name));
+    say(ty.taken(pet.sound, name));
   };
   const full = joinBlock(state, data, own.no) === 'pets-full';
   const leave = () => {
     if (rejected(game.dispatch({ type: 'pet/leave', pet: own.no }))) return;
     hop();
-    say(ty.resting(pet.name));
+    say(ty.resting(name));
   };
 
   return (
     <Detail
       emoji={pet.emoji}
       grade={pet.rarity && gradeLook(data, pet.rarity)}
-      title={pet.name}
+      title={name}
       testId="pet-panel"
       still
     >
@@ -367,62 +376,6 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             : ty.attr(attrs.map((a) => a.name).join('·'))}
         </Chip>
       </p>
-      <div class="plus-row">
-        <span data-testid="pet-level">{ty.levelOf(level, cap)}</span>
-        <Meter
-          value={left <= 0 ? 1 : exp - from}
-          max={left <= 0 ? 1 : to - from}
-          label={pet.name}
-          tone="good"
-        />
-        <strong data-testid="pet-exp">{left <= 0 ? '🌟' : `${exp - from}/${to - from}`}</strong>
-      </div>
-      {left <= 0 ? (
-        <p class="center accent" data-testid="pet-grown">
-          🌟 {cost ? ty.capped : ty.grown}
-        </p>
-      ) : food ? (
-        <>
-          <Tiles label={ty.likes} testId="pet-foods">
-            {foods.map((f) => (
-              <Tile
-                key={f.itemId}
-                emoji={itemEmoji(data, f.itemId)}
-                grade={lotGrade(data, { itemId: f.itemId })}
-                name={data.itemById[f.itemId]!.name}
-                count={f.qty}
-                sub={ty.foodValue(foodXp(data, f.value))}
-                tone="up"
-                selected={f.itemId === food.itemId}
-                onPick={() => {
-                  setChosen(f.itemId);
-                  setAmount(1);
-                }}
-                testId={`petfood-${f.itemId}`}
-              />
-            ))}
-          </Tiles>
-          {max > 1 && (
-            <Amount
-              value={n}
-              max={max}
-              onChange={setAmount}
-              label={ty.likes}
-              testId="feed-qty"
-              allLabel={townText.market.all}
-              allTestId="feed-all"
-            />
-          )}
-        </>
-      ) : (
-        <p class="center muted" data-testid="pet-nofood">
-          {ty.noFood}
-          <br />
-          <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
-        </p>
-      )}
-      <Promote pet={mine} state={state} data={data} onDone={hop} />
-      <Treat pet={mine} state={state} data={data} onTreated={hop} />
       <div class="pet-card">
         <div class="pet-stage" ref={stage} aria-hidden="true">
           <span class="pet-stage__pet">
@@ -433,150 +386,223 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         </div>
         <p class="muted small">{pet.desc}</p>
       </div>
-      <Growth pet={mine} data={data} />
-      {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
-      {!pet.soar && !together && full && (
-        <p class="center muted small" data-testid="pet-full">
-          {ty.team.full}
-        </p>
-      )}
-      <div class="button-row">
-        {!pet.soar && !together && !full && (
-          <button
-            type="button"
-            class="button"
-            disabled={busy}
-            onClick={join}
-            data-testid="pet-join"
-          >
-            🐾 {ty.take}
-          </button>
-        )}
-        {!pet.soar && !lead && (
-          <button
-            type="button"
-            class="button"
-            disabled={busy}
-            onClick={take}
-            data-testid="pet-take"
-          >
-            ⚔️ {ty.lead}
-          </button>
-        )}
-        {!pet.soar && together && (
-          <button
-            type="button"
-            class="button"
-            disabled={busy}
-            onClick={leave}
-            data-testid="pet-leave"
-          >
-            {ty.leave}
-          </button>
-        )}
-        {left > 0 && food && (
-          <button
-            type="button"
-            class="button button--primary button--go"
-            disabled={busy}
-            onClick={feed}
-            data-testid="pet-feed"
-          >
-            {itemEmoji(data, food.itemId)} {ty.feed(n)}
-          </button>
-        )}
-      </div>
-      <div class="button-row">
-        {cost && essenceOf(state, cost.grade) > 0 && (
-          <button
-            type="button"
-            class="button"
-            disabled={raiseBlock(state, data, own.no) !== null}
-            onClick={raise}
-            data-testid="pet-raise"
-          >
-            {essenceText(cost.grade, cost.need)} · {ty.raise(cap + cost.step)}
-          </button>
-        )}
-        {more && itemCount(state, more.item) > 0 && (
-          <button type="button" class="button" onClick={raise} data-testid="pet-raise">
-            {itemEmoji(data, more.item)} {ty.past} · {ty.raise(cap + more.step)}
-          </button>
-        )}
-        <button
-          type="button"
-          class="button"
-          aria-pressed={own.locked}
-          onClick={lock}
-          data-testid="pet-lock"
-        >
-          {own.locked ? `🔒 ${ty.locked}` : `🔓 ${ty.unlocked}`}
-        </button>
-        {!pet.soar && (
-          <button
-            type="button"
-            class="button"
-            aria-expanded={parting}
-            onClick={() => setParting(!parting)}
-            data-testid="pet-part"
-          >
-            ✨ {ty.bag.choose}
-          </button>
-        )}
-      </div>
-      {parting && (own.locked || together) && (
-        <div class="notice center" data-testid="part-why">
-          <span>{own.locked ? ty.partLocked : ty.partWith}</span>
-          <button
-            type="button"
-            class="button"
-            disabled={busy}
-            onClick={() =>
-              own.locked ? game.dispatch({ type: 'pet/lock', pet: own.no, on: false }) : leave()
-            }
-            data-testid="part-fix"
-          >
-            {own.locked ? `🔓 ${ty.unlock}` : ty.leave}
-          </button>
-        </div>
-      )}
-      {!pet.soar && !together && <SendToWork pet={mine} state={state} data={data} />}
-      {parting && !own.locked && !together && (
-        <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
-      )}
-      <ul class="pet-skills">
-        <li>
-          <strong>
-            ⚔️ {ty.trick} · {pet.trick.name}
-          </strong>
-          <span>{pet.trick.desc}</span>
-          {pet.trick.boon && (
-            <span class="accent" data-testid="pet-boon">
-              ✨ {ty.boon} {pet.trick.boon.desc}
-            </span>
+      <Tabs
+        tabs={(['grow', 'skill', 'gear', 'look', 'kin'] as const).map((id) => ({
+          id,
+          emoji: TAB_EMOJI[id],
+          label: petText.tabs[id],
+        }))}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'skill' && <SkillTab pet={mine} state={state} data={data} onHappy={hop} />}
+      {tab === 'gear' && <GearTab pet={mine} state={state} data={data} onHappy={hop} />}
+      {tab === 'look' && <LookTab pet={mine} state={state} data={data} onHappy={hop} />}
+      {tab === 'kin' && <KinTab pet={mine} state={state} data={data} onHappy={hop} />}
+      {tab === 'grow' && (
+        <>
+          <div class="plus-row">
+            <span data-testid="pet-level">{ty.levelOf(level, cap)}</span>
+            <Meter
+              value={left <= 0 ? 1 : exp - from}
+              max={left <= 0 ? 1 : to - from}
+              label={name}
+              tone="good"
+            />
+            <strong data-testid="pet-exp">{left <= 0 ? '🌟' : `${exp - from}/${to - from}`}</strong>
+          </div>
+          {left <= 0 ? (
+            <p class="center accent" data-testid="pet-grown">
+              🌟 {cost ? ty.capped : ty.grown}
+            </p>
+          ) : food ? (
+            <>
+              <Tiles label={ty.likes} testId="pet-foods">
+                {foods.map((f) => (
+                  <Tile
+                    key={f.itemId}
+                    emoji={itemEmoji(data, f.itemId)}
+                    grade={lotGrade(data, { itemId: f.itemId })}
+                    name={data.itemById[f.itemId]!.name}
+                    count={f.qty}
+                    sub={ty.foodValue(foodXp(data, f.value))}
+                    tone="up"
+                    selected={f.itemId === food.itemId}
+                    onPick={() => {
+                      setChosen(f.itemId);
+                      setAmount(1);
+                    }}
+                    testId={`petfood-${f.itemId}`}
+                  />
+                ))}
+              </Tiles>
+              {max > 1 && (
+                <Amount
+                  value={n}
+                  max={max}
+                  onChange={setAmount}
+                  label={ty.likes}
+                  testId="feed-qty"
+                  allLabel={townText.market.all}
+                  allTestId="feed-all"
+                />
+              )}
+            </>
+          ) : (
+            <p class="center muted" data-testid="pet-nofood">
+              {ty.noFood}
+              <br />
+              <span class="pet-likes">{likeEmojis(data, pet).join(' ')}</span>
+            </p>
           )}
-        </li>
-        {pet.play.map((x) => (
-          <li key={x.job} data-testid="pet-play">
-            <strong>
-              🐾 {ty.play} · {Object.values(data.jobs).find((j) => j.id === x.job)?.name}
-            </strong>
-            <span>{x.desc}</span>
-          </li>
-        ))}
-        <li>
-          <strong>
-            🏡 {ty.helps}{' '}
-            <Chip tone={together ? 'good' : 'warn'} testId="pet-help">
-              {ty.rate[kind](shown)}
-            </Chip>
-          </strong>
-          <span>
-            {pet.help.desc}
-            {!together && ` ${ty.noHelp}`}
-          </span>
-        </li>
-      </ul>
+          <Promote pet={mine} state={state} data={data} onDone={hop} />
+          <Treat pet={mine} state={state} data={data} onTreated={hop} />
+          <Growth pet={mine} data={data} />
+          {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
+          {!pet.soar && !together && full && (
+            <p class="center muted small" data-testid="pet-full">
+              {ty.team.full}
+            </p>
+          )}
+          <div class="button-row">
+            {!pet.soar && !together && !full && (
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                onClick={join}
+                data-testid="pet-join"
+              >
+                🐾 {ty.take}
+              </button>
+            )}
+            {!pet.soar && !lead && (
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                onClick={take}
+                data-testid="pet-take"
+              >
+                ⚔️ {ty.lead}
+              </button>
+            )}
+            {!pet.soar && together && (
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                onClick={leave}
+                data-testid="pet-leave"
+              >
+                {ty.leave}
+              </button>
+            )}
+            {left > 0 && food && (
+              <button
+                type="button"
+                class="button button--primary button--go"
+                disabled={busy}
+                onClick={feed}
+                data-testid="pet-feed"
+              >
+                {itemEmoji(data, food.itemId)} {ty.feed(n)}
+              </button>
+            )}
+          </div>
+          <div class="button-row">
+            {cost && essenceOf(state, cost.grade) > 0 && (
+              <button
+                type="button"
+                class="button"
+                disabled={raiseBlock(state, data, own.no) !== null}
+                onClick={raise}
+                data-testid="pet-raise"
+              >
+                {essenceText(cost.grade, cost.need)} · {ty.raise(cap + cost.step)}
+              </button>
+            )}
+            {more && itemCount(state, more.item) > 0 && (
+              <button type="button" class="button" onClick={raise} data-testid="pet-raise">
+                {itemEmoji(data, more.item)} {ty.past} · {ty.raise(cap + more.step)}
+              </button>
+            )}
+            <button
+              type="button"
+              class="button"
+              aria-pressed={own.locked}
+              onClick={lock}
+              data-testid="pet-lock"
+            >
+              {own.locked ? `🔒 ${ty.locked}` : `🔓 ${ty.unlocked}`}
+            </button>
+            {!pet.soar && (
+              <button
+                type="button"
+                class="button"
+                aria-expanded={parting}
+                onClick={() => setParting(!parting)}
+                data-testid="pet-part"
+              >
+                ✨ {ty.bag.choose}
+              </button>
+            )}
+          </div>
+          {parting && (own.locked || together) && (
+            <div class="notice center" data-testid="part-why">
+              <span>{own.locked ? ty.partLocked : ty.partWith}</span>
+              <button
+                type="button"
+                class="button"
+                disabled={busy}
+                onClick={() =>
+                  own.locked ? game.dispatch({ type: 'pet/lock', pet: own.no, on: false }) : leave()
+                }
+                data-testid="part-fix"
+              >
+                {own.locked ? `🔓 ${ty.unlock}` : ty.leave}
+              </button>
+            </div>
+          )}
+          {!pet.soar && !together && <SendToWork pet={mine} state={state} data={data} />}
+          {parting && !own.locked && !together && (
+            <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
+          )}
+          <ul class="pet-skills">
+            <li>
+              <strong>
+                ⚔️ {ty.trick} · {pet.trick.name}
+              </strong>
+              <span>{pet.trick.desc}</span>
+              {pet.trick.boon && (
+                <span class="accent" data-testid="pet-boon">
+                  ✨ {ty.boon} {pet.trick.boon.desc}
+                </span>
+              )}
+            </li>
+            {pet.play.map((x) => (
+              <li key={x.job} data-testid="pet-play">
+                <strong>
+                  🐾 {ty.play} · {Object.values(data.jobs).find((j) => j.id === x.job)?.name}
+                </strong>
+                <span>{x.desc}</span>
+              </li>
+            ))}
+            <li>
+              <strong>
+                🏡 {ty.helps}{' '}
+                <Chip tone={together ? 'good' : 'warn'} testId="pet-help">
+                  {ty.rate[kind](shown)}
+                </Chip>
+              </strong>
+              <span>
+                {pet.help.desc}
+                {!together && ` ${ty.noHelp}`}
+              </span>
+            </li>
+          </ul>
+        </>
+      )}
     </Detail>
   );
 }
@@ -604,7 +630,7 @@ function Promote(p: { pet: Pet; state: GameState; data: GameData; onDone(): void
   const promote = () => {
     if (rejected(game.dispatch({ type: 'pet/promote', pet: pet.own.no, itemId: item! }))) return;
     p.onDone();
-    say({ message: ty.promoted(pet.def.name, name), celebrate: true });
+    say({ message: ty.promoted(petName(pet), name), celebrate: true });
   };
   return (
     <section class="stack stack--tight" data-testid="promote">
@@ -651,7 +677,7 @@ function Promote(p: { pet: Pet; state: GameState; data: GameData; onDone(): void
 /** 별식(M8-02c): 귀한 음식을 먹이면 자라는 방향이 정해진다. 다른 별식으로 언제든 바꾼다 */
 function Treat(p: { pet: Pet; state: GameState; data: GameData; onTreated(): void }) {
   const { state, data } = p;
-  const { own, def: pet } = p.pet;
+  const { own } = p.pet;
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const { ways } = data.pets;
@@ -674,7 +700,7 @@ function Treat(p: { pet: Pet; state: GameState; data: GameData; onTreated(): voi
     if (rejected(game.dispatch({ type: 'pet/treat', pet: own.no, itemId, age, quality }))) return;
     p.onTreated();
     const way = wayOf(treatWay(data, itemId, quality)!.id);
-    say({ message: ty.treated(pet.name, way.emoji, way.name), celebrate: true });
+    say({ message: ty.treated(petName(p.pet), way.emoji, way.name), celebrate: true });
   };
   return (
     <section class="stack stack--tight" data-testid="treat">

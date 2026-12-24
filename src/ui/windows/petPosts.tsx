@@ -1,6 +1,6 @@
 /** 펫 일터(M8-08f): 데리고 다니지 않는 펫을 일터에 보내고, 할 것을 정해 준다. 한 번에 채울 수도 있다 */
 import { useState } from 'preact/hooks';
-import { petLevel, petsOf, type Pet } from '../../core/pets';
+import { petLevel, petName, petsOf, type Pet } from '../../core/pets';
 import {
   hasSeat,
   hasWork,
@@ -96,7 +96,7 @@ function Post({ post, state, data }: P & { post: PetPost }) {
   const room = spare.some((p) => hasSeat(state, data, post.id, p.own.no));
   const move = (pet: Pet, to: string | null) => {
     if (rejected(game.dispatch({ type: 'pet/post', pet: pet.own.no, post: to }))) return;
-    say(to ? tp.sent(pet.def.name, post.name) : tp.home(pet.def.name));
+    say(to ? tp.sent(petName(pet), post.name) : tp.home(petName(pet)));
   };
   const shut =
     !hasWork(state, data, post) && post.kind in tp.shut
@@ -173,7 +173,7 @@ function Worker(p: {
     <Tile
       emoji={def.emoji}
       grade={def.rarity && gradeLook(p.data, def.rarity)}
-      name={`${def.name} ${ty.level(petLevel(p.data, p.pet))}`}
+      name={`${petName(p.pet)} ${ty.level(petLevel(p.data, p.pet))}`}
       sub={fits ? tp.fits : tp.half}
       tone={fits ? 'up' : 'muted'}
       badge={p.badge}
@@ -236,7 +236,7 @@ export function SendToWork({ pet, state, data }: P & { pet: Pet }) {
   const move = (post: PetPost | null) => {
     if (rejected(game.dispatch({ type: 'pet/post', pet: own.no, post: post?.id ?? null }))) return;
     setPicking(false);
-    say(post ? tp.sent(def.name, post.name) : tp.home(def.name));
+    say(post ? tp.sent(petName(pet), post.name) : tp.home(petName(pet)));
   };
   if (at)
     return (

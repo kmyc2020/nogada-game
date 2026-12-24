@@ -2306,9 +2306,10 @@ const petField = z.enum(['mine', 'farm', 'sea', 'road']);
  * 자라며 재주에 붙는 새 힘(M9-04). 재주를 부릴 때마다: strike = 뒤이어 때림(내 모아치기의 몇 배), fury = 몇 초 동안 내 피해 +비율,
  * heal = 체력을 그 몫만큼 채움, stun = 적을 몇 초 멈춤, shield = 다음 공격 한 번을 막음. quick = 재주가 그 비율만큼 빨리 참
  */
+const giftKind = z.enum(['strike', 'fury', 'heal', 'stun', 'shield', 'quick']);
 const petGift = z.strictObject({
   name,
-  kind: z.enum(['strike', 'fury', 'heal', 'stun', 'shield', 'quick']),
+  kind: giftKind,
   value: positive,
 });
 export type PetGift = z.infer<typeof petGift>;
@@ -2509,6 +2510,28 @@ const petPost = z.strictObject({
   output: positive,
   desc: z.string().min(1).max(70),
 });
+export const petGearSlot = z.enum(['collar', 'saddle', 'bell']);
+export type PetGearSlot = z.infer<typeof petGearSlot>;
+/** 재주 하나. need = 익히는 데 드는 하트, duel = 싸움 재주에 더하는 비율, gift = 재주에 붙는 힘 */
+const petSkill = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  group: z.enum(['fight', 'field', 'work']),
+  need: z.number().int().positive(),
+  min: z.enum(['rare', 'epic', 'legend', 'mythic']).optional(),
+  duel: z
+    .strictObject({
+      power: ratio.optional(),
+      ms: ratio.optional(),
+      pace: ratio.optional(),
+      quick: ratio.optional(),
+    })
+    .optional(),
+  gift: z.strictObject({ kind: giftKind, value: positive }).optional(),
+  effects: z.array(effectSchema),
+});
+export type PetSkill = z.infer<typeof petSkill>;
 export const petsSchema = z.strictObject({
   note,
   /** 먹이 밥값 food냥에 경험치 1, 마당에서 쉬는 펫이 받는 내 경험치의 몫 */
@@ -2535,6 +2558,70 @@ export const petsSchema = z.strictObject({
   }),
   /** 승급해서 전설이 된 펫이 자라며 얻는 힘. 싸움 재주의 종류마다 */
   grown: z.record(z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']), z.array(petGift)),
+  /** 숨은 빛깔(M9-04 ③). when에 적힌 것이 모두 맞을 때 놀아 주면 찾는다 */
+  coats: z.array(
+    z.strictObject({
+      id: contentId,
+      name,
+      color,
+      hint: z.string().min(1).max(60),
+      when: z.strictObject({
+        weather: z.array(contentId).optional(),
+        season: contentId.optional(),
+        fromHour: z.number().int().optional(),
+        sky: z.array(contentId).optional(),
+        market: z.literal(true).optional(),
+        /** 이만큼 친하고, 재주를 이만큼 익히고, 보석 박은 장비를 이만큼 걸었을 때 */
+        bond: z.number().int().positive().optional(),
+        known: z.number().int().positive().optional(),
+        jewels: z.number().int().positive().optional(),
+      }),
+    }),
+  ),
+  /** 둥지: 이만큼 친한 둘이 며칠 품는다 */
+  nest: z.strictObject({ bond: z.number().int().positive(), days: z.number().int().positive() }),
+  /** 가르쳐 끼우는 재주 서른(M9-04 ②) */
+  skills: z.strictObject({
+    /** 등급마다 끼우는 자리 */
+    slots: z.strictObject({
+      common: z.number().int().positive(),
+      rare: z.number().int().positive(),
+      epic: z.number().int().positive(),
+      legend: z.number().int().positive(),
+      mythic: z.number().int().positive(),
+    }),
+    /** 한 번 놀아 주는 데 드는 시간 */
+    hours: z.number().int().positive(),
+    /** 장날 뽐내기: 익힌 재주 하나마다 pay × (등급 차례 + 1)냥, 친함 bond */
+    show: z.strictObject({ pay: z.number().int().positive(), bond: z.number().int().positive() }),
+    list: z.array(petSkill).min(1),
+  }),
+  /** 펫 장비 셋(M9-04 ②). max = 한 가지를 몇 개까지 만드는지 */
+  gear: z.strictObject({
+    max: z.number().int().positive(),
+    slots: z.array(
+      z.strictObject({
+        id: petGearSlot,
+        name,
+        emoji,
+        desc: z.string().min(1).max(40),
+        by: z.enum(['power', 'pace', 'quick']),
+        value: z.array(ratio).min(1),
+      }),
+    ),
+    /** 단계마다: 첫 칸이 새로 만드는 값 */
+    cost: z.array(
+      z.strictObject({
+        money: z.number().int().positive(),
+        items: z.record(
+          petGearSlot,
+          z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })),
+        ),
+      }),
+    ),
+    /** 보석의 성질마다 재주에 붙는 힘(보석의 힘 1마다) */
+    gems: z.array(z.strictObject({ nature: key, kind: giftKind, value: positive })),
+  }),
   /** 짝패(M8-10b): 둘을 함께 데리고 다니면 붙는 효과. 승급해도 종류는 그대로라 짝도 그대로다 */
   duos: z.array(
     z.strictObject({

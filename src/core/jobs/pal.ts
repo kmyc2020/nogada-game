@@ -3,7 +3,7 @@
  * 언제 부릴지는 규칙이 정하므로 성과에 따로 적지 않는다. 판은 `Pal`을 보고 그리기만 한다.
  */
 import type { GameData, PetDef } from '../../data';
-import { companions, petLook, type PetLook } from '../pets';
+import { companions, petLook, petName, type PetLook } from '../pets';
 import type { GameState } from '../state';
 
 export type PalTrick = PetDef['play'][number]['trick'];
@@ -28,7 +28,7 @@ export function palsFor(state: GameState, data: GameData, jobId: string): Pal[] 
       .map(({ trick, uses }) => ({
         no: p.own.no,
         petId: p.def.id,
-        name: p.def.name,
+        name: petName(p),
         emoji: p.def.emoji,
         look: petLook(data, p),
         trick,

@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패. pace = 걸음과 재주 부리러 달려가는 빠르기, grow(등급) = 모습이 달라지는 레벨, grow(펫)·grown(승급해 온 펫, 재주 종류마다) = 자랄 때마다 재주에 붙는 새 힘(M9-04)",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패. pace = 걸음과 재주 부리러 달려가는 빠르기, grow(등급) = 모습이 달라지는 레벨, grow(펫)·grown(승급해 온 펫, 재주 종류마다) = 자랄 때마다 재주에 붙는 새 힘(M9-04). skills = 재주 서른(M9-04 ②): slots는 등급마다 끼우는 자리, need는 익히는 데 드는 하트, min은 가르칠 수 있는 등급, group이 fight면 맨 앞에서 싸우는 펫만, 나머지는 곁에서 걷는 펫의 효과가 하나씩만 듣는다. gear = 펫 장비: value·cost는 단계마다, gems는 보석의 힘 1마다 재주에 붙는 힘. coats = 숨은 빛깔(M9-04 ③): 놀아 준 때가 when에 모두 맞으면 찾는다. hint는 처음부터 보인다. nest = 둥지: 친함 bond를 넘은 둘(초전설 빼고)이 days일 품는다",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -2148,5 +2148,625 @@
         "value": 0.25
       }
     ]
+  },
+  "skills": {
+    "slots": {
+      "common": 1,
+      "rare": 1,
+      "epic": 2,
+      "legend": 3,
+      "mythic": 5
+    },
+    "hours": 1,
+    "show": {
+      "pay": 150,
+      "bond": 2
+    },
+    "list": [
+      {
+        "id": "skill.dart",
+        "name": "쏜살걸음",
+        "emoji": "💨",
+        "group": "fight",
+        "need": 3,
+        "duel": {
+          "pace": 0.25
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.eager",
+        "name": "재촉하기",
+        "emoji": "⏱️",
+        "group": "fight",
+        "need": 6,
+        "duel": {
+          "quick": 0.08
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.bite",
+        "name": "매운 앞발",
+        "emoji": "🐾",
+        "group": "fight",
+        "need": 3,
+        "duel": {
+          "power": 0.12
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.linger",
+        "name": "긴 숨",
+        "emoji": "🌬️",
+        "group": "fight",
+        "need": 3,
+        "duel": {
+          "ms": 0.15
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.chain",
+        "name": "이어 물기",
+        "emoji": "🦷",
+        "group": "fight",
+        "need": 9,
+        "min": "epic",
+        "gift": {
+          "kind": "strike",
+          "value": 0.6
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.lick",
+        "name": "핥아 주기",
+        "emoji": "💗",
+        "group": "fight",
+        "need": 6,
+        "gift": {
+          "kind": "heal",
+          "value": 0.04
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.cheer",
+        "name": "응원하기",
+        "emoji": "📣",
+        "group": "fight",
+        "need": 6,
+        "gift": {
+          "kind": "fury",
+          "value": 0.12
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.trip",
+        "name": "발목 걸기",
+        "emoji": "🪤",
+        "group": "fight",
+        "need": 9,
+        "min": "epic",
+        "gift": {
+          "kind": "stun",
+          "value": 0.8
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.guard",
+        "name": "대신 막기",
+        "emoji": "🛡️",
+        "group": "fight",
+        "need": 12,
+        "min": "legend",
+        "gift": {
+          "kind": "shield",
+          "value": 1
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.roar",
+        "name": "하늘 울음",
+        "emoji": "🌩️",
+        "group": "fight",
+        "need": 12,
+        "min": "legend",
+        "duel": {
+          "power": 0.25,
+          "ms": 0.1
+        },
+        "effects": []
+      },
+      {
+        "id": "skill.sturdy",
+        "name": "든든한 곁",
+        "emoji": "💪",
+        "group": "field",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "combat.hp",
+            "add": 6
+          }
+        ]
+      },
+      {
+        "id": "skill.brave",
+        "name": "함께 달려들기",
+        "emoji": "⚔️",
+        "group": "field",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "combat.attack",
+            "mul": 1.03
+          }
+        ]
+      },
+      {
+        "id": "skill.stride",
+        "name": "발맞추기",
+        "emoji": "👟",
+        "group": "field",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "walk.speed",
+            "mul": 1.05
+          }
+        ]
+      },
+      {
+        "id": "skill.sniff",
+        "name": "보물 냄새",
+        "emoji": "👃",
+        "group": "field",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.explore",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.point",
+        "name": "빈틈 알리기",
+        "emoji": "👉",
+        "group": "field",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "combat.open",
+            "mul": 1.06
+          }
+        ]
+      },
+      {
+        "id": "skill.lunch",
+        "name": "도시락 지키기",
+        "emoji": "🍱",
+        "group": "field",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "combat.foodMul",
+            "add": 0.12
+          }
+        ]
+      },
+      {
+        "id": "skill.pack",
+        "name": "짐 나눠 지기",
+        "emoji": "🎒",
+        "group": "field",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "cargo.capacity",
+            "add": 8
+          }
+        ]
+      },
+      {
+        "id": "skill.herd",
+        "name": "물고기 몰이",
+        "emoji": "🐟",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.fishing",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.tug",
+        "name": "줄 당기기",
+        "emoji": "🎣",
+        "group": "work",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "fishing.reelSpeed",
+            "mul": 1.06
+          }
+        ]
+      },
+      {
+        "id": "skill.rock",
+        "name": "돌 냄새",
+        "emoji": "💎",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.mining",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.dig",
+        "name": "땅 파기",
+        "emoji": "⛏️",
+        "group": "work",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "mining.extraStrokes",
+            "add": 1
+          }
+        ]
+      },
+      {
+        "id": "skill.shell",
+        "name": "조개 찾기",
+        "emoji": "🐚",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.dive",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.breath",
+        "name": "숨 나누기",
+        "emoji": "🫧",
+        "group": "work",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "dive.breath",
+            "add": 1
+          }
+        ]
+      },
+      {
+        "id": "skill.field",
+        "name": "밭 지키기",
+        "emoji": "🌾",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.farm",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.watch",
+        "name": "공방 구경",
+        "emoji": "🔨",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "luck.workshop",
+            "add": 2
+          }
+        ]
+      },
+      {
+        "id": "skill.greet",
+        "name": "손님 부르기",
+        "emoji": "👋",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "shop.customersMul",
+            "mul": 1.06
+          }
+        ]
+      },
+      {
+        "id": "skill.charm",
+        "name": "애교 부리기",
+        "emoji": "🥺",
+        "group": "work",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "haggle.priceMul",
+            "mul": 1.02
+          }
+        ]
+      },
+      {
+        "id": "skill.store",
+        "name": "창고 지기",
+        "emoji": "📦",
+        "group": "work",
+        "need": 3,
+        "effects": [
+          {
+            "stat": "storage.capacity",
+            "add": 20
+          }
+        ]
+      },
+      {
+        "id": "skill.diligent",
+        "name": "부지런 떨기",
+        "emoji": "🧺",
+        "group": "work",
+        "need": 12,
+        "min": "legend",
+        "effects": [
+          {
+            "stat": "round.yield",
+            "add": 0.02
+          }
+        ]
+      },
+      {
+        "id": "skill.lucky",
+        "name": "복 부르기",
+        "emoji": "🍀",
+        "group": "work",
+        "need": 12,
+        "min": "legend",
+        "effects": [
+          {
+            "stat": "luck.all",
+            "add": 2
+          }
+        ]
+      }
+    ]
+  },
+  "gear": {
+    "max": 3,
+    "slots": [
+      {
+        "id": "collar",
+        "name": "목걸이",
+        "emoji": "📿",
+        "desc": "싸움 재주가 세져요",
+        "by": "power",
+        "value": [0.1, 0.2, 0.3]
+      },
+      {
+        "id": "saddle",
+        "name": "안장",
+        "emoji": "🪢",
+        "desc": "걸음이 빨라져요",
+        "by": "pace",
+        "value": [0.12, 0.24, 0.36]
+      },
+      {
+        "id": "bell",
+        "name": "방울",
+        "emoji": "🔔",
+        "desc": "재주를 더 자주 부려요",
+        "by": "quick",
+        "value": [0.06, 0.12, 0.18]
+      }
+    ],
+    "cost": [
+      {
+        "money": 3000,
+        "items": {
+          "collar": [
+            {
+              "item": "loot.shell",
+              "qty": 4
+            }
+          ],
+          "saddle": [
+            {
+              "item": "loot.fur",
+              "qty": 12
+            }
+          ],
+          "bell": [
+            {
+              "item": "ware.brass_bowl",
+              "qty": 2
+            }
+          ]
+        }
+      },
+      {
+        "money": 60000,
+        "items": {
+          "collar": [
+            {
+              "item": "loot.pearl",
+              "qty": 3
+            }
+          ],
+          "saddle": [
+            {
+              "item": "loot.horn",
+              "qty": 5
+            }
+          ],
+          "bell": [
+            {
+              "item": "ware.silver_pin",
+              "qty": 3
+            }
+          ]
+        }
+      },
+      {
+        "money": 900000,
+        "items": {
+          "collar": [
+            {
+              "item": "loot.dragon",
+              "qty": 3
+            },
+            {
+              "item": "loot.legend_shard",
+              "qty": 1
+            }
+          ],
+          "saddle": [
+            {
+              "item": "loot.snowfur",
+              "qty": 15
+            },
+            {
+              "item": "loot.legend_shard",
+              "qty": 1
+            }
+          ],
+          "bell": [
+            {
+              "item": "ware.snow_bell",
+              "qty": 1
+            },
+            {
+              "item": "loot.legend_shard",
+              "qty": 1
+            }
+          ]
+        }
+      }
+    ],
+    "gems": [
+      {
+        "nature": "shadow",
+        "kind": "strike",
+        "value": 0.1
+      },
+      {
+        "nature": "earth",
+        "kind": "stun",
+        "value": 0.12
+      },
+      {
+        "nature": "fire",
+        "kind": "fury",
+        "value": 0.03
+      },
+      {
+        "nature": "water",
+        "kind": "heal",
+        "value": 0.012
+      },
+      {
+        "nature": "light",
+        "kind": "quick",
+        "value": 0.015
+      }
+    ]
+  },
+  "coats": [
+    {
+      "id": "coat.snow",
+      "name": "눈꽃빛",
+      "color": "#dff1ff",
+      "hint": "하늘에서 흰 것이 펑펑 내리는 날, 곁에 있어 주면",
+      "when": {
+        "weather": ["weather.snow", "weather.blizzard"]
+      }
+    },
+    {
+      "id": "coat.blossom",
+      "name": "꽃잎빛",
+      "color": "#ff9fc4",
+      "hint": "꽃 피는 철, 구름 한 점 없는 날에 놀아 주면",
+      "when": {
+        "season": "season.spring",
+        "weather": ["weather.clear"]
+      }
+    },
+    {
+      "id": "coat.dusk",
+      "name": "노을빛",
+      "color": "#ff8a4c",
+      "hint": "단풍 드는 철, 해가 기울 무렵까지 놀아 주면",
+      "when": {
+        "season": "season.autumn",
+        "fromHour": 17
+      }
+    },
+    {
+      "id": "coat.wave",
+      "name": "물결빛",
+      "color": "#3fb4e6",
+      "hint": "비를 함께 맞아도 좋을 만큼 친해지면",
+      "when": {
+        "weather": ["weather.rain", "weather.storm"],
+        "bond": 12
+      }
+    },
+    {
+      "id": "coat.moss",
+      "name": "이끼빛",
+      "color": "#79bd5c",
+      "hint": "안개 속에서도 재주 셋을 척척 해내면",
+      "when": {
+        "weather": ["weather.fog"],
+        "known": 3
+      }
+    },
+    {
+      "id": "coat.night",
+      "name": "밤하늘빛",
+      "color": "#5b57d6",
+      "hint": "별이 쏟아지거나 달이 사라지는 날에",
+      "when": {
+        "sky": ["sky.meteors", "sky.lunar"]
+      }
+    },
+    {
+      "id": "coat.gold",
+      "name": "황금빛",
+      "color": "#f0b90b",
+      "hint": "장날, 더없이 친한 사이로 놀아 주면",
+      "when": {
+        "market": true,
+        "bond": 40
+      }
+    },
+    {
+      "id": "coat.jewel",
+      "name": "보석빛",
+      "color": "#b26bff",
+      "hint": "목걸이와 안장과 방울에 모두 보석이 반짝일 때",
+      "when": {
+        "jewels": 3
+      }
+    }
+  ],
+  "nest": {
+    "bond": 30,
+    "days": 3
   }
 }

@@ -11,7 +11,7 @@ const BOX = 132;
 
 export function Portrait({ look }: { look: PetLook }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const { emoji, ribbon, glow, form, rank } = look;
+  const { emoji, ribbon, glow, form, rank, coat } = look;
   useEffect(() => {
     const canvas = ref.current!;
     const g = canvas.getContext('2d')!;
@@ -21,12 +21,12 @@ export function Portrait({ look }: { look: PetLook }) {
     const draw = (now: number) => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, BOX, BOX);
-      drawPet(g, emoji, BOX / 2, BOX * 0.55, now, { size: 58, ribbon, glow, form, rank });
+      drawPet(g, emoji, BOX / 2, BOX * 0.55, now, { size: 58, ribbon, glow, form, rank, coat });
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [emoji, ribbon, glow, form, rank]);
+  }, [emoji, ribbon, glow, form, rank, coat]);
   return <canvas ref={ref} style={{ width: `${BOX}px`, height: `${BOX}px` }} />;
 }
 

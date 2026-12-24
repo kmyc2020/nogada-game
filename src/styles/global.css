@@ -2387,6 +2387,81 @@ a {
   font-weight: 700;
 }
 
+/* 펫 자세히의 탭 다섯: 폰에서도 한 줄에 든다 */
+.detail .tabs__tab {
+  min-width: 0;
+  padding: 4px 0;
+  font-size: 0.875rem;
+}
+
+.detail .tabs__tab > span:first-child {
+  display: block;
+}
+
+/* 이름·숨은 빛깔(M9-04) */
+.pet-name .button {
+  flex: none;
+}
+
+.pet-name {
+  display: flex;
+  gap: 8px;
+}
+
+.pet-name input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid #d3bd8f;
+  border-radius: 12px;
+  font: inherit;
+}
+
+.coats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+
+.coat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 2px solid #d3bd8f;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: inherit;
+  font: inherit;
+}
+
+.coat[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: #fff3bf;
+}
+
+.coat--hidden {
+  grid-column: 1 / -1;
+  border-style: dashed;
+  background: none;
+  font-size: 0.875rem;
+}
+
+.coat__dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgb(0 0 0 / 20%);
+  border-radius: 50%;
+  background: #f3e9d2;
+}
+
 .pet-stage__heart {
   position: absolute;
   left: 98px;

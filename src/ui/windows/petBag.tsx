@@ -16,6 +16,7 @@ import {
   expLeft,
   petGrade,
   petLevel,
+  petName,
   petSlots,
   petsOf,
   tonicBlock,
@@ -73,9 +74,10 @@ export function PetBag({ state, data, picked, onPick }: Props) {
   const mine = petsOf(state, data);
   const many = mine.length >= MANY;
   const grades = petGrades(data);
-  const words = ({ def }: Pet) =>
+  const words = ({ own, def }: Pet) =>
     [
       def.name,
+      own.name ?? '',
       def.trick.name,
       ...def.play.map((x) => Object.values(data.jobs).find((j) => j.id === x.job)?.name ?? ''),
     ].join('/');
@@ -217,7 +219,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
               key={own.no}
               emoji={def.emoji}
               grade={def.rarity && gradeLook(data, def.rarity)}
-              name={def.name}
+              name={petName({ own, def })}
               sub={`${petAttrs(data, { own, def })
                 .map((a) => attrLook(data, a).emoji)
                 .join('')} ${ty.level(petLevel(data, { own, def }))}`}
@@ -286,7 +288,7 @@ function Team(p: { state: GameState; data: GameData; onPick(no: number): void; o
               key={i}
               type="button"
               class="pet-team__slot"
-              aria-label={pet.def.name}
+              aria-label={petName(pet)}
               onClick={() => p.onPick(pet.own.no)}
             >
               {pet.def.emoji}
@@ -376,7 +378,7 @@ export function SendOff(p: {
     say({
       message:
         (to === 'sell' ? tb.sold(formatMoney(money)) : tb.sent(nos.length)) +
-        (up !== null && heir ? ` ${ty.leveled(heir.def.name, up)}` : ''),
+        (up !== null && heir ? ` ${ty.leveled(petName(heir), up)}` : ''),
       celebrate: true,
     });
     p.onSent();
@@ -394,7 +396,7 @@ export function SendOff(p: {
           >
             {heirs.map((x) => (
               <option key={x.own.no} value={x.own.no}>
-                {`${x.def.emoji} ${x.def.name} ${ty.level(petLevel(data, x))}`}
+                {`${x.def.emoji} ${petName(x)} ${ty.level(petLevel(data, x))}`}
               </option>
             ))}
           </select>

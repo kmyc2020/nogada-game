@@ -11,7 +11,8 @@ import type { GameEvent } from '../../core/events';
 import { doorBoss, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
-import { soarOf, duelPet, petOf, pickTreats } from '../../core/pets';
+import { petKit } from '../../core/petSkills';
+import { callOf, soarOf, duelPet, petOf, pickTreats } from '../../core/pets';
 import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
@@ -216,7 +217,11 @@ export function FieldScreen(props: {
         joined.current = null;
         const pet = e && petOf(game.getState(), data, e.no);
         if (!e || !pet) return null;
-        return { duel: duelPet(data, pet), line: t.joined(pet.def.name), follows: e.follows };
+        return {
+          duel: duelPet(data, pet, petKit(game.getState(), data, pet)),
+          line: t.joined(pet.def.name),
+          follows: e.follows,
+        };
       },
       canOpen: (id: string) =>
         secretKey(
@@ -313,7 +318,7 @@ export function FieldScreen(props: {
                     ? [eggText(data, e.itemId)]
                     : e.type === 'pet/leveled'
                       ? [
-                          `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
+                          `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
                         ]
                       : e.type === 'gear/awakened'
                         ? [`🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`]

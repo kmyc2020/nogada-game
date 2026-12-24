@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { PetGearSlot } from '../data/schema';
 import type { SelfStat } from '../data';
 import type { CookResult, Ingredient, Swap } from './cooking';
 import type { FightResult } from './field';
@@ -59,6 +60,26 @@ export type Action =
   /** 용 울음: 날씨나 하늘의 날을 이튿날로 부른다 */
   | { type: 'pet/cry'; sky: string }
   | { type: 'pet/build' }
+  /** 펫과 놀기와 재주(M9-04): 놀아 주었다(시간을 쓴다) / 배울 재주를 고른다 / 끼우거나 뺀다 / 장날에 뽐낸다 */
+  | { type: 'pet/play'; pet: number; hearts: number }
+  | { type: 'pet/goal'; pet: number; skill: string }
+  | { type: 'pet/skill'; pet: number; skill: string; on: boolean }
+  | { type: 'pet/show'; pet: number }
+  /** 펫 장비. at = 장비의 자리(null이면 새로 만든다) */
+  | { type: 'pet/gear-make'; slot: PetGearSlot; at: number | null }
+  | { type: 'pet/gear-wear'; at: number; pet: number | null }
+  | { type: 'pet/gear-gem'; at: number; itemId: string | null }
+  /** 이름과 빛깔(null이면 처음으로), 둥지 */
+  | { type: 'pet/name'; pet: number; name: string | null }
+  | { type: 'pet/coat'; pet: number; coat: string | null }
+  | {
+      type: 'pet/nest';
+      pets: [number, number];
+      kind: string;
+      coat: string | null;
+      skill: string | null;
+    }
+  | { type: 'pet/meet-young' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }
   /** 일터를 분야와 힘에 맞춰 한 번에 채운다 */
