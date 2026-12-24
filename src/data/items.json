@@ -646,6 +646,58 @@
     "note": "달빛처럼 희고 털이 보송합니다. 부뚜막에서 음식을 주면 깨어납니다"
   },
   {
+    "id": "loot.egg_firebird",
+    "name": "타오르는 알",
+    "emoji": "🥚",
+    "color": "#f03e3e",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "깨질 듯 뜨겁습니다. 안에서 날갯짓 소리가 납니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_moon_rabbit",
+    "name": "달빛 알",
+    "emoji": "🥚",
+    "color": "#ffe8a3",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "밤이면 달처럼 차고 기웁니다. 떡 찧는 소리가 들립니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_sky_whale",
+    "name": "하늘빛 알",
+    "emoji": "🥚",
+    "color": "#4dabf7",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "손을 떼면 두둥실 떠오릅니다. 먼 데서 노랫소리가 납니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_sky_horse",
+    "name": "구름 알",
+    "emoji": "🥚",
+    "color": "#e5dbff",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "구름처럼 가볍고 바람 냄새가 납니다. 말발굽 소리가 납니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
     "id": "loot.fur",
     "name": "털뭉치",
     "emoji": "🧶",

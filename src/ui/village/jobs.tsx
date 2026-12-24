@@ -254,6 +254,12 @@ function petLines(
       const pet = data.petById[e.petId]!;
       return [`${pet.emoji} ${tp.leveled(pet.name, e.level)}`];
     }),
+    ...(done.care?.moon
+      ? palsFor(state, data, data.jobs.farmcare.id)
+          .filter((x) => x.trick === 'moon')
+          .slice(0, 1)
+          .map((x) => `${x.emoji} ${tp.moon(x.name, done.care!.moon)}`)
+      : []),
     ...(done.care?.pollen
       ? palsFor(state, data, data.jobs.farmcare.id)
           .filter((x) => x.trick === 'pollen')

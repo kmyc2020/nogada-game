@@ -364,7 +364,7 @@ export function createAdventurer(host: AdventureHost) {
     for (const pet of pair) {
       const to = promotesTo(data, petOf(get(), data, pet)!);
       const item = to && promoteItems(get(), data, to)[0];
-      const ranks = ['common', 'rare', 'epic', 'legend'] as const;
+      const ranks = ['common', 'rare', 'epic', 'legend', 'mythic'] as const;
       const below = item && ranks[ranks.indexOf(to) - 1];
       // 정수가 모자라면 아랫등급 셋을 합친다
       while (

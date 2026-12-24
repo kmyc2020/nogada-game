@@ -69,7 +69,7 @@ export interface PetsState {
   tip: { day: number; field: string } | null;
 }
 
-const PET_RANKS = ['common', 'rare', 'epic', 'legend'] as const;
+const PET_RANKS = ['common', 'rare', 'epic', 'legend', 'mythic'] as const;
 
 /**
  * 승급한 펫의 모습(M8-10b). 번호 = 승급한 횟수(0은 그대로).
@@ -78,7 +78,8 @@ const PET_RANKS = ['common', 'rare', 'epic', 'legend'] as const;
 function makeForms({ pets, promote }: GameData['pets'], base: PetDef): PetDef[] {
   const forms = [base];
   for (const rarity of PET_RANKS.slice(PET_RANKS.indexOf(base.rarity ?? 'common') + 1)) {
-    if (rarity === 'common') continue;
+    // 초전설로는 승급할 수 없다(LOOP §6.3)
+    if (rarity === 'common' || rarity === 'mythic') continue;
     const last = forms.at(-1)!;
     const peers = pets.filter((p) => p.rarity === rarity);
     const peer = peers.find((p) => p.field === base.field);
@@ -463,40 +464,54 @@ export function giveGift(draft: GameState, data: GameData, petId: string): boole
 
 // ── 싸워 이겨 얻는 펫 (M8-08e) ───────────────────────────────
 
-/** 이 적을 이기면 따라나설 수 있는 펫과 지금의 확률(아직 때가 아니면 0) */
-export function petChance(state: GameState, data: GameData, foeId: string) {
-  const def = data.pets.pets.find(
-    (p) => p.from?.foes.includes(foeId) || p.from?.odd.includes(foeId),
-  );
-  const drop = def && data.pets.grades[petGrade(def)].drop;
-  if (!def || !drop) return null;
-  const elite = def.from!.foes.includes(foeId);
-  const chance = elite
-    ? Math.min(1, drop.chance + drop.miss * (state.pets.misses[def.id] ?? 0))
-    : drop.odd;
-  return { def, elite, chance: isUnlocked(state, data, drop.unlock) ? chance : 0 };
+/**
+ * 이 적을 이기면 따라나설 수 있는 펫들과 지금의 확률(아직 때가 아니면 0). 최종 보스는 전설과 초전설 둘이다.
+ * 초전설은 제 날씨(ownSky)면 확률이 높고, `misses`에 못 얻은 확률이 %로 쌓인다(M8-06d)
+ */
+export function petChances(state: GameState, data: GameData, foeId: string, ownSky = false) {
+  return data.pets.pets.flatMap((def) => {
+    const elite = !!def.from?.foes.includes(foeId);
+    const { drop } = data.pets.grades[petGrade(def)];
+    if (!drop || (!elite && !def.from?.odd.includes(foeId))) return [];
+    const missed = state.pets.misses[def.id] ?? 0;
+    const grown =
+      drop.sky === undefined
+        ? drop.chance + drop.miss * missed
+        : (ownSky ? drop.sky : drop.chance) + missed / 100;
+    const chance = elite ? Math.min(1, grown) : drop.odd;
+    return [{ def, elite, chance: isUnlocked(state, data, drop.unlock) ? chance : 0 }];
+  });
 }
 
-/** 이긴 자리에서 펫이 따라나서는지 굴린다. 정예에게서 못 얻으면 다음 확률이 오른다 */
-export function rollPet(
+/** 가장 먼저 만나는 펫의 확률(최종 보스면 전설) */
+export const petChance = (state: GameState, data: GameData, foeId: string) =>
+  petChances(state, data, foeId)[0] ?? null;
+
+/** 이긴 자리에서 펫이 따라나서는지 하나씩 굴린다. 정예에게서 못 얻으면 다음 확률이 오른다 */
+export function rollPets(
   draft: GameState,
   data: GameData,
   foeId: string,
-): { def: PetDef; own: OwnedPet | null } | null {
-  const found = petChance(draft, data, foeId);
-  if (!found || found.chance <= 0) return null;
-  const { def, elite, chance } = found;
+  ownSky = false,
+): { def: PetDef; own: OwnedPet | null }[] {
   const { day, hour, minute } = draft.clock;
-  const rng = deriveRng(draft.meta.seed, 'pet', day, hour * 60 + minute, foeId);
-  if (!rng.chance(chance)) {
-    if (elite) draft.pets.misses[def.id] = (draft.pets.misses[def.id] ?? 0) + 1;
-    return null;
+  const out: { def: PetDef; own: OwnedPet | null }[] = [];
+  for (const { def, elite, chance } of petChances(draft, data, foeId, ownSky)) {
+    if (chance <= 0) continue;
+    const mythic = def.rarity === 'mythic';
+    const key = mythic ? 'pet.mythic' : 'pet';
+    const rng = deriveRng(draft.meta.seed, key, day, hour * 60 + minute, foeId);
+    if (!rng.chance(chance)) {
+      if (mythic) draft.pets.misses[def.id] = Math.round(chance * 100);
+      else if (elite) draft.pets.misses[def.id] = (draft.pets.misses[def.id] ?? 0) + 1;
+      continue;
+    }
+    if (elite) delete draft.pets.misses[def.id];
+    // 전설과 초전설은 알을 남긴다(core/eggs)
+    const attr = def.from!.egg ? null : (def.attr ?? rollAttr(data, rng));
+    out.push({ def, own: attr && addPet(draft, data, def.id, { attr }) });
   }
-  if (elite) delete draft.pets.misses[def.id];
-  // 전설은 알을 남긴다(core/eggs)
-  if (def.from!.egg) return { def, own: null };
-  const attr = def.attr ?? rollAttr(data, rng);
-  return { def, own: addPet(draft, data, def.id, { attr }) };
+  return out;
 }
 
 // ── 싸움 재주 ───────────────────────────────────────────────
@@ -513,12 +528,15 @@ export interface DuelPet {
   power: number;
   ribbon: PetRibbon | null;
   glow: string | null;
+  /** 초전설이 맨 앞에 서면 늘 켜진 힘 */
+  boon?: PetDef['trick']['boon'];
 }
 
-/** 지닌 속성. 전설은 마주 보는 속성까지 둘을 지닌다(물과 땅, 바람과 빛) */
+/** 지닌 속성. 초전설은 넷 모두, 전설은 마주 보는 속성까지 둘을 지닌다(물과 땅, 바람과 빛) */
 export function petAttrs({ pets: { attrs } }: GameData, { own, def }: Pet): PetAttr[] {
-  if (def.rarity !== 'legend') return [own.attr];
   const at = attrs.findIndex((a) => a.id === own.attr);
+  if (def.rarity === 'mythic') return attrs.map((_, i) => attrs[(at + i) % attrs.length]!.id);
+  if (def.rarity !== 'legend') return [own.attr];
   return [own.attr, attrs[(at + 2) % attrs.length]!.id];
 }
 
@@ -553,6 +571,7 @@ export function duelPet(data: GameData, pet: Pet): DuelPet {
     power: at(trick.power) * by('power'),
     ribbon: petRibbon(grown),
     glow: petGlow(data, pet),
+    ...(trick.boon && { boon: trick.boon }),
   };
 }
 

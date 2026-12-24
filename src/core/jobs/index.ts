@@ -33,6 +33,7 @@ import {
 import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare';
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
+import { palUses } from './pal';
 import { statValue } from '../progression';
 import { isGreat, rollMasterwork } from '../rarity';
 import { STAT } from '../statIds';
@@ -280,7 +281,10 @@ const workshop: JobRules = {
     const { day, hour } = state.jobs.active!;
     // 장인의 손(M8-07b): 하루 첫 공방 판은 한 등급 위(걸작 아래까지)
     const first = (state.today.jobs[data.jobs.workshop.id] ?? 0) === 0;
-    const up = first ? Math.floor(statValue(state, data, STAT.workshopFirstUp)) : 0;
+    // 불새와 함께면 늘 한 등급 위다(M8-06d)
+    const up =
+      (first ? Math.floor(statValue(state, data, STAT.workshopFirstUp)) : 0) +
+      palUses(plan, 'temper');
     const quality = Math.min(
       Math.max(replay.replay.quality, data.rarity.workshop.quality.rare - 1),
       replay.replay.quality + up,

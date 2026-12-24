@@ -293,7 +293,16 @@ export function makeFishingPlan(
       extraLuck: bait?.luck ?? 0,
       can: canLand(state, data),
       ...(night && { mul: night.mul, more: night.finds }),
-    });
+    }) ??
+    // 하늘 고래는 판마다 귀한 그림자를 하나 데려온다(M8-06d)
+    (palUses({ pals }, 'shoal') > 0
+      ? rollFind(state, data, config.id, zoneId, {
+          key: [day, hour],
+          grades: ['rare'],
+          share: 1e6,
+          can: canLand(state, data),
+        })
+      : null);
   let find: FishingPlan['find'];
   if (found) {
     const { reach } = data.rarity.fishing;

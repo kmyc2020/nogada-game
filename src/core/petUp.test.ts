@@ -104,7 +104,8 @@ describe('승급', () => {
     for (const base of pets) {
       const forms = petForms(data, base.id);
       expect(forms[0]).toBe(base);
-      expect(forms.at(-1)!.rarity).toBe('legend');
+      // 초전설로는 승급하지 못한다
+      expect(forms.at(-1)!.rarity).toBe(base.rarity === 'mythic' ? 'mythic' : 'legend');
       forms.slice(1).forEach((form, i) => {
         const peer = pets.find((p) => p.rarity === form.rarity && p.field === base.field);
         if (peer) expect(form.help).toEqual(peer.help);

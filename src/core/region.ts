@@ -16,6 +16,7 @@ import {
   referencePrice,
 } from './market';
 import { routeCut } from './hunts';
+import { palsFor, palUses } from './jobs/pal';
 import { petNewsItems } from './pets';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
@@ -75,7 +76,9 @@ export function cargoVolume(data: GameData, cargo: readonly CargoLot[]): number 
 }
 
 export function cargoCapacity(state: GameState, data: GameData): number {
-  return Math.max(0, Math.floor(statValue(state, data, STAT.cargoCapacity)));
+  // 천마는 장삿짐을 두 배로 싣는다(M8-06d)
+  const times = 1 + palUses({ pals: palsFor(state, data, data.jobs.explore.id) }, 'load');
+  return Math.max(0, Math.floor(statValue(state, data, STAT.cargoCapacity) * times));
 }
 
 /** 지금 지역에서 그 지역으로 가는 길의 시간·운임. 길이 없으면 null */

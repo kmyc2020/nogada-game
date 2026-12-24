@@ -46,7 +46,13 @@ type Where = (typeof WHERES)[number];
 /** 일반은 등급표에 없는 등급이라 흰 점으로 보인다 */
 export const gradeName = (data: GameData, grade: PetGrade): string =>
   grade === 'common' ? tb.common : gradeLook(data, grade).name;
-const DOTS: Record<PetGrade, string> = { common: '⚪', rare: '🔵', epic: '🟣', legend: '🟡' };
+const DOTS: Record<PetGrade, string> = {
+  common: '⚪',
+  rare: '🔵',
+  epic: '🟣',
+  legend: '🟡',
+  mythic: '🔴',
+};
 export const essenceText = (grade: PetGrade, n: number) => `${DOTS[grade]} ${n}`;
 
 interface Props {

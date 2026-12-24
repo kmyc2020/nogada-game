@@ -240,6 +240,23 @@ export function pollinate(draft: GameState, data: GameData, day: number, n: numb
   return picked.length;
 }
 
+/**
+ * 달 토끼(M8-06d): 자라던 칸이 모두 이튿날 익는다. 건너뛴 날은 오늘만큼 돌본 것으로 친다. 앞당긴 칸 수를 돌려준다.
+ * 심은 날을 그만큼 앞으로 옮기므로 저장에 새로 적는 것이 없다
+ */
+export function moonGrow(draft: GameState, data: GameData, day: number): number {
+  let n = 0;
+  for (const p of growingPlantings(draft, data, day)) {
+    const skip = ripeDay(data, p) - (day + 1);
+    if (skip <= 0) continue;
+    const care = p.care[day - p.sownDay] ?? 0;
+    p.care.push(...Array.from({ length: skip }, () => care));
+    p.sownDay -= skip;
+    n += 1;
+  }
+  return n;
+}
+
 /** 오늘 돌본 점수(자라는 칸 가운데 가장 낮은 것, 아직 안 돌봤으면 0) */
 export function careToday(state: GameState, data: GameData, day: number): number | null {
   const growing = growingPlantings(state, data, day);

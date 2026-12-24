@@ -2237,7 +2237,7 @@ export const petSchema = z.strictObject({
   /** 우는 소리 */
   sound: z.string().min(1).max(10),
   /** 등급. 없으면 일반(M8-08e) */
-  rarity: z.enum(['rare', 'epic', 'legend']).optional(),
+  rarity: z.enum(['rare', 'epic', 'legend', 'mythic']).optional(),
   /** 정해진 속성. 없으면 마리마다 다르게 타고난다 */
   attr: petAttr.optional(),
   /** 일터에서 온 힘을 내는 분야 */
@@ -2270,6 +2270,15 @@ export const petSchema = z.strictObject({
     cooldownMs: byLevel,
     ms: byLevel,
     power: byLevel,
+    /** 초전설이 맨 앞에 서면 늘 켜진 힘: revive 한 번 되살림 / regen 체력이 계속 참 / wash 큰 공격을 한 번 지움 */
+    boon: z
+      .strictObject({
+        kind: z.enum(['revive', 'regen', 'wash']),
+        /** 되살아나는 체력의 몫 / 1초에 차는 체력의 몫 / 막는 횟수 */
+        value: positive,
+        desc: z.string().min(1).max(60),
+      })
+      .optional(),
   }),
   /**
    * 판 재주(M8-08e): 데리고 있으면 그 노가다 판에서 uses번 부린다.
@@ -2277,6 +2286,8 @@ export const petSchema = z.strictObject({
    * graze 잡초 먹기 / gulp 벌레 먹기 / pollen 심은 것을 하루 빨리 키우기 / hint 손님의 마지막 값 귀띔 / hold 떠나는 손님 붙잡기 / crowd 손님 더 부르기 /
    * smelt 단단한 칸 여럿을 한꺼번에 녹이기 / ember 화덕이 식지 않음 / rack 말리는 묶음 더하기 / herd 귀한 그림자를 찌 앞으로 /
    * ride 필드에서 타고 달리기 / scent 특이한 적 찾기 /
+   * gleam 값진 것이 묻힌 칸이 처음부터 빛남 / temper 벼린 것이 한 등급 위로 / moon 심은 것이 이튿날 다 자람 / relish 음식이 한 등급 위로 /
+   * shoal 판마다 귀한 그림자 하나 / gill 숨이 닳지 않음 / fly 필드를 지나는 시간이 없음 / load 장삿짐을 (1 + uses)배로 /
    * melt 단단한 칸이 한 번에 깨짐 / lure 큰 그림자 부르기 / breath 물질하는 숨 더하기 / scout 지도에 숨은 곳 비추기
    */
   play: z
@@ -2304,6 +2315,14 @@ export const petSchema = z.strictObject({
           'lure',
           'breath',
           'scout',
+          'gleam',
+          'temper',
+          'moon',
+          'relish',
+          'shoal',
+          'gill',
+          'fly',
+          'load',
         ]),
         uses: z.number().int().min(1).max(9),
         desc: z.string().min(1).max(60),
@@ -2338,7 +2357,14 @@ const petGrade = z.strictObject({
   steps: z.array(z.number().int().positive()).length(5),
   /** chance = 정예를 이겼을 때, miss = 못 얻을 때마다 더함, odd = 특이한 적 */
   drop: z
-    .strictObject({ unlock: conditionSchema, chance: ratio, miss: ratio, odd: ratio })
+    .strictObject({
+      unlock: conditionSchema,
+      chance: ratio,
+      miss: ratio,
+      odd: ratio,
+      /** 초전설: 제 날씨의 확률. 못 얻으면 그 판의 확률만큼 쌓인다(miss 대신) */
+      sky: ratio.optional(),
+    })
     .optional(),
   /** 더 가져온 물건의 품질. 늘어난 몫을 양과 값에 나눈다(M8-06c) */
   fine: z.number().int().positive().optional(),
@@ -2381,7 +2407,13 @@ export const petsSchema = z.strictObject({
   /** 먹이 밥값 food냥에 경험치 1, 마당에서 쉬는 펫이 받는 내 경험치의 몫 */
   xp: z.strictObject({ food: positive, rest: ratio }),
   /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
-  grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade, legend: petGrade }),
+  grades: z.strictObject({
+    common: petGrade,
+    rare: petGrade,
+    epic: petGrade,
+    legend: petGrade,
+    mythic: petGrade,
+  }),
   /**
    * 승급(M8-10b): 윗등급 정수 essence개. tricks = 그 등급에 같은 재주를 가진 펫이 없을 때의 값.
    * bowls = 알을 깨우는 음식 그릇 수(M8-06c)

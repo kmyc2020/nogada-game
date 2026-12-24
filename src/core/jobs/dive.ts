@@ -43,6 +43,8 @@ export interface DivePlan {
   jellyCost: number;
   /** 해파리에 쏘이지 않는다(허물 물옷, M8-09a) */
   stingproof?: true;
+  /** 숨이 닳지 않는다(하늘 고래, M8-06d) */
+  gill?: true;
   /** 돌무더기 속이 보인다(용 구슬 물옷, M8-06b) */
   pearl?: true;
   bubbleGain: number;
@@ -203,6 +205,7 @@ export function makeDivePlan(
     digCost: p.digCost,
     jellyCost: safe ? 0 : p.jellyCost,
     ...(safe && { stingproof: true }),
+    ...(palUses({ pals }, 'gill') > 0 && { gill: true as const }),
     ...(statValue(state, data, STAT.divePearl) > 0 && { pearl: true }),
     bubbleGain: p.bubbleGain,
     heavyFrom: p.heavyFrom,
@@ -234,6 +237,12 @@ export const cellAt = (plan: DivePlan, s: DiveState, col: number, row: number): 
 
 /** 이 움직임에 드는 숨. 할 수 없는 움직임이면 null(숨을 쓰지 않는다) */
 export function moveCost(plan: DivePlan, s: DiveState, move: DiveMove): number | null {
+  const cost = breathFor(plan, s, move);
+  // 하늘 고래와 함께면 숨이 닳지 않는다(M8-06d)
+  return cost !== null && plan.gill ? 0 : cost;
+}
+
+function breathFor(plan: DivePlan, s: DiveState, move: DiveMove): number | null {
   if (s.over) return null;
   if (move === 'P') return cellAt(plan, s, s.col, s.row)?.kind === 'pile' ? plan.digCost : null;
   if (isGlide(move)) return glidePath(plan, s, move).length > 0 ? 1 : null;

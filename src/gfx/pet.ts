@@ -34,7 +34,7 @@ const eye = (g: Ctx, x: number, y: number, color = '#1b1b1b') => {
   blob(g, '#fff', x - 0.4, y - 0.6, 0.5, 0.5);
 };
 
-/** 전설 펫(M8-06c)은 직접 그린다. 폭 22쯤, 왼쪽을 본다 */
+/** 전설(M8-06c)과 초전설(M8-06d) 펫은 직접 그린다. 폭 22쯤, 왼쪽을 본다 */
 const ART: Record<string, (g: Ctx, now: number) => void> = {
   // 숯돼지: 까만 몸의 틈마다 불빛, 등에 숯불
   '🐖': (g, now) => {
@@ -125,6 +125,132 @@ const ART: Record<string, (g: Ctx, now: number) => void> = {
     eye(g, -5, -3.6, '#1864ab');
     blob(g, '#e8798f', -7.4, -1, 1.2, 0.9);
     line(g, '#495057', 0.8, [-9, 1, -7.4, 0.2, -5.8, 1]);
+  },
+  // 불새: 노을빛 몸, 끝이 타오르는 긴 꽁지와 날갯짓
+  '🦩': (g, now) => {
+    const flap = Math.sin(now / 170);
+    for (const [i, end] of [-9, -2, 6].entries()) {
+      const wave = Math.sin(now / 210 + i) * 2.4;
+      line(g, '#f03e3e', 3.4, [4, 2, 11, end * 0.5 + 2, 18, end + wave]);
+      line(g, '#ffa94d', 1.7, [6, 2, 11, end * 0.5 + 2, 18, end + wave]);
+      const tip = 2.4 + Math.sin(now / 95 + i * 2) * 0.7;
+      blob(g, '#ffd43b', 18.5, end + wave, tip, tip);
+      blob(g, '#e8590c', 18.5, end + wave, tip * 0.45, tip * 0.45);
+    }
+    line(g, '#e67700', 1.4, [-1, 7, -1, 11, -3, 11]);
+    line(g, '#e67700', 1.4, [3, 7, 3, 11, 1, 11]);
+    blob(g, '#f03e3e', 1, 2, 8, 6.2, -0.2);
+    blob(g, '#ff922b', -1.5, 4, 5, 3.6);
+    for (const [k, color] of [
+      [1, '#e03131'],
+      [0.72, '#ff922b'],
+      [0.44, '#ffd43b'],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(-3 * k, 0);
+      g.quadraticCurveTo(2 * k, -13 * k * flap - 5 * k, 12 * k, -15 * k * flap - 3 * k);
+      g.quadraticCurveTo(11 * k, -3 * k, 5 * k, 3 * k);
+      g.fill();
+    }
+    blob(g, '#f03e3e', -7, -6, 4.8, 4.6);
+    for (const [dx, h] of [
+      [-8, 5],
+      [-5.6, 7],
+      [-3.4, 5],
+    ] as const)
+      line(g, '#ffd43b', 1.6, [dx, -10, dx + 1.6, -10 - h - Math.sin(now / 110 + dx)]);
+    line(g, '#ffd43b', 2.6, [-11.4, -5.6, -14, -4.4]);
+    eye(g, -8, -6.6);
+  },
+  // 달 토끼: 은빛 털, 등 뒤의 달무리와 이마의 초승달
+  '🐇': (g, now) => {
+    const halo = 0.3 + Math.sin(now / 520) * 0.12;
+    blob(g, `rgba(255,236,153,${halo})`, 0, -3, 16, 16);
+    blob(g, '#ffffff', 11.5, 3, 3.4, 3.2);
+    blob(g, '#e9ecf8', 4, 3, 9, 7);
+    blob(g, '#ffffff', 5, 1.5, 6.4, 4);
+    blob(g, '#ced4ea', 7, 9, 4.4, 1.9);
+    blob(g, '#ced4ea', -3, 9, 2.6, 1.8);
+    const perk = Math.sin(now / 340) * 0.09;
+    for (const [x, turn] of [
+      [-8.4, -0.16 + perk],
+      [-3.6, 0.26 - perk],
+    ] as const) {
+      blob(g, '#ffffff', x, -13, 2.4, 6.8, turn);
+      blob(g, '#ffc9d6', x, -12.6, 1.1, 4.8, turn);
+    }
+    blob(g, '#ffffff', -6, -3, 6.4, 5.8);
+    blob(g, '#ffd43b', -6, -6.4, 2, 2);
+    blob(g, '#ffffff', -5.1, -6.9, 1.7, 1.7);
+    eye(g, -8.8, -2.6, '#c2255c');
+    eye(g, -3.6, -2.6, '#c2255c');
+    blob(g, '#ff8fab', -6.4, -0.4, 1, 0.8);
+    for (let i = 0; i < 3; i++) {
+      const t = (now / 1500 + i / 3) % 1;
+      blob(g, `rgba(255,224,102,${1 - t})`, 12 - i * 11, -4 - t * 13, 1.1, 1.1);
+    }
+  },
+  // 하늘 고래: 별이 박힌 밤하늘빛 몸, 하얀 배, 머리 위 물기둥
+  '🐋': (g, now) => {
+    const swim = Math.sin(now / 320);
+    line(g, '#364fc7', 5, [9, 0, 14, -2 + swim * 1.5]);
+    blob(g, '#4263eb', 16.5, -5 + swim * 2, 4.4, 2, -0.7);
+    blob(g, '#4263eb', 17, 0.5 + swim * 2, 4.4, 2, 0.6);
+    blob(g, '#364fc7', 0, 0, 12.5, 8.6);
+    blob(g, '#e7f5ff', -3, 4.4, 9, 4);
+    for (const x of [-8, -4.6, -1.2, 2.2]) line(g, '#a5d8ff', 0.8, [x, 3, x + 0.6, 7]);
+    blob(g, '#4263eb', 1.5, 5 + swim, 5.4, 2.2, 0.6 + swim * 0.2);
+    for (const [i, x] of [-5, 0, 4, 7].entries()) {
+      const k = 0.7 + Math.sin(now / 240 + i * 2) * 0.4;
+      blob(g, '#fff3bf', x, -4.6 + (i % 2) * 2.6, k, k);
+    }
+    eye(g, -8.4, 0.4);
+    blob(g, '#ffa8c0', -7, 3, 1.5, 0.9);
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const t = (now / 900 + i / 3) % 1;
+        const size = 1.7 - t;
+        blob(g, '#74c0fc', -2 + side * t * 6, -9 - Math.sin(t * Math.PI) * 7, size, size);
+      }
+  },
+  // 천마: 새하얀 몸, 무지갯빛 갈기, 구름을 밟는 발과 날개
+  '🦄': (g, now) => {
+    const flap = Math.sin(now / 200);
+    const step = Math.sin(now / 130) * 1.5;
+    const mane = ['#b197fc', '#74c0fc', '#8ce99a', '#ffd43b'] as const;
+    mane.forEach((c, i) =>
+      line(g, c, 2, [11, -1 + i, 16, 1 + i * 1.5 + flap, 17 - i, 7 + i + flap]),
+    );
+    for (const [x, d] of [
+      [-4, step],
+      [0, -step],
+      [7, step],
+      [10, -step],
+    ] as const) {
+      line(g, '#dbe4ff', 2.8, [x, 3, x + d, 9]);
+      blob(g, 'rgba(255,255,255,0.85)', x + d, 10.6, 3.2, 1.7);
+    }
+    blob(g, '#ffffff', 3.5, 0, 9.4, 5.6);
+    line(g, '#ffffff', 6, [-3, -2, -7.5, -10]);
+    mane.forEach((c, i) =>
+      line(g, c, 1.9, [-4.6 + i * 0.7, -13 + i * 3, 0.4 + i * 0.6, -9 + i * 3]),
+    );
+    blob(g, '#ffffff', -9.5, -11, 5, 3.6, -0.45);
+    blob(g, '#ffd8e4', -13, -9.4, 2.2, 1.9);
+    line(g, '#ffffff', 2.2, [-6.4, -14, -5.8, -17]);
+    eye(g, -9.2, -12, '#364fc7');
+    for (const [k, color] of [
+      [1, '#dbe4ff'],
+      [0.68, '#ffffff'],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(0, -1);
+      g.quadraticCurveTo(3 * k, -11 * k * flap - 7 * k, 15 * k, -13 * k * flap - 6 * k);
+      g.quadraticCurveTo(13 * k, -2 * k, 7 * k, 2);
+      g.fill();
+    }
   },
 };
 

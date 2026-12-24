@@ -76,6 +76,7 @@ import {
   ripePlantings,
   sowCost,
   applyCare,
+  moonGrow,
   pollinate,
   canMix,
   graftBlock,
@@ -137,6 +138,7 @@ import {
   tierFor,
   eatBlock,
   feastTier,
+  relished,
   planCook,
   secretRecord,
   todaysMeal,
@@ -189,7 +191,7 @@ import {
   petOf,
   nextYard,
   roundHelp,
-  rollPet,
+  rollPets,
   petsGain,
   foodXp,
   yardBlock,
@@ -333,24 +335,35 @@ function winAwake(draft: GameState, ctx: HandlerContext, door: DoorDef): void {
   ctx.emit({ type: 'gear/awakened', toolId: tool.id, by: 'boss' });
 }
 
-function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string): void {
-  const got = rollPet(draft, ctx.data, foeId);
-  if (!got) return;
-  const { own } = got;
-  if (!own) {
-    const itemId = got.def.from!.egg!;
-    intoBag(draft, ctx.data, [{ itemId, qty: 1 }]);
-    ctx.emit({ type: 'pet/egg', petId: got.def.id, itemId });
-    return;
+function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string, ownSky = false): void {
+  for (const { def, own } of rollPets(draft, ctx.data, foeId, ownSky)) {
+    if (!own) {
+      const itemId = def.from!.egg!;
+      intoBag(draft, ctx.data, [{ itemId, qty: 1 }]);
+      ctx.emit({ type: 'pet/egg', petId: def.id, itemId });
+      continue;
+    }
+    draft.fields.out!.met.push({ petId: own.kind, friend: true });
+    ctx.emit({
+      type: 'pet/joined',
+      petId: own.kind,
+      no: own.no,
+      attr: own.attr,
+      follows: draft.pets.with.slice(0, ctx.data.pets.company).includes(own.no),
+    });
   }
-  draft.fields.out!.met.push({ petId: own.kind, friend: true });
-  ctx.emit({
-    type: 'pet/joined',
-    petId: own.kind,
-    no: own.no,
-    attr: own.attr,
-    follows: draft.pets.with.slice(0, ctx.data.pets.company).includes(own.no),
-  });
+}
+
+/** 밭을 돌본 뒤 펫이 앞당긴 칸 수: 달 토끼는 모두 이튿날 익게, 꿀벌은 몇 칸을 하루 빨리 */
+function growFast(
+  draft: GameState,
+  { before, data }: HandlerContext,
+  { jobId, day }: { jobId: string; day: number },
+  cared: boolean,
+): { moon: number; pollen: number } {
+  const pals = cared ? palsFor(before, data, jobId) : [];
+  const moon = palUses({ pals }, 'moon') > 0 ? moonGrow(draft, data, day) : 0;
+  return { moon, pollen: pollinate(draft, data, day, palUses({ pals }, 'pollen')) };
 }
 
 const helpMoney = (help: readonly PetHelp[]) => help.reduce((n, h) => n + h.money, 0);
@@ -430,15 +443,8 @@ function finishRound(
       ? {
           score: rewards.care,
           plots: applyCare(draft, ctx.data, active.day, rewards.care),
-          pollen: pollinate(
-            draft,
-            ctx.data,
-            active.day,
-            // 돌보지 않고 그만뒀으면 벌도 쉰다
-            rewards.care > 0
-              ? palUses({ pals: palsFor(ctx.before, ctx.data, active.jobId) }, 'pollen')
-              : 0,
-          ),
+          // 돌보지 않고 그만뒀으면 벌도 토끼도 쉰다
+          ...growFast(draft, ctx, active, rewards.care > 0),
         }
       : null;
   if (money > 0) {
@@ -1225,7 +1231,7 @@ const handlers: HandlerTable = {
       ...(firstWin && { firstWin }),
       ...(guard && { rank: guard.rank }),
     });
-    if (won) meetByFight(draft, ctx, boss.foeId);
+    if (won) meetByFight(draft, ctx, boss.foeId, isOwnSky(before, data, door));
     if (won && guard?.hunt) winAwake(draft, ctx, door);
     // 처음 이기면 전설의 자리를 그린 쪽지를 받는다
     const note = !guard && firstWin && site.reward.legend && data.legendById[site.reward.legend];
@@ -2118,7 +2124,7 @@ const handlers: HandlerTable = {
     if (score === null) return ctx.reject('invalid-result');
     // 비법은 정해진 등급보다 낮아지지 않고, 비싼 재료로 끓이면 더 높아진다
     const plain = Math.max(secret?.tier ?? 0, tierFor(data, picksValue(data, picks), score));
-    const tier = feastTier(before, data, item, plain, score);
+    const tier = relished(before, data, feastTier(before, data, item, plain, score));
     for (const { secret: near, mask } of hints) {
       const key = secretRecord(near);
       draft.stats[key] = (draft.stats[key] ?? 0) | mask;

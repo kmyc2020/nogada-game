@@ -1,5 +1,6 @@
 /** 장소 창에서 쓰는 부품: 그림 칸·수량 고르기·탭·도움말. 글 목록 대신 그림을 누르게 한다 */
-import { knewPet, petChance, type PetAttr } from '../../core/pets';
+import { isOwnSky } from '../../core/hunts';
+import { knewPet, petChances, type PetAttr } from '../../core/pets';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useEffect, useRef } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
@@ -526,9 +527,14 @@ export const eggText = (data: GameData, itemId: string): string =>
 
 /** 이 적을 이기면 따라올 수 있는 펫과 지금의 확률 */
 export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {
-  const found = petChance(state, data, foeId);
-  if (!found || found.chance <= 0) return null;
-  const { def, chance } = found;
-  const name = knewPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${text.field.strange}`;
-  return text.field[def.from!.egg ? 'eggOdds' : 'petOdds'](name, Math.round(chance * 100));
+  const door = data.fields.fields.flatMap((f) => f.doors).find((x) => x.guard?.foe === foeId);
+  const ownSky = !!door && isOwnSky(state, data, door);
+  const lines = petChances(state, data, foeId, ownSky)
+    .filter((x) => x.chance > 0)
+    .map(({ def, chance }) => {
+      const strange = def.rarity === 'mythic' ? text.field.strangest : text.field.strange;
+      const name = knewPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${strange}`;
+      return text.field[def.from!.egg ? 'eggOdds' : 'petOdds'](name, Math.round(chance * 100));
+    });
+  return lines.length > 0 ? lines.join(' · ') : null;
 }

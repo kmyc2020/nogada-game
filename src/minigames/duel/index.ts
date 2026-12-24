@@ -259,6 +259,12 @@ export function createDuelScene(
         burst(s.me.x, s.me.y, '#ffd43b', 18, 200);
         shake = 10;
         break;
+      case 'revive':
+        note(s.me.x, s.me.y - 34, label('revive'), '#f03e3e', 24);
+        burst(s.me.x, s.me.y, '#ff922b', 30, 260);
+        burst(s.me.x, s.me.y, '#ffd43b', 18, 180);
+        shake = 14;
+        break;
       case 'flow':
         note(e.x, e.y - 30, label('flow'), '#1971c2', 18);
         burst(e.x, e.y, '#74c0fc', 10, 150);

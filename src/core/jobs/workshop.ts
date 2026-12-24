@@ -90,10 +90,14 @@ export function makeWorkshopPlan(
   if (!facility) throw new Error(`공방 설비가 아닙니다: ${recipe.facility}`);
   const rng = deriveRng(state.meta.seed, config.id, day, hour, recipe.id);
   const start = rng.int(p.start[0], p.start[1]);
-  // 숯돼지는 화덕에서, 꼬마 거미는 건조대에서만 거든다
+  // 숯돼지는 화덕에서, 꼬마 거미는 건조대에서, 불새는 화덕과 목공대에서 거든다
   const forge = facility.slot === data.gear.repair.hand.facility;
   const pals = palsFor(state, data, config.id).filter((x) =>
-    x.trick === 'ember' ? forge : facility.slot === RACK,
+    x.trick === 'rack'
+      ? facility.slot === RACK
+      : x.trick === 'ember'
+        ? forge
+        : x.trick === 'temper' && facility.slot !== RACK,
   );
   const warm = (n: number) => (palUses({ pals }, 'ember') > 0 ? Math.max(0, n) : n);
   const drifts = facility.bands.map(() => warm(rng.int(facility.drift[0], facility.drift[1])));

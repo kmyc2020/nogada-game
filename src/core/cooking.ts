@@ -8,6 +8,7 @@
 import type { DishDef, Effect, GameData, GroupDef, SecretDish } from '../data';
 import { cookTier, fameTier, fameTitle } from './fame';
 import { selfStat } from './growth';
+import { palsFor, palUses } from './jobs/pal';
 import { isSpoiled, qualityMultiplier } from './market';
 import { deriveRng } from './rng';
 import { STAT } from './statIds';
@@ -157,6 +158,13 @@ export function feastTier(
   const rng = deriveRng(state.meta.seed, 'feast', state.clock.day, 0, nth);
   return rng.next() < feast.base + feast.perFire * score ? tiers.length - 1 : tier;
 }
+
+/** 달 토끼와 함께 끓이면 한 등급 위로 나온다(M8-06d) */
+export const relished = (state: GameState, data: GameData, tier: number): number =>
+  Math.min(
+    data.cooking.tiers.length - 1,
+    tier + palUses({ pals: palsFor(state, data, data.jobs.workshop.id) }, 'relish'),
+  );
 
 export const picksValue = (data: GameData, picks: readonly Ingredient[]) =>
   picks.reduce(

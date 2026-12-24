@@ -27,7 +27,7 @@ import {
   petChance,
   petsGain,
   growPet,
-  rollPet,
+  rollPets,
   type OwnedPet,
   petWay,
   pickTreats,
@@ -258,7 +258,7 @@ describe('함께하는 자리(M8-10e)', () => {
   it('알아서 고르면 앞의 둘은 두고 등급 높은 차례로, 같은 종류와 일터의 펫은 빼고 채운다', () => {
     let s = crowd(30);
     const [cat, hen] = [s.pets.owned[0]!, s.pets.owned[1]!];
-    const best = petsOf(s, data).filter((p) => p.def.rarity === 'legend');
+    const best = petsOf(s, data).filter((p) => p.def.rarity === 'mythic');
     befriend(s, best[1]!.def);
     s.pets.with = [cat.no, hen.no];
     s.pets.posts = { 'post.fishery': [best[0]!.own.no] };
@@ -398,7 +398,7 @@ describe('등급과 레벨(M8-08e)', () => {
           Math.min(1, drop!.chance + drop!.miss * misses),
         );
         // 같은 펫을 주는 정예끼리는 못 얻은 횟수를 함께 센다
-        rollPet(s, data, day % 2 ? first! : second!);
+        rollPets(s, data, day % 2 ? first! : second!);
         tries++;
       }
       expect(hasPet(s, mole.id)).toBe(true);
@@ -417,13 +417,13 @@ describe('등급과 레벨(M8-08e)', () => {
     expect(petChance(young, data, foe!)!.chance).toBe(0);
     for (let day = 1; day < 30; day++) {
       young.clock.day = day;
-      expect(rollPet(young, data, foe!)).toBeNull();
+      expect(rollPets(young, data, foe!)).toEqual([]);
     }
     expect(young.pets.misses).toEqual({});
     const s = fresh();
     for (let day = 1; day < 200; day++) {
       s.clock.day = day;
-      rollPet(s, data, foe!);
+      rollPets(s, data, foe!);
     }
     expect(new Set(s.pets.owned.map((p) => p.attr)).size).toBe(4);
   });

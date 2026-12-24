@@ -536,6 +536,7 @@ export const villageText = {
     reaped: (emoji: string, name: string) => `${emoji} ${name} 덕분에 조금 더 거뒀어요.`,
     brought: (name: string, items: string) => `${name}: ${items} 더 가져왔어요!`,
     pollen: (name: string, n: number) => `${name} 덕에 ${n}칸이 하루 빨리 자라요`,
+    moon: (name: string, n: number) => `${name} 덕에 ${n}칸이 내일 모두 익어요`,
     paid: (name: string, money: string) => `${name}: 거들어서 ${money} 더 받았어요!`,
   },
   yard: {
@@ -641,11 +642,15 @@ export const villageText = {
     likes: '좋아하는 것',
     beat: '이기면 가끔 따라와요',
     beatEgg: '이기면 가끔 알을 남겨요',
+    oddsSky: (now: number, sky: number) =>
+      `다음에는 ${now}%, 그 보스의 날씨에는 ${sky}%. 못 얻으면 그만큼 쌓여요`,
     odds: (n: number, more: number) => `지금 ${n}%. 못 만날 때마다 ${more}%씩 올라요`,
     notYet: '아직 때가 아니에요. 등급이 오르면 만날 수 있어요',
     attr: (name: string) => `${name}빛`,
     left: (n: number) => `먹이를 ${n}번만 주면 친해져요`,
     trick: '싸울 때',
+    allAttrs: '모든 속성',
+    boon: '맨 앞에 서면 늘:',
     helps: '마을에서',
     rate: {
       pay: (v: number) => `보수 +${v}%`,

@@ -7,7 +7,7 @@ import {
   joinBlock,
   foodXp,
   petCap,
-  petChance,
+  petChances,
   nextYard,
   petFoods,
   petLevel,
@@ -147,8 +147,9 @@ function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: G
 /** 싸워 이겨야 따라오는 펫(M8-08e): 누구를 이기면 되는지와 지금의 확률 */
 function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
   const { foes } = pet.from!;
-  const chance = petChance(state, data, foes[0]!)!.chance;
-  const { miss } = data.pets.grades[pet.rarity!].drop!;
+  const { chance } = petChances(state, data, foes[0]!).find((x) => x.def.id === pet.id)!;
+  const { chance: base, miss, sky } = data.pets.grades[pet.rarity!].drop!;
+  const percent = (n: number) => Math.min(100, Math.round(n * 100));
   return (
     <Detail
       emoji="❔"
@@ -169,7 +170,11 @@ function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameD
         })}
       </div>
       <p class="center accent">
-        {chance > 0 ? ty.odds(Math.round(chance * 100), Math.round(miss * 100)) : ty.notYet}
+        {chance <= 0
+          ? ty.notYet
+          : sky === undefined
+            ? ty.odds(percent(chance), percent(miss))
+            : ty.oddsSky(percent(chance), percent(chance - base + sky))}
       </p>
     </Detail>
   );
@@ -266,7 +271,10 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
     >
       <p class="center">
         <Chip testId="pet-attr">
-          {attrs.map((a) => a.emoji).join('')} {ty.attr(attrs.map((a) => a.name).join('·'))}
+          {attrs.map((a) => a.emoji).join('')}{' '}
+          {attrs.length === data.pets.attrs.length
+            ? ty.allAttrs
+            : ty.attr(attrs.map((a) => a.name).join('·'))}
         </Chip>
       </p>
       <div class="plus-row">
@@ -441,6 +449,11 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             ⚔️ {ty.trick} · {pet.trick.name}
           </strong>
           <span>{pet.trick.desc}</span>
+          {pet.trick.boon && (
+            <span class="accent" data-testid="pet-boon">
+              ✨ {ty.boon} {pet.trick.boon.desc}
+            </span>
+          )}
         </li>
         {pet.play.map((x) => (
           <li key={x.job} data-testid="pet-play">

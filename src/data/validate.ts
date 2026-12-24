@@ -1605,8 +1605,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.pets, `${at}.attr`, '만나서 사귀는 동물은 속성이 정해져 있습니다');
     }
     if (from) {
-      if ((pet.rarity === 'legend') !== !!from.egg)
-        push(FILE_NAMES.pets, `${at}.from.egg`, '전설 펫만 알을 남깁니다');
+      if ((pet.rarity === 'legend' || pet.rarity === 'mythic') !== !!from.egg)
+        push(FILE_NAMES.pets, `${at}.from.egg`, '전설과 초전설 펫만 알을 남깁니다');
       if (from.egg) checkItemRef(from.egg, FILE_NAMES.pets, `${at}.from.egg`);
       if (!pet.rarity || !pets.grades[pet.rarity].drop)
         push(
@@ -1628,7 +1628,15 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         list.forEach((id, j) => {
           if (!known.includes(id))
             push(FILE_NAMES.pets, `${at}.from.${path}[${j}]`, `그 자리에 없는 적입니다: ${id}`);
-          if (pets.pets.some((o, k) => k < i && o.from?.[path].includes(id)))
+          if (
+            pets.pets.some(
+              (o, k) =>
+                k < i &&
+                o.from?.[path].includes(id) &&
+                // 최종 보스는 전설과 초전설을 하나씩 준다
+                (o.rarity === 'mythic') === (pet.rarity === 'mythic'),
+            )
+          )
             push(FILE_NAMES.pets, `${at}.from.${path}[${j}]`, `다른 펫을 주는 적입니다: ${id}`);
         });
     }

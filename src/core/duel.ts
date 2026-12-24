@@ -171,6 +171,8 @@ export type DuelEvent =
   | { type: 'hook' }
   | { type: 'free' }
   | { type: 'ward'; x: number; y: number }
+  /** 불새가 되살렸다 */
+  | { type: 'revive' }
   /** 여의주를 쳤다(left = 남은 단단함) / 깼다. 창끝의 번개가 번졌다 */
   | { type: 'orbHit'; x: number; y: number; left: number }
   | { type: 'orbBreak'; x: number; y: number }
@@ -407,6 +409,8 @@ export interface DuelState {
     until: number;
     /** 들이받으러 달려가는 중(닿으면 끝) */
     rushing: boolean;
+    /** 불새가 이미 되살렸다 */
+    revived: boolean;
   } | null;
   /** 아직 밟지 않은 덫 */
   trap: { x: number; y: number } | null;
@@ -1052,6 +1056,7 @@ export function startDuel(p: DuelPlan): DuelState {
           from: -1e9,
           until: -1e9,
           rushing: false,
+          revived: false,
         }
       : null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
@@ -1110,7 +1115,8 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     s.events.push({ type: 'dodge', x: me.x, y: me.y });
     return;
   }
-  if (me.warded < talents.ward) {
+  const boon = pet?.boon;
+  if (me.warded < talents.ward + (boon?.kind === 'wash' ? boon.value : 0)) {
     me.warded += 1;
     me.safeUntil = s.t + p.config.player.safeMs;
     s.events.push({ type: 'ward', x: me.x, y: me.y });
@@ -1135,6 +1141,11 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     me.hp = Math.max(1, Math.round(me.maxHp * talents.endure));
     me.safeUntil = s.t + p.config.player.safeMs * 1.5;
     s.events.push({ type: 'rise' });
+  } else if (boon?.kind === 'revive' && s.pet && !s.pet.revived) {
+    s.pet.revived = true;
+    me.hp = Math.max(1, Math.round(me.maxHp * boon.value));
+    me.safeUntil = s.t + p.config.player.safeMs * 2;
+    s.events.push({ type: 'revive' });
   } else s.outcome = 'lost';
 }
 
@@ -1782,6 +1793,9 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
   const def = p.kit?.pet;
   const { pet, me, foe } = s;
   if (!def || !pet) return;
+  // 1초마다 조금씩 찬다
+  if (def.boon?.kind === 'regen' && Math.floor(s.t / 1000) > Math.floor(s.t / 1000 - dt))
+    me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * def.boon.value)));
   if (use && s.t >= pet.readyAt) {
     pet.readyAt = s.t + def.cooldownMs * talentsOf(p).cooldown;
     pet.from = s.t;

@@ -196,13 +196,33 @@ const PRESETS: Record<string, Preset> = {
       s.player.gradeId = 'grade.g5';
       s.stats[RECORD.earned] = 100_000;
       s.self.xp = xpForLevel(data, 40);
-      const eggs = data.pets.pets.flatMap((p) => (p.from?.egg ? [{ id: p.id, ...p.from }] : []));
+      const eggs = data.pets.pets.flatMap((p) =>
+        p.from?.egg && p.rarity === 'legend' ? [{ id: p.id, ...p.from }] : [],
+      );
       eggs.forEach(({ id, egg }, i) => {
         addToInventory(s.inventory, egg!, 1);
         if (i < 3) s.pets.gifts[id] = data.pets.promote.bowls - 1;
       });
       for (const id of ['meal.sea_stew', 'meal.herb_soup', 'meal.herb_bibim'])
         addToInventory(s.inventory, id, 3, 0, 1);
+    },
+  },
+  // 초전설 펫 넷(M8-06d). 앞의 둘(불새·하늘 고래)이 곁에서 걷고, 마당에서 골라 바꾼다. 알 하나는 한 그릇이면 깨어난다
+  mythic: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      s.pets.yard = 2;
+      s.self.xp = xpForLevel(data, 60);
+      s.pets.essence = { mythic: 1 };
+      const kinds = ['pet.firebird', 'pet.sky_whale', 'pet.moon_rabbit', 'pet.sky_horse'];
+      kinds.forEach((id, i) =>
+        addPet(s, data, id, { attr: data.pets.attrs[i]!.id, exp: xpForLevel(data, 100) }),
+      );
+      s.pets.gifts['pet.sky_horse'] = data.pets.promote.bowls - 1;
+      addToInventory(s.inventory, 'loot.egg_sky_horse', 1);
+      addToInventory(s.inventory, 'meal.sea_stew', 3, 0, 1);
     },
   },
   // 최종 보스를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불, 고갯길의 돌등, 집의 기념물이 보인다

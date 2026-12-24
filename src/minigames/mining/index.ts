@@ -551,6 +551,7 @@ export function createMiningScene(
       }
     }
     drawStarlight(g);
+    drawGleam(g);
     drawGlint(g, over);
     drawFlood(g);
     drawSounds(g);
@@ -609,6 +610,18 @@ export function createMiningScene(
     for (let i = 0; i < 9; i++) {
       const k = Math.sin(now / 520 + i * 2.1);
       if (k > 0.2) spark(g, x0 + ((i * 83) % width), y0 + ((i * 131) % width), 2 + k * 4, color);
+    }
+  }
+
+  /** 불새가 비추는 칸(M8-06d): 아직 안 판 값진 칸이 불빛으로 일렁인다 */
+  function drawGleam(g: CanvasRenderingContext2D) {
+    const { x0, y0, cell, gap } = layout;
+    for (const i of plan.gleam ?? []) {
+      if (replay.dug[i]) continue;
+      const x = x0 + (i % size) * (cell + gap) + cell / 2;
+      const y = y0 + Math.floor(i / size) * (cell + gap) + cell / 2;
+      drawGlow(g, x, y, cell * 0.42, '#ff922b', now + i * 90);
+      spark(g, x, y, cell * (0.13 + 0.05 * Math.sin(now / 200 + i)), '#fff3bf');
     }
   }
 
@@ -892,6 +905,7 @@ export function createMiningScene(
               ? 'legendFelt'
               : 'legend',
       );
+    if (plan.gleam?.length && hits.length === 0) return label('gleam');
     if (plan.omen && hits.length === 0) return plan.omen.text;
     if (plan.burrowed.length > 0 && hits.length === 0) return label('palBurrow');
     return label(plan.floodEvery ? 'leak' : 'ready');

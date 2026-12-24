@@ -15,6 +15,7 @@ import {
   secretKnown,
   secretSkill,
   secretTitle,
+  relished,
   tierFor,
   todaysMeals,
   type CookResult,
@@ -132,8 +133,8 @@ function Cook({ state, data }: WindowProps) {
   const value = picksValue(data, pot);
   const least = plan?.secret?.tier ?? 0;
   const [low, high] = [
-    Math.max(least, tierFor(data, value, 0)),
-    Math.max(least, tierFor(data, value, 1)),
+    relished(state, data, Math.max(least, tierFor(data, value, 0))),
+    relished(state, data, Math.max(least, tierFor(data, value, 1))),
   ];
 
   const cook = (result: CookResult | null) => {

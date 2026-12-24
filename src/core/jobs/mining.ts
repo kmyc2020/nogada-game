@@ -65,6 +65,8 @@ export interface MiningPlan {
   cleave?: true;
   /** 귀한 원석이 있는 줄(구슬 등불) */
   glow: number[];
+  /** 값진 것이 묻힌 칸들(불새가 비춘다, M8-06d) */
+  gleam?: number[];
   /** 물 새는 굴(M8-01): 곡괭이질 이만큼마다 맨 아래부터 한 줄씩 잠긴다 */
   floodEvery?: number;
   /**
@@ -302,6 +304,7 @@ export function makeMiningPlan(
       find && find.grade !== 'legend' && statValue(state, data, STAT.miningGlow) > 0
         ? [...new Set(find.cells.map((i) => Math.floor(i / size)))]
         : [],
+    ...(palUses({ pals }, 'gleam') > 0 && { gleam: preciousCells(data, layer.ores, cells, find) }),
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
     ...(find && { find }),
     ...(hasTrick(state, data, config.id) && { listen: true }),
@@ -315,6 +318,21 @@ export function makeMiningPlan(
 }
 
 /** 귀한 원석을 묻는다: 레어는 한 칸, 에픽은 네모난 여러 칸(금 간 칸을 피해서) */
+/** 불새가 비추는 칸: 귀한 원석과, 이 층에서 가장 값진 광석이 묻힌 곳(M8-06d) */
+function preciousCells(
+  data: GameData,
+  ores: readonly { item: string }[],
+  cells: readonly MiningCell[],
+  find: { cells: number[] } | null,
+): number[] {
+  const worth = (id: string) => data.itemById[id]?.basePrice ?? 0;
+  const here = ores.map((o) => o.item).filter((id) => cells.some((c) => c.ore === id));
+  const best = Math.max(0, ...here.map(worth));
+  return cells.flatMap((c, i) =>
+    find?.cells.includes(i) || (c.ore && here.includes(c.ore) && worth(c.ore) >= best) ? [i] : [],
+  );
+}
+
 function buryFind(
   rng: Rng,
   cells: MiningCell[],

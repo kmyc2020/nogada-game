@@ -751,6 +751,7 @@ export const text = {
       propSaved: '받침대가 대신 부러지며 막았어요!',
       cleaved: '아래 돌까지 한 번에 깼어요!',
       glow: '빛나는 줄에 귀한 원석이 있어요',
+      gleam: '불새가 값진 칸을 모두 비춥니다',
       noStrokes: '곡괭이 힘을 다 썼어요',
       strokesOut: '곡괭이 힘을 다 썼어요 — 화약을 쓰거나 그만 캐세요',
       leak: '물이 차올라요 — 아래쪽부터 캐세요!',
@@ -1001,6 +1002,7 @@ export const text = {
     egg: (name: string) => `🥚 ${name}을 품에 넣었어요! 부뚜막에서 음식을 주면 깨어나요`,
     eggOdds: (name: string, percent: number) => `🥚 ${name} · 이기면 ${percent}%로 알을 남겨요`,
     strange: '낯선 펫',
+    strangest: '아무도 못 본 펫',
     petOdds: (name: string, percent: number) => `${name} · 이기면 ${percent}%로 따라와요`,
     peek: {
       title: '⚠️ 이렇게 공격해요',

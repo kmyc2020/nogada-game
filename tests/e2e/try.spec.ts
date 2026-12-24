@@ -234,6 +234,15 @@ test('맛보기: 알에 음식을 먹여 전설 펫을 깨우고, 범을 타고 
   await expect(page.getByTestId('minigame-stage')).toBeVisible();
 });
 
+test('맛보기: 초전설 펫 넷이 마당에 있고, 천마를 타고 숲을 걷는다(M8-06d)', async ({ page }) => {
+  await page.goto('?try=mythic');
+  await expect(page.getByTestId('pet-panel')).toContainText('불새');
+  await expect(page.getByTestId('pet-attr')).toContainText('모든 속성');
+  await expect(page.getByTestId('pet-boon')).toContainText('되살립니다');
+  await page.goto('?try=ride.sky');
+  await expect(page.getByTestId('minigame-stage')).toBeVisible();
+});
+
 test('맛보기: 하늘이 달라진 날에만 있는 별똥을 캐고, 그것으로 전설 칼을 깨운다(M8-06d)', async ({
   page,
 }) => {

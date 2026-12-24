@@ -288,6 +288,7 @@ export const lateText = {
       hide: '여기!',
       dodged: '쏙!',
       rise: '오뚝!',
+      revive: '불새가 되살렸다!',
       flow: '지금이다!',
       falter: '멈칫',
       trapped: '덜컥!',
