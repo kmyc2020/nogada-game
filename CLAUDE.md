@@ -8,6 +8,7 @@
 | 파일 | 언제 |
 |---|---|
 | `PROGRESS.md` | 시작할 때 늘. 지금 상태와 다음 할 일만 있다 |
+| `docs/MILESTONES.md` | 사용자가 GitHub에서 보는 단계 목록. 조각이 끝날 때 여기에도 체크하고, 쉬운 말로만 적는다 |
 | `docs/PLAN.md` §8 | 맡은 작업 줄과 그 줄이 가리키는 절만(`grep -n '^##'`로 찾는다) |
 | `docs/LOOP.md` · `docs/FUN.md` | M8 후반을 만들 때, 그 절만 |
 | `docs/PROCESS.md` | 일하는 방법을 바꾸거나 돌아볼 때 |
@@ -70,6 +71,6 @@ gh api "repos/kmyc2020/nogada-game/actions/runs?per_page=2"
 - main에 force push 금지. PR은 사용자가 요청할 때만. 문서만 바꿨으면 검사 없이 올려도 된다(`npm run check:docs`는 돌린다)
 
 ## 기록
-- 조각이 끝날 때, 멈출 때, 30분 넘게 걸리면 중간마다: PROGRESS 갱신 → 커밋 → push. 끝난 일은 PLAN §8 체크, HISTORY에 한 줄, PROGRESS에서 지움
+- 조각이 끝날 때, 멈출 때, 30분 넘게 걸리면 중간마다: PROGRESS 갱신 → 커밋 → push. 끝난 일은 PLAN §8과 MILESTONES 체크, HISTORY에 한 줄, PROGRESS에서 지움
 - 멈출 때는 끝난 것 / 남은 것 / 깨진 것 / **해 보고 버린 길** / 바로 다음 할 일(파일·함수·명령)을 적는다
 - 사용자가 같은 것을 두 번 바로잡으면 규칙으로 적는다. 글로 막히지 않으면 검사나 훅으로 만든다. 문서가 한도를 넘으면 더하기 전에 지운다

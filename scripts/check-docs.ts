@@ -23,6 +23,7 @@ export const KB_LIMITS: Record<string, number> = {
   'docs/PROCESS.md': 16,
   'docs/DATA.md': 10,
   'docs/FUN.md': 10,
+  'docs/MILESTONES.md': 10,
 };
 /** 절 번호로 가리키는 문서 */
 const NUMBERED = ['PLAN', 'LOOP', 'FUN', 'BALANCE', 'PROCESS'] as const;
