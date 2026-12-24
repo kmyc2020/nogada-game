@@ -772,7 +772,10 @@ export function createDuelScene(
   }
 
   function drawThreats(g: CanvasRenderingContext2D) {
-    for (const th of threats(plan, s)) {
+    const list = threats(plan, s);
+    // 어둠은 맨 밑에 깐다. 나중에 그리면 붉은 예고를 덮는다
+    for (const th of list) if (th.kind === 'flood' && th.moon) drawMoonlight(g, th);
+    for (const th of list) {
       if (th.kind === 'wall') {
         drawWall(g, th);
         continue;
@@ -795,8 +798,7 @@ export function createDuelScene(
         continue;
       }
       if (th.kind === 'flood') {
-        if (th.moon) drawMoonlight(g, th);
-        else drawFlood(g, th);
+        if (!th.moon) drawFlood(g, th);
         continue;
       }
       if (th.kind === 'circle' && th.pool) {
