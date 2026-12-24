@@ -7,6 +7,7 @@ import {
   floorName,
   isAbyssOpen,
   isBossFloor,
+  pairsWith,
   startPicks,
   TRIAL_STAT,
   trialLeft,
@@ -168,11 +169,15 @@ export function TrialNext(props: {
 
 function BoonButton(props: { boon: BoonDef; onPick(): void }) {
   const { boon } = props;
-  const have = useGame((s) => (abyssOf(s) ? boonCount(abyssOf(s)!, boon.id) : 0));
+  const { data } = useGameContext();
+  const run = useGame(abyssOf);
+  const have = run ? boonCount(run, boon.id) : 0;
+  const pair = boon.pair?.map((id) => data.abyss.boons.find((b) => b.id === id)!);
+  const opens = run ? pairsWith(data, run, boon) : [];
   return (
     <button
       type="button"
-      class="button dusk__pick"
+      class={`button dusk__pick${pair ? ' boon--pair' : ''}`}
       onClick={props.onPick}
       data-testid={`boon-${boon.id}`}
     >
@@ -185,6 +190,16 @@ function BoonButton(props: { boon: BoonDef; onPick(): void }) {
           {have > 0 && ` · ${t.have(have)}`}
         </strong>
         <small>{boon.desc}</small>
+        {pair && (
+          <small class="boon__pair">
+            {t.pair(pair.map((b) => `${b.emoji} ${b.name}`).join(' + '))}
+          </small>
+        )}
+        {opens.map((b) => (
+          <small key={b.id} class="boon__pair" data-testid="boon-opens">
+            {t.opens(`${b.emoji} ${b.name}`)}
+          </small>
+        ))}
       </span>
     </button>
   );

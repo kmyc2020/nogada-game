@@ -6,6 +6,7 @@
  */
 import type { AbyssConfig, BoonDef, FieldDef, GameData } from '../data';
 import type { CombatBase, FoeCard } from '../data/schema';
+import { DEN_STATS, type DenStat } from './denStats';
 import type { DuelTalents } from './duel';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
@@ -128,15 +129,31 @@ export const boonCount = (run: AbyssRun, id: string): number =>
 const rngOf = (state: GameState, run: AbyssRun, floor: number, what: string) =>
   deriveRng(state.meta.seed, 'field', run.day, floor, `abyss/${what}`);
 
-/** 이번에 고를 수 있는 힘. 끝까지 겹친 것은 나오지 않는다 */
+/** 짝 힘의 두 짝을 다 지녔는지. 홑 힘은 늘 참 */
+export const isPaired = (run: AbyssRun, b: BoonDef): boolean =>
+  !b.pair || b.pair.every((id) => run.boons.includes(id));
+
+/** 이 힘을 고르면 열리는 짝 힘들(이미 다른 짝을 지닌 것만) */
+export const pairsWith = (data: GameData, run: AbyssRun, b: BoonDef): BoonDef[] =>
+  run.boons.includes(b.id)
+    ? []
+    : data.abyss.boons.filter(
+        (x) => x.pair?.includes(b.id) && x.pair.some((id) => id !== b.id && run.boons.includes(id)),
+      );
+
+/** 이번에 고를 수 있는 힘. 끝까지 겹친 것은 나오지 않고, 열린 짝 힘 하나는 늘 맨 앞이다 */
 export function boonOffer(state: GameState, data: GameData): BoonDef[] {
   const run = abyssOf(state);
   if (!run) return [];
-  const left = data.abyss.boons.filter((b) => boonCount(run, b.id) < b.max);
+  const open = data.abyss.boons.filter((b) => boonCount(run, b.id) < b.max && isPaired(run, b));
+  const [first] = open.filter((b) => b.pair);
+  const left = open.filter((b) => !b.pair);
   const rng = rngOf(state, run, run.floor, `boon/${run.boons.length}`);
-  return Array.from({ length: Math.min(data.abyss.choices, left.length) }, () =>
-    left.splice(rng.int(0, left.length - 1), 1),
+  const rest = Array.from(
+    { length: Math.min(data.abyss.choices - (first ? 1 : 0), left.length) },
+    () => left.splice(rng.int(0, left.length - 1), 1),
   ).flat();
+  return first ? [first, ...rest] : rest;
 }
 
 /** 싸움 재주에 힘을 얹는다 */
@@ -153,6 +170,13 @@ export function boonTalents(state: GameState, data: GameData, t: DuelTalents): D
     dashes: t.dashes + more('dashes'),
     counter: t.counter + more('counter'),
     open: t.open + more('open'),
+    dashCut: t.dashCut + more('dashCut'),
+    heavyEcho: (t.heavyEcho + more('heavyEcho')) * (1 + more('range')),
+    stoneDelay: t.stoneDelay + more('stoneDelay'),
+    heavyStop: t.heavyStop + more('heavyStop'),
+    endure: t.endure + more('endure'),
+    steady: t.steady || more('steady') > 0,
+    den: Object.fromEntries(DEN_STATS.map((k) => [k, more(k)])) as Record<DenStat, number>,
   };
 }
 

@@ -48,6 +48,8 @@ export const windowText = {
     have: (n: number) => `${n}개`,
     down: (n: number) => `${n}층으로 내려가기`,
     up: '갱으로 올라가기',
+    pair: (names: string) => `✨ 짝 힘 · ${names}`,
+    opens: (name: string) => `✨ 고르면 짝 힘 ${name} 열림`,
     auto: '알아서 고르기',
     stay: '이 층에 더 있기',
     bag: '지금 지닌 힘',

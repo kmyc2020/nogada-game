@@ -54,7 +54,11 @@ function ready(data: GameData, kit: DiverKit, seed: string, start: number): Game
 }
 
 /** 싸움에 듣는 힘부터 고른다(사람이 고를 만한 차례) */
-const LIKES = ['attack', 'hp', 'guard', 'ward', 'arc', 'fang', 'spring', 'open', 'cooldown'];
+const LIKES = [
+  ...['attack', 'hp', 'guard', 'burst', 'twin', 'turtle', 'mist', 'well', 'blaze', 'range'],
+  ...['ward', 'arc', 'light', 'heavy', 'fang', 'spring', 'open', 'finish', 'calm', 'leech'],
+  ...['endure', 'cooldown'],
+];
 const like = (stat: string) => (LIKES.includes(stat) ? LIKES.indexOf(stat) : LIKES.length);
 
 /** 지금 층에 남은 첫 적과 싸운다 */

@@ -2041,7 +2041,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const id of pair) if (!enemyById[id] || !abyss.souls[id]) bad(`bosses[${i}]`, id);
     });
     for (const e of abyss.essence) if (!pets.grades[e.grade as never]) bad('essence', e.grade);
-    indexById(abyss.boons, file, (i) => `boons[${i}].id`, issues);
+    const boonById = indexById(abyss.boons, file, (i) => `boons[${i}].id`, issues);
+    abyss.boons.forEach((b, i) =>
+      b.pair?.forEach((id) => {
+        if (!boonById[id] || boonById[id].pair)
+          push(file, `boons[${i}].pair`, `홑 힘이 아닙니다: ${id}`);
+      }),
+    );
   }
 
   // fair: 철마다 겨루기 하나, 가리키는 분야·이웃·도구 칸이 있는지, 꾸미개 ID가 겹치지 않는지

@@ -13,6 +13,7 @@ import type {
   CombatWeapon,
   TraitDef,
 } from '../data/schema';
+import type { DenStat } from './denStats';
 import type { DuelPet } from './pets';
 import { createRng } from './rng';
 
@@ -78,6 +79,8 @@ export interface DuelTalents {
   dashCut: number;
   /** 빈틈을 때릴 때 더 곱한다 */
   open: number;
+  /** 끝없는 굴에서 고른 힘(denStats.ts) */
+  den?: Record<DenStat, number>;
 }
 
 export const NO_TALENTS: DuelTalents = {
@@ -608,6 +611,7 @@ export const markOf = (s: DuelState): Spot =>
   );
 
 const talentsOf = (p: DuelPlan): DuelTalents => p.kit?.talents ?? NO_TALENTS;
+const denOf = (p: DuelPlan, stat: DenStat): number => talentsOf(p).den?.[stat] ?? 0;
 
 /** 다음에 먹을 것(없으면 null) */
 export function nextFood(p: DuelPlan, s: DuelState): { emoji: string; heal: number } | null {
@@ -644,7 +648,9 @@ export const foeIsCurled = (p: DuelPlan, s: DuelState) =>
   s.foe.phase === 'act' && foeMove(p, s).kind === 'curl';
 
 export const chargeRatio = (p: DuelPlan, s: DuelState) =>
-  s.me.chargeAt === null ? 0 : clamp((s.t - s.me.chargeAt) / p.config.player.chargeMs, 0, 1);
+  s.me.chargeAt === null
+    ? 0
+    : clamp((s.t - s.me.chargeAt) / (p.config.player.chargeMs * (1 - denOf(p, 'charge'))), 0, 1);
 
 /** 던지는 방향들 */
 function throwAngles(move: { count: number; spread: number }, dir: number): number[] {
@@ -1160,10 +1166,12 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     me.warded += 1;
     me.safeUntil = s.t + p.config.player.safeMs;
     s.events.push({ type: 'ward', x: me.x, y: me.y });
+    if (denOf(p, 'mist') > 0) mistBack(p, s);
     return;
   }
   const weak = pet && trickOn(p, s, 'splash') ? 1 - pet.power : 1;
-  const hurt = Math.max(1, Math.round(amount * weak * (p.foe?.damage ?? 1)));
+  const most = denOf(p, 'turtle') > 0 ? Math.ceil(me.maxHp * denOf(p, 'turtle')) : Infinity;
+  const hurt = Math.min(most, Math.max(1, Math.round(amount * weak * (p.foe?.damage ?? 1))));
   me.hp = Math.max(0, me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
@@ -1179,7 +1187,7 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   if (talents.endure > 0 && !me.risen) {
     me.risen = true;
     me.hp = Math.max(1, Math.round(me.maxHp * talents.endure));
-    me.safeUntil = s.t + p.config.player.safeMs * 1.5;
+    me.safeUntil = s.t + (denOf(p, 'blaze') > 0 ? BLAZE_MS : p.config.player.safeMs * 1.5);
     s.events.push({ type: 'rise' });
   } else if (boon?.kind === 'revive' && s.pet && !s.pet.revived) {
     s.pet.revived = true;
@@ -1187,6 +1195,40 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     me.safeUntil = s.t + p.config.player.safeMs * 2;
     s.events.push({ type: 'revive' });
   } else s.outcome = 'lost';
+}
+
+/** 짝 힘 '다시 타는 숨': 다시 일어난 뒤 다치지 않는 시간 */
+const BLAZE_MS = 3000;
+/** 짝 힘 '안개 되받기'가 터지는 둘레와, '솟는 샘'이 차는 간격 */
+const MIST_REACH = 90;
+const WELL_MS = 3000;
+
+const refreshDash = (s: DuelState): void => {
+  s.me.dashSlots.fill(0);
+  s.me.dashReadyAt = 0;
+};
+
+/** 안개가 대신 맞은 자리에서 터지고, 구르기가 바로 찬다 */
+function mistBack(p: DuelPlan, s: DuelState): void {
+  const { me, foe } = s;
+  refreshDash(s);
+  s.events.push({ type: 'blast', x: me.x, y: me.y, r: MIST_REACH });
+  const near = Math.hypot(foe.x - me.x, foe.y - me.y) <= MIST_REACH + duelEnemy(p).radius;
+  if (near && !foeIsAway(s)) wound(p, s, duelWeapon(p).heavy.damage, true);
+}
+
+/** 굴에서 고른 힘 가운데 때에 따라 더 세지는 것들을 곱한 값 */
+function denPower(p: DuelPlan, s: DuelState): number {
+  const { me, foe } = s;
+  if (!talentsOf(p).den) return 1;
+  const on = (yes: boolean, stat: DenStat) => (yes ? 1 + denOf(p, stat) : 1);
+  return (
+    on(foe.hp === foe.maxHp, 'opener') *
+    on(foe.hp <= foe.maxHp * 0.3, 'finish') *
+    on(me.hp <= me.maxHp * 0.4, 'fury') *
+    on(s.hitsTaken === 0, 'calm') *
+    on(me.risen, 'blaze')
+  );
 }
 
 /** 구르기를 마친 뒤 첫 한 대가 센 시간 */
@@ -1214,6 +1256,10 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     me.hp += amount;
     s.events.push({ type: 'eat', amount });
   }
+
+  const well = denOf(p, 'well');
+  if (well > 0 && Math.floor(s.t / WELL_MS) > Math.floor((s.t - dt * 1000) / WELL_MS))
+    me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * well)));
 
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
   if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
@@ -1286,15 +1332,19 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (s.t - me.throwBufferedAt <= 220 && s.t >= me.throwReadyAt && !me.swing && !me.dash) {
     me.throwBufferedAt = -1e9;
     me.throwReadyAt = s.t + cfg.throw.cooldownMs * talents.cooldown;
-    const a = Math.atan2(mark.y - me.y, mark.x - me.x);
-    s.rocks.push({
-      x: me.x,
-      y: me.y,
-      vx: Math.cos(a) * cfg.throw.speed,
-      vy: Math.sin(a) * cfg.throw.speed,
-      damage: cfg.throw.damage,
-      emoji: cfg.throw.emoji,
-    });
+    const to = Math.atan2(mark.y - me.y, mark.x - me.x);
+    const more = denOf(p, 'volley');
+    for (let i = 0; i <= more; i++) {
+      const a = to + (i - more / 2) * 0.16;
+      s.rocks.push({
+        x: me.x,
+        y: me.y,
+        vx: Math.cos(a) * cfg.throw.speed,
+        vy: Math.sin(a) * cfg.throw.speed,
+        damage: cfg.throw.damage * (1 + denOf(p, 'stone')),
+        emoji: cfg.throw.emoji,
+      });
+    }
     s.events.push({ type: 'throw' });
   }
 
@@ -1319,7 +1369,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   // 움직임
   const busy = me.swing !== null || me.chargeAt !== null;
   const pace = (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1);
-  const speed = me.dash ? cfg.dash.speed : cfg.speed * pace;
+  const speed = me.dash ? cfg.dash.speed : cfg.speed * pace * (1 + denOf(p, 'pace'));
   const vx = me.dash ? me.dash.dx : mx;
   const vy = me.dash ? me.dash.dy : my;
   me.x += (vx * speed + me.kx) * dt;
@@ -1368,6 +1418,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
     Math.round(
       damage *
         duelGear(p).attackMul *
+        denPower(p, s) *
         (foeIsOpen(p, s) ? openMul * talentsOf(p).open : 1) *
         (curled ? guardMul : 1),
     ),
@@ -1563,7 +1614,8 @@ function landStrike(
   if (!heavy) me.hits += 1;
   const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
   const { arc } = talentsOf(p);
-  const amount = dealt(p, s, strike.damage * flow * fang * (1 + spark + arc), curled);
+  const kind = 1 + denOf(p, heavy ? 'heavy' : 'light');
+  const amount = dealt(p, s, strike.damage * kind * flow * fang * (1 + spark + arc), curled);
   if (arc > 0) arcOut(p, s);
   foe.hp = Math.max(0, foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
@@ -1577,10 +1629,19 @@ function landStrike(
     open,
     ...(spark > 0 && { spark: true }),
   });
+  const leech = denOf(p, 'leech');
+  if (leech > 0) me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * leech)));
   if (foe.hp <= 0) {
     s.outcome = 'won';
     return;
   }
+  // 짝 힘: 달그림자 베기, 터지는 불꽃
+  if (fang > 1 && denOf(p, 'twin') > 0) wound(p, s, strike.damage * kind * fang, heavy);
+  if (heavy && denOf(p, 'burst') > 0 && s.outcome === 'playing') {
+    s.events.push({ type: 'blast', x: foe.x, y: foe.y, r: 60 });
+    wound(p, s, strike.damage * kind * denOf(p, 'burst'), true);
+  }
+  if (s.outcome !== 'playing') return;
   if (heavy && p.config.burn) {
     // 아직 안 탄 불은 새 불에 보탠다
     const { burn } = foe;
@@ -1860,6 +1921,10 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
     pet.readyAt = s.t + def.cooldownMs * talentsOf(p).cooldown;
     pet.from = s.t;
     s.events.push({ type: 'trick' });
+    if (denOf(p, 'buddy') > 0) {
+      refreshDash(s);
+      me.throwReadyAt = 0;
+    }
     if (def.kind === 'ram') pet.rushing = true;
     else {
       pet.until = s.t + def.ms;

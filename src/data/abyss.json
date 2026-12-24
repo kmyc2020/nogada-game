@@ -10,19 +10,37 @@
   "picksPer": 5,
   "choices": 3,
   "count": [3, 4],
-  "rest": { "down": 0.1, "boss": 0.6 },
+  "rest": {
+    "down": 0.1,
+    "boss": 0.6
+  },
   "loot": 0.1,
   "power": {
-    "foe": { "hp": 0.9, "damage": 1.3 },
-    "elite": { "hp": 1.8, "damage": 1.4 },
-    "boss": { "hp": 2.2, "damage": 1.5 }
+    "foe": {
+      "hp": 0.9,
+      "damage": 1.3
+    },
+    "elite": {
+      "hp": 1.8,
+      "damage": 1.4
+    },
+    "boss": {
+      "hp": 2.2,
+      "damage": 1.5
+    }
   },
-  "grow": { "hp": 1.045, "damage": 1.03 },
+  "grow": { "hp": 1.057, "damage": 1.038 },
   "lord": {
     "foe": "foe.sun_eater",
     "every": 100,
-    "power": { "hp": 1.69, "damage": 0.42 },
-    "den": { "name": "해가 묻힌 굴", "theme": "night" },
+    "power": {
+      "hp": 1.69,
+      "damage": 0.42
+    },
+    "den": {
+      "name": "해가 묻힌 굴",
+      "theme": "night"
+    },
     "prize": "loot.sun_shard"
   },
   "trial": {
@@ -35,14 +53,33 @@
       "foe.white_tiger",
       "foe.water_dragon"
     ],
-    "power": { "hp": 1, "damage": 1 },
+    "power": {
+      "hp": 1,
+      "damage": 1
+    },
     "rest": 0.25
   },
   "essence": [
-    { "upTo": 20, "grade": "rare", "qty": 4 },
-    { "upTo": 50, "grade": "epic", "qty": 3 },
-    { "upTo": 90, "grade": "legend", "qty": 2 },
-    { "upTo": null, "grade": "mythic", "qty": 1 }
+    {
+      "upTo": 20,
+      "grade": "rare",
+      "qty": 4
+    },
+    {
+      "upTo": 50,
+      "grade": "epic",
+      "qty": 3
+    },
+    {
+      "upTo": 90,
+      "grade": "legend",
+      "qty": 2
+    },
+    {
+      "upTo": null,
+      "grade": "mythic",
+      "qty": 1
+    }
   ],
   "bands": [
     {
@@ -284,6 +321,240 @@
       "per": 0.25,
       "max": 4,
       "desc": "이 굴에서 얻는 것이 25% 늘어납니다"
+    },
+    {
+      "id": "boon.brush",
+      "name": "스치는 어깨",
+      "emoji": "🌬️",
+      "stat": "dashCut",
+      "per": 0.5,
+      "max": 3,
+      "desc": "구르며 부딪히면 가벼운 치기의 50%로 벱니다"
+    },
+    {
+      "id": "boon.echo",
+      "name": "모아치기 메아리",
+      "emoji": "📣",
+      "stat": "heavyEcho",
+      "per": 0.25,
+      "max": 3,
+      "desc": "모아치기 뒤에 25% 메아리가 한 번 더 칩니다"
+    },
+    {
+      "id": "boon.pebble",
+      "name": "무거운 돌멩이",
+      "emoji": "🪨",
+      "stat": "stoneDelay",
+      "per": 250,
+      "max": 3,
+      "desc": "준비하던 적이 돌에 맞으면 머뭇거립니다"
+    },
+    {
+      "id": "boon.shout",
+      "name": "멈추는 호통",
+      "emoji": "🗯️",
+      "stat": "heavyStop",
+      "per": 450,
+      "max": 2,
+      "desc": "모아치기가 준비하던 공격을 끊습니다"
+    },
+    {
+      "id": "boon.heart",
+      "name": "오뚝이 심장",
+      "emoji": "🫀",
+      "stat": "endure",
+      "per": 0.25,
+      "max": 2,
+      "desc": "쓰러져도 싸움마다 한 번 25%로 일어납니다"
+    },
+    {
+      "id": "boon.root",
+      "name": "뿌리 박은 발",
+      "emoji": "🌳",
+      "stat": "steady",
+      "per": 1,
+      "max": 1,
+      "desc": "맞아도 밀리지 않고 모으던 힘을 지킵니다"
+    },
+    {
+      "id": "boon.fist",
+      "name": "바위 주먹",
+      "emoji": "✊",
+      "stat": "heavy",
+      "per": 0.3,
+      "max": 4,
+      "desc": "모아치기가 30% 더 셉니다"
+    },
+    {
+      "id": "boon.hands",
+      "name": "빠른 손",
+      "emoji": "👐",
+      "stat": "light",
+      "per": 0.2,
+      "max": 4,
+      "desc": "가벼운 치기가 20% 더 셉니다"
+    },
+    {
+      "id": "boon.breath",
+      "name": "깊은 숨",
+      "emoji": "😤",
+      "stat": "charge",
+      "per": 0.15,
+      "max": 3,
+      "desc": "힘이 15% 빨리 모입니다"
+    },
+    {
+      "id": "boon.moss",
+      "name": "이끼 붕대",
+      "emoji": "🩹",
+      "stat": "leech",
+      "per": 0.003,
+      "max": 3,
+      "desc": "칠 때마다 체력이 조금씩 찹니다"
+    },
+    {
+      "id": "boon.ambush",
+      "name": "기습",
+      "emoji": "🥷",
+      "stat": "opener",
+      "per": 2,
+      "max": 2,
+      "desc": "멀쩡한 적을 치는 첫 한 대가 세 배입니다"
+    },
+    {
+      "id": "boon.finish",
+      "name": "마무리",
+      "emoji": "🪓",
+      "stat": "finish",
+      "per": 0.35,
+      "max": 3,
+      "desc": "체력이 30% 아래인 적을 35% 더 세게 칩니다"
+    },
+    {
+      "id": "boon.cliff",
+      "name": "벼랑 끝 힘",
+      "emoji": "🧗",
+      "stat": "fury",
+      "per": 0.4,
+      "max": 3,
+      "desc": "내 체력이 40% 아래면 40% 더 셉니다"
+    },
+    {
+      "id": "boon.calm",
+      "name": "고요한 숨",
+      "emoji": "🧘",
+      "stat": "calm",
+      "per": 0.25,
+      "max": 3,
+      "desc": "그 싸움에서 다치기 전까지 25% 더 셉니다"
+    },
+    {
+      "id": "boon.sling",
+      "name": "돌팔매",
+      "emoji": "🪃",
+      "stat": "stone",
+      "per": 0.8,
+      "max": 3,
+      "desc": "던지는 돌이 80% 더 아픕니다"
+    },
+    {
+      "id": "boon.wind",
+      "name": "바람 신",
+      "emoji": "👟",
+      "stat": "pace",
+      "per": 0.08,
+      "max": 3,
+      "desc": "싸울 때 8% 빨리 걷습니다"
+    },
+    {
+      "id": "boon.blast",
+      "name": "터지는 불꽃",
+      "emoji": "🎆",
+      "stat": "burst",
+      "per": 0.5,
+      "max": 1,
+      "pair": ["boon.flame", "boon.arc"],
+      "desc": "모아치기가 맞으면 펑 터져 절반을 더 입힙니다"
+    },
+    {
+      "id": "boon.moonshade",
+      "name": "달그림자 베기",
+      "emoji": "🌘",
+      "stat": "twin",
+      "per": 1,
+      "max": 1,
+      "pair": ["boon.fang", "boon.dash"],
+      "desc": "구른 뒤 첫 한 대가 두 번 들어갑니다"
+    },
+    {
+      "id": "boon.mirror",
+      "name": "안개 되받기",
+      "emoji": "🪞",
+      "stat": "mist",
+      "per": 1,
+      "max": 1,
+      "pair": ["boon.counter", "boon.ward"],
+      "desc": "안개가 대신 맞으면 터지고 구르기가 바로 찹니다"
+    },
+    {
+      "id": "boon.well",
+      "name": "솟는 샘",
+      "emoji": "⛲",
+      "stat": "well",
+      "per": 0.01,
+      "max": 1,
+      "pair": ["boon.spring", "boon.moss"],
+      "desc": "싸우는 동안 3초마다 체력이 1% 찹니다"
+    },
+    {
+      "id": "boon.hail",
+      "name": "돌벼락",
+      "emoji": "☄️",
+      "stat": "volley",
+      "per": 2,
+      "max": 1,
+      "pair": ["boon.pebble", "boon.sling"],
+      "desc": "돌을 한 번에 셋 던집니다"
+    },
+    {
+      "id": "boon.range",
+      "name": "산울림",
+      "emoji": "⛰️",
+      "stat": "range",
+      "per": 1,
+      "max": 1,
+      "pair": ["boon.echo", "boon.fist"],
+      "desc": "모아치기 메아리가 두 배로 셉니다"
+    },
+    {
+      "id": "boon.turtle",
+      "name": "거북 장수",
+      "emoji": "🐲",
+      "stat": "turtle",
+      "per": 0.35,
+      "max": 1,
+      "pair": ["boon.hide", "boon.shell"],
+      "desc": "한 대에 체력의 35%보다 많이 잃지 않습니다"
+    },
+    {
+      "id": "boon.buddy",
+      "name": "단짝",
+      "emoji": "🤝",
+      "stat": "buddy",
+      "per": 1,
+      "max": 1,
+      "pair": ["boon.pal", "boon.quick"],
+      "desc": "펫 재주를 부리면 구르기와 돌이 바로 찹니다"
+    },
+    {
+      "id": "boon.phoenix",
+      "name": "다시 타는 숨",
+      "emoji": "🪶",
+      "stat": "blaze",
+      "per": 0.6,
+      "max": 1,
+      "pair": ["boon.heart", "boon.cliff"],
+      "desc": "다시 일어나면 3초 안 다치고 60% 세집니다"
     }
   ]
 }

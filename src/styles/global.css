@@ -3433,6 +3433,16 @@ a {
   font-size: 1.75rem;
 }
 
+/* 짝 힘(M9-03) */
+.boon--pair {
+  border-color: #b9791b;
+  background: #fff0c2;
+}
+
+.boon__pair {
+  color: #8a4f00;
+}
+
 /* 창이 뜰 때 제목이 초점을 받아도 테두리는 두르지 않는다 */
 .dialog__title:focus {
   outline: none;
