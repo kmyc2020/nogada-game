@@ -366,3 +366,15 @@ test('맛보기: 겨루기 판과 장날의 무대, 상을 놓은 방이 열린�
   await page.getByTestId('room-clear').click();
   await expect(page.getByTestId('room-0')).toHaveText('＋');
 });
+
+// 바탕(body)은 스크롤을 막아 두므로 고르는 화면이 스스로 굴러가야 한다. scrollIntoView는 막혀 있어도 움직여서 바퀴로 확인한다
+for (const kind of ['fair', 'pal'])
+  test(`맛보기: ${kind} 고르는 화면은 끝까지 내려가 맨 아래 단추가 보인다`, async ({ page }) => {
+    await page.goto(`/?try=${kind}`);
+    const list = page.locator('main');
+    const last = list.getByRole('button').last();
+    await expect(last).toBeVisible();
+    await list.hover({ position: { x: 100, y: 100 } });
+    await page.mouse.wheel(0, 3000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });

@@ -167,3 +167,4 @@
 - [M8-11b] 하늘 나루와 다섯 문 이어 달리기(저장 41: `out.abyss.trial`, v0.14.0): 구름섬은 새 지역이 아니라 물빛나루 지도 `skyIsle`을 `mapOn`이 지은 단계만큼 더함(`calendar.ts skySteps`), 그림 `world/skyIsle.ts`, 사업은 `works.json`의 `sky`(사업 수에 안 셈). 이어 달리기는 끝없는 굴의 층을 빌려 쓰고 기록은 `stats['trial.*']`, 무지개 옷은 `gfx/figure.ts setRobe`. 맛보기 `?try=sky`·`sky.full`·`trial`·`robe`.
 - [M8-04] 큰 장날 겨루기 넷과 집 꾸미기(저장 42: `fair`, v0.15.0): 규칙 `core/fairPlay.ts`·`core/fair.ts`, 봇 `sim/fairBot.ts`, 판 `minigames/fair`(누를 곳은 `inspect().buttons`), 창 `windows/fair.tsx`·`room.tsx`. 상에 돈이 없어 경제 봇은 안 나감. 보스 안내 글과 창에서만 쓰는 글은 뒤에서 받는 묶음으로 옮김(`data/foeTips.ts`·`ui/townText.ts`). 맛보기 `?try=fair`·`fairday`·`room`
 - [M8-05] M8 마감: FUN §7·LOOP §12의 숫자를 다시 재서 적음. 수치는 그대로
+- [M7-07·08] v1.0.0: 사용자가 폰 조작·최종 보스·겨루기를 확인. 맛보기 고르는 화면(`.try-pal`)이 `body`의 `overflow: hidden` 때문에 내려가지 않던 것을 고침(시험은 바퀴로 굴려 봄. `scrollIntoView`는 막힌 화면도 움직여서 못 잡음)
