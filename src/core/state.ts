@@ -19,7 +19,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 40;
+export const SAVE_VERSION = 41;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {

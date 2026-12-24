@@ -395,6 +395,8 @@ export interface FightResult {
   /** 먹은 것(가방 앞에서부터 센 개수)과 던진 화약 수 */
   ate: number;
   bombs: number;
+  /** 맞은 수. 이어 달리기의 기록이 된다(M8-11b) */
+  hits?: number;
 }
 
 /** 싸움의 결과가 말이 되는지 보고 체력·먹은 것을 적는다(초안을 바꾼다). 아니면 까닭 */
@@ -410,6 +412,7 @@ export function applyFight(
   const count = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
   if (outcome !== 'won' && outcome !== 'lost') return 'invalid-result';
   if (!count(ate, out.belt.length) || !count(bombs, out.bombs)) return 'invalid-result';
+  if (!count(result.hits ?? 0, 9999)) return 'invalid-result';
   if (!Number.isFinite(hp) || hp < 0 || hp > maxHpOf(draft, data)) return 'invalid-result';
   if ((outcome === 'lost') !== hp <= 0) return 'invalid-result';
   const eaten = out.belt.splice(0, ate);

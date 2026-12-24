@@ -154,6 +154,11 @@ import {
   ABYSS_BOSS,
   abyssStarts,
   isLordFloor,
+  isBossRoom,
+  TRIAL_STAT,
+  trialLeft,
+  trialMinutes,
+  trialWins,
   LORD_STAT,
   lordBeaten,
   boonOffer,
@@ -161,7 +166,6 @@ import {
   floorEssence,
   floorFoes,
   isAbyssOpen,
-  isBossFloor,
   isFloorClear,
   startPicks,
 } from './abyss';
@@ -742,7 +746,7 @@ function fightDeep(
   const { out } = outingOf(draft, ctx);
   const run = out.abyss!;
   const foe = floorFoes(before, data).find((f) => f.index === index);
-  if (!foe || run.beaten.includes(index) || boss !== isBossFloor(data.abyss, run.floor))
+  if (!foe || run.beaten.includes(index) || boss !== isBossRoom(data, run))
     return ctx.reject('nothing-here');
   const wrong = applyFight(draft, data, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
   if (wrong) return ctx.reject(wrong);
@@ -761,6 +765,10 @@ function fightDeep(
     ...(boss && { door: ABYSS_BOSS, rank: 'boss' as const }),
   });
   if (!won) return comeHome(draft, ctx, true);
+  if (run.trial !== null) {
+    run.trial += result.hits ?? 0;
+    return passTrial(draft, ctx, run.floor, run.trial);
+  }
   if (!isFloorClear(draft, data)) return;
   const best = run.floor > draft.fields.abyss;
   if (best) draft.fields.abyss = run.floor;
@@ -786,6 +794,18 @@ function fightDeep(
     ...(essence && { essence: { grade: essence.grade, qty: essence.qty } }),
     ...(prize && { prize, first }),
   });
+}
+
+/** 이어 달리기에서 하나를 이겼다. 다섯째면 기록을 남기고, 처음이면 무지개 옷을 입는다 */
+function passTrial(draft: GameState, ctx: HandlerContext, n: number, hits: number): void {
+  const { stats } = draft;
+  const won = n >= ctx.data.abyss.trial.foes.length;
+  const first = won && trialWins(draft) === 0;
+  const best = won && (first || hits < stats[TRIAL_STAT.best]!);
+  if (won) stats[TRIAL_STAT.wins] = trialWins(draft) + 1;
+  if (best) stats[TRIAL_STAT.best] = hits;
+  if (first) stats[TRIAL_STAT.robe] = 1;
+  ctx.emit({ type: 'trial/passed', n, hits, won, best, first });
 }
 
 /** 최대 체력의 이만큼 낫는다 */
@@ -814,8 +834,22 @@ const handlers: HandlerTable = {
     if (minutesLeftOf(before, data) < data.abyss.floorMin) return ctx.reject('not-enough-time');
     passMinutes(draft, data, data.abyss.floorMin);
     const { day } = before.clock;
-    out.abyss = { floor, day, boons: [], picks: startPicks(data, floor), beaten: [] };
+    out.abyss = { floor, day, boons: [], picks: startPicks(data, floor), beaten: [], trial: null };
     ctx.emit({ type: 'abyss/entered', floor });
+  },
+  'abyss/trial': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const { out } = outingOf(draft, ctx);
+    if (out.abyss || out.at !== data.abyss.at) return ctx.reject('nothing-here');
+    if (trialLeft(before, data).length > 0) return ctx.reject('locked');
+    if (minutesLeftOf(before, data) < trialMinutes(data)) return ctx.reject('not-enough-time');
+    passMinutes(draft, data, data.abyss.floorMin);
+    out.abyss = { floor: 1, day: before.clock.day, boons: [], picks: 0, beaten: [], trial: 0 };
+    ctx.emit({ type: 'abyss/entered', floor: 1 });
+  },
+  'self/robe': (draft, { on }, ctx) => {
+    if (trialWins(ctx.before) === 0) return ctx.reject('locked');
+    draft.stats[TRIAL_STAT.robe] = on ? 1 : 0;
   },
   'abyss/pick': (draft, { boon }, ctx) => {
     const run = outingOf(draft, ctx).out.abyss;
@@ -828,12 +862,19 @@ const handlers: HandlerTable = {
     const run = outingOf(draft, ctx).out.abyss;
     if (!run || run.picks > 0 || !isFloorClear(before, data)) return ctx.reject('nothing-here');
     if (minutesLeftOf(before, data) < data.abyss.floorMin) return ctx.reject('not-enough-time');
-    if (boon !== null) takeBoon(draft, ctx, boon);
+    const { trial } = data.abyss;
+    if (run.trial !== null) {
+      if (boon !== null || run.floor >= trial.foes.length) return ctx.reject('nothing-here');
+    } else if (boon !== null) takeBoon(draft, ctx, boon);
     else if (boonOffer(before, data).length > 0) return ctx.reject('nothing-here');
     passMinutes(draft, data, data.abyss.floorMin);
     run.floor += 1;
     run.beaten = [];
-    healBy(draft, data, data.abyss.rest.down + boonSum(draft, data, 'spring'));
+    healBy(
+      draft,
+      data,
+      run.trial === null ? data.abyss.rest.down + boonSum(draft, data, 'spring') : trial.rest,
+    );
     ctx.emit({ type: 'abyss/entered', floor: run.floor });
   },
   'abyss/up': (draft, _action, ctx) => {
@@ -1552,6 +1593,8 @@ const handlers: HandlerTable = {
   'field/camp': (draft, _action, ctx) => {
     const { data } = ctx;
     const { out, field } = outingOf(draft, ctx);
+    // 이어 달리는 동안에는 쉬어 갈 수 없다
+    if (out.abyss && out.abyss.trial !== null) return ctx.reject('nothing-here');
     endDay(draft, ctx);
     const pack = packable(draft, data, out.pack);
     out.belt = pack.foods;

@@ -8,6 +8,10 @@ import {
   isAbyssOpen,
   isBossFloor,
   startPicks,
+  TRIAL_STAT,
+  trialLeft,
+  trialMinutes,
+  trialWins,
 } from '../../core/abyss';
 import { scrollsLeft } from '../../core/field';
 import type { BoonDef } from '../../data';
@@ -21,7 +25,11 @@ const t = windowText.abyss;
 const STARTS = 5;
 
 /** 구멍 앞: 몇 층에서 시작할지 */
-export function AbyssGate(props: { onEnter(floor: number): void; onClose(): void }) {
+export function AbyssGate(props: {
+  onEnter(floor: number): void;
+  onTrial(): void;
+  onClose(): void;
+}) {
   const { data } = useGameContext();
   const open = useGame((s, d) => isAbyssOpen(s, d));
   const best = useGame((s) => s.fields.abyss);
@@ -54,6 +62,7 @@ export function AbyssGate(props: { onEnter(floor: number): void; onClose(): void
               </button>
             ))}
           </div>
+          <TrialDoor onGo={props.onTrial} />
         </>
       ) : (
         <p data-testid="abyss-locked">🔒 {t.locked}</p>
@@ -61,6 +70,86 @@ export function AbyssGate(props: { onEnter(floor: number): void; onClose(): void
       <button type="button" class="button" onClick={props.onClose} data-testid="abyss-back">
         {t.back}
       </button>
+    </Dialog>
+  );
+}
+
+/** 다섯 문 이어 달리기로 들어가는 단추. 아직이면 남은 보스를 알려 준다 */
+function TrialDoor({ onGo }: { onGo(): void }) {
+  const { data } = useGameContext();
+  const v = useGame(
+    (s, d) => ({
+      left: trialLeft(s, d),
+      wins: trialWins(s),
+      best: s.stats[TRIAL_STAT.best] ?? 0,
+    }),
+    (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  );
+  const { trial } = data.abyss;
+  const names = data.combat.enemies.filter((e) => v.left.includes(e.id)).map((e) => e.name);
+  return (
+    <div class="stack stack--tight">
+      <p>{t.trial.intro}</p>
+      <button
+        type="button"
+        class="button dusk__pick"
+        disabled={names.length > 0}
+        onClick={onGo}
+        data-testid="trial-go"
+      >
+        <span class="dusk__emoji" aria-hidden="true">
+          {trial.emoji}
+        </span>
+        <span>
+          <strong>{trial.name}</strong>
+          <small>
+            {names.length > 0
+              ? `🔒 ${t.trial.locked(names.join(', '))}`
+              : v.wins > 0
+                ? t.trial.best(v.best, v.wins)
+                : t.trial.go(trialMinutes(data))}
+          </small>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** 이어 달리기에서 하나를 이긴 뒤, 또는 하는 중에 보는 창 */
+export function TrialNext(props: { onNext(): void; onUp(): void; onClose(): void }) {
+  const { data } = useGameContext();
+  const run = useGame(abyssOf);
+  const best = useGame((s) => s.stats[TRIAL_STAT.best] ?? 0);
+  const wins = useGame(trialWins);
+  if (!run || run.trial === null) return null;
+  const { trial } = data.abyss;
+  const passed = run.beaten.length > 0;
+  const next = passed && data.combat.enemies.find((e) => e.id === trial.foes[run.floor]);
+  const done = passed && !next;
+  return (
+    <Dialog label={trial.name} testId="trial-next" onClose={props.onClose}>
+      <h2 class="dialog__title">
+        {trial.emoji} {done ? t.trial.done : t.trial.title(run.floor, trial.foes.length)}
+      </h2>
+      <p data-testid="trial-hits">{t.trial.hits(run.trial)}</p>
+      {done && <p class="accent">{t.trial.best(best, wins)}</p>}
+      {next && <p>{t.trial.next(next.name)}</p>}
+      <div class="button-row">
+        {!done && (
+          <button type="button" class="button" onClick={props.onUp} data-testid="trial-quit">
+            {t.trial.quit}
+          </button>
+        )}
+        <button
+          type="button"
+          class="button button--primary"
+          onClick={next ? props.onNext : done ? props.onUp : props.onClose}
+          data-testid="trial-on"
+          data-autofocus
+        >
+          {next ? t.trial.goNext : done ? t.up : text.field.goOn}
+        </button>
+      </div>
     </Dialog>
   );
 }

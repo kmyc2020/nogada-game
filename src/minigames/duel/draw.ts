@@ -1,7 +1,7 @@
 /** 전투·탐험이 함께 쓰는 그림: 글자·막대·땅·주인공과 무기 */
 import { ARENA, type DuelState } from '../../core/duel';
 import type { CombatConfig, CombatWeapon, ExploreSite } from '../../data/schema';
-import { drawFigure, HERO, shadow } from '../../gfx/figure';
+import { drawFigure, HERO, robeGlow, shadow } from '../../gfx/figure';
 import type { StageView } from '../engine/types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -1310,6 +1310,7 @@ export function drawHero(g: Ctx, v: HeroView): void {
 
 function drawWeapon(g: Ctx, v: HeroView): void {
   const { me, t, cfg, weapon } = v;
+  const glow = robeGlow(v.now) ?? v.glow;
   const swing = me.swing;
   const strike = swing?.heavy ? weapon.heavy : weapon.light;
   const thrust = weapon.light.arc < 80;
@@ -1327,7 +1328,7 @@ function drawWeapon(g: Ctx, v: HeroView): void {
     const fade = 1 - (t - swing.at) / strike.duration;
     g.save();
     g.globalAlpha *= 0.55 * Math.max(0, fade);
-    g.fillStyle = v.glow ?? '#fff';
+    g.fillStyle = glow ?? '#fff';
     g.beginPath();
     if (thrust) {
       const nx = Math.cos(swing.dir);
@@ -1347,8 +1348,8 @@ function drawWeapon(g: Ctx, v: HeroView): void {
   g.rotate(angle);
   if (v.charging && thrust) push = -6;
   g.lineCap = 'round';
-  if (v.glow) {
-    g.shadowColor = v.glow;
+  if (glow) {
+    g.shadowColor = glow;
     g.shadowBlur = 12;
   }
   if (weapon.id === 'style.spear') {

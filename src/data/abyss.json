@@ -25,6 +25,19 @@
     "den": { "name": "해가 묻힌 굴", "theme": "night" },
     "prize": "loot.sun_shard"
   },
+  "trial": {
+    "name": "다섯 문 이어 달리기",
+    "emoji": "🏁",
+    "foes": [
+      "foe.charcoal",
+      "foe.mist_spider",
+      "foe.thunder_imugi",
+      "foe.white_tiger",
+      "foe.water_dragon"
+    ],
+    "power": { "hp": 1, "damage": 1 },
+    "rest": 0.25
+  },
   "essence": [
     { "upTo": 20, "grade": "rare", "qty": 4 },
     { "upTo": 50, "grade": "epic", "qty": 3 },

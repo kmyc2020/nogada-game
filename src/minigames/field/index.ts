@@ -543,6 +543,7 @@ export function createFieldScene(
       hp: won ? s.me.hp : 0,
       ate: foods.length - s.me.food,
       bombs: bombs - s.me.bombs,
+      hits: s.hitsTaken,
     } as const;
     hp = Math.ceil(result.hp);
     foods = foods.slice(result.ate);

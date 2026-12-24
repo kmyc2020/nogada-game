@@ -40,8 +40,9 @@ import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
-import { AbyssBag, AbyssGate, AbyssPick } from './AbyssDialog';
-import { abyssCombat, abyssOf, boonOffer } from '../../core/abyss';
+import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
+import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
+import { setRobe } from '../../gfx/figure';
 import { windowText } from '../windowText';
 
 const t = text.field;
@@ -179,10 +180,14 @@ export function FieldScreen(props: {
       floor: abyssOf(s)?.floor ?? 0,
       boons: abyssOf(s)?.boons.length ?? 0,
       picks: abyssOf(s)?.picks ?? 0,
+      /** 다섯 문 이어 달리기인지 */
+      trial: typeof abyssOf(s)?.trial === 'number',
+      robe: wearsRobe(s),
     }),
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
   const { late } = v;
+  setRobe(v.robe);
   const [open, setOpen] = useState<'map' | 'dusk' | 'road' | 'hole' | { peek: PlanDoor } | null>(
     late ? 'dusk' : null,
   );
@@ -310,6 +315,7 @@ export function FieldScreen(props: {
         ),
         legendToast(data, events),
         ...deepNews(events),
+        ...trialNews(events),
       ].filter(Boolean);
       if (news.length > 0) setToast(news.join('\n'));
     }
@@ -333,6 +339,14 @@ export function FieldScreen(props: {
     ];
   }
 
+  function trialNews(events: readonly GameEvent[]): string[] {
+    const e = events.find((x) => x.type === 'trial/passed');
+    if (e?.type !== 'trial/passed') return [];
+    const { trial } = deep;
+    if (!e.won) return [trial.passed(e.n, e.hits)];
+    return [trial.won(e.hits), ...(e.first ? [trial.robe] : e.best ? [trial.record] : [])];
+  }
+
   /** 남은 힘을 앞에 나온 것부터 모두 고른다 */
   function pickAll() {
     while (abyssOf(game.getState())?.picks) {
@@ -350,9 +364,13 @@ export function FieldScreen(props: {
           key={`${v.field}/${v.day}/${v.floor}/${v.boons}`}
           scene={(s) => s.fieldMinigame}
           plan={plan}
-          title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
+          title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.trial ? deep.trial.head(v.floor, data.abyss.trial.foes.length) : v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
           help={v.floor > 0 ? deep.help : t.help}
-          labels={{ ...lateText.arena.labels, ...t.labels, ...deep.labels }}
+          labels={{
+            ...lateText.arena.labels,
+            ...t.labels,
+            ...(v.trial ? deep.trial.labels : deep.labels),
+          }}
           fluid
           noFinish
           hold={open !== null || v.picks > 0 || props.covered}
@@ -363,7 +381,11 @@ export function FieldScreen(props: {
               onClick={() => setOpen('map')}
               data-testid="field-map"
             >
-              {v.floor > 0 ? `✨ ${deep.bagTab}` : `🗺️ ${t.map}`}
+              {v.trial
+                ? `${data.abyss.trial.emoji} ${deep.trial.short}`
+                : v.floor > 0
+                  ? `✨ ${deep.bagTab}`
+                  : `🗺️ ${t.map}`}
             </button>
           }
           onReport={act}
@@ -382,10 +404,27 @@ export function FieldScreen(props: {
             setOpen(null);
             act({ type: 'abyss/enter', floor });
           }}
+          onTrial={() => {
+            setOpen(null);
+            act({ type: 'abyss/trial' });
+          }}
           onClose={() => setOpen(null)}
         />
       )}
-      {v.floor > 0 && !props.covered && (v.picks > 0 || open === 'hole') && (
+      {v.trial && !props.covered && (open === 'hole' || open === 'map') && (
+        <TrialNext
+          onNext={() => {
+            setOpen(null);
+            act({ type: 'abyss/down', boon: null });
+          }}
+          onUp={() => {
+            setOpen(null);
+            act({ type: 'abyss/up' });
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {v.floor > 0 && !v.trial && !props.covered && (v.picks > 0 || open === 'hole') && (
         <AbyssPick
           onPick={(boon) => {
             setOpen(null);
@@ -400,7 +439,7 @@ export function FieldScreen(props: {
           onClose={v.picks > 0 ? null : () => setOpen(null)}
         />
       )}
-      {v.floor > 0 && open === 'map' && (
+      {v.floor > 0 && !v.trial && open === 'map' && (
         <AbyssBag
           fighting={inspect.current?.()?.phase === 'fight'}
           onScroll={() => {

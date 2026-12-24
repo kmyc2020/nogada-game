@@ -18,7 +18,7 @@ import {
   abyssOf,
   floorFoes,
   isAbyssOpen,
-  isBossFloor,
+  isBossRoom,
   isFloorClear,
   ABYSS_HOLE,
 } from './abyss';
@@ -181,7 +181,7 @@ function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTri
   const field = abyssField(state, data)!;
   const buddy = companions(state, data)[1];
   const left = floorFoes(state, data).filter((f) => !run.beaten.includes(f.index));
-  const boss = isBossFloor(data.abyss, run.floor);
+  const boss = isBossRoom(data, run);
   return {
     field,
     seed: `${state.meta.seed}/abyss/${run.day}/${run.floor}`,
@@ -212,6 +212,7 @@ function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTri
     petId: null,
     tracks: false,
     sky: null,
+    // 이어 달리기는 다섯째를 이기면 끝이라 구멍이 위로 데려다준다
     hole: { at: ABYSS_HOLE, kind: 'down', open: isFloorClear(state, data) },
   };
 }

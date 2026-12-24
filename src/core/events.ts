@@ -229,6 +229,15 @@ export type GameEvent =
       first?: boolean;
     }
   | { type: 'abyss/entered'; floor: number }
+  /** 이어 달리기에서 하나를 이김(M8-11b). won = 다섯을 다 이김, best = 가장 적게 맞은 기록 */
+  | {
+      type: 'trial/passed';
+      n: number;
+      hits: number;
+      won: boolean;
+      best: boolean;
+      first: boolean;
+    }
   | { type: 'field/rested'; heal: number }
   | { type: 'field/ate'; itemId: string; heal: number }
   | { type: 'field/lit'; door: string }

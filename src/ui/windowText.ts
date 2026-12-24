@@ -42,6 +42,30 @@ export const windowText = {
       holeOpen: '아래로 가는 구멍이 열렸다!',
     },
     tryDone: '비운 층',
+    /** 다섯 문 이어 달리기(M8-11b) */
+    trial: {
+      intro: '최종 보스 다섯과 쉬지 않고 잇달아 싸웁니다. 한 번 이길 때마다 조금만 낫습니다.',
+      go: (min: number) => `한 번에 이어 싸우기 · ${min}분`,
+      locked: (left: string) => `먼저 이겨야 할 최종 보스: ${left}`,
+      best: (hits: number, wins: number) => `가장 좋은 기록 ${hits}대 맞음 · ${wins}번 해냄`,
+      title: (n: number, all: number) => `${n}번째 문 (모두 ${all})`,
+      head: (n: number, all: number) => `문 ${n}/${all}`,
+      hits: (n: number) => `지금까지 ${n}대 맞았습니다.`,
+      next: (name: string) => `다음은 ${name}입니다.`,
+      short: '기록',
+      goNext: '다음 문으로',
+      quit: '그만두고 올라가기',
+      done: '다섯 문을 모두 넘었습니다!',
+      passed: (n: number, hits: number) => `🏁 ${n}번째 문을 넘었다! 지금까지 ${hits}대`,
+      won: (hits: number) => `🏁 다섯 문을 모두 넘었다! ${hits}대 맞음`,
+      record: '🏅 새 기록!',
+      robe: '🌈 무지개 옷과 무지개 칼빛을 얻었다! 집 거울에서 입고 벗을 수 있어요',
+      labels: {
+        hole: '다음으로',
+        holeShut: '이 문의 보스를 이기면 열려요',
+        holeOpen: '길이 열렸다!',
+      },
+    },
   },
   /** 그 장소에 처음 들어갔을 때 한 번만 보여 주는 한 줄(노가다 자리는 판 안내가 따로 있다) */
   firstVisit: {

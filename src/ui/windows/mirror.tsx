@@ -4,6 +4,7 @@ import { levelProgress, pointsLeft } from '../../core/growth';
 import type { GameState } from '../../core/state';
 import type { GameData, SelfStat } from '../../data';
 import { isCalm } from '../../gfx/comfort';
+import { trialWins, wearsRobe } from '../../core/abyss';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
@@ -216,6 +217,17 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
         >
           ↩️ {t.reset}
         </button>
+        {trialWins(state) > 0 && (
+          <button
+            type="button"
+            class="button"
+            aria-pressed={wearsRobe(state)}
+            onClick={() => rejected(game.dispatch({ type: 'self/robe', on: !wearsRobe(state) }))}
+            data-testid="self-robe"
+          >
+            {wearsRobe(state) ? t.robeOn : t.robeOff}
+          </button>
+        )}
       </div>
       <Help>
         <p>{t.help}</p>

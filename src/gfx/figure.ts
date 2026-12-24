@@ -9,6 +9,16 @@ export type Ctx = CanvasRenderingContext2D;
 /** 주인공: 밀짚모자에 파란 저고리 */
 export const HERO: Look = { shirt: '#2f6f8f', hat: 'straw' };
 
+/** 다섯 문을 잇달아 이긴 이의 무지개 옷(M8-11b). 주인공을 그리는 모든 곳에 듣는다 */
+const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa'];
+let robe = false;
+export const setRobe = (on: boolean): void => {
+  robe = on;
+};
+/** 무지개 옷을 입었을 때의 칼빛. 천천히 빛깔이 돈다 */
+export const robeGlow = (now: number): string | null =>
+  robe ? `hsl(${Math.round(now / 14) % 360} 95% 66%)` : null;
+
 export interface FigurePose {
   /** 바라보는 쪽 -1(왼쪽)~1(오른쪽) */
   look?: number;
@@ -47,6 +57,20 @@ export function drawFigure(g: Ctx, look: Look, pose: FigurePose = {}): void {
   g.beginPath();
   g.roundRect(-9, -7, 18, 17, 6);
   g.fill();
+  if (robe && look === HERO && !pose.flash) {
+    g.save();
+    g.clip();
+    RAINBOW.forEach((c, i) => {
+      g.fillStyle = c;
+      g.fillRect(-9 + i * 3, -7, 3.2, 17);
+    });
+    // 흰 깃과 금빛 띠
+    g.fillStyle = '#fffdf4';
+    g.fillRect(-9, -7, 18, 3);
+    g.fillStyle = '#e8b730';
+    g.fillRect(-9, 2, 18, 3);
+    g.restore();
+  }
   // 머리
   g.fillStyle = '#f7d9b9';
   g.beginPath();

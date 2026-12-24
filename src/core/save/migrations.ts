@@ -526,6 +526,19 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       fields: { ...fields, out: fields.out && { ...fields.out, abyss: null }, abyss: 0 },
     };
   },
+  // v40 → v41: 다섯 문 이어 달리기(M8-11b)
+  40: (s) => {
+    const fields = s.fields as { out: { abyss: object | null } | null };
+    const { out } = fields;
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 41 },
+      fields: {
+        ...fields,
+        out: out && { ...out, abyss: out.abyss && { ...out.abyss, trial: null } },
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

@@ -13,6 +13,9 @@ import {
   isAbyssOpen,
   lordBeaten,
   startPicks,
+  TRIAL_STAT,
+  trialLeft,
+  wearsRobe,
   type AbyssRun,
 } from './abyss';
 import type { Action } from './actions';
@@ -49,7 +52,7 @@ function atHole(open = true): GameState {
 const act = (s: GameState, action: Action) => reduce(s, action, data);
 const inside = (run: Partial<AbyssRun> = {}): GameState => {
   const s = atHole();
-  s.fields.out!.abyss = { floor: 1, day: 1, boons: [], picks: 0, beaten: [], ...run };
+  s.fields.out!.abyss = { floor: 1, day: 1, boons: [], picks: 0, beaten: [], trial: null, ...run };
   return s;
 };
 const win = (hp: number) => ({ outcome: 'won' as const, hp, ate: 0, bombs: 0 });
@@ -226,7 +229,7 @@ describe('끝없는 굴', () => {
     expect(itemCount(first.state, SHARD)).toBe(1);
     expect(lordBeaten(first.state)).toBe(true);
     const next = structuredClone(first.state);
-    next.fields.out!.abyss = { floor: 200, day: 1, boons: [], picks: 0, beaten: [] };
+    next.fields.out!.abyss = { floor: 200, day: 1, boons: [], picks: 0, beaten: [], trial: null };
     const again = cleared(next);
     expect(again.e).toMatchObject({ prize: { qty: 2 }, first: false });
     expect(itemCount(again.state, SHARD)).toBe(3);
@@ -277,5 +280,68 @@ describe('해 조각을 쓰는 곳', () => {
     const { no: other } = addPet(more, data, rare.id);
     more.pets.owned.find((p) => p.no === other)!.cap = data.pets.grades.rare.raise.cost.length;
     expect(no(act(more, { type: 'pet/raise', pet: other }))).toBe('cap-max');
+  });
+});
+
+describe('다섯 문 이어 달리기 (M8-11b)', () => {
+  const { foes, rest } = data.abyss.trial;
+  const ready = () => {
+    const s = atHole();
+    for (const f of data.fields.fields)
+      for (const d of f.doors) if (d.guard?.rank === 'final') s.fields.doors[d.id] = 1;
+    return s;
+  };
+  const reject = (s: GameState, a: Action) =>
+    act(s, a).events.find((e) => e.type === 'action/rejected') ?? null;
+  /** 문마다 맞은 수를 주고 끝까지 달린다 */
+  const race = (from: GameState, hits: number[]) => {
+    let now = act(from, { type: 'abyss/trial' }).state;
+    let last;
+    hits.forEach((n, i) => {
+      if (i > 0) now = act(now, { type: 'abyss/down', boon: null }).state;
+      const door = fieldTripFor(now, data)!.doors[0]!;
+      expect(door.foeId).toBe(foes[i]);
+      const r = act(now, { type: 'field/door', door: door.id, result: { ...win(20), hits: n } });
+      last = r.events.find((e) => e.type === 'trial/passed');
+      now = r.state;
+    });
+    return { now, last };
+  };
+
+  it('최종 보스 다섯을 모두 이겨야 시작할 수 있다', () => {
+    const s = atHole();
+    expect(trialLeft(s, data)).toHaveLength(4);
+    expect(reject(s, { type: 'abyss/trial' })).toMatchObject({ reason: 'locked' });
+    const late = ready();
+    late.clock.hour = 21;
+    expect(reject(late, { type: 'abyss/trial' })).toMatchObject({ reason: 'not-enough-time' });
+  });
+
+  it('체력을 이어 가며 잇달아 싸우고, 야영하거나 힘을 고를 수 없다', () => {
+    const { now } = race(ready(), [3]);
+    expect(reject(now, { type: 'field/camp' })).not.toBeNull();
+    expect(reject(now, { type: 'abyss/down', boon: data.abyss.boons[0]!.id })).not.toBeNull();
+    const next = act(now, { type: 'abyss/down', boon: null }).state;
+    expect(next.fields.out!.hp).toBe(20 + Math.round(maxHpOf(now, data) * rest));
+    // 싸우기 전에는 다음으로 못 간다
+    expect(reject(next, { type: 'abyss/down', boon: null })).not.toBeNull();
+    // 끝없는 굴의 기록은 그대로다
+    expect(next.fields.abyss).toBe(0);
+  });
+
+  it('다 이기면 맞은 수가 기록되고 무지개 옷을 얻는다. 더 적게 맞아야 기록이 바뀐다', () => {
+    const one = race(ready(), [1, 2, 0, 3, 4]);
+    expect(one.last).toMatchObject({ won: true, first: true, best: true, hits: 10 });
+    expect(wearsRobe(one.now)).toBe(true);
+    expect(reject(one.now, { type: 'abyss/down', boon: null })).not.toBeNull();
+    const back = act(one.now, { type: 'abyss/up' }).state;
+    const two = race(back, [5, 5, 5, 5, 5]);
+    expect(two.last).toMatchObject({ first: false, best: false });
+    expect(two.now.stats[TRIAL_STAT.best]).toBe(10);
+    const three = race(act(two.now, { type: 'abyss/up' }).state, [0, 0, 0, 0, 0]);
+    expect(three.now.stats).toMatchObject({ [TRIAL_STAT.best]: 0, [TRIAL_STAT.wins]: 3 });
+    const off = act(three.now, { type: 'self/robe', on: false }).state;
+    expect(wearsRobe(off)).toBe(false);
+    expect(reject(atHole(), { type: 'self/robe', on: true })).not.toBeNull();
   });
 });

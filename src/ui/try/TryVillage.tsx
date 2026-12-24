@@ -1,6 +1,6 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
-import { LORD_STAT } from '../../core/abyss';
+import { LORD_STAT, TRIAL_STAT } from '../../core/abyss';
 import { maxPlus } from '../../core/gear';
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
@@ -351,6 +351,15 @@ const PRESETS: Record<string, Preset> = {
         items: Object.fromEntries(grand.needs.map((n, i) => [i, n.qty])),
         startedDay: 1 - grand.days,
       };
+    },
+  },
+  // 다섯 문을 잇달아 이겨 얻은 무지개 옷. 집 거울에서 입고 벗는다
+  robe: {
+    place: 'place.home',
+    prepare(s) {
+      s.stats[TRIAL_STAT.wins] = 1;
+      s.stats[TRIAL_STAT.best] = 12;
+      s.stats[TRIAL_STAT.robe] = 1;
     },
   },
   // 바닷길이 열린 날의 섬. 해녀 명인이라 푸른 바다 심장의 문이 반드시 있다(M8-06d)

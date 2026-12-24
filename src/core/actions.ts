@@ -99,6 +99,10 @@ export type Action =
   | { type: 'abyss/pick'; boon: string }
   | { type: 'abyss/down'; boon: string | null }
   | { type: 'abyss/up' }
+  /** 다섯 문 이어 달리기를 시작한다(M8-11b) */
+  | { type: 'abyss/trial' }
+  /** 무지개 옷을 입거나 벗는다 */
+  | { type: 'self/robe'; on: boolean }
   | { type: 'field/camp' }
   | { type: 'field/walk' }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */

@@ -338,3 +338,18 @@ test('맛보기: 첫 다리 값을 내면 공사가 시작되고, 다 지은 구
   await page.goto('/?try=sky.full');
   await expect(page.getByTestId('place-market')).toContainText('하늘 장터');
 });
+
+test('맛보기: 다섯 문 이어 달리기에 들어서면 첫 문의 보스가 기다린다(M8-11b)', async ({ page }) => {
+  await page.goto('/?try=trial');
+  await expect(page.getByTestId('minigame-stage').locator('canvas')).toBeVisible();
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('trial-go')).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByTestId('trial-go').click();
+  await expect(page.getByTestId('field-map')).toContainText('기록');
+  await page.getByTestId('field-map').click();
+  await expect(page.getByTestId('trial-next')).toContainText('1번째');
+  await page.getByTestId('trial-quit').click();
+  await expect(page.getByTestId('field-map')).toContainText('지도');
+});

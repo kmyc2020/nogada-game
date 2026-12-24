@@ -287,7 +287,7 @@ function readyForHunt(s: GameState, data: GameData, hunt: string): void {
 }
 
 /** 끝없는 굴 맛보기: 용의 갑옷과 칼을 갖추고 무너진 갱의 구멍 앞에 선다(M8-11a) */
-const ABYSS = /^abyss\.?/;
+const ABYSS = /^(abyss|trial)\.?/;
 function atAbyss(data: GameData): { data: GameData; field: FieldDef } {
   const [x, y] = data.abyss.hole;
   const field: FieldDef = { ...data.fieldById[data.abyss.at]!, spawn: [x, y + 62] };
@@ -424,6 +424,10 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (deep) ready.fields.doors['door.charcoal'] = 1;
+    // 최종 보스 다섯을 모두 이긴 사람이 이어 달린다(M8-11b)
+    if (props.fieldId === 'trial')
+      for (const { door } of huntDoors(data))
+        if (door.guard?.rank === 'final') ready.fields.doors[door.id] = 1;
     // 흰 범 새끼를 타고 달린다(M8-06c)
     if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
     // 새끼 용이 하늘에서 따라온다(M8-06e)
@@ -442,13 +446,18 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       if (game.getState().fields.out?.at === field.id) break;
       if (data.fieldById[id]) game.dispatch({ type: 'field/go', to: id });
     }
+    if (props.fieldId === 'trial') {
+      const s = structuredClone(game.getState());
+      readyForLord(s, data);
+      game.replaceState(s);
+    }
     const floor = Number(props.fieldId?.replace(ABYSS, ''));
     if (deep && floor > 0) {
       const s = structuredClone(game.getState());
       const picks = startPicks(data, floor);
       s.fields.abyss = floor - 1;
       if (floor >= data.abyss.lord.every) readyForLord(s, data);
-      s.fields.out!.abyss = { floor, day: s.clock.day, boons: [], picks, beaten: [] };
+      s.fields.out!.abyss = { floor, day: s.clock.day, boons: [], picks, beaten: [], trial: null };
       game.replaceState(s);
     }
     return {

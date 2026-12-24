@@ -198,6 +198,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
             boons: z.array(z.string()),
             picks: nonNeg,
             beaten: z.array(nonNeg),
+            trial: z.nullable(nonNeg),
           }),
         ),
       }),

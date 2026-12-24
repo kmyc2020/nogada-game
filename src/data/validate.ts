@@ -2018,6 +2018,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const id of b.rooms) if (!rooms.includes(id)) bad(`bands[${i}].rooms`, id);
       for (const id of b.elites) if (!enemyById[id]) bad(`bands[${i}].elites`, id);
     });
+    for (const id of abyss.trial.foes)
+      if (
+        !fields.fields.some((f) =>
+          f.doors.some((d) => d.guard?.rank === 'final' && d.guard.foe === id),
+        )
+      )
+        bad('trial.foes', id);
     if (!enemyById[abyss.lord.foe]) bad('lord.foe', abyss.lord.foe);
     checkItemRef(abyss.lord.prize, FILE_NAMES.abyss, 'lord.prize');
     abyss.bosses.forEach((pair, i) => {

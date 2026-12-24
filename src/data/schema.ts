@@ -3825,6 +3825,14 @@ export const abyssSchema = z.strictObject({
     /** 이길 때마다 받는 것(100층마다 하나씩 더) */
     prize: contentId,
   }),
+  /** 다섯 문 이어 달리기(M8-11b): 최종 보스를 차례로. 세기는 제 문에 있을 때에 곱하고, 하나 이길 때마다 rest만큼 낫는다 */
+  trial: z.strictObject({
+    name,
+    emoji,
+    foes: z.array(contentId).min(1),
+    power: z.strictObject({ hp: positive, damage: positive }),
+    rest: ratio,
+  }),
   essence: z
     .array(
       z.strictObject({

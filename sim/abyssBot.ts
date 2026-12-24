@@ -57,6 +57,41 @@ function ready(data: GameData, kit: DiverKit, seed: string, start: number): Game
 const LIKES = ['attack', 'hp', 'guard', 'ward', 'arc', 'fang', 'spring', 'open', 'cooldown'];
 const like = (stat: string) => (LIKES.includes(stat) ? LIKES.indexOf(stat) : LIKES.length);
 
+/** 지금 층에 남은 첫 적과 싸운다 */
+function fight(data: GameData, state: GameState, skill: DuelSkill) {
+  const trip = fieldTripFor(state, data)!;
+  const foe = trip.doors[0] ?? trip.foes[0]!;
+  const { fighter } = trip;
+  const config = withTrait(combatOf(abyssCombat(state, data)), fighter.trait);
+  const foods = trip.belt.map((itemId) => ({
+    itemId,
+    emoji: '',
+    heal: Math.round(foodHeal(data, itemId) * fighter.foodMul),
+  }));
+  return playDuel(
+    {
+      config,
+      seed: `${trip.seed}/${foe.foeId}/${trip.foes.length}`,
+      enemyId: foe.foeId,
+      weaponId: fighter.weaponId,
+      gearId: '',
+      foe: { hp: foe.hp, damage: foe.damage },
+      kit: {
+        hp: trip.hp,
+        maxHp: fighter.maxHp,
+        attackMul: fighter.attackMul,
+        foods,
+        bombs: 0,
+        pet: null,
+        talents: fighter.talents,
+        trap: false,
+        vital: false,
+      },
+    },
+    skill,
+  );
+}
+
 export function dive(
   data: GameData,
   kit: DiverKit,
@@ -86,35 +121,7 @@ export function dive(
       const trip = fieldTripFor(state, data)!;
       const foe = trip.doors[0] ?? trip.foes[0];
       if (!foe) break;
-      const { fighter } = trip;
-      const config = withTrait(combatOf(abyssCombat(state, data)), fighter.trait);
-      const foods = trip.belt.map((itemId) => ({
-        itemId,
-        emoji: '',
-        heal: Math.round(foodHeal(data, itemId) * fighter.foodMul),
-      }));
-      const s = playDuel(
-        {
-          config,
-          seed: `${trip.seed}/${foe.foeId}/${trip.foes.length}`,
-          enemyId: foe.foeId,
-          weaponId: fighter.weaponId,
-          gearId: '',
-          foe: { hp: foe.hp, damage: foe.damage },
-          kit: {
-            hp: trip.hp,
-            maxHp: fighter.maxHp,
-            attackMul: fighter.attackMul,
-            foods,
-            bombs: 0,
-            pet: null,
-            talents: fighter.talents,
-            trap: false,
-            vital: false,
-          },
-        },
-        skill,
-      );
+      const s = fight(data, state, skill);
       sec += s.t / 1000;
       log.last = {
         stage: s.foe.stage,
@@ -130,7 +137,7 @@ export function dive(
       const result = {
         outcome: 'won' as const,
         hp: s.me.hp,
-        ate: foods.length - s.me.food,
+        ate: trip.belt.length - s.me.food,
         bombs: 0,
       };
       act(
@@ -144,4 +151,37 @@ export function dive(
     if (floor < end) act({ type: 'abyss/down', boon: choose() });
   }
   return log;
+}
+
+/** 다섯 문 이어 달리기(M8-11b): 이긴 문의 수, 맞은 수, 문마다 싸운 시간(초) */
+export function race(data: GameData, kit: DiverKit, skill: DuelSkill, seed: string) {
+  let state = structuredClone(ready(data, kit, seed, 1));
+  for (const { doors } of data.fields.fields)
+    for (const d of doors) if (d.guard?.rank === 'final') state.fields.doors[d.id] = 1;
+  const act = (action: Action) => {
+    const r = reduce(state, action, data);
+    const no = r.events.find((e) => e.type === 'action/rejected');
+    if (no) throw new Error(`${action.type} ${JSON.stringify(no)}`);
+    state = r.state;
+  };
+  act({ type: 'abyss/trial' });
+  const secs: number[] = [];
+  let hits = 0;
+  for (let n = 1; ; n++) {
+    const trip = fieldTripFor(state, data)!;
+    const s = fight(data, state, skill);
+    secs.push(Math.round(s.t / 1000));
+    hits += s.hitsTaken;
+    if (s.outcome !== 'won') return { passed: n - 1, hits, secs };
+    const result = {
+      outcome: 'won' as const,
+      hp: s.me.hp,
+      ate: trip.belt.length - s.me.food,
+      bombs: 0,
+      hits: s.hitsTaken,
+    };
+    act({ type: 'field/door', door: trip.doors[0]!.id, result });
+    if (n === data.abyss.trial.foes.length) return { passed: n, hits, secs };
+    act({ type: 'abyss/down', boon: null });
+  }
 }

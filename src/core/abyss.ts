@@ -20,6 +20,8 @@ export interface AbyssRun {
   picks: number;
   /** 이 층에서 이긴 적의 번호 */
   beaten: number[];
+  /** 다섯 문 이어 달리기(M8-11b)면 지금까지 맞은 수, 보통 굴이면 null */
+  trial: number | null;
 }
 
 export type BoonStat = BoonDef['stat'];
@@ -63,6 +65,30 @@ export const LORD_STAT = 'abyss.lord';
 export const lordBeaten = (state: GameState): boolean => (state.stats[LORD_STAT] ?? 0) > 0;
 
 export const isBossFloor = ({ every }: AbyssConfig, floor: number): boolean => floor % every === 0;
+
+// ── 다섯 문 이어 달리기 (M8-11b) ─────────────────────────────
+
+/** 다섯을 다 이긴 횟수, 그 가운데 가장 적게 맞은 수, 무지개 옷을 입고 있는지 */
+export const TRIAL_STAT = { wins: 'trial.wins', best: 'trial.best', robe: 'trial.robe' } as const;
+export const trialWins = (state: GameState): number => state.stats[TRIAL_STAT.wins] ?? 0;
+export const wearsRobe = (state: GameState): boolean => state.stats[TRIAL_STAT.robe] === 1;
+
+const trialDoor = (data: GameData, foeId: string) =>
+  data.fields.fields
+    .flatMap((f) => f.doors)
+    .find((d) => d.guard?.rank === 'final' && d.guard.foe === foeId)!;
+
+/** 아직 못 이긴 최종 보스들. 비어 있으면 이어 달릴 수 있다 */
+export const trialLeft = (state: GameState, data: GameData): string[] =>
+  data.abyss.trial.foes.filter((id) => !state.fields.doors[trialDoor(data, id).id]);
+
+/** 다섯을 잇달아 싸우는 데 드는 시간(분). 이만큼 남아 있어야 시작한다 */
+export const trialMinutes = ({ abyss }: GameData): number =>
+  abyss.floorMin * (abyss.trial.foes.length + 1);
+
+/** 보스 하나만 있는 층인지 */
+export const isBossRoom = (data: GameData, run: AbyssRun): boolean =>
+  run.trial !== null || isBossFloor(data.abyss, run.floor);
 
 /** 시작할 수 있는 층: 1층과, 이긴 보스 바로 아래 층마다 */
 export function abyssStarts(state: GameState, { abyss: { every, lord } }: GameData): number[] {
@@ -132,10 +158,12 @@ export function boonTalents(state: GameState, data: GameData, t: DuelTalents): D
 
 // ── 층 ─────────────────────────────────────────────────────
 
-const bandOf = ({ abyss }: GameData, floor: number) =>
-  isLordFloor(abyss, floor)
-    ? { ...abyss.bands[0]!, ...abyss.lord.den }
-    : abyss.bands[Math.floor((floor - 1) / abyss.every) % abyss.bands.length]!;
+const bandOf = ({ abyss }: GameData, floor: number, trial = false) =>
+  trial
+    ? { ...(abyss.bands[floor - 1] ?? { ...abyss.bands[0]!, theme: abyss.lord.den.theme }) }
+    : isLordFloor(abyss, floor)
+      ? { ...abyss.bands[0]!, ...abyss.lord.den }
+      : abyss.bands[Math.floor((floor - 1) / abyss.every) % abyss.bands.length]!;
 
 export const floorName = (data: GameData, floor: number): string => bandOf(data, floor).name;
 
@@ -175,6 +203,21 @@ export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
   const { floor } = run;
   // 단단한 등딱지: 맞을 때마다 덜 아프다
   const guard = Math.max(0.3, 1 - boonSum(state, data, 'guard'));
+  if (run.trial !== null) {
+    const foeId = abyss.trial.foes[floor - 1]!;
+    const { hp, damage } = trialDoor(data, foeId).guard!;
+    const { power } = abyss.trial;
+    return [
+      {
+        index: 0,
+        foeId,
+        at: BOSS_AT,
+        hp: hp * power.hp,
+        damage: damage * power.damage,
+        loot: [],
+      },
+    ];
+  }
   const power = (kind: Kind) => {
     const p = floorPower(data, floor, kind);
     return { hp: p.hp, damage: p.damage * guard };
@@ -220,10 +263,10 @@ export const floorEssence = ({ abyss }: GameData, floor: number) =>
 /** 한 층을 비우면 얻는 경험치 */
 export const floorXp = (floor: number): number => 10 + Math.floor(floor / 5);
 
-const layoutOf = (state: GameState, { abyss }: GameData, run: AbyssRun) =>
-  isBossFloor(abyss, run.floor)
+const layoutOf = (state: GameState, data: GameData, run: AbyssRun) =>
+  isBossRoom(data, run)
     ? { blocks: [], spots: [] }
-    : rngOf(state, run, run.floor, 'layout').pick(abyss.layouts)!;
+    : rngOf(state, run, run.floor, 'layout').pick(data.abyss.layouts)!;
 
 /** 이 층의 땅. 필드와 같은 꼴이라 필드 장면이 그대로 그린다 */
 export function abyssField(state: GameState, data: GameData): FieldDef | null {
@@ -231,7 +274,7 @@ export function abyssField(state: GameState, data: GameData): FieldDef | null {
   if (!run) return null;
   const { abyss } = data;
   const base = data.fieldById[abyss.at]!;
-  const band = bandOf(data, run.floor);
+  const band = bandOf(data, run.floor, run.trial !== null);
   const { blocks, spots } = layoutOf(state, data, run);
   const hill = (x: number, y: number, w: number, h: number) => ({
     kind: 'hill' as const,
@@ -262,7 +305,7 @@ export function abyssField(state: GameState, data: GameData): FieldDef | null {
   }
   return {
     ...base,
-    name: `${run.floor}층 ${band.name}`,
+    name: run.trial === null ? `${run.floor}층 ${band.name}` : abyss.trial.name,
     emoji: abyss.emoji,
     theme: band.theme,
     high: undefined,

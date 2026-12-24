@@ -115,6 +115,8 @@ export const villageText = {
     each: (lines: string) => `한 점마다 ${lines}`,
     spend: (name: string, n: number) => `${name} ＋${n}`,
     learned: (name: string) => `⭐ 재주를 익혔어요: ${name}`,
+    robeOn: '🌈 무지개 옷 벗기',
+    robeOff: '🌈 무지개 옷 입기',
     autoOn: '✅ 알아서 찍기',
     autoOff: '⬜ 알아서 찍기',
     reset: '다시 찍기',

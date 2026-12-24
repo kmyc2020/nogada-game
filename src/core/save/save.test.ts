@@ -434,6 +434,15 @@ describe('마이그레이션', () => {
     for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
   });
 
+  it('v40에서 끝없는 굴에 들어가 있던 사람은 그 층에 그대로 있다(M8-11b)', () => {
+    const old = structuredClone(fixtureOf(40).raw).state as unknown as {
+      fields: { out: unknown };
+    };
+    old.fields.out = { at: 'field.gallery', abyss: { floor: 7, day: 3 } };
+    const { fields } = migrateState(old, 40) as GameState;
+    expect(fields.out!.abyss).toEqual({ floor: 7, day: 3, trial: null });
+  });
+
   it('v22 저장의 안개골·바위굴은 필드로 옮겨지고, 필드에 나가 있던 사람은 그대로 서 있다(M8-08b)', () => {
     const trail = (best: number, wins: number) => ({ trips: 3, best, dry: 1, wins, tired: 0 });
     const at = (explore: object, zoneId: string | null, out: object | null = null) => {
