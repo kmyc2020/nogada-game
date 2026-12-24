@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { duelEnemy, duelGear, type DuelPlan, type DuelResult } from '../../core/duel';
 import { seedToString } from '../../core/rng';
 import type { GameData } from '../../data';
+import { combatOf } from '../../data/foes';
 import { duelMinigame } from '../../minigames/duel';
 import { Dialog } from '../components/Dialog';
 import { MinigamePlayer } from '../components/MinigamePlayer';
@@ -12,7 +13,7 @@ import { Help, Tile, Tiles } from '../village/kit';
 const t = text.arena;
 
 export function PracticeTab({ data }: { data: GameData }) {
-  const c = data.combat;
+  const c = combatOf(data.combat);
   const [enemyId, setEnemy] = useState(c.enemies[0]!.id);
   const [weaponId, setWeapon] = useState(c.weapons[0]!.id);
   const [gearId, setGear] = useState(c.gears[0]!.id);

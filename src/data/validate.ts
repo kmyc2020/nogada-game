@@ -53,8 +53,8 @@ import {
   type RarityConfig,
   type DishDef,
   type ProjectDef,
-  type CombatConfig,
-  type CombatEnemy,
+  type CombatBase,
+  type FoeCard,
   type MapsConfig,
   type Place,
   type PlaceWindow,
@@ -174,13 +174,13 @@ export interface GameData {
   neighborById: Readonly<Record<string, NeighborDef>>;
   assetById: Readonly<Record<string, AssetDef>>;
   projectById: Readonly<Record<string, ProjectDef>>;
-  combat: CombatConfig;
+  combat: CombatBase;
   /** 장비 강화·대장장이(M5-03) */
   gear: GearConfig;
   /** 동료(M5-05) */
   pets: PetsConfig;
   petById: Readonly<Record<string, PetDef>>;
-  enemyById: Readonly<Record<string, CombatEnemy>>;
+  enemyById: Readonly<Record<string, FoeCard>>;
   maps: MapsConfig;
   mapByRegion: Readonly<Record<string, RegionMap>>;
   /** 지역 ID나 필드 ID → 걸어 다니는 지도 */
@@ -905,7 +905,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (shop.reputation.fairRatio >= shop.reputation.gougeRatio)
     push(FILE_NAMES.shop, 'reputation', 'fairRatio는 gougeRatio보다 작아야 합니다');
 
-  // combat: ID 중복, 묶음이 가리키는 행동
+  // combat: ID 중복(적의 버릇은 foes.ts의 foeIssues가 본다)
   {
     const unique = (ids: readonly string[], path: string) => {
       ids.forEach((id, i) => {
@@ -925,28 +925,6 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       combat.enemies.map((e) => e.id),
       'enemies',
     );
-    combat.enemies.forEach((enemy, i) => {
-      const path = `enemies[${i}]`;
-      unique(
-        enemy.moves.map((m) => m.id),
-        `${path}.moves`,
-      );
-      const moves = new Set(enemy.moves.map((m) => m.id));
-      const checkPhrases = (list: readonly { moves: string[] }[], at: string) =>
-        list.forEach((p, j) =>
-          p.moves.forEach((id, k) => {
-            if (!moves.has(id))
-              push(FILE_NAMES.combat, `${at}[${j}].moves[${k}]`, `없는 행동입니다: ${id}`);
-          }),
-        );
-      checkPhrases(enemy.phrases, `${path}.phrases`);
-      for (const key of ['rage', 'last'] as const) {
-        const stage = enemy[key];
-        if (!stage) continue;
-        checkPhrases(stage.phrases, `${path}.${key}.phrases`);
-        if (stage.enter) checkPhrases([{ moves: stage.enter }], `${path}.${key}.enter`);
-      }
-    });
   }
 
   const enemyById = indexById(combat.enemies, FILE_NAMES.combat, (i) => `enemies[${i}].id`, []);

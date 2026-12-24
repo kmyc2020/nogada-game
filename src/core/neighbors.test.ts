@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
+import { combatOf } from '../data/foes';
 import { canEngrave, engraveCost } from './gear';
 import { daysOf } from './field.testkit';
 import { fighterOf } from './fighter';
@@ -239,7 +240,7 @@ describe('이웃이 여는 것 (M8-01)', () => {
   });
 
   it('버릇은 싸움 규칙의 그 부분만 바꾼다', () => {
-    const base = data.combat;
+    const base = combatOf(data.combat);
     expect(withTrait(base, null)).toBe(base);
     const by = (id: string) =>
       withTrait(

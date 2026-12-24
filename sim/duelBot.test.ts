@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../src/data';
+import { combatOf } from '../src/data/foes';
 import { DUEL_SKILLS, runDuel } from './duelBot';
 
-const config = getGameData().combat;
+const config = combatOf(getGameData().combat);
 function many(skill: keyof typeof DUEL_SKILLS, enemyId: string, weaponId: string, gearId: string) {
   const list = Array.from({ length: 24 }, (_, i) =>
     runDuel({ config, seed: `b${i}`, enemyId, weaponId, gearId }, DUEL_SKILLS[skill]),

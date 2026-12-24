@@ -1,6 +1,7 @@
 /** M5-05: 동료 — 만남·친해지기, 먹이와 단계, 마당, 마을 도움, 싸움 재주 */
 import { describe, expect, it } from 'vitest';
 import { getGameData, type PetDef } from '../data';
+import { combatOf } from '../data/foes';
 import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
 import { standIn } from './field.testkit';
 import {
@@ -512,7 +513,7 @@ describe('싸움 재주', () => {
   /** 가만히 서서 맞는다. 재주는 쓸 수 있을 때마다 쓴다 */
   const stand = (id: string | null, enemyId: string, seed: string) => {
     const plan: DuelPlan = {
-      config: data.combat,
+      config: combatOf(data.combat),
       seed,
       enemyId,
       weaponId: 'style.sword',
@@ -539,7 +540,7 @@ describe('싸움 재주', () => {
     (_, p) => {
       const sum = (id: string | null) => {
         let score = 0;
-        for (const foe of data.combat.enemies)
+        for (const foe of combatOf(data.combat).enemies)
           for (let n = 0; n < 8; n++) {
             const r = stand(id, foe.id, `s${n}`);
             if (id) expect(r.seen).toContain('trick');

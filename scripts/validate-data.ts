@@ -4,6 +4,7 @@
  */
 import { linkProblems } from '../src/core/links.ts';
 import { rawGameData } from '../src/data/raw.ts';
+import { foeIssues } from '../src/data/foeCheck.ts';
 import { formatIssues, validateGameData } from '../src/data/validate.ts';
 
 const result = validateGameData(rawGameData);
@@ -12,6 +13,11 @@ if (!result.ok) {
   process.exit(1);
 }
 const d = result.data;
+const foes = foeIssues(d.combat);
+if (foes.length > 0) {
+  console.error(`적의 버릇 ${foes.length}건\n${foes.join('\n')}`);
+  process.exit(1);
+}
 // 이어짐 검사(LOOP §12): 쓸 데 없는 귀한 물건, 도울 길이 없는 일이 생기면 막는다
 const loose = linkProblems(d);
 if (loose.length > 0) {

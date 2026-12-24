@@ -11,7 +11,8 @@ import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import type { DuelPet } from '../../core/pets';
 import { createRng } from '../../core/rng';
-import type { CombatConfig, CombatEnemy, FieldsConfig } from '../../data/schema';
+import type { CombatBase, CombatEnemy, FieldsConfig } from '../../data/schema';
+import { combatOf } from '../../data/foes';
 import { shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
 import { drawHearts, drawPet } from '../../gfx/pet';
@@ -62,7 +63,7 @@ export interface MeetInfo {
 export interface FieldPlan {
   trip: FieldTrip;
   params: FieldsConfig['params'];
-  combat: CombatConfig;
+  combat: CombatBase;
   /** 처음 서는 자리 */
   start: readonly [number, number];
   season: string;
@@ -198,7 +199,7 @@ export function createFieldScene(
   const { trip, params } = plan;
   const { field: map, fighter } = trip;
   const { speed, sight } = params;
-  const combat = withTrait(plan.combat, fighter.trait);
+  const combat = withTrait(combatOf(plan.combat), fighter.trait);
   const cfg = combat.player;
   const label = (key: string) => ctx.labels[key] ?? key;
   const weapon = duelWeapon({

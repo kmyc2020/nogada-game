@@ -3,9 +3,10 @@
  * 실행: `npm run sim:combat [판 수]`
  */
 import { getGameData } from '../src/data';
+import { combatOf } from '../src/data/foes';
 import { DUEL_SKILLS, runDuel } from './duelBot';
 
-const config = getGameData().combat;
+const config = combatOf(getGameData().combat);
 const FIGHTS = Number(process.argv[2] ?? 100);
 for (const enemy of config.enemies) {
   console.log(`\n${enemy.name} (체력 ${enemy.hp})`);

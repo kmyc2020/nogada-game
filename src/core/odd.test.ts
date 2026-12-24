@@ -1,12 +1,14 @@
 /** 특이한 적 여덟(M8-08d ③): 가끔 오늘의 적 하나를 대신해 나오고 귀한 것을 꼭 준다 */
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
+import { combatOf } from '../data/foes';
 import { rarityOf } from './rarity';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
 const { odd } = data.fields.params;
+const foeOf = (id: string) => combatOf(data.combat).enemies.find((e) => e.id === id)!;
 const DAYS = 300;
 const odds = new Map(
   data.jobs.explore.sites.flatMap((s) =>
@@ -32,8 +34,8 @@ describe('특이한 적(M8-08d)', () => {
     for (const { foe, odd: like } of odds.values()) {
       const base = data.jobs.explore.sites.flatMap((s) => s.rooms).find((r) => r.id === like)!;
       if (base.kind !== 'fight') throw new Error('싸움터가 아니다');
-      const def = data.enemyById[foe]!;
-      const usual = new Set(data.enemyById[base.foe]!.moves.map((m) => m.id));
+      const def = foeOf(foe);
+      const usual = new Set(foeOf(base.foe).moves.map((m) => m.id));
       expect(def.tint).toBeDefined();
       expect(def.moves.filter((m) => !usual.has(m.id))).toHaveLength(1);
     }

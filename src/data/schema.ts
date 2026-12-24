@@ -1693,28 +1693,47 @@ export const combatSchema = z.strictObject({
           )
           .length(3)
           .optional(),
-        winText: z.string().min(1).max(80),
-        loseText: z.string().min(1).max(80),
-        hp: damage,
-        radius: positive,
-        speed: positive,
-        /** 행동 사이에 걸어 다니는 시간 */
-        gapMs: ms,
-        moves: z.array(duelMoveSchema).min(1),
-        /** 이어서 하는 행동 묶음. 순서가 늘 같아 버릇을 읽을 수 있다 */
-        phrases: z.array(duelPhrase).min(1),
-        /** 화났을 때의 고비 */
-        rage: duelStage.optional(),
-        /** 상위 우두머리의 마지막 고비(M8-10d). rage 다음에 온다 */
-        last: duelStage.optional(),
       }),
     )
     .min(1),
 });
-export type CombatConfig = z.infer<typeof combatSchema>;
+/** 적의 이름과 안내까지만 있는 싸움 규칙. 첫 화면과 함께 받는다 */
+export type CombatBase = z.infer<typeof combatSchema>;
+export type FoeCard = CombatBase['enemies'][number];
+
+/*
+ * foes.json 메모
+ * 적의 몸과 버릇. 첫 화면에 필요 없어 싸움 판과 함께 받는다(`data/foes.ts`가 combat.json의 적과 합친다)
+ */
+export const foesSchema = z.strictObject({
+  note,
+  foes: z.record(
+    contentId,
+    z.strictObject({
+      winText: z.string().min(1).max(80),
+      loseText: z.string().min(1).max(80),
+      hp: damage,
+      radius: positive,
+      speed: positive,
+      /** 행동 사이에 걸어 다니는 시간 */
+      gapMs: ms,
+      moves: z.array(duelMoveSchema).min(1),
+      /** 이어서 하는 행동 묶음. 순서가 늘 같아 버릇을 읽을 수 있다 */
+      phrases: z.array(duelPhrase).min(1),
+      /** 화났을 때의 고비 */
+      rage: duelStage.optional(),
+      /** 상위 우두머리의 마지막 고비(M8-10d). rage 다음에 온다 */
+      last: duelStage.optional(),
+    }),
+  ),
+});
+export type FoeBody = z.infer<typeof foesSchema>['foes'][string];
+
+/** 싸울 때 쓰는 온전한 규칙 */
+export type CombatEnemy = FoeCard & FoeBody;
+export type CombatConfig = Omit<CombatBase, 'enemies'> & { enemies: CombatEnemy[] };
 export type CombatWeapon = CombatConfig['weapons'][number];
 export type CombatStrike = CombatWeapon['light'];
-export type CombatEnemy = CombatConfig['enemies'][number];
 export type CombatMove = CombatEnemy['moves'][number];
 
 // ── gear.json: 장비 강화와 대장장이 (M5-03, PLAN §4.9) ─────────

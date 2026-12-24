@@ -10,6 +10,7 @@ import { reduce } from '../src/core/reducer';
 import type { GameState } from '../src/core/state';
 import { minutesLeftOf } from '../src/core/time';
 import type { GameData } from '../src/data';
+import { combatOf } from '../src/data/foes';
 import { playDuel, type DuelSkill } from './duelBot';
 import { outfitState, type Outfit } from './exploreBot';
 
@@ -103,7 +104,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
     const { fighter, hp, belt, seed } = trip();
     const s = playDuel(
       {
-        config: withTrait(data.combat, fighter.trait),
+        config: withTrait(combatOf(data.combat), fighter.trait),
         seed: `${seed}/${key}`,
         enemyId: foe.foeId,
         weaponId: fighter.weaponId,

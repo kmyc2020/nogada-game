@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
+import { combatOf } from '../data/foes';
 import {
   ARENA,
   duelResult,
@@ -15,7 +16,7 @@ import {
   type DuelTalents,
 } from './duel';
 
-const config = getGameData().combat;
+const config = combatOf(getGameData().combat);
 const STEP = 1000 / 60;
 const planOf = (
   enemyId = 'foe.boar',

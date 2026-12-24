@@ -1,7 +1,7 @@
 /** 우두머리의 버릇: 이런 몸짓이 보이면 → 이렇게 */
-import type { CombatEnemy } from '../../data/schema';
+import type { FoeCard } from '../../data/schema';
 
-export function BossTips({ boss }: { boss: CombatEnemy }) {
+export function BossTips({ boss }: { boss: FoeCard }) {
   return (
     <ul class="boss-tips" data-testid="boss-tips">
       {boss.tips?.map((tip) => (
