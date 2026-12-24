@@ -301,7 +301,8 @@ describe('손에 넣기', () => {
   it('귀한 것은 동료가 더 주워 오지 않는다', () => {
     expect(data.pets.pets.every((p) => !hasPet(fresh(), p.id))).toBe(true);
     const graded = data.items.filter((i) => i.rarity).map((i) => i.id);
-    const text = JSON.stringify(data.pets);
+    // 새끼 용의 알에 바치는 것은 주워 오는 것이 아니다
+    const text = JSON.stringify(data.pets, (key, v) => (key === 'offer' ? undefined : v));
     expect(graded.filter((id) => text.includes(id))).toEqual([]);
   });
 });

@@ -886,12 +886,19 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
       }),
     });
-    view.pets.forEach(({ emoji, ribbon, glow }, i) => {
+    view.pets.forEach(({ emoji, ribbon, glow, soars }, i) => {
       const at = pets[i];
       if (at)
         items.push({
-          y: at.y + 9,
-          draw: () => drawPet(g, emoji, at.x, at.y + 4, now, { ...at, ribbon, glow }),
+          // 새끼 용은 머리 위 하늘에서 따라온다(M8-06e)
+          y: at.y + (soars ? 60 : 9),
+          draw: () =>
+            drawPet(g, emoji, at.x, at.y + 4, now, {
+              ...at,
+              ribbon,
+              glow,
+              ...(soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
+            }),
         });
     });
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });

@@ -698,6 +698,19 @@
     "note": "구름처럼 가볍고 바람 냄새가 납니다. 말발굽 소리가 납니다. 부뚜막에서 음식을 주면 깨어납니다"
   },
   {
+    "id": "loot.egg_dragon",
+    "name": "용의 알",
+    "emoji": "🥚",
+    "color": "#12b886",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "비늘 무늬가 있는 큰 알. 부뚜막에서 초전설 재료 다섯을 바치고 천하일미를 주면 깨어납니다"
+  },
+  {
     "id": "loot.fur",
     "name": "털뭉치",
     "emoji": "🧶",

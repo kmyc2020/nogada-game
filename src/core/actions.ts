@@ -53,6 +53,8 @@ export type Action =
   | { type: 'pet/promote'; pet: number; itemId: string }
   /** 알에게 음식 한 그릇(M8-06c). 세 그릇이면 깨어난다 */
   | { type: 'pet/hatch'; egg: string; itemId: string; age: number; quality: number }
+  /** 용 울음: 날씨나 하늘의 날을 이튿날로 부른다 */
+  | { type: 'pet/cry'; sky: string }
   | { type: 'pet/build' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }

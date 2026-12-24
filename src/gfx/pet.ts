@@ -254,6 +254,42 @@ const ART: Record<string, (g: Ctx, now: number) => void> = {
   },
 };
 
+/** 새끼 용(M8-06e): 물빛 몸을 굽이치고, 해와 달을 한쪽씩 품은 뿔과 짧은 발 */
+const drawBabyDragon = (g: Ctx, now: number): void => {
+  for (let i = 15; i >= 0; i--) {
+    const x = -6 + i * 1.55;
+    const y = 4 - Math.sin(i * 0.62 + now / 260) * 4 - (i < 4 ? (4 - i) * 2 : 0);
+    const r = 4.6 - i * 0.2;
+    if (i % 2 === 0) {
+      const hue = ['#ff922b', '#d0bfff', '#ffd43b', '#9775fa'][(i / 2) % 4]!;
+      line(g, hue, 2.2, [x, y - r + 1, x + 1.6, y - r - 2.6]);
+    }
+    blob(g, i % 2 ? '#0ca678' : '#20c997', x, y, r, r);
+    if (i % 3 === 0) blob(g, '#c3fae8', x, y + r * 0.5, r * 0.55, r * 0.35);
+  }
+  const step = Math.sin(now / 200) * 1.4;
+  line(g, '#0ca678', 2.2, [1, 7, 0 + step, 11]);
+  line(g, '#0ca678', 2.2, [9, 6, 10 - step, 10]);
+  line(g, '#ff8787', 2, [-2, -8, 2.5, -10 + step * 0.4]);
+  line(g, '#ffa94d', 2, [-2.5, -5, 2.5, -6 + step * 0.4]);
+  line(g, '#ffe066', 1.9, [-5.4, -11, -3.4, -15.5, -1, -16.5]);
+  line(g, '#ffe066', 1.9, [-10, -11, -11, -15.5, -9.6, -17.5]);
+  blob(g, '#20c997', -8, -6.5, 6.4, 5.6);
+  blob(g, '#96f2d7', -12, -4.4, 3.8, 3);
+  blob(g, '#087f5b', -13.6, -5.4, 0.6, 0.6);
+  blob(g, '#087f5b', -11.4, -5.7, 0.6, 0.6);
+  eye(g, -8.4, -8, '#0b3142');
+  blob(g, '#ffa8a8', -6, -4.4, 1.4, 0.9);
+  const sway = Math.sin(now / 240) * 1.6;
+  line(g, '#fff9db', 0.9, [-14, -3.4, -18, -1.5 + sway]);
+  line(g, '#fff9db', 0.9, [-12, -2.4, -15, 1.6 + sway]);
+  const glow = 0.7 + Math.sin(now / 300) * 0.3;
+  blob(g, `rgba(255,236,153,${glow * 0.45})`, -14, 7, 5, 5);
+  blob(g, '#fff3bf', -14, 7, 2.8, 2.8);
+  blob(g, '#343a56', -13.1, 6.7, 2, 2.2);
+};
+ART['🐲'] = drawBabyDragon;
+
 export function drawPet(
   g: Ctx,
   emoji: string,

@@ -1,4 +1,6 @@
 /** 동료 마당(M5-05): 친해진 동물을 보고, 먹이를 주고, 함께할 펫을 고른다. 효과는 함께하는 펫만 낸다(M8-10e) */
+import { cryAgainOn, cryBlock, cryChoices } from '../../core/cry';
+import type { Soar } from '../../core/pets';
 import { useRef, useState } from 'preact/hooks';
 import {
   expLeft,
@@ -172,11 +174,84 @@ function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameD
       <p class="center accent">
         {chance <= 0
           ? ty.notYet
-          : sky === undefined
-            ? ty.odds(percent(chance), percent(miss))
-            : ty.oddsSky(percent(chance), percent(chance - base + sky))}
+          : pet.soar
+            ? ty.odds(percent(chance), percent(pet.soar.chance))
+            : sky === undefined
+              ? ty.odds(percent(chance), percent(miss))
+              : ty.oddsSky(percent(chance), percent(chance - base + sky))}
       </p>
     </Detail>
+  );
+}
+
+/** 새끼 용의 힘과 용 울음(M8-06e): 이튿날의 하늘을 고른다 */
+function Dragon(p: { state: GameState; data: GameData; soar: Soar; onCried(): void }) {
+  const { state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const t = ty.dragon;
+  const again = cryAgainOn(state, data);
+  const rest = again > state.clock.day;
+  const { called } = state.meta;
+  const { skies, weathers } = cryChoices(data);
+  const all = [...skies, ...weathers];
+  const now = called && called.day > state.clock.day ? all.find((k) => k.id === called.id) : null;
+  const [picked, setPicked] = useState(skies[0]!.id);
+  const pick = all.find((k) => k.id === picked)!;
+  const block = cryBlock(state, data, picked);
+  const cry = () => {
+    if (rejected(game.dispatch({ type: 'pet/cry', sky: picked }))) return;
+    p.onCried();
+    say({ message: t.cried(`${pick.emoji} ${pick.name}`), celebrate: true });
+  };
+  return (
+    <div class="notice" data-testid="dragon">
+      <strong>☁️ {t.title}</strong>
+      <ul class="dragon__powers">
+        {p.soar.powers.map((x) => (
+          <li key={x.desc}>
+            <span aria-hidden="true">{x.emoji}</span> {x.desc}
+          </li>
+        ))}
+      </ul>
+      <strong>📣 {t.cry}</strong>
+      {now && (
+        <p class="center accent" data-testid="cry-coming">
+          {t.coming(`${now.emoji} ${now.name}`)}
+        </p>
+      )}
+      {rest ? (
+        <p class="muted small" data-testid="cry-rest">
+          {t.rest(again)}
+        </p>
+      ) : (
+        <>
+          <div class="chips" role="group" aria-label={t.cry}>
+            {all.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                class="filter"
+                aria-pressed={k.id === picked}
+                onClick={() => setPicked(k.id)}
+                data-testid={`cry-${k.id}`}
+              >
+                {k.emoji} {k.name}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            class="button button--primary button--go"
+            disabled={block !== null}
+            onClick={cry}
+            data-testid="dragon-cry"
+          >
+            {block === 'already-done' ? t.comes : t.call(pick.name)}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -199,7 +274,8 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
   const from = xpForLevel(data, level);
   const to = xpForLevel(data, level + 1);
   const attrs = petAttrs(data, mine).map((a) => attrLook(data, a));
-  const together = state.pets.with.includes(own.no);
+  // 새끼 용은 늘 함께다(M8-06e)
+  const together = !!pet.soar || state.pets.with.includes(own.no);
   const busy = !!state.jobs.active;
   const rate = helpRate(data, mine);
   const grown = petWay(data, own);
@@ -341,13 +417,14 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         </div>
         <p class="muted small">{pet.desc}</p>
       </div>
-      {!together && full && (
+      {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
+      {!pet.soar && !together && full && (
         <p class="center muted small" data-testid="pet-full">
           {ty.team.full}
         </p>
       )}
       <div class="button-row">
-        {!together && !full && (
+        {!pet.soar && !together && !full && (
           <button
             type="button"
             class="button"
@@ -358,7 +435,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             🐾 {ty.take}
           </button>
         )}
-        {!lead && (
+        {!pet.soar && !lead && (
           <button
             type="button"
             class="button"
@@ -369,7 +446,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             ⚔️ {ty.lead}
           </button>
         )}
-        {together && (
+        {!pet.soar && together && (
           <button
             type="button"
             class="button"
@@ -413,15 +490,17 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         >
           {own.locked ? `🔒 ${ty.locked}` : `🔓 ${ty.unlocked}`}
         </button>
-        <button
-          type="button"
-          class="button"
-          aria-expanded={parting}
-          onClick={() => setParting(!parting)}
-          data-testid="pet-part"
-        >
-          ✨ {ty.bag.choose}
-        </button>
+        {!pet.soar && (
+          <button
+            type="button"
+            class="button"
+            aria-expanded={parting}
+            onClick={() => setParting(!parting)}
+            data-testid="pet-part"
+          >
+            ✨ {ty.bag.choose}
+          </button>
+        )}
       </div>
       {parting && (own.locked || together) && (
         <div class="notice center" data-testid="part-why">
@@ -439,7 +518,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
           </button>
         </div>
       )}
-      {!together && <SendToWork pet={mine} state={state} data={data} />}
+      {!pet.soar && !together && <SendToWork pet={mine} state={state} data={data} />}
       {parting && !own.locked && !together && (
         <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
       )}

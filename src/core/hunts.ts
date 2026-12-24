@@ -7,7 +7,7 @@ import { moonOn, skyOn } from './calendar';
 import { dishOf, todaysMeals } from './cooking';
 import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
-import { companion, petAttrs } from './pets';
+import { companion, petAttrs, soarOf } from './pets';
 import { isUnlocked, statValue } from './progression';
 import { gearInUse } from './repair';
 import { deriveRng } from './rng';
@@ -110,7 +110,11 @@ export function prepsFor(
   const ate = todaysMeals(state).some(({ itemId }) => fitsNature(data, nature, itemId));
   const pet = companion(state, data);
   return [
-    { kind: 'pet', ok: !!pet && petAttrs(data, pet).some((a) => a === nature.pet) },
+    {
+      kind: 'pet',
+      // 새끼 용은 네 속성을 모두 지니고 늘 하늘에 있다(M8-06e)
+      ok: !!soarOf(state, data) || (!!pet && petAttrs(data, pet).some((a) => a === nature.pet)),
+    },
     { kind: 'food', ok: ate },
     {
       kind: 'gem',

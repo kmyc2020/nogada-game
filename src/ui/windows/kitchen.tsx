@@ -113,7 +113,6 @@ function Cook({ state, data }: WindowProps) {
   } | null>(null);
   const busy = !!state.jobs.active;
   const eggs = eggsOf(state, data);
-  const { bowls } = data.pets.promote;
   const [hatched, setHatched] = useState<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
 
   const left = (l: { itemId: string; age: number; quality: number; qty: number }) =>
@@ -178,11 +177,22 @@ function Cook({ state, data }: WindowProps) {
               {data.itemById[egg.itemId]!.name}
             </strong>{' '}
             <span aria-hidden="true">
-              {Array.from({ length: bowls }, (_, i) => (i < egg.bowls ? '🍲' : '▫️')).join('')}
+              {egg.offer.length > 0
+                ? egg.offer
+                    .map((o) => `${itemEmoji(data, o.itemId)}${o.ok ? '✅' : '⬜'}`)
+                    .join(' ')
+                : Array.from({ length: egg.need }, (_, i) => (i < egg.bowls ? '🍲' : '▫️')).join(
+                    '',
+                  )}
             </span>
             <br />
-            {t.egg.warm(bowls - egg.bowls)}
-            {ready.length === 0 && <span class="muted small"> {t.egg.how}</span>}
+            {egg.def.soar
+              ? t.egg.offer(
+                  egg.offer.filter((o) => !o.ok).map((o) => data.itemById[o.itemId]!.name),
+                  data.cooking.tiers[egg.def.soar.tier]!.name,
+                )
+              : t.egg.warm(egg.need - egg.bowls)}
+            {ready.length === 0 && !egg.def.soar && <span class="muted small"> {t.egg.how}</span>}
           </span>
         </div>
       ))}
@@ -331,7 +341,13 @@ function Cook({ state, data }: WindowProps) {
               <li key={x.trick}>{x.desc}</li>
             ))}
           </ul>
-          <p class="center accent">{hatched.follows ? t.egg.follow : t.egg.yard}</p>
+          <p class="center accent">
+            {data.petById[hatched.petId]!.soar
+              ? t.egg.soar
+              : hatched.follows
+                ? t.egg.follow
+                : t.egg.yard}
+          </p>
           <button
             type="button"
             class="button button--primary button--go"
@@ -513,6 +529,7 @@ function Meals(p: {
               key={egg.itemId}
               type="button"
               class="button button--go"
+              disabled={egg.offer.some((o) => !o.ok) || lot.quality < (egg.def.soar?.tier ?? 0)}
               onClick={() => {
                 if (lot.qty <= 1) setPicked(null);
                 p.onGive(egg, { itemId: lot.itemId, age: lot.age, quality: lot.quality });
@@ -520,7 +537,7 @@ function Meals(p: {
               data-testid={`give-${egg.itemId}`}
             >
               🥚 {p.eggs.length > 1 && `${data.itemById[egg.itemId]!.name} · `}
-              {t.egg.give(egg.bowls + 1 >= data.pets.promote.bowls ? light : null)}
+              {egg.def.soar ? t.egg.wake : t.egg.give(egg.bowls + 1 >= egg.need ? light : null)}
             </button>
           ))}
         </Detail>

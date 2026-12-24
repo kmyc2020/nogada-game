@@ -78,6 +78,9 @@ export type RejectReason =
   | 'pet-locked'
   | 'pet-with'
   | 'pets-full'
+  | 'egg-offer'
+  | 'egg-meal'
+  | 'cry-rest'
   | 'post-full'
   | 'no-essence'
   | 'cap-max'
@@ -153,6 +156,8 @@ export type GameEvent =
   | { type: 'pet/leveled'; petId: string; level: number }
   /** 최종 보스가 알을 남겼다(M8-06c) */
   | { type: 'pet/egg'; petId: string; itemId: string }
+  /** 용이 울어 이튿날의 하늘을 불렀다(M8-06e) */
+  | { type: 'pet/cried'; petId: string; sky: string }
   | { type: 'pet/warmed'; petId: string; bowls: number }
   /** 이긴 자리에서 펫이 따라나섰거나 알에서 깨어났다. follows = 데리고 다닌다(아니면 마당으로) */
   | { type: 'pet/joined'; petId: string; no: number; attr: PetAttr; follows: boolean }

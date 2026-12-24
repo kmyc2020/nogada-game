@@ -1,4 +1,5 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
+import { soarOf } from './pets';
 import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { mealEffects } from './cooking';
 import { trailEffects, trailRecord } from './explore';
@@ -57,6 +58,8 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...mealEffects(state, data));
   effects.push(...selfEffects(state, data));
   effects.push(...duoEffects(state, data));
+  const soar = soarOf(state, data)?.soar;
+  if (soar) effects.push({ stat: STAT.luckMul, mul: soar.luck });
   return effects;
 }
 

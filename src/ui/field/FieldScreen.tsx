@@ -2,6 +2,7 @@
  * 필드 화면 (M8-08a): 마을 문을 나서면 마을 위에 숲이 펼쳐진다. 나들이는 상태에 있어 새로고침해도 이어진다.
  * 장면이 알리는 일을 규칙에 넘기고, 지도와 저물녘 창을 띄운다.
  */
+import type { OpenDoor } from '../../minigames/field';
 import { isGreat } from '../../core/rarity';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
@@ -10,7 +11,7 @@ import type { GameEvent } from '../../core/events';
 import { doorBoss, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
-import { duelPet, petOf, pickTreats } from '../../core/pets';
+import { soarOf, duelPet, petOf, pickTreats } from '../../core/pets';
 import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
@@ -181,7 +182,7 @@ export function FieldScreen(props: {
   /** 방금 따라나선 펫. 장면이 한 번 가져간다 */
   const joined = useRef<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
-  const answer = useRef<((go: boolean) => void) | null>(null);
+  const answer = useRef<((go: boolean, breath?: boolean) => void) | null>(null);
   const plan = useMemo(() => {
     const base = makePlan(game.getState(), data, from.current);
     const made = base && {
@@ -217,12 +218,14 @@ export function FieldScreen(props: {
       made && {
         ...made,
         peek: (door: PlanDoor) => {
-          return new Promise<PlanDoor | null>((resolve) => {
+          return new Promise<OpenDoor | null>((resolve) => {
             // 필드에 들어선 뒤에 바뀐 준비(여기서 막 사귄 펫)까지 셈한다
-            answer.current = (go) => {
+            answer.current = (go, breath = false) => {
               const { field } = base.trip;
               const def = field.doors.find((d) => d.id === door.id)!;
-              resolve(go ? { ...door, ...doorBoss(game.getState(), data, field, def) } : null);
+              resolve(
+                go ? { ...door, ...doorBoss(game.getState(), data, field, def), breath } : null,
+              );
             };
             setOpen({ peek: door });
           });
@@ -347,9 +350,9 @@ export function FieldScreen(props: {
       {typeof open === 'object' && open && (
         <PeekDialog
           plan={open.peek}
-          onAnswer={(go) => {
+          onAnswer={(go, breath) => {
             setOpen(null);
-            answer.current?.(go);
+            answer.current?.(go, breath);
           }}
         />
       )}
@@ -388,13 +391,16 @@ export function FieldScreen(props: {
 }
 
 /** 문틈으로 엿본다: 우두머리의 버릇 세 가지를 보고 들어갈지 정한다 */
-function PeekDialog(props: { plan: PlanDoor; onAnswer(go: boolean): void }) {
+function PeekDialog(props: { plan: PlanDoor; onAnswer(go: boolean, breath?: boolean): void }) {
   const { data } = useGameContext();
   const { foeId, id } = props.plan;
   const door = useGame((s, d) => fieldNow(s, d)?.doors.find((x) => x.id === id));
   const sealed = useGame((s, d) => !!door && isSealed(s, d, door));
   const boss = data.combat.enemies.find((e) => e.id === foeId)!;
   const odds = useGame((s, d) => petOddsText(s, d, foeId));
+  // 새끼 용의 숨결은 정예와 우두머리까지다. 큰 사냥은 겨뤄야 한다(M8-06e)
+  const dragon = useGame(soarOf);
+  const breath = dragon && !door?.guard?.hunt;
   return (
     <Dialog label={t.peek.title} testId="field-peek" onClose={() => props.onAnswer(false)}>
       <h2 class="dialog__title">
@@ -421,6 +427,16 @@ function PeekDialog(props: { plan: PlanDoor; onAnswer(go: boolean): void }) {
         >
           {t.peek.back}
         </button>
+        {breath && (
+          <button
+            type="button"
+            class="button"
+            onClick={() => props.onAnswer(true, true)}
+            data-testid="peek-breath"
+          >
+            {dragon.def.emoji} {t.peek.breath}
+          </button>
+        )}
         <button
           type="button"
           class="button button--primary"

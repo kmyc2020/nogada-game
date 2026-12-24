@@ -67,6 +67,9 @@ const reject: Record<RejectReason, string> = {
   'post-full': '빈자리가 없습니다. 마당을 넓히면 일터에 더 많이 보낼 수 있습니다.',
   'no-essence': '정수가 모자랍니다.',
   'cap-max': '상한을 끝까지 올렸습니다.',
+  'egg-offer': '바칠 것이 아직 모자랍니다. 다섯 가지를 하나씩 모두 모아 주세요.',
+  'egg-meal': '이 알은 천하일미 음식만 먹습니다.',
+  'cry-rest': '용이 목을 쉬고 있습니다. 며칠 뒤에 다시 불러 주세요.',
   'rank-max': '더 오를 등급이 없습니다.',
   'not-last-level': '끝 레벨까지 키워야 승급할 수 있습니다.',
   'no-legend-meal': '전설 음식이 한 그릇 있어야 합니다.',
@@ -580,7 +583,7 @@ export const text = {
   trade: {
     noRoute: '여기서 갈 수 있는 곳이 없습니다.',
     where: '갈 곳',
-    hours: (n: number) => `${n}시간`,
+    hours: (n: number) => (n > 0 ? `${n}시간` : '바로'),
     cargoTitle: '실을 짐',
     cargoHelp:
       '물건은 지역마다 따로 보관합니다. 싣고 간 짐만 도착한 곳에서 팔거나 쓸 수 있고, 나머지는 여기 창고에 남습니다.',
@@ -590,7 +593,8 @@ export const text = {
     load: '실은 짐',
     loadValue: (used: number, cap: number) => `${used} / ${cap}칸`,
     fare: '운임',
-    go: (region: string, hours: number) => `${region}(으)로 떠나기 (${hours}시간)`,
+    go: (region: string, hours: number) =>
+      `${region}(으)로 ${hours > 0 ? `떠나기 (${hours}시간)` : '날아가기 ☁️'}`,
     walk: (hours: number, loaded: boolean) =>
       `${loaded ? '짐을 지고 숲길로 걸어가기' : '숲길로 걸어가기'} (${hours}시간, 삯 없음)`,
     walkNoWeapon: '숲길로 걸어가려면 무기가 있어야 합니다',
@@ -979,6 +983,7 @@ export const text = {
     waystone: {
       none: '숲을 걷다가 커다란 돌문을 찾으면 여기에 그 문이 새겨집니다.',
       go: (name: string) => `${name} 앞으로`,
+      sky: '☁️ 하늘길',
       beaten: '이겨 봤음',
       never: '아직 못 이김',
       help: [
@@ -1000,6 +1005,8 @@ export const text = {
     joined: (name: string) => `✨ ${name}!`,
     joinedAs: (name: string, follows: boolean) =>
       follows ? `${name}, 이제 따라다녀요!` : `${name}, 마당으로 먼저 갔어요!`,
+    dragonEgg: (name: string) =>
+      `🥚 ${name}을 품에 넣었어요! 초전설 재료 다섯을 모아 부뚜막에 바치면 깨어나요`,
     egg: (name: string) => `🥚 ${name}을 품에 넣었어요! 부뚜막에서 음식을 주면 깨어나요`,
     eggOdds: (name: string, percent: number) => `🥚 ${name} · 이기면 ${percent}%로 알을 남겨요`,
     strange: '낯선 펫',
@@ -1009,6 +1016,7 @@ export const text = {
       title: '⚠️ 이렇게 공격해요',
       go: '들어간다',
       back: '준비하고 올게요',
+      breath: '숨결로 한 번에',
       sealed: '아직 잠겨 있어요',
     },
     /** 큰 사냥(M8-06a) */

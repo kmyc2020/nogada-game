@@ -8,7 +8,17 @@
 import type { GameData, PetPost } from '../data';
 import type { RejectReason } from './events';
 import { isUnlocked } from './progression';
-import { atLevel, beyond, petGrade, petLevel, petOf, petsOf, petWay, type Pet } from './pets';
+import {
+  atLevel,
+  beyond,
+  petGrade,
+  petLevel,
+  petOf,
+  petsOf,
+  petWay,
+  soarOf,
+  type Pet,
+} from './pets';
 import { isSpoiled } from './market';
 import { lotRarity } from './rarity';
 import type { GameState, Lot } from './state';
@@ -50,8 +60,12 @@ export function petPower(data: GameData, pet: Pet, post: PetPost): number {
   );
 }
 
+/** 일터의 힘. 새끼 용은 열린 일터를 모두 함께 돌본다(M8-06e) */
 export const postPower = (state: GameState, data: GameData, post: PetPost): number =>
-  postCrew(state, data, post.id).reduce((n, pet) => n + petPower(data, pet, post), 0);
+  postCrew(state, data, post.id).reduce(
+    (n, pet) => n + petPower(data, pet, post),
+    isPostOpen(state, data, post) ? (soarOf(state, data)?.soar.work ?? 0) : 0,
+  );
 
 /** 가게 앞의 펫이 부르는 손님: 손님 수에 곱하는 값 */
 export function postCustomers(state: GameState, data: GameData): number {
@@ -140,8 +154,10 @@ export function postBlock(
   no: number,
   postId: string | null,
 ): RejectReason | null {
-  if (!petOf(state, data, no)) return 'unknown-pet';
+  const pet = petOf(state, data, no);
+  if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
+  if (pet.def.soar) return 'already-done';
   if (postId === null) return postAt(state, no) === null ? 'already-done' : null;
   const post = postOf(data, postId);
   if (!post) return 'unknown-worksite';
@@ -178,7 +194,7 @@ export function arrangePosts(state: GameState, data: GameData): Record<string, n
   const free = (p: PetPost) => seats(p) < each && (seats(p) > 0 || Object.keys(out).length < sites);
   const strength = (pet: Pet) => Math.max(0, ...data.pets.posts.map((p) => petPower(data, pet, p)));
   const pets = petsOf(state, data)
-    .filter((p) => !state.pets.with.includes(p.own.no))
+    .filter((p) => !p.def.soar && !state.pets.with.includes(p.own.no))
     .sort((a, b) => strength(b) - strength(a) || a.own.no - b.own.no);
   const place = (pet: Pet, among: PetPost[]) => {
     const at = among.filter(free).sort((a, b) => seats(a) - seats(b))[0];

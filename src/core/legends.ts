@@ -6,7 +6,7 @@
  * - 실마리는 전설마다 넷(소문·자리·때·방법)이고 이웃·명성·에픽·징조 어느 길로도 모인다. 다 모으면 조건이 그대로 적힌다.
  */
 import { onJob } from './gems';
-import { giftsOf, hasPet, isWith } from './pets';
+import { soarOf, giftsOf, hasPet, isWith } from './pets';
 import type { GameData, LegendDef, ToolDef } from '../data';
 import { moonOn, skyOn } from './calendar';
 import type { GameEvent } from './events';
@@ -91,6 +91,8 @@ export const hasSkill = (state: GameState, data: GameData, def: LegendDef): bool
 /** 조건이 맞은 판에서 만날 확률 */
 export function legendChance(state: GameState, data: GameData, def: LegendDef): number {
   if (def.sure) return 1;
+  // 새끼 용이 함께면 전설은 조건이 맞은 첫 판에 나온다(M8-06e)
+  if (!isMythic(data, def) && soarOf(state, data)) return 1;
   const { base, perMiss } = isMythic(data, def) ? data.legends.mythic : data.legends.chance;
   const missed = state.legends.misses[def.id] ?? 0;
   return Math.min(

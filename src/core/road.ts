@@ -4,7 +4,8 @@
  * 짐은 떠날 때 창고에서 빠져 나들이(`fields.out.load`)에 실리고, 마을에 닿을 때 그 마을 창고로 들어간다.
  * 쓰러지거나 주문서로 돌아오면 짐도 떠나온 마을로 돌아온다. 짐을 다 잃는 일은 없다.
  */
-import type { GameData, RoadEventId } from '../data';
+import { soarOf } from './pets';
+import type { DoorDef, GameData, RoadEventId } from '../data';
 import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
 import { fieldNow, gatesOf, intoBag, roadOf, type FieldDay } from './field';
@@ -23,6 +24,8 @@ import { minutesLeftOf } from './time';
 function bareMin(state: GameState, data: GameData): number {
   const pals = palsFor(state, data, data.jobs.explore.id);
   const { params } = data.fields;
+  // 새끼 용의 하늘길(M8-06e)
+  if (soarOf(state, data)) return 0;
   if (palUses({ pals }, 'fly') > 0) return 0;
   return palUses({ pals }, 'ride') > 0 ? params.rideMin : params.crossMin;
 }
@@ -53,6 +56,10 @@ export const waystones = (state: GameState, data: GameData) =>
   data.fields.fields.flatMap((field) =>
     field.doors.filter((d) => d.id in state.fields.doors).map((door) => ({ field, door })),
   );
+
+/** 이정표 돌에 내는 값. 새끼 용이 있으면 하늘길이라 없다(M8-06e) */
+export const warpFee = (state: GameState, data: GameData, door: DoorDef): number =>
+  soarOf(state, data) ? 0 : door.fee;
 
 /** 짐을 지고 걸어갈 길: 지금 마을에서 to까지 차례로 지나는 필드. 이어지지 않거나 잠긴 곳이 있으면 null */
 export function roadTo(

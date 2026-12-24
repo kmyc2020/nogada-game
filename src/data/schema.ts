@@ -2365,6 +2365,23 @@ export const petSchema = z.strictObject({
     rate: byLevel,
     desc: z.string().min(1).max(60),
   }),
+  /**
+   * 하늘에서 늘 함께하는 펫(새끼 용, M8-06e). 한 마리뿐이고, 함께하는 자리도 일터 자리도 쓰지 않는다.
+   * chance 알을 남길 확률이자 못 얻을 때마다 더하는 확률 / offer 알에 바치는 것(하나씩 모두) / tier 마지막에 먹일 음식 등급 /
+   * work 모든 일터에 저마다 내는 힘 / luck 귀한 것이 나올 확률에 곱함 / cryDays 하늘을 다시 부르기까지의 날 / hours 짐을 싣고 옆 마을까지
+   */
+  soar: z
+    .strictObject({
+      chance: ratio,
+      offer: z.array(contentId).min(1),
+      tier: z.number().int().nonnegative(),
+      work: positive,
+      luck: positive,
+      cryDays: z.number().int().positive(),
+      hours: z.number().int().positive(),
+      powers: z.array(z.strictObject({ emoji, desc: z.string().min(1).max(60) })).min(1),
+    })
+    .optional(),
 });
 export type PetDef = z.infer<typeof petSchema>;
 export type PetWay = z.infer<typeof petsSchema>['ways']['kinds'][number];

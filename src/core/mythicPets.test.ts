@@ -20,7 +20,7 @@ import { crossMinOf, isDusk } from './road';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
-const mythics = data.pets.pets.filter((p) => p.rarity === 'mythic');
+const mythics = data.pets.pets.filter((p) => p.rarity === 'mythic' && !p.soar);
 const fresh = (seed = 'mythic'): GameState => {
   const s = structuredClone(createInitialState(data, { seed, now: 0 }));
   s.player.gradeId = 'grade.g5';

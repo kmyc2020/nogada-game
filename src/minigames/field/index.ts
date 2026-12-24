@@ -9,6 +9,7 @@
 import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, withTrait, type DuelInput, type DuelPlan } from '../../core/duel';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
+import type { FightResult } from '../../core/field';
 import type { DuelPet } from '../../core/pets';
 import { createRng } from '../../core/rng';
 import type { CombatBase, CombatEnemy, FieldsConfig } from '../../data/schema';
@@ -99,7 +100,7 @@ export interface FieldPlan {
   /** 어둠에서 밝아지며 시작한다. 바로 창이 뜰 때는 뒤가 새까맣지 않게 끈다 */
   fade: boolean;
   /** 돌문을 두드렸을 때 먼저 묻는다(처음 보는 우두머리의 버릇). 들어간다고 하면 지금 준비대로의 세기를 준다. 없으면 바로 싸운다 */
-  peek?(door: PlanDoor): Promise<PlanDoor | null> | null;
+  peek?(door: PlanDoor): Promise<OpenDoor | null> | null;
   /** 짐을 지고 가다 만나는 일(core/road). must = 풀어야 지나간다. foe = 싸우기로 하면 나오는 적 */
   road: {
     id: RoadEventId;
@@ -110,6 +111,9 @@ export interface FieldPlan {
   /** 만난 일을 물어본다. 창이 고르는 것까지 맡고, 여기서는 그 결과만 받는다 */
   meetRoad?(): Promise<RoadReply>;
 }
+
+/** 들어가기로 한 문. breath = 새끼 용의 숨결로 끝낸다(M8-06e) */
+export type OpenDoor = PlanDoor & { breath?: boolean };
 
 type RoadFoe = Omit<PlanFoe, 'index' | 'at'>;
 export interface RoadReply {
@@ -177,6 +181,10 @@ const RING_OUT_MS = 350;
 const NOTE_MS = 1100;
 const FLY_MS = 900;
 const GUEST_MS = 2600;
+/** 용의 숨결이 닿아 있는 동안 */
+const BREATH_MS = 700;
+/** 숨결의 빛깔: 불·안개·번개·그림자 */
+const BREATH_COLORS = ['#e8590c', '#b197fc', '#f59f00', '#5f3dc4'] as const;
 /** 먼저 때렸을 때 적이 어지러운 시간 */
 const FIRST_STUN_MS = 1100;
 /** 싸움이 끝난 뒤 다른 적이 못 알아보는 시간 */
@@ -246,6 +254,9 @@ export function createFieldScene(
   /** 뒤따르는 둘째 */
   let buddy = trip.buddy;
   let gave = false;
+  /** 용의 숨결을 맞는 적(M8-06e) */
+  let blast: { foe: Foe; at: number } | null = null;
+  const skyAt = { x: plan.start[0] + 30, y: plan.start[1], face: -1, moving: true };
   const mine = (id: string) => pet?.id === id || buddy?.id === id;
   /** 새로 만나 인사하고 마당으로 뛰어가는 펫 */
   let guest: ({ pet: DuelPet; at: number } & Point) | null = null;
@@ -393,11 +404,29 @@ export function createFieldScene(
         say('…', f.x, f.y - 40, 20, '#5c5c5c');
       }
     }
-    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash) startFight(f, false);
+    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash) engage(f, false);
   }
   const feetOf = (p: Point) => ({ x: p.x, y: p.y + FEET });
 
   // ── 싸움 ────────────────────────────────────────────
+
+  /** 새끼 용이 있으면 보통 적은 숨결 한 번에 전리품을 놓고 쓰러진다(M8-06e) */
+  function engage(foe: Foe, first: boolean) {
+    if (!trip.dragon) return startFight(foe, first);
+    if (blast) return;
+    blast = { foe, at: now };
+    foe.moving = false;
+    path = [];
+    aimAt = null;
+    say(trip.dragon.trickName, foe.x, foe.y - 56, 20, BREATH_COLORS[0]);
+  }
+  function stepBlast() {
+    if (!blast || now - blast.at < BREATH_MS) return;
+    const { foe } = blast;
+    blast = null;
+    foe.mode = 'gone';
+    if (tellFight(foe, { outcome: 'won', hp, ate: 0, bombs: 0 })) winFrom(foe, foe);
+  }
 
   function startFight(foe: Foe, first: boolean) {
     const origin = placeArena(map, me, foe);
@@ -531,13 +560,7 @@ export function createFieldScene(
     calmUntil = now + CALM_MS;
     const again = !won && !!foe.door?.again;
     left = !won && !again;
-    const ok = tell(
-      foe.road
-        ? { type: 'field/road', choice: 'fight', result }
-        : foe.door
-          ? { type: 'field/door', door: foe.door.id, result }
-          : { type: 'field/fight', foe: foe.key, result },
-    );
+    const ok = tellFight(foe, result);
     foe.mode = 'gone';
     if (again && ok) {
       hp = maxHp;
@@ -546,12 +569,25 @@ export function createFieldScene(
       Object.assign(petAt, { x: me.x - 26, y: me.y });
       say(label('again'), me.x, me.y - 52, 17, '#d9480f');
     }
-    if (!won || !ok) return;
+    if (won && ok) winFrom(foe, { x: s.foe.x + origin.x, y: s.foe.y + origin.y });
+  }
+
+  const tellFight = (foe: Foe, result: FightResult) =>
+    tell(
+      foe.road
+        ? { type: 'field/road', choice: 'fight', result }
+        : foe.door
+          ? { type: 'field/door', door: foe.door.id, result }
+          : { type: 'field/fight', foe: foe.key, result },
+    );
+
+  /** 이긴 자리에서 전리품과 따라나서는 펫 */
+  function winFrom(foe: Foe, { x, y }: Point) {
     beaten += 1;
     if (foe.door) shut.set(foe.door.id, Infinity);
     if (foe.road && road) road.done = true;
-    gainAll(foe.plan.loot, s.foe.x + origin.x, s.foe.y + origin.y);
-    welcome(s.foe.x + origin.x, s.foe.y + origin.y);
+    gainAll(foe.plan.loot, x, y);
+    welcome(x, y);
   }
 
   // ── 걷기 ────────────────────────────────────────────
@@ -643,11 +679,12 @@ export function createFieldScene(
     // 떼 한가운데 서 있었으면 조금 물러서서 맞선다
     const gap = foe.def.radius + cfg.radius + 24;
     if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
-    startFight(foe, false);
+    if (trip.dragon) foes.push(foe);
+    engage(foe, false);
   }
 
   /** 엿보고 들어가기로 한 문. 다음 걸음에 싸움이 붙는다 */
-  let opened: PlanDoor | null = null;
+  let opened: OpenDoor | null = null;
 
   /** 돌문을 두드린다: 우두머리가 뛰쳐나와 그 자리에서 싸운다 */
   function knock(d: PlanDoor) {
@@ -664,11 +701,13 @@ export function createFieldScene(
   /** 흔적이 모자라 잠긴 큰 사냥의 문 */
   const sealed = ({ hunt }: PlanDoor) => !!hunt && hunt.found < hunt.need;
 
-  function burst(d: PlanDoor) {
+  function burst(d: OpenDoor) {
     const foe = makeFoe({ ...d, at: [d.at[0], d.at[1] + KNOCK_OUT] }, -1, d);
     const gap = foe.def.radius + cfg.radius + 24;
     if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
-    startFight(foe, false);
+    if (!d.breath) return startFight(foe, false);
+    foes.push(foe);
+    engage(foe, false);
   }
 
   /** 이긴 자리에서 펫이 튀어나와 따라온다. 이미 데리고 다니는 펫이 있으면 잠깐 인사하고 마당으로 간다 */
@@ -709,6 +748,7 @@ export function createFieldScene(
   });
   /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   function followMe(dt: number) {
+    trot(skyAt, me.x - (Math.cos(me.dir) > 0 ? -34 : 34), me.y - 6, dt);
     const side = Math.cos(me.dir) > 0 ? -26 : 26;
     if (pet && riding(pet)) {
       Object.assign(petAt, onBack());
@@ -753,7 +793,7 @@ export function createFieldScene(
     for (const f of foes) {
       const d = dist(f, me) - f.def.radius;
       if (f.mode !== 'gone' && d < reach + 10 && d < bestD) {
-        best = { p: f, hit: () => startFight(f, true) };
+        best = { p: f, hit: () => engage(f, true) };
         bestD = d;
       }
     }
@@ -977,12 +1017,13 @@ export function createFieldScene(
       moveCamera(dt);
       return;
     }
-    if (opened) {
+    stepBlast();
+    if (opened && !blast) {
       const d = opened;
       opened = null;
       return burst(d);
     }
-    if (roadFight) {
+    if (roadFight && !blast) {
       roadFight = false;
       return roadBurst();
     }
@@ -992,7 +1033,7 @@ export function createFieldScene(
     if (!fight && !left) {
       stepStones(dt);
       for (const f of foes) {
-        stepFoe(f, dt);
+        if (blast?.foe !== f) stepFoe(f, dt);
         if (fight) break;
       }
     }
@@ -1067,6 +1108,31 @@ export function createFieldScene(
     const hides = Math.abs(dx) < 24 && dy > -6 && dy < 72;
     if (hides) g.globalAlpha *= 0.5;
     drawBamboo(g, p.x, p.y, now, bend);
+  }
+
+  /** 용의 입에서 적까지 뻗는 네 빛깔 숨결 */
+  function drawBreath(g: Ctx, x: number, y: number, { foe, at }: { foe: Foe; at: number }) {
+    const k = Math.min(1, (now - at) / (BREATH_MS * 0.4));
+    const [dx, dy] = [(foe.x - x) * k, (foe.y - y) * k];
+    const side = Math.atan2(dy, dx) + Math.PI / 2;
+    // 빛깔을 번갈아 얹어 넷이 다 보이게 한다
+    for (let n = 0; n < 40; n++) {
+      const c = n % BREATH_COLORS.length;
+      const t = (n + 1) / 40;
+      const wave = Math.sin(now / 70 + n * 0.25 + c * 1.6) * (4 + t * 20);
+      g.globalAlpha = 0.85 - t * 0.3;
+      g.fillStyle = BREATH_COLORS[c]!;
+      g.beginPath();
+      g.arc(
+        x + dx * t + Math.cos(side) * wave,
+        y + dy * t + Math.sin(side) * wave,
+        3 + t * 9,
+        0,
+        Math.PI * 2,
+      );
+      g.fill();
+    }
+    g.globalAlpha = 1;
   }
 
   function paintFoe(g: Ctx, f: Foe) {
@@ -1236,6 +1302,23 @@ export function createFieldScene(
               glow: friend.glow,
             }),
         });
+    const { dragon } = trip;
+    if (!fight && dragon)
+      items.push({
+        x: skyAt.x,
+        y: skyAt.y + 60,
+        draw: () => {
+          const face = blast ? blast.foe.x - skyAt.x : skyAt.face;
+          drawPet(g, dragon.emoji, skyAt.x, skyAt.y, now, {
+            face,
+            size: 34,
+            lift: 44 + Math.sin(now / 380) * 5,
+            ribbon: dragon.ribbon,
+            glow: dragon.glow,
+          });
+          if (blast) drawBreath(g, skyAt.x + Math.sign(face) * 16, skyAt.y - 48, blast);
+        },
+      });
     if (guest && now - guest.at < GUEST_MS) {
       const { pet: p, x, y, at } = guest;
       const run = Math.max(0, now - at - GUEST_MS / 2) / 1000;

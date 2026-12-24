@@ -140,6 +140,14 @@ export const hasPet = (state: GameState, kind: string): boolean =>
 export const knewPet = (state: GameState, kind: string): boolean =>
   hasPet(state, kind) || (state.stats[`pets.sent.${kind}`] ?? 0) > 0;
 
+/** 하늘에서 늘 함께하는 펫(새끼 용, M8-06e). 함께하는 자리(`with`)에는 들지 않는다 */
+export const soarOf = (state: GameState, data: GameData): (Pet & { soar: Soar }) | null => {
+  const def = data.pets.pets.find((p) => p.soar);
+  const own = def && state.pets.owned.find((p) => p.kind === def.id);
+  return own && def.soar ? { own, def, soar: def.soar } : null;
+};
+export type Soar = NonNullable<PetDef['soar']>;
+
 // ── 함께하는 자리 (M8-10e) ───────────────────────────────────
 
 /** 내 레벨로 열린 자리 */
@@ -189,9 +197,10 @@ export const petSlotStep: SettleStep = {
 };
 
 export function joinBlock(state: GameState, data: GameData, no: number): RejectReason | null {
-  if (!petOf(state, data, no)) return 'unknown-pet';
+  const pet = petOf(state, data, no);
+  if (!pet) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (state.pets.with.includes(no)) return 'already-done';
+  if (state.pets.with.includes(no) || pet.def.soar) return 'already-done';
   return state.pets.with.length < petSlots(state, data) ? null : 'pets-full';
 }
 
@@ -204,7 +213,7 @@ export function bestTeam(state: GameState, data: GameData): number[] {
   const busy = Object.values(state.pets.posts).flat();
   const kinds = new Set(lead.map((p) => p.own.kind));
   const rest = petsOf(state, data)
-    .filter((p) => !busy.includes(p.own.no) && !kinds.has(p.own.kind))
+    .filter((p) => !p.def.soar && !busy.includes(p.own.no) && !kinds.has(p.own.kind))
     .sort(
       (a, b) =>
         PET_RANKS.indexOf(petGrade(b.def)) - PET_RANKS.indexOf(petGrade(a.def)) ||
@@ -238,7 +247,8 @@ export function addPet(
   pets.nextNo += 1;
   pets.owned.push(own);
   const twin = pets.owned.some((p) => p.kind === kind && pets.with.includes(p.no));
-  if (!twin && pets.with.length < petSlots(draft, data)) pets.with.push(own.no);
+  if (!twin && !data.petById[kind]!.soar && pets.with.length < petSlots(draft, data))
+    pets.with.push(own.no);
   return own;
 }
 
@@ -293,8 +303,8 @@ export function petsGain(draft: GameState, data: GameData, xp: number) {
   const busy = [...draft.pets.with, ...Object.values(draft.pets.posts).flat()];
   const beside = draft.pets.with.slice(0, data.pets.company);
   const half = Math.floor(xp * data.pets.xp.rest);
-  return petsOf(draft, data).flatMap(({ own }) => {
-    const near = beside.includes(own.no);
+  return petsOf(draft, data).flatMap(({ own, def }) => {
+    const near = beside.includes(own.no) || !!def.soar;
     const level = growPet(draft, data, own.no, near ? xp : busy.includes(own.no) ? half : rest);
     return near && level !== null ? [{ petId: own.kind, level }] : [];
   });
@@ -464,6 +474,13 @@ export function giveGift(draft: GameState, data: GameData, petId: string): boole
 
 // ── 싸워 이겨 얻는 펫 (M8-08e) ───────────────────────────────
 
+/** 어느 마을 창고나 배낭에라도 있는지 */
+const holds = (state: GameState, itemId: string): boolean =>
+  (state.fields.out?.bag[itemId] ?? 0) > 0 ||
+  [state.inventory, ...Object.values(state.depots)].some((lots) =>
+    lots.some((l) => l.itemId === itemId),
+  );
+
 /**
  * 이 적을 이기면 따라나설 수 있는 펫들과 지금의 확률(아직 때가 아니면 0). 최종 보스는 전설과 초전설 둘이다.
  * 초전설은 제 날씨(ownSky)면 확률이 높고, `misses`에 못 얻은 확률이 %로 쌓인다(M8-06d)
@@ -473,9 +490,12 @@ export function petChances(state: GameState, data: GameData, foeId: string, ownS
     const elite = !!def.from?.foes.includes(foeId);
     const { drop } = data.pets.grades[petGrade(def)];
     if (!drop || (!elite && !def.from?.odd.includes(foeId))) return [];
+    // 새끼 용은 한 마리뿐이라, 알이나 용이 있으면 더 나오지 않는다
+    if (def.soar && (soarOf(state, data) || holds(state, def.from!.egg!))) return [];
     const missed = state.pets.misses[def.id] ?? 0;
-    const grown =
-      drop.sky === undefined
+    const grown = def.soar
+      ? def.soar.chance + missed / 100
+      : drop.sky === undefined
         ? drop.chance + drop.miss * missed
         : (ownSky ? drop.sky : drop.chance) + missed / 100;
     const chance = elite ? Math.min(1, grown) : drop.odd;
@@ -636,7 +656,7 @@ export function helpRate(data: GameData, pet: Pet): number {
 function helpers(state: GameState, data: GameData): { pet: Pet; rate: number }[] {
   const best = new Map<string, { pet: Pet; rate: number }>();
   for (const pet of petsOf(state, data)) {
-    if (!state.pets.with.includes(pet.own.no)) continue;
+    if (!state.pets.with.includes(pet.own.no) && !pet.def.soar) continue;
     const rate = helpRate(data, pet);
     const key = `${pet.def.id}/${pet.def.help.kind}`;
     if (rate > (best.get(key)?.rate ?? 0)) best.set(key, { pet, rate });

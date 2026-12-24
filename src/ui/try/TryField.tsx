@@ -1,7 +1,7 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
  * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
- * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고 대숲을 달린다.
+ * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고, `?try=ride.dragon`은 새끼 용과 함께(M8-06e) 대숲을 달린다.
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
@@ -385,6 +385,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     if (hunt) readyForHunt(ready, data, hunt);
     // 흰 범 새끼를 타고 달린다(M8-06c)
     if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
+    // 새끼 용이 하늘에서 따라온다(M8-06e)
+    if (props.fieldId === 'ride.dragon') addPet(ready, data, 'pet.baby_dragon', { attr: 'light' });
     // 천마를 타고 달린다(M8-06d)
     if (props.fieldId === 'ride.sky') addPet(ready, data, 'pet.sky_horse', { attr: 'wind' });
     if (spot) giveKey(ready, data, spot.secrets[0]!);

@@ -63,8 +63,8 @@ const PRESETS: Record<string, Preset> = {
     prepare(s, data) {
       s.player.gradeId = 'grade.g3';
       s.self.xp = xpForLevel(data, 20);
-      for (const { id, rarity } of data.pets.pets)
-        addPet(s, data, id, { exp: rarity ? 0 : xpForLevel(data, 8), locked: true });
+      for (const { id, rarity, soar } of data.pets.pets)
+        if (!soar) addPet(s, data, id, { exp: rarity ? 0 : xpForLevel(data, 8), locked: true });
       s.pets.with = s.pets.with.slice(0, 2);
       addToInventory(s.inventory, data.pets.extra.tonic.item, 2);
     },
@@ -223,6 +223,32 @@ const PRESETS: Record<string, Preset> = {
       s.pets.gifts['pet.sky_horse'] = data.pets.promote.bowls - 1;
       addToInventory(s.inventory, 'loot.egg_sky_horse', 1);
       addToInventory(s.inventory, 'meal.sea_stew', 3, 0, 1);
+    },
+  },
+  // 새끼 용(M8-06e): 마당에서 힘과 용 울음을 본다. 마을 문·나루·이정표 돌로 하늘길도 간다
+  dragon: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      s.pets.yard = 2;
+      s.self.xp = xpForLevel(data, 65);
+      for (const id of FINALS) s.fields.doors[id] = 1;
+      addPet(s, data, 'pet.baby_dragon', { attr: 'light', exp: xpForLevel(data, 100) });
+      addPet(s, data, 'pet.firebird', { attr: 'wind', exp: xpForLevel(data, 100) });
+    },
+  },
+  // 용의 알과 바칠 것 다섯, 천하일미 한 그릇이 있는 부뚜막(M8-06e)
+  'dragon.egg': {
+    place: 'place.kitchen',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      s.self.xp = xpForLevel(data, 65);
+      const { from, soar } = data.petById['pet.baby_dragon']!;
+      for (const id of [from!.egg!, ...soar!.offer]) addToInventory(s.inventory, id, 1);
+      addToInventory(s.inventory, 'meal.sea_stew', 1, 0, 1);
+      addToInventory(s.inventory, 'meal.herb_soup', 1, 0, soar!.tier);
     },
   },
   // 최종 보스를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불, 고갯길의 돌등, 집의 기념물이 보인다

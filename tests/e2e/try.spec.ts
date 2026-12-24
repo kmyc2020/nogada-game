@@ -265,3 +265,25 @@ test('맛보기: 바닷길이 열린 날 모랫길 끝에서 물질을 시작한
   await page.goto('/?try=searoad');
   await expect(page.getByTestId('place-dive')).toContainText('모랫길 끝');
 });
+
+test('맛보기: 재료 다섯을 바쳐 용의 알을 깨우고, 용 울음으로 내일의 하늘을 부른다(M8-06e)', async ({
+  page,
+}) => {
+  await page.goto('/?try=dragon.egg');
+  await expect(page.getByTestId('loot.egg_dragon')).toContainText('다 모았어요');
+  // 천하일미가 아니면 먹지 않는다
+  await page.getByTestId('meal-meal.sea_stew').click();
+  await expect(page.getByTestId('give-loot.egg_dragon')).toBeDisabled();
+  await page.getByTestId('meal-meal.herb_soup').click();
+  await page.getByTestId('give-loot.egg_dragon').click();
+  await expect(page.getByTestId('egg-hatched')).toContainText('새끼 용');
+  await page.goto('/?try=dragon');
+  await page.getByTestId('pet-pet.baby_dragon').click();
+  await expect(page.getByTestId('pet-part')).toHaveCount(0);
+  await page.getByTestId('cry-sky.lunar').click();
+  await page.getByTestId('dragon-cry').click();
+  await expect(page.getByTestId('cry-coming')).toContainText('월식');
+  await expect(page.getByTestId('cry-rest')).toBeVisible();
+  await page.goto('/?try=ride.dragon');
+  await expect(page.getByTestId('minigame-stage')).toBeVisible();
+});

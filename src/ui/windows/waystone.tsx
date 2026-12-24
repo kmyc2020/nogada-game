@@ -2,7 +2,8 @@
 import { useState } from 'preact/hooks';
 import { doorBeaten, doorFoeId, doorOpensOn } from '../../core/field';
 import { isSealed } from '../../core/hunts';
-import { crossMinOf, waystones } from '../../core/road';
+import { soarOf } from '../../core/pets';
+import { crossMinOf, warpFee, waystones } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
 import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
@@ -49,7 +50,11 @@ export function WaystoneWindow({ state, data }: WindowProps) {
             type="button"
             class="button warp"
             disabled={
-              jobs.busy || !!block || sealed || day !== null || state.player.money < door.fee
+              jobs.busy ||
+              !!block ||
+              sealed ||
+              day !== null ||
+              state.player.money < warpFee(state, data, door)
             }
             onClick={() => rejected(jobs.warp(door.id, now))}
             data-testid={`warp-${door.id}`}
@@ -70,7 +75,7 @@ export function WaystoneWindow({ state, data }: WindowProps) {
                       : tw.never}
               </small>
             </span>
-            <span>{formatMoney(door.fee)}</span>
+            <span>{soarOf(state, data) ? tw.sky : formatMoney(door.fee)}</span>
           </button>
         );
       })}

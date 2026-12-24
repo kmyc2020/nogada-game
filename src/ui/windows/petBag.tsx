@@ -79,8 +79,8 @@ export function PetBag({ state, data, picked, onPick }: Props) {
       def.trick.name,
       ...def.play.map((x) => Object.values(data.jobs).find((j) => j.id === x.job)?.name ?? ''),
     ].join('/');
-  const whereIs = ({ own }: Pet): Where =>
-    state.pets.with.includes(own.no) ? 'with' : postAt(state, own.no) ? 'work' : 'rest';
+  const whereIs = ({ own, def }: Pet): Where =>
+    state.pets.with.includes(own.no) || def.soar ? 'with' : postAt(state, own.no) ? 'work' : 'rest';
   const front = (p: Pet) => {
     const i = state.pets.with.indexOf(p.own.no);
     return i < 0 ? 99 : i;
@@ -110,15 +110,16 @@ export function PetBag({ state, data, picked, onPick }: Props) {
     );
   // 지금 보이고 보낼 수 있는 것만 보낸다(가려진 펫이 딸려 가지 않게)
   const send =
-    chosen?.filter((no) => shown.some((p) => p.own.no === no) && sendBlock(state, no) === null) ??
-    [];
+    chosen?.filter(
+      (no) => shown.some((p) => p.own.no === no) && sendBlock(state, data, no) === null,
+    ) ?? [];
   const toggle = (no: number) =>
     setChosen(send.includes(no) ? send.filter((x) => x !== no) : [...send, no]);
   const plain = shown.filter(
     (p) =>
       ['common', 'rare'].includes(petGrade(p.def)) &&
       whereIs(p) !== 'work' &&
-      sendBlock(state, p.own.no) === null,
+      sendBlock(state, data, p.own.no) === null,
   );
   const chip = (id: string, on: boolean, label: string, flip: () => void) => (
     <button
@@ -207,7 +208,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
       )}
       <Tiles label={ty.yard}>
         {shown.map(({ own, def }) => {
-          const block = sendBlock(state, own.no);
+          const block = sendBlock(state, data, own.no);
           const at = state.pets.with.indexOf(own.no);
           const on = send.includes(own.no);
           const post = postOf(data, postAt(state, own.no) ?? '');
@@ -224,17 +225,19 @@ export function PetBag({ state, data, picked, onPick }: Props) {
               badge={
                 on
                   ? '✔'
-                  : at === 0
-                    ? ty.first
-                    : at > 0
-                      ? at < data.pets.company
-                        ? ty.with
-                        : ty.aid
-                      : post
-                        ? post.emoji
-                        : own.locked && (many || chosen)
-                          ? '🔒'
-                          : undefined
+                  : def.soar
+                    ? '☁️'
+                    : at === 0
+                      ? ty.first
+                      : at > 0
+                        ? at < data.pets.company
+                          ? ty.with
+                          : ty.aid
+                        : post
+                          ? post.emoji
+                          : own.locked && (many || chosen)
+                            ? '🔒'
+                            : undefined
               }
               selected={chosen ? on : own.no === picked}
               disabled={!!chosen && block !== null}

@@ -1,4 +1,5 @@
 /** 장소 창에서 쓰는 부품: 그림 칸·수량 고르기·탭·도움말. 글 목록 대신 그림을 누르게 한다 */
+import { petOfEgg } from '../../core/eggs';
 import { isOwnSky } from '../../core/hunts';
 import { knewPet, petChances, type PetAttr } from '../../core/pets';
 import { createContext, type ComponentChildren } from 'preact';
@@ -523,7 +524,7 @@ export function joinedText(data: GameData, e: Extract<GameEvent, { type: 'pet/jo
 
 /** 최종 보스가 알을 남겼다(M8-06c) */
 export const eggText = (data: GameData, itemId: string): string =>
-  text.field.egg(data.itemById[itemId]!.name);
+  text.field[petOfEgg(data, itemId)?.soar ? 'dragonEgg' : 'egg'](data.itemById[itemId]!.name);
 
 /** 이 적을 이기면 따라올 수 있는 펫과 지금의 확률 */
 export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {

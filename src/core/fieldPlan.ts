@@ -15,7 +15,7 @@ import {
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
 import { huntLookOf, isOwnSky, traceNeed, traceOf } from './hunts';
-import { companions, duelPet, type DuelPet } from './pets';
+import { companions, soarOf, duelPet, type DuelPet } from './pets';
 import {
   secretFullOn,
   secretHere,
@@ -74,6 +74,8 @@ export interface FieldTrip {
   fighter: Fighter;
   /** 뒤따르는 둘째 펫. 싸우지는 않지만 숨은 곳은 연다 */
   buddy: DuelPet | null;
+  /** 하늘에서 따라오는 새끼 용(M8-06e). 숨결로 보통 적을 쓸어 낸다 */
+  dragon: DuelPet | null;
   /** 등에 태워 주는 펫(M8-06c) */
   mount: string | null;
   hp: number;
@@ -102,11 +104,13 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const { rooms } = data.trailById[field.site]!;
   const wild = blizzardAt(state, data, field);
   const buddy = companions(state, data)[1];
+  const soar = soarOf(state, data);
   return {
     field,
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
     fighter,
     buddy: buddy ? duelPet(data, buddy) : null,
+    dragon: soar && duelPet(data, soar),
     mount:
       companions(state, data).find((p) => p.def.play.some((x) => x.trick === 'ride'))?.def.id ??
       null,

@@ -218,6 +218,12 @@ export const villageText = {
       give: (light: string | null) => (light ? `먹이기 → ${light}` : '먹이기'),
       ate: (n: number) => (n > 1 ? '알이 크게 흔들려요! 금이 갔어요!' : '알이 꿈틀했어요!'),
       hatched: (name: string) => `알이 깨지고 ${withJosa(name, '이', '가')} 나왔어요!`,
+      offer: (lacking: readonly string[], tier: string) =>
+        lacking.length > 0
+          ? `다섯 가지를 모두 바치고 ${tier} 음식을 주면 깨어나요. 아직 없는 것: ${lacking.join(' · ')}`
+          : `다섯 가지를 다 모았어요! ${tier} 음식을 골라 깨워 주세요.`,
+      wake: '다섯 가지를 바치고 깨우기',
+      soar: '이제 하늘에서 늘 함께해요. 동료 마당에서 용 울음을 부탁할 수 있어요.',
       follow: '이제 함께 다녀요.',
       yard: '동료 마당에서 기다려요.',
     },
@@ -545,6 +551,16 @@ export const villageText = {
     grown: '끝까지 자랐어요!',
     capped: '지금 상한까지 자랐어요. 정수를 먹이면 더 자랍니다',
     strangers: '아직 못 만난 동물',
+    /** 새끼 용(M8-06e) */
+    dragon: {
+      title: '하늘에서 늘 함께해요',
+      cry: '용 울음 · 내일의 하늘 부르기',
+      call: (name: string) => `${name} 부르기`,
+      comes: '내일 저절로 와요',
+      coming: (sky: string) => `내일: ${sky}`,
+      cried: (sky: string) => `용이 울었어요! 내일은 ${sky}`,
+      rest: (day: number) => `${day}일째에 다시 부를 수 있어요`,
+    },
     raise: (cap: number) => `상한 Lv.${cap}로`,
     raised: (name: string, cap: number) => `${name}, 이제 Lv.${cap}까지 자랄 수 있어요!`,
     promote: '승급',

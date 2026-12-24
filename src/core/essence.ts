@@ -64,9 +64,11 @@ export function raise(draft: GameState, data: GameData, no: number): void {
 }
 
 /** 이 펫을 보낼 수 없는 까닭 */
-export function sendBlock(state: GameState, no: number): RejectReason | null {
+/** 새끼 용은 한 마리뿐이라 보내지 않는다(M8-06e) */
+export function sendBlock(state: GameState, data: GameData, no: number): RejectReason | null {
   const own = state.pets.owned.find((p) => p.no === no);
   if (!own) return 'unknown-pet';
+  if (data.petById[own.kind]?.soar) return 'pet-with';
   if (own.locked) return 'pet-locked';
   return state.pets.with.includes(no) ? 'pet-with' : null;
 }
@@ -97,6 +99,7 @@ export function sendGain(
 
 export function sendAllBlock(
   state: GameState,
+  data: GameData,
   nos: readonly number[],
   heir: number | null,
 ): RejectReason | null {
@@ -104,7 +107,7 @@ export function sendAllBlock(
   if (nos.length === 0 || new Set(nos).size !== nos.length) return 'invalid-amount';
   if (heir !== null && (nos.includes(heir) || !state.pets.owned.some((p) => p.no === heir)))
     return 'unknown-pet';
-  return nos.map((no) => sendBlock(state, no)).find((r) => r !== null) ?? null;
+  return nos.map((no) => sendBlock(state, data, no)).find((r) => r !== null) ?? null;
 }
 
 /** 펫을 보낸다. 값(돈)은 부르는 쪽이 지갑에 넣는다. level = 물려받은 펫이 자랐으면 새 레벨 */

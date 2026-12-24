@@ -9,6 +9,7 @@ import {
   petsOf,
   petGlow,
   petRibbon,
+  soarOf,
   petWay,
   type PetRibbon,
   isWith,
@@ -84,7 +85,7 @@ export interface WorldView {
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
-  pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null }[];
+  pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null; soars: boolean }[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
   yard: { level: number; pets: { emoji: string; glow: string | null }[] };
   /** 이 마을의 일터에서 일하는 펫들(M8-08f) */
@@ -389,6 +390,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
                     : null,
     };
   }
+  const soar = soarOf(state, data);
   const beside = state.pets.with.slice(0, data.pets.company);
   return {
     regionId,
@@ -439,10 +441,11 @@ export function worldView(state: GameState, data: GameData): WorldView {
     ),
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
-    pets: companions(state, data).map((p) => ({
+    pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
       emoji: p.def.emoji,
       ribbon: petRibbon(petWay(data, p.own)),
       glow: petGlow(data, p),
+      soars: !!p.def.soar,
     })),
     posts: data.pets.posts.flatMap((post) => {
       const crew = postCrew(state, data, post.id);
@@ -461,7 +464,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)
-        .filter((p) => !beside.includes(p.own.no) && !postAt(state, p.own.no))
+        .filter((p) => !p.def.soar && !beside.includes(p.own.no) && !postAt(state, p.own.no))
         .map((p) => ({ emoji: p.def.emoji, glow: petGlow(data, p) })),
     },
     happening: happeningView(state, data),

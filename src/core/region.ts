@@ -17,7 +17,7 @@ import {
 } from './market';
 import { routeCut } from './hunts';
 import { palsFor, palUses } from './jobs/pal';
-import { petNewsItems } from './pets';
+import { soarOf, petNewsItems } from './pets';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
@@ -94,6 +94,16 @@ export function planTrip(
   const cut =
     Math.floor(statValue(state, data, STAT.travelHoursCut)) +
     routeCut(state, data, state.player.regionId, to);
+  // 새끼 용의 하늘길(M8-06e): 삯이 없고, 짐이 없으면 시간도 들지 않는다
+  const soar = soarOf(state, data)?.soar;
+  if (soar)
+    return {
+      to,
+      hours: volume > 0 ? soar.hours : 0,
+      volume,
+      capacity: cargoCapacity(state, data),
+      fare: 0,
+    };
   return {
     to,
     hours: Math.max(1, route.hours - cut),

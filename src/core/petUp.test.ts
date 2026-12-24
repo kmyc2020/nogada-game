@@ -135,7 +135,7 @@ describe('짝패', () => {
     const plain = pets.filter((p) => p.meet).map((p) => p.id);
     const both = duos.filter((d) => d.pets.every((id) => plain.includes(id)));
     expect(both).toHaveLength(15);
-    for (const p of pets.filter((x) => !x.meet))
+    for (const p of pets.filter((x) => !x.meet && !x.soar))
       expect(
         duos.filter((d) => d.pets.includes(p.id)),
         p.id,

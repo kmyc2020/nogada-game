@@ -1651,6 +1651,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
             push(FILE_NAMES.pets, `${at}.from.${path}[${j}]`, `다른 펫을 주는 적입니다: ${id}`);
         });
     }
+    if (pet.soar) {
+      pet.soar.offer.forEach((id) => checkItemRef(id, FILE_NAMES.pets, `${at}.soar.offer`));
+      if (pet.soar.tier >= cooking.tiers.length)
+        push(FILE_NAMES.pets, `${at}.soar.tier`, '그런 음식 등급이 없습니다');
+      if (!from?.egg || pets.pets.some((o, j) => j < i && o.soar))
+        push(FILE_NAMES.pets, `${at}.soar`, '알에서 깨어나는 한 마리만 하늘에서 함께합니다');
+    }
     if (pet.likes.categories.length + pet.likes.items.length === 0)
       push(FILE_NAMES.pets, `${at}.likes`, '좋아하는 것이 있어야 합니다');
     pet.likes.items.forEach((id, j) =>

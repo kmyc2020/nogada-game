@@ -88,10 +88,12 @@ import { arrangePosts, orderBlock, postBlock, putAtPost, unpost } from './posts'
 import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } from './repair';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
-import { eggBlock, feedEgg } from './eggs';
+import { cryBlock } from './cry';
+import { eggBlock, feedEgg, petOfEgg } from './eggs';
 import {
   crossMinOf,
   isDusk,
+  warpFee,
   waystones,
   loadBlock,
   openRoad,
@@ -175,6 +177,7 @@ import {
   tryStart,
 } from './works';
 import {
+  soarOf,
   feedBlock,
   treatBlock,
   treatWay,
@@ -877,11 +880,13 @@ const handlers: HandlerTable = {
   },
   'pet/hatch': (draft, { egg, itemId, age, quality }, ctx) => {
     const { data, before } = ctx;
-    const block = eggBlock(before, data, egg, { itemId, age });
+    const block = eggBlock(before, data, egg, { itemId, age, quality });
     if (block) return ctx.reject(block);
     const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
     if (!removeFromInventory(draft.inventory, itemId, 1, same))
       return ctx.reject('not-enough-items');
+    for (const id of petOfEgg(data, egg)!.soar?.offer ?? [])
+      if (!removeFromInventory(draft.inventory, id, 1)) return ctx.reject('egg-offer');
     const { def, bowls, own } = feedEgg(draft, data, egg, itemId);
     if (!own) return ctx.emit({ type: 'pet/warmed', petId: def.id, bowls });
     removeFromInventory(draft.inventory, egg, 1);
@@ -890,12 +895,13 @@ const handlers: HandlerTable = {
       petId: def.id,
       no: own.no,
       attr: own.attr,
-      follows: draft.pets.with.slice(0, data.pets.company).includes(own.no),
+      follows: !!def.soar || draft.pets.with.slice(0, data.pets.company).includes(own.no),
     });
   },
   'pet/take': (draft, { pet }, ctx) => {
     const found = pet === null ? null : petOf(ctx.before, ctx.data, pet);
     if (pet !== null && !found) return ctx.reject('unknown-pet');
+    if (found?.def.soar) return ctx.reject('already-done');
     // 판과 탐험의 계획이 데려간 동료를 본다
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     const next = pet === null ? [] : leadWith(ctx.before, ctx.data, pet);
@@ -903,6 +909,13 @@ const handlers: HandlerTable = {
     draft.pets.with = next;
     unpost(draft, next);
     ctx.emit({ type: 'pet/taken', petId: found?.def.id ?? null });
+  },
+  'pet/cry': (draft, { sky }, ctx) => {
+    const { data, before } = ctx;
+    const block = cryBlock(before, data, sky);
+    if (block) return ctx.reject(block);
+    draft.meta.called = { day: before.clock.day + 1, id: sky };
+    ctx.emit({ type: 'pet/cried', petId: soarOf(before, data)!.def.id, sky });
   },
   'pet/leave': (draft, { pet }, ctx) => {
     if (!draft.pets.with.includes(pet)) return ctx.reject('unknown-pet');
@@ -937,7 +950,7 @@ const handlers: HandlerTable = {
   },
   'pet/send': (draft, { pets, to, heir }, ctx) => {
     const { data, before } = ctx;
-    const block = sendAllBlock(before, pets, heir);
+    const block = sendAllBlock(before, data, pets, heir);
     if (block) return ctx.reject(block);
     const kinds = pets.map((no) => petOf(before, data, no)!.def.id);
     const { money, essence, exp, level } = sendOff(draft, data, pets, to, heir);
@@ -1116,9 +1129,10 @@ const handlers: HandlerTable = {
     const { doorMin } = data.fields.params;
     if (minutesLeftOf(before, data) < crossMinOf(before, data, null, false) + doorMin)
       return ctx.reject('not-enough-time');
-    if (before.player.money < spot.door.fee) return ctx.reject('not-enough-money');
-    spend(draft, spot.door.fee);
-    draft.stats['spent.waystone'] = (draft.stats['spent.waystone'] ?? 0) + spot.door.fee;
+    const fee = warpFee(before, data, spot.door);
+    if (before.player.money < fee) return ctx.reject('not-enough-money');
+    spend(draft, fee);
+    draft.stats['spent.waystone'] = (draft.stats['spent.waystone'] ?? 0) + fee;
     setOut(draft, ctx, spot.field.id, { foods, bombs }, []);
   },
   'field/go': (draft, { to }, ctx) => {
