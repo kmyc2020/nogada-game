@@ -113,7 +113,7 @@ export const routeCut = (state: GameState, data: GameData, a: string, b: string)
 /** 그 산길을 짐 지고 걸을 때 짧아진 시간 */
 export const trailCut = (state: GameState, data: GameData, siteId: string | undefined): number =>
   villageChanges(state, data).reduce(
-    (n, { short }) => n + (short?.site === siteId ? short!.hours : 0),
+    (n, { short }) => n + (short && short.site === siteId ? short.hours : 0),
     0,
   );
 export type VillageChange = NonNullable<

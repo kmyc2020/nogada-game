@@ -366,7 +366,12 @@ describe('최종 보스 안개 거미(M8-06b)', () => {
     const hours = () => planTrip(s, data, 'region.soljae')!.hours;
     const cross = (to: string) => crossMinOf(s, data, to, true);
     const before = [hours(), cross('field.temple'), cross('field.bamboo')];
+    // 길과 상관없는 변화(숯덩이의 모닥불)는 마을로 들어서는 시간도 바꾸지 않는다
+    const home = cross('region.soljae');
+    s.fields.doors['door.charcoal'] = 1;
+    expect(cross('region.soljae')).toBe(home);
     s.fields.doors[SPIDER] = 1;
+    expect(cross('region.soljae')).toBe(home);
     expect(hours()).toBe(before[0]! - 1);
     expect(cross('field.temple')).toBe(before[1]! - data.fields.road.cutMin);
     expect(cross('field.bamboo')).toBe(before[2]);
