@@ -35,7 +35,13 @@ function ExportSection({ onExported }: { onExported(): void }) {
     setMessage(ok ? t.copied : t.copyFallback);
     onExported();
     // 자동 복사가 안 될 때만 코드 상자를 선택해 직접 복사하게 한다(성공했는데 초점을 옮기면 다른 입력을 방해한다)
-    if (!ok) requestAnimationFrame(() => areaRef.current?.select());
+    // 그새 다른 칸으로 옮겨 갔으면 초점을 빼앗지 않는다
+    if (!ok)
+      requestAnimationFrame(() => {
+        const at = document.activeElement;
+        if (!(at instanceof HTMLTextAreaElement || at instanceof HTMLInputElement))
+          areaRef.current?.select();
+      });
   };
 
   const exportFile = async () => {

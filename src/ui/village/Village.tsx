@@ -4,7 +4,7 @@ import { hearEvents } from '../../audio/events';
 import { seaNear } from '../../audio/nature';
 import { wearsRobe } from '../../core/abyss';
 import { setRobe } from '../../gfx/figure';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mapNow, mapOn } from '../../core/calendar';
 import { isNeighborMet } from '../../core/neighbors';
 import type { DayReport } from '../../core/state';
@@ -154,7 +154,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const ready = windows !== null && windows !== 'failed' ? windows : null;
   const paused =
     covered || trading || reading || talking !== null || jobs.busy || route.kind !== 'world';
+  // 처음에는 장면이 아직 없어 뒤에 한 번 더, 그 뒤로는 창이 보이는 그 순간에 멈춘다
   useEffect(() => world.current?.setPaused(paused), [paused]);
+  useLayoutEffect(() => world.current?.setPaused(paused), [paused]);
 
   // 다른 마을에 닿으면 알린다
   useEffect(
