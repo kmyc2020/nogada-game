@@ -80,6 +80,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
+  const [reading, setReading] = useState(false);
   const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
   const [skipUpdate, setSkipUpdate] = useState(false);
@@ -136,7 +137,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
 
   const windows = windowsChunk.use();
   const ready = windows !== null && windows !== 'failed' ? windows : null;
-  const paused = covered || trading || talking !== null || jobs.busy || route.kind !== 'world';
+  const paused =
+    covered || trading || reading || talking !== null || jobs.busy || route.kind !== 'world';
   useEffect(() => world.current?.setPaused(paused), [paused]);
 
   // 다른 마을에 닿으면 알린다
@@ -240,7 +242,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         near={target?.kind === 'place' ? target.id : null}
         onGo={(id) => world.current?.walkTo(id)}
       >
-        {ready && <ready.PinNote />}
+        {ready && <ready.PinNote onOpen={setReading} />}
       </ToolBar>
       <ActionPad
         place={

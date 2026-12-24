@@ -74,4 +74,29 @@ describe('갖고 싶은 것 하나 꽂기', () => {
       expect(new Set(names).size).toBe(names.length);
     }
   });
+
+  it('마을 밖에서 주워 배낭에 든 것도 센다', () => {
+    const [need] = madeItems(data.toolById['tool.armor.vest8']!);
+    const s = fresh((x) => {
+      x.player.gradeId = 'grade.g5';
+      x.tools.owned.push('tool.weapon.sword1');
+      x.tools.equipped['slot.weapon'] = 'tool.weapon.sword1';
+    });
+    const out = reduce(s, { type: 'field/enter', to: 'field.bamboo', foods: [], bombs: 0 }, data);
+    const away = structuredClone(out.state);
+    away.fields.out!.bag[need!.itemId] = 2;
+    const view = pinView(away, data, { kind: 'tool', id: 'tool.armor.vest8' })!;
+    expect(view.needs.find((n) => n.kind === 'item')!.have).toBe(2);
+  });
+
+  it('새끼 용은 알 말고도 바칠 재료까지 있어야 다 모인 것이다', () => {
+    const dragon = data.pets.pets.find((p) => p.soar)!;
+    const lot = (itemId: string) => ({ itemId, qty: 1, age: 0, quality: 0 });
+    const s = fresh((x) => (x.inventory = [lot(dragon.from!.egg!)]));
+    const left = (v: GameState) =>
+      pinView(v, data, { kind: 'pet', id: dragon.id })!.needs.filter(lacks).length;
+    expect(left(s)).toBe(dragon.soar!.offer.length);
+    s.inventory.push(...dragon.soar!.offer.map(lot));
+    expect(left(s)).toBe(0);
+  });
 });

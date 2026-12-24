@@ -15,6 +15,11 @@ test('대장간에서 꽂으면 마을 구석에 모자란 것이 보이고, 마
   await note.click();
   await expect(page.getByTestId('pin-dialog')).toBeVisible();
   await expect(page.getByTestId('pin-need').first()).toContainText('✅');
+  // 읽는 동안 마을은 멈춘다: 걷는 키를 눌러도 제자리다
+  const spot = () => page.evaluate(() => window.__nogadaTest!.world.position());
+  const before = await spot();
+  await page.keyboard.press('KeyS', { delay: 300 });
+  expect(await spot()).toEqual(before);
   await page.getByRole('button', { name: '닫기' }).click();
 
   // 마을 밖에서도 보이고, 거기서도 뺄 수 있다
@@ -52,4 +57,13 @@ test('꽂아 둔 것은 다시 켜도 남고, 쪽지에서 뺀다', async ({ pag
   await note.click();
   await page.getByTestId('pin-out').click();
   await expect(note).toHaveCount(0);
+});
+
+test('벼린 장비는 바로 이어서 다음 강화를 꽂을 수 있다', async ({ page }) => {
+  await visit(page, 'place.smith');
+  await setup(page, { gradeId: 'grade.g3', money: 100_000 });
+  await page.locator('[data-testid^="gear-tool.weapon"]').nth(1).click();
+  await expect(page.getByTestId('pin-tool')).toBeVisible();
+  await page.getByTestId('gear-buy').click();
+  await expect(page.getByTestId('pin-plus')).toBeVisible();
 });

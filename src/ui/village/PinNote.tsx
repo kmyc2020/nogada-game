@@ -33,13 +33,13 @@ function usePin() {
 }
 
 /** 쪽지: 이름과 가장 먼저 모자란 것 한 줄. 누르면 모두 보인다 */
-export function PinNote(props: { field?: boolean; onOpen?: (open: boolean) => void }) {
+export function PinNote(props: { field?: boolean; onOpen: (open: boolean) => void }) {
   const { game } = useGameContext();
   const [open, setOpenState] = useState(false);
   const setOpen = (on: boolean) => {
     setOpenState(on);
-    // 필드에서는 읽는 동안 판이 멈춘다
-    props.onOpen?.(on);
+    // 읽는 동안 마을도 필드도 멈춘다
+    props.onOpen(on);
   };
   const pin = usePin();
   if (!pin) return null;
@@ -132,8 +132,10 @@ export function PinNote(props: { field?: boolean; onOpen?: (open: boolean) => vo
 export function PinButton({ pin }: { pin: Pin }) {
   const { game, data } = useGameContext();
   const now = usePin();
-  const on = useGame((s) => s.pin?.kind === pin.kind && s.pin.id === pin.id);
-  const done = useGame((s) => pinView(s, data, pin)?.done ?? true);
+  // 고른 값이 아니라 상태를 받아 그때그때 센다. 같은 자리에서 pin만 바뀔 수 있다(만들기 → 강화)
+  const state = useGame((s) => s);
+  const on = state.pin?.kind === pin.kind && state.pin.id === pin.id;
+  const done = pinView(state, data, pin)?.done ?? true;
   if (done && !on) return null;
   return (
     <button

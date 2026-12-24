@@ -79,11 +79,13 @@ const kindSources = (data: GameData, category: string | undefined): Source[] =>
     .slice(0, 3);
 
 export function pinView(state: GameState, data: GameData, pin: Pin): PinView | null {
+  // 마을 밖에서 주운 것은 돌아올 때까지 배낭에 있다
+  const owned = (id: string) => itemCount(state, id) + (state.fields.out?.bag[id] ?? 0);
   const items = (list: readonly Ingredient[]) =>
     list.map(({ itemId, qty }): PinNeed => {
       const { emoji, name } = data.itemById[itemId]!;
       const from = pinSources(data, itemId);
-      return { kind: 'item', emoji, name, have: itemCount(state, itemId), need: qty, from };
+      return { kind: 'item', emoji, name, have: owned(itemId), need: qty, from };
     });
   const money = (need: number, have = state.player.money): PinNeed[] =>
     need > 0 ? [{ kind: 'money', emoji: '💰', name: '', have, need, from: [] }] : [];
@@ -118,7 +120,7 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
   if (pin.kind === 'pet') {
     const pet = data.petById[pin.id];
     if (!pet) return null;
-    const { emoji, name, meet, from } = pet;
+    const { emoji, name, meet, from, soar } = pet;
     const needs: PinNeed[] = meet
       ? [
           {
@@ -131,10 +133,14 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
           },
         ]
       : from?.egg
-        ? items([{ itemId: from.egg, qty: 1 }]).map((n) => ({
-            ...n,
-            from: from.foes.map((id) => data.enemyById[id]!),
-          }))
+        ? [
+            ...items([{ itemId: from.egg, qty: 1 }]).map((n) => ({
+              ...n,
+              from: from.foes.map((id) => data.enemyById[id]!),
+            })),
+            // 새끼 용은 알을 깨울 때 바칠 것까지
+            ...items((soar?.offer ?? []).map((itemId) => ({ itemId, qty: 1 }))),
+          ]
         : [
             {
               kind: 'win',
@@ -151,7 +157,6 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
   const tool = data.toolById[pin.id];
   if (!tool) return null;
   const { emoji } = tool;
-  const owned = state.tools.owned.includes(tool.id);
   if (pin.kind === 'awake') {
     if (!tool.awake) return null;
     const mine = awakenItems(data);
@@ -165,7 +170,7 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
           kind: 'item',
           emoji: '🌠',
           name: mine.map((x) => x.name).join('·'),
-          have: mine.reduce((n, x) => n + itemCount(state, x.id), 0),
+          have: mine.reduce((n, x) => n + owned(x.id), 0),
           need: 1,
           from: [{ emoji: '📜', name: data.legends.book.name }],
         },
@@ -191,7 +196,7 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
   return {
     emoji,
     name: tool.name,
-    done: owned,
+    done: state.tools.owned.includes(tool.id),
     needs: [
       ...unlocked(state, data, tool.unlock),
       ...(foe && field
