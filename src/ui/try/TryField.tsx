@@ -134,7 +134,7 @@ function atPet(data: GameData, id: string): { data: GameData; field: FieldDef } 
   const sure = Object.fromEntries(
     Object.entries(pets.grades).map(([k, g]) => [
       k,
-      g.drop ? { ...g, drop: { ...g.drop, chance: 1, unlock: {} } } : g,
+      g.drop ? { ...g, drop: { ...g.drop, chance: 1, unlock: { all: [] } } } : g,
     ]),
   ) as typeof pets.grades;
   return atDoor({ ...data, pets: { ...pets, grades: sure } }, at?.id ?? '');

@@ -136,3 +136,19 @@ test('맛보기: 끝까지 자란 강아지를 레어로 승급시키고, 짝패
   await page.getByTestId('combo-go').click();
   await expect(page.getByTestId('combo-need')).toContainText('함께 다니고');
 });
+
+test('맛보기: 펫을 주는 문을 두드리면 공격 안내가 뜨고, 들어가면 싸운다(M8-10c)', async ({
+  page,
+}) => {
+  // 에픽 넷은 주는 조건이 따로 있어, 안내 창이 그 조건을 읽다 멈춘 적이 있다
+  for (const id of ['ember_fox', 'gold_toad', 'seal_pup', 'crow', 'mole', 'bee']) {
+    await page.goto(`/?try=pet.${id}`);
+    await expect(async () => {
+      await page.keyboard.press('KeyE');
+      await expect(page.getByTestId('peek-pet')).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 10_000 });
+    await expect(page.getByTestId('peek-pet')).toContainText('100%');
+    await page.getByTestId('peek-go').click();
+    await expect(page.getByTestId('field-peek')).toHaveCount(0);
+  }
+});
