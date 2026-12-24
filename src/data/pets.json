@@ -870,7 +870,7 @@
       "sound": "꾸잉!",
       "rarity": "epic",
       "from": {
-        "foes": ["foe.seal", "foe.imugi"],
+        "foes": ["foe.seal", "foe.imugi", "foe.thunder_eel"],
         "odd": []
       },
       "likes": {
@@ -915,7 +915,7 @@
       "sound": "까아악!",
       "rarity": "epic",
       "from": {
-        "foes": ["foe.tiger"],
+        "foes": ["foe.tiger", "foe.shadow_crows"],
         "odd": []
       },
       "likes": {

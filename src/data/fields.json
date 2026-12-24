@@ -40,6 +40,31 @@
         "food": { "name": "산나물 음식", "emoji": "🌿", "groups": ["herb"], "items": [] },
         "gem": "fire",
         "alloy": "alloy.moss"
+      },
+      {
+        "id": "thunder",
+        "name": "번개",
+        "emoji": "⚡",
+        "color": "#e67700",
+        "pet": "earth",
+        "food": { "name": "채소 음식", "emoji": "🥬", "groups": ["veg"], "items": [] },
+        "gem": "earth",
+        "alloy": "alloy.copper"
+      },
+      {
+        "id": "shadow",
+        "name": "그림자",
+        "emoji": "🌑",
+        "color": "#5f3dc4",
+        "pet": "light",
+        "food": {
+          "name": "산삼 음식",
+          "emoji": "🌱",
+          "groups": [],
+          "items": ["herb.wild_ginseng", "herb.old_ginseng"]
+        },
+        "gem": "shadow",
+        "alloy": "alloy.silver"
       }
     ]
   },
@@ -1890,7 +1915,31 @@
         "site": "mine.soljae_pit",
         "at": [540, 500]
       },
-      "doors": [],
+      "doors": [
+        {
+          "id": "door.thunder_eel",
+          "at": [620, 230],
+          "again": 4,
+          "fee": 600,
+          "guard": {
+            "rank": "hunt",
+            "foe": "foe.thunder_eel",
+            "hp": 3.7,
+            "damage": 2.3,
+            "loot": [
+              { "item": "loot.eel_skin", "qty": [1, 1] },
+              { "item": "gem.black_pearl", "qty": [1, 1] },
+              { "item": "loot.scale", "qty": [3, 4] }
+            ],
+            "hunt": {
+              "nature": "thunder",
+              "region": "region.soljae",
+              "unlock": { "grade": "grade.g5" },
+              "trace": { "name": "번개 맞은 돌", "emoji": "🪨" }
+            }
+          }
+        }
+      ],
       "props": [
         { "kind": "rock", "x": 637, "y": 143 },
         { "kind": "rock", "x": 598, "y": 145 },
@@ -2551,6 +2600,29 @@
               { "item": "gem.ember_ruby", "qty": [1, 1], "chance": 0.08 },
               { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
+          }
+        },
+        {
+          "id": "door.shadow_crows",
+          "at": [960, 230],
+          "again": 4,
+          "fee": 600,
+          "guard": {
+            "rank": "hunt",
+            "foe": "foe.shadow_crows",
+            "hp": 3.2,
+            "damage": 2.1,
+            "loot": [
+              { "item": "loot.shadow_plume", "qty": [1, 1] },
+              { "item": "ore.rainbow_gold", "qty": [1, 1] },
+              { "item": "loot.plume", "qty": [3, 4] }
+            ],
+            "hunt": {
+              "nature": "shadow",
+              "region": "region.meonmul",
+              "unlock": { "grade": "grade.g5" },
+              "trace": { "name": "새까만 깃", "emoji": "🪶" }
+            }
           }
         }
       ],

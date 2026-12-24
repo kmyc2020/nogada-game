@@ -23,10 +23,12 @@ import {
   stepDuel,
   threats,
   trickOn,
+  webLinks,
   type DuelEvent,
   type DuelPlan,
   type DuelResult,
   type DuelState,
+  type Spot,
   type Threat,
 } from '../../core/duel';
 import { shadow } from '../../gfx/figure';
@@ -41,6 +43,9 @@ import {
   drawField,
   drawHero,
   drawRim,
+  drawBolt,
+  drawCrow,
+  drawEel,
   drawFog,
   drawMoth,
   drawTails,
@@ -49,6 +54,9 @@ import {
   textAt,
   type Theme,
 } from './draw';
+
+/** 뒤따라오는 내 그림자의 빛깔 */
+const DARK = '#1f1838';
 
 const OVER_MS = 1500;
 /** 맞는 순간 잠깐 멈추는 시간: 손맛 */
@@ -126,6 +134,13 @@ export function createDuelScene(
   let stageAt = -1e9;
   /** 안개의 짙기(천천히 바뀐다) */
   let fog = 0;
+  /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
+  let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
+  /** 장어의 마디. 머리를 따라 끌려온다 */
+  const coil = Array.from({ length: enemy.aura === 'eel' ? 15 : 0 }, (_, i) => ({
+    x: s.foe.x,
+    y: s.foe.y - i * 8,
+  }));
   const controls = opts.controls ?? new Controls();
   let notes: Note[] = [];
   let sparks: Spark[] = [];
@@ -152,6 +167,10 @@ export function createDuelScene(
           note(e.x - 18, e.y - 30, String(e.amount), '#f76707', 17);
           burst(e.x, e.y, '#ff922b', 6, 90);
           break;
+        }
+        if (e.spark) {
+          note(e.x - 20, e.y - 34, '⚡', '#f08c00', 22);
+          burst(e.x, e.y, '#ffe066', 12, 200);
         }
         foeFlash = now;
         stopUntil = now + (e.heavy ? STOP_HEAVY_MS : STOP_LIGHT_MS);
@@ -241,6 +260,15 @@ export function createDuelScene(
         floodAt = now;
         shake = 9;
         break;
+      case 'zap':
+        zap = { at: now, spots: e.spots };
+        shake = Math.max(shake, 4);
+        break;
+      case 'shock':
+        note(e.x, e.y - 40, label('shock'), '#e67700', 24);
+        burst(e.x, e.y, '#ffe066', 22, 240);
+        shake = 10;
+        break;
       case 'fake':
         note(e.x, e.y - 34, label('fake'), '#5c5c5c', 18);
         burst(e.x, e.y, '#ff922b', 12, 150);
@@ -286,6 +314,17 @@ export function createDuelScene(
     const { dive, phase: act } = s.foe;
     const thick = dive ? 1 : foeStage(plan, s)?.fog && act !== 'stunned' ? 0.85 : 0;
     fog += (thick - fog) * Math.min(1, dt * 5);
+    for (const [i, v] of coil.entries()) {
+      const to = i === 0 ? s.foe : coil[i - 1]!;
+      const d = Math.hypot(to.x - v.x, to.y - v.y);
+      const slack = i === 0 ? 0 : 8;
+      if (d <= slack) continue;
+      // 헤엄치듯 옆으로 조금씩 흔들린다
+      const sway = calm || i === 0 ? 0 : Math.sin(now / 120 - i * 0.7) * 0.7;
+      const [ux, uy] = [(to.x - v.x) / d, (to.y - v.y) / d];
+      v.x += ux * (d - slack) - uy * sway;
+      v.y += uy * (d - slack) + ux * sway;
+    }
     stepDuel(plan, s, dtMs, controls.take());
     for (const e of s.events) show(e);
     if (s.outcome !== 'playing') {
@@ -344,8 +383,115 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 밀려오는 장막: 틈만 비워 두고 줄지어 온다. 오기 전에는 틈이 날 자리만 푸르게 보인다 */
+  function drawWall(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'wall' }>) {
+    const flat = th.nx !== 0;
+    const at = th.at * (flat ? th.nx : th.ny);
+    const { left, top, right, bottom } = ARENA;
+    const [lo, hi] = flat ? [top, bottom] : [left, right];
+    g.save();
+    g.beginPath();
+    g.rect(left, top, right - left, bottom - top);
+    g.clip();
+    /** 가로지르는 쪽 c, 밀려오는 쪽 a → 화면 자리 */
+    const spot = (c: number, a: number) => (flat ? { x: a, y: c } : { x: c, y: a });
+    const box = (c0: number, c1: number, a0: number, a1: number, color: string) => {
+      const [p, q] = [spot(c0, a0), spot(c1, a1)];
+      g.fillStyle = color;
+      g.fillRect(Math.min(p.x, q.x), Math.min(p.y, q.y), Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+    };
+    const [g0, g1] = [th.gap - th.half, th.gap + th.half];
+    const ahead = at + (flat ? th.nx : th.ny) * (th.soon ? 70 * th.progress : 46);
+    box(g0, g1, at, ahead, 'rgba(116,192,252,0.4)');
+    if (!th.soon) {
+      for (const [c0, c1] of [
+        [lo, g0],
+        [g1, hi],
+      ] as const)
+        box(c0, c1, at - 9, at + 9, 'rgba(255,60,40,0.4)');
+      const turn = flat ? (th.nx > 0 ? Math.PI / 2 : -Math.PI / 2) : th.ny > 0 ? Math.PI : 0;
+      for (let c = lo + 8; c < hi; c += 25) {
+        if (c > g0 - 4 && c < g1 + 4) continue;
+        const v = spot(c, at);
+        if (enemy.aura !== 'flock') emojiAt(g, th.emoji, v.x, v.y, 17);
+        else {
+          g.save();
+          g.translate(v.x, v.y);
+          g.rotate(turn);
+          drawCrow(g, 9, { open: calm ? 0.8 : 0.7 + Math.sin(now / 60 + c) * 0.3, glow: true });
+          g.restore();
+        }
+      }
+    }
+    g.restore();
+  }
+
+  /** 심어 둔 구슬과 그 사이의 줄. 번개가 흐른 순간에는 번쩍인다 */
+  function drawWeb(g: CanvasRenderingContext2D) {
+    for (const h of s.hazards) {
+      if (h.kind !== 'web') continue;
+      g.strokeStyle = 'rgba(230,119,0,0.55)';
+      g.lineWidth = 2;
+      g.setLineDash([4, 6]);
+      for (const [a, b] of webLinks(h.spots)) {
+        g.beginPath();
+        g.moveTo(a.x, a.y);
+        g.lineTo(b.x, b.y);
+        g.stroke();
+      }
+      g.setLineDash([]);
+      const beat = calm ? 0 : Math.sin(now / 90) * 2;
+      for (const v of h.spots) {
+        shadow(g, v.x, v.y + h.r, h.r);
+        disc(g, v.x, v.y, h.r + 5 + beat, 'rgba(255,224,102,0.4)');
+        disc(g, v.x, v.y, h.r, '#f59f00');
+        disc(g, v.x - 3, v.y - 3, h.r * 0.55, '#fff3bf');
+        emojiAt(g, h.emoji, v.x, v.y, h.r * 1.3);
+      }
+    }
+    const age = now - zap.at;
+    if (age > 190 || s.outcome !== 'playing') return;
+    g.globalAlpha = 1 - age / 240;
+    for (const [a, b] of webLinks(zap.spots)) drawBolt(g, a, b, Math.floor(now / 45), 4);
+    g.globalAlpha = 1;
+  }
+
+  /** 뒤따라오는 내 그림자와, 곧 밟을 길 */
+  function drawShade(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'circle' }>) {
+    const h = s.hazards.find((v) => v.id === th.hazard);
+    if (h?.kind === 'shade')
+      for (let i = 6; i < h.path.length; i += 7) {
+        const { x, y } = h.path[i]!;
+        disc(g, x, y + 12, 2.6, 'rgba(48,30,92,0.45)');
+      }
+    const ready = th.progress >= 1;
+    disc(g, th.x, th.y + 2, th.r, ready ? 'rgba(90,40,150,0.35)' : 'rgba(90,40,150,0.15)');
+    ring(g, th.x, th.y + 2, th.r, th.progress, ready ? '#c92a2a' : '#6741d9');
+    g.save();
+    g.globalAlpha = ready ? 0.85 : 0.45;
+    g.translate(th.x, th.y);
+    const bob = calm ? 0 : Math.sin(now / 65);
+    disc(g, 0, -10, 8, DARK);
+    g.beginPath();
+    g.roundRect(-9, -4, 18, 17, 5);
+    g.rect(-6, 12, 4, 5 + bob * 2);
+    g.rect(2, 12, 4, 5 - bob * 2);
+    g.ellipse(0, -14, 14, 4.5, 0, 0, TAU);
+    g.fill();
+    for (const side of [-1, 1]) disc(g, side * 3, -9, 1.6, '#ff6b6b');
+    g.restore();
+  }
+
   function drawThreats(g: CanvasRenderingContext2D) {
     for (const th of threats(plan, s)) {
+      if (th.kind === 'wall') {
+        drawWall(g, th);
+        continue;
+      }
+      if (th.kind === 'circle' && th.shade) {
+        drawShade(g, th);
+        continue;
+      }
       if (th.kind === 'ring') {
         drawRing(g, th);
         continue;
@@ -502,13 +648,28 @@ export function createDuelScene(
     }
   }
 
+  /** 까마귀 떼: 우두머리 둘레를 작은 것들이 돈다. 고비마다 늘어난다 */
+  function drawFlock(g: CanvasRenderingContext2D, x: number, y: number) {
+    const many = 4 + s.foe.stage * 3;
+    for (let i = 0; i < many; i++) {
+      const a = (i / many) * TAU + (calm ? 0 : now / 900);
+      const far = enemy.radius + 20 + (i % 3) * 9;
+      g.save();
+      g.translate(x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8);
+      g.rotate(a + Math.PI);
+      drawCrow(g, 7, { open: calm ? 0.8 : 0.7 + Math.sin(now / 55 + i * 2) * 0.3, glow: false });
+      g.restore();
+    }
+  }
+
   /** 큰 날개를 가진 적: 날개를 치고, 덮칠 때는 가는 쪽으로 몸을 눕힌다 */
   function drawWinged(g: CanvasRenderingContext2D) {
     const f = s.foe;
     const beat = f.phase === 'act' ? 45 : f.phase === 'windup' ? 70 : 130;
     const resting = foeIsOpen(plan, s);
     const open = resting ? 0.45 : calm ? 0.95 : 0.82 + Math.sin(now / beat) * 0.22;
-    drawMoth(g, enemy.radius, { open, glow: f.enraged });
+    const draw = enemy.aura === 'flock' ? drawCrow : drawMoth;
+    draw(g, enemy.radius, { open, glow: f.enraged });
   }
 
   /** 맞바람: 적에게서 바깥으로 달리는 줄기 */
@@ -602,12 +763,30 @@ export function createDuelScene(
         drawWinged(g);
         g.restore();
       }
+    const winged = enemy.aura === 'wing' || enemy.aura === 'flock';
+    if (enemy.aura === 'flock') {
+      if (s.outcome === 'playing') drawFlock(g, f.x + dx, f.y - lift);
+      // 까마귀는 늘 노리는 쪽으로 머리를 둔다
+      rot += f.dir + Math.PI / 2;
+    }
+    if (enemy.aura === 'eel') {
+      const hot = foeIsCurled(plan, s) || (f.phase === 'act' && move.kind === 'charge');
+      drawEel(g, coil, r, { dir: f.dir, hot, glow: f.enraged, now, lift });
+      if (hot && !calm)
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU + Math.floor(now / 70) * 1.7;
+          const out = { x: f.x + Math.cos(a) * r * 1.9, y: f.y - lift + Math.sin(a) * r * 1.9 };
+          drawBolt(g, { x: f.x, y: f.y - lift }, out, i + Math.floor(now / 60), 2);
+        }
+    }
     g.save();
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
-    g.scale(Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
-    if (foeIsCurled(plan, s)) {
+    g.scale(!winged && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
+    if (enemy.aura === 'eel') {
+      // 몸은 위에서 마디로 그렸다
+    } else if (foeIsCurled(plan, s)) {
       g.fillStyle = '#6b4f35';
       g.beginPath();
       for (let i = 0; i < 28; i++) {
@@ -618,7 +797,7 @@ export function createDuelScene(
       g.closePath();
       g.fill();
       disc(g, 0, 0, r * 0.7, '#8a6a49');
-    } else if (enemy.aura === 'wing') drawWinged(g);
+    } else if (winged) drawWinged(g);
     else {
       foeAt(g, enemy, 0, r * 0.12, r * 2.3);
     }
@@ -797,6 +976,7 @@ export function createDuelScene(
     drawMood(g);
     drawCraft(g);
     drawWind(g);
+    drawWeb(g);
     // 안개가 짙으면 맞을 자리를 안개 위에 그린다
     const foggy = fog > 0.05 && s.outcome === 'playing';
     if (s.outcome === 'playing' && !foggy) drawThreats(g);
@@ -812,7 +992,7 @@ export function createDuelScene(
     }
     if (s.pet && s.pet.y > Math.max(s.me.y, s.foe.y)) drawFriend(g);
     if (foggy) {
-      drawFog(g, s.me, fog, now);
+      drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawThreats(g);
       if (foeIsAway(s)) drawEyes(g);
       else if (s.foe.dive) drawFoe(g);

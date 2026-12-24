@@ -300,6 +300,27 @@
       "note": "객주 짐(10상자)을 맡을 수 있게 된다"
     },
     {
+      "id": "tool.carrier.crow",
+      "name": "깃털 지게",
+      "emoji": "🪶",
+      "slot": "slot.carrier",
+      "tier": 3,
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          { "item": "loot.shadow_plume", "qty": 2 },
+          { "item": "wood.oak", "qty": 12 }
+        ]
+      },
+      "desc": "그림자 깃을 엮은 지게. 짐이 깃처럼 가벼워 더 많이 지고도 덜 기웁니다.",
+      "price": 28000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "carry.capacity", "add": 7 },
+        { "stat": "carry.stability", "mul": 1.6 }
+      ]
+    },
+    {
       "id": "tool.shoes.straw",
       "name": "짚신",
       "emoji": "🩴",
@@ -333,6 +354,27 @@
           "stat": "carry.grip",
           "mul": 2
         }
+      ]
+    },
+    {
+      "id": "tool.shoes.eel",
+      "name": "번개 장화",
+      "emoji": "⚡",
+      "slot": "slot.shoes",
+      "tier": 3,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.eel_skin", "qty": 2 },
+          { "item": "loot.skin", "qty": 4 }
+        ]
+      },
+      "desc": "번개 장어 가죽으로 지은 장화. 턱에 걸려도 짐이 거의 흔들리지 않습니다.",
+      "price": 24000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "carry.grip", "mul": 3 },
+        { "stat": "carry.stability", "mul": 1.2 }
       ]
     },
     {

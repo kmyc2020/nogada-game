@@ -788,6 +788,32 @@
     "note": "병에 담아 두면 어두워질수록 은은하게 빛나는 가루"
   },
   {
+    "id": "loot.eel_skin",
+    "name": "번개 장어 가죽",
+    "emoji": "⚡",
+    "color": "#f2b01e",
+    "category": "loot",
+    "basePrice": 3000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "epic",
+    "wild": true,
+    "note": "문지르면 찌르르하고, 물에 젖어도 미끄러지지 않는 가죽"
+  },
+  {
+    "id": "loot.shadow_plume",
+    "name": "그림자 깃",
+    "emoji": "🪶",
+    "color": "#3b3166",
+    "category": "loot",
+    "basePrice": 3000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "epic",
+    "wild": true,
+    "note": "달빛 아래서도 그림자가 지지 않는 새까만 깃"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

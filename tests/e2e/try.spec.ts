@@ -156,6 +156,8 @@ test('맛보기: 펫을 주는 문을 두드리면 공격 안내가 뜨고, 들�
 for (const [hunt, name, tip] of [
   ['ember_fox', '잿불 여우', '그림자가 있는 하나가 진짜'],
   ['mist_moth', '안개 나방', '스쳐 갈 때 치면'],
+  ['thunder_eel', '번개 장어', '제 번개에 주저앉아요'],
+  ['shadow_crows', '그림자 까마귀 떼', '푸르게 빈 틈으로'],
 ] as const)
   test(`맛보기: 큰 사냥의 ${name} 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)`, async ({
     page,

@@ -122,6 +122,7 @@ export type DuelEvent =
       heavy: boolean;
       open: boolean;
       burn?: true;
+      spark?: true;
     }
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
@@ -143,6 +144,9 @@ export type DuelEvent =
   /** 온통 덮쳤다 / 둔갑: 가짜를 쳤다, 진짜를 찾았다 (M8-06a) */
   | { type: 'flood' }
   | { type: 'fake'; x: number; y: number }
+  /** 돌진하던 적이 제가 심은 번개 구슬에 부딪혔다 / 그물에 번개가 흘렀다 */
+  | { type: 'shock'; x: number; y: number }
+  | { type: 'zap'; spots: Spot[] }
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
@@ -189,6 +193,27 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       hit: boolean;
     }
   | { kind: 'flood'; at: number; spots: Spot[]; r: number }
+  /** 번개 그물: 구슬들과, 다음에 번개가 흐르는 시각과 남은 번 */
+  | {
+      kind: 'web';
+      at: number;
+      spots: Spot[];
+      r: number;
+      half: number;
+      every: number;
+      left: number;
+      stun: number;
+    }
+  /** 장막: (nx, ny) 쪽으로 밀려간다. gap은 가로 방향으로 틈의 한가운데 */
+  | { kind: 'wall'; nx: number; ny: number; speed: number; gap: number; half: number; hit: boolean }
+  /** 뒤늦게 따라오는 내 그림자. path는 아직 안 걸은 길 */
+  | {
+      kind: 'shade';
+      until: number;
+      lag: number;
+      r: number;
+      path: { t: number; x: number; y: number }[];
+    }
 );
 
 export interface Spot {
@@ -225,6 +250,8 @@ export interface DuelState {
     counterUntil: number;
     /** 모아치기의 메아리가 들어갈 때와 방향 */
     echo: { at: number; dir: number } | null;
+    /** 지금까지 맞힌 치기의 수(번개 촉) */
+    hits: number;
     /** 이 싸움에서 다시 일어난 적이 있다 */
     risen: boolean;
     /** 조금 일찍 누른 공격을 기억하는 시각 */
@@ -308,13 +335,23 @@ export interface DuelState {
 /** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
 export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatConfig {
   if (!trait) return config;
-  const { charge = 1, heavy = 1, throw: stone = 1, throwCooldown = 1, burn, safe = 1 } = trait.mods;
+  const {
+    charge = 1,
+    heavy = 1,
+    throw: stone = 1,
+    throwCooldown = 1,
+    safe = 1,
+    open = 1,
+    burn,
+    spark,
+  } = trait.mods;
   const { player } = config;
   return {
     ...config,
     player: {
       ...player,
       chargeMs: Math.round(player.chargeMs * charge),
+      openMul: player.openMul * open,
       dash: { ...player.dash, safeMs: Math.round(player.dash.safeMs * safe) },
       throw: {
         ...player.throw,
@@ -327,6 +364,7 @@ export function withTrait(config: CombatConfig, trait: TraitDef | null): CombatC
       heavy: { ...w.heavy, damage: Math.round(w.heavy.damage * heavy) },
     })),
     ...(burn && { burn }),
+    ...(spark && { spark }),
   };
 }
 
@@ -342,6 +380,8 @@ export type Threat =
       emoji?: string;
       hazard?: number;
       pool?: boolean;
+      /** 따라오는 그림자 */
+      shade?: boolean;
     }
   | {
       kind: 'ring';
@@ -366,8 +406,23 @@ export type Threat =
       emoji: string;
       hazard: number;
     }
+  /** 밀려오는 장막. at은 (nx, ny) 쪽으로 잰 자리, soon이면 아직 오지 않고 틈만 보인다 */
+  | {
+      kind: 'wall';
+      nx: number;
+      ny: number;
+      at: number;
+      gap: number;
+      half: number;
+      speed: number;
+      progress: number;
+      emoji: string;
+      soon: boolean;
+      hazard: number;
+    }
   | {
       kind: 'lane';
+      hazard?: number;
       x: number;
       y: number;
       dx: number;
@@ -456,6 +511,27 @@ const RING_TELL = 600;
 const ringRadius = (p: DuelPlan, ageMs: number, speed: number) =>
   duelEnemy(p).radius + (speed * Math.max(0, ageMs)) / 1000;
 
+/** 번개가 흐르기 앞서 줄이 달아오르는 시간, 장막이 오기 앞서 틈을 보여 주는 시간 */
+const WEB_TELL = 850;
+const WALL_TELL = 800;
+
+/** 그물의 줄: 이웃한 구슬끼리 */
+export const webLinks = (spots: readonly Spot[]): [Spot, Spot][] =>
+  spots.map((a, i) => [a, spots[(i + 1) % spots.length]!]);
+
+/** (nx, ny) 쪽으로 잰 싸움터의 두 끝 */
+const span = (nx: number, ny: number): [number, number] =>
+  nx > 0
+    ? [ARENA.left, ARENA.right]
+    : nx < 0
+      ? [-ARENA.right, -ARENA.left]
+      : ny > 0
+        ? [ARENA.top, ARENA.bottom]
+        : [-ARENA.bottom, -ARENA.top];
+
+const wallAt = (s: DuelState, w: { nx: number; ny: number; speed: number; born: number }) =>
+  span(w.nx, w.ny)[0] + (w.speed * Math.max(0, s.t - w.born)) / 1000;
+
 /** 겹마다 틈이 어느 쪽인가. 내가 선 쪽에서 turn만큼 비켜난 곳부터 돌아간다 */
 const ringGaps = (move: Extract<CombatMove, { kind: 'ring' }>, s: DuelState, i: number) =>
   Array.from(
@@ -481,6 +557,45 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
   const list: Threat[] = [];
   for (const h of s.hazards) {
     const { emoji } = h;
+    if (h.kind === 'web') {
+      // 번개가 흐르기 조금 앞서 줄이 달아오른다
+      const progress = 1 - (h.at - s.t) / WEB_TELL;
+      if (progress < 0) continue;
+      for (const [a, b] of webLinks(h.spots)) {
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+        list.push({ kind: 'lane', ...a, dx, dy, half: h.half, length, progress, hazard: h.id });
+      }
+      continue;
+    }
+    if (h.kind === 'wall') {
+      const wait = h.born - s.t;
+      if (wait > WALL_TELL) continue;
+      const { nx, ny, gap, half, speed, id } = h;
+      const progress = clamp(1 - wait / WALL_TELL, 0, 1);
+      const at = wallAt(s, h);
+      list.push({
+        kind: 'wall',
+        nx,
+        ny,
+        at,
+        gap,
+        half,
+        speed,
+        progress,
+        emoji,
+        soon: wait > 0,
+        hazard: id,
+      });
+      continue;
+    }
+    if (h.kind === 'shade') {
+      const progress = clamp((s.t - h.born) / h.lag, 0, 1);
+      const { x, y } = h.path[0] ?? s.me;
+      if (s.t >= h.born)
+        list.push({ kind: 'circle', x, y, r: h.r, progress, hazard: h.id, shade: true });
+      continue;
+    }
     const { x, y } = h.kind === 'flood' ? h.spots[0]! : h;
     if (s.t < h.born) {
       // 붙어 있어도 다음 겹의 틈을 찾아갈 수 있게 미리 보여 준다
@@ -652,6 +767,7 @@ export function startDuel(p: DuelPlan): DuelState {
       rollSafeUntil: 0,
       counterUntil: 0,
       echo: null,
+      hits: 0,
       risen: false,
       bufferedAt: -1e9,
       throwReadyAt: 0,
@@ -1049,6 +1165,8 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
   }
 }
 
+const SPARK_EVERY = 4;
+
 function landStrike(
   p: DuelPlan,
   s: DuelState,
@@ -1080,11 +1198,22 @@ function landStrike(
   // 공격을 흘린 뒤의 한 대(틈새 치기)
   const flow = s.t < me.counterUntil ? 1 + talentsOf(p).counter : 1;
   me.counterUntil = 0;
-  const amount = dealt(p, s, strike.damage * flow, curled);
+  // 네 번째 치기마다 번개가 따라 떨어진다(번개 촉)
+  if (!heavy) me.hits += 1;
+  const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
+  const amount = dealt(p, s, strike.damage * flow * (1 + spark), curled);
   foe.hp = Math.max(0, foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
   const hy = foe.y - Math.sin(dir) * enemy.radius * 0.5;
-  s.events.push({ type: 'hit', x: hx, y: hy, amount, heavy, open });
+  s.events.push({
+    type: 'hit',
+    x: hx,
+    y: hy,
+    amount,
+    heavy,
+    open,
+    ...(spark > 0 && { spark: true }),
+  });
   if (foe.hp <= 0) {
     s.outcome = 'won';
     return;
@@ -1450,6 +1579,7 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
         });
       }
       if (!f.struck && touchMe(p, s, move.damage, f.x, f.y, r)) f.struck = true;
+      if (shortOut(p, s)) return;
       const hitX = f.x <= ARENA.left + r || f.x >= ARENA.right - r;
       const hitY = f.y <= ARENA.top + r || f.y >= ARENA.bottom - r;
       if (hitX || hitY) {
@@ -1540,6 +1670,30 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'flood':
       setPhase(s, 'act', move.waves * move.every);
       spread(p, s, move);
+      return;
+    case 'web':
+      castWeb(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'sweep':
+      castWalls(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'shade':
+      s.hazards = s.hazards.filter((h) => h.kind !== 'shade');
+      for (let i = 0; i < move.count; i++)
+        s.hazards.push({
+          kind: 'shade',
+          id: s.hazardCount++,
+          born: s.t,
+          until: s.t + move.hold,
+          lag: move.lag * (i + 1),
+          r: move.radius,
+          path: [],
+          damage: move.damage,
+          emoji: '',
+        });
+      setPhase(s, 'recover', move.recover);
       return;
     case 'veil':
       setPhase(s, 'act', 1e9);
@@ -1664,6 +1818,90 @@ function blow(
   shoot(s, move, throwAngles({ ...move, count: move.count + (turn % 2) }, foe.dir));
 }
 
+// ── 번개 그물과 장막 (M8-06a) ───────────────────────────────
+
+/** 구슬을 싸움터 둘레에 고르게 심는다. 먼저 있던 그물은 걷는다 */
+function castWeb(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'web' }>): void {
+  const id = s.hazardCount++;
+  const turn = createRng(p.seed, 'duel-web', id).range(0, Math.PI * 2);
+  s.hazards = s.hazards.filter((h) => h.kind !== 'web');
+  s.hazards.push({
+    kind: 'web',
+    id,
+    born: s.t,
+    at: s.t + move.every,
+    spots: Array.from({ length: move.nodes }, (_, i) => {
+      const a = turn + (i / move.nodes) * Math.PI * 2;
+      return {
+        x: (ARENA.left + ARENA.right) / 2 + Math.cos(a) * 118,
+        y: (ARENA.top + ARENA.bottom) / 2 + Math.sin(a) * 142,
+      };
+    }),
+    r: move.radius,
+    half: move.half,
+    every: move.every,
+    left: move.strikes,
+    stun: move.stun,
+    damage: move.damage,
+    emoji: move.emoji,
+  });
+}
+
+/** 돌진하던 적이 구슬에 부딪혔으면 감전되어 주저앉고 그물이 걷힌다 */
+function shortOut(p: DuelPlan, s: DuelState): boolean {
+  const { foe } = s;
+  const r = duelEnemy(p).radius;
+  for (const h of s.hazards) {
+    if (h.kind !== 'web') continue;
+    const node = h.spots.find((v) => Math.hypot(v.x - foe.x, v.y - foe.y) <= h.r + r);
+    if (!node) continue;
+    s.hazards = s.hazards.filter((v) => v !== h);
+    floor(p, s, h.stun);
+    s.events.push({ type: 'shock', x: node.x, y: node.y });
+    return true;
+  }
+  return false;
+}
+
+/** 나에게서 먼 쪽 끝에서 밀려온다. 틈은 앞의 틈에서 걸어서 닿을 만한 곳에 난다 */
+function castWalls(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'sweep' }>): void {
+  const { me } = s;
+  const rng = createRng(p.seed, 'duel-sweep', s.hazardCount);
+  const half = move.gap / 2;
+  let last: number | null = null;
+  const flat = rng.chance(0.4);
+  const nx = flat ? (me.x > (ARENA.left + ARENA.right) / 2 ? 1 : -1) : 0;
+  const ny = flat ? 0 : me.y > (ARENA.top + ARENA.bottom) / 2 ? 1 : -1;
+  const [lo, hi] = flat ? [ARENA.top, ARENA.bottom] : [ARENA.left, ARENA.right];
+  // 다음 줄이 올 때까지 여유 있게 걸을 수 있는 거리
+  const walk = (p.config.player.speed * (move.every - 350)) / 1000 + half;
+  for (let i = 0; i < move.waves; i++) {
+    const from: number = last ?? (flat ? me.y : me.x);
+    const reach = Math.max(60, walk);
+    const gap = rng.range(
+      Math.max(lo + half, Math.min(hi - half, from - reach)),
+      Math.min(hi - half, Math.max(lo + half, from + reach)),
+    );
+    s.hazards.push({
+      kind: 'wall',
+      id: s.hazardCount++,
+      born: s.t + WALL_TELL + i * move.every,
+      nx,
+      ny,
+      speed: move.speed,
+      gap,
+      half,
+      hit: false,
+      damage: move.damage,
+      emoji: move.emoji,
+    });
+    last = gap;
+  }
+}
+
+/** 장막의 두께 */
+const WALL_WIDTH = 16;
+
 /** 떨어뜨릴 자리를 차례로 표시한다 */
 function dropMarks(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'rain' }>): void {
   const f = s.foe;
@@ -1736,6 +1974,13 @@ function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'fl
   }
 }
 
+/** 두 점을 잇는 줄에서 나와 가장 가까운 곳 */
+function nearest(v: Spot, a: Spot, b: Spot): Spot {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const k = clamp(((v.x - a.x) * dx + (v.y - a.y) * dy) / Math.max(1, dx * dx + dy * dy), 0, 1);
+  return { x: a.x + dx * k, y: a.y + dy * k };
+}
+
 /** 고인 것을 밟으면 떨어진 것에 맞는 것보다 덜 다친다 */
 const POOL_MUL = 0.6;
 
@@ -1748,7 +1993,40 @@ function stepHazards(p: DuelPlan, s: DuelState): void {
       left.push(h);
       continue;
     }
-    if (h.kind === 'mark') {
+    if (h.kind === 'web') {
+      if (s.t >= h.at) {
+        h.at += h.every;
+        h.left -= 1;
+        s.events.push({ type: 'zap', spots: h.spots });
+        for (const [a, b] of webLinks(h.spots)) {
+          const near = nearest(me, a, b);
+          if (Math.hypot(me.x - near.x, me.y - near.y) > h.half + body * 0.7) continue;
+          hurtMe(p, s, h.damage, near.x, near.y + 1);
+          break;
+        }
+      }
+      if (h.left > 0) left.push(h);
+    } else if (h.kind === 'wall') {
+      const at = wallAt(s, h);
+      if (at > span(h.nx, h.ny)[1] + WALL_WIDTH) continue;
+      const mine = me.x * h.nx + me.y * h.ny;
+      const across = h.nx === 0 ? me.x : me.y;
+      if (!h.hit && Math.abs(mine - at) < WALL_WIDTH / 2 + body * 0.4)
+        // 발만 걸쳐도 봐준다
+        if (Math.abs(across - h.gap) > h.half - body * 0.3) {
+          const safe = s.t < me.safeUntil;
+          hurtMe(p, s, h.damage, me.x - h.nx, me.y - h.ny);
+          h.hit = !safe;
+        }
+      left.push(h);
+    } else if (h.kind === 'shade') {
+      if (s.t >= h.until) continue;
+      h.path.push({ t: s.t, x: me.x, y: me.y });
+      while (h.path.length > 1 && h.path[1]!.t <= s.t - h.lag) h.path.shift();
+      const { x, y } = h.path[0]!;
+      if (s.t - h.born >= h.lag) touchMe(p, s, h.damage, x, y, h.r);
+      left.push(h);
+    } else if (h.kind === 'mark') {
       if (h.follow) {
         const at = prey(p, s);
         h.x = at.x;

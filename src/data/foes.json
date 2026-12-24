@@ -4511,7 +4511,7 @@
         "below": 0.34,
         "name": "한 치 앞이 보이지 않는다",
         "mood": "#5f5a86",
-        "fog": true,
+        "fog": "mist",
         "enter": ["move.veil_deep"],
         "phrases": [
           { "weight": 3, "moves": ["move.veil_deep"] },
@@ -4522,6 +4522,325 @@
       },
       "winText": "나방이 날개를 털어 반짝이는 가루를 한 줌 남기고, 안개가 걷혔습니다.",
       "loseText": "안개 속을 돌고 돌다 보니 다시 마을 어귀였습니다."
+    },
+    "foe.thunder_eel": {
+      "hp": 900,
+      "radius": 25,
+      "speed": 82,
+      "gapMs": 420,
+      "moves": [
+        {
+          "id": "move.bolt",
+          "kind": "rain",
+          "name": "번개 떨어뜨리기",
+          "windup": 540,
+          "recover": 150,
+          "shape": "chase",
+          "count": 4,
+          "every": 400,
+          "delay": 760,
+          "radius": 32,
+          "damage": 12,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.rush",
+          "kind": "charge",
+          "name": "번개 돌진",
+          "windup": 700,
+          "recover": 150,
+          "speed": 450,
+          "bounces": 0,
+          "stun": 1200,
+          "damage": 18
+        },
+        {
+          "id": "move.rush_wild",
+          "kind": "charge",
+          "name": "미친 번개 돌진",
+          "windup": 660,
+          "recover": 150,
+          "speed": 430,
+          "bounces": 2,
+          "stun": 1700,
+          "damage": 18,
+          "trail": { "every": 44, "radius": 15, "stay": 1500, "damage": 9, "emoji": "⚡" }
+        },
+        {
+          "id": "move.swirl",
+          "kind": "gust",
+          "name": "소용돌이",
+          "windup": 600,
+          "recover": 120,
+          "hold": 2100,
+          "push": -66,
+          "every": 620,
+          "count": 5,
+          "spread": 150,
+          "speed": 165,
+          "damage": 10,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.burst",
+          "kind": "swipe",
+          "name": "번개 터뜨리기",
+          "windup": 760,
+          "recover": 1250,
+          "open": true,
+          "radius": 98,
+          "damage": 20
+        },
+        {
+          "id": "move.charged",
+          "kind": "curl",
+          "name": "번개 두르기",
+          "windup": 300,
+          "recover": 900,
+          "hold": 1500,
+          "thorns": 11,
+          "open": true
+        },
+        {
+          "id": "move.ring",
+          "kind": "ring",
+          "name": "번개 고리",
+          "windup": 740,
+          "recover": 250,
+          "rings": 3,
+          "every": 680,
+          "speed": 145,
+          "gaps": 2,
+          "gap": 78,
+          "turn": 60,
+          "damage": 12,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.web",
+          "kind": "web",
+          "name": "번개 구슬 심기",
+          "windup": 640,
+          "recover": 200,
+          "nodes": 3,
+          "radius": 11,
+          "half": 9,
+          "every": 1700,
+          "strikes": 5,
+          "stun": 2900,
+          "damage": 16,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.web_wide",
+          "kind": "web",
+          "name": "번개 구슬 가득",
+          "windup": 640,
+          "recover": 200,
+          "nodes": 5,
+          "radius": 11,
+          "half": 9,
+          "every": 1500,
+          "strikes": 6,
+          "stun": 3100,
+          "damage": 16,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.gulp",
+          "kind": "rest",
+          "name": "물 마시기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.bolt", "move.burst"] },
+        { "weight": 3, "moves": ["move.swirl", "move.burst"] },
+        { "weight": 2, "moves": ["move.rush", "move.gulp"] }
+      ],
+      "rage": {
+        "below": 0.68,
+        "name": "장어가 번개 구슬을 심는다",
+        "mood": "#1c7ed6",
+        "enter": ["move.web"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.web", "move.rush"] },
+          { "weight": 3, "moves": ["move.ring", "move.burst"] },
+          { "weight": 2, "moves": ["move.swirl", "move.burst"] },
+          { "weight": 2, "moves": ["move.bolt", "move.charged"] }
+        ]
+      },
+      "last": {
+        "below": 0.34,
+        "name": "갱 안에 번개가 친다",
+        "mood": "#e67700",
+        "enter": ["move.web_wide"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.web_wide", "move.rush_wild"] },
+          { "weight": 3, "moves": ["move.bolt", "move.swirl", "move.burst"] },
+          { "weight": 2, "moves": ["move.ring", "move.charged"] },
+          { "weight": 2, "moves": ["move.web", "move.rush", "move.burst"] }
+        ]
+      },
+      "winText": "장어가 허물처럼 가죽을 벗어 두고 깊은 물로 돌아갔습니다. 갱 안이 조용해졌습니다.",
+      "loseText": "온몸이 찌르르해서 정신을 차려 보니 갱 어귀였습니다."
+    },
+    "foe.shadow_crows": {
+      "hp": 900,
+      "radius": 24,
+      "speed": 90,
+      "gapMs": 400,
+      "moves": [
+        {
+          "id": "move.quills",
+          "kind": "throw",
+          "name": "깃 날리기",
+          "windup": 540,
+          "recover": 250,
+          "count": 5,
+          "spread": 80,
+          "speed": 205,
+          "damage": 11,
+          "emoji": "🪶"
+        },
+        {
+          "id": "move.dive",
+          "kind": "charge",
+          "name": "내리꽂기",
+          "windup": 660,
+          "recover": 150,
+          "speed": 460,
+          "bounces": 0,
+          "stun": 1250,
+          "damage": 18
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "쪼아 덮치기",
+          "windup": 480,
+          "recover": 180,
+          "radius": 52,
+          "air": 320,
+          "damage": 14
+        },
+        {
+          "id": "move.wing",
+          "kind": "swipe",
+          "name": "날개 치기",
+          "windup": 680,
+          "recover": 1200,
+          "open": true,
+          "radius": 90,
+          "damage": 18
+        },
+        {
+          "id": "move.rainquill",
+          "kind": "rain",
+          "name": "깃 소나기",
+          "windup": 560,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 8,
+          "every": 170,
+          "delay": 850,
+          "radius": 33,
+          "damage": 12,
+          "emoji": "🪶"
+        },
+        {
+          "id": "move.curtain",
+          "kind": "sweep",
+          "name": "까마귀 장막",
+          "windup": 620,
+          "recover": 700,
+          "waves": 2,
+          "every": 1500,
+          "speed": 135,
+          "gap": 92,
+          "damage": 14,
+          "emoji": "🐦‍⬛"
+        },
+        {
+          "id": "move.curtains",
+          "kind": "sweep",
+          "name": "하늘 가린 장막",
+          "windup": 620,
+          "recover": 900,
+          "waves": 4,
+          "every": 1350,
+          "speed": 145,
+          "gap": 88,
+          "damage": 14,
+          "emoji": "🐦‍⬛"
+        },
+        {
+          "id": "move.shade",
+          "kind": "shade",
+          "name": "그림자 일으키기",
+          "windup": 620,
+          "recover": 200,
+          "count": 1,
+          "lag": 1300,
+          "hold": 8000,
+          "radius": 17,
+          "damage": 13
+        },
+        {
+          "id": "move.shades",
+          "kind": "shade",
+          "name": "두 그림자",
+          "windup": 620,
+          "recover": 200,
+          "count": 2,
+          "lag": 1150,
+          "hold": 9000,
+          "radius": 17,
+          "damage": 13
+        },
+        {
+          "id": "move.preen",
+          "kind": "rest",
+          "name": "깃 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.quills", "move.wing"] },
+        { "weight": 3, "moves": ["move.hop", "move.dive"] },
+        { "weight": 2, "moves": ["move.rainquill", "move.preen"] }
+      ],
+      "rage": {
+        "below": 0.68,
+        "name": "네 그림자가 일어선다",
+        "mood": "#5f3dc4",
+        "enter": ["move.shade"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.shade", "move.dive"] },
+          { "weight": 3, "moves": ["move.curtain", "move.wing"] },
+          { "weight": 2, "moves": ["move.hop", "move.quills", "move.preen"] },
+          { "weight": 2, "moves": ["move.rainquill", "move.wing"] }
+        ]
+      },
+      "last": {
+        "below": 0.34,
+        "name": "까마귀 떼가 달을 가린다",
+        "mood": "#1f1838",
+        "fog": "night",
+        "enter": ["move.curtains"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.shades", "move.dive", "move.wing"] },
+          { "weight": 3, "moves": ["move.curtains", "move.preen"] },
+          { "weight": 3, "moves": ["move.rainquill", "move.hop", "move.wing"] },
+          { "weight": 2, "moves": ["move.quills", "move.dive"] }
+        ]
+      },
+      "winText": "떼가 흩어지며 새까만 깃 하나가 천천히 내려앉았습니다. 달이 다시 떴습니다.",
+      "loseText": "까마귀 우는 소리에 깨어 보니 마을 어귀의 나무 밑이었습니다."
     }
   }
 }

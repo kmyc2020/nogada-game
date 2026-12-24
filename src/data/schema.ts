@@ -1596,10 +1596,47 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     damage,
     emoji,
   }),
+  /**
+   * 번개 그물(M8-06a): 구슬 nodes개를 심고, 구슬을 잇는 줄(너비의 절반 half)에 every마다 strikes번 번개가 흐른다. 적은 그동안 다음 행동을 한다.
+   * 돌진하던 적이 구슬(반지름 radius)에 부딪히면 제 번개에 감전되어 stun 동안 주저앉고 그물이 걷힌다
+   */
+  z.strictObject({
+    kind: z.literal('web'),
+    ...moveBase,
+    nodes: z.number().int().min(3).max(5),
+    radius: positive,
+    half: positive,
+    every: ms,
+    strikes: positive.int().max(8),
+    stun: ms,
+    damage,
+    emoji,
+  }),
+  /** 장막(M8-06a): 싸움터를 가로막은 줄이 every마다 waves번 한쪽 끝에서 밀려온다. 줄마다 너비 gap의 틈이 하나 있다. 구르기로도 넘는다 */
+  z.strictObject({
+    kind: z.literal('sweep'),
+    ...moveBase,
+    waves: positive.int().max(6),
+    every: ms,
+    speed: positive,
+    gap: z.number().min(50).max(160),
+    damage,
+    emoji,
+  }),
+  /** 그림자 밟기(M8-06a): 내 그림자 count개가 lag씩 뒤늦게 내가 걸은 길을 hold 동안 그대로 따라온다. 닿으면(반지름 radius) 다친다 */
+  z.strictObject({
+    kind: z.literal('shade'),
+    ...moveBase,
+    count: positive.int().max(3),
+    lag: positive,
+    hold: ms,
+    radius: positive,
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1608,8 +1645,8 @@ const duelStage = z.strictObject({
   /** 고비에 들어설 때 뜨는 말과 싸움터에 도는 빛깔(M8-06a). 없으면 '화났다!' */
   name: z.string().min(1).max(14).optional(),
   mood: color.optional(),
-  /** 짙은 안개: 가까운 데만 보인다(맞을 자리는 늘 보인다) */
-  fog: z.literal(true).optional(),
+  /** 짙은 안개나 어둠: 가까운 데만 보인다(맞을 자리는 늘 보인다) */
+  fog: z.enum(['mist', 'night']).optional(),
   enter: z.array(contentId).min(1).max(4).optional(),
   phrases: z.array(duelPhrase).min(1),
 });
@@ -1706,8 +1743,8 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개 */
-        aura: z.enum(['fire', 'wing']).optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼 */
+        aura: z.enum(['fire', 'wing', 'eel', 'flock']).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -1763,6 +1800,7 @@ export type CombatConfig = Omit<CombatBase, 'enemies'> & {
   enemies: CombatEnemy[];
   /** 모아치기가 남기는 불(무기에 새긴 버릇에서 온다) */
   burn?: number;
+  spark?: number;
 };
 export type CombatWeapon = CombatConfig['weapons'][number];
 export type CombatStrike = CombatWeapon['light'];
@@ -1824,6 +1862,10 @@ export const gearSchema = z.strictObject({
             burn: positive.optional(),
             /** 구를 때 안 맞는 시간 */
             safe: positive.optional(),
+            /** 빈틈에 치는 피해 */
+            open: positive.optional(),
+            /** 네 번째 치기마다 피해의 이만큼이 번개로 더 들어간다 */
+            spark: positive.optional(),
           }),
           /** 큰 사냥에서 처음 이겨야 배우는 에픽 버릇(M8-06a): 그 문과 따로 드는 재료 */
           from: z

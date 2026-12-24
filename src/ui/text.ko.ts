@@ -1369,6 +1369,7 @@ export const text = {
       fake: '가짜!',
       unmask: '찾았다!',
       felled: '떨어졌다!',
+      shock: '제 번개에 감전!',
       dodged: '쏙!',
       rise: '오뚝!',
       flow: '지금이다!',

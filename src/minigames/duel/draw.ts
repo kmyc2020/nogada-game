@@ -126,23 +126,165 @@ export function drawMoth(g: Ctx, r: number, o: { open: number; glow: boolean }):
   g.restore();
 }
 
-/** 짙은 안개: 내 둘레만 보인다 */
-export function drawFog(g: Ctx, at: { x: number; y: number }, thick: number, now: number): void {
+/** 위에서 본 까마귀(M8-06a). 머리가 위쪽이고 open은 날개를 편 정도 */
+export function drawCrow(g: Ctx, r: number, o: { open: number; glow: boolean }): void {
+  g.save();
+  g.scale(r / 25, r / 25);
+  g.fillStyle = '#17142b';
+  g.beginPath();
+  g.moveTo(-9, 34);
+  g.lineTo(0, 14);
+  g.lineTo(9, 34);
+  g.lineTo(3, 31);
+  g.lineTo(0, 36);
+  g.lineTo(-3, 31);
+  g.closePath();
+  g.fill();
+  for (const side of [-1, 1]) {
+    g.save();
+    g.scale(side * o.open, 1);
+    g.fillStyle = '#231f3d';
+    g.strokeStyle = '#4b4480';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(3, -10);
+    g.quadraticCurveTo(26, -28, 54, -10);
+    // 깃 끝이 갈라진다
+    for (const [x, y] of [
+      [46, 0],
+      [48, 9],
+      [37, 9],
+      [37, 18],
+      [26, 14],
+      [24, 22],
+      [5, 13],
+    ] as const)
+      g.lineTo(x, y);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+  g.fillStyle = '#17142b';
+  g.beginPath();
+  g.ellipse(0, 3, 8.5, 18, 0, 0, Math.PI * 2);
+  g.fill();
+  disc(g, 0, -16, 8, '#231f3d');
+  g.fillStyle = '#8b8a99';
+  g.beginPath();
+  g.moveTo(-3.5, -22);
+  g.lineTo(0, -34);
+  g.lineTo(3.5, -22);
+  g.closePath();
+  g.fill();
+  for (const side of [-1, 1]) disc(g, side * 4, -18, 2.4, o.glow ? '#ff4d4d' : '#ffe066');
+  g.restore();
+}
+
+/** 번개 장어(M8-06a): body는 머리부터 꼬리까지의 마디. 번개를 두르면 온몸이 노랗게 빛난다 */
+export function drawEel(
+  g: Ctx,
+  body: readonly { x: number; y: number }[],
+  r: number,
+  o: { dir: number; hot: boolean; glow: boolean; now: number; lift: number },
+): void {
+  const thick = (i: number) => r * (0.62 - 0.46 * (i / body.length) ** 1.4);
+  g.save();
+  g.translate(0, -o.lift);
+  if (o.hot)
+    for (const [i, v] of body.entries()) disc(g, v.x, v.y, thick(i) + 6, 'rgba(255,224,102,0.55)');
+  for (let i = body.length - 1; i > 0; i--)
+    disc(g, body[i]!.x, body[i]!.y, thick(i) + 1.6, '#16283d');
+  for (let i = body.length - 1; i > 0; i--) {
+    const v = body[i]!;
+    disc(g, v.x, v.y, thick(i), i % 3 === 0 ? '#ffd43b' : '#2f5d82');
+    disc(g, v.x, v.y, thick(i) * 0.4, i % 3 === 0 ? '#fff3bf' : '#3f78a3');
+  }
+  const head = body[0]!;
+  g.translate(head.x, head.y);
+  g.rotate(o.dir);
+  g.fillStyle = '#16283d';
+  g.beginPath();
+  g.ellipse(4, 0, r * 0.95, r * 0.72, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#2f5d82';
+  g.beginPath();
+  g.ellipse(4, 0, r * 0.87, r * 0.64, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#16283d';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(r * 0.35, 0, r * 0.42, -0.9, 0.9);
+  g.stroke();
+  for (const side of [-1, 1]) {
+    disc(g, r * 0.4, side * r * 0.36, 4.6, '#fff');
+    disc(g, r * 0.46, side * r * 0.36, 2.6, o.glow ? '#e03131' : '#16283d');
+  }
+  g.restore();
+}
+
+/** 두 점 사이에 튀는 번개. seed가 바뀔 때마다 모양이 바뀐다 */
+export function drawBolt(
+  g: Ctx,
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  seed: number,
+  width: number,
+): void {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const n = Math.max(3, Math.round(Math.hypot(dx, dy) / 16));
+  for (const [w, color] of [
+    [width * 2.4, 'rgba(255,224,102,0.45)'],
+    [width, '#fffbe0'],
+  ] as const) {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(a.x, a.y);
+    for (let i = 1; i < n; i++) {
+      const off = Math.sin(seed * 12.9 + i * 78.2) * 7;
+      const k = i / n;
+      g.lineTo(
+        a.x + dx * k - (dy / Math.hypot(dx, dy)) * off,
+        a.y + dy * k + (dx / Math.hypot(dx, dy)) * off,
+      );
+    }
+    g.lineTo(b.x, b.y);
+    g.stroke();
+  }
+}
+
+/** 안개와 밤 어둠의 빛깔: 바탕, 흐르는 띠 */
+const FOG = {
+  mist: ['203,208,226', '245,246,252'],
+  night: ['14,12,34', '46,40,84'],
+} as const;
+
+/** 짙은 안개나 어둠: 내 둘레만 보인다 */
+export function drawFog(
+  g: Ctx,
+  at: { x: number; y: number },
+  thick: number,
+  now: number,
+  kind: keyof typeof FOG = 'mist',
+): void {
+  const [base, band] = FOG[kind];
   const { left, top, right, bottom } = ARENA;
   g.save();
   g.beginPath();
   g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
   g.clip();
   const veil = g.createRadialGradient(at.x, at.y, 58, at.x, at.y, 150);
-  veil.addColorStop(0, 'rgba(203,208,226,0)');
-  veil.addColorStop(1, `rgba(203,208,226,${0.96 * thick})`);
+  veil.addColorStop(0, `rgba(${base},0)`);
+  veil.addColorStop(1, `rgba(${base},${0.96 * thick})`);
   g.fillStyle = veil;
   g.fillRect(left - 6, top - 6, right - left + 12, bottom - top + 12);
   for (let i = 0; i < 9; i++) {
     const x = ((i * 137 + now * 0.02 * (1 + (i % 3))) % 560) - 100;
     const y = top + 20 + i * 48;
     const far = Math.min(1, Math.max(0, Math.hypot(x - at.x, y - at.y) - 110) / 80);
-    g.fillStyle = `rgba(245,246,252,${0.4 * thick * far})`;
+    g.fillStyle = `rgba(${band},${0.4 * thick * far})`;
     g.beginPath();
     g.ellipse(x, y, 90, 22, 0, 0, Math.PI * 2);
     g.fill();

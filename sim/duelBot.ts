@@ -182,6 +182,11 @@ function escape(
       const a = Math.atan2(spot.y - s.me.y, spot.x - s.me.x);
       return { dir: [Math.cos(a), Math.sin(a)], urgent: th.progress > 0.8 && off(spot) > th.r };
     }
+    if (th.kind === 'wall') {
+      const away = wallEscape(s, th, dashes);
+      if (away) return away;
+      continue;
+    }
     if (th.kind === 'ring') {
       const away = ringEscape(s, th, dashes);
       if (away) return away;
@@ -238,6 +243,23 @@ function ringEscape(
     return { dir: [-Math.cos(a), -Math.sin(a)], urgent: true };
   const side = Math.sign(turn);
   return { dir: [-Math.sin(a) * side, Math.cos(a) * side], urgent: false };
+}
+
+/** 밀려오는 장막: 가까운 쪽 틈으로 걷고, 못 닿겠으면 닿기 직전에 마주 구른다 */
+function wallEscape(
+  s: DuelState,
+  th: Extract<Threat, { kind: 'wall' }>,
+  dashes: boolean,
+): { dir: Dir; urgent: boolean } | null {
+  const mine = s.me.x * th.nx + s.me.y * th.ny;
+  if (mine < th.at - 10) return null;
+  const off = th.gap - (th.nx === 0 ? s.me.x : s.me.y);
+  if (Math.abs(off) < th.half * 0.55) return null;
+  const eta = ((mine - th.at - 14) / th.speed) * 1000;
+  if (dashes && !th.soon && eta < 60 && s.t >= s.me.dashReadyAt)
+    return { dir: [-th.nx, -th.ny], urgent: true };
+  const side = Math.sign(off);
+  return { dir: th.nx === 0 ? [side, 0] : [0, side], urgent: false };
 }
 
 /** 벽에 막히는 쪽이면 벽을 따라 돈다 */

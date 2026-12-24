@@ -16,6 +16,7 @@ import {
   type DuelPlan,
   type DuelState,
   type DuelTalents,
+  webLinks,
   withTrait,
 } from './duel';
 
@@ -764,6 +765,147 @@ describe('큰 사냥의 공격(M8-06a)', () => {
       const trait = getGameData().gear.engrave.traits.find((v) => v.id === 'trait.mist')!;
       const { dash } = withTrait(config, trait).player;
       expect(dash).toEqual({ ...config.player.dash, safeMs: config.player.dash.safeMs * 1.5 });
+    });
+  });
+
+  describe('번개 그물(번개 장어)', () => {
+    const q = planOf('foe.thunder_eel', 'style.sword', 'gear.fine');
+    /** 그물을 막 친 때. 적은 멀리서 멍하니 있다 */
+    const start = (seed = q.seed) => {
+      const plan = { ...q, seed };
+      const s = facing(plan, 'move.web', 'windup', 0, 150);
+      press(plan, s, {});
+      const web = s.hazards.find((h) => h.kind === 'web')!;
+      if (web.kind !== 'web') throw new Error('그물이 아닙니다');
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: 40, y: 140 });
+      return { plan, s, web };
+    };
+    const middle = (web: { spots: { x: number; y: number }[] }) => {
+      const [a, b] = webLinks(web.spots)[0]!;
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+
+    it('줄이 달아오른 뒤에 번개가 흐르고, 줄 위에 서 있으면 맞는다', () => {
+      const { plan, s, web } = start();
+      const at = middle(web);
+      Object.assign(s.me, at);
+      expect(threats(plan, s).filter((t) => t.kind === 'lane')).toHaveLength(0);
+      run(plan, s, web.at - s.t - 100);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      expect(threats(plan, s).filter((t) => t.kind === 'lane')).toHaveLength(3);
+      expect(run(plan, s, 200).map((e) => e.type)).toContain('zap');
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+    });
+
+    it('줄에서 떨어지면 한 번도 안 맞고, 정해진 번만 흐른 뒤 걷힌다', () => {
+      for (let i = 0; i < 20; i++) {
+        const { plan, s, web } = start(`web${i}`);
+        Object.assign(s.me, { x: 180, y: (ARENA.top + ARENA.bottom) / 2 });
+        const events = run(plan, s, web.every * web.left + 400);
+        expect(events.filter((e) => e.type === 'zap')).toHaveLength(5);
+        expect(s.me.hp).toBe(s.me.maxHp);
+        expect(s.hazards).toEqual([]);
+      }
+    });
+
+    it('돌진하다 구슬에 부딪히면 제 번개에 주저앉고 그물이 걷힌다', () => {
+      const { plan, s, web } = start();
+      const node = web.spots[0]!;
+      const [cx, cy] = [180, (ARENA.top + ARENA.bottom) / 2];
+      Object.assign(s.foe, { x: cx, y: cy, queue: ['move.rush'], phase: 'windup', until: s.t });
+      // 구슬 바로 앞에 서서 끌어들인다
+      Object.assign(s.me, { x: cx + (node.x - cx) * 0.7, y: cy + (node.y - cy) * 0.7 });
+      const dir = Math.atan2(node.y - cy, node.x - cx);
+      Object.assign(s.foe, { dir, vx: Math.cos(dir), vy: Math.sin(dir) });
+      const events = run(plan, s, 700);
+      expect(events.map((e) => e.type)).toContain('shock');
+      expect(s.foe.phase).toBe('stunned');
+      expect(s.foe.until - s.foe.from).toBe(web.stun);
+      expect(foeIsOpen(plan, s)).toBe(true);
+      expect(s.hazards.some((h) => h.kind === 'web')).toBe(false);
+    });
+
+    it('번개 촉을 새기면 네 번째 치기마다 두 배로 아프다', () => {
+      const trait = getGameData().gear.engrave.traits.find((v) => v.id === 'trait.thunder')!;
+      const plan = { ...planOf('foe.boar'), config: withTrait(config, trait) };
+      const s = facing(plan, 'move.nothing', 'recover', 1e9, 40);
+      s.foe.queue = [config.enemies.find((e) => e.id === 'foe.boar')!.moves[0]!.id];
+      s.foe.hp = 1e6;
+      const hits = [];
+      for (let i = 0; i < 1200 && hits.length < 8; i++) {
+        press(plan, s, { attackPressed: true });
+        s.me.y = s.foe.y + 40;
+        s.me.x = s.foe.x;
+        hits.push(...s.events.filter((e) => e.type === 'hit'));
+      }
+      expect(hits.map((h) => !!h.spark)).toEqual([0, 0, 0, 1, 0, 0, 0, 1].map(Boolean));
+      expect(hits[3]!.amount).toBeGreaterThan(hits[0]!.amount * 1.6);
+    });
+  });
+
+  describe('장막과 그림자(그림자 까마귀 떼)', () => {
+    const q = planOf('foe.shadow_crows', 'style.sword', 'gear.fine');
+    const start = (move: string, seed: string, at: { x: number; y: number }) => {
+      const plan = { ...q, seed };
+      const s = facing(plan, move, 'windup', 0, 150);
+      Object.assign(s.me, at);
+      press(plan, s, {});
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: -900, y: -900 });
+      return { plan, s };
+    };
+    const spots = Array.from({ length: 40 }, (_, i) => ({
+      x: ARENA.left + 20 + ((i * 67) % (ARENA.right - ARENA.left - 40)),
+      y: ARENA.top + 20 + ((i * 97) % (ARENA.bottom - ARENA.top - 40)),
+    }));
+
+    it('보이는 대로 틈을 찾아 걷기만 해도 어느 줄이든 지나간다', () => {
+      for (const id of ['move.curtain', 'move.curtains'])
+        for (const [i, at] of spots.entries()) {
+          const { plan, s } = start(id, `wall${i}`, at);
+          for (let t = 0; t < 9_000; t += STEP) {
+            // 아직 지나가지 않은 줄 가운데 가장 가까운 것의 틈으로 간다
+            const next = threats(plan, s)
+              .filter((v) => v.kind === 'wall')
+              .filter((v) => s.me.x * v.nx + s.me.y * v.ny > v.at - 20)
+              .sort((a, b) => b.at - a.at)[0];
+            const off = next ? next.gap - (next.nx === 0 ? s.me.x : s.me.y) : 0;
+            const go = Math.abs(off) < 6 ? 0 : Math.sign(off);
+            press(plan, s, next?.nx === 0 ? { moveX: go } : { moveY: go });
+          }
+          expect(s.me.hp, `${id} ${i}`).toBe(s.me.maxHp);
+          expect(s.hazards).toEqual([]);
+        }
+    });
+
+    it('틈 밖에 가만히 서 있으면 한 줄에 한 번만 맞는다', () => {
+      const { plan, s } = start('move.curtain', 'still', { x: 180, y: 290 });
+      const [wall] = s.hazards;
+      if (wall?.kind !== 'wall') throw new Error('장막이 아닙니다');
+      s.hazards = [wall];
+      const far = wall.gap > (wall.nx === 0 ? 180 : 290) ? -1 : 1;
+      Object.assign(s.me, wall.nx === 0 ? { x: 180 + far * 120 } : { y: 290 + far * 120 });
+      const events = run(plan, s, 6_000);
+      expect(events.filter((e) => e.type === 'hurt')).toHaveLength(1);
+    });
+
+    it('그림자는 걸은 길을 뒤따르고, 계속 걸으면 안 맞고 멈춰 서면 맞는다', () => {
+      const { plan, s } = start('move.shade', 'shade', { x: 60, y: 200 });
+      const lag = 1_300;
+      run(plan, s, lag - 600);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      // 네모를 그리며 돈다
+      const turns = [{ moveX: 1 }, { moveY: 1 }, { moveX: -1 }, { moveY: -1 }];
+      for (let i = 0; i < 4; i++) run(plan, s, 1_000, turns[i]);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      run(plan, s, lag + 200);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+      run(plan, s, 6_000);
+      expect(s.hazards).toEqual([]);
+    });
+
+    it('그림자 가르기를 새기면 빈틈을 더 아프게 친다', () => {
+      const trait = getGameData().gear.engrave.traits.find((v) => v.id === 'trait.shadow')!;
+      expect(withTrait(config, trait).player.openMul).toBeCloseTo(config.player.openMul * 1.3);
     });
   });
 

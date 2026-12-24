@@ -144,6 +144,18 @@ const HUNTS: Record<string, { outfit: Outfit; pet: string; meal: string; gem: st
     meal: 'meal.herb_soup',
     gem: 'gem.ruby',
   },
+  thunder_eel: {
+    outfit: OUTFITS['trail.moonshade']!,
+    pet: 'pet.badger',
+    meal: 'meal.herb_bibim',
+    gem: 'gem.jade',
+  },
+  shadow_crows: {
+    outfit: OUTFITS['trail.moonshade']!,
+    pet: 'pet.puppy',
+    meal: 'meal.ginseng_porridge',
+    gem: 'gem.amethyst',
+  },
 };
 const HUNT = /^hunt\.?/;
 const huntId = (id: string): string => {

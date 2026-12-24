@@ -79,7 +79,11 @@ describe('흔적으로 여는 문(M8-06a)', () => {
     const away = hunter();
     away.player.regionId = 'region.meonmul';
     for (const s of [early, away]) {
-      for (let i = 0; i < 20; i++) sniffTrace(s, data, () => expect.unreachable());
+      const seen: GameEvent[] = [];
+      for (let i = 0; i < 20; i++) sniffTrace(s, data, (e) => seen.push(e));
+      // 다른 고장에서는 그 고장의 큰 사냥 흔적만 나온다
+      if (s === early) expect(seen).toEqual([]);
+      for (const e of seen) expect(e).not.toMatchObject({ door: FOX });
       expect(traceOf(s, FOX)).toEqual({ found: 0, missed: 0 });
     }
   });
