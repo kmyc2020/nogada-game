@@ -28,7 +28,7 @@ export const promotesTo = (data: GameData, { own }: Pet): PetGrade | null =>
   petForms(data, own.kind)[own.up + 1]?.rarity ?? null;
 
 /** 끝 레벨: 상한을 다 올린 레벨 */
-export function lastLevel(data: GameData, { def }: Pet): number {
+export function lastLevel(data: GameData, { def }: Pick<Pet, 'def'>): number {
   const { cap, raise } = data.pets.grades[petGrade(def)];
   return cap + raise.step * raise.cost.length;
 }

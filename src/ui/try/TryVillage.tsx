@@ -17,6 +17,7 @@ import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
+import { fillLedger } from './fillLedger';
 import { Village } from '../village/Village';
 
 interface Preset {
@@ -238,6 +239,9 @@ const PRESETS: Record<string, Preset> = {
       addPet(s, data, 'pet.firebird', { attr: 'wind', exp: xpForLevel(data, 100) });
     },
   },
+  // 거의 다 채운 전설 장부(M8-06e). `ledger.full`은 다 채운 마을의 비석과 황금 장부
+  ledger: { place: 'place.home', prepare: (s, data) => fillLedger(s, data, false) },
+  'ledger.full': { place: 'place.home', prepare: (s, data) => fillLedger(s, data, true) },
   // 용의 알과 바칠 것 다섯, 천하일미 한 그릇이 있는 부뚜막(M8-06e)
   'dragon.egg': {
     place: 'place.kitchen',

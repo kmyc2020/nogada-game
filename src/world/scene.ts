@@ -32,7 +32,15 @@ import {
 import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
-import { drawBeacon, drawBonfire, drawEgg, drawGuard, drawLamps, drawWork } from './works';
+import {
+  drawBeacon,
+  drawBonfire,
+  drawEgg,
+  drawGuard,
+  drawLamps,
+  drawStele,
+  drawWork,
+} from './works';
 import { mapOn } from '../core/calendar';
 import {
   buildWalkMap,
@@ -761,6 +769,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         y: w.kind === 'pier' ? -1e5 : w.kind === 'lanterns' ? 1e5 : w.y + w.h - 4,
         draw: () => drawWork(g, w, look, now),
       });
+    }
+    // 전설 장부를 다 채우면 집 왼쪽에 이름을 새긴 비석이 선다(M8-06e)
+    const house = view.stele && def.places.find((p) => p.id === 'place.home')?.art;
+    if (house) {
+      const [x, y] = [house.x - 24, house.y + house.h - 2];
+      items.push({ y: y + 4, draw: () => drawStele(g, x, y, calm ? 0 : now) });
     }
     for (const { at, art } of view.changes) {
       // 무지개는 하늘에 그린다

@@ -1,5 +1,6 @@
 /** 집·객줏집: 잠자고, 창고를 들여다보고, 어제 정산을 다시 본다 */
 import { useState } from 'preact/hooks';
+import { ledgerOpen } from '../../core/ledger';
 import { pointsLeft } from '../../core/growth';
 import { freshnessMultiplier, isSpoiled } from '../../core/market';
 import { hoursLeft } from '../../core/selectors';
@@ -30,6 +31,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
 import { ShelfView, Trophies } from './shelf';
@@ -38,7 +40,7 @@ const t = text.today;
 const th = text.village.home;
 
 export function HomeWindow(p: WindowProps) {
-  const [tab, setTab] = useState<'room' | 'mirror' | 'plates'>('room');
+  const [tab, setTab] = useState<'room' | 'mirror' | 'plates' | 'ledger'>('room');
   const tabs = text.village.mirror.tabs;
   return (
     <div class="stack">
@@ -47,12 +49,16 @@ export function HomeWindow(p: WindowProps) {
           { id: 'room', emoji: '🛏️', label: tabs.room },
           { id: 'mirror', emoji: '🪞', label: tabs.mirror, badge: pointsLeft(p.state, p.data) },
           { id: 'plates', emoji: '🪧', label: tabs.plates },
+          ...(ledgerOpen(p.state, p.data)
+            ? [{ id: 'ledger' as const, emoji: '📒', label: tabs.ledger }]
+            : []),
         ]}
         value={tab}
         onChange={setTab}
       />
       {tab === 'room' && <Room {...p} />}
       {tab === 'mirror' && <MirrorView state={p.state} data={p.data} />}
+      {tab === 'ledger' && <LedgerView state={p.state} data={p.data} />}
       {tab === 'plates' && <PlatesView state={p.state} data={p.data} />}
     </div>
   );

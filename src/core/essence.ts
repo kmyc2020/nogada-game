@@ -123,9 +123,10 @@ export function sendOff(
   for (const [grade, n] of Object.entries(gain.essence))
     pets.essence[grade] = essenceOf(draft, grade) + n;
   // 도감에는 떠난 종류도 남는다
-  for (const { no, kind } of pets.owned)
+  for (const { no, kind, attr } of pets.owned)
     if (nos.includes(no))
-      draft.stats[`pets.sent.${kind}`] = (draft.stats[`pets.sent.${kind}`] ?? 0) + 1;
+      for (const key of [`pets.sent.${kind}`, `pets.sent.${kind}.${attr}`])
+        draft.stats[key] = (draft.stats[key] ?? 0) + 1;
   pets.owned = pets.owned.filter((p) => !nos.includes(p.no));
   unpost(draft, nos);
   // 숲으로 돌아간 동물은 처음부터 다시 사귄다

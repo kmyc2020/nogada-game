@@ -140,6 +140,13 @@ export const hasPet = (state: GameState, kind: string): boolean =>
 export const knewPet = (state: GameState, kind: string): boolean =>
   hasPet(state, kind) || (state.stats[`pets.sent.${kind}`] ?? 0) > 0;
 
+/** 이 속성으로 데려온 적이 있는지. 속성을 안 주면 종류만 본다(전설 장부, M8-06e) */
+export const metAttr = (state: GameState, kind: string, attr?: PetAttr): boolean =>
+  attr
+    ? state.pets.owned.some((p) => p.kind === kind && p.attr === attr) ||
+      (state.stats[`pets.sent.${kind}.${attr}`] ?? 0) > 0
+    : knewPet(state, kind);
+
 /** 하늘에서 늘 함께하는 펫(새끼 용, M8-06e). 함께하는 자리(`with`)에는 들지 않는다 */
 export const soarOf = (state: GameState, data: GameData): (Pet & { soar: Soar }) | null => {
   const def = data.pets.pets.find((p) => p.soar);

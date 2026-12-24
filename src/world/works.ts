@@ -527,6 +527,35 @@ export function drawLamps(g: Ctx, x: number, y: number, now: number, lit: boolea
   g.stroke();
 }
 
+/** 전설 장부의 비석(M8-06e): 거북 받침 위의 검은 돌에 금 글씨가 반짝인다 */
+export function drawStele(g: Ctx, x: number, y: number, now: number): void {
+  shadow(g, x, y + 2, 20);
+  g.fillStyle = '#7d8590';
+  g.beginPath();
+  g.ellipse(x, y - 4, 19, 8, 0, 0, Math.PI * 2);
+  g.ellipse(x - 20, y - 6, 5, 4, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#2b3240';
+  g.strokeStyle = '#e0a526';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(x - 12, y - 58, 24, 50, [10, 10, 2, 2]);
+  g.fill();
+  g.stroke();
+  g.fillStyle = '#ffd43b';
+  g.font = '700 11px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  ['전', '설'].forEach((c, i) => g.fillText(c, x, y - 43 + i * 14));
+  const k = (now / 1600) % 1;
+  g.globalAlpha = Math.sin(k * Math.PI);
+  g.fillStyle = '#fff3bf';
+  g.beginPath();
+  g.arc(x - 8 + k * 16, y - 54 + k * 30, 2.4, 0, Math.PI * 2);
+  g.fill();
+  g.globalAlpha = 1;
+}
+
 /** 솔재 굴 앞의 번개 등불(M8-06b): 유리 단지 안에서 번개가 튄다 */
 export function drawBeacon(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
   const flick = 0.8 + Math.sin(now / 90) * 0.12 + Math.sin(now / 37) * 0.08;

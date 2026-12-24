@@ -134,8 +134,32 @@ export const villageText = {
     fresh: (n: number) => `신선도 ${n}%`,
   },
   /** 집 거울: 내 레벨과 스탯(M8-07b) */
+  ledger: {
+    title: '전설 장부',
+    golden: '황금 장부',
+    done: '모든 칸을 채웠어요! 집 앞에 이름을 새긴 비석이 섰습니다.',
+    rows: {
+      dragon: '새끼 용을 끝까지 키우기',
+      legend: '전설 재료',
+      mythic: '초전설 재료',
+      awake: '깨운 전설 장비와 도구',
+      final: '이긴 최종 보스',
+      door: '이겨 본 돌문',
+      secret: '열어 본 숨은 곳',
+      pet: '펫 도감 · 속성마다 한 칸',
+      fame: '전설의 이름을 얻은 분야',
+      combo: '조합 사전',
+    },
+    unknown: {
+      legend: '아직 소문도 못 들었어요. 이웃과 친해지면 실마리가 생겨요.',
+      mythic: '아직 소문도 못 들었어요. 그 분야의 전설을 먼저 찾아보세요.',
+      combo: '부엌·밭·대장간·마당에서 새로운 짝을 맞춰 보세요.',
+    } as Partial<Record<string, string>>,
+    more: (n: number) => `· 그 밖에 ${n}`,
+    help: '서두를 것 없이 오래오래 채우는 장부입니다. 줄을 누르면 남은 것이 보입니다. 다 채우면 집 앞에 비석이 섭니다.',
+  },
   mirror: {
-    tabs: { room: '잠자리', mirror: '거울', plates: '명패' },
+    tabs: { room: '잠자리', mirror: '거울', plates: '명패', ledger: '전설' },
     level: (n: number) => `레벨 ${n}`,
     xp: '경험치',
     toNext: (n: number) => `다음까지 ${n}`,

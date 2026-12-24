@@ -287,3 +287,16 @@ test('맛보기: 재료 다섯을 바쳐 용의 알을 깨우고, 용 울음으�
   await page.goto('/?try=ride.dragon');
   await expect(page.getByTestId('minigame-stage')).toBeVisible();
 });
+
+test('맛보기: 전설 장부에서 남은 것을 보고, 다 채우면 황금 장부가 된다(M8-06e)', async ({
+  page,
+}) => {
+  await page.goto('/?try=ledger');
+  await page.getByTestId('tab-ledger').click();
+  await page.getByTestId('ledger-door').click();
+  await expect(page.getByTestId('ledger-left')).toBeVisible();
+  await page.goto('/?try=ledger.full');
+  await page.getByTestId('tab-ledger').click();
+  await expect(page.getByTestId('ledger')).toContainText('황금 장부');
+  await expect(page.getByTestId('ledger-combo')).toBeDisabled();
+});

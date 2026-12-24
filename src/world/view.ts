@@ -1,4 +1,5 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
+import { ledgerFull } from '../core/ledger';
 import { gradeColor, rarityOf } from '../core/rarity';
 import { comingSkies, isMarketDay, mapNow, mapOn, moonOn, seasonOf, skyOn } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
@@ -82,6 +83,8 @@ export interface WorldView {
   works: Record<string, WorkLook>;
   /** 최종 보스를 이겨 이 마을에 남은 것(M8-06b) */
   changes: VillageChange[];
+  /** 전설 장부를 다 채워 선 비석(M8-06e) */
+  stele: boolean;
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
@@ -440,6 +443,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       ]),
     ),
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
+    stele: ledgerFull(state, data),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
       emoji: p.def.emoji,

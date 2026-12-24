@@ -2251,6 +2251,29 @@ a {
 }
 
 /* 펫 보내기: 남는 것과 물려받을 펫 */
+.ledger-row {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--line, #d8c49a);
+  border-radius: 12px;
+  background: #fffaf0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ledger-row:disabled {
+  background: #fff3cf;
+  cursor: default;
+}
+.ledger-row__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
 .dragon__powers {
   margin: 0.4rem 0;
   padding: 0;
