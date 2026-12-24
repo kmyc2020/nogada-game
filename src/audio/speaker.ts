@@ -273,11 +273,13 @@ export function startSpeaker(): void {
   const live = () => (out && out.ctx.state === 'running' ? out : null);
 
   const mix = () => {
-    if (!out) return;
-    const { ctx } = out;
+    // 쉬는 동안에는 시계가 멈춰 맞춘 것이 쌓이기만 한다. 다시 돌 때 한 번 맞춘다
+    const o = live();
+    if (!o) return;
+    const { ctx } = o;
     const volume = SOUND_VOLUME[comfort().sound];
-    out.effects.gain.setTargetAtTime(volume, ctx.currentTime, 0.05);
-    out.nature.gain.setTargetAtTime(
+    o.effects.gain.setTargetAtTime(volume, ctx.currentTime, 0.05);
+    o.nature.gain.setTargetAtTime(
       comfort().nature ? volume * NATURE_VOLUME : 0,
       ctx.currentTime,
       0.3,
@@ -285,7 +287,7 @@ export function startSpeaker(): void {
     for (const bed of Object.keys(BEDS) as Bed[]) {
       const want = nature?.beds[bed] ?? 0;
       if (want === 0 && !levels[bed]) continue;
-      const level = (levels[bed] ??= layBed(out, bed));
+      const level = (levels[bed] ??= layBed(o, bed));
       // 곳이 바뀌면 천천히 옮겨 간다
       level.gain.setTargetAtTime(want * BEDS[bed].vol, ctx.currentTime, 0.8);
     }
@@ -309,7 +311,7 @@ export function startSpeaker(): void {
       effects.gain.value = 0;
       natureGain.gain.value = 0;
       out = { ctx, effects, nature: natureGain, noise: noiseOf(ctx) };
-      mix();
+      ctx.onstatechange = mix;
     }
     if (out.ctx.state !== 'running') void out.ctx.resume();
   };
