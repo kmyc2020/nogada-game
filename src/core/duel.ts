@@ -63,6 +63,8 @@ export interface DuelTalents {
   stoneDelay: number;
   heavyStop: number;
   heavyEcho: number;
+  /** 모아치기가 땅에 남기는 불길: 한 번 탈 때마다 들어가는 모아치기 피해의 비율(숯불 방망이) */
+  flame: number;
   steady: boolean;
   endure: number;
   dashes: number;
@@ -77,6 +79,7 @@ export const NO_TALENTS: DuelTalents = {
   stoneDelay: 0,
   heavyStop: 0,
   heavyEcho: 0,
+  flame: 0,
   steady: false,
   endure: 0,
   dashes: 0,
@@ -147,6 +150,10 @@ export type DuelEvent =
   /** 돌진하던 적이 제가 심은 번개 구슬에 부딪혔다 / 그물에 번개가 흘렀다 */
   | { type: 'shock'; x: number; y: number }
   | { type: 'zap'; spots: Spot[] }
+  /** 껍질에 금이 갔다 / 깨졌다. 불씨를 껐다 */
+  | { type: 'chip'; x: number; y: number }
+  | { type: 'crack'; x: number; y: number }
+  | { type: 'snuff'; x: number; y: number }
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
@@ -214,6 +221,20 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       r: number;
       path: { t: number; x: number; y: number }[];
     }
+  /** 흩어진 불씨. until까지는 튀어나가고, 그 뒤로 적에게 기어 돌아간다 */
+  | {
+      kind: 'coal';
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      until: number;
+      r: number;
+      speed: number;
+      heal: number;
+    }
+  /** 가장자리를 잠근 불길. from에서 margin까지 번진다 */
+  | { kind: 'edge'; until: number; from: number; margin: number }
 );
 
 export interface Spot {
@@ -250,6 +271,8 @@ export interface DuelState {
     counterUntil: number;
     /** 모아치기의 메아리가 들어갈 때와 방향 */
     echo: { at: number; dir: number } | null;
+    /** 모아치기가 남긴 불길. next = 다음에 태울 때 */
+    flames: { x: number; y: number; until: number; next: number }[];
     /** 지금까지 맞힌 치기의 수(번개 촉) */
     hits: number;
     /** 이 싸움에서 다시 일어난 적이 있다 */
@@ -301,7 +324,9 @@ export interface DuelState {
     burn: { left: number; at: number; damage: number } | null;
     enraged: boolean;
     /** 몇째 고비인가: 0 처음, 1 화남, 2 마지막 */
-    stage: 0 | 1 | 2;
+    stage: number;
+    /** 껍질에 남은 단단함(굳은 동안만) */
+    shell: number;
     phraseCount: number;
     lastPhrase: number;
   };
@@ -382,6 +407,8 @@ export type Threat =
       pool?: boolean;
       /** 따라오는 그림자 */
       shade?: boolean;
+      /** 기어 다니는 불씨 */
+      coal?: boolean;
     }
   | {
       kind: 'ring';
@@ -420,6 +447,8 @@ export type Threat =
       soon: boolean;
       hazard: number;
     }
+  /** 가장자리의 불길: 지금 잠긴 너비 inset과 앞으로 잠길 너비 to */
+  | { kind: 'edge'; inset: number; to: number; progress: number; emoji: string; hazard: number }
   | {
       kind: 'lane';
       hazard?: number;
@@ -488,6 +517,10 @@ export function foeIsOpen(p: DuelPlan, s: DuelState): boolean {
 /** 안개에 숨어 아직 덮쳐 오지 않았다. 싸움터 밖이라 맞지 않는다 */
 export const foeIsAway = (s: DuelState) => s.foe.dive !== null && s.t < s.foe.dive.at;
 
+/** 껍질을 두르고 달아오르는 중인가 */
+export const foeIsCrusted = (p: DuelPlan, s: DuelState) =>
+  s.foe.phase === 'act' && foeMove(p, s).kind === 'crust';
+
 /** 지금 때리면 되레 아픈가(몸을 말았다) */
 export const foeIsCurled = (p: DuelPlan, s: DuelState) =>
   s.foe.phase === 'act' && foeMove(p, s).kind === 'curl';
@@ -514,6 +547,18 @@ const ringRadius = (p: DuelPlan, ageMs: number, speed: number) =>
 /** 번개가 흐르기 앞서 줄이 달아오르는 시간, 장막이 오기 앞서 틈을 보여 주는 시간 */
 const WEB_TELL = 850;
 const WALL_TELL = 800;
+
+/** 가장자리가 잠기기 앞서 보여 주는 시간과 다 번지는 시간 */
+const EDGE_TELL = 1_100;
+const EDGE_GROW = 1_400;
+const edgeInset = (
+  s: DuelState,
+  h: { born: number; until: number; from: number; margin: number },
+) => h.from + (h.margin - h.from) * clamp((s.t - h.born) / EDGE_GROW, 0, 1);
+
+/** 불씨의 크기와 튀어나가는 시간 */
+const COAL_RADIUS = 11;
+const COAL_FLY_MS = 650;
 
 /** 그물의 줄: 이웃한 구슬끼리 */
 export const webLinks = (spots: readonly Spot[]): [Spot, Spot][] =>
@@ -587,6 +632,17 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
         soon: wait > 0,
         hazard: id,
       });
+      continue;
+    }
+    if (h.kind === 'coal') {
+      const { x, y, r } = h;
+      list.push({ kind: 'circle', x, y, r, progress: 1, emoji, hazard: h.id, coal: true });
+      continue;
+    }
+    if (h.kind === 'edge') {
+      const inset = edgeInset(s, h);
+      const progress = clamp(1 - (h.born - s.t) / EDGE_TELL, 0, 1);
+      list.push({ kind: 'edge', inset, to: h.margin, progress, emoji, hazard: h.id });
       continue;
     }
     if (h.kind === 'shade') {
@@ -670,6 +726,18 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
           r: move.radius,
           progress: clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1),
         }));
+  if (move.kind === 'crust')
+    return f.phase === 'windup'
+      ? []
+      : [
+          {
+            kind: 'circle',
+            x: f.x,
+            y: f.y,
+            r: move.radius,
+            progress: clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1),
+          },
+        ];
   if (move.kind === 'veil')
     return f.dive === null
       ? []
@@ -731,7 +799,7 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
 function pickPhrase(p: DuelPlan, s: DuelState): void {
   const enemy = duelEnemy(p);
   const f = s.foe;
-  const { phrases } = (f.stage === 2 && enemy.last) || (f.stage > 0 && enemy.rage) || enemy;
+  const { phrases } = stagesOf(enemy)[f.stage - 1] ?? enemy;
   const rng = createRng(p.seed, 'duel', enemy.id, f.phraseCount);
   const index = rng.weightedIndex(
     phrases.map((ph, i) => (phrases.length > 1 && i === f.lastPhrase ? 0 : ph.weight)),
@@ -767,6 +835,7 @@ export function startDuel(p: DuelPlan): DuelState {
       rollSafeUntil: 0,
       counterUntil: 0,
       echo: null,
+      flames: [],
       hits: 0,
       risen: false,
       bufferedAt: -1e9,
@@ -803,6 +872,7 @@ export function startDuel(p: DuelPlan): DuelState {
       burn: null,
       enraged: false,
       stage: 0,
+      shell: 0,
       phraseCount: 0,
       lastPhrase: -1,
     },
@@ -843,7 +913,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   stepPet(p, s, dt, input.pet);
   if (s.outcome !== 'playing') return;
   stepFoe(p, s, dt);
-  stepHazards(p, s);
+  stepHazards(p, s, dt);
   springTrap(p, s);
   showVital(p, s);
   stepShots(p, s, dt);
@@ -943,6 +1013,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   }
   burnFoe(s);
   if (s.outcome !== 'playing') return;
+  stepFlames(p, s);
+  if (s.outcome !== 'playing') return;
   if (me.echo && s.t >= me.echo.at) {
     const { dir } = me.echo;
     me.echo = null;
@@ -959,6 +1031,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
       me.swing.done = true;
       if (me.swing.heavy && talents.heavyEcho > 0)
         me.echo = { at: s.t + ECHO_MS, dir: me.swing.dir };
+      if (me.swing.heavy && talents.flame > 0) leaveFlame(s, strike.reach, me.swing.dir);
       landStrike(p, s, strike, me.swing.heavy, me.swing.dir);
       if (s.outcome !== 'playing') return;
     }
@@ -1069,6 +1142,42 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
   );
 }
 
+/** 땅에 남긴 불길(M8-06b): 크기, 타는 시간과 간격, 한꺼번에 남는 수 */
+export const FLAME_RADIUS = 46;
+const FLAME_LIFE = 3200;
+const FLAME_MS = 400;
+const FLAMES = 3;
+
+/** 휘두른 앞쪽 땅에 불길을 남긴다. 헛쳐도 남는다 */
+function leaveFlame(s: DuelState, reach: number, dir: number): void {
+  const { me } = s;
+  me.flames.push({
+    x: clamp(me.x + Math.cos(dir) * reach, ARENA.left, ARENA.right),
+    y: clamp(me.y + Math.sin(dir) * reach, ARENA.top, ARENA.bottom),
+    until: s.t + FLAME_LIFE,
+    next: s.t + FLAME_MS,
+  });
+  if (me.flames.length > FLAMES) me.flames.shift();
+}
+
+/** 불길에 선 적이 탄다. 숨었거나 뛰어올랐거나 둔갑한 동안에는 안 탄다. 겹친 불길은 하나만 센다 */
+function stepFlames(p: DuelPlan, s: DuelState): void {
+  const { me, foe } = s;
+  me.flames = me.flames.filter((f) => s.t < f.until);
+  const lit = me.flames.filter((f) => s.t >= f.next);
+  if (lit.length === 0) return;
+  for (const f of lit) f.next += FLAME_MS;
+  const flying = foe.phase === 'act' && foeMove(p, s).kind === 'leap';
+  if (flying || foe.twins.length > 0 || foeIsAway(s)) return;
+  const reach = FLAME_RADIUS + duelEnemy(p).radius * 0.6;
+  if (!lit.some((f) => Math.hypot(f.x - foe.x, f.y - foe.y) <= reach)) return;
+  const hard = foeIsCurled(p, s) || foeIsCrusted(p, s);
+  const amount = dealt(p, s, duelWeapon(p).heavy.damage * talentsOf(p).flame, hard);
+  foe.hp = Math.max(0, foe.hp - amount);
+  s.events.push({ type: 'hit', x: foe.x, y: foe.y, amount, heavy: false, open: false, burn: true });
+  if (foe.hp <= 0) s.outcome = 'won';
+}
+
 /** 모아치기가 남긴 불이 타는 횟수와 간격 */
 const BURN_TICKS = 3;
 const BURN_MS = 450;
@@ -1092,7 +1201,8 @@ function burnFoe(s: DuelState): void {
 function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void {
   const f = s.foe;
   unmask(p, s);
-  const amount = dealt(p, s, damage, foeIsCurled(p, s));
+  chip(p, s, heavy ? CHIP.heavy : CHIP.light);
+  const amount = dealt(p, s, damage, foeIsCurled(p, s) || foeIsCrusted(p, s));
   const open = foeIsOpen(p, s);
   f.hp = Math.max(0, f.hp - amount);
   s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open });
@@ -1113,13 +1223,15 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
       return false;
     const body = duelEnemy(p).radius + 5;
     if (popTwins(p, s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= body)) return false;
+    if (snuff(s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= COAL_RADIUS + 6)) return false;
     if (foeIsAway(s) || Math.hypot(f.x - rock.x, f.y - rock.y) > body) return true;
     const move = foeMove(p, s);
     // 덮쳐 오는 것을 떨어뜨리려면 가까이서 쳐야 한다
     if (move.kind !== 'veil') unmask(p, s);
     // 뛰어올라 있으면 밑으로 지나간다
     if (f.phase === 'act' && move.kind === 'leap') return true;
-    const curled = foeIsCurled(p, s);
+    chip(p, s, CHIP.light);
+    const curled = foeIsCurled(p, s) || foeIsCrusted(p, s);
     const amount = dealt(p, s, rock.damage, curled);
     s.events.push({
       type: 'hit',
@@ -1148,10 +1260,12 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
   const f = s.foe;
   s.events.push({ type: 'blast', x, y, r });
   popTwins(p, s, (tx, ty) => Math.hypot(tx - x, ty - y) <= r + duelEnemy(p).radius);
+  snuff(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + COAL_RADIUS);
   if (foeIsAway(s) || Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
   unmask(p, s);
+  chip(p, s, CHIP.bomb);
   const open = foeIsOpen(p, s);
-  const amount = dealt(p, s, damage, false);
+  const amount = dealt(p, s, damage, foeIsCrusted(p, s));
   f.hp = Math.max(0, f.hp - amount);
   s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy: true, open });
   if (f.hp <= 0) {
@@ -1176,11 +1290,13 @@ function landStrike(
 ): void {
   const { me, foe } = s;
   const enemy = duelEnemy(p);
-  popTwins(p, s, (x, y) => {
-    const far = Math.hypot(x - me.x, y - me.y) - enemy.radius - p.config.player.radius;
+  const reached = (size: number) => (x: number, y: number) => {
+    const far = Math.hypot(x - me.x, y - me.y) - size - p.config.player.radius;
     const off = angleDiff(Math.atan2(y - me.y, x - me.x), dir);
     return far <= strike.reach && off <= (strike.arc * Math.PI) / 360;
-  });
+  };
+  popTwins(p, s, reached(enemy.radius));
+  snuff(s, reached(COAL_RADIUS));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -1192,9 +1308,11 @@ function landStrike(
   if (foeIsAway(s)) return;
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
   unmask(p, s);
+  chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   strikeVital(p, s);
   const open = foeIsOpen(p, s);
-  const curled = foeIsCurled(p, s) && !strike.pierce;
+  const crusted = foeIsCrusted(p, s);
+  const curled = (foeIsCurled(p, s) && !strike.pierce) || crusted;
   // 공격을 흘린 뒤의 한 대(틈새 치기)
   const flow = s.t < me.counterUntil ? 1 + talentsOf(p).counter : 1;
   me.counterUntil = 0;
@@ -1293,6 +1411,35 @@ function unmask(p: DuelPlan, s: DuelState): void {
   if (foe.phase !== 'act' || (move.kind !== 'split' && move.kind !== 'veil')) return;
   floor(p, s, move.stun);
   s.events.push({ type: 'unmask', x: foe.x, y: foe.y, dive: move.kind === 'veil' });
+}
+
+/** 껍질을 깨는 힘 */
+const CHIP = { light: 1, heavy: 3, bomb: 5 };
+
+/** 굳은 껍질을 친다. 다 깨지면 주저앉는다(그 한 대부터 빈틈) */
+function chip(p: DuelPlan, s: DuelState, power: number): void {
+  const { foe } = s;
+  const move = foeMove(p, s);
+  if (foe.phase !== 'act' || move.kind !== 'crust') return;
+  foe.shell -= power;
+  if (foe.shell > 0) {
+    s.events.push({ type: 'chip', x: foe.x, y: foe.y });
+    return;
+  }
+  floor(p, s, move.stun);
+  s.events.push({ type: 'crack', x: foe.x, y: foe.y });
+}
+
+/** 닿은 불씨를 끈다 */
+function snuff(s: DuelState, struck: (x: number, y: number) => boolean): boolean {
+  let hit = false;
+  s.hazards = s.hazards.filter((h) => {
+    if (h.kind !== 'coal' || !struck(h.x, h.y)) return true;
+    s.events.push({ type: 'snuff', x: h.x, y: h.y });
+    hit = true;
+    return false;
+  });
+  return hit;
 }
 
 /** 싸움터에 둥글게 서서, 그 가운데 하나가 진짜가 된다 */
@@ -1425,7 +1572,8 @@ function ram(p: DuelPlan, s: DuelState, def: DuelPet): void {
   const f = s.foe;
   // 동료는 냄새로 진짜를 안다
   unmask(p, s);
-  const amount = dealt(p, s, def.power, false);
+  chip(p, s, CHIP.heavy);
+  const amount = dealt(p, s, def.power, foeIsCrusted(p, s));
   const open = foeIsOpen(p, s);
   f.hp = Math.max(0, f.hp - amount);
   s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy: true, open });
@@ -1460,13 +1608,13 @@ function nextMove(p: DuelPlan, s: DuelState): void {
   const f = s.foe;
   const enemy = duelEnemy(p);
   f.queue.shift();
-  const next = f.stage === 0 ? enemy.rage : f.stage === 1 ? enemy.last : undefined;
+  const next = stagesOf(enemy)[f.stage];
   if (next && f.hp <= f.maxHp * next.below) {
-    f.stage = f.stage === 0 ? 1 : 2;
+    f.stage += 1;
     f.enraged = true;
     f.lastPhrase = -1;
     f.queue = [];
-    s.events.push({ type: 'rage', last: f.stage === 2 });
+    s.events.push({ type: 'rage', last: f.stage > 1 });
     if (next.enter) {
       f.queue = [...next.enter];
       f.phraseCount += 1;
@@ -1615,6 +1763,10 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
             s.events.push({ type: 'drop', x, y });
             touchMe(p, s, move.damage, x, y, move.radius);
           }
+        if (move.kind === 'crust') {
+          s.events.push({ type: 'blast', x: f.x, y: f.y, r: move.radius });
+          touchMe(p, s, move.damage, f.x, f.y, move.radius);
+        }
         setPhase(s, 'recover', move.recover);
       }
     }
@@ -1695,6 +1847,51 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
         });
       setPhase(s, 'recover', move.recover);
       return;
+    case 'crust':
+      f.shell = move.shell;
+      setPhase(s, 'act', move.hold);
+      return;
+    case 'brood': {
+      const turn = createRng(p.seed, 'duel-brood', s.hazardCount).range(0, Math.PI * 2);
+      for (let i = 0; i < move.count; i++) {
+        const a = turn + (i / move.count) * Math.PI * 2;
+        const v = 210 + (i % 2) * 60;
+        s.hazards.push({
+          kind: 'coal',
+          id: s.hazardCount++,
+          born: s.t,
+          x: f.x,
+          y: f.y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          until: s.t + COAL_FLY_MS,
+          r: COAL_RADIUS,
+          speed: move.speed,
+          heal: move.heal,
+          damage: move.damage,
+          emoji: move.emoji,
+        });
+      }
+      setPhase(s, 'recover', move.recover);
+      return;
+    }
+    case 'squeeze': {
+      const old = s.hazards.find((h) => h.kind === 'edge');
+      const from = old?.kind === 'edge' ? edgeInset(s, old) : 0;
+      s.hazards = s.hazards.filter((h) => h.kind !== 'edge');
+      s.hazards.push({
+        kind: 'edge',
+        id: s.hazardCount++,
+        born: s.t + EDGE_TELL,
+        until: s.t + move.hold,
+        from,
+        margin: move.margin,
+        damage: move.damage,
+        emoji: move.emoji,
+      });
+      setPhase(s, 'recover', move.recover);
+      return;
+    }
     case 'veil':
       setPhase(s, 'act', 1e9);
       startDive(p, s, move, move.dives);
@@ -1988,7 +2185,7 @@ function nearest(v: Spot, a: Spot, b: Spot): Spot {
 /** 고인 것을 밟으면 떨어진 것에 맞는 것보다 덜 다친다 */
 const POOL_MUL = 0.6;
 
-function stepHazards(p: DuelPlan, s: DuelState): void {
+function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
   const { me } = s;
   const body = p.config.player.radius;
   const left: Hazard[] = [];
@@ -2022,6 +2219,38 @@ function stepHazards(p: DuelPlan, s: DuelState): void {
           hurtMe(p, s, h.damage, me.x - h.nx, me.y - h.ny);
           h.hit = !safe;
         }
+      left.push(h);
+    } else if (h.kind === 'coal') {
+      const { foe } = s;
+      if (s.t >= h.until) {
+        const back = Math.atan2(foe.y - h.y, foe.x - h.x);
+        // 숨었거나 뛰어오른 적에게는 못 돌아간다
+        h.vx = Math.cos(back) * h.speed;
+        h.vy = Math.sin(back) * h.speed;
+      }
+      h.x = clamp(h.x + h.vx * dt, ARENA.left + h.r, ARENA.right - h.r);
+      h.y = clamp(h.y + h.vy * dt, ARENA.top + h.r, ARENA.bottom - h.r);
+      const home = Math.hypot(foe.x - h.x, foe.y - h.y) < duelEnemy(p).radius + 4;
+      if (s.t >= h.until && home && !foeIsAway(s)) {
+        const amount = Math.min(h.heal, foe.maxHp - foe.hp);
+        foe.hp += amount;
+        if (amount > 0) s.events.push({ type: 'foeHeal', amount });
+        continue;
+      }
+      // 막 튀어나올 때는 스쳐도 안 데인다
+      if (s.t > h.born + 220) touchMe(p, s, h.damage, h.x, h.y, h.r);
+      left.push(h);
+    } else if (h.kind === 'edge') {
+      if (s.t >= h.until) continue;
+      const inset = edgeInset(s, h) - body * 0.4;
+      const [cx, cy] = [(ARENA.left + ARENA.right) / 2, (ARENA.top + ARENA.bottom) / 2];
+      const out =
+        me.x < ARENA.left + inset ||
+        me.x > ARENA.right - inset ||
+        me.y < ARENA.top + inset ||
+        me.y > ARENA.bottom - inset;
+      // 한 번에 안쪽으로 튕겨 나온다
+      if (out) hurtMe(p, s, h.damage, me.x + (me.x - cx), me.y + (me.y - cy));
       left.push(h);
     } else if (h.kind === 'shade') {
       if (s.t >= h.until) continue;
@@ -2111,8 +2340,13 @@ export interface DuelResult {
 }
 
 /** 지금 고비의 이름과 빛깔(없으면 undefined) */
-export const foeStage = (p: DuelPlan, s: DuelState) =>
-  s.foe.stage === 2 ? duelEnemy(p).last : s.foe.stage === 1 ? duelEnemy(p).rage : undefined;
+export const foeStage = (p: DuelPlan, s: DuelState) => stagesOf(duelEnemy(p))[s.foe.stage - 1];
+
+/** 차례로 오는 고비들 */
+export function stagesOf(e: CombatEnemy) {
+  const all = [e.rage, e.last, e.end];
+  return all.flatMap((v) => v ?? []);
+}
 
 export const duelResult = (s: DuelState): DuelResult => ({
   outcome: s.outcome === 'playing' ? 'quit' : s.outcome,

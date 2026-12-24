@@ -328,6 +328,12 @@
     "note": "모아치기 뒤 한 번 더 들어가는 피해의 비율"
   },
   {
+    "id": "combat.flame",
+    "name": "모아치기 불길",
+    "default": 0,
+    "note": "모아치기가 땅에 남긴 불길이 한 번 탈 때마다 들어가는 모아치기 피해의 비율"
+  },
+  {
     "id": "combat.foodMul",
     "name": "먹은 것의 힘",
     "default": 1,

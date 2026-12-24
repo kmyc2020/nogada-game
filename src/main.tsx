@@ -23,7 +23,9 @@ Promise.all([
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
-      : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team)$/.test(trying ?? '')
+      : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire)$/.test(
+            trying ?? '',
+          )
         ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
         : null,
 ]).then(

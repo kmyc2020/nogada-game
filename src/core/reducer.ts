@@ -139,7 +139,7 @@ import {
   secretRecord,
   todaysMeal,
 } from './cooking';
-import { isSealed, sniffTrace } from './hunts';
+import { isOwnSky, isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretKey, secretLoot, secretOpen } from './secrets';
@@ -1167,7 +1167,13 @@ const handlers: HandlerTable = {
     if (note)
       for (const clue of learnClues(draft, note, [CLUES.site]))
         ctx.emit({ type: 'legend/clue', id: note.id, clue, from: 'find' });
-    if (outcome === 'lost') comeHome(draft, ctx, true);
+    if (outcome === 'lost') {
+      // 기다린 날을 한 번의 실수로 날리지 않게, 제 날씨에는 모닥불에서 다시 일어난다(M8-06b)
+      if (isOwnSky(before, data, door)) {
+        passMinutes(draft, data, data.fields.hunts.sky.againMin);
+        out.hp = maxHpOf(draft, data);
+      } else comeHome(draft, ctx, true);
+    }
   },
   'field/pick': (draft, { node: index }, ctx) => {
     const { today } = outingOf(draft, ctx);

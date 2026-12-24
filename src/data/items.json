@@ -814,6 +814,32 @@
     "note": "달빛 아래서도 그림자가 지지 않는 새까만 깃"
   },
   {
+    "id": "loot.legend_shard",
+    "name": "전설 조각",
+    "emoji": "🔶",
+    "color": "#f08c00",
+    "category": "loot",
+    "basePrice": 2000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "epic",
+    "wild": true,
+    "note": "넷을 모아 대장간에 가져가면 전설 재료 하나가 되는 조각"
+  },
+  {
+    "id": "loot.coal_heart",
+    "name": "꺼지지 않는 숯 심장",
+    "emoji": "❤️‍🔥",
+    "color": "#e03131",
+    "category": "loot",
+    "basePrice": 9000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "백 년을 타고도 식지 않은 숯덩이의 한가운데. 두근거립니다"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

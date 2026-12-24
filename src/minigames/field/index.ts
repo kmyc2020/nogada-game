@@ -527,7 +527,8 @@ export function createFieldScene(
     closing = { origin, from, at: now };
     controls.roaming = true;
     calmUntil = now + CALM_MS;
-    left = !won;
+    const again = !won && !!foe.door?.again;
+    left = !won && !again;
     const ok = tell(
       foe.road
         ? { type: 'field/road', choice: 'fight', result }
@@ -536,6 +537,13 @@ export function createFieldScene(
           : { type: 'field/fight', foe: foe.key, result },
     );
     foe.mode = 'gone';
+    if (again && ok) {
+      hp = maxHp;
+      me.x = fireX;
+      me.y = fireY + 34;
+      Object.assign(petAt, { x: me.x - 26, y: me.y });
+      say(label('again'), me.x, me.y - 52, 17, '#d9480f');
+    }
     if (!won || !ok) return;
     beaten += 1;
     if (foe.door) shut.set(foe.door.id, Infinity);

@@ -4841,6 +4841,216 @@
       },
       "winText": "떼가 흩어지며 새까만 깃 하나가 천천히 내려앉았습니다. 달이 다시 떴습니다.",
       "loseText": "까마귀 우는 소리에 깨어 보니 마을 어귀의 나무 밑이었습니다."
+    },
+    "foe.charcoal": {
+      "hp": 900,
+      "radius": 30,
+      "speed": 66,
+      "gapMs": 420,
+      "moves": [
+        {
+          "id": "move.roll",
+          "kind": "charge",
+          "name": "굴러 들이받기",
+          "windup": 700,
+          "recover": 150,
+          "speed": 400,
+          "bounces": 0,
+          "stun": 1300,
+          "damage": 20,
+          "trail": { "every": 40, "radius": 17, "stay": 2600, "damage": 10, "emoji": "🔥" }
+        },
+        {
+          "id": "move.roll_wild",
+          "kind": "charge",
+          "name": "미친 듯 구르기",
+          "windup": 660,
+          "recover": 150,
+          "speed": 430,
+          "bounces": 2,
+          "stun": 1700,
+          "damage": 20,
+          "trail": { "every": 44, "radius": 16, "stay": 1900, "damage": 10, "emoji": "🔥" }
+        },
+        {
+          "id": "move.slam",
+          "kind": "leap",
+          "name": "뛰어 찍기",
+          "windup": 560,
+          "recover": 200,
+          "radius": 66,
+          "air": 420,
+          "damage": 18
+        },
+        {
+          "id": "move.blast",
+          "kind": "swipe",
+          "name": "불길 뿜기",
+          "windup": 760,
+          "recover": 1250,
+          "open": true,
+          "radius": 104,
+          "damage": 20
+        },
+        {
+          "id": "move.coals",
+          "kind": "rain",
+          "name": "숯불 던지기",
+          "windup": 560,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 7,
+          "every": 160,
+          "delay": 860,
+          "radius": 33,
+          "stay": 2600,
+          "damage": 12,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.pillars",
+          "kind": "rain",
+          "name": "불기둥",
+          "windup": 560,
+          "recover": 200,
+          "shape": "line",
+          "count": 6,
+          "every": 110,
+          "delay": 720,
+          "radius": 32,
+          "damage": 14,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.ring",
+          "kind": "ring",
+          "name": "불고리",
+          "windup": 720,
+          "recover": 200,
+          "rings": 3,
+          "every": 700,
+          "speed": 140,
+          "gaps": 2,
+          "gap": 78,
+          "turn": 60,
+          "damage": 13,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.brood",
+          "kind": "brood",
+          "name": "불씨 흩뿌리기",
+          "windup": 620,
+          "recover": 900,
+          "count": 4,
+          "speed": 44,
+          "heal": 26,
+          "damage": 9,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.brood_wide",
+          "kind": "brood",
+          "name": "불씨 쏟아내기",
+          "windup": 620,
+          "recover": 700,
+          "count": 6,
+          "speed": 50,
+          "heal": 24,
+          "damage": 9,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.crust",
+          "kind": "crust",
+          "name": "굳어서 달아오르기",
+          "windup": 480,
+          "recover": 500,
+          "hold": 4600,
+          "shell": 7,
+          "radius": 138,
+          "stun": 3400,
+          "damage": 30
+        },
+        {
+          "id": "move.wheel",
+          "kind": "spin",
+          "name": "불바퀴",
+          "windup": 700,
+          "recover": 1200,
+          "open": true,
+          "hold": 3000,
+          "turn": 62,
+          "arms": 3,
+          "length": 260,
+          "half": 9,
+          "flip": true,
+          "damage": 14,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.squeeze",
+          "kind": "squeeze",
+          "name": "불길로 조이기",
+          "windup": 700,
+          "recover": 300,
+          "margin": 52,
+          "hold": 600000,
+          "damage": 11,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.puff",
+          "kind": "rest",
+          "name": "숨 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.coals", "move.blast"] },
+        { "weight": 3, "moves": ["move.slam", "move.pillars", "move.puff"] },
+        { "weight": 3, "moves": ["move.roll", "move.blast"] }
+      ],
+      "rage": {
+        "below": 0.76,
+        "name": "불씨가 흩어진다",
+        "mood": "#c0582b",
+        "enter": ["move.brood"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.brood", "move.slam"] },
+          { "weight": 3, "moves": ["move.ring", "move.blast"] },
+          { "weight": 2, "moves": ["move.pillars", "move.roll"] },
+          { "weight": 2, "moves": ["move.slam", "move.coals", "move.puff"] }
+        ]
+      },
+      "last": {
+        "below": 0.5,
+        "name": "몸이 굳어 달아오른다",
+        "mood": "#e8590c",
+        "enter": ["move.crust"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.crust", "move.puff"] },
+          { "weight": 3, "moves": ["move.wheel"] },
+          { "weight": 3, "moves": ["move.brood", "move.ring", "move.blast"] },
+          { "weight": 2, "moves": ["move.slam", "move.pillars", "move.roll"] }
+        ]
+      },
+      "end": {
+        "below": 0.24,
+        "name": "바위가 불에 잠긴다",
+        "mood": "#a61e1e",
+        "enter": ["move.squeeze", "move.brood_wide"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.crust", "move.blast"] },
+          { "weight": 3, "moves": ["move.roll_wild"] },
+          { "weight": 3, "moves": ["move.brood_wide", "move.slam", "move.blast"] },
+          { "weight": 2, "moves": ["move.ring", "move.pillars", "move.puff"] }
+        ]
+      },
+      "winText": "숯덩이가 하얗게 식어 주저앉았습니다. 갈라진 틈 안쪽에서 아직 붉은 것이 하나 뜁니다.",
+      "loseText": "눈썹이 그을린 채로 바위 아래에서 깨어났습니다."
     }
   }
 }

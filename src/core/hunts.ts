@@ -11,6 +11,7 @@ import { isUnlocked } from './progression';
 import { gearInUse } from './repair';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
+import { weatherOn } from './world';
 
 export interface HuntTrace {
   found: number;
@@ -22,9 +23,13 @@ const NO_TRACE: HuntTrace = { found: 0, missed: 0 };
 export const traceOf = (state: GameState, doorId: string): HuntTrace =>
   state.fields.traces[doorId] ?? NO_TRACE;
 
+/** 문을 여는 데 드는 흔적의 수(최종 보스는 셋) */
+export const traceNeed = (data: GameData, door: DoorDef): number =>
+  door.guard?.hunt?.need ?? data.fields.hunts.need;
+
 /** 아직 흔적이 모자라 잠긴 문인지. 한 번 열리면 영영 열려 있다 */
 export const isSealed = (state: GameState, data: GameData, door: DoorDef): boolean =>
-  !!door.guard?.hunt && traceOf(state, door.id).found < data.fields.hunts.need;
+  !!door.guard?.hunt && traceOf(state, door.id).found < traceNeed(data, door);
 
 /** 큰 사냥의 문들 */
 export const huntDoors = (data: GameData): { field: FieldDef; door: DoorDef }[] =>
@@ -34,7 +39,7 @@ export const huntDoors = (data: GameData): { field: FieldDef; door: DoorDef }[] 
 
 /** 직접 한 판을 끝냈다: 이 고장에 잠긴 큰 사냥의 문이 있으면 가끔 흔적을 찾는다(초안을 바꾼다) */
 export function sniffTrace(draft: GameState, data: GameData, emit: (e: GameEvent) => void): void {
-  const { chance, within, need } = data.fields.hunts;
+  const { chance, within } = data.fields.hunts;
   const next = huntDoors(data).find(({ door }) => {
     const hunt = door.guard!.hunt!;
     return (
@@ -45,6 +50,7 @@ export function sniffTrace(draft: GameState, data: GameData, emit: (e: GameEvent
   });
   if (!next) return;
   const { id } = next.door;
+  const need = traceNeed(data, next.door);
   const { found, missed } = traceOf(draft, id);
   const rng = deriveRng(draft.meta.seed, 'trace', found, missed, id);
   const hit = missed + 1 >= within || rng.chance(chance);
@@ -87,7 +93,21 @@ export function prepsFor(
   ];
 }
 
-/** 준비한 만큼 약해지는 체력과 피해의 배율. 큰 사냥이 아니면 1 */
+/** 오늘이 이 최종 보스의 제 날씨인지(M8-06b): 더 세고, 더 주고, 져도 그날이 끝나지 않는다 */
+export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boolean =>
+  !!door.guard?.hunt?.sky?.weather.includes(weatherOn(data, state.meta.seed, state.clock.day).id);
+
+/** 최종 보스를 이겨 마을에 남은 변화들 */
+export const villageChanges = (state: GameState, data: GameData): VillageChange[] =>
+  huntDoors(data).flatMap(({ door }) => {
+    const { change } = door.guard!.hunt!;
+    return change && (state.fields.doors[door.id] ?? 0) > 0 ? [{ ...change, door: door.id }] : [];
+  });
+export type VillageChange = NonNullable<
+  NonNullable<NonNullable<DoorDef['guard']>['hunt']>['change']
+> & { door: string };
+
+/** 준비한 만큼 약해지는 체력과 피해의 배율. 제 날씨에는 세진다. 큰 사냥이 아니면 1 */
 export function prepMul(
   state: GameState,
   data: GameData,
@@ -97,5 +117,6 @@ export function prepMul(
   if (!nature) return { hp: 1, damage: 1 };
   const n = prepsFor(state, data, nature).filter((p) => p.ok).length;
   const { hp, damage } = data.fields.hunts.prep;
-  return { hp: hp ** n, damage: damage ** n };
+  const sky = isOwnSky(state, data, door) ? data.fields.hunts.sky : { hp: 1, damage: 1 };
+  return { hp: hp ** n * sky.hp, damage: damage ** n * sky.damage };
 }

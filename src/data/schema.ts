@@ -243,6 +243,8 @@ export const toolSchema = z.strictObject({
     .strictObject({
       region: contentId,
       items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })).min(1),
+      /** 이 문의 보스를 한 번 이겨야 만들 수 있다(전설, M8-06b) */
+      door: contentId.optional(),
     })
     .optional(),
   /** 플레이어에게 보이는 설명: 이 도구가 무엇을 얼마나 좋게 하는지(M2-16) */
@@ -1633,10 +1635,41 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     radius: positive,
     damage,
   }),
+  /**
+   * 굳기(M8-06b): 껍질 속에서 hold 동안 달아오르다 둘레 radius를 터뜨린다. 껍질을 shell만큼 치면(가벼운 치기 1, 모아치기 3) 깨져 stun 동안 주저앉는다
+   */
+  z.strictObject({
+    kind: z.literal('crust'),
+    ...moveBase,
+    hold: positive,
+    shell: positive.int().max(20),
+    radius: positive,
+    stun: ms,
+    damage,
+  }),
+  /** 불씨 흩뿌리기(M8-06b): 작은 것 count개가 튀어나갔다가 speed로 기어 돌아온다. 돌아오면 저마다 heal만큼 되찾는다. 한 대면 꺼지고, 닿으면 다친다 */
+  z.strictObject({
+    kind: z.literal('brood'),
+    ...moveBase,
+    count: positive.int().max(8),
+    speed: positive,
+    heal: positive.int(),
+    damage,
+    emoji,
+  }),
+  /** 조이기(M8-06b): 싸움터 가장자리가 margin만큼 불길에 잠겨 hold 동안 간다 */
+  z.strictObject({
+    kind: z.literal('squeeze'),
+    ...moveBase,
+    margin: positive.max(80),
+    hold: positive.int(),
+    damage,
+    emoji,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1743,8 +1776,8 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼 */
-        aura: z.enum(['fire', 'wing', 'eel', 'flock']).optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이 */
+        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump']).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -1789,6 +1822,8 @@ export const foesSchema = z.strictObject({
       rage: duelStage.optional(),
       /** 상위 우두머리의 마지막 고비(M8-10d). rage 다음에 온다 */
       last: duelStage.optional(),
+      /** 최종 보스의 넷째 고비(M8-06b). last 다음에 온다 */
+      end: duelStage.optional(),
     }),
   ),
 });
@@ -1902,6 +1937,7 @@ export const gearSchema = z.strictObject({
       elite: z.number().int().positive(),
       boss: z.number().int().positive(),
       hunt: z.number().int().positive(),
+      final: z.number().int().positive(),
     }),
     /** 지면 더 닳는 만큼 */
     lostExtra: z.number().int().positive(),
@@ -2801,6 +2837,7 @@ export const levelSchema = z.strictObject({
     elite: count,
     boss: count,
     hunt: count,
+    final: count,
     /** 처음 해 본 것(새 물건·음식·동료) */
     first: count,
   }),
@@ -2862,6 +2899,7 @@ export const fameSchema = z.strictObject({
     elite: count,
     boss: count,
     hunt: count,
+    final: count,
   }),
   /** 공방 판이 자랑거리가 되는 품질(market.json quality의 순번) */
   fineQuality: count,
@@ -3201,6 +3239,8 @@ export const fieldsSchema = z.strictObject({
     need: z.number().int().positive(),
     /** 준비 하나마다 적의 체력과 피해에 곱하는 값 */
     prep: z.strictObject({ hp: positive.max(1), damage: positive.max(1) }),
+    /** 최종 보스가 제 날씨에 세지는 배율과, 졌을 때 다시 일어나는 데 걸리는 분 */
+    sky: z.strictObject({ hp: positive, damage: positive, againMin: count }),
     /** 성질: 맞는 펫의 속성, 음식(재료 종류나 비법의 재료), 보석의 성질, 쇠 */
     natures: z
       .array(
@@ -3356,11 +3396,11 @@ export const fieldsSchema = z.strictObject({
             fee: z.number().int().positive(),
             /**
              * 이 문만의 적(M8-08d). 없으면 그 산길의 우두머리(`explore.json` site.boss)가 지킨다.
-             * rank = 정예(elite)·우두머리(boss)·큰 사냥(hunt), hp·damage = 배율, loot의 chance = 나올 확률(없으면 꼭)
+             * rank = 정예(elite)·우두머리(boss)·준최종(hunt)·최종(final), hp·damage = 배율, loot의 chance = 나올 확률(없으면 꼭)
              */
             guard: z
               .strictObject({
-                rank: z.enum(['elite', 'boss', 'hunt']),
+                rank: z.enum(['elite', 'boss', 'hunt', 'final']),
                 foe: contentId,
                 hp: positive,
                 damage: positive,
@@ -3372,6 +3412,26 @@ export const fieldsSchema = z.strictObject({
                     region: contentId,
                     unlock: conditionSchema,
                     trace: z.strictObject({ name, emoji }),
+                    /** 문을 여는 흔적의 수. 없으면 hunts.need */
+                    need: count.optional(),
+                    /** 제 날씨(M8-06b): 이런 날에는 hunts.sky만큼 세지고 주는 것 가운데 이것이 하나 는다 */
+                    sky: z
+                      .strictObject({ weather: z.array(contentId).min(1), more: contentId })
+                      .optional(),
+                    /** 처음 이기면 마을에 남는 변화와 집에 놓이는 기념물(M8-06b). calm = 궂은 날씨에도 줄지 않는 능력치 */
+                    change: z
+                      .strictObject({
+                        name,
+                        emoji,
+                        desc: z.string().min(1).max(80),
+                        calm: z.array(contentId),
+                        /** 마을에 그려지는 그림과 자리 */
+                        art: z.enum(['bonfire']),
+                        region: contentId,
+                        at: point,
+                        trophy: z.strictObject({ name, emoji }),
+                      })
+                      .optional(),
                   })
                   .optional(),
               })

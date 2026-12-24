@@ -3,6 +3,7 @@ import { getGameData } from '../data';
 import { combatOf } from '../data/foes';
 import {
   ARENA,
+  duelEnemy,
   duelResult,
   foeIsAway,
   foeIsOpen,
@@ -357,6 +358,22 @@ describe('실시간 전투 규칙', () => {
       const hits = run(p, s, 1200).flatMap((e) => (e.type === 'hit' && e.heavy ? [e.amount] : []));
       expect(hits).toHaveLength(2);
       expect(hits[1]! / hits[0]!).toBeCloseTo(0.5, 1);
+    });
+
+    it('모아치기 불길: 헛쳐도 땅에 남아 그 자리에 선 적을 태우고, 비키면 안 탄다', () => {
+      const p = withTalents({ flame: 0.1 });
+      const burns = (away: boolean) => {
+        const s = facing(p, 'move.snort', 'recover', 1e6);
+        run(p, s, 1500, { attackHeld: true });
+        run(p, s, 300);
+        expect(s.me.flames).toHaveLength(1);
+        if (away) s.foe.x += s.foe.x > 200 ? -170 : 170;
+        const e = run(p, s, 4000);
+        expect(s.me.flames).toHaveLength(0);
+        return e.filter((x) => x.type === 'hit' && x.burn).length;
+      };
+      expect(burns(false)).toBeGreaterThanOrEqual(5);
+      expect(burns(true)).toBe(0);
     });
 
     it('흐름 끊기: 못 끊던 무기의 모아치기도 준비 동작을 끊는다', () => {
@@ -765,6 +782,88 @@ describe('큰 사냥의 공격(M8-06a)', () => {
       const trait = getGameData().gear.engrave.traits.find((v) => v.id === 'trait.mist')!;
       const { dash } = withTrait(config, trait).player;
       expect(dash).toEqual({ ...config.player.dash, safeMs: config.player.dash.safeMs * 1.5 });
+    });
+  });
+
+  describe('숯덩이의 껍질·불씨·불길(M8-06b)', () => {
+    const q = planOf('foe.charcoal', 'style.sword', 'gear.fine');
+    const crust = duelEnemy(q).moves.find((m) => m.kind === 'crust')!;
+    if (crust.kind !== 'crust') throw new Error('껍질이 없습니다');
+    const harden = (gap: number) => {
+      const s = facing(q, crust.id, 'windup', 0, gap);
+      press(q, s, {});
+      expect(s.foe).toMatchObject({ phase: 'act', shell: crust.shell });
+      return s;
+    };
+
+    it('굳은 껍질을 다 깨면 터지지 않고 길게 주저앉는다', () => {
+      const s = harden(45);
+      const events = [];
+      for (let t = 0; t < crust.hold - 200 && s.foe.phase === 'act'; t += STEP) {
+        stepDuel(q, s, STEP, { ...IDLE_INPUT, attackPressed: true });
+        events.push(...s.events.map((e) => e.type));
+      }
+      expect(events.filter((e) => e === 'chip')).toHaveLength(crust.shell - 1);
+      expect(events).toContain('crack');
+      expect(foeIsOpen(q, s)).toBe(true);
+      expect(s.me.hp).toBe(s.me.maxHp);
+    });
+
+    it('못 깨면 터진다. 원 밖으로 나가 있으면 안 맞는다', () => {
+      const near = harden(45);
+      run(q, near, crust.hold + 100);
+      expect(near.me.hp).toBeLessThan(near.me.maxHp);
+      const far = harden(45);
+      Object.assign(far.foe, { x: 60, y: 160 });
+      Object.assign(far.me, { x: 330, y: 450 });
+      run(q, far, crust.hold + 100);
+      expect(far.me.hp).toBe(far.me.maxHp);
+    });
+
+    it('불씨는 숯덩이에게 돌아가 기운을 되찾아 주고, 한 대면 꺼진다', () => {
+      const start = () => {
+        const s = facing(q, 'move.brood', 'windup', 0, 150);
+        s.foe.hp = s.foe.maxHp / 2;
+        press(q, s, {});
+        Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+        return s;
+      };
+      const s = start();
+      const { hp } = s.foe;
+      const coals = s.hazards.filter((h) => h.kind === 'coal').length;
+      expect(coals).toBeGreaterThan(2);
+      Object.assign(s.me, { x: 20, y: 470 });
+      run(q, s, 9000);
+      expect(s.hazards.filter((h) => h.kind === 'coal')).toHaveLength(0);
+      expect(s.foe.hp).toBeGreaterThan(hp);
+      // 나온 불씨 하나 앞에 서서 친다
+      const t = start();
+      run(q, t, 700);
+      const coal = t.hazards.find((h) => h.kind === 'coal')!;
+      if (coal.kind !== 'coal') throw new Error('불씨가 아닙니다');
+      Object.assign(t.me, { x: coal.x, y: coal.y + 30, dir: -Math.PI / 2 });
+      Object.assign(t.foe, { x: coal.x, y: ARENA.top + 30 });
+      const e = run(q, t, 400, { attackPressed: true });
+      expect(e.some((x) => x.type === 'snuff')).toBe(true);
+    });
+
+    it('불길은 조여 오기 전에 알려 주고, 가장자리에 서 있으면 다친다', () => {
+      const start = (x: number) => {
+        const s = facing(q, 'move.squeeze', 'windup', 0, 150);
+        press(q, s, {});
+        Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+        s.me.x = x;
+        return s;
+      };
+      const s = start(ARENA.left + 14);
+      expect(threats(q, s)).toContainEqual(expect.objectContaining({ kind: 'edge', inset: 0 }));
+      run(q, s, 900);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      run(q, s, 2500);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+      const safe = start((ARENA.left + ARENA.right) / 2);
+      run(q, safe, 5000);
+      expect(safe.me.hp).toBe(safe.me.maxHp);
     });
   });
 

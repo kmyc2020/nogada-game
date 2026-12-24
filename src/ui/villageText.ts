@@ -416,6 +416,7 @@ export const villageText = {
     tabs: { tools: '도구', supplies: '소모품' },
   },
   smith: {
+    bossFirst: (foe: string) => `큰 사냥에서 ${foe}를 이기면 만들 수 있습니다.`,
     engrave: {
       title: '버릇 새기기',
       done: (gear: string, trait: string) => `${gear} — ${trait} 새김!`,

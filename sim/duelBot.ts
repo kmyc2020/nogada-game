@@ -90,13 +90,22 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     }
     const aware = noticed && s.t - dangerAt >= skill.reactMs;
     // 둔갑: 그림자를 알아봤으면 진짜에게, 아니면 가까운 것에게 간다. 터지기 직전에만 물러난다
-    const split = s.foe.phase === 'act' && foeMove(plan, s).kind === 'split';
-    const seek = split && s.t - s.foe.from < (s.foe.until - s.foe.from) * 0.72;
+    // 굳은 것은 껍질을 깨러 붙었다가, 못 깨겠으면 물러난다
+    const acting = s.foe.phase === 'act' ? foeMove(plan, s).kind : null;
+    const split = acting === 'split';
+    const seek =
+      (split || acting === 'crust') && s.t - s.foe.from < (s.foe.until - s.foe.from) * 0.72;
     // 숨은 동안에는 가운데서 기다린다
     const away = foeIsAway(s);
     const middle = { x: (ARENA.left + ARENA.right) / 2, y: (ARENA.top + ARENA.bottom) / 2 };
     const blind = split && !(aware && s.t - s.foe.from > skill.reactMs * 2);
-    const goal = away ? middle : blind ? markOf(s) : s.foe;
+    // 불씨가 기어 돌아가면 가까운 것부터 끈다
+    const coal = noticed
+      ? s.hazards
+          .flatMap((h) => (h.kind === 'coal' && s.t > h.until ? [h] : []))
+          .sort((a, b) => far(s, a) - far(s, b))[0]
+      : undefined;
+    const goal = away ? middle : blind ? markOf(s) : (coal ?? s.foe);
     const flee = escape(
       plan,
       s,
@@ -106,7 +115,8 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       skill.dashes,
     );
     const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
-    const dist = Math.hypot(goal.x - s.me.x, goal.y - s.me.y) - enemy.radius - me.radius;
+    const size = goal === coal ? coal!.r : enemy.radius;
+    const dist = far(s, goal) - size - me.radius;
     const curled =
       skill.readsCurl &&
       (foeIsCurled(plan, s) || (s.foe.phase === 'windup' && s.foe.queue[0] === 'move.curl'));
@@ -187,6 +197,15 @@ function escape(
       if (away) return away;
       continue;
     }
+    if (th.kind === 'edge') {
+      // 잠길 곳에서 안쪽으로 들어온다
+      const deep = th.to + 14;
+      const x = s.me.x < ARENA.left + deep ? 1 : s.me.x > ARENA.right - deep ? -1 : 0;
+      const y = s.me.y < ARENA.top + deep ? 1 : s.me.y > ARENA.bottom - deep ? -1 : 0;
+      if (x || y) return { dir: [x, y], urgent: false };
+      continue;
+    }
+    if (th.kind === 'circle' && th.coal) continue;
     if (th.kind === 'ring') {
       const away = ringEscape(s, th, dashes);
       if (away) return away;
@@ -261,6 +280,8 @@ function wallEscape(
   const side = Math.sign(off);
   return { dir: th.nx === 0 ? [side, 0] : [0, side], urgent: false };
 }
+
+const far = (s: DuelState, v: { x: number; y: number }) => Math.hypot(v.x - s.me.x, v.y - s.me.y);
 
 /** 벽에 막히는 쪽이면 벽을 따라 돈다 */
 function inward(s: DuelState, a: number): Dir {

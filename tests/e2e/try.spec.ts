@@ -158,6 +158,7 @@ for (const [hunt, name, tip] of [
   ['mist_moth', '안개 나방', '스쳐 갈 때 치면'],
   ['thunder_eel', '번개 장어', '제 번개에 주저앉아요'],
   ['shadow_crows', '그림자 까마귀 떼', '푸르게 빈 틈으로'],
+  ['charcoal', '숯덩이', '껍질을 깨요'],
 ] as const)
   test(`맛보기: 큰 사냥의 ${name} 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)`, async ({
     page,
@@ -171,7 +172,9 @@ for (const [hunt, name, tip] of [
     // 준비 넷이 나란히 보이고, 갖춘 것만 켜진다(M8-06a)
     for (const ready of ['pet', 'food', 'gem'])
       await expect(page.getByTestId(`prep-${ready}`)).toHaveAttribute('data-ok', 'true');
-    await expect(page.getByTestId('prep-alloy')).toHaveAttribute('data-ok', 'false');
+    // 최종 보스의 맛보기는 넷을 다 갖추고 선다(M8-06b)
+    const all = String(hunt === 'charcoal');
+    await expect(page.getByTestId('prep-alloy')).toHaveAttribute('data-ok', all);
     await page.getByTestId('peek-go').click();
     await expect(page.getByTestId('field-peek')).toHaveCount(0);
   });
@@ -189,4 +192,18 @@ test('흔적이 모자란 큰 사냥의 문은 성질과 흔적만 보여 주고
   await expect(page.getByTestId('peek-go')).toBeDisabled();
   await page.getByTestId('peek-back').click();
   await expect(page.getByTestId('field-peek')).toHaveCount(0);
+});
+
+test('숯덩이를 이긴 뒤에는 전설 방망이를 벼릴 수 있고, 집에 기념물이 놓인다(M8-06b)', async ({
+  page,
+}) => {
+  await page.goto('/?try=legend');
+  await page.getByTestId('gear-tool.weapon.club7').click();
+  await page
+    .getByTestId('gear-panel')
+    .getByRole('button', { name: /벼리기/ })
+    .click();
+  await expect(page.getByTestId('gear-durability')).toContainText('100');
+  await page.goto('/?try=bonfire');
+  await expect(page.getByTestId('trophies')).toContainText('식은 숯덩이');
 });

@@ -12,12 +12,26 @@ import {
   withTrait,
   type DuelPlan,
 } from './duel';
-import { doorBoss } from './field';
+import { doorBoss, maxHpOf } from './field';
 import { fieldTripFor } from './fieldPlan';
-import { engraveBlock, engraveCost } from './gear';
-import { huntDoors, isSealed, natureOf, prepsFor, sniffTrace, traceOf } from './hunts';
+import { fighterOf } from './fighter';
+import { engraveBlock, engraveCost, makeBlock } from './gear';
+import {
+  huntDoors,
+  isOwnSky,
+  isSealed,
+  natureOf,
+  prepsFor,
+  sniffTrace,
+  traceNeed,
+  traceOf,
+  villageChanges,
+} from './hunts';
 import { addToInventory } from './inventory';
+import { statValue } from './progression';
 import { reduce } from './reducer';
+import { repairCost } from './repair';
+import { weatherOn } from './world';
 import { createInitialState, type GameState } from './state';
 import type { Action } from './actions';
 import type { GameEvent } from './events';
@@ -68,8 +82,12 @@ describe('흔적으로 여는 문(M8-06a)', () => {
       }
       expect(seen).toHaveLength(hunts.need);
       expect(seen.at(-1)).toMatchObject({ door: FOX, field: field.id, found: hunts.need });
-      sniffTrace(s, data, (e) => seen.push(e));
-      expect(seen).toHaveLength(hunts.need);
+      // 최종 보스의 흔적은 준최종의 문이 열린 다음에야 나온다
+      for (let i = 0; i < hunts.within; i++) sniffTrace(s, data, (e) => seen.push(e));
+      expect(seen.filter((e) => e.type === 'hunt/trace' && e.door === FOX)).toHaveLength(
+        hunts.need,
+      );
+      expect(traceOf(s, FOX).found).toBe(hunts.need);
     }
   });
 
@@ -115,6 +133,82 @@ describe('흔적으로 여는 문(M8-06a)', () => {
     expect(events[0]).toMatchObject({ outcome: 'won', firstWin: true, rank: 'hunt' });
     expect(state.fields.out!.bag['loot.ember_tail']).toBe(1);
     expect(reduce(state, fight, data).events[0]).toMatchObject({ reason: 'door-closed' });
+  });
+});
+
+describe('최종 보스 숯덩이(M8-06b)', () => {
+  const COAL = 'door.charcoal';
+  const coal = huntDoors(data).find((x) => x.door.id === COAL)!.door;
+  const { hunt } = coal.guard!;
+  /** 하늘이 맞거나 안 맞는 날 */
+  const ready = (windy: boolean) => {
+    const s = hunter();
+    s.fields.traces[COAL] = { found: traceNeed(data, coal), missed: 0 };
+    while (isOwnSky(s, data, coal) !== windy) s.clock.day += 1;
+    return atDoor(s);
+  };
+  const go = (s: GameState, outcome: 'won' | 'lost') =>
+    reduce(
+      s,
+      {
+        type: 'field/door',
+        door: COAL,
+        result: { outcome, hp: outcome === 'won' ? 1 : 0, ate: 0, bombs: 0 },
+      },
+      data,
+    );
+
+  it('흔적 셋을 찾아야 열린다', () => {
+    const s = ready(false);
+    const less = structuredClone(s);
+    less.fields.traces[COAL] = { found: hunts.need, missed: 0 };
+    expect(go(less, 'won').events[0]).toMatchObject({ reason: 'door-sealed' });
+    expect(go(s, 'won').events[0]).toMatchObject({ outcome: 'won', rank: 'final' });
+  });
+
+  it('제 날씨에는 더 세고 하나 더 주며, 져도 모닥불에서 다시 일어난다', () => {
+    const [calm, windy] = [ready(false), ready(true)];
+    const at = (s: GameState) => fieldTripFor(s, data)!.doors.find((d) => d.id === COAL)!;
+    expect(at(windy).hp).toBeGreaterThan(at(calm).hp);
+    const count = (s: GameState) => at(s).loot.find((l) => l.itemId === hunt!.sky!.more)!.qty;
+    expect(count(windy)).toBe(count(calm) + 1);
+    expect([at(calm).again, at(windy).again]).toEqual([false, true]);
+    expect(go(calm, 'lost').state.fields.out).toBeNull();
+    const after = go(windy, 'lost').state;
+    expect(after.fields.out).toMatchObject({ at: field.id, hp: maxHpOf(after, data) });
+    const spent = after.fields.out!.minutes - windy.fields.out!.minutes;
+    expect(spent).toBe(data.fields.params.doorMin + hunts.sky.againMin);
+    expect(go(after, 'won').events[0]).toMatchObject({ outcome: 'won' });
+  });
+
+  it('이기면 장터에 모닥불이 남아 궂은 날에도 손님이 줄지 않는다', () => {
+    const s = hunter();
+    const visitors = () => statValue(s, data, 'haggle.customers');
+    while (weatherOn(data, s.meta.seed, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
+    const wet = visitors();
+    const stable = statValue(s, data, 'carry.stability');
+    s.fields.doors[COAL] = 0;
+    expect(villageChanges(s, data)).toEqual([]);
+    s.fields.doors[COAL] = 1;
+    expect(villageChanges(s, data)).toMatchObject([{ door: COAL, art: 'bonfire' }]);
+    expect(visitors()).toBe(wet + 1);
+    expect(statValue(s, data, 'carry.stability')).toBe(stable);
+  });
+
+  it('이겨 봐야 전설 방망이를 벼릴 수 있고, 고칠 때 전설 재료는 들지 않는다', () => {
+    const club = data.toolById['tool.weapon.club7']!;
+    const s = hunter();
+    s.player.regionId = club.made!.region;
+    for (const i of club.made!.items) addToInventory(s.inventory, i.item, i.qty);
+    expect(makeBlock(s, data, club)).toBe('boss-first');
+    s.fields.doors[COAL] = 1;
+    expect(makeBlock(s, data, club)).toBeNull();
+    const { state } = reduce(s, { type: 'tool/buy', toolId: club.id, equip: true }, data);
+    expect(fighterOf(state, data)!.talents.flame).toBeGreaterThan(0);
+    const broken = structuredClone(state);
+    broken.gear.wear[club.id] = 100;
+    const items = repairCost(broken, data, club)!.items.map((i) => i.itemId);
+    expect(items).toEqual(['loot.ember_tail', 'ware.steel']);
   });
 });
 

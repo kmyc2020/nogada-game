@@ -1,5 +1,6 @@
 /** 집 전시대(M8-07e): 이웃 대패가 달아 준 자리에 아끼는 귀한 것을 올려 둔다 */
 import { useState } from 'preact/hooks';
+import { villageChanges } from '../../core/hunts';
 import { shelfable, shelfLuck, shelfRoom } from '../../core/shelf';
 import { useGameContext } from '../../store/useGame';
 import {
@@ -87,6 +88,34 @@ export function ShelfView({ state, data }: Pick<WindowProps, 'state' | 'data'>) 
       <Help>
         <p>{t.help}</p>
       </Help>
+    </section>
+  );
+}
+
+/** 이긴 최종 보스의 기념물(M8-06b): 저절로 놓이고, 마을에 남은 변화가 함께 적힌다 */
+export function Trophies({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
+  const won = villageChanges(state, data);
+  if (won.length === 0) return null;
+  const title = text.field.hunt.trophies;
+  return (
+    <section class="stack stack--tight" data-testid="trophies">
+      <h3 class="section-title">🏆 {title}</h3>
+      <ul class="plain-list stack stack--tight">
+        {won.map((c) => (
+          <li key={c.door} class="trait">
+            <span aria-hidden="true" class="trait__emoji">
+              {c.trophy.emoji}
+            </span>
+            <span>
+              <strong>{c.trophy.name}</strong>
+              <br />
+              <small class="muted">
+                {c.emoji} {text.field.hunt.change(c.name, c.desc)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -14,6 +14,7 @@ import {
   gearQuality,
   knowsTrait,
   madeItems,
+  bossBeaten,
   makeBlock,
   maxPlus,
   smithTier,
@@ -45,6 +46,7 @@ import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { useJobs } from '../village/jobs';
 import {
+  foeOfDoor,
   Chip,
   conditionText,
   Detail,
@@ -193,7 +195,15 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
                   : 'muted'
               }
               badge={state.tools.equipped[slotId] === x.id ? t.equipped : undefined}
-              locked={!owned && !open ? conditionText(data, x.unlock) : null}
+              locked={
+                owned
+                  ? null
+                  : !open
+                    ? conditionText(data, x.unlock)
+                    : bossBeaten(state, x)
+                      ? null
+                      : ts.bossFirst(foeOfDoor(data, x.made!.door!))
+              }
               selected={picked === x.id}
               onPick={() => setPicked(x.id)}
               testId={`gear-${x.id}`}
@@ -205,11 +215,6 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
     </section>
   );
 }
-
-const foeOfDoor = (data: GameData, doorId: string): string => {
-  const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === doorId)!;
-  return data.enemyById[door.guard!.foe]!.name;
-};
 
 /** 버릇 새기기(이웃 모루를 다 도우면 열린다, M8-01) */
 function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
@@ -551,6 +556,13 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
         </>
       ) : !unlocked ? (
         <p class="notice">🔒 {conditionText(data, tool.unlock)}</p>
+      ) : !bossBeaten(state, tool) ? (
+        <>
+          <Needs state={state} data={data} items={made} />
+          <p class="notice" data-testid="boss-first">
+            🔒 {ts.bossFirst(foeOfDoor(data, tool.made!.door!))}
+          </p>
+        </>
       ) : (
         <>
           <Needs state={state} data={data} items={made} />

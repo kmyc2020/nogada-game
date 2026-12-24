@@ -84,6 +84,10 @@ const have = (state: GameState, itemId: string) =>
 export const hasIngredients = (state: GameState, items: readonly Ingredient[]) =>
   items.every((i) => have(state, i.itemId) >= i.qty);
 
+/** 전설 장비(M8-06b): 그 문의 보스를 한 번 이겨야 만들 수 있다 */
+export const bossBeaten = (state: GameState, tool: ToolDef): boolean =>
+  !tool.made?.door || (state.fields.doors[tool.made.door] ?? 0) > 0;
+
 /** 장비를 지금 살(벼릴) 수 없는 사정. 돈과 해금은 따로 본다 */
 export function makeBlock(state: GameState, data: GameData, tool: ToolDef): RejectReason | null {
   // 전리품으로 만드는 작업 도구는 적힌 마을의 대장간에서만(M8-09a)
@@ -91,6 +95,7 @@ export function makeBlock(state: GameState, data: GameData, tool: ToolDef): Reje
     ? smithTier(state, data) < tool.tier
     : !!tool.made && tool.made.region !== state.player.regionId;
   if (away) return 'wrong-region';
+  if (!bossBeaten(state, tool)) return 'boss-first';
   if (!hasIngredients(state, madeItems(tool))) return 'not-enough-items';
   return null;
 }

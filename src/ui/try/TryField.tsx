@@ -11,6 +11,7 @@ import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { doorFoeId, gatesOf, roadOf } from '../../core/field';
+import { huntDoors, traceNeed } from '../../core/hunts';
 import { peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
@@ -131,12 +132,39 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
 }
 
 /** 큰 사냥 맛보기(`?try=hunt.ember_fox`): 문이 열려 있고 준비 넷 가운데 셋을 갖춘 채 그 앞에 선다(M8-06a) */
-const HUNTS: Record<string, { outfit: Outfit; pet: string; meal: string; gem: string }> = {
+interface HuntTry {
+  outfit: Outfit;
+  pet: string;
+  meal: string;
+  gem: string;
+  /** 최종 보스는 넷을 다 갖추고 선다 */
+  alloy?: string;
+  /** 전설 무기를 들고 다른 문 앞에 서 본다 */
+  weapon?: string;
+  door?: string;
+}
+const HUNTS: Record<string, HuntTry> = {
   ember_fox: {
     outfit: OUTFITS['trail.grotto']!,
     pet: 'pet.otter',
     meal: 'meal.sea_stew',
     gem: 'gem.pearl',
+  },
+  charcoal: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
+    pet: 'pet.otter',
+    meal: 'meal.sea_stew',
+    gem: 'gem.pearl',
+    alloy: 'alloy.snow',
+  },
+  // 전설 무기 '숯불 방망이'로 잿불 여우를 만난다
+  flame: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
+    pet: 'pet.otter',
+    meal: 'meal.sea_stew',
+    gem: 'gem.pearl',
+    weapon: 'tool.weapon.club7',
+    door: 'ember_fox',
   },
   mist_moth: {
     outfit: OUTFITS['trail.grotto']!,
@@ -163,11 +191,21 @@ const huntId = (id: string): string => {
   return hunt in HUNTS ? hunt : 'ember_fox';
 };
 
+const huntDoor = (hunt: string) => `door.${HUNTS[hunt]!.door ?? hunt}`;
+
 function readyForHunt(s: GameState, data: GameData, hunt: string): void {
-  const { pet, meal, gem } = HUNTS[hunt]!;
-  s.fields.traces[`door.${hunt}`] = { found: data.fields.hunts.need, missed: 0 };
+  const { pet, meal, gem, alloy, weapon: legend } = HUNTS[hunt]!;
+  const id = huntDoor(hunt);
+  const slot = data.jobs.explore.toolSlot;
+  if (legend) {
+    s.tools.owned.push(legend);
+    s.tools.equipped[slot] = legend;
+  }
+  const { door } = huntDoors(data).find((x) => x.door.id === id)!;
+  s.fields.traces[id] = { found: traceNeed(data, door), missed: 0 };
   s.pets.with = [addPet(s, data, pet).no];
-  const weapon = s.tools.equipped[data.jobs.explore.toolSlot]!;
+  const weapon = s.tools.equipped[slot]!;
+  if (alloy) s.gear.alloy[weapon] = alloy;
   for (const id of Object.values(s.tools.equipped)) s.gear.plus[id] = 3;
   s.gear.gems[weapon] = [gem];
   s.kitchen.meal = { day: s.clock.day, itemId: meal, tier: 1 };
@@ -246,7 +284,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       HUNTER.test(props.fieldId ?? '')
         ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
         : HUNT.test(props.fieldId ?? '')
-          ? atDoor(props.data, `door.${huntId(props.fieldId!)}`)
+          ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
           : props.fieldId?.startsWith('door')
             ? atDoor(props.data, props.fieldId)
             : props.fieldId?.startsWith('odd')

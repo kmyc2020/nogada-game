@@ -14,7 +14,7 @@ import {
 } from './field';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
-import { natureOf, traceOf } from './hunts';
+import { isOwnSky, natureOf, traceNeed, traceOf } from './hunts';
 import { companions, duelPet, type DuelPet } from './pets';
 import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
 import type { GameState } from './state';
@@ -46,6 +46,8 @@ export interface PlanDoor extends Omit<PlanFoe, 'index'> {
   elite: boolean;
   /** 큰 사냥의 문(M8-06a): 성질의 빛깔과 찾은 흔적. 모자라면 잠겨 있다 */
   hunt: { color: string; emoji: string; found: number; need: number } | null;
+  /** 제 날씨를 맞은 최종 보스(M8-06b): 져도 모닥불에서 다시 일어난다 */
+  again: boolean;
 }
 export interface PlanSecret {
   def: SecretDef;
@@ -119,6 +121,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       lit: door.id in doors,
       elite: door.guard?.rank === 'elite',
       hunt: huntLook(state, data, door),
+      again: isOwnSky(state, data, door),
       ...doorBoss(state, data, field, door),
     })),
     secrets: field.secrets.map((def) => ({
@@ -139,7 +142,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
 function huntLook(state: GameState, data: GameData, door: DoorDef): PlanDoor['hunt'] {
   const nature = natureOf(data, door);
   if (!nature) return null;
-  const { need } = data.fields.hunts;
+  const need = traceNeed(data, door);
   const { emoji } = door.guard!.hunt!.trace;
   return { color: nature.color, emoji, found: Math.min(need, traceOf(state, door.id).found), need };
 }

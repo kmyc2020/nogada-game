@@ -430,3 +430,57 @@ export function drawGrand(
   for (const dx of [-0.4, -0.24, 0.24, 0.4])
     emoji(g, '🏮', cx + dx * width, bottom - 22 + Math.sin(now / 600 + dx * 9) * 1.2, 13);
 }
+
+/** 장터의 꺼지지 않는 모닥불(M8-06b). 비가 와도 타고, 밤에는 둘레를 넓게 밝힌다 */
+export function drawBonfire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
+  const beat = 1 + Math.sin(now / 140) * 0.05;
+  const glow = g.createRadialGradient(x, y - 8, 6, x, y - 8, (lit ? 120 : 62) * beat);
+  glow.addColorStop(0, `rgba(255,170,60,${lit ? 0.55 : 0.3})`);
+  glow.addColorStop(1, 'rgba(255,170,60,0)');
+  g.fillStyle = glow;
+  g.fillRect(x - 130, y - 138, 260, 260);
+  shadow(g, x, y + 8, 30);
+  // 둘러놓은 돌
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    g.fillStyle = i % 2 ? '#8d8580' : '#a39b95';
+    g.beginPath();
+    g.ellipse(x + Math.cos(a) * 25, y + 4 + Math.sin(a) * 11, 6.5, 5, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = '#2b211d';
+  g.lineWidth = 7;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const [a, b] of [
+    [-15, 13],
+    [15, -13],
+    [-3, 4],
+  ] as const) {
+    g.moveTo(x + a, y + 6);
+    g.lineTo(x + b, y - 5);
+  }
+  g.stroke();
+  for (const [wide, tall, color] of [
+    [17, 46, '#e8590c'],
+    [11.5, 33, '#ff922b'],
+    [6.5, 20, '#ffe066'],
+  ] as const) {
+    g.fillStyle = color;
+    for (let i = -1; i <= 1; i++) {
+      const h = tall * (i ? 0.66 : 1) + Math.sin(now / 95 + i * 2.1 + wide) * 4;
+      const fx = x + i * wide * 0.72;
+      const tip = fx + Math.sin(now / 170 + i) * 4;
+      g.beginPath();
+      g.moveTo(fx - wide * 0.6, y - 1);
+      g.quadraticCurveTo(fx - wide * 0.7, y - h * 0.5, tip, y - h);
+      g.quadraticCurveTo(fx + wide * 0.7, y - h * 0.5, fx + wide * 0.6, y - 1);
+      g.fill();
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = (now / 1500 + i / 4) % 1;
+    g.fillStyle = `rgba(255,212,59,${0.9 * (1 - t)})`;
+    g.fillRect(x + Math.sin(i * 5 + t * 5) * 13, y - 24 - t * 46, 2.5, 2.5);
+  }
+}

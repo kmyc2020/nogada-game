@@ -44,6 +44,7 @@ const reject: Record<RejectReason, string> = {
   'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
   'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
   'unknown-spot': '없는 가게 자리입니다.',
+  'boss-first': '먼저 이겨야 할 큰 사냥감이 있습니다.',
   'wrong-region': '이 일은 다른 지역에서만 할 수 있습니다. 그 지역으로 가세요.',
   'shop-rented': '이미 빌린 가게가 있습니다. 먼저 가게를 비우세요.',
   'no-shop': '빌린 가게가 없습니다.',
@@ -1128,6 +1129,12 @@ export const text = {
         found < need
           ? `${trace}! (${found}/${need}) ${field}의 잠긴 돌문에 난 것과 같습니다.`
           : `${trace}! (${found}/${need}) ${field}의 큰 돌문이 열렸습니다. 큰 사냥에 나설 수 있습니다!`,
+      sky: (weather: string) =>
+        `${weather} 부는 날입니다. 더 사납지만 귀한 것을 하나 더 주고, 져도 모닥불에서 다시 일어납니다.`,
+      skyHint: (weather: string) => `${weather} 부는 날에 오면 더 세지만 귀한 것을 하나 더 줍니다.`,
+      change: (name: string, desc: string) => `${name}: ${desc}`,
+      legend: (names: string) => `이제 대장간에서 만들 수 있습니다: ${names}`,
+      trophies: '이긴 큰 사냥감',
       trait: (name: string) => `새 버릇을 배웠습니다: ${name}. 대장간에서 무기에 새길 수 있습니다.`,
     },
     dusk: {
@@ -1161,6 +1168,7 @@ export const text = {
       won: '이겼다!',
       lost: '으악!',
       first: '먼저 쳤다!',
+      again: '모닥불에서 다시 일어났어요 (두 시간 지남)',
       lured: '이리 와!',
       rest: '🔥 쉬기',
       give: '먹이 주기',
@@ -1370,6 +1378,9 @@ export const text = {
       unmask: '찾았다!',
       felled: '떨어졌다!',
       shock: '제 번개에 감전!',
+      chip: '쩍!',
+      crack: '껍질이 깨졌다!',
+      snuff: '치익',
       dodged: '쏙!',
       rise: '오뚝!',
       flow: '지금이다!',

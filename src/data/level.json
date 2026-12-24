@@ -11,6 +11,7 @@
     "elite": 40,
     "boss": 70,
     "hunt": 120,
+    "final": 200,
     "first": 30
   },
   "stats": [

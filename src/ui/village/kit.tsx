@@ -448,6 +448,12 @@ export function conditionText(d: GameData, unlock: Condition): string {
   return parts.length > 0 ? parts.join(text.work.lockJoin) : text.work.locked;
 }
 
+/** 그 문을 지키는 적의 이름 */
+export const foeOfDoor = (data: GameData, doorId: string): string => {
+  const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === doorId)!;
+  return data.enemyById[door.guard!.foe]!.name;
+};
+
 /** 큰 사냥 소식: 찾은 흔적과 처음 이겨 배운 버릇(M8-06a) */
 function huntLines(data: GameData, events: readonly GameEvent[]): string[] {
   const th = text.field.hunt;
@@ -458,9 +464,16 @@ function huntLines(data: GameData, events: readonly GameEvent[]): string[] {
       return [`${emoji} ${th.trace(name, field.name, e.found, e.need)}`];
     }
     if (e.type !== 'field/fought' || !e.firstWin) return [];
-    return data.gear.engrave.traits
-      .filter((x) => x.from?.door === e.door)
-      .map((x) => `${x.emoji} ${th.trait(x.name)}`);
+    const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === e.door);
+    const change = door?.guard?.hunt?.change;
+    const makes = data.tools.filter((x) => !x.deprecated && x.made?.door === e.door);
+    return [
+      ...data.gear.engrave.traits
+        .filter((x) => x.from?.door === e.door)
+        .map((x) => `${x.emoji} ${th.trait(x.name)}`),
+      ...(change ? [`${change.emoji} ${th.change(change.name, change.desc)}`] : []),
+      ...(makes.length > 0 ? [`🔨 ${th.legend(makes.map((x) => x.name).join(' · '))}`] : []),
+    ];
   });
 }
 

@@ -223,6 +223,90 @@ export function drawEel(
   g.restore();
 }
 
+/**
+ * 숯덩이(M8-06b): 모난 숯을 뭉친 몸. heat(0~1)가 오를수록 금에서 불빛이 새고 머리에 불길이 인다.
+ * crust(0~1)는 남은 껍질, null이면 껍질이 없다
+ */
+export function drawLump(
+  g: Ctx,
+  r: number,
+  o: { heat: number; crust: number | null; tired: boolean; glow: boolean; now: number },
+): void {
+  const { heat, crust, now } = o;
+  const edge = (i: number) => r * (1.04 + Math.sin(i * 2.7) * 0.1 + (i % 2) * 0.06);
+  const spot = (i: number, k: number): [number, number] => {
+    const a = (i / 11) * Math.PI * 2;
+    return [Math.cos(a) * edge(i) * k, Math.sin(a) * edge(i) * k * 0.96];
+  };
+  const body = (k: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    for (let i = 0; i < 11; i++) g.lineTo(...spot(i, k));
+    g.closePath();
+    g.fill();
+  };
+  // 머리의 불길
+  for (const [w, color] of [
+    [1, '#e8590c'],
+    [0.66, '#ff922b'],
+    [0.36, '#ffe066'],
+  ] as const) {
+    if (o.tired) break;
+    g.fillStyle = color;
+    for (let i = -2; i <= 2; i++) {
+      const tall = r * (0.5 + heat * 0.75) * w * (1.25 - Math.abs(i) * 0.25);
+      const sway = Math.sin(now / 95 + i * 1.7) * r * 0.1;
+      const x = i * r * 0.34;
+      g.beginPath();
+      g.moveTo(x - r * 0.24 * w, -r * 0.62);
+      g.quadraticCurveTo(x - r * 0.2 * w, -r * 0.8 - tall * 0.5, x + sway, -r * 0.78 - tall);
+      g.quadraticCurveTo(x + r * 0.2 * w, -r * 0.8 - tall * 0.5, x + r * 0.24 * w, -r * 0.62);
+      g.fill();
+    }
+  }
+  for (const side of [-1, 1]) disc(g, side * r * 0.5, r * 0.92, r * 0.24, '#1b1614');
+  if (heat > 0.5) body(1.14, `rgba(255,120,30,${(heat - 0.5) * 0.7})`);
+  body(1.06, '#120e0d');
+  body(1, crust === null ? '#2f2724' : '#8d8580');
+  // 금: 가운데에서 바깥으로 꺾이며 뻗는다. 껍질이 깨질수록 많이 보인다
+  const many = crust === null ? 11 : Math.round((1 - crust) * 9) + 1;
+  const pulse = 0.75 + Math.sin(now / 160) * 0.25;
+  const lit = o.tired ? '#6b5a52' : `rgba(255,${Math.round(110 + heat * 120)},40,${pulse})`;
+  g.strokeStyle = lit;
+  g.lineWidth = 1.6 + heat * 1.8;
+  g.lineJoin = 'round';
+  g.beginPath();
+  for (let i = 0; i < many; i++) {
+    const n = (i * 4) % 11;
+    g.moveTo(...spot(n, 0.3));
+    g.lineTo(...spot(n + 0.4, 0.62));
+    g.lineTo(...spot(n, 0.96));
+  }
+  g.stroke();
+  // 모난 면의 밝은 모서리
+  g.strokeStyle = 'rgba(255,255,255,0.16)';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 6; i < 10; i++) g.lineTo(...spot(i, 0.9));
+  g.stroke();
+  for (const side of [-1, 1]) {
+    g.save();
+    g.translate(side * r * 0.34, -r * 0.08);
+    g.rotate(side * 0.28);
+    g.fillStyle = o.tired ? '#adb5bd' : o.glow ? '#fff3bf' : '#ffd43b';
+    g.beginPath();
+    g.ellipse(0, 0, r * 0.2, r * (o.tired ? 0.05 : 0.14), 0, 0, Math.PI * 2);
+    g.fill();
+    if (!o.tired) disc(g, 0, 0, r * 0.07, '#c92a2a');
+    g.restore();
+  }
+  g.strokeStyle = o.tired ? '#adb5bd' : '#ffa94d';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  for (let i = 0; i <= 6; i++) g.lineTo((i - 3) * r * 0.13, r * (0.36 + (i % 2) * 0.12));
+  g.stroke();
+}
+
 /** 두 점 사이에 튀는 번개. seed가 바뀔 때마다 모양이 바뀐다 */
 export function drawBolt(
   g: Ctx,

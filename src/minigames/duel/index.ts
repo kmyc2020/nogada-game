@@ -13,12 +13,15 @@ import {
   duelResult,
   duelWeapon,
   foeIsAway,
+  FLAME_RADIUS,
+  foeIsCrusted,
   foeIsCurled,
   foeIsOpen,
   foeMove,
   foeStage,
   nextFood,
   RING_WIDTH,
+  stagesOf,
   startDuel,
   stepDuel,
   threats,
@@ -47,6 +50,7 @@ import {
   drawCrow,
   drawEel,
   drawFog,
+  drawLump,
   drawMoth,
   drawTails,
   emojiAt,
@@ -260,6 +264,19 @@ export function createDuelScene(
         floodAt = now;
         shake = 9;
         break;
+      case 'chip':
+        note(e.x + 14, e.y - 36, label('chip'), '#495057', 16);
+        burst(e.x, e.y, '#adb5bd', 7, 170);
+        break;
+      case 'crack':
+        note(e.x, e.y - 48, label('crack'), '#d9480f', 26);
+        burst(e.x, e.y, '#adb5bd', 26, 260);
+        shake = 12;
+        break;
+      case 'snuff':
+        note(e.x, e.y - 14, label('snuff'), '#1c7ed6', 14);
+        burst(e.x, e.y, '#ced4da', 9, 120);
+        break;
       case 'zap':
         zap = { at: now, spots: e.spots };
         shake = Math.max(shake, 4);
@@ -426,6 +443,64 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 가장자리에서 조여 오는 불길. 잠길 너비를 먼저 붉게 보인다 */
+  function drawEdge(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'edge' }>) {
+    const { left, top, right, bottom } = ARENA;
+    const [w, h] = [right - left, bottom - top];
+    const band = (k: number, color: string) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(left - 4, top - 4, w + 8, h + 8, 14);
+      g.roundRect(left + k, top + k, w - k * 2, h - k * 2, 10);
+      g.fill('evenodd');
+    };
+    band(th.to, `rgba(255,60,40,${0.12 + th.progress * 0.16})`);
+    if (th.inset < 4) return;
+    band(th.inset, 'rgba(240,100,20,0.85)');
+    band(th.inset * 0.66, 'rgba(201,42,42,0.75)');
+    band(th.inset * 0.34, 'rgba(90,20,14,0.7)');
+    // 안쪽 가장자리에서 불길이 넘실거린다
+    const edge = th.inset - 3;
+    const lick = (x: number, y: number, dx: number, dy: number, i: number) => {
+      const tall = (calm ? 17 : 17 + Math.sin(now / 110 + i * 2.3) * 7) + (i % 3) * 4;
+      const lean = calm ? 0 : Math.sin(now / 160 + i) * 5;
+      for (const [k, wide, color] of [
+        [1, 10, 'rgba(240,100,20,0.85)'],
+        [0.55, 5.5, 'rgba(255,212,80,0.95)'],
+      ] as const) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x - dy * wide, y + dx * wide);
+        g.lineTo(x + dx * tall * k + dy * lean, y + dy * tall * k + dx * lean);
+        g.lineTo(x + dy * wide, y - dx * wide);
+        g.fill();
+      }
+    };
+    for (let x = left + edge + 10, i = 0; x < right - edge; x += 15, i++) {
+      lick(x, top + edge, 0, 1, i);
+      lick(x, bottom - edge, 0, -1, i + 5);
+    }
+    for (let y = top + edge + 10, i = 0; y < bottom - edge; y += 15, i++) {
+      lick(left + edge, y, 1, 0, i + 2);
+      lick(right - edge, y, -1, 0, i + 7);
+    }
+  }
+
+  /** 숯덩이에게 기어 돌아가는 불씨. 돌아가는 길을 점으로 보인다 */
+  function drawCoal(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'circle' }>) {
+    const h = s.hazards.find((v) => v.id === th.hazard);
+    const home = h?.kind === 'coal' && s.t >= h.until;
+    if (home)
+      for (let k = 0.15; k < 1; k += 0.15)
+        disc(g, th.x + (s.foe.x - th.x) * k, th.y + (s.foe.y - th.y) * k, 1.8, '#2f9e44');
+    const hop = calm ? 0 : Math.abs(Math.sin(now / 110 + th.x)) * 5;
+    shadow(g, th.x, th.y + th.r * 0.8, th.r * 0.9);
+    g.save();
+    g.translate(th.x, th.y - hop);
+    drawLump(g, th.r, { heat: 0.7, crust: null, tired: false, glow: true, now: now + th.x * 9 });
+    g.restore();
+  }
+
   /** 심어 둔 구슬과 그 사이의 줄. 번개가 흐른 순간에는 번쩍인다 */
   function drawWeb(g: CanvasRenderingContext2D) {
     for (const h of s.hazards) {
@@ -482,10 +557,43 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 내 모아치기가 남긴 불길. 적의 붉은 원과 헷갈리지 않게 푸른 불로 그린다 */
+  function drawFlames(g: CanvasRenderingContext2D) {
+    for (const f of s.me.flames) {
+      const left = Math.min(1, (f.until - s.t) / 500);
+      disc(g, f.x, f.y, FLAME_RADIUS * 0.92, `rgba(77,171,247,${0.2 * left})`);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4;
+        const d = Math.sqrt(i / 9) * FLAME_RADIUS * 0.8;
+        const [x, y] = [f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.85];
+        const tall = (calm ? 18 : 18 + Math.sin(now / 90 + i * 1.7) * 5) * left;
+        for (const [k, color] of [
+          [1, 'rgba(34,139,230,0.8)'],
+          [0.55, 'rgba(208,235,255,0.95)'],
+        ] as const) {
+          g.fillStyle = color;
+          g.beginPath();
+          g.moveTo(x - 7 * k, y);
+          g.quadraticCurveTo(x - 6 * k, y - tall * 0.5 * k, x, y - tall * k);
+          g.quadraticCurveTo(x + 6 * k, y - tall * 0.5 * k, x + 7 * k, y);
+          g.fill();
+        }
+      }
+    }
+  }
+
   function drawThreats(g: CanvasRenderingContext2D) {
     for (const th of threats(plan, s)) {
       if (th.kind === 'wall') {
         drawWall(g, th);
+        continue;
+      }
+      if (th.kind === 'edge') {
+        drawEdge(g, th);
+        continue;
+      }
+      if (th.kind === 'circle' && th.coal) {
+        drawCoal(g, th);
         continue;
       }
       if (th.kind === 'circle' && th.shade) {
@@ -539,8 +647,11 @@ export function createDuelScene(
         }
         g.restore();
         if (th.emoji)
-          for (let d = enemy.radius + 12; d < th.length; d += 24)
-            emojiAt(g, th.emoji, th.x + th.dx * d, th.y + th.dy * d, 17);
+          for (let d = enemy.radius + 12; d < th.length; d += 24) {
+            const [x, y] = [th.x + th.dx * d, th.y + th.dy * d];
+            if (x > ARENA.left && x < ARENA.right && y > ARENA.top && y < ARENA.bottom)
+              emojiAt(g, th.emoji, x, y, 17);
+          }
       }
     }
   }
@@ -792,9 +903,19 @@ export function createDuelScene(
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
-    g.scale(!winged && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
+    g.scale(!winged && enemy.aura !== 'lump' && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
     if (enemy.aura === 'eel') {
       // 몸은 위에서 마디로 그렸다
+    } else if (enemy.aura === 'lump') {
+      const hard = foeIsCrusted(plan, s) && move.kind === 'crust';
+      const ripe = hard ? (s.t - f.from) / move.hold : 0;
+      drawLump(g, r, {
+        heat: Math.min(1, 0.25 + f.stage * 0.2 + ripe * 0.6),
+        crust: hard ? f.shell / move.shell : null,
+        tired: foeIsOpen(plan, s) || s.outcome === 'won',
+        glow: f.enraged,
+        now,
+      });
     } else if (foeIsCurled(plan, s)) {
       g.fillStyle = '#6b4f35';
       g.beginPath();
@@ -815,7 +936,14 @@ export function createDuelScene(
     if (s.outcome !== 'playing') return;
 
     const top = Math.max(ARENA.top + 8, f.y - lift - r - 20);
-    if (f.phase === 'windup' && move.windup > 0) {
+    if (foeIsCrusted(plan, s) && move.kind === 'crust') {
+      // 껍질에 남은 단단함
+      const x0 = clampX(f.x) - ((move.shell - 1) * 11) / 2;
+      for (let i = 0; i < move.shell; i++) {
+        disc(g, x0 + i * 11, top + 2, 4.6, '#343a40');
+        disc(g, x0 + i * 11, top + 2, 3.2, i < f.shell ? '#f1f3f5' : '#5c636a');
+      }
+    } else if (f.phase === 'windup' && move.windup > 0) {
       textAt(g, `❗${move.name}`, clampX(f.x), top, 15, '#c92a2a');
     } else if (foeIsOpen(plan, s)) {
       for (let i = 0; i < 3; i++) {
@@ -988,6 +1116,7 @@ export function createDuelScene(
     drawWeb(g);
     // 안개가 짙으면 맞을 자리를 안개 위에 그린다
     const foggy = fog > 0.05 && s.outcome === 'playing';
+    drawFlames(g);
     if (s.outcome === 'playing' && !foggy) drawThreats(g);
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
@@ -1055,8 +1184,8 @@ export function createDuelScene(
   function paintHud(g: CanvasRenderingContext2D, view: StageView) {
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');
     // 다음 고비가 어디인지 막대에 금으로 보인다
-    for (const next of [enemy.rage, enemy.last]) {
-      if (!next?.name) continue;
+    for (const next of stagesOf(enemy)) {
+      if (!next.name) continue;
       g.fillStyle = 'rgba(255,255,255,0.9)';
       g.fillRect(104 + 242 * next.below - 1, 14, 2, 16);
     }

@@ -1,6 +1,13 @@
 /** 도구점: 진열대에서 도구를 골라 산다. 소모품은 옆 탭 */
 import { useState } from 'preact/hooks';
-import { madeItems, makeBlock, smithTier, toolPrice, type Ingredient } from '../../core/gear';
+import {
+  bossBeaten,
+  madeItems,
+  makeBlock,
+  smithTier,
+  toolPrice,
+  type Ingredient,
+} from '../../core/gear';
 import { isUnlocked, priced } from '../../core/progression';
 import { STAT } from '../../core/statIds';
 import { itemCount } from '../../core/selectors';
@@ -10,6 +17,7 @@ import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import {
+  foeOfDoor,
   Amount,
   Chip,
   conditionText,
@@ -199,7 +207,11 @@ function ToolPanel({
       ) : (
         <>
           <Needs state={state} data={data} items={madeItems(tool)} testId="tool-needs" />
-          {block === 'wrong-region' ? (
+          {!bossBeaten(state, tool) ? (
+            <p class="notice" data-testid="boss-first">
+              🔒 {text.village.smith.bossFirst(foeOfDoor(data, tool.made!.door!))}
+            </p>
+          ) : block === 'wrong-region' ? (
             <p class="notice" data-testid="tool-made-at">
               🔨 {text.village.smith.madeAt(data.regionById[tool.made!.region]!.name)}
             </p>

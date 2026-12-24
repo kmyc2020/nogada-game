@@ -8,6 +8,7 @@ import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
 import { NEW_TRAIL } from '../../core/explore';
+import { weatherOn } from '../../core/world';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { createGameStore } from '../../store/gameStore';
@@ -173,6 +174,33 @@ const PRESETS: Record<string, Preset> = {
       for (const x of secrets.slice(0, 2)) s.kitchen.known[x.item] = x.tier;
       for (const id of ['fish.lantern_squid', 'fish.squid', 'fish.silver_hairtail'])
         addToInventory(s.inventory, id, 1);
+    },
+  },
+  // 숯덩이를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불과 집의 기념물이 보인다
+  bonfire: {
+    place: 'place.home',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      while (weatherOn(data, s.meta.seed, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
+      s.fields.doors['door.charcoal'] = s.clock.day - 1;
+    },
+  },
+  // 숯덩이의 전설 재료를 들고 선 섬 대장간. 전설 방망이와 화덕을 벼려 본다
+  legend: {
+    place: 'place.isl_smith',
+    prepare(s) {
+      s.player.gradeId = 'grade.g5';
+      s.player.regionId = 'region.meonmul';
+      s.player.money = 900_000;
+      s.explore['trail.grotto'] = { ...NEW_TRAIL, wins: 1 };
+      s.fields.doors['door.charcoal'] = s.clock.day - 1;
+      for (const [itemId, qty] of [
+        ['loot.coal_heart', 4],
+        ['loot.legend_shard', 4],
+        ['loot.ember_tail', 4],
+        ['ware.steel', 60],
+      ] as const)
+        addToInventory(s.inventory, itemId, qty);
     },
   },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다

@@ -5,7 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
-import { prepMul, type HuntTrace } from './hunts';
+import { isOwnSky, prepMul, type HuntTrace } from './hunts';
 import { wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
@@ -340,11 +340,12 @@ export function doorBoss(state: GameState, data: GameData, field: FieldDef, door
   if (door.guard) {
     const { foe, hp, damage, loot } = door.guard;
     const prep = prepMul(state, data, door);
+    const more = isOwnSky(state, data, door) && door.guard.hunt?.sky?.more;
     return {
       foeId: foe,
       hp: hp * prep.hp,
       damage: damage * prep.damage,
-      loot: rollLoot(loot, rng),
+      loot: rollLoot(loot, rng).map((l) => (l.itemId === more ? { ...l, qty: l.qty + 1 } : l)),
     };
   }
   const fresh = 1 - bossTired(state, data, site.id);

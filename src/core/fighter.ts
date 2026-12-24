@@ -53,6 +53,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       stoneDelay: stats[STAT.combatStoneDelay]!,
       heavyStop: stats[STAT.combatHeavyStop]!,
       heavyEcho: stats[STAT.combatHeavyEcho]!,
+      flame: stats[STAT.combatFlame]!,
       steady: stats[STAT.combatSteady]! > 0,
       endure: stats[STAT.combatEndure]!,
       dashes: stats[STAT.combatDashes]!,

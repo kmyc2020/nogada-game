@@ -95,6 +95,20 @@
             "item": "loot.dragon",
             "qty": [0, 0, 1, 1, 2]
           }
+        ],
+        [
+          {
+            "item": "ore.gold",
+            "qty": [10, 11, 12, 13, 14]
+          },
+          {
+            "item": "loot.claw",
+            "qty": [1, 1, 2, 2, 3]
+          },
+          {
+            "item": "loot.legend_shard",
+            "qty": [0, 0, 1, 1, 2]
+          }
         ]
       ],
       "slot.armor": [
@@ -201,7 +215,7 @@
     },
     {
       "region": "region.meonmul",
-      "maxTier": 6
+      "maxTier": 7
     }
   ],
   "engrave": {
@@ -324,7 +338,8 @@
       "odd": 4,
       "elite": 8,
       "boss": 10,
-      "hunt": 12
+      "hunt": 12,
+      "final": 18
     },
     "lostExtra": 10,
     "warnAt": 39,

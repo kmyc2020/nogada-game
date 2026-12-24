@@ -32,7 +32,7 @@ import {
 import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
-import { drawWork } from './works';
+import { drawBonfire, drawWork } from './works';
 import {
   buildWalkMap,
   findPath,
@@ -760,6 +760,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         draw: () => drawWork(g, w, look, now),
       });
     }
+    for (const { at } of view.changes)
+      items.push({ y: at[1] + 6, draw: () => drawBonfire(g, at[0], at[1], calm ? 0 : now, lit) });
     for (const p of def.places) {
       if (!overlaps({ x: p.art.x - 50, y: p.art.y - 60, w: p.art.w + 100, h: p.art.h + 90 }, rect))
         continue;

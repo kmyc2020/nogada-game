@@ -29,25 +29,32 @@ const fight = (outcome: 'won' | 'lost', door = chief.id): Action => ({
 });
 
 describe('제 적이 지키는 돌문(M8-08d)', () => {
-  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나, 큰 사냥이 넷이다', () => {
+  it('정예의 문이 열둘, 산길과 따로인 우두머리가 하나, 준최종이 넷, 최종이 하나다', () => {
     const ranks = guarded.map((x) => x.door.guard!.rank);
     expect(ranks.filter((r) => r === 'elite')).toHaveLength(12);
     expect(ranks.filter((r) => r === 'boss')).toHaveLength(1);
     expect(ranks.filter((r) => r === 'hunt')).toHaveLength(4);
+    expect(ranks.filter((r) => r === 'final')).toHaveLength(1);
     expect(new Set(guarded.map((x) => x.door.guard!.foe)).size).toBe(guarded.length);
   });
 
-  it('어느 날 이겨도 레어를 하나는, 큰 사냥은 에픽을 둘 준다', () => {
+  it('어느 날 이겨도 레어를 하나는, 준최종은 에픽을 둘, 최종은 전설 둘과 에픽 셋을 준다', () => {
     const s = structuredClone(atBamboo());
+    const least = {
+      elite: { rare: 1 },
+      boss: { rare: 1 },
+      hunt: { epic: 2 },
+      final: { legend: 2, epic: 3 },
+    };
     for (const { field, door } of guarded)
       for (let day = 1; day <= 12; day++) {
         s.clock.day = day;
         const { loot } = doorBoss(s, data, field, door);
-        const [grade, least] = door.guard!.rank === 'hunt' ? ['epic', 2] : ['rare', 1];
-        expect(
-          loot.filter((l) => rarityOf(data, l.itemId) === grade).length,
-          `${door.id} ${day}일째`,
-        ).toBeGreaterThanOrEqual(Number(least));
+        for (const [grade, n] of Object.entries(least[door.guard!.rank]))
+          expect(
+            loot.reduce((m, l) => m + (rarityOf(data, l.itemId) === grade ? l.qty : 0), 0),
+            `${door.id} ${day}일째 ${grade}`,
+          ).toBeGreaterThanOrEqual(n);
       }
   });
 

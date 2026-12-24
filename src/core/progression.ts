@@ -15,6 +15,7 @@ import { netWorth } from './selectors';
 import { RECORD } from './statIds';
 import type { GameState } from './state';
 import { builtCount, isBuilt, worksEffects } from './works';
+import { villageChanges } from './hunts';
 import { weatherOn } from './world';
 
 export function currentGrade(state: GameState, data: GameData): GradeDef {
@@ -37,7 +38,13 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
     const tool = gearInUse(state, data, slotId);
     if (tool) effects.push(...toolEffects(state, data, tool));
   }
-  effects.push(...weatherOn(data, state.meta.seed, state.clock.day).effects);
+  // 꺼지지 않는 모닥불이 있으면 궂은 날에도 손님이 줄지 않는다(M8-06b)
+  const calm = villageChanges(state, data).flatMap((c) => c.calm);
+  effects.push(
+    ...weatherOn(data, state.meta.seed, state.clock.day).effects.filter(
+      (e) => !calm.includes(e.stat) || ('add' in e ? e.add > 0 : e.mul > 1),
+    ),
+  );
   effects.push(...reputationTier(state, data).effects);
   effects.push(...masteryEffects(state, data));
   effects.push(...trailEffects(state, data));

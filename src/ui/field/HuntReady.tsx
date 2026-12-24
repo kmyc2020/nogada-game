@@ -1,5 +1,13 @@
 /** 큰 사냥의 문 앞(M8-06a): 사냥감의 성질과 내 준비 넷을 나란히 보인다. 잠겨 있으면 찾은 흔적도 */
-import { isSealed, natureOf, prepsFor, traceOf, type PrepKind } from '../../core/hunts';
+import {
+  isOwnSky,
+  isSealed,
+  natureOf,
+  prepsFor,
+  traceNeed,
+  traceOf,
+  type PrepKind,
+} from '../../core/hunts';
 import { isUnlocked } from '../../core/progression';
 import type { DoorDef, GameData, HuntNature } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -27,9 +35,11 @@ export function HuntReady({ door }: { door: DoorDef }) {
   const { data } = useGameContext();
   const state = useGame((s) => s);
   const nature = natureOf(data, door)!;
-  const { trace, unlock, region } = door.guard!.hunt!;
+  const { trace, unlock, region, sky } = door.guard!.hunt!;
+  const own = isOwnSky(state, data, door);
+  const skyName = data.world.weather.kinds.find((w) => w.id === sky?.weather[0])?.name ?? '';
   const preps = prepsFor(state, data, nature);
-  const { need } = data.fields.hunts;
+  const need = traceNeed(data, door);
   const { found } = traceOf(state, door.id);
   return (
     <section class="hunt" style={{ '--nature': nature.color }} data-testid="hunt-ready">
@@ -69,6 +79,11 @@ export function HuntReady({ door }: { door: DoorDef }) {
           );
         })}
       </ul>
+      {sky && (
+        <p class={own ? 'notice notice--warn' : 'muted small'} data-testid="hunt-sky">
+          🌬️ {own ? t.sky(skyName) : t.skyHint(skyName)}
+        </p>
+      )}
       <small class="muted">{t.note}</small>
     </section>
   );

@@ -1003,11 +1003,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   for (const { id, guard } of doors) {
     if (!guard) continue;
     const foe = combat.enemies.find((e) => e.id === guard.foe);
-    if ((guard.rank === 'hunt') !== !!guard.hunt)
+    if (['hunt', 'final'].includes(guard.rank) !== !!guard.hunt)
       push(
         FILE_NAMES.fields,
         `${id}.guard.hunt`,
-        '큰 사냥(rank hunt)에만, 그리고 꼭 있어야 합니다',
+        '큰 사냥(rank hunt·final)에만, 그리고 꼭 있어야 합니다',
       );
     if (guard.hunt) {
       const { nature, region } = guard.hunt;
@@ -1016,6 +1016,21 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!regionById[region])
         push(FILE_NAMES.fields, `${id}.guard.hunt.region`, `없는 지역입니다: ${region}`);
       checkCondition(guard.hunt.unlock, FILE_NAMES.fields, `${id}.guard.hunt.unlock`);
+      const { sky, change } = guard.hunt;
+      for (const w of sky?.weather ?? [])
+        if (!world.weather.kinds.some((k) => k.id === w))
+          push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, `없는 날씨입니다: ${w}`);
+      if (sky && !guard.loot.some((l) => l.item === sky.more))
+        push(
+          FILE_NAMES.fields,
+          `${id}.guard.hunt.sky.more`,
+          `이 문이 주지 않는 물건입니다: ${sky.more}`,
+        );
+      if (change && !regionById[change.region])
+        push(FILE_NAMES.fields, `${id}.guard.hunt.change`, `없는 지역입니다: ${change.region}`);
+      for (const stat of change?.calm ?? [])
+        if (!statById[stat])
+          push(FILE_NAMES.fields, `${id}.guard.hunt.change.calm`, `없는 능력치입니다: ${stat}`);
     }
     if (!foe) push(FILE_NAMES.fields, `${id}.guard.foe`, `없는 적입니다: ${guard.foe}`);
     else if (!foe.tips) push(FILE_NAMES.combat, foe.id, '문을 지키는 적에게 버릇(tips)이 없습니다');
@@ -1386,6 +1401,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       // 작업 도구는 단계와 상관없이 적힌 마을의 대장간에서 만든다(M8-09a)
       if (!smith || (slotById[tool.slot]?.gear && smith.maxTier < tool.tier))
         push(FILE_NAMES.tools, `tools[${i}].made.region`, '이 단계를 벼릴 대장장이가 없습니다');
+      const { door } = tool.made;
+      if (door && !fields.fields.some((f) => f.doors.some((d) => d.id === door && d.guard?.hunt)))
+        push(FILE_NAMES.tools, `tools[${i}].made.door`, `큰 사냥의 문이 아닙니다: ${door}`);
       tool.made.items.forEach((m, j) =>
         checkItemRef(m.item, FILE_NAMES.tools, `tools[${i}].made.items[${j}].item`),
       );

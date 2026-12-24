@@ -953,6 +953,30 @@
       ]
     },
     {
+      "id": "tool.forge.coal_heart",
+      "name": "숯 심장 화덕",
+      "emoji": "🌋",
+      "slot": "slot.forge",
+      "tier": 4,
+      "made": {
+        "region": "region.soljae",
+        "door": "door.charcoal",
+        "items": [
+          { "item": "loot.coal_heart", "qty": 2 },
+          { "item": "loot.ember_tail", "qty": 1 },
+          { "item": "ware.steel", "qty": 20 }
+        ]
+      },
+      "desc": "숯 심장이 스스로 불을 지피는 전설의 화덕. 한 판에 다섯 묶음을 만들고, 레어와 에픽이 가장 잘 나옵니다. 공방과 부엌의 하루 첫 판은 품질이 한 단계 오릅니다.",
+      "price": 160000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "workshop.forgeBatch", "add": 5 },
+        { "stat": "luck.workshop", "add": 24 },
+        { "stat": "workshop.firstUp", "add": 1 }
+      ]
+    },
+    {
       "id": "tool.carpentry.bench",
       "name": "목수 작업대",
       "emoji": "🪚",
@@ -1531,6 +1555,30 @@
       }
     },
     {
+      "id": "tool.weapon.club7",
+      "name": "숯불 방망이",
+      "emoji": "🌋",
+      "slot": "slot.weapon",
+      "style": "style.club",
+      "tier": 7,
+      "desc": "꺼지지 않는 숯 심장을 박은 전설의 방망이. 모아치면 그 자리에 푸른 불길이 남아 적을 태웁니다.",
+      "price": 260000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.attack", "mul": 3.6 },
+        { "stat": "combat.flame", "add": 0.1 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.charcoal",
+        "items": [
+          { "item": "loot.coal_heart", "qty": 2 },
+          { "item": "loot.ember_tail", "qty": 3 },
+          { "item": "ware.steel", "qty": 24 }
+        ]
+      }
+    },
+    {
       "id": "tool.armor.vest1",
       "name": "누비옷",
       "emoji": "🧥",
@@ -1806,6 +1854,15 @@
       "made": { "batch": 2, "inputs": [{ "item": "loot.plume", "qty": 1 }] },
       "desc": "매 깃털로 만든 가벼운 찌. 낚시 한 판에 하나 씁니다. 가짜 입질이 없고, 진짜 입질이 빨리 오고, 누를 여유가 0.4초 늘어납니다.",
       "unlock": { "grade": "grade.g4" }
+    },
+    {
+      "item": "loot.coal_heart",
+      "price": 9500,
+      "job": "job.explore",
+      "at": "smith",
+      "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
+      "desc": "전설 조각 넷을 녹여 붙인 숯 심장. 숯불 방망이와 숯 심장 화덕을 벼리는 전설 재료입니다.",
+      "unlock": { "grade": "grade.g5" }
     },
     {
       "item": "supply.prop",

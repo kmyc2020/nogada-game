@@ -53,6 +53,7 @@ export const STAT = {
   combatStoneDelay: 'combat.stoneDelay',
   combatHeavyStop: 'combat.heavyStop',
   combatHeavyEcho: 'combat.heavyEcho',
+  combatFlame: 'combat.flame',
   combatFoodMul: 'combat.foodMul',
   combatSteady: 'combat.steady',
   combatEndure: 'combat.endure',

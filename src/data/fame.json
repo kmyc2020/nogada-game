@@ -18,7 +18,8 @@
     "odd": 2,
     "elite": 4,
     "boss": 5,
-    "hunt": 8
+    "hunt": 8,
+    "final": 14
   },
   "fineQuality": 2,
   "repeatPerDay": 6,
