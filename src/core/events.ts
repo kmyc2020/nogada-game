@@ -6,7 +6,7 @@
 import type { PetGrade } from './pets';
 import type { PetAttr } from './pets';
 import type { PetFavor } from '../data/schema';
-import type { Rarity, RoadEventId, SelfStat } from '../data';
+import type { OutfitPart, Rarity, RoadEventId, SelfStat } from '../data';
 import type { FightResult } from './field';
 import type { Shape } from './forge';
 import type { Unlocks } from './progression';
@@ -146,6 +146,8 @@ export type GameEvent =
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
   | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
   | { type: 'gear/broke'; toolId: string }
+  | { type: 'outfit/bought'; setId: string; part: OutfitPart; price: number }
+  | { type: 'outfit/worn'; setId: string | null }
   | { type: 'gear/pathed'; pathId: string }
   /** 갈래가 한 단 자랐다 */
   | { type: 'gear/skilled'; pathId: string; tier: number }

@@ -1868,6 +1868,14 @@ function afterSwing(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: bool
       wave: true,
     });
   }
+  // 다른 전설에게서 받은 '되돌아오는' 힘은 한 번 더 베어 들어온다
+  const { back } = talentsOf(p);
+  if (heavy && back > 0 && !duelWeapon(p).bow)
+    me.again = {
+      at: s.t + FLURRY_MS * 2,
+      dir,
+      power: (back * strike.damage) / duelWeapon(p).light.damage,
+    };
   const sweep = pathOf(p, 'sweep');
   if (sweep > 0)
     s.shots = s.shots.filter((shot) => {

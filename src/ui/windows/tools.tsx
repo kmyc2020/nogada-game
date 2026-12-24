@@ -37,6 +37,7 @@ import {
 
 import { PinButton } from '../village/PinNote';
 import { Awaken } from './awaken';
+import { Wardrobe } from './wardrobe';
 import { townText } from '../townText';
 
 const t = townText.town;
@@ -55,12 +56,13 @@ const shelf = (state: GameState, data: GameData, slotId: string) =>
     .sort((a, b) => a.tier - b.tier);
 
 export function ToolsWindow({ state, data }: WindowProps) {
-  const [tab, setTab] = useState<'tools' | 'supplies'>('tools');
+  const [tab, setTab] = useState<'tools' | 'wear' | 'supplies'>('tools');
   return (
     <>
       <Tabs
         tabs={[
           { id: 'tools', emoji: '🔨', label: tt.tabs.tools },
+          { id: 'wear', emoji: '👕', label: tt.tabs.wear },
           { id: 'supplies', emoji: '🧨', label: tt.tabs.supplies },
         ]}
         value={tab}
@@ -68,6 +70,8 @@ export function ToolsWindow({ state, data }: WindowProps) {
       />
       {tab === 'tools' ? (
         <Shelves state={state} data={data} />
+      ) : tab === 'wear' ? (
+        <Wardrobe state={state} data={data} />
       ) : (
         <Supplies state={state} data={data} />
       )}

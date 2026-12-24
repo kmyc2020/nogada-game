@@ -1,4 +1,5 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
+import { outfitEffects } from './outfit';
 import { soarOf } from './pets';
 import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { mealEffects } from './cooking';
@@ -59,6 +60,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...shelfEffects(state, data));
   effects.push(...mealEffects(state, data));
   effects.push(...selfEffects(state, data));
+  effects.push(...outfitEffects(state, data));
   effects.push(...duoEffects(state, data));
   effects.push(...petSkillEffects(state, data));
   effects.push(...lordEffects(state, data));

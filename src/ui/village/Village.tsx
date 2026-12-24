@@ -1,9 +1,10 @@
 /** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
+import { heroWear } from '../../core/outfit';
 import { setPlace, setSky } from '../../audio/cue';
 import { hearEvents } from '../../audio/events';
 import { seaNear } from '../../audio/nature';
 import { wearsRobe } from '../../core/abyss';
-import { setRobe } from '../../gfx/figure';
+import { setWear } from '../../gfx/figure';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mapNow, mapOn } from '../../core/calendar';
 import { isNeighborMet } from '../../core/neighbors';
@@ -72,7 +73,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
 
 function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean }) {
   const { game, data } = useGameContext();
-  setRobe(useGame(wearsRobe));
+  setWear(useGame((s) => heroWear(s, data, wearsRobe(s)), jsonEqual));
   const jobs = useJobs();
   const jobsRef = useRef(jobs);
   jobsRef.current = jobs;

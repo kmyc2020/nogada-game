@@ -8,8 +8,6 @@
 ## 작업 로그
 ### 2026-12-14
 - [M0-01~03] 배포(공개 저장소 + Pages)·main 직접 push·행동 기반 하루·엔딩 + 자유 플레이로 정하고 계획 승인받음.
-- [M1-05] 코어 상태·액션·난수 완료: immer 추가, `npm run check` 통과(단위 테스트 104개).
-- [M1-06] 시간과 일일 정산 완료: `npm run check` 통과(단위 테스트 117개).
 - [M1-07] 시세 모델 완료: `npm run check` 통과(단위 테스트 140개).
 - [M1-08] 은행(자유예금) 완료: `npm run check` 통과(단위 테스트 154개).
 - [M1-09] 저장 완료: fflate 추가, `npm run check` 통과(단위 테스트 193개). CLAUDE.md 규칙 8에 fixture 절차 추가.
@@ -170,3 +168,4 @@
 - [M9-05] v1.4.0(저장 46): 큰 재주 `duel/burst`, 큰 부탁 `petFavor.ts`, 알아보기 `createAwe`(장면마다 하나), 타는 맛 `pets.ts mountOf`·`map.ts rideWalk`(타야 닿는 곳은 열린 뒤에도 늘 타야 함), 하늘 `petSky.ts`·`minigames/sky`. `rarity.test`의 '펫이 귀한 것을 안 줍는다'에서 하늘 섬만 뺌(내가 날아가 여는 것)
 - [M9-06] v1.5.0(저장 47 `ring`): 겨루기 규칙 `core/petRing.ts`(판과 함께 뒤에 받음), 고수·상 `core/ring.ts`·`data/ring.json`, 판 `minigames/petring`, 창 `windows/ring.tsx`, 봇 `sim/ringBot.ts`(`ring.test`가 고수마다 이기는 비율을 봄). 거짓 몸짓도 읽으면 그대로 답이 되게 짬. 똑같이 자란 펫이면 몸짓만 믿어도 이기기 쉬워 뒤의 고수일수록 `craft`(힘에 곱함)를 키움
 - [M9-20a] v1.6.0(저장 48): 내 요리 `core/ownDish.ts`(`withOwn`이 빈자리를 채운 콘텐츠를 만듦), 두드리기 `core/forge.ts`(모양은 단계만 저장), 물의 주인 `core/lords.ts`·`lordFight.ts`(봇 `testing/lordBot`). 성난 만큼을 정확히 보여 주니 너무 쉬워, 숨이 거친지만 보이게 함
+- [M9-20b] v1.7.0(저장 49): 방패 `duel.ts fend`(던지기 단추가 막기로, 활은 못 듦), 갈래 `core/paths.ts`(배율은 `gear.json paths`), 전설 합치기 `gear.ts meldBlock`(펫 합치기의 `fuseBlock`과 이름이 겹쳐 meld), 일옷 `core/outfit.ts`(그림은 `figure.ts setWear`). 봇이 급할 때 무조건 막으면 구르기보다 약해, 맞기 바로 전에만 막게 함.

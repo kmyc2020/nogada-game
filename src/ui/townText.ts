@@ -346,6 +346,20 @@ export const townText = {
     cleared: '기록을 지웠습니다.',
     empty: '아직 기록이 없습니다. 노가다를 한 판 하면 남습니다.',
   },
+  /** 일옷(M9-20b) */
+  wear: {
+    lead: '입으면 그 일이 잘되고, 셋을 다 갖추면 한 벌의 힘이 더 붙습니다.',
+    full: '한 벌',
+    put: '입기',
+    on: '입고 있음',
+    off: '다 벗기',
+    auto: '일할 때 저절로 갈아입기',
+    bought: (name: string) => `${name}, 바로 입었습니다.`,
+    fullNow: (name: string) => `${name} 한 벌을 다 갖췄어요!`,
+    changed: (name: string) => `👕 ${name}으로 갈아입었습니다.`,
+    closet: '옷장',
+    none: '일옷은 도구점에서 팝니다.',
+  },
   smith: {
     bossFirst: (foe: string) => `큰 사냥에서 ${foe}를 이기면 만들 수 있습니다.`,
     engrave: {
@@ -434,7 +448,7 @@ export const townText = {
     equipped: (name: string) => `${name}, 손에 착 붙는구먼.`,
     upgraded: (name: string, plus: number) => `깡! 깡! ${name} +${plus}일세!`,
     blocks: {
-      'wrong-region': '이 장비는 솔재 대장장이만 다룰 수 있어요.',
+      'wrong-region': '이 대장장이는 다룰 수 없어요. 더 솜씨 좋은 대장장이를 찾아가세요.',
       'not-enough-items': '재료가 모자라요. 산길에서 구할 수 있어요.',
     } as Record<string, string>,
     help: [

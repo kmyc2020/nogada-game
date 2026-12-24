@@ -1,4 +1,5 @@
 /** 집 거울 (M8-07b): 거울 속 나를 가운데 두고 스탯 다섯을 둘레에서 눌러 찍는다 */
+import { Closet } from './wardrobe';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { levelProgress, pointsLeft } from '../../core/growth';
 import type { GameState } from '../../core/state';
@@ -229,6 +230,7 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
           </button>
         )}
       </div>
+      <Closet state={state} data={data} />
       <Help>
         <p>{t.help}</p>
       </Help>

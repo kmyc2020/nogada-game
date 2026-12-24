@@ -8,7 +8,7 @@ import { NEW_FIELDS, type FieldsState } from './field';
 import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { NeighborsState } from './neighbors';
 import type { ShelfItem } from './shelf';
-import type { GameData } from '../data';
+import type { GameData, OutfitPart } from '../data';
 import { NEW_LORDS, type LordsState } from './lords';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
@@ -309,6 +309,8 @@ export interface GameState {
     /** 합친 전설(M9-20b): 힘을 받은 도구 ID → 힘을 내준 도구 ID */
     fused: Record<string, string>;
   };
+  /** 일옷(M9-20b): 산 것(`옷 ID/자리`), 입은 것(자리 → 옷 ID), 일하러 들어갈 때 저절로 갈아입기 */
+  outfit: { owned: string[]; worn: { [P in OutfitPart]?: string | undefined }; auto: boolean };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
   /** 마을 밖 필드 (M8-08a) */
@@ -439,6 +441,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       skill: {},
       fused: {},
     },
+    outfit: { owned: [], worn: {}, auto: true },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
     pets: {

@@ -173,6 +173,15 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     skill: z.record(z.string(), nonNeg),
     fused: z.record(z.string(), z.string()),
   }),
+  outfit: z.strictObject({
+    owned: z.array(z.string()),
+    worn: z.strictObject({
+      hat: z.optional(z.string()),
+      top: z.optional(z.string()),
+      feet: z.optional(z.string()),
+    }),
+    auto: z.boolean(),
+  }),
   explore: z.record(
     z.string(),
     z.strictObject({ trips: nonNeg, best: nonNeg, dry: nonNeg, wins: nonNeg, tired: nonNeg }),

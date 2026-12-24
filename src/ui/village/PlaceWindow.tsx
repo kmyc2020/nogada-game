@@ -4,10 +4,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Place } from '../../data';
 import { hasSeenGuide, markGuideSeen } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
+import { outfitForJob } from '../../core/outfit';
 import { petsOf } from '../../core/pets';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
+import { townText } from '../townText';
 import { windowText } from '../windowText';
 import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
@@ -75,8 +77,18 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
 
 const NO_PETS: string[] = [];
 
+/** 들어서면 일옷으로 갈아입는 일터(M9-20b) */
+const JOB_AT: Partial<Record<Place['window']['type'], string>> = {
+  fishing: 'job.fishing',
+  carry: 'job.carry',
+  farm: 'job.farmcare',
+  mining: 'job.mining',
+  stall: 'job.haggle',
+  workshop: 'job.workshop',
+};
+
 export function PlaceWindow({ place }: { place: Place }) {
-  const { data, store } = useGameContext();
+  const { game, data, store } = useGameContext();
   const state = useGame((s) => s);
   const jobs = useJobs();
   const panel = useRef<HTMLDivElement>(null);
@@ -87,6 +99,12 @@ export function PlaceWindow({ place }: { place: Place }) {
   useEscape(close);
   useLayoutEffect(() => {
     panel.current?.focus({ preventScroll: true });
+    const job = JOB_AT[place.window.type];
+    const outfit = job && !locked ? outfitForJob(game.getState(), data, job) : null;
+    if (outfit) {
+      game.dispatch({ type: 'outfit/wear', setId: outfit.id });
+      setSaid({ message: townText.wear.changed(outfit.name) });
+    }
     return jobs.clearNotice;
   }, []);
   const api = useMemo<SayApi>(() => {

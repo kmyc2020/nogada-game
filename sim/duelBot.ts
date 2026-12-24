@@ -140,9 +140,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       // 맞기 바로 전이면 막고, 아직 멀었으면 구른다. 못 구르면 일찍이라도 든다
       const last = s.foe.phase === 'windup' && s.foe.until - s.t < me.guard.parryMs * 0.8;
       const block =
-        !!plan.kit?.talents?.shield &&
-        s.t >= s.me.throwReadyAt &&
-        (last || s.t < s.me.dashReadyAt);
+        !!plan.kit?.talents?.shield && s.t >= s.me.throwReadyAt && (last || s.t < s.me.dashReadyAt);
       if (skill.dashes && flee.urgent) {
         if (block) input.throw = true;
         else input.dash = !s.me.guard;

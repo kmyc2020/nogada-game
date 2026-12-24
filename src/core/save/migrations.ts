@@ -609,11 +609,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     gear: { ...(s.gear as object), shape: {} },
     lords: { tried: {}, known: {}, best: {}, wins: {}, at: null },
   }),
-  // v48 → v49: 무기의 갈래와 합친 전설(M9-20b)
+  // v48 → v49: 무기의 갈래와 합친 전설, 일옷(M9-20b)
   48: (s) => ({
     ...s,
     meta: { ...(s.meta as object), saveVersion: 49 },
     gear: { ...(s.gear as object), path: {}, skill: {}, fused: {} },
+    outfit: { owned: [], worn: {}, auto: true },
   }),
 };
 

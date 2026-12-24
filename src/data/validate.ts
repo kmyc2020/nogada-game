@@ -91,6 +91,7 @@ import {
   type WeatherDef,
   type WorldConfig,
   type ToolDef,
+  type OutfitDef,
   type ToolsFile,
 } from './schema';
 
@@ -127,6 +128,8 @@ export interface GameData {
   gradeById: Readonly<Record<string, GradeDef>>;
   slots: readonly SlotDef[];
   slotById: Readonly<Record<string, SlotDef>>;
+  /** 일옷(M9-20b) */
+  outfits: readonly OutfitDef[];
   tools: readonly ToolDef[];
   toolById: Readonly<Record<string, ToolDef>>;
   /** 마을에서 파는 소모품 */
@@ -1450,6 +1453,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkCondition(supply.unlock, FILE_NAMES.tools, `${path}.unlock`);
     supply.made?.inputs.forEach((x, j) =>
       checkItemRef(x.item, FILE_NAMES.tools, `${path}.made.inputs[${j}].item`),
+    );
+  });
+  toolsFile.outfits.forEach((x, i) => {
+    const at = `outfits[${i}]`;
+    if (toolsFile.outfits.findIndex((y) => y.id === x.id || y.job === x.job) !== i)
+      push(FILE_NAMES.tools, at, '같은 일의 옷이 이미 있습니다');
+    if (!jobById[x.job]) push(FILE_NAMES.tools, `${at}.job`, `없는 노가다입니다: ${x.job}`);
+    checkCondition(x.unlock, FILE_NAMES.tools, `${at}.unlock`);
+    checkEffects(
+      [...Object.values(x.parts).flatMap((part) => part.effects), ...x.full.effects],
+      FILE_NAMES.tools,
+      `${at}.effects`,
     );
   });
   const tierSeen = new Set<string>();
@@ -2794,6 +2809,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       gradeById,
       slots: toolsFile.slots,
       slotById,
+      outfits: toolsFile.outfits,
       tools: toolsFile.tools,
       toolById,
       supplies: toolsFile.supplies,

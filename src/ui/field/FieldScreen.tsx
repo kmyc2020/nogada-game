@@ -3,6 +3,7 @@
  * 장면이 알리는 일을 규칙에 넘기고, 지도와 저물녘 창을 띄운다.
  */
 import type { OpenDoor } from '../../minigames/field';
+import { heroWear } from '../../core/outfit';
 import { isGreat } from '../../core/rarity';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
@@ -45,7 +46,7 @@ import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
 import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
-import { setRobe } from '../../gfx/figure';
+import { setWear } from '../../gfx/figure';
 import { windowText } from '../windowText';
 import { townText } from '../townText';
 
@@ -195,12 +196,12 @@ export function FieldScreen(props: {
       picks: abyssOf(s)?.picks ?? 0,
       /** 다섯 문 이어 달리기인지 */
       trial: typeof abyssOf(s)?.trial === 'number',
-      robe: wearsRobe(s),
+      wear: heroWear(s, d, wearsRobe(s)),
     }),
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
   const { late } = v;
-  setRobe(v.robe);
+  setWear(v.wear);
   const [open, setOpen] = useState<
     'map' | 'dusk' | 'road' | 'hole' | 'pin' | { peek: PlanDoor } | null
   >(late ? 'dusk' : null);

@@ -2,6 +2,7 @@
  * 노가다 판의 흐름(시작 → 안내 → 판 → 결과)과 창. 마을 어디서 시작해도 여기 하나로 모인다.
  * 미니게임은 성과만 돌려주고, 보상은 코어가 계산한다.
  */
+import { outfitForJob } from '../../core/outfit';
 import { callOf } from '../../core/pets';
 import type { Action } from '../../core/actions';
 import { levelProgress } from '../../core/growth';
@@ -706,6 +707,8 @@ export function JobsProvider(props: {
 
   /** 마을을 나선다. 나섰으면 떠 있던 창을 닫는다 */
   const leave = (action: Action) => {
+    const outfit = outfitForJob(game.getState(), data, 'job.explore');
+    if (outfit) game.dispatch({ type: 'outfit/wear', setId: outfit.id });
     const events = game.dispatch(action);
     if (game.getState().fields.out) {
       setSummary(null);

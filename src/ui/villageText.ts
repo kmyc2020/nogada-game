@@ -186,7 +186,7 @@ export const villageText = {
     android: '안드로이드: 크롬 오른쪽 위 ⋮ → ‘홈 화면에 추가’. 하던 저장이 그대로 이어집니다.',
   },
   tools: {
-    tabs: { tools: '도구', supplies: '소모품' },
+    tabs: { tools: '도구', wear: '일옷', supplies: '소모품' },
   },
   smith: {
     repair: {

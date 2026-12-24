@@ -2544,5 +2544,231 @@
         "grade": "grade.g4"
       }
     }
+  ],
+  "outfits": [
+    {
+      "id": "wear.fisher",
+      "job": "job.fishing",
+      "name": "어부 옷",
+      "emoji": "🎣",
+      "unlock": { "grade": "grade.g1" },
+      "look": { "hat": "cone", "shirt": "#3c6e71", "trim": "#cfe3d4", "shoes": "#2b4a4c" },
+      "parts": {
+        "hat": {
+          "name": "삿갓",
+          "emoji": "🎣",
+          "price": 800,
+          "effects": [{ "stat": "luck.fishing", "add": 1 }]
+        },
+        "top": {
+          "name": "기름 먹인 저고리",
+          "emoji": "🧥",
+          "price": 1500,
+          "effects": [{ "stat": "fishing.tensionMax", "mul": 1.06 }]
+        },
+        "feet": {
+          "name": "물장화",
+          "emoji": "🥾",
+          "price": 1000,
+          "effects": [{ "stat": "fishing.reelSpeed", "mul": 1.06 }]
+        }
+      },
+      "full": {
+        "desc": "미끼를 하나 더 챙겨 나갑니다.",
+        "effects": [{ "stat": "fishing.extraCasts", "add": 1 }]
+      }
+    },
+    {
+      "id": "wear.porter",
+      "job": "job.carry",
+      "name": "보부상 옷",
+      "emoji": "🎒",
+      "unlock": { "grade": "grade.g1" },
+      "look": { "hat": "bamboo", "shirt": "#e9dfc7", "trim": "#8a6a3d", "shoes": "#a67c45" },
+      "parts": {
+        "hat": {
+          "name": "패랭이",
+          "emoji": "🎩",
+          "price": 800,
+          "effects": [{ "stat": "carry.stability", "mul": 1.06 }]
+        },
+        "top": {
+          "name": "솜 배자",
+          "emoji": "🦺",
+          "price": 1500,
+          "effects": [{ "stat": "carry.payMul", "mul": 1.03 }]
+        },
+        "feet": {
+          "name": "질긴 미투리",
+          "emoji": "👞",
+          "price": 1000,
+          "effects": [{ "stat": "carry.grip", "mul": 1.1 }]
+        }
+      },
+      "full": {
+        "desc": "믿음직해 보여 품삯을 더 받습니다.",
+        "effects": [{ "stat": "carry.payMul", "mul": 1.07 }]
+      }
+    },
+    {
+      "id": "wear.farmer",
+      "job": "job.farmcare",
+      "name": "농사 옷",
+      "emoji": "🌾",
+      "unlock": { "grade": "grade.g2" },
+      "look": { "hat": "towel", "shirt": "#c98a3a", "trim": "#f4e3b5", "shoes": "#6d5a3c" },
+      "parts": {
+        "hat": {
+          "name": "땀수건",
+          "emoji": "🧣",
+          "price": 1800,
+          "effects": [{ "stat": "luck.farm", "add": 1 }]
+        },
+        "top": {
+          "name": "삼베 적삼",
+          "emoji": "👕",
+          "price": 3200,
+          "effects": [{ "stat": "luck.farm", "add": 2 }]
+        },
+        "feet": {
+          "name": "논 장화",
+          "emoji": "🥾",
+          "price": 2200,
+          "effects": [{ "stat": "walk.speed", "mul": 1.04 }]
+        }
+      },
+      "full": {
+        "desc": "밭을 돌볼 때 한 칸을 더 함께 돌봅니다.",
+        "effects": [{ "stat": "farmcare.reach", "add": 1 }]
+      }
+    },
+    {
+      "id": "wear.miner",
+      "job": "job.mining",
+      "name": "광부 옷",
+      "emoji": "⛏️",
+      "unlock": { "grade": "grade.g2" },
+      "look": { "hat": "helmet", "shirt": "#5a5f6b", "trim": "#f0b429", "shoes": "#33363d" },
+      "parts": {
+        "hat": {
+          "name": "등 달린 모자",
+          "emoji": "🔦",
+          "price": 2600,
+          "effects": [{ "stat": "luck.mining", "add": 1 }]
+        },
+        "top": {
+          "name": "가죽 덧옷",
+          "emoji": "🦺",
+          "price": 4500,
+          "effects": [{ "stat": "mining.extraStrokes", "add": 2 }]
+        },
+        "feet": {
+          "name": "쇠코 신",
+          "emoji": "🥾",
+          "price": 3200,
+          "effects": [{ "stat": "mining.extraStrokes", "add": 1 }]
+        }
+      },
+      "full": {
+        "desc": "눈이 어둠에 익어 처음부터 두 칸이 더 보입니다.",
+        "effects": [{ "stat": "mining.lantern", "add": 2 }]
+      }
+    },
+    {
+      "id": "wear.merchant",
+      "job": "job.haggle",
+      "name": "장사 옷",
+      "emoji": "🧮",
+      "unlock": { "grade": "grade.g3" },
+      "look": { "hat": "gat", "shirt": "#7a4b8c", "trim": "#f0d98c", "shoes": "#2a2430" },
+      "parts": {
+        "hat": {
+          "name": "말총갓",
+          "emoji": "🎩",
+          "price": 5000,
+          "effects": [{ "stat": "haggle.priceMul", "mul": 1.02 }]
+        },
+        "top": {
+          "name": "비단 도포",
+          "emoji": "👘",
+          "price": 9000,
+          "effects": [{ "stat": "haggle.priceMul", "mul": 1.03 }]
+        },
+        "feet": {
+          "name": "가죽신",
+          "emoji": "👞",
+          "price": 6000,
+          "effects": [{ "stat": "walk.speed", "mul": 1.04 }]
+        }
+      },
+      "full": {
+        "desc": "옷차림이 말끔해 손님이 한 사람 더 옵니다.",
+        "effects": [{ "stat": "haggle.customers", "add": 1 }]
+      }
+    },
+    {
+      "id": "wear.artisan",
+      "job": "job.workshop",
+      "name": "장인 옷",
+      "emoji": "🪚",
+      "unlock": { "grade": "grade.g3" },
+      "look": { "hat": "scarf", "shirt": "#a34a32", "trim": "#5b3a22", "shoes": "#7a5a36" },
+      "parts": {
+        "hat": {
+          "name": "무명 두건",
+          "emoji": "🧕",
+          "price": 7000,
+          "effects": [{ "stat": "luck.workshop", "add": 1 }]
+        },
+        "top": {
+          "name": "가죽 앞치마",
+          "emoji": "🥋",
+          "price": 12000,
+          "effects": [{ "stat": "luck.workshop", "add": 2 }]
+        },
+        "feet": {
+          "name": "나막신",
+          "emoji": "👡",
+          "price": 8000,
+          "effects": [{ "stat": "supply.save", "add": 0.05 }]
+        }
+      },
+      "full": {
+        "desc": "손이 빨라져 설비가 있는 공방에서 한 묶음을 더 만듭니다.",
+        "effects": [{ "stat": "workshop.extraBatch", "add": 1 }]
+      }
+    },
+    {
+      "id": "wear.hunter",
+      "job": "job.explore",
+      "name": "사냥꾼 옷",
+      "emoji": "🏹",
+      "unlock": { "grade": "grade.g3" },
+      "look": { "hat": "fur", "shirt": "#4f6b3a", "trim": "#c7a57a", "shoes": "#4d3a28" },
+      "parts": {
+        "hat": {
+          "name": "털모자",
+          "emoji": "🧢",
+          "price": 9000,
+          "effects": [{ "stat": "luck.explore", "add": 1 }]
+        },
+        "top": {
+          "name": "가죽 조끼",
+          "emoji": "🦺",
+          "price": 15000,
+          "effects": [{ "stat": "luck.explore", "add": 1 }]
+        },
+        "feet": {
+          "name": "털신",
+          "emoji": "🥾",
+          "price": 11000,
+          "effects": [{ "stat": "luck.explore", "add": 1 }]
+        }
+      },
+      "full": {
+        "desc": "도시락이 식지 않아 먹은 것의 힘이 커집니다.",
+        "effects": [{ "stat": "combat.foodMul", "mul": 1.15 }]
+      }
+    }
   ]
 }

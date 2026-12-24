@@ -2,6 +2,7 @@
  * 사람 그림: 전투·마을·장소 창이 함께 쓰는 아주 간단한 2D 캐릭터.
  * 원점은 몸 가운데, 발끝은 약 +14, 모자 꼭대기는 약 -27.
  */
+import type { HeroWear } from '../core/outfit';
 import type { Look } from '../data/schema';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -11,13 +12,14 @@ export const HERO: Look = { shirt: '#2f6f8f', hat: 'straw' };
 
 /** 다섯 문을 잇달아 이긴 이의 무지개 옷(M8-11b). 주인공을 그리는 모든 곳에 듣는다 */
 const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#9775fa'];
-let robe = false;
-export const setRobe = (on: boolean): void => {
-  robe = on;
+let wear: HeroWear = {};
+/** 주인공이 입은 옷(M9-20b). 주인공을 그리는 모든 곳에 듣는다 */
+export const setWear = (next: HeroWear): void => {
+  wear = next;
 };
 /** 무지개 옷을 입었을 때의 칼빛. 천천히 빛깔이 돈다 */
 export const robeGlow = (now: number): string | null =>
-  robe ? `hsl(${Math.round(now / 14) % 360} 95% 66%)` : null;
+  wear.robe ? `hsl(${Math.round(now / 14) % 360} 95% 66%)` : null;
 
 export interface FigurePose {
   /** 바라보는 쪽 -1(왼쪽)~1(오른쪽) */
@@ -30,6 +32,8 @@ export interface FigurePose {
   back?: boolean;
   /** 눈 감음 */
   blink?: boolean;
+  /** 입은 것 대신 입혀 볼 옷 */
+  wear?: HeroWear;
 }
 
 export function shadow(g: Ctx, x: number, y: number, r: number): void {
@@ -42,6 +46,7 @@ export function shadow(g: Ctx, x: number, y: number, r: number): void {
 export function drawFigure(g: Ctx, look: Look, pose: FigurePose = {}): void {
   const step = pose.step ?? 0;
   const dir = pose.look ?? 0;
+  const on = look === HERO ? (pose.wear ?? wear) : null;
   // 다리
   g.strokeStyle = '#4a3b2a';
   g.lineWidth = 5;
@@ -52,12 +57,39 @@ export function drawFigure(g: Ctx, look: Look, pose: FigurePose = {}): void {
   g.moveTo(4, 5);
   g.lineTo(4, 14 - Math.max(0, -step) * 5);
   g.stroke();
+  if (on?.shoes) {
+    g.fillStyle = on.shoes;
+    for (const [x, lift] of [
+      [-4, Math.max(0, step)],
+      [4, Math.max(0, -step)],
+    ] as const) {
+      g.beginPath();
+      g.roundRect(x - 3.5, 9.5 - lift * 5, 7.5, 6.5, 2.5);
+      g.fill();
+    }
+  }
   // 몸
-  g.fillStyle = pose.flash ?? look.shirt;
+  g.fillStyle = pose.flash ?? on?.shirt ?? look.shirt;
   g.beginPath();
   g.roundRect(-9, -7, 18, 17, 6);
   g.fill();
-  if (robe && look === HERO && !pose.flash) {
+  if (on?.trim && !on.robe && !pose.flash) {
+    // 깃과 띠
+    g.save();
+    g.clip();
+    g.strokeStyle = on.trim;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(-6, -8);
+    g.lineTo(1, 1);
+    g.moveTo(6, -8);
+    g.lineTo(-1, 1);
+    g.stroke();
+    g.fillStyle = on.trim;
+    g.fillRect(-9, 3, 18, 2.6);
+    g.restore();
+  }
+  if (on?.robe && !pose.flash) {
     g.save();
     g.clip();
     RAINBOW.forEach((c, i) => {
@@ -97,10 +129,10 @@ export function drawFigure(g: Ctx, look: Look, pose: FigurePose = {}): void {
       g.fill();
     }
   }
-  drawHat(g, look.hat);
+  drawHat(g, on?.hat ?? look.hat);
 }
 
-function drawHat(g: Ctx, hat: Look['hat']): void {
+function drawHat(g: Ctx, hat: Look['hat'] | NonNullable<HeroWear['hat']>): void {
   const dome = (color: string, r: number, y: number) => {
     g.fillStyle = color;
     g.beginPath();
@@ -130,6 +162,47 @@ function drawHat(g: Ctx, hat: Look['hat']): void {
     g.fillStyle = '#fff6c9';
     g.beginPath();
     g.arc(0, -19, 2.6, 0, Math.PI * 2);
+    g.fill();
+  } else if (hat === 'cone') {
+    // 삿갓
+    g.fillStyle = '#c9a35a';
+    g.beginPath();
+    g.moveTo(-15, -14);
+    g.lineTo(0, -28);
+    g.lineTo(15, -14);
+    g.quadraticCurveTo(0, -10.5, -15, -14);
+    g.fill();
+    g.strokeStyle = '#9c7836';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-7, -13);
+    g.lineTo(0, -28);
+    g.lineTo(7, -13);
+    g.stroke();
+  } else if (hat === 'bamboo') {
+    // 패랭이: 양옆에 흰 솜
+    brim('#d8bf83', 13, 3.8, -18);
+    dome('#d8bf83', 6.5, -18.5);
+    g.fillStyle = '#fffdf4';
+    for (const x of [-7, 7]) {
+      g.beginPath();
+      g.arc(x, -21, 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (hat === 'towel') {
+    dome('#3b2f26', 8.4, -14);
+    g.fillStyle = '#fffaf0';
+    g.fillRect(-8.6, -18.5, 17.2, 3.6);
+    g.beginPath();
+    g.moveTo(7, -17);
+    g.lineTo(13, -20);
+    g.lineTo(12.5, -13.5);
+    g.fill();
+  } else if (hat === 'fur') {
+    dome('#6b4a2e', 9, -15);
+    g.fillStyle = '#d9bd94';
+    g.beginPath();
+    g.roundRect(-10, -17.5, 20, 4.6, 2.3);
     g.fill();
   } else {
     dome('#3b2f26', 8.4, -14);

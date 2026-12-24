@@ -117,8 +117,9 @@ test('도구점에서 도구·소모품을 고르면 어디에 쓰고 무엇이 
 }) => {
   await visit(page, 'place.tools');
   await expect(page.getByTestId('tool-slot-slot.lamp')).toContainText('광맥 캐기');
-  // 무기·갑옷은 도구점이 아니라 대장간에 있다. 나머지는 누르면 설명이 나온다
-  const isGear = (slotId: string) => !!gameData.slotById[slotId]?.gear;
+  // 무기·갑옷·방패는 도구점이 아니라 대장간에 있다. 나머지는 누르면 설명이 나온다
+  const isGear = (slotId: string) => !!gameData.slotById[slotId]?.gear || slotId === 'slot.shield';
+  await expect(page.getByTestId('tool-slot-slot.shield')).toHaveCount(0);
   await expect(page.getByTestId('tool-slot-slot.weapon')).toHaveCount(0);
   for (const tool of gameData.tools.filter((x) => !x.deprecated && !isGear(x.slot))) {
     await page.getByTestId(`tool-${tool.id}`).click();
@@ -146,6 +147,11 @@ test('도구점에서 도구·소모품을 고르면 어디에 쓰고 무엇이 
       await page.getByTestId(`gear-${tool.id}`).click();
       await expect(page.getByTestId('gear-panel')).toContainText(tool.desc);
     }
+  }
+  await page.getByTestId('tab-slot.shield').click();
+  for (const tool of gameData.tools.filter((x) => x.slot === 'slot.shield')) {
+    await page.getByTestId(`tool-${tool.id}`).click();
+    await expect(page.getByTestId('tool-desc')).toHaveText(tool.desc);
   }
   // 가방: 가진 도구
   await openPanel(page, 'bag');

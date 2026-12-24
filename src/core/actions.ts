@@ -3,7 +3,7 @@
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
 import type { PetGearSlot } from '../data/schema';
-import type { SelfStat } from '../data';
+import type { OutfitPart, SelfStat } from '../data';
 import type { CookResult, Ingredient, Swap } from './cooking';
 import type { FightResult } from './field';
 import type { Strike } from './forge';
@@ -29,14 +29,19 @@ export type Action =
   | { type: 'gear/repair'; toolId: string }
   /** 무기에 버릇을 새긴다(다시 새기면 바뀐다, M8-01) */
   | { type: 'gear/engrave'; toolId: string; traitId: string }
-  /**
-   * 달구고 두드리기(M9-20a): 친 차례대로 모양을 다시 계산한다. 값은 늘 내고,
-   * keep이 아니면 있던 모양을 그대로 둔다
-   */
+  /** 일옷 한 가지를 사서 바로 입는다(M9-20b) */
+  | { type: 'outfit/buy'; setId: string; part: OutfitPart }
+  /** 가진 것을 한 번에 갈아입는다. null이면 모두 벗는다 */
+  | { type: 'outfit/wear'; setId: string | null }
+  | { type: 'outfit/auto'; on: boolean }
   /** 무기 종류마다 갈래를 고른다. 언제든 바꾼다(M9-20b) */
   | { type: 'gear/path'; pathId: string }
   /** 전설 둘의 힘을 합친다. guestId가 null이면 도로 나눈다(M9-20b) */
   | { type: 'gear/fuse'; toolId: string; guestId: string | null }
+  /**
+   * 달구고 두드리기(M9-20a): 친 차례대로 모양을 다시 계산한다. 값은 늘 내고,
+   * keep이 아니면 있던 모양을 그대로 둔다
+   */
   | { type: 'gear/forge'; toolId: string; strikes: Strike[]; keep: boolean }
   /** 보석을 at번째 자리에 박거나(있던 것은 돌아온다) null이면 뺀다(M8-09b) */
   | { type: 'gear/alloy'; toolId: string; alloyId: string }

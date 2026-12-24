@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { buyPart, outfitOf, outfitOpen, ownedParts, ownsPart, partPrice } from './outfit';
 import { cleanName, findCoat, hatchNest, makeNest, nestBlock } from './petNest';
 import {
   cherish,
@@ -987,6 +988,34 @@ const handlers: HandlerTable = {
     if (ctx.before.jobs.active) return ctx.reject('job-in-progress');
     delete draft.tools.equipped[slotId];
     ctx.emit({ type: 'tool/unequipped', slotId, toolId });
+  },
+  'outfit/buy': (draft, { setId, part }, ctx) => {
+    const { data, before } = ctx;
+    const set = outfitOf(data, setId);
+    if (!set) return ctx.reject('unknown-tool');
+    if (ownsPart(before, setId, part)) return ctx.reject('already-owned');
+    if (!outfitOpen(before, data, set)) return ctx.reject('locked');
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const price = partPrice(before, data, set, part);
+    if (before.player.money < price) return ctx.reject('not-enough-money');
+    spend(draft, price);
+    draft.stats['spent.tools'] = (draft.stats['spent.tools'] ?? 0) + price;
+    buyPart(draft, setId, part);
+    ctx.emit({ type: 'outfit/bought', setId, part, price });
+  },
+  'outfit/wear': (draft, { setId }, ctx) => {
+    if (setId !== null && !outfitOf(ctx.data, setId)) return ctx.reject('unknown-tool');
+    if (ctx.before.jobs.active || ctx.before.fields.out) return ctx.reject('job-in-progress');
+    if (setId === null) draft.outfit.worn = {};
+    else {
+      const parts = ownedParts(ctx.before, setId);
+      if (parts.length === 0) return ctx.reject('tool-not-owned');
+      for (const part of parts) draft.outfit.worn[part] = setId;
+    }
+    ctx.emit({ type: 'outfit/worn', setId });
+  },
+  'outfit/auto': (draft, { on }) => {
+    draft.outfit.auto = on;
   },
   'tool/buy': (draft, { toolId, equip }, ctx) => {
     const { data, before } = ctx;

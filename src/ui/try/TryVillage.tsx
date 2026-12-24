@@ -518,6 +518,30 @@ const PRESETS: Record<string, Preset> = {
       ];
     },
   },
+  // 방패 다섯, 무기 갈래, 전설 둘이 있는 대장간(M9-20b)
+  arms: {
+    place: 'place.isl_smith',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 5_000_000;
+      s.player.regionId = 'region.meonmul';
+      const { slot, tier } = data.gear.fuse;
+      const tools = data.tools.filter((x) => x.slot === slot && x.tier === tier && !x.deprecated);
+      s.tools.owned.push(...tools.slice(0, 3).map((x) => x.id), 'tool.shield.wood');
+      s.tools.equipped[slot] = tools[0]!.id;
+      s.gear.skill = { 'path.sword_quick': 60, 'path.spear_tip': 150 };
+    },
+  },
+  // 일옷 일곱 벌을 파는 도구점. 어부 옷은 이미 입었다(M9-20b)
+  wear: {
+    place: 'place.tools',
+    prepare(s) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 200_000;
+      s.outfit.owned = ['hat', 'top', 'feet'].map((x) => `wear.fisher/${x}`);
+      s.outfit.worn = { hat: 'wear.fisher', top: 'wear.fisher', feet: 'wear.fisher' };
+    },
+  },
   // 다섯 문을 잇달아 이겨 얻은 무지개 옷. 집 거울에서 입고 벗는다
   robe: {
     place: 'place.home',

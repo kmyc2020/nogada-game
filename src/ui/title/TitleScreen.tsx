@@ -2,13 +2,14 @@
  * 시작 화면(M9-01): 마지막에 하던 내 마을을 배경으로 이어하기·불러오기·새로하기.
  * 게임을 열지 않고 저장만 읽으므로, 여기서는 아무것도 바뀌지 않는다(이름·복사·지우기·가져오기만).
  */
+import { heroWear } from '../../core/outfit';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { wearsRobe } from '../../core/abyss';
 import { seasonOf } from '../../core/calendar';
 import { companions, petLook } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
-import { drawFigure, HERO, setRobe, shadow } from '../../gfx/figure';
+import { drawFigure, HERO, setWear, shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import {
   addSlot,
@@ -48,7 +49,7 @@ function summaryOf({ main }: SlotEntry, data: GameData): string {
 function Scenery({ data, state }: { data: GameData; state: GameState }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setRobe(wearsRobe(state));
+    setWear(heroWear(state, data, wearsRobe(state)));
     const low = matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
     const noop = () => {};
     const world = createWorld(host.current!, {
@@ -91,7 +92,7 @@ function Portrait({ data, state }: { data: GameData; state: GameState }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = GROUND[seasonOf(data, state.clock.day).id] ?? '#a9d18a';
     g.fillRect(0, 0, PIC_W, PIC_H);
-    setRobe(wearsRobe(state));
+    setWear(heroWear(state, data, wearsRobe(state)));
     shadow(g, 26, 47, 11);
     g.save();
     g.translate(26, 34);

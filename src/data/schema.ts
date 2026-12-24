@@ -287,6 +287,33 @@ export const supplySchema = z.strictObject({
   deprecated: z.boolean().optional(),
   note,
 });
+/** 일옷 한 가지(M9-20b, IDEAS 31나): 모자·저고리·신 세 벌이고, 다 갖춰 입으면 full이 더 듣는다. 규칙은 core/outfit.ts */
+const outfitPart = z.strictObject({
+  name,
+  emoji,
+  price: z.number().int().positive(),
+  effects: z.array(effectSchema).min(1),
+});
+export const outfitSchema = z.strictObject({
+  id: contentId,
+  job: contentId,
+  name,
+  emoji,
+  unlock: conditionSchema,
+  look: z.strictObject({
+    hat: z.enum(['cone', 'bamboo', 'towel', 'helmet', 'gat', 'scarf', 'fur']),
+    shirt: color,
+    trim: color,
+    shoes: color,
+  }),
+  parts: z.strictObject({ hat: outfitPart, top: outfitPart, feet: outfitPart }),
+  full: z.strictObject({
+    desc: z.string().min(1).max(60),
+    effects: z.array(effectSchema).min(1),
+  }),
+});
+export type OutfitDef = z.infer<typeof outfitSchema>;
+export type OutfitPart = keyof OutfitDef['parts'];
 export const toolsFileSchema = z.strictObject({
   /** job: 그 노가다에 쓰는 도구 칸(창고처럼 노가다와 무관하면 비움) */
   /** desc: 플레이어에게 보이는 설명 — 어느 노가다에 쓰고 무엇이 좋아지는지(M2-16) */
@@ -308,6 +335,8 @@ export const toolsFileSchema = z.strictObject({
   tools: z.array(toolSchema).min(1),
   /** 마을에서 파는 소모품 `{ item, price, job, desc, unlock }`(M2-03). `desc`(필수)는 소모품 가게에 보이는 설명(어떻게 쓰고 무엇이 좋은지). 산 것은 재고에 들어가고 노가다에서 쓰면 줄어든다. `price`는 물건의 `basePrice`(되파는 기준가)보다 비싸야 하고, 물건은 상하지 않아야 한다 */
   supplies: z.array(supplySchema).default([]),
+  /** 일옷. 도구점에서 판다 */
+  outfits: z.array(outfitSchema).min(1),
 });
 export type SupplyDef = z.infer<typeof supplySchema>;
 export type ToolDef = z.infer<typeof toolSchema>;
