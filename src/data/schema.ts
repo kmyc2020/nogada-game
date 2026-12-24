@@ -2595,7 +2595,7 @@ const petSkill = z.strictObject({
   id: contentId,
   name,
   emoji,
-  group: z.enum(['fight', 'field', 'work']),
+  group: z.enum(['fight', 'field', 'work', 'master']),
   need: z.number().int().positive(),
   min: z.enum(['rare', 'epic', 'legend', 'mythic']).optional(),
   duel: z
@@ -3479,6 +3479,7 @@ export const placeWindowSchema = z.strictObject({
     'fair',
     'inn',
     'spa',
+    'ring',
   ]),
   site: contentId.optional(),
 });
@@ -3514,6 +3515,7 @@ export const placeSchema = z.strictObject({
       'waystone',
       'stage',
       'spa',
+      'ring',
       // 그림은 works가 그리고 자리만 막는다(하늘 나루)
       'sky',
     ]),
@@ -4251,6 +4253,96 @@ export const innSchema = z.strictObject({
     .min(1),
 });
 export type InnConfig = z.infer<typeof innSchema>;
+
+// ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
+const ringHabit = z.strictObject({
+  /** 무엇을 할지: 섞어서 / 정한 차례 / 나를 따라 / 내가 한 것을 이기게 / 밀리면 바꿔 세움 */
+  way: z.enum(['any', 'loop', 'copy', 'counter', 'dance']),
+  /** 덤비기·모으기·막기의 무게 */
+  mix: z.tuple([count, count, count]),
+  /** way가 loop일 때의 차례. h 덤비기, g 모으기, d 막기 */
+  loop: z
+    .string()
+    .regex(/^[hgd]+$/)
+    .optional(),
+  /** 몸짓이 거짓인 때: 신호를 낼 때 / 안 낼 때 / 체력이 반 아래 / 재주를 부릴 기운이 있을 때 */
+  lie: z.enum(['none', 'sign', 'calm', 'hurt', 'full']),
+  /** 신호를 내는 확률 */
+  sign: ratio,
+  /** 등을 돌려 몸짓을 숨기는 때 */
+  hide: z.enum(['never', 'odd', 'always']),
+  /** 기운이 가득 찰 때까지 재주를 아낀다 */
+  patient: z.boolean().optional(),
+});
+export type RingHabit = z.infer<typeof ringHabit>;
+const mightRange = z.tuple([positive, positive]);
+export const ringSchema = z.strictObject({
+  note,
+  hours: z.number().int().positive(),
+  team: z.number().int().positive(),
+  /** 몇 번 지면 귀띔을 하나씩 듣는지 */
+  tipAfter: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  /** 나선 펫마다 얻는 하트 */
+  bond: z.strictObject({ won: count, lost: count }),
+  rules: z.strictObject({
+    /** 앞엣것이 뒤엣것을 누르고, 끝은 처음을 누른다 */
+    cycle: z.array(petAttr).length(4),
+    /** 등급마다 1레벨의 힘과 다 자랐을 때의 힘 */
+    might: z.strictObject({
+      common: mightRange,
+      rare: mightRange,
+      epic: mightRange,
+      legend: mightRange,
+      mythic: mightRange,
+    }),
+    /** 체력 = 힘 × hp */
+    hp: positive,
+    /** 재주와 큰 재주에 드는 기운. 재주는 모은 기운을 다 쓰고 그만큼 세다 */
+    trick: count,
+    burst: count,
+    trickPower: positive,
+    burstPower: positive,
+    /** 막혔을 때 들어가는 몫 */
+    trickGuarded: ratio,
+    burstGuarded: ratio,
+    guarded: ratio,
+    /** 모으다 맞음 / 막고 되치기 */
+    caught: positive,
+    counter: positive,
+    strong: positive,
+    weak: positive,
+    fury: ratio,
+    ram: positive,
+    splash: ratio,
+  }),
+  masters: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        look: lookSchema,
+        hello: sentence,
+        money,
+        /** 처음 이기면 앞장선 펫이 배우고, 그 뒤로는 누구에게나 가르칠 수 있다 */
+        skill: contentId,
+        gift: z.strictObject({ item: contentId, qty: z.number().int().positive() }).optional(),
+        /** 신호의 모습 */
+        cue: z.string().min(1).max(12).optional(),
+        /** 고수의 기량: 데리고 나온 펫의 힘에 곱한다 */
+        craft: positive,
+        habits: z.array(ringHabit).min(1),
+        pets: z
+          .array(
+            z.strictObject({ pet: contentId, attr: petAttr, level: z.number().int().positive() }),
+          )
+          .length(3),
+        tips: z.tuple([sentence, sentence]),
+      }),
+    )
+    .min(1),
+});
+export type RingConfig = z.infer<typeof ringSchema>;
+export type RingMaster = RingConfig['masters'][number];
 export type InnRival = InnConfig['rivals'][number];
 export type FairPrep = ContestDef['prep'][number];
 export type BoonDef = AbyssConfig['boons'][number];
@@ -4287,6 +4379,7 @@ export interface RawGameData {
   abyss: unknown;
   fair: unknown;
   inn: unknown;
+  ring: unknown;
   fame: unknown;
   legends: unknown;
   maps: unknown;
@@ -4335,4 +4428,5 @@ export const FILE_SCHEMAS = {
   abyss: abyssSchema,
   fair: fairSchema,
   inn: innSchema,
+  ring: ringSchema,
 } as const;

@@ -331,6 +331,20 @@ export type GameEvent =
       fame: number;
       host: string;
     }
+  /** 펫 겨루기를 끝냈다. pet = 재주를 배운 펫 */
+  | {
+      type: 'ring/finished';
+      who: string;
+      won: boolean;
+      first: boolean;
+      money: number;
+      hearts: number;
+      pet: number;
+      gift: { item: string; qty: number } | null;
+      tip: string | null;
+      /** 하트가 차서 익힌 재주 */
+      learned: { pet: number; skill: string }[];
+    }
   /** 주막 씨름을 끝냈다. first = 이 장사를 처음 꺾었다. tip = 져서 새로 들은 버릇 */
   | {
       type: 'inn/finished';

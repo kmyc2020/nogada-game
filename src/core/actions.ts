@@ -193,6 +193,9 @@ export type Action =
   /** 큰 장날 (M8-04): 겨루기에 나간다(시간을 쓴다) / 끝낸다. who = 겨루기나 명인의 ID */
   | { type: 'fair/enter'; who: string }
   | { type: 'fair/finish'; won: boolean }
+  /** 펫 겨루기(M9-06): team의 첫째가 앞장선다 */
+  | { type: 'ring/enter'; who: string; team: number[] }
+  | { type: 'ring/finish'; won: boolean }
   | { type: 'inn/enter'; who: string }
   | { type: 'inn/finish'; won: boolean }
   /** 집 꾸미기 (M8-04, 시간을 쓰지 않음): 꾸미개를 산다 / 방의 자리에 놓는다(null = 치운다) */

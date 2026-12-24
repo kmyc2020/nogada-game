@@ -1,0 +1,4388 @@
+{
+ "format": "nogada-save",
+ "saveVersion": 46,
+ "appVersion": "0.0.0",
+ "savedAt": 1797249600000,
+ "state": {
+  "meta": {
+   "saveVersion": 46,
+   "seed": "fixture",
+   "createdAt": 1797206400000,
+   "debugUsed": false,
+   "called": null
+  },
+  "clock": {
+   "day": 3,
+   "hour": 8,
+   "minute": 0
+  },
+  "player": {
+   "gradeId": "grade.g2",
+   "money": 1619,
+   "regionId": "region.mulbitnaru",
+   "reputation": 0
+  },
+  "inventory": [
+   {
+    "itemId": "fish.goby",
+    "qty": 4,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "fish.mackerel",
+    "qty": 2,
+    "age": 2,
+    "quality": 0
+   },
+   {
+    "itemId": "junk.driftwood",
+    "qty": 1,
+    "age": 0,
+    "quality": 0
+   }
+  ],
+  "depots": {},
+  "visits": {},
+  "tools": {
+   "owned": [
+    "tool.rod.bamboo"
+   ],
+   "equipped": {
+    "slot.rod": "tool.rod.bamboo"
+   }
+  },
+  "gear": {
+   "plus": {},
+   "quality": {},
+   "trait": {},
+   "wear": {},
+   "keen": {},
+   "gems": {},
+   "alloy": {},
+   "awake": [],
+   "awakeMiss": {}
+  },
+  "explore": {},
+  "fields": {
+   "out": null,
+   "days": {},
+   "doors": {},
+   "traces": {},
+   "bridges": [],
+   "secrets": {},
+   "abyss": 0
+  },
+  "pets": {
+   "owned": [],
+   "nextNo": 1,
+   "gifts": {},
+   "misses": {},
+   "with": [],
+   "extra": {},
+   "yard": 0,
+   "essence": {},
+   "posts": {},
+   "orders": {},
+   "tip": null,
+   "gear": [],
+   "nest": null,
+   "showed": 0,
+   "spa": 0,
+   "favor": {
+    "day": 0,
+    "done": [],
+    "flights": 0,
+    "door": null
+   },
+   "sky": {
+    "day": 0,
+    "got": [],
+    "seen": []
+   }
+  },
+  "bank": {
+   "deposit": 1514,
+   "terms": [
+    {
+     "id": 1,
+     "productId": "term.month",
+     "amount": 1000,
+     "dailyRate": 0.008,
+     "days": 28,
+     "startDay": 1
+    }
+   ],
+   "nextTermId": 2,
+   "loan": null,
+   "credit": 1
+  },
+  "quests": {
+   "active": [
+    {
+     "id": 1,
+     "templateId": "quest.silver",
+     "clientId": "client.jeweler",
+     "itemId": "ore.silver",
+     "qty": 6,
+     "reward": 330,
+     "acceptedDay": 1,
+     "dueDay": 4,
+     "minTier": 0
+    }
+   ],
+   "taken": [],
+   "nextId": 2
+  },
+  "farm": {
+   "plantings": [],
+   "nextId": 1,
+   "strains": {},
+   "graftMisses": 0
+  },
+  "shop": {
+   "spotId": null,
+   "slots": [],
+   "clerk": false
+  },
+  "workers": {
+   "crew": [],
+   "nextId": 1,
+   "recipes": {}
+  },
+  "works": {
+   "assets": {},
+   "projects": {}
+  },
+  "happening": {
+   "id": "happening.moving",
+   "gift": 0,
+   "rank": 2,
+   "done": [],
+   "recent": []
+  },
+  "neighbors": {},
+  "shelf": [],
+  "kitchen": {
+   "known": {},
+   "meal": null,
+   "second": null
+  },
+  "finds": {},
+  "self": {
+   "xp": 0,
+   "points": {
+    "might": 0,
+    "body": 0,
+    "nimble": 0,
+    "craft": 0,
+    "eye": 0
+   },
+   "auto": false
+  },
+  "fame": {
+   "points": {},
+   "seen": {}
+  },
+  "legends": {
+   "clues": {},
+   "misses": {},
+   "last": {}
+  },
+  "fair": {
+   "day": 0,
+   "tries": 0,
+   "at": null,
+   "won": [],
+   "wins": {},
+   "own": [],
+   "room": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "inn": {
+   "bouts": 0,
+   "at": null,
+   "wins": {},
+   "losses": {}
+  },
+  "resources": {},
+  "today": {
+   "earned": 0,
+   "spent": 0,
+   "jobs": {},
+   "fame": {},
+   "nightBoat": false,
+   "graft": false,
+   "named": false
+  },
+  "lastReport": {
+   "day": 2,
+   "earned": 54,
+   "spent": 0,
+   "spoiled": [],
+   "interest": 7,
+   "termsMatured": [],
+   "questsFailed": [],
+   "cropsWithered": [],
+   "loanInterest": 0,
+   "loanOverdue": false,
+   "shop": null,
+   "workers": null,
+   "pets": null,
+   "works": null,
+   "money": 1619,
+   "deposit": 1514,
+   "next": {
+    "day": 3,
+    "seasonId": "season.spring",
+    "isMarketDay": false
+   }
+  },
+  "market": {
+   "region.mulbitnaru": {
+    "fish.goby": {
+     "x": -0.03761,
+     "pressure": 2,
+     "history": [
+      11,
+      10,
+      12
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": -0.159882,
+     "pressure": 0,
+     "history": [
+      19,
+      17,
+      17
+     ]
+    },
+    "fish.mackerel": {
+     "x": -0.128404,
+     "pressure": 1,
+     "history": [
+      26,
+      28,
+      26
+     ]
+    },
+    "fish.rockfish": {
+     "x": 0.162242,
+     "pressure": 0,
+     "history": [
+      54,
+      48,
+      53
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.024563,
+     "pressure": 0,
+     "history": [
+      61,
+      69,
+      68
+     ]
+    },
+    "fish.sea_bass": {
+     "x": -0.058825,
+     "pressure": 0,
+     "history": [
+      129,
+      111,
+      113
+     ]
+    },
+    "fish.black_porgy": {
+     "x": 0.040404,
+     "pressure": 0,
+     "history": [
+      243,
+      201,
+      208
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.058334,
+     "pressure": 0,
+     "history": [
+      299,
+      338,
+      339
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.002097,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": -0.000481,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": -0.00733,
+     "pressure": 0,
+     "history": [
+      12,
+      11,
+      12
+     ]
+    },
+    "ore.copper": {
+     "x": 0.005207,
+     "pressure": 0,
+     "history": [
+      18,
+      17,
+      18
+     ]
+    },
+    "ore.iron": {
+     "x": -0.068185,
+     "pressure": 0,
+     "history": [
+      24,
+      25,
+      24
+     ]
+    },
+    "ore.silver": {
+     "x": 0.122446,
+     "pressure": 0,
+     "history": [
+      38,
+      39,
+      38
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.127898,
+     "pressure": 0,
+     "history": [
+      78,
+      82,
+      79
+     ]
+    },
+    "gem.jade": {
+     "x": 0.054533,
+     "pressure": 0,
+     "history": [
+      137,
+      131,
+      137
+     ]
+    },
+    "supply.dynamite": {
+     "x": -0.004368,
+     "pressure": 0,
+     "history": [
+      11,
+      12,
+      12
+     ]
+    },
+    "supply.worm": {
+     "x": -0.022972,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": 0.001415,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.glint": {
+     "x": 0.035181,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.lure": {
+     "x": -0.026792,
+     "pressure": 0,
+     "history": [
+      30,
+      30,
+      29
+     ]
+    },
+    "supply.float": {
+     "x": 0.008308,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.prop": {
+     "x": -0.019036,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      12
+     ]
+    },
+    "supply.moss": {
+     "x": 0.010907,
+     "pressure": 0,
+     "history": [
+      6,
+      6,
+      6
+     ]
+    },
+    "crop.radish": {
+     "x": -0.13115,
+     "pressure": 0,
+     "history": [
+      54,
+      53,
+      53
+     ]
+    },
+    "crop.potato": {
+     "x": -0.05279,
+     "pressure": 0,
+     "history": [
+      46,
+      48,
+      43
+     ]
+    },
+    "crop.spinach": {
+     "x": 0.070293,
+     "pressure": 0,
+     "history": [
+      60,
+      56,
+      59
+     ]
+    },
+    "crop.cucumber": {
+     "x": 0.029957,
+     "pressure": 0,
+     "history": [
+      44,
+      50,
+      52
+     ]
+    },
+    "crop.melon": {
+     "x": -0.035587,
+     "pressure": 0,
+     "history": [
+      310,
+      329,
+      318
+     ]
+    },
+    "crop.cabbage": {
+     "x": 0.057965,
+     "pressure": 0,
+     "history": [
+      194,
+      182,
+      191
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": 0.073454,
+     "pressure": 0,
+     "history": [
+      80,
+      82,
+      88
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": -0.020619,
+     "pressure": 0,
+     "history": [
+      296,
+      303,
+      284
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.114499,
+     "pressure": 0,
+     "history": [
+      62,
+      66,
+      58
+     ]
+    },
+    "craft.dried_radish": {
+     "x": -0.049593,
+     "pressure": 0,
+     "history": [
+      144,
+      153,
+      157
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.06422,
+     "pressure": 0,
+     "history": [
+      265,
+      273,
+      272
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": 0.060732,
+     "pressure": 0,
+     "history": [
+      173,
+      182,
+      183
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.129687,
+     "pressure": 0,
+     "history": [
+      100,
+      96,
+      99
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": 0.062636,
+     "pressure": 0,
+     "history": [
+      91,
+      91,
+      87
+     ]
+    },
+    "ore.gold": {
+     "x": -0.080962,
+     "pressure": 0,
+     "history": [
+      60,
+      57,
+      57
+     ]
+    },
+    "gem.ruby": {
+     "x": 0.10787,
+     "pressure": 0,
+     "history": [
+      238,
+      257,
+      267
+     ]
+    },
+    "herb.bellflower": {
+     "x": -0.084989,
+     "pressure": 0,
+     "history": [
+      49,
+      47,
+      44
+     ]
+    },
+    "herb.deodeok": {
+     "x": -0.02856,
+     "pressure": 0,
+     "history": [
+      90,
+      98,
+      92
+     ]
+    },
+    "herb.pine_nut": {
+     "x": 0.031654,
+     "pressure": 0,
+     "history": [
+      135,
+      147,
+      134
+     ]
+    },
+    "herb.dried_mushroom": {
+     "x": 0.009906,
+     "pressure": 0,
+     "history": [
+      223,
+      209,
+      212
+     ]
+    },
+    "herb.rain_mushroom": {
+     "x": 0.05157,
+     "pressure": 0,
+     "history": [
+      75,
+      77,
+      79
+     ]
+    },
+    "wood.pine": {
+     "x": -0.035194,
+     "pressure": 0,
+     "history": [
+      54,
+      53,
+      53
+     ]
+    },
+    "wood.oak": {
+     "x": 0.063305,
+     "pressure": 0,
+     "history": [
+      94,
+      99,
+      96
+     ]
+    },
+    "ware.nails": {
+     "x": -0.030813,
+     "pressure": 0,
+     "history": [
+      62,
+      61,
+      60
+     ]
+    },
+    "ware.sickle": {
+     "x": -0.021522,
+     "pressure": 0,
+     "history": [
+      244,
+      242,
+      259
+     ]
+    },
+    "ware.brass_bowl": {
+     "x": 0.063379,
+     "pressure": 0,
+     "history": [
+      166,
+      167,
+      170
+     ]
+    },
+    "ware.silver_pin": {
+     "x": 0.055849,
+     "pressure": 0,
+     "history": [
+      340,
+      332,
+      360
+     ]
+    },
+    "ware.gold_ring": {
+     "x": -0.072177,
+     "pressure": 0,
+     "history": [
+      496,
+      490,
+      502
+     ]
+    },
+    "ware.stool": {
+     "x": 0.035108,
+     "pressure": 0,
+     "history": [
+      224,
+      225,
+      243
+     ]
+    },
+    "ware.tray": {
+     "x": -0.053046,
+     "pressure": 0,
+     "history": [
+      341,
+      342,
+      322
+     ]
+    },
+    "ware.chest": {
+     "x": 0.114206,
+     "pressure": 0,
+     "history": [
+      810,
+      765,
+      706
+     ]
+    },
+    "ware.steel": {
+     "x": 0.008914,
+     "pressure": 0,
+     "history": [
+      137,
+      146,
+      143
+     ]
+    },
+    "supply.pal_tonic": {
+     "x": 0.000536,
+     "pressure": 0,
+     "history": [
+      200,
+      200,
+      200
+     ]
+    },
+    "supply.homeward": {
+     "x": 0.005248,
+     "pressure": 0,
+     "history": [
+      61,
+      59,
+      60
+     ]
+    },
+    "supply.riceball": {
+     "x": -0.01468,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.herbtea": {
+     "x": -0.013085,
+     "pressure": 0,
+     "history": [
+      27,
+      27,
+      28
+     ]
+    },
+    "loot.acorn": {
+     "x": -0.006249,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "loot.egg": {
+     "x": -0.0188,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      9
+     ]
+    },
+    "loot.fur": {
+     "x": 0.034659,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      8
+     ]
+    },
+    "loot.spine": {
+     "x": -0.008518,
+     "pressure": 0,
+     "history": [
+      11,
+      11,
+      11
+     ]
+    },
+    "loot.tusk": {
+     "x": -0.024833,
+     "pressure": 0,
+     "history": [
+      29,
+      28,
+      29
+     ]
+    },
+    "loot.moss": {
+     "x": 0.036229,
+     "pressure": 0,
+     "history": [
+      17,
+      18,
+      18
+     ]
+    },
+    "loot.pearl": {
+     "x": -0.058703,
+     "pressure": 0,
+     "history": [
+      98,
+      98,
+      94
+     ]
+    },
+    "loot.shell": {
+     "x": 0.058067,
+     "pressure": 0,
+     "history": [
+      25,
+      24,
+      25
+     ]
+    },
+    "loot.scale": {
+     "x": 0.037352,
+     "pressure": 0,
+     "history": [
+      31,
+      32,
+      31
+     ]
+    },
+    "loot.dragon": {
+     "x": -0.069767,
+     "pressure": 0,
+     "history": [
+      262,
+      255,
+      242
+     ]
+    },
+    "fish.squid": {
+     "x": -0.098894,
+     "pressure": 0,
+     "history": [
+      78,
+      82,
+      77
+     ]
+    },
+    "fish.hairtail": {
+     "x": 0.047781,
+     "pressure": 0,
+     "history": [
+      120,
+      112,
+      115
+     ]
+    },
+    "fish.yellowtail": {
+     "x": 0.150844,
+     "pressure": 0,
+     "history": [
+      261,
+      234,
+      267
+     ]
+    },
+    "fish.grouper": {
+     "x": -0.043713,
+     "pressure": 0,
+     "history": [
+      414,
+      439,
+      431
+     ]
+    },
+    "fish.tuna": {
+     "x": -0.006839,
+     "pressure": 0,
+     "history": [
+      617,
+      588,
+      616
+     ]
+    },
+    "loot.plume": {
+     "x": -0.044341,
+     "pressure": 0,
+     "history": [
+      32,
+      32,
+      33
+     ]
+    },
+    "loot.skin": {
+     "x": -0.001943,
+     "pressure": 0,
+     "history": [
+      39,
+      38,
+      38
+     ]
+    },
+    "loot.horn": {
+     "x": 0.006665,
+     "pressure": 0,
+     "history": [
+      42,
+      44,
+      44
+     ]
+    },
+    "loot.ember_tail": {
+     "x": -0.042582,
+     "pressure": 0,
+     "history": [
+      2425,
+      2412,
+      2300
+     ]
+    },
+    "loot.moth_dust": {
+     "x": 0.008349,
+     "pressure": 0,
+     "history": [
+      2560,
+      2582,
+      2521
+     ]
+    },
+    "loot.eel_skin": {
+     "x": 0.031911,
+     "pressure": 0,
+     "history": [
+      3164,
+      2989,
+      3097
+     ]
+    },
+    "loot.shadow_plume": {
+     "x": 0.036196,
+     "pressure": 0,
+     "history": [
+      3253,
+      3301,
+      3111
+     ]
+    },
+    "loot.legend_shard": {
+     "x": -0.056009,
+     "pressure": 0,
+     "history": [
+      1925,
+      1978,
+      1891
+     ]
+    },
+    "loot.coal_heart": {
+     "x": -0.048554,
+     "pressure": 0,
+     "history": [
+      8962,
+      8697,
+      8573
+     ]
+    },
+    "loot.mist_silk": {
+     "x": 0.002295,
+     "pressure": 0,
+     "history": [
+      9140,
+      9005,
+      9021
+     ]
+    },
+    "loot.thunder_bead": {
+     "x": -0.031474,
+     "pressure": 0,
+     "history": [
+      8478,
+      8524,
+      8721
+     ]
+    },
+    "loot.moon_fang": {
+     "x": 0.073676,
+     "pressure": 0,
+     "history": [
+      9281,
+      9261,
+      9688
+     ]
+    },
+    "loot.dragon_scale": {
+     "x": -0.027567,
+     "pressure": 0,
+     "history": [
+      12058,
+      11566,
+      11674
+     ]
+    },
+    "loot.claw": {
+     "x": 0.008278,
+     "pressure": 0,
+     "history": [
+      422,
+      423,
+      423
+     ]
+    },
+    "loot.snowfur": {
+     "x": -0.063987,
+     "pressure": 0,
+     "history": [
+      38,
+      36,
+      38
+     ]
+    },
+    "loot.icicle": {
+     "x": -0.019232,
+     "pressure": 0,
+     "history": [
+      48,
+      46,
+      45
+     ]
+    },
+    "loot.snowflake": {
+     "x": 0.036435,
+     "pressure": 0,
+     "history": [
+      450,
+      442,
+      436
+     ]
+    },
+    "sea.seaweed": {
+     "x": 0.146216,
+     "pressure": 0,
+     "history": [
+      36,
+      36,
+      41
+     ]
+    },
+    "sea.conch": {
+     "x": 0.157852,
+     "pressure": 0,
+     "history": [
+      100,
+      89,
+      94
+     ]
+    },
+    "sea.urchin": {
+     "x": 0.013102,
+     "pressure": 0,
+     "history": [
+      123,
+      132,
+      132
+     ]
+    },
+    "sea.abalone": {
+     "x": 0.16527,
+     "pressure": 0,
+     "history": [
+      278,
+      250,
+      271
+     ]
+    },
+    "gem.pearl": {
+     "x": 0.089617,
+     "pressure": 0,
+     "history": [
+      567,
+      580,
+      656
+     ]
+    },
+    "fish.gold_rockfish": {
+     "x": 0.213783,
+     "pressure": 0,
+     "history": [
+      224,
+      236,
+      272
+     ]
+    },
+    "fish.rainbow_mackerel": {
+     "x": 0.148069,
+     "pressure": 0,
+     "history": [
+      133,
+      142,
+      151
+     ]
+    },
+    "fish.spotted_bass": {
+     "x": 0.181223,
+     "pressure": 0,
+     "history": [
+      585,
+      693,
+      743
+     ]
+    },
+    "fish.silver_hairtail": {
+     "x": -0.062127,
+     "pressure": 0,
+     "history": [
+      736,
+      724,
+      601
+     ]
+    },
+    "fish.ink_porgy": {
+     "x": 0.111691,
+     "pressure": 0,
+     "history": [
+      1634,
+      1881,
+      1789
+     ]
+    },
+    "fish.lantern_squid": {
+     "x": 0.196511,
+     "pressure": 0,
+     "history": [
+      1564,
+      1786,
+      1826
+     ]
+    },
+    "fish.moon_bream": {
+     "x": 0.054512,
+     "pressure": 0,
+     "history": [
+      6145,
+      6386,
+      6864
+     ]
+    },
+    "fish.old_ferryman": {
+     "x": -0.144891,
+     "pressure": 0,
+     "history": [
+      8348,
+      8020,
+      7353
+     ]
+    },
+    "gem.star_amethyst": {
+     "x": 0.12482,
+     "pressure": 0,
+     "history": [
+      298,
+      288,
+      306
+     ]
+    },
+    "ore.snow_silver": {
+     "x": 0.097278,
+     "pressure": 0,
+     "history": [
+      269,
+      286,
+      298
+     ]
+    },
+    "gem.moss_jade": {
+     "x": -0.002462,
+     "pressure": 0,
+     "history": [
+      629,
+      639,
+      678
+     ]
+    },
+    "gem.ember_ruby": {
+     "x": 0.000272,
+     "pressure": 0,
+     "history": [
+      2008,
+      2030,
+      1901
+     ]
+    },
+    "ore.rainbow_gold": {
+     "x": -0.056028,
+     "pressure": 0,
+     "history": [
+      1437,
+      1377,
+      1418
+     ]
+    },
+    "gem.night_sky": {
+     "x": 0.014385,
+     "pressure": 0,
+     "history": [
+      10370,
+      9902,
+      9130
+     ]
+    },
+    "crop.flower_radish": {
+     "x": 0.008907,
+     "pressure": 0,
+     "history": [
+      296,
+      288,
+      303
+     ]
+    },
+    "crop.honey_potato": {
+     "x": 0.005325,
+     "pressure": 0,
+     "history": [
+      248,
+      253,
+      261
+     ]
+    },
+    "crop.frost_cabbage": {
+     "x": -0.017349,
+     "pressure": 0,
+     "history": [
+      860,
+      917,
+      885
+     ]
+    },
+    "crop.sun_cucumber": {
+     "x": -0.268802,
+     "pressure": 0,
+     "history": [
+      642,
+      611,
+      611
+     ]
+    },
+    "crop.snow_spinach": {
+     "x": 0.009078,
+     "pressure": 0,
+     "history": [
+      769,
+      835,
+      858
+     ]
+    },
+    "crop.rainbow_melon": {
+     "x": 0.055458,
+     "pressure": 0,
+     "history": [
+      6364,
+      6667,
+      6342
+     ]
+    },
+    "sea.pattern_abalone": {
+     "x": 0.039369,
+     "pressure": 0,
+     "history": [
+      1166,
+      1253,
+      1300
+     ]
+    },
+    "gem.coral": {
+     "x": 0.151688,
+     "pressure": 0,
+     "history": [
+      660,
+      629,
+      652
+     ]
+    },
+    "sea.gold_conch": {
+     "x": -0.018143,
+     "pressure": 0,
+     "history": [
+      475,
+      507,
+      471
+     ]
+    },
+    "gem.black_pearl": {
+     "x": -0.027698,
+     "pressure": 0,
+     "history": [
+      3873,
+      3983,
+      3696
+     ]
+    },
+    "sea.star_urchin": {
+     "x": 0.074092,
+     "pressure": 0,
+     "history": [
+      1069,
+      1170,
+      1185
+     ]
+    },
+    "gem.dragon_pearl": {
+     "x": -0.052674,
+     "pressure": 0,
+     "history": [
+      8996,
+      8628,
+      9013
+     ]
+    },
+    "herb.old_ginseng": {
+     "x": -0.055577,
+     "pressure": 0,
+     "history": [
+      7884,
+      8395,
+      8513
+     ]
+    },
+    "fish.black_sun_ray": {
+     "x": -0.010744,
+     "pressure": 0,
+     "history": [
+      36065,
+      33568,
+      29679
+     ]
+    },
+    "gem.meteor_iron": {
+     "x": -0.029034,
+     "pressure": 0,
+     "history": [
+      28704,
+      29291,
+      29142
+     ]
+    },
+    "crop.red_moon_radish": {
+     "x": 0.086901,
+     "pressure": 0,
+     "history": [
+      25826,
+      30184,
+      30542
+     ]
+    },
+    "gem.sea_heart": {
+     "x": -0.129033,
+     "pressure": 0,
+     "history": [
+      28098,
+      27826,
+      28126
+     ]
+    },
+    "herb.snow_elixir": {
+     "x": 0.032538,
+     "pressure": 0,
+     "history": [
+      32505,
+      32415,
+      30992
+     ]
+    },
+    "herb.wild_ginseng": {
+     "x": 0.060359,
+     "pressure": 0,
+     "history": [
+      616,
+      674,
+      659
+     ]
+    },
+    "herb.bell_mushroom": {
+     "x": -0.053524,
+     "pressure": 0,
+     "history": [
+      362,
+      318,
+      313
+     ]
+    },
+    "herb.frost_moss": {
+     "x": 0.007822,
+     "pressure": 0,
+     "history": [
+      454,
+      450,
+      423
+     ]
+    },
+    "herb.cloud_mushroom": {
+     "x": -0.064916,
+     "pressure": 0,
+     "history": [
+      1512,
+      1474,
+      1406
+     ]
+    },
+    "gem.amber": {
+     "x": -0.040316,
+     "pressure": 0,
+     "history": [
+      1706,
+      1764,
+      1537
+     ]
+    },
+    "ware.star_pin": {
+     "x": -0.056794,
+     "pressure": 0,
+     "history": [
+      572,
+      563,
+      576
+     ]
+    },
+    "ware.snow_bell": {
+     "x": -0.096851,
+     "pressure": 0,
+     "history": [
+      792,
+      761,
+      772
+     ]
+    },
+    "ware.moss_ring": {
+     "x": 0.043243,
+     "pressure": 0,
+     "history": [
+      1359,
+      1419,
+      1357
+     ]
+    },
+    "ware.coral_charm": {
+     "x": 0.104809,
+     "pressure": 0,
+     "history": [
+      1158,
+      1162,
+      1155
+     ]
+    },
+    "ware.ember_lamp": {
+     "x": -0.10596,
+     "pressure": 0,
+     "history": [
+      2779,
+      2765,
+      2707
+     ]
+    },
+    "ware.rainbow_box": {
+     "x": 0.096393,
+     "pressure": 0,
+     "history": [
+      3032,
+      2975,
+      2929
+     ]
+    },
+    "ware.pearl_crown": {
+     "x": 0.023104,
+     "pressure": 0,
+     "history": [
+      5851,
+      6578,
+      6304
+     ]
+    },
+    "ware.amber_seal": {
+     "x": 0.032543,
+     "pressure": 0,
+     "history": [
+      2672,
+      2611,
+      2645
+     ]
+    },
+    "ware.moon_print": {
+     "x": 0.00698,
+     "pressure": 0,
+     "history": [
+      8842,
+      9061,
+      9567
+     ]
+    },
+    "ware.old_print": {
+     "x": -0.086178,
+     "pressure": 0,
+     "history": [
+      11828,
+      11428,
+      11468
+     ]
+    },
+    "ware.star_lamp": {
+     "x": -0.051811,
+     "pressure": 0,
+     "history": [
+      14257,
+      13980,
+      13768
+     ]
+    },
+    "ware.rainbow_jar": {
+     "x": 0.046795,
+     "pressure": 0,
+     "history": [
+      9723,
+      10166,
+      9431
+     ]
+    },
+    "ware.dragon_bell": {
+     "x": -0.025787,
+     "pressure": 0,
+     "history": [
+      14555,
+      14647,
+      14618
+     ]
+    },
+    "ware.ginseng_jar": {
+     "x": 0.026108,
+     "pressure": 0,
+     "history": [
+      14880,
+      14639,
+      14370
+     ]
+    },
+    "ware.snow_norigae": {
+     "x": 0.105262,
+     "pressure": 0,
+     "history": [
+      994,
+      1051,
+      1055
+     ]
+    }
+   },
+   "region.soljae": {
+    "fish.goby": {
+     "x": -0.143161,
+     "pressure": 0,
+     "history": [
+      19,
+      18,
+      17
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": 0.093858,
+     "pressure": 0,
+     "history": [
+      36,
+      35,
+      36
+     ]
+    },
+    "fish.mackerel": {
+     "x": 0.123215,
+     "pressure": 0,
+     "history": [
+      55,
+      53,
+      56
+     ]
+    },
+    "fish.rockfish": {
+     "x": -0.01328,
+     "pressure": 0,
+     "history": [
+      70,
+      73,
+      73
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.325403,
+     "pressure": 0,
+     "history": [
+      102,
+      102,
+      83
+     ]
+    },
+    "fish.sea_bass": {
+     "x": 0.031925,
+     "pressure": 0,
+     "history": [
+      208,
+      183,
+      204
+     ]
+    },
+    "fish.black_porgy": {
+     "x": -0.06815,
+     "pressure": 0,
+     "history": [
+      275,
+      265,
+      308
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.061589,
+     "pressure": 0,
+     "history": [
+      554,
+      570,
+      562
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.006694,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": 0.030951,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": 0.005981,
+     "pressure": 0,
+     "history": [
+      7,
+      7,
+      7
+     ]
+    },
+    "ore.copper": {
+     "x": -0.08939,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      9
+     ]
+    },
+    "ore.iron": {
+     "x": -0.047868,
+     "pressure": 0,
+     "history": [
+      13,
+      14,
+      14
+     ]
+    },
+    "ore.silver": {
+     "x": -0.050193,
+     "pressure": 0,
+     "history": [
+      19,
+      18,
+      18
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.103558,
+     "pressure": 0,
+     "history": [
+      56,
+      55,
+      53
+     ]
+    },
+    "gem.jade": {
+     "x": -0.036529,
+     "pressure": 0,
+     "history": [
+      82,
+      81,
+      81
+     ]
+    },
+    "supply.dynamite": {
+     "x": 0.017393,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      12
+     ]
+    },
+    "supply.worm": {
+     "x": 0.016524,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": -0.00915,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.glint": {
+     "x": 0.012278,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.lure": {
+     "x": -0.008738,
+     "pressure": 0,
+     "history": [
+      30,
+      29,
+      30
+     ]
+    },
+    "supply.float": {
+     "x": -0.00527,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.prop": {
+     "x": -0.01031,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      12
+     ]
+    },
+    "supply.moss": {
+     "x": -0.000399,
+     "pressure": 0,
+     "history": [
+      6,
+      6,
+      6
+     ]
+    },
+    "crop.radish": {
+     "x": 0.002425,
+     "pressure": 0,
+     "history": [
+      63,
+      70,
+      72
+     ]
+    },
+    "crop.potato": {
+     "x": -0.091531,
+     "pressure": 0,
+     "history": [
+      44,
+      46,
+      49
+     ]
+    },
+    "crop.spinach": {
+     "x": 0.086841,
+     "pressure": 0,
+     "history": [
+      76,
+      75,
+      72
+     ]
+    },
+    "crop.cucumber": {
+     "x": -0.03393,
+     "pressure": 0,
+     "history": [
+      61,
+      62,
+      58
+     ]
+    },
+    "crop.melon": {
+     "x": 0.062428,
+     "pressure": 0,
+     "history": [
+      399,
+      428,
+      422
+     ]
+    },
+    "crop.cabbage": {
+     "x": -0.134692,
+     "pressure": 0,
+     "history": [
+      190,
+      203,
+      189
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": 0.054429,
+     "pressure": 0,
+     "history": [
+      126,
+      118,
+      121
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": 0.084773,
+     "pressure": 0,
+     "history": [
+      416,
+      433,
+      442
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.038567,
+     "pressure": 0,
+     "history": [
+      94,
+      94,
+      88
+     ]
+    },
+    "craft.dried_radish": {
+     "x": 0.026384,
+     "pressure": 0,
+     "history": [
+      236,
+      245,
+      237
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.185567,
+     "pressure": 0,
+     "history": [
+      405,
+      380,
+      337
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": -0.034311,
+     "pressure": 0,
+     "history": [
+      238,
+      237,
+      233
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.004373,
+     "pressure": 0,
+     "history": [
+      148,
+      144,
+      158
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": -0.026842,
+     "pressure": 0,
+     "history": [
+      111,
+      116,
+      112
+     ]
+    },
+    "ore.gold": {
+     "x": 0.02344,
+     "pressure": 0,
+     "history": [
+      37,
+      35,
+      35
+     ]
+    },
+    "gem.ruby": {
+     "x": 0.079023,
+     "pressure": 0,
+     "history": [
+      175,
+      152,
+      169
+     ]
+    },
+    "herb.bellflower": {
+     "x": -0.095466,
+     "pressure": 0,
+     "history": [
+      18,
+      19,
+      20
+     ]
+    },
+    "herb.deodeok": {
+     "x": 0.038841,
+     "pressure": 0,
+     "history": [
+      40,
+      40,
+      44
+     ]
+    },
+    "herb.pine_nut": {
+     "x": 0.020447,
+     "pressure": 0,
+     "history": [
+      65,
+      59,
+      60
+     ]
+    },
+    "herb.dried_mushroom": {
+     "x": -0.059801,
+     "pressure": 0,
+     "history": [
+      103,
+      96,
+      89
+     ]
+    },
+    "herb.rain_mushroom": {
+     "x": -0.046824,
+     "pressure": 0,
+     "history": [
+      29,
+      31,
+      32
+     ]
+    },
+    "wood.pine": {
+     "x": -0.041205,
+     "pressure": 0,
+     "history": [
+      23,
+      23,
+      24
+     ]
+    },
+    "wood.oak": {
+     "x": 0.061689,
+     "pressure": 0,
+     "history": [
+      41,
+      41,
+      43
+     ]
+    },
+    "ware.nails": {
+     "x": 0.107458,
+     "pressure": 0,
+     "history": [
+      59,
+      57,
+      59
+     ]
+    },
+    "ware.sickle": {
+     "x": -0.025972,
+     "pressure": 0,
+     "history": [
+      239,
+      245,
+      219
+     ]
+    },
+    "ware.brass_bowl": {
+     "x": -0.006191,
+     "pressure": 0,
+     "history": [
+      130,
+      141,
+      135
+     ]
+    },
+    "ware.silver_pin": {
+     "x": -0.03749,
+     "pressure": 0,
+     "history": [
+      287,
+      278,
+      278
+     ]
+    },
+    "ware.gold_ring": {
+     "x": 0.069173,
+     "pressure": 0,
+     "history": [
+      469,
+      469,
+      492
+     ]
+    },
+    "ware.stool": {
+     "x": -0.014733,
+     "pressure": 0,
+     "history": [
+      192,
+      198,
+      197
+     ]
+    },
+    "ware.tray": {
+     "x": 0.075704,
+     "pressure": 0,
+     "history": [
+      296,
+      313,
+      312
+     ]
+    },
+    "ware.chest": {
+     "x": -0.035952,
+     "pressure": 0,
+     "history": [
+      510,
+      498,
+      517
+     ]
+    },
+    "ware.steel": {
+     "x": -0.100079,
+     "pressure": 0,
+     "history": [
+      119,
+      105,
+      109
+     ]
+    },
+    "supply.pal_tonic": {
+     "x": 0.043002,
+     "pressure": 0,
+     "history": [
+      203,
+      202,
+      209
+     ]
+    },
+    "supply.homeward": {
+     "x": 0.019053,
+     "pressure": 0,
+     "history": [
+      60,
+      61,
+      61
+     ]
+    },
+    "supply.riceball": {
+     "x": -0.005117,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.herbtea": {
+     "x": 0.02101,
+     "pressure": 0,
+     "history": [
+      28,
+      29,
+      29
+     ]
+    },
+    "loot.acorn": {
+     "x": 0.016346,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "loot.egg": {
+     "x": -0.090115,
+     "pressure": 0,
+     "history": [
+      9,
+      8,
+      8
+     ]
+    },
+    "loot.fur": {
+     "x": -0.087162,
+     "pressure": 0,
+     "history": [
+      8,
+      8,
+      7
+     ]
+    },
+    "loot.spine": {
+     "x": -0.041458,
+     "pressure": 0,
+     "history": [
+      11,
+      11,
+      11
+     ]
+    },
+    "loot.tusk": {
+     "x": -0.064544,
+     "pressure": 0,
+     "history": [
+      28,
+      28,
+      28
+     ]
+    },
+    "loot.moss": {
+     "x": -0.010054,
+     "pressure": 0,
+     "history": [
+      17,
+      16,
+      17
+     ]
+    },
+    "loot.pearl": {
+     "x": 0.101647,
+     "pressure": 0,
+     "history": [
+      106,
+      111,
+      111
+     ]
+    },
+    "loot.shell": {
+     "x": 0.002636,
+     "pressure": 0,
+     "history": [
+      26,
+      25,
+      24
+     ]
+    },
+    "loot.scale": {
+     "x": 0.032481,
+     "pressure": 0,
+     "history": [
+      32,
+      30,
+      31
+     ]
+    },
+    "loot.dragon": {
+     "x": 0.006935,
+     "pressure": 0,
+     "history": [
+      249,
+      248,
+      262
+     ]
+    },
+    "fish.squid": {
+     "x": 0.017599,
+     "pressure": 0,
+     "history": [
+      149,
+      156,
+      143
+     ]
+    },
+    "fish.hairtail": {
+     "x": -0.047103,
+     "pressure": 0,
+     "history": [
+      181,
+      176,
+      173
+     ]
+    },
+    "fish.yellowtail": {
+     "x": -0.02098,
+     "pressure": 0,
+     "history": [
+      370,
+      407,
+      372
+     ]
+    },
+    "fish.grouper": {
+     "x": 0.018619,
+     "pressure": 0,
+     "history": [
+      744,
+      715,
+      756
+     ]
+    },
+    "fish.tuna": {
+     "x": -0.046761,
+     "pressure": 0,
+     "history": [
+      964,
+      910,
+      976
+     ]
+    },
+    "loot.plume": {
+     "x": 0.056528,
+     "pressure": 0,
+     "history": [
+      36,
+      36,
+      36
+     ]
+    },
+    "loot.skin": {
+     "x": 0.013561,
+     "pressure": 0,
+     "history": [
+      44,
+      40,
+      39
+     ]
+    },
+    "loot.horn": {
+     "x": -0.030879,
+     "pressure": 0,
+     "history": [
+      43,
+      43,
+      43
+     ]
+    },
+    "loot.ember_tail": {
+     "x": 0.061464,
+     "pressure": 0,
+     "history": [
+      2538,
+      2524,
+      2552
+     ]
+    },
+    "loot.moth_dust": {
+     "x": 0.006245,
+     "pressure": 0,
+     "history": [
+      2364,
+      2408,
+      2516
+     ]
+    },
+    "loot.eel_skin": {
+     "x": 0.006637,
+     "pressure": 0,
+     "history": [
+      3089,
+      3017,
+      3020
+     ]
+    },
+    "loot.shadow_plume": {
+     "x": -0.017936,
+     "pressure": 0,
+     "history": [
+      3089,
+      2917,
+      2947
+     ]
+    },
+    "loot.legend_shard": {
+     "x": 0.071848,
+     "pressure": 0,
+     "history": [
+      2060,
+      2144,
+      2149
+     ]
+    },
+    "loot.coal_heart": {
+     "x": -0.01871,
+     "pressure": 0,
+     "history": [
+      8083,
+      8788,
+      8833
+     ]
+    },
+    "loot.mist_silk": {
+     "x": 0.021044,
+     "pressure": 0,
+     "history": [
+      8975,
+      9241,
+      9191
+     ]
+    },
+    "loot.thunder_bead": {
+     "x": -0.014821,
+     "pressure": 0,
+     "history": [
+      8713,
+      9009,
+      8868
+     ]
+    },
+    "loot.moon_fang": {
+     "x": -0.032844,
+     "pressure": 0,
+     "history": [
+      8672,
+      8867,
+      8709
+     ]
+    },
+    "loot.dragon_scale": {
+     "x": 0.038801,
+     "pressure": 0,
+     "history": [
+      12338,
+      12564,
+      12475
+     ]
+    },
+    "loot.claw": {
+     "x": 0.020487,
+     "pressure": 0,
+     "history": [
+      416,
+      429,
+      429
+     ]
+    },
+    "loot.snowfur": {
+     "x": 0.016011,
+     "pressure": 0,
+     "history": [
+      45,
+      41,
+      41
+     ]
+    },
+    "loot.icicle": {
+     "x": -0.00008,
+     "pressure": 0,
+     "history": [
+      46,
+      45,
+      46
+     ]
+    },
+    "loot.snowflake": {
+     "x": -0.042978,
+     "pressure": 0,
+     "history": [
+      431,
+      413,
+      402
+     ]
+    },
+    "sea.seaweed": {
+     "x": -0.096683,
+     "pressure": 0,
+     "history": [
+      41,
+      49,
+      51
+     ]
+    },
+    "sea.conch": {
+     "x": -0.000371,
+     "pressure": 0,
+     "history": [
+      106,
+      115,
+      128
+     ]
+    },
+    "sea.urchin": {
+     "x": 0.138815,
+     "pressure": 0,
+     "history": [
+      228,
+      209,
+      239
+     ]
+    },
+    "sea.abalone": {
+     "x": -0.172222,
+     "pressure": 0,
+     "history": [
+      312,
+      297,
+      310
+     ]
+    },
+    "gem.pearl": {
+     "x": -0.15352,
+     "pressure": 0,
+     "history": [
+      389,
+      351,
+      334
+     ]
+    },
+    "fish.gold_rockfish": {
+     "x": 0.022996,
+     "pressure": 0,
+     "history": [
+      366,
+      372,
+      371
+     ]
+    },
+    "fish.rainbow_mackerel": {
+     "x": 0.086186,
+     "pressure": 0,
+     "history": [
+      254,
+      255,
+      234
+     ]
+    },
+    "fish.spotted_bass": {
+     "x": 0.102846,
+     "pressure": 0,
+     "history": [
+      1224,
+      1252,
+      1134
+     ]
+    },
+    "fish.silver_hairtail": {
+     "x": 0.006739,
+     "pressure": 0,
+     "history": [
+      1229,
+      1158,
+      1063
+     ]
+    },
+    "fish.ink_porgy": {
+     "x": 0.003622,
+     "pressure": 0,
+     "history": [
+      2305,
+      2614,
+      2650
+     ]
+    },
+    "fish.lantern_squid": {
+     "x": -0.038806,
+     "pressure": 0,
+     "history": [
+      2859,
+      2432,
+      2381
+     ]
+    },
+    "fish.moon_bream": {
+     "x": 0.157316,
+     "pressure": 0,
+     "history": [
+      11997,
+      11218,
+      12552
+     ]
+    },
+    "fish.old_ferryman": {
+     "x": 0.107421,
+     "pressure": 0,
+     "history": [
+      16389,
+      16492,
+      15615
+     ]
+    },
+    "gem.star_amethyst": {
+     "x": -0.136249,
+     "pressure": 0,
+     "history": [
+      151,
+      160,
+      153
+     ]
+    },
+    "ore.snow_silver": {
+     "x": 0.116831,
+     "pressure": 0,
+     "history": [
+      153,
+      159,
+      167
+     ]
+    },
+    "gem.moss_jade": {
+     "x": -0.135785,
+     "pressure": 0,
+     "history": [
+      423,
+      414,
+      386
+     ]
+    },
+    "gem.ember_ruby": {
+     "x": 0.090539,
+     "pressure": 0,
+     "history": [
+      1318,
+      1331,
+      1352
+     ]
+    },
+    "ore.rainbow_gold": {
+     "x": 0.035927,
+     "pressure": 0,
+     "history": [
+      833,
+      832,
+      855
+     ]
+    },
+    "gem.night_sky": {
+     "x": -0.005482,
+     "pressure": 0,
+     "history": [
+      6027,
+      5995,
+      5818
+     ]
+    },
+    "crop.flower_radish": {
+     "x": -0.042739,
+     "pressure": 0,
+     "history": [
+      302,
+      321,
+      345
+     ]
+    },
+    "crop.honey_potato": {
+     "x": 0.068648,
+     "pressure": 0,
+     "history": [
+      317,
+      335,
+      334
+     ]
+    },
+    "crop.frost_cabbage": {
+     "x": 0.009199,
+     "pressure": 0,
+     "history": [
+      1078,
+      1005,
+      1090
+     ]
+    },
+    "crop.sun_cucumber": {
+     "x": -0.082149,
+     "pressure": 0,
+     "history": [
+      825,
+      829,
+      884
+     ]
+    },
+    "crop.snow_spinach": {
+     "x": 0.091313,
+     "pressure": 0,
+     "history": [
+      907,
+      1066,
+      1118
+     ]
+    },
+    "crop.rainbow_melon": {
+     "x": -0.074945,
+     "pressure": 0,
+     "history": [
+      6763,
+      7171,
+      6680
+     ]
+    },
+    "sea.pattern_abalone": {
+     "x": 0.104512,
+     "pressure": 0,
+     "history": [
+      2006,
+      2190,
+      2220
+     ]
+    },
+    "gem.coral": {
+     "x": -0.038168,
+     "pressure": 0,
+     "history": [
+      311,
+      356,
+      350
+     ]
+    },
+    "sea.gold_conch": {
+     "x": 0.097624,
+     "pressure": 0,
+     "history": [
+      914,
+      946,
+      847
+     ]
+    },
+    "gem.black_pearl": {
+     "x": 0.138864,
+     "pressure": 0,
+     "history": [
+      2768,
+      3104,
+      2838
+     ]
+    },
+    "sea.star_urchin": {
+     "x": 0.069094,
+     "pressure": 0,
+     "history": [
+      2101,
+      2018,
+      1886
+     ]
+    },
+    "gem.dragon_pearl": {
+     "x": -0.179729,
+     "pressure": 0,
+     "history": [
+      5678,
+      5122,
+      5159
+     ]
+    },
+    "herb.old_ginseng": {
+     "x": 0.027525,
+     "pressure": 0,
+     "history": [
+      4220,
+      4118,
+      4163
+     ]
+    },
+    "fish.black_sun_ray": {
+     "x": 0.10845,
+     "pressure": 0,
+     "history": [
+      50466,
+      45409,
+      55170
+     ]
+    },
+    "gem.meteor_iron": {
+     "x": 0.004397,
+     "pressure": 0,
+     "history": [
+      18887,
+      20571,
+      19586
+     ]
+    },
+    "crop.red_moon_radish": {
+     "x": -0.082117,
+     "pressure": 0,
+     "history": [
+      30662,
+      33637,
+      30951
+     ]
+    },
+    "gem.sea_heart": {
+     "x": -0.076693,
+     "pressure": 0,
+     "history": [
+      17940,
+      17826,
+      19264
+     ]
+    },
+    "herb.snow_elixir": {
+     "x": 0.039989,
+     "pressure": 0,
+     "history": [
+      14103,
+      14024,
+      14051
+     ]
+    },
+    "herb.wild_ginseng": {
+     "x": 0.008578,
+     "pressure": 0,
+     "history": [
+      264,
+      279,
+      281
+     ]
+    },
+    "herb.bell_mushroom": {
+     "x": 0.046279,
+     "pressure": 0,
+     "history": [
+      160,
+      154,
+      156
+     ]
+    },
+    "herb.frost_moss": {
+     "x": -0.055462,
+     "pressure": 0,
+     "history": [
+      174,
+      172,
+      179
+     ]
+    },
+    "herb.cloud_mushroom": {
+     "x": -0.098236,
+     "pressure": 0,
+     "history": [
+      667,
+      660,
+      612
+     ]
+    },
+    "gem.amber": {
+     "x": 0.001995,
+     "pressure": 0,
+     "history": [
+      1077,
+      1163,
+      1042
+     ]
+    },
+    "ware.star_pin": {
+     "x": 0.051882,
+     "pressure": 0,
+     "history": [
+      509,
+      538,
+      546
+     ]
+    },
+    "ware.snow_bell": {
+     "x": -0.074537,
+     "pressure": 0,
+     "history": [
+      701,
+      682,
+      671
+     ]
+    },
+    "ware.moss_ring": {
+     "x": 0.042793,
+     "pressure": 0,
+     "history": [
+      996,
+      1049,
+      1153
+     ]
+    },
+    "ware.coral_charm": {
+     "x": 0.095391,
+     "pressure": 0,
+     "history": [
+      952,
+      979,
+      972
+     ]
+    },
+    "ware.ember_lamp": {
+     "x": -0.124954,
+     "pressure": 0,
+     "history": [
+      2342,
+      2205,
+      2258
+     ]
+    },
+    "ware.rainbow_box": {
+     "x": 0.067717,
+     "pressure": 0,
+     "history": [
+      2489,
+      2429,
+      2419
+     ]
+    },
+    "ware.pearl_crown": {
+     "x": -0.002009,
+     "pressure": 0,
+     "history": [
+      5405,
+      5492,
+      5225
+     ]
+    },
+    "ware.amber_seal": {
+     "x": -0.016578,
+     "pressure": 0,
+     "history": [
+      2082,
+      2145,
+      2140
+     ]
+    },
+    "ware.moon_print": {
+     "x": -0.065832,
+     "pressure": 0,
+     "history": [
+      7871,
+      7707,
+      7561
+     ]
+    },
+    "ware.old_print": {
+     "x": 0.025656,
+     "pressure": 0,
+     "history": [
+      11184,
+      11190,
+      10901
+     ]
+    },
+    "ware.star_lamp": {
+     "x": -0.055363,
+     "pressure": 0,
+     "history": [
+      12745,
+      12390,
+      11661
+     ]
+    },
+    "ware.rainbow_jar": {
+     "x": 0.057927,
+     "pressure": 0,
+     "history": [
+      8160,
+      8514,
+      8106
+     ]
+    },
+    "ware.dragon_bell": {
+     "x": 0.037372,
+     "pressure": 0,
+     "history": [
+      12781,
+      13041,
+      13236
+     ]
+    },
+    "ware.ginseng_jar": {
+     "x": -0.074586,
+     "pressure": 0,
+     "history": [
+      10880,
+      11034,
+      11045
+     ]
+    },
+    "ware.snow_norigae": {
+     "x": 0.00266,
+     "pressure": 0,
+     "history": [
+      780,
+      850,
+      810
+     ]
+    }
+   },
+   "region.meonmul": {
+    "fish.goby": {
+     "x": 0.125084,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      10
+     ]
+    },
+    "fish.horse_mackerel": {
+     "x": -0.016671,
+     "pressure": 0,
+     "history": [
+      14,
+      14,
+      14
+     ]
+    },
+    "fish.mackerel": {
+     "x": -0.025027,
+     "pressure": 0,
+     "history": [
+      21,
+      24,
+      20
+     ]
+    },
+    "fish.rockfish": {
+     "x": -0.033843,
+     "pressure": 0,
+     "history": [
+      26,
+      27,
+      30
+     ]
+    },
+    "fish.black_rockfish": {
+     "x": -0.104746,
+     "pressure": 0,
+     "history": [
+      59,
+      52,
+      44
+     ]
+    },
+    "fish.sea_bass": {
+     "x": -0.150817,
+     "pressure": 0,
+     "history": [
+      67,
+      69,
+      72
+     ]
+    },
+    "fish.black_porgy": {
+     "x": 0.083028,
+     "pressure": 0,
+     "history": [
+      161,
+      141,
+      152
+     ]
+    },
+    "fish.red_seabream": {
+     "x": 0.19267,
+     "pressure": 0,
+     "history": [
+      224,
+      218,
+      272
+     ]
+    },
+    "junk.old_sandal": {
+     "x": -0.025005,
+     "pressure": 0,
+     "history": [
+      2,
+      2,
+      2
+     ]
+    },
+    "junk.driftwood": {
+     "x": -0.019886,
+     "pressure": 0,
+     "history": [
+      5,
+      5,
+      5
+     ]
+    },
+    "ore.coal": {
+     "x": -0.030864,
+     "pressure": 0,
+     "history": [
+      15,
+      14,
+      13
+     ]
+    },
+    "ore.copper": {
+     "x": 0.081937,
+     "pressure": 0,
+     "history": [
+      23,
+      23,
+      22
+     ]
+    },
+    "ore.iron": {
+     "x": 0.017628,
+     "pressure": 0,
+     "history": [
+      28,
+      30,
+      30
+     ]
+    },
+    "ore.silver": {
+     "x": -0.083315,
+     "pressure": 0,
+     "history": [
+      33,
+      33,
+      36
+     ]
+    },
+    "gem.amethyst": {
+     "x": -0.094454,
+     "pressure": 0,
+     "history": [
+      103,
+      103,
+      98
+     ]
+    },
+    "gem.jade": {
+     "x": -0.046338,
+     "pressure": 0,
+     "history": [
+      152,
+      154,
+      149
+     ]
+    },
+    "supply.dynamite": {
+     "x": -0.05129,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      11
+     ]
+    },
+    "supply.worm": {
+     "x": -0.034933,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "supply.shrimp": {
+     "x": -0.001548,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.glint": {
+     "x": 0.019788,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.lure": {
+     "x": 0.018648,
+     "pressure": 0,
+     "history": [
+      30,
+      30,
+      31
+     ]
+    },
+    "supply.float": {
+     "x": 0.010488,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.prop": {
+     "x": -0.024004,
+     "pressure": 0,
+     "history": [
+      12,
+      12,
+      12
+     ]
+    },
+    "supply.moss": {
+     "x": 0.034785,
+     "pressure": 0,
+     "history": [
+      6,
+      6,
+      6
+     ]
+    },
+    "crop.radish": {
+     "x": 0.094137,
+     "pressure": 0,
+     "history": [
+      101,
+      96,
+      99
+     ]
+    },
+    "crop.potato": {
+     "x": -0.003145,
+     "pressure": 0,
+     "history": [
+      66,
+      67,
+      67
+     ]
+    },
+    "crop.spinach": {
+     "x": -0.052038,
+     "pressure": 0,
+     "history": [
+      84,
+      78,
+      78
+     ]
+    },
+    "crop.cucumber": {
+     "x": -0.051188,
+     "pressure": 0,
+     "history": [
+      76,
+      75,
+      71
+     ]
+    },
+    "crop.melon": {
+     "x": 0.122136,
+     "pressure": 0,
+     "history": [
+      572,
+      531,
+      559
+     ]
+    },
+    "crop.cabbage": {
+     "x": -0.022147,
+     "pressure": 0,
+     "history": [
+      231,
+      234,
+      264
+     ]
+    },
+    "craft.dried_mackerel": {
+     "x": -0.095863,
+     "pressure": 0,
+     "history": [
+      111,
+      102,
+      108
+     ]
+    },
+    "craft.dried_rockfish": {
+     "x": 0.024027,
+     "pressure": 0,
+     "history": [
+      441,
+      488,
+      431
+     ]
+    },
+    "craft.dried_goby": {
+     "x": -0.100648,
+     "pressure": 0,
+     "history": [
+      90,
+      90,
+      85
+     ]
+    },
+    "craft.dried_radish": {
+     "x": 0.109346,
+     "pressure": 0,
+     "history": [
+      251,
+      250,
+      267
+     ]
+    },
+    "craft.kimchi": {
+     "x": -0.042876,
+     "pressure": 0,
+     "history": [
+      447,
+      431,
+      403
+     ]
+    },
+    "craft.cucumber_pickle": {
+     "x": -0.05956,
+     "pressure": 0,
+     "history": [
+      253,
+      231,
+      235
+     ]
+    },
+    "craft.spinach_namul": {
+     "x": -0.048462,
+     "pressure": 0,
+     "history": [
+      154,
+      152,
+      156
+     ]
+    },
+    "craft.potato_pancake": {
+     "x": -0.072718,
+     "pressure": 0,
+     "history": [
+      120,
+      115,
+      111
+     ]
+    },
+    "ore.gold": {
+     "x": 0.01152,
+     "pressure": 0,
+     "history": [
+      68,
+      70,
+      72
+     ]
+    },
+    "gem.ruby": {
+     "x": 0.072916,
+     "pressure": 0,
+     "history": [
+      270,
+      265,
+      310
+     ]
+    },
+    "herb.bellflower": {
+     "x": -0.022045,
+     "pressure": 0,
+     "history": [
+      69,
+      66,
+      63
+     ]
+    },
+    "herb.deodeok": {
+     "x": -0.037649,
+     "pressure": 0,
+     "history": [
+      130,
+      126,
+      124
+     ]
+    },
+    "herb.pine_nut": {
+     "x": -0.043516,
+     "pressure": 0,
+     "history": [
+      152,
+      168,
+      168
+     ]
+    },
+    "herb.dried_mushroom": {
+     "x": 0.076305,
+     "pressure": 0,
+     "history": [
+      281,
+      294,
+      306
+     ]
+    },
+    "herb.rain_mushroom": {
+     "x": 0.001809,
+     "pressure": 0,
+     "history": [
+      106,
+      109,
+      101
+     ]
+    },
+    "wood.pine": {
+     "x": 0.002879,
+     "pressure": 0,
+     "history": [
+      75,
+      74,
+      74
+     ]
+    },
+    "wood.oak": {
+     "x": -0.048327,
+     "pressure": 0,
+     "history": [
+      116,
+      119,
+      116
+     ]
+    },
+    "ware.nails": {
+     "x": -0.115614,
+     "pressure": 0,
+     "history": [
+      78,
+      77,
+      75
+     ]
+    },
+    "ware.sickle": {
+     "x": -0.03551,
+     "pressure": 0,
+     "history": [
+      335,
+      328,
+      345
+     ]
+    },
+    "ware.brass_bowl": {
+     "x": 0.065469,
+     "pressure": 0,
+     "history": [
+      213,
+      231,
+      231
+     ]
+    },
+    "ware.silver_pin": {
+     "x": 0.03766,
+     "pressure": 0,
+     "history": [
+      458,
+      453,
+      477
+     ]
+    },
+    "ware.gold_ring": {
+     "x": -0.057934,
+     "pressure": 0,
+     "history": [
+      754,
+      715,
+      688
+     ]
+    },
+    "ware.stool": {
+     "x": 0.001301,
+     "pressure": 0,
+     "history": [
+      326,
+      328,
+      318
+     ]
+    },
+    "ware.tray": {
+     "x": 0.004929,
+     "pressure": 0,
+     "history": [
+      430,
+      440,
+      461
+     ]
+    },
+    "ware.chest": {
+     "x": 0.007561,
+     "pressure": 0,
+     "history": [
+      786,
+      833,
+      857
+     ]
+    },
+    "ware.steel": {
+     "x": -0.060734,
+     "pressure": 0,
+     "history": [
+      187,
+      194,
+      180
+     ]
+    },
+    "supply.pal_tonic": {
+     "x": 0.019443,
+     "pressure": 0,
+     "history": [
+      206,
+      204,
+      204
+     ]
+    },
+    "supply.homeward": {
+     "x": 0.03947,
+     "pressure": 0,
+     "history": [
+      60,
+      64,
+      62
+     ]
+    },
+    "supply.riceball": {
+     "x": 0.018899,
+     "pressure": 0,
+     "history": [
+      10,
+      10,
+      10
+     ]
+    },
+    "supply.herbtea": {
+     "x": -0.018111,
+     "pressure": 0,
+     "history": [
+      28,
+      27,
+      27
+     ]
+    },
+    "loot.acorn": {
+     "x": 0.013698,
+     "pressure": 0,
+     "history": [
+      4,
+      4,
+      4
+     ]
+    },
+    "loot.egg": {
+     "x": -0.053805,
+     "pressure": 0,
+     "history": [
+      9,
+      9,
+      9
+     ]
+    },
+    "loot.fur": {
+     "x": -0.000805,
+     "pressure": 0,
+     "history": [
+      8,
+      8,
+      8
+     ]
+    },
+    "loot.spine": {
+     "x": 0.037399,
+     "pressure": 0,
+     "history": [
+      11,
+      11,
+      11
+     ]
+    },
+    "loot.tusk": {
+     "x": -0.038033,
+     "pressure": 0,
+     "history": [
+      31,
+      29,
+      29
+     ]
+    },
+    "loot.moss": {
+     "x": -0.023345,
+     "pressure": 0,
+     "history": [
+      17,
+      17,
+      17
+     ]
+    },
+    "loot.pearl": {
+     "x": 0.039152,
+     "pressure": 0,
+     "history": [
+      102,
+      102,
+      104
+     ]
+    },
+    "loot.shell": {
+     "x": 0.002534,
+     "pressure": 0,
+     "history": [
+      23,
+      25,
+      24
+     ]
+    },
+    "loot.scale": {
+     "x": -0.049358,
+     "pressure": 0,
+     "history": [
+      28,
+      28,
+      29
+     ]
+    },
+    "loot.dragon": {
+     "x": 0.063219,
+     "pressure": 0,
+     "history": [
+      265,
+      276,
+      277
+     ]
+    },
+    "fish.squid": {
+     "x": 0.0817,
+     "pressure": 0,
+     "history": [
+      54,
+      59,
+      65
+     ]
+    },
+    "fish.hairtail": {
+     "x": 0.015735,
+     "pressure": 0,
+     "history": [
+      85,
+      82,
+      78
+     ]
+    },
+    "fish.yellowtail": {
+     "x": 0.087446,
+     "pressure": 0,
+     "history": [
+      165,
+      187,
+      176
+     ]
+    },
+    "fish.grouper": {
+     "x": -0.095272,
+     "pressure": 0,
+     "history": [
+      307,
+      321,
+      286
+     ]
+    },
+    "fish.tuna": {
+     "x": 0.137337,
+     "pressure": 0,
+     "history": [
+      406,
+      421,
+      498
+     ]
+    },
+    "loot.plume": {
+     "x": 0.007982,
+     "pressure": 0,
+     "history": [
+      33,
+      35,
+      34
+     ]
+    },
+    "loot.skin": {
+     "x": -0.025384,
+     "pressure": 0,
+     "history": [
+      36,
+      39,
+      37
+     ]
+    },
+    "loot.horn": {
+     "x": 0.01541,
+     "pressure": 0,
+     "history": [
+      46,
+      47,
+      45
+     ]
+    },
+    "loot.ember_tail": {
+     "x": -0.043762,
+     "pressure": 0,
+     "history": [
+      2482,
+      2312,
+      2297
+     ]
+    },
+    "loot.moth_dust": {
+     "x": -0.031353,
+     "pressure": 0,
+     "history": [
+      2615,
+      2606,
+      2423
+     ]
+    },
+    "loot.eel_skin": {
+     "x": 0.00061,
+     "pressure": 0,
+     "history": [
+      3145,
+      3011,
+      3002
+     ]
+    },
+    "loot.shadow_plume": {
+     "x": -0.022241,
+     "pressure": 0,
+     "history": [
+      3004,
+      2928,
+      2934
+     ]
+    },
+    "loot.legend_shard": {
+     "x": -0.038684,
+     "pressure": 0,
+     "history": [
+      1928,
+      1915,
+      1924
+     ]
+    },
+    "loot.coal_heart": {
+     "x": -0.049196,
+     "pressure": 0,
+     "history": [
+      8683,
+      8500,
+      8568
+     ]
+    },
+    "loot.mist_silk": {
+     "x": -0.001678,
+     "pressure": 0,
+     "history": [
+      8934,
+      8611,
+      8985
+     ]
+    },
+    "loot.thunder_bead": {
+     "x": -0.005907,
+     "pressure": 0,
+     "history": [
+      8420,
+      8649,
+      8947
+     ]
+    },
+    "loot.moon_fang": {
+     "x": -0.033149,
+     "pressure": 0,
+     "history": [
+      9427,
+      9124,
+      8707
+     ]
+    },
+    "loot.dragon_scale": {
+     "x": -0.023625,
+     "pressure": 0,
+     "history": [
+      12004,
+      11880,
+      11720
+     ]
+    },
+    "loot.claw": {
+     "x": 0.005419,
+     "pressure": 0,
+     "history": [
+      427,
+      412,
+      422
+     ]
+    },
+    "loot.snowfur": {
+     "x": -0.040422,
+     "pressure": 0,
+     "history": [
+      39,
+      40,
+      38
+     ]
+    },
+    "loot.icicle": {
+     "x": 0.038224,
+     "pressure": 0,
+     "history": [
+      43,
+      45,
+      48
+     ]
+    },
+    "loot.snowflake": {
+     "x": -0.044927,
+     "pressure": 0,
+     "history": [
+      405,
+      409,
+      402
+     ]
+    },
+    "sea.seaweed": {
+     "x": -0.148106,
+     "pressure": 0,
+     "history": [
+      21,
+      18,
+      18
+     ]
+    },
+    "sea.conch": {
+     "x": 0.001577,
+     "pressure": 0,
+     "history": [
+      52,
+      54,
+      48
+     ]
+    },
+    "sea.urchin": {
+     "x": 0.196746,
+     "pressure": 0,
+     "history": [
+      83,
+      96,
+      95
+     ]
+    },
+    "sea.abalone": {
+     "x": -0.060273,
+     "pressure": 0,
+     "history": [
+      123,
+      131,
+      130
+     ]
+    },
+    "gem.pearl": {
+     "x": -0.047709,
+     "pressure": 0,
+     "history": [
+      604,
+      657,
+      686
+     ]
+    },
+    "fish.gold_rockfish": {
+     "x": 0.15288,
+     "pressure": 0,
+     "history": [
+      210,
+      206,
+      179
+     ]
+    },
+    "fish.rainbow_mackerel": {
+     "x": 0.18182,
+     "pressure": 0,
+     "history": [
+      91,
+      99,
+      109
+     ]
+    },
+    "fish.spotted_bass": {
+     "x": 0.055141,
+     "pressure": 0,
+     "history": [
+      430,
+      413,
+      459
+     ]
+    },
+    "fish.silver_hairtail": {
+     "x": -0.042353,
+     "pressure": 0,
+     "history": [
+      476,
+      491,
+      429
+     ]
+    },
+    "fish.ink_porgy": {
+     "x": 0.176724,
+     "pressure": 0,
+     "history": [
+      1155,
+      1181,
+      1336
+     ]
+    },
+    "fish.lantern_squid": {
+     "x": 0.106526,
+     "pressure": 0,
+     "history": [
+      956,
+      1083,
+      1168
+     ]
+    },
+    "fish.moon_bream": {
+     "x": 0.071892,
+     "pressure": 0,
+     "history": [
+      4621,
+      4655,
+      4889
+     ]
+    },
+    "fish.old_ferryman": {
+     "x": -0.228684,
+     "pressure": 0,
+     "history": [
+      4676,
+      4907,
+      4734
+     ]
+    },
+    "gem.star_amethyst": {
+     "x": -0.065097,
+     "pressure": 0,
+     "history": [
+      318,
+      332,
+      304
+     ]
+    },
+    "ore.snow_silver": {
+     "x": 0.036028,
+     "pressure": 0,
+     "history": [
+      299,
+      317,
+      322
+     ]
+    },
+    "gem.moss_jade": {
+     "x": 0.090454,
+     "pressure": 0,
+     "history": [
+      911,
+      870,
+      893
+     ]
+    },
+    "gem.ember_ruby": {
+     "x": 0.042843,
+     "pressure": 0,
+     "history": [
+      2374,
+      2332,
+      2380
+     ]
+    },
+    "ore.rainbow_gold": {
+     "x": -0.045544,
+     "pressure": 0,
+     "history": [
+      1727,
+      1673,
+      1648
+     ]
+    },
+    "gem.night_sky": {
+     "x": 0.084988,
+     "pressure": 0,
+     "history": [
+      12835,
+      11468,
+      11758
+     ]
+    },
+    "crop.flower_radish": {
+     "x": -0.074919,
+     "pressure": 0,
+     "history": [
+      397,
+      419,
+      418
+     ]
+    },
+    "crop.honey_potato": {
+     "x": 0.054777,
+     "pressure": 0,
+     "history": [
+      388,
+      423,
+      412
+     ]
+    },
+    "crop.frost_cabbage": {
+     "x": -0.013457,
+     "pressure": 0,
+     "history": [
+      1376,
+      1429,
+      1332
+     ]
+    },
+    "crop.sun_cucumber": {
+     "x": -0.021294,
+     "pressure": 0,
+     "history": [
+      1252,
+      1143,
+      1175
+     ]
+    },
+    "crop.snow_spinach": {
+     "x": -0.05504,
+     "pressure": 0,
+     "history": [
+      1145,
+      1108,
+      1207
+     ]
+    },
+    "crop.rainbow_melon": {
+     "x": 0.030161,
+     "pressure": 0,
+     "history": [
+      8970,
+      9253,
+      9276
+     ]
+    },
+    "sea.pattern_abalone": {
+     "x": -0.06437,
+     "pressure": 0,
+     "history": [
+      800,
+      685,
+      703
+     ]
+    },
+    "gem.coral": {
+     "x": 0.04275,
+     "pressure": 0,
+     "history": [
+      584,
+      635,
+      701
+     ]
+    },
+    "sea.gold_conch": {
+     "x": -0.075729,
+     "pressure": 0,
+     "history": [
+      289,
+      310,
+      267
+     ]
+    },
+    "gem.black_pearl": {
+     "x": 0.0491,
+     "pressure": 0,
+     "history": [
+      4663,
+      4664,
+      4789
+     ]
+    },
+    "sea.star_urchin": {
+     "x": -0.145576,
+     "pressure": 0,
+     "history": [
+      575,
+      599,
+      571
+     ]
+    },
+    "gem.dragon_pearl": {
+     "x": -0.107288,
+     "pressure": 0,
+     "history": [
+      10856,
+      11101,
+      10240
+     ]
+    },
+    "herb.old_ginseng": {
+     "x": -0.002344,
+     "pressure": 0,
+     "history": [
+      12121,
+      12123,
+      12122
+     ]
+    },
+    "fish.black_sun_ray": {
+     "x": -0.149505,
+     "pressure": 0,
+     "history": [
+      18639,
+      19664,
+      18084
+     ]
+    },
+    "gem.meteor_iron": {
+     "x": -0.070881,
+     "pressure": 0,
+     "history": [
+      40272,
+      37949,
+      33537
+     ]
+    },
+    "crop.red_moon_radish": {
+     "x": 0.055608,
+     "pressure": 0,
+     "history": [
+      41408,
+      44705,
+      44402
+     ]
+    },
+    "gem.sea_heart": {
+     "x": 0.061566,
+     "pressure": 0,
+     "history": [
+      38963,
+      38601,
+      40838
+     ]
+    },
+    "herb.snow_elixir": {
+     "x": -0.004874,
+     "pressure": 0,
+     "history": [
+      39628,
+      42495,
+      40303
+     ]
+    },
+    "herb.wild_ginseng": {
+     "x": -0.013306,
+     "pressure": 0,
+     "history": [
+      788,
+      825,
+      826
+     ]
+    },
+    "herb.bell_mushroom": {
+     "x": 0.118681,
+     "pressure": 0,
+     "history": [
+      453,
+      482,
+      502
+     ]
+    },
+    "herb.frost_moss": {
+     "x": 0.008066,
+     "pressure": 0,
+     "history": [
+      538,
+      556,
+      572
+     ]
+    },
+    "herb.cloud_mushroom": {
+     "x": -0.000552,
+     "pressure": 0,
+     "history": [
+      2105,
+      2146,
+      2024
+     ]
+    },
+    "gem.amber": {
+     "x": 0.045345,
+     "pressure": 0,
+     "history": [
+      2208,
+      2083,
+      2009
+     ]
+    },
+    "ware.star_pin": {
+     "x": -0.009062,
+     "pressure": 0,
+     "history": [
+      808,
+      805,
+      816
+     ]
+    },
+    "ware.snow_bell": {
+     "x": -0.05216,
+     "pressure": 0,
+     "history": [
+      1081,
+      1089,
+      1089
+     ]
+    },
+    "ware.moss_ring": {
+     "x": -0.112228,
+     "pressure": 0,
+     "history": [
+      1703,
+      1596,
+      1569
+     ]
+    },
+    "ware.coral_charm": {
+     "x": -0.070153,
+     "pressure": 0,
+     "history": [
+      1377,
+      1332,
+      1309
+     ]
+    },
+    "ware.ember_lamp": {
+     "x": 0.005631,
+     "pressure": 0,
+     "history": [
+      4206,
+      4157,
+      4086
+     ]
+    },
+    "ware.rainbow_box": {
+     "x": -0.134409,
+     "pressure": 0,
+     "history": [
+      3272,
+      3166,
+      3139
+     ]
+    },
+    "ware.pearl_crown": {
+     "x": -0.156644,
+     "pressure": 0,
+     "history": [
+      8130,
+      7211,
+      7110
+     ]
+    },
+    "ware.amber_seal": {
+     "x": 0.027448,
+     "pressure": 0,
+     "history": [
+      3784,
+      3545,
+      3552
+     ]
+    },
+    "ware.moon_print": {
+     "x": 0.046017,
+     "pressure": 0,
+     "history": [
+      13329,
+      13382,
+      13429
+     ]
+    },
+    "ware.old_print": {
+     "x": -0.038527,
+     "pressure": 0,
+     "history": [
+      16639,
+      16765,
+      16237
+     ]
+    },
+    "ware.star_lamp": {
+     "x": 0.023107,
+     "pressure": 0,
+     "history": [
+      18375,
+      19822,
+      20033
+     ]
+    },
+    "ware.rainbow_jar": {
+     "x": -0.14818,
+     "pressure": 0,
+     "history": [
+      11350,
+      10762,
+      10477
+     ]
+    },
+    "ware.dragon_bell": {
+     "x": 0.04845,
+     "pressure": 0,
+     "history": [
+      18226,
+      20091,
+      21255
+     ]
+    },
+    "ware.ginseng_jar": {
+     "x": -0.00929,
+     "pressure": 0,
+     "history": [
+      19382,
+      19257,
+      18725
+     ]
+    },
+    "ware.snow_norigae": {
+     "x": 0.062827,
+     "pressure": 0,
+     "history": [
+      1235,
+      1340,
+      1366
+     ]
+    }
+   }
+  },
+  "jobs": {
+   "active": null,
+   "mastery": {},
+   "recent": {}
+  },
+  "pin": null,
+  "flags": {},
+  "stats": {
+   "money.earned": 119,
+   "income.market": 119,
+   "sold.units": 10,
+   "sold.fish.goby": 8,
+   "income.interest": 14,
+   "sold.fish.mackerel": 2
+  },
+  "log": [
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.goby",
+    "age": 0,
+    "quality": 0,
+    "qty": 8,
+    "revenue": 72,
+    "fee": 3
+   },
+   {
+    "type": "bank/deposited",
+    "amount": 1500,
+    "balance": 1500
+   },
+   {
+    "type": "bank/term-opened",
+    "termId": 1,
+    "productId": "term.month",
+    "amount": 1000
+   },
+   {
+    "type": "quest/accepted",
+    "questId": 1,
+    "templateId": "quest.silver",
+    "dueDay": 4
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 1,
+     "earned": 79,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "loanInterest": 0,
+     "loanOverdue": false,
+     "shop": null,
+     "workers": null,
+     "pets": null,
+     "works": null,
+     "money": 1572,
+     "deposit": 1507,
+     "next": {
+      "day": 2,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   },
+   {
+    "type": "market/sold",
+    "regionId": "region.mulbitnaru",
+    "itemId": "fish.mackerel",
+    "age": 1,
+    "quality": 0,
+    "qty": 2,
+    "revenue": 47,
+    "fee": 1
+   },
+   {
+    "type": "day/settled",
+    "report": {
+     "day": 2,
+     "earned": 54,
+     "spent": 0,
+     "spoiled": [],
+     "interest": 7,
+     "termsMatured": [],
+     "questsFailed": [],
+     "cropsWithered": [],
+     "loanInterest": 0,
+     "loanOverdue": false,
+     "shop": null,
+     "workers": null,
+     "pets": null,
+     "works": null,
+     "money": 1619,
+     "deposit": 1514,
+     "next": {
+      "day": 3,
+      "seasonId": "season.spring",
+      "isMarketDay": false
+     }
+    }
+   }
+  ]
+ }
+}

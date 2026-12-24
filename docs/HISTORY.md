@@ -7,9 +7,7 @@
 
 ## 작업 로그
 ### 2026-12-14
-- [M0-01] 사전 질문 4건 확정: 배포(저장소 public 전환 + GitHub Pages), 세션 이어받기(main 직접 push 허용), 게임 시간(행동 기반 하루), 분량(엔딩 + 자유 플레이). 저장소가 private + GitHub Free로 보여 Pages를 쓰려면 public 전환이 필요함을 확인.
-- [M0-02] `docs/PLAN.md`, `CLAUDE.md`, `PROGRESS.md` 작성 → `claude/gallant-maxwell-svzv1u`와 main에 push.
-- [M0-03] 사용자가 계획(§10.1 1~8번)을 제안대로 승인. M1-01 시작.
+- [M0-01~03] 배포(공개 저장소 + Pages)·main 직접 push·행동 기반 하루·엔딩 + 자유 플레이로 정하고 계획 승인받음.
 - [M1-01] 프로젝트 골격 완료(typecheck·build·format:check 통과, 모바일·PC 스크린샷 확인). `npm run check`는 M1-02에서 생기므로 이번 main push는 위 세 검사로 대신함.
 - [M1-02] 검사 도구 완료: `npm run check`·`npm run e2e`(3프로젝트 6개) 통과. 사용자 B-1(public 전환)·B-2(Pages 설정) 완료 확인.
 - [M1-03] 배포 파이프라인 완료: workflow push 정상(R7 해소), Actions 실행 성공 → Pages 배포. 사용자 화면 확인 요청(B-4).
@@ -174,3 +172,4 @@
 - [M9-03] v1.2.0(저장 44 `inn`): 주막 씨름판 `core/inn.ts`·`innWrestle.ts`, 굴의 힘 마흔 `core/denStats.ts`, 활 `combat.json style.bow`(화살은 `duel.ts stepArrow`), 소리 `src/audio/`(음원 없이 WebAudio로 만듦, 규칙은 소리를 모름). 활은 덜 맞는 무기라 승률이 두 배로 뛰어, 피해나 사거리를 줄이는 대신 맞으면 1.5배 아프게 함. 되돌아오는 화살은 돌을 도는 중에 담겨 사라지던 것을 고침
 - [M9-04] v1.3.0(저장 45): 자라기 `pets.ts petForm·petGifts`, 재주·장비 `petSkills.ts`, 이름·빛깔·새끼 `petNest.ts`(새끼는 정수도 돈도 안 됨), 놀아 주기 `minigames/petplay`, 온천 `minigames/spa`. 약한 적은 전설 펫을 보면 달아나다 떪(`field isScared`). 들이받는 펫이 소수점 오차로 적 코앞에서 멈추던 것을 고침
 - [M9-05] v1.4.0(저장 46): 큰 재주 `duel/burst`, 큰 부탁 `petFavor.ts`, 알아보기 `createAwe`(장면마다 하나), 타는 맛 `pets.ts mountOf`·`map.ts rideWalk`(타야 닿는 곳은 열린 뒤에도 늘 타야 함), 하늘 `petSky.ts`·`minigames/sky`. `rarity.test`의 '펫이 귀한 것을 안 줍는다'에서 하늘 섬만 뺌(내가 날아가 여는 것)
+- [M9-06] v1.5.0(저장 47 `ring`): 겨루기 규칙 `core/petRing.ts`(판과 함께 뒤에 받음), 고수·상 `core/ring.ts`·`data/ring.json`, 판 `minigames/petring`, 창 `windows/ring.tsx`, 봇 `sim/ringBot.ts`(`ring.test`가 고수마다 이기는 비율을 봄). 거짓 몸짓도 읽으면 그대로 답이 되게 짬. 똑같이 자란 펫이면 몸짓만 믿어도 이기기 쉬워 뒤의 고수일수록 `craft`(힘에 곱함)를 키움

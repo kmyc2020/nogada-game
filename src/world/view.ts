@@ -219,6 +219,7 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     case 'farm':
       return data.farm.unlock;
     case 'yard':
+    case 'ring':
     case 'waystone':
       return data.jobs.explore.unlock;
     case 'kitchen':

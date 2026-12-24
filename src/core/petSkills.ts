@@ -23,6 +23,7 @@ import {
   type PetGear,
   type PetKit,
 } from './pets';
+import { isSecretArt } from './ring';
 import { itemCount } from './selectors';
 import type { GameState } from './state';
 import { canSpendHours } from './time';
@@ -89,7 +90,7 @@ export function goalBlock(
   const pet = petOf(state, data, no);
   if (!pet) return 'unknown-pet';
   const skill = skillOf(data, id);
-  if (!skill || !canLearn(pet, skill)) return 'locked';
+  if (!skill || !canLearn(pet, skill) || isSecretArt(state, data, id)) return 'locked';
   return pet.own.skills.known.includes(id) ? 'already-done' : null;
 }
 

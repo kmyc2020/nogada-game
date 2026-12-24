@@ -1,0 +1,587 @@
+{
+  "note": "펫 겨루기(M9-06). 고수 열둘을 차례로 꺾는다. 버릇(habits)은 앞에 선 펫의 차례대로 듣는다",
+  "hours": 1,
+  "team": 3,
+  "tipAfter": [1, 2],
+  "bond": {
+    "won": 2,
+    "lost": 1
+  },
+  "rules": {
+    "cycle": ["water", "earth", "wind", "light"],
+    "might": {
+      "common": [10, 16],
+      "rare": [14, 22],
+      "epic": [20, 32],
+      "legend": [30, 48],
+      "mythic": [44, 72]
+    },
+    "hp": 5,
+    "trick": 2,
+    "burst": 4,
+    "trickPower": 1,
+    "burstPower": 4.6,
+    "trickGuarded": 0.5,
+    "burstGuarded": 0.6,
+    "guarded": 0.2,
+    "caught": 1.4,
+    "counter": 0.8,
+    "strong": 1.4,
+    "weak": 0.7,
+    "fury": 0.15,
+    "ram": 1.2,
+    "splash": 0.12
+  },
+  "masters": [
+    {
+      "id": "ring.marble",
+      "name": "구슬치기 꼬마",
+      "look": {
+        "shirt": "#e8a04a",
+        "hat": "none"
+      },
+      "money": 300,
+      "skill": "skill.m_tumble",
+      "habits": [
+        {
+          "way": "loop",
+          "mix": [4, 3, 3],
+          "lie": "none",
+          "sign": 0,
+          "hide": "never",
+          "loop": "hhg"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.puppy",
+          "attr": "light",
+          "level": 4
+        },
+        {
+          "pet": "pet.goat",
+          "attr": "earth",
+          "level": 4
+        },
+        {
+          "pet": "pet.magpie",
+          "attr": "wind",
+          "level": 4
+        }
+      ],
+      "hello": "우리 강아지가 더 세거든!",
+      "tips": [
+        "몸짓이 늘 정직해요. 보고 나서 고르면 돼요.",
+        "두 번 덤비고 한 번 숨을 모아요. 늘 그 차례예요."
+      ],
+      "craft": 0.85
+    },
+    {
+      "id": "ring.herbs",
+      "name": "나물 할미",
+      "look": {
+        "shirt": "#7a8f4a",
+        "hat": "scarf"
+      },
+      "money": 500,
+      "skill": "skill.m_patience",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [2, 2, 6],
+          "lie": "none",
+          "sign": 0,
+          "hide": "never"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.badger",
+          "attr": "earth",
+          "level": 8
+        },
+        {
+          "pet": "pet.cat",
+          "attr": "wind",
+          "level": 8
+        },
+        {
+          "pet": "pet.otter",
+          "attr": "water",
+          "level": 8
+        }
+      ],
+      "hello": "서두르면 체한단다.",
+      "tips": [
+        "웬만하면 막기만 해요. 막을 때 기운을 모아 두세요.",
+        "할미의 너구리 같은 오소리는 땅이에요. 물을 앞세우면 쉬워요."
+      ],
+      "craft": 1
+    },
+    {
+      "id": "ring.ferry",
+      "name": "뱃사공",
+      "look": {
+        "shirt": "#3f7f9f",
+        "hat": "straw",
+        "beard": true
+      },
+      "money": 900,
+      "skill": "skill.m_ferry",
+      "habits": [
+        {
+          "way": "loop",
+          "mix": [4, 3, 3],
+          "lie": "none",
+          "sign": 0,
+          "hide": "odd",
+          "loop": "gdh"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.cormorant",
+          "attr": "water",
+          "level": 14
+        },
+        {
+          "pet": "pet.otter",
+          "attr": "water",
+          "level": 10
+        },
+        {
+          "pet": "pet.pony",
+          "attr": "wind",
+          "level": 14
+        }
+      ],
+      "hello": "물결은 셋씩 온다네.",
+      "tips": [
+        "한 번 걸러 등을 돌려요. 안 보일 때는 앞뒤를 보고 맞히세요.",
+        "모으고, 막고, 덤벼요. 노를 젓듯이 늘 그 차례예요."
+      ],
+      "craft": 1.05
+    },
+    {
+      "id": "ring.candy",
+      "name": "엿장수",
+      "look": {
+        "shirt": "#c9a23a",
+        "hat": "straw"
+      },
+      "money": 1500,
+      "skill": "skill.m_snip",
+      "cue": "✂️ 짤깍",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [4, 3, 3],
+          "lie": "sign",
+          "sign": 0.45,
+          "hide": "never"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.bee",
+          "attr": "light",
+          "level": 24
+        },
+        {
+          "pet": "pet.mole",
+          "attr": "earth",
+          "level": 24
+        },
+        {
+          "pet": "pet.cormorant",
+          "attr": "wind",
+          "level": 24
+        }
+      ],
+      "hello": "자, 어느 손에 엿이 있게?",
+      "tips": [
+        "가위를 짤깍거릴 때가 수상해요.",
+        "가위 소리가 나면 몸짓이 거짓이에요. 그럴 땐 보인 그대로 내면 이겨요."
+      ],
+      "craft": 1.15
+    },
+    {
+      "id": "ring.shadow",
+      "name": "그림자놀이 아이",
+      "look": {
+        "shirt": "#6a5a8a",
+        "hat": "none"
+      },
+      "money": 2400,
+      "skill": "skill.m_echo",
+      "habits": [
+        {
+          "way": "copy",
+          "mix": [4, 3, 3],
+          "lie": "none",
+          "sign": 0,
+          "hide": "always"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.crow",
+          "attr": "light",
+          "level": 18
+        },
+        {
+          "pet": "pet.mole",
+          "attr": "earth",
+          "level": 34
+        },
+        {
+          "pet": "pet.bee",
+          "attr": "wind",
+          "level": 34
+        }
+      ],
+      "hello": "따라쟁이라고 놀리지 마!",
+      "tips": [
+        "한 번도 몸짓을 안 보여 줘요. 그런데 어디서 본 움직임이에요.",
+        "내가 방금 한 것을 똑같이 따라 해요. 그것을 이기는 걸 내세요."
+      ],
+      "craft": 1.15
+    },
+    {
+      "id": "ring.herbal",
+      "name": "약방 아씨",
+      "look": {
+        "shirt": "#d9788f",
+        "hat": "none"
+      },
+      "money": 3600,
+      "skill": "skill.m_herb",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [3, 4, 3],
+          "lie": "hurt",
+          "sign": 0,
+          "hide": "never"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.seal_pup",
+          "attr": "water",
+          "level": 35
+        },
+        {
+          "pet": "pet.gold_toad",
+          "attr": "light",
+          "level": 30
+        },
+        {
+          "pet": "pet.ember_fox",
+          "attr": "earth",
+          "level": 30
+        }
+      ],
+      "hello": "아프면 말해요. 안 봐줄 거지만요.",
+      "tips": [
+        "처음엔 정직한데, 뒤로 갈수록 말이 달라져요.",
+        "앞에 선 펫의 체력이 반 아래면 몸짓이 거짓이에요."
+      ],
+      "craft": 1.25
+    },
+    {
+      "id": "ring.mask",
+      "name": "탈꾼",
+      "look": {
+        "shirt": "#b5433a",
+        "hat": "gat"
+      },
+      "money": 5200,
+      "skill": "skill.m_mask",
+      "cue": "🎭 덩실",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [4, 3, 3],
+          "lie": "calm",
+          "sign": 0.5,
+          "hide": "never"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.ember_fox",
+          "attr": "wind",
+          "level": 60
+        },
+        {
+          "pet": "pet.crow",
+          "attr": "earth",
+          "level": 60
+        },
+        {
+          "pet": "pet.gold_toad",
+          "attr": "water",
+          "level": 60
+        }
+      ],
+      "hello": "웃는 탈이 우는지 뉘 알꼬.",
+      "tips": [
+        "덩실덩실 춤출 때와 가만히 있을 때가 달라요.",
+        "춤추면 참, 가만히 있으면 거짓이에요."
+      ],
+      "craft": 1.3
+    },
+    {
+      "id": "ring.drum",
+      "name": "북 치는 사내",
+      "look": {
+        "shirt": "#4a6a4a",
+        "hat": "scarf",
+        "beard": true
+      },
+      "money": 7500,
+      "skill": "skill.m_drum",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [2, 6, 3],
+          "lie": "full",
+          "sign": 0,
+          "hide": "never",
+          "patient": true
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.white_cub",
+          "attr": "light",
+          "level": 20
+        },
+        {
+          "pet": "pet.seal_pup",
+          "attr": "water",
+          "level": 75
+        },
+        {
+          "pet": "pet.ember_fox",
+          "attr": "earth",
+          "level": 75
+        }
+      ],
+      "hello": "둥, 둥, 이제 시작이다!",
+      "tips": [
+        "기운을 가득 채워 큰 재주를 노려요. 모을 때 덤벼서 끊으세요.",
+        "기운이 둘 넘게 차면 몸짓이 거짓이에요."
+      ],
+      "craft": 1.35
+    },
+    {
+      "id": "ring.hawk",
+      "name": "매사냥꾼",
+      "look": {
+        "shirt": "#7a5236",
+        "hat": "gat",
+        "beard": true
+      },
+      "money": 10000,
+      "skill": "skill.m_hawk",
+      "habits": [
+        {
+          "way": "counter",
+          "mix": [4, 3, 3],
+          "lie": "none",
+          "sign": 0,
+          "hide": "always"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.charcoal_pig",
+          "attr": "earth",
+          "level": 60
+        },
+        {
+          "pet": "pet.tiny_spider",
+          "attr": "wind",
+          "level": 60
+        },
+        {
+          "pet": "pet.crow",
+          "attr": "light",
+          "level": 80
+        }
+      ],
+      "hello": "같은 길로 두 번 다니면 잡힌다.",
+      "tips": [
+        "몸짓은 안 보여 줘요. 내가 한 것을 유심히 봐요.",
+        "내가 방금 한 것을 이기는 걸 내요. 그러니 한 수 앞을 내세요."
+      ],
+      "craft": 1.45
+    },
+    {
+      "id": "ring.ridge",
+      "name": "눈마루 산지기",
+      "look": {
+        "shirt": "#8aa0b5",
+        "hat": "scarf",
+        "beard": true
+      },
+      "money": 14000,
+      "skill": "skill.m_ridge",
+      "cue": "🏔️ 야호",
+      "habits": [
+        {
+          "way": "dance",
+          "mix": [4, 3, 3],
+          "lie": "sign",
+          "sign": 0.4,
+          "hide": "never"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.little_imugi",
+          "attr": "water",
+          "level": 110
+        },
+        {
+          "pet": "pet.white_cub",
+          "attr": "light",
+          "level": 110
+        },
+        {
+          "pet": "pet.charcoal_pig",
+          "attr": "earth",
+          "level": 110
+        }
+      ],
+      "hello": "산은 급한 사람을 안 좋아해.",
+      "tips": [
+        "속성이 밀리면 얼른 바꿔 세워요. 바꿀 때를 노려 기운을 모으세요.",
+        "야호 하고 외치면 몸짓이 거짓이에요."
+      ],
+      "craft": 1.5
+    },
+    {
+      "id": "ring.night",
+      "name": "검은 도포",
+      "look": {
+        "shirt": "#2b2b3a",
+        "hat": "gat"
+      },
+      "money": 20000,
+      "skill": "skill.m_night",
+      "cue": "🌒 스윽",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [4, 3, 3],
+          "lie": "sign",
+          "sign": 0.5,
+          "hide": "never"
+        },
+        {
+          "way": "any",
+          "mix": [4, 3, 3],
+          "lie": "calm",
+          "sign": 0.5,
+          "hide": "never"
+        },
+        {
+          "way": "counter",
+          "mix": [4, 3, 3],
+          "lie": "none",
+          "sign": 0,
+          "hide": "always"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.tiny_spider",
+          "attr": "wind",
+          "level": 200
+        },
+        {
+          "pet": "pet.little_imugi",
+          "attr": "water",
+          "level": 200
+        },
+        {
+          "pet": "pet.moon_rabbit",
+          "attr": "light",
+          "level": 60
+        }
+      ],
+      "hello": "…밤이 길겠군.",
+      "tips": [
+        "펫이 바뀌면 버릇도 바뀌어요.",
+        "스윽 소리는 첫째 펫에겐 거짓, 둘째 펫에겐 참이에요. 셋째는 내가 한 것을 이기는 걸 내요."
+      ],
+      "craft": 1.6
+    },
+    {
+      "id": "ring.cloud",
+      "name": "구름 위 노인",
+      "look": {
+        "shirt": "#f1f3f5",
+        "hat": "gat",
+        "beard": true
+      },
+      "money": 40000,
+      "skill": "skill.m_sky",
+      "cue": "☁️ 허허",
+      "habits": [
+        {
+          "way": "any",
+          "mix": [4, 3, 3],
+          "lie": "calm",
+          "sign": 0.45,
+          "hide": "never",
+          "patient": true
+        },
+        {
+          "way": "dance",
+          "mix": [4, 3, 3],
+          "lie": "full",
+          "sign": 0,
+          "hide": "never"
+        },
+        {
+          "way": "copy",
+          "mix": [4, 3, 3],
+          "lie": "sign",
+          "sign": 0.5,
+          "hide": "odd"
+        }
+      ],
+      "pets": [
+        {
+          "pet": "pet.sky_whale",
+          "attr": "water",
+          "level": 300
+        },
+        {
+          "pet": "pet.sky_horse",
+          "attr": "wind",
+          "level": 300
+        },
+        {
+          "pet": "pet.firebird",
+          "attr": "light",
+          "level": 300
+        }
+      ],
+      "hello": "허허, 여기까지 온 이는 자네가 처음일세.",
+      "tips": [
+        "초전설만 셋이에요. 펫마다 버릇이 달라요.",
+        "첫째는 허허 웃으면 참. 둘째는 기운이 차면 거짓. 셋째는 나를 따라 하는데, 웃으면 거짓이에요."
+      ],
+      "gift": {
+        "item": "loot.sun_shard",
+        "qty": 3
+      },
+      "craft": 1.7
+    }
+  ]
+}

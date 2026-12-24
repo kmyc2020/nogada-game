@@ -38,6 +38,7 @@ import fields from './fields.json';
 import abyss from './abyss.json';
 import fair from './fair.json';
 import inn from './inn.json';
+import ring from './ring.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -69,6 +70,7 @@ export const rawGameData: RawGameData = {
   abyss,
   fair,
   inn,
+  ring,
   legends,
   maps,
   fields,

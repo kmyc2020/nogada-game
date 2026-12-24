@@ -6,6 +6,7 @@
 import { cleanName, findCoat, hatchNest, makeNest, nestBlock } from './petNest';
 import {
   cherish,
+  learn,
   equipBlock,
   gearCost,
   gemGift,
@@ -71,6 +72,7 @@ import {
 } from './time';
 import { isJobClosedByWeather } from './world';
 import { innBlock, innRival } from './inn';
+import { ringBlock, ringMaster } from './ring';
 import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
 import { canSwap, fameTier, gainFame } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
@@ -2530,6 +2532,49 @@ const handlers: HandlerTable = {
       // 졌을 때의 명성은 그 장날에 한 번만
       fame: won ? win[master ? 3 : fairLevel(before, data, contest)]! : tries === 1 ? lose : 0,
       host: contest.host,
+    });
+  },
+  'ring/enter': (draft, { who, team }, ctx) => {
+    const { data, before } = ctx;
+    const block = ringBlock(before, data, who, team);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.ring.hours);
+    draft.ring.at = { who, team };
+    draft.ring.team = team;
+    draft.ring.bouts++;
+  },
+  'ring/finish': (draft, { won }, ctx) => {
+    const { data, before } = ctx;
+    const { at } = before.ring;
+    const master = at && ringMaster(data, at.who);
+    if (!master) return ctx.reject('nothing-here');
+    const { ring } = draft;
+    ring.at = null;
+    const first = won && !ring.wins[at.who];
+    const list = won ? ring.wins : ring.losses;
+    list[at.who] = (list[at.who] ?? 0) + 1;
+    earn(draft, first ? master.money : 0);
+    const gift = (first && master.gift) || null;
+    if (gift) addToInventory(draft.inventory, gift.item, gift.qty);
+    const hearts = won ? data.ring.bond.won : data.ring.bond.lost;
+    const team = at.team.flatMap((no) => petOf(draft, data, no) ?? []);
+    const learned = team.flatMap((pet) => {
+      const skill = cherish(data, pet, hearts);
+      return skill ? [{ pet: pet.own.no, skill }] : [];
+    });
+    if (first && team[0]) learn(data, team[0], master.skill);
+    const heard = won || ring.wins[at.who] ? -1 : data.ring.tipAfter.indexOf(ring.losses[at.who]!);
+    ctx.emit({
+      type: 'ring/finished',
+      who: at.who,
+      won,
+      first,
+      money: first ? master.money : 0,
+      hearts,
+      pet: at.team[0]!,
+      gift,
+      tip: master.tips[heard] ?? null,
+      learned,
     });
   },
   'inn/enter': (draft, { who }, ctx) => {

@@ -1169,6 +1169,37 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'ferry':
       drawFerry(g, a, now);
       break;
+    case 'ring': {
+      // 둥근 모래판과 금줄, 네 빛깔 깃발
+      const cy = a.y + a.h * 0.58;
+      for (const [k, color] of [
+        [1, '#8c6a40'],
+        [0.92, '#d3b27c'],
+      ] as const) {
+        g.fillStyle = color;
+        g.beginPath();
+        g.ellipse(cx, cy, (a.w / 2) * k, a.h * 0.42 * k, 0, 0, 7);
+        g.fill();
+      }
+      g.strokeStyle = '#fbf3df';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.ellipse(cx, cy, a.w * 0.34, a.h * 0.26, 0, 0, 7);
+      g.stroke();
+      ['#4b8fd0', '#c98a3a', '#6fae6a', '#e8c04a'].forEach((color, i) => {
+        const x = a.x + 6 + ((a.w - 12) / 3) * i;
+        const top = a.y + (i % 3 ? -6 : 4);
+        g.fillStyle = '#7a5a36';
+        g.fillRect(x - 1, top, 2, 24);
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x, top);
+        g.lineTo(x + 12, top + 4 + Math.sin(now / 320 + i) * 1.6);
+        g.lineTo(x, top + 9);
+        g.fill();
+      });
+      break;
+    }
     case 'yard':
       drawYard(g, a, look, seasonId, now);
       break;

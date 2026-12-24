@@ -595,6 +595,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       sky: { day: 0, got: [], seen: [] },
     },
   }),
+  // v46 → v47: 펫 겨루기(M9-06)
+  46: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 47 },
+    ring: { bouts: 0, at: null, team: [], wins: {}, losses: {} },
+  }),
 };
 
 export class MigrationError extends Error {

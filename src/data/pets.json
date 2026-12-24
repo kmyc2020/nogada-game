@@ -2801,6 +2801,168 @@
             "add": 2
           }
         ]
+      },
+      {
+        "id": "skill.m_tumble",
+        "name": "재주넘기",
+        "emoji": "🌀",
+        "group": "master",
+        "need": 6,
+        "effects": [],
+        "duel": {
+          "pace": 0.3,
+          "quick": 0.05
+        }
+      },
+      {
+        "id": "skill.m_patience",
+        "name": "느긋한 숨",
+        "emoji": "🍵",
+        "group": "master",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "combat.hp",
+            "add": 8
+          }
+        ],
+        "duel": {
+          "ms": 0.2
+        }
+      },
+      {
+        "id": "skill.m_ferry",
+        "name": "물결 타기",
+        "emoji": "🛶",
+        "group": "master",
+        "need": 6,
+        "effects": [
+          {
+            "stat": "fishing.reelSpeed",
+            "mul": 1.06
+          }
+        ],
+        "duel": {
+          "quick": 0.1
+        }
+      },
+      {
+        "id": "skill.m_snip",
+        "name": "가위 소리",
+        "emoji": "✂️",
+        "group": "master",
+        "need": 9,
+        "effects": [],
+        "gift": {
+          "kind": "stun",
+          "value": 0.6
+        }
+      },
+      {
+        "id": "skill.m_echo",
+        "name": "되갚아 주기",
+        "emoji": "🔁",
+        "group": "master",
+        "need": 9,
+        "effects": [],
+        "gift": {
+          "kind": "strike",
+          "value": 0.5
+        }
+      },
+      {
+        "id": "skill.m_herb",
+        "name": "약손",
+        "emoji": "🌿",
+        "group": "master",
+        "need": 9,
+        "effects": [],
+        "gift": {
+          "kind": "heal",
+          "value": 0.06
+        }
+      },
+      {
+        "id": "skill.m_mask",
+        "name": "탈춤",
+        "emoji": "🎭",
+        "group": "master",
+        "need": 9,
+        "effects": [],
+        "gift": {
+          "kind": "fury",
+          "value": 0.18
+        }
+      },
+      {
+        "id": "skill.m_drum",
+        "name": "북소리",
+        "emoji": "🥁",
+        "group": "master",
+        "need": 9,
+        "effects": [],
+        "duel": {
+          "power": 0.2,
+          "quick": 0.08
+        }
+      },
+      {
+        "id": "skill.m_hawk",
+        "name": "길목 노리기",
+        "emoji": "🦅",
+        "group": "master",
+        "need": 12,
+        "effects": [
+          {
+            "stat": "luck.explore",
+            "add": 3
+          }
+        ],
+        "gift": {
+          "kind": "stun",
+          "value": 1
+        }
+      },
+      {
+        "id": "skill.m_ridge",
+        "name": "산울림",
+        "emoji": "🏔️",
+        "group": "master",
+        "need": 12,
+        "effects": [],
+        "duel": {
+          "power": 0.35
+        }
+      },
+      {
+        "id": "skill.m_night",
+        "name": "그림자 걸음",
+        "emoji": "🌒",
+        "group": "master",
+        "need": 12,
+        "effects": [],
+        "duel": {
+          "pace": 0.3
+        },
+        "gift": {
+          "kind": "strike",
+          "value": 0.9
+        }
+      },
+      {
+        "id": "skill.m_sky",
+        "name": "하늘 숨",
+        "emoji": "🌌",
+        "group": "master",
+        "need": 12,
+        "effects": [],
+        "duel": {
+          "power": 0.3
+        },
+        "gift": {
+          "kind": "shield",
+          "value": 1
+        }
       }
     ]
   },

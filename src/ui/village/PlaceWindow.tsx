@@ -13,6 +13,7 @@ import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
 import { FairWindow } from '../windows/fair';
 import { InnWindow } from '../windows/inn';
+import { RingWindow } from '../windows/ring';
 import { SpaWindow } from '../windows/spa';
 import { FarmWindow } from '../windows/farm';
 import { FieldWindow } from '../windows/field';
@@ -69,6 +70,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   fair: FairWindow,
   inn: InnWindow,
   spa: SpaWindow,
+  ring: RingWindow,
 };
 
 const NO_PETS: string[] = [];

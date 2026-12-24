@@ -29,6 +29,7 @@ import {
 } from '../../core/petSkills';
 import { isMarketDay } from '../../core/calendar';
 import { itemCount } from '../../core/selectors';
+import { isSecretArt } from '../../core/ring';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import type { PetGearSlot, PetSkill } from '../../data/schema';
@@ -166,7 +167,7 @@ export function SkillTab({ pet, state, data, onHappy }: Props) {
             🎪 {t.skill.show(formatMoney(showPay(data, pet)))}
           </button>
         ))}
-      {(['fight', 'field', 'work'] as const).map((group) => (
+      {(['fight', 'field', 'work', 'master'] as const).map((group) => (
         <div key={group} class="stack stack--tight">
           <h4 class="section-title">{t.skill.group[group]}</h4>
           <p class="muted small">{t.skill.groupHint[group]}</p>
@@ -178,21 +179,28 @@ export function SkillTab({ pet, state, data, onHappy }: Props) {
                 const on = skills.on.includes(s.id);
                 const at = skills.hearts[s.id] ?? 0;
                 const { min } = s;
+                const secret = !known && isSecretArt(state, data, s.id);
                 return (
                   <Tile
                     key={s.id}
                     emoji={s.emoji}
                     name={s.name}
-                    {...(min && !known && !canLearn(pet, s)
-                      ? { locked: t.skill.from(gradeName(data, min)) }
-                      : {
-                          sub: on
-                            ? `✔ ${t.skill.on}`
-                            : known
-                              ? t.skill.known
-                              : `❤️ ${at}/${s.need}`,
-                          tone: known ? ('up' as const) : ('muted' as const),
-                        })}
+                    {...(secret
+                      ? {
+                          locked: t.skill.beat(
+                            data.ring.masters.find((m) => m.skill === s.id)!.name,
+                          ),
+                        }
+                      : min && !known && !canLearn(pet, s)
+                        ? { locked: t.skill.from(gradeName(data, min)) }
+                        : {
+                            sub: on
+                              ? `✔ ${t.skill.on}`
+                              : known
+                                ? t.skill.known
+                                : `❤️ ${at}/${s.need}`,
+                            tone: known ? ('up' as const) : ('muted' as const),
+                          })}
                     selected={s.id === picked}
                     onPick={() => setPicked(s.id === picked ? null : s.id)}
                     testId={`skill-${s.id}`}
@@ -222,7 +230,8 @@ export function SkillTab({ pet, state, data, onHappy }: Props) {
                     : `${t.skill.put} (${skills.on.length}/${slots})`}
                 </button>
               ) : (
-                canLearn(pet, chosen) && (
+                canLearn(pet, chosen) &&
+                !isSecretArt(state, data, chosen.id) && (
                   <button
                     type="button"
                     class="button"

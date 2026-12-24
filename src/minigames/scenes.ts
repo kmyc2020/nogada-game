@@ -12,4 +12,5 @@ export { miningMinigame } from './mining';
 export { skyMinigame } from './sky';
 export { spaMinigame } from './spa';
 export { petPlayMinigame } from './petplay';
+export { ringMinigame } from './petring';
 export { workshopMinigame } from './workshop';

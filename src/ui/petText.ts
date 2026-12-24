@@ -28,11 +28,12 @@ export const petText = {
     go: (hours: number) => `함께 놀아 주기 (${hours}시간)`,
     goal: (name: string) => `지금 가르치는 재주: ${name}`,
     noGoal: '가르칠 재주를 고르면 놀 때마다 하트가 쌓여요. 고르지 않아도 친해져요.',
-    group: { fight: '싸울 때', field: '길에서', work: '일할 때' },
+    group: { fight: '싸울 때', field: '길에서', work: '일할 때', master: '고수의 재주' },
     groupHint: {
       fight: '맨 앞에서 싸우는 펫의 것이 들어요',
       field: '곁에서 걷는 두 마리의 것이 들어요. 같은 재주는 하나만 들어요',
       work: '곁에서 걷는 두 마리의 것이 들어요. 같은 재주는 하나만 들어요',
+      master: '펫 겨루기 터에서 그 고수를 이기면 가르칠 수 있어요. 앞장선 펫은 그 자리에서 배워요',
     },
     teach: '이걸 가르치기',
     teaching: '가르치는 중',
@@ -41,6 +42,7 @@ export const petText = {
     on: '끼움',
     known: '익힘',
     from: (grade: string) => `${grade}부터`,
+    beat: (master: string) => `${master}에게`,
     learned: (name: string, skill: string) =>
       `${withJosa(name, '이', '가')} ${withJosa(skill, '을', '를')} 익혔어요!`,
     played: (hearts: number, left: number | null) =>
