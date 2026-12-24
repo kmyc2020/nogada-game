@@ -35,6 +35,8 @@ export interface ButtonLook {
   color?: string;
   /** 다시 쓸 때까지 남은 비율(1 → 0). 테두리로 그린다 */
   left?: number;
+  /** 모은 기운(0~1). 가득 차면 단추가 빛난다(M9-05) */
+  energy?: number;
 }
 
 const COLORS: Record<ButtonId, string> = {
@@ -174,6 +176,7 @@ export class Controls {
     for (const [key, look] of Object.entries(looks)) {
       const id = key as ButtonId;
       const b = this.button(id);
+      if (look.energy !== undefined) this.drawEnergy(g, b, look.energy);
       g.globalAlpha = look.on ? 1 : 0.6;
       disc(g, b.x, b.y, b.r, look.color ?? COLORS[id]);
       if (look.left) {
@@ -188,6 +191,35 @@ export class Controls {
       if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
       g.globalAlpha = 1;
     }
+  }
+
+  /** 단추 둘레의 기운 고리. 가득 차면 빛살이 돈다 */
+  private drawEnergy(
+    g: CanvasRenderingContext2D,
+    b: { x: number; y: number; r: number },
+    k: number,
+  ) {
+    const now = performance.now();
+    g.globalAlpha = 1;
+    if (k >= 1) {
+      g.fillStyle = '#ffd43b';
+      g.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2 + now / 700;
+        const r = b.r + (i % 2 ? 4 : 14 + Math.sin(now / 130) * 3);
+        g.lineTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r);
+      }
+      g.fill();
+    }
+    g.lineWidth = 6;
+    g.strokeStyle = 'rgba(30,24,16,0.45)';
+    g.beginPath();
+    g.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = k >= 1 ? '#fff3bf' : '#ffa94d';
+    g.beginPath();
+    g.arc(b.x, b.y, b.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    g.stroke();
   }
 
   private button(id: ButtonId) {

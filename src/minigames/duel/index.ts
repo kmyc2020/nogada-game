@@ -7,6 +7,7 @@
  */
 import { isCalm } from '../../gfx/comfort';
 import {
+  BURST_RISE,
   ARENA,
   chargeRatio,
   duelEnemy,
@@ -44,6 +45,7 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
+import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
 import { drawAfter, drawBlessing, drawPetShow } from './petShow';
 import { hearDuel } from './sound';
 import {
@@ -142,6 +144,7 @@ export function createDuelScene(
   /** 펫이 재주를 부린 때와 자리, 이어 때린 때와 자리(M9-04) */
   let shown = { at: -1e9, from: { x: 0, y: 0 } };
   let struck = { at: -1e9, x: 0, y: 0 };
+  let crashAt = -1e9;
 
   /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */
   const hasBombs = s.me.bombs > 0;
@@ -273,6 +276,20 @@ export function createDuelScene(
         struck = { at: now, x: e.x, y: e.y };
         shake = 12;
         burst(e.x, e.y, pet!.glow ?? '#ffd43b', 14 + pet!.form * 6, 240);
+        break;
+      case 'brim':
+        note(s.me.x, s.me.y - 46, label('brim'), '#e67700', 19);
+        cue('good');
+        break;
+      case 'burst':
+        shake = 10;
+        cue('roar');
+        break;
+      case 'crash':
+        crashAt = now;
+        shake = 15;
+        burst(e.x, e.y, pet!.glow ?? '#ffd43b', 16, 260);
+        cue('great');
         break;
       case 'dodge':
         note(e.x, e.y - 28, label('dodged'), '#2f6f3f', 20);
@@ -1589,9 +1606,10 @@ export function createDuelScene(
       }),
       ...(pet && {
         pet: {
-          on: s.t >= s.pet!.readyAt,
+          on: s.t >= s.pet!.readyAt || s.pet!.energy >= 1,
           title: pet.emoji,
           left: Math.max(0, (s.pet!.readyAt - s.t) / pet.cooldownMs),
+          ...(pet.bursts.length > 0 && { energy: s.pet!.energy }),
         },
       }),
     });
@@ -1639,6 +1657,35 @@ export function createDuelScene(
     g.globalAlpha = 1;
   }
 
+  /** 터뜨리는 중인 큰 재주(M9-05) */
+  function bigShot(): BurstShot | null {
+    const on = s.pet?.burst;
+    if (!on || !pet || s.outcome !== 'playing') return null;
+    return {
+      pet,
+      big: pet.bursts[on.index]!,
+      age: s.t - on.from,
+      done: on.done,
+      since: now - crashAt,
+      me: s.me,
+      foe: s.foe,
+      calm,
+    };
+  }
+
+  function paintBoth(g: CanvasRenderingContext2D) {
+    if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
+    // 아래에 있는 쪽을 나중에 그린다
+    if (s.me.y < s.foe.y) {
+      drawMe(g);
+      drawFoe(g);
+    } else {
+      drawFoe(g);
+      drawMe(g);
+    }
+    if (s.pet && s.pet.y > Math.max(s.me.y, s.foe.y)) drawFriend(g);
+  }
+
   function paintFight(g: CanvasRenderingContext2D) {
     g.save();
     if (shake > 0 && !calm)
@@ -1664,16 +1711,25 @@ export function createDuelScene(
       drawStrands(g);
     }
     drawTrick(g);
-    if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
-    // 아래에 있는 쪽을 나중에 그린다
-    if (s.me.y < s.foe.y) {
-      drawMe(g);
+    const shot = bigShot();
+    if (shot) drawBurstBack(g, shot);
+    if (shot?.big.carry && shot.age < BURST_RISE) {
+      // 나를 태우고 올랐다가 내리꽂힌다
       drawFoe(g);
-    } else {
-      drawFoe(g);
+      const k = shot.age / BURST_RISE;
+      const slide = k < 0.7 ? 0 : (k - 0.7) / 0.3;
+      g.save();
+      g.translate((s.foe.x - s.me.x) * slide, (s.foe.y - s.me.y) * slide - carryLift(shot));
+      drawPet(g, pet!.emoji, s.me.x, s.me.y + 6, now, {
+        ...pet!,
+        size: 46,
+        moving: true,
+        face: s.foe.x - s.me.x,
+      });
+      g.translate(0, -14);
       drawMe(g);
-    }
-    if (s.pet && s.pet.y > Math.max(s.me.y, s.foe.y)) drawFriend(g);
+      g.restore();
+    } else paintBoth(g);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawLamps(g);
@@ -1711,6 +1767,7 @@ export function createDuelScene(
     }
     drawGale(g);
     drawArc(g);
+    if (shot) drawBurst(g, shot);
     if (pet && s.pet) {
       drawPetShow(g, pet, now - shown.at, { me: s.me, foe: s.foe, from: shown.from });
       drawAfter(g, pet, now - struck.at, struck);

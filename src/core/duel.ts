@@ -14,7 +14,7 @@ import type {
   TraitDef,
 } from '../data/schema';
 import type { DenStat } from './denStats';
-import type { DuelPet } from './pets';
+import type { DuelPet, PetGifts } from './pets';
 import { createRng } from './rng';
 
 /** 싸움터(논리 px). 아래쪽은 조작 단추 자리 */
@@ -46,8 +46,9 @@ export interface DuelKit {
   /** 가방에 남은 먹을 것(앞에서부터 먹는다) */
   foods: { emoji: string; heal: number }[];
   bombs: number;
-  /** 함께 온 동료(M5-05) */
+  /** 함께 온 동료(M5-05)와 앞 싸움에서 모아 둔 기운 */
   pet?: DuelPet | null;
+  energy?: number;
   talents?: DuelTalents;
   /** 사냥꾼 비법(M8-08d): 시작한 자리의 덫, 고비마다 보이는 급소 */
   trap?: boolean;
@@ -202,6 +203,10 @@ export type DuelEvent =
   | { type: 'trick' }
   /** 자란 펫이 재주에 이어 때린다(M9-04) */
   | { type: 'after'; x: number; y: number }
+  /** 기운이 가득 찼다 / 몇째 큰 재주를 터뜨리기 시작했다 / 그 큰 재주가 한 번 때렸다(M9-05) */
+  | { type: 'brim' }
+  | { type: 'burst'; index: number }
+  | { type: 'crash'; x: number; y: number }
   /** 동료가 파 준 구멍으로 피했다 */
   | { type: 'dodge'; x: number; y: number };
 
@@ -446,7 +451,16 @@ export interface DuelState {
     furyUntil: number;
     /** 이때까지 준비하는 첫 공격을 멈춘다 */
     stopUntil: number;
+    /** 그때 넘어뜨리는 시간 */
+    stopMs: number;
     shield: number;
+    /** 모은 기운(0~1)과, 이미 흘린 것으로 친 구르기(M9-05) */
+    energy: number;
+    rolled: number;
+    /** 신난 동안 더해지는 내 피해 */
+    fury: number;
+    /** 터뜨리는 중인 큰 재주: 몇째, 시작한 때, 때린 횟수 */
+    burst: { index: number; from: number; done: number } | null;
   } | null;
   /** 아직 밟지 않은 덫 */
   trap: { x: number; y: number } | null;
@@ -1128,7 +1142,12 @@ export function startDuel(p: DuelPlan): DuelState {
           afterAt: null,
           furyUntil: -1e9,
           stopUntil: -1e9,
+          stopMs: 0,
           shield: 0,
+          energy: p.kit.energy ?? 0,
+          rolled: 0,
+          fury: 0,
+          burst: null,
         }
       : null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
@@ -1151,13 +1170,19 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   if (s.outcome !== 'playing') return;
   s.t += dtMs;
   const dt = dtMs / 1000;
-  stepMe(p, s, dt, input);
+  const burst = s.pet?.burst;
+  // 태우고 나는 동안에는 펫에게 맡긴다
+  stepMe(p, s, dt, burst && burstOf(p, burst.index)?.carry ? IDLE_INPUT : input);
   if (s.outcome !== 'playing') return;
   stepRocks(p, s, dt);
   if (s.outcome !== 'playing') return;
   stepPet(p, s, dt, input.pet);
   if (s.outcome !== 'playing') return;
-  stepFoe(p, s, dt);
+  if (s.pet?.burst) {
+    // 터뜨리는 동안 적은 하던 채로 굳는다
+    s.foe.from += dtMs;
+    s.foe.until += dtMs;
+  } else stepFoe(p, s, dt);
   stepHazards(p, s, dt);
   springTrap(p, s);
   showVital(p, s);
@@ -1173,6 +1198,11 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   const me = s.me;
   const talents = talentsOf(p);
   if (s.t < me.safeUntil || s.outcome !== 'playing') {
+    // 구르기로 공격을 흘리면 기운이 찬다. 한 번 구를 때 한 번
+    if (s.pet && s.t < me.rollSafeUntil && s.pet.rolled !== me.rollSafeUntil) {
+      s.pet.rolled = me.rollSafeUntil;
+      charge(p, s, ENERGY.dodge);
+    }
     if (talents.counter > 0 && s.t < me.rollSafeUntil && s.t > me.counterUntil) {
       me.counterUntil = s.t + COUNTER_MS;
       s.events.push({ type: 'flow', x: me.x, y: me.y });
@@ -1522,7 +1552,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
       damage *
         duelGear(p).attackMul *
         denPower(p, s) *
-        (s.pet && s.t < s.pet.furyUntil ? 1 + (p.kit?.pet?.gifts.fury ?? 0) : 1) *
+        (s.pet && s.t < s.pet.furyUntil ? 1 + s.pet.fury : 1) *
         (foeIsOpen(p, s) ? openMul * talentsOf(p).open : 1) *
         (curled ? guardMul : 1),
     ),
@@ -1745,6 +1775,7 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
     open,
     ...(spark > 0 && { spark: true }),
   });
+  charge(p, s, heavy ? ENERGY.heavy : ENERGY.light);
   const leech = denOf(p, 'leech');
   if (leech > 0) me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * leech)));
   if (foe.hp <= 0) {
@@ -2033,7 +2064,10 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
   // 1초마다 조금씩 찬다
   if (def.boon?.kind === 'regen' && Math.floor(s.t / 1000) > Math.floor(s.t / 1000 - dt))
     me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * def.boon.value)));
+  if (pet.burst) return stepBurst(p, s, def);
+  if (use && canBurst(p, s)) return startBurst(s, 0);
   if (use && s.t >= pet.readyAt) {
+    charge(p, s, ENERGY.trick);
     pet.readyAt = s.t + def.cooldownMs * talentsOf(p).cooldown;
     pet.from = s.t;
     s.events.push({ type: 'trick' });
@@ -2056,7 +2090,7 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
   if (s.outcome !== 'playing') return;
   if (s.t < pet.stopUntil && (foe.phase === 'windup' || foeIsCurled(p, s))) {
     pet.stopUntil = s.t;
-    stop(s, def.gifts.stun! * 1000);
+    stop(s, pet.stopMs);
   }
   const walk = (x: number, y: number, speed: number, stopAt: number): boolean => {
     const d = Math.hypot(x - pet.x, y - pet.y);
@@ -2090,14 +2124,20 @@ const FURY_MS = 6000;
 const STOP_MS = 4500;
 
 /** 자란 펫이 재주를 부리면 저마다의 새 힘이 함께 듣는다 */
-function give(s: DuelState, { gifts }: DuelPet): void {
+function give(s: DuelState, { gifts }: { gifts: PetGifts }): void {
   const { me } = s;
   const pet = s.pet!;
   if (gifts.strike) pet.afterAt = s.t + AFTER_MS;
-  if (gifts.stun) pet.stopUntil = s.t + STOP_MS;
-  if (gifts.fury) pet.furyUntil = s.t + FURY_MS;
+  if (gifts.stun) {
+    pet.stopUntil = s.t + STOP_MS;
+    pet.stopMs = gifts.stun * 1000;
+  }
+  if (gifts.fury) {
+    pet.fury = gifts.fury;
+    pet.furyUntil = s.t + FURY_MS;
+  }
   // 쌓이지는 않는다
-  if (gifts.shield) pet.shield = gifts.shield;
+  if (gifts.shield) pet.shield = Math.max(pet.shield, gifts.shield);
   if (gifts.heal && me.hp < me.maxHp) {
     const amount = Math.min(me.maxHp - me.hp, Math.ceil(me.maxHp * gifts.heal));
     me.hp += amount;
@@ -2112,6 +2152,76 @@ function after(p: DuelPlan, s: DuelState, { gifts }: DuelPet): void {
   s.pet!.afterAt = null;
   s.events.push({ type: 'after', x: foe.x, y: foe.y });
   wound(p, s, duelWeapon(p).heavy.damage * gifts.strike!, true);
+}
+
+// ── 큰 재주(M9-05): 때리고 피하면 기운이 차고, 가득 차면 펫 단추가 큰 재주가 된다 ──
+
+/** 한 번에 차는 기운 */
+const ENERGY = { light: 0.022, heavy: 0.06, dodge: 0.1, trick: 0.08 };
+/** 큰 재주 하나의 길이와, 처음 때리기까지 */
+export const BURST_MS = 1700;
+export const BURST_RISE = 600;
+
+export const burstOf = (p: DuelPlan, index: number) => p.kit?.pet?.bursts[index];
+
+function charge(p: DuelPlan, s: DuelState, amount: number): void {
+  const { pet } = s;
+  if (!pet || pet.energy >= 1 || !burstOf(p, 0)) return;
+  pet.energy = Math.min(1, pet.energy + amount);
+  if (pet.energy >= 1) s.events.push({ type: 'brim' });
+}
+
+/** 숨거나 뛰어오른 적에게는 헛터지지 않게 기다린다 */
+export const canBurst = (p: DuelPlan, s: DuelState): boolean =>
+  !!s.pet &&
+  s.pet.energy >= 1 &&
+  !s.pet.burst &&
+  !!burstOf(p, 0) &&
+  !foeIsAway(s) &&
+  !(s.foe.phase === 'act' && foeMove(p, s).kind === 'leap');
+
+function startBurst(s: DuelState, index: number): void {
+  const pet = s.pet!;
+  pet.energy = 0;
+  pet.rushing = false;
+  pet.burst = { index, from: s.t, done: 0 };
+  // 터뜨리는 동안과 그 뒤 잠깐은 다치지 않는다
+  s.me.safeUntil = Math.max(s.me.safeUntil, s.t + BURST_MS + 500);
+  s.events.push({ type: 'burst', index });
+}
+
+function stepBurst(p: DuelPlan, s: DuelState, def: DuelPet): void {
+  const { me, foe } = s;
+  const pet = s.pet!;
+  const now = pet.burst!;
+  const big = def.bursts[now.index]!;
+  const age = s.t - now.from;
+  const gap = (BURST_MS - BURST_RISE - 150) / Math.max(1, big.hits - 1);
+  if (now.done < big.hits && age >= BURST_RISE + gap * now.done) {
+    now.done += 1;
+    if (now.done === 1 && big.carry) {
+      const side = me.x > foe.x ? 1 : -1;
+      const off = duelEnemy(p).radius + 26;
+      me.x = clamp(foe.x + side * off, ARENA.left + 14, ARENA.right - 14);
+      me.y = clamp(foe.y + 8, ARENA.top + 14, ARENA.bottom - 14);
+      me.dir = side > 0 ? Math.PI : 0;
+    }
+    s.events.push({ type: 'crash', x: foe.x, y: foe.y });
+    wound(p, s, duelWeapon(p).heavy.damage * big.power, true);
+    if (s.outcome !== 'playing') return;
+  }
+  Object.assign(pet, big.carry ? { x: me.x, y: me.y } : {});
+  if (age < BURST_MS) return;
+  pet.burst = null;
+  give(s, {
+    gifts: {
+      stun: big.stun,
+      ...(big.heal && { heal: big.heal }),
+      ...(big.shield && { shield: big.shield }),
+      ...(big.fury && { fury: big.fury }),
+    },
+  });
+  if (def.bursts[now.index + 1]) startBurst(s, now.index + 1);
 }
 
 /** 준비하던 공격을 멈추고 넘어뜨린다 */

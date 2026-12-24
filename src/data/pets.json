@@ -1018,6 +1018,15 @@
       },
       "field": "mine",
       "desc": "등에 숯불이 켜진 돼지입니다. 코로 킁킁대면 돌 속의 불씨가 깨어납니다.",
+      "burst": {
+        "look": "quake",
+        "name": "숯불 사태",
+        "desc": "땅을 들이받아 숯불이 줄줄이 솟습니다. 터지고 나면 내 공격도 달아오릅니다.",
+        "hits": 4,
+        "power": 1.2,
+        "stun": 2,
+        "fury": 0.3
+      },
       "trick": {
         "kind": "ram",
         "name": "불덩이 돌진",
@@ -1083,6 +1092,14 @@
       },
       "field": "farm",
       "desc": "손바닥만 한 거미입니다. 밭둑에 은빛 그물을 치고 하루 종일 자랑합니다.",
+      "burst": {
+        "look": "cocoon",
+        "name": "은빛 고치",
+        "desc": "사방에서 실을 뿜어 적을 둘둘 맙니다. 풀려나도 한참 비틀거립니다.",
+        "hits": 5,
+        "power": 0.8,
+        "stun": 5
+      },
       "trick": {
         "kind": "swirl",
         "name": "은빛 그물",
@@ -1142,6 +1159,15 @@
       },
       "field": "sea",
       "desc": "머리에 작은 뿔이 돋았습니다. 물속에서는 제가 벌써 용인 줄 압니다.",
+      "burst": {
+        "look": "flood",
+        "name": "큰물",
+        "desc": "싸움터를 쓸어 버리는 물결을 부르고, 물방울이 나를 감싸 막아 줍니다.",
+        "hits": 3,
+        "power": 1.4,
+        "stun": 2,
+        "shield": 2
+      },
       "trick": {
         "kind": "splash",
         "name": "물벼락",
@@ -1206,6 +1232,16 @@
       },
       "field": "road",
       "desc": "아직 어리지만 등은 벌써 넓습니다. 올라타라고 자꾸 엎드립니다.",
+      "burst": {
+        "look": "claws",
+        "name": "범의 세 발톱",
+        "desc": "등에 태우고 뛰어들어 세 번 할큅니다. 내 공격도 사나워집니다.",
+        "hits": 3,
+        "power": 1.6,
+        "stun": 2.5,
+        "fury": 0.4,
+        "carry": true
+      },
       "trick": {
         "kind": "bark",
         "name": "으르렁",
@@ -1282,6 +1318,16 @@
       },
       "field": "mine",
       "desc": "지나간 하늘에 노을이 남습니다. 꺼진 줄 알았던 불씨도 이 새가 불면 되살아납니다.",
+      "burst": {
+        "look": "sunset",
+        "name": "노을 낙하",
+        "desc": "나를 태우고 하늘 끝까지 올랐다가 불꽃이 되어 내리꽂힙니다.",
+        "hits": 6,
+        "power": 1.6,
+        "stun": 3,
+        "heal": 0.25,
+        "carry": true
+      },
       "trick": {
         "kind": "ram",
         "name": "노을 날개",
@@ -1369,6 +1415,15 @@
       },
       "field": "farm",
       "desc": "달에서 떡을 찧다 내려왔습니다. 절구질 소리에 밭이 밤새 자랍니다.",
+      "burst": {
+        "look": "moon",
+        "name": "보름달 방아",
+        "desc": "커다란 달이 떠올라 절구처럼 내리찧습니다. 달빛에 상처가 아뭅니다.",
+        "hits": 4,
+        "power": 2,
+        "stun": 4,
+        "heal": 0.5
+      },
       "trick": {
         "kind": "swirl",
         "name": "달빛 절구",
@@ -1450,6 +1505,15 @@
       },
       "field": "sea",
       "desc": "구름 사이를 헤엄칩니다. 노래를 부르면 바다 밑의 고기까지 올라옵니다.",
+      "burst": {
+        "look": "pillars",
+        "name": "하늘 바다",
+        "desc": "온 싸움터에 물기둥이 솟습니다. 물기둥이 한동안 나를 지킵니다.",
+        "hits": 7,
+        "power": 1.3,
+        "stun": 3,
+        "shield": 4
+      },
       "trick": {
         "kind": "splash",
         "name": "하늘 물기둥",
@@ -1530,6 +1594,16 @@
       },
       "field": "road",
       "desc": "구름을 밟고 달립니다. 한 번 울면 다음 고개에 벌써 가 있습니다.",
+      "burst": {
+        "look": "gallop",
+        "name": "별똥 질주",
+        "desc": "나를 태우고 별똥이 되어 적을 꿰뚫고 또 꿰뚫습니다.",
+        "hits": 8,
+        "power": 1.25,
+        "stun": 2.5,
+        "fury": 0.4,
+        "carry": true
+      },
       "trick": {
         "kind": "ram",
         "name": "하늘 발굽",
@@ -1623,6 +1697,14 @@
       },
       "field": "road",
       "desc": "일식과 월식 사이에서 태어났습니다. 울음 한 번에 하늘이 바뀝니다.",
+      "burst": {
+        "look": "breath",
+        "name": "네 빛깔 숨결",
+        "desc": "하늘에서 불과 물, 바람과 빛을 차례로 뿜습니다. 맨 앞의 펫에 이어 터집니다.",
+        "hits": 4,
+        "power": 2,
+        "stun": 3
+      },
       "trick": {
         "kind": "ram",
         "name": "용 숨결",
@@ -2148,6 +2230,50 @@
         "value": 0.25
       }
     ]
+  },
+  "bursts": {
+    "bark": {
+      "look": "claws",
+      "name": "한달음에 덥석",
+      "desc": "등에 태우고 뛰어들어 세 번 뭅니다.",
+      "hits": 3,
+      "power": 1.4,
+      "stun": 2.5,
+      "carry": true
+    },
+    "splash": {
+      "look": "flood",
+      "name": "밀물",
+      "desc": "물결을 불러 적을 쓸고, 물방울이 나를 감쌉니다.",
+      "hits": 3,
+      "power": 1.3,
+      "stun": 2,
+      "shield": 1
+    },
+    "swirl": {
+      "look": "cocoon",
+      "name": "정신없는 춤",
+      "desc": "사방을 감고 돌아 적이 한참 비틀거립니다.",
+      "hits": 5,
+      "power": 0.7,
+      "stun": 4
+    },
+    "dig": {
+      "look": "quake",
+      "name": "발밑 무너뜨리기",
+      "desc": "굴을 파 적의 발밑을 줄줄이 무너뜨립니다.",
+      "hits": 4,
+      "power": 1.1,
+      "stun": 2.5
+    },
+    "ram": {
+      "look": "quake",
+      "name": "온 힘 들이받기",
+      "desc": "땅이 솟을 만큼 세게 들이받습니다.",
+      "hits": 4,
+      "power": 1.2,
+      "stun": 2
+    }
   },
   "skills": {
     "slots": {

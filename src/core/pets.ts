@@ -8,7 +8,7 @@
  *   앞의 둘(`company`)은 곁에서 걸으며 판 재주를 부리고, 맨 앞이 싸움에 나선다. 나머지는 도움만 준다.
  */
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
-import type { PetGearSlot } from '../data/schema';
+import type { PetBurst, PetGearSlot } from '../data/schema';
 import type { RejectReason } from './events';
 import { levelForXp, selfLevel, xpForLevel } from './growth';
 import { isSpoiled } from './market';
@@ -610,6 +610,14 @@ export const petGifts = (data: GameData, pet: Pet, base: PetGifts = {}): PetGift
     .slice(0, petForm(data, pet))
     .reduce((all, { gift: g }) => ({ ...all, [g.kind]: (all[g.kind] ?? 0) + g.value }), base);
 
+/** 전설부터의 큰 재주(M9-05). 승급해서 전설이 된 펫은 재주 종류를 따른다. 자랄 때마다 세진다 */
+export function petBurst(data: GameData, pet: Pet): PetBurst | null {
+  if (PET_RANKS.indexOf(petGrade(pet.def)) < PET_RANKS.indexOf('legend')) return null;
+  const burst = pet.def.burst ?? data.pets.bursts[pet.def.trick.kind];
+  return burst ? { ...burst, power: burst.power * (1 + BURST_GROW * petForm(data, pet)) } : null;
+}
+const BURST_GROW = 0.15;
+
 /** 그림에 드러나는 모든 것 */
 export interface PetLook {
   emoji: string;
@@ -650,6 +658,8 @@ export interface DuelPet extends PetLook {
   /** 걸음의 빠르기 */
   pace: number;
   gifts: PetGifts;
+  /** 기운이 차면 차례로 터뜨리는 큰 재주(M9-05). 비었으면 기운을 모으지 않는다 */
+  bursts: PetBurst[];
   /** 초전설이 맨 앞에 서면 늘 켜진 힘 */
   boon?: PetDef['trick']['boon'];
 }
@@ -682,6 +692,8 @@ export interface PetKit {
   pace: number;
   quick: number;
   gifts: PetGifts;
+  /** 새끼 용이 이어 터뜨리는 것 */
+  burst?: PetBurst | null;
 }
 export const NO_KIT: PetKit = { power: 0, ms: 0, pace: 0, quick: 0, gifts: {} };
 
@@ -709,6 +721,7 @@ export function duelPet(data: GameData, pet: Pet, kit: PetKit = NO_KIT): DuelPet
     power: at(trick.power) * by('power') * past(data, pet) * (1 + kit.power),
     pace: data.pets.grades[petGrade(def)].pace * (1 + kit.pace),
     gifts,
+    bursts: [petBurst(data, pet), kit.burst].flatMap((b) => b ?? []),
     ...(trick.boon && { boon: trick.boon }),
   };
 }

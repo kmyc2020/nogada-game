@@ -58,9 +58,10 @@ const outfitFor = (field: FieldDef) =>
 const FOODS = 4;
 
 /** 다 자란 펫 맛보기(`?try=grow`, `?try=grow.sky_whale.2`): 앞의 펫과 자란 횟수를 고른다(M9-04) */
-const GROW = /^grow(?:\.([a-z_]+))?(?:\.(\d))?$/;
+const GROW = /^(?:grow|burst)(?:\.([a-z_]+))?(?:\.(\d))?$/;
 function grownPets(s: GameState, data: GameData, id: string): void {
   const [, name = 'firebird', form = '3'] = GROW.exec(id) ?? [];
+  const before = s.pets.owned.length;
   const lead = data.petById[`pet.${name}`] ?? data.petById['pet.firebird']!;
   for (const def of [lead, data.petById['pet.white_cub']!]) {
     const { cap, raise, grow = [] } = data.pets.grades[petGrade(def)];
@@ -68,7 +69,8 @@ function grownPets(s: GameState, data: GameData, id: string): void {
     const own = addPet(s, data, def.id, { attr: 'light', exp: xpForLevel(data, level) });
     own.cap = Math.max(0, Math.ceil((level - cap) / raise.step));
   }
-  s.pets.with = s.pets.owned.map((p) => p.no);
+  const nos = s.pets.owned.map((p) => p.no);
+  s.pets.with = [...nos.slice(before), ...nos.slice(0, before)];
 }
 
 /** 창을 닫으면 사라지는 설정 자리 */
@@ -276,10 +278,11 @@ const HUNTS: Record<string, HuntTry> = {
     gem: 'gem.amethyst',
   },
 };
-const HUNT = /^hunt\.?/;
+/** `burst.<펫>`은 숯덩이의 문 앞에서 다 자란 그 펫과 기운을 채워 시작한다(M9-05) */
+const HUNT = /^(?:hunt|burst)\.?/;
 const huntId = (id: string): string => {
   const hunt = id.replace(HUNT, '');
-  return hunt in HUNTS ? hunt : 'ember_fox';
+  return hunt in HUNTS ? hunt : id.startsWith('burst') ? 'charcoal' : 'ember_fox';
 };
 
 const huntDoor = (hunt: string) => `door.${HUNTS[hunt]!.door ?? hunt}`;
@@ -501,6 +504,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     <GameContext.Provider value={context}>
       {!ended && (
         <FieldScreen
+          brim={/^burst/.test(props.fieldId ?? '')}
           key={round}
           covered={false}
           onHome={(events, before) => {

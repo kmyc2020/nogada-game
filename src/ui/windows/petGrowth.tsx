@@ -1,6 +1,6 @@
 /** 펫의 움직이는 모습과, 전설부터 자랄 때마다 얻는 힘(M9-04) */
 import { useEffect, useRef } from 'preact/hooks';
-import { petGrowth, petLevel, type Pet, type PetLook } from '../../core/pets';
+import { petBurst, petGrowth, petLevel, type Pet, type PetLook } from '../../core/pets';
 import type { GameData } from '../../data';
 import { drawPet } from '../../gfx/pet';
 import { windowText } from '../windowText';
@@ -33,9 +33,22 @@ export function Portrait({ look }: { look: PetLook }) {
 export function Growth({ pet, data }: { pet: Pet; data: GameData }) {
   const steps = petGrowth(data, pet);
   const level = petLevel(data, pet);
+  const burst = petBurst(data, pet);
   if (!steps.length) return null;
   return (
     <>
+      {burst && (
+        <>
+          <h4 class="section-title">💥 {ty.grow.burst}</h4>
+          <p class="notice" data-testid="pet-burst">
+            <strong>{burst.name}</strong>
+            <br />
+            {burst.desc}
+            <br />
+            <span class="muted small">{ty.grow.burstHow}</span>
+          </p>
+        </>
+      )}
       <h4 class="section-title">🌱 {ty.grow.title}</h4>
       <ul class="pet-growth" data-testid="pet-growth">
         {steps.map(({ level: at, gift }) => (

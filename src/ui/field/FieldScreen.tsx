@@ -171,7 +171,10 @@ export function FieldScreen(props: {
   away?: boolean;
   /** 이정표 돌로 왔으면 그 문 */
   arrive?: string | null;
+  /** 맛보기: 큰 재주의 기운을 채워 두고 시작한다 */
+  brim?: boolean;
 }) {
+  const spirit = useRef({ now: props.brim ? 1 : 0 });
   const { game, data } = useGameContext();
   const v = useGame(
     (s, d) => ({
@@ -210,6 +213,7 @@ export function FieldScreen(props: {
     const base = makePlan(game.getState(), data, from.current);
     const made = base && {
       ...base,
+      spirit: spirit.current,
       // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
       work: props.onWork ? base.work : null,
       joined: () => {

@@ -13,6 +13,7 @@ import type { RejectReason } from './events';
 import { gemOf } from './gems';
 import {
   companions,
+  petBurst,
   petGifts,
   petGrade,
   petOf,
@@ -59,6 +60,7 @@ export function petKit(state: GameState, data: GameData, pet: Pet): PetKit {
     pace: 0,
     quick: 0,
     gifts: { ...(dragon && petGifts(data, dragon)) },
+    burst: dragon && petBurst(data, dragon),
   };
   const give = (kind: keyof PetKit['gifts'], value: number) =>
     (kit.gifts[kind] = (kit.gifts[kind] ?? 0) + value);

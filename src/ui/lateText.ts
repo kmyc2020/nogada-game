@@ -292,6 +292,7 @@ export const lateText = {
       swallowed: '삼켜졌다! 해를 쳐요!',
       spit: '뱉어졌다!',
       dodged: '쏙!',
+      brim: '기운이 가득! 펫 단추를 눌러요',
       rise: '오뚝!',
       revive: '불새가 되살렸다!',
       flow: '지금이다!',

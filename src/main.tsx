@@ -20,7 +20,7 @@ const trying = new URLSearchParams(location.search).get('try');
 if (!trying && opensTitle()) titleChunk.preload();
 Promise.all([
   import('./content'),
-  /^(field|road|secret|door|hunt|odd|pet|ride|grow|abyss|trial)/.test(trying ?? '')
+  /^(field|road|secret|door|hunt|odd|pet|ride|grow|burst|abyss|trial)/.test(trying ?? '')
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)

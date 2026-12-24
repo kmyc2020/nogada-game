@@ -10,6 +10,7 @@ import {
   foeMove,
   foeIsAway,
   foeIsCurled,
+  canBurst,
   foeIsOpen,
   IDLE_INPUT,
   markOf,
@@ -193,6 +194,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     // 동료 재주: 적이 공격을 준비하거나 웅크렸을 때
     if (s.pet && s.t >= s.pet.readyAt && (s.foe.phase === 'windup' || foeIsCurled(plan, s)))
       input.pet = true;
+    if (canBurst(plan, s)) input.pet = true;
     if (s.me.hp <= s.me.maxHp * 0.45 && s.me.food > 0) input.eat = true;
     stepDuel(plan, s, STEP, input);
   }

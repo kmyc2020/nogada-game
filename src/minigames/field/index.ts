@@ -74,6 +74,8 @@ export interface FieldPlan {
   minutesLeft: number;
   /** 허리춤의 먹을 것(앞에서부터 먹는다) */
   foods: PackedFood[];
+  /** 큰 재주의 기운(M9-05). 필드를 옮겨도 나들이 내내 이어진다 */
+  spirit?: { now: number };
   items: Readonly<Record<string, { emoji: string; name: string }>>;
   /** 귀한 것의 빛깔(물건 ID별) */
   glows: Readonly<Record<string, string>>;
@@ -238,6 +240,7 @@ export function createFieldScene(
   const bare = fieldWalk(map, FOOT_R, true);
   const rng = createRng(trip.seed, 'field');
   const controls = new Controls();
+  const spirit = plan.spirit ?? { now: 0 };
   controls.roaming = true;
   controls.strip = false;
 
@@ -481,6 +484,7 @@ export function createFieldScene(
         foods,
         bombs,
         pet,
+        energy: spirit.now,
         talents: fighter.talents,
         trap: fighter.trap,
         vital: fighter.vital,
@@ -583,6 +587,7 @@ export function createFieldScene(
     me.y = s.me.y + origin.y;
     me.dir = s.me.dir;
     if (s.pet) {
+      spirit.now = s.pet.energy;
       petAt.x = s.pet.x + origin.x;
       petAt.y = s.pet.y + origin.y;
     }
@@ -1525,7 +1530,9 @@ export function createFieldScene(
       throw: { on: now >= me.throwReadyAt, title: label('throw') },
       eat: useLook(),
       ...(trip.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
-      ...(pet && { pet: { on: true, title: pet.emoji } }),
+      ...(pet && {
+        pet: { on: true, title: pet.emoji, ...(pet.bursts.length > 0 && { energy: spirit.now }) },
+      }),
     });
   }
 

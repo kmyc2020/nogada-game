@@ -369,6 +369,9 @@ export const windowText = {
     /** 전설부터 세 번까지 자란다(M9-04) */
     grow: {
       title: '자라면 얻는 힘',
+      burst: '함께 쓰는 큰 재주',
+      burstHow:
+        '싸울 때 맨 앞에 세우면, 때리고 피할 때마다 기운이 차요. 가득 차면 펫 단추를 눌러 터뜨려요.',
       now: (name: string, gift: string) =>
         `${withJosa(name, '이', '가')} 훌쩍 자랐어요! 새 힘: ${gift}`,
       gift: {

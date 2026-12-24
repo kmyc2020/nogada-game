@@ -2313,6 +2313,34 @@ const petGift = z.strictObject({
   value: positive,
 });
 export type PetGift = z.infer<typeof petGift>;
+/** 큰 재주(M9-05): 기운이 가득 찼을 때 터뜨린다. hits번, 한 번에 모아치기의 power배 */
+const petBurst = z.strictObject({
+  /** 연출. 아홉 마리가 저마다 다르다 */
+  look: z.enum([
+    'quake',
+    'cocoon',
+    'flood',
+    'claws',
+    'sunset',
+    'moon',
+    'pillars',
+    'gallop',
+    'breath',
+  ]),
+  name,
+  desc: z.string().min(1).max(70),
+  hits: z.number().int().positive(),
+  power: positive,
+  /** 끝난 뒤 적이 처음 준비하는 공격을 멈추고 넘어뜨리는 시간(초) */
+  stun: positive,
+  /** 함께 붙는 힘(재주에 붙는 힘과 뜻이 같다) */
+  heal: positive.optional(),
+  shield: positive.optional(),
+  fury: positive.optional(),
+  /** 나를 태우고 적 곁에 내려선다 */
+  carry: z.literal(true).optional(),
+});
+export type PetBurst = z.infer<typeof petBurst>;
 export const petSchema = z.strictObject({
   id: contentId,
   name,
@@ -2347,6 +2375,8 @@ export const petSchema = z.strictObject({
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
   /** 전설부터: 자랄 때마다(등급의 grow 레벨) 하나씩 붙는 새 힘 */
   grow: z.array(petGift).max(3).optional(),
+  /** 전설부터: 큰 재주(M9-05) */
+  burst: petBurst.optional(),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
   trick: z.strictObject({
     kind: z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']),
@@ -2558,6 +2588,8 @@ export const petsSchema = z.strictObject({
   }),
   /** 승급해서 전설이 된 펫이 자라며 얻는 힘. 싸움 재주의 종류마다 */
   grown: z.record(z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']), z.array(petGift)),
+  /** 승급해서 전설이 된 펫의 큰 재주. 싸움 재주의 종류마다(M9-05) */
+  bursts: z.record(z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']), petBurst),
   /** 숨은 빛깔(M9-04 ③). when에 적힌 것이 모두 맞을 때 놀아 주면 찾는다 */
   coats: z.array(
     z.strictObject({
