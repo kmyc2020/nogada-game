@@ -23,7 +23,7 @@ Promise.all([
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
-      : trying === 'bag' || trying === 'posts'
+      : trying === 'bag' || trying === 'posts' || trying === 'repair'
         ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
         : null,
 ]).then(

@@ -9,7 +9,7 @@ import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { fitPack, useJobs } from '../village/jobs';
 import { Help, useSay, type WindowProps } from '../village/kit';
-import { PackPicker } from './trail';
+import { PackPicker, WornNotice } from './trail';
 
 const t = text.field;
 const tw = t.waystone;
@@ -37,6 +37,7 @@ export function WaystoneWindow({ state, data }: WindowProps) {
   return (
     <div class="stack" data-testid="waystone">
       {block && <p class="notice notice--warn">{block}</p>}
+      <WornNotice state={state} data={data} />
       {doors.map(({ field, door }) => {
         const boss = data.enemyById[doorFoeId(data, field, door)]!;
         const day = doorOpensOn(state, door);

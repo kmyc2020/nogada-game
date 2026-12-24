@@ -207,29 +207,100 @@
   "engrave": {
     "slot": "slot.weapon",
     "moneyRatio": 0.1,
-    "items": [{ "item": "ore.coal", "qty": 3 }],
+    "items": [
+      {
+        "item": "ore.coal",
+        "qty": 3
+      }
+    ],
     "traits": [
       {
         "id": "trait.quick",
         "name": "잽싼 손잡이",
         "emoji": "💨",
         "desc": "힘을 훨씬 빨리 모읍니다.",
-        "mods": { "charge": 0.6 }
+        "mods": {
+          "charge": 0.6
+        }
       },
       {
         "id": "trait.heavy",
         "name": "묵직한 날",
         "emoji": "💥",
         "desc": "모아치기가 훨씬 세집니다.",
-        "mods": { "heavy": 1.35 }
+        "mods": {
+          "heavy": 1.35
+        }
       },
       {
         "id": "trait.sling",
         "name": "돌팔매 끈",
         "emoji": "🪨",
         "desc": "돌을 더 세게, 더 자주 던집니다.",
-        "mods": { "throw": 2.4, "throwCooldown": 0.6 }
+        "mods": {
+          "throw": 2.4,
+          "throwCooldown": 0.6
+        }
       }
     ]
+  },
+  "repair": {
+    "bands": [
+      {
+        "min": 70,
+        "name": "멀쩡",
+        "mul": 1,
+        "money": [0, 0.03],
+        "items": {}
+      },
+      {
+        "min": 40,
+        "name": "닳음",
+        "mul": 1,
+        "money": [0.03, 0.08],
+        "items": {
+          "ware": 0.1
+        }
+      },
+      {
+        "min": 1,
+        "name": "위태",
+        "mul": 0.9,
+        "money": [0.08, 0.15],
+        "items": {
+          "ware": 0.25,
+          "ore": 0.2
+        }
+      },
+      {
+        "min": 0,
+        "name": "망가짐",
+        "mul": 1,
+        "money": [0.25, 0.25],
+        "items": {
+          "ware": 0.4,
+          "ore": 0.4,
+          "loot": 0.4
+        }
+      }
+    ],
+    "wear": {
+      "foe": 2,
+      "odd": 4,
+      "elite": 8,
+      "boss": 10
+    },
+    "lostExtra": 10,
+    "warnAt": 39,
+    "hand": {
+      "moneyMul": 0.5,
+      "facility": "slot.forge",
+      "region": "region.soljae",
+      "keenQuality": 2
+    },
+    "keen": {
+      "mul": 1.08,
+      "outings": 3
+    }
   }
 }

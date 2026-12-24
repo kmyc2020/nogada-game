@@ -3,6 +3,7 @@ import type { Condition, Effect, GameData, GradeDef } from '../data';
 import { mealEffects } from './cooking';
 import { trailEffects, trailRecord } from './explore';
 import { toolEffects } from './gear';
+import { gearInUse } from './repair';
 import { selfEffects } from './growth';
 import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
@@ -31,8 +32,8 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   const order = currentGrade(state, data).order;
   const effects: Effect[] = [];
   for (const grade of data.grades) if (grade.order <= order) effects.push(...grade.effects);
-  for (const toolId of Object.values(state.tools.equipped)) {
-    const tool = data.toolById[toolId];
+  for (const slotId of Object.keys(state.tools.equipped)) {
+    const tool = gearInUse(state, data, slotId);
     if (tool) effects.push(...toolEffects(state, data, tool));
   }
   effects.push(...weatherOn(data, state.meta.seed, state.clock.day).effects);

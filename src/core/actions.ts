@@ -18,6 +18,8 @@ export type Action =
   | { type: 'tool/buy'; toolId: string; equip?: boolean }
   /** 장비를 한 단계 강화한다(대장장이가 있는 지역에서, 늘 성공) — M5-03 */
   | { type: 'gear/upgrade'; toolId: string }
+  /** 대장간에서 고치기(M8-09a). 직접 고치기는 공방 판(job/start의 mend.<도구>)이다 */
+  | { type: 'gear/repair'; toolId: string }
   /** 무기에 버릇을 새긴다(다시 새기면 바뀐다, M8-01) */
   | { type: 'gear/engrave'; toolId: string; traitId: string }
   /** 동료 (M5-05, 시간을 쓰지 않음): 먹이 주기 / 데리고 다니기(null = 마당에서 쉬게) / 마당 넓히기 */

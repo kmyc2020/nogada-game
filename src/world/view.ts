@@ -119,6 +119,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   points: '🪞',
   'first-job': '❗',
   weapon: '⚒️',
+  repair: '🔧',
   explore: '🧭',
   'second-job': '⛏️',
   'first-tool': '🛠️',

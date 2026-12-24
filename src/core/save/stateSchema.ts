@@ -161,6 +161,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     plus: z.record(z.string(), pos),
     quality: z.record(z.string(), pos),
     trait: z.record(z.string(), z.string()),
+    wear: z.record(z.string(), pos.check(z.maximum(100))),
+    keen: z.record(z.string(), pos),
   }),
   explore: z.record(
     z.string(),
@@ -183,6 +185,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         rare: z.boolean(),
         load: z.array(lotSchema),
         haul: z.array(lotSchema),
+        wear: z.record(z.string(), pos),
       }),
     ),
     days: z.record(

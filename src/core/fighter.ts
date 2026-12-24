@@ -5,6 +5,7 @@ import { hasTrick } from './fame';
 import { traitOf } from './gear';
 import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
+import { gearInUse } from './repair';
 import type { GameState } from './state';
 import { STAT } from './statIds';
 
@@ -27,7 +28,7 @@ export interface Fighter {
 
 /** 무기가 없으면 null */
 export function fighterOf(state: GameState, data: GameData): Fighter | null {
-  const weapon = data.toolById[state.tools.equipped[data.jobs.explore.toolSlot] ?? ''];
+  const weapon = gearInUse(state, data, data.jobs.explore.toolSlot);
   if (!weapon?.style) return null;
   const stats = computeStats(state, data);
   const friend = companion(state, data);

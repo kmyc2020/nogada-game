@@ -36,7 +36,8 @@ import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
 import { statValue } from '../progression';
 import { rollMasterwork } from '../rarity';
 import { STAT } from '../statIds';
-import { craftBlock, usableLot } from '../workshop';
+import { mendBlock, mendTool, repairCost, type RepairCost } from '../repair';
+import { craftBlock, facilityBatch, usableLot } from '../workshop';
 import type { TripOutcome } from '../explore';
 import type { Lot } from '../state';
 import { growingPlantings } from '../farm';
@@ -70,6 +71,8 @@ export interface JobReward {
   care?: number;
   /** 얻는 물건의 품질(공방, M3-05). 없으면 0 */
   quality?: number;
+  /** 직접 고친 장비(M8-09a): 드는 돈과 잘 들었는지 */
+  mend?: { toolId: string; cost: RepairCost; keen: boolean };
   /** 하나가 더 좋은 품질로 나왔으면 그 품질(걸작·보물, M8-07a) */
   masterwork?: number;
   /** 탐험 기록(M5-04)과 결과. 지면 그날 남은 시간을 모두 쓴다 */
@@ -247,6 +250,20 @@ const workshop: JobRules = {
     if (!plan) return null;
     const replay = replayWorkshop(plan, result);
     if (!replay.ok) return null;
+    const mend = mendTool(data, plan.recipeId);
+    if (mend) {
+      if (mendBlock(state, data, mend)) return null;
+      const { quality } = replay.replay;
+      return {
+        items: new Map(),
+        money: 0,
+        mend: {
+          toolId: mend.id,
+          cost: repairCost(state, data, mend, true)!,
+          keen: quality >= data.gear.repair.hand.keenQuality,
+        },
+      };
+    }
     const goods = workshopGoods(state, data, plan, (result as WorkshopResult).extra !== undefined);
     if (goods.batches <= 0) return null;
     const { day, hour } = state.jobs.active!;
@@ -270,7 +287,12 @@ const workshop: JobRules = {
   },
   statPrefix: 'crafted.',
   producesItems: true,
-  startBlock: (state, data, siteId) => craftBlock(state, data, siteId),
+  startBlock: (state, data, siteId) => {
+    const mend = mendTool(data, siteId);
+    if (!mend) return craftBlock(state, data, siteId);
+    const { facility } = data.gear.repair.hand;
+    return facilityBatch(state, data, facility) <= 0 ? 'no-facility' : mendBlock(state, data, mend);
+  },
 };
 
 /** 숲은 판이 아니라 걸어서 나간다(field/*). 나들이의 셈은 reducer가 하고, 여기서는 자리만 알려 준다 */
@@ -313,6 +335,12 @@ export function jobRules(data: GameData, jobId: string): JobRules | undefined {
 }
 
 export function jobSite(data: GameData, jobId: string, siteId: string): JobSite | undefined {
+  // 직접 고치기는 고를 때만 생기는 자리라 목록(sites)에는 없다
+  const mend = jobId === data.jobs.workshop.id && mendTool(data, siteId);
+  if (mend) {
+    const { region } = data.gear.repair.hand;
+    return { id: siteId, name: mend.name, region, unlock: data.jobs.workshop.unlock };
+  }
   return jobRules(data, jobId)
     ?.sites(data)
     .find((s) => s.id === siteId);

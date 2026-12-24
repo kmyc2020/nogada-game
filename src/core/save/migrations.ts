@@ -433,6 +433,16 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     pets: { ...(s.pets as object), posts: {}, orders: {}, tip: null },
     lastReport: s.lastReport ? { ...(s.lastReport as object), pets: null } : null,
   }),
+  // v31 (M8-09a): 장비 내구도와 잘 든 날. 가진 장비는 새것으로 시작한다
+  30: (s) => {
+    const fields = s.fields as { out: object | null };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 31 },
+      gear: { ...(s.gear as object), wear: {}, keen: {} },
+      fields: { ...fields, out: fields.out && { ...fields.out, wear: {} } },
+    };
+  },
 };
 
 export class MigrationError extends Error {

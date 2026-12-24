@@ -21,6 +21,7 @@ export function standIn(state: GameState, data: GameData, field: FieldDef): Game
     rare: false,
     load: [],
     haul: [],
+    wear: {},
   };
   openField(s, state, data, field);
   return s;

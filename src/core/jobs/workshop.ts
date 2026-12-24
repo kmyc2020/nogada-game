@@ -14,6 +14,7 @@ import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { craftBatches, craftInputs, craftOutput, usableQty } from '../workshop';
 import { hasTrick } from '../fame';
+import { mendTool } from '../repair';
 
 export interface WorkshopAction {
   name: string;
@@ -62,7 +63,10 @@ export const DEFAULT_CHOICE = 1;
 export function workshopPlanFor(state: GameState, data: GameData): WorkshopPlan | null {
   const active = state.jobs.active;
   if (!active || active.jobId !== data.jobs.workshop.id) return null;
-  const recipe = data.recipeById[active.zoneId];
+  const mend = mendTool(data, active.zoneId);
+  const recipe = mend
+    ? { id: active.zoneId, facility: data.gear.repair.hand.facility }
+    : data.recipeById[active.zoneId];
   if (!recipe) return null;
   return makeWorkshopPlan(state, data, recipe, active.day, active.hour);
 }
@@ -70,7 +74,8 @@ export function workshopPlanFor(state: GameState, data: GameData): WorkshopPlan 
 export function makeWorkshopPlan(
   state: GameState,
   data: GameData,
-  recipe: RecipeDef,
+  /** 직접 고치기(M8-09a)는 재료 묶음이 없다 */
+  recipe: Pick<RecipeDef, 'id' | 'facility'> & Partial<Pick<RecipeDef, 'inputs'>>,
   day: number,
   hour: number,
 ): WorkshopPlan {
@@ -81,11 +86,15 @@ export function makeWorkshopPlan(
   const rng = deriveRng(state.meta.seed, config.id, day, hour, recipe.id);
   const start = rng.int(p.start[0], p.start[1]);
   const drifts = facility.bands.map(() => rng.int(facility.drift[0], facility.drift[1]));
-  const batches = craftBatches(state, data, recipe);
+  const { inputs } = recipe;
+  const batches = inputs ? craftBatches(state, data, { ...recipe, inputs }) : 1;
   const bands = facility.bands.map((b): [number, number] => [b - p.bandHalf, b + p.bandHalf]);
   const spare =
+    !!inputs &&
     batches > 0 &&
-    [...craftInputs(recipe, batches + 1)].every(([id, qty]) => usableQty(state, data, id) >= qty);
+    [...craftInputs({ inputs }, batches + 1)].every(
+      ([id, qty]) => usableQty(state, data, id) >= qty,
+    );
   const more = deriveRng(state.meta.seed, 'extra.craft', day, hour, recipe.id);
   return {
     jobId: config.id,

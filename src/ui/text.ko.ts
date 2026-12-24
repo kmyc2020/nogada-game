@@ -40,6 +40,7 @@ const reject: Record<RejectReason, string> = {
   'nothing-to-harvest': '아직 거둘 작물이 없습니다.',
   'poor-care': '더 잘 돌본 칸에서만 씨를 받을 수 있습니다.',
   'no-better-seed': '이 칸에서는 지금 가진 씨보다 좋은 씨가 나오지 않습니다.',
+  'not-worn': '아직 고칠 데가 없습니다.',
   'nothing-to-tend': '지금 자라는 작물이 없습니다. 밭에 씨앗을 먼저 심으세요.',
   'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
   'unknown-spot': '없는 가게 자리입니다.',

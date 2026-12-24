@@ -7,6 +7,7 @@
  */
 import type { Effect, GameData, ToolDef, TraitDef } from '../data';
 import { priced, statValue } from './progression';
+import { wearMul } from './repair';
 import { STAT } from './statIds';
 import type { RejectReason } from './events';
 import type { GameState, Lot } from './state';
@@ -26,7 +27,9 @@ export function gearMul(data: GameData, slotId: string, plus: number, quality: n
 /** 이 장비가 주는 효과(강화·품질 포함). 장비가 아니면 도구 효과 그대로 */
 export function toolEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
   if (!isGear(data, tool)) return [...tool.effects];
-  const mul = gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id));
+  const mul =
+    gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id)) *
+    wearMul(state, data, tool.id);
   if (mul === 1) return [...tool.effects];
   const stats = new Set(tool.effects.map((e) => e.stat));
   return [...tool.effects, ...[...stats].map((stat) => ({ stat, mul }))];

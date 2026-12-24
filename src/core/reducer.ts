@@ -83,6 +83,7 @@ import {
 } from './farm';
 import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
 import { arrangePosts, orderBlock, postBlock, putAtPost, unpost } from './posts';
+import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } from './repair';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import {
@@ -220,7 +221,9 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
   }
   if (zone.region !== before.player.regionId) return ctx.reject('locked');
   if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-  if (rules.producesItems && storageFree(before, data) <= 0) return ctx.reject('storage-full');
+  // 직접 고치기는 새로 얻는 것이 없다
+  if (rules.producesItems && !mendTool(data, zoneId) && storageFree(before, data) <= 0)
+    return ctx.reject('storage-full');
   const blocked = rules.startBlock?.(before, data, zoneId);
   if (blocked) return ctx.reject(blocked);
   if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
@@ -430,7 +433,8 @@ function finishRound(
     const key = `earned.${active.jobId}`;
     draft.stats[key] = (draft.stats[key] ?? 0) + first.money;
   }
-  draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
+  // 직접 고치기는 만든 것이 없으니 하루 첫 판 덤을 쓰지 않는다
+  if (!rewards.mend) draft.today.jobs[active.jobId] = (draft.today.jobs[active.jobId] ?? 0) + 1;
   const met = outing?.met ?? [];
   // 탐험에서 지면 그날은 쉬어야 한다(잃는 것은 남은 시간과 쓴 준비물뿐)
   // 보약이 있으면 털고 일어난다(이웃 쑥뜸, M8-01)
@@ -476,7 +480,8 @@ function finishRound(
   const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
   if (twisted) joinHappening(draft, 0);
   if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
-  const plain = !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
+  const plain =
+    !rewards.mend && !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
   const legend = finds.some((f) => f.grade === 'legend');
   const omen = rewards.sight && settleSight(draft, rewards.sight, legend, ctx.emit);
   if (consumed.length === 0 && sold.length === 0 && plain) {
@@ -587,6 +592,7 @@ function setOut(
     rare: false,
     load,
     haul: [],
+    wear: {},
   };
   crossTo(draft, ctx, to);
 }
@@ -605,10 +611,12 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   const { data } = ctx;
   const list = (r: Record<string, number>) =>
     Object.entries(r).map(([itemId, qty]) => ({ itemId, qty }));
-  const { bag, used, met, fights, minutes, won, rare, load, haul } = current(out);
+  const { bag, used, met, fights, minutes, won, rare, load, haul, wear } = current(out);
   draft.fields.out = null;
   for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
+  if (lost || fights > 0)
+    for (const toolId of settleWear(draft, wear)) ctx.emit({ type: 'gear/broke', toolId });
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
   // 산길을 이어 걸었으면 우두머리를 이긴 산길, 아니면 마지막에 걸은 산길의 판이다
@@ -722,6 +730,15 @@ const handlers: HandlerTable = {
     draft.gear.plus[toolId] = cost.plus;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/upgraded', toolId, plus: cost.plus, price: cost.money });
+  },
+  'gear/repair': (draft, { toolId }, ctx) => {
+    const { data, before } = ctx;
+    const block = repairBlock(before, data, toolId);
+    if (block) return ctx.reject(block);
+    const cost = repairCost(before, data, data.toolById[toolId]!)!;
+    payRepair(draft, cost);
+    mendGear(draft, data, toolId, false);
+    ctx.emit({ type: 'gear/repaired', toolId, price: cost.money });
   },
   'gear/engrave': (draft, { toolId, traitId }, ctx) => {
     const { data, before } = ctx;
@@ -986,7 +1003,8 @@ const handlers: HandlerTable = {
     const foe = today.foes[index];
     const room = foe && site.rooms.find((r) => r.id === foe.room);
     if (!foe || foe.done || room?.kind !== 'fight') return ctx.reject('nothing-here');
-    const wrong = applyFight(draft, data, result, eatFrom(draft, data));
+    const kind = room.odd ? 'odd' : 'foe';
+    const wrong = applyFight(draft, data, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
     const { outcome } = result;
     const won = outcome === 'won';
@@ -1017,7 +1035,8 @@ const handlers: HandlerTable = {
     if (minutesLeftOf(before, data) < data.fields.params.doorMin)
       return ctx.reject('not-enough-time');
     const boss = doorBoss(before, data, field, door);
-    const wrong = applyFight(draft, data, result, eatFrom(draft, data));
+    const kind = door.guard?.rank === 'elite' ? 'elite' : 'boss';
+    const wrong = applyFight(draft, data, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
     passMinutes(draft, data, data.fields.params.doorMin);
     const { outcome } = result;
@@ -1099,7 +1118,7 @@ const handlers: HandlerTable = {
     let items = picked.gets;
     if (choice === 'fight') {
       if (!result) return ctx.reject('invalid-result');
-      const wrong = applyFight(draft, data, result, eat);
+      const wrong = applyFight(draft, data, result, eat, 'foe');
       if (wrong) return ctx.reject(wrong);
       const won = result.outcome === 'won';
       const foe = roadFoe(ctx.before, data)!;
@@ -1758,6 +1777,12 @@ const handlers: HandlerTable = {
     for (const { itemId, qty } of consumed)
       if (!removeFromInventory(draft.inventory, itemId, qty, rewards.consumeFilter))
         return ctx.reject('invalid-result');
+    if (rewards.mend) {
+      const { toolId, cost, keen } = rewards.mend;
+      payRepair(draft, cost);
+      mendGear(draft, ctx.data, toolId, keen);
+      ctx.emit({ type: 'gear/repaired', toolId, price: cost.money, byHand: true, keen });
+    }
     finishRound(draft, ctx, { ...active }, rewards, consumed);
   },
   'works/buy': (draft, { assetId }, ctx) => {

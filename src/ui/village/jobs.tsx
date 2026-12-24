@@ -45,6 +45,7 @@ import {
   type WorkshopPlan,
   type WorkshopResult,
 } from '../../core/jobs/workshop';
+import { mendTool } from '../../core/repair';
 import type { CargoLot } from '../../core/region';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import type { DayReport, GameState } from '../../core/state';
@@ -275,6 +276,16 @@ const withoutFirst = ({ items, first }: Done) =>
     }))
     .filter((i) => i.qty > 0);
 
+/** 망가진 장비와 잘 벼린 장비(M8-09a) */
+const gearLines = (data: GameData, events: readonly GameEvent[]): string[] =>
+  events.flatMap((e) => {
+    const tr = text.village.smith.repair;
+    if (e.type === 'gear/broke') return [`💔 ${tr.broke(data.toolById[e.toolId]!.name)}`];
+    return e.type === 'gear/repaired' && e.keen
+      ? [`✨ ${tr.keen(data.gear.repair.keen.outings)}`]
+      : [];
+  });
+
 /** 하루 첫 판 덤(M8-02a) */
 function firstLine(data: GameData, done: Done): string[] {
   if (!done.first) return [];
@@ -495,7 +506,7 @@ export function JobsProvider(props: {
         appVersion: buildInfo.version,
       }),
     );
-    const cheers = petLines(data, done, events);
+    const cheers = [...gearLines(data, events), ...petLines(data, done, events)];
     const site = done.trip && data.trailById[done.trip.siteId];
     if (site && done.trip?.firstWin) cheers.push(`👑 ${site.reward.text}`);
     if (site && done.trip?.rare) {
@@ -655,10 +666,13 @@ export function JobsProvider(props: {
       const replay = replayWorkshop(plan, r);
       const quality = replay.ok ? replay.replay.quality : 0;
       const score = replay.ok ? Math.round(replay.replay.score * 100) : 0;
+      const mended = mendTool(data, plan.recipeId);
       complete(
         r,
         {
-          nothing: t.workshopDone(qualityName(quality)),
+          nothing: mended
+            ? text.village.smith.repair.mended(mended.name)
+            : t.workshopDone(qualityName(quality)),
           details: [
             { label: t.resultQuality, value: qualityName(quality), testid: 'round-quality' },
             { label: t.resultScore, value: t.careValue(score), testid: 'round-score' },
@@ -1050,7 +1064,7 @@ function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(
         <button
           type="button"
           class="button"
-          disabled={!enough}
+          disabled={!enough || !!mendTool(data, summary.siteId)}
           onClick={props.onAgain}
           data-testid="round-again"
         >

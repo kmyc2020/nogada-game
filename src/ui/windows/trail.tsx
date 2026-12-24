@@ -5,6 +5,7 @@ import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
 import { gearPlus } from '../../core/gear';
 import { petsOf, petFoods, petLevel, giftsOf, hasPet, petsToMeet } from '../../core/pets';
 import { statValue } from '../../core/progression';
+import { gearInUse, isBroken, shakyGear } from '../../core/repair';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import { RECORD, STAT } from '../../core/statIds';
@@ -98,8 +99,8 @@ export function GearChips({
   data: GameData;
   site: ExploreSite;
 }) {
-  const weapon = data.toolById[state.tools.equipped[data.jobs.explore.toolSlot] ?? ''];
-  const armor = data.toolById[state.tools.equipped['slot.armor'] ?? ''];
+  const weapon = gearInUse(state, data, data.jobs.explore.toolSlot);
+  const armor = gearInUse(state, data, 'slot.armor');
   const rare = data.itemById[site.rare]!;
   return (
     <div class="chips chips--center">
@@ -117,6 +118,24 @@ export function GearChips({
         {rare.emoji} {rare.name} · {tr.rareIn(tripsToRare(state, data, site))}
       </Chip>
     </div>
+  );
+}
+
+/** 많이 닳거나 망가진 장비를 알려 준다(M8-09a) */
+export function WornNotice({ state, data }: { state: GameState; data: GameData }) {
+  const worn = shakyGear(state, data);
+  if (worn.length === 0) return null;
+  const names = (broken: boolean) =>
+    worn
+      .filter((x) => isBroken(state, x.id) === broken)
+      .map((x) => `${x.emoji} ${x.name}`)
+      .join(', ');
+  const tw = text.village.smith.repair;
+  return (
+    <p class="notice notice--warn" data-testid="gear-worn">
+      {names(true) && <>💔 {tw.gateBroken(names(true))} </>}
+      {names(false) && <>⚠️ {tw.gate(names(false))}</>}
+    </p>
   );
 }
 

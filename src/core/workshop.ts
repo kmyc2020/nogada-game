@@ -42,7 +42,11 @@ export function usableQty(state: GameState, data: GameData, itemId: string): num
 }
 
 /** 이번 판에 만들 묶음 수: 설비 묶음 수와 재료가 허락하는 수 중 작은 것 */
-export function craftBatches(state: GameState, data: GameData, recipe: RecipeDef): number {
+export function craftBatches(
+  state: GameState,
+  data: GameData,
+  recipe: Pick<RecipeDef, 'inputs' | 'facility'>,
+): number {
   const byInputs = Math.min(
     ...recipe.inputs.map((i) => Math.floor(usableQty(state, data, i.item) / i.qty)),
   );
@@ -79,7 +83,10 @@ export function recordCraftSale(
 }
 
 /** 묶음 수만큼 쓰는 재료 */
-export function craftInputs(recipe: RecipeDef, batches: number): Map<string, number> {
+export function craftInputs(
+  recipe: Pick<RecipeDef, 'inputs'>,
+  batches: number,
+): Map<string, number> {
   return new Map(recipe.inputs.map((i) => [i.item, i.qty * batches]));
 }
 

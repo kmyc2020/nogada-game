@@ -12,7 +12,7 @@ import { FieldRoad } from '../field/FieldRoad';
 import { text } from '../text.ko';
 import { fitPack, useJobs } from '../village/jobs';
 import { FindOdds, Help, useSay, type WindowProps } from '../village/kit';
-import { Closed, Friends, GearChips, PackPicker, TrailTabs } from './trail';
+import { Closed, Friends, GearChips, PackPicker, TrailTabs, WornNotice } from './trail';
 
 const tr = text.village.trail;
 const t = text.field;
@@ -62,6 +62,7 @@ function Prepare({ state, data, field }: { state: GameState; data: GameData; fie
           {tr.tired(boss.name, tired)}
         </p>
       )}
+      <WornNotice state={state} data={data} />
       <GearChips state={state} data={data} site={site} />
       <Friends state={state} data={data} site={site} />
       <PackPicker state={state} data={data} pack={now} onChange={setPack} />

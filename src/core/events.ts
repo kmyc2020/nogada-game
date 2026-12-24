@@ -48,6 +48,7 @@ export type RejectReason =
   | 'no-free-plot'
   | 'nothing-to-harvest'
   | 'nothing-to-tend'
+  | 'not-worn'
   /** 씨 받기(M8-07d): 잘 돌보지 않은 칸 / 가진 씨보다 나아지지 않음 */
   | 'poor-care'
   | 'no-better-seed'
@@ -120,6 +121,8 @@ export type GameEvent =
   | { type: 'tool/equipped'; slotId: string; toolId: string; previousToolId: string | null }
   | { type: 'tool/bought'; toolId: string; price: number; quality?: number }
   | { type: 'gear/upgraded'; toolId: string; plus: number; price: number }
+  | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
+  | { type: 'gear/broke'; toolId: string }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
   /** level = 단계가 올랐으면 새 단계 */
   | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }

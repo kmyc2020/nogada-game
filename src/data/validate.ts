@@ -1373,6 +1373,29 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[x.region])
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);
   });
+  // 수리(M8-09a): 구간은 내려가며 망가짐(0)으로 끝나고, 재료는 만들 때의 절반을 넘지 않는다
+  const { bands, hand } = gear.repair;
+  if (bands.at(-1)!.min !== 0 || bands.some((b, i) => i > 0 && b.min >= bands[i - 1]!.min))
+    push(FILE_NAMES.gear, 'repair.bands', '높은 것부터 0까지 내려가야 합니다');
+  if (!workshop.facilities.some((f) => f.slot === hand.facility))
+    push(FILE_NAMES.gear, 'repair.hand.facility', `공방 설비가 아닙니다: ${hand.facility}`);
+  if (!regionById[hand.region])
+    push(FILE_NAMES.gear, 'repair.hand.region', `없는 지역입니다: ${hand.region}`);
+  for (const tool of toolsFile.tools.filter((x) => slotById[x.slot]?.gear)) {
+    if (
+      !toolsFile.tools.some((x) => x.slot === tool.slot && x.style === tool.style && x.tier === 1)
+    )
+      push(FILE_NAMES.tools, tool.id, '망가졌을 때 대신 쓸 1단이 없습니다');
+    const made = tool.made?.items ?? [];
+    for (const b of bands)
+      for (const m of made)
+        if (Math.floor(m.qty * (b.items[itemById[m.item]?.category ?? ''] ?? 0) + 1e-9) * 2 > m.qty)
+          push(
+            FILE_NAMES.gear,
+            `repair.bands.${b.min}`,
+            `${tool.id}: 재료가 만들 때의 절반을 넘습니다`,
+          );
+  }
 
   // pets: 만나는 곳(한 갈림길에 하나), 좋아하는 것, 단계 수, 돕는 노가다
   for (const [id, { cap, steps }] of Object.entries(pets.grades)) {

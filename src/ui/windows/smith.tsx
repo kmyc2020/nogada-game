@@ -18,12 +18,26 @@ import {
   type Ingredient,
 } from '../../core/gear';
 import { isUnlocked } from '../../core/progression';
+import {
+  durability,
+  gearInUse,
+  isBroken,
+  mendBlock,
+  mendSite,
+  repairBlock,
+  repairCost,
+  wearBand,
+  wears,
+} from '../../core/repair';
+import { hoursLeftOf } from '../../core/time';
+import { facilityBatch } from '../../core/workshop';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
+import { useJobs } from '../village/jobs';
 import {
   Chip,
   conditionText,
@@ -71,6 +85,7 @@ export function SmithWindow({ state, data }: WindowProps) {
   );
   return (
     <>
+      <QuickRepair state={state} data={data} />
       <Tabs
         tabs={[
           { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
@@ -86,6 +101,44 @@ export function SmithWindow({ state, data }: WindowProps) {
         <Rack key={tab} state={state} data={data} slotId={tab} />
       )}
     </>
+  );
+}
+
+/** 쓰고 있는 장비가 닳았으면 창 맨 위에서 바로 고친다(M8-09a) */
+function QuickRepair({ state, data }: { state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const worn = Object.keys(data.gear.upgrade.rate)
+    .map((slot) => data.toolById[state.tools.equipped[slot] ?? ''])
+    .filter((x): x is ToolDef => !!x && durability(state, x.id) < data.gear.repair.bands[0]!.min);
+  if (worn.length === 0) return null;
+  return (
+    <div class="stack stack--tight" data-testid="quick-repair">
+      {worn.map((x) => {
+        const block = repairBlock(state, data, x.id);
+        return (
+          <button
+            key={x.id}
+            type="button"
+            class="button"
+            disabled={!!block}
+            onClick={() => {
+              if (!rejected(game.dispatch({ type: 'gear/repair', toolId: x.id })))
+                say(ts.repair.done(x.name));
+            }}
+            data-testid={`repair-${x.id}`}
+          >
+            🔧{' '}
+            {ts.repair.quick(
+              x.name,
+              durability(state, x.id),
+              formatMoney(repairCost(state, data, x)!.money),
+            )}
+            {block && <small> · {ts.repair.lacking}</small>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -109,8 +162,19 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
               key={x.id}
               emoji={x.emoji}
               name={plusName(x, gearPlus(state, x.id))}
-              sub={owned ? t.owned : formatKoreanNumber(toolPrice(state, data, x))}
-              tone={!owned && state.player.money < toolPrice(state, data, x) ? 'down' : 'muted'}
+              sub={
+                !owned
+                  ? formatKoreanNumber(toolPrice(state, data, x))
+                  : wears(data, x)
+                    ? ts.repair.left(durability(state, x.id))
+                    : t.owned
+              }
+              tone={
+                (owned && isBroken(state, x.id)) ||
+                (!owned && state.player.money < toolPrice(state, data, x))
+                  ? 'down'
+                  : 'muted'
+              }
               badge={state.tools.equipped[slotId] === x.id ? t.equipped : undefined}
               locked={!owned && !open ? conditionText(data, x.unlock) : null}
               selected={picked === x.id}
@@ -195,6 +259,90 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
   );
 }
 
+/** 내구도와 고치기(M8-09a): 맡기거나, 솔재에서는 제 화덕에서 직접 벼린다 */
+function Repair(p: { tool: ToolDef; state: GameState; data: GameData; onDone(): void }) {
+  const { tool, state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const jobs = useJobs();
+  const tr = ts.repair;
+  const left = durability(state, tool.id);
+  const band = wearBand(data, left);
+  const cost = repairCost(state, data, tool);
+  const block = repairBlock(state, data, tool.id);
+  const byHand = repairCost(state, data, tool, true);
+  const { hand, keen } = data.gear.repair;
+  const { workshop } = data.jobs;
+  const forge =
+    state.player.regionId === hand.region &&
+    isUnlocked(state, data, workshop.unlock) &&
+    facilityBatch(state, data, hand.facility) > 0;
+  const noTime = hoursLeftOf(state, data) < workshop.round.hours;
+  const sharp = state.gear.keen[tool.id] ?? 0;
+  const spare = state.tools.equipped[tool.slot] === tool.id && gearInUse(state, data, tool.slot);
+  return (
+    <section class="stack stack--tight" data-testid="repair">
+      <div class="plus-row">
+        <span>{tr.title}</span>
+        <Meter value={left} max={100} label={tr.title} tone={left < 40 ? 'warn' : 'good'} />
+        <strong data-testid="gear-durability">
+          {left} · {band.name}
+        </strong>
+      </div>
+      {sharp > 0 && (
+        <p class="notice notice--good" data-testid="gear-keen">
+          ✨ {tr.keen(sharp)}
+        </p>
+      )}
+      {left === 0 ? (
+        <p class="notice notice--warn">
+          💔 {tr.broken}
+          {spare && spare.id !== tool.id && ` ${tr.spare(spare.name)}`}
+        </p>
+      ) : (
+        band.mul < 1 && <p class="notice notice--warn">⚠️ {tr.weak(band.mul)}</p>
+      )}
+      {cost && byHand && (
+        <>
+          <Needs state={state} data={data} items={cost.items} testId="repair-needs" />
+          <div class="button-row">
+            <button
+              type="button"
+              class={`button button--go${left < 40 ? ' button--primary' : ''}`}
+              disabled={!!block}
+              onClick={() => {
+                if (rejected(game.dispatch({ type: 'gear/repair', toolId: tool.id }))) return;
+                p.onDone();
+                say(tr.done(tool.name));
+              }}
+              data-testid="gear-repair"
+            >
+              🔧 {tr.go(formatMoney(cost.money))}
+            </button>
+            {forge && (
+              <button
+                type="button"
+                class="button button--go"
+                disabled={jobs.busy || noTime || !!mendBlock(state, data, tool)}
+                onClick={() => jobs.start(workshop.id, mendSite(tool.id))}
+                data-testid="gear-mend"
+              >
+                🔥 {tr.mend(formatMoney(byHand.money), workshop.round.hours)}
+              </button>
+            )}
+          </div>
+          {forge && <p class="muted small center">{tr.mendHelp(keen.outings)}</p>}
+          {block && block !== 'wrong-region' && (
+            <p class="muted small center" data-testid="repair-block">
+              {ts.blocks[block] ?? text.reject[block]}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; data: GameData }) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
@@ -268,6 +416,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
               {plus}/{maxPlus(data)}
             </strong>
           </div>
+          {wears(data, tool) && <Repair tool={tool} state={state} data={data} onDone={hammer} />}
           {cost && <Needs state={state} data={data} items={cost.items} />}
           <div class="button-row">
             {!equipped && (

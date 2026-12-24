@@ -1672,6 +1672,44 @@ export const gearSchema = z.strictObject({
       )
       .min(2),
   }),
+  /** 내구도와 수리(M8-09a). 규칙은 core/repair.ts */
+  repair: z.strictObject({
+    /** 남은 내구도의 구간. 높은 것부터이고 마지막은 0(망가짐) */
+    bands: z
+      .array(
+        z.strictObject({
+          min: z.number().int().min(0).max(99),
+          name,
+          /** 이 구간에서 장비의 힘에 곱하는 배율 */
+          mul: positive.max(1),
+          /** 고치는 돈 ÷ 장비 값(구간의 위쪽 끝, 아래쪽 끝) */
+          money: z.tuple([z.number().min(0).max(0.5), z.number().min(0).max(0.5)]),
+          /** 물건 갈래 → 만들 때 든 재료의 비율(내림) */
+          items: z.record(key, positive.max(0.5)),
+        }),
+      )
+      .min(2),
+    /** 한 번 싸울 때 닳는 만큼. 갑옷은 잃은 체력의 두 배 비율만큼만 */
+    wear: z.strictObject({
+      foe: z.number().int().positive(),
+      odd: z.number().int().positive(),
+      elite: z.number().int().positive(),
+      boss: z.number().int().positive(),
+    }),
+    /** 지면 더 닳는 만큼 */
+    lostExtra: z.number().int().positive(),
+    /** 이만큼 이하로 남으면 마을 문에서 알려 준다 */
+    warnAt: z.number().int().positive(),
+    /** 직접 고치기: 이 설비의 공방 판. 돈의 배율과 '잘 든 날'이 되는 품질 */
+    hand: z.strictObject({
+      moneyMul: positive.max(1),
+      facility: contentId,
+      region: contentId,
+      keenQuality: z.number().int().positive(),
+    }),
+    /** 잘 든 날: 힘의 배율과 이어지는 나들이 수 */
+    keen: z.strictObject({ mul: positive, outings: z.number().int().positive() }),
+  }),
 });
 export type GearConfig = z.infer<typeof gearSchema>;
 export type TraitDef = GearConfig['engrave']['traits'][number];

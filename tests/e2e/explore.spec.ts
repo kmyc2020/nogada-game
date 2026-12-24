@@ -38,3 +38,49 @@ test('대장간에서 무기와 갑옷을 사고 두드려 강화한다', async 
     'slot.armor': 'tool.armor.vest1',
   });
 });
+
+test('닳은 칼은 창 맨 위에서 바로 고치고, 망가진 갑옷은 제 화덕에서 직접 벼린다(M8-09a)', async ({
+  page,
+}) => {
+  const [sword, vest] = ['tool.weapon.sword4', 'tool.armor.vest4'];
+  await ready(page, {
+    armed: false,
+    items: [
+      ['ware.steel', 5],
+      ['ore.silver', 5],
+    ],
+  });
+  await page.evaluate(
+    ([weapon, armor]) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.player.gradeId = 'grade.g5';
+      s.player.regionId = 'region.soljae';
+      s.tools.owned.push(weapon!, armor!, 'tool.forge.small');
+      Object.assign(s.tools.equipped, {
+        'slot.weapon': weapon,
+        'slot.armor': armor,
+        'slot.forge': 'tool.forge.small',
+      });
+      s.gear.wear = { [weapon!]: 66, [armor!]: 100 };
+      api.replaceState(s);
+    },
+    [sword, vest],
+  );
+  await visit(page, 'place.sol_smith');
+  const left = page.getByTestId('gear-durability');
+  await expect(left).toHaveText('34 · 위태');
+  await page.getByTestId(`repair-${sword}`).click();
+  await expect(left).toHaveText('100 · 멀쩡');
+  await expect(page.getByTestId(`repair-${sword}`)).toHaveCount(0);
+  await page.getByTestId('tab-slot.armor').click();
+  await expect(left).toHaveText('0 · 망가짐');
+  await expect(page.getByTestId('repair')).toContainText('누비옷');
+  await page.getByTestId('gear-mend').click();
+  const game = () => page.evaluate(() => window.__nogadaTest!.minigame.active());
+  await expect.poll(game).toBe('job.workshop');
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ choices: [] }));
+  await expect(page.getByTestId('round-summary')).toContainText('고쳤습니다');
+  await expect(page.getByTestId('round-again')).toBeDisabled();
+  expect((await gameState(page)).gear.wear).toEqual({});
+});

@@ -5,9 +5,10 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
+import { wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
-import { bossTired, trailRecord } from './explore';
+import { bossTired, foodHeal, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
 import { lostItemAt } from './neighbors';
 import { petsToMeet } from './pets';
@@ -77,6 +78,8 @@ export interface Outing {
   load: Lot[];
   /** 노가다 자리에서 얻은 것. 마을에 닿거나 쓰러져 실려 오면 창고에 푼다 */
   haul: Lot[];
+  /** 싸우며 닳은 장비(M8-09a): 도구 ID → 닳은 만큼. 마을에 닿을 때 셈한다 */
+  wear: Record<string, number>;
 }
 
 export interface FieldsState {
@@ -359,6 +362,7 @@ export function applyFight(
   data: GameData,
   result: FightResult,
   eat: (itemId: string, qty: number) => boolean,
+  kind: FightKind,
 ): RejectReason | null {
   const out = draft.fields.out!;
   const { outcome, hp, ate, bombs } = result;
@@ -367,9 +371,15 @@ export function applyFight(
   if (!count(ate, out.belt.length) || !count(bombs, out.bombs)) return 'invalid-result';
   if (!Number.isFinite(hp) || hp < 0 || hp > maxHpOf(draft, data)) return 'invalid-result';
   if ((outcome === 'lost') !== hp <= 0) return 'invalid-result';
-  for (const id of out.belt.splice(0, ate)) if (!eat(id, 1)) return 'invalid-result';
+  const eaten = out.belt.splice(0, ate);
+  for (const id of eaten) if (!eat(id, 1)) return 'invalid-result';
   if (bombs > 0 && !eat(data.jobs.explore.params.bombItem, bombs)) return 'invalid-result';
   out.bombs -= bombs;
+  // 먹고 나은 만큼은 더 맞은 것이다
+  const healed =
+    eaten.reduce((n, id) => n + foodHeal(data, id), 0) * statValue(draft, data, STAT.combatFoodMul);
+  const hurt = (out.hp + healed - hp) / maxHpOf(draft, data);
+  wearByFight(draft, data, { kind, lost: outcome === 'lost', hurt });
   out.hp = Math.ceil(hp);
   return null;
 }

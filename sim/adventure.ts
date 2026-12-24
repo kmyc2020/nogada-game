@@ -4,6 +4,7 @@
  */
 import type { Action } from '../src/core/actions';
 import type { GameEvent } from '../src/core/events';
+import { repairCost, shakyGear } from '../src/core/repair';
 import { bossTired, trailRecord } from '../src/core/explore';
 import {
   gearPlus,
@@ -231,6 +232,7 @@ export function createAdventurer(host: AdventureHost) {
   const smith = () => {
     if (!active()) return;
     paying(() => {
+      repair();
       helpTeacher();
       for (let n = 0; n < 20; n++) {
         const slots = ['slot.weapon', 'slot.armor'].sort(
@@ -278,6 +280,15 @@ export function createAdventurer(host: AdventureHost) {
         }
       }
     });
+  };
+
+  /** 위태롭거나 망가진 장비를 고친다. 재료를 못 구하면 다음에 */
+  const repair = () => {
+    for (const { id } of shakyGear(get(), data)) {
+      const cost = repairCost(get(), data, data.toolById[id]!)!;
+      if (money() < cost.money || !gather(cost.items, false) || !gather(cost.items, true)) continue;
+      if (withdrawFor(cost.money)) act({ type: 'gear/repair', toolId: id });
+    }
   };
 
   /** 이웃 모루에게 배웠으면 무기에 버릇을 새긴다(M8-01): 모아치기를 쓰는 솜씨면 묵직한 날, 아니면 돌팔매 끈 */

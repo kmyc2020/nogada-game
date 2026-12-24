@@ -12,6 +12,7 @@ import { gatesOf } from './field';
 import { fieldOfSecret, legendsToday } from './legends';
 import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
+import { isBroken } from './repair';
 import { canDeliver, deliverableQuests } from './quests';
 import { allStocks } from './region';
 import type { GameState } from './state';
@@ -56,6 +57,7 @@ export type TodoKind =
   | 'sell'
   | 'first-job'
   | 'weapon'
+  | 'repair'
   | 'explore'
   | 'second-job'
   | 'first-tool'
@@ -160,6 +162,11 @@ export function todos(state: GameState, data: GameData): Todo[] {
   );
   const armed = !!state.tools.equipped[toolSlot];
   add('weapon', 'smith', fresh && !armed ? 1 : 0);
+  add(
+    'repair',
+    'smith',
+    Object.values(state.tools.equipped).filter((id) => isBroken(state, id)).length,
+  );
   const gate = fresh && gatesOf(data, fresh.region).find((f) => f.site === fresh.id);
   add('explore', 'field', gate && armed ? 1 : 0, gate?.id);
   return out;

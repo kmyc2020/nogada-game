@@ -63,6 +63,34 @@ const PRESETS: Record<string, Preset> = {
       s.pets.posts = arrangePosts(s, data);
     },
   },
+  // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다
+  repair: {
+    place: 'place.sol_smith',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.regionId = 'region.soljae';
+      const weapon = 'tool.weapon.sword4';
+      const armor = 'tool.armor.vest4';
+      for (const id of [
+        'tool.weapon.sword1',
+        'tool.armor.vest1',
+        weapon,
+        armor,
+        'tool.forge.small',
+      ]) {
+        s.tools.owned.push(id);
+        s.tools.equipped[data.toolById[id]!.slot] = id;
+      }
+      s.gear.wear = { [weapon]: 66, [armor]: 100 };
+      s.gear.plus = { [weapon]: 2, [armor]: 1 };
+      for (const [itemId, qty] of [
+        ['ware.steel', 8],
+        ['ore.silver', 10],
+        ['loot.moss', 12],
+      ] as const)
+        addToInventory(s.inventory, itemId, qty);
+    },
+  },
 };
 
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
