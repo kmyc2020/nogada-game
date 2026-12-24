@@ -9,6 +9,7 @@ import {
   seasonOf,
   skyOn,
 } from '../../core/calendar';
+import { isFairDay } from '../../core/fair';
 import { ripeDay } from '../../core/farm';
 import type { GameState } from '../../core/state';
 import { forecastFor, isRainbowDay, weatherLeft, weatherOn } from '../../core/world';
@@ -42,6 +43,7 @@ function dayNotes(state: GameState, data: GameData, day: number) {
     ),
     marks: [
       ...(isMarketDay(data, day) ? [{ emoji: '🎪', label: text.status.marketDay }] : []),
+      ...(isFairDay(data, day) ? [{ emoji: '🎏', label: t.fair }] : []),
       ...(moon ? [{ emoji: moon === 'full' ? '🌕' : '🌑', label: t.moon[moon] }] : []),
       ...(day <= today + 1 && isRainbowDay(data, meta, day)
         ? [{ emoji: '🌈', label: t.rainbow }]

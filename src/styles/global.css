@@ -3297,3 +3297,46 @@ a {
     animation: none;
   }
 }
+
+/* 집 꾸미기(M8-04) */
+.room {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  grid-template-rows: 96px 92px;
+  border: 3px solid #8a5a30;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(#f3dfb9 0 96px, #8a5a30 96px 101px, #c98d4b 101px);
+}
+.room__spot {
+  grid-column: span 4;
+  margin: 6px 4px;
+  min-height: 48px;
+  border: 2px dashed rgb(90 60 30 / 0.35);
+  border-radius: 10px;
+  background: none;
+  color: rgb(90 60 30 / 0.6);
+  font-size: 38px;
+  line-height: 1;
+  z-index: 1;
+}
+.room__spot.is-wall {
+  grid-column: span 5;
+  align-self: center;
+}
+.room__spot.is-full {
+  border-color: transparent;
+  color: #33261a;
+}
+.room__spot.is-on {
+  border: 3px solid #d0862a;
+  background: rgb(255 240 190 / 0.6);
+}
+.room__pets {
+  position: absolute;
+  bottom: 2px;
+  right: 10px;
+  font-size: 20px;
+  pointer-events: none;
+}

@@ -52,6 +52,7 @@ import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../d
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { HAPPENING_GOAL, type HappeningView } from './happening';
+import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
 import type { WorkLook } from './works';
@@ -98,6 +99,8 @@ export interface WorldView {
   changes: VillageChange[];
   /** 전설 장부를 다 채워 선 비석(M8-06e) */
   stele: boolean;
+  /** 장날 무대에 걸린 등의 수. 장날이면 모두 켜진다(M8-04) */
+  fair: number;
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
@@ -136,6 +139,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'quest-ready': '🎁',
   promote: '⭐',
   'night-boat': '🏮',
+  fair: '🎏',
   'day-over': '🌙',
   ripe: '🧺',
   'quest-due': '⌛',
@@ -459,6 +463,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     ),
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
+    fair: Math.max(0, data.fair.lanterns - daysToFair(data, day)),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
       emoji: p.def.emoji,

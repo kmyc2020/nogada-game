@@ -801,6 +801,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
               lit,
               ...(p.art.kind === 'farm' && { plots: view.plots }),
               ...(p.art.kind === 'yard' && { yard: view.yard }),
+              ...(p.art.kind === 'stage' && { fair: view.fair }),
               ...(p.art.kind === 'lot' && { work: view.works[p.window.site ?? ''] ?? 'none' }),
               ...(mine && { mine, goods: view.shop!.goods }),
             },

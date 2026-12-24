@@ -353,3 +353,16 @@ test('맛보기: 다섯 문 이어 달리기에 들어서면 첫 문의 보스�
   await page.getByTestId('trial-quit').click();
   await expect(page.getByTestId('field-map')).toContainText('지도');
 });
+
+test('맛보기: 겨루기 판과 장날의 무대, 상을 놓은 방이 열린다(M8-04)', async ({ page }) => {
+  await page.goto('/?try=fair');
+  await page.getByRole('button').first().click();
+  const canvas = page.getByTestId('minigame-stage').locator('canvas');
+  await expect(canvas).toBeVisible();
+  await page.goto('/?try=fairday');
+  await expect(page.getByTestId('fair-masters').getByRole('button')).toHaveCount(4);
+  await page.goto('/?try=room');
+  await page.getByTestId('room-0').click();
+  await page.getByTestId('room-clear').click();
+  await expect(page.getByTestId('room-0')).toHaveText('＋');
+});

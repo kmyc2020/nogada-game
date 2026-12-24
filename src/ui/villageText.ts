@@ -82,6 +82,7 @@ export const villageText = {
     'quest-ready': (n: number) => `의뢰 물건 가져다주기 (${n}건)`,
     promote: () => '등급 올리기',
     'night-boat': () => '노을의 밤배 타기',
+    fair: () => '큰 장날이에요! 장터 옆 무대로',
     'day-over': () => '해가 졌어요. 집에서 자기',
     ripe: (n: number) => `다 자란 작물 거두기 (${n}칸)`,
     'quest-due': (n: number) => `오늘 밤이 기한인 의뢰 (${n}건)`,
@@ -107,7 +108,7 @@ export const villageText = {
   again: '한 판 더',
   done: '좋아요',
   mirror: {
-    tabs: { room: '잠자리', mirror: '거울', plates: '명패', ledger: '전설' },
+    tabs: { room: '방', mirror: '거울', plates: '명패', ledger: '전설' },
     level: (n: number) => `레벨 ${n}`,
     xp: '경험치',
     toNext: (n: number) => `다음까지 ${n}`,

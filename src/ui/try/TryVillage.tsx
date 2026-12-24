@@ -353,6 +353,38 @@ const PRESETS: Record<string, Preset> = {
       };
     },
   },
+  // 큰 장날의 무대(M8-04): 초전설 동료가 있어 명인들도 와 있다
+  fairday: {
+    place: 'place.fair',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.clock.day = data.game.calendar.seasonLength * 2;
+      s.self.xp = xpForLevel(data, 30);
+      for (const id of ['pet.firebird', 'pet.dog']) if (data.petById[id]) addPet(s, data, id);
+      s.kitchen.meal = { day: s.clock.day, itemId: 'meal.grilled_fish', tier: 0 };
+    },
+  },
+  // 장날의 상과 사냥 기념물을 놓아 볼 방(M8-04)
+  room: {
+    place: 'place.home',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 5_000_000;
+      for (const id of FINALS) s.fields.doors[id] = 1;
+      for (const { id } of [...data.fair.contests, ...data.fair.masters]) s.fair.wins[id] = 1;
+      s.fair.room = [
+        'prize.scale',
+        'prize.belt',
+        null,
+        null,
+        'prize.ladle',
+        null,
+        'prize.ox',
+        null,
+        'prize.boat',
+      ];
+    },
+  },
   // 다섯 문을 잇달아 이겨 얻은 무지개 옷. 집 거울에서 입고 벗는다
   robe: {
     place: 'place.home',

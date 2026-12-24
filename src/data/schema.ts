@@ -3281,6 +3281,7 @@ export const placeWindowSchema = z.strictObject({
     'works',
     'kitchen',
     'waystone',
+    'fair',
   ]),
   site: contentId.optional(),
 });
@@ -3314,6 +3315,7 @@ export const placeSchema = z.strictObject({
       'lot',
       'hearth',
       'waystone',
+      'stage',
       // 그림은 works가 그리고 자리만 막는다(하늘 나루)
       'sky',
     ]),
@@ -3894,6 +3896,78 @@ export const abyssSchema = z.strictObject({
     .min(3),
 });
 export type AbyssConfig = z.infer<typeof abyssSchema>;
+
+// ── fair.json: 큰 장날 (M8-04, FUN §5.5) ───────────────────
+/** 집에 놓는 것 하나 */
+const pieceSchema = z.strictObject({ id: contentId, emoji, name });
+const contestKind = z.enum(['cook', 'race', 'wrestle', 'trade']);
+/**
+ * fair.json 메모
+ * - `region`의 무대에서 철의 마지막 날에 열린다. 한 번 나가는 데 `hours`시간, `lanterns`일 전부터 등이 걸린다.
+ * - `fame.win[맞수의 단]`·`fame.lose`: 그 분야에 오르는 명성.
+ * - `contests[].prep`: 준비 셋. 갖춘 만큼 판이 넉넉해진다. `field`의 명성이 맞수를 정한다.
+ * - `masters[]`: 초전설 동료가 있으면 겨루는 먼 고장의 명인. `kind`가 null이면 그 철의 겨루기로, 나머지를 다 이긴 뒤에.
+ * - `decor[]`: 돈으로 사는 집 꾸미개.
+ */
+export const fairSchema = z.strictObject({
+  note,
+  region: contentId,
+  hours: z.number().int().positive(),
+  lanterns: z.number().int().positive(),
+  fame: z.strictObject({
+    win: z.array(z.number().int().positive()).length(4),
+    lose: z.number().int().positive(),
+  }),
+  contests: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        season: contentId,
+        kind: contestKind,
+        name,
+        emoji,
+        field: contentId,
+        /** 함께 준비해 주는 이웃. 나가면 조금 더 친해진다 */
+        host: contentId,
+        prep: z
+          .array(
+            z.union([
+              z.strictObject({
+                kind: z.literal('tool'),
+                slot: contentId,
+                tier: z.number().int().positive(),
+              }),
+              z.strictObject({
+                kind: z.literal('items'),
+                categories: z.array(z.string()).min(1),
+                quality: z.number().int().min(0),
+                qty: z.number().int().positive(),
+              }),
+              z.strictObject({ kind: z.literal('meal') }),
+              z.strictObject({ kind: z.literal('pets'), count: z.number().int().positive() }),
+              z.strictObject({ kind: z.literal('level'), min: z.number().int().positive() }),
+            ]),
+          )
+          .length(3),
+        prize: pieceSchema,
+      }),
+    )
+    .min(1),
+  masters: z.array(
+    z.strictObject({
+      id: contentId,
+      kind: z.nullable(contestKind),
+      name,
+      look: lookSchema,
+      prize: pieceSchema,
+    }),
+  ),
+  decor: z.array(z.strictObject({ ...pieceSchema.shape, price: money })),
+});
+export type FairConfig = z.infer<typeof fairSchema>;
+export type ContestDef = FairConfig['contests'][number];
+export type FairPrep = ContestDef['prep'][number];
+export type FairMaster = FairConfig['masters'][number];
 export type BoonDef = AbyssConfig['boons'][number];
 export type FieldDef = FieldsConfig['fields'][number];
 export type DoorDef = FieldDef['doors'][number];
@@ -3926,6 +4000,7 @@ export interface RawGameData {
   rarity: unknown;
   level: unknown;
   abyss: unknown;
+  fair: unknown;
   fame: unknown;
   legends: unknown;
   maps: unknown;
@@ -3972,4 +4047,5 @@ export const FILE_SCHEMAS = {
   maps: mapsSchema,
   fields: fieldsSchema,
   abyss: abyssSchema,
+  fair: fairSchema,
 } as const;

@@ -713,6 +713,8 @@ export interface PlaceLook {
   plots?: { total: number; crops: readonly PlotLook[] };
   /** 동료 마당 */
   yard?: { level: number; pets: readonly { emoji: string; glow: string | null }[] };
+  /** 장날 무대에 걸린 등의 수 */
+  fair?: number;
   /** 큰장 터 */
   work?: WorkLook;
 }
@@ -980,6 +982,35 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
         g.lineTo(cx - w / 2, bottom - 6);
         g.stroke();
       } else emoji(g, '🏮', cx + w / 2 + 1, a.y + a.h * 0.62, 13);
+      break;
+    }
+    case 'stage': {
+      // 장날이 다가오면 등이 하나씩 걸리고, 그날은 모두 켜진다
+      const lit = look.fair ?? 0;
+      const party = lit >= 10;
+      ground();
+      box(g, a.x, bottom - 24, a.w, 24, 3, '#a87443');
+      box(g, a.x - 3, bottom - 28, a.w + 6, 8, 3, '#cf9a5e');
+      g.fillStyle = '#8a4a3a';
+      g.fillRect(a.x + 3, a.y, 5, a.h - 26);
+      g.fillRect(a.x + a.w - 8, a.y, 5, a.h - 26);
+      g.fillStyle = party ? '#d8452b' : '#b98a68';
+      g.beginPath();
+      g.moveTo(a.x - 6, a.y + 8);
+      g.quadraticCurveTo(cx, a.y - 16, a.x + a.w + 6, a.y + 8);
+      g.lineTo(a.x + a.w + 6, a.y + 14);
+      g.quadraticCurveTo(cx, a.y - 4, a.x - 6, a.y + 14);
+      g.fill();
+      if (party) emoji(g, '🥁', cx, bottom - 38, 20);
+      for (let i = 0; i < lit; i++) {
+        const row = i < 5 ? 0 : 1;
+        const x = a.x + 11 + (i % 5) * 16;
+        const y = a.y + 17 + row * 13 + (party ? Math.sin(now / 300 + i) * 1.5 : 0);
+        g.fillStyle = party ? '#ffcf4a' : '#e8894a';
+        g.beginPath();
+        g.ellipse(x, y, 5, 6, 0, 0, 7);
+        g.fill();
+      }
       break;
     }
     case 'waystone': {

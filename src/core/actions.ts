@@ -159,6 +159,12 @@ export type Action =
   /** 새로 찬 하트의 이야기를 듣는다 / 귀한 것을 보여 준다(물건은 그대로) (M8-07e) */
   | { type: 'neighbor/listen'; id: string }
   | { type: 'neighbor/show'; id: string; itemId: string; quality: number }
+  /** 큰 장날 (M8-04): 겨루기에 나간다(시간을 쓴다) / 끝낸다. who = 겨루기나 명인의 ID */
+  | { type: 'fair/enter'; who: string }
+  | { type: 'fair/finish'; won: boolean }
+  /** 집 꾸미기 (M8-04, 시간을 쓰지 않음): 꾸미개를 산다 / 방의 자리에 놓는다(null = 치운다) */
+  | { type: 'room/buy'; piece: string }
+  | { type: 'room/put'; spot: number; piece: string | null }
   /** 집 전시대에 올리고 내리기 (M8-07e) */
   | { type: 'shelf/put'; itemId: string; age: number; quality: number }
   | { type: 'shelf/take'; index: number }

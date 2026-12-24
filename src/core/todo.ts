@@ -2,6 +2,7 @@
  * 지금 챙길 일(MV-02): 마을의 할 일 표시와 '다음 할 일' 단추가 쓴다. 규칙은 바꾸지 않고 상태만 읽는다.
  */
 import type { GameData, PlaceWindow } from '../data';
+import { contestOn, fairBlock } from './fair';
 import { cookableLots, dishOf, todaysMeal } from './cooking';
 import { isFarmUnlocked, ripePlantings } from './farm';
 import { isGear, makeBlock } from './gear';
@@ -50,6 +51,7 @@ export type TodoKind =
   | 'quest-ready'
   | 'promote'
   | 'night-boat'
+  | 'fair'
   | 'day-over'
   | 'ripe'
   | 'quest-due'
@@ -132,6 +134,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   );
   const loan = state.bank.loan;
   add('loan-due', 'bank', loan && loan.dueDay - day <= 1 ? 1 : 0);
+  add('fair', 'fair', fairBlock(state, data, contestOn(data, day).id) === null ? 1 : 0);
   add('night-boat', 'fishing', nightBoatWaits(state, data, data.jobs.fishing.id) ? 1 : 0);
   add('day-over', 'home', noRoundLeft(state, data) ? 1 : 0);
   // 새로 열린 곳(M8-02a): 한 번 해 볼 때까지 알린다

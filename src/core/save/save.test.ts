@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { xpForLevel } from '../growth';
 import { getGameData } from '../../data';
 import type { Action } from '../actions';
+import { NEW_FAIR } from '../fair';
 import { reduce } from '../reducer';
 import { createInitialState, SAVE_VERSION, type GameState } from '../state';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
@@ -432,6 +433,10 @@ describe('마이그레이션', () => {
     expect(at(3, 1).explore['trail.backhill']!.wins).toBe(1);
     expect(at(3, 1).jobs.active).toBeNull();
     for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
+  });
+
+  it('v41의 저장은 빈 방과 빈 장날 기록으로 올라온다(M8-04)', () => {
+    expect(fixtureOf(41).state.fair).toEqual(NEW_FAIR);
   });
 
   it('v40에서 끝없는 굴에 들어가 있던 사람은 그 층에 그대로 있다(M8-11b)', () => {

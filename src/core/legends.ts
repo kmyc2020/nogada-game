@@ -324,6 +324,10 @@ export function gatherClues(
         if (data.fameByJob[def.job]?.id === e.field)
           for (let i = 0; i < (e.tier >= fameAll ? def.clues.length : steps); i++)
             learn(def, 'fame');
+    } else if (e.type === 'fair/finished') {
+      // 장날에 모인 사람들에게서 듣는다
+      const def = e.opening && plain.find((l) => !isLegendKnown(draft, l));
+      if (def) learn(def, 'neighbor');
     } else if (e.type === 'job/completed') epic(e.jobId, e.finds);
     else if (e.type === 'farm/harvested') epic(data.jobs.farmcare.id, e.finds);
   }

@@ -36,6 +36,7 @@ import legends from './legends.json';
 import maps from './maps.json';
 import fields from './fields.json';
 import abyss from './abyss.json';
+import fair from './fair.json';
 import type { RawGameData } from './schema';
 
 export const rawGameData: RawGameData = {
@@ -65,6 +66,7 @@ export const rawGameData: RawGameData = {
   level,
   fame,
   abyss,
+  fair,
   legends,
   maps,
   fields,

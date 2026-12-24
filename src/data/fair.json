@@ -1,0 +1,113 @@
+{
+  "note": "큰 장날 (M8-04, FUN §5.5). 철의 마지막 날 무대에서 그 철의 겨루기를 한다. 규칙은 core/fairPlay.ts, 뜻은 schema.ts",
+  "region": "region.mulbitnaru",
+  "hours": 2,
+  "lanterns": 10,
+  "fame": { "win": [4, 6, 9, 14], "lose": 2 },
+  "contests": [
+    {
+      "id": "fair.cook",
+      "season": "season.spring",
+      "kind": "cook",
+      "name": "먹거리 겨루기",
+      "emoji": "🍲",
+      "field": "fame.cook",
+      "host": "neighbor.dallae",
+      "prep": [
+        { "kind": "tool", "slot": "slot.kitchen", "tier": 1 },
+        { "kind": "items", "categories": ["crop", "fish", "sea"], "quality": 1, "qty": 3 },
+        { "kind": "meal" }
+      ],
+      "prize": { "id": "prize.ladle", "emoji": "🥄", "name": "금빛 국자" }
+    },
+    {
+      "id": "fair.race",
+      "season": "season.summer",
+      "kind": "race",
+      "name": "배 젓기 겨루기",
+      "emoji": "🛶",
+      "field": "fame.fisher",
+      "host": "neighbor.noeul",
+      "prep": [
+        { "kind": "tool", "slot": "slot.rod", "tier": 3 },
+        { "kind": "pets", "count": 2 },
+        { "kind": "meal" }
+      ],
+      "prize": { "id": "prize.boat", "emoji": "⛵", "name": "돛단배 모형" }
+    },
+    {
+      "id": "fair.wrestle",
+      "season": "season.autumn",
+      "kind": "wrestle",
+      "name": "씨름판",
+      "emoji": "🤼",
+      "field": "fame.hunter",
+      "host": "neighbor.moru",
+      "prep": [{ "kind": "level", "min": 15 }, { "kind": "pets", "count": 2 }, { "kind": "meal" }],
+      "prize": { "id": "prize.ox", "emoji": "🐂", "name": "장사의 황소" }
+    },
+    {
+      "id": "fair.trade",
+      "season": "season.winter",
+      "kind": "trade",
+      "name": "장사 겨루기",
+      "emoji": "🧧",
+      "field": "fame.maker",
+      "host": "neighbor.neoksal",
+      "prep": [
+        { "kind": "tool", "slot": "slot.stall", "tier": 2 },
+        { "kind": "items", "categories": ["craft"], "quality": 0, "qty": 5 },
+        { "kind": "meal" }
+      ],
+      "prize": { "id": "prize.scale", "emoji": "⚖️", "name": "금빛 저울" }
+    }
+  ],
+  "masters": [
+    {
+      "id": "master.cook",
+      "kind": "cook",
+      "name": "먼 고장 숙수",
+      "look": { "shirt": "#c25f3f", "hat": "scarf" },
+      "prize": { "id": "prize.pot", "emoji": "🫕", "name": "숙수의 무쇠솥" }
+    },
+    {
+      "id": "master.race",
+      "kind": "race",
+      "name": "먼 고장 사공",
+      "look": { "shirt": "#26506f", "hat": "straw", "beard": true },
+      "prize": { "id": "prize.anchor", "emoji": "⚓", "name": "사공의 닻" }
+    },
+    {
+      "id": "master.wrestle",
+      "kind": "wrestle",
+      "name": "먼 고장 천하장사",
+      "look": { "shirt": "#7a2f2a", "hat": "none", "beard": true },
+      "prize": { "id": "prize.belt", "emoji": "🎗️", "name": "장사의 샅바" }
+    },
+    {
+      "id": "master.trade",
+      "kind": "trade",
+      "name": "먼 고장 거상",
+      "look": { "shirt": "#3a5a40", "hat": "gat" },
+      "prize": { "id": "prize.abacus", "emoji": "🧮", "name": "거상의 주판" }
+    },
+    {
+      "id": "master.all",
+      "kind": null,
+      "name": "온 고장의 으뜸",
+      "look": { "shirt": "#26231f", "hat": "gat", "beard": true },
+      "prize": { "id": "prize.crown", "emoji": "👑", "name": "온 고장 으뜸의 관" }
+    }
+  ],
+  "decor": [
+    { "id": "decor.plant", "emoji": "🪴", "name": "난초 화분", "price": 800 },
+    { "id": "decor.vase", "emoji": "🏺", "name": "물빛 항아리", "price": 3000 },
+    { "id": "decor.lantern", "emoji": "🏮", "name": "종이 등", "price": 5000 },
+    { "id": "decor.chest", "emoji": "🧺", "name": "대나무 바구니", "price": 12000 },
+    { "id": "decor.painting", "emoji": "🖼️", "name": "나루 그림", "price": 40000 },
+    { "id": "decor.chime", "emoji": "🎐", "name": "바람 종", "price": 90000 },
+    { "id": "decor.bear", "emoji": "🧸", "name": "헝겊 곰", "price": 250000 },
+    { "id": "decor.pine", "emoji": "🎍", "name": "대나무 장식", "price": 800000 },
+    { "id": "decor.stone", "emoji": "🪨", "name": "섬에서 온 수석", "price": 3000000 }
+  ]
+}

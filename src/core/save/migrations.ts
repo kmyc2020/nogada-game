@@ -539,6 +539,20 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v41 → v42: 큰 장날과 집 꾸미기(M8-04)
+  41: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 42 },
+    fair: {
+      day: 0,
+      tries: 0,
+      at: null,
+      won: [],
+      wins: {},
+      own: [],
+      room: Array.from({ length: 9 }, () => null),
+    },
+  }),
 };
 
 export class MigrationError extends Error {

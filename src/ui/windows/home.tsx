@@ -35,6 +35,7 @@ import {
 import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
+import { RoomView } from './room';
 import { ShelfView, Trophies } from './shelf';
 import { townText } from '../townText';
 
@@ -129,6 +130,7 @@ function Room({ state, data }: WindowProps) {
           {t.spent} {formatMoney(state.today.spent)}
         </Chip>
       </div>
+      <RoomView state={state} data={data} />
       <Trophies state={state} data={data} />
       <ShelfView state={state} data={data} />
       <Storage state={state} data={data} />

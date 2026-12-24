@@ -299,6 +299,18 @@ export type GameEvent =
   | { type: 'neighbor/closer'; id: string; points: number; hearts: number | null }
   /** 하트 이야기를 들었다(번호는 0부터) / 귀한 것을 보여 줬다 */
   | { type: 'neighbor/told'; id: string; heart: number }
+  /** 큰 장날 겨루기를 끝냈다. first = 이 상대를 처음 이겨 상을 받았다 */
+  | {
+      type: 'fair/finished';
+      who: string;
+      won: boolean;
+      first: boolean;
+      /** 그 장날의 첫 겨루기라 실마리도 듣는다 */
+      opening: boolean;
+      field: string;
+      fame: number;
+      host: string;
+    }
   | { type: 'neighbor/shown'; id: string; itemId: string }
   | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */

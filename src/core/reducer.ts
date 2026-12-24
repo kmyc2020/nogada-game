@@ -56,6 +56,7 @@ import {
   spendMinutes,
 } from './time';
 import { isJobClosedByWeather } from './world';
+import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
 import { canSwap, fameTier, gainFame } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation, reputationTier } from './reputation';
@@ -2360,6 +2361,58 @@ const handlers: HandlerTable = {
       ctx.emit({ type: 'pet/widened', add, days });
     }
   },
+  'fair/enter': (draft, { who }, ctx) => {
+    const { data, before } = ctx;
+    const block = fairBlock(before, data, who);
+    if (block) return ctx.reject(block);
+    const { tries, won } = fairToday(before);
+    spendHours(draft, data, data.fair.hours);
+    Object.assign(draft.fair, { day: before.clock.day, tries: tries + 1, at: who, won: [...won] });
+  },
+  'fair/finish': (draft, { won }, ctx) => {
+    const { data, before } = ctx;
+    const { at: who, tries } = fairToday(before);
+    const match = who && matchOf(data, before.clock.day, who);
+    if (!match) return ctx.reject('nothing-here');
+    const { contest, master } = match;
+    const { fair } = draft;
+    fair.at = null;
+    const first = won && !fair.wins[who];
+    if (won) {
+      fair.won.push(who);
+      fair.wins[who] = (fair.wins[who] ?? 0) + 1;
+      if (master) draft.pets.essence.legend = (draft.pets.essence.legend ?? 0) + 1;
+    }
+    const { win, lose } = data.fair.fame;
+    ctx.emit({
+      type: 'fair/finished',
+      who,
+      won,
+      first,
+      opening: tries === 1,
+      field: contest.field,
+      // 졌을 때의 명성은 그 장날에 한 번만
+      fame: won ? win[master ? 3 : fairLevel(before, data, contest)]! : tries === 1 ? lose : 0,
+      host: contest.host,
+    });
+  },
+  'room/buy': (draft, { piece }, ctx) => {
+    const { data, before } = ctx;
+    const def = data.fair.decor.find((d) => d.id === piece);
+    if (!def) return ctx.reject('unknown-item');
+    if (before.fair.own.includes(piece)) return ctx.reject('already-done');
+    if (before.player.money < def.price) return ctx.reject('not-enough-money');
+    spend(draft, def.price);
+    draft.fair.own.push(piece);
+  },
+  'room/put': (draft, { spot, piece }, ctx) => {
+    const { data, before } = ctx;
+    if (before.fair.room[spot] === undefined) return ctx.reject('invalid-amount');
+    if (piece && !roomPieces(before, data).some((p) => p.id === piece && p.owned))
+      return ctx.reject('locked');
+    // 하나뿐이라 옮기면 있던 자리는 빈다
+    draft.fair.room = before.fair.room.map((x, i) => (i === spot ? piece : x === piece ? null : x));
+  },
   'neighbor/help': (draft, { id }, ctx) => {
     const { data, before } = ctx;
     if (before.jobs.active) return ctx.reject('job-in-progress');
@@ -2456,6 +2509,7 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
   for (const e of [...events]) {
     if (e.type === 'neighbor/helped') closer(e.id, bond.favor);
     else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
+    else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
     else if (e.type === 'quest/delivered') {
       const quest = before.quests.active.find((q) => q.id === e.questId);
       const friend = quest && clientNeighbor(data, quest.clientId);

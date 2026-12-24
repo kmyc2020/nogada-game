@@ -12,6 +12,7 @@ import type { GameData } from '../data';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
 import { NEW_FAME, type FameState } from './fame';
+import { NEW_FAIR, type FairState } from './fair';
 import { NEW_LEGENDS, type LegendsState } from './legends';
 import { NEW_SELF, type SelfState } from './growth';
 import { initMarket } from './market';
@@ -19,7 +20,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 41;
+export const SAVE_VERSION = 42;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -338,6 +339,8 @@ export interface GameState {
   fame: FameState;
   /** 전설의 실마리와 못 만난 판 수(M8-07f) */
   legends: LegendsState;
+  /** 큰 장날의 기록과 집 꾸미기(M8-04) */
+  fair: FairState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -437,6 +440,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     self: structuredClone(NEW_SELF),
     fame: structuredClone(NEW_FAME),
     legends: structuredClone(NEW_LEGENDS),
+    fair: structuredClone(NEW_FAIR),
     resources: {},
     today: {
       earned: 0,
