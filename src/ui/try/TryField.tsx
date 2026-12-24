@@ -1,6 +1,7 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
  * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
+ * `?try=ride.<펫>`(charcoal_pig·tiny_spider·little_imugi·firebird·moon_rabbit·sky_whale)은 그 펫만 닿는 숨은 길 곁에서 탄다(M9-05 ③).
  * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고, `?try=ride.dragon`은 새끼 용과 함께(M8-06e) 대숲을 달린다.
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a).
@@ -370,6 +371,22 @@ function atOdd(data: GameData, id: string): { data: GameData; field: FieldDef } 
   return null;
 }
 
+/** 타는 맛을 보는 곳(M9-05 ③): 숨은 길이 바로 보이는 자리 */
+const RIDES: Record<string, readonly [field: string, spawn: [number, number]]> = {
+  charcoal_pig: ['field.deerpass', [400, 1050]],
+  tiny_spider: ['field.flatrock', [830, 640]],
+  little_imugi: ['field.well', [440, 930]],
+  firebird: ['field.flatrock', [830, 640]],
+  moon_rabbit: ['field.deerpass', [400, 1050]],
+  sky_whale: ['field.well', [440, 930]],
+};
+const rideOf = (id: string | null | undefined) => (id?.startsWith('ride.') ? id.slice(5) : '');
+function atRide(data: GameData, id: string) {
+  const [at, spawn] = RIDES[id]!;
+  const field = { ...data.fieldById[at]!, spawn };
+  return { data: { ...data, fieldById: { ...data.fieldById, [at]: field } }, field };
+}
+
 function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][number]): void {
   if (open.by === 'bomb') addToInventory(s.inventory, data.jobs.explore.params.bombItem, 3);
   if (open.by === 'pet') {
@@ -412,7 +429,9 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
                 ? atOdd(props.data, props.fieldId)
                 : props.fieldId?.startsWith('pet')
                   ? atPet(props.data, props.fieldId)
-                  : null,
+                  : rideOf(props.fieldId) in RIDES
+                    ? atRide(props.data, rideOf(props.fieldId))
+                    : null,
     [],
   );
   const data = useMemo(
@@ -459,6 +478,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         if (door.guard?.rank === 'final') ready.fields.doors[door.id] = 1;
     // 흰 범 새끼를 타고 달린다(M8-06c)
     if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
+    if (rideOf(props.fieldId) in RIDES)
+      addPet(ready, data, `pet.${rideOf(props.fieldId)}`, { attr: 'light' });
     if (GROW.test(props.fieldId ?? '')) grownPets(ready, data, props.fieldId!);
     // 새끼 용이 하늘에서 따라온다(M8-06e)
     if (props.fieldId === 'ride.dragon') addPet(ready, data, 'pet.baby_dragon', { attr: 'light' });

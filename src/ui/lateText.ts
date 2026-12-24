@@ -265,6 +265,7 @@ export const lateText = {
       me: '나',
       attack: '공격',
       dash: '구르기',
+      getOff: '내리기',
       throw: '던지기',
       won: '이겼다!',
       lost: '으악!',

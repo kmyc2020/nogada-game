@@ -140,16 +140,14 @@ const PRESETS: Record<string, Preset> = {
         s.fields.doors[door.id] = s.clock.day;
       }
       const day = s.clock.day;
-      s.farm.plantings = data.farm.crops
-        .slice(0, 3)
-        .map((c, i) => ({
-          id: i + 1,
-          cropId: c.id,
-          sownDay: day,
-          care: [],
-          find: null,
-          strain: 0,
-        }));
+      s.farm.plantings = data.farm.crops.slice(0, 3).map((c, i) => ({
+        id: i + 1,
+        cropId: c.id,
+        sownDay: day,
+        care: [],
+        find: null,
+        strain: 0,
+      }));
       s.farm.nextId = 4;
     },
   },

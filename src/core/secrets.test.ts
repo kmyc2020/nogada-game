@@ -5,8 +5,9 @@ import { standIn } from './field.testkit';
 import { fameTier } from './fame';
 import { isLegendTime } from './legends';
 import { itemCount } from './selectors';
-import { addPet } from './pets';
+import { addPet, canReach, mountOf } from './pets';
 import { reduce } from './reducer';
+import { secretKey } from './secrets';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -29,6 +30,8 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
   if (ready && open.by === 'pet') {
     addPet(base, data, open.pet);
   }
+  if (ready && open.by === 'ride')
+    addPet(base, data, data.pets.pets.find((p) => p.ride && canReach(p.ride, open.way))!.id);
   // 초전설의 자리는 제 하늘이 뜬 날에만 있다
   const { only } = secret;
   while (only && !isLegendTime(base, data, data.legendById[only]!, base.clock.day))
@@ -61,6 +64,7 @@ describe('숨은 곳(M8-08c ②)', () => {
       'pet.goat': 2,
       clue: 1,
       skill: 2,
+      ride: 12,
     });
   });
 
@@ -72,6 +76,15 @@ describe('숨은 곳(M8-08c ②)', () => {
     if (got?.type !== 'field/secret-taken') return;
     for (const { itemId, qty } of got.items) expect(state.fields.out!.bag[itemId]).toBe(qty);
     expect(no(state, take(x.s.id))).toBe('nothing-here');
+  });
+
+  it('타고 가는 숨은 길은 한 번 열었어도 다시 타고 가야 한다(M9-05 ③)', () => {
+    const x = all.find(({ s }) => s.open.by === 'ride')!;
+    const state = structuredClone(act(finder(x, true), take(x.s.id)).state);
+    expect(mountOf(state, data)).not.toBeNull();
+    state.clock.day += x.s.again;
+    state.pets.with = [];
+    expect(secretKey(state, data, x.s)).toBe(false);
   });
 
   it('한 번 열면 열쇠 없이도 며칠 뒤 다시 꺼내고, 처음 연 경험치는 한 번뿐이다', () => {

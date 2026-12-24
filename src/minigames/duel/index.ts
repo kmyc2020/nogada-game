@@ -22,6 +22,7 @@ import {
   foeIsCrusted,
   foeIsCurled,
   foeIsOpen,
+  isMounted,
   foeMove,
   foeStage,
   nextFood,
@@ -1511,7 +1512,16 @@ export function createDuelScene(
 
   const clampX = (x: number) => Math.max(ARENA.left + 50, Math.min(ARENA.right - 50, x));
 
+  /** 탄 채로 싸울 때 내가 떠 있는 높이(M9-05 ③) */
+  const saddle = () => 17 + (s.me.moving ? Math.abs(Math.sin(now / 85)) * 5 : 0);
   function drawMe(g: CanvasRenderingContext2D) {
+    if (!isMounted(s)) return paintHero(g);
+    g.save();
+    g.translate(0, -saddle());
+    paintHero(g);
+    g.restore();
+  }
+  function paintHero(g: CanvasRenderingContext2D) {
     drawHero(g, {
       glow: plan.glow ?? null,
       blade: plan.blade ?? null,
@@ -1530,6 +1540,13 @@ export function createDuelScene(
   function drawFriend(g: CanvasRenderingContext2D) {
     if (!s.pet || !pet) return;
     const { x, y } = s.pet;
+    if (isMounted(s))
+      return drawPet(g, pet.emoji, x, y, now, {
+        ...pet,
+        size: 46,
+        face: s.foe.x - x,
+        moving: s.me.moving,
+      });
     const swirl = trickOn(plan, s, 'swirl');
     const busy = s.pet.rushing || swirl || trickOn(plan, s, 'bark');
     const target = busy ? s.foe : s.me;
@@ -1595,7 +1612,10 @@ export function createDuelScene(
         title: label('attack'),
         ...(controls.attackHeld && { color: '#a8481f' }),
       },
-      dash: { on: s.t >= s.me.dashReadyAt, title: label('dash') },
+      dash: {
+        on: s.t >= s.me.dashReadyAt,
+        title: label(isMounted(s) ? 'getOff' : 'dash'),
+      },
       throw: { on: s.t >= s.me.throwReadyAt, title: label('throw') },
       eat: {
         on: food !== null && s.me.hp < s.me.maxHp,

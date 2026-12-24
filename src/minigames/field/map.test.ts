@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA } from '../../core/duel';
 import { getGameData } from '../../data';
 import { canStand, findPath, groundAt } from '../../world/walk';
-import { fieldWalk, placeArena } from './map';
+import { fieldWalk, placeArena, rideWalk } from './map';
 
 const data = getGameData();
 const pt = ([x, y]: readonly [number, number]) => ({ x, y });
@@ -21,7 +21,7 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     ['동물', f.meets.at],
     ...(f.road ? [['길에서 만나는 일', f.road.at] as const] : []),
     ...f.exits.map((e) => [e.to, [inside(e.at[0], f.width), inside(e.at[1], f.height)]] as const),
-    ...f.secrets.map((s) => [s.name, s.at] as const),
+    ...f.secrets.filter((s) => s.open.by !== 'ride').map((s) => [s.name, s.at] as const),
     ...(f.work ? [[f.work.name, f.work.at] as const] : []),
     ...f.doors.map((d) => [d.id, [d.at[0], d.at[1] + 30]] as const),
   ].map(([name, at]) => [name as string, at as readonly [number, number]]);
@@ -61,5 +61,24 @@ describe.each(data.fields.fields.map((f) => [f.name, f] as const))('%s', (_, f) 
     }
     for (const d of f.doors)
       expect(blocked([d.at[0], d.at[1] + 56], [d.at[0], d.at[1] + 60]), d.id).toBeLessThan(0.06);
+  });
+});
+
+/** 타고 가야 닿는 숨은 길(M9-05 ③): 걸어서는 못 가고, 그 길을 지나는 펫을 타면 간다 */
+describe('타고 가는 숨은 길', () => {
+  const rides = data.fields.fields.flatMap((f) =>
+    f.secrets.flatMap((s) => (s.open.by === 'ride' ? [[f.name, f, s, s.open.way] as const] : [])),
+  );
+  it('숲마다 하나씩 있다', () => {
+    expect(rides).toHaveLength(data.fields.fields.length);
+  });
+  it.each(rides)('%s', (_, f, s, way) => {
+    const from = pt(f.spawn);
+    const gap = (walk: ReturnType<typeof rideWalk>) => {
+      const end = findPath(walk, from, pt(s.at))?.at(-1);
+      return end ? Math.hypot(end.x - s.at[0], end.y - s.at[1]) : Infinity;
+    };
+    expect(gap(rideWalk(f, 7))).toBeGreaterThan(14);
+    expect(gap(rideWalk(f, 11, [way]))).toBeLessThan(12);
   });
 });

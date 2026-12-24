@@ -1,12 +1,38 @@
 /** 필드의 땅과 싸움터 자리 (M8-08a). 순수 함수 */
 import { ARENA } from '../../core/duel';
-import type { FieldDef } from '../../data/schema';
+import type { FieldDef, PetRide } from '../../data/schema';
 import { buildWalkMap, groundAt, type Land, type Point, type WalkMap } from '../../world/walk';
 
 /** 땅만(적·줍는 것은 그날의 계획에 있다) */
 export type FieldMap = Pick<FieldDef, 'width' | 'height' | 'areas' | 'props'>;
 
 export type FieldWalk = WalkMap<Land>;
+
+type Prop = FieldMap['props'][number];
+
+/** 타고 가는 땅(M9-05 ③): 그 펫이 지나는 물·비탈·바위·나무는 없는 셈 친다. broken = 이미 부순 바위 */
+export function rideWalk(
+  map: FieldMap,
+  radius: number,
+  pass: PetRide['pass'] = [],
+  broken: ReadonlySet<Prop> = new Set(),
+): FieldWalk {
+  const can = (way: PetRide['pass'][number]) => pass.includes(way);
+  const open = (kind: Prop['kind']) =>
+    (kind === 'rock' && can('rock')) || ((kind === 'tree' || kind === 'pine') && can('tree'));
+  return fieldWalk(
+    {
+      ...map,
+      areas: map.areas.map((a) =>
+        (a.kind === 'sea' && can('water')) || (a.kind === 'hill' && can('cliff'))
+          ? { ...a, kind: 'road' }
+          : a,
+      ),
+      props: map.props.filter((p) => !broken.has(p) && !open(p.kind)),
+    },
+    radius,
+  );
+}
 
 /** 걷는 땅. 대나무는 헤치고 지나간다. bare면 나무·바위도 없는 셈 친다(싸울 때는 비켜서 있다) */
 export function fieldWalk(map: FieldMap, radius: number, bare = false): FieldWalk {

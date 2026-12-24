@@ -37,6 +37,8 @@ export interface ButtonLook {
   left?: number;
   /** 모은 기운(0~1). 가득 차면 단추가 빛난다(M9-05) */
   energy?: number;
+  /** 그림 아래에 붙는 작은 글(타기·내리기) */
+  sub?: string;
 }
 
 const COLORS: Record<ButtonId, string> = {
@@ -187,8 +189,9 @@ export class Controls {
         g.stroke();
       }
       const size = id === 'attack' ? 20 : id === 'pet' ? 27 : look.title.length > 4 ? 12 : 15;
-      textAt(g, look.title, b.x, b.y - (this.touch ? 0 : 7), size, '#fff', false);
-      if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
+      textAt(g, look.title, b.x, b.y - (this.touch && !look.sub ? 0 : 7), size, '#fff', false);
+      if (look.sub) textAt(g, look.sub, b.x, b.y + 17, 12, '#fff', false);
+      else if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
       g.globalAlpha = 1;
     }
   }

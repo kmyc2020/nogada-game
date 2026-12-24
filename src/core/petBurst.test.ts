@@ -5,6 +5,7 @@ import { combatOf } from '../data/foes';
 import {
   BURST_MS,
   IDLE_INPUT,
+  isMounted,
   NO_TALENTS,
   startDuel,
   stepDuel,
@@ -138,5 +139,71 @@ describe('큰 재주', () => {
   it('자랄수록 세진다', () => {
     const at = (level: number) => petBurst(data, petOf(team(['pet.firebird'], level), data, 1)!)!;
     expect(at(1000).power).toBeGreaterThan(at(1).power * 1.4);
+  });
+});
+
+describe('타고 싸우기(M9-05 ③)', () => {
+  const ride = (kind: string) => {
+    const p = planFor([kind], 0);
+    p.kit!.ride = data.petById[kind]!.ride!;
+    const s = begin(p);
+    Object.assign(s.pet!, { x: s.me.x, y: s.me.y + 6 });
+    return { p, s };
+  };
+  const go = (p: DuelPlan, s: DuelState, ms: number, input: Partial<typeof IDLE_INPUT>) => {
+    const events: DuelEvent[] = [];
+    for (let t = 0; t < ms; t += STEP) {
+      stepDuel(p, s, STEP, { ...IDLE_INPUT, ...input, ...(t > 0 && { dash: false }) });
+      events.push(...s.events);
+    }
+    return events;
+  };
+  const kinds = data.pets.pets.filter((x) => x.ride);
+
+  it('전설 이상 아홉 마리가 저마다 다르게 태운다', () => {
+    expect(kinds.map((x) => x.id)).toEqual(data.pets.pets.filter((x) => x.burst).map((x) => x.id));
+    expect(new Set(kinds.map((x) => x.ride!.name)).size).toBe(9);
+    expect(kinds.filter((x) => x.ride!.sky).length).toBe(4);
+  });
+
+  it.each(kinds.map((x) => x.id))('%s: 타면 더 빠르고, 펫이 함께 움직인다', (id) => {
+    const { p, s } = ride(id);
+    const x = s.me.x;
+    go(p, s, 400, { moveX: -1 });
+    const rode = x - s.me.x;
+    expect(isMounted(s)).toBe(true);
+    const foot = planFor([id], 0);
+    const w = begin(foot);
+    go(foot, w, 400, { moveX: -1 });
+    expect(rode).toBeGreaterThan((x - w.me.x) * 1.3);
+  });
+
+  it('탄 채로 때리면 더 아프다', () => {
+    const hit = (up: boolean) => {
+      const { p, s } = ride('pet.firebird');
+      s.pet!.riding = up;
+      s.me.y = 185;
+      const e = go(p, s, 500, { attackPressed: true }).find((v) => v.type === 'hit');
+      return e?.type === 'hit' ? e.amount : 0;
+    };
+    expect(hit(false)).toBeGreaterThan(0);
+    expect(hit(true)).toBeGreaterThan(hit(false) * 1.2);
+  });
+
+  it('구르기를 누르면 뛰어내리고, 그 싸움에서는 걸어서 싸운다', () => {
+    const { p, s } = ride('pet.white_cub');
+    const events = go(p, s, 600, { dash: true });
+    expect(events.map((e) => e.type)).toEqual(expect.arrayContaining(['dismount', 'dash']));
+    expect(isMounted(s)).toBe(false);
+    go(p, s, 1500, {});
+    expect(isMounted(s)).toBe(false);
+  });
+
+  it('재주를 부리러 간 동안은 내려서 있다가 돌아오면 다시 탄다', () => {
+    const { p, s } = ride('pet.charcoal_pig');
+    go(p, s, STEP * 6, { pet: true });
+    expect(isMounted(s)).toBe(false);
+    go(p, s, 2500, {});
+    expect(isMounted(s)).toBe(true);
   });
 });

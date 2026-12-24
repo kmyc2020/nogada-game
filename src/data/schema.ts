@@ -2350,6 +2350,24 @@ const petFavor = z.strictObject({
   value: z.number().int().positive().optional(),
 });
 export type PetFavor = z.infer<typeof petFavor>;
+/**
+ * 등에 타는 맛(M9-05 ③). pass = 지나갈 수 있는 곳, speed = 걸음의 배수, power = 타고 싸울 때 더하는 피해,
+ * feat = smash 부딪힌 바위가 부서짐 / swim 물에서 더 빠름 / leap 구르기가 뛰어넘기로(hop배 멀리) / scare 구르면 곁의 적이 달아남,
+ * sky = 하늘 날기에 태워 줌
+ */
+const rideWay = z.enum(['water', 'cliff', 'rock']);
+const petRide = z.strictObject({
+  name,
+  desc: z.string().min(1).max(60),
+  pass: z.array(z.enum([...rideWay.options, 'tree'])),
+  feat: z.enum(['smash', 'swim', 'leap', 'scare']).optional(),
+  hop: positive.optional(),
+  speed: positive,
+  power: positive,
+  sky: z.boolean().optional(),
+});
+export type PetRide = z.infer<typeof petRide>;
+export type RideWay = z.infer<typeof rideWay>;
 export const petSchema = z.strictObject({
   id: contentId,
   name,
@@ -2388,6 +2406,8 @@ export const petSchema = z.strictObject({
   burst: petBurst.optional(),
   /** 전설부터: 하루 한 번 큰 부탁(M9-05 ②) */
   favor: petFavor.optional(),
+  /** 전설부터: 타는 맛(M9-05 ③) */
+  ride: petRide.optional(),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
   trick: z.strictObject({
     kind: z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']),
@@ -3818,6 +3838,8 @@ export const fieldsSchema = z.strictObject({
               open: z.discriminatedUnion('by', [
                 z.strictObject({ by: z.literal('bomb') }),
                 z.strictObject({ by: z.literal('pet'), pet: contentId }),
+                // 그 길을 지날 수 있는 펫을 타고 가면(M9-05 ③). 걸어서는 닿지 않는 자리다
+                z.strictObject({ by: z.literal('ride'), way: rideWay }),
                 z.strictObject({ by: z.literal('trick') }),
                 // 수첩에 그 전설의 자리가 적혀 있으면
                 z.strictObject({ by: z.literal('clue'), legend: contentId }),

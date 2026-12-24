@@ -49,6 +49,8 @@ export interface DuelKit {
   /** 함께 온 동료(M5-05)와 앞 싸움에서 모아 둔 기운 */
   pet?: DuelPet | null;
   energy?: number;
+  /** 첫째 펫을 탄 채로 싸운다(M9-05 ③): 걸음의 배수와 더하는 피해. 구르기를 누르면 뛰어내린다 */
+  ride?: { speed: number; power: number } | null;
   talents?: DuelTalents;
   /** 사냥꾼 비법(M8-08d): 시작한 자리의 덫, 고비마다 보이는 급소 */
   trap?: boolean;
@@ -152,6 +154,7 @@ export type DuelEvent =
   | { type: 'eat'; amount: number }
   | { type: 'foeHeal'; amount: number }
   | { type: 'dash' }
+  | { type: 'dismount' }
   /** 스탯 재주(M8-07b): 다시 일어남 / 공격을 흘림(다음 한 대가 셈) / 돌에 머뭇거림 */
   | { type: 'rise' }
   | { type: 'flow'; x: number; y: number }
@@ -461,6 +464,8 @@ export interface DuelState {
     fury: number;
     /** 터뜨리는 중인 큰 재주: 몇째, 시작한 때, 때린 횟수 */
     burst: { index: number; from: number; done: number } | null;
+    /** 나를 태우고 있다. 재주를 부리러 간 동안은 내려서 있다가 돌아오면 다시 탄다 */
+    riding: boolean;
   } | null;
   /** 아직 밟지 않은 덫 */
   trap: { x: number; y: number } | null;
@@ -1132,8 +1137,8 @@ export function startDuel(p: DuelPlan): DuelState {
     },
     pet: p.kit?.pet
       ? {
-          x: (p.kit.x ?? midX) - 26,
-          y: (p.kit.y ?? ARENA.bottom - 70) + 14,
+          x: (p.kit.x ?? midX) - (p.kit.ride ? 0 : 26),
+          y: (p.kit.y ?? ARENA.bottom - 70) + (p.kit.ride ? MOUNT_Y : 14),
           readyAt: 0,
           from: -1e9,
           until: -1e9,
@@ -1148,6 +1153,7 @@ export function startDuel(p: DuelPlan): DuelState {
           rolled: 0,
           fury: 0,
           burst: null,
+          riding: !!p.kit.ride,
         }
       : null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
@@ -1326,6 +1332,10 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
 
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
   if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
+    if (isMounted(s)) {
+      s.pet!.riding = false;
+      s.events.push({ type: 'dismount' });
+    }
     const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - mark.y, me.x - mark.x);
     me.dash = { until: s.t + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a), cut: false };
     // 돌아온 것 하나를 쓰고, 다음 것이 언제 되는지 본다
@@ -1441,7 +1451,9 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   // 움직임
   const busy = me.swing !== null || me.chargeAt !== null;
   const pace = (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1);
-  const speed = me.dash ? cfg.dash.speed : cfg.speed * pace * (1 + denOf(p, 'pace'));
+  const speed = me.dash
+    ? cfg.dash.speed
+    : cfg.speed * pace * (1 + denOf(p, 'pace')) * (isMounted(s) ? p.kit!.ride!.speed : 1);
   const vx = me.dash ? me.dash.dx : mx;
   const vy = me.dash ? me.dash.dy : my;
   me.x += (vx * speed + me.kx) * dt;
@@ -1553,6 +1565,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
         duelGear(p).attackMul *
         denPower(p, s) *
         (s.pet && s.t < s.pet.furyUntil ? 1 + s.pet.fury : 1) *
+        (isMounted(s) ? 1 + p.kit!.ride!.power : 1) *
         (foeIsOpen(p, s) ? openMul * talentsOf(p).open : 1) *
         (curled ? guardMul : 1),
     ),
@@ -2114,8 +2127,22 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
   } else if (trickOn(p, s, 'swirl')) {
     const a = s.t / 170;
     walk(foe.x + Math.cos(a) * 34, foe.y - 30 + Math.sin(a) * 12, PET_RUN, 1);
+  } else if (pet.riding) {
+    // 타고 있으면 한 몸이고, 재주를 부리고 왔으면 얼른 돌아와 다시 태운다
+    if (isMounted(s) || walk(me.x, me.y + MOUNT_Y, PET_RUN * 1.6, 6))
+      Object.assign(pet, { x: me.x, y: me.y + MOUNT_Y });
   } else walk(me.x + (me.x > foe.x ? 24 : -24), me.y + 16, PET_RUN * 0.6, 6);
 }
+
+/** 탄 펫은 내 발치에 있다 */
+const MOUNT_Y = 6;
+/** 지금 등에 타고 있는지. 한 걸음에 움직이는 만큼은 떨어져 있어도 탄 것으로 본다 */
+export const isMounted = ({ pet, me }: DuelState): boolean =>
+  !!pet?.riding &&
+  !pet.rushing &&
+  !pet.burst &&
+  !me.dash &&
+  Math.hypot(pet.x - me.x, pet.y - MOUNT_Y - me.y) < 16;
 
 /** 재주에 이어 때리기까지와, 신난 동안(M9-04) */
 const AFTER_MS = 420;

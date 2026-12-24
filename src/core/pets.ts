@@ -9,7 +9,7 @@
  */
 import type { FavorsState } from './petFavor';
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
-import type { PetBurst, PetGearSlot } from '../data/schema';
+import type { PetBurst, PetGearSlot, PetRide, RideWay } from '../data/schema';
 import type { RejectReason } from './events';
 import { levelForXp, selfLevel, xpForLevel } from './growth';
 import { isSpoiled } from './market';
@@ -743,6 +743,14 @@ export const companions = (state: GameState, data: GameData): Pet[] =>
 /** 맨 앞에 세운다. 자리가 차 있으면 맨 뒤가 마당으로 간다 */
 export const leadWith = (state: GameState, data: GameData, no: number): number[] =>
   [no, ...state.pets.with.filter((x) => x !== no)].slice(0, petSlots(state, data));
+
+/** 지금 등에 태워 주는 펫: 곁의 둘 가운데 앞선 전설 이상(M9-05 ③) */
+export const mountOf = (state: GameState, data: GameData): Pet | null =>
+  companions(state, data).find((p) => p.def.ride) ?? null;
+
+/** 이 펫을 타면 그 숨은 길에 닿는지. 뛰어넘는 펫은 바위 울타리도 넘는다 */
+export const canReach = (ride: PetRide, way: RideWay): boolean =>
+  ride.pass.includes(way) || (way === 'rock' && ride.feat === 'leap');
 
 /** 싸움에 나서는 첫째 펫(없으면 null) */
 export const companion = (state: GameState, data: GameData): Pet | null =>

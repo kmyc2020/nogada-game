@@ -3,6 +3,7 @@
  * 화면(`minigames/field`)과 시뮬 봇이 함께 쓴다. 저장하지 않는 파생값이다.
  */
 import type { DoorDef, FieldDef, GameData, WeatherDef } from '../data';
+import type { PetRide } from '../data/schema';
 import {
   blizzardAt,
   doorBoss,
@@ -25,7 +26,7 @@ import {
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
 import { huntLookOf, isOwnSky, traceNeed, traceOf } from './hunts';
-import { companions, soarOf, duelPet, type DuelPet } from './pets';
+import { companions, soarOf, duelPet, mountOf, type DuelPet } from './pets';
 import {
   secretFullOn,
   secretHere,
@@ -87,7 +88,7 @@ export interface FieldTrip {
   /** 하늘에서 따라오는 새끼 용(M8-06e). 숨결로 보통 적을 쓸어 낸다 */
   dragon: DuelPet | null;
   /** 등에 태워 주는 펫(M8-06c) */
-  mount: string | null;
+  mount: { id: string; ride: PetRide } | null;
   hp: number;
   belt: string[];
   bombs: number;
@@ -118,15 +119,14 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const wild = blizzardAt(state, data, field);
   const buddy = companions(state, data)[1];
   const soar = soarOf(state, data);
+  const mount = mountOf(state, data);
   return {
     field,
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
     fighter,
     buddy: buddy ? duelPet(data, buddy) : null,
     dragon: soar && duelPet(data, soar),
-    mount:
-      companions(state, data).find((p) => p.def.play.some((x) => x.trick === 'ride'))?.def.id ??
-      null,
+    mount: mount && { id: mount.def.id, ride: mount.def.ride! },
     hp: out.hp,
     belt: [...out.belt],
     bombs: out.bombs,

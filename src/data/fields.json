@@ -498,6 +498,18 @@
             { "item": "herb.wild_ginseng", "qty": [1, 1], "weight": 2 },
             { "item": "herb.bell_mushroom", "qty": [1, 2], "weight": 3 }
           ]
+        },
+        {
+          "id": "secret.bamboo_ride",
+          "name": "비탈 위 옛 정자",
+          "art": "ledge",
+          "at": [880, 556],
+          "open": { "by": "ride", "way": "cliff" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.moss_jade", "qty": [1, 2], "weight": 3 },
+            { "item": "herb.cloud_mushroom", "qty": [1, 2], "weight": 3 }
+          ]
         }
       ],
       "doors": [
@@ -774,6 +786,18 @@
           "open": { "by": "skill", "legend": "legend.meteor_iron" },
           "again": 2,
           "loot": [{ "item": "ore.snow_silver", "qty": [2, 3], "weight": 1 }]
+        },
+        {
+          "id": "secret.flatrock_ride",
+          "name": "너럭바위 위의 매 둥지",
+          "art": "ledge",
+          "at": [870, 510],
+          "open": { "by": "ride", "way": "cliff" },
+          "again": 7,
+          "loot": [
+            { "item": "ore.rainbow_gold", "qty": [1, 2], "weight": 3 },
+            { "item": "gem.star_amethyst", "qty": [3, 4], "weight": 3 }
+          ]
         }
       ],
       "work": {
@@ -947,6 +971,18 @@
           "loot": [
             { "item": "gem.star_amethyst", "qty": [1, 2], "weight": 3 },
             { "item": "gem.coral", "qty": [1, 1], "weight": 2 }
+          ]
+        },
+        {
+          "id": "secret.mudflat_ride",
+          "name": "썰물에도 잠긴 섬",
+          "art": "islet",
+          "at": [700, 1030],
+          "open": { "by": "ride", "way": "water" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.black_pearl", "qty": [1, 1], "weight": 2 },
+            { "item": "gem.coral", "qty": [2, 3], "weight": 3 }
           ]
         }
       ],
@@ -1271,6 +1307,18 @@
             { "item": "herb.frost_moss", "qty": [1, 2], "weight": 3 },
             { "item": "gem.moss_jade", "qty": [1, 1], "weight": 2 }
           ]
+        },
+        {
+          "id": "secret.mossbog_ride",
+          "name": "늪 한가운데 가라앉은 배",
+          "art": "islet",
+          "at": [540, 1078],
+          "open": { "by": "ride", "way": "water" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.moss_jade", "qty": [2, 2], "weight": 3 },
+            { "item": "herb.frost_moss", "qty": [2, 3], "weight": 3 }
+          ]
         }
       ],
       "work": {
@@ -1520,6 +1568,18 @@
           "loot": [
             { "item": "herb.wild_ginseng", "qty": [1, 2], "weight": 3 },
             { "item": "herb.cloud_mushroom", "qty": [1, 1], "weight": 2 }
+          ]
+        },
+        {
+          "id": "secret.temple_ride",
+          "name": "절벽에 숨은 암자",
+          "art": "ledge",
+          "at": [880, 436],
+          "open": { "by": "ride", "way": "cliff" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.amber", "qty": [2, 2], "weight": 3 },
+            { "item": "herb.wild_ginseng", "qty": [2, 2], "weight": 3 }
           ]
         }
       ],
@@ -1798,6 +1858,18 @@
             { "item": "gem.black_pearl", "qty": [1, 1], "weight": 1 },
             { "item": "gem.coral", "qty": [2, 2], "weight": 3 }
           ]
+        },
+        {
+          "id": "secret.pools_ride",
+          "name": "지하 못의 돌섬",
+          "art": "islet",
+          "at": [575, 868],
+          "open": { "by": "ride", "way": "water" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.black_pearl", "qty": [1, 1], "weight": 3 },
+            { "item": "sea.pattern_abalone", "qty": [2, 2], "weight": 3 }
+          ]
         }
       ],
       "work": {
@@ -1996,6 +2068,18 @@
             { "item": "ore.rainbow_gold", "qty": [1, 1], "weight": 3 },
             { "item": "gem.moss_jade", "qty": [2, 2], "weight": 3 }
           ]
+        },
+        {
+          "id": "secret.gallery_ride",
+          "name": "바위에 갇힌 광맥",
+          "art": "store",
+          "at": [790, 220],
+          "open": { "by": "ride", "way": "rock" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.ember_ruby", "qty": [1, 2], "weight": 3 },
+            { "item": "ore.rainbow_gold", "qty": [2, 2], "weight": 3 }
+          ]
         }
       ],
       "work": {
@@ -2152,7 +2236,23 @@
         { "kind": "crystal", "x": 620, "y": 1341 },
         { "kind": "rock", "x": 418, "y": 1384 },
         { "kind": "rock", "x": 342, "y": 1389 },
-        { "kind": "crystal", "x": 182, "y": 1404 }
+        { "kind": "crystal", "x": 182, "y": 1404 },
+        { "kind": "rock", "x": 852, "y": 220 },
+        { "kind": "rock", "x": 847, "y": 239 },
+        { "kind": "rock", "x": 834, "y": 255 },
+        { "kind": "rock", "x": 814, "y": 266 },
+        { "kind": "rock", "x": 790, "y": 270 },
+        { "kind": "rock", "x": 766, "y": 266 },
+        { "kind": "rock", "x": 746, "y": 255 },
+        { "kind": "rock", "x": 733, "y": 239 },
+        { "kind": "rock", "x": 728, "y": 220 },
+        { "kind": "rock", "x": 733, "y": 201 },
+        { "kind": "rock", "x": 746, "y": 185 },
+        { "kind": "rock", "x": 766, "y": 174 },
+        { "kind": "rock", "x": 790, "y": 170 },
+        { "kind": "rock", "x": 814, "y": 174 },
+        { "kind": "rock", "x": 834, "y": 185 },
+        { "kind": "rock", "x": 847, "y": 201 }
       ],
       "road": { "at": [636, 906], "events": ["raccoons", "trader", "path"] }
     },
@@ -2232,6 +2332,18 @@
           "loot": [
             { "item": "herb.cloud_mushroom", "qty": [1, 1], "weight": 2 },
             { "item": "herb.bell_mushroom", "qty": [3, 4], "weight": 3 }
+          ]
+        },
+        {
+          "id": "secret.deerpass_ride",
+          "name": "돌 울타리 속 샘",
+          "art": "store",
+          "at": [250, 1040],
+          "open": { "by": "ride", "way": "rock" },
+          "again": 7,
+          "loot": [
+            { "item": "herb.wild_ginseng", "qty": [2, 2], "weight": 3 },
+            { "item": "herb.cloud_mushroom", "qty": [2, 2], "weight": 3 }
           ]
         }
       ],
@@ -2433,7 +2545,23 @@
         { "kind": "bush", "x": 420, "y": 1460 },
         { "kind": "pine", "x": 326, "y": 1473 },
         { "kind": "pine", "x": 206, "y": 1473 },
-        { "kind": "moonbell", "x": 702, "y": 1474 }
+        { "kind": "moonbell", "x": 702, "y": 1474 },
+        { "kind": "rock", "x": 312, "y": 1040 },
+        { "kind": "rock", "x": 307, "y": 1059 },
+        { "kind": "rock", "x": 294, "y": 1075 },
+        { "kind": "rock", "x": 274, "y": 1086 },
+        { "kind": "rock", "x": 250, "y": 1090 },
+        { "kind": "rock", "x": 226, "y": 1086 },
+        { "kind": "rock", "x": 206, "y": 1075 },
+        { "kind": "rock", "x": 193, "y": 1059 },
+        { "kind": "rock", "x": 188, "y": 1040 },
+        { "kind": "rock", "x": 193, "y": 1021 },
+        { "kind": "rock", "x": 206, "y": 1005 },
+        { "kind": "rock", "x": 226, "y": 994 },
+        { "kind": "rock", "x": 250, "y": 990 },
+        { "kind": "rock", "x": 274, "y": 994 },
+        { "kind": "rock", "x": 294, "y": 1005 },
+        { "kind": "rock", "x": 307, "y": 1021 }
       ]
     },
     {
@@ -2514,6 +2642,18 @@
           "loot": [
             { "item": "gem.amber", "qty": [1, 1], "weight": 2 },
             { "item": "herb.bell_mushroom", "qty": [3, 3], "weight": 3 }
+          ]
+        },
+        {
+          "id": "secret.well_ride",
+          "name": "우물에 비친 달",
+          "art": "islet",
+          "at": [500, 752],
+          "open": { "by": "ride", "way": "water" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.star_amethyst", "qty": [3, 4], "weight": 3 },
+            { "item": "gem.black_pearl", "qty": [1, 1], "weight": 2 }
           ]
         }
       ],
@@ -2745,6 +2885,18 @@
           "loot": [
             { "item": "herb.cloud_mushroom", "qty": [1, 1], "weight": 3 },
             { "item": "gem.amber", "qty": [1, 1], "weight": 2 }
+          ]
+        },
+        {
+          "id": "secret.cliff_ride",
+          "name": "파도 너머 바위섬",
+          "art": "islet",
+          "at": [1270, 520],
+          "open": { "by": "ride", "way": "water" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.black_pearl", "qty": [1, 1], "weight": 3 },
+            { "item": "sea.pattern_abalone", "qty": [2, 2], "weight": 3 }
           ]
         }
       ],
@@ -2995,6 +3147,18 @@
           "open": { "by": "skill", "legend": "legend.snow_elixir" },
           "again": 1,
           "loot": [{ "item": "herb.deodeok", "qty": [1, 2], "weight": 1 }]
+        },
+        {
+          "id": "secret.snowpass_ride",
+          "name": "눈 벼랑의 옛 봉수대",
+          "art": "ledge",
+          "at": [860, 856],
+          "open": { "by": "ride", "way": "cliff" },
+          "again": 7,
+          "loot": [
+            { "item": "ore.snow_silver", "qty": [4, 5], "weight": 3 },
+            { "item": "gem.ember_ruby", "qty": [1, 1], "weight": 2 }
+          ]
         }
       ],
       "doors": [
@@ -3168,7 +3332,20 @@
         ]
       },
       "meets": { "forks": [], "at": [300, 900] },
-      "secrets": [],
+      "secrets": [
+        {
+          "id": "secret.icefall_ride",
+          "name": "얼음 바위 속 빈터",
+          "art": "store",
+          "at": [570, 520],
+          "open": { "by": "ride", "way": "rock" },
+          "again": 7,
+          "loot": [
+            { "item": "gem.ember_ruby", "qty": [1, 1], "weight": 3 },
+            { "item": "ore.snow_silver", "qty": [4, 5], "weight": 3 }
+          ]
+        }
+      ],
       "doors": [
         {
           "id": "door.water_dragon",
@@ -3271,7 +3448,23 @@
         { "kind": "bush", "x": 667, "y": 949 },
         { "kind": "bush", "x": 563, "y": 950 },
         { "kind": "pine", "x": 123, "y": 960 },
-        { "kind": "pine", "x": 725, "y": 966 }
+        { "kind": "pine", "x": 725, "y": 966 },
+        { "kind": "rock", "x": 632, "y": 520 },
+        { "kind": "rock", "x": 627, "y": 539 },
+        { "kind": "rock", "x": 614, "y": 555 },
+        { "kind": "rock", "x": 594, "y": 566 },
+        { "kind": "rock", "x": 570, "y": 570 },
+        { "kind": "rock", "x": 546, "y": 566 },
+        { "kind": "rock", "x": 526, "y": 555 },
+        { "kind": "rock", "x": 513, "y": 539 },
+        { "kind": "rock", "x": 508, "y": 520 },
+        { "kind": "rock", "x": 513, "y": 501 },
+        { "kind": "rock", "x": 526, "y": 485 },
+        { "kind": "rock", "x": 546, "y": 474 },
+        { "kind": "rock", "x": 570, "y": 470 },
+        { "kind": "rock", "x": 594, "y": 474 },
+        { "kind": "rock", "x": 614, "y": 485 },
+        { "kind": "rock", "x": 627, "y": 501 }
       ]
     }
   ]
