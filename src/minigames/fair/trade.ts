@@ -1,4 +1,7 @@
-/** 겨울 장사 겨루기: 옆 좌판의 맞수가 붙인 값을 보고 손님마다 값을 부른다. 물건은 여섯 개, 손님은 아홉 */
+/**
+ * 겨울 장사 겨루기: 옆 좌판의 맞수가 외치는 값을 듣고 손님마다 값을 부른다. 물건은 여섯 개, 손님은 아홉.
+ * 맞수가 헛기침을 하면 외친 값은 허풍일 때가 많고, 버릇은 맞수마다 정해져 있다
+ */
 import {
   offer,
   PRICES,
@@ -40,9 +43,13 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
   let extra = false;
   let moved = -Infinity;
   let clock = 0;
+  /** 이 맞수에게서 본 허풍 */
+  let learned = 0;
   const buyer = () => game.buyers[game.turn];
   const act = (choice: Offer) => {
+    const b = buyer();
     game = offer(game, choice);
+    if (b && b.rival !== b.call) learned = b.rival - b.call;
     extra = false;
     moved = clock;
   };
@@ -50,7 +57,7 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
   return {
     won: () => tradeWon(game),
     busy: (now) => now < moved + MOVE_MS,
-    inspect: () => ({ game, extra }),
+    inspect: () => ({ game, extra, learned }),
     buttons() {
       const b = buyer();
       if (!b) return [];
@@ -66,9 +73,9 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
           sub: out
             ? say('t.out')
             : say(
-                i - +extra < b.rival
+                i - +extra < b.call
                   ? 't.cheaper'
-                  : i - +extra > b.rival
+                  : i - +extra > b.call
                     ? 't.dearer'
                     : b.regular
                       ? 't.sameHis'
@@ -127,19 +134,9 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
       const b = buyer();
       if (b && !moving) {
         const hot = game.known > game.turn;
-        // 맞수의 값표
-        box(g, 226, 208, 108, 36, '#fff8e8', '#a8433a');
-        write(
-          g,
-          `${GOODS[b.want]} ${say(`price.${b.rival}`, { n: PRICES[b.rival]! })}`,
-          280,
-          226,
-          14,
-          '#33261a',
-          'center',
-          true,
-          102,
-        );
+        tag(g, b.want, b.call, b.cough);
+        // 헛기침하는 맞수
+        if (b.cough) write(g, '💨❗', 326, 146, 20);
         visitor(g, b, 120, 330, 2.5, now);
         box(g, 176, 276, 176, 108, '#fffdf4', '#cbb48d');
         write(
@@ -180,6 +177,8 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
       if (moving) {
         const was = game.buyers[game.turn - 1]!;
         const to = game.last!.to;
+        // 맞수가 정말로 받는 값이 드러난다
+        tag(g, was.want, was.rival, false);
         const goal = to === 'me' ? 70 : to === 'rival' ? 280 : -60;
         const k = ease(t * 1.4);
         visitor(
@@ -200,6 +199,17 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
             to === 'me' ? '#1f7a3f' : '#b3402a',
           );
       }
+      write(
+        g,
+        say(learned ? (learned < 0 ? 't.habitLow' : 't.habitHigh') : 't.habit'),
+        180,
+        418,
+        13,
+        '#5a3d1e',
+        'center',
+        true,
+        340,
+      );
       // 다음 손님
       write(
         g,
@@ -218,12 +228,35 @@ export function tradeBoard(setup: FairSetup, rival: Look, say: Say): Board {
       const l = game.last;
       ribbon(
         g,
-        moving && l ? say(`t.to.${l.to}`) : say(game.turn ? 't.ask' : 't.how'),
+        moving && l
+          ? say(bluff() ? `t.lied.${l.to}` : `t.to.${l.to}`)
+          : say(buyer()?.cough ? 't.cough' : game.turn ? 't.ask' : 't.how'),
         430,
-        !moving ? 'plain' : l?.to === 'me' ? 'good' : l?.to === 'rival' ? 'bad' : 'plain',
+        !moving
+          ? buyer()?.cough
+            ? 'bad'
+            : 'plain'
+          : l?.to === 'me'
+            ? 'good'
+            : l?.to === 'rival'
+              ? 'bad'
+              : 'plain',
       );
     },
   };
+
+  /** 방금 손님에게 외친 값이 허풍이었나 */
+  function bluff() {
+    const was = game.buyers[game.turn - 1];
+    return !!was && was.rival !== was.call;
+  }
+
+  /** 맞수의 값표 */
+  function tag(g: Ctx, want: number, price: number, cough: boolean) {
+    box(g, 226, 208, 108, 36, cough ? '#fbdcd0' : '#fff8e8', '#a8433a');
+    const text = `${GOODS[want]} ${say(`price.${price}`, { n: PRICES[price]! })}${cough ? '?' : ''}`;
+    write(g, text, 280, 226, 14, '#33261a', 'center', true, 102);
+  }
 
   function stall(g: Ctx, x: number, color: string, name: string, sum: number, look: Look) {
     person(g, look, x + 75, 176, 1.6);

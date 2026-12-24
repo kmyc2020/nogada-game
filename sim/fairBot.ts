@@ -19,6 +19,7 @@ import {
   tradeWon,
   wrestleWon,
   type Boat,
+  type Buyer,
   type FairKind,
   type FairSetup,
   type Hold,
@@ -121,34 +122,56 @@ function wrestle(setup: FairSetup, skill: Skill, rng: Rng) {
 
 function trade(setup: FairSetup, skill: Skill, rng: Rng) {
   let g = startTrade(setup);
-  while (tradeWon(g) === null) g = offer(g, price(g, skill, rng));
+  let habit = 0;
+  while (tradeWon(g) === null) {
+    const b = g.buyers[g.turn]!;
+    g = offer(g, price(g, skill, rng, habit));
+    if (b.rival !== b.call) habit = b.rival - b.call;
+  }
   return tradeWon(g)!;
 }
-function price(g: TradeGame, skill: Skill, rng: Rng): Offer {
+/** 맞수가 정말로 받을 값의 가능성. 버릇을 알면 그쪽으로 기운다 */
+function guess(b: Buyer, habit: number): [number, number][] {
+  if (!b.cough) return [[b.call, 1]];
+  const lie = (h: number) => Math.max(0, Math.min(2, b.call + h));
+  return habit
+    ? [
+        [b.call, 0.15],
+        [lie(habit), 0.85],
+      ]
+    : [
+        [b.call, 0.15],
+        [lie(-1), 0.425],
+        [lie(1), 0.425],
+      ];
+}
+function price(g: TradeGame, skill: Skill, rng: Rng, habit: number): Offer {
   const b = g.buyers[g.turn]!;
   if (!g.stock[b.want]) return 'pass';
   if (skill === 'random') return { price: rng.int(0, 2), extra: g.extras > 0 && rng.chance(0.3) };
-  if (skill === 'casual') return { price: b.rival, extra: b.regular && g.extras > 0 };
-  let best: Offer = 'pass';
-  let top = 0;
-  const purses = b.rich ? [1, 2] : [0, 1];
+  if (skill === 'casual') return { price: b.call, extra: b.regular && g.extras > 0 };
+  const purses = g.known > g.turn ? [b.purse] : b.rich ? [1, 2] : [0, 1];
   const later = g.buyers.slice(g.turn + 1).filter((x) => x.want === b.want).length;
-  for (const p of [0, 1, 2])
-    for (const extra of [false, true]) {
-      if (extra && !g.extras) continue;
-      const feels = p - (extra ? 1 : 0);
-      let v = 0;
-      for (const purse of purses) {
-        const win = feels <= purse && (feels < b.rival || (feels === b.rival && !b.regular));
-        v += win ? PRICES[p]! / 2 : b.rival <= purse ? -PRICES[b.rival]! / 2 : 0;
-        if (win && b.rival <= purse) v += 0;
+  /** 내가 번 돈에서 맞수가 번 돈을 뺀 것의 기댓값 */
+  const value = (o: Offer) => {
+    let v = 0;
+    for (const purse of purses)
+      for (const [his, chance] of guess(b, habit)) {
+        const feels = o === 'pass' ? 9 : o.price - +o.extra;
+        const mine = feels <= purse && (feels < his || (feels === his && !b.regular));
+        const got = mine
+          ? PRICES[(o as { price: number }).price]!
+          : his <= purse
+            ? -PRICES[his]!
+            : 0;
+        v += (got - (mine && later >= g.stock[b.want]! ? 10 : 0)) * (chance / purses.length);
       }
-      v -= extra ? 5 : 0;
-      v -= later >= g.stock[b.want]! ? 5 : 0;
-      const base = purses.reduce((n, x) => n - (b.rival <= x ? PRICES[b.rival]! / 2 : 0), 0);
-      if (v - base > top) [top, best] = [v - base, { price: p, extra }];
-    }
-  return best;
+    return v - (o !== 'pass' && o.extra ? 5 : 0);
+  };
+  const all: Offer[] = ['pass'];
+  for (const p of [0, 1, 2])
+    for (const extra of [false, true]) if (!extra || g.extras) all.push({ price: p, extra });
+  return all.reduce((x, y) => (value(y) > value(x) ? y : x));
 }
 
 export const playFair = (kind: FairKind, setup: FairSetup, skill: Skill): boolean =>

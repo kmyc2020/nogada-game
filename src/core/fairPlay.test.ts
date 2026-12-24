@@ -136,6 +136,19 @@ describe('장사 겨루기', () => {
     expect(extra).toMatchObject({ mine: PRICES[1], extras: start.extras - 1 });
     expect(offer(with1({ rival: 2 }), { price: 2, extra: false }).last!.to).toBe('none');
   });
+  it('헛기침하지 않으면 외친 값 그대로이고, 허풍 버릇은 한 맞수에게서 늘 같다', () => {
+    let lies = 0;
+    for (let i = 0; i < 60; i++) {
+      const g = startTrade(setup({ seed: `t${i}`, level: 3 }));
+      for (const b of g.buyers) {
+        if (!b.cough) expect(b.rival).toBe(b.call);
+        if (b.rival === b.call) continue;
+        lies++;
+        expect(b.rival - b.call).toBe(g.habit);
+      }
+    }
+    expect(lies).toBeGreaterThan(60);
+  });
   it('다 팔린 물건과 없는 덤은 못 내놓는다', () => {
     const out = { ...with1({}), stock: [0, 2, 2] };
     expect(offer(out, { price: 0, extra: false })).toBe(out);

@@ -25,7 +25,7 @@ const shuffled = <T>(rng: Rng, list: readonly T[]): T[] => {
   }
   return out;
 };
-const at = (list: readonly number[], level: number) => list[Math.min(level, list.length - 1)]!;
+const at = <T>(list: readonly T[], level: number): T => list[Math.min(level, list.length - 1)]!;
 
 // ── 봄: 먹거리 겨루기 ──────────────────────────────────────
 
@@ -385,10 +385,16 @@ export interface Buyer {
   rich: boolean;
   /** 맞수의 단골이면 값이 같을 때 맞수에게 간다 */
   regular: boolean;
-  /** 맞수가 붙인 값 0~2 */
+  /** 맞수가 정말로 받는 값 0~2. 팔고 난 뒤에야 보인다 */
   rival: number;
+  /** 맞수가 외치는 값 0~2 */
+  call: number;
+  /** 헛기침. 하면 외친 값이 허풍일 때가 많다 */
+  cough: boolean;
 }
 export interface TradeGame {
+  /** 허풍 버릇: 외친 값보다 한 칸 싸게(-1), 비싸게(+1). 한 맞수에게서 늘 같다 */
+  habit: -1 | 1;
   buyers: Buyer[];
   turn: number;
   stock: number[];
@@ -402,20 +408,32 @@ export interface TradeGame {
 }
 export type Offer = { price: number; extra: boolean } | 'pass';
 
+const COUGH = [0.25, 0.45, 0.6, 0.7];
+/** 외치는 값의 비중(싸게 · 제값 · 비싸게). 맞수도 손님의 주머니를 보고 부른다 */
+const CALLS = { thin: [5, 5, 1], rich: [1, 5, 4] };
+const HEAD_START = [25, 32, 38, 42];
+
 export function startTrade({ seed, level, edge }: FairSetup): TradeGame {
   const rng = createRng(seed, 'fair', 'trade');
+  const habit = rng.chance(0.5) ? 1 : -1;
   const buyers = Array.from({ length: BUYERS }, (_, i): Buyer => {
     const rich = rng.chance(0.5);
+    const cough = rng.chance(at(COUGH, level));
+    const call = rng.weightedIndex(rich ? CALLS.rich : CALLS.thin);
+    const real = call + (cough && rng.chance(0.85) ? habit : 0);
     return {
       want: i % GOODS,
       look: rng.int(0, 5),
       rich,
       purse: (rich ? 1 : 0) + rng.int(0, 1),
       regular: rng.chance(at([0.15, 0.3, 0.4, 0.5], level)),
-      rival: rng.weightedIndex(level >= 2 ? [3, 5, 2] : [2, 4, 4]),
+      rival: Math.max(0, Math.min(2, real)),
+      call,
+      cough,
     };
   });
   return {
+    habit,
     buyers: shuffled(rng, buyers),
     turn: 0,
     stock: [2, 2, 2],
@@ -423,7 +441,7 @@ export function startTrade({ seed, level, edge }: FairSetup): TradeGame {
     known: edge >= 3 ? 3 : 0,
     mine: 0,
     // 솜씨 좋은 맞수는 아침부터 팔고 있었다
-    rival: at([5, 15, 25, 35], level),
+    rival: at(HEAD_START, level),
     last: null,
   };
 }
