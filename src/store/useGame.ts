@@ -3,6 +3,7 @@ import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { Action } from '../core/actions';
 import type { GameEvent } from '../core/events';
+import { withOwn } from '../core/ownDish';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';
 import type { GameStore } from './gameStore';
@@ -36,7 +37,9 @@ export const GameContext = createContext<GameContextValue | null>(null);
 export function useGameContext(): GameContextValue {
   const value = useContext(GameContext);
   if (!value) throw new Error('GameContext가 없습니다');
-  return value;
+  // 지은 요리의 이름과 힘을 채운 콘텐츠를 준다(M9-20a)
+  const data = withOwn(value.game.getState(), value.data);
+  return data === value.data ? value : { ...value, data };
 }
 
 export function useData(): GameData {
@@ -80,7 +83,7 @@ export function useGame<T>(
   const valueRef = useRef(value);
   useEffect(() => {
     const update = (state: GameState) => {
-      const next = selectorRef.current(state, data);
+      const next = selectorRef.current(state, withOwn(state, data));
       if (equalRef.current(valueRef.current, next)) return;
       valueRef.current = next;
       // 함수형 갱신으로 넘겨 고른 값 자체가 갱신 함수로 오해되지 않게 한다

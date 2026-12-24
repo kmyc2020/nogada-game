@@ -211,6 +211,10 @@ export type Action =
    */
   | { type: 'cook/make'; picks: Ingredient[]; result: CookResult | null; swap?: Swap }
   | { type: 'meal/eat'; itemId: string; age: number; quality: number }
+  /** 내 요리(M9-20a): 맛을 섞어 끓이기(result가 null이면 맡기기. 지어 본 것만) / 이름과 그림 붙이기 / 지우기 */
+  | { type: 'cook/own'; picks: Ingredient[]; result: CookResult | null }
+  | { type: 'cook/name'; slot: number; name: string; emoji: string }
+  | { type: 'cook/forget'; slot: number }
   /** 빠른 작업 (M2-09): 미니게임 없이 최근 평균의 일부를 바로 받는다 */
   | { type: 'job/quick'; jobId: string; zoneId: string }
   /** 노가다 한 판을 시작한다(시간은 끝낼 때 쓴다). 판 계획은 (시드, 날짜, 시각, 구역)으로 정해진다. 구역 = 낚시 자리·광맥 층 */

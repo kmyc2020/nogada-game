@@ -323,6 +323,7 @@ describe('마이그레이션', () => {
       alloy: {},
       awake: [],
       awakeMiss: {},
+      shape: {},
     });
     expect(state.explore).toEqual({});
   });

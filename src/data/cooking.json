@@ -332,7 +332,10 @@
     "base": 0.05,
     "perFire": 0.15
   },
-  "fame": { "epic": 2, "legend": 3 },
+  "fame": {
+    "epic": 2,
+    "legend": 3
+  },
   "sky": {
     "grade": "mythic",
     "tier": 4,
@@ -342,12 +345,289 @@
       "needs": {},
       "desc": "초전설 재료를 넣으면 무엇과 끓여도 하늘 상이 됩니다.",
       "effects": [
-        { "stat": "combat.attack", "mul": [1.4, 1.4, 1.4, 1.4, 1.4] },
-        { "stat": "combat.hp", "mul": [1.4, 1.4, 1.4, 1.4, 1.4] },
-        { "stat": "combat.endure", "add": [1, 1, 1, 1, 1] },
-        { "stat": "luck.mul", "mul": [1.5, 1.5, 1.5, 1.5, 1.5] }
+        {
+          "stat": "combat.attack",
+          "mul": [1.4, 1.4, 1.4, 1.4, 1.4]
+        },
+        {
+          "stat": "combat.hp",
+          "mul": [1.4, 1.4, 1.4, 1.4, 1.4]
+        },
+        {
+          "stat": "combat.endure",
+          "add": [1, 1, 1, 1, 1]
+        },
+        {
+          "stat": "luck.mul",
+          "mul": [1.5, 1.5, 1.5, 1.5, 1.5]
+        }
       ]
     }
+  },
+  "own": {
+    "items": ["meal.own1", "meal.own2", "meal.own3", "meal.own4", "meal.own5", "meal.own6"],
+    "pure": 1.2,
+    "tastes": [
+      {
+        "id": "cool",
+        "name": "시원한",
+        "emoji": "🌊",
+        "way": "way.quick",
+        "effect": {
+          "stat": "fishing.extraCasts",
+          "add": [0.4, 0.5, 0.8, 1.2, 1.6]
+        },
+        "items": [
+          "fish.goby",
+          "fish.horse_mackerel",
+          "fish.sea_bass",
+          "fish.squid",
+          "sea.seaweed",
+          "crop.radish",
+          "crop.cucumber",
+          "fish.spotted_bass",
+          "crop.frost_cabbage",
+          "fish.lantern_squid",
+          "fish.black_sun_ray"
+        ]
+      },
+      {
+        "id": "salty",
+        "name": "짭짤한",
+        "emoji": "🧂",
+        "way": "way.strong",
+        "effect": {
+          "stat": "mining.extraStrokes",
+          "add": [0.7, 1, 1.4, 2.1, 2.9]
+        },
+        "items": [
+          "fish.mackerel",
+          "craft.dried_mackerel",
+          "craft.dried_goby",
+          "craft.cucumber_pickle",
+          "craft.kimchi",
+          "sea.conch",
+          "fish.rainbow_mackerel",
+          "sea.gold_conch"
+        ]
+      },
+      {
+        "id": "chewy",
+        "name": "쫄깃한",
+        "emoji": "💪",
+        "way": "way.strong",
+        "effect": {
+          "stat": "combat.hp",
+          "add": [3, 6, 10, 16, 23]
+        },
+        "items": [
+          "fish.rockfish",
+          "fish.black_rockfish",
+          "sea.abalone",
+          "fish.grouper",
+          "fish.hairtail",
+          "herb.bell_mushroom",
+          "sea.pattern_abalone",
+          "fish.silver_hairtail",
+          "fish.old_ferryman"
+        ]
+      },
+      {
+        "id": "bitter",
+        "name": "쌉쌀한",
+        "emoji": "🍵",
+        "way": "way.strong",
+        "effect": {
+          "stat": "combat.attack",
+          "mul": [1.02, 1.03, 1.06, 1.1, 1.15]
+        },
+        "items": [
+          "herb.bellflower",
+          "loot.acorn",
+          "herb.deodeok",
+          "crop.spinach",
+          "herb.frost_moss",
+          "herb.wild_ginseng",
+          "fish.ink_porgy",
+          "herb.old_ginseng"
+        ]
+      },
+      {
+        "id": "nutty",
+        "name": "고소한",
+        "emoji": "🌰",
+        "way": "way.busy",
+        "effect": {
+          "stat": "carry.payMul",
+          "mul": [1.04, 1.07, 1.12, 1.17, 1.24]
+        },
+        "items": [
+          "herb.pine_nut",
+          "loot.egg",
+          "craft.potato_pancake",
+          "craft.spinach_namul",
+          "fish.yellowtail",
+          "fish.tuna",
+          "sea.star_urchin"
+        ]
+      },
+      {
+        "id": "savory",
+        "name": "구수한",
+        "emoji": "🍚",
+        "way": "way.busy",
+        "effect": {
+          "stat": "haggle.priceMul",
+          "mul": [1.015, 1.025, 1.04, 1.06, 1.085]
+        },
+        "items": [
+          "supply.riceball",
+          "crop.potato",
+          "craft.dried_radish",
+          "craft.dried_rockfish",
+          "herb.dried_mushroom",
+          "fish.black_porgy"
+        ]
+      },
+      {
+        "id": "sweet",
+        "name": "달큰한",
+        "emoji": "🍯",
+        "way": "way.busy",
+        "effect": {
+          "stat": "luck.all",
+          "add": [0.4, 0.7, 1.1, 1.7, 2.4]
+        },
+        "items": [
+          "crop.melon",
+          "crop.cabbage",
+          "sea.urchin",
+          "crop.honey_potato",
+          "fish.red_seabream",
+          "fish.gold_rockfish",
+          "crop.sun_cucumber",
+          "crop.rainbow_melon",
+          "fish.moon_bream",
+          "crop.red_moon_radish"
+        ]
+      },
+      {
+        "id": "fresh",
+        "name": "향긋한",
+        "emoji": "🌿",
+        "way": "way.quick",
+        "effect": {
+          "stat": "quests.rewardMul",
+          "mul": [1.02, 1.035, 1.055, 1.085, 1.12]
+        },
+        "items": [
+          "herb.rain_mushroom",
+          "crop.flower_radish",
+          "crop.snow_spinach",
+          "herb.cloud_mushroom",
+          "herb.snow_elixir"
+        ]
+      }
+    ],
+    "pairs": [
+      {
+        "tastes": ["cool", "salty"],
+        "name": "바다 내음",
+        "effect": {
+          "stat": "dive.breath",
+          "add": [1, 2, 3, 5, 7]
+        }
+      },
+      {
+        "tastes": ["sweet", "nutty"],
+        "name": "강정 맛",
+        "effect": {
+          "stat": "walk.speed",
+          "mul": [1.02, 1.03, 1.05, 1.08, 1.12]
+        }
+      },
+      {
+        "tastes": ["bitter", "chewy"],
+        "name": "보약 한 첩",
+        "effect": {
+          "stat": "combat.endure",
+          "add": [0.05, 0.08, 0.12, 0.2, 0.3]
+        }
+      },
+      {
+        "tastes": ["savory", "fresh"],
+        "name": "손님상",
+        "effect": {
+          "stat": "haggle.customers",
+          "add": [0, 1, 1, 2, 3]
+        }
+      },
+      {
+        "tastes": ["cool", "chewy"],
+        "name": "물 만난 맛",
+        "effect": {
+          "stat": "fishing.tensionMax",
+          "add": [8, 14, 24, 36, 50]
+        }
+      },
+      {
+        "tastes": ["salty", "savory"],
+        "name": "장맛",
+        "effect": {
+          "stat": "carry.stability",
+          "mul": [1.05, 1.08, 1.12, 1.18, 1.25]
+        }
+      },
+      {
+        "tastes": ["sweet", "bitter"],
+        "name": "달콤쌉쌀",
+        "effect": {
+          "stat": "luck.explore",
+          "add": [1, 2, 3, 5, 8]
+        }
+      },
+      {
+        "tastes": ["nutty", "fresh"],
+        "name": "봄나물 밥",
+        "effect": {
+          "stat": "cargo.capacity",
+          "add": [8, 16, 28, 45, 70]
+        }
+      },
+      {
+        "tastes": ["cool", "fresh"],
+        "name": "아침 이슬",
+        "effect": {
+          "stat": "luck.fishing",
+          "add": [1, 2, 3, 5, 8]
+        }
+      },
+      {
+        "tastes": ["salty", "nutty"],
+        "name": "막장 간식",
+        "effect": {
+          "stat": "luck.mining",
+          "add": [1, 2, 3, 5, 8]
+        }
+      },
+      {
+        "tastes": ["sweet", "savory"],
+        "name": "잔칫날",
+        "effect": {
+          "stat": "variety.firstMul",
+          "mul": [1.08, 1.15, 1.25, 1.4, 1.6]
+        }
+      },
+      {
+        "tastes": ["bitter", "fresh"],
+        "name": "약초꾼의 맛",
+        "effect": {
+          "stat": "supply.save",
+          "add": [0.04, 0.07, 0.1, 0.16, 0.25]
+        }
+      }
+    ],
+    "emojis": ["🍲", "🥘", "🍛", "🍜", "🥗", "🍱", "🍢", "🥟", "🍡", "🥧", "🍵", "🫕"]
   },
   "secrets": [
     {

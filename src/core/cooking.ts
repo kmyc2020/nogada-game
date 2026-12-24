@@ -10,6 +10,7 @@ import { cookTier, fameTier, fameTitle } from './fame';
 import { selfStat } from './growth';
 import { palsFor, palUses } from './jobs/pal';
 import { isSpoiled, qualityMultiplier } from './market';
+import { withOwn } from './ownDish';
 import { deriveRng } from './rng';
 import { STAT } from './statIds';
 import type { GameState, Lot } from './state';
@@ -21,13 +22,23 @@ export interface KitchenState {
   meal: EatenMeal | null;
   /** 두 그릇 상(M8-10a): 같은 날 먹은 둘째 그릇 */
   second: EatenMeal | null;
+  /** 내 요리(M9-20a): 자리마다 지은 것. 규칙은 core/ownDish */
+  own: ({ name: string; emoji: string; items: string[] } | null)[];
+  /** 내 요리에 넣어 봐서 맛을 아는 재료 */
+  tasted: string[];
 }
 export interface EatenMeal {
   day: number;
   itemId: string;
   tier: number;
 }
-export const NEW_KITCHEN: KitchenState = { known: {}, meal: null, second: null };
+export const NEW_KITCHEN: KitchenState = {
+  known: {},
+  meal: null,
+  second: null,
+  own: [],
+  tasted: [],
+};
 
 /** 고른 재료 하나(창고의 묶음에서 하나) */
 export interface Ingredient {
@@ -276,7 +287,7 @@ export const dishOf = (data: GameData, itemId: string): DishDef | undefined =>
   data.dishByItem[itemId];
 
 /** 그 등급에서 얻는 효과(아무 변화가 없는 것은 뺀다) */
-export function dishEffects(dish: DishDef, tier: number): Effect[] {
+export function dishEffects(dish: Pick<DishDef, 'effects'>, tier: number): Effect[] {
   return dish.effects.flatMap((e): Effect[] => {
     if ('add' in e) return e.add[tier] ? [{ stat: e.stat, add: e.add[tier] }] : [];
     return (e.mul[tier] ?? 1) !== 1 ? [{ stat: e.stat, mul: e.mul[tier]! }] : [];
@@ -304,8 +315,11 @@ export function eatBlock(
 }
 
 export function mealEffects(state: GameState, data: GameData): Effect[] {
-  const effects = todaysMeals(state).flatMap((meal) => {
-    const dish = dishOf(data, meal.itemId);
+  const meals = todaysMeals(state);
+  if (meals.length === 0) return [];
+  const live = withOwn(state, data);
+  const effects = meals.flatMap((meal) => {
+    const dish = dishOf(live, meal.itemId);
     return dish ? dishEffects(dish, meal.tier) : [];
   });
   if (effects.length === 0) return [];

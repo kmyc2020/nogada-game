@@ -168,6 +168,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     alloy: z.record(z.string(), z.string()),
     awake: z.array(z.string()),
     awakeMiss: z.record(z.string(), pos),
+    shape: z.record(z.string(), z.tuple([nonNeg, nonNeg, nonNeg])),
   }),
   explore: z.record(
     z.string(),
@@ -415,6 +416,16 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     known: z.record(z.string(), int),
     meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
     second: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
+    own: z.array(
+      z.nullable(
+        z.strictObject({
+          name: z.string(),
+          emoji: z.string(),
+          items: z.array(z.string()).check(z.length(3)),
+        }),
+      ),
+    ),
+    tasted: z.array(z.string()),
   }),
   finds: z.record(z.string(), nonNeg),
   self: z.strictObject({
@@ -458,6 +469,13 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     team: z.array(nonNeg),
     wins: z.record(z.string(), nonNeg),
     losses: z.record(z.string(), nonNeg),
+  }),
+  lords: z.strictObject({
+    tried: z.record(z.string(), pos),
+    known: z.record(z.string(), pos),
+    best: z.record(z.string(), pos),
+    wins: z.record(z.string(), pos),
+    at: z.nullable(z.string()),
   }),
   resources: z.record(z.string(), z.number().check(z.nonnegative())),
   today: z.strictObject({

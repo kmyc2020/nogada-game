@@ -58,6 +58,8 @@ export type RejectReason =
   | 'unknown-spot'
   | 'wrong-region'
   | 'boss-first'
+  | 'own-in-use'
+  | 'own-full'
   | 'shop-rented'
   | 'no-shop'
   | 'unknown-slot'

@@ -9,6 +9,7 @@ import { NO_HAPPENING, type TodayHappening } from './happenings';
 import type { NeighborsState } from './neighbors';
 import type { ShelfItem } from './shelf';
 import type { GameData } from '../data';
+import { NEW_LORDS, type LordsState } from './lords';
 import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
 import { NEW_FAME, type FameState } from './fame';
@@ -22,7 +23,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 47;
+export const SAVE_VERSION = 48;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -299,6 +300,8 @@ export interface GameState {
     awake: string[];
     /** 최종 보스에게서 깨어난 장비를 못 얻을 때마다 쌓이는 확률(%). 도구 ID마다, 얻으면 지운다 */
     awakeMiss: Record<string, number>;
+    /** 두드린 모양(M9-20a): 도구 ID → [무겁게, 날카롭게, 길게]의 단계 */
+    shape: Record<string, [number, number, number]>;
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
@@ -352,6 +355,8 @@ export interface GameState {
   inn: InnState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
+  /** 물의 주인(M9-20a): 낚시 자리마다 */
+  lords: LordsState;
   /** 자원량 (M4-05): 일터 ID → 남은 양. 없으면 가득 */
   resources: Record<string, number>;
   /** 오늘 하루 누계. 정산 때 리포트로 옮기고 0으로 되돌린다 */
@@ -423,6 +428,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       alloy: {},
       awake: [],
       awakeMiss: {},
+      shape: {},
     },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
@@ -462,6 +468,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     fair: structuredClone(NEW_FAIR),
     inn: structuredClone(NEW_INN),
     ring: structuredClone(NEW_RING),
+    lords: structuredClone(NEW_LORDS),
     resources: {},
     today: {
       earned: 0,

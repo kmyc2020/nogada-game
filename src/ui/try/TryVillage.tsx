@@ -285,6 +285,17 @@ const PRESETS: Record<string, Preset> = {
       for (const id of ['ore.iron', 'ore.coal', 'ore.silver']) addToInventory(s.inventory, id, 12);
     },
   },
+  // 내 요리(M9-20a): 여러 맛의 재료를 갖춘 부뚜막
+  own: {
+    place: 'place.kitchen',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      for (const { items } of data.cooking.own.tastes)
+        for (const id of items.slice(0, 3)) addToInventory(s.inventory, id, 3);
+      s.kitchen.tasted = data.cooking.own.tastes.slice(0, 4).map((x) => x.items[0]!);
+    },
+  },
   // 이름난 요리사의 부뚜막. 비법 쪽지 몇 장과 재료가 있고, 두 그릇을 먹을 수 있다
   cook: {
     place: 'place.kitchen',

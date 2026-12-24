@@ -1891,6 +1891,45 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // 내 요리(M9-20a): 모든 재료에 맛이 하나씩, 맛 짝, 등급 수만큼의 값
+  {
+    const file = FILE_NAMES.cooking;
+    const { own } = cooking;
+    const check = (e: DishDef['effects'][number], at: string) => {
+      if (!statById[e.stat]) push(file, at, `없는 능력치입니다: ${e.stat}`);
+      if (('add' in e ? e.add : e.mul).length !== cooking.tiers.length)
+        push(file, at, '값을 등급 수만큼 적어야 합니다');
+    };
+    own.items.forEach((id, i) => {
+      checkItemRef(id, file, `own.items[${i}]`);
+      if (!itemById[id]?.keep) push(file, `own.items[${i}]`, '음식은 keep이어야 합니다');
+    });
+    const tasteOf = new Map<string, string>();
+    own.tastes.forEach((x, i) => {
+      const at = `own.tastes[${i}]`;
+      check(x.effect, `${at}.effect`);
+      if (!pets.ways.kinds.some((w) => w.id === x.way)) push(file, `${at}.way`, '없는 방향입니다');
+      for (const id of x.items) {
+        checkItemRef(id, file, `${at}.items`);
+        if (tasteOf.has(id)) push(file, `${at}.items`, `맛이 둘입니다: ${id}`);
+        tasteOf.set(id, x.id);
+      }
+    });
+    for (const x of items)
+      if (
+        !x.keep &&
+        !x.deprecated &&
+        !tasteOf.has(x.id) &&
+        cooking.groups.some((g) => g.items.includes(x.id) || g.categories.includes(x.category))
+      )
+        push(file, 'own.tastes', `맛이 없는 재료입니다: ${x.id}`);
+    own.pairs.forEach((x, i) => {
+      check(x.effect, `own.pairs[${i}].effect`);
+      if (x.tastes[0] === x.tastes[1] || !x.tastes.every((t) => own.tastes.some((y) => y.id === t)))
+        push(file, `own.pairs[${i}].tastes`, '맛 짝이 올바르지 않습니다');
+    });
+  }
+
   // 비법 음식(M8-10a): 재료 수, 겹치지 않는지, 쪽지를 주는 곳
   {
     const file = FILE_NAMES.cooking;
@@ -2795,6 +2834,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           ...cooking.dishes,
           cooking.sky.dish,
           ...cooking.secrets.map((s) => secretDish(cooking, itemById, s)),
+          // 내 요리의 빈자리. 지은 것은 core/ownDish의 withOwn이 채운다
+          ...cooking.own.items.map((item): DishDef => ({
+            item,
+            way: cooking.own.tastes[0]!.way,
+            needs: {},
+            desc: '내가 맛을 섞어 지은 음식입니다.',
+            effects: [],
+          })),
         ].map((d) => [d.item, d]),
       ),
       rarity,

@@ -2246,6 +2246,78 @@
     "note": "초전설 재료를 하나 넣고 끓인 상"
   },
   {
+    "id": "meal.own1",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
+    "id": "meal.own2",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
+    "id": "meal.own3",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
+    "id": "meal.own4",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
+    "id": "meal.own5",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
+    "id": "meal.own6",
+    "name": "내 요리",
+    "emoji": "🍲",
+    "category": "meal",
+    "basePrice": 20,
+    "perish": "meal",
+    "volume": 1,
+    "tags": ["meal"],
+    "keep": true,
+    "note": "내가 맛을 섞어 지은 음식"
+  },
+  {
     "id": "loot.sun_shard",
     "name": "해 조각",
     "emoji": "🌞",

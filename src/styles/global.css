@@ -2940,6 +2940,18 @@ a {
   color: #efe6d2;
 }
 
+.own-emojis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.own-emojis__one {
+  min-width: 0;
+  padding: 4px;
+  font-size: 1.5rem;
+}
+
 .cook-result__emoji {
   display: block;
   font-size: 4rem;

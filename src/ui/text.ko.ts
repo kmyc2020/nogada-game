@@ -44,6 +44,8 @@ const reject: Record<RejectReason, string> = {
   'no-facility': '이 레시피에 필요한 설비가 없습니다. 마을 도구점에서 사세요.',
   'unknown-spot': '없는 가게 자리입니다.',
   'boss-first': '먼저 이겨야 할 큰 사냥감이 있습니다.',
+  'own-in-use': '남은 그릇이 있거나 오늘 먹은 요리는 지울 수 없습니다.',
+  'own-full': '요리 책이 꽉 찼습니다. 안 쓰는 요리를 하나 지워 주세요.',
   'wrong-region': '이 일은 다른 지역에서만 할 수 있습니다. 그 지역으로 가세요.',
   'shop-rented': '이미 빌린 가게가 있습니다. 먼저 가게를 비우세요.',
   'no-shop': '빌린 가게가 없습니다.',

@@ -165,7 +165,17 @@ import {
   planCook,
   secretRecord,
   todaysMeal,
+  type Ingredient,
 } from './cooking';
+import {
+  forgetBlock,
+  freeOwnSlot,
+  makeOwn,
+  OWN_FIRE,
+  ownSlotOf,
+  renamed,
+  withOwn,
+} from './ownDish';
 import { isOwnSky, isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
@@ -2427,29 +2437,50 @@ const handlers: HandlerTable = {
     addToInventory(draft.inventory, item.itemId, 1, item.age, item.quality);
     ctx.emit({ type: 'shelf/changed', itemId: item.itemId, put: false });
   },
+  'cook/own': (draft, { picks, result }, ctx) => {
+    const { data, before } = ctx;
+    const { cooking } = data;
+    const ids = potItems(draft, picks, ctx);
+    const known = ownSlotOf(before, ids);
+    if (result === null && known < 0) return ctx.reject('invalid-result');
+    const slot = known >= 0 ? known : freeOwnSlot(before, data);
+    if (slot < 0) return ctx.reject('own-full');
+    const item = cooking.own.items[slot]!;
+    const score =
+      result === null
+        ? cooking.fire.auto
+        : replayFire(makeFirePlan(before, data, OWN_FIRE), result);
+    if (score === null) return ctx.reject('invalid-result');
+    const plain = tierFor(data, picksValue(data, picks), score);
+    const tier = relished(before, data, feastTier(before, data, item, plain, score));
+    const { kitchen } = draft;
+    if (known < 0) {
+      while (kitchen.own.length < slot) kitchen.own.push(null);
+      kitchen.own[slot] = makeOwn(data, ids);
+    }
+    for (const id of ids) if (!kitchen.tasted.includes(id)) kitchen.tasted.push(id);
+    addToInventory(draft.inventory, item, 1, 0, tier);
+    draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
+    ctx.emit({ type: 'cook/made', itemId: item, tier, score, fresh: known < 0 });
+  },
+  'cook/name': (draft, { slot, name, emoji }, ctx) => {
+    const dish = ctx.before.kitchen.own[slot];
+    if (!dish) return ctx.reject('unknown-item');
+    draft.kitchen.own[slot] = renamed(ctx.data, dish, name, emoji);
+  },
+  'cook/forget': (draft, { slot }, ctx) => {
+    const block = forgetBlock(ctx.before, ctx.data, slot);
+    if (block) return ctx.reject(block);
+    draft.kitchen.own[slot] = null;
+  },
   'cook/make': (draft, { picks, result, swap }, ctx) => {
     const { data, before } = ctx;
     const { cooking } = data;
-    if (!isUnlocked(before, data, cooking.unlock)) return ctx.reject('locked');
-    if (before.jobs.active) return ctx.reject('job-in-progress');
-    if (picks.length !== cooking.slots) return ctx.reject('invalid-amount');
-    for (const p of picks) {
-      if (!groupOf(data, p.itemId)) return ctx.reject('unknown-item');
-      if (isSpoiled(data, p.itemId, p.age)) return ctx.reject('spoiled');
-      const same = (l: { age: number; quality: number }) =>
-        l.age === p.age && l.quality === p.quality;
-      if (!removeFromInventory(draft.inventory, p.itemId, 1, same))
-        return ctx.reject('not-enough-items');
-    }
+    const ids = potItems(draft, picks, ctx);
     if (swap && !canSwap(before, data)) return ctx.reject('locked');
     if (swap && !(picks[swap.at] && cooking.groups.some((g) => g.id === swap.group)))
       return ctx.reject('invalid-result');
-    const { item, least, hints } = planCook(
-      before,
-      data,
-      picks.map((p) => p.itemId),
-      swap,
-    );
+    const { item, least, hints } = planCook(before, data, ids, swap);
     const known = before.kitchen.known[item];
     if (result === null && known === undefined) return ctx.reject('invalid-result');
     const score =
@@ -2744,7 +2775,25 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
 }
 const BEST_REPUTATION = 'reputation.best';
 
-export function reduce(state: GameState, action: Action, data: GameData): ReduceResult {
+/** 솥에 넣을 재료를 창고에서 덜고 그 물건들을 돌려준다 */
+function potItems(draft: GameState, picks: readonly Ingredient[], ctx: HandlerContext): string[] {
+  const { data, before } = ctx;
+  if (!isUnlocked(before, data, data.cooking.unlock)) return ctx.reject('locked');
+  if (before.jobs.active) return ctx.reject('job-in-progress');
+  if (picks.length !== data.cooking.slots) return ctx.reject('invalid-amount');
+  for (const p of picks) {
+    if (!groupOf(data, p.itemId)) return ctx.reject('unknown-item');
+    if (isSpoiled(data, p.itemId, p.age)) return ctx.reject('spoiled');
+    const same = (l: { age: number; quality: number }) =>
+      l.age === p.age && l.quality === p.quality;
+    if (!removeFromInventory(draft.inventory, p.itemId, 1, same))
+      return ctx.reject('not-enough-items');
+  }
+  return picks.map((p) => p.itemId);
+}
+
+export function reduce(state: GameState, action: Action, content: GameData): ReduceResult {
+  const data = withOwn(state, content);
   const events: GameEvent[] = [];
   const ctx: HandlerContext = {
     data,

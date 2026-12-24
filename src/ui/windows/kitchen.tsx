@@ -4,7 +4,6 @@ import { canSwap } from '../../core/fame';
 import { secretPicks } from '../../core/combos';
 import {
   cookableLots,
-  dishEffects,
   eatBlock,
   FULL_MATCH,
   dishOf,
@@ -24,7 +23,6 @@ import {
 } from '../../core/cooking';
 import { eggsOf, mealAttr, type Egg } from '../../core/eggs';
 import type { GameEvent } from '../../core/events';
-import { mealSlots } from '../../core/pets';
 import { isSpoiled } from '../../core/market';
 import { itemCount } from '../../core/selectors';
 import type { GameData, SecretDish } from '../../data';
@@ -34,12 +32,13 @@ import { Dialog } from '../components/Dialog';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
+import { Effects } from './mealEffects';
+import { OwnDishes } from './ownDish';
 import { putPrefill, takePrefill } from '../village/prefill';
 import {
   attrLook,
   Chip,
   Detail,
-  effectText,
   Help,
   itemEmoji,
   lotGrade,
@@ -55,32 +54,16 @@ import {
 
 const t = windowText.kitchen;
 
-function Effects({ data, itemId, tier }: { data: GameData; itemId: string; tier: number }) {
-  return (
-    <div class="chips" data-testid="meal-effects">
-      {dishEffects(dishOf(data, itemId)!, tier).map((e, i) => (
-        <Chip key={i} tone="good">
-          {effectText(e, data)}
-        </Chip>
-      ))}
-      {mealSlots(data, tier) > 0 && (
-        <Chip tone="good" testId="meal-slots">
-          🐾 {t.petSlots(mealSlots(data, tier), data.pets.extra.meal.days)}
-        </Chip>
-      )}
-    </div>
-  );
-}
-
 export function KitchenWindow(props: WindowProps) {
   const { state, data } = props;
-  const [tab, setTab] = useState<'cook' | 'book' | 'secret'>('cook');
+  const [tab, setTab] = useState<'cook' | 'own' | 'book' | 'secret'>('cook');
   const known = data.cooking.dishes.filter((d) => d.item in state.kitchen.known).length;
   return (
     <>
       <Tabs
         tabs={[
           { id: 'cook', emoji: '🍲', label: t.tabs.cook },
+          { id: 'own', emoji: '🥘', label: t.own.tab },
           { id: 'book', emoji: '📖', label: t.tabs.book(known, data.cooking.dishes.length) },
           { id: 'secret', emoji: '📜', label: t.tabs.secret },
         ]}
@@ -89,6 +72,8 @@ export function KitchenWindow(props: WindowProps) {
       />
       {tab === 'cook' ? (
         <Cook {...props} />
+      ) : tab === 'own' ? (
+        <OwnDishes {...props} />
       ) : tab === 'book' ? (
         <RecipeBook {...props} />
       ) : (

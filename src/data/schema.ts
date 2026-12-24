@@ -3081,6 +3081,10 @@ const perTier = z.array(z.number().nonnegative()).min(1);
  * - `effects`: 능력치마다 `add` 또는 `mul`을 **등급 수만큼** 적는다. 0(더하기)·1(곱하기)은 그 등급에 효과가 없다는 뜻.
  * - `fire`: 불 보기의 물리와 점수(한 틱 = 1/60초). `need` = 만점에 필요한 시간 비율, `bonus` = 만점일 때 더 쳐 주는 재료 값, `auto` = 알아서 끓일 때의 점수.
  */
+const tierEffect = z.union([
+  z.strictObject({ stat: statId, add: perTier }),
+  z.strictObject({ stat: statId, mul: perTier }),
+]);
 const dishSchema = z.strictObject({
   item: contentId,
   /** 동료에게 먹이면 자라는 방향(pets.json ways) */
@@ -3088,14 +3092,7 @@ const dishSchema = z.strictObject({
   /** 종류 → 적어도 몇 개 */
   needs: z.record(key, count),
   desc: z.string().min(1).max(60),
-  effects: z
-    .array(
-      z.union([
-        z.strictObject({ stat: statId, add: perTier }),
-        z.strictObject({ stat: statId, mul: perTier }),
-      ]),
-    )
-    .min(1),
+  effects: z.array(tierEffect).min(1),
 });
 
 export const cookingSchema = z.strictObject({
@@ -3143,6 +3140,27 @@ export const cookingSchema = z.strictObject({
   feast: z.strictObject({ from: count, base: share, perFire: share }),
   /** 비법 음식의 등급 빛깔 → 있어야 할 요리사 비법 단 */
   fame: z.record(key, count),
+  /**
+   * 내 요리(M9-20a): 재료마다 맛이 하나 있고, 솥에 든 맛이 섞여 힘이 정해진다.
+   * `items` = 이름 붙여 남기는 자리(음식 물건), `tastes[].effect` = 그 맛 재료 **하나**의 몫,
+   * `pure` = 셋이 모두 같은 맛일 때 곱하는 값, `pairs` = 두 맛이 함께 있으면 붙는 힘
+   */
+  own: z.strictObject({
+    items: z.array(contentId).min(1),
+    pure: positive,
+    tastes: z.array(
+      z.strictObject({
+        id: key,
+        name,
+        emoji,
+        way: contentId,
+        effect: tierEffect,
+        items: z.array(contentId).min(1),
+      }),
+    ),
+    pairs: z.array(z.strictObject({ tastes: z.tuple([key, key]), name, effect: tierEffect })),
+    emojis: z.array(emoji).min(1),
+  }),
   /** 비법 음식(M8-10a): 재료 셋이 꼭 맞으면 나온다. 효과 = 재료 종류로 정해지는 음식의 것 + effects */
   secrets: z.array(
     z.strictObject({
@@ -3165,6 +3183,7 @@ export const cookingSchema = z.strictObject({
 export type SecretDish = CookingConfig['secrets'][number];
 export type CookingConfig = z.infer<typeof cookingSchema>;
 export type DishDef = CookingConfig['dishes'][number];
+export type TasteDef = CookingConfig['own']['tastes'][number];
 export type GroupDef = CookingConfig['groups'][number];
 
 // ── rarity.json: 등급과 귀한 것 (M8-07a, LOOP §1) ──────────
