@@ -3,6 +3,7 @@ import { palsFor, palUses } from '../../core/jobs/pal';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { doorFoeId, hasScent, scrollsLeft } from '../../core/field';
 import { fieldTripFor } from '../../core/fieldPlan';
+import { secretHere } from '../../core/secrets';
 import type { FieldDef, GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround } from '../../world/art';
@@ -18,6 +19,7 @@ const MINI_W = 190;
 export function secretKeyEmoji(data: GameData, { open }: FieldDef['secrets'][number]): string {
   if (open.by === 'bomb') return data.itemById[data.jobs.explore.params.bombItem]!.emoji;
   if (open.by === 'clue') return '📜';
+  if (open.by === 'skill') return '✨';
   return open.by === 'pet' ? data.petById[open.pet]!.emoji : '🐾';
 }
 
@@ -108,6 +110,7 @@ export function FieldMapDialog(props: {
         )}
         {field.work && pin(field.work.at, data.jobById[field.work.job]!.emoji, field.work.id)}
         {field.secrets
+          .filter((s) => secretHere(game.getState(), data, s))
           .filter((s) => s.id in fields.secrets || (scouted && s.open.by !== 'clue'))
           .map((s) =>
             pin(

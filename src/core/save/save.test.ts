@@ -316,6 +316,8 @@ describe('마이그레이션', () => {
       keen: {},
       gems: {},
       alloy: {},
+      awake: [],
+      awakeMiss: {},
     });
     expect(state.explore).toEqual({});
   });
@@ -512,6 +514,7 @@ describe('마이그레이션', () => {
         'legend.rainbow_melon': [0, 1, 2, 3],
       },
       misses: {},
+      last: {},
     });
     expect(up.farm.graftMisses).toBe(0);
     expect(up.today.graft).toBe(false);

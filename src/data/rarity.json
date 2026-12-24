@@ -167,23 +167,23 @@
     },
     {
       "item": "sea.pattern_abalone",
-      "sites": ["reef.meonmul", "reef.deep"]
+      "sites": ["reef.meonmul", "reef.deep", "reef.sea_road"]
     },
     {
       "item": "gem.coral",
-      "sites": ["reef.meonmul", "reef.deep"]
+      "sites": ["reef.meonmul", "reef.deep", "reef.sea_road"]
     },
     {
       "item": "sea.gold_conch",
-      "sites": ["reef.meonmul", "reef.deep"]
+      "sites": ["reef.meonmul", "reef.deep", "reef.sea_road"]
     },
     {
       "item": "gem.black_pearl",
-      "sites": ["reef.meonmul", "reef.deep"]
+      "sites": ["reef.meonmul", "reef.deep", "reef.sea_road"]
     },
     {
       "item": "sea.star_urchin",
-      "sites": ["reef.meonmul", "reef.deep"]
+      "sites": ["reef.meonmul", "reef.deep", "reef.sea_road"]
     },
     {
       "item": "herb.wild_ginseng",

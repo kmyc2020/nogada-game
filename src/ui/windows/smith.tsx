@@ -12,14 +12,17 @@ import {
   gearMul,
   gearPlus,
   gearQuality,
+  isAwake,
   knowsTrait,
   madeItems,
   bossBeaten,
   makeBlock,
   maxPlus,
+  ownEffects,
   smithTier,
   traitOf,
   upgradeBlock,
+  toolName,
   toolPrice,
   upgradeCost,
 } from '../../core/gear';
@@ -40,7 +43,7 @@ import {
 import { hoursLeftOf } from '../../core/time';
 import { facilityBatch } from '../../core/workshop';
 import type { GameState } from '../../core/state';
-import type { AlloyDef, GameData, ToolDef } from '../../data';
+import type { AlloyDef, Effect, GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
@@ -58,6 +61,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { Awaken } from './awaken';
 import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
@@ -72,9 +76,10 @@ export function gearPower(
   tool: ToolDef,
   plus: number,
   quality: number,
+  effects: readonly Effect[] = tool.effects,
 ): { label: string; value: string } {
   const mul = gearMul(data, tool.slot, plus, quality);
-  const e = tool.effects[0]!;
+  const e = effects[0]!;
   const stat = data.statById[e.stat]!;
   const base = (stat.default ?? 0) as number;
   // 갑옷의 비율은 체력 전체에 곱해진다(코어 toolEffects와 같은 계산)
@@ -82,8 +87,10 @@ export function gearPower(
   return { label: stat.name, value: String(Math.round(value * 10) / 10) };
 }
 
-export const plusName = (tool: ToolDef, plus: number) =>
-  plus > 0 ? `${tool.name} +${plus}` : tool.name;
+export function plusName(state: GameState, tool: ToolDef): string {
+  const plus = gearPlus(state, tool.id);
+  return plus > 0 ? `${toolName(state, tool)} +${plus}` : toolName(state, tool);
+}
 
 export function SmithWindow({ state, data }: WindowProps) {
   const [tab, setTab] = useState<string>(() => takePrefill('smith') ?? 'slot.weapon');
@@ -180,7 +187,7 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
             <Tile
               key={x.id}
               emoji={x.emoji}
-              name={plusName(x, gearPlus(state, x.id))}
+              name={plusName(state, x)}
               sub={
                 !owned
                   ? formatKoreanNumber(toolPrice(state, data, x))
@@ -435,7 +442,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const equipped = state.tools.equipped[tool.slot] === tool.id;
   const plus = gearPlus(state, tool.id);
   const quality = gearQuality(state, tool.id);
-  const power = gearPower(data, tool, plus, quality);
+  const own = ownEffects(state, data, tool);
+  const awake = isAwake(state, tool.id);
+  const power = gearPower(data, tool, plus, quality, own);
   const trait = traitOf(state, data, tool.id);
   const alloy = alloyOf(state, data, tool.id);
   const price = toolPrice(state, data, tool);
@@ -473,17 +482,22 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const buyBlock = makeBlock(state, data, tool);
   const upBlock = owned ? upgradeBlock(state, data, tool.id) : null;
   return (
-    <Detail emoji={tool.emoji} title={plusName(tool, plus)} testId="gear-panel" still>
+    <Detail emoji={tool.emoji} title={plusName(state, tool)} testId="gear-panel" still>
       <div class="anvil" ref={anvil} aria-hidden="true">
         <span class="anvil__gear">{tool.emoji}</span>
         <span class="anvil__hammer">🔨</span>
         <span class="anvil__spark">✨</span>
       </div>
-      <p class="muted center">{tool.desc}</p>
+      <p class="muted center">{awake ? tool.awake!.desc : tool.desc}</p>
       <div class="chips chips--center">
+        {awake && (
+          <Chip tone="good" testId="gear-awake">
+            🌠 {ts.awaken.now}
+          </Chip>
+        )}
         <Chip tone="good" testId="gear-power">
           {power.label} <strong>{power.value}</strong>
-          {cost && ` → ${gearPower(data, tool, plus + 1, quality).value}`}
+          {cost && ` → ${gearPower(data, tool, plus + 1, quality, own).value}`}
         </Chip>
         {quality > 0 && <Chip>⭐ {data.market.quality[quality]?.name}</Chip>}
         {gemsIn(state, tool.id).length > 0 && (
@@ -547,6 +561,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
               {ts.blocks[upBlock] ?? text.reject[upBlock]}
             </p>
           )}
+          <Awaken tool={tool} state={state} data={data} onDone={hammer} />
           {tool.slot === data.gear.engrave.slot && canEngrave(state, data) && (
             <Engrave tool={tool} state={state} data={data} onDone={hammer} />
           )}

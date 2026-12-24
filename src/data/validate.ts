@@ -315,6 +315,7 @@ function collectConditionRefs(
     bosses: string[];
     doors: string[];
     projects: string[];
+    skies: string[];
   } = {
     grades: [],
     stats: [],
@@ -322,6 +323,7 @@ function collectConditionRefs(
     bosses: [],
     doors: [],
     projects: [],
+    skies: [],
   },
 ) {
   if ('grade' in condition) out.grades.push(condition.grade);
@@ -330,6 +332,7 @@ function collectConditionRefs(
   else if ('boss' in condition) out.bosses.push(condition.boss);
   else if ('door' in condition) out.doors.push(condition.door);
   else if ('project' in condition) out.projects.push(condition.project);
+  else if ('sky' in condition) out.skies.push(condition.sky);
   else if ('all' in condition) condition.all.forEach((c) => collectConditionRefs(c, out));
   else if ('any' in condition) condition.any.forEach((c) => collectConditionRefs(c, out));
   else if ('not' in condition) collectConditionRefs(condition.not, out);
@@ -723,6 +726,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     for (const p of refs.projects) {
       if (!projectById[p]) push(file, path, `없는 마을 사업을 참조합니다: ${p}`);
     }
+    for (const k of refs.skies) {
+      if (!world.sky.kinds.some((x) => x.id === k))
+        push(file, path, `없는 하늘을 참조합니다: ${k}`);
+    }
     for (const r of refs.records) {
       const [kind, id] = [r.slice(0, r.indexOf('.')), r.slice(r.indexOf('.') + 1)];
       const ok =
@@ -986,7 +993,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       const { open } = s;
       if (open.by === 'pet' && !pets.pets.some((p) => p.id === open.pet))
         push(file, `${at}.secrets[${j}].open`, `없는 동료입니다: ${open.pet}`);
-      if (open.by === 'clue' && !legends.legends.some((l) => l.id === open.legend))
+      if (s.only && !legends.legends.some((l) => l.id === s.only && l.site === s.id))
+        push(file, `${at}.secrets[${j}].only`, `이 자리의 전설이 아닙니다: ${s.only}`);
+      if ('legend' in open && !legends.legends.some((l) => l.id === open.legend))
         push(file, `${at}.secrets[${j}].open`, `없는 전설입니다: ${open.legend}`);
       for (const l of s.loot) checkItemRef(l.item, file, `${at}.secrets[${j}].loot`);
     });
@@ -1108,7 +1117,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[map.region]) push(file, `${at}.region`, `없는 지역입니다: ${map.region}`);
     if (maps.maps.findIndex((m) => m.region === map.region) !== i)
       push(file, `${at}.region`, `지역의 지도가 두 개입니다: ${map.region}`);
-    map.places.forEach((place, j) => {
+    [...map.places, ...(map.seaIsle ? [map.seaIsle.place] : [])].forEach((place, j) => {
       const path = `${at}.places[${j}]`;
       if (placeById[place.id]) push(file, `${path}.id`, `ID가 중복되었습니다: ${place.id}`);
       placeById[place.id] = place;
@@ -1153,7 +1162,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     for (const need of ['home', 'market', 'travel'] as const)
       if (!types.has(need)) push(file, `${at}.places`, `${need} 장소가 없습니다`);
     const reachable = new Set(
-      map.places.map((p) => fieldById[p.window.site ?? '']?.site ?? p.window.site),
+      [...map.places, ...(map.seaIsle ? [map.seaIsle.place] : [])].map(
+        (p) => fieldById[p.window.site ?? '']?.site ?? p.window.site,
+      ),
     );
     for (const s of [
       ...fishing.zones,
@@ -1893,23 +1904,37 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const at = `legends[${i}]`;
     checkItemRef(l.item, file, `${at}.item`);
     const item = itemById[l.item];
-    if (item?.rarity !== 'legend' || !item.wild)
-      push(file, `${at}.item`, '등급이 전설이고 장터에서 팔지 않아야 합니다(rarity, wild)');
+    const mythic = item?.rarity === 'mythic';
+    if ((!mythic && item?.rarity !== 'legend') || !item?.wild)
+      push(file, `${at}.item`, '등급이 전설이나 초전설이고 장터에서 팔지 않아야 합니다(wild)');
+    // 조건이 함께 맞으면 뒤에 적힌 것이 먼저라, 초전설은 맨 뒤에 모아 적는다
+    if (!mythic && legends.legends.slice(0, i).some((x) => itemById[x.item]?.rarity === 'mythic'))
+      push(file, at, '초전설은 맨 뒤에 적어야 합니다');
     const sites: Record<string, readonly { id: string }[]> = {
       [fishing.id]: fishing.zones,
       [mining.id]: mining.layers,
       [dive.id]: dive.sites,
       [explore.id]: fields.fields.flatMap((f) => f.secrets),
     };
-    const known = sites[l.job];
-    if (l.job === farmcare.id ? !l.plots || l.site : !known?.some((s) => s.id === l.site))
+    // 초전설은 다른 일의 솜씨로도 숨은 곳에서 캔다(별똥 쇠)
+    const known = [
+      ...(sites[l.job] ?? []),
+      ...(mythic ? fields.fields.flatMap((f) => f.secrets.filter((s) => s.only === l.id)) : []),
+    ];
+    if (l.job === farmcare.id ? !l.plots || l.site : !known.some((s) => s.id === l.site))
       push(file, `${at}.site`, `그 노가다에 없는 자리입니다: ${l.site ?? '(없음)'}`);
     if ((l.job === fishing.id) !== (l.power !== undefined))
       push(file, `${at}.power`, '고기의 힘은 낚시 전설에만 적습니다');
     const { weather } = l.when;
     if (weather && !world.weather.kinds.some((w) => w.id === weather))
       push(file, `${at}.when.weather`, `없는 날씨입니다: ${weather}`);
-    if ((l.job === explore.id) !== 'pet' in l.how)
+    const { sky } = l.when;
+    if (sky && !world.sky.kinds.some((k) => k.id === sky))
+      push(file, `${at}.when.sky`, `없는 하늘입니다: ${sky}`);
+    if (l.crop && !cropById[l.crop]) push(file, `${at}.crop`, `없는 작물입니다: ${l.crop}`);
+    if (mythic && !('trick' in l.how && l.how.trick))
+      push(file, `${at}.how`, '초전설은 솜씨(trick)가 있어야 얻습니다');
+    if (!mythic && (l.job === explore.id) !== 'pet' in l.how)
       push(file, `${at}.how`, '함께 갈 동료는 탐험 전설에만 적습니다');
     if ('pet' in l.how) {
       const { pet } = l.how;
@@ -1924,7 +1949,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     const told = neighbors.people.map(
       (n) => n.hearts.filter((h) => h.clues?.includes(l.id)).length,
     );
-    if (Math.max(...told) < l.clues.length)
+    // 초전설의 실마리는 그 분야의 전설을 찾거나 이웃과 끝까지 친해지면 한꺼번에 듣는다
+    if (!mythic && Math.max(...told) < l.clues.length)
       push(file, `${at}.clues`, '한 이웃과 친해지는 것만으로 실마리를 다 모을 수 있어야 합니다');
   });
 

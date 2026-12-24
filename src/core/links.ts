@@ -34,6 +34,10 @@ export function itemUses(data: GameData, itemId: string): ItemUse[] {
       'gear',
       [
         ...data.tools.filter((x) => has(x.made ?? null, itemId)).map((x) => x.name),
+        // 전설 장비를 깨우는 재료(M8-06d)
+        ...(item.rarity === 'mythic' && item.wild
+          ? data.tools.flatMap((x) => (x.awake ? [x.awake.name] : []))
+          : []),
         ...(has(data.gear.upgrade.materials, itemId) || has(data.gear.gems.natures, itemId)
           ? ['']
           : []),

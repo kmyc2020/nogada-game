@@ -16,7 +16,14 @@ import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
 import { huntLookOf, isOwnSky, traceNeed, traceOf } from './hunts';
 import { companions, duelPet, type DuelPet } from './pets';
-import { secretFullOn, secretKey, secretLoot, secretOpen, type SecretDef } from './secrets';
+import {
+  secretFullOn,
+  secretHere,
+  secretKey,
+  secretLoot,
+  secretOpen,
+  type SecretDef,
+} from './secrets';
 import type { GameState } from './state';
 
 export interface PlanFoe {
@@ -129,14 +136,16 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       again: isOwnSky(state, data, door),
       ...doorBoss(state, data, field, door),
     })),
-    secrets: field.secrets.map((def) => ({
-      def,
-      can: secretKey(state, data, def),
-      open: secretOpen(state, def),
-      fullOn: secretFullOn(state, def),
-      seen: def.id in state.fields.secrets,
-      loot: secretLoot(state, data, def),
-    })),
+    secrets: field.secrets
+      .filter((s) => secretHere(state, data, s))
+      .map((def) => ({
+        def,
+        can: secretKey(state, data, def),
+        open: secretOpen(state, def),
+        fullOn: secretFullOn(state, def),
+        seen: def.id in state.fields.secrets,
+        loot: secretLoot(state, data, def),
+      })),
     fireLit: !today.rested,
     petId: petHere(state, data, field)?.id ?? null,
     tracks: hasTrick(state, data, data.jobs.explore.id),

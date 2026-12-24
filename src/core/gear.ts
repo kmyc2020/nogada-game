@@ -26,16 +26,57 @@ export function gearMul(data: GameData, slotId: string, plus: number, quality: n
   return (1 + rate * plus) * (1 + data.gear.qualityRate * quality);
 }
 
+// ── 깨우기 (M8-06d) ──────────────────────────────────────────
+
+export const isAwake = (state: GameState, toolId: string): boolean =>
+  state.gear.awake.includes(toolId);
+
+/** 화면에 보일 이름: 깨어났으면 깨어난 이름 */
+export const toolName = (state: GameState, tool: ToolDef): string =>
+  tool.awake && isAwake(state, tool.id) ? tool.awake.name : tool.name;
+
+/** 도구에 적힌 힘. 깨어났으면 더하는 힘과 곱하는 힘이 함께 커진다 */
+export function ownEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
+  if (!isAwake(state, tool.id)) return tool.effects;
+  const { add, mul } = data.gear.awake;
+  return tool.effects.map((e) =>
+    'add' in e ? { ...e, add: e.add * add } : { ...e, mul: e.mul * mul },
+  );
+}
+
+/** 전설 장비를 깨우는 재료: 초전설이면 무엇이든 하나 */
+export const awakenItems = (data: GameData) =>
+  data.items.filter((x) => x.rarity === 'mythic' && x.wild && !x.deprecated);
+
+export function awakenBlock(
+  state: GameState,
+  data: GameData,
+  toolId: string,
+  itemId: string,
+): RejectReason | null {
+  const tool = data.toolById[toolId];
+  if (!tool?.awake) return 'unknown-tool';
+  if (!state.tools.owned.includes(toolId)) return 'tool-not-owned';
+  if (isAwake(state, toolId)) return 'already-done';
+  if (state.jobs.active) return 'job-in-progress';
+  if (isGear(data, tool) ? smithTier(state, data) < tool.tier : smithTier(state, data) < 1)
+    return 'wrong-region';
+  if (!awakenItems(data).some((x) => x.id === itemId)) return 'unknown-item';
+  if (!hasIngredients(state, [{ itemId, qty: 1 }])) return 'not-enough-items';
+  return null;
+}
+
 /** 이 장비가 주는 효과(강화·품질 포함). 장비가 아니면 도구 효과 그대로 */
 export function toolEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
   const gems = [...activeGems(state, data, tool), ...alloyEffects(state, data, tool)];
-  if (!isGear(data, tool)) return [...tool.effects, ...gems];
+  const own = ownEffects(state, data, tool);
+  if (!isGear(data, tool)) return [...own, ...gems];
   const mul =
     gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id)) *
     wearMul(state, data, tool.id);
-  if (mul === 1) return [...tool.effects, ...gems];
-  const stats = new Set(tool.effects.map((e) => e.stat));
-  return [...tool.effects, ...[...stats].map((stat) => ({ stat, mul })), ...gems];
+  if (mul === 1) return [...own, ...gems];
+  const stats = new Set(own.map((e) => e.stat));
+  return [...own, ...[...stats].map((stat) => ({ stat, mul })), ...gems];
 }
 
 /** 지금 있는 지역의 대장장이가 다룰 수 있는 장비 단계(없으면 0) */

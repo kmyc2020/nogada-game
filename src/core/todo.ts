@@ -101,7 +101,10 @@ export function todos(state: GameState, data: GameData): Todo[] {
   for (const def of legendsToday(state, data))
     out.push({
       kind: 'legend',
-      at: LEGEND_AT[def.job.replace('job.', '') as keyof typeof LEGEND_AT],
+      at:
+        def.site && fieldOfSecret(data, def.site)
+          ? 'field'
+          : LEGEND_AT[def.job.replace('job.', '') as keyof typeof LEGEND_AT],
       // 숨은 곳의 전설은 그 필드로 나가는 문이 자리다
       ...(def.site && { site: fieldOfSecret(data, def.site)?.id ?? def.site }),
       count: 1,

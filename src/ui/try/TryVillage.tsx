@@ -7,6 +7,8 @@ import { addPet } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
+import { awakenItems } from '../../core/gear';
+import { isLegendTime } from '../../core/legends';
 import { NEW_TRAIL } from '../../core/explore';
 import { weatherOn } from '../../core/world';
 import { createInitialState, type GameState } from '../../core/state';
@@ -237,6 +239,36 @@ const PRESETS: Record<string, Preset> = {
         ['ware.steel', 60],
       ] as const)
         addToInventory(s.inventory, itemId, qty);
+    },
+  },
+  // 초전설 재료 다섯을 들고, 다 벼려 둔 전설 장비 앞에 선 섬 대장간(M8-06d)
+  awaken: {
+    place: 'place.isl_smith',
+    prepare(s, data) {
+      PRESETS.legend!.prepare(s, data);
+      for (const x of data.tools) {
+        if (!x.awake) continue;
+        s.tools.owned.push(x.id);
+        s.tools.equipped[x.slot] = x.id;
+      }
+      for (const x of awakenItems(data)) addToInventory(s.inventory, x.id, 1);
+    },
+  },
+  // 바닷길이 열린 날의 섬. 해녀 명인이라 푸른 바다 심장의 문이 반드시 있다(M8-06d)
+  searoad: {
+    place: 'place.isl_searoad',
+    prepare(s, data) {
+      PRESETS.legend!.prepare(s, data);
+      // 캔 것을 담을 자리를 비워 둔다
+      s.inventory = [];
+      const def = data.legendById['legend.sea_heart']!;
+      s.fame.points[data.fameByJob[def.job]!.id] = 1_000_000;
+      s.legends.clues[def.id] = [0, 1, 2, 3];
+      s.legends.misses[def.id] = 9;
+      while (!isLegendTime(s, data, def, s.clock.day)) s.clock.day += 1;
+      const suit = data.tools.find((x) => x.slot === data.jobs.dive.toolSlot && x.tier === 4)!;
+      s.tools.owned.push(suit.id);
+      s.tools.equipped[suit.slot] = suit.id;
     },
   },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다

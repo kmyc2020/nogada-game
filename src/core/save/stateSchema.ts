@@ -165,6 +165,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     keen: z.record(z.string(), pos),
     gems: z.record(z.string(), z.array(z.string()).check(z.minLength(1), z.maxLength(3))),
     alloy: z.record(z.string(), z.string()),
+    awake: z.array(z.string()),
+    awakeMiss: z.record(z.string(), pos),
   }),
   explore: z.record(
     z.string(),
@@ -379,6 +381,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
   legends: z.strictObject({
     clues: z.record(z.string(), z.array(nonNeg)),
     misses: z.record(z.string(), nonNeg),
+    last: z.record(z.string(), pos),
   }),
   resources: z.record(z.string(), z.number().check(z.nonnegative())),
   today: z.strictObject({

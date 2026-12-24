@@ -2,7 +2,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { foodHeal, foodStock, tripsToRare } from '../../core/explore';
-import { gearPlus } from '../../core/gear';
 import { petsOf, petFoods, petLevel, giftsOf, hasPet, petSlots, petsToMeet } from '../../core/pets';
 import { statValue } from '../../core/progression';
 import { gearInUse, isBroken, shakyGear } from '../../core/repair';
@@ -105,12 +104,10 @@ export function GearChips({
   return (
     <div class="chips chips--center">
       <Chip testId="trail-weapon">
-        {weapon
-          ? `${weapon.emoji} ${plusName(weapon, gearPlus(state, weapon.id))}`
-          : `🗡️ ${tr.none}`}
+        {weapon ? `${weapon.emoji} ${plusName(state, weapon)}` : `🗡️ ${tr.none}`}
       </Chip>
       <Chip testId="trail-armor">
-        {armor ? `${armor.emoji} ${plusName(armor, gearPlus(state, armor.id))}` : `🦺 ${tr.none}`}
+        {armor ? `${armor.emoji} ${plusName(state, armor)}` : `🦺 ${tr.none}`}
       </Chip>
       <Chip tone="good">❤️ {Math.round(statValue(state, data, STAT.combatHp))}</Chip>
       <Chip tone="good">💪 {Math.round(statValue(state, data, STAT.combatAttack) * 10) / 10}</Chip>

@@ -24,6 +24,8 @@ export type Action =
   | { type: 'gear/engrave'; toolId: string; traitId: string }
   /** 보석을 at번째 자리에 박거나(있던 것은 돌아온다) null이면 뺀다(M8-09b) */
   | { type: 'gear/alloy'; toolId: string; alloyId: string }
+  /** 전설 장비 깨우기(M8-06d): 초전설 재료 하나를 쓴다 */
+  | { type: 'gear/awaken'; toolId: string; itemId: string }
   | { type: 'gear/gem'; toolId: string; at: number; itemId: string | null }
   /** 동료 (M5-05, 시간을 쓰지 않음): 먹이 주기 / 데리고 다니기(null = 마당에서 쉬게) / 마당 넓히기 */
   | { type: 'pet/feed'; pet: number; itemId: string; qty: number }

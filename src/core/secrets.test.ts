@@ -3,6 +3,7 @@ import { getGameData } from '../data';
 import type { Action } from './actions';
 import { standIn } from './field.testkit';
 import { fameTier } from './fame';
+import { isLegendTime } from './legends';
 import { itemCount } from './selectors';
 import { addPet } from './pets';
 import { reduce } from './reducer';
@@ -28,9 +29,14 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
   if (ready && open.by === 'pet') {
     addPet(base, data, open.pet);
   }
+  // 초전설의 자리는 제 하늘이 뜬 날에만 있다
+  const { only } = secret;
+  while (only && !isLegendTime(base, data, data.legendById[only]!, base.clock.day))
+    base.clock.day += 1;
   if (ready && open.by === 'clue') base.legends.clues[open.legend] = [1];
-  if (ready && open.by === 'trick') {
-    const fame = data.fameByJob['job.explore']!;
+  if (ready && (open.by === 'trick' || open.by === 'skill')) {
+    const job = open.by === 'skill' ? data.legendById[open.legend]!.job : 'job.explore';
+    const fame = data.fameByJob[job]!;
     base.fame.points[fame.id] = 1_000_000;
     expect(fameTier(base, data, fame.id)).toBeGreaterThan(0);
   }
@@ -43,7 +49,7 @@ function finder({ field, s: secret }: (typeof all)[number], ready: boolean): Gam
 }
 
 describe('숨은 곳(M8-08c ②)', () => {
-  it('여는 법마다 둘씩이고, 그림 쪽지로 여는 곳이 하나 있다', () => {
+  it('여는 법마다 둘씩이고, 그림 쪽지로 여는 곳이 하나, 솜씨로 여는 초전설 자리가 둘 있다', () => {
     const ways = all.map(({ s }) => (s.open.by === 'pet' ? s.open.pet : s.open.by));
     const count = Object.fromEntries(ways.map((w) => [w, ways.filter((v) => v === w).length]));
     expect(count).toEqual({
@@ -54,6 +60,7 @@ describe('숨은 곳(M8-08c ②)', () => {
       'pet.otter': 2,
       'pet.goat': 2,
       clue: 1,
+      skill: 2,
     });
   });
 

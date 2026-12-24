@@ -34,7 +34,7 @@ import { farmcarePlanFor, replayFarmcare, type FarmcareResult } from './farmcare
 import { replayWorkshop, workshopGoods, workshopPlanFor, type WorkshopResult } from './workshop';
 import { diveHaul, divePlanFor, replayDive, type DiveResult } from './dive';
 import { statValue } from '../progression';
-import { rollMasterwork } from '../rarity';
+import { isGreat, rollMasterwork } from '../rarity';
 import { STAT } from '../statIds';
 import { mendBlock, mendTool, repairCost, type RepairCost } from '../repair';
 import { craftBlock, facilityBatch, usableLot } from '../workshop';
@@ -124,7 +124,7 @@ const fishing: JobRules = {
     const spent =
       bait &&
       (def!.keep
-        ? plan.find?.grade === 'legend' && landed(plan, items)
+        ? isGreat(plan.find?.grade) && landed(plan, items)
         : !def!.lose || (result as FishingResult).broke > 0);
     return {
       items,
@@ -330,7 +330,10 @@ const dive: JobRules = {
       items: diveHaul(end),
       money: 0,
       stats: { 'dive.dives': plan.dives - end.divesLeft },
-      sight: sight && { ...sight, match: { ...sight.match, how: end.shut ? false : null } },
+      sight: sight && {
+        ...sight,
+        match: { ...sight.match, how: end.shut ? false : sight.match.how },
+      },
     };
   },
   statPrefix: 'gathered.',

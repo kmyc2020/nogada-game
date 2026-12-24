@@ -329,7 +329,9 @@ describe('실마리가 모이는 길', () => {
       seen.push(cluesOf(s, 'legend.moon_bream').length);
     }
     expect(seen).toEqual([0, 1, 2, 4]);
-    for (const l of legends) expect(isLegendKnown(s, l), l.id).toBe(true);
+    // 초전설은 명성만으로는 모른다
+    for (const l of legends)
+      expect(isLegendKnown(s, l), l.id).toBe(data.itemById[l.item]!.rarity === 'legend');
   });
 
   it('낚싯대가 못 버티는 고기면 버티는 낚싯대를 알려 준다', () => {

@@ -242,6 +242,116 @@
           }
         }
       ]
+    },
+    {
+      "id": "reef.sea_road",
+      "name": "모랫길 끝",
+      "region": "region.meonmul",
+      "unlock": {
+        "all": [
+          {
+            "grade": "grade.g5"
+          },
+          {
+            "boss": "trail.grotto"
+          },
+          {
+            "sky": "sky.sea_road"
+          }
+        ]
+      },
+      "bands": [
+        {
+          "depth": [1, 4],
+          "items": [
+            {
+              "item": "sea.conch",
+              "weight": 4
+            },
+            {
+              "item": "sea.urchin",
+              "weight": 2
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.urchin",
+              "weight": 3
+            },
+            {
+              "item": "sea.abalone",
+              "weight": 2
+            }
+          ],
+          "chance": {
+            "item": 0.13,
+            "pile": 0.07,
+            "jelly": 0.05,
+            "bubble": 0.03,
+            "rock": 0.08
+          }
+        },
+        {
+          "depth": [5, 8],
+          "items": [
+            {
+              "item": "sea.urchin",
+              "weight": 4
+            },
+            {
+              "item": "sea.abalone",
+              "weight": 2
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.abalone",
+              "weight": 6
+            },
+            {
+              "item": "gem.pearl",
+              "weight": 1
+            }
+          ],
+          "chance": {
+            "item": 0.12,
+            "pile": 0.12,
+            "jelly": 0.09,
+            "bubble": 0.04,
+            "rock": 0.12
+          }
+        },
+        {
+          "depth": [9, 13],
+          "items": [
+            {
+              "item": "sea.urchin",
+              "weight": 2
+            },
+            {
+              "item": "sea.abalone",
+              "weight": 4
+            }
+          ],
+          "piles": [
+            {
+              "item": "sea.abalone",
+              "weight": 5
+            },
+            {
+              "item": "gem.pearl",
+              "weight": 3
+            }
+          ],
+          "chance": {
+            "item": 0.12,
+            "pile": 0.15,
+            "jelly": 0.12,
+            "bubble": 0.05,
+            "rock": 0.14
+          }
+        }
+      ]
     }
   ]
 }

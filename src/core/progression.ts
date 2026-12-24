@@ -17,6 +17,7 @@ import type { GameState } from './state';
 import { builtCount, isBuilt, worksEffects } from './works';
 import { villageChanges } from './hunts';
 import { weatherOn } from './world';
+import { skyOn } from './calendar';
 
 export function currentGrade(state: GameState, data: GameData): GradeDef {
   const grade = data.gradeById[state.player.gradeId];
@@ -113,6 +114,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     beaten: (siteId) => trailRecord(state, siteId).wins > 0,
     beatenDoor: (id) => (state.fields.doors[id] ?? 0) > 0,
     built: (id) => isBuilt(state, data, id),
+    skyToday: (id) => skyOn(data, state.clock.day).some((s) => s.id === id),
   };
 }
 
@@ -131,6 +133,7 @@ export type ConditionProgress =
   | { kind: 'flag'; flagId: string; met: boolean }
   | { kind: 'boss'; siteId: string; met: boolean }
   | { kind: 'project'; projectId: string; met: boolean }
+  | { kind: 'sky'; skyId: string; met: boolean }
   | { kind: 'other'; met: boolean };
 
 /** 조건을 줄 단위로 펼친다. 최상위 all은 풀어서 각 조건을 한 줄씩, any·not은 한 줄로 */
@@ -169,6 +172,7 @@ export function conditionProgress(
     else if ('grade' in c) lines.push({ kind: 'grade', gradeId: c.grade, met });
     else if ('boss' in c) lines.push({ kind: 'boss', siteId: c.boss, met });
     else if ('project' in c) lines.push({ kind: 'project', projectId: c.project, met });
+    else if ('sky' in c) lines.push({ kind: 'sky', skyId: c.sky, met });
     else if ('flag' in c) lines.push({ kind: 'flag', flagId: c.flag, met });
     else lines.push({ kind: 'other', met });
   };

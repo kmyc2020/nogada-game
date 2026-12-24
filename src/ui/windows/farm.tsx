@@ -1,4 +1,5 @@
 /** 밭: 칸마다 무엇이 자라는지 그림으로 보고, 심고 돌보고 거둔다 */
+import { isGreat } from '../../core/rarity';
 import { useState } from 'preact/hooks';
 import {
   canMix,
@@ -121,7 +122,7 @@ export function FarmWindow({ state, data }: WindowProps) {
     const done = events.find((e) => e.type === 'farm/harvested');
     if (done?.type !== 'farm/harvested') return;
     const helper = done.help && data.petById[done.help[0]!.petId];
-    const legend = done.finds?.some((f) => f.grade === 'legend');
+    const legend = done.finds?.some((f) => isGreat(f.grade));
     say({
       ...(legend && { celebrate: true }),
       lines: legendLines(data, events, done.omen),

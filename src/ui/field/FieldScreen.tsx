@@ -2,6 +2,7 @@
  * 필드 화면 (M8-08a): 마을 문을 나서면 마을 위에 숲이 펼쳐진다. 나들이는 상태에 있어 새로고침해도 이어진다.
  * 장면이 알리는 일을 규칙에 넘기고, 지도와 저물녘 창을 띄운다.
  */
+import { isGreat } from '../../core/rarity';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
@@ -137,7 +138,7 @@ const GROWTH = new Set([
 function legendToast(data: GameData, events: readonly GameEvent[]): string | null {
   const e = events.find((x) => x.type === 'field/secret-taken');
   const taken = e?.type === 'field/secret-taken' ? e : null;
-  const got = taken?.items.find((i) => data.itemById[i.itemId]?.rarity === 'legend');
+  const got = taken?.items.find((i) => isGreat(data.itemById[i.itemId]?.rarity));
   if (got) return `⭐ ${t.legendFound(data.itemById[got.itemId]!.name)}`;
   return legendLines(data, events, taken?.legend).join(' ') || null;
 }
@@ -284,7 +285,11 @@ export function FieldScreen(props: {
                       ? [
                           `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
                         ]
-                      : [],
+                      : e.type === 'gear/awakened'
+                        ? [
+                            `🌠 ${text.village.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
+                          ]
+                        : [],
         ),
         legendToast(data, events),
       ].filter(Boolean);

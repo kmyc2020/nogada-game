@@ -214,6 +214,7 @@
     }
   },
   "qualityRate": 0.03,
+  "awake": { "add": 2, "mul": 1.4, "drop": { "base": 1, "sky": 10 } },
   "smiths": [
     {
       "region": "region.mulbitnaru",
@@ -395,7 +396,7 @@
         "name": "불",
         "emoji": "🔥",
         "color": "#d8432b",
-        "items": ["gem.ruby", "gem.ember_ruby"],
+        "items": ["gem.ruby", "gem.ember_ruby", "gem.meteor_iron"],
         "gear": [{ "stat": "combat.attack", "mul": 0.02 }],
         "work": [{ "stat": "variety.firstMul", "mul": 0.08 }]
       },
@@ -404,7 +405,7 @@
         "name": "물",
         "emoji": "💧",
         "color": "#3b8fd0",
-        "items": ["gem.pearl", "gem.black_pearl", "gem.dragon_pearl"],
+        "items": ["gem.pearl", "gem.black_pearl", "gem.dragon_pearl", "gem.sea_heart"],
         "gear": [{ "stat": "combat.foodMul", "add": 0.05 }],
         "work": [{ "stat": "luck.mul", "mul": 0.03 }]
       },

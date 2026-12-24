@@ -35,6 +35,10 @@ export function lotRarity(data: GameData, itemId: string, quality = 0): Rarity |
 export const gradeRank = (data: GameData, grade: Rarity | null): number =>
   grade ? data.rarity.grades.findIndex((g) => g.id === grade) : 0;
 
+/** 전설과 초전설: 크게 알리고, 노가다 판에서 따로 꾸민다 */
+export const isGreat = (grade: string | null | undefined): boolean =>
+  grade === 'legend' || grade === 'mythic';
+
 export const gradeColor = (data: GameData, grade: Rarity | null): string =>
   data.rarity.grades[gradeRank(data, grade)]!.color;
 

@@ -21,6 +21,8 @@ export interface ConditionContext {
   beatenDoor(doorId: string): boolean;
   /** 이 마을 사업이 완공되었는가(M6-02) */
   built(projectId: string): boolean;
+  /** 오늘이 이 하늘의 날인가(M8-06d) */
+  skyToday(skyId: string): boolean;
 }
 
 export function evaluateCondition(condition: Condition, ctx: ConditionContext): boolean {
@@ -37,6 +39,7 @@ export function evaluateCondition(condition: Condition, ctx: ConditionContext): 
   if ('boss' in condition) return ctx.beaten(condition.boss);
   if ('door' in condition) return ctx.beatenDoor(condition.door);
   if ('project' in condition) return ctx.built(condition.project);
+  if ('sky' in condition) return ctx.skyToday(condition.sky);
   if ('all' in condition) return condition.all.every((c) => evaluateCondition(c, ctx));
   if ('any' in condition) return condition.any.some((c) => evaluateCondition(c, ctx));
   return !evaluateCondition(condition.not, ctx);

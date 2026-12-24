@@ -1,5 +1,12 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
-import { dayInSeason, daysUntilMarketDay, isMarketDay, seasonOf, skyOn } from '../../core/calendar';
+import {
+  dayInSeason,
+  daysUntilMarketDay,
+  isMarketDay,
+  mapNow,
+  seasonOf,
+  skyOn,
+} from '../../core/calendar';
 import { levelProgress, pointsLeft } from '../../core/growth';
 import { currentGrade } from '../../core/progression';
 import { dayEndOf, hoursLeftOf } from '../../core/time';
@@ -118,7 +125,7 @@ const isTouch = () => matchMedia('(pointer: coarse)').matches;
 export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
-    const { places } = data.mapByRegion[s.player.regionId]!;
+    const { places } = mapNow(s, data);
     const placeName = (id: string) => places.find((p) => p.id === id)?.name ?? '';
     const next = nextTodo(s, data);
     const today = todaysGoal(s, data);

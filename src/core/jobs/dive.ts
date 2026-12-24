@@ -160,7 +160,11 @@ export function makeDivePlan(
   const breath = Math.floor(statValue(state, data, STAT.diveBreath)) + palUses({ pals }, 'breath');
   const sight = legendSight(state, data, config.id, siteId, day, hour);
   const legend =
-    sight && 'breath' in sight.def.how && sight.match.site && sight.match.when
+    sight &&
+    'breath' in sight.def.how &&
+    sight.match.site &&
+    sight.match.when &&
+    sight.match.how !== false
       ? rollLegend(state, data, sight.def, day, hour)
       : null;
   const omen = sight ? omenFor(state, data, sight) : null;

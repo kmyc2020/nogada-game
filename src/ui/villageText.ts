@@ -437,6 +437,19 @@ export const villageText = {
       go: (name: string, price: string) => `${name} 입히기 (${price})`,
       done: (gear: string, alloy: string) => `${gear}에 ${alloy}를 입혔습니다.`,
     },
+    awaken: {
+      title: '깨우기',
+      help: '초전설 재료 하나면 잠든 힘이 깨어납니다. 어느 것이든 됩니다.',
+      next: (name: string) => `깨어나면: ${name}`,
+      none: '아직 초전설 재료가 없습니다. 하늘이 달라지는 날(유성우·일식·월식·눈 보름·바닷길)에 하나씩 나옵니다.',
+      clues: '장부의 실마리에서 자리와 때를 볼 수 있습니다.',
+      go: (item: string) => `${item}로 깨우기`,
+      done: (name: string) => `${name}(으)로 깨어났습니다!`,
+      won: (name: string) => `${name}! 깨어난 채로 손에 들어왔습니다.`,
+      now: '깨어남',
+      byBoss: (foe: string, base: number, sky: number) =>
+        `${foe}를 이길 때 깨어난 채로 얻기도 합니다(지금 ${base}%, 좋아하는 날씨에는 ${sky}%).`,
+    },
     tabs: { weapon: '무기', armor: '갑옷', work: '작업 도구', gems: '보석', supplies: '준비물' },
     gems: {
       tools: '보석 자리가 있는 도구',

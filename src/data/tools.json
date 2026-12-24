@@ -256,6 +256,10 @@
     {
       "id": "tool.rod.mist",
       "name": "안개 낚싯줄",
+      "awake": {
+        "name": "새벽안개 낚싯줄",
+        "desc": "고기가 줄을 아예 모릅니다. 고비가 줄고, 더 던지고, 귀한 그림자가 두 배로 모입니다."
+      },
       "emoji": "🧵",
       "slot": "slot.rod",
       "tier": 6,
@@ -545,6 +549,10 @@
     {
       "id": "tool.lamp.thunder",
       "name": "번개 등불",
+      "awake": {
+        "name": "하늘 번개 등불",
+        "desc": "굴속이 대낮 같습니다. 파 두는 안전한 칸과 더 치는 곡괭이질이 두 배입니다."
+      },
       "emoji": "💡",
       "slot": "slot.lamp",
       "tier": 4,
@@ -697,6 +705,10 @@
     {
       "id": "tool.dive.dragon",
       "name": "용 구슬 물옷",
+      "awake": {
+        "name": "살아 있는 용 구슬 물옷",
+        "desc": "물이 비켜섭니다. 늘어나는 숨과 귀한 것이 나올 운이 두 배입니다."
+      },
       "emoji": "🐉",
       "slot": "slot.dive",
       "tier": 5,
@@ -743,6 +755,10 @@
     {
       "id": "tool.hoe.fang",
       "name": "달 이빨 낫",
+      "awake": {
+        "name": "보름달 이빨 낫",
+        "desc": "한 번 그으면 밭 한 줄이 넘어옵니다. 함께 돌보는 칸이 두 배입니다."
+      },
       "emoji": "🌙",
       "slot": "slot.hoe",
       "tier": 2,
@@ -1056,6 +1072,10 @@
     {
       "id": "tool.forge.coal_heart",
       "name": "숯 심장 화덕",
+      "awake": {
+        "name": "심장 뛰는 화덕",
+        "desc": "숯 심장이 다시 뜁니다. 한 판에 만드는 묶음과 귀한 것이 나올 운이 두 배입니다."
+      },
       "emoji": "🌋",
       "slot": "slot.forge",
       "tier": 4,
@@ -1302,6 +1322,10 @@
     {
       "id": "tool.weapon.sword7",
       "name": "달 이빨 칼",
+      "awake": {
+        "name": "보름달 이빨 칼",
+        "desc": "칼날에 보름달이 찼습니다. 구르고 처음 베는 한 대가 세 배로 들어갑니다."
+      },
       "emoji": "🌙",
       "slot": "slot.weapon",
       "style": "style.sword",
@@ -1504,6 +1528,10 @@
     {
       "id": "tool.weapon.spear7",
       "name": "번개 창",
+      "awake": {
+        "name": "하늘 여는 번개 창",
+        "desc": "찌를 때마다 하늘이 갈라집니다. 번지는 번개가 두 배로 셉니다."
+      },
       "emoji": "⚡",
       "slot": "slot.weapon",
       "style": "style.spear",
@@ -1706,6 +1734,10 @@
     {
       "id": "tool.weapon.club7",
       "name": "숯불 방망이",
+      "awake": {
+        "name": "푸른 숯불 방망이",
+        "desc": "불길이 푸르다 못해 하얗게 탑니다. 모아치면 남는 불길이 두 배로 뜨겁습니다."
+      },
       "emoji": "🌋",
       "slot": "slot.weapon",
       "style": "style.club",
@@ -1926,6 +1958,10 @@
     {
       "id": "tool.armor.vest7",
       "name": "안개 옷",
+      "awake": {
+        "name": "새벽안개 옷",
+        "desc": "입은 사람까지 안개가 됩니다. 한 싸움에 두 번, 맞아도 다치지 않습니다."
+      },
       "emoji": "🌫️",
       "slot": "slot.armor",
       "tier": 7,
@@ -1950,6 +1986,10 @@
     {
       "id": "tool.armor.vest8",
       "name": "용 비늘 갑옷",
+      "awake": {
+        "name": "살아 있는 용 비늘 갑옷",
+        "desc": "비늘이 스스로 곤두섭니다. 큰 사냥의 적에게 받는 피해가 언제나 삼 할 줄어듭니다."
+      },
       "emoji": "🐉",
       "slot": "slot.armor",
       "tier": 8,

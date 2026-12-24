@@ -233,3 +233,25 @@ test('맛보기: 알에 음식을 먹여 전설 펫을 깨우고, 범을 타고 
   await page.goto('?try=ride');
   await expect(page.getByTestId('minigame-stage')).toBeVisible();
 });
+
+test('맛보기: 하늘이 달라진 날에만 있는 별똥을 캐고, 그것으로 전설 칼을 깨운다(M8-06d)', async ({
+  page,
+}) => {
+  await page.goto('/?try=secret.flatrock_meteor');
+  await expect(async () => {
+    await page.keyboard.press('e');
+    await expect(page.getByTestId('field-toast')).toContainText('별똥 쇠', { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await page.goto('/?try=awaken');
+  await page.getByTestId('gear-tool.weapon.sword7').click();
+  await expect(page.getByTestId('awaken')).toContainText('보름달 이빨 칼');
+  await page.getByTestId('awaken-gem.meteor_iron').click();
+  await expect(page.getByTestId('gear-awake')).toBeVisible();
+  await expect(page.getByTestId('gear-panel')).toContainText('보름달 이빨 칼');
+  await expect(page.getByTestId('awaken')).toHaveCount(0);
+});
+
+test('맛보기: 바닷길이 열린 날 모랫길 끝에서 물질을 시작한다(M8-06d)', async ({ page }) => {
+  await page.goto('/?try=searoad');
+  await expect(page.getByTestId('place-dive')).toContainText('모랫길 끝');
+});

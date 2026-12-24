@@ -6,6 +6,7 @@
  * 판 계획(어종·입질 대기·건드림·고기 힘 무늬)은 코어가 정하고, 여기서는 플레이해서 성과만 만든다.
  * 판정 수치는 계획(plan.params·plan.rod)에서 읽는다. 여기 있는 상수는 연출용이다.
  */
+import { isGreat } from '../../core/rarity';
 import {
   biteWaitSec,
   biteFor,
@@ -264,7 +265,7 @@ export function createFishingScene(
     }
     // 에픽은 두 번, 전설은 세 번 크게 버틴다. 예고가 뜬 뒤 손을 떼고 버티면 된다
     const { warnSec, holdSec, pull: rushPull, slip } = plan.rush;
-    const at = plan.find?.grade === 'legend' ? plan.rush.legendAt : plan.rush.at;
+    const at = isGreat(plan.find?.grade) ? plan.rush.legendAt : plan.rush.at;
     if (isFind(p.fish) && plan.find?.grade !== 'rare') {
       if (p.rushAt === Infinity && p.progress >= (at[p.rushes] ?? Infinity)) {
         p.rushAt = now + warnSec * 1000;
@@ -767,7 +768,7 @@ export function createFishingScene(
         return label('chumming');
       case 'ready':
         if (shadowsNow().some((s) => s.itemId === plan.find?.itemId))
-          return label(plan.find?.grade === 'legend' ? 'legend' : 'glow');
+          return label(isGreat(plan.find?.grade) ? 'legend' : 'glow');
         if (plan.omen && castIndex < 1) return plan.omen.text;
         if (shadowsNow().length > 0)
           return label(chums.includes(castIndex) ? 'gathered' : 'school');

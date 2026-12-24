@@ -1,5 +1,6 @@
 /** 게임의 바탕 화면: 걸어 다니는 마을, 그 위의 상태줄·단추, 그리고 장소 창 */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { mapNow, mapOn } from '../../core/calendar';
 import { isNeighborMet } from '../../core/neighbors';
 import type { DayReport } from '../../core/state';
 import { applyUpdate } from '../../pwa/register';
@@ -79,7 +80,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
   const [skipUpdate, setSkipUpdate] = useState(false);
-  const map = data.mapByRegion[view.regionId]!;
+  const map = mapOn(data, view.regionId, view.day);
   const place =
     route.kind === 'at' ? (map.places.find((p) => p.id === route.placeId) ?? null) : null;
   const enter = (placeId: string) => open({ kind: 'at', placeId });
@@ -93,7 +94,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       onEnter: enter,
       onWalkOut(placeId) {
         // 장면은 한 번만 만들므로 지도는 그때그때 찾는다(마을을 옮겼을 수 있다)
-        const { places } = data.mapByRegion[game.getState().player.regionId]!;
+        const { places } = mapNow(game.getState(), data);
         const gate = places.find((p) => p.id === placeId)!;
         // 못 나서는 까닭(무기 없음·아직 잠김)은 준비 창이 알려 준다
         if (jobsRef.current.walkOut(gate.window.site!).some((e) => e.type === 'action/rejected'))

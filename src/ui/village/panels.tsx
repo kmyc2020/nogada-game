@@ -1,6 +1,7 @@
 /** 장소가 아닌 창: 지도·가방·장부·설정 */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { mapNow } from '../../core/calendar';
 import { termTotal } from '../../core/bank';
 import {
   currentFavor,
@@ -116,7 +117,7 @@ function MapPanel(p: {
   position(): { x: number; y: number } | null;
 }) {
   const { state, data } = p;
-  const map = data.mapByRegion[state.player.regionId]!;
+  const map = mapNow(state, data);
   const view = worldView(state, data);
   const go = (placeId: string) => open({ kind: 'at', placeId });
   return (
@@ -155,7 +156,7 @@ function MiniMap(p: {
   position(): { x: number; y: number } | null;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const map = p.data.mapByRegion[p.state.player.regionId]!;
+  const map = mapNow(p.state, p.data);
   useEffect(() => {
     const canvas = ref.current;
     const g = canvas?.getContext('2d');

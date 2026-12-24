@@ -14,6 +14,7 @@ import { createInitialState, type GameState } from '../../core/state';
 import { doorFoeId, gatesOf, roadOf } from '../../core/field';
 import { huntDoors, traceNeed } from '../../core/hunts';
 import { doorsIn } from '../../core/dsl';
+import { isLegendTime } from '../../core/legends';
 import { peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
@@ -304,6 +305,13 @@ function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][num
     if ('pet' in how) {
       s.pets.with = [addPet(s, data, how.pet).no];
     }
+  }
+  if (open.by === 'skill') {
+    // 초전설의 자리: 그 하늘이 뜬 날의 명인으로 간다(M8-06d)
+    const def = data.legendById[open.legend]!;
+    s.legends.clues[def.id] = [0, 1, 2, 3];
+    s.fame.points[data.fameByJob[def.job]!.id] = 1_000_000;
+    while (!isLegendTime(s, data, def, s.clock.day)) s.clock.day += 1;
   }
   if (open.by === 'trick') s.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = 1_000_000;
 }

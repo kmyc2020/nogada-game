@@ -764,6 +764,16 @@
             { "item": "herb.wild_ginseng", "qty": [1, 1], "weight": 3 },
             { "item": "herb.bell_mushroom", "qty": [2, 2], "weight": 3 }
           ]
+        },
+        {
+          "id": "secret.flatrock_meteor",
+          "name": "별똥 구덩이",
+          "art": "meteor",
+          "only": "legend.meteor_iron",
+          "at": [480, 940],
+          "open": { "by": "skill", "legend": "legend.meteor_iron" },
+          "again": 2,
+          "loot": [{ "item": "ore.snow_silver", "qty": [2, 3], "weight": 1 }]
         }
       ],
       "work": {
@@ -2975,6 +2985,16 @@
             { "item": "herb.deodeok", "qty": [1, 2], "weight": 3 },
             { "item": "loot.icicle", "qty": [1, 2], "weight": 2 }
           ]
+        },
+        {
+          "id": "secret.snowpass_peak",
+          "name": "꼭대기의 빛나는 꽃",
+          "art": "bloom",
+          "only": "legend.snow_elixir",
+          "at": [650, 200],
+          "open": { "by": "skill", "legend": "legend.snow_elixir" },
+          "again": 1,
+          "loot": [{ "item": "herb.deodeok", "qty": [1, 2], "weight": 1 }]
         }
       ],
       "doors": [

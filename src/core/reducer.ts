@@ -5,7 +5,7 @@
  */
 import { RECORD, STAT } from './statIds';
 import { current, produce } from 'immer';
-import type { GameData } from '../data';
+import type { DoorDef, GameData } from '../data';
 import type { Action, ActionType } from './actions';
 import { isLoggable, type FoundItem, type GameEvent, type RejectReason } from './events';
 import { LOG_LIMIT, type ActiveJob, type GameState, type Lot } from './state';
@@ -82,7 +82,7 @@ import {
   pairFor,
   rollGraft,
 } from './farm';
-import { canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
+import { isGreat, canLand, countFinds, rarityOf, recordFinds, rollFind } from './rarity';
 import { arrangePosts, orderBlock, postBlock, putAtPost, unpost } from './posts';
 import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } from './repair';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
@@ -102,6 +102,7 @@ import {
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
   alloyBlock,
+  awakenBlock,
   alloyCost,
   engraveBlock,
   engraveCost,
@@ -143,7 +144,7 @@ import {
 import { isOwnSky, isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
-import { secretFullOn, secretKey, secretLoot, secretOpen } from './secrets';
+import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
 import {
   applyFight,
   doorBeaten,
@@ -309,6 +310,29 @@ function keptSupplies(
 }
 
 /** 이긴 자리에서 펫이 따라나서면 알린다(M8-08e) */
+/**
+ * 최종 보스에게서 깨어난 채로 얻는 전설 장비(M8-06d). 제 하늘이면 확률이 높고, 못 얻을 때마다 그만큼 쌓인다.
+ * 이미 벼려 둔 것이면 그것이 깨어난다
+ */
+function winAwake(draft: GameState, ctx: HandlerContext, door: DoorDef): void {
+  const { data, before } = ctx;
+  const tool = data.tools.find((x) => x.awake && isGear(data, x) && x.made?.door === door.id);
+  if (!tool || before.gear.awake.includes(tool.id)) return;
+  const { base, sky } = data.gear.awake.drop;
+  const rate = isOwnSky(before, data, door) ? sky : base;
+  const chance = rate + (before.gear.awakeMiss[tool.id] ?? 0);
+  const { day, hour, minute } = before.clock;
+  const rng = deriveRng(before.meta.seed, 'gear.awake', day, hour, `${door.id}.${minute}`);
+  if (rng.next() * 100 >= chance) {
+    draft.gear.awakeMiss[tool.id] = chance;
+    return;
+  }
+  delete draft.gear.awakeMiss[tool.id];
+  if (!draft.tools.owned.includes(tool.id)) draft.tools.owned.push(tool.id);
+  draft.gear.awake.push(tool.id);
+  ctx.emit({ type: 'gear/awakened', toolId: tool.id, by: 'boss' });
+}
+
 function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string): void {
   const got = rollPet(draft, ctx.data, foeId);
   if (!got) return;
@@ -509,7 +533,7 @@ function finishRound(
   if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
   const plain =
     !rewards.mend && !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
-  const legend = finds.some((f) => f.grade === 'legend');
+  const legend = finds.some((f) => isGreat(f.grade));
   if (!rewards.mend && !rewards.trip) sniffTrace(draft, ctx.data, ctx.emit);
   const omen = rewards.sight && settleSight(draft, rewards.sight, legend, ctx.emit);
   if (consumed.length === 0 && sold.length === 0 && plain) {
@@ -790,6 +814,14 @@ const handlers: HandlerTable = {
     draft.gear.alloy[toolId] = alloyId;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/alloyed', toolId, alloyId, price: cost.money });
+  },
+  'gear/awaken': (draft, { toolId, itemId }, ctx) => {
+    const { data, before } = ctx;
+    const block = awakenBlock(before, data, toolId, itemId);
+    if (block) return ctx.reject(block);
+    useIngredients(draft, data, [{ itemId, qty: 1 }]);
+    draft.gear.awake.push(toolId);
+    ctx.emit({ type: 'gear/awakened', toolId, by: 'item' });
   },
   'gear/gem': (draft, { toolId, at, itemId }, ctx) => {
     const { data, before } = ctx;
@@ -1194,6 +1226,7 @@ const handlers: HandlerTable = {
       ...(guard && { rank: guard.rank }),
     });
     if (won) meetByFight(draft, ctx, boss.foeId);
+    if (won && guard?.hunt) winAwake(draft, ctx, door);
     // 처음 이기면 전설의 자리를 그린 쪽지를 받는다
     const note = !guard && firstWin && site.reward.legend && data.legendById[site.reward.legend];
     if (note)
@@ -1305,7 +1338,8 @@ const handlers: HandlerTable = {
   },
   'field/spot': (draft, { secret }, ctx) => {
     const { field } = outingOf(draft, ctx);
-    if (!field.secrets.some((s) => s.id === secret)) return ctx.reject('unknown-field');
+    if (!field.secrets.some((s) => s.id === secret && secretHere(ctx.before, ctx.data, s)))
+      return ctx.reject('unknown-field');
     if (secret in draft.fields.secrets) return ctx.reject('already-done');
     draft.fields.secrets[secret] = 0;
     ctx.emit({ type: 'field/spotted', secret });
@@ -1314,7 +1348,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const { out, field } = outingOf(draft, ctx);
     const secret = field.secrets.find((s) => s.id === id);
-    if (!secret) return ctx.reject('unknown-field');
+    if (!secret || !secretHere(before, data, secret)) return ctx.reject('unknown-field');
     if (!secretKey(before, data, secret)) return ctx.reject('locked');
     if (secretFullOn(before, secret) !== null) return ctx.reject('nothing-here');
     const first = !secretOpen(before, secret);

@@ -1,6 +1,6 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
 import { gradeColor, rarityOf } from '../core/rarity';
-import { comingSkies, isMarketDay, moonOn, seasonOf, skyOn } from '../core/calendar';
+import { comingSkies, isMarketDay, mapNow, mapOn, moonOn, seasonOf, skyOn } from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
@@ -140,7 +140,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
 
 /** 지금 하면 좋은 일 가운데 이 마을에서 할 수 있는 첫 번째(마을 위쪽 '할 일'과 길잡이 화살표가 함께 쓴다) */
 export function nextTodo(state: GameState, data: GameData): { todo: Todo; placeId: string } | null {
-  const { places } = data.mapByRegion[state.player.regionId]!;
+  const { places } = mapNow(state, data);
   const fresh = freshPlaces(state, data);
   // 덤이 붙는 새 일이 있으면 '한 판 더' 대신 그것을 권한다
   const steps = firstSteps(state, data).filter((t) => t.kind !== 'more' || fresh.length === 0);
@@ -165,7 +165,7 @@ export function freshPlaces(state: GameState, data: GameData): Place[] {
     return [];
   const left = hoursLeftOf(state, data);
   const { day } = state.clock;
-  const rated = data.mapByRegion[state.player.regionId]!.places.flatMap((place) => {
+  const rated = mapNow(state, data).places.flatMap((place) => {
     const { type } = place.window;
     const jobId =
       type === 'stall'
@@ -252,7 +252,7 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
   if (!def) return null;
   const { play } = def;
   const spot = def.spots[state.player.regionId]!;
-  const { places } = data.mapByRegion[state.player.regionId]!;
+  const { places } = mapNow(state, data);
   return {
     key: `${state.meta.seed}/${state.clock.day}/${def.id}/${state.player.regionId}`,
     kind: play.kind,
@@ -339,7 +339,7 @@ export function todaysGoal(
   if (!def || isHappeningDone(state, data)) return null;
   const { emoji, name } = def;
   if (happeningParts(def) > 0) return { emoji, name, placeId: HAPPENING_GOAL };
-  const place = data.mapByRegion[state.player.regionId]!.places.find((p) => {
+  const place = mapNow(state, data).places.find((p) => {
     const unlock = placeUnlock(data, p);
     return isTodaysPlace(state, data, p) && (!unlock || isUnlocked(state, data, unlock));
   });
@@ -350,7 +350,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const day = state.clock.day;
   const seed = state.meta.seed;
   const regionId = state.player.regionId;
-  const map = data.mapByRegion[regionId]!;
+  const map = mapOn(data, regionId, day);
   const list = todos(state, data);
   const next = nextTodo(state, data);
   const fresh = new Set(freshPlaces(state, data).map((p) => p.id));

@@ -7,6 +7,9 @@ import {
   smithTier,
   toolPrice,
   type Ingredient,
+  isAwake,
+  ownEffects,
+  toolName,
 } from '../../core/gear';
 import { isUnlocked, priced } from '../../core/progression';
 import { STAT } from '../../core/statIds';
@@ -31,6 +34,8 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+
+import { Awaken } from './awaken';
 
 const t = text.town;
 const tt = text.village.tools;
@@ -124,7 +129,7 @@ export function Shelves(p: {
                     <Tile
                       key={x.id}
                       emoji={x.emoji}
-                      name={x.name}
+                      name={toolName(state, x)}
                       sub={owned ? t.owned : formatKoreanNumber(toolPrice(state, data, x))}
                       tone={
                         !owned && state.player.money < toolPrice(state, data, x) ? 'down' : 'muted'
@@ -177,15 +182,16 @@ function ToolPanel({
       say(t.equippedNotice(tool.name));
   };
   return (
-    <Detail emoji={tool.emoji} title={tool.name} testId="tool-panel">
-      <p data-testid="tool-desc">{tool.desc}</p>
+    <Detail emoji={tool.emoji} title={toolName(state, tool)} testId="tool-panel">
+      <p data-testid="tool-desc">{isAwake(state, tool.id) ? tool.awake!.desc : tool.desc}</p>
       <div class="chips" data-testid="tool-effects">
-        {tool.effects.map((e) => (
+        {ownEffects(state, data, tool).map((e) => (
           <Chip key={e.stat} tone="good">
             {effectText(e, data)}
           </Chip>
         ))}
       </div>
+      {owned && <Awaken tool={tool} state={state} data={data} />}
       {equipped ? (
         <p class="center accent" data-testid="tool-equipped">
           ✅ {t.equipped}

@@ -33,8 +33,10 @@ import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
 import { drawBeacon, drawBonfire, drawEgg, drawGuard, drawLamps, drawWork } from './works';
+import { mapOn } from '../core/calendar';
 import {
   buildWalkMap,
+  canStand,
   findPath,
   placeAt,
   placeNear,
@@ -148,7 +150,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   const { data } = opts;
   const cfg = data.maps.walk;
   let view = opts.view;
-  let def: RegionMap = data.mapByRegion[view.regionId]!;
+  let def: RegionMap = mapOn(data, view.regionId, view.day);
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
   const [startX, startY] =
@@ -1050,9 +1052,14 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       view = next;
       todays.setView(view.happening);
       if (!moved) placeNeighbors();
-      if (moved) {
-        def = data.mapByRegion[view.regionId]!;
+      // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다
+      const now = mapOn(data, view.regionId, view.day);
+      if (now !== def) {
+        def = now;
         map = buildWalkMap(def, cfg.radius);
+        if (!moved && !canStand(def, me.x, me.y, cfg.radius)) [me.x, me.y] = def.spawn;
+      }
+      if (moved) {
         makeWalkers();
         stop();
         talk = null;

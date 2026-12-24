@@ -388,6 +388,72 @@ export function drawSecret(
     g.fill();
     if (o.open && o.full) emojiAt(g, '🌱', x + 1, y - 4 + Math.sin(now / 500), 15);
     top = 58;
+  } else if (art === 'meteor') {
+    // 연기 나는 구덩이와 아직 달아 있는 별똥
+    for (const [rx, ry, dy, c] of [
+      [46, 22, 0, '#6f5a45'],
+      [38, 17, -1, '#4c3b2d'],
+      [28, 12, 1, '#2f2520'],
+    ] as const) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y + dy, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (const [dx, dy, r] of [
+      [-44, 6, 6],
+      [43, 9, 7],
+      [-30, 19, 5],
+      [27, 20, 5],
+    ] as const)
+      disc(g, x + dx, y + dy, r, '#7d6750');
+    if (o.full) {
+      disc(g, x, y - 6, 26 + Math.sin(now / 240) * 3, 'rgba(255,146,43,0.35)');
+      disc(g, x, y - 6, 14, '#5a4a4a');
+      disc(g, x - 3, y - 9, 9, '#ff922b');
+      disc(g, x - 5, y - 11, 4.5, '#ffe066');
+    }
+    for (let i = 0; i < 4; i++) {
+      const q = (now / 2600 + i / 4) % 1;
+      disc(
+        g,
+        x + Math.sin(now / 700 + i * 2) * 8 + (i - 1.5) * 9,
+        y - 12 - q * 62,
+        6 + q * 9,
+        `rgba(235,232,226,${0.42 * (1 - q)})`,
+      );
+    }
+    top = 66;
+  } else if (art === 'bloom') {
+    // 달빛을 받는 눈 무더기와 푸른 꽃
+    shadow(g, x, y + 4, 30);
+    g.fillStyle = '#eef6fb';
+    g.beginPath();
+    g.ellipse(x, y, 32, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    if (o.full) {
+      disc(g, x, y - 26, 34 + Math.sin(now / 420) * 4, 'rgba(165,216,255,0.34)');
+      g.strokeStyle = '#4d9c84';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x, y - 2);
+      g.quadraticCurveTo(x - 5, y - 16, x, y - 28);
+      g.stroke();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + Math.sin(now / 900) * 0.08;
+        g.fillStyle = i % 2 ? '#74c0fc' : '#d0ebff';
+        g.beginPath();
+        g.ellipse(x + Math.cos(a) * 9, y - 30 + Math.sin(a) * 9, 8, 4.5, a, 0, Math.PI * 2);
+        g.fill();
+      }
+      disc(g, x, y - 30, 4.5, '#fff3bf');
+    } else disc(g, x, y - 5, 5, '#c9dbe6');
+    for (let i = 0; i < 5; i++) {
+      const q = (now / 3400 + i / 5) % 1;
+      const drift = Math.sin(now / 800 + i * 1.7) * 16;
+      disc(g, x + drift, y - 6 - q * 58, 2.2, `rgba(255,255,255,${0.9 * (1 - q)})`);
+    }
+    top = 62;
   } else {
     // 너구리 창고: 발자국을 읽을 줄 모르면 낙엽 더미로만 보인다
     shadow(g, x, y + 4, 26);

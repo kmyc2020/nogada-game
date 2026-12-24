@@ -1090,6 +1090,8 @@ export const text = {
       'secret-islet': '물이 깊다. 헤엄 잘 치는 친구가 있으면…',
       'secret-ledge': '가파르다. 벼랑을 타는 친구가 있으면…',
       'secret-crack': '바위틈이 많다. 어느 틈인지 적힌 쪽지가 있으면…',
+      'secret-meteor': '아직 이 돌은 깨지지 않는다… 광부 솜씨가 더 익어야겠다',
+      'secret-bloom': '손을 대니 눈이 되어 흩어진다… 산을 더 알아야겠다',
       'secret-store': '발자국이 어지럽다. 읽을 줄 알면…',
       doorShut: '굳게 닫혀 있다',
       doorLate: '오늘은 늦었다',

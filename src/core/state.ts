@@ -19,7 +19,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 37;
+export const SAVE_VERSION = 38;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -278,6 +278,10 @@ export interface GameState {
     gems: Record<string, string[]>;
     /** 입힌 쇠(M8-09b): 도구 ID → 쇠 ID */
     alloy: Record<string, string>;
+    /** 깨어난 전설 장비와 작업 도구(M8-06d)의 도구 ID */
+    awake: string[];
+    /** 최종 보스에게서 깨어난 장비를 못 얻을 때마다 쌓이는 확률(%). 도구 ID마다, 얻으면 지운다 */
+    awakeMiss: Record<string, number>;
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
@@ -385,7 +389,17 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     depots: {},
     visits: {},
     tools: { owned: [...start.tools], equipped },
-    gear: { plus: {}, quality: {}, trait: {}, wear: {}, keen: {}, gems: {}, alloy: {} },
+    gear: {
+      plus: {},
+      quality: {},
+      trait: {},
+      wear: {},
+      keen: {},
+      gems: {},
+      alloy: {},
+      awake: [],
+      awakeMiss: {},
+    },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
     pets: {

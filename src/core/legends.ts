@@ -8,11 +8,12 @@
 import { onJob } from './gems';
 import { giftsOf, hasPet, isWith } from './pets';
 import type { GameData, LegendDef, ToolDef } from '../data';
-import { moonOn } from './calendar';
+import { moonOn, skyOn } from './calendar';
 import type { GameEvent } from './events';
 import { careAverage, isRipe } from './farm';
 import { fameTier } from './fame';
 import { isUnlocked, statValue } from './progression';
+import { neighborRecord } from './neighbors';
 import { gradeColor, type Find } from './rarity';
 import { deriveRng } from './rng';
 import type { GameState, Planting } from './state';
@@ -26,8 +27,10 @@ export interface LegendsState {
   clues: Record<string, number[]>;
   /** 전설 ID → 조건이 맞았는데 못 만난 판 수 */
   misses: Record<string, number>;
+  /** 전설 ID → 마지막으로 만난 날(M8-06d) */
+  last: Record<string, number>;
 }
-export const NEW_LEGENDS: LegendsState = { clues: {}, misses: {} };
+export const NEW_LEGENDS: LegendsState = { clues: {}, misses: {}, last: {} };
 
 export const CLUES = { rumor: 0, site: 1, when: 2, how: 3 } as const;
 
@@ -47,25 +50,48 @@ export interface LegendMatch {
 
 export const isFullMatch = (m: LegendMatch): boolean => m.site && m.when && m.how === true;
 
-/** 그날(그리고 그 시각)이 이 전설의 때인지 */
-export function isLegendTime(
+/** 그날(그리고 그 시각)이 이 전설의 때인지. 초전설은 하루에 하나라, 이미 만난 날은 아니다 */
+export const isLegendTime = (
+  state: GameState,
+  data: GameData,
+  def: LegendDef,
+  day: number,
+  hour = Infinity,
+): boolean =>
+  !(isMythic(data, def) && state.legends.last[def.id] === day) &&
+  isRightSky(state, data, def, day, hour);
+
+/** 달·날씨·하늘·시각이 맞는지 */
+export function isRightSky(
   state: GameState,
   data: GameData,
   def: LegendDef,
   day: number,
   hour = Infinity,
 ): boolean {
-  const { moon, weather, high, rainbow, fromHour } = def.when;
-  const skyOn = high ? peakWeatherOn : weatherOn;
+  const { moon, weather, high, rainbow, sky, next, fromHour } = def.when;
+  const airOn = high ? peakWeatherOn : weatherOn;
+  const has = (d: number) => skyOn(data, d).some((s) => s.id === sky);
   if (moon && moonOn(data, day) !== moon) return false;
-  if (weather && skyOn(data, state.meta.seed, day).id !== weather) return false;
+  if (weather && airOn(data, state.meta.seed, day).id !== weather) return false;
+  if (sky && !has(day) && !(next && has(day - 1))) return false;
   if (rainbow && !isRainbowUp(state, data, day)) return false;
   return hour >= (fromHour ?? 0);
 }
 
+/** 전설인지 초전설인지 */
+export const legendGrade = (data: GameData, def: LegendDef) =>
+  data.itemById[def.item]!.rarity as 'legend' | 'mythic';
+const isMythic = (data: GameData, def: LegendDef) => legendGrade(data, def) === 'mythic';
+
+/** 그 전설을 캘 솜씨가 있는지: 방법에 명성 단이 적힌 것만 본다 */
+export const hasSkill = (state: GameState, data: GameData, def: LegendDef): boolean =>
+  !('trick' in def.how) || jobTier(state, data, def.job) >= (def.how.trick ?? 0);
+
 /** 조건이 맞은 판에서 만날 확률 */
 export function legendChance(state: GameState, data: GameData, def: LegendDef): number {
-  const { base, perMiss } = data.legends.chance;
+  if (def.sure) return 1;
+  const { base, perMiss } = isMythic(data, def) ? data.legends.mythic : data.legends.chance;
   const missed = state.legends.misses[def.id] ?? 0;
   return Math.min(
     1,
@@ -83,7 +109,8 @@ export function rollLegend(
 ): Find | null {
   const rng = deriveRng(state.meta.seed, 'legend', day, hour, def.id);
   if (rng.next() >= legendChance(state, data, def)) return null;
-  return { itemId: def.item, grade: 'legend', color: gradeColor(data, 'legend') };
+  const grade = legendGrade(data, def);
+  return { itemId: def.item, grade, color: gradeColor(data, grade) };
 }
 
 /** 판을 하는 동안 보이는 징조 */
@@ -122,7 +149,8 @@ export function legendSight(
         how: null,
       };
       if ('bait' in def.how) match.how = def.how.bait === bait;
-      if ('trick' in def.how) match.how = jobTier(state, data, jobId) >= def.how.trick;
+      if (!hasSkill(state, data, def)) match.how = false;
+      else if ('trick' in def.how && !('breath' in def.how)) match.how = true;
       return { def, match };
     });
   return pickSight(seen);
@@ -136,7 +164,11 @@ const jobTier = (state: GameState, data: GameData, jobId: string) => {
 const pickSight = (seen: LegendSight[]): LegendSight | null =>
   seen.reduce<LegendSight | null>(
     (best, s) =>
-      score(s.match) >= 2 && score(s.match) > (best ? score(best.match) : 0) ? s : best,
+      // 둘 다 맞으면 뒤에 적힌 초전설이 먼저다
+      score(s.match) >= 2 &&
+      score(s.match) >= (best ? score(best.match) + Number(!isFullMatch(s.match)) : 0)
+        ? s
+        : best,
     null,
   );
 
@@ -149,14 +181,14 @@ export function searchSight(
   const { day } = state.clock;
   return pickSight(
     data.legends.legends.flatMap((def) =>
-      'pet' in def.how && def.site === secretId
+      def.site === secretId
         ? [
             {
               def,
               match: {
                 site: true,
                 when: isLegendTime(state, data, def, day),
-                how: isWith(state, def.how.pet),
+                how: 'pet' in def.how ? isWith(state, def.how.pet) : hasSkill(state, data, def),
               },
             },
           ]
@@ -176,11 +208,15 @@ export function harvestSight(
   );
   const seen = data.legends.legends.flatMap((def) => {
     const { how, plots } = def;
-    if (!plots || !('moss' in how)) return [];
+    if (!plots) return [];
     const when = isLegendTime(state, data, def, state.clock.day, state.clock.hour);
     return crops.map((list) => {
-      const fed = list.filter((p) => p.moss && careAverage(data, p) >= how.care).length;
-      return { def, match: { site: list.length >= plots, when, how: fed >= plots } };
+      const site = list.length >= plots && (!def.crop || list[0]!.cropId === def.crop);
+      const good = 'moss' in how && list.filter((p) => p.moss && careAverage(data, p) >= how.care);
+      return {
+        def,
+        match: { site, when, how: good ? good.length >= plots : hasSkill(state, data, def) },
+      };
     });
   });
   return pickSight(seen);
@@ -210,7 +246,7 @@ export function omenFor(
 ): LegendOmen | null {
   const known = cluesOf(state, def.id);
   if (!isFullMatch(match) && cluesFrom(match).every((c) => known.includes(c))) return null;
-  return { legendId: def.id, color: gradeColor(data, 'legend'), text: def.omen };
+  return { legendId: def.id, color: gradeColor(data, legendGrade(data, def)), text: def.omen };
 }
 
 /** 실마리를 적는다(초안을 바꾼다). 새로 알게 된 번호만 돌려준다 */
@@ -244,6 +280,7 @@ export function settleSight(
   for (const clue of fresh) emit({ type: 'legend/clue', id: def.id, clue, from: 'omen' });
   if (got) {
     draft.legends.misses[def.id] = 0;
+    draft.legends.last[def.id] = draft.clock.day;
     draft.stats[`legends.${def.id}`] = (draft.stats[`legends.${def.id}`] ?? 0) + 1;
     return null;
   }
@@ -261,6 +298,8 @@ export function gatherClues(
   events: GameEvent[],
 ): void {
   const { legends, fame, fameAll } = data.legends;
+  // 초전설의 실마리는 아래에서 한꺼번에 듣는다
+  const plain = legends.filter((l) => !isMythic(data, l));
   const learn = (def: LegendDef, from: 'neighbor' | 'fame' | 'find') => {
     for (const clue of learnClues(draft, def, nextClue(draft, def)))
       events.push({ type: 'legend/clue', id: def.id, clue, from });
@@ -268,7 +307,7 @@ export function gatherClues(
   const epic = (jobId: string, finds: readonly { grade: string }[] | undefined) => {
     for (const f of finds ?? []) {
       if (f.grade !== 'epic') continue;
-      const def = legends.find((l) => l.job === jobId && !isLegendKnown(draft, l));
+      const def = plain.find((l) => l.job === jobId && !isLegendKnown(draft, l));
       if (def) learn(def, 'find');
     }
   };
@@ -279,12 +318,24 @@ export function gatherClues(
     } else if (e.type === 'fame/raised') {
       const from = fameTier(before, data, e.field);
       const steps = fame.filter((t) => t > from && t <= e.tier).length;
-      for (const def of legends)
+      for (const def of plain)
         if (data.fameByJob[def.job]?.id === e.field)
           for (let i = 0; i < (e.tier >= fameAll ? def.clues.length : steps); i++)
             learn(def, 'fame');
     } else if (e.type === 'job/completed') epic(e.jobId, e.finds);
     else if (e.type === 'farm/harvested') epic(data.jobs.farmcare.id, e.finds);
+  }
+  // 초전설: 그 분야의 전설을 하나 찾거나, 그 분야 이웃의 이야기를 끝까지 들으면 모두 안다
+  for (const def of legends) {
+    if (!isMythic(data, def) || isLegendKnown(draft, def)) continue;
+    const field = data.fameByJob[def.job]?.id;
+    const met = plain.some(
+      (l) => data.fameByJob[l.job]?.id === field && (draft.stats[`legends.${l.id}`] ?? 0) > 0,
+    );
+    const friend = data.neighbors.people.some(
+      (n) => n.field === field && neighborRecord(draft, n.id).told >= n.hearts.length,
+    );
+    if (met || friend) while (!isLegendKnown(draft, def)) learn(def, met ? 'find' : 'neighbor');
   }
 }
 
@@ -313,21 +364,27 @@ export function legendsToday(state: GameState, data: GameData): LegendDef[] {
     if (!isLegendKnown(state, def) || !isLegendTime(state, data, def, day)) return false;
     const job = data.jobById[def.job]!;
     if (def.plots) {
-      const { how, plots } = def;
-      const care = 'moss' in how ? how.care : 0;
+      const { how, plots, crop } = def;
       const ready = state.farm.plantings.filter(
-        (p) => p.moss && careAverage(data, p) >= care && isRipe(data, p, day),
+        (p) =>
+          isRipe(data, p, day) &&
+          (!crop || p.cropId === crop) &&
+          (!('moss' in how) || (p.moss && careAverage(data, p) >= how.care)),
       );
+      if (!hasSkill(state, data, def)) return false;
       return ready.some((p) => ready.filter((q) => q.cropId === p.cropId).length >= plots);
+    }
+    if (!hasSkill(state, data, def)) return false;
+    const field = fieldOfSecret(data, def.site!);
+    if (field) {
+      const { how } = def;
+      const known = !('pet' in how) || giftsOf(state, how.pet) > 0 || hasPet(state, how.pet);
+      return (
+        known && isUnlocked(state, data, field.unlock) && state.fields.secrets[def.site!] !== day
+      );
     }
     if (!isUnlocked(state, data, job.unlock)) return false;
     if (isJobClosedByWeather(data, state.meta.seed, day, job.id)) return false;
-    if ('trick' in def.how && jobTier(state, data, job.id) < def.how.trick) return false;
-    if ('pet' in def.how) {
-      const field = fieldOfSecret(data, def.site!)!;
-      const known = giftsOf(state, def.how.pet) > 0 || hasPet(state, def.how.pet);
-      if (!known || !isUnlocked(state, data, field.unlock)) return false;
-    }
     if (rodNeeded(state, data, def)) return false;
     const start = Math.max(hour, def.when.fromHour ?? 0);
     return hoursLeftOf(state, data) >= job.hours && start + job.hours <= dayEndOf(state, data);

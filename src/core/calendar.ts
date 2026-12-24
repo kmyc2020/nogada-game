@@ -1,5 +1,6 @@
 /** 달력: 계절·해·장날 (PLAN §4.2). 상태 없이 날짜와 데이터만으로 계산한다 */
-import type { GameData, SkyDef } from '../data';
+import type { GameData, RegionMap, SkyDef } from '../data';
+import type { GameState } from './state';
 
 /** 0부터 시작하는 계절 순번(해가 바뀌면 다시 0) */
 export function seasonIndex(data: GameData, day: number): number {
@@ -87,3 +88,24 @@ export function comingSkies(data: GameData, today: number): { sky: SkyDef; day: 
     .filter((c) => c.day - today <= data.world.sky.hintDays)
     .sort((a, b) => a.day - b.day);
 }
+
+const isles = new WeakMap<RegionMap, RegionMap>();
+/** 오늘의 마을 지도: 바닷길이 열린 날에는 모랫길과 그 끝의 자리가 더해진다(M8-06d) */
+export function mapOn(data: GameData, regionId: string, day: number): RegionMap {
+  const map = data.mapByRegion[regionId]!;
+  const { seaIsle } = map;
+  if (!seaIsle || !skyOn(data, day).some((s) => s.look === 'searoad')) return map;
+  let open = isles.get(map);
+  if (!open) {
+    open = {
+      ...map,
+      areas: [...map.areas, ...seaIsle.areas.map((a) => ({ kind: 'sand' as const, ...a }))],
+      places: [...map.places, seaIsle.place],
+    };
+    isles.set(map, open);
+  }
+  return open;
+}
+
+export const mapNow = (state: GameState, data: GameData): RegionMap =>
+  mapOn(data, state.player.regionId, state.clock.day);

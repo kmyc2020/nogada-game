@@ -2,7 +2,8 @@
 import type { GameData, TraitDef } from '../data';
 import type { DuelTalents } from './duel';
 import { hasTrick } from './fame';
-import { alloyOf, traitOf } from './gear';
+import { gradeColor } from './rarity';
+import { alloyOf, isAwake, traitOf } from './gear';
 import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
 import { gearInUse } from './repair';
@@ -43,7 +44,10 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   return {
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
-    blade: alloyOf(state, data, weapon.id)?.color ?? null,
+    // 깨어난 무기는 제 빛을 낸다(M8-06d)
+    blade: isAwake(state, weapon.id)
+      ? gradeColor(data, 'mythic')
+      : (alloyOf(state, data, weapon.id)?.color ?? null),
     glow: gemGlow(state, data, weapon.id),
     maxHp: Math.round(stats[STAT.combatHp]!),
     attackMul: stats[STAT.combatAttack]! / 10,

@@ -49,6 +49,7 @@ export type Condition =
   | { boss: string }
   | { door: string }
   | { project: string }
+  | { sky: string }
   | { all: Condition[] }
   | { any: Condition[] }
   | { not: Condition };
@@ -70,6 +71,8 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ door: contentId }),
     /** 이 마을 사업이 완공되었다(M6-02) */
     z.strictObject({ project: contentId }),
+    /** 오늘이 이 하늘의 날이다(M8-06d) */
+    z.strictObject({ sky: contentId }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
     z.strictObject({ not: conditionSchema }),
@@ -250,6 +253,8 @@ export const toolSchema = z.strictObject({
       door: contentId.optional(),
     })
     .optional(),
+  /** 깨어난 모습(M8-06d). 힘은 gear.json awake를 따른다. 전설 장비와 전설 작업 도구에만 있다 */
+  awake: z.strictObject({ name, desc: z.string().min(1).max(120) }).optional(),
   /** 플레이어에게 보이는 설명: 이 도구가 무엇을 얼마나 좋게 하는지(M2-16) */
   desc: z.string().min(1).max(200),
   /** 가격(냥). 시작 지급 도구는 0 */
@@ -1960,6 +1965,15 @@ export const gearSchema = z.strictObject({
   }),
   /** 벼린 장비의 품질 한 단계에 오르는 비율 */
   qualityRate: positive,
+  /**
+   * 깨어난 전설 장비(M8-06d): 더하는 힘에 add, 곱하는 힘에 mul을 곱한다.
+   * drop = 최종 보스를 이겼을 때 깨어난 채로 얻을 확률(%). 제 하늘이면 sky. 못 얻을 때마다 그날 확률만큼 쌓인다
+   */
+  awake: z.strictObject({
+    add: z.number().min(1),
+    mul: z.number().min(1),
+    drop: z.strictObject({ base: count, sky: count }),
+  }),
   /** 대장장이가 있는 지역과 다룰 수 있는 장비 단계 */
   smiths: z
     .array(z.strictObject({ region: contentId, maxTier: z.number().int().positive() }))
@@ -3060,6 +3074,8 @@ export const legendsSchema = z.strictObject({
   book: z.strictObject({ name: sentence }),
   /** 세 조건이 맞을 때 만날 확률, 못 만날 때마다 더하는 확률 */
   chance: z.strictObject({ base: share, perMiss: share }),
+  /** 초전설(M8-06d)의 확률 */
+  mythic: z.strictObject({ base: share, perMiss: share }),
   /** 그 분야의 명성이 이 단에 오르면 전설마다 실마리 하나 */
   fame: z.array(count).min(1),
   /** 이 단에 오르면 그 분야 전설의 남은 실마리를 모두 안다. 명성만으로도 끝까지 모인다 */
@@ -3075,6 +3091,10 @@ export const legendsSchema = z.strictObject({
         plots: count.optional(),
         /** 낚시: 고기의 힘 */
         power: count.optional(),
+        /** 밭: 이 작물이어야 한다 */
+        crop: contentId.optional(),
+        /** 조건이 맞으면 반드시 만난다(하루에 한 번만 살펴보는 곳) */
+        sure: z.literal(true).optional(),
         /** 나타나는 거리(없으면 아무 데나) */
         reach: z.tuple([share, share]).optional(),
         when: z.strictObject({
@@ -3083,14 +3103,17 @@ export const legendsSchema = z.strictObject({
           /** 마을이 아니라 높은 산의 날씨로 본다 */
           high: z.literal(true).optional(),
           rainbow: z.literal(true).optional(),
+          /** 하늘의 날. next = 그 이튿날까지 */
+          sky: contentId.optional(),
+          next: z.literal(true).optional(),
           fromHour: count.optional(),
         }),
         how: z.union([
           z.strictObject({ bait: contentId }),
           z.strictObject({ trick: count }),
           z.strictObject({ moss: z.literal(true), care: share }),
-          /** 숨을 이 비율보다 많이 남기고 row째 줄의 문에 들어간다 */
-          z.strictObject({ breath: share, row: count }),
+          /** 숨을 이 비율보다 많이 남기고 row째 줄의 문에 들어간다. trick = 그 분야 명성이 이 단이어야 */
+          z.strictObject({ breath: share, row: count, trick: count.optional() }),
           /** 이 동료와 함께 간다 */
           z.strictObject({ pet: contentId }),
         ]),
@@ -3281,6 +3304,10 @@ export const mapsSchema = z.strictObject({
           .default([]),
         /** 바닷길이 열리는 날 드러나는 모랫길(M8-07c) */
         seaRoad: z.array(point).min(2).optional(),
+        /** 바닷길이 열린 날에만 걸어갈 수 있는 땅과 그 끝의 자리(M8-06d) */
+        seaIsle: z
+          .strictObject({ areas: z.array(z.strictObject(rect)).min(1), place: placeSchema })
+          .optional(),
         /** 고용한 일꾼이 서 있을 자리(일터 ID별) */
         crews: z.record(contentId, z.array(point).min(1)),
         /** 오가는 주민. marketDay면 장날에만 나온다 */
@@ -3460,7 +3487,19 @@ export const fieldsSchema = z.strictObject({
             z.strictObject({
               id: contentId,
               name,
-              art: z.enum(['wall', 'burrow', 'nest', 'islet', 'ledge', 'store', 'crack']),
+              art: z.enum([
+                'wall',
+                'burrow',
+                'nest',
+                'islet',
+                'ledge',
+                'store',
+                'crack',
+                'meteor',
+                'bloom',
+              ]),
+              /** 이 전설의 때에만 생긴다(M8-06d) */
+              only: contentId.optional(),
               at: point,
               look: point.optional(),
               open: z.discriminatedUnion('by', [
@@ -3469,6 +3508,8 @@ export const fieldsSchema = z.strictObject({
                 z.strictObject({ by: z.literal('trick') }),
                 // 수첩에 그 전설의 자리가 적혀 있으면
                 z.strictObject({ by: z.literal('clue'), legend: contentId }),
+                // 그 전설을 캘 솜씨(명성 단)가 있으면
+                z.strictObject({ by: z.literal('skill'), legend: contentId }),
               ]),
               again: z.number().int().positive(),
               loot: z

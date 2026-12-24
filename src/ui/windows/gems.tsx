@@ -11,7 +11,6 @@ import {
   scaleGem,
   socketsOf,
 } from '../../core/gems';
-import { gearPlus } from '../../core/gear';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { Effect, GameData, ToolDef } from '../../data';
@@ -58,7 +57,7 @@ export function Gems({ state, data }: { state: GameState; data: GameData }) {
           <Tile
             key={x.id}
             emoji={x.emoji}
-            name={plusName(x, gearPlus(state, x.id))}
+            name={plusName(state, x)}
             sub={
               gemsIn(state, x.id)
                 .map((id) => data.itemById[id]?.emoji)

@@ -4,6 +4,7 @@ import {
   isLegendKnown,
   isLegendTime,
   legendChance,
+  legendGrade,
   legendsToday,
   rodNeeded,
 } from '../../core/legends';
@@ -17,7 +18,6 @@ const t = text.village.legend;
 
 export function CluesView({ state, data }: { state: GameState; data: GameData }) {
   const { legends } = data.legends;
-  const look = gradeLook(data, 'legend');
   const heard = legends.filter((l) => cluesOf(state, l.id).length > 0);
   const today = legendsToday(state, data);
   return (
@@ -28,6 +28,7 @@ export function CluesView({ state, data }: { state: GameState; data: GameData })
         const known = isLegendKnown(state, def);
         const found = isFound(state, def.item);
         const item = data.itemById[def.item]!;
+        const look = gradeLook(data, legendGrade(data, def));
         const missed = state.legends.misses[def.id] ?? 0;
         const now = today.includes(def);
         const rod = known ? rodNeeded(state, data, def) : null;

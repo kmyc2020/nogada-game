@@ -5,11 +5,23 @@
 import { isWith } from './pets';
 import type { FieldDef, GameData } from '../data';
 import { hasTrick } from './fame';
-import { CLUES, cluesOf, isFullMatch, rollLegend, searchSight } from './legends';
+import {
+  CLUES,
+  cluesOf,
+  hasSkill,
+  isFullMatch,
+  isRightSky,
+  rollLegend,
+  searchSight,
+} from './legends';
 import { deriveRng } from './rng';
 import type { GameState } from './state';
 
 export type SecretDef = FieldDef['secrets'][number];
+
+/** 오늘 그 자리에 있는지. 초전설의 자리는 제 하늘이 뜬 날에만 생긴다(M8-06d) */
+export const secretHere = (state: GameState, data: GameData, { only }: SecretDef): boolean =>
+  !only || isRightSky(state, data, data.legendById[only]!, state.clock.day);
 
 /** 마지막으로 꺼낸 날. 0 = 보기만 함, 없으면 아직 못 봄 */
 const takenOn = (state: GameState, id: string): number | undefined => state.fields.secrets[id];
@@ -31,6 +43,7 @@ export function secretKey(state: GameState, data: GameData, secret: SecretDef): 
   if (open.by === 'bomb') return (state.fields.out?.bombs ?? 0) > 0;
   if (open.by === 'pet') return isWith(state, open.pet);
   if (open.by === 'clue') return cluesOf(state, open.legend).includes(CLUES.site);
+  if (open.by === 'skill') return hasSkill(state, data, data.legendById[open.legend]!);
   return hasTrick(state, data, data.jobs.explore.id);
 }
 
