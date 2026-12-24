@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { wearsRobe } from '../../core/abyss';
 import { seasonOf } from '../../core/calendar';
-import { companions, petGlow } from '../../core/pets';
+import { companions, petLook } from '../../core/pets';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { drawFigure, HERO, setRobe, shadow } from '../../gfx/figure';
@@ -98,7 +98,7 @@ function Portrait({ data, state }: { data: GameData; state: GameState }) {
     drawFigure(g, HERO, { look: 0.6 });
     g.restore();
     companions(state, data).forEach((p, i) =>
-      drawPet(g, p.def.emoji, 60 + i * 34, 36, 0, { size: 24, glow: petGlow(data, p) }),
+      drawPet(g, p.def.emoji, 60 + i * 34, 36, 0, { ...petLook(data, p), size: 24 }),
     );
   }, [data, state]);
   return <canvas ref={ref} class="slot__pic" aria-hidden="true" />;

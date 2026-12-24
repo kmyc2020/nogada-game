@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패. pace = 걸음과 재주 부리러 달려가는 빠르기, grow(등급) = 모습이 달라지는 레벨, grow(펫)·grown(승급해 온 펫, 재주 종류마다) = 자랄 때마다 재주에 붙는 새 힘(M9-04)",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -14,7 +14,8 @@
         "help": 1.25
       },
       "price": 150,
-      "work": [0.06, 0.08, 0.1, 0.12, 0.15]
+      "work": [0.06, 0.08, 0.1, 0.12, 0.15],
+      "pace": 1
     },
     "rare": {
       "cap": 20,
@@ -32,7 +33,8 @@
         "cost": [1, 1, 2, 2, 3]
       },
       "price": 700,
-      "work": [0.25, 0.28, 0.31, 0.33, 0.35]
+      "work": [0.25, 0.28, 0.31, 0.33, 0.35],
+      "pace": 1.1
     },
     "epic": {
       "cap": 30,
@@ -50,7 +52,8 @@
         "cost": [1, 1, 2, 2, 3]
       },
       "price": 3000,
-      "work": [0.5, 0.55, 0.6, 0.65, 0.7]
+      "work": [0.5, 0.55, 0.6, 0.65, 0.7],
+      "pace": 1.25
     },
     "legend": {
       "cap": 50,
@@ -59,10 +62,19 @@
         "step": 30,
         "cost": [1, 1, 2, 2, 3]
       },
-      "drop": { "unlock": { "grade": "grade.g5" }, "chance": 0.25, "miss": 0.15, "odd": 0 },
+      "drop": {
+        "unlock": {
+          "grade": "grade.g5"
+        },
+        "chance": 0.25,
+        "miss": 0.15,
+        "odd": 0
+      },
       "fine": 3,
       "price": 15000,
-      "work": [1, 1.2, 1.4, 1.7, 2]
+      "work": [1, 1.2, 1.4, 1.7, 2],
+      "pace": 1.5,
+      "grow": [100, 200]
     },
     "mythic": {
       "cap": 100,
@@ -70,10 +82,15 @@
       "raise": {
         "step": 100,
         "cost": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-        "past": { "item": "loot.sun_shard", "power": 0.05 }
+        "past": {
+          "item": "loot.sun_shard",
+          "power": 0.05
+        }
       },
       "drop": {
-        "unlock": { "grade": "grade.g5" },
+        "unlock": {
+          "grade": "grade.g5"
+        },
         "chance": 0.01,
         "miss": 0,
         "odd": 0,
@@ -81,7 +98,9 @@
       },
       "fine": 3,
       "price": 100000,
-      "work": [4.5, 5.5, 6.5, 7.7, 9]
+      "work": [4.5, 5.5, 6.5, 7.7, 9],
+      "pace": 1.8,
+      "grow": [100, 300, 1000]
     }
   },
   "fuse": 3,
@@ -89,8 +108,16 @@
   "company": 2,
   "slots": [1, 1, 12, 20, 30, 40, 55, 70, 85, 100],
   "extra": {
-    "tonic": { "item": "supply.pal_tonic", "add": 2, "days": 3 },
-    "meal": { "minTier": 3, "add": [1, 2], "days": 3 }
+    "tonic": {
+      "item": "supply.pal_tonic",
+      "add": 2,
+      "days": 3
+    },
+    "meal": {
+      "minTier": 3,
+      "add": [1, 2],
+      "days": 3
+    }
   },
   "attrs": [
     {
@@ -980,8 +1007,15 @@
       "emoji": "🐖",
       "sound": "꾸르릉!",
       "rarity": "legend",
-      "from": { "foes": ["foe.charcoal"], "odd": [], "egg": "loot.egg_charcoal_pig" },
-      "likes": { "categories": [], "items": ["ore.coal", "crop.potato", "crop.radish"] },
+      "from": {
+        "foes": ["foe.charcoal"],
+        "odd": [],
+        "egg": "loot.egg_charcoal_pig"
+      },
+      "likes": {
+        "categories": [],
+        "items": ["ore.coal", "crop.potato", "crop.radish"]
+      },
       "field": "mine",
       "desc": "등에 숯불이 켜진 돼지입니다. 코로 킁킁대면 돌 속의 불씨가 깨어납니다.",
       "trick": {
@@ -1018,6 +1052,18 @@
           "uses": 1,
           "desc": "화덕의 쇠가 저절로 식지 않습니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "꺼지지 않는 숯불",
+          "kind": "strike",
+          "value": 1.5
+        },
+        {
+          "name": "큰불",
+          "kind": "fury",
+          "value": 0.3
+        }
       ]
     },
     {
@@ -1026,8 +1072,15 @@
       "emoji": "🕷️",
       "sound": "사각사각!",
       "rarity": "legend",
-      "from": { "foes": ["foe.mist_spider"], "odd": [], "egg": "loot.egg_tiny_spider" },
-      "likes": { "categories": [], "items": ["supply.worm", "herb.dried_mushroom", "loot.egg"] },
+      "from": {
+        "foes": ["foe.mist_spider"],
+        "odd": [],
+        "egg": "loot.egg_tiny_spider"
+      },
+      "likes": {
+        "categories": [],
+        "items": ["supply.worm", "herb.dried_mushroom", "loot.egg"]
+      },
       "field": "farm",
       "desc": "손바닥만 한 거미입니다. 밭둑에 은빛 그물을 치고 하루 종일 자랑합니다.",
       "trick": {
@@ -1058,6 +1111,18 @@
           "uses": 1,
           "desc": "거미줄에 널어서 한 묶음 더 말립니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "은실 감기",
+          "kind": "stun",
+          "value": 1.2
+        },
+        {
+          "name": "그물 지붕",
+          "kind": "shield",
+          "value": 1
+        }
       ]
     },
     {
@@ -1066,8 +1131,15 @@
       "emoji": "🐍",
       "sound": "쉬이잉!",
       "rarity": "legend",
-      "from": { "foes": ["foe.thunder_imugi"], "odd": [], "egg": "loot.egg_little_imugi" },
-      "likes": { "categories": ["fish"], "items": [] },
+      "from": {
+        "foes": ["foe.thunder_imugi"],
+        "odd": [],
+        "egg": "loot.egg_little_imugi"
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": []
+      },
       "field": "sea",
       "desc": "머리에 작은 뿔이 돋았습니다. 물속에서는 제가 벌써 용인 줄 압니다.",
       "trick": {
@@ -1103,6 +1175,18 @@
           "uses": 8,
           "desc": "숨을 나눠 줘서 여덟 칸 더 헤엄칩니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "되살아난 샘",
+          "kind": "heal",
+          "value": 0.12
+        },
+        {
+          "name": "작은 용오름",
+          "kind": "strike",
+          "value": 2.5
+        }
       ]
     },
     {
@@ -1111,7 +1195,11 @@
       "emoji": "🐯",
       "sound": "어흥!",
       "rarity": "legend",
-      "from": { "foes": ["foe.white_tiger"], "odd": [], "egg": "loot.egg_white_cub" },
+      "from": {
+        "foes": ["foe.white_tiger"],
+        "odd": [],
+        "egg": "loot.egg_white_cub"
+      },
       "likes": {
         "categories": [],
         "items": ["loot.egg", "supply.riceball", "craft.dried_mackerel"]
@@ -1163,6 +1251,18 @@
           "uses": 1,
           "desc": "숲의 지도에 숨은 곳을 비춰 줍니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "범의 눈",
+          "kind": "fury",
+          "value": 0.25
+        },
+        {
+          "name": "산울림",
+          "kind": "stun",
+          "value": 1.6
+        }
       ]
     },
     {
@@ -1171,8 +1271,15 @@
       "emoji": "🦩",
       "sound": "끼루루!",
       "rarity": "mythic",
-      "from": { "foes": ["foe.charcoal"], "odd": [], "egg": "loot.egg_firebird" },
-      "likes": { "categories": [], "items": ["ore.coal", "crop.radish", "ore.copper"] },
+      "from": {
+        "foes": ["foe.charcoal"],
+        "odd": [],
+        "egg": "loot.egg_firebird"
+      },
+      "likes": {
+        "categories": [],
+        "items": ["ore.coal", "crop.radish", "ore.copper"]
+      },
       "field": "mine",
       "desc": "지나간 하늘에 노을이 남습니다. 꺼진 줄 알았던 불씨도 이 새가 불면 되살아납니다.",
       "trick": {
@@ -1226,6 +1333,23 @@
           "uses": 1,
           "desc": "벼리고 깎은 물건이 한 등급 위로 나옵니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "불꽃 깃",
+          "kind": "strike",
+          "value": 1.5
+        },
+        {
+          "name": "노을 옷",
+          "kind": "fury",
+          "value": 0.3
+        },
+        {
+          "name": "한낮의 해",
+          "kind": "strike",
+          "value": 3
+        }
       ]
     },
     {
@@ -1234,8 +1358,15 @@
       "emoji": "🐇",
       "sound": "콩닥콩닥!",
       "rarity": "mythic",
-      "from": { "foes": ["foe.mist_spider"], "odd": [], "egg": "loot.egg_moon_rabbit" },
-      "likes": { "categories": [], "items": ["crop.radish", "crop.potato", "supply.riceball"] },
+      "from": {
+        "foes": ["foe.mist_spider"],
+        "odd": [],
+        "egg": "loot.egg_moon_rabbit"
+      },
+      "likes": {
+        "categories": [],
+        "items": ["crop.radish", "crop.potato", "supply.riceball"]
+      },
       "field": "farm",
       "desc": "달에서 떡을 찧다 내려왔습니다. 절구질 소리에 밭이 밤새 자랍니다.",
       "trick": {
@@ -1283,6 +1414,23 @@
           "uses": 1,
           "desc": "부뚜막에서 끓인 음식이 한 등급 위로 나옵니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "달떡",
+          "kind": "heal",
+          "value": 0.1
+        },
+        {
+          "name": "보름달",
+          "kind": "stun",
+          "value": 1.5
+        },
+        {
+          "name": "달의 방아",
+          "kind": "strike",
+          "value": 4
+        }
       ]
     },
     {
@@ -1291,8 +1439,15 @@
       "emoji": "🐋",
       "sound": "우우웅!",
       "rarity": "mythic",
-      "from": { "foes": ["foe.thunder_imugi"], "odd": [], "egg": "loot.egg_sky_whale" },
-      "likes": { "categories": ["fish"], "items": [] },
+      "from": {
+        "foes": ["foe.thunder_imugi"],
+        "odd": [],
+        "egg": "loot.egg_sky_whale"
+      },
+      "likes": {
+        "categories": ["fish"],
+        "items": []
+      },
       "field": "sea",
       "desc": "구름 사이를 헤엄칩니다. 노래를 부르면 바다 밑의 고기까지 올라옵니다.",
       "trick": {
@@ -1333,7 +1488,29 @@
           "uses": 1,
           "desc": "가장 귀한 그림자를 찌 앞으로 몰아옵니다."
         },
-        { "job": "job.dive", "trick": "gill", "uses": 1, "desc": "물속에서 숨이 닳지 않습니다." }
+        {
+          "job": "job.dive",
+          "trick": "gill",
+          "uses": 1,
+          "desc": "물속에서 숨이 닳지 않습니다."
+        }
+      ],
+      "grow": [
+        {
+          "name": "구름 배",
+          "kind": "shield",
+          "value": 1
+        },
+        {
+          "name": "별의 노래",
+          "kind": "heal",
+          "value": 0.15
+        },
+        {
+          "name": "하늘 바다",
+          "kind": "strike",
+          "value": 4
+        }
       ]
     },
     {
@@ -1342,7 +1519,11 @@
       "emoji": "🦄",
       "sound": "히이잉!",
       "rarity": "mythic",
-      "from": { "foes": ["foe.white_tiger"], "odd": [], "egg": "loot.egg_sky_horse" },
+      "from": {
+        "foes": ["foe.white_tiger"],
+        "odd": [],
+        "egg": "loot.egg_sky_horse"
+      },
       "likes": {
         "categories": [],
         "items": ["crop.radish", "herb.dried_mushroom", "supply.riceball"]
@@ -1406,6 +1587,23 @@
           "uses": 5,
           "desc": "떨어지는 상자를 다섯 번 받아 줍니다."
         }
+      ],
+      "grow": [
+        {
+          "name": "바람 갈기",
+          "kind": "quick",
+          "value": 0.15
+        },
+        {
+          "name": "번개 발굽",
+          "kind": "strike",
+          "value": 2
+        },
+        {
+          "name": "은하수",
+          "kind": "fury",
+          "value": 0.5
+        }
       ]
     },
     {
@@ -1414,8 +1612,15 @@
       "emoji": "🐲",
       "sound": "크르릉!",
       "rarity": "mythic",
-      "from": { "foes": ["foe.raging_dragon"], "odd": [], "egg": "loot.egg_dragon" },
-      "likes": { "categories": ["fish", "gem"], "items": ["supply.riceball"] },
+      "from": {
+        "foes": ["foe.raging_dragon"],
+        "odd": [],
+        "egg": "loot.egg_dragon"
+      },
+      "likes": {
+        "categories": ["fish", "gem"],
+        "items": ["supply.riceball"]
+      },
       "field": "road",
       "desc": "일식과 월식 사이에서 태어났습니다. 울음 한 번에 하늘이 바뀝니다.",
       "trick": {
@@ -1479,9 +1684,29 @@
             "emoji": "🔥",
             "desc": "숨결: 보통 적은 닿자마자, 정예와 우두머리는 고르면 한 번에 쓰러뜨립니다."
           },
-          { "emoji": "🌈", "desc": "네 속성을 모두 지녀 큰 사냥의 펫 준비가 늘 갖춰집니다." }
+          {
+            "emoji": "🌈",
+            "desc": "네 속성을 모두 지녀 큰 사냥의 펫 준비가 늘 갖춰집니다."
+          }
         ]
-      }
+      },
+      "grow": [
+        {
+          "name": "새 뿔",
+          "kind": "quick",
+          "value": 0.1
+        },
+        {
+          "name": "여의주",
+          "kind": "fury",
+          "value": 0.2
+        },
+        {
+          "name": "하늘의 임자",
+          "kind": "strike",
+          "value": 3
+        }
+      ]
     }
   ],
   "promote": {
@@ -1777,49 +2002,151 @@
       "pets": ["pet.charcoal_pig", "pet.badger"],
       "name": "불 맛 본 땅",
       "desc": "달궈진 돌을 파다 귀한 것을 찾습니다.",
-      "effects": [{ "stat": "luck.mining", "add": 14 }]
+      "effects": [
+        {
+          "stat": "luck.mining",
+          "add": 14
+        }
+      ]
     },
     {
       "pets": ["pet.tiny_spider", "pet.goat"],
       "name": "밭둑의 파수꾼",
       "desc": "하나는 풀을, 하나는 벌레를 맡습니다.",
-      "effects": [{ "stat": "luck.farm", "add": 14 }]
+      "effects": [
+        {
+          "stat": "luck.farm",
+          "add": 14
+        }
+      ]
     },
     {
       "pets": ["pet.little_imugi", "pet.otter"],
       "name": "물살 놀이",
       "desc": "둘이 헤엄치면 고기가 구경하러 옵니다.",
-      "effects": [{ "stat": "luck.fishing", "add": 14 }]
+      "effects": [
+        {
+          "stat": "luck.fishing",
+          "add": 14
+        }
+      ]
     },
     {
       "pets": ["pet.white_cub", "pet.cat"],
       "name": "큰 고양이 작은 고양이",
       "desc": "나란히 앉아 있으면 손님이 웃돈을 놓고 갑니다.",
-      "effects": [{ "stat": "haggle.ask", "add": 2 }]
+      "effects": [
+        {
+          "stat": "haggle.ask",
+          "add": 2
+        }
+      ]
     },
     {
       "pets": ["pet.firebird", "pet.magpie"],
       "name": "새벽을 여는 새들",
       "desc": "해 뜨기 전에 온 산의 반짝이는 것을 다 봐 둡니다.",
-      "effects": [{ "stat": "luck.mining", "add": 20 }]
+      "effects": [
+        {
+          "stat": "luck.mining",
+          "add": 20
+        }
+      ]
     },
     {
       "pets": ["pet.moon_rabbit", "pet.puppy"],
       "name": "달밤 달리기",
       "desc": "달을 따라 함께 뛰면 발이 가벼워집니다.",
-      "effects": [{ "stat": "walk.speed", "mul": 1.2 }]
+      "effects": [
+        {
+          "stat": "walk.speed",
+          "mul": 1.2
+        }
+      ]
     },
     {
       "pets": ["pet.sky_whale", "pet.cat"],
       "name": "고양이의 꿈",
       "desc": "하늘에 저렇게 큰 고기가 떠 있습니다.",
-      "effects": [{ "stat": "luck.fishing", "add": 20 }]
+      "effects": [
+        {
+          "stat": "luck.fishing",
+          "add": 20
+        }
+      ]
     },
     {
       "pets": ["pet.sky_horse", "pet.badger"],
       "name": "하늘 땅 심부름꾼",
       "desc": "하나는 위로, 하나는 아래로 가서 귀한 것을 찾습니다.",
-      "effects": [{ "stat": "luck.epicMul", "mul": 1.4 }]
+      "effects": [
+        {
+          "stat": "luck.epicMul",
+          "mul": 1.4
+        }
+      ]
     }
-  ]
+  ],
+  "grown": {
+    "bark": [
+      {
+        "name": "우렁찬 소리",
+        "kind": "stun",
+        "value": 1
+      },
+      {
+        "name": "기세",
+        "kind": "fury",
+        "value": 0.2
+      }
+    ],
+    "splash": [
+      {
+        "name": "맑은 물",
+        "kind": "heal",
+        "value": 0.1
+      },
+      {
+        "name": "물기둥",
+        "kind": "strike",
+        "value": 1.5
+      }
+    ],
+    "swirl": [
+      {
+        "name": "어지럼",
+        "kind": "stun",
+        "value": 1
+      },
+      {
+        "name": "신바람",
+        "kind": "heal",
+        "value": 0.1
+      }
+    ],
+    "dig": [
+      {
+        "name": "아늑한 굴",
+        "kind": "heal",
+        "value": 0.1
+      },
+      {
+        "name": "땅울림",
+        "kind": "strike",
+        "value": 2
+      }
+    ],
+    "ram": [
+      {
+        "name": "두 번 받기",
+        "kind": "strike",
+        "value": 1
+      },
+      {
+        "name": "기세",
+        "kind": "fury",
+        "value": 0.25
+      }
+    ]
+  }
 }

@@ -2302,6 +2302,16 @@ const byLevel = z.array(z.number().nonnegative()).min(1);
 const petAttr = z.enum(['water', 'wind', 'earth', 'light']);
 /** 펫의 분야(M8-08f): 채굴 · 농사 · 낚시 · 장사와 숲 */
 const petField = z.enum(['mine', 'farm', 'sea', 'road']);
+/**
+ * 자라며 재주에 붙는 새 힘(M9-04). 재주를 부릴 때마다: strike = 뒤이어 때림(내 모아치기의 몇 배), fury = 몇 초 동안 내 피해 +비율,
+ * heal = 체력을 그 몫만큼 채움, stun = 적을 몇 초 멈춤, shield = 다음 공격 한 번을 막음. quick = 재주가 그 비율만큼 빨리 참
+ */
+const petGift = z.strictObject({
+  name,
+  kind: z.enum(['strike', 'fury', 'heal', 'stun', 'shield', 'quick']),
+  value: positive,
+});
+export type PetGift = z.infer<typeof petGift>;
 export const petSchema = z.strictObject({
   id: contentId,
   name,
@@ -2334,6 +2344,8 @@ export const petSchema = z.strictObject({
     .optional(),
   /** 좋아하는 것: 시장 분류 또는 물건 */
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
+  /** 전설부터: 자랄 때마다(등급의 grow 레벨) 하나씩 붙는 새 힘 */
+  grow: z.array(petGift).max(3).optional(),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
   trick: z.strictObject({
     kind: z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']),
@@ -2465,6 +2477,10 @@ const petGrade = z.strictObject({
     /** 끝 레벨 뒤에도 이 물건 하나로 한 단계씩 끝없이 오르고, 한 단계마다 힘과 도움이 power만큼 커진다(M8-11a) */
     past: z.strictObject({ item: contentId, power: positive }).optional(),
   }),
+  /** 걸음과 재주 부리러 달려가는 빠르기(M9-04) */
+  pace: positive,
+  /** 모습이 달라지고 새 힘이 붙는 레벨(M9-04) */
+  grow: z.array(z.number().int().positive()).max(3).optional(),
   /** 펫 장수에게 파는 값 */
   price: z.number().int().positive(),
   /** 일터에 두면 하는 일(일꾼 한 명 = 1). steps의 다섯 레벨 값 */
@@ -2517,6 +2533,8 @@ export const petsSchema = z.strictObject({
       z.record(key, z.strictObject({ cooldownMs: byLevel, ms: byLevel, power: byLevel })),
     ),
   }),
+  /** 승급해서 전설이 된 펫이 자라며 얻는 힘. 싸움 재주의 종류마다 */
+  grown: z.record(z.enum(['bark', 'splash', 'swirl', 'dig', 'ram']), z.array(petGift)),
   /** 짝패(M8-10b): 둘을 함께 데리고 다니면 붙는 효과. 승급해도 종류는 그대로라 짝도 그대로다 */
   duos: z.array(
     z.strictObject({

@@ -12,7 +12,9 @@ import {
   petChances,
   nextYard,
   petFoods,
+  petGrowth,
   petLevel,
+  petLook,
   giftsOf,
   petOf,
   petsOf,
@@ -59,6 +61,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
+import { Growth, Portrait } from './petGrowth';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
 import { townText } from '../townText';
@@ -303,10 +306,18 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
     hop();
     const fed = events.find((e) => e.type === 'pet/fed');
     const up = fed?.type === 'pet/fed' ? fed.level : null;
+    // 이번에 모습이 바뀌었으면 새 힘부터 알린다(M9-04)
+    const form =
+      up !== null &&
+      petGrowth(data, mine)
+        .filter((g) => g.level > level && g.level <= up)
+        .at(-1);
     say(
-      up !== null
-        ? { message: ty.leveled(pet.name, up), celebrate: true }
-        : ty.ate(pet.sound, pet.name),
+      form
+        ? { message: ty.grow.now(pet.name, form.gift.name), celebrate: true }
+        : up !== null
+          ? { message: ty.leveled(pet.name, up), celebrate: true }
+          : ty.ate(pet.sound, pet.name),
     );
     setAmount(1);
   };
@@ -414,12 +425,15 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
       <Treat pet={mine} state={state} data={data} onTreated={hop} />
       <div class="pet-card">
         <div class="pet-stage" ref={stage} aria-hidden="true">
-          <span class="pet-stage__pet">{pet.emoji}</span>
+          <span class="pet-stage__pet">
+            <Portrait look={petLook(data, mine)} />
+          </span>
           {grown && <span class="pet-stage__way">{grown.way.emoji}</span>}
           <span class="pet-stage__heart">❤️</span>
         </div>
         <p class="muted small">{pet.desc}</p>
       </div>
+      <Growth pet={mine} data={data} />
       {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
       {!pet.soar && !together && full && (
         <p class="center muted small" data-testid="pet-full">

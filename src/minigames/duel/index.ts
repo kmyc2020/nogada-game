@@ -44,6 +44,7 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
+import { drawAfter, drawBlessing, drawPetShow } from './petShow';
 import { hearDuel } from './sound';
 import {
   bar,
@@ -138,6 +139,9 @@ export function createDuelScene(
   const cfg = plan.config.player;
   const calm = isCalm();
   const label = (key: string) => ctx.labels[key] ?? key;
+  /** 펫이 재주를 부린 때와 자리, 이어 때린 때와 자리(M9-04) */
+  let shown = { at: -1e9, from: { x: 0, y: 0 } };
+  let struck = { at: -1e9, x: 0, y: 0 };
 
   /** 화약을 챙겨 왔으면 다 써도 단추 자리는 그대로 둔다 */
   const hasBombs = s.me.bombs > 0;
@@ -256,8 +260,19 @@ export function createDuelScene(
         break;
       case 'trick':
         note(s.pet!.x, s.pet!.y - 22, pet!.sound, '#2f6f3f', 18);
+        shown = { at: now, from: { x: s.pet!.x, y: s.pet!.y } };
+        if (pet!.rank >= 3) {
+          note(s.foe.x, s.foe.y - enemy.radius - 40, pet!.trickName, pet!.glow ?? '#d9480f', 26);
+          shake = 8 + pet!.form * 2;
+          cue(pet!.rank > 3 ? 'great' : 'roar');
+        }
         if (pet!.kind === 'splash') burst(s.foe.x, s.foe.y, '#4dabf7', 16, 170);
         if (pet!.kind === 'dig') burst(s.me.x, s.me.y + 12, '#8a6a49', 14, 120);
+        break;
+      case 'after':
+        struck = { at: now, x: e.x, y: e.y };
+        shake = 12;
+        burst(e.x, e.y, pet!.glow ?? '#ffd43b', 14 + pet!.form * 6, 240);
         break;
       case 'dodge':
         note(e.x, e.y - 28, label('dodged'), '#2f6f3f', 20);
@@ -1503,10 +1518,9 @@ export function createDuelScene(
     const target = busy ? s.foe : s.me;
     const far = Math.hypot(s.me.x - x, s.me.y - y) > 34;
     drawPet(g, pet.emoji, x, y, now, {
+      ...pet,
       face: target.x - x,
       moving: busy || far,
-      ribbon: pet.ribbon,
-      glow: pet.glow,
       ...(swirl && { lift: 14 }),
     });
     if (trickOn(plan, s, 'bark') && Math.sin(now / 90) > 0)
@@ -1697,6 +1711,11 @@ export function createDuelScene(
     }
     drawGale(g);
     drawArc(g);
+    if (pet && s.pet) {
+      drawPetShow(g, pet, now - shown.at, { me: s.me, foe: s.foe, from: shown.from });
+      drawAfter(g, pet, now - struck.at, struck);
+      drawBlessing(g, pet, now, s.me, s.t < s.pet.furyUntil, s.pet.shield > 0);
+    }
     if (now - boom.at < 260) {
       const k = (now - boom.at) / 260;
       disc(g, boom.x, boom.y, boom.r * (0.4 + k * 0.6), `rgba(255,180,60,${0.75 * (1 - k)})`);

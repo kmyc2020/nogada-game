@@ -1315,17 +1315,17 @@ function drawYard(g: Ctx, a: Rect, look: PlaceLook, seasonId: string, now: numbe
     const roll = Math.sin(now / 900) * 16;
     emoji(g, '⚽', a.x + a.w / 2 + roll, bottom - 14, 11);
   }
-  pets.forEach(({ emoji: e, glow }, i) => {
+  pets.forEach((look, i) => {
     const n = pets.length;
     const span = a.w - 34;
     const base = a.x + 17 + (n === 1 ? span / 2 : (i * span) / (n - 1));
     const wander = Math.sin(now / (1500 + i * 260) + i * 2) * 7;
     const moving = Math.abs(Math.cos(now / (1500 + i * 260) + i * 2)) > 0.55;
-    drawPet(g, e, base + wander, bottom - 20 - (i % 2) * 13, now + i * 300, {
+    drawPet(g, look.emoji, base + wander, bottom - 20 - (i % 2) * 13, now + i * 300, {
+      ...look,
       face: Math.cos(now / (1500 + i * 260) + i * 2),
       moving,
       size: 18,
-      glow,
     });
   });
   rail(bottom - 7);

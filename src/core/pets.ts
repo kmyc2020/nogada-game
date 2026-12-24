@@ -7,7 +7,7 @@
  * - 효과는 함께하는 펫(`with`)만 낸다. 자리는 내 레벨로 늘고 물약·음식이 며칠 더 늘려 준다(M8-10e).
  *   앞의 둘(`company`)은 곁에서 걸으며 판 재주를 부리고, 맨 앞이 싸움에 나선다. 나머지는 도움만 준다.
  */
-import type { GameData, PetDef, PetTrickKind } from '../data';
+import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
 import type { RejectReason } from './events';
 import { levelForXp, selfLevel, xpForLevel } from './growth';
 import { isSpoiled } from './market';
@@ -543,18 +543,59 @@ export function rollPets(
 
 // ── 싸움 재주 ───────────────────────────────────────────────
 
-/** 싸움에 데려간 동료(단계까지 반영한 재주) */
-export interface DuelPet {
-  id: string;
+// ── 자라면 달라지는 모습과 새 힘 (M9-04) ─────────────────────
+
+/** 지금까지 자란 횟수(전설 둘, 초전설 셋까지) */
+export const petForm = (data: GameData, pet: Pet): number => {
+  const level = petLevel(data, pet);
+  return (data.pets.grades[petGrade(pet.def)].grow ?? []).filter((n) => n <= level).length;
+};
+
+/** 자랄 때마다 붙는 힘과 그 레벨. 승급해서 전설이 된 펫은 재주 종류를 따른다 */
+export function petGrowth(data: GameData, { def }: Pick<Pet, 'def'>) {
+  const gifts = def.grow ?? data.pets.grown[def.trick.kind] ?? [];
+  return (data.pets.grades[petGrade(def)].grow ?? []).flatMap((level, i) =>
+    gifts[i] ? [{ level, gift: gifts[i] }] : [],
+  );
+}
+
+/** 재주에 붙은 힘. 같은 것은 더한다 */
+export type PetGifts = Partial<Record<PetGift['kind'], number>>;
+export const petGifts = (data: GameData, pet: Pet, base: PetGifts = {}): PetGifts =>
+  petGrowth(data, pet)
+    .slice(0, petForm(data, pet))
+    .reduce((all, { gift: g }) => ({ ...all, [g.kind]: (all[g.kind] ?? 0) + g.value }), base);
+
+/** 그림에 드러나는 모든 것 */
+export interface PetLook {
   emoji: string;
+  ribbon: PetRibbon | null;
+  glow: string | null;
+  /** 자란 횟수 */
+  form: number;
+  /** 등급의 차례(0 일반 ~ 4 초전설) */
+  rank: number;
+}
+export const petLook = (data: GameData, pet: Pet): PetLook => ({
+  emoji: pet.def.emoji,
+  ribbon: petRibbon(petWay(data, pet.own)),
+  glow: petGlow(data, pet),
+  form: petForm(data, pet),
+  rank: PET_RANKS.indexOf(petGrade(pet.def)),
+});
+
+/** 싸움에 데려간 동료(단계까지 반영한 재주) */
+export interface DuelPet extends PetLook {
+  id: string;
   sound: string;
   trickName: string;
   kind: PetTrickKind;
   cooldownMs: number;
   ms: number;
   power: number;
-  ribbon: PetRibbon | null;
-  glow: string | null;
+  /** 걸음의 빠르기 */
+  pace: number;
+  gifts: PetGifts;
   /** 초전설이 맨 앞에 서면 늘 켜진 힘 */
   boon?: PetDef['trick']['boon'];
 }
@@ -580,24 +621,26 @@ export interface PetRibbon {
 export const petRibbon = (grown: ReturnType<typeof petWay>): PetRibbon | null =>
   grown && { color: grown.way.color, size: grown.way.size, rank: grown.rank };
 
-export function duelPet(data: GameData, pet: Pet): DuelPet {
+/** base = 하늘에서 함께하는 새끼 용이 보태는 힘 */
+export function duelPet(data: GameData, pet: Pet, base?: PetGifts): DuelPet {
   const { def } = pet;
   const grown = petWay(data, pet.own);
   const level = petLevel(data, pet);
   const by = (k: 'power' | 'ms' | 'cooldown') => grown?.way[k][grown.rank - 1] ?? 1;
   const at = (list: readonly number[]) => atLevel(data, def, level, list);
   const { trick } = def;
+  const gifts = petGifts(data, pet, base);
   return {
+    ...petLook(data, pet),
     id: def.id,
-    emoji: def.emoji,
     sound: def.sound,
     trickName: trick.name,
     kind: trick.kind,
-    cooldownMs: at(trick.cooldownMs) * by('cooldown'),
+    cooldownMs: at(trick.cooldownMs) * by('cooldown') * (1 - (gifts.quick ?? 0)),
     ms: at(trick.ms) * by('ms'),
     power: at(trick.power) * by('power') * past(data, pet),
-    ribbon: petRibbon(grown),
-    glow: petGlow(data, pet),
+    pace: data.pets.grades[petGrade(def)].pace,
+    gifts,
     ...(trick.boon && { boon: trick.boon }),
   };
 }

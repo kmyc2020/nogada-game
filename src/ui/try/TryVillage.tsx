@@ -5,7 +5,7 @@ import { maxPlus } from '../../core/gear';
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
 import { addToInventory } from '../../core/inventory';
-import { addPet } from '../../core/pets';
+import { addPet, petGrade } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
@@ -70,6 +70,26 @@ const PRESETS: Record<string, Preset> = {
         if (!soar) addPet(s, data, id, { exp: rarity ? 0 : xpForLevel(data, 8), locked: true });
       s.pets.with = s.pets.with.slice(0, 2);
       addToInventory(s.inventory, data.pets.extra.tonic.item, 2);
+    },
+  },
+  // 먹이 한 번이면 처음 자라는 불새와, 다 자란 전설·초전설들(M9-04)
+  nursery: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.pets.yard = 2;
+      for (const def of data.pets.pets) {
+        if (!['legend', 'mythic'].includes(petGrade(def))) continue;
+        const { cap, raise, grow = [] } = data.pets.grades[petGrade(def)];
+        const level = def.id === 'pet.firebird' ? 99 : grow.at(-1)!;
+        // 불새는 한 입 모자란다
+        const exp = level === 99 ? xpForLevel(data, 100) - 1 : xpForLevel(data, level);
+        const pet = addPet(s, data, def.id, { exp, locked: true });
+        pet.cap = Math.max(0, Math.ceil((level + 5 - cap) / raise.step));
+        for (const id of def.likes.items) addToInventory(s.inventory, id, 40);
+      }
+      const no = (kind: string) => s.pets.owned.find((p) => p.kind === kind)!.no;
+      s.pets.with = [no('pet.firebird'), no('pet.white_cub')];
     },
   },
   // 끝 레벨까지 자란 강아지와 수달, 승급에 줄 것을 다 가진 마당. 둘을 함께 데리고 있어 짝패도 보인다

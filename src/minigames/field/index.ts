@@ -135,7 +135,9 @@ export interface RoadReply {
 /** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
 export type FieldResult = null;
 
-type FoeMode = 'roam' | 'notice' | 'chase' | 'back' | 'gone';
+/** flee·cower = 전설 펫을 보고 달아나다 주저앉아 떤다(M9-04) */
+type FoeMode = 'roam' | 'notice' | 'chase' | 'flee' | 'cower' | 'back' | 'gone';
+const FLEE_MS = 1500;
 
 interface Foe extends Point {
   key: number;
@@ -367,6 +369,15 @@ export function createFieldScene(
 
   // ── 적 ──────────────────────────────────────────────
 
+  /** 전설 펫을 보면 약한 적은 놀라 달아난다(M9-04). 초전설이면 웬만한 적은 다 그렇다 */
+  function isScared(f: Foe): boolean {
+    if (f.door || f.road || f.def.tint) return false;
+    const rank = Math.max(...[pet, buddy, trip.dragon].map((p) => p?.rank ?? 0));
+    if (rank < 3) return false;
+    const blow = weapon.heavy.damage * fighter.attackMul;
+    return f.plan.hp <= blow * (rank > 3 ? 12 : 6);
+  }
+
   function notice(f: Foe) {
     f.mode = 'notice';
     f.until = now + sight.noticeMs;
@@ -407,7 +418,18 @@ export function createFieldScene(
       }
     } else if (f.mode === 'notice') {
       f.face = Math.sign(me.x - f.x) || f.face;
-      if (now >= f.until) f.mode = 'chase';
+      if (now < f.until) return;
+      f.mode = isScared(f) ? 'flee' : 'chase';
+      f.until = now + FLEE_MS;
+    } else if (f.mode === 'flee') {
+      // 달아나다 막히거나 지치면 그 자리에서 떤다. 먼저 덤비지 않는다
+      const a = Math.atan2(f.y - me.y, f.x - me.x);
+      const to = { x: f.x + Math.cos(a) * 60, y: f.y + Math.sin(a) * 60 };
+      if (now >= f.until || dist(f, home) > sight.leash || toward(to, speed.chase * 1.15))
+        f.mode = 'cower';
+    } else if (f.mode === 'cower') {
+      f.face = Math.sign(f.x - me.x) || f.face;
+      if (d > sight.lose) f.mode = 'back';
     } else {
       toward(me, speed.chase);
       if (d > sight.lose || dist(f, home) > sight.leash) {
@@ -415,7 +437,9 @@ export function createFieldScene(
         say('…', f.x, f.y - 40, 20, '#5c5c5c');
       }
     }
-    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash) engage(f, false);
+    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash)
+      // 겁먹은 적은 부딪쳐도 내가 먼저 친다
+      engage(f, f.mode === 'flee' || f.mode === 'cower');
   }
   const feetOf = (p: Point) => ({ x: p.x, y: p.y + FEET });
 
@@ -783,15 +807,17 @@ export function createFieldScene(
   });
   /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   function followMe(dt: number) {
-    trot(skyAt, me.x - (Math.cos(me.dir) > 0 ? -34 : 34), me.y - 6, dt);
+    trot(skyAt, me.x - (Math.cos(me.dir) > 0 ? -34 : 34), me.y - 6, dt * 1.8);
+    const quick = dt * (pet?.pace ?? 1);
+    const quick2 = dt * (buddy?.pace ?? 1);
     const side = Math.cos(me.dir) > 0 ? -26 : 26;
     if (pet && riding(pet)) {
       Object.assign(petAt, onBack());
-      return trot(buddyAt, me.x + side, me.y + 14, dt);
+      return trot(buddyAt, me.x + side, me.y + 14, quick2);
     }
-    trot(petAt, me.x + side, me.y + 14, dt);
+    trot(petAt, me.x + side, me.y + 14, quick);
     if (buddy && riding(buddy)) Object.assign(buddyAt, onBack());
-    else trot(buddyAt, me.x + side * 2, me.y + 20, dt);
+    else trot(buddyAt, me.x + side * 2, me.y + 20, quick2);
   }
   function trot(at: typeof petAt, tx: number, ty: number, dt: number) {
     const d = Math.hypot(tx - at.x, ty - at.y);
@@ -1023,7 +1049,7 @@ export function createFieldScene(
       const hit = foes.find((f) => f.mode !== 'gone' && dist(f, s) < f.def.radius + 6);
       if (hit) {
         // 멀리서 맞히면 한 마리만 불러낼 수 있다
-        if (hit.mode !== 'chase') notice(hit);
+        if (!['chase', 'flee', 'cower'].includes(hit.mode)) notice(hit);
         say(label('lured'), hit.x, hit.y - 44, 15, '#c92a2a');
         return false;
       }
@@ -1195,11 +1221,12 @@ export function createFieldScene(
     const r = f.def.radius;
     if (f.def.tint) drawGlow(g, f.x, f.y, r * 2.1, f.def.tint, now);
     const hop = f.moving
-      ? Math.abs(Math.sin(now / (f.mode === 'chase' ? 75 : 130) + f.key)) * 5
+      ? Math.abs(Math.sin(now / (f.mode === 'chase' || f.mode === 'flee' ? 75 : 130) + f.key)) * 5
       : 0;
     shadow(g, f.x, f.y + r * 0.8, r);
     g.save();
-    g.translate(f.x, f.y - hop - (f.mode === 'notice' ? 5 : 0));
+    const shake = f.mode === 'cower' ? Math.sin(now / 28) * 1.6 : 0;
+    g.translate(f.x + shake, f.y - hop - (f.mode === 'notice' ? 5 : 0));
     g.scale(f.face > 0 ? -1 : 1, 1);
     foeAt(g, f.def, 0, r * 0.12, r * 2.3);
     g.restore();
@@ -1208,6 +1235,8 @@ export function createFieldScene(
     if (fight) emojiAt(g, '👀', f.x, top, 14);
     else if (f.mode === 'notice') textAt(g, '❗', f.x, top - 4, 24, '#c92a2a');
     else if (f.mode === 'chase') emojiAt(g, '💢', f.x + r, top + 8, 16);
+    else if (f.mode === 'flee') emojiAt(g, '💦', f.x - f.face * r, top + 8, 17);
+    else if (f.mode === 'cower') emojiAt(g, '😨', f.x, top, 17);
   }
 
   /** 만난 동물: 머리 위에 하트와 좋아하는 것 */
@@ -1353,10 +1382,9 @@ export function createFieldScene(
           y: riding(friend) ? me.y + FEET - 0.1 : at.y + 9,
           draw: () =>
             drawPet(g, friend.emoji, at.x, at.y, now, {
+              ...friend,
               ...at,
               size: riding(friend) ? 46 : 22,
-              ribbon: friend.ribbon,
-              glow: friend.glow,
             }),
         });
     const { dragon } = trip;
@@ -1367,11 +1395,10 @@ export function createFieldScene(
         draw: () => {
           const face = blast ? blast.foe.x - skyAt.x : skyAt.face;
           drawPet(g, dragon.emoji, skyAt.x, skyAt.y, now, {
+            ...dragon,
             face,
             size: 34,
             lift: 44 + Math.sin(now / 380) * 5,
-            ribbon: dragon.ribbon,
-            glow: dragon.glow,
           });
           if (blast) drawBreath(g, skyAt.x + Math.sign(face) * 16, skyAt.y - 48, blast);
         },
@@ -1383,8 +1410,7 @@ export function createFieldScene(
       items.push({
         x: gx,
         y: y + 9,
-        draw: () =>
-          drawPet(g, p.emoji, gx, y, now, { face: 1, moving: true, size: 30, glow: p.glow }),
+        draw: () => drawPet(g, p.emoji, gx, y, now, { ...p, face: 1, moving: true, size: 30 }),
       });
     }
     items.sort((a, b) => a.y - b.y);

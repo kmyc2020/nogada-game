@@ -56,10 +56,10 @@ export function palActor(pals: readonly Pal[]): PalActor {
         const dx = to ? (to.x - x) * go : 0;
         const dy = to ? (to.y - y) * go : -34 * go;
         drawPet(g, pal.emoji, x + dx, y + dy, now, {
+          ...pal.look,
           size,
           moving: go > 0,
           face: to ? Math.sign(to.x - x) || 1 : 1,
-          glow: pal.glow,
         });
         const paws = pals.reduce((n, p, at) => {
           const used = p.no === pal.no ? spent[p.trick] : undefined;

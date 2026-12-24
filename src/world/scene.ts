@@ -593,7 +593,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       left -= Math.hypot(a.x - b.x, a.y - b.y);
       to = b;
       if (left > 0) continue;
-      stepPet(pets[n++]!, to, dt);
+      stepPet(pets[n]!, to, dt * view.pets[n]!.pace);
+      n += 1;
       left += PET_GAP;
       cut = i - 1;
     }
@@ -868,7 +869,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       }
     }
     for (const { x, y, pets: crew } of view.posts)
-      crew.forEach(({ emoji, ribbon, glow }, i) => {
+      crew.forEach((look, i) => {
         // 일하느라 제자리에서 왔다 갔다 한다
         const at = x + (i - (crew.length - 1) / 2) * 28;
         const t = now / 900 + i * 2.1 + x;
@@ -876,11 +877,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         items.push({
           y: y + 9,
           draw: () =>
-            drawPet(g, emoji, px, y + 4, now, {
+            drawPet(g, look.emoji, px, y + 4, now, {
+              ...look,
               face: Math.cos(t) > 0 ? 1 : -1,
               moving: !calm && Math.sin(t * 1.7) > 0,
-              ribbon,
-              glow,
             }),
         });
       });
@@ -903,18 +903,17 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
       }),
     });
-    view.pets.forEach(({ emoji, ribbon, glow, soars }, i) => {
+    view.pets.forEach((look, i) => {
       const at = pets[i];
       if (at)
         items.push({
           // 새끼 용은 머리 위 하늘에서 따라온다(M8-06e)
-          y: at.y + (soars ? 60 : 9),
+          y: at.y + (look.soars ? 60 : 9),
           draw: () =>
-            drawPet(g, emoji, at.x, at.y + 4, now, {
+            drawPet(g, look.emoji, at.x, at.y + 4, now, {
               ...at,
-              ribbon,
-              glow,
-              ...(soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
+              ...look,
+              ...(look.soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
             }),
         });
     });

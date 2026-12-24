@@ -6,7 +6,7 @@
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a).
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
-import { addPet } from '../../core/pets';
+import { addPet, petGrade } from '../../core/pets';
 import { useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
@@ -56,6 +56,20 @@ const outfitFor = (field: FieldDef) =>
     ? { grade: 'grade.g2', tier: 2, food: 'supply.riceball' }
     : OUTFITS[field.site]!;
 const FOODS = 4;
+
+/** 다 자란 펫 맛보기(`?try=grow`, `?try=grow.sky_whale.2`): 앞의 펫과 자란 횟수를 고른다(M9-04) */
+const GROW = /^grow(?:\.([a-z_]+))?(?:\.(\d))?$/;
+function grownPets(s: GameState, data: GameData, id: string): void {
+  const [, name = 'firebird', form = '3'] = GROW.exec(id) ?? [];
+  const lead = data.petById[`pet.${name}`] ?? data.petById['pet.firebird']!;
+  for (const def of [lead, data.petById['pet.white_cub']!]) {
+    const { cap, raise, grow = [] } = data.pets.grades[petGrade(def)];
+    const level = grow.slice(0, Number(form)).at(-1) ?? 1;
+    const own = addPet(s, data, def.id, { attr: 'light', exp: xpForLevel(data, level) });
+    own.cap = Math.max(0, Math.ceil((level - cap) / raise.step));
+  }
+  s.pets.with = s.pets.owned.map((p) => p.no);
+}
 
 /** 창을 닫으면 사라지는 설정 자리 */
 function memoryStore(): KeyValueStore {
@@ -442,6 +456,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         if (door.guard?.rank === 'final') ready.fields.doors[door.id] = 1;
     // 흰 범 새끼를 타고 달린다(M8-06c)
     if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
+    if (GROW.test(props.fieldId ?? '')) grownPets(ready, data, props.fieldId!);
     // 새끼 용이 하늘에서 따라온다(M8-06e)
     if (props.fieldId === 'ride.dragon') addPet(ready, data, 'pet.baby_dragon', { attr: 'light' });
     // 천마를 타고 달린다(M8-06d)

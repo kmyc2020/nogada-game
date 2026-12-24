@@ -20,7 +20,7 @@ const trying = new URLSearchParams(location.search).get('try');
 if (!trying && opensTitle()) titleChunk.preload();
 Promise.all([
   import('./content'),
-  /^(field|road|secret|door|hunt|odd|pet|ride|abyss|trial)/.test(trying ?? '')
+  /^(field|road|secret|door|hunt|odd|pet|ride|grow|abyss|trial)/.test(trying ?? '')
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
@@ -28,7 +28,7 @@ Promise.all([
         ? import('./ui/try/TryFair').then((m) => m.TryFair)
         : /^inn(\.|$)/.test(trying ?? '')
           ? import('./ui/try/TryInn').then((m) => m.TryInn)
-          : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+          : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
                 trying ?? '',
               )
             ? import('./ui/try/TryVillage').then((m) => m.TryVillage)

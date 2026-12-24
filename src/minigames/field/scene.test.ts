@@ -441,3 +441,33 @@ describe('길에서 만난 일 (M8-08b ②)', () => {
     expect(h.sent.at(-1)).toEqual({ type: 'field/go', to: map.exits[1]!.to });
   });
 });
+
+describe('전설 펫을 본 적 (M9-04)', () => {
+  /** 산책하는 적 곁으로 다가가 보인 모습들 */
+  const modesWith = (id: string) => {
+    const h = harness({
+      state: hiker('field-scene', (s) => {
+        s.pets.with = [addPet(s, data, id).no];
+      }),
+    });
+    const seen = new Set<string>();
+    for (let i = 0; i < 60 * 30 && !seen.has('chase') && !seen.has('cower'); i++) {
+      if (i % 40 === 0) h.tap(300, 1290);
+      else h.step();
+      seen.add(h.look().foes[0]!.mode);
+    }
+    return { h, seen };
+  };
+
+  it('약한 적은 달아나다 떨고 쫓아오지 않는다', () => {
+    const { seen } = modesWith('pet.white_cub');
+    expect(seen.has('cower')).toBe(true);
+    expect(seen.has('chase')).toBe(false);
+  });
+
+  it('일반 펫은 무서워하지 않는다', () => {
+    const { seen } = modesWith('pet.puppy');
+    expect(seen.has('chase')).toBe(true);
+    expect(seen.has('flee')).toBe(false);
+  });
+});

@@ -1,0 +1,54 @@
+/** 펫의 움직이는 모습과, 전설부터 자랄 때마다 얻는 힘(M9-04) */
+import { useEffect, useRef } from 'preact/hooks';
+import { petGrowth, petLevel, type Pet, type PetLook } from '../../core/pets';
+import type { GameData } from '../../data';
+import { drawPet } from '../../gfx/pet';
+import { windowText } from '../windowText';
+
+const ty = windowText.yard;
+/** 빛과 꼬리까지 담는 칸 */
+const BOX = 132;
+
+export function Portrait({ look }: { look: PetLook }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { emoji, ribbon, glow, form, rank } = look;
+  useEffect(() => {
+    const canvas = ref.current!;
+    const g = canvas.getContext('2d')!;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = canvas.height = BOX * dpr;
+    let frame = 0;
+    const draw = (now: number) => {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, BOX, BOX);
+      drawPet(g, emoji, BOX / 2, BOX * 0.55, now, { size: 58, ribbon, glow, form, rank });
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [emoji, ribbon, glow, form, rank]);
+  return <canvas ref={ref} style={{ width: `${BOX}px`, height: `${BOX}px` }} />;
+}
+
+export function Growth({ pet, data }: { pet: Pet; data: GameData }) {
+  const steps = petGrowth(data, pet);
+  const level = petLevel(data, pet);
+  if (!steps.length) return null;
+  return (
+    <>
+      <h4 class="section-title">🌱 {ty.grow.title}</h4>
+      <ul class="pet-growth" data-testid="pet-growth">
+        {steps.map(({ level: at, gift }) => (
+          <li key={at} class={at <= level ? 'is-on' : ''}>
+            <span class="pet-growth__at">{at <= level ? '✨' : ty.level(at)}</span>
+            <span>
+              <strong>{gift.name}</strong>
+              <br />
+              <span class="small">{ty.grow.gift[gift.kind](gift.value)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

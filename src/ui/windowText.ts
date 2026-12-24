@@ -365,6 +365,20 @@ export const windowText = {
     level: (n: number) => `Lv.${n}`,
     levelOf: (n: number, cap: number) => `Lv.${n} / ${cap}`,
     grown: '끝까지 자랐어요!',
+    /** 전설부터 세 번까지 자란다(M9-04) */
+    grow: {
+      title: '자라면 얻는 힘',
+      now: (name: string, gift: string) =>
+        `${withJosa(name, '이', '가')} 훌쩍 자랐어요! 새 힘: ${gift}`,
+      gift: {
+        strike: (v: number) => `재주에 이어 한 번 더 때려요 (모아치기의 ${v}배)`,
+        fury: (v: number) => `재주를 부리면 6초 동안 내 공격이 ${Math.round(v * 100)}% 세져요`,
+        heal: (v: number) => `재주를 부릴 때마다 체력을 ${Math.round(v * 100)}% 되찾아요`,
+        stun: (v: number) => `재주 뒤 적이 준비하는 첫 공격을 막고 ${v}초 넘어뜨려요`,
+        shield: (v: number) => `재주를 부리면 다음 공격을 ${v}번 막아 줘요`,
+        quick: (v: number) => `재주를 ${Math.round(v * 100)}% 더 자주 부려요`,
+      },
+    },
     capped: '지금 상한까지 자랐어요. 정수를 먹이면 더 자랍니다',
     strangers: '아직 못 만난 동물',
     /** 새끼 용(M8-06e) */

@@ -2344,9 +2344,10 @@ a {
 .pet-stage {
   position: relative;
   flex: none;
-  height: 84px;
-  width: 116px;
+  height: 120px;
+  width: 132px;
   border-radius: 14px;
+  overflow: hidden;
   background: radial-gradient(ellipse at 50% 90%, #9cc27a 0%, #cfe6b4 70%);
 }
 
@@ -2354,15 +2355,41 @@ a {
   position: absolute;
   left: 0;
   right: 0;
-  top: 20px;
-  text-align: center;
-  font-size: 3rem;
-  line-height: 1;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pet-growth {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet-growth li {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #ece7da;
+  color: #5f5a4e;
+}
+
+.pet-growth li.is-on {
+  background: #fff3bf;
+  color: inherit;
+}
+
+.pet-growth__at {
+  font-weight: 700;
 }
 
 .pet-stage__heart {
   position: absolute;
-  left: 82px;
+  left: 98px;
   top: 8px;
   font-size: 1.375rem;
   opacity: 0;

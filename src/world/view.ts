@@ -14,16 +14,7 @@ import {
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
-import {
-  companions,
-  petsOf,
-  petGlow,
-  petRibbon,
-  soarOf,
-  petWay,
-  type PetRibbon,
-  isWith,
-} from '../core/pets';
+import { companions, petsOf, petGrade, petLook, soarOf, type PetLook, isWith } from '../core/pets';
 import { postAt, postCrew } from '../core/posts';
 import type { CalledSky, GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
@@ -104,14 +95,14 @@ export interface WorldView {
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
-  pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null; soars: boolean }[];
+  pets: (PetLook & { soars: boolean; pace: number })[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
-  yard: { level: number; pets: { emoji: string; glow: string | null }[] };
+  yard: { level: number; pets: PetLook[] };
   /** 이 마을의 일터에서 일하는 펫들(M8-08f) */
   posts: {
     x: number;
     y: number;
-    pets: { emoji: string; glow: string | null; ribbon: PetRibbon | null }[];
+    pets: PetLook[];
   }[];
   /** 오늘의 일(M8-01). 이 마을에 없으면 null */
   happening: HappeningView | null;
@@ -466,10 +457,9 @@ export function worldView(state: GameState, data: GameData): WorldView {
     fair: Math.max(0, data.fair.lanterns - daysToFair(data, day)),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
-      emoji: p.def.emoji,
-      ribbon: petRibbon(petWay(data, p.own)),
-      glow: petGlow(data, p),
+      ...petLook(data, p),
       soars: !!p.def.soar,
+      pace: data.pets.grades[petGrade(p.def)].pace,
     })),
     posts: data.pets.posts.flatMap((post) => {
       const crew = postCrew(state, data, post.id);
@@ -478,18 +468,14 @@ export function worldView(state: GameState, data: GameData): WorldView {
       const shop =
         post.kind === 'shop' && map.places.find((p) => p.window.site === state.shop.spotId);
       const [x, y] = shop ? [shop.at[0], shop.at[1] + 30] : post.spot;
-      const pets = crew.map((p) => ({
-        emoji: p.def.emoji,
-        glow: petGlow(data, p),
-        ribbon: petRibbon(petWay(data, p.own)),
-      }));
+      const pets = crew.map((p) => petLook(data, p));
       return [{ x, y, pets }];
     }),
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)
         .filter((p) => !p.def.soar && !beside.includes(p.own.no) && !postAt(state, p.own.no))
-        .map((p) => ({ emoji: p.def.emoji, glow: petGlow(data, p) })),
+        .map((p) => petLook(data, p)),
     },
     happening: happeningView(state, data),
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
