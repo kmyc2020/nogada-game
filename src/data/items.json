@@ -775,6 +775,19 @@
     "note": "손에 쥐면 따뜻하고, 어두운 데서 붉게 빛나는 꼬리털"
   },
   {
+    "id": "loot.moth_dust",
+    "name": "안개 날개가루",
+    "emoji": "✨",
+    "color": "#a99bd6",
+    "category": "loot",
+    "basePrice": 2500,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "epic",
+    "wild": true,
+    "note": "병에 담아 두면 어두워질수록 은은하게 빛나는 가루"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

@@ -7,6 +7,7 @@ import {
   duelResult,
   duelWeapon,
   foeMove,
+  foeIsAway,
   foeIsCurled,
   foeIsOpen,
   IDLE_INPUT,
@@ -81,7 +82,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
 
   while (s.outcome === 'playing' && s.t < MAX_MS) {
     const input: DuelInput = { ...IDLE_INPUT };
-    const key = `${s.foe.phraseCount}:${s.foe.queue.length}:${s.foe.phase === 'windup' || s.foe.phase === 'act'}:${s.foe.bounces}`;
+    const key = `${s.foe.phraseCount}:${s.foe.queue.length}:${s.foe.phase === 'windup' || s.foe.phase === 'act'}:${s.foe.bounces}:${s.foe.dive?.left}`;
     if (key !== dangerKey) {
       dangerKey = key;
       dangerAt = s.t;
@@ -91,7 +92,11 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
     // 둔갑: 그림자를 알아봤으면 진짜에게, 아니면 가까운 것에게 간다. 터지기 직전에만 물러난다
     const split = s.foe.phase === 'act' && foeMove(plan, s).kind === 'split';
     const seek = split && s.t - s.foe.from < (s.foe.until - s.foe.from) * 0.72;
-    const goal = split && !(aware && s.t - s.foe.from > skill.reactMs * 2) ? markOf(s) : s.foe;
+    // 숨은 동안에는 가운데서 기다린다
+    const away = foeIsAway(s);
+    const middle = { x: (ARENA.left + ARENA.right) / 2, y: (ARENA.top + ARENA.bottom) / 2 };
+    const blind = split && !(aware && s.t - s.foe.from > skill.reactMs * 2);
+    const goal = away ? middle : blind ? markOf(s) : s.foe;
     const flee = escape(
       plan,
       s,
@@ -127,7 +132,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
         input.moveX = -Math.cos(toward);
         input.moveY = -Math.sin(toward);
       }
-      const canHit = dist <= weapon.light.reach && !curled;
+      const canHit = dist <= weapon.light.reach && !curled && !away;
       if (held > 0) {
         // 다 모았으면 뗀다
         input.attackHeld = held < me.chargeMs + 60;

@@ -249,6 +249,14 @@
         "desc": "모아치기가 불을 붙여 그 피해의 절반이 더 들어갑니다.",
         "mods": { "burn": 0.5 },
         "from": { "door": "door.ember_fox", "items": [{ "item": "loot.ember_tail", "qty": 1 }] }
+      },
+      {
+        "id": "trait.mist",
+        "name": "안개 자락",
+        "emoji": "🌫️",
+        "desc": "구르면 안개에 싸여, 맞지 않는 시간이 절반 더 이어집니다.",
+        "mods": { "safe": 1.5 },
+        "from": { "door": "door.mist_moth", "items": [{ "item": "loot.moth_dust", "qty": 1 }] }
       }
     ]
   },

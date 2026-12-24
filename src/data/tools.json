@@ -663,6 +663,27 @@
       "note": "그늘이 있어 손님이 한 명 더 들르고, 두 칸 더 늘어놓습니다."
     },
     {
+      "id": "tool.stall.lantern",
+      "name": "밤나비 등 진열대",
+      "emoji": "🏮",
+      "slot": "slot.stall",
+      "tier": 3,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.moth_dust", "qty": 2 },
+          { "item": "wood.oak", "qty": 12 }
+        ]
+      },
+      "desc": "안개 날개가루로 켠 등이 손님을 부르는 진열대. 한 번에 더 많이 펼치고 손님도 더 옵니다.",
+      "price": 40000,
+      "unlock": { "grade": "grade.g4" },
+      "effects": [
+        { "stat": "haggle.slots", "add": 3 },
+        { "stat": "haggle.customers", "add": 3 }
+      ]
+    },
+    {
       "id": "tool.storage.shed",
       "name": "헛간",
       "emoji": "🛖",

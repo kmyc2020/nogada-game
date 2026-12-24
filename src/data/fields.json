@@ -30,6 +30,16 @@
         "food": { "name": "해물 음식", "emoji": "🐚", "groups": ["sea"], "items": [] },
         "gem": "water",
         "alloy": "alloy.snow"
+      },
+      {
+        "id": "mist",
+        "name": "안개",
+        "emoji": "🌫️",
+        "color": "#7d74a8",
+        "pet": "wind",
+        "food": { "name": "산나물 음식", "emoji": "🌿", "groups": ["herb"], "items": [] },
+        "gem": "fire",
+        "alloy": "alloy.moss"
       }
     ]
   },
@@ -1456,6 +1466,29 @@
               { "item": "herb.cloud_mushroom", "qty": [1, 1], "chance": 0.08 },
               { "item": "gem.ruby", "qty": [1, 1], "chance": 0.2 }
             ]
+          }
+        },
+        {
+          "id": "door.mist_moth",
+          "at": [500, 590],
+          "again": 4,
+          "fee": 400,
+          "guard": {
+            "rank": "hunt",
+            "foe": "foe.mist_moth",
+            "hp": 3.5,
+            "damage": 2.1,
+            "loot": [
+              { "item": "loot.moth_dust", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [1, 1] },
+              { "item": "loot.moss", "qty": [3, 4] }
+            ],
+            "hunt": {
+              "nature": "mist",
+              "region": "region.soljae",
+              "unlock": { "grade": "grade.g4" },
+              "trace": { "name": "빈 고치", "emoji": "🥚" }
+            }
           }
         }
       ],

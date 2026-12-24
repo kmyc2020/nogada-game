@@ -153,21 +153,26 @@ test('맛보기: 펫을 주는 문을 두드리면 공격 안내가 뜨고, 들�
   }
 });
 
-test('맛보기: 큰 사냥의 잿불 여우 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)', async ({
-  page,
-}) => {
-  await page.goto('/?try=hunt.ember_fox');
-  await expect(async () => {
-    await page.keyboard.press('KeyE');
-    await expect(page.getByTestId('field-peek')).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 10_000 });
-  await expect(page.getByTestId('field-peek')).toContainText('그림자가 있는 하나가 진짜');
-  // 준비 넷이 나란히 보이고, 갖춘 것만 켜진다(M8-06a)
-  await expect(page.getByTestId('prep-pet')).toHaveAttribute('data-ok', 'true');
-  await expect(page.getByTestId('prep-alloy')).toHaveAttribute('data-ok', 'false');
-  await page.getByTestId('peek-go').click();
-  await expect(page.getByTestId('field-peek')).toHaveCount(0);
-});
+for (const [hunt, name, tip] of [
+  ['ember_fox', '잿불 여우', '그림자가 있는 하나가 진짜'],
+  ['mist_moth', '안개 나방', '스쳐 갈 때 치면'],
+] as const)
+  test(`맛보기: 큰 사냥의 ${name} 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)`, async ({
+    page,
+  }) => {
+    await page.goto(`/?try=hunt.${hunt}`);
+    await expect(async () => {
+      await page.keyboard.press('KeyE');
+      await expect(page.getByTestId('field-peek')).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 10_000 });
+    await expect(page.getByTestId('field-peek')).toContainText(tip);
+    // 준비 넷이 나란히 보이고, 갖춘 것만 켜진다(M8-06a)
+    for (const ready of ['pet', 'food', 'gem'])
+      await expect(page.getByTestId(`prep-${ready}`)).toHaveAttribute('data-ok', 'true');
+    await expect(page.getByTestId('prep-alloy')).toHaveAttribute('data-ok', 'false');
+    await page.getByTestId('peek-go').click();
+    await expect(page.getByTestId('field-peek')).toHaveCount(0);
+  });
 
 test('흔적이 모자란 큰 사냥의 문은 성질과 흔적만 보여 주고 들여보내지 않는다(M8-06a)', async ({
   page,

@@ -4354,6 +4354,174 @@
       },
       "winText": "여우가 꼬리의 불을 하나 떼어 화덕에 쓰라고 내밀었습니다.",
       "loseText": "여우불을 따라 밤새 헤매다 마을 어귀에서 깼습니다."
+    },
+    "foe.mist_moth": {
+      "hp": 680,
+      "radius": 25,
+      "speed": 84,
+      "gapMs": 420,
+      "moves": [
+        {
+          "id": "move.dust",
+          "kind": "rain",
+          "name": "잠가루 뿌리기",
+          "windup": 560,
+          "recover": 150,
+          "shape": "scatter",
+          "count": 6,
+          "every": 150,
+          "delay": 900,
+          "radius": 34,
+          "stay": 5200,
+          "damage": 11,
+          "emoji": "💤"
+        },
+        {
+          "id": "move.gust",
+          "kind": "gust",
+          "name": "맞바람",
+          "windup": 620,
+          "recover": 1100,
+          "open": true,
+          "hold": 2600,
+          "push": 62,
+          "every": 620,
+          "count": 4,
+          "spread": 84,
+          "speed": 190,
+          "damage": 11,
+          "emoji": "🍃"
+        },
+        {
+          "id": "move.gale",
+          "kind": "gust",
+          "name": "휘몰이 바람",
+          "windup": 560,
+          "recover": 1300,
+          "open": true,
+          "hold": 3200,
+          "push": 74,
+          "every": 520,
+          "count": 5,
+          "spread": 104,
+          "speed": 205,
+          "damage": 11,
+          "emoji": "🍃"
+        },
+        {
+          "id": "move.wing",
+          "kind": "swipe",
+          "name": "날개 후려치기",
+          "windup": 700,
+          "recover": 1200,
+          "open": true,
+          "radius": 88,
+          "damage": 18
+        },
+        {
+          "id": "move.perch",
+          "kind": "leap",
+          "name": "내려앉기",
+          "windup": 500,
+          "recover": 200,
+          "radius": 52,
+          "air": 330,
+          "damage": 14
+        },
+        {
+          "id": "move.scales",
+          "kind": "throw",
+          "name": "비늘 흩날리기",
+          "windup": 560,
+          "recover": 300,
+          "count": 5,
+          "spread": 90,
+          "speed": 200,
+          "damage": 11,
+          "emoji": "✨"
+        },
+        {
+          "id": "move.ripple",
+          "kind": "ring",
+          "name": "날개 물결",
+          "windup": 740,
+          "recover": 250,
+          "rings": 3,
+          "every": 680,
+          "speed": 142,
+          "gaps": 2,
+          "gap": 78,
+          "turn": 65,
+          "damage": 12,
+          "emoji": "✨"
+        },
+        {
+          "id": "move.veil",
+          "kind": "veil",
+          "name": "안개 속으로",
+          "windup": 560,
+          "recover": 1800,
+          "open": true,
+          "dives": 3,
+          "tell": 720,
+          "speed": 640,
+          "stun": 2600,
+          "damage": 18
+        },
+        {
+          "id": "move.veil_deep",
+          "kind": "veil",
+          "name": "짙은 안개 속으로",
+          "windup": 560,
+          "recover": 1800,
+          "open": true,
+          "dives": 4,
+          "tell": 620,
+          "speed": 700,
+          "stun": 2900,
+          "damage": 18
+        },
+        {
+          "id": "move.fold",
+          "kind": "rest",
+          "name": "날개 접기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.scales", "move.wing"] },
+        { "weight": 3, "moves": ["move.dust", "move.gust"] },
+        { "weight": 2, "moves": ["move.perch", "move.scales", "move.fold"] }
+      ],
+      "rage": {
+        "below": 0.68,
+        "name": "나방이 안개로 숨는다",
+        "mood": "#8f86b5",
+        "enter": ["move.veil"],
+        "phrases": [
+          { "weight": 2, "moves": ["move.veil"] },
+          { "weight": 3, "moves": ["move.ripple", "move.wing"] },
+          { "weight": 3, "moves": ["move.dust", "move.gust"] },
+          { "weight": 2, "moves": ["move.perch", "move.scales", "move.fold"] }
+        ]
+      },
+      "last": {
+        "below": 0.34,
+        "name": "한 치 앞이 보이지 않는다",
+        "mood": "#5f5a86",
+        "fog": true,
+        "enter": ["move.veil_deep"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.veil_deep"] },
+          { "weight": 3, "moves": ["move.dust", "move.gale"] },
+          { "weight": 3, "moves": ["move.ripple", "move.perch", "move.wing"] },
+          { "weight": 2, "moves": ["move.scales", "move.veil"] }
+        ]
+      },
+      "winText": "나방이 날개를 털어 반짝이는 가루를 한 줌 남기고, 안개가 걷혔습니다.",
+      "loseText": "안개 속을 돌고 돌다 보니 다시 마을 어귀였습니다."
     }
   }
 }

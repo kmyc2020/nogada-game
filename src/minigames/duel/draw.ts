@@ -77,6 +77,79 @@ export function drawTails(
   }
 }
 
+/** 위에서 본 큰 나방(M8-06a): 눈알 무늬 날개 두 쌍. 머리가 위쪽이고 open은 날개를 편 정도 */
+export function drawMoth(g: Ctx, r: number, o: { open: number; glow: boolean }): void {
+  g.save();
+  g.scale(r / 25, r / 25);
+  for (const side of [-1, 1]) {
+    g.save();
+    g.scale(side * o.open, 1);
+    // 아랫날개를 먼저 깔고 윗날개를 덮는다
+    for (const [color, edge, path] of [
+      ['#9d90c4', '#5a4f82', [4, 4, 30, 4, 40, 26, 20, 36, 10, 34, 4, 22]],
+      ['#c9bfe6', '#6b5f94', [4, 0, 14, -30, 48, -36, 54, -16, 46, 8, 20, 12]],
+    ] as const) {
+      const [ax, ay, bx, by, cx, cy, dx, dy, ex, ey, fx, fy] = path;
+      g.fillStyle = color;
+      g.strokeStyle = edge;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.bezierCurveTo(bx, by, cx, cy, dx, dy);
+      g.bezierCurveTo(ex, ey, fx, fy, ax, ay + 5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    disc(g, 34, -14, 8.5, '#4a3f6b');
+    disc(g, 34, -14, 5.5, o.glow ? '#ff8787' : '#f3e9b0');
+    disc(g, 35, -14, 2.4, '#2b2342');
+    disc(g, 22, 21, 4.5, '#4a3f6b');
+    disc(g, 22, 21, 2.4, '#f3e9b0');
+    g.restore();
+    // 더듬이와 눈
+    g.strokeStyle = '#4a3f6b';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(side * 2, -16);
+    g.quadraticCurveTo(side * 5, -28, side * 13, -30);
+    g.stroke();
+  }
+  g.fillStyle = '#efe9fb';
+  g.beginPath();
+  g.ellipse(0, 6, 6.5, 19, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#7d70a8';
+  for (const y of [8, 14, 20]) g.fillRect(-5, y, 10, 2.5);
+  disc(g, 0, -13, 7, '#efe9fb');
+  for (const side of [-1, 1]) disc(g, side * 3.6, -15, 2.4, o.glow ? '#e03131' : '#2b2342');
+  g.restore();
+}
+
+/** 짙은 안개: 내 둘레만 보인다 */
+export function drawFog(g: Ctx, at: { x: number; y: number }, thick: number, now: number): void {
+  const { left, top, right, bottom } = ARENA;
+  g.save();
+  g.beginPath();
+  g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+  g.clip();
+  const veil = g.createRadialGradient(at.x, at.y, 58, at.x, at.y, 150);
+  veil.addColorStop(0, 'rgba(203,208,226,0)');
+  veil.addColorStop(1, `rgba(203,208,226,${0.96 * thick})`);
+  g.fillStyle = veil;
+  g.fillRect(left - 6, top - 6, right - left + 12, bottom - top + 12);
+  for (let i = 0; i < 9; i++) {
+    const x = ((i * 137 + now * 0.02 * (1 + (i % 3))) % 560) - 100;
+    const y = top + 20 + i * 48;
+    const far = Math.min(1, Math.max(0, Math.hypot(x - at.x, y - at.y) - 110) / 80);
+    g.fillStyle = `rgba(245,246,252,${0.4 * thick * far})`;
+    g.beginPath();
+    g.ellipse(x, y, 90, 22, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
 const tinted = new Map<string, HTMLCanvasElement>();
 /** 적의 그림. 특이한 적은 제 빛깔로 물든다(그림 문자 위에만 색을 얹는다) */
 export function foeAt(

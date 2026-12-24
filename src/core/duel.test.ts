@@ -4,6 +4,8 @@ import { combatOf } from '../data/foes';
 import {
   ARENA,
   duelResult,
+  foeIsAway,
+  foeIsOpen,
   IDLE_INPUT,
   markOf,
   NO_TALENTS,
@@ -14,6 +16,7 @@ import {
   type DuelPlan,
   type DuelState,
   type DuelTalents,
+  withTrait,
 } from './duel';
 
 const config = combatOf(getGameData().combat);
@@ -654,6 +657,114 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     run(p, b, 400, { attackPressed: true });
     expect(b.foe.phase).toBe('stunned');
     expect(b.hazards).toEqual([]);
+  });
+
+  describe('숨기와 맞바람(안개 나방)', () => {
+    const q = planOf('foe.mist_moth', 'style.sword', 'gear.fine');
+    const moves = config.enemies.find((e) => e.id === 'foe.mist_moth')!.moves;
+    const start = (id: string, seed = q.seed) => {
+      const plan = { ...q, seed };
+      const s = facing(plan, id, 'windup', 0, 150);
+      press(plan, s, {});
+      return { plan, s, move: moves.find((m) => m.id === id)! };
+    };
+    const inside = (v: { x: number; y: number }) =>
+      v.x >= ARENA.left && v.x <= ARENA.right && v.y >= ARENA.top && v.y <= ARENA.bottom;
+
+    it('숨은 동안에는 맞지 않고, 길이 보인 뒤에 덮친다. 가만히 서 있으면 맞는다', () => {
+      const { plan, s, move } = start('move.veil');
+      if (move.kind !== 'veil') throw new Error('숨기가 아닙니다');
+      expect(foeIsAway(s)).toBe(true);
+      expect(inside(s.foe)).toBe(false);
+      const [lane] = threats(plan, s);
+      expect(lane).toMatchObject({ kind: 'lane' });
+      const { hp } = s.foe;
+      const mine = s.me.hp;
+      run(plan, s, move.tell - 60, { throw: true });
+      expect(s.foe.hp).toBe(hp);
+      expect(s.me.hp).toBe(mine);
+      run(plan, s, 900);
+      expect(s.me.hp).toBeLessThan(mine);
+    });
+
+    it('길에서 옆으로 비키면 어느 쪽에서 덮쳐도 안 맞고, 다 지나가면 안쪽에 내려앉아 빈틈을 보인다', () => {
+      for (const id of ['move.veil', 'move.veil_deep'])
+        for (let i = 0; i < 25; i++) {
+          const { plan, s, move } = start(id, `dive${i}`);
+          if (move.kind !== 'veil') throw new Error('숨기가 아닙니다');
+          const { hp } = s.me;
+          const seen = new Set<number>();
+          let side = 0;
+          for (let t = 0; t < 12_000 && s.foe.phase === 'act'; t += 16) {
+            const { dive, vx, vy, x, y } = s.foe;
+            if (!seen.has(dive!.left)) side = 0;
+            seen.add(dive!.left);
+            // 굳은 길을 보고서야 가운데 쪽으로 비킨다
+            const locked = s.t > dive!.at - move.tell / 2 + 60;
+            const across = (s.me.x - x) * -vy + (s.me.y - y) * vx;
+            const home = (180 - s.me.x) * -vy + (290 - s.me.y) * vx;
+            if (locked) side ||= Math.sign(home) || 1;
+            const go = locked && Math.abs(across) < 44;
+            press(plan, s, go ? { moveX: -vy * side, moveY: vx * side } : {});
+          }
+          expect(seen.size).toBe(move.dives);
+          expect(s.me.hp, `${id} ${i}`).toBe(hp);
+          expect(s.foe.phase).toBe('recover');
+          expect(foeIsOpen(plan, s)).toBe(true);
+          expect(inside(s.foe)).toBe(true);
+        }
+    });
+
+    it('스쳐 가는 순간에 치면 떨어져 주저앉는다. 돌로는 떨어지지 않는다', () => {
+      const { plan, s, move } = start('move.veil');
+      if (move.kind !== 'veil') throw new Error('숨기가 아닙니다');
+      const near = () => {
+        const { vx, vy } = s.foe;
+        // 날아드는 길 바로 옆, 앞쪽에 선다
+        Object.assign(s.me, { x: 180 - vy * 40, y: 290 + vx * 40 });
+        Object.assign(s.foe, { x: 180 - vx * 45, y: 290 - vy * 45 });
+      };
+      s.foe.dive!.at = s.t;
+      s.foe.dive!.until = s.t + 2_000;
+      near();
+      s.rocks.push({ x: s.foe.x, y: s.foe.y, vx: 1, vy: 0, damage: 5, emoji: '🪨' });
+      press(plan, s, {});
+      expect(s.events.map((e) => e.type)).toContain('hit');
+      expect(s.foe.dive).not.toBeNull();
+      near();
+      const events = run(plan, s, 200, { attackPressed: true });
+      expect(events).toContainEqual(expect.objectContaining({ type: 'unmask', dive: true }));
+      expect(events.find((e) => e.type === 'hit')).toMatchObject({ open: true });
+      expect(s.foe).toMatchObject({ phase: 'stunned', dive: null });
+      expect(s.foe.until - s.foe.from).toBe(move.stun);
+    });
+
+    it('맞바람은 나를 밀어내지만 거슬러 걸을 수 있고, 번갈아 날아온다', () => {
+      const { plan, s, move } = start('move.gust');
+      if (move.kind !== 'gust') throw new Error('맞바람이 아닙니다');
+      expect(move.push).toBeLessThan(config.player.speed * 0.6);
+      const off = () => Math.hypot(s.me.x - s.foe.x, s.me.y - s.foe.y);
+      const before = off();
+      run(plan, s, 400);
+      expect(off()).toBeGreaterThan(before + 15);
+      const pushed = off();
+      run(plan, s, 180, { moveY: -1 });
+      expect(off()).toBeLessThan(pushed);
+      s.shots = [];
+      const volleys: number[] = [];
+      while (s.foe.phase === 'act') {
+        press(plan, s, {});
+        if (s.shots.length > 0) volleys.push(s.shots.length);
+        s.shots = [];
+      }
+      expect(new Set(volleys)).toEqual(new Set([move.count, move.count + 1]));
+    });
+
+    it('안개 자락을 새기면 구를 때 맞지 않는 시간이 길어진다', () => {
+      const trait = getGameData().gear.engrave.traits.find((v) => v.id === 'trait.mist')!;
+      const { dash } = withTrait(config, trait).player;
+      expect(dash).toEqual({ ...config.player.dash, safeMs: config.player.dash.safeMs * 1.5 });
+    });
   });
 
   it('선 채로 구르면 눈앞의 것에게서 멀어진다(진짜가 어디인지 드러나지 않게)', () => {

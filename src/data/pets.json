@@ -830,7 +830,7 @@
       "sound": "두껍!",
       "rarity": "epic",
       "from": {
-        "foes": ["foe.toad", "foe.snowman"],
+        "foes": ["foe.toad", "foe.snowman", "foe.mist_moth"],
         "odd": []
       },
       "likes": {

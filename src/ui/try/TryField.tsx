@@ -138,6 +138,12 @@ const HUNTS: Record<string, { outfit: Outfit; pet: string; meal: string; gem: st
     meal: 'meal.sea_stew',
     gem: 'gem.pearl',
   },
+  mist_moth: {
+    outfit: OUTFITS['trail.grotto']!,
+    pet: 'pet.magpie',
+    meal: 'meal.herb_soup',
+    gem: 'gem.ruby',
+  },
 };
 const HUNT = /^hunt\.?/;
 const huntId = (id: string): string => {
