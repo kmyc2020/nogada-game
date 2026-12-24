@@ -140,3 +140,27 @@ test('첫 화면이 그려지자마자 주소가 바뀌어도 그 창이 열린�
   await page.goto('./?test=1');
   await expect(page.getByTestId('panel-bag')).toBeVisible();
 });
+
+test('마을이 바뀌어 창이 닫히는 순간에 연 새 창은 닫히지 않는다', async ({ page }) => {
+  await openPanel(page, 'map');
+  await visit(page, 'place.trail');
+  await page.evaluate(async () => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.player.gradeId = 'grade.g5';
+    s.player.regionId = 'region.soljae';
+    // 옛 창이 화면에서 사라지자마자, 뒷정리가 돌기 전에 새 창을 연다
+    const gone = new Promise<void>((done) => {
+      new MutationObserver((_, seen) => {
+        if (document.querySelector('[data-place]')) return;
+        seen.disconnect();
+        window.location.hash = '#/at/place.sol_smith';
+        done();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    api.replaceState(s);
+    await gone;
+  });
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-place="place.sol_smith"]')).toBeVisible();
+});

@@ -11,7 +11,7 @@ import { DebugPanel, isDebugMode } from '../components/DebugPanel';
 import { IntroDialog } from '../components/IntroDialog';
 import { ChunkWait, preloadChunks, windowsChunk } from '../chunks';
 import { formatMoney } from '../format';
-import { close, open, useRoute } from '../router';
+import { close, hashOf, open, useRoute } from '../router';
 import { setActiveWorld } from '../testHooks';
 import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
@@ -124,8 +124,10 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   // 다른 마을의 장소이거나 없는 장소면 마을로 돌아온다. 지도로 바로 열었으면 그 앞으로 옮긴다
   useEffect(() => {
     if (route.kind !== 'at') return;
-    if (!place) close();
-    else if (world.current && world.current.position().near !== place.id)
+    if (!place) {
+      // 이 뒷정리가 돌기 전에 다른 창을 열었으면 그 창은 그대로 둔다
+      if (location.hash === hashOf(route)) close();
+    } else if (world.current && world.current.position().near !== place.id)
       world.current.warp(place.id);
   }, [route.kind === 'at' ? route.placeId : null, view.regionId]);
 
