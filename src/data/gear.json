@@ -367,6 +367,54 @@
             }
           ]
         }
+      },
+      {
+        "id": "trait.rage_fire",
+        "name": "꺼지지 않는 날",
+        "emoji": "🌋",
+        "desc": "모아치기가 더 세지고, 그 피해의 대부분이 불로 한 번 더 들어갑니다.",
+        "mods": { "heavy": 1.1, "burn": 0.8 },
+        "from": {
+          "door": "door.charcoal",
+          "fury": true,
+          "items": [{ "item": "loot.coal_heart", "qty": 1 }]
+        }
+      },
+      {
+        "id": "trait.rage_mist",
+        "name": "고치 자락",
+        "emoji": "🕸️",
+        "desc": "구를 때 훨씬 오래 맞지 않고, 힘도 빨리 모입니다.",
+        "mods": { "safe": 1.7, "charge": 0.8 },
+        "from": {
+          "door": "door.mist_spider",
+          "fury": true,
+          "items": [{ "item": "loot.mist_silk", "qty": 1 }]
+        }
+      },
+      {
+        "id": "trait.rage_thunder",
+        "name": "천둥 촉",
+        "emoji": "🐉",
+        "desc": "네 번째 치기마다 큰 번개가 떨어져 두 배 반으로 아픕니다.",
+        "mods": { "spark": 1.5 },
+        "from": {
+          "door": "door.thunder_imugi",
+          "fury": true,
+          "items": [{ "item": "loot.thunder_bead", "qty": 1 }]
+        }
+      },
+      {
+        "id": "trait.rage_shadow",
+        "name": "그늘 이빨",
+        "emoji": "🐅",
+        "desc": "빈틈을 보인 적을 아주 아프게 칩니다.",
+        "mods": { "open": 1.45 },
+        "from": {
+          "door": "door.white_tiger",
+          "fury": true,
+          "items": [{ "item": "loot.moon_fang", "qty": 1 }]
+        }
       }
     ]
   },

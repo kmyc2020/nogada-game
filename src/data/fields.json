@@ -871,7 +871,11 @@
               "unlock": { "grade": "grade.g5" },
               "trace": { "name": "뜨거운 숯 조각", "emoji": "🌋" },
               "need": 3,
-              "sky": { "weather": ["weather.wind"], "more": "loot.ember_tail" },
+              "sky": {
+                "weather": ["weather.wind"],
+                "fury": "foe.raging_charcoal",
+                "more": "loot.ember_tail"
+              },
               "change": {
                 "name": "꺼지지 않는 모닥불",
                 "emoji": "🔥",
@@ -1647,7 +1651,11 @@
               "unlock": { "grade": "grade.g5" },
               "trace": { "name": "끊어진 거미줄", "emoji": "🕸️" },
               "need": 3,
-              "sky": { "weather": ["weather.fog"], "more": "loot.moth_dust" },
+              "sky": {
+                "weather": ["weather.fog"],
+                "fury": "foe.raging_spider",
+                "more": "loot.moth_dust"
+              },
               "change": {
                 "name": "안개 걷힌 고갯길",
                 "emoji": "🏮",
@@ -2138,6 +2146,7 @@
               "sky": {
                 "weather": ["weather.storm", "weather.blizzard"],
                 "next": true,
+                "fury": "foe.raging_imugi",
                 "more": "loot.eel_skin"
               },
               "change": {
@@ -2680,7 +2689,7 @@
               "unlock": { "grade": "grade.g5" },
               "trace": { "name": "하얀 터럭", "emoji": "🤍" },
               "need": 3,
-              "sky": { "moon": "new", "more": "loot.shadow_plume" },
+              "sky": { "moon": "new", "fury": "foe.raging_tiger", "more": "loot.shadow_plume" },
               "change": {
                 "name": "범이 지키는 밤 장터",
                 "emoji": "🐅",

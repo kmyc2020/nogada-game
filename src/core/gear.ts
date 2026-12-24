@@ -230,7 +230,7 @@ export function engraveCost(state: GameState, data: GameData, tool: ToolDef, tra
 
 /** 배운 버릇인지: 에픽 버릇은 그 문의 보스를 한 번 이겨야 안다 */
 export const knowsTrait = (state: GameState, trait: TraitDef): boolean =>
-  !trait.from || (state.fields.doors[trait.from.door] ?? 0) > 0;
+  !trait.from || (state.fields[trait.from.fury ? 'furies' : 'doors'][trait.from.door] ?? 0) > 0;
 
 export function engraveBlock(
   state: GameState,

@@ -507,6 +507,7 @@ describe('마이그레이션', () => {
       days: {},
       doors: {},
       traces: {},
+      furies: {},
       bridges: [],
       secrets: {},
     });

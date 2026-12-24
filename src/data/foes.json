@@ -6367,5 +6367,342 @@
       "winText": "어둠이 갈라지며 삼켰던 해가 굴러 나옵니다. 백 층 아래가 대낮처럼 밝아집니다.",
       "loseText": "캄캄한 배 속에서 눈을 떴더니 갱 앞입니다. 해는 아직 그 안에 있습니다."
     }
+  },
+  "raging": {
+    "foe.raging_charcoal": {
+      "from": "foe.charcoal",
+      "hp": 1230,
+      "power": 1.18,
+      "winText": "끓던 땅이 식어 굳었습니다. 숯덩이는 속에 남은 불씨 하나를 꺼내 놓고 다시 바위 밑으로 들어갑니다.",
+      "loseText": "발밑이 통째로 터졌습니다. 옷자락에서 아직 연기가 납니다.",
+      "moves": [
+        {
+          "id": "move.crack",
+          "kind": "tiles",
+          "name": "갈라지는 바위",
+          "windup": 640,
+          "recover": 500,
+          "cols": 3,
+          "rows": 4,
+          "waves": 3,
+          "tell": 1700,
+          "every": 950,
+          "damage": 26,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.crack_deep",
+          "kind": "tiles",
+          "name": "끓어오르는 바위",
+          "windup": 640,
+          "recover": 500,
+          "cols": 3,
+          "rows": 4,
+          "waves": 4,
+          "tell": 1700,
+          "every": 820,
+          "damage": 26,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.pit",
+          "kind": "whirl",
+          "name": "녹은 구덩이",
+          "windup": 760,
+          "recover": 250,
+          "tell": 1300,
+          "hold": 7000,
+          "radius": 42,
+          "pull": 60,
+          "damage": 22
+        }
+      ],
+      "rage": {
+        "below": 0.82,
+        "enter": ["move.crack"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.brood", "move.slam"] },
+          { "weight": 3, "moves": ["move.crack", "move.blast"] },
+          { "weight": 2, "moves": ["move.pillars", "move.roll"] },
+          { "weight": 2, "moves": ["move.slam", "move.coals", "move.puff"] }
+        ]
+      },
+      "last": {
+        "below": 0.62,
+        "phrases": [
+          { "weight": 3, "moves": ["move.crust", "move.puff"] },
+          { "weight": 3, "moves": ["move.wheel"] },
+          { "weight": 3, "moves": ["move.crack", "move.slam", "move.blast"] },
+          { "weight": 3, "moves": ["move.brood", "move.ring", "move.blast"] }
+        ]
+      },
+      "end": { "below": 0.42 },
+      "peak": {
+        "below": 0.2,
+        "name": "땅이 통째로 끓는다",
+        "mood": "#7a1010",
+        "sky": "ember",
+        "enter": ["move.crack_deep"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.crack_deep", "move.blast"] },
+          { "weight": 3, "moves": ["move.pit", "move.coals", "move.slam"] },
+          { "weight": 3, "moves": ["move.crust", "move.blast"] },
+          { "weight": 3, "moves": ["move.brood_wide", "move.roll_wild"] }
+        ]
+      }
+    },
+    "foe.raging_spider": {
+      "from": "foe.mist_spider",
+      "hp": 930,
+      "power": 1.18,
+      "winText": "거미가 제 줄을 모두 거두어 삼켰습니다. 절집의 등불이 하나씩 다시 켜집니다.",
+      "loseText": "이번에는 고치에 이름표까지 달려 있었습니다.",
+      "moves": [
+        {
+          "id": "move.noose",
+          "kind": "noose",
+          "name": "고치 감기",
+          "windup": 600,
+          "recover": 400,
+          "count": 2,
+          "every": 1500,
+          "tell": 750,
+          "radius": 140,
+          "speed": 115,
+          "gap": 74,
+          "damage": 24,
+          "emoji": "🕸️"
+        },
+        {
+          "id": "move.noose_many",
+          "kind": "noose",
+          "name": "겹겹이 감기",
+          "windup": 600,
+          "recover": 400,
+          "count": 3,
+          "every": 1500,
+          "tell": 750,
+          "radius": 140,
+          "speed": 115,
+          "gap": 74,
+          "damage": 24,
+          "emoji": "🕸️"
+        },
+        {
+          "id": "move.lamps",
+          "kind": "lamps",
+          "name": "절집 등불 끄기",
+          "windup": 700,
+          "recover": 1200,
+          "open": true,
+          "count": 3,
+          "radius": 74,
+          "tell": 5200,
+          "stun": 3400,
+          "damage": 35
+        }
+      ],
+      "rage": {
+        "below": 0.82,
+        "enter": ["move.babies", "move.noose"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.babies", "move.strands"] },
+          { "weight": 3, "moves": ["move.silk", "move.noose", "move.bite"] },
+          { "weight": 3, "moves": ["move.net"] },
+          { "weight": 2, "moves": ["move.pounce", "move.spit", "move.wait"] }
+        ]
+      },
+      "last": {
+        "below": 0.62,
+        "phrases": [
+          { "weight": 3, "moves": ["move.veil"] },
+          { "weight": 3, "moves": ["move.silk", "move.net"] },
+          { "weight": 3, "moves": ["move.noose", "move.yank", "move.bite"] },
+          { "weight": 2, "moves": ["move.babies", "move.pounce", "move.wait"] }
+        ]
+      },
+      "end": { "below": 0.42 },
+      "peak": {
+        "below": 0.2,
+        "name": "절집의 불이 꺼진다",
+        "mood": "#2a1f45",
+        "sky": "star",
+        "enter": ["move.lamps"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.noose_many", "move.bite"] },
+          { "weight": 3, "moves": ["move.lamps"] },
+          { "weight": 3, "moves": ["move.silk", "move.veil_deep"] },
+          { "weight": 3, "moves": ["move.net_deep"] },
+          { "weight": 2, "moves": ["move.babies", "move.strands_many", "move.bite"] }
+        ]
+      }
+    },
+    "foe.raging_imugi": {
+      "from": "foe.thunder_imugi",
+      "hp": 930,
+      "power": 1.18,
+      "winText": "이무기가 하늘 끝까지 올랐다가 조용히 내려왔습니다. 갱 위로 처음 보는 별자리가 떴습니다.",
+      "loseText": "번쩍하더니 갱 바깥 풀밭이었습니다. 신발 한 짝이 아직 굴 안에 있습니다.",
+      "moves": [
+        {
+          "id": "move.sky",
+          "kind": "tiles",
+          "name": "하늘 내려앉기",
+          "windup": 640,
+          "recover": 500,
+          "cols": 3,
+          "rows": 4,
+          "waves": 3,
+          "tell": 1700,
+          "every": 900,
+          "damage": 25,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.sky_deep",
+          "kind": "tiles",
+          "name": "하늘 무너뜨리기",
+          "windup": 640,
+          "recover": 500,
+          "cols": 3,
+          "rows": 4,
+          "waves": 4,
+          "tell": 1700,
+          "every": 780,
+          "damage": 25,
+          "emoji": "⚡"
+        },
+        {
+          "id": "move.roar",
+          "kind": "breath",
+          "name": "천둥 숨결",
+          "windup": 520,
+          "recover": 1700,
+          "open": true,
+          "count": 3,
+          "radius": 27,
+          "tell": 2200,
+          "damage": 33
+        }
+      ],
+      "rage": {
+        "below": 0.82,
+        "phrases": [
+          { "weight": 3, "moves": ["move.cross"] },
+          { "weight": 3, "moves": ["move.bolt", "move.breath"] },
+          { "weight": 3, "moves": ["move.sky", "move.tail"] },
+          { "weight": 2, "moves": ["move.beat", "move.rush", "move.tail"] }
+        ]
+      },
+      "last": {
+        "below": 0.62,
+        "phrases": [
+          { "weight": 4, "moves": ["move.orb", "move.tail"] },
+          { "weight": 3, "moves": ["move.cross", "move.rush"] },
+          { "weight": 3, "moves": ["move.roar"] },
+          { "weight": 3, "moves": ["move.sky", "move.breath"] }
+        ]
+      },
+      "end": { "below": 0.42 },
+      "peak": {
+        "below": 0.2,
+        "name": "하늘이 내려앉는다",
+        "mood": "#3b1d8f",
+        "sky": "rain",
+        "enter": ["move.roar", "move.sky_deep"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.sky_deep", "move.tail"] },
+          { "weight": 3, "moves": ["move.beat_long"] },
+          { "weight": 3, "moves": ["move.roar"] },
+          { "weight": 3, "moves": ["move.orb", "move.cross_wild"] },
+          { "weight": 2, "moves": ["move.bolt", "move.rush", "move.tail"] }
+        ]
+      }
+    },
+    "foe.raging_tiger": {
+      "from": "foe.white_tiger",
+      "hp": 930,
+      "power": 1.18,
+      "winText": "그림자들이 하나씩 범에게 돌아갔습니다. 범이 이마를 한 번 맞대고는 달 우물로 사라집니다.",
+      "loseText": "사방이 그늘이었습니다. 누가 업어다 놓았는지 마을 어귀입니다.",
+      "moves": [
+        {
+          "id": "move.circle",
+          "kind": "noose",
+          "name": "그늘이 에워싸기",
+          "windup": 600,
+          "recover": 400,
+          "count": 2,
+          "every": 1500,
+          "tell": 750,
+          "radius": 140,
+          "speed": 115,
+          "gap": 74,
+          "damage": 22,
+          "emoji": "🌑"
+        },
+        {
+          "id": "move.circle_many",
+          "kind": "noose",
+          "name": "그늘이 겹겹이 에워싸기",
+          "windup": 600,
+          "recover": 400,
+          "count": 3,
+          "every": 1500,
+          "tell": 750,
+          "radius": 140,
+          "speed": 115,
+          "gap": 74,
+          "damage": 22,
+          "emoji": "🌑"
+        },
+        {
+          "id": "move.pack",
+          "kind": "split",
+          "name": "그림자 범 떼",
+          "windup": 700,
+          "recover": 300,
+          "count": 4,
+          "hold": 5200,
+          "radius": 62,
+          "stun": 3300,
+          "damage": 24,
+          "emoji": "🌑"
+        }
+      ],
+      "rage": {
+        "below": 0.82,
+        "phrases": [
+          { "weight": 3, "moves": ["move.echo", "move.pounce"] },
+          { "weight": 3, "moves": ["move.circle", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.rush_twice", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.hop", "move.claw", "move.yawn"] }
+        ]
+      },
+      "last": {
+        "below": 0.62,
+        "phrases": [
+          { "weight": 4, "moves": ["move.wane", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.circle", "move.pounce"] },
+          { "weight": 3, "moves": ["move.echo", "move.rush"] },
+          { "weight": 2, "moves": ["move.roar", "move.yawn"] }
+        ]
+      },
+      "end": { "below": 0.42 },
+      "peak": {
+        "below": 0.2,
+        "name": "그림자가 떼로 일어선다",
+        "mood": "#120d24",
+        "fog": "night",
+        "enter": ["move.pack"],
+        "phrases": [
+          { "weight": 4, "moves": ["move.pack", "move.claw_big"] },
+          { "weight": 3, "moves": ["move.circle_many", "move.pounce"] },
+          { "weight": 3, "moves": ["move.stalk"] },
+          { "weight": 3, "moves": ["move.wane", "move.rush_twice"] },
+          { "weight": 2, "moves": ["move.echo", "move.hop", "move.claw_big"] }
+        ]
+      }
+    }
   }
 }

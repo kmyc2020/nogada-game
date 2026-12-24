@@ -140,12 +140,19 @@ export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boole
       : sky?.days
         ? skyOn(data, state.meta, d).some((k) => sky.days!.includes(k.id))
         : !!sky?.weather?.includes(weatherOn(data, state.meta, d).id));
-  return !!sky && (on(day) || (!!sky.next && on(day - 1)));
+  return !!sky && (on(day) || (!!sky.next && on(day - 1)) || isFury(state, data, door));
 };
 
-/** 오늘 이 문에 대신 나와 있는 성난 적(M8-06e): 한 번 이긴 뒤의 일식·월식에 */
+/** 오늘 이 문의 보스가 성나 있는지(M9-20c): 한 번 이긴 뒤, 하늘이 달라지는 날마다 */
+export const isFury = (state: GameState, data: GameData, door: DoorDef): boolean =>
+  !!door.guard?.hunt?.sky?.fury &&
+  (state.fields.doors[door.id] ?? 0) > 0 &&
+  skyOn(data, state.meta, state.clock.day).length > 0;
+
+/** 오늘 이 문에 대신 나와 있는 성난 적(M8-06e): 한 번 이긴 뒤의 일식·월식에, 나머지 넷은 하늘의 날마다(M9-20c) */
 export const ragingFoe = (state: GameState, data: GameData, door: DoorDef): string | null => {
-  const foe = door.guard?.hunt?.sky?.foe;
+  const { foe, fury } = door.guard?.hunt?.sky ?? {};
+  if (fury && isFury(state, data, door)) return fury;
   return foe && (state.fields.doors[door.id] ?? 0) > 0 && isOwnSky(state, data, door) ? foe : null;
 };
 

@@ -1870,6 +1870,37 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     damage,
   }),
   /**
+   * 차례로 터지는 바닥(M9-20c): 싸움터를 cols×rows칸으로 나누고 칸마다 1..waves의 차례를 보인다. tell 뒤부터 every마다 그 차례의 칸이 터진다.
+   * 한 번 터진 칸은 멀쩡하다. 늦은 칸에 섰다가 이미 터진 칸으로 옮긴다
+   */
+  z.strictObject({
+    kind: z.literal('tiles'),
+    ...moveBase,
+    cols: z.number().int().min(2).max(4),
+    rows: z.number().int().min(2).max(5),
+    waves: z.number().int().min(2).max(5),
+    tell: ms,
+    every: ms,
+    damage,
+    emoji,
+  }),
+  /**
+   * 올가미(M9-20c): every마다 count번, 내가 선 자리를 가운데로 큰 고리(반지름 radius)가 둘러서서 tell 뒤에 speed로 조여 온다.
+   * gap도 너비로 트인 쪽으로 빠져나가거나 구르기로 넘는다
+   */
+  z.strictObject({
+    kind: z.literal('noose'),
+    ...moveBase,
+    count: positive.int().max(4),
+    every: ms,
+    tell: ms,
+    radius: positive.max(200),
+    speed: positive,
+    gap: z.number().min(30).max(180),
+    damage,
+    emoji,
+  }),
+  /**
    * 하늘 꺼뜨리기(M8-11a): 꺼진 등불 count개가 놓이고 tell 뒤에 어둠이 싸움터를 덮는다. 등불은 한 대 치면 켜지고, 켜진 등불 둘레(radius)만 멀쩡하다.
    * 다 켜면 어둠이 걷히고 적이 stun 동안 주저앉는다
    */
@@ -1885,7 +1916,7 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기), `tiles`(차례로 터지는 바닥), `noose`(조여 오는 올가미). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -2019,6 +2050,8 @@ export const combatSchema = z.strictObject({
             'dusk',
           ])
           .optional(),
+        /** 이긴 뒤 하늘이 달라지는 날에 더 사나워져 돌아온 것(M9-20c). 몸에 붉은 기운이 감돈다 */
+        mad: z.literal(true).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -2067,6 +2100,25 @@ export const foesSchema = z.strictObject({
       end: duelStage.optional(),
       /** 초최종 보스의 다섯째 고비(M8-11a). end 다음에 온다 */
       peak: duelStage.optional(),
+    }),
+  ),
+  /**
+   * 성난 것(M9-20c): from의 몸과 버릇에 여기 적은 것을 덮는다. moves는 더하고, 고비는 적은 칸만 바꾼다
+   */
+  raging: z.record(
+    contentId,
+    z.strictObject({
+      from: contentId,
+      hp: damage,
+      /** 본디 행동의 피해에 곱하는 배율. moves에 더한 것은 적은 그대로다 */
+      power: positive,
+      winText: z.string().min(1).max(80),
+      loseText: z.string().min(1).max(80),
+      moves: z.array(duelMoveSchema).min(1),
+      rage: duelStage.partial(),
+      last: duelStage.partial(),
+      end: duelStage.partial(),
+      peak: duelStage,
     }),
   ),
 });
@@ -2200,6 +2252,8 @@ export const gearSchema = z.strictObject({
             .strictObject({
               door: contentId,
               items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })),
+              /** 그 문의 성난 것을 이겨야 배운다(M9-20c) */
+              fury: z.literal(true).optional(),
             })
             .optional(),
         }),
@@ -4137,6 +4191,8 @@ export const fieldsSchema = z.strictObject({
                         days: z.array(contentId).min(1).optional(),
                         /** 한 번 이긴 뒤의 제 날에는 이 적이 대신 나온다. 문이 닫힌 날이어도 열린다 */
                         foe: contentId.optional(),
+                        /** 성난 것(M9-20c): 한 번 이긴 뒤, 어느 것이든 하늘의 날이 오면 이 적이 대신 나온다 */
+                        fury: contentId.optional(),
                         /** 그 이튿날까지 */
                         next: z.boolean().optional(),
                         more: contentId,

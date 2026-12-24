@@ -1069,12 +1069,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, `없는 하늘의 날입니다: ${d}`);
       if (sky && [sky.weather, sky.moon, sky.days].filter(Boolean).length !== 1)
         push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, '날씨·달·하늘의 날 가운데 하나만 정합니다');
-      if (sky?.foe && !combat.enemies.some((e) => e.id === sky.foe && e.tips))
-        push(
-          FILE_NAMES.fields,
-          `${id}.guard.hunt.sky.foe`,
-          `버릇이 적힌 적이 아닙니다: ${sky.foe}`,
-        );
+      for (const key of ['foe', 'fury'] as const)
+        if (sky?.[key] && !combat.enemies.some((e) => e.id === sky[key] && e.tips))
+          push(
+            FILE_NAMES.fields,
+            `${id}.guard.hunt.sky.${key}`,
+            `버릇이 적힌 적이 아닙니다: ${sky[key]}`,
+          );
       if (sky && !guard.loot.some((l) => l.item === sky.more))
         push(
           FILE_NAMES.fields,
@@ -1120,7 +1121,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
   gear.engrave.traits.forEach(({ from }, i) => {
     if (!from) return;
-    if (!doors.some((d) => d.id === from.door && d.guard?.hunt))
+    if (
+      !doors.some(
+        (d) => d.id === from.door && (from.fury ? d.guard?.hunt?.sky?.fury : d.guard?.hunt),
+      )
+    )
       push(
         FILE_NAMES.gear,
         `engrave.traits[${i}].from.door`,

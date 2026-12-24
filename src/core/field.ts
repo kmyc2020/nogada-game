@@ -96,6 +96,8 @@ export interface FieldsState {
   doors: Record<string, number>;
   /** 큰 사냥의 문 → 찾은 흔적과 못 찾은 판 수(core/hunts) */
   traces: Record<string, HuntTrace>;
+  /** 큰 사냥의 문 → 성난 것을 이긴 횟수(M9-20c) */
+  furies: Record<string, number>;
   /** 다리를 고쳐 둔 필드. 짐을 지고 건너는 시간이 줄어든다 */
   bridges: string[];
   /** 가까이서 본 숨은 곳 → 마지막으로 꺼낸 날(0 = 보기만 함). core/secrets */
@@ -109,6 +111,7 @@ export const NEW_FIELDS: FieldsState = {
   days: {},
   doors: {},
   traces: {},
+  furies: {},
   bridges: [],
   secrets: {},
   abyss: 0,

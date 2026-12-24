@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { addPet } from './pets';
+import { addPet, petChances } from './pets';
 import { combatOf } from '../data/foes';
 import {
   ARENA,
@@ -15,7 +15,7 @@ import {
 import { doorBoss, doorOpensOn, maxHpOf } from './field';
 import { fieldTripFor } from './fieldPlan';
 import { fighterOf } from './fighter';
-import { engraveBlock, engraveCost, makeBlock } from './gear';
+import { engraveBlock, engraveCost, knowsTrait, makeBlock } from './gear';
 import {
   huntDoors,
   isOwnSky,
@@ -608,5 +608,62 @@ describe('성난 물빛 용(M8-06e)', () => {
     const { hp, damage } = data.fields.hunts.sky;
     expect((mad!.hp * hp * damage) / calm!.hp).toBeGreaterThan(1.3);
     expect([mad!.rage, mad!.last, mad!.end].every(Boolean)).toBe(true);
+  });
+});
+
+describe('성난 보스 넷(M9-20c)', () => {
+  const doors = huntDoors(data).filter((x) => x.door.guard!.hunt!.sky?.fury);
+  const skyDay = data.world.sky.kinds[0]!.first;
+  const on = (id: string, day: number, won: number) => {
+    const s = hunter();
+    s.clock.day = day;
+    s.fields.doors[id] = won;
+    return s;
+  };
+
+  it('물빛 용 말고 네 최종 보스가 모두 성난다', () => {
+    expect(doors.map((x) => x.door.id).sort()).toEqual(
+      huntDoors(data)
+        .filter((x) => x.door.guard!.rank === 'final' && x.door.id !== 'door.water_dragon')
+        .map((x) => x.door.id)
+        .sort(),
+    );
+  });
+
+  it('한 번 이긴 뒤 하늘이 달라지는 날에만 대신 나오고, 문이 쉬는 날이어도 열린다', () => {
+    for (const { field, door } of doors) {
+      const foe = (s: GameState) => doorBoss(s, data, field, door).foeId;
+      const { fury } = door.guard!.hunt!.sky!;
+      expect(foe(on(door.id, skyDay, 0))).toBe(door.guard!.foe);
+      expect(foe(on(door.id, skyDay, 1))).toBe(fury);
+      expect(foe(on(door.id, skyDay + 1, 1))).toBe(door.guard!.foe);
+      expect(doorOpensOn(on(door.id, skyDay, skyDay - 1), data, door)).toBeNull();
+      expect(doorOpensOn(on(door.id, skyDay, skyDay), data, door)).toBe(skyDay + door.again);
+    }
+  });
+
+  it('본디 보스가 남기는 펫을 똑같이 남긴다', () => {
+    for (const { door } of doors) {
+      const s = on(door.id, skyDay, 1);
+      const odds = (id: string) => petChances(s, data, id, true).map((c) => [c.def.id, c.chance]);
+      const { foe, hunt } = door.guard!;
+      expect(odds(foe).length).toBeGreaterThan(0);
+      expect(odds(hunt!.sky!.fury!)).toEqual(odds(foe));
+    }
+  });
+
+  it('본디보다 고비가 하나 많고, 이겨야 배우는 버릇이 하나씩 있다', () => {
+    const foe = (id: string) => combatOf(data.combat).enemies.find((e) => e.id === id)!;
+    for (const { door } of doors) {
+      const [calm, mad] = [foe(door.guard!.foe), foe(door.guard!.hunt!.sky!.fury!)];
+      expect(calm.peak).toBeUndefined();
+      expect(mad.peak).toBeDefined();
+      expect(mad.moves.length).toBeGreaterThan(calm.moves.length);
+      const trait = data.gear.engrave.traits.find((t) => t.from?.door === door.id && t.from.fury)!;
+      const s = on(door.id, skyDay, 1);
+      expect(knowsTrait(s, trait)).toBe(false);
+      s.fields.furies[door.id] = 1;
+      expect(knowsTrait(s, trait)).toBe(true);
+    }
   });
 });

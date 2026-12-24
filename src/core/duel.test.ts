@@ -1029,6 +1029,96 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('차례로 터지는 바닥(M9-20c)', () => {
+    const q = planOf('foe.raging_charcoal', 'style.sword', 'gear.fine');
+    /** 바닥이 나뉜 판. 나는 turn째에 터질 칸 한가운데에 선다 */
+    const laid = (turn: number) => {
+      const s = facing(q, 'move.crack', 'windup', 0, 150);
+      press(q, s, {});
+      const h = s.hazards.find((v) => v.kind === 'tiles');
+      if (h?.kind !== 'tiles') throw new Error('바닥이 나뉘지 않았습니다');
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: ARENA.left + 30, y: ARENA.top + 30 });
+      const tiles = [...h.tiles];
+      const on = tiles.find((v) => v.turn === turn)!;
+      const stand = (v: typeof on) =>
+        Object.assign(s.me, { x: v.x + v.w / 2, y: v.y + v.h / 2, safeUntil: 0 });
+      Object.assign(s.me, { hp: 1e4, maxHp: 1e4 });
+      stand(on);
+      return { s, tiles, on, stand };
+    };
+
+    it('싸움터를 빈틈없이 나누고, 어느 칸이든 옆에 차례가 다른 칸이 있다', () => {
+      const { tiles } = laid(1);
+      const area = tiles.reduce((n, v) => n + v.w * v.h, 0);
+      expect(area).toBeCloseTo((ARENA.right - ARENA.left) * (ARENA.bottom - ARENA.top));
+      for (const v of tiles)
+        expect(
+          tiles.some(
+            (o) =>
+              o.turn !== v.turn &&
+              Math.abs(o.x - v.x) / v.w + Math.abs(o.y - v.y) / v.h < 1.1 &&
+              o !== v,
+          ),
+        ).toBe(true);
+    });
+
+    it('제 차례에만 다치고, 한 번 터진 칸은 멀쩡하다', () => {
+      const { s, on } = laid(2);
+      run(q, s, on.at - s.t - 60);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      run(q, s, 120);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+
+      const w = laid(3);
+      const first = w.tiles.find((v) => v.turn === 1)!;
+      run(q, w.s, first.at - w.s.t + 60);
+      w.stand(first);
+      run(q, w.s, 5000);
+      expect(w.s.me.hp).toBe(w.s.me.maxHp);
+      expect(w.s.hazards).toEqual([]);
+    });
+  });
+
+  describe('올가미(M9-20c)', () => {
+    const q = planOf('foe.raging_spider', 'style.sword', 'gear.fine');
+    const roped = () => {
+      const s = facing(q, 'move.noose', 'windup', 0, 150);
+      Object.assign(s.me, { x: 180, y: 300, hp: 1e4, maxHp: 1e4, safeUntil: 0 });
+      press(q, s, {});
+      press(q, s, {});
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: ARENA.left + 30, y: ARENA.top + 30 });
+      const h = s.hazards.find((v) => v.kind === 'noose');
+      if (h?.kind !== 'noose') throw new Error('올가미가 없습니다');
+      s.hazards = [h];
+      return { s, h };
+    };
+
+    it('가만히 있으면 조여 와서 한 번만 다친다', () => {
+      const { s } = roped();
+      const hurt = run(q, s, 3000).filter((e) => e.type === 'hurt');
+      expect(hurt).toHaveLength(1);
+      expect(s.hazards).toEqual([]);
+    });
+
+    it('트인 쪽으로 걸어 나가면 멀쩡하고, 막힌 쪽으로 걸으면 다친다', () => {
+      const walk = (turn: number) => {
+        const { s, h } = roped();
+        const a = h.gap + turn;
+        run(q, s, 2600, { moveX: Math.cos(a), moveY: Math.sin(a) });
+        return s.me.hp === s.me.maxHp;
+      };
+      expect(walk(0)).toBe(true);
+      // 조이기 시작한 뒤에 막힌 쪽에 서 있으면 걸린다
+      const { s, h } = roped();
+      run(q, s, h.at - s.t);
+      expect(
+        run(q, s, 2000, { moveX: -Math.cos(h.gap), moveY: -Math.sin(h.gap) }).some(
+          (e) => e.type === 'hurt',
+        ),
+      ).toBe(true);
+    });
+  });
+
   describe('성난 물빛 용의 소용돌이(M8-06e)', () => {
     const q = planOf('foe.raging_dragon', 'style.sword', 'gear.fine');
     const mid = { x: (ARENA.left + ARENA.right) / 2, y: (ARENA.top + ARENA.bottom) / 2 };

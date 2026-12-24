@@ -22,6 +22,7 @@ const HEARD: Partial<Record<DuelEvent['type'], Cue>> = {
   breath: 'blast',
   flood: 'blast',
   dusk: 'blast',
+  crumble: 'blast',
   rage: 'roar',
   swallow: 'roar',
   zap: 'zap',

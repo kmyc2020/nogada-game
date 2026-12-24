@@ -40,6 +40,7 @@ import {
   type DuelState,
   type Spot,
   type Threat,
+  type Tile,
 } from '../../core/duel';
 import { shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
@@ -181,6 +182,8 @@ export function createDuelScene(
     spots: [],
     r: 1,
   };
+  /** 막 터진 바닥의 칸들 */
+  let crumbled: { at: number; tile: Tile; emoji: string }[] = [];
   let snaps: { at: number; a: Spot; b: Spot }[] = [];
   /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
   let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
@@ -403,6 +406,12 @@ export function createDuelScene(
         note(e.x, e.y - 36, label(e.left > 0 ? 'lit' : 'allLit'), '#e67700', e.left > 0 ? 18 : 24);
         burst(e.x, e.y - 8, '#ffe066', 14, 170);
         break;
+      case 'crumble': {
+        const { emoji } = enemy.moves.find((m) => m.kind === 'tiles') as { emoji: string };
+        crumbled.push(...e.tiles.map((tile) => ({ at: now, tile, emoji })));
+        shake = Math.max(shake, 8);
+        break;
+      }
       case 'dawn':
         floodAt = now;
         shake = 12;
@@ -1100,6 +1109,7 @@ export function createDuelScene(
 
   function drawThreats(g: CanvasRenderingContext2D) {
     const list = threats(plan, s);
+    drawCrumbled(g);
     // 어둠은 맨 밑에 깐다. 나중에 그리면 붉은 예고를 덮는다
     for (const th of list) if (th.kind === 'flood' && th.moon) drawMoonlight(g, th);
     for (const th of list) {
@@ -1126,6 +1136,10 @@ export function createDuelScene(
       }
       if (th.kind === 'ring') {
         drawRing(g, th);
+        continue;
+      }
+      if (th.kind === 'tile') {
+        drawTile(g, th);
         continue;
       }
       if (th.kind === 'breath') {
@@ -1182,6 +1196,44 @@ export function createDuelScene(
             if (x > ARENA.left && x < ARENA.right && y > ARENA.top && y < ARENA.bottom)
               emojiAt(g, th.emoji, x, y, 17);
           }
+      }
+    }
+  }
+
+  /** 차례로 터질 칸: 몇 번째인지 숫자가 보이고, 다음 차례가 가장 붉다 */
+  function drawTile(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'tile' }>) {
+    const { x, y, w, h, turn } = th.tile;
+    const beat = calm || !th.next ? 0 : Math.sin(now / 70) * 0.08;
+    g.fillStyle = `rgba(255,60,40,${th.next ? 0.4 + beat : 0.1})`;
+    g.fillRect(x + 2, y + 2, w - 4, h - 4);
+    g.strokeStyle = th.next ? 'rgba(201,42,42,0.95)' : 'rgba(201,42,42,0.4)';
+    g.lineWidth = th.next ? 3 : 1.5;
+    g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    textAt(
+      g,
+      String(turn),
+      x + w / 2,
+      y + h / 2,
+      th.next ? 38 : 28,
+      th.next ? '#c92a2a' : '#8a4a3a',
+    );
+  }
+
+  /** 막 터진 칸: 바닥이 솟구치고 이내 식는다. 식은 칸은 멀쩡하다 */
+  function drawCrumbled(g: CanvasRenderingContext2D) {
+    crumbled = crumbled.filter((v) => now - v.at < 520);
+    for (const v of crumbled) {
+      const k = (now - v.at) / 520;
+      const { x, y, w, h } = v.tile;
+      g.fillStyle = `rgba(255,${Math.round(120 + 90 * k)},60,${0.75 * (1 - k)})`;
+      g.fillRect(x + 2, y + 2, w - 4, h - 4);
+      for (let i = 0; i < 5; i++) {
+        const ex = x + w * (0.16 + 0.17 * i);
+        const ey =
+          y + h * (0.35 + 0.3 * ((i * 7) % 3) * 0.5) - (calm ? 0 : Math.sin(k * Math.PI) * 26);
+        g.globalAlpha = 1 - k;
+        emojiAt(g, v.emoji, ex, ey, 20);
+        g.globalAlpha = 1;
       }
     }
   }
@@ -1268,12 +1320,46 @@ export function createDuelScene(
   /** 둔갑한 여럿 가운데 하나. 저마다 나를 바라본다 */
   function drawBody(g: CanvasRenderingContext2D, x: number, y: number, from: number) {
     const right = s.me.x > from + 4;
+    if (enemy.aura === 'tiger') {
+      g.save();
+      g.translate(x, y);
+      if (right) g.scale(-1, 1);
+      const look = { walk: 0, glow: s.foe.enraged, tired: false, ghost: false };
+      drawTiger(g, enemy.radius, { ...look, now: calm ? 0 : now });
+      g.restore();
+      return;
+    }
     if (enemy.aura === 'fire') tails(g, x, y, right ? 0 : Math.PI);
     g.save();
     g.translate(x, y);
     if (right) g.scale(-1, 1);
     foeAt(g, enemy, 0, enemy.radius * 0.12, enemy.radius * 2.3);
     g.restore();
+  }
+
+  /** 성난 것의 몸에 감도는 붉은 기운(M9-20c). 고비마다 짙어진다 */
+  function drawFury(g: CanvasRenderingContext2D, x: number, y: number) {
+    const r = enemy.radius;
+    const deep = 0.16 + s.foe.stage * 0.05;
+    const beat = calm ? 0 : Math.sin(now / 170) * 3;
+    if (enemy.aura === 'imugi')
+      for (const [i, v] of coil.entries())
+        if (i % 2 === 0) disc(g, v.x, v.y, r * 0.75, `rgba(224,49,49,${deep * 0.8})`);
+    disc(g, x, y, r * 1.75 + beat, `rgba(224,49,49,${deep})`);
+    disc(g, x, y, r * 1.4 - beat, `rgba(224,49,49,${deep})`);
+    // 불티가 피어오른다
+    for (let i = 0; i < 9; i++) {
+      const k = (((calm ? i / 9 : now / 1100 + i * 0.37) % 1) + 1) % 1;
+      const a = i * 2.4;
+      const out = r * (1 + 0.45 * ((i * 5) % 3) * 0.5);
+      disc(
+        g,
+        x + Math.cos(a) * out + Math.sin(k * 5 + i) * 4,
+        y + Math.sin(a) * out * 0.8 - k * 34,
+        3.4 * (1 - k) + 0.6,
+        i % 3 === 0 ? '#ffd43b' : '#ff6b6b',
+      );
+    }
   }
 
   /** 숨은 나방은 안개 끝에서 두 눈만 빛난다 */
@@ -1396,6 +1482,7 @@ export function createDuelScene(
       if (now - foeFlash < 90) disc(g, f.x, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');
       return;
     }
+    if (enemy.mad && s.outcome === 'playing') drawFury(g, f.x + dx, f.y - lift);
     if (enemy.aura === 'fire' && s.outcome === 'playing') tails(g, f.x + dx, f.y - lift, f.dir);
     const spider = enemy.aura === 'spider';
     // 거미는 늘 노리는 쪽으로 머리를 둔다

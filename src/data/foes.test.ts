@@ -24,6 +24,8 @@ describe('적의 버릇(foes.json)', () => {
   });
 
   it('형식이 틀리면 알려 준다', () => {
-    expect(foeIssues(combat, { note: 'x', foes: { 'foe.a': {} } }).length).toBeGreaterThan(0);
+    expect(
+      foeIssues(combat, { note: 'x', foes: { 'foe.a': {} }, raging: {} }).length,
+    ).toBeGreaterThan(0);
   });
 });

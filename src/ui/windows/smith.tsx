@@ -256,7 +256,11 @@ function Engrave(p: { tool: ToolDef; state: GameState; data: GameData; onDone():
               <strong>{x.name}</strong>
               <br />
               <small class="muted">
-                {knowsTrait(state, x) ? x.desc : ts.engrave.unknown(foeOfDoor(data, x.from!.door))}
+                {knowsTrait(state, x)
+                  ? x.desc
+                  : ts.engrave[x.from!.fury ? 'unknownFury' : 'unknown'](
+                      foeOfDoor(data, x.from!.door),
+                    )}
               </small>
               {knowsTrait(state, x) && x.from && (
                 <small class="muted">

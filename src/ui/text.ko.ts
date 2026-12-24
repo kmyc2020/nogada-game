@@ -418,6 +418,10 @@ export const text = {
       raging: (when: string) =>
         `🐲 오늘은 ${when}입니다. 용이 성났습니다! 네 성질이 둘씩 겹쳐 오고 훨씬 셉니다. 져도 모닥불에서 다시 일어납니다.`,
       ragingHint: (when: string) => `🐲 한 번 이긴 뒤 ${when} 날에 오면 성난 용이 기다립니다.`,
+      fury: (when: string) =>
+        `🩸 오늘은 ${when}, 하늘이 달라지는 날입니다. 이긴 적 있는 보스가 성나서 돌아왔습니다! 고비가 하나 더 있고, 져도 모닥불에서 다시 일어납니다.`,
+      furyHint: (days: string) =>
+        `🩸 한 번 이긴 뒤 하늘이 달라지는 날(${days})에 오면 성난 채로 기다립니다.`,
       skyHint: (when: string, next: boolean) =>
         `${when}일 때${next ? '나 그 이튿날' : ''} 오면 더 세지만 귀한 것을 하나 더 줍니다.`,
       change: (name: string, desc: string) => `${name}: ${desc}`,

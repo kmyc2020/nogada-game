@@ -3,10 +3,34 @@
  * 이름·그림·안내는 combat.json에 있고, 여기서 합쳐 싸움 규칙을 만든다.
  */
 import raw from './foes.json';
-import type { CombatBase, CombatConfig, FoeBody } from './schema';
+import type { z } from 'zod';
+import type { CombatBase, CombatConfig, FoeBody, foesSchema } from './schema';
 
-const FOES = raw.foes as unknown as Record<string, FoeBody>;
+type Raging = z.infer<typeof foesSchema>['raging'][string];
+const FOES = calmAndRaging(raw as unknown as z.infer<typeof foesSchema>);
 const made = new WeakMap<CombatBase, CombatConfig>();
+
+/** 성난 것은 본디 몸에 덮어 만든다(M9-20c) */
+export function calmAndRaging(all: z.infer<typeof foesSchema>): Record<string, FoeBody> {
+  const grow = ({ from, moves, power, rage, last, end, ...rest }: Raging): FoeBody => {
+    const base = all.foes[from]!;
+    const fierce = base.moves.map((m) =>
+      'damage' in m ? { ...m, damage: Math.round(m.damage * power) } : m,
+    );
+    return {
+      ...base,
+      ...rest,
+      moves: [...fierce, ...moves],
+      rage: { ...base.rage!, ...(rage as Partial<Stage>) },
+      last: { ...base.last!, ...(last as Partial<Stage>) },
+      end: { ...base.end!, ...(end as Partial<Stage>) },
+    };
+  };
+  return {
+    ...all.foes,
+    ...Object.fromEntries(Object.entries(all.raging).map(([id, r]) => [id, grow(r)])),
+  };
+}
 
 type Stage = NonNullable<FoeBody['rage']>;
 

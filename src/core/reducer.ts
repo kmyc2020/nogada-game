@@ -184,7 +184,7 @@ import {
   renamed,
   withOwn,
 } from './ownDish';
-import { isOwnSky, isSealed, sniffTrace } from './hunts';
+import { isFury, isOwnSky, isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -1640,7 +1640,10 @@ const handlers: HandlerTable = {
     // 제 적이 지키는 문은 산길의 기록(길 열기·지친 우두머리)과 상관없다
     const { guard } = door;
     const firstWin = won && !doorBeaten(before, field, door);
+    const fury = won && isFury(before, data, door);
+    const firstFury = fury && !before.fields.furies[doorId];
     draft.fields.doors[doorId] ??= 0;
+    if (fury) draft.fields.furies[doorId] = (before.fields.furies[doorId] ?? 0) + 1;
     if (won) {
       draft.fields.doors[doorId] = draft.clock.day;
       // 불새가 불러낸 것은 한 번뿐이다
@@ -1667,6 +1670,7 @@ const handlers: HandlerTable = {
       scroll: false,
       door: doorId,
       ...(firstWin && { firstWin }),
+      ...(firstFury && { firstFury }),
       ...(guard && { rank: guard.rank }),
     });
     if (won) meetByFight(draft, ctx, boss.foeId, isOwnSky(before, data, door));

@@ -164,6 +164,10 @@ for (const [hunt, name, tip] of [
   ['white_tiger', '흰 그늘 범', '달빛을 따라 걸으며'],
   ['water_dragon', '물빛 용', '기둥 뒤로 숨어요'],
   ['raging_dragon', '성난 물빛 용', '바깥으로 계속 걸어요'],
+  ['raging_charcoal', '성난 숯덩이', '1부터 차례로 터져요'],
+  ['raging_mist_spider', '성난 안개 거미', '푸르게 트인 쪽으로'],
+  ['raging_thunder_imugi', '성난 번개 이무기', '기둥 뒤로 숨어요'],
+  ['raging_white_tiger', '성난 흰 그늘 범', '진짜만 발밑에'],
 ] as const)
   test(`맛보기: 큰 사냥의 ${name} 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)`, async ({
     page,
@@ -180,7 +184,11 @@ for (const [hunt, name, tip] of [
     for (const ready of whole ? ['fire', 'mist', 'thunder', 'shadow'] : ['pet', 'food', 'gem'])
       await expect(page.getByTestId(`prep-${ready}`)).toHaveAttribute('data-ok', 'true');
     // 최종 보스의 맛보기는 넷을 다 갖추고 선다(M8-06b)
-    const all = String(['charcoal', 'mist_spider', 'thunder_imugi', 'white_tiger'].includes(hunt));
+    const all = String(
+      ['charcoal', 'mist_spider', 'thunder_imugi', 'white_tiger'].includes(
+        hunt.replace('raging_', ''),
+      ),
+    );
     if (!whole) await expect(page.getByTestId('prep-alloy')).toHaveAttribute('data-ok', all);
     await page.getByTestId('peek-go').click();
     await expect(page.getByTestId('field-peek')).toHaveCount(0);

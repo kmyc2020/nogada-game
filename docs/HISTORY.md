@@ -169,3 +169,4 @@
 - [M9-06] v1.5.0(저장 47 `ring`): 겨루기 규칙 `core/petRing.ts`(판과 함께 뒤에 받음), 고수·상 `core/ring.ts`·`data/ring.json`, 판 `minigames/petring`, 창 `windows/ring.tsx`, 봇 `sim/ringBot.ts`(`ring.test`가 고수마다 이기는 비율을 봄). 거짓 몸짓도 읽으면 그대로 답이 되게 짬. 똑같이 자란 펫이면 몸짓만 믿어도 이기기 쉬워 뒤의 고수일수록 `craft`(힘에 곱함)를 키움
 - [M9-20a] v1.6.0(저장 48): 내 요리 `core/ownDish.ts`(`withOwn`이 빈자리를 채운 콘텐츠를 만듦), 두드리기 `core/forge.ts`(모양은 단계만 저장), 물의 주인 `core/lords.ts`·`lordFight.ts`(봇 `testing/lordBot`). 성난 만큼을 정확히 보여 주니 너무 쉬워, 숨이 거친지만 보이게 함
 - [M9-20b] v1.7.0(저장 49): 방패 `duel.ts fend`(던지기 단추가 막기로, 활은 못 듦), 갈래 `core/paths.ts`(배율은 `gear.json paths`), 전설 합치기 `gear.ts meldBlock`(펫 합치기의 `fuseBlock`과 이름이 겹쳐 meld), 일옷 `core/outfit.ts`(그림은 `figure.ts setWear`). 봇이 급할 때 무조건 막으면 구르기보다 약해, 맞기 바로 전에만 막게 함.
+- [M9-20c ①] v1.8.0(저장 50): 성난 보스 넷은 `foes.json raging`이 본디 몸에 덮어씀(`foes.ts calmAndRaging`), 나오는 날은 `hunts.ts isFury`(하늘의 날이면 다). 새 공격 `tiles`·`noose`. 봇: 6단 장비 보통 29~50%, 7단 69~86%

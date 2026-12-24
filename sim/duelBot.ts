@@ -264,6 +264,49 @@ function escape(
       continue;
     }
     if (th.kind === 'circle' && th.coal) continue;
+    if (th.kind === 'tile') {
+      const { x, y, w, h } = th.tile;
+      const inside = (v: { x: number; y: number }, m: number) =>
+        v.x > x - m && v.x < x + w + m && v.y > y - m && v.y < y + h + m;
+      if (!th.next || !inside(s.me, 4)) continue;
+      // 바로 다음에 터질 칸이면, 그 차례가 아닌 가장 가까운 옆으로 나간다
+      const bad = list.filter((v) => v.kind === 'tile' && v.next && v.hazard === th.hazard);
+      const out = [
+        { x: x - 14, y: s.me.y },
+        { x: x + w + 14, y: s.me.y },
+        { x: s.me.x, y: y - 14 },
+        { x: s.me.x, y: y + h + 14 },
+      ]
+        .filter(
+          (v) =>
+            v.x > ARENA.left &&
+            v.x < ARENA.right &&
+            v.y > ARENA.top &&
+            v.y < ARENA.bottom &&
+            !bad.some((b) => {
+              if (b.kind !== 'tile') return false;
+              const c = b.tile;
+              return v.x > c.x && v.x < c.x + c.w && v.y > c.y && v.y < c.y + c.h;
+            }),
+        )
+        .sort((a, b) => far(s, a) - far(s, b))[0];
+      if (!out) continue;
+      const a = Math.atan2(out.y - s.me.y, out.x - s.me.x);
+      return { dir: [Math.cos(a), Math.sin(a)], urgent: th.progress > 0.92 && far(s, out) > 30 };
+    }
+    if (th.kind === 'ring' && th.inward) {
+      const d = Math.hypot(s.me.x - th.x, s.me.y - th.y);
+      if (d > th.r + 14) continue;
+      const g = th.gaps[0]!;
+      const a = Math.atan2(s.me.y - th.y, s.me.x - th.x);
+      const near = Math.abs(th.r - d) < 26 && !th.soon;
+      // 못 빠져나갔으면 닿기 직전에 밖으로 구른다
+      if (near && dashes && s.t >= s.me.dashReadyAt)
+        return { dir: [Math.cos(a), Math.sin(a)], urgent: true };
+      const to = { x: th.x + Math.cos(g) * (th.r + 24), y: th.y + Math.sin(g) * (th.r + 24) };
+      const way = Math.atan2(to.y - s.me.y, to.x - s.me.x);
+      return { dir: [Math.cos(way), Math.sin(way)], urgent: false };
+    }
     if (th.kind === 'ring') {
       const away = ringEscape(s, th, dashes);
       if (away) return away;

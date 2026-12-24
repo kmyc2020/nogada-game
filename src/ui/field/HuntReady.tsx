@@ -1,5 +1,6 @@
 /** 큰 사냥의 문 앞(M8-06a): 사냥감의 성질과 내 준비 넷을 나란히 보인다. 잠겨 있으면 찾은 흔적도 */
 import {
+  isFury,
   isOwnSky,
   huntLookOf,
   isSealed,
@@ -61,6 +62,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
   const nature = huntLookOf(data, door)!;
   const whole = isWhole(data, door);
   const { trace, unlock, region, sky } = door.guard!.hunt!;
+  const furious = isFury(state, data, door);
   const own = isOwnSky(state, data, door);
   const first = data.world.weather.kinds.find((w) => w.id === sky?.weather?.[0])?.name ?? '';
   // 달을 보는 보스는 날씨 대신 달의 이름으로
@@ -114,11 +116,18 @@ export function HuntReady({ door }: { door: DoorDef }) {
           );
         })}
       </ul>
-      {sky && (
+      {sky && !furious && (
         <p class={own ? 'notice notice--warn' : 'muted small'} data-testid="hunt-sky">
           {sky.foe
             ? t[angry ? 'raging' : 'ragingHint'](when)
             : `🌬️ ${own ? t.sky(when, !!sky.next) : t.skyHint(when, !!sky.next)}`}
+        </p>
+      )}
+      {sky?.fury && (
+        <p class={furious ? 'notice notice--warn' : 'muted small'} data-testid="hunt-fury">
+          {furious
+            ? t.fury(today.map((k) => k.name).join('·'))
+            : t.furyHint(data.world.sky.kinds.map((k) => k.name).join('·'))}
         </p>
       )}
       <small class="muted">{whole ? t.wholeNote : t.note}</small>

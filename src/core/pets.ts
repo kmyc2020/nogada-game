@@ -542,7 +542,12 @@ const holds = (state: GameState, itemId: string): boolean =>
  * 이 적을 이기면 따라나설 수 있는 펫들과 지금의 확률(아직 때가 아니면 0). 최종 보스는 전설과 초전설 둘이다.
  * 초전설은 제 날씨(ownSky)면 확률이 높고, `misses`에 못 얻은 확률이 %로 쌓인다(M8-06d)
  */
-export function petChances(state: GameState, data: GameData, foeId: string, ownSky = false) {
+export function petChances(state: GameState, data: GameData, met: string, ownSky = false) {
+  // 성난 보스도 본디 보스의 펫을 남긴다(M9-20c)
+  const guard = data.fields.fields
+    .flatMap((f) => f.doors)
+    .find((d) => d.guard?.hunt?.sky?.fury === met)?.guard;
+  const foeId = guard?.foe ?? met;
   return data.pets.pets.flatMap((def) => {
     const elite = !!def.from?.foes.includes(foeId);
     const { drop } = data.pets.grades[petGrade(def)];

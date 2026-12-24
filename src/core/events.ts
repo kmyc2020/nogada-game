@@ -240,6 +240,8 @@ export type GameEvent =
       /** 우두머리 문이면 문 ID */
       door?: string;
       firstWin?: boolean;
+      /** 그 문의 성난 것을 처음 이겼다(M9-20c) */
+      firstFury?: boolean;
       /** 특이한 적이거나 제 적이 지키는 문이면 그 등급. 산길 우두머리는 돌아왔을 때 `trip.won`으로 센다 */
       rank?: 'odd' | 'elite' | 'boss' | 'hunt' | 'final';
     }

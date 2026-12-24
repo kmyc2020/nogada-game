@@ -279,6 +279,14 @@ const HUNTS: Record<string, HuntTry> = {
     gem: 'gem.amethyst',
   },
 };
+// 하늘의 날의 성난 보스 넷(M9-20c). 준비는 본디 보스와 같고 전설 장비를 든다
+for (const door of ['charcoal', 'mist_spider', 'thunder_imugi', 'white_tiger'])
+  HUNTS[`raging_${door}`] = {
+    ...HUNTS[door]!,
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 7 },
+    door,
+    day: 'sky.meteors',
+  };
 /** `burst.<펫>`은 숯덩이의 문 앞에서 다 자란 그 펫과 기운을 채워 시작한다(M9-05) */
 const HUNT = /^(?:hunt|burst)\.?/;
 const huntId = (id: string): string => {

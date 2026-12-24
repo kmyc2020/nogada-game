@@ -476,13 +476,18 @@ function huntLines(data: GameData, events: readonly GameEvent[]): string[] {
       const { name, emoji } = field.doors.find((d) => d.id === e.door)!.guard!.hunt!.trace;
       return [`${emoji} ${th.trace(name, field.name, e.found, e.need)}`];
     }
-    if (e.type !== 'field/fought' || !e.firstWin) return [];
+    if (e.type !== 'field/fought') return [];
+    if (e.firstFury)
+      return data.gear.engrave.traits
+        .filter((x) => x.from?.door === e.door && x.from?.fury)
+        .map((x) => `${x.emoji} ${th.trait(x.name)}`);
+    if (!e.firstWin) return [];
     const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === e.door);
     const change = door?.guard?.hunt?.change;
     const makes = data.tools.filter((x) => !x.deprecated && x.made?.door === e.door);
     return [
       ...data.gear.engrave.traits
-        .filter((x) => x.from?.door === e.door)
+        .filter((x) => x.from?.door === e.door && !x.from?.fury)
         .map((x) => `${x.emoji} ${th.trait(x.name)}`),
       ...(change ? [`${change.emoji} ${th.change(change.name, change.desc)}`] : []),
       ...(makes.length > 0 ? [`🔨 ${th.legend(makes.map((x) => x.name).join(' · '))}`] : []),
@@ -532,7 +537,12 @@ export const eggText = (data: GameData, itemId: string): string =>
 export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {
   const door = data.fields.fields
     .flatMap((f) => f.doors)
-    .find((x) => x.guard?.foe === foeId || x.guard?.hunt?.sky?.foe === foeId);
+    .find(
+      (x) =>
+        x.guard?.foe === foeId ||
+        x.guard?.hunt?.sky?.foe === foeId ||
+        x.guard?.hunt?.sky?.fury === foeId,
+    );
   const ownSky = !!door && isOwnSky(state, data, door);
   const lines = petChances(state, data, foeId, ownSky)
     .filter((x) => x.chance > 0)

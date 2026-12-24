@@ -251,6 +251,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ),
     doors: z.record(z.string(), nonNeg),
     traces: z.record(z.string(), z.strictObject({ found: nonNeg, missed: nonNeg })),
+    furies: z.record(z.string(), nonNeg),
     bridges: z.array(z.string()),
     secrets: z.record(z.string(), nonNeg),
     abyss: nonNeg,

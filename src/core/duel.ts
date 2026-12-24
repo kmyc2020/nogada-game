@@ -189,6 +189,8 @@ export type DuelEvent =
   | { type: 'flood' }
   /** 숨결이 한 곳에서 터져 나왔다. spots = 막아 준 기둥 */
   | { type: 'breath'; from: Spot; spots: Spot[]; r: number }
+  /** 바닥의 칸들이 터졌다(M9-20c) */
+  | { type: 'crumble'; tiles: Tile[] }
   /** 하늘 꺼뜨리기: 등불이 켜졌다 / 어둠이 덮쳤다 / 다 켜서 걷혔다 (M8-11a) */
   | { type: 'lit'; x: number; y: number; left: number }
   | { type: 'dusk'; spots: Spot[]; r: number }
@@ -362,6 +364,21 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
     }
   /** 한가운데의 소용돌이. at부터 until까지 끌어당긴다 */
   | { kind: 'whirl'; at: number; until: number; x: number; y: number; r: number; pull: number }
+  /** 차례로 터지는 바닥(M9-20c). 칸마다 at에 터진다 */
+  | { kind: 'tiles'; tiles: Tile[] }
+  /** 조여 오는 올가미(M9-20c). born에 내가 선 자리를 두르고 at부터 from에서 안으로 조인다 */
+  | {
+      kind: 'noose';
+      at: number;
+      follow: boolean;
+      x: number;
+      y: number;
+      from: number;
+      speed: number;
+      gap: number;
+      half: number;
+      hit: boolean;
+    }
   /** 꺼졌거나 켜진 등불들. at에 어둠이 덮친다 */
   | { kind: 'lamps'; at: number; lamps: (Spot & { lit: boolean })[]; r: number; stun: number }
 );
@@ -369,6 +386,14 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
 export interface Spot {
   x: number;
   y: number;
+}
+
+/** 바닥 한 칸과, 몇 번째로 언제 터지는지 */
+export interface Tile extends Spot {
+  w: number;
+  h: number;
+  turn: number;
+  at: number;
 }
 
 export interface DuelState {
@@ -584,8 +609,12 @@ export type Threat =
       emoji: string;
       /** 아직 퍼지지 않았다. 틈이 열릴 쪽만 먼저 보인다 */
       soon: boolean;
+      /** 밖에서 안으로 조여 온다 */
+      inward?: true;
       hazard?: number;
     }
+  /** 차례로 터질 칸 가운데 아직 안 터진 것. next면 바로 다음 차례다 */
+  | { kind: 'tile'; tile: Tile; next: boolean; progress: number; emoji: string; hazard: number }
   /** 동그라미 밖이 모두 위험하다 */
   | {
       kind: 'flood';
@@ -773,6 +802,12 @@ const span = (nx: number, ny: number): [number, number] =>
         ? [ARENA.top, ARENA.bottom]
         : [-ARENA.bottom, -ARENA.top];
 
+/** 올가미가 지금 얼마나 조여 왔는지 */
+const nooseRadius = (s: DuelState, h: { at: number; from: number; speed: number }) =>
+  h.from - (h.speed * Math.max(0, s.t - h.at)) / 1000;
+/** 이만큼 조이면 풀린다 */
+const NOOSE_END = 8;
+
 const wallAt = (s: DuelState, w: { nx: number; ny: number; speed: number; born: number }) =>
   span(w.nx, w.ny)[0] + (w.speed * Math.max(0, s.t - w.born)) / 1000;
 
@@ -904,6 +939,42 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
       const { x, y, r } = h;
       list.push({ kind: 'circle', x, y, r, progress, emoji, hazard: h.id, whirl: true });
+      continue;
+    }
+    if (h.kind === 'tiles') {
+      const first = Math.min(...h.tiles.map((v) => v.at));
+      for (const tile of h.tiles) {
+        const progress = clamp((s.t - h.born) / Math.max(1, tile.at - h.born), 0, 1);
+        list.push({
+          kind: 'tile',
+          tile,
+          next: tile.at === first,
+          progress,
+          emoji,
+          hazard: h.id,
+        });
+      }
+      continue;
+    }
+    if (h.kind === 'noose') {
+      if (h.follow) continue;
+      const { x, y, gap, half, speed } = h;
+      const soon = s.t < h.at;
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      list.push({
+        kind: 'ring',
+        x,
+        y,
+        r: nooseRadius(s, h),
+        gaps: [gap],
+        half,
+        speed,
+        progress,
+        emoji,
+        soon,
+        inward: true,
+        hazard: h.id,
+      });
       continue;
     }
     if (h.kind === 'breath') {
@@ -2205,7 +2276,9 @@ function floor(p: DuelPlan, s: DuelState, ms: number): void {
   foe.y = clamp(foe.y, ARENA.top + r, ARENA.bottom - r);
   foe.queue = [foe.queue[0]!];
   // 온통 덮던 것과 길을 막던 몸통도 함께 멎는다
-  s.hazards = s.hazards.filter((h) => !['flood', 'body', 'breath', 'lamps'].includes(h.kind));
+  s.hazards = s.hazards.filter(
+    (h) => !['flood', 'body', 'breath', 'lamps', 'tiles', 'noose'].includes(h.kind),
+  );
   setPhase(s, 'stunned', foe.phase === 'stunned' ? Math.max(ms, foe.until - s.t) : ms);
 }
 
@@ -2808,6 +2881,30 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       });
       setPhase(s, 'recover', move.recover);
       return;
+    case 'tiles':
+      layTiles(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'noose':
+      for (let i = 0; i < move.count; i++)
+        s.hazards.push({
+          kind: 'noose',
+          id: s.hazardCount++,
+          born: s.t + i * move.every,
+          at: s.t + i * move.every + move.tell,
+          follow: true,
+          x: 0,
+          y: 0,
+          from: move.radius,
+          speed: move.speed,
+          gap: 0,
+          half: (move.gap * Math.PI) / 360,
+          hit: false,
+          damage: move.damage,
+          emoji: move.emoji,
+        });
+      setPhase(s, 'recover', move.recover);
+      return;
     case 'lamps':
       setLamps(p, s, move);
       setPhase(s, 'act', move.tell);
@@ -3144,6 +3241,64 @@ function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'fl
     });
     last = spots;
   }
+}
+
+// ── 차례로 터지는 바닥과 올가미 (M9-20c) ────────────────────
+
+/** 칸마다 차례를 나눈다. 어느 칸에 섰든 바로 옆에 차례가 다른 칸이 있다 */
+function layTiles(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'tiles' }>): void {
+  const { cols, rows, waves } = move;
+  const rng = createRng(p.seed, 'duel-tiles', s.hazardCount);
+  const [w, h] = [(ARENA.right - ARENA.left) / cols, (ARENA.bottom - ARENA.top) / rows];
+  let turns: number[] = [];
+  const stuck = (i: number) => {
+    const [c, r] = [i % cols, Math.floor(i / cols)];
+    return ![
+      [c - 1, r],
+      [c + 1, r],
+      [c, r - 1],
+      [c, r + 1],
+    ].some(
+      ([x, y]) =>
+        x! >= 0 && x! < cols && y! >= 0 && y! < rows && turns[y! * cols + x!] !== turns[i],
+    );
+  };
+  for (let tries = 0; tries < 40; tries++) {
+    turns = Array.from({ length: cols * rows }, (_, i) => i % waves);
+    for (let i = turns.length - 1; i > 0; i--) {
+      const k = rng.int(0, i);
+      [turns[i], turns[k]] = [turns[k]!, turns[i]!];
+    }
+    if (turns.every((_, i) => !stuck(i))) break;
+  }
+  // 숫자가 겹치면 읽을 수 없다
+  s.hazards = s.hazards.filter((v) => v.kind !== 'tiles');
+  s.hazards.push({
+    kind: 'tiles',
+    id: s.hazardCount++,
+    born: s.t,
+    tiles: turns.map((turn, i) => ({
+      x: ARENA.left + (i % cols) * w,
+      y: ARENA.top + Math.floor(i / cols) * h,
+      w,
+      h,
+      turn: turn + 1,
+      at: s.t + move.tell + turn * move.every,
+    })),
+    damage: move.damage,
+    emoji: move.emoji,
+  });
+}
+
+/** 올가미가 나를 두른다. 트인 쪽은 싸움터 안쪽을 본다 */
+function throwNoose(p: DuelPlan, s: DuelState, h: Extract<Hazard, { kind: 'noose' }>): void {
+  const rng = createRng(p.seed, 'duel-noose', h.id);
+  const { x, y } = prey(p, s);
+  h.x = x;
+  h.y = y;
+  h.follow = false;
+  const [cx, cy] = [(ARENA.left + ARENA.right) / 2, (ARENA.top + ARENA.bottom) / 2];
+  h.gap = Math.atan2(cy - y, cx - x) + rng.range(-0.9, 0.9);
 }
 
 // ── 거미줄 (M8-06b) ─────────────────────────────────────────
@@ -3606,6 +3761,36 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       const { x, y, spots, r } = h;
       s.events.push({ type: 'breath', from: { x, y }, spots, r });
       if (!isCovered(me, h, spots, r)) hurtMe(p, s, h.damage, x, y);
+    } else if (h.kind === 'tiles') {
+      const now = h.tiles.filter((v) => s.t >= v.at);
+      if (now.length > 0) {
+        s.events.push({ type: 'crumble', tiles: now });
+        // 발만 걸친 것은 봐준다
+        const under = now.find(
+          (v) =>
+            me.x > v.x + body * 0.4 &&
+            me.x < v.x + v.w - body * 0.4 &&
+            me.y > v.y + body * 0.4 &&
+            me.y < v.y + v.h - body * 0.4,
+        );
+        if (under) hurtMe(p, s, h.damage, under.x + under.w / 2, under.y + under.h / 2);
+        h.tiles = h.tiles.filter((v) => !now.includes(v));
+      }
+      if (h.tiles.length > 0) left.push(h);
+    } else if (h.kind === 'noose') {
+      if (h.follow) throwNoose(p, s, h);
+      const r = nooseRadius(s, h);
+      if (r < NOOSE_END) continue;
+      const d = Math.hypot(me.x - h.x, me.y - h.y);
+      if (s.t >= h.at && !h.hit && Math.abs(d - r) < RING_WIDTH / 2 + body * 0.4) {
+        const a = Math.atan2(me.y - h.y, me.x - h.x);
+        if (!inGap(a, [h.gap], h.half)) {
+          const safe = s.t < me.safeUntil;
+          hurtMe(p, s, h.damage, h.x, h.y);
+          h.hit = !safe;
+        }
+      }
+      left.push(h);
     } else if (h.kind === 'lamps') {
       if (s.t < h.at) {
         left.push(h);
