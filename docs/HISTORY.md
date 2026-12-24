@@ -137,3 +137,4 @@
 - [M8-08e ④] 에픽 펫 넷(우두머리, G3부터)과 두 마리 데리고 다니기: `pets.company`, 액션 `pet/take`(맨 앞에 세움)·`pet/leave`. 판의 재주는 데리고 다니는 펫 모두에게서 더한다. 저장은 28 그대로(`with`가 이미 목록). 이것으로 M8-08e 끝
 - [M8-08f ①] 정수와 펫 가방: 규칙 `core/essence.ts`, 창 `windows/petBag.tsx`, 저장 29(`pets.essence`). 마을의 창을 바로 여는 맛보기 틀 `ui/try/TryVillage.tsx`(`?try=bag`). 봇이 정수로 상한을 올려도 `adventure.loot` 60판 0.467
 - [M8-08f ②] 펫 일터 열한 곳: 배치 규칙 `core/posts.ts`, 밤일 `core/postWork.ts`(정산 2.7단계, 공방 일은 일꾼과 `craftNight`을 함께 씀), 창 `windows/petPosts.tsx`, 저장 30(`pets.posts·orders·tip`, `lastReport.pets`). 마당 4단계 펫 마을. `?try=posts`
+- [M8-08f ③] 본편 길이: 큰상인 50만·장터 어른 85만(번 돈). 엔딩 98 → 105일. 근거 BALANCE §5. **v0.10.0**, M8-08 끝

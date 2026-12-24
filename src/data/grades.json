@@ -104,7 +104,7 @@
       "all": [
         {
           "record": "money.earned",
-          "min": 400000
+          "min": 500000
         },
         {
           "boss": "trail.foggy"
@@ -135,7 +135,7 @@
       "all": [
         {
           "record": "money.earned",
-          "min": 650000
+          "min": 850000
         },
         {
           "boss": "trail.grotto"
