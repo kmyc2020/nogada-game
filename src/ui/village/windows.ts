@@ -4,4 +4,5 @@ export { EndingShow } from '../components/EndingShow';
 export { BarterDialog } from '../windows/happening';
 export { NeighborDialog } from '../windows/neighbor';
 export { PanelWindow } from './panels';
+export { PinNote } from './PinNote';
 export { PlaceWindow } from './PlaceWindow';

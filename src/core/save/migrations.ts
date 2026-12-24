@@ -553,6 +553,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       room: Array.from({ length: 9 }, () => null),
     },
   }),
+  // v42 → v43: 갖고 싶은 것 하나 꽂기(M9-02)
+  42: (s) => ({ ...s, meta: { ...(s.meta as object), saveVersion: 43 }, pin: null }),
 };
 
 export class MigrationError extends Error {

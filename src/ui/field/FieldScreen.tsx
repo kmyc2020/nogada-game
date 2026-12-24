@@ -15,6 +15,7 @@ import { soarOf, duelPet, petOf, pickTreats } from '../../core/pets';
 import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
+import { fillFieldProps } from '../../data/fieldProps';
 import type { ReportReply } from '../../minigames/engine/types';
 import type { FieldPlan, RoadReply } from '../../minigames/field';
 import { isDusk, roadBlocks, roadFoe, roadNow } from '../../core/road';
@@ -36,6 +37,7 @@ import {
   raisedText,
 } from '../village/kit';
 import { meetInfo } from '../village/meet';
+import { PinNote } from '../village/PinNote';
 import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
@@ -189,9 +191,9 @@ export function FieldScreen(props: {
   );
   const { late } = v;
   setRobe(v.robe);
-  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | 'hole' | { peek: PlanDoor } | null>(
-    late ? 'dusk' : null,
-  );
+  const [open, setOpen] = useState<
+    'map' | 'dusk' | 'road' | 'hole' | 'pin' | { peek: PlanDoor } | null
+  >(late ? 'dusk' : null);
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(props.arrive ?? null);
   const since = useRef(performance.now());
@@ -203,6 +205,7 @@ export function FieldScreen(props: {
   const roadAnswer = useRef<((r: RoadReply) => void) | null>(null);
   const answer = useRef<((go: boolean, breath?: boolean) => void) | null>(null);
   const plan = useMemo(() => {
+    fillFieldProps(data);
     const base = makePlan(game.getState(), data, from.current);
     const made = base && {
       ...base,
@@ -395,6 +398,9 @@ export function FieldScreen(props: {
           onInspect={(fn) => (inspect.current = fn)}
           onFinish={() => {}}
         />
+      )}
+      {!props.away && !v.trial && (open === null || open === 'pin') && !props.covered && (
+        <PinNote field onOpen={(on) => setOpen(on ? 'pin' : null)} />
       )}
       {toast && (
         <p class="toast toast--play" role="status" data-testid="field-toast">

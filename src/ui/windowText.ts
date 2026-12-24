@@ -3,6 +3,25 @@ import type { PlaceWindow } from '../data';
 import { withJosa } from './format';
 
 export const windowText = {
+  pin: {
+    put: '갖고 싶은 것으로 꽂아 두기',
+    swap: (name: string) => `꽂아 두기 (지금은 ${name})`,
+    out: '꽂아 둔 것 빼기',
+    on: '꽂아 두었습니다',
+    title: '갖고 싶은 것',
+    unknown: '새 친구',
+    money: '돈',
+    gift: '만나서 먹이 주기',
+    win: '이기면 가끔 따라옵니다',
+    unlock: '아직 잠겨 있습니다',
+    boss: (name: string) => `${name} 이기기`,
+    ready: '다 모였습니다!',
+    done: '이루었습니다!',
+    left: (n: number) => `${n}가지 남음`,
+    from: '얻는 곳',
+    close: '닫기',
+    help: '하나만 꽂을 수 있습니다. 다른 것을 꽂으면 바뀝니다.',
+  },
   /** 끝없는 굴(M8-11a) */
   abyss: {
     name: '끝없는 굴',

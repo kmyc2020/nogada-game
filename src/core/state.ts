@@ -20,7 +20,13 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 42;
+export const SAVE_VERSION = 43;
+
+/** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
+export interface Pin {
+  kind: 'tool' | 'plus' | 'awake' | 'work' | 'pet';
+  id: string;
+}
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -369,6 +375,8 @@ export interface GameState {
     /** `노가다/자리` → 소모품 없이 직접 한 최근 판들(빠른 작업 기준, M2-09) */
     recent: Record<string, RecentRound[]>;
   };
+  /** 갖고 싶어 꽂아 둔 것 하나(M9-02) */
+  pin: Pin | null;
   /** 일회성 사건·완공 기록 */
   flags: Record<string, true>;
   /** 누적 통계(수입·판 기록·도감) */
@@ -454,6 +462,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     lastReport: null,
     market: initMarket(data, seed),
     jobs: { active: null, mastery: {}, recent: {} },
+    pin: null,
     flags: {},
     stats: {},
     log: [],

@@ -7,9 +7,12 @@ import type { CookResult, Ingredient, Swap } from './cooking';
 import type { FightResult } from './field';
 import type { JobResult } from './jobs';
 import type { CargoLot } from './region';
+import type { Pin } from './state';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
+  /** 갖고 싶은 것 하나 꽂기. null이면 뺀다(M9-02) */
+  | { type: 'pin/set'; pin: Pin | null }
   /** 스탯 찍기·모두 되돌리기·알아서 찍기 (M8-07b) */
   | { type: 'self/spend'; stat: SelfStat; qty: number }
   | { type: 'self/reset' }

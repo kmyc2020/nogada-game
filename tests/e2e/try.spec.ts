@@ -313,8 +313,9 @@ test('맛보기: 100층의 해 먹는 어둠에게 도전하고, 해 조각으�
 }) => {
   await page.goto('/?try=abyss.100');
   await page.getByTestId('abyss-auto').click();
-  await page.keyboard.down('KeyW');
   await expect(async () => {
+    // 힘을 고른 뒤 장면이 새로 열리는 사이에 누른 키는 사라지므로, 실제 키보드처럼 되풀이해 누른다
+    await page.keyboard.down('KeyW');
     await page.keyboard.press('KeyE');
     await expect(page.getByTestId('field-peek')).toContainText('해 먹는 어둠', { timeout: 300 });
   }).toPass();

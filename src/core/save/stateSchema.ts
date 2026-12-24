@@ -439,6 +439,9 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       ),
     ),
   }),
+  pin: z.nullable(
+    z.strictObject({ kind: z.enum(['tool', 'plus', 'awake', 'work', 'pet']), id: z.string() }),
+  ),
   flags: z.record(z.string(), z.literal(true)),
   stats: z.record(z.string(), finite),
   log: z.array(eventSchema),

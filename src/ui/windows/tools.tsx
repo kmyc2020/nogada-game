@@ -35,6 +35,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 
+import { PinButton } from '../village/PinNote';
 import { Awaken } from './awaken';
 import { townText } from '../townText';
 
@@ -192,6 +193,7 @@ function ToolPanel({
           </Chip>
         ))}
       </div>
+      <PinButton pin={{ kind: 'tool', id: tool.id }} />
       {owned && <Awaken tool={tool} state={state} data={data} />}
       {equipped ? (
         <p class="center accent" data-testid="tool-equipped">

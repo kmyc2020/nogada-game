@@ -39,6 +39,11 @@ function packedData(): Plugin {
           enemies: enemies.flatMap(({ id, tips }) => (tips ? [{ id, tips }] : [])),
         });
       }
+      // 나무와 바위도 마을 밖에 나설 때 받는다(src/data/fieldProps.ts)
+      if (file.endsWith('/src/data/fields.json')) {
+        const { fields } = loadGameData().fields;
+        return JSON.stringify({ fields: fields.map(({ id, props }) => ({ id, props })) });
+      }
       if (!file.endsWith('/src/data/load.ts')) return null;
       return [
         "import { unpackGameData } from './pack';",

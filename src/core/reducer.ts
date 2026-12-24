@@ -730,7 +730,7 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
 const FIELD_ACTIONS =
-  /^(field|abyss|self|debug)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+  /^(field|abyss|self|debug|pin)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
 
 /** 끝없는 굴에서도 되는 필드의 일. 땅 위의 것(줍기·길·이정표)은 손이 닿지 않는다 */
 const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;
@@ -904,6 +904,12 @@ const handlers: HandlerTable = {
     draft.self.auto = on;
     if (on) autoSpend(draft, ctx.data);
     ctx.emit({ type: 'self/auto', on });
+  },
+  'pin/set': (draft, { pin }, { data, reject }) => {
+    const known = { tool: data.toolById, plus: data.toolById, awake: data.toolById };
+    const all = { ...known, work: data.projectById, pet: data.petById };
+    if (pin && !all[pin.kind][pin.id]) return reject('unknown-tool');
+    draft.pin = pin;
   },
   'tool/equip': (draft, action, ctx) => {
     const tool = ctx.data.toolById[action.toolId];

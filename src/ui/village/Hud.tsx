@@ -1,4 +1,5 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
+import type { ComponentChildren } from 'preact';
 import {
   dayInSeason,
   daysUntilMarketDay,
@@ -122,7 +123,12 @@ const URGENT = new Set<TodoKind>([
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
 
 /** 상태줄 아래 한 줄: 지금 하면 좋은 일과 지도·가방·장부·설정 */
-export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
+export function ToolBar(p: {
+  near: string | null;
+  onGo(id: string): void;
+  /** 꽂아 둔 것(M9-02). 뒤에 받는 묶음에서 온다 */
+  children?: ComponentChildren;
+}) {
   const { data } = useGameContext();
   const hint = useGame((s) => {
     const { places } = mapNow(s, data);
@@ -180,6 +186,7 @@ export function ToolBar(p: { near: string | null; onGo(id: string): void }) {
           ))}
         </nav>
       </div>
+      {p.children}
       {hint?.kind === 'first-job' && !p.near && (
         <p class="tools__tip" data-testid="walk-tip">
           {isTouch() ? tv.tipTouch : tv.tipPointer}

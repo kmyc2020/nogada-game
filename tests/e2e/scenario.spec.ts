@@ -65,6 +65,9 @@ test('M1 시나리오: 낚시 → 판매 → 예금 → 잠자기 → 낚싯대 
   await expect(page.getByTestId('status-day')).toHaveText('1일차');
   await expect(page.getByTestId('status-grade')).toContainText('뜨내기');
 
+  // 새 게임은 빈 칸에서 시작하며 창을 닫는다(M9-01)
+  await expect(page.getByTestId('panel-menu')).toHaveCount(0);
+  await openPanel(page, 'menu');
   await page.getByTestId('import-code').fill(code);
   await page.getByRole('button', { name: '코드 읽기' }).click();
   await expect(page.getByTestId('save-preview')).toContainText('2일차');

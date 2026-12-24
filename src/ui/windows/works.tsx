@@ -40,6 +40,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { PinButton } from '../village/PinNote';
 import { townText } from '../townText';
 
 const tw = windowText.works;
@@ -214,6 +215,7 @@ function Project({ state, data, project }: P & { project: ProjectDef }) {
           <Chip tone="good">💰 {tw.dividend(formatMoney(project.dividend))}</Chip>
         </p>
       )}
+      <PinButton pin={{ kind: 'work', id: project.id }} />
       {locked ? (
         <p class="center muted" data-testid="project-locked">
           🔒 {conditionText(data, project.unlock)}

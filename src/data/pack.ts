@@ -9,7 +9,7 @@ const REF = '$ref';
 type Node = Record<string, unknown>;
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null;
 
-/** 개발하는 사람만 보는 메모(note)와, 따로 받는 보스 안내(foeTips.ts)를 뺀다. 화면에 나오는 메모가 있는 파일은 그대로 둔다 */
+/** 개발하는 사람만 보는 메모(note)와, 따로 받는 보스 안내(foeTips.ts)·필드의 나무와 바위(fieldProps.ts)를 뺀다. 화면에 나오는 메모가 있는 파일은 그대로 둔다 */
 const SHOWN_NOTES = new Set(['bank', 'reputation', 'world']);
 export function dropNotes(data: GameData): GameData {
   const seen = new Set<object>();
@@ -24,6 +24,7 @@ export function dropNotes(data: GameData): GameData {
   for (const k of SHOWN_NOTES) walk(root[k], false);
   walk(root, true);
   for (const e of (root as unknown as GameData).combat.enemies) delete e.tips;
+  for (const f of (root as unknown as GameData).fields.fields) f.props.length = 0;
   return root as unknown as GameData;
 }
 

@@ -6,6 +6,7 @@ import type { GameState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import type { ExploreSite } from '../../data/schema';
 import { text } from '../text.ko';
+import { PinButton } from './PinNote';
 import { bossName, Chip, Detail, itemEmoji, lotGrade, Meter, Tile, Tiles } from './kit';
 
 const t = text.collection;
@@ -47,6 +48,7 @@ export function CollectionBook({ state, data }: { state: GameState; data: GameDa
             </Chip>
           ))}
         </div>
+        {data.petById[id] && <PinButton pin={{ kind: 'pet', id }} />}
       </Detail>
     );
   const bossOf = (site: ExploreSite) => ({

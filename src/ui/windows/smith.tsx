@@ -66,6 +66,7 @@ import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
 const t = townText.town;
+import { PinButton } from '../village/PinNote';
 import { takePrefill } from '../village/prefill';
 import { townText } from '../townText';
 
@@ -522,6 +523,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
           </Chip>
         )}
       </div>
+      <PinButton pin={{ kind: owned ? 'plus' : 'tool', id: tool.id }} />
       {owned ? (
         <>
           <div class="plus-row">

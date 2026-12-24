@@ -239,7 +239,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       <ToolBar
         near={target?.kind === 'place' ? target.id : null}
         onGo={(id) => world.current?.walkTo(id)}
-      />
+      >
+        {ready && <ready.PinNote />}
+      </ToolBar>
       <ActionPad
         place={
           target?.kind === 'place' ? (map.places.find((p) => p.id === target.id) ?? null) : null

@@ -100,6 +100,7 @@ test('새 게임은 확인을 거치고, 이전 진행은 제 칸에 그대로 �
   await page.getByTestId('title-load').click();
   await page.getByTestId('slot-1').getByRole('button', { name: /3일차/ }).click();
   await expect(page.getByTestId('status-day')).toHaveText('3일차');
+  await page.waitForFunction(() => !!window.__nogadaTest);
   const after = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
   expect(after).toBe(before);
 });

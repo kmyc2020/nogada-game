@@ -25,6 +25,7 @@ import type { CargoLot } from '../../core/region';
 import { roadNow } from '../../core/road';
 import type { FieldDef, GameData, RoadEventId } from '../../data';
 import { ROAD_EVENTS } from '../../data/schema';
+import { fillFieldProps } from '../../data/fieldProps';
 import { fieldWalk } from '../../minigames/field/map';
 import { canStand } from '../../world/walk';
 import { createGameStore } from '../../store/gameStore';
@@ -368,6 +369,8 @@ function giveKey(s: GameState, data: GameData, { open }: FieldDef['secrets'][num
 }
 
 export function TryField(props: { data: GameData; fieldId: string | null }) {
+  // 아래에서 필드를 베껴 고치기 전에 나무와 바위부터 채운다
+  fillFieldProps(props.data);
   const secret = props.fieldId?.startsWith('secret') ? props.fieldId : null;
   const near = useMemo(
     () =>

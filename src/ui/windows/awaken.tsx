@@ -6,6 +6,7 @@ import type { GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
 import { foeOfDoor, useSay } from '../village/kit';
+import { PinButton } from '../village/PinNote';
 import { townText } from '../townText';
 
 const t = townText.smith.awaken;
@@ -29,6 +30,7 @@ export function Awaken(p: { tool: ToolDef; state: GameState; data: GameData; onD
         <br />
         <small class="muted">{desc}</small>
       </p>
+      <PinButton pin={{ kind: 'awake', id: tool.id }} />
       {mine.length === 0 ? (
         <p class="notice" data-testid="awaken-none">
           {t.none} {t.clues}
