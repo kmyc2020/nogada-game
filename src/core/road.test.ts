@@ -7,7 +7,7 @@ import type { FightResult } from './field';
 import { reduce } from './reducer';
 import { freshnessMultiplier } from './market';
 import { allStocks, cargoCapacity, planTrip } from './region';
-import { crossMinOf, roadChoices, roadFoe, roadNow, roadTo, traderOffer } from './road';
+import { banditsOut, crossMinOf, roadChoices, roadFoe, roadNow, roadTo, traderOffer } from './road';
 import { itemCount, netWorth } from './selectors';
 import { createInitialState, type GameState } from './state';
 import { minutesLeftOf } from './time';
@@ -129,7 +129,7 @@ describe('짐을 지고 걷기', () => {
 });
 
 describe('길에서 만나는 일', () => {
-  it('짐이 있을 때만 생기고, 같은 날 같은 곳은 늘 같으며, 여섯 가지가 모두 나온다', () => {
+  it('짐이 있을 때만 생기고, 같은 날 같은 곳은 늘 같으며, 일곱 가지가 모두 나온다', () => {
     expect(run(trader(), enter()).fields.days['field.bamboo']!.road).toBeUndefined();
     const seen = new Set<string>();
     for (let i = 0; i < 80 && seen.size < ROAD_EVENTS.length; i++) {
@@ -181,6 +181,28 @@ describe('길에서 만나는 일', () => {
     const drop = run(s, pick('drop'));
     const units = (v: GameState) => v.fields.out!.load.reduce((n, l) => n + l.qty, 0);
     expect(units(s) - units(drop)).toBe(1);
+  });
+
+  it('도적: 싸우거나 통행세를 내거나 돌아가고, 두목을 이기면 쉬는 동안 나오지 않는다', () => {
+    const s = met('bandits');
+    expect(no(s, go('field.flatrock'))).toBe('road-blocked');
+    const units = (v: GameState) => v.fields.out!.load.reduce((n, l) => n + l.qty, 0);
+    const won = run(s, pick('fight', { outcome: 'won', hp: 30, ate: 0, bombs: 0 }));
+    for (const l of roadFoe(s, data)!.loot) expect(won.fields.out!.bag[l.itemId]).toBe(l.qty);
+    expect(units(run(s, pick('drop')))).toBeLessThan(units(s));
+    const round = run(s, pick('round'));
+    expect(units(round)).toBe(units(s));
+    expect(minutesLeftOf(s, data) - minutesLeftOf(round, data)).toBe(road.bandits.roundMin);
+
+    const calm = structuredClone(s);
+    calm.fields.doors[road.bandits.door] = calm.clock.day;
+    expect(banditsOut(s, data)).toBe(true);
+    expect(banditsOut(calm, data)).toBe(false);
+    calm.clock.day += 4;
+    expect(banditsOut(calm, data)).toBe(true);
+    // 한 번 알아낸 지름길은 두목이 돌아와도 남는다
+    const [slow, fast] = [s, calm].map((v) => crossMinOf(v, data, 'field.flatrock', true));
+    expect(slow! - fast!).toBe(road.bandits.cutMin);
   });
 
   it('장수와 바꾸면 창고에 들어갈 만큼만, 조금 이득으로 바뀐다', () => {

@@ -250,6 +250,41 @@
       "rare": "loot.pearl",
       "rooms": [
         {
+          "id": "room.bandit_thug",
+          "kind": "fight",
+          "foe": "foe.thug",
+          "hp": 1.35,
+          "damage": 1.15,
+          "loot": [{ "item": "ware.nails", "qty": [1, 1] }]
+        },
+        {
+          "id": "room.bandit_archer",
+          "kind": "fight",
+          "foe": "foe.archer",
+          "hp": 1.2,
+          "damage": 1.15,
+          "loot": [{ "item": "craft.dried_goby", "qty": [1, 1] }]
+        },
+        {
+          "id": "room.bandit_netter",
+          "kind": "fight",
+          "foe": "foe.netter",
+          "hp": 1.3,
+          "damage": 1.15,
+          "loot": [{ "item": "ware.nails", "qty": [1, 1] }]
+        },
+        {
+          "id": "room.bandit_crate",
+          "kind": "gather",
+          "art": "cache",
+          "nodes": [3, 4],
+          "loot": [
+            { "item": "ware.nails", "weight": 4, "qty": [1, 1] },
+            { "item": "craft.dried_goby", "weight": 3, "qty": [1, 2] },
+            { "item": "ware.brass_bowl", "weight": 1, "qty": [1, 1] }
+          ]
+        },
+        {
           "id": "room.fog_fox",
           "kind": "fight",
           "foe": "foe.fox",

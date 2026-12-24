@@ -40,6 +40,8 @@ export interface DuelPlan extends DuelSetup {
   kit?: DuelKit;
   /** 적의 체력·피해 배율(탐험지·깊이) */
   foe?: { hp: number; damage: number };
+  /** 두목이 부를 수 있는 부하(M9-20c): 오늘 쓰러뜨리지 않고 지나친 적들의 ID */
+  band?: readonly string[];
 }
 
 export interface DuelKit {
@@ -189,6 +191,8 @@ export type DuelEvent =
   | { type: 'flood' }
   /** 숨결이 한 곳에서 터져 나왔다. spots = 막아 준 기둥 */
   | { type: 'breath'; from: Spot; spots: Spot[]; r: number }
+  /** 두목이 부하를 불렀다. 0이면 아무도 오지 않았다(M9-20c) */
+  | { type: 'whistle'; mates: number }
   /** 바닥의 칸들이 터졌다(M9-20c) */
   | { type: 'crumble'; tiles: Tile[] }
   /** 하늘 꺼뜨리기: 등불이 켜졌다 / 어둠이 덮쳤다 / 다 켜서 걷혔다 (M8-11a) */
@@ -349,7 +353,17 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       heal: number;
     }
   /** 뒤따르는 그림자: at부터 until까지 a에서 b로 달린다 */
-  | { kind: 'ghost'; at: number; until: number; a: Spot; b: Spot; r: number; hit: boolean }
+  | {
+      kind: 'ghost';
+      at: number;
+      until: number;
+      a: Spot;
+      b: Spot;
+      r: number;
+      hit: boolean;
+      /** 달려오는 부하면 그 적의 ID(M9-20c) */
+      mate?: string;
+    }
   /** 떠도는 달빛. at부터 until까지 이 밖은 어둠이다. (tx, ty) 쪽으로 흘러간다 */
   | {
       kind: 'moon';
@@ -733,7 +747,10 @@ const angleDiff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b),
 /** 지금 때리면 피해가 큰가 */
 export function foeIsOpen(p: DuelPlan, s: DuelState): boolean {
   if (s.foe.phase === 'stunned') return true;
-  return s.foe.phase === 'recover' && foeMove(p, s).open === true;
+  if (s.foe.phase !== 'recover') return false;
+  const move = foeMove(p, s);
+  // 휘파람을 불어도 올 부하가 없으면 두리번거린다
+  return move.kind === 'band' ? !p.band?.length : move.open === true;
 }
 
 /** 안개에 숨어 아직 덮쳐 오지 않았다. 싸움터 밖이라 맞지 않는다 */
@@ -2905,6 +2922,9 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
         });
       setPhase(s, 'recover', move.recover);
       return;
+    case 'band':
+      setPhase(s, 'recover', callBand(p, s, move) > 0 ? move.recover : move.idle);
+      return;
     case 'lamps':
       setLamps(p, s, move);
       setPhase(s, 'act', move.tell);
@@ -3288,6 +3308,44 @@ function layTiles(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: '
     damage: move.damage,
     emoji: move.emoji,
   });
+}
+
+/** 남은 부하들이 가장자리에서 내 자리를 지나 맞은편까지 달린다. 온 수를 돌려준다 */
+function callBand(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'band' }>): number {
+  const mates = (p.band ?? []).slice(0, move.max);
+  const rng = createRng(p.seed, 'duel-band', s.hazardCount);
+  const { x, y } = prey(p, s);
+  const { left, right, top, bottom } = ARENA;
+  const turn = rng.range(0, Math.PI * 2);
+  /** (x, y)에서 이 방향으로 싸움터 가장자리까지의 거리 */
+  const reach = (dx: number, dy: number) =>
+    Math.min(
+      dx > 0 ? (right - x) / dx : dx < 0 ? (left - x) / dx : Infinity,
+      dy > 0 ? (bottom - y) / dy : dy < 0 ? (top - y) / dy : Infinity,
+    );
+  mates.forEach((mate, i) => {
+    // 한꺼번에 같은 줄로 오지 않게 방향을 고루 돌린다
+    const a = turn + i * 2.4 + rng.range(-0.2, 0.2);
+    const [dx, dy] = [Math.cos(a), Math.sin(a)];
+    const [back, on] = [reach(-dx, -dy), reach(dx, dy)];
+    const at = s.t + move.tell + i * move.every;
+    s.hazards.push({
+      kind: 'ghost',
+      id: s.hazardCount++,
+      born: s.t,
+      at,
+      until: at + ((back + on) / move.speed) * 1000,
+      a: { x: x - dx * back, y: y - dy * back },
+      b: { x: x + dx * on, y: y + dy * on },
+      r: move.radius,
+      hit: false,
+      damage: move.damage,
+      emoji: '',
+      mate,
+    });
+  });
+  s.events.push({ type: 'whistle', mates: mates.length });
+  return mates.length;
 }
 
 /** 올가미가 나를 두른다. 트인 쪽은 싸움터 안쪽을 본다 */

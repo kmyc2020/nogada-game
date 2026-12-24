@@ -8,7 +8,7 @@ import { soarOf } from './pets';
 import type { DoorDef, GameData, RoadEventId } from '../data';
 import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
-import { fieldNow, gatesOf, intoBag, roadOf, type FieldDay } from './field';
+import { doorOpensOn, fieldNow, gatesOf, intoBag, roadOf, type FieldDay } from './field';
 import { trailCut } from './hunts';
 import { addToInventory, removeFromInventory } from './inventory';
 import { freshnessMultiplier, qualityMultiplier } from './market';
@@ -48,7 +48,9 @@ export function crossMinOf(
     Math.floor(statValue(state, data, STAT.travelHoursCut)) + trailCut(state, data, site);
   const cut = hours * road.cutMin;
   const bridge = to !== null && state.fields.bridges.includes(to) ? road.bridge.cutMin : 0;
-  return Math.max(params.crossMin, road.loadMin - cut - bridge);
+  // 소굴의 두목을 이긴 뒤로는 숨어 다니지 않아도 된다(M9-20c)
+  const calm = (state.fields.doors[road.bandits.door] ?? 0) > 0 ? road.bandits.cutMin : 0;
+  return Math.max(params.crossMin, road.loadMin - cut - bridge - calm);
 }
 
 /** 이정표 돌이 데려다주는 문: 한 번 그 앞까지 가 본 곳(M8-08d) */
@@ -79,6 +81,13 @@ export function roadTo(
   return null;
 }
 
+/** 도적이 길에 나와 있는지: 두목이 쉬는 동안은 조용하다(M9-20c) */
+export function banditsOut(state: GameState, data: GameData): boolean {
+  const id = data.fields.road.bandits.door;
+  const door = data.fields.fields.flatMap((f) => f.doors).find((d) => d.id === id)!;
+  return doorOpensOn(state, data, door) === null;
+}
+
 /** 짐을 진 채 들어선 필드에 오늘의 일을 놓는다(초안을 바꾼다). 하루에 필드마다 한 번 정해진다 */
 export function openRoad(draft: GameState, data: GameData): void {
   const field = fieldNow(draft, data)!;
@@ -96,7 +105,8 @@ export function openRoad(draft: GameState, data: GameData): void {
     (id) =>
       !seen.includes(id) &&
       !(id === 'bridge' && draft.fields.bridges.includes(field.id)) &&
-      !(id === 'rain' && winter),
+      !(id === 'rain' && winter) &&
+      !(id === 'bandits' && !banditsOut(draft, data)),
   );
   if (pool.length > 0) today.road = { id: rng.pick(pool)! };
 }
@@ -109,7 +119,8 @@ export function roadNow(state: GameState, data: GameData): RoadEventId | null {
 }
 
 /** 풀지 않으면 앞으로도 뒤로도 못 가는 일 */
-export const roadBlocks = (id: RoadEventId | null) => id === 'bridge' || id === 'raccoons';
+export const roadBlocks = (id: RoadEventId | null) =>
+  id === 'bridge' || id === 'raccoons' || id === 'bandits';
 
 interface Qty {
   itemId: string;
@@ -190,6 +201,15 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
     const block = more.block ?? (left < minutes ? ('not-enough-time' as const) : null);
     return { id: name, minutes, gives: [], gets: [], ...more, block };
   };
+  /** 짐에서 가장 싼 것을 이 몫만큼 */
+  const cheapest = (share: number): Qty[] => {
+    const units = out.load.reduce((n, l) => n + l.qty, 0);
+    const cheap = [...out.load].sort(
+      (a, b) => data.itemById[a.itemId]!.basePrice - data.itemById[b.itemId]!.basePrice,
+    )[0];
+    const qty = cheap && Math.min(cheap.qty, Math.max(1, Math.round(units * share)));
+    return cheap && qty ? [{ itemId: cheap.itemId, qty }] : [];
+  };
   const roll = (key: string) =>
     deriveRng(state.meta.seed, `road.${key}`, state.clock.day, 0, field.id);
   switch (id) {
@@ -206,12 +226,6 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
     }
     case 'raccoons': {
       const food = out.belt[0];
-      const units = out.load.reduce((n, l) => n + l.qty, 0);
-      const cheap = [...out.load].sort(
-        (a, b) => data.itemById[a.itemId]!.basePrice - data.itemById[b.itemId]!.basePrice,
-      )[0];
-      const lose =
-        cheap && Math.min(cheap.qty, Math.max(1, Math.round(units * road.raccoons.lose)));
       return [
         choice('fight', { minutes: params.fightMin }),
         choice('feed', {
@@ -222,9 +236,15 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
           block: state.pets.with.length > 0 ? null : 'unknown-pet',
           minutes: road.raccoons.petMin,
         }),
-        choice('drop', { gives: cheap && lose ? [{ itemId: cheap.itemId, qty: lose }] : [] }),
+        choice('drop', { gives: cheapest(road.raccoons.lose) }),
       ];
     }
+    case 'bandits':
+      return [
+        choice('fight', { minutes: params.fightMin }),
+        choice('drop', { gives: cheapest(road.bandits.lose) }),
+        choice('round', { minutes: road.bandits.roundMin }),
+      ];
     case 'trader': {
       const offer = traderOffer(state, data);
       return [
@@ -263,11 +283,12 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
   }
 }
 
-/** 짐을 노리는 너구리 떼의 우두머리와 이겼을 때 얻는 것 */
+/** 짐을 노리는 너구리 떼의 우두머리나 도적과, 이겼을 때 얻는 것 */
 export function roadFoe(state: GameState, data: GameData) {
   const field = fieldNow(state, data);
-  if (!field || roadNow(state, data) !== 'raccoons') return null;
-  const { foe, hp, damage, loot } = data.fields.road.raccoons;
+  const id = roadNow(state, data);
+  if (!field || (id !== 'raccoons' && id !== 'bandits')) return null;
+  const { foe, hp, damage, loot } = data.fields.road[id];
   const rng = deriveRng(state.meta.seed, 'road.foe', state.clock.day, 0, field.id);
   const items = loot
     .map((l) => ({ itemId: l.item, qty: rng.int(...l.qty) }))

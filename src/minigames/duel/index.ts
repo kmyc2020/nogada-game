@@ -406,6 +406,9 @@ export function createDuelScene(
         note(e.x, e.y - 36, label(e.left > 0 ? 'lit' : 'allLit'), '#e67700', e.left > 0 ? 18 : 24);
         burst(e.x, e.y - 8, '#ffe066', 14, 170);
         break;
+      case 'whistle':
+        if (e.mates === 0) note(s.foe.x, s.foe.y - 58, label('nobody'), '#2b8a3e', 20);
+        break;
       case 'crumble': {
         const { emoji } = enemy.moves.find((m) => m.kind === 'tiles') as { emoji: string };
         crumbled.push(...e.tiles.map((tile) => ({ at: now, tile, emoji })));
@@ -767,6 +770,13 @@ export function createDuelScene(
       g.translate(x, y);
       if (h.b.x > h.a.x) g.scale(-1, 1);
       const walk = waits || calm ? 0 : now / 45;
+      const mate = h.mate && plan.config.enemies.find((e) => e.id === h.mate);
+      if (mate) {
+        g.globalAlpha = 1;
+        foeAt(g, mate, 0, 0, mate.radius * 2.3, { step: Math.sin(walk), raise: waits ? 0 : 1 });
+        g.restore();
+        continue;
+      }
       drawTiger(g, enemy.radius, { walk, glow: false, tired: false, ghost: true, now });
       g.restore();
     }
@@ -1594,7 +1604,11 @@ export function createDuelScene(
       disc(g, 0, 0, r * 0.7, '#8a6a49');
     } else if (winged) drawWinged(g);
     else {
-      foeAt(g, enemy, 0, r * 0.12, r * 2.3);
+      const ready = f.phase === 'windup' ? (s.t - f.from) / Math.max(1, f.until - f.from) : 0;
+      foeAt(g, enemy, 0, r * 0.12, r * 2.3, {
+        step: f.phase === 'gap' && !calm ? Math.sin(now / 110) : 0,
+        raise: f.phase === 'act' ? 1 : ready,
+      });
     }
     g.restore();
     if (now - foeFlash < 90) disc(g, f.x + dx, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');
@@ -1890,6 +1904,11 @@ export function createDuelScene(
     g.font = '17px system-ui, sans-serif';
     for (const shot of s.shots) {
       shadow(g, shot.x, shot.y + 10, 6);
+      if (shot.emoji === '🏹') {
+        drawArrow(g, shot, { full: false, back: false, glow: '#ffa8a8' });
+        g.textAlign = 'center';
+        continue;
+      }
       g.fillStyle = '#000';
       g.fillText(shot.emoji, shot.x, shot.y);
     }

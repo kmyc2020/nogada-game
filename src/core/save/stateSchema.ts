@@ -243,7 +243,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         fed: z.boolean(),
         road: z.optional(
           z.strictObject({
-            id: z.enum(['bridge', 'raccoons', 'trader', 'rain', 'child', 'path']),
+            id: z.enum(['bridge', 'raccoons', 'bandits', 'trader', 'rain', 'child', 'path']),
             done: z.optional(z.literal(true)),
           }),
         ),

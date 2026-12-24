@@ -501,9 +501,11 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     const foods = Array.from({ length: FOODS }, () => outfit.food);
     const gate = gatesOf(data, player.regionId).find((f) => f.site === field.site)!;
     game.dispatch({ type: 'field/enter', to: gate.id, foods, bombs: spot ? 3 : 0 });
-    for (const { id } of roadOf(data, field.id, player.regionId)) {
+    for (const { id, side } of roadOf(data, field.id, player.regionId)) {
       if (game.getState().fields.out?.at === field.id) break;
-      if (data.fieldById[id]) game.dispatch({ type: 'field/go', to: id });
+      // 다른 샛길에는 들르지 않는다(이끼 늪에서 절터와 소굴이 갈라진다)
+      if (data.fieldById[id] && (!side || id === field.id))
+        game.dispatch({ type: 'field/go', to: id });
     }
     if (props.fieldId === 'trial') {
       const s = structuredClone(game.getState());

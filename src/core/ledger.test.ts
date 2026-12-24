@@ -18,7 +18,7 @@ describe('전설 장부', () => {
     s.fields.doors['door.charcoal'] = 1;
     expect(ledgerOpen(s, data)).toBe(true);
     expect(row(s, 'final')).toMatchObject({ found: 1, total: 5 });
-    expect(row(s, 'door')).toMatchObject({ found: 1, total: 27 });
+    expect(row(s, 'door')).toMatchObject({ found: 1, total: 28 });
   });
 
   it('전설 여섯, 초전설 다섯, 깨울 것 열하나, 이름난 분야 여섯을 센다', () => {

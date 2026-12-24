@@ -505,6 +505,7 @@ export function createFieldScene(
       shield: fighter.shield,
       gearId: '',
       foe: { hp: foe.plan.hp, damage: foe.plan.damage },
+      ...(foe.plan.band && { band: foe.plan.band }),
       kit: {
         hp,
         maxHp,
@@ -1336,7 +1337,8 @@ export function createFieldScene(
     const shake = f.mode === 'cower' ? Math.sin(now / 28) * 1.6 : 0;
     g.translate(f.x + shake, f.y - hop - (f.mode === 'notice' ? 5 : 0));
     g.scale(f.face > 0 ? -1 : 1, 1);
-    foeAt(g, f.def, 0, r * 0.12, r * 2.3);
+    const step = f.moving ? Math.sin(now / (f.mode === 'chase' ? 75 : 130) + f.key) : 0;
+    foeAt(g, f.def, 0, r * 0.12, r * 2.3, { step, raise: f.mode === 'chase' ? 0.8 : 0 });
     g.restore();
     const top = f.y - r - 18;
     if (f.def.tint && f.mode === 'roam') textAt(g, f.def.name, f.x, top, 14, '#5b3d8a');

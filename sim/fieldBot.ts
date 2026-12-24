@@ -66,12 +66,16 @@ export function playOuting(o: OutingOptions): OutingLog | null {
   const { data, get, act, skill } = o;
   const { params } = data.fields;
   const site = data.trailById[o.siteId]!;
-  const [first, ...rest] = data.fieldsBySite[o.siteId]!;
+  const [first, ...others] = data.fieldsBySite[o.siteId]!;
   // 정해 준 문이 없으면 산길의 우두머리를 찾아간다
   const goal = data.fieldsBySite[o.siteId]!.flatMap((f) => f.doors).find((d) =>
     o.door ? d.id === o.door : !d.guard,
   )!;
-  const doorAt = data.fieldsBySite[o.siteId]!.findIndex((f) => f.doors.includes(goal));
+  const home = data.fieldsBySite[o.siteId]!.find((f) => f.doors.includes(goal))!;
+  // 차례로 이어진 안쪽만 걷는다. 옆으로 갈라진 곳(도적 소굴)의 문이면 그리로 바로 간다
+  let rest = others.filter((f, i) => f.exits.some((e) => e.to === [first, ...others][i]!.id));
+  if (home !== first && !rest.includes(home)) rest = [home];
+  const doorAt = [first, ...rest].indexOf(home);
   const log: OutingLog = {
     outcome: 'home',
     fought: false,
@@ -111,6 +115,7 @@ export function playOuting(o: OutingOptions): OutingLog | null {
         weaponId: fighter.weaponId,
         gearId: '',
         foe: { hp: foe.hp, damage: foe.damage },
+        ...(foe.band && { band: foe.band }),
         kit: {
           hp,
           maxHp: fighter.maxHp,

@@ -619,6 +619,59 @@ export function drawProp(
       g.fill();
       return;
     }
+    case 'tent': {
+      // 막대에 거적을 걸친 천막
+      shadow(g, x, y + 2, 32);
+      g.fillStyle = noise(x, y) > 0.5 ? '#a98755' : '#98794d';
+      g.beginPath();
+      g.moveTo(x, y - 46);
+      g.lineTo(x + 32, y + 4);
+      g.lineTo(x - 32, y + 4);
+      g.fill();
+      g.fillStyle = '#4a3823';
+      g.beginPath();
+      g.moveTo(x, y - 30);
+      g.lineTo(x + 11, y + 4);
+      g.lineTo(x - 11, y + 4);
+      g.fill();
+      g.strokeStyle = '#6b4f2e';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(x - 6, y - 54);
+      g.lineTo(x + 32, y + 4);
+      g.moveTo(x + 6, y - 54);
+      g.lineTo(x - 32, y + 4);
+      g.stroke();
+      return;
+    }
+    case 'stake':
+      // 끝을 깎아 박은 통나무 셋
+      shadow(g, x, y + 2, 16);
+      for (const dx of [-10, 0, 10]) {
+        g.fillStyle = dx ? '#7d5a35' : '#8f6a40';
+        g.beginPath();
+        g.moveTo(x + dx - 5, y + 3);
+        g.lineTo(x + dx - 5, y - 30);
+        g.lineTo(x + dx, y - 40);
+        g.lineTo(x + dx + 5, y - 30);
+        g.lineTo(x + dx + 5, y + 3);
+        g.fill();
+      }
+      g.fillStyle = '#5a3f22';
+      g.fillRect(x - 16, y - 20, 32, 4);
+      return;
+    case 'crate':
+      shadow(g, x, y + 2, 13);
+      box(g, x - 11, y - 17, 22, 19, 3, '#b98a50');
+      g.strokeStyle = '#7d5a30';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x - 9, y - 15);
+      g.lineTo(x + 9, y);
+      g.moveTo(x + 9, y - 15);
+      g.lineTo(x - 9, y);
+      g.stroke();
+      return;
     case 'icefall': {
       // 비탈에서 흘러내리다 그대로 얼어붙은 폭포
       for (let i = 0; i < 9; i++) {

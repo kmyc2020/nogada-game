@@ -167,6 +167,44 @@ const PLANTS: Record<string, Plant> = {
       ['pagoda', 600, 200],
     ],
   },
+  'field.den': {
+    grove: {
+      kind: 'pine',
+      gap: 44,
+      at: [
+        [80, 1130, 60, 60, 5],
+        [930, 1200, 50, 60, 4],
+        [250, 1390, 90, 30, 5],
+        [60, 760, 40, 60, 4],
+        [940, 740, 40, 80, 5],
+        [90, 300, 70, 60, 6],
+        [910, 300, 70, 80, 6],
+      ],
+    },
+    loose: [
+      ['crate', 12, 70, 100],
+      ['rock', 9, 60, 100],
+      ['bush', 14, 56, 100],
+    ],
+    fixed: [
+      ['tent', 330, 700],
+      ['tent', 700, 690],
+      ['tent', 790, 760],
+      ['tent', 170, 250],
+      ['tent', 830, 250],
+      ['lamp', 440, 1048],
+      ['lamp', 560, 1048],
+      ['stake', 416, 1040],
+      ['stake', 584, 1040],
+      ['stake', 256, 580],
+      ['stake', 424, 580],
+      ['lamp', 390, 340],
+      ['lamp', 610, 340],
+      ['crate', 400, 210],
+      ['crate', 600, 214],
+      ['crate', 626, 236],
+    ],
+  },
   'field.pools': {
     grove: {
       kind: 'spike',
@@ -362,7 +400,7 @@ function put(kind: Kind, px: number, py: number, gap: number, clear: number): bo
   if (x < 16 || x > W - 16 || y < 110 || y > H - 14 || onLand(x, y, 20)) return false;
   if (near(x, y, field!.foes.spots, clear) || near(x, y, field!.nodes.spots, 38)) return false;
   const quiet = [field!.fire, field!.meets.at, ...field!.doors.map((d) => d.at)];
-  const hidden = field!.secrets.flatMap((s) => [s.at, ...(s.look ? [s.look] : [])]);
+  const hidden = (field!.secrets ?? []).flatMap((s) => [s.at, ...(s.look ? [s.look] : [])]);
   if (near(x, y, hidden, 44)) return false;
   if (near(x, y, quiet, 70)) return false;
   if (props.some((p) => Math.hypot(x - p.x, (y - p.y) * 1.3) < gap)) return false;

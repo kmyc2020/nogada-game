@@ -2644,6 +2644,314 @@
       "winText": "박쥐 어른이 날개 밑에 품고 있던 이끼를 떨어뜨렸습니다.",
       "loseText": "찢어지는 소리에 귀를 막고 돌아왔습니다."
     },
+    "foe.thug": {
+      "hp": 420,
+      "radius": 19,
+      "speed": 70,
+      "gapMs": 560,
+      "moves": [
+        {
+          "id": "move.swing",
+          "name": "몽둥이 휘두르기",
+          "kind": "swipe",
+          "windup": 620,
+          "recover": 420,
+          "radius": 60,
+          "damage": 12
+        },
+        {
+          "id": "move.smash",
+          "name": "내려찍기",
+          "kind": "leap",
+          "windup": 760,
+          "recover": 1100,
+          "open": true,
+          "radius": 46,
+          "air": 280,
+          "damage": 15
+        },
+        {
+          "id": "move.rush",
+          "name": "들이받기",
+          "kind": "charge",
+          "windup": 680,
+          "recover": 250,
+          "speed": 330,
+          "bounces": 0,
+          "stun": 900,
+          "damage": 13
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.swing", "move.smash"] },
+        { "weight": 2, "moves": ["move.rush", "move.swing"] },
+        { "weight": 2, "moves": ["move.swing", "move.swing", "move.smash"] }
+      ],
+      "winText": "몽둥이 도적이 몽둥이를 버리고 달아났습니다.",
+      "loseText": "몽둥이 도적에게 밀려 길 밖으로 굴렀습니다."
+    },
+    "foe.archer": {
+      "hp": 381,
+      "radius": 18,
+      "speed": 64,
+      "gapMs": 520,
+      "moves": [
+        {
+          "id": "move.shot",
+          "name": "화살 쏘기",
+          "kind": "throw",
+          "windup": 560,
+          "recover": 260,
+          "count": 1,
+          "spread": 0,
+          "speed": 300,
+          "damage": 12,
+          "emoji": "🏹"
+        },
+        {
+          "id": "move.fan",
+          "name": "세 발 쏘기",
+          "kind": "throw",
+          "windup": 700,
+          "recover": 350,
+          "count": 3,
+          "spread": 46,
+          "speed": 240,
+          "damage": 11,
+          "emoji": "🏹"
+        },
+        {
+          "id": "move.volley",
+          "name": "하늘로 쏘기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 250,
+          "shape": "chase",
+          "count": 3,
+          "every": 420,
+          "delay": 820,
+          "radius": 34,
+          "damage": 11,
+          "emoji": "🏹"
+        },
+        {
+          "id": "move.gather",
+          "name": "화살 줍기",
+          "kind": "rest",
+          "windup": 0,
+          "recover": 1600,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.shot", "move.shot", "move.fan", "move.gather"] },
+        { "weight": 2, "moves": ["move.volley", "move.shot", "move.gather"] },
+        { "weight": 2, "moves": ["move.fan", "move.volley", "move.gather"] }
+      ],
+      "winText": "활 도적이 시위를 끊어 먹고 숲으로 숨었습니다.",
+      "loseText": "화살을 피하다 비탈에서 미끄러졌습니다."
+    },
+    "foe.netter": {
+      "hp": 380,
+      "radius": 19,
+      "speed": 66,
+      "gapMs": 560,
+      "moves": [
+        {
+          "id": "move.loop",
+          "name": "밧줄 두르기",
+          "kind": "noose",
+          "windup": 620,
+          "recover": 500,
+          "count": 1,
+          "every": 0,
+          "tell": 700,
+          "radius": 120,
+          "speed": 78,
+          "gap": 110,
+          "damage": 12,
+          "emoji": "🪢"
+        },
+        {
+          "id": "move.net",
+          "name": "그물 던지기",
+          "kind": "silk",
+          "windup": 560,
+          "recover": 350,
+          "count": 3,
+          "radius": 40,
+          "stay": 4200
+        },
+        {
+          "id": "move.pull",
+          "name": "채찍질",
+          "kind": "swipe",
+          "windup": 600,
+          "recover": 900,
+          "open": true,
+          "radius": 70,
+          "damage": 12
+        },
+        {
+          "id": "move.dive",
+          "name": "몸 던지기",
+          "kind": "leap",
+          "windup": 720,
+          "recover": 1000,
+          "open": true,
+          "radius": 46,
+          "air": 300,
+          "damage": 13
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.loop", "move.pull"] },
+        { "weight": 2, "moves": ["move.net", "move.dive"] },
+        { "weight": 2, "moves": ["move.net", "move.loop", "move.dive"] }
+      ],
+      "winText": "올가미 도적이 제 밧줄에 걸려 넘어졌습니다.",
+      "loseText": "밧줄에 꽁꽁 묶였다가 겨우 풀려났습니다."
+    },
+    "foe.bandit_chief": {
+      "hp": 680,
+      "radius": 26,
+      "speed": 66,
+      "gapMs": 500,
+      "moves": [
+        {
+          "id": "move.axe",
+          "name": "도끼 휘두르기",
+          "kind": "swipe",
+          "windup": 600,
+          "recover": 380,
+          "radius": 76,
+          "damage": 13
+        },
+        {
+          "id": "move.chop",
+          "name": "도끼 내려찍기",
+          "kind": "leap",
+          "windup": 760,
+          "recover": 250,
+          "radius": 60,
+          "air": 360,
+          "damage": 16
+        },
+        {
+          "id": "move.quake",
+          "name": "땅 가르기",
+          "kind": "ring",
+          "windup": 650,
+          "recover": 1300,
+          "open": true,
+          "rings": 2,
+          "every": 720,
+          "speed": 130,
+          "gaps": 2,
+          "gap": 84,
+          "turn": 60,
+          "damage": 10,
+          "emoji": "🪨"
+        },
+        {
+          "id": "move.rocks",
+          "name": "돌 무너뜨리기",
+          "kind": "rain",
+          "windup": 600,
+          "recover": 250,
+          "shape": "scatter",
+          "count": 6,
+          "every": 140,
+          "delay": 900,
+          "radius": 34,
+          "damage": 9,
+          "emoji": "🪨"
+        },
+        {
+          "id": "move.twirl",
+          "name": "도끼 돌리기",
+          "kind": "spin",
+          "windup": 700,
+          "recover": 1400,
+          "open": true,
+          "arms": 2,
+          "length": 170,
+          "half": 11,
+          "turn": 100,
+          "hold": 2600,
+          "damage": 11,
+          "emoji": "🪓"
+        },
+        {
+          "id": "move.charge",
+          "name": "밀고 들어오기",
+          "kind": "charge",
+          "windup": 680,
+          "recover": 250,
+          "speed": 370,
+          "bounces": 1,
+          "stun": 1100,
+          "damage": 15
+        },
+        {
+          "id": "move.whistle",
+          "name": "휘파람",
+          "kind": "band",
+          "windup": 700,
+          "recover": 500,
+          "max": 3,
+          "tell": 850,
+          "every": 650,
+          "speed": 300,
+          "radius": 20,
+          "idle": 2400,
+          "damage": 13
+        },
+        {
+          "id": "move.whistle_all",
+          "name": "모두 나와라!",
+          "kind": "band",
+          "windup": 800,
+          "recover": 600,
+          "max": 6,
+          "tell": 850,
+          "every": 480,
+          "speed": 320,
+          "radius": 20,
+          "idle": 3000,
+          "damage": 13
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.axe", "move.chop", "move.quake"] },
+        { "weight": 2, "moves": ["move.whistle", "move.charge"] },
+        { "weight": 2, "moves": ["move.twirl", "move.axe"] }
+      ],
+      "rage": {
+        "below": 0.62,
+        "name": "애들아!",
+        "mood": "#c2410c",
+        "enter": ["move.whistle_all"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.whistle", "move.chop", "move.quake"] },
+          { "weight": 2, "moves": ["move.rocks", "move.charge"] },
+          { "weight": 2, "moves": ["move.axe", "move.twirl"] }
+        ]
+      },
+      "last": {
+        "below": 0.28,
+        "name": "내가 직접!",
+        "mood": "#7f1d1d",
+        "enter": ["move.rocks", "move.chop", "move.quake"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.whistle", "move.rocks", "move.charge"] },
+          { "weight": 3, "moves": ["move.chop", "move.chop", "move.quake"] },
+          { "weight": 2, "moves": ["move.rocks", "move.twirl"] }
+        ]
+      },
+      "winText": "두목이 도끼를 내려놓았습니다. 숨어 다니던 지름길을 알아내 짐을 지고 걷는 시간이 10분 줄어듭니다.",
+      "loseText": "두목이 껄껄 웃으며 소굴 밖으로 내던졌습니다."
+    },
     "foe.fox_tower": {
       "hp": 540,
       "radius": 25,

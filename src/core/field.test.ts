@@ -372,6 +372,7 @@ describe('숲길로 옆 마을까지 (M8-08b)', () => {
       'field.flatrock',
       'field.mossbog',
       '(field.temple)',
+      '(field.den)',
       'region.soljae',
     ];
     const south = [home, 'field.mudflat', 'field.pools', 'field.gallery', 'region.meonmul'];

@@ -1901,6 +1901,21 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     emoji,
   }),
   /**
+   * 부하 부르기(M9-20c): 이 자리에 오기 전에 쓰러뜨리지 않은 부하가 하나씩, tell 뒤부터 every마다 가장자리에서 내 쪽으로 speed로 달려 지나간다(많아야 max).
+   * 아무도 남지 않았으면 idle 동안 두리번거린다(빈틈)
+   */
+  z.strictObject({
+    kind: z.literal('band'),
+    ...moveBase,
+    max: positive.int().max(6),
+    tell: ms,
+    every: ms,
+    speed: positive,
+    radius: positive,
+    idle: ms,
+    damage,
+  }),
+  /**
    * 하늘 꺼뜨리기(M8-11a): 꺼진 등불 count개가 놓이고 tell 뒤에 어둠이 싸움터를 덮는다. 등불은 한 대 치면 켜지고, 켜진 등불 둘레(radius)만 멀쩡하다.
    * 다 켜면 어둠이 걷히고 적이 stun 동안 주저앉는다
    */
@@ -1916,7 +1931,7 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기), `tiles`(차례로 터지는 바닥), `noose`(조여 오는 올가미). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기), `tiles`(차례로 터지는 바닥), `noose`(조여 오는 올가미), `band`(남은 부하 부르기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -2050,6 +2065,9 @@ export const combatSchema = z.strictObject({
             'dusk',
           ])
           .optional(),
+        /** 사람(M9-20c): 그림 문자 대신 사람으로 그린다. arm = 손에 든 것 */
+        look: lookSchema.optional(),
+        arm: z.enum(['club', 'bow', 'net', 'axe']).optional(),
         /** 이긴 뒤 하늘이 달라지는 날에 더 사나워져 돌아온 것(M9-20c). 몸에 붉은 기운이 감돈다 */
         mad: z.literal(true).optional(),
         level: z.string().min(1).max(10),
@@ -2447,7 +2465,7 @@ const exploreRoomSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     id: contentId,
     kind: z.literal('gather'),
-    art: z.enum(['bush', 'rock', 'mud']),
+    art: z.enum(['bush', 'rock', 'mud', 'cache']),
     nodes: range(z.number().int().min(1).max(8)),
     loot: z
       .array(
@@ -3840,6 +3858,10 @@ const propsSchema = z.array(
       'moon',
       // 눈마루: 얼어붙은 폭포
       'icefall',
+      // 도적 소굴(M9-20c): 거적 천막·목책·쌓아 둔 짐
+      'tent',
+      'stake',
+      'crate',
     ]),
     x: z.number(),
     y: z.number(),
@@ -3943,7 +3965,15 @@ export type RegionMap = MapsConfig['maps'][number];
 /** 방 ID → 비중. 싸움과 줍는 곳의 내용(적 세기·전리품)은 explore.json 그 산길의 방에서 가져온다 */
 const roomWeights = z.record(contentId, positive);
 /** 짐을 지고 걷다 만나는 일(M8-08b ②, core/road) */
-export const ROAD_EVENTS = ['bridge', 'raccoons', 'trader', 'rain', 'child', 'path'] as const;
+export const ROAD_EVENTS = [
+  'bridge',
+  'raccoons',
+  'bandits',
+  'trader',
+  'rain',
+  'child',
+  'path',
+] as const;
 export type RoadEventId = (typeof ROAD_EVENTS)[number];
 const minutes = z.number().int().nonnegative();
 export const fieldsSchema = z.strictObject({
@@ -4036,6 +4066,22 @@ export const fieldsSchema = z.strictObject({
       ),
       petMin: minutes,
       lose: ratio,
+    }),
+    /**
+     * 도적(M9-20c): 길을 막는 부하와 세기, 전리품, 빼앗기는 짐의 몫, 숨어서 돌아가는 시간.
+     * door = 소굴의 두목. 이기고 나서 그 문이 다시 열릴 때까지는 길에 나오지 않고, 한 번이라도 이겼으면 짐을 지고 걷는 시간이 cutMin만큼 준다
+     */
+    bandits: z.strictObject({
+      foe: contentId,
+      hp: positive,
+      damage: positive,
+      loot: z.array(
+        z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) }),
+      ),
+      lose: ratio,
+      roundMin: minutes,
+      door: contentId,
+      cutMin: minutes,
     }),
     /** 마주친 장수: 바꾸는 몫, 쳐 주는 값의 배수, 부피가 늘 수 있는 배수, 장수가 가진 물건의 분류 */
     trader: z.strictObject({
@@ -4172,6 +4218,8 @@ export const fieldsSchema = z.strictObject({
                 hp: positive,
                 damage: positive,
                 loot: z.array(foughtLoot).min(1),
+                /** 오늘 이 필드에서 쓰러뜨리지 않은 적이 부하로 달려온다(M9-20c, foes.json `band`) */
+                band: z.literal(true).optional(),
                 /** 큰 사냥(M8-06a): 성질(hunts.natures의 하나, 또는 넷을 모두 지닌 hunts.whole)과, 흔적이 나오는 고장·때·이름 */
                 hunt: z
                   .strictObject({

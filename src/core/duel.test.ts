@@ -1119,6 +1119,34 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('두목의 휘파람(M9-20c)', () => {
+    const call = (band: string[]) => {
+      const q = { ...planOf('foe.bandit_chief', 'style.sword', 'gear.fine'), band };
+      const s = facing(q, 'move.whistle', 'windup', 0, 150);
+      Object.assign(s.me, { x: 180, y: 300, hp: 1e4, maxHp: 1e4, safeUntil: 0 });
+      press(q, s, {});
+      press(q, s, {});
+      return { q, s, mates: s.hazards.filter((h) => h.kind === 'ghost') };
+    };
+
+    it('남은 부하만큼, 많아야 셋이 달려온다. 가만히 있으면 치인다', () => {
+      expect(call(['foe.thug']).mates).toHaveLength(1);
+      const { q, s, mates } = call(['foe.thug', 'foe.archer', 'foe.netter', 'foe.thug']);
+      expect(mates).toHaveLength(3);
+      expect(foeIsOpen(q, s)).toBe(false);
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: ARENA.left + 30, y: ARENA.top + 30 });
+      expect(run(q, s, 4200).some((e) => e.type === 'hurt')).toBe(true);
+      expect(s.hazards.filter((h) => h.kind === 'ghost')).toEqual([]);
+    });
+
+    it('부하가 없으면 아무도 오지 않고 두리번거리는 빈틈이 생긴다', () => {
+      const { q, s, mates } = call([]);
+      expect(mates).toEqual([]);
+      expect(foeIsOpen(q, s)).toBe(true);
+      expect(s.foe.until - s.t).toBeGreaterThan(2000);
+    });
+  });
+
   describe('성난 물빛 용의 소용돌이(M8-06e)', () => {
     const q = planOf('foe.raging_dragon', 'style.sword', 'gear.fine');
     const mid = { x: (ARENA.left + ARENA.right) / 2, y: (ARENA.top + ARENA.bottom) / 2 };

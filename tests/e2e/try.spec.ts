@@ -194,6 +194,17 @@ for (const [hunt, name, tip] of [
     await expect(page.getByTestId('field-peek')).toHaveCount(0);
   });
 
+test('맛보기: 도적 두목의 문은 휘파람에 달려올 부하 수를 알려 준다(M9-20c)', async ({ page }) => {
+  await page.goto('/?try=door.bandit_chief');
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('field-peek')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.getByTestId('peek-band')).toContainText(/부하 [56]명/);
+  await page.getByTestId('peek-go').click();
+  await expect(page.getByTestId('field-peek')).toHaveCount(0);
+});
+
 test('흔적이 모자란 큰 사냥의 문은 성질과 흔적만 보여 주고 들여보내지 않는다(M8-06a)', async ({
   page,
 }) => {

@@ -46,6 +46,8 @@ export interface PlanFoe {
   hp: number;
   damage: number;
   loot: { itemId: string; qty: number }[];
+  /** 부르면 달려올 부하들: 오늘 쓰러뜨리지 않은 적(M9-20c) */
+  band?: string[];
 }
 export interface PlanNode {
   index: number;
@@ -120,6 +122,11 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const buddy = companions(state, data)[1];
   const soar = soarOf(state, data);
   const mount = mountOf(state, data);
+  const mates = () =>
+    today.foes.flatMap((f) => {
+      const room = rooms.find((r) => r.id === f.room);
+      return !f.done && room?.kind === 'fight' ? [room.foe] : [];
+    });
   return {
     field,
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
@@ -152,6 +159,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
       hunt: huntLook(state, data, door),
       again: isOwnSky(state, data, door),
       ...doorBoss(state, data, field, door),
+      ...(door.guard?.band && { band: mates() }),
     })),
     secrets: field.secrets
       .filter((s) => secretHere(state, data, s))

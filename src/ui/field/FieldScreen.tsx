@@ -566,6 +566,11 @@ function PeekDialog(props: {
         <>
           <p class="muted">{t.peek.title}</p>
           <BossTips foeId={boss.id} />
+          {props.plan.band && (
+            <p class="center" data-testid="peek-band">
+              {lateText.band(props.plan.band.length)}
+            </p>
+          )}
         </>
       )}
       {odds && (

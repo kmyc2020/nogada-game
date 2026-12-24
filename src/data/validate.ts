@@ -973,6 +973,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkItemRef(l.item, FILE_NAMES.fields, 'road');
   if (!combat.enemies.some((e) => e.id === raccoons.foe))
     push(FILE_NAMES.fields, 'road.raccoons.foe', `없는 적입니다: ${raccoons.foe}`);
+  const { bandits } = fields.road;
+  for (const l of bandits.loot) checkItemRef(l.item, FILE_NAMES.fields, 'road.bandits');
+  if (!combat.enemies.some((e) => e.id === bandits.foe))
+    push(FILE_NAMES.fields, 'road.bandits.foe', `없는 적입니다: ${bandits.foe}`);
+  if (!fields.fields.some((f) => f.doors.some((d) => d.id === bandits.door && d.guard?.band)))
+    push(FILE_NAMES.fields, 'road.bandits.door', `두목의 문이 아닙니다: ${bandits.door}`);
   for (const c of trader.categories)
     if (!items.some((i) => i.category === c))
       push(FILE_NAMES.fields, 'road.trader.categories', `물건이 없는 분류입니다: ${c}`);

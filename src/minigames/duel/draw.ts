@@ -1,6 +1,6 @@
 /** 전투·탐험이 함께 쓰는 그림: 글자·막대·땅·주인공과 무기 */
 import { ARENA, type DuelState } from '../../core/duel';
-import type { CombatConfig, CombatWeapon, ExploreSite, PathKind } from '../../data/schema';
+import type { CombatConfig, CombatWeapon, ExploreSite, FoeCard, PathKind } from '../../data/schema';
 import { drawFigure, HERO, robeGlow, shadow } from '../../gfx/figure';
 import type { StageView } from '../engine/types';
 
@@ -974,14 +974,122 @@ export function drawFog(
 }
 
 const tinted = new Map<string, HTMLCanvasElement>();
-/** 적의 그림. 특이한 적은 제 빛깔로 물든다(그림 문자 위에만 색을 얹는다) */
+/** 사람 적의 몸짓: 걸음 -1~1, 무기를 쳐든 정도 0~1 */
+export interface FoePose {
+  step?: number;
+  raise?: number;
+}
+
+/** 손에 든 것(M9-20c). 왼쪽을 보고 선 몸의 왼손에 들린다 */
+function drawArm(g: Ctx, arm: NonNullable<FoeCard['arm']>, raise: number): void {
+  g.save();
+  g.translate(-10, 1);
+  if (arm !== 'bow') g.rotate(-0.5 + raise * 1.7);
+  g.lineCap = 'round';
+  const stick = (from: number, to: number, width: number, color: string) => {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(0, from);
+    g.lineTo(0, to);
+    g.stroke();
+  };
+  if (arm === 'club') {
+    stick(5, -8, 4, '#6b4423');
+    stick(-8, -19, 7.5, '#8a5a2b');
+  } else if (arm === 'axe') {
+    stick(8, -21, 3.5, '#5c3d20');
+    g.fillStyle = '#ced4da';
+    g.strokeStyle = '#495057';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(1, -21);
+    g.quadraticCurveTo(-13, -26, -13, -13);
+    g.quadraticCurveTo(-6, -13, 1, -11);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  } else if (arm === 'bow') {
+    g.strokeStyle = '#7a4a1f';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(4, 0, 13, Math.PI * 0.62, Math.PI * 1.38);
+    g.stroke();
+    g.strokeStyle = '#f1f3f5';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-0.7, -12);
+    g.lineTo(raise * 7, 0);
+    g.lineTo(-0.7, 12);
+    g.stroke();
+  } else {
+    g.strokeStyle = '#d8b06a';
+    g.lineWidth = 2.6;
+    for (const r of [6, 8.5]) {
+      g.beginPath();
+      g.ellipse(-1, -5, r, r * 0.8, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+/** 두목이 두른 호랑이 가죽의 줄무늬와 귀 */
+function drawPelt(g: Ctx): void {
+  g.strokeStyle = '#3b2412';
+  g.lineWidth = 2;
+  g.lineCap = 'round';
+  for (const [x, y] of [
+    [-7, -3],
+    [-7, 3],
+    [7, -3],
+    [7, 3],
+  ] as const) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x * 0.35, y + 1.5);
+    g.stroke();
+  }
+  // 머리 가죽을 그대로 뒤집어썼다: 두 귀와 이마의 줄
+  const disc = (color: string, x: number, y: number, r: number, from = 0) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, r, from, Math.PI * 2);
+    g.fill();
+  };
+  for (const x of [-7, 7]) {
+    disc('#d9822b', x, -22, 4);
+    disc('#fbe3c0', x, -22, 1.8);
+  }
+  disc('#d9822b', 0, -14.5, 9.4, Math.PI);
+  g.strokeStyle = '#3b2412';
+  for (const x of [-4, 0, 4]) {
+    g.beginPath();
+    g.moveTo(x, -22.5 + Math.abs(x) * 0.3);
+    g.lineTo(x * 0.8, -18);
+    g.stroke();
+  }
+}
+
+/** 적의 그림. 사람이면 사람으로, 특이한 적은 제 빛깔로 물든다(그림 문자 위에만 색을 얹는다) */
 export function foeAt(
   g: Ctx,
-  foe: { emoji: string; tint?: string | undefined },
+  foe: Pick<FoeCard, 'emoji'> & Partial<Pick<FoeCard, 'tint' | 'look' | 'arm'>>,
   x: number,
   y: number,
   size: number,
+  pose: FoePose = {},
 ): void {
+  if (foe.look) {
+    g.save();
+    g.translate(x, y + size * 0.1);
+    g.scale(size / 38, size / 38);
+    drawFigure(g, foe.look, { look: -0.7, step: pose.step ?? 0 });
+    if (foe.arm === 'axe') drawPelt(g);
+    if (foe.arm) drawArm(g, foe.arm, pose.raise ?? 0);
+    g.restore();
+    return;
+  }
   if (!foe.tint) return emojiAt(g, foe.emoji, x, y, size);
   const side = Math.ceil(size * 1.5);
   const key = `${foe.emoji}${foe.tint}${side}`;

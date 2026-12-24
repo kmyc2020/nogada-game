@@ -2,7 +2,7 @@
 import { ARENA } from '../../core/duel';
 import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
-import { disc, drawSnow, emojiAt, textAt } from '../duel/draw';
+import { disc, drawSnow, emojiAt, foeAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
 import type { FieldDef, RoadEventId } from '../../data';
 
@@ -783,6 +783,17 @@ export function drawRoad(
       }
       break;
     }
+    case 'bandits':
+      for (const [dx, dy, arm, hat, shirt] of [
+        [-30, -4, 'bow', 'scarf', '#4d6b3c'],
+        [30, -2, 'net', 'none', '#5b4b7a'],
+        [0, 8, 'club', 'scarf', '#7a5c3e'],
+      ] as const) {
+        shadow(g, x + dx, y + dy + 16, 14);
+        const raise = 0.5 + Math.sin(now / 260 + dx) * 0.4;
+        foeAt(g, { emoji: '', look: { shirt, hat }, arm }, x + dx, y + dy, 42, { raise });
+      }
+      break;
     case 'raccoons':
       for (const [dx, dy, size, at] of [
         [-30, -4, 28, 0],

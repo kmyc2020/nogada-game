@@ -53,6 +53,9 @@ const PROP_RADIUS: Partial<Record<RegionMap['props'][number]['kind'], number>> =
   pagoda: 12,
   spike: 9,
   crystal: 8,
+  tent: 20,
+  stake: 12,
+  crate: 10,
 };
 
 /** 땅: 마지막에 적힌 것이 위에 있다. 비탈과 바다에는 설 수 없다 */

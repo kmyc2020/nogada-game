@@ -64,7 +64,7 @@ describe('숨은 곳(M8-08c ②)', () => {
       'pet.goat': 2,
       clue: 1,
       skill: 2,
-      ride: 12,
+      ride: 13,
     });
   });
 

@@ -87,6 +87,19 @@
       "petMin": 20,
       "lose": 0.05
     },
+    "bandits": {
+      "foe": "foe.thug",
+      "hp": 1.6,
+      "damage": 1.25,
+      "loot": [
+        { "item": "ware.nails", "qty": [1, 3] },
+        { "item": "ware.brass_bowl", "qty": [0, 1] }
+      ],
+      "lose": 0.08,
+      "roundMin": 40,
+      "door": "door.bandit_chief",
+      "cutMin": 10
+    },
     "trader": {
       "share": 0.5,
       "bonus": 1.15,
@@ -523,7 +536,7 @@
             "rank": "elite",
             "foe": "foe.rooster_chief",
             "hp": 1.2,
-            "damage": 1.0,
+            "damage": 1,
             "loot": [
               { "item": "loot.egg", "qty": [2, 3] },
               { "item": "herb.bell_mushroom", "qty": [1, 1] },
@@ -541,7 +554,7 @@
             "rank": "elite",
             "foe": "foe.raccoon_chief",
             "hp": 1.1,
-            "damage": 1.0,
+            "damage": 1,
             "loot": [
               { "item": "loot.fur", "qty": [2, 3] },
               { "item": "gem.star_amethyst", "qty": [1, 1] },
@@ -551,7 +564,10 @@
           }
         }
       ],
-      "road": { "at": [517, 857], "events": ["raccoons", "trader", "rain", "child", "path"] }
+      "road": {
+        "at": [517, 857],
+        "events": ["raccoons", "bandits", "trader", "rain", "child", "path"]
+      }
     },
     {
       "id": "field.flatrock",
@@ -817,7 +833,7 @@
             "rank": "elite",
             "foe": "foe.hedgehog_elder",
             "hp": 1.05,
-            "damage": 1.0,
+            "damage": 1,
             "loot": [
               { "item": "loot.spine", "qty": [2, 3] },
               { "item": "ore.snow_silver", "qty": [1, 1] },
@@ -890,7 +906,10 @@
           }
         }
       ],
-      "road": { "at": [503, 475], "events": ["bridge", "raccoons", "trader", "rain", "path"] }
+      "road": {
+        "at": [503, 475],
+        "events": ["bridge", "raccoons", "bandits", "trader", "rain", "path"]
+      }
     },
     {
       "id": "field.mudflat",
@@ -1222,7 +1241,10 @@
         { "kind": "reed", "x": 135, "y": 937 },
         { "kind": "shell", "x": 1196, "y": 939 }
       ],
-      "road": { "at": [685, 200], "events": ["raccoons", "trader", "rain", "child", "path"] }
+      "road": {
+        "at": [685, 200],
+        "events": ["raccoons", "bandits", "trader", "rain", "child", "path"]
+      }
     },
     {
       "id": "field.mossbog",
@@ -1250,13 +1272,15 @@
         { "kind": "road", "x": 948, "y": 304, "w": 92, "h": 52 },
         { "kind": "road", "x": 948, "y": 304, "w": 52, "h": 168 },
         { "kind": "road", "x": 326, "y": 780, "w": 560, "h": 44 },
+        { "kind": "road", "x": 0, "y": 810, "w": 300, "h": 52 },
         { "kind": "road", "x": 846, "y": 780, "w": 44, "h": 300 },
         { "kind": "pier", "x": 266, "y": 998, "w": 68, "h": 154 }
       ],
       "exits": [
         { "to": "field.flatrock", "at": [300, 1480] },
         { "to": "region.soljae", "at": [1020, 330] },
-        { "to": "field.temple", "at": [260, 16] }
+        { "to": "field.temple", "at": [260, 16] },
+        { "to": "field.den", "at": [20, 836] }
       ],
       "fire": [620, 860],
       "foes": {
@@ -1476,7 +1500,7 @@
         { "kind": "tree", "x": 883, "y": 1474 },
         { "kind": "pine", "x": 428, "y": 1477 }
       ],
-      "road": { "at": [611, 1237], "events": ["bridge", "trader", "rain", "path"] }
+      "road": { "at": [611, 1237], "events": ["bridge", "bandits", "trader", "rain", "path"] }
     },
     {
       "id": "field.temple",
@@ -1776,6 +1800,195 @@
       ]
     },
     {
+      "id": "field.den",
+      "name": "도적 소굴",
+      "emoji": "🏴",
+      "theme": "wood",
+      "site": "trail.foggy",
+      "unlock": { "grade": "grade.g4" },
+      "width": 1000,
+      "height": 1440,
+      "spawn": [940, 1310],
+      "areas": [
+        { "kind": "hill", "x": 0, "y": 0, "w": 1000, "h": 110 },
+        { "kind": "hill", "x": 0, "y": 960, "w": 400, "h": 72 },
+        { "kind": "hill", "x": 600, "y": 960, "w": 400, "h": 72 },
+        { "kind": "hill", "x": 0, "y": 500, "w": 240, "h": 72 },
+        { "kind": "hill", "x": 440, "y": 500, "w": 560, "h": 72 },
+        { "kind": "road", "x": 700, "y": 1284, "w": 300, "h": 52 },
+        { "kind": "road", "x": 474, "y": 1284, "w": 260, "h": 52 },
+        { "kind": "road", "x": 474, "y": 900, "w": 52, "h": 430 },
+        { "kind": "road", "x": 314, "y": 760, "w": 52, "h": 180 },
+        { "kind": "road", "x": 314, "y": 900, "w": 200, "h": 48 },
+        { "kind": "road", "x": 314, "y": 440, "w": 52, "h": 360 },
+        { "kind": "road", "x": 314, "y": 400, "w": 212, "h": 48 },
+        { "kind": "road", "x": 474, "y": 250, "w": 52, "h": 190 },
+        { "kind": "stone", "x": 250, "y": 640, "w": 500, "h": 170 },
+        { "kind": "stone", "x": 350, "y": 180, "w": 300, "h": 150 }
+      ],
+      "props": [
+        { "kind": "bush", "x": 907, "y": 135 },
+        { "kind": "rock", "x": 311, "y": 143 },
+        { "kind": "bush", "x": 370, "y": 149 },
+        { "kind": "rock", "x": 623, "y": 159 },
+        { "kind": "rock", "x": 188, "y": 180 },
+        { "kind": "crate", "x": 400, "y": 210 },
+        { "kind": "crate", "x": 600, "y": 214 },
+        { "kind": "pine", "x": 914, "y": 222 },
+        { "kind": "bush", "x": 209, "y": 231 },
+        { "kind": "crate", "x": 626, "y": 236 },
+        { "kind": "pine", "x": 96, "y": 246 },
+        { "kind": "pine", "x": 947, "y": 249 },
+        { "kind": "tent", "x": 170, "y": 250 },
+        { "kind": "tent", "x": 830, "y": 250 },
+        { "kind": "pine", "x": 880, "y": 275 },
+        { "kind": "pine", "x": 25, "y": 278 },
+        { "kind": "pine", "x": 153, "y": 292 },
+        { "kind": "pine", "x": 104, "y": 292 },
+        { "kind": "pine", "x": 965, "y": 297 },
+        { "kind": "pine", "x": 44, "y": 311 },
+        { "kind": "bush", "x": 559, "y": 318 },
+        { "kind": "pine", "x": 918, "y": 321 },
+        { "kind": "lamp", "x": 390, "y": 340 },
+        { "kind": "lamp", "x": 610, "y": 340 },
+        { "kind": "pine", "x": 956, "y": 348 },
+        { "kind": "pine", "x": 81, "y": 354 },
+        { "kind": "rock", "x": 779, "y": 425 },
+        { "kind": "crate", "x": 276, "y": 454 },
+        { "kind": "bush", "x": 416, "y": 492 },
+        { "kind": "bush", "x": 273, "y": 565 },
+        { "kind": "stake", "x": 256, "y": 580 },
+        { "kind": "stake", "x": 424, "y": 580 },
+        { "kind": "bush", "x": 959, "y": 609 },
+        { "kind": "crate", "x": 544, "y": 635 },
+        { "kind": "crate", "x": 770, "y": 659 },
+        { "kind": "pine", "x": 929, "y": 674 },
+        { "kind": "tent", "x": 700, "y": 690 },
+        { "kind": "tent", "x": 330, "y": 700 },
+        { "kind": "pine", "x": 38, "y": 722 },
+        { "kind": "bush", "x": 791, "y": 725 },
+        { "kind": "crate", "x": 862, "y": 726 },
+        { "kind": "pine", "x": 84, "y": 727 },
+        { "kind": "pine", "x": 967, "y": 742 },
+        { "kind": "tent", "x": 790, "y": 760 },
+        { "kind": "pine", "x": 925, "y": 764 },
+        { "kind": "pine", "x": 79, "y": 775 },
+        { "kind": "bush", "x": 533, "y": 775 },
+        { "kind": "pine", "x": 39, "y": 792 },
+        { "kind": "pine", "x": 944, "y": 797 },
+        { "kind": "rock", "x": 658, "y": 813 },
+        { "kind": "crate", "x": 108, "y": 842 },
+        { "kind": "rock", "x": 485, "y": 871 },
+        { "kind": "stake", "x": 416, "y": 1040 },
+        { "kind": "stake", "x": 584, "y": 1040 },
+        { "kind": "lamp", "x": 440, "y": 1048 },
+        { "kind": "lamp", "x": 560, "y": 1048 },
+        { "kind": "bush", "x": 327, "y": 1056 },
+        { "kind": "bush", "x": 921, "y": 1058 },
+        { "kind": "rock", "x": 204, "y": 1079 },
+        { "kind": "crate", "x": 596, "y": 1088 },
+        { "kind": "crate", "x": 848, "y": 1102 },
+        { "kind": "pine", "x": 32, "y": 1114 },
+        { "kind": "crate", "x": 246, "y": 1115 },
+        { "kind": "pine", "x": 127, "y": 1135 },
+        { "kind": "pine", "x": 64, "y": 1140 },
+        { "kind": "pine", "x": 919, "y": 1165 },
+        { "kind": "pine", "x": 80, "y": 1188 },
+        { "kind": "pine", "x": 913, "y": 1199 },
+        { "kind": "pine", "x": 969, "y": 1212 },
+        { "kind": "pine", "x": 936, "y": 1239 },
+        { "kind": "crate", "x": 89, "y": 1246 },
+        { "kind": "rock", "x": 199, "y": 1287 },
+        { "kind": "crate", "x": 401, "y": 1288 },
+        { "kind": "crate", "x": 134, "y": 1292 },
+        { "kind": "rock", "x": 325, "y": 1316 },
+        { "kind": "pine", "x": 231, "y": 1365 },
+        { "kind": "bush", "x": 161, "y": 1368 },
+        { "kind": "crate", "x": 944, "y": 1374 },
+        { "kind": "bush", "x": 765, "y": 1386 },
+        { "kind": "pine", "x": 313, "y": 1392 },
+        { "kind": "bush", "x": 395, "y": 1415 },
+        { "kind": "pine", "x": 259, "y": 1418 }
+      ],
+      "exits": [{ "to": "field.mossbog", "at": [980, 1310] }],
+      "fire": [620, 720],
+      "foes": {
+        "count": [5, 6],
+        "rooms": { "room.bandit_thug": 3, "room.bandit_archer": 2, "room.bandit_netter": 2 },
+        "spots": [
+          [500, 1130],
+          [740, 1180],
+          [230, 860],
+          [820, 850],
+          [420, 640],
+          [180, 660],
+          [250, 330],
+          [720, 330]
+        ]
+      },
+      "nodes": {
+        "count": [4, 4],
+        "rooms": { "room.bandit_crate": 4, "room.fog_rock": 1 },
+        "spots": [
+          [120, 1390],
+          [380, 1380],
+          [620, 1390],
+          [120, 1200],
+          [340, 1180],
+          [900, 1130],
+          [90, 1080],
+          [900, 900],
+          [620, 890],
+          [90, 880],
+          [900, 640],
+          [620, 620],
+          [90, 620],
+          [90, 400],
+          [90, 200],
+          [880, 200],
+          [900, 420],
+          [600, 430]
+        ]
+      },
+      "meets": { "forks": [], "at": [840, 1390] },
+      "secrets": [
+        {
+          "id": "secret.den_ride",
+          "name": "목책 너머 보물 더미",
+          "art": "ledge",
+          "at": [820, 536],
+          "open": { "by": "ride", "way": "cliff" },
+          "again": 7,
+          "loot": [
+            { "item": "ware.gold_ring", "qty": [1, 2], "weight": 3 },
+            { "item": "ware.moss_ring", "qty": [1, 1], "weight": 2 }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "id": "door.bandit_chief",
+          "at": [500, 220],
+          "again": 4,
+          "fee": 300,
+          "guard": {
+            "rank": "boss",
+            "foe": "foe.bandit_chief",
+            "hp": 2.8,
+            "damage": 1.8,
+            "band": true,
+            "loot": [
+              { "item": "gem.star_amethyst", "qty": [1, 1] },
+              { "item": "ware.brass_bowl", "qty": [2, 3] },
+              { "item": "ware.gold_ring", "qty": [1, 1] },
+              { "item": "ware.moss_ring", "qty": [1, 1], "chance": 0.3 },
+              { "item": "ware.amber_seal", "qty": [1, 1], "chance": 0.1 }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "field.pools",
       "name": "물웅덩이 굴",
       "emoji": "💧",
@@ -1984,7 +2197,7 @@
         { "kind": "spike", "x": 433, "y": 1427 },
         { "kind": "rock", "x": 354, "y": 1471 }
       ],
-      "road": { "at": [725, 855], "events": ["bridge", "trader", "path"] }
+      "road": { "at": [725, 855], "events": ["bridge", "bandits", "trader", "path"] }
     },
     {
       "id": "field.gallery",
@@ -2263,7 +2476,7 @@
         { "kind": "rock", "x": 834, "y": 185 },
         { "kind": "rock", "x": 847, "y": 201 }
       ],
-      "road": { "at": [636, 906], "events": ["raccoons", "trader", "path"] }
+      "road": { "at": [636, 906], "events": ["raccoons", "bandits", "trader", "path"] }
     },
     {
       "id": "field.deerpass",
