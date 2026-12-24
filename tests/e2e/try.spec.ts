@@ -300,3 +300,10 @@ test('맛보기: 전설 장부에서 남은 것을 보고, 다 채우면 황금 
   await expect(page.getByTestId('ledger')).toContainText('황금 장부');
   await expect(page.getByTestId('ledger-combo')).toBeDisabled();
 });
+
+test('맛보기: 끝없는 굴 10층에서 힘을 고르고 섞인 보스의 문 앞에 선다', async ({ page }) => {
+  await page.goto('/?try=abyss.10');
+  await page.getByTestId('abyss-pick').locator('.dusk__pick').first().click();
+  await page.getByTestId('field-map').click();
+  await expect(page.getByTestId('abyss-bag').locator('li')).toHaveCount(1);
+});

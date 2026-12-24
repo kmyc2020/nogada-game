@@ -22,6 +22,7 @@ export function standIn(state: GameState, data: GameData, field: FieldDef): Game
     load: [],
     haul: [],
     wear: {},
+    abyss: null,
   };
   openField(s, state, data, field);
   return s;

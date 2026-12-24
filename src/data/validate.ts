@@ -67,6 +67,7 @@ import {
   type FarmConfig,
   type CropDef,
   type FieldDef,
+  type AbyssConfig,
   type FieldsConfig,
   type ShopConfig,
   type ShopSpot,
@@ -186,6 +187,7 @@ export interface GameData {
   /** 지역 ID나 필드 ID → 걸어 다니는 지도 */
   mapById: Readonly<Record<string, RegionMap>>;
   fields: FieldsConfig;
+  abyss: AbyssConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
   fieldsBySite: Readonly<Record<string, readonly FieldDef[]>>;
@@ -255,6 +257,7 @@ const FILE_NAMES = {
   pets: 'pets.json',
   maps: 'maps.json',
   fields: 'fields.json',
+  abyss: 'abyss.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -421,6 +424,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const cooking = parseFile(FILE_SCHEMAS.cooking, raw.cooking, FILE_NAMES.cooking, issues);
   const rarity = parseFile(FILE_SCHEMAS.rarity, raw.rarity, FILE_NAMES.rarity, issues);
   const level = parseFile(FILE_SCHEMAS.level, raw.level, FILE_NAMES.level, issues);
+  const abyss = parseFile(FILE_SCHEMAS.abyss, raw.abyss, FILE_NAMES.abyss, issues);
   const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
   const legends = parseFile(FILE_SCHEMAS.legends, raw.legends, FILE_NAMES.legends, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
@@ -462,6 +466,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !cooking ||
     !rarity ||
     !level ||
+    !abyss ||
     !fame ||
     !legends ||
     !combat ||
@@ -1993,6 +1998,23 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // abyss: 가리키는 필드·싸움터·적이 있는지
+  {
+    const file = FILE_NAMES.abyss;
+    const bad = (path: string, id: string) => push(file, path, `없는 것을 가리킵니다: ${id}`);
+    const rooms = explore.sites.flatMap((s) => s.rooms.map((r) => r.id));
+    if (!fields.fields.some((f) => f.id === abyss.at)) bad('at', abyss.at);
+    abyss.bands.forEach((b, i) => {
+      for (const id of b.rooms) if (!rooms.includes(id)) bad(`bands[${i}].rooms`, id);
+      for (const id of b.elites) if (!enemyById[id]) bad(`bands[${i}].elites`, id);
+    });
+    abyss.bosses.forEach((pair, i) => {
+      for (const id of pair) if (!enemyById[id] || !abyss.souls[id]) bad(`bosses[${i}]`, id);
+    });
+    for (const e of abyss.essence) if (!pets.grades[e.grade as never]) bad('essence', e.grade);
+    indexById(abyss.boons, file, (i) => `boons[${i}].id`, issues);
+  }
+
   // fame: 노가다와 물건 분류는 한 분야에만, 단은 점수가 커지는 차례
   const fameById = indexById(fame.fields, FILE_NAMES.fame, (i) => `fields[${i}].id`, issues);
   const fameBy = (keys: (f: FameField) => readonly string[]) =>
@@ -2630,6 +2652,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       ),
       rarity,
       level,
+      abyss,
       fame,
       fameById,
       legends,

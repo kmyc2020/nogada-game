@@ -19,6 +19,7 @@ import { rollFind } from './rarity';
 import { deriveRng, type Rng } from './rng';
 import { STAT } from './statIds';
 import { usableLot } from './workshop';
+import { boonSum, type AbyssRun } from './abyss';
 import type { GameState, Lot } from './state';
 import { peakWeatherOn } from './world';
 
@@ -82,6 +83,8 @@ export interface Outing {
   haul: Lot[];
   /** 싸우며 닳은 장비(M8-09a): 도구 ID → 닳은 만큼. 마을에 닿을 때 셈한다 */
   wear: Record<string, number>;
+  /** 끝없는 굴에 내려가 있으면 그 층(core/abyss). at은 구멍이 있는 필드 그대로다 */
+  abyss: AbyssRun | null;
 }
 
 export interface FieldsState {
@@ -96,6 +99,8 @@ export interface FieldsState {
   bridges: string[];
   /** 가까이서 본 숨은 곳 → 마지막으로 꺼낸 날(0 = 보기만 함). core/secrets */
   secrets: Record<string, number>;
+  /** 끝없는 굴에서 비워 본 가장 깊은 층 */
+  abyss: number;
 }
 
 export const NEW_FIELDS: FieldsState = {
@@ -105,6 +110,7 @@ export const NEW_FIELDS: FieldsState = {
   traces: {},
   bridges: [],
   secrets: {},
+  abyss: 0,
 };
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */
@@ -153,7 +159,11 @@ export const fieldNow = (state: GameState, data: GameData): FieldDef | null =>
   data.fieldById[state.fields.out?.at ?? ''] ?? null;
 
 export const maxHpOf = (state: GameState, data: GameData): number =>
-  Math.round(statValue(state, data, STAT.combatHp));
+  Math.round(statValue(state, data, STAT.combatHp) * (1 + boonSum(state, data, 'hp')));
+
+/** 먹은 것이 낫게 하는 양의 배율 */
+export const foodMulOf = (state: GameState, data: GameData): number =>
+  statValue(state, data, STAT.combatFoodMul) * (1 + boonSum(state, data, 'food'));
 
 /** 이 문이 오늘 열려 있는지. 아니면 다시 열리는 날 */
 export function doorOpensOn(state: GameState, data: GameData, door: DoorDef): number | null {
@@ -407,8 +417,7 @@ export function applyFight(
   if (bombs > 0 && !eat(data.jobs.explore.params.bombItem, bombs)) return 'invalid-result';
   out.bombs -= bombs;
   // 먹고 나은 만큼은 더 맞은 것이다
-  const healed =
-    eaten.reduce((n, id) => n + foodHeal(data, id), 0) * statValue(draft, data, STAT.combatFoodMul);
+  const healed = eaten.reduce((n, id) => n + foodHeal(data, id), 0) * foodMulOf(draft, data);
   const hurt = (out.hp + healed - hp) / maxHpOf(draft, data);
   wearByFight(draft, data, { kind, lost: outcome === 'lost', hurt });
   out.hp = Math.ceil(hp);

@@ -30,6 +30,7 @@ import {
   drawBoom,
   drawDoor,
   drawFire,
+  drawHole,
   drawNode,
   drawRing,
   drawRoad,
@@ -89,6 +90,8 @@ export interface FieldPlan {
     name: string;
   } | null;
   startWork?: () => void;
+  /** 끝없는 굴의 구멍 앞에서 '사용'을 눌렀다(M8-11a). 층이나 힘을 고르는 창을 띄운다 */
+  atHole?: () => void;
   /** 이어진 곳의 팻말. exits와 같은 순서 */
   signs: readonly string[];
   /** 배낭에 이미 든 것 */
@@ -327,6 +330,7 @@ export function createFieldScene(
   function tell(action: Action): boolean {
     const reply = ctx.report?.(action) ?? { ok: true };
     minutesLeft = reply.minutesLeft ?? minutesLeft;
+    hp = reply.hp ?? hp;
     return reply.ok;
   }
 
@@ -587,6 +591,11 @@ export function createFieldScene(
     if (foe.door) shut.set(foe.door.id, Infinity);
     if (foe.road && road) road.done = true;
     gainAll(foe.plan.loot, x, y);
+    if (trip.hole?.kind === 'down' && holeOpen()) {
+      const [hx, hy] = trip.hole.at;
+      say(label('holeOpen'), me.x, me.y - 66, 20, '#7048e8');
+      if (Math.hypot(me.x - hx, me.y - hy) > 260) say('⬆️', me.x, me.y - 96, 26, '#7048e8');
+    }
     welcome(x, y);
   }
 
@@ -613,6 +622,23 @@ export function createFieldScene(
 
   const nearWork = () =>
     plan.work && dist({ x: plan.work.at[0]!, y: plan.work.at[1]! }, me) < NEAR ? plan.work : null;
+
+  // ── 끝없는 굴의 구멍 ────────────────────────────────
+
+  /** 이 층의 적이 남아 있지 않으면 구멍이 열린다 */
+  const holeOpen = () =>
+    trip.hole?.kind === 'enter'
+      ? trip.hole.open
+      : foes.every((f) => f.mode === 'gone') && [...shut.values()].every((v) => v !== null);
+  const nearHole = () => {
+    const { hole } = trip;
+    return hole && Math.hypot(me.x - hole.at[0], me.y - hole.at[1]) < NEAR + 34 ? hole : null;
+  };
+  function atHole() {
+    if (trip.hole!.kind === 'down' && !holeOpen())
+      say(label('holeShut'), me.x, me.y - 40, 15, '#5c5c5c');
+    else plan.atHole?.();
+  }
 
   const canSearch = (s: Secret) => s.fullOn === null && hasKey(s);
 
@@ -864,6 +890,7 @@ export function createFieldScene(
     const s = nearSecret();
     if (!byFire && s) return search(s);
     if (!byFire && nearWork()) return plan.startWork?.();
+    if (!byFire && nearHole()) return atHole();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
@@ -1203,6 +1230,7 @@ export function createFieldScene(
 
     const seen = (x: number, y: number) =>
       x > rect.x - 40 && x < rect.x + rect.w + 40 && y > rect.y - 20 && y < rect.y + rect.h + 90;
+    if (trip.hole && seen(...trip.hole.at)) drawHole(g, ...trip.hole.at, now, holeOpen());
     // 발끝이 아래에 있는 것을 나중에 그린다
     const items: { y: number; x: number; draw(): void; lean?: boolean }[] = [];
     for (const p of map.props)
@@ -1383,6 +1411,7 @@ export function createFieldScene(
       fire: fireLit ? { x: fireX, y: fireY } : null,
       ring: k,
       sky: plan.trip.sky?.id,
+      deep: plan.trip.hole?.kind === 'down',
     });
     paintDusk(g, stage);
 
@@ -1455,6 +1484,8 @@ export function createFieldScene(
     if (s) return { on: canSearch(s), title: label('search'), color: '#5b6f2e' };
     const w = nearWork();
     if (w) return { on: true, title: label(`work-${w.kind}`), color: '#2b6777' };
+    const o = nearHole();
+    if (o) return { on: o.kind === 'enter' || holeOpen(), title: label('hole'), color: '#5f3dc4' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }
@@ -1472,6 +1503,7 @@ export function createFieldScene(
       foods: foods.length,
       beaten,
       left,
+      hole: trip.hole && { x: trip.hole.at[0], y: trip.hole.at[1], open: holeOpen() },
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       pet: pet?.id ?? null,
       buddy: buddy?.id ?? null,

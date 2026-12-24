@@ -6,6 +6,8 @@ import { gradeColor } from './rarity';
 import { alloyOf, isAwake, traitOf } from './gear';
 import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
+import { boonSum, boonTalents } from './abyss';
+import { foodMulOf, maxHpOf } from './field';
 import { gearInUse } from './repair';
 import { gemGlow } from './gems';
 import type { GameState } from './state';
@@ -35,6 +37,9 @@ export interface Fighter {
 /** 날램과 보석을 아무리 겹쳐도 쉬는 시간은 이보다 짧아지지 않는다 */
 const MIN_COOLDOWN = 0.4;
 
+/** 신난 동료(끝없는 굴의 힘) */
+const cheered = (pet: DuelPet, mul: number): DuelPet => ({ ...pet, power: pet.power * mul });
+
 /** 무기가 없으면 null */
 export function fighterOf(state: GameState, data: GameData): Fighter | null {
   const weapon = gearInUse(state, data, data.jobs.explore.toolSlot);
@@ -49,10 +54,10 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       ? gradeColor(data, 'mythic')
       : (alloyOf(state, data, weapon.id)?.color ?? null),
     glow: gemGlow(state, data, weapon.id),
-    maxHp: Math.round(stats[STAT.combatHp]!),
-    attackMul: stats[STAT.combatAttack]! / 10,
-    foodMul: stats[STAT.combatFoodMul]!,
-    talents: {
+    maxHp: maxHpOf(state, data),
+    attackMul: (stats[STAT.combatAttack]! / 10) * (1 + boonSum(state, data, 'attack')),
+    foodMul: foodMulOf(state, data),
+    talents: boonTalents(state, data, {
       cooldown: Math.max(MIN_COOLDOWN, 1 - stats[STAT.combatQuick]!),
       stoneDelay: stats[STAT.combatStoneDelay]!,
       heavyStop: stats[STAT.combatHeavyStop]!,
@@ -67,9 +72,9 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       counter: stats[STAT.combatCounter]!,
       dashCut: stats[STAT.combatDashCut]!,
       open: stats[STAT.combatOpen]!,
-    },
+    }),
     trap: hasTrick(state, data, data.jobs.explore.id, 2),
     vital: hasTrick(state, data, data.jobs.explore.id, 3),
-    pet: friend && duelPet(data, friend),
+    pet: friend && cheered(duelPet(data, friend), 1 + boonSum(state, data, 'pal')),
   };
 }

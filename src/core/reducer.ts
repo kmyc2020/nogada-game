@@ -151,7 +151,21 @@ import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happe
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
 import {
+  ABYSS_BOSS,
+  abyssStarts,
+  boonOffer,
+  boonSum,
+  floorEssence,
+  floorFoes,
+  isAbyssOpen,
+  isBossFloor,
+  isFloorClear,
+  startPicks,
+} from './abyss';
+import {
   applyFight,
+  foodMulOf,
+  type FightResult,
   doorBeaten,
   doorBoss,
   doorOpensOn,
@@ -655,6 +669,7 @@ function setOut(
     load,
     haul: [],
     wear: {},
+    abyss: null,
   };
   crossTo(draft, ctx, to);
 }
@@ -677,7 +692,7 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
   draft.fields.out = null;
   for (const l of haul) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
   for (const l of load) addToInventory(draft.inventory, l.itemId, l.qty, l.age, l.quality);
-  if (lost || fights > 0)
+  if (lost || fights > 0 || Object.keys(wear).length > 0)
     for (const toolId of settleWear(draft, wear)) ctx.emit({ type: 'gear/broke', toolId });
   if (!lost && fights === 0 && met.length === 0 && Object.keys(bag).length === 0) return;
   const { day, hour } = draft.clock;
@@ -707,9 +722,113 @@ function comeHome(draft: GameState, ctx: HandlerContext, lost: boolean): void {
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
 const FIELD_ACTIONS =
-  /^(field|self|debug)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+  /^(field|abyss|self|debug)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+
+/** 끝없는 굴에서도 되는 필드의 일. 땅 위의 것(줍기·길·이정표)은 손이 닿지 않는다 */
+const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;
+
+/** 끝없는 굴의 적과 싸운 결과(M8-11a). 싸움에는 시간이 들지 않고, 한 층 내려갈 때 든다 */
+function fightDeep(
+  draft: GameState,
+  ctx: HandlerContext,
+  index: number,
+  result: FightResult,
+  boss: boolean,
+): void {
+  const { data, before } = ctx;
+  const { out } = outingOf(draft, ctx);
+  const run = out.abyss!;
+  const foe = floorFoes(before, data).find((f) => f.index === index);
+  if (!foe || run.beaten.includes(index) || boss !== isBossFloor(data.abyss, run.floor))
+    return ctx.reject('nothing-here');
+  const wrong = applyFight(draft, data, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
+  if (wrong) return ctx.reject(wrong);
+  const won = result.outcome === 'won';
+  if (won) {
+    run.beaten.push(index);
+    intoBag(draft, data, foe.loot);
+    if (boss) out.fights += 1;
+  }
+  ctx.emit({
+    type: 'field/fought',
+    foeId: foe.foeId,
+    outcome: result.outcome,
+    items: won ? foe.loot : [],
+    scroll: false,
+    ...(boss && { door: ABYSS_BOSS, rank: 'boss' as const }),
+  });
+  if (!won) return comeHome(draft, ctx, true);
+  if (!isFloorClear(draft, data)) return;
+  const best = run.floor > draft.fields.abyss;
+  if (best) draft.fields.abyss = run.floor;
+  const essence = boss ? floorEssence(data, run.floor) : null;
+  if (essence) {
+    const { grade, qty } = essence;
+    draft.pets.essence[grade] = (draft.pets.essence[grade] ?? 0) + qty;
+    healBy(draft, data, data.abyss.rest.boss);
+  }
+  ctx.emit({
+    type: 'abyss/cleared',
+    floor: run.floor,
+    best,
+    ...(essence && { essence: { grade: essence.grade, qty: essence.qty } }),
+  });
+}
+
+/** 최대 체력의 이만큼 낫는다 */
+function healBy(draft: GameState, data: GameData, share: number): void {
+  const out = draft.fields.out!;
+  const max = maxHpOf(draft, data);
+  out.hp = Math.min(max, out.hp + Math.round(max * share));
+}
+
+/** 힘 하나를 얻는다. 체력이 늘면 는 만큼 바로 낫는다 */
+function takeBoon(draft: GameState, ctx: HandlerContext, id: string): void {
+  if (!boonOffer(ctx.before, ctx.data).some((b) => b.id === id)) return ctx.reject('nothing-here');
+  const out = draft.fields.out!;
+  const was = maxHpOf(draft, ctx.data);
+  out.abyss!.boons.push(id);
+  out.hp += maxHpOf(draft, ctx.data) - was;
+}
 
 const handlers: HandlerTable = {
+  'abyss/enter': (draft, { floor }, ctx) => {
+    const { data, before } = ctx;
+    const { out } = outingOf(draft, ctx);
+    if (out.abyss || out.at !== data.abyss.at) return ctx.reject('nothing-here');
+    if (!isAbyssOpen(before, data) || !abyssStarts(before, data).includes(floor))
+      return ctx.reject('locked');
+    if (minutesLeftOf(before, data) < data.abyss.floorMin) return ctx.reject('not-enough-time');
+    passMinutes(draft, data, data.abyss.floorMin);
+    const { day } = before.clock;
+    out.abyss = { floor, day, boons: [], picks: startPicks(data, floor), beaten: [] };
+    ctx.emit({ type: 'abyss/entered', floor });
+  },
+  'abyss/pick': (draft, { boon }, ctx) => {
+    const run = outingOf(draft, ctx).out.abyss;
+    if (!run?.picks) return ctx.reject('nothing-here');
+    takeBoon(draft, ctx, boon);
+    run.picks -= 1;
+  },
+  'abyss/down': (draft, { boon }, ctx) => {
+    const { data, before } = ctx;
+    const run = outingOf(draft, ctx).out.abyss;
+    if (!run || run.picks > 0 || !isFloorClear(before, data)) return ctx.reject('nothing-here');
+    if (minutesLeftOf(before, data) < data.abyss.floorMin) return ctx.reject('not-enough-time');
+    if (boon !== null) takeBoon(draft, ctx, boon);
+    else if (boonOffer(before, data).length > 0) return ctx.reject('nothing-here');
+    passMinutes(draft, data, data.abyss.floorMin);
+    run.floor += 1;
+    run.beaten = [];
+    healBy(draft, data, data.abyss.rest.down + boonSum(draft, data, 'spring'));
+    ctx.emit({ type: 'abyss/entered', floor: run.floor });
+  },
+  'abyss/up': (draft, _action, ctx) => {
+    const { out } = outingOf(draft, ctx);
+    if (!out.abyss) return ctx.reject('nothing-here');
+    out.abyss = null;
+    out.hp = Math.min(out.hp, maxHpOf(draft, ctx.data));
+  },
   'self/spend': (draft, { stat, qty }, ctx) => {
     if (!Number.isInteger(qty) || qty <= 0) return ctx.reject('invalid-amount');
     if (!ctx.data.level.stats.some((s) => s.id === stat)) return ctx.reject('unknown-stat');
@@ -1173,6 +1292,7 @@ const handlers: HandlerTable = {
   'field/fight': (draft, { foe: index, result }, ctx) => {
     const { data } = ctx;
     const { out, today, site } = outingOf(draft, ctx);
+    if (out.abyss) return fightDeep(draft, ctx, index, result, false);
     const foe = today.foes[index];
     const room = foe && site.rooms.find((r) => r.id === foe.room);
     if (!foe || foe.done || room?.kind !== 'fight') return ctx.reject('nothing-here');
@@ -1202,6 +1322,7 @@ const handlers: HandlerTable = {
   'field/door': (draft, { door: doorId, result }, ctx) => {
     const { data, before } = ctx;
     const { out, field, site } = outingOf(draft, ctx);
+    if (out.abyss) return fightDeep(draft, ctx, 0, result, true);
     const door = field.doors.find((d) => d.id === doorId);
     if (!door) return ctx.reject('unknown-field');
     if (doorOpensOn(before, data, door) !== null) return ctx.reject('door-closed');
@@ -1345,8 +1466,10 @@ const handlers: HandlerTable = {
     if (!itemId || out.hp >= max) return ctx.reject('nothing-here');
     if (!eatFrom(draft, data)(itemId, 1)) return ctx.reject('not-enough-items');
     out.belt.shift();
-    const mul = statValue(before, data, STAT.combatFoodMul);
-    const heal = Math.min(max - out.hp, Math.round(foodHeal(data, itemId) * mul));
+    const heal = Math.min(
+      max - out.hp,
+      Math.round(foodHeal(data, itemId) * foodMulOf(before, data)),
+    );
     out.hp += heal;
     ctx.emit({ type: 'field/ate', itemId, heal });
   },
@@ -2306,6 +2429,8 @@ export function reduce(state: GameState, action: Action, data: GameData): Reduce
   const handler = handlers[action.type] as Handler<Action>;
   try {
     if (state.fields.out && !FIELD_ACTIONS.test(action.type)) ctx.reject('in-field');
+    if (state.fields.out?.abyss && /^field/.test(action.type) && !DEEP_ACTIONS.test(action.type))
+      ctx.reject('nothing-here');
     if (state.jobs.active?.field && action.type.startsWith('field/')) ctx.reject('job-in-progress');
     const next = produce(state, (draft) => {
       handler(draft, action, ctx);

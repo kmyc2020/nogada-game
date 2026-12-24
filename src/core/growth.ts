@@ -5,6 +5,7 @@
  *   재주: 스탯이 10·25·50점에 닿으면 하나씩. 효과는 모두 능력치(stats.json)로 나간다.
  */
 import type { Effect, GameData, SelfStat, SelfStatDef, TalentDef } from '../data';
+import { floorXp } from './abyss';
 import type { GameEvent } from './events';
 import type { GameState } from './state';
 
@@ -170,7 +171,8 @@ export function xpFrom(
         n += (fights - won) * xp.fight + won * xp.boss;
         n += (e.met ?? []).filter((m) => m.friend).length * xp.first;
       }
-    } else if (e.type === 'field/fought' && e.rank) {
+    } else if (e.type === 'abyss/cleared') n += floorXp(e.floor);
+    else if (e.type === 'field/fought' && e.rank) {
       // 싸움 한 번 몫(fight)은 돌아왔을 때 다른 싸움과 함께 센다
       if (e.outcome === 'won') n += xp[e.rank] - xp.fight;
     } else if (e.type === 'quest/delivered') {

@@ -3,6 +3,43 @@ import type { PlaceWindow } from '../data';
 import { withJosa } from './format';
 
 export const windowText = {
+  /** 끝없는 굴(M8-11a) */
+  abyss: {
+    name: '끝없는 굴',
+    first:
+      '무너진 갱 밑으로 굴이 이어집니다. 한 층을 비우면 힘 하나를 고르고 내려갑니다. 내려갈수록 세지고, 얻는 것도 많아집니다.',
+    best: (n: number) => `지금까지 가장 깊이 비운 곳은 ${n}층입니다.`,
+    from: (n: number, name: string) => `${n}층부터 · ${name}`,
+    fromTop: '맨 위에서 힘을 하나씩 모으며 내려갑니다',
+    fromNote: (picks: number) => `힘 ${picks}개를 먼저 고르고 시작합니다`,
+    locked:
+      '안에서 무서운 기운이 올라옵니다. 최종 보스(숯덩이·안개 거미·번개 이무기·흰 그늘 범·물빛 용)를 하나라도 이기면 내려갈 수 있습니다.',
+    back: '돌아서기',
+    ready: '내려가기 전에',
+    picks: (n: number) => `고를 힘이 ${n}개 있습니다.`,
+    pick: '힘을 하나 고르면 바로 다음 층으로 내려갑니다.',
+    boss: (n: number) => `힘을 하나 고르면 ${n}층, 보스가 있는 곳으로 내려갑니다.`,
+    cleared: (n: number) => `${n}층을 비웠습니다`,
+    record: (n: number) => `🕳️ ${n}층까지 비웠다! 가장 깊은 기록`,
+    essence: (name: string, qty: number) => `✨ ${name} 정수 ${qty}개를 얻었다`,
+    milestone: (n: number) => `다음에는 ${n}층부터 시작할 수 있어요`,
+    have: (n: number) => `${n}개`,
+    down: (n: number) => `${n}층으로 내려가기`,
+    up: '갱으로 올라가기',
+    auto: '알아서 고르기',
+    stay: '이 층에 더 있기',
+    bag: '지금 지닌 힘',
+    bagTab: '힘',
+    title: (floor: number) => `${floor}층`,
+    empty: '아직 고른 힘이 없습니다. 한 층을 비우면 하나를 고릅니다.',
+    help: '방향키·WASD 이동 · Space 공격 · Shift 구르기 · E 사용 · 적을 모두 이기면 위쪽 구멍이 열립니다',
+    labels: {
+      hole: '내려가기',
+      holeShut: '이 층의 적을 모두 이기면 열려요',
+      holeOpen: '아래로 가는 구멍이 열렸다!',
+    },
+    tryDone: '비운 층',
+  },
   /** 그 장소에 처음 들어갔을 때 한 번만 보여 주는 한 줄(노가다 자리는 판 안내가 따로 있다) */
   firstVisit: {
     home: '시간을 다 쓰면 여기서 자요. 자고 나면 새날이 되고 이자가 붙어요.',

@@ -3698,6 +3698,102 @@ export const fieldsSchema = z.strictObject({
     .min(1),
 });
 export type FieldsConfig = z.infer<typeof fieldsSchema>;
+
+// ── abyss.json: 끝없는 굴 (M8-11a, LOOP §9.1) ──────────────
+
+/**
+ * abyss.json 메모
+ *
+ * - `at`·`hole`: 굴 입구가 있는 필드와 자리. 최종 보스를 하나라도 이기면 열린다.
+ * - `floorMin` 한 층의 시간(분), `every` 보스와 이정표가 있는 층 간격, `eliteEvery` 정예가 나오는 층 간격, `picksPer` 이정표에서 시작할 때 이만큼의 층마다 힘 하나를 고르고 들어간다, `choices` 한 번에 보여 주는 힘.
+ * - `rest.down` 한 층 내려갈 때, `rest.boss` 보스를 이겼을 때 낫는 몫. `loot` 한 층마다 전리품이 느는 몫.
+ * - 적의 체력과 피해는 `power`에서 시작해 한 층마다 `grow`배가 된다.
+ * - `bands[]`: 열 층마다 바뀌는 모습(끝나면 처음부터). `rooms`는 explore.json의 싸움터(적과 전리품), `elites`는 정예.
+ * - `layouts[]`: 760×960 층의 바위(`blocks` x·y·w·h)와 적 자리. 내려오는 곳은 아래, 다음 계단은 위 한가운데.
+ * - `bosses[]`: [몸, 넋]. 몸의 움직임에 넋의 고비가 섞인다. 다 쓰면 그때그때 고른다. `souls` 넋이 이름 앞에 붙이는 말.
+ * - `boons[]`: 층마다 고르는 힘. `per`씩 `max`번까지 겹친다. `stat`의 뜻은 core/abyss.ts.
+ */
+export const abyssSchema = z.strictObject({
+  note,
+  name,
+  emoji,
+  at: contentId,
+  hole: point,
+  floorMin: z.number().int().positive(),
+  every: z.number().int().positive(),
+  eliteEvery: z.number().int().positive(),
+  picksPer: z.number().int().positive(),
+  choices: z.number().int().positive(),
+  count: range(z.number().int().positive()),
+  rest: z.strictObject({ down: ratio, boss: ratio }),
+  loot: positive,
+  power: z.record(
+    z.enum(['foe', 'elite', 'boss']),
+    z.strictObject({ hp: positive, damage: positive }),
+  ),
+  grow: z.strictObject({ hp: positive, damage: positive }),
+  essence: z
+    .array(
+      z.strictObject({
+        upTo: z.number().int().positive().nullable(),
+        grade: key,
+        qty: z.number().int().positive(),
+      }),
+    )
+    .min(1),
+  bands: z
+    .array(
+      z.strictObject({
+        name,
+        theme: z.enum(['wood', 'shore', 'mist', 'cave', 'night', 'snow']),
+        props: z.array(z.enum(['rock', 'spike', 'crystal', 'bush', 'flower'])).min(1),
+        rooms: z.array(contentId).min(1),
+        elites: z.array(contentId).min(1),
+      }),
+    )
+    .min(1),
+  layouts: z
+    .array(
+      z.strictObject({
+        blocks: z.array(z.tuple([positive, positive, positive, positive])),
+        spots: z.array(point).min(4),
+      }),
+    )
+    .min(1),
+  souls: z.record(contentId, z.string().min(1).max(10)),
+  bosses: z.array(z.tuple([contentId, contentId])).min(1),
+  boons: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        stat: z.enum([
+          'attack',
+          'hp',
+          'guard',
+          'cooldown',
+          'flame',
+          'arc',
+          'fang',
+          'ward',
+          'dashes',
+          'counter',
+          'open',
+          'spring',
+          'pal',
+          'food',
+          'loot',
+        ]),
+        per: positive,
+        max: z.number().int().positive(),
+        desc: z.string().min(1).max(40),
+      }),
+    )
+    .min(3),
+});
+export type AbyssConfig = z.infer<typeof abyssSchema>;
+export type BoonDef = AbyssConfig['boons'][number];
 export type FieldDef = FieldsConfig['fields'][number];
 export type DoorDef = FieldDef['doors'][number];
 export type HuntNature = FieldsConfig['hunts']['natures'][number];
@@ -3728,6 +3824,7 @@ export interface RawGameData {
   cooking: unknown;
   rarity: unknown;
   level: unknown;
+  abyss: unknown;
   fame: unknown;
   legends: unknown;
   maps: unknown;
@@ -3773,4 +3870,5 @@ export const FILE_SCHEMAS = {
   legends: legendsSchema,
   maps: mapsSchema,
   fields: fieldsSchema,
+  abyss: abyssSchema,
 } as const;

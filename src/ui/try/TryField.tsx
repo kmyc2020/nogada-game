@@ -3,6 +3,7 @@
  * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
  * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고, `?try=ride.dragon`은 새끼 용과 함께(M8-06e) 대숲을 달린다.
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
+ * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a).
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { addPet } from '../../core/pets';
@@ -11,6 +12,7 @@ import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
+import { startPicks } from '../../core/abyss';
 import { doorFoeId, gatesOf, roadOf } from '../../core/field';
 import { huntDoors, traceNeed } from '../../core/hunts';
 import { doorsIn } from '../../core/dsl';
@@ -29,6 +31,7 @@ import { GameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
 import { FieldScreen } from '../field/FieldScreen';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 
 const t = text.tryField;
 /** 해 보는 사람의 차림: 그 산길에 갓 나설 만한 때 */
@@ -263,6 +266,14 @@ function readyForHunt(s: GameState, data: GameData, hunt: string): void {
   s.kitchen.meal = { day: s.clock.day, itemId: meal, tier: 1 };
 }
 
+/** 끝없는 굴 맛보기: 용의 갑옷과 칼을 갖추고 무너진 갱의 구멍 앞에 선다(M8-11a) */
+const ABYSS = /^abyss\.?/;
+function atAbyss(data: GameData): { data: GameData; field: FieldDef } {
+  const [x, y] = data.abyss.hole;
+  const field: FieldDef = { ...data.fieldById[data.abyss.at]!, spawn: [x, y + 62] };
+  return { data: { ...data, fieldById: { ...data.fieldById, [field.id]: field } }, field };
+}
+
 /** 레어 펫 맛보기(`?try=pet.mole`): 그 펫을 주는 정예 앞에 서고, 이기면 반드시 따라온다 */
 function atPet(data: GameData, id: string): { data: GameData; field: FieldDef } {
   const def = data.petById[id];
@@ -340,17 +351,19 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
   const secret = props.fieldId?.startsWith('secret') ? props.fieldId : null;
   const near = useMemo(
     () =>
-      HUNTER.test(props.fieldId ?? '')
-        ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-        : HUNT.test(props.fieldId ?? '')
-          ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
-          : props.fieldId?.startsWith('door')
-            ? atDoor(props.data, props.fieldId)
-            : props.fieldId?.startsWith('odd')
-              ? atOdd(props.data, props.fieldId)
-              : props.fieldId?.startsWith('pet')
-                ? atPet(props.data, props.fieldId)
-                : null,
+      ABYSS.test(props.fieldId ?? '')
+        ? atAbyss(props.data)
+        : HUNTER.test(props.fieldId ?? '')
+          ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
+          : HUNT.test(props.fieldId ?? '')
+            ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
+            : props.fieldId?.startsWith('door')
+              ? atDoor(props.data, props.fieldId)
+              : props.fieldId?.startsWith('odd')
+                ? atOdd(props.data, props.fieldId)
+                : props.fieldId?.startsWith('pet')
+                  ? atPet(props.data, props.fieldId)
+                  : null,
     [],
   );
   const data = useMemo(
@@ -365,6 +378,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
   const [done, setDone] = useState<Extract<GameEvent, { type: 'job/completed' }> | null>(null);
   const [ended, setEnded] = useState(false);
   const [fights, setFights] = useState(0);
+  /** 끝없는 굴에서 비운 가장 깊은 층 */
+  const [depth, setDepth] = useState(0);
   const context = useMemo(() => {
     if (trade !== null)
       return {
@@ -374,7 +389,12 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         storageOk: true,
         createNewGame: () => outForTrade(data, trade),
       };
-    const hunt = HUNT.test(props.fieldId ?? '') ? huntId(props.fieldId!) : null;
+    const deep = ABYSS.test(props.fieldId ?? '');
+    const hunt = deep
+      ? 'water_dragon'
+      : HUNT.test(props.fieldId ?? '')
+        ? huntId(props.fieldId!)
+        : null;
     const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
     const ready = outForWalk(data, field, outfit);
     // 높은 산은 눈 오는 날에 가 본다
@@ -383,6 +403,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
+    if (deep) ready.fields.doors['door.charcoal'] = 1;
     // 흰 범 새끼를 타고 달린다(M8-06c)
     if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
     // 새끼 용이 하늘에서 따라온다(M8-06e)
@@ -400,6 +421,14 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const { id } of roadOf(data, field.id, player.regionId)) {
       if (game.getState().fields.out?.at === field.id) break;
       if (data.fieldById[id]) game.dispatch({ type: 'field/go', to: id });
+    }
+    const floor = Number(props.fieldId?.replace(ABYSS, ''));
+    if (deep && floor > 0) {
+      const s = structuredClone(game.getState());
+      const picks = startPicks(data, floor);
+      s.fields.abyss = floor - 1;
+      s.fields.out!.abyss = { floor, day: s.clock.day, boons: [], picks, beaten: [] };
+      game.replaceState(s);
     }
     return {
       game,
@@ -419,6 +448,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
           covered={false}
           onHome={(events, before) => {
             setFights(before.fields.out!.fights);
+            setDepth(ABYSS.test(props.fieldId ?? '') ? before.fields.abyss : 0);
             const end = events.find((e) => e.type === 'job/completed');
             // 한 일 없이 돌아오면 셈이 없다
             setDone(end?.type === 'job/completed' ? end : null);
@@ -433,8 +463,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             {outcome === 'lost' ? '😵' : field.emoji} {t.outcome[outcome]}
           </h2>
           <dl class="kv">
-            <dt>{t.beaten}</dt>
-            <dd>{fights}</dd>
+            <dt>{depth > 0 ? windowText.abyss.tryDone : t.beaten}</dt>
+            <dd>{depth || fights}</dd>
             <dt>{t.found}</dt>
             <dd>
               {!done?.items.length

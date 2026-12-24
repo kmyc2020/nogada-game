@@ -12,6 +12,16 @@ import {
   petHere,
   type FieldNodeArt,
 } from './field';
+import {
+  ABYSS_BOSS,
+  abyssField,
+  abyssOf,
+  floorFoes,
+  isAbyssOpen,
+  isBossFloor,
+  isFloorClear,
+  ABYSS_HOLE,
+} from './abyss';
 import { hasTrick } from './fame';
 import { fighterOf, type Fighter } from './fighter';
 import { huntLookOf, isOwnSky, traceNeed, traceOf } from './hunts';
@@ -92,6 +102,8 @@ export interface FieldTrip {
   tracks: boolean;
   /** 마을과 다른 하늘(높은 산). 마을과 같은 곳은 null */
   sky: WeatherDef | null;
+  /** 끝없는 굴의 구멍(M8-11a): 무너진 갱에서는 들어가는 곳, 굴에서는 다음 층으로 가는 곳 */
+  hole: { at: readonly [number, number]; kind: 'enter' | 'down'; open: boolean } | null;
 }
 
 /** 필드에 나가 있지 않으면 null */
@@ -101,6 +113,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const fighter = fighterOf(state, data);
   const today = field && days[field.id];
   if (!out || !field || !today || !fighter) return null;
+  if (out.abyss) return abyssTrip(state, data, fighter);
   const { rooms } = data.trailById[field.site]!;
   const wild = blizzardAt(state, data, field);
   const buddy = companions(state, data)[1];
@@ -154,6 +167,52 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     petId: petHere(state, data, field)?.id ?? null,
     tracks: hasTrick(state, data, data.jobs.explore.id),
     sky: fieldSky(state, data, field),
+    hole:
+      field.id === data.abyss.at
+        ? { at: data.abyss.hole, kind: 'enter', open: isAbyssOpen(state, data) }
+        : null,
+  };
+}
+
+/** 끝없는 굴의 한 층: 적과 다음 층으로 가는 구멍만 있다 */
+function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTrip {
+  const out = state.fields.out!;
+  const run = abyssOf(state)!;
+  const field = abyssField(state, data)!;
+  const buddy = companions(state, data)[1];
+  const left = floorFoes(state, data).filter((f) => !run.beaten.includes(f.index));
+  const boss = isBossFloor(data.abyss, run.floor);
+  return {
+    field,
+    seed: `${state.meta.seed}/abyss/${run.day}/${run.floor}`,
+    fighter,
+    buddy: buddy ? duelPet(data, buddy) : null,
+    // 새끼 용의 숨결은 깊은 굴까지 닿지 않는다
+    dragon: null,
+    mount: null,
+    hp: out.hp,
+    belt: [...out.belt],
+    bombs: out.bombs,
+    foes: boss ? [] : left,
+    nodes: [],
+    // 보스는 돌문 안에 있다. 들어가기 전에 버릇을 보여 준다
+    doors: boss
+      ? left.map((f) => ({
+          ...f,
+          id: ABYSS_BOSS,
+          opensOn: null,
+          lit: true,
+          elite: false,
+          hunt: null,
+          again: false,
+        }))
+      : [],
+    secrets: [],
+    fireLit: false,
+    petId: null,
+    tracks: false,
+    sky: null,
+    hole: { at: ABYSS_HOLE, kind: 'down', open: isFloorClear(state, data) },
   };
 }
 

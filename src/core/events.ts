@@ -218,6 +218,14 @@ export type GameEvent =
       choice: string;
       items: { itemId: string; qty: number }[];
     }
+  /** 끝없는 굴의 한 층을 비움(M8-11a). essence = 보스를 이기고 받은 정수 */
+  | {
+      type: 'abyss/cleared';
+      floor: number;
+      best: boolean;
+      essence?: { grade: string; qty: number };
+    }
+  | { type: 'abyss/entered'; floor: number }
   | { type: 'field/rested'; heal: number }
   | { type: 'field/ate'; itemId: string; heal: number }
   | { type: 'field/lit'; door: string }

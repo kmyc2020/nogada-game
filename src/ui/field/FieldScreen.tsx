@@ -22,6 +22,7 @@ import { secretKey } from '../../core/secrets';
 import { isSealed } from '../../core/hunts';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
+import type { FoeCard } from '../../data/schema';
 import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
 import { text } from '../text.ko';
@@ -39,16 +40,23 @@ import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
+import { AbyssBag, AbyssGate, AbyssPick } from './AbyssDialog';
+import { abyssCombat, abyssOf, boonOffer } from '../../core/abyss';
+import { windowText } from '../windowText';
 
 const t = text.field;
+const deep = windowText.abyss;
 const TOAST_MS = 3200;
+/** 끝없는 굴에서 올라왔다는 표시(필드 ID 자리에 쓴다) */
+const FROM_HOLE = 'abyss';
 
 /** 갈 수 있는 곳의 이름(필드이거나 마을) */
 export const spotName = (data: GameData, id: string): string =>
   data.fieldById[id]?.name ?? data.regionById[id]?.name ?? id;
 
 /** 들어서는 자리: 온 쪽의 길목. 야영한 다음 날은 모닥불 앞 */
-function startAt(field: FieldDef, from: string | null): [number, number] {
+function startAt(data: GameData, field: FieldDef, from: string | null): [number, number] {
+  if (from === FROM_HOLE) return [data.abyss.hole[0], data.abyss.hole[1] + 62];
   // 노가다 자리에서 한 판 하고 나면 그 자리에서 이어 간다
   if (from === field.work?.id) return [...field.work!.at];
   if (from === field.id) return [field.fire[0], field.fire[1] + 54];
@@ -86,8 +94,8 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
   return {
     trip,
     params: data.fields.params,
-    combat: data.combat,
-    start: startAt(field, from),
+    combat: abyssCombat(state, data),
+    start: out.abyss ? [...field.spawn] : startAt(data, field, from),
     // 높은 산은 늘 겨울 빛깔이다
     season: field.high ? 'season.winter' : seasonOf(data, state.clock.day).id,
     minutesLeft: minutesLeftOf(state, data),
@@ -118,6 +126,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
     name: `${field.emoji} ${field.name}`,
     // 처음 나선 그 자리에서만. 다시 열거나 야영한 뒤에는 되풀이하지 않는다
     hint:
+      !out.abyss &&
       trailRecord(state, field.site).trips === 0 &&
       out.minutes <= data.fields.params.crossMin &&
       out.fights === 0 &&
@@ -166,11 +175,15 @@ export function FieldScreen(props: {
       hour: s.clock.hour,
       minute: s.clock.minute,
       late: !!s.fields.out && isDusk(s, d),
+      /** 끝없는 굴의 층과 고른 힘의 수. 바뀌면 장면을 새로 연다 */
+      floor: abyssOf(s)?.floor ?? 0,
+      boons: abyssOf(s)?.boons.length ?? 0,
+      picks: abyssOf(s)?.picks ?? 0,
     }),
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
   const { late } = v;
-  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | { peek: PlanDoor } | null>(
+  const [open, setOpen] = useState<'map' | 'dusk' | 'road' | 'hole' | { peek: PlanDoor } | null>(
     late ? 'dusk' : null,
   );
   const [toast, setToast] = useState<string | null>(null);
@@ -207,6 +220,7 @@ export function FieldScreen(props: {
         from.current = work!.id;
         props.onWork?.(work!.job, work!.site);
       },
+      atHole: () => setOpen('hole'),
       meetRoad: () =>
         new Promise<RoadReply>((resolve) => {
           roadAnswer.current = resolve;
@@ -221,6 +235,7 @@ export function FieldScreen(props: {
           return new Promise<OpenDoor | null>((resolve) => {
             // 필드에 들어선 뒤에 바뀐 준비(여기서 막 사귄 펫)까지 셈한다
             answer.current = (go, breath = false) => {
+              if (v.floor > 0) return resolve(go ? door : null);
               const { field } = base.trip;
               const def = field.doors.find((d) => d.id === door.id)!;
               resolve(
@@ -232,7 +247,7 @@ export function FieldScreen(props: {
         },
       }
     );
-  }, [v.field, v.day, props.away]);
+  }, [v.field, v.day, v.floor, v.boons, props.away]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), TOAST_MS);
@@ -245,7 +260,7 @@ export function FieldScreen(props: {
     const wasIn = before.fields.out?.at ?? null;
     const soon = !!before.fields.out && isDusk(before, data);
     // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
-    from.current = wasIn;
+    from.current = action.type === 'abyss/up' ? FROM_HOLE : wasIn;
     const events = game.dispatch(action);
     const after = game.getState();
     for (const e of events) if (e.type === 'pet/joined') joined.current = e;
@@ -294,10 +309,34 @@ export function FieldScreen(props: {
                         : [],
         ),
         legendToast(data, events),
+        ...deepNews(events),
       ].filter(Boolean);
       if (news.length > 0) setToast(news.join('\n'));
     }
-    return { ok: true, minutesLeft };
+    // 굴의 보스를 이기면 기운을 차린다. 장면의 체력도 맞춘다
+    const healed = events.some((e) => e.type === 'abyss/cleared' && e.essence);
+    const { out } = after.fields;
+    return { ok: true, minutesLeft, ...(healed && out && { hp: out.hp }) };
+  }
+
+  /** 층을 비운 소식: 받은 정수와 새 이정표, 가장 깊은 기록 */
+  function deepNews(events: readonly GameEvent[]): string[] {
+    const e = events.find((x) => x.type === 'abyss/cleared');
+    if (e?.type !== 'abyss/cleared') return [];
+    const { essence } = e;
+    const name = data.rarity.grades.find((g) => g.id === essence?.grade)?.name;
+    return [
+      ...(essence && name ? [deep.essence(name, essence.qty)] : []),
+      ...(e.best && e.essence ? [deep.record(e.floor), deep.milestone(e.floor + 1)] : []),
+    ];
+  }
+
+  /** 남은 힘을 앞에 나온 것부터 모두 고른다 */
+  function pickAll() {
+    while (abyssOf(game.getState())?.picks) {
+      const [boon] = boonOffer(game.getState(), data);
+      if (!boon || !act({ type: 'abyss/pick', boon: boon.id }).ok) return;
+    }
   }
 
   if (!plan) return null;
@@ -306,15 +345,15 @@ export function FieldScreen(props: {
     <>
       {!props.away && (
         <ScenePlayer
-          key={`${v.field}/${v.day}`}
+          key={`${v.field}/${v.day}/${v.floor}/${v.boons}`}
           scene={(s) => s.fieldMinigame}
           plan={plan}
-          title={`${plan.trip.sky?.emoji ?? field.emoji} ${field.name} · ${t.clock(v.hour, v.minute)}`}
-          help={t.help}
-          labels={{ ...lateText.arena.labels, ...t.labels }}
+          title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
+          help={v.floor > 0 ? deep.help : t.help}
+          labels={{ ...lateText.arena.labels, ...t.labels, ...deep.labels }}
           fluid
           noFinish
-          hold={open !== null || props.covered}
+          hold={open !== null || v.picks > 0 || props.covered}
           tools={
             <button
               type="button"
@@ -322,7 +361,7 @@ export function FieldScreen(props: {
               onClick={() => setOpen('map')}
               data-testid="field-map"
             >
-              🗺️ {t.map}
+              {v.floor > 0 ? `✨ ${deep.bagTab}` : `🗺️ ${t.map}`}
             </button>
           }
           onReport={act}
@@ -335,7 +374,45 @@ export function FieldScreen(props: {
           {toast}
         </p>
       )}
-      {open === 'map' && (
+      {v.floor === 0 && open === 'hole' && (
+        <AbyssGate
+          onEnter={(floor) => {
+            setOpen(null);
+            act({ type: 'abyss/enter', floor });
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {v.floor > 0 && !props.covered && (v.picks > 0 || open === 'hole') && (
+        <AbyssPick
+          onPick={(boon) => {
+            setOpen(null);
+            if (v.picks > 0) act({ type: 'abyss/pick', boon: boon! });
+            else act({ type: 'abyss/down', boon });
+          }}
+          onAuto={pickAll}
+          onUp={() => {
+            setOpen(null);
+            act({ type: 'abyss/up' });
+          }}
+          onClose={v.picks > 0 ? null : () => setOpen(null)}
+        />
+      )}
+      {v.floor > 0 && open === 'map' && (
+        <AbyssBag
+          fighting={inspect.current?.()?.phase === 'fight'}
+          onScroll={() => {
+            setOpen(null);
+            act({ type: 'field/scroll' });
+          }}
+          onUp={() => {
+            setOpen(null);
+            act({ type: 'abyss/up' });
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {v.floor === 0 && open === 'map' && (
         <FieldMapDialog
           field={field}
           season={plan.season}
@@ -350,6 +427,8 @@ export function FieldScreen(props: {
       {typeof open === 'object' && open && (
         <PeekDialog
           plan={open.peek}
+          boss={plan.combat.enemies.find((e) => e.id === open.peek.foeId)!}
+          deep={v.floor > 0}
           onAnswer={(go, breath) => {
             setOpen(null);
             answer.current?.(go, breath);
@@ -391,16 +470,21 @@ export function FieldScreen(props: {
 }
 
 /** 문틈으로 엿본다: 우두머리의 버릇 세 가지를 보고 들어갈지 정한다 */
-function PeekDialog(props: { plan: PlanDoor; onAnswer(go: boolean, breath?: boolean): void }) {
-  const { data } = useGameContext();
+function PeekDialog(props: {
+  plan: PlanDoor;
+  boss: FoeCard;
+  /** 끝없는 굴의 보스: 새끼 용의 숨결이 닿지 않는다 */
+  deep: boolean;
+  onAnswer(go: boolean, breath?: boolean): void;
+}) {
+  const { boss } = props;
   const { foeId, id } = props.plan;
   const door = useGame((s, d) => fieldNow(s, d)?.doors.find((x) => x.id === id));
   const sealed = useGame((s, d) => !!door && isSealed(s, d, door));
-  const boss = data.combat.enemies.find((e) => e.id === foeId)!;
   const odds = useGame((s, d) => petOddsText(s, d, foeId));
   // 새끼 용의 숨결은 정예와 우두머리까지다. 큰 사냥은 겨뤄야 한다(M8-06e)
   const dragon = useGame(soarOf);
-  const breath = dragon && !door?.guard?.hunt;
+  const breath = dragon && !props.deep && !door?.guard?.hunt;
   return (
     <Dialog label={t.peek.title} testId="field-peek" onClose={() => props.onAnswer(false)}>
       <h2 class="dialog__title">

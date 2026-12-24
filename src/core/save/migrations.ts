@@ -517,6 +517,15 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     ...s,
     meta: { ...(s.meta as object), saveVersion: 39, called: null },
   }),
+  // v39 → v40: 끝없는 굴(M8-11a)
+  39: (s) => {
+    const fields = s.fields as { out: object | null };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 40 },
+      fields: { ...fields, out: fields.out && { ...fields.out, abyss: null }, abyss: 0 },
+    };
+  },
 };
 
 export class MigrationError extends Error {

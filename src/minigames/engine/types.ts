@@ -105,6 +105,8 @@ export interface SceneContext<Result> {
 export interface ReportReply {
   ok: boolean;
   minutesLeft?: number;
+  /** 규칙이 낫게 해 준 뒤의 체력(끝없는 굴의 보스를 이겼을 때) */
+  hp?: number;
 }
 
 /** 미니게임 본체: 고정 간격 갱신 + 그리기 */

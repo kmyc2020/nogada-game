@@ -8,11 +8,42 @@ import type { CombatBase, CombatConfig, FoeBody } from './schema';
 const FOES = raw.foes as unknown as Record<string, FoeBody>;
 const made = new WeakMap<CombatBase, CombatConfig>();
 
+type Stage = NonNullable<FoeBody['rage']>;
+
+/**
+ * 끝없는 굴의 섞인 보스 `몸&넋`(M8-11a). 몸으로 싸우다가, 첫 고비에서 넋이 드러나고, 마지막 고비에는 둘의 공격이 함께 나온다.
+ * 넋의 행동은 이름이 겹치지 않게 앞에 표를 붙인다.
+ */
+function mixed(id: string): FoeBody {
+  const [body, soul] = id.split('&').map((x) => FOES[x]!) as [FoeBody, FoeBody];
+  const own = (s: Stage): Stage => {
+    const tag = (moves: string[]) => moves.map((m) => `soul.${m}`);
+    return {
+      ...s,
+      ...(s.enter && { enter: tag(s.enter) }),
+      phrases: s.phrases.map((p) => ({ ...p, moves: tag(p.moves) })),
+    };
+  };
+  const [rage, last] = [own(soul.rage!), own(soul.last!)];
+  const fury = body.last!;
+  const { end: _, ...rest } = body;
+  return {
+    ...rest,
+    hp: Math.round((body.hp + soul.hp) / 2),
+    moves: [...body.moves, ...soul.moves.map((m) => ({ ...m, id: `soul.${m.id}` }))],
+    rage: { ...rage, below: 0.68 },
+    last: { ...fury, below: 0.36, phrases: [...fury.phrases, ...last.phrases] },
+  };
+}
+
 /** 적의 버릇까지 갖춘 싸움 규칙 */
 export function combatOf(base: CombatBase): CombatConfig {
   let full = made.get(base);
   if (!full) {
-    full = { ...base, enemies: base.enemies.map((e) => ({ ...e, ...FOES[e.id]! })) };
+    full = {
+      ...base,
+      enemies: base.enemies.map((e) => ({ ...e, ...(FOES[e.id] ?? mixed(e.id)) })),
+    };
     made.set(base, full);
   }
   return full;

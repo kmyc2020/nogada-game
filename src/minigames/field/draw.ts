@@ -534,6 +534,57 @@ export function drawBoom(g: Ctx, x: number, y: number, q: number, bomb: boolean)
   g.restore();
 }
 
+/** 끝없는 굴의 구멍(M8-11a): 닫혀 있으면 돌무더기로 막혔고, 열리면 빛이 새고 사다리가 놓인다 */
+export function drawHole(g: Ctx, x: number, y: number, now: number, open: boolean): void {
+  g.fillStyle = '#5f594d';
+  g.beginPath();
+  g.ellipse(x, y, 50, 27, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#17120f';
+  g.beginPath();
+  g.ellipse(x, y + 2, 41, 20, 0, 0, Math.PI * 2);
+  g.fill();
+  if (!open) {
+    for (const [dx, dy, r, c] of [
+      [-22, 2, 15, '#7d776b'],
+      [20, 1, 16, '#6f6a60'],
+      [-2, 8, 15, '#8d8779'],
+      [2, -9, 17, '#9b9586'],
+    ] as const)
+      disc(g, x + dx, y + dy, r, c);
+    return;
+  }
+  const glow = 0.3 + Math.sin(now / 380) * 0.08;
+  g.fillStyle = `rgba(150,110,255,${glow.toFixed(3)})`;
+  g.beginPath();
+  g.ellipse(x, y + 4, 34, 15, 0, 0, Math.PI * 2);
+  g.fill();
+  // 사다리 머리가 위로 나와 있다
+  g.strokeStyle = '#c89a5b';
+  g.lineWidth = 5;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const dx of [-11, 11]) {
+    g.moveTo(x + dx, y - 34);
+    g.lineTo(x + dx, y + 12);
+  }
+  for (const dy of [-25, -11, 3]) {
+    g.moveTo(x - 11, y + dy);
+    g.lineTo(x + 11, y + dy);
+  }
+  g.stroke();
+  for (let i = 0; i < 5; i++) {
+    const q = (now / 2600 + i / 5) % 1;
+    disc(
+      g,
+      x + Math.sin(now / 700 + i * 2.1) * 26,
+      y - q * 54,
+      2.4,
+      `rgba(200,180,255,${(0.9 * (1 - q)).toFixed(2)})`,
+    );
+  }
+}
+
 export function drawFire(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
   shadow(g, x, y + 8, 20);
   g.strokeStyle = '#6d4a2c';
@@ -621,6 +672,8 @@ export function paintAir(
     ring: number;
     /** 높은 산의 오늘 하늘 */
     sky?: string | undefined;
+    /** 끝없는 굴 속. 어느 층이든 굴처럼 어둡다(M8-11a) */
+    deep?: boolean;
   },
 ): void {
   const { cam, now } = o;
@@ -643,11 +696,11 @@ export function paintAir(
     }
   }
   const night = map.theme === 'night';
-  if (map.theme !== 'cave' && !night) return;
+  if (map.theme !== 'cave' && !night && !o.deep) return;
   const x = o.me.x - cam.x;
   const y = o.me.y - cam.y;
   // 달밤은 굴속보다 훨씬 밝다. 멀리까지 푸르스름하게 보인다
-  const dim = (night ? 0.42 : LAMP.dark) * (1 - o.ring * 0.75);
+  const dim = (night && !o.deep ? 0.42 : LAMP.dark) * (1 - o.ring * 0.75);
   const dark = g.createRadialGradient(x, y, LAMP.near, x, y, LAMP.far);
   dark.addColorStop(0, 'rgba(10,16,28,0)');
   dark.addColorStop(0.55, `rgba(10,16,28,${(dim * 0.5).toFixed(3)})`);
@@ -669,7 +722,13 @@ export function paintAir(
   if (o.fire) glow(o.fire.x, o.fire.y, 130 + Math.sin(now / 140) * 5, '255,170,80', 0.5);
   for (const p of map.props)
     if (p.kind === 'crystal')
-      glow(p.x, p.y - 12, 58, '120,190,230', 0.34 + 0.08 * Math.sin(now / 700 + p.x));
+      glow(
+        p.x,
+        p.y - 12,
+        58,
+        '120,190,230',
+        (0.34 + 0.08 * Math.sin(now / 700 + p.x)) * (1 - o.ring * 0.7),
+      );
     else if (p.kind === 'moonbell')
       glow(p.x, p.y - 14, 44, '240,235,150', 0.26 + 0.07 * Math.sin(now / 900 + p.x));
     else if (p.kind === 'moon') glow(p.x, p.y, 190, '200,210,255', 0.42);

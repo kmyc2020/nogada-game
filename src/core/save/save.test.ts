@@ -448,6 +448,7 @@ describe('마이그레이션', () => {
       return migrateState(old, 22) as GameState;
     };
     expect(at({}, null).fields).toEqual({
+      abyss: 0,
       out: null,
       days: {},
       doors: {},

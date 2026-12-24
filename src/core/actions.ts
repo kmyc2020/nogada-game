@@ -94,6 +94,11 @@ export type Action =
   /** 이정표 돌: 가 본 문 앞으로 바로 간다 */
   | { type: 'field/warp'; door: string; foods: string[]; bombs: number }
   | { type: 'field/scroll' }
+  /** 끝없는 굴(M8-11a): 고른 층으로 들어가기 / 시작할 때 힘 고르기 / 힘을 하나 골라 다음 층으로 / 올라가기 */
+  | { type: 'abyss/enter'; floor: number }
+  | { type: 'abyss/pick'; boon: string }
+  | { type: 'abyss/down'; boon: string | null }
+  | { type: 'abyss/up' }
   | { type: 'field/camp' }
   | { type: 'field/walk' }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
