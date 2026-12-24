@@ -244,7 +244,7 @@ function checkJobStart(ctx: HandlerContext, jobId: string, zoneId: string) {
     return ctx.reject('storage-full');
   const blocked = rules.startBlock?.(before, data, zoneId);
   if (blocked) return ctx.reject(blocked);
-  if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, jobId)) {
+  if (isJobClosedByWeather(data, before.meta, before.clock.day, jobId)) {
     return ctx.reject('weather-closed');
   }
   const night = !canSpendHours(before, data, job.hours);
@@ -1087,7 +1087,7 @@ const handlers: HandlerTable = {
     if (wrong) return ctx.reject(wrong);
     if (storageFree(before, data) + cargoVolume(data, cargo) <= 0)
       return ctx.reject('storage-full');
-    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
+    if (isJobClosedByWeather(data, before.meta, before.clock.day, job.id))
       return ctx.reject('weather-closed');
     if (minutesLeftOf(before, data) < crossMinOf(before, data, to, cargo.length > 0))
       return ctx.reject('not-enough-time');
@@ -1111,7 +1111,7 @@ const handlers: HandlerTable = {
     if (doorOpensOn(before, data, spot.door) !== null) return ctx.reject('door-closed');
     if (isSealed(before, data, spot.door)) return ctx.reject('door-sealed');
     if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
-    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
+    if (isJobClosedByWeather(data, before.meta, before.clock.day, job.id))
       return ctx.reject('weather-closed');
     const { doorMin } = data.fields.params;
     if (minutesLeftOf(before, data) < crossMinOf(before, data, null, false) + doorMin)
@@ -1384,7 +1384,7 @@ const handlers: HandlerTable = {
     )
       return ctx.reject('locked');
     if (job.toolSlot && !before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-    if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
+    if (isJobClosedByWeather(data, before.meta, before.clock.day, job.id))
       return ctx.reject('weather-closed');
     // 한 판 하고도 이웃한 곳으로 건너갈 만큼은 남아 있어야 한다
     if (minutesLeftOf(before, data) < job.hours * 60 + crossMinOf(before, data, null))

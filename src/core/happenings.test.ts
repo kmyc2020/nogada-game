@@ -74,8 +74,8 @@ describe('오늘의 일 고르기 (M8-01)', () => {
         seen.add(id);
         const def = data.happeningById[id]!;
         expect(def.spots[state.player.regionId]).toBeDefined();
-        if (def.after) expect(def.after).toContain(weatherOn(data, state.meta.seed, day - 1).id);
-        expect(def.not ?? []).not.toContain(weatherOn(data, state.meta.seed, day).id);
+        if (def.after) expect(def.after).toContain(weatherOn(data, state.meta, day - 1).id);
+        expect(def.not ?? []).not.toContain(weatherOn(data, state.meta, day).id);
       }
     expect([...seen].sort()).toEqual(kinds.map((k) => k.id).sort());
   });

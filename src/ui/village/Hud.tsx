@@ -27,8 +27,8 @@ const tv = text.village;
 export function StatusBar() {
   const v = useGame((s, data) => {
     const season = seasonOf(data, s.clock.day);
-    const w = weatherOn(data, s.meta.seed, s.clock.day);
-    const skies = skyOn(data, s.clock.day);
+    const w = weatherOn(data, s.meta, s.clock.day);
+    const skies = skyOn(data, s.meta, s.clock.day);
     const { dayStartHour } = data.game.calendar;
     return {
       day: s.clock.day,

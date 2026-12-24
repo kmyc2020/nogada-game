@@ -248,10 +248,10 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           ? t.marketDay
           : t.marketDayIn(daysUntilMarketDay(data, report.next.day))}
       </p>
-      <WeatherLine data={data} seed={state.meta.seed} day={report.next.day} />
-      <SkyLine data={data} day={report.next.day} />
+      <WeatherLine data={data} fate={state.meta} day={report.next.day} />
+      <SkyLine data={data} fate={state.meta} day={report.next.day} />
       {isLatest && <HappeningLine data={data} state={state} />}
-      {isLatest && <ForecastLine data={data} seed={state.meta.seed} day={report.next.day} />}
+      {isLatest && <ForecastLine data={data} fate={state.meta} day={report.next.day} />}
       {isLatest && <RumorNote state={state} data={data} />}
 
       {isLatest && (

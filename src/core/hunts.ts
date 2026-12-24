@@ -131,8 +131,8 @@ export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boole
     (sky?.moon
       ? moonOn(data, d) === sky.moon
       : sky?.days
-        ? skyOn(data, d).some((k) => sky.days!.includes(k.id))
-        : !!sky?.weather?.includes(weatherOn(data, state.meta.seed, d).id));
+        ? skyOn(data, state.meta, d).some((k) => sky.days!.includes(k.id))
+        : !!sky?.weather?.includes(weatherOn(data, state.meta, d).id));
   return !!sky && (on(day) || (!!sky.next && on(day - 1)));
 };
 
@@ -150,7 +150,7 @@ export const villageChanges = (state: GameState, data: GameData): VillageChange[
   });
 /** 그날 무지개가 서는지: 비 갠 이튿날, 또는 물빛 용이 푼 무지개가 있으면 날마다 */
 export const isRainbowUp = (state: GameState, data: GameData, day: number): boolean =>
-  isRainbowDay(data, state.meta.seed, day) ||
+  isRainbowDay(data, state.meta, day) ||
   villageChanges(state, data).some((c) => c.art === 'rainbow');
 /** 그 두 고장 사이의 길이 짧아진 시간(M8-06b) */
 export const routeCut = (state: GameState, data: GameData, a: string, b: string): number =>

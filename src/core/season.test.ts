@@ -1,3 +1,4 @@
+import { fateOf } from './calendar';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { loadGameData } from '../data/load';
@@ -54,8 +55,8 @@ describe('계절(M3-01)', () => {
     const itemId =
       'item' in target ? target.item : d.items.find((x) => x.category === target.category)!.id;
     const ratio =
-      priceOn(d, 'seed', 'region.mulbitnaru', itemId, 0, day) /
-      priceOn(d, 'seed', 'region.mulbitnaru', itemId, 0, 2);
+      priceOn(d, fateOf('seed'), 'region.mulbitnaru', itemId, 0, day) /
+      priceOn(d, fateOf('seed'), 'region.mulbitnaru', itemId, 0, 2);
     expect(ratio).toBeCloseTo(seasonPriceMultiplier(d, day, itemId), 10);
   });
 

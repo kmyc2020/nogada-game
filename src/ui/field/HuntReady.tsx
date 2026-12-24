@@ -65,7 +65,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
   const first = data.world.weather.kinds.find((w) => w.id === sky?.weather?.[0])?.name ?? '';
   // 달을 보는 보스는 날씨 대신 달의 이름으로
   const angry = ragingFoe(state, data, door);
-  const today = skyOn(data, state.clock.day);
+  const today = skyOn(data, state.meta, state.clock.day);
   const when = sky?.days
     ? data.world.sky.kinds
         .filter((k) => sky.days!.includes(k.id) && (!angry || today.includes(k)))

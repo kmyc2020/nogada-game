@@ -85,8 +85,8 @@ export function MarketWindow({ state, data }: WindowProps) {
       {tab === 'news' && (
         <section class="stack" data-testid="market-news">
           <SeasonLine data={data} day={day} />
-          <WeatherLine data={data} seed={state.meta.seed} day={day} />
-          <ForecastLine data={data} seed={state.meta.seed} day={day} />
+          <WeatherLine data={data} fate={state.meta} day={day} />
+          <ForecastLine data={data} fate={state.meta} day={day} />
           <NewsList data={data} seed={state.meta.seed} day={day} />
         </section>
       )}

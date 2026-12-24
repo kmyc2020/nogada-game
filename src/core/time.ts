@@ -97,7 +97,7 @@ export const freshnessStep: SettleStep = {
   run(draft, { data, day, report }) {
     const pace = Math.max(1, Math.floor(worksStat(draft, data, STAT.storageAgePace)));
     const spoiled = new Map<string, number>();
-    const { ages = [] } = weatherOn(data, draft.meta.seed, day);
+    const { ages = [] } = weatherOn(data, draft.meta, day);
     const heat = new Map(ages.map((a) => [a.category, a.add]));
     const ageAll = (lots: Lot[]): Lot[] => {
       for (const lot of lots) {

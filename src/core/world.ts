@@ -2,7 +2,7 @@
  * 날씨·사건·소문 (PLAN §4.5, M2-05).
  *
  * 새 게임 처음 calm.days일은 정한 날씨로 고정하고 사건이 없다(처음 배우는 동안 흔들리지 않게).
- * 모두 저장 시드와 날짜만으로 정해진다(상태에 저장하지 않는다). 그래서 같은 날을 몇 번 계산해도 같고,
+ * 모두 저장 시드와 날짜만으로 정해진다(상태에 저장하지 않는다. 용이 부른 하늘 하나만 `meta.called`에 적힌다, M8-06e). 그래서 같은 날을 몇 번 계산해도 같고,
  * 저장 구조를 바꾸지 않는다. 플레이어 행동은 날씨·사건에 영향을 주지 않는다.
  *
  * - 날씨(M8-07c): 철마다 카드(한 철의 날 수만큼)를 섞어 하루에 한 장. 한 철에 몇 번 오는지가 정해져 있다.
@@ -14,7 +14,7 @@
  *   소문마다 출처가 있고, 출처의 신뢰도(진짜일 확률)는 데이터 값으로 계산해 화면에 그대로 보여 준다.
  */
 import type { EventDef, GameData, PriceMul, WeatherDef } from '../data';
-import { seasonOf, skyOn } from './calendar';
+import { seasonOf, skyOn, type Fate } from './calendar';
 import { createRng } from './rng';
 
 const rngFor = (seed: string, purpose: string, day: number, key: string | number = '') =>
@@ -39,6 +39,9 @@ export function weatherDeck(data: GameData, seed: string, nth: number): readonly
   return deck;
 }
 
+/** 부른 하늘을 빼고 시드가 정한 것만 */
+const SEEDED = { called: null };
+
 function shuffleDeck(data: GameData, seed: string, nth: number): WeatherDef[] {
   const { calm, weather } = data.world;
   const start = nth * data.game.calendar.seasonLength + 1;
@@ -59,32 +62,35 @@ function shuffleDeck(data: GameData, seed: string, nth: number): WeatherDef[] {
   // 하늘의 날에 일을 막는 날씨가 걸리면 가장 가까운 다른 날과 바꾼다
   const shuts = (w: WeatherDef) => (w.closes ?? []).length > 0;
   for (let i = 0; i < deck.length; i++) {
-    if (!shuts(deck[i]!) || skyOn(data, start + i).length === 0) continue;
+    if (!shuts(deck[i]!) || skyOn(data, SEEDED, start + i).length === 0) continue;
     const others = deck
       .map((w, k) => ({ k, ok: !shuts(w) && start + k > calm.days }))
-      .filter((o) => o.ok && skyOn(data, start + o.k).length === 0)
+      .filter((o) => o.ok && skyOn(data, SEEDED, start + o.k).length === 0)
       .sort((a, b) => Math.abs(a.k - i) - Math.abs(b.k - i) || b.k - a.k);
     if (others[0]) swap(i, others[0].k);
   }
   return deck;
 }
 
-export function weatherOn(data: GameData, seed: string, day: number): WeatherDef {
+export function weatherOn(data: GameData, fate: Fate, day: number): WeatherDef {
+  const { seed, called } = fate;
+  const call = called?.day === day && data.world.weather.kinds.find((w) => w.id === called.id);
+  if (call) return call;
   const { seasonLength } = data.game.calendar;
   const nth = Math.floor((day - 1) / seasonLength);
   return weatherDeck(data, seed, nth)[(day - 1) % seasonLength]!;
 }
 
 /** 높은 산의 그날 날씨(M8-08c): 마을에 비가 오거나 흐리면 산에는 눈이 온다 */
-export function peakWeatherOn(data: GameData, seed: string, day: number): WeatherDef {
-  const below = weatherOn(data, seed, day);
+export function peakWeatherOn(data: GameData, fate: Fate, day: number): WeatherDef {
+  const below = weatherOn(data, fate, day);
   const { high, kinds } = data.world.weather;
   return kinds.find((w) => w.id === high[below.id]) ?? below;
 }
 
 /** 무지개 뜨는 날(M8-07f): 어제 비가 왔고 오늘은 갰다 */
-export const isRainbowDay = (data: GameData, seed: string, day: number): boolean =>
-  day > 1 && !!weatherOn(data, seed, day - 1).wet && !weatherOn(data, seed, day).wet;
+export const isRainbowDay = (data: GameData, fate: Fate, day: number): boolean =>
+  day > 1 && !!weatherOn(data, fate, day - 1).wet && !weatherOn(data, fate, day).wet;
 
 /** 이번 철에 내일부터 남은 날씨 카드(날씨 차례대로) */
 export function weatherLeft(
@@ -104,11 +110,11 @@ export function weatherLeft(
 /** 그날 날씨가 시세에 곱하는 배율 */
 export function weatherPriceMultiplier(
   data: GameData,
-  seed: string,
+  fate: Fate,
   day: number,
   itemId: string,
 ): number {
-  return priceMul(weatherOn(data, seed, day).prices ?? [], data, itemId);
+  return priceMul(weatherOn(data, fate, day).prices ?? [], data, itemId);
 }
 
 function priceMul(prices: readonly PriceMul[], data: GameData, itemId: string): number {
@@ -120,9 +126,11 @@ function priceMul(prices: readonly PriceMul[], data: GameData, itemId: string): 
 }
 
 /** day에 보는 내일(day + 1) 예보. 맞을 확률 forecastAccuracy */
-export function forecastFor(data: GameData, seed: string, day: number): WeatherDef {
-  const actual = weatherOn(data, seed, day + 1);
-  const rng = rngFor(seed, 'forecast', day);
+export function forecastFor(data: GameData, fate: Fate, day: number): WeatherDef {
+  const actual = weatherOn(data, fate, day + 1);
+  // 용이 부른 날씨는 틀림없이 온다
+  if (fate.called?.day === day + 1 && fate.called.id === actual.id) return actual;
+  const rng = rngFor(fate.seed, 'forecast', day);
   if (rng.chance(data.world.weather.forecastAccuracy)) return actual;
   // 틀린 예보도 그 철에 있는 날씨를 말한다
   const cards = data.world.weather.cards[seasonOf(data, day + 1).id] ?? {};
@@ -133,11 +141,11 @@ export function forecastFor(data: GameData, seed: string, day: number): WeatherD
 /** 그날 날씨 때문에 할 수 없는 노가다인지 */
 export function isJobClosedByWeather(
   data: GameData,
-  seed: string,
+  fate: Fate,
   day: number,
   jobId: string,
 ): boolean {
-  return (weatherOn(data, seed, day).closes ?? []).includes(jobId);
+  return (weatherOn(data, fate, day).closes ?? []).includes(jobId);
 }
 
 // ── 사건 ───────────────────────────────────────────────────

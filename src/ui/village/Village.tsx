@@ -80,7 +80,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
   const [skipUpdate, setSkipUpdate] = useState(false);
-  const map = mapOn(data, view.regionId, view.day);
+  const map = mapOn(data, view, view.regionId, view.day);
   const place =
     route.kind === 'at' ? (map.places.find((p) => p.id === route.placeId) ?? null) : null;
   const enter = (placeId: string) => open({ kind: 'at', placeId });

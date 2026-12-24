@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fateOf } from '../../src/core/calendar';
 import { e2eData } from './gameData';
 import { forecastFor, weatherLeft, weatherOn } from '../../src/core/world';
 import { text } from '../../src/ui/text.ko';
@@ -20,9 +21,9 @@ test('장부의 달력에 지난 날씨·내일 예보·남은 카드·하늘의
 
   await page.getByTestId('calendar-7').click();
   const note = page.getByTestId('calendar-note');
-  await expect(note).toContainText(weatherOn(data, seed, 7).name);
+  await expect(note).toContainText(weatherOn(data, fateOf(seed), 7).name);
   await page.getByTestId('calendar-10').click();
-  await expect(note).toContainText(`${forecastFor(data, seed, 9).name} 예보`);
+  await expect(note).toContainText(`${forecastFor(data, fateOf(seed), 9).name} 예보`);
   await expect(note).toContainText(text.status.marketDay);
 
   // 유성우는 닷새 안이라 적혀 있고, 아직 먼 월식은 모른다

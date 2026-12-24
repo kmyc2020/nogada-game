@@ -1,3 +1,4 @@
+import { fateOf } from './calendar';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { comingSkies, isSkyKnown, moonOn, nextSkyDay, seasonOf, skyOn } from './calendar';
@@ -46,16 +47,18 @@ describe('날씨', () => {
     expect(calm.days).toBeGreaterThan(0);
     for (let k = 0; k < 50; k++) {
       for (let day = 1; day <= calm.days; day++) {
-        expect(weatherOn(data, `calm-${k}`, day).id).toBe(calm.weather);
+        expect(weatherOn(data, fateOf(`calm-${k}`), day).id).toBe(calm.weather);
         expect(eventsOn(data, `calm-${k}`, day)).toEqual([]);
       }
     }
   });
 
   it('같은 시드·날이면 늘 같고, 시드가 다르면 달라진다', () => {
-    const a = Array.from({ length: 30 }, (_, i) => weatherOn(data, 'w', i + 1).id);
-    expect(a).toEqual(Array.from({ length: 30 }, (_, i) => weatherOn(data, 'w', i + 1).id));
-    expect(a).not.toEqual(Array.from({ length: 30 }, (_, i) => weatherOn(data, 'v', i + 1).id));
+    const a = Array.from({ length: 30 }, (_, i) => weatherOn(data, fateOf('w'), i + 1).id);
+    expect(a).toEqual(Array.from({ length: 30 }, (_, i) => weatherOn(data, fateOf('w'), i + 1).id));
+    expect(a).not.toEqual(
+      Array.from({ length: 30 }, (_, i) => weatherOn(data, fateOf('v'), i + 1).id),
+    );
   });
 
   it('철마다 정한 카드 장수만큼 꼭 나온다', () => {
@@ -64,7 +67,7 @@ describe('날씨', () => {
         const start = nth * data.game.calendar.seasonLength + 1;
         const count: Record<string, number> = {};
         for (let d = 0; d < data.game.calendar.seasonLength; d++) {
-          const { id } = weatherOn(data, `deck-${k}`, start + d);
+          const { id } = weatherOn(data, fateOf(`deck-${k}`), start + d);
           count[id] = (count[id] ?? 0) + 1;
         }
         expect(count).toEqual(data.world.weather.cards[seasonOf(data, start).id]);
@@ -75,8 +78,8 @@ describe('날씨', () => {
   it('하늘의 날에는 낚시를 막는 날씨가 오지 않는다', () => {
     for (let k = 0; k < 200; k++)
       for (let day = 1; day <= 160; day++)
-        if (skyOn(data, day).length > 0)
-          expect(isJobClosedByWeather(data, `sky-${k}`, day, 'job.fishing')).toBe(false);
+        if (skyOn(data, fateOf(''), day).length > 0)
+          expect(isJobClosedByWeather(data, fateOf(`sky-${k}`), day, 'job.fishing')).toBe(false);
   });
 
   it('남은 카드는 내일부터 이번 철 끝까지를 센다', () => {
@@ -88,7 +91,7 @@ describe('날씨', () => {
   it('하늘의 날은 정한 날짜에 오고, 닷새 전부터 알려진다', () => {
     const days = (id: string) =>
       Array.from({ length: 160 }, (_, i) => i + 1).filter((d) =>
-        skyOn(data, d).some((s) => s.id === id),
+        skyOn(data, fateOf(''), d).some((s) => s.id === id),
       );
     expect(days('sky.meteors')).toEqual([12, 37, 62, 87, 112, 137]);
     expect(days('sky.sea_road')).toEqual([23, 53, 83, 113, 143]);
@@ -111,7 +114,7 @@ describe('날씨', () => {
     const make = (weather: string, tool: string, slot: string) => {
       const s = stateOn(
         seed,
-        findDay((d) => weatherOn(data, seed, d).id === weather),
+        findDay((d) => weatherOn(data, fateOf(seed), d).id === weather),
       );
       s.tools.equipped[slot] = tool;
       return facilityBatch(s, data, slot);
@@ -126,7 +129,7 @@ describe('날씨', () => {
     );
     const none = stateOn(
       seed,
-      findDay((d) => weatherOn(data, seed, d).id === 'weather.heat'),
+      findDay((d) => weatherOn(data, fateOf(seed), d).id === 'weather.heat'),
     );
     expect(facilityBatch(none, data, 'slot.rack')).toBe(0);
   });
@@ -134,7 +137,7 @@ describe('날씨', () => {
   it('흐린 날은 큰 그림자 하나, 안개는 흐린 물속과 에픽 1.5배, 바람은 멀리 던질수록 밀린다', () => {
     const seed = 'fishing-weather';
     const on = (weather: string) => {
-      const day = findDay((d) => weatherOn(data, seed, d).id === weather);
+      const day = findDay((d) => weatherOn(data, fateOf(seed), d).id === weather);
       const s = stateOn(seed, day, 'grade.g3');
       s.stats['finds.rare'] = 1;
       s.today.jobs['job.fishing'] = 1;
@@ -164,7 +167,7 @@ describe('날씨', () => {
     const night = (weather: string) => {
       const s = stateOn(
         seed,
-        findDay((d) => weatherOn(data, seed, d).id === weather),
+        findDay((d) => weatherOn(data, fateOf(seed), d).id === weather),
       );
       s.inventory = [
         { itemId: 'fish.mackerel', qty: 2, age: 0, quality: 0 },
@@ -179,31 +182,32 @@ describe('날씨', () => {
 
   it('눈 오는 날은 석탄과 목재가 비싸다', () => {
     const seed = 'snowy';
-    const day = findDay((d) => weatherOn(data, seed, d).id === 'weather.snow');
+    const day = findDay((d) => weatherOn(data, fateOf(seed), d).id === 'weather.snow');
     expect(seasonOf(data, day).id).toBe('season.winter');
-    expect(weatherPriceMultiplier(data, seed, day, 'ore.coal')).toBe(1.25);
-    expect(weatherPriceMultiplier(data, seed, day, 'wood.pine')).toBe(1.25);
-    expect(weatherPriceMultiplier(data, seed, day, 'fish.mackerel')).toBe(1);
+    expect(weatherPriceMultiplier(data, fateOf(seed), day, 'ore.coal')).toBe(1.25);
+    expect(weatherPriceMultiplier(data, fateOf(seed), day, 'wood.pine')).toBe(1.25);
+    expect(weatherPriceMultiplier(data, fateOf(seed), day, 'fish.mackerel')).toBe(1);
   });
 
   it('내일 예보는 forecastAccuracy 근처로 맞는다', () => {
     let hit = 0;
     for (let day = 1; day <= DAYS; day++) {
-      if (forecastFor(data, 'fc', day).id === weatherOn(data, 'fc', day + 1).id) hit++;
+      if (forecastFor(data, fateOf('fc'), day).id === weatherOn(data, fateOf('fc'), day + 1).id)
+        hit++;
     }
     expect(Math.abs(hit / DAYS - data.world.weather.forecastAccuracy)).toBeLessThan(0.03);
   });
 
   it('폭풍인 날은 낚시를 시작할 수 없다', () => {
     const seed = 'storm';
-    const day = findDay((d) => isJobClosedByWeather(data, seed, d, 'job.fishing'));
+    const day = findDay((d) => isJobClosedByWeather(data, fateOf(seed), d, 'job.fishing'));
     const r = reduce(
       stateOn(seed, day),
       { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' },
       data,
     );
     expect(r.events[0]).toMatchObject({ type: 'action/rejected', reason: 'weather-closed' });
-    const ok = findDay((d) => !isJobClosedByWeather(data, seed, d, 'job.fishing'));
+    const ok = findDay((d) => !isJobClosedByWeather(data, fateOf(seed), d, 'job.fishing'));
     const r2 = reduce(
       stateOn(seed, ok),
       { type: 'job/start', jobId: 'job.fishing', zoneId: 'zone.dock' },
@@ -214,8 +218,8 @@ describe('날씨', () => {
 
   it('비 오는 날은 미끼가 하나 늘고 품삯이 오르며 장터 손님이 줄어든다', () => {
     const seed = 'rainy';
-    const rain = findDay((d) => weatherOn(data, seed, d).id === 'weather.rain');
-    const clear = findDay((d) => weatherOn(data, seed, d).id === 'weather.clear');
+    const rain = findDay((d) => weatherOn(data, fateOf(seed), d).id === 'weather.rain');
+    const clear = findDay((d) => weatherOn(data, fateOf(seed), d).id === 'weather.clear');
     const hour = data.game.calendar.dayStartHour;
     const casts = (day: number) =>
       makeFishingPlan(stateOn(seed, day), data, 'zone.dock', day, hour).casts.length;
@@ -259,9 +263,11 @@ describe('사건', () => {
     const day = findDay((d) => eventsOn(data, seed, d).some((e) => e.def.id === 'event.feast'));
     const mul = eventPriceMultiplier(data, seed, day, 'fish.mackerel');
     expect(mul).toBeGreaterThan(1);
-    const base = priceOn(data, 'no-event-check', REGION, 'fish.mackerel', 0, day);
+    const base = priceOn(data, fateOf('no-event-check'), REGION, 'fish.mackerel', 0, day);
     const quiet = eventPriceMultiplier(data, 'no-event-check', day, 'fish.mackerel');
-    expect(priceOn(data, seed, REGION, 'fish.mackerel', 0, day)).toBeCloseTo((base / quiet) * mul);
+    expect(priceOn(data, fateOf(seed), REGION, 'fish.mackerel', 0, day)).toBeCloseTo(
+      (base / quiet) * mul,
+    );
   });
 });
 

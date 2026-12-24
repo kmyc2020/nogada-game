@@ -1,3 +1,4 @@
+import type { Fate } from '../../core/calendar';
 import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
 import {
   dayInSeason,
@@ -40,8 +41,8 @@ export function SeasonLine({ data, day }: { data: GameData; day: number }) {
 }
 
 /** 오늘 날씨와 그 효과 설명 */
-export function WeatherLine({ data, seed, day }: { data: GameData; seed: string; day: number }) {
-  const w = weatherOn(data, seed, day);
+export function WeatherLine({ data, fate, day }: { data: GameData; fate: Fate; day: number }) {
+  const w = weatherOn(data, fate, day);
   return (
     <p data-testid="weather-today" data-weather={w.id}>
       <strong>
@@ -54,9 +55,9 @@ export function WeatherLine({ data, seed, day }: { data: GameData; seed: string;
 }
 
 /** 오늘 온 하늘의 날과 달(M8-07c). 아무 날도 아니면 그리지 않는다 */
-export function SkyLine({ data, day }: { data: GameData; day: number }) {
+export function SkyLine({ data, fate, day }: { data: GameData; fate: Fate; day: number }) {
   const moon = moonOn(data, day);
-  const skies = skyOn(data, day);
+  const skies = skyOn(data, fate, day);
   if (!moon && skies.length === 0) return null;
   const tc = text.village.calendar;
   return (
@@ -95,8 +96,8 @@ export function HappeningLine({ data, state }: { data: GameData; state: GameStat
 }
 
 /** 내일 예보(맞을 확률을 함께 보여 준다) */
-export function ForecastLine({ data, seed, day }: { data: GameData; seed: string; day: number }) {
-  const f = forecastFor(data, seed, day);
+export function ForecastLine({ data, fate, day }: { data: GameData; fate: Fate; day: number }) {
+  const f = forecastFor(data, fate, day);
   return (
     <p class="muted" data-testid="weather-forecast" data-weather={f.id}>
       {t.forecastLabel}: {t.forecast(f.emoji, f.name, percent(data.world.weather.forecastAccuracy))}

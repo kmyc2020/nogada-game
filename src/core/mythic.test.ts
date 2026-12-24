@@ -211,15 +211,15 @@ describe('바닷길', () => {
     const s = under('sea_heart');
     const { seaIsle } = data.mapByRegion['region.meonmul']!;
     const [x, y] = seaIsle!.place.at;
-    const open = mapOn(data, 'region.meonmul', s.clock.day);
-    const shut = mapOn(data, 'region.meonmul', s.clock.day + 1);
-    expect(skyOn(data, s.clock.day).some((k) => k.look === 'searoad')).toBe(true);
+    const open = mapOn(data, s.meta, 'region.meonmul', s.clock.day);
+    const shut = mapOn(data, s.meta, 'region.meonmul', s.clock.day + 1);
+    expect(skyOn(data, s.meta, s.clock.day).some((k) => k.look === 'searoad')).toBe(true);
     const path = findPath(buildWalkMap(open, 9), { x: 380, y: 690 }, { x, y });
     expect(path?.at(-1)).toMatchObject({ x, y });
     expect(canStand(shut, x, y, 9)).toBe(false);
     expect(open.places.at(-1)!.id).toBe(seaIsle!.place.id);
     expect(shut.places.some((p) => p.id === seaIsle!.place.id)).toBe(false);
-    expect(mapOn(data, 'region.meonmul', s.clock.day)).toBe(open);
+    expect(mapOn(data, s.meta, 'region.meonmul', s.clock.day)).toBe(open);
   });
 });
 

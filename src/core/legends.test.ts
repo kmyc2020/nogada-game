@@ -1,4 +1,5 @@
 /** M8-07f: 전설 찾기 — 자리·때·방법, 실마리, 징조, 확률 */
+import { fateOf } from './calendar';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { moonOn } from './calendar';
@@ -66,7 +67,9 @@ describe('만날 확률', () => {
 });
 
 describe('달바다 참돔(낚시)', () => {
-  const full = dayWhen((d) => moonOn(data, d) === 'full' && weatherOn(data, 'sea', d).id !== 'x');
+  const full = dayWhen(
+    (d) => moonOn(data, d) === 'full' && weatherOn(data, fateOf('sea'), d).id !== 'x',
+  );
   const planAt = (s: GameState, zone: string, day: number, hour: number, bait: string | null) =>
     makeFishingPlan(s, data, zone, day, hour, bait);
 
@@ -111,7 +114,7 @@ describe('달바다 참돔(낚시)', () => {
 describe('안개나루 할배(귀한 갈치 미끼)', () => {
   it('못 낚으면 갈치가 그대로 남고, 낚으면 하나 준다', () => {
     const s = sure(fresh('fog'));
-    const fog = dayWhen((d) => weatherOn(data, 'fog', d).id === 'weather.fog');
+    const fog = dayWhen((d) => weatherOn(data, fateOf('fog'), d).id === 'weather.fog');
     s.clock = { day: fog, hour: 9, minute: 0 };
     s.player.regionId = 'region.meonmul';
     s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
@@ -206,7 +209,7 @@ describe('밤하늘 원석(통째로 들어내기)', () => {
 });
 
 describe('무지개 참외(밭)', () => {
-  const day = dayWhen((d) => d > 8 && isRainbowDay(data, 'rain', d));
+  const day = dayWhen((d) => d > 8 && isRainbowDay(data, fateOf('rain'), d));
   const plots = (moss: boolean, care = 1): Planting[] =>
     [0, 1, 2, 3].map((id) => ({
       id,
@@ -232,7 +235,7 @@ describe('무지개 참외(밭)', () => {
   });
 
   it('물빛 용이 푼 무지개가 있으면 비 갠 이튿날이 아니어도 열린다(M8-06b)', () => {
-    const plain = dayWhen((d) => d > 8 && !isRainbowDay(data, 'rain', d));
+    const plain = dayWhen((d) => d > 8 && !isRainbowDay(data, fateOf('rain'), d));
     const melon = (won: boolean) => {
       const s = field(true);
       s.clock.day = plain;
@@ -269,7 +272,7 @@ describe('무지개 참외(밭)', () => {
 });
 
 describe('용궁 진주(물질)', () => {
-  const windy = dayWhen((d) => weatherOn(data, 'wind', d).id === 'weather.wind');
+  const windy = dayWhen((d) => weatherOn(data, fateOf('wind'), d).id === 'weather.wind');
   const planOf = () => {
     const s = sure(fresh('wind'));
     s.player.regionId = 'region.meonmul';
@@ -349,6 +352,8 @@ describe('실마리가 모이는 길', () => {
     const s = fresh('time');
     const def = by('dragon_pearl');
     for (let d = 1; d < 60; d++)
-      expect(isLegendTime(s, data, def, d)).toBe(weatherOn(data, 'time', d).id === 'weather.wind');
+      expect(isLegendTime(s, data, def, d)).toBe(
+        weatherOn(data, fateOf('time'), d).id === 'weather.wind',
+      );
   });
 });

@@ -405,7 +405,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
   const sites = (): Site[] =>
     data.jobList
       .filter((job) => !isSellingJob(data, job.id) && !isCareJob(data, job.id))
-      .filter((job) => !isJobClosedByWeather(data, state.meta.seed, state.clock.day, job.id))
+      .filter((job) => !isJobClosedByWeather(data, state.meta, state.clock.day, job.id))
       .filter((job) => isUnlocked(state, data, job.unlock))
       .filter((job) => !job.toolSlot || state.tools.equipped[job.toolSlot])
       // 창고가 차면 물건이 나오는 노가다는 시작할 수 없다(코어가 거부)

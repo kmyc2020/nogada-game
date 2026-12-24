@@ -1,6 +1,6 @@
 /** 달력: 계절·해·장날 (PLAN §4.2). 상태 없이 날짜와 데이터만으로 계산한다 */
 import type { GameData, RegionMap, SkyDef } from '../data';
-import type { GameState } from './state';
+import type { CalledSky, GameState } from './state';
 
 /** 0부터 시작하는 계절 순번(해가 바뀌면 다시 0) */
 export function seasonIndex(data: GameData, day: number): number {
@@ -66,9 +66,23 @@ export function moonOn(data: GameData, day: number): 'full' | 'new' | null {
   return age === full ? 'full' : age === dark ? 'new' : null;
 }
 
-/** 그날 오는 하늘의 날들(보통 하나나 없음) */
-export function skyOn(data: GameData, day: number): SkyDef[] {
-  return data.world.sky.kinds.filter((k) => day >= k.first && (day - k.first) % k.every === 0);
+/** 하늘을 정하는 것: 저장 시드와, 용이 부른 하늘(M8-06e). 상태의 `meta`를 그대로 준다 */
+export interface Fate {
+  seed: string;
+  called: CalledSky | null;
+}
+
+/** 아무것도 부르지 않은 하늘 */
+export const fateOf = (seed: string): Fate => ({ seed, called: null });
+
+/** 그날 오는 하늘의 날들(보통 하나나 없음). 용이 부른 것이 더해진다 */
+export function skyOn(data: GameData, fate: Pick<Fate, 'called'>, day: number): SkyDef[] {
+  const { called } = fate;
+  return data.world.sky.kinds.filter(
+    (k) =>
+      (day >= k.first && (day - k.first) % k.every === 0) ||
+      (called?.day === day && called.id === k.id),
+  );
 }
 
 /** today 뒤에 처음 오는 날 */
@@ -91,10 +105,15 @@ export function comingSkies(data: GameData, today: number): { sky: SkyDef; day: 
 
 const isles = new WeakMap<RegionMap, RegionMap>();
 /** 오늘의 마을 지도: 바닷길이 열린 날에는 모랫길과 그 끝의 자리가 더해진다(M8-06d) */
-export function mapOn(data: GameData, regionId: string, day: number): RegionMap {
+export function mapOn(
+  data: GameData,
+  fate: Pick<Fate, 'called'>,
+  regionId: string,
+  day: number,
+): RegionMap {
   const map = data.mapByRegion[regionId]!;
   const { seaIsle } = map;
-  if (!seaIsle || !skyOn(data, day).some((s) => s.look === 'searoad')) return map;
+  if (!seaIsle || !skyOn(data, fate, day).some((s) => s.look === 'searoad')) return map;
   let open = isles.get(map);
   if (!open) {
     open = {
@@ -108,4 +127,4 @@ export function mapOn(data: GameData, regionId: string, day: number): RegionMap 
 }
 
 export const mapNow = (state: GameState, data: GameData): RegionMap =>
-  mapOn(data, state.player.regionId, state.clock.day);
+  mapOn(data, state.meta, state.player.regionId, state.clock.day);

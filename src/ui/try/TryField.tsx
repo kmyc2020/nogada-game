@@ -251,7 +251,7 @@ function readyForHunt(s: GameState, data: GameData, hunt: string): void {
   if (sky) {
     s.clock.day = sky.first;
     // 비바람에 길이 막히지 않은 날로
-    while (isJobClosedByWeather(data, s.meta.seed, s.clock.day, data.jobs.explore.id))
+    while (isJobClosedByWeather(data, s.meta, s.clock.day, data.jobs.explore.id))
       s.clock.day += sky.every;
     s.fields.doors[id] = 1;
   }
@@ -379,8 +379,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     const ready = outForWalk(data, field, outfit);
     // 높은 산은 눈 오는 날에 가 본다
     const { clock, meta } = ready;
-    while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
-      clock.day += 1;
+    while (field.high && peakWeatherOn(data, meta, clock.day).id !== 'weather.snow') clock.day += 1;
     // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);

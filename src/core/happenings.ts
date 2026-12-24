@@ -176,17 +176,16 @@ export function happeningTrade(
 
 /** 오늘 이 지역에서 벌어질 수 있는 일인지 */
 function canHappen(state: GameState, data: GameData, def: HappeningDef): boolean {
-  const { seed } = state.meta;
   const { day } = state.clock;
   const region = state.player.regionId;
   if (!def.spots[region]) return false;
   if (def.unlock && !isUnlocked(state, data, def.unlock)) return false;
-  if (def.not?.includes(weatherOn(data, seed, day).id)) return false;
-  if (def.after && (day < 2 || !def.after.includes(weatherOn(data, seed, day - 1).id)))
+  if (def.not?.includes(weatherOn(data, state.meta, day).id)) return false;
+  if (def.after && (day < 2 || !def.after.includes(weatherOn(data, state.meta, day - 1).id)))
     return false;
   const jobId = twistJob(data, def.play);
   if (!jobId) return true;
-  if (isJobClosedByWeather(data, seed, day, jobId)) return false;
+  if (isJobClosedByWeather(data, state.meta, day, jobId)) return false;
   if (!isUnlocked(state, data, data.jobById[jobId]!.unlock)) return false;
   // 바뀐 판을 할 수 있는 자리가 이 지역에 하나는 열려 있어야 한다
   const sites: Record<string, { region: string; unlock: Condition } | undefined> = {

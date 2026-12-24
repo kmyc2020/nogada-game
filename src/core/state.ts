@@ -19,7 +19,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 38;
+export const SAVE_VERSION = 39;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -230,6 +230,12 @@ export interface ActiveJob {
   field?: true | undefined;
 }
 
+/** 용이 부른 하늘: id는 날씨(weather.*)나 하늘의 날(sky.*) */
+export interface CalledSky {
+  day: number;
+  id: string;
+}
+
 export interface GameState {
   meta: {
     saveVersion: number;
@@ -238,6 +244,8 @@ export interface GameState {
     createdAt: number;
     /** 디버그 기능을 쓴 적이 있으면 true (기록·통계 구분용) */
     debugUsed: boolean;
+    /** 용 울음이 부른 날씨나 하늘의 날과 그날(M8-06e). 시드가 정한 날씨보다 먼저 본다 */
+    called: CalledSky | null;
   };
   clock: {
     /** 1부터 */
@@ -382,7 +390,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     if (tool) equipped[tool.slot] = toolId;
   }
   return {
-    meta: { saveVersion: SAVE_VERSION, seed, createdAt: now, debugUsed: false },
+    meta: { saveVersion: SAVE_VERSION, seed, createdAt: now, debugUsed: false, called: null },
     clock: { day: 1, hour: calendar.dayStartHour, minute: 0 },
     player: { gradeId: start.gradeId, money: start.money, regionId: start.regionId, reputation: 0 },
     inventory: [],

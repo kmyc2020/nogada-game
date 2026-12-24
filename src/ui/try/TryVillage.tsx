@@ -230,7 +230,7 @@ const PRESETS: Record<string, Preset> = {
     place: 'place.home',
     prepare(s, data) {
       s.player.gradeId = 'grade.g5';
-      while (weatherOn(data, s.meta.seed, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
+      while (weatherOn(data, s.meta, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
       for (const id of FINALS) s.fields.doors[id] = s.clock.day - 1;
     },
   },

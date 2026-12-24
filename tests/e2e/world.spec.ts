@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { fateOf } from '../../src/core/calendar';
 import { e2eData } from './gameData';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../../src/core/world';
 import { text } from '../../src/ui/text.ko';
@@ -22,18 +23,18 @@ test('새 게임 첫날은 맑고, 장부에 날씨와 내일 예보가 보인�
 test('폭풍인 날은 낚시가 닫히고, 정산 리포트에 새 날의 날씨가 나온다', async ({ page }) => {
   await visit(page, 'place.dock');
   const seed = (await gameState(page)).meta.seed;
-  const storm = findDay((d) => isJobClosedByWeather(data, seed, d, 'job.fishing'));
+  const storm = findDay((d) => isJobClosedByWeather(data, fateOf(seed), d, 'job.fishing'));
   await setup(page, { day: storm });
   await expect(page.getByTestId('fishing-closed')).toBeVisible();
   await expect(page.getByTestId('fishing-start')).toBeDisabled();
 
   await goToBed(page);
   const report = page.getByTestId('day-report');
-  const next = weatherOn(data, seed, storm + 1);
+  const next = weatherOn(data, fateOf(seed), storm + 1);
   await expect(report.getByTestId('weather-today')).toContainText(next.name);
   await expect(report.getByTestId('weather-forecast')).toBeVisible();
   await closeReport(page);
-  if (!isJobClosedByWeather(data, seed, storm + 1, 'job.fishing')) {
+  if (!isJobClosedByWeather(data, fateOf(seed), storm + 1, 'job.fishing')) {
     await visit(page, 'place.dock');
     await expect(page.getByTestId('fishing-closed')).toHaveCount(0);
     await expect(page.getByTestId('fishing-start')).toBeEnabled();

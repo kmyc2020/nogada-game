@@ -14,7 +14,7 @@ import {
   isWith,
 } from '../core/pets';
 import { postAt, postCrew } from '../core/posts';
-import type { GameState } from '../core/state';
+import type { CalledSky, GameState } from '../core/state';
 import { firstSteps, isNewcomer, todos, type Todo } from '../core/todo';
 import {
   happeningDef,
@@ -65,6 +65,8 @@ export interface WorldView {
   /** 보름·그믐과 오늘 온 하늘의 날(M8-07c) */
   moon: 'full' | 'new' | null;
   skies: SkyDef['look'][];
+  /** 용이 부른 하늘(M8-06e). 지도가 본다 */
+  called: CalledSky | null;
   /** 비 갠 이튿날(M8-07f) */
   rainbow: boolean;
   marketDay: boolean;
@@ -177,7 +179,7 @@ export function freshPlaces(state: GameState, data: GameData): Place[] {
     const rate = job ? firstRoundRate(state, data, jobId) : 0;
     if (!job || rate <= 0 || job.hours > left || isPlaceLocked(state, data, place)) return [];
     if (job.toolSlot && !state.tools.equipped[job.toolSlot]) return [];
-    if (isJobClosedByWeather(data, state.meta.seed, day, jobId)) return [];
+    if (isJobClosedByWeather(data, state.meta, day, jobId)) return [];
     if (
       jobId === data.jobs.haggle.id &&
       !state.inventory.some((l) => data.itemById[l.itemId]?.category !== 'supply')
@@ -284,9 +286,9 @@ function isTodaysPlace(state: GameState, data: GameData, place: Place): boolean 
 }
 
 /** 하늘의 날 이야기: 오늘이면 오늘 이야기, 며칠 안이면 다가온다는 이야기 */
-function skyTalk(data: GameData, day: number): string[] {
+function skyTalk(data: GameData, { meta }: GameState, day: number): string[] {
   return [
-    ...skyOn(data, day).flatMap((s) => s.today),
+    ...skyOn(data, meta, day).flatMap((s) => s.today),
     ...comingSkies(data, day).flatMap((c) => c.sky.hint),
   ];
 }
@@ -316,7 +318,9 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
-      favor || heart || proud ? null : [...skyTalk(data, state.clock.day).slice(0, 1), ...lines],
+      favor || heart || proud
+        ? null
+        : [...skyTalk(data, state, state.clock.day).slice(0, 1), ...lines],
   };
 }
 
@@ -350,11 +354,11 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const day = state.clock.day;
   const seed = state.meta.seed;
   const regionId = state.player.regionId;
-  const map = mapOn(data, regionId, day);
+  const map = mapOn(data, state.meta, regionId, day);
   const list = todos(state, data);
   const next = nextTodo(state, data);
   const fresh = new Set(freshPlaces(state, data).map((p) => p.id));
-  const weather = weatherOn(data, seed, day);
+  const weather = weatherOn(data, state.meta, day);
   const active = state.jobs.active;
   const today = happeningHere(state, data);
   const places: Record<string, PlaceState> = {};
@@ -364,7 +368,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     );
     const { type, site } = place.window;
     const closed =
-      type === 'fishing' && isJobClosedByWeather(data, seed, day, data.jobs.fishing.id);
+      type === 'fishing' && isJobClosedByWeather(data, state.meta, day, data.jobs.fishing.id);
     const locked = isPlaceLocked(state, data, place);
     places[place.id] = {
       locked,
@@ -395,7 +399,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     seasonId: seasonOf(data, day).id,
     weatherId: weather.id,
     moon: moonOn(data, day),
-    skies: skyOn(data, day).map((s) => s.look),
+    skies: skyOn(data, state.meta, day).map((s) => s.look),
+    called: state.meta.called,
     rainbow: isRainbowUp(state, data, day),
     marketDay: isMarketDay(data, day),
     guide: isNewcomer(state, data) ? (next?.placeId ?? null) : null,
@@ -462,7 +467,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     happening: happeningView(state, data),
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
     gossip: [
-      ...skyTalk(data, day),
+      ...skyTalk(data, state, day),
       ...(today && !isHappeningDone(state, data) ? [today.news] : []),
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),
       ...eventsOn(data, seed, day).map((e) => e.def.news),

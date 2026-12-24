@@ -198,7 +198,7 @@ export const scrollsLeft = (state: GameState, data: GameData): number =>
 
 /** 높은 산의 오늘 하늘. 마을과 같은 하늘인 곳은 null */
 export const fieldSky = (state: GameState, data: GameData, field: FieldDef) =>
-  field.high ? peakWeatherOn(data, state.meta.seed, state.clock.day) : null;
+  field.high ? peakWeatherOn(data, state.meta, state.clock.day) : null;
 
 /** 눈보라 치는 날이면 적이 세지고 전리품이 느는 정도, 아니면 null */
 export function blizzardAt(state: GameState, data: GameData, field: FieldDef) {

@@ -43,7 +43,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   const changes = villageChanges(state, data);
   const calm = changes.filter((c) => c.region === state.player.regionId).flatMap((c) => c.calm);
   effects.push(
-    ...weatherOn(data, state.meta.seed, state.clock.day).effects.filter(
+    ...weatherOn(data, state.meta, state.clock.day).effects.filter(
       (e) => !calm.includes(e.stat) || ('add' in e ? e.add > 0 : e.mul > 1),
     ),
   );
@@ -114,7 +114,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
     beaten: (siteId) => trailRecord(state, siteId).wins > 0,
     beatenDoor: (id) => (state.fields.doors[id] ?? 0) > 0,
     built: (id) => isBuilt(state, data, id),
-    skyToday: (id) => skyOn(data, state.clock.day).some((s) => s.id === id),
+    skyToday: (id) => skyOn(data, state.meta, state.clock.day).some((s) => s.id === id),
   };
 }
 

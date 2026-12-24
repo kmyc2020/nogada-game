@@ -21,13 +21,13 @@ const t = text.village.calendar;
 
 /** 그날 달력에 적을 것. 앞날의 날씨는 내일 예보까지만 안다 */
 function dayNotes(state: GameState, data: GameData, day: number) {
-  const { seed } = state.meta;
+  const { meta } = state;
   const today = state.clock.day;
   const weather =
     day <= today
-      ? weatherOn(data, seed, day)
+      ? weatherOn(data, meta, day)
       : day === today + 1
-        ? forecastFor(data, seed, today)
+        ? forecastFor(data, meta, today)
         : null;
   const moon = moonOn(data, day);
   const ripe =
@@ -36,11 +36,13 @@ function dayNotes(state: GameState, data: GameData, day: number) {
   return {
     weather,
     guess: day > today,
-    skies: skyOn(data, day).filter((s) => day <= today || isSkyKnown(data, s, today)),
+    skies: skyOn(data, meta, day).filter(
+      (s) => day <= today || meta.called?.day === day || isSkyKnown(data, s, today),
+    ),
     marks: [
       ...(isMarketDay(data, day) ? [{ emoji: '🎪', label: text.status.marketDay }] : []),
       ...(moon ? [{ emoji: moon === 'full' ? '🌕' : '🌑', label: t.moon[moon] }] : []),
-      ...(day <= today + 1 && isRainbowDay(data, seed, day)
+      ...(day <= today + 1 && isRainbowDay(data, meta, day)
         ? [{ emoji: '🌈', label: t.rainbow }]
         : []),
       ...(ripe > 0 ? [{ emoji: '🧺', label: t.ripe(ripe) }] : []),

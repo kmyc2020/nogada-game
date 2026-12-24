@@ -188,7 +188,7 @@ describe('최종 보스 숯덩이(M8-06b)', () => {
   it('이기면 장터에 모닥불이 남아 궂은 날에도 손님이 줄지 않는다', () => {
     const s = hunter();
     const visitors = () => statValue(s, data, 'haggle.customers');
-    while (weatherOn(data, s.meta.seed, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
+    while (weatherOn(data, s.meta, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
     const wet = visitors();
     const stable = statValue(s, data, 'carry.stability');
     s.fields.doors[COAL] = 0;
@@ -410,7 +410,7 @@ describe('최종 보스 번개 이무기(M8-06b)', () => {
     const s = hunter();
     const door = huntDoors(data).find(({ door }) => door.id === IMUGI)!.door;
     const stormy = (day: number) =>
-      day > 0 && door.guard!.hunt!.sky!.weather!.includes(weatherOn(data, s.meta.seed, day).id);
+      day > 0 && door.guard!.hunt!.sky!.weather!.includes(weatherOn(data, s.meta, day).id);
     let next = 0;
     for (let day = 1; day <= 400; day++) {
       s.clock.day = day;

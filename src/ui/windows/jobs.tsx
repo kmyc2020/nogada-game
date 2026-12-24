@@ -259,8 +259,8 @@ export function FishingWindow({ state, data, place }: WindowProps) {
     }))
     .filter((b) => b.owned > 0 || (b.supply && isUnlocked(state, data, b.supply.unlock)));
   const bait = baits.some((b) => b.id === choice && b.owned > 0) ? choice : null;
-  const weather = weatherOn(data, state.meta.seed, state.clock.day);
-  const closed = isJobClosedByWeather(data, state.meta.seed, state.clock.day, job.id)
+  const weather = weatherOn(data, state.meta, state.clock.day);
+  const closed = isJobClosedByWeather(data, state.meta, state.clock.day, job.id)
     ? text.world.closedNotice(`${weather.emoji} ${weather.name}`)
     : null;
   const season = seasonOf(data, state.clock.day).catches.filter((c) => c.mul > 1);

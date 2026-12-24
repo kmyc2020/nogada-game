@@ -512,6 +512,11 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     gear: { ...(s.gear as object), awake: [], awakeMiss: {} },
     legends: { ...(s.legends as object), last: {} },
   }),
+  // v38 → v39: 용이 부른 하늘(M8-06e)
+  38: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 39, called: null },
+  }),
 };
 
 export class MigrationError extends Error {

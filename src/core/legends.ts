@@ -71,9 +71,9 @@ export function isRightSky(
 ): boolean {
   const { moon, weather, high, rainbow, sky, next, fromHour } = def.when;
   const airOn = high ? peakWeatherOn : weatherOn;
-  const has = (d: number) => skyOn(data, d).some((s) => s.id === sky);
+  const has = (d: number) => skyOn(data, state.meta, d).some((s) => s.id === sky);
   if (moon && moonOn(data, day) !== moon) return false;
-  if (weather && airOn(data, state.meta.seed, day).id !== weather) return false;
+  if (weather && airOn(data, state.meta, day).id !== weather) return false;
   if (sky && !has(day) && !(next && has(day - 1))) return false;
   if (rainbow && !isRainbowUp(state, data, day)) return false;
   return hour >= (fromHour ?? 0);
@@ -400,7 +400,7 @@ export function legendsToday(state: GameState, data: GameData): LegendDef[] {
       return known && !empty && isUnlocked(state, data, field.unlock);
     }
     if (!isUnlocked(state, data, job.unlock)) return false;
-    if (isJobClosedByWeather(data, state.meta.seed, day, job.id)) return false;
+    if (isJobClosedByWeather(data, state.meta, day, job.id)) return false;
     if (rodNeeded(state, data, def)) return false;
     const start = Math.max(hour, def.when.fromHour ?? 0);
     return hoursLeftOf(state, data) >= job.hours && start + job.hours <= dayEndOf(state, data);

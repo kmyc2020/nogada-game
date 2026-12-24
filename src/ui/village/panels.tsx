@@ -273,7 +273,6 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
   const t = text.assets;
   const s = state.stats;
   const { day } = state.clock;
-  const seed = state.meta.seed;
   const loan = state.bank.loan ? state.bank.loan.principal + state.bank.loan.interest : 0;
   const parts = [
     { emoji: '👛', name: t.cash, value: state.player.money },
@@ -329,10 +328,10 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
           </Chip>
         </div>
         <SeasonLine data={data} day={day} />
-        <WeatherLine data={data} seed={seed} day={day} />
-        <SkyLine data={data} day={day} />
+        <WeatherLine data={data} fate={state.meta} day={day} />
+        <SkyLine data={data} fate={state.meta} day={day} />
         <HappeningLine data={data} state={state} />
-        <ForecastLine data={data} seed={seed} day={day} />
+        <ForecastLine data={data} fate={state.meta} day={day} />
       </section>
       <section class="stack stack--tight" data-testid="book-neighbors">
         <h3 class="section-title">🤝 {tv.neighbor.title}</h3>

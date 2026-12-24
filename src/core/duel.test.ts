@@ -1038,7 +1038,7 @@ describe('큰 사냥의 공격(M8-06a)', () => {
       const h = s.hazards.find((v) => v.kind === 'whirl');
       if (h?.kind !== 'whirl') throw new Error('소용돌이가 없습니다');
       Object.assign(s.foe, { phase: 'recover', until: 1e9, x: ARENA.left + 40, y: ARENA.top + 40 });
-      Object.assign(s.me, { x: mid.x + gap, y: mid.y, hp: s.me.maxHp, safeUntil: 0 });
+      Object.assign(s.me, { x: mid.x + gap, y: mid.y, hp: 1e4, maxHp: 1e4, safeUntil: 0 });
       return { s, h };
     };
 

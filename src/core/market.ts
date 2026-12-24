@@ -9,6 +9,7 @@
  */
 import type { GameData } from '../data';
 import { isMarketDay, seasonPriceMultiplier } from './calendar';
+import type { Fate } from './calendar';
 import { createRng } from './rng';
 import type { GameState, MarketCell } from './state';
 import type { SettleStep } from './time';
@@ -78,7 +79,7 @@ export function regionalBasePrice(data: GameData, regionId: string, itemId: stri
 /** 특정 날의 시세(실수, 포화·신선도·수수료 반영 전). 사건 배율은 저장 시드로 정해진다 */
 export function priceOn(
   data: GameData,
-  seed: string,
+  fate: Fate,
   regionId: string,
   itemId: string,
   x: number,
@@ -89,8 +90,8 @@ export function priceOn(
     regionalBasePrice(data, regionId, itemId) *
     marketDay *
     seasonPriceMultiplier(data, day, itemId) *
-    eventPriceMultiplier(data, seed, day, itemId) *
-    weatherPriceMultiplier(data, seed, day, itemId) *
+    eventPriceMultiplier(data, fate.seed, day, itemId) *
+    weatherPriceMultiplier(data, fate, day, itemId) *
     priceFactor(data, x)
   );
 }
@@ -111,7 +112,7 @@ export function referencePrice(
   itemId: string,
 ): number {
   const x = marketCell(state, regionId, itemId)?.x ?? 0;
-  return priceOn(data, state.meta.seed, regionId, itemId, x, state.clock.day);
+  return priceOn(data, state.meta, regionId, itemId, x, state.clock.day);
 }
 
 /** 화면에 보여 줄 오늘 시세(냥, 반올림) */
@@ -245,14 +246,7 @@ export function addSalePressure(
   qty: number,
 ): void {
   const region = (draft.market[regionId] ??= {});
-  const cell = (region[itemId] ??= newCell(
-    data,
-    draft.meta.seed,
-    regionId,
-    itemId,
-    0,
-    draft.clock.day,
-  ));
+  const cell = (region[itemId] ??= newCell(data, draft.meta, regionId, itemId, 0, draft.clock.day));
   cell.pressure += qty;
 }
 
@@ -260,7 +254,7 @@ export function addSalePressure(
 
 function newCell(
   data: GameData,
-  seed: string,
+  fate: Fate,
   regionId: string,
   itemId: string,
   x: number,
@@ -270,7 +264,7 @@ function newCell(
   return {
     x: first,
     pressure: 0,
-    history: [Math.round(priceOn(data, seed, regionId, itemId, first, day))],
+    history: [Math.round(priceOn(data, fate, regionId, itemId, first, day))],
   };
 }
 
@@ -295,7 +289,14 @@ export function initMarket(
       const category = data.market.categories[item.category];
       const sd = category ? stationarySd(category.volatility, category.meanReversion) : 0;
       const eps = createRng(seed, 'market.init', region.id, item.id).normal();
-      cells[item.id] = newCell(data, seed, region.id, item.id, clampX(data, sd * eps), day);
+      cells[item.id] = newCell(
+        data,
+        { seed, called: null },
+        region.id,
+        item.id,
+        clampX(data, sd * eps),
+        day,
+      );
     }
     market[region.id] = cells;
   }
@@ -319,8 +320,7 @@ export const marketStep: SettleStep = {
       const cells = (draft.market[region.id] ??= {});
       for (const item of data.items) {
         if (item.deprecated || item.keep) continue; // 팔지 않는 물건은 시세가 없다
-        const seed = draft.meta.seed;
-        const cell = (cells[item.id] ??= newCell(data, seed, region.id, item.id, 0, day));
+        const cell = (cells[item.id] ??= newCell(data, draft.meta, region.id, item.id, 0, day));
         const category = data.market.categories[item.category];
         cell.pressure = trim(cell.pressure * keepPressure);
         if (category && !draft.flags[MARKET_FROZEN_FLAG]) {
@@ -329,7 +329,9 @@ export const marketStep: SettleStep = {
             clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps),
           );
         }
-        cell.history.push(Math.round(priceOn(data, seed, region.id, item.id, cell.x, nextDay)));
+        cell.history.push(
+          Math.round(priceOn(data, draft.meta, region.id, item.id, cell.x, nextDay)),
+        );
         const extra = cell.history.length - data.market.historyDays;
         if (extra > 0) cell.history.splice(0, extra);
       }

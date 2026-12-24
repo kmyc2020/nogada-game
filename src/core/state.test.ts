@@ -34,6 +34,7 @@ describe('초기 상태', () => {
       seed: 'test-seed',
       createdAt: 1_700_000_000_000,
       debugUsed: false,
+      called: null,
     });
     expect(s.clock).toEqual({ day: 1, hour: data.game.calendar.dayStartHour, minute: 0 });
     expect(s.player.money).toBe(data.game.start.money);

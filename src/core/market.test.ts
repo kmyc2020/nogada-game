@@ -1,3 +1,4 @@
+import { fateOf } from './calendar';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { isMarketDay } from './calendar';
@@ -36,10 +37,10 @@ function withFish(s: GameState, itemId: string, qty: number, age = 0): GameState
 
 describe('시세 공식', () => {
   it('기준가 × 장날 배율 × exp(X), 변동 배율은 구간으로 제한', () => {
-    expect(priceOn(data, SEED, REGION, 'fish.mackerel', 0, 1)).toBe(30);
+    expect(priceOn(data, fateOf(SEED), REGION, 'fish.mackerel', 0, 1)).toBe(30);
     expect(isMarketDay(data, 5)).toBe(true);
-    expect(priceOn(data, SEED, REGION, 'fish.mackerel', 0, 5)).toBeCloseTo(36);
-    expect(priceOn(data, SEED, REGION, 'fish.mackerel', Math.log(1.1), 1)).toBeCloseTo(33);
+    expect(priceOn(data, fateOf(SEED), REGION, 'fish.mackerel', 0, 5)).toBeCloseTo(36);
+    expect(priceOn(data, fateOf(SEED), REGION, 'fish.mackerel', Math.log(1.1), 1)).toBeCloseTo(33);
     expect(priceFactor(data, 10)).toBe(data.market.priceFactorRange[1]);
     expect(priceFactor(data, -10)).toBe(data.market.priceFactorRange[0]);
   });
@@ -64,7 +65,9 @@ describe('새 게임 시세', () => {
       const cell = a[REGION]![item.id]!;
       expect(cell.pressure).toBe(0);
       expect(cell.history).toHaveLength(1);
-      expect(cell.history[0]).toBe(Math.round(priceOn(data, 'seed-a', REGION, item.id, cell.x, 1)));
+      expect(cell.history[0]).toBe(
+        Math.round(priceOn(data, fateOf('seed-a'), REGION, item.id, cell.x, 1)),
+      );
     }
   });
 

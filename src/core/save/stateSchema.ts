@@ -135,6 +135,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     seed: z.string().check(z.minLength(1)),
     createdAt: finite,
     debugUsed: z.boolean(),
+    called: z.nullable(z.strictObject({ day: pos, id: z.string() })),
   }),
   clock: z.strictObject({ day: pos, hour: nonNeg, minute: z.int().check(z.gte(0), z.lte(59)) }),
   player: z.strictObject({

@@ -1,3 +1,4 @@
+import { fateOf } from './calendar';
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import type { Action } from './actions';
@@ -24,7 +25,7 @@ function climber(sky: string, ready?: (s: GameState) => void): GameState {
   s.player.regionId = 'region.soljae';
   s.tools.owned.push('tool.weapon.sword5');
   s.tools.equipped['slot.weapon'] = 'tool.weapon.sword5';
-  while (peakWeatherOn(data, 'snow', s.clock.day).id !== sky) s.clock.day += 1;
+  while (peakWeatherOn(data, fateOf('snow'), s.clock.day).id !== sky) s.clock.day += 1;
   ready?.(s);
   return standIn(s, data, field);
 }
@@ -49,8 +50,11 @@ describe('눈마루(M8-08c ④)', () => {
   it('마을에 비가 오거나 흐리면 산에는 눈, 폭풍이면 눈보라가 온다', () => {
     const above = new Map<string, Set<string>>();
     for (let day = 1; day <= 400; day++) {
-      const below = weatherOn(data, 'sky', day).id;
-      above.set(below, (above.get(below) ?? new Set()).add(peakWeatherOn(data, 'sky', day).id));
+      const below = weatherOn(data, fateOf('sky'), day).id;
+      above.set(
+        below,
+        (above.get(below) ?? new Set()).add(peakWeatherOn(data, fateOf('sky'), day).id),
+      );
     }
     expect([...above.get('weather.rain')!]).toEqual(['weather.snow']);
     expect([...above.get('weather.cloudy')!]).toEqual(['weather.snow']);
@@ -131,7 +135,7 @@ describe('눈마루(M8-08c ④)', () => {
       s = structuredClone(r.state);
       if (found) break;
       do s.clock.day += 1;
-      while (peakWeatherOn(data, 'snow', s.clock.day).id !== 'weather.snow');
+      while (peakWeatherOn(data, fateOf('snow'), s.clock.day).id !== 'weather.snow');
       s = standIn(s, data, field);
     }
     expect(found).toBe(1);

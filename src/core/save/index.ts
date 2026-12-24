@@ -175,6 +175,12 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   for (const meal of [state.kitchen.meal, state.kitchen.second])
     if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
       problems.push(`먹은 음식 ${meal.itemId}`);
+  const { called } = state.meta;
+  if (
+    called &&
+    ![...data.world.weather.kinds, ...data.world.sky.kinds].some((k) => k.id === called.id)
+  )
+    problems.push(`부른 하늘 ${called.id}`);
   const { owned } = state.pets;
   for (const { no, kind, way, up } of owned) {
     if (!petForms(data, kind)[up]) problems.push(`펫 ${kind}+${up}`);
