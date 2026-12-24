@@ -14,6 +14,7 @@ import { lastLevel } from './petUp';
 import { metAttr, petLevel, soarOf } from './pets';
 import { secretOpen } from './secrets';
 import type { GameState } from './state';
+import { isBuilt } from './works';
 
 /** 남은 것 하나: 이름을 모르면 null(아직 소문도 못 들은 전설) */
 export type LedgerLeft = string | null;
@@ -30,6 +31,7 @@ export type LedgerId =
   | 'awake'
   | 'final'
   | 'deep'
+  | 'sky'
   | 'door'
   | 'secret'
   | 'pet'
@@ -85,6 +87,14 @@ const ROWS: Record<LedgerId, Row> = {
     cells: (state, data) => [
       { done: lordBeaten(state), left: data.enemyById[data.abyss.lord.foe]!.name },
     ],
+  },
+  // 하늘 나루의 다섯 단계(M8-11b)
+  sky: {
+    emoji: '🌈',
+    cells: (state, data) =>
+      data.works.projects.flatMap((p) =>
+        p.sky ? [{ done: isBuilt(state, data, p.id), left: p.name }] : [],
+      ),
   },
   door: {
     emoji: '⛩️',

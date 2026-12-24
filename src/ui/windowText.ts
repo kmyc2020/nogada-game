@@ -80,6 +80,7 @@ export const windowText = {
       awake: '깨운 전설 장비와 도구',
       final: '이긴 최종 보스',
       deep: '끝없는 굴 100층의 초최종 보스',
+      sky: '하늘 나루',
       door: '이겨 본 돌문',
       secret: '열어 본 숨은 곳',
       pet: '펫 도감 · 속성마다 한 칸',
@@ -476,7 +477,11 @@ export const windowText = {
     ],
   },
   works: {
-    tabs: { project: '마을 사업', asset: '설비' },
+    tabs: { project: '마을 사업', asset: '설비', sky: '하늘 나루' },
+    skyHelp: [
+      '마을 남쪽 나루터 끝에서 구름 위로 이어집니다. 차례대로 하나씩 짓습니다.',
+      '돈은 여러 번에 나누어 낼 수 있습니다. 다 지은 곳은 걸어서 올라가 볼 수 있습니다.',
+    ],
     stage: { building: '공사 중', done: '완공' },
     dividend: (m: string) => `완공되면 밤마다 +${m}`,
     money: '출자금',

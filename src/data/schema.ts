@@ -2666,6 +2666,8 @@ export const worksSchema = z.strictObject({
         dividend: z.number().int().nonnegative(),
         /** 마지막 사업: 완공하면 엔딩 */
         finale: z.boolean().optional(),
+        /** 하늘 나루의 한 단계(M8-11b). 차례대로 짓고, 다 지은 만큼 마을 남쪽 하늘에 구름섬이 이어진다 */
+        sky: z.literal(true).optional(),
       }),
     )
     .min(1),
@@ -3312,13 +3314,15 @@ export const placeSchema = z.strictObject({
       'lot',
       'hearth',
       'waystone',
+      // 그림은 works가 그리고 자리만 막는다(하늘 나루)
+      'sky',
     ]),
     ...rect,
     color: color.optional(),
   }),
   /** 장소 창 위쪽 그림 */
   scene: z.strictObject({
-    back: z.enum(['room', 'home', 'market', 'road', 'cave', 'sea', 'field']),
+    back: z.enum(['room', 'home', 'market', 'road', 'cave', 'sea', 'field', 'sky']),
     wall: color,
     shelf: z.array(emoji).max(6),
   }),
@@ -3337,7 +3341,19 @@ export type Place = z.infer<typeof placeSchema>;
 /** 땅. 뒤에 적은 것이 앞의 것을 덮는다(바다 위의 부두) */
 const areasSchema = z.array(
   z.strictObject({
-    kind: z.enum(['hill', 'road', 'plaza', 'sand', 'sea', 'pier', 'stone', 'field']),
+    kind: z.enum([
+      'hill',
+      'road',
+      'plaza',
+      'sand',
+      'sea',
+      'pier',
+      'stone',
+      'field',
+      'sky',
+      'cloud',
+      'rainbow',
+    ]),
     ...rect,
   }),
 );
@@ -3416,6 +3432,12 @@ export const mapsSchema = z.strictObject({
                 'icehouse',
                 'beacon',
                 'lanterns',
+                // 하늘 나루(M8-11b)
+                'skygate',
+                'airship',
+                'nest',
+                'cloudfarm',
+                'skymarket',
               ]),
               ...rect,
             }),
@@ -3426,6 +3448,21 @@ export const mapsSchema = z.strictObject({
         /** 바닷길이 열린 날에만 걸어갈 수 있는 땅과 그 끝의 자리(M8-06d) */
         seaIsle: z
           .strictObject({ areas: z.array(z.strictObject(rect)).min(1), place: placeSchema })
+          .optional(),
+        /** 하늘 나루(M8-11b): 지은 단계까지 지도가 height로 길어지고 그 땅과 자리가 더해진다. 그림은 works에 둔다 */
+        skyIsle: z
+          .strictObject({
+            height: positive,
+            parts: z
+              .array(
+                z.strictObject({
+                  project: contentId,
+                  areas: areasSchema,
+                  places: z.array(placeSchema),
+                }),
+              )
+              .min(1),
+          })
           .optional(),
         /** 고용한 일꾼이 서 있을 자리(일터 ID별) */
         crews: z.record(contentId, z.array(point).min(1)),

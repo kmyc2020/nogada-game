@@ -2,7 +2,15 @@
 import { ledgerFull } from '../core/ledger';
 import { gradeColor, rarityOf } from '../core/rarity';
 import { lordBeaten } from '../core/abyss';
-import { comingSkies, isMarketDay, mapNow, mapOn, moonOn, seasonOf, skyOn } from '../core/calendar';
+import {
+  comingSkies,
+  isMarketDay,
+  mapNow,
+  moonOn,
+  seasonOf,
+  skyOn,
+  skySteps,
+} from '../core/calendar';
 import { farmPlots, isFarmUnlocked, ripeDay } from '../core/farm';
 import { isUnlocked, statValue } from '../core/progression';
 import { STAT } from '../core/statIds';
@@ -72,6 +80,8 @@ export interface WorldView {
   skies: SkyDef['look'][];
   /** 용이 부른 하늘(M8-06e). 지도가 본다 */
   called: CalledSky | null;
+  /** 지은 하늘 나루의 단계 수(M8-11b). 지도가 본다 */
+  steps: number;
   /** 비 갠 이튿날(M8-07f) */
   rainbow: boolean;
   marketDay: boolean;
@@ -361,7 +371,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const day = state.clock.day;
   const seed = state.meta.seed;
   const regionId = state.player.regionId;
-  const map = mapOn(data, state.meta, regionId, day);
+  const map = mapNow(state, data);
   const list = todos(state, data);
   const next = nextTodo(state, data);
   const fresh = new Set(freshPlaces(state, data).map((p) => p.id));
@@ -409,6 +419,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     moon: moonOn(data, day),
     skies: skyOn(data, state.meta, day).map((s) => s.look),
     called: state.meta.called,
+    steps: skySteps(state, data),
     twin: lordBeaten(state),
     rainbow: isRainbowUp(state, data, day),
     marketDay: isMarketDay(data, day),

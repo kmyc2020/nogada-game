@@ -326,3 +326,15 @@ test('맛보기: 100층의 해 먹는 어둠에게 도전하고, 해 조각으�
   await page.getByTestId('gear-upgrade').click();
   await expect(plus).toContainText('+6');
 });
+
+test('맛보기: 첫 다리 값을 내면 공사가 시작되고, 다 지은 구름섬 장터에서 판다(M8-11b)', async ({
+  page,
+}) => {
+  await page.goto('/?try=sky');
+  await expect(page.getByTestId('project-panel')).toContainText('하늘다리');
+  await page.getByTestId('fund-all').click();
+  await page.getByTestId('fund').click();
+  await expect(page.getByTestId('project-building')).toBeVisible();
+  await page.goto('/?try=sky.full');
+  await expect(page.getByTestId('place-market')).toContainText('하늘 장터');
+});

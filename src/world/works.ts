@@ -2,6 +2,7 @@
 import type { RegionMap } from '../data';
 import { shadow, type Ctx } from '../gfx/figure';
 import { emoji, shade } from './art';
+import { drawSkyWork } from './skyIsle';
 
 export type WorkArt = RegionMap['works'][number];
 /** none = 아직, building = 공사 중, done = 다 됨, rest = 쉬는 설비, party = 잔치가 한창 */
@@ -70,6 +71,7 @@ export function drawWork(g: Ctx, w: WorkArt, look: WorkLook, now: number): void 
     return;
   }
   const ready = look !== 'none' && look !== 'building';
+  if (ready) drawSkyWork(g, w, now);
   switch (w.kind) {
     case 'ship': {
       const by = bottom - 16 + Math.sin(now / 900) * 2.5;

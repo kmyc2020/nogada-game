@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fateOf, mapOn } from '../core/calendar';
 import { getGameData } from '../data';
 import {
   buildWalkMap,
@@ -13,13 +14,26 @@ import {
 
 const data = getGameData();
 const { radius } = data.maps.walk;
-const maps = data.maps.maps.map((def) => buildWalkMap(def, radius));
+// 하늘 나루는 한 단계만 지었을 때도 다 지었을 때도 막힘없이 걸어야 한다(M8-11b)
+const sky = [1, 2, 3, 4, 5].map((n) => mapOn(data, fateOf('walk'), 'region.mulbitnaru', 3, n));
+const maps = [...data.maps.maps, ...sky].map((def) => buildWalkMap(def, radius));
 const pt = ([x, y]: readonly [number, number]): Point => ({ x, y });
 
 describe('마을 지도 (MV-01)', () => {
+  it('구름섬 길목은 똑바로 걸어 오르내릴 수 있다', () => {
+    const def = sky[4]!;
+    for (const [x, from, to] of [
+      [488, 1060, 1300],
+      [420, 1300, 1560],
+      [540, 1300, 1560],
+    ] as const)
+      for (let y = from; y < to; y += 2)
+        expect(canStand(def, x, y, radius), `${x},${y}`).toBe(true);
+  });
+
   for (const map of maps) {
     const { def } = map;
-    describe(def.region, () => {
+    describe(`${def.region} ${def.height} ${def.places.length}`, () => {
       it('시작 자리와 모든 장소의 문 앞에 설 수 있다', () => {
         expect(canStand(def, def.spawn[0], def.spawn[1], radius)).toBe(true);
         const stuck = def.places.filter((p) => !canStand(def, p.at[0], p.at[1], radius));

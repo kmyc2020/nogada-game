@@ -81,6 +81,8 @@ export function createBuilder(host: {
   const target = (): ProjectDef | null => {
     if (!active()) return null;
     const open = data.works.projects.filter((p) => {
+      // 하늘 나루는 엔딩 뒤에 넘치는 돈을 쓰는 곳이라 본편을 재는 봇은 짓지 않는다
+      if (p.sky) return false;
       const stage = projectStage(get(), p);
       return (stage === 'none' || stage === 'funding') && isUnlocked(get(), data, p.unlock);
     });

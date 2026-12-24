@@ -122,8 +122,9 @@ export const isBuilt = (state: GameState, data: GameData, id: string): boolean =
   return !!project && projectStage(state, project) === 'done';
 };
 
+/** 완공한 마을 사업 수. 하늘 나루는 따로 센다 */
 export const builtCount = (state: GameState, data: GameData) =>
-  data.works.projects.filter((p) => projectStage(state, p) === 'done').length;
+  data.works.projects.filter((p) => !p.sky && projectStage(state, p) === 'done').length;
 
 /** 엔딩을 여는 마지막 사업이 완공된 날(아직이면 null) — M6-06 */
 export function finaleDay(state: GameState, data: GameData): number | null {

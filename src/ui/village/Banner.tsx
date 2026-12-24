@@ -192,6 +192,23 @@ function drawScene(
       for (let x = 0; x < w; x += 30) g.fillRect(x, floor + 4, 2, H);
       break;
     }
+    case 'sky': {
+      const puff = (x: number, y: number, r: number) => {
+        g.beginPath();
+        g.ellipse(x, y, r * 1.6, r, 0, 0, 7);
+        g.fill();
+      };
+      g.fillStyle = night ? '#3b4678' : '#a9d8f5';
+      g.fillRect(0, 0, w, H);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      for (let i = 0; i < 5; i++)
+        puff(((i * 97 + now / 90) % (w + 90)) - 40, 22 + noise(i, 3) * 40, 9);
+      g.fillStyle = night ? '#c3cdea' : '#ffffff';
+      for (let x = 0; x < w + 30; x += 30) puff(x, 90 + noise(x, 5) * 8, 17);
+      g.fillRect(0, 92, w, H);
+      shelf.forEach((e, i) => emoji(g, e, 34 + i * 42, floor - 4, 24));
+      break;
+    }
     case 'field':
     case 'road': {
       g.fillStyle = night ? '#3b4678' : wall;

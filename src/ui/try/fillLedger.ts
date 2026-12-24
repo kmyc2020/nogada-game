@@ -35,7 +35,11 @@ export function fillLedger(s: GameState, data: GameData, full: boolean): void {
     if (!s.tools.owned.includes(id)) s.tools.owned.push(id);
     s.gear.awake.push(id);
   }
-  if (full) s.stats[LORD_STAT] = 1;
+  if (full) {
+    s.stats[LORD_STAT] = 1;
+    for (const p of data.works.projects)
+      if (p.sky) s.works.projects[p.id] = { paid: p.money, items: {}, startedDay: 1 - p.days };
+  }
   const { fields } = data.fields;
   for (const { id } of most(
     fields.flatMap((f) => f.doors),

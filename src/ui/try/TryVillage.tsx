@@ -324,6 +324,35 @@ const PRESETS: Record<string, Preset> = {
       for (const x of awakenItems(data)) addToInventory(s.inventory, x.id, 1);
     },
   },
+  // 하늘 나루: 다 지은 구름섬(sky.full)과, 큰장을 짓고 돈이 넘쳐 이제 첫 다리를 놓을 사업소(sky)
+  'sky.full': {
+    place: 'place.sky_market',
+    prepare(s, data) {
+      PRESETS.sky!.prepare(s, data);
+      for (const p of data.works.projects)
+        s.works.projects[p.id] = {
+          paid: p.money,
+          items: Object.fromEntries(p.needs.map((n, i) => [i, n.qty])),
+          startedDay: 1 - p.days,
+        };
+      for (const { id } of data.pets.pets.slice(0, 3)) addPet(s, data, id);
+      addToInventory(s.inventory, 'fish.moon_bream', 60);
+    },
+  },
+  sky: {
+    place: 'place.works',
+    prepare(s, data) {
+      s.player.gradeId = data.grades.at(-1)!.id;
+      s.player.money = 20_000_000;
+      s.stats[RECORD.earned] = 5_000_000;
+      const grand = data.works.projects.find((p) => p.finale)!;
+      s.works.projects[grand.id] = {
+        paid: grand.money,
+        items: Object.fromEntries(grand.needs.map((n, i) => [i, n.qty])),
+        startedDay: 1 - grand.days,
+      };
+    },
+  },
   // 바닷길이 열린 날의 섬. 해녀 명인이라 푸른 바다 심장의 문이 반드시 있다(M8-06d)
   searoad: {
     place: 'place.isl_searoad',

@@ -1,6 +1,7 @@
 /**
  * 마을 그림 도구 (MV-02): 땅·건물·소품을 간단한 도형으로 그린다. 상태를 바꾸지 않는다.
  */
+import { drawClouds, drawRainbow, drawSky } from './skyIsle';
 import { drawGlow } from '../gfx/glow';
 import type { FieldDef, Place, RegionMap } from '../data';
 import { textScale } from '../gfx/comfort';
@@ -128,7 +129,17 @@ export function shade(hex: string, by: number): string {
 
 // ── 땅 ─────────────────────────────────────────────────────
 
-const GROUND_ORDER = [['hill'], ['sand'], ['sea'], ['road', 'plaza'], ['stone'], ['pier']] as const;
+const GROUND_ORDER = [
+  ['hill'],
+  ['sand'],
+  ['sea'],
+  ['sky'],
+  ['cloud'],
+  ['rainbow'],
+  ['road', 'plaza'],
+  ['stone'],
+  ['pier'],
+] as const;
 
 /** 땅 그림에 필요한 것 */
 type Terrain = Pick<RegionMap, 'width' | 'height' | 'areas'> & {
@@ -198,6 +209,7 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
         }
       }
     }
+    if (kind === 'cloud') drawClouds(g, list);
     for (const a of list) {
       if (kind === 'hill') {
         g.fillStyle = pal.hill;
@@ -229,7 +241,9 @@ export function drawGround(g: Ctx, def: Terrain, seasonId: string, view: Rect) {
         g.fillRect(a.x, a.y, a.w, a.h);
         g.fillStyle = '#5fadd0';
         g.fillRect(a.x, a.y, a.w, 26);
-      } else if (kind === 'stone') drawStone(g, a);
+      } else if (kind === 'sky') drawSky(g, a);
+      else if (kind === 'rainbow') drawRainbow(g, a);
+      else if (kind === 'stone') drawStone(g, a);
       else if (kind === 'pier') drawPier(g, a);
     }
   }
@@ -284,6 +298,7 @@ export function drawWaves(g: Ctx, def: Terrain, view: Rect, now: number) {
   const wet = (a: Rect) => seas.some((s) => overlaps(a, s));
   for (const a of areasIn(def, ['stone'], view)) if (wet(a)) drawStone(g, a);
   for (const a of areasIn(def, ['pier'], view)) if (wet(a)) drawPier(g, a);
+  for (const a of areasIn(def, ['rainbow'], view)) drawRainbow(g, a);
 }
 
 function drawSea(g: Ctx, a: Rect, view: Rect, now: number) {
@@ -1064,6 +1079,8 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'sky':
+      break;
     case 'hearth': {
       ground();
       box(g, a.x, a.y + 18, a.w, a.h - 18, 4, '#b58a5c');

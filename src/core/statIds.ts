@@ -65,6 +65,7 @@ export const STAT = {
   combatCounter: 'combat.counter',
   combatDashCut: 'combat.dashCut',
   walkSpeed: 'walk.speed',
+  petsXpMul: 'pets.xpMul',
   roundYield: 'round.yield',
   mealPower: 'meal.power',
   supplySave: 'supply.save',

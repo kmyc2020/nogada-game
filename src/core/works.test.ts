@@ -7,8 +7,9 @@ import { conditionProgress, isUnlocked, statValue } from './progression';
 import { reduce } from './reducer';
 import { netWorth } from './selectors';
 import { createInitialState, type GameState } from './state';
+import { skySteps } from './calendar';
 import { STAT } from './statIds';
-import { boostedSite, isBuilt, projectStage, totalUpkeep } from './works';
+import { boostedSite, builtCount, isBuilt, projectStage, totalUpkeep } from './works';
 
 const data = getGameData();
 const rich = (edit: (s: GameState) => void = () => {}): GameState => {
@@ -233,5 +234,51 @@ describe('마을 사업 (M6-02)', () => {
       ages.push(s.inventory[0]?.age);
     }
     expect(ages).toEqual([0, 1, 1, 2]);
+  });
+});
+
+describe('하늘 나루 (M8-11b)', () => {
+  const steps = data.works.projects.filter((p) => p.sky);
+  const finale = data.works.projects.find((p) => p.finale)!;
+  const ended = () =>
+    rich((s) => {
+      s.player.money = 50_000_000;
+      s.works.projects[finale.id] = { paid: finale.money, items: {}, startedDay: 1 - finale.days };
+      finale.needs.forEach((n, i) => (s.works.projects[finale.id]!.items[i] = n.qty));
+    });
+  const fund = (id: string): Action => ({
+    type: 'project/fund',
+    projectId: id,
+    amount: data.projectById[id]!.money,
+  });
+
+  it('큰장을 지은 뒤 앞 단계가 완공되어야 다음을 짓는다', () => {
+    expect(steps).toHaveLength(5);
+    expect(reason(rich(), fund(steps[0]!.id))).not.toBeNull();
+    let s = ended();
+    const villageCount = builtCount(s, data);
+    steps.forEach((p, i) => {
+      expect(skySteps(s, data)).toBe(i);
+      const next = steps[i + 1];
+      s = run(s, fund(p.id)).state;
+      expect(projectStage(s, p)).toBe('building');
+      if (next) expect(reason(s, fund(next.id))).not.toBeNull();
+      s = structuredClone(s);
+      s.clock.day += p.days;
+    });
+    expect(skySteps(s, data)).toBe(5);
+    // 마을 사업을 세는 조건에는 들어가지 않는다
+    expect(builtCount(s, data)).toBe(villageCount);
+  });
+
+  it('장터는 아무리 팔아도 값이 그대로이고, 밭은 철을 가리지 않고, 펫은 두 배로 자란다', () => {
+    const s = structuredClone(ended());
+    const item = data.items.find((i) => i.category === 'fish')!;
+    const depth = marketDepth(s, data, item.id);
+    for (const p of steps)
+      s.works.projects[p.id] = { paid: p.money, items: {}, startedDay: s.clock.day - p.days };
+    expect(marketDepth(s, data, item.id)).toBeGreaterThan(depth * 100_000);
+    for (const crop of data.farm.crops) expect(canGrow(s, data, crop)).toBe(true);
+    expect(statValue(s, data, STAT.petsXpMul)).toBe(2);
   });
 });

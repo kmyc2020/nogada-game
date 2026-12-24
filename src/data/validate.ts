@@ -1131,12 +1131,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[map.region]) push(file, `${at}.region`, `없는 지역입니다: ${map.region}`);
     if (maps.maps.findIndex((m) => m.region === map.region) !== i)
       push(file, `${at}.region`, `지역의 지도가 두 개입니다: ${map.region}`);
-    [...map.places, ...(map.seaIsle ? [map.seaIsle.place] : [])].forEach((place, j) => {
+    const skyParts = map.skyIsle?.parts ?? [];
+    const skyWorks = works.projects.filter((p) => p.sky).map((p) => p.id);
+    if (map.skyIsle && skyParts.map((p) => p.project).join() !== skyWorks.join())
+      push(file, `${at}.skyIsle`, '하늘 나루의 단계와 차례가 works.json과 다릅니다');
+    [
+      ...map.places,
+      ...(map.seaIsle ? [map.seaIsle.place] : []),
+      ...skyParts.flatMap((p) => p.places),
+    ].forEach((place, j) => {
       const path = `${at}.places[${j}]`;
       if (placeById[place.id]) push(file, `${path}.id`, `ID가 중복되었습니다: ${place.id}`);
       placeById[place.id] = place;
       const [x, y] = place.at;
-      if (x < 0 || y < 0 || x > map.width || y > map.height)
+      if (x < 0 || y < 0 || x > map.width || y > (map.skyIsle?.height ?? map.height))
         push(file, `${path}.at`, '지도 밖입니다');
       const { type, site } = place.window;
       const sites: Partial<Record<PlaceWindow['type'], Record<string, { region: string }>>> = {

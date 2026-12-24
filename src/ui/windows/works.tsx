@@ -47,7 +47,9 @@ const tw = windowText.works;
 type P = { state: GameState; data: GameData };
 
 export function WorksWindow({ state, data, place }: WindowProps) {
-  const [tab, setTab] = useState<'project' | 'asset'>('project');
+  const [tab, setTab] = useState<'project' | 'asset' | 'sky'>(() =>
+    finaleDay(state, data) === null ? 'project' : 'sky',
+  );
   const site = place.window.site ? data.projectById[place.window.site] : undefined;
   if (site)
     return (
@@ -62,14 +64,15 @@ export function WorksWindow({ state, data, place }: WindowProps) {
         tabs={[
           { id: 'project', emoji: '🏗️', label: tw.tabs.project },
           { id: 'asset', emoji: '🚢', label: tw.tabs.asset },
+          { id: 'sky', emoji: '🌈', label: tw.tabs.sky },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'project' ? (
-        <Projects state={state} data={data} />
-      ) : (
+      {tab === 'asset' ? (
         <Assets state={state} data={data} />
+      ) : (
+        <Projects key={tab} state={state} data={data} sky={tab === 'sky'} />
       )}
     </div>
   );
@@ -115,10 +118,11 @@ function Picture({ data, id, look }: { data: GameData; id: string; look: WorkLoo
       if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
       if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sky = data.projectById[id]?.sky;
       const wet = art && ['ship', 'pier', 'beacon'].includes(art.kind);
       g.fillStyle = '#cfe8f2';
       g.fillRect(0, 0, w, h);
-      g.fillStyle = wet ? '#4c9bbf' : '#93c270';
+      g.fillStyle = wet ? '#4c9bbf' : sky ? '#f8fbff' : '#93c270';
       g.fillRect(0, h * (wet ? 0.45 : 0.62), w, h);
       const k = Math.min((w - 40) / box.w, (h - 34) / box.h, 2.2);
       g.translate(w / 2, h - 12);
@@ -136,15 +140,15 @@ function Picture({ data, id, look }: { data: GameData; id: string; look: WorkLoo
 
 // ── 마을 사업 ──────────────────────────────────────────────
 
-function Projects({ state, data }: P) {
-  const list = data.works.projects.filter((p) => !p.finale);
+function Projects({ state, data, sky }: P & { sky: boolean }) {
+  const list = data.works.projects.filter((p) => !p.finale && !!p.sky === sky);
   const [picked, setPicked] = useState(
-    () => (list.find((p) => projectStage(state, p) !== 'done') ?? list[0]!).id,
+    () => (list.find((p) => projectStage(state, p) !== 'done') ?? list.at(sky ? -1 : 0)!).id,
   );
   const project = data.projectById[picked]!;
   return (
     <>
-      <Tiles label={tw.tabs.project} testId="projects">
+      <Tiles label={sky ? tw.tabs.sky : tw.tabs.project} testId="projects">
         {list.map((p) => {
           const stage = projectStage(state, p);
           return (
@@ -168,7 +172,7 @@ function Projects({ state, data }: P) {
       </Tiles>
       <Project key={project.id} state={state} data={data} project={project} />
       <Help>
-        {tw.projectHelp.map((line) => (
+        {(sky ? tw.skyHelp : tw.projectHelp).map((line) => (
           <p key={line}>{line}</p>
         ))}
       </Help>

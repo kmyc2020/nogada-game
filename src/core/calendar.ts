@@ -103,15 +103,39 @@ export function comingSkies(data: GameData, today: number): { sky: SkyDef; day: 
     .sort((a, b) => a.day - b.day);
 }
 
+/** 다 지은 하늘 나루의 단계 수(M8-11b). 차례대로만 지을 수 있다 */
+export const skySteps = (state: GameState, data: GameData): number =>
+  data.works.projects.filter((p) => {
+    const started = state.works.projects[p.id]?.startedDay;
+    return p.sky && started != null && started + p.days <= state.clock.day;
+  }).length;
+
 const isles = new WeakMap<RegionMap, RegionMap>();
-/** 오늘의 마을 지도: 바닷길이 열린 날에는 모랫길과 그 끝의 자리가 더해진다(M8-06d) */
+const skies = new WeakMap<RegionMap, RegionMap[]>();
+/** 구름섬이 steps 단계까지 이어진 지도. 같은 단계면 늘 같은 것을 준다 */
+function withSky(map: RegionMap, steps: number): RegionMap {
+  const { skyIsle } = map;
+  if (!skyIsle || steps <= 0) return map;
+  let made = skies.get(map);
+  if (!made) skies.set(map, (made = []));
+  const parts = skyIsle.parts.slice(0, steps);
+  return (made[steps] ??= {
+    ...map,
+    height: skyIsle.height,
+    areas: [...map.areas, ...parts.flatMap((p) => p.areas)],
+    places: [...map.places, ...parts.flatMap((p) => p.places)],
+  });
+}
+
+/** 오늘의 마을 지도: 바닷길이 열린 날에는 모랫길과 그 끝의 자리가(M8-06d), 하늘 나루를 지었으면 구름섬이 더해진다 */
 export function mapOn(
   data: GameData,
   fate: Pick<Fate, 'called'>,
   regionId: string,
   day: number,
+  steps: number,
 ): RegionMap {
-  const map = data.mapByRegion[regionId]!;
+  const map = withSky(data.mapByRegion[regionId]!, steps);
   const { seaIsle } = map;
   if (!seaIsle || !skyOn(data, fate, day).some((s) => s.look === 'searoad')) return map;
   let open = isles.get(map);
@@ -127,4 +151,4 @@ export function mapOn(
 }
 
 export const mapNow = (state: GameState, data: GameData): RegionMap =>
-  mapOn(data, state.meta, state.player.regionId, state.clock.day);
+  mapOn(data, state.meta, state.player.regionId, state.clock.day, skySteps(state, data));

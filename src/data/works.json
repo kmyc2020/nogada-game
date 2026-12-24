@@ -84,7 +84,10 @@
           "stat": "farm.plots",
           "add": 6
         },
-        { "stat": "luck.farm", "add": 2 }
+        {
+          "stat": "luck.farm",
+          "add": 2
+        }
       ],
       "site": {
         "id": "worksite.field",
@@ -313,6 +316,127 @@
         }
       ],
       "dividend": 1500
+    },
+    {
+      "id": "project.sky_bridge",
+      "name": "하늘다리",
+      "emoji": "🌈",
+      "desc": "나루터 끝에서 구름 위로 무지개다리를 놓습니다.",
+      "result": "다리를 건너면 구름섬입니다. 마을에서 걷는 걸음이 가벼워집니다.",
+      "unlock": {
+        "project": "project.grand"
+      },
+      "sky": true,
+      "money": 150000,
+      "needs": [],
+      "days": 3,
+      "effects": [
+        {
+          "stat": "walk.speed",
+          "mul": 1.25
+        }
+      ],
+      "dividend": 0
+    },
+    {
+      "id": "project.sky_ship",
+      "name": "뜬 배",
+      "emoji": "⛵",
+      "desc": "바다가 아니라 하늘을 가는 배를 구름섬에 맵니다.",
+      "result": "다른 고장까지 1시간 빨리, 삯 1냥에 가고 짐을 60칸 더 싣습니다.",
+      "unlock": {
+        "project": "project.sky_bridge"
+      },
+      "sky": true,
+      "money": 500000,
+      "needs": [],
+      "days": 4,
+      "effects": [
+        {
+          "stat": "travel.hoursCut",
+          "add": 1
+        },
+        {
+          "stat": "travel.fareMul",
+          "mul": 0.00001
+        },
+        {
+          "stat": "cargo.capacity",
+          "add": 60
+        }
+      ],
+      "dividend": 0
+    },
+    {
+      "id": "project.sky_nest",
+      "name": "용의 둥지",
+      "emoji": "🪺",
+      "desc": "구름 위에 큰 둥지를 짓습니다. 펫들이 하늘 바람을 맞으며 자랍니다.",
+      "result": "모든 펫이 얻는 경험치가 두 배가 됩니다.",
+      "unlock": {
+        "project": "project.sky_ship"
+      },
+      "sky": true,
+      "money": 1200000,
+      "needs": [],
+      "days": 5,
+      "effects": [
+        {
+          "stat": "pets.xpMul",
+          "mul": 2
+        }
+      ],
+      "dividend": 0
+    },
+    {
+      "id": "project.sky_farm",
+      "name": "구름 밭",
+      "emoji": "🌾",
+      "desc": "비도 가뭄도 없는 구름 위에 밭을 일굽니다.",
+      "result": "밭이 10칸 늘고, 철과 상관없이 아무 씨앗이나 심습니다. 귀한 싹도 더 잘 틉니다.",
+      "unlock": {
+        "project": "project.sky_nest"
+      },
+      "sky": true,
+      "money": 2500000,
+      "needs": [],
+      "days": 5,
+      "effects": [
+        {
+          "stat": "farm.plots",
+          "add": 10
+        },
+        {
+          "stat": "farm.allSeason",
+          "add": 1
+        },
+        {
+          "stat": "luck.farm",
+          "add": 3
+        }
+      ],
+      "dividend": 0
+    },
+    {
+      "id": "project.sky_market",
+      "name": "하늘 장터",
+      "emoji": "🏮",
+      "desc": "구름 위에 온 세상이 모이는 장터를 엽니다.",
+      "result": "어느 장터에서나 아무리 많이 팔아도 값이 떨어지지 않습니다.",
+      "unlock": {
+        "project": "project.sky_farm"
+      },
+      "sky": true,
+      "money": 5000000,
+      "needs": [],
+      "days": 6,
+      "effects": [
+        {
+          "stat": "market.depthMul",
+          "mul": 1000000
+        }
+      ],
+      "dividend": 0
     }
   ]
 }

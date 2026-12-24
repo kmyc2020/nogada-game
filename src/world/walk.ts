@@ -33,6 +33,7 @@ const SOLID_ART = new Set<Place['art']['kind']>([
   'cart',
   'board',
   'pile',
+  'sky',
   'farm',
   'yard',
   'cave',
@@ -70,7 +71,7 @@ export function canStand(def: Land, x: number, y: number, r: number): boolean {
     [0, r],
   ] as const) {
     const g = groundAt(def, x + dx, y + dy);
-    if (g === 'hill' || g === 'sea') return false;
+    if (g === 'hill' || g === 'sea' || g === 'sky') return false;
   }
   for (const p of def.places) {
     if (!SOLID_ART.has(p.art.kind)) continue;

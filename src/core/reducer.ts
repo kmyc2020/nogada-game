@@ -2379,7 +2379,8 @@ function gainXp(before: GameState, draft: GameState, data: GameData, events: Gam
   if (xp <= 0) return;
   draft.self.xp += xp;
   events.push({ type: 'self/gained', xp });
-  for (const up of petsGain(draft, data, xp)) events.push({ type: 'pet/leveled', ...up });
+  for (const up of petsGain(draft, data, xp * statValue(before, data, STAT.petsXpMul)))
+    events.push({ type: 'pet/leveled', ...up });
   const from = selfLevel(before, data);
   const to = selfLevel(draft, data);
   if (to <= from) return;

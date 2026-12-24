@@ -1393,6 +1393,46 @@
           "y": 618,
           "w": 360,
           "h": 196
+        },
+        {
+          "id": "project.sky_bridge",
+          "kind": "skygate",
+          "x": 438,
+          "y": 1296,
+          "w": 100,
+          "h": 86
+        },
+        {
+          "id": "project.sky_ship",
+          "kind": "airship",
+          "x": 84,
+          "y": 1290,
+          "w": 130,
+          "h": 120
+        },
+        {
+          "id": "project.sky_nest",
+          "kind": "nest",
+          "x": 752,
+          "y": 1310,
+          "w": 116,
+          "h": 96
+        },
+        {
+          "id": "project.sky_farm",
+          "kind": "cloudfarm",
+          "x": 150,
+          "y": 1580,
+          "w": 230,
+          "h": 120
+        },
+        {
+          "id": "project.sky_market",
+          "kind": "skymarket",
+          "x": 600,
+          "y": 1590,
+          "w": 240,
+          "h": 120
         }
       ],
       "seaRoad": [
@@ -1400,7 +1440,225 @@
         [412, 980],
         [382, 1075],
         [404, 1200]
-      ]
+      ],
+      "skyIsle": {
+        "height": 1860,
+        "parts": [
+          {
+            "project": "project.sky_bridge",
+            "areas": [
+              {
+                "kind": "sky",
+                "x": 0,
+                "y": 1180,
+                "w": 960,
+                "h": 680
+              },
+              {
+                "kind": "rainbow",
+                "x": 466,
+                "y": 1050,
+                "w": 44,
+                "h": 250
+              },
+              {
+                "kind": "cloud",
+                "x": 338,
+                "y": 1290,
+                "w": 300,
+                "h": 170
+              }
+            ],
+            "places": []
+          },
+          {
+            "project": "project.sky_ship",
+            "areas": [
+              {
+                "kind": "cloud",
+                "x": 214,
+                "y": 1352,
+                "w": 150,
+                "h": 52
+              }
+            ],
+            "places": [
+              {
+                "id": "place.sky_ship",
+                "name": "뜬 배 타는 곳",
+                "emoji": "⛵",
+                "window": {
+                  "type": "travel"
+                },
+                "at": [238, 1378],
+                "art": {
+                  "kind": "sky",
+                  "x": 84,
+                  "y": 1290,
+                  "w": 130,
+                  "h": 120
+                },
+                "scene": {
+                  "back": "sky",
+                  "wall": "#bfe0f6",
+                  "shelf": []
+                },
+                "keeper": {
+                  "name": "하늘 사공",
+                  "look": {
+                    "shirt": "#4f8fc0",
+                    "hat": "scarf"
+                  },
+                  "lines": [
+                    "바람이 좋소. 어디든 모셔다드리지.",
+                    "구름 위에서는 물길이 없으니 곧장 가오."
+                  ],
+                  "pos": [262, 1366]
+                }
+              }
+            ]
+          },
+          {
+            "project": "project.sky_nest",
+            "areas": [
+              {
+                "kind": "cloud",
+                "x": 610,
+                "y": 1352,
+                "w": 130,
+                "h": 52
+              },
+              {
+                "kind": "cloud",
+                "x": 712,
+                "y": 1290,
+                "w": 196,
+                "h": 166
+              }
+            ],
+            "places": [
+              {
+                "id": "place.sky_nest",
+                "name": "용의 둥지",
+                "emoji": "🪺",
+                "window": {
+                  "type": "yard"
+                },
+                "at": [810, 1432],
+                "art": {
+                  "kind": "sky",
+                  "x": 752,
+                  "y": 1310,
+                  "w": 116,
+                  "h": 96
+                },
+                "scene": {
+                  "back": "sky",
+                  "wall": "#bfe0f6",
+                  "shelf": []
+                }
+              }
+            ]
+          },
+          {
+            "project": "project.sky_farm",
+            "areas": [
+              {
+                "kind": "cloud",
+                "x": 358,
+                "y": 1430,
+                "w": 84,
+                "h": 130
+              },
+              {
+                "kind": "cloud",
+                "x": 92,
+                "y": 1530,
+                "w": 350,
+                "h": 230
+              }
+            ],
+            "places": [
+              {
+                "id": "place.sky_farm",
+                "name": "구름 밭",
+                "emoji": "🌾",
+                "window": {
+                  "type": "farm"
+                },
+                "at": [265, 1726],
+                "art": {
+                  "kind": "sky",
+                  "x": 150,
+                  "y": 1580,
+                  "w": 230,
+                  "h": 120
+                },
+                "scene": {
+                  "back": "sky",
+                  "wall": "#bfe0f6",
+                  "shelf": []
+                }
+              }
+            ]
+          },
+          {
+            "project": "project.sky_market",
+            "areas": [
+              {
+                "kind": "cloud",
+                "x": 520,
+                "y": 1430,
+                "w": 84,
+                "h": 130
+              },
+              {
+                "kind": "cloud",
+                "x": 520,
+                "y": 1530,
+                "w": 370,
+                "h": 250
+              }
+            ],
+            "places": [
+              {
+                "id": "place.sky_market",
+                "name": "하늘 장터",
+                "emoji": "🏮",
+                "window": {
+                  "type": "market"
+                },
+                "at": [720, 1738],
+                "art": {
+                  "kind": "sky",
+                  "x": 600,
+                  "y": 1590,
+                  "w": 240,
+                  "h": 120
+                },
+                "scene": {
+                  "back": "sky",
+                  "wall": "#bfe0f6",
+                  "shelf": ["🌟", "🐟", "💎"]
+                },
+                "keeper": {
+                  "name": "하늘 장수",
+                  "look": {
+                    "shirt": "#7048e8",
+                    "hat": "gat",
+                    "beard": true
+                  },
+                  "lines": [
+                    "얼마든지 가져오게. 하늘은 넓어서 다 받는다네.",
+                    "여기서는 값을 깎는 법이 없지."
+                  ],
+                  "pos": [668, 1732]
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "region": "region.soljae",
@@ -3142,17 +3400,40 @@
       ],
       "seaIsle": {
         "areas": [
-          { "x": 176, "y": 730, "w": 46, "h": 66 },
-          { "x": 138, "y": 772, "w": 46, "h": 134 }
+          {
+            "x": 176,
+            "y": 730,
+            "w": 46,
+            "h": 66
+          },
+          {
+            "x": 138,
+            "y": 772,
+            "w": 46,
+            "h": 134
+          }
         ],
         "place": {
           "id": "place.isl_searoad",
           "name": "모랫길 끝",
           "emoji": "🐚",
-          "window": { "type": "dive", "site": "reef.sea_road" },
+          "window": {
+            "type": "dive",
+            "site": "reef.sea_road"
+          },
           "at": [162, 884],
-          "art": { "kind": "spot", "x": 176, "y": 872, "w": 40, "h": 30 },
-          "scene": { "back": "sea", "wall": "#2f6f9f", "shelf": [] }
+          "art": {
+            "kind": "spot",
+            "x": 176,
+            "y": 872,
+            "w": 40,
+            "h": 30
+          },
+          "scene": {
+            "back": "sea",
+            "wall": "#2f6f9f",
+            "shelf": []
+          }
         }
       }
     }

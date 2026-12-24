@@ -2382,7 +2382,7 @@ export function rodPaybacks(data: GameData, profile: Profile) {
     if (late) {
       for (const site of data.jobs.explore.sites)
         state.explore[site.id] = { trips: 1, best: 1, dry: 0, wins: 1, tired: 0 };
-      for (const p of data.works.projects)
+      for (const p of data.works.projects.filter((x) => !x.sky))
         state.works.projects[p.id] = { paid: p.money, items: {}, startedDay: 1 - p.days };
     }
     const zones = data.jobs.fishing.zones.filter((z) => isUnlocked(state, data, z.unlock));

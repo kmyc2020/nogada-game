@@ -158,7 +158,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   const { data } = opts;
   const cfg = data.maps.walk;
   let view = opts.view;
-  let def: RegionMap = mapOn(data, view, view.regionId, view.day);
+  let def: RegionMap = mapOn(data, view, view.regionId, view.day, view.steps);
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
   const [startX, startY] =
@@ -921,7 +921,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     for (const it of items) it.draw();
     acts.drawBits(g, now);
 
-    drawSky(g, view, {
+    // 구름섬 위에는 비도 눈도 오지 않는다
+    const above = me.y > data.mapByRegion[def.region]!.height;
+    drawSky(g, above ? { ...view, weatherId: 'weather.clear' } : view, {
       rect,
       now,
       calm,
@@ -1074,7 +1076,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       todays.setView(view.happening);
       if (!moved) placeNeighbors();
       // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다
-      const now = mapOn(data, view, view.regionId, view.day);
+      const now = mapOn(data, view, view.regionId, view.day, view.steps);
       if (now !== def) {
         def = now;
         map = buildWalkMap(def, cfg.radius);
