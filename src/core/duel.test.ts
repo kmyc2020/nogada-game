@@ -4,6 +4,7 @@ import {
   ARENA,
   duelResult,
   IDLE_INPUT,
+  markOf,
   NO_TALENTS,
   startDuel,
   stepDuel,
@@ -533,6 +534,120 @@ describe('떨어뜨리기·고리·돌리기와 고비(M8-10d)', () => {
     expect(next(0.1)).toEqual([2, 'move.charge']);
     expect(s.events).toContainEqual({ type: 'rage', last: true });
     expect(next(0.1)).toEqual([2, 'move.snort']);
+  });
+});
+
+describe('큰 사냥의 공격(M8-06a)', () => {
+  const p = planOf('foe.ember_fox', 'style.sword', 'gear.fine');
+  const fox = config.enemies.find((e) => e.id === 'foe.ember_fox')!;
+  const moveOf = (id: string) => fox.moves.find((m) => m.id === id)!;
+  /** 그 행동을 막 시작한 순간 */
+  const cast = (move: string) => {
+    const s = facing(p, move, 'windup', 0, 150);
+    press(p, s, {});
+    return s;
+  };
+
+  it('둔갑: 저마다 제 자리에 서고, 겨누는 것은 가장 가까운 것이다', () => {
+    const s = cast('move.split');
+    expect(s.foe.phase).toBe('act');
+    expect(s.foe.twins).toHaveLength(2);
+    const twin = s.foe.twins[0]!;
+    Object.assign(s.me, { x: twin.x, y: twin.y + 50 });
+    expect(markOf(s)).toBe(twin);
+    Object.assign(s.me, { x: s.foe.x, y: s.foe.y + 50 });
+    expect(markOf(s)).toBe(s.foe);
+  });
+
+  it('둔갑: 진짜를 치면 가짜가 사라지고 주저앉으며, 그 한 대부터 빈틈이다', () => {
+    const s = cast('move.split');
+    Object.assign(s.me, { x: s.foe.x, y: s.foe.y + 45 });
+    const events = run(p, s, 400, { attackPressed: true });
+    expect(events.map((e) => e.type)).toContain('unmask');
+    expect(events.find((e) => e.type === 'hit')).toMatchObject({ open: true });
+    expect(s.foe).toMatchObject({ phase: 'stunned', twins: [] });
+  });
+
+  it('둔갑: 가짜를 치면 사라지고 그 자리가 터진다. 물러나면 안 맞는다', () => {
+    for (const stay of [true, false]) {
+      const s = cast('move.split');
+      const twin = s.foe.twins[0]!;
+      Object.assign(s.me, { x: twin.x, y: twin.y + 45 });
+      const { hp } = s.me;
+      const foeHp = s.foe.hp;
+      for (let t = 0; s.foe.twins.length > 1 && t < 600; t += 16)
+        press(p, s, { attackPressed: t === 0 });
+      expect(s.foe.twins).toHaveLength(1);
+      if (!stay) s.me.y += 60;
+      run(p, s, 700);
+      expect(s.foe.hp).toBe(foeHp);
+      if (stay) expect(s.me.hp).toBeLessThan(hp);
+      else expect(s.me.hp).toBe(hp);
+    }
+  });
+
+  it('둔갑: 끝까지 못 찾으면 가까이 있던 것에게 덴다', () => {
+    const s = cast('move.split');
+    Object.assign(s.me, { x: s.foe.x, y: s.foe.y + 45 });
+    const { hp } = s.me;
+    run(p, s, 3_100);
+    expect(s.me.hp).toBeLessThan(hp);
+    expect(s.foe.twins).toEqual([]);
+  });
+
+  it('온통 덮기: 보이는 자리 안에 서면 멀쩡하고, 밖에 있으면 덴다', () => {
+    const move = moveOf('move.blaze');
+    if (move.kind !== 'flood') throw new Error('온통 덮기가 아닙니다');
+    for (const inside of [true, false]) {
+      const s = cast(move.id);
+      const { hp } = s.me;
+      for (let i = 0; i < move.waves; i++) {
+        const th = threats(p, s).find((v) => v.kind === 'flood');
+        if (th?.kind !== 'flood') throw new Error('멀쩡한 자리가 안 보입니다');
+        expect(th.spots).toHaveLength(move.safe);
+        const at = inside ? th.spots[0]! : { x: ARENA.left + 14, y: ARENA.top + 14 };
+        for (let t = 0; t < move.every; t += 1000 / 60) {
+          Object.assign(s.me, { x: at.x, y: at.y });
+          press(p, s, {});
+        }
+        Object.assign(s.me, { x: at.x, y: at.y });
+        press(p, s, {});
+      }
+      if (inside) expect(s.me.hp).toBe(hp);
+      else expect(s.me.hp).toBeLessThan(hp);
+    }
+  });
+
+  it('온통 덮기: 다음 자리는 앞의 자리에서 걸어서 닿는다', () => {
+    const move = moveOf('move.blaze');
+    if (move.kind !== 'flood') throw new Error('온통 덮기가 아닙니다');
+    const walk = (config.player.speed * (move.every - 400)) / 1000 + move.radius;
+    for (let seed = 0; seed < 40; seed++) {
+      const q = { ...p, seed: `flood${seed}` };
+      const s = facing(q, move.id, 'windup', 0, 150);
+      press(q, s, {});
+      const waves = s.hazards.flatMap((h) => (h.kind === 'flood' ? [h.spots[0]!] : []));
+      expect(waves).toHaveLength(move.waves);
+      [{ x: s.me.x, y: s.me.y }, ...waves].reduce((a, b) => {
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(walk);
+        return b;
+      });
+    }
+  });
+
+  it('불꼬리 달리기: 달린 자리에 불길이 남았다가 꺼진다', () => {
+    const s = cast('move.run');
+    const seen = Math.max(
+      ...Array.from({ length: 90 }, () => {
+        press(p, s, {});
+        return s.hazards.filter((h) => h.kind === 'pool').length;
+      }),
+    );
+    expect(seen).toBeGreaterThan(3);
+    s.foe.phase = 'recover';
+    s.foe.until = 1e9;
+    run(p, s, 3_000);
+    expect(s.hazards).toEqual([]);
   });
 });
 

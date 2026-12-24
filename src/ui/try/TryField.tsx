@@ -1,5 +1,6 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
+ * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
@@ -27,7 +28,12 @@ import { text } from '../text.ko';
 
 const t = text.tryField;
 /** 해 보는 사람의 차림: 그 산길에 갓 나설 만한 때 */
-const OUTFITS: Record<string, { grade: string; tier: number; food: string }> = {
+interface Outfit {
+  grade: string;
+  tier: number;
+  food: string;
+}
+const OUTFITS: Record<string, Outfit> = {
   'trail.backhill': { grade: 'grade.g2', tier: 1, food: 'supply.riceball' },
   'trail.foggy': { grade: 'grade.g4', tier: 3, food: 'supply.herbtea' },
   'trail.grotto': { grade: 'grade.g5', tier: 4, food: 'supply.herbtea' },
@@ -51,8 +57,8 @@ function memoryStore(): KeyValueStore {
   };
 }
 
-function outForWalk(data: GameData, field: FieldDef): GameState {
-  const { grade, tier, food } = outfitFor(field);
+function outForWalk(data: GameData, field: FieldDef, outfit = outfitFor(field)): GameState {
+  const { grade, tier, food } = outfit;
   const [weapon, armor] = [`tool.weapon.sword${tier}`, tier > 1 && `tool.armor.vest${tier}`];
   // 저장과 무관한 맛보기라 시드는 화면에서 새로 만든다
   const s = structuredClone(
@@ -122,6 +128,34 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   const [x, y] = (f.doors.find((d) => d.id === id) ?? f.doors[0]!).at;
   const field: FieldDef = { ...f, spawn: [x, y + 70] };
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
+}
+
+/** 큰 사냥 맛보기(`?try=hunt.ember_fox`): 아직 숲에 없는 문을 그 필드에만 놓고 그 앞에 선다(M8-06a) */
+const HUNTS: Record<string, { field: string; at: [number, number]; outfit: Outfit }> = {
+  ember_fox: { field: 'field.flatrock', at: [480, 590], outfit: OUTFITS['trail.grotto']! },
+};
+const HUNT = /^hunt\./;
+
+function atHunt(data: GameData, id: string): { data: GameData; field: FieldDef } {
+  const { field, at } = HUNTS[id] ?? HUNTS.ember_fox!;
+  const foe = `foe.${id in HUNTS ? id : 'ember_fox'}`;
+  const f = data.fieldById[field]!;
+  const door: FieldDef['doors'][number] = {
+    id: 'door.hunt',
+    at,
+    again: 4,
+    fee: 0,
+    guard: { rank: 'boss', foe, hp: 2.2, damage: 1.5, loot: [{ item: 'loot.fur', qty: [3, 4] }] },
+  };
+  const near: FieldDef = { ...f, spawn: [at[0], at[1] + 70], doors: [door, ...f.doors] };
+  return {
+    data: {
+      ...data,
+      fields: { ...data.fields, fields: data.fields.fields.map((x) => (x === f ? near : x)) },
+      fieldById: { ...data.fieldById, [field]: near },
+    },
+    field: near,
+  };
 }
 
 /** 레어 펫 맛보기(`?try=pet.mole`): 그 펫을 주는 정예 앞에 서고, 이기면 반드시 따라온다 */
@@ -196,13 +230,15 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     () =>
       HUNTER.test(props.fieldId ?? '')
         ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-        : props.fieldId?.startsWith('door')
-          ? atDoor(props.data, props.fieldId)
-          : props.fieldId?.startsWith('odd')
-            ? atOdd(props.data, props.fieldId)
-            : props.fieldId?.startsWith('pet')
-              ? atPet(props.data, props.fieldId)
-              : null,
+        : HUNT.test(props.fieldId ?? '')
+          ? atHunt(props.data, props.fieldId!.replace(HUNT, ''))
+          : props.fieldId?.startsWith('door')
+            ? atDoor(props.data, props.fieldId)
+            : props.fieldId?.startsWith('odd')
+              ? atOdd(props.data, props.fieldId)
+              : props.fieldId?.startsWith('pet')
+                ? atPet(props.data, props.fieldId)
+                : null,
     [],
   );
   const data = useMemo(
@@ -226,7 +262,9 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         storageOk: true,
         createNewGame: () => outForTrade(data, trade),
       };
-    const ready = outForWalk(data, field);
+    const hunt = props.fieldId?.replace(HUNT, '') ?? '';
+    const outfit = HUNTS[hunt]?.outfit ?? outfitFor(field);
+    const ready = outForWalk(data, field, outfit);
     // 높은 산은 눈 오는 날에 가 본다
     const { clock, meta } = ready;
     while (field.high && peakWeatherOn(data, meta.seed, clock.day).id !== 'weather.snow')
@@ -236,7 +274,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       ready.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = data.fame.tiers[2]!.min;
     const game = createGameStore(data, ready);
     const { player } = game.getState();
-    const foods = Array.from({ length: FOODS }, () => outfitFor(field).food);
+    const foods = Array.from({ length: FOODS }, () => outfit.food);
     const gate = gatesOf(data, player.regionId).find((f) => f.site === field.site)!;
     game.dispatch({ type: 'field/enter', to: gate.id, foods, bombs: spot ? 3 : 0 });
     for (const { id } of roadOf(data, field.id, player.regionId)) {
@@ -248,7 +286,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       data,
       store: memoryStore(),
       storageOk: true,
-      createNewGame: () => outForWalk(data, field),
+      createNewGame: () => outForWalk(data, field, outfit),
     };
   }, [round]);
   const goHome = () => location.assign(location.pathname);

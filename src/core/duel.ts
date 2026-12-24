@@ -132,6 +132,10 @@ export type DuelEvent =
   | { type: 'blast'; x: number; y: number; r: number }
   /** 고비에 들어섰다. last면 마지막 고비 */
   | { type: 'rage'; last: boolean }
+  /** 온통 덮쳤다 / 둔갑: 가짜를 쳤다, 진짜를 찾았다 (M8-06a) */
+  | { type: 'flood' }
+  | { type: 'fake'; x: number; y: number }
+  | { type: 'unmask'; x: number; y: number }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
   /** 사냥꾼 비법(M8-08d): 덫에 걸림 / 급소가 보임 / 급소를 맞힘 */
@@ -176,7 +180,13 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       half: number;
       hit: boolean;
     }
+  | { kind: 'flood'; at: number; spots: Spot[]; r: number }
 );
+
+export interface Spot {
+  x: number;
+  y: number;
+}
 
 export interface DuelState {
   /** 판이 흐른 시간(ms) */
@@ -240,6 +250,10 @@ export interface DuelState {
     vx: number;
     vy: number;
     bounces: number;
+    /** 둔갑한 가짜들이 선 자리 */
+    twins: Spot[];
+    /** 지난번에 불길을 남긴 자리 */
+    trail: Spot;
     /** 이번 돌진에서 이미 맞혔다 */
     struck: boolean;
     /** 쉬다가 돌에 맞았다(이번에는 회복하지 못한다) */
@@ -329,6 +343,15 @@ export type Threat =
       soon: boolean;
       hazard?: number;
     }
+  /** 동그라미 밖이 모두 위험하다 */
+  | {
+      kind: 'flood';
+      spots: Spot[];
+      r: number;
+      progress: number;
+      emoji: string;
+      hazard: number;
+    }
   | {
       kind: 'lane';
       x: number;
@@ -361,6 +384,16 @@ export const trickOn = (p: DuelPlan, s: DuelState, kind: DuelPet['kind']) =>
 /** 적이 노리는 것: 짖는 동료가 있으면 그쪽 */
 const prey = (p: DuelPlan, s: DuelState): { x: number; y: number } =>
   s.pet && trickOn(p, s, 'bark') ? s.pet : s.me;
+
+/** 내가 겨누는 것: 둔갑했으면 가장 가까운 것(진짜인지 모른다) */
+export const markOf = (s: DuelState): Spot =>
+  s.foe.twins.reduce<Spot>(
+    (near, x) =>
+      Math.hypot(x.x - s.me.x, x.y - s.me.y) < Math.hypot(near.x - s.me.x, near.y - s.me.y)
+        ? x
+        : near,
+    s.foe,
+  );
 
 const talentsOf = (p: DuelPlan): DuelTalents => p.kit?.talents ?? NO_TALENTS;
 
@@ -430,7 +463,8 @@ export const threats = (p: DuelPlan, s: DuelState): Threat[] => [
 function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
   const list: Threat[] = [];
   for (const h of s.hazards) {
-    const { x, y, emoji } = h;
+    const { emoji } = h;
+    const { x, y } = h.kind === 'flood' ? h.spots[0]! : h;
     if (s.t < h.born) {
       // 붙어 있어도 다음 겹의 틈을 찾아갈 수 있게 미리 보여 준다
       if (h.kind !== 'ring' || h.born - s.t > RING_TELL) continue;
@@ -457,7 +491,10 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       list.push({ kind: 'circle', x, y, r: h.r, progress, emoji, hazard: h.id });
     } else if (h.kind === 'pool')
       list.push({ kind: 'circle', x, y, r: h.r, progress: 1, emoji, hazard: h.id, pool: true });
-    else {
+    else if (h.kind === 'flood') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      list.push({ kind: 'flood', spots: h.spots, r: h.r, progress, emoji, hazard: h.id });
+    } else {
       const { gaps, half, speed } = h;
       const r = ringRadius(p, s.t - h.born, speed);
       list.push({
@@ -490,6 +527,17 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
     const half = duelEnemy(p).radius;
     return [{ kind: 'lane', x: f.x, y: f.y, dx: f.vx, dy: f.vy, half, length: 600, progress }];
   }
+  // 둔갑하는 동안은 모두가 저마다 둘레를 노린다
+  if (move.kind === 'split')
+    return f.phase === 'windup'
+      ? []
+      : [f, ...f.twins].map(({ x, y }) => ({
+          kind: 'circle',
+          x,
+          y,
+          r: move.radius,
+          progress: clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1),
+        }));
   if (move.kind === 'throw')
     return throwAngles(move, f.dir).map((a) => ({
       kind: 'lane',
@@ -598,6 +646,8 @@ export function startDuel(p: DuelPlan): DuelState {
       vx: 0,
       vy: 1,
       bounces: 0,
+      twins: [],
+      trail: { x: 0, y: 0 },
       struck: false,
       spoiled: false,
       side: 1,
@@ -699,6 +749,7 @@ const ECHO_MS = 200;
 
 function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   const { me, foe } = s;
+  const mark = markOf(s);
   const cfg = p.config.player;
   const weapon = duelWeapon(p);
   const talents = talentsOf(p);
@@ -779,7 +830,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (s.t - me.throwBufferedAt <= 220 && s.t >= me.throwReadyAt && !me.swing && !me.dash) {
     me.throwBufferedAt = -1e9;
     me.throwReadyAt = s.t + cfg.throw.cooldownMs * talents.cooldown;
-    const a = Math.atan2(foe.y - me.y, foe.x - me.x);
+    const a = Math.atan2(mark.y - me.y, mark.x - me.x);
     s.rocks.push({
       x: me.x,
       y: me.y,
@@ -795,8 +846,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (input.bomb && me.bombs > 0 && !me.dash) {
     me.bombs -= 1;
     const { bomb } = cfg;
-    const d = Math.hypot(foe.x - me.x, foe.y - me.y);
-    const a = Math.atan2(foe.y - me.y, foe.x - me.x);
+    const d = Math.hypot(mark.x - me.x, mark.y - me.y);
+    const a = Math.atan2(mark.y - me.y, mark.x - me.x);
     s.rocks.push({
       x: me.x,
       y: me.y,
@@ -820,7 +871,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   me.kx *= fade;
   me.ky *= fade;
   // 바라보는 방향은 늘 적 쪽(조준은 알아서)
-  if (!me.swing) me.dir = Math.atan2(foe.y - me.y, foe.x - me.x);
+  if (!me.swing) me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
 
   // 적과 겹치지 않게 밀어낸다(구를 때와 적이 뛰거나 달릴 때는 지나갈 수 있다)
   const kind = foe.phase === 'act' ? foeMove(p, s).kind : null;
@@ -838,9 +889,10 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
 }
 
 function swing(p: DuelPlan, s: DuelState, heavy: boolean): void {
-  const { me, foe } = s;
+  const { me } = s;
   const strike = heavy ? duelWeapon(p).heavy : duelWeapon(p).light;
-  me.dir = Math.atan2(foe.y - me.y, foe.x - me.x);
+  const mark = markOf(s);
+  me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
   me.swing = { heavy, at: s.t, dir: me.dir, done: false };
   me.chargeAt = null;
   if (strike.lunge) {
@@ -868,6 +920,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
 /** 바로 들어가는 피해(구르며 베기). 웅크린 적에게는 덜 들어간다 */
 function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void {
   const f = s.foe;
+  unmask(p, s);
   const amount = dealt(p, s, damage, foeIsCurled(p, s));
   const open = foeIsOpen(p, s);
   f.hp = Math.max(0, f.hp - amount);
@@ -887,7 +940,10 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     }
     if (rock.x < ARENA.left || rock.x > ARENA.right || rock.y < ARENA.top || rock.y > ARENA.bottom)
       return false;
-    if (Math.hypot(f.x - rock.x, f.y - rock.y) > duelEnemy(p).radius + 5) return true;
+    const body = duelEnemy(p).radius + 5;
+    if (popTwins(p, s, (x, y) => Math.hypot(x - rock.x, y - rock.y) <= body)) return false;
+    if (Math.hypot(f.x - rock.x, f.y - rock.y) > body) return true;
+    unmask(p, s);
     const move = foeMove(p, s);
     // 뛰어올라 있으면 밑으로 지나간다
     if (f.phase === 'act' && move.kind === 'leap') return true;
@@ -919,7 +975,9 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
 function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number, r: number): void {
   const f = s.foe;
   s.events.push({ type: 'blast', x, y, r });
+  popTwins(p, s, (tx, ty) => Math.hypot(tx - x, ty - y) <= r + duelEnemy(p).radius);
   if (Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
+  unmask(p, s);
   const open = foeIsOpen(p, s);
   const amount = dealt(p, s, damage, false);
   f.hp = Math.max(0, f.hp - amount);
@@ -944,6 +1002,11 @@ function landStrike(
 ): void {
   const { me, foe } = s;
   const enemy = duelEnemy(p);
+  popTwins(p, s, (x, y) => {
+    const far = Math.hypot(x - me.x, y - me.y) - enemy.radius - p.config.player.radius;
+    const off = angleDiff(Math.atan2(y - me.y, x - me.x), dir);
+    return far <= strike.reach && off <= (strike.arc * Math.PI) / 360;
+  });
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -954,6 +1017,7 @@ function landStrike(
   // 뛰어올라 있는 동안은 맞지 않는다
   if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
   strikeVital(p, s);
+  unmask(p, s);
   const open = foeIsOpen(p, s);
   const curled = foeIsCurled(p, s) && !strike.pierce;
   // 공격을 흘린 뒤의 한 대(틈새 치기)
@@ -992,6 +1056,64 @@ function landStrike(
     foe.queue = [foe.queue[0]!];
     setPhase(s, 'stunned', stop);
   }
+}
+
+// ── 둔갑 (M8-06a) ───────────────────────────────────────────
+
+/** 가짜를 친 자리가 터지기까지 */
+const FAKE_MS = 520;
+
+/** 맞은 가짜는 사라지고 그 자리가 잠깐 뒤에 터진다. 하나라도 맞았으면 true */
+function popTwins(p: DuelPlan, s: DuelState, struck: (x: number, y: number) => boolean): boolean {
+  const { foe } = s;
+  if (foe.twins.length === 0) return false;
+  const move = foeMove(p, s);
+  const hit = foe.twins.filter((v) => struck(v.x, v.y));
+  if (move.kind !== 'split' || hit.length === 0) return false;
+  foe.twins = foe.twins.filter((v) => !hit.includes(v));
+  for (const { x, y } of hit) {
+    s.events.push({ type: 'fake', x, y });
+    s.hazards.push({
+      kind: 'mark',
+      id: s.hazardCount++,
+      born: s.t,
+      at: s.t + FAKE_MS,
+      follow: false,
+      x,
+      y,
+      r: move.radius,
+      stay: 0,
+      damage: move.damage,
+      emoji: move.emoji,
+    });
+  }
+  return true;
+}
+
+/** 둔갑한 진짜가 맞았다: 가짜가 모두 사라지고 주저앉는다(이 한 대부터 빈틈) */
+function unmask(p: DuelPlan, s: DuelState): void {
+  const { foe } = s;
+  const move = foeMove(p, s);
+  if (foe.phase !== 'act' || move.kind !== 'split') return;
+  floor(s, move.stun);
+  s.events.push({ type: 'unmask', x: foe.x, y: foe.y });
+}
+
+/** 싸움터에 둥글게 서서, 그 가운데 하나가 진짜가 된다 */
+function splitUp(p: DuelPlan, s: DuelState, count: number): void {
+  const { foe } = s;
+  const rng = createRng(p.seed, 'duel-split', foe.phraseCount, foe.queue.length);
+  const turn = rng.range(0, Math.PI * 2);
+  const spots = Array.from({ length: count }, (_, i) => {
+    const a = turn + (i / count) * Math.PI * 2;
+    return {
+      x: (ARENA.left + ARENA.right) / 2 + Math.cos(a) * 112,
+      y: (ARENA.top + ARENA.bottom) / 2 + Math.sin(a) * 132,
+    };
+  });
+  const [real] = spots.splice(rng.int(0, count - 1), 1);
+  Object.assign(foe, real);
+  foe.twins = spots;
 }
 
 // ── 사냥꾼 비법 (M8-08d) ────────────────────────────────────
@@ -1099,6 +1221,8 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
 /** 들이받기: 웅크림을 풀고, 준비하던 공격을 멈춘다 */
 function ram(p: DuelPlan, s: DuelState, def: DuelPet): void {
   const f = s.foe;
+  // 동료는 냄새로 진짜를 안다
+  unmask(p, s);
   const amount = dealt(p, s, def.power, false);
   const open = foeIsOpen(p, s);
   f.hp = Math.max(0, f.hp - amount);
@@ -1117,6 +1241,7 @@ function ram(p: DuelPlan, s: DuelState, def: DuelPet): void {
 // ── 적 ──────────────────────────────────────────────────────
 
 function setPhase(s: DuelState, phase: DuelState['foe']['phase'], ms: number): void {
+  if (phase !== 'act') s.foe.twins = [];
   s.foe.phase = phase;
   s.foe.from = s.t;
   s.foe.until = s.t + ms;
@@ -1230,6 +1355,24 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
     } else if (move.kind === 'charge') {
       f.x += f.vx * move.speed * dt;
       f.y += f.vy * move.speed * dt;
+      const { trail } = move;
+      if (trail && Math.hypot(f.x - f.trail.x, f.y - f.trail.y) >= trail.every) {
+        f.trail = { x: f.x, y: f.y };
+        const { radius, stay, damage, emoji } = trail;
+        const until = s.t + stay;
+        const id = s.hazardCount++;
+        // 달려 나간 바로 뒤에 붙는다
+        s.hazards.push({
+          kind: 'pool',
+          id,
+          born: s.t,
+          until,
+          ...f.trail,
+          r: radius,
+          damage,
+          emoji,
+        });
+      }
       if (!f.struck && touchMe(p, s, move.damage, f.x, f.y, r)) f.struck = true;
       const hitX = f.x <= ARENA.left + r || f.x >= ARENA.right - r;
       const hitY = f.y <= ARENA.top + r || f.y >= ARENA.bottom - r;
@@ -1258,7 +1401,14 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
         });
         if (struck) hurtMe(p, s, move.damage, f.x, f.y);
       }
-      if (s.t >= f.until) setPhase(s, 'recover', move.recover);
+      if (s.t >= f.until) {
+        if (move.kind === 'split')
+          for (const { x, y } of [f, ...f.twins]) {
+            s.events.push({ type: 'drop', x, y });
+            touchMe(p, s, move.damage, x, y, move.radius);
+          }
+        setPhase(s, 'recover', move.recover);
+      }
     }
     return;
   }
@@ -1305,6 +1455,7 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       return;
     case 'charge':
       f.struck = false;
+      f.trail = { x: f.x, y: f.y };
       setPhase(s, 'act', 1e9);
       return;
     case 'curl':
@@ -1312,6 +1463,14 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       return;
     case 'spin':
       setPhase(s, 'act', move.hold);
+      return;
+    case 'split':
+      setPhase(s, 'act', move.hold);
+      splitUp(p, s, move.count);
+      return;
+    case 'flood':
+      setPhase(s, 'act', move.waves * move.every);
+      spread(p, s, move);
       return;
     case 'rain':
       dropMarks(p, s, move);
@@ -1375,6 +1534,39 @@ function dropMarks(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 
   }
 }
 
+/** 덮칠 때마다 멀쩡할 자리를 정한다. 앞의 자리에서 걸어서 닿을 만한 곳이다 */
+function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'flood' }>): void {
+  const rng = createRng(p.seed, 'duel-flood', s.hazardCount);
+  const r = move.radius;
+  let from: Spot = { x: s.me.x, y: s.me.y };
+  for (let i = 0; i < move.waves; i++) {
+    const spots: Spot[] = [];
+    for (let tries = 0; spots.length < move.safe && tries < 60; tries++) {
+      const a = rng.range(0, Math.PI * 2);
+      const far = rng.range(80, 80 + move.every / 18);
+      const x = clamp(from.x + Math.cos(a) * far, ARENA.left + r, ARENA.right - r);
+      const y = clamp(from.y + Math.sin(a) * far, ARENA.top + r, ARENA.bottom - r);
+      const clear =
+        Math.hypot(x - from.x, y - from.y) > 60 &&
+        Math.hypot(x - s.foe.x, y - s.foe.y) > duelEnemy(p).radius + r * 0.7 &&
+        spots.every((v) => Math.hypot(x - v.x, y - v.y) > r * 2.2);
+      if (clear || tries > 50) spots.push({ x, y });
+    }
+    const born = s.t + i * move.every;
+    s.hazards.push({
+      kind: 'flood',
+      id: s.hazardCount++,
+      born,
+      at: born + move.every,
+      spots,
+      r,
+      damage: move.damage,
+      emoji: move.emoji,
+    });
+    from = spots[0]!;
+  }
+}
+
 /** 고인 것을 밟으면 떨어진 것에 맞는 것보다 덜 다친다 */
 const POOL_MUL = 0.6;
 
@@ -1412,6 +1604,15 @@ function stepHazards(p: DuelPlan, s: DuelState): void {
           damage: Math.max(1, Math.round(h.damage * POOL_MUL)),
           emoji: h.emoji,
         });
+    } else if (h.kind === 'flood') {
+      if (s.t < h.at) {
+        left.push(h);
+        continue;
+      }
+      s.events.push({ type: 'flood' });
+      // 발만 걸쳐도 멀쩡하다
+      if (h.spots.every((v) => Math.hypot(me.x - v.x, me.y - v.y) > h.r + body * 0.4))
+        hurtMe(p, s, h.damage, me.x, me.y + 1);
     } else if (h.kind === 'pool') {
       if (s.t >= h.until) continue;
       // 가장자리를 스치는 것은 봐준다
@@ -1457,6 +1658,10 @@ export interface DuelResult {
   foeHp: number;
   hitsTaken: number;
 }
+
+/** 지금 고비의 이름과 빛깔(없으면 undefined) */
+export const foeStage = (p: DuelPlan, s: DuelState) =>
+  s.foe.stage === 2 ? duelEnemy(p).last : s.foe.stage === 1 ? duelEnemy(p).rage : undefined;
 
 export const duelResult = (s: DuelState): DuelResult => ({
   outcome: s.outcome === 'playing' ? 'quit' : s.outcome,

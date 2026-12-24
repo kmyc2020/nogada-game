@@ -1494,6 +1494,10 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     bounces: z.number().int().min(0).max(6),
     stun: ms,
     damage,
+    /** 달린 자리에 every(px)마다 남는 것. 밟으면 다치고 stay가 지나면 사라진다(M8-06a) */
+    trail: z
+      .strictObject({ every: positive, radius: positive, stay: ms, damage, emoji })
+      .optional(),
   }),
   /** 쉬기: 먹거나 숨을 고른다. heal은 다 쉬었을 때 채우는 체력 */
   z.strictObject({ kind: z.literal('rest'), ...moveBase, heal: positive.int().optional() }),
@@ -1541,15 +1545,43 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     damage,
     emoji,
   }),
+  /**
+   * 둔갑(M8-06a): count마리로 나뉘어 hold 동안 힘을 모으고, 다 모으면 저마다 radius 둘레를 태운다. 그림자가 있는 하나만 진짜다.
+   * 진짜를 치면 stun 동안 주저앉고, 가짜를 치면 사라지며 그 자리가 잠깐 뒤에 터진다
+   */
+  z.strictObject({
+    kind: z.literal('split'),
+    ...moveBase,
+    count: z.number().int().min(2).max(5),
+    hold: ms,
+    radius: positive,
+    stun: ms,
+    damage,
+    emoji,
+  }),
+  /** 온통 덮기(M8-06a): 싸움터가 every마다 waves번 통째로 덮인다. 그때마다 보이는 동그라미 safe곳(반지름 radius) 안만 멀쩡하다. 구르기로도 넘는다 */
+  z.strictObject({
+    kind: z.literal('flood'),
+    ...moveBase,
+    waves: positive.int().max(5),
+    every: ms,
+    safe: positive.int().max(3),
+    radius: positive,
+    damage,
+    emoji,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
 const duelStage = z.strictObject({
   below: ratio,
+  /** 고비에 들어설 때 뜨는 말과 싸움터에 도는 빛깔(M8-06a). 없으면 '화났다!' */
+  name: z.string().min(1).max(14).optional(),
+  mood: color.optional(),
   enter: z.array(contentId).min(1).max(4).optional(),
   phrases: z.array(duelPhrase).min(1),
 });
@@ -1646,6 +1678,8 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리. 고비마다 늘어난다 */
+        aura: z.enum(['fire']).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */

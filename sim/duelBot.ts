@@ -6,9 +6,11 @@ import {
   duelEnemy,
   duelResult,
   duelWeapon,
+  foeMove,
   foeIsCurled,
   foeIsOpen,
   IDLE_INPUT,
+  markOf,
   startDuel,
   stepDuel,
   threats,
@@ -86,16 +88,20 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       noticed = rng.chance(skill.notice);
     }
     const aware = noticed && s.t - dangerAt >= skill.reactMs;
+    // 둔갑: 그림자를 알아봤으면 진짜에게, 아니면 가까운 것에게 간다. 터지기 직전에만 물러난다
+    const split = s.foe.phase === 'act' && foeMove(plan, s).kind === 'split';
+    const seek = split && s.t - s.foe.from < (s.foe.until - s.foe.from) * 0.72;
+    const goal = split && !(aware && s.t - s.foe.from > skill.reactMs * 2) ? markOf(s) : s.foe;
     const flee = escape(
       plan,
       s,
       threats(plan, s).filter((th) =>
-        'hazard' in th && th.hazard !== undefined ? seesHazard(th.hazard) : aware,
+        'hazard' in th && th.hazard !== undefined ? seesHazard(th.hazard) : aware && !seek,
       ),
       skill.dashes,
     );
     const shot = noticed && skill.notice > 0 ? sidestep(s) : null;
-    const dist = Math.hypot(s.foe.x - s.me.x, s.foe.y - s.me.y) - enemy.radius - me.radius;
+    const dist = Math.hypot(goal.x - s.me.x, goal.y - s.me.y) - enemy.radius - me.radius;
     const curled =
       skill.readsCurl &&
       (foeIsCurled(plan, s) || (s.foe.phase === 'windup' && s.foe.queue[0] === 'move.curl'));
@@ -109,7 +115,7 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       held = 0;
     } else {
       const reach = weapon.light.reach * 0.85;
-      const toward = Math.atan2(s.foe.y - s.me.y, s.foe.x - s.me.x);
+      const toward = Math.atan2(goal.y - s.me.y, goal.x - s.me.x);
       const want = curled ? 70 : reach;
       if (dist > want) {
         // 고인 곳과 떨어질 자리는 돌아서 간다
@@ -163,6 +169,14 @@ function escape(
 ): { dir: Dir; urgent: boolean } | null {
   const pad = plan.config.player.radius + 6;
   for (const th of list) {
+    if (th.kind === 'flood') {
+      const off = (v: { x: number; y: number }) => Math.hypot(v.x - s.me.x, v.y - s.me.y);
+      const spot = th.spots.reduce((a, b) => (off(b) < off(a) ? b : a));
+      // 안에 들어섰으면 끝날 때까지 기다린다
+      if (off(spot) < th.r * 0.5) return { dir: [0, 0], urgent: false };
+      const a = Math.atan2(spot.y - s.me.y, spot.x - s.me.x);
+      return { dir: [Math.cos(a), Math.sin(a)], urgent: th.progress > 0.8 && off(spot) > th.r };
+    }
     if (th.kind === 'ring') {
       const away = ringEscape(s, th, dashes);
       if (away) return away;

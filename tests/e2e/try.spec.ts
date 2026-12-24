@@ -152,3 +152,16 @@ test('맛보기: 펫을 주는 문을 두드리면 공격 안내가 뜨고, 들�
     await expect(page.getByTestId('field-peek')).toHaveCount(0);
   }
 });
+
+test('맛보기: 큰 사냥의 잿불 여우 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)', async ({
+  page,
+}) => {
+  await page.goto('/?try=hunt.ember_fox');
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('field-peek')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.getByTestId('field-peek')).toContainText('그림자가 있는 하나가 진짜');
+  await page.getByTestId('peek-go').click();
+  await expect(page.getByTestId('field-peek')).toHaveCount(0);
+});

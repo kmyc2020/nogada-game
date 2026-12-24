@@ -44,6 +44,39 @@ export function emojiAt(g: Ctx, emoji: string, x: number, y: number, size: numbe
   g.fillText(emoji, x, y);
 }
 
+/** 큰 사냥의 불꼬리(M8-06a): 뒤로 부채처럼 펼쳐 일렁인다 */
+export function drawTails(
+  g: Ctx,
+  x: number,
+  y: number,
+  r: number,
+  o: { count: number; back: 1 | -1; now: number; calm: boolean },
+): void {
+  const { count, back, now, calm } = o;
+  for (let i = 0; i < count; i++) {
+    const k = count === 1 ? 0 : i / (count - 1) - 0.5;
+    const sway = calm ? 0 : Math.sin(now / 210 + i * 1.3) * 0.13;
+    const a = -Math.PI / 2 + back * 0.55 + k * 1.9 + sway;
+    const long = r * (1.75 + 0.25 * Math.cos(k * 3) + (calm ? 0 : Math.sin(now / 130 + i) * 0.08));
+    const [cx, cy] = [Math.cos(a), Math.sin(a)];
+    const root = { x: x + back * r * 0.35, y: y + r * 0.35 };
+    for (const [w, l, color] of [
+      [0.36, 1, 'rgba(232,89,12,0.85)'],
+      [0.24, 0.8, 'rgba(255,146,43,0.95)'],
+      [0.12, 0.55, 'rgba(255,224,102,0.95)'],
+    ] as const) {
+      const tip = { x: root.x + cx * long * l, y: root.y + cy * long * l };
+      const mid = { x: root.x + cx * long * l * 0.55, y: root.y + cy * long * l * 0.55 };
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(root.x, root.y);
+      g.quadraticCurveTo(mid.x - cy * r * w * 1.7, mid.y + cx * r * w * 1.7, tip.x, tip.y);
+      g.quadraticCurveTo(mid.x + cy * r * w * 1.7, mid.y - cx * r * w * 1.7, root.x, root.y);
+      g.fill();
+    }
+  }
+}
+
 const tinted = new Map<string, HTMLCanvasElement>();
 /** 적의 그림. 특이한 적은 제 빛깔로 물든다(그림 문자 위에만 색을 얹는다) */
 export function foeAt(

@@ -1344,6 +1344,8 @@ export const text = {
       stopped: '멈칫!',
       angry: '화났다!',
       lastStand: '마지막 힘을 다해요!',
+      fake: '가짜!',
+      unmask: '찾았다!',
       dodged: '쏙!',
       rise: '오뚝!',
       flow: '지금이다!',

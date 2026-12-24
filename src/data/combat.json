@@ -4778,6 +4778,251 @@
           "moves": ["move.stars", "move.antler"]
         }
       ]
+    },
+    {
+      "id": "foe.ember_fox",
+      "name": "잿불 여우",
+      "emoji": "🦊",
+      "aura": "fire",
+      "level": "준최종",
+      "desc": "꼬리마다 잿불이 살아 있는 늙은 여우. 여럿으로 둔갑해 사람을 홀립니다.",
+      "tips": [
+        {
+          "emoji": "🦊",
+          "see": "여럿으로 갈라져 똑같이 노려봐요",
+          "act": "그림자가 있는 하나가 진짜예요. 진짜를 치면 한참 주저앉아요"
+        },
+        {
+          "emoji": "🔥",
+          "see": "온 바닥이 붉어지고 푸른 동그라미만 남아요",
+          "act": "다 차기 전에 푸른 동그라미 안으로 뛰어요"
+        },
+        {
+          "emoji": "💨",
+          "see": "달린 자리에 불길이 남아요",
+          "act": "불길을 끼고 비키지 말고 넓은 쪽으로 비켜요"
+        }
+      ],
+      "winText": "여우가 꼬리의 불을 하나 떼어 화덕에 쓰라고 내밀었습니다.",
+      "loseText": "여우불을 따라 밤새 헤매다 마을 어귀에서 깼습니다.",
+      "hp": 1100,
+      "radius": 27,
+      "speed": 78,
+      "gapMs": 420,
+      "moves": [
+        {
+          "id": "move.run",
+          "kind": "charge",
+          "name": "불꼬리 달리기",
+          "windup": 760,
+          "recover": 150,
+          "speed": 430,
+          "bounces": 0,
+          "stun": 1250,
+          "damage": 18,
+          "trail": {
+            "every": 34,
+            "radius": 17,
+            "stay": 2600,
+            "damage": 9,
+            "emoji": "🔥"
+          }
+        },
+        {
+          "id": "move.run_wild",
+          "kind": "charge",
+          "name": "불바람 달리기",
+          "windup": 720,
+          "recover": 150,
+          "speed": 400,
+          "bounces": 2,
+          "stun": 1700,
+          "damage": 18,
+          "trail": {
+            "every": 38,
+            "radius": 17,
+            "stay": 3000,
+            "damage": 9,
+            "emoji": "🔥"
+          }
+        },
+        {
+          "id": "move.tail",
+          "kind": "swipe",
+          "name": "꼬리 후려치기",
+          "windup": 720,
+          "recover": 1200,
+          "open": true,
+          "radius": 92,
+          "damage": 18
+        },
+        {
+          "id": "move.hop",
+          "kind": "leap",
+          "name": "사뿐 덮치기",
+          "windup": 520,
+          "recover": 200,
+          "radius": 54,
+          "air": 330,
+          "damage": 14
+        },
+        {
+          "id": "move.wisps",
+          "kind": "rain",
+          "name": "여우불 놓기",
+          "windup": 560,
+          "recover": 150,
+          "shape": "chase",
+          "count": 5,
+          "every": 380,
+          "delay": 800,
+          "radius": 33,
+          "stay": 1500,
+          "damage": 11,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.ring",
+          "kind": "ring",
+          "name": "불 고리",
+          "windup": 760,
+          "recover": 250,
+          "rings": 3,
+          "every": 720,
+          "speed": 138,
+          "gaps": 2,
+          "gap": 80,
+          "turn": 55,
+          "damage": 12,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.tails",
+          "kind": "spin",
+          "name": "아홉 꼬리 돌리기",
+          "windup": 820,
+          "recover": 1300,
+          "open": true,
+          "arms": 3,
+          "length": 150,
+          "half": 9,
+          "turn": 62,
+          "hold": 3000,
+          "flip": true,
+          "damage": 12,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.split",
+          "kind": "split",
+          "name": "둔갑",
+          "windup": 600,
+          "recover": 500,
+          "count": 3,
+          "hold": 3000,
+          "radius": 66,
+          "stun": 2600,
+          "damage": 17,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.split_many",
+          "kind": "split",
+          "name": "다섯 둔갑",
+          "windup": 600,
+          "recover": 500,
+          "count": 5,
+          "hold": 3200,
+          "radius": 58,
+          "stun": 2800,
+          "damage": 17,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.blaze",
+          "kind": "flood",
+          "name": "온 산 잿불",
+          "windup": 900,
+          "recover": 2200,
+          "open": true,
+          "waves": 3,
+          "every": 1750,
+          "safe": 2,
+          "radius": 40,
+          "damage": 22,
+          "emoji": "🔥"
+        },
+        {
+          "id": "move.groom",
+          "kind": "rest",
+          "name": "털 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        {
+          "weight": 3,
+          "moves": ["move.wisps", "move.tail"]
+        },
+        {
+          "weight": 3,
+          "moves": ["move.hop", "move.run"]
+        },
+        {
+          "weight": 2,
+          "moves": ["move.wisps", "move.hop", "move.groom"]
+        }
+      ],
+      "rage": {
+        "below": 0.68,
+        "name": "여우가 둔갑한다",
+        "mood": "#e8590c",
+        "enter": ["move.split"],
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.ring", "move.tail"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.split", "move.hop"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.wisps", "move.run"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.tails", "move.groom"]
+          }
+        ]
+      },
+      "last": {
+        "below": 0.34,
+        "name": "온 산에 잿불이 인다",
+        "mood": "#a61e0c",
+        "enter": ["move.blaze"],
+        "phrases": [
+          {
+            "weight": 3,
+            "moves": ["move.split_many", "move.hop", "move.tail"]
+          },
+          {
+            "weight": 3,
+            "moves": ["move.wisps", "move.run_wild"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.ring", "move.tails"]
+          },
+          {
+            "weight": 2,
+            "moves": ["move.blaze"]
+          }
+        ]
+      }
     }
   ]
 }

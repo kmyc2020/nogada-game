@@ -15,6 +15,7 @@ import {
   foeIsCurled,
   foeIsOpen,
   foeMove,
+  foeStage,
   nextFood,
   RING_WIDTH,
   startDuel,
@@ -39,6 +40,7 @@ import {
   drawField,
   drawHero,
   drawRim,
+  drawTails,
   emojiAt,
   foeAt,
   textAt,
@@ -116,6 +118,9 @@ export function createDuelScene(
   let shake = 0;
   let foeFlash = -1e9;
   let meFlash = -1e9;
+  /** 마지막으로 온통 덮친 때와 고비에 들어선 때(그림) */
+  let floodAt = -1e9;
+  let stageAt = -1e9;
   const controls = opts.controls ?? new Controls();
   let notes: Note[] = [];
   let sparks: Spark[] = [];
@@ -216,9 +221,24 @@ export function createDuelScene(
         shake = 9;
         break;
       case 'rage':
-        note(s.foe.x, s.foe.y - 48, label(e.last ? 'lastStand' : 'angry'), '#c92a2a', 22);
+        stageAt = now;
+        if (!foeStage(plan, s)?.name)
+          note(s.foe.x, s.foe.y - 48, label(e.last ? 'lastStand' : 'angry'), '#c92a2a', 22);
         burst(s.foe.x, s.foe.y, '#ff6b6b', 20, 230);
         shake = 10;
+        break;
+      case 'flood':
+        floodAt = now;
+        shake = 9;
+        break;
+      case 'fake':
+        note(e.x, e.y - 34, label('fake'), '#5c5c5c', 18);
+        burst(e.x, e.y, '#ff922b', 12, 150);
+        break;
+      case 'unmask':
+        note(e.x, e.y - 52, label('unmask'), '#d9480f', 24);
+        burst(e.x, e.y, '#ffd43b', 20, 220);
+        shake = 9;
         break;
       case 'drop':
         shake = Math.max(shake, 3);
@@ -317,6 +337,10 @@ export function createDuelScene(
         drawRing(g, th);
         continue;
       }
+      if (th.kind === 'flood') {
+        drawFlood(g, th);
+        continue;
+      }
       if (th.kind === 'circle' && th.pool) {
         drawPool(g, th);
         continue;
@@ -362,9 +386,38 @@ export function createDuelScene(
     }
   }
 
+  /** 온통 덮치기: 멀쩡할 자리만 푸르게 비워 두고 나머지가 차츰 붉어진다 */
+  function drawFlood(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'flood' }>) {
+    const { left, top, right, bottom } = ARENA;
+    const paint = (color: string) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.rect(left, top, right - left, bottom - top);
+      for (const v of th.spots) {
+        g.moveTo(v.x + th.r, v.y);
+        g.arc(v.x, v.y, th.r, 0, TAU);
+      }
+      g.fill('evenodd');
+    };
+    paint(`rgba(255,60,40,${0.14 + 0.36 * th.progress ** 2})`);
+    for (const v of th.spots) {
+      disc(g, v.x, v.y, th.r, 'rgba(116,192,252,0.35)');
+      ring(g, v.x, v.y, th.r, 1 - th.progress, '#1971c2');
+      const bob = calm ? 0 : Math.sin(now / 110) * 4;
+      textAt(g, '⬇', v.x, v.y - 14 + bob, 24, '#1971c2');
+    }
+    // 불씨가 바닥 여기저기서 자란다
+    for (let i = 0; i < 26; i++) {
+      const x = left + 14 + ((i * 97) % (right - left - 28));
+      const y = top + 16 + ((i * 151) % (bottom - top - 30));
+      if (th.spots.some((v) => Math.hypot(x - v.x, y - v.y) < th.r + 8)) continue;
+      emojiAt(g, th.emoji, x, y, 7 + 13 * th.progress);
+    }
+  }
+
   /** 바닥에 고인 것: 밟으면 다친다 */
   function drawPool(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'circle' }>) {
-    g.fillStyle = 'rgba(70,45,70,0.5)';
+    g.fillStyle = th.emoji === '🔥' ? 'rgba(255,120,30,0.45)' : 'rgba(70,45,70,0.5)';
     g.strokeStyle = 'rgba(201,42,42,0.8)';
     g.lineWidth = 2;
     g.setLineDash([6, 5]);
@@ -401,6 +454,25 @@ export function createDuelScene(
     g.globalAlpha = 1;
     const beat = calm ? 0 : Math.sin(now / 90) * 2;
     emojiAt(g, '🎯', x + Math.cos(dir) * (far - 8), y + Math.sin(dir) * (far - 8), 22 + beat);
+  }
+
+  const tails = (g: CanvasRenderingContext2D, x: number, y: number, dir: number) =>
+    drawTails(g, x, y, enemy.radius, {
+      count: 3 + s.foe.stage * 3,
+      back: Math.cos(dir) > 0.1 ? -1 : 1,
+      now,
+      calm,
+    });
+
+  /** 둔갑한 여럿 가운데 하나. 저마다 나를 바라본다 */
+  function drawBody(g: CanvasRenderingContext2D, x: number, y: number, from: number) {
+    const right = s.me.x > from + 4;
+    if (enemy.aura === 'fire') tails(g, x, y, right ? 0 : Math.PI);
+    g.save();
+    g.translate(x, y);
+    if (right) g.scale(-1, 1);
+    foeAt(g, enemy, 0, enemy.radius * 0.12, enemy.radius * 2.3);
+    g.restore();
   }
 
   function drawFoe(g: CanvasRenderingContext2D) {
@@ -441,7 +513,20 @@ export function createDuelScene(
     } else if (f.phase === 'stunned') rot = Math.sin(now / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(now / 90) * 0.06;
 
-    shadow(g, f.x + dx, f.y + r * 0.8, r * (1 - lift / 160));
+    // 둔갑: 가짜는 똑같이 생겼지만 그림자가 없다
+    const hidden = f.phase === 'act' && move.kind === 'split' && s.outcome === 'playing';
+    const float = (i: number) => (calm ? 0 : Math.sin(now / 160 + i * 2) * 3);
+    if (hidden) {
+      lift = 4 + float(0);
+      for (const [i, v] of f.twins.entries()) drawBody(g, v.x, v.y - 4 - float(i + 1), v.x);
+    }
+    shadow(g, f.x + dx, f.y + r * (hidden ? 0.95 : 0.8), r * (hidden ? 1.1 : 1 - lift / 160));
+    if (hidden) {
+      drawBody(g, f.x, f.y - lift, f.x);
+      if (now - foeFlash < 90) disc(g, f.x, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');
+      return;
+    }
+    if (enemy.aura === 'fire' && s.outcome === 'playing') tails(g, f.x + dx, f.y - lift, f.dir);
     g.save();
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
@@ -591,10 +676,49 @@ export function createDuelScene(
     });
   }
 
+  /** 고비마다 싸움터에 빛깔이 돌고 불티가 오른다. 고비의 이름은 크게 지나간다 */
+  function drawMood(g: CanvasRenderingContext2D) {
+    const { left, top, right, bottom } = ARENA;
+    const mood = s.outcome === 'playing' ? foeStage(plan, s)?.mood : undefined;
+    if (mood) {
+      const k = Math.min(1, (now - stageAt) / 900);
+      g.globalAlpha = 0.28 * k;
+      g.fillStyle = mood;
+      g.beginPath();
+      g.roundRect(left - 6, top - 6, right - left + 12, bottom - top + 12, 18);
+      g.fill();
+      if (!calm)
+        for (let i = 0; i < 9 * s.foe.stage; i++) {
+          const life = (now / (2600 + (i % 5) * 420) + i * 0.37) % 1;
+          g.globalAlpha = 0.8 * k * (1 - life);
+          const x = left + 10 + ((i * 83) % (right - left - 20)) + Math.sin(now / 400 + i) * 8;
+          disc(g, x, bottom - life * (bottom - top), 1.6 + (i % 3) * 0.7, '#ffd43b');
+        }
+      g.globalAlpha = 1;
+    }
+    const flash = 1 - (now - floodAt) / 320;
+    if (flash <= 0) return;
+    g.fillStyle = `rgba(255,150,40,${0.75 * flash})`;
+    g.fillRect(left, top, right - left, bottom - top);
+  }
+
+  /** 고비의 이름 */
+  function drawStageName(g: CanvasRenderingContext2D) {
+    const name = foeStage(plan, s)?.name;
+    const age = now - stageAt;
+    if (!name || age > 1900) return;
+    g.globalAlpha = Math.min(1, age / 200, (1900 - age) / 400);
+    g.fillStyle = 'rgba(40,16,8,0.72)';
+    g.fillRect(ARENA.left - 6, 120, ARENA.right - ARENA.left + 12, 44);
+    textAt(g, name, 180, 142, 22, '#ffe8cc', false);
+    g.globalAlpha = 1;
+  }
+
   function paintFight(g: CanvasRenderingContext2D) {
     g.save();
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
+    drawMood(g);
     drawCraft(g);
     if (s.outcome === 'playing') drawThreats(g);
     drawTrick(g);
@@ -641,6 +765,7 @@ export function createDuelScene(
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
+    drawStageName(g);
     g.restore();
   }
 
@@ -654,6 +779,12 @@ export function createDuelScene(
 
   function paintHud(g: CanvasRenderingContext2D, view: StageView) {
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');
+    // 다음 고비가 어디인지 막대에 금으로 보인다
+    for (const next of [enemy.rage, enemy.last]) {
+      if (!next?.name) continue;
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      g.fillRect(104 + 242 * next.below - 1, 14, 2, 16);
+    }
     bar(g, 38, `${weapon.emoji} ${label('me')}`, s.me.hp, s.me.maxHp, '#2f9e6e');
     drawControls(g);
 
