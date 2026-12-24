@@ -630,12 +630,12 @@ export const petLook = (data: GameData, pet: Pet): PetLook => ({
   rank: PET_RANKS.indexOf(petGrade(pet.def)),
   coat: data.pets.coats.find((c) => c.id === pet.own.coat)?.color ?? null,
 });
-/** 지어 준 이름, 없으면 종류의 이름 */
 /** 그 종류로 부를 때의 이름. 함께 다니는 녀석에게 지어 준 이름이 있으면 그것 */
 export const callOf = (state: GameState, data: GameData, kind: string): string =>
   state.pets.with.flatMap(
     (no) => state.pets.owned.find((p) => p.no === no && p.kind === kind) ?? [],
   )[0]?.name ?? data.petById[kind]!.name;
+/** 지어 준 이름, 없으면 종류의 이름 */
 export const petName = ({ own, def }: Pet): string => own.name ?? def.name;
 
 /** 싸움에 데려간 동료(단계까지 반영한 재주) */
