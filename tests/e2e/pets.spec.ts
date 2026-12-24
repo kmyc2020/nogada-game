@@ -22,6 +22,7 @@ const withPuppy = (exp: number) => ({
   gifts: { 'pet.puppy': 2 },
   misses: {},
   with: [1],
+  extra: {},
   yard: 0,
   essence: {},
   posts: {},
@@ -48,11 +49,11 @@ test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는�
   await page.getByTestId('pet-feed').click();
   await expect(page.getByTestId('say')).toContainText('Lv.2');
   await expect(page.getByTestId('pet-level')).toHaveText('Lv.2 / 10');
-  // 쉬는 동료는 집이 있어야 돕는다
+  // 효과는 함께하는 펫만 낸다(M8-10e)
+  await expect(page.getByTestId('pet-panel')).not.toContainText('함께할 때만 도와요');
   await page.getByTestId('pet-leave').click();
-  await expect(page.getByTestId('pet-help')).toHaveText('쉬는 중');
+  await expect(page.getByTestId('pet-panel')).toContainText('함께할 때만 도와요');
   await page.getByTestId('yard-upgrade').click();
-  await expect(page.getByTestId('pet-help')).toContainText('%');
   const s = await gameState(page);
   expect(s.pets).toMatchObject({ with: [], yard: 1, owned: [{ kind: 'pet.puppy', exp: 90 }] });
 });
@@ -104,6 +105,30 @@ test('둘을 데리고 다니고, 맨 앞을 바꾸고, 하나만 쉬게 한다(
   await page.getByTestId('pet-pet.crow').click();
   await page.getByTestId('pet-leave').click();
   expect((await gameState(page)).pets.with).toEqual([1]);
+});
+
+test('함께할 자리: 알아서 채우고, 물약으로 늘리고, 정수 단추가 바로 보인다(M8-10e)', async ({
+  page,
+}) => {
+  await page.goto('/?try=team');
+  const count = page.getByTestId('team-count');
+  await expect(count).toContainText('2/4');
+  await page.getByTestId('team-fill').click();
+  await expect(count).toContainText('4/4');
+  await page.getByTestId('team-tonic').click();
+  await expect(count).toContainText('4/6');
+  await page.getByTestId('team-fill').click();
+  await expect(count).toContainText('6/6');
+  // 자리가 차면 맨 앞에 세우는 것만 된다
+  await page.getByTestId('pet-bag').getByTestId('pet-pet.goat').first().click();
+  await expect(page.getByTestId('pet-full')).toBeVisible();
+  await expect(page.getByTestId('pet-join')).toHaveCount(0);
+  // 잠근 펫은 까닭과 푸는 단추를 보여 준다
+  await page.getByTestId('pet-part').click();
+  await page.getByTestId('part-fix').click();
+  await expect(page.getByTestId('send-essence')).toBeVisible();
+  await page.getByTestId('send-essence').click();
+  await expect(page.getByTestId('essence-common')).toContainText('1');
 });
 
 test('펫 가방: 초성으로 찾고, 여럿을 정수로 바꾸고, 합쳐서 상한을 올린다(M8-08f)', async ({

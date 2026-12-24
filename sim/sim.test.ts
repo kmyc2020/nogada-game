@@ -97,22 +97,29 @@ describe('실행기', () => {
     expect(r.workerValue).toBeGreaterThan(0);
   });
 
+  // 첫날 우두머리에게 지느냐에 따라 한 판의 교역 수가 크게 갈려, 시드 여덟의 평균으로 본다
   it('균형형은 G4에서 교역과 일꾼으로 돈을 번다(M4-08)', () => {
-    const r = runOne(data, {
-      bot: 'balanced',
-      profile: normal,
-      seed: 'g4',
-      days: 10,
-      prepare: (s) => {
-        s.player.gradeId = 'grade.g4';
-        s.player.money = 80_000;
-      },
-    });
-    expect(r.invariantViolations).toEqual([]);
-    expect(r.trips).toBeGreaterThan(3);
-    expect(r.tradeProfit).toBeGreaterThan(0);
-    expect(r.hired).toBeGreaterThan(2);
-  });
+    const runs = ['g4', 'a', 'b', 'c', 'd', 'e', 'f', 'h'].map((seed) =>
+      runOne(data, {
+        bot: 'balanced',
+        profile: normal,
+        seed,
+        days: 10,
+        prepare: (s) => {
+          s.player.gradeId = 'grade.g4';
+          s.player.money = 80_000;
+        },
+      }),
+    );
+    const mean = (of: (r: (typeof runs)[number]) => number) =>
+      runs.reduce((n, r) => n + of(r), 0) / runs.length;
+    for (const r of runs) {
+      expect(r.invariantViolations).toEqual([]);
+      expect(r.hired).toBeGreaterThan(2);
+    }
+    expect(mean((r) => r.trips)).toBeGreaterThan(3);
+    expect(mean((r) => r.tradeProfit)).toBeGreaterThan(0);
+  }, 30_000);
 
   it('파산 날 아침에 현금·예금·재고를 잃고, 회복 일수를 센다', () => {
     const r = runOne(data, {

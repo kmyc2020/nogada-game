@@ -6,6 +6,7 @@ import { standIn } from './field.testkit';
 import {
   addPet,
   companion,
+  companions,
   duelPet,
   expLeft,
   feedLimit,
@@ -16,6 +17,7 @@ import {
   giftsOf,
   hasPet,
   petCap,
+  petSlots,
   petFoods,
   petLevel,
   petNewsItems,
@@ -171,12 +173,12 @@ describe('먹이와 단계', () => {
 });
 
 describe('데리고 다니기와 마당', () => {
-  it('데리고 다니면 온전히, 쉬면 마당만큼 돕는다', () => {
+  it('함께하는 펫만 돕고, 마당을 넓혀도 쉬는 펫은 돕지 않는다(M8-10e)', () => {
     let s = befriend(fresh(), puppy);
-    expect(helpRate(s, data, mine(s, puppy))).toBe(0);
+    const paid = () => roundHelp(s, data, 'job.carry', 'zone', [], 1_000)[0]?.money ?? 0;
+    expect(paid()).toBe(0);
     s = act(s, { type: 'pet/take', pet: noOf(s, puppy) }).state;
-    const full = puppy.help.rate[0]!;
-    expect(helpRate(s, data, mine(s, puppy))).toBe(full);
+    expect(paid()).toBe(Math.floor(1_000 * puppy.help.rate[0]!));
     s = act(s, { type: 'pet/take', pet: null }).state;
     s = { ...s, player: { ...s.player, money: 1_000_000 } };
     for (const yard of data.pets.yard.slice(1)) {
@@ -185,20 +187,19 @@ describe('데리고 다니기와 마당', () => {
       expect(reason(r)).toBeNull();
       s = r.state;
       expect(money - s.player.money).toBe(yard.price);
-      expect(helpRate(s, data, mine(s, puppy))).toBeCloseTo(full * yard.share);
+      expect(paid()).toBe(0);
     }
     expect(reason(act(s, { type: 'pet/build' }))).toBe('yard-max');
   });
 
-  it('둘까지 데리고 다니고, 새로 부르면 맨 앞에 서며 셋째는 마당으로 간다(M8-08e)', () => {
+  it('처음에는 둘까지 함께하고, 새로 부르면 맨 앞에 서며 셋째는 마당으로 간다(M8-08e)', () => {
     const [a, b, c] = ['pet.puppy', 'pet.goat', 'pet.magpie'].map(pet);
     let s = befriend(befriend(befriend(fresh(), a!), b!), c!);
     const [na, nb, nc] = [a!, b!, c!].map((p) => noOf(s, p));
     const take = (no: number) => (s = act(s, { type: 'pet/take', pet: no }).state).pets.with;
     expect(take(na!)).toEqual([na]);
     expect(take(nb!)).toEqual([nb, na]);
-    // 둘 다 온 힘으로 돕고, 싸움에는 맨 앞이 나선다
-    for (const p of [a!, b!]) expect(helpRate(s, data, mine(s, p))).toBe(p.help.rate[0]);
+    // 싸움에는 맨 앞이 나선다
     expect(companion(s, data)!.def.id).toBe(b!.id);
     expect(take(na!)).toEqual([na, nb]);
     expect(take(nc!)).toEqual([nc, na]);
@@ -222,13 +223,87 @@ describe('데리고 다니기와 마당', () => {
   });
 });
 
+describe('함께하는 자리(M8-10e)', () => {
+  const level = (s: GameState, n: number) => {
+    s.self.xp = xpForLevel(data, n);
+    return s;
+  };
+  const crowd = (n: number) => {
+    const s = level(fresh(), n);
+    for (const p of data.pets.pets) befriend(s, p);
+    return s;
+  };
+
+  it('레벨이 오르면 둘에서 열까지 늘고, 넘치면 못 들어간다', () => {
+    const s = fresh();
+    expect(petSlots(s, data)).toBe(2);
+    data.pets.slots.forEach((n, i) => {
+      const open = petSlots(level(s, n), data);
+      expect(open).toBeGreaterThan(i);
+      if (n > 1) expect(petSlots(level(s, n - 1), data)).toBe(i);
+    });
+    expect(petSlots(level(s, 999), data)).toBe(10);
+    let c = crowd(12);
+    for (const no of [1, 2, 3]) c = act(c, { type: 'pet/join', pet: no }).state;
+    expect(c.pets.with).toEqual([1, 2, 3]);
+    expect(reason(act(c, { type: 'pet/join', pet: 4 }))).toBe('pets-full');
+    expect(reason(act(c, { type: 'pet/join', pet: 3 }))).toBe('already-done');
+    // 맨 앞에 세우면 맨 뒤가 쉰다
+    expect(act(c, { type: 'pet/take', pet: 4 }).state.pets.with).toEqual([4, 1, 2]);
+    // 곁에서 걷는 것은 앞의 둘이다
+    expect(companions(c, data).map((p) => p.own.no)).toEqual([1, 2]);
+  });
+
+  it('알아서 고르면 앞의 둘은 두고 등급 높은 차례로, 같은 종류와 일터의 펫은 빼고 채운다', () => {
+    let s = crowd(30);
+    const [cat, hen] = [s.pets.owned[0]!, s.pets.owned[1]!];
+    const epic = petsOf(s, data).filter((p) => p.def.rarity === 'epic');
+    befriend(s, epic[1]!.def);
+    s.pets.with = [cat.no, hen.no];
+    s.pets.posts = { 'post.fishery': [epic[0]!.own.no] };
+    s = act(s, { type: 'pet/team' }).state;
+    expect(s.pets.with).toHaveLength(5);
+    expect(s.pets.with.slice(0, 2)).toEqual([cat.no, hen.no]);
+    expect(s.pets.with.slice(2)).toEqual(epic.slice(1, 4).map((p) => p.own.no));
+    expect(s.pets.posts).toEqual({ 'post.fishery': [epic[0]!.own.no] });
+  });
+
+  it('물약과 음식은 며칠 자리를 늘리고, 다 되면 뒤의 펫부터 마당으로 간다', () => {
+    const { tonic, meal } = data.pets.extra;
+    let s = stock(crowd(1), tonic.item, 1);
+    const more = (itemId: string, quality: number) => ({
+      ...s,
+      inventory: [{ itemId, age: 0, quality, qty: 1 }],
+    });
+    expect(reason(act(crowd(1), { type: 'pet/tonic' }))).toBe('not-enough-items');
+    s = act(s, { type: 'pet/tonic' }).state;
+    expect(petSlots(s, data)).toBe(2 + tonic.add);
+    expect(reason(act(more(tonic.item, 0), { type: 'pet/tonic' }))).toBe('already-done');
+    s = act(more('meal.fish_porridge', meal.minTier), {
+      type: 'meal/eat',
+      itemId: 'meal.fish_porridge',
+      age: 0,
+      quality: meal.minTier,
+    }).state;
+    expect(petSlots(s, data)).toBe(2 + tonic.add + meal.add[0]!);
+    s = act(s, { type: 'pet/team' }).state;
+    expect(s.pets.with).toHaveLength(5);
+    const first = s.pets.with.slice(0, 2);
+    for (let d = 1; d < tonic.days; d++) s = act(s, { type: 'day/sleep' }).state;
+    expect(s.pets.with).toHaveLength(5);
+    s = act(s, { type: 'day/sleep' }).state;
+    expect(s.pets.with).toEqual(first);
+    expect(s.pets.extra).toEqual({});
+  });
+});
+
 describe('마리마다(M8-08e)', () => {
   it('같은 종류가 둘이어도 따로 자라고, 일은 가장 잘 돕는 하나만 돕는다', () => {
     const s = befriend(befriend(fresh(), puppy, MAX), puppy);
     const [old, young] = petsOf(s, data);
     expect(old!.own.no).not.toBe(young!.own.no);
     expect(petLevel(data, young!)).toBe(1);
-    s.pets.yard = data.pets.yard.length - 1;
+    s.pets.with = petsOf(s, data).map((p) => p.own.no);
     const helps = roundHelp(s, data, 'job.carry', 'zone', [], 1_000);
     expect(helps).toHaveLength(1);
     expect(helps[0]!.money).toBe(Math.floor(1_000 * puppy.help.rate.at(-1)!));
@@ -290,10 +365,10 @@ describe('등급과 레벨(M8-08e)', () => {
     const s = befriend(fresh(), puppy, xpForLevel(data, 4));
     s.pets.with = [noOf(s, puppy)];
     const [, two, , four] = puppy.help.rate;
-    expect(helpRate(s, data, mine(s, puppy))).toBeCloseTo((two! + puppy.help.rate[2]!) / 2);
+    expect(helpRate(data, mine(s, puppy))).toBeCloseTo((two! + puppy.help.rate[2]!) / 2);
     expect(growPet(s, data, noOf(s, puppy), 1e9)).toBe(10);
     expect(mine(s, puppy).own.exp).toBe(MAX);
-    expect(four).toBeLessThan(helpRate(s, data, mine(s, puppy)));
+    expect(four).toBeLessThan(helpRate(data, mine(s, puppy)));
   });
 
   it('내가 얻은 경험치를 따라오는 펫은 그대로, 마당에서 쉬는 펫은 집이 있으면 절반 얻는다', () => {
@@ -523,9 +598,9 @@ describe('별식 (M8-02c)', () => {
 
   it('일손은 마을 도움을, 힘과 재주는 싸움 재주를 키운다', () => {
     const s = ready(dish('way.busy'), 2);
-    const base = helpRate(s, data, mine(s, puppy));
+    const base = helpRate(data, mine(s, puppy));
     mine(s, puppy).own.way = { id: 'way.busy', rank: 1 };
-    expect(helpRate(s, data, mine(s, puppy))).toBeGreaterThan(base * 1.2);
+    expect(helpRate(data, mine(s, puppy))).toBeGreaterThan(base * 1.2);
     const splash = data.pets.pets.find((p) => p.trick.kind === 'splash')!;
     const by = (id: string, rank: number) => raised(splash.id, 5, { id, rank });
     const plain = raised(splash.id, 5);

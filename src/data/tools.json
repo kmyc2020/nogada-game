@@ -1753,6 +1753,13 @@
       "note": "밭에서 심을 때 쓴다"
     },
     {
+      "item": "supply.pal_tonic",
+      "price": 600,
+      "job": "job.explore",
+      "desc": "마당에서 마시면 사흘 동안 펫 자리가 둘 늘어납니다.",
+      "unlock": { "grade": "grade.g2" }
+    },
+    {
       "item": "supply.homeward",
       "price": 150,
       "job": "job.explore",

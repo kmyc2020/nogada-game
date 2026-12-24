@@ -67,6 +67,8 @@ test('닳은 칼은 창 맨 위에서 바로 고치고, 망가진 갑옷은 제 
     },
     [sword, vest],
   );
+  // 마을이 바뀌면 열려 있던 창이 닫힌다. 다 닫힌 뒤에 새 창을 연다
+  await expect(page.locator('[data-place]')).toHaveCount(0);
   await visit(page, 'place.sol_smith');
   const left = page.getByTestId('gear-durability');
   await expect(left).toHaveText('34 · 위태');

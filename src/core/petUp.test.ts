@@ -51,7 +51,7 @@ describe('승급', () => {
   it('강아지가 레어·에픽·전설까지 오르고, 레벨은 이어지며 오를 때마다 더 세다', () => {
     let s = fresh();
     const no = grown(s, 'pet.puppy');
-    let power = helpRate(s, data, petOf(s, data, no)!);
+    let power = helpRate(data, petOf(s, data, no)!);
     for (const to of ['rare', 'epic', 'legend'] as const) {
       const before = petLevel(data, petOf(s, data, no)!);
       s.pets.essence[to] = promote.essence;
@@ -69,14 +69,14 @@ describe('승급', () => {
       expect(petCap(data, pet)).toBeGreaterThanOrEqual(before);
       expect(s.pets.essence[to]).toBe(0);
       expect(s.inventory.some((l) => l.itemId === ITEM[to])).toBe(false);
-      const now = helpRate(s, data, pet);
+      const now = helpRate(data, pet);
       expect(now).toBeGreaterThan(power);
       power = now;
       // 끝까지 다시 키운다
       const own = s.pets.owned.find((p) => p.no === no)!;
       own.cap = grades[to].raise.cost.length;
       own.exp = xpForLevel(data, lastLevel(data, pet));
-      power = helpRate(s, data, petOf(s, data, no)!);
+      power = helpRate(data, petOf(s, data, no)!);
     }
     expect(s.inventory.some((l) => l.itemId === 'meal.moon_porridge')).toBe(false);
     expect(promoteBlock(s, data, no, ITEM.legend)).toBe('rank-max');

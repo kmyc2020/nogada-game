@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { xpForLevel } from '../growth';
 import { getGameData } from '../../data';
 import type { Action } from '../actions';
 import { reduce } from '../reducer';
@@ -328,6 +329,7 @@ describe('마이그레이션', () => {
       gifts: {},
       misses: {},
       with: [],
+      extra: {},
       yard: 0,
       essence: {},
       posts: {},
@@ -356,6 +358,7 @@ describe('마이그레이션', () => {
     const { raw, state } = fixtureOf(28);
     expect(state.pets).toEqual({
       ...(raw.state as unknown as GameState).pets,
+      extra: {},
       essence: {},
       posts: {},
       orders: {},
@@ -382,7 +385,8 @@ describe('마이그레이션', () => {
       { no: 1, kind: 'pet.otter', attr: 'water', exp: 258, way: { id: 'way.busy', rank: 2 } },
       { no: 2, kind: 'pet.puppy', attr: 'light', exp: 0, way: null },
     ]);
-    expect(pets.with).toEqual([2]);
+    // 데리고 다니던 펫이 앞이고, 빈자리는 쉬던 펫이 채운다(M8-10e)
+    expect(pets.with).toEqual([2, 1]);
     expect(pets.nextNo).toBe(3);
     expect(pets.yard).toBe(2);
     // 덜 친해진 동물은 준 먹이만 남아 이어서 친해진다
@@ -518,6 +522,38 @@ describe('마이그레이션', () => {
     expect(state.happening).toMatchObject({ id: null, done: [], recent: [] });
     expect(state.neighbors).toEqual({});
     expect(state.gear.trait).toEqual({});
+  });
+
+  it('v35 저장은 레벨로 열린 자리를 마당에서 쉬던 좋은 펫으로 채운다(M8-10e)', () => {
+    const at = (level: number, posts: Record<string, number[]> = {}) => {
+      const old = structuredClone(fixtureOf(35).raw.state) as unknown as {
+        self: { xp: number };
+        pets: Record<string, unknown>;
+      };
+      old.self.xp = xpForLevel(data, level);
+      const kinds = ['pet.puppy', 'pet.goat', 'pet.magpie', 'pet.mole', 'pet.crow', 'pet.magpie'];
+      old.pets.owned = kinds.map((kind, i) => ({
+        no: i + 1,
+        kind,
+        attr: 'wind',
+        exp: i,
+        cap: 0,
+        way: null,
+        locked: false,
+        day: 1,
+        up: 0,
+      }));
+      old.pets.nextNo = 7;
+      old.pets.with = [1, 2];
+      old.pets.posts = posts;
+      return (migrateState(old, 35) as GameState).pets;
+    };
+    expect(at(1).with).toEqual([1, 2]);
+    expect(at(1).extra).toEqual({});
+    // 등급이 높은 차례, 같은 종류는 더 자란 하나만
+    expect(at(20).with).toEqual([1, 2, 5, 4]);
+    expect(at(99).with).toEqual([1, 2, 5, 4, 6]);
+    expect(at(99, { 'post.fishery': [5] }).with).toEqual([1, 2, 4, 6]);
   });
 
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {

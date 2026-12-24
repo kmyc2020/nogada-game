@@ -114,7 +114,7 @@ describe('펫을 일터에 두기(M8-08f)', () => {
   it('알아서 배치는 힘센 펫부터 분야가 맞는 일터에 고르게 두고, 할 일 없는 곳은 비운다', () => {
     const s = fresh((x) => {
       x.pets.yard = 2;
-      for (const k of ['pet.puppy', 'pet.puppy']) addPet(x, data, k);
+      for (const k of ['pet.puppy', 'pet.magpie']) addPet(x, data, k);
       for (const k of ['pet.otter', 'pet.seal_pup', 'pet.mole', 'pet.goat']) rest(x, k);
     });
     const posts = arrangePosts(s, data);

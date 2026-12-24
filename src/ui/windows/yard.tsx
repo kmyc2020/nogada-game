@@ -1,9 +1,10 @@
-/** 동료 마당(M5-05): 친해진 동물을 보고, 먹이를 주고, 데리고 다닌다. 마당을 넓히면 쉬는 동료도 돕는다 */
+/** 동료 마당(M5-05): 친해진 동물을 보고, 먹이를 주고, 함께할 펫을 고른다. 효과는 함께하는 펫만 낸다(M8-10e) */
 import { useRef, useState } from 'preact/hooks';
 import {
   expLeft,
   feedLimit,
   helpRate,
+  joinBlock,
   foodXp,
   petCap,
   petChance,
@@ -191,7 +192,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
   const attr = attrLook(data, own.attr);
   const together = state.pets.with.includes(own.no);
   const busy = !!state.jobs.active;
-  const rate = helpRate(state, data, mine);
+  const rate = helpRate(data, mine);
   const grown = petWay(data, own);
   const { kind } = pet.help;
   const shown = kind === 'news' ? Math.floor(rate) : Math.round(rate * 100);
@@ -239,6 +240,12 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
     hop();
     say(together ? ty.led(pet.name) : ty.taken(pet.sound, pet.name));
   };
+  const join = () => {
+    if (rejected(game.dispatch({ type: 'pet/join', pet: own.no }))) return;
+    hop();
+    say(ty.taken(pet.sound, pet.name));
+  };
+  const full = joinBlock(state, data, own.no) === 'pets-full';
   const leave = () => {
     if (rejected(game.dispatch({ type: 'pet/leave', pet: own.no }))) return;
     hop();
@@ -322,7 +329,23 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         </div>
         <p class="muted small">{pet.desc}</p>
       </div>
+      {!together && full && (
+        <p class="center muted small" data-testid="pet-full">
+          {ty.team.full}
+        </p>
+      )}
       <div class="button-row">
+        {!together && !full && (
+          <button
+            type="button"
+            class="button"
+            disabled={busy}
+            onClick={join}
+            data-testid="pet-join"
+          >
+            🐾 {ty.take}
+          </button>
+        )}
         {!lead && (
           <button
             type="button"
@@ -331,7 +354,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
             onClick={take}
             data-testid="pet-take"
           >
-            {together ? `⚔️ ${ty.lead}` : `🐾 ${ty.take}`}
+            ⚔️ {ty.lead}
           </button>
         )}
         {together && (
@@ -378,18 +401,32 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         >
           {own.locked ? `🔒 ${ty.locked}` : `🔓 ${ty.unlocked}`}
         </button>
-        {!own.locked && !together && (
+        <button
+          type="button"
+          class="button"
+          aria-expanded={parting}
+          onClick={() => setParting(!parting)}
+          data-testid="pet-part"
+        >
+          ✨ {ty.bag.choose}
+        </button>
+      </div>
+      {parting && (own.locked || together) && (
+        <div class="notice center" data-testid="part-why">
+          <span>{own.locked ? ty.partLocked : ty.partWith}</span>
           <button
             type="button"
             class="button"
-            aria-expanded={parting}
-            onClick={() => setParting(!parting)}
-            data-testid="pet-part"
+            disabled={busy}
+            onClick={() =>
+              own.locked ? game.dispatch({ type: 'pet/lock', pet: own.no, on: false }) : leave()
+            }
+            data-testid="part-fix"
           >
-            👋 {ty.part}
+            {own.locked ? `🔓 ${ty.unlock}` : ty.leave}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {!together && <SendToWork pet={mine} state={state} data={data} />}
       {parting && !own.locked && !together && (
         <SendOff nos={[own.no]} state={state} data={data} onSent={p.onSent} />
@@ -412,11 +449,14 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         <li>
           <strong>
             🏡 {ty.helps}{' '}
-            <Chip tone={shown > 0 ? 'good' : 'warn'} testId="pet-help">
-              {shown > 0 ? ty.rate[kind](shown) : ty.rest}
+            <Chip tone={together ? 'good' : 'warn'} testId="pet-help">
+              {ty.rate[kind](shown)}
             </Chip>
           </strong>
-          <span>{shown > 0 ? pet.help.desc : ty.noHelp}</span>
+          <span>
+            {pet.help.desc}
+            {!together && ` ${ty.noHelp}`}
+          </span>
         </li>
       </ul>
     </Detail>

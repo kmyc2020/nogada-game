@@ -11,6 +11,7 @@ import { questStep } from './quests';
 import { shopSalesStep, shopUpkeepStep } from './shop';
 import { workersStep, workersWageStep } from './workers';
 import { worksMakeStep, worksMoneyStep } from './works';
+import { petSlotStep } from './pets';
 import { postStep } from './postWork';
 import { freshnessStep, type SettleStep } from './time';
 
@@ -19,6 +20,7 @@ export const SETTLE_STEPS: readonly SettleStep[] = [
   workersStep,
   worksMakeStep,
   postStep,
+  petSlotStep,
   cropStep,
   freshnessStep,
   interestStep,

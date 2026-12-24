@@ -118,11 +118,11 @@ describe('정수 쓰기', () => {
       expect(essenceOf(s, grade)).toBe(0);
       expect(petCap(data, petOf(s, data, no)!)).toBe(ends[grade]);
       expect(act(s, { type: 'pet/raise', pet: no }).no).toBe('cap-max');
-      const before = helpRate(s, data, petOf(s, data, no)!);
+      const before = helpRate(data, petOf(s, data, no)!);
       s = structuredClone(s);
       petOf(s, data, no)!.own.exp = xpForLevel(data, ends[grade]);
       expect(petLevel(data, petOf(s, data, no)!)).toBe(ends[grade]);
-      expect(helpRate(s, data, petOf(s, data, no)!)).toBeGreaterThan(before);
+      expect(helpRate(data, petOf(s, data, no)!)).toBeGreaterThan(before);
     }
   });
 

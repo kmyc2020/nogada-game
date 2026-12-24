@@ -21,6 +21,7 @@ import {
   type Ingredient,
   type Swap,
 } from '../../core/cooking';
+import { mealSlots } from '../../core/pets';
 import { isSpoiled } from '../../core/market';
 import { itemCount } from '../../core/selectors';
 import type { GameData, SecretDish } from '../../data';
@@ -57,6 +58,11 @@ function Effects({ data, itemId, tier }: { data: GameData; itemId: string; tier:
           {effectText(e, data)}
         </Chip>
       ))}
+      {mealSlots(data, tier) > 0 && (
+        <Chip tone="good" testId="meal-slots">
+          🐾 {t.petSlots(mealSlots(data, tier), data.pets.extra.meal.days)}
+        </Chip>
+      )}
     </div>
   );
 }

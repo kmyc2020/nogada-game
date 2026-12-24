@@ -10,7 +10,19 @@ import {
   sendGain,
 } from '../../core/essence';
 import { postAt, postOf } from '../../core/posts';
-import { expLeft, petGrade, petLevel, petsOf, type Pet, type PetGrade } from '../../core/pets';
+import {
+  baseSlots,
+  bestTeam,
+  expLeft,
+  petGrade,
+  petLevel,
+  petSlots,
+  petsOf,
+  tonicBlock,
+  type Pet,
+  type PetGrade,
+} from '../../core/pets';
+import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -50,10 +62,9 @@ export function PetBag({ state, data, picked, onPick }: Props) {
   const [where, setWhere] = useState<Where>('any');
   const [only, setOnly] = useState<'capped' | 'raise' | null>(null);
   const [sort, setSort] = useState<Sort>('grade');
-  const [picks, setChosen] = useState<number[] | null>(null);
+  const [chosen, setChosen] = useState<number[] | null>(null);
   const mine = petsOf(state, data);
   const many = mine.length >= MANY;
-  const chosen = many ? picks : null;
   const grades = petGrades(data);
   const words = ({ def }: Pet) =>
     [
@@ -117,6 +128,37 @@ export function PetBag({ state, data, picked, onPick }: Props) {
 
   return (
     <section class="stack stack--tight" data-testid="pet-bag">
+      {mine.length > 0 && !chosen && (
+        <Team state={state} data={data} onPick={onPick} onChoose={() => setChosen([])} />
+      )}
+      {chosen && (
+        <>
+          <p class="center small">✨ {tb.chooseHint}</p>
+          <div class="button-row">
+            {plain.length > 0 && (
+              <button
+                type="button"
+                class="button"
+                onClick={() => setChosen(plain.map((p) => p.own.no))}
+                data-testid="bag-plain"
+              >
+                {tb.plain(plain.length)}
+              </button>
+            )}
+            <button
+              type="button"
+              class="button"
+              onClick={() => setChosen(null)}
+              data-testid="bag-stop"
+            >
+              {tb.stop}
+            </button>
+          </div>
+          {send.length > 0 && (
+            <SendOff nos={send} state={state} data={data} onSent={() => setChosen(null)} />
+          )}
+        </>
+      )}
       {many && (
         <>
           <input
@@ -176,10 +218,12 @@ export function PetBag({ state, data, picked, onPick }: Props) {
                   : at === 0
                     ? ty.first
                     : at > 0
-                      ? ty.with
+                      ? at < data.pets.company
+                        ? ty.with
+                        : ty.aid
                       : post
                         ? post.emoji
-                        : own.locked && many
+                        : own.locked && (many || chosen)
                           ? '🔒'
                           : undefined
               }
@@ -191,43 +235,98 @@ export function PetBag({ state, data, picked, onPick }: Props) {
           );
         })}
       </Tiles>
-      {many &&
-        (chosen ? (
-          <div class="button-row">
-            {plain.length > 0 && (
-              <button
-                type="button"
-                class="button"
-                onClick={() => setChosen(plain.map((p) => p.own.no))}
-                data-testid="bag-plain"
-              >
-                {tb.plain(plain.length)}
-              </button>
-            )}
+    </section>
+  );
+}
+
+/** 함께하는 자리(M8-10e): 효과는 여기 든 펫만 낸다 */
+function Team(p: { state: GameState; data: GameData; onPick(no: number): void; onChoose(): void }) {
+  const { state, data } = p;
+  const { game } = useGameContext();
+  const { say, rejected } = useSay();
+  const t = ty.team;
+  const slots = petSlots(state, data);
+  const team = petsOf(state, data)
+    .filter((x) => state.pets.with.includes(x.own.no))
+    .sort((a, b) => state.pets.with.indexOf(a.own.no) - state.pets.with.indexOf(b.own.no));
+  const next = data.pets.slots[baseSlots(state, data)];
+  const { day } = state.clock;
+  const { tonic } = data.pets.extra;
+  const bottles = itemCount(state, tonic.item);
+  const busy = !!state.jobs.active;
+  const fill = () => {
+    if (!rejected(game.dispatch({ type: 'pet/team' }))) say(t.filled);
+  };
+  const drink = () => {
+    if (rejected(game.dispatch({ type: 'pet/tonic' }))) return;
+    say({ message: t.widened(tonic.add, tonic.days), celebrate: true });
+  };
+  return (
+    <div class="notice pet-team" data-testid="pet-team">
+      <strong data-testid="team-count">
+        🐾 {t.title} {team.length}/{slots}
+      </strong>
+      <div class="pet-team__slots" role="group" aria-label={t.title}>
+        {Array.from({ length: Math.max(slots, team.length) }, (_, i) => {
+          const pet = team[i];
+          return pet ? (
             <button
+              key={i}
               type="button"
-              class="button"
-              onClick={() => setChosen(null)}
-              data-testid="bag-stop"
+              class="pet-team__slot"
+              aria-label={pet.def.name}
+              onClick={() => p.onPick(pet.own.no)}
             >
-              {tb.stop}
+              {pet.def.emoji}
             </button>
-          </div>
-        ) : (
+          ) : (
+            <span key={i} class="pet-team__slot is-empty" aria-hidden="true">
+              +
+            </span>
+          );
+        })}
+      </div>
+      {(['tonic', 'meal'] as const).map((by) => {
+        const x = state.pets.extra[by];
+        return (
+          x &&
+          x.until >= day && (
+            <Chip key={by} tone="good">
+              {by === 'tonic' ? '🧪' : '🍲'} {t.extra(x.add, x.until - day + 1)}
+            </Chip>
+          )
+        );
+      })}
+      <span class="muted small">
+        {next !== undefined && `${t.next(next)} `}
+        {t.more}
+      </span>
+      <div class="button-row">
+        <button
+          type="button"
+          class="button"
+          disabled={busy || bestTeam(state, data).join() === state.pets.with.join()}
+          onClick={fill}
+          data-testid="team-fill"
+        >
+          {t.fill}
+        </button>
+        {bottles > 0 && (
           <button
             type="button"
             class="button"
-            onClick={() => setChosen([])}
-            data-testid="bag-choose"
+            disabled={tonicBlock(state, data) !== null}
+            onClick={drink}
+            data-testid="team-tonic"
           >
-            ☑️ {tb.choose}
+            🧪 {t.drink(bottles)}
           </button>
-        ))}
-      {chosen && send.length > 0 && (
-        <SendOff nos={send} state={state} data={data} onSent={() => setChosen(null)} />
-      )}
-      {chosen && send.length === 0 && <p class="center muted small">{tb.chooseHint}</p>}
-    </section>
+        )}
+        <button type="button" class="button" onClick={p.onChoose} data-testid="bag-choose">
+          ✨ {tb.choose}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -333,7 +432,7 @@ export function Essences({ state, data }: { state: GameState; data: GameData }) 
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const have = petGrades(data).filter((g) => essenceOf(state, g) > 0);
-  if (have.length === 0) return null;
+  if (state.pets.owned.length === 0) return null;
   const fuse = (grade: PetGrade) => {
     if (rejected(game.dispatch({ type: 'pet/fuse', grade }))) return;
     say({ message: tb.fused(gradeName(data, fusesTo(data, grade)!)), celebrate: true });
@@ -341,6 +440,7 @@ export function Essences({ state, data }: { state: GameState; data: GameData }) 
   return (
     <section class="stack stack--tight" data-testid="essences">
       <h4 class="section-title">✨ {tb.essence}</h4>
+      {have.length === 0 && <p class="center muted small">{tb.noEssence}</p>}
       <div class="chips">
         {have.map((g) => (
           <Chip key={g} testId={`essence-${g}`}>

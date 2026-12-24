@@ -245,6 +245,10 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     gifts: z.record(z.string(), nonNeg),
     misses: z.record(z.string(), nonNeg),
     with: z.array(pos),
+    extra: z.strictObject({
+      tonic: z.optional(z.strictObject({ add: pos, until: pos })),
+      meal: z.optional(z.strictObject({ add: pos, until: pos })),
+    }),
     yard: nonNeg,
     essence: z.record(z.string(), nonNeg),
     posts: z.record(z.string(), z.array(pos)),

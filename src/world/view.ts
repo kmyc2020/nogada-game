@@ -379,6 +379,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
                     : null,
     };
   }
+  const beside = state.pets.with.slice(0, data.pets.company);
   return {
     regionId,
     outAt: state.fields.out?.at ?? null,
@@ -447,7 +448,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     yard: {
       level: state.pets.yard,
       pets: petsOf(state, data)
-        .filter((p) => !state.pets.with.includes(p.own.no) && !postAt(state, p.own.no))
+        .filter((p) => !beside.includes(p.own.no) && !postAt(state, p.own.no))
         .map((p) => ({ emoji: p.def.emoji, glow: petGlow(data, p) })),
     },
     happening: happeningView(state, data),

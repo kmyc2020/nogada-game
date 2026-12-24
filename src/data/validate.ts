@@ -1475,6 +1475,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (steps.at(-1)! < cap)
       push(FILE_NAMES.pets, `grades.${id}.cap`, '상한까지의 값이 정해져 있어야 합니다');
   }
+  if (pets.slots[pets.company - 1] !== 1 || pets.slots.some((n, i) => n < (pets.slots[i - 1] ?? 1)))
+    push(FILE_NAMES.pets, 'slots', '곁에서 걷는 수만큼은 1레벨부터, 그 뒤는 오름차순이어야 합니다');
+  if (!toolsFile.supplies.some((x) => x.item === pets.extra.tonic.item))
+    push(FILE_NAMES.pets, 'extra.tonic.item', '소모품으로 파는 물건이어야 합니다');
+  if (pets.extra.meal.minTier + pets.extra.meal.add.length !== cooking.tiers.length)
+    push(FILE_NAMES.pets, 'extra.meal', '음식 등급 끝까지 값이 있어야 합니다');
   if (pets.yard[0]!.price !== 0)
     push(FILE_NAMES.pets, 'yard[0].price', '처음 모습의 값은 0이어야 합니다');
   pets.posts.forEach((post, i) => {

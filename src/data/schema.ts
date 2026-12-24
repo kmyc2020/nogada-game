@@ -2112,8 +2112,15 @@ export const petsSchema = z.strictObject({
   fuse: z.number().int().min(2).max(9),
   /** 이미 사귄 동물을 숲에서 또 만나는 날의 확률 */
   again: ratio,
-  /** 데리고 다닐 수 있는 수. 맨 앞의 하나가 싸움에 나선다 */
+  /** 곁에서 걷는 수. 맨 앞의 하나가 싸움에 나선다 */
   company: z.number().int().min(1).max(4),
+  /** 효과가 듣는 자리(M8-10e): n번째 자리가 열리는 내 레벨 */
+  slots: z.array(z.number().int().positive()).min(1).max(10),
+  /** 며칠 동안 자리를 늘리는 것. 물약과 음식은 함께 듣는다. meal.add는 minTier 등급부터 차례로 */
+  extra: z.strictObject({
+    tonic: z.strictObject({ item: contentId, add: count, days: count }),
+    meal: z.strictObject({ minTier: count, add: z.array(count).min(1), days: count }),
+  }),
   attrs: z.array(z.strictObject({ id: petAttr, name, emoji, color })).length(4),
   fields: z.array(z.strictObject({ id: petField, name, emoji })).length(4),
   /** 분야가 안 맞는 펫이 일터에서 내는 힘의 몫 */
@@ -2127,7 +2134,6 @@ export const petsSchema = z.strictObject({
         name,
         emoji,
         price: money,
-        share: ratio,
         posts: z.strictObject({
           sites: z.number().int().positive(),
           each: z.number().int().positive(),

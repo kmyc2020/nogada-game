@@ -29,10 +29,14 @@ export type Action =
   | { type: 'pet/feed'; pet: number; itemId: string; qty: number }
   /** 별식 먹이기(M8-02c): 귀한 음식을 주면 자라는 방향이 정해진다 */
   | { type: 'pet/treat'; pet: number; itemId: string; age: number; quality: number }
-  /** 데리고 다니며 맨 앞에 세운다. null이면 모두 쉰다 */
+  /** 함께하며 맨 앞에 세운다. 자리가 차 있으면 맨 뒤가 쉰다. null이면 모두 쉰다 */
   | { type: 'pet/take'; pet: number | null }
   /** 하나만 마당으로 보낸다 */
   | { type: 'pet/leave'; pet: number }
+  /** 빈자리에 뒤에서 함께한다 / 남은 자리를 알아서 채운다 / 자리를 늘리는 물약을 마신다 (M8-10e) */
+  | { type: 'pet/join'; pet: number }
+  | { type: 'pet/team' }
+  | { type: 'pet/tonic' }
   | { type: 'pet/lock'; pet: number; on: boolean }
   /**
    * 펫 보내기(M8-08f): 정수로 남기거나(essence) 펫 장수에게 판다(sell).

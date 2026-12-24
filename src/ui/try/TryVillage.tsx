@@ -43,6 +43,18 @@ const PRESETS: Record<string, Preset> = {
       s.pets.essence = { common: 5, rare: 2, epic: 1 };
     },
   },
+  // 레벨 20: 자리 넷에 둘만 함께하고 있다. 알아서 고르기와 동무 물약, 정수로 바꾸기를 해 본다
+  team: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g3';
+      s.self.xp = xpForLevel(data, 20);
+      for (const { id, rarity } of data.pets.pets)
+        addPet(s, data, id, { exp: rarity ? 0 : xpForLevel(data, 8), locked: true });
+      s.pets.with = s.pets.with.slice(0, 2);
+      addToInventory(s.inventory, data.pets.extra.tonic.item, 2);
+    },
+  },
   // 끝 레벨까지 자란 강아지와 수달, 승급에 줄 것을 다 가진 마당. 둘을 함께 데리고 있어 짝패도 보인다
   promote: {
     place: 'place.yard',

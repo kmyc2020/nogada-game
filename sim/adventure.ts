@@ -22,12 +22,14 @@ import { isBuyable, quoteBuy } from '../src/core/market';
 import { currentFavor, isFavorHeard } from '../src/core/neighbors';
 import { doorOpensOn } from '../src/core/field';
 import {
+  bestTeam,
   companions,
   feedLimit,
   hasPet,
   nextYard,
   petFoods,
   petLevel,
+  petSlots,
   petsOf,
   petOf,
   type Pet,
@@ -320,19 +322,37 @@ export function createAdventurer(host: AdventureHost) {
     );
     // 가장 도움이 되는 둘을 데리고, 더 나은 쪽을 앞에 세운다
     const pair = mine.slice(0, data.pets.company).map((p) => p.own.no);
-    if (get().pets.with.join() !== pair.join())
+    if (get().pets.with.slice(0, 2).join() !== pair.join())
       for (const pet of [...pair].reverse()) act({ type: 'pet/take', pet });
+    // 남은 자리는 알아서 채운다(M8-10e). 돈이 넉넉하면 동무 물약도 마신다
+    const { tonic } = data.pets.extra;
+    const bottle = data.supplies.find((x) => x.item === tonic.item)!;
+    if (
+      mine.length > petSlots(get(), data) &&
+      purse >= bottle.price * 40 &&
+      (get().pets.extra.tonic?.until ?? 0) < get().clock.day &&
+      isUnlocked(get(), data, bottle.unlock) &&
+      withdrawFor(bottle.price)
+    ) {
+      act({ type: 'supply/buy', itemId: tonic.item, qty: 1 });
+      act({ type: 'pet/tonic' });
+    }
+    // 자리가 남으면 일터의 펫도 불러 다시 고른다
+    if (get().pets.with.length < petSlots(get(), data))
+      for (const p of mine)
+        if (postAt(get(), p.own.no)) act({ type: 'pet/post', pet: p.own.no, post: null });
+    if (bestTeam(get(), data).join() !== get().pets.with.join()) act({ type: 'pet/team' });
     // 남은 펫은 일터로 보낸다(M8-08f). 만들 것은 일꾼에게 시키던 그대로다
     for (const post of data.pets.posts) {
       const order = post.worksite && get().workers.recipes[post.worksite];
       if (post.kind === 'craft' && order && get().pets.orders[post.id] !== order)
         act({ type: 'pet/order', post: post.id, order });
     }
-    if (mine.length > pair.length) act({ type: 'pet/arrange' });
+    if (mine.length > get().pets.with.length) act({ type: 'pet/arrange' });
     // 같은 종류로 남는 펫은 정수로 바꿔 데리고 다니는 펫의 상한을 올린다(M8-08f)
     const kept = new Set<string>(pair.map((no) => petOf(get(), data, no)!.def.id));
     const spare = mine
-      .filter((p) => !pair.includes(p.own.no) && postAt(get(), p.own.no) === null)
+      .filter((p) => !get().pets.with.includes(p.own.no) && postAt(get(), p.own.no) === null)
       .filter((p) => kept.has(p.def.id) || !kept.add(p.def.id))
       .map((p) => p.own.no);
     for (const pet of spare) act({ type: 'pet/lock', pet, on: false });

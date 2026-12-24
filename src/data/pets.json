@@ -66,6 +66,11 @@
   "fuse": 3,
   "again": 0.15,
   "company": 2,
+  "slots": [1, 1, 12, 20, 30, 40, 55, 70, 85, 100],
+  "extra": {
+    "tonic": { "item": "supply.pal_tonic", "add": 2, "days": 3 },
+    "meal": { "minTier": 3, "add": [1, 2], "days": 3 }
+  },
   "attrs": [
     {
       "id": "water",
@@ -97,8 +102,7 @@
       "name": "빈 마당",
       "emoji": "🌱",
       "price": 0,
-      "share": 0,
-      "desc": "데리고 다니는 동료만 일을 돕습니다.",
+      "desc": "일터 한 곳에 펫 하나를 보낼 수 있습니다.",
       "posts": {
         "sites": 1,
         "each": 1
@@ -108,8 +112,7 @@
       "name": "동료 집",
       "emoji": "🏡",
       "price": 5000,
-      "share": 0.5,
-      "desc": "마당에서 쉬는 동료들도 절반만큼 일을 돕습니다.",
+      "desc": "일터마다 하나씩 보내고, 쉬는 펫도 경험치를 절반 얻습니다.",
       "posts": {
         "sites": 11,
         "each": 1
@@ -119,8 +122,7 @@
       "name": "놀이터",
       "emoji": "🎡",
       "price": 20000,
-      "share": 1,
-      "desc": "모든 동료가 마음껏 놀고, 모두 온 힘으로 돕습니다.",
+      "desc": "펫들이 마음껏 놀고, 일터마다 둘씩 보낼 수 있습니다.",
       "posts": {
         "sites": 11,
         "each": 2
@@ -130,7 +132,6 @@
       "name": "펫 마을",
       "emoji": "🏘️",
       "price": 200000,
-      "share": 1,
       "posts": {
         "sites": 11,
         "each": 3

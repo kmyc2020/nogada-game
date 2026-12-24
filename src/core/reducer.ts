@@ -176,7 +176,12 @@ import {
   giveGift,
   growPet,
   harvestHelp,
+  bestTeam,
+  joinBlock,
   leadWith,
+  mealSlots,
+  tonicBlock,
+  widen,
   petCap,
   petOf,
   nextYard,
@@ -311,7 +316,7 @@ function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string): void
     petId: own.kind,
     no: own.no,
     attr: own.attr,
-    follows: draft.pets.with.includes(own.no),
+    follows: draft.pets.with.slice(0, ctx.data.pets.company).includes(own.no),
   });
 }
 
@@ -832,6 +837,26 @@ const handlers: HandlerTable = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     draft.pets.with = draft.pets.with.filter((no) => no !== pet);
     ctx.emit({ type: 'pet/taken', petId: null });
+  },
+  'pet/join': (draft, { pet }, ctx) => {
+    const block = joinBlock(ctx.before, ctx.data, pet);
+    if (block) return ctx.reject(block);
+    unpost(draft, [pet]);
+    draft.pets.with.push(pet);
+    ctx.emit({ type: 'pet/taken', petId: petOf(ctx.before, ctx.data, pet)!.def.id });
+  },
+  'pet/team': (draft, _action, ctx) => {
+    if (draft.jobs.active) return ctx.reject('job-in-progress');
+    draft.pets.with = bestTeam(ctx.before, ctx.data);
+    ctx.emit({ type: 'pet/teamed', pets: draft.pets.with.length });
+  },
+  'pet/tonic': (draft, _action, ctx) => {
+    const block = tonicBlock(ctx.before, ctx.data);
+    if (block) return ctx.reject(block);
+    const { item, add, days } = ctx.data.pets.extra.tonic;
+    removeFromInventory(draft.inventory, item, 1);
+    widen(draft, 'tonic', add, days);
+    ctx.emit({ type: 'pet/widened', add, days });
   },
   'pet/lock': (draft, { pet, on }, ctx) => {
     const own = draft.pets.owned.find((p) => p.no === pet);
@@ -2052,6 +2077,12 @@ const handlers: HandlerTable = {
     else draft.kitchen.meal = bowl;
     draft.stats['meals.eaten'] = (draft.stats['meals.eaten'] ?? 0) + 1;
     ctx.emit({ type: 'meal/eaten', itemId, tier: quality });
+    const add = mealSlots(data, quality);
+    if (add > 0) {
+      const { days } = data.pets.extra.meal;
+      widen(draft, 'meal', add, days);
+      ctx.emit({ type: 'pet/widened', add, days });
+    }
   },
   'neighbor/help': (draft, { id }, ctx) => {
     const { data, before } = ctx;

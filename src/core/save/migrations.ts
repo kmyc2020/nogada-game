@@ -471,6 +471,34 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       pets: { ...pets, owned: pets.owned.map((p) => ({ ...p, up: 0 })) },
     };
   },
+  // 효과가 듣는 펫의 자리(M8-10e): 예전에는 마당의 모두가 도왔으니, 열린 자리를 좋은 펫으로 채워 준다
+  35: (s) => {
+    const pets = s.pets as {
+      owned: { no: number; kind: string; exp: number; up: number }[];
+      with: number[];
+      posts: Record<string, number[]>;
+    };
+    const { xp } = s.self as { xp: number };
+    const slots = [1, 1, 12, 20, 30, 40, 55, 70, 85, 100].filter(
+      (level) => 60 * (level - 1) + 5 * (level - 1) * level <= xp,
+    ).length;
+    const epic = ['pet.ember_fox', 'pet.gold_toad', 'pet.seal_pup', 'pet.crow'];
+    const rare = ['pet.mole', 'pet.bee', 'pet.cormorant', 'pet.pony'];
+    const rank = ({ kind, up }: { kind: string; up: number }) =>
+      (epic.includes(kind) ? 2 : rare.includes(kind) ? 1 : 0) + up;
+    const busy = [...pets.with, ...Object.values(pets.posts).flat()];
+    const seen = new Set(pets.owned.filter((p) => pets.with.includes(p.no)).map((p) => p.kind));
+    const more = pets.owned
+      .filter((p) => !busy.includes(p.no))
+      .sort((a, b) => rank(b) - rank(a) || b.exp - a.exp || a.no - b.no)
+      .filter((p) => !seen.has(p.kind) && seen.add(p.kind))
+      .map((p) => p.no);
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 36 },
+      pets: { ...pets, with: [...pets.with, ...more].slice(0, slots), extra: {} },
+    };
+  },
 };
 
 export class MigrationError extends Error {

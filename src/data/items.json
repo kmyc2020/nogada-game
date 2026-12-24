@@ -535,6 +535,16 @@
     "note": "대장간에서 벼린다. 좋은 장비의 재료"
   },
   {
+    "id": "supply.pal_tonic",
+    "name": "동무 물약",
+    "emoji": "🧪",
+    "category": "supply",
+    "basePrice": 200,
+    "volume": 1,
+    "tags": ["consumable"],
+    "note": "며칠 동안 펫을 더 데리고 다닌다"
+  },
+  {
     "id": "supply.homeward",
     "name": "귀환 주문서",
     "emoji": "📜",

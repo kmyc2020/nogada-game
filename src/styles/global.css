@@ -2251,6 +2251,35 @@ a {
 }
 
 /* 펫 보내기: 남는 것과 물려받을 펫 */
+.pet-team {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.pet-team__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.pet-team__slot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-size: 24px;
+}
+.pet-team__slot.is-empty {
+  border-style: dashed;
+  color: var(--color-muted);
+  opacity: 0.6;
+}
+
 .pet-send {
   display: grid;
   gap: 10px;

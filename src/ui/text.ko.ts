@@ -62,6 +62,7 @@ const reject: Record<RejectReason, string> = {
   'unknown-pet': '아직 친해지지 않은 동료입니다.',
   'pet-grown': '이미 다 자랐습니다.',
   'pet-locked': '잠가 둔 펫입니다. 자물쇠를 먼저 풀어 주세요.',
+  'pets-full': '함께할 자리가 찼습니다. 하나를 쉬게 하거나 맨 앞에 세워 주세요.',
   'pet-with': '함께 다니는 펫은 보낼 수 없습니다. 마당에서 쉬게 해 주세요.',
   'post-full': '빈자리가 없습니다. 마당을 넓히면 일터에 더 많이 보낼 수 있습니다.',
   'no-essence': '정수가 모자랍니다.',

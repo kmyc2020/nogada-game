@@ -76,6 +76,7 @@ export type RejectReason =
   | 'pet-grown'
   | 'pet-locked'
   | 'pet-with'
+  | 'pets-full'
   | 'post-full'
   | 'no-essence'
   | 'cap-max'
@@ -142,6 +143,9 @@ export type GameEvent =
   | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }
   | { type: 'pet/treated'; petId: string; itemId: string; way: string; rank: number }
   | { type: 'pet/taken'; petId: string | null }
+  | { type: 'pet/teamed'; pets: number }
+  /** 물약이나 음식으로 자리가 며칠 늘었다(M8-10e) */
+  | { type: 'pet/widened'; add: number; days: number }
   /** 따라오던 펫이 자랐다 */
   | { type: 'pet/leveled'; petId: string; level: number }
   /** 이긴 자리에서 펫이 따라나섰다(M8-08e). follows = 데리고 다닌다(아니면 마당으로) */
