@@ -26,7 +26,7 @@ test('마을 문을 나서 줍고, 새로고침해도 이어지고, 걸어서 �
   const { me, nodes } = await view(page);
   const far = (n: { x: number; y: number }) => Math.hypot(n.x - me.x, n.y - me.y);
   // 지도 맨 아래 것은 작은 화면에서 공격 단추 밑에 깔려 눌리지 않는다
-  const node = nodes.filter((n) => n.y < 1300).sort((a, b) => far(a) - far(b))[0]!;
+  const node = nodes.filter((n) => n.y < 1270).sort((a, b) => far(a) - far(b))[0]!;
   await walkNear(page, node, 120);
   // 덤불을 누르면 다가가서 알아서 줍는다
   const got = async () => Object.keys((await gameState(page)).fields.out!.bag).length;
