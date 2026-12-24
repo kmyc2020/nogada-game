@@ -78,6 +78,7 @@ const reject: Record<RejectReason, string> = {
   'door-closed': '문이 닫혀 있습니다. 며칠 뒤에 다시 열립니다.',
   'nothing-here': '여기에는 이제 아무것도 없습니다.',
   'already-ate': '오늘은 벌써 배부르게 먹었습니다.',
+  'same-dish': '같은 음식을 두 그릇 먹을 수는 없어요. 다른 음식을 고르세요.',
   'yard-max': '마당을 더 넓힐 수 없습니다.',
   'unknown-work': '없는 설비나 사업입니다.',
   'no-happening': '지금은 할 수 없는 일입니다.',

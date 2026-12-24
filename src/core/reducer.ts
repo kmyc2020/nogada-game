@@ -126,13 +126,16 @@ import {
   untoldHeart,
 } from './neighbors';
 import {
-  dishFor,
   dishOf,
   groupOf,
   makeFirePlan,
   picksValue,
   replayFire,
   tierFor,
+  eatBlock,
+  feastTier,
+  planCook,
+  secretRecord,
   todaysMeal,
 } from './cooking';
 import { happeningHere, happeningTrade, isTwisted, rollHappening } from './happenings';
@@ -1980,7 +1983,8 @@ const handlers: HandlerTable = {
     if (swap && !canSwap(before, data)) return ctx.reject('locked');
     if (swap && !(picks[swap.at] && cooking.groups.some((g) => g.id === swap.group)))
       return ctx.reject('invalid-result');
-    const { item } = dishFor(
+    const { item, secret, hints } = planCook(
+      before,
       data,
       picks.map((p) => p.itemId),
       swap,
@@ -1990,23 +1994,41 @@ const handlers: HandlerTable = {
     const score =
       result === null ? cooking.fire.auto : replayFire(makeFirePlan(before, data, item), result);
     if (score === null) return ctx.reject('invalid-result');
-    const tier = tierFor(data, picksValue(data, picks), score);
+    // 비법은 정해진 등급보다 낮아지지 않고, 비싼 재료로 끓이면 더 높아진다
+    const plain = Math.max(secret?.tier ?? 0, tierFor(data, picksValue(data, picks), score));
+    const tier = feastTier(before, data, item, plain, score);
+    for (const { secret: near, mask } of hints) {
+      const key = secretRecord(near);
+      draft.stats[key] = (draft.stats[key] ?? 0) | mask;
+    }
     addToInventory(draft.inventory, item, 1, 0, tier);
     draft.kitchen.known[item] = Math.max(known ?? 0, tier);
     draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
-    ctx.emit({ type: 'cook/made', itemId: item, tier, score, fresh: known === undefined });
+    ctx.emit({
+      type: 'cook/made',
+      itemId: item,
+      tier,
+      score,
+      fresh: known === undefined,
+      ...(hints.length > 0 && {
+        hints: hints.map((h) => ({ itemId: h.secret.item, mask: h.mask })),
+      }),
+    });
   },
   'meal/eat': (draft, { itemId, age, quality }, ctx) => {
     const { data, before } = ctx;
     if (!dishOf(data, itemId)) return ctx.reject('unknown-item');
     // 판 계획이 능력치를 본다
     if (before.jobs.active) return ctx.reject('job-in-progress');
-    if (todaysMeal(before)) return ctx.reject('already-ate');
+    const full = eatBlock(before, data, itemId);
+    if (full) return ctx.reject(full);
     if (isSpoiled(data, itemId, age)) return ctx.reject('spoiled');
     const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
     if (!removeFromInventory(draft.inventory, itemId, 1, same))
       return ctx.reject('not-enough-items');
-    draft.kitchen.meal = { day: before.clock.day, itemId, tier: quality };
+    const bowl = { day: before.clock.day, itemId, tier: quality };
+    if (todaysMeal(before)) draft.kitchen.second = bowl;
+    else draft.kitchen.meal = bowl;
     draft.stats['meals.eaten'] = (draft.stats['meals.eaten'] ?? 0) + 1;
     ctx.emit({ type: 'meal/eaten', itemId, tier: quality });
   },

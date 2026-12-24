@@ -43,6 +43,7 @@ import {
   type NeighborDef,
   type NeighborsConfig,
   type CookingConfig,
+  type SecretDish,
   type FindDef,
   type LevelConfig,
   type FameConfig,
@@ -351,6 +352,36 @@ const fieldMap = (f: FieldDef): RegionMap => ({
   crews: {},
   walkers: [],
 });
+
+/** 비법 음식을 여느 음식의 꼴로 편다: 재료 종류로 정해지는 음식의 효과에 비법의 효과를 등급마다 더한다 */
+function secretDish(
+  cooking: CookingConfig,
+  itemById: Readonly<Record<string, ItemDef>>,
+  secret: SecretDish,
+): DishDef {
+  const have: Record<string, number> = {};
+  for (const id of secret.items) {
+    const g =
+      cooking.groups.find((x) => x.items.includes(id)) ??
+      cooking.groups.find((x) => x.categories.includes(itemById[id]?.category ?? ''));
+    if (g) have[g.id] = (have[g.id] ?? 0) + 1;
+  }
+  const base = cooking.dishes.find((d) =>
+    Object.entries(d.needs).every(([g, n]) => (have[g] ?? 0) >= n),
+  )!;
+  const each = (x: number) => cooking.tiers.map(() => x);
+  return {
+    ...base,
+    item: secret.item,
+    desc: secret.desc,
+    effects: [
+      ...base.effects,
+      ...secret.effects.map((e) =>
+        'mul' in e ? { stat: e.stat, mul: each(e.mul) } : { stat: e.stat, add: each(e.add) },
+      ),
+    ],
+  };
+}
 
 export function validateGameData(raw: RawGameData): ValidationResult {
   const issues: DataIssue[] = [];
@@ -1682,6 +1713,42 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // 비법 음식(M8-10a): 재료 수, 겹치지 않는지, 쪽지를 주는 곳
+  {
+    const file = FILE_NAMES.cooking;
+    const seen = new Set<string>();
+    cooking.secrets.forEach((s, i) => {
+      const at = `secrets[${i}]`;
+      checkItemRef(s.item, file, `${at}.item`);
+      if (!itemById[s.item]?.keep) push(file, `${at}.item`, '음식은 keep이어야 합니다');
+      if (s.items.length !== cooking.slots) push(file, `${at}.items`, '재료 수가 맞지 않습니다');
+      s.items.forEach((id, j) => {
+        checkItemRef(id, file, `${at}.items[${j}]`);
+        const item = itemById[id];
+        if (
+          !cooking.groups.some(
+            (g) => g.items.includes(id) || g.categories.includes(item?.category ?? ''),
+          )
+        )
+          push(file, `${at}.items[${j}]`, `요리 재료가 아닙니다: ${id}`);
+      });
+      const k = [...s.items].sort().join();
+      if (seen.has(k)) push(file, `${at}.items`, '재료가 다른 비법과 같습니다');
+      seen.add(k);
+      if (!cooking.tiers[s.tier]) push(file, `${at}.tier`, `없는 등급입니다: ${s.tier}`);
+      checkEffects(s.effects, file, `${at}.effects`);
+      const { note } = s;
+      if (!note) return;
+      const ok =
+        'door' in note
+          ? fields.fields.some((f) => f.doors.some((d) => d.id === note.door))
+          : 'neighbor' in note
+            ? neighbors.people.some((n) => n.id === note.neighbor)
+            : fame.fields.some((f) => f.id === note.fame);
+      if (!ok) push(file, `${at}.note`, '없는 곳입니다');
+    });
+  }
+
   // rarity: 등급 차례, 운 능력치, 나오는 곳마다 레어가 있는지, 등급이 붙은 물건은 얻을 길이 있는지
   {
     const file = FILE_NAMES.rarity;
@@ -2417,7 +2484,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       neighbors,
       neighborById,
       cooking,
-      dishByItem: Object.fromEntries(cooking.dishes.map((d) => [d.item, d])),
+      dishByItem: Object.fromEntries(
+        [...cooking.dishes, ...cooking.secrets.map((s) => secretDish(cooking, itemById, s))].map(
+          (d) => [d.item, d],
+        ),
+      ),
       rarity,
       level,
       fame,

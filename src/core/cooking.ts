@@ -5,7 +5,8 @@
  * - 불을 잘 볼수록 값을 더 쳐 준다. 불을 못 봐도 재료 값만큼은 나오므로 실패가 없다.
  * - 음식은 하루에 하나 먹고, 그날 내내 능력치가 오른다(`mealEffects`).
  */
-import type { DishDef, Effect, GameData, GroupDef } from '../data';
+import type { DishDef, Effect, GameData, GroupDef, SecretDish } from '../data';
+import { cookTier, fameTier, fameTitle } from './fame';
 import { selfStat } from './growth';
 import { isSpoiled, qualityMultiplier } from './market';
 import { deriveRng } from './rng';
@@ -16,9 +17,16 @@ export interface KitchenState {
   /** 만들어 본 음식 → 가장 높은 등급 */
   known: Record<string, number>;
   /** 마지막으로 먹은 음식. 먹은 날에만 듣는다 */
-  meal: { day: number; itemId: string; tier: number } | null;
+  meal: EatenMeal | null;
+  /** 두 그릇 상(M8-10a): 같은 날 먹은 둘째 그릇 */
+  second: EatenMeal | null;
 }
-export const NEW_KITCHEN: KitchenState = { known: {}, meal: null };
+export interface EatenMeal {
+  day: number;
+  itemId: string;
+  tier: number;
+}
+export const NEW_KITCHEN: KitchenState = { known: {}, meal: null, second: null };
 
 /** 고른 재료 하나(창고의 묶음에서 하나) */
 export interface Ingredient {
@@ -57,6 +65,97 @@ export function dishFor(data: GameData, itemIds: readonly string[], swap?: Swap)
     dishes.find((d) => Object.entries(d.needs).every(([g, n]) => (have[g] ?? 0) >= n)) ??
     dishes.at(-1)!
   );
+}
+
+// ── 비법 음식 (M8-10a) ──────────────────────────────────────
+
+/** 비법 재료 가운데 넣은 것과 맞는 자리들(1·2·4를 더한 수). 셋 다 맞으면 7 */
+export function secretMatch(secret: SecretDish, itemIds: readonly string[]): number {
+  const left = [...itemIds];
+  return secret.items.reduce((mask, id, i) => {
+    const at = left.indexOf(id);
+    if (at < 0) return mask;
+    left.splice(at, 1);
+    return mask | (1 << i);
+  }, 0);
+}
+export const FULL_MATCH = 7;
+const matched = (mask: number) => [1, 2, 4].filter((b) => mask & b).length;
+export const secretRecord = (secret: SecretDish) => `recipe.${secret.item}`;
+
+/** 쪽지를 받았는지: 문의 주인을 이겼거나, 이웃의 부탁을 다 들어주었거나, 그 분야에 이름이 났다 */
+export function hasNote(state: GameState, data: GameData, { note }: SecretDish): boolean {
+  if (!note) return false;
+  if ('door' in note) return (state.fields.doors[note.door] ?? 0) > 0;
+  if ('fame' in note) return fameTier(state, data, note.fame) >= note.tier;
+  const who = data.neighbors.people.find((n) => n.id === note.neighbor);
+  return !!who && (state.neighbors[note.neighbor]?.step ?? 0) >= who.favors.length;
+}
+
+/** 아는 재료 자리들. 만들어 봤거나 쪽지가 있으면 모두 */
+export const secretKnown = (state: GameState, data: GameData, secret: SecretDish): number =>
+  state.kitchen.known[secret.item] !== undefined || hasNote(state, data, secret)
+    ? FULL_MATCH
+    : (state.stats[secretRecord(secret)] ?? 0);
+
+/** 이 비법을 끓일 솜씨가 되는지 */
+export const secretSkill = (state: GameState, data: GameData, secret: SecretDish): boolean =>
+  cookTier(state, data) >= (data.cooking.fame[data.cooking.tiers[secret.tier]?.rarity ?? ''] ?? 0);
+
+/** 이 비법을 끓일 수 있는 요리사의 이름(이름난 요리사 같은) */
+export const secretTitle = (data: GameData, secret: SecretDish): string =>
+  fameTitle(
+    data,
+    data.fameByCategory.meal!,
+    data.cooking.fame[data.cooking.tiers[secret.tier]?.rarity ?? ''] ?? 1,
+  ) ?? '';
+
+export interface CookPlan {
+  item: string;
+  /** 비법 음식이면 정해진 등급 */
+  secret?: SecretDish;
+  /** 새로 알게 된 실마리: 재료 둘이 맞은 비법과, 셋이 맞았지만 솜씨가 모자란 비법 */
+  hints: { secret: SecretDish; mask: number }[];
+}
+
+/** 이 재료로 무엇이 되는지. 바꿔 넣기를 하면 비법은 나오지 않는다 */
+export function planCook(
+  state: GameState,
+  data: GameData,
+  itemIds: readonly string[],
+  swap?: Swap,
+): CookPlan {
+  const { item } = dishFor(data, itemIds, swap);
+  if (swap) return { item, hints: [] };
+  const all = data.cooking.secrets.map((secret) => ({
+    secret,
+    mask: secretMatch(secret, itemIds),
+  }));
+  const exact = all.find((x) => x.mask === FULL_MATCH);
+  const done = exact && secretSkill(state, data, exact.secret) ? exact.secret : undefined;
+  const hints = all.filter(({ secret, mask }) => {
+    if (secret === exact?.secret) return !done;
+    if (matched(mask) < 2) return false;
+    const known = secretKnown(state, data, secret);
+    return (known | mask) !== known;
+  });
+  return done ? { item: done.item, secret: done, hints } : { item, hints };
+}
+
+/** 천하일미(요리사 비법 3단): 귀한 음식부터 가끔 가장 높은 등급이 된다 */
+export function feastTier(
+  state: GameState,
+  data: GameData,
+  item: string,
+  tier: number,
+  score: number,
+): number {
+  const { feast, tiers } = data.cooking;
+  if (cookTier(state, data) < 3 || tier < feast.from) return tier;
+  // 끓이는 데는 시간이 들지 않아, 그릇마다 다르게 하려면 지금까지 끓인 수를 섞어야 한다
+  const nth = `${item}/${state.stats['cooked.meals'] ?? 0}`;
+  const rng = deriveRng(state.meta.seed, 'feast', state.clock.day, 0, nth);
+  return rng.next() < feast.base + feast.perFire * score ? tiers.length - 1 : tier;
 }
 
 export const picksValue = (data: GameData, picks: readonly Ingredient[]) =>
@@ -168,19 +267,35 @@ export function dishEffects(dish: DishDef, tier: number): Effect[] {
   });
 }
 
-/** 오늘 먹은 음식(없으면 null) */
-export function todaysMeal(state: GameState) {
-  const { meal } = state.kitchen;
-  return meal && meal.day === state.clock.day ? meal : null;
+/** 오늘 먹은 음식들(한 그릇, 두 그릇 상이면 둘) */
+export const todaysMeals = (state: GameState): EatenMeal[] =>
+  [state.kitchen.meal, state.kitchen.second].filter(
+    (m): m is EatenMeal => m?.day === state.clock.day,
+  );
+
+/** 오늘 처음 먹은 음식(없으면 null) */
+export const todaysMeal = (state: GameState): EatenMeal | null => todaysMeals(state)[0] ?? null;
+
+/** 이 음식을 지금 더 먹을 수 있는지. 둘째 그릇은 두 그릇 상을 배운 뒤, 첫 그릇과 다른 음식으로 */
+export function eatBlock(
+  state: GameState,
+  data: GameData,
+  itemId?: string,
+): 'already-ate' | 'same-dish' | null {
+  const eaten = todaysMeals(state);
+  if (eaten.length >= (cookTier(state, data) >= 2 ? 2 : 1)) return 'already-ate';
+  return eaten.some((m) => m.itemId === itemId) ? 'same-dish' : null;
 }
 
 export function mealEffects(state: GameState, data: GameData): Effect[] {
-  const meal = todaysMeal(state);
-  const dish = meal && dishOf(data, meal.itemId);
-  if (!dish) return [];
+  const effects = todaysMeals(state).flatMap((meal) => {
+    const dish = dishOf(data, meal.itemId);
+    return dish ? dishEffects(dish, meal.tier) : [];
+  });
+  if (effects.length === 0) return [];
   // 손재주만큼 음식의 효과가 세진다(M8-07b). 정수로 더하는 것은 다 찼을 때 하나씩 오른다
   const power = 1 + selfStat(state, data, STAT.mealPower);
-  return dishEffects(dish, meal.tier).map((e): Effect => {
+  return effects.map((e): Effect => {
     if ('mul' in e) return { ...e, mul: 1 + (e.mul - 1) * power };
     const add = e.add * power;
     return { ...e, add: Number.isInteger(e.add) ? Math.trunc(add + 1e-9) : add };

@@ -38,10 +38,11 @@ export function hasTrick(state: GameState, data: GameData, jobId: string, tier =
 }
 
 /** 요리는 노가다가 아니라 따로 묻는다 */
-export const canSwap = (state: GameState, data: GameData): boolean => {
+export const cookTier = (state: GameState, data: GameData): number => {
   const field = data.fameByCategory[MEAL];
-  return !!field && fameTier(state, data, field.id) > 0;
+  return field ? fameTier(state, data, field.id) : 0;
 };
+export const canSwap = (state: GameState, data: GameData): boolean => cookTier(state, data) > 0;
 const MEAL = 'meal';
 
 export interface FameGain {

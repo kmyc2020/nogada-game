@@ -163,8 +163,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     trait: z.record(z.string(), z.string()),
     wear: z.record(z.string(), pos.check(z.maximum(100))),
     keen: z.record(z.string(), pos),
-    alloy: z.record(z.string(), z.string()),
     gems: z.record(z.string(), z.array(z.string()).check(z.minLength(1), z.maxLength(3))),
+    alloy: z.record(z.string(), z.string()),
   }),
   explore: z.record(
     z.string(),
@@ -352,6 +352,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
   kitchen: z.strictObject({
     known: z.record(z.string(), int),
     meal: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
+    second: z.nullable(z.strictObject({ day: int, itemId: z.string(), tier: int })),
   }),
   finds: z.record(z.string(), nonNeg),
   self: z.strictObject({

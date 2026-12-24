@@ -1,7 +1,8 @@
 /** 수첩의 조합 사전(M8-07f, LOOP §8): 이름·재료·효과로 찾고, 지금 되는 것은 바로 하러 간다 */
 import { useMemo, useState } from 'preact/hooks';
 import { combos, type Combo } from '../../core/combos';
-import { dishEffects, groupOf } from '../../core/cooking';
+import { dishEffects, groupOf, secretSkill, secretTitle } from '../../core/cooking';
+import { hasGreenhouse } from '../../core/farm';
 import { fameTitle } from '../../core/fame';
 import type { GameState } from '../../core/state';
 import type { FarmConfig, GameData } from '../../data';
@@ -10,7 +11,7 @@ import { useGameContext } from '../../store/useGame';
 import { matchesText } from '../hangul';
 import { open } from '../router';
 import { text } from '../text.ko';
-import { Chip, Detail, effectText, Help, itemEmoji, Tile, Tiles } from './kit';
+import { Chip, Detail, effectText, Help, itemEmoji, lotGrade, Tile, Tiles } from './kit';
 import { putPrefill } from './prefill';
 
 const t = text.village.combos;
@@ -47,6 +48,24 @@ interface Entry {
   words: string[];
 }
 
+/** 두 작물을 함께 심을 수 있는 철이 있는지. 없으면 온실이 있어야 한다(M8-10a) */
+const sharesSeason = (data: GameData, [a, ...rest]: readonly string[]) =>
+  data.cropById[a!]!.seasons.some((s) =>
+    rest.every((id) => data.cropById[id]!.seasons.includes(s)),
+  );
+
+/** 왜 지금은 할 수 없는지: 요리는 솜씨나 재료, 섞어 심기는 온실이나 밭 */
+function whyNot(state: GameState, data: GameData, combo: Combo): string {
+  if (combo.kind === 'mix')
+    return sharesSeason(data, combo.pair.crops) || hasGreenhouse(state, data)
+      ? t.needField
+      : t.needHouse;
+  const { secret } = combo;
+  return secret && !secretSkill(state, data, secret)
+    ? text.village.kitchen.secret.need(secretTitle(data, secret))
+    : t.needMore;
+}
+
 function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
   if (combo.kind === 'mix') {
     const crops = combo.pair.crops.map((id) => data.itemById[data.cropById[id]!.item]!);
@@ -65,10 +84,13 @@ function entryOf(state: GameState, data: GameData, combo: Combo): Entry {
   }
   const { groups, tiers } = data.cooking;
   const item = data.itemById[combo.id]!;
-  const parts = Object.entries(combo.dish.needs).flatMap(([id, n]) =>
-    Array.from({ length: n }, () => groups.find((g) => g.id === id)!),
-  );
-  const top = dishEffects(combo.dish, tiers.length - 1);
+  const { secret } = combo;
+  const parts = secret
+    ? secret.items.map((id) => data.itemById[id]!)
+    : Object.entries(combo.dish.needs).flatMap(([id, n]) =>
+        Array.from({ length: n }, () => groups.find((g) => g.id === id)!),
+      );
+  const top = dishEffects(combo.dish, secret?.tier ?? tiers.length - 1);
   // 거꾸로 찾기: 가진 물건 이름을 쳐도 그 종류가 들어가는 음식이 나온다
   const mine = state.inventory
     .filter((l) => parts.some((g) => g.id === groupOf(data, l.itemId)?.id))
@@ -102,7 +124,7 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
   const [stars, setStars] = useState<string[]>(() => readSettings(store).comboStars ?? []);
   const all = useMemo(() => combos(state, data).map((c) => entryOf(state, data, c)), [state, data]);
   const known = all.filter((e) => e.combo.known);
-  const hidden = all.filter((e) => !e.combo.known && e.combo.kind === 'dish');
+  const hidden = all.filter((e) => !e.combo.known && e.combo.kind === 'dish' && !e.combo.secret);
   const shown = known
     .filter(
       (e) =>
@@ -179,6 +201,11 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
             <Tile
               key={e.combo.id}
               emoji={e.emoji}
+              grade={
+                e.combo.kind === 'dish' && e.combo.secret
+                  ? lotGrade(data, { itemId: e.combo.id, quality: e.combo.secret.tier })
+                  : undefined
+              }
               name={e.name}
               sub={
                 e.combo.kind === 'mix'
@@ -235,7 +262,7 @@ export function CombosView(p: { state: GameState; data: GameData; query?: string
           </div>
           {!now.ready && (
             <p class="muted small center" data-testid="combo-need">
-              {now.combo.kind === 'dish' ? t.needMore : t.needField}
+              {whyNot(state, data, now.combo)}
             </p>
           )}
         </Detail>

@@ -138,7 +138,8 @@ test('지도에서 누르면 바로 그 앞으로 가서 창이 열린다', asyn
   await page.getByTestId('open-map').click();
   await page.getByTestId('go-place.bank').click();
   await expect(page.getByTestId('place-bank')).toBeVisible();
-  expect((await pos(page)).near).toBe('place.bank');
+  // 창이 그려진 바로 다음에 사람이 그 앞으로 옮겨진다
+  await expect.poll(async () => (await pos(page)).near).toBe('place.bank');
   await page.getByTestId('place-close').click();
   await expect(page.getByTestId('enter')).toHaveAccessibleName(/은행/);
 });

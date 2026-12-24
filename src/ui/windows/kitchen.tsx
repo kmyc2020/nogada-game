@@ -1,28 +1,35 @@
 /** 부뚜막(M8-02b): 재료 셋을 솥에 넣고 불을 봐서 음식을 만들고, 하루에 하나 먹는다 */
 import { useState } from 'preact/hooks';
 import { canSwap } from '../../core/fame';
+import { secretPicks } from '../../core/combos';
 import {
   cookableLots,
   dishEffects,
-  dishFor,
+  eatBlock,
+  FULL_MATCH,
   dishOf,
   groupOf,
   makeFirePlan,
   picksValue,
+  planCook,
+  secretKnown,
+  secretSkill,
+  secretTitle,
   tierFor,
-  todaysMeal,
+  todaysMeals,
   type CookResult,
   type Ingredient,
   type Swap,
 } from '../../core/cooking';
 import { isSpoiled } from '../../core/market';
-import type { GameData } from '../../data';
+import { itemCount } from '../../core/selectors';
+import type { GameData, SecretDish } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
-import { takePrefill } from '../village/prefill';
+import { putPrefill, takePrefill } from '../village/prefill';
 import {
   Chip,
   Detail,
@@ -45,8 +52,8 @@ const t = text.village.kitchen;
 function Effects({ data, itemId, tier }: { data: GameData; itemId: string; tier: number }) {
   return (
     <div class="chips" data-testid="meal-effects">
-      {dishEffects(dishOf(data, itemId)!, tier).map((e) => (
-        <Chip key={e.stat} tone="good">
+      {dishEffects(dishOf(data, itemId)!, tier).map((e, i) => (
+        <Chip key={i} tone="good">
           {effectText(e, data)}
         </Chip>
       ))}
@@ -56,19 +63,26 @@ function Effects({ data, itemId, tier }: { data: GameData; itemId: string; tier:
 
 export function KitchenWindow(props: WindowProps) {
   const { state, data } = props;
-  const [tab, setTab] = useState<'cook' | 'book'>('cook');
-  const known = Object.keys(state.kitchen.known).length;
+  const [tab, setTab] = useState<'cook' | 'book' | 'secret'>('cook');
+  const known = data.cooking.dishes.filter((d) => d.item in state.kitchen.known).length;
   return (
     <>
       <Tabs
         tabs={[
           { id: 'cook', emoji: '🍲', label: t.tabs.cook },
           { id: 'book', emoji: '📖', label: t.tabs.book(known, data.cooking.dishes.length) },
+          { id: 'secret', emoji: '📜', label: t.tabs.secret },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'cook' ? <Cook {...props} /> : <RecipeBook {...props} />}
+      {tab === 'cook' ? (
+        <Cook {...props} />
+      ) : tab === 'book' ? (
+        <RecipeBook {...props} />
+      ) : (
+        <SecretBook {...props} onFill={() => setTab('cook')} />
+      )}
     </>
   );
 }
@@ -81,23 +95,34 @@ function Cook({ state, data }: WindowProps) {
   /** 바꿔 넣기(M8-07d): 이 자리 재료를 다른 종류로 친다 */
   const [swap, setSwap] = useState<Swap | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [made, setMade] = useState<{ itemId: string; tier: number; fresh: boolean } | null>(null);
+  const [made, setMade] = useState<{
+    itemId: string;
+    tier: number;
+    fresh: boolean;
+    hints?: { itemId: string; mask: number }[];
+  } | null>(null);
   const busy = !!state.jobs.active;
 
   const left = (l: { itemId: string; age: number; quality: number; qty: number }) =>
     l.qty - pot.filter((p) => lotKeyOf(p) === lotKeyOf(l)).length;
   const lots = sortLots(data, cookableLots(state, data));
   const full = pot.length === slots;
-  const dish = full
-    ? dishFor(
+  const plan = full
+    ? planCook(
+        state,
         data,
         pot.map((p) => p.itemId),
         swap ?? undefined,
       )
     : null;
+  const dish = plan && dishOf(data, plan.item)!;
   const known = !!dish && state.kitchen.known[dish.item] !== undefined;
   const value = picksValue(data, pot);
-  const [low, high] = [tierFor(data, value, 0), tierFor(data, value, 1)];
+  const least = plan?.secret?.tier ?? 0;
+  const [low, high] = [
+    Math.max(least, tierFor(data, value, 0)),
+    Math.max(least, tierFor(data, value, 1)),
+  ];
 
   const cook = (result: CookResult | null) => {
     setPlaying(false);
@@ -106,7 +131,7 @@ function Cook({ state, data }: WindowProps) {
     setPot([]);
     setSwap(null);
     const e = events.find((x) => x.type === 'cook/made');
-    if (e?.type === 'cook/made') setMade({ itemId: e.itemId, tier: e.tier, fresh: e.fresh });
+    if (e?.type === 'cook/made') setMade(e);
   };
   const eat = (meal: Ingredient) => {
     setMade(null);
@@ -114,23 +139,30 @@ function Cook({ state, data }: WindowProps) {
     say({ message: t.ate(lotName(data, meal)), celebrate: true });
   };
 
-  const meal = todaysMeal(state);
+  const eaten = todaysMeals(state);
   const ready = sortLots(
     data,
     state.inventory.filter((l) => dishOf(data, l.itemId) && !isSpoiled(data, l.itemId, l.age)),
   );
   return (
     <div class="stack" data-testid="kitchen">
-      {meal && (
-        <div class="notice center" data-testid="todays-meal">
+      {eaten.map((meal) => (
+        <div key={meal.itemId} class="notice center" data-testid="todays-meal">
           <strong>
             {itemEmoji(data, meal.itemId)}{' '}
             {t.eaten(lotName(data, { itemId: meal.itemId, quality: meal.tier }))}
           </strong>
           <Effects data={data} itemId={meal.itemId} tier={meal.tier} />
         </div>
+      ))}
+      {ready.length > 0 && (
+        <Meals
+          lots={ready}
+          data={data}
+          blocked={(id) => eatBlock(state, data, id) !== null || busy}
+          onEat={eat}
+        />
       )}
-      {ready.length > 0 && <Meals lots={ready} data={data} blocked={!!meal || busy} onEat={eat} />}
       <h3 class="section-title">{t.pot(slots)}</h3>
       <div class="pot" data-testid="pot">
         {Array.from({ length: slots }, (_, i) => {
@@ -253,6 +285,20 @@ function Cook({ state, data }: WindowProps) {
           </h2>
           {made.fresh && <p class="center accent">📖 {t.newDish}</p>}
           <p class="muted center">{dishOf(data, made.itemId)!.desc}</p>
+          {made.hints?.map((hint) => (
+            <p key={hint.itemId} class="notice center" data-testid="cook-hint">
+              📜{' '}
+              {hint.mask === FULL_MATCH
+                ? t.secret.skill(
+                    data.itemById[hint.itemId]!.name,
+                    secretTitle(
+                      data,
+                      data.cooking.secrets.find((x) => x.item === hint.itemId)!,
+                    ),
+                  )
+                : t.secret.near(data.itemById[hint.itemId]!.name)}
+            </p>
+          ))}
           <Effects data={data} itemId={made.itemId} tier={made.tier} />
           <div class="button-row">
             <button
@@ -263,7 +309,7 @@ function Cook({ state, data }: WindowProps) {
             >
               {t.keep}
             </button>
-            {!meal && (
+            {!eatBlock(state, data, made.itemId) && (
               <button
                 type="button"
                 class="button button--primary"
@@ -345,7 +391,7 @@ function SwapPicker(p: {
 function Meals(p: {
   lots: { itemId: string; age: number; quality: number; qty: number }[];
   data: GameData;
-  blocked: boolean;
+  blocked(itemId: string): boolean;
   onEat(meal: Ingredient): void;
 }) {
   const { data } = p;
@@ -379,15 +425,106 @@ function Meals(p: {
           <button
             type="button"
             class="button button--primary button--go"
-            disabled={p.blocked}
+            disabled={p.blocked(lot.itemId)}
             onClick={() => p.onEat({ itemId: lot.itemId, age: lot.age, quality: lot.quality })}
             data-testid="meal-eat"
           >
-            😋 {p.blocked ? t.full : t.eat}
+            😋 {p.blocked(lot.itemId) ? t.full : t.eat}
           </button>
         </Detail>
       )}
     </>
+  );
+}
+
+/** 비법 책(M8-10a): 실마리가 하나라도 있는 비법만 보인다. 모르는 재료는 ❔ */
+function SecretBook({ state, data, onFill }: WindowProps & { onFill(): void }) {
+  const { secrets } = data.cooking;
+  const [picked, setPicked] = useState<string | null>(null);
+  const list = secrets
+    .map((s) => ({ s, mask: secretKnown(state, data, s) }))
+    .filter((x) => x.mask > 0);
+  const now = list.find((x) => x.s.item === picked);
+  const made = (id: string) => state.kitchen.known[id] !== undefined;
+  const part = (s: SecretDish, mask: number, i: number) =>
+    mask & (1 << i) ? itemEmoji(data, s.items[i]!) : '❔';
+  const picks = now?.mask === FULL_MATCH ? secretPicks(state, data, now.s) : null;
+  const skilled = !!now && secretSkill(state, data, now.s);
+  return (
+    <div class="stack" data-testid="secret-book">
+      <p class="center">
+        <strong>
+          {t.secret.found(secrets.filter((s) => made(s.item)).length, secrets.length)}
+        </strong>
+      </p>
+      {list.length === 0 ? (
+        <p class="empty">{t.secret.none}</p>
+      ) : (
+        <Tiles label={t.tabs.secret}>
+          {list.map(({ s, mask }) => (
+            <Tile
+              key={s.item}
+              emoji={itemEmoji(data, s.item)}
+              grade={lotGrade(data, { itemId: s.item, quality: s.tier })}
+              name={data.itemById[s.item]!.name}
+              sub={[0, 1, 2].map((i) => part(s, mask, i)).join('')}
+              tone={made(s.item) ? 'up' : 'muted'}
+              badge={made(s.item) ? '✔' : undefined}
+              selected={picked === s.item}
+              onPick={() => setPicked(s.item)}
+              testId={`secret-${s.item}`}
+            />
+          ))}
+        </Tiles>
+      )}
+      {now && (
+        <Detail
+          emoji={itemEmoji(data, now.s.item)}
+          grade={lotGrade(data, { itemId: now.s.item, quality: now.s.tier })}
+          title={data.itemById[now.s.item]!.name}
+          testId="secret-panel"
+        >
+          <p class="muted">{now.s.desc}</p>
+          <div class="chips">
+            {now.s.items.map((id, i) =>
+              now.mask & (1 << i) ? (
+                <Chip key={i} tone={itemCount(state, id) > 0 ? 'good' : 'warn'}>
+                  {itemEmoji(data, id)} {data.itemById[id]!.name}
+                </Chip>
+              ) : (
+                <Chip key={i}>❔</Chip>
+              ),
+            )}
+          </div>
+          <Effects data={data} itemId={now.s.item} tier={now.s.tier} />
+          {!skilled ? (
+            <p class="notice" data-testid="secret-locked">
+              🔒 {t.secret.need(secretTitle(data, now.s))}
+            </p>
+          ) : now.mask === FULL_MATCH ? (
+            <button
+              type="button"
+              class="button button--primary button--go"
+              disabled={!picks}
+              onClick={() => {
+                putPrefill('pot', picks!);
+                onFill();
+              }}
+              data-testid="secret-fill"
+            >
+              🍲 {picks ? t.secret.fill : t.secret.lacking}
+            </button>
+          ) : (
+            <p class="muted small">{t.secret.guess}</p>
+          )}
+        </Detail>
+      )}
+      <Help>
+        {t.secret.help.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </Help>
+    </div>
   );
 }
 

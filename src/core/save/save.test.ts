@@ -15,6 +15,7 @@ import {
   type SaveFile,
 } from './index';
 import { migrateState, MigrationError } from './migrations';
+import { gameStateSchema } from './stateSchema';
 
 const data = getGameData();
 
@@ -34,6 +35,12 @@ function playedState(): GameState {
 }
 
 const file = (): SaveFile => makeSaveFile(playedState(), '0.1.0', 1_800_000_000_000);
+
+/** 칸의 차례까지 적은 글자. 내보냈다 불러온 저장은 이 글자가 같아야 한다(E2E save-menu) */
+it('저장 틀을 거쳐도 칸의 차례가 그대로다', () => {
+  for (const s of [createInitialState(data, { seed: 'order', now: 0 }), playedState()])
+    expect(JSON.stringify(gameStateSchema.parse(s))).toBe(JSON.stringify(s));
+});
 
 describe('바이트 도구', () => {
   it('base64url 왕복(모든 길이 나머지)', () => {

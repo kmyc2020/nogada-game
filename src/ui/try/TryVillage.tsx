@@ -128,6 +128,24 @@ const PRESETS: Record<string, Preset> = {
       for (const id of ['ore.iron', 'ore.coal', 'ore.silver']) addToInventory(s.inventory, id, 12);
     },
   },
+  // 이름난 요리사의 부뚜막. 비법 쪽지 몇 장과 재료가 있고, 두 그릇을 먹을 수 있다
+  cook: {
+    place: 'place.kitchen',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      s.fame.points[data.fameByCategory.meal!.id] = data.fame.tiers[1]!.min;
+      const { secrets } = data.cooking;
+      secrets.slice(0, 8).forEach((x, i) => {
+        if (i < 5) s.stats[`recipe.${x.item}`] = i < 3 ? 7 : 3;
+        for (const id of x.items) addToInventory(s.inventory, id, 1);
+      });
+      // 앞의 둘은 이미 끓여 본 것이라 알아서 끓일 수 있다
+      for (const x of secrets.slice(0, 2)) s.kitchen.known[x.item] = x.tier;
+      for (const id of ['fish.lantern_squid', 'fish.squid', 'fish.silver_hairtail'])
+        addToInventory(s.inventory, id, 1);
+    },
+  },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다
   repair: {
     place: 'place.sol_smith',

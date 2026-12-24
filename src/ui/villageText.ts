@@ -1,6 +1,7 @@
 /** 2D 마을의 문구(MV). 다른 문구처럼 `text.ko.ts`를 거쳐 쓴다 */
 import type { PlaceWindow } from '../data';
 import type { TodoKind } from '../core/todo';
+import { withJosa } from './format';
 
 export const villageText = {
   label: '마을. 방향키로 걷고 E로 들어갑니다. 지도에서 장소를 바로 고를 수도 있습니다.',
@@ -189,7 +190,28 @@ export const villageText = {
   },
   /** 부뚜막(M8-02b) */
   kitchen: {
-    tabs: { cook: '요리', book: (n: number, all: number) => `음식 책 ${n}/${all}` },
+    tabs: {
+      cook: '요리',
+      book: (n: number, all: number) => `음식 책 ${n}/${all}`,
+      secret: '비법',
+    },
+    secret: {
+      found: (n: number, all: number) => `끓여 본 비법 ${n}/${all}`,
+      none: '아직 아는 비법이 없어요. 재료 셋 가운데 둘만 맞아도 실마리가 적혀요.',
+      near: (name: string) =>
+        `어라, 재료 하나만 바꾸면 ${withJosa(name, '이', '가')} 될 듯해요. 비법 책에 적었어요.`,
+      skill: (name: string, who: string) =>
+        `${withJosa(name, '이', '가')} 될 듯한데 솜씨가 모자라요. ${who}부터 끓일 수 있어요.`,
+      need: (who: string) => `${who}부터 끓일 수 있어요`,
+      fill: '솥에 넣기',
+      lacking: '재료가 모자라요',
+      guess: '❔ 자리에 무엇이 들어갈지 이것저것 넣어 보세요.',
+      help: [
+        '재료 셋이 꼭 맞으면 비법 음식이 돼요. 여느 음식의 힘에 특별한 힘이 하나 더 붙어요.',
+        '비법 쪽지는 정예를 처음 이기거나, 이웃의 부탁을 다 들어주거나, 이름난 어부가 되면 얻어요.',
+        '귀한 비법일수록 요리사로 이름이 나야 끓일 수 있어요.',
+      ],
+    },
     pot: (n: number) => `솥에 넣을 재료 ${n}개를 골라요`,
     ingredients: '재료',
     none: '요리할 재료가 없어요. 생선·조개·채소·산나물·주먹밥을 구해 오세요.',
@@ -283,6 +305,7 @@ export const villageText = {
     unstar: '별표 떼기',
     needMore: '재료가 모자라요.',
     needField: '제철이고 빈 칸이 둘 넘을 때 심을 수 있어요.',
+    needHouse: '철이 서로 다른 작물이라 온실을 지어야 함께 심을 수 있어요.',
     hidden: (n: number) => `못 찾은 음식 ${n}가지`,
     mixLocked: (n: number, title: string) => `섞어 심기 짝 ${n}가지는 ${title}가 되면 적혀요.`,
     pair: {

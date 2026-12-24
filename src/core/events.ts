@@ -83,6 +83,7 @@ export type RejectReason =
   | 'unknown-work'
   | 'no-happening'
   | 'already-done'
+  | 'same-dish'
   | 'no-favor'
   | 'no-companion'
   | 'unknown-trait'
@@ -259,7 +260,14 @@ export type GameEvent =
   | { type: 'neighbor/shown'; id: string; itemId: string }
   | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */
-  | { type: 'cook/made'; itemId: string; tier: number; score: number; fresh: boolean }
+  | {
+      type: 'cook/made';
+      itemId: string;
+      tier: number;
+      score: number;
+      fresh: boolean;
+      hints?: { itemId: string; mask: number }[];
+    }
   | { type: 'meal/eaten'; itemId: string; tier: number }
   | {
       type: 'neighbor/helped';

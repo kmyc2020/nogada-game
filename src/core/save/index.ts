@@ -171,9 +171,9 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   }
   for (const id of Object.keys(state.kitchen.known))
     if (!data.dishByItem[id]) problems.push(`음식 ${id}`);
-  const { meal } = state.kitchen;
-  if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
-    problems.push(`먹은 음식 ${meal.itemId}`);
+  for (const meal of [state.kitchen.meal, state.kitchen.second])
+    if (meal && !(data.dishByItem[meal.itemId] && data.cooking.tiers[meal.tier]))
+      problems.push(`먹은 음식 ${meal.itemId}`);
   const { owned } = state.pets;
   for (const { no, kind, way } of owned) {
     if (!data.petById[kind]) problems.push(`펫 ${kind}`);

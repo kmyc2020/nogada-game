@@ -45,6 +45,22 @@
     {
       "crops": ["crop.cucumber", "crop.melon"],
       "care": 0.2
+    },
+    {
+      "crops": ["crop.radish", "crop.cucumber"],
+      "yield": 0.35
+    },
+    {
+      "crops": ["crop.potato", "crop.melon"],
+      "luckMul": 3
+    },
+    {
+      "crops": ["crop.cabbage", "crop.melon"],
+      "care": 0.3
+    },
+    {
+      "crops": ["crop.spinach", "crop.cucumber"],
+      "days": 1
     }
   ],
   "graft": {

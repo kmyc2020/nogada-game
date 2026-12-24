@@ -2449,7 +2449,30 @@ export const cookingSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** 천하일미(요리사 비법 3단): from 등급부터 가장 높은 등급이 될 확률 = base + perFire × 불 점수 */
+  feast: z.strictObject({ from: count, base: share, perFire: share }),
+  /** 비법 음식의 등급 빛깔 → 있어야 할 요리사 비법 단 */
+  fame: z.record(key, count),
+  /** 비법 음식(M8-10a): 재료 셋이 꼭 맞으면 나온다. 효과 = 재료 종류로 정해지는 음식의 것 + effects */
+  secrets: z.array(
+    z.strictObject({
+      item: contentId,
+      tier: count,
+      items: z.array(contentId),
+      desc: z.string().min(1).max(60),
+      effects: z.array(effectSchema).min(1),
+      /** 비법 쪽지를 주는 곳. 없으면 끓여 보며 찾는다 */
+      note: z
+        .union([
+          z.strictObject({ door: contentId }),
+          z.strictObject({ neighbor: contentId }),
+          z.strictObject({ fame: contentId, tier: count }),
+        ])
+        .optional(),
+    }),
+  ),
 });
+export type SecretDish = CookingConfig['secrets'][number];
 export type CookingConfig = z.infer<typeof cookingSchema>;
 export type DishDef = CookingConfig['dishes'][number];
 export type GroupDef = CookingConfig['groups'][number];

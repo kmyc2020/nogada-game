@@ -1,5 +1,5 @@
 {
-  "note": "요리 (M8-02b, PLAN §4.15). 재료의 종류(groups)가 음식을, 재료 값의 합이 등급(tiers.min, 냥)을 정한다. dishes는 위에서부터 needs가 모두 들어맞는 첫 음식이고, 마지막은 needs가 빈 음식이다. effects의 값은 등급 순서대로",
+  "note": "요리 (M8-02b, PLAN §4.15). 재료의 종류(groups)가 음식을, 재료 값의 합이 등급(tiers.min, 냥)을 정한다. dishes는 위에서부터 needs가 모두 들어맞는 첫 음식이고, 마지막은 needs가 빈 음식이다. effects의 값은 등급 순서대로. secrets는 재료 셋이 꼭 맞을 때의 비법 음식(M8-10a): 재료 종류로 정해지는 음식의 효과에 effects가 더 붙는다. feast는 천하일미",
   "unlock": {
     "record": "money.earned",
     "min": 1200
@@ -76,6 +76,11 @@
       "name": "잔칫상",
       "min": 1100,
       "rarity": "epic"
+    },
+    {
+      "name": "천하일미",
+      "min": 1000000000,
+      "rarity": "legend"
     }
   ],
   "dishes": [
@@ -89,15 +94,15 @@
       "effects": [
         {
           "stat": "fishing.extraCasts",
-          "add": [1, 1, 2, 3]
+          "add": [1, 1, 2, 3, 4]
         },
         {
           "stat": "fishing.reelSpeed",
-          "mul": [1, 1.1, 1.2, 1.3]
+          "mul": [1, 1.1, 1.2, 1.3, 1.45]
         },
         {
           "stat": "luck.fishing",
-          "add": [0, 1, 3, 6]
+          "add": [0, 1, 3, 6, 10]
         }
       ]
     },
@@ -112,15 +117,15 @@
       "effects": [
         {
           "stat": "mining.extraStrokes",
-          "add": [2, 3, 4, 6]
+          "add": [2, 3, 4, 6, 8]
         },
         {
           "stat": "mining.helmets",
-          "add": [0, 0, 1, 1]
+          "add": [0, 0, 1, 1, 2]
         },
         {
           "stat": "luck.mining",
-          "add": [0, 1, 3, 6]
+          "add": [0, 1, 3, 6, 10]
         }
       ]
     },
@@ -135,7 +140,7 @@
       "effects": [
         {
           "stat": "combat.hp",
-          "add": [8, 16, 28, 45]
+          "add": [8, 16, 28, 45, 65]
         }
       ]
     },
@@ -150,11 +155,11 @@
       "effects": [
         {
           "stat": "fishing.maxPower",
-          "add": [1, 1, 2, 2]
+          "add": [1, 1, 2, 2, 3]
         },
         {
           "stat": "fishing.tensionMax",
-          "add": [10, 20, 35, 50]
+          "add": [10, 20, 35, 50, 70]
         }
       ]
     },
@@ -169,11 +174,11 @@
       "effects": [
         {
           "stat": "dive.breath",
-          "add": [2, 4, 6, 9]
+          "add": [2, 4, 6, 9, 12]
         },
         {
           "stat": "luck.dive",
-          "add": [0, 1, 3, 6]
+          "add": [0, 1, 3, 6, 10]
         }
       ]
     },
@@ -187,7 +192,7 @@
       "effects": [
         {
           "stat": "quests.rewardMul",
-          "mul": [1.05, 1.1, 1.16, 1.25]
+          "mul": [1.05, 1.1, 1.16, 1.25, 1.35]
         }
       ]
     },
@@ -202,11 +207,11 @@
       "effects": [
         {
           "stat": "cargo.capacity",
-          "add": [10, 20, 35, 60]
+          "add": [10, 20, 35, 60, 90]
         },
         {
           "stat": "travel.hoursCut",
-          "add": [0, 0, 1, 1]
+          "add": [0, 0, 1, 1, 1]
         }
       ]
     },
@@ -221,11 +226,11 @@
       "effects": [
         {
           "stat": "clock.extraHours",
-          "add": [0, 1, 1, 2]
+          "add": [0, 1, 1, 2, 3]
         },
         {
           "stat": "carry.stability",
-          "mul": [1.1, 1.1, 1.2, 1.2]
+          "mul": [1.1, 1.1, 1.2, 1.2, 1.3]
         }
       ]
     },
@@ -239,11 +244,11 @@
       "effects": [
         {
           "stat": "combat.attack",
-          "mul": [1.05, 1.1, 1.18, 1.3]
+          "mul": [1.05, 1.1, 1.18, 1.3, 1.45]
         },
         {
           "stat": "luck.explore",
-          "add": [0, 1, 3, 6]
+          "add": [0, 1, 3, 6, 10]
         }
       ]
     },
@@ -259,11 +264,11 @@
       "effects": [
         {
           "stat": "variety.firstMul",
-          "mul": [1.2, 1.4, 1.7, 2]
+          "mul": [1.2, 1.4, 1.7, 2, 2.4]
         },
         {
           "stat": "luck.all",
-          "add": [0, 1, 2, 4]
+          "add": [0, 1, 2, 4, 6]
         }
       ]
     },
@@ -279,11 +284,11 @@
       "effects": [
         {
           "stat": "haggle.priceMul",
-          "mul": [1.04, 1.07, 1.12, 1.18]
+          "mul": [1.04, 1.07, 1.12, 1.18, 1.25]
         },
         {
           "stat": "haggle.customers",
-          "add": [0, 1, 1, 2]
+          "add": [0, 1, 1, 2, 3]
         }
       ]
     },
@@ -297,11 +302,11 @@
       "effects": [
         {
           "stat": "carry.payMul",
-          "mul": [1.1, 1.2, 1.35, 1.5]
+          "mul": [1.1, 1.2, 1.35, 1.5, 1.7]
         },
         {
           "stat": "luck.farm",
-          "add": [0, 2, 5, 10]
+          "add": [0, 2, 5, 10, 15]
         }
       ]
     },
@@ -313,11 +318,467 @@
       "effects": [
         {
           "stat": "mining.extraStrokes",
-          "add": [1, 1, 2, 3]
+          "add": [1, 1, 2, 3, 4]
         },
         {
           "stat": "fishing.reelSpeed",
-          "mul": [1.05, 1.1, 1.15, 1.2]
+          "mul": [1.05, 1.1, 1.15, 1.2, 1.3]
+        }
+      ]
+    }
+  ],
+  "feast": {
+    "from": 2,
+    "base": 0.05,
+    "perFire": 0.15
+  },
+  "fame": { "epic": 2, "legend": 3 },
+  "secrets": [
+    {
+      "item": "meal.gold_grill",
+      "tier": 2,
+      "items": ["fish.gold_rockfish", "fish.rockfish", "fish.rockfish"],
+      "desc": "금빛 한 점이 하루의 첫 운을 부릅니다.",
+      "effects": [
+        {
+          "stat": "luck.firstMul",
+          "add": 1
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.noeul"
+      }
+    },
+    {
+      "item": "meal.rainbow_skewer",
+      "tier": 2,
+      "items": ["fish.rainbow_mackerel", "fish.horse_mackerel", "fish.mackerel"],
+      "desc": "빛깔 고운 꼬치에 큰 고기 그림자가 모여듭니다.",
+      "effects": [
+        {
+          "stat": "fishing.shadows",
+          "add": 1
+        }
+      ],
+      "note": {
+        "fame": "fame.fisher",
+        "tier": 2
+      }
+    },
+    {
+      "item": "meal.goby_braise",
+      "tier": 2,
+      "items": ["fish.goby", "craft.dried_goby", "craft.dried_mackerel"],
+      "desc": "알뜰하게 졸였습니다. 미끼도 화약도 덜 씁니다.",
+      "effects": [
+        {
+          "stat": "supply.save",
+          "add": 0.3
+        }
+      ]
+    },
+    {
+      "item": "meal.bass_stew",
+      "tier": 2,
+      "items": ["fish.sea_bass", "fish.sea_bass", "craft.kimchi"],
+      "desc": "얼큰한 국물에 곡괭이가 두 번 더 올라갑니다.",
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": 2
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.moru"
+      }
+    },
+    {
+      "item": "meal.hairtail_braise",
+      "tier": 2,
+      "items": ["fish.hairtail", "fish.hairtail", "craft.dried_radish"],
+      "desc": "먹고 나면 돌 속의 반짝임이 눈에 들어옵니다.",
+      "effects": [
+        {
+          "stat": "mining.glow",
+          "add": 0.25
+        }
+      ],
+      "note": {
+        "door": "door.raccoon_chief"
+      }
+    },
+    {
+      "item": "meal.honey_pancake",
+      "tier": 2,
+      "items": ["crop.honey_potato", "crop.honey_potato", "craft.potato_pancake"],
+      "desc": "달고 든든해서 짐을 둘은 더 집니다.",
+      "effects": [
+        {
+          "stat": "carry.capacity",
+          "add": 2
+        }
+      ],
+      "note": {
+        "door": "door.hedgehog_elder"
+      }
+    },
+    {
+      "item": "meal.flower_kimchi",
+      "tier": 2,
+      "items": ["crop.flower_radish", "crop.cabbage", "crop.radish"],
+      "desc": "꽃물이 든 김치를 먹은 날에는 싹도 곱게 틉니다.",
+      "effects": [
+        {
+          "stat": "luck.farm",
+          "add": 8
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.dallae"
+      }
+    },
+    {
+      "item": "meal.gold_porridge",
+      "tier": 2,
+      "items": ["sea.gold_conch", "sea.conch", "supply.riceball"],
+      "desc": "바다 냄새가 배어 해파리가 비켜 갑니다.",
+      "effects": [
+        {
+          "stat": "dive.stingproof",
+          "add": 1
+        }
+      ],
+      "note": {
+        "fame": "fame.fisher",
+        "tier": 2
+      }
+    },
+    {
+      "item": "meal.urchin_rice",
+      "tier": 2,
+      "items": ["sea.urchin", "sea.urchin", "loot.egg"],
+      "desc": "노란 알이 터질 때마다 숨이 깊어집니다.",
+      "effects": [
+        {
+          "stat": "dive.breath",
+          "add": 5
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.mulgyeol"
+      }
+    },
+    {
+      "item": "meal.seaweed_soup",
+      "tier": 2,
+      "items": ["sea.abalone", "sea.seaweed", "sea.seaweed"],
+      "desc": "생일상 같은 국입니다. 부탁한 이들이 더 얹어 줍니다.",
+      "effects": [
+        {
+          "stat": "quests.rewardMul",
+          "mul": 1.1
+        }
+      ],
+      "note": {
+        "door": "door.crab_general"
+      }
+    },
+    {
+      "item": "meal.squid_stew",
+      "tier": 2,
+      "items": ["sea.conch", "sea.urchin", "fish.squid"],
+      "desc": "속이 풀리니 줄이 끊어질 고비도 하나 넘깁니다.",
+      "effects": [
+        {
+          "stat": "fishing.rushCut",
+          "add": 1
+        }
+      ],
+      "note": {
+        "fame": "fame.fisher",
+        "tier": 2
+      }
+    },
+    {
+      "item": "meal.mountain_bibim",
+      "tier": 2,
+      "items": ["herb.deodeok", "herb.bellflower", "craft.spinach_namul"],
+      "desc": "산 냄새 나는 밥에 발걸음이 가벼워집니다.",
+      "effects": [
+        {
+          "stat": "walk.speed",
+          "mul": 1.12
+        }
+      ],
+      "note": {
+        "door": "door.rooster_chief"
+      }
+    },
+    {
+      "item": "meal.pine_rice",
+      "tier": 2,
+      "items": ["herb.dried_mushroom", "herb.pine_nut", "supply.riceball"],
+      "desc": "고소한 밥심으로 무엇이든 조금씩 더 거둡니다.",
+      "effects": [
+        {
+          "stat": "round.yield",
+          "add": 0.1
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.ssuktteum"
+      }
+    },
+    {
+      "item": "meal.rain_soup",
+      "tier": 2,
+      "items": ["herb.rain_mushroom", "herb.bell_mushroom", "herb.dried_mushroom"],
+      "desc": "버섯 셋이 우러난 국물에 먹은 것이 다 약이 됩니다.",
+      "effects": [
+        {
+          "stat": "combat.foodMul",
+          "add": 0.4
+        }
+      ],
+      "note": {
+        "door": "door.turtle_elder"
+      }
+    },
+    {
+      "item": "meal.picnic_box",
+      "tier": 2,
+      "items": ["craft.dried_mackerel", "craft.cucumber_pickle", "supply.riceball"],
+      "desc": "손이 가는 반찬을 담았습니다. 공방의 첫 판이 곱게 나옵니다.",
+      "effects": [
+        {
+          "stat": "workshop.firstUp",
+          "add": 1
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.daepae"
+      }
+    },
+    {
+      "item": "meal.guest_table",
+      "tier": 2,
+      "items": ["craft.dried_rockfish", "herb.deodeok", "craft.kimchi"],
+      "desc": "귀한 손님을 앉힌 상입니다. 흥정이 한 번 더 됩니다.",
+      "effects": [
+        {
+          "stat": "haggle.ask",
+          "add": 1
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.neoksal"
+      }
+    },
+    {
+      "item": "meal.ink_stew",
+      "tier": 3,
+      "items": ["fish.ink_porgy", "fish.black_porgy", "craft.dried_radish"],
+      "desc": "먹물 국물을 들이켜면 곡괭이가 아래 돌까지 꿰뚫습니다.",
+      "effects": [
+        {
+          "stat": "mining.cleave",
+          "add": 1
+        }
+      ],
+      "note": {
+        "door": "door.bat_elder"
+      }
+    },
+    {
+      "item": "meal.lantern_grill",
+      "tier": 3,
+      "items": ["fish.lantern_squid", "fish.squid", "fish.silver_hairtail"],
+      "desc": "먹은 이의 눈에도 등불이 켜져 귀한 빛을 알아봅니다.",
+      "effects": [
+        {
+          "stat": "luck.epicMul",
+          "mul": 1.5
+        }
+      ],
+      "note": {
+        "door": "door.octopus_storm"
+      }
+    },
+    {
+      "item": "meal.star_urchin_rice",
+      "tier": 3,
+      "items": ["sea.star_urchin", "sea.urchin", "loot.egg"],
+      "desc": "별 하나를 삼켰으니 첫 판의 운이 쏟아집니다.",
+      "effects": [
+        {
+          "stat": "luck.firstMul",
+          "add": 2
+        }
+      ],
+      "note": {
+        "neighbor": "neighbor.salpi"
+      }
+    },
+    {
+      "item": "meal.ginseng_porridge",
+      "tier": 3,
+      "items": ["herb.wild_ginseng", "herb.pine_nut", "loot.egg"],
+      "desc": "쓰러져도 한 번은 벌떡 일어나게 하는 죽입니다.",
+      "effects": [
+        {
+          "stat": "combat.endure",
+          "add": 0.4
+        }
+      ],
+      "note": {
+        "door": "door.snake_granny"
+      }
+    },
+    {
+      "item": "meal.sun_coldsoup",
+      "tier": 3,
+      "items": ["crop.sun_cucumber", "crop.cucumber", "sea.seaweed"],
+      "desc": "햇볕을 마신 듯 손이 커집니다. 얻는 것이 늘어납니다.",
+      "effects": [
+        {
+          "stat": "round.yield",
+          "add": 0.2
+        }
+      ],
+      "note": {
+        "door": "door.deer_crown"
+      }
+    },
+    {
+      "item": "meal.snow_bibim",
+      "tier": 3,
+      "items": ["crop.snow_spinach", "herb.frost_moss", "herb.bell_mushroom"],
+      "desc": "맑고 찬 밥 한 그릇에 귀한 것이 가까워집니다.",
+      "effects": [
+        {
+          "stat": "luck.mul",
+          "mul": 1.2
+        }
+      ],
+      "note": {
+        "door": "door.snowhare_chief"
+      }
+    },
+    {
+      "item": "meal.cloud_soup",
+      "tier": 3,
+      "items": ["herb.cloud_mushroom", "herb.rain_mushroom", "herb.deodeok"],
+      "desc": "몸이 구름 같아 이어서 한 번 더 구릅니다.",
+      "effects": [
+        {
+          "stat": "combat.dashes",
+          "add": 1
+        },
+        {
+          "stat": "combat.quick",
+          "add": 0.1
+        }
+      ],
+      "note": {
+        "door": "door.hawk_chief"
+      }
+    },
+    {
+      "item": "meal.abalone_steam",
+      "tier": 3,
+      "items": ["sea.pattern_abalone", "sea.abalone", "sea.seaweed"],
+      "desc": "손이 여물어 쓰는 것을 절반은 아낍니다.",
+      "effects": [
+        {
+          "stat": "supply.save",
+          "add": 0.5
+        }
+      ]
+    },
+    {
+      "item": "meal.frost_bass",
+      "tier": 3,
+      "items": ["crop.frost_cabbage", "craft.kimchi", "fish.spotted_bass"],
+      "desc": "깊은 맛에 일손이 붙어 공방에서 한 벌 더 만듭니다.",
+      "effects": [
+        {
+          "stat": "workshop.extraBatch",
+          "add": 1
+        }
+      ],
+      "note": {
+        "door": "door.fox_tower"
+      }
+    },
+    {
+      "item": "meal.bream_hotpot",
+      "tier": 3,
+      "items": ["sea.gold_conch", "sea.urchin", "fish.red_seabream"],
+      "desc": "바다의 고비를 하나 넘기고 큰 그림자도 부릅니다.",
+      "effects": [
+        {
+          "stat": "fishing.rushCut",
+          "add": 1
+        },
+        {
+          "stat": "fishing.shadows",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "item": "meal.moon_porridge",
+      "tier": 4,
+      "items": ["fish.moon_bream", "fish.red_seabream", "supply.riceball"],
+      "desc": "달을 먹었으니 맞아도 밀리지 않고, 귀한 것이 따라옵니다.",
+      "effects": [
+        {
+          "stat": "combat.steady",
+          "add": 1
+        },
+        {
+          "stat": "luck.mul",
+          "mul": 1.3
+        }
+      ]
+    },
+    {
+      "item": "meal.ferryman_grill",
+      "tier": 4,
+      "items": ["fish.old_ferryman", "fish.gold_rockfish", "fish.lantern_squid"],
+      "desc": "온 나루가 나눠 먹는 구이입니다. 에픽이 두 배로 보입니다.",
+      "effects": [
+        {
+          "stat": "luck.epicMul",
+          "mul": 2
+        }
+      ]
+    },
+    {
+      "item": "meal.rainbow_punch",
+      "tier": 4,
+      "items": ["crop.rainbow_melon", "crop.melon", "crop.honey_potato"],
+      "desc": "일곱 빛깔을 떠먹으면 모든 일의 첫 판이 두 배로 즐겁습니다.",
+      "effects": [
+        {
+          "stat": "variety.firstMul",
+          "mul": 2
+        }
+      ]
+    },
+    {
+      "item": "meal.thousand_rice",
+      "tier": 4,
+      "items": ["herb.old_ginseng", "herb.wild_ginseng", "supply.riceball"],
+      "desc": "천 년의 기운이 하루 내내 갑니다.",
+      "effects": [
+        {
+          "stat": "combat.attack",
+          "mul": 1.2
+        },
+        {
+          "stat": "luck.all",
+          "add": 5
         }
       ]
     }

@@ -2,13 +2,18 @@
  * 조합 사전 (M8-07f, LOOP §8): 섞어서 만드는 것을 한 자리에서 찾는다. 지금은 음식과 섞어 심기.
  * 무엇이 들어가고 지금 할 수 있는지만 코어가 정하고, 검색·거르기·문구는 화면이 맡는다.
  */
-import type { DishDef, GameData } from '../data';
+import type { DishDef, GameData, SecretDish } from '../data';
 import {
   cookableLots,
   dishEffects,
   dishFor,
+  dishOf,
+  FULL_MATCH,
   groupOf,
   picksValue,
+  planCook,
+  secretKnown,
+  secretSkill,
   type Ingredient,
 } from './cooking';
 import { canGrow, canMix, freePlots, isFarmUnlocked } from './farm';
@@ -20,6 +25,8 @@ export interface DishCombo {
   kind: 'dish';
   id: string;
   dish: DishDef;
+  /** 재료 셋이 꼭 맞아야 하는 비법 음식(M8-10a) */
+  secret?: SecretDish;
   /** 만들어 봐서 아는 음식인지 */
   known: boolean;
   /** 지금 가진 것으로 만드는 가장 싼 재료 셋. 없으면 null */
@@ -37,9 +44,32 @@ export interface MixCombo {
 }
 export type Combo = DishCombo | MixCombo;
 
-/** 이 음식이 나오는 가장 싼 재료. 앞선 음식에 걸리지 않게 나머지 자리를 채운다 */
+/** 이 음식이 나오는 가장 싼 재료. 비법 음식이 되어 버리면 그 재료를 하나씩 빼고 다시 고른다 */
 export function dishPicks(state: GameState, data: GameData, dish: DishDef): Ingredient[] | null {
+  const plain = (picks: readonly Ingredient[]) =>
+    !planCook(
+      state,
+      data,
+      picks.map((p) => p.itemId),
+    ).secret;
+  const first = cheapPicks(state, data, dish);
+  if (!first || plain(first)) return first;
+  for (const { itemId } of first) {
+    const other = cheapPicks(state, data, dish, itemId);
+    if (other && plain(other)) return other;
+  }
+  return null;
+}
+
+/** 앞선 음식에 걸리지 않게 나머지 자리를 채운다 */
+function cheapPicks(
+  state: GameState,
+  data: GameData,
+  dish: DishDef,
+  without?: string,
+): Ingredient[] | null {
   const stock = cookableLots(state, data)
+    .filter((l) => l.itemId !== without)
     .flatMap((l) =>
       Array.from({ length: Math.min(l.qty, data.cooking.slots) }, () => ({
         itemId: l.itemId,
@@ -67,6 +97,25 @@ export function dishPicks(state: GameState, data: GameData, dish: DishDef): Ingr
   return makes(picks) ? picks : null;
 }
 
+/** 비법 재료 셋을 가진 것에서 고른다. 싼 품질부터. 모자라면 null */
+export function secretPicks(
+  state: GameState,
+  data: GameData,
+  secret: SecretDish,
+): Ingredient[] | null {
+  const stock = cookableLots(state, data)
+    .map((l) => ({ ...l }))
+    .sort((a, b) => a.quality - b.quality || b.age - a.age);
+  const picks: Ingredient[] = [];
+  for (const id of secret.items) {
+    const lot = stock.find((l) => l.itemId === id && l.qty > 0);
+    if (!lot) return null;
+    lot.qty -= 1;
+    picks.push({ itemId: id, age: lot.age, quality: lot.quality });
+  }
+  return picks;
+}
+
 export function combos(state: GameState, data: GameData): Combo[] {
   const kitchen = isUnlocked(state, data, data.cooking.unlock);
   const mix = canMix(state, data);
@@ -81,6 +130,19 @@ export function combos(state: GameState, data: GameData): Combo[] {
       picks: kitchen ? dishPicks(state, data, dish) : null,
       stats: dishEffects(dish, data.cooking.tiers.length - 1).map((e) => e.stat),
     })),
+    ...data.cooking.secrets.map((secret): DishCombo => {
+      const dish = dishOf(data, secret.item)!;
+      return {
+        kind: 'dish',
+        id: secret.item,
+        dish,
+        secret,
+        known: secretKnown(state, data, secret) === FULL_MATCH,
+        picks:
+          kitchen && secretSkill(state, data, secret) ? secretPicks(state, data, secret) : null,
+        stats: dishEffects(dish, secret.tier).map((e) => e.stat),
+      };
+    }),
     ...data.farm.pairs.map((pair): MixCombo => ({
       kind: 'mix',
       id: pair.crops.join('+'),

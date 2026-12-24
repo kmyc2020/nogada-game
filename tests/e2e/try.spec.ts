@@ -89,3 +89,28 @@ test('맛보기: 천하제일 장인의 화덕에서 이름 새기기를 알려 
   await expect(page.getByTestId('workshop-naming')).toBeVisible();
   await expect(page.getByTestId('workshop-start')).toBeEnabled();
 });
+
+test('맛보기: 비법 책에서 재료를 채워 비법 음식 두 그릇을 끓여 먹는다(M8-10a)', async ({
+  page,
+}) => {
+  await page.goto('?try=cook');
+  await page.getByRole('tab', { name: '비법' }).click();
+  // 재료 둘만 아는 비법은 솥에 바로 넣을 수 없다
+  await page.getByTestId('secret-meal.bass_stew').click();
+  await expect(page.getByTestId('secret-panel')).toContainText('❔');
+  await expect(page.getByTestId('secret-fill')).toHaveCount(0);
+  for (const [id, name] of [
+    ['gold_grill', '금빛 볼락구이'],
+    ['rainbow_skewer', '무지개 꼬치'],
+  ] as const) {
+    await page.getByTestId(`secret-meal.${id}`).click();
+    await page.getByTestId('secret-fill').click();
+    await page.getByTestId('cook-auto').click();
+    await expect(page.getByTestId('cook-dish')).toContainText(name);
+    await page.getByTestId('cook-eat').click();
+    await page.getByRole('tab', { name: '비법' }).click();
+  }
+  await expect(page.getByTestId('secret-book')).toContainText('2/30');
+  await page.getByRole('tab', { name: '요리' }).click();
+  await expect(page.getByTestId('todays-meal')).toHaveCount(2);
+});

@@ -456,6 +456,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     gear: { ...(s.gear as object), alloy: {} },
     today: { ...(s.today as object), named: false },
   }),
+  // v34 (M8-10a): 하루에 두 그릇
+  33: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 34 },
+    kitchen: { ...(s.kitchen as object), second: null },
+  }),
 };
 
 export class MigrationError extends Error {

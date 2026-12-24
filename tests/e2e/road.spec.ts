@@ -42,7 +42,10 @@ test('바위굴 이무기를 쫓아내면 물길이 열려 섬까지 걸어서 �
   await page.keyboard.down('ArrowRight');
   await expect(page.getByTestId('round-items')).toContainText('이무기 비늘');
   await page.keyboard.up('ArrowRight');
-  await expect(page.getByTestId('round-cheer').first()).toContainText('섬으로 가는 물길');
+  // 이무기 문에서 아기 물범이 따라오는 날에는 그 알림이 먼저 나온다
+  await expect(
+    page.getByTestId('round-cheer').filter({ hasText: '섬으로 가는 물길' }),
+  ).toBeVisible();
   await page.getByTestId('round-close').click();
   // 섬의 바위굴 앞에 서 있고, 그 문에서 길 전체가 보인다
   expect((await gameState(page)).player.regionId).toBe('region.meonmul');
