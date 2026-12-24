@@ -12,7 +12,7 @@ import {
   withTrait,
   type DuelPlan,
 } from './duel';
-import { doorBoss, maxHpOf } from './field';
+import { doorBoss, doorOpensOn, maxHpOf } from './field';
 import { fieldTripFor } from './fieldPlan';
 import { fighterOf } from './fighter';
 import { engraveBlock, engraveCost, makeBlock } from './gear';
@@ -573,5 +573,40 @@ describe('최종 보스 물빛 용(M8-06b)', () => {
     s.tools.equipped['slot.armor'] = 'tool.armor.vest8';
     expect(hurt()[0]! / hunt!).toBeCloseTo(0.85, 2);
     expect(hurt()[1]).toBe(other);
+  });
+});
+
+describe('성난 물빛 용(M8-06e)', () => {
+  const { field, door } = huntDoors(data).find((x) => x.door.id === 'door.water_dragon')!;
+  const moon = data.world.sky.kinds.find((k) => k.id === 'sky.lunar')!;
+  const on = (day: number, won: number) => {
+    const s = hunter();
+    s.clock.day = day;
+    s.fields.doors[door.id] = won;
+    return s;
+  };
+
+  it('한 번 이긴 뒤의 일식·월식에만 대신 나오고, 문이 쉬는 날이어도 열린다', () => {
+    const foe = (s: GameState) => doorBoss(s, data, field, door).foeId;
+    const day = moon.first + moon.every;
+    expect(foe(on(day, 0))).toBe('foe.water_dragon');
+    expect(foe(on(day, 1))).toBe('foe.raging_dragon');
+    expect(foe(on(day + 1, 1))).toBe('foe.water_dragon');
+    expect(foe(on(data.world.sky.kinds.find((k) => k.id === 'sky.solar')!.first, 1))).toBe(
+      'foe.raging_dragon',
+    );
+    // 어제 이겨 문이 쉬는 중이어도 열리고, 오늘 이겼으면 끝이다
+    expect(doorOpensOn(on(day, day - 1), data, door)).toBeNull();
+    expect(doorOpensOn(on(day, day), data, door)).toBe(day + door.again);
+    expect(doorOpensOn(on(day + 1, day), data, door)).toBe(day + door.again);
+  });
+
+  it('보통 날의 물빛 용보다 30% 넘게 세고 고비가 넷이다', () => {
+    const [calm, mad] = ['foe.water_dragon', 'foe.raging_dragon'].map((id) =>
+      combatOf(data.combat).enemies.find((e) => e.id === id)!,
+    );
+    const { hp, damage } = data.fields.hunts.sky;
+    expect((mad!.hp * hp * damage) / calm!.hp).toBeGreaterThan(1.3);
+    expect([mad!.rage, mad!.last, mad!.end].every(Boolean)).toBe(true);
   });
 });

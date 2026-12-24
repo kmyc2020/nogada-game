@@ -1028,6 +1028,39 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('성난 물빛 용의 소용돌이(M8-06e)', () => {
+    const q = planOf('foe.raging_dragon', 'style.sword', 'gear.fine');
+    const mid = { x: (ARENA.left + ARENA.right) / 2, y: (ARENA.top + ARENA.bottom) / 2 };
+    /** 소용돌이가 돌기 시작한 판. 나는 한가운데에서 오른쪽으로 gap만큼 */
+    const whirl = (gap: number) => {
+      const s = facing(q, 'move.whirl', 'windup', 0, 150);
+      press(q, s, {});
+      const h = s.hazards.find((v) => v.kind === 'whirl');
+      if (h?.kind !== 'whirl') throw new Error('소용돌이가 없습니다');
+      Object.assign(s.foe, { phase: 'recover', until: 1e9, x: ARENA.left + 40, y: ARENA.top + 40 });
+      Object.assign(s.me, { x: mid.x + gap, y: mid.y, hp: s.me.maxHp, safeUntil: 0 });
+      return { s, h };
+    };
+
+    it('돌기 전에는 끌지 않고, 돌면 서 있는 나를 한가운데로 끌어 다치게 한다', () => {
+      const { s, h } = whirl(110);
+      run(q, s, h.at - s.t - 50);
+      expect(s.me.x).toBeCloseTo(mid.x + 110, 0);
+      run(q, s, h.until - s.t - 50);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+      // 맞아 멈칫한 동안만큼 늦게 걷힌다
+      run(q, s, 1500);
+      expect(s.hazards.some((x) => x.kind === 'whirl')).toBe(false);
+    });
+
+    it('바깥으로 걸으면 벗어난다', () => {
+      const { s, h } = whirl(70);
+      run(q, s, h.until - s.t, { moveX: 1 });
+      expect(s.me.hp).toBe(s.me.maxHp);
+      expect(s.me.x).toBeGreaterThan(mid.x + 100);
+    });
+  });
+
   describe('안개 거미의 거미줄·줄·실과 안개 옷(M8-06b)', () => {
     const q = planOf('foe.mist_spider', 'style.sword', 'gear.fine');
     /** 그 공격을 막 시작한 판 */

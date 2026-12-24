@@ -1036,6 +1036,9 @@ export const text = {
       weather: (name: string) => `날씨가 ${name}`,
       sky: (when: string, next: boolean) =>
         `${next ? '하늘이 아직 사납습니다' : `오늘은 ${when}입니다`}. 더 사납지만 귀한 것을 하나 더 주고, 져도 모닥불에서 다시 일어납니다.`,
+      raging: (when: string) =>
+        `🐲 오늘은 ${when}입니다. 용이 성났습니다! 네 성질이 둘씩 겹쳐 오고 훨씬 셉니다. 져도 모닥불에서 다시 일어납니다.`,
+      ragingHint: (when: string) => `🐲 한 번 이긴 뒤 ${when} 날에 오면 성난 용이 기다립니다.`,
       skyHint: (when: string, next: boolean) =>
         `${when}일 때${next ? '나 그 이튿날' : ''} 오면 더 세지만 귀한 것을 하나 더 줍니다.`,
       change: (name: string, desc: string) => `${name}: ${desc}`,

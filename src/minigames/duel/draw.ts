@@ -476,9 +476,19 @@ const DRAGON_MANES = [
   { mane: '#ffd43b', fin: '#fff3bf', aura: 'rgba(255,224,102,0.55)' },
   { mane: '#5f3dc4', fin: '#9775fa', aura: 'rgba(95,61,196,0.5)' },
 ];
-export const dragonSkin = (stage: number): SerpentSkin => {
+/** 성난 용(M8-06e): 먹빛 비늘 틈으로 붉은 빛이 샌다 */
+const RAGING_SKIN: SerpentSkin = {
+  ...DRAGON_SKIN,
+  ink: '#12060a',
+  dark: '#2b1a33',
+  scale: '#4a2545',
+  light: '#e03131',
+  horn: '#ffe066',
+  beard: '#ff8787',
+};
+export const dragonSkin = (stage: number, raging = false): SerpentSkin => {
   const { mane, fin, aura } = DRAGON_MANES[Math.min(stage, DRAGON_MANES.length - 1)]!;
-  return { ...DRAGON_SKIN, mane, maneHot: mane, fin, finHot: fin, aura };
+  return { ...(raging ? RAGING_SKIN : DRAGON_SKIN), mane, maneHot: mane, fin, finHot: fin, aura };
 };
 
 /** 용의 발 넷과 물결처럼 퍼지는 꼬리 */

@@ -1759,10 +1759,23 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     tell: ms,
     damage,
   }),
+  /**
+   * 소용돌이(M8-06e): 싸움터 한가운데가 tell 동안 돌기 시작해 hold 동안 pull(px/초)로 끌어당긴다. 가까울수록 세고, 한가운데(반지름 radius)에 빨려들면
+   * 다치며 튕겨 나온다. 적은 그동안 다음 행동을 한다
+   */
+  z.strictObject({
+    kind: z.literal('whirl'),
+    ...moveBase,
+    tell: ms,
+    hold: ms,
+    radius: positive,
+    pull: positive,
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1869,9 +1882,20 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기, 흰 그늘 범, 물빛 용(고비마다 빛깔이 바뀜) */
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미, 번개 이무기, 흰 그늘 범, 물빛 용(고비마다 빛깔이 바뀜), 성난 물빛 용(먹빛 몸) */
         aura: z
-          .enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider', 'imugi', 'tiger', 'dragon'])
+          .enum([
+            'fire',
+            'wing',
+            'eel',
+            'flock',
+            'lump',
+            'spider',
+            'imugi',
+            'tiger',
+            'dragon',
+            'rage',
+          ])
           .optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
@@ -3603,6 +3627,10 @@ export const fieldsSchema = z.strictObject({
                         weather: z.array(contentId).min(1).optional(),
                         /** 날씨 대신 달: 보름이나 그믐 */
                         moon: z.enum(['full', 'new']).optional(),
+                        /** 또는 하늘의 날(M8-06e) */
+                        days: z.array(contentId).min(1).optional(),
+                        /** 한 번 이긴 뒤의 제 날에는 이 적이 대신 나온다. 문이 닫힌 날이어도 열린다 */
+                        foe: contentId.optional(),
                         /** 그 이튿날까지 */
                         next: z.boolean().optional(),
                         more: contentId,

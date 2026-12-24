@@ -5,7 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
-import { isOwnSky, prepMul, type HuntTrace } from './hunts';
+import { isOwnSky, ragingFoe, prepMul, type HuntTrace } from './hunts';
 import { wearByFight, type FightKind } from './repair';
 import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
 import type { RejectReason } from './events';
@@ -156,8 +156,10 @@ export const maxHpOf = (state: GameState, data: GameData): number =>
   Math.round(statValue(state, data, STAT.combatHp));
 
 /** 이 문이 오늘 열려 있는지. 아니면 다시 열리는 날 */
-export function doorOpensOn(state: GameState, door: DoorDef): number | null {
+export function doorOpensOn(state: GameState, data: GameData, door: DoorDef): number | null {
   const won = state.fields.doors[door.id] ?? 0;
+  // 성난 용은 문이 쉬는 날에도 나온다(M8-06e). 이긴 그날은 끝이다
+  if (won < state.clock.day && ragingFoe(state, data, door)) return null;
   const next = won > 0 ? won + door.again : 0;
   return next > state.clock.day ? next : null;
 }
@@ -354,7 +356,7 @@ export function doorBoss(state: GameState, data: GameData, field: FieldDef, door
     const prep = prepMul(state, data, door);
     const more = isOwnSky(state, data, door) && door.guard.hunt?.sky?.more;
     return {
-      foeId: foe,
+      foeId: ragingFoe(state, data, door) ?? foe,
       hp: hp * prep.hp,
       damage: damage * prep.damage,
       loot: rollLoot(loot, rng).map((l) => (l.itemId === more ? { ...l, qty: l.qty + 1 } : l)),

@@ -15,7 +15,7 @@ import { doorFoeId, gatesOf, roadOf } from '../../core/field';
 import { huntDoors, traceNeed } from '../../core/hunts';
 import { doorsIn } from '../../core/dsl';
 import { isLegendTime } from '../../core/legends';
-import { peakWeatherOn } from '../../core/world';
+import { isJobClosedByWeather, peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
 import { roadNow } from '../../core/road';
@@ -145,6 +145,8 @@ interface HuntTry {
   /** 전설 무기를 들고 다른 문 앞에 서 본다 */
   weapon?: string;
   door?: string;
+  /** 이 하늘의 날에, 그 문을 한 번 이긴 뒤로 */
+  day?: string;
 }
 const HUNTS: Record<string, HuntTry> = {
   ember_fox: {
@@ -189,6 +191,16 @@ const HUNTS: Record<string, HuntTry> = {
     gem: 'gem.jade',
     alloy: 'alloy.silver',
   },
+  // 월식 날의 성난 물빛 용(M8-06e). 전설 장비를 갖추고 선다
+  raging_dragon: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 7 },
+    pet: 'pet.otter',
+    meal: 'meal.herb_soup',
+    gem: 'gem.jade',
+    alloy: 'alloy.silver',
+    door: 'water_dragon',
+    day: 'sky.lunar',
+  },
   // 전설 무기 '숯불 방망이'로 잿불 여우를 만난다
   flame: {
     outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
@@ -226,7 +238,7 @@ const huntId = (id: string): string => {
 const huntDoor = (hunt: string) => `door.${HUNTS[hunt]!.door ?? hunt}`;
 
 function readyForHunt(s: GameState, data: GameData, hunt: string): void {
-  const { pet, meal, gem, alloy, weapon: legend } = HUNTS[hunt]!;
+  const { pet, meal, gem, alloy, weapon: legend, day } = HUNTS[hunt]!;
   const id = huntDoor(hunt);
   const slot = data.jobs.explore.toolSlot;
   if (legend) {
@@ -235,6 +247,14 @@ function readyForHunt(s: GameState, data: GameData, hunt: string): void {
   }
   const { door } = huntDoors(data).find((x) => x.door.id === id)!;
   s.fields.traces[id] = { found: traceNeed(data, door), missed: 0 };
+  const sky = data.world.sky.kinds.find((k) => k.id === day);
+  if (sky) {
+    s.clock.day = sky.first;
+    // 비바람에 길이 막히지 않은 날로
+    while (isJobClosedByWeather(data, s.meta.seed, s.clock.day, data.jobs.explore.id))
+      s.clock.day += sky.every;
+    s.fields.doors[id] = 1;
+  }
   s.pets.with = [addPet(s, data, pet).no];
   const weapon = s.tools.equipped[slot]!;
   if (alloy) s.gear.alloy[weapon] = alloy;

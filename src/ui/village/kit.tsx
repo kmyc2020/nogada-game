@@ -527,7 +527,9 @@ export const eggText = (data: GameData, itemId: string): string =>
 
 /** 이 적을 이기면 따라올 수 있는 펫과 지금의 확률 */
 export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {
-  const door = data.fields.fields.flatMap((f) => f.doors).find((x) => x.guard?.foe === foeId);
+  const door = data.fields.fields
+    .flatMap((f) => f.doors)
+    .find((x) => x.guard?.foe === foeId || x.guard?.hunt?.sky?.foe === foeId);
   const ownSky = !!door && isOwnSky(state, data, door);
   const lines = petChances(state, data, foeId, ownSky)
     .filter((x) => x.chance > 0)

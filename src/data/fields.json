@@ -3199,6 +3199,11 @@
               },
               "trace": { "name": "무지갯빛 비늘 조각", "emoji": "🌈" },
               "need": 3,
+              "sky": {
+                "days": ["sky.solar", "sky.lunar"],
+                "foe": "foe.raging_dragon",
+                "more": "loot.dragon_scale"
+              },
               "change": {
                 "name": "온 고을의 무지개",
                 "emoji": "🌈",

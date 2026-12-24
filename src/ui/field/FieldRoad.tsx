@@ -31,7 +31,7 @@ export function FieldRoad(props: { fieldId: string; here?: string }) {
             {field?.doors
               .filter((d) => d.id in state.fields.doors)
               .map((d) => {
-                const day = doorOpensOn(state, d);
+                const day = doorOpensOn(state, data, d);
                 return (
                   <small key={d.id} data-testid={`door-${d.id}`}>
                     {data.enemyById[doorFoeId(data, field, d)]!.emoji}{' '}

@@ -1108,7 +1108,7 @@ const handlers: HandlerTable = {
     if (before.jobs.active) return ctx.reject('job-in-progress');
     if (!isUnlocked(before, data, spot.field.unlock)) return ctx.reject('locked');
     if (!before.tools.equipped[job.toolSlot]) return ctx.reject('no-tool');
-    if (doorOpensOn(before, spot.door) !== null) return ctx.reject('door-closed');
+    if (doorOpensOn(before, data, spot.door) !== null) return ctx.reject('door-closed');
     if (isSealed(before, data, spot.door)) return ctx.reject('door-sealed');
     if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
     if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
@@ -1190,7 +1190,7 @@ const handlers: HandlerTable = {
     const { out, field, site } = outingOf(draft, ctx);
     const door = field.doors.find((d) => d.id === doorId);
     if (!door) return ctx.reject('unknown-field');
-    if (doorOpensOn(before, door) !== null) return ctx.reject('door-closed');
+    if (doorOpensOn(before, data, door) !== null) return ctx.reject('door-closed');
     if (isSealed(before, data, door)) return ctx.reject('door-sealed');
     if (minutesLeftOf(before, data) < data.fields.params.doorMin)
       return ctx.reject('not-enough-time');

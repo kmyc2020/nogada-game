@@ -6,10 +6,12 @@ import {
   isWhole,
   natureOf,
   prepsFor,
+  ragingFoe,
   traceNeed,
   traceOf,
   type PrepKind,
 } from '../../core/hunts';
+import { skyOn } from '../../core/calendar';
 import { isUnlocked } from '../../core/progression';
 import type { DoorDef, GameData, HuntNature } from '../../data';
 import type { GameState } from '../../core/state';
@@ -62,7 +64,16 @@ export function HuntReady({ door }: { door: DoorDef }) {
   const own = isOwnSky(state, data, door);
   const first = data.world.weather.kinds.find((w) => w.id === sky?.weather?.[0])?.name ?? '';
   // 달을 보는 보스는 날씨 대신 달의 이름으로
-  const when = sky?.moon ? villageText.calendar.moon[sky.moon] : t.weather(first);
+  const angry = ragingFoe(state, data, door);
+  const today = skyOn(data, state.clock.day);
+  const when = sky?.days
+    ? data.world.sky.kinds
+        .filter((k) => sky.days!.includes(k.id) && (!angry || today.includes(k)))
+        .map((k) => k.name)
+        .join('이나 ')
+    : sky?.moon
+      ? villageText.calendar.moon[sky.moon]
+      : t.weather(first);
   const preps = prepRows(state, data, door);
   const need = traceNeed(data, door);
   const { found } = traceOf(state, door.id);
@@ -105,7 +116,9 @@ export function HuntReady({ door }: { door: DoorDef }) {
       </ul>
       {sky && (
         <p class={own ? 'notice notice--warn' : 'muted small'} data-testid="hunt-sky">
-          🌬️ {own ? t.sky(when, !!sky.next) : t.skyHint(when, !!sky.next)}
+          {sky.foe
+            ? t[angry ? 'raging' : 'ragingHint'](when)
+            : `🌬️ ${own ? t.sky(when, !!sky.next) : t.skyHint(when, !!sky.next)}`}
         </p>
       )}
       <small class="muted">{whole ? t.wholeNote : t.note}</small>

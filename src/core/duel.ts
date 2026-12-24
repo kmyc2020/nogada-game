@@ -298,6 +298,8 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
       r: number;
       speed: number;
     }
+  /** 한가운데의 소용돌이. at부터 until까지 끌어당긴다 */
+  | { kind: 'whirl'; at: number; until: number; x: number; y: number; r: number; pull: number }
 );
 
 export interface Spot {
@@ -480,6 +482,8 @@ export type Threat =
       shade?: boolean;
       /** 기어 다니는 불씨 */
       coal?: boolean;
+      /** 끌어당기는 소용돌이의 한가운데 */
+      whirl?: boolean;
     }
   | {
       kind: 'ring';
@@ -784,6 +788,12 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
       const spots = [{ x: h.x, y: h.y }];
       list.push({ kind: 'flood', spots, r: h.r, progress, emoji, hazard: h.id, moon: true });
+      continue;
+    }
+    if (h.kind === 'whirl') {
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      const { x, y, r } = h;
+      list.push({ kind: 'circle', x, y, r, progress, emoji, hazard: h.id, whirl: true });
       continue;
     }
     if (h.kind === 'breath') {
@@ -2176,6 +2186,23 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
       raiseMoon(p, s, move);
       setPhase(s, 'recover', move.recover);
       return;
+    case 'whirl':
+      s.hazards = s.hazards.filter((h) => h.kind !== 'whirl');
+      s.hazards.push({
+        kind: 'whirl',
+        id: s.hazardCount++,
+        born: s.t,
+        at: s.t + move.tell,
+        until: s.t + move.tell + move.hold,
+        x: (ARENA.left + ARENA.right) / 2,
+        y: (ARENA.top + ARENA.bottom) / 2,
+        r: move.radius,
+        pull: move.pull,
+        damage: move.damage,
+        emoji: '',
+      });
+      setPhase(s, 'recover', move.recover);
+      return;
     case 'orb':
       floatOrb(p, s, move);
       setPhase(s, 'recover', move.recover);
@@ -2799,6 +2826,9 @@ function nearest(v: Spot, a: Spot, b: Spot): Spot {
 /** 고인 것을 밟으면 떨어진 것에 맞는 것보다 덜 다친다 */
 const POOL_MUL = 0.6;
 
+/** 소용돌이의 힘이 가장 약해지는 거리 */
+const WHIRL_REACH = 260;
+
 function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
   const { me } = s;
   const body = p.config.player.radius;
@@ -2916,6 +2946,19 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       if (dark && s.t >= h.at && s.t >= me.safeUntil)
         hurtMe(p, s, h.damage, me.x * 2 - h.x, me.y * 2 - h.y);
       left.push(h);
+    } else if (h.kind === 'whirl') {
+      if (s.t >= h.until) continue;
+      left.push(h);
+      if (s.t < h.at) continue;
+      const off = Math.hypot(h.x - me.x, h.y - me.y);
+      // 구르는 동안에는 물살을 가른다. 멀리서는 약하고 가까울수록 세다
+      if (!me.dash && off > 1) {
+        const near = 1.25 - 0.6 * Math.min(1, off / WHIRL_REACH);
+        const step = Math.min(off, h.pull * near * dt);
+        me.x += ((h.x - me.x) / off) * step;
+        me.y += ((h.y - me.y) / off) * step;
+      }
+      if (off < h.r + body * 0.4) touchMe(p, s, h.damage, h.x, h.y, h.r);
     } else if (h.kind === 'silk') {
       if (s.t < h.until) left.push(h);
     } else if (h.kind === 'strand') {

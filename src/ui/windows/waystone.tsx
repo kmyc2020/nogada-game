@@ -41,7 +41,7 @@ export function WaystoneWindow({ state, data }: WindowProps) {
       <WornNotice state={state} data={data} />
       {doors.map(({ field, door }) => {
         const boss = data.enemyById[doorFoeId(data, field, door)]!;
-        const day = doorOpensOn(state, door);
+        const day = doorOpensOn(state, data, door);
         const sealed = isSealed(state, data, door);
         return (
           <button

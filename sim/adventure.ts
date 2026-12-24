@@ -447,7 +447,7 @@ export function createAdventurer(host: AdventureHost) {
     const open = data.fieldsBySite[site.id]!.flatMap((f) => f.doors).filter(
       (d) =>
         d.guard?.rank === 'elite' &&
-        doorOpensOn(get(), d) === null &&
+        doorOpensOn(get(), data, d) === null &&
         data.pets.pets.some((p) => p.from?.foes.includes(d.guard!.foe) && !hasPet(get(), p.id)),
     );
     return open[get().clock.day % Math.max(1, open.length)]?.id;

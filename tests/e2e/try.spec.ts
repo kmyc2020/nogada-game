@@ -163,6 +163,7 @@ for (const [hunt, name, tip] of [
   ['thunder_imugi', '번개 이무기', '여의주부터 쳐서'],
   ['white_tiger', '흰 그늘 범', '달빛을 따라 걸으며'],
   ['water_dragon', '물빛 용', '기둥 뒤로 숨어요'],
+  ['raging_dragon', '성난 물빛 용', '바깥으로 계속 걸어요'],
 ] as const)
   test(`맛보기: 큰 사냥의 ${name} 앞에 서면 공격 안내가 뜨고, 들어가면 싸운다(M8-06a)`, async ({
     page,
@@ -175,7 +176,7 @@ for (const [hunt, name, tip] of [
     await expect(page.getByTestId('field-peek')).toContainText(tip);
     // 준비 넷이 나란히 보이고, 갖춘 것만 켜진다(M8-06a)
     // 물빛 용은 네 성질에 하나씩 맞춘다(M8-06b)
-    const whole = hunt === 'water_dragon';
+    const whole = hunt.endsWith('_dragon');
     for (const ready of whole ? ['fire', 'mist', 'thunder', 'shadow'] : ['pet', 'food', 'gem'])
       await expect(page.getByTestId(`prep-${ready}`)).toHaveAttribute('data-ok', 'true');
     // 최종 보스의 맛보기는 넷을 다 갖추고 선다(M8-06b)

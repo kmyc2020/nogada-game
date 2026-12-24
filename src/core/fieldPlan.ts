@@ -129,7 +129,7 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     doors: field.doors.map((door) => ({
       id: door.id,
       at: door.at,
-      opensOn: doorOpensOn(state, door),
+      opensOn: doorOpensOn(state, data, door),
       lit: door.id in doors,
       elite: door.guard?.rank === 'elite',
       hunt: huntLook(state, data, door),

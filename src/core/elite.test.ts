@@ -71,11 +71,11 @@ describe('제 적이 지키는 돌문(M8-08d)', () => {
     const hunter = data.fameByJob[data.jobs.explore.id]!.id;
     expect(state.fame.points[hunter]).toBe(data.fame.points.elite);
     expect(doorBeaten(state, bamboo, chief)).toBe(true);
-    expect(doorOpensOn(state, chief)).toBe(s.clock.day + chief.again);
+    expect(doorOpensOn(state, data, chief)).toBe(s.clock.day + chief.again);
     expect(act(state, fight('won')).events[0]).toMatchObject({ reason: 'door-closed' });
     // 우두머리 멧돼지의 문은 그대로 열려 있고 아직 못 이긴 채다
     const boar = bamboo.doors.find((d) => !d.guard)!;
-    expect(doorOpensOn(state, boar)).toBeNull();
+    expect(doorOpensOn(state, data, boar)).toBeNull();
     expect(doorBeaten(state, bamboo, boar)).toBe(false);
   });
 
@@ -84,7 +84,7 @@ describe('제 적이 지키는 돌문(M8-08d)', () => {
     expect(state.fields.out).toBeNull();
     expect(state.explore['trail.backhill']!.tired).toBe(0);
     expect(state.fields.doors[chief.id]).toBe(0);
-    expect(doorOpensOn(state, chief)).toBeNull();
+    expect(doorOpensOn(state, data, chief)).toBeNull();
     expect(doorBeaten(state, bamboo, chief)).toBe(false);
   });
 

@@ -1036,8 +1036,17 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const w of sky?.weather ?? [])
         if (!world.weather.kinds.some((k) => k.id === w))
           push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, `없는 날씨입니다: ${w}`);
-      if (sky && !sky.weather === !sky.moon)
-        push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, '날씨나 달 가운데 하나만 정합니다');
+      for (const d of sky?.days ?? [])
+        if (!world.sky.kinds.some((k) => k.id === d))
+          push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, `없는 하늘의 날입니다: ${d}`);
+      if (sky && [sky.weather, sky.moon, sky.days].filter(Boolean).length !== 1)
+        push(FILE_NAMES.fields, `${id}.guard.hunt.sky`, '날씨·달·하늘의 날 가운데 하나만 정합니다');
+      if (sky?.foe && !combat.enemies.some((e) => e.id === sky.foe && e.tips))
+        push(
+          FILE_NAMES.fields,
+          `${id}.guard.hunt.sky.foe`,
+          `버릇이 적힌 적이 아닙니다: ${sky.foe}`,
+        );
       if (sky && !guard.loot.some((l) => l.item === sky.more))
         push(
           FILE_NAMES.fields,
@@ -1615,7 +1624,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           '이겨서 얻는 펫은 얻는 확률이 있는 등급이어야 합니다',
         );
       const guards = [
-        ...fields.fields.flatMap((f) => f.doors.flatMap((x) => x.guard?.foe ?? [])),
+        ...fields.fields.flatMap((f) =>
+          f.doors.flatMap((x) => [x.guard?.foe, x.guard?.hunt?.sky?.foe].filter((e) => !!e)),
+        ),
         ...explore.sites.map((x) => x.boss.foe),
       ];
       const odds = explore.sites.flatMap((x) =>

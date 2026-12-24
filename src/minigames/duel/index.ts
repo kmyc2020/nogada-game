@@ -162,7 +162,7 @@ export function createDuelScene(
   let snaps: { at: number; a: Spot; b: Spot }[] = [];
   /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
   let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
-  const dragon = enemy.aura === 'dragon';
+  const dragon = enemy.aura === 'dragon' || enemy.aura === 'rage';
   /** 장어의 마디. 머리를 따라 끌려온다 */
   const coil = Array.from(
     { length: enemy.aura === 'eel' ? 15 : enemy.aura === 'imugi' ? 20 : dragon ? 22 : 0 },
@@ -692,6 +692,42 @@ export function createDuelScene(
     g.restore();
   }
 
+  /** 소용돌이(M8-06e): 온 물이 한가운데로 감겨 든다. 돌기 전에는 옅게 돌고, 한가운데 붉은 테가 다치는 자리다 */
+  function drawWhirl(g: CanvasRenderingContext2D, th: Extract<Threat, { kind: 'circle' }>) {
+    const { left, top, right, bottom } = ARENA;
+    const spin = calm ? 0 : now / 420;
+    g.save();
+    g.beginPath();
+    g.rect(left, top, right - left, bottom - top);
+    g.clip();
+    g.lineCap = 'round';
+    const strong = 0.2 + 0.55 * th.progress ** 2;
+    for (let arm = 0; arm < 6; arm++)
+      for (let k = 0; k < 16; k++) {
+        const flow = (k + (calm ? 0 : (now / 260) % 1)) / 16;
+        const at = (v: number) => {
+          const a = (arm / 6) * TAU + spin + v * 3.4;
+          const d = th.r * 0.6 + (1 - v) * 300;
+          return [th.x + Math.cos(a) * d, th.y + Math.sin(a) * d] as const;
+        };
+        g.strokeStyle = `rgba(${k % 2 ? '231,245,255' : '116,192,252'},${strong * (0.35 + flow * 0.65)})`;
+        g.lineWidth = 2 + flow * 4;
+        g.beginPath();
+        g.moveTo(...at(flow));
+        g.lineTo(...at(Math.min(1, flow + 0.05)));
+        g.stroke();
+      }
+    disc(g, th.x, th.y, th.r, `rgba(11,49,66,${0.35 + 0.5 * th.progress})`);
+    disc(g, th.x, th.y, th.r * 0.55, `rgba(4,16,28,${0.4 + 0.5 * th.progress})`);
+    g.strokeStyle = `rgba(255,107,107,${0.35 + 0.6 * th.progress})`;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(th.x, th.y, th.r, 0, TAU);
+    g.stroke();
+    if (th.progress < 1) ring(g, th.x, th.y, th.r + 5, 1 - th.progress, '#ff6b6b');
+    g.restore();
+  }
+
   /** 숨결이 닿는 곳을 칠한다. 기둥 뒤로 길게 뻗은 그늘(shade)은 따로 칠한다 */
   function paintBreath(
     g: CanvasRenderingContext2D,
@@ -896,6 +932,10 @@ export function createDuelScene(
       if (th.kind === 'lane' && th.body) continue;
       if (th.kind === 'circle' && th.coal) {
         drawCoal(g, th);
+        continue;
+      }
+      if (th.kind === 'circle' && th.whirl) {
+        drawWhirl(g, th);
         continue;
       }
       if (th.kind === 'circle' && th.shade) {
@@ -1221,7 +1261,7 @@ export function createDuelScene(
         (moving || (f.phase === 'act' && ['spin', 'breath'].includes(move.kind)));
       const tired = foeIsOpen(plan, s) || s.outcome === 'won';
       const look = { dir, hot, glow: f.enraged, tired, now: calm ? 0 : now };
-      drawImugi(g, coil, r, look, dragon ? dragonSkin(f.stage) : undefined);
+      drawImugi(g, coil, r, look, dragon ? dragonSkin(f.stage, enemy.aura === 'rage') : undefined);
       g.restore();
     }
     g.save();

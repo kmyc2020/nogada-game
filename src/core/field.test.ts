@@ -315,7 +315,7 @@ describe('싸움', () => {
     expect(statValue(r.state, data, 'travel.hoursCut')).toBe(cut + 1);
     expect(r.state.fields.out!.bag[site.rare]).toBe(1);
     expect(no(r.state, fight)).toBe('door-closed');
-    expect(doorOpensOn(r.state, door)).toBe(1 + door.again);
+    expect(doorOpensOn(r.state, data, door)).toBe(1 + door.again);
     const back = act(r.state, go(home));
     expect(back.events.find((e) => e.type === 'job/completed')).toMatchObject({
       trip: { won: true, firstWin: true, rare: true },

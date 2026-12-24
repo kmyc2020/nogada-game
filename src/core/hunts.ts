@@ -3,7 +3,7 @@
  * 준비 하나마다 문 안의 적이 `fields.json hunts.prep`만큼 약해진다.
  */
 import type { DoorDef, FieldDef, GameData, HuntNature } from '../data';
-import { moonOn } from './calendar';
+import { moonOn, skyOn } from './calendar';
 import { dishOf, todaysMeals } from './cooking';
 import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
@@ -130,8 +130,16 @@ export const isOwnSky = (state: GameState, data: GameData, door: DoorDef): boole
     d > 0 &&
     (sky?.moon
       ? moonOn(data, d) === sky.moon
-      : !!sky?.weather?.includes(weatherOn(data, state.meta.seed, d).id));
+      : sky?.days
+        ? skyOn(data, d).some((k) => sky.days!.includes(k.id))
+        : !!sky?.weather?.includes(weatherOn(data, state.meta.seed, d).id));
   return !!sky && (on(day) || (!!sky.next && on(day - 1)));
+};
+
+/** 오늘 이 문에 대신 나와 있는 성난 적(M8-06e): 한 번 이긴 뒤의 일식·월식에 */
+export const ragingFoe = (state: GameState, data: GameData, door: DoorDef): string | null => {
+  const foe = door.guard?.hunt?.sky?.foe;
+  return foe && (state.fields.doors[door.id] ?? 0) > 0 && isOwnSky(state, data, door) ? foe : null;
 };
 
 /** 최종 보스를 이겨 마을에 남은 변화들 */
