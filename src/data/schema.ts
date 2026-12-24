@@ -873,6 +873,15 @@ export const fishingSchema = z.strictObject({
         luck: z.number().nonnegative().optional(),
         /** 전설을 낚았을 때만 닳는 미끼(M8-07f) */
         keep: z.literal(true).optional(),
+        /** 줄이 끊어진 판에서만 잃는 미끼(M8-09a) */
+        lose: z.literal('broke').optional(),
+        /** 찌(M8-09a): 가짜 입질을 없애고 챔질 여유를 늘리고 입질을 앞당긴다 */
+        float: z
+          .strictObject({
+            hookWindowMs: z.number().int().nonnegative(),
+            waitMul: z.number().positive(),
+          })
+          .optional(),
         /** 가중치 배율. 물건·시장 분류·고기 힘(이상) 중 하나로 고른다. 겹치면 곱한다 */
         catches: z
           .array(
@@ -925,6 +934,9 @@ export const miningSchema = z.strictObject({
     startRevealed: z.number().int().nonnegative(),
     /** 화약으로 쓰는 물건(재고에서 줄어든다) */
     blastItem: contentId,
+    /** 가지고 있으면 낙석을 막고, 막았을 때만 줄어드는 받침대(M8-09a) */
+    propItem: contentId,
+    maxProps: count,
     /** 화약이 무너뜨리는 반경(1 = 3×3) */
     blastRadius: z.number().int().min(1).max(2),
     /** 통째로 들어내기(M8-07f): 둘레 가운데 트여 있어야 하는 칸 수 */

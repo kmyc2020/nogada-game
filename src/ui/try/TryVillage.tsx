@@ -7,6 +7,7 @@ import { addPet } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
+import { NEW_TRAIL } from '../../core/explore';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { createGameStore } from '../../store/gameStore';
@@ -61,6 +62,34 @@ const PRESETS: Record<string, Preset> = {
       ] as const)
         addToInventory(s.inventory, itemId, qty);
       s.pets.posts = arrangePosts(s, data);
+    },
+  },
+  // 전리품으로 준비물과 작업 도구를 만들 재료를 다 들고 선 솔재 대장간. 막장이 가까워 바로 써 볼 수 있다
+  work: {
+    place: 'place.sol_smith',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.regionId = 'region.soljae';
+      s.player.money = 400_000;
+      for (const { id } of data.jobs.explore.sites) s.explore[id] = { ...NEW_TRAIL, wins: 1 };
+      for (const id of ['tool.pickaxe.steel', 'tool.lamp.kerosene', 'tool.helmet.leather']) {
+        s.tools.owned.push(id);
+        s.tools.equipped[data.toolById[id]!.slot] = id;
+      }
+      for (const [itemId, qty] of [
+        ['ware.steel', 20],
+        ['ware.brass_bowl', 2],
+        ['ore.copper', 2],
+        ['wood.oak', 4],
+        ['loot.dragon', 3],
+        ['loot.claw', 1],
+        ['loot.pearl', 2],
+        ['loot.horn', 4],
+        ['loot.scale', 4],
+        ['loot.plume', 2],
+        ['loot.shell', 2],
+      ] as const)
+        addToInventory(s.inventory, itemId, qty);
     },
   },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다

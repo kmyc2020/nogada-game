@@ -316,6 +316,21 @@
       "luck": 6
     },
     {
+      "item": "supply.lure",
+      "catches": [
+        { "category": "junk", "mul": 0 },
+        { "minPower": 3, "mul": 1.8 }
+      ],
+      "luck": 4,
+      "lose": "broke"
+    },
+    {
+      "item": "supply.float",
+      "catches": [{ "category": "junk", "mul": 0.5 }],
+      "luck": 2,
+      "float": { "hookWindowMs": 400, "waitMul": 0.6 }
+    },
+    {
       "item": "fish.silver_hairtail",
       "catches": [
         {

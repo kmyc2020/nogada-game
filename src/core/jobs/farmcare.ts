@@ -59,6 +59,8 @@ export interface FarmcarePlan {
   /** 염소가 잡초를, 금두꺼비가 벌레를 먹어 치운 칸 */
   grazed: number[];
   gulped: number[];
+  /** 누른 칸의 오른쪽으로 함께 돌보는 칸 수(사슴뿔 호미, M8-09a) */
+  reach: number;
 }
 
 /** 미니게임 성과: 누른 칸 순서(손 하나에 하나) */
@@ -142,6 +144,7 @@ export function makeFarmcarePlan(
     grazed,
     gulped: gulped.map((b) => b.cell),
     pals,
+    reach: Math.max(0, Math.round(statValue(state, data, STAT.farmcareReach))),
   };
 }
 
@@ -179,6 +182,12 @@ export function tapKind(plan: FarmcarePlan, board: FarmcareBoard, index: number)
   return null;
 }
 
+/** 이 칸을 누르면 함께 돌보는 칸들(누른 칸부터) */
+export const reachOf = (plan: FarmcarePlan, index: number): number[] =>
+  Array.from({ length: plan.reach + 1 }, (_, k) => index + k).filter(
+    (i) => Math.floor(i / plan.size) === Math.floor(index / plan.size),
+  );
+
 /** 칸 하나를 눌러 일을 하고 한 차례 흘린다. 할 일이 없는 칸이면 null */
 export function applyTap(
   plan: FarmcarePlan,
@@ -188,14 +197,17 @@ export function applyTap(
   const kind = tapKind(plan, board, index);
   if (!kind) return null;
   const next = cloneBoard(board);
-  const cell = next.cells[index]!;
-  if (kind === 'bug') next.bugs = next.bugs.filter((b) => b.cell !== index);
-  else if (kind === 'tug') cell.weedTugs += 1;
-  else if (kind === 'pull') {
-    cell.weed = 0;
-    cell.weedTimer = 0;
-    cell.weedTugs = 0;
-  } else cell.dry = false;
+  for (const i of reachOf(plan, index)) {
+    const cell = next.cells[i]!;
+    const work = tapKind(plan, board, i);
+    if (work === 'bug') next.bugs = next.bugs.filter((b) => b.cell !== i);
+    else if (work === 'tug') cell.weedTugs += 1;
+    else if (work === 'pull') {
+      cell.weed = 0;
+      cell.weedTimer = 0;
+      cell.weedTugs = 0;
+    } else if (work === 'water') cell.dry = false;
+  }
   return { board: tick(plan, next), kind };
 }
 

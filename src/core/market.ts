@@ -53,6 +53,9 @@ function xBounds(data: GameData): [number, number] {
   return [Math.log(lo), Math.log(hi)];
 }
 
+/** 저장이 길어지지 않게 소수 여섯 자리까지만 둔다(값으로는 백만 분의 일) */
+const trim = (n: number) => Math.round(n * 1e6) / 1e6 || 0;
+
 function clampX(data: GameData, x: number): number {
   const [lo, hi] = xBounds(data);
   return Math.min(hi, Math.max(lo, x));
@@ -263,10 +266,11 @@ function newCell(
   x: number,
   day: number,
 ): MarketCell {
+  const first = trim(x);
   return {
-    x,
+    x: first,
     pressure: 0,
-    history: [Math.round(priceOn(data, seed, regionId, itemId, x, day))],
+    history: [Math.round(priceOn(data, seed, regionId, itemId, first, day))],
   };
 }
 
@@ -318,11 +322,12 @@ export const marketStep: SettleStep = {
         const seed = draft.meta.seed;
         const cell = (cells[item.id] ??= newCell(data, seed, region.id, item.id, 0, day));
         const category = data.market.categories[item.category];
-        cell.pressure *= keepPressure;
-        if (Math.abs(cell.pressure) < 1e-6) cell.pressure = 0;
+        cell.pressure = trim(cell.pressure * keepPressure);
         if (category && !draft.flags[MARKET_FROZEN_FLAG]) {
           const eps = rng('market', `${region.id}|${item.id}`).normal();
-          cell.x = clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps);
+          cell.x = trim(
+            clampX(data, (1 - category.meanReversion) * cell.x + category.volatility * eps),
+          );
         }
         cell.history.push(Math.round(priceOn(data, seed, region.id, item.id, cell.x, nextDay)));
         const extra = cell.history.length - data.market.historyDays;

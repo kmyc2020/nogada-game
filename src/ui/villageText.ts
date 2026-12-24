@@ -354,6 +354,7 @@ export const villageText = {
     slots: (n: number) => `진열 ${n}칸`,
     lantern: (n: number) => `등불 +${n}`,
     helmet: (n: number) => `안전모 ${n}번`,
+    props: (n: number) => `받침대 ${n}개`,
     dynamite: (n: number) => `화약 ${n}개`,
     strokes: (n: number) => `곡괭이질 ${n}번`,
     breath: (n: number) => `숨 ${n}칸`,
@@ -381,7 +382,8 @@ export const villageText = {
       title: '버릇 새기기',
       done: (gear: string, trait: string) => `${gear} — ${trait} 새김!`,
     },
-    tabs: { weapon: '무기', armor: '갑옷', supplies: '재료' },
+    tabs: { weapon: '무기', armor: '갑옷', work: '작업 도구', supplies: '준비물' },
+    madeAt: (region: string) => `${region} 대장간에 재료를 가져가면 만들어 줍니다.`,
     repair: {
       title: '내구도',
       left: (n: number) => (n > 0 ? `내구도 ${n}` : '망가짐'),

@@ -1332,10 +1332,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (tool.style !== undefined && !combat.weapons.some((w) => w.id === tool.style))
       push(FILE_NAMES.tools, `tools[${i}].style`, `없는 무기 종류입니다: ${tool.style}`);
     if (tool.made) {
-      if (!slotById[tool.slot]?.gear)
-        push(FILE_NAMES.tools, `tools[${i}].made`, '장비 칸의 도구만 벼릴 수 있습니다');
       const smith = gear.smiths.find((x) => x.region === tool.made!.region);
-      if (!smith || smith.maxTier < tool.tier)
+      // 작업 도구는 단계와 상관없이 적힌 마을의 대장간에서 만든다(M8-09a)
+      if (!smith || (slotById[tool.slot]?.gear && smith.maxTier < tool.tier))
         push(FILE_NAMES.tools, `tools[${i}].made.region`, '이 단계를 벼릴 대장장이가 없습니다');
       tool.made.items.forEach((m, j) =>
         checkItemRef(m.item, FILE_NAMES.tools, `tools[${i}].made.items[${j}].item`),
@@ -1944,6 +1943,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (mining.params.startRevealed >= mining.params.size * mining.params.size)
     push(FILE_NAMES.mining, 'params.startRevealed', '미리 판 칸이 판 전체보다 많을 수 없습니다');
   checkItemRef(mining.params.blastItem, FILE_NAMES.mining, 'params.blastItem');
+  checkItemRef(mining.params.propItem, FILE_NAMES.mining, 'params.propItem');
   mining.layers.forEach((layer, i) => {
     const path = `layers[${i}]`;
     checkCondition(layer.unlock, FILE_NAMES.mining, `${path}.unlock`);

@@ -83,8 +83,11 @@ export const hasIngredients = (state: GameState, items: readonly Ingredient[]) =
 
 /** 장비를 지금 살(벼릴) 수 없는 사정. 돈과 해금은 따로 본다 */
 export function makeBlock(state: GameState, data: GameData, tool: ToolDef): RejectReason | null {
-  if (!isGear(data, tool)) return null;
-  if (smithTier(state, data) < tool.tier) return 'wrong-region';
+  // 전리품으로 만드는 작업 도구는 적힌 마을의 대장간에서만(M8-09a)
+  const away = isGear(data, tool)
+    ? smithTier(state, data) < tool.tier
+    : !!tool.made && tool.made.region !== state.player.regionId;
+  if (away) return 'wrong-region';
   if (!hasIngredients(state, madeItems(tool))) return 'not-enough-items';
   return null;
 }

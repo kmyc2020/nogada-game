@@ -49,8 +49,10 @@ export function itemUses(data: GameData, itemId: string): ItemUse[] {
     ['works', has([data.works.projects, data.works.assets], itemId) ? [''] : []],
     [
       'job',
+      data.supplies.some((s) => has(s.made ?? null, itemId)) ||
       fishing.baits.some((b) => b.item === itemId) ||
       mining.params.blastItem === itemId ||
+      mining.params.propItem === itemId ||
       explore.params.bombItem === itemId
         ? ['']
         : [],

@@ -191,6 +191,33 @@
     "tags": []
   },
   {
+    "id": "supply.lure",
+    "name": "가짜 미끼",
+    "emoji": "🐠",
+    "category": "supply",
+    "basePrice": 30,
+    "volume": 1,
+    "tags": []
+  },
+  {
+    "id": "supply.float",
+    "name": "깃털 찌",
+    "emoji": "🪶",
+    "category": "supply",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": []
+  },
+  {
+    "id": "supply.prop",
+    "name": "받침대",
+    "emoji": "🪵",
+    "category": "supply",
+    "basePrice": 12,
+    "volume": 1,
+    "tags": []
+  },
+  {
     "id": "supply.moss",
     "name": "이끼 거름",
     "emoji": "🪴",

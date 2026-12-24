@@ -699,7 +699,7 @@ const handlers: HandlerTable = {
     if (cannotMake) return ctx.reject(cannotMake);
     spend(draft, price);
     const quality = useIngredients(draft, data, madeItems(tool));
-    if (quality > 0) draft.gear.quality[tool.id] = quality;
+    if (gear && quality > 0) draft.gear.quality[tool.id] = quality;
     draft.tools.owned.push(tool.id);
     const spent = gear ? 'spent.gear' : 'spent.tools';
     draft.stats[spent] = (draft.stats[spent] ?? 0) + price;
@@ -707,7 +707,7 @@ const handlers: HandlerTable = {
       type: 'tool/bought',
       toolId: tool.id,
       price,
-      ...(quality > 0 ? { quality } : {}),
+      ...(gear && quality > 0 ? { quality } : {}),
     });
     if (equip) {
       const previous = draft.tools.equipped[tool.slot] ?? null;

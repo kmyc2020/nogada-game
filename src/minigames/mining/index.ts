@@ -109,6 +109,8 @@ type Note =
   | 'allFound'
   | 'quit'
   | 'helmetSaved'
+  | 'propSaved'
+  | 'cleaved'
   | 'blasted'
   | 'blastConfirm'
   | 'noStrokes'
@@ -212,8 +214,13 @@ export function createMiningScene(
       overAt = at;
       return;
     }
-    if (replay.strokesLeft <= 0 && note?.kind !== 'helmetSaved') say('strokesOut', at);
+    if (replay.strokesLeft <= 0 && note?.kind !== 'helmetSaved' && note?.kind !== 'propSaved')
+      say('strokesOut', at);
   };
+
+  /** 방금 낙석을 막은 것: 안전모가 먼저, 그다음 받침대 */
+  const saved = () =>
+    replay.helmetSaves.length > plan.helmets - plan.props ? 'propSaved' : 'helmetSaved';
 
   const dig = (i: number, at: number) => {
     if (overAt !== null) return;
@@ -227,17 +234,19 @@ export function createMiningScene(
     const before = replay.collected.length;
     const savesBefore = replay.helmetSaves.length;
     const helpedBefore = replay.helped.length;
+    const cleavedBefore = replay.cleaved.length;
     replay = replayOf();
     if (replay.helped.length > helpedBefore) {
       pal.act(at, 'dig', replay.helped.length);
       say('palDig', at);
-    } else if (replay.helmetSaves.length > savesBefore) say('helmetSaved', at);
+    } else if (replay.helmetSaves.length > savesBefore) say(saved(), at);
     else if (replay.collected.length > before) {
       const ore = replay.collected[replay.collected.length - 1];
       say(ore === plan.find?.itemId ? 'gem' : 'found', at, ore);
     } else if (replay.felt.includes(i)) say('unbroken', at);
     else if (replay.dug[i] && plan.find?.cells.includes(i)) say('gemPart', at);
     else if (!replay.dug[i]) say('hardHit', at);
+    else if (replay.cleaved.length > cleavedBefore) say('cleaved', at);
     else say('empty', at);
     afterMove(at);
   };
@@ -294,7 +303,7 @@ export function createMiningScene(
     noteCount = replay.collected.length - before;
     mode = 'dig';
     blastPick = null;
-    say(replay.helmetSaves.length > savesBefore ? 'helmetSaved' : 'blasted', at);
+    say(replay.helmetSaves.length > savesBefore ? saved() : 'blasted', at);
     afterMove(at);
   };
 
@@ -625,6 +634,14 @@ export function createMiningScene(
       }
       return;
     }
+    // 구슬 등불: 원석이 있는 줄이 은은하게 빛난다
+    if (plan.glow.length > 0) {
+      g.fillStyle = find.color;
+      g.globalAlpha = 0.16 + 0.08 * Math.sin(now / 420);
+      for (const row of plan.glow)
+        g.fillRect(x0 - 6, y0 + row * (cell + gap) - gap / 2, size * (cell + gap) + 8, cell + gap);
+      g.globalAlpha = 1;
+    }
     // 곡괭이가 튕긴 자리: 전설 원석이 여기 있다
     for (const i of replay.felt) {
       const [x, y] = at(i);
@@ -802,7 +819,8 @@ export function createMiningScene(
     g.fillRect(w - 16 - barW, 34, (barW * replay.strokesLeft) / plan.strokes, 10);
     // 안전모·화약 남은 수
     const gear = [
-      plan.helmets > 0 ? `⛑️ ${replay.helmetsLeft}` : '',
+      plan.helmets > plan.props ? `⛑️ ${Math.max(0, replay.helmetsLeft - plan.props)}` : '',
+      plan.props > 0 ? `🪵 ${Math.min(plan.props, replay.helmetsLeft)}` : '',
       plan.blasts > 0 ? `🧨 ${replay.blastsLeft}` : '',
     ]
       .filter(Boolean)
@@ -859,7 +877,13 @@ export function createMiningScene(
     if (replay.strokesLeft <= 0) return label('strokesOut');
     if (plan.find && !plan.find.cells.every((i) => replay.dug[i]))
       return label(
-        plan.find.grade !== 'legend' ? 'glint' : replay.felt.length > 0 ? 'legendFelt' : 'legend',
+        plan.glow.length > 0
+          ? 'glow'
+          : plan.find.grade !== 'legend'
+            ? 'glint'
+            : replay.felt.length > 0
+              ? 'legendFelt'
+              : 'legend',
       );
     if (plan.omen && hits.length === 0) return plan.omen.text;
     if (plan.burrowed.length > 0 && hits.length === 0) return label('palBurrow');

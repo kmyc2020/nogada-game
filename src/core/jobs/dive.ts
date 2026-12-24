@@ -41,6 +41,8 @@ export interface DivePlan {
   pals: Pal[];
   digCost: number;
   jellyCost: number;
+  /** 해파리에 쏘이지 않는다(허물 물옷, M8-09a) */
+  stingproof?: true;
   bubbleGain: number;
   heavyFrom: number;
   /** 처음 들어가는 줄(열) */
@@ -152,6 +154,7 @@ export function makeDivePlan(
     if (cells[under]!.kind === 'rock') cells[under] = { kind: 'water' };
   }
   const pals = palsFor(state, data, config.id);
+  const safe = statValue(state, data, STAT.diveStingproof) > 0;
   const breath = Math.floor(statValue(state, data, STAT.diveBreath)) + palUses({ pals }, 'breath');
   const sight = legendSight(state, data, config.id, siteId, day, hour);
   const legend =
@@ -192,7 +195,8 @@ export function makeDivePlan(
     breath,
     pals,
     digCost: p.digCost,
-    jellyCost: p.jellyCost,
+    jellyCost: safe ? 0 : p.jellyCost,
+    ...(safe && { stingproof: true }),
     bubbleGain: p.bubbleGain,
     heavyFrom: p.heavyFrom,
     start,
@@ -310,7 +314,7 @@ export function stepDive(plan: DivePlan, s: DiveState, move: DiveMove): DiveStep
       out.gate = 'shut';
       next.shut = true;
     }
-  } else if (cell.kind === 'jelly' && !isGlide(move)) out.stung = true;
+  } else if (cell.kind === 'jelly' && !isGlide(move) && !plan.stingproof) out.stung = true;
   if (next.breath <= 0) {
     // 먼저 담은 것부터 절반만 쥐고 떠오른다
     const hold = Math.floor(next.bag.length / 2);

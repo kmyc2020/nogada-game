@@ -35,3 +35,26 @@ test('맛보기: 펫을 고르면 그 펫이 거드는 판이 열린다(M8-08e)'
     await expect(page.locator('canvas')).toBeVisible();
   }
 });
+
+test('맛보기: 전리품으로 작업 도구와 준비물을 만들어 막장에서 쓴다(M8-09a)', async ({ page }) => {
+  await page.goto('?try=work');
+  await page.getByRole('tab', { name: '작업 도구' }).click();
+  await page.getByTestId('tool-tool.pickaxe.claw').click();
+  await expect(page.getByTestId('tool-needs')).toContainText('달빛 발톱');
+  await page.getByTestId('tool-buy').click();
+  await expect(page.getByTestId('tool-equipped')).toBeVisible();
+  // 물옷은 먼물섬 대장간에서 만든다
+  await page.getByTestId('tool-tool.dive.skin').click();
+  await expect(page.getByTestId('tool-made-at')).toBeVisible();
+
+  await page.getByRole('tab', { name: '준비물' }).click();
+  await page.getByTestId('supply-supply.prop').click();
+  await page.getByTestId('supply-buy').click();
+  await expect(page.getByTestId('supply-have')).toContainText('2');
+
+  await page.evaluate(() => (location.hash = '#/at/place.sol_pit'));
+  await expect(page.getByTestId('mining-gear')).toContainText('받침대 2개');
+  await page.getByTestId('mining-start').click();
+  await page.getByTestId('guide-start').click();
+  await expect(page.getByTestId('minigame-stage').locator('canvas')).toBeVisible();
+});

@@ -15,6 +15,8 @@
     "rockfallKeepRatio": 0.5,
     "startRevealed": 1,
     "blastItem": "supply.dynamite",
+    "propItem": "supply.prop",
+    "maxProps": 1,
     "blastRadius": 1,
     "maxBlasts": 3,
     "liftSides": 4

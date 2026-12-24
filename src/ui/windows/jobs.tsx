@@ -304,6 +304,11 @@ export function FishingWindow({ state, data, place }: WindowProps) {
           ))}
         </Tiles>
       )}
+      {bait && data.supplyByItem[bait] && (
+        <p class="muted small center" data-testid="bait-desc">
+          {data.supplyByItem[bait].desc}
+        </p>
+      )}
       {canDark && (
         <button
           type="button"
@@ -341,12 +346,14 @@ export function MiningWindow({ state, data, place }: WindowProps) {
   const lantern = Math.round(statValue(state, data, STAT.miningLantern));
   const helmets = Math.round(statValue(state, data, STAT.miningHelmets));
   const dynamite = itemCount(state, job.params.blastItem);
+  const props = itemCount(state, job.params.propItem);
   return (
     <div class="stack" data-testid="job-mining">
       <div class="chips" data-testid="mining-gear">
         <Chip>⛏️ {tj.strokes(strokes)}</Chip>
         {lantern > 0 && <Chip>🪔 {tj.lantern(lantern)}</Chip>}
         {helmets > 0 && <Chip>⛑️ {tj.helmet(helmets)}</Chip>}
+        {props > 0 && <Chip>🪵 {tj.props(props)}</Chip>}
         {dynamite > 0 && <Chip>🧨 {tj.dynamite(dynamite)}</Chip>}
       </div>
       <StartBar

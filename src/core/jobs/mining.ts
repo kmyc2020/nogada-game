@@ -14,6 +14,7 @@ import { hasTrick } from '../fame';
 import { twistFor } from '../happenings';
 import { isFullMatch, legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
 import { statValue } from '../progression';
+import { itemCount } from '../selectors';
 import { rollFind, type Find } from '../rarity';
 import { deriveRng, type Rng } from '../rng';
 import type { GameState } from '../state';
@@ -57,6 +58,13 @@ export interface MiningPlan {
   blastRadius: number;
   /** 화약으로 쓰는 물건 */
   blastItem: string;
+  /** helmets 가운데 받침대가 막는 몫. 안전모 다음에 쓰인다(M8-09a) */
+  props: number;
+  propItem: string;
+  /** 단단한 돌을 깨면 바로 아래 단단한 돌도 깨진다(발톱 곡괭이) */
+  cleave?: true;
+  /** 귀한 원석이 있는 줄(구슬 등불) */
+  glow: number[];
   /** 물 새는 굴(M8-01): 곡괭이질 이만큼마다 맨 아래부터 한 줄씩 잠긴다 */
   floodEvery?: number;
   /**
@@ -179,10 +187,9 @@ export function makeMiningPlan(
   const rockfallKeepRatio = p.rockfallKeepRatio;
   const startRevealed =
     p.startRevealed + Math.max(0, Math.round(statValue(state, data, STAT.miningLantern)));
-  const helmets = Math.max(0, Math.round(statValue(state, data, STAT.miningHelmets)));
-  const owned = state.inventory
-    .filter((l) => l.itemId === p.blastItem)
-    .reduce((n, l) => n + l.qty, 0);
+  const props = Math.min(p.maxProps, itemCount(state, p.propItem));
+  const helmets = Math.max(0, Math.round(statValue(state, data, STAT.miningHelmets))) + props;
+  const owned = itemCount(state, p.blastItem);
   const rng = deriveRng(state.meta.seed, config.id, day, hour, layerId);
   const total = size * size;
   const cells: MiningCell[] = Array.from({ length: total }, () => ({
@@ -272,6 +279,13 @@ export function makeMiningPlan(
     blasts: Math.min(p.maxBlasts, owned),
     blastRadius: p.blastRadius,
     blastItem: p.blastItem,
+    props,
+    propItem: p.propItem,
+    ...(statValue(state, data, STAT.miningCleave) > 0 && { cleave: true }),
+    glow:
+      find && find.grade !== 'legend' && statValue(state, data, STAT.miningGlow) > 0
+        ? [...new Set(find.cells.map((i) => Math.floor(i / size)))]
+        : [],
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
     ...(find && { find }),
     ...(hasTrick(state, data, config.id) && { listen: true }),
@@ -414,6 +428,8 @@ export interface MiningReplay {
   lifts: { cell: number; ok: boolean }[];
   /** 펫이 곡괭이질 없이 파 준 단단한 칸 */
   helped: number[];
+  /** 발톱 곡괭이가 함께 깬 칸 */
+  cleaved: number[];
 }
 
 export type MiningReplayResult =
@@ -450,6 +466,7 @@ export function replayMining(
     felt: [],
     lifts: [],
     helped: [],
+    cleaved: [],
   };
   for (const i of plan.revealed) r.dug[i] = true;
   /** 칸을 다 팠을 때 나온 것. 여러 칸짜리 원석은 마지막 칸에서 통째로 나온다 */
@@ -472,6 +489,17 @@ export function replayMining(
     }
     r.rockfallAt = i;
     r.over = true;
+  };
+  /** 발톱 곡괭이: 깨진 단단한 돌 바로 아래의 단단한 돌도 깬다. 전설이 묻힌 칸은 깨지 못한다 */
+  const cleaveBelow = (i: number) => {
+    const below = i + plan.size;
+    if (!plan.cleave || !plan.cells[i]!.hard || below >= total || r.dug[below]) return;
+    const c = plan.cells[below]!;
+    if (!c.hard || c.cracked || isUnbreakable(plan, below)) return;
+    if (isFlooded(plan, below, r.strokesUsed)) return;
+    r.dug[below] = true;
+    r.cleaved.push(below);
+    collect(below);
   };
   const checkOver = () => {
     const left = oreLeft(plan, r.dug, r.strokesUsed);
@@ -584,6 +612,7 @@ export function replayMining(
     } else if (r.hitsOn[raw]! >= hitsNeeded(plan, raw)) {
       r.dug[raw] = true;
       collect(raw);
+      cleaveBelow(raw);
     }
     checkOver();
   }

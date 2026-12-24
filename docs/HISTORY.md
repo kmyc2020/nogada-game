@@ -139,3 +139,4 @@
 - [M8-08f ②] 펫 일터 열한 곳: 배치 규칙 `core/posts.ts`, 밤일 `core/postWork.ts`(정산 2.7단계, 공방 일은 일꾼과 `craftNight`을 함께 씀), 창 `windows/petPosts.tsx`, 저장 30(`pets.posts·orders·tip`, `lastReport.pets`). 마당 4단계 펫 마을. `?try=posts`
 - [M8-08f ③] 본편 길이: 큰상인 50만·장터 어른 85만(번 돈). 엔딩 98 → 105일. 근거 BALANCE §5. **v0.10.0**, M8-08 끝
 - [M8-09a ①] 내구도와 수리: `core/repair.ts`, 저장 31(`gear.wear·keen`, `fields.out.wear`). 나들이 도중에 힘이 바뀌면 필드 장면과 체력이 어긋나 이긴 싸움이 버려지므로 닳는 것은 돌아와서 셈함. 맛보기 `?try=repair`
+- [M8-09a ②③] 준비물 셋(가짜 미끼·깃털 찌·받침대)과 작업 도구 다섯. `made`가 있는 작업 도구는 대장간 '작업 도구' 탭에서. 새 능력치 `fishing.rushCut`·`mining.cleave`·`mining.glow`·`farmcare.reach`·`dive.stingproof`. 물건이 늘어 저장 코드가 한도를 넘어 시세 값을 소수 여섯 자리로 줄임(15% 짧아짐). 맛보기 `?try=work`

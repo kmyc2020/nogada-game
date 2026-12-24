@@ -8,7 +8,8 @@ import {
   rumorsOn,
   sourceReliability,
 } from '../src/core/world';
-import type { CropDef, GameData, LegendDef, SelfStat } from '../src/data';
+import type { CropDef, GameData, LegendDef, SelfStat, ToolDef } from '../src/data';
+import { makeBlock } from '../src/core/gear';
 import {
   isLegendKnown,
   isLegendTime,
@@ -505,10 +506,13 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     for (const b of data.jobs.fishing.baits) {
       const supply = data.supplyByItem[b.item];
       if (!supply || !isUnlocked(state, data, supply.unlock)) continue;
+      // 재료로 만드는 미끼는 재료가 있을 때만
+      if (!owned(b.item) && supply.made?.inputs.some((i) => owned(i.item) < i.qty)) continue;
       const gain = estimate(state, `bait:${zoneId}:${b.item}`, () => {
         const plain = roundValue(data, state, profile, data.jobs.fishing.id, zoneId, 8);
         const baited = roundValue(data, state, profile, data.jobs.fishing.id, zoneId, 8, b.item);
-        return baited - plain - supply.price;
+        // 가짜 미끼는 줄이 끊어질 때만 잃어 여러 판 쓴다
+        return baited - plain - supply.price * (b.lose ? 0.25 : 1);
       });
       if (gain > 0 && (!best || gain > best.gain)) best = { item: b.item, gain };
     }
@@ -882,8 +886,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     for (const tool of data.tools) {
       const slot = data.slotById[tool.slot];
       if (!slot?.job || !jobIds.includes(slot.job)) continue;
-      if (tool.price <= 0 || state.tools.owned.includes(tool.id)) continue;
-      if (!isUnlocked(state, data, tool.unlock)) continue;
+      if (!canGet(tool)) continue;
       const before = current.get(slot.job);
       if (!before) continue;
       const after = estimate(state, `tool:${tool.id}`, () =>
@@ -901,6 +904,12 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     }
     if (best) buyTool(best.id, best.price);
   };
+  /** 지금 살(만들) 수 있는 도구: 열렸고, 재료로 만드는 것이면 그 마을에 재료를 들고 있다 */
+  const canGet = (tool: ToolDef) =>
+    tool.price > 0 &&
+    !state.tools.owned.includes(tool.id) &&
+    isUnlocked(state, data, tool.unlock) &&
+    makeBlock(state, data, tool) === null;
   const buyTool = (toolId: string, price: number) => {
     borrowFor(price + RESERVE - state.player.money - state.bank.deposit);
     const cash = state.player.money + state.bank.deposit;
@@ -1300,8 +1309,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     let best: { id: string; price: number; payback: number } | null = null;
     for (const facility of config.facilities) {
       for (const tool of data.tools) {
-        if (tool.slot !== facility.slot || tool.price <= 0) continue;
-        if (state.tools.owned.includes(tool.id) || !isUnlocked(state, data, tool.unlock)) continue;
+        if (tool.slot !== facility.slot || !canGet(tool)) continue;
         const b0 = facilityBatch(state, data, facility.slot);
         const b1 = facilityBatch(withTool(state, tool.slot, tool.id), data, facility.slot);
         if (b1 <= b0) continue;
@@ -1495,8 +1503,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const now = value(state, 'dive:now');
     let best: { id: string; price: number; payback: number } | null = null;
     for (const tool of data.tools) {
-      if (tool.slot !== dive.toolSlot || tool.price <= 0) continue;
-      if (state.tools.owned.includes(tool.id) || !isUnlocked(state, data, tool.unlock)) continue;
+      if (tool.slot !== dive.toolSlot || !canGet(tool)) continue;
       const gain = (value(withTool(state, tool.slot, tool.id), `dive:${tool.id}`) - now) * perDay;
       const payback = gain > 0 ? tool.price / gain : Infinity;
       if (payback <= FACILITY_PAYBACK_DAYS * paybackMul && (!best || payback < best.payback))
@@ -1716,8 +1723,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     const perHour = Math.max(0, ...sites().map(siteValuePerHour).filter(Number.isFinite));
     let best: { id: string; price: number; payback: number } | null = null;
     for (const tool of data.tools) {
-      if (!tool.effects.some((e) => e.stat === STAT.cargoCapacity) || tool.price <= 0) continue;
-      if (state.tools.owned.includes(tool.id) || !isUnlocked(state, data, tool.unlock)) continue;
+      if (!tool.effects.some((e) => e.stat === STAT.cargoCapacity) || !canGet(tool)) continue;
       const real = state;
       state = withTool(state, tool.slot, tool.id);
       const next = bestTrip();

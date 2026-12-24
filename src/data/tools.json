@@ -43,6 +43,12 @@
       "desc": "숨이 길어져 더 깊이 들어가고 한 번에 더 많이 따 옵니다. 없어도 물질은 할 수 있습니다."
     },
     {
+      "id": "slot.hoe",
+      "name": "호미",
+      "job": "job.farmcare",
+      "desc": "밭을 돌볼 때 손 하나로 여러 칸을 돌봅니다. 없어도 밭은 돌볼 수 있습니다."
+    },
+    {
       "id": "slot.stall",
       "name": "진열대",
       "job": "job.haggle",
@@ -223,6 +229,31 @@
       ]
     },
     {
+      "id": "tool.rod.imugi",
+      "name": "이무기 낚싯대",
+      "emoji": "🐉",
+      "slot": "slot.rod",
+      "tier": 5,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.dragon", "qty": 3 },
+          { "item": "ware.steel", "qty": 8 }
+        ]
+      },
+      "desc": "이무기 비늘을 감은 낚싯대. 귀한 고기가 날뛰는 고비가 하나 줄고, 줄이 더 질깁니다.",
+      "price": 60000,
+      "unlock": { "all": [{ "grade": "grade.g5" }, { "boss": "trail.grotto" }] },
+      "effects": [
+        { "stat": "fishing.rushCut", "add": 1 },
+        { "stat": "fishing.tensionMax", "mul": 1.85 },
+        { "stat": "fishing.maxPower", "add": 5 },
+        { "stat": "fishing.reelSpeed", "mul": 1.8 },
+        { "stat": "fishing.hookWindowMs", "add": 500 },
+        { "stat": "luck.fishing", "add": 5 }
+      ]
+    },
+    {
       "id": "tool.carrier.jige",
       "name": "지게",
       "emoji": "🪵",
@@ -353,6 +384,29 @@
       ]
     },
     {
+      "id": "tool.pickaxe.claw",
+      "name": "발톱 곡괭이",
+      "emoji": "🐾",
+      "slot": "slot.pickaxe",
+      "tier": 3,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.claw", "qty": 1 },
+          { "item": "ware.steel", "qty": 6 }
+        ]
+      },
+      "desc": "단단한 돌을 깨면 바로 아래의 단단한 돌까지 함께 깨집니다. 한 판에 6번 더 칩니다.",
+      "price": 30000,
+      "unlock": { "boss": "trail.moonshade" },
+      "effects": [
+        { "stat": "mining.cleave", "add": 1 },
+        { "stat": "mining.extraStrokes", "add": 6 },
+        { "stat": "mining.hardHitsCut", "add": 1 },
+        { "stat": "luck.mining", "add": 4 }
+      ]
+    },
+    {
       "id": "tool.lamp.oil",
       "name": "기름 등잔",
       "emoji": "🪔",
@@ -394,6 +448,28 @@
           "stat": "luck.mining",
           "add": 2
         }
+      ]
+    },
+    {
+      "id": "tool.lamp.pearl",
+      "name": "구슬 등불",
+      "emoji": "🔮",
+      "slot": "slot.lamp",
+      "tier": 3,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.pearl", "qty": 2 },
+          { "item": "ware.brass_bowl", "qty": 2 }
+        ]
+      },
+      "desc": "귀한 원석이 묻힌 줄이 은은하게 빛납니다. 시작할 때 안전한 칸 5개를 더 파 둡니다.",
+      "price": 18000,
+      "unlock": { "boss": "trail.foggy" },
+      "effects": [
+        { "stat": "mining.glow", "add": 1 },
+        { "stat": "mining.lantern", "add": 5 },
+        { "stat": "luck.mining", "add": 3 }
       ]
     },
     {
@@ -499,6 +575,49 @@
           "stat": "luck.dive",
           "add": 4
         }
+      ]
+    },
+    {
+      "id": "tool.dive.skin",
+      "name": "허물 물옷",
+      "emoji": "🐍",
+      "slot": "slot.dive",
+      "tier": 4,
+      "made": {
+        "region": "region.meonmul",
+        "items": [
+          { "item": "loot.skin", "qty": 8 },
+          { "item": "gem.pearl", "qty": 2 }
+        ]
+      },
+      "desc": "바다뱀 허물로 지은 물옷. 해파리에 쏘이지 않아 그대로 지나갑니다. 숨이 18칸 늘어납니다.",
+      "price": 60000,
+      "unlock": { "boss": "trail.moonshade" },
+      "effects": [
+        { "stat": "dive.stingproof", "add": 1 },
+        { "stat": "dive.breath", "add": 18 },
+        { "stat": "luck.dive", "add": 5 }
+      ]
+    },
+    {
+      "id": "tool.hoe.horn",
+      "name": "사슴뿔 호미",
+      "emoji": "🦌",
+      "slot": "slot.hoe",
+      "tier": 1,
+      "made": {
+        "region": "region.soljae",
+        "items": [
+          { "item": "loot.horn", "qty": 4 },
+          { "item": "wood.oak", "qty": 4 }
+        ]
+      },
+      "desc": "밭을 돌볼 때 누른 칸과 그 오른쪽 칸을 한 번에 돌봅니다.",
+      "price": 20000,
+      "unlock": { "boss": "trail.foggy" },
+      "effects": [
+        { "stat": "farmcare.reach", "add": 1 },
+        { "stat": "luck.farm", "add": 2 }
       ]
     },
     {
@@ -1578,6 +1697,40 @@
         "grade": "grade.g3"
       },
       "note": "모루가 만들어 준다"
+    },
+    {
+      "item": "supply.lure",
+      "price": 120,
+      "job": "job.fishing",
+      "at": "smith",
+      "made": {
+        "batch": 1,
+        "inputs": [
+          { "item": "loot.scale", "qty": 2 },
+          { "item": "ore.copper", "qty": 1 }
+        ]
+      },
+      "desc": "물비늘을 겹쳐 만든 물고기 모양 미끼. 낚아도 닳지 않아 거듭 씁니다. 줄이 끊어지면 잃습니다. 큰 고기가 잘 물고 잡동사니가 걸리지 않습니다.",
+      "unlock": { "grade": "grade.g4" },
+      "note": "M8-09a. 줄이 끊어진 판에서만 줄어든다(fishing.json lose)"
+    },
+    {
+      "item": "supply.float",
+      "price": 40,
+      "job": "job.fishing",
+      "at": "smith",
+      "made": { "batch": 2, "inputs": [{ "item": "loot.plume", "qty": 1 }] },
+      "desc": "매 깃털로 만든 가벼운 찌. 낚시 한 판에 하나 씁니다. 가짜 입질이 없고, 진짜 입질이 빨리 오고, 누를 여유가 0.4초 늘어납니다.",
+      "unlock": { "grade": "grade.g4" }
+    },
+    {
+      "item": "supply.prop",
+      "price": 50,
+      "job": "job.mining",
+      "at": "smith",
+      "made": { "batch": 2, "inputs": [{ "item": "loot.shell", "qty": 1 }] },
+      "desc": "단단한 등딱지로 만든 버팀. 가지고 있으면 광맥 판에서 낙석을 한 번 더 막아 줍니다. 막았을 때만 하나 줄어듭니다.",
+      "unlock": { "grade": "grade.g4" }
     },
     {
       "item": "supply.moss",

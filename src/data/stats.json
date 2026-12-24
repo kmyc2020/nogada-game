@@ -520,5 +520,35 @@
     "name": "집 전시대",
     "default": 0,
     "note": "집에 올려 둘 수 있는 귀한 것의 수(이웃 대패)"
+  },
+  {
+    "id": "fishing.rushCut",
+    "name": "고비 덜기",
+    "default": 0,
+    "note": "에픽 물고기의 고비를 이만큼 덜어 준다(M8-09a)"
+  },
+  {
+    "id": "mining.cleave",
+    "name": "아래까지 깨기",
+    "default": 0,
+    "note": "단단한 돌을 깨면 바로 아래의 단단한 돌도 깨진다"
+  },
+  {
+    "id": "mining.glow",
+    "name": "빛나는 줄",
+    "default": 0,
+    "note": "귀한 원석이 있는 줄이 빛난다(전설은 아님)"
+  },
+  {
+    "id": "farmcare.reach",
+    "name": "함께 돌보는 칸",
+    "default": 0,
+    "note": "누른 칸의 오른쪽 칸도 돌본다"
+  },
+  {
+    "id": "dive.stingproof",
+    "name": "해파리 막기",
+    "default": 0,
+    "note": "해파리 칸에 숨이 더 들지 않는다"
   }
 ]

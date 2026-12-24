@@ -424,6 +424,8 @@ export function createDiveScene(
       }
     } else if (cell.kind === 'jelly') {
       const cy = y - 4 + sway * 1.5;
+      // 허물 물옷을 입으면 쏘이지 않으니 흐리게 그린다
+      if (plan.stingproof) g.globalAlpha = 0.4;
       g.strokeStyle = 'rgba(247,190,220,0.85)';
       g.lineWidth = 2.5;
       for (const dx of [-8, -3, 3, 8]) {
@@ -438,6 +440,7 @@ export function createDiveScene(
       g.fill();
       disc(g, x - 4, cy - 2, 1.8, '#5a2a44');
       disc(g, x + 4, cy - 2, 1.8, '#5a2a44');
+      g.globalAlpha = 1;
     }
   }
 

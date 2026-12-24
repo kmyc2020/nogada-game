@@ -117,10 +117,13 @@ const fishing: JobRules = {
     if (!plan || !checkFishingResult(plan, result).ok) return null;
     const items = fishingRewards(plan, result as FishingResult);
     const { zoneId, day, hour } = state.jobs.active!;
-    // 귀한 고기 미끼는 전설을 낚았을 때만 닳는다(M8-07f)
+    // 귀한 고기 미끼는 전설을 낚았을 때만, 가짜 미끼는 줄이 끊어졌을 때만 닳는다(M8-07f, M8-09a)
+    const def = bait ? baitDef(data, bait)! : null;
     const spent =
       bait &&
-      (!baitDef(data, bait)!.keep || (plan.find?.grade === 'legend' && landed(plan, items)));
+      (def!.keep
+        ? plan.find?.grade === 'legend' && landed(plan, items)
+        : !def!.lose || (result as FishingResult).broke > 0);
     return {
       items,
       money: 0,
@@ -152,7 +155,13 @@ const mining: JobRules = {
     return {
       items: miningRewards(plan, r),
       money: 0,
-      ...(used > 0 ? { consume: new Map([[plan.blastItem, used]]) } : {}),
+      consume: new Map(
+        [
+          [plan.blastItem, used] as const,
+          // 안전모가 먼저 막고, 그다음 낙석은 받침대가 막으며 부러진다
+          [plan.propItem, Math.max(0, saves - (plan.helmets - plan.props))] as const,
+        ].filter(([, n]) => n > 0),
+      ),
       ...(saves > 0 ? { stats: { 'mining.helmetSaves': saves } } : {}),
       sight: roundSight(state, data),
     };

@@ -10,6 +10,7 @@
  */
 import {
   applyTap,
+  reachOf,
   bugNext,
   careScore,
   settleBoard,
@@ -101,12 +102,15 @@ export function createFarmcareScene(
     overAt = at;
   };
 
+  /** 방금 돌본 칸들(호미가 있으면 옆 칸까지) */
+  let lastTap = { cell: 0, until: -1 };
   const tap = (i: number, at: number) => {
     if (overAt !== null) return;
     const step = applyTap(plan, board, i);
     if (!step) return say('idle', at);
     board = step.board;
     taps.push(i);
+    lastTap = { cell: i, until: at + 350 };
     say(step.kind, at);
     // 벌레도 잡초도 마른 흙도 없으면 새 일이 생기지 않으므로 손이 남아도 끝낸다
     if (!board.cells.some((_, c) => tapKind(plan, board, c))) end('clear', at);
@@ -273,6 +277,14 @@ export function createFarmcareScene(
         g.fillText(ARROWS[next.dir], ax, ay);
       }
     }
+    if (plan.reach > 0 && now < lastTap.until) {
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 4;
+      for (const i of reachOf(plan, lastTap.cell)) {
+        const { x, y } = at(i);
+        g.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+      }
+    }
     if (keyboardUsed && !over) {
       const { x, y } = at(cursor);
       g.strokeStyle = '#f7e14a';
@@ -354,6 +366,7 @@ export function createFarmcareScene(
 
   function messageFor(): string {
     if (note && (now < note.until || overAt !== null)) return label(note.kind);
+    if (taps.length === 0 && plan.reach > 0) return label('hoe');
     if (taps.length === 0 && plan.grazed.length + plan.gulped.length > 0)
       return label(
         plan.grazed.length === 0 ? 'palGulp' : plan.gulped.length === 0 ? 'palGraze' : 'palBoth',

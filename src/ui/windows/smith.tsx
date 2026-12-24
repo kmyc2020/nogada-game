@@ -15,7 +15,6 @@ import {
   upgradeBlock,
   toolPrice,
   upgradeCost,
-  type Ingredient,
 } from '../../core/gear';
 import { isUnlocked } from '../../core/progression';
 import {
@@ -31,7 +30,6 @@ import {
 } from '../../core/repair';
 import { hoursLeftOf } from '../../core/time';
 import { facilityBatch } from '../../core/workshop';
-import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
 import type { GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -43,7 +41,6 @@ import {
   conditionText,
   Detail,
   Help,
-  itemEmoji,
   Meter,
   Tabs,
   Tile,
@@ -51,7 +48,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
-import { Supplies } from './tools';
+import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
 const t = text.town;
 const ts = text.village.smith;
@@ -83,6 +80,7 @@ export function SmithWindow({ state, data }: WindowProps) {
       !s.deprecated &&
       (s.made ? isUnlocked(state, data, s.unlock) : smithTier(state, data) > 2),
   );
+  const work = data.tools.some((x) => isWorkMade(data, x) && isUnlocked(state, data, x.unlock));
   return (
     <>
       <QuickRepair state={state} data={data} />
@@ -90,6 +88,7 @@ export function SmithWindow({ state, data }: WindowProps) {
         tabs={[
           { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
           { id: 'slot.armor', emoji: '🦺', label: ts.tabs.armor },
+          ...(work ? [{ id: 'work', emoji: '⛏️', label: ts.tabs.work }] : []),
           ...(steelHere ? [{ id: 'supplies', emoji: '🔩', label: ts.tabs.supplies }] : []),
         ]}
         value={tab}
@@ -97,6 +96,8 @@ export function SmithWindow({ state, data }: WindowProps) {
       />
       {tab === 'supplies' ? (
         <Supplies state={state} data={data} at="smith" />
+      ) : tab === 'work' ? (
+        <Shelves state={state} data={data} only={(x) => isWorkMade(data, x)} />
       ) : (
         <Rack key={tab} state={state} data={data} slotId={tab} />
       )}
@@ -186,24 +187,6 @@ function Rack({ state, data, slotId }: { state: GameState; data: GameData; slotI
       </Tiles>
       {tool && <GearPanel tool={tool} state={state} data={data} />}
     </section>
-  );
-}
-
-/** 드는 재료. 모자라면 붉게 */
-function Needs(p: { state: GameState; data: GameData; items: Ingredient[]; testId?: string }) {
-  const { state, data, items } = p;
-  if (items.length === 0) return null;
-  return (
-    <div class="chips" data-testid={p.testId ?? 'gear-needs'}>
-      {items.map((i) => {
-        const have = itemCount(state, i.itemId);
-        return (
-          <Chip key={i.itemId} tone={have >= i.qty ? 'good' : 'warn'}>
-            {itemEmoji(data, i.itemId)} {data.itemById[i.itemId]?.name} {have}/{i.qty}
-          </Chip>
-        );
-      })}
-    </div>
   );
 }
 

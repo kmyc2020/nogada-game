@@ -1,6 +1,6 @@
 /** 도구점: 진열대에서 도구를 골라 산다. 소모품은 옆 탭 */
 import { useState } from 'preact/hooks';
-import { smithTier, toolPrice } from '../../core/gear';
+import { madeItems, makeBlock, smithTier, toolPrice, type Ingredient } from '../../core/gear';
 import { isUnlocked, priced } from '../../core/progression';
 import { STAT } from '../../core/statIds';
 import { itemCount } from '../../core/selectors';
@@ -16,6 +16,7 @@ import {
   Detail,
   effectText,
   Help,
+  itemEmoji,
   Tabs,
   Tile,
   Tiles,
@@ -59,7 +60,39 @@ export function ToolsWindow({ state, data }: WindowProps) {
   );
 }
 
-function Shelves({ state, data }: { state: GameState; data: GameData }) {
+/** 재료를 가져가면 만들어 주는 작업 도구인지(대장간의 '작업 도구' 탭, M8-09a) */
+export const isWorkMade = (data: GameData, x: ToolDef) => !!x.made && !data.slotById[x.slot]?.gear;
+
+/** 드는 재료와 가진 수 */
+export function Needs(p: {
+  state: GameState;
+  data: GameData;
+  items: Ingredient[];
+  testId?: string;
+}) {
+  const { state, data, items } = p;
+  if (items.length === 0) return null;
+  return (
+    <div class="chips" data-testid={p.testId ?? 'gear-needs'}>
+      {items.map((i) => {
+        const have = itemCount(state, i.itemId);
+        return (
+          <Chip key={i.itemId} tone={have >= i.qty ? 'good' : 'warn'}>
+            {itemEmoji(data, i.itemId)} {data.itemById[i.itemId]?.name} {have}/{i.qty}
+          </Chip>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Shelves(p: {
+  state: GameState;
+  data: GameData;
+  /** 대장간에서는 재료로 만드는 것만 보인다 */
+  only?: (tool: ToolDef) => boolean;
+}) {
+  const { state, data, only = () => true } = p;
   const [picked, setPicked] = useState<string | null>(null);
   const tool = picked ? data.toolById[picked] : undefined;
   return (
@@ -67,7 +100,7 @@ function Shelves({ state, data }: { state: GameState; data: GameData }) {
       {data.slots
         .filter((slot) => !slot.gear)
         .map((slot) => {
-          const tools = shelf(state, data, slot.id);
+          const tools = shelf(state, data, slot.id).filter(only);
           if (tools.length === 0) return null;
           return (
             <div key={slot.id} class="shelf" data-testid={`tool-slot-${slot.id}`}>
@@ -126,6 +159,7 @@ function ToolPanel({
   const price = toolPrice(state, data, tool);
   const short = price - state.player.money;
   const busy = !!state.jobs.active;
+  const block = makeBlock(state, data, tool);
   const buy = () => {
     if (!rejected(game.dispatch({ type: 'tool/buy', toolId: tool.id, equip: true })))
       say(t.bought(tool.name));
@@ -163,15 +197,30 @@ function ToolPanel({
           🔒 {conditionText(data, tool.unlock)}
         </p>
       ) : (
-        <button
-          type="button"
-          class="button button--primary button--go"
-          disabled={short > 0 || busy}
-          onClick={buy}
-          data-testid="tool-buy"
-        >
-          {short > 0 ? `${t.noMoney} (−${formatMoney(short)})` : t.buy(formatMoney(price))}
-        </button>
+        <>
+          <Needs state={state} data={data} items={madeItems(tool)} testId="tool-needs" />
+          {block === 'wrong-region' ? (
+            <p class="notice" data-testid="tool-made-at">
+              🔨 {text.village.smith.madeAt(data.regionById[tool.made!.region]!.name)}
+            </p>
+          ) : (
+            <button
+              type="button"
+              class="button button--primary button--go"
+              disabled={short > 0 || busy || !!block}
+              onClick={buy}
+              data-testid="tool-buy"
+            >
+              {block
+                ? text.reject[block]
+                : short > 0
+                  ? `${t.noMoney} (−${formatMoney(short)})`
+                  : tool.made
+                    ? `🔨 ${text.village.smith.make(formatMoney(price))}`
+                    : t.buy(formatMoney(price))}
+            </button>
+          )}
+        </>
       )}
       <Help>
         <p data-testid="slot-desc">{slotDesc}</p>

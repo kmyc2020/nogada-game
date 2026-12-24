@@ -165,6 +165,11 @@ export function fishingResultBait(result: unknown): string | null | undefined {
   return typeof bait === 'string' ? bait : undefined;
 }
 
+const scaled = ([min, max]: readonly [number, number], mul: number): [number, number] => [
+  min * mul,
+  max * mul,
+];
+
 /** 미끼가 어종 하나의 가중치에 곱하는 배율 */
 function baitMultiplier(
   data: GameData,
@@ -207,7 +212,7 @@ export function makeFishingPlan(
     tensionMax: stat(STAT.fishingTensionMax),
     reelSpeed: stat(STAT.fishingReelSpeed),
     maxPower: stat(STAT.fishingMaxPower),
-    hookWindowMs: stat(STAT.fishingHookWindowMs),
+    hookWindowMs: stat(STAT.fishingHookWindowMs) + (bait?.float?.hookWindowMs ?? 0),
   };
   const rng = deriveRng(state.meta.seed, config.id, day, hour, zoneId);
   const [nibbleMin, nibbleMax] = config.params.nibbleCount;
@@ -225,7 +230,8 @@ export function makeFishingPlan(
       const slot = 0.7 / count;
       nibbles.push(0.15 + slot * k + slot * (0.2 + 0.6 * rng.next()));
     }
-    casts.push({ catchRoll, waitRoll, nibbles, pullSeed: rng.int(0, 2 ** 31 - 1) });
+    const pullSeed = rng.int(0, 2 ** 31 - 1);
+    casts.push({ catchRoll, waitRoll, nibbles: bait?.float ? [] : nibbles, pullSeed });
   }
   const catches = zone.catches.map((c): FishingCatchOption => {
     const item = data.itemById[c.item];
@@ -316,10 +322,13 @@ export function makeFishingPlan(
     });
   }
   const omen = sight && !legend ? omenFor(state, data, sight) : null;
+  const rushCut = Math.max(0, Math.round(stat(STAT.fishingRushCut)));
   return {
     jobId: config.id,
     zoneId,
-    params: config.params,
+    params: bait?.float
+      ? { ...config.params, biteWaitSec: scaled(config.params.biteWaitSec, bait.float.waitMul) }
+      : config.params,
     rod,
     safeLow: rod.tensionMax * config.params.safeTensionRatio[0],
     safeHigh: rod.tensionMax * config.params.safeTensionRatio[1],
@@ -327,7 +336,8 @@ export function makeFishingPlan(
     bait: bait ? bait.item : null,
     casts,
     ...(find && { find }),
-    rush: data.rarity.fishing.rush,
+    // 이무기 낚싯대는 에픽의 고비를 앞에서부터 덜어 준다
+    rush: { ...data.rarity.fishing.rush, at: data.rarity.fishing.rush.at.slice(rushCut) },
     ...((dark || stat(STAT.fishingHaze) > 0) && { haze: true }),
     pals,
     ...(hasTrick(state, data, config.id, 2) && { slack: true }),
