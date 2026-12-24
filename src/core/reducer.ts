@@ -1297,6 +1297,9 @@ const handlers: HandlerTable = {
     if (!nest || nest.day > draft.clock.day) return ctx.reject('nothing-here');
     ctx.emit({ type: 'pet/born', pet: hatchNest(draft, ctx.data, nest).no });
   },
+  'spa/heard': (draft) => {
+    draft.pets.spa += 1;
+  },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;
     const block = yardBlock(before, data);

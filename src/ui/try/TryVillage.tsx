@@ -99,6 +99,20 @@ const PRESETS: Record<string, Preset> = {
       for (const id of ['gem.ruby', 'gem.amethyst']) addToInventory(s.inventory, id, 2);
     },
   },
+  // 눈마루 온천(M9-04 ④). 이름과 빛깔이 있는 펫 넷과 함께
+  spa: {
+    place: 'place.sol_spa',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g6';
+      s.player.regionId = 'region.soljae';
+      s.self.xp = xpForLevel(data, 40);
+      for (const id of ['pet.white_cub', 'pet.firebird', 'pet.puppy', 'pet.otter'])
+        addPet(s, data, id, { exp: xpForLevel(data, 60), locked: true });
+      s.pets.with = s.pets.owned.map((p) => p.no);
+      s.pets.owned[2]!.coat = 'coat.blossom';
+      s.pets.owned[2]!.coats = ['coat.blossom'];
+    },
+  },
   // 먹이 한 번이면 처음 자라는 불새와, 다 자란 전설·초전설들(M9-04)
   nursery: {
     place: 'place.yard',

@@ -233,6 +233,7 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.quests.unlock;
     case 'bank':
       return data.bank.deposit.unlock;
+    case 'spa':
     case 'field':
       return data.fieldById[site!]!.unlock;
     case 'travel':

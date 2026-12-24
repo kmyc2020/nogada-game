@@ -80,6 +80,8 @@ export type Action =
       skill: string | null;
     }
   | { type: 'pet/meet-young' }
+  /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
+  | { type: 'spa/heard' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }
   /** 일터를 분야와 힘에 맞춰 한 번에 채운다 */

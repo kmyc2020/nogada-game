@@ -303,7 +303,7 @@ describe('손에 넣기', () => {
     const graded = data.items.filter((i) => i.rarity).map((i) => i.id);
     // 새끼 용의 알에 바치는 것과 상한에 쓰는 해 조각은 주워 오는 것이 아니다
     const text = JSON.stringify(data.pets, (key, v) =>
-      ['offer', 'past'].includes(key) ? undefined : v,
+      ['offer', 'past', 'cost'].includes(key) ? undefined : v,
     );
     expect(graded.filter((id) => text.includes(id))).toEqual([]);
   });

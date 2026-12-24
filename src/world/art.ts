@@ -1110,6 +1110,31 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'spa': {
+      // 돌을 두른 탕에서 김이 오른다
+      const [rx, ry, cy] = [a.w / 2 - 6, a.h * 0.3, bottom - a.h * 0.34];
+      for (let i = 0; i < 14; i++) {
+        const t = (i / 14) * Math.PI * 2;
+        g.fillStyle = i % 2 ? '#8b949c' : '#76808a';
+        g.beginPath();
+        g.ellipse(cx + Math.cos(t) * rx, cy + Math.sin(t) * ry, 8, 6, 0, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = '#6cc6cd';
+      g.beginPath();
+      g.ellipse(cx, cy, rx - 3, ry - 2, 0, 0, 7);
+      g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 4; i++) {
+        const k = (now / 3200 + i / 4) % 1;
+        g.globalAlpha = Math.sin(k * Math.PI);
+        g.beginPath();
+        g.arc(cx - 16 + i * 11, cy - 4 - k * 30, 5 + k * 5, 0, 7);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+      break;
+    }
     case 'sky':
       break;
     case 'hearth': {

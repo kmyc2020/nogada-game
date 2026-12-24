@@ -14,6 +14,7 @@ const GROUNDS: Readonly<Record<string, Place>> = {
   fishing: { ground: 'shore', sea: 1 },
   mining: { ground: 'cave', sea: 0 },
   dive: { ground: 'under', sea: 0 },
+  spa: { ground: 'snow', sea: 0 },
 };
 
 export interface PlayerProps<Plan, Result> {

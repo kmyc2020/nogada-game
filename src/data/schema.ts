@@ -3392,6 +3392,7 @@ export const placeWindowSchema = z.strictObject({
     'waystone',
     'fair',
     'inn',
+    'spa',
   ]),
   site: contentId.optional(),
 });
@@ -3426,6 +3427,7 @@ export const placeSchema = z.strictObject({
       'hearth',
       'waystone',
       'stage',
+      'spa',
       // 그림은 works가 그리고 자리만 막는다(하늘 나루)
       'sky',
     ]),

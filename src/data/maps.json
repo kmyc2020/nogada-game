@@ -1774,6 +1774,13 @@
         },
         {
           "kind": "road",
+          "x": 441,
+          "y": 208,
+          "w": 34,
+          "h": 64
+        },
+        {
+          "kind": "road",
           "x": 638,
           "y": 205,
           "w": 38,
@@ -2194,6 +2201,28 @@
           }
         },
         {
+          "id": "place.sol_spa",
+          "name": "온천",
+          "emoji": "♨️",
+          "window": {
+            "type": "spa",
+            "site": "field.snowpass"
+          },
+          "at": [458, 224],
+          "art": {
+            "kind": "spa",
+            "x": 420,
+            "y": 152,
+            "w": 76,
+            "h": 56
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#dfe9f0",
+            "shelf": []
+          }
+        },
+        {
           "id": "place.sol_waystone",
           "name": "이정표 돌",
           "emoji": "🗿",
@@ -2404,11 +2433,6 @@
           "kind": "pine",
           "x": 204,
           "y": 203
-        },
-        {
-          "kind": "pine",
-          "x": 469,
-          "y": 204
         },
         {
           "kind": "pine",

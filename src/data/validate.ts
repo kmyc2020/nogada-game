@@ -1174,7 +1174,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           push(file, `${path}.window.site`, `마지막 사업(finale)이 아닙니다: ${site}`);
         return;
       }
-      if (type === 'field') {
+      // 온천은 그 숲이 열리면 함께 열린다
+      if (type === 'field' || type === 'spa') {
         // 숲은 두 마을에서 드나들 수 있다. 이 마을로 난 길이 있으면 된다
         const field = fieldById[site ?? ''];
         if (!field) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);
