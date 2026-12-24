@@ -16,6 +16,7 @@ import { NEW_FAME, type FameState } from './fame';
 import { NEW_FAIR, type FairState } from './fair';
 import { NEW_INN, type InnState } from './inn';
 import { NEW_WATCH, type WatchState } from './watchNight';
+import { NEW_CARDS, type CardsState } from './cards';
 import { NEW_EXAMS, type ExamState } from './exams';
 import { NEW_WANDERERS, type WanderersState } from './wanderers';
 import { NEW_LEGENDS, type LegendsState } from './legends';
@@ -26,7 +27,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 53;
+export const SAVE_VERSION = 54;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -368,6 +369,8 @@ export interface GameState {
   watch: WatchState;
   /** 명장 시험(M9-20d) */
   exams: ExamState;
+  /** 그림패(M9-20d) */
+  cards: CardsState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -489,6 +492,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     wanderers: structuredClone(NEW_WANDERERS),
     watch: structuredClone(NEW_WATCH),
     exams: structuredClone(NEW_EXAMS),
+    cards: structuredClone(NEW_CARDS),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

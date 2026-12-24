@@ -223,6 +223,10 @@ export type Action =
   | { type: 'watch/enter'; neighbors: string[]; pets: number[] }
   | { type: 'watch/finish'; lights: number }
   /** 명장 시험(M9-20d) */
+  /** 그림패(M9-20d) */
+  | { type: 'card/enter'; who: string }
+  | { type: 'card/finish'; won: boolean }
+  | { type: 'card/deck'; deck: Record<string, number> }
   | { type: 'exam/enter'; id: string }
   | { type: 'exam/finish'; passed: boolean }
   /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */

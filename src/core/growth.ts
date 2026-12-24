@@ -175,6 +175,7 @@ export function xpFrom(
     else if (e.type === 'fair/finished') n += e.won ? xp.boss : xp.happening;
     else if (
       e.type === 'inn/finished' ||
+      e.type === 'card/finished' ||
       e.type === 'watch/finished' ||
       e.type === 'wander/finished' ||
       e.type === 'ring/finished' ||

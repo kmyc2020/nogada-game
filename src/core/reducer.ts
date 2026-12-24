@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
 import { buyPart, outfitOf, outfitOpen, ownedParts, ownsPart, partPrice } from './outfit';
@@ -2835,6 +2836,42 @@ const handlers: HandlerTable = {
       tip: (!won && !wanderers.wins[who] && def.tips[wanderers.losses[who]! - 1]) || null,
     });
   },
+  'card/enter': (draft, { who }, ctx) => {
+    const { data, before } = ctx;
+    const block = cardBlock(before, data, who);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.cards.hours);
+    draft.cards.at = who;
+    draft.cards.bouts++;
+  },
+  'card/finish': (draft, { won }, ctx) => {
+    const { data, before } = ctx;
+    const who = before.cards.at;
+    const rival = who && cardRival(data, who);
+    if (!rival) return ctx.reject('nothing-here');
+    const { cards } = draft;
+    cards.at = null;
+    const first = won && !cards.wins[who];
+    const list = won ? cards.wins : cards.losses;
+    list[who] = (list[who] ?? 0) + 1;
+    const { hearts, tipAfter } = data.cards;
+    const heard = won || cards.wins[who] ? -1 : tipAfter.indexOf(cards.losses[who]!);
+    ctx.emit({
+      type: 'card/finished',
+      who,
+      neighbor: rival.who,
+      won,
+      first,
+      hearts: first ? hearts.first : won ? hearts.again : 0,
+      tip: rival.tips[heard] ?? null,
+    });
+  },
+  'card/deck': (draft, { deck }, ctx) => {
+    const { data, before } = ctx;
+    if (before.cards.at) return ctx.reject('already-done');
+    if (!isDeckReady(before, data, deck)) return ctx.reject('invalid-result');
+    draft.cards.deck = { ...deck };
+  },
   'exam/enter': (draft, { id }, ctx) => {
     const { data, before } = ctx;
     const block = examBlock(before, data, id);
@@ -3014,7 +3051,9 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
     else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
     else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
-    else if (e.type === 'inn/finished') {
+    else if (e.type === 'card/finished') {
+      if (e.hearts > 0) closer(e.neighbor, e.hearts);
+    } else if (e.type === 'inn/finished') {
       if (e.first) closer(e.host, bond.show);
     } else if (e.type === 'quest/delivered') {
       const quest = before.quests.active.find((q) => q.id === e.questId);

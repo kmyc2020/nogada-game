@@ -9,7 +9,9 @@ import type { Look, WandererDef } from '../../data/schema';
 import { defineMinigame } from '../engine/host';
 import type { Scene, SceneContext } from '../engine/types';
 import type { BladeSetup } from '../../core/blade';
+import type { CardSetup } from '../../core/cardPlay';
 import { bladeBoard } from './blade';
+import { cardBoard } from './cards';
 import { cookBoard } from './cook';
 import { box, buttonPad, words, write } from './frame';
 import { raceBoard } from './race';
@@ -46,6 +48,13 @@ export interface WatchPlan {
   /** 몇째 밤인지 */
   night: number;
 }
+/** 그림패(M9-20d) */
+export interface CardsPlan {
+  kind: 'cards';
+  setup: CardSetup;
+  rival: { name: string; look: Look };
+  tip: string | null;
+}
 export interface FairResult {
   won: boolean;
   /** 칼 맞대기: 수첩에 적힌 초식(비트) */
@@ -57,7 +66,7 @@ export interface FairResult {
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
 export function createFairScene(
-  plan: FairPlan | InnPlan | BladePlan | WatchPlan,
+  plan: FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
@@ -68,7 +77,9 @@ export function createFairScene(
         ? bladeBoard(plan.setup, plan.rival, say, plan.tip)
         : plan.kind === 'watch'
           ? watchBoard(plan.setup, plan.faces, say)
-          : BOARDS[plan.kind](plan, plan.rival.look, say);
+          : plan.kind === 'cards'
+            ? cardBoard(plan.setup, plan.rival.look, say, plan.tip)
+            : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;

@@ -73,6 +73,7 @@ import {
   type WanderersConfig,
   type WatchConfig,
   type ExamsConfig,
+  type CardsConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -202,6 +203,7 @@ export interface GameData {
   wanderers: WanderersConfig;
   watch: WatchConfig;
   exams: ExamsConfig;
+  cards: CardsConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -278,6 +280,7 @@ const FILE_NAMES = {
   wanderers: 'wanderers.json',
   watch: 'watch.json',
   exams: 'exams.json',
+  cards: 'cards.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -449,6 +452,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const fair = parseFile(FILE_SCHEMAS.fair, raw.fair, FILE_NAMES.fair, issues);
   const inn = parseFile(FILE_SCHEMAS.inn, raw.inn, FILE_NAMES.inn, issues);
   const exams = parseFile(FILE_SCHEMAS.exams, raw.exams, FILE_NAMES.exams, issues);
+  const cards = parseFile(FILE_SCHEMAS.cards, raw.cards, FILE_NAMES.cards, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
@@ -499,6 +503,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !wanderers ||
     !watch ||
     !exams ||
+    !cards ||
     !ring ||
     !fame ||
     !legends ||
@@ -2271,6 +2276,27 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // cards: 묶음의 장수, 있는 그림과 이웃인지
+  {
+    const file = FILE_NAMES.cards;
+    const kinds = new Set(cards.cards.map((c) => c.id));
+    const pack = (path: string, list: Record<string, number>, size: number | null) => {
+      for (const id of Object.keys(list))
+        if (!kinds.has(id)) push(file, path, `없는 그림입니다: ${id}`);
+      const n = Object.values(list).reduce((a, b) => a + b, 0);
+      if (size !== null && n !== size) push(file, path, `묶음은 ${size}장이어야 합니다: ${n}장`);
+    };
+    pack('starter', cards.starter, cards.deck);
+    indexById(cards.cards, file, (i) => `cards[${i}].id`, issues);
+    indexById(cards.rivals, file, (i) => `rivals[${i}].id`, issues);
+    cards.rivals.forEach((r, i) => {
+      pack(`rivals[${i}].deck`, r.deck, cards.deck);
+      pack(`rivals[${i}].prize`, r.prize, null);
+      if (!neighbors.people.some((n) => n.id === r.who))
+        push(file, `rivals[${i}].who`, `없는 이웃입니다: ${r.who}`);
+    });
+  }
+
   // wanderers: 분야·능력치가 있는지, 첫 두 칼이 겹치는 초식이 없는지(수첩으로 짚을 수 있어야 한다)
   {
     const file = FILE_NAMES.wanderers;
@@ -2996,6 +3022,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       wanderers,
       watch,
       exams,
+      cards,
       ring,
       fame,
       fameById,

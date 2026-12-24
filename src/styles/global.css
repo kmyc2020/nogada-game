@@ -2947,6 +2947,17 @@ a {
   align-items: center;
   gap: var(--space);
 }
+.card-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-count .button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+}
 .trait__emoji {
   font-size: 1.6rem;
 }

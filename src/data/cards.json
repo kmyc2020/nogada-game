@@ -1,0 +1,291 @@
+{
+  "note": "그림패 (M9-20d, IDEAS 5나). 패를 엎어 내며 그림을 말하면 상대가 믿거나 뒤집는다. 규칙은 core/cardPlay.ts, 버릇의 뜻은 schema.ts cardsSchema. 돈은 걸지 않는다.",
+  "region": "region.mulbitnaru",
+  "fromHour": 17,
+  "hours": 1,
+  "beans": 12,
+  "rounds": 16,
+  "deck": 10,
+  "kinds": 6,
+  "tipAfter": [1, 2],
+  "hearts": {
+    "first": 3,
+    "again": 1
+  },
+  "starter": {
+    "card.rabbit": 3,
+    "card.turtle": 3,
+    "card.magpie": 2,
+    "card.tiger": 2
+  },
+  "cards": [
+    {
+      "id": "card.rabbit",
+      "name": "토끼",
+      "emoji": "🐰",
+      "risk": 1,
+      "hit": 1,
+      "say": "콩 1개 빼앗기",
+      "his": "내 콩 1개를 빼앗음",
+      "gain": 1
+    },
+    {
+      "id": "card.turtle",
+      "name": "거북",
+      "emoji": "🐢",
+      "risk": 1,
+      "gain": 2,
+      "say": "내 콩 +2",
+      "his": "상대 콩 +2"
+    },
+    {
+      "id": "card.magpie",
+      "name": "까치",
+      "emoji": "🐦",
+      "risk": 1,
+      "peek": true,
+      "say": "상대의 다음 패 엿보기",
+      "his": "내 다음 패를 엿봄"
+    },
+    {
+      "id": "card.tiger",
+      "name": "범",
+      "emoji": "🐯",
+      "risk": 2,
+      "hit": 3,
+      "say": "상대 콩 −3",
+      "his": "내 콩 −3"
+    },
+    {
+      "id": "card.bear",
+      "name": "곰",
+      "emoji": "🐻",
+      "risk": 1,
+      "guard": true,
+      "say": "다음에 받을 것 막기",
+      "his": "상대가 다음 것을 막음"
+    },
+    {
+      "id": "card.fox",
+      "name": "여우",
+      "emoji": "🦊",
+      "risk": 2,
+      "hit": 2,
+      "gain": 1,
+      "say": "콩 2 빼앗고 1 갖기",
+      "his": "내 콩 −2, 상대 콩 +1"
+    },
+    {
+      "id": "card.owl",
+      "name": "부엉이",
+      "emoji": "🦉",
+      "risk": 1,
+      "hush": true,
+      "say": "내 다음 말은 못 뒤집음",
+      "his": "상대의 다음 말은 못 뒤집음"
+    },
+    {
+      "id": "card.deer",
+      "name": "사슴",
+      "emoji": "🦌",
+      "risk": 2,
+      "gain": 4,
+      "say": "내 콩 +4",
+      "his": "상대 콩 +4"
+    },
+    {
+      "id": "card.moon",
+      "name": "달",
+      "emoji": "🌙",
+      "risk": 1,
+      "wild": true,
+      "say": "무엇이라 말해도 참",
+      "his": "무엇이라 말해도 참"
+    },
+    {
+      "id": "card.dragon",
+      "name": "용",
+      "emoji": "🐲",
+      "risk": 3,
+      "hit": 5,
+      "say": "상대 콩 −5",
+      "his": "내 콩 −5"
+    }
+  ],
+  "rivals": [
+    {
+      "id": "cards.dallae",
+      "who": "neighbor.dallae",
+      "deck": {
+        "card.rabbit": 4,
+        "card.turtle": 4,
+        "card.tiger": 2
+      },
+      "beans": 14,
+      "lie": "often",
+      "tell": "away",
+      "call": "seldom",
+      "prize": {
+        "card.bear": 2
+      },
+      "tips": [
+        "달래는 표정을 못 숨겨요. 눈이 어디를 보는지 보세요.",
+        "거짓말할 때 눈을 피해요. 그리고 웬만한 말은 다 믿어 줘요."
+      ]
+    },
+    {
+      "id": "cards.noeul",
+      "who": "neighbor.noeul",
+      "deck": {
+        "card.rabbit": 3,
+        "card.turtle": 3,
+        "card.tiger": 2,
+        "card.bear": 2
+      },
+      "beans": 13,
+      "lie": "poor",
+      "tell": "none",
+      "call": "big",
+      "prize": {
+        "card.fox": 2
+      },
+      "tips": [
+        "노을 영감의 얼굴에는 아무것도 없어요. 콩을 보세요.",
+        "콩이 여섯 아래로 내려가면 거짓말만 해요. 세기 2 이상인 그림은 꼭 뒤집어 봐요."
+      ]
+    },
+    {
+      "id": "cards.moru",
+      "who": "neighbor.moru",
+      "deck": {
+        "card.tiger": 4,
+        "card.turtle": 3,
+        "card.bear": 3
+      },
+      "beans": 18,
+      "lie": "often",
+      "tell": "laugh",
+      "call": "turns",
+      "prize": {
+        "card.tiger": 1,
+        "card.turtle": 1
+      },
+      "tips": [
+        "모루는 웃을 때와 안 웃을 때가 있어요.",
+        "참말일 때 웃어요. 말은 한 번 걸러 한 번 뒤집어요."
+      ]
+    },
+    {
+      "id": "cards.ssuktteum",
+      "who": "neighbor.ssuktteum",
+      "deck": {
+        "card.turtle": 3,
+        "card.deer": 2,
+        "card.magpie": 2,
+        "card.fox": 3
+      },
+      "beans": 14,
+      "lie": "third",
+      "tell": "none",
+      "call": "same",
+      "prize": {
+        "card.deer": 2
+      },
+      "tips": [
+        "쑥뜸은 맥을 짚듯 가락을 타요. 거짓이 나온 차례를 세어 보세요.",
+        "세 번째마다 거짓말이에요. 내가 바로 앞과 같은 그림을 말하면 뒤집어요."
+      ]
+    },
+    {
+      "id": "cards.mulgyeol",
+      "who": "neighbor.mulgyeol",
+      "deck": {
+        "card.rabbit": 3,
+        "card.fox": 3,
+        "card.magpie": 2,
+        "card.tiger": 2
+      },
+      "beans": 20,
+      "lie": "often",
+      "tell": "coughBig",
+      "call": "rich",
+      "prize": {
+        "card.magpie": 1,
+        "card.fox": 1
+      },
+      "tips": [
+        "물결은 헛기침을 해요. 어떤 그림을 말할 때인지 보세요.",
+        "세기 2 이상인 그림에 헛기침이 붙으면 거짓이에요. 콩이 여섯 이상일 때만 뒤집어요."
+      ]
+    },
+    {
+      "id": "cards.daepae",
+      "who": "neighbor.daepae",
+      "deck": {
+        "card.bear": 3,
+        "card.tiger": 3,
+        "card.owl": 2,
+        "card.turtle": 2
+      },
+      "beans": 20,
+      "lie": "believed",
+      "tell": "none",
+      "call": "count",
+      "prize": {
+        "card.owl": 2
+      },
+      "tips": [
+        "대패는 재 보고 자르는 사람이에요. 앞의 말이 통했는지를 보세요.",
+        "말이 통하면 다음은 거짓, 뒤집히면 다음은 참이에요. 내 묶음에 두 장 이하인 그림은 뒤집어요."
+      ]
+    },
+    {
+      "id": "cards.salpi",
+      "who": "neighbor.salpi",
+      "deck": {
+        "card.magpie": 3,
+        "card.fox": 3,
+        "card.owl": 2,
+        "card.tiger": 2
+      },
+      "beans": 22,
+      "lie": "often",
+      "tell": "turned",
+      "call": "caught",
+      "prize": {
+        "card.moon": 1
+      },
+      "tips": [
+        "살피는 거꾸로 보여 주는 데 도가 텄어요.",
+        "눈을 피하면 참말, 똑바로 보면 거짓말이에요. 한 번 속이다 들키면 그다음 말도 뒤집어요."
+      ]
+    },
+    {
+      "id": "cards.neoksal",
+      "who": "neighbor.neoksal",
+      "deck": {
+        "card.dragon": 2,
+        "card.fox": 3,
+        "card.owl": 2,
+        "card.deer": 2,
+        "card.moon": 1
+      },
+      "beans": 20,
+      "lie": "often",
+      "tell": "shift",
+      "call": "count",
+      "prize": {
+        "card.dragon": 2
+      },
+      "piece": {
+        "id": "prize.cards_screen",
+        "emoji": "🎴",
+        "name": "그림패 병풍"
+      },
+      "tips": [
+        "넉살의 버릇은 한 번 들킬 때마다 뒤집혀요.",
+        "눈을 피하면 거짓, 내가 거짓을 맞힐 때마다 거꾸로예요. 내 묶음에 두 장 이하인 그림은 뒤집어요."
+      ]
+    }
+  ]
+}

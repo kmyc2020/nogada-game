@@ -4813,6 +4813,74 @@ export type ExamDef = ExamsConfig['exams'][number];
 export type ExamTest = ExamDef['test'];
 export type WandererDef = WanderersConfig['people'][number];
 
+// ── cards.json: 그림패 (M9-20d, IDEAS 5나) ─────────────────
+/**
+ * cards.json 메모
+ * - 그림 `risk` = 거짓이 들켰을 때(또는 참말을 뒤집었을 때) 잃는 콩. `hit` 상대가 잃음 / `gain` 내가 얻음 / `peek` 상대의 다음 패를 봄 /
+ *   `guard` 다음 hit를 막음 / `hush` 내 다음 말은 안 뒤집힘 / `wild` 무엇이라 말해도 참(말할 수는 없다)
+ * - 거짓말하는 때 `lie`: often 반반 / poor 콩이 6 아래일 때만 / third 세 번째마다 / believed 바로 앞의 말이 통했으면
+ * - 몸짓 `tell`: none 뜻 없음 / away 거짓이면 눈을 피함 / laugh 참이면 웃음 / coughBig 센 그림에서만 헛기침이 거짓 /
+ *   turned 참이면 눈을 피함 / shift 거짓이 들킬 때마다 뜻이 뒤집힘
+ * - 뒤집는 때 `call`: seldom 드물게 / big 세기 2 이상 / turns 한 번 걸러 / same 바로 앞과 같은 그림 / rich 콩이 6 이상일 때 /
+ *   count 내 묶음에 3장이 안 되는 그림 / caught 바로 앞에 내 거짓을 잡았을 때
+ */
+const cardId = z.string().regex(/^card\./);
+const cardCounts = z.record(cardId, z.number().int().positive());
+export const cardsSchema = z.strictObject({
+  note,
+  region: contentId,
+  fromHour: count,
+  hours: z.number().int().positive(),
+  beans: z.number().int().positive(),
+  rounds: z.number().int().positive(),
+  /** 묶음의 장수와 그림 종류의 상한 */
+  deck: z.number().int().positive(),
+  kinds: z.number().int().positive(),
+  tipAfter: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  hearts: z.strictObject({ first: count, again: count }),
+  starter: cardCounts,
+  cards: z
+    .array(
+      z.strictObject({
+        id: cardId,
+        name,
+        emoji,
+        /** 내가 말할 때와 상대가 말할 때의 설명 */
+        say: sentence,
+        his: sentence,
+        risk: z.number().int().positive(),
+        hit: z.number().int().positive().optional(),
+        gain: z.number().int().positive().optional(),
+        peek: z.literal(true).optional(),
+        guard: z.literal(true).optional(),
+        hush: z.literal(true).optional(),
+        wild: z.literal(true).optional(),
+      }),
+    )
+    .min(2),
+  rivals: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        /** 이웃 ID */
+        who: contentId,
+        deck: cardCounts,
+        beans: z.number().int().positive(),
+        lie: z.enum(['often', 'poor', 'third', 'believed']),
+        tell: z.enum(['none', 'away', 'laugh', 'coughBig', 'turned', 'shift']),
+        call: z.enum(['seldom', 'big', 'turns', 'same', 'rich', 'count', 'caught']),
+        /** 처음 이기면 받는 패 */
+        prize: cardCounts,
+        piece: pieceSchema.optional(),
+        tips: z.tuple([sentence, sentence]),
+      }),
+    )
+    .min(1),
+});
+export type CardsConfig = z.infer<typeof cardsSchema>;
+export type CardDef = CardsConfig['cards'][number];
+export type CardRival = CardsConfig['rivals'][number];
+
 // ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
 const ringHabit = z.strictObject({
   /** 무엇을 할지: 섞어서 / 정한 차례 / 나를 따라 / 내가 한 것을 이기게 / 밀리면 바꿔 세움 */
@@ -4941,6 +5009,7 @@ export interface RawGameData {
   wanderers: unknown;
   watch: unknown;
   exams: unknown;
+  cards: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -4993,5 +5062,6 @@ export const FILE_SCHEMAS = {
   wanderers: wanderersSchema,
   watch: watchSchema,
   exams: examsSchema,
+  cards: cardsSchema,
   ring: ringSchema,
 } as const;

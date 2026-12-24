@@ -396,6 +396,16 @@ export type GameEvent =
       fame: number;
       tip: string | null;
     }
+  /** 그림패 한 판을 마쳤다(M9-20d). hearts = 그 이웃과 친해진 만큼, tip = 져서 들은 버릇 */
+  | {
+      type: 'card/finished';
+      who: string;
+      neighbor: string;
+      won: boolean;
+      first: boolean;
+      hearts: number;
+      tip: string | null;
+    }
   /** 명장 시험을 마쳤다(M9-20d) */
   | { type: 'exam/finished'; id: string; passed: boolean }
   /** 달 없는 밤을 보냈다(M9-20c). first = 이 세기의 밤을 처음 지켰다 */

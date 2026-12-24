@@ -9,9 +9,10 @@ import type { InnPlan } from '../../minigames/fair';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
-import { fairText, innText as t } from '../fairText';
+import { cardText, fairText, innText as t } from '../fairText';
 import { formatMoney } from '../format';
-import { Chip, Help, useSay, type WindowProps } from '../village/kit';
+import { Chip, Help, Tabs, useSay, type WindowProps } from '../village/kit';
+import { CardsPanel } from './cards';
 
 type Ended = Extract<GameEvent, { type: 'inn/finished' }>;
 
@@ -42,7 +43,25 @@ export const innScene = (plan: InnPlan, onFinish: (r: { won: boolean }) => void)
   />
 );
 
-export function InnWindow({ state, data }: WindowProps) {
+/** 씨름판과 그림패 자리 */
+export function InnWindow(props: WindowProps) {
+  const [tab, setTab] = useState<'wrestle' | 'cards'>(props.state.cards.at ? 'cards' : 'wrestle');
+  return (
+    <div class="stack">
+      <Tabs
+        tabs={[
+          { id: 'wrestle', emoji: '🤼', label: cardText.tabs.wrestle },
+          { id: 'cards', emoji: '🎴', label: cardText.tabs.cards },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'wrestle' ? <WrestlePanel {...props} /> : <CardsPanel {...props} />}
+    </div>
+  );
+}
+
+function WrestlePanel({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { rejected } = useSay();
   const [plan, setPlan] = useState<InnPlan | null>(null);
