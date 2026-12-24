@@ -58,3 +58,18 @@ test('맛보기: 전리품으로 작업 도구와 준비물을 만들어 막장�
   await page.getByTestId('guide-start').click();
   await expect(page.getByTestId('minigame-stage').locator('canvas')).toBeVisible();
 });
+
+test('맛보기: 무기에 보석 둘을 박아 짝을 찾고, 뺐다가 다시 박는다(M8-09b)', async ({ page }) => {
+  await page.goto('?try=gems');
+  await page.getByRole('tab', { name: '보석' }).click();
+  await page.getByTestId('gem-tool-tool.weapon.sword4').click();
+  await page.getByTestId('gem-gem.ruby').click();
+  await page.getByTestId('gem-gem.ember_ruby').click();
+  await expect(page.getByTestId('gem-pair')).toContainText('잉걸불');
+  await expect(page.getByTestId('gem-effects')).toContainText('공격 +');
+  await expect(page.getByTestId('gem-book')).toContainText('1/15');
+  await page.getByTestId('socket-0').click();
+  await page.getByTestId('gem-out').click();
+  await expect(page.getByTestId('gem-pair')).toHaveCount(0);
+  await expect(page.getByTestId('socket-0')).toHaveAttribute('aria-label', /홍옥/);
+});

@@ -6,6 +6,7 @@ import { traitOf } from './gear';
 import { companion, duelPet, type DuelPet } from './pets';
 import { computeStats } from './progression';
 import { gearInUse } from './repair';
+import { gemGlow } from './gems';
 import type { GameState } from './state';
 import { STAT } from './statIds';
 
@@ -14,6 +15,8 @@ export interface Fighter {
   weaponId: string;
   /** 무기에 새긴 버릇(M8-01) */
   trait: TraitDef | null;
+  /** 박은 보석의 빛깔(M8-09b) */
+  glow: string | null;
   maxHp: number;
   attackMul: number;
   /** 먹은 것이 낫게 하는 양의 배율, 싸움 재주(M8-07b) */
@@ -26,6 +29,9 @@ export interface Fighter {
   pet: DuelPet | null;
 }
 
+/** 날램과 보석을 아무리 겹쳐도 쉬는 시간은 이보다 짧아지지 않는다 */
+const MIN_COOLDOWN = 0.4;
+
 /** 무기가 없으면 null */
 export function fighterOf(state: GameState, data: GameData): Fighter | null {
   const weapon = gearInUse(state, data, data.jobs.explore.toolSlot);
@@ -35,11 +41,12 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   return {
     weaponId: weapon.style,
     trait: traitOf(state, data, weapon.id),
+    glow: gemGlow(state, data, weapon.id),
     maxHp: Math.round(stats[STAT.combatHp]!),
     attackMul: stats[STAT.combatAttack]! / 10,
     foodMul: stats[STAT.combatFoodMul]!,
     talents: {
-      cooldown: 1 - stats[STAT.combatQuick]!,
+      cooldown: Math.max(MIN_COOLDOWN, 1 - stats[STAT.combatQuick]!),
       stoneDelay: stats[STAT.combatStoneDelay]!,
       heavyStop: stats[STAT.combatHeavyStop]!,
       heavyEcho: stats[STAT.combatHeavyEcho]!,

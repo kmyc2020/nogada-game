@@ -9,6 +9,23 @@ const REF = '$ref';
 type Node = Record<string, unknown>;
 const isNode = (v: unknown): v is Node => typeof v === 'object' && v !== null;
 
+/** 개발하는 사람만 보는 메모(note)를 뺀다. 화면에 나오는 메모가 있는 파일은 그대로 둔다 */
+const SHOWN_NOTES = new Set(['bank', 'reputation', 'world']);
+export function dropNotes(data: GameData): GameData {
+  const seen = new Set<object>();
+  const walk = (value: unknown, drop: boolean) => {
+    if (!isNode(value) || seen.has(value)) return;
+    seen.add(value);
+    if (drop && typeof value.note === 'string') delete value.note;
+    for (const v of Object.values(value)) walk(v, drop);
+  };
+  const root = structuredClone(data) as unknown as Node;
+  // 남길 것을 먼저 훑어 표시한다. 색인(weatherById 등)에서 같은 것을 다시 만나도 그대로 둔다
+  for (const k of SHOWN_NOTES) walk(root[k], false);
+  walk(root, true);
+  return root as unknown as GameData;
+}
+
 export function packGameData(data: GameData): string {
   const seen = new Map<object, string[]>();
   const walk = (value: unknown, path: string[]): unknown => {

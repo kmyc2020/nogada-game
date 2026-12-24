@@ -399,6 +399,7 @@ export function createDuelScene(
 
   function drawMe(g: CanvasRenderingContext2D) {
     drawHero(g, {
+      glow: plan.glow ?? null,
       me: s.me,
       t: s.t,
       now,

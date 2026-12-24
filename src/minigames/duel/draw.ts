@@ -327,6 +327,8 @@ export function bar(g: Ctx, y: number, title: string, v: number, max: number, co
 }
 
 export interface HeroView {
+  /** 무기에 박은 보석의 빛깔 */
+  glow?: string | null;
   me: Pick<DuelState['me'], 'x' | 'y' | 'dir' | 'moving' | 'swing' | 'dash' | 'safeUntil'>;
   /** 규칙의 시각(휘두르기·구르기)과 화면의 시각(걸음·깜빡임) */
   t: number;
@@ -392,7 +394,9 @@ function drawWeapon(g: Ctx, v: HeroView): void {
       push = 6 + Math.sin(k * Math.PI) * (reach - 44);
     } else angle = swing.dir - half + half * 2 * k;
     const fade = 1 - (t - swing.at) / strike.duration;
-    g.fillStyle = `rgba(255,255,255,${0.55 * Math.max(0, fade)})`;
+    g.save();
+    g.globalAlpha *= 0.55 * Math.max(0, fade);
+    g.fillStyle = v.glow ?? '#fff';
     g.beginPath();
     if (thrust) {
       const nx = Math.cos(swing.dir);
@@ -405,12 +409,17 @@ function drawWeapon(g: Ctx, v: HeroView): void {
       g.arc(me.x, me.y, reach, swing.dir - half, angle);
     }
     g.fill();
+    g.restore();
   } else if (v.charging) angle = me.dir + (thrust ? 0 : Math.PI * 0.75);
   g.save();
   g.translate(me.x, me.y);
   g.rotate(angle);
   if (v.charging && thrust) push = -6;
   g.lineCap = 'round';
+  if (v.glow) {
+    g.shadowColor = v.glow;
+    g.shadowBlur = 12;
+  }
   if (weapon.id === 'style.spear') {
     line(g, push - 8, push + 38, 4, '#8a5a2b');
     line(g, push + 38, push + 48, 6, '#ced4da');

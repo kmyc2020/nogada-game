@@ -19,7 +19,7 @@ import type { PetsState } from './pets';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 31;
+export const SAVE_VERSION = 32;
 
 /** 재고 한 묶음: 같은 물건·경과 일수·품질끼리 합친다 */
 export interface Lot {
@@ -274,6 +274,8 @@ export interface GameState {
     wear: Record<string, number>;
     /** 잘 든 날(M8-09a): 도구 ID → 남은 나들이 수 */
     keen: Record<string, number>;
+    /** 박은 보석(M8-09b): 도구 ID → 물건 ID들. 앞의 둘이 짝을 이룬다. 비었으면 적지 않는다 */
+    gems: Record<string, string[]>;
   };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
@@ -379,7 +381,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     depots: {},
     visits: {},
     tools: { owned: [...start.tools], equipped },
-    gear: { plus: {}, quality: {}, trait: {}, wear: {}, keen: {} },
+    gear: { plus: {}, quality: {}, trait: {}, wear: {}, keen: {}, gems: {} },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
     pets: {

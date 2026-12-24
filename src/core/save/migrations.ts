@@ -443,6 +443,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       fields: { ...fields, out: fields.out && { ...fields.out, wear: {} } },
     };
   },
+  // v32 (M8-09b): 박은 보석
+  31: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 32 },
+    gear: { ...(s.gear as object), gems: {} },
+  }),
 };
 
 export class MigrationError extends Error {

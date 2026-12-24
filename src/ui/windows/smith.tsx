@@ -16,6 +16,7 @@ import {
   toolPrice,
   upgradeCost,
 } from '../../core/gear';
+import { gemsIn, pairOf } from '../../core/gems';
 import { isUnlocked } from '../../core/progression';
 import {
   durability,
@@ -48,6 +49,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { Gems, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
 const t = text.town;
@@ -89,6 +91,9 @@ export function SmithWindow({ state, data }: WindowProps) {
           { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
           { id: 'slot.armor', emoji: '🦺', label: ts.tabs.armor },
           ...(work ? [{ id: 'work', emoji: '⛏️', label: ts.tabs.work }] : []),
+          ...(gemTools(state, data).length > 0
+            ? [{ id: 'gems', emoji: '💎', label: ts.tabs.gems }]
+            : []),
           ...(steelHere ? [{ id: 'supplies', emoji: '🔩', label: ts.tabs.supplies }] : []),
         ]}
         value={tab}
@@ -96,6 +101,8 @@ export function SmithWindow({ state, data }: WindowProps) {
       />
       {tab === 'supplies' ? (
         <Supplies state={state} data={data} at="smith" />
+      ) : tab === 'gems' ? (
+        <Gems state={state} data={data} />
       ) : tab === 'work' ? (
         <Shelves state={state} data={data} only={(x) => isWorkMade(data, x)} />
       ) : (
@@ -384,6 +391,14 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
           {cost && ` → ${gearPower(data, tool, plus + 1, quality).value}`}
         </Chip>
         {quality > 0 && <Chip>⭐ {data.market.quality[quality]?.name}</Chip>}
+        {gemsIn(state, tool.id).length > 0 && (
+          <Chip testId="gear-gems">
+            {gemsIn(state, tool.id)
+              .map((id) => data.itemById[id]?.emoji)
+              .join('')}{' '}
+            {pairOf(data, gemsIn(state, tool.id))?.pair.name}
+          </Chip>
+        )}
         {trait && (
           <Chip tone="good" testId="gear-trait">
             {trait.emoji} {trait.name}

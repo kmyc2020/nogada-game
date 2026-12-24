@@ -1372,6 +1372,31 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!regionById[x.region])
       push(FILE_NAMES.gear, `smiths[${i}].region`, `없는 지역입니다: ${x.region}`);
   });
+  // 보석(M8-09b): 광물 가운데 보석은 모두 성질이 하나, 짝은 성질 둘의 모든 짝에 하나씩
+  const { natures, pairs, power, extra } = gear.gems;
+  const natureIds = natures.map((n) => n.id);
+  const stones = natures.flatMap((n) => n.items);
+  for (const id of stones) checkItemRef(id, FILE_NAMES.gear, `gems.natures(${id})`);
+  for (const item of Object.values(itemById).filter((x) => x.category === 'gem' && !x.deprecated)) {
+    if (stones.filter((id) => id === item.id).length !== 1)
+      push(FILE_NAMES.gear, 'gems.natures', `보석의 성질이 하나여야 합니다: ${item.id}`);
+    if (power[item.rarity ?? 'common'] === undefined)
+      push(FILE_NAMES.gear, 'gems.power', `등급의 힘이 없습니다: ${item.rarity}`);
+  }
+  if (!jobById[extra.job])
+    push(FILE_NAMES.gear, 'gems.extra.job', `없는 노가다입니다: ${extra.job}`);
+  const pairKey = (a: string, b: string) => [a, b].sort().join('+');
+  const pairKeys = pairs.map((p) => pairKey(...p.natures));
+  natureIds.forEach((a, i) =>
+    natureIds.slice(i).forEach((b) => {
+      if (pairKeys.filter((k) => k === pairKey(a, b)).length !== 1)
+        push(FILE_NAMES.gear, 'gems.pairs', `짝이 하나씩 있어야 합니다: ${a} + ${b}`);
+    }),
+  );
+  for (const x of [...natures, ...pairs])
+    for (const e of [...x.gear, ...x.work])
+      if (!statById[e.stat])
+        push(FILE_NAMES.gear, `gems(${x.name})`, `없는 능력치입니다: ${e.stat}`);
   // 수리(M8-09a): 구간은 내려가며 망가짐(0)으로 끝나고, 재료는 만들 때의 절반을 넘지 않는다
   const { bands, hand } = gear.repair;
   if (bands.at(-1)!.min !== 0 || bands.some((b, i) => i > 0 && b.min >= bands[i - 1]!.min))

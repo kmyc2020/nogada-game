@@ -22,6 +22,8 @@ export type Action =
   | { type: 'gear/repair'; toolId: string }
   /** 무기에 버릇을 새긴다(다시 새기면 바뀐다, M8-01) */
   | { type: 'gear/engrave'; toolId: string; traitId: string }
+  /** 보석을 at번째 자리에 박거나(있던 것은 돌아온다) null이면 뺀다(M8-09b) */
+  | { type: 'gear/gem'; toolId: string; at: number; itemId: string | null }
   /** 동료 (M5-05, 시간을 쓰지 않음): 먹이 주기 / 데리고 다니기(null = 마당에서 쉬게) / 마당 넓히기 */
   | { type: 'pet/feed'; pet: number; itemId: string; qty: number }
   /** 별식 먹이기(M8-02c): 귀한 음식을 주면 자라는 방향이 정해진다 */

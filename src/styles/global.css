@@ -2507,6 +2507,31 @@ a {
   font-size: 1.6rem;
 }
 
+.sockets {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+.socket {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid var(--gem, var(--color-border));
+  background: color-mix(in srgb, var(--gem, transparent) 22%, var(--color-surface));
+  font-size: 1.8rem;
+  line-height: 1;
+}
+.socket.is-on {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.socket.is-extra {
+  width: 48px;
+  height: 48px;
+  font-size: 1.4rem;
+}
+
 .pet-stage__way {
   position: absolute;
   right: 4px;

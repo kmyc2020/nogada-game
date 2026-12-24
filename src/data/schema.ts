@@ -1644,6 +1644,12 @@ const upgradeMaterial = z.strictObject({
  * `upgrade.materials[칸][단계]`: 드는 재료와 +1~+5별 수량. 강화는 늘 성공한다
  * 무기·갑옷은 `tools.json`의 도구다(칸에 `gear: true`: `slot.weapon`·`slot.armor`, ID는 `tool.weapon.*`·`tool.armor.*`). 도구점에는 나오지 않고 대장간 창에서 판다. 만드는 재료와 만드는 지역은 도구의 `made`, 무기 버릇은 `style`(`combat.json`의 무기).
  */
+/** 보석 효과: add는 힘만큼 곱해 더하고, mul은 1 + mul × 힘을 곱한다. once는 힘과 상관없이 그대로 */
+const gemEffect = z.union([
+  z.strictObject({ stat: statId, add: z.number().positive(), once: z.literal(true).optional() }),
+  z.strictObject({ stat: statId, mul: positive.max(1) }),
+]);
+export type GemEffect = z.infer<typeof gemEffect>;
 export const gearSchema = z.strictObject({
   note,
   upgrade: z.strictObject({
@@ -1722,9 +1728,47 @@ export const gearSchema = z.strictObject({
     /** 잘 든 날: 힘의 배율과 이어지는 나들이 수 */
     keen: z.strictObject({ mul: positive, outings: z.number().int().positive() }),
   }),
+  /** 보석 박기(M8-09b). 규칙은 core/gems.ts */
+  gems: z.strictObject({
+    note,
+    /** 이 단계부터 보석 자리가 있다. 재료로 만든 작업 도구는 단계와 상관없이 있다 */
+    minTier: count,
+    sockets: z.literal(2),
+    /** 이 일의 비법 단계에 오르면 자리가 하나 더 생긴다(짝은 앞의 두 자리로만 본다) */
+    extra: z.strictObject({ job: contentId, tier: count }),
+    /** 보석의 등급 → 힘 */
+    power: z.record(key, count),
+    natures: z
+      .array(
+        z.strictObject({
+          id: key,
+          name,
+          emoji,
+          color: z.string().regex(/^#[0-9a-f]{6}$/),
+          items: z.array(contentId).min(1),
+          /** 하나만 박아도 붙는 효과(힘 1마다): 무기·갑옷 / 작업 도구 */
+          gear: z.array(gemEffect).min(1),
+          work: z.array(gemEffect).min(1),
+        }),
+      )
+      .min(2),
+    pairs: z
+      .array(
+        z.strictObject({
+          natures: z.tuple([key, key]),
+          name,
+          /** 짝의 효과. 두 보석 가운데 약한 쪽의 힘 1마다 */
+          gear: z.array(gemEffect).min(1),
+          work: z.array(gemEffect).min(1),
+        }),
+      )
+      .min(1),
+  }),
 });
 export type GearConfig = z.infer<typeof gearSchema>;
 export type TraitDef = GearConfig['engrave']['traits'][number];
+export type GemNature = GearConfig['gems']['natures'][number];
+export type GemPair = GearConfig['gems']['pairs'][number];
 
 // ── jobs/explore.json: 탐험 (M5-04, PLAN §4.9) ───────────────
 const lootRange = z.strictObject({ item: contentId, qty: range(z.number().int().nonnegative()) });

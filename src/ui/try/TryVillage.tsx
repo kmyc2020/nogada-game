@@ -92,6 +92,19 @@ const PRESETS: Record<string, Preset> = {
         addToInventory(s.inventory, itemId, qty);
     },
   },
+  // 보석을 종류마다 들고 선 대장간. 무기·갑옷·곡괭이에 박아 본다
+  gems: {
+    place: 'place.sol_smith',
+    prepare(s, data) {
+      PRESETS.work!.prepare(s, data);
+      for (const id of ['tool.weapon.sword4', 'tool.armor.vest4', 'tool.pickaxe.claw']) {
+        s.tools.owned.push(id);
+        s.tools.equipped[data.toolById[id]!.slot] = id;
+      }
+      for (const { items } of data.gear.gems.natures)
+        for (const id of items) addToInventory(s.inventory, id, 2);
+    },
+  },
   // 닳은 칼과 망가진 갑옷을 들고 선 솔재 대장간. 화덕이 있어 직접 벼려 볼 수도 있다
   repair: {
     place: 'place.sol_smith',

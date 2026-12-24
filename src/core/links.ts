@@ -34,7 +34,9 @@ export function itemUses(data: GameData, itemId: string): ItemUse[] {
       'gear',
       [
         ...data.tools.filter((x) => has(x.made ?? null, itemId)).map((x) => x.name),
-        ...(has(data.gear.upgrade.materials, itemId) ? [''] : []),
+        ...(has(data.gear.upgrade.materials, itemId) || has(data.gear.gems.natures, itemId)
+          ? ['']
+          : []),
       ],
     ],
     ['dish', group ? [group.name] : []],

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { loadGameData } from './src/data/load';
-import { packGameData } from './src/data/pack';
+import { dropNotes, packGameData } from './src/data/pack';
 
 // 배포판이 어떤 커밋인지 폰에서도 확인할 수 있게 버전·커밋 해시·빌드 시각을 넣는다.
 function buildSha(): string {
@@ -34,7 +34,7 @@ function packedData(): Plugin {
       if (!id.replaceAll('\\', '/').endsWith('/src/data/load.ts')) return null;
       return [
         "import { unpackGameData } from './pack';",
-        `const packed = ${JSON.stringify(packGameData(loadGameData()))};`,
+        `const packed = ${JSON.stringify(packGameData(dropNotes(loadGameData())))};`,
         'export const loadGameData = () => unpackGameData(packed);',
       ].join('\n');
     },

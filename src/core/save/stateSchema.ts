@@ -163,6 +163,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     trait: z.record(z.string(), z.string()),
     wear: z.record(z.string(), pos.check(z.maximum(100))),
     keen: z.record(z.string(), pos),
+    gems: z.record(z.string(), z.array(z.string()).check(z.minLength(1), z.maxLength(3))),
   }),
   explore: z.record(
     z.string(),

@@ -10,6 +10,7 @@ import { priced, statValue } from './progression';
 import { wearMul } from './repair';
 import { STAT } from './statIds';
 import type { RejectReason } from './events';
+import { activeGems } from './gems';
 import type { GameState, Lot } from './state';
 
 export const isGear = (data: GameData, tool: ToolDef) => data.slotById[tool.slot]?.gear === true;
@@ -26,13 +27,14 @@ export function gearMul(data: GameData, slotId: string, plus: number, quality: n
 
 /** 이 장비가 주는 효과(강화·품질 포함). 장비가 아니면 도구 효과 그대로 */
 export function toolEffects(state: GameState, data: GameData, tool: ToolDef): Effect[] {
-  if (!isGear(data, tool)) return [...tool.effects];
+  const gems = activeGems(state, data, tool);
+  if (!isGear(data, tool)) return [...tool.effects, ...gems];
   const mul =
     gearMul(data, tool.slot, gearPlus(state, tool.id), gearQuality(state, tool.id)) *
     wearMul(state, data, tool.id);
-  if (mul === 1) return [...tool.effects];
+  if (mul === 1) return [...tool.effects, ...gems];
   const stats = new Set(tool.effects.map((e) => e.stat));
-  return [...tool.effects, ...[...stats].map((stat) => ({ stat, mul }))];
+  return [...tool.effects, ...[...stats].map((stat) => ({ stat, mul })), ...gems];
 }
 
 /** 지금 있는 지역의 대장장이가 다룰 수 있는 장비 단계(없으면 0) */

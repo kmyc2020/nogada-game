@@ -302,5 +302,175 @@
       "mul": 1.08,
       "outings": 3
     }
+  },
+  "gems": {
+    "note": "보석 박기(M8-09b, LOOP §8). 규칙은 core/gems.ts. 값은 보석의 힘 1마다. once는 힘과 상관없이 한 번",
+    "minTier": 3,
+    "sockets": 2,
+    "extra": { "job": "job.mining", "tier": 2 },
+    "power": { "common": 1, "rare": 2, "epic": 3, "legend": 5, "mythic": 8 },
+    "natures": [
+      {
+        "id": "shadow",
+        "name": "그림자",
+        "emoji": "🌑",
+        "color": "#8a5bd0",
+        "items": ["gem.amethyst", "gem.star_amethyst", "gem.night_sky"],
+        "gear": [{ "stat": "luck.explore", "add": 1 }],
+        "work": [{ "stat": "luck.all", "add": 1 }]
+      },
+      {
+        "id": "earth",
+        "name": "땅",
+        "emoji": "🌿",
+        "color": "#3f9a5a",
+        "items": ["gem.jade", "gem.moss_jade"],
+        "gear": [{ "stat": "combat.hp", "add": 4 }],
+        "work": [{ "stat": "round.yield", "add": 0.01 }]
+      },
+      {
+        "id": "fire",
+        "name": "불",
+        "emoji": "🔥",
+        "color": "#d8432b",
+        "items": ["gem.ruby", "gem.ember_ruby"],
+        "gear": [{ "stat": "combat.attack", "mul": 0.02 }],
+        "work": [{ "stat": "variety.firstMul", "mul": 0.08 }]
+      },
+      {
+        "id": "water",
+        "name": "물",
+        "emoji": "💧",
+        "color": "#3b8fd0",
+        "items": ["gem.pearl", "gem.black_pearl", "gem.dragon_pearl"],
+        "gear": [{ "stat": "combat.foodMul", "add": 0.05 }],
+        "work": [{ "stat": "luck.mul", "mul": 0.03 }]
+      },
+      {
+        "id": "light",
+        "name": "빛",
+        "emoji": "🌟",
+        "color": "#e0a020",
+        "items": ["gem.coral", "gem.amber"],
+        "gear": [{ "stat": "combat.quick", "add": 0.02 }],
+        "work": [{ "stat": "luck.epicMul", "mul": 0.05 }]
+      }
+    ],
+    "pairs": [
+      {
+        "natures": ["shadow", "shadow"],
+        "name": "그믐밤",
+        "gear": [{ "stat": "combat.counter", "add": 0.2 }],
+        "work": [{ "stat": "luck.epicMul", "mul": 0.15 }]
+      },
+      {
+        "natures": ["shadow", "earth"],
+        "name": "땅거미",
+        "gear": [{ "stat": "combat.stoneDelay", "add": 150 }],
+        "work": [{ "stat": "luck.all", "add": 2 }]
+      },
+      {
+        "natures": ["shadow", "fire"],
+        "name": "도깨비불",
+        "gear": [{ "stat": "combat.heavyEcho", "add": 0.12 }],
+        "work": [{ "stat": "luck.firstMul", "add": 0.3 }]
+      },
+      {
+        "natures": ["shadow", "water"],
+        "name": "깊은 소",
+        "gear": [{ "stat": "combat.dashCut", "add": 0.25 }],
+        "work": [{ "stat": "luck.mul", "mul": 0.06 }]
+      },
+      {
+        "natures": ["shadow", "light"],
+        "name": "달무리",
+        "gear": [{ "stat": "luck.explore", "add": 2 }],
+        "work": [
+          { "stat": "luck.all", "add": 1 },
+          { "stat": "luck.epicMul", "mul": 0.08 }
+        ]
+      },
+      {
+        "natures": ["earth", "earth"],
+        "name": "너럭바위",
+        "gear": [{ "stat": "combat.hp", "mul": 0.03 }],
+        "work": [{ "stat": "round.yield", "add": 0.03 }]
+      },
+      {
+        "natures": ["earth", "fire"],
+        "name": "가마터",
+        "gear": [{ "stat": "combat.heavyStop", "add": 200 }],
+        "work": [{ "stat": "variety.firstMul", "mul": 0.2 }]
+      },
+      {
+        "natures": ["earth", "water"],
+        "name": "젖은 흙",
+        "gear": [{ "stat": "combat.endure", "add": 0.06 }],
+        "work": [
+          { "stat": "round.yield", "add": 0.02 },
+          { "stat": "luck.all", "add": 1 }
+        ]
+      },
+      {
+        "natures": ["earth", "light"],
+        "name": "볕든 밭",
+        "gear": [{ "stat": "combat.foodMul", "add": 0.15 }],
+        "work": [
+          { "stat": "round.yield", "add": 0.02 },
+          { "stat": "luck.epicMul", "mul": 0.05 }
+        ]
+      },
+      {
+        "natures": ["fire", "fire"],
+        "name": "잉걸불",
+        "gear": [{ "stat": "combat.attack", "mul": 0.03 }],
+        "work": [{ "stat": "variety.firstMul", "mul": 0.3 }]
+      },
+      {
+        "natures": ["fire", "water"],
+        "name": "김 서린 솥",
+        "gear": [{ "stat": "combat.quick", "add": 0.04 }],
+        "work": [
+          { "stat": "variety.firstMul", "mul": 0.1 },
+          { "stat": "round.yield", "add": 0.015 }
+        ]
+      },
+      {
+        "natures": ["fire", "light"],
+        "name": "한낮",
+        "gear": [{ "stat": "combat.open", "mul": 0.06 }],
+        "work": [
+          { "stat": "luck.firstMul", "add": 0.2 },
+          { "stat": "luck.epicMul", "mul": 0.05 }
+        ]
+      },
+      {
+        "natures": ["water", "water"],
+        "name": "여울",
+        "gear": [
+          { "stat": "combat.dashes", "add": 1, "once": true },
+          { "stat": "combat.hp", "add": 3 }
+        ],
+        "work": [{ "stat": "luck.mul", "mul": 0.08 }]
+      },
+      {
+        "natures": ["water", "light"],
+        "name": "윤슬",
+        "gear": [{ "stat": "combat.hp", "add": 8 }],
+        "work": [
+          { "stat": "luck.mul", "mul": 0.04 },
+          { "stat": "luck.epicMul", "mul": 0.05 }
+        ]
+      },
+      {
+        "natures": ["light", "light"],
+        "name": "새벽빛",
+        "gear": [
+          { "stat": "combat.steady", "add": 1, "once": true },
+          { "stat": "combat.attack", "mul": 0.01 }
+        ],
+        "work": [{ "stat": "luck.all", "add": 3 }]
+      }
+    ]
   }
 }

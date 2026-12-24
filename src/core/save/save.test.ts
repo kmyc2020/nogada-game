@@ -300,7 +300,14 @@ describe('마이그레이션', () => {
     const { raw, state } = fixtureOf(9);
     expect(raw.state.stats['money.earned']).toBeUndefined();
     expect(state.stats['money.earned']).toBeGreaterThan(0);
-    expect(state.gear).toEqual({ plus: {}, quality: {}, trait: {}, wear: {}, keen: {} });
+    expect(state.gear).toEqual({
+      plus: {},
+      quality: {},
+      trait: {},
+      wear: {},
+      keen: {},
+      gems: {},
+    });
     expect(state.explore).toEqual({});
   });
 

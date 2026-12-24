@@ -124,6 +124,14 @@ export type GameEvent =
   | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
   | { type: 'gear/broke'; toolId: string }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
+  /** fresh: 이 짝을 처음 이뤘다 */
+  | {
+      type: 'gear/gemmed';
+      toolId: string;
+      itemId: string | null;
+      pair: string | null;
+      fresh: boolean;
+    }
   /** level = 단계가 올랐으면 새 단계 */
   | { type: 'pet/fed'; petId: string; itemId: string; qty: number; level: number | null }
   | { type: 'pet/treated'; petId: string; itemId: string; way: string; rank: number }

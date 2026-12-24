@@ -97,6 +97,7 @@ import {
   roadNow,
   takeRoad,
 } from './road';
+import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
   engraveBlock,
   engraveCost,
@@ -750,6 +751,26 @@ const handlers: HandlerTable = {
     draft.gear.trait[toolId] = traitId;
     draft.stats['spent.gear'] = (draft.stats['spent.gear'] ?? 0) + cost.money;
     ctx.emit({ type: 'gear/engraved', toolId, traitId, price: cost.money });
+  },
+  'gear/gem': (draft, { toolId, at, itemId }, ctx) => {
+    const { data, before } = ctx;
+    const block = gemBlock(before, data, toolId, at, itemId);
+    if (block) return ctx.reject(block);
+    const gems = [...gemsIn(before, toolId)];
+    if (itemId && !removeFromInventory(draft.inventory, itemId, 1))
+      return ctx.reject('not-enough-items');
+    const [out] = itemId ? gems.splice(at, 1, itemId) : gems.splice(at, 1);
+    if (out) {
+      if (!canStore(draft, data, out, 1)) return ctx.reject('storage-full');
+      addToInventory(draft.inventory, out, 1);
+    }
+    if (gems.length > 0) draft.gear.gems[toolId] = gems;
+    else delete draft.gear.gems[toolId];
+    const found = pairOf(data, gems);
+    const record = found && pairRecord(gemUse(data, data.toolById[toolId]!), found.pair);
+    const fresh = !!record && !draft.stats[record];
+    if (fresh) draft.stats[record] = 1;
+    ctx.emit({ type: 'gear/gemmed', toolId, itemId, pair: found?.pair.name ?? null, fresh });
   },
   'pet/feed': (draft, { pet, itemId, qty }, ctx) => {
     const { data, before } = ctx;

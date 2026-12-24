@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from './index';
-import { packGameData, unpackGameData } from './pack';
+import { dropNotes, packGameData, unpackGameData } from './pack';
 
 describe('데이터 싸기(M7-06)', () => {
   const data = getGameData();
@@ -11,6 +11,15 @@ describe('데이터 싸기(M7-06)', () => {
     for (const item of back.items) expect(back.itemById[item.id]).toBe(item);
     for (const tool of back.tools) expect(back.toolById[tool.id]).toBe(tool);
     expect(back.jobs.explore.sites[0]).toBe(back.trailById[back.jobs.explore.sites[0]!.id]);
+  });
+  it('개발 메모만 빼고, 화면에 나오는 메모와 원본은 그대로 둔다', () => {
+    const slim = dropNotes(data);
+    expect(slim.stats.some((s) => 'note' in s)).toBe(false);
+    expect(slim.statById[slim.stats[0]!.id]).toBe(slim.stats[0]);
+    expect(slim.world).toEqual(data.world);
+    expect(slim.reputation).toEqual(data.reputation);
+    expect(slim.bank).toEqual(data.bank);
+    expect(data.stats.some((s) => 'note' in s)).toBe(true);
   });
   it('두 번 적지 않아 원본보다 크게 늘지 않는다', () => {
     expect(packed.length).toBeLessThan(JSON.stringify(data).length * 0.75);
