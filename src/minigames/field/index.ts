@@ -716,7 +716,8 @@ export function createFieldScene(
   /** 돌문을 두드린다: 우두머리가 뛰쳐나와 그 자리에서 싸운다 */
   function knock(d: PlanDoor) {
     if (shut.get(d.id) !== null) say(label('doorShut'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
-    else if (minutesLeft < params.doorMin)
+    // 굴 안에서는 싸움에 시간이 들지 않는다(한 층 내려갈 때 든다)
+    else if (trip.hole?.kind !== 'down' && minutesLeft < params.doorMin)
       say(label('doorLate'), d.at[0], d.at[1] - 104, 15, '#5c5c5c');
     else {
       const look = plan.peek?.(d);

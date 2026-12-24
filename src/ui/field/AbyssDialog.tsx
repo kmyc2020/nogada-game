@@ -116,7 +116,13 @@ function TrialDoor({ onGo }: { onGo(): void }) {
 }
 
 /** 이어 달리기에서 하나를 이긴 뒤, 또는 하는 중에 보는 창 */
-export function TrialNext(props: { onNext(): void; onUp(): void; onClose(): void }) {
+export function TrialNext(props: {
+  /** 싸우는 동안에는 그만두고 빠져나갈 수 없다 */
+  fighting: boolean;
+  onNext(): void;
+  onUp(): void;
+  onClose(): void;
+}) {
   const { data } = useGameContext();
   const run = useGame(abyssOf);
   const best = useGame((s) => s.stats[TRIAL_STAT.best] ?? 0);
@@ -136,7 +142,13 @@ export function TrialNext(props: { onNext(): void; onUp(): void; onClose(): void
       {next && <p>{t.trial.next(next.name)}</p>}
       <div class="button-row">
         {!done && (
-          <button type="button" class="button" onClick={props.onUp} data-testid="trial-quit">
+          <button
+            type="button"
+            class="button"
+            disabled={props.fighting}
+            onClick={props.onUp}
+            data-testid="trial-quit"
+          >
             {t.trial.quit}
           </button>
         )}

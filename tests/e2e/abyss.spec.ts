@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readyToExplore } from './exploreDriver';
 import { calm, FIELD, fieldView, walkNear } from './fieldDriver';
+import { e2eData as data } from './gameData';
 import { gameState, waitForMinigame } from './helpers';
 
 const HOLE = { x: 330, y: 1266 };
@@ -63,4 +64,75 @@ test('층을 비우면 구멍이 열리고, 힘을 골라 다음 층으로 내�
 test('최종 보스를 이기기 전에는 무엇을 해야 하는지 알려 준다', async ({ page }) => {
   await atHole(page, false);
   await expect(page.getByTestId('abyss-locked')).toBeVisible();
+});
+
+/** 최종 보스 다섯을 모두 이긴 사람이, 하루가 minutes분 남은 때에 구멍 앞에서 창을 열었다 */
+async function atTrial(page: Page, minutes: number) {
+  await atHole(page);
+  await page.getByTestId('abyss-from-1').waitFor();
+  const at = data.game.calendar.dayEndHour * 60 - minutes;
+  const doors = data.fields.fields
+    .flatMap((f) => f.doors)
+    .filter((d) => d.guard?.rank === 'final')
+    .map((d) => d.id);
+  await page.evaluate(
+    ({ at, doors }) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      for (const id of doors) s.fields.doors[id] = 1;
+      s.clock.hour = Math.floor(at / 60);
+      s.clock.minute = at % 60;
+      api.replaceState(s);
+    },
+    { at, doors },
+  );
+  await page.getByTestId('trial-go').click();
+}
+
+test('이어 달리기: 시간이 모자라면 알려만 주고, 달리는 동안에는 저녁 창이 끼어들지 않는다', async ({
+  page,
+}) => {
+  await atTrial(page, 45);
+  await expect(page.getByTestId('field-toast')).toContainText('시간이 모자랍니다');
+  await expect(page.getByTestId('field-dusk')).toBeHidden();
+  expect(await run(page)).toBeNull();
+
+  await page.keyboard.press('KeyE');
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.clock.hour -= 1;
+    s.clock.minute = 60 - 45;
+    api.replaceState(s);
+  });
+  await page.getByTestId('trial-go').click();
+  await expect.poll(async () => (await run(page))?.trial).toBe(0);
+  // 넷째 문 앞, 저녁이 다 된 때
+  await page.evaluate((end) => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    Object.assign(s.fields.out!.abyss!, { floor: 3, beaten: [0] });
+    s.clock.hour = end - 1;
+    s.clock.minute = 25;
+    api.replaceState(s);
+    api.flush();
+  }, data.game.calendar.dayEndHour);
+  await page.reload();
+  await waitForMinigame(page, FIELD);
+  await page.getByTestId('field-map').click();
+  await page.getByTestId('trial-on').click();
+  await expect.poll(async () => (await run(page))?.floor).toBe(4);
+  await expect(page.getByTestId('field-dusk')).toBeHidden();
+
+  // 싸우는 동안에는 그만둘 수 없다
+  await page.keyboard.down('KeyW');
+  await expect(async () => {
+    await page.keyboard.press('KeyE');
+    await expect(page.getByTestId('peek-go')).toBeVisible({ timeout: 300 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.up('KeyW');
+  await page.getByTestId('peek-go').click();
+  await expect.poll(async () => (await fieldView(page)).phase).toBe('fight');
+  await page.getByTestId('field-map').click();
+  await expect(page.getByTestId('trial-quit')).toBeDisabled();
 });

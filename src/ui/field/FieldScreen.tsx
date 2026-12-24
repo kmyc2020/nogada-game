@@ -263,7 +263,9 @@ export function FieldScreen(props: {
   function act(action: Action): ReportReply {
     const before = game.getState();
     const wasIn = before.fields.out?.at ?? null;
-    const soon = !!before.fields.out && isDusk(before, data);
+    // 이어 달리는 동안에는 저녁 창이 끼어들지 않고, 올라온 뒤에 뜬다
+    const racing = (s: GameState) => typeof abyssOf(s)?.trial === 'number';
+    const soon = !!before.fields.out && !racing(before) && isDusk(before, data);
     // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
     from.current = action.type === 'abyss/up' ? FROM_HOLE : wasIn;
     const events = game.dispatch(action);
@@ -272,7 +274,9 @@ export function FieldScreen(props: {
     const no = events.find((e) => e.type === 'action/rejected');
     const minutesLeft = minutesLeftOf(after, data);
     if (no?.type === 'action/rejected') {
-      if (no.reason === 'not-enough-time') setOpen('dusk');
+      // 이어 달리기는 저녁이 되기 전에도 시간이 모자랄 수 있다
+      if (no.reason === 'not-enough-time' && (action.type !== 'abyss/trial' || isDusk(after, data)))
+        setOpen('dusk');
       else if (no.reason === 'locked' && action.type === 'field/go' && data.fieldById[action.to])
         // 무엇을 해야 열리는지 남은 것만 알려 준다
         setToast(t.pathLocked(leftText(after, data, data.fieldById[action.to]!.unlock)));
@@ -289,7 +293,7 @@ export function FieldScreen(props: {
       );
     else {
       grown.current.push(...events.filter((e) => GROWTH.has(e.type)));
-      if (!soon && isDusk(after, data)) setOpen('dusk');
+      if (!soon && !racing(after) && isDusk(after, data)) setOpen('dusk');
       // 한꺼번에 온 소식은 한 칸에 모아 서로 덮지 않게 한다
       const news = [
         ...events.flatMap((e) =>
@@ -413,6 +417,7 @@ export function FieldScreen(props: {
       )}
       {v.trial && !props.covered && (open === 'hole' || open === 'map') && (
         <TrialNext
+          fighting={inspect.current?.()?.phase === 'fight'}
           onNext={() => {
             setOpen(null);
             act({ type: 'abyss/down', boon: null });
