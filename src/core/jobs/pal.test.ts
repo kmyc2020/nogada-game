@@ -45,7 +45,12 @@ describe('판 재주', () => {
   it('모든 펫이 재주를 하나는 갖고, 데리고 있을 때만 제 일에서 돕는다', () => {
     for (const def of data.pets.pets) {
       const s = withPet(def.id);
-      for (const x of def.play) expect(palsFor(s, data, x.job)).toMatchObject([{ petId: def.id }]);
+      for (const { job } of def.play) {
+        const own = def.play.filter((x) => x.job === job);
+        expect(palsFor(s, data, job).map((p) => [p.petId, p.trick])).toEqual(
+          own.map((x) => [def.id, x.trick]),
+        );
+      }
       s.pets.with = [];
       for (const x of def.play) expect(palsFor(s, data, x.job)).toEqual([]);
     }

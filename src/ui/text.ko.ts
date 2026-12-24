@@ -819,6 +819,7 @@ export const text = {
       empty: '빈 돌이에요',
       hardHit: '단단한 돌이에요 — 한 번 더!',
       palDig: '{pal}, 단단한 돌을 단번에 팠어요!',
+      palSmelt: '{pal}, 단단한 돌을 한꺼번에 녹였어요!',
       palBurrow: '{pal}, 안전한 칸을 미리 파 뒀어요',
       marked: '표시한 돌이에요 (표시를 풀면 팔 수 있어요)',
       alreadyDug: '이미 판 자리예요',
@@ -944,6 +945,8 @@ export const text = {
       average: '평균 {score}점 · {quality}',
       ready: '손질을 고르세요 (①②③ = 고르면 갈 눈금)',
       inBand: '{action} — 딱 맞았어요',
+      pal_ember: '{pal}, 화덕을 품고 앉았어요. 쇠가 식지 않아요!',
+      pal_rack: '{pal}, 은빛 그물에 한 묶음 더 널었어요!',
       nearBand: '{action} — 조금 벗어났어요',
       offBand: '{action} — 많이 벗어났어요',
       done: '다 됐어요! {quality}',
@@ -1105,6 +1108,8 @@ export const text = {
     joined: (name: string) => `✨ ${name}!`,
     joinedAs: (name: string, follows: boolean) =>
       follows ? `${name}, 이제 따라다녀요!` : `${name}, 마당으로 먼저 갔어요!`,
+    egg: (name: string) => `🥚 ${name}을 품에 넣었어요! 부뚜막에서 음식을 주면 깨어나요`,
+    eggOdds: (name: string, percent: number) => `🥚 ${name} · 이기면 ${percent}%로 알을 남겨요`,
     strange: '낯선 펫',
     petOdds: (name: string, percent: number) => `${name} · 이기면 ${percent}%로 따라와요`,
     peek: {

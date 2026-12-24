@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { doorBeaten, doorFoeId, doorOpensOn } from '../../core/field';
 import { isSealed } from '../../core/hunts';
-import { waystones } from '../../core/road';
+import { crossMinOf, waystones } from '../../core/road';
 import { minutesLeftOf } from '../../core/time';
 import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
@@ -31,9 +31,9 @@ export function WaystoneWindow({ state, data }: WindowProps) {
       </p>
     );
   const now = fitPack(state, data, pack, site);
-  const { crossMin, doorMin } = data.fields.params;
+  const { doorMin } = data.fields.params;
   const weapon = state.tools.equipped[data.jobs.explore.toolSlot];
-  const noTime = minutesLeftOf(state, data) < crossMin + doorMin;
+  const noTime = minutesLeftOf(state, data) < crossMinOf(state, data, null, false) + doorMin;
   const block = !weapon ? text.village.trail.noWeapon : noTime ? text.work.noTime : null;
   return (
     <div class="stack" data-testid="waystone">

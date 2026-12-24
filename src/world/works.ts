@@ -631,3 +631,34 @@ export function drawGuard(g: Ctx, x: number, y: number, now: number, lit: boolea
   g.fillStyle = '#e8799a';
   g.fillRect(x - 17, y - 4.8, 2.4, 1.8);
 }
+
+/** 부뚜막 곁 짚둥지에서 품는 알(M8-06c). 가끔 흔들린다 */
+export function drawEgg(g: Ctx, x: number, y: number, color: string, now: number): void {
+  shadow(g, x, y + 2, 11);
+  g.fillStyle = '#d9a94e';
+  g.beginPath();
+  g.ellipse(x, y, 11, 5, 0, 0, Math.PI * 2);
+  g.fill();
+  const wake = Math.max(0, Math.sin(now / 900));
+  g.save();
+  g.translate(x, y);
+  g.rotate(Math.sin(now / 60) * 0.12 * wake ** 6);
+  g.fillStyle = color;
+  g.strokeStyle = '#fffdf5';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.ellipse(0, -9, 7.5, 10, 0, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  for (const [dx, dy] of [
+    [-3, -13],
+    [3, -9],
+    [-1, -5],
+  ] as const) {
+    g.beginPath();
+    g.arc(dx, dy, 1.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}

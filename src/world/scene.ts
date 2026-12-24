@@ -32,7 +32,7 @@ import {
 import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
-import { drawBeacon, drawBonfire, drawGuard, drawLamps, drawWork } from './works';
+import { drawBeacon, drawBonfire, drawEgg, drawGuard, drawLamps, drawWork } from './works';
 import {
   buildWalkMap,
   findPath,
@@ -792,6 +792,20 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
             now,
           ),
       });
+      if (p.art.kind === 'hearth')
+        view.eggs.forEach((color, i) =>
+          items.push({
+            y: p.art.y + p.art.h + 6,
+            draw: () =>
+              drawEgg(
+                g,
+                p.art.x - 10 - i * 17,
+                p.art.y + p.art.h + 4,
+                color,
+                calm ? 0 : now + i * 700,
+              ),
+          }),
+        );
       if (p.keeper?.pos)
         addPerson(items, {
           x: p.keeper.pos[0],

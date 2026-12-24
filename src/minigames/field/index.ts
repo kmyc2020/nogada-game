@@ -170,6 +170,8 @@ interface Note extends Point {
 const FEET = 12;
 const FOOT_R = 7;
 /** 테두리가 그어지는 동안은 아직 싸우지 않는다 */
+/** 등에 타면 걷는 것보다 얼마나 빠른지 */
+const RIDE = 1.35;
 const RING_MS = 420;
 const RING_OUT_MS = 350;
 const NOTE_MS = 1100;
@@ -698,10 +700,23 @@ export function createFieldScene(
   }
 
   /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
+  /** 흰 범 새끼의 등에 타고 있는지(M8-06c). 싸울 때는 내려선다 */
+  const riding = (p: DuelPet) => p.id === trip.mount;
+  const onBack = () => ({
+    x: me.x,
+    y: me.y + 6,
+    moving: me.moving,
+    ...(Math.abs(Math.cos(me.dir)) > 0.1 && { face: Math.cos(me.dir) }),
+  });
   function followMe(dt: number) {
     const side = Math.cos(me.dir) > 0 ? -26 : 26;
+    if (pet && riding(pet)) {
+      Object.assign(petAt, onBack());
+      return trot(buddyAt, me.x + side, me.y + 14, dt);
+    }
     trot(petAt, me.x + side, me.y + 14, dt);
-    trot(buddyAt, me.x + side * 2, me.y + 20, dt);
+    if (buddy && riding(buddy)) Object.assign(buddyAt, onBack());
+    else trot(buddyAt, me.x + side * 2, me.y + 20, dt);
   }
   function trot(at: typeof petAt, tx: number, ty: number, dt: number) {
     const d = Math.hypot(tx - at.x, ty - at.y);
@@ -868,7 +883,9 @@ export function createFieldScene(
       }
       if (me.swing && now >= me.swing.at + weapon.light.duration) me.swing = null;
     }
-    const v = me.dash ? cfg.dash.speed : speed.walk * (me.swing ? cfg.slow : 1);
+    const v = me.dash
+      ? cfg.dash.speed
+      : speed.walk * (me.swing ? cfg.slow : 1) * (trip.mount ? RIDE : 1);
     step(walkable, me, (me.dash ? me.dash.dx : mx) * v * dt, (me.dash ? me.dash.dy : my) * v * dt);
     if (me.moving && !me.swing) me.dir = Math.atan2(my, mx);
     for (const n of nodes) push(n.taken ? null : n, 27);
@@ -1091,7 +1108,11 @@ export function createFieldScene(
   }
 
   function paintMe(g: Ctx) {
+    g.save();
+    if (trip.mount && !fight)
+      g.translate(0, -17 - (me.moving ? Math.abs(Math.sin(now / 85)) * 5 : 0));
     drawHero(g, { me, t: now, now, cfg, weapon, glow: fighter.glow, blade: fighter.blade });
+    g.restore();
   }
 
   /** 싸움터가 그어진 정도 */
@@ -1205,10 +1226,12 @@ export function createFieldScene(
       if (!fight && friend)
         items.push({
           x: at.x,
-          y: at.y + 9,
+          // 등에 탔으면 바로 뒤(아래)에 그린다
+          y: riding(friend) ? me.y + FEET - 0.1 : at.y + 9,
           draw: () =>
             drawPet(g, friend.emoji, at.x, at.y, now, {
               ...at,
+              size: riding(friend) ? 46 : 22,
               ribbon: friend.ribbon,
               glow: friend.glow,
             }),

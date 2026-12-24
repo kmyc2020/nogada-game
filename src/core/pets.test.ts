@@ -258,15 +258,15 @@ describe('함께하는 자리(M8-10e)', () => {
   it('알아서 고르면 앞의 둘은 두고 등급 높은 차례로, 같은 종류와 일터의 펫은 빼고 채운다', () => {
     let s = crowd(30);
     const [cat, hen] = [s.pets.owned[0]!, s.pets.owned[1]!];
-    const epic = petsOf(s, data).filter((p) => p.def.rarity === 'epic');
-    befriend(s, epic[1]!.def);
+    const best = petsOf(s, data).filter((p) => p.def.rarity === 'legend');
+    befriend(s, best[1]!.def);
     s.pets.with = [cat.no, hen.no];
-    s.pets.posts = { 'post.fishery': [epic[0]!.own.no] };
+    s.pets.posts = { 'post.fishery': [best[0]!.own.no] };
     s = act(s, { type: 'pet/team' }).state;
     expect(s.pets.with).toHaveLength(5);
     expect(s.pets.with.slice(0, 2)).toEqual([cat.no, hen.no]);
-    expect(s.pets.with.slice(2)).toEqual(epic.slice(1, 4).map((p) => p.own.no));
-    expect(s.pets.posts).toEqual({ 'post.fishery': [epic[0]!.own.no] });
+    expect(s.pets.with.slice(2)).toEqual(best.slice(1, 4).map((p) => p.own.no));
+    expect(s.pets.posts).toEqual({ 'post.fishery': [best[0]!.own.no] });
   });
 
   it('물약과 음식은 며칠 자리를 늘리고, 다 되면 뒤의 펫부터 마당으로 간다', () => {

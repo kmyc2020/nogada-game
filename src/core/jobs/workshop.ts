@@ -12,9 +12,10 @@
 import type { GameData, RecipeDef } from '../../data';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
-import { craftBatches, craftInputs, craftOutput, usableQty } from '../workshop';
+import { craftBatches, craftInputs, craftOutput, RACK, usableQty } from '../workshop';
 import { hasTrick } from '../fame';
 import { mendTool } from '../repair';
+import { palsFor, palUses, type Pal } from './pal';
 
 export interface WorkshopAction {
   name: string;
@@ -49,6 +50,8 @@ export interface WorkshopPlan {
   batches: number;
   /** 한 번 더 벼리기(M8-07d 비법 행위): 덤 차례. 재료 한 벌이 더 있어야 한다 */
   extra?: { drift: number; band: [number, number] };
+  /** 함께 온 펫. 숯돼지가 있으면 화덕의 쇠가 저절로 식지 않는다(M8-06c) */
+  pals: Pal[];
   /** 이름 새기기(M8-09b 비법 행위): 모든 차례를 맞추면 하나가 전설 물건이 된다 */
   naming?: boolean;
 }
@@ -87,7 +90,13 @@ export function makeWorkshopPlan(
   if (!facility) throw new Error(`공방 설비가 아닙니다: ${recipe.facility}`);
   const rng = deriveRng(state.meta.seed, config.id, day, hour, recipe.id);
   const start = rng.int(p.start[0], p.start[1]);
-  const drifts = facility.bands.map(() => rng.int(facility.drift[0], facility.drift[1]));
+  // 숯돼지는 화덕에서, 꼬마 거미는 건조대에서만 거든다
+  const forge = facility.slot === data.gear.repair.hand.facility;
+  const pals = palsFor(state, data, config.id).filter((x) =>
+    x.trick === 'ember' ? forge : facility.slot === RACK,
+  );
+  const warm = (n: number) => (palUses({ pals }, 'ember') > 0 ? Math.max(0, n) : n);
+  const drifts = facility.bands.map(() => warm(rng.int(facility.drift[0], facility.drift[1])));
   const { inputs } = recipe;
   const batches = inputs ? craftBatches(state, data, { ...recipe, inputs }) : 1;
   const bands = facility.bands.map((b): [number, number] => [b - p.bandHalf, b + p.bandHalf]);
@@ -111,10 +120,11 @@ export function makeWorkshopPlan(
     actions: facility.actions.map((a) => ({ ...a })),
     qualityThresholds: [...p.qualityThresholds],
     batches,
+    pals,
     ...(!!inputs && !state.today.named && hasTrick(state, data, config.id, 3) && { naming: true }),
     ...(spare &&
       hasTrick(state, data, config.id) && {
-        extra: { drift: more.int(...facility.drift), band: bands.at(-1)! },
+        extra: { drift: warm(more.int(...facility.drift)), band: bands.at(-1)! },
       }),
   };
 }

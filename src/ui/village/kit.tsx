@@ -520,11 +520,15 @@ export function joinedText(data: GameData, e: Extract<GameEvent, { type: 'pet/jo
   return `${emoji} ${text.field.joinedAs(`${attr.emoji} ${attr.name}빛 ${name}`, e.follows)}`;
 }
 
+/** 최종 보스가 알을 남겼다(M8-06c) */
+export const eggText = (data: GameData, itemId: string): string =>
+  text.field.egg(data.itemById[itemId]!.name);
+
 /** 이 적을 이기면 따라올 수 있는 펫과 지금의 확률 */
 export function petOddsText(state: GameState, data: GameData, foeId: string): string | null {
   const found = petChance(state, data, foeId);
   if (!found || found.chance <= 0) return null;
   const { def, chance } = found;
   const name = knewPet(state, def.id) ? `${def.emoji} ${def.name}` : `❔ ${text.field.strange}`;
-  return text.field.petOdds(name, Math.round(chance * 100));
+  return text.field[def.from!.egg ? 'eggOdds' : 'petOdds'](name, Math.round(chance * 100));
 }

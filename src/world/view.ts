@@ -41,6 +41,7 @@ import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../d
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { HAPPENING_GOAL, type HappeningView } from './happening';
+import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
 import type { WorkLook } from './works';
 
@@ -78,6 +79,8 @@ export interface WorldView {
   works: Record<string, WorkLook>;
   /** 최종 보스를 이겨 이 마을에 남은 것(M8-06b) */
   changes: VillageChange[];
+  /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
+  eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
   pets: { emoji: string; ribbon: PetRibbon | null; glow: string | null }[];
   /** 동료 마당: 단계와 쉬고 있는 동료들 */
@@ -429,6 +432,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
         workLook(state, data, w.id),
       ]),
     ),
+    eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: companions(state, data).map((p) => ({
       emoji: p.def.emoji,

@@ -13,6 +13,7 @@ import {
   castAt,
   EMPTY_FISHING_RESULT,
   landAt,
+  herded,
   shadowsOf,
   type FishingCatchOption,
   type FishingPlan,
@@ -136,6 +137,7 @@ export function createFishingScene(
   };
 
   let fetched = 0;
+  let preyAt: number | null = null;
   /** 다 걸었다가 놓친 고기는 펫이 물어 온다. 에픽부터는 펫보다 크다 */
   const lose = (outcome: 'broke' | 'escaped', at: number, p: { fish: FishingCatchOption }) => {
     const big = isFind(p.fish) && plan.find?.grade !== 'rare';
@@ -165,6 +167,7 @@ export function createFishingScene(
   const startWaiting = (at: number) => {
     const c = castOf(castIndex);
     const wait = biteWaitSec(plan, c, distance) * 1000;
+    if (herded(plan, castOf(castIndex), taken())) pal.act(at, 'herd');
     phase = { kind: 'waiting', biteAt: at + wait, nibbles: c.nibbles.map((f) => at + f * wait) };
   };
 
@@ -453,8 +456,19 @@ export function createFishingScene(
   }
 
   function drawSchool(g: CanvasRenderingContext2D) {
+    // 새끼 이무기가 가장 귀한 그림자를 찌 앞으로 몰아온다(M8-06c)
+    const prey = phase.kind === 'waiting' ? herded(plan, castOf(castIndex), taken()) : undefined;
+    if (!prey) preyAt = null;
     for (const [i, s] of shadowsNow().entries()) {
-      const { x, y } = bobberPos(s.distance);
+      const from = bobberPos(s.distance);
+      let { x, y } = from;
+      if (prey && s.distance === prey.distance && s.itemId === prey.itemId) {
+        preyAt ??= now;
+        const k = Math.min(1, (now - preyAt) / 900);
+        const to = bobberPos();
+        x += (to.x - x) * k;
+        y += (to.y + 16 - y) * k;
+      }
       const glow = s.itemId === plan.find?.itemId;
       const power = plan.catches.find((o) => o.itemId === s.itemId)?.power ?? 1;
       const size = glow ? 22 : 10 + power * 5;

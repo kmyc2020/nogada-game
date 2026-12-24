@@ -96,6 +96,7 @@ export function miningLayout(
 
 type Note =
   | 'palDig'
+  | 'palSmelt'
   | 'found'
   | 'gem'
   | 'gemPart'
@@ -234,11 +235,17 @@ export function createMiningScene(
     const before = replay.collected.length;
     const savesBefore = replay.helmetSaves.length;
     const helpedBefore = replay.helped.length;
+    const meltedBefore = replay.melted;
     const cleavedBefore = replay.cleaved.length;
     replay = replayOf();
     if (replay.helped.length > helpedBefore) {
-      pal.act(at, 'dig', replay.helped.length);
-      say('palDig', at);
+      if (replay.melted > meltedBefore) {
+        pal.act(at, 'smelt');
+        say('palSmelt', at);
+      } else {
+        pal.act(at, 'dig', replay.helped.length - replay.melted);
+        say('palDig', at);
+      }
     } else if (replay.helmetSaves.length > savesBefore) say(saved(), at);
     else if (replay.collected.length > before) {
       const ore = replay.collected[replay.collected.length - 1];
@@ -850,7 +857,7 @@ export function createMiningScene(
               }
             : undefined,
       },
-      { dig: replay.helped.length },
+      { dig: replay.helped.length - replay.melted, smelt: replay.melted },
     );
 
     const message = messageFor();

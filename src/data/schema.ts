@@ -2238,7 +2238,14 @@ export const petSchema = z.strictObject({
     })
     .optional(),
   /** 이기면 따라나서는 적: 정예(foes)와 특이한 적(odd). 만나서 사귀는 동물에게는 없다 */
-  from: z.strictObject({ foes: z.array(contentId).min(1), odd: z.array(contentId) }).optional(),
+  from: z
+    .strictObject({
+      foes: z.array(contentId).min(1),
+      odd: z.array(contentId),
+      /** 따라나서는 대신 알을 남긴다(전설, M8-06c). 부뚜막에서 음식을 주면 깨어난다 */
+      egg: contentId.optional(),
+    })
+    .optional(),
   /** 좋아하는 것: 시장 분류 또는 물건 */
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
   /** 전투 재주. power의 뜻은 종류마다 다르다(core/duel) */
@@ -2254,6 +2261,8 @@ export const petSchema = z.strictObject({
    * 판 재주(M8-08e): 데리고 있으면 그 노가다 판에서 uses번 부린다.
    * catch 떨어지는 상자 받기 / fetch 놓친 고기 물어 오기 / dig 단단한 칸 단번에 파기 / burrow 안전한 칸 미리 파기 /
    * graze 잡초 먹기 / gulp 벌레 먹기 / pollen 심은 것을 하루 빨리 키우기 / hint 손님의 마지막 값 귀띔 / hold 떠나는 손님 붙잡기 / crowd 손님 더 부르기 /
+   * smelt 단단한 칸 여럿을 한꺼번에 녹이기 / ember 화덕이 식지 않음 / rack 말리는 묶음 더하기 / herd 귀한 그림자를 찌 앞으로 /
+   * ride 필드에서 타고 달리기 / scent 특이한 적 찾기 /
    * melt 단단한 칸이 한 번에 깨짐 / lure 큰 그림자 부르기 / breath 물질하는 숨 더하기 / scout 지도에 숨은 곳 비추기
    */
   play: z
@@ -2271,6 +2280,12 @@ export const petSchema = z.strictObject({
           'hold',
           'gulp',
           'crowd',
+          'smelt',
+          'ember',
+          'rack',
+          'herd',
+          'ride',
+          'scent',
           'melt',
           'lure',
           'breath',
@@ -2311,6 +2326,8 @@ const petGrade = z.strictObject({
   drop: z
     .strictObject({ unlock: conditionSchema, chance: ratio, miss: ratio, odd: ratio })
     .optional(),
+  /** 더 가져온 물건의 품질. 늘어난 몫을 양과 값에 나눈다(M8-06c) */
+  fine: z.number().int().positive().optional(),
   /** 같은 등급의 정수로 상한 올리기(M8-08f). help = 끝까지 올린 펫의 도움이 커지는 몫(배열이 처음 상한에서 끝날 때) */
   raise: z.strictObject({
     step: z.number().int().positive(),
@@ -2352,13 +2369,12 @@ export const petsSchema = z.strictObject({
   /** 등급마다: 레벨 상한과, 다섯 칸 배열(재주·도움)이 가리키는 레벨. drop = 싸워 이겨 얻는 확률 */
   grades: z.strictObject({ common: petGrade, rare: petGrade, epic: petGrade, legend: petGrade }),
   /**
-   * 승급(M8-10b): 윗등급 정수 essence개. help·helpDesc = 전설의 마을 도움(분야마다의 글),
-   * tricks = 그 등급에 같은 재주를 가진 펫이 없을 때의 값
+   * 승급(M8-10b): 윗등급 정수 essence개. tricks = 그 등급에 같은 재주를 가진 펫이 없을 때의 값.
+   * bowls = 알을 깨우는 음식 그릇 수(M8-06c)
    */
   promote: z.strictObject({
     essence: z.number().int().positive(),
-    help: byLevel,
-    helpDesc: z.record(petField, z.string().min(1).max(60)),
+    bowls: z.number().int().positive(),
     tricks: z.record(
       z.enum(['rare', 'epic', 'legend']),
       z.record(key, z.strictObject({ cooldownMs: byLevel, ms: byLevel, power: byLevel })),
@@ -3294,8 +3310,10 @@ export const fieldsSchema = z.strictObject({
   params: z.strictObject({
     /** 드는 시간(분): 필드 한 칸 넘기, 보통 적과 싸우기, 우두머리 문 */
     crossMin: z.number().int().positive(),
+    /** 흰 범 새끼를 타고 지날 때(M8-06c) */
+    rideMin: z.number().int().positive(),
     /** 특이한 적(M8-08d): 필드마다 하루에 나올 확률 */
-    odd: z.strictObject({ chance: ratio }),
+    odd: z.strictObject({ chance: ratio, /** 흰 범 새끼와 함께일 때(M8-06c) */ scent: ratio }),
     /** 숲의 노가다 자리에서 귀한 것이 나올 확률의 배율 */
     workLuck: z.number().min(1),
     fightMin: z.number().int().positive(),

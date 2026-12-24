@@ -213,3 +213,23 @@ test('숯덩이를 이긴 뒤에는 전설 방망이를 벼릴 수 있고, 집�
   await page.goto('/?try=bonfire');
   await expect(page.getByTestId('trophies')).toContainText('식은 숯덩이');
 });
+
+test('맛보기: 알에 음식을 먹여 전설 펫을 깨우고, 범을 타고 숲을 걷는다(M8-06c)', async ({
+  page,
+}) => {
+  await page.goto('?try=egg');
+  const pig = page.getByTestId('loot.egg_charcoal_pig');
+  await expect(pig).toHaveAttribute('data-bowls', '2');
+  await expect(page.getByTestId('loot.egg_white_cub')).toHaveAttribute('data-bowls', '0');
+  await page.getByTestId('meal-meal.herb_soup').click();
+  await page.getByTestId('give-loot.egg_white_cub').click();
+  await expect(page.getByTestId('loot.egg_white_cub')).toHaveAttribute('data-bowls', '1');
+  // 마지막 그릇이 속성을 정한다
+  await expect(page.getByTestId('give-loot.egg_charcoal_pig')).toContainText('바람');
+  await page.getByTestId('give-loot.egg_charcoal_pig').click();
+  await expect(page.getByTestId('egg-hatched')).toContainText('숯돼지');
+  await page.getByTestId('egg-close').click();
+  await expect(pig).toHaveCount(0);
+  await page.goto('?try=ride');
+  await expect(page.getByTestId('minigame-stage')).toBeVisible();
+});

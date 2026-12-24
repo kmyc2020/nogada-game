@@ -13,7 +13,7 @@ import {
   tripBlock,
   type CargoLot,
 } from '../../core/region';
-import { loadBlock, roadTo } from '../../core/road';
+import { crossMinOf, loadBlock, roadTo } from '../../core/road';
 import type { GameState, Lot } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -117,7 +117,7 @@ function Trip({ state, data, only }: Way) {
   };
   // 숲길이 이어져 있으면 짐을 지고 걸어갈 수도 있다(M8-08b ②)
   const road = roadTo(state, data, to);
-  const walkOnly = road ? (road.fields.length + 1) * data.fields.params.crossMin : 0;
+  const walkOnly = road ? (road.fields.length + 1) * crossMinOf(state, data, null, false) : 0;
   const canWalk = !!state.tools.equipped[data.jobs.explore.toolSlot];
   return (
     <section class="stack" data-testid="trip">

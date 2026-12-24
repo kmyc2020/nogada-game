@@ -21,6 +21,7 @@ import {
   tonicBlock,
   type Pet,
   type PetGrade,
+  petAttrs,
 } from '../../core/pets';
 import { itemCount } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -89,7 +90,7 @@ export function PetBag({ state, data, picked, onPick }: Props) {
         !many ||
         (matchesText(words(p), query) &&
           (!grade || petGrade(p.def) === grade) &&
-          (!attr || p.own.attr === attr) &&
+          (!attr || petAttrs(data, p).some((a) => a === attr)) &&
           (where === 'any' || whereIs(p) === where) &&
           (only !== 'capped' || expLeft(data, p) <= 0) &&
           (only !== 'raise' || raiseBlock(state, data, p.own.no) === null)),
@@ -210,7 +211,9 @@ export function PetBag({ state, data, picked, onPick }: Props) {
               emoji={def.emoji}
               grade={def.rarity && gradeLook(data, def.rarity)}
               name={def.name}
-              sub={`${attrLook(data, own.attr).emoji} ${ty.level(petLevel(data, { own, def }))}`}
+              sub={`${petAttrs(data, { own, def })
+                .map((a) => attrLook(data, a).emoji)
+                .join('')} ${ty.level(petLevel(data, { own, def }))}`}
               tone="up"
               badge={
                 on

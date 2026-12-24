@@ -185,6 +185,22 @@ const PRESETS: Record<string, Preset> = {
         addToInventory(s.inventory, id, 1);
     },
   },
+  // 전설 펫의 알 넷과 갓 지은 음식(M8-06c). 앞의 셋은 두 그릇씩 먹어서 한 그릇이면 깨어난다
+  egg: {
+    place: 'place.kitchen',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.stats[RECORD.earned] = 100_000;
+      s.self.xp = xpForLevel(data, 40);
+      const eggs = data.pets.pets.flatMap((p) => (p.from?.egg ? [{ id: p.id, ...p.from }] : []));
+      eggs.forEach(({ id, egg }, i) => {
+        addToInventory(s.inventory, egg!, 1);
+        if (i < 3) s.pets.gifts[id] = data.pets.promote.bowls - 1;
+      });
+      for (const id of ['meal.sea_stew', 'meal.herb_soup', 'meal.herb_bibim'])
+        addToInventory(s.inventory, id, 3, 0, 1);
+    },
+  },
   // 최종 보스를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불, 고갯길의 돌등, 집의 기념물이 보인다
   bonfire: {
     place: 'place.home',

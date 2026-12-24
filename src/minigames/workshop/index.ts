@@ -20,6 +20,8 @@ import {
   type WorkshopResult,
   type WorkshopState,
 } from '../../core/jobs/workshop';
+import { palName } from '../../core/jobs/pal';
+import { palActor } from '../engine/pal';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import type { InputEvent, Scene, SceneContext, StageView } from '../engine/types';
@@ -69,7 +71,8 @@ export function createWorkshopScene(
   let overAt: number | null = null;
   let finished = false;
 
-  const label = (key: string) => ctx.labels[key] ?? key;
+  const pal = palActor(plan.pals);
+  const label = (key: string) => (ctx.labels[key] ?? key).replace('{pal}', palName(plan.pals));
   const scores = () => states.slice(0, turns).map((s, t) => turnScore(plan, t, s.gauge));
   /** 차례를 다 마치고 한 번 더 벼릴지 고르는 중 */
   const mending = () => overAt === null && choices.length >= turns;
@@ -153,6 +156,7 @@ export function createWorkshopScene(
 
   return {
     update(_dtMs, input, t) {
+      if (now === 0 && plan.pals.length > 0) pal.act(t, plan.pals[0]!.trick);
       now = t;
       for (const e of input.events) onEvent(e);
       if (overAt !== null && now >= overAt + OVER_MS && !finished) {
@@ -166,6 +170,7 @@ export function createWorkshopScene(
       drawChart(g);
       drawButtons(g);
       drawHud(g, view);
+      pal.draw(g, now, { x: view.width - 34, y: 56, size: 30 });
     },
 
     currentResult: snapshot,
@@ -364,7 +369,12 @@ export function createWorkshopScene(
     );
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const shownNote = note && (now < note.until || overAt !== null) ? note.text : label('ready');
+    const shownNote =
+      note && (now < note.until || overAt !== null)
+        ? note.text
+        : label(
+            plan.pals.length > 0 && choices.length === 0 ? `pal_${plan.pals[0]!.trick}` : 'ready',
+          );
     const message = mending() ? label('extraAsk') : shownNote;
     g.font = 'bold 16px system-ui, sans-serif';
     const width = Math.min(w - 16, g.measureText(message).width + 28);

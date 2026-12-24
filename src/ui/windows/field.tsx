@@ -1,4 +1,5 @@
 /** 마을 문(M8-08a): 준비물을 챙겨 숲으로 걸어 나간다. 문 쪽으로 계속 걸으면 이 창 없이 바로 나선다 */
+import { crossMinOf } from '../../core/road';
 import { useState } from 'preact/hooks';
 import { bossTired } from '../../core/explore';
 import { blizzardAt, fieldSky, roadOf } from '../../core/field';
@@ -41,7 +42,7 @@ function Prepare({ state, data, field }: { state: GameState; data: GameData; fie
   );
   const now = fitPack(state, data, pack, site.id);
   const weapon = state.tools.equipped[data.jobs.explore.toolSlot];
-  const noTime = minutesLeftOf(state, data) < data.fields.params.crossMin;
+  const noTime = minutesLeftOf(state, data) < crossMinOf(state, data, null, false);
   const boss = data.combat.enemies.find((e) => e.id === site.boss.foe)!;
   const tired = bossTired(state, data, site.id);
   // 길의 양 끝이 마을이면 옆 마을까지 걸어갈 수 있다

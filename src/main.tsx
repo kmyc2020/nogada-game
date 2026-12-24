@@ -19,11 +19,11 @@ render(<ChunkWait failed={false} />, root);
 const trying = new URLSearchParams(location.search).get('try');
 Promise.all([
   import('./content'),
-  /^(field|road|secret|door|hunt|odd|pet)/.test(trying ?? '')
+  /^(field|road|secret|door|hunt|odd|pet|ride)/.test(trying ?? '')
     ? import('./ui/try/TryField').then((m) => m.TryField)
     : trying === 'pal'
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
-      : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire)$/.test(
+      : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire|egg)$/.test(
             trying ?? '',
           )
         ? import('./ui/try/TryVillage').then((m) => m.TryVillage)

@@ -12,6 +12,7 @@ import type { RejectReason } from './events';
 import { bossTired, foodHeal, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
 import { lostItemAt } from './neighbors';
+import { palsFor, palUses } from './jobs/pal';
 import { petsToMeet } from './pets';
 import { statValue } from './progression';
 import { rollFind } from './rarity';
@@ -287,7 +288,7 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
     }
     const { tip } = before.pets;
     const sure = tip?.day === day && tip.field === field.id;
-    meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`), sure);
+    meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`), sure, hasScent(before, data));
     today = { day, foes, nodes, rested: false, fed: false };
     draft.fields.days[field.id] = today;
   }
@@ -303,9 +304,20 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
   }
 }
 
+/** 특이한 적의 냄새를 맡는 펫과 함께인지(흰 범 새끼, M8-06c) */
+export const hasScent = (state: GameState, data: GameData): boolean =>
+  palUses({ pals: palsFor(state, data, data.jobs.explore.id) }, 'scent') > 0;
+
 /** 특이한 적: 가끔 오늘의 적 하나가 빛깔이 다른 것으로 바뀐다. sure = 순찰하던 펫이 보아 둔 자리 */
-function meetOdd(data: GameData, field: FieldDef, foes: FieldFoe[], rng: Rng, sure: boolean) {
-  const { chance } = data.fields.params.odd;
+function meetOdd(
+  data: GameData,
+  field: FieldDef,
+  foes: FieldFoe[],
+  rng: Rng,
+  sure: boolean,
+  scent: boolean,
+) {
+  const chance = data.fields.params.odd[scent ? 'scent' : 'chance'];
   const site = data.trailById[field.site]!;
   const odd = site.rooms.flatMap((r) =>
     r.kind === 'fight' && r.odd && r.odd in field.foes.rooms ? [r] : [],

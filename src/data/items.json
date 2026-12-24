@@ -594,6 +594,58 @@
     "note": "탐험에서 먹을 수도 있다"
   },
   {
+    "id": "loot.egg_charcoal_pig",
+    "name": "따끈한 알",
+    "emoji": "🥚",
+    "color": "#d9480f",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "품에 안으면 군고구마처럼 따끈합니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_tiny_spider",
+    "name": "안개 낀 알",
+    "emoji": "🥚",
+    "color": "#7d74a8",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "껍질 속에 안개가 돕니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_little_imugi",
+    "name": "찌릿한 알",
+    "emoji": "🥚",
+    "color": "#e67700",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "건드리면 손끝이 찌릿합니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
+    "id": "loot.egg_white_cub",
+    "name": "하얀 알",
+    "emoji": "🥚",
+    "color": "#748ffc",
+    "category": "loot",
+    "basePrice": 10,
+    "volume": 1,
+    "tags": ["loot"],
+    "wild": true,
+    "keep": true,
+    "note": "달빛처럼 희고 털이 보송합니다. 부뚜막에서 음식을 주면 깨어납니다"
+  },
+  {
     "id": "loot.fur",
     "name": "털뭉치",
     "emoji": "🧶",

@@ -17,6 +17,7 @@ import {
   type Pet,
   petWay,
   treatWay,
+  petAttrs,
 } from '../../core/pets';
 import { essenceOf, raiseBlock, raiseCost } from '../../core/essence';
 import {
@@ -147,6 +148,7 @@ function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: G
 function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
   const { foes } = pet.from!;
   const chance = petChance(state, data, foes[0]!)!.chance;
+  const { miss } = data.pets.grades[pet.rarity!].drop!;
   return (
     <Detail
       emoji="❔"
@@ -155,7 +157,7 @@ function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameD
       testId="pet-wild"
       still
     >
-      <p class="center">⚔️ {ty.beat}</p>
+      <p class="center">⚔️ {pet.from!.egg ? ty.beatEgg : ty.beat}</p>
       <div class="chips">
         {foes.map((id) => {
           const foe = data.combat.enemies.find((e) => e.id === id)!;
@@ -166,7 +168,9 @@ function Wild({ pet, state, data }: { pet: PetDef; state: GameState; data: GameD
           );
         })}
       </div>
-      <p class="center accent">{chance > 0 ? ty.odds(Math.round(chance * 100)) : ty.notYet}</p>
+      <p class="center accent">
+        {chance > 0 ? ty.odds(Math.round(chance * 100), Math.round(miss * 100)) : ty.notYet}
+      </p>
     </Detail>
   );
 }
@@ -189,7 +193,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
   const { exp } = own;
   const from = xpForLevel(data, level);
   const to = xpForLevel(data, level + 1);
-  const attr = attrLook(data, own.attr);
+  const attrs = petAttrs(data, mine).map((a) => attrLook(data, a));
   const together = state.pets.with.includes(own.no);
   const busy = !!state.jobs.active;
   const rate = helpRate(data, mine);
@@ -262,7 +266,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
     >
       <p class="center">
         <Chip testId="pet-attr">
-          {attr.emoji} {ty.attr(attr.name)}
+          {attrs.map((a) => a.emoji).join('')} {ty.attr(attrs.map((a) => a.name).join('·'))}
         </Chip>
       </p>
       <div class="plus-row">

@@ -1594,6 +1594,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         push(FILE_NAMES.pets, `${at}.attr`, '만나서 사귀는 동물은 속성이 정해져 있습니다');
     }
     if (from) {
+      if ((pet.rarity === 'legend') !== !!from.egg)
+        push(FILE_NAMES.pets, `${at}.from.egg`, '전설 펫만 알을 남깁니다');
+      if (from.egg) checkItemRef(from.egg, FILE_NAMES.pets, `${at}.from.egg`);
       if (!pet.rarity || !pets.grades[pet.rarity].drop)
         push(
           FILE_NAMES.pets,

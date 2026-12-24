@@ -2,6 +2,7 @@
   "note": "마을 밖 필드 (M8-08, LOOP §5). params = 드는 시간(분)·귀환 주문서·모닥불·걷는 빠르기·적의 눈치. fields = 필드마다 땅(areas)·소품·이어진 곳(exits)·모닥불·적과 줍는 것의 수와 자리. 적의 세기와 전리품은 explore.json site의 방(rooms)에 있다. deep = 희귀 재료가 있는 안쪽. doors = 돌문. guard가 없으면 그 산길의 우두머리, 있으면 정예(elite)·우두머리(boss)·큰 사냥(hunt)과 그 전리품. hunts = 큰 사냥의 흔적과 성질마다의 준비 넷(core/hunts). 소품은 scripts/make-fields.ts가 흩어 놓는다",
   "params": {
     "crossMin": 30,
+    "rideMin": 20,
     "fightMin": 20,
     "doorMin": 60,
     "lateHours": 2,
@@ -11,7 +12,7 @@
     "fireHeal": 1,
     "speed": { "walk": 161, "roam": 34, "chase": 104, "back": 62 },
     "sight": { "notice": 118, "noticeMs": 600, "lose": 235, "leash": 215 },
-    "odd": { "chance": 0.15 },
+    "odd": { "chance": 0.15, "scent": 0.45 },
     "workLuck": 1.5,
     "blizzard": { "weather": "weather.blizzard", "hp": 1.25, "damage": 1.2, "loot": 2 }
   },

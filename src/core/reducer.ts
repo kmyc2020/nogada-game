@@ -87,6 +87,7 @@ import { arrangePosts, orderBlock, postBlock, putAtPost, unpost } from './posts'
 import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } from './repair';
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
+import { eggBlock, feedEgg } from './eggs';
 import {
   crossMinOf,
   waystones,
@@ -309,8 +310,15 @@ function keptSupplies(
 
 /** 이긴 자리에서 펫이 따라나서면 알린다(M8-08e) */
 function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string): void {
-  const own = rollPet(draft, ctx.data, foeId);
-  if (!own) return;
+  const got = rollPet(draft, ctx.data, foeId);
+  if (!got) return;
+  const { own } = got;
+  if (!own) {
+    const itemId = got.def.from!.egg!;
+    intoBag(draft, ctx.data, [{ itemId, qty: 1 }]);
+    ctx.emit({ type: 'pet/egg', petId: got.def.id, itemId });
+    return;
+  }
   draft.fields.out!.met.push({ petId: own.kind, friend: true });
   ctx.emit({
     type: 'pet/joined',
@@ -823,6 +831,24 @@ const handlers: HandlerTable = {
     own.way = next;
     ctx.emit({ type: 'pet/treated', petId: own.kind, itemId, way: next.id, rank: next.rank });
   },
+  'pet/hatch': (draft, { egg, itemId, age, quality }, ctx) => {
+    const { data, before } = ctx;
+    const block = eggBlock(before, data, egg, { itemId, age });
+    if (block) return ctx.reject(block);
+    const same = (l: { age: number; quality: number }) => l.age === age && l.quality === quality;
+    if (!removeFromInventory(draft.inventory, itemId, 1, same))
+      return ctx.reject('not-enough-items');
+    const { def, bowls, own } = feedEgg(draft, data, egg, itemId);
+    if (!own) return ctx.emit({ type: 'pet/warmed', petId: def.id, bowls });
+    removeFromInventory(draft.inventory, egg, 1);
+    ctx.emit({
+      type: 'pet/joined',
+      petId: def.id,
+      no: own.no,
+      attr: own.attr,
+      follows: draft.pets.with.slice(0, data.pets.company).includes(own.no),
+    });
+  },
   'pet/take': (draft, { pet }, ctx) => {
     const found = pet === null ? null : petOf(ctx.before, ctx.data, pet);
     if (pet !== null && !found) return ctx.reject('unknown-pet');
@@ -1043,8 +1069,9 @@ const handlers: HandlerTable = {
     if (storageFree(before, data) <= 0) return ctx.reject('storage-full');
     if (isJobClosedByWeather(data, before.meta.seed, before.clock.day, job.id))
       return ctx.reject('weather-closed');
-    const { crossMin, doorMin } = data.fields.params;
-    if (minutesLeftOf(before, data) < crossMin + doorMin) return ctx.reject('not-enough-time');
+    const { doorMin } = data.fields.params;
+    if (minutesLeftOf(before, data) < crossMinOf(before, data, null, false) + doorMin)
+      return ctx.reject('not-enough-time');
     if (before.player.money < spot.door.fee) return ctx.reject('not-enough-money');
     spend(draft, spot.door.fee);
     draft.stats['spent.waystone'] = (draft.stats['spent.waystone'] ?? 0) + spot.door.fee;

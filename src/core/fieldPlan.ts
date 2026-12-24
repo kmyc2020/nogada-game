@@ -67,6 +67,8 @@ export interface FieldTrip {
   fighter: Fighter;
   /** 뒤따르는 둘째 펫. 싸우지는 않지만 숨은 곳은 연다 */
   buddy: DuelPet | null;
+  /** 등에 태워 주는 펫(M8-06c) */
+  mount: string | null;
   hp: number;
   belt: string[];
   bombs: number;
@@ -98,6 +100,9 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
     seed: `${state.meta.seed}/${field.id}/${today.day}`,
     fighter,
     buddy: buddy ? duelPet(data, buddy) : null,
+    mount:
+      companions(state, data).find((p) => p.def.play.some((x) => x.trick === 'ride'))?.def.id ??
+      null,
     hp: out.hp,
     belt: [...out.belt],
     bombs: out.bombs,

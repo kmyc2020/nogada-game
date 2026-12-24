@@ -7,7 +7,7 @@ import { moonOn } from './calendar';
 import { dishOf, todaysMeals } from './cooking';
 import type { GameEvent } from './events';
 import { gemOf, gemsIn } from './gems';
-import { companion } from './pets';
+import { companion, petAttrs } from './pets';
 import { isUnlocked, statValue } from './progression';
 import { gearInUse } from './repair';
 import { deriveRng } from './rng';
@@ -85,6 +85,19 @@ export const prepCount = (state: GameState, data: GameData, door: DoorDef): numb
   return nature ? prepsFor(state, data, nature).filter((p) => p.ok).length : 0;
 };
 
+/** 이 음식이 그 성질을 이기는 음식인지 */
+function fitsNature(data: GameData, { food }: HuntNature, itemId: string): boolean {
+  const parts = data.cooking.secrets.find((s) => s.item === itemId)?.items ?? [];
+  return (
+    food.items.some((id) => parts.includes(id)) ||
+    food.groups.some((g) => (dishOf(data, itemId)?.needs[g] ?? 0) > 0)
+  );
+}
+
+/** 이 음식이 이기는 첫 성질(드문 짝인 산삼부터 본다) */
+export const natureOfMeal = (data: GameData, itemId: string): HuntNature | null =>
+  [...data.fields.hunts.natures].reverse().find((n) => fitsNature(data, n, itemId)) ?? null;
+
 /** 이 성질에 맞는 준비 넷을 갖췄는지 */
 export function prepsFor(
   state: GameState,
@@ -94,16 +107,10 @@ export function prepsFor(
   const worn = data.slots
     .filter((slot) => slot.gear)
     .flatMap((slot) => gearInUse(state, data, slot.id)?.id ?? []);
-  const { food } = nature;
-  const ate = todaysMeals(state).some(({ itemId }) => {
-    const parts = data.cooking.secrets.find((s) => s.item === itemId)?.items ?? [];
-    return (
-      food.items.some((id) => parts.includes(id)) ||
-      food.groups.some((g) => (dishOf(data, itemId)?.needs[g] ?? 0) > 0)
-    );
-  });
+  const ate = todaysMeals(state).some(({ itemId }) => fitsNature(data, nature, itemId));
+  const pet = companion(state, data);
   return [
-    { kind: 'pet', ok: companion(state, data)?.own.attr === nature.pet },
+    { kind: 'pet', ok: !!pet && petAttrs(data, pet).some((a) => a === nature.pet) },
     { kind: 'food', ok: ate },
     {
       kind: 'gem',

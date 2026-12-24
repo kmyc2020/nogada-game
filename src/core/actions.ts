@@ -49,6 +49,8 @@ export type Action =
   | { type: 'pet/raise'; pet: number }
   /** 끝 레벨의 펫을 윗등급으로 올린다. itemId = 바칠 그 등급 재료 (M8-10b) */
   | { type: 'pet/promote'; pet: number; itemId: string }
+  /** 알에게 음식 한 그릇(M8-06c). 세 그릇이면 깨어난다 */
+  | { type: 'pet/hatch'; egg: string; itemId: string; age: number; quality: number }
   | { type: 'pet/build' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }

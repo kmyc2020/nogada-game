@@ -21,6 +21,8 @@ import {
   type Ingredient,
   type Swap,
 } from '../../core/cooking';
+import { eggsOf, mealAttr, type Egg } from '../../core/eggs';
+import type { GameEvent } from '../../core/events';
 import { mealSlots } from '../../core/pets';
 import { isSpoiled } from '../../core/market';
 import { itemCount } from '../../core/selectors';
@@ -32,6 +34,7 @@ import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { putPrefill, takePrefill } from '../village/prefill';
 import {
+  attrLook,
   Chip,
   Detail,
   effectText,
@@ -108,6 +111,9 @@ function Cook({ state, data }: WindowProps) {
     hints?: { itemId: string; mask: number }[];
   } | null>(null);
   const busy = !!state.jobs.active;
+  const eggs = eggsOf(state, data);
+  const { bowls } = data.pets.promote;
+  const [hatched, setHatched] = useState<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
 
   const left = (l: { itemId: string; age: number; quality: number; qty: number }) =>
     l.qty - pot.filter((p) => lotKeyOf(p) === lotKeyOf(l)).length;
@@ -161,10 +167,36 @@ function Cook({ state, data }: WindowProps) {
           <Effects data={data} itemId={meal.itemId} tier={meal.tier} />
         </div>
       ))}
+      {eggs.map((egg) => (
+        <div key={egg.itemId} class="egg" data-testid={egg.itemId} data-bowls={egg.bowls}>
+          <span class={`egg__shell is-${egg.bowls}`} aria-hidden="true">
+            🥚
+          </span>
+          <span>
+            <strong style={{ color: data.itemById[egg.itemId]!.color }}>
+              {data.itemById[egg.itemId]!.name}
+            </strong>{' '}
+            <span aria-hidden="true">
+              {Array.from({ length: bowls }, (_, i) => (i < egg.bowls ? '🍲' : '▫️')).join('')}
+            </span>
+            <br />
+            {t.egg.warm(bowls - egg.bowls)}
+            {ready.length === 0 && <span class="muted small"> {t.egg.how}</span>}
+          </span>
+        </div>
+      ))}
       {ready.length > 0 && (
         <Meals
           lots={ready}
           data={data}
+          eggs={eggs}
+          onGive={(egg, meal) => {
+            const events = game.dispatch({ type: 'pet/hatch', egg: egg.itemId, ...meal });
+            if (rejected(events)) return;
+            const born = events.find((e) => e.type === 'pet/joined');
+            if (born?.type === 'pet/joined') return setHatched(born);
+            say(t.egg.ate(egg.bowls + 1));
+          }}
           blocked={(id) => eatBlock(state, data, id) !== null || busy}
           onEat={eat}
         />
@@ -276,6 +308,39 @@ function Cook({ state, data }: WindowProps) {
           labels={t.labels}
           onFinish={cook}
         />
+      )}
+      {hatched && (
+        <Dialog
+          label={data.petById[hatched.petId]!.name}
+          testId="egg-hatched"
+          onClose={() => setHatched(null)}
+        >
+          <h2 class="dialog__title center">
+            <span class="cook-result__emoji" aria-hidden="true">
+              {data.petById[hatched.petId]!.emoji}
+            </span>
+            {t.egg.hatched(data.petById[hatched.petId]!.name)}
+          </h2>
+          <p class="center">
+            {data.petById[hatched.petId]!.sound} {data.petById[hatched.petId]!.desc}
+          </p>
+          <ul class="stack stack--tight">
+            <li>{data.petById[hatched.petId]!.help.desc}</li>
+            {data.petById[hatched.petId]!.play.map((x) => (
+              <li key={x.trick}>{x.desc}</li>
+            ))}
+          </ul>
+          <p class="center accent">{hatched.follows ? t.egg.follow : t.egg.yard}</p>
+          <button
+            type="button"
+            class="button button--primary button--go"
+            data-autofocus
+            onClick={() => setHatched(null)}
+            data-testid="egg-close"
+          >
+            {text.village.close}
+          </button>
+        </Dialog>
       )}
       {made && (
         <Dialog
@@ -398,11 +463,16 @@ function Meals(p: {
   lots: { itemId: string; age: number; quality: number; qty: number }[];
   data: GameData;
   blocked(itemId: string): boolean;
+  eggs: Egg[];
+  onGive(egg: Egg, meal: Ingredient): void;
   onEat(meal: Ingredient): void;
 }) {
   const { data } = p;
   const [picked, setPicked] = useState<string | null>(null);
   const lot = p.lots.find((l) => lotKeyOf(l) === picked);
+  // 마지막 그릇이 타고나는 속성을 정한다(M8-06c)
+  const attr = lot && mealAttr(data, lot.itemId);
+  const light = attr ? `${attrLook(data, attr).emoji} ${attrLook(data, attr).name}빛` : '❔';
   return (
     <>
       <h3 class="section-title">{t.ready}</h3>
@@ -437,6 +507,21 @@ function Meals(p: {
           >
             😋 {p.blocked(lot.itemId) ? t.full : t.eat}
           </button>
+          {p.eggs.map((egg) => (
+            <button
+              key={egg.itemId}
+              type="button"
+              class="button button--go"
+              onClick={() => {
+                if (lot.qty <= 1) setPicked(null);
+                p.onGive(egg, { itemId: lot.itemId, age: lot.age, quality: lot.quality });
+              }}
+              data-testid={`give-${egg.itemId}`}
+            >
+              🥚 {p.eggs.length > 1 && `${data.itemById[egg.itemId]!.name} · `}
+              {t.egg.give(egg.bowls + 1 >= data.pets.promote.bowls ? light : null)}
+            </button>
+          ))}
         </Detail>
       )}
     </>

@@ -151,6 +151,9 @@ export type GameEvent =
   /** 따라오던 펫이 자랐다 */
   | { type: 'pet/leveled'; petId: string; level: number }
   /** 이긴 자리에서 펫이 따라나섰다(M8-08e). follows = 데리고 다닌다(아니면 마당으로) */
+  /** 최종 보스가 알을 남겼다(M8-06c) */
+  | { type: 'pet/egg'; petId: string; itemId: string }
+  | { type: 'pet/warmed'; petId: string; bowls: number }
   | { type: 'pet/joined'; petId: string; no: number; attr: PetAttr; follows: boolean }
   /** money = 판 값, essence = 남긴 정수(등급마다), exp = 물려준 경험치 */
   | {

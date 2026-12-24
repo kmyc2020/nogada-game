@@ -54,7 +54,7 @@ describe('특이한 적(M8-08d)', () => {
   });
 
   it('바뀐 적이 품고 있던 귀환 주문서는 그대로 남는다', () => {
-    const none = { ...data.fields.params, odd: { chance: 0 } };
+    const none = { ...data.fields.params, odd: { chance: 0, scent: 0 } };
     const plain = { ...data, fields: { ...data.fields, params: none } };
     const scrolls = (s: GameState) => foesOf(s).filter((f) => f.scroll).length;
     for (const [i, s] of days.entries()) expect(scrolls(s)).toBe(scrolls(enter(i + 1, plain)));

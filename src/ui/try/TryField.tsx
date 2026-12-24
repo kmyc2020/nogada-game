@@ -1,6 +1,7 @@
 /** 맛보기: 숲 (M8-08a). 주소 `?try=field`(대숲)나 `?try=field.pools`처럼 필드 ID로 연다.
  * `?try=door.seal`처럼 문 ID를 주면 그 문 앞에서 시작한다.
  * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
+ * `?try=ride`는 흰 범 새끼를 타고 대숲을 달린다(M8-06c).
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
@@ -279,7 +280,7 @@ function atOdd(data: GameData, id: string): { data: GameData; field: FieldDef } 
         ...data,
         fields: {
           ...data.fields,
-          params: { ...data.fields.params, odd: { chance: 1 } },
+          params: { ...data.fields.params, odd: { chance: 1, scent: 1 } },
         },
         fieldById: { ...data.fieldById, [f.id]: field },
         trailById: { ...data.trailById, [f.site]: { ...site, rooms } },
@@ -355,6 +356,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
+    // 흰 범 새끼를 타고 달린다(M8-06c)
+    if (props.fieldId === 'ride') addPet(ready, data, 'pet.white_cub', { attr: 'light' });
     if (spot) giveKey(ready, data, spot.secrets[0]!);
     if (HUNTER.test(props.fieldId ?? ''))
       ready.fame.points[data.fameByJob[data.jobs.explore.id]!.id] = data.fame.tiers[2]!.min;

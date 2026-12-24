@@ -15,10 +15,15 @@ import { isUnlocked, statValue } from './progression';
 import { cargoCapacity, cargoVolume, isItemKnown, seePrices } from './region';
 import { deriveRng } from './rng';
 import { STAT } from './statIds';
+import { palsFor, palUses } from './jobs/pal';
 import type { GameState, Lot } from './state';
 import { minutesLeftOf } from './time';
 
 /** 그 필드로(또는 마을로) 한 칸 넘어가는 데 드는 시간(분) */
+/** 필드에서 등에 태워 주는 펫과 함께인지(흰 범 새끼, M8-06c) */
+export const isRiding = (state: GameState, data: GameData): boolean =>
+  palUses({ pals: palsFor(state, data, data.jobs.explore.id) }, 'ride') > 0;
+
 export function crossMinOf(
   state: GameState,
   data: GameData,
@@ -26,7 +31,7 @@ export function crossMinOf(
   loaded: boolean = (state.fields.out?.load.length ?? 0) > 0,
 ): number {
   const { params, road } = data.fields;
-  if (!loaded) return params.crossMin;
+  if (!loaded) return isRiding(state, data) ? params.rideMin : params.crossMin;
   const site = data.fieldById[to ?? state.fields.out?.at ?? '']?.site;
   const hours =
     Math.floor(statValue(state, data, STAT.travelHoursCut)) + trailCut(state, data, site);

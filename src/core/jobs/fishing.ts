@@ -401,16 +401,34 @@ export const canChum = (
   chums: readonly number[],
 ): boolean => !!plan.casts[index + 1]?.chum && !chums.includes(index - 1);
 
+/** 새끼 이무기(M8-06c)가 찌 앞으로 몰아오는 그림자: 귀한 고기, 없으면 가장 큰 고기 */
+export function herded(
+  plan: Pick<FishingPlan, 'catches' | 'find'> & { pals?: readonly Pal[] },
+  cast: FishingCast,
+  taken = false,
+): FishShadow | undefined {
+  if (!plan.pals || palUses({ pals: plan.pals }, 'herd') <= 0) return undefined;
+  const power = (s: FishShadow) =>
+    s.itemId === plan.find?.itemId
+      ? Infinity
+      : (plan.catches.find((o) => o.itemId === s.itemId)?.power ?? 0);
+  return shadowsOf(plan, cast, taken).reduce<FishShadow | undefined>(
+    (best, s) => (best && power(best) >= power(s) ? best : s),
+    undefined,
+  );
+}
+
 /** 이 던지기에서 무엇이 무는지: 그림자 안이면 그 고기, 아니면 보통 때와 같다 */
 export function biteFor(
-  plan: Pick<FishingPlan, 'catches' | 'find'>,
+  plan: Pick<FishingPlan, 'catches' | 'find'> & { pals?: readonly Pal[] },
   cast: FishingCast,
   distance: number,
   taken = false,
 ): FishingCatchOption {
   const d = clamp01(distance);
   const shadow = shadowsOf(plan, cast, taken).find((s) => Math.abs(s.distance - d) <= s.reach);
-  const hit = shadow && plan.catches.find((o) => o.itemId === shadow.itemId);
+  const near = shadow ?? herded(plan, cast, taken);
+  const hit = near && plan.catches.find((o) => o.itemId === near.itemId);
   return hit ?? catchFor(plan.catches, d, cast.catchRoll);
 }
 

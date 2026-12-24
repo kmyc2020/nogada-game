@@ -106,6 +106,22 @@ export function isFlooded(plan: MiningPlan, index: number, used: number): boolea
   return Math.floor(index / plan.size) >= plan.size - floodedRows(plan, used);
 }
 
+/** 이 단단한 칸과, 아직 못 판 단단한 칸을 가까운 차례로 */
+function hardNear(plan: MiningPlan, r: MiningReplay, from: number): number[] {
+  const far = (i: number) =>
+    Math.hypot(
+      (i % plan.size) - (from % plan.size),
+      Math.floor(i / plan.size) - Math.floor(from / plan.size),
+    );
+  return plan.cells
+    .flatMap((c, i) =>
+      c.hard && !r.dug[i] && !isUnbreakable(plan, i) && !isFlooded(plan, i, r.strokesUsed)
+        ? [i]
+        : [],
+    )
+    .sort((a, b) => far(a) - far(b) || a - b);
+}
+
 /** 화약 한 번: 어느 칸을 중심으로, 곡괭이질 몇 번을 한 뒤에 터뜨렸는지 */
 export interface MiningBlast {
   cell: number;
@@ -428,6 +444,8 @@ export interface MiningReplay {
   lifts: { cell: number; ok: boolean }[];
   /** 펫이 곡괭이질 없이 파 준 단단한 칸 */
   helped: number[];
+  /** 그 가운데 숯돼지가 녹인 칸의 수 */
+  melted: number;
   /** 발톱 곡괭이가 함께 깬 칸 */
   cleaved: number[];
 }
@@ -466,6 +484,7 @@ export function replayMining(
     felt: [],
     lifts: [],
     helped: [],
+    melted: 0,
     cleaved: [],
   };
   for (const i of plan.revealed) r.dug[i] = true;
@@ -592,8 +611,21 @@ export function replayMining(
     if (isFlooded(plan, raw, r.strokesUsed)) return bad('물에 잠긴 칸을 쳤음');
     if (r.strokesLeft <= 0) return bad('곡괭이 힘을 다 쓴 뒤에 쳤음');
     const cell = plan.cells[raw]!;
+    // 숯돼지: 처음 친 단단한 칸과 가까운 것들을 곡괭이질 없이 한꺼번에 녹인다(M8-06c)
+    const smelt = palUses(plan, 'smelt');
+    if (smelt > 0 && r.melted === 0 && cell.hard && !isUnbreakable(plan, raw)) {
+      for (const i of hardNear(plan, r, raw).slice(0, smelt)) {
+        r.helped.push(i);
+        r.melted += 1;
+        r.dug[i] = true;
+        collect(i);
+      }
+      checkOver();
+      continue;
+    }
     // 오소리: 단단한 칸을 처음 치면 곡괭이질 없이 단번에 파 준다(단단한 칸은 금 가지 않는다)
-    const easy = cell.hard && !isUnbreakable(plan, raw) && r.helped.length < palUses(plan, 'dig');
+    const easy =
+      cell.hard && !isUnbreakable(plan, raw) && r.helped.length - r.melted < palUses(plan, 'dig');
     if (easy) {
       r.helped.push(raw);
       r.dug[raw] = true;

@@ -96,11 +96,7 @@ function makeForms({ pets, promote }: GameData['pets'], base: PetDef): PetDef[] 
       rarity,
       trick: { ...base.trick, cooldownMs, ms, power },
       play,
-      help: peer?.help ?? {
-        ...last.help,
-        rate: promote.help,
-        desc: promote.helpDesc[base.field] ?? last.help.desc,
-      },
+      help: peer?.help ?? last.help,
     });
   }
   return forms;
@@ -447,7 +443,7 @@ export function pickTreats(
   return out;
 }
 
-const rollAttr = (data: GameData, rng: Rng): PetAttr =>
+export const rollAttr = (data: GameData, rng: Rng): PetAttr =>
   data.pets.attrs[rng.int(0, data.pets.attrs.length - 1)]!.id;
 
 /** 먹이를 받았다. 이번에 친해졌으면 true */
@@ -482,7 +478,11 @@ export function petChance(state: GameState, data: GameData, foeId: string) {
 }
 
 /** 이긴 자리에서 펫이 따라나서는지 굴린다. 정예에게서 못 얻으면 다음 확률이 오른다 */
-export function rollPet(draft: GameState, data: GameData, foeId: string): OwnedPet | null {
+export function rollPet(
+  draft: GameState,
+  data: GameData,
+  foeId: string,
+): { def: PetDef; own: OwnedPet | null } | null {
   const found = petChance(draft, data, foeId);
   if (!found || found.chance <= 0) return null;
   const { def, elite, chance } = found;
@@ -493,8 +493,10 @@ export function rollPet(draft: GameState, data: GameData, foeId: string): OwnedP
     return null;
   }
   if (elite) delete draft.pets.misses[def.id];
+  // 전설은 알을 남긴다(core/eggs)
+  if (def.from!.egg) return { def, own: null };
   const attr = def.attr ?? rollAttr(data, rng);
-  return addPet(draft, data, def.id, { attr });
+  return { def, own: addPet(draft, data, def.id, { attr }) };
 }
 
 // ── 싸움 재주 ───────────────────────────────────────────────
@@ -511,6 +513,13 @@ export interface DuelPet {
   power: number;
   ribbon: PetRibbon | null;
   glow: string | null;
+}
+
+/** 지닌 속성. 전설은 마주 보는 속성까지 둘을 지닌다(물과 땅, 바람과 빛) */
+export function petAttrs({ pets: { attrs } }: GameData, { own, def }: Pet): PetAttr[] {
+  if (def.rarity !== 'legend') return [own.attr];
+  const at = attrs.findIndex((a) => a.id === own.attr);
+  return [own.attr, attrs[(at + 2) % attrs.length]!.id];
 }
 
 /** 레어부터는 속성 빛깔의 빛이 몸을 감싼다 */
@@ -653,6 +662,7 @@ export function roundHelp(
           def.id,
           items.map((i) => ({ ...i, quality })),
           rate,
+          data.pets.grades[petGrade(def)].fine,
         ),
         money: Math.floor(money * rate),
       };
@@ -680,7 +690,10 @@ export function roundHelp(
   return out;
 }
 
-/** 보통 물건의 양 × 비율. 끝수는 확률로 올린다. 귀한 것과 소모품은 직접 얻은 것뿐이다 */
+/**
+ * 보통 물건의 양 × 비율. 끝수는 확률로 올린다. 귀한 것과 소모품은 직접 얻은 것뿐이다.
+ * fine이 있으면 그 품질로 가져온다. 값어치는 같고 수가 준다(M8-06c, 장터가 넘치지 않게)
+ */
 function more(
   state: GameState,
   data: GameData,
@@ -688,17 +701,20 @@ function more(
   petId: string,
   items: readonly { itemId: string; qty: number; quality: number }[],
   rate: number,
+  fine = 0,
 ) {
   const { day, hour } = state.clock;
   const rng = deriveRng(state.meta.seed, work, day, hour, petId);
+  const worth = (quality: number) => data.market.quality[quality]?.mul ?? 1;
   return items
     .filter(({ itemId }) => {
       const item = data.itemById[itemId];
       return !item?.rarity && item?.category !== 'supply';
     })
     .map((i) => {
-      const extra = i.qty * rate;
-      return { ...i, qty: Math.floor(extra) + (rng.chance(extra % 1) ? 1 : 0) };
+      const quality = Math.max(i.quality, fine);
+      const extra = (i.qty * rate * worth(i.quality)) / worth(quality);
+      return { ...i, quality, qty: Math.floor(extra) + (rng.chance(extra % 1) ? 1 : 0) };
     })
     .filter((i) => i.qty > 0);
 }
@@ -716,7 +732,8 @@ export function harvestHelp(
       def.help.kind === 'harvest' ||
       (def.help.kind === 'boost' && def.help.jobs.includes(data.jobs.farmcare.id));
     if (!farms) continue;
-    const items = more(state, data, 'farm.harvest', def.id, yields, rate);
+    const { fine } = data.pets.grades[petGrade(def)];
+    const items = more(state, data, 'farm.harvest', def.id, yields, rate, fine);
     if (items.length > 0) out.push({ petId: def.id, items, money: 0 });
   }
   return out;

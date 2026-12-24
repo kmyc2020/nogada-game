@@ -8,6 +8,7 @@
  */
 import type { GameData, RecipeDef } from '../data';
 import type { RejectReason } from './events';
+import { palsFor, palUses } from './jobs/pal';
 import { isSpoiled } from './market';
 import { isUnlocked, statValue } from './progression';
 import type { GameState, Lot } from './state';
@@ -17,15 +18,21 @@ export function isWorkshopUnlocked(state: GameState, data: GameData): boolean {
   return isUnlocked(state, data, data.jobs.workshop.unlock);
 }
 
+/** 건조대 칸 */
+export const RACK = 'slot.rack';
+
 /** 이 설비(도구 칸)에서 한 판에 만들 수 있는 묶음 수(0 = 설비 없음) */
 export function facilityBatch(state: GameState, data: GameData, slotId: string): number {
   const facility = data.jobs.workshop.facilities.find((f) => f.slot === slotId);
   if (!facility) return 0;
   const own = Math.max(0, Math.floor(statValue(state, data, facility.batchStat)));
   const pace = facility.mulStat ? statValue(state, data, facility.mulStat) : 1;
+  // 꼬마 거미의 그물에 한 묶음 더 넌다(M8-06c)
+  const web =
+    slotId === RACK ? palUses({ pals: palsFor(state, data, data.jobs.workshop.id) }, 'rack') : 0;
   // 큰 손(M8-07b): 설비가 있을 때만
   return own > 0
-    ? Math.floor(own * pace) + Math.floor(statValue(state, data, STAT.workshopExtraBatch))
+    ? Math.floor(own * pace) + web + Math.floor(statValue(state, data, STAT.workshopExtraBatch))
     : 0;
 }
 

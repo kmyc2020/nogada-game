@@ -23,6 +23,7 @@ import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { text } from '../text.ko';
 import {
+  eggText,
   joinedText,
   leftText,
   legendLines,
@@ -276,11 +277,13 @@ export function FieldScreen(props: {
                 ? [roadToast(e.event, e.choice)]
                 : e.type === 'pet/joined'
                   ? [joinedText(data, e)]
-                  : e.type === 'pet/leveled'
-                    ? [
-                        `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
-                      ]
-                    : [],
+                  : e.type === 'pet/egg'
+                    ? [eggText(data, e.itemId)]
+                    : e.type === 'pet/leveled'
+                      ? [
+                          `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(data.petById[e.petId]!.name, e.level)}`,
+                        ]
+                      : [],
         ),
         legendToast(data, events),
       ].filter(Boolean);
