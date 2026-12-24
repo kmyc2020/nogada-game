@@ -306,6 +306,11 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       flights: nonNeg,
       door: z.nullable(z.string()),
     }),
+    sky: z.strictObject({
+      day: nonNeg,
+      got: z.array(z.string()),
+      seen: z.array(z.string()),
+    }),
   }),
   bank: z.strictObject({
     deposit: nonNeg,

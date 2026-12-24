@@ -8,6 +8,7 @@
  *   앞의 둘(`company`)은 곁에서 걸으며 판 재주를 부리고, 맨 앞이 싸움에 나선다. 나머지는 도움만 준다.
  */
 import type { FavorsState } from './petFavor';
+import type { SkyState } from './petSky';
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
 import type { PetBurst, PetGearSlot, PetRide, RideWay } from '../data/schema';
 import type { RejectReason } from './events';
@@ -105,6 +106,8 @@ export interface PetsState {
   spa: number;
   /** 오늘 들어준 큰 부탁(M9-05 ②, core/petFavor) */
   favor: FavorsState;
+  /** 하늘 날기(M9-05 ③, core/petSky) */
+  sky: SkyState;
 }
 
 /** 갓 온 펫. 저장에 없는 펫의 모습을 셈할 때도 쓴다 */

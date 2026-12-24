@@ -28,7 +28,7 @@ Promise.all([
         ? import('./ui/try/TryFair').then((m) => m.TryFair)
         : /^inn(\.|$)/.test(trying ?? '')
           ? import('./ui/try/TryInn').then((m) => m.TryInn)
-          : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+          : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
                 trying ?? '',
               )
             ? import('./ui/try/TryVillage').then((m) => m.TryVillage)

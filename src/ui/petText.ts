@@ -104,6 +104,26 @@ export const petText = {
     born: (name: string) => `${withJosa(name, '이', '가')} 태어났어요! 이름을 지어 주세요.`,
     of: (a: string, b: string) => `${withJosa(a, '과', '와')} ${b}의 새끼`,
   },
+  sky: {
+    title: '하늘 날기',
+    desc: '등에 타고 구름 위로 날아올라, 오늘 떠 있는 섬 셋의 보물을 찾습니다.',
+    go: (hours: number) => `날아오르기 (${hours}시간)`,
+    tomorrow: '오늘은 다 날았어요. 내일은 다른 섬이 떠요.',
+    late: '오늘은 날이 저물었어요',
+    full: '창고를 조금 비우고 떠나세요',
+    seen: (n: number, all: number) => `지금까지 내려 본 섬 ${n}/${all}`,
+    got: (n: number) =>
+      n > 0 ? `섬 ${n}곳의 보물을 싣고 돌아왔어요!` : '하늘 구경을 하고 돌아왔어요.',
+    help: '끌어서 날기 · 바람 고리를 지나면 힘이 차요 · 섬 위에서 내려앉기',
+    labels: {
+      land: '내려앉기',
+      boost: '바람 타기',
+      home: '돌아가기',
+      bump: '우르릉! 먹구름이다',
+      all: '오늘의 섬을 모두 찾았다!',
+      hint: '화살표를 따라 구름 위 섬을 찾아보세요',
+    },
+  },
   favor: {
     title: '하루 한 번 큰 부탁',
     ask: '부탁하기',

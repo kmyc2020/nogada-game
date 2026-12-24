@@ -2367,6 +2367,23 @@ const petRide = z.strictObject({
   sky: z.boolean().optional(),
 });
 export type PetRide = z.infer<typeof petRide>;
+/** 하늘에 뜨는 섬(M9-05 ③). color = 빛깔, loot 가운데 하나가 든다 */
+const skyIsle = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  color: z.string(),
+  loot: z
+    .array(
+      z.strictObject({
+        item: contentId,
+        qty: range(z.number().int().positive()),
+        weight: positive,
+      }),
+    )
+    .min(1),
+});
+export type SkyIsle = z.infer<typeof skyIsle>;
 export type RideWay = z.infer<typeof rideWay>;
 export const petSchema = z.strictObject({
   id: contentId,
@@ -2643,6 +2660,12 @@ export const petsSchema = z.strictObject({
   ),
   /** 둥지: 이만큼 친한 둘이 며칠 품는다 */
   nest: z.strictObject({ bond: z.number().int().positive(), days: z.number().int().positive() }),
+  /** 하늘 날기(M9-05 ③): 드는 시간, 하루에 뜨는 섬의 수 */
+  sky: z.strictObject({
+    hours: z.number().int().positive(),
+    count: z.number().int().positive(),
+    isles: z.array(skyIsle),
+  }),
   /** 가르쳐 끼우는 재주 서른(M9-04 ②) */
   skills: z.strictObject({
     /** 등급마다 끼우는 자리 */

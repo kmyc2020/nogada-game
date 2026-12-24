@@ -1,5 +1,5 @@
 {
-  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패. pace = 걸음과 재주 부리러 달려가는 빠르기, grow(등급) = 모습이 달라지는 레벨, grow(펫)·grown(승급해 온 펫, 재주 종류마다) = 자랄 때마다 재주에 붙는 새 힘(M9-04). skills = 재주 서른(M9-04 ②): slots는 등급마다 끼우는 자리, need는 익히는 데 드는 하트, min은 가르칠 수 있는 등급, group이 fight면 맨 앞에서 싸우는 펫만, 나머지는 곁에서 걷는 펫의 효과가 하나씩만 듣는다. gear = 펫 장비: value·cost는 단계마다, gems는 보석의 힘 1마다 재주에 붙는 힘. coats = 숨은 빛깔(M9-04 ③): 놀아 준 때가 when에 모두 맞으면 찾는다. hint는 처음부터 보인다. nest = 둥지: 친함 bond를 넘은 둘(초전설 빼고)이 days일 품는다. ride(펫) = 등에 타는 맛(M9-05 ③): speed는 걸음의 배수, power는 타고 싸울 때 더하는 피해",
+  "note": "펫 (M5-05·M8-08e, PLAN §4.9, LOOP §6.3). 레벨은 내 레벨과 같은 곡선(level.json next). grades = 등급마다 레벨 상한(cap)과, 아래 다섯 칸짜리 배열이 가리키는 레벨(steps, 사이는 고르게 이어짐). drop = 정예에게서 얻을 확률(못 얻을 때마다 +miss)과 특이한 적의 확률. share = 데리고 다니지 않는 펫이 마을 일을 돕는 정도. raise = 정수로 상한을 한 번에 step씩 올리는 값(cost 차례대로, help = 끝까지 올렸을 때 도움이 더 커지는 몫). price = 펫 장수에게 파는 값, fuse = 윗등급 정수 하나가 되는 수, again = 사귄 동물을 또 만나는 날의 확률. work = 일터에 두면 하는 일(일꾼 한 명 = 1), posts = 펫 일터, off = 분야가 안 맞는 펫이 하는 몫. promote = 승급(M8-10b): 끝 레벨에서 윗등급 정수 essence개와 그 등급 재료 하나(전설은 전설 음식도). 오른 펫은 같은 분야의 그 등급 펫만큼 돕고, tricks는 그 등급에 같은 재주를 가진 펫이 없을 때의 값, egg = 최종 보스가 주는 알(부뚜막에서 음식 bowls그릇이면 깨어남), fine = 더 가져온 것의 품질(값을 양과 품질에 나눔). duos = 함께 다니는 둘의 짝패. pace = 걸음과 재주 부리러 달려가는 빠르기, grow(등급) = 모습이 달라지는 레벨, grow(펫)·grown(승급해 온 펫, 재주 종류마다) = 자랄 때마다 재주에 붙는 새 힘(M9-04). skills = 재주 서른(M9-04 ②): slots는 등급마다 끼우는 자리, need는 익히는 데 드는 하트, min은 가르칠 수 있는 등급, group이 fight면 맨 앞에서 싸우는 펫만, 나머지는 곁에서 걷는 펫의 효과가 하나씩만 듣는다. gear = 펫 장비: value·cost는 단계마다, gems는 보석의 힘 1마다 재주에 붙는 힘. coats = 숨은 빛깔(M9-04 ③): 놀아 준 때가 when에 모두 맞으면 찾는다. hint는 처음부터 보인다. nest = 둥지: 친함 bond를 넘은 둘(초전설 빼고)이 days일 품는다. ride(펫) = 등에 타는 맛(M9-05 ③): speed는 걸음의 배수, power는 타고 싸울 때 더하는 피해. sky = 하늘 날기: hours 드는 시간, count 하루에 뜨는 섬의 수",
   "xp": {
     "food": 10,
     "rest": 0.5
@@ -3025,5 +3025,145 @@
   "nest": {
     "bond": 30,
     "days": 3
+  },
+  "sky": {
+    "hours": 1,
+    "count": 3,
+    "isles": [
+      {
+        "id": "isle.star",
+        "name": "별 조각밭",
+        "emoji": "⭐",
+        "color": "#b197fc",
+        "loot": [
+          {
+            "item": "gem.star_amethyst",
+            "qty": [4, 6],
+            "weight": 3
+          },
+          {
+            "item": "gem.black_pearl",
+            "qty": [1, 1],
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "id": "isle.mushroom",
+        "name": "구름버섯 언덕",
+        "emoji": "🍄",
+        "color": "#ffa8a8",
+        "loot": [
+          {
+            "item": "herb.cloud_mushroom",
+            "qty": [1, 2],
+            "weight": 3
+          },
+          {
+            "item": "herb.bell_mushroom",
+            "qty": [4, 5],
+            "weight": 2
+          }
+        ]
+      },
+      {
+        "id": "isle.spring",
+        "name": "달빛 샘",
+        "emoji": "🌙",
+        "color": "#74c0fc",
+        "loot": [
+          {
+            "item": "gem.black_pearl",
+            "qty": [1, 1],
+            "weight": 2
+          },
+          {
+            "item": "gem.coral",
+            "qty": [3, 4],
+            "weight": 3
+          }
+        ]
+      },
+      {
+        "id": "isle.nest",
+        "name": "하늘새 둥지",
+        "emoji": "🪺",
+        "color": "#e8b872",
+        "loot": [
+          {
+            "item": "gem.amber",
+            "qty": [1, 2],
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "id": "isle.rainbow",
+        "name": "무지개 뿌리",
+        "emoji": "🌈",
+        "color": "#8ce99a",
+        "loot": [
+          {
+            "item": "ore.rainbow_gold",
+            "qty": [1, 2],
+            "weight": 1
+          }
+        ]
+      },
+      {
+        "id": "isle.thunder",
+        "name": "번개 맞은 나무",
+        "emoji": "🌩️",
+        "color": "#ffd43b",
+        "loot": [
+          {
+            "item": "gem.ember_ruby",
+            "qty": [1, 1],
+            "weight": 3
+          },
+          {
+            "item": "ore.snow_silver",
+            "qty": [4, 6],
+            "weight": 2
+          }
+        ]
+      },
+      {
+        "id": "isle.ship",
+        "name": "길 잃은 하늘 배",
+        "emoji": "⛵",
+        "color": "#c3a877",
+        "loot": [
+          {
+            "item": "gem.moss_jade",
+            "qty": [3, 4],
+            "weight": 2
+          },
+          {
+            "item": "herb.wild_ginseng",
+            "qty": [3, 4],
+            "weight": 2
+          }
+        ]
+      },
+      {
+        "id": "isle.turtle",
+        "name": "잠든 구름 거북",
+        "emoji": "🐢",
+        "color": "#69db7c",
+        "loot": [
+          {
+            "item": "gem.ember_ruby",
+            "qty": [1, 2],
+            "weight": 4
+          },
+          {
+            "item": "gem.night_sky",
+            "qty": [1, 1],
+            "weight": 1
+          }
+        ]
+      }
+    ]
   }
 }

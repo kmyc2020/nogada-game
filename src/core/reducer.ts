@@ -105,6 +105,7 @@ import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } fr
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import { cryBlock } from './cry';
+import { skyBlock, skyIsles } from './petSky';
 import { doFavor, petFavorBlock } from './petFavor';
 import { eggBlock, feedEgg, petOfEgg } from './eggs';
 import {
@@ -1252,6 +1253,26 @@ const handlers: HandlerTable = {
     const block = petFavorBlock(ctx.before, ctx.data, pet, door);
     if (block) return ctx.reject(block);
     for (const e of doFavor(draft, ctx.data, pet, door)) ctx.emit(e);
+  },
+  'sky/fly': (draft, { pet }, ctx) => {
+    const { data, before } = ctx;
+    const block = skyBlock(before, data, pet);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.pets.sky.hours);
+    draft.pets.sky.day = draft.clock.day;
+    draft.pets.sky.got = [];
+  },
+  'sky/take': (draft, { isle: id }, ctx) => {
+    const { data, before } = ctx;
+    const isle = skyIsles(before, data).find((x) => x.def.id === id);
+    const { sky } = draft.pets;
+    if (!isle || sky.day !== draft.clock.day) return ctx.reject('nothing-here');
+    if (sky.got.includes(id)) return ctx.reject('already-done');
+    const first = !sky.seen.includes(id);
+    sky.got.push(id);
+    if (first) sky.seen.push(id);
+    for (const { itemId, qty } of isle.loot) addToInventory(draft.inventory, itemId, qty);
+    ctx.emit({ type: 'sky/taken', isle: id, first, items: isle.loot });
   },
   'pet/gear-make': (draft, { slot, at }, ctx) => {
     const { data, before } = ctx;

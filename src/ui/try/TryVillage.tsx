@@ -114,6 +114,18 @@ const PRESETS: Record<string, Preset> = {
       s.pets.owned[2]!.coats = ['coat.blossom'];
     },
   },
+  // 하늘 날기(M9-05 ③): 불새·하늘 고래·천마·새끼 용 가운데 하나를 골라 난다
+  fly: {
+    place: 'place.yard',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g6';
+      s.self.xp = xpForLevel(data, 60);
+      s.pets.yard = 2;
+      for (const def of data.pets.pets)
+        if (def.ride?.sky) addPet(s, data, def.id, { exp: xpForLevel(data, 60), locked: true });
+      s.pets.with = s.pets.owned.slice(0, 2).map((p) => p.no);
+    },
+  },
   // 하루 한 번 큰 부탁 아홉(M9-05 ②). 저마다 할 일이 있고, 밖을 걸으면 마을이 알아본다
   favor: {
     place: 'place.yard',

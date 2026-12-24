@@ -440,6 +440,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       showed: 0,
       spa: 0,
       favor: { day: 0, done: [], flights: 0, door: null },
+      sky: { day: 0, got: [], seen: [] },
     },
     bank: { deposit: 0, terms: [], nextTermId: 1, loan: null, credit: data.bank.loan.credit.start },
     quests: { active: [], taken: [], nextId: 1 },

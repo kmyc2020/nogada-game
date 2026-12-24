@@ -1023,6 +1023,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!back) push(file, `${at}.exits`, `돌아오는 길이 없습니다: ${to}`);
     }
   });
+  if (pets.sky.isles.length < pets.sky.count)
+    push(FILE_NAMES.pets, 'sky.isles', '하루에 뜨는 수보다 섬이 적습니다');
+  pets.sky.isles.forEach((x, i) =>
+    x.loot.forEach((l) => checkItemRef(l.item, FILE_NAMES.pets, `sky.isles[${i}].loot`)),
+  );
   indexById(
     fields.fields.flatMap((f) => f.secrets),
     FILE_NAMES.fields,

@@ -1,3 +1,4 @@
+import { NO_SKY } from '../petSky';
 import { NO_FAVORS } from '../petFavor';
 import { freshPet } from '../pets';
 import { describe, expect, it } from 'vitest';
@@ -346,6 +347,7 @@ describe('마이그레이션', () => {
       showed: 0,
       spa: 0,
       favor: NO_FAVORS,
+      sky: NO_SKY,
     });
   });
 
@@ -379,6 +381,7 @@ describe('마이그레이션', () => {
       showed: 0,
       spa: 0,
       favor: NO_FAVORS,
+      sky: NO_SKY,
     });
   });
 
@@ -461,6 +464,7 @@ describe('마이그레이션', () => {
 
   it('v45의 저장은 아직 큰 부탁을 하지 않은 채로 올라온다(M9-05)', () => {
     expect(fixtureOf(45).state.pets.favor).toEqual(NO_FAVORS);
+    expect(fixtureOf(45).state.pets.sky).toEqual(NO_SKY);
   });
 
   it('v43의 저장은 아무와도 씨름하지 않은 채로 올라온다(M9-03)', () => {

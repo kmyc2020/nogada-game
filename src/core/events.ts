@@ -86,6 +86,7 @@ export type RejectReason =
   | 'cry-rest'
   | 'favor-done'
   | 'favor-idle'
+  | 'sky-done'
   | 'post-full'
   | 'no-essence'
   | 'cap-max'
@@ -192,6 +193,7 @@ export type GameEvent =
       door: string | null;
       field: string | null;
     }
+  | { type: 'sky/taken'; isle: string; first: boolean; items: { itemId: string; qty: number }[] }
   | { type: 'pet/born'; pet: number }
   | { type: 'pet/promoted'; petId: string; grade: PetGrade }
   | { type: 'pet/yard-built'; yard: number; price: number }

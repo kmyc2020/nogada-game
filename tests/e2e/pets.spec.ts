@@ -21,6 +21,8 @@ const withPuppy = (exp: number) => ({
   nest: null,
   showed: 0,
   spa: 0,
+  favor: { day: 0, done: [], flights: 0, door: null },
+  sky: { day: 0, got: [], seen: [] },
 });
 
 test('마당에서 먹이를 줘 키우고, 쉬게 하고, 동료 집을 짓는다', async ({ page }) => {
@@ -191,4 +193,60 @@ test('펫 일터: 알아서 배치하고, 한 마리를 옮기고, 자고 나면
     'post.fishery',
     'post.field',
   ]);
+});
+
+test('천마를 타고 하늘을 날아 섬 셋에 내려 보물을 싣고 온다(M9-05)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await visit(page, 'place.yard');
+  await page.evaluate(
+    (pets) => {
+      const api = window.__nogadaTest!;
+      const s = structuredClone(api.getState());
+      s.player.gradeId = 'grade.g2';
+      s.pets = pets;
+      api.replaceState(s);
+    },
+    { ...withPuppy(0), owned: [freshPet(1, 'pet.sky_horse', 'wind', 1)] },
+  );
+  const before = await gameState(page);
+  await page.getByTestId('sky-go').click();
+  await expect(page.getByTestId('minigame-stage')).toBeVisible();
+  const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] as const;
+  let held: string[] = [];
+  const hold = async (want: string[]) => {
+    for (const k of keys) {
+      if (want.includes(k) === held.includes(k)) continue;
+      await page.keyboard[want.includes(k) ? 'down' : 'up'](k);
+    }
+    held = want;
+  };
+  await expect(async () => {
+    const s = (await page.evaluate(() => window.__nogadaTest!.minigame.inspect())) as {
+      x: number;
+      y: number;
+      landing: boolean;
+      isles: { x: number; y: number; open: boolean }[];
+    } | null;
+    if (!s) return;
+    const next = s.isles.find((i) => !i.open);
+    if (s.landing || !next) await hold([]);
+    else {
+      const [dx, dy] = [next.x - s.x, next.y - s.y];
+      if (Math.hypot(dx, dy) < 85) {
+        await hold([]);
+        await page.keyboard.press('Space');
+      } else
+        await hold([
+          ...(Math.abs(dx) > 30 ? [dx > 0 ? 'ArrowRight' : 'ArrowLeft'] : []),
+          ...(Math.abs(dy) > 30 ? [dy > 0 ? 'ArrowDown' : 'ArrowUp'] : []),
+        ]);
+    }
+    throw new Error('아직 나는 중');
+  }).toPass({ intervals: [60], timeout: 70_000 });
+  await expect(page.getByTestId('say')).toContainText('섬 3곳');
+  const after = await gameState(page);
+  expect(after.clock.hour).toBe(before.clock.hour + 1);
+  expect(after.pets.sky.seen).toHaveLength(3);
+  expect(after.inventory.length).toBeGreaterThan(before.inventory.length);
+  await expect(page.getByTestId('sky-go')).toHaveCount(0);
 });
