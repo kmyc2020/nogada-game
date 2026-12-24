@@ -254,6 +254,34 @@
       ]
     },
     {
+      "id": "tool.rod.mist",
+      "name": "안개 낚싯줄",
+      "emoji": "🧵",
+      "slot": "slot.rod",
+      "tier": 6,
+      "made": {
+        "region": "region.soljae",
+        "door": "door.mist_spider",
+        "items": [
+          { "item": "loot.mist_silk", "qty": 2 },
+          { "item": "loot.moth_dust", "qty": 1 },
+          { "item": "ware.steel", "qty": 12 }
+        ]
+      },
+      "desc": "물속에서 보이지 않는 전설의 낚싯줄. 날뛰는 고비가 둘 줄고, 한 판에 한 번 더 던지고, 귀한 그림자가 가장 잘 모입니다.",
+      "price": 100000,
+      "unlock": { "all": [{ "grade": "grade.g5" }, { "boss": "trail.grotto" }] },
+      "effects": [
+        { "stat": "fishing.rushCut", "add": 2 },
+        { "stat": "fishing.extraCasts", "add": 1 },
+        { "stat": "fishing.tensionMax", "mul": 2.1 },
+        { "stat": "fishing.maxPower", "add": 5 },
+        { "stat": "fishing.reelSpeed", "mul": 2 },
+        { "stat": "fishing.hookWindowMs", "add": 600 },
+        { "stat": "luck.fishing", "add": 10 }
+      ]
+    },
+    {
       "id": "tool.carrier.jige",
       "name": "지게",
       "emoji": "🪵",
@@ -1773,6 +1801,30 @@
           }
         ]
       }
+    },
+    {
+      "id": "tool.armor.vest7",
+      "name": "안개 옷",
+      "emoji": "🌫️",
+      "slot": "slot.armor",
+      "tier": 7,
+      "desc": "안개 명주실로 짠 전설의 옷. 한 싸움에 한 번, 맞아도 안개처럼 흩어져 다치지 않습니다.",
+      "price": 260000,
+      "unlock": { "grade": "grade.g5" },
+      "effects": [
+        { "stat": "combat.hp", "add": 140 },
+        { "stat": "combat.ward", "add": 1 },
+        { "stat": "luck.explore", "add": 5 }
+      ],
+      "made": {
+        "region": "region.meonmul",
+        "door": "door.mist_spider",
+        "items": [
+          { "item": "loot.mist_silk", "qty": 2 },
+          { "item": "loot.moth_dust", "qty": 3 },
+          { "item": "ware.steel", "qty": 20 }
+        ]
+      }
     }
   ],
   "supplies": [
@@ -1862,6 +1914,15 @@
       "at": "smith",
       "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
       "desc": "전설 조각 넷을 녹여 붙인 숯 심장. 숯불 방망이와 숯 심장 화덕을 벼리는 전설 재료입니다.",
+      "unlock": { "grade": "grade.g5" }
+    },
+    {
+      "item": "loot.mist_silk",
+      "price": 9500,
+      "job": "job.explore",
+      "at": "smith",
+      "made": { "batch": 1, "inputs": [{ "item": "loot.legend_shard", "qty": 4 }] },
+      "desc": "전설 조각 넷을 풀어 자은 명주실. 안개 옷과 안개 낚싯줄에 드는 전설 재료입니다.",
       "unlock": { "grade": "grade.g5" }
     },
     {

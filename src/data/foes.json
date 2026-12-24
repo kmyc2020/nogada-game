@@ -5051,6 +5051,216 @@
       },
       "winText": "숯덩이가 하얗게 식어 주저앉았습니다. 갈라진 틈 안쪽에서 아직 붉은 것이 하나 뜁니다.",
       "loseText": "눈썹이 그을린 채로 바위 아래에서 깨어났습니다."
+    },
+    "foe.mist_spider": {
+      "hp": 660,
+      "radius": 30,
+      "speed": 88,
+      "gapMs": 400,
+      "moves": [
+        {
+          "id": "move.silk",
+          "kind": "silk",
+          "name": "거미줄 깔기",
+          "windup": 520,
+          "recover": 150,
+          "count": 4,
+          "radius": 42,
+          "stay": 15000
+        },
+        {
+          "id": "move.yank",
+          "kind": "yank",
+          "name": "실로 잡아당기기",
+          "windup": 680,
+          "recover": 160,
+          "length": 440,
+          "half": 13,
+          "pull": 330,
+          "hold": 1100,
+          "damage": 9
+        },
+        {
+          "id": "move.bite",
+          "kind": "swipe",
+          "name": "덥석 물기",
+          "windup": 640,
+          "recover": 1250,
+          "open": true,
+          "radius": 86,
+          "damage": 28
+        },
+        {
+          "id": "move.pounce",
+          "kind": "leap",
+          "name": "뛰어 덮치기",
+          "windup": 540,
+          "recover": 220,
+          "radius": 60,
+          "air": 380,
+          "damage": 22
+        },
+        {
+          "id": "move.strands",
+          "kind": "strand",
+          "name": "줄 튕기기",
+          "windup": 560,
+          "recover": 200,
+          "shape": "aim",
+          "count": 4,
+          "every": 420,
+          "tell": 880,
+          "half": 10,
+          "gap": 90,
+          "damage": 19
+        },
+        {
+          "id": "move.strands_many",
+          "kind": "strand",
+          "name": "줄 마구 튕기기",
+          "windup": 560,
+          "recover": 200,
+          "shape": "aim",
+          "count": 6,
+          "every": 330,
+          "tell": 820,
+          "half": 10,
+          "gap": 90,
+          "damage": 19
+        },
+        {
+          "id": "move.net",
+          "kind": "strand",
+          "name": "바둑판 거미줄",
+          "windup": 700,
+          "recover": 1300,
+          "open": true,
+          "shape": "grid",
+          "count": 2,
+          "every": 1250,
+          "tell": 1250,
+          "half": 9,
+          "gap": 104,
+          "damage": 20
+        },
+        {
+          "id": "move.net_deep",
+          "kind": "strand",
+          "name": "겹겹 거미줄",
+          "windup": 700,
+          "recover": 1300,
+          "open": true,
+          "shape": "grid",
+          "count": 4,
+          "every": 1150,
+          "tell": 1150,
+          "half": 9,
+          "gap": 104,
+          "damage": 20
+        },
+        {
+          "id": "move.spit",
+          "kind": "throw",
+          "name": "독침 뱉기",
+          "windup": 580,
+          "recover": 250,
+          "count": 3,
+          "spread": 46,
+          "speed": 215,
+          "damage": 15,
+          "emoji": "💧"
+        },
+        {
+          "id": "move.babies",
+          "kind": "brood",
+          "name": "새끼 풀기",
+          "windup": 620,
+          "recover": 800,
+          "count": 5,
+          "speed": 54,
+          "heal": 22,
+          "damage": 10,
+          "emoji": "🕷️"
+        },
+        {
+          "id": "move.veil",
+          "kind": "veil",
+          "name": "안개 속으로",
+          "windup": 560,
+          "recover": 1700,
+          "open": true,
+          "dives": 3,
+          "tell": 720,
+          "speed": 640,
+          "stun": 2700,
+          "damage": 22
+        },
+        {
+          "id": "move.veil_deep",
+          "kind": "veil",
+          "name": "짙은 안개 속으로",
+          "windup": 560,
+          "recover": 1700,
+          "open": true,
+          "dives": 4,
+          "tell": 640,
+          "speed": 690,
+          "stun": 2900,
+          "damage": 22
+        },
+        {
+          "id": "move.wait",
+          "kind": "rest",
+          "name": "줄 고르기",
+          "windup": 0,
+          "recover": 1500,
+          "open": true
+        }
+      ],
+      "phrases": [
+        { "weight": 3, "moves": ["move.silk", "move.yank", "move.bite"] },
+        { "weight": 3, "moves": ["move.strands", "move.pounce", "move.wait"] },
+        { "weight": 3, "moves": ["move.spit", "move.bite"] }
+      ],
+      "rage": {
+        "below": 0.76,
+        "name": "새끼들이 쏟아진다",
+        "mood": "#8f86b5",
+        "enter": ["move.babies"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.babies", "move.strands"] },
+          { "weight": 3, "moves": ["move.silk", "move.yank", "move.bite"] },
+          { "weight": 3, "moves": ["move.net"] },
+          { "weight": 2, "moves": ["move.pounce", "move.spit", "move.wait"] }
+        ]
+      },
+      "last": {
+        "below": 0.5,
+        "name": "거미가 안개로 숨는다",
+        "mood": "#6d6296",
+        "enter": ["move.silk", "move.veil"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.veil"] },
+          { "weight": 3, "moves": ["move.silk", "move.net"] },
+          { "weight": 3, "moves": ["move.yank", "move.bite", "move.strands"] },
+          { "weight": 2, "moves": ["move.babies", "move.pounce", "move.wait"] }
+        ]
+      },
+      "end": {
+        "below": 0.24,
+        "name": "사방이 거미줄이다",
+        "mood": "#4a3f6b",
+        "fog": "mist",
+        "enter": ["move.net_deep"],
+        "phrases": [
+          { "weight": 3, "moves": ["move.net_deep"] },
+          { "weight": 3, "moves": ["move.silk", "move.veil_deep"] },
+          { "weight": 3, "moves": ["move.strands_many", "move.yank", "move.bite"] },
+          { "weight": 2, "moves": ["move.babies", "move.pounce", "move.bite"] }
+        ]
+      },
+      "winText": "거미가 다리를 접고 웅크리자 절터를 덮은 안개가 천천히 걷혔습니다. 거미줄 끝에서 명주실 한 타래가 반짝입니다.",
+      "loseText": "고치에 돌돌 말린 채로 절 문 밖에 놓여 있었습니다."
     }
   }
 }

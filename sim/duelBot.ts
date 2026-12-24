@@ -12,6 +12,7 @@ import {
   foeIsOpen,
   IDLE_INPUT,
   markOf,
+  onSilk,
   startDuel,
   stepDuel,
   threats,
@@ -142,7 +143,9 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
         input.moveX = -Math.cos(toward);
         input.moveY = -Math.sin(toward);
       }
-      const canHit = dist <= weapon.light.reach && !curled && !away;
+      // 거미줄을 밟았으면 헛치더라도 걷는다
+      const canHit =
+        (dist <= weapon.light.reach && !curled && !away) || (noticed && onSilk(s) && !curled);
       if (held > 0) {
         // 다 모았으면 뗀다
         input.attackHeld = held < me.chargeMs + 60;
@@ -160,6 +163,8 @@ export function playDuel(plan: DuelPlan, skill: DuelSkill): DuelState {
       }
       if (held > 0 && s.me.swing) held = 1;
     }
+    // 실에 걸렸으면 굴러서 끊는다
+    if (skill.dashes && acting === 'yank' && s.t - s.foe.from > skill.reactMs) input.dash = true;
     if (skill.throws && !flee && !shot && !curled && dist > weapon.light.reach + 10)
       input.throw = true;
     // 적이 공격을 준비할 때 화약으로 끊는다

@@ -30,7 +30,9 @@ import {
 import { addToInventory } from './inventory';
 import { statValue } from './progression';
 import { reduce } from './reducer';
+import { planTrip } from './region';
 import { repairCost } from './repair';
+import { crossMinOf } from './road';
 import { weatherOn } from './world';
 import { createInitialState, type GameState } from './state';
 import type { Action } from './actions';
@@ -353,5 +355,43 @@ describe('에픽 버릇 불씨 날', () => {
     expect(burns.length).toBeGreaterThan(10);
     expect(burns.some((h) => h.split)).toBe(false);
     burns.slice(1).forEach((h, i) => expect(h.at - burns[i]!.at).toBeGreaterThan(400));
+  });
+});
+
+describe('최종 보스 안개 거미(M8-06b)', () => {
+  const SPIDER = 'door.mist_spider';
+
+  it('이기면 솔재를 오가는 길만 한 시간 짧아지고, 짐을 지고 절터를 지날 때도 빨라진다', () => {
+    const s = hunter();
+    const hours = () => planTrip(s, data, 'region.soljae')!.hours;
+    const cross = (to: string) => crossMinOf(s, data, to, true);
+    const before = [hours(), cross('field.temple'), cross('field.bamboo')];
+    s.fields.doors[SPIDER] = 1;
+    expect(hours()).toBe(before[0]! - 1);
+    expect(cross('field.temple')).toBe(before[1]! - data.fields.road.cutMin);
+    expect(cross('field.bamboo')).toBe(before[2]);
+    s.player.regionId = 'region.soljae';
+    expect(planTrip(s, data, 'region.mulbitnaru')!.hours).toBe(before[0]! - 1);
+    const isle = planTrip(s, data, 'region.meonmul');
+    s.fields.doors[SPIDER] = 0;
+    expect(planTrip(s, data, 'region.meonmul')).toEqual(isle);
+  });
+
+  it('이겨 봐야 안개 옷과 안개 낚싯줄을 짓는다. 옷은 한 번 대신 맞는다', () => {
+    const s = hunter();
+    // 낚싯줄은 이무기 낚싯대처럼 바위굴 우두머리 다음이다
+    s.explore['trail.grotto'] = { trips: 1, best: 1, dry: 0, wins: 1, tired: 0 };
+    for (const id of ['tool.armor.vest7', 'tool.rod.mist']) {
+      const tool = data.toolById[id]!;
+      s.player.regionId = tool.made!.region;
+      for (const i of tool.made!.items) addToInventory(s.inventory, i.item, i.qty);
+      s.fields.doors[SPIDER] = 0;
+      expect(makeBlock(s, data, tool)).toBe('boss-first');
+      s.fields.doors[SPIDER] = 1;
+      expect(makeBlock(s, data, tool)).toBeNull();
+    }
+    s.tools.owned.push('tool.armor.vest7');
+    s.tools.equipped['slot.armor'] = 'tool.armor.vest7';
+    expect(fighterOf(s, data)!.talents.ward).toBe(1);
   });
 });

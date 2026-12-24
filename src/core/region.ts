@@ -15,6 +15,7 @@ import {
   qualityMultiplier,
   referencePrice,
 } from './market';
+import { routeCut } from './hunts';
 import { petNewsItems } from './pets';
 import { isUnlocked, statValue } from './progression';
 import type { RejectReason } from './events';
@@ -87,9 +88,12 @@ export function planTrip(
   const route = data.regionById[state.player.regionId]?.travel.find((r) => r.to === to);
   if (!route) return null;
   const volume = cargoVolume(data, cargo);
+  const cut =
+    Math.floor(statValue(state, data, STAT.travelHoursCut)) +
+    routeCut(state, data, state.player.regionId, to);
   return {
     to,
-    hours: Math.max(1, route.hours - Math.floor(statValue(state, data, STAT.travelHoursCut))),
+    hours: Math.max(1, route.hours - cut),
     volume,
     capacity: cargoCapacity(state, data),
     fare: Math.ceil(

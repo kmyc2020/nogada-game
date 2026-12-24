@@ -157,6 +157,13 @@ const HUNTS: Record<string, HuntTry> = {
     gem: 'gem.pearl',
     alloy: 'alloy.snow',
   },
+  mist_spider: {
+    outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },
+    pet: 'pet.magpie',
+    meal: 'meal.herb_soup',
+    gem: 'gem.ruby',
+    alloy: 'alloy.moss',
+  },
   // 전설 무기 '숯불 방망이'로 잿불 여우를 만난다
   flame: {
     outfit: { ...OUTFITS['trail.moonshade']!, tier: 6 },

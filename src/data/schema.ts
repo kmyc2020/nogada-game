@@ -1666,10 +1666,43 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     damage,
     emoji,
   }),
+  /** 거미줄 깔기(M8-06b): 끈끈한 자리 count곳(반지름 radius)이 stay 동안 남는다. 밟으면 걸음이 느려지고, 치면 걷힌다. 첫째는 내 발밑 */
+  z.strictObject({
+    kind: z.literal('silk'),
+    ...moveBase,
+    count: positive.int().max(8),
+    radius: positive,
+    stay: positive,
+  }),
+  /**
+   * 줄 튕기기(M8-06b): 싸움터를 가로지르는 줄이 tell 동안 보였다가 튕기며 둘레 half를 친다.
+   * aim은 every마다 내가 선 자리를 지나는 줄 count개, grid는 every마다 바둑판으로 엮은 줄(사이 gap) count벌
+   */
+  z.strictObject({
+    kind: z.literal('strand'),
+    ...moveBase,
+    shape: z.enum(['aim', 'grid']),
+    count: positive.int().max(8),
+    every: positive,
+    tell: positive,
+    half: positive,
+    gap: positive,
+    damage,
+  }),
+  /** 실로 잡아당기기(M8-06b): 길 length, 너비의 절반 half로 실을 쏜다. 맞으면 hold 동안 초마다 pull만큼 끌려가고, 구르면 끊긴다 */
+  z.strictObject({
+    kind: z.literal('yank'),
+    ...moveBase,
+    length: positive,
+    half: positive,
+    pull: positive,
+    hold: positive,
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */
@@ -1776,8 +1809,8 @@ export const combatSchema = z.strictObject({
         emoji,
         /** 특이한 적의 빛깔. 있으면 그림에 물이 들고 둘레가 빛난다 */
         tint: color.optional(),
-        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이 */
-        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump']).optional(),
+        /** 큰 사냥의 적이 두르는 것(M8-06a): 불꼬리(고비마다 늘어남), 큰 날개, 번개 두른 긴 몸, 까마귀 떼, 불붙은 숯덩이, 안개 거미 */
+        aura: z.enum(['fire', 'wing', 'eel', 'flock', 'lump', 'spider']).optional(),
         level: z.string().min(1).max(10),
         desc: z.string().min(1).max(120),
         /** 우두머리의 버릇: 이런 몸짓이 보이면(see) 이렇게(act). 처음 싸우기 전에 보여 준다 */
@@ -3425,8 +3458,16 @@ export const fieldsSchema = z.strictObject({
                         emoji,
                         desc: z.string().min(1).max(80),
                         calm: z.array(contentId),
+                        /** 두 고장 사이의 길이 hours만큼 짧아진다. site는 짐을 지고 걸을 때 지나는 산길 */
+                        short: z
+                          .strictObject({
+                            between: z.tuple([contentId, contentId]),
+                            site: contentId,
+                            hours: count,
+                          })
+                          .optional(),
                         /** 마을에 그려지는 그림과 자리 */
-                        art: z.enum(['bonfire']),
+                        art: z.enum(['bonfire', 'lamps']),
                         region: contentId,
                         at: point,
                         trophy: z.strictObject({ name, emoji }),

@@ -52,6 +52,8 @@ import {
   drawFog,
   drawLump,
   drawMoth,
+  drawSilk,
+  drawSpider,
   drawTails,
   emojiAt,
   foeAt,
@@ -138,6 +140,8 @@ export function createDuelScene(
   let stageAt = -1e9;
   /** 안개의 짙기(천천히 바뀐다) */
   let fog = 0;
+  /** 방금 튕긴 줄들 */
+  let snaps: { at: number; a: Spot; b: Spot }[] = [];
   /** 그물에 마지막으로 번개가 흐른 때와 그 구슬들 */
   let zap: { at: number; spots: Spot[] } = { at: -1e9, spots: [] };
   /** 장어의 마디. 머리를 따라 끌려온다 */
@@ -274,8 +278,26 @@ export function createDuelScene(
         shake = 12;
         break;
       case 'snuff':
-        note(e.x, e.y - 14, label('snuff'), '#1c7ed6', 14);
+        note(e.x, e.y - 14, label(enemy.aura === 'spider' ? 'squash' : 'snuff'), '#1c7ed6', 14);
         burst(e.x, e.y, '#ced4da', 9, 120);
+        break;
+      case 'cut':
+        burst(e.x, e.y, '#f1eefb', 12, 130);
+        break;
+      case 'snap':
+        snaps = [...snaps.filter((v) => now - v.at < 220), { at: now, a: e.a, b: e.b }];
+        shake = Math.max(shake, 4);
+        break;
+      case 'hook':
+        note(s.me.x, s.me.y - 34, label('hook'), '#6741d9', 22);
+        break;
+      case 'free':
+        note(s.me.x, s.me.y - 34, label('free'), '#2f6f3f', 20);
+        burst(s.me.x, s.me.y, '#f1eefb', 12, 160);
+        break;
+      case 'ward':
+        note(e.x, e.y - 34, label('ward'), '#6741d9', 22);
+        burst(e.x, e.y, '#d0bfff', 24, 210);
         break;
       case 'zap':
         zap = { at: now, spots: e.spots };
@@ -493,11 +515,16 @@ export function createDuelScene(
     if (home)
       for (let k = 0.15; k < 1; k += 0.15)
         disc(g, th.x + (s.foe.x - th.x) * k, th.y + (s.foe.y - th.y) * k, 1.8, '#2f9e44');
-    const hop = calm ? 0 : Math.abs(Math.sin(now / 110 + th.x)) * 5;
+    const hop = calm || enemy.aura === 'spider' ? 0 : Math.abs(Math.sin(now / 110 + th.x)) * 5;
     shadow(g, th.x, th.y + th.r * 0.8, th.r * 0.9);
     g.save();
     g.translate(th.x, th.y - hop);
-    drawLump(g, th.r, { heat: 0.7, crust: null, tired: false, glow: true, now: now + th.x * 9 });
+    if (enemy.aura === 'spider') {
+      const way = home ? Math.atan2(s.foe.y - th.y, s.foe.x - th.x) : 0;
+      g.rotate(way + Math.PI / 2);
+      drawSpider(g, th.r * 0.95, { walk: now / 45, glow: true, tired: false, baby: true });
+    } else
+      drawLump(g, th.r, { heat: 0.7, crust: null, tired: false, glow: true, now: now + th.x * 9 });
     g.restore();
   }
 
@@ -529,6 +556,42 @@ export function createDuelScene(
     g.globalAlpha = 1 - age / 240;
     for (const [a, b] of webLinks(zap.spots)) drawBolt(g, a, b, Math.floor(now / 45), 4);
     g.globalAlpha = 1;
+  }
+
+  /** 바닥의 거미줄 */
+  function drawSilks(g: CanvasRenderingContext2D) {
+    for (const h of s.hazards)
+      if (h.kind === 'silk' && s.t >= h.born)
+        drawSilk(g, h.x, h.y, h.r, (h.until - s.t) / (h.until - h.born));
+  }
+
+  /** 매어 둔 줄과 방금 튕긴 줄, 나를 잡아당기는 실 */
+  function drawStrands(g: CanvasRenderingContext2D) {
+    const line = (a: Spot, b: Spot, width: number, color: string) => {
+      g.strokeStyle = color;
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+    };
+    for (const h of s.hazards) {
+      if (h.kind !== 'strand' || s.t < h.born) continue;
+      // 튕기기 직전에는 팽팽하게 떤다
+      const taut = (s.t - h.born) / (h.at - h.born) > 0.7 && !calm;
+      const d = taut ? Math.sin(now / 14) * 1.6 : 0;
+      for (const [a, b] of h.lines)
+        line({ x: a.x + d, y: a.y + d }, { x: b.x + d, y: b.y + d }, 2.4, '#ffffff');
+    }
+    for (const v of snaps) {
+      const age = (now - v.at) / 220;
+      if (age < 1) line(v.a, v.b, 14 * (1 - age), `rgba(255,255,255,${0.9 * (1 - age)})`);
+    }
+    const f = s.foe;
+    if (f.phase === 'act' && foeMove(plan, s).kind === 'yank' && s.outcome === 'playing') {
+      line(f, s.me, 5, 'rgba(103,65,217,0.45)');
+      line(f, s.me, 2.4, '#ffffff');
+    }
   }
 
   /** 뒤따라오는 내 그림자와, 곧 밟을 길 */
@@ -866,6 +929,9 @@ export function createDuelScene(
       return;
     }
     if (enemy.aura === 'fire' && s.outcome === 'playing') tails(g, f.x + dx, f.y - lift, f.dir);
+    const spider = enemy.aura === 'spider';
+    // 거미는 늘 노리는 쪽으로 머리를 둔다
+    if (spider && !f.dive) rot += f.dir + Math.PI / 2;
     // 덮치는 동안 지나온 자리에 잔상이 남는다
     if (f.dive && !calm)
       for (const back of [52, 28]) {
@@ -873,7 +939,8 @@ export function createDuelScene(
         g.globalAlpha = 0.18 + (52 - back) / 160;
         g.translate(f.x - f.vx * back, f.y - f.vy * back - lift);
         g.rotate(rot);
-        drawWinged(g);
+        if (spider) drawSpider(g, r, { walk: 0, glow: true, tired: false, baby: false });
+        else drawWinged(g);
         g.restore();
       }
     const winged = enemy.aura === 'wing' || enemy.aura === 'flock';
@@ -903,9 +970,17 @@ export function createDuelScene(
     g.translate(f.x + dx, f.y - lift);
     g.rotate(rot);
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
-    g.scale(!winged && enemy.aura !== 'lump' && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
+    g.scale(!winged && !spider && enemy.aura !== 'lump' && Math.cos(f.dir) > 0.1 ? -sx : sx, sy);
     if (enemy.aura === 'eel') {
       // 몸은 위에서 마디로 그렸다
+    } else if (spider) {
+      const still = f.phase === 'windup' || f.phase === 'recover' || calm;
+      drawSpider(g, r, {
+        walk: still ? 0 : now / 60,
+        glow: f.enraged,
+        tired: foeIsOpen(plan, s) || s.outcome === 'won',
+        baby: false,
+      });
     } else if (enemy.aura === 'lump') {
       const hard = foeIsCrusted(plan, s) && move.kind === 'crust';
       const ripe = hard ? (s.t - f.from) / move.hold : 0;
@@ -1116,8 +1191,10 @@ export function createDuelScene(
     drawWeb(g);
     // 안개가 짙으면 맞을 자리를 안개 위에 그린다
     const foggy = fog > 0.05 && s.outcome === 'playing';
+    drawSilks(g);
     drawFlames(g);
     if (s.outcome === 'playing' && !foggy) drawThreats(g);
+    if (!foggy) drawStrands(g);
     drawTrick(g);
     if (s.pet && s.pet.y <= Math.max(s.me.y, s.foe.y)) drawFriend(g);
     // 아래에 있는 쪽을 나중에 그린다
@@ -1132,6 +1209,7 @@ export function createDuelScene(
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawThreats(g);
+      drawStrands(g);
       if (foeIsAway(s)) drawEyes(g);
       else if (s.foe.dive) drawFoe(g);
       drawMe(g);

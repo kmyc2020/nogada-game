@@ -484,3 +484,45 @@ export function drawBonfire(g: Ctx, x: number, y: number, now: number, lit: bool
     g.fillRect(x + Math.sin(i * 5 + t * 5) * 13, y - 24 - t * 46, 2.5, 2.5);
   }
 }
+
+/** 안개 걷힌 고갯길의 돌등과 은빛 거미줄(M8-06b) */
+export function drawLamps(g: Ctx, x: number, y: number, now: number, lit: boolean): void {
+  const glow = g.createRadialGradient(x, y - 40, 3, x, y - 40, lit ? 90 : 34);
+  glow.addColorStop(0, `rgba(255,224,140,${lit ? 0.6 : 0.35})`);
+  glow.addColorStop(1, 'rgba(255,224,140,0)');
+  g.fillStyle = glow;
+  g.fillRect(x - 92, y - 132, 184, 184);
+  shadow(g, x, y + 2, 17);
+  const block = (w: number, h: number, bottom: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x - w / 2, y - bottom - h, w, h, 2);
+    g.fill();
+  };
+  block(30, 8, 0, '#8d8a83');
+  block(12, 22, 8, '#a8a49b');
+  block(28, 5, 30, '#8d8a83');
+  block(22, 17, 35, '#a8a49b');
+  const beat = Math.sin(now / 260) * 0.12;
+  block(12, 12, 37, `rgba(255,212,90,${0.85 + beat})`);
+  g.fillStyle = '#76736c';
+  g.beginPath();
+  g.moveTo(x - 23, y - 51);
+  g.lineTo(x, y - 65);
+  g.lineTo(x + 23, y - 51);
+  g.closePath();
+  g.fill();
+  // 처마 끝에 걸린 은빛 거미줄
+  g.strokeStyle = 'rgba(255,255,255,0.9)';
+  g.lineWidth = 1.1;
+  g.beginPath();
+  for (const k of [0, 0.5, 1]) {
+    g.moveTo(x - 20, y - 50);
+    g.lineTo(x - 20 + 8 * k, y - 32 - 4 * k);
+  }
+  for (const k of [0.45, 0.85]) {
+    g.moveTo(x - 20, y - 50 + 18 * k);
+    g.lineTo(x - 20 + 8 * k, y - 50 + 14 * k);
+  }
+  g.stroke();
+}

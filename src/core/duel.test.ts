@@ -785,6 +785,114 @@ describe('큰 사냥의 공격(M8-06a)', () => {
     });
   });
 
+  describe('안개 거미의 거미줄·줄·실과 안개 옷(M8-06b)', () => {
+    const q = planOf('foe.mist_spider', 'style.sword', 'gear.fine');
+    /** 그 공격을 막 시작한 판 */
+    const cast = (move: string, gap = 150, p = q) => {
+      const s = facing(p, move, 'windup', 0, gap);
+      s.foe.vx = 0;
+      s.foe.vy = 1;
+      press(p, s, {});
+      return s;
+    };
+    const still = (s: DuelState) => Object.assign(s.foe, { phase: 'recover', until: 1e9 });
+
+    it('거미줄은 다치게 하지 않고 걸음만 늦추며, 한 번 치면 걷힌다', () => {
+      const walked = (web: boolean) => {
+        const s = cast('move.silk');
+        still(s);
+        s.hazards = s.hazards.slice(0, web ? 1 : 0);
+        const x = s.me.x;
+        run(q, s, 160, { moveX: 1 });
+        expect(s.me.hp).toBe(s.me.maxHp);
+        return s.me.x - x;
+      };
+      expect(walked(true)).toBeLessThan(walked(false) * 0.6);
+      const s = cast('move.silk');
+      still(s);
+      run(q, s, 500);
+      const before = s.hazards.length;
+      const e = run(q, s, 400, { attackPressed: true });
+      expect(e.some((x) => x.type === 'cut')).toBe(true);
+      expect(s.hazards.length).toBeLessThan(before);
+    });
+
+    it('거미줄은 아홉 곳을 넘지 않고, 때가 되면 삭는다', () => {
+      const s = cast('move.silk');
+      for (let i = 0; i < 3; i++) {
+        Object.assign(s.foe, { phase: 'windup', until: 0, queue: ['move.silk'] });
+        press(q, s, {});
+      }
+      still(s);
+      expect(s.hazards).toHaveLength(9);
+      run(q, s, 16_000);
+      expect(s.hazards).toHaveLength(0);
+    });
+
+    it('튕기는 줄은 내가 선 자리를 지나고, 비켜서면 안 맞는다', () => {
+      const hit = (aside: number) => {
+        const s = cast('move.strands', 200);
+        still(s);
+        s.hazards = s.hazards.slice(0, 1);
+        const [h] = s.hazards;
+        if (h?.kind !== 'strand') throw new Error('줄이 없습니다');
+        const [a, b] = h.lines[0]!;
+        const way = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
+        const go = { moveX: Math.cos(way) * aside, moveY: Math.sin(way) * aside };
+        const e = run(q, s, 1100, go);
+        expect(e.some((x) => x.type === 'snap')).toBe(true);
+        return s.me.hp < s.me.maxHp;
+      };
+      expect(hit(0)).toBe(true);
+      expect(hit(1)).toBe(false);
+    });
+
+    it('바둑판의 빈칸은 안 맞고, 다음 벌은 그 칸을 지난다', () => {
+      const s = cast('move.net', 150);
+      still(s);
+      const nets = s.hazards.flatMap((h) => (h.kind === 'strand' ? [h] : []));
+      expect(nets).toHaveLength(2);
+      const xs = nets[0]!.lines.filter(([a, b]) => a.x === b.x).map(([a]) => a.x);
+      const ys = nets[0]!.lines.filter(([a, b]) => a.y === b.y).map(([a]) => a.y);
+      Object.assign(s.me, { x: (xs[0]! + xs[1]!) / 2, y: (ys[1]! + ys[2]!) / 2 });
+      run(q, s, nets[0]!.at + 60);
+      expect(s.me.hp).toBe(s.me.maxHp);
+      run(q, s, nets[1]!.at - nets[0]!.at);
+      expect(s.me.hp).toBeLessThan(s.me.maxHp);
+    });
+
+    it('실에 걸리면 끌려가고, 구르면 끊긴다', () => {
+      const s = cast('move.yank', 200);
+      expect(s.foe.phase).toBe('act');
+      const far = s.me.y - s.foe.y;
+      run(q, s, 300);
+      expect(s.me.y - s.foe.y).toBeLessThan(far - 60);
+      const e = run(q, s, 200, { dash: true, moveX: 1 });
+      expect(e.some((x) => x.type === 'free')).toBe(true);
+      expect(s.foe.phase).not.toBe('act');
+    });
+
+    it('안개 옷은 한 싸움에 한 번 대신 맞는다', () => {
+      const p: DuelPlan = {
+        ...q,
+        kit: {
+          hp: 100,
+          maxHp: 100,
+          attackMul: 1,
+          foods: [],
+          bombs: 0,
+          talents: { ...NO_TALENTS, ward: 1 },
+        },
+      };
+      const s = cast('move.bite', 45, p);
+      expect(s.me).toMatchObject({ hp: 100, warded: 1 });
+      s.me.safeUntil = 0;
+      Object.assign(s.foe, { phase: 'windup', until: 0, queue: ['move.bite'] });
+      press(p, s, {});
+      expect(s.me.hp).toBeLessThan(100);
+    });
+  });
+
   describe('숯덩이의 껍질·불씨·불길(M8-06b)', () => {
     const q = planOf('foe.charcoal', 'style.sword', 'gear.fine');
     const crust = duelEnemy(q).moves.find((m) => m.kind === 'crust')!;

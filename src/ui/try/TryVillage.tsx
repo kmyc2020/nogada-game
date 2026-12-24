@@ -22,6 +22,9 @@ interface Preset {
   prepare(state: GameState, data: GameData): void;
 }
 
+/** 맛보기에서 이미 이긴 것으로 하는 최종 보스들 */
+const FINALS = ['door.charcoal', 'door.mist_spider'];
+
 const PRESETS: Record<string, Preset> = {
   // 여러 마리가 모인 펫 가방과 정수
   bag: {
@@ -176,16 +179,16 @@ const PRESETS: Record<string, Preset> = {
         addToInventory(s.inventory, id, 1);
     },
   },
-  // 숯덩이를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불과 집의 기념물이 보인다
+  // 최종 보스를 이긴 이튿날, 비 오는 물빛나루. 장터의 모닥불, 고갯길의 돌등, 집의 기념물이 보인다
   bonfire: {
     place: 'place.home',
     prepare(s, data) {
       s.player.gradeId = 'grade.g5';
       while (weatherOn(data, s.meta.seed, s.clock.day).id !== 'weather.rain') s.clock.day += 1;
-      s.fields.doors['door.charcoal'] = s.clock.day - 1;
+      for (const id of FINALS) s.fields.doors[id] = s.clock.day - 1;
     },
   },
-  // 숯덩이의 전설 재료를 들고 선 섬 대장간. 전설 방망이와 화덕을 벼려 본다
+  // 최종 보스들의 전설 재료를 들고 선 섬 대장간. 전설 장비를 벼려 본다
   legend: {
     place: 'place.isl_smith',
     prepare(s) {
@@ -193,9 +196,11 @@ const PRESETS: Record<string, Preset> = {
       s.player.regionId = 'region.meonmul';
       s.player.money = 900_000;
       s.explore['trail.grotto'] = { ...NEW_TRAIL, wins: 1 };
-      s.fields.doors['door.charcoal'] = s.clock.day - 1;
+      for (const id of FINALS) s.fields.doors[id] = s.clock.day - 1;
       for (const [itemId, qty] of [
         ['loot.coal_heart', 4],
+        ['loot.mist_silk', 4],
+        ['loot.moth_dust', 4],
         ['loot.legend_shard', 4],
         ['loot.ember_tail', 4],
         ['ware.steel', 60],

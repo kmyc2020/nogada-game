@@ -8,6 +8,7 @@ import type { GameData, RoadEventId } from '../data';
 import { seasonOf } from './calendar';
 import type { RejectReason } from './events';
 import { fieldNow, gatesOf, intoBag, roadOf, type FieldDay } from './field';
+import { trailCut } from './hunts';
 import { addToInventory, removeFromInventory } from './inventory';
 import { freshnessMultiplier, qualityMultiplier } from './market';
 import { isUnlocked, statValue } from './progression';
@@ -26,7 +27,10 @@ export function crossMinOf(
 ): number {
   const { params, road } = data.fields;
   if (!loaded) return params.crossMin;
-  const cut = Math.floor(statValue(state, data, STAT.travelHoursCut)) * road.cutMin;
+  const site = data.fieldById[to ?? state.fields.out?.at ?? '']?.site;
+  const hours =
+    Math.floor(statValue(state, data, STAT.travelHoursCut)) + trailCut(state, data, site);
+  const cut = hours * road.cutMin;
   const bridge = to !== null && state.fields.bridges.includes(to) ? road.bridge.cutMin : 0;
   return Math.max(params.crossMin, road.loadMin - cut - bridge);
 }

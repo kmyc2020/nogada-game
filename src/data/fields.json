@@ -1553,6 +1553,46 @@
               "trace": { "name": "빈 고치", "emoji": "🥚" }
             }
           }
+        },
+        {
+          "id": "door.mist_spider",
+          "at": [500, 250],
+          "again": 5,
+          "fee": 520,
+          "guard": {
+            "rank": "final",
+            "foe": "foe.mist_spider",
+            "hp": 7,
+            "damage": 2.9,
+            "loot": [
+              { "item": "loot.mist_silk", "qty": [2, 2] },
+              { "item": "loot.moth_dust", "qty": [1, 1] },
+              { "item": "gem.amber", "qty": [2, 2] }
+            ],
+            "hunt": {
+              "nature": "mist",
+              "region": "region.soljae",
+              "unlock": { "grade": "grade.g5" },
+              "trace": { "name": "끊어진 거미줄", "emoji": "🕸️" },
+              "need": 3,
+              "sky": { "weather": ["weather.fog"], "more": "loot.moth_dust" },
+              "change": {
+                "name": "안개 걷힌 고갯길",
+                "emoji": "🏮",
+                "desc": "고개를 덮던 안개가 걷히고 돌등이 섰습니다. 솔재를 오가는 길이 한 시간 짧아집니다.",
+                "calm": [],
+                "short": {
+                  "between": ["region.mulbitnaru", "region.soljae"],
+                  "site": "trail.foggy",
+                  "hours": 1
+                },
+                "art": "lamps",
+                "region": "region.mulbitnaru",
+                "at": [872, 566],
+                "trophy": { "name": "은빛 거미줄 액자", "emoji": "🕸️" }
+              }
+            }
+          }
         }
       ],
       "props": [

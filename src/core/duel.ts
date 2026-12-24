@@ -65,6 +65,8 @@ export interface DuelTalents {
   heavyEcho: number;
   /** 모아치기가 땅에 남기는 불길: 한 번 탈 때마다 들어가는 모아치기 피해의 비율(숯불 방망이) */
   flame: number;
+  /** 한 싸움에 맞아도 다치지 않는 횟수(안개 옷) */
+  ward: number;
   steady: boolean;
   endure: number;
   dashes: number;
@@ -80,6 +82,7 @@ export const NO_TALENTS: DuelTalents = {
   heavyStop: 0,
   heavyEcho: 0,
   flame: 0,
+  ward: 0,
   steady: false,
   endure: 0,
   dashes: 0,
@@ -154,6 +157,12 @@ export type DuelEvent =
   | { type: 'chip'; x: number; y: number }
   | { type: 'crack'; x: number; y: number }
   | { type: 'snuff'; x: number; y: number }
+  /** 거미줄을 걷었다 / 줄이 튕겼다 / 실에 걸렸다 / 실을 끊었다 / 안개 옷이 대신 맞았다 */
+  | { type: 'cut'; x: number; y: number }
+  | { type: 'snap'; a: Spot; b: Spot }
+  | { type: 'hook' }
+  | { type: 'free' }
+  | { type: 'ward'; x: number; y: number }
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
@@ -235,6 +244,10 @@ export type Hazard = { id: number; born: number; damage: number; emoji: string }
     }
   /** 가장자리를 잠근 불길. from에서 margin까지 번진다 */
   | { kind: 'edge'; until: number; from: number; margin: number }
+  /** 끈끈한 거미줄. 다치지는 않고 걸음이 느려진다 */
+  | { kind: 'silk'; until: number; x: number; y: number; r: number }
+  /** 곧 튕길 줄들. aim이면 born에 내가 선 자리를 지나도록 정해진다 */
+  | { kind: 'strand'; at: number; aim: boolean; lines: [Spot, Spot][]; half: number }
 );
 
 export interface Spot {
@@ -275,6 +288,8 @@ export interface DuelState {
     flames: { x: number; y: number; until: number; next: number }[];
     /** 지금까지 맞힌 치기의 수(번개 촉) */
     hits: number;
+    /** 안개 옷이 대신 맞은 횟수 */
+    warded: number;
     /** 이 싸움에서 다시 일어난 적이 있다 */
     risen: boolean;
     /** 조금 일찍 누른 공격을 기억하는 시각 */
@@ -639,6 +654,17 @@ function hazardThreats(p: DuelPlan, s: DuelState): Threat[] {
       list.push({ kind: 'circle', x, y, r, progress: 1, emoji, hazard: h.id, coal: true });
       continue;
     }
+    if (h.kind === 'silk') continue;
+    if (h.kind === 'strand') {
+      if (s.t < h.born) continue;
+      const progress = clamp((s.t - h.born) / Math.max(1, h.at - h.born), 0, 1);
+      for (const [a, b] of h.lines) {
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+        list.push({ kind: 'lane', ...a, dx, dy, half: h.half, length, progress, hazard: h.id });
+      }
+      continue;
+    }
     if (h.kind === 'edge') {
       const inset = edgeInset(s, h);
       const progress = clamp(1 - (h.born - s.t) / EDGE_TELL, 0, 1);
@@ -714,6 +740,12 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
   if (move.kind === 'charge') {
     const half = duelEnemy(p).radius;
     return [{ kind: 'lane', x: f.x, y: f.y, dx: f.vx, dy: f.vy, half, length: 600, progress }];
+  }
+  if (move.kind === 'yank') {
+    const { half, length } = move;
+    return f.phase === 'act'
+      ? []
+      : [{ kind: 'lane', x: f.x, y: f.y, dx: f.vx, dy: f.vy, half, length, progress }];
   }
   // 둔갑하는 동안은 모두가 저마다 둘레를 노린다
   if (move.kind === 'split')
@@ -837,6 +869,7 @@ export function startDuel(p: DuelPlan): DuelState {
       echo: null,
       flames: [],
       hits: 0,
+      warded: 0,
       risen: false,
       bufferedAt: -1e9,
       throwReadyAt: 0,
@@ -940,6 +973,12 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     s.pet.until = s.t;
     me.safeUntil = s.t + p.config.player.safeMs;
     s.events.push({ type: 'dodge', x: me.x, y: me.y });
+    return;
+  }
+  if (me.warded < talents.ward) {
+    me.warded += 1;
+    me.safeUntil = s.t + p.config.player.safeMs;
+    s.events.push({ type: 'ward', x: me.x, y: me.y });
     return;
   }
   const weak = pet && trickOn(p, s, 'splash') ? 1 - pet.power : 1;
@@ -1087,7 +1126,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
 
   // 움직임
   const busy = me.swing !== null || me.chargeAt !== null;
-  const speed = me.dash ? cfg.dash.speed : cfg.speed * (busy ? cfg.slow : 1);
+  const pace = (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1);
+  const speed = me.dash ? cfg.dash.speed : cfg.speed * pace;
   const vx = me.dash ? me.dash.dx : mx;
   const vy = me.dash ? me.dash.dy : my;
   me.x += (vx * speed + me.kx) * dt;
@@ -1261,6 +1301,7 @@ function explode(p: DuelPlan, s: DuelState, x: number, y: number, damage: number
   s.events.push({ type: 'blast', x, y, r });
   popTwins(p, s, (tx, ty) => Math.hypot(tx - x, ty - y) <= r + duelEnemy(p).radius);
   snuff(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + COAL_RADIUS);
+  shear(s, (cx, cy) => Math.hypot(cx - x, cy - y) <= r + 20);
   if (foeIsAway(s) || Math.hypot(f.x - x, f.y - y) > r + duelEnemy(p).radius) return;
   unmask(p, s);
   chip(p, s, CHIP.bomb);
@@ -1297,6 +1338,8 @@ function landStrike(
   };
   popTwins(p, s, reached(enemy.radius));
   snuff(s, reached(COAL_RADIUS));
+  // 밟고 선 것은 어디를 보고 치든 걷힌다
+  shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -1428,6 +1471,22 @@ function chip(p: DuelPlan, s: DuelState, power: number): void {
   }
   floor(p, s, move.stun);
   s.events.push({ type: 'crack', x: foe.x, y: foe.y });
+}
+
+/** 거미줄을 밟았을 때 걸음에 곱하는 값 */
+const SILK_SLOW = 0.45;
+export const onSilk = (s: DuelState): boolean =>
+  s.hazards.some(
+    (h) => h.kind === 'silk' && s.t >= h.born && Math.hypot(h.x - s.me.x, h.y - s.me.y) < h.r,
+  );
+
+/** 닿은 거미줄을 걷는다. 치던 것은 그대로 나아간다 */
+function shear(s: DuelState, struck: (x: number, y: number) => boolean): void {
+  s.hazards = s.hazards.filter((h) => {
+    if (h.kind !== 'silk' || !struck(h.x, h.y)) return true;
+    s.events.push({ type: 'cut', x: h.x, y: h.y });
+    return false;
+  });
 }
 
 /** 닿은 불씨를 끈다 */
@@ -1698,7 +1757,7 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
   const move = foeMove(p, s);
   if (f.phase === 'windup') {
     // 돌진·던지기는 준비의 앞 60% 동안만 따라 겨눈다 → 방향이 굳은 뒤 비켜날 시간이 남는다
-    if ((move.kind === 'charge' || move.kind === 'throw') && s.t < f.from + move.windup * 0.6)
+    if (['charge', 'throw', 'yank'].includes(move.kind) && s.t < f.from + move.windup * 0.6)
       aim(p, s);
     if (s.t >= f.until) startAct(p, s, move);
     return;
@@ -1749,7 +1808,8 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
           if (hitY) f.vy = -f.vy;
         } else setPhase(s, 'stunned', move.stun);
       }
-    } else if (move.kind === 'veil') stepDive(p, s, move, dt);
+    } else if (move.kind === 'yank') reel(p, s, move, dt);
+    else if (move.kind === 'veil') stepDive(p, s, move, dt);
     else {
       if (move.kind === 'gust') blow(p, s, move, dt);
       if (move.kind === 'spin') {
@@ -1881,6 +1941,27 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
         });
       }
       setPhase(s, 'recover', move.recover);
+      return;
+    }
+    case 'silk':
+      laySilk(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'strand':
+      tieStrands(p, s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'yank': {
+      const [rx, ry] = [s.me.x - f.x, s.me.y - f.y];
+      const along = rx * f.vx + ry * f.vy;
+      const across = Math.abs(ry * f.vx - rx * f.vy);
+      const { hp } = s.me;
+      if (along > 0 && along < move.length && across < move.half + p.config.player.radius * 0.7)
+        hurtMe(p, s, move.damage, f.x, f.y);
+      if (s.me.hp >= hp || s.outcome !== 'playing') return setPhase(s, 'recover', move.recover);
+      s.me.kx = s.me.ky = 0;
+      s.events.push({ type: 'hook' });
+      setPhase(s, 'act', move.hold);
       return;
     }
     case 'squeeze': {
@@ -2183,6 +2264,111 @@ function spread(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'fl
   }
 }
 
+// ── 거미줄 (M8-06b) ─────────────────────────────────────────
+
+/** 한꺼번에 남아 있는 거미줄의 수 */
+const SILKS = 9;
+
+/** 끈끈한 자리를 깐다. 첫째는 내 발밑, 나머지는 서로 떨어뜨려 */
+function laySilk(p: DuelPlan, s: DuelState, move: Extract<CombatMove, { kind: 'silk' }>): void {
+  const rng = createRng(p.seed, 'duel-silk', s.hazardCount);
+  const { left, top, right, bottom } = ARENA;
+  const old = s.hazards.flatMap((h) => (h.kind === 'silk' ? [h] : []));
+  const spots: Spot[] = old.map(({ x, y }) => ({ x, y }));
+  for (let i = 0; i < move.count; i++) {
+    let at: Spot = { x: s.me.x, y: s.me.y };
+    for (let n = 0; i > 0 && n < 12; n++) {
+      at = { x: rng.range(left + 24, right - 24), y: rng.range(top + 24, bottom - 24) };
+      if (spots.every((v) => Math.hypot(v.x - at.x, v.y - at.y) > move.radius * 1.8)) break;
+    }
+    spots.push(at);
+    s.hazards.push({
+      kind: 'silk',
+      id: s.hazardCount++,
+      born: s.t + i * 70,
+      until: s.t + move.stay,
+      ...at,
+      r: move.radius,
+      damage: 0,
+      emoji: '',
+    });
+  }
+  const over = old.length + move.count - SILKS;
+  if (over > 0) {
+    const gone = new Set(old.slice(0, over).map((h) => h.id));
+    s.hazards = s.hazards.filter((h) => !gone.has(h.id));
+  }
+}
+
+/** 점을 지나 싸움터 끝에서 끝까지 가는 줄 */
+function across(x: number, y: number, a: number): [Spot, Spot] {
+  const [dx, dy] = [Math.cos(a), Math.sin(a)];
+  const out = (kx: number, ky: number) => {
+    const w = kx > 0 ? (ARENA.right - x) / kx : kx < 0 ? (ARENA.left - x) / kx : 1e9;
+    const h = ky > 0 ? (ARENA.bottom - y) / ky : ky < 0 ? (ARENA.top - y) / ky : 1e9;
+    const d = Math.min(w, h);
+    return { x: x + kx * d, y: y + ky * d };
+  };
+  return [out(-dx, -dy), out(dx, dy)];
+}
+
+/** 줄을 맨다. 바둑판은 벌마다 반 칸씩 어긋나 서 있던 칸에서 옮겨야 한다 */
+function tieStrands(
+  p: DuelPlan,
+  s: DuelState,
+  move: Extract<CombatMove, { kind: 'strand' }>,
+): void {
+  const { left, top, right, bottom } = ARENA;
+  const rng = createRng(p.seed, 'duel-strand', s.hazardCount);
+  const [ox, oy] = [rng.next() * move.gap, rng.next() * move.gap];
+  const turn = rng.range(0, Math.PI);
+  for (let i = 0; i < move.count; i++) {
+    const lines: [Spot, Spot][] = [];
+    if (move.shape === 'aim') lines.push(across(0, 0, turn + i * 1.05));
+    else {
+      const shift = (i % 2) * (move.gap / 2);
+      for (let x = left + ((ox + shift) % move.gap); x <= right; x += move.gap)
+        lines.push([
+          { x, y: top },
+          { x, y: bottom },
+        ]);
+      for (let y = top + ((oy + shift) % move.gap); y <= bottom; y += move.gap)
+        lines.push([
+          { x: left, y },
+          { x: right, y },
+        ]);
+    }
+    const born = s.t + i * move.every;
+    s.hazards.push({
+      kind: 'strand',
+      id: s.hazardCount++,
+      born,
+      at: born + move.tell,
+      aim: move.shape === 'aim',
+      lines,
+      half: move.half,
+      damage: move.damage,
+      emoji: '',
+    });
+  }
+}
+
+/** 실에 걸린 나를 끌어당긴다. 구르면 끊긴다 */
+function reel(
+  p: DuelPlan,
+  s: DuelState,
+  move: Extract<CombatMove, { kind: 'yank' }>,
+  dt: number,
+): void {
+  const { me, foe } = s;
+  const d = Math.hypot(foe.x - me.x, foe.y - me.y);
+  if (me.dash) s.events.push({ type: 'free' });
+  if (me.dash || s.t >= foe.until || d < duelEnemy(p).radius + p.config.player.radius + 8)
+    return setPhase(s, 'recover', move.recover);
+  me.x += ((foe.x - me.x) / d) * move.pull * dt;
+  me.y += ((foe.y - me.y) / d) * move.pull * dt;
+}
+
 /** 두 점을 잇는 줄에서 나와 가장 가까운 곳 */
 function nearest(v: Spot, a: Spot, b: Spot): Spot {
   const [dx, dy] = [b.x - a.x, b.y - a.y];
@@ -2249,6 +2435,25 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       // 막 튀어나올 때는 스쳐도 안 데인다
       if (s.t > h.born + 220) touchMe(p, s, h.damage, h.x, h.y, h.r);
       left.push(h);
+    } else if (h.kind === 'silk') {
+      if (s.t < h.until) left.push(h);
+    } else if (h.kind === 'strand') {
+      if (h.aim) {
+        const [a, b] = h.lines[0]!;
+        h.lines = [across(me.x, me.y, Math.atan2(b.y - a.y, b.x - a.x))];
+        h.aim = false;
+      }
+      if (s.t < h.at) {
+        left.push(h);
+        continue;
+      }
+      for (const [a, b] of h.lines) s.events.push({ type: 'snap', a, b });
+      for (const [a, b] of h.lines) {
+        const near = nearest(me, a, b);
+        if (Math.hypot(me.x - near.x, me.y - near.y) > h.half + body * 0.6) continue;
+        hurtMe(p, s, h.damage, near.x, near.y + 1);
+        break;
+      }
     } else if (h.kind === 'edge') {
       if (s.t >= h.until) continue;
       const inset = edgeInset(s, h) - body * 0.4;

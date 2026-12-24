@@ -1028,6 +1028,10 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         );
       if (change && !regionById[change.region])
         push(FILE_NAMES.fields, `${id}.guard.hunt.change`, `없는 지역입니다: ${change.region}`);
+      if (change?.short)
+        for (const x of change.short.between)
+          if (!regionById[x])
+            push(FILE_NAMES.fields, `${id}.guard.hunt.change.short`, `없는 지역입니다: ${x}`);
       for (const stat of change?.calm ?? [])
         if (!statById[stat])
           push(FILE_NAMES.fields, `${id}.guard.hunt.change.calm`, `없는 능력치입니다: ${stat}`);

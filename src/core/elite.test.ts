@@ -34,7 +34,7 @@ describe('제 적이 지키는 돌문(M8-08d)', () => {
     expect(ranks.filter((r) => r === 'elite')).toHaveLength(12);
     expect(ranks.filter((r) => r === 'boss')).toHaveLength(1);
     expect(ranks.filter((r) => r === 'hunt')).toHaveLength(4);
-    expect(ranks.filter((r) => r === 'final')).toHaveLength(1);
+    expect(ranks.filter((r) => r === 'final')).toHaveLength(2);
     expect(new Set(guarded.map((x) => x.door.guard!.foe)).size).toBe(guarded.length);
   });
 

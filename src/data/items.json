@@ -840,6 +840,19 @@
     "note": "백 년을 타고도 식지 않은 숯덩이의 한가운데. 두근거립니다"
   },
   {
+    "id": "loot.mist_silk",
+    "name": "안개 명주실",
+    "emoji": "🧵",
+    "color": "#9775fa",
+    "category": "loot",
+    "basePrice": 9000,
+    "volume": 1,
+    "tags": ["loot", "material"],
+    "rarity": "legend",
+    "wild": true,
+    "note": "안개로 자은 실타래. 손에 쥐면 있는지 없는지 모를 만큼 가볍습니다"
+  },
+  {
     "id": "loot.claw",
     "name": "달빛 발톱",
     "emoji": "🌙",

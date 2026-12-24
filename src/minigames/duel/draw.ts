@@ -307,6 +307,119 @@ export function drawLump(
   g.stroke();
 }
 
+/** 위에서 본 거미(M8-06b). 머리가 위쪽이고, walk로 다리가 움직인다 */
+export function drawSpider(
+  g: Ctx,
+  r: number,
+  o: { walk: number; glow: boolean; tired: boolean; baby: boolean },
+): void {
+  g.save();
+  g.scale(r / 30, r / 30);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 여덟 다리: 앞의 둘은 앞으로, 뒤의 둘은 뒤로 꺾인다
+  for (const side of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const step = Math.sin(o.walk + i * 1.7 + (side > 0 ? Math.PI : 0)) * (o.tired ? 0 : 4);
+      const slack = o.tired ? 8 : 0;
+      const [kx, ky] = [
+        [24, -26],
+        [33, -11],
+        [33, 9],
+        [25, 25],
+      ][i]!;
+      const [fx, fy] = [
+        [27, -50],
+        [51, -22],
+        [51, 21],
+        [32, 50],
+      ][i]!;
+      for (const [w, color] of [
+        [o.baby ? 9 : 6.5, '#2b2342'],
+        [o.baby ? 5 : 3, i % 2 ? '#8f86b5' : '#6d6296'],
+      ] as const) {
+        g.strokeStyle = color;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(side * 7, -6 + i * 4);
+        g.lineTo(side * kx!, ky! + step * 0.5);
+        g.lineTo(side * (fx! - slack), fy! + step);
+        g.stroke();
+      }
+    }
+  // 배: 안개가 소용돌이치는 무늬
+  g.fillStyle = '#2b2342';
+  g.beginPath();
+  g.ellipse(0, 17, 22, 25, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = o.tired ? '#a49fb8' : '#6d6296';
+  g.beginPath();
+  g.ellipse(0, 17, 19, 22, 0, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = o.glow ? '#ffd8f0' : '#d9d3f0';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  for (let i = 0; i < 26; i++) {
+    const a = i * 0.48;
+    g.lineTo(Math.cos(a) * i * 0.56, 17 + Math.sin(a) * i * 0.66);
+  }
+  g.stroke();
+  // 머리와 여덟 눈
+  disc(g, 0, -13, 14.5, '#2b2342');
+  disc(g, 0, -13, 12, '#8f86b5');
+  for (const side of [-1, 1]) {
+    g.strokeStyle = '#2b2342';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(side * 5, -23);
+    g.quadraticCurveTo(side * 9, -31, side * 3, -33);
+    g.stroke();
+    for (const [x, y, k] of [
+      [3.6, -18, 2.9],
+      [8.4, -16, 2.1],
+      [3, -12, 1.6],
+      [7, -10.5, 1.4],
+    ] as const)
+      disc(g, side * x, y, k, o.tired ? '#495057' : o.glow ? '#ff6b6b' : '#ffe066');
+  }
+  g.restore();
+}
+
+/** 바닥에 붙은 거미줄. stay(0~1)는 남은 만큼 */
+export function drawSilk(g: Ctx, x: number, y: number, r: number, stay: number): void {
+  g.save();
+  g.translate(x, y);
+  g.globalAlpha = Math.min(1, stay * 6);
+  disc(g, 0, 0, r, 'rgba(226,221,245,0.42)');
+  g.strokeStyle = 'rgba(255,255,255,0.95)';
+  g.lineWidth = 1.7;
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + x;
+    g.moveTo(0, 0);
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  for (const k of [0.32, 0.62, 0.92])
+    for (let i = 0; i < 8; i++) {
+      const [a, b] = [(i / 8) * Math.PI * 2 + x, ((i + 1) / 8) * Math.PI * 2 + x];
+      g.moveTo(Math.cos(a) * r * k, Math.sin(a) * r * k);
+      const mid = (a + b) / 2;
+      g.quadraticCurveTo(
+        Math.cos(mid) * r * k * 0.78,
+        Math.sin(mid) * r * k * 0.78,
+        Math.cos(b) * r * k,
+        Math.sin(b) * r * k,
+      );
+    }
+  g.stroke();
+  g.strokeStyle = 'rgba(109,98,150,0.55)';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.arc(0, 0, r, 0, Math.PI * 2);
+  g.stroke();
+  g.restore();
+}
+
 /** 두 점 사이에 튀는 번개. seed가 바뀔 때마다 모양이 바뀐다 */
 export function drawBolt(
   g: Ctx,

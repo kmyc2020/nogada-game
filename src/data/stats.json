@@ -334,6 +334,12 @@
     "note": "모아치기가 땅에 남긴 불길이 한 번 탈 때마다 들어가는 모아치기 피해의 비율"
   },
   {
+    "id": "combat.ward",
+    "name": "대신 맞는 옷",
+    "default": 0,
+    "note": "한 싸움에 맞아도 다치지 않는 횟수"
+  },
+  {
     "id": "combat.foodMul",
     "name": "먹은 것의 힘",
     "default": 1,

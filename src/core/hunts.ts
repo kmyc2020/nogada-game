@@ -103,6 +103,19 @@ export const villageChanges = (state: GameState, data: GameData): VillageChange[
     const { change } = door.guard!.hunt!;
     return change && (state.fields.doors[door.id] ?? 0) > 0 ? [{ ...change, door: door.id }] : [];
   });
+/** 그 두 고장 사이의 길이 짧아진 시간(M8-06b) */
+export const routeCut = (state: GameState, data: GameData, a: string, b: string): number =>
+  villageChanges(state, data).reduce(
+    (n, { short }) =>
+      n + (short && a !== b && [a, b].every((x) => short.between.includes(x)) ? short.hours : 0),
+    0,
+  );
+/** 그 산길을 짐 지고 걸을 때 짧아진 시간 */
+export const trailCut = (state: GameState, data: GameData, siteId: string | undefined): number =>
+  villageChanges(state, data).reduce(
+    (n, { short }) => n + (short?.site === siteId ? short!.hours : 0),
+    0,
+  );
 export type VillageChange = NonNullable<
   NonNullable<NonNullable<DoorDef['guard']>['hunt']>['change']
 > & { door: string };
