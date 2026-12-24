@@ -97,7 +97,7 @@ export function makeWorkshopPlan(
       ? facility.slot === RACK
       : x.trick === 'ember'
         ? forge
-        : x.trick === 'temper' && facility.slot !== RACK,
+        : x.trick === 'temper' && (forge || facility.slot === 'slot.carpentry'),
   );
   const warm = (n: number) => (palUses({ pals }, 'ember') > 0 ? Math.max(0, n) : n);
   const drifts = facility.bands.map(() => warm(rng.int(facility.drift[0], facility.drift[1])));

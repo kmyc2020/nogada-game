@@ -27,6 +27,10 @@ function bareMin(state: GameState, data: GameData): number {
   return palUses({ pals }, 'ride') > 0 ? params.rideMin : params.crossMin;
 }
 
+/** 숲에서 날이 저물었는지: 옆으로 건너갈 시간도 없다. 천마는 건너는 데 0분이라 남은 시간이 없을 때다 */
+export const isDusk = (state: GameState, data: GameData): boolean =>
+  minutesLeftOf(state, data) < Math.max(1, crossMinOf(state, data, null));
+
 /** 그 필드로(또는 마을로) 한 칸 넘어가는 데 드는 시간(분) */
 export function crossMinOf(
   state: GameState,

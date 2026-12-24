@@ -91,6 +91,7 @@ import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import { eggBlock, feedEgg } from './eggs';
 import {
   crossMinOf,
+  isDusk,
   waystones,
   loadBlock,
   openRoad,
@@ -1414,7 +1415,7 @@ const handlers: HandlerTable = {
     const { data } = ctx;
     outingOf(draft, ctx);
     const { lateHours } = data.fields.params;
-    if (minutesLeftOf(draft, data) >= crossMinOf(draft, data, null)) return ctx.reject('too-early');
+    if (!isDusk(draft, data)) return ctx.reject('too-early');
     comeHome(draft, ctx, false);
     endDay(draft, ctx);
     spendHours(draft, data, lateHours);

@@ -838,6 +838,7 @@ export const text = {
       inBand: '{action} — 딱 맞았어요',
       pal_ember: '{pal}, 화덕을 품고 앉았어요. 쇠가 식지 않아요!',
       pal_rack: '{pal}, 은빛 그물에 한 묶음 더 널었어요!',
+      pal_temper: '{pal}, 손끝을 따뜻하게 비춰요. 한 등급 위로 나와요!',
       nearBand: '{action} — 조금 벗어났어요',
       offBand: '{action} — 많이 벗어났어요',
       done: '다 됐어요! {quality}',

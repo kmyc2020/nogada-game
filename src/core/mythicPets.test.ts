@@ -1,6 +1,7 @@
 /** M8-06d ②: 초전설 펫 넷. 얻는 길, 판의 규칙을 깨는 재주, 싸울 때 늘 켜진 힘 */
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
+import { text } from '../ui/text.ko';
 import { combatOf } from '../data/foes';
 import { relished } from './cooking';
 import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
@@ -14,7 +15,8 @@ import { makeWorkshopPlan } from './jobs/workshop';
 import { addPet, duelPet, petAttrs, petChances, petForms, petOf, rollPets } from './pets';
 import { gradeRank, rarityOf } from './rarity';
 import { cargoCapacity } from './region';
-import { crossMinOf } from './road';
+import { reduce } from './reducer';
+import { crossMinOf, isDusk } from './road';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -158,6 +160,32 @@ describe('판의 규칙을 깨는 재주', () => {
     expect(crossMinOf(horse, data, 'field.bamboo', true)).toBeGreaterThan(0);
     expect(cargoCapacity(horse, data)).toBe(2 * cargoCapacity(withPet(), data));
     expect(palsFor(horse, data, data.jobs.explore.id).length).toBeGreaterThan(3);
+  });
+
+  it('천마를 타도 남은 시간이 없으면 날이 저문 것이고, 밤길로 돌아갈 수 있다', () => {
+    const s = withPet('pet.sky_horse');
+    s.tools.owned.push('tool.weapon.sword1');
+    s.tools.equipped[data.jobs.explore.toolSlot] = 'tool.weapon.sword1';
+    s.clock = { ...s.clock, hour: data.game.calendar.dayEndHour - 1, minute: 59 };
+    expect(isDusk(s, data)).toBe(false);
+    const out = reduce(
+      s,
+      { type: 'field/enter', to: 'field.bamboo', foods: [], bombs: 0 },
+      data,
+    ).state;
+    expect(out.fields.out).not.toBeNull();
+    const late = structuredClone(out);
+    late.clock = { ...late.clock, hour: data.game.calendar.dayEndHour, minute: 0 };
+    expect(isDusk(late, data)).toBe(true);
+    expect(reduce(late, { type: 'field/walk' }, data).state.clock.day).toBe(s.clock.day + 1);
+  });
+
+  it('공방에서 거드는 재주마다 안내 글이 있다', () => {
+    const labels: Record<string, unknown> = text.workshop.labels;
+    for (const recipe of Object.values(data.recipeById))
+      for (const pet of data.pets.pets)
+        for (const { trick } of makeWorkshopPlan(withPet(pet.id), data, recipe, 1, 8).pals)
+          expect(labels[`pal_${trick}`], `${pet.id} ${trick}`).toBeTypeOf('string');
   });
 });
 

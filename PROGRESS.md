@@ -19,7 +19,7 @@
 1. **M8-06e** 성난 물빛 용·새끼 용(알은 초전설 재료 다섯과 전설 음식 한 그릇)·전설 장부, v0.13.0(PLAN §8, LOOP §6.2·§6.3): 문은 `door.water_dragon`, 때는 일식·월식(`core/calendar`), 펫은 `pets.json`(본보기 `pet.firebird`)
    - 보스를 넣는 곳: `foes.json`(몸)·`combat.json`(이름·안내)·`fields.json`의 `hunts.natures`와 문 `guard.hunt`·`gear.json` 버릇·`items.json`·`tools.json`·`pets.json` `from.foes`·`TryField.tsx` `HUNTS`. 최종은 `guard`의 `need`·`sky`·`change`와 도구의 `made.door`도(본보기 `door.charcoal`). 새 공격은 `schema.ts`·`core/duel.ts`·`sim/duelBot.ts`·`minigames/duel`
    - 준최종의 승률 기준: 보통 봇이 준비 0개 0~10% · 1개 15~20% · 2개 50% · 3개 95% 안팎
-   - M8-06을 다 만든 뒤 본편 길이를 다시 잰다. 지금 보통 8.8시간(목표 8~12). 40일째부터 덤이 거저 붙는 가정이면 7.8이라 그때 G5·G6 '번 돈'을 65만/105만으로 올리는 것을 본다
+   - M8-06을 다 만든 뒤 본편 길이를 다시 잰다. 지금 보통 8.9시간(목표 8~12), 엔딩 107일(100~120). 큰상인·장터 어른의 '번 돈'은 65만·105만
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. 그 뒤 M8-11 → 04 → 05
 4. 실기기 QA 결과(B-13)를 받으면 고치고 M7-08 v1.0.0. 플레이 기록 파일을 받으면 `npm run playlog -- <파일>`로 `sim/profiles.json` 보정

@@ -317,7 +317,6 @@ export function makeMiningPlan(
   };
 }
 
-/** 귀한 원석을 묻는다: 레어는 한 칸, 에픽은 네모난 여러 칸(금 간 칸을 피해서) */
 /** 불새가 비추는 칸: 귀한 원석과, 이 층에서 가장 값진 광석이 묻힌 곳(M8-06d) */
 function preciousCells(
   data: GameData,
@@ -333,6 +332,7 @@ function preciousCells(
   );
 }
 
+/** 귀한 원석을 묻는다: 레어는 한 칸, 에픽은 네모난 여러 칸(금 간 칸을 피해서) */
 function buryFind(
   rng: Rng,
   cells: MiningCell[],

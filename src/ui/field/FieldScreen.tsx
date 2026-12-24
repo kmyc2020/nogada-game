@@ -16,7 +16,7 @@ import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
 import type { ReportReply } from '../../minigames/engine/types';
 import type { FieldPlan, RoadReply } from '../../minigames/field';
-import { crossMinOf, roadBlocks, roadFoe, roadNow } from '../../core/road';
+import { isDusk, roadBlocks, roadFoe, roadNow } from '../../core/road';
 import { secretKey } from '../../core/secrets';
 import { isSealed } from '../../core/hunts';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -164,12 +164,11 @@ export function FieldScreen(props: {
       day: s.clock.day,
       hour: s.clock.hour,
       minute: s.clock.minute,
-      left: minutesLeftOf(s, d),
-      cross: s.fields.out ? crossMinOf(s, d, null) : 0,
+      late: !!s.fields.out && isDusk(s, d),
     }),
     (a, b) => JSON.stringify(a) === JSON.stringify(b),
   );
-  const late = v.left < v.cross;
+  const { late } = v;
   const [open, setOpen] = useState<'map' | 'dusk' | 'road' | { peek: PlanDoor } | null>(
     late ? 'dusk' : null,
   );
@@ -241,7 +240,7 @@ export function FieldScreen(props: {
   function act(action: Action): ReportReply {
     const before = game.getState();
     const wasIn = before.fields.out?.at ?? null;
-    const soon = minutesLeftOf(before, data) < crossMinOf(before, data, null);
+    const soon = !!before.fields.out && isDusk(before, data);
     // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
     from.current = wasIn;
     const events = game.dispatch(action);
@@ -267,7 +266,7 @@ export function FieldScreen(props: {
       );
     else {
       grown.current.push(...events.filter((e) => GROWTH.has(e.type)));
-      if (!soon && minutesLeft < crossMinOf(after, data, null)) setOpen('dusk');
+      if (!soon && isDusk(after, data)) setOpen('dusk');
       // 한꺼번에 온 소식은 한 칸에 모아 서로 덮지 않게 한다
       const news = [
         ...events.flatMap((e) =>
@@ -362,7 +361,7 @@ export function FieldScreen(props: {
             const minutesLeft = minutesLeftOf(game.getState(), data);
             const none = { fed: 0, blown: 0, got: [] };
             // 날이 저물어 아무것도 고를 수 없으면 쉴 곳부터 정한다
-            if (!choice && v.left < v.cross) setOpen('dusk');
+            if (!choice && late) setOpen('dusk');
             if (!choice || choice === 'fight')
               return answerRoad?.({ ...none, kind: choice ? 'fight' : 'later', minutesLeft });
             const reply = act({ type: 'field/road', choice });
