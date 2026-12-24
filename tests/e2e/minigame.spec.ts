@@ -16,6 +16,15 @@ async function openLab(page: Page) {
   await expect
     .poll(() => page.evaluate(() => window.__nogadaTest!.minigame.active()))
     .toBe('demo.input');
+  // 창은 0.2초 동안 아래에서 떠오른다. 다 뜬 뒤에 자리를 잰다
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
 }
 
 /** 판을 지금까지의 성과로 끝내고 결과 칸을 읽는다 */
