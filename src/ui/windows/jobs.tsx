@@ -35,6 +35,7 @@ import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { effectiveDisplay, useJobs, type RoundChoice } from '../village/jobs';
 import {
   Chip,
@@ -52,7 +53,7 @@ import {
 } from '../village/kit';
 
 const t = text.work;
-const tj = text.village.job;
+const tj = windowText.job;
 
 /** 노가다 자리 공통: 칩 줄 → (고를 것) → 큰 시작 단추 → 숙련·빠른 작업 */
 function StartBar(p: {

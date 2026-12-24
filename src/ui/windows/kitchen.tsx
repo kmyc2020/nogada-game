@@ -33,6 +33,7 @@ import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { putPrefill, takePrefill } from '../village/prefill';
 import {
   attrLook,
@@ -52,7 +53,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 
-const t = text.village.kitchen;
+const t = windowText.kitchen;
 
 function Effects({ data, itemId, tier }: { data: GameData; itemId: string; tier: number }) {
   return (

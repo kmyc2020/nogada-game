@@ -37,6 +37,7 @@ import type { GameData, PetDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import {
   Amount,
   Chip,
@@ -61,7 +62,7 @@ import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { Posts, SendToWork } from './petPosts';
 import { meetSpot } from './trail';
 
-const ty = text.village.yard;
+const ty = windowText.yard;
 
 export function YardWindow({ state, data }: WindowProps) {
   const mine = petsOf(state, data);

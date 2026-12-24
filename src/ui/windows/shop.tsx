@@ -14,6 +14,7 @@ import {
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import {
   Amount,
   Chip,
@@ -31,7 +32,7 @@ import {
 import { HagglePanel } from './jobs';
 
 const t = text.shop;
-const ts = text.village.shop;
+const ts = windowText.shop;
 
 const keyOf = (itemId: string, quality: number) => `${itemId}|${quality}`;
 const parseKey = (key: string) => {
@@ -62,7 +63,7 @@ export function ShopWindow({ state, data, place }: WindowProps) {
         <p class="center">{here.desc}</p>
         <div class="chips">
           <Chip>💰 {ts.perNight(formatMoney(priced(state, data, STAT.priceRent, here.rent)))}</Chip>
-          <Chip>🧺 {text.village.job.slots(here.slots)}</Chip>
+          <Chip>🧺 {windowText.job.slots(here.slots)}</Chip>
           <Chip>🧑‍🤝‍🧑 {ts.customers(Math.round(shopCustomerRate(state, data, here)))}</Chip>
         </div>
         {spot ? (

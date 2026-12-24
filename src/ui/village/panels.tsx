@@ -35,6 +35,7 @@ import { close, open, type Panel } from '../router';
 import { PlayLogSection } from '../screens/PlayLogSection';
 import { SaveMenu } from '../screens/SaveMenu';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { useOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
 import { Storage } from '../windows/home';
@@ -242,14 +243,14 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
   const [asked] = useState(() => takePrefill('book'));
   const [tab, setTab] = useState<BookTab>(asked?.tab ?? 'money');
   return (
-    <Frame emoji="📒" title={tv.book.title} testId="panel-book">
+    <Frame emoji="📒" title={windowText.book.title} testId="panel-book">
       <Tabs
         tabs={[
-          { id: 'money', emoji: '💰', label: tv.book.tabs.money },
-          { id: 'clues', emoji: '📜', label: tv.book.tabs.clues },
-          { id: 'combos', emoji: '🧩', label: tv.book.tabs.combos },
-          { id: 'items', emoji: '📖', label: tv.book.tabs.items },
-          { id: 'calendar', emoji: '📅', label: tv.book.tabs.calendar },
+          { id: 'money', emoji: '💰', label: windowText.book.tabs.money },
+          { id: 'clues', emoji: '📜', label: windowText.book.tabs.clues },
+          { id: 'combos', emoji: '🧩', label: windowText.book.tabs.combos },
+          { id: 'items', emoji: '📖', label: windowText.book.tabs.items },
+          { id: 'calendar', emoji: '📅', label: windowText.book.tabs.calendar },
         ]}
         value={tab}
         onChange={setTab}
@@ -318,7 +319,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         </Help>
       </section>
       <section class="stack stack--tight">
-        <h3 class="section-title">☀️ {tv.book.day}</h3>
+        <h3 class="section-title">☀️ {windowText.book.day}</h3>
         <div class="chips">
           <Chip tone="good">
             {text.today.earned} {formatMoney(state.today.earned)}
@@ -405,7 +406,7 @@ function NeighborList({ state, data }: { state: GameState; data: GameData }) {
 function ComfortSection() {
   const { store } = useGameContext();
   const [now, setNow] = useState(comfort);
-  const tc = tv.comfort;
+  const tc = windowText.comfort;
   const change = (patch: Partial<Comfort>) => {
     const next = { ...now, ...patch };
     writeSettings(store, { comfort: next });

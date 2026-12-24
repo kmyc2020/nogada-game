@@ -17,7 +17,7 @@
 
 ## 다음 할 일 (한 번에 하나)
 1. **M8-11a** 끝없는 굴·초최종 보스·하늘 상(PLAN §8, LOOP §9.1), 이어 M8-11b 하늘 나루. 전설 장부(`core/ledger.ts` `ROWS`)에 굴 100층과 나루 5단 줄을 더한다
-   - 첫 화면 코드가 198KB(한도 200)라 **먼저 덜어 낼 곳을 찾는다**: `world/view.ts`가 부르는 규칙(`ledger`·`combos`)과 뒤에서 받아도 되는 창
+   - 첫 화면 코드는 창 글을 `windowText.ts`로 나눠 191KB(한도 200)
    - 보스를 넣는 곳: `foes.json`(몸)·`combat.json`(이름·안내)·`fields.json`의 문 `guard`·`TryField.tsx` `HUNTS`. 새 공격은 `schema.ts`·`core/duel.ts`·`sim/duelBot.ts`·`minigames/duel`
 2. **MT-09 바로 해 보기 주소**의 나머지(`?try=`의 틀은 대숲에서 만듦). 사용자가 하자고 하면
 3. 그 뒤 M8-04 → 05

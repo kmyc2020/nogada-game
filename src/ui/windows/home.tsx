@@ -15,6 +15,7 @@ import { groupOf } from '../../core/cooking';
 import { close, open } from '../router';
 import { putPrefill } from '../village/prefill';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { useOverlays } from '../uiContext';
 import {
   Chip,
@@ -37,7 +38,7 @@ import { PlatesView } from './plates';
 import { ShelfView, Trophies } from './shelf';
 
 const t = text.today;
-const th = text.village.home;
+const th = windowText.home;
 
 export function HomeWindow(p: WindowProps) {
   const [tab, setTab] = useState<'room' | 'mirror' | 'plates' | 'ledger'>('room');

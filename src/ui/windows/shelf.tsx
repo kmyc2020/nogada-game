@@ -15,8 +15,9 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 
-const t = text.village.shelf;
+const t = windowText.shelf;
 
 export function ShelfView({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
   const { game } = useGameContext();

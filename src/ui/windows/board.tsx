@@ -7,11 +7,12 @@ import { deliverableQty, openOffers } from '../../core/quests';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { Hearts } from './neighbor';
 import { Help, itemEmoji, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
 
 const t = text.town;
-const tb = text.village.board;
+const tb = windowText.board;
 
 /** 의뢰인. 아는 이웃네 의뢰면 하트도 보인다(납품하면 더 친해진다, M8-07e) */
 function Client(p: Pick<WindowProps, 'state' | 'data'> & { clientId: string }) {
@@ -50,9 +51,7 @@ export function BoardWindow({ state, data }: WindowProps) {
   /** 음식 의뢰(M8-07d)는 바란 등급을 함께 적는다 */
   const wanted = (o: { itemId: string; qty: number; minTier: number }) =>
     t.questOffer(data.itemById[o.itemId]?.name ?? o.itemId, o.qty) +
-    (o.minTier > 0
-      ? ` (${text.village.kitchen.minTier(data.cooking.tiers[o.minTier]!.name)})`
-      : '');
+    (o.minTier > 0 ? ` (${windowText.kitchen.minTier(data.cooking.tiers[o.minTier]!.name)})` : '');
 
   const gift = (templateId: string) => {
     const g = data.questTemplateById[templateId]?.gift;

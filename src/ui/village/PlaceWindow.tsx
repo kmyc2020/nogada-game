@@ -8,6 +8,7 @@ import { petsOf } from '../../core/pets';
 import { isPlaceLocked, placeUnlock } from '../../world/view';
 import { close } from '../router';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
 import { FarmWindow } from '../windows/farm';
@@ -93,7 +94,7 @@ export function PlaceWindow({ place }: { place: Place }) {
   }, []);
   // 처음 들어온 곳이면 무엇을 하는 곳인지 한 줄로 알려 준다
   const [firstTip] = useState(() => {
-    const tip = tv.firstVisit[place.window.type];
+    const tip = windowText.firstVisit[place.window.type];
     const key = `place:${place.window.type}`;
     if (!tip || locked || hasSeenGuide(store, key)) return null;
     markGuideSeen(store, key);
@@ -107,7 +108,7 @@ export function PlaceWindow({ place }: { place: Place }) {
     pets !== NO_PETS
       ? pets.length > 0
         ? null
-        : tv.yard.empty
+        : windowText.yard.empty
       : lines[(state.clock.day + place.id.length) % Math.max(1, lines.length)];
   const now: Say | null = jobs.notice
     ? { message: jobs.notice }

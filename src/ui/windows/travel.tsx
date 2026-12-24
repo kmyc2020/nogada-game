@@ -21,6 +21,7 @@ import { formatKoreanNumber, formatMoney } from '../format';
 import { close } from '../router';
 import { useJobs } from '../village/jobs';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import {
   Amount,
   Chip,
@@ -40,7 +41,7 @@ import {
 } from '../village/kit';
 
 const t = text.trade;
-const tt = text.village.travel;
+const tt = windowText.travel;
 
 type P = { state: GameState; data: GameData };
 /** only: 이 길목에서 가는 지역(없으면 모든 길) */

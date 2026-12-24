@@ -27,6 +27,7 @@ import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { pairEffects } from '../village/Combos';
 import { useJobs } from '../village/jobs';
 import { takePrefill } from '../village/prefill';
@@ -49,7 +50,7 @@ import {
 import { Supplies } from './tools';
 
 const t = lateText.farm;
-const tf = text.village.farm;
+const tf = windowText.farm;
 
 export function FarmWindow({ state, data }: WindowProps) {
   const { game } = useGameContext();

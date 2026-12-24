@@ -56,7 +56,7 @@
 9. 저장소는 공개다. 토큰·개인정보를 올리지 않는다
 
 ## 코드
-- TypeScript strict. 이름은 영어, 주석·문서·화면 글은 한국어. 화면 글은 `src/ui/text.ko.ts`·`villageText.ts`
+- TypeScript strict. 이름은 영어, 주석·문서·화면 글은 한국어. 화면 글은 `src/ui/text.ko.ts`·`villageText.ts`, 창에서만 쓰는 글은 `windowText.ts`
 - `core` 순수 규칙(DOM·`Date.now()`·`Math.random()` 금지, 난수는 `core/rng`) / `data` JSON과 스키마 / `minigames` 캔버스 판, 성과만 돌려줌(보상은 코어) / `world` 마을 장면 / `gfx` 사람 그림 / `ui` Preact(`village` 틀, `windows` 장소 창) / `store` 상태·자동 저장 / `sim` 경제 시뮬
 - 돈은 정수(냥), 표시는 만·억. localStorage 키는 `nogada-game/`로 시작
 

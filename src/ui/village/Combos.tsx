@@ -12,11 +12,11 @@ import { readSettings, writeSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { matchesText } from '../hangul';
 import { open } from '../router';
-import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { Chip, Detail, effectText, Help, itemEmoji, lotGrade, Tile, Tiles } from './kit';
 import { putPrefill } from './prefill';
 
-const t = text.village.combos;
+const t = windowText.combos;
 
 /** 거르기에 쓰는 갈래: 능력치 이름의 앞머리로 가른다 */
 const FIELDS = {
@@ -67,7 +67,7 @@ function whyNot(state: GameState, data: GameData, combo: Combo): string {
   if (combo.kind === 'gem') return t.needGems;
   if (combo.kind === 'duo') return activeDuo(state, data) === combo.duo ? t.paired : t.needPets;
   if (combo.kind === 'dish' && combo.secret && !secretSkill(state, data, combo.secret))
-    return text.village.kitchen.secret.need(secretTitle(data, combo.secret));
+    return windowText.kitchen.secret.need(secretTitle(data, combo.secret));
   return t.needMore;
 }
 

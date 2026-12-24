@@ -25,6 +25,7 @@ import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import {
   Amount,
   Chip,
@@ -40,7 +41,7 @@ import {
 } from '../village/kit';
 
 const t = text.town;
-const tb = text.village.bank;
+const tb = windowText.bank;
 const percentOf = (rate: number) => String(Math.round(rate * 1000) / 10);
 const pct = (rate: number) => String(Math.round(rate * 10000) / 100);
 

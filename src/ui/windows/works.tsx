@@ -25,6 +25,7 @@ import { drawGrand, drawWork, type WorkLook } from '../../world/works';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { useOverlays } from '../uiContext';
 import {
   Amount,
@@ -41,7 +42,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 
-const tw = text.village.works;
+const tw = windowText.works;
 
 type P = { state: GameState; data: GameData };
 

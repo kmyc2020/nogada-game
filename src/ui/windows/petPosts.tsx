@@ -17,10 +17,10 @@ import {
 import type { GameState } from '../../core/state';
 import type { GameData, PetPost } from '../../data';
 import { useGameContext } from '../../store/useGame';
-import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { Chip, Detail, Tile, Tiles, gradeLook, itemEmoji, useSay } from '../village/kit';
 
-const ty = text.village.yard;
+const ty = windowText.yard;
 const tp = ty.posts;
 
 type P = { state: GameState; data: GameData };

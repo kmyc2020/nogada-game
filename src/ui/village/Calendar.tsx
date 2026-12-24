@@ -15,9 +15,10 @@ import { forecastFor, isRainbowDay, weatherLeft, weatherOn } from '../../core/wo
 import type { GameData } from '../../data';
 import { SeasonLine } from '../components/WorldNews';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { Chip } from './kit';
 
-const t = text.village.calendar;
+const t = windowText.calendar;
 
 /** 그날 달력에 적을 것. 앞날의 날씨는 내일 예보까지만 안다 */
 function dayNotes(state: GameState, data: GameData, day: number) {

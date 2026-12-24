@@ -2,9 +2,9 @@
 import { useState } from 'preact/hooks';
 import { ledger, ledgerFull } from '../../core/ledger';
 import { Help, Meter, type WindowProps } from '../village/kit';
-import { text } from '../text.ko';
+import { windowText } from '../windowText';
 
-const t = text.village.ledger;
+const t = windowText.ledger;
 const SHOWN = 12;
 
 export function LedgerView({ state, data }: Pick<WindowProps, 'state' | 'data'>) {

@@ -3,6 +3,7 @@ import { fateOf } from '../../src/core/calendar';
 import { e2eData } from './gameData';
 import { forecastFor, weatherLeft, weatherOn } from '../../src/core/world';
 import { text } from '../../src/ui/text.ko';
+import { windowText } from '../../src/ui/windowText';
 import { gameState, openPanel, setup } from './helpers';
 
 const data = e2eData;
@@ -15,7 +16,7 @@ test('장부의 달력에 지난 날씨·내일 예보·남은 카드·하늘의
   await setup(page, { day: 9 });
   const seed = (await gameState(page)).meta.seed;
   await openPanel(page, 'book');
-  await page.getByRole('tab', { name: text.village.book.tabs.calendar }).click();
+  await page.getByRole('tab', { name: windowText.book.tabs.calendar }).click();
   const calendar = page.getByTestId('calendar');
   await expect(calendar.getByRole('button')).toHaveCount(data.game.calendar.seasonLength);
 

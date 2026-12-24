@@ -29,10 +29,10 @@ import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { matchesText } from '../hangul';
-import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import { Chip, Tile, Tiles, attrLook, gradeLook, useSay } from '../village/kit';
 
-const ty = text.village.yard;
+const ty = windowText.yard;
 const tb = ty.bag;
 
 /** 이만큼 모이면 찾기와 거르기가 나온다 */

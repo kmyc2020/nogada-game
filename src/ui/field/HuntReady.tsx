@@ -17,7 +17,7 @@ import type { DoorDef, GameData, HuntNature } from '../../data';
 import type { GameState } from '../../core/state';
 import { useGame, useGameContext } from '../../store/useGame';
 import { text } from '../text.ko';
-import { villageText } from '../villageText';
+import { windowText } from '../windowText';
 import { conditionText } from '../village/kit';
 
 const t = text.field.hunt;
@@ -72,7 +72,7 @@ export function HuntReady({ door }: { door: DoorDef }) {
         .map((k) => k.name)
         .join('이나 ')
     : sky?.moon
-      ? villageText.calendar.moon[sky.moon]
+      ? windowText.calendar.moon[sky.moon]
       : t.weather(first);
   const preps = prepRows(state, data, door);
   const need = traceNeed(data, door);

@@ -12,6 +12,7 @@ import { happeningHere, isHappeningDone } from '../../core/happenings';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 
 const t = text.world;
 const th = text.village.happening;
@@ -59,7 +60,7 @@ export function SkyLine({ data, fate, day }: { data: GameData; fate: Fate; day: 
   const moon = moonOn(data, day);
   const skies = skyOn(data, fate, day);
   if (!moon && skies.length === 0) return null;
-  const tc = text.village.calendar;
+  const tc = windowText.calendar;
   return (
     <p data-testid="sky-today" data-sky={skies.map((s) => s.id).join(' ')}>
       {moon && skies.length === 0 && (

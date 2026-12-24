@@ -20,6 +20,7 @@ import { useGameContext } from '../../store/useGame';
 import { ForecastLine, NewsList, SeasonLine, WeatherLine } from '../components/WorldNews';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
+import { windowText } from '../windowText';
 import {
   Amount,
   Chip,
@@ -38,7 +39,7 @@ import {
 } from '../village/kit';
 
 const t = text.market;
-const tm = text.village.market;
+const tm = windowText.market;
 const percent = (x: number) => Math.round(x * 100);
 
 /** 하루 사이 값이 오르내린 비율(어제 값이 없으면 null) */
