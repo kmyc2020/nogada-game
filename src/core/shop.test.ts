@@ -210,8 +210,11 @@ describe('가게 보기(M3-07, 흥정 재사용)', () => {
     for (let hour = 8; hour < 20; hour++) {
       const plan = makeHagglePlan(s, data, STALL, 1, hour);
       expect(plan.slots).toBe(alley.slots);
-      expect(plan.customers.length).toBeGreaterThanOrEqual(lo + extra);
-      expect(plan.customers.length).toBeLessThanOrEqual(hi + extra);
+      // 까다로운 손님(M9-30a)은 이 수에 들지 않는다
+      const plain = plan.customers.filter((c) => !c.fussy).length;
+      expect(plan.customers.length - plain).toBe(data.jobs.haggle.params.fussy.perDay);
+      expect(plain).toBeGreaterThanOrEqual(lo + extra);
+      expect(plain).toBeLessThanOrEqual(hi + extra);
     }
   });
 });

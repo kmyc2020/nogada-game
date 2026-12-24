@@ -12,7 +12,9 @@ import {
   applyHaggleMove,
   currentVisit,
   isGouge,
+  isGuestHit,
   slotLot,
+  tierPrices,
   startHaggle,
   customerFace,
   type HaggleLotKey,
@@ -23,7 +25,9 @@ import {
   type HaggleSession,
   type HaggleVisit,
 } from '../../core/jobs/haggle';
-import { drawFigure, shadow } from '../../gfx/figure';
+import { isCalm } from '../../gfx/comfort';
+import { drawFigure, HERO, shadow } from '../../gfx/figure';
+import { guestLines, guestText } from '../../ui/guestText';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
@@ -53,12 +57,22 @@ export const HAGGLE_LAYOUT = {
   accept: { x: 184, y: 508, w: 164, h: 52 } as Rect,
   pass: { x: 12, y: 572, w: 120, h: 44 } as Rect,
   ask: { x: 144, y: 572, w: 204, h: 44 } as Rect,
+  /** 까다로운 손님에게 부를 네 값(M9-30a) */
+  tiers: [0, 1, 2, 3].map((i): Rect => ({
+    x: 12 + (i % 2) * 172,
+    y: 446 + Math.floor(i / 2) * 60,
+    w: 164,
+    h: 54,
+  })),
   next: { x: 60, y: 508, w: 240, h: 52 } as Rect,
 };
 const L = HAGGLE_LAYOUT;
 
 /** ↑↓ 한 번에 움직이는 값(장터 값에 대한 비율) */
 const BIG_STEP = 0.05;
+
+/** 손님이 가게에 들어와 계산대까지 걷는 시간 */
+const WALK_MS = 1300;
 
 type Phase = 'bargain' | 'outcome' | 'done';
 
@@ -85,9 +99,14 @@ export function createHaggleScene(
   let stayed = false;
   const pal = palActor(plan.pals);
   let clock = 0;
+  /** 까다로운 손님에게 부르려는 값(tiers의 자리) */
+  let tier = 1;
+  /** 가게 안: 이 손님이 들어선 때, 일이 끝난 때(없으면 null) */
+  let cameAt: number | null = null;
+  let endedAt = 0;
 
   const label = (key: string, vars: Record<string, string | number> = {}) => {
-    let s = ctx.labels[key] ?? key;
+    let s = ctx.labels[key] ?? (guestText.labels as Record<string, string>)[key] ?? key;
     for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
     return s;
   };
@@ -102,6 +121,11 @@ export function createHaggleScene(
     const v = visit();
     return v ? plan.customers[v.customer]! : null;
   };
+  const fussy = () => customer()?.fussy ?? null;
+  const prices = (v: HaggleVisit) => tierPrices(plan, v.marketPrice);
+  /** 문에서 선반을 거쳐 계산대까지 온 만큼(0~1). 좌판이거나 움직임을 줄였으면 바로 와 있다 */
+  const walked = () =>
+    !plan.shop || isCalm() ? 1 : Math.min(1, (clock - (cameAt ?? clock)) / WALK_MS);
   const priceRange = (v: HaggleVisit) => ({
     lo: Math.max(1, Math.floor(v.marketPrice * plan.priceMin)),
     hi: Math.max(2, Math.ceil(v.marketPrice * plan.priceMax)),
@@ -137,6 +161,8 @@ export function createHaggleScene(
     reaction = null;
     asked = false;
     stayed = false;
+    tier = 1;
+    cameAt = null;
     if (shown >= session.visits.length) {
       phase = 'done';
       finish();
@@ -160,11 +186,18 @@ export function createHaggleScene(
     if (stayed) pal.act(clock, 'hold', session.held);
     moves.push(move);
     reaction = step.reaction;
-    if (step.visit.status !== 'bargain') phase = 'outcome';
+    if (step.visit.status !== 'bargain') {
+      phase = 'outcome';
+      endedAt = clock;
+    }
     cue(step.visit.status === 'sold' ? 'coin' : 'tap');
   }
 
-  const offer = () => act({ kind: 'offer', price });
+  const offer = () => {
+    const v = visit();
+    if (v && fussy()) price = prices(v)[tier]!;
+    act({ kind: 'offer', price });
+  };
   const accept = () => {
     const v = visit();
     if (v?.status === 'bargain' && v.counter !== null) act({ kind: 'accept' });
@@ -187,6 +220,10 @@ export function createHaggleScene(
 
   const nudge = (delta: number) => {
     const v = visit();
+    if (fussy()) {
+      tier = Math.max(0, Math.min(3, tier + Math.sign(delta)));
+      return;
+    }
     if (v && phase === 'bargain') price = clampPrice(v, price + delta);
   };
   const bigStep = () => Math.max(1, Math.round((visit()?.marketPrice ?? 0) * BIG_STEP));
@@ -198,12 +235,31 @@ export function createHaggleScene(
 
   function update(_dtMs: number, input: InputFrame, at: number) {
     clock = at;
+    cameAt ??= at;
     if (phase === 'done') {
       finish();
       return;
     }
     for (const e of input.events) {
+      // 까다로운 손님은 말을 듣기 전에 값을 부르지 않게, 걷는 동안의 첫 손짓은 걸음을 건너뛰기만 한다
+      if (phase === 'bargain' && fussy() && walked() < 1) {
+        if (e.type === 'tap' || e.type === 'command') cameAt = at - WALK_MS;
+        continue;
+      }
       if (phase === 'bargain') {
+        if (fussy() && (e.type === 'tap' || e.type === 'longpress') && !e.byKey) {
+          const picked = L.tiers.findIndex((r) => inRect(r, e.x, e.y));
+          if (picked >= 0) {
+            tier = picked;
+            offer();
+          } else if (inRect(L.pass, e.x, e.y)) pass();
+          else if (inRect(L.ask, e.x, e.y)) {
+            if (visit()?.counter != null) accept();
+            else ask();
+          }
+          continue;
+        }
+        if (fussy() && e.type === 'press') continue;
         if (e.type === 'press' && sliderHit(e.x, e.y)) {
           dragging = true;
           setPriceFromX(e.x);
@@ -236,7 +292,7 @@ export function createHaggleScene(
         }
       }
     }
-    if (dragging && input.isDown && phase === 'bargain') setPriceFromX(input.x);
+    if (dragging && input.isDown && phase === 'bargain' && !fussy()) setPriceFromX(input.x);
     if (!input.isDown) dragging = false;
   }
 
@@ -246,11 +302,15 @@ export function createHaggleScene(
     const w = view.width;
     g.fillStyle = '#f6eedf';
     g.fillRect(0, 0, w, view.height);
+    if (plan.shop) drawRoom(g, w);
     drawHud(g, w);
     drawShelf(g, w);
-    drawCustomer(g, w);
-    if (phase === 'bargain') drawBargain(g, w);
-    else drawOutcome(g, w);
+    if (plan.shop) drawGuests(g, w);
+    else drawCustomer(g, w);
+    if (phase === 'bargain') {
+      if (fussy()) drawFussy(g, w);
+      else drawBargain(g, w);
+    } else drawOutcome(g, w);
   }
 
   function drawHud(g: CanvasRenderingContext2D, w: number) {
@@ -293,6 +353,204 @@ export function createHaggleScene(
       g.fillText(info?.emoji ?? '📦', x + cellW / 2, L.shelfY + 20);
       g.font = '12px system-ui, sans-serif';
       g.fillText(label('left', { n: left }), x + cellW / 2, L.shelfY + 44);
+    }
+    g.textAlign = 'start';
+    g.textBaseline = 'alphabetic';
+  }
+
+  // ── 가게 안(M9-30a) ─────────────────────────────────────
+  function drawRoom(g: CanvasRenderingContext2D, w: number) {
+    g.fillStyle = '#e6cda2';
+    g.fillRect(0, 56, w, 210);
+    g.fillStyle = 'rgba(130,90,50,0.16)';
+    for (let x = 0; x < w; x += 30) g.fillRect(x, 56, 2, 210);
+    g.fillStyle = '#a97a4a';
+    g.fillRect(0, 262, w, 62);
+    g.fillStyle = 'rgba(70,40,20,0.18)';
+    for (let y = 276; y < 324; y += 16) g.fillRect(0, y, w, 2);
+    // 문
+    g.fillStyle = '#6b4526';
+    g.fillRect(4, 168, 58, 98);
+    g.fillStyle = '#bfe0ea';
+    g.fillRect(10, 174, 46, 92);
+    g.fillStyle = '#8fbf6a';
+    g.fillRect(10, 236, 46, 30);
+    g.fillStyle = '#b5473a';
+    g.fillRect(4, 168, 58, 16);
+  }
+
+  /** 가게에 선 한 사람. x·y는 발 자리 */
+  function stand(
+    g: CanvasRenderingContext2D,
+    look: Parameters<typeof drawFigure>[1],
+    x: number,
+    y: number,
+    size: number,
+    facing: number,
+    step = 0,
+  ) {
+    shadow(g, x, y, 11 * size);
+    g.save();
+    g.translate(x, y - 14 * size);
+    g.scale(size, size);
+    drawFigure(g, look, { look: facing, step });
+    g.restore();
+  }
+
+  function drawGuests(g: CanvasRenderingContext2D, w: number) {
+    const c = customer();
+    const v = visit();
+    // 다음 손님은 문간에서 안을 들여다본다
+    const next = session && plan.customers[(v?.customer ?? 0) + 1];
+    const k = walked();
+    if (next && c && k >= 1) stand(g, next.look, 34, 262, 1.4, 1);
+    if (c && v) {
+      const spot = { x: 172, y: 312 };
+      const n = setup.display.length;
+      const cell = Math.min(72, Math.floor((w - 24 - 6 * (n - 1)) / Math.max(n, 1))) + 6;
+      const shelfX = v.slot < 0 ? 150 : w / 2 + (v.slot - (n - 1) / 2) * cell;
+      let [x, y, facing, step] = [spot.x, spot.y, 1, 0];
+      if (k < 1) {
+        const [from, to, q] =
+          k < 0.45
+            ? [{ x: 34, y: 268 }, { x: shelfX, y: 276 }, k / 0.45]
+            : k < 0.62
+              ? [{ x: shelfX, y: 276 }, { x: shelfX, y: 276 }, 0]
+              : [{ x: shelfX, y: 276 }, spot, (k - 0.62) / 0.38];
+        x = from.x + (to.x - from.x) * q;
+        y = from.y + (to.y - from.y) * q;
+        facing = to.x === from.x ? 0 : Math.sign(to.x - from.x);
+        step = q > 0 ? Math.sin(clock / 90) : 0;
+      } else if (phase === 'outcome' && v.status !== 'sold' && !isCalm()) {
+        // 안 산 손님은 돌아서서 나간다
+        const q = Math.min(1, (clock - Math.max(endedAt, (cameAt ?? clock) + WALK_MS)) / 700);
+        x = spot.x - 80 * q;
+        facing = -1;
+        step = q < 1 ? Math.sin(clock / 90) : 0;
+      }
+      // 함께 온 사람
+      if (c.fussy?.id === 'guest.child')
+        stand(g, { shirt: '#e0a03a', hat: 'none' }, x - 36, y + 2, 1.2, facing, step);
+      if (c.fussy?.id === 'guest.twins')
+        stand(g, { shirt: '#c98a4a', hat: 'none' }, x - 40, y, 1.9, facing, step);
+      stand(g, c.look, x, y, 1.9, facing, step);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const lot = session && v.slot >= 0 ? slotLot(session, v.slot) : undefined;
+      if (lot && k >= 0.62 && (phase === 'bargain' || v.status === 'sold')) {
+        g.font = '24px system-ui, sans-serif';
+        g.fillStyle = '#2b2b2b';
+        g.fillText(setup.items[lot.itemId]?.emoji ?? '📦', x + 30, y - 24);
+      }
+      if (plan.insight && !c.fussy && v.status === 'bargain' && k >= 1) {
+        g.font = '22px system-ui, sans-serif';
+        g.fillText(FACES[customerFace(v, price)], x - 34, y - 48);
+      }
+      if (k >= 1) {
+        const dots = c.fussy
+          ? ''
+          : ` ${'●'.repeat(Math.max(0, v.patienceLeft))}${'○'.repeat(Math.max(0, c.patience - Math.max(0, v.patienceLeft)))}`;
+        g.font = 'bold 13px system-ui, sans-serif';
+        const text = `${c.emoji} ${c.name}${dots}`;
+        const tw = g.measureText(text).width + 16;
+        g.fillStyle = 'rgba(255,250,240,0.92)';
+        g.beginPath();
+        rrect(g, 6, 300, tw, 22, 8);
+        g.fill();
+        g.fillStyle = c.fussy ? '#a4401f' : '#3a2a1a';
+        g.textAlign = 'start';
+        g.fillText(text, 14, 311.5);
+      }
+    }
+    // 계산대와 나
+    stand(g, HERO, 304, 300, 1.9, -1);
+    g.fillStyle = '#8a5a30';
+    g.fillRect(238, 284, 122, 44);
+    g.fillStyle = '#c08a50';
+    g.fillRect(232, 278, 128, 10);
+    pal.draw(
+      g,
+      clock,
+      { x: 340, y: 262, size: 22 },
+      { hold: session?.held ?? 0, hint: palUses(plan, 'hint') - (session?.asksLeft ?? 0) },
+    );
+    g.textAlign = 'start';
+    g.textBaseline = 'alphabetic';
+    if (!c || !v) speak(g, label('closing'));
+    else if (k >= 1) speak(g, speech(v));
+  }
+
+  /** 가게 안의 말풍선: 선반 아래, 손님 머리 위 */
+  function speak(g: CanvasRenderingContext2D, line: string) {
+    const [x, y, bw] = [72, 146, 276];
+    let size = 15;
+    g.font = `${size}px system-ui, sans-serif`;
+    let lines = wrap(g, line, bw - 24);
+    if (lines.length > 3) {
+      size = 13;
+      g.font = `${size}px system-ui, sans-serif`;
+      lines = wrap(g, line, bw - 24);
+    }
+    const bh = lines.length * (size + 5) + 16;
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = '#c9b79c';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    rrect(g, x, y, bw, bh, 12);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(160, y + bh - 1);
+    g.lineTo(172, y + bh + 10);
+    g.lineTo(178, y + bh - 1);
+    g.fill();
+    g.fillStyle = '#2b2b2b';
+    g.textBaseline = 'top';
+    lines.forEach((s, i) => g.fillText(s, x + 12, y + 9 + i * (size + 5)));
+    g.textBaseline = 'alphabetic';
+  }
+
+  /** 까다로운 손님: 몸짓과 버릇, 부를 값 넷 */
+  function drawFussy(g: CanvasRenderingContext2D, w: number) {
+    const v = visit()!;
+    const f = fussy()!;
+    if (walked() < 1) return;
+    const lines = guestLines[f.id]!;
+    const { act: doing, icon } = lines.moods[f.mood]!;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#ffe6a6';
+    g.beginPath();
+    rrect(g, 12, 340, w - 24, 30, 10);
+    g.fill();
+    g.fillStyle = '#5a3a12';
+    g.font = 'bold 15px system-ui, sans-serif';
+    g.fillText(`${icon} ${doing}`, w / 2, 356);
+    g.font = '12px system-ui, sans-serif';
+    g.fillStyle = '#6b5b45';
+    const about = f.known ? label('g.knows', { habit: lines.habit }) : lines.look;
+    wrap(g, about, w - 32).forEach((s, i) => g.fillText(s, w / 2, 383 + i * 15));
+    g.fillStyle = '#2b2b2b';
+    g.font = '13px system-ui, sans-serif';
+    g.fillText(wantText(v), w / 2, 430);
+    prices(v).forEach((p, i) => {
+      const r = L.tiers[i]!;
+      const on = i === tier;
+      button(g, r, '', true, on);
+      g.fillStyle = on ? '#ffffff' : '#2b2b2b';
+      g.font = 'bold 16px system-ui, sans-serif';
+      g.fillText(label(`g.tier${i}`), r.x + r.w / 2, r.y + 18);
+      g.font = '13px system-ui, sans-serif';
+      g.fillText(label('g.each', { price: p }), r.x + r.w / 2, r.y + 38);
+    });
+    button(g, L.pass, label('pass'), true);
+    if (v.counter !== null) button(g, L.ask, label('accept', { counter: v.counter }), true);
+    else if (plan.asks > 0)
+      button(g, L.ask, label('ask', { n: session?.asksLeft ?? 0 }), (session?.asksLeft ?? 0) > 0);
+    else {
+      g.font = '12px system-ui, sans-serif';
+      g.fillStyle = '#6b5b45';
+      g.fillText(label('g.ask'), L.ask.x + L.ask.w / 2, L.ask.y + L.ask.h / 2);
     }
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
@@ -356,6 +614,8 @@ export function createHaggleScene(
   function speech(v: HaggleVisit): string {
     const c = plan.customers[v.customer]!;
     if (v.status === 'nothing') return label('nothing');
+    if (c.fussy && v.status === 'sold') return label('g.sold');
+    if (c.fussy && v.status === 'left') return label('g.left');
     if (v.status === 'sold') return label('deal', { price: v.price });
     if (v.status === 'left') return label('walkout');
     if (v.status === 'passed') return label('passed');
@@ -363,6 +623,7 @@ export function createHaggleScene(
       return label('palHold', { pal: pal.who(), counter: v.counter });
     if (asked && v.counter !== null) return label('lastPrice', { counter: v.counter });
     if (reaction && v.counter !== null) return label(reaction, { counter: v.counter });
+    if (c.fussy) return guestLines[c.fussy.id]!.moods[c.fussy.mood]!.say[c.fussy.line]!;
     return c.greeting;
   }
 
@@ -488,6 +749,25 @@ export function createHaggleScene(
       g.fillStyle = '#2f7a3a';
       g.fillText(label('soldFor', { total: v.price * v.qty }), w / 2, L.priceY + 10);
     }
+    const f = fussy();
+    if (v && f && (v.status === 'sold' || v.status === 'left')) {
+      const kind =
+        v.status === 'left'
+          ? 'over'
+          : isGuestHit(v)
+            ? 'hit'
+            : v.told && v.price === v.wtp
+              ? 'told'
+              : 'under';
+      g.font = 'bold 15px system-ui, sans-serif';
+      g.fillStyle = kind === 'hit' ? '#a4401f' : '#6b5b45';
+      const { act: doing, icon } = guestLines[f.id]!.moods[f.mood]!;
+      const face = { hit: '🎯', told: '🗣️', under: '😌', over: '🚶' }[kind];
+      g.fillText(`${face} ${label(`g.${kind}`, { mood: guestText.moods[f.mood]! })}`, w / 2, 440);
+      g.font = '13px system-ui, sans-serif';
+      g.fillStyle = '#6b5b45';
+      g.fillText(`${icon} ${doing}`, w / 2, 466);
+    }
     const last = !session || shown >= session.visits.length - 1;
     button(g, L.next, last ? label('finish') : label('next'), true, true);
     g.textAlign = 'start';
@@ -538,6 +818,8 @@ export function createHaggleScene(
         marketPrice: v?.marketPrice ?? 0,
         gouge: !!v && isGouge(plan, { ...v, price }),
         reaction,
+        fussy: fussy()?.id ?? null,
+        walking: walked() < 1,
         current: session ? (currentVisit(session)?.customer ?? null) : null,
       };
     },

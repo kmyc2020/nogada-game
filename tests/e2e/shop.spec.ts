@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { e2eData as data } from './gameData';
-import { closeReport, gameState, goToBed, setup, visit, waitForMinigame } from './helpers';
+import {
+  closeReport,
+  closeRound,
+  gameState,
+  goToBed,
+  setup,
+  visit,
+  waitForMinigame,
+} from './helpers';
 
 // 가게(M3-06): 자리 빌리기 → 진열(물건·값) → 점원 → 밤 정산 판매 → 어젯밤 장사
 
@@ -68,8 +76,23 @@ test("빌린 가게에서 '직접 팔기'를 하면 가게 칸 수만큼 진열�
   await page.getByTestId('haggle-start').click();
   await waitForMinigame(page, 'job.haggle');
   const plan = (await page.evaluate(() => window.__nogadaTest!.minigame.plan())) as {
-    plan: { stallId: string; slots: number };
+    plan: { stallId: string; slots: number; customers: { fussy?: { id: string } }[] };
   };
   expect(plan.plan.stallId).toBe('stall.shop_alley');
   expect(plan.plan.slots).toBe(alley.slots);
+
+  // 하루 첫 판에는 까다로운 손님이 오고, 다녀가면 수첩에 적힌다(M9-30a)
+  const { customers } = plan.plan;
+  const n = customers.findIndex((c) => c.fussy);
+  expect(n).toBeGreaterThanOrEqual(0);
+  const moves = [
+    ...Array.from({ length: n }, () => ({ kind: 'pass' })),
+    { kind: 'offer', price: 1 },
+  ];
+  const display = [{ itemId: 'fish.mackerel', age: 0, quality: 0 }];
+  await page.evaluate((r) => window.__nogadaTest!.minigame.finish(r), { display, moves });
+  await closeRound(page);
+  await visit(page, 'place.shop_alley');
+  await page.getByTestId('tab-tend').click();
+  await expect(page.getByTestId(`shop-${customers[n]!.fussy!.id}`)).toBeVisible();
 });

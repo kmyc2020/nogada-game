@@ -360,6 +360,7 @@ export const windowText = {
       mining: '캐러 들어가기',
       carry: '짐 지기',
       stall: '좌판 펴기',
+      shop: '가게 문 열기',
       dive: '물에 들어가기',
     },
     hours: (n: number) => `⏳ ${n}시간`,

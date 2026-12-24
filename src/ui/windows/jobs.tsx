@@ -556,7 +556,7 @@ export function HagglePanel({
         data={data}
         jobId={job.id}
         siteId={stallId}
-        label={tj.go.stall}
+        label={data.stallById[stallId]?.shop ? tj.go.shop : tj.go.stall}
         block={display.length === 0 && lots.length > 0 ? t.displayNeed : null}
         choice={{ display }}
         testId="haggle-start"

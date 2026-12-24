@@ -8,6 +8,7 @@ import type { Action } from '../actions';
 import { NEW_FAIR } from '../fair';
 import { NEW_INN } from '../inn';
 import { NEW_WANDERERS } from '../wanderers';
+import { NEW_GUESTS } from '../guests';
 import { NEW_CARDS } from '../cards';
 import { NEW_EXAMS } from '../exams';
 import { NEW_WATCH } from '../watchNight';
@@ -493,6 +494,10 @@ describe('마이그레이션', () => {
 
   it('v53 저장은 처음 받은 그림패 묶음으로 이어진다(M9-20d)', () => {
     expect(fixtureOf(53).state.cards).toEqual(NEW_CARDS);
+  });
+
+  it('v54 저장은 까다로운 손님을 아직 못 만난 채 이어진다(M9-30a)', () => {
+    expect(fixtureOf(54).state.guests).toEqual(NEW_GUESTS);
   });
 
   it('v41의 저장은 빈 방과 빈 장날 기록으로 올라온다(M8-04)', () => {

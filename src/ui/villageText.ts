@@ -150,6 +150,8 @@ export const villageText = {
     named: (name: string) => `${name} 이름을 보고 왔어요`,
     collector: '귀한 것 모으는 이가 온다는 소문이에요. 귀한 물건을 진열해 두세요!',
     guestCarry: '보물 짐을 온전히 날랐어요!',
+    guestRegular: (name: string) => `${name}, 이제 단골이에요!`,
+    guestHit: (name: string) => `${name}: 딱 맞는 값이었어요`,
     guestHaggle: '귀한 것 모으는 이가 후하게 사 갔어요!',
   },
   bag: { title: '가방', tools: '쓰는 도구' },

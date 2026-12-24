@@ -23,6 +23,7 @@ import {
 } from './mining';
 import { carryPay, carryPlanFor, checkCarryResult, type CarryResult } from './carry';
 import {
+  guestMeetings,
   haggleSales,
   hagglePlanFor,
   isGouge,
@@ -40,6 +41,7 @@ import { STAT } from '../statIds';
 import { mendBlock, mendTool, repairCost, type RepairCost } from '../repair';
 import { craftBlock, facilityBatch, usableLot } from '../workshop';
 import type { TripOutcome } from '../explore';
+import type { GuestMeeting } from '../guests';
 import type { Lot } from '../state';
 import { growingPlantings } from '../farm';
 import type { RejectReason } from '../events';
@@ -83,6 +85,8 @@ export interface JobReward {
   /** 탐험에서 먹이를 준 동물(M5-05) */
   /** 소모품·재료로 꺼낼 묶음 조건(공방은 상한 재료를 쓰지 않는다) */
   consumeFilter?: (lot: Lot) => boolean;
+  /** 내 가게에서 만난 까다로운 손님(M9-30a) */
+  guests?: GuestMeeting[];
   /** 이 판에서 조건을 맞춘 전설(M8-07f) */
   sight?: LegendSight | null;
 }
@@ -207,6 +211,7 @@ const haggle: JobRules = {
       (v) => v.status === 'sold' && plan.customers[v.customer]!.rareOnly,
     );
     const gouges = session.visits.filter((v) => v.status === 'sold' && isGouge(plan, v)).length;
+    const guests = guestMeetings(session);
     return {
       items: new Map(),
       money: session.money,
@@ -218,6 +223,7 @@ const haggle: JobRules = {
         ...(gouges > 0 ? { 'haggle.gouges': gouges } : {}),
       },
       ...(gouges > 0 ? { reputation: gouges * plan.gouge.reputation } : {}),
+      ...(guests.length > 0 && { guests }),
       ...(guest && { guest: { money: guest.price * guest.qty, done: true } }),
     };
   },

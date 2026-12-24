@@ -29,7 +29,9 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { HagglePanel } from './jobs';
+import { guestLines, guestText as tg } from '../guestText';
 import { townText } from '../townText';
+import { isRegular, knowsHabit, regulars, todaysGuests } from '../../core/guests';
 
 const t = townText.shop;
 const ts = windowText.shop;
@@ -297,7 +299,11 @@ export function ShopWindow({ state, data, place }: WindowProps) {
         </>
       )}
       {tab === 'tend' && tendStall && (
-        <HagglePanel state={state} data={data} stallId={tendStall.id} />
+        <>
+          <TodayGuests state={state} data={data} />
+          <HagglePanel state={state} data={data} stallId={tendStall.id} />
+          <GuestBook state={state} data={data} />
+        </>
       )}
       {tab === 'report' && (
         <div class="stack" data-testid="shop-report">
@@ -344,5 +350,57 @@ export function ShopWindow({ state, data, place }: WindowProps) {
         </div>
       )}
     </div>
+  );
+}
+
+function TodayGuests({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
+  const n = todaysGuests(state, data, state.clock.day).length;
+  return (
+    <p class={n > 0 ? 'notice notice--celebrate' : 'notice'} data-testid="shop-guests-today">
+      🎯 {n > 0 ? tg.today(n) : tg.done}
+    </p>
+  );
+}
+
+/** 단골 수첩: 만난 까다로운 손님과 본 적 있는 몸짓 */
+function GuestBook({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
+  const { fussy } = data.jobs.haggle.params;
+  const met = fussy.guests.filter((g) => state.guests.notes[g.id]);
+  const steady = regulars(state, data).length;
+  return (
+    <section class="stack stack--tight" data-testid="shop-guests">
+      <h3 class="section-title">
+        📖 {tg.title} {met.length}/{fussy.guests.length}
+      </h3>
+      <small class="muted">{met.length > 0 ? tg.note : tg.none}</small>
+      {steady > 0 && <Chip tone="good">🧑‍🤝‍🧑 {tg.crowd(Math.round(steady * fussy.crowd * 100))}</Chip>}
+      {met.map((g) => {
+        const note = state.guests.notes[g.id]!;
+        const lines = guestLines[g.id]!;
+        return (
+          <div key={g.id} class="trait" data-testid={`shop-${g.id}`}>
+            <span class="trait__emoji" aria-hidden="true">
+              {g.emoji}
+            </span>
+            <span class="stack stack--tight">
+              <strong>
+                {g.name}{' '}
+                <small class="muted">
+                  {isRegular(state, data, g.id)
+                    ? `💛 ${tg.regular}`
+                    : tg.hits(note.hits, fussy.regularAt)}
+                </small>
+              </strong>
+              <small>{knowsHabit(state, data, g.id) ? tg.habit(lines.habit) : tg.unknown}</small>
+              {note.seen.map((m) => (
+                <small key={m} class="muted">
+                  {lines.moods[m]!.icon} {lines.moods[m]!.act} → {tg.moods[m]}
+                </small>
+              ))}
+            </span>
+          </div>
+        );
+      })}
+    </section>
   );
 }

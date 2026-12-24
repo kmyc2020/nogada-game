@@ -486,6 +486,8 @@ export type GameEvent =
       quality?: number;
       /** 귀한 손님(M8-07d): 보물 짐을 온전히 날랐거나 놓침, 귀한 것 모으는 이에게 팖 */
       guest?: { money: number; done: boolean };
+      /** 까다로운 손님(M9-30a). regular면 이번에 단골이 됨 */
+      guests?: { id: string; mood: number | null; hit: boolean; regular: boolean }[];
       /** 밭 돌보기 점수와 돌본 칸 수(M3-03). 없으면 생략 */
       care?: {
         score: number;

@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { isRegular, noteGuests } from './guests';
 import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
@@ -603,6 +604,7 @@ function finishRound(
   draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
   const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
   if (twisted) joinHappening(draft, 0);
+  if (rewards.guests) noteGuests(draft, active.day, rewards.guests);
   if (rewards.guest) draft.stats['guests.met'] = (draft.stats['guests.met'] ?? 0) + 1;
   const plain =
     !rewards.mend && !rewards.trip && !twisted && !rewards.guest && !active.dark && !active.field;
@@ -634,6 +636,14 @@ function finishRound(
     ...(cared ? { care: cared } : {}),
     ...(rewards.quality ? { quality: rewards.quality } : {}),
     ...(rewards.guest ? { guest: rewards.guest } : {}),
+    ...(rewards.guests
+      ? {
+          guests: rewards.guests.map((m) => ({
+            ...m,
+            regular: !isRegular(ctx.before, ctx.data, m.id) && isRegular(draft, ctx.data, m.id),
+          })),
+        }
+      : {}),
     ...(rewards.trip
       ? {
           trip: {

@@ -24,7 +24,10 @@
       "id": "customer.collector",
       "name": "귀한 것 모으는 이",
       "emoji": "🧐",
-      "look": { "shirt": "#5a3f7a", "hat": "gat" },
+      "look": {
+        "shirt": "#5a3f7a",
+        "hat": "gat"
+      },
       "greeting": "귀한 것이 있다기에 멀리서 왔소. 그것 말고는 됐소.",
       "hint": "레어 이상만 하나 산다. 귀한 것이라면 장터 값의 두 배도 낸다.",
       "wtp": [1.9, 2.4],
@@ -33,6 +36,113 @@
       "counterStart": 0.82,
       "counterStep": 0.05,
       "walkAway": 1.6
+    },
+    "fussy": {
+      "perDay": 3,
+      "pool": 4,
+      "regularAt": 3,
+      "habitAt": 3,
+      "crowd": 0.02,
+      "qty": [1, 2],
+      "moods": [
+        {
+          "id": "cold",
+          "mult": 0.9,
+          "weight": 2
+        },
+        {
+          "id": "mild",
+          "mult": 1.15,
+          "weight": 3
+        },
+        {
+          "id": "keen",
+          "mult": 1.45,
+          "weight": 3
+        },
+        {
+          "id": "must",
+          "mult": 1.85,
+          "weight": 2
+        }
+      ],
+      "guests": [
+        {
+          "id": "guest.fault",
+          "name": "트집쟁이 영감",
+          "emoji": "🧓",
+          "look": {
+            "shirt": "#5d6b7a",
+            "hat": "gat",
+            "beard": true
+          }
+        },
+        {
+          "id": "guest.child",
+          "name": "아이 손 잡은 아낙",
+          "emoji": "👩‍👧",
+          "look": {
+            "shirt": "#b0607a",
+            "hat": "scarf"
+          }
+        },
+        {
+          "id": "guest.chatty",
+          "name": "수다쟁이 아주머니",
+          "emoji": "💬",
+          "look": {
+            "shirt": "#c98a2a",
+            "hat": "scarf"
+          }
+        },
+        {
+          "id": "guest.courier",
+          "name": "발 빠른 파발꾼",
+          "emoji": "🏃",
+          "look": {
+            "shirt": "#3f6f9a",
+            "hat": "none"
+          }
+        },
+        {
+          "id": "guest.fan",
+          "name": "부채 든 선비",
+          "emoji": "🪭",
+          "look": {
+            "shirt": "#4a7a6a",
+            "hat": "gat"
+          }
+        },
+        {
+          "id": "guest.boast",
+          "name": "허풍선이 장사꾼",
+          "emoji": "🎩",
+          "look": {
+            "shirt": "#8a3f3a",
+            "hat": "gat",
+            "beard": true
+          }
+        },
+        {
+          "id": "guest.twins",
+          "name": "다투는 자매",
+          "emoji": "👭",
+          "look": {
+            "shirt": "#7a5aa0",
+            "hat": "none"
+          }
+        },
+        {
+          "id": "guest.silent",
+          "name": "말 없는 뱃사람",
+          "emoji": "🧭",
+          "look": {
+            "shirt": "#33475a",
+            "hat": "straw",
+            "beard": true
+          }
+        }
+      ]
     }
   },
   "stalls": [
@@ -77,7 +187,10 @@
       "id": "customer.regular",
       "name": "알뜰한 단골",
       "emoji": "🧺",
-      "look": { "shirt": "#a4527a", "hat": "scarf" },
+      "look": {
+        "shirt": "#a4527a",
+        "hat": "scarf"
+      },
       "weight": 4,
       "greeting": "오늘도 왔소. 값만 맞으면 가져가리다.",
       "hint": "장 볼 돈을 아껴 쓴다. 시세를 잘 알아서 크게 더 쳐주지는 않는다.",
@@ -99,7 +212,10 @@
       "id": "customer.cook",
       "name": "국밥집 주인",
       "emoji": "🍲",
-      "look": { "shirt": "#c0563c", "hat": "scarf" },
+      "look": {
+        "shirt": "#c0563c",
+        "hat": "scarf"
+      },
       "weight": 2,
       "greeting": "가게에 쓸 걸 넉넉히 사 가야 하오.",
       "hint": "한 번에 여러 개를 산다. 생선이 아니면 잘 보지 않는다. 값은 시세보다 조금 더.",
@@ -121,7 +237,10 @@
       "id": "customer.sightseer",
       "name": "들뜬 나들이꾼",
       "emoji": "🎒",
-      "look": { "shirt": "#4f8f5a", "hat": "straw" },
+      "look": {
+        "shirt": "#4f8f5a",
+        "hat": "straw"
+      },
       "weight": 2,
       "greeting": "와, 장터 구경 왔다가 눈에 띄어서요!",
       "hint": "하나만 사지만 후하게 쳐준다. 다만 너무 여러 번 실랑이하면 그냥 간다.",
@@ -143,7 +262,11 @@
       "id": "customer.elder",
       "name": "깐깐한 어르신",
       "emoji": "👴",
-      "look": { "shirt": "#7d8a99", "hat": "gat", "beard": true },
+      "look": {
+        "shirt": "#7d8a99",
+        "hat": "gat",
+        "beard": true
+      },
       "weight": 2,
       "greeting": "어디 물건 좀 보세. 값은 바로 불러 보게.",
       "hint": "시세보다 덜 주려 하고 실랑이를 오래 하지 않는다.",
@@ -165,7 +288,10 @@
       "id": "customer.smith",
       "name": "대장간 심부름꾼",
       "emoji": "⚒️",
-      "look": { "shirt": "#6b4a2f", "hat": "none" },
+      "look": {
+        "shirt": "#6b4a2f",
+        "hat": "none"
+      },
       "weight": 2,
       "greeting": "쇠붙이 녹일 광석을 찾습니다요.",
       "hint": "광석을 여러 개 산다. 쓸모를 알아서 값을 조금 더 쳐준다.",

@@ -493,6 +493,11 @@ export function JobsProvider(props: {
       cheers.push(
         `💎 ${done.jobId === carry.id ? text.village.plates.guestCarry : text.village.plates.guestHaggle}`,
       );
+    for (const g of done.guests ?? []) {
+      const { name } = haggle.params.fussy.guests.find((x) => x.id === g.id)!;
+      if (g.regular) cheers.push(`💛 ${text.village.plates.guestRegular(name)}`);
+      else if (g.hit) cheers.push(`🎯 ${text.village.plates.guestHit(name)}`);
+    }
     cheers.push(...firstLine(data, done), ...fameLines(events));
     setSummary({
       ...base,
@@ -827,6 +832,7 @@ export function JobsProvider(props: {
         <JobPlayer
           job="job.haggle"
           scene={(s) => s.haggleMinigame}
+          {...(playing.setup.plan.shop && { title: playing.setup.plan.stallName })}
           plan={playing.setup}
           onFinish={finishHaggle(playing.setup)}
         />

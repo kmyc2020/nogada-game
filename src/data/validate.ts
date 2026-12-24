@@ -2276,6 +2276,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  indexById(
+    haggle.params.fussy.guests,
+    FILE_NAMES.haggle,
+    (i) => `params.fussy.guests[${i}].id`,
+    issues,
+  );
+
   // cards: 묶음의 장수, 있는 그림과 이웃인지
   {
     const file = FILE_NAMES.cards;

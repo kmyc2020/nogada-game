@@ -23,6 +23,7 @@ import { statValue } from '../progression';
 import { lotRarity } from '../rarity';
 import { guestChance } from '../reputation';
 import { deriveRng } from '../rng';
+import { knowsHabit, todaysGuests, type GuestMeeting } from '../guests';
 import type { GameState } from '../state';
 import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
@@ -64,6 +65,8 @@ export interface HaggleCustomer {
   pick: number;
   /** 귀한 것 모으는 이(M8-07d): 레어 이상만 산다 */
   rareOnly?: true;
+  /** 까다로운 손님(M9-30a): 마음(moods의 자리), 말의 자리, 버릇을 아는지 */
+  fussy?: { id: string; mood: number; line: number; known: boolean };
 }
 
 export interface HagglePlan {
@@ -88,6 +91,10 @@ export interface HagglePlan {
   asks: number;
   /** 귀띔하거나 손님을 붙잡아 주는 펫(M8-08e) */
   pals: Pal[];
+  /** 내 가게에서 보는 판(M9-30a): 가게 안 장면으로 그린다 */
+  shop: boolean;
+  /** 까다로운 손님에게 부를 수 있는 네 값(장터 값의 배율) */
+  tiers: number[];
 }
 
 export type HaggleMove =
@@ -127,6 +134,8 @@ export interface HaggleVisit {
   status: HaggleVisitStatus;
   /** 판 값(개당) */
   price: number;
+  /** 마지막 값을 물어 들었다. 읽고 부른 값으로 치지 않는다 */
+  told?: true;
 }
 
 export interface HaggleSession {
@@ -275,6 +284,33 @@ export function makeHagglePlan(
     });
   }
 
+  // 까다로운 손님은 하루의 첫 판에, 여느 손님 사이사이에 온다
+  const { fussy } = p;
+  const inShop = stallShopSpot(data, stallId) !== null;
+  if (inShop) {
+    const visits = todaysGuests(state, data, day);
+    visits.forEach((v, i) => {
+      const g = fussy.guests.find((x) => x.id === v.id)!;
+      const at = Math.min(customers.length, 1 + i * 2);
+      customers.splice(at, 0, {
+        typeId: g.id,
+        name: g.name,
+        emoji: g.emoji,
+        look: g.look,
+        greeting: '',
+        mult: fussy.moods[v.mood]!.mult * priceMul,
+        want: v.want,
+        patience: 1,
+        counterStart: 0.9,
+        counterStep: 0,
+        walkAway: 99,
+        prefers: {},
+        pick: deriveRng(state.meta.seed, 'guests.pick', day, 0, v.id).next(),
+        fussy: { id: v.id, mood: v.mood, line: v.line, known: knowsHabit(state, data, v.id) },
+      });
+    });
+  }
+
   return {
     jobId: config.id,
     stallId,
@@ -291,6 +327,8 @@ export function makeHagglePlan(
     insight: statValue(state, data, STAT.haggleInsight) > 0,
     asks: statValue(state, data, STAT.haggleAsk) + palUses({ pals }, 'hint'),
     pals,
+    shop: inShop,
+    tiers: fussy.moods.map((m) => m.mult * priceMul),
   };
 }
 
@@ -303,12 +341,37 @@ export function customerFace(
   return price <= visit.wtp * 1.05 ? 'fine' : 'pricey';
 }
 
+/** 까다로운 손님에게 부를 네 값(개당) */
+export const tierPrices = (plan: Pick<HagglePlan, 'tiers'>, marketPrice: number): number[] =>
+  plan.tiers.map((m) => Math.max(1, Math.floor(marketPrice * m)));
+
+/** 까다로운 손님의 마음을 읽고 딱 맞게 부른 값인지 */
+export const isGuestHit = (v: HaggleVisit): boolean =>
+  v.status === 'sold' && v.price === v.wtp && !v.told;
+
+/** 까다로운 손님들과 있었던 일. 그냥 보냈거나 살 것이 없었으면 마음은 모른다 */
+export function guestMeetings(session: HaggleSession): GuestMeeting[] {
+  return session.visits.flatMap((v) => {
+    const f = session.plan.customers[v.customer]!.fussy;
+    if (!f || v.status === 'bargain') return [];
+    const told = v.status === 'sold' || v.status === 'left';
+    return [
+      {
+        id: f.id,
+        mood: told ? f.mood : null,
+        hit: isGuestHit(v),
+      },
+    ];
+  });
+}
+
 /** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상. 귀한 것을 찾아온 이에게는 없다 */
 export function isGouge(
   plan: HagglePlan,
   visit: Pick<HaggleVisit, 'customer' | 'marketPrice' | 'price'>,
 ) {
-  if (plan.customers[visit.customer]?.rareOnly) return false;
+  const c = plan.customers[visit.customer];
+  if (c?.rareOnly || c?.fussy) return false;
   return visit.marketPrice > 0 && visit.price >= visit.marketPrice * plan.gouge.ratio;
 }
 
@@ -383,6 +446,9 @@ function arrive(session: HaggleSession): void {
       if ((session.left[slot] ?? 0) <= 0) return 0;
       const lot = plan.lots[lotIndex]!;
       if (c.rareOnly) return lot.rare ? 1 : 0;
+      // 네 값이 서로 다르지 않은 헐한 물건은 보지 않는다(아무 값이나 딱 맞게 된다)
+      if (c.fussy)
+        return new Set(tierPrices(plan, slotMarketPrice(session, slot))).size === 4 ? 1 : 0;
       return c.prefers[lot.category] ?? 1;
     });
     const total = weights.reduce((a, b) => a + b, 0);
@@ -482,6 +548,7 @@ export function applyHaggleMove(session: HaggleSession, move: HaggleMove): Haggl
     if (session.asksLeft <= 0) return bad('마지막 값을 물을 수 없음');
     session.asksLeft -= 1;
     visit.counter = visit.wtp;
+    visit.told = true;
   } else if (move.kind === 'pass') {
     visit.status = 'passed';
   } else {

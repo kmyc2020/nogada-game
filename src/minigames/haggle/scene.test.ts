@@ -162,3 +162,39 @@ describe('흥정 장면', () => {
     expect(checkHaggleResult(h.setup.plan, r).ok).toBe(true);
   });
 });
+
+describe('내 가게의 까다로운 손님(M9-30a)', () => {
+  const shop = () => {
+    const s = createInitialState(data, { seed: 'fussy-scene', now: 0 });
+    s.player.gradeId = 'grade.g3';
+    s.shop.spotId = 'spot.naru_main';
+    addToInventory(s.inventory, 'ore.iron', 60);
+    const plan = makeHagglePlan(s, data, 'stall.shop_main', 2, 9);
+    // 까다로운 손님이 맨 먼저 오게
+    plan.customers.splice(0, 1);
+    const display = [{ itemId: 'ore.iron', age: 0, quality: 0 }];
+    return harness({ plan, display, items: { 'ore.iron': { name: '철광석', emoji: '⚙️' } } });
+  };
+
+  it('걷는 동안의 첫 손짓은 걸음만 건너뛰고, 그다음에 고른 값을 부른다', () => {
+    const h = shop();
+    h.step();
+    expect(h.info()).toMatchObject({ walking: true, phase: 'bargain' });
+    expect(h.info().fussy).toBeTruthy();
+    h.tapAt(L.tiers[3]!);
+    expect(h.info()).toMatchObject({ moves: 0, walking: false });
+    h.tapAt(L.tiers[0]!);
+    expect(h.info()).toMatchObject({ moves: 1, status: 'sold', phase: 'outcome' });
+  });
+
+  it('키보드로도 값을 고르고, 너무 부르면 한 번에 떠난다', () => {
+    const h = shop();
+    const { mood } = h.setup.plan.customers[0]!.fussy!;
+    h.step();
+    h.cmd('up');
+    for (let i = 0; i < 4; i++) h.cmd('up');
+    h.key();
+    expect(h.info()).toMatchObject({ moves: 1, status: mood === 3 ? 'sold' : 'left' });
+    expect(checkHaggleResult(h.setup.plan, h.scene.currentResult!()).ok).toBe(true);
+  });
+});

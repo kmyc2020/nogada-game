@@ -1251,6 +1251,24 @@ export const haggleSchema = z.strictObject({
     gouge: z.strictObject({ ratio: positive, reputation: z.number().int().nonpositive() }),
     /** 귀한 것 모으는 이(M8-07d): 레어 이상을 가졌을 때 올 확률 [평판 0, 평판 최대] */
     collector: z.strictObject({ chance: range(share), ...customerShape }),
+    /** 까다로운 손님(M9-30a): 내 가게를 처음 보는 판에 하루 perDay명 */
+    fussy: z.strictObject({
+      perDay: z.number().int().min(1).max(5),
+      /** 처음부터 찾아오는 사람 수. 단골 하나마다 한 사람씩 는다 */
+      pool: z.number().int().min(1),
+      /** 단골이 되는, 딱 맞게 부른 횟수 */
+      regularAt: z.number().int().min(1),
+      /** 버릇을 듣게 되는 만난 횟수 */
+      habitAt: z.number().int().min(1),
+      /** 단골 한 사람마다 느는 가게 손님(비율) */
+      crowd: share,
+      qty: range(z.number().int().min(1).max(20)),
+      /** 마음 넷: 장터 값의 몇 배까지 내는지 */
+      moods: z
+        .array(z.strictObject({ id: z.string().min(1), mult: positive, weight: positive }))
+        .length(4),
+      guests: z.array(z.strictObject({ id: contentId, name, emoji, look: lookSchema })).min(1),
+    }),
   }),
   /** 좌판 자리 */
   stalls: z
@@ -1280,6 +1298,7 @@ export const haggleSchema = z.strictObject({
     .min(1),
 });
 export type HaggleConfig = z.infer<typeof haggleSchema>;
+export type FussyGuest = HaggleConfig['params']['fussy']['guests'][number];
 export type HaggleStall = HaggleConfig['stalls'][number];
 export type CustomerType = HaggleConfig['customers'][number];
 
