@@ -94,7 +94,7 @@ test('맛보기: 비법 책에서 재료를 채워 비법 음식 두 그릇을 �
   page,
 }) => {
   await page.goto('?try=cook');
-  await page.getByRole('tab', { name: '비법' }).click();
+  await page.getByRole('tab', { name: '비법', exact: true }).click();
   // 재료 둘만 아는 비법은 솥에 바로 넣을 수 없다
   await page.getByTestId('secret-meal.bass_stew').click();
   await expect(page.getByTestId('secret-panel')).toContainText('❔');
@@ -111,7 +111,7 @@ test('맛보기: 비법 책에서 재료를 채워 비법 음식 두 그릇을 �
     await page.getByRole('tab', { name: '비법' }).click();
   }
   await expect(page.getByTestId('secret-book')).toContainText('2/30');
-  await page.getByRole('tab', { name: '요리' }).click();
+  await page.getByRole('tab', { name: '요리', exact: true }).click();
   await expect(page.getByTestId('todays-meal')).toHaveCount(2);
 });
 

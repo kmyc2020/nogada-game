@@ -10,7 +10,7 @@ test('맛보기: 맛을 섞어 요리를 짓고 이름을 붙이면 그 이름�
   await expect(page.getByTestId('own-pair')).toContainText('바다 내음');
   await page.getByTestId('own-start').click();
   await expect(page.getByTestId('play')).toBeVisible();
-  await page.locator('canvas').last().click();
+  await page.locator('.stage__canvas').click();
   await page.keyboard.press('Escape');
   await page.getByTestId('play-finish').click();
   await expect(page.getByTestId('own-result')).toBeVisible();

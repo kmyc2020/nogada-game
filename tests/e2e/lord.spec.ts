@@ -44,7 +44,8 @@ test('소문대로 미끼와 하늘을 맞추면 물의 주인이 올라오고, 
 test('맛보기: 버티기를 지켜보고 막는다(M9-20a)', async ({ page }) => {
   await page.goto('?try=lord');
   await page.getByTestId('lord-1').click();
-  await expect(page.getByTestId('play')).toBeVisible();
+  // 판이 붙은 뒤에야 Esc를 듣는다
+  await expect(page.locator('.stage__canvas')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByTestId('play-finish').click();
   await expect(page.getByRole('status')).toBeVisible();
