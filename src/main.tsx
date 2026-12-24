@@ -35,6 +35,7 @@ Promise.all([
                 )
               ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
               : null,
+  trying ? import('./data/words').then((w) => w.wordsReady) : null,
 ]).then(
   ([{ getGameData }, Try]) => {
     const data = getGameData();

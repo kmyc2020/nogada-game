@@ -1,16 +1,8 @@
-import { jobTexts, text } from '../text.ko';
-import { isTestMode } from '../testHooks';
+import { jobTexts } from '../jobTexts';
+import { text } from '../text.ko';
 import { Dialog } from './Dialog';
 
 const t = text.work.guide;
-
-/**
- * 노가다를 처음 시작할 때 안내를 띄울지. E2E(`?test=1`)에서는 주소에 `guide`가 있을 때만
- * (다른 E2E가 안내 창에 막히지 않게 — 처음 안내 `intro`와 같은 방식)
- */
-export function guidesOnStart(): boolean {
-  return !isTestMode() || new URLSearchParams(location.search).has('guide');
-}
 
 /**
  * 노가다 시작 전 안내(M2-15): 목표·핵심 몇 줄·조작(PC·폰)·팁, 접힌 자세한 설명.

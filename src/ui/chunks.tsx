@@ -45,10 +45,15 @@ export function chunk<T extends object>(load: () => Promise<T>): Chunk<T> {
   };
 }
 
-export const windowsChunk = chunk(() => import('./village/windows'));
-export const scenesChunk = chunk(() => import('../minigames/scenes'));
+/** 설명 글(data/words.ts)까지 채워진 뒤에 연다 */
+const worded = <T extends object>(load: () => Promise<T>) =>
+  chunk(() =>
+    Promise.all([load(), import('../data/words').then((w) => w.wordsReady)]).then(([m]) => m),
+  );
+export const windowsChunk = worded(() => import('./village/windows'));
+export const scenesChunk = worded(() => import('../minigames/scenes'));
 /** 마을 밖(M8-06a에서 나눔) */
-const fieldChunk = chunk(() => import('./field/FieldScreen'));
+const fieldChunk = worded(() => import('./field/FieldScreen'));
 
 /** 시작 화면(M9-01). 저장이 있는 사람만 받는다 */
 export const titleChunk = chunk(() => import('./title/TitleScreen'));
@@ -95,6 +100,45 @@ export function ScenePlayer<Plan, Result>({
   const scenes = scenesChunk.use();
   if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
   return <scenes.MinigamePlayer module={scene(scenes)} {...rest} />;
+}
+
+const coarsePointer = () =>
+  typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** 노가다 판. 제목·도움말·판 속 말은 묶음에 든 글을 쓴다 */
+export function JobPlayer<Plan, Result>({
+  job,
+  extra,
+  ...rest
+}: {
+  job: string;
+  /** 판 속 말에 더할 것 */
+  extra?: Readonly<Record<string, string>>;
+  scene(scenes: Scenes): MinigameModule<Plan, Result>;
+} & Pick<PlayerProps<Plan, Result>, 'plan' | 'onFinish'>) {
+  const scenes = scenesChunk.use();
+  if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
+  const words = scenes.jobTexts[job]!;
+  return (
+    <ScenePlayer
+      {...rest}
+      title={words.title}
+      help={coarsePointer() ? words.helpTouch : words.helpPointer}
+      labels={{ ...words.labels, ...extra }}
+    />
+  );
+}
+
+export function JobGuideDialog(props: Parameters<Scenes['JobGuideDialog']>[0]) {
+  const scenes = scenesChunk.use();
+  if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
+  return <scenes.JobGuideDialog {...props} />;
+}
+
+export function SummaryDialog(props: Parameters<Scenes['SummaryDialog']>[0]) {
+  const scenes = scenesChunk.use();
+  if (scenes === null || scenes === 'failed') return <ChunkWait failed={scenes === 'failed'} />;
+  return <scenes.SummaryDialog {...props} />;
 }
 
 type FieldProps = Parameters<typeof import('./field/FieldScreen').FieldScreen>[0];

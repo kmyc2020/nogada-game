@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { loadGameData } from './src/data/load';
 import { dropNotes, packGameData } from './src/data/pack';
+import { takeWords } from './src/data/wordPlaces';
 
 // 배포판이 어떤 커밋인지 폰에서도 확인할 수 있게 버전·커밋 해시·빌드 시각을 넣는다.
 function buildSha(): string {
@@ -44,10 +45,21 @@ function packedData(): Plugin {
         const { fields } = loadGameData().fields;
         return JSON.stringify({ fields: fields.map(({ id, props }) => ({ id, props })) });
       }
-      if (!file.endsWith('/src/data/load.ts')) return null;
+      // 물건과 도구의 설명은 창·판 묶음과 함께 받는다(src/data/words.ts)
+      const words = file.endsWith('/src/data/words.ts');
+      if (!words && !file.endsWith('/src/data/load.ts')) return null;
+      const data = dropNotes(loadGameData());
+      const late = takeWords(data);
+      if (words)
+        return [
+          "import { giveWords } from './wordPlaces';",
+          `const words = ${JSON.stringify(late)};`,
+          // 콘텐츠 묶음이 갈라지지 않게 그 입구로 부른다
+          "export const wordsReady = import('../content').then((m) => giveWords(m.getGameData(), words));",
+        ].join('\n');
       return [
         "import { unpackGameData } from './pack';",
-        `const packed = ${JSON.stringify(packGameData(dropNotes(loadGameData())))};`,
+        `const packed = ${JSON.stringify(packGameData(data))};`,
         'export const loadGameData = () => unpackGameData(packed);',
       ].join('\n');
     },

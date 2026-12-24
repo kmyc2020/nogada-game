@@ -12,6 +12,7 @@ import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
 import type { GameData, PetDef } from '../../data';
 import { ScenePlayer } from '../chunks';
+import { jobText } from '../jobTexts';
 import { text } from '../text.ko';
 
 const HOUR = 8;
@@ -42,14 +43,14 @@ function Board(p: { data: GameData; pet: PetDef; round: number; onFinish(): void
   switch (p.pet.play[0]!.job) {
     case jobs.carry.id: {
       const plan = makeCarryPlan(state, data, jobs.carry.errands[0]!.id, day, HOUR);
-      const t = text.carry;
+      const t = jobText.carry;
       return (
         <ScenePlayer scene={(s) => s.carryMinigame} plan={plan} labels={t.labels} {...words(t)} />
       );
     }
     case jobs.fishing.id: {
       const plan = makeFishingPlan(state, data, jobs.fishing.zones[0]!.id, day, HOUR);
-      const t = text.fishing;
+      const t = jobText.fishing;
       return (
         <ScenePlayer scene={(s) => s.fishingMinigame} plan={plan} labels={t.labels} {...words(t)} />
       );
@@ -57,14 +58,14 @@ function Board(p: { data: GameData; pet: PetDef; round: number; onFinish(): void
     case jobs.mining.id: {
       // 단단한 돌이 섞인 층
       const plan = makeMiningPlan(state, data, jobs.mining.layers[1]!.id, day, HOUR);
-      const t = text.mining;
+      const t = jobText.mining;
       return (
         <ScenePlayer scene={(s) => s.miningMinigame} plan={plan} labels={t.labels} {...words(t)} />
       );
     }
     case jobs.farmcare.id: {
       const plan = makeFarmcarePlan(state, data, jobs.farmcare.fields[0]!.id, day, HOUR);
-      const t = text.farmcare;
+      const t = jobText.farmcare;
       return (
         <ScenePlayer
           scene={(s) => s.farmcareMinigame}
@@ -77,7 +78,7 @@ function Board(p: { data: GameData; pet: PetDef; round: number; onFinish(): void
     default: {
       const plan = makeHagglePlan(state, data, jobs.haggle.stalls[0]!.id, day, HOUR);
       const setup = { plan, display: defaultDisplay(plan), items: data.itemById };
-      const t = text.haggle;
+      const t = jobText.haggle;
       return (
         <ScenePlayer scene={(s) => s.haggleMinigame} plan={setup} labels={t.labels} {...words(t)} />
       );

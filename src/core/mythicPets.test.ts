@@ -1,7 +1,7 @@
 /** M8-06d ②: 초전설 펫 넷. 얻는 길, 판의 규칙을 깨는 재주, 싸울 때 늘 켜진 힘 */
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { text } from '../ui/text.ko';
+import { jobText } from '../ui/jobTexts';
 import { combatOf } from '../data/foes';
 import { relished } from './cooking';
 import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
@@ -181,7 +181,7 @@ describe('판의 규칙을 깨는 재주', () => {
   });
 
   it('공방에서 거드는 재주마다 안내 글이 있다', () => {
-    const labels: Record<string, unknown> = text.workshop.labels;
+    const labels: Record<string, unknown> = jobText.workshop.labels;
     for (const recipe of Object.values(data.recipeById))
       for (const pet of data.pets.pets)
         for (const { trick } of makeWorkshopPlan(withPet(pet.id), data, recipe, 1, 8).pals)

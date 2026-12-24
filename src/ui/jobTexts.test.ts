@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { hasSeenGuide, markGuideSeen, readSettings } from '../store/settings';
-import { jobTexts } from './text.ko';
+import { jobTexts } from './jobTexts';
 
 describe('노가다 시작 전 안내(M2-15)', () => {
   const data = getGameData();
@@ -11,7 +11,7 @@ describe('노가다 시작 전 안내(M2-15)', () => {
     expect(jobIds.length).toBeGreaterThan(0);
     for (const id of jobIds) {
       const job = jobTexts[id];
-      expect(job, `${id}의 안내 문구가 text.ko.ts jobTexts에 없습니다`).toBeDefined();
+      expect(job, `${id}의 안내 문구가 jobTexts.ts에 없습니다`).toBeDefined();
       expect(job!.title.length).toBeGreaterThan(0);
       expect(job!.guide.goal.length).toBeGreaterThan(0);
       expect(job!.guide.points.length).toBeGreaterThanOrEqual(2);

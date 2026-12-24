@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from './index';
 import { dropNotes, packGameData, unpackGameData } from './pack';
+import { giveWords, takeWords } from './wordPlaces';
 
 describe('데이터 싸기(M7-06)', () => {
   const data = getGameData();
@@ -20,6 +21,17 @@ describe('데이터 싸기(M7-06)', () => {
     expect(slim.reputation).toEqual(data.reputation);
     expect(slim.bank).toEqual(data.bank);
     expect(data.stats.some((s) => 'note' in s)).toBe(true);
+  });
+  it('설명 글은 따로 떼어 두었다가 싸고 푼 뒤에 제자리에 채운다(M9-20)', () => {
+    const slim = dropNotes(data);
+    const whole = structuredClone(slim);
+    const words = takeWords(slim);
+    expect(words.length).toBeGreaterThan(400);
+    expect(slim.tools.every((x) => x.desc === '')).toBe(true);
+    expect(slim.world).toEqual(data.world);
+    const there = unpackGameData(packGameData(slim));
+    giveWords(there, words);
+    expect(JSON.parse(JSON.stringify(there))).toEqual(JSON.parse(JSON.stringify(whole)));
   });
   it('두 번 적지 않아 원본보다 크게 늘지 않는다', () => {
     expect(packed.length).toBeLessThan(JSON.stringify(data).length * 0.75);

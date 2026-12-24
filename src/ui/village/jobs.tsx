@@ -4,13 +4,10 @@
  */
 import { callOf } from '../../core/pets';
 import type { Action } from '../../core/actions';
-import { crossMinOf } from '../../core/road';
-import { minutesLeftOf } from '../../core/time';
 import { levelProgress } from '../../core/growth';
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useMemo, useRef, useState } from 'preact/hooks';
-import type { FoundItem, GameEvent } from '../../core/events';
-import { itemUses } from '../../core/links';
+import type { GameEvent } from '../../core/events';
 import { carryPlanFor, type CarryPlan, type CarryResult } from '../../core/jobs/carry';
 import { foodStock } from '../../core/explore';
 import { divePlanFor, replayDive, type DivePlan, type DiveResult } from '../../core/jobs/dive';
@@ -48,7 +45,7 @@ import {
 } from '../../core/jobs/workshop';
 import { mendTool } from '../../core/repair';
 import type { CargoLot } from '../../core/region';
-import { hoursLeft, itemCount } from '../../core/selectors';
+import { itemCount } from '../../core/selectors';
 import { palsFor } from '../../core/jobs/pal';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -78,31 +75,17 @@ import type { KeyValueStore } from '../../store/storage';
 import { useGame, useGameContext } from '../../store/useGame';
 import { buildInfo } from '../buildInfo';
 import { Dialog } from '../components/Dialog';
-import { guidesOnStart, JobGuideDialog } from '../components/JobGuideDialog';
-import { FieldScreen, ScenePlayer } from '../chunks';
+import type { RoundSummary } from '../components/RoundSummary';
+import { FieldScreen, JobGuideDialog, JobPlayer, SummaryDialog } from '../chunks';
 import { formatMoney } from '../format';
 import { close } from '../router';
+import { isTestMode } from '../testHooks';
 import { text } from '../text.ko';
 
-import {
-  GradeDots,
-  gradeLook,
-  legendLines,
-  raisedText,
-  lotGrade,
-  lotName,
-  Meter,
-  type GradeLook,
-} from './kit';
+import { legendLines, raisedText, lotGrade, lotName } from './kit';
 
 const t = text.work;
 const tv = text.village;
-const tf = text.fishing;
-const tm = text.mining;
-const tc = text.carry;
-const th = text.haggle;
-const tfc = text.farmcare;
-const tws = text.workshop;
 const te = text.explore;
 const td = text.dive;
 
@@ -115,28 +98,6 @@ type Playing =
   | { kind: 'farmcare'; plan: FarmcarePlan }
   | { kind: 'workshop'; plan: WorkshopPlan }
   | { kind: 'dive'; setup: DiveSetup };
-
-interface RoundSummary {
-  jobId: string;
-  siteId: string;
-  quick?: boolean;
-  items: { emoji: string; label: string; qty: number; grade: GradeLook | null }[];
-  /** 노가다별 판 요약(던진 횟수·곡괭이질 등) */
-  details: { label: string; value: string | number; testid?: string }[];
-  nothing: string;
-  /** 크게 알릴 기쁜 소식(희귀 재료·우두머리) */
-  cheers?: string[];
-  /** 손에 넣은 귀한 것(M8-07a) */
-  finds?: FoundItem[];
-  /** 전설의 징조와 새로 적은 실마리(M8-07f) */
-  legend?: string[];
-  /** 도움말 한 줄 */
-  tip?: string;
-  /** 이번 판으로 얻은 경험치와 그 뒤의 레벨(M8-07b) */
-  growth?: { xp: number; level: number; got: number; need: number; up: boolean } | undefined;
-  /** 이번 판으로 오른 숙련 단계 */
-  leveled?: string;
-}
 
 type SummaryBase = Pick<RoundSummary, 'nothing' | 'details' | 'tip'>;
 
@@ -173,8 +134,13 @@ export function useJobs(): Jobs {
   return v;
 }
 
-const coarsePointer = () =>
-  typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/**
+ * 노가다를 처음 시작할 때 안내를 띄울지. E2E(`?test=1`)에서는 주소에 `guide`가 있을 때만
+ * (다른 E2E가 안내 창에 막히지 않게 — 처음 안내 `intro`와 같은 방식)
+ */
+export function guidesOnStart(): boolean {
+  return !isTestMode() || new URLSearchParams(location.search).has('guide');
+}
 
 /** 고른 진열 중 아직 가진 것만(칸 수까지). 고른 적이 없거나 고른 것이 다 없어졌으면 값나가는 것부터 */
 export function effectiveDisplay(
@@ -831,75 +797,59 @@ export function JobsProvider(props: {
         </Dialog>
       )}
       {playing?.kind === 'fishing' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.fishing"
           scene={(s) => s.fishingMinigame}
           plan={playing.plan}
-          title={tf.title}
-          help={coarsePointer() ? tf.helpTouch : tf.helpPointer}
-          labels={tf.labels}
           onFinish={finishFishing}
         />
       )}
       {playing?.kind === 'mining' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.mining"
           scene={(s) => s.miningMinigame}
           plan={playing.plan}
-          title={tm.title}
-          help={coarsePointer() ? tm.helpTouch : tm.helpPointer}
-          labels={tm.labels}
           onFinish={finishMining(playing.plan)}
         />
       )}
       {playing?.kind === 'carry' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.carry"
           scene={(s) => s.carryMinigame}
           plan={playing.plan}
-          title={tc.title}
-          help={coarsePointer() ? tc.helpTouch : tc.helpPointer}
-          labels={tc.labels}
           onFinish={finishCarry(playing.plan)}
         />
       )}
       {playing?.kind === 'haggle' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.haggle"
           scene={(s) => s.haggleMinigame}
           plan={playing.setup}
-          title={th.title}
-          help={coarsePointer() ? th.helpTouch : th.helpPointer}
-          labels={th.labels}
           onFinish={finishHaggle(playing.setup)}
         />
       )}
       {playing?.kind === 'workshop' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.workshop"
           scene={(s) => s.workshopMinigame}
           plan={playing.plan}
-          title={tws.title}
-          help={coarsePointer() ? tws.helpTouch : tws.helpPointer}
-          labels={{
-            ...tws.labels,
-            ...Object.fromEntries(data.market.quality.map((q, i) => [`q${i}`, q.name])),
-          }}
+          extra={Object.fromEntries(data.market.quality.map((q, i) => [`q${i}`, q.name]))}
           onFinish={finishWorkshop(playing.plan)}
         />
       )}
       {playing?.kind === 'dive' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.dive"
           scene={(s) => s.diveMinigame}
           plan={playing.setup}
-          title={td.title}
-          help={coarsePointer() ? td.helpTouch : td.helpPointer}
-          labels={td.labels}
           onFinish={finishDive(playing.setup.plan)}
         />
       )}
       {playing?.kind === 'farmcare' && (
-        <ScenePlayer
+        <JobPlayer
+          job="job.farmcare"
           scene={(s) => s.farmcareMinigame}
           plan={playing.plan}
-          title={tfc.title}
-          help={coarsePointer() ? tfc.helpTouch : tfc.helpPointer}
-          labels={tfc.labels}
           onFinish={finishFarmcare(playing.plan)}
         />
       )}
@@ -943,143 +893,5 @@ export function JobsProvider(props: {
         />
       )}
     </JobsContext.Provider>
-  );
-}
-
-/** 귀한 것을 얻었을 때: 빛나는 카드와 쓰임새 */
-function FindCard({ find }: { find: FoundItem }) {
-  const { data } = useGameContext();
-  const tr = text.village.rarity;
-  const look = gradeLook(data, find.grade);
-  const lot = { itemId: find.itemId, quality: find.quality ?? 0 };
-  const uses = itemUses(data, find.itemId);
-  return (
-    <div class="find-card" style={{ '--grade': look.color }} data-testid="round-find">
-      <span class="find-card__emoji" aria-hidden="true">
-        {data.itemById[find.itemId]!.emoji}
-      </span>
-      <strong>{tr.got(look.name, lotName(data, lot))}</strong>
-      <GradeDots grade={look} />
-      {uses.length > 0 && (
-        <span class="find-card__uses">
-          {uses.map((u) => tr.use[u.kind](u.names.join('·'))).join(' · ')}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** 판 결과: 얻은 것을 그림으로 늘어놓는다 */
-function SummaryDialog(props: { summary: RoundSummary; onAgain(): void; onClose(): void }) {
-  const { summary } = props;
-  const { data, game } = useGameContext();
-  const enough = useGame((s, d) =>
-    s.fields.out
-      ? // 숲에서는 한 판 하고도 건너갈 만큼 남아야 한다
-        minutesLeftOf(s, d) >= d.jobById[summary.jobId]!.hours * 60 + crossMinOf(s, d, null)
-      : hoursLeft(s, d) >= (d.jobById[summary.jobId]?.hours ?? Infinity),
-  );
-  const pay = summary.details.find(
-    (d) => d.testid === 'round-pay' || d.testid === 'round-haggle-money',
-  );
-  return (
-    <Dialog label={t.resultTitle} testId="round-summary" onClose={props.onClose}>
-      <h2 class="dialog__title">
-        {data.jobById[summary.jobId]?.emoji} {t.resultTitle}
-      </h2>
-      {pay && (
-        <p class="loot__pay" data-testid={pay.testid}>
-          💰 {pay.value}
-        </p>
-      )}
-      {summary.finds?.map((f, i) => (
-        <FindCard key={i} find={f} />
-      ))}
-      {summary.items.length > 0 ? (
-        <ul class="loot" data-testid="round-items">
-          {summary.items.map((item, i) => (
-            <li
-              key={item.label}
-              class={`loot__item${item.grade ? ' has-grade' : ''}`}
-              style={{
-                animationDelay: `${i * 90}ms`,
-                ...(item.grade && { '--grade': item.grade.color }),
-              }}
-            >
-              {item.grade && <GradeDots grade={item.grade} />}
-              <span class="loot__emoji" aria-hidden="true">
-                {item.emoji}
-              </span>
-              <span>{item.label}</span>
-              <strong>×{item.qty}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p class="loot__none">{summary.nothing}</p>
-      )}
-      {summary.cheers?.map((line) => (
-        <p key={line} class="notice notice--celebrate" data-testid="round-cheer">
-          {line}
-        </p>
-      ))}
-      {summary.legend?.map((line) => (
-        <p key={line} class="notice notice--legend" data-testid="round-legend">
-          {line}
-        </p>
-      ))}
-      {summary.tip && <p class="notice">💡 {summary.tip}</p>}
-      {summary.leveled && (
-        <p class="notice notice--celebrate" data-testid="round-leveled">
-          🌟 {summary.leveled}
-        </p>
-      )}
-      {summary.growth && (
-        <div class={`growth${summary.growth.up ? ' is-up' : ''}`} data-testid="round-growth">
-          <strong>{text.village.mirror.chip(summary.growth.level)}</strong>
-          <Meter
-            value={summary.growth.got}
-            max={summary.growth.need}
-            label={text.village.mirror.xp}
-            tone="good"
-          />
-          <span>{text.village.mirror.gained(summary.growth.xp)}</span>
-          {summary.growth.up && (
-            <p data-testid="round-level-up">
-              ⭐ {text.village.mirror.up(summary.growth.level, game.getState().self.auto)}
-            </p>
-          )}
-        </div>
-      )}
-      <ul class="chips">
-        {summary.details
-          .filter((d) => d !== pay)
-          .map((d) => (
-            <li key={d.label} class="chip">
-              {d.label} <strong data-testid={d.testid}>{d.value}</strong>
-            </li>
-          ))}
-      </ul>
-      <div class="button-row button-row--big">
-        <button
-          type="button"
-          class="button button--primary"
-          onClick={props.onClose}
-          data-testid="round-close"
-          data-autofocus
-        >
-          {tv.done}
-        </button>
-        <button
-          type="button"
-          class="button"
-          disabled={!enough || !!mendTool(data, summary.siteId)}
-          onClick={props.onAgain}
-          data-testid="round-again"
-        >
-          {summary.jobId === data.jobs.explore.id ? tv.trail.again : tv.again}
-        </button>
-      </div>
-    </Dialog>
   );
 }
