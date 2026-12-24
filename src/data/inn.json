@@ -1,0 +1,244 @@
+{
+  "note": "주막 씨름판 (M9-03, IDEAS 5가). 저녁마다 버릇이 다른 장사 열둘을 한 명씩 꺾어 올라간다. 버릇의 뜻은 core/innWrestle.ts",
+  "region": "region.mulbitnaru",
+  "host": "neighbor.dallae",
+  "field": "fame.hunter",
+  "fromHour": 17,
+  "hours": 1,
+  "tipAfter": [1, 2],
+  "fame": {
+    "first": 4,
+    "again": 1
+  },
+  "rivals": [
+    {
+      "id": "inn.rice",
+      "name": "떡메 총각",
+      "look": {
+        "shirt": "#8a5a2b",
+        "hat": "none"
+      },
+      "style": "plain",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 2,
+      "rest": 5,
+      "money": 200,
+      "tips": ["몸짓이 정직한 사람이에요.", "보이는 대로 걸어요. 몸짓에 맞는 기술만 고르면 돼요."]
+    },
+    {
+      "id": "inn.oar",
+      "name": "노 젓는 총각",
+      "look": {
+        "shirt": "#3f6f8f",
+        "hat": "straw"
+      },
+      "style": "cycle",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 2,
+      "rest": 6,
+      "money": 300,
+      "tips": [
+        "노를 젓듯 가락이 있어요. 지난 기술의 차례를 보세요.",
+        "밀고, 들고, 당기고. 늘 그 차례로 돌아요. 등을 돌려도 마찬가지예요."
+      ]
+    },
+    {
+      "id": "inn.tofu",
+      "name": "두부 장수",
+      "look": {
+        "shirt": "#e6e0cf",
+        "hat": "scarf"
+      },
+      "style": "fixed",
+      "hold": 1,
+      "turn": 1,
+      "hurt": 2,
+      "rest": 5,
+      "money": 500,
+      "tips": [
+        "들썩일 때 정말로 거는 기술을 모아 보세요.",
+        "들썩이면 무엇을 하는 척하든 늘 들기예요."
+      ]
+    },
+    {
+      "id": "inn.twins",
+      "name": "쌍가마 장사",
+      "look": {
+        "shirt": "#5d7a3f",
+        "hat": "none"
+      },
+      "style": "twice",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 3,
+      "rest": 6,
+      "money": 800,
+      "tips": [
+        "한 번 재미를 본 기술은 못 참아요.",
+        "같은 기술을 꼭 두 번 걸어요. 안 보일 때는 방금 건 것이에요."
+      ],
+      "prize": {
+        "id": "prize.inn_bowl",
+        "emoji": "🍶",
+        "name": "주막 술동이"
+      }
+    },
+    {
+      "id": "inn.sleepy",
+      "name": "졸음 선비",
+      "look": {
+        "shirt": "#6d7f9a",
+        "hat": "gat"
+      },
+      "style": "yawn",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 3,
+      "rest": 6,
+      "money": 1200,
+      "tips": ["하품과 숨 고르기는 달라요.", "하품은 쉬는 게 아니에요. 방금 건 기술을 또 걸어요."]
+    },
+    {
+      "id": "inn.anvil",
+      "name": "모루 어깨",
+      "look": {
+        "shirt": "#6b4a3a",
+        "hat": "none",
+        "beard": true
+      },
+      "style": "heavy",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 4,
+      "rest": 6,
+      "money": 1800,
+      "tips": [
+        "힘이 무서운 사람이에요. 모를 때는 덤비지 마세요.",
+        "들썩이면 보이는 것만은 절대 아니에요. 둘 중 무엇인지는 저도 몰라요. 버티다가 얌전할 때 넘겨요."
+      ]
+    },
+    {
+      "id": "inn.upside",
+      "name": "거꾸로 영감",
+      "look": {
+        "shirt": "#7a6a4a",
+        "hat": "gat",
+        "beard": true
+      },
+      "style": "reverse",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 2,
+      "rest": 6,
+      "money": 2600,
+      "tips": [
+        "이 영감은 남들과 거꾸로예요.",
+        "들썩이면 진짜고 얌전하면 거짓이에요. 거짓일 때는 미는 척 들고, 드는 척 당기고, 당기는 척 밀어요."
+      ]
+    },
+    {
+      "id": "inn.mirror",
+      "name": "거울 아씨",
+      "look": {
+        "shirt": "#c25f8f",
+        "hat": "none"
+      },
+      "style": "mirror",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 3,
+      "rest": 6,
+      "money": 3600,
+      "tips": [
+        "상대가 아니라 내가 방금 쓴 기술을 보세요.",
+        "흘리기 다음엔 들기, 다리 걸기 다음엔 당기기, 밀어붙이기 다음엔 밀기가 와요. 버티면 그대로예요."
+      ],
+      "prize": {
+        "id": "prize.inn_calf",
+        "emoji": "🐮",
+        "name": "송아지 목각"
+      }
+    },
+    {
+      "id": "inn.tumbler",
+      "name": "오뚝이 장사",
+      "look": {
+        "shirt": "#d9803a",
+        "hat": "none",
+        "beard": true
+      },
+      "style": "bounce",
+      "hold": 0,
+      "turn": -1,
+      "hurt": 3,
+      "rest": 6,
+      "money": 5000,
+      "tips": [
+        "넘어갔다고 마음 놓지 마세요.",
+        "판마다 한 번은 다시 일어서요. 들썩이면 미는 척 당기고, 드는 척 밀고, 당기는 척 들어요."
+      ]
+    },
+    {
+      "id": "inn.fox",
+      "name": "여우 웃음",
+      "look": {
+        "shirt": "#b5533c",
+        "hat": "scarf"
+      },
+      "style": "flip",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 2,
+      "rest": 6,
+      "money": 7000,
+      "tips": [
+        "속이는 쪽이 한결같지 않아요. 들썩인 차례를 세어 보세요.",
+        "판의 첫 들썩임은 미는 척 들기 쪽, 그다음은 미는 척 당기기 쪽. 번갈아 바뀌어요."
+      ]
+    },
+    {
+      "id": "inn.shade",
+      "name": "그믐 장사",
+      "look": {
+        "shirt": "#26231f",
+        "hat": "gat"
+      },
+      "style": "dark",
+      "hold": 0,
+      "turn": 1,
+      "hurt": 4,
+      "rest": 5,
+      "money": 10000,
+      "tips": [
+        "보이는 것이 없으면 차례를 읽어야 해요.",
+        "밀고, 들고, 당기고로 돌아요. 숨을 고르고 나면 거꾸로 돌아요."
+      ]
+    },
+    {
+      "id": "inn.last",
+      "name": "판막음 장사",
+      "look": {
+        "shirt": "#7a2f2a",
+        "hat": "none",
+        "beard": true
+      },
+      "style": "mix",
+      "hold": 2,
+      "turn": 1,
+      "hurt": 3,
+      "rest": 6,
+      "money": 15000,
+      "tips": [
+        "판마다 샅바를 고쳐 매요. 아는 얼굴들의 버릇이 섞여 있어요.",
+        "첫 판은 두부 장수처럼 들썩이면 늘 당기기, 둘째 판은 거꾸로 영감, 셋째 판은 여우 웃음이에요."
+      ],
+      "prize": {
+        "id": "prize.inn_flag",
+        "emoji": "🚩",
+        "name": "판막음 깃발"
+      }
+    }
+  ]
+}

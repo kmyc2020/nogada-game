@@ -311,6 +311,18 @@ export type GameEvent =
       fame: number;
       host: string;
     }
+  /** 주막 씨름을 끝냈다. first = 이 장사를 처음 꺾었다. tip = 져서 새로 들은 버릇 */
+  | {
+      type: 'inn/finished';
+      who: string;
+      won: boolean;
+      first: boolean;
+      money: number;
+      field: string;
+      fame: number;
+      host: string;
+      tip: string | null;
+    }
   | { type: 'neighbor/shown'; id: string; itemId: string }
   | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */

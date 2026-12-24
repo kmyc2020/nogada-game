@@ -555,6 +555,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   }),
   // v42 → v43: 갖고 싶은 것 하나 꽂기(M9-02)
   42: (s) => ({ ...s, meta: { ...(s.meta as object), saveVersion: 43 }, pin: null }),
+  // v43 → v44: 주막 씨름판(M9-03)
+  43: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 44 },
+    inn: { bouts: 0, at: null, wins: {}, losses: {} },
+  }),
 };
 
 export class MigrationError extends Error {

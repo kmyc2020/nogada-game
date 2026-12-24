@@ -3282,6 +3282,7 @@ export const placeWindowSchema = z.strictObject({
     'kitchen',
     'waystone',
     'fair',
+    'inn',
   ]),
   site: contentId.optional(),
 });
@@ -3966,8 +3967,65 @@ export const fairSchema = z.strictObject({
 });
 export type FairConfig = z.infer<typeof fairSchema>;
 export type ContestDef = FairConfig['contests'][number];
-export type FairPrep = ContestDef['prep'][number];
 export type FairMaster = FairConfig['masters'][number];
+
+// ── inn.json: 주막 씨름판 (M9-03, IDEAS 5가) ─────────────────
+/**
+ * inn.json 메모
+ * - `fromHour`시부터 한 판에 `hours`시간. `tipAfter[i]`번 지면 그 상대의 `tips[i]`를 알려 준다.
+ * - `fame.first`·`again`: 처음 꺾었을 때와 다시 이겼을 때 `field`에 오르는 명성. `host`는 처음 꺾을 때 더 친해지는 이웃.
+ * - `rivals[]`: 꺾어 올라가는 차례. `style`은 버릇(core/innWrestle.ts), `hold`는 아끼는 기술(0 밀기·1 들기·2 당기기),
+ *   `turn`은 차례나 속임수가 도는 쪽, `hurt`는 틀렸을 때 밀리는 칸, `rest`는 몇 차례마다 숨을 고르는지.
+ */
+const innStyle = z.enum([
+  'plain',
+  'cycle',
+  'fixed',
+  'twice',
+  'yawn',
+  'heavy',
+  'reverse',
+  'mirror',
+  'bounce',
+  'flip',
+  'dark',
+  'mix',
+]);
+export type InnStyle = z.infer<typeof innStyle>;
+const holdSchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+export const innSchema = z.strictObject({
+  note,
+  region: contentId,
+  host: contentId,
+  field: contentId,
+  fromHour: count,
+  hours: z.number().int().positive(),
+  tipAfter: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  fame: z.strictObject({
+    first: z.number().int().positive(),
+    again: z.number().int().positive(),
+  }),
+  rivals: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        look: lookSchema,
+        style: innStyle,
+        hold: holdSchema,
+        turn: z.union([z.literal(1), z.literal(-1)]),
+        hurt: z.number().int().positive(),
+        rest: count,
+        money,
+        prize: pieceSchema.optional(),
+        tips: z.tuple([sentence, sentence]),
+      }),
+    )
+    .min(1),
+});
+export type InnConfig = z.infer<typeof innSchema>;
+export type InnRival = InnConfig['rivals'][number];
+export type FairPrep = ContestDef['prep'][number];
 export type BoonDef = AbyssConfig['boons'][number];
 export type FieldDef = FieldsConfig['fields'][number];
 export type DoorDef = FieldDef['doors'][number];
@@ -4001,6 +4059,7 @@ export interface RawGameData {
   level: unknown;
   abyss: unknown;
   fair: unknown;
+  inn: unknown;
   fame: unknown;
   legends: unknown;
   maps: unknown;
@@ -4048,4 +4107,5 @@ export const FILE_SCHEMAS = {
   fields: fieldsSchema,
   abyss: abyssSchema,
   fair: fairSchema,
+  inn: innSchema,
 } as const;

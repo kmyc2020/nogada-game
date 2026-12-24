@@ -12,6 +12,7 @@ import { windowText } from '../windowText';
 import { BankWindow } from '../windows/bank';
 import { BoardWindow } from '../windows/board';
 import { FairWindow } from '../windows/fair';
+import { InnWindow } from '../windows/inn';
 import { FarmWindow } from '../windows/farm';
 import { FieldWindow } from '../windows/field';
 import { HallWindow } from '../windows/hall';
@@ -65,6 +66,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   fishing: FishingWindow,
   waystone: WaystoneWindow,
   fair: FairWindow,
+  inn: InnWindow,
 };
 
 const NO_PETS: string[] = [];

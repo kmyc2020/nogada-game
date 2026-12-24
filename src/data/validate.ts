@@ -69,6 +69,7 @@ import {
   type FieldDef,
   type AbyssConfig,
   type FairConfig,
+  type InnConfig,
   type FieldsConfig,
   type ShopConfig,
   type ShopSpot,
@@ -190,6 +191,7 @@ export interface GameData {
   fields: FieldsConfig;
   abyss: AbyssConfig;
   fair: FairConfig;
+  inn: InnConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
   fieldsBySite: Readonly<Record<string, readonly FieldDef[]>>;
@@ -261,6 +263,7 @@ const FILE_NAMES = {
   fields: 'fields.json',
   abyss: 'abyss.json',
   fair: 'fair.json',
+  inn: 'inn.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
   carry: 'jobs/carry.json',
@@ -429,6 +432,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const level = parseFile(FILE_SCHEMAS.level, raw.level, FILE_NAMES.level, issues);
   const abyss = parseFile(FILE_SCHEMAS.abyss, raw.abyss, FILE_NAMES.abyss, issues);
   const fair = parseFile(FILE_SCHEMAS.fair, raw.fair, FILE_NAMES.fair, issues);
+  const inn = parseFile(FILE_SCHEMAS.inn, raw.inn, FILE_NAMES.inn, issues);
   const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
   const legends = parseFile(FILE_SCHEMAS.legends, raw.legends, FILE_NAMES.legends, issues);
   const neighbors = parseFile(FILE_SCHEMAS.neighbors, raw.neighbors, FILE_NAMES.neighbors, issues);
@@ -472,6 +476,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !level ||
     !abyss ||
     !fair ||
+    !inn ||
     !fame ||
     !legends ||
     !combat ||
@@ -2058,7 +2063,18 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           bad(`contests[${i}].prep`, p.slot);
     });
     const pieces = [...fair.contests, ...fair.masters].map((x) => x.prize);
-    indexById([...pieces, ...fair.decor], file, () => 'prize.id', issues);
+    const inns = inn.rivals.flatMap((r) => r.prize ?? []);
+    indexById([...pieces, ...fair.decor, ...inns], file, () => 'prize.id', issues);
+  }
+
+  // inn: 가리키는 고장·이웃·분야가 있는지, 장사가 겹치지 않는지
+  {
+    const file = FILE_NAMES.inn;
+    const bad = (path: string, id: string) => push(file, path, `없는 것을 가리킵니다: ${id}`);
+    if (!regionById[inn.region]) bad('region', inn.region);
+    if (!neighbors.people.some((n) => n.id === inn.host)) bad('host', inn.host);
+    if (!fame.fields.some((f) => f.id === inn.field)) bad('field', inn.field);
+    indexById(inn.rivals, file, (i) => `rivals[${i}].id`, issues);
   }
 
   // fame: 노가다와 물건 분류는 한 분야에만, 단은 점수가 커지는 차례
@@ -2702,6 +2718,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       level,
       abyss,
       fair,
+      inn,
       fame,
       fameById,
       legends,

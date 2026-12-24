@@ -26,11 +26,13 @@ Promise.all([
       ? import('./ui/try/TryPal').then((m) => m.TryPal)
       : /^fair(\.|$)/.test(trying ?? '')
         ? import('./ui/try/TryFair').then((m) => m.TryFair)
-        : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
-              trying ?? '',
-            )
-          ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
-          : null,
+        : /^inn(\.|$)/.test(trying ?? '')
+          ? import('./ui/try/TryInn').then((m) => m.TryInn)
+          : /^(bag|posts|repair|work|gems|alloy|name|cook|promote|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                trying ?? '',
+              )
+            ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
+            : null,
 ]).then(
   ([{ getGameData }, Try]) => {
     const data = getGameData();

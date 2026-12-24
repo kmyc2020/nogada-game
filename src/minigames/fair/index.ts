@@ -11,11 +11,19 @@ import { cookBoard } from './cook';
 import { box, buttonPad, words, write } from './frame';
 import { raceBoard } from './race';
 import { tradeBoard } from './trade';
-import { wrestleBoard } from './wrestle';
+import type { InnSetup } from '../../core/innWrestle';
+import { innBoard, wrestleBoard } from './wrestle';
 
 export interface FairPlan extends FairSetup {
   kind: FairKind;
   rival: { name: string; look: Look };
+}
+/** 주막 씨름(M9-03). tip = 지금까지 들은 귀띔 */
+export interface InnPlan {
+  kind: 'inn';
+  setup: InnSetup;
+  rival: { name: string; look: Look };
+  tip: string | null;
 }
 export interface FairResult {
   won: boolean;
@@ -23,9 +31,15 @@ export interface FairResult {
 
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
-export function createFairScene(plan: FairPlan, ctx: SceneContext<FairResult>): Scene<FairResult> {
+export function createFairScene(
+  plan: FairPlan | InnPlan,
+  ctx: SceneContext<FairResult>,
+): Scene<FairResult> {
   const say = words(ctx.labels);
-  const board = BOARDS[plan.kind](plan, plan.rival.look, say);
+  const board =
+    plan.kind === 'inn'
+      ? innBoard(plan.setup, plan.rival.look, say, plan.tip)
+      : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;

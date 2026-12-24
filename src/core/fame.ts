@@ -127,7 +127,8 @@ export function gainFame(
     draft.today.fame[b.field] = today + n;
     add(b.field, n);
   }
-  for (const e of events) if (e.type === 'fair/finished') add(e.field, e.fame);
+  for (const e of events)
+    if (e.type === 'fair/finished' || e.type === 'inn/finished') add(e.field, e.fame);
   const field = delivered && fieldOfItem(data, delivered);
   if (field) add(field.id, data.fame.points.quest);
   return [...gains].map(([id, points]) => ({ field: id, points }));

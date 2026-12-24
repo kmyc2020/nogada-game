@@ -56,6 +56,7 @@ import {
   spendMinutes,
 } from './time';
 import { isJobClosedByWeather } from './world';
+import { innBlock, innRival } from './inn';
 import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
 import { canSwap, fameTier, gainFame } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
@@ -2402,6 +2403,40 @@ const handlers: HandlerTable = {
       host: contest.host,
     });
   },
+  'inn/enter': (draft, { who }, ctx) => {
+    const { data, before } = ctx;
+    const block = innBlock(before, data, who);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.inn.hours);
+    draft.inn.at = who;
+    draft.inn.bouts++;
+  },
+  'inn/finish': (draft, { won }, ctx) => {
+    const { data, before } = ctx;
+    const who = before.inn.at;
+    const rival = who && innRival(data, who);
+    if (!rival) return ctx.reject('nothing-here');
+    const { inn } = draft;
+    inn.at = null;
+    const first = won && !inn.wins[who];
+    const list = won ? inn.wins : inn.losses;
+    list[who] = (list[who] ?? 0) + 1;
+    const money = first ? rival.money : 0;
+    earn(draft, money);
+    // 이미 꺾은 상대의 버릇은 다 안다
+    const heard = won || inn.wins[who] ? -1 : data.inn.tipAfter.indexOf(inn.losses[who]!);
+    ctx.emit({
+      type: 'inn/finished',
+      who,
+      won,
+      first,
+      money,
+      field: data.inn.field,
+      fame: first ? data.inn.fame.first : won ? data.inn.fame.again : 0,
+      host: data.inn.host,
+      tip: rival.tips[heard] ?? null,
+    });
+  },
   'room/buy': (draft, { piece }, ctx) => {
     const { data, before } = ctx;
     const def = data.fair.decor.find((d) => d.id === piece);
@@ -2516,7 +2551,9 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     if (e.type === 'neighbor/helped') closer(e.id, bond.favor);
     else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
     else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
-    else if (e.type === 'quest/delivered') {
+    else if (e.type === 'inn/finished') {
+      if (e.first) closer(e.host, bond.show);
+    } else if (e.type === 'quest/delivered') {
       const quest = before.quests.active.find((q) => q.id === e.questId);
       const friend = quest && clientNeighbor(data, quest.clientId);
       if (friend) closer(friend.id, bond.quest);

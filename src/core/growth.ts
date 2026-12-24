@@ -173,6 +173,7 @@ export function xpFrom(
       }
     } else if (e.type === 'abyss/cleared') n += floorXp(e.floor);
     else if (e.type === 'fair/finished') n += e.won ? xp.boss : xp.happening;
+    else if (e.type === 'inn/finished') n += e.first ? xp.boss : e.won ? xp.happening : 0;
     else if (e.type === 'field/fought' && e.rank) {
       // 싸움 한 번 몫(fight)은 돌아왔을 때 다른 싸움과 함께 센다
       if (e.outcome === 'won') n += xp[e.rank] - xp.fight;

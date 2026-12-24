@@ -3,6 +3,7 @@ import { xpForLevel } from '../growth';
 import { getGameData } from '../../data';
 import type { Action } from '../actions';
 import { NEW_FAIR } from '../fair';
+import { NEW_INN } from '../inn';
 import { reduce } from '../reducer';
 import { createInitialState, SAVE_VERSION, type GameState } from '../state';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
@@ -433,6 +434,10 @@ describe('마이그레이션', () => {
     expect(at(3, 1).explore['trail.backhill']!.wins).toBe(1);
     expect(at(3, 1).jobs.active).toBeNull();
     for (const s of [at(0, 0), at(3, 1)]) expect(s.clock.minute).toBe(0);
+  });
+
+  it('v43의 저장은 아무와도 씨름하지 않은 채로 올라온다(M9-03)', () => {
+    expect(fixtureOf(43).state.inn).toEqual(NEW_INN);
   });
 
   it('v41의 저장은 빈 방과 빈 장날 기록으로 올라온다(M8-04)', () => {
