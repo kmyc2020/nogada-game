@@ -1,4 +1,5 @@
 /** 게임 상태 → 마을 그림에 필요한 것만(순수). 같은 값이면 화면이 다시 그려지지 않는다 */
+import { nightNear } from '../core/watchNight';
 import { ledgerFull } from '../core/ledger';
 import { gradeColor, rarityOf } from '../core/rarity';
 import { lordBeaten } from '../core/abyss';
@@ -92,6 +93,8 @@ export interface WorldView {
   stele: boolean;
   /** 장날 무대에 걸린 등의 수. 장날이면 모두 켜진다(M8-04) */
   fair: number;
+  /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
+  night: number | null;
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
@@ -224,6 +227,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.jobs.explore.unlock;
     case 'kitchen':
       return data.cooking.unlock;
+    case 'watch':
+      return { grade: data.watch.grade };
     case 'shop':
       return data.shop.unlock;
     case 'workers':
@@ -375,6 +380,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const weather = weatherOn(data, state.meta, day);
   const active = state.jobs.active;
   const today = happeningHere(state, data);
+  const night = nightNear(data, day);
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
     const todo = list.find(
@@ -398,9 +404,11 @@ export function worldView(state: GameState, data: GameData): WorldView {
                 ? TODO_MARK[next.todo.kind]
                 : today && isTodaysPlace(state, data, place)
                   ? today.emoji
-                  : fresh.has(place.id)
-                    ? TODO_MARK.fresh
-                    : null,
+                  : place.window.type === 'watch' && night === 0 && state.watch.won !== day
+                    ? '🌑'
+                    : fresh.has(place.id)
+                      ? TODO_MARK.fresh
+                      : null,
     };
   }
   const soar = soarOf(state, data);
@@ -456,6 +464,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     ),
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
+    night,
     fair: Math.max(0, data.fair.lanterns - daysToFair(data, day)),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({

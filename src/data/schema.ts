@@ -3754,6 +3754,7 @@ export const placeWindowSchema = z.strictObject({
     'inn',
     'spa',
     'ring',
+    'watch',
   ]),
   site: contentId.optional(),
 });
@@ -3790,6 +3791,7 @@ export const placeSchema = z.strictObject({
       'stage',
       'spa',
       'ring',
+      'tower',
       // 그림은 works가 그리고 자리만 막는다(하늘 나루)
       'sky',
     ]),
@@ -4618,6 +4620,71 @@ export const wanderersSchema = z.strictObject({
     .min(1),
 });
 export type WanderersConfig = z.infer<typeof wanderersSchema>;
+
+// ── watch.json: 달 없는 밤 마을 지키기 (M9-20c, IDEAS 18가) ────
+const watchFoe = z.strictObject({
+  name,
+  emoji,
+  hp: z.number().int().positive(),
+  /** 한 차례에 내려오는 줄 */
+  steps: z.number().int().positive(),
+  /** 막아선 것에 주는 피해. 3이면 울타리를 한 번에 부순다 */
+  bite: z.number().int().positive(),
+  /** climb 울타리를 넘는다 / fly 날아 넘고 불빛을 피한다 / douse 등불을 끈다 */
+  trait: z.enum(['none', 'climb', 'fly', 'douse']),
+  desc: sentence,
+});
+const WATCH_FOES = ['rat', 'raccoon', 'boar', 'bat', 'goblin', 'chief'] as const;
+export const watchSchema = z.strictObject({
+  note: z.string().optional(),
+  region: contentId,
+  grade: contentId,
+  fromHour: z.number().int().positive(),
+  hours: z.number().int().positive(),
+  /** 며칠 전부터 알리고 준비를 받는지 */
+  warnDays: z.number().int().positive(),
+  /** 세울 수 있는 이웃과 펫의 수 */
+  neighbors: z.number().int().positive(),
+  pets: z.number().int().positive(),
+  /** 밤이 오기 전에 세워 둘 수 있는 것. 재료를 보태면 giveMax까지 는다 */
+  prep: z.number().int().positive(),
+  give: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })).min(1),
+  giveMax: z.number().int().positive(),
+  /** 함께 선 이웃과 친해지는 만큼 */
+  hearts: z.strictObject({ won: z.number().positive(), lost: z.number().positive() }),
+  foes: z.strictObject({
+    rat: watchFoe,
+    raccoon: watchFoe,
+    boar: watchFoe,
+    bat: watchFoe,
+    goblin: watchFoe,
+    chief: watchFoe,
+  }),
+  helpers: z
+    .array(
+      z.strictObject({
+        who: contentId,
+        help: z.enum(['shoot', 'smash', 'food', 'mend', 'light', 'smoke', 'net', 'talk']),
+        desc: sentence,
+      }),
+    )
+    .min(1),
+  /** 지킬 때마다 다음 밤이 거세진다. 다 지킨 뒤에는 마지막 밤이 되풀이된다 */
+  levels: z
+    .array(
+      z.strictObject({
+        turns: z.number().int().positive(),
+        come: z
+          .array(z.strictObject({ foe: z.enum(WATCH_FOES), count: z.number().int().positive() }))
+          .min(1),
+        boss: z.nullable(z.enum(WATCH_FOES)),
+        money: z.number().int().positive(),
+        prize: pieceSchema,
+      }),
+    )
+    .min(1),
+});
+export type WatchConfig = z.infer<typeof watchSchema>;
 export type WandererDef = WanderersConfig['people'][number];
 
 // ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
@@ -4746,6 +4813,7 @@ export interface RawGameData {
   fair: unknown;
   inn: unknown;
   wanderers: unknown;
+  watch: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -4796,5 +4864,6 @@ export const FILE_SCHEMAS = {
   fair: fairSchema,
   inn: innSchema,
   wanderers: wanderersSchema,
+  watch: watchSchema,
   ring: ringSchema,
 } as const;

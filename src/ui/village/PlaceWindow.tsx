@@ -37,6 +37,7 @@ import { ToolsWindow } from '../windows/tools';
 import { TravelWindow } from '../windows/travel';
 import { WaystoneWindow } from '../windows/waystone';
 import { WorkersWindow } from '../windows/workers';
+import { WatchWindow } from '../windows/watch';
 import { WorksWindow } from '../windows/works';
 import { YardWindow } from '../windows/yard';
 import { Banner } from './Banner';
@@ -73,6 +74,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   inn: InnWindow,
   spa: SpaWindow,
   ring: RingWindow,
+  watch: WatchWindow,
 };
 
 const NO_PETS: string[] = [];

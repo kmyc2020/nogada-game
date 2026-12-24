@@ -20,6 +20,8 @@ export interface Btn {
   tone?: 'main' | 'plain' | 'warn';
   /** 이름의 빛깔 */
   ink?: string;
+  /** 그림은 판이 그린다. 누르는 곳과 키보드 테두리만 */
+  bare?: boolean;
   press(): void;
 }
 
@@ -30,6 +32,8 @@ export interface Board {
   won(): boolean | null;
   /** 칼 맞대기: 수첩에 적힌 초식 */
   known?(): number;
+  /** 달 없는 밤: 남은 마을 등불 */
+  lights?(): number;
   inspect(): Record<string, unknown>;
   /** 방금 고른 것이 움직이는 동안 */
   busy(now: number): boolean;
@@ -96,6 +100,12 @@ export function person(
   g.restore();
 }
 
+function ring(g: Ctx, b: Btn) {
+  g.strokeStyle = '#1f6fd1';
+  g.lineWidth = 4;
+  g.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
+}
+
 /** 누를 수 있는 곳. 키보드로는 방향키로 옮기고 스페이스로 누른다 */
 export function buttonPad() {
   let focus: string | null = null;
@@ -148,6 +158,10 @@ export function buttonPad() {
     },
     draw(g: Ctx, list: readonly Btn[]) {
       for (const b of list) {
+        if (b.bare) {
+          if (keyed && b.id === focus) ring(g, b);
+          continue;
+        }
         const main = b.tone === 'main';
         g.globalAlpha = b.off ? 0.42 : 1;
         box(g, b.x, b.y + 3, b.w, b.h, 'rgba(40,24,10,0.3)');
@@ -175,11 +189,7 @@ export function buttonPad() {
         );
         if (b.sub) write(g, b.sub, b.x + b.w / 2, cy + 12, 12.5, ink, 'center', false, b.w - 8);
         g.globalAlpha = 1;
-        if (keyed && b.id === focus) {
-          g.strokeStyle = '#1f6fd1';
-          g.lineWidth = 4;
-          g.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
-        }
+        if (keyed && b.id === focus) ring(g, b);
       }
     },
   };

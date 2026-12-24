@@ -14,6 +14,8 @@ import { cookBoard } from './cook';
 import { box, buttonPad, words, write } from './frame';
 import { raceBoard } from './race';
 import { tradeBoard } from './trade';
+import type { WatchSetup } from '../../core/watch';
+import { watchBoard, type WatchFace } from './watch';
 import type { InnSetup } from '../../core/innWrestle';
 import { innBoard, wrestleBoard } from './wrestle';
 
@@ -35,16 +37,27 @@ export interface BladePlan {
   rival: Pick<WandererDef, 'name' | 'look' | 'arm' | 'forms'>;
   tip: string | null;
 }
+/** 달 없는 밤 마을 지키기(M9-20c) */
+export interface WatchPlan {
+  kind: 'watch';
+  setup: WatchSetup;
+  /** 거드는 이웃과 펫의 이름과 생김새 */
+  faces: Record<string, WatchFace>;
+  /** 몇째 밤인지 */
+  night: number;
+}
 export interface FairResult {
   won: boolean;
   /** 칼 맞대기: 수첩에 적힌 초식(비트) */
   known?: number;
+  /** 달 없는 밤: 남은 마을 등불 */
+  lights?: number;
 }
 
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
 export function createFairScene(
-  plan: FairPlan | InnPlan | BladePlan,
+  plan: FairPlan | InnPlan | BladePlan | WatchPlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
@@ -53,7 +66,9 @@ export function createFairScene(
       ? innBoard(plan.setup, plan.rival.look, say, plan.tip)
       : plan.kind === 'blade'
         ? bladeBoard(plan.setup, plan.rival, say, plan.tip)
-        : BOARDS[plan.kind](plan, plan.rival.look, say);
+        : plan.kind === 'watch'
+          ? watchBoard(plan.setup, plan.faces, say)
+          : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;
@@ -61,6 +76,7 @@ export function createFairScene(
   const result = (): FairResult => ({
     won: board.won() === true,
     ...(board.known && { known: board.known() }),
+    ...(board.lights && { lights: board.lights() }),
   });
 
   return {
@@ -89,7 +105,9 @@ export function createFairScene(
       write(g, say(`title.${plan.kind}`), 12, 19, 15, '#ffe9b8', 'left', true, 180);
       write(
         g,
-        say('versus', { name: plan.rival.name }),
+        plan.kind === 'watch'
+          ? say('n.night', { n: plan.night })
+          : say('versus', { name: plan.rival.name }),
         348,
         19,
         14,
@@ -112,8 +130,18 @@ export function createFairScene(
       g.fillStyle = `rgba(30,18,8,${0.55 * k})`;
       g.fillRect(0, 0, 360, 640);
       box(g, 30, 230, 300, 170, won ? '#fff3c4' : '#f2ece0', won ? '#d0862a' : '#8a7a62', 18);
-      write(g, won ? '🎉' : '🍡', 180, 272, 44);
-      write(g, say(won ? 'over.won' : 'over.lost'), 180, 322, 24, '#33261a', 'center', true, 280);
+      write(g, plan.kind === 'watch' ? (won ? '🌅' : '🌑') : won ? '🎉' : '🍡', 180, 272, 44);
+      write(
+        g,
+        say(`over.${won ? 'won' : 'lost'}${plan.kind === 'watch' ? '.watch' : ''}`),
+        180,
+        322,
+        24,
+        '#33261a',
+        'center',
+        true,
+        280,
+      );
       write(g, say('over.tap'), 180, 366, 15, '#6b5a45', 'center', false);
       if (won && !isCalm())
         for (let i = 0; i < 28; i++) {

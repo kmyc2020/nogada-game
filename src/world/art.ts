@@ -766,6 +766,8 @@ export interface PlaceLook {
   plots?: { total: number; crops: readonly PlotLook[] };
   /** 동료 마당 */
   yard?: { level: number; pets: readonly { emoji: string; glow: string | null }[] };
+  /** 망루: 그믐까지 남은 날. 멀었으면 null */
+  night?: number | null;
   /** 장날 무대에 걸린 등의 수 */
   fair?: number;
   /** 큰장 터 */
@@ -1222,6 +1224,49 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'ferry':
       drawFerry(g, a, now);
       break;
+    case 'tower': {
+      // 네 다리 망루. 그믐이 다가오면 깃발이 걸리고 그날은 횃불을 켠다
+      const night = look.night ?? null;
+      shadow(g, cx, bottom, a.w / 2 + 4);
+      g.strokeStyle = '#6b4a2a';
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(a.x + 4, bottom);
+      g.lineTo(a.x + 12, a.y + 40);
+      g.moveTo(a.x + a.w - 4, bottom);
+      g.lineTo(a.x + a.w - 12, a.y + 40);
+      g.stroke();
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(a.x + 6, bottom - 6);
+      g.lineTo(a.x + a.w - 11, a.y + 46);
+      g.moveTo(a.x + a.w - 6, bottom - 6);
+      g.lineTo(a.x + 11, a.y + 46);
+      g.stroke();
+      box(g, a.x + 3, a.y + 26, a.w - 6, 16, 3, '#a87443');
+      g.fillStyle = '#6b4a2a';
+      g.fillRect(a.x + 7, a.y + 6, 4, 22);
+      g.fillRect(a.x + a.w - 11, a.y + 6, 4, 22);
+      emoji(g, '🔔', cx, a.y + 20, 13);
+      g.fillStyle = shade(color, look.locked ? 20 : 0);
+      g.beginPath();
+      g.moveTo(a.x - 3, a.y + 9);
+      g.lineTo(cx, a.y - 12);
+      g.lineTo(a.x + a.w + 3, a.y + 9);
+      g.fill();
+      if (night !== null) {
+        g.fillStyle = night === 0 ? '#c8372d' : '#4a4f7a';
+        g.beginPath();
+        g.moveTo(cx, a.y - 26);
+        g.lineTo(cx + 16, a.y - 21 + Math.sin(now / 300) * 1.6);
+        g.lineTo(cx, a.y - 15);
+        g.fill();
+        g.fillStyle = '#6b4a2a';
+        g.fillRect(cx - 1.5, a.y - 27, 3, 17);
+      }
+      if (night === 0) for (const x of [a.x - 6, a.x + a.w + 6]) emoji(g, '🔥', x, bottom - 10, 15);
+      break;
+    }
     case 'ring': {
       // 둥근 모래판과 금줄, 네 빛깔 깃발
       const cy = a.y + a.h * 0.58;

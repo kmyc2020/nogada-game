@@ -1,0 +1,258 @@
+{
+  "note": "달 없는 밤 마을 지키기 (M9-20c, IDEAS 18가). 규칙은 core/watch.ts",
+  "region": "region.mulbitnaru",
+  "grade": "grade.g2",
+  "fromHour": 17,
+  "hours": 1,
+  "warnDays": 3,
+  "neighbors": 2,
+  "pets": 2,
+  "prep": 3,
+  "give": [
+    {
+      "item": "wood.pine",
+      "qty": 4
+    }
+  ],
+  "giveMax": 3,
+  "hearts": {
+    "won": 3,
+    "lost": 1
+  },
+  "foes": {
+    "rat": {
+      "name": "들쥐",
+      "emoji": "🐀",
+      "hp": 1,
+      "steps": 2,
+      "bite": 1,
+      "trait": "none",
+      "desc": "한 번에 두 줄씩 달려와요"
+    },
+    "raccoon": {
+      "name": "너구리",
+      "emoji": "🦝",
+      "hp": 2,
+      "steps": 1,
+      "bite": 1,
+      "trait": "climb",
+      "desc": "울타리를 타고 넘어요. 덫에는 걸려요"
+    },
+    "boar": {
+      "name": "멧돼지",
+      "emoji": "🐗",
+      "hp": 3,
+      "steps": 1,
+      "bite": 3,
+      "trait": "none",
+      "desc": "울타리를 한 번에 부숴요"
+    },
+    "bat": {
+      "name": "박쥐",
+      "emoji": "🦇",
+      "hp": 1,
+      "steps": 1,
+      "bite": 1,
+      "trait": "fly",
+      "desc": "울타리도 덫도 날아 넘어요. 불빛에는 못 들어와요"
+    },
+    "goblin": {
+      "name": "그믐 도깨비",
+      "emoji": "👹",
+      "hp": 4,
+      "steps": 1,
+      "bite": 2,
+      "trait": "douse",
+      "desc": "등불을 꺼요"
+    },
+    "chief": {
+      "name": "도깨비 대장",
+      "emoji": "👺",
+      "hp": 8,
+      "steps": 1,
+      "bite": 3,
+      "trait": "douse",
+      "desc": "등불을 끄고, 마을에 닿으면 등불 둘을 꺼요"
+    }
+  },
+  "helpers": [
+    {
+      "who": "neighbor.salpi",
+      "help": "shoot",
+      "desc": "제 줄의 가장 가까운 적을 활로 쏴요. 피해 1"
+    },
+    {
+      "who": "neighbor.moru",
+      "help": "smash",
+      "desc": "둘레 여덟 칸의 적을 모두 쳐요. 피해 1"
+    },
+    {
+      "who": "neighbor.dallae",
+      "help": "food",
+      "desc": "주먹밥을 돌려 일손이 하나 늘어요"
+    },
+    {
+      "who": "neighbor.daepae",
+      "help": "mend",
+      "desc": "울타리가 더 튼튼해지고, 둘레의 울타리를 고쳐요"
+    },
+    {
+      "who": "neighbor.noeul",
+      "help": "light",
+      "desc": "횃불로 제 줄과 위아래 줄을 다 비춰요"
+    },
+    {
+      "who": "neighbor.ssuktteum",
+      "help": "smoke",
+      "desc": "쑥 연기로 둘레의 적을 한 차례 걸러 묶어요"
+    },
+    {
+      "who": "neighbor.mulgyeol",
+      "help": "net",
+      "desc": "둘레에서 마을에 가장 가까운 적 하나를 그물로 붙잡아요"
+    },
+    {
+      "who": "neighbor.neoksal",
+      "help": "talk",
+      "desc": "제 줄의 적을 한 차례 걸러 말로 돌려보내요"
+    }
+  ],
+  "levels": [
+    {
+      "turns": 8,
+      "come": [
+        {
+          "foe": "rat",
+          "count": 6
+        },
+        {
+          "foe": "raccoon",
+          "count": 4
+        }
+      ],
+      "boss": null,
+      "money": 4000,
+      "prize": {
+        "id": "watch.rattle",
+        "name": "새벽 딱따기",
+        "emoji": "🪇"
+      }
+    },
+    {
+      "turns": 9,
+      "come": [
+        {
+          "foe": "rat",
+          "count": 8
+        },
+        {
+          "foe": "raccoon",
+          "count": 7
+        },
+        {
+          "foe": "boar",
+          "count": 4
+        }
+      ],
+      "boss": null,
+      "money": 8000,
+      "prize": {
+        "id": "watch.torch",
+        "name": "밤지기 횃불",
+        "emoji": "🔥"
+      }
+    },
+    {
+      "turns": 10,
+      "come": [
+        {
+          "foe": "rat",
+          "count": 11
+        },
+        {
+          "foe": "raccoon",
+          "count": 9
+        },
+        {
+          "foe": "boar",
+          "count": 6
+        },
+        {
+          "foe": "bat",
+          "count": 7
+        }
+      ],
+      "boss": null,
+      "money": 14000,
+      "prize": {
+        "id": "watch.gong",
+        "name": "마을 징",
+        "emoji": "🔔"
+      }
+    },
+    {
+      "turns": 11,
+      "come": [
+        {
+          "foe": "rat",
+          "count": 11
+        },
+        {
+          "foe": "raccoon",
+          "count": 11
+        },
+        {
+          "foe": "boar",
+          "count": 8
+        },
+        {
+          "foe": "bat",
+          "count": 8
+        },
+        {
+          "foe": "goblin",
+          "count": 5
+        }
+      ],
+      "boss": null,
+      "money": 22000,
+      "prize": {
+        "id": "watch.lantern",
+        "name": "꺼지지 않는 등",
+        "emoji": "🏮"
+      }
+    },
+    {
+      "turns": 12,
+      "come": [
+        {
+          "foe": "rat",
+          "count": 12
+        },
+        {
+          "foe": "raccoon",
+          "count": 11
+        },
+        {
+          "foe": "boar",
+          "count": 11
+        },
+        {
+          "foe": "bat",
+          "count": 10
+        },
+        {
+          "foe": "goblin",
+          "count": 7
+        }
+      ],
+      "boss": "chief",
+      "money": 35000,
+      "prize": {
+        "id": "watch.club",
+        "name": "도깨비방망이",
+        "emoji": "🪄"
+      }
+    }
+  ]
+}

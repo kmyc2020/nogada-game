@@ -218,6 +218,10 @@ export type Action =
   | { type: 'ring/finish'; won: boolean }
   | { type: 'inn/enter'; who: string }
   | { type: 'inn/finish'; won: boolean }
+  /** 달 없는 밤(M9-20c): 준비를 보탠다 / 망루에 오른다 / 날이 밝거나 등불이 다 꺼졌다 */
+  | { type: 'watch/give' }
+  | { type: 'watch/enter'; neighbors: string[]; pets: number[] }
+  | { type: 'watch/finish'; lights: number }
   /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */
   | { type: 'wander/enter' }
   | { type: 'wander/finish'; won: boolean; known: number }

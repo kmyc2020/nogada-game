@@ -27,6 +27,7 @@ import { buildInfo, formatBuildInfo } from '../buildInfo';
 import {
   ForecastLine,
   HappeningLine,
+  NightLine,
   SeasonLine,
   SkyLine,
   WeatherLine,
@@ -333,6 +334,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         <SeasonLine data={data} day={day} />
         <WeatherLine data={data} fate={state.meta} day={day} />
         <SkyLine data={data} fate={state.meta} day={day} />
+        <NightLine data={data} state={state} />
         <HappeningLine data={data} state={state} />
         <ForecastLine data={data} fate={state.meta} day={day} />
       </section>

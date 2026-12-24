@@ -47,6 +47,7 @@ function load(): GameData {
     fair: read('fair.json'),
     inn: read('inn.json'),
     wanderers: read('wanderers.json'),
+    watch: read('watch.json'),
     ring: read('ring.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),

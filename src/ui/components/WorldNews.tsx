@@ -1,4 +1,6 @@
 import type { Fate } from '../../core/calendar';
+import { isUnlocked } from '../../core/progression';
+import { nightNear } from '../../core/watchNight';
 import { forecastFor, eventsOn, rumorsOn, sourceReliability, weatherOn } from '../../core/world';
 import {
   dayInSeason,
@@ -77,6 +79,18 @@ export function SkyLine({ data, fate, day }: { data: GameData; fate: Fate; day: 
           {s.news}
         </span>
       ))}
+    </p>
+  );
+}
+
+/** 달 없는 밤이 가까우면 알린다(M9-20c) */
+export function NightLine({ data, state }: { data: GameData; state: GameState }) {
+  const left = nightNear(data, state.clock.day);
+  if (left === null || !isUnlocked(state, data, { grade: data.watch.grade })) return null;
+  if (state.watch.won === state.clock.day) return null;
+  return (
+    <p data-testid="night-near" data-left={left}>
+      🌑 <strong>{windowText.calendar.nightIn(left)}</strong>
     </p>
   );
 }

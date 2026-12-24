@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
 import { buyPart, outfitOf, outfitOpen, ownedParts, ownsPart, partPrice } from './outfit';
 import { cleanName, findCoat, hatchNest, makeNest, nestBlock } from './petNest';
 import {
@@ -2832,6 +2833,55 @@ const handlers: HandlerTable = {
       tip: (!won && !wanderers.wins[who] && def.tips[wanderers.losses[who]! - 1]) || null,
     });
   },
+  'watch/give': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = giveBlock(before, data);
+    if (block) return ctx.reject(block);
+    for (const g of data.watch.give) removeFromInventory(draft.inventory, g.item, g.qty);
+    draft.watch.given = {
+      night: nextNight(data, before.clock.day),
+      times: givenNow(before, data) + 1,
+    };
+  },
+  'watch/enter': (draft, { neighbors, pets }, ctx) => {
+    const { data, before } = ctx;
+    const block = watchBlock(before, data, { neighbors, pets });
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.watch.hours);
+    draft.watch.at = { neighbors, pets };
+    draft.watch.team = { neighbors, pets };
+    draft.watch.tries++;
+  },
+  'watch/finish': (draft, { lights }, ctx) => {
+    const { data, before } = ctx;
+    const { at } = before.watch;
+    if (!at) return ctx.reject('nothing-here');
+    if (!Number.isInteger(lights) || lights < 0 || lights > WATCH_LIGHTS)
+      return ctx.reject('invalid-result');
+    const { watch } = draft;
+    const { levels, hearts } = data.watch;
+    const level = watchLevel(before, data);
+    const won = lights > 0;
+    const first = won && before.watch.wins < levels.length;
+    watch.at = null;
+    if (won) {
+      watch.wins++;
+      watch.won = before.clock.day;
+    }
+    // 남은 등불만큼 받는다
+    const money = first ? Math.round((levels[level]!.money * lights) / WATCH_LIGHTS) : 0;
+    earn(draft, money);
+    ctx.emit({
+      type: 'watch/finished',
+      won,
+      first,
+      level,
+      lights,
+      money,
+      neighbors: at.neighbors,
+      hearts: won ? hearts.won : hearts.lost,
+    });
+  },
   'room/buy': (draft, { piece }, ctx) => {
     const { data, before } = ctx;
     const def = data.fair.decor.find((d) => d.id === piece);
@@ -2946,6 +2996,7 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     if (e.type === 'neighbor/helped') closer(e.id, bond.favor);
     else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
     else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
+    else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
     else if (e.type === 'inn/finished') {
       if (e.first) closer(e.host, bond.show);
     } else if (e.type === 'quest/delivered') {

@@ -139,6 +139,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
     ...data.inn.rivals.flatMap((r) =>
       r.prize ? { ...r.prize, owned: !!state.inn.wins[r.id], price: null } : [],
     ),
+    ...data.watch.levels.map(({ prize }, i) => ({
+      ...prize,
+      owned: state.watch.wins > i,
+      price: null,
+    })),
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

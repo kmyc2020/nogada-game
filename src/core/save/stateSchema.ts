@@ -129,6 +129,10 @@ const eventSchema = z.custom<GameEvent>(
   '이벤트 형식이 아닙니다',
 );
 
+const watchTeam = z.strictObject({
+  neighbors: z.array(z.string()),
+  pets: z.array(nonNeg),
+});
 export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
   meta: z.strictObject({
     saveVersion: pos,
@@ -483,6 +487,14 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     wins: z.record(z.string(), nonNeg),
     losses: z.record(z.string(), nonNeg),
     seen: z.record(z.string(), nonNeg),
+  }),
+  watch: z.strictObject({
+    tries: nonNeg,
+    wins: nonNeg,
+    won: z.nullable(pos),
+    given: z.strictObject({ night: nonNeg, times: nonNeg }),
+    at: z.nullable(watchTeam),
+    team: watchTeam,
   }),
   ring: z.strictObject({
     bouts: nonNeg,

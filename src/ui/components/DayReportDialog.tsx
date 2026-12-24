@@ -12,7 +12,7 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { Dialog } from './Dialog';
-import { ForecastLine, HappeningLine, SkyLine, WeatherLine } from './WorldNews';
+import { ForecastLine, HappeningLine, NightLine, SkyLine, WeatherLine } from './WorldNews';
 import { townText } from '../townText';
 
 const t = lateText.report;
@@ -250,6 +250,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       </p>
       <WeatherLine data={data} fate={state.meta} day={report.next.day} />
       <SkyLine data={data} fate={state.meta} day={report.next.day} />
+      {isLatest && <NightLine data={data} state={state} />}
       {isLatest && <HappeningLine data={data} state={state} />}
       {isLatest && <ForecastLine data={data} fate={state.meta} day={report.next.day} />}
       {isLatest && <RumorNote state={state} data={data} />}

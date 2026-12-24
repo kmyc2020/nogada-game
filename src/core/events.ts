@@ -396,6 +396,18 @@ export type GameEvent =
       fame: number;
       tip: string | null;
     }
+  /** 달 없는 밤을 보냈다(M9-20c). first = 이 세기의 밤을 처음 지켰다 */
+  | {
+      type: 'watch/finished';
+      won: boolean;
+      first: boolean;
+      /** 이번 밤의 세기(0부터) */
+      level: number;
+      lights: number;
+      money: number;
+      neighbors: string[];
+      hearts: number;
+    }
   | { type: 'neighbor/shown'; id: string; itemId: string }
   | { type: 'shelf/changed'; itemId: string; put: boolean }
   /** 요리 (M8-02b): fresh = 처음 만든 음식 */

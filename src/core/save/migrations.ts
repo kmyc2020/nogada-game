@@ -628,6 +628,19 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 51 },
     wanderers: { bouts: 0, at: null, beaten: null, wins: {}, losses: {}, seen: {} },
   }),
+  // v51 → v52: 달 없는 밤(M9-20c)
+  51: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 52 },
+    watch: {
+      tries: 0,
+      wins: 0,
+      won: null,
+      given: { night: 0, times: 0 },
+      at: null,
+      team: { neighbors: [], pets: [] },
+    },
+  }),
 };
 
 export class MigrationError extends Error {
