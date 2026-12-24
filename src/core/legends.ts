@@ -357,31 +357,47 @@ export function rodNeeded(state: GameState, data: GameData, def: LegendDef): Too
 export const fieldOfSecret = (data: GameData, secretId: string) =>
   data.fields.fields.find((f) => f.secrets.some((s) => s.id === secretId));
 
+/** 이 밭의 전설을 거둘 채비가 되었는지: 다 자란 같은 작물이 넉넉하고 솜씨가 있다 */
+function plotsReady(state: GameState, data: GameData, def: LegendDef): boolean {
+  const { how, plots, crop } = def;
+  if (!plots || !hasSkill(state, data, def)) return false;
+  const ready = state.farm.plantings.filter(
+    (p) =>
+      isRipe(data, p, state.clock.day) &&
+      (!crop || p.cropId === crop) &&
+      (!('moss' in how) || (p.moss && careAverage(data, p) >= how.care)),
+  );
+  return ready.some((p) => ready.filter((q) => q.cropId === p.cropId).length >= plots);
+}
+
+/** 지금 거두면 놓치고 저녁까지 기다리면 만나는 밭의 전설(붉은 달 무). 없으면 null */
+export const harvestLater = (state: GameState, data: GameData): LegendDef | null =>
+  data.legends.legends.find(
+    (def) =>
+      state.clock.hour < (def.when.fromHour ?? 0) &&
+      isLegendKnown(state, def) &&
+      isLegendTime(state, data, def, state.clock.day) &&
+      plotsReady(state, data, def),
+  ) ?? null;
+
 /** 조건을 다 아는 전설 가운데 오늘 만나러 갈 수 있는 것 */
 export function legendsToday(state: GameState, data: GameData): LegendDef[] {
   const { day, hour } = state.clock;
   return data.legends.legends.filter((def) => {
     if (!isLegendKnown(state, def) || !isLegendTime(state, data, def, day)) return false;
     const job = data.jobById[def.job]!;
-    if (def.plots) {
-      const { how, plots, crop } = def;
-      const ready = state.farm.plantings.filter(
-        (p) =>
-          isRipe(data, p, day) &&
-          (!crop || p.cropId === crop) &&
-          (!('moss' in how) || (p.moss && careAverage(data, p) >= how.care)),
-      );
-      if (!hasSkill(state, data, def)) return false;
-      return ready.some((p) => ready.filter((q) => q.cropId === p.cropId).length >= plots);
-    }
+    // 거두면 되돌릴 수 없으므로, 밭의 전설은 그 시각이 되어서야 부른다
+    if (def.plots) return hour >= (def.when.fromHour ?? 0) && plotsReady(state, data, def);
     if (!hasSkill(state, data, def)) return false;
     const field = fieldOfSecret(data, def.site!);
     if (field) {
       const { how } = def;
       const known = !('pet' in how) || giftsOf(state, how.pet) > 0 || hasPet(state, how.pet);
-      return (
-        known && isUnlocked(state, data, field.unlock) && state.fields.secrets[def.site!] !== day
-      );
+      // 이미 꺼내 간 자리는 다시 찰 때까지 비어 있다(유성우 이튿날의 구덩이)
+      const taken = state.fields.secrets[def.site!] ?? 0;
+      const { again } = field.secrets.find((s) => s.id === def.site)!;
+      const empty = taken > 0 && taken + again > day;
+      return known && !empty && isUnlocked(state, data, field.unlock);
     }
     if (!isUnlocked(state, data, job.unlock)) return false;
     if (isJobClosedByWeather(data, state.meta.seed, day, job.id)) return false;

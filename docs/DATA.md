@@ -60,6 +60,7 @@
 | `{ "reputation": 30 }` | 평판이 30 이상 |
 | `{ "record": "quests.completed", "min": 8 }` | 누적 기록이 8 이상. 기록 ID는 코어 `statIds.ts`의 `RECORD`(`quests.completed` 완료한 의뢰 수, `crafts.sold` 판 제작품 수 — 공방 레시피로 만드는 물건을 장터·흥정·가게·의뢰로 넘긴 수)와 `workers.count` 지금 둔 일꾼 수(상태에서 바로 셈)만 — 모르는 ID는 검증 실패 |
 | `{ "boss": "trail.foggy" }` | 그 탐험지의 우두머리를 쫓아낸 적이 있음(M5-06) |
+| `{ "sky": "sky.sea_road" }` | 오늘이 그 하늘의 날(M8-06d) |
 | `{ "all": [ … ] }` | 모두 참 |
 | `{ "any": [ … ] }` | 하나 이상 참 |
 | `{ "not": { … } }` | 거짓 |

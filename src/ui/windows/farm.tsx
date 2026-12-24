@@ -20,6 +20,7 @@ import {
   witherDay,
 } from '../../core/farm';
 import { hasTrick } from '../../core/fame';
+import { harvestLater } from '../../core/legends';
 import { isUnlocked } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
 import { useGameContext } from '../../store/useGame';
@@ -54,6 +55,7 @@ export function FarmWindow({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const jobs = useJobs();
+  const later = harvestLater(state, data);
   const [asked] = useState(() => takePrefill('mix'));
   const [tab, setTab] = useState<'field' | 'sow' | 'moss'>(asked ? 'sow' : 'field');
   const [cropId, setCropId] = useState<string | null>(asked?.cropId ?? null);
@@ -309,6 +311,12 @@ export function FarmWindow({ state, data }: WindowProps) {
                 {block ? text.reject[block] : tf.seedHelp}
               </span>
             </div>
+          )}
+          {later && (
+            <p class="notice" data-testid="farm-later">
+              {data.itemById[later.item]!.emoji}{' '}
+              {tf.later(data.itemById[later.item]!.name, later.when.fromHour!)}
+            </p>
           )}
           {ripe > 0 && (
             <button

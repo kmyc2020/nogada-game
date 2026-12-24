@@ -12,6 +12,7 @@ import { makeFishingPlan } from './jobs/fishing';
 import {
   cluesOf,
   gatherClues,
+  harvestLater,
   harvestSight,
   isFullMatch,
   isLegendKnown,
@@ -140,6 +141,26 @@ describe('초전설 재료 다섯', () => {
     expect(full(s, ripe('crop.radish', 4))).toBe(false);
   });
 
+  it('붉은 달 무: 저녁이 되기 전에는 거두라고 부르지 않고 기다리라고 한다', () => {
+    const s = master(under('red_moon_radish'), 'job.farmcare');
+    s.legends.clues['legend.red_moon_radish'] = [0, 1, 2, 3];
+    s.clock.day += 40;
+    s.farm.plantings = Array.from({ length: 4 }, (_, i) => ({
+      id: i + 1,
+      cropId: 'crop.radish',
+      sownDay: 1,
+      moss: false,
+    })) as unknown as Planting[];
+    const kinds = () => todos(s, data).map((x) => x.kind);
+    s.clock.hour = 8;
+    expect(harvestLater(s, data)?.id).toBe('legend.red_moon_radish');
+    expect(kinds()).not.toContain('legend');
+    expect(kinds()).not.toContain('ripe');
+    s.clock.hour = 18;
+    expect(harvestLater(s, data)).toBeNull();
+    expect(kinds()).toContain('legend');
+  });
+
   it('실마리는 그 분야의 전설을 찾거나, 이웃과 끝까지 친해지면 한꺼번에 듣는다', () => {
     const s = under('meteor_iron');
     const listen = (x: GameState) => {
@@ -169,7 +190,11 @@ describe('초전설 재료 다섯', () => {
       at: 'field',
       site: 'field.flatrock',
     });
+    // 꺼낸 날도, 별똥이 아직 남는 이튿날도 빈 구덩이로는 부르지 않는다
     s.fields.secrets['secret.flatrock_meteor'] = s.clock.day;
+    expect(legendsToday(s, data)).toEqual([]);
+    s.clock.day += 1;
+    expect(isLegendTime(s, data, by('meteor_iron'), s.clock.day)).toBe(true);
     expect(legendsToday(s, data)).toEqual([]);
   });
 

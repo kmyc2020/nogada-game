@@ -443,12 +443,12 @@ export const villageText = {
       next: (name: string) => `깨어나면: ${name}`,
       none: '아직 초전설 재료가 없습니다. 하늘이 달라지는 날(유성우·일식·월식·눈 보름·바닷길)에 하나씩 나옵니다.',
       clues: '장부의 실마리에서 자리와 때를 볼 수 있습니다.',
-      go: (item: string) => `${item}로 깨우기`,
-      done: (name: string) => `${name}(으)로 깨어났습니다!`,
+      go: (item: string) => `${item} 써서 깨우기`,
+      done: (name: string) => `깨어났습니다: ${name}!`,
       won: (name: string) => `${name}! 깨어난 채로 손에 들어왔습니다.`,
       now: '깨어남',
       byBoss: (foe: string, base: number, sky: number) =>
-        `${foe}를 이길 때 깨어난 채로 얻기도 합니다(지금 ${base}%, 좋아하는 날씨에는 ${sky}%).`,
+        `큰 사냥에서 깨어난 채로 얻기도 합니다(${foe}, 지금 ${base}%, 좋아하는 날씨에는 ${sky}%).`,
     },
     tabs: { weapon: '무기', armor: '갑옷', work: '작업 도구', gems: '보석', supplies: '준비물' },
     gems: {
@@ -767,6 +767,8 @@ export const villageText = {
     sprout: (item: string, care: number) =>
       `반짝이는 싹이 섞였어요! 돌봄 평균 ${care}점이면 거둘 때 ${item}도 함께 열려요.`,
     found: (n: number) => `✨ 반짝이는 싹 ${n}칸에서 귀한 작물이 열렸어요!`,
+    later: (name: string, hour: number) =>
+      `지금 거두면 ${name}를 놓칩니다. ${hour}시가 지나 거두세요.`,
     faded: (n: number) => `돌봄이 모자라 반짝이는 싹 ${n}칸은 열리지 못했어요.`,
   },
   rarity: {

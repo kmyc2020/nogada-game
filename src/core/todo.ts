@@ -9,7 +9,7 @@ import { nightBoatWaits } from './jobs/fishing';
 import { freshnessMultiplier, isSpoiled } from './market';
 import { trailRecord } from './explore';
 import { gatesOf } from './field';
-import { fieldOfSecret, legendsToday } from './legends';
+import { fieldOfSecret, harvestLater, legendsToday } from './legends';
 import { pointsLeft } from './growth';
 import { isUnlocked, promotionBlock } from './progression';
 import { isBroken } from './repair';
@@ -124,7 +124,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   add('spoil', 'market', spoil);
   add('quest-ready', 'board', deliverableQuests(state, data).length);
   add('promote', 'hall', promotionBlock(state, data) === null ? 1 : 0);
-  add('ripe', 'farm', ripePlantings(state, data).length);
+  add('ripe', 'farm', harvestLater(state, data) ? 0 : ripePlantings(state, data).length);
   add(
     'quest-due',
     'board',
