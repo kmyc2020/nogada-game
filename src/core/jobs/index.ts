@@ -278,6 +278,12 @@ const workshop: JobRules = {
     }
     const goods = workshopGoods(state, data, plan, (result as WorkshopResult).extra !== undefined);
     if (goods.batches <= 0) return null;
+    // 남김없는 손(명장 시험): 모든 차례를 맞추면 재료 없이 한 묶음 더
+    const more =
+      replay.replay.score >= 1
+        ? Math.round(statValue(state, data, STAT.workshopPerfectExtra)) *
+          (goods.output.qty / goods.batches)
+        : 0;
     const { day, hour } = state.jobs.active!;
     // 장인의 손(M8-07b): 하루 첫 공방 판은 한 등급 위(걸작 아래까지)
     const first = (state.today.jobs[data.jobs.workshop.id] ?? 0) === 0;
@@ -294,7 +300,7 @@ const workshop: JobRules = {
       ? data.rarity.workshop.quality.legend
       : rollMasterwork(state, data, plan.recipeId, quality, [day, hour]);
     return {
-      items: new Map([[goods.output.itemId, goods.output.qty]]),
+      items: new Map([[goods.output.itemId, goods.output.qty + more]]),
       money: 0,
       consume: goods.inputs,
       consumeFilter: (lot) => usableLot(data, lot),

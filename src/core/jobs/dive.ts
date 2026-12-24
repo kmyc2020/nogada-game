@@ -199,7 +199,7 @@ export function makeDivePlan(
     siteId,
     cols,
     rows,
-    dives: p.dives,
+    dives: p.dives + Math.round(statValue(state, data, STAT.diveExtraDive)),
     breath,
     pals,
     digCost: p.digCost,

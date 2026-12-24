@@ -275,6 +275,12 @@ export function makeMiningPlan(
   revealed.push(...burrowed);
   revealed.sort((a, b) => a - b);
 
+  // 불새는 값진 칸을 모두, 돌빛 보기(명장 시험)는 하나만 비춘다
+  const shine =
+    palUses({ pals }, 'gleam') > 0
+      ? Infinity
+      : Math.round(statValue(state, data, STAT.miningSense));
+
   return {
     jobId: config.id,
     layerId,
@@ -304,7 +310,7 @@ export function makeMiningPlan(
       find && find.grade !== 'legend' && statValue(state, data, STAT.miningGlow) > 0
         ? [...new Set(find.cells.map((i) => Math.floor(i / size)))]
         : [],
-    ...(palUses({ pals }, 'gleam') > 0 && { gleam: preciousCells(data, layer.ores, cells, find) }),
+    ...(shine > 0 && { gleam: preciousCells(data, layer.ores, cells, find).slice(0, shine) }),
     ...(leak ? { floodEvery: Math.max(2, Math.ceil(strokes / (size * leak.floodRows))) } : {}),
     ...(find && { find }),
     ...(hasTrick(state, data, config.id) && { listen: true }),
@@ -318,6 +324,7 @@ export function makeMiningPlan(
 }
 
 /** 불새가 비추는 칸: 귀한 원석과, 이 층에서 가장 값진 광석이 묻힌 곳(M8-06d) */
+/** 값진 칸들. 귀한 원석이 앞에 온다 */
 function preciousCells(
   data: GameData,
   ores: readonly { item: string }[],
@@ -327,9 +334,10 @@ function preciousCells(
   const worth = (id: string) => data.itemById[id]?.basePrice ?? 0;
   const here = ores.map((o) => o.item).filter((id) => cells.some((c) => c.ore === id));
   const best = Math.max(0, ...here.map(worth));
-  return cells.flatMap((c, i) =>
-    find?.cells.includes(i) || (c.ore && here.includes(c.ore) && worth(c.ore) >= best) ? [i] : [],
+  const ore = cells.flatMap((c, i) =>
+    !find?.cells.includes(i) && c.ore && here.includes(c.ore) && worth(c.ore) >= best ? [i] : [],
   );
+  return [...(find?.cells ?? []), ...ore];
 }
 
 /** 귀한 원석을 묻는다: 레어는 한 칸, 에픽은 네모난 여러 칸(금 간 칸을 피해서) */

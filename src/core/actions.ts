@@ -222,6 +222,9 @@ export type Action =
   | { type: 'watch/give' }
   | { type: 'watch/enter'; neighbors: string[]; pets: number[] }
   | { type: 'watch/finish'; lights: number }
+  /** 명장 시험(M9-20d) */
+  | { type: 'exam/enter'; id: string }
+  | { type: 'exam/finish'; passed: boolean }
   /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */
   | { type: 'wander/enter' }
   | { type: 'wander/finish'; won: boolean; known: number }

@@ -54,7 +54,12 @@ export function OwnDishes({ state, data }: WindowProps) {
   const { slots, tiers, own } = data.cooking;
   const [pot, setPot] = useState<Ingredient[]>([]);
   const [playing, setPlaying] = useState(false);
-  const [made, setMade] = useState<{ slot: number; tier: number; fresh: boolean } | null>(null);
+  const [made, setMade] = useState<{
+    slot: number;
+    tier: number;
+    fresh: boolean;
+    bowls: number;
+  } | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const busy = !!state.jobs.active;
 
@@ -82,7 +87,7 @@ export function OwnDishes({ state, data }: WindowProps) {
     setPicked(null);
     const e = events.find((x) => x.type === 'cook/made');
     if (e?.type === 'cook/made')
-      setMade({ slot: own.items.indexOf(e.itemId), tier: e.tier, fresh: e.fresh });
+      setMade({ slot: own.items.indexOf(e.itemId), tier: e.tier, fresh: e.fresh, bowls: e.bowls });
   };
 
   return (
@@ -263,6 +268,7 @@ export function OwnDishes({ state, data }: WindowProps) {
             </span>
             {lotName(data, { itemId: own.items[made.slot]!, quality: made.tier })}
           </h2>
+          {made.bowls > 1 && <p class="center accent">{t.bowls(made.bowls)}</p>}
           <Effects data={data} itemId={own.items[made.slot]!} tier={made.tier} />
           {made.fresh && (
             <>

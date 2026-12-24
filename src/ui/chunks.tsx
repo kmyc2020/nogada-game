@@ -109,9 +109,12 @@ const coarsePointer = () =>
 export function JobPlayer<Plan, Result>({
   job,
   extra,
+  title,
   ...rest
 }: {
   job: string;
+  /** 노가다 이름 대신 쓸 제목(명장 시험) */
+  title?: string;
   /** 판 속 말에 더할 것 */
   extra?: Readonly<Record<string, string>>;
   scene(scenes: Scenes): MinigameModule<Plan, Result>;
@@ -122,7 +125,7 @@ export function JobPlayer<Plan, Result>({
   return (
     <ScenePlayer
       {...rest}
-      title={words.title}
+      title={title ?? words.title}
       help={coarsePointer() ? words.helpTouch : words.helpPointer}
       labels={{ ...words.labels, ...extra }}
     />

@@ -521,7 +521,7 @@ export function createDiveScene(
     textAt(g, String(s.breath), x + w / 2, 22, 13, '#fff', false);
     for (let i = 0; i < plan.dives; i++) {
       g.globalAlpha = i < s.divesLeft ? 1 : 0.25;
-      emojiAt(g, '🤿', 280 + i * 26, 21, 17);
+      emojiAt(g, '🤿', 280 + i * Math.min(26, 66 / (plan.dives - 1)), 21, 17);
     }
     g.globalAlpha = 1;
     const heavy = s.bag.length >= plan.heavyFrom;

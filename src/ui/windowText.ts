@@ -101,6 +101,7 @@ export const windowText = {
     field: '마을 문이에요. 준비물을 챙겨 숲으로 걸어 나가요. 얻은 것은 돌아올 때 창고에 들어가요.',
     spa: '돈도 시간도 들지 않아요. 펫과 함께 몸을 담그면 이웃이 이야기를 꺼내요.',
     inn: '저녁마다 씨름판이 벌어져요. 버릇이 다른 장사 열둘을 한 명씩 꺾어 올라가요.',
+    exams: '여덟 명장이 저마다 어려운 판을 내요. 붙으면 그 일에 쓰는 새 재주를 가르쳐 줘요.',
     watch: '그믐밤이면 숲에서 몰려와요. 이웃과 펫을 세우고 울타리와 덫으로 마을을 지켜요.',
     ring: '펫 셋을 내보내 고수와 겨뤄요. 이기면 앞장선 펫이 그 고수의 재주를 배워요.',
     fair: '철이 바뀌기 전날 큰 장날이 열려요. 이기면 집에 놓을 기념물을 받아요.',
@@ -231,6 +232,7 @@ export const windowText = {
     swapHelp: '한 재료를 다른 종류로 쳐서 끓여요',
     swapAs: (item: string, group: string) => `${item} → ${group}`,
     minTier: (name: string) => `${name} 이상`,
+    examName: '부엌일',
     fireTitle: '불 보기',
     fireHelp: '누르고 있으면 불이 세지고 놓으면 약해져요 · 불꽃을 초록 칸에 맞추기 · Esc 멈춤',
     labels: {
@@ -250,6 +252,7 @@ export const windowText = {
     eaten: (name: string) => `오늘 먹은 음식: ${name}`,
     petSlots: (n: number, days: number) => `펫 자리 +${n} (${days}일)`,
     ate: (name: string) => `${name}, 잘 먹었습니다! 오늘 하루 힘이 납니다.`,
+    bowls: (n: number) => `🍲 넉넉한 손! 같은 재료로 ${n}그릇이 나왔어요`,
     newDish: '새 음식을 알아냈어요!',
     anything: '아무거나',
     way: (tier: string, way: string) => `${tier} 음식부터 동료에게 주면 ${way} 쪽으로 자라요`,

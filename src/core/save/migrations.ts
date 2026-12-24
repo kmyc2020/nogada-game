@@ -641,6 +641,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       team: { neighbors: [], pets: [] },
     },
   }),
+  // v52 → v53: 명장 시험(M9-20d)
+  52: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 53 },
+    exams: { tries: 0, at: null, passed: [], doubled: 0 },
+  }),
 };
 
 export class MigrationError extends Error {

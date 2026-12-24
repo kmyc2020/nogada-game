@@ -3755,6 +3755,7 @@ export const placeWindowSchema = z.strictObject({
     'spa',
     'ring',
     'watch',
+    'exams',
   ]),
   site: contentId.optional(),
 });
@@ -3792,6 +3793,7 @@ export const placeSchema = z.strictObject({
       'spa',
       'ring',
       'tower',
+      'masters',
       // 그림은 works가 그리고 자리만 막는다(하늘 나루)
       'sky',
     ]),
@@ -4685,6 +4687,130 @@ export const watchSchema = z.strictObject({
     .min(1),
 });
 export type WatchConfig = z.infer<typeof watchSchema>;
+
+// ── exams.json: 명장 시험 여덟 가지 (M9-20d, IDEAS 12나) ────
+const some = z.number().int().positive();
+const part = z.number().positive().max(1);
+const range2 = z.tuple([z.number(), z.number()]);
+const examTest = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('fishing'),
+    site: contentId,
+    /** 낚아야 하는 고기와 마릿수 */
+    target: contentId,
+    casts: some,
+    catch: some,
+    gust: part,
+    reach: part,
+    tension: z.number().positive(),
+    power: z.number().positive(),
+    hookMs: z.number().positive(),
+  }),
+  z.strictObject({
+    kind: z.literal('mining'),
+    site: contentId,
+    ores: range2,
+    cracks: range2,
+    hardRatio: part,
+    strokes: some,
+    revealed: some,
+    get: some,
+  }),
+  z.strictObject({
+    kind: z.literal('carry'),
+    site: contentId,
+    /** 쌓인 짐과 그 가운데 싣는 수 */
+    pile: some,
+    boxes: some,
+    heavy: some,
+    fragile: some,
+    wobble: z.number().positive(),
+    get: some,
+  }),
+  z.strictObject({
+    kind: z.literal('haggle'),
+    site: contentId,
+    customers: z.array(contentId).min(1),
+    goods: z.array(contentId).min(1),
+    slots: some,
+    /** 이만큼 팔고, 판 값이 장터 값의 ratio배가 넘어야 한다 */
+    sold: some,
+    ratio: z.number().positive(),
+  }),
+  z.strictObject({
+    kind: z.literal('farmcare'),
+    site: contentId,
+    actions: some,
+    dry: some,
+    weeds: some,
+    bugs: some,
+    get: part,
+  }),
+  z.strictObject({
+    kind: z.literal('workshop'),
+    slot: contentId,
+    bands: z.array(z.number()).min(2),
+    half: z.number().positive(),
+    drift: range2,
+    get: part,
+  }),
+  z.strictObject({
+    kind: z.literal('dive'),
+    site: contentId,
+    dives: some,
+    breath: some,
+    /** 바다에 있는 그 물건의 수 */
+    rich: range2,
+    items: z.array(contentId).min(1),
+    get: some,
+  }),
+  z.strictObject({
+    kind: z.literal('kitchen'),
+    ticks: some,
+    marks: some,
+    swing: range2,
+    band: part,
+    get: part,
+    emojis: z.array(emoji).length(3),
+  }),
+]);
+export const examsSchema = z.strictObject({
+  note: z.string().optional(),
+  region: contentId,
+  grade: contentId,
+  hours: some,
+  exams: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        /** 노가다 ID. 부엌일은 'kitchen' */
+        job: z.string(),
+        /** 그 일을 직접 이만큼 해 봐야 볼 수 있다 */
+        need: some,
+        title: name,
+        master: z.strictObject({
+          name,
+          emoji,
+          look: lookSchema,
+          line: sentence,
+          won: sentence,
+          lost: sentence,
+        }),
+        goal: sentence,
+        skill: z.strictObject({
+          name,
+          emoji,
+          desc: sentence,
+          effects: z.array(effectSchema).min(1),
+        }),
+        test: examTest,
+      }),
+    )
+    .length(8),
+});
+export type ExamsConfig = z.infer<typeof examsSchema>;
+export type ExamDef = ExamsConfig['exams'][number];
+export type ExamTest = ExamDef['test'];
 export type WandererDef = WanderersConfig['people'][number];
 
 // ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
@@ -4814,6 +4940,7 @@ export interface RawGameData {
   inn: unknown;
   wanderers: unknown;
   watch: unknown;
+  exams: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -4865,5 +4992,6 @@ export const FILE_SCHEMAS = {
   inn: innSchema,
   wanderers: wanderersSchema,
   watch: watchSchema,
+  exams: examsSchema,
   ring: ringSchema,
 } as const;

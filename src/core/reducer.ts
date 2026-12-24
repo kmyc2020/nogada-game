@@ -3,6 +3,7 @@
  * 모든 상태 변경은 여기를 지난다. 처리기는 immer draft를 고치고, 이벤트를 내보내거나 거부한다.
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
+import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
 import { buyPart, outfitOf, outfitOpen, ownedParts, ownsPart, partPrice } from './outfit';
 import { cleanName, findCoat, hatchNest, makeNest, nestBlock } from './petNest';
@@ -2564,9 +2565,9 @@ const handlers: HandlerTable = {
       kitchen.own[slot] = makeOwn(data, ids);
     }
     for (const id of ids) if (!kitchen.tasted.includes(id)) kitchen.tasted.push(id);
-    addToInventory(draft.inventory, item, 1, 0, tier);
+    const bowls = serve(draft, ctx, item, tier);
     draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
-    ctx.emit({ type: 'cook/made', itemId: item, tier, score, fresh: known < 0 });
+    ctx.emit({ type: 'cook/made', itemId: item, tier, score, bowls, fresh: known < 0 });
   },
   'cook/name': (draft, { slot, name, emoji }, ctx) => {
     const dish = ctx.before.kitchen.own[slot];
@@ -2598,7 +2599,7 @@ const handlers: HandlerTable = {
       const key = secretRecord(near);
       draft.stats[key] = (draft.stats[key] ?? 0) | mask;
     }
-    addToInventory(draft.inventory, item, 1, 0, tier);
+    const bowls = serve(draft, ctx, item, tier);
     draft.kitchen.known[item] = Math.max(known ?? 0, tier);
     draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
     ctx.emit({
@@ -2606,6 +2607,7 @@ const handlers: HandlerTable = {
       itemId: item,
       tier,
       score,
+      bowls,
       fresh: known === undefined,
       ...(hints.length > 0 && {
         hints: hints.map((h) => ({ itemId: h.secret.item, mask: h.mask })),
@@ -2833,6 +2835,21 @@ const handlers: HandlerTable = {
       tip: (!won && !wanderers.wins[who] && def.tips[wanderers.losses[who]! - 1]) || null,
     });
   },
+  'exam/enter': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    const block = examBlock(before, data, id);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.exams.hours);
+    draft.exams.at = id;
+    draft.exams.tries++;
+  },
+  'exam/finish': (draft, { passed }, ctx) => {
+    const id = ctx.before.exams.at;
+    if (!id) return ctx.reject('nothing-here');
+    draft.exams.at = null;
+    if (passed) draft.exams.passed.push(id);
+    ctx.emit({ type: 'exam/finished', id, passed });
+  },
   'watch/give': (draft, _action, ctx) => {
     const { data, before } = ctx;
     const block = giveBlock(before, data);
@@ -3015,6 +3032,19 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
   for (const n of people) if (n.field === null) closer(n.id, bond.fame);
 }
 const BEST_REPUTATION = 'reputation.best';
+
+/** 다 된 음식을 담는다. 넉넉한 손(명장 시험)을 배웠으면 하루 첫 음식은 두 그릇이다 */
+function serve(draft: GameState, ctx: HandlerContext, item: string, tier: number): number {
+  const { data, before } = ctx;
+  const { day } = before.clock;
+  let bowls = 1;
+  if (before.exams.doubled !== day) {
+    bowls += Math.round(statValue(before, data, STAT.cookingDouble));
+    if (bowls > 1) draft.exams.doubled = day;
+  }
+  addToInventory(draft.inventory, item, bowls, 0, tier);
+  return bowls;
+}
 
 /** 솥에 넣을 재료를 창고에서 덜고 그 물건들을 돌려준다 */
 function potItems(draft: GameState, picks: readonly Ingredient[], ctx: HandlerContext): string[] {

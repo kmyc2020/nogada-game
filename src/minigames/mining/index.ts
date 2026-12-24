@@ -12,6 +12,7 @@
  * 판 계획(광석·금·단단함 배치)은 코어가 정하고, 여기서는 친 칸 순서(성과)만 만든다.
  * 캔 것·낙석 계산은 코어의 재생(replayMining)을 그대로 쓴다(화면과 보상이 어긋나지 않게).
  */
+import { palUses } from '../../core/jobs/pal';
 import { cue } from '../../audio/cue';
 import {
   blastArea,
@@ -909,7 +910,8 @@ export function createMiningScene(
               ? 'legendFelt'
               : 'legend',
       );
-    if (plan.gleam?.length && hits.length === 0) return label('gleam');
+    if (plan.gleam?.length && hits.length === 0)
+      return label(palUses(plan, 'gleam') > 0 ? 'gleam' : 'sense');
     if (plan.omen && hits.length === 0) return plan.omen.text;
     if (plan.burrowed.length > 0 && hits.length === 0) return label('palBurrow');
     return label(plan.floodEvery ? 'leak' : 'ready');

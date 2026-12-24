@@ -40,6 +40,7 @@ import fair from './fair.json';
 import inn from './inn.json';
 import wanderers from './wanderers.json';
 import watch from './watch.json';
+import exams from './exams.json';
 import ring from './ring.json';
 import type { RawGameData } from './schema';
 
@@ -74,6 +75,7 @@ export const rawGameData: RawGameData = {
   inn,
   wanderers,
   watch,
+  exams,
   ring,
   legends,
   maps,

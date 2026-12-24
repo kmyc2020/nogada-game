@@ -8,6 +8,7 @@ import type { Action } from '../actions';
 import { NEW_FAIR } from '../fair';
 import { NEW_INN } from '../inn';
 import { NEW_WANDERERS } from '../wanderers';
+import { NEW_EXAMS } from '../exams';
 import { NEW_WATCH } from '../watchNight';
 import { reduce } from '../reducer';
 import { createInitialState, SAVE_VERSION, type GameState } from '../state';
@@ -483,6 +484,10 @@ describe('마이그레이션', () => {
 
   it('v51 저장은 달 없는 밤을 아직 안 겪은 채 이어진다(M9-20c)', () => {
     expect(fixtureOf(51).state.watch).toEqual(NEW_WATCH);
+  });
+
+  it('v52 저장은 명장 시험을 아직 안 본 채 이어진다(M9-20d)', () => {
+    expect(fixtureOf(52).state.exams).toEqual(NEW_EXAMS);
   });
 
   it('v41의 저장은 빈 방과 빈 장날 기록으로 올라온다(M8-04)', () => {

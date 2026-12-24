@@ -72,6 +72,7 @@ import {
   type InnConfig,
   type WanderersConfig,
   type WatchConfig,
+  type ExamsConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -200,6 +201,7 @@ export interface GameData {
   inn: InnConfig;
   wanderers: WanderersConfig;
   watch: WatchConfig;
+  exams: ExamsConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -275,6 +277,7 @@ const FILE_NAMES = {
   inn: 'inn.json',
   wanderers: 'wanderers.json',
   watch: 'watch.json',
+  exams: 'exams.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -445,6 +448,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const abyss = parseFile(FILE_SCHEMAS.abyss, raw.abyss, FILE_NAMES.abyss, issues);
   const fair = parseFile(FILE_SCHEMAS.fair, raw.fair, FILE_NAMES.fair, issues);
   const inn = parseFile(FILE_SCHEMAS.inn, raw.inn, FILE_NAMES.inn, issues);
+  const exams = parseFile(FILE_SCHEMAS.exams, raw.exams, FILE_NAMES.exams, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
@@ -494,6 +498,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !inn ||
     !wanderers ||
     !watch ||
+    !exams ||
     !ring ||
     !fame ||
     !legends ||
@@ -2232,6 +2237,40 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     );
   }
 
+  // exams: 자리·물건·능력치가 있는지
+  {
+    const file = FILE_NAMES.exams;
+    const real = (list: readonly { id: string }[], path: string, id: string) =>
+      list.some((x) => x.id === id) || push(file, path, `없는 것을 가리킵니다: ${id}`);
+    real(regions, 'region', exams.region);
+    real(grades, 'grade', exams.grade);
+    indexById(exams.exams, file, (i) => `exams[${i}].id`, issues);
+    const sites = [
+      ...fishing.zones,
+      ...mining.layers,
+      ...carry.errands,
+      ...haggle.stalls,
+      ...farmcare.fields,
+      ...dive.sites,
+    ];
+    exams.exams.forEach(({ test, skill }, i) => {
+      const at = `exams[${i}]`;
+      for (const e of skill.effects) real(stats, `${at}.skill`, e.stat);
+      if ('site' in test) real(sites, `${at}.test.site`, test.site);
+      const goods =
+        test.kind === 'fishing'
+          ? [test.target]
+          : test.kind === 'haggle'
+            ? test.goods
+            : test.kind === 'dive'
+              ? test.items
+              : [];
+      for (const id of goods) real(items, `${at}.test`, id);
+      if (test.kind === 'haggle')
+        for (const id of test.customers) real(haggle.customers, `${at}.test`, id);
+    });
+  }
+
   // wanderers: 분야·능력치가 있는지, 첫 두 칼이 겹치는 초식이 없는지(수첩으로 짚을 수 있어야 한다)
   {
     const file = FILE_NAMES.wanderers;
@@ -2956,6 +2995,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       inn,
       wanderers,
       watch,
+      exams,
       ring,
       fame,
       fameById,

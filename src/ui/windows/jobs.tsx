@@ -388,7 +388,9 @@ export function DiveWindow({ state, data, place }: WindowProps) {
           {tool?.emoji ?? '🥽'} {tool?.name ?? t.noTool}
         </Chip>
         <Chip>💨 {tj.breath(Math.floor(statValue(state, data, STAT.diveBreath)))}</Chip>
-        <Chip>🌊 {tj.dives(job.params.dives)}</Chip>
+        <Chip>
+          🌊 {tj.dives(job.params.dives + Math.round(statValue(state, data, STAT.diveExtraDive)))}
+        </Chip>
       </div>
       <StartBar
         state={state}
@@ -414,6 +416,8 @@ export function CarryWindow({ state, data }: WindowProps) {
   const chosen = errands.find((e) => e.id === picked) ?? open.at(-1) ?? errands[0]!;
   const ok = open.includes(chosen);
   const payOf = (e: (typeof errands)[number]) => carryPayPerBox(state, data, e.payPerBox);
+  // 겹지게(명장 시험)
+  const more = Math.round(statValue(state, data, STAT.carryExtraBox));
   return (
     <div class="stack" data-testid="job-carry">
       <div class="chips">
@@ -427,7 +431,7 @@ export function CarryWindow({ state, data }: WindowProps) {
             key={e.id}
             emoji={e.emoji}
             name={e.name.split(' (')[0]!}
-            count={tj.boxes(e.boxes)}
+            count={tj.boxes(e.boxes + more)}
             sub={tj.perBox(payOf(e))}
             locked={open.includes(e) ? null : conditionText(data, e.unlock)}
             selected={chosen.id === e.id}
@@ -440,9 +444,11 @@ export function CarryWindow({ state, data }: WindowProps) {
         <p class="muted center">
           {chosen.emoji} {chosen.name}
           <br />
-          💰 {formatMoney(chosen.boxes * payOf(chosen))}{' '}
+          💰 {formatMoney((chosen.boxes + more) * payOf(chosen))}{' '}
           <strong class="up">
-            {tj.bonus(Math.round(chosen.boxes * payOf(chosen) * job.params.fullBonusRatio))}
+            {tj.bonus(
+              Math.round((chosen.boxes + more) * payOf(chosen) * job.params.fullBonusRatio),
+            )}
           </strong>
         </p>
       )}

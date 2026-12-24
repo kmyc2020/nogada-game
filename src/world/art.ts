@@ -766,6 +766,8 @@ export interface PlaceLook {
   plots?: { total: number; crops: readonly PlotLook[] };
   /** 동료 마당 */
   yard?: { level: number; pets: readonly { emoji: string; glow: string | null }[] };
+  /** 명장 마루: 붙은 시험의 수. 그만큼 등이 켜진다 */
+  passed?: number;
   /** 망루: 그믐까지 남은 날. 멀었으면 null */
   night?: number | null;
   /** 장날 무대에 걸린 등의 수 */
@@ -1224,6 +1226,28 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'ferry':
       drawFerry(g, a, now);
       break;
+    case 'masters': {
+      // 벽 없는 마루. 처마의 여덟 등이 붙은 시험만큼 켜진다
+      shadow(g, cx, bottom, a.w / 2 + 6);
+      box(g, a.x, bottom - 14, a.w, 14, 3, '#b98a55');
+      g.fillStyle = '#7a4a2a';
+      for (let i = 0; i < 4; i++) g.fillRect(a.x + 6 + (i * (a.w - 17)) / 3, a.y + 16, 5, a.h - 28);
+      g.fillStyle = shade(color, look.locked ? 20 : 0);
+      g.beginPath();
+      g.moveTo(a.x - 10, a.y + 20);
+      g.quadraticCurveTo(a.x + 10, a.y + 10, a.x + 18, a.y - 8);
+      g.lineTo(a.x + a.w - 18, a.y - 8);
+      g.quadraticCurveTo(a.x + a.w - 10, a.y + 10, a.x + a.w + 10, a.y + 20);
+      g.fill();
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = i < (look.passed ?? 0) ? '#ffcf5a' : '#8d8478';
+        g.beginPath();
+        g.arc(a.x + 4 + (i * (a.w - 8)) / 7, a.y + 26, 4, 0, Math.PI * 2);
+        g.fill();
+      }
+      emoji(g, '📜', cx, bottom - 22, 17);
+      break;
+    }
     case 'tower': {
       // 네 다리 망루. 그믐이 다가오면 깃발이 걸리고 그날은 횃불을 켠다
       const night = look.night ?? null;

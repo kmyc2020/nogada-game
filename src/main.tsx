@@ -28,21 +28,23 @@ Promise.all([
         ? import('./ui/try/TryFair').then((m) => m.TryFair)
         : /^inn(\.|$)/.test(trying ?? '')
           ? import('./ui/try/TryInn').then((m) => m.TryInn)
-          : /^watch(\.|$)/.test(trying ?? '')
-            ? import('./ui/try/TryWatch').then((m) => m.TryWatch)
-            : /^blade(\.|$)/.test(trying ?? '')
-              ? import('./ui/try/TryBlade').then((m) => m.TryBlade)
-              : /^lord(\.|$)/.test(trying ?? '')
-                ? import('./ui/try/TryLord').then((m) => m.TryLord)
-                : /^(shield|path)(\.|$)/.test(trying ?? '')
-                  ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
-                  : /^ring(\.|$)/.test(trying ?? '')
-                    ? import('./ui/try/TryRing').then((m) => m.TryRing)
-                    : /^(own|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
-                          trying ?? '',
-                        )
-                      ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
-                      : null,
+          : /^exam(\.|$)/.test(trying ?? '')
+            ? import('./ui/try/TryExam').then((m) => m.TryExam)
+            : /^watch(\.|$)/.test(trying ?? '')
+              ? import('./ui/try/TryWatch').then((m) => m.TryWatch)
+              : /^blade(\.|$)/.test(trying ?? '')
+                ? import('./ui/try/TryBlade').then((m) => m.TryBlade)
+                : /^lord(\.|$)/.test(trying ?? '')
+                  ? import('./ui/try/TryLord').then((m) => m.TryLord)
+                  : /^(shield|path)(\.|$)/.test(trying ?? '')
+                    ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
+                    : /^ring(\.|$)/.test(trying ?? '')
+                      ? import('./ui/try/TryRing').then((m) => m.TryRing)
+                      : /^(own|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                            trying ?? '',
+                          )
+                        ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
+                        : null,
   trying ? import('./data/words').then((w) => w.wordsReady) : null,
 ]).then(
   ([{ getGameData }, Try]) => {

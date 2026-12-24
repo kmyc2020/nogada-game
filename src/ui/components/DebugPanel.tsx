@@ -10,11 +10,6 @@ const t = text.debug;
 const MONEY_STEPS = [1_000, 10_000, 100_000] as const;
 const DAY_STEPS = [1, 5] as const;
 
-/** 주소에 ?debug=1 이 있을 때만 디버그 패널을 쓴다 */
-export function isDebugMode(): boolean {
-  return new URLSearchParams(location.search).get('debug') === '1';
-}
-
 /**
  * 디버그 패널(PLAN M1-17): 돈·물건 주기, 날 넘기기, 시세 변동 멈추기, 등급 바꾸기.
  * 날 넘기기는 보통 잠자기와 같다. 나머지를 쓰면 저장에 디버그 사용 표시가 남는다.

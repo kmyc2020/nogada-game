@@ -82,7 +82,14 @@ describe('명성이 오르는 길', () => {
     gainFame(s, data, [], 'ore.iron');
     expect(fameOf(s, 'fame.miner')).toBe(fame.points.quest);
     const tier = data.cooking.tiers.findIndex((t) => t.rarity === 'rare');
-    const meal = { type: 'cook/made', itemId: 'meal.hotpot', tier, score: 1, fresh: true } as const;
+    const meal = {
+      type: 'cook/made',
+      itemId: 'meal.hotpot',
+      tier,
+      score: 1,
+      bowls: 1,
+      fresh: true,
+    } as const;
     gainFame(s, data, [meal], null);
     expect(fameOf(s, 'fame.cook')).toBe(fame.points.first.rare);
   });

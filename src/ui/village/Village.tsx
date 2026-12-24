@@ -13,7 +13,6 @@ import { applyUpdate } from '../../pwa/register';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene';
 import { worldView } from '../../world/view';
-import { DebugPanel, isDebugMode } from '../components/DebugPanel';
 import { IntroDialog } from '../components/IntroDialog';
 import { ChunkWait, preloadChunks, windowsChunk } from '../chunks';
 import { formatMoney } from '../format';
@@ -34,7 +33,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   const [report, setReport] = useState<DayReport | null>(null);
   const [intro, setIntro] = useState<'first' | 'help' | null>(() => (firstRun ? 'first' : null));
   const [ending, setEnding] = useState(false);
-  const [debug] = useState(isDebugMode);
+  const [debug] = useState(() => new URLSearchParams(location.search).get('debug') === '1');
   const windows = windowsChunk.use();
   useEffect(preloadChunks, []);
   const ready = windows !== null && windows !== 'failed' ? windows : null;
@@ -66,7 +65,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
         />
       )}
       {intro && <IntroDialog kind={intro} onClose={() => setIntro(null)} />}
-      {debug && <DebugPanel />}
+      {debug && ready && <ready.DebugPanel />}
     </UiContext.Provider>
   );
 }

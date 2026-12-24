@@ -1,0 +1,326 @@
+{
+  "note": "명장 시험(M9-20d, IDEAS 12나). 시험은 시험장 연장으로 본다: 내 장비·펫·비법은 듣지 않는다. need = 그 일을 직접 한 판 수(부엌은 끓인 음식 수). test의 수치는 sim/examBot으로 맞춘다.",
+  "region": "region.mulbitnaru",
+  "grade": "grade.g3",
+  "hours": 2,
+  "exams": [
+    {
+      "id": "exam.fishing",
+      "job": "job.fishing",
+      "need": 20,
+      "title": "바람 부는 날의 능성어",
+      "master": {
+        "name": "물때 영감",
+        "emoji": "🎣",
+        "look": {
+          "shirt": "#2f6f8a",
+          "hat": "straw",
+          "beard": true
+        },
+        "line": "바람은 찌를 밀고, 큰 놈은 줄을 당기지. 둘 다 읽어 보게.",
+        "won": "자네 찌는 바람을 아는구먼.",
+        "lost": "바람이 미는 쪽을 먼저 보게."
+      },
+      "goal": "바람을 읽어 큰 그림자에 찌를 떨어뜨리세요. 여섯 번 던져 능성어를 네 마리 낚으면 붙어요.",
+      "skill": {
+        "name": "쌍낚시",
+        "emoji": "🐟",
+        "desc": "판마다 처음 낚은 고기가 두 마리가 됩니다. 전설은 빼고요.",
+        "effects": [
+          {
+            "stat": "fishing.twin",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "fishing",
+        "site": "zone.offshore",
+        "target": "fish.grouper",
+        "casts": 6,
+        "catch": 4,
+        "gust": 0.3,
+        "reach": 0.08,
+        "tension": 170,
+        "power": 9,
+        "hookMs": 1100
+      }
+    },
+    {
+      "id": "exam.mining",
+      "job": "job.mining",
+      "need": 20,
+      "title": "금 간 막장",
+      "master": {
+        "name": "돌귀 노인",
+        "emoji": "⛏️",
+        "look": {
+          "shirt": "#6b5a48",
+          "hat": "helmet",
+          "beard": true
+        },
+        "line": "이 막장은 반이 금이 갔네. 숫자와 금을 보면 길이 있지.",
+        "won": "돌이 자네한테 말을 거는군.",
+        "lost": "급하면 무너지네. 숫자부터 읽게."
+      },
+      "goal": "금 간 돌이 아홉 개나 있는 막장이에요. 무너뜨리지 말고 광석을 여섯 개 캐면 붙어요.",
+      "skill": {
+        "name": "돌빛 보기",
+        "emoji": "✨",
+        "desc": "판마다 가장 값진 것이 묻힌 칸 하나가 처음부터 빛납니다.",
+        "effects": [
+          {
+            "stat": "mining.sense",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "mining",
+        "site": "mine.soljae_pit",
+        "ores": [13, 14],
+        "cracks": [8, 9],
+        "hardRatio": 0.3,
+        "strokes": 18,
+        "revealed": 5,
+        "get": 6
+      }
+    },
+    {
+      "id": "exam.carry",
+      "job": "job.carry",
+      "need": 20,
+      "title": "여덟 상자 고갯길",
+      "master": {
+        "name": "지게 대장 백근",
+        "emoji": "📦",
+        "look": {
+          "shirt": "#8a4a2f",
+          "hat": "scarf"
+        },
+        "line": "무거운 건 밑에, 깨지는 건 위에. 그다음은 허리로 받치는 걸세.",
+        "won": "그 허리면 산도 지겠어!",
+        "lost": "쌓는 차례부터 다시 생각해 봐."
+      },
+      "goal": "열한 개 가운데 여덟 개를 골라 싣고 고갯길을 넘으세요. 일곱 개 이상 성하게 가져오면 붙어요.",
+      "skill": {
+        "name": "겹지게",
+        "emoji": "🎒",
+        "desc": "상자를 하나 더 지고 가서 그만큼 품삯을 더 받습니다.",
+        "effects": [
+          {
+            "stat": "carry.extraBox",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "carry",
+        "site": "errand.timber",
+        "pile": 11,
+        "boxes": 8,
+        "heavy": 4,
+        "fragile": 3,
+        "wobble": 1.13,
+        "get": 7
+      }
+    },
+    {
+      "id": "exam.haggle",
+      "job": "job.haggle",
+      "need": 20,
+      "title": "깐깐한 여섯 손님",
+      "master": {
+        "name": "흥정 마님",
+        "emoji": "🗣️",
+        "look": {
+          "shirt": "#8a3a6a",
+          "hat": "none"
+        },
+        "line": "오늘 손님은 내가 골랐네. 얼굴을 보고 값을 부르게.",
+        "won": "어디 가서 굶을 일은 없겠네.",
+        "lost": "세게 부를 때와 내릴 때가 따로 있지."
+      },
+      "goal": "깐깐한 손님 여섯이 와요. 다섯 이상에게 팔고, 받은 값이 모두 합쳐 장터 값의 110%가 되면 붙어요.",
+      "skill": {
+        "name": "속마음 묻기",
+        "emoji": "👂",
+        "desc": "좌판을 볼 때마다 한 번, 손님에게 낼 수 있는 가장 높은 값을 물어봅니다.",
+        "effects": [
+          {
+            "stat": "haggle.ask",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "haggle",
+        "site": "stall.ferry_market",
+        "customers": [
+          "customer.elder",
+          "customer.regular",
+          "customer.cook",
+          "customer.elder",
+          "customer.sightseer",
+          "customer.regular"
+        ],
+        "goods": ["fish.mackerel"],
+        "slots": 3,
+        "sold": 5,
+        "ratio": 1.1
+      }
+    },
+    {
+      "id": "exam.farmcare",
+      "job": "job.farmcare",
+      "need": 15,
+      "title": "묵은 밭 살리기",
+      "master": {
+        "name": "밭두렁 할매",
+        "emoji": "🌱",
+        "look": {
+          "shirt": "#5a8a3c",
+          "hat": "scarf"
+        },
+        "line": "석 달 묵힌 밭이여. 다 하려 들지 말고 급한 것부터 혀.",
+        "won": "흙이 자네를 좋아하는구먼.",
+        "lost": "큰 풀 되기 전에 뽑았어야제."
+      },
+      "goal": "벌레와 잡초가 가득한 밭이에요. 손을 열두 번 써서 돌봄 점수 55점을 채우면 붙어요.",
+      "skill": {
+        "name": "약손",
+        "emoji": "🌿",
+        "desc": "다 자란 큰 잡초도 한 번에 뽑습니다.",
+        "effects": [
+          {
+            "stat": "farmcare.pull",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "farmcare",
+        "site": "field.naru",
+        "actions": 12,
+        "dry": 5,
+        "weeds": 5,
+        "bugs": 3,
+        "get": 0.55
+      }
+    },
+    {
+      "id": "exam.workshop",
+      "job": "job.workshop",
+      "need": 15,
+      "title": "여덟 번 달군 쇠",
+      "master": {
+        "name": "쇠울음 장인",
+        "emoji": "🔨",
+        "look": {
+          "shirt": "#5b3a2a",
+          "hat": "none",
+          "beard": true
+        },
+        "line": "풀무질은 다음 차례에 타오르네. 한 수 앞을 보고 두드리게.",
+        "won": "쇠가 우는 소리를 들었군.",
+        "lost": "지금 불 말고 다음 불을 보게."
+      },
+      "goal": "쇠를 여덟 차례 달구고 두드려요. 솜씨 점수 90점을 채우면 붙어요. 알맞은 눈금이 보통 때보다 좁아요.",
+      "skill": {
+        "name": "남김없는 손",
+        "emoji": "🔥",
+        "desc": "공방에서 모든 차례를 맞추면 한 묶음을 덤으로 만듭니다.",
+        "effects": [
+          {
+            "stat": "workshop.perfectExtra",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "workshop",
+        "slot": "slot.forge",
+        "bands": [46, 60, 72, 58, 70, 64, 50, 40],
+        "half": 4,
+        "drift": [-12, -2],
+        "get": 0.9
+      }
+    },
+    {
+      "id": "exam.dive",
+      "job": "job.dive",
+      "need": 15,
+      "title": "숨 두 번의 전복",
+      "master": {
+        "name": "먼바다 상군",
+        "emoji": "🤿",
+        "look": {
+          "shirt": "#24566e",
+          "hat": "none"
+        },
+        "line": "숨은 두 번뿐이야. 내려가기 전에 올라올 길부터 봐.",
+        "won": "바다가 자네 숨을 기억하겠어.",
+        "lost": "욕심이 숨보다 길면 안 되지."
+      },
+      "goal": "물질 두 번에 전복과 진주를 모두 다섯 개 이상 가져오면 붙어요. 숨을 아껴 깊이 다녀오세요.",
+      "skill": {
+        "name": "덤 물질",
+        "emoji": "🫧",
+        "desc": "물질을 한 번 더 합니다.",
+        "effects": [
+          {
+            "stat": "dive.extraDive",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "dive",
+        "site": "reef.deep",
+        "dives": 2,
+        "breath": 24,
+        "items": ["sea.abalone", "gem.pearl"],
+        "get": 5,
+        "rich": [14, 17]
+      }
+    },
+    {
+      "id": "exam.kitchen",
+      "job": "kitchen",
+      "need": 15,
+      "title": "널뛰는 아궁이",
+      "master": {
+        "name": "부뚜막 할멈",
+        "emoji": "🍲",
+        "look": {
+          "shirt": "#b0562b",
+          "hat": "scarf"
+        },
+        "line": "이 아궁이는 성질이 고약해. 달래 가며 끓여 봐.",
+        "won": "국물 맛을 보니 더 가르칠 게 없네.",
+        "lost": "확 부치지 말고 조금씩 부쳐."
+      },
+      "goal": "불길이 쉬지 않고 오르내리는 아궁이예요. 끓는 동안 불을 열에 여섯 이상 맞추면 붙어요.",
+      "skill": {
+        "name": "넉넉한 손",
+        "emoji": "🥣",
+        "desc": "하루에 처음 끓인 음식은 두 그릇이 나옵니다.",
+        "effects": [
+          {
+            "stat": "cooking.double",
+            "add": 1
+          }
+        ]
+      },
+      "test": {
+        "kind": "kitchen",
+        "ticks": 1080,
+        "marks": 11,
+        "swing": [0.2, 0.4],
+        "band": 0.09,
+        "get": 0.6,
+        "emojis": ["🐟", "🥬", "🍚"]
+      }
+    }
+  ]
+}

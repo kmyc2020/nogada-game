@@ -152,6 +152,8 @@ export function makeCarryPlan(
     { freq: 0.9 + rng.next() * 0.3, phase: rng.next() * Math.PI * 2, amp: swayBase * 0.5 },
   ];
 
+  // 겹지게(명장 시험)를 배웠으면 하나를 더 진다
+  const boxes = errand.boxes + Math.round(statValue(state, data, STAT.carryExtraBox));
   const moving = twistFor(state, data, 'moving', errandId);
   let pile: CarryBox[] | undefined;
   if (moving) {
@@ -161,7 +163,7 @@ export function makeCarryPlan(
       return k ? [{ kind, ...k }] : [];
     });
     const shares = kinds.map((k) => k.share);
-    pile = Array.from({ length: errand.boxes + moving.extra }, () => {
+    pile = Array.from({ length: boxes + moving.extra }, () => {
       const { kind, weight, pay } = kinds[pick.weightedIndex(shares)]!;
       return { kind, weight, pay };
     });
@@ -176,7 +178,7 @@ export function makeCarryPlan(
     jobId: config.id,
     errandId,
     errandName: errand.name,
-    boxes: errand.boxes,
+    boxes,
     payPerBox,
     fullBonusRatio: p.fullBonusRatio,
     walkMs,
@@ -197,7 +199,7 @@ export function makeCarryPlan(
     sway,
     pals,
     ...(pile ? { pile } : {}),
-    ...(treasure && { treasure: Math.round(errand.boxes * payPerBox * p.treasure.payMul) }),
+    ...(treasure && { treasure: Math.round(boxes * payPerBox * p.treasure.payMul) }),
   };
 }
 

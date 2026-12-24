@@ -12,7 +12,7 @@ import { twistFor } from '../happenings';
 import { isFullMatch, legendSight, omenFor, rollLegend, type LegendOmen } from '../legends';
 import { isSpoiled } from '../market';
 import { computeStats, statValue } from '../progression';
-import { canLand, rollFind, type Find } from '../rarity';
+import { canLand, isGreat, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
 import { palsFor, palUses, type Pal } from './pal';
@@ -78,6 +78,8 @@ export interface FishingPlan {
   rush: GameData['rarity']['fishing']['rush'];
   /** 안개 낀 날: 그림자가 흐릿하다 */
   haze?: boolean;
+  /** 쌍낚시(명장 시험): 처음 낚은 고기가 두 마리가 된다 */
+  twin?: true;
   /** 놓친 고기를 물어 오는 펫(M8-08e) */
   pals: Pal[];
 }
@@ -351,6 +353,7 @@ export function makeFishingPlan(
     pals,
     ...(hasTrick(state, data, config.id, 2) && { slack: true }),
     ...(omen && { omen }),
+    ...(stat(STAT.fishingTwin) > 0 && { twin: true as const }),
   };
 }
 
@@ -525,6 +528,9 @@ export function fishingRewards(plan: FishingPlan, result: FishingResult): Map<st
     const qty = result.catches.filter((c) => c.itemId === option.itemId).length;
     if (qty > 0) out.set(option.itemId, (out.get(option.itemId) ?? 0) + qty);
   }
+  const first = plan.twin && result.catches[0]?.itemId;
+  if (first && !(first === plan.find?.itemId && isGreat(plan.find.grade)))
+    out.set(first, out.get(first)! + 1);
   return out;
 }
 

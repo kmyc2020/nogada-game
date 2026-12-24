@@ -640,5 +640,47 @@
     "name": "펫 경험치",
     "default": 1,
     "note": "펫이 얻는 경험치 배율(M8-11b)"
+  },
+  {
+    "id": "fishing.twin",
+    "name": "쌍낚시",
+    "default": 0,
+    "note": "판마다 처음 낚은 고기가 두 마리가 된다(명장 시험)"
+  },
+  {
+    "id": "mining.sense",
+    "name": "돌빛 보기",
+    "default": 0,
+    "note": "처음부터 빛나는 값진 칸 수(명장 시험)"
+  },
+  {
+    "id": "carry.extraBox",
+    "name": "겹지게",
+    "default": 0,
+    "note": "더 지는 상자 수(명장 시험)"
+  },
+  {
+    "id": "farmcare.pull",
+    "name": "약손",
+    "default": 0,
+    "note": "큰 잡초를 한 번에 뽑는다(명장 시험)"
+  },
+  {
+    "id": "workshop.perfectExtra",
+    "name": "남김없는 손",
+    "default": 0,
+    "note": "모든 차례를 맞추면 더 나오는 묶음 수(명장 시험)"
+  },
+  {
+    "id": "dive.extraDive",
+    "name": "덤 물질",
+    "default": 0,
+    "note": "더 하는 물질 횟수(명장 시험)"
+  },
+  {
+    "id": "cooking.double",
+    "name": "넉넉한 손",
+    "default": 0,
+    "note": "하루 첫 음식이 더 나오는 그릇 수(명장 시험)"
   }
 ]

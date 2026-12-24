@@ -95,6 +95,7 @@ function Cook({ state, data }: WindowProps) {
     itemId: string;
     tier: number;
     fresh: boolean;
+    bowls: number;
     hints?: { itemId: string; mask: number }[];
   } | null>(null);
   const busy = !!state.jobs.active;
@@ -358,6 +359,7 @@ function Cook({ state, data }: WindowProps) {
             {lotName(data, { itemId: made.itemId, quality: made.tier })}
           </h2>
           {made.fresh && <p class="center accent">📖 {t.newDish}</p>}
+          {made.bowls > 1 && <p class="center accent">{t.bowls(made.bowls)}</p>}
           <p class="muted center">{dishOf(data, made.itemId)!.desc}</p>
           {made.hints?.map((hint) => (
             <p key={hint.itemId} class="notice center" data-testid="cook-hint">

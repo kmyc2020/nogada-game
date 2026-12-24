@@ -137,7 +137,7 @@ export function makeFarmcarePlan(
     size: p.size,
     actions: p.actions,
     weedGrowTurns: p.weedGrowTurns,
-    bigWeedTaps: p.bigWeedTaps,
+    bigWeedTaps: statValue(state, data, STAT.farmcarePull) > 0 ? 1 : p.bigWeedTaps,
     penalty: p.penalty,
     start,
     wild,

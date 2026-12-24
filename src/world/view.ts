@@ -95,6 +95,8 @@ export interface WorldView {
   fair: number;
   /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
   night: number | null;
+  /** 붙은 명장 시험의 수 */
+  passed: number;
   /** 부뚜막 곁에서 품고 있는 알들의 빛깔(M8-06c) */
   eggs: string[];
   /** 뒤를 따라오는 동료들(M5-05·M8-08e): 그림, 별식으로 자란 모습, 등급의 빛 */
@@ -227,6 +229,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.jobs.explore.unlock;
     case 'kitchen':
       return data.cooking.unlock;
+    case 'exams':
+      return { grade: data.exams.grade };
     case 'watch':
       return { grade: data.watch.grade };
     case 'shop':
@@ -465,6 +469,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
     night,
+    passed: state.exams.passed.length,
     fair: Math.max(0, data.fair.lanterns - daysToFair(data, day)),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({

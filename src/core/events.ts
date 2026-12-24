@@ -396,6 +396,8 @@ export type GameEvent =
       fame: number;
       tip: string | null;
     }
+  /** 명장 시험을 마쳤다(M9-20d) */
+  | { type: 'exam/finished'; id: string; passed: boolean }
   /** 달 없는 밤을 보냈다(M9-20c). first = 이 세기의 밤을 처음 지켰다 */
   | {
       type: 'watch/finished';
@@ -416,6 +418,8 @@ export type GameEvent =
       itemId: string;
       tier: number;
       score: number;
+      /** 나온 그릇 수(명장 시험의 넉넉한 손이면 둘) */
+      bowls: number;
       fresh: boolean;
       hints?: { itemId: string; mask: number }[];
     }
