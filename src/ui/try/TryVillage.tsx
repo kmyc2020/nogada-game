@@ -40,6 +40,8 @@ const PRESETS: Record<string, Preset> = {
       const rng = deriveRng(s.meta.seed, 'try.bag', 1, 0);
       const { pets, attrs, grades } = data.pets;
       for (const def of pets) {
+        // 전설은 알에서 깨어나는 것이라 `?try=egg`에서 본다
+        if (def.from?.egg) continue;
         const copies = def.rarity === 'epic' ? 1 : def.rarity ? 3 : 2;
         for (let i = 0; i < copies; i++) {
           const { cap } = grades[def.rarity ?? 'common'];
