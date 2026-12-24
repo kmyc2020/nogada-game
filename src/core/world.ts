@@ -74,11 +74,14 @@ function shuffleDeck(data: GameData, seed: string, nth: number): WeatherDef[] {
 
 export function weatherOn(data: GameData, fate: Fate, day: number): WeatherDef {
   const { seed, called } = fate;
-  const call = called?.day === day && data.world.weather.kinds.find((w) => w.id === called.id);
+  const { kinds } = data.world.weather;
+  const call = called?.day === day && kinds.find((w) => w.id === called.id);
   if (call) return call;
   const { seasonLength } = data.game.calendar;
   const nth = Math.floor((day - 1) / seasonLength);
-  return weatherDeck(data, seed, nth)[(day - 1) % seasonLength]!;
+  const own = weatherDeck(data, seed, nth)[(day - 1) % seasonLength]!;
+  // 용이 하늘의 날을 부른 날에는 일을 막는 날씨가 갠다(저절로 오는 하늘의 날은 weatherDeck이 비켜 준다)
+  return called?.day === day && own.closes?.length ? kinds.find((w) => !w.closes?.length)! : own;
 }
 
 /** 높은 산의 그날 날씨(M8-08c): 마을에 비가 오거나 흐리면 산에는 눈이 온다 */

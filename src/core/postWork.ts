@@ -7,12 +7,13 @@ import { picksValue, tierFor, dishFor, groupOf, type Ingredient } from './cookin
 import { applyCare, findOpens, hasGreenhouse, harvestYield, witherDay } from './farm';
 import { addToInventory, removeFromInventory } from './inventory';
 import { addSalePressure, quoteSale } from './market';
-import { hasWork, isPlainLot, orderOf, postPower } from './posts';
+import { hasWork, isPlainLot, orderOf, postCrew, postPower } from './posts';
+import { soarOf } from './pets';
 import { isUnlocked } from './progression';
 import { draftStockAt, stockAt } from './region';
 import type { Rng } from './rng';
 import type { GameState } from './state';
-import { storageFree } from './storage';
+import { storageCapacity, storageFree } from './storage';
 import { earn, type SettleStep } from './time';
 import { craftNight, productsInSeason, roundRandom } from './workers';
 import { recordCraftSale } from './workshop';
@@ -37,6 +38,8 @@ interface Night {
   post: PetPost;
   /** 힘 × 일터의 양 */
   effort: number;
+  /** 그중 새끼 용이 보탠 몫(M8-06e) */
+  dragon: number;
   day: number;
   rng: Rng;
   out: PostReport;
@@ -58,14 +61,22 @@ function store({ draft, data, post, out }: Night, itemId: string, qty: number, q
 }
 
 function gather(night: Night): void {
-  const { draft, data, post, day, rng, effort } = night;
+  const { draft, data, post, day, rng, effort, dragon } = night;
   const site = post.worksite ? data.workSiteById[post.worksite] : undefined;
   const products =
     post.products ?? (site ? productsInSeason(data, site, day, hasGreenhouse(draft, data)) : []);
   if (products.length === 0) return;
-  for (let n = roundRandom(effort, rng); n > 0; n--)
-    if (store(night, products[rng.weightedIndex(products.map((p) => p.weight))]!.item, 1) === 0)
-      break;
+  const pick = () => products[rng.weightedIndex(products.map((p) => p.weight))]!.item;
+  for (let n = roundRandom(effort - dragon, rng); n > 0; n--)
+    if (store(night, pick(), 1) === 0) break;
+  if (dragon <= 0) return;
+  // 용은 일터에서 뺄 수 없으니, 이튿날 일할 자리로 창고 절반은 비워 둔다
+  const keep = storageCapacity(draft, data, post.region) / 2;
+  for (let n = roundRandom(dragon, rng); n > 0; n--) {
+    const item = pick();
+    if (storageFree(draft, data, post.region) - volumeOf(data, item) < keep) break;
+    store(night, item, 1);
+  }
 }
 
 /** 정해 준 음식이 되는 가장 값싼 재료들. 모자라면 null */
@@ -228,9 +239,13 @@ export const postStep: SettleStep = {
     for (const post of data.pets.posts) {
       const effort = postPower(draft, data, post) * post.output;
       if (effort <= 0) continue;
+      const alone = postCrew(draft, data, post.id).length === 0;
+      // 펫을 두지도, 할 일을 정하지도 않은 곳은 용도 그냥 지나친다
+      if (alone && !hasWork(draft, data, post)) continue;
+      const dragon = alone ? effort : (soarOf(draft, data)?.soar.work ?? 0) * post.output;
       const out: PostReport = { postId: post.id, made: [], money: 0, stopped: null, field: null };
       if (hasWork(draft, data, post) || post.kind === 'craft' || post.kind === 'kitchen')
-        work({ draft, data, post, effort, day, rng: rng('posts', post.id), out });
+        work({ draft, data, post, effort, dragon, day, rng: rng('posts', post.id), out });
       else if (post.kind === 'cart') out.stopped = 'recipe';
       posts.push(out);
     }

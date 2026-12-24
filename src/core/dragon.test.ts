@@ -16,6 +16,7 @@ import { statValue } from './progression';
 import { itemCount } from './selectors';
 import { STAT } from './statIds';
 import { createInitialState, type GameState } from './state';
+import { storageCapacity, storageFree, storageUsed } from './storage';
 import { weatherOn } from './world';
 
 const data = getGameData();
@@ -161,5 +162,38 @@ describe('용 울음', () => {
     ).state;
     const next = { ...called, clock: { ...called.clock, day: 2 } };
     expect(doorBoss(next, data, field, door).foeId).toBe(RAGING);
+  });
+});
+
+describe('용의 밤일과 부른 하늘이 하루를 막지 않는다', () => {
+  const night = (s: GameState) => {
+    const r = reduce(s, { type: 'day/sleep' }, data);
+    return { state: r.state, posts: r.state.lastReport!.pets?.posts ?? [] };
+  };
+
+  it('용 혼자 모으는 일터는 창고를 절반 비워 둔다', () => {
+    let s = withDragon();
+    for (let i = 0; i < 3; i++) {
+      const { state, posts } = night(s);
+      expect(posts.map((p) => p.stopped).filter(Boolean)).toEqual([]);
+      s = state;
+      for (const region of ['region.mulbitnaru', 'region.soljae']) {
+        const half = storageCapacity(s, data, region) / 2;
+        expect(storageFree(s, data, region)).toBeGreaterThanOrEqual(Math.floor(half));
+        expect(storageUsed(s, data, region)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('일을 막는 날씨가 올 날에 하늘의 날을 부르면 날이 갠다', () => {
+    const s = withDragon();
+    const shut = (d: number) => (weatherOn(data, s.meta, d).closes ?? []).length > 0;
+    const day = Array.from({ length: 400 }, (_, i) => i + 2).find(shut)!;
+    const sky = data.world.sky.kinds.find((k) => k.look !== 'searoad')!.id;
+    const called = { ...s.meta, called: { day, id: sky } };
+    expect(weatherOn(data, called, day).closes ?? []).toEqual([]);
+    // 폭풍을 일부러 부른 것은 그대로 온다
+    const storm = weatherOn(data, s.meta, day).id;
+    expect(weatherOn(data, { ...s.meta, called: { day, id: storm } }, day).id).toBe(storm);
   });
 });
