@@ -1621,6 +1621,14 @@ function nextMove(p: DuelPlan, s: DuelState): void {
       return setPhase(s, 'gap', ENTER_MS);
     }
   }
+  // 조이기는 준비하다 끊겨도 다시 한다. 한 번 끊었다고 고비의 불길이 통째로 사라지지 않게
+  const squeeze = stagesOf(enemy)[f.stage - 1]?.enter?.find(
+    (id) => find(enemy.moves, id).kind === 'squeeze',
+  );
+  if (squeeze && f.queue.length === 0 && !s.hazards.some((h) => h.kind === 'edge')) {
+    f.queue = [squeeze];
+    return setPhase(s, 'gap', ENTER_MS);
+  }
   if (f.queue.length > 0) return beginMove(p, s);
   pickPhrase(p, s);
   setPhase(s, 'gap', enemy.gapMs);
@@ -2224,14 +2232,15 @@ function stepHazards(p: DuelPlan, s: DuelState, dt: number): void {
       const { foe } = s;
       if (s.t >= h.until) {
         const back = Math.atan2(foe.y - h.y, foe.x - h.x);
-        // 숨었거나 뛰어오른 적에게는 못 돌아간다
         h.vx = Math.cos(back) * h.speed;
         h.vy = Math.sin(back) * h.speed;
       }
       h.x = clamp(h.x + h.vx * dt, ARENA.left + h.r, ARENA.right - h.r);
       h.y = clamp(h.y + h.vy * dt, ARENA.top + h.r, ARENA.bottom - h.r);
       const home = Math.hypot(foe.x - h.x, foe.y - h.y) < duelEnemy(p).radius + 4;
-      if (s.t >= h.until && home && !foeIsAway(s)) {
+      // 숨었거나 뛰어오른 적에게는 못 돌아간다
+      const flying = foe.phase === 'act' && foeMove(p, s).kind === 'leap';
+      if (s.t >= h.until && home && !flying && !foeIsAway(s)) {
         const amount = Math.min(h.heal, foe.maxHp - foe.hp);
         foe.hp += amount;
         if (amount > 0) s.events.push({ type: 'foeHeal', amount });

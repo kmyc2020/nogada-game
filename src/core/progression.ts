@@ -38,8 +38,10 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
     const tool = gearInUse(state, data, slotId);
     if (tool) effects.push(...toolEffects(state, data, tool));
   }
-  // 꺼지지 않는 모닥불이 있으면 궂은 날에도 손님이 줄지 않는다(M8-06b)
-  const calm = villageChanges(state, data).flatMap((c) => c.calm);
+  // 꺼지지 않는 모닥불이 있는 마을에서는 궂은 날에도 손님이 줄지 않는다(M8-06b)
+  const calm = villageChanges(state, data)
+    .filter((c) => c.region === state.player.regionId)
+    .flatMap((c) => c.calm);
   effects.push(
     ...weatherOn(data, state.meta.seed, state.clock.day).effects.filter(
       (e) => !calm.includes(e.stat) || ('add' in e ? e.add > 0 : e.mul > 1),

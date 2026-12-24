@@ -192,6 +192,13 @@ describe('최종 보스 숯덩이(M8-06b)', () => {
     s.fields.doors[COAL] = 1;
     expect(villageChanges(s, data)).toMatchObject([{ door: COAL, art: 'bonfire' }]);
     expect(visitors()).toBe(wet + 1);
+    // 모닥불이 없는 마을에서는 그대로 준다
+    s.player.regionId = 'region.soljae';
+    const away = visitors();
+    s.fields.doors[COAL] = 0;
+    expect(visitors()).toBe(away);
+    s.fields.doors[COAL] = 1;
+    s.player.regionId = 'region.mulbitnaru';
     expect(statValue(s, data, 'carry.stability')).toBe(stable);
   });
 

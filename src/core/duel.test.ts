@@ -847,6 +847,34 @@ describe('큰 사냥의 공격(M8-06a)', () => {
       expect(e.some((x) => x.type === 'snuff')).toBe(true);
     });
 
+    it('뛰어올라 있는 동안에는 불씨가 못 돌아간다', () => {
+      const gain = (move: string, phase: 'act' | 'recover') => {
+        const s = facing(q, 'move.brood', 'windup', 0, 150);
+        s.foe.hp = s.foe.maxHp / 2;
+        press(q, s, {});
+        const { hp } = s.foe;
+        Object.assign(s.me, { x: 20, y: 470 });
+        for (const h of s.hazards)
+          if (h.kind === 'coal') Object.assign(h, { x: s.foe.x, y: s.foe.y, until: s.t });
+        Object.assign(s.foe, { queue: [move], phase, from: s.t, until: 1e9 });
+        Object.assign(s.foe, { sx: s.foe.x, sy: s.foe.y, tx: s.foe.x, ty: s.foe.y });
+        run(q, s, 100);
+        return s.foe.hp - hp;
+      };
+      expect(gain('move.slam', 'act')).toBe(0);
+      expect(gain('move.brood', 'recover')).toBeGreaterThan(0);
+    });
+
+    it('조이기를 준비하다 끊겨도 다시 해서, 마지막 고비에는 꼭 불길이 온다', () => {
+      const s = facing(q, 'move.squeeze', 'stunned', 200, 150);
+      Object.assign(s.foe, { stage: 3, hp: s.foe.maxHp * 0.2 });
+      Object.assign(s.me, { hp: 1e6, maxHp: 1e6 });
+      run(q, s, 3000);
+      expect(s.hazards.filter((h) => h.kind === 'edge')).toHaveLength(1);
+      run(q, s, 6000);
+      expect(s.hazards.filter((h) => h.kind === 'edge')).toHaveLength(1);
+    });
+
     it('불길은 조여 오기 전에 알려 주고, 가장자리에 서 있으면 다친다', () => {
       const start = (x: number) => {
         const s = facing(q, 'move.squeeze', 'windup', 0, 150);
