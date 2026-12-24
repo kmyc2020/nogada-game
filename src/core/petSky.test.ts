@@ -39,13 +39,17 @@ describe('하늘 날기', () => {
     expect(act(s, { type: 'sky/take', isle: isles[0]!.def.id }).no).toBe('nothing-here');
     let now = act(s, { type: 'sky/fly', pet: 1 }).state;
     expect(now.clock.hour).toBe(s.clock.hour + 1);
-    expect(act(now, { type: 'sky/fly', pet: 1 }).no).toBe('sky-done');
     for (const { def, loot } of isles) {
       const { itemId, qty } = loot[0]!;
       const had = itemCount(now, itemId);
       const r = act(now, { type: 'sky/take', isle: def.id });
       expect(r.events[0]).toMatchObject({ type: 'sky/taken', isle: def.id, first: true });
       now = r.state;
+      // 섬이 남았으면 시간을 더 쓰지 않고 이어 난다
+      const more = act(now, { type: 'sky/fly', pet: 1 });
+      expect(more.no).toBe(now.pets.sky.got.length < 3 ? null : 'sky-done');
+      expect(more.state.clock).toEqual(now.clock);
+      expect(more.state.pets.sky).toEqual(now.pets.sky);
       expect(itemCount(now, itemId)).toBe(had + qty);
       expect(act(now, { type: 'sky/take', isle: def.id }).no).toBe('already-done');
     }

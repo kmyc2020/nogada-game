@@ -301,9 +301,10 @@ describe('손에 넣기', () => {
   it('귀한 것은 동료가 더 주워 오지 않는다', () => {
     expect(data.pets.pets.every((p) => !hasPet(fresh(), p.id))).toBe(true);
     const graded = data.items.filter((i) => i.rarity).map((i) => i.id);
-    // 새끼 용의 알에 바치는 것과 상한에 쓰는 해 조각은 주워 오는 것이 아니다
+    // 새끼 용의 알에 바치는 것과 상한에 쓰는 해 조각은 주워 오는 것이 아니다.
+    // 하늘 섬의 보물은 내가 날아가서 연다(하루 값의 한도는 petSky.test.ts)
     const text = JSON.stringify(data.pets, (key, v) =>
-      ['offer', 'past', 'cost'].includes(key) ? undefined : v,
+      ['offer', 'past', 'cost', 'sky'].includes(key) ? undefined : v,
     );
     expect(graded.filter((id) => text.includes(id))).toEqual([]);
   });

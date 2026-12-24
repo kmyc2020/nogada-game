@@ -173,3 +173,4 @@
 - [M9-02] 하나 꽂기(저장 43 `pin`, v1.1.0): 계산 `core/pin.ts`, 쪽지·단추 `village/PinNote.tsx`. 필드의 `props`는 `data/fieldProps.ts`로 따로 받음(콘텐츠 95 → 88KB)
 - [M9-03] v1.2.0(저장 44 `inn`): 주막 씨름판 `core/inn.ts`·`innWrestle.ts`, 굴의 힘 마흔 `core/denStats.ts`, 활 `combat.json style.bow`(화살은 `duel.ts stepArrow`), 소리 `src/audio/`(음원 없이 WebAudio로 만듦, 규칙은 소리를 모름). 활은 덜 맞는 무기라 승률이 두 배로 뛰어, 피해나 사거리를 줄이는 대신 맞으면 1.5배 아프게 함. 되돌아오는 화살은 돌을 도는 중에 담겨 사라지던 것을 고침
 - [M9-04] v1.3.0(저장 45): 자라기 `pets.ts petForm·petGifts`, 재주·장비 `petSkills.ts`, 이름·빛깔·새끼 `petNest.ts`(새끼는 정수도 돈도 안 됨), 놀아 주기 `minigames/petplay`, 온천 `minigames/spa`. 약한 적은 전설 펫을 보면 달아나다 떪(`field isScared`). 들이받는 펫이 소수점 오차로 적 코앞에서 멈추던 것을 고침
+- [M9-05] v1.4.0(저장 46): 큰 재주 `duel/burst`, 큰 부탁 `petFavor.ts`, 알아보기 `createAwe`(장면마다 하나), 타는 맛 `pets.ts mountOf`·`map.ts rideWalk`(타야 닿는 곳은 열린 뒤에도 늘 타야 함), 하늘 `petSky.ts`·`minigames/sky`. `rarity.test`의 '펫이 귀한 것을 안 줍는다'에서 하늘 섬만 뺌(내가 날아가 여는 것)

@@ -37,10 +37,14 @@ export function skyIsles(state: GameState, data: GameData): TodayIsle[] {
   });
 }
 
+/** 오늘 이미 떠났는지. 섬이 남았으면 시간을 더 쓰지 않고 이어 난다 */
+export const flewToday = (state: GameState): boolean => state.pets.sky.day === state.clock.day;
+
 export function skyBlock(state: GameState, data: GameData, no: number): RejectReason | null {
   if (!petOf(state, data, no)?.def.ride?.sky) return 'unknown-pet';
   if (state.jobs.active) return 'job-in-progress';
-  if (state.pets.sky.day === state.clock.day) return 'sky-done';
-  if (!canSpendHours(state, data, data.pets.sky.hours)) return 'not-enough-time';
+  const again = flewToday(state);
+  if (again && state.pets.sky.got.length >= data.pets.sky.count) return 'sky-done';
+  if (!again && !canSpendHours(state, data, data.pets.sky.hours)) return 'not-enough-time';
   return storageFree(state, data) < data.pets.sky.count * 6 ? 'storage-full' : null;
 }

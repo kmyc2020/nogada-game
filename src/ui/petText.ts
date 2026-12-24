@@ -108,6 +108,7 @@ export const petText = {
     title: '하늘 날기',
     desc: '등에 타고 구름 위로 날아올라, 오늘 떠 있는 섬 셋의 보물을 찾습니다.',
     go: (hours: number) => `날아오르기 (${hours}시간)`,
+    again: '이어 날기',
     tomorrow: '오늘은 다 날았어요. 내일은 다른 섬이 떠요.',
     late: '오늘은 날이 저물었어요',
     full: '창고를 조금 비우고 떠나세요',

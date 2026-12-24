@@ -105,7 +105,7 @@ import { mendGear, mendTool, payRepair, repairBlock, repairCost, settleWear } fr
 import { isCraftedItem, recordCraftSale, usableLot } from './workshop';
 import { arriveAt, cargoVolume, planTrip, travel, tripBlock } from './region';
 import { cryBlock } from './cry';
-import { skyBlock, skyIsles } from './petSky';
+import { flewToday, skyBlock, skyIsles } from './petSky';
 import { doFavor, petFavorBlock } from './petFavor';
 import { eggBlock, feedEgg, petOfEgg } from './eggs';
 import {
@@ -1258,6 +1258,7 @@ const handlers: HandlerTable = {
     const { data, before } = ctx;
     const block = skyBlock(before, data, pet);
     if (block) return ctx.reject(block);
+    if (flewToday(before)) return;
     spendHours(draft, data, data.pets.sky.hours);
     draft.pets.sky.day = draft.clock.day;
     draft.pets.sky.got = [];

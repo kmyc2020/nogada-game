@@ -28,6 +28,8 @@ export interface SkyPlan {
     name: string;
     emoji: string;
     color: string;
+    /** 아까 이미 다녀온 섬 */
+    open: boolean;
     loot: { emoji: string; qty: number }[];
   }[];
 }
@@ -56,7 +58,7 @@ export function createSkyScene(plan: SkyPlan, ctx: SceneContext<SkyResult>): Sce
   const label = (key: string) => ctx.labels[key] ?? key;
   const rng = createRng(plan.seed, 'sky.scene');
   const map = skyMap(plan.seed, plan.isles.length);
-  const isles = plan.isles.map((def, i) => ({ def, ...map.isles[i]!, open: false }));
+  const isles = plan.isles.map((def, i) => ({ def, ...map.isles[i]!, open: def.open }));
   type Isle = (typeof isles)[number];
   const rings = map.rings.map((r) => ({ ...r, usedAt: -1e9 }));
   const storms = map.storms.map((s) => ({ ...s, home: { x: s.x, y: s.y }, a: rng.range(0, 6.28) }));
@@ -192,14 +194,15 @@ export function createSkyScene(plan: SkyPlan, ctx: SceneContext<SkyResult>): Sce
     }
     notes = notes.filter((n) => now - n.at < 1900);
     if (landing) return stepLand();
-    if (now >= byeAt || cmd.eat) return finish();
+    const isle = near();
+    // 다른 곳에서 '들어가기'인 E도 섬 곁에서는 내려앉는다
+    if (now >= byeAt || (cmd.eat && !isle)) return finish();
     if (controls.tap) {
       const c = cam();
       target = { x: c.x + controls.tap.x, y: c.y + controls.tap.y };
     }
     fly(dtMs / 1000, { x: cmd.moveX, y: cmd.moveY, boost: cmd.dash });
-    const isle = near();
-    if (cmd.attackPressed && isle) land(isle);
+    if ((cmd.attackPressed || cmd.eat) && isle) land(isle);
     if (now - (trail.at(-1)?.at ?? 0) > 45) trail.push({ x: me.x, y: me.y + 10, at: now });
     while (trail[0] && now - trail[0].at > 700) trail.shift();
   }

@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { seasonOf } from '../../core/calendar';
 import { petLook, type Pet } from '../../core/pets';
-import { skyBlock, skyIsles } from '../../core/petSky';
+import { flewToday, skyBlock, skyIsles } from '../../core/petSky';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -30,6 +30,7 @@ export function SkyRide({ pet, state, data }: { pet: Pet; state: GameState; data
               name: def.name,
               emoji: def.emoji,
               color: def.color,
+              open: flewToday(state) && state.pets.sky.got.includes(def.id),
               loot: loot.map((l) => ({ emoji: data.itemById[l.itemId]!.emoji, qty: l.qty })),
             })),
           }
@@ -59,7 +60,9 @@ export function SkyRide({ pet, state, data }: { pet: Pet; state: GameState; data
             ? t.late
             : block === 'storage-full'
               ? t.full
-              : t.go(sky.hours)}
+              : flewToday(state)
+                ? t.again
+                : t.go(sky.hours)}
         </button>
       )}
       <span class="muted small">{t.seen(state.pets.sky.seen.length, sky.isles.length)}</span>
