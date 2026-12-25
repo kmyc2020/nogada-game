@@ -11,7 +11,7 @@
 | `docs/MILESTONES.md` | 사용자가 GitHub에서 보는 단계 목록. 조각이 끝날 때 여기에도 체크하고, 쉬운 말로만 적는다 |
 | `docs/PLAN.md` §8 | 맡은 작업 줄과 그 줄이 가리키는 절만(`grep -n '^##'`로 찾는다) |
 | `docs/STORY.md` | 이야기와 새 고장을 만들 때. 반전은 `docs/STORY-SECRET.md`에만 있고 **사용자에게 말하지 않는다**(직접 보기로 함) |
-| `docs/design/README.md`와 맡은 장 | M9-61~95를 만들 때. **적힌 대로 만들고, 고르거나 바꾸지 않는다** |
+| `docs/design/README.md`와 맡은 장 | M9-61~103을 만들 때. **적힌 대로 만들고, 고르거나 바꾸지 않는다** |
 | `docs/LOOP.md` · `docs/FUN.md` | 새 놀이를 만들 때 FUN §4, 나머지는 그 절만 |
 | `docs/IDEAS.md` | M9에서 맡은 칸(`17가` 꼴)만. 사용자가 고른 것이 무엇인지 있다 |
 | `docs/PROCESS.md` | 일하는 방법을 바꾸거나 돌아볼 때 |
