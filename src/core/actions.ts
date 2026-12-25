@@ -143,6 +143,8 @@ export type Action =
   /** 숨은 곳을 처음 봤다 / 열어서 안의 것을 꺼낸다 */
   | { type: 'field/spot'; secret: string }
   | { type: 'field/secret'; secret: string }
+  /** 철에만 열리는 길을 끝까지 다녀왔다(M9-50b) */
+  | { type: 'field/way'; id: string }
   /** 이 필드의 노가다 자리에서 한 판 시작. 끝은 job/complete */
   | { type: 'field/work' }
   /** 이정표 돌: 가 본 문 앞으로 바로 간다 */

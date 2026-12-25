@@ -52,6 +52,7 @@ import notes from './notes.json';
 import night from './night.json';
 import fete from './fete.json';
 import cases from './cases.json';
+import ways from './ways.json';
 import court from './court.json';
 import ring from './ring.json';
 import type { RawGameData } from './schema';
@@ -99,6 +100,7 @@ export const rawGameData: RawGameData = {
   night,
   fete,
   cases,
+  ways,
   court,
   ring,
   legends,

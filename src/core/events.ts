@@ -287,6 +287,7 @@ export type GameEvent =
   /** 큰 사냥의 흔적을 찾음(M8-06a) */
   | { type: 'hunt/trace'; door: string; field: string; found: number; need: number }
   | { type: 'field/spotted'; secret: string }
+  | { type: 'field/way-done'; id: string; prize: string | null }
   | {
       type: 'field/secret-taken';
       secret: string;
