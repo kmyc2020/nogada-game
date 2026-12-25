@@ -1,0 +1,52 @@
+{
+  "note": "걸어 들어가는 전시관 (M9-40e, IDEAS 23가). 규칙은 core/museum.ts",
+  "fame": {
+    "every": 10,
+    "add": 1
+  },
+  "guests": {
+    "every": 9,
+    "max": 9
+  },
+  "rooms": [
+    {
+      "id": "museum.water",
+      "name": "어항 방",
+      "emoji": "🐠",
+      "wall": "#2f6173",
+      "floor": "#b9d3d6",
+      "opens": 0,
+      "all": ["fish", "sea"],
+      "more": ["lord"]
+    },
+    {
+      "id": "museum.stone",
+      "name": "돌과 보석 방",
+      "emoji": "💎",
+      "wall": "#4a4270",
+      "floor": "#cfc8de",
+      "opens": 10,
+      "all": ["ore", "gem"]
+    },
+    {
+      "id": "museum.forest",
+      "name": "숲과 전설의 방",
+      "emoji": "🌿",
+      "wall": "#4d6b45",
+      "floor": "#d6d9b4",
+      "opens": 25,
+      "all": ["herb", "wood"],
+      "fine": ["crop", "ware"]
+    },
+    {
+      "id": "museum.hunt",
+      "name": "사냥과 펫의 방",
+      "emoji": "🐾",
+      "wall": "#7a4a35",
+      "floor": "#dfc8a4",
+      "opens": 45,
+      "all": ["loot"],
+      "more": ["boss", "pet"]
+    }
+  ]
+}

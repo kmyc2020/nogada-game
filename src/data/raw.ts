@@ -40,6 +40,7 @@ import fair from './fair.json';
 import inn from './inn.json';
 import wanderers from './wanderers.json';
 import watch from './watch.json';
+import museum from './museum.json';
 import exams from './exams.json';
 import cards from './cards.json';
 import tavern from './tavern.json';
@@ -83,6 +84,7 @@ export const rawGameData: RawGameData = {
   inn,
   wanderers,
   watch,
+  museum,
   exams,
   cards,
   tavern,

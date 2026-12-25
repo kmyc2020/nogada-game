@@ -400,6 +400,7 @@ for (const kind of [
   'tavern',
   'feud',
   'auction',
+  'museum',
 ])
   test(`맛보기: ${kind} 고르는 화면은 끝까지 내려가 맨 아래 단추가 보인다`, async ({ page }) => {
     await page.goto(`/?try=${kind}`);

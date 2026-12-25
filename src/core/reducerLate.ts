@@ -129,6 +129,7 @@ import { ringBlock, ringMaster } from './ring';
 import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
 import { canSwap } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
+import { MUSEUM_STEPS, museumFame } from './museum';
 import { changeReputation } from './reputation';
 import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
 import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
@@ -1102,6 +1103,12 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
   'spa/heard': (draft) => {
     draft.pets.spa += 1;
+  },
+  'museum/visit': (draft, _action, { before, data }) => {
+    const owed = museumFame(before, data);
+    if (owed.steps === 0) return;
+    draft.stats[MUSEUM_STEPS] = (draft.stats[MUSEUM_STEPS] ?? 0) + owed.steps;
+    changeReputation(draft, data, owed.add);
   },
   'pet/build': (draft, _action, ctx) => {
     const { data, before } = ctx;
