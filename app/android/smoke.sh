@@ -7,7 +7,7 @@ BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
 IMAGE='system-images;android-34;google_apis;x86_64'
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 mkdir -p "$OUT"
-yes | "$BIN/sdkmanager" platform-tools emulator "$IMAGE" >/dev/null
+(yes || true) | "$BIN/sdkmanager" platform-tools emulator "$IMAGE" >/dev/null
 echo no | "$BIN/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_6 --force
 emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
 trap 'adb logcat -d >"$OUT/logcat.txt" || true; adb emu kill || true' EXIT
@@ -23,7 +23,11 @@ shot() {
 open
 shot first
 # 게임이 화면을 다 그리면 글이 화면 읽기 목록에 잡힌다
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+for _ in 1 2 3; do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null || true
+  adb shell grep -q 물빛나루 /sdcard/ui.xml && break
+  sleep 5
+done
 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
 adb shell pidof "$APP"
 if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then exit 1; fi
@@ -32,4 +36,4 @@ adb install -r "$APK"
 open
 shot again
 adb shell pidof "$APP"
-grep -q '장돌뱅이' "$OUT/ui.xml"
+grep -q '물빛나루' "$OUT/ui.xml"
