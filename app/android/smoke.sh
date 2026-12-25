@@ -33,9 +33,17 @@ done
 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
 adb shell pidof "$APP"
 if adb logcat -d | grep -E "FATAL EXCEPTION|CONSOLE.*(Uncaught|Error)"; then exit 1; fi
-# 덮어 설치하고 다시 열리는지
-adb install -r "$APK"
+why() {
+  adb logcat -d -b main,system,crash | grep -E "nogada|FATAL|Fatal signal|has died|lowmemorykiller" | tail -60 | cut -c1-260
+}
+# 껐다 켜도, 덮어 설치하고 켜도 열리는지
+adb shell am force-stop "$APP"
 open
-shot again
-adb shell pidof "$APP"
+shot reopen
+adb shell pidof "$APP" || { why; exit 1; }
+adb install -r "$APK"
+sleep 10
+open
+shot update
+adb shell pidof "$APP" || { why; exit 1; }
 grep -q '물빛나루' "$OUT/ui.xml"
