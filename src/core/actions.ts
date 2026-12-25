@@ -107,6 +107,8 @@ export type Action =
   | { type: 'pet/meet-young' }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
+  /** 전시관을 둘러봤다. 새로 찬 만큼 평판이 오른다 (M9-40e) */
+  | { type: 'museum/visit' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */
   | { type: 'pet/post'; pet: number; post: string | null }
   /** 일터를 분야와 힘에 맞춰 한 번에 채운다 */

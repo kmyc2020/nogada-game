@@ -3866,6 +3866,7 @@ export const placeWindowSchema = z.strictObject({
     'ring',
     'watch',
     'exams',
+    'museum',
   ]),
   site: contentId.optional(),
 });
@@ -4819,6 +4820,36 @@ export const watchSchema = z.strictObject({
 });
 export type WatchConfig = z.infer<typeof watchSchema>;
 
+// ── museum.json: 걸어 들어가는 전시관 (M9-40e, IDEAS 23가) ────
+export const museumSchema = z.strictObject({
+  note: z.string().optional(),
+  /** 전시품이 이만큼 찰 때마다 평판이 add만큼 오른다 */
+  fame: z.strictObject({ every: z.number().int().positive(), add: z.number().int().positive() }),
+  /** 전시품이 이만큼 찰 때마다 구경꾼이 한 사람 는다 */
+  guests: z.strictObject({ every: z.number().int().positive(), max: z.number().int().positive() }),
+  /** 들어가는 문에서 가까운 방부터 */
+  rooms: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        wall: color,
+        floor: color,
+        /** 전시관 전체에 전시품이 이만큼 차면 열린다 */
+        opens: z.number().int().nonnegative(),
+        /** 이 분류의 물건을 모두 놓는다 */
+        all: z.array(z.string()),
+        /** 이 분류에서는 등급이 있는 귀한 것만 */
+        fine: z.array(z.string()).default([]),
+        /** 물건 말고 놓는 것: 물의 주인, 우두머리, 펫 */
+        more: z.array(z.enum(['lord', 'boss', 'pet'])).default([]),
+      }),
+    )
+    .min(1),
+});
+export type MuseumConfig = z.infer<typeof museumSchema>;
+
 // ── exams.json: 명장 시험 여덟 가지 (M9-20d, IDEAS 12나) ────
 const some = z.number().int().positive();
 const part = z.number().positive().max(1);
@@ -5449,6 +5480,7 @@ export interface RawGameData {
   inn: unknown;
   wanderers: unknown;
   watch: unknown;
+  museum: unknown;
   exams: unknown;
   cards: unknown;
   tavern: unknown;
@@ -5509,6 +5541,7 @@ export const FILE_SCHEMAS = {
   inn: innSchema,
   wanderers: wanderersSchema,
   watch: watchSchema,
+  museum: museumSchema,
   exams: examsSchema,
   cards: cardsSchema,
   tavern: tavernSchema,

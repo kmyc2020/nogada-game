@@ -72,6 +72,7 @@ import {
   type InnConfig,
   type WanderersConfig,
   type WatchConfig,
+  type MuseumConfig,
   type ExamsConfig,
   type CardsConfig,
   type TavernConfig,
@@ -209,6 +210,7 @@ export interface GameData {
   inn: InnConfig;
   wanderers: WanderersConfig;
   watch: WatchConfig;
+  museum: MuseumConfig;
   exams: ExamsConfig;
   cards: CardsConfig;
   tavern: TavernConfig;
@@ -293,6 +295,7 @@ const FILE_NAMES = {
   inn: 'inn.json',
   wanderers: 'wanderers.json',
   watch: 'watch.json',
+  museum: 'museum.json',
   exams: 'exams.json',
   cards: 'cards.json',
   tavern: 'tavern.json',
@@ -482,6 +485,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
+  const museum = parseFile(FILE_SCHEMAS.museum, raw.museum, FILE_NAMES.museum, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
   const fame = parseFile(FILE_SCHEMAS.fame, raw.fame, FILE_NAMES.fame, issues);
@@ -530,6 +534,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !inn ||
     !wanderers ||
     !watch ||
+    !museum ||
     !exams ||
     !cards ||
     !tavern ||
@@ -2278,6 +2283,21 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     indexById(inn.rivals, file, (i) => `rivals[${i}].id`, issues);
   }
 
+  // museum: 물건 분류가 있는지, 한 물건이 두 방에 놓이지 않는지
+  {
+    const seen = new Set<string>();
+    museum.rooms.forEach((r, i) => {
+      if (i > 0 && r.opens <= museum.rooms[i - 1]!.opens)
+        push(FILE_NAMES.museum, `rooms[${i}].opens`, '앞방보다 늦게 열려야 합니다');
+      for (const c of [...r.all, ...r.fine]) {
+        if (!market.categories[c] || seen.has(c))
+          push(FILE_NAMES.museum, `rooms[${i}]`, `없거나 겹친 분류입니다: ${c}`);
+        seen.add(c);
+      }
+    });
+    indexById(museum.rooms, FILE_NAMES.museum, (i) => `rooms[${i}].id`, issues);
+  }
+
   // watch: 지역·재료·이웃이 있는지
   {
     const file = FILE_NAMES.watch;
@@ -3231,6 +3251,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       inn,
       wanderers,
       watch,
+      museum,
       exams,
       cards,
       tavern,
