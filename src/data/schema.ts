@@ -5473,6 +5473,30 @@ export const casesSchema = z.strictObject({
   list: z.array(caseSchema).min(1),
 });
 export type CasesConfig = z.infer<typeof casesSchema>;
+
+// ── ways.json: 철에만 열리는 길 (M9-50b, IDEAS 34가) ────────────────
+const waySchema = z.strictObject({
+  id: z.enum(['way.raft', 'way.ice', 'way.leaf']),
+  name,
+  emoji,
+  /** 이 철에만 필드에 들머리가 보인다 */
+  season: contentId,
+  field: contentId,
+  /** 들머리 앞에 서는 자리와 그림이 놓이는 자리 */
+  at: point,
+  look: point,
+  /** 처음 끝까지 가면 받는 집 장식 */
+  prize: pieceSchema,
+});
+export type WayDef = z.infer<typeof waySchema>;
+/** minutes: 끝까지 가면 흐르는 시간. newsDays: 철이 바뀌고 며칠 동안 소식이 들리는지 */
+export const waysSchema = z.strictObject({
+  note,
+  minutes: count,
+  newsDays: count,
+  list: z.array(waySchema).min(1),
+});
+export type WaysConfig = z.infer<typeof waysSchema>;
 // ── court.json: 고을 원님과 철마다 하나 고르기 (M9-40h, IDEAS 40) ─────────
 export const courtSchema = z.strictObject({
   note,
@@ -5640,6 +5664,7 @@ export interface RawGameData {
   night: unknown;
   fete: unknown;
   cases: unknown;
+  ways: unknown;
   court: unknown;
   ring: unknown;
   fame: unknown;
@@ -5704,6 +5729,7 @@ export const FILE_SCHEMAS = {
   night: nightSchema,
   fete: feteSchema,
   cases: casesSchema,
+  ways: waysSchema,
   court: courtSchema,
   ring: ringSchema,
 } as const;

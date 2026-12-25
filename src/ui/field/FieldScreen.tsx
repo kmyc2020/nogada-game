@@ -22,10 +22,11 @@ import type { ReportReply } from '../../minigames/engine/types';
 import type { FieldPlan, RoadReply } from '../../minigames/field';
 import { isDusk, roadBlocks, roadFoe, roadNow } from '../../core/road';
 import { secretKey } from '../../core/secrets';
+import { wayHere } from '../../core/ways';
 import { isSealed } from '../../core/hunts';
 import { useGame, useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
-import type { FoeCard } from '../../data/schema';
+import type { FoeCard, WayDef } from '../../data/schema';
 import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
 import { fieldText } from '../fieldText';
@@ -43,6 +44,8 @@ import { meetInfo } from '../village/meet';
 import { PinNote } from '../village/PinNote';
 import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
+import { WayDialog, WayRun } from './WayRun';
+import { wayText } from '../wayText';
 import { NoteWindow } from '../windows/note';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
@@ -69,6 +72,8 @@ function startAt(data: GameData, field: FieldDef, from: string | null): [number,
   if (from === FROM_HOLE) return [data.abyss.hole[0], data.abyss.hole[1] + 62];
   // 노가다 자리에서 한 판 하고 나면 그 자리에서 이어 간다
   if (from === field.work?.id) return [...field.work!.at];
+  const way = data.ways.list.find((w) => w.id === from);
+  if (way) return [...way.at];
   if (from === field.id) return [field.fire[0], field.fire[1] + 54];
   const door = field.doors.find((d) => d.id === from);
   if (door) return [door.at[0], door.at[1] + 70];
@@ -135,6 +140,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
           name: field.work.name,
         }
       : null,
+    way: wayHere(state, data),
     keys: Object.fromEntries(field.secrets.map((s) => [s.id, secretKeyEmoji(data, s)])),
     bag: out.haul.reduce(
       (all, l) => ({ ...all, [l.itemId]: (all[l.itemId] ?? 0) + l.qty }),
@@ -216,8 +222,10 @@ export function FieldScreen(props: {
   const { late } = v;
   setWear(v.wear);
   const [open, setOpen] = useState<
-    'map' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | 'note' | { peek: PlanDoor } | null
+    'map' | 'way' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | 'note' | { peek: PlanDoor } | null
   >(late ? 'dusk' : null);
+  /** 철에만 열리는 길을 가는 중(M9-50b). 숲은 내려 두었다가 그 앞에서 다시 연다 */
+  const [way, setWay] = useState<WayDef | null>(null);
   /** 방금 파낸 쪽지의 상자(M9-30i) */
   const dugUp = useRef<NoteFound | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -261,6 +269,7 @@ export function FieldScreen(props: {
         from.current = work!.id;
         props.onWork?.(work!.job, work!.site);
       },
+      enterWay: () => setOpen('way'),
       atHole: () => setOpen('hole'),
       ...(v.floor === 0 && { dig: digHere, digs: () => game.getState().note.held }),
       meetWanderer: () =>
@@ -294,7 +303,7 @@ export function FieldScreen(props: {
         },
       }
     );
-  }, [v.field, v.day, v.floor, v.boons, props.away]);
+  }, [v.field, v.day, v.floor, v.boons, props.away, way]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), TOAST_MS);
@@ -309,7 +318,8 @@ export function FieldScreen(props: {
     const racing = (s: GameState) => typeof abyssOf(s)?.trial === 'number';
     const soon = !!before.fields.out && !racing(before) && isDusk(before, data);
     // 다음 필드는 떠나온 곳의 길목에서 시작한다. 야영하면 같은 곳이다
-    from.current = action.type === 'abyss/up' ? FROM_HOLE : wasIn;
+    from.current =
+      action.type === 'abyss/up' ? FROM_HOLE : action.type === 'field/way' ? action.id : wasIn;
     const events = game.dispatch(action);
     const after = game.getState();
     for (const e of events) if (e.type === 'pet/joined') joined.current = e;
@@ -339,27 +349,29 @@ export function FieldScreen(props: {
       // 한꺼번에 온 소식은 한 칸에 모아 서로 덮지 않게 한다
       const news = [
         ...events.flatMap((e) =>
-          e.type === 'self/leveled'
-            ? [`⭐ ${text.village.mirror.up(e.level, after.self.auto)}`]
-            : e.type === 'fame/raised'
-              ? [raisedText(data, e)]
-              : e.type === 'field/road-met'
-                ? [roadToast(e.event, e.choice)]
-                : e.type === 'pet/joined'
-                  ? [joinedText(data, e)]
-                  : e.type === 'pet/egg'
-                    ? [eggText(data, e.itemId)]
-                    : e.type === 'pet/leveled'
-                      ? [
-                          `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
-                        ]
-                      : e.type === 'gear/skilled'
-                        ? [skilledText(data, e)]
-                        : e.type === 'gear/awakened'
-                          ? [
-                              `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
-                            ]
-                          : [],
+          e.type === 'field/way-done'
+            ? [wayNews(e)]
+            : e.type === 'self/leveled'
+              ? [`⭐ ${text.village.mirror.up(e.level, after.self.auto)}`]
+              : e.type === 'fame/raised'
+                ? [raisedText(data, e)]
+                : e.type === 'field/road-met'
+                  ? [roadToast(e.event, e.choice)]
+                  : e.type === 'pet/joined'
+                    ? [joinedText(data, e)]
+                    : e.type === 'pet/egg'
+                      ? [eggText(data, e.itemId)]
+                      : e.type === 'pet/leveled'
+                        ? [
+                            `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
+                          ]
+                        : e.type === 'gear/skilled'
+                          ? [skilledText(data, e)]
+                          : e.type === 'gear/awakened'
+                            ? [
+                                `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
+                              ]
+                            : [],
         ),
         legendToast(data, events),
         ...deepNews(events),
@@ -371,6 +383,11 @@ export function FieldScreen(props: {
     const healed = events.some((e) => e.type === 'abyss/cleared' && e.essence);
     const { out } = after.fields;
     return { ok: true, minutesLeft, ...(healed && out && { hp: out.hp }) };
+  }
+
+  function wayNews({ id, prize }: Extract<GameEvent, { type: 'field/way-done' }>): string {
+    const def = data.ways.list.find((w) => w.id === id)!;
+    return prize ? wayText.prize(def.prize.emoji, def.prize.name) : wayText.done(def.name);
   }
 
   /** 층을 비운 소식: 받은 정수와 새 이정표, 가장 깊은 기록 */
@@ -419,7 +436,18 @@ export function FieldScreen(props: {
   const { field } = plan.trip;
   return (
     <>
-      {!props.away && (
+      {way && !props.away && (
+        <WayRun
+          way={way}
+          hold={props.covered}
+          onDone={(done) => {
+            from.current = way.id;
+            if (done) act({ type: 'field/way', id: way.id });
+            setWay(null);
+          }}
+        />
+      )}
+      {!props.away && !way && (
         <ScenePlayer
           key={`${v.field}/${v.day}/${v.floor}/${v.boons}`}
           scene={(s) => s.fieldMinigame}
@@ -453,7 +481,7 @@ export function FieldScreen(props: {
           onFinish={() => {}}
         />
       )}
-      {!props.away && !v.trial && (open === null || open === 'pin') && !props.covered && (
+      {!props.away && !way && !v.trial && (open === null || open === 'pin') && !props.covered && (
         <PinNote field onOpen={(on) => setOpen(on ? 'pin' : null)} />
       )}
       {toast && (
@@ -527,6 +555,16 @@ export function FieldScreen(props: {
             act({ type: 'field/scroll' });
           }}
           {...(v.held && { onNote: () => setOpen('note') })}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open === 'way' && !props.covered && plan.way && (
+        <WayDialog
+          way={data.ways.list.find((w) => w.id === plan.way!.id)!}
+          onGo={() => {
+            setOpen(null);
+            setWay(data.ways.list.find((w) => w.id === plan.way!.id)!);
+          }}
           onClose={() => setOpen(null)}
         />
       )}

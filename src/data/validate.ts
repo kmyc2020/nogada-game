@@ -83,6 +83,7 @@ import {
   type NotesConfig,
   type NightConfig,
   type CasesConfig,
+  type WaysConfig,
   type FeteConfig,
   type CourtConfig,
   type RingConfig,
@@ -225,6 +226,7 @@ export interface GameData {
   night: NightConfig;
   fete: FeteConfig;
   cases: CasesConfig;
+  ways: WaysConfig;
   court: CourtConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
@@ -313,6 +315,7 @@ const FILE_NAMES = {
   night: 'night.json',
   fete: 'fete.json',
   cases: 'cases.json',
+  ways: 'ways.json',
   court: 'court.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
@@ -492,6 +495,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
   const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
+  const ways = parseFile(FILE_SCHEMAS.ways, raw.ways, FILE_NAMES.ways, issues);
   const cases = parseFile(FILE_SCHEMAS.cases, raw.cases, FILE_NAMES.cases, issues);
   const fete = parseFile(FILE_SCHEMAS.fete, raw.fete, FILE_NAMES.fete, issues);
   const court = parseFile(FILE_SCHEMAS.court, raw.court, FILE_NAMES.court, issues);
@@ -558,6 +562,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !night ||
     !fete ||
     !cases ||
+    !ways ||
     !court ||
     !ring ||
     !fame ||
@@ -2477,6 +2482,15 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!itemById[k.gift.item])
       push(FILE_NAMES.world, `${at}.gift.item`, `없는 물건입니다: ${k.gift.item}`);
   });
+  // ways: 있는 철과 필드인지
+  indexById(ways.list, FILE_NAMES.ways, (i) => `list[${i}]`, issues);
+  ways.list.forEach((w, i) => {
+    if (!game.calendar.seasons.some((s) => s.id === w.season))
+      push(FILE_NAMES.ways, `list[${i}].season`, `없는 계절입니다: ${w.season}`);
+    if (!fields.fields.some((f) => f.id === w.field))
+      push(FILE_NAMES.ways, `list[${i}].field`, `없는 필드입니다: ${w.field}`);
+  });
+
   // cases: 있는 마을과 이웃인지
   if (!maps.maps.some((m) => m.region === cases.region))
     push(FILE_NAMES.cases, 'region', '지도가 없는 지역입니다');
@@ -3354,6 +3368,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       night,
       fete,
       cases,
+      ways,
       court,
       ring,
       fame,

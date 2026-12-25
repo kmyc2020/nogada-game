@@ -236,6 +236,7 @@ import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
 import { bigToHelp } from './bigWeather';
+import { wayHere } from './ways';
 import { CASE_STARS, caseHere } from './cases';
 import { feastBlock, feastGuests, feastPrice } from './feast';
 import { FEAST } from '../data/feast';
@@ -1448,6 +1449,18 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const got = !!sight && items.some((i) => i.itemId === sight.def.item);
     const legend = sight && settleSight(draft, sight, got, ctx.emit);
     ctx.emit({ type: 'field/secret-taken', secret: id, first, items, ...(legend && { legend }) });
+  },
+  'field/way': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    outingOf(draft, ctx);
+    const way = wayHere(before, data);
+    if (way?.id !== id) return ctx.reject('nothing-here');
+    const { minutes } = data.ways;
+    if (minutesLeftOf(draft, data) < minutes) return ctx.reject('not-enough-time');
+    draft.ways.went[id] = before.clock.day;
+    passMinutes(draft, data, minutes);
+    const first = before.ways.went[id] === undefined;
+    ctx.emit({ type: 'field/way-done', id, prize: first ? way.prize.id : null });
   },
   'field/scroll': (draft, _action, ctx) => {
     outingOf(draft, ctx);

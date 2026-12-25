@@ -1,0 +1,37 @@
+{
+  "note": "철에만 열리는 길(M9-50b, IDEAS 34가). 그 철에만 필드에 들머리가 보인다. 길의 생김새는 minigames/way, 글은 ui/wayText.ts. 놓쳐도 다음 해에 또 열린다",
+  "minutes": 30,
+  "newsDays": 3,
+  "list": [
+    {
+      "id": "way.raft",
+      "name": "장마 물길",
+      "emoji": "🛶",
+      "season": "season.summer",
+      "field": "field.bamboo",
+      "at": [330, 1096],
+      "look": [330, 1050],
+      "prize": { "id": "prize.way_raft", "emoji": "🐸", "name": "연잎 탄 개구리" }
+    },
+    {
+      "id": "way.ice",
+      "name": "언 강",
+      "emoji": "⛸️",
+      "season": "season.winter",
+      "field": "field.mossbog",
+      "at": [180, 1168],
+      "look": [180, 1118],
+      "prize": { "id": "prize.way_ice", "emoji": "❄️", "name": "녹지 않는 고드름 발" }
+    },
+    {
+      "id": "way.leaf",
+      "name": "낙엽 굴",
+      "emoji": "🍂",
+      "season": "season.autumn",
+      "field": "field.flatrock",
+      "at": [220, 560],
+      "look": [220, 514],
+      "prize": { "id": "prize.way_leaf", "emoji": "🍁", "name": "낙엽 이불 다람쥐" }
+    }
+  ]
+}
