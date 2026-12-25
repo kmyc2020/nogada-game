@@ -145,7 +145,12 @@ const CORALS: Coral[] = (() => {
     color: COLORS[Math.floor(rng.next() * COLORS.length)]!,
     wake: rng.next() * 3,
     front: i % 4 === 0,
-  }));
+  })).filter(
+    // 주민과 용왕, 용궁 문을 가리지 않는다
+    (o) =>
+      Math.abs(o.x - PALACE.king) > (o.front ? 70 : 185) &&
+      !(o.front && PALACE.folk.some((f) => Math.abs(f.x - o.x) < 62)),
+  );
 })();
 
 function coral(g: Ctx, o: Omit<Coral, 'wake' | 'front'>, y: number, k: number, t: number): void {
@@ -440,8 +445,13 @@ export function drawPalace(g: Ctx, s: number, t: number): void {
   g.save();
   g.translate(x, y);
   if (gold > 0) {
-    glow(g, 0, -190, 300 + Math.sin(t / 700) * 10, '#ffe9a0', gold);
-    glow(g, 0, -150, 190, '#fff3c4', gold);
+    const halo = g.createRadialGradient(0, -190, 60, 0, -190, 340);
+    halo.addColorStop(0, 'rgba(255,240,170,0.85)');
+    halo.addColorStop(1, 'rgba(255,240,170,0)');
+    g.globalAlpha = gold * (0.85 + 0.15 * Math.sin(t / 700));
+    g.fillStyle = halo;
+    g.fillRect(-340, -530, 680, 680);
+    g.globalAlpha = 1;
   }
   const wall = lit('#ffe6d8', k);
   const roof = lit('#e2536b', k);
