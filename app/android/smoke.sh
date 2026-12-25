@@ -6,12 +6,14 @@ APP=kr.nogada.game
 BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
 IMAGE='system-images;android-34;google_apis;x86_64'
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-mkdir -p "$OUT"
+# 두 도구가 서로 다른 곳을 볼 때가 있어 자리를 정해 준다
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$OUT" "$ANDROID_AVD_HOME"
 (yes || true) | "$BIN/sdkmanager" platform-tools emulator "$IMAGE" >/dev/null
 echo no | "$BIN/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_6 --force
 emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
-trap 'adb logcat -d >"$OUT/logcat.txt" || true; adb emu kill || true' EXIT
-adb wait-for-device
+trap 'tail -20 "$OUT/emulator.log"; timeout 20 adb logcat -d >"$OUT/logcat.txt" || true; timeout 20 adb emu kill || true' EXIT
+timeout 120 adb wait-for-device
 timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
 sleep 10
 adb install "$APK"
