@@ -13,7 +13,7 @@ import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPla
 import type { FightResult } from '../../core/field';
 import type { DuelPet } from '../../core/pets';
 import { createRng } from '../../core/rng';
-import type { CombatBase, CombatEnemy, FieldsConfig, WandererDef } from '../../data/schema';
+import type { CombatBase, CombatEnemy, FieldsConfig, WandererDef, WayDef } from '../../data/schema';
 import { combatOf } from '../../data/foes';
 import { shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
@@ -48,6 +48,7 @@ import {
   drawRoad,
   drawSecret,
   drawSignpost,
+  drawWay,
   drawWork,
   paintAir,
 } from './draw';
@@ -104,6 +105,9 @@ export interface FieldPlan {
     name: string;
   } | null;
   startWork?: () => void;
+  /** 철에만 열리는 길의 들머리(M9-50b)와 거기 들어서기 */
+  way?: Pick<WayDef, 'id' | 'at' | 'look'> | null;
+  enterWay?: () => void;
   /** 끝없는 굴의 구멍 앞에서 '사용'을 눌렀다(M8-11a). 층이나 힘을 고르는 창을 띄운다 */
   atHole?: () => void;
   /** 쪽지를 지녔으면(M9-30i) 여기를 파 본다. 무엇이 나왔는지 한마디로 답한다 */
@@ -699,6 +703,9 @@ export function createFieldScene(
   const nearWork = () =>
     plan.work && dist({ x: plan.work.at[0]!, y: plan.work.at[1]! }, me) < NEAR ? plan.work : null;
 
+  const nearWay = () =>
+    plan.way && dist({ x: plan.way.at[0], y: plan.way.at[1] }, me) < NEAR ? plan.way : null;
+
   // ── 떠돌이 고수 ─────────────────────────────────────
 
   let master = plan.wanderer ?? null;
@@ -1016,6 +1023,7 @@ export function createFieldScene(
     const s = nearSecret();
     if (!byFire && s) return search(s);
     if (!byFire && nearWork()) return plan.startWork?.();
+    if (!byFire && nearWay()) return plan.enterWay?.();
     if (!byFire && nearHole()) return atHole();
     if (!byFire && canDig()) return dig();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
@@ -1521,6 +1529,14 @@ export function createFieldScene(
         lean: true,
         draw: () => drawWork(g, work.kind, work.look[0]!, work.look[1]!, now),
       });
+    const { way } = plan;
+    if (way && seen(way.look[0], way.look[1]))
+      items.push({
+        x: way.look[0],
+        y: way.look[1],
+        lean: true,
+        draw: () => drawWay(g, way.id, way.look[0], way.look[1], now),
+      });
     if (master && seen(masterAt.x, masterAt.y)) {
       const { look, arm } = master;
       items.push({
@@ -1732,6 +1748,7 @@ export function createFieldScene(
     if (s) return { on: canSearch(s), title: label('search'), color: '#5b6f2e' };
     const w = nearWork();
     if (w) return { on: true, title: label(`work-${w.kind}`), color: '#2b6777' };
+    if (nearWay()) return { on: true, title: label('way'), color: '#2b6777' };
     const o = nearHole();
     if (o) return { on: o.kind === 'enter' || holeOpen(), title: label('hole'), color: '#5f3dc4' };
     if (canDig()) return { on: true, title: label('dig'), color: '#8a6237' };
@@ -1759,6 +1776,7 @@ export function createFieldScene(
       buddy: buddy?.id ?? null,
       secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
       wanderer: master && { ...masterAt },
+      way: plan.way ? { x: plan.way.at[0], y: plan.way.at[1] } : null,
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,

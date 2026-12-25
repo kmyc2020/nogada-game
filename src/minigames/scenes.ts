@@ -5,6 +5,7 @@ export { SummaryDialog } from '../ui/components/RoundSummary';
 export { jobTexts } from '../ui/jobTexts';
 export { choreMinigame } from './chore';
 export { caseMinigame } from './case';
+export { wayMinigame } from './way';
 export { carryMinigame } from './carry';
 export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';

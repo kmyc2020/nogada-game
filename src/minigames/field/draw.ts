@@ -2,6 +2,7 @@
 import { ARENA } from '../../core/duel';
 import { shadow, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
+import { isCalm } from '../../gfx/comfort';
 import { disc, drawSnow, emojiAt, foeAt, textAt } from '../duel/draw';
 import type { FieldNodeArt } from '../../core/field';
 import type { FieldDef, RoadEventId } from '../../data';
@@ -958,4 +959,78 @@ export function drawRoad(
   }
   mark();
   g.restore();
+}
+
+/** 철에만 열리는 길의 들머리(M9-50b): 매인 뗏목 / 언 물가의 팻말 / 낙엽 더미 밑의 굴 */
+export function drawWay(
+  g: Ctx,
+  id: 'way.raft' | 'way.ice' | 'way.leaf',
+  x: number,
+  y: number,
+  now: number,
+): void {
+  const bob = isCalm() ? 0 : Math.sin(now / 520);
+  if (id === 'way.raft') {
+    g.strokeStyle = '#8b6b3c';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(x + 34, y + 24);
+    g.quadraticCurveTo(x + 22, y + 20, x + 14, y + bob * 2);
+    g.stroke();
+    g.fillStyle = '#6a4a2c';
+    g.fillRect(x + 31, y + 8, 7, 24);
+    for (let i = -2; i <= 2; i++) {
+      g.fillStyle = i % 2 ? '#a9753d' : '#bb8748';
+      g.beginPath();
+      g.roundRect(x - 34 + Math.abs(i) * 2, y + i * 9 - 5 + bob * 2, 60 - Math.abs(i) * 4, 10, 5);
+      g.fill();
+    }
+    g.fillStyle = '#e8d3a0';
+    for (const dx of [-22, 10]) g.fillRect(x + dx, y - 22 + bob * 2, 4, 44);
+    emojiAt(g, '🐸', x - 6, y - 14 + bob * 3, 19);
+  } else if (id === 'way.ice') {
+    g.fillStyle = '#cfe8f4';
+    g.beginPath();
+    g.ellipse(x, y, 92, 34, 0, 0, 7);
+    g.fill();
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 3;
+    g.beginPath();
+    for (const [dx, dy] of [
+      [-50, 8],
+      [-12, -10],
+      [34, 6],
+    ] as const) {
+      g.moveTo(x + dx - 13, y + dy + 6);
+      g.lineTo(x + dx + 13, y + dy - 6);
+    }
+    g.stroke();
+    g.fillStyle = '#7a5a36';
+    g.fillRect(x + 50, y - 12, 6, 38);
+    g.fillStyle = '#d8b47c';
+    g.beginPath();
+    g.roundRect(x + 30, y - 38, 46, 28, 5);
+    g.fill();
+    emojiAt(g, '⛸️', x + 53, y - 24, 19);
+  } else {
+    for (const [dx, dy, r, c] of [
+      [-34, -4, 21, '#a8562a'],
+      [34, -4, 21, '#b5642e'],
+      [-18, -28, 22, '#c9752f'],
+      [19, -29, 21, '#d6913a'],
+      [0, -40, 18, '#c0602b'],
+    ] as const)
+      disc(g, x + dx, y + dy, r, c);
+    hole(g, x, y, 22, 30);
+    for (let i = 0; i < 6; i++) {
+      // 굴에서 새어 나오는 바람에 낙엽이 날린다
+      const k = isCalm() ? i / 6 : (now / 2200 + i / 6) % 1;
+      g.globalAlpha = Math.sin(k * Math.PI);
+      g.fillStyle = i % 2 ? '#e8a23a' : '#d9662b';
+      g.beginPath();
+      g.ellipse(x + (i - 2.5) * 11 * (0.4 + k), y - 8 + k * 38, 7, 4, k * 8 + i, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
 }

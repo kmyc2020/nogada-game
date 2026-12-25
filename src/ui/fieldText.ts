@@ -114,6 +114,7 @@ export const fieldText = {
     search: '살펴보기',
     'work-water': '낚시',
     'work-vein': '캐기',
+    way: '들어서기',
     secretFound: '숨은 곳을 찾았다!',
     secretEmpty: '며칠 뒤에 다시 찬다',
     getOn: '타기',
