@@ -11,12 +11,15 @@ import {
 } from '../../core/calendar';
 import { isFairDay } from '../../core/fair';
 import { isAuctionDay, warDay } from '../../core/feud';
+import { birthdayOn, feteOn, nextFete } from '../../core/fete';
+import { isNeighborMet } from '../../core/neighbors';
 import { ripeDay } from '../../core/farm';
 import { isUnlocked } from '../../core/progression';
 import type { GameState } from '../../core/state';
 import { forecastFor, isRainbowDay, weatherLeft, weatherOn } from '../../core/world';
 import type { GameData } from '../../data';
 import { SeasonLine } from '../components/WorldNews';
+import { feteText } from '../feteText';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import { Chip } from './kit';
@@ -36,6 +39,8 @@ function dayNotes(state: GameState, data: GameData, day: number) {
   const moon = moonOn(data, day);
   const ripe =
     day >= today ? state.farm.plantings.filter((p) => ripeDay(data, p) === day).length : 0;
+  const fete = feteOn(data, day);
+  const friend = data.neighborById[birthdayOn(data, day) ?? ''];
   const due = state.quests.active.filter((q) => q.dueDay === day).length;
   return {
     weather,
@@ -44,6 +49,10 @@ function dayNotes(state: GameState, data: GameData, day: number) {
       (s) => day <= today || meta.called?.day === day || isSkyKnown(data, s, today),
     ),
     marks: [
+      ...(fete ? [{ emoji: fete.emoji, label: fete.name }] : []),
+      ...(friend && isNeighborMet(state, data, friend)
+        ? [{ emoji: '🎂', label: feteText.birthday(friend.name) }]
+        : []),
       ...(isMarketDay(data, day) ? [{ emoji: '🎪', label: text.status.marketDay }] : []),
       ...(isFairDay(data, day) ? [{ emoji: '🎏', label: t.fair }] : []),
       ...(warDay(data, day) >= 0 ? [{ emoji: '🪭', label: t.feud }] : []),
@@ -72,6 +81,7 @@ export function Calendar({ state, data }: { state: GameState; data: GameData }) 
     .filter((s) => isSkyKnown(data, s, today))
     .map((sky) => ({ sky, day: nextSkyDay(sky, today) }))
     .sort((a, b) => a.day - b.day);
+  const next = nextFete(data, today);
   const hidden = data.world.sky.kinds.length - coming.length;
   return (
     <>
@@ -132,6 +142,18 @@ export function Calendar({ state, data }: { state: GameState; data: GameData }) 
             </span>
           ))}
         </div>
+      </section>
+      <section class="stack stack--tight" data-testid="calendar-fete">
+        <h3 class="section-title">🏮 {feteText.tab}</h3>
+        <p class="calendar__coming">
+          <span>{next.fete.emoji}</span>
+          <span>
+            <strong>{next.fete.name}</strong> <span class="muted">{feteText.rest}</span>
+          </span>
+          <span class="badge">
+            {next.left === 0 ? text.status.day(today) : t.inDays(next.left, today + next.left)}
+          </span>
+        </p>
       </section>
       <section class="stack stack--tight" data-testid="calendar-cards">
         <h3 class="section-title">🃏 {t.cards(seasonOf(data, today).name)}</h3>

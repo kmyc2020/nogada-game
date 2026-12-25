@@ -133,10 +133,10 @@ export const birthdayText = {
     song: { emoji: '🎵', name: '축하 노래' },
   } satisfies Record<FreeGift, { emoji: string; name: string }>,
   goods: '좋아하는 물건 하나',
-  later: '아직 고르는 중이에요',
+  later: '이따 다시 올게요',
+  more: '더 이야기하기',
   happy: (n: number) => `호감 +${n}`,
   bye: '생일 축하해요!',
-  helpLate: '지나가도 서운해하지 않아요. 생일은 해마다 와요.',
 };
 
 /** 생일 아침의 말과, 선물마다 하는 말 */

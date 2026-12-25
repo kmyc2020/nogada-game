@@ -54,10 +54,10 @@
       "id": "fete.moon",
       "kind": "moon",
       "season": "season.autumn",
-      "day": 18,
+      "day": 17,
       "name": "가을 달맞이",
-      "emoji": "🌕",
-      "news": "오늘 밤 달이 제일 둥글대요. 장날 무대에서 손잡고 돌 사람?",
+      "emoji": "🐇",
+      "news": "내일이면 보름! 꽉 차기 바로 전 달이 제일 예뻐요. 장날 무대에서 손잡고 돌아요.",
       "food": {
         "emoji": "🥟",
         "name": "콩 송편",
@@ -70,7 +70,7 @@
       },
       "prize": {
         "id": "prize.fete_moon",
-        "emoji": "🐇",
+        "emoji": "🏮",
         "name": "달토끼 등"
       }
     },

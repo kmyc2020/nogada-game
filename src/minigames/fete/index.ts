@@ -253,6 +253,12 @@ export function createFeteScene(plan: FetePlan, ctx: SceneContext<FeteResult>): 
         turn();
         continue;
       }
+      // 이웃 곁에 떨어진 꽃잎은 말을 걸지 않고 주우러 간다
+      const leaf = petals.find((q) => q.h < 90 && Math.hypot(q.x - p.x, q.y - q.h - p.y) < 20);
+      if (leaf) {
+        goal = { x: leaf.x, y: leaf.y };
+        continue;
+      }
       const who = people.findIndex((q) => Math.hypot(q.x - p.x, q.y - 14 - p.y) < 30);
       if (who >= 0) {
         const q = people[who]!;

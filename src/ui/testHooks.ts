@@ -56,6 +56,9 @@ export function setActiveWorld(world: WorldHandle | null): void {
   activeWorld = world;
 }
 
+/** 맛보기가 마을이 뜬 뒤 어디로 걸어갈지 정할 때 쓴다 */
+export const walkWorldTo = (id: string): void => activeWorld?.walkTo(id);
+
 declare global {
   interface Window {
     __nogadaTest?: NogadaTestApi;

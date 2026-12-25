@@ -183,6 +183,20 @@ const askAwe = () => {
     () => (askedAwe = false),
   );
 };
+/** 명절날의 마을 꾸밈(M9-40c). 그날에만 받는다 */
+let feteArt: typeof import('./fete') | null = null;
+let askedFete = false;
+const askFete = (then: () => void) => {
+  if (feteArt || askedFete) return;
+  askedFete = true;
+  import('./fete').then(
+    (m) => {
+      feteArt = m;
+      then();
+    },
+    () => (askedFete = false),
+  );
+};
 const LEGEND = PET_RANKS.indexOf('legend');
 
 export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
@@ -875,6 +889,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const [x, y] = [house.x - 24, house.y + house.h - 2];
       items.push({ y: y + 4, draw: () => drawStele(g, x, y, calm ? 0 : now) });
     }
+    if (view.fete) {
+      askFete(() => paused && draw());
+      if (feteArt) items.push(...feteArt.feteItems(g, view.fete, calm ? 0 : now));
+    }
     for (const { at, art } of view.changes) {
       // 무지개는 하늘에 그린다
       if (art === 'rainbow') continue;
@@ -1037,6 +1055,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
     acts.drawBits(g, now);
+    if (view.fete && !calm) feteArt?.drawFeteAir(g, view.fete, rect, now);
 
     // 구름섬 위에는 비도 눈도 오지 않는다
     const above = me.y > data.mapByRegion[def.region]!.height;

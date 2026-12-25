@@ -10,6 +10,9 @@ import {
   seasonOf,
   skyOn,
 } from '../../core/calendar';
+import { birthdayOn, isBirthday, nextFete } from '../../core/fete';
+import { isNeighborMet } from '../../core/neighbors';
+import { feteText } from '../feteText';
 import { happeningHere, isHappeningDone } from '../../core/happenings';
 import type { GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -91,6 +94,26 @@ export function NightLine({ data, state }: { data: GameData; state: GameState })
   return (
     <p data-testid="night-near" data-left={left}>
       🌑 <strong>{windowText.calendar.nightIn(left)}</strong>
+    </p>
+  );
+}
+
+/** 명절이 사흘 안이거나, 오늘이 만난 이웃의 생일이면 알린다(M9-40c) */
+export function FeteLine({ data, state }: { data: GameData; state: GameState }) {
+  const { day } = state.clock;
+  const { fete, left } = nextFete(data, day);
+  const friend = data.neighborById[birthdayOn(data, day) ?? ''];
+  const cake = friend && isNeighborMet(state, data, friend) && isBirthday(state, data, friend.id);
+  if (left > 3 && !cake) return null;
+  return (
+    <p data-testid="fete-near" data-left={left}>
+      {left <= 3 && (
+        <strong>
+          {fete.emoji} {feteText.lineIn(fete.name, left)}
+        </strong>
+      )}
+      {left <= 3 && cake && <br />}
+      {cake && <strong>🎂 {feteText.cakeIn(friend.name)}</strong>}
     </p>
   );
 }
