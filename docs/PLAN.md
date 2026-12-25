@@ -926,7 +926,8 @@ interface MinigameHandle<Result> {
 - [x] M9-30c 넉살과 사흘 장사(10가)와 M9-30d 궤짝 경매(10나) (v1.11.0, 저장 57 `feud`). 장날 무대의 두 탭. 규칙은 `core/feudPlay`·`auctionPlay`, 맛보기 `?try=feud`·`?try=auction`
 - [x] M9-30e 과수원·목장·벌치기(13, v1.12.0, 저장 58 `grove`). 밭 창의 '뒤뜰' 탭. 규칙 `core/grove.ts`, 그림 `ui/windows/groveArt.ts`, 맛보기 `?try=grove`
 - [x] M9-30f 일꾼 이름과 사연(14가)·큰장 자리(15가)·밑천 대기(15다)·내 상단(15나) (v1.13.0, 저장 59 `trade`와 일꾼 `who`). 규칙 `core/workers`·`core/trade`, 수치 `trade.json`, 글 `ui/crewText`·`tradeText`, 맛보기 `?try=crew`·`grand`·`house`·`backed`·`road.caravan`
-- [ ] M9-30 철마다 있는 일(11다)·이어지는 사건(11나)·스물네 가지 일(11가) → 수수께끼(24나)·풍경 그림(24가)·야시장(33가)
+- [x] M9-30g 짧은 일 스물네 가지(11가)와 철마다 있는 일 여덟(11다) (v1.14.0, 저장 그대로). 놀이판 규칙 `core/chorePlay.ts`, 그림 `minigames/chore/`, 글 `ui/choreText.ts`, 마을에서 하는 일 `world/happening.ts`, 맛보기 `?try=chore`·`today.<이름>`
+- [ ] M9-30h 이어지는 사건(11나) → 수수께끼(24나)·풍경 그림(24가)·야시장(33가)
 - [ ] M9-31 20단계 완성본을 GitHub Releases에서 내려받기: 안드로이드 APK와 PC 프로그램(사용자 요청, 2026-12-25). 저장은 웹판과 따로라 내보내기·가져오기를 안내한다. **끝나면 멈추고 알린다**
 
 **4단계 사람과 집** (32~63시간)

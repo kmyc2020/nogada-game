@@ -7,7 +7,7 @@ import { wearsRobe } from '../../core/abyss';
 import { setWear } from '../../gfx/figure';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mapNow, mapOn } from '../../core/calendar';
-import { happeningParts } from '../../core/happenings';
+import { happeningHere, happeningParts, hasRoomFor } from '../../core/happenings';
 import { isNeighborMet } from '../../core/neighbors';
 import type { DayReport } from '../../core/state';
 import { applyUpdate } from '../../pwa/register';
@@ -117,7 +117,13 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         setToast(text.reject[no.reason]);
         w.retryHappening(part);
       },
-      onTrade: () => setTrading(true),
+      onTrade() {
+        // 놀이판은 풀고 나서 못 받는 일이 없게 자리부터 본다
+        const s = game.getState();
+        if (happeningHere(s, data)?.play.kind === 'board' && !hasRoomFor(s, data, 0))
+          setToast(text.reject['storage-full']);
+        else setTrading(true);
+      },
       onNeighbor: setTalking,
     });
     world.current = w;

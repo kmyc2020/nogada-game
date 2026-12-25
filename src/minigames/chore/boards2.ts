@@ -156,7 +156,7 @@ export const weighBoard: MakeBoard<WeighSetup> = (s, skin, say) => {
   const pan = (which: 'left' | 'right') => side.flatMap((x, i) => (x === which ? [i] : []));
   const fresh = () => {
     // 다른 것이 가벼운 새 판으로. 앞에서 본 것은 쓸 수 없다
-    light = (light * 5 + 4) % s.n;
+    light = (light + 4) % s.n;
     left = s.tries;
     side = side.map(() => null);
     maybe = [...Array(s.n).keys()];

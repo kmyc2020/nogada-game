@@ -213,3 +213,14 @@ test('길 잃은 할머니는 데려가기를 누르면 따라온다(M9-30g)', a
     .poll(() => page.evaluate(() => window.__nogadaTest!.world.happening()?.following))
     .toBe(true);
 });
+
+test('창고에 자리가 없으면 판을 풀기 전에 알려 준다(M9-30g)', async ({ page }) => {
+  await happenToday(page, 'paddy');
+  await setup(page, {
+    inventory: [{ itemId: 'junk.driftwood', qty: 5000, age: 0, quality: 0 }],
+  });
+  await goThere(page);
+  await page.getByTestId('act-use').click();
+  await expect(page.getByTestId('toast')).toContainText('창고');
+  await expect(page.getByTestId('play')).toHaveCount(0);
+});

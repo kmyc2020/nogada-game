@@ -86,6 +86,8 @@ const PEEK = 105;
 /** 뒤따라오는 이의 걸음과, 놓치는 거리 */
 const FOLLOW_SPEED = 120;
 const LOST = 210;
+/** 받지 못했을 때 다시 알리는 사이 */
+const RETRY_MS = 6000;
 
 const PATCH: readonly Point[] = [
   { x: -40, y: 4 },
@@ -114,6 +116,9 @@ export function createHappening(host: HappeningHost) {
   let guest = { x: 0, y: 0, face: 1, moving: false, on: false };
   let crumbs: Point[] = [];
   let hero: Point = { x: 0, y: 0 };
+  /** 받지 못한 뒤 저절로 다시 알리기까지 */
+  let waitUntil = -1e9;
+  let clock = 0;
   /** 이미 알린 조각(상태가 돌아오기 전에 두 번 알리지 않게) */
   let sent = new Set<number>();
 
@@ -243,7 +248,7 @@ export function createHappening(host: HappeningHost) {
     const pen = view!.pen!;
     if (!open(0)) return;
     if (Math.hypot(calf.x - pen.x, calf.y - pen.y) < PEN_R) {
-      send(0, calf, '#ffffff');
+      if (now >= waitUntil) send(0, calf, '#ffffff');
       return;
     }
     const away = { x: calf.x - me.x, y: calf.y - me.y };
@@ -320,6 +325,9 @@ export function createHappening(host: HappeningHost) {
       sent.delete(part);
       hits = 0;
       knocks = [];
+      // 창고가 가득해 못 받았으면 데려온 이는 그 자리에서 기다리고, 몰아넣은 짐승은 조금 뒤에 다시 알린다
+      guest = { ...guest, on: false, moving: false };
+      waitUntil = clock + RETRY_MS;
     },
     reach,
     /** '사용' */
@@ -348,6 +356,7 @@ export function createHappening(host: HappeningHost) {
     },
     update(me: Point, dt: number, now: number) {
       hero = { x: me.x, y: me.y };
+      clock = now;
       if (!view) return;
       if (view.kind === 'lead') moveGuest(me, dt);
       if (view.kind === 'calf' && view.pen) moveCalf(me, dt, now);

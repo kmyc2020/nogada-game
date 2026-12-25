@@ -12,6 +12,7 @@ import { seasonOf } from './calendar';
 import { currentGrade, isUnlocked } from './progression';
 import { createRng, type Rng } from './rng';
 import type { GameState } from './state';
+import { storageFree } from './storage';
 import { eventStartingOn, isJobClosedByWeather, weatherOn } from './world';
 
 export interface TodayHappening {
@@ -205,6 +206,17 @@ export function happeningTrade(
     get: gift.items.map((x) => ({ itemId: x.item, qty: x.qty })),
     reputation: 'reputation' in play ? play.reputation : 0,
   };
+}
+
+/** 조각 하나로 받는 것이 창고에 들어가는지 */
+export function hasRoomFor(state: GameState, data: GameData, part: number): boolean {
+  const trade = happeningTrade(state, data, part);
+  if (!trade) return true;
+  const volume = (list: typeof trade.get) =>
+    list.reduce((n, x) => n + x.qty * data.itemById[x.itemId]!.volume, 0);
+  const more = volume(trade.get) - volume(trade.give);
+  // 창고가 넘쳐 있어도 짐이 줄어드는 교환은 된다
+  return more <= 0 || more <= storageFree(state, data);
 }
 
 // ── 고르기 ─────────────────────────────────────────────────

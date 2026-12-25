@@ -10,7 +10,7 @@ import { buildWalkMap, canStand, findPath, slide, type Point } from './walk';
 const data = getGameData();
 const { radius } = data.maps.walk;
 
-function setup(id: string, region = 'region.mulbitnaru', pet: string | null = null) {
+function setup(id: string, region = 'region.mulbitnaru', pet: string | null = null, full = false) {
   const s = structuredClone(createInitialState(data, { seed: 'w', now: 0 }));
   s.clock.day = 9;
   s.player.regionId = region;
@@ -22,7 +22,10 @@ function setup(id: string, region = 'region.mulbitnaru', pet: string | null = nu
   let traded = 0;
   const scene = createHappening({
     map: () => map,
-    onDo: (part) => did.push(part),
+    onDo: (part) => {
+      did.push(part);
+      if (full) scene.retry(part);
+    },
     onTrade: () => (traded += 1),
     burst: () => {},
     throwAt: (to, land) => throws.push({ to, land }),
@@ -141,6 +144,18 @@ describe('마을에 놓인 오늘의 일 (M8-01)', () => {
     }
     expect(did).toEqual([0]);
     expect(now).toBeLessThan(45_000);
+  });
+
+  it('창고가 가득해 받지 못하면 매 순간 되풀이해 알리지 않는다 (M9-30g)', () => {
+    for (const id of ['happening.granny', 'happening.hen']) {
+      const { scene, did, view } = setup(id, undefined, null, true);
+      // 바로 깃발 앞에서 시작하게 한다
+      scene.setView({ ...view!, key: 'near', x: view!.pen!.x, y: view!.pen!.y });
+      const me = { x: view!.pen!.x + 20, y: view!.pen!.y };
+      scene.use(me, 0);
+      for (let k = 0; k < 300; k++) scene.update(me, 1 / 60, k * 16);
+      expect(did, id).toEqual([0]);
+    }
   });
 
   it('눈더미는 세 번씩 치우고, 모두 치우면 갈 곳이 없다 (M9-30g)', () => {
