@@ -46,6 +46,33 @@ const FINALS = [
 ];
 
 const PRESETS: Record<string, Preset> = {
+  // 마을 사람의 말과 별명(M9-40d): 이웃이 다 나온 비 오는 마을. 엉뚱한 기록이 많아 별명이 몇 개 생겨 있다
+  names: {
+    place: '',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g4';
+      s.player.money = 40_000;
+      s.clock.day = 6;
+      while (!weatherOn(data, s.meta, s.clock.day).wet) s.clock.day += 1;
+      s.explore['trail.backhill'] = { ...NEW_TRAIL, wins: 1 };
+      Object.assign(s.stats, {
+        [RECORD.earned]: 60_000,
+        'rounds.job.fishing': 64,
+        'rounds.job.haggle': 9,
+        'rounds.job.workshop': 6,
+        'caught.junk.old_sandal': 16,
+        'carried.dropped': 27,
+        'odd.rain': 14,
+        'haggle.gouges': 11,
+      });
+      for (const n of data.neighbors.people)
+        s.neighbors[n.id] = { ...NEW_NEIGHBOR, step: n.favors.length, heard: n.favors.length };
+      addPet(s, data, 'pet.puppy', { exp: 0, locked: true });
+      s.pets.with = [s.pets.owned[0]!.no];
+      s.talk.got = ['nick.rain', 'nick.sandal', 'nick.drop'];
+      s.talk.name = 'nick.rain';
+    },
+  },
   // 여러 마리가 모인 펫 가방과 정수
   bag: {
     place: 'place.yard',

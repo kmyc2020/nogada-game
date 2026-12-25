@@ -47,6 +47,8 @@ import { Calendar } from './Calendar';
 import { CluesView } from './Clues';
 import { CollectionBook } from './Collection';
 import { CombosView } from './Combos';
+import { NamesView } from './Names';
+import { nameText } from '../nameText';
 import { takePrefill, type BookTab } from './prefill';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { CheatPanel } from './CheatPanel';
@@ -262,6 +264,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
           { id: 'combos', emoji: '🧩', label: windowText.book.tabs.combos },
           { id: 'items', emoji: '📖', label: windowText.book.tabs.items },
           { id: 'calendar', emoji: '📅', label: windowText.book.tabs.calendar },
+          { id: 'names', emoji: '🏷️', label: nameText.tab },
         ]}
         value={tab}
         onChange={setTab}
@@ -272,6 +275,8 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
         <CombosView state={state} data={data} query={asked?.query} />
       ) : tab === 'items' ? (
         <CollectionBook state={state} data={data} />
+      ) : tab === 'names' ? (
+        <NamesView state={state} data={data} />
       ) : tab === 'calendar' ? (
         <Calendar state={state} data={data} />
       ) : (

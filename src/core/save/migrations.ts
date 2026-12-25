@@ -724,6 +724,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     note: { id: null, held: false, day: 0, found: [] },
     night: { at: null, gone: 0, wins: 0 },
   }),
+  // v61 → v62: 마을 사람과 나눈 말과 별명(M9-40d). 별명은 지금까지의 기록에서 곧바로 센다
+  61: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 62 },
+    talk: { name: null, got: [], said: {} },
+  }),
 };
 
 export class MigrationError extends Error {

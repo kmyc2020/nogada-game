@@ -55,6 +55,8 @@ import {
   pickLots,
   warSeason,
 } from './feud';
+import { newNicknames } from './nicknames';
+import { noteSaid } from './talk';
 import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
@@ -2545,6 +2547,21 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       items,
       reputation: draft.player.reputation - was,
     });
+  },
+  'talk/heard': (draft, { key, ouch }) => {
+    const stat = ouch ? 'odd.ouch' : 'odd.chat';
+    draft.stats[stat] = (draft.stats[stat] ?? 0) + 1;
+    if (!ouch) noteSaid(draft, key);
+  },
+  'talk/count': (draft, _action, ctx) => {
+    const ids = newNicknames(ctx.before, ctx.data);
+    if (ids.length === 0) return;
+    draft.talk.got.push(...ids);
+    ctx.emit({ type: 'talk/named', ids });
+  },
+  'talk/name': (draft, { id }, ctx) => {
+    if (id !== null && !ctx.before.talk.got.includes(id)) return ctx.reject('locked');
+    draft.talk.name = id;
   },
   'note/drop': (draft, _action, ctx) => {
     if (!ctx.before.note.held) return ctx.reject('nothing-here');

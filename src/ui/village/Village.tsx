@@ -78,6 +78,10 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const jobs = useJobs();
   const jobsRef = useRef(jobs);
   jobsRef.current = jobs;
+  const windows = windowsChunk.use();
+  const ready = windows !== null && windows !== 'failed' ? windows : null;
+  const readyRef = useRef(ready);
+  readyRef.current = ready;
   const route = useRoute();
   const view = useGame(worldView, jsonEqual);
   const host = useRef<HTMLDivElement>(null);
@@ -141,6 +145,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         }
       },
       onNeighbor: setTalking,
+      onSay: (who, list) => readyRef.current?.sayTo(game, data, who, list) ?? null,
+      onOuch: () => readyRef.current?.ouched(game),
     });
     world.current = w;
     setActiveWorld(w);
@@ -173,8 +179,6 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       world.current.warp(place.id);
   }, [route.kind === 'at' ? route.placeId : null, view.regionId]);
 
-  const windows = windowsChunk.use();
-  const ready = windows !== null && windows !== 'failed' ? windows : null;
   const paused =
     covered ||
     trading ||
@@ -307,6 +311,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         verb={target?.kind === 'happening' ? target.verb : null}
         onAct={(a) => world.current?.act(a)}
       />
+      {ready && !paused && !toast && <ready.NameWatch onNews={setToast} />}
       {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
       {tale && ready && <ready.AffairWindow onClose={() => setTale(false)} />}
       {note && ready && (
