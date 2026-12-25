@@ -281,9 +281,11 @@ export type Action =
   /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */
   | { type: 'wander/enter' }
   | { type: 'wander/finish'; won: boolean; known: number }
-  /** 집 꾸미기 (M8-04, 시간을 쓰지 않음): 꾸미개를 산다 / 방의 자리에 놓는다(null = 치운다) */
+  /** 집 꾸미기 (M8-04, 시간을 쓰지 않음): 꾸미개를 산다 / 방의 [칸, 줄]에 놓는다(null = 치운다) */
   | { type: 'room/buy'; piece: string }
-  | { type: 'room/put'; spot: number; piece: string | null }
+  | { type: 'room/put'; piece: string; at: readonly [number, number] | null }
+  /** 집을 한 단계 넓힌다(M9-40b) */
+  | { type: 'home/widen' }
   /** 집 전시대에 올리고 내리기 (M8-07e) */
   | { type: 'shelf/put'; itemId: string; age: number; quality: number }
   | { type: 'shelf/take'; index: number }

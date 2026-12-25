@@ -100,6 +100,7 @@
     }
   ],
   "decor": [
+    { "id": "decor.cushion", "emoji": "🟣", "name": "폭신한 방석", "price": 400 },
     { "id": "decor.plant", "emoji": "🪴", "name": "난초 화분", "price": 800 },
     { "id": "decor.vase", "emoji": "🏺", "name": "물빛 항아리", "price": 3000 },
     { "id": "decor.lantern", "emoji": "🏮", "name": "종이 등", "price": 5000 },
@@ -109,5 +110,46 @@
     { "id": "decor.bear", "emoji": "🧸", "name": "헝겊 곰", "price": 250000 },
     { "id": "decor.pine", "emoji": "🎍", "name": "대나무 장식", "price": 800000 },
     { "id": "decor.stone", "emoji": "🪨", "name": "섬에서 온 수석", "price": 3000000 }
+  ],
+  "home": [
+    {
+      "id": "home.maru",
+      "emoji": "🪵",
+      "name": "마루",
+      "desc": "방 앞에 널마루를 놓아요. 놓을 자리가 스물네 칸 늘고, 마루 밑에 짐을 조금 더 넣어요.",
+      "unlock": { "grade": "grade.g3" },
+      "price": 12000,
+      "items": [
+        { "item": "wood.pine", "qty": 20 },
+        { "item": "ware.nails", "qty": 5 }
+      ],
+      "effects": [{ "stat": "storage.capacity", "add": 10 }]
+    },
+    {
+      "id": "home.yard",
+      "emoji": "🌳",
+      "name": "마당",
+      "desc": "마루 앞에 풀 마당을 틔워요. 놓을 자리가 서른두 칸 늘고, 쉬던 펫도 나와서 놀아요.",
+      "unlock": { "grade": "grade.g4" },
+      "price": 60000,
+      "items": [
+        { "item": "wood.pine", "qty": 30 },
+        { "item": "ore.copper", "qty": 10 }
+      ],
+      "effects": []
+    },
+    {
+      "id": "home.loft",
+      "emoji": "🪜",
+      "name": "다락",
+      "desc": "사다리를 타고 오르는 다락이에요. 아늑한 방 하나와 창고 자리가 생겨요.",
+      "unlock": { "grade": "grade.g5" },
+      "price": 300000,
+      "items": [
+        { "item": "wood.oak", "qty": 40 },
+        { "item": "ware.chest", "qty": 2 }
+      ],
+      "effects": [{ "stat": "storage.capacity", "add": 30 }]
+    }
   ]
 }

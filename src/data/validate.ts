@@ -2259,6 +2259,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           bad(`contests[${i}].prep`, p.slot);
     });
     const pieces = [...fair.contests, ...fair.masters].map((x) => x.prize);
+    fair.home.forEach((h, i) => {
+      for (const { item } of h.items) if (!itemById[item]) bad(`home[${i}].items`, item);
+      checkCondition(h.unlock, file, `home[${i}].unlock`);
+      for (const e of h.effects) if (!statById[e.stat]) bad(`home[${i}].effects`, e.stat);
+    });
     const inns = inn.rivals.flatMap((r) => r.prize ?? []);
     indexById([...pieces, ...fair.decor, ...inns], file, () => 'prize.id', issues);
   }

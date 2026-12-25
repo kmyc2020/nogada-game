@@ -36,7 +36,7 @@ import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
 import { NightNotice } from './night';
-import { RoomView } from './room';
+import { RoomView, WidenView } from './room';
 import { ShelfView, Trophies } from './shelf';
 import { townText } from '../townText';
 
@@ -60,7 +60,7 @@ export function HomeWindow(p: WindowProps) {
         value={tab}
         onChange={setTab}
       />
-      {tab === 'room' && <Room {...p} />}
+      {tab === 'room' && <Room {...p} onMirror={() => setTab('mirror')} />}
       {tab === 'mirror' && <MirrorView state={p.state} data={p.data} />}
       {tab === 'ledger' && <LedgerView state={p.state} data={p.data} />}
       {tab === 'plates' && <PlatesView state={p.state} data={p.data} />}
@@ -68,7 +68,7 @@ export function HomeWindow(p: WindowProps) {
   );
 }
 
-function Room(props: WindowProps) {
+function Room(props: WindowProps & { onMirror(): void }) {
   const { state, data } = props;
   const { game } = useGameContext();
   const { rejected } = useSay();
@@ -121,6 +121,7 @@ function Room(props: WindowProps) {
           🌙 {t.sleep}
         </button>
       )}
+      <RoomView state={state} data={data} onSleep={askSleep} onMirror={props.onMirror} />
       <div class="chips">
         <Chip>
           ⏳{' '}
@@ -135,7 +136,7 @@ function Room(props: WindowProps) {
           {t.spent} {formatMoney(state.today.spent)}
         </Chip>
       </div>
-      <RoomView state={state} data={data} />
+      <WidenView state={state} data={data} />
       <Trophies state={state} data={data} />
       <ShelfView state={state} data={data} />
       <Storage state={state} data={data} />

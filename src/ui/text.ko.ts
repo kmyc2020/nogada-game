@@ -99,6 +99,7 @@ const reject: Record<RejectReason, string> = {
   'unknown-work': '없는 설비나 사업입니다.',
   'no-happening': '지금은 할 수 없는 일입니다.',
   'already-done': '이미 한 일입니다.',
+  'no-spot': '여기에는 놓을 수 없어요.',
   'tool-lent': '다른 전설에 힘을 내준 무기입니다. 나누면 다시 들 수 있습니다.',
   'no-favor': '지금은 부탁할 일이 없답니다.',
   'no-companion': '동료를 데리고 와야 합니다.',
