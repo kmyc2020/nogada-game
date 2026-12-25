@@ -440,7 +440,7 @@ describe('맞기와 빼기와 휩쓸기', () => {
     expect(s.pack!.tally.down).toBe(1);
   });
 
-  it('㉔ 조련이 열리면 쓰러질 한 대에 스스로 물러나고, 쉬면 다시 나간다', () => {
+  it('㉔ 조련 고렙이면 쓰러질 한 대에 체력 1로 살아 물러나고, 쉬면 다시 나간다', () => {
     const p = planOf();
     p.kit!.pack = { ...p.kit!.pack!, retreat: true };
     const s = calm(p, 150);

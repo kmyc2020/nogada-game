@@ -1,4 +1,5 @@
-/** 맛보기: 펫 내보내기(M9-70). 주소 `?try=pack`, 둘째·셋째 싸움부터는 `?try=pack.2`·`?try=pack.3` */
+/** 맛보기: 펫 내보내기(M9-70). 주소 `?try=pack`, 둘째·셋째 싸움부터는 `?try=pack.2`·`?try=pack.3`.
+ * `?try=pack.tame`은 조련 고렙: 펫이 죽지 않고 체력 1로 후퇴한다 */
 import { useEffect, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -23,11 +24,14 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
       enemies: base.enemies.map((e) => (e.id === 'foe.boar' ? { ...e, name: t.boar } : e)),
     };
   });
-  const from = Number((fieldId ?? '').split('.')[1]) - 1;
+  const part = (fieldId ?? '').split('.')[1];
+  const from = Number(part) - 1;
+  const retreat = part === 'tame';
   const [plan, setPlan] = useState<PackPlan>(() => ({
     seed: seed(),
     config,
     from: from === 1 || from === 2 ? from : 0,
+    retreat,
   }));
   const [end, setEnd] = useState<PackResult | null>(null);
   useEffect(
@@ -60,7 +64,7 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
           <br />
           {t.clean(end.clean)}
           <br />
-          {t.fled(end.fled)}
+          {retreat ? t.fled(end.fled) : t.down(end.down)}
         </p>
         <p class="muted small center">{t.note}</p>
         <div class="button-row">
@@ -69,7 +73,7 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
             class="button button--primary"
             onClick={() => {
               setEnd(null);
-              setPlan({ seed: seed(), config, from: 0 });
+              setPlan({ seed: seed(), config, from: 0, retreat });
             }}
             data-testid="try-again"
           >

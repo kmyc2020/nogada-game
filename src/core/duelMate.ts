@@ -168,7 +168,7 @@ export interface PackKit {
   mates: readonly { def: MateDef; hp: number; down: boolean }[];
   /** 적이 둘레를 휩쓰는가 */
   sweep: boolean;
-  /** 조련이 열렸는가: 쓰러질 한 대를 맞으면 쓰러지지 않고 스스로 물러난다 */
+  /** 조련 고렙의 재주: 쓰러질 한 대를 맞으면 체력 1로 살아서 물러난다 */
   retreat?: boolean;
 }
 export interface MateOrder {

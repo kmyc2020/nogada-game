@@ -22,6 +22,8 @@ const KEYS: Record<string, string> = {
 };
 
 test('언 강을 건너 고드름 발을 얻고 숲으로 돌아온다', async ({ page }) => {
+  // 숲을 정말로 걷는 데 17초, 강을 건너는 데 11초라 다 하면 30초에 닿는다
+  test.setTimeout(90_000);
   const way = data.ways.list.find((w) => w.id === 'way.ice')!;
   const { seasons, seasonLength } = data.game.calendar;
   await openGame(page);
