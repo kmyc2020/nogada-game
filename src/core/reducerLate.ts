@@ -239,6 +239,8 @@ import { bigToHelp } from './bigWeather';
 import { CASE_STARS, caseHere } from './cases';
 import { feastBlock, feastGuests, feastPrice } from './feast';
 import { FEAST } from '../data/feast';
+import { clearFog, dealBlock, dealToday, canSail } from './sail';
+import { isleById } from '../data/sail';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
@@ -2170,6 +2172,33 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const first = guests.filter((id) => !before.feast.came.includes(id));
     draft.feast = { last: before.clock.day, came: [...before.feast.came, ...first] };
     ctx.emit({ type: 'feast/held', guests, first });
+  },
+  'sail/find': (draft, { isle: id }, ctx) => {
+    const { data, before } = ctx;
+    const isle = isleById(id);
+    if (!isle || !canSail(before, data)) return ctx.reject('nothing-here');
+    if (before.sail.found.includes(id)) return ctx.reject('already-done');
+    draft.sail.found.push(id);
+    if (isle.gift) addToInventory(draft.inventory, isle.gift[0], isle.gift[1]);
+    if (isle.fame) changeReputation(draft, data, isle.fame);
+    ctx.emit({ type: 'sail/found', isle: id });
+  },
+  'sail/win': (draft, { isle }, ctx) => {
+    if (!ctx.before.sail.found.includes(isle)) return ctx.reject('nothing-here');
+    if (!ctx.before.sail.won.includes(isle)) draft.sail.won.push(isle);
+  },
+  'sail/trade': (draft, { isle }, ctx) => {
+    const { data, before } = ctx;
+    if (!before.sail.found.includes(isle)) return ctx.reject('nothing-here');
+    const block = dealBlock(before, data, isle);
+    if (block) return ctx.reject(block);
+    const { want, give } = dealToday(before, isle)!;
+    removeFromInventory(draft.inventory, want[0], want[1], (l) => !isSpoiled(data, want[0], l.age));
+    addToInventory(draft.inventory, give[0], give[1]);
+    draft.sail.day = before.clock.day;
+  },
+  'sail/fog': (draft, { fog }, ctx) => {
+    draft.sail.fog = clearFog(ctx.before.sail.fog, fog);
   },
   'neighbor/greet': (draft, { id, gift }, ctx) => {
     const { data, before } = ctx;
