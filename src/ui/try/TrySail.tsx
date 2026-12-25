@@ -1,5 +1,5 @@
 /** 맛보기: 내 배로 바다(M9-60a). 주소 `?try=sail`, 다 찾은 바다는 `?try=sail.found`, 섬 하나의 곁은 `?try=sail.cat` 꼴 */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { SEA_COLS, SEA_ROWS } from '../../core/sail';
 import { addToInventory } from '../../core/inventory';
 import { createInitialState } from '../../core/state';
@@ -9,6 +9,7 @@ import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext, useGame } from '../../store/useGame';
 import { sailText as t } from '../sailText';
+import { installTestHooks } from '../testHooks';
 import { SailRun } from '../windows/sail';
 
 export function TrySail({ data, fieldId }: { data: GameData; fieldId: string | null }) {
@@ -34,6 +35,7 @@ export function TrySail({ data, fieldId }: { data: GameData; fieldId: string | n
       createNewGame: make,
     };
   }, []);
+  useEffect(() => installTestHooks(context.game), []);
   return (
     <GameContext.Provider value={context}>
       <Sea data={data} start={`isle.${fieldId?.split('.')[1]}`} />
