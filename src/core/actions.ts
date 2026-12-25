@@ -9,6 +9,7 @@ import type { CookResult, Ingredient, Swap } from './cooking';
 import type { FightResult } from './field';
 import type { Strike } from './forge';
 import type { JobResult } from './jobs';
+import type { NightDeal } from './night';
 import type { CargoLot } from './region';
 import type { Pin } from './state';
 
@@ -206,6 +207,13 @@ export type Action =
   | { type: 'happening/do'; part: number }
   /** 이어지는 사건에서 고른다(M9-30h). step은 보고 있던 단계 */
   | { type: 'affair/pick'; step: string; pick: number }
+  /** 떠내려온 쪽지(M9-30i, 시간을 쓰지 않음): 줍는다 / 여기를 파 본다 / 도로 띄워 보낸다 */
+  | { type: 'note/take' }
+  | { type: 'note/dig'; x: number; y: number }
+  | { type: 'note/drop' }
+  /** 도깨비 야시장(M9-30i): 들어간다 / 나온다. won = 씨름의 결과(안 했으면 null) */
+  | { type: 'night/enter' }
+  | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
   | { type: 'neighbor/hear'; id: string }
   | { type: 'neighbor/help'; id: string }

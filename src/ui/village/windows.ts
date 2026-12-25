@@ -3,6 +3,7 @@ export { DayReportDialog } from '../components/DayReportDialog';
 export { DebugPanel } from '../components/DebugPanel';
 export { EndingShow } from '../components/EndingShow';
 export { AffairWindow } from '../windows/affair';
+export { NoteChip, NoteWindow } from '../windows/note';
 export { TodayDialog } from '../windows/happening';
 export { NeighborDialog } from '../windows/neighbor';
 export { PanelWindow } from './panels';

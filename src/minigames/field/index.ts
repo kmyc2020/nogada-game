@@ -106,6 +106,9 @@ export interface FieldPlan {
   startWork?: () => void;
   /** 끝없는 굴의 구멍 앞에서 '사용'을 눌렀다(M8-11a). 층이나 힘을 고르는 창을 띄운다 */
   atHole?: () => void;
+  /** 쪽지를 지녔으면(M9-30i) 여기를 파 본다. 무엇이 나왔는지 한마디로 답한다 */
+  digs?: () => boolean;
+  dig?: (at: Point) => { say?: 'dug' | 'dugNear'; loot?: { itemId: string; qty: number }[] };
   /** 이어진 곳의 팻말. exits와 같은 순서 */
   signs: readonly string[];
   /** 배낭에 이미 든 것 */
@@ -729,6 +732,18 @@ export function createFieldScene(
 
   const canSearch = (s: Secret) => s.fullOn === null && hasKey(s);
 
+  /** 다치지 않았거나 먹을 것이 없으면 같은 단추로 땅을 판다 */
+  const canDig = () => !!plan.digs?.() && !up && (hp >= maxHp || foods.length === 0);
+  function dig() {
+    const { x, y } = feetOf(me);
+    boomAt = { x, y: y + 14, at: now, bomb: false };
+    cue('hit');
+    const got = plan.dig!({ x, y });
+    if (got.say)
+      say(label(got.say), me.x, me.y - 40, 16, got.say === 'dug' ? '#5c5c5c' : '#d9480f');
+    if (got.loot) gainAll(got.loot, x, y - 16);
+  }
+
   /** 손닿는 숨은 곳. 지금 못 여는 곳은 다쳐서 먹을 것이 급하면 비켜 준다 */
   function nearSecret(): Secret | null {
     const s = secrets.find(
@@ -1002,6 +1017,7 @@ export function createFieldScene(
     if (!byFire && s) return search(s);
     if (!byFire && nearWork()) return plan.startWork?.();
     if (!byFire && nearHole()) return atHole();
+    if (!byFire && canDig()) return dig();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
     if (amount <= 0) {
@@ -1718,6 +1734,7 @@ export function createFieldScene(
     if (w) return { on: true, title: label(`work-${w.kind}`), color: '#2b6777' };
     const o = nearHole();
     if (o) return { on: o.kind === 'enter' || holeOpen(), title: label('hole'), color: '#5f3dc4' };
+    if (canDig()) return { on: true, title: label('dig'), color: '#8a6237' };
     const title = `${foods[0]?.emoji ?? combat.food.emoji}${foods.length}`;
     return { on: foods.length > 0 && hp < maxHp, title };
   }

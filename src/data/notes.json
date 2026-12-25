@@ -1,0 +1,116 @@
+{
+  "note": "바닷가에 떠내려오는 쪽지 (M9-30i, IDEAS 24가·24나). 수수께끼의 글은 ui/noteText.ts, 그림은 ui/windows/noteArt.ts가 진짜 지도를 잘라 그린다. mark = 그림 속에서 묻힌 자리가 보이는 곳(0~1).",
+  "name": "떠내려온 병",
+  "news": "바닷가에 웬 병이 떠내려왔던데, 안에 종이가 든 것 같더라고요.",
+  "region": "region.mulbitnaru",
+  "fromDay": 6,
+  "restDays": 3,
+  "easy": 2,
+  "shore": [
+    [90, 940],
+    [330, 895],
+    [640, 895],
+    [730, 890]
+  ],
+  "reach": 72,
+  "near": 150,
+  "pay": { "riddle": 1, "picture": 2 },
+  "riddles": [
+    { "id": "note.riddle_well", "region": "region.mulbitnaru", "box": [524, 496, 32, 30] },
+    {
+      "id": "note.riddle_lighthouse",
+      "region": "region.mulbitnaru",
+      "places": ["place.breakwater"]
+    },
+    { "id": "note.riddle_hearth", "region": "region.mulbitnaru", "places": ["place.kitchen"] },
+    { "id": "note.riddle_board", "region": "region.mulbitnaru", "places": ["place.board"] },
+    { "id": "note.riddle_waystone", "region": "region.mulbitnaru", "places": ["place.waystone"] },
+    { "id": "note.riddle_tower", "region": "region.mulbitnaru", "places": ["place.watch"] },
+    { "id": "note.riddle_farm", "region": "region.mulbitnaru", "places": ["place.farm"] },
+    { "id": "note.riddle_smith", "region": "region.mulbitnaru", "places": ["place.smith"] },
+    { "id": "note.riddle_ring", "region": "region.mulbitnaru", "places": ["place.ring"] },
+    { "id": "note.riddle_ferry", "region": "region.mulbitnaru", "places": ["place.ferry"] },
+    { "id": "note.riddle_bank", "region": "region.mulbitnaru", "places": ["place.bank"] },
+    { "id": "note.riddle_stage", "region": "region.mulbitnaru", "places": ["place.fair"] },
+    {
+      "id": "note.riddle_mine",
+      "region": "region.mulbitnaru",
+      "places": ["place.mine_shallow", "place.mine_deep"]
+    },
+    { "id": "note.riddle_inn", "region": "region.mulbitnaru", "places": ["place.inn"] },
+    { "id": "note.riddle_carry", "region": "region.mulbitnaru", "places": ["place.carry"] },
+    { "id": "note.riddle_masters", "region": "region.mulbitnaru", "places": ["place.masters"] },
+    { "id": "note.riddle_spa", "region": "region.soljae", "places": ["place.sol_spa"] },
+    { "id": "note.riddle_logs", "region": "region.soljae", "places": ["place.sol_carry"] },
+    { "id": "note.riddle_pass_inn", "region": "region.soljae", "places": ["place.sol_inn"] },
+    { "id": "note.riddle_dive", "region": "region.meonmul", "places": ["place.isl_dive"] },
+    { "id": "note.riddle_isle_market", "region": "region.meonmul", "places": ["place.isl_market"] },
+    { "id": "note.riddle_isle_rock", "region": "region.meonmul", "places": ["place.isl_rock"] }
+  ],
+  "pictures": [
+    { "id": "note.pic_shore", "where": "region.mulbitnaru", "at": [600, 886], "mark": [0.7, 0.6] },
+    {
+      "id": "note.pic_alley",
+      "where": "region.mulbitnaru",
+      "at": [206, 706],
+      "mark": [0.45, 0.55]
+    },
+    { "id": "note.pic_wall", "where": "region.mulbitnaru", "at": [820, 1000], "mark": [0.3, 0.5] },
+    { "id": "note.pic_ridge", "where": "region.soljae", "at": [531, 752], "mark": [0.6, 0.6] },
+    { "id": "note.pic_isle", "where": "region.meonmul", "at": [196, 560], "mark": [0.4, 0.5] },
+    { "id": "note.pic_bamboo", "where": "field.bamboo", "at": [250, 650], "mark": [0.4, 0.6] },
+    { "id": "note.pic_flatrock", "where": "field.flatrock", "at": [244, 900], "mark": [0.4, 0.5] },
+    { "id": "note.pic_mudflat", "where": "field.mudflat", "at": [430, 850], "mark": [0.5, 0.4] },
+    { "id": "note.pic_mossbog", "where": "field.mossbog", "at": [800, 660], "mark": [0.65, 0.5] },
+    { "id": "note.pic_temple", "where": "field.temple", "at": [296, 610], "mark": [0.6, 0.5] },
+    { "id": "note.pic_den", "where": "field.den", "at": [862, 776], "mark": [0.7, 0.6] },
+    { "id": "note.pic_pools", "where": "field.pools", "at": [350, 290], "mark": [0.7, 0.5] },
+    { "id": "note.pic_gallery", "where": "field.gallery", "at": [306, 810], "mark": [0.65, 0.5] },
+    {
+      "id": "note.pic_deerpass",
+      "where": "field.deerpass",
+      "at": [660, 1230],
+      "mark": [0.35, 0.6]
+    },
+    { "id": "note.pic_well", "where": "field.well", "at": [706, 690], "mark": [0.65, 0.5] },
+    { "id": "note.pic_cliff", "where": "field.cliff", "at": [650, 800], "mark": [0.5, 0.4] },
+    { "id": "note.pic_snowpass", "where": "field.snowpass", "at": [430, 570], "mark": [0.6, 0.6] },
+    { "id": "note.pic_icefall", "where": "field.icefall", "at": [660, 400], "mark": [0.6, 0.5] }
+  ],
+  "gifts": [
+    [
+      ["ore.silver", 3],
+      ["herb.deodeok", 2],
+      ["gem.amethyst", 1]
+    ],
+    [
+      ["gem.jade", 2],
+      ["gem.star_amethyst", 1],
+      ["ware.silver_pin", 1]
+    ],
+    [
+      ["gem.ruby", 3],
+      ["gem.star_amethyst", 2],
+      ["ware.star_pin", 1]
+    ],
+    [
+      ["gem.pearl", 2],
+      ["gem.moss_jade", 2],
+      ["sea.gold_conch", 2]
+    ],
+    [
+      ["gem.ember_ruby", 1],
+      ["gem.coral", 4],
+      ["gem.amber", 1]
+    ],
+    [
+      ["gem.black_pearl", 1],
+      ["herb.cloud_mushroom", 2],
+      ["ore.rainbow_gold", 2]
+    ]
+  ],
+  "prizes": [
+    { "after": 10, "id": "prize.note_scroll", "emoji": "📜", "name": "쪽지 족자" },
+    { "after": 25, "id": "prize.note_chest", "emoji": "🧰", "name": "보물 궤짝" }
+  ]
+}

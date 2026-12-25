@@ -10,6 +10,7 @@ import { maxPlus } from '../../core/gear';
 import { daysUntilMarketDay } from '../../core/calendar';
 import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
+import { isNightOn } from '../../core/night';
 import { addToInventory } from '../../core/inventory';
 import { addPet, petGrade } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
@@ -741,10 +742,35 @@ const affair = (name: string, data: GameData): Preset => ({
   },
 });
 
+/** `?try=note.<이름>`: 그 쪽지를 지닌 채(M9-30i). `?try=note`는 병이 떠내려온 바닷가 */
+const noteTry = (name: string, data: GameData): Preset => ({
+  place: '',
+  prepare(s) {
+    const { riddles, pictures } = data.notes;
+    const got = [...riddles, ...pictures].find((n) => n.id === name);
+    s.note = { id: got?.id ?? pictures[0]!.id, held: !!got, day: s.clock.day, found: [] };
+    s.happening = { ...NO_HAPPENING };
+  },
+});
+
+/** `?try=night`: 도깨비 야시장이 서는 밤(M9-30i) */
+const nightTry: Preset = {
+  place: 'place.home',
+  prepare(s, data) {
+    while (!isNightOn(data, s.meta.seed, s.clock.day)) s.clock.day += 1;
+    for (const id of data.night.wants) addToInventory(s.inventory, id, 8);
+  },
+};
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
-    (fieldId?.startsWith('affair.') ? affair : today)(fieldId ?? '', data);
+    (fieldId === 'night'
+      ? nightTry
+      : (fieldId?.startsWith('affair.') ? affair : fieldId?.startsWith('note') ? noteTry : today)(
+          fieldId ?? '',
+          data,
+        ));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

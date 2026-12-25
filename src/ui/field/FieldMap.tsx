@@ -1,4 +1,5 @@
 /** 필드 지도: 숲길의 차례와, 지금 있는 곳의 작은 그림 */
+import { NoteChip } from '../windows/note';
 import { palsFor, palUses } from '../../core/jobs/pal';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { doorFoeId, hasScent, scrollsLeft } from '../../core/field';
@@ -33,6 +34,8 @@ export function FieldMapDialog(props: {
   /** 장면이 알려 주는 지금 모습(내 자리, 싸우는 중인지) */
   look: Readonly<Record<string, unknown>> | null;
   onScroll(): void;
+  /** 지닌 쪽지를 펼쳐 본다(M9-30i) */
+  onNote?: () => void;
   onClose(): void;
 }) {
   const { game, data } = useGameContext();
@@ -126,6 +129,7 @@ export function FieldMapDialog(props: {
           )}
         {me && pin([me.x, me.y], '📍', 'me', 'is-me')}
       </div>
+      {props.onNote && <NoteChip onOpen={props.onNote} />}
       <div class="button-row">
         <button
           type="button"

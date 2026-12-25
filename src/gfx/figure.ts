@@ -132,6 +132,26 @@ export function drawFigure(g: Ctx, look: Look, pose: FigurePose = {}): void {
   drawHat(g, on?.hat ?? look.hat);
 }
 
+const HAIR = [
+  [-14, -10],
+  [-10, -14],
+  [-14, -20],
+  [-8, -20],
+  [-7, -26],
+  [-1, -22],
+  [6, -26],
+  [8, -20],
+  [14, -20],
+  [10, -14],
+  [14, -10],
+  [9, -8],
+  [8, -16],
+  [3, -14.5],
+  [0, -17],
+  [-4, -14.5],
+  [-8, -16],
+] as const;
+
 function drawHat(g: Ctx, hat: Look['hat'] | NonNullable<HeroWear['hat']>): void {
   const dome = (color: string, r: number, y: number) => {
     g.fillStyle = color;
@@ -197,6 +217,19 @@ function drawHat(g: Ctx, hat: Look['hat'] | NonNullable<HeroWear['hat']>): void 
     g.moveTo(7, -17);
     g.lineTo(13, -20);
     g.lineTo(12.5, -13.5);
+    g.fill();
+  } else if (hat === 'horn') {
+    // 도깨비: 사방으로 뻗친 붉은 더벅머리에 굽은 외뿔
+    g.fillStyle = '#8c2f1b';
+    g.beginPath();
+    g.moveTo(-9, -8);
+    for (const [x, y] of HAIR) g.lineTo(x, y);
+    g.fill();
+    g.fillStyle = '#fff3d6';
+    g.beginPath();
+    g.moveTo(-3.5, -20);
+    g.quadraticCurveTo(-2, -27, 3.5, -30);
+    g.quadraticCurveTo(3, -25, 4, -20);
     g.fill();
   } else if (hat === 'fur') {
     dome('#6b4a2e', 9, -15);

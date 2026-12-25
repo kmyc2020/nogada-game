@@ -23,6 +23,8 @@ import type { FeudSetup } from '../../core/feudPlay';
 import type { AuctionSetup } from '../../core/auctionPlay';
 import { feudBoard } from './feud';
 import { auctionBoard } from './auction';
+import type { NightDeal } from '../../core/night';
+import { nightBoard, type NightSetup } from './night';
 import { tavernBoard, type TavernSetup } from './tavern';
 import type { Serving } from '../../core/tavern';
 import { innBoard, wrestleBoard } from './wrestle';
@@ -77,8 +79,16 @@ export interface AuctionPlan {
   kind: 'auction';
   setup: AuctionSetup;
 }
+/** 도깨비 야시장(M9-30i) */
+export interface NightPlan {
+  kind: 'night';
+  setup: NightSetup;
+}
 export interface FairResult {
   won: boolean;
+  /** 야시장: 바꾼 것들, 씨름을 하러 가는지 */
+  deals?: NightDeal[];
+  wrestle?: boolean;
   /** 장사 겨루기: 그날 남긴 돈(나, 넉살) */
   score?: [number, number];
   /** 경매: 궤짝마다 산 값(개) */
@@ -95,7 +105,15 @@ const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade:
 
 export function createFairScene(
   plan:
-    FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan | TavernPlan | FeudPlan | AuctionPlan,
+    | FairPlan
+    | InnPlan
+    | BladePlan
+    | WatchPlan
+    | CardsPlan
+    | TavernPlan
+    | FeudPlan
+    | AuctionPlan
+    | NightPlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
@@ -114,7 +132,9 @@ export function createFairScene(
                 ? feudBoard(plan.setup, plan.rival.look, say)
                 : plan.kind === 'auction'
                   ? auctionBoard(plan.setup, say)
-                  : BOARDS[plan.kind](plan, plan.rival.look, say);
+                  : plan.kind === 'night'
+                    ? nightBoard(plan.setup, say)
+                    : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;
@@ -123,6 +143,7 @@ export function createFairScene(
     won: board.won() === true,
     ...(board.known && { known: board.known() }),
     ...(board.score && { score: board.score() }),
+    ...(board.deals && { deals: board.deals(), wrestle: board.wrestles?.() ?? false }),
     ...(board.bids && { bids: board.bids() }),
     ...(board.serves && { serves: board.serves() }),
     ...(board.lights && { lights: board.lights() }),
@@ -139,6 +160,12 @@ export function createFairScene(
         return;
       }
       if (board.busy(now)) return;
+      // 야시장은 이기고 지는 판이 아니라 나서면 바로 끝난다
+      if (board.deals && board.won() !== null && !finished) {
+        finished = true;
+        ctx.finish(result());
+        return;
+      }
       if (board.won() !== null) {
         overAt = now;
         cue(board.won() ? 'won' : 'lost');
@@ -160,7 +187,7 @@ export function createFairScene(
         g,
         plan.kind === 'watch'
           ? say('n.night', { n: plan.night })
-          : plan.kind === 'tavern' || plan.kind === 'auction'
+          : plan.kind === 'tavern' || plan.kind === 'auction' || plan.kind === 'night'
             ? (board.aside?.() ?? '')
             : say('versus', { name: plan.rival.name }),
         348,

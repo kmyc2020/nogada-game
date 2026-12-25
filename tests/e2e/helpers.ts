@@ -98,6 +98,7 @@ export const skipDays = async (page: Page, days: number) => {
     const s = structuredClone(api.getState());
     s.happening.id = null;
     s.affair.id = null;
+    s.note.id = null;
     api.replaceState(s);
   }, days);
 };

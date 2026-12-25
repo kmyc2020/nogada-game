@@ -35,6 +35,7 @@ import {
 import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
+import { NightNotice } from './night';
 import { RoomView } from './room';
 import { ShelfView, Trophies } from './shelf';
 import { townText } from '../townText';
@@ -67,7 +68,8 @@ export function HomeWindow(p: WindowProps) {
   );
 }
 
-function Room({ state, data }: WindowProps) {
+function Room(props: WindowProps) {
+  const { state, data } = props;
   const { game } = useGameContext();
   const { rejected } = useSay();
   const overlays = useOverlays();
@@ -84,8 +86,11 @@ function Room({ state, data }: WindowProps) {
     close();
     overlays.openReport(settled.report);
   };
+  /** 아직 할 일을 더 할 수 있는 시간이면 한 번 묻는다 */
+  const askSleep = () => (dayOver ? sleep() : setConfirming(true));
   return (
     <div class="stack" data-testid="today">
+      <NightNotice {...props} onSleep={askSleep} />
       {confirming ? (
         <div class="notice stack" data-testid="sleep-confirm">
           <p>
@@ -110,7 +115,7 @@ function Room({ state, data }: WindowProps) {
           type="button"
           class="button button--primary button--go"
           disabled={!!state.jobs.active}
-          onClick={() => (dayOver ? sleep() : setConfirming(true))}
+          onClick={askSleep}
           data-testid="sleep"
         >
           🌙 {t.sleep}

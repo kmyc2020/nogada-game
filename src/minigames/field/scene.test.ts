@@ -53,6 +53,7 @@ function harness(
     hp?: number;
     start?: [number, number];
     peek?: FieldPlan['peek'];
+    dig?: Pick<FieldPlan, 'dig' | 'digs'>;
     /** 첫 장면에서 이미 누르고 있는 글쇠 */
     first?: PadKey[];
     road?: Pick<FieldPlan, 'road' | 'meetRoad'>;
@@ -87,6 +88,7 @@ function harness(
     fade: true,
     road: null,
     ...over.road,
+    ...over.dig,
   };
   const scene = createFieldScene(plan, {
     finish: () => {},
@@ -342,6 +344,32 @@ describe('필드: 대숲', () => {
     const h = harness({ state, start: [...store.at] });
     h.step(['item']);
     expect(h.sent.map((a) => a.type)).toContain('field/eat');
+  });
+
+  it('쪽지를 지녔으면 먹는 단추로 발밑을 파고, 다쳤으면 먹는 것이 먼저다', () => {
+    const dug: number[] = [];
+    let held = true;
+    const plan = {
+      digs: () => held,
+      dig: (at: { y: number }) => {
+        dug.push(at.y);
+        return { say: 'dug' as const };
+      },
+    };
+    const h = harness({ dig: plan });
+    h.step(['item']);
+    expect(dug).toEqual([h.look().me.y + 12]);
+    h.step();
+    held = false;
+    h.step(['item']);
+    expect(dug).toHaveLength(1);
+    const hurt = structuredClone(hiker());
+    hurt.fields.out!.hp = 10;
+    held = true;
+    const h2 = harness({ state: hurt, dig: plan });
+    h2.step(['item']);
+    expect(dug).toHaveLength(1);
+    expect(h2.sent.map((a) => a.type)).toContain('field/eat');
   });
 
   it('숨은 곳을 첫눈에 열어도 거절당하는 말을 보내지 않는다', () => {

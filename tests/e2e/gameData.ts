@@ -56,6 +56,8 @@ function load(): GameData {
     grove: read('grove.json'),
     trade: read('trade.json'),
     affairs: read('affairs.json'),
+    notes: read('notes.json'),
+    night: read('night.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),

@@ -60,6 +60,8 @@ import { gemOf, gemsIn, pairOf, socketsOf } from '../src/core/gems';
 import { petLevel, treatWay, petsOf } from '../src/core/pets';
 import { playFire } from '../src/core/testing/cookBot';
 import { affairBlock, affairHere } from '../src/core/affairs';
+import { bottleAt, pictureOf, riddleOf } from '../src/core/notes';
+import { nightBlock, nightStalls } from '../src/core/night';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
 import { playDive } from './diveBot';
@@ -375,6 +377,8 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
 
   const spendOrder = opts.spend ?? SPEND[bot] ?? data.level.stats.map((s) => s.id);
   let spentPoints = 0;
+  /** 오늘 주운 돈(쪽지): 저마다 한 번뿐이라 하루 벌이로 치지 않는다 */
+  let luck = 0;
   const act = (action: Action): GameEvent[] => {
     const r = reduce(state, action, data);
     state = r.state;
@@ -383,6 +387,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         const key = `${action.type}:${e.reason}`;
         rec.rejections[key] = (rec.rejections[key] ?? 0) + 1;
       }
+      if (e.type === 'note/found') luck += e.money;
       if (e.type === 'market/sold' && lotRarity(data, e.itemId, e.quality)) {
         rec.incomeGraded += e.revenue;
       }
@@ -1038,6 +1043,40 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       for (const e of act({ type: 'affair/pick', step: state.affair.step, pick }))
         if (e.type === 'affair/ended') for (const i of e.items) noteGot(i.itemId, i.qty);
     }
+  };
+
+  /** 떠내려온 쪽지(M9-30i): 마을 것은 가서 파고, 숲의 그림은 도로 띄워 보낸다 */
+  const doNote = () => {
+    if (bottleAt(state, data)) act({ type: 'note/take' });
+    const { id, held } = state.note;
+    if (!id || !held) return;
+    const riddle = riddleOf(data, id);
+    const pic = pictureOf(data, id);
+    const place = data.mapByRegion[riddle?.region ?? '']?.places.find((p) =>
+      riddle?.places?.includes(p.id),
+    );
+    const [x, y] = pic?.at ?? riddle?.box ?? [place!.art.x, place!.art.y];
+    if ((pic?.where ?? riddle!.region) !== state.player.regionId) {
+      if (pic) act({ type: 'note/drop' });
+      return;
+    }
+    for (const e of act({ type: 'note/dig', x, y }))
+      if (e.type === 'note/found') for (const i of e.items) noteGot(i.itemId, i.qty);
+  };
+
+  /** 도깨비 야시장(M9-30i): 말투로 성미를 읽어 통 큰 이에게만 조르고, 남는 거래만 한다 */
+  const doNight = () => {
+    if (nightBlock(state, data) !== null) return;
+    act({ type: 'night/enter' });
+    const worth = (id: string, qty: number) => data.itemById[id]!.basePrice * qty;
+    const deals = nightStalls(state, data).flatMap(({ temper, want, give }, stall) =>
+      worth(give.itemId, give.qty) > worth(want.itemId, want.qty)
+        ? [{ stall, asked: temper === 'big' }]
+        : [],
+    );
+    for (const e of act({ type: 'night/finish', deals, won: null }))
+      if (e.type === 'night/finished')
+        for (const { give } of e.deals) noteGot(give.itemId, give.qty);
   };
 
   /** 이웃의 부탁(M8-01): 듣고, 마침 가진 것으로 되면 건넨다. 부탁 때문에 일을 바꾸지는 않는다 */
@@ -2166,6 +2205,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       if (invests && state.player.regionId !== home) goHome();
       doHappening();
       doAffair();
+      doNote();
       doFavors();
       if (invests) eatMeal();
       acceptQuests();
@@ -2253,9 +2293,11 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
       }
     }
     closeDayYield();
-    rec.earnedByDay.push(state.today.earned);
+    rec.earnedByDay.push(state.today.earned - luck);
+    luck = 0;
     adventurer.save(state.today.earned - state.today.spent);
     rec.realSeconds += profile.dayOverheadSec;
+    doNight();
     const slept = act({ type: 'day/sleep' }).find((e) => e.type === 'day/settled');
     if (slept?.type === 'day/settled') {
       rec.incomeInterest += slept.report.interest;

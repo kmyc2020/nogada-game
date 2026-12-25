@@ -929,7 +929,7 @@ interface MinigameHandle<Result> {
 - [x] M9-30f 일꾼 이름과 사연(14가)·큰장 자리(15가)·밑천 대기(15다)·내 상단(15나) (v1.13.0, 저장 59 `trade`와 일꾼 `who`). 규칙 `core/workers`·`core/trade`, 수치 `trade.json`, 글 `ui/crewText`·`tradeText`, 맛보기 `?try=crew`·`grand`·`house`·`backed`·`road.caravan`
 - [x] M9-30g 짧은 일 스물네 가지(11가)와 철마다 있는 일 여덟(11다) (v1.14.0, 저장 그대로). 놀이판 규칙 `core/chorePlay.ts`, 그림 `minigames/chore/`, 글 `ui/choreText.ts`, 마을에서 하는 일 `world/happening.ts`, 맛보기 `?try=chore`·`today.<이름>`
 - [x] M9-30h 며칠 이어지는 사건 여섯(11나) (v1.14.1, 저장 60 `affair`). 갈래 `data/affairs.json`, 규칙 `core/affairs.ts`, 말 `ui/affairText.ts`, 창과 그림 `windows/affair*.ts(x)`, 맛보기 `?try=affair.<이름>[.<단계>]`
-- [ ] M9-30i 수수께끼(24나)·풍경 그림(24가)·야시장(33가)
+- [x] M9-30i 두 줄 수수께끼 스물둘(24나)·찢어진 풍경 그림 열여덟(24가)·도깨비 야시장(33가) (v1.15.0, 저장 61 `note`·`night`). 규칙 `core/notes`·`core/night`, 글 `ui/noteText`·`nightText`, 그림 `windows/noteArt.ts`, 판 `minigames/fair/night.ts`, 맛보기 `?try=note.<이름>`·`night`
 - [ ] M9-31 20단계 완성본을 GitHub Releases에서 내려받기: 안드로이드 APK와 PC 프로그램(사용자 요청, 2026-12-25). 저장은 웹판과 따로라 내보내기·가져오기를 안내한다. **끝나면 멈추고 알린다**
 
 **4단계 사람과 집** (32~63시간)

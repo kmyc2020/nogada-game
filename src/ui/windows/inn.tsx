@@ -31,13 +31,17 @@ export function innPlan(state: GameState, data: GameData, rival: InnRival): InnP
   };
 }
 
-export const innScene = (plan: InnPlan, onFinish: (r: { won: boolean }) => void) => (
+export const innScene = (
+  plan: InnPlan,
+  onFinish: (r: { won: boolean }) => void,
+  title = fairText.labels['title.inn']!,
+) => (
   <ScenePlayer
     key={plan.setup.seed}
     scene={(s) => s.fairMinigame}
     plan={plan}
-    labels={fairText.labels}
-    title={fairText.labels['title.inn']!}
+    labels={{ ...fairText.labels, 'title.inn': title }}
+    title={title}
     help={
       window.matchMedia('(pointer: coarse)').matches ? fairText.help.touch : fairText.help.pointer
     }

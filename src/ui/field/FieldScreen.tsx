@@ -8,7 +8,7 @@ import { isGreat } from '../../core/rarity';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
-import type { GameEvent } from '../../core/events';
+import type { GameEvent, NoteFound } from '../../core/events';
 import { doorBoss, fieldNow, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
@@ -43,6 +43,7 @@ import { meetInfo } from '../village/meet';
 import { PinNote } from '../village/PinNote';
 import { BossTips } from './BossTips';
 import { HuntReady } from './HuntReady';
+import { NoteWindow } from '../windows/note';
 import { FieldMapDialog, secretKeyEmoji } from './FieldMap';
 import { RoadDialog, roadToast } from './RoadDialog';
 import { wandererNow } from '../../core/wanderers';
@@ -201,6 +202,7 @@ export function FieldScreen(props: {
       hour: s.clock.hour,
       minute: s.clock.minute,
       late: !!s.fields.out && isDusk(s, d),
+      held: s.note.held,
       /** 끝없는 굴의 층과 고른 힘의 수. 바뀌면 장면을 새로 연다 */
       floor: abyssOf(s)?.floor ?? 0,
       boons: abyssOf(s)?.boons.length ?? 0,
@@ -214,8 +216,10 @@ export function FieldScreen(props: {
   const { late } = v;
   setWear(v.wear);
   const [open, setOpen] = useState<
-    'map' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | { peek: PlanDoor } | null
+    'map' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | 'note' | { peek: PlanDoor } | null
   >(late ? 'dusk' : null);
+  /** 방금 파낸 쪽지의 상자(M9-30i) */
+  const dugUp = useRef<NoteFound | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const from = useRef<string | null>(props.arrive ?? null);
   const since = useRef(performance.now());
@@ -258,6 +262,7 @@ export function FieldScreen(props: {
         props.onWork?.(work!.job, work!.site);
       },
       atHole: () => setOpen('hole'),
+      ...(v.floor === 0 && { dig: digHere, digs: () => game.getState().note.held }),
       meetWanderer: () =>
         new Promise<{ gone: boolean; minutesLeft: number }>((resolve) => {
           masterAnswer.current = resolve;
@@ -398,6 +403,18 @@ export function FieldScreen(props: {
     }
   }
 
+  /** 쪽지를 지녔으면 발밑을 파 본다 */
+  function digHere({ x, y }: { x: number; y: number }) {
+    for (const e of game.dispatch({ type: 'note/dig', x, y })) {
+      if (e.type === 'note/dug') return { say: e.near ? ('dugNear' as const) : ('dug' as const) };
+      if (e.type !== 'note/found') continue;
+      dugUp.current = e;
+      setOpen('note');
+      return { loot: e.items };
+    }
+    return {};
+  }
+
   if (!plan) return null;
   const { field } = plan.trip;
   return (
@@ -509,7 +526,17 @@ export function FieldScreen(props: {
             setOpen(null);
             act({ type: 'field/scroll' });
           }}
+          {...(v.held && { onNote: () => setOpen('note') })}
           onClose={() => setOpen(null)}
+        />
+      )}
+      {open === 'note' && (
+        <NoteWindow
+          found={dugUp.current}
+          onClose={() => {
+            dugUp.current = null;
+            setOpen(null);
+          }}
         />
       )}
       {typeof open === 'object' && open && (

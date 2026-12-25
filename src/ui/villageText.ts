@@ -26,7 +26,11 @@ export const villageText = {
       find: '찾았다!',
       lead: '데려가기',
       listen: '이야기 듣기',
+      read: '병 줍기',
     },
+    dig: '파 보기',
+    dug: '흙만 나왔다. 여기는 아닌가 보다.',
+    dugNear: '흙이 무르다! 이 근처 같다.',
   },
   /** 오늘의 일(M8-01) */
   happening: {

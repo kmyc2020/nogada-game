@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { mapNow, mapOn } from '../../core/calendar';
 import { happeningHere, happeningParts, hasRoomFor } from '../../core/happenings';
 import { isNeighborMet } from '../../core/neighbors';
+import type { NoteFound } from '../../core/events';
 import type { DayReport } from '../../core/state';
 import { applyUpdate } from '../../pwa/register';
 import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
@@ -85,6 +86,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
   const [tale, setTale] = useState(false);
+  /** 쪽지 창: 펼쳐 보는 중 / 방금 파낸 것 */
+  const [note, setNote] = useState<'read' | NoteFound | null>(null);
   const [reading, setReading] = useState(false);
   const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
@@ -126,6 +129,17 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         else setTrading(true);
       },
       onAffair: () => setTale(true),
+      onNote() {
+        if (game.dispatch({ type: 'note/take' }).some((e) => e.type === 'note/taken'))
+          setNote('read');
+      },
+      onDig(x, y) {
+        for (const e of game.dispatch({ type: 'note/dig', x, y })) {
+          if (e.type === 'note/found') setNote(e);
+          if (e.type === 'note/dug') setToast(e.near ? tv.acts.dugNear : tv.acts.dug);
+          if (e.type === 'action/rejected') setToast(text.reject[e.reason]);
+        }
+      },
       onNeighbor: setTalking,
     });
     world.current = w;
@@ -165,6 +179,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
     covered ||
     trading ||
     tale ||
+    note !== null ||
     reading ||
     talking !== null ||
     jobs.busy ||
@@ -281,17 +296,22 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         onGo={(id) => world.current?.walkTo(id)}
       >
         {ready && <ready.PinNote onOpen={setReading} />}
+        {ready && view.dig && <ready.NoteChip onOpen={() => setNote('read')} />}
       </ToolBar>
       <ActionPad
         place={
           target?.kind === 'place' ? (map.places.find((p) => p.id === target.id) ?? null) : null
         }
         talk={target?.kind === 'talk'}
+        dig={target?.kind === 'dig'}
         verb={target?.kind === 'happening' ? target.verb : null}
         onAct={(a) => world.current?.act(a)}
       />
       {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
       {tale && ready && <ready.AffairWindow onClose={() => setTale(false)} />}
+      {note && ready && (
+        <ready.NoteWindow found={note === 'read' ? null : note} onClose={() => setNote(null)} />
+      )}
       {talking && ready && <ready.NeighborDialog id={talking} onClose={() => setTalking(null)} />}
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}

@@ -46,7 +46,9 @@ import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../d
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
-import { AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
+import { bottleAt } from '../core/notes';
+import { isNightOn } from '../core/night';
+import { NOTE_GOAL, AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
 import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
@@ -118,6 +120,9 @@ export interface WorldView {
   happening: HappeningView | null;
   /** 이어지는 사건의 사람(M9-30h)과, 끝난 사건이 남긴 것 */
   affair: HappeningView | null;
+  /** 떠내려온 쪽지가 든 병(M9-30i)과, 쪽지를 지녀 땅을 파 볼 수 있는지 */
+  bottle: HappeningView | null;
+  dig: boolean;
   keeps: { emoji: string; x: number; y: number }[];
   /** 마을에 나와 있는 이름 있는 이웃(M8-01) */
   neighbors: NeighborView[];
@@ -280,29 +285,49 @@ export function isPlaceLocked(state: GameState, data: GameData, place: Place): b
   return unlock !== null && !isUnlocked(state, data, unlock);
 }
 
+/** 가만히 서서 말을 걸기만 하는 것 */
+const STANDING = {
+  parts: 1,
+  done: [],
+  open: true,
+  perches: [],
+  pen: null,
+  fence: false,
+  points: [],
+  thing: '',
+  hits: 0,
+  helper: false,
+};
+
 /** 이어지는 사건: 이야기를 들려줄 사람이 서 있다 */
 function affairView(state: GameState, data: GameData): HappeningView | null {
   const here = affairHere(state, data);
   if (!here) return null;
   const { def, step } = here;
   return {
+    ...STANDING,
     key: `${state.meta.seed}/${def.id}/${state.affair.step}`,
     kind: 'tale',
     emoji: step.emoji,
     x: step.at[0],
     y: step.at[1],
-    parts: 1,
-    done: [],
-    open: true,
     look: def.look,
-    perches: [],
-    pen: null,
-    fence: false,
-    points: [],
-    thing: '',
-    hits: 0,
-    helper: false,
   };
+}
+
+/** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
+function bottleView(state: GameState, data: GameData): HappeningView | null {
+  const at = bottleAt(state, data);
+  return (
+    at && {
+      ...STANDING,
+      key: `${state.meta.seed}/${state.note.id}`,
+      kind: 'note',
+      emoji: '🍾',
+      x: at[0],
+      y: at[1],
+    }
+  );
 }
 
 function happeningView(state: GameState, data: GameData): HappeningView | null {
@@ -427,7 +452,8 @@ export function todaysGoal(
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
     const tale = affairHere(state, data);
-    return tale && { emoji: tale.def.emoji, name: tale.def.name, placeId: AFFAIR_GOAL };
+    if (tale) return { emoji: tale.def.emoji, name: tale.def.name, placeId: AFFAIR_GOAL };
+    return bottleAt(state, data) && { emoji: '🍾', name: data.notes.name, placeId: NOTE_GOAL };
   }
   const { emoji, name } = def;
   if (happeningParts(def) > 0) return { emoji, name, placeId: HAPPENING_GOAL };
@@ -568,6 +594,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     },
     happening: happeningView(state, data),
     affair: affairView(state, data),
+    bottle: bottleView(state, data),
+    dig: state.note.held,
     keeps:
       regionId === data.affairs.region
         ? affairKeeps(state, data).map(({ emoji, at: [x, y] }) => ({ emoji, x, y }))
@@ -576,6 +604,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     gossip: [
       ...skyTalk(data, state, day),
       ...(today && !isHappeningDone(state, data) ? [today.news] : []),
+      ...(isNightOn(data, seed, day) && state.night.gone !== day ? [data.night.news] : []),
+      ...(bottleAt(state, data) ? [data.notes.news] : []),
       ...rumorsOn(data, seed, day).map((r) => r.def.rumor),
       ...eventsOn(data, seed, day).map((e) => e.def.news),
     ],

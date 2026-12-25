@@ -43,7 +43,8 @@ import { withOwn } from './ownDish';
 import { isSealed, sniffTrace } from './hunts';
 import { happeningHere, happeningTrade, hasRoomFor, isTwisted } from './happenings';
 import { trailRecord } from './explore';
-import { doorOpensOn, fieldNow, maxHpOf, openField, packable, whereAt } from './field';
+import { bottleAt, digAt, noteGift } from './notes';
+import { doorOpensOn, fieldNow, intoBag, maxHpOf, openField, packable, whereAt } from './field';
 import { roundHelp, petsGain, type PetHelp } from './pets';
 import { autoSpend, selfLevel, xpFrom } from './growth';
 import { deriveRng } from './rng';
@@ -466,7 +467,7 @@ function setOut(
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
 const FIELD_ACTIONS =
-  /^(field|wander|abyss|self|debug|pin)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+  /^(field|wander|abyss|self|debug|pin|note)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
 
 /** 끝없는 굴에서도 되는 필드의 일. 땅 위의 것(줍기·길·이정표)은 손이 닿지 않는다 */
 const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;
@@ -729,6 +730,38 @@ export const early = {
       items: trade.get,
       reputation: draft.player.reputation - was,
     });
+  },
+  'note/take': (draft, _action, ctx) => {
+    if (!bottleAt(ctx.before, ctx.data)) return ctx.reject('nothing-here');
+    draft.note.held = true;
+    ctx.emit({ type: 'note/taken', id: ctx.before.note.id! });
+  },
+  'note/dig': (draft, { x, y }, ctx) => {
+    const { before, data } = ctx;
+    const { id, held, found } = before.note;
+    if (!id || !held || before.jobs.active) return ctx.reject('nothing-here');
+    const r = digAt(before, data, x, y);
+    if (r !== 'found') return ctx.emit({ type: 'note/dug', near: r === 'near' });
+    const { money, items } = noteGift(before, data, id);
+    const { out } = draft.fields;
+    if (out) intoBag(draft, data, items);
+    else {
+      const size = items.reduce((n, i) => n + i.qty * data.itemById[i.itemId]!.volume, 0);
+      if (size > storageFree(before, data)) return ctx.reject('storage-full');
+      for (const { itemId, qty } of items) {
+        addToInventory(draft.inventory, itemId, qty);
+        draft.stats[`found.${itemId}`] = (draft.stats[`found.${itemId}`] ?? 0) + qty;
+      }
+    }
+    earn(draft, money);
+    draft.note = {
+      id: null,
+      held: false,
+      day: before.clock.day + data.notes.restDays,
+      found: [...found, id],
+    };
+    const prize = data.notes.prizes.find((p) => p.after === found.length + 1)?.id ?? null;
+    ctx.emit({ type: 'note/found', id, money, items, prize });
   },
   'job/cancel': (draft, _action, ctx) => {
     const active = draft.jobs.active;

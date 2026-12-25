@@ -152,6 +152,16 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.watch.wins > i,
       price: null,
     })),
+    ...data.night.rivals.map(({ prize }, i) => ({
+      ...prize,
+      owned: state.night.wins > i,
+      price: null,
+    })),
+    ...data.notes.prizes.map(({ after, ...prize }) => ({
+      ...prize,
+      owned: state.note.found.length >= after,
+      price: null,
+    })),
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

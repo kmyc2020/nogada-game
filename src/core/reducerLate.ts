@@ -108,7 +108,7 @@ import {
   quoteBuy,
   quoteSale,
 } from './market';
-import { canStore, canStoreVolume } from './storage';
+import { canStore, canStoreVolume, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, minutesLeftOf, settleDay, spend, spendHours } from './time';
 import { innBlock, innRival } from './inn';
@@ -229,6 +229,8 @@ import { forgetBlock, freeOwnSlot, makeOwn, OWN_FIRE, ownSlotOf, renamed } from 
 import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
+import { rollNote } from './notes';
+import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
 import {
@@ -349,6 +351,8 @@ function endDay(draft: GameState, ctx: HandlerContext): void {
   for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
   draft.happening = rollHappening(draft, ctx.data);
   draft.affair = rollAffair(draft, ctx.data);
+  draft.note = rollNote(draft, ctx.data);
+  draft.night.at = null;
 }
 
 /** 창고에서 꺼내 쓰고 쓴 것으로 적는다 */
@@ -2540,6 +2544,38 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       items,
       reputation: draft.player.reputation - was,
     });
+  },
+  'note/drop': (draft, _action, ctx) => {
+    if (!ctx.before.note.held) return ctx.reject('nothing-here');
+    draft.note = { ...ctx.before.note, id: null, held: false, day: ctx.before.clock.day + 1 };
+  },
+  'night/enter': (draft, _action, ctx) => {
+    const block = nightBlock(ctx.before, ctx.data);
+    if (block) return ctx.reject(block);
+    draft.night.at = draft.night.gone = ctx.before.clock.day;
+  },
+  'night/finish': (draft, { deals, won }, ctx) => {
+    const { before, data } = ctx;
+    if (before.night.at !== before.clock.day) return ctx.reject('nothing-here');
+    const put = ({ itemId, qty }: { itemId: string; qty: number }) => {
+      addToInventory(draft.inventory, itemId, qty);
+      draft.stats[`found.${itemId}`] = (draft.stats[`found.${itemId}`] ?? 0) + qty;
+    };
+    const done = fairDeals(before, data, deals);
+    for (const { want, give } of done) {
+      removeFromInventory(draft.inventory, want.itemId, want.qty, (l) => usableLot(data, l));
+      put(give);
+    }
+    const first = won && before.night.wins < data.night.rivals.length;
+    let gift = won && !first ? wrestleGift(before, data) : null;
+    // 창고가 차면 도깨비가 도로 가져간다
+    if (gift && gift.qty * data.itemById[gift.itemId]!.volume > storageFree(draft, data))
+      gift = null;
+    if (gift) put(gift);
+    const prize = first ? nightRival(before, data).prize.id : null;
+    draft.night.at = null;
+    if (won) draft.night.wins++;
+    ctx.emit({ type: 'night/finished', deals: done, won, prize, gift });
   },
   'grove/part': (draft, { id }, ctx) => {
     const { grove } = groveDraft(draft, ctx);

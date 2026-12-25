@@ -32,7 +32,7 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i, '#rrggbb 색이어야 합니�
 /** 사람 생김새: 옷 색·모자·수염만 다르다 */
 export const lookSchema = z.strictObject({
   shirt: color,
-  hat: z.enum(['none', 'straw', 'gat', 'scarf', 'helmet']),
+  hat: z.enum(['none', 'straw', 'gat', 'scarf', 'helmet', 'horn']),
   beard: z.boolean().optional(),
 });
 export type Look = z.infer<typeof lookSchema>;
@@ -5226,6 +5226,76 @@ export const affairsSchema = z.strictObject({
 });
 export type AffairsConfig = z.infer<typeof affairsSchema>;
 
+// ── notes.json: 떠내려온 쪽지 (M9-30i, IDEAS 24가·24나) ───────────────
+/** 답은 마을의 장소(places)나 상자(box) 곁이다 */
+const riddleSchema = z.strictObject({
+  id: contentId,
+  region: contentId,
+  places: z.array(contentId).min(1).optional(),
+  box: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+});
+export type RiddleDef = z.infer<typeof riddleSchema>;
+const pictureSchema = z.strictObject({
+  id: contentId,
+  /** 마을이나 필드 */
+  where: contentId,
+  at: point,
+  mark: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+});
+export type PictureDef = z.infer<typeof pictureSchema>;
+/** easy: 처음 이만큼은 region의 수수께끼만. reach·near: 묻힌 자리로 치는 거리와 가깝다고 알려 주는 거리 */
+export const notesSchema = z.strictObject({
+  note,
+  name,
+  /** 병이 떠내려온 날 주민이 하는 말 */
+  news: z.string().min(1),
+  region: contentId,
+  fromDay: count,
+  restDays: count,
+  easy: count,
+  shore: z.array(point).min(1),
+  reach: count,
+  near: count,
+  pay: z.strictObject({ riddle: count, picture: count }),
+  riddles: z.array(riddleSchema).min(1),
+  pictures: z.array(pictureSchema).min(1),
+  /** 등급마다 나올 수 있는 것 */
+  gifts: z.array(z.array(z.tuple([contentId, count])).min(1)).min(1),
+  prizes: z.array(pieceSchema.extend({ after: count })),
+});
+export type NotesConfig = z.infer<typeof notesSchema>;
+
+// ── night.json: 도깨비 야시장 (M9-30i, IDEAS 33가) ───────────────────
+const nightRivalSchema = innSchema.shape.rivals.element
+  .omit({ money: true, prize: true })
+  .extend({ prize: pieceSchema });
+export type NightRival = z.infer<typeof nightRivalSchema>;
+export const nightSchema = z.strictObject({
+  note,
+  /** 야시장이 서는 날 주민이 하는 말 */
+  news: z.string().min(1),
+  every: z.number().int().min(3),
+  fromDay: count,
+  stalls: z.number().int().min(1).max(4),
+  /** 도깨비가 탐내는 갈래 */
+  takes: z.array(key).min(1),
+  /** 바꾸는 것의 값어치(돈 한 몫의 배) */
+  share: z.number().positive(),
+  /** 값을 치는 배 */
+  mul: z.array(z.number().positive()).min(1),
+  /** '조금만 더'가 통하면 더 얹는 몫 */
+  more: z.number().positive(),
+  names: z.array(name).min(4),
+  shirts: z.array(color).min(4),
+  /** 가진 것이 없을 때 탐내는 것 */
+  wants: z.array(contentId).min(4),
+  goods: z.array(contentId).min(1),
+  /** 다 꺾은 뒤에 이기면 받는 것의 값어치(돈 한 몫의 배) */
+  again: z.number().positive(),
+  rivals: z.array(nightRivalSchema).min(1),
+});
+export type NightConfig = z.infer<typeof nightSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5364,6 +5434,8 @@ export interface RawGameData {
   grove: unknown;
   trade: unknown;
   affairs: unknown;
+  notes: unknown;
+  night: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5422,5 +5494,7 @@ export const FILE_SCHEMAS = {
   grove: groveSchema,
   trade: tradeSchema,
   affairs: affairsSchema,
+  notes: notesSchema,
+  night: nightSchema,
   ring: ringSchema,
 } as const;

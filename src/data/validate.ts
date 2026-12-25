@@ -79,6 +79,8 @@ import {
   type GroveConfig,
   type TradeConfig,
   type AffairsConfig,
+  type NotesConfig,
+  type NightConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -214,6 +216,8 @@ export interface GameData {
   grove: GroveConfig;
   trade: TradeConfig;
   affairs: AffairsConfig;
+  notes: NotesConfig;
+  night: NightConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -296,6 +300,8 @@ const FILE_NAMES = {
   grove: 'grove.json',
   trade: 'trade.json',
   affairs: 'affairs.json',
+  notes: 'notes.json',
+  night: 'night.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -472,6 +478,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const feud = parseFile(FILE_SCHEMAS.feud, raw.feud, FILE_NAMES.feud, issues);
   const trade = parseFile(FILE_SCHEMAS.trade, raw.trade, FILE_NAMES.trade, issues);
   const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
+  const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
+  const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
@@ -529,6 +537,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !grove ||
     !trade ||
     !affairs ||
+    !notes ||
+    !night ||
     !ring ||
     !fame ||
     !legends ||
@@ -2350,6 +2360,28 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // notes: 답이 진짜 있는 곳인지, 상은 등급마다 있는지
+  notes.riddles.forEach(({ region, places, box }, i) => {
+    const map = maps.maps.find((m) => m.region === region);
+    const at = `riddles[${i}]`;
+    if (!map) push(FILE_NAMES.notes, `${at}.region`, '없는 마을입니다');
+    if (!places === !box) push(FILE_NAMES.notes, at, 'places와 box 가운데 하나만 적습니다');
+    for (const id of places ?? [])
+      if (map && !map.places.some((p) => p.id === id))
+        push(FILE_NAMES.notes, `${at}.places`, `그 마을에 없는 장소입니다: ${id}`);
+  });
+  notes.pictures.forEach(({ where }, i) => {
+    if (![...fields.fields.map((f) => f.id), ...maps.maps.map((m) => m.region)].includes(where))
+      push(FILE_NAMES.notes, `pictures[${i}].where`, '없는 마을이나 필드입니다');
+  });
+  notes.gifts.flat().forEach(([id]) => checkItemRef(id, FILE_NAMES.notes, 'gifts'));
+  if (notes.gifts.length !== grades.length)
+    push(FILE_NAMES.notes, 'gifts', '등급 수와 같아야 합니다');
+  for (const k of ['wants', 'goods'] as const)
+    night[k].forEach((id, i) => checkItemRef(id, FILE_NAMES.night, `${k}[${i}]`));
+  if (night.names.length !== night.shirts.length)
+    push(FILE_NAMES.night, 'shirts', '이름과 수가 같아야 합니다');
+
   // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
   affairs.list.forEach((a, i) => {
     const file = FILE_NAMES.affairs;
@@ -3201,6 +3233,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       grove,
       trade,
       affairs,
+      notes,
+      night,
       ring,
       fame,
       fameById,

@@ -34,6 +34,7 @@ import {
 } from './art';
 import {
   AFFAIR_GOAL,
+  NOTE_GOAL,
   createHappening,
   HAPPENING_GOAL,
   opensWindow,
@@ -65,7 +66,10 @@ import {
 export type Act = 'attack' | 'dash' | 'throw' | 'use';
 /** '사용'을 누르면 할 일 */
 export type UseTarget =
-  { kind: 'place'; id: string } | { kind: 'talk' } | { kind: 'happening'; verb: HappeningVerb };
+  | { kind: 'place'; id: string }
+  | { kind: 'talk' }
+  | { kind: 'happening'; verb: HappeningVerb }
+  | { kind: 'dig' };
 
 /** `walkTo`에 주면 그 이웃에게 걸어가 말을 건다 */
 export const neighborGoal = (id: string) => `@${id}`;
@@ -90,6 +94,9 @@ export interface WorldOptions {
   onTrade(): void;
   /** 이어지는 사건의 사람에게 말을 걸었다(M9-30h) */
   onAffair(): void;
+  /** 떠내려온 병을 주웠다 / 쪽지를 지닌 채 여기를 파 본다(M9-30i) */
+  onNote(): void;
+  onDig(x: number, y: number): void;
   /** 부탁이 있는 이웃에게 말을 걸었다 */
   onNeighbor(id: string): void;
 }
@@ -290,7 +297,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function setNear() {
     near = placeNear(def, me)?.id ?? null;
     // 문 앞보다 오늘의 일이 더 가까우면 그것부터
-    const near2 = [todays, tales].flatMap((t) => t.reach(me, clock) ?? []);
+    const near2 = [todays, tales, bottle].flatMap((t) => t.reach(me, clock) ?? []);
     const hap = near2.sort((a, b) => a.d - b.d)[0];
     const door = near ? placeOf(near)! : null;
     const doorD = door ? Math.hypot(door.at[0] - me.x, door.at[1] - me.y) : Infinity;
@@ -301,7 +308,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
           ? { kind: 'place', id: near }
           : talker()
             ? { kind: 'talk' }
-            : null;
+            : view.dig
+              ? { kind: 'dig' }
+              : null;
     const same = JSON.stringify(next) === JSON.stringify(target);
     if (same) return;
     target = next;
@@ -364,13 +373,27 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     throwAt: () => {},
   });
   tales.setView(view.affair);
+  /** 떠내려온 쪽지(M9-30i) */
+  const bottle = createHappening({
+    map: () => map,
+    onDo: () => {},
+    onTrade: opts.onNote,
+    burst: () => {},
+    throwAt: () => {},
+  });
+  bottle.setView(view.bottle);
+  const GOALS: Record<string, typeof todays> = {
+    [HAPPENING_GOAL]: todays,
+    [AFFAIR_GOAL]: tales,
+    [NOTE_GOAL]: bottle,
+  };
   const useHappening = () => {
     if (target?.kind !== 'happening') return;
-    (target.verb === 'listen' ? tales : todays).use(me, clock);
+    const { verb } = target;
+    (verb === 'listen' ? tales : verb === 'read' ? bottle : todays).use(me, clock);
   };
   /** 목표 이름 → 서야 할 자리 */
-  const standOf = (id: string) =>
-    id === HAPPENING_GOAL ? todays.stand(clock) : id === AFFAIR_GOAL ? tales.stand(clock) : null;
+  const standOf = (id: string) => GOALS[id]?.stand(clock) ?? null;
 
   function act(kind: Act) {
     if (paused) return;
@@ -380,6 +403,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       else {
         const who = talker();
         if (who) chat(who);
+        else if (view.dig && !roll) {
+          stop();
+          acts.burst(me.x, me.y + 6, 2, '#8a6237', 12, clock);
+          opts.onDig(me.x, me.y);
+        }
       }
       return;
     }
@@ -479,7 +507,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       else chat(who);
       return;
     }
-    for (const id of [HAPPENING_GOAL, AFFAIR_GOAL]) {
+    for (const id of Object.keys(GOALS)) {
       const spot = standOf(id);
       if (!spot || Math.hypot(spot.x - p.x, spot.y - 14 - p.y) >= 34) continue;
       go(spot, id);
@@ -593,7 +621,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving = false;
       const id = goal;
       goal = null;
-      if (id === HAPPENING_GOAL || id === AFFAIR_GOAL) {
+      if (id && GOALS[id]) {
         if (target?.kind === 'happening' && opensWindow(target.verb)) useHappening();
       } else if (id?.startsWith('@')) {
         const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
@@ -992,7 +1020,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
     const adored = !opts.scenery && star() ? awe : null;
     if (adored) items.push(...adored.items(g, now));
-    items.push(...acts.items(g), ...todays.items(g, now), ...tales.items(g, now));
+    items.push(
+      ...acts.items(g),
+      ...todays.items(g, now),
+      ...tales.items(g, now),
+      ...bottle.items(g, now),
+    );
     for (const k of view.keeps)
       items.push({
         y: k.y,
@@ -1055,7 +1088,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   /** 오늘의 일이 화면 밖이면 가장자리에서 가리킨다 */
   function drawTodayBadge(rect: Rect) {
-    for (const sign of [...todays.signs(me, clock), ...tales.signs(me, clock)])
+    for (const sign of [
+      ...todays.signs(me, clock),
+      ...tales.signs(me, clock),
+      ...bottle.signs(me, clock),
+    ])
       drawBadge(rect, sign, sign.emoji);
   }
 
@@ -1140,6 +1177,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);
     tales.update(me, dt, clock);
+    bottle.update(me, dt, clock);
     setNear();
     moveCamera(dt);
     draw();
@@ -1164,6 +1202,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       view = next;
       todays.setView(view.happening);
       tales.setView(view.affair);
+      bottle.setView(view.bottle);
       if (!moved) placeNeighbors();
       // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다
       const now = mapOn(data, view, view.regionId, view.day, view.steps);
@@ -1208,7 +1247,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       } else wake();
     },
     walkTo(id) {
-      if (id === HAPPENING_GOAL || id === AFFAIR_GOAL) {
+      if (GOALS[id]) {
         const spot = standOf(id);
         if (spot) go(spot, id);
         return;

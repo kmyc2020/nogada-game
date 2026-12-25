@@ -1,6 +1,7 @@
 /** 큰 장날 판 넷이 함께 쓰는 틀: 단추·글·구경꾼·등불 */
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, shadow } from '../../gfx/figure';
+import type { NightDeal } from '../../core/night';
 import type { Serving } from '../../core/tavern';
 import type { Look } from '../../data/schema';
 import type { InputFrame, StageView } from '../engine/types';
@@ -38,6 +39,9 @@ export interface Board {
   aside?(): string;
   score?(): [number, number];
   bids?(): (number | null)[];
+  /** 도깨비 야시장: 바꾼 것들, 씨름을 하러 가는지 */
+  deals?(): NightDeal[];
+  wrestles?(): boolean;
   serves?(): Serving[];
   /** 달 없는 밤: 남은 마을 등불 */
   lights?(): number;

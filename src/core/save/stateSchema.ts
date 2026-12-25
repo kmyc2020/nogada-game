@@ -606,6 +606,13 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     day: nonNeg,
     ended: z.record(z.string(), z.string()),
   }),
+  note: z.strictObject({
+    id: z.nullable(z.string()),
+    held: z.boolean(),
+    day: nonNeg,
+    found: z.array(z.string()),
+  }),
+  night: z.strictObject({ at: z.nullable(nonNeg), gone: nonNeg, wins: nonNeg }),
 
   ring: z.strictObject({
     bouts: nonNeg,

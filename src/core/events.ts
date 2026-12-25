@@ -129,6 +129,13 @@ export interface FoundItem {
   quality?: number;
 }
 
+export interface NoteFound {
+  type: 'note/found';
+  id: string;
+  money: number;
+  items: { itemId: string; qty: number }[];
+  prize: string | null;
+}
 export type GameEvent =
   | { type: 'action/rejected'; action: string; reason: RejectReason }
   /** 경험치와 레벨 (M8-07b). points = 이번에 얻은 점수 */
@@ -344,6 +351,18 @@ export type GameEvent =
       money: number;
       items: { itemId: string; qty: number }[];
       reputation: number;
+    }
+  /** 쪽지(M9-30i): 주웠다 / 팠지만 없다(near면 가깝다) / 찾았다. prize = 이번에 얻은 집 장식 */
+  | { type: 'note/taken'; id: string }
+  | { type: 'note/dug'; near: boolean }
+  | NoteFound
+  /** 야시장에서 나왔다(M9-30i). prize = 씨름으로 처음 얻은 집 장식, gift = 다시 이겨 받은 것 */
+  | {
+      type: 'night/finished';
+      deals: { want: { itemId: string; qty: number }; give: { itemId: string; qty: number } }[];
+      won: boolean | null;
+      prize: string | null;
+      gift: { itemId: string; qty: number } | null;
     }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
   | { type: 'neighbor/heard'; id: string; step: number }

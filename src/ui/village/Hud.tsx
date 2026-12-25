@@ -205,6 +205,7 @@ export function ToolBar(p: {
 export function ActionPad(p: {
   place: Place | null;
   talk: boolean;
+  dig: boolean;
   verb: HappeningVerb | null;
   onAct(act: Act): void;
 }) {
@@ -241,14 +242,16 @@ export function ActionPad(p: {
       {keys && <kbd>{key}</kbd>}
     </button>
   );
-  const ready = p.place !== null || p.talk || p.verb !== null;
+  const ready = p.place !== null || p.talk || p.dig || p.verb !== null;
   const use = p.place
     ? tv.acts.enter
     : p.verb
       ? tv.acts.verbs[p.verb]
       : p.talk
         ? tv.acts.talk
-        : tv.acts.use;
+        : p.dig
+          ? tv.acts.dig
+          : tv.acts.use;
   return (
     <div class="acts" role="group" aria-label={tv.acts.label}>
       {/* 스틱 바로 위. 한 번 눌러 켜고 다시 눌러 끈다 */}

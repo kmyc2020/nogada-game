@@ -1,0 +1,102 @@
+{
+  "note": "도깨비 야시장 (M9-30i, IDEAS 33가). every일마다 하룻밤, 자기 전에 한 번 들른다. 도깨비는 셈이 서툴러 mul 가운데 하나로 값을 친다. 말투(ui/nightText.ts)가 성미를 알려 준다. 값어치는 등급마다의 돈 한 몫(affairs.pay)에 share를 곱한 만큼까지.",
+  "news": "오늘 밤엔 숲에 파란 불이 켜진대요. 자기 전에 창밖을 보세요.",
+  "every": 6,
+  "fromDay": 9,
+  "stalls": 4,
+  "takes": ["fish", "junk", "ore", "crop", "craft", "herb", "wood", "ware", "sea"],
+  "share": 0.6,
+  "mul": [0.55, 0.8, 1.1, 1.4, 1.8],
+  "more": 0.35,
+  "names": [
+    "외다리 김서방",
+    "사발눈 김서방",
+    "코주부 김서방",
+    "더벅머리 김서방",
+    "맨발 김서방",
+    "방망이 김서방"
+  ],
+  "shirts": ["#c0483a", "#3f7d6b", "#6b4f9a", "#b8862f", "#3b6ea5", "#8a4a68"],
+  "wants": [
+    "crop.radish",
+    "fish.mackerel",
+    "junk.driftwood",
+    "craft.dried_goby",
+    "herb.bellflower",
+    "ore.coal",
+    "loot.acorn",
+    "crop.potato"
+  ],
+  "goods": [
+    "supply.moss",
+    "supply.pal_tonic",
+    "supply.homeward",
+    "gem.amethyst",
+    "gem.jade",
+    "gem.ruby",
+    "gem.pearl",
+    "gem.star_amethyst",
+    "gem.moss_jade",
+    "gem.coral",
+    "gem.ember_ruby",
+    "gem.amber",
+    "gem.black_pearl",
+    "herb.wild_ginseng",
+    "herb.bell_mushroom",
+    "herb.cloud_mushroom",
+    "ware.silver_pin",
+    "ware.star_pin",
+    "ware.snow_bell",
+    "ware.coral_charm",
+    "ore.snow_silver",
+    "ore.rainbow_gold",
+    "craft.kimchi",
+    "craft.goat_cheese",
+    "crop.flower_radish"
+  ],
+  "again": 0.7,
+  "rivals": [
+    {
+      "id": "night.kid",
+      "name": "꼬마 도깨비",
+      "look": { "shirt": "#3f7d6b", "hat": "horn" },
+      "style": "twice",
+      "hold": 0,
+      "turn": -1,
+      "hurt": 2,
+      "rest": 6,
+      "prize": { "id": "prize.night_club", "emoji": "🏏", "name": "도깨비방망이" },
+      "tips": [
+        "꼬마는 신나는 건 꼭 두 번 해.",
+        "같은 기술을 꼭 두 번 건대. 안 보일 때는 방금 건 거야."
+      ]
+    },
+    {
+      "id": "night.red",
+      "name": "붉은뿔 도깨비",
+      "look": { "shirt": "#c0483a", "hat": "horn" },
+      "style": "reverse",
+      "hold": 1,
+      "turn": -1,
+      "hurt": 3,
+      "rest": 6,
+      "prize": { "id": "prize.night_hat", "emoji": "🎩", "name": "도깨비감투" },
+      "tips": [
+        "붉은뿔은 뭐든 거꾸로야.",
+        "들썩이면 진짜, 얌전하면 거짓이야. 거짓일 때는 늘 바로 앞 차례 기술을 걸어."
+      ]
+    },
+    {
+      "id": "night.boss",
+      "name": "외다리 큰도깨비",
+      "look": { "shirt": "#5b3f8a", "hat": "horn", "beard": true },
+      "style": "flip",
+      "hold": 2,
+      "turn": 1,
+      "hurt": 3,
+      "rest": 7,
+      "prize": { "id": "prize.night_lamp", "emoji": "🔮", "name": "도깨비불 등잔" },
+      "tips": ["큰도깨비는 들썩일 때만 속여.", "들썩일 때마다 속이는 쪽이 앞뒤로 번갈아 바뀐대."]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import type { GameData } from '../../data';
 import { jobSite } from '../jobs';
 import { SAVE_VERSION, type GameState } from '../state';
 import { affairDef } from '../affairs';
+import { pictureOf, riddleOf } from '../notes';
 import { merchantOf } from '../trade';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
 import { MigrationError, migrateState, type Migration } from './migrations';
@@ -167,6 +168,8 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     if (id && !merchantOf(data, id)) problems.push(`큰장 장사꾼 ${id}`);
   if (state.affair.id && !affairDef(data, state.affair.id)?.steps[state.affair.step])
     problems.push(`이어지는 사건 ${state.affair.id}/${state.affair.step}`);
+  for (const id of [...state.note.found, ...(state.note.id ? [state.note.id] : [])])
+    if (!riddleOf(data, id) && !pictureOf(data, id)) problems.push(`쪽지 ${id}`);
   for (const [siteId, recipeId] of Object.entries(state.workers.recipes)) {
     if (!data.workSiteById[siteId] || !data.recipeById[recipeId])
       problems.push(`공방 일손 ${siteId}=${recipeId}`);
