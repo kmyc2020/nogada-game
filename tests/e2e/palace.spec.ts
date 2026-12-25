@@ -24,6 +24,12 @@ test('용궁 문에 들어가 본 뒤에야 거북이 기다리고, 산호 마�
 }) => {
   await openGame(page);
   await standIn(page, PALACE.region);
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.stats['favors.neighbor.mulgyeol'] = 3;
+    api.replaceState(s);
+  });
   await visit(page, PALACE.place);
   await expect(page.getByTestId('dive-start')).toBeVisible();
   await expect(page.getByTestId('palace')).toHaveCount(0);

@@ -123,6 +123,7 @@ const PRESETS: Record<string, Preset> = {
     prepare(s, data) {
       s.player.gradeId = data.grades.at(-1)!.id;
       s.player.regionId = PALACE.region;
+      s.stats['favors.neighbor.mulgyeol'] = 3;
       s.stats[`legends.${PALACE.legend}`] = 1;
     },
   },
