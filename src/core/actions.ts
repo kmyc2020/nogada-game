@@ -222,6 +222,10 @@ export type Action =
   /** 도깨비 야시장(M9-30i): 들어간다 / 나온다. won = 씨름의 결과(안 했으면 null) */
   | { type: 'night/enter' }
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
+  /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
+  | { type: 'fete/enjoy'; ate: boolean; played: boolean }
+  /** 이웃의 생일을 축하한다. gift = 늘 줄 수 있는 것(core/fete FREE_GIFTS)이나 물건 ID */
+  | { type: 'neighbor/greet'; id: string; gift: string }
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
   | { type: 'neighbor/hear'; id: string }
   | { type: 'neighbor/help'; id: string }

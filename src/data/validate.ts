@@ -82,6 +82,7 @@ import {
   type AffairsConfig,
   type NotesConfig,
   type NightConfig,
+  type FeteConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -220,6 +221,7 @@ export interface GameData {
   affairs: AffairsConfig;
   notes: NotesConfig;
   night: NightConfig;
+  fete: FeteConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -305,6 +307,7 @@ const FILE_NAMES = {
   affairs: 'affairs.json',
   notes: 'notes.json',
   night: 'night.json',
+  fete: 'fete.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -483,6 +486,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
   const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
+  const fete = parseFile(FILE_SCHEMAS.fete, raw.fete, FILE_NAMES.fete, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const museum = parseFile(FILE_SCHEMAS.museum, raw.museum, FILE_NAMES.museum, issues);
@@ -544,6 +548,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !affairs ||
     !notes ||
     !night ||
+    !fete ||
     !ring ||
     !fame ||
     !legends ||
@@ -2407,6 +2412,37 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (night.names.length !== night.shirts.length)
     push(FILE_NAMES.night, 'shirts', '이름과 수가 같아야 합니다');
 
+  // fete: 있는 철의 날이고, 다른 큰 날과 겹치지 않는지
+  const cal = game.calendar;
+  const busy = (day: number) =>
+    day === cal.seasonLength ||
+    (day >= feud.war.firstDay && day < feud.war.firstDay + feud.war.days) ||
+    feud.auction.days.includes(day) ||
+    cal.seasons.some(
+      (_, i) =>
+        (i * cal.seasonLength + day - market.marketDay.firstDay) % market.marketDay.interval === 0,
+    );
+  if (!maps.maps.some((m) => m.region === fete.region))
+    push(FILE_NAMES.fete, 'region', '지도가 없는 지역입니다');
+  const taken = new Set<string>();
+  for (const [key, list] of [
+    ['list', fete.list],
+    ['birthdays', fete.birthdays],
+  ] as const)
+    list.forEach((f, i) => {
+      const at = `${key}[${i}]`;
+      if (!cal.seasons.some((s) => s.id === f.season) || f.day > cal.seasonLength)
+        push(FILE_NAMES.fete, at, '없는 날입니다');
+      if (key === 'list' && busy(f.day)) push(FILE_NAMES.fete, at, '다른 큰 날과 겹칩니다');
+      if (taken.has(`${f.season}/${f.day}`)) push(FILE_NAMES.fete, at, '날이 겹칩니다');
+      taken.add(`${f.season}/${f.day}`);
+      if (key === 'birthdays' && !neighbors.people.some((n) => n.id === f.id))
+        push(FILE_NAMES.fete, at, `없는 이웃입니다: ${f.id}`);
+    });
+  fete.list.forEach((f, i) =>
+    checkEffects(f.food.effects, FILE_NAMES.fete, `list[${i}].food.effects`),
+  );
+
   // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
   affairs.list.forEach((a, i) => {
     const file = FILE_NAMES.affairs;
@@ -3261,6 +3297,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       affairs,
       notes,
       night,
+      fete,
       ring,
       fame,
       fameById,

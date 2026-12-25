@@ -2888,6 +2888,15 @@ a {
   border: 2px solid #8d6b45;
   border-radius: var(--radius);
 }
+.party {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 288 / 150;
+  margin: 0 auto;
+  border: 2px solid #8d6b45;
+  border-radius: var(--radius);
+}
 .affair__canvas {
   display: block;
   width: 100%;

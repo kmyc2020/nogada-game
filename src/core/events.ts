@@ -367,6 +367,10 @@ export type GameEvent =
       prize: string | null;
       gift: { itemId: string; qty: number } | null;
     }
+  /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */
+  | { type: 'fete/enjoyed'; id: string; ate: boolean; prize: string | null }
+  /** 이웃의 생일을 축하했다. hearts = 오른 호감 */
+  | { type: 'neighbor/greeted'; id: string; gift: string; hearts: number }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
   | { type: 'neighbor/heard'; id: string; step: number }
   /** 호감이 올랐다. hearts = 하트가 새로 찼으면 그 수 (M8-07e) */

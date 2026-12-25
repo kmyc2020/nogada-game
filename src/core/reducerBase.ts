@@ -521,6 +521,7 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     else if (e.type === 'neighbor/shown') closer(e.id, bond.show);
     else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
     else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
+    else if (e.type === 'neighbor/greeted') closer(e.id, e.hearts);
     else if (e.type === 'card/finished') {
       if (e.hearts > 0) closer(e.neighbor, e.hearts);
     } else if (e.type === 'feud/finished') {

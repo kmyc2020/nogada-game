@@ -162,6 +162,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.note.found.length >= after,
       price: null,
     })),
+    ...data.fete.list.map(({ id, prize }) => ({
+      ...prize,
+      owned: state.fete.went[id] !== undefined,
+      price: null,
+    })),
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

@@ -25,6 +25,9 @@ import { fairText } from '../fairText';
 import { feudText } from '../feudText';
 import { isAuctionDay, warDay } from '../../core/feud';
 import { AuctionPanel, WarPanel } from './feud';
+import { feteOn } from '../../core/fete';
+import { feteText } from '../feteText';
+import { FetePanel } from './fete';
 import { Chip, Help, Tabs, useSay, type WindowProps } from '../village/kit';
 
 const t = fairText.window;
@@ -66,12 +69,14 @@ export function FairWindow(props: WindowProps) {
   const { day } = state.clock;
   const { at, auction } = state.feud;
   // 오늘 열린 것, 하다 만 것부터 보인다
-  const [tab, setTab] = useState<'contest' | 'war' | 'auction'>(
-    at || warDay(data, day) >= 0
-      ? 'war'
-      : auction.at || isAuctionDay(data, day)
-        ? 'auction'
-        : 'contest',
+  const [tab, setTab] = useState<'fete' | 'contest' | 'war' | 'auction'>(
+    feteOn(data, day)
+      ? 'fete'
+      : at || warDay(data, day) >= 0
+        ? 'war'
+        : auction.at || isAuctionDay(data, day)
+          ? 'auction'
+          : 'contest',
   );
   return (
     <>
@@ -80,11 +85,14 @@ export function FairWindow(props: WindowProps) {
           { id: 'contest', emoji: '🎏', label: feudText.tabs.contest },
           { id: 'war', emoji: '🪭', label: feudText.tabs.war },
           { id: 'auction', emoji: '🔨', label: feudText.tabs.auction },
+          { id: 'fete', emoji: '🏮', label: feteText.tab },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'contest' ? (
+      {tab === 'fete' ? (
+        <FetePanel state={state} data={data} />
+      ) : tab === 'contest' ? (
         <ContestPanel {...props} />
       ) : tab === 'war' ? (
         <WarPanel state={state} data={data} />

@@ -27,13 +27,17 @@ import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
+import { walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
+import { neighborGoal } from '../../world/scene';
 import { Village } from '../village/Village';
 
 interface Preset {
   /** 열어 둘 창. 비우면 마을에 서 있는 채로 시작한다 */
   place: string;
+  /** 마을이 뜨면 이 이웃에게 걸어간다 */
+  visit?: string;
   prepare(state: GameState, data: GameData): void;
 }
 
@@ -796,15 +800,43 @@ const nightTry: Preset = {
   },
 };
 
+/** `?try=fete.<blossom|river|moon|fire>`: 그 명절날의 마을, `?try=birthday.<이웃>`: 그 이웃의 생일(M9-40c) */
+const feteTry = (name: string, data: GameData): Preset => {
+  const [what, id] = name.split('.');
+  const { list, birthdays } = data.fete;
+  const cake = what === 'birthday';
+  const at = cake
+    ? (birthdays.find((b) => b.id === `neighbor.${id}`) ?? birthdays[0]!)
+    : (list.find((f) => f.kind === id) ?? list[0]!);
+  return {
+    place: cake ? '' : 'place.fair',
+    ...(cake && { visit: at.id }),
+    prepare(s) {
+      const { seasons, seasonLength } = data.game.calendar;
+      s.clock.day = seasons.findIndex((x) => x.id === at.season) * seasonLength + at.day;
+      s.happening = { ...NO_HAPPENING };
+      for (const pet of ['pet.puppy', 'pet.otter']) if (data.petById[pet]) addPet(s, data, pet);
+      if (!cake) return;
+      const def = data.neighborById[at.id]!;
+      s.player.regionId = def.region;
+      s.neighbors[def.id] = { ...NEW_NEIGHBOR, shown: [], heard: 1 };
+      for (const x of data.items.filter((i) => def.loves.includes(i.category)).slice(0, 2))
+        addToInventory(s.inventory, x.id, 2);
+    },
+  };
+};
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
-    (fieldId === 'night'
-      ? nightTry
-      : (fieldId?.startsWith('affair.') ? affair : fieldId?.startsWith('note') ? noteTry : today)(
-          fieldId ?? '',
-          data,
-        ));
+    (/^(fete|birthday)/.test(fieldId ?? '')
+      ? feteTry(fieldId!, data)
+      : fieldId === 'night'
+        ? nightTry
+        : (fieldId?.startsWith('affair.') ? affair : fieldId?.startsWith('note') ? noteTry : today)(
+            fieldId ?? '',
+            data,
+          ));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -826,6 +858,10 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
   }, []);
   useEffect(() => {
     if (preset.place) open({ kind: 'at', placeId: preset.place });
+    const { visit } = preset;
+    if (!visit) return;
+    const id = setTimeout(() => walkWorldTo(neighborGoal(visit)), 900);
+    return () => clearTimeout(id);
   }, []);
   return (
     <GameContext.Provider value={context}>

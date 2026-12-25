@@ -5349,6 +5349,33 @@ export const nightSchema = z.strictObject({
 });
 export type NightConfig = z.infer<typeof nightSchema>;
 
+// ── fete.json: 명절 넷과 이웃 생일 (M9-40c, IDEAS 29) ───────────────────
+const feteDefSchema = z.strictObject({
+  id: contentId,
+  /** 그날의 놀이와 마을 꾸밈 */
+  kind: z.enum(['blossom', 'river', 'moon', 'fire']),
+  season: contentId,
+  /** 그 철의 몇째 날(1부터) */
+  day: count,
+  name,
+  emoji,
+  /** 그날 주민과 이웃이 하는 말 */
+  news: z.string().min(1),
+  /** 그날만의 음식. 먹은 날에만 힘이 난다 */
+  food: z.strictObject({ emoji, name, effects: z.array(effectSchema).min(1) }),
+  /** 처음 함께 놀면 받는 집 장식 */
+  prize: pieceSchema,
+});
+export type FeteDef = z.infer<typeof feteDefSchema>;
+export const feteSchema = z.strictObject({
+  note,
+  region: contentId,
+  list: z.array(feteDefSchema).min(1),
+  /** 이웃 ID와 생일 */
+  birthdays: z.array(z.strictObject({ id: contentId, season: contentId, day: count })),
+});
+export type FeteConfig = z.infer<typeof feteSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5490,6 +5517,7 @@ export interface RawGameData {
   affairs: unknown;
   notes: unknown;
   night: unknown;
+  fete: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5551,5 +5579,6 @@ export const FILE_SCHEMAS = {
   affairs: affairsSchema,
   notes: notesSchema,
   night: nightSchema,
+  fete: feteSchema,
   ring: ringSchema,
 } as const;

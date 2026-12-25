@@ -744,6 +744,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v63 → v64: 명절과 이웃 생일(M9-40c)
+  63: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 64 },
+    fete: { went: {}, ate: 0, greeted: {} },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

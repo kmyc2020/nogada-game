@@ -234,6 +234,7 @@ import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
+import { feteOn, greetBlock, isFreeGift } from './fete';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -2078,6 +2079,32 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (finaleDay(ctx.before, ctx.data) === null) return ctx.reject('locked');
     draft.flags[ENDING_FLAG] = true;
     ctx.emit({ type: 'ending/seen' });
+  },
+  'fete/enjoy': (draft, { ate, played }, ctx) => {
+    const { data, before } = ctx;
+    const { day } = before.clock;
+    const fete = feteOn(data, day);
+    if (!fete || before.player.regionId !== data.fete.region) return ctx.reject('nothing-here');
+    // 음식의 힘이 판 계획을 바꾸므로 판 도중에는 놀지 않는다
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    if (ate) draft.fete.ate = day;
+    if (played) draft.fete.went[fete.id] = day;
+    const prize = played && before.fete.went[fete.id] === undefined ? fete.prize.id : null;
+    ctx.emit({ type: 'fete/enjoyed', id: fete.id, ate, prize });
+  },
+  'neighbor/greet': (draft, { id, gift }, ctx) => {
+    const { data, before } = ctx;
+    const block = greetBlock(before, data, id, gift);
+    if (block) return ctx.reject(block);
+    const free = isFreeGift(gift);
+    if (!free) {
+      if (before.jobs.active) return ctx.reject('job-in-progress');
+      const fresh = (l: { age: number }) => !isSpoiled(data, gift, l.age);
+      if (!removeFromInventory(draft.inventory, gift, 1, fresh))
+        return ctx.reject('not-enough-items');
+    }
+    draft.fete.greeted[id] = before.clock.day;
+    ctx.emit({ type: 'neighbor/greeted', id, gift, hearts: free ? 1 : 2 });
   },
   'neighbor/hear': (draft, { id }, ctx) => {
     const { data, before } = ctx;

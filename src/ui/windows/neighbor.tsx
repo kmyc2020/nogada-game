@@ -1,6 +1,7 @@
 /** 이웃과 이야기(M8-01): 얼굴을 보며 부탁을 듣고, 물건을 건네고, 다 들어주면 새 능력을 받는다 */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isBirthday } from '../../core/fete';
 import { companion } from '../../core/pets';
 import {
   currentFavor,
@@ -20,6 +21,7 @@ import { drawFigure, shadow } from '../../gfx/figure';
 import { useGame, useGameContext } from '../../store/useGame';
 import { backBlock, backedStage, shopOf } from '../../core/trade';
 import { Dialog } from '../components/Dialog';
+import { BirthdayDialog } from './fete';
 import { formatMoney } from '../format';
 import { BACKED, backText as tb } from '../tradeText';
 import { text } from '../text.ko';
@@ -163,7 +165,22 @@ function Backing(p: {
   );
 }
 
-export function NeighborDialog({ id, onClose }: { id: string; onClose(): void }) {
+export function NeighborDialog(p: { id: string; onClose(): void }) {
+  const { game, data } = useGameContext();
+  // 생일이면 축하부터(M9-40c). 하던 이야기는 그다음에
+  const [cake, setCake] = useState(() => isBirthday(game.getState(), data, p.id));
+  return cake ? (
+    <BirthdayDialog
+      def={data.neighborById[p.id]!}
+      onTalk={() => setCake(false)}
+      onClose={p.onClose}
+    />
+  ) : (
+    <TalkDialog {...p} />
+  );
+}
+
+function TalkDialog({ id, onClose }: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
   const state = useGame((s) => s);
   const def = data.neighborById[id]!;

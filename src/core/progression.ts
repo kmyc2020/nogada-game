@@ -12,6 +12,7 @@ import { masteryEffects } from './mastery';
 import { neighborEffects } from './neighbors';
 import { shelfEffects } from './shelf';
 import { homeEffects } from './home';
+import { feteEffects } from './fete';
 import { petSkillEffects } from './petSkills';
 import { duoEffects } from './petUp';
 import { reputationTier } from './reputation';
@@ -61,6 +62,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...trailEffects(state, data));
   effects.push(...worksEffects(state, data));
   effects.push(...neighborEffects(state, data));
+  effects.push(...feteEffects(state, data));
   effects.push(...shelfEffects(state, data));
   effects.push(...homeEffects(state, data));
   effects.push(...mealEffects(state, data));
