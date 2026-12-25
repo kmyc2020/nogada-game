@@ -940,10 +940,15 @@ interface MinigameHandle<Result> {
 - [x] M9-40b 걸어 다니는 우리 집(32가)·집 넓히기(32나) (v1.19.0, 저장 63 `home`). 칸 규칙 `core/homeRoom`, 장면 `world/homeScene`, 값 `fair.json home`, 맛보기 `?try=room`. 옛 `fair.room`은 남겨만 둠
 - [x] M9-40c 명절 넷(29가)·이웃 생일(29나) (v1.19.0, 저장 64 `fete`). 규칙 `core/fete`, 날짜·음식 `fete.json`, 마당 `minigames/fete`, 맛보기 `?try=fete.moon`·`?try=birthday.dallae`
 - [x] M9-40e 전시관(23가) (v1.19.0, 저장 그대로). 규칙 `core/museum`, 장면 `minigames/museum`, 맛보기 `?try=museum`
-- [ ] M9-40 사람이 늘어나는 마을(4가, 맨 먼저. 뒤의 것이 모두 이웃 수에 기댄다)·이웃의 하루(27나) → 내 잔치(29다) → 얽힌 이야기(26가)·사건 여섯(28가) → 단짝(30가)·혼인(30나, 단짝과 넓힌 집 뒤) → 철마다 하나 고르기(40가)·고을 원님(40나)
+- [x] M9-40f 수상한 사건 여섯(28가) (v1.20.0, 저장 66 `cases`). 규칙 `core/cases`, 글 `ui/caseText`, 판 `minigames/case`, 맛보기 `?try=case.bell`
+- [x] M9-40h 고을 원님(40나)·철마다 하나(40가) (v1.20.0, 저장 67 `court`). 규칙 `core/court`·`courtCases`, 판 `minigames/court`, 맛보기 `?try=court`·`court.pick`
+- [x] M9-40g 이웃의 하루(27나)·내가 여는 잔치(29다) (v1.20.0, 저장 68 `feast`). 자리 `core/whereabouts`(마을·지도·장부가 함께 씀), 잔치 `core/feast`·`minigames/fete/yard`, 맛보기 `?try=neighbors`·`feast`
+- [ ] M9-40 (이야기를 짠 뒤) 사람이 늘어나는 마을(4가) → 얽힌 이야기(26가) → 단짝(30가)·혼인(30나)
 
 **5단계 큰 이야기와 끝** (10~20시간)
-- [ ] M9-50 첫 장날(3가)·그림일기(35가) → 걸어 다니는 잔치 엔딩(7가, 이 둘 뒤) → 큰 날씨 사건(34나)·철에만 열리는 길(34가) → 다른 출발 셋(39가)
+- [x] M9-50a 그림일기(35가)·큰 날씨 사건(34나) (v1.20.0, 저장 65 `diary`). 규칙 `core/diary`·`core/bigWeather`, 그림 `world/diaryArt`·`bigArt`, 맛보기 `?try=diary`·`big.typhoon.now`
+- [ ] M9-50b 철에만 열리는 길(34가)
+- [ ] M9-50 (이야기를 짠 뒤) 첫 장날(3가) → 걸어 다니는 잔치 엔딩(7가) → 다른 출발 셋(39가)
 
 **6단계 확장팩** (13~26시간)
 - [ ] M9-60 뱃길 장사(38나)·섬 찾아다니기(38가) → 바닷속 용궁(37가) → 모래 고장(37나) → 북쪽 얼음 고장(37다)
