@@ -42,11 +42,11 @@ const BOAT_R = 22;
 /** 바람길: 가운데 줄을 따라 배를 밀어 준다 */
 const WINDS = [
   { x: 1650, y: 330, a: 2.6, len: 620 },
-  { x: 700, y: 640, a: 1.9, len: 560 },
-  { x: 1980, y: 820, a: 0.6, len: 520 },
-  { x: 1250, y: 1300, a: 2.5, len: 560 },
+  { x: 740, y: 560, a: 1.9, len: 380 },
+  { x: 2150, y: 690, a: 0.9, len: 380 },
+  { x: 1330, y: 1330, a: 1.2, len: 400 },
   { x: 2200, y: 1500, a: 1.2, len: 520 },
-  { x: 700, y: 1950, a: 0.45, len: 620 },
+  { x: 880, y: 2030, a: 0.3, len: 480 },
   { x: 2050, y: 2250, a: -0.9, len: 560 },
 ];
 const WIND_W = 62;
@@ -446,8 +446,8 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     drawFog(g, c, t);
     for (const s of isles)
       if (seen(s) && spied.has(s.def.id)) {
-        const name = s.open ? `${s.won ? '⭐ ' : ''}${s.def.name}` : '？';
-        textAt(g, name, s.x, s.y + 44, 18, s.open ? '#1c5d8c' : '#d9480f');
+        const name = s.open ? `${s.won ? '⭐ ' : ''}${s.def.name}` : '?';
+        textAt(g, name, s.x, s.y + 46, s.open ? 18 : 28, s.open ? '#1c5d8c' : '#d9480f');
       }
     if (flock)
       for (const [dx, dy] of [
@@ -528,7 +528,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
       g.roundRect(10, 10, 92, 32, 16);
       g.fill();
       textAt(g, `🏝️ ${found()}/${isles.length}`, 56, 27, 16, '#fff', false);
-      if (now < 6000) {
+      if (now < 6000 && found() < 3) {
         g.globalAlpha = Math.min(1, (6000 - now) / 500);
         g.fillStyle = 'rgba(24,52,78,0.66)';
         g.beginPath();

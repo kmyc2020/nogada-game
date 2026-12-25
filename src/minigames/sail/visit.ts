@@ -50,6 +50,17 @@ const SKY: Record<string, [string, string]> = {
   'isle.totem': ['#a3cf9b', '#f5f3d3'],
   'isle.octopus': ['#7f8fd0', '#f0dcf1'],
 };
+/** 눌러 노는 앞마당의 빛깔 */
+const YARD: Record<string, string> = {
+  'isle.gull': '#a7a199',
+  'isle.echo': '#a4c27c',
+  'isle.jar': '#dcc391',
+  'isle.cat': '#ecd9ae',
+  'isle.light': '#bdb6a6',
+  'isle.flower': '#9fcf77',
+  'isle.turtle': '#5f7f42',
+  'isle.octopus': '#ecd6ab',
+};
 /** 섬에 서 있는 사람과 짐승. 없는 곳은 섬이 곧 말하는 이다 */
 const HOSTS: Record<string, (g: Ctx) => void> = {
   'isle.jar': (g) => drawFigure(g, { shirt: '#8a5636', hat: 'scarf', beard: true }),
@@ -412,6 +423,23 @@ export class Visit {
     }
     drawIsle(g, def.id, { now: calm ? 0 : now, won: this.won, lit: this.lit });
     g.restore();
+    const yard = YARD[def.id];
+    if (yard) {
+      // 화면이 넓어도 끝까지 이어진다
+      const side = k.x / k.s;
+      const line = (up: number) => {
+        g.beginPath();
+        g.moveTo(-side, 700);
+        for (let x = -side; x <= 360 + side + 30; x += 30)
+          g.lineTo(x, 392 + up + Math.sin(x / 38) * 4);
+        g.lineTo(360 + side + 30, 700);
+        g.fill();
+      };
+      g.fillStyle = 'rgba(255,255,255,0.7)';
+      line(-6);
+      g.fillStyle = yard;
+      line(0);
+    }
     const host = HOSTS[def.id];
     if (host) {
       g.save();
@@ -432,7 +460,14 @@ export class Visit {
     }
     if (this.gift && now < 4200) {
       g.globalAlpha = Math.min(1, (4200 - now) / 600);
-      textAt(g, this.gift, 180, 244 - Math.min(26, now / 60), 20, '#2b8a3e');
+      const y = 226 - Math.min(26, now / 60);
+      g.font = '800 19px system-ui, sans-serif';
+      const wide = g.measureText(this.gift).width + 36;
+      g.fillStyle = '#ebfbee';
+      g.beginPath();
+      g.roundRect(180 - wide / 2, y - 19, wide, 38, 19);
+      g.fill();
+      textAt(g, this.gift, 180, y + 1, 19, '#2b8a3e', false);
       g.globalAlpha = 1;
     }
     g.restore();
