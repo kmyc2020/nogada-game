@@ -14,7 +14,7 @@ export interface Prefills {
   /** 수첩을 이 쪽으로 연다 */
   book: { tab: BookTab; query?: string };
 }
-export type BookTab = 'money' | 'clues' | 'combos' | 'items' | 'calendar';
+export type BookTab = 'money' | 'clues' | 'combos' | 'items' | 'calendar' | 'names';
 
 const held: { [K in keyof Prefills]?: Prefills[K] } = {};
 

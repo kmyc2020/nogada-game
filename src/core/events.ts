@@ -352,6 +352,8 @@ export type GameEvent =
       items: { itemId: string; qty: number }[];
       reputation: number;
     }
+  /** 별명을 얻었다(M9-40d) */
+  | { type: 'talk/named'; ids: string[] }
   /** 쪽지(M9-30i): 주웠다 / 팠지만 없다(near면 가깝다) / 찾았다. prize = 이번에 얻은 집 장식 */
   | { type: 'note/taken'; id: string }
   | { type: 'note/dug'; near: boolean }

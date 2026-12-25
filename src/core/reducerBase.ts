@@ -29,7 +29,7 @@ import {
   spendHours,
   spendMinutes,
 } from './time';
-import { isJobClosedByWeather } from './world';
+import { isJobClosedByWeather, weatherOn } from './world';
 import { fameTier, gainFame } from './fame';
 import { changeReputation, reputationTier } from './reputation';
 import { isQuickUnlocked, masteryLevel, quickReward, recordRecent } from './mastery';
@@ -326,6 +326,9 @@ export function finishRound(
     draft.explore[rewards.trip.siteId] = { ...record, trips: record.trips + 1, best };
   }
   draft.stats[`rounds.${active.jobId}`] = (draft.stats[`rounds.${active.jobId}`] ?? 0) + 1;
+  // 비 오는 날의 일(별명, M9-40d)
+  if (weatherOn(ctx.data, draft.meta, active.day).wet)
+    draft.stats['odd.rain'] = (draft.stats['odd.rain'] ?? 0) + 1;
   const finds = foundItems(
     ctx.data,
     items.flatMap(({ itemId, qty }) => Array.from({ length: qty }, () => ({ itemId }))),

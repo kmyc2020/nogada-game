@@ -85,6 +85,10 @@ export interface WorldOptions {
   insets: { top: number; bottom: number };
   /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
   words: { hello: readonly string[]; ouch: readonly string[] };
+  /** 이웃(ID)이나 그 마을에서 몇째로 걷는 사람이 할 말(M9-40d). 뒤에 받는 글이라 아직이면 null이고 list에서 한다 */
+  onSay?(who: string | number, list: readonly string[]): string | null;
+  /** 막대기나 돌에 맞은 사람이 있다 */
+  onOuch?(): void;
   onEnter(placeId: string): void;
   /** 마을 문 쪽으로 계속 걸었다: 창 없이 바로 나선다(M8-08a) */
   onWalkOut(placeId: string): void;
@@ -125,6 +129,8 @@ const MIN_H = 400;
 const TALK_MS = 5200;
 
 interface Walker {
+  /** 이웃의 ID, 이름이 없으면 몇째인지 */
+  key: string | number;
   look: Look;
   path: Point[];
   i: number;
@@ -258,6 +264,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     const p = pts[start]!;
     return {
       id,
+      key: id ?? n,
       look: w.look,
       path: pts,
       i: start,
@@ -333,7 +340,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       return;
     }
     const list = neighbor?.lines ?? (view.gossip.length > 0 ? view.gossip : opts.words.hello);
-    talk = { who, text: list[gossipAt++ % list.length]!, until: clock + TALK_MS };
+    const text = opts.onSay?.(who.key, neighbor?.lines ?? view.gossip);
+    talk = { who, text: text ?? list[gossipAt++ % list.length]!, until: clock + TALK_MS };
     who.lookX = Math.sign(me.x - who.x);
   }
 
@@ -352,6 +360,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const { ouch } = opts.words;
       const who = walkers.find((w) => w === b.key) ?? b;
       talk = { who, text: ouch[ouchAt++ % ouch.length]!, until: clock + 1600 };
+      opts.onOuch?.();
     },
   });
 

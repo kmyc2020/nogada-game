@@ -33,9 +33,10 @@ import { initMarket } from './market';
 import type { PetsState } from './pets';
 import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
+import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 61;
+export const SAVE_VERSION = 62;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -401,6 +402,8 @@ export interface GameState {
   note: NoteState;
   /** 도깨비 야시장(M9-30i) */
   night: NightState;
+  /** 마을 사람과 나눈 말과 별명(M9-40d) */
+  talk: TalkState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -531,6 +534,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     affair: structuredClone(NO_AFFAIR),
     note: structuredClone(NO_NOTE),
     night: structuredClone(NEW_NIGHT),
+    talk: structuredClone(NEW_TALK),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

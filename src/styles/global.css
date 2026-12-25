@@ -4030,3 +4030,60 @@ a {
   position: sticky;
   bottom: 0;
 }
+
+/* 별명(M9-40d). 장부의 갈래가 여섯이라 좁은 화면에서는 그림을 글 위에 둔다 */
+@media (max-width: 480px) {
+  [data-testid='panel-book'] .tabs__tab {
+    min-width: 0;
+    padding: 4px 0;
+    font-size: 0.875rem;
+  }
+
+  [data-testid='panel-book'] .tabs__tab > span:first-child {
+    display: block;
+  }
+}
+
+.names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid #d3bd8f;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: var(--color-text);
+  font-size: 1rem;
+  text-align: left;
+}
+
+button.names__row {
+  cursor: pointer;
+}
+
+.names__row.is-on {
+  border-color: var(--color-accent);
+}
+
+.names__row .badge {
+  margin-left: auto;
+  flex: none;
+}
+
+.names--left .names__row {
+  min-height: 0;
+  border-style: dashed;
+  background: none;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}

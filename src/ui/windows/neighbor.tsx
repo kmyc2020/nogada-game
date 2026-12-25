@@ -13,6 +13,7 @@ import {
   showable,
   untoldHeart,
 } from '../../core/neighbors';
+import { callOf } from '../../core/talk';
 import type { GameState } from '../../core/state';
 import type { FavorDef, GameData, NeighborDef } from '../../data';
 import { drawFigure, shadow } from '../../gfx/figure';
@@ -209,6 +210,7 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
   const bond = neighborRecord(state, id).bond;
   const toNext = data.neighbors.bond.hearts.find((min) => min > bond);
   const { reward } = def;
+  const call = callOf(state, id);
   return (
     <Dialog label={def.name} testId="neighbor" onClose={onClose}>
       <div class="talk">
@@ -225,6 +227,12 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
         </div>
       </div>
       <p class="talk__say" data-testid="neighbor-say">
+        {!talk && call && (
+          <>
+            <strong data-testid="neighbor-call">{call}</strong>
+            <br />
+          </>
+        )}
         {talk?.kind === 'helped'
           ? talk.favor.thanks
           : talk?.kind === 'shown'

@@ -9,3 +9,5 @@ export { NeighborDialog } from '../windows/neighbor';
 export { PanelWindow } from './panels';
 export { PinNote } from './PinNote';
 export { PlaceWindow } from './PlaceWindow';
+export { NameWatch } from './Names';
+export { ouched, sayTo } from './say';
