@@ -1,0 +1,167 @@
+# 내려받는 판(M9-31): 안드로이드 APK와 윈도우 프로그램.
+# - Pages 배포가 끝난 커밋의 버전이 아직 없으면 만들어 GitHub Releases에 올린다. 검사를 통과한 것만 나간다.
+# - 세션 브랜치에서 app/을 고치면 만들고 켜 보기만 한다(올리지 않는다).
+name: 내려받는 판
+
+on:
+  workflow_run:
+    workflows: ['검사 후 Pages 배포']
+    types: [completed]
+    branches: [main]
+  push:
+    branches: ['claude/**']
+    paths: ['app/**', '.github/workflows/release.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  plan:
+    name: 만들 버전 정하기
+    if: ${{ github.event_name == 'push' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] || ! gh release view "v$version" >/dev/null 2>&1; then
+            echo "build=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+  web:
+    name: 웹판 만들기
+    needs: plan
+    if: ${{ needs.plan.outputs.build == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          GITHUB_SHA: ${{ env.SHA }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: dist
+          retention-days: 3
+
+  apk:
+    name: 안드로이드 APK
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: dist
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 만들기
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;35.0.0' >/dev/null
+          app/android/build.sh mulbitnaru.apk
+      - name: 가짜 휴대폰에서 켜 보기
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          app/android/smoke.sh mulbitnaru.apk shots
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: apk
+          path: |
+            mulbitnaru.apk
+            shots
+          retention-days: 3
+
+  exe:
+    name: 윈도우 프로그램
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: dist
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            app/pc/target
+          key: pc-${{ hashFiles('app/pc/Cargo.lock') }}
+      - name: 만들기
+        run: |
+          rm -f dist/sw.js && find dist -name '*.map' -delete
+          cd app/pc && cargo build --release --locked --features tauri/custom-protocol
+          cp target/release/mulbitnaru.exe ../../mulbitnaru-windows.exe
+      - name: 켜 보기
+        shell: pwsh
+        run: ./app/pc/smoke.ps1 mulbitnaru-windows.exe shots
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: exe
+          path: |
+            mulbitnaru-windows.exe
+            shots
+          retention-days: 3
+
+  release:
+    name: Releases에 올리기
+    needs: [plan, apk, exe]
+    if: ${{ github.event_name == 'workflow_run' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: '{apk,exe}'
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          gh release create "v$VERSION" mulbitnaru.apk mulbitnaru-windows.exe \
+            --target "$SHA" --title "물빛나루 장돌뱅이 v$VERSION" --notes-file app/NOTES.md --latest

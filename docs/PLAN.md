@@ -713,6 +713,7 @@ TypeScript + Preact + Vite + Canvas 2D. 창·표가 많아 선언형 화면이 �
 | @playwright/test | 개발 | E2E(desktop·mobile) | |
 | tsx | 개발 | Node에서 TS 시뮬레이터 실행 | |
 | prettier | 개발 | 코드 포맷 | |
+| tauri, open (Rust, `app/pc/`) | 내려받는 판 | 윈도우 프로그램 껍데기 | 윈도우에 든 WebView2를 써서 파일 하나, 10MB 안팎(Electron은 100MB) |
 
 - 내려받는 크기: 첫 화면 코드 200KB, 콘텐츠 데이터 120KB(gzip, `check:bundle`). 콘텐츠는 2026-12-25에 100 → 120: 20단계의 놀이마다 데이터가 1~3KB씩 늘고, 한 번 받으면 저장되어 다음부터는 받지 않는다. 글은 뒤에 받는 묶음에 둔다
 - ESLint는 코드가 커지면 도입을 검토한다. 새 의존성은 이 표에 이유와 함께 추가한다.
@@ -930,7 +931,7 @@ interface MinigameHandle<Result> {
 - [x] M9-30g 짧은 일 스물네 가지(11가)와 철마다 있는 일 여덟(11다) (v1.14.0, 저장 그대로). 놀이판 규칙 `core/chorePlay.ts`, 그림 `minigames/chore/`, 글 `ui/choreText.ts`, 마을에서 하는 일 `world/happening.ts`, 맛보기 `?try=chore`·`today.<이름>`
 - [x] M9-30h 며칠 이어지는 사건 여섯(11나) (v1.14.1, 저장 60 `affair`). 갈래 `data/affairs.json`, 규칙 `core/affairs.ts`, 말 `ui/affairText.ts`, 창과 그림 `windows/affair*.ts(x)`, 맛보기 `?try=affair.<이름>[.<단계>]`
 - [x] M9-30i 두 줄 수수께끼 스물둘(24나)·찢어진 풍경 그림 열여덟(24가)·도깨비 야시장(33가) (v1.15.0, 저장 61 `note`·`night`). 규칙 `core/notes`·`core/night`, 글 `ui/noteText`·`nightText`, 그림 `windows/noteArt.ts`, 판 `minigames/fair/night.ts`, 맛보기 `?try=note.<이름>`·`night`
-- [ ] M9-31 20단계 완성본을 GitHub Releases에서 내려받기: 안드로이드 APK와 PC 프로그램(사용자 요청, 2026-12-25). 저장은 웹판과 따로라 내보내기·가져오기를 안내한다. **끝나면 멈추고 알린다**
+- [x] M9-31 20단계 완성본을 GitHub Releases에서 내려받기: 안드로이드 APK와 PC 프로그램(사용자 요청, 2026-12-25). 저장은 웹판과 따로라 내보내기·가져오기를 안내한다. 만드는 법은 `app/README.md`. **끝나면 멈추고 알린다**
 
 **4단계 사람과 집** (32~63시간)
 - [ ] M9-40 사람이 늘어나는 마을(4가, 맨 먼저. 뒤의 것이 모두 이웃 수에 기댄다)·말 400줄(27가)·이웃의 하루(27나)·별명(25가) → 거짓말 가리기(28나)·생일(29나)·내 잔치(29다)·명절 넷(29가) → 얽힌 이야기(26가)·사건 여섯(28가) → 단짝(30가)·방 안 걷기(32가)·집 넓히기(32나)·혼인(30나, 단짝과 넓힌 집 뒤) → 전시관(23가, 물의 주인 뒤)·철마다 하나 고르기(40가)·고을 원님(40나)

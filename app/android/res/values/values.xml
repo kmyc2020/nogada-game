@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="name">장돌뱅이</string>
+  <color name="grass">#8fbf6f</color>
+  <style name="Game" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/grass</item>
+    <item name="android:statusBarColor">#2f6f8f</item>
+    <item name="android:navigationBarColor">#2f6f8f</item>
+  </style>
+</resources>

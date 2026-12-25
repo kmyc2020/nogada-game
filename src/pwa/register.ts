@@ -2,6 +2,8 @@
  * 홈 화면 설치·오프라인·새 버전 알림(M7-05)의 화면 쪽.
  * 새 버전을 다 받으면 `updateReady`가 켜진다. 게임을 막 열었을 때면 묻지 않고 바로 바꾼다.
  */
+import { isShell } from './shell';
+
 interface InstallPrompt extends Event {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
@@ -54,6 +56,7 @@ export async function askInstall(): Promise<void> {
 export function startPwa(): void {
   set({
     installed:
+      isShell() ||
       matchMedia('(display-mode: standalone)').matches ||
       (navigator as { standalone?: boolean }).standalone === true,
   });
@@ -66,7 +69,7 @@ export function startPwa(): void {
 
   const params = new URLSearchParams(location.search);
   // 개발 서버와 E2E에서는 끈다(`?sw=1`이면 켠다)
-  const on = import.meta.env.PROD && (!params.has('test') || params.has('sw'));
+  const on = import.meta.env.PROD && !isShell() && (!params.has('test') || params.has('sw'));
   if (!on || !('serviceWorker' in navigator)) return;
   const opened = performance.now();
   const found = (worker: ServiceWorker | null) => {

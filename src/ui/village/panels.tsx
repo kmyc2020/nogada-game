@@ -18,6 +18,7 @@ import type { GameData } from '../../data';
 import { refreshSound } from '../../audio/cue';
 import { applyComfort, comfort, type Comfort } from '../../gfx/comfort';
 import { askInstall } from '../../pwa/register';
+import { isShell, RELEASES } from '../../pwa/shell';
 import { writeSettings } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
@@ -500,6 +501,15 @@ function AppSection() {
           )}
         </>
       )}
+      <p class="muted">{isShell() ? ta.newer : ta.download}</p>
+      <a
+        class="button"
+        href={RELEASES}
+        {...(!isShell() && { target: '_blank', rel: 'noreferrer' })}
+        data-testid="app-download"
+      >
+        ⬇️ {isShell() ? ta.newerLink : ta.downloadLink}
+      </a>
     </section>
   );
 }

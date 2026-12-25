@@ -2,6 +2,7 @@
  * 브라우저 연결부: 실제 localStorage·화면 숨김 이벤트·저장소 영구 보존 요청·파일 공유·클립보드.
  * 순수 로직은 storage.ts·autosave.ts·gameStore.ts에 있고, 여기는 브라우저 API만 다룬다.
  */
+import { saveInShell } from '../pwa/shell';
 import type { AutosaveEnv } from './autosave';
 import type { KeyValueStore } from './storage';
 
@@ -57,6 +58,9 @@ export async function shareOrDownload(
   fileName: string,
   json: string,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const kept = await saveInShell(fileName, json);
+  if (kept === 'saved') return 'downloaded';
+  if (kept) return 'cancelled';
   const blob = new Blob([json], { type: 'application/json' });
   const file = new File([blob], fileName, { type: 'application/json' });
   const canShareFile =

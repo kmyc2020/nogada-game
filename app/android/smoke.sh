@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 가짜 휴대폰(에뮬레이터)에 깔고 켜서 게임이 떴는지 본다. 쓰는 법: smoke.sh <apk> <화면을 둘 폴더>
+set -euo pipefail
+APK=$1 OUT=$2
+APP=kr.nogada.game
+BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+IMAGE='system-images;android-34;google_apis;x86_64'
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+mkdir -p "$OUT"
+yes | "$BIN/sdkmanager" platform-tools emulator "$IMAGE" >/dev/null
+echo no | "$BIN/avdmanager" create avd -n smoke -k "$IMAGE" -d pixel_6 --force
+emulator -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
+trap 'adb logcat -d >"$OUT/logcat.txt" || true; adb emu kill || true' EXIT
+adb wait-for-device
+timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+sleep 10
+adb install "$APK"
+open() { adb shell am start -W -n "$APP/.GameActivity"; sleep 20; }
+shot() { adb exec-out screencap -p >"$OUT/$1.png"; }
+open
+shot first
+# 게임이 화면을 다 그리면 글이 화면 읽기 목록에 잡힌다
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
+adb shell pidof "$APP"
+if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then exit 1; fi
+# 덮어 설치하고 다시 열리는지
+adb install -r "$APK"
+open
+shot again
+adb shell pidof "$APP"
+grep -q '장돌뱅이' "$OUT/ui.xml"
