@@ -406,7 +406,7 @@
         "chance": 1,
         "days": 1,
         "skies": ["weather.storm"],
-        "at": [700, 580],
+        "at": [662, 592],
         "look": {
           "shirt": "#4b6a8a",
           "hat": "gat"

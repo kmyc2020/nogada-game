@@ -7,6 +7,7 @@
 - 검사 명령: `npm run validate:data` (`npm run check`에 포함). 단위 테스트 `src/data/validate.test.ts`가 일부러 틀린 데이터가 걸리는지 확인한다.
 - JSON에는 주석을 쓸 수 없으므로, 설명이 필요하면 `"note"` 필드를 쓴다(대부분의 항목에 허용).
 - `talk.json`(마을 사람의 말)·`nicknames.json`(별명)은 첫 화면에 필요 없어 `schema.ts` 밖이다. 형식은 `src/data/talk.ts`, 때(`WHEN`)는 `core/talk.ts`, 별명의 셈은 `core/nicknames.ts`, 가리키는 ID는 `core/talk.test.ts`가 본다. 한마디는 말풍선 두 줄(약 38자)까지.
+- `diary.json`(그림일기 서른 장의 글, M9-50a)도 첫 화면 밖이다. 형식은 `src/data/diary.ts`, 처음 해낸 때는 `core/diary.ts`, 그림은 `world/diaryArt.ts`. 큰 날씨(태풍·가뭄·풍년)는 `world.json`의 `big`이고 규칙은 `core/bigWeather.ts`: 정해진 날씨 카드에 이름만 얹는다.
 - 모든 객체는 **정의된 필드만** 허용한다. 필드 이름 오타는 검증에서 걸린다.
 
 ## 단위
