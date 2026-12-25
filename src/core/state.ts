@@ -23,6 +23,7 @@ import { NEW_GROVE, type GroveState } from './grove';
 import { NO_AFFAIR, type AffairState } from './affairs';
 import { NO_NOTE, type NoteState } from './notes';
 import { NEW_NIGHT, type NightState } from './night';
+import { NEW_FETE, type FeteState } from './fete';
 import { NEW_TRADE, type TradeDayReport, type TradeState } from './trade';
 import { NEW_GUESTS, type GuestState } from './guests';
 import { NEW_EXAMS, type ExamState } from './exams';
@@ -35,7 +36,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 61;
+export const SAVE_VERSION = 62;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -401,6 +402,8 @@ export interface GameState {
   note: NoteState;
   /** 도깨비 야시장(M9-30i) */
   night: NightState;
+  /** 명절과 이웃 생일(M9-40c) */
+  fete: FeteState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -531,6 +534,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     affair: structuredClone(NO_AFFAIR),
     note: structuredClone(NO_NOTE),
     night: structuredClone(NEW_NIGHT),
+    fete: structuredClone(NEW_FETE),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

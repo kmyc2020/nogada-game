@@ -724,6 +724,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     note: { id: null, held: false, day: 0, found: [] },
     night: { at: null, gone: 0, wins: 0 },
   }),
+  // v61 → v62: 명절과 이웃 생일(M9-40c)
+  61: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 62 },
+    fete: { went: {}, ate: 0, greeted: {} },
+  }),
 };
 
 export class MigrationError extends Error {

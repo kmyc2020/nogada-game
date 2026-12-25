@@ -42,12 +42,13 @@ import { firstRoundRate } from '../core/variety';
 import { backBlock, backedStage } from '../core/trade';
 import { crewAt, personOf } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
-import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
+import type { Condition, FeteDef, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
 import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
+import { feteOn, isBirthday } from '../core/fete';
 import { NOTE_GOAL, AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
 import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
@@ -100,6 +101,8 @@ export interface WorldView {
   stele: boolean;
   /** 장날 무대에 걸린 등의 수. 장날이면 모두 켜진다(M8-04) */
   fair: number;
+  /** 오늘의 명절(M9-40c). 이 마을에서 열릴 때만 */
+  fete: FeteDef['kind'] | null;
   /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
   night: number | null;
   /** 붙은 명장 시험의 수 */
@@ -398,6 +401,12 @@ function skyTalk(data: GameData, { meta }: GameState, day: number): string[] {
   ];
 }
 
+/** 명절날이면 다들 그 이야기뿐이다 */
+function feteTalk(data: GameData, state: GameState): string[] {
+  const fete = feteOn(data, state.clock.day);
+  return fete ? [fete.news] : [];
+}
+
 function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
   const { id, name, look, path } = def;
   const favor = currentFavor(state, def);
@@ -407,8 +416,10 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
   const heart = untoldHeart(state, data, def) !== null;
   // 가게에 밑천을 댈 수 있으면 창에서 이야기한다(M9-30f)
   const back = backBlock(state, data, id) === null;
-  const mark =
-    heard && favorBlock(state, data, favor) === null
+  const cake = isBirthday(state, data, id);
+  const mark = cake
+    ? '🎂'
+    : heard && favorBlock(state, data, favor) === null
       ? '❗'
       : heart
         ? '💗'
@@ -427,9 +438,13 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
-      favor || heart || proud || back
+      cake || favor || heart || proud || back
         ? null
-        : [...skyTalk(data, state, state.clock.day).slice(0, 1), ...lines],
+        : [
+            ...feteTalk(data, state),
+            ...skyTalk(data, state, state.clock.day).slice(0, 1),
+            ...lines,
+          ],
   };
 }
 
@@ -476,6 +491,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const active = state.jobs.active;
   const today = happeningHere(state, data);
   const night = nightNear(data, day);
+  const fete = regionId === data.fete.region ? feteOn(data, day) : undefined;
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
     const todo = list.find(
@@ -495,19 +511,21 @@ export function worldView(state: GameState, data: GameData): WorldView {
         ? null
         : active && active.zoneId === site
           ? '▶️'
-          : closed
-            ? weather.emoji
-            : todo
-              ? TODO_MARK[todo.kind]
-              : next?.placeId === place.id
-                ? TODO_MARK[next.todo.kind]
-                : today && isTodaysPlace(state, data, place)
-                  ? today.emoji
-                  : place.window.type === 'watch' && night === 0 && state.watch.won !== day
-                    ? '🌑'
-                    : fresh.has(place.id)
-                      ? TODO_MARK.fresh
-                      : null,
+          : fete && type === 'fair' && state.fete.went[fete.id] !== day
+            ? fete.emoji
+            : closed
+              ? weather.emoji
+              : todo
+                ? TODO_MARK[todo.kind]
+                : next?.placeId === place.id
+                  ? TODO_MARK[next.todo.kind]
+                  : today && isTodaysPlace(state, data, place)
+                    ? today.emoji
+                    : place.window.type === 'watch' && night === 0 && state.watch.won !== day
+                      ? '🌑'
+                      : fresh.has(place.id)
+                        ? TODO_MARK.fresh
+                        : null,
     };
   }
   const soar = soarOf(state, data);
@@ -566,9 +584,10 @@ export function worldView(state: GameState, data: GameData): WorldView {
     ),
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
+    fete: fete?.kind ?? null,
     night,
     passed: state.exams.passed.length,
-    fair: Math.max(0, data.fair.lanterns - daysToFair(data, day)),
+    fair: fete ? data.fair.lanterns : Math.max(0, data.fair.lanterns - daysToFair(data, day)),
     changes: villageChanges(state, data).filter((c) => c.region === map.region),
     pets: [...companions(state, data), ...(soar ? [soar] : [])].map((p) => ({
       ...petLook(data, p),
@@ -602,6 +621,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
         : [],
     neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
     gossip: [
+      ...feteTalk(data, state),
       ...skyTalk(data, state, day),
       ...(today && !isHappeningDone(state, data) ? [today.news] : []),
       ...(isNightOn(data, seed, day) && state.night.gone !== day ? [data.night.news] : []),

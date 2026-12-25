@@ -1,0 +1,144 @@
+{
+  "note": "명절과 이웃 생일(M9-40c). region의 장날 무대에서 철마다 하루. day는 그 철의 몇째 날(1부터)이고 큰 장날·장날·장사 겨루기·경매와 겹치지 않는다. kind는 놀이(minigames/fete)와 마을 꾸밈(world/fete)",
+  "region": "region.mulbitnaru",
+  "list": [
+    {
+      "id": "fete.blossom",
+      "kind": "blossom",
+      "season": "season.spring",
+      "day": 12,
+      "name": "봄 꽃놀이",
+      "emoji": "🌸",
+      "news": "오늘은 꽃놀이 날이에요! 일은 내일 하고 다들 장날 무대로 가요.",
+      "food": {
+        "emoji": "🥮",
+        "name": "진달래 꽃전",
+        "effects": [
+          {
+            "stat": "luck.farm",
+            "add": 1
+          }
+        ]
+      },
+      "prize": {
+        "id": "prize.fete_blossom",
+        "emoji": "💐",
+        "name": "꽃놀이 화관"
+      }
+    },
+    {
+      "id": "fete.river",
+      "kind": "river",
+      "season": "season.summer",
+      "day": 12,
+      "name": "여름 강놀이",
+      "emoji": "💦",
+      "news": "오늘은 강놀이 날! 버선 벗고 장날 무대 옆 물가로 모여요.",
+      "food": {
+        "emoji": "🍉",
+        "name": "수박화채",
+        "effects": [
+          {
+            "stat": "luck.fishing",
+            "add": 1
+          }
+        ]
+      },
+      "prize": {
+        "id": "prize.fete_river",
+        "emoji": "🪣",
+        "name": "물장구 바가지"
+      }
+    },
+    {
+      "id": "fete.moon",
+      "kind": "moon",
+      "season": "season.autumn",
+      "day": 18,
+      "name": "가을 달맞이",
+      "emoji": "🌕",
+      "news": "오늘 밤 달이 제일 둥글대요. 장날 무대에서 손잡고 돌 사람?",
+      "food": {
+        "emoji": "🥟",
+        "name": "콩 송편",
+        "effects": [
+          {
+            "stat": "luck.explore",
+            "add": 1
+          }
+        ]
+      },
+      "prize": {
+        "id": "prize.fete_moon",
+        "emoji": "🐇",
+        "name": "달토끼 등"
+      }
+    },
+    {
+      "id": "fete.fire",
+      "kind": "fire",
+      "season": "season.winter",
+      "day": 12,
+      "name": "겨울 불놀이",
+      "emoji": "🔥",
+      "news": "오늘은 불놀이 날! 장날 무대 앞 모닥불에 손 녹이러 와요.",
+      "food": {
+        "emoji": "🌰",
+        "name": "군밤",
+        "effects": [
+          {
+            "stat": "walk.speed",
+            "mul": 1.05
+          }
+        ]
+      },
+      "prize": {
+        "id": "prize.fete_fire",
+        "emoji": "🎇",
+        "name": "꼬마 불꽃 단지"
+      }
+    }
+  ],
+  "birthdays": [
+    {
+      "id": "neighbor.dallae",
+      "season": "season.spring",
+      "day": 17
+    },
+    {
+      "id": "neighbor.daepae",
+      "season": "season.spring",
+      "day": 9
+    },
+    {
+      "id": "neighbor.noeul",
+      "season": "season.summer",
+      "day": 3
+    },
+    {
+      "id": "neighbor.mulgyeol",
+      "season": "season.summer",
+      "day": 16
+    },
+    {
+      "id": "neighbor.salpi",
+      "season": "season.autumn",
+      "day": 2
+    },
+    {
+      "id": "neighbor.ssuktteum",
+      "season": "season.autumn",
+      "day": 11
+    },
+    {
+      "id": "neighbor.moru",
+      "season": "season.winter",
+      "day": 2
+    },
+    {
+      "id": "neighbor.neoksal",
+      "season": "season.winter",
+      "day": 17
+    }
+  ]
+}

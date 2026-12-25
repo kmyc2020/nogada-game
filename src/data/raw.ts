@@ -49,6 +49,7 @@ import trade from './trade.json';
 import affairs from './affairs.json';
 import notes from './notes.json';
 import night from './night.json';
+import fete from './fete.json';
 import ring from './ring.json';
 import type { RawGameData } from './schema';
 
@@ -92,6 +93,7 @@ export const rawGameData: RawGameData = {
   affairs,
   notes,
   night,
+  fete,
   ring,
   legends,
   maps,
