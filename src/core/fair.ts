@@ -168,6 +168,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.fete.went[id] !== undefined,
       price: null,
     })),
+    ...data.cases.list.map(({ id, prize }) => ({
+      ...prize,
+      owned: !!state.cases.done[id],
+      price: null,
+    })),
     ...data.court.prizes.map(({ after, ...piece }) => ({
       ...piece,
       owned: judged(state) >= after,

@@ -10,6 +10,7 @@ import {
   seasonOf,
   skyOn,
 } from '../../core/calendar';
+import { bigNews, bigNow } from '../../core/bigWeather';
 import { birthdayOn, isBirthday, nextFete } from '../../core/fete';
 import { isNeighborMet } from '../../core/neighbors';
 import { courtLeft, pickNow } from '../../core/court';
@@ -116,6 +117,22 @@ export function FeteLine({ data, state }: { data: GameData; state: GameState }) 
       )}
       {left <= 3 && cake && <br />}
       {cake && <strong>🎂 {feteText.cakeIn(friend.name)}</strong>}
+    </p>
+  );
+}
+
+/** 큰 날씨가 다가오거나, 왔거나, 숲에 무언가를 남겼으면 알린다(M9-50a) */
+export function BigLine({ data, state }: { data: GameData; state: GameState }) {
+  const news = bigNews(state, data);
+  const big = news && bigNow(data, state.meta.seed, state.clock.day);
+  if (!big) return null;
+  return (
+    <p data-testid="big-weather" data-big={big.def.id} data-phase={big.phase}>
+      <strong>
+        {big.def.emoji} {feteText.big[big.phase](big.def.name, big.left)}
+      </strong>
+      <br />
+      <span class="muted">{news}</span>
     </p>
   );
 }

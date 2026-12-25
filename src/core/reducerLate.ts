@@ -20,6 +20,7 @@ import {
 } from './grove';
 import {
   addHandlers,
+  setKeeper,
   outingOf,
   passMinutes,
   crossTo,
@@ -234,7 +235,10 @@ import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
+import { bigToHelp } from './bigWeather';
+import { CASE_STARS, caseHere } from './cases';
 import { feteOn, greetBlock, isFreeGift } from './fete';
+import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
@@ -2082,6 +2086,37 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.flags[ENDING_FLAG] = true;
     ctx.emit({ type: 'ending/seen' });
   },
+  'big/ready': (draft, _, ctx) => {
+    const { data, before } = ctx;
+    const big = bigToHelp(before, data);
+    if (!big) return ctx.reject('nothing-here');
+    draft.diary.ready[big.def.id] = big.start;
+    const { reputation } = data.world.big;
+    changeReputation(draft, data, reputation);
+    ctx.emit({ type: 'big/readied', id: big.def.id, reputation });
+  },
+  'case/solve': (draft, { id, stars }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const best = before.cases.done[id];
+    const def = data.cases.list.find((c) => c.id === id);
+    if (!def || (!best && caseHere(before, data) !== def)) return ctx.reject('nothing-here');
+    const got = Math.min(CASE_STARS, Math.max(1, Math.round(stars)));
+    draft.cases.done[id] = Math.max(best ?? 0, got);
+    const was = before.player.reputation;
+    if (!best) {
+      draft.cases.day = before.clock.day + data.cases.restDays + 1;
+      changeReputation(draft, data, data.cases.reputation);
+    }
+    ctx.emit({
+      type: 'case/solved',
+      id,
+      stars: got,
+      first: !best,
+      friend: (!best && def.friend) || null,
+      reputation: draft.player.reputation - was,
+    });
+  },
   'fete/enjoy': (draft, { ate, played }, ctx) => {
     const { data, before } = ctx;
     const { day } = before.clock;
@@ -3030,3 +3065,4 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
 };
 addHandlers(late);
+setKeeper(keepDiary);

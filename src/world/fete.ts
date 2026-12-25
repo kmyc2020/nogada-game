@@ -5,7 +5,8 @@ import type { FeteDef } from '../data';
 import { shadow, type Ctx } from '../gfx/figure';
 import type { Rect } from './art';
 
-type Kind = FeteDef['kind'];
+export type FeteKind = FeteDef['kind'];
+type Kind = FeteKind;
 interface Item {
   y: number;
   draw(): void;

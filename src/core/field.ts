@@ -5,6 +5,7 @@
  * 얻은 것은 배낭(bag)에 모였다가 마을에 돌아올 때 창고로 들어가고, 나들이 하나가 탐험 한 판으로 셈해진다.
  * 화면(world/wilds)은 어느 적과 싸워 어떻게 끝났는지, 무엇을 주웠는지만 알려 준다.
  */
+import { bigGift } from './bigWeather';
 import { isOwnSky, ragingFoe, prepMul, type HuntTrace } from './hunts';
 import { practice } from './paths';
 import { gearInUse, wearByFight, type FightKind } from './repair';
@@ -35,7 +36,9 @@ export interface FieldFoe {
   done?: true | undefined;
 }
 
-export type FieldNodeArt = 'bush' | 'rock' | 'mud' | 'mushroom' | 'cache';
+/** 뒤의 셋은 큰 날씨가 지나간 자리(core/bigWeather) */
+export type FieldNodeArt =
+  'bush' | 'rock' | 'mud' | 'mushroom' | 'cache' | 'log' | 'spring' | 'persimmon';
 
 /** 그날 나는 것 하나. at = 자리 번호 */
 export interface FieldNode {
@@ -308,6 +311,9 @@ export function openField(draft: GameState, before: GameState, data: GameData, f
     const { tip } = before.pets;
     const sure = tip?.day === day && tip.field === field.id;
     meetOdd(data, field, foes, deriveRng(...key, `${field.id}/odd`), sure, hasScent(before, data));
+    // 앞에서 정한 것이 달라지지 않게 맨 뒤에 더한다
+    const gift = bigGift(before, data, field.id);
+    if (gift) more({ art: gift.art, itemId: gift.item, qty: gift.qty });
     today = { day, foes, nodes, rested: false, fed: false };
     draft.fields.days[field.id] = today;
   }

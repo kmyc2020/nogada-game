@@ -8,8 +8,10 @@ import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
+import { CaseBook } from './cases';
 import { Hearts } from './neighbor';
 import { Help, itemEmoji, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+import { caseText } from '../caseText';
 import { townText } from '../townText';
 
 const t = townText.town;
@@ -40,7 +42,7 @@ export function BoardWindow({ state, data }: WindowProps) {
   const day = state.clock.day;
   const offers = openOffers(state, data);
   const active = state.quests.active;
-  const [tab, setTab] = useState<'offers' | 'active'>(
+  const [tab, setTab] = useState<'offers' | 'active' | 'cases'>(
     active.some((a) => deliverableQty(state, data, a.itemId, a.minTier) >= a.qty)
       ? 'active'
       : 'offers',
@@ -87,10 +89,12 @@ export function BoardWindow({ state, data }: WindowProps) {
         tabs={[
           { id: 'offers', emoji: '📌', label: tb.tabs.offers, badge: offers.length },
           { id: 'active', emoji: '🎒', label: tb.tabs.active, badge: active.length },
+          { id: 'cases', emoji: '🔍', label: caseText.book.title },
         ]}
         value={tab}
         onChange={setTab}
       />
+      {tab === 'cases' && <CaseBook state={state} data={data} />}
       {tab === 'offers' &&
         (offers.length === 0 ? (
           <p class="empty">{t.questNoOffers}</p>

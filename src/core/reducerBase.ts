@@ -522,7 +522,9 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     else if (e.type === 'fair/finished') closer(e.host, e.won ? bond.favor : bond.show);
     else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
     else if (e.type === 'court/picked') closer(e.friend, 1);
-    else if (e.type === 'neighbor/greeted') closer(e.id, e.hearts);
+    else if (e.type === 'case/solved') {
+      if (e.friend) closer(e.friend, data.cases.bond);
+    } else if (e.type === 'neighbor/greeted') closer(e.id, e.hearts);
     else if (e.type === 'card/finished') {
       if (e.hearts > 0) closer(e.neighbor, e.hearts);
     } else if (e.type === 'feud/finished') {
@@ -786,6 +788,13 @@ export function addHandlers(late: Omit<HandlerTable, keyof typeof early>): void 
   Object.assign(handlers, late);
 }
 
+/** 일이 끝난 뒤 덧붙여 적는 것(그림일기, M9-50a). 뒤에 받은 일들과 함께 온다 */
+type Keeper = (before: GameState, after: GameState, data: GameData) => GameState;
+let keep: Keeper = (_, after) => after;
+export const setKeeper = (next: Keeper): void => {
+  keep = next;
+};
+
 export function reduce(state: GameState, action: Action, content: GameData): ReduceResult {
   const data = withOwn(state, content);
   const events: GameEvent[] = [];
@@ -817,7 +826,7 @@ export function reduce(state: GameState, action: Action, content: GameData): Red
         if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
       }
     });
-    return { state: next, events };
+    return { state: next === state ? next : keep(state, next, data), events };
   } catch (error) {
     if (error instanceof ActionRejected) {
       return {

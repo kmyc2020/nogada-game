@@ -223,6 +223,10 @@ export type Action =
   | { type: 'night/enter' }
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
+  /** 다가오는 큰 날씨를 마을과 함께 준비했다(M9-50a) */
+  | { type: 'big/ready' }
+  /** 수상한 사건을 풀었다(M9-40f). stars = 이번에 받은 별 */
+  | { type: 'case/solve'; id: string; stars: number }
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
   /** 고을 원님(M9-40h, 시간을 쓰지 않음): 판결한다. blame = 거짓말한 쪽(null이면 둘 다 참말), way = 어떻게 시킬지 */
   | { type: 'court/judge'; id: string; blame: 0 | 1 | null; way: 0 | 1 | 2 }

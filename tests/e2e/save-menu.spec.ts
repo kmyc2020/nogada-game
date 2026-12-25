@@ -89,7 +89,12 @@ test('파일로 내보내고 파일로 불러온다', async ({ page }, testInfo)
 test('새 게임은 확인을 거치고, 이전 진행은 제 칸에 그대로 남아 시작 화면에서 이어 한다', async ({
   page,
 }) => {
-  const before = await playSomeDays(page);
+  await playSomeDays(page);
+  // 마을에 서면 그동안의 일로 별명이 붙는다(이틀을 쉬었다). 붙은 뒤의 저장과 견준다
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('toast')).toContainText('별명');
+  const before = await page.evaluate(() => JSON.stringify(window.__nogadaTest!.getState()));
+  await openPanel(page, 'menu');
   await page.getByRole('button', { name: '새 게임 시작' }).click();
   await page.getByRole('button', { name: '취소' }).click();
   await expect(page.getByTestId('status-day')).toHaveText('3일차');

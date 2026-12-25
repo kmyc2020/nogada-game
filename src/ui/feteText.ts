@@ -22,6 +22,11 @@ export const feteText = {
   date: (season: string, day: number) => `${season} ${day}일째`,
   lineIn: (name: string, left: number) =>
     left === 0 ? `오늘은 ${name}! 장날 무대로 놀러 가요.` : `${left}일 뒤 ${name}이에요.`,
+  big: {
+    soon: (name: string, left: number) => `${left}일 뒤 ${name}`,
+    now: (name: string, _left: number) => `지금은 ${name}`,
+    after: (name: string, _left: number) => `${name}이 두고 간 것`,
+  },
   cakeIn: (name: string) => `오늘은 ${name}의 생일이에요. 만나면 축하해 주세요.`,
   birthday: (name: string) => `${name} 생일`,
   playing:

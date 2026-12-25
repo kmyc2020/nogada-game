@@ -89,7 +89,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
-  const [tale, setTale] = useState(false);
+  const [tale, setTale] = useState<'affair' | 'case' | null>(null);
+  const [big, setBig] = useState(false);
   /** 쪽지 창: 펼쳐 보는 중 / 방금 파낸 것 */
   const [note, setNote] = useState<'read' | NoteFound | null>(null);
   const [reading, setReading] = useState(false);
@@ -132,7 +133,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
           setToast(text.reject['storage-full']);
         else setTrading(true);
       },
-      onAffair: () => setTale(true),
+      onAffair: () => setTale('affair'),
+      onCase: () => setTale('case'),
+      onBig: () => setBig(true),
       onNote() {
         if (game.dispatch({ type: 'note/take' }).some((e) => e.type === 'note/taken'))
           setNote('read');
@@ -182,7 +185,8 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const paused =
     covered ||
     trading ||
-    tale ||
+    tale !== null ||
+    big ||
     note !== null ||
     reading ||
     talking !== null ||
@@ -313,7 +317,9 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       />
       {ready && !paused && !toast && <ready.NameWatch onNews={setToast} />}
       {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
-      {tale && ready && <ready.AffairWindow onClose={() => setTale(false)} />}
+      {tale === 'affair' && ready && <ready.AffairWindow onClose={() => setTale(null)} />}
+      {tale === 'case' && ready && <ready.CaseWindow onClose={() => setTale(null)} />}
+      {big && ready && <ready.BigWindow onClose={() => setBig(false)} />}
       {note && ready && (
         <ready.NoteWindow found={note === 'read' ? null : note} onClose={() => setNote(null)} />
       )}

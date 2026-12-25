@@ -38,11 +38,15 @@ test('마을 사람: 단 별명으로 부르고, 같은 말을 되풀이하지 �
   }, state);
   const said = async () => Object.keys((await gameState(page)).talk.said).length;
   for (let n = 1; n <= 4; n++) {
-    await page.evaluate(() => window.__nogadaTest!.world.warp('@neighbor.dallae'));
-    // 글 묶음을 받는 동안에는 늘 하던 말을 한다
+    // 글 묶음을 받는 동안에는 늘 하던 말을 한다. 달래도 걸어 다니므로 곁에 선 그 순간에 말을 건다
     await expect
       .poll(async () => {
-        if ((await said()) < n) await page.keyboard.press('e');
+        if ((await said()) < n)
+          await page.evaluate(() => {
+            window.__nogadaTest!.world.warp('@neighbor.dallae');
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE' }));
+            window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e', code: 'KeyE' }));
+          });
         return said();
       })
       .toBe(n);

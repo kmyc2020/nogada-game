@@ -750,10 +750,22 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 64 },
     fete: { went: {}, ate: 0, greeted: {} },
   }),
-  // v64 → v65: 고을 원님과 철마다 하나 고르기(M9-40h)
+  // v64 → v65: 그림일기와 큰 날씨(M9-50a). 이미 해낸 일은 기록에서 날짜 없이 보인다
   64: (s) => ({
     ...s,
     meta: { ...(s.meta as object), saveVersion: 65 },
+    diary: { pages: {}, ready: {} },
+  }),
+  // v65 → v66: 수상한 사건(M9-40f)
+  65: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 66 },
+    cases: { day: 0, done: {} },
+  }),
+  // v66 → v67: 고을 원님과 철마다 하나 고르기(M9-40h)
+  66: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 67 },
     court: { day: 0, cases: {}, rules: {}, picks: {} },
   }),
 };

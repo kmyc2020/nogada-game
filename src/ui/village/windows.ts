@@ -2,7 +2,9 @@
 export { DayReportDialog } from '../components/DayReportDialog';
 export { DebugPanel } from '../components/DebugPanel';
 export { EndingShow } from '../components/EndingShow';
+export { BigWindow } from '../windows/big';
 export { AffairWindow } from '../windows/affair';
+export { CaseWindow } from '../windows/cases';
 export { NoteChip, NoteWindow } from '../windows/note';
 export { TodayDialog } from '../windows/happening';
 export { NeighborDialog } from '../windows/neighbor';

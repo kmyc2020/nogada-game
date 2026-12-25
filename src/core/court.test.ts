@@ -61,9 +61,9 @@ describe('원님 자리', () => {
     s.player.reputation = 0;
     expect(courtLeft(s, data)).toBeNull();
     const open = start();
-    expect(caseNow(open, data)?.id).toBe('case.hen');
+    expect(caseNow(open, data)?.id).toBe('suit.hen');
     const late = start(19);
-    expect(caseNow(late, data)?.id).toBe('case.hen');
+    expect(caseNow(late, data)?.id).toBe('suit.hen');
     expect(courtCalls(late, data)).toBe(true);
   });
 
@@ -97,9 +97,9 @@ describe('원님 자리', () => {
 
   it('잘못 짚어도 잃는 것이 없다', () => {
     const s = start();
-    const { state } = run(s, { type: 'court/judge', id: 'case.hen', blame: 0, way: 0 });
+    const { state } = run(s, { type: 'court/judge', id: 'suit.hen', blame: 0, way: 0 });
     expect(state.player).toEqual(s.player);
-    expect(state.court.cases['case.hen']).toEqual({ way: 0, right: false });
+    expect(state.court.cases['suit.hen']).toEqual({ way: 0, right: false });
   });
 
   it('마을의 작은 일은 판결한 만큼 열리고 바꿀 수 있다', () => {
@@ -107,7 +107,7 @@ describe('원님 자리', () => {
     const set = (x: GameState, option: string) =>
       run(x, { type: 'court/rule', id: 'rule.play', option });
     expect(set(s, 'beach').events[0]).toMatchObject({ type: 'action/rejected', reason: 'locked' });
-    s.court.cases['case.hen'] = { way: 0, right: true };
+    s.court.cases['suit.hen'] = { way: 0, right: true };
     const a = set(s, 'beach').state;
     expect(courtView(set(a, 'hill').state, data)?.rules).toEqual({ 'rule.play': 'hill' });
   });

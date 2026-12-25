@@ -1,0 +1,42 @@
+/** `?try=<이름>`이 여는 맛보기. 새것은 여기에 한 줄 더한다. 첫 화면에는 들지 않는다(main.tsx가 있을 때만 받는다) */
+import type { ComponentType } from 'preact';
+import type { GameData } from '../../data';
+
+type Try = ComponentType<{ data: GameData; fieldId: string | null }>;
+
+/** 이름이 그대로이거나 `이름.무엇`인 것 */
+const TRIES: Record<string, () => Promise<unknown>> = {
+  case: () => import('./TryCase').then((m) => m.TryCase),
+  diary: () => import('./TryDiary').then((m) => m.TryDiary),
+  chore: () => import('./TryChore').then((m) => m.TryChore),
+  pal: () => import('./TryPal').then((m) => m.TryPal),
+  fair: () => import('./TryFair').then((m) => m.TryFair),
+  inn: () => import('./TryInn').then((m) => m.TryInn),
+  exam: () => import('./TryExam').then((m) => m.TryExam),
+  feud: () => import('./TryFeud').then((m) => m.TryFeud),
+  auction: () => import('./TryFeud').then((m) => m.TryFeud),
+  tavern: () => import('./TryTavern').then((m) => m.TryTavern),
+  shop: () => import('./TryShop').then((m) => m.TryShop),
+  cards: () => import('./TryCards').then((m) => m.TryCards),
+  watch: () => import('./TryWatch').then((m) => m.TryWatch),
+  blade: () => import('./TryBlade').then((m) => m.TryBlade),
+  lord: () => import('./TryLord').then((m) => m.TryLord),
+  shield: () => import('./TryDuel').then((m) => m.TryDuel),
+  path: () => import('./TryDuel').then((m) => m.TryDuel),
+  ring: () => import('./TryRing').then((m) => m.TryRing),
+  museum: () => import('./TryMuseum').then((m) => m.TryMuseum),
+};
+const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow|burst|abyss|trial)/;
+
+/** 준비된 마을에 세우는 것(TryVillage). 여기에도 없는 이름이면 맛보기가 아니라 게임을 연다 */
+const VILLAGE =
+  /^((today|affair|note)\..+|(birthday|fete|big|court)(\..+)?|note|names|night|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/;
+
+export function loadTry(name: string): Promise<Try | null> {
+  if (FIELD.test(name)) return import('./TryField').then((m) => m.TryField);
+  const load = TRIES[name.split('.')[0]!];
+  if (load) return load() as Promise<Try>;
+  return VILLAGE.test(name)
+    ? import('./TryVillage').then((m) => m.TryVillage)
+    : Promise.resolve(null);
+}

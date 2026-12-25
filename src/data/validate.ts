@@ -82,6 +82,7 @@ import {
   type AffairsConfig,
   type NotesConfig,
   type NightConfig,
+  type CasesConfig,
   type FeteConfig,
   type CourtConfig,
   type RingConfig,
@@ -223,6 +224,7 @@ export interface GameData {
   notes: NotesConfig;
   night: NightConfig;
   fete: FeteConfig;
+  cases: CasesConfig;
   court: CourtConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
@@ -310,6 +312,7 @@ const FILE_NAMES = {
   notes: 'notes.json',
   night: 'night.json',
   fete: 'fete.json',
+  cases: 'cases.json',
   court: 'court.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
@@ -489,6 +492,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
   const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
+  const cases = parseFile(FILE_SCHEMAS.cases, raw.cases, FILE_NAMES.cases, issues);
   const fete = parseFile(FILE_SCHEMAS.fete, raw.fete, FILE_NAMES.fete, issues);
   const court = parseFile(FILE_SCHEMAS.court, raw.court, FILE_NAMES.court, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
@@ -553,6 +557,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !notes ||
     !night ||
     !fete ||
+    !cases ||
     !court ||
     !ring ||
     !fame ||
@@ -748,6 +753,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
     [world.weather.kinds, 'weather', FILE_NAMES.world, (i) => `weather.kinds[${i}].id`],
     [world.events.kinds, 'event', FILE_NAMES.world, (i) => `events.kinds[${i}].id`],
+    [world.big.kinds, 'big', FILE_NAMES.world, (i) => `big.kinds[${i}].id`],
     [world.rumors.sources, 'source', FILE_NAMES.world, (i) => `rumors.sources[${i}].id`],
   ];
   for (const [list, prefix, file, pathOf] of prefixChecks) {
@@ -2448,6 +2454,29 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkEffects(f.food.effects, FILE_NAMES.fete, `list[${i}].food.effects`),
   );
 
+  // world.big: 큰 날씨가 가리키는 철·날씨·필드·물건이 있는지
+  world.big.kinds.forEach((k, i) => {
+    const at = `big.kinds[${i}]`;
+    if (!game.calendar.seasons.some((s) => s.id === k.season))
+      push(FILE_NAMES.world, `${at}.season`, `없는 계절입니다: ${k.season}`);
+    for (const id of k.skies)
+      if (!world.weather.kinds.some((w) => w.id === id))
+        push(FILE_NAMES.world, `${at}.skies`, `없는 날씨입니다: ${id}`);
+    if (!fields.fields.some((f) => f.id === k.gift.field))
+      push(FILE_NAMES.world, `${at}.gift.field`, `없는 필드입니다: ${k.gift.field}`);
+    if (!itemById[k.gift.item])
+      push(FILE_NAMES.world, `${at}.gift.item`, `없는 물건입니다: ${k.gift.item}`);
+  });
+  // cases: 있는 마을과 이웃인지
+  if (!maps.maps.some((m) => m.region === cases.region))
+    push(FILE_NAMES.cases, 'region', '지도가 없는 지역입니다');
+  checkCondition(cases.unlock, FILE_NAMES.cases, 'unlock');
+  indexById(cases.list, FILE_NAMES.cases, (i) => `list[${i}]`, issues);
+  cases.list.forEach((c, i) => {
+    for (const id of [...c.folk, ...(c.friend ? [c.friend] : [])])
+      if (!neighbors.people.some((n) => n.id === id))
+        push(FILE_NAMES.cases, `list[${i}]`, `없는 이웃입니다: ${id}`);
+  });
   // court: 바라는 이웃이 있고 서로 다르며, 마을 사업과 이름이 겹치지 않는지
   if (!maps.maps.some((m) => m.region === court.region))
     push(FILE_NAMES.court, 'region', '지도가 없는 지역입니다');
@@ -3314,6 +3343,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       notes,
       night,
       fete,
+      cases,
       court,
       ring,
       fame,

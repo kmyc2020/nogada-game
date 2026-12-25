@@ -154,6 +154,21 @@ export const SKINS: Readonly<Record<string, Skin>> = {
     tones: ['#5a4630', '#7a5f3e', '#46566a', '#8a4a34', '#4f6b45'],
     art: ['🐟'],
   },
+  ropes: {
+    sky: '#6c7d90',
+    ground: '#7f8f6a',
+    board: '#8b97a3',
+    edge: '#4f5b66',
+    tones: ['#d9b45c', '#c98a4a', '#e3cd8f', '#b0793f', '#f0dcb0'],
+    art: ['🪨'],
+  },
+  sheaf: {
+    ...DAY,
+    board: '#8a6237',
+    edge: '#5f4122',
+    tones: ['#e8c25a', '#d9a93c', '#f0d27a', '#c99a34', '#e3b64c', '#d1a144', '#f3dc92', '#bf8f2e'],
+    art: ['🌾'],
+  },
   sake: { ...DUSK, board: '#8a5f36', edge: '#5f3f20', tones: ['#e9e2c2', '#c9bd8a'], art: ['🍶'] },
   oil: {
     sky: '#2f2a3f',

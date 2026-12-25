@@ -162,3 +162,15 @@ it('비 오는 날에 한 일과 휘두른 막대기를 센다', () => {
   expect(s.stats['odd.ouch']).toBe(1);
   expect(s.talk.said).toEqual({});
 });
+
+it('걸어 다니는 집에 놓은 꾸미개를 센다(옛 아홉 자리가 아니다)', () => {
+  const s = fresh();
+  s.home.put = { 'decor.plant': [4, 4], 'decor.lamp': [5, 4] };
+  expect(
+    nicknameCount(
+      s,
+      data,
+      NICKNAMES.find((n) => n.of === '@room')!,
+    ),
+  ).toBe(2);
+});

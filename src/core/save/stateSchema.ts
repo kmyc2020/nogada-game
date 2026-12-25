@@ -251,7 +251,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
         nodes: z.array(
           z.strictObject({
             at: nonNeg,
-            art: z.enum(['bush', 'rock', 'mud', 'mushroom', 'cache']),
+            art: z.enum(['bush', 'rock', 'mud', 'mushroom', 'cache', 'log', 'spring', 'persimmon']),
             itemId: z.string(),
             qty: pos,
             rare: z.optional(z.string()),
@@ -623,6 +623,25 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ate: nonNeg,
     greeted: z.record(z.string(), nonNeg),
   }),
+  diary: z.strictObject({
+    pages: z.record(
+      z.string(),
+      z.strictObject({
+        day: pos,
+        hour: nonNeg,
+        weather: z.string(),
+        region: z.string(),
+        what: z.optional(z.string()),
+        wear: z.array(z.nullable(z.string())),
+        robe: z.optional(z.literal(true)),
+        pets: z.array(
+          z.strictObject({ kind: z.string(), form: nonNeg, coat: z.nullable(z.string()) }),
+        ),
+      }),
+    ),
+    ready: z.record(z.string(), nonNeg),
+  }),
+  cases: z.strictObject({ day: nonNeg, done: z.record(z.string(), pos) }),
   court: z.strictObject({
     day: nonNeg,
     cases: z.record(z.string(), z.strictObject({ way: nonNeg, right: z.boolean() })),

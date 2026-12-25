@@ -24,7 +24,9 @@ import { NEW_GROVE, type GroveState } from './grove';
 import { NO_AFFAIR, type AffairState } from './affairs';
 import { NO_NOTE, type NoteState } from './notes';
 import { NEW_NIGHT, type NightState } from './night';
+import { NEW_CASES, type CasesState } from './cases';
 import { NEW_FETE, type FeteState } from './fete';
+import { NEW_DIARY, type DiaryState } from './diaryState';
 import { NEW_COURT, type CourtState } from './court';
 import { NEW_TRADE, type TradeDayReport, type TradeState } from './trade';
 import { NEW_GUESTS, type GuestState } from './guests';
@@ -39,7 +41,7 @@ import type { PetsDayReport } from './postWork';
 import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 65;
+export const SAVE_VERSION = 67;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -411,6 +413,10 @@ export interface GameState {
   home: HomeState;
   /** 명절과 이웃 생일(M9-40c) */
   fete: FeteState;
+  /** 그림일기와 큰 날씨(M9-50a) */
+  diary: DiaryState;
+  /** 수상한 사건(M9-40f) */
+  cases: CasesState;
   /** 고을 원님과 철마다 하나 고르기(M9-40h) */
   court: CourtState;
   /** 펫 겨루기(M9-06) */
@@ -545,6 +551,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     night: structuredClone(NEW_NIGHT),
     talk: structuredClone(NEW_TALK),
     fete: structuredClone(NEW_FETE),
+    diary: structuredClone(NEW_DIARY),
+    cases: structuredClone(NEW_CASES),
     court: structuredClone(NEW_COURT),
     home: structuredClone(NEW_HOME),
     ring: structuredClone(NEW_RING),

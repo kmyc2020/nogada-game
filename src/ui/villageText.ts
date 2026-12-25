@@ -27,6 +27,8 @@ export const villageText = {
       lead: '데려가기',
       listen: '이야기 듣기',
       read: '병 줍기',
+      ready: '일손 돕기',
+      probe: '사건 듣기',
     },
     dig: '파 보기',
     dug: '흙만 나왔다. 여기는 아닌가 보다.',

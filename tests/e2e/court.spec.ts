@@ -16,7 +16,7 @@ test('원님 자리에 앉아 판결하고 마을 일을 정한다(M9-40h)', asy
   await expect(page.getByTestId('court-rest')).toBeVisible();
   await page.getByTestId('rule.play-beach').click();
   expect((await gameState(page)).court).toMatchObject({
-    cases: { 'case.hen': { way: 2, right: true } },
+    cases: { 'suit.hen': { way: 2, right: true } },
     rules: { 'rule.play': 'beach' },
   });
 });

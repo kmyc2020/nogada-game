@@ -48,9 +48,19 @@ import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
 import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
+import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
+import { caseHere } from '../core/cases';
 import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
-import { NOTE_GOAL, AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
+import {
+  NOTE_GOAL,
+  AFFAIR_GOAL,
+  BIG_GOAL,
+  CASE_GOAL,
+  HAPPENING_GOAL,
+  patchSpot,
+  type HappeningView,
+} from './happening';
 import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
@@ -63,6 +73,12 @@ export interface PlaceState {
   mark: string | null;
   /** 밑천을 댄 단계(M9-30f) */
   backed: number;
+}
+
+export interface BigView {
+  kind: string;
+  phase: BigNow['phase'];
+  ready: boolean;
 }
 
 export interface WorldView {
@@ -104,6 +120,10 @@ export interface WorldView {
   fair: number;
   /** 오늘의 명절(M9-40c). 이 마을에서 열릴 때만 */
   fete: FeteDef['kind'] | null;
+  /** 큰 날씨의 며칠과, 마을이 함께 준비했는지(M9-50a) */
+  big: BigView | null;
+  /** 일손을 찾는 사람 */
+  bigHelp: HappeningView | null;
   /** 마을이 고른 것과 원님이 정한 것(M9-40h) */
   court: CourtView | null;
   /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
@@ -126,6 +146,7 @@ export interface WorldView {
   happening: HappeningView | null;
   /** 이어지는 사건의 사람(M9-30h)과, 끝난 사건이 남긴 것 */
   affair: HappeningView | null;
+  probe: HappeningView | null;
   /** 떠내려온 쪽지가 든 병(M9-30i)과, 쪽지를 지녀 땅을 파 볼 수 있는지 */
   bottle: HappeningView | null;
   dig: boolean;
@@ -321,6 +342,32 @@ function affairView(state: GameState, data: GameData): HappeningView | null {
   };
 }
 
+/** 큰 날씨: 일손을 찾는 사람 */
+function bigHelpView(state: GameState, data: GameData): HappeningView | null {
+  const big = bigToHelp(state, data);
+  if (!big) return null;
+  const { def, start } = big;
+  const [x, y] = def.at;
+  const key = `${state.meta.seed}/${def.id}/${start}`;
+  return { ...STANDING, key, kind: 'ready', emoji: def.things, x, y, look: def.look };
+}
+
+/** 수상한 사건: 부탁할 사람이 서 있다 */
+function caseView(state: GameState, data: GameData): HappeningView | null {
+  const def = caseHere(state, data);
+  return (
+    def && {
+      ...STANDING,
+      key: `${state.meta.seed}/${def.id}`,
+      kind: 'case',
+      emoji: def.emoji,
+      x: def.at[0],
+      y: def.at[1],
+      look: def.look,
+    }
+  );
+}
+
 /** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
 function bottleView(state: GameState, data: GameData): HappeningView | null {
   const at = bottleAt(state, data);
@@ -404,10 +451,11 @@ function skyTalk(data: GameData, { meta }: GameState, day: number): string[] {
   ];
 }
 
-/** 명절날이면 다들 그 이야기뿐이다 */
+/** 명절날이나 큰 날씨가 가까운 날이면 다들 그 이야기뿐이다 */
 function feteTalk(data: GameData, state: GameState): string[] {
   const fete = feteOn(data, state.clock.day);
-  return fete ? [fete.news] : [];
+  const big = bigNews(state, data);
+  return [...(fete ? [fete.news] : []), ...(big ? [big] : [])];
 }
 
 function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
@@ -469,8 +517,12 @@ export function todaysGoal(
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
+    const big = bigToHelp(state, data);
+    if (big) return { emoji: big.def.emoji, name: big.def.name, placeId: BIG_GOAL };
     const tale = affairHere(state, data);
     if (tale) return { emoji: tale.def.emoji, name: tale.def.name, placeId: AFFAIR_GOAL };
+    const odd = caseHere(state, data);
+    if (odd) return { emoji: '🔍', name: odd.name, placeId: CASE_GOAL };
     return bottleAt(state, data) && { emoji: '🍾', name: data.notes.name, placeId: NOTE_GOAL };
   }
   const { emoji, name } = def;
@@ -494,6 +546,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const active = state.jobs.active;
   const today = happeningHere(state, data);
   const night = nightNear(data, day);
+  const big = regionId === data.world.big.region ? bigNow(data, seed, day) : null;
   const fete = regionId === data.fete.region ? feteOn(data, day) : undefined;
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
@@ -590,6 +643,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
     fete: fete?.kind ?? null,
+    big: big && { kind: big.def.id, phase: big.phase, ready: isBigReady(state, big) },
+    bigHelp: bigHelpView(state, data),
     court: regionId === data.court.region ? courtView(state, data) : null,
     night,
     passed: state.exams.passed.length,
@@ -619,6 +674,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     },
     happening: happeningView(state, data),
     affair: affairView(state, data),
+    probe: caseView(state, data),
     bottle: bottleView(state, data),
     dig: state.note.held,
     keeps:

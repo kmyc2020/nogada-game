@@ -211,6 +211,8 @@ test('천마를 타고 하늘을 날아 섬 셋에 내려 보물을 싣고 온�
   const before = await gameState(page);
   await page.getByTestId('sky-go').click();
   await expect(page.getByTestId('minigame-stage')).toBeVisible();
+  // 판이 다 떠야 '날아다니는 중'을 볼 수 있다. 그 전의 빈 값은 끝난 것이 아니다
+  await page.waitForFunction(() => window.__nogadaTest!.minigame.inspect() !== null);
   const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'] as const;
   let held: string[] = [];
   const hold = async (want: string[]) => {

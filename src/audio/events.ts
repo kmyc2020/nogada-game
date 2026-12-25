@@ -22,6 +22,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'self/leveled',
       'happening/done',
       'affair/ended',
+      'case/solved',
       'note/found',
       'quest/delivered',
       'neighbor/closer',
