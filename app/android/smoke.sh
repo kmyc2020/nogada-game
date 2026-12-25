@@ -32,7 +32,7 @@ for _ in 1 2 3; do
 done
 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
 adb shell pidof "$APP"
-if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught"; then exit 1; fi
+if adb logcat -d | grep -E "FATAL EXCEPTION|CONSOLE.*(Uncaught|Error)"; then exit 1; fi
 # 덮어 설치하고 다시 열리는지
 adb install -r "$APK"
 open
