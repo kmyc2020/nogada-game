@@ -38,7 +38,7 @@
 | `wall` 곶감 서리 | M9-91 | [`jobs/wall.md`](jobs/wall.md) | 없음 | FOLK 8.1 |
 | `wild` 숲의 주인 | M9-96 | [`jobs/wild.md`](jobs/wild.md) | pack의 적 그림 | WILD 2.5 |
 | `horde` 무리 싸움 | M9-97 | [`jobs/horde.md`](jobs/horde.md) | pack의 펫 규칙 | WILD 7 |
-| `soul` 넋 무기 | M9-104 | 없음 | 없음 | MAKE 2.4 |
+| `soul` 넋 무기 | M9-104 | [`jobs/soul.md`](jobs/soul.md) | horde의 졸개 | MAKE 2.4 |
 | `eat`·`mask` | M9-107·109 | 없음 | 없음 | MAKE 5.4·6 |
 | `rod` 낚싯바늘 | M9-113 | 없음 | 없음 | END 3.7 |
 | `brag` 우기기 | M9-110 | 없음 | wall 통과가 좋다 | END 2.6 |
