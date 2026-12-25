@@ -42,6 +42,7 @@ import wanderers from './wanderers.json';
 import watch from './watch.json';
 import exams from './exams.json';
 import cards from './cards.json';
+import tavern from './tavern.json';
 import ring from './ring.json';
 import type { RawGameData } from './schema';
 
@@ -78,6 +79,7 @@ export const rawGameData: RawGameData = {
   watch,
   exams,
   cards,
+  tavern,
   ring,
   legends,
   maps,

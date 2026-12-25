@@ -1,6 +1,7 @@
 /** 큰 장날 판 넷이 함께 쓰는 틀: 단추·글·구경꾼·등불 */
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, shadow } from '../../gfx/figure';
+import type { Serving } from '../../core/tavern';
 import type { Look } from '../../data/schema';
 import type { InputFrame, StageView } from '../engine/types';
 
@@ -32,6 +33,8 @@ export interface Board {
   won(): boolean | null;
   /** 칼 맞대기: 수첩에 적힌 초식 */
   known?(): number;
+  /** 저녁 주막: 손님마다 낸 음식 */
+  serves?(): Serving[];
   /** 달 없는 밤: 남은 마을 등불 */
   lights?(): number;
   inspect(): Record<string, unknown>;

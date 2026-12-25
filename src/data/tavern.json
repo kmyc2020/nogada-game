@@ -1,0 +1,360 @@
+{
+  "note": "저녁 주막 (M9-30b, IDEAS 9가). 날마다 네 사람이 와서 먹고 싶은 것을 돌려 말한다. traits는 음식의 결, needs의 want가 모두 있고 no가 없으면 딱 맞는다. 말은 ui/tavernText.ts",
+  "region": "region.mulbitnaru",
+  "host": "neighbor.dallae",
+  "field": "fame.cook",
+  "fromHour": 17,
+  "hours": 1,
+  "perDay": 4,
+  "asks": 2,
+  "regularAt": 3,
+  "pay": [60, 180, 560, 1400, 4000],
+  "half": 0.5,
+  "regularPay": 1.25,
+  "rumorAt": 2,
+  "hearts": 1,
+  "tags": [
+    {
+      "id": "hot",
+      "name": "뜨끈함",
+      "emoji": "♨️"
+    },
+    {
+      "id": "soup",
+      "name": "국물",
+      "emoji": "🥣"
+    },
+    {
+      "id": "soft",
+      "name": "부드러움",
+      "emoji": "☁️"
+    },
+    {
+      "id": "spicy",
+      "name": "매콤함",
+      "emoji": "🌶️"
+    },
+    {
+      "id": "grill",
+      "name": "지지고 구움",
+      "emoji": "🔥"
+    },
+    {
+      "id": "rice",
+      "name": "밥",
+      "emoji": "🍚"
+    },
+    {
+      "id": "fish",
+      "name": "생선",
+      "emoji": "🐟"
+    },
+    {
+      "id": "sea",
+      "name": "조개·해물",
+      "emoji": "🐚"
+    },
+    {
+      "id": "green",
+      "name": "나물·채소",
+      "emoji": "🌿"
+    },
+    {
+      "id": "sweet",
+      "name": "달큰함",
+      "emoji": "🍯"
+    },
+    {
+      "id": "hearty",
+      "name": "든든함",
+      "emoji": "💪"
+    },
+    {
+      "id": "light",
+      "name": "가벼움",
+      "emoji": "🍃"
+    },
+    {
+      "id": "carry",
+      "name": "들고 먹기",
+      "emoji": "🧺"
+    }
+  ],
+  "traits": {
+    "meal.grilled_fish": ["fish", "grill"],
+    "meal.spicy_stew": ["fish", "hot", "soup", "spicy"],
+    "meal.fish_porridge": ["fish", "hot", "soft", "light"],
+    "meal.sea_stew": ["sea", "hot", "soup", "hearty"],
+    "meal.sea_porridge": ["sea", "hot", "soft", "light"],
+    "meal.sea_steam": ["sea", "hearty"],
+    "meal.herb_bibim": ["green", "rice", "spicy", "light"],
+    "meal.herb_rice": ["green", "rice", "sweet", "hearty", "carry"],
+    "meal.herb_soup": ["green", "hot", "soup", "light"],
+    "meal.lunch_box": ["fish", "rice", "carry"],
+    "meal.herb_table": ["fish", "green", "rice", "hearty"],
+    "meal.veg_pancake": ["green", "grill"],
+    "meal.hotpot": ["hot", "soup", "hearty"],
+    "meal.gold_grill": ["fish", "grill"],
+    "meal.rainbow_skewer": ["fish", "grill", "carry"],
+    "meal.goby_braise": ["fish", "spicy", "hearty"],
+    "meal.bass_stew": ["fish", "hot", "soup", "spicy"],
+    "meal.hairtail_braise": ["fish", "hot", "spicy", "hearty"],
+    "meal.honey_pancake": ["green", "grill", "sweet"],
+    "meal.flower_kimchi": ["green", "soup", "light"],
+    "meal.gold_porridge": ["sea", "hot", "soft", "light"],
+    "meal.urchin_rice": ["sea", "rice"],
+    "meal.seaweed_soup": ["sea", "hot", "soup", "light"],
+    "meal.squid_stew": ["sea", "hot", "soup", "spicy"],
+    "meal.mountain_bibim": ["green", "rice", "spicy", "hearty"],
+    "meal.pine_rice": ["green", "hot", "rice", "hearty"],
+    "meal.rain_soup": ["green", "hot", "soup", "hearty"],
+    "meal.picnic_box": ["fish", "rice", "carry"],
+    "meal.guest_table": ["fish", "green", "rice", "hearty"],
+    "meal.ink_stew": ["fish", "hot", "soup", "spicy"],
+    "meal.lantern_grill": ["sea", "grill"],
+    "meal.star_urchin_rice": ["sea", "rice", "light"],
+    "meal.ginseng_porridge": ["green", "hot", "soft", "hearty"],
+    "meal.sun_coldsoup": ["green", "soup", "light"],
+    "meal.snow_bibim": ["green", "rice", "light"],
+    "meal.cloud_soup": ["green", "hot", "soup", "light"],
+    "meal.abalone_steam": ["sea", "soft", "hearty"],
+    "meal.frost_bass": ["fish", "hot", "spicy", "hearty"],
+    "meal.bream_hotpot": ["sea", "hot", "soup", "hearty"],
+    "meal.moon_porridge": ["fish", "hot", "soft", "sweet"],
+    "meal.ferryman_grill": ["fish", "grill", "hearty"],
+    "meal.rainbow_punch": ["soup", "sweet", "light"],
+    "meal.thousand_rice": ["green", "hot", "rice", "hearty"],
+    "meal.sky_table": ["hot", "soup", "rice", "sweet", "hearty"]
+  },
+  "patrons": [
+    {
+      "id": "patron.salt",
+      "name": "소금 장수",
+      "emoji": "🧂",
+      "look": {
+        "shirt": "#c9c2ae",
+        "hat": "straw",
+        "beard": true
+      },
+      "needs": [
+        {
+          "id": "salt.cold",
+          "want": ["hot", "soup"],
+          "no": "spicy"
+        },
+        {
+          "id": "salt.sick",
+          "want": ["green", "light"]
+        },
+        {
+          "id": "salt.far",
+          "want": ["rice", "carry"]
+        },
+        {
+          "id": "salt.sweet",
+          "want": ["sweet"],
+          "no": "spicy"
+        }
+      ]
+    },
+    {
+      "id": "patron.wood",
+      "name": "나무꾼 아재",
+      "emoji": "🪓",
+      "look": {
+        "shirt": "#7a5a3a",
+        "hat": "none",
+        "beard": true
+      },
+      "needs": [
+        {
+          "id": "wood.hungry",
+          "want": ["rice", "hearty"]
+        },
+        {
+          "id": "wood.sea",
+          "want": ["sea", "hearty"]
+        },
+        {
+          "id": "wood.wet",
+          "want": ["hot"],
+          "no": "fish"
+        },
+        {
+          "id": "wood.fat",
+          "want": ["grill"],
+          "no": "fish"
+        }
+      ]
+    },
+    {
+      "id": "patron.boat",
+      "name": "밤배 사공",
+      "emoji": "🛶",
+      "look": {
+        "shirt": "#2f6f8a",
+        "hat": "scarf"
+      },
+      "needs": [
+        {
+          "id": "boat.night",
+          "want": ["rice", "carry"]
+        },
+        {
+          "id": "boat.fog",
+          "want": ["hot", "soup"]
+        },
+        {
+          "id": "boat.fish",
+          "want": ["fish", "grill"]
+        },
+        {
+          "id": "boat.bored",
+          "want": ["spicy"]
+        }
+      ]
+    },
+    {
+      "id": "patron.cloth",
+      "name": "베 짜는 할멈",
+      "emoji": "🧵",
+      "look": {
+        "shirt": "#a86a86",
+        "hat": "scarf"
+      },
+      "needs": [
+        {
+          "id": "cloth.tooth",
+          "want": ["soft"]
+        },
+        {
+          "id": "cloth.sea",
+          "want": ["sea", "soft"],
+          "no": "fish"
+        },
+        {
+          "id": "cloth.sweet",
+          "want": ["sweet"]
+        },
+        {
+          "id": "cloth.light",
+          "want": ["light", "hot"]
+        }
+      ]
+    },
+    {
+      "id": "patron.drum",
+      "name": "북 치는 광대",
+      "emoji": "🥁",
+      "look": {
+        "shirt": "#d9688a",
+        "hat": "none"
+      },
+      "needs": [
+        {
+          "id": "drum.hang",
+          "want": ["soup", "spicy"]
+        },
+        {
+          "id": "drum.jump",
+          "want": ["light"]
+        },
+        {
+          "id": "drum.party",
+          "want": ["grill"]
+        },
+        {
+          "id": "drum.wild",
+          "want": ["spicy", "rice"]
+        }
+      ]
+    },
+    {
+      "id": "patron.monk",
+      "name": "떠돌이 스님",
+      "emoji": "📿",
+      "look": {
+        "shirt": "#8a8478",
+        "hat": "straw"
+      },
+      "needs": [
+        {
+          "id": "monk.rice",
+          "want": ["green", "rice"],
+          "no": "fish"
+        },
+        {
+          "id": "monk.cold",
+          "want": ["green", "hot"],
+          "no": "fish"
+        },
+        {
+          "id": "monk.walk",
+          "want": ["green"],
+          "no": "fish"
+        },
+        {
+          "id": "monk.clear",
+          "want": ["green", "light"],
+          "no": "fish"
+        }
+      ]
+    },
+    {
+      "id": "patron.post",
+      "name": "파발꾼",
+      "emoji": "📯",
+      "look": {
+        "shirt": "#5d7a3f",
+        "hat": "none"
+      },
+      "needs": [
+        {
+          "id": "post.fast",
+          "want": ["carry"]
+        },
+        {
+          "id": "post.long",
+          "want": ["hearty"]
+        },
+        {
+          "id": "post.throat",
+          "want": ["soft", "hot"],
+          "no": "spicy"
+        },
+        {
+          "id": "post.fish",
+          "want": ["fish", "rice"]
+        }
+      ]
+    },
+    {
+      "id": "patron.exam",
+      "name": "과거 보러 가는 선비",
+      "emoji": "📜",
+      "look": {
+        "shirt": "#e6e0cf",
+        "hat": "gat"
+      },
+      "needs": [
+        {
+          "id": "exam.head",
+          "want": ["sweet"]
+        },
+        {
+          "id": "exam.nerve",
+          "want": ["light", "soft"]
+        },
+        {
+          "id": "exam.head2",
+          "want": ["fish"],
+          "no": "spicy"
+        },
+        {
+          "id": "exam.cold",
+          "want": ["hot", "soup"]
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { Serving } from './tavern';
 import type { PetGearSlot } from '../data/schema';
 import type { OutfitPart, SelfStat } from '../data';
 import type { CookResult, Ingredient, Swap } from './cooking';
@@ -227,6 +228,9 @@ export type Action =
   | { type: 'card/enter'; who: string }
   | { type: 'card/finish'; won: boolean }
   | { type: 'card/deck'; deck: Record<string, number> }
+  /** 저녁 주막(M9-30b): 낸 음식을 그날 손님의 차례대로 */
+  | { type: 'tavern/enter' }
+  | { type: 'tavern/finish'; serves: Serving[] }
   | { type: 'exam/enter'; id: string }
   | { type: 'exam/finish'; passed: boolean }
   /** 떠돌이 고수와 칼 맞대기. known = 수첩에 적힌 초식(비트) */

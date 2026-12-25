@@ -166,3 +166,45 @@ test('솔재로 떠나면 솔재 마을에 서 있고, 그곳 지도가 나온�
   await backToVillage(page);
   await expect(page.getByTestId('toast').or(page.getByTestId('enter')).first()).toBeVisible();
 });
+
+test('달리기: PC는 Shift를 누르고 있는 동안, 짧게 누르면 구르기. 화면 단추는 켜고 끈다', async ({
+  page,
+}) => {
+  await page.goto('./?test=1');
+  await page.waitForFunction(() => window.__nogadaTest?.world);
+  await page.evaluate(() => window.__nogadaTest!.world!.warp('place.market'));
+  const pos = () => page.evaluate(() => window.__nogadaTest!.world!.position());
+  /** 왼쪽으로 0.4초 걸은 빠르기(px/초). 화면이 버벅여도 잰 시간으로 나눈다 */
+  const speed = async () => {
+    await page.evaluate(() => window.__nogadaTest!.world!.warp('place.market'));
+    await page.keyboard.down('a');
+    await page.waitForTimeout(80);
+    const v = await page.evaluate(async () => {
+      const at = () => window.__nogadaTest!.world!.position().x;
+      const [x, t] = [at(), performance.now()];
+      await new Promise((r) => setTimeout(r, 400));
+      return ((x - at()) / (performance.now() - t)) * 1000;
+    });
+    await page.keyboard.up('a');
+    return v;
+  };
+  const walk = await speed();
+  expect(walk).toBeGreaterThan(60);
+  await page.keyboard.down('Shift');
+  expect(await speed()).toBeGreaterThan(walk * 1.3);
+  await page.keyboard.up('Shift');
+  await expect.poll(async () => (await pos()).moving).toBe(false);
+
+  const run = page.getByTestId('act-run');
+  await run.dispatchEvent('pointerdown', { button: 0, pointerId: 12 });
+  await expect(run).toHaveAttribute('aria-pressed', 'true');
+  expect(await speed()).toBeGreaterThan(walk * 1.3);
+  await run.dispatchEvent('pointerdown', { button: 0, pointerId: 12 });
+  await expect(run).toHaveAttribute('aria-pressed', 'false');
+
+  const { x, y } = await pos();
+  await page.keyboard.press('Shift');
+  await expect
+    .poll(async () => Math.hypot((await pos()).x - x, (await pos()).y - y))
+    .toBeGreaterThan(15);
+});

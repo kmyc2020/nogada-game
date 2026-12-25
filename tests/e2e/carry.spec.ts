@@ -113,7 +113,7 @@ test('키보드: Space로 출발, ←·→로 그쪽으로 밀고, 중간에 끝
   expect(s.clock.hour).toBe(before.clock.hour + 1);
 });
 
-test('터치: 화면을 누르면 출발하고, 아무 곳에서 기운 반대쪽으로 끌어 민다 → 품삯을 받는다', async ({
+test('터치: 화면을 누르면 출발하고, 기운 반대쪽 단추를 눌러 민다 → 품삯을 받는다', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'desktop', '터치는 mobile·small');
@@ -121,25 +121,24 @@ test('터치: 화면을 누르면 출발하고, 아무 곳에서 기운 반대�
   test.setTimeout(90_000);
   const { plan, box, before, scale } = await startCarry(page);
   const cdp = await page.context().newCDPSession(page);
-  const y = box.y + box.height * 0.6;
-  let x = box.x + box.width / 2;
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  const y = box.y + 452 * scale;
+  const down = (x: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: box.x + x * scale, y }],
+    });
+  const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await down(180);
   await expect.poll(async () => (await inspect(page))?.phase).toBe('walking');
+  await up();
+  let side = 0;
   await balanceUntilDone(page, plan, scale, async (dx) => {
-    const next = x + dx;
-    if (next < box.x + 10 || next > box.x + box.width - 10) {
-      // 손가락을 떼고 가운데에서 다시 끈다(상대 이동이라 받침은 그대로)
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      x = box.x + box.width / 2;
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchStart',
-        touchPoints: [{ x, y }],
-      });
-      return;
-    }
-    x = next;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    const want = Math.abs(dx) < 3 * scale ? 0 : Math.sign(dx);
+    if (want === side) return;
+    if (side) await up();
+    if (want) await down(want < 0 ? 50 : 310);
+    side = want;
   });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  if (side) await up();
   await expectPaid(page, before);
 });

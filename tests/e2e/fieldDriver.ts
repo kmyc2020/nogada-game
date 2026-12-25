@@ -34,6 +34,9 @@ export async function calm(page: Page) {
 /** 오른쪽 아래 단추들이 차지하는 넓이와 높이. 맨 위의 '사용' 단추와 그 둘레 덤까지다 */
 const BUTTONS_WIDE = 240;
 const BUTTONS_TALL = 200;
+/** 왼쪽 아래 스틱과 그 위의 달리기 단추 */
+const STICK_WIDE = 90;
+const STICK_TALL = 225;
 /** 단추가 없는 자리에서 화면 아래에 남기는 틈 */
 const FOOT = 170;
 
@@ -44,7 +47,7 @@ export async function tapGround(page: Page, to: { x: number; y: number }) {
   const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const k = box.width / stage.width;
   const x = clamp(to.x - cam.x, 24, stage.width - 24);
-  const foot = x > stage.width - BUTTONS_WIDE ? BUTTONS_TALL : FOOT;
+  const foot = x < STICK_WIDE ? STICK_TALL : x > stage.width - BUTTONS_WIDE ? BUTTONS_TALL : FOOT;
   await page.mouse.click(box.x + k * x, box.y + k * clamp(to.y - cam.y, 130, stage.height - foot));
 }
 

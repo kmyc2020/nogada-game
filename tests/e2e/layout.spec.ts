@@ -94,6 +94,7 @@ test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async
     'todo',
     'act-attack',
     'act-dash',
+    'act-run',
     'act-throw',
   ]) {
     const box = (await page.getByTestId(id).boundingBox())!;

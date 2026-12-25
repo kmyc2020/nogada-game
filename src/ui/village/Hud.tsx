@@ -1,5 +1,6 @@
 /** 마을 위에 떠 있는 것: 위쪽 상태줄과 할 일·지도·가방 단추, 오른쪽 아래 행동 단추 */
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import {
   dayInSeason,
   daysUntilMarketDay,
@@ -15,6 +16,7 @@ import type { TodoKind } from '../../core/todo';
 import { neighborToVisit, nextTodo, todaysGoal } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
+import { gait } from '../../gfx/gait';
 import { jsonEqual, shallowEqual, useGame, useGameContext } from '../../store/useGame';
 import { neighborGoal, type Act } from '../../world/scene';
 import type { HappeningVerb } from '../../world/happening';
@@ -207,17 +209,29 @@ export function ActionPad(p: {
   onAct(act: Act): void;
 }) {
   const keys = !isTouch();
-  const button = (act: Act, label: string, key: string, more: Record<string, unknown> = {}) => (
+  // 필드에서 바꾸고 돌아올 수 있으니 켜졌는지는 늘 gait에서 읽는다
+  const [, redraw] = useState({});
+  const press = (act: Act | 'run') => {
+    if (act !== 'run') return p.onAct(act);
+    gait.on = !gait.on;
+    redraw({});
+  };
+  const button = (
+    act: Act | 'run',
+    label: string,
+    key: string,
+    more: Record<string, unknown> = {},
+  ) => (
     <button
       type="button"
       class={`act act--${act}`}
       onPointerDown={(e) => {
-        if (e.button === 0) p.onAct(act);
+        if (e.button === 0) press(act);
       }}
       // 마우스로 눌러도 초점을 가져가지 않아야 Space가 계속 '공격'으로 간다
       onMouseDown={(e) => e.preventDefault()}
       onClick={(e) => {
-        if (e.detail === 0) p.onAct(act);
+        if (e.detail === 0) press(act);
       }}
       onContextMenu={(e) => e.preventDefault()}
       data-testid={`act-${act}`}
@@ -237,8 +251,10 @@ export function ActionPad(p: {
         : tv.acts.use;
   return (
     <div class="acts" role="group" aria-label={tv.acts.label}>
+      {/* 스틱 바로 위. 한 번 눌러 켜고 다시 눌러 끈다 */}
+      {button('run', tv.acts.run, 'Shift 꾹', { 'aria-pressed': gait.on })}
       {button('attack', tv.acts.attack, 'Space')}
-      {button('dash', tv.acts.dash, 'Shift')}
+      {button('dash', tv.acts.dash, 'Shift 톡')}
       {button('throw', tv.acts.throw, 'Q')}
       {/* 창이 열린 뒤 같은 손가락의 click이 창에 떨어지지 않게, 뗄 때 연다 */}
       {button('use', use, 'E', {

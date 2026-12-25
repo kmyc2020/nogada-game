@@ -172,6 +172,7 @@ export function xpFrom(
         n += (e.met ?? []).filter((m) => m.friend).length * xp.first;
       }
     } else if (e.type === 'abyss/cleared') n += floorXp(e.floor);
+    else if (e.type === 'tavern/finished') n += e.hits > 0 ? xp.happening : 0;
     else if (e.type === 'fair/finished') n += e.won ? xp.boss : xp.happening;
     else if (
       e.type === 'inn/finished' ||

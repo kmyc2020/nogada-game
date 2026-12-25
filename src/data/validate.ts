@@ -74,6 +74,7 @@ import {
   type WatchConfig,
   type ExamsConfig,
   type CardsConfig,
+  type TavernConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -204,6 +205,7 @@ export interface GameData {
   watch: WatchConfig;
   exams: ExamsConfig;
   cards: CardsConfig;
+  tavern: TavernConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -281,6 +283,7 @@ const FILE_NAMES = {
   watch: 'watch.json',
   exams: 'exams.json',
   cards: 'cards.json',
+  tavern: 'tavern.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -453,6 +456,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const inn = parseFile(FILE_SCHEMAS.inn, raw.inn, FILE_NAMES.inn, issues);
   const exams = parseFile(FILE_SCHEMAS.exams, raw.exams, FILE_NAMES.exams, issues);
   const cards = parseFile(FILE_SCHEMAS.cards, raw.cards, FILE_NAMES.cards, issues);
+  const tavern = parseFile(FILE_SCHEMAS.tavern, raw.tavern, FILE_NAMES.tavern, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
@@ -504,6 +508,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !watch ||
     !exams ||
     !cards ||
+    !tavern ||
     !ring ||
     !fame ||
     !legends ||
@@ -2304,6 +2309,32 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // tavern: 음식마다 결이 있고, 부탁마다 낼 수 있는 음식이 둘은 있는지(비법을 몰라도 하나)
+  {
+    const file = FILE_NAMES.tavern;
+    const tags = new Set(tavern.tags.map((t) => t.id));
+    const plain = new Set(cooking.dishes.map((d) => d.item));
+    for (const d of [...cooking.dishes, ...cooking.secrets, cooking.sky.dish])
+      if (!tavern.traits[d.item]) push(file, 'traits', `결이 없는 음식입니다: ${d.item}`);
+    for (const [id, list] of Object.entries(tavern.traits))
+      for (const t of list) if (!tags.has(t)) push(file, `traits.${id}`, `없는 결입니다: ${t}`);
+    if (!neighbors.people.some((n) => n.id === tavern.host))
+      push(file, 'host', `없는 이웃입니다: ${tavern.host}`);
+    if (!fame.fields.some((f) => f.id === tavern.field))
+      push(file, 'field', `없는 것을 가리킵니다: ${tavern.field}`);
+    indexById(tavern.patrons, file, (i) => `patrons[${i}].id`, issues);
+    const needs = tavern.patrons.flatMap((p) => p.needs);
+    if (new Set(needs.map((n) => n.id)).size !== needs.length)
+      push(file, 'patrons', '부탁 ID가 겹칩니다');
+    for (const n of needs) {
+      const fits = Object.entries(tavern.traits)
+        .filter(([, l]) => n.want.every((t) => l.includes(t)) && !(n.no && l.includes(n.no)))
+        .map(([id]) => id);
+      if (fits.length < 2 || !fits.some((id) => plain.has(id)))
+        push(file, n.id, '맞는 음식이 모자랍니다');
+    }
+  }
+
   // wanderers: 분야·능력치가 있는지, 첫 두 칼이 겹치는 초식이 없는지(수첩으로 짚을 수 있어야 한다)
   {
     const file = FILE_NAMES.wanderers;
@@ -3030,6 +3061,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       watch,
       exams,
       cards,
+      tavern,
       ring,
       fame,
       fameById,

@@ -4,7 +4,8 @@
  * - 시간 제한·실패 종료가 없다. 길의 끝(walkMs)에 닿으면 판이 끝나고, 남은 상자만큼 품삯을 받는다.
  * - 짐이 너무 기울면 맨 위 상자 하나만 떨어지고 잠시 추스른 뒤 계속 걷는다(반응 한 번으로 판이 갈리지 않는다).
  * - 길의 턱·비탈은 warnMs 전에 미리 보인다.
- * - 조작: 마우스 좌우 이동 / 화면 아무 곳에서 좌우로 끌기(상대 이동) / ←·→ 키. 누르기·Space·방향키로 출발.
+ * - 조작: 화면의 ◀ ▶ 단추를 누르고 있기(화면의 왼쪽·오른쪽 절반이 모두 듣는다) / ←·→ 키 / 마우스 좌우 이동.
+ *   누르기·Space·방향키로 출발.
  *
  * 물리는 코어(stepCarry)를 그대로 쓴다(시뮬·검증과 어긋나지 않게). 여기서는 받침을 얼마나 옮겼는지만 넘긴다.
  */
@@ -45,6 +46,8 @@ const ROAD_Y = 566;
 /** 길 그림: 앞으로 몇 ms까지 보여 줄지 */
 const ROAD_AHEAD_MS = 4500;
 const PORTER_X = 180;
+/** 화면의 좌우 단추 */
+const PUSH = { y: 452, r: 40, left: 50, right: 310 };
 /** 길가 풍경이 지나가는 빠르기(논리 px/ms) */
 const SCENERY_SPEED = 0.12;
 
@@ -84,6 +87,12 @@ export function createCarryScene(
   /** 받침의 느린 평균: 짐꾼 그림을 좌우로 조금만 움직이는 데 쓴다 */
   let supportAvg = 0;
   let dropNoteUntil = -1;
+  /** 출발하려고 누른 손을 뗀 뒤부터 단추가 듣는다 */
+  let armed = false;
+  /** 마지막으로 누른 것이 손가락·마우스인가(Space는 단추가 아니다) */
+  let byHand = true;
+  /** 지금 누르고 있는 쪽 */
+  let held: -1 | 0 | 1 = 0;
   const falling: FallingBox[] = [];
   /** 떨어지는 상자를 받아 주는 펫(M8-08e) */
   const pal = palActor(plan.pals);
@@ -167,7 +176,19 @@ export function createCarryScene(
     if (phase === 'walking') {
       // 플레이어는 짐을 미는 쪽을 입력한다(M2-13): 오른쪽으로 기울면 왼쪽(←·왼쪽으로 끌기)으로 밀어 세운다.
       // 물리에서는 받침이 미는 쪽의 반대로 옮겨지는 것과 같다(짐과 받침의 상대 기울기만 판정).
-      const push = input.moveDx * ph.pointerSensitivity + (input.axis * ph.keySpeed * dtMs) / 1000;
+      for (const e of input.events) if (e.type === 'press') byHand = !e.byKey;
+      if (!input.isDown) armed = true;
+      const byKey = input.axis !== 0;
+      held = byKey
+        ? input.axis
+        : input.isDown && armed && byHand
+          ? input.x < PORTER_X
+            ? -1
+            : 1
+          : 0;
+      // 누른 채 끄는 것은 세지 않는다(누른 쪽 단추가 듣는다). 누르지 않은 마우스는 움직인 만큼 민다
+      const slide = input.isDown ? 0 : input.moveDx * ph.pointerSensitivity;
+      const push = slide + (held * ph.keySpeed * dtMs) / 1000;
       const delta = -push;
       const before = body.boxes;
       const { caught } = body;
@@ -244,7 +265,10 @@ export function createCarryScene(
       { catch: body.caught },
     );
     if (phase === 'loading') drawPile(g);
-    else drawGauge(g, w);
+    else {
+      drawGauge(g, w);
+      drawPush(g);
+    }
     drawHud(g, w);
     drawMessage(g, w);
   }
@@ -438,16 +462,32 @@ export function createCarryScene(
     g.lineTo(nx + 7, GAUGE_Y - 12);
     g.closePath();
     g.fill();
-    // 기운 쪽으로 받치라는 화살표
-    if (phase === 'walking' && Math.abs(ratio) > 0.45) {
-      g.font = 'bold 22px system-ui, sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#c0402b';
-      g.fillText(ratio > 0 ? '▶▶' : '◀◀', w / 2, GAUGE_Y + 30);
-      g.textAlign = 'start';
-      g.textBaseline = 'alphabetic';
+  }
+
+  /** 미는 단추 둘. 눌러야 할 쪽(기운 반대쪽)이 빛난다 */
+  function drawPush(g: CanvasRenderingContext2D) {
+    const ratio = off() / ph.dropLean;
+    const need = phase === 'walking' && Math.abs(ratio) > 0.4 ? -Math.sign(ratio) : 0;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const dir of [-1, 1] as const) {
+      const x = dir < 0 ? PUSH.left : PUSH.right;
+      const on = held === dir && phase === 'walking';
+      g.globalAlpha = on || need === dir ? 0.95 : 0.62;
+      g.beginPath();
+      g.arc(x, PUSH.y, PUSH.r - (on ? 3 : 0), 0, Math.PI * 2);
+      g.fillStyle = need === dir ? '#d9622b' : '#6b4a30';
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = on ? '#ffe08a' : 'rgba(255,250,240,0.85)';
+      g.stroke();
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 30px system-ui, sans-serif';
+      g.fillText(dir < 0 ? '◀' : '▶', x, PUSH.y + 1);
     }
+    g.textAlign = 'start';
+    g.textBaseline = 'alphabetic';
   }
 
   /** 앞으로 다가올 길: 턱(▲)과 비탈(빗금 띠). 왼쪽 끝이 지금 자리 */
@@ -568,6 +608,7 @@ export function createCarryScene(
       boxes: body.boxes,
       drops: [...body.drops],
       caught: body.caught,
+      held,
       load: [...load],
       pay: payNow(),
       message: message().text,

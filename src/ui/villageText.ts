@@ -12,6 +12,7 @@ export const villageText = {
     label: '행동',
     attack: '공격',
     dash: '구르기',
+    run: '달리기',
     throw: '던지기',
     use: '사용',
     enter: '들어가기',

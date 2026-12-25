@@ -1,5 +1,6 @@
 /** 전투·탐험이 함께 쓰는 조작: 왼쪽 스틱, 오른쪽 단추, 글쇠. 마을과 자리·글쇠가 같다 */
 import { ARENA, IDLE_INPUT, type DuelInput } from '../../core/duel';
+import { gait, RunKey } from '../../gfx/gait';
 import { Stick, STICK_R } from '../../gfx/stick';
 import type { InputFrame, PadPointer } from '../engine/types';
 import { disc, textAt } from './draw';
@@ -7,11 +8,14 @@ import { disc, textAt } from './draw';
 const HOME = { x: 74, y: 562 };
 const BUTTONS = {
   attack: { x: 306, y: 584, r: 49 },
-  dash: { x: 219, y: 600, r: 36 },
+  // 들어가기·쓰기가 엄지 바로 옆, 구르기는 공격 위(사용자 요청, 2026-12-25)
+  dash: { x: 320, y: 497, r: 36 },
   throw: { x: 243, y: 524, r: 35 },
-  eat: { x: 320, y: 497, r: 35 },
+  eat: { x: 219, y: 600, r: 36 },
   bomb: { x: 172, y: 487, r: 32 },
   pet: { x: 163, y: 554, r: 31 },
+  // 스틱 바로 위(왼쪽 아래 구석). 한 번 눌러 켜고 다시 눌러 끈다
+  run: { x: 40, y: 462, r: 28 },
 } as const;
 /** 없으면 그 자리도 다른 뜻(공격·이동)으로 쓰는 단추 */
 export interface Extras {
@@ -48,6 +52,7 @@ const COLORS: Record<ButtonId, string> = {
   eat: '#7a5c2e',
   bomb: '#8f2f2f',
   pet: '#e3b34c',
+  run: '#6b6257',
 };
 const KEYS: Record<ButtonId, string> = {
   attack: 'Space',
@@ -56,6 +61,7 @@ const KEYS: Record<ButtonId, string> = {
   eat: 'E',
   bomb: 'R',
   pet: 'F',
+  run: 'Shift 꾹',
 };
 
 export class Controls {
@@ -66,6 +72,9 @@ export class Controls {
   started = false;
   /** 걸어 다니는 중: 단추가 아닌 곳은 모두 스틱이고, 누르고 바로 떼면 `tap`이 된다 */
   roaming = false;
+  /** 달릴 수 있는 곳: 글쇠를 누르고 있으면 달리고, 짧게 눌렀다 떼면 구른다. 화면에는 달리기 단추 */
+  strides = false;
+  private readonly runKey = new RunKey();
   /** 이번에 누르고 뗀 곳(roaming일 때) */
   tap: { x: number; y: number } | null = null;
   /** 단추가 옮겨 간 거리. 360×640보다 큰 판에서 아래 구석에 붙인다 */
@@ -86,7 +95,12 @@ export class Controls {
     return { x: HOME.x, y: HOME.y + this.dy };
   }
 
-  read(input: InputFrame, extras: Extras): void {
+  get running(): boolean {
+    return this.strides && this.runKey.running;
+  }
+
+  /** now: 달릴 수 있는 곳에서만 쓴다(짧게 눌렀는지 재려고) */
+  read(input: InputFrame, extras: Extras, now = 0): void {
     const pad = input.pad;
     this.started = false;
     this.tap = null;
@@ -97,15 +111,19 @@ export class Controls {
       const role = this.roleOf(p, extras);
       this.dragged.set(p.id, { x: p.startX, y: p.startY, far: false });
       this.roles.set(p.id, role);
-      if (role !== 'stick') this.pending.add(role);
+      if (role === 'run') gait.on = !gait.on;
+      else if (role !== 'stick') this.pending.add(role);
     }
     for (const k of pad.keyPressed) {
       this.touch = false;
       this.started = true;
+      if (k === 'dash' && this.strides) continue;
       if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb' || k === 'pet')
         this.pending.add(k);
       else if (k === 'item') this.pending.add('eat');
     }
+    if (!this.strides) this.runKey.drop();
+    else if (this.runKey.set(pad.keys.has('dash'), now)) this.pending.add('dash');
     const alive = new Set(pad.pointers.map((p) => p.id));
     for (const p of pad.pointers) {
       const d = this.dragged.get(p.id);
@@ -191,7 +209,16 @@ export class Controls {
       const size = id === 'attack' ? 20 : id === 'pet' ? 27 : look.title.length > 4 ? 12 : 15;
       textAt(g, look.title, b.x, b.y - (this.touch && !look.sub ? 0 : 7), size, '#fff', false);
       if (look.sub) textAt(g, look.sub, b.x, b.y + 17, 12, '#fff', false);
-      else if (!this.touch) textAt(g, KEYS[id], b.x, b.y + 12, 11, '#fff', false);
+      else if (!this.touch)
+        textAt(
+          g,
+          id === 'dash' && this.strides ? 'Shift 톡' : KEYS[id],
+          b.x,
+          b.y + 12,
+          11,
+          '#fff',
+          false,
+        );
       g.globalAlpha = 1;
     }
   }
@@ -227,7 +254,8 @@ export class Controls {
 
   private button(id: ButtonId) {
     const b = BUTTONS[id];
-    return { x: b.x + this.dx, y: b.y + this.dy, r: b.r };
+    // 달리기는 스틱처럼 왼쪽에 붙는다
+    return { x: b.x + (id === 'run' ? 0 : this.dx), y: b.y + this.dy, r: b.r };
   }
 
   private roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
@@ -235,6 +263,7 @@ export class Controls {
     let least = BUTTON_SLACK;
     for (const id of Object.keys(BUTTONS) as ButtonId[]) {
       if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
+      if (id === 'run' && !this.strides) continue;
       const b = this.button(id);
       const off = Math.hypot(p.x - b.x, p.y - b.y) - b.r;
       if (off <= least) [best, least] = [id, off];

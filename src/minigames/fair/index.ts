@@ -19,6 +19,8 @@ import { tradeBoard } from './trade';
 import type { WatchSetup } from '../../core/watch';
 import { watchBoard, type WatchFace } from './watch';
 import type { InnSetup } from '../../core/innWrestle';
+import { tavernBoard, type TavernSetup } from './tavern';
+import type { Serving } from '../../core/tavern';
 import { innBoard, wrestleBoard } from './wrestle';
 
 export interface FairPlan extends FairSetup {
@@ -55,8 +57,15 @@ export interface CardsPlan {
   rival: { name: string; look: Look };
   tip: string | null;
 }
+/** 저녁 주막(M9-30b) */
+export interface TavernPlan {
+  kind: 'tavern';
+  setup: TavernSetup;
+}
 export interface FairResult {
   won: boolean;
+  /** 저녁 주막: 손님마다 낸 음식 */
+  serves?: Serving[];
   /** 칼 맞대기: 수첩에 적힌 초식(비트) */
   known?: number;
   /** 달 없는 밤: 남은 마을 등불 */
@@ -66,7 +75,7 @@ export interface FairResult {
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
 export function createFairScene(
-  plan: FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan,
+  plan: FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan | TavernPlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
@@ -79,7 +88,9 @@ export function createFairScene(
           ? watchBoard(plan.setup, plan.faces, say)
           : plan.kind === 'cards'
             ? cardBoard(plan.setup, plan.rival.look, say, plan.tip)
-            : BOARDS[plan.kind](plan, plan.rival.look, say);
+            : plan.kind === 'tavern'
+              ? tavernBoard(plan.setup, say)
+              : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;
@@ -87,6 +98,7 @@ export function createFairScene(
   const result = (): FairResult => ({
     won: board.won() === true,
     ...(board.known && { known: board.known() }),
+    ...(board.serves && { serves: board.serves() }),
     ...(board.lights && { lights: board.lights() }),
   });
 
@@ -118,7 +130,9 @@ export function createFairScene(
         g,
         plan.kind === 'watch'
           ? say('n.night', { n: plan.night })
-          : say('versus', { name: plan.rival.name }),
+          : plan.kind === 'tavern'
+            ? ''
+            : say('versus', { name: plan.rival.name }),
         348,
         19,
         14,
@@ -141,10 +155,26 @@ export function createFairScene(
       g.fillStyle = `rgba(30,18,8,${0.55 * k})`;
       g.fillRect(0, 0, 360, 640);
       box(g, 30, 230, 300, 170, won ? '#fff3c4' : '#f2ece0', won ? '#d0862a' : '#8a7a62', 18);
-      write(g, plan.kind === 'watch' ? (won ? '🌅' : '🌑') : won ? '🎉' : '🍡', 180, 272, 44);
       write(
         g,
-        say(`over.${won ? 'won' : 'lost'}${plan.kind === 'watch' ? '.watch' : ''}`),
+        plan.kind === 'watch'
+          ? won
+            ? '🌅'
+            : '🌑'
+          : won
+            ? '🎉'
+            : plan.kind === 'tavern'
+              ? '🍚'
+              : '🍡',
+        180,
+        272,
+        44,
+      );
+      write(
+        g,
+        say(
+          `over.${won ? 'won' : 'lost'}${plan.kind === 'watch' || plan.kind === 'tavern' ? `.${plan.kind}` : ''}`,
+        ),
         180,
         322,
         24,

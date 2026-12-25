@@ -14,9 +14,9 @@ export const LOGICAL_HEIGHT = 640;
 
 /** 시각은 모두 '판 시간'(ms, 일시정지 시간 제외, 판 시작 = 0) */
 export type InputEvent =
-  | { type: 'press'; t: number; x: number; y: number }
   | { type: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
   /** byKey: 동작 키(Space·Enter)로 누른 것. 칸을 고르는 게임은 위치 대신 커서를 쓴다 */
+  | { type: 'press'; t: number; x: number; y: number; byKey?: boolean }
   | { type: 'tap'; t: number; x: number; y: number; byKey?: boolean }
   | { type: 'longpress'; t: number; x: number; y: number; byKey?: boolean }
   /** 보조 동작: 마우스 오른쪽 버튼(위치 있음) */

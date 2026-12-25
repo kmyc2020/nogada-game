@@ -66,6 +66,54 @@ function playByMouse(h: ReturnType<typeof harness>, p: CarryPlan) {
 }
 
 describe('짐 나르기 장면', () => {
+  it('화면의 좌우 단추: 누르고 있는 쪽으로 밀고, 끄는 것은 세지 않는다', () => {
+    const h = harness();
+    h.step({ isDown: true, x: 50, events: [{ type: 'press', t: 1, x: 50, y: 450 }] });
+    h.step({ isDown: true, x: 50 });
+    // 출발하려고 누른 손은 아직 밀지 않는다
+    expect(h.view()).toMatchObject({ phase: 'walking', held: 0, support: 0 });
+    h.step();
+    h.step({ isDown: true, x: 50, moveDx: 200 });
+    expect(h.view().held).toBe(-1);
+    const one = h.view().support as number;
+    expect(one).toBeGreaterThan(0);
+    expect(one).toBeLessThan(0.1);
+    h.step({ isDown: true, x: 310 });
+    expect(h.view().held).toBe(1);
+    h.step();
+    expect(h.view().held).toBe(0);
+  });
+
+  it('걷는 동안 Space는 좌우 단추가 아니다', () => {
+    const h = harness();
+    h.start();
+    h.step();
+    h.step({ isDown: true, events: [{ type: 'press', t: 1, x: 180, y: 320, byKey: true }] });
+    h.step({ isDown: true });
+    expect(h.view().held).toBe(0);
+    h.step();
+    h.step({ isDown: true, x: 310, events: [{ type: 'press', t: 1, x: 310, y: 450 }] });
+    expect(h.view().held).toBe(1);
+  });
+
+  it('좌우 단추만으로도 짐을 하나도 안 떨어뜨리고 나를 수 있다', () => {
+    const h = harness();
+    h.start();
+    h.step();
+    let before = 0;
+    const seen: number[] = [];
+    for (let k = 0; k < 60 * 60 && !h.result(); k++) {
+      const { off } = h.view();
+      seen.push(off + (off - before) * 12);
+      before = off;
+      // 0.2초 늦게 보고, 기운 반대쪽 단추를 누른다
+      const was = seen[Math.max(0, seen.length - 13)]!;
+      const isDown = Math.abs(was) > plan.physics.dropLean * 0.15;
+      h.step(isDown ? { isDown, x: was > 0 ? 50 : 310 } : {});
+    }
+    expect(h.result()!.delivered).toBe(plan.boxes);
+  });
+
   it('누르기 전에는 출발하지 않고, 마우스 움직임만으로는 출발하지 않는다', () => {
     const h = harness();
     for (let k = 0; k < 120; k++) h.step({ moveDx: 3 });

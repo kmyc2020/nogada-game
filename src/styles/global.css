@@ -1114,19 +1114,35 @@ a {
 }
 
 .act--dash {
-  right: 108px;
-  bottom: 0;
+  right: 4px;
+  bottom: 107px;
   background: rgb(47 111 143 / 0.88);
 }
 
-.act--throw {
-  right: 92px;
-  bottom: 78px;
+.act--run {
+  position: fixed;
+  left: calc(env(safe-area-inset-left) + 12px);
+  bottom: 150px;
+  width: 56px;
+  height: 56px;
+  opacity: 0.75;
 }
 
+.act--run[aria-pressed='true'] {
+  border-color: #ffe08a;
+  background: rgb(47 143 91 / 0.95);
+  opacity: 1;
+}
+
+.act--throw {
+  right: 90px;
+  bottom: 84px;
+}
+
+/* 엄지 바로 옆이 들어가기, 구르기는 공격 위(사용자 요청, 2026-12-25). 필드와 전투도 같다 */
 .act--use {
-  right: 6px;
-  bottom: 110px;
+  right: 102px;
+  bottom: 0;
   width: 80px;
   height: 80px;
   opacity: 0.6;

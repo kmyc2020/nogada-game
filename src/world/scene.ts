@@ -3,7 +3,7 @@
  * 게임 상태는 바꾸지 않는다 — 장소에 닿으면 `onEnter`로 알리기만 한다. 걷는 데는 게임 시간이 들지 않는다.
  *
  * 조작: 왼쪽 스틱(화면 어디든 끌면 그 자리가 스틱)이나 방향키·WASD로 걷고, 오른쪽 단추(`act`)로 행동한다.
- *       글쇠는 Space 공격, Shift 구르기, Q 던지기, E·Enter 사용(들어가기·말 걸기) — 전투와 같다.
+ *       글쇠는 Space 공격, Shift 달리기(짧게 누르면 구르기), Q 던지기, E·Enter 사용(들어가기·말 걸기) — 전투와 같다.
  *       땅을 누르면 걸어가고, 건물을 누르면 문 앞까지 가서 들어간다.
  */
 import { PET_RANKS } from '../core/pets';
@@ -12,6 +12,7 @@ import { isCalm } from '../gfx/comfort';
 import { HERO } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
 import { quality } from '../gfx/quality';
+import { RunKey } from '../gfx/gait';
 import { Stick, STICK_R } from '../gfx/stick';
 import { createActs, type Body } from './acts';
 import {
@@ -145,14 +146,13 @@ const KEYS: Record<string, readonly [number, number]> = {
 const ACT_KEYS: Record<string, Act> = {
   Space: 'attack',
   KeyJ: 'attack',
-  ShiftLeft: 'dash',
-  ShiftRight: 'dash',
   KeyK: 'dash',
   KeyQ: 'throw',
   KeyL: 'throw',
   Enter: 'use',
   KeyE: 'use',
 };
+const RUN_KEYS = ['ShiftLeft', 'ShiftRight'];
 /** 이만큼 가까우면 말을 걸 수 있다 */
 const TALK_REACH = 40;
 const CREW_SHIRTS = ['#c98a3a', '#5f8f7a', '#a3567a', '#6a7fb0', '#8a7a3a', '#b5533c'];
@@ -404,6 +404,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
 
   // ── 입력 ─────────────────────────────────────────────────
   const held = new Set<string>();
+  const run = new RunKey();
   const stick = new Stick();
   let finger: { id: number; startX: number; startY: number; onBase: boolean } | null = null;
 
@@ -475,14 +476,20 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       e.preventDefault();
       held.add(e.code);
       if (path.length > 0) stop();
+    } else if (RUN_KEYS.includes(e.code)) {
+      if (!e.repeat && !(e.target instanceof HTMLInputElement)) run.set(true, clock);
     } else if (ACT_KEYS[e.code] && !typing(e.target) && !e.repeat) {
       e.preventDefault();
       act(ACT_KEYS[e.code]!);
     }
   };
-  const onKeyUp = (e: KeyboardEvent) => held.delete(e.code);
+  const onKeyUp = (e: KeyboardEvent) => {
+    held.delete(e.code);
+    if (RUN_KEYS.includes(e.code) && run.set(false, clock)) act('dash');
+  };
   const onBlur = () => {
     held.clear();
+    run.drop();
     finger = null;
     stick.release();
   };
@@ -497,6 +504,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function enter(id: string) {
     stop();
     held.clear();
+    run.drop();
     roll = null;
     opts.onEnter(id);
   }
@@ -522,7 +530,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     }
     const n = Math.hypot(dx, dy);
     if (n > 0) {
-      const dist = cfg.speed * view.walkMul * cfg.pushMul * Math.max(0.35, Math.min(1, n)) * dt;
+      const pace = run.running ? cfg.runMul : cfg.pushMul;
+      const dist = cfg.speed * view.walkMul * pace * Math.max(0.35, Math.min(1, n)) * dt;
       const next = slide(map, me, (dx / n) * dist, (dy / n) * dist);
       me.moving = Math.hypot(next.x - me.x, next.y - me.y) > dist * 0.1;
       me.x = next.x;
@@ -536,7 +545,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving = false;
       return;
     }
-    let left = cfg.speed * view.walkMul * (running ? cfg.runMul : 1) * dt;
+    let left = cfg.speed * view.walkMul * (running || run.running ? cfg.runMul : 1) * dt;
     me.moving = true;
     while (left > 0 && path.length > 0) {
       const p = path[0]!;
@@ -933,7 +942,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       look: HERO,
       lookX: me.lookX,
       back: me.back && me.moving,
-      step: me.moving && !roll ? Math.sin(now / (running && path.length ? 55 : 75)) : 0,
+      step:
+        me.moving && !roll
+          ? Math.sin(now / (run.running || (running && path.length) ? 55 : 75))
+          : 0,
       ...(roll && {
         spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
       }),

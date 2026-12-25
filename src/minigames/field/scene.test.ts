@@ -471,3 +471,35 @@ describe('전설 펫을 본 적 (M9-04)', () => {
     expect(seen.has('flee')).toBe(false);
   });
 });
+
+describe('필드: 달리기', () => {
+  /** 오른쪽으로 반 초 간 거리 */
+  const gone = (h: H, keys: PadKey[]) => {
+    const from = h.look().me.x;
+    for (let i = 0; i < 30; i++) h.step(keys);
+    return Math.abs(h.look().me.x - from);
+  };
+
+  it('누르고 있으면 달리고, 짧게 눌렀다 떼면 구른다. 단추는 켜고 끈다', () => {
+    const { speed } = data.fields.params;
+    const ratio = speed.run / speed.walk;
+    const walk = gone(harness({ hp: 999 }), ['left']);
+    expect(walk).toBeGreaterThan(40);
+    expect(gone(harness({ hp: 999 }), ['left', 'dash']) / walk).toBeCloseTo(ratio, 1);
+
+    const roller = harness({ hp: 999 });
+    for (let i = 0; i < 4; i++) roller.step(['dash']);
+    const still = roller.look().me;
+    for (let i = 0; i < 20; i++) roller.step();
+    const { me } = roller.look();
+    expect(Math.hypot(me.x - still.x, me.y - still.y)).toBeGreaterThan(40);
+
+    const phone = harness({ hp: 999 });
+    phone.step([], { x: 40, y: 462 });
+    phone.step();
+    expect(gone(phone, ['left']) / walk).toBeCloseTo(ratio, 1);
+    phone.step([], { x: 40, y: 462 });
+    phone.step();
+    expect(gone(harness({ hp: 999 }), ['left'])).toBeCloseTo(walk, 0);
+  });
+});

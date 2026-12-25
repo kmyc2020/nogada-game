@@ -272,7 +272,7 @@ export function createFieldScene(
   const rng = createRng(trip.seed, 'field');
   const controls = new Controls();
   const spirit = plan.spirit ?? { now: 0 };
-  controls.roaming = true;
+  controls.roaming = controls.strides = true;
   controls.strip = false;
 
   let now = 0;
@@ -554,7 +554,7 @@ export function createFieldScene(
       meWas: { x: me.x, y: me.y },
     };
     closing = null;
-    controls.roaming = false;
+    controls.roaming = controls.strides = false;
     path = [];
     aimAt = null;
     stones = [];
@@ -632,7 +632,7 @@ export function createFieldScene(
     if (!canStand(land().def, f.x, f.y, FOOT_R) && nearestFree(land(), f) !== null)
       step(land(), me, 0, 0);
     closing = { origin, from, at: now };
-    controls.roaming = true;
+    controls.roaming = controls.strides = true;
     calmUntil = now + CALM_MS;
     const again = !won && !!foe.door?.again;
     left = !won && !again;
@@ -1065,7 +1065,7 @@ export function createFieldScene(
       }
       if (me.swing && now >= me.swing.at + weapon.light.duration) me.swing = null;
     }
-    const v = me.dash ? cfg.dash.speed : speed.walk * (me.swing ? cfg.slow : 1) * rideSpeed();
+    const v = me.dash ? cfg.dash.speed : pace() * (me.swing ? cfg.slow : 1) * rideSpeed();
     if (leap) flyOver();
     else
       step(land(), me, (me.dash ? me.dash.dx : mx) * v * dt, (me.dash ? me.dash.dy : my) * v * dt);
@@ -1098,6 +1098,12 @@ export function createFieldScene(
   }
 
   // ── 타는 맛(M9-05 ③) ────────────────────────────────
+
+  /** 걷거나 달리는 빠르기. 타고 있으면 절반만 더 빨라진다 */
+  function pace(): number {
+    if (!controls.running) return speed.walk;
+    return up ? (speed.walk + speed.run) / 2 : speed.run;
+  }
 
   function rideSpeed(): number {
     if (!up || !mount) return 1;
@@ -1238,7 +1244,7 @@ export function createFieldScene(
       roadFight = false;
       return roadBurst();
     }
-    controls.read(input, extras());
+    controls.read(input, extras(), now);
     if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });
     walk(dtMs, controls.take());
     if (!fight && !left) {
@@ -1680,6 +1686,11 @@ export function createFieldScene(
         title: label(up && mount?.ride.feat === 'leap' ? 'leap' : 'dash'),
       },
       throw: { on: now >= me.throwReadyAt, title: label('throw') },
+      run: {
+        on: controls.running,
+        title: label('run'),
+        ...(controls.running && { color: '#2f8f5b' }),
+      },
       eat: useLook(),
       ...(trip.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
       ...(pet && {

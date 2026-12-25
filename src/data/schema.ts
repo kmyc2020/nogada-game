@@ -3898,7 +3898,7 @@ const propsSchema = z.array(
  */
 export const mapsSchema = z.strictObject({
   note,
-  /** 걷는 `speed`(px/초)와 몸 `radius`, 스틱을 끝까지 밀 때 `pushMul`·먼 곳을 눌러 갈 때 `runMul` 배율, 구르기 `roll` */
+  /** 걷는 `speed`(px/초)와 몸 `radius`, 스틱을 끝까지 밀 때 `pushMul`·달리거나 먼 곳을 눌러 갈 때 `runMul` 배율, 구르기 `roll` */
   walk: z.strictObject({
     speed: positive,
     radius: positive,
@@ -4028,8 +4028,14 @@ export const fieldsSchema = z.strictObject({
     }),
     /** 하루 한 번 모닥불에서 차는 체력(최대 체력의 몫) */
     fireHeal: ratio,
-    /** 걷는 빠르기(px/초): 나(`walk`), 적이 어슬렁거릴 때·쫓을 때·돌아갈 때 */
-    speed: z.strictObject({ walk: positive, roam: positive, chase: positive, back: positive }),
+    /** 걷는 빠르기(px/초): 나(`walk`, 달리면 `run`), 적이 어슬렁거릴 때·쫓을 때·돌아갈 때 */
+    speed: z.strictObject({
+      walk: positive,
+      run: positive,
+      roam: positive,
+      chase: positive,
+      back: positive,
+    }),
     /** 적의 눈치(px): 알아보는 거리 `notice`와 놀라 멈춘 시간 `noticeMs`, 놓치는 거리 `lose`, 집에서 가장 멀리 `leash` */
     sight: z.strictObject({ notice: positive, noticeMs: ms, lose: positive, leash: positive }),
   }),
@@ -4900,6 +4906,53 @@ export type CardsConfig = z.infer<typeof cardsSchema>;
 export type CardDef = CardsConfig['cards'][number];
 export type CardRival = CardsConfig['rivals'][number];
 
+// ── tavern.json: 저녁 주막 (M9-30b, IDEAS 9가) ─────────────
+const dishTag = z.string().regex(/^[a-z]+$/);
+export const tavernSchema = z.strictObject({
+  note,
+  region: contentId,
+  host: contentId,
+  field: contentId,
+  fromHour: count,
+  hours: z.number().int().positive(),
+  perDay: z.number().int().positive(),
+  /** 한 저녁에 더 물어볼 수 있는 횟수 */
+  asks: count,
+  regularAt: z.number().int().positive(),
+  /** 음식 등급마다 받는 값 */
+  pay: z.array(z.number().int().positive()).length(5),
+  half: z.number().positive().max(1),
+  regularPay: z.number().min(1),
+  /** 이만큼 딱 맞히면 소문을 듣는다 */
+  rumorAt: z.number().int().positive(),
+  hearts: count,
+  tags: z.array(z.strictObject({ id: dishTag, name, emoji })).min(2),
+  /** 음식마다의 결 */
+  traits: z.record(contentId, z.array(dishTag).min(1)),
+  patrons: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        emoji,
+        look: lookSchema,
+        needs: z
+          .array(
+            z.strictObject({
+              id: z.string().min(1),
+              want: z.array(dishTag).min(1).max(2),
+              no: dishTag.optional(),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(4),
+});
+export type TavernConfig = z.infer<typeof tavernSchema>;
+export type Patron = TavernConfig['patrons'][number];
+export type PatronNeed = Patron['needs'][number];
+
 // ── ring.json: 펫 겨루기와 고수 열둘 (M9-06, IDEAS 17가·7가) ──
 const ringHabit = z.strictObject({
   /** 무엇을 할지: 섞어서 / 정한 차례 / 나를 따라 / 내가 한 것을 이기게 / 밀리면 바꿔 세움 */
@@ -5029,6 +5082,7 @@ export interface RawGameData {
   watch: unknown;
   exams: unknown;
   cards: unknown;
+  tavern: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5082,5 +5136,6 @@ export const FILE_SCHEMAS = {
   watch: watchSchema,
   exams: examsSchema,
   cards: cardsSchema,
+  tavern: tavernSchema,
   ring: ringSchema,
 } as const;

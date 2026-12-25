@@ -72,7 +72,7 @@ export function mapKey(key: string): ActionKey | null {
 
 /** 큐에 쌓이는 내부 기록(실제 시각) */
 type Queued =
-  | { kind: 'press'; t: number; x: number; y: number }
+  | { kind: 'press'; t: number; x: number; y: number; byKey?: boolean }
   | { kind: 'release'; t: number; x: number; y: number; heldMs: number; cancelled: boolean }
   | { kind: 'tap'; t: number; x: number; y: number; byKey: boolean }
   | { kind: 'longpress'; t: number; x: number; y: number; byKey: boolean }
@@ -251,6 +251,8 @@ export class InputTracker {
           heldMs: q.heldMs,
           cancelled: q.cancelled,
         });
+      } else if (q.kind === 'press') {
+        events.push({ type: 'press', t, x: q.x, y: q.y, ...(q.byKey && { byKey: true }) });
       } else events.push({ type: q.kind, t, x: q.x, y: q.y });
     }
     const axis = this.left && this.right ? this.lastDir : this.left ? -1 : this.right ? 1 : 0;
@@ -270,7 +272,7 @@ export class InputTracker {
 
   private startHold(source: Source, t: number, x: number, y: number) {
     this.hold = { source, t, startX: x, startY: y, maxDist: 0, longFired: false };
-    this.queue.push({ kind: 'press', t, x, y });
+    this.queue.push({ kind: 'press', t, x, y, ...(source.type === 'key' && { byKey: true }) });
   }
 
   private endHold(t: number, cancelled: boolean) {

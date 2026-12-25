@@ -4,6 +4,15 @@
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
 import { isRegular, noteGuests } from './guests';
+import {
+  dishTraits,
+  isPatron,
+  judgeDish,
+  tavernBlock,
+  tavernGuests,
+  tavernPay,
+  tavernRumor,
+} from './tavern';
 import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
@@ -2882,6 +2891,71 @@ const handlers: HandlerTable = {
     if (!isDeckReady(before, data, deck)) return ctx.reject('invalid-result');
     draft.cards.deck = { ...deck };
   },
+  'tavern/enter': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = tavernBlock(before, data);
+    if (block) return ctx.reject(block);
+    spendHours(draft, data, data.tavern.hours);
+    draft.tavern.at = before.clock.day;
+  },
+  'tavern/finish': (draft, { serves }, ctx) => {
+    const { data, before } = ctx;
+    const { tavern } = data;
+    const { day } = before.clock;
+    if (before.tavern.at !== day) return ctx.reject('nothing-here');
+    const guests = tavernGuests(before, data, day);
+    if (serves.length !== guests.length) return ctx.reject('invalid-result');
+    let money = 0;
+    let hits = 0;
+    const out = guests.map(({ patron, need }, i) => {
+      const s = serves[i];
+      if (!s) return { id: patron.id, verdict: null, money: 0, regular: false };
+      const verdict = judgeDish(need, dishTraits(before, data, s.itemId));
+      const was = isPatron(before, data, patron.id);
+      const paid = tavernPay(data, s.quality, verdict, was);
+      const note = (draft.tavern.notes[patron.id] ??= { met: 0, hits: 0 });
+      note.met++;
+      if (verdict === 2) {
+        note.hits++;
+        hits++;
+      }
+      money += paid;
+      return {
+        id: patron.id,
+        verdict,
+        money: paid,
+        regular: !was && isPatron(draft, data, patron.id),
+      };
+    });
+    for (const s of serves) {
+      if (!s) continue;
+      const same = (l: { quality: number }) => l.quality === s.quality;
+      if (
+        data.itemById[s.itemId]?.category !== 'meal' ||
+        !removeFromInventory(draft.inventory, s.itemId, 1, same)
+      )
+        return ctx.reject('not-enough-items');
+    }
+    draft.tavern.at = 0;
+    draft.tavern.done = day;
+    earn(draft, money);
+    const rumor = hits >= tavern.rumorAt ? tavernRumor(before, data, day) : null;
+    if (rumor) {
+      const key = `recipe.${rumor.dish}`;
+      draft.stats[key] = (draft.stats[key] ?? 0) | rumor.bit;
+    }
+    ctx.emit({
+      type: 'tavern/finished',
+      guests: out,
+      hits,
+      money,
+      field: tavern.field,
+      fame: hits,
+      host: tavern.host,
+      hearts: hits >= tavern.rumorAt ? tavern.hearts : 0,
+      rumor: rumor && { dish: rumor.dish, item: rumor.item },
+    });
+  },
   'exam/enter': (draft, { id }, ctx) => {
     const { data, before } = ctx;
     const block = examBlock(before, data, id);
@@ -3063,6 +3137,8 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
     else if (e.type === 'card/finished') {
       if (e.hearts > 0) closer(e.neighbor, e.hearts);
+    } else if (e.type === 'tavern/finished') {
+      if (e.hearts > 0) closer(e.host, e.hearts);
     } else if (e.type === 'inn/finished') {
       if (e.first) closer(e.host, bond.show);
     } else if (e.type === 'quest/delivered') {

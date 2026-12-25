@@ -517,6 +517,11 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       z.strictObject({ met: nonNeg, hits: nonNeg, seen: z.array(nonNeg) }),
     ),
   }),
+  tavern: z.strictObject({
+    at: nonNeg,
+    done: nonNeg,
+    notes: z.record(z.string(), z.strictObject({ met: nonNeg, hits: nonNeg })),
+  }),
   ring: z.strictObject({
     bouts: nonNeg,
     at: z.nullable(z.strictObject({ who: z.string(), team: z.array(nonNeg) })),

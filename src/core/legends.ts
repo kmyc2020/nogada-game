@@ -328,6 +328,12 @@ export function gatherClues(
       // 장날에 모인 사람들에게서 듣는다
       const def = e.opening && plain.find((l) => !isLegendKnown(draft, l));
       if (def) learn(def, 'neighbor');
+    } else if (e.type === 'tavern/finished') {
+      // 단골이 된 손님은 길에서 들은 이야기를 풀어놓는다
+      for (const g of e.guests) {
+        const def = g.regular && plain.find((l) => !isLegendKnown(draft, l));
+        if (def) learn(def, 'neighbor');
+      }
     } else if (e.type === 'job/completed') epic(e.jobId, e.finds);
     else if (e.type === 'farm/harvested') epic(data.jobs.farmcare.id, e.finds);
   }

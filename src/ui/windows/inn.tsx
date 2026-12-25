@@ -13,6 +13,8 @@ import { cardText, fairText, innText as t } from '../fairText';
 import { formatMoney } from '../format';
 import { Chip, Help, Tabs, useSay, type WindowProps } from '../village/kit';
 import { CardsPanel } from './cards';
+import { TavernPanel } from './tavern';
+import { tavernText } from '../tavernText';
 
 type Ended = Extract<GameEvent, { type: 'inn/finished' }>;
 
@@ -43,20 +45,29 @@ export const innScene = (plan: InnPlan, onFinish: (r: { won: boolean }) => void)
   />
 );
 
-/** 씨름판과 그림패 자리 */
+/** 씨름판과 그림패 자리와 저녁상 */
 export function InnWindow(props: WindowProps) {
-  const [tab, setTab] = useState<'wrestle' | 'cards'>(props.state.cards.at ? 'cards' : 'wrestle');
+  const [tab, setTab] = useState<'wrestle' | 'cards' | 'tavern'>(
+    props.state.cards.at
+      ? 'cards'
+      : props.state.tavern.at === props.state.clock.day
+        ? 'tavern'
+        : 'wrestle',
+  );
   return (
     <div class="stack">
       <Tabs
         tabs={[
           { id: 'wrestle', emoji: '🤼', label: cardText.tabs.wrestle },
           { id: 'cards', emoji: '🎴', label: cardText.tabs.cards },
+          { id: 'tavern', emoji: '🍲', label: tavernText.tab },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'wrestle' ? <WrestlePanel {...props} /> : <CardsPanel {...props} />}
+      {tab === 'wrestle' && <WrestlePanel {...props} />}
+      {tab === 'cards' && <CardsPanel {...props} />}
+      {tab === 'tavern' && <TavernPanel {...props} />}
     </div>
   );
 }

@@ -659,6 +659,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 55 },
     guests: { day: 0, met: [], notes: {} },
   }),
+  // v55 → v56: 저녁 주막(M9-30b)
+  55: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 56 },
+    tavern: { at: 0, done: 0, notes: {} },
+  }),
 };
 
 export class MigrationError extends Error {

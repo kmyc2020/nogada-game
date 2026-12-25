@@ -406,6 +406,19 @@ export type GameEvent =
       hearts: number;
       tip: string | null;
     }
+  /** 저녁 주막을 마쳤다(M9-30b). guests = 그날 손님의 차례, regular = 이번에 단골이 되었다 */
+  | {
+      type: 'tavern/finished';
+      guests: { id: string; verdict: 0 | 1 | 2 | null; money: number; regular: boolean }[];
+      hits: number;
+      money: number;
+      field: string;
+      fame: number;
+      host: string;
+      hearts: number;
+      /** 들은 비법 재료 */
+      rumor: { dish: string; item: string } | null;
+    }
   /** 명장 시험을 마쳤다(M9-20d) */
   | { type: 'exam/finished'; id: string; passed: boolean }
   /** 달 없는 밤을 보냈다(M9-20c). first = 이 세기의 밤을 처음 지켰다 */
