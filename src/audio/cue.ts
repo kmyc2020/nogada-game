@@ -37,7 +37,13 @@ export type Cue =
   | 'sizzle'
   | 'bubble'
   | 'thud'
-  | 'grab';
+  | 'grab'
+  /** 얼음 기둥의 다섯 음 */
+  | 'ice0'
+  | 'ice1'
+  | 'ice2'
+  | 'ice3'
+  | 'ice4';
 
 /** 서 있는 곳. sea는 바다와 얼마나 가까운가(0~1) */
 export type Ground = 'village' | 'wood' | 'shore' | 'mist' | 'cave' | 'night' | 'snow' | 'under';

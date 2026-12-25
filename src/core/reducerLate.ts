@@ -237,6 +237,7 @@ import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
 import { bigToHelp } from './bigWeather';
 import { CASE_STARS, caseHere } from './cases';
+import { frostAfter, frostBlock } from './frost';
 import { feastBlock, feastGuests, feastPrice } from './feast';
 import { FEAST } from '../data/feast';
 import { feteOn, greetBlock, isFreeGift } from './fete';
@@ -1115,6 +1116,11 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
   'spa/heard': (draft) => {
     draft.pets.spa += 1;
+  },
+  'frost/visit': (draft, { result }, ctx) => {
+    const block = frostBlock(ctx.before, ctx.data);
+    if (block) return ctx.reject(block);
+    draft.frost = frostAfter(ctx.before.frost, ctx.before.clock.day, result);
   },
   'museum/visit': (draft, _action, { before, data }) => {
     const owed = museumFame(before, data);
