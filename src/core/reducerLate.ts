@@ -234,6 +234,7 @@ import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
+import { CASE_STARS, caseHere } from './cases';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
@@ -2079,6 +2080,28 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (finaleDay(ctx.before, ctx.data) === null) return ctx.reject('locked');
     draft.flags[ENDING_FLAG] = true;
     ctx.emit({ type: 'ending/seen' });
+  },
+  'case/solve': (draft, { id, stars }, ctx) => {
+    const { data, before } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const best = before.cases.done[id];
+    const def = data.cases.list.find((c) => c.id === id);
+    if (!def || (!best && caseHere(before, data) !== def)) return ctx.reject('nothing-here');
+    const got = Math.min(CASE_STARS, Math.max(1, Math.round(stars)));
+    draft.cases.done[id] = Math.max(best ?? 0, got);
+    const was = before.player.reputation;
+    if (!best) {
+      draft.cases.day = before.clock.day + data.cases.restDays + 1;
+      changeReputation(draft, data, data.cases.reputation);
+    }
+    ctx.emit({
+      type: 'case/solved',
+      id,
+      stars: got,
+      first: !best,
+      friend: (!best && def.friend) || null,
+      reputation: draft.player.reputation - was,
+    });
   },
   'fete/enjoy': (draft, { ate, played }, ctx) => {
     const { data, before } = ctx;

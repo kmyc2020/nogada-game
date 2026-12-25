@@ -24,6 +24,7 @@ export type HappeningKind =
   | 'hide'
   | 'lead'
   | 'tale'
+  | 'case'
   | 'note';
 
 /** 마을 그림에 필요한 오늘의 일 */
@@ -60,15 +61,17 @@ export interface HappeningView {
 export const HAPPENING_GOAL = '@happening';
 /** 이어지는 사건(M9-30h) */
 export const AFFAIR_GOAL = '@affair';
+/** 수상한 사건(M9-40f) */
+export const CASE_GOAL = '@case';
 /** 바닷가에 떠내려온 쪽지(M9-30i) */
 export const NOTE_GOAL = '@note';
 
 /** 오른쪽 아래 '사용'이 하는 일 */
 export type HappeningVerb =
-  'pick' | 'trade' | 'hit' | 'aim' | 'help' | 'find' | 'lead' | 'listen' | 'read';
+  'pick' | 'trade' | 'hit' | 'aim' | 'help' | 'find' | 'lead' | 'listen' | 'read' | 'probe';
 /** 그 자리에서 창이나 판을 여는 일 */
 export const opensWindow = (verb: HappeningVerb): boolean =>
-  verb === 'trade' || verb === 'help' || verb === 'listen' || verb === 'read';
+  verb === 'trade' || verb === 'help' || verb === 'listen' || verb === 'read' || verb === 'probe';
 
 export interface HappeningHost {
   map(): WalkMap;
@@ -180,8 +183,8 @@ export function createHappening(host: HappeningHost) {
     }
     const d = dist(view);
     if (kind === 'board' && d < REACH + 12 && view.open) return { verb: 'help', part: 0, d };
-    if ((kind === 'tale' || kind === 'note') && d < REACH + 12)
-      return { verb: kind === 'tale' ? 'listen' : 'read', part: 0, d };
+    if ((kind === 'tale' || kind === 'note' || kind === 'case') && d < REACH + 12)
+      return { verb: kind === 'tale' ? 'listen' : kind === 'case' ? 'probe' : 'read', part: 0, d };
     if (kind === 'lead' && open(0) && !guest.on && dist(guest) < REACH + 12)
       return { verb: 'lead', part: 0, d: dist(guest) };
     if (kind === 'barter' && d < REACH + 12 && view.open) return { verb: 'trade', part: 0, d };
@@ -437,7 +440,7 @@ export function createHappening(host: HappeningHost) {
             },
           });
         }
-      if (v.kind === 'board' || v.kind === 'tale')
+      if (v.kind === 'board' || v.kind === 'tale' || v.kind === 'case')
         out.push({ y: v.y + 12, draw: () => drawAsker(g, v, now) });
       if (v.kind === 'note')
         out.push({
@@ -587,7 +590,7 @@ function drawAsker(g: Ctx, v: HappeningView, now: number) {
   if (v.open)
     emoji(
       g,
-      v.kind === 'tale' ? '💬' : '❗',
+      v.kind === 'tale' ? '💬' : v.kind === 'case' ? '🔍' : '❗',
       v.x,
       v.y - 40 + (isCalm() ? 0 : Math.sin(now / 260) * 2),
       17,
