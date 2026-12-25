@@ -31,7 +31,7 @@
 |---|---|---|---|---|
 | `pack` 펫 내보내기 | M9-70 | [`jobs/pack.md`](jobs/pack.md) | 없음 | PET 1~2 |
 | `cart` 수레 길 | M9-84 | 없음 | pack의 펫 규칙 | WORK 8 |
-| `grow2` 강아지 네 모습 | M9-71 | 없음 | 없음 | PET 5~6 |
+| `grow2` 강아지 네 모습 | M9-71 | [`jobs/grow2.md`](jobs/grow2.md) | pack의 펫 규칙 | PET 5~6 |
 | `first` 첫 5분 | M9-72 | 없음 | pack의 펫 규칙 | START 2 |
 | `pack.max`·`ult`·`breath` | M9-70b | 없음 | pack 통과 | PET 2.5, MYTHIC 5.5·6.7 |
 | `saw`·`price`, `mishap` | M9-82·83 | 없음 | cart 통과 | WORK 8 |
@@ -44,8 +44,6 @@
 | `brag` 우기기 | M9-110 | 없음 | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | 없음 | `ult` | SELF 7 |
 
-`grow2`를 만들 때: 필드 맛보기의 정규식(`src/ui/try/index.ts`의 `FIELD`)이 `grow`를 먼저 먹는다. `grow(?!2)`로 고친다.
-
 ### 2.2 한 번만 만드는 부품
 
 둘째로 쓰는 지시서는 새로 만들지 않고 가져다 쓴다. **첫째를 만들 때 넓히지 않는다.** 둘째가 생길 때 필요한 만큼만 넓힌다.
@@ -54,6 +52,7 @@
 |---|---|---|---|
 | 펫 내보내기 규칙 | `core/duelMate.ts` | pack | first, cart, horde, 진짜 싸움(M9-73) |
 | 적의 등이 보이는 몸 | `minigames/duel/foeBody.ts` | pack | wild, M9-73 |
+| 강아지 네 모습 그림 | `gfx/pupArt.ts` | grow2 | first, cart |
 | 펫 단추·눈·큰 글자 | `minigames/duel/mateArt.ts` | pack | first, cart, horde |
 | 소리의 높낮이 `cue(name, up)` | `audio/cue.ts`·`speaker.ts` | pack | 모두 |
 | 맞은 졸개가 볼링공이 되어 이어지기 | `minigames/horde/bowl.ts` | horde (WILD 4.1) | cart, rod, soul |
