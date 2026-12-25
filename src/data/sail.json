@@ -1,0 +1,81 @@
+{
+  "grade": "grade.g3",
+  "isles": [
+    {
+      "id": "isle.gull",
+      "name": "끼룩섬",
+      "emoji": "🐦",
+      "at": [1010, 520],
+      "play": "poke",
+      "gift": ["craft.dried_goby", 1]
+    },
+    {
+      "id": "isle.echo",
+      "name": "메아리섬",
+      "emoji": "🪨",
+      "at": [1850, 600],
+      "play": "echo",
+      "gift": ["craft.dried_persimmon", 1]
+    },
+    {
+      "id": "isle.jar",
+      "name": "장독섬",
+      "emoji": "🏺",
+      "at": [560, 900],
+      "play": "riddle",
+      "gift": ["craft.cucumber_pickle", 1]
+    },
+    { "id": "isle.cat", "name": "식빵섬", "emoji": "🐈", "at": [1420, 980], "play": "poke" },
+    {
+      "id": "isle.light",
+      "name": "꾸벅등대섬",
+      "emoji": "🗼",
+      "at": [2320, 1000],
+      "play": "echo",
+      "gift": ["supply.herbtea", 2]
+    },
+    { "id": "isle.flower", "name": "늦잠꽃섬", "emoji": "🌺", "at": [980, 1400], "play": "poke" },
+    {
+      "id": "isle.turtle",
+      "name": "등딱지섬",
+      "emoji": "🐢",
+      "at": [1930, 1480],
+      "play": "poke",
+      "fame": 1
+    },
+    {
+      "id": "isle.pebble",
+      "name": "조약돌섬",
+      "emoji": "🥏",
+      "at": [420, 1760],
+      "play": "toss",
+      "gift": ["supply.riceball", 3]
+    },
+    { "id": "isle.totem", "name": "장승섬", "emoji": "🗿", "at": [2420, 1950], "play": "toss" },
+    {
+      "id": "isle.octopus",
+      "name": "문어 서당섬",
+      "emoji": "🐙",
+      "at": [1400, 2200],
+      "play": "riddle",
+      "gift": ["fish.squid", 1]
+    }
+  ],
+  "deals": {
+    "isle.jar": [
+      { "want": ["crop.radish", 3], "give": ["craft.dried_persimmon", 1] },
+      { "want": ["crop.potato", 4], "give": ["craft.cucumber_pickle", 1] },
+      { "want": ["crop.cabbage", 1], "give": ["crop.honey_rape", 1] }
+    ],
+    "isle.cat": [
+      { "want": ["fish.mackerel", 4], "give": ["crop.honey_fruit", 1] },
+      { "want": ["fish.horse_mackerel", 5], "give": ["crop.apple", 2] },
+      { "want": ["fish.goby", 6], "give": ["crop.hen_egg", 2] }
+    ],
+    "isle.light": [
+      { "want": ["wood.pine", 3], "give": ["crop.honey_rape", 1] },
+      { "want": ["ware.nails", 2], "give": ["crop.honey_fruit", 1] },
+      { "want": ["herb.bellflower", 4], "give": ["fish.squid", 2] }
+    ]
+  }
+}

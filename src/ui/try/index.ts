@@ -24,6 +24,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   shield: () => import('./TryDuel').then((m) => m.TryDuel),
   path: () => import('./TryDuel').then((m) => m.TryDuel),
   ring: () => import('./TryRing').then((m) => m.TryRing),
+  sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),
 };
 const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow|burst|abyss|trial)/;

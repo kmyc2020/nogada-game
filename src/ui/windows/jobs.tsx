@@ -36,6 +36,7 @@ import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
+import { SailOpen } from './sail';
 import { effectiveDisplay, useJobs, type RoundChoice } from '../village/jobs';
 import {
   Chip,
@@ -336,6 +337,7 @@ export function FishingWindow({ state, data, place }: WindowProps) {
         testId="fishing-start"
       />
       <LordPanel state={state} data={data} zoneId={place.window.site!} bait={bait} />
+      {place.id === 'place.dock' && <SailOpen state={state} data={data} />}
     </div>
   );
 }
