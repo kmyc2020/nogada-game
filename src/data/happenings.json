@@ -1,7 +1,7 @@
 {
   "note": "오늘의 일(M8-01). 아침마다 하나가 정해진다. 무시해도 손해는 없다",
   "fromDay": 3,
-  "noRepeat": 3,
+  "noRepeat": 10,
   "kinds": [
     {
       "id": "happening.school",
@@ -419,6 +419,685 @@
           }
         ]
       }
+    },
+    {
+      "id": "happening.roof",
+      "name": "지붕 고치기",
+      "emoji": "🛖",
+      "news": "간밤에 지붕 기와가 날아갔어요. 맞는 조각으로 메워 줘요!",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "fit",
+        "skin": "roof",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.wall",
+      "name": "무너진 돌담",
+      "emoji": "🧱",
+      "news": "돌담이 와르르 무너졌대요. 돌이 꼭 맞게 쌓아야 해요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "fit",
+        "skin": "wall",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.well",
+      "name": "우물에 빠진 두레박",
+      "emoji": "🪣",
+      "news": "두레박이 우물에 빠졌어요. 갈고리 소리를 잘 들어 봐요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "hook",
+        "skin": "well",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.pin",
+      "name": "짚더미 속 비녀",
+      "emoji": "🪡",
+      "news": "할머니 비녀가 짚더미에 들어갔대요. 막대로 찔러 봐요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "hook",
+        "skin": "straw",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.clown",
+      "name": "줄 타는 광대",
+      "emoji": "🎪",
+      "news": "광대가 줄을 타요! 바람을 보고 부채를 골라 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "rope",
+        "skin": "clown",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.bridge",
+      "name": "물동이 이고 외나무다리",
+      "emoji": "🏺",
+      "news": "외나무다리 건너로 물동이를 날라야 한대요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "rope",
+        "skin": "bridge",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.shoes",
+      "name": "뒤섞인 신발",
+      "emoji": "👟",
+      "news": "잔칫집 댓돌에 신발이 다 섞였어요. 짝을 찾아 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "pair",
+        "skin": "shoes",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.lids",
+      "name": "바람에 날린 장독 뚜껑",
+      "emoji": "🍯",
+      "news": "장독 뚜껑이 죄다 굴러갔어요. 맞는 뚜껑을 덮어 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "pair",
+        "skin": "lids",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.paddy",
+      "name": "마른 논에 물 대기",
+      "emoji": "🌾",
+      "news": "논이 말라 가요. 도랑을 돌려 물길을 이어 줘요!",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "pipe",
+        "skin": "paddy",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.drum",
+      "name": "장구 장단",
+      "emoji": "🥁",
+      "news": "놀이패 장구잡이가 장단 받아 줄 사람을 찾아요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "beat",
+        "skin": "drum",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.hammer",
+      "name": "메질 맞추기",
+      "emoji": "🔨",
+      "news": "대장간에서 메질 맞출 사람을 찾아요. 순서를 외워야 해요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "beat",
+        "skin": "hammer",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.coin",
+      "name": "가벼운 은덩이",
+      "emoji": "⚖️",
+      "news": "은덩이 하나가 속이 비었대요. 저울로 가려 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "weigh",
+        "skin": "coin",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.egg",
+      "name": "곯은 알 고르기",
+      "emoji": "🥚",
+      "news": "알 하나가 곯았대요. 저울에 달아 가벼운 것을 찾아요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "weigh",
+        "skin": "egg",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.cake",
+      "name": "떡 똑같이 나누기",
+      "emoji": "🍡",
+      "news": "형제가 떡 하나로 싸워요. 똑같이 갈라 줄 사람 없나요?",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "cut",
+        "skin": "cake",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.land",
+      "name": "밭 가르기",
+      "emoji": "🪧",
+      "news": "두 집이 밭을 반씩 나누려 해요. 줄을 그어 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "cut",
+        "skin": "land",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.kite",
+      "name": "엉킨 연줄",
+      "emoji": "🪁",
+      "news": "아이들 연줄이 엉켰어요. 줄이 안 겹치게 풀어 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "knot",
+        "skin": "kite",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.net",
+      "name": "엉킨 그물",
+      "emoji": "🕸️",
+      "news": "그물이 엉켜서 배가 못 떠요. 매듭 자리를 바꿔 풀어요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "knot",
+        "skin": "net",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.sake",
+      "name": "되 없는 술도가",
+      "emoji": "🍶",
+      "news": "되가 깨졌대요. 큰 병과 작은 병으로 딱 맞게 재 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "jug",
+        "skin": "sake",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.oil",
+      "name": "등잔 기름 재기",
+      "emoji": "🪔",
+      "news": "등잔 기름을 딱 맞게 담아 달래요. 병은 두 개뿐이에요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "jug",
+        "skin": "oil",
+        "pool": "craft",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.laundry",
+      "name": "날아간 빨래",
+      "emoji": "🧺",
+      "news": "빨래가 바람에 날아갔어요! 마을 곳곳에서 주워 줘요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "gather",
+        "patch": 4,
+        "hits": 1,
+        "wide": true,
+        "thing": "👕",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.hen",
+      "name": "달아난 닭",
+      "emoji": "🐓",
+      "news": "닭이 달아났어요! 깃발 옆 울타리로 몰아 주세요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "herd",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.hide",
+      "name": "숨바꼭질",
+      "emoji": "🙈",
+      "news": "아이들이 숨었는데 술래가 못 찾아요. 웃음소리를 따라가요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "hide",
+        "patch": 3,
+        "thing": "👧",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.granny",
+      "name": "길 잃은 할머니",
+      "emoji": "👵",
+      "news": "할머니가 길을 잃으셨대요. 깃발까지 모셔다 드려요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "lead",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.piglet",
+      "name": "길 잃은 새끼 돼지",
+      "emoji": "🐖",
+      "news": "새끼 돼지가 사람만 보면 따라와요. 깃발까지 데려가요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "lead",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.nest",
+      "name": "제비집 고치기",
+      "emoji": "🪺",
+      "news": "처마 밑 제비집이 부서졌어요. 진흙으로 메워 줘요.",
+      "weight": 5,
+      "season": "season.spring",
+      "play": {
+        "kind": "board",
+        "board": "fit",
+        "skin": "nest",
+        "pool": "trail",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.azalea",
+      "name": "진달래 따기",
+      "emoji": "🌺",
+      "news": "화전 부칠 진달래가 필요하대요. 길가에 활짝 폈어요!",
+      "weight": 5,
+      "season": "season.spring",
+      "play": {
+        "kind": "gather",
+        "patch": 5,
+        "hits": 1,
+        "wide": false,
+        "thing": "🌺",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.flood",
+      "name": "물난리",
+      "emoji": "🌊",
+      "news": "도랑이 넘쳐요! 물길을 돌려 냇가로 빼야 해요.",
+      "weight": 5,
+      "season": "season.summer",
+      "play": {
+        "kind": "board",
+        "board": "pipe",
+        "skin": "flood",
+        "pool": "craft",
+        "reputation": 2
+      }
+    },
+    {
+      "id": "happening.raft",
+      "name": "떠내려가는 뗏목",
+      "emoji": "🛶",
+      "news": "뗏목이 물살에 흔들려요. 삿대를 골라 건네 줘요.",
+      "weight": 5,
+      "season": "season.summer",
+      "play": {
+        "kind": "board",
+        "board": "rope",
+        "skin": "raft",
+        "pool": "trail",
+        "reputation": 2
+      }
+    },
+    {
+      "id": "happening.boar",
+      "name": "멧돼지가 내려왔다",
+      "emoji": "🐗",
+      "news": "멧돼지가 마을에 내려왔어요! 깃발 쪽으로 몰아내요.",
+      "weight": 5,
+      "season": "season.autumn",
+      "play": {
+        "kind": "herd",
+        "pool": "craft",
+        "reputation": 2,
+        "away": true
+      }
+    },
+    {
+      "id": "happening.chestnut",
+      "name": "밤송이 털기",
+      "emoji": "🌰",
+      "news": "밤송이가 우수수 떨어졌어요. 막대로 까면 돼요!",
+      "weight": 5,
+      "season": "season.autumn",
+      "play": {
+        "kind": "gather",
+        "patch": 5,
+        "hits": 2,
+        "wide": false,
+        "thing": "🌰",
+        "pool": "food",
+        "reputation": 1
+      }
+    },
+    {
+      "id": "happening.snow",
+      "name": "눈 치우기",
+      "emoji": "⛄",
+      "news": "눈이 길을 막았어요. 쌓인 눈을 막대로 치워 줘요!",
+      "weight": 5,
+      "season": "season.winter",
+      "play": {
+        "kind": "gather",
+        "patch": 4,
+        "hits": 3,
+        "wide": true,
+        "thing": "snow",
+        "pool": "craft",
+        "reputation": 2
+      }
+    },
+    {
+      "id": "happening.jar",
+      "name": "눈 속에 묻힌 김칫독",
+      "emoji": "🥬",
+      "news": "김칫독이 눈에 묻혔어요. 작대기 소리로 찾아 줘요.",
+      "weight": 5,
+      "season": "season.winter",
+      "play": {
+        "kind": "board",
+        "board": "hook",
+        "skin": "snow",
+        "pool": "food",
+        "reputation": 1
+      }
     }
-  ]
+  ],
+  "pools": {
+    "food": [
+      {
+        "items": [
+          {
+            "item": "supply.riceball",
+            "qty": 3
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "crop.potato",
+            "qty": 3
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "crop.radish",
+            "qty": 2
+          },
+          {
+            "item": "supply.riceball",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g2"
+        },
+        "items": [
+          {
+            "item": "craft.kimchi",
+            "qty": 1
+          },
+          {
+            "item": "supply.riceball",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g3"
+        },
+        "items": [
+          {
+            "item": "crop.cabbage",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g4"
+        },
+        "items": [
+          {
+            "item": "crop.melon",
+            "qty": 2
+          }
+        ]
+      }
+    ],
+    "craft": [
+      {
+        "items": [
+          {
+            "item": "ware.nails",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "gem.amethyst",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "ore.silver",
+            "qty": 3
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g2"
+        },
+        "items": [
+          {
+            "item": "ware.brass_bowl",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g3"
+        },
+        "items": [
+          {
+            "item": "ware.silver_pin",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g4"
+        },
+        "items": [
+          {
+            "item": "gem.jade",
+            "qty": 2
+          }
+        ]
+      }
+    ],
+    "trail": [
+      {
+        "items": [
+          {
+            "item": "supply.shrimp",
+            "qty": 4
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "herb.bellflower",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "items": [
+          {
+            "item": "supply.homeward",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g2"
+        },
+        "items": [
+          {
+            "item": "herb.deodeok",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g3"
+        },
+        "items": [
+          {
+            "item": "herb.pine_nut",
+            "qty": 2
+          }
+        ]
+      },
+      {
+        "unlock": {
+          "grade": "grade.g4"
+        },
+        "items": [
+          {
+            "item": "sea.conch",
+            "qty": 3
+          }
+        ]
+      }
+    ]
+  },
+  "corners": {
+    "region.mulbitnaru": [
+      [504, 480],
+      [60, 828],
+      [888, 864],
+      [504, 876],
+      [888, 468],
+      [192, 552],
+      [300, 252],
+      [696, 252],
+      [708, 600]
+    ],
+    "region.soljae": [
+      [420, 828],
+      [72, 276],
+      [648, 288],
+      [60, 660],
+      [360, 480],
+      [648, 684],
+      [288, 276],
+      [612, 492],
+      [60, 468]
+    ],
+    "region.meonmul": [
+      [384, 708],
+      [144, 240],
+      [612, 264],
+      [132, 540],
+      [384, 420],
+      [612, 564],
+      [432, 240],
+      [312, 564],
+      [288, 264]
+    ]
+  }
 }

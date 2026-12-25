@@ -32,7 +32,7 @@ import {
   shadow,
   type Rect,
 } from './art';
-import { createHappening, HAPPENING_GOAL, type HappeningVerb } from './happening';
+import { createHappening, HAPPENING_GOAL, opensWindow, type HappeningVerb } from './happening';
 import type { WorldView } from './view';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
 import {
@@ -568,7 +568,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const id = goal;
       goal = null;
       if (id === HAPPENING_GOAL) {
-        if (target?.kind === 'happening' && target.verb === 'trade') todays.use(me, clock);
+        if (target?.kind === 'happening' && opensWindow(target.verb)) todays.use(me, clock);
       } else if (id?.startsWith('@')) {
         const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
         if (who) chat(who);

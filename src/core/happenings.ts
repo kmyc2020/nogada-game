@@ -8,6 +8,7 @@
  * - 하지 않아도 잃는 것은 없고, 다음 날 사라진다. 시간은 쓰지 않는다.
  */
 import type { Condition, GameData, HappeningDef, HappeningPlay } from '../data';
+import { seasonOf } from './calendar';
 import { currentGrade, isUnlocked } from './progression';
 import { createRng, type Rng } from './rng';
 import type { GameState } from './state';
@@ -39,7 +40,32 @@ export const happeningDef = (state: GameState, data: GameData): HappeningDef | n
 /** 지금 있는 지역에서 벌어지는 오늘의 일(다른 지역에 와 있으면 null) */
 export function happeningHere(state: GameState, data: GameData): HappeningDef | null {
   const def = happeningDef(state, data);
-  return def?.spots[state.player.regionId] ? def : null;
+  return def && inRegion(def, state.player.regionId) ? def : null;
+}
+const inRegion = (def: HappeningDef, region: string) => !def.spots || !!def.spots[region];
+
+/** 거든 값으로 받을 수 있는 선물들(선물이 없는 일이면 null) */
+export function giftsOf(data: GameData, play: HappeningPlay) {
+  return 'gifts' in play ? play.gifts : 'pool' in play ? data.happenings.pools[play.pool]! : null;
+}
+
+/**
+ * 오늘의 일이 놓인 자리(M9-30g). 정해진 자리가 없으면 그 지역의 빈자리를 날마다 섞어,
+ * 첫째가 일이 있는 곳이고 나머지는 깃발·흩어진 것·숨은 아이의 자리가 된다.
+ */
+export function happeningSpots(
+  state: GameState,
+  data: GameData,
+  def: HappeningDef,
+): readonly (readonly [number, number])[] {
+  const region = state.player.regionId;
+  const at = def.spots?.[region]?.at;
+  if (at) return [at];
+  const rest = [...data.happenings.corners[region]!];
+  const rng = rngOf(state, 'corner');
+  const out: [number, number][] = [];
+  while (rest.length > 0) out.push(...rest.splice(rng.int(0, rest.length - 1), 1));
+  return out;
 }
 
 /** 노가다 판을 바꾸는 일이면 그 놀이. 자리가 맞지 않으면 null */
@@ -89,12 +115,17 @@ export function isTwisted(state: GameState, data: GameData, zoneId: string): boo
 export function happeningParts(def: HappeningDef): number {
   switch (def.play.kind) {
     case 'mushroom':
+    case 'gather':
+    case 'hide':
       return def.play.patch;
     case 'barter':
       return def.play.tiers.length - 1;
     case 'magpie':
     case 'calf':
     case 'crate':
+    case 'board':
+    case 'herd':
+    case 'lead':
       return 1;
     default:
       return 0;
@@ -163,12 +194,16 @@ export function happeningTrade(
   }
   if (play.kind === 'mushroom')
     return { give: [], get: [{ itemId: play.item, qty: 1 }], reputation: 0 };
-  if (!('gifts' in play)) return null;
-  const gift = play.gifts[state.happening.gift] ?? play.gifts[0]!;
+  const gifts = giftsOf(data, play);
+  if (!gifts) return null;
+  // 여러 조각으로 된 일은 마지막 조각까지 마쳐야 고맙다는 말을 듣는다
+  if (state.happening.done.length < happeningParts(def) - 1)
+    return { give: [], get: [], reputation: 0 };
+  const gift = gifts[state.happening.gift] ?? gifts[0]!;
   return {
     give: [],
     get: gift.items.map((x) => ({ itemId: x.item, qty: x.qty })),
-    reputation: play.kind === 'crate' ? 0 : play.reputation,
+    reputation: 'reputation' in play ? play.reputation : 0,
   };
 }
 
@@ -178,7 +213,8 @@ export function happeningTrade(
 function canHappen(state: GameState, data: GameData, def: HappeningDef): boolean {
   const { day } = state.clock;
   const region = state.player.regionId;
-  if (!def.spots[region]) return false;
+  if (!inRegion(def, region)) return false;
+  if (def.season && seasonOf(data, day).id !== def.season) return false;
   if (def.unlock && !isUnlocked(state, data, def.unlock)) return false;
   if (def.not?.includes(weatherOn(data, state.meta, day).id)) return false;
   if (def.after && (day < 2 || !def.after.includes(weatherOn(data, state.meta, day - 1).id)))
@@ -210,15 +246,18 @@ export function rollHappening(state: GameState, data: GameData): TodayHappening 
   if (day < fromDay) return none;
   const open = kinds.filter((k) => canHappen(state, data, k));
   const event = eventStartingOn(data, state.meta.seed, day)?.def.id;
-  const fresh = open.filter((k) => !recent.includes(k.id));
+  // 할 만한 일이 다 최근 것이면 가장 오래된 것부터 다시 낸다
+  let old = recent;
+  while (old.length > 0 && open.every((k) => old.includes(k.id))) old = old.slice(0, -1);
+  const fresh = open.filter((k) => !old.includes(k.id));
   const rng = rngOf(state, 'pick');
   const def =
     open.find((k) => k.event !== undefined && k.event === event) ??
     fresh[rng.weightedIndex(fresh.map((k) => k.weight))];
   if (!def) return none;
   let gift = 0;
-  if ('gifts' in def.play) {
-    const { gifts } = def.play;
+  const gifts = giftsOf(data, def.play);
+  if (gifts) {
     const can = gifts
       .map((_, i) => i)
       .filter((i) => {

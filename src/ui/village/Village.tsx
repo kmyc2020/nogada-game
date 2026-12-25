@@ -7,6 +7,7 @@ import { wearsRobe } from '../../core/abyss';
 import { setWear } from '../../gfx/figure';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { mapNow, mapOn } from '../../core/calendar';
+import { happeningParts } from '../../core/happenings';
 import { isNeighborMet } from '../../core/neighbors';
 import type { DayReport } from '../../core/state';
 import { applyUpdate } from '../../pwa/register';
@@ -166,6 +167,11 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         for (const x of events)
           if (x.type === 'happening/done') {
             const def = data.happeningById[x.id]!;
+            if (x.items.length === 0) {
+              const n = game.getState().happening.done.length;
+              setToast(tv.happening.part(def.emoji, n, happeningParts(def)));
+              continue;
+            }
             const got = x.items
               .map((i) => {
                 const item = data.itemById[i.itemId]!;
@@ -270,7 +276,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         verb={target?.kind === 'happening' ? target.verb : null}
         onAct={(a) => world.current?.act(a)}
       />
-      {trading && ready && <ready.BarterDialog onClose={() => setTrading(false)} />}
+      {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
       {talking && ready && <ready.NeighborDialog id={talking} onClose={() => setTalking(null)} />}
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}

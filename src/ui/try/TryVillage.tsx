@@ -1,5 +1,6 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
+import { NO_HAPPENING } from '../../core/happenings';
 import { NEW_NEIGHBOR } from '../../core/neighbors';
 import { seePrices } from '../../core/region';
 import { ENDING_FLAG } from '../../core/works';
@@ -29,6 +30,7 @@ import { fillLedger } from './fillLedger';
 import { Village } from '../village/Village';
 
 interface Preset {
+  /** 열어 둘 창. 비우면 마을에 서 있는 채로 시작한다 */
   place: string;
   prepare(state: GameState, data: GameData): void;
 }
@@ -715,8 +717,20 @@ const PRESETS: Record<string, Preset> = {
   },
 };
 
+/** `?try=today.<이름>`: 그 오늘의 일이 있는 날(M9-30g) */
+const today = (name: string, data: GameData): Preset => ({
+  place: '',
+  prepare(s) {
+    const id = name.replace('today.', 'happening.');
+    const { seasons, seasonLength } = data.game.calendar;
+    const season = seasons.findIndex((x) => x.id === data.happeningById[id]?.season);
+    s.clock.day = Math.max(0, season) * seasonLength + 5;
+    s.happening = { ...NO_HAPPENING, id };
+  },
+});
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
-  const preset = PRESETS[fieldId ?? '']!;
+  const preset = PRESETS[fieldId ?? ''] ?? today(fieldId ?? '', data);
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -736,7 +750,9 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
       createNewGame: make,
     };
   }, []);
-  useEffect(() => open({ kind: 'at', placeId: preset.place }), []);
+  useEffect(() => {
+    if (preset.place) open({ kind: 'at', placeId: preset.place });
+  }, []);
   return (
     <GameContext.Provider value={context}>
       <Village storageOk firstRun={false} />

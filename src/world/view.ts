@@ -23,6 +23,7 @@ import {
   happeningDef,
   happeningHere,
   happeningParts,
+  happeningSpots,
   isHappeningDone,
   twistJob,
   twistZones,
@@ -44,7 +45,7 @@ import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/wor
 import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
-import { HAPPENING_GOAL, type HappeningView } from './happening';
+import { HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
 import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
@@ -279,24 +280,48 @@ function happeningView(state: GameState, data: GameData): HappeningView | null {
   const def = happeningHere(state, data);
   if (!def) return null;
   const { play } = def;
-  const spot = def.spots[state.player.regionId]!;
+  const spots = happeningSpots(state, data, def).map(([x, y]) => ({ x, y }));
+  const at = spots[0]!;
+  /** 일이 있는 곳에서 이만큼쯤 떨어진 다른 빈자리 */
+  const away = (far: number) =>
+    spots
+      .slice(1)
+      .map((p) => ({ p, off: Math.abs(Math.hypot(p.x - at.x, p.y - at.y) - far) }))
+      .sort((a, b) => a.off - b.off)[0]!.p;
   const { places } = mapNow(state, data);
+  const parts = happeningParts(def);
   return {
     key: `${state.meta.seed}/${state.clock.day}/${def.id}/${state.player.regionId}`,
-    kind: play.kind,
+    kind: play.kind === 'herd' ? 'calf' : play.kind,
     emoji: def.emoji,
-    x: spot.at[0],
-    y: spot.at[1],
-    parts: happeningParts(def),
+    ...at,
+    parts,
     done: [...state.happening.done],
     open: !isHappeningDone(state, data),
-    perches: (spot.places ?? []).flatMap((id) => {
+    perches: (def.spots?.[state.player.regionId]?.places ?? []).flatMap((id) => {
       const p = places.find((x) => x.id === id);
       return p ? [{ x: p.art.x + p.art.w * 0.93, y: p.art.y + 24 }] : [];
     }),
-    pen: play.kind === 'calf' ? { x: play.pen[0], y: play.pen[1] } : null,
-    hits: play.kind === 'crate' ? play.hits : 0,
+    pen:
+      play.kind === 'calf'
+        ? { x: play.pen[0], y: play.pen[1] }
+        : play.kind === 'herd'
+          ? away(280)
+          : play.kind === 'lead'
+            ? away(420)
+            : null,
+    fence: play.kind === 'calf' || (play.kind === 'herd' && !play.away),
+    hits: 'hits' in play ? play.hits : 0,
     helper: play.kind === 'magpie' && isWith(state, play.pet),
+    points:
+      play.kind === 'hide'
+        ? spots.slice(1, parts + 1)
+        : play.kind === 'gather' && play.wide
+          ? spots.slice(0, parts)
+          : play.kind === 'gather' || play.kind === 'mushroom'
+            ? Array.from({ length: parts }, (_, i) => patchSpot(at, i))
+            : [],
+    thing: 'thing' in play ? play.thing : def.emoji,
   };
 }
 

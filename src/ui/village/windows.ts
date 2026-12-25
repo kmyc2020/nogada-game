@@ -2,7 +2,7 @@
 export { DayReportDialog } from '../components/DayReportDialog';
 export { DebugPanel } from '../components/DebugPanel';
 export { EndingShow } from '../components/EndingShow';
-export { BarterDialog } from '../windows/happening';
+export { TodayDialog } from '../windows/happening';
 export { NeighborDialog } from '../windows/neighbor';
 export { PanelWindow } from './panels';
 export { PinNote } from './PinNote';

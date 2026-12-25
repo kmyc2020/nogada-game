@@ -3,6 +3,7 @@ export { JobGuideDialog } from '../ui/components/JobGuideDialog';
 export { MinigamePlayer } from '../ui/components/MinigamePlayer';
 export { SummaryDialog } from '../ui/components/RoundSummary';
 export { jobTexts } from '../ui/jobTexts';
+export { choreMinigame } from './chore';
 export { carryMinigame } from './carry';
 export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';

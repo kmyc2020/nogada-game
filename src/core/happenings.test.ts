@@ -10,6 +10,7 @@ import {
   NO_HAPPENING,
   rollHappening,
 } from './happenings';
+import { seasonOf } from './calendar';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 import { weatherOn } from './world';
@@ -66,14 +67,15 @@ describe('오늘의 일 고르기 (M8-01)', () => {
     }
   });
 
-  it('여러 시드에서 여덟 가지가 모두 나오고, 날씨 조건을 지킨다', () => {
+  it('여러 시드에서 모든 일이 나오고, 날씨 조건을 지킨다', () => {
     const seen = new Set<string>();
     for (const seed of ['f', 'g', 'h', 'i'])
-      for (const { id, day, state } of days(60, seed, (s) => (s.player.gradeId = 'grade.g3'))) {
+      for (const { id, day, state } of days(160, seed, (s) => (s.player.gradeId = 'grade.g3'))) {
         if (!id) continue;
         seen.add(id);
         const def = data.happeningById[id]!;
-        expect(def.spots[state.player.regionId]).toBeDefined();
+        if (def.spots) expect(def.spots[state.player.regionId]).toBeDefined();
+        if (def.season) expect(seasonOf(data, day).id).toBe(def.season);
         if (def.after) expect(def.after).toContain(weatherOn(data, state.meta, day - 1).id);
         expect(def.not ?? []).not.toContain(weatherOn(data, state.meta, day).id);
       }

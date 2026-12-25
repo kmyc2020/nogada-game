@@ -1838,6 +1838,15 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   });
 
   // happenings: 자리가 있는 지역, 날씨·사건, 비트는 노가다 자리, 주는 물건
+  const checkGifts = (gifts: (typeof happenings.pools)[string], at: string) => {
+    const file = FILE_NAMES.happenings;
+    gifts.forEach((g, j) => {
+      if (g.unlock) checkCondition(g.unlock, file, `${at}[${j}].unlock`);
+      g.items.forEach((x, k) => checkItemRef(x.item, file, `${at}[${j}].items[${k}].item`));
+    });
+    if (gifts.every((g) => g.unlock))
+      push(file, at, '처음부터 받을 수 있는 것이 하나는 있어야 합니다');
+  };
   happenings.kinds.forEach((h, i) => {
     const file = FILE_NAMES.happenings;
     const at = `kinds[${i}]`;
@@ -1850,8 +1859,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     needs(h.after ?? [], (id) => !!weatherById[id], 'after', '날씨');
     needs(h.not ?? [], (id) => !!weatherById[id], 'not', '날씨');
     if (h.event && !eventById[h.event]) push(file, `${at}.event`, `없는 사건입니다: ${h.event}`);
-    if (Object.keys(h.spots).length === 0) push(file, `${at}.spots`, '생기는 지역이 없습니다');
-    for (const [region, spot] of Object.entries(h.spots)) {
+    if (h.season && !game.calendar.seasons.some((s) => s.id === h.season))
+      push(file, `${at}.season`, `없는 철입니다: ${h.season}`);
+    if (h.spots && Object.keys(h.spots).length === 0)
+      push(file, `${at}.spots`, '생기는 지역이 없습니다');
+    for (const [region, spot] of Object.entries(h.spots ?? {})) {
       const map = maps.maps.find((m) => m.region === region);
       if (!map) push(file, `${at}.spots.${region}`, `지도가 없는 지역입니다: ${region}`);
       needs(
@@ -1884,17 +1896,14 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     }
     if (play.kind === 'magpie' && !petById[play.pet])
       push(file, `${at}.play.pet`, `없는 동료입니다: ${play.pet}`);
-    if ('gifts' in play) {
-      play.gifts.forEach((g, j) => {
-        if (g.unlock) checkCondition(g.unlock, file, `${at}.play.gifts[${j}].unlock`);
-        g.items.forEach((x, k) =>
-          checkItemRef(x.item, file, `${at}.play.gifts[${j}].items[${k}].item`),
-        );
-      });
-      if (play.gifts.every((g) => g.unlock))
-        push(file, `${at}.play.gifts`, '처음부터 받을 수 있는 것이 하나는 있어야 합니다');
-    }
+    if ('gifts' in play) checkGifts(play.gifts, `${at}.play.gifts`);
+    if ('pool' in play && !happenings.pools[play.pool])
+      push(file, `${at}.play.pool`, `없는 선물 묶음입니다: ${play.pool}`);
   });
+  for (const [id, list] of Object.entries(happenings.pools)) checkGifts(list, `pools.${id}`);
+  for (const region of maps.maps.map((m) => m.region))
+    if (!happenings.corners[region])
+      push(FILE_NAMES.happenings, `corners.${region}`, '일이 놓일 빈자리가 없습니다');
 
   // neighbors: 다니는 마을, 부탁하는 물건, 잃은 물건이 있는 산길, 보상 효과
   const spokenFor = neighbors.people.flatMap((n) => n.clients);

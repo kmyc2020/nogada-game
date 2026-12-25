@@ -17,7 +17,15 @@ export const villageText = {
     use: '사용',
     enter: '들어가기',
     talk: '말 걸기',
-    verbs: { pick: '따기', trade: '바꾸기', hit: '두드리기', aim: '돌 던지기' },
+    verbs: {
+      pick: '따기',
+      trade: '바꾸기',
+      hit: '두드리기',
+      aim: '돌 던지기',
+      help: '거들기',
+      find: '찾았다!',
+      lead: '데려가기',
+    },
   },
   /** 오늘의 일(M8-01) */
   happening: {
@@ -34,6 +42,8 @@ export const villageText = {
     swap: '바꾸기',
     done: (emoji: string, got: string, reputation: number) =>
       `${emoji} ${got}${reputation > 0 ? ` · 평판 +${reputation}` : ''}`,
+    /** 여러 조각 가운데 하나를 마쳤을 때 */
+    part: (emoji: string, n: number, all: number) => `${emoji} ${n}/${all}`,
     none: '오늘은 조용합니다.',
     finished: '끝',
   },

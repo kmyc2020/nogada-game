@@ -2,6 +2,7 @@
  * 도감(M6-06): 한 번이라도 손에 넣은 물건·친구·쫓아낸 우두머리. 따로 저장하지 않고
  * 누적 기록(state.stats의 '접두어.물건ID')과 지금 가진 것에서 센다.
  */
+import { giftsOf } from './happenings';
 import type { GameData, ItemDef } from '../data';
 import { knewPet } from './pets';
 import { allStocks } from './region';
@@ -134,7 +135,7 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
       ({ play }) =>
         (play.kind === 'mushroom' && play.item === itemId) ||
         (play.kind === 'barter' && play.tiers.slice(1).some((t) => t.includes(itemId))) ||
-        ('gifts' in play && play.gifts.some((g) => g.items.some((x) => x.item === itemId))),
+        (giftsOf(data, play) ?? []).some((g) => g.items.some((x) => x.item === itemId)),
     ),
   );
   // 전설은 실마리로 찾아간다(M8-07f)

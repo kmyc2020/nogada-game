@@ -1,15 +1,56 @@
-/** 떠돌이 장수(M8-01): 물건을 물건으로만 바꾸는 작은 창. 앞에서 받은 것을 다음 거래에 낼 수 있다 */
+/** 오늘의 일이 여는 창: 짧은 놀이판(M9-30g)과 떠돌이 장수(M8-01): 물건을 물건으로만 바꾸는 작은 창. 앞에서 받은 것을 다음 거래에 낼 수 있다 */
 import { useState } from 'preact/hooks';
 import { barterDeals, happeningHere, type Deal } from '../../core/happenings';
 import { isSpoiled } from '../../core/market';
 import { useGame, useGameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
+import type { ChorePlan, ChoreResult } from '../../minigames/chore';
+import { choreText } from '../choreText';
+import { ScenePlayer } from '../chunks';
 import { text } from '../text.ko';
 import { itemEmoji } from '../village/kit';
 
 const t = text.village.happening;
 
-export function BarterDialog({ onClose }: { onClose(): void }) {
+/** 이 등급 순서부터 조금 더 큰 판 */
+const HARD_RANK = 4;
+
+export const choreScene = (plan: ChorePlan, onFinish: (r: ChoreResult) => void) => (
+  <ScenePlayer
+    key={`${plan.skin}/${plan.seed}`}
+    scene={(s) => s.choreMinigame}
+    plan={plan}
+    labels={choreText.labels}
+    title={plan.title}
+    help={
+      window.matchMedia('(pointer: coarse)').matches ? choreText.help.touch : choreText.help.pointer
+    }
+    onFinish={onFinish}
+  />
+);
+
+export function TodayDialog({ onClose }: { onClose(): void }) {
+  const { game, data } = useGameContext();
+  const state = useGame((s) => s);
+  const def = happeningHere(state, data);
+  if (def?.play.kind !== 'board') return <BarterDialog onClose={onClose} />;
+  const { board, skin } = def.play;
+  return choreScene(
+    {
+      board,
+      skin,
+      seed: `${state.meta.seed}/${state.clock.day}`,
+      hard: state.happening.rank >= HARD_RANK,
+      title: def.name,
+    },
+    ({ won }) => {
+      onClose();
+      if (won) game.dispatch({ type: 'happening/do', part: 0 });
+    },
+  );
+}
+
+function BarterDialog({ onClose }: { onClose(): void }) {
   const { game, data } = useGameContext();
   const state = useGame((s) => s);
   const [problem, setProblem] = useState<string | null>(null);

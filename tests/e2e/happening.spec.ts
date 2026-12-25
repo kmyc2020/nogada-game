@@ -1,6 +1,7 @@
 /** M8-01: 오늘의 일 — 마을을 걸어가 직접 해 보기, 그날 판이 바뀌는지 */
 import { expect, test, type Page } from '@playwright/test';
 import type { CarryPlan } from '../../src/core/jobs/carry';
+import { turn } from '../../src/core/chorePlay';
 import { loadLayout } from '../../src/minigames/carry/layout';
 import { e2eData } from './gameData';
 import { gameState, happenToday, setup, visit, waitForMinigame, openGame } from './helpers';
@@ -144,3 +145,71 @@ for (const [kind, place, start, id] of [
     await page.waitForTimeout(300);
     expect(errors).toEqual([]);
   });
+
+test('짧은 일: 거들기를 누르면 판이 열리고, 풀면 고맙다며 선물을 준다(M9-30g)', async ({
+  page,
+}) => {
+  await happenToday(page, 'paddy');
+  await goThere(page);
+  await expect(page.getByTestId('act-use')).toContainText('거들기');
+  await page.getByTestId('act-use').click();
+  await waitForMinigame(page, 'chore');
+  const box = (await page.locator('.stage__canvas').boundingBox())!;
+  const look = () =>
+    page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as unknown as Promise<{
+      phase: string;
+      tiles: number[];
+      size: number;
+      buttons: { id: string; x: number; y: number; w: number; h: number }[];
+    }>;
+  // 칸을 돌릴 때마다 물이 얼마나 가는지 보며 길을 찾는다
+  const first = await look();
+  const { size: n } = first;
+  const DIR = [
+    [-n, 1, 4],
+    [1, 2, 8],
+    [n, 4, 1],
+    [-1, 8, 2],
+  ] as const;
+  const find = (i: number, from: number, path: Map<number, number>): Map<number, number> | null => {
+    let mask = first.tiles[i]!;
+    for (let k = 0; k < 4; k++, mask = turn(mask)) {
+      if (!(mask & from)) continue;
+      const here = new Map(path).set(i, k);
+      if (i === n * n - 1 && mask & 2) return here;
+      for (const [d, out, into] of DIR) {
+        const j = i + d;
+        if (!(mask & out) || out === from || j < 0 || j >= n * n || here.has(j)) continue;
+        if (Math.abs(d) === 1 && Math.floor(j / n) !== Math.floor(i / n)) continue;
+        const found = find(j, into, here);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  for (const [i, turns] of find(0, 8, new Map())!) {
+    const b = first.buttons.find((x) => x.id === `tile-${i}`)!;
+    for (let k = 0; k < turns; k++)
+      await page.mouse.click(
+        box.x + ((b.x + b.w / 2) * box.width) / 360,
+        box.y + ((b.y + b.h / 2) * box.height) / 640,
+      );
+  }
+  await expect.poll(async () => (await look()).phase).toBe('over');
+  await page.waitForTimeout(500);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.9);
+  await expect(page.getByTestId('play')).toHaveCount(0);
+  const s = await gameState(page);
+  expect(s.happening.done).toEqual([0]);
+  expect(s.inventory.length).toBeGreaterThan(0);
+  await expect(page.getByTestId('todo').getByText('마른 논')).toHaveCount(0);
+});
+
+test('길 잃은 할머니는 데려가기를 누르면 따라온다(M9-30g)', async ({ page }) => {
+  await happenToday(page, 'granny');
+  await goThere(page);
+  await page.getByTestId('act-use').click();
+  await expect
+    .poll(() => page.evaluate(() => window.__nogadaTest!.world.happening()?.following))
+    .toBe(true);
+});

@@ -3185,6 +3185,22 @@ const gifts = z
     }),
   )
   .min(1);
+/** 생각해서 푸는 짧은 놀이판(M9-30g) */
+export const CHORE_BOARDS = [
+  'fit',
+  'hook',
+  'rope',
+  'pair',
+  'pipe',
+  'beat',
+  'weigh',
+  'cut',
+  'knot',
+  'jug',
+] as const;
+export type ChoreBoard = (typeof CHORE_BOARDS)[number];
+/** 거든 값: 선물 묶음 이름과 평판 */
+const help = { pool: z.string().min(1), reputation: z.number().int().nonnegative() };
 export const happeningSchema = z.strictObject({
   id: contentId,
   name,
@@ -3199,8 +3215,12 @@ export const happeningSchema = z.strictObject({
   not: z.array(contentId).optional(),
   /** 이 사건이 시작하는 날에는 이 일이 생긴다 */
   event: contentId.optional(),
-  /** 지역 ID → 그림이 놓이는 자리. places는 까치가 옮겨 앉는 지붕 */
-  spots: z.record(contentId, z.strictObject({ at: point, places: z.array(contentId).optional() })),
+  /** 이 철에만 생긴다(M9-30g) */
+  season: contentId.optional(),
+  /** 지역 ID → 그림이 놓이는 자리. places는 까치가 옮겨 앉는 지붕. 없으면 어느 지역에서나 `corners` 가운데 하나 */
+  spots: z
+    .record(contentId, z.strictObject({ at: point, places: z.array(contentId).optional() }))
+    .optional(),
   play: z.discriminatedUnion('kind', [
     /** 고기 떼: 물속 그림자(작은 것부터). lean이 클수록 센 고기, reach는 그림자 반쪽 너비 */
     z.strictObject({
@@ -3259,6 +3279,33 @@ export const happeningSchema = z.strictObject({
     }),
     /** 떠내려온 궤짝: 막대로 hits번 쳐서 연다 */
     z.strictObject({ kind: z.literal('crate'), hits: count, gifts }),
+    /** 짧은 놀이판(M9-30g): 규칙은 core/chorePlay. skin은 그 판의 그림과 말 */
+    z.strictObject({
+      kind: z.literal('board'),
+      board: z.enum(CHORE_BOARDS),
+      skin: z.string().min(1),
+      ...help,
+    }),
+    /** 흩어진 것 patch개를 hits번씩 건드려 거둔다. wide면 마을 곳곳에 흩어진다 */
+    z.strictObject({
+      kind: z.literal('gather'),
+      patch: count,
+      hits: count,
+      wide: z.boolean(),
+      thing: z.string().min(1),
+      ...help,
+    }),
+    /** 깃발 있는 울타리로 몬다(송아지와 같은 놀이) */
+    z.strictObject({
+      kind: z.literal('herd'),
+      /** 가두지 않고 쫓아 보낸다 */
+      away: z.literal(true).optional(),
+      ...help,
+    }),
+    /** 숨은 patch명을 웃음소리로 찾는다 */
+    z.strictObject({ kind: z.literal('hide'), patch: count, thing: z.string().min(1), ...help }),
+    /** 뒤따라오는 이를 깃발까지 데려간다 */
+    z.strictObject({ kind: z.literal('lead'), ...help }),
   ]),
 });
 /*
@@ -3266,6 +3313,8 @@ export const happeningSchema = z.strictObject({
  * - `fromDay`: 첫 일이 생기는 날. `noRepeat`: 같은 일이 되풀이되지 않는 날 수.
  * - `kinds[]`: `id`(`happening.*`), `news`(아침 소식이자 마을 사람의 말), `weight`, `unlock`, `after`(어제 날씨가 이 가운데 하나), `not`(오늘 날씨가 이러면 없음), `event`(이 사건이 시작하는 날에는 반드시).
  * - `spots`: 지역 ID → `at`(마을 지도 자리), `places`(까치가 앉는 건물). 적힌 지역에서만 생긴다.
+ * - `season`: 그 철에만. `spots`가 없으면 `corners`(지역마다 빈자리)에서 그날 하나를 고른다. `pools`: 거든 값으로 받는 선물 묶음.
+ * - 짧은 일(M9-30g): `board`(놀이판 이름과 그림 `skin`), `gather`(흩어진 것 줍기·치우기), `herd`(몰기), `hide`(숨바꼭질), `lead`(데려다주기).
  * - `play.kind`마다 다르다: `school`(낚시 구역과 그림자 수), `leak`(광맥 층·잠기는 줄 비율·더 묻는 광석), `moving`(일감·남는 짐 수·짐 종류의 무게와 품삯), `mushroom`(물건·마을 포기 수·산길과 갈림길), `barter`(`tiers` 차례로 바꾸는 물건, `gain` 거래마다 늘어나는 값어치, `base` 등급별 첫 값어치, `maxQty` 되도록 넘지 않을 개수), `magpie`(되찾아 주는 동료), `calf`(울타리 자리), `crate`(두드리는 횟수). 선물은 `gifts[]` 가운데 열린 것 하나.
  */
 export const happeningsSchema = z.strictObject({
@@ -3274,6 +3323,10 @@ export const happeningsSchema = z.strictObject({
   fromDay: count,
   /** 며칠 안에는 같은 일이 다시 생기지 않는다 */
   noRepeat: z.number().int().nonnegative(),
+  /** 거들고 받는 선물 묶음 */
+  pools: z.record(z.string(), gifts),
+  /** 지역 ID → 일이 놓이는 빈자리들 */
+  corners: z.record(contentId, z.array(point).min(6)),
   kinds: z.array(happeningSchema).min(1),
 });
 export type HappeningsConfig = z.infer<typeof happeningsSchema>;

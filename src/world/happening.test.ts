@@ -5,7 +5,7 @@ import { addPet } from '../core/pets';
 import { createInitialState } from '../core/state';
 import { createHappening, HAPPENING_GOAL } from './happening';
 import { todaysGoal, worldView } from './view';
-import { buildWalkMap, canStand, findPath, nearestFree, slide, type Point } from './walk';
+import { buildWalkMap, canStand, findPath, slide, type Point } from './walk';
 
 const data = getGameData();
 const { radius } = data.maps.walk;
@@ -35,7 +35,7 @@ function setup(id: string, region = 'region.mulbitnaru', pet: string | null = nu
 describe('마을에 놓인 오늘의 일 (M8-01)', () => {
   it('모든 지역에서 걸어서 닿을 수 있다', () => {
     for (const def of data.happenings.kinds)
-      for (const region of Object.keys(def.spots)) {
+      for (const region of Object.keys(def.spots ?? data.happenings.corners)) {
         const { scene, map, view, s } = setup(def.id, region);
         expect(view, def.id).not.toBeNull();
         const goal = todaysGoal(s, data);
@@ -46,15 +46,19 @@ describe('마을에 놓인 오늘의 일 (M8-01)', () => {
         expect(path, `${def.id} ${region}`).not.toBeNull();
         const end = path!.at(-1)!;
         expect(canStand(map.def, end.x, end.y, radius)).toBe(true);
-        if (def.play.kind !== 'calf') expect(scene.reach(end, 0), def.id).not.toBeNull();
-        if (def.play.kind === 'mushroom')
-          for (let i = 0; i < def.play.patch; i++) expect(nearestFree(map, at)).not.toBeNull();
+        if (!['calf', 'herd', 'hide'].includes(def.play.kind))
+          expect(scene.reach(end, 0), def.id).not.toBeNull();
+        // 조각과 깃발도 모두 걸어서 닿는다
+        for (const p of [...view!.points, ...(view!.pen ? [view!.pen] : [])]) {
+          const to = findPath(map, { x, y }, p)?.at(-1);
+          expect(to && Math.hypot(to.x - p.x, to.y - p.y), `${def.id} ${region}`).toBeLessThan(40);
+        }
       }
   });
 
   it('버섯은 가까운 것부터 하나씩, 같은 것은 두 번 알리지 않는다', () => {
-    const { scene, did } = setup('happening.mushroom');
-    const at = scene.stand(0)!;
+    const { scene, did, view } = setup('happening.mushroom');
+    const at = view!;
     for (const dx of [-40, 4, 44, -40]) {
       const me = { x: at.x + dx, y: at.y + 8 };
       scene.use(me, 0);
@@ -137,5 +141,50 @@ describe('마을에 놓인 오늘의 일 (M8-01)', () => {
     }
     expect(did).toEqual([0]);
     expect(now).toBeLessThan(45_000);
+  });
+
+  it('눈더미는 세 번씩 치우고, 모두 치우면 갈 곳이 없다 (M9-30g)', () => {
+    const { scene, did, view } = setup('happening.snow');
+    for (const [i, p] of view!.points.entries()) {
+      expect(scene.reach(p, 0)).toMatchObject({ verb: 'hit', part: i });
+      scene.use(p, 0);
+      scene.struck((q) => q === p, 0);
+      expect(did).toHaveLength(i);
+      scene.use(p, 0);
+      expect(did).toHaveLength(i + 1);
+    }
+    expect(scene.where(0)).toBeNull();
+  });
+
+  it('숨은 아이는 가까이 가야 찾는다. 화면 밖 표시는 술래만 가리킨다', () => {
+    const { scene, did, view } = setup('happening.hide');
+    const child = view!.points[0]!;
+    expect(scene.signs({ x: 0, y: 0 }, 0)).toEqual([{ x: view!.x, y: view!.y, emoji: '🙈' }]);
+    expect(scene.reach({ x: child.x + 80, y: child.y }, 0)).toBeNull();
+    scene.use({ x: child.x + 30, y: child.y }, 0);
+    expect(did).toEqual([0]);
+  });
+
+  it('길 잃은 이는 뒤따라오다가, 너무 앞서가면 멈춰서 기다린다', () => {
+    const { scene, did, view, map } = setup('happening.granny');
+    const me = { x: view!.x, y: view!.y };
+    scene.use(me, 0);
+    expect(scene.inspect(0)!.following).toBe(true);
+    // 훌쩍 앞서가면 멈춘다
+    scene.update({ x: me.x + 400, y: me.y }, 1 / 60, 0);
+    expect(scene.inspect(0)!.following).toBe(false);
+    scene.use(me, 0);
+    const path = findPath(map, me, view!.pen!)!;
+    for (let k = 0; k < 6000 && did.length === 0; k++) {
+      const to = path[0];
+      const d = to ? Math.hypot(to.x - me.x, to.y - me.y) : 0;
+      if (to && d < 2) path.shift();
+      else if (to) {
+        me.x += ((to.x - me.x) / d) * 1.8;
+        me.y += ((to.y - me.y) / d) * 1.8;
+      }
+      scene.update(me, 1 / 60, k * 16);
+    }
+    expect(did).toEqual([0]);
   });
 });
