@@ -41,7 +41,7 @@
 | `soul` 넋 무기 | M9-104 | [`jobs/soul.md`](jobs/soul.md) | horde의 졸개 | MAKE 2.4 |
 | `eat`·`mask` | M9-107·109 | [`jobs/eat.md`](jobs/eat.md)·[`mask`](jobs/mask.md) | eat은 horde의 졸개·soul의 `SoulWorld`, mask는 없음 | MAKE 5.4·6 |
 | `rod` 낚싯바늘 | M9-113 | [`jobs/rod.md`](jobs/rod.md) | horde의 졸개, soul의 줄 | END 3.7 |
-| `brag` 우기기 | M9-110 | 없음 | wall 통과가 좋다 | END 2.6 |
+| `brag` 우기기 | M9-110 | [`jobs/brag.md`](jobs/brag.md) | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | 없음 | `ult` | SELF 7 |
 
 ### 2.2 한 번만 만드는 부품
