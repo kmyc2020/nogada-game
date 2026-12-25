@@ -60,6 +60,18 @@ describe('빙판 밀치기(M9-61)', () => {
     }
   });
 
+  it('손을 대기 전에는 아무도 달려들지 않는다', () => {
+    for (let wave = 0; wave < WAVE_COUNT; wave++) {
+      const w = startWave('t', wave);
+      run(w, 20);
+      expect(w.hearts).toBe(HEARTS);
+      const was = w.bodies.map((b) => [b.x, b.y]);
+      step(w, { ...IDLE, moveX: 0.1 }, 1 / 60);
+      run(w, 2);
+      expect(w.bodies.map((b) => [b.x, b.y])).not.toEqual(was);
+    }
+  });
+
   it('미끄러지는 동안은 물구멍을 건너뛰고, 물 위에서 멈추면 빠진다', () => {
     const over = alone();
     over.later = [];
@@ -128,6 +140,7 @@ describe('빙판 밀치기(M9-61)', () => {
     const b = w.bodies.find((o) => o.kind === 'stomper')!;
     w.bodies = [b];
     w.later = [];
+    w.awake = true;
     const spot = { x: 80, y: 0 };
     for (let i = 0; i < 2; i++) {
       Object.assign(b, { ...spot, vx: 0, vy: 0, mode: 'jump', t: 0.6, mark: { ...spot } });

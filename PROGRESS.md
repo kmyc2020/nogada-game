@@ -4,7 +4,7 @@
 > 최종 갱신: 2026-12-25
 
 ## 어디까지 왔나
-- 배포판 **v1.25.1**(네 고장의 문을 닫고 빙판 밀치기 첫 판을 `?try=ice`로 보임). 단계마다 무엇이 들었는지는 `docs/MILESTONES.md`, 버전마다의 까닭은 `docs/HISTORY.md`. 안드로이드 앱·윈도우 프로그램은 GitHub Releases(`app/README.md`). 저장 버전 73, E2E 약 150개 × 화면 3가지
+- 배포판 **v1.25.2**(네 고장의 문을 닫고 빙판 밀치기 첫 판을 `?try=ice`로 보임). 단계마다 무엇이 들었는지는 `docs/MILESTONES.md`, 버전마다의 까닭은 `docs/HISTORY.md`. 안드로이드 앱·윈도우 프로그램은 GitHub Releases(`app/README.md`). 저장 버전 73, E2E 약 150개 × 화면 3가지
 - M0~M8 끝(M7-03 효과음은 M9-03에서 만듦). 설계 `docs/LOOP.md`, 체크리스트 PLAN §8
 - 일하는 방법 정리(MT-06~08·10) 끝. 큰 것을 만드는 방법은 `big-build` 스킬
 

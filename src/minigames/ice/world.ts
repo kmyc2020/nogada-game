@@ -104,6 +104,8 @@ export interface IceInput {
 export const IDLE: IceInput = { moveX: 0, moveY: 0, attack: false, held: false, dash: false };
 
 export interface World {
+  /** 처음 손을 댔는가. 그 전에는 아무도 달려들지 않는다(안내를 읽는 동안 빠지지 않게) */
+  awake: boolean;
   wave: number;
   lap: number;
   time: number;
@@ -307,6 +309,7 @@ export function startWave(seed: string, wave: number, lap = 0, best = 0): World 
   const rng = createRng(seed, wave, lap);
   const ids = { next: 1 };
   const w: World = {
+    awake: false,
     wave,
     lap,
     time: 0,
@@ -815,6 +818,7 @@ function collide(w: World, a: Body, b: Body): void {
 
 export function step(w: World, input: IceInput, dt: number): void {
   w.time += dt;
+  w.awake ||= input.attack || input.held || input.dash || !!input.moveX || !!input.moveY;
   const { hero } = w;
   const all = [hero, ...w.bodies];
   for (const b of all) b.t += dt;
@@ -825,7 +829,7 @@ export function step(w: World, input: IceInput, dt: number): void {
       b.vx *= Math.exp(-0.42 * dt);
       b.vy *= Math.exp(-0.42 * dt);
       if (speedOf(b) < 14) b.vx = b.vy = 0;
-    } else if (b.mode !== 'sink') foeStep(w, b, dt);
+    } else if (b.mode !== 'sink' && w.awake) foeStep(w, b, dt);
   }
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) collide(w, all[i]!, all[j]!);
