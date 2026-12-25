@@ -34,7 +34,9 @@ async function balanceUntilDone(
   scale: number,
   move: (dxPx: number) => Promise<void>,
 ) {
-  for (let k = 0; k < 5000; k++) {
+  // 횟수로 끊으면 빠른 기계에서 길 끝에 닿기 전에 손을 놓는다(단추를 누르고 있는 동안은 기다림이 없다)
+  const until = Date.now() + 60_000;
+  while (Date.now() < until) {
     const v = await inspect(page);
     if (!v || v.phase === 'over') break;
     if (v.phase !== 'walking') {
