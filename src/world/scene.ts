@@ -43,6 +43,7 @@ import {
   type HappeningVerb,
 } from './happening';
 import type { WorldView } from './view';
+import type { Overheard } from './gather';
 import { drawDisc, drawSeaRoad, drawSky, isLit, isWild, NIGHT_HOUR, windOf } from './sky';
 import {
   drawBeacon,
@@ -89,6 +90,8 @@ export interface WorldOptions {
   words: { hello: readonly string[]; ouch: readonly string[] };
   /** 이웃(ID)이나 그 마을에서 몇째로 걷는 사람이 할 말(M9-40d). 뒤에 받는 글이라 아직이면 null이고 list에서 한다 */
   onSay?(who: string | number, list: readonly string[]): string | null;
+  /** 한자리에 있는 두 이웃이 나누는 말(M9-40g). 들려줄 것이 없으면 null */
+  onOverhear?(a: string, b: string): Overheard | null;
   /** 막대기나 돌에 맞은 사람이 있다 */
   onOuch?(): void;
   onEnter(placeId: string): void;
@@ -236,6 +239,8 @@ const askCourt = (then: () => void) => {
     () => (askedCourt = false),
   );
 };
+/** 이웃이 모이는 자리와 엿듣기(M9-40g) */
+let gatherArt: typeof import('./gather') | null = null;
 const LEGEND = PET_RANKS.indexOf('legend');
 
 export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
@@ -266,6 +271,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let gossipAt = 0;
   let ouchAt = 0;
   let clock = 0;
+  let gather: ReturnType<typeof import('./gather').createGather> | null = null;
   let ripple: (Point & { at: number }) | null = null;
 
   const canvas = document.createElement('canvas');
@@ -294,6 +300,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   function makeWalkers() {
+    gather = null;
     walkers = def.walkers.map((w, n) => makeWalker(w, n, null));
     placeNeighbors();
   }
@@ -318,28 +325,65 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       x: p.x,
       y: p.y,
       dir: 1,
-      wait: n * 700,
+      wait: id ? 0 : n * 700,
       moving: false,
       lookX: 0,
       marketDay: !!w.marketDay,
     };
   }
-  /** 새로 만날 수 있게 된 이웃을 마을에 들인다(이미 있는 이웃은 걷던 자리에 둔다) */
-  function placeNeighbors() {
+  const onScreen = (p: Point) =>
+    p.x > cam.x - 30 && p.x < cam.x + vw + 30 && p.y > cam.y - 30 && p.y < cam.y + vh + 30;
+  /** 이웃을 지금 있을 자리에 세운다. 자리가 바뀌는 것이 보이면 거기까지 걸어간다 */
+  function placeNeighbors(jump = false) {
     view.neighbors.forEach((v, n) => {
-      if (!walkers.some((w) => w.id === v.id)) walkers.push(makeWalker(v, n, v.id));
+      const [x, y] = v.at;
+      const w = walkers.find((a) => a.id === v.id);
+      if (!w) {
+        walkers.push(makeWalker({ look: v.look, path: [v.at] }, n, v.id));
+        return;
+      }
+      const old = w.path.at(-1) ?? w;
+      if (!jump && old.x === x && old.y === y) return;
+      w.path = [
+        ...((!jump &&
+          cam.ready &&
+          (onScreen(w) || onScreen({ x, y })) &&
+          findPath(map, w, { x, y })) ||
+          []),
+        { x, y },
+      ];
+      if (w.path.length === 1) Object.assign(w, { x, y });
     });
+  }
+  /** 이웃 곁에서 말을 걸 자리: 문이나 다른 사람보다 그 이웃이 가깝다 */
+  function beside(who: Walker): Point {
+    const side = me.x < who.x ? -26 : 26;
+    const spots = [
+      [side, 4],
+      [-side, 4],
+      [0, 30],
+      [0, -26],
+    ].map(([dx, dy]) => ({ x: who.x + dx!, y: who.y + dy! }));
+    return (
+      spots.find(
+        (p) =>
+          canStand(def, p.x, p.y, cfg.radius) &&
+          !placeNear(def, p) &&
+          talker(p) === who &&
+          ![todays, tales, bottle].some((t) => t.reach(p, clock)),
+      ) ?? spots[0]!
+    );
   }
   const neighborOf = (w: Walker) => view.neighbors.find((v) => v.id === w.id) ?? null;
 
   const pointOf = (place: Place): Point => ({ x: place.at[0], y: place.at[1] });
   const placeOf = (id: string) => def.places.find((p) => p.id === id);
 
-  const talker = () => {
+  const talker = (at: Point = me) => {
     let best: Walker | null = null;
     let bestD = TALK_REACH;
     for (const w of people()) {
-      const d = Math.hypot(w.x - me.x, w.y - me.y);
+      const d = Math.hypot(w.x - at.x, w.y - at.y);
       if (d < bestD) {
         best = w;
         bestD = d;
@@ -523,7 +567,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   /** 이웃에게 걸어간다. 가는 동안 이웃은 서서 기다린다 */
   function visit(who: Walker) {
     if (Math.hypot(who.x - me.x, who.y - me.y) < TALK_REACH) chat(who);
-    else go({ x: who.x + (me.x < who.x ? -26 : 26), y: who.y + 4 }, neighborGoal(who.id!));
+    else go(beside(who), neighborGoal(who.id!));
   }
 
   function stop() {
@@ -797,10 +841,35 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     awe?.update(me, people(), { name: pet.name, mythic: pet.rank > LEGEND }, !home, dt, clock);
   }
 
+  /** 이웃은 제자리에 서 있다가 때가 바뀌면 다음 자리로 걸어간다. 내가 다가가면 잠깐 멈춰 기다린다 */
+  function moveNeighbor(w: Walker, dt: number) {
+    const near = Math.hypot(me.x - w.x, me.y - w.y) < TALK_REACH + 8;
+    w.wait = near ? w.wait + dt : 0;
+    const close = near && w.wait < 5;
+    const to = w.path[0]!;
+    const d = Math.hypot(to.x - w.x, to.y - w.y);
+    w.moving = d > 0.5 && !close;
+    if (!w.moving) {
+      const mate = walkers.find((x) => x.id && x.id === neighborOf(w)?.mate);
+      const at = near ? me : mate;
+      w.lookX = at ? Math.max(-0.9, Math.min(0.9, (at.x - w.x) / 16)) : 0;
+      return;
+    }
+    if (Math.abs(to.x - w.x) > 3) w.lookX = Math.sign(to.x - w.x) * 0.9;
+    const k = Math.min(1, (78 * dt) / d);
+    w.x += (to.x - w.x) * k;
+    w.y += (to.y - w.y) * k;
+    if (k === 1 && w.path.length > 1) w.path.shift();
+  }
+
   function moveWalkers(dt: number) {
     for (const w of walkers) {
       if (talk?.who === w || awe?.gazing(w, clock) || (w.id && goal === neighborGoal(w.id))) {
         w.moving = false;
+        continue;
+      }
+      if (w.id) {
+        moveNeighbor(w, dt);
         continue;
       }
       if (w.wait > 0) {
@@ -952,6 +1021,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const [x, y] = [house.x - 24, house.y + house.h - 2];
       items.push({ y: y + 4, draw: () => drawStele(g, x, y, calm ? 0 : now) });
     }
+    if (gatherArt) items.push(...gatherArt.gatherItems(g, view, calm ? 0 : now, lit));
     if (view.fete) {
       askFete(() => paused && draw());
       if (feteArt) items.push(...feteArt.feteItems(g, view.fete, calm ? 0 : now));
@@ -1270,6 +1340,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     movePets(dt);
     moveAwe(dt);
     moveWalkers(dt);
+    if (!opts.scenery && gatherArt) {
+      gather ??= gatherArt.createGather(opts.onOverhear);
+      talk = gather.update(me, walkers, view.neighbors, talk, clock);
+    }
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);
     tales.update(me, dt, clock);
@@ -1286,6 +1360,13 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   makeWalkers();
+  import('./gather').then(
+    (m) => {
+      gatherArt = m;
+      if (paused) draw();
+    },
+    () => {},
+  );
   const observer = new ResizeObserver(layout);
   observer.observe(host);
   layout();
@@ -1295,7 +1376,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   return {
     setView(next) {
       const from = view.regionId;
-      const { outAt } = view;
+      const { outAt, day } = view;
       const moved = next.regionId !== from;
       view = next;
       todays.setView(view.happening);
@@ -1303,7 +1384,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       bigs.setView(view.bigHelp);
       probe.setView(view.probe);
       bottle.setView(view.bottle);
-      if (!moved) placeNeighbors();
+      if (!moved) placeNeighbors(view.day !== day);
       // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다
       const now = mapOn(data, view, view.regionId, view.day, view.steps);
       if (now !== def) {
@@ -1362,7 +1443,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     happening: () => todays.inspect(clock) ?? tales.inspect(clock),
     warp(id) {
       const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
-      const spot = standOf(id) ?? (who ? { x: who.x + 26, y: who.y + 4 } : null);
+      const spot = standOf(id) ?? (who ? beside(who) : null);
       const p = placeOf(id);
       if (!p && !spot) return;
       stop();

@@ -1957,9 +1957,19 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     (i) => `legends[${i}].id`,
     issues,
   );
+  const spotRegion = new Map(neighbors.spots.map((s) => [s.id, s.region]));
+  {
+    const { eaves, open, cold, cool } = neighbors.whereabouts;
+    const used = [eaves, ...open, ...[cold, cool].flatMap((x) => Object.entries(x).flat())];
+    for (const id of used)
+      if (!spotRegion.has(id)) push(FILE_NAMES.neighbors, 'whereabouts', `없는 자리입니다: ${id}`);
+  }
   neighbors.people.forEach((n, i) => {
     const file = FILE_NAMES.neighbors;
     const at = `people[${i}]`;
+    for (const id of [n.work, ...n.day.flat()])
+      if (spotRegion.get(id) !== n.region)
+        push(file, `${at}.day`, `이 마을에 없는 자리입니다: ${id}`);
     if (!maps.maps.some((m) => m.region === n.region))
       push(file, `${at}.region`, `지도가 없는 지역입니다: ${n.region}`);
     checkCondition(n.unlock, file, `${at}.unlock`);

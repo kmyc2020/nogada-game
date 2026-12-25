@@ -149,6 +149,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       },
       onNeighbor: setTalking,
       onSay: (who, list) => readyRef.current?.sayTo(game, data, who, list) ?? null,
+      onOverhear: (a, b) => readyRef.current?.overhear(game, data, a, b) ?? null,
       onOuch: () => readyRef.current?.ouched(game),
     });
     world.current = w;

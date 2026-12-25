@@ -768,6 +768,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 67 },
     court: { day: 0, cases: {}, rules: {}, picks: {} },
   }),
+  // v67 → v68: 내가 여는 잔치(M9-40g)
+  67: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 68 },
+    feast: { last: 0, came: [] },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

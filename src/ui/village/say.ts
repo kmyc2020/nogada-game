@@ -1,6 +1,6 @@
 /** 마을에서 말을 걸었을 때의 한마디(M9-40d). 고르는 규칙은 core/talk */
 import { pickNow } from '../../core/court';
-import { pickSay, sayKey } from '../../core/talk';
+import { pickOverheard, pickSay, sayKey } from '../../core/talk';
 import type { GameData } from '../../data';
 import type { GameState } from '../../core/state';
 import type { GameStore } from '../../store/gameStore';
@@ -55,6 +55,13 @@ export function sayTo(
   }
   game.dispatch({ type: 'talk/heard', key: said.key });
   return said.text;
+}
+
+/** 한자리에 있는 두 이웃의 말을 엿듣는다(M9-40g) */
+export function overhear(game: GameStore, data: GameData, a: string, b: string) {
+  const found = pickOverheard(game.getState(), data, a, b);
+  if (found) game.dispatch({ type: 'talk/heard', key: found.key, aside: true });
+  return found?.lines ?? null;
 }
 
 export const ouched = (game: GameStore): void =>

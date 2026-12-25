@@ -12,4 +12,4 @@ export { PanelWindow } from './panels';
 export { PinNote } from './PinNote';
 export { PlaceWindow } from './PlaceWindow';
 export { NameWatch } from './Names';
-export { ouched, sayTo } from './say';
+export { ouched, overhear, sayTo } from './say';

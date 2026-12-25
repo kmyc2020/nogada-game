@@ -7,6 +7,120 @@
     "show": 1,
     "hearts": [2, 5, 9, 14, 20]
   },
+  "whereabouts": {
+    "noon": 12,
+    "evening": 17,
+    "rain": ["weather.rain", "weather.storm", "weather.blizzard"],
+    "eaves": "spot.eaves",
+    "open": ["spot.well", "spot.bench", "spot.shore"],
+    "cold": {
+      "spot.well": "spot.bench",
+      "spot.shore": "spot.eaves"
+    },
+    "heat": ["weather.heat"],
+    "cool": {
+      "spot.bench": "spot.shore"
+    }
+  },
+  "spots": [
+    {
+      "id": "spot.well",
+      "name": "우물가",
+      "region": "region.mulbitnaru",
+      "at": [
+        [492, 505],
+        [512, 548]
+      ]
+    },
+    {
+      "id": "spot.bench",
+      "name": "장터 평상",
+      "region": "region.mulbitnaru",
+      "at": [
+        [707, 667],
+        [743, 667]
+      ],
+      "winter": "장터 모닥불 곁"
+    },
+    {
+      "id": "spot.shore",
+      "name": "물가",
+      "region": "region.mulbitnaru",
+      "at": [
+        [530, 890],
+        [574, 890]
+      ]
+    },
+    {
+      "id": "spot.eaves",
+      "name": "도구점 처마 밑",
+      "region": "region.mulbitnaru",
+      "at": [
+        [672, 560],
+        [716, 560]
+      ]
+    },
+    {
+      "id": "spot.inn",
+      "name": "주막 앞",
+      "region": "region.mulbitnaru",
+      "at": [[222, 880]]
+    },
+    {
+      "id": "spot.smith",
+      "name": "대장간 옆",
+      "region": "region.mulbitnaru",
+      "at": [[832, 418]]
+    },
+    {
+      "id": "spot.trail",
+      "name": "숲 어귀",
+      "region": "region.mulbitnaru",
+      "at": [[680, 236]]
+    },
+    {
+      "id": "spot.alley",
+      "name": "약방 골목",
+      "region": "region.mulbitnaru",
+      "at": [[208, 772]]
+    },
+    {
+      "id": "spot.pier",
+      "name": "나루터",
+      "region": "region.mulbitnaru",
+      "at": [[488, 950]]
+    },
+    {
+      "id": "spot.yard",
+      "name": "목재 마당",
+      "region": "region.mulbitnaru",
+      "at": [[195, 578]]
+    },
+    {
+      "id": "spot.corner",
+      "name": "장터 모퉁이",
+      "region": "region.mulbitnaru",
+      "at": [[880, 775]]
+    },
+    {
+      "id": "spot.isle_sand",
+      "name": "모래밭",
+      "region": "region.meonmul",
+      "at": [[640, 650]]
+    },
+    {
+      "id": "spot.isle_plaza",
+      "name": "섬 장터",
+      "region": "region.meonmul",
+      "at": [[436, 566]]
+    },
+    {
+      "id": "spot.isle_inn",
+      "name": "민박 앞",
+      "region": "region.meonmul",
+      "at": [[256, 440]]
+    }
+  ],
   "people": [
     {
       "id": "neighbor.dallae",
@@ -18,11 +132,11 @@
         "hat": "none"
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [560, 744],
-        [500, 744],
-        [500, 596],
-        [760, 596]
+      "work": "spot.inn",
+      "day": [
+        ["spot.well", "spot.well", "spot.shore"],
+        ["spot.inn", "spot.inn", "spot.bench"],
+        ["spot.bench", "spot.inn"]
       ],
       "unlock": {
         "record": "money.earned",
@@ -126,10 +240,11 @@
         "beard": true
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [870, 425],
-        [520, 425],
-        [520, 560]
+      "work": "spot.smith",
+      "day": [
+        ["spot.smith", "spot.well"],
+        ["spot.smith"],
+        ["spot.bench", "spot.shore", "spot.smith"]
       ],
       "unlock": {
         "grade": "grade.g2"
@@ -238,11 +353,11 @@
         "hat": "straw"
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [725, 210],
-        [718, 248],
-        [500, 250],
-        [500, 400]
+      "work": "spot.trail",
+      "day": [
+        ["spot.trail"],
+        ["spot.well", "spot.trail", "spot.shore"],
+        ["spot.bench", "spot.shore"]
       ],
       "unlock": {
         "all": [
@@ -354,11 +469,11 @@
         "beard": true
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [120, 780],
-        [205, 776],
-        [205, 592],
-        [110, 592]
+      "work": "spot.alley",
+      "day": [
+        ["spot.well", "spot.shore"],
+        ["spot.alley", "spot.alley", "spot.bench"],
+        ["spot.bench", "spot.alley"]
       ],
       "unlock": {
         "record": "money.earned",
@@ -458,12 +573,11 @@
         "beard": true
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [488, 960],
-        [488, 880],
-        [300, 880],
-        [640, 880],
-        [488, 880]
+      "work": "spot.pier",
+      "day": [
+        ["spot.pier", "spot.shore"],
+        ["spot.shore", "spot.pier"],
+        ["spot.shore", "spot.bench"]
       ],
       "unlock": {
         "record": "rounds.job.fishing",
@@ -566,12 +680,8 @@
         "hat": "scarf"
       },
       "region": "region.meonmul",
-      "path": [
-        [430, 690],
-        [600, 680],
-        [600, 590],
-        [440, 590]
-      ],
+      "work": "spot.isle_sand",
+      "day": [["spot.isle_sand"], ["spot.isle_plaza", "spot.isle_sand"], ["spot.isle_inn"]],
       "unlock": {
         "record": "rounds.job.dive",
         "min": 1
@@ -673,11 +783,11 @@
         "hat": "none"
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [260, 575],
-        [150, 575],
-        [430, 575],
-        [430, 600]
+      "work": "spot.yard",
+      "day": [
+        ["spot.yard", "spot.yard", "spot.well"],
+        ["spot.yard", "spot.well"],
+        ["spot.well", "spot.bench"]
       ],
       "unlock": {
         "record": "rounds.job.workshop",
@@ -786,11 +896,11 @@
         "hat": "gat"
       },
       "region": "region.mulbitnaru",
-      "path": [
-        [700, 760],
-        [860, 760],
-        [860, 620],
-        [600, 740]
+      "work": "spot.corner",
+      "day": [
+        ["spot.bench", "spot.well", "spot.corner"],
+        ["spot.corner", "spot.bench"],
+        ["spot.bench", "spot.shore"]
       ],
       "unlock": {
         "record": "rounds.job.haggle",

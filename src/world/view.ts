@@ -35,14 +35,14 @@ import {
   isNeighborDone,
   showable,
   untoldHeart,
-  neighborsHere,
 } from '../core/neighbors';
+import { whereabouts, type Whereabouts } from '../core/whereabouts';
 import { hoursLeftOf } from '../core/time';
 import { firstRoundRate } from '../core/variety';
 import { backBlock, backedStage } from '../core/trade';
 import { crewAt, personOf } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
-import type { Condition, FeteDef, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
+import type { Condition, FeteDef, GameData, Look, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
 import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
@@ -161,7 +161,9 @@ export interface NeighborView {
   id: string;
   name: string;
   look: Look;
-  path: NeighborDef['path'];
+  /** 지금 있는 자리와 거기 함께 있는 이웃(core/whereabouts) */
+  at: readonly [number, number];
+  mate: string | null;
   /** 머리 위 표시: 지금 건넬 수 있음 ❗, 하트가 찼음 💗, 새 부탁 💬, 자랑할 것이 있음 ✨ */
   mark: string | null;
   /** 부탁이 없으면 하는 말. null이면 부탁을 듣는 창을 연다 */
@@ -458,8 +460,13 @@ function feteTalk(data: GameData, state: GameState): string[] {
   return [...(fete ? [fete.news] : []), ...(big ? [big] : [])];
 }
 
-function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
-  const { id, name, look, path } = def;
+function neighborView(
+  state: GameState,
+  data: GameData,
+  { id, at, mate }: Whereabouts,
+): NeighborView {
+  const def = data.neighborById[id]!;
+  const { name, look } = def;
   const favor = currentFavor(state, def);
   const lines = isNeighborDone(state, def) ? def.friend : def.later;
   const heard = favor !== null && isFavorHeard(state, def);
@@ -485,7 +492,8 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
     id,
     name,
     look,
-    path,
+    at,
+    mate,
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
@@ -504,7 +512,7 @@ export function neighborToVisit(
   state: GameState,
   data: GameData,
 ): { id: string; name: string; mark: string } | null {
-  const list = neighborsHere(state, data).map((n) => neighborView(state, data, n));
+  const list = whereabouts(state, data).map((n) => neighborView(state, data, n));
   const found = ['❗', '💗', '💬'].flatMap((m) => list.filter((n) => n.mark === m))[0];
   return found ? { id: found.id, name: found.name, mark: found.mark! } : null;
 }
@@ -681,7 +689,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       regionId === data.affairs.region
         ? affairKeeps(state, data).map(({ emoji, at: [x, y] }) => ({ emoji, x, y }))
         : [],
-    neighbors: neighborsHere(state, data).map((n) => neighborView(state, data, n)),
+    neighbors: whereabouts(state, data).map((n) => neighborView(state, data, n)),
     gossip: [
       ...feteTalk(data, state),
       ...skyTalk(data, state, day),

@@ -237,6 +237,8 @@ import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
 import { bigToHelp } from './bigWeather';
 import { CASE_STARS, caseHere } from './cases';
+import { feastBlock, feastGuests, feastPrice } from './feast';
+import { FEAST } from '../data/feast';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
@@ -2157,6 +2159,18 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.court.picks[id] = { to, day: before.clock.day };
     ctx.emit({ type: 'court/picked', id, to, friend: pick.wish[to] });
   },
+  'feast/hold': (draft, { plan }, ctx) => {
+    const { data, before } = ctx;
+    const block = feastBlock(before, data, plan);
+    if (block) return ctx.reject(block);
+    for (const id of plan.foods)
+      removeFromInventory(draft.inventory, id, FEAST.qty, (l) => !isSpoiled(data, id, l.age));
+    spend(draft, feastPrice(plan));
+    const guests = feastGuests(before, data, plan);
+    const first = guests.filter((id) => !before.feast.came.includes(id));
+    draft.feast = { last: before.clock.day, came: [...before.feast.came, ...first] };
+    ctx.emit({ type: 'feast/held', guests, first });
+  },
   'neighbor/greet': (draft, { id, gift }, ctx) => {
     const { data, before } = ctx;
     const block = greetBlock(before, data, id, gift);
@@ -2648,7 +2662,8 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       reputation: draft.player.reputation - was,
     });
   },
-  'talk/heard': (draft, { key, ouch }) => {
+  'talk/heard': (draft, { key, ouch, aside }) => {
+    if (aside) return noteSaid(draft, key);
     const stat = ouch ? 'odd.ouch' : 'odd.chat';
     draft.stats[stat] = (draft.stats[stat] ?? 0) + 1;
     if (!ouch) noteSaid(draft, key);

@@ -1,5 +1,6 @@
 /** 마을 사람의 말과 별명(M9-40d). 첫 화면에 필요 없어 콘텐츠 묶음이 아니라 창 묶음과 함께 받는다 */
 import names from './nicknames.json';
+import overheard from './overheard.json';
 import talk from './talk.json';
 
 export interface Voice {
@@ -22,6 +23,8 @@ export interface NicknameDef {
 
 /** 이웃의 ID이거나 이름 없는 사람의 말투 */
 export const VOICES = talk.voices as unknown as Record<string, Voice>;
+/** 두 이웃이 나누는 말: '이웃+이웃'(또는 '*') → [때, 앞사람 말, 뒷사람 말, …] */
+export const OVERHEARD: Record<string, string[][]> = overheard.pairs;
 /** 마을마다 걸어 다니는 이름 없는 사람(maps.json walkers의 차례) → 말투 */
 export const WALKERS: Record<string, string[]> = talk.walkers;
 export const NICKNAMES: readonly NicknameDef[] = names.list;

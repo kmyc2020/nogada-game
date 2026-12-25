@@ -1,0 +1,154 @@
+{
+  "note": "내가 여는 잔치(M9-40g 29다). 창 묶음과 함께 받는다. every = 며칠에 한 번, qty = 음식마다 드는 수, need = 이만큼 마음에 들면 온다(음식 하나 1, 놀이 2, 꾸밈 1), least = 적어도 이만큼은 온다. groups = 음식의 갈래(items가 먼저, 없으면 cats)",
+  "every": 10,
+  "qty": 2,
+  "need": 2,
+  "least": 2,
+  "groups": [
+    {
+      "id": "sweet",
+      "emoji": "🍯",
+      "name": "달달한 것",
+      "cats": [],
+      "items": [
+        "crop.melon",
+        "crop.rainbow_melon",
+        "crop.peach",
+        "crop.apple",
+        "crop.persimmon",
+        "crop.tangerine",
+        "crop.honey_rape",
+        "crop.honey_acacia",
+        "crop.honey_buckwheat",
+        "crop.honey_camellia",
+        "crop.honey_fruit",
+        "craft.plum_jar",
+        "craft.peach_jar",
+        "craft.apple_jar",
+        "craft.tangerine_jar",
+        "craft.dried_persimmon"
+      ]
+    },
+    {
+      "id": "fish",
+      "emoji": "🐟",
+      "name": "바다 것",
+      "cats": ["fish", "sea"],
+      "items": ["craft.dried_mackerel", "craft.dried_rockfish", "craft.dried_goby"]
+    },
+    {
+      "id": "green",
+      "emoji": "🥬",
+      "name": "밭과 산의 것",
+      "cats": ["crop", "herb"],
+      "items": [
+        "craft.dried_radish",
+        "craft.kimchi",
+        "craft.cucumber_pickle",
+        "craft.spinach_namul",
+        "craft.potato_pancake"
+      ]
+    },
+    {
+      "id": "bowl",
+      "emoji": "🍲",
+      "name": "따끈한 그릇",
+      "cats": ["meal"],
+      "items": []
+    }
+  ],
+  "plays": [
+    {
+      "id": "blossom",
+      "emoji": "🌸",
+      "name": "꽃잎 줍기",
+      "price": 100
+    },
+    {
+      "id": "river",
+      "emoji": "💦",
+      "name": "물장구",
+      "price": 100
+    },
+    {
+      "id": "moon",
+      "emoji": "🌕",
+      "name": "손잡고 돌기",
+      "price": 100
+    },
+    {
+      "id": "fire",
+      "emoji": "🎆",
+      "name": "불꽃 쏘기",
+      "price": 300
+    }
+  ],
+  "decors": [
+    {
+      "id": "flower",
+      "emoji": "💐",
+      "name": "꽃 항아리",
+      "price": 100
+    },
+    {
+      "id": "lantern",
+      "emoji": "🏮",
+      "name": "등불",
+      "price": 200
+    },
+    {
+      "id": "flag",
+      "emoji": "🎏",
+      "name": "오색 깃발",
+      "price": 100
+    },
+    {
+      "id": "screen",
+      "emoji": "🎴",
+      "name": "그림 병풍",
+      "price": 300
+    }
+  ],
+  "likes": {
+    "neighbor.dallae": {
+      "foods": ["green"],
+      "play": "moon",
+      "decor": "flower"
+    },
+    "neighbor.moru": {
+      "foods": ["bowl"],
+      "play": "fire",
+      "decor": "lantern"
+    },
+    "neighbor.salpi": {
+      "foods": ["green"],
+      "play": "blossom",
+      "decor": "flower"
+    },
+    "neighbor.ssuktteum": {
+      "foods": ["sweet"],
+      "play": "moon",
+      "decor": "screen"
+    },
+    "neighbor.noeul": {
+      "foods": ["fish"],
+      "play": "river",
+      "decor": "flag"
+    },
+    "neighbor.mulgyeol": {
+      "foods": ["fish"],
+      "play": "river",
+      "decor": "lantern"
+    },
+    "neighbor.daepae": {
+      "foods": ["bowl"],
+      "play": "fire",
+      "decor": "screen"
+    },
+    "neighbor.neoksal": {
+      "foods": ["sweet"],
+      "play": "blossom",
+      "decor": "flag"
+    }
+  }
+}

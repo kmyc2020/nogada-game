@@ -5,6 +5,7 @@
  */
 import { cue } from '../../audio/cue';
 import type { PetLook } from '../../core/pets';
+import type { FeastDecor } from '../../data/feast';
 import type { FeteDef, Look } from '../../data/schema';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
@@ -12,6 +13,7 @@ import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
 import type { PadFrame, Scene, SceneContext } from '../engine/types';
 import { box, lanternRow, words, write, type Ctx } from '../fair/frame';
+import { drawHome, yardItems } from './yard';
 
 export type FeteKind = FeteDef['kind'];
 export interface FetePlan {
@@ -20,6 +22,8 @@ export interface FetePlan {
   people: { name: string; look: Look; line: string }[];
   pets: { look: PetLook; sound: string }[];
   food: { emoji: string; name: string };
+  /** 내가 여는 잔치(M9-40g): 우리 집 마당이고, 상에 음식 셋이 오른다 */
+  yard?: { foods: string[]; decor: FeastDecor };
 }
 export interface FeteResult {
   ate: boolean;
@@ -445,7 +449,8 @@ export function createFeteScene(plan: FetePlan, ctx: SceneContext<FeteResult>): 
     render(g) {
       const calm = isCalm();
       const night = kind === 'moon' || kind === 'fire';
-      backdrop(g, kind, now, calm);
+      backdrop(g, kind, now, calm, !!plan.yard);
+      if (plan.yard) drawHome(g, plan.yard.decor, night, calm ? 0 : now);
       if (kind === 'river') river(g, now, calm);
       if (kind === 'moon') {
         g.strokeStyle = 'rgba(255,240,190,0.28)';
@@ -522,7 +527,11 @@ export function createFeteScene(plan: FetePlan, ctx: SceneContext<FeteResult>): 
           },
         }),
       );
-      items.push({ y: STALL.y + 8, draw: () => stall(g, plan.food.emoji, night, now, calm) });
+      items.push({
+        y: STALL.y + 8,
+        draw: () => stall(g, plan.yard?.foods ?? [plan.food.emoji], night, now, calm),
+      });
+      if (plan.yard) items.push(...yardItems(g, plan.yard.decor, night, calm ? 0 : now));
       if (kind === 'fire')
         items.push({ y: FIRE.y, draw: () => bonfire(g, FIRE.x, FIRE.y, now, calm) });
       for (const p of petals)
@@ -695,7 +704,7 @@ function crown(g: Ctx, x: number, y: number, n: number): void {
   }
 }
 
-function stall(g: Ctx, food: string, night: boolean, now: number, calm: boolean): void {
+function stall(g: Ctx, foods: readonly string[], night: boolean, now: number, calm: boolean): void {
   const { x, y } = STALL;
   shadow(g, x, y + 12, 38);
   g.fillStyle = '#8a5a32';
@@ -717,7 +726,7 @@ function stall(g: Ctx, food: string, night: boolean, now: number, calm: boolean)
     g.arc(x, y - 20, 46, 0, 7);
     g.fill();
   }
-  for (let i = 0; i < 3; i++) write(g, food, x - 20 + i * 20, y - 19, 19);
+  for (let i = 0; i < 3; i++) write(g, foods[i % foods.length]!, x - 20 + i * 20, y - 19, 19);
   if (calm) return;
   for (let i = 0; i < 3; i++) {
     const k = (now / 1700 + i / 3) % 1;
@@ -825,8 +834,9 @@ const LANDS: Record<
   fire: { sky: ['#0f1534', '#3a3560'], hill: '#4b5a80', ground: '#a9b6cf', dot: '#d8e1f0' },
 };
 
-function backdrop(g: Ctx, kind: FeteKind, now: number, calm: boolean): void {
-  const land = LANDS[kind];
+function backdrop(g: Ctx, kind: FeteKind, now: number, calm: boolean, yard: boolean): void {
+  // 집 잔치는 아무 철에나 여니 불꽃 놀이라도 눈밭이 아니다
+  const land = yard && kind === 'fire' ? { ...LANDS.moon, sky: LANDS.fire.sky } : LANDS[kind];
   const sky = g.createLinearGradient(0, 0, 0, 220);
   sky.addColorStop(0, land.sky[0]);
   sky.addColorStop(1, land.sky[1]);

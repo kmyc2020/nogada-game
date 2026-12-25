@@ -264,6 +264,14 @@ export const windowText = {
       '음식은 하루에 하나만 먹을 수 있고, 잠을 자면 힘이 사라져요.',
     ],
   },
+  /** 이웃이 지금 있는 곳(M9-40g) */
+  where: {
+    title: '이웃은 지금',
+    at: (spot: string) => `지금 ${spot}`,
+    away: (region: string) => `${region}에 산다`,
+    go: '걸어가기',
+    help: '누르면 그 이웃에게 걸어갑니다. 둘이 함께 있으면 무슨 말을 나누나 들어 보세요.',
+  },
   book: {
     title: '장부',
     day: '오늘',
