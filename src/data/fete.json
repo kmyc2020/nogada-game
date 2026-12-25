@@ -105,6 +105,12 @@
     "name": "손님 방명록",
     "after": 8
   },
+  "palace": {
+    "id": "prize.palace_shell",
+    "emoji": "🐚",
+    "name": "노래하는 소라",
+    "after": 10
+  },
   "birthdays": [
     {
       "id": "neighbor.dallae",

@@ -774,6 +774,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 68 },
     feast: { last: 0, came: [] },
   }),
+  // v68 → v69: 바닷속 용궁(M9-60b)
+  68: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 69 },
+    palace: { day: 0, lit: 0, helped: {} },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */
