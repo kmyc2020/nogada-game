@@ -42,7 +42,7 @@
     "requires": {
       "all": [
         {
-          "netWorth": 30000
+          "netWorth": 34000
         },
         {
           "record": "quests.completed",
@@ -74,7 +74,7 @@
       "all": [
         {
           "record": "money.earned",
-          "min": 100000
+          "min": 110000
         },
         {
           "reputation": 20

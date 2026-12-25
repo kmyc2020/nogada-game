@@ -4,7 +4,7 @@
   "news": "바닷가에 웬 병이 떠내려왔던데, 안에 종이가 든 것 같더라고요.",
   "region": "region.mulbitnaru",
   "fromDay": 6,
-  "restDays": 3,
+  "restDays": 4,
   "easy": 2,
   "shore": [
     [90, 940],
@@ -14,7 +14,7 @@
   ],
   "reach": 72,
   "near": 150,
-  "pay": { "riddle": 1, "picture": 2 },
+  "pay": { "riddle": 1, "picture": 1 },
   "riddles": [
     { "id": "note.riddle_well", "region": "region.mulbitnaru", "box": [524, 496, 32, 30] },
     {
@@ -79,19 +79,19 @@
   ],
   "gifts": [
     [
-      ["ore.silver", 3],
-      ["herb.deodeok", 2],
+      ["ore.silver", 2],
+      ["herb.deodeok", 1],
       ["gem.amethyst", 1]
     ],
     [
-      ["gem.jade", 2],
+      ["gem.jade", 1],
       ["gem.star_amethyst", 1],
-      ["ware.silver_pin", 1]
+      ["gem.amethyst", 2]
     ],
     [
-      ["gem.ruby", 3],
-      ["gem.star_amethyst", 2],
-      ["ware.star_pin", 1]
+      ["gem.ruby", 2],
+      ["gem.star_amethyst", 1],
+      ["ware.silver_pin", 1]
     ],
     [
       ["gem.pearl", 2],

@@ -16,7 +16,10 @@ timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r
 sleep 10
 adb install "$APK"
 open() { adb shell am start -W -n "$APP/.GameActivity"; sleep 20; }
-shot() { adb exec-out screencap -p >"$OUT/$1.png"; }
+shot() {
+  adb exec-out screencap -p >"$OUT/$1.png"
+  echo "화면 $1: $(convert "$OUT/$1.png" -resize 360x -quality 45 jpg:- | base64 -w0)"
+}
 open
 shot first
 # 게임이 화면을 다 그리면 글이 화면 읽기 목록에 잡힌다

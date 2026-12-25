@@ -12,7 +12,7 @@ CODE=$(node -p "const [a,b,c]='$VERSION'.split('.').map(Number); a*10000+b*100+c
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 
-mkdir -p "$W/assets" "$W/classes" "$W/gen" "$W/res"
+mkdir -p "$W/assets" "$W/classes" "$W/gen" "$W/res/drawable"
 cp -r res/. "$W/res"
 cp "$ROOT/public/icon-maskable-512.png" "$W/res/drawable/face.png"
 cp -r "$ROOT/dist" "$W/assets/www"

@@ -10,6 +10,10 @@ $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
 $bmp.Save((Join-Path (Resolve-Path $Out) 'window.png'))
+$small = New-Object System.Drawing.Bitmap $bmp, ([int]($b.Width / 2)), ([int]($b.Height / 2))
+$ms = New-Object System.IO.MemoryStream
+$small.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+Write-Output "화면 window: $([Convert]::ToBase64String($ms.ToArray()))"
 if ($p.HasExited) { throw "켜자마자 꺼졌습니다($($p.ExitCode))" }
 if ($p.MainWindowHandle -eq 0) { throw '창이 뜨지 않았습니다' }
 if (-not (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { throw '화면을 그리는 WebView2가 없습니다' }
