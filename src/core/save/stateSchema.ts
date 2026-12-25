@@ -667,7 +667,13 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     best: nonNeg,
     got: z.array(z.string()),
   }),
-
+  frost: z.strictObject({
+    day: nonNeg,
+    logs: nonNeg,
+    fish: z.record(z.string(), pos),
+    sled: nonNeg,
+    song: nonNeg,
+  }),
   home: z.strictObject({
     wide: nonNeg,
     put: z.record(z.string(), z.tuple([nonNeg, nonNeg])),

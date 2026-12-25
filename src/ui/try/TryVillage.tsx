@@ -25,6 +25,7 @@ import { weatherOn } from '../../core/world';
 import { whereabouts } from '../../core/whereabouts';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
+import { FROST } from '../../data/frost';
 import { PALACE } from '../../data/palace';
 import { SAND } from '../../data/sand';
 import { createGameStore } from '../../store/gameStore';
@@ -131,6 +132,24 @@ const PRESETS: Record<string, Preset> = {
     prepare(s, data) {
       PRESETS.sand!.prepare(s, data);
       Object.assign(s.sand, { dug: 4, stars: 4, water: 30 });
+    },
+  },
+  // 얼음 고장(M9-60d): 눈 고개에 가 본 뒤. full은 장작 하나면 잔치가 열린다
+  frost: {
+    place: 'place.sol_road',
+    prepare(s, data) {
+      PRESETS.sand!.prepare(s, data);
+      s.player.gradeId = 'grade.g5';
+      s.fields.days[FROST.field] = { day: 1, foes: [], nodes: [], rested: false, fed: false };
+    },
+  },
+  'frost.full': {
+    place: 'place.sol_road',
+    prepare(s, data) {
+      PRESETS.frost!.prepare(s, data);
+      addPet(s, data, 'pet.puppy', { exp: 0, locked: true });
+      s.pets.with = [s.pets.owned[0]!.no];
+      s.frost.logs = FROST.stages.at(-1)! - 1;
     },
   },
   // 바닷속 용궁(M9-60b): 용궁 문에 들어가 본 뒤의 깊은 자리. full은 다 밝힌 마을

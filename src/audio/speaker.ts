@@ -82,6 +82,12 @@ const NOTE = { do: 523, re: 587, mi: 659, sol: 784, la: 880, high: 1047 } as con
 const run = (o: Out, notes: readonly number[], step: number, vol: number, sec = 0.35) =>
   notes.forEach((hz, i) => tone(o, o.effects, hz, sec, vol, { at: i * step, type: 'triangle' }));
 
+/** 얼음을 두드린 맑은 소리 */
+const chime = (o: Out, hz: number) => {
+  tone(o, o.effects, hz, 0.9, 0.16);
+  tone(o, o.effects, hz * 2.76, 0.4, 0.04);
+};
+
 const CUES: Record<Cue, (o: Out) => void> = {
   tap: (o) => tone(o, o.effects, 620, 0.05, 0.07, { to: 480, type: 'triangle' }),
   no: (o) => tone(o, o.effects, 210, 0.16, 0.12, { to: 150, type: 'triangle' }),
@@ -101,6 +107,11 @@ const CUES: Record<Cue, (o: Out) => void> = {
     ] as const)
       tone(o, o.effects, 220 * k, 1.8, v);
   },
+  ice0: (o) => chime(o, NOTE.do),
+  ice1: (o) => chime(o, NOTE.re),
+  ice2: (o) => chime(o, NOTE.mi),
+  ice3: (o) => chime(o, NOTE.sol),
+  ice4: (o) => chime(o, NOTE.la),
   swing: (o) => puff(o, o.effects, 900, 0.14, 0.14, { to: 2600, q: 1.5, rise: 0.04 }),
   bow: (o) => {
     tone(o, o.effects, 210, 0.22, 0.2, { to: 120, type: 'triangle' });

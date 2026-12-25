@@ -15,6 +15,7 @@ const GROUNDS: Readonly<Record<string, Place>> = {
   mining: { ground: 'cave', sea: 0 },
   dive: { ground: 'under', sea: 0 },
   spa: { ground: 'snow', sea: 0 },
+  frost: { ground: 'snow', sea: 0 },
 };
 
 /** 열려 있는 판들. 숲에서 칼을 맞대면 숲 위에 판이 하나 더 열린다(M9-20c) */
