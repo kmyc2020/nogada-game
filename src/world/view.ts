@@ -48,6 +48,7 @@ import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
 import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
+import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
 import { NOTE_GOAL, AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
 import { daysToFair } from '../core/fair';
@@ -103,6 +104,8 @@ export interface WorldView {
   fair: number;
   /** 오늘의 명절(M9-40c). 이 마을에서 열릴 때만 */
   fete: FeteDef['kind'] | null;
+  /** 마을이 고른 것과 원님이 정한 것(M9-40h) */
+  court: CourtView | null;
   /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
   night: number | null;
   /** 붙은 명장 시험의 수 */
@@ -521,11 +524,13 @@ export function worldView(state: GameState, data: GameData): WorldView {
                   ? TODO_MARK[next.todo.kind]
                   : today && isTodaysPlace(state, data, place)
                     ? today.emoji
-                    : place.window.type === 'watch' && night === 0 && state.watch.won !== day
-                      ? '🌑'
-                      : fresh.has(place.id)
-                        ? TODO_MARK.fresh
-                        : null,
+                    : type === 'hall' && courtCalls(state, data)
+                      ? '⚖️'
+                      : place.window.type === 'watch' && night === 0 && state.watch.won !== day
+                        ? '🌑'
+                        : fresh.has(place.id)
+                          ? TODO_MARK.fresh
+                          : null,
     };
   }
   const soar = soarOf(state, data);
@@ -585,6 +590,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
     fete: fete?.kind ?? null,
+    court: regionId === data.court.region ? courtView(state, data) : null,
     night,
     passed: state.exams.passed.length,
     fair: fete ? data.fair.lanterns : Math.max(0, data.fair.lanterns - daysToFair(data, day)),

@@ -17,24 +17,32 @@ import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { text } from '../text.ko';
 import { bossName, Chip, Help, Meter, Tabs, useSay, type WindowProps } from '../village/kit';
+import { courtCalls } from '../../core/court';
+import { courtText } from '../courtText';
+import { CourtPanel } from './court';
 import { townText } from '../townText';
 
 const t = townText.town;
 const th = text.village.hall;
 
 export function HallWindow({ state, data }: WindowProps) {
-  const [tab, setTab] = useState<'grade' | 'reputation'>('grade');
+  const [tab, setTab] = useState<'grade' | 'reputation' | 'court'>(() =>
+    courtCalls(state, data) && promotionBlock(state, data) !== null ? 'court' : 'grade',
+  );
   return (
     <>
       <Tabs
         tabs={[
           { id: 'grade', emoji: '🎖️', label: th.tabs.grade },
           { id: 'reputation', emoji: '💬', label: th.tabs.reputation },
+          { id: 'court', emoji: '⚖️', label: courtText.tab },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 'grade' ? (
+      {tab === 'court' ? (
+        <CourtPanel state={state} data={data} />
+      ) : tab === 'grade' ? (
         <Grade state={state} data={data} />
       ) : (
         <Reputation state={state} data={data} />

@@ -12,6 +12,8 @@ import {
 } from '../../core/calendar';
 import { birthdayOn, isBirthday, nextFete } from '../../core/fete';
 import { isNeighborMet } from '../../core/neighbors';
+import { courtLeft, pickNow } from '../../core/court';
+import { courtText } from '../courtText';
 import { feteText } from '../feteText';
 import { happeningHere, isHappeningDone } from '../../core/happenings';
 import type { GameState } from '../../core/state';
@@ -114,6 +116,24 @@ export function FeteLine({ data, state }: { data: GameData; state: GameState }) 
       )}
       {left <= 3 && cake && <br />}
       {cake && <strong>🎂 {feteText.cakeIn(friend.name)}</strong>}
+    </p>
+  );
+}
+
+/** 원님 자리가 비었거나 마을이 하나를 물으면 알린다(M9-40h). news = 오늘 생긴 것만(날마다 다그치지 않는다) */
+export function CourtLine(p: { data: GameData; state: GameState; news?: boolean }) {
+  const { data, state } = p;
+  if (state.player.regionId !== data.court.region) return null;
+  const { clock, court } = state;
+  const calls =
+    courtLeft(state, data) === 0 && (!p.news || clock.day === court.day + data.court.every);
+  const pick = pickNow(state, data) !== null && (!p.news || dayInSeason(data, clock.day) === 1);
+  if (!calls && !pick) return null;
+  return (
+    <p data-testid="court-near">
+      {calls && <strong>⚖️ {courtText.line.court}</strong>}
+      {calls && pick && <br />}
+      {pick && <strong>🏗️ {courtText.line.pick}</strong>}
     </p>
   );
 }

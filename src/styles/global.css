@@ -2897,6 +2897,30 @@ a {
   border: 2px solid #8d6b45;
   border-radius: var(--radius);
 }
+.court-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.court-pick__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  height: auto;
+  white-space: normal;
+}
+.court-pick__side canvas {
+  width: 100%;
+  max-width: 200px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+}
+.court-pick__side small {
+  font-weight: normal;
+  line-height: 1.45;
+}
 .affair__canvas {
   display: block;
   width: 100%;

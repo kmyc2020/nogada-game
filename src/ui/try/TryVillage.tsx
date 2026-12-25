@@ -27,6 +27,7 @@ import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
+import { CASES } from '../../core/courtCases';
 import { walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
@@ -826,17 +827,42 @@ const feteTry = (name: string, data: GameData): Preset => {
   };
 };
 
+/** `?try=court`: 원님 자리, `?try=court.<다툼>`: 그 다툼부터, `?try=court.pick`: 철마다 하나 고르기, `?try=court.all`: 다 서 있는 마을(M9-40h) */
+const courtTry = (name: string): Preset => {
+  const id = name.split('.')[1];
+  return {
+    place: id?.startsWith('all') ? '' : 'place.hall',
+    prepare(s, data) {
+      s.player.reputation = 30;
+      s.clock.day = id === 'pick' ? data.game.calendar.seasonLength + 1 : 20;
+      s.happening = { ...NO_HAPPENING };
+      if (id === 'pick') s.player.reputation = 0;
+      else if (id === 'all' || id === 'all2') {
+        s.clock.day = 25;
+        for (const p of data.court.picks)
+          s.court.picks[p.id] = { to: id === 'all' ? 0 : 1, day: 1 };
+        for (const r of data.court.rules) s.court.rules[r.id] = r.options[id === 'all' ? 0 : 1]!;
+      } else if (id)
+        for (const c of CASES)
+          if (c.id !== `case.${id}`) s.court.cases[c.id] = { way: 2, right: true };
+    },
+  };
+};
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
     (/^(fete|birthday)/.test(fieldId ?? '')
       ? feteTry(fieldId!, data)
-      : fieldId === 'night'
-        ? nightTry
-        : (fieldId?.startsWith('affair.') ? affair : fieldId?.startsWith('note') ? noteTry : today)(
-            fieldId ?? '',
-            data,
-          ));
+      : fieldId?.startsWith('court')
+        ? courtTry(fieldId)
+        : fieldId === 'night'
+          ? nightTry
+          : (fieldId?.startsWith('affair.')
+              ? affair
+              : fieldId?.startsWith('note')
+                ? noteTry
+                : today)(fieldId ?? '', data));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

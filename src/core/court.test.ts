@@ -48,6 +48,13 @@ describe('다툼', () => {
   });
 });
 
+it('많이 묻는 쪽이 늘 거짓말쟁이인 것은 아니다', () => {
+  const lies = CASES.filter((c) => c.liar !== null);
+  const twice = lies.filter((c) => c.asks.filter((a) => a.to === c.liar).length === 2).length;
+  expect(twice / lies.length).toBeGreaterThan(0.3);
+  expect(twice / lies.length).toBeLessThan(0.7);
+});
+
 describe('원님 자리', () => {
   it('평판과 등급이 되어야 맡기고, 앉을 때까지 기다린다', () => {
     const s = start();

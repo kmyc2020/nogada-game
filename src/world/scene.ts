@@ -203,6 +203,20 @@ const askFete = (then: () => void) => {
     () => (askedFete = false),
   );
 };
+/** 마을이 고른 것과 원님이 정한 것(M9-40h). 있을 때만 받는다 */
+let courtArt: typeof import('./court') | null = null;
+let askedCourt = false;
+const askCourt = (then: () => void) => {
+  if (courtArt || askedCourt) return;
+  askedCourt = true;
+  import('./court').then(
+    (m) => {
+      courtArt = m;
+      then();
+    },
+    () => (askedCourt = false),
+  );
+};
 const LEGEND = PET_RANKS.indexOf('legend');
 
 export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle {
@@ -901,6 +915,11 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     if (view.fete) {
       askFete(() => paused && draw());
       if (feteArt) items.push(...feteArt.feteItems(g, view.fete, calm ? 0 : now));
+    }
+    if (view.court) {
+      askCourt(() => paused && draw());
+      if (courtArt)
+        items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
     for (const { at, art } of view.changes) {
       // 무지개는 하늘에 그린다

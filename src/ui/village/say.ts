@@ -1,7 +1,37 @@
 /** 마을에서 말을 걸었을 때의 한마디(M9-40d). 고르는 규칙은 core/talk */
+import { pickNow } from '../../core/court';
 import { pickSay, sayKey } from '../../core/talk';
 import type { GameData } from '../../data';
+import type { GameState } from '../../core/state';
 import type { GameStore } from '../../store/gameStore';
+import { moodOf, MOODS, PICKS, TALK_RIGHT, TALK_WRONG } from '../courtText';
+
+/** 고른 뒤 이만큼은 바라던 이웃이 그 이야기를 한다(M9-40h) */
+const FRESH = 6;
+/** 관아 마당과 철마다 고른 것을 두고 하는 말 */
+export function courtSays(state: GameState, data: GameData, who: string | number): string[] {
+  const { court, clock } = state;
+  if (state.player.regionId !== data.court.region) return [];
+  if (typeof who === 'string') {
+    const now = pickNow(state, data);
+    return data.court.picks.flatMap((p) => {
+      const side = p.wish.indexOf(who);
+      if (side < 0) return [];
+      const words = PICKS[p.options[side]!]!;
+      if (p === now) return [words.wish];
+      const got = court.picks[p.id];
+      if (!got || clock.day - got.day > FRESH) return [];
+      return [got.to === side ? words.happy : words.sulk];
+    });
+  }
+  const last = Object.values(court.cases).at(-1);
+  if (!last) return [];
+  const mood = moodOf(court);
+  return [
+    ...(clock.day - court.day <= 1 ? (last.right ? TALK_RIGHT : TALK_WRONG) : []),
+    ...(mood === null ? [] : MOODS[mood]!.lines),
+  ];
+}
 
 export function sayTo(
   game: GameStore,
@@ -15,7 +45,7 @@ export function sayTo(
     game.getState(),
     data,
     who,
-    list.filter((x) => !always.has(x)),
+    [...courtSays(game.getState(), data, who), ...list.filter((x) => !always.has(x))],
     list.filter((x) => always.has(x)),
   );
   // 말투가 없는 사람이면 있던 말을 차례로 한다

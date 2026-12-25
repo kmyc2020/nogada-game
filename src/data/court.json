@@ -54,27 +54,27 @@
     {
       "id": "pick.rail_school",
       "options": ["rail", "school"],
-      "wish": ["neighbor.mulgyeol", "neighbor.salpi"]
+      "wish": ["neighbor.noeul", "neighbor.dallae"]
     },
     {
       "id": "pick.mill_scarecrow",
       "options": ["mill", "scarecrow"],
-      "wish": ["neighbor.daepae", "neighbor.dallae"]
+      "wish": ["neighbor.daepae", "neighbor.ssuktteum"]
     },
     {
       "id": "pick.oven_snowman",
       "options": ["oven", "snowman"],
-      "wish": ["neighbor.neoksal", "neighbor.ssuktteum"]
+      "wish": ["neighbor.neoksal", "neighbor.salpi"]
     },
     {
       "id": "pick.sundial_cherry",
       "options": ["sundial", "cherry"],
-      "wish": ["neighbor.moru", "neighbor.noeul"]
+      "wish": ["neighbor.moru", "neighbor.dallae"]
     },
     {
       "id": "pick.swing_brook",
       "options": ["swing", "brook"],
-      "wish": ["neighbor.dallae", "neighbor.mulgyeol"]
+      "wish": ["neighbor.salpi", "neighbor.ssuktteum"]
     },
     {
       "id": "pick.sotdae_drum",
@@ -84,12 +84,12 @@
     {
       "id": "pick.feeder_chime",
       "options": ["feeder", "chime"],
-      "wish": ["neighbor.ssuktteum", "neighbor.neoksal"]
+      "wish": ["neighbor.daepae", "neighbor.neoksal"]
     },
     {
       "id": "pick.pinwheel_cairn",
       "options": ["pinwheel", "cairn"],
-      "wish": ["neighbor.salpi", "neighbor.daepae"]
+      "wish": ["neighbor.dallae", "neighbor.daepae"]
     }
   ]
 }
