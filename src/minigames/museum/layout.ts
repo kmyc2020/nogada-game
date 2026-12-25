@@ -103,7 +103,9 @@ export function buildHall(m: Museum): Hall {
           lord ? { ex, x: (at[k * 2]! + at[k * 2 + 1]!) / 2, w: 132 } : { ex, x: at[k]!, w: 64 },
         ),
       });
-      block(side === 'left' ? 0 : x, y - DEEP, CASE_W + 14, DEEP);
+      // 맨 윗줄 뒤는 어항에 가려 보이지 않으니 벽까지 막는다
+      const back = i + 2 >= list.length ? top + WALL_H - 8 : y - DEEP;
+      block(side === 'left' ? 0 : x, back, CASE_W + 14, y - back);
     });
     bottom = top;
   });
