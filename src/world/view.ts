@@ -49,11 +49,13 @@ import { affairHere, affairKeeps } from '../core/affairs';
 import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
 import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
+import { caseHere } from '../core/cases';
 import { feteOn, isBirthday } from '../core/fete';
 import {
   NOTE_GOAL,
   AFFAIR_GOAL,
   BIG_GOAL,
+  CASE_GOAL,
   HAPPENING_GOAL,
   patchSpot,
   type HappeningView,
@@ -141,6 +143,7 @@ export interface WorldView {
   happening: HappeningView | null;
   /** 이어지는 사건의 사람(M9-30h)과, 끝난 사건이 남긴 것 */
   affair: HappeningView | null;
+  probe: HappeningView | null;
   /** 떠내려온 쪽지가 든 병(M9-30i)과, 쪽지를 지녀 땅을 파 볼 수 있는지 */
   bottle: HappeningView | null;
   dig: boolean;
@@ -346,6 +349,22 @@ function bigHelpView(state: GameState, data: GameData): HappeningView | null {
   return { ...STANDING, key, kind: 'ready', emoji: def.things, x, y, look: def.look };
 }
 
+/** 수상한 사건: 부탁할 사람이 서 있다 */
+function caseView(state: GameState, data: GameData): HappeningView | null {
+  const def = caseHere(state, data);
+  return (
+    def && {
+      ...STANDING,
+      key: `${state.meta.seed}/${def.id}`,
+      kind: 'case',
+      emoji: def.emoji,
+      x: def.at[0],
+      y: def.at[1],
+      look: def.look,
+    }
+  );
+}
+
 /** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
 function bottleView(state: GameState, data: GameData): HappeningView | null {
   const at = bottleAt(state, data);
@@ -499,6 +518,8 @@ export function todaysGoal(
     if (big) return { emoji: big.def.emoji, name: big.def.name, placeId: BIG_GOAL };
     const tale = affairHere(state, data);
     if (tale) return { emoji: tale.def.emoji, name: tale.def.name, placeId: AFFAIR_GOAL };
+    const odd = caseHere(state, data);
+    if (odd) return { emoji: '🔍', name: odd.name, placeId: CASE_GOAL };
     return bottleAt(state, data) && { emoji: '🍾', name: data.notes.name, placeId: NOTE_GOAL };
   }
   const { emoji, name } = def;
@@ -647,6 +668,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     },
     happening: happeningView(state, data),
     affair: affairView(state, data),
+    probe: caseView(state, data),
     bottle: bottleView(state, data),
     dig: state.note.held,
     keeps:

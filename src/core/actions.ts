@@ -225,6 +225,8 @@ export type Action =
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
   /** 다가오는 큰 날씨를 마을과 함께 준비했다(M9-50a) */
   | { type: 'big/ready' }
+  /** 수상한 사건을 풀었다(M9-40f). stars = 이번에 받은 별 */
+  | { type: 'case/solve'; id: string; stars: number }
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
   /** 이웃의 생일을 축하한다. gift = 늘 줄 수 있는 것(core/fete FREE_GIFTS)이나 물건 ID */
   | { type: 'neighbor/greet'; id: string; gift: string }

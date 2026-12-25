@@ -5416,6 +5416,34 @@ export const feteSchema = z.strictObject({
 });
 export type FeteConfig = z.infer<typeof feteSchema>;
 
+// ── cases.json: 수상한 사건 여섯 편 (M9-40f, IDEAS 28가) ────────────────
+const caseSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  /** 부탁하는 사람이 서 있는 자리와 차림 */
+  at: point,
+  look: lookSchema,
+  /** 이 이웃들을 만난 뒤에 벌어진다 */
+  folk: z.array(contentId),
+  /** 풀면 가까워지는 이웃 */
+  friend: contentId.optional(),
+  /** 처음 풀면 받는 집 장식 */
+  prize: pieceSchema,
+});
+export type CaseDef = z.infer<typeof caseSchema>;
+/** unlock: 이만큼 알려진 뒤부터. restDays: 하나를 풀고 쉬는 날 */
+export const casesSchema = z.strictObject({
+  note,
+  region: contentId,
+  unlock: conditionSchema,
+  restDays: count,
+  reputation: count,
+  bond: count,
+  list: z.array(caseSchema).min(1),
+});
+export type CasesConfig = z.infer<typeof casesSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5558,6 +5586,7 @@ export interface RawGameData {
   notes: unknown;
   night: unknown;
   fete: unknown;
+  cases: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5620,5 +5649,6 @@ export const FILE_SCHEMAS = {
   notes: notesSchema,
   night: nightSchema,
   fete: feteSchema,
+  cases: casesSchema,
   ring: ringSchema,
 } as const;

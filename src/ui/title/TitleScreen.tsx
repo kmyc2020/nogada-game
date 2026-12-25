@@ -68,6 +68,7 @@ function Scenery({ data, state }: { data: GameData; state: GameState }) {
       onDig() {},
       onAffair: noop,
       onBig: noop,
+      onCase: noop,
       onNeighbor: noop,
     });
     return () => world.destroy();

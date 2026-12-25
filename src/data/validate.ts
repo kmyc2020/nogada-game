@@ -82,6 +82,7 @@ import {
   type AffairsConfig,
   type NotesConfig,
   type NightConfig,
+  type CasesConfig,
   type FeteConfig,
   type RingConfig,
   type FieldsConfig,
@@ -222,6 +223,7 @@ export interface GameData {
   notes: NotesConfig;
   night: NightConfig;
   fete: FeteConfig;
+  cases: CasesConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -308,6 +310,7 @@ const FILE_NAMES = {
   notes: 'notes.json',
   night: 'night.json',
   fete: 'fete.json',
+  cases: 'cases.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -486,6 +489,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
   const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
+  const cases = parseFile(FILE_SCHEMAS.cases, raw.cases, FILE_NAMES.cases, issues);
   const fete = parseFile(FILE_SCHEMAS.fete, raw.fete, FILE_NAMES.fete, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
@@ -549,6 +553,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !notes ||
     !night ||
     !fete ||
+    !cases ||
     !ring ||
     !fame ||
     !legends ||
@@ -2457,6 +2462,17 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     if (!itemById[k.gift.item])
       push(FILE_NAMES.world, `${at}.gift.item`, `없는 물건입니다: ${k.gift.item}`);
   });
+  // cases: 있는 마을과 이웃인지
+  if (!maps.maps.some((m) => m.region === cases.region))
+    push(FILE_NAMES.cases, 'region', '지도가 없는 지역입니다');
+  checkCondition(cases.unlock, FILE_NAMES.cases, 'unlock');
+  indexById(cases.list, FILE_NAMES.cases, (i) => `list[${i}]`, issues);
+  cases.list.forEach((c, i) => {
+    for (const id of [...c.folk, ...(c.friend ? [c.friend] : [])])
+      if (!neighbors.people.some((n) => n.id === id))
+        push(FILE_NAMES.cases, `list[${i}]`, `없는 이웃입니다: ${id}`);
+  });
+
   // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
   affairs.list.forEach((a, i) => {
     const file = FILE_NAMES.affairs;
@@ -3312,6 +3328,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       notes,
       night,
       fete,
+      cases,
       ring,
       fame,
       fameById,

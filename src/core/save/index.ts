@@ -170,6 +170,8 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
     problems.push(`이어지는 사건 ${state.affair.id}/${state.affair.step}`);
   for (const id of [...state.note.found, ...(state.note.id ? [state.note.id] : [])])
     if (!riddleOf(data, id) && !pictureOf(data, id)) problems.push(`쪽지 ${id}`);
+  for (const id of Object.keys(state.cases.done))
+    if (!data.cases.list.some((c) => c.id === id)) problems.push(`수상한 사건 ${id}`);
   for (const [siteId, recipeId] of Object.entries(state.workers.recipes)) {
     if (!data.workSiteById[siteId] || !data.recipeById[recipeId])
       problems.push(`공방 일손 ${siteId}=${recipeId}`);

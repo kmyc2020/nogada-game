@@ -1,0 +1,115 @@
+{
+  "note": "수상한 사건(M9-40f). 자국·말·답은 ui/caseText.ts. 앞에서부터 하나씩, folk를 모두 만난 뒤에 벌어진다",
+  "region": "region.mulbitnaru",
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "restDays": 3,
+  "reputation": 4,
+  "bond": 2,
+  "list": [
+    {
+      "id": "case.bell",
+      "name": "사라진 나루 종",
+      "emoji": "🔔",
+      "at": [396, 888],
+      "look": {
+        "shirt": "#4f7f8a",
+        "hat": "straw",
+        "beard": true
+      },
+      "folk": ["neighbor.moru", "neighbor.noeul", "neighbor.dallae"],
+      "friend": "neighbor.moru",
+      "prize": {
+        "id": "prize.case_bell",
+        "emoji": "🔔",
+        "name": "꼬마 나루 종"
+      }
+    },
+    {
+      "id": "case.scale",
+      "name": "무거워진 저울",
+      "emoji": "⚖️",
+      "at": [708, 736],
+      "look": {
+        "shirt": "#c98a3a",
+        "hat": "scarf"
+      },
+      "folk": ["neighbor.neoksal"],
+      "friend": "neighbor.neoksal",
+      "prize": {
+        "id": "prize.case_scale",
+        "emoji": "🐿️",
+        "name": "도토리 저울"
+      }
+    },
+    {
+      "id": "case.well",
+      "name": "밤마다 우는 우물",
+      "emoji": "🌙",
+      "at": [500, 560],
+      "look": {
+        "shirt": "#8a7fa0",
+        "hat": "scarf"
+      },
+      "folk": ["neighbor.dallae", "neighbor.salpi"],
+      "friend": "neighbor.dallae",
+      "prize": {
+        "id": "prize.case_well",
+        "emoji": "🎶",
+        "name": "우물 노래 족자"
+      }
+    },
+    {
+      "id": "case.shoes",
+      "name": "짝 잃은 신발",
+      "emoji": "👞",
+      "at": [240, 872],
+      "look": {
+        "shirt": "#5a6a8a",
+        "hat": "gat",
+        "beard": true
+      },
+      "folk": ["neighbor.dallae"],
+      "friend": "neighbor.dallae",
+      "prize": {
+        "id": "prize.case_shoes",
+        "emoji": "🐶",
+        "name": "강아지 짚신 침대"
+      }
+    },
+    {
+      "id": "case.crow",
+      "name": "걸어 다니는 허수아비",
+      "emoji": "🌾",
+      "at": [190, 484],
+      "look": {
+        "shirt": "#7f9a4a",
+        "hat": "straw"
+      },
+      "folk": ["neighbor.daepae", "neighbor.ssuktteum"],
+      "friend": "neighbor.daepae",
+      "prize": {
+        "id": "prize.case_crow",
+        "emoji": "🪹",
+        "name": "종다리 새집"
+      }
+    },
+    {
+      "id": "case.beard",
+      "name": "수염 난 초상화",
+      "emoji": "🖼️",
+      "at": [768, 410],
+      "look": {
+        "shirt": "#6a4f9a",
+        "hat": "gat"
+      },
+      "folk": [],
+      "prize": {
+        "id": "prize.case_beard",
+        "emoji": "🖼️",
+        "name": "수염 난 초상화"
+      }
+    }
+  ]
+}
