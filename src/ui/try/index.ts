@@ -32,7 +32,7 @@ const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow|burst|abyss|trial
 
 /** 준비된 마을에 세우는 것(TryVillage). 여기에도 없는 이름이면 맛보기가 아니라 게임을 연다 */
 const VILLAGE =
-  /^((today|affair|note)\..+|(birthday|fete|big|court)(\..+)?|note|names|neighbors|feast|night|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/;
+  /^((today|affair|note)\..+|(birthday|fete|big|court)(\..+)?|note|names|neighbors|feast|night|palace(\.full)?|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/;
 
 export function loadTry(name: string): Promise<Try | null> {
   if (FIELD.test(name)) return import('./TryField').then((m) => m.TryField);

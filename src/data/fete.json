@@ -111,6 +111,12 @@
     { "isle": "isle.totem", "id": "prize.isle_totem", "emoji": "🗿", "name": "꼬마 장승" },
     { "isle": null, "id": "prize.isle_map", "emoji": "🗺️", "name": "열 섬 바다 지도" }
   ],
+  "palace": {
+    "id": "prize.palace_shell",
+    "emoji": "🐚",
+    "name": "노래하는 소라",
+    "after": 10
+  },
   "birthdays": [
     {
       "id": "neighbor.dallae",

@@ -250,6 +250,7 @@ import { feastBlock, feastGuests, feastPrice } from './feast';
 import { FEAST } from '../data/feast';
 import { canSail, cargoBlock, cargoPay, cargoToday, clearFog, dealBlock, dealToday } from './sail';
 import { isleById, SAIL } from '../data/sail';
+import { palaceBlock } from './palace';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
@@ -2233,6 +2234,20 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
   'sail/fog': (draft, { fog }, ctx) => {
     draft.sail.fog = clearFog(ctx.before.sail.fog, fog);
+  },
+  'palace/help': (draft, { folk }, ctx) => {
+    const { data, before } = ctx;
+    const block = palaceBlock(before, folk);
+    if (block) return ctx.reject(block);
+    const { id, after } = data.fete.palace;
+    const lit = Math.min(after, before.palace.lit + 1);
+    draft.palace = {
+      day: before.clock.day,
+      lit,
+      helped: { ...before.palace.helped, [folk]: (before.palace.helped[folk] ?? 0) + 1 },
+    };
+    const prize = lit === after && before.palace.lit < after ? id : null;
+    ctx.emit({ type: 'palace/helped', folk, lit, prize });
   },
   'neighbor/greet': (draft, { id, gift }, ctx) => {
     const { data, before } = ctx;

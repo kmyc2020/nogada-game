@@ -5443,6 +5443,8 @@ export const feteSchema = z.strictObject({
   guestbook: pieceSchema.extend({ after: count }),
   /** 바다의 섬(data/sail)에 처음 닿으면 받는 집 장식. isle이 null이면 섬 열 곳을 다 찾았을 때 */
   isles: z.array(pieceSchema.extend({ isle: contentId.nullable() })),
+  /** 바닷속 용궁(core/palace)에서 부탁을 이만큼 들어 산호 마을을 다 밝히면 받는 집 장식 */
+  palace: pieceSchema.extend({ after: count }),
   /** 이웃 ID와 생일 */
   birthdays: z.array(z.strictObject({ id: contentId, season: contentId, day: count })),
 });

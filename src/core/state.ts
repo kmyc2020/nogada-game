@@ -28,6 +28,7 @@ import type { WaysState } from './ways';
 import { NEW_CASES, type CasesState } from './cases';
 import { NEW_FEAST, type FeastState } from './feastState';
 import { NEW_SAIL, type SailState } from './sailState';
+import { NEW_PALACE, type PalaceState } from './palaceState';
 import { NEW_FETE, type FeteState } from './fete';
 import { NEW_DIARY, type DiaryState } from './diaryState';
 import { NEW_COURT, type CourtState } from './court';
@@ -44,7 +45,7 @@ import type { PetsDayReport } from './postWork';
 import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 70;
+export const SAVE_VERSION = 71;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -428,6 +429,7 @@ export interface GameState {
   feast: FeastState;
   /** 내 배로 바다(M9-60a) */
   sail: SailState;
+  palace: PalaceState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -566,6 +568,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     court: structuredClone(NEW_COURT),
     feast: structuredClone(NEW_FEAST),
     sail: structuredClone(NEW_SAIL),
+    palace: structuredClone(NEW_PALACE),
     home: structuredClone(NEW_HOME),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),

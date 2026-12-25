@@ -952,7 +952,8 @@ interface MinigameHandle<Result> {
 
 **6단계 확장팩** (13~26시간)
 - [x] M9-60a 섬 찾아다니기(38가)·뱃길 장사(38나) (v1.22.0, 저장 70 `sail`): 나루터에서 배를 몬다. 규칙 `core/sail`, 판 `minigames/sail`(짐은 `cargo.ts`), 섬은 `data/sail.json`, 맛보기 `?try=sail`·`sail.cargo`·`sail.cat`
-- [ ] M9-60 바닷속 용궁(37가) → 모래 고장(37나) → 북쪽 얼음 고장(37다)
+- [x] M9-60b 바닷속 용궁(37가) (v1.23.0, 저장 71 `palace`): 용궁 문에 들어가 본 뒤 깊은 자리에서 거북을 탄다. 하루에 부탁 하나로 산호 마을이 다섯 단계로 밝아진다. 규칙 `core/palace`, 판 `minigames/palace`, 맛보기 `?try=palace`·`palace.full`
+- [ ] M9-60 모래 고장(37나) → 북쪽 얼음 고장(37다)
 
 ---
 

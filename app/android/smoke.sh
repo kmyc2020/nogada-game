@@ -25,6 +25,17 @@ shot() {
 why() {
   adb logcat -d -b main,system,crash | grep -E "nogada|FATAL|Fatal signal|has died|lowmemorykiller" | tail -60 | cut -c1-260
 }
+# 앱이 살아 있는지. 막 켠 가짜 휴대폰은 구글 서비스가 스스로 갱신하며 죽고, 그 글꼴을 쓰던 앱을 안드로이드가 함께 닫는다.
+# 기록에 그 까닭이 적혀 있을 때만 한 번 다시 연다. 다른 까닭으로 죽었으면 실패다
+alive() {
+  adb shell pidof "$APP" && return
+  adb logcat -d | grep "Killing [0-9]*:$APP/.*depends on provider com.google.android.gms/" >/dev/null || { why; exit 1; }
+  echo '구글 서비스가 갱신되며 함께 닫혀 다시 엽니다'
+  adb logcat -c
+  open
+  shot "$1-again"
+  adb shell pidof "$APP" || { why; exit 1; }
+}
 open
 shot first
 # 게임이 화면을 다 그리면 글이 화면 읽기 목록에 잡힌다
@@ -34,17 +45,17 @@ for _ in 1 2 3; do
   sleep 5
 done
 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
-adb shell pidof "$APP" || { why; exit 1; }
+alive first
 if adb logcat -d | grep -E "FATAL EXCEPTION|CONSOLE.*(Uncaught|Error)"; then exit 1; fi
 # 껐다 켜도, 덮어 설치하고 켜도 열리는지
 adb shell am force-stop "$APP"
 open
 shot reopen
-adb shell pidof "$APP" || { why; exit 1; }
+alive reopen
 adb install -r "$APK"
 # 설치하자마자 열면 휴대폰이 옛 앱을 정리하면서 같이 닫는다
 sleep 10
 open
 shot update
-adb shell pidof "$APP" || { why; exit 1; }
+alive update
 grep -q '물빛나루' "$OUT/ui.xml"

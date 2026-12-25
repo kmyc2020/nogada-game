@@ -657,6 +657,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     day: nonNeg,
     cargo: nonNeg,
   }),
+  palace: z.strictObject({ day: nonNeg, lit: nonNeg, helped: z.record(z.string(), pos) }),
 
   home: z.strictObject({
     wide: nonNeg,
