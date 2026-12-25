@@ -50,8 +50,9 @@ export interface Setup {
 const ready = (page: Page) => page.waitForFunction(() => !!window.__nogadaTest);
 
 /** 게임을 열고 테스트 훅이 생길 때까지 기다린다 */
-export async function openGame(page: Page) {
-  await page.goto('./?test=1');
+/** lands: 다시 짓느라 닫아 둔 네 고장의 문을 연다(M9-60). 저장과 규칙이 그대로인지 계속 본다 */
+export async function openGame(page: Page, opts: { lands?: boolean } = {}) {
+  await page.goto(opts.lands ? './?test=1&lands=1' : './?test=1');
   await ready(page);
 }
 

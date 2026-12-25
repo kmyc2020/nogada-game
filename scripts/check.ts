@@ -1,9 +1,9 @@
 /**
  * `npm run check` — main에 올리기 전에 꼭 통과해야 하는 검사(MT-01).
- *   빠른 것(타입·포맷·데이터·문서·빌드)을 한꺼번에 돌려 틀리면 바로 멈추고, 이어서 단위 테스트와 빠른 시뮬을 차례로 돌린다
- *   (둘 다 코어를 다 쓰므로 겹치면 오히려 늦고 시간 제한에 걸린다).
- *   단위 테스트와 시뮬은 입력(코드·데이터)이 같으면 결과도 늘 같다. 똑같은 입력으로 이미 통과했으면 다시 돌리지 않는다.
- *   `--fast`  고치는 동안: 빠른 것 + main과 달라진 코드에 걸린 단위 테스트만(시뮬을 돌려 보는 느린 테스트는 빼고)
+ *   빠른 것(타입·포맷·데이터·문서·빌드)을 한꺼번에 돌려 틀리면 바로 멈추고, 이어서 단위 테스트를 돌린다.
+ *   단위 테스트는 입력(코드·데이터)이 같으면 결과도 늘 같다. 똑같은 입력으로 이미 통과했으면 다시 돌리지 않는다.
+ *   경제 시뮬과 봇 시험(sim/)은 여기서 돌리지 않는다. 더할 것을 다 더한 뒤 손으로 한 번(sim.yml, 사용자 2026-12-25)
+ *   `--fast`  고치는 동안: 빠른 것 + main과 달라진 코드에 걸린 단위 테스트만
  *   `--force` 이미 통과한 것도 다시 돌린다
  * 실패한 검사만 출력을 모두 보인다.
  */
@@ -27,8 +27,6 @@ const args = process.argv.slice(2);
 const fast = args.includes('--fast');
 const force = args.includes('--force');
 
-/** 규칙·데이터·시뮬 코드 */
-const SIM_INPUTS = ['src/core', 'src/data', 'sim', 'package-lock.json'];
 const UNIT_INPUTS = [
   'src',
   'sim',
@@ -55,13 +53,10 @@ const slowSteps: Step[] = fast
   ? [
       {
         name: '달라진 단위 테스트',
-        run: "vitest run --changed origin/main --passWithNoTests --exclude 'sim/{targets,sim}*.test.ts'",
+        run: "vitest run --changed origin/main --passWithNoTests --exclude 'sim/**'",
       },
     ]
-  : [
-      { name: '단위 테스트', run: 'vitest run', inputs: UNIT_INPUTS },
-      { name: '빠른 시뮬', run: 'npm run -s sim:quick', inputs: SIM_INPUTS, skipTests: true },
-    ];
+  : [{ name: '단위 테스트', run: "vitest run --exclude 'sim/**'", inputs: UNIT_INPUTS }];
 
 /** 입력 파일들의 이름과 내용, Node 버전으로 만든 지문 */
 export function hashInputs(paths: readonly string[], skipTests = false, base = root): string {

@@ -46,7 +46,7 @@ test('식빵섬에 내려 숨은 고양이를 다 찾고 물건을 맞바꾼 뒤
 });
 
 test('나루터에서 짐을 골라 싣고 길을 고른 뒤 떠난다', async ({ page }) => {
-  await openGame(page);
+  await openGame(page, { lands: true });
   const s = structuredClone(await gameState(page));
   s.player.gradeId = 'grade.g3';
   s.sail.found = ['isle.cat', 'isle.jar', 'isle.gull'];

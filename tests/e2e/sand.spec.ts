@@ -14,7 +14,7 @@ const look = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect() as unknown) as Promise<Look>;
 
 test('상회 주인이 되면 낙타 행렬을 따라가고, 우물에서 물을 긷는다(M9-60c)', async ({ page }) => {
-  await openGame(page);
+  await openGame(page, { lands: true });
   await standIn(page, SAND.region);
   const grade = (id: string) =>
     page.evaluate((to) => {

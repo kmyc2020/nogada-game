@@ -6,12 +6,14 @@ import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { palaceText as t } from '../palaceText';
 import { Chip, Meter, useSay, type WindowProps } from '../village/kit';
+import { landsShut, Shut } from './shut';
 
 export function PalaceGate({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
   const { game } = useGameContext();
   const { say } = useSay();
   const [plan, setPlan] = useState<PalacePlan | null>(null);
   if (!isPalaceOpen(state)) return null;
+  if (landsShut()) return state.palace.lit ? <Shut land="palace" /> : null;
   const { after, name, emoji } = data.fete.palace;
   const { lit, helped } = state.palace;
   const done = helpedToday(state);

@@ -1,0 +1,75 @@
+# 경제 시뮬과 봇 시험. 손으로만 돌린다(Actions > 경제 시뮬 > Run workflow).
+# 재미가 확인되고 더할 것을 다 더한 뒤 한 번이면 된다. 무엇을 더할 때마다 돌리지 않는다(사용자, 2026-12-25).
+name: 경제 시뮬
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SIM_PARTS: 10
+
+jobs:
+  bots:
+    name: 봇 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:sim
+
+  sim:
+    name: 시뮬 ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run sim -- --part ${{ matrix.part }}/$SIM_PARTS --save parts/part-${{ matrix.part }}.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sim-part-${{ matrix.part }}
+          path: parts/
+          retention-days: 1
+
+  verdict:
+    name: 시뮬 판정
+    needs: sim
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: sim-part-*
+          path: parts
+      - name: 모아서 판정
+        run: npm run sim -- --merge parts
+      - name: 요약 남기기
+        if: always()
+        run: cat sim/out/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sim-summary
+          path: sim/out/
+          retention-days: 30

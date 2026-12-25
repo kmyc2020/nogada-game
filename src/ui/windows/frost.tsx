@@ -9,6 +9,7 @@ import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { frostText as t } from '../frostText';
 import { Chip, Meter, useSay, type WindowProps } from '../village/kit';
+import { landsShut, Shut } from './shut';
 
 const FULL = FROST.stages.length;
 
@@ -17,6 +18,7 @@ export function FrostCard({ state, data }: Pick<WindowProps, 'state' | 'data'>) 
   const { say } = useSay();
   const [plan, setPlan] = useState<FrostPlan | null>(null);
   if (!frostOpen(state)) return null;
+  if (landsShut()) return state.frost.logs ? <Shut land="frost" /> : null;
   const stage = frostStage(state.frost.logs);
   const enter = () =>
     setPlan({

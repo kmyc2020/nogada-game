@@ -6,7 +6,7 @@ paths:
 # 콘텐츠 데이터
 
 - 스크립트로 고칠 때는 `json.dumps(…, indent=2)` 뒤 prettier(`fields.json`만 한 줄로 쓴 뒤 prettier). 반대로 하면 파일이 통째로 바뀐다
-- 바꾼 뒤 `npm run validate:data`. 밸런스 수치면 걸린 목표를 `npm run sim:focus -- <목표 ID>`
+- 바꾼 뒤 `npm run validate:data`. 밸런스 수치를 바꿔도 시뮬은 돌리지 않는다(`.claude/rules/sim.md`)
 - 필드 설명의 원본은 `schema.ts` 주석이다. 필드를 더하면 주석을 달고 `validate.ts`(서로 가리키는 ID 검사)·`raw.ts`도 함께 고친다
 - ID·조건·효과 쓰는 법과 콘텐츠 더하는 순서는 `docs/DATA.md`
 - 배포된 ID는 바꾸거나 지우지 않는다. 안 쓰게 되면 `deprecated: true`

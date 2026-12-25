@@ -7,12 +7,14 @@ import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { sandText as t } from '../sandText';
 import { Chip, useSay, type WindowProps } from '../village/kit';
+import { landsShut, Shut } from './shut';
 
 export function SandCard({ state, data }: Pick<WindowProps, 'state' | 'data'>) {
   const { game } = useGameContext();
   const { say } = useSay();
   const [plan, setPlan] = useState<SandPlan | null>(null);
   const block = sandBlock(state, data);
+  if (landsShut()) return state.sand.day ? <Shut land="sand" /> : null;
   const go = () => {
     if (game.dispatch({ type: 'sand/go' }).some((e) => e.type === 'action/rejected')) return;
     const now = game.getState();

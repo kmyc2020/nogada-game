@@ -10,7 +10,7 @@ const look = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect() as unknown) as Promise<Look>;
 
 test('눈 고개에 가 본 뒤 얼음 고장에 가서 화롯불에 장작을 넣는다(M9-60d)', async ({ page }) => {
-  await openGame(page);
+  await openGame(page, { lands: true });
   await standIn(page, 'region.soljae');
   await visit(page, 'place.sol_road');
   await expect(page.getByTestId('sand')).toBeVisible();

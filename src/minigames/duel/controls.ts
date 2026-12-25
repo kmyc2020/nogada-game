@@ -75,6 +75,8 @@ export class Controls {
   /** 달릴 수 있는 곳: 글쇠를 누르고 있으면 달리고, 짧게 눌렀다 떼면 구른다. 화면에는 달리기 단추 */
   strides = false;
   private readonly runKey = new RunKey();
+  /** 이 판에서 쓰는 단추만. 없는 단추 자리는 공격으로 듣는다 */
+  only: readonly ButtonId[] | null = null;
   /** 이번에 누르고 뗀 곳(roaming일 때) */
   tap: { x: number; y: number } | null = null;
   /** 단추가 옮겨 간 거리. 360×640보다 큰 판에서 아래 구석에 붙인다 */
@@ -264,6 +266,7 @@ export class Controls {
     for (const id of Object.keys(BUTTONS) as ButtonId[]) {
       if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
       if (id === 'run' && !this.strides) continue;
+      if (this.only && !this.only.includes(id)) continue;
       const b = this.button(id);
       const off = Math.hypot(p.x - b.x, p.y - b.y) - b.r;
       if (off <= least) [best, least] = [id, off];

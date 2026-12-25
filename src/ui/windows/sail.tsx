@@ -20,6 +20,7 @@ import { Dialog } from '../components/Dialog';
 import { formatMoney } from '../format';
 import { ISLES, sailText as t } from '../sailText';
 import { useSay } from '../village/kit';
+import { landsShut, Shut } from './shut';
 
 type P = { state: GameState; data: GameData };
 
@@ -101,6 +102,7 @@ export function SailOpen({ state, data }: P) {
   const [out, setOut] = useState<'sea' | CargoOrder | null>(null);
   const [picking, setPicking] = useState(false);
   if (!canSail(state, data)) return null;
+  if (landsShut()) return state.sail.found.length ? <Shut land="sail" /> : null;
   const block = cargoBlock(state, data);
   const c = t.cargo;
   return (

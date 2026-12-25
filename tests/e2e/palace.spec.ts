@@ -22,7 +22,7 @@ const look = (page: Page) =>
 test('용궁 문에 들어가 본 뒤에야 거북이 기다리고, 산호 마을에서 부탁을 들어 밝힌다(M9-60b)', async ({
   page,
 }) => {
-  await openGame(page);
+  await openGame(page, { lands: true });
   await standIn(page, PALACE.region);
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
