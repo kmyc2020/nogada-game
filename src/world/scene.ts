@@ -34,6 +34,7 @@ import {
 } from './art';
 import {
   AFFAIR_GOAL,
+  BIG_GOAL,
   NOTE_GOAL,
   createHappening,
   HAPPENING_GOAL,
@@ -98,6 +99,8 @@ export interface WorldOptions {
   onTrade(): void;
   /** 이어지는 사건의 사람에게 말을 걸었다(M9-30h) */
   onAffair(): void;
+  /** 큰 날씨를 함께 준비하자는 사람에게 말을 걸었다(M9-50a) */
+  onBig(): void;
   /** 떠내려온 병을 주웠다 / 쪽지를 지닌 채 여기를 파 본다(M9-30i) */
   onNote(): void;
   onDig(x: number, y: number): void;
@@ -187,6 +190,20 @@ const askAwe = () => {
   import('./awe').then(
     (m) => (aweArt = m),
     () => (askedAwe = false),
+  );
+};
+/** 큰 날씨가 온 마을(M9-50a). 그 며칠에만 받는다 */
+let bigArt: typeof import('./bigArt') | null = null;
+let askedBig = false;
+const askBig = (then: () => void) => {
+  if (bigArt || askedBig) return;
+  askedBig = true;
+  import('./bigArt').then(
+    (m) => {
+      bigArt = m;
+      then();
+    },
+    () => (askedBig = false),
   );
 };
 /** 명절날의 마을 꾸밈(M9-40c). 그날에만 받는다 */
@@ -318,7 +335,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function setNear() {
     near = placeNear(def, me)?.id ?? null;
     // 문 앞보다 오늘의 일이 더 가까우면 그것부터
-    const near2 = [todays, tales, bottle].flatMap((t) => t.reach(me, clock) ?? []);
+    const near2 = [todays, tales, bottle, bigs].flatMap((t) => t.reach(me, clock) ?? []);
     const hap = near2.sort((a, b) => a.d - b.d)[0];
     const door = near ? placeOf(near)! : null;
     const doorD = door ? Math.hypot(door.at[0] - me.x, door.at[1] - me.y) : Infinity;
@@ -405,15 +422,26 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     throwAt: () => {},
   });
   bottle.setView(view.bottle);
+  /** 큰 날씨 준비(M9-50a) */
+  const bigs = createHappening({
+    map: () => map,
+    onDo: () => {},
+    onTrade: opts.onBig,
+    burst: () => {},
+    throwAt: () => {},
+  });
+  bigs.setView(view.bigHelp);
   const GOALS: Record<string, typeof todays> = {
     [HAPPENING_GOAL]: todays,
     [AFFAIR_GOAL]: tales,
     [NOTE_GOAL]: bottle,
+    [BIG_GOAL]: bigs,
   };
   const useHappening = () => {
     if (target?.kind !== 'happening') return;
     const { verb } = target;
-    (verb === 'listen' ? tales : verb === 'read' ? bottle : todays).use(me, clock);
+    const who = { listen: tales, read: bottle, ready: bigs }[verb as string] ?? todays;
+    who.use(me, clock);
   };
   /** 목표 이름 → 서야 할 자리 */
   const standOf = (id: string) => GOALS[id]?.stand(clock) ?? null;
@@ -902,6 +930,10 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       askFete(() => paused && draw());
       if (feteArt) items.push(...feteArt.feteItems(g, view.fete, calm ? 0 : now));
     }
+    if (view.big) {
+      askBig(() => paused && draw());
+      if (bigArt) items.push(...bigArt.bigItems(g, view.big, def, calm ? 0 : now));
+    }
     for (const { at, art } of view.changes) {
       // 무지개는 하늘에 그린다
       if (art === 'rainbow') continue;
@@ -1051,6 +1083,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       ...acts.items(g),
       ...todays.items(g, now),
       ...tales.items(g, now),
+      ...bigs.items(g, now),
       ...bottle.items(g, now),
     );
     for (const k of view.keeps)
@@ -1064,6 +1097,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
     acts.drawBits(g, now);
+    if (view.big && !calm) bigArt?.drawBigAir(g, view.big, rect, now);
     if (view.fete && !calm) feteArt?.drawFeteAir(g, view.fete, rect, now);
 
     // 구름섬 위에는 비도 눈도 오지 않는다
@@ -1119,6 +1153,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     for (const sign of [
       ...todays.signs(me, clock),
       ...tales.signs(me, clock),
+      ...bigs.signs(me, clock),
       ...bottle.signs(me, clock),
     ])
       drawBadge(rect, sign, sign.emoji);
@@ -1205,6 +1240,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);
     tales.update(me, dt, clock);
+    bigs.update(me, dt, clock);
     bottle.update(me, dt, clock);
     setNear();
     moveCamera(dt);
@@ -1230,6 +1266,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       view = next;
       todays.setView(view.happening);
       tales.setView(view.affair);
+      bigs.setView(view.bigHelp);
       bottle.setView(view.bottle);
       if (!moved) placeNeighbors();
       // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다

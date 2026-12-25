@@ -20,6 +20,7 @@ import {
 } from './grove';
 import {
   addHandlers,
+  setKeeper,
   outingOf,
   passMinutes,
   crossTo,
@@ -234,7 +235,9 @@ import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
+import { bigToHelp } from './bigWeather';
 import { feteOn, greetBlock, isFreeGift } from './fete';
+import { keepDiary } from './diary';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -2080,6 +2083,15 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.flags[ENDING_FLAG] = true;
     ctx.emit({ type: 'ending/seen' });
   },
+  'big/ready': (draft, _, ctx) => {
+    const { data, before } = ctx;
+    const big = bigToHelp(before, data);
+    if (!big) return ctx.reject('nothing-here');
+    draft.diary.ready[big.def.id] = big.start;
+    const { reputation } = data.world.big;
+    changeReputation(draft, data, reputation);
+    ctx.emit({ type: 'big/readied', id: big.def.id, reputation });
+  },
   'fete/enjoy': (draft, { ate, played }, ctx) => {
     const { data, before } = ctx;
     const { day } = before.clock;
@@ -3000,3 +3012,4 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
 };
 addHandlers(late);
+setKeeper(keepDiary);

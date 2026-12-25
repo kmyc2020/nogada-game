@@ -110,6 +110,10 @@ export function drawNode(
 ) {
   const dx = shake * 3;
   shadow(g, x, y + 10, 20);
+  if (art === 'log' || art === 'spring' || art === 'persimmon') {
+    drawGift(g, art, x + dx, y, item);
+    return;
+  }
   if (art === 'mushroom') {
     disc(g, x - 11 + dx, y + 8, 8, '#4c7d39');
     disc(g, x + 11 + dx, y + 8, 8, '#639a4b');
@@ -149,6 +153,81 @@ export function drawNode(
   disc(g, x + dx, y - 9, 15, '#639a4b');
   emojiAt(g, item, x - 7 + dx, y - 5, 12);
   emojiAt(g, item, x + 8 + dx, y + 1, 12);
+}
+
+/** 큰 날씨가 지나간 자리(M9-50a): 쓰러진 고목, 작은 샘, 까치밥을 남긴 감나무 */
+function drawGift(g: Ctx, art: 'log' | 'spring' | 'persimmon', x: number, y: number, item: string) {
+  if (art === 'log') {
+    g.lineCap = 'round';
+    for (const [color, w, dy] of [
+      ['#5a3b22', 24, 2],
+      ['#8a6238', 17, -1],
+      ['#a67c4a', 5, -6],
+    ] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x - 32, y + dy + 4);
+      g.lineTo(x + 28, y + dy - 4);
+      g.stroke();
+    }
+    disc(g, x + 31, y - 4, 11, '#5a3b22');
+    disc(g, x + 31, y - 4, 9, '#e0be88');
+    disc(g, x + 31, y - 4, 5.5, '#c79b62');
+    disc(g, x + 31, y - 4, 2.5, '#8a6238');
+    for (const [dx, dy] of [
+      [-30, -10],
+      [-38, -2],
+      [-12, -14],
+    ] as const)
+      disc(g, x + dx, y + dy, 7, '#5c9c55');
+    return;
+  }
+  if (art === 'spring') {
+    g.fillStyle = '#8b8577';
+    g.beginPath();
+    g.ellipse(x, y + 5, 34, 17, 0, 0, 7);
+    g.fill();
+    g.fillStyle = '#5fb3dc';
+    g.beginPath();
+    g.ellipse(x, y + 4, 28, 12.5, 0, 0, 7);
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.75)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(x - 3, y + 4, 14, 5.5, 0, 0, 7);
+    g.stroke();
+    emojiAt(g, item, x - 27, y - 7, 21);
+    emojiAt(g, item, x + 27, y - 4, 18);
+    return;
+  }
+  g.strokeStyle = '#6d4a2c';
+  g.lineCap = 'round';
+  g.lineWidth = 8;
+  g.beginPath();
+  g.moveTo(x, y + 9);
+  g.lineTo(x, y - 24);
+  g.stroke();
+  g.lineWidth = 4;
+  g.beginPath();
+  g.moveTo(x, y - 14);
+  g.lineTo(x - 24, y - 36);
+  g.moveTo(x, y - 20);
+  g.lineTo(x + 23, y - 42);
+  g.moveTo(x, y - 22);
+  g.lineTo(x - 2, y - 52);
+  g.stroke();
+  for (const [dx, dy] of [
+    [-24, -31],
+    [-12, -22],
+    [22, -36],
+    [12, -26],
+    [-2, -47],
+  ] as const) {
+    disc(g, x + dx, y + dy, 6.5, '#e8752a');
+    disc(g, x + dx - 1.5, y + dy - 2, 2, '#ffc48a');
+    disc(g, x + dx, y + dy - 6, 2.4, '#5c8a45');
+  }
 }
 
 /** 나무 궤짝 */

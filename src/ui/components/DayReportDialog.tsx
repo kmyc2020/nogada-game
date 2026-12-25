@@ -6,6 +6,9 @@ import { marketCell } from '../../core/market';
 import { eventsOn, rumorsOn } from '../../core/world';
 import { spoilingTomorrow } from '../../core/todo';
 import { isItemKnown } from '../../core/region';
+import { pagesOn } from '../../core/diary';
+import { DIARY } from '../../data/diary';
+import { diaryText } from '../diaryText';
 import type { DayReport, GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -13,6 +16,7 @@ import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { Dialog } from './Dialog';
 import {
+  BigLine,
   FeteLine,
   ForecastLine,
   HappeningLine,
@@ -46,6 +50,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
   const season = seasonOf(data, report.next.day);
   const prices = priceChanges(state, data);
   const spoilSoon = spoilingTomorrow(state, data);
+  const fresh = pagesOn(state, report.day);
   const isLatest = state.clock.day === report.next.day;
 
   return (
@@ -253,6 +258,12 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
         </div>
       )}
 
+      {fresh.length > 0 && (
+        <p class="notice notice--celebrate" data-testid="report-diary">
+          {diaryText.news(fresh.map((id) => DIARY.find((d) => d.id === id)!.title).join(', '))}
+        </p>
+      )}
+
       <h3 class="section-title">{t.next}</h3>
       <p data-testid="report-next">
         {t.nextLine(
@@ -274,6 +285,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       <WeatherLine data={data} fate={state.meta} day={report.next.day} />
       <SkyLine data={data} fate={state.meta} day={report.next.day} />
       {isLatest && <FeteLine data={data} state={state} />}
+      {isLatest && <BigLine data={data} state={state} />}
       {isLatest && <NightLine data={data} state={state} />}
       {isLatest && <HappeningLine data={data} state={state} />}
       {isLatest && <ForecastLine data={data} fate={state.meta} day={report.next.day} />}
