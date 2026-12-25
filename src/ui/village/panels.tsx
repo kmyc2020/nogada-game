@@ -29,6 +29,7 @@ import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
 import {
   BigLine,
+  WayLine,
   CourtLine,
   FeteLine,
   ForecastLine,
@@ -417,6 +418,7 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
         <SkyLine data={data} fate={state.meta} day={day} />
         <FeteLine data={data} state={state} />
         <BigLine data={data} state={state} />
+        <WayLine data={data} state={state} />
         <CourtLine data={data} state={state} />
         <NightLine data={data} state={state} />
         <HappeningLine data={data} state={state} />

@@ -17,6 +17,7 @@ import { lateText } from '../lateText';
 import { Dialog } from './Dialog';
 import {
   BigLine,
+  WayLine,
   CourtLine,
   FeteLine,
   ForecastLine,
@@ -287,6 +288,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       <SkyLine data={data} fate={state.meta} day={report.next.day} />
       {isLatest && <FeteLine data={data} state={state} />}
       {isLatest && <BigLine data={data} state={state} />}
+      {isLatest && <WayLine data={data} state={state} />}
       {isLatest && <CourtLine data={data} state={state} news />}
       {isLatest && <NightLine data={data} state={state} />}
       {isLatest && <HappeningLine data={data} state={state} />}

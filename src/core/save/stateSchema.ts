@@ -641,8 +641,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ),
     ready: z.record(z.string(), nonNeg),
   }),
-  ways: z.strictObject({ went: z.record(z.string(), pos) }),
   cases: z.strictObject({ day: nonNeg, done: z.record(z.string(), pos) }),
+  ways: z.strictObject({ went: z.record(z.string(), pos) }),
   court: z.strictObject({
     day: nonNeg,
     cases: z.record(z.string(), z.strictObject({ way: nonNeg, right: z.boolean() })),

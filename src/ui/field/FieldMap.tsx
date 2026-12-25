@@ -1,4 +1,5 @@
 /** 필드 지도: 숲길의 차례와, 지금 있는 곳의 작은 그림 */
+import { wayHere } from '../../core/ways';
 import { NoteChip } from '../windows/note';
 import { palsFor, palUses } from '../../core/jobs/pal';
 import { useLayoutEffect, useRef } from 'preact/hooks';
@@ -47,6 +48,7 @@ export function FieldMapDialog(props: {
   // 싸우다 말고 주문서로 빠져나갈 수는 없다
   const fighting = props.look?.phase === 'fight';
   const trip = fieldTripFor(game.getState(), data);
+  const way = wayHere(game.getState(), data);
   const tracks = trip?.tracks ? trip : null;
   // 세 발 까마귀(M8-08e)는 쪽지로만 아는 곳 말고는 모두 비춰 준다
   const scouted =
@@ -115,6 +117,7 @@ export function FieldMapDialog(props: {
             d.id,
           ),
         )}
+        {way && pin(way.look, way.emoji, way.id)}
         {field.work && pin(field.work.at, data.jobById[field.work.job]!.emoji, field.work.id)}
         {field.secrets
           .filter((s) => secretHere(game.getState(), data, s))

@@ -15,6 +15,8 @@ import { birthdayOn, isBirthday, nextFete } from '../../core/fete';
 import { isNeighborMet } from '../../core/neighbors';
 import { courtLeft, pickNow } from '../../core/court';
 import { courtText } from '../courtText';
+import { wayNews } from '../../core/ways';
+import { wayText } from '../wayText';
 import { feteText } from '../feteText';
 import { happeningHere, isHappeningDone } from '../../core/happenings';
 import type { GameState } from '../../core/state';
@@ -133,6 +135,17 @@ export function BigLine({ data, state }: { data: GameData; state: GameState }) {
       </strong>
       <br />
       <span class="muted">{news}</span>
+    </p>
+  );
+}
+
+/** 철이 막 바뀌어 새 길이 열렸으면 알린다(M9-50b) */
+export function WayLine({ data, state }: { data: GameData; state: GameState }) {
+  const way = wayNews(state, data);
+  if (!way) return null;
+  return (
+    <p data-testid="way-near" data-way={way.id}>
+      {way.emoji} <strong>{wayText.ways[way.id].news}</strong>
     </p>
   );
 }
