@@ -685,6 +685,32 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 58 },
     grove: { trees: [], animals: [], nextId: 1, hives: [] },
   }),
+  // v58 → v59: 일꾼의 이름(M9-30f). 이미 일하던 이들도 차례로 이름을 얻는다
+  58: (s) => {
+    const workers = s.workers as { crew: Record<string, unknown>[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 59 },
+      workers: {
+        ...workers,
+        crew: workers.crew.map((w, i) => ({
+          ...w,
+          // 사람마다 다르게: 24명을 5칸씩 건너뛰면 겹치지 않는다
+          who: `crew.p${String(((i * 5) % 24) + 1).padStart(2, '0')}`,
+          heard: 0,
+        })),
+      },
+      // 큰장 자리·이웃 밑천·내 상단(M9-30f)
+      trade: {
+        stalls: [null, null, null, null, null, null, null, null],
+        found: [],
+        stars: 0,
+        backed: {},
+        branches: {},
+        runs: {},
+      },
+    };
+  },
 };
 
 export class MigrationError extends Error {

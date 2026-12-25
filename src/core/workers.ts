@@ -9,12 +9,14 @@
  * - 정산 6단계: 일당을 현금 → 예금 순으로 낸다. 모자라면 늦게 온 일꾼부터 그만둔다(빚을 만들지 않음).
  */
 import type { GameData, RecipeDef, WorkSite } from '../data';
+import type { CrewPerson, CrewQuirk } from '../data/schema';
 import { hasGreenhouse, isCropInSeason } from './farm';
 import { villageChanges } from './hunts';
 import { addToInventory, removeFromInventory } from './inventory';
 import { isUnlocked, statValue } from './progression';
 import { draftStockAt, stockAt } from './region';
-import type { Rng } from './rng';
+import { deriveRng, type Rng } from './rng';
+import { headWorkers } from './trade';
 import type { GameState, Worker, WorkerDayReport, WorkerSiteReport } from './state';
 import { STAT } from './statIds';
 import { storageFree } from './storage';
@@ -35,16 +37,60 @@ export function crewAt(state: GameState, siteId: string): readonly Worker[] {
   return state.workers.crew.filter((w) => w.siteId === siteId);
 }
 
+// ── 이름과 버릇 (M9-30f) ───────────────────────────────────
+
+/** 셈에 쓰는 일꾼. who가 없으면 버릇 없는 보통 사람으로 친다 */
+export type Hand = Pick<Worker, 'days'> & Partial<Pick<Worker, 'who' | 'heard'>>;
+
+export const personOf = (data: GameData, who: string | undefined): CrewPerson | undefined =>
+  data.workers.people.find((p) => p.id === who);
+export const quirkOfHand = (data: GameData, w: Hand): CrewQuirk | undefined => {
+  const quirk = personOf(data, w.who)?.quirk;
+  return data.workers.quirks.find((q) => q.id === quirk);
+};
+
+/** 오늘 이 일터에 일을 찾아온 사람들. 이미 일하는 사람은 빠진다 */
+export function candidates(state: GameState, data: GameData, siteId: string): CrewPerson[] {
+  const busy = new Set([...state.workers.crew, ...headWorkers(state)].map((w) => w.who));
+  const pool = data.workers.people.filter((p) => !busy.has(p.id));
+  const rng = deriveRng(state.meta.seed, 'workers.pick', state.clock.day, 0, siteId);
+  const out: CrewPerson[] = [];
+  while (out.length < data.workers.pick && pool.length > 0)
+    out.push(...pool.splice(rng.int(0, pool.length - 1), 1));
+  return out;
+}
+
+/** 지금 들려줄 사연이 있는지 */
+export const hasStory = (data: GameData, w: Worker): boolean =>
+  w.days >= (data.workers.story.days[w.heard] ?? Infinity);
+export const isBonded = (data: GameData, w: Hand): boolean =>
+  (w.heard ?? 0) >= data.workers.story.days.length;
+
+/** 이 일터에서 이 사람이 보통 새내기의 몇 배를 하는지 */
+export function handPower(data: GameData, siteId: string, crew: readonly Hand[], w: Hand): number {
+  const quirk = quirkOfHand(data, w);
+  const songs = crew.reduce((n, x) => n + (quirkOfHand(data, x)?.mates ?? 0), 0);
+  const more =
+    (personOf(data, w.who)?.knack === siteId ? data.workers.knack : 0) +
+    (quirk?.output ?? 0) +
+    ((crew.length > 1 ? quirk?.pair : quirk?.alone) ?? 0) +
+    (isBonded(data, w) ? data.workers.story.bond : 0) +
+    songs;
+  return workerLevel(data, w).output * (1 + more);
+}
+
 /** 숙련 단계(일한 날 수로 오른다) */
-export function workerLevel(data: GameData, worker: Pick<Worker, 'days'>) {
+export function workerLevel(data: GameData, worker: Hand) {
   const { levels } = data.workers;
-  return levels.filter((l) => worker.days >= l.days).at(-1) ?? levels[0]!;
+  const days = worker.days * (quirkOfHand(data, worker)?.learn ?? 1);
+  return levels.filter((l) => days >= l.days).at(-1) ?? levels[0]!;
 }
 
 /** 하루 일당(냥) */
 export function workerWage(data: GameData, worker: Worker): number {
   const site = data.workSiteById[worker.siteId];
-  return site ? Math.round(site.wage * workerLevel(data, worker).wage) : 0;
+  const quirk = quirkOfHand(data, worker)?.wage ?? 0;
+  return site ? Math.round(site.wage * workerLevel(data, worker).wage * (1 + quirk)) : 0;
 }
 
 export function totalWage(state: GameState, data: GameData): number {
@@ -76,10 +122,10 @@ export function nextResource(
 export function siteOutput(
   data: GameData,
   site: WorkSite,
-  crew: readonly Pick<Worker, 'days'>[],
+  crew: readonly Hand[],
   left: number,
 ): number {
-  const hands = crew.reduce((n, w) => n + workerLevel(data, w).output, 0);
+  const hands = crew.reduce((n, w) => n + handPower(data, site.id, crew, w), 0);
   if (site.kind === 'craft') return site.output * hands;
   const ratio = left / site.resource.capacity;
   return Math.min(left, site.output * hands * Math.pow(ratio, data.workers.yieldPower));
@@ -89,7 +135,7 @@ export function siteOutput(
 export function steadyState(
   data: GameData,
   site: WorkSite,
-  crew: readonly Pick<Worker, 'days'>[],
+  crew: readonly Hand[],
 ): { ratio: number; output: number } {
   if (site.kind === 'craft') return { ratio: 1, output: siteOutput(data, site, crew, 0) };
   let left = site.resource.capacity;

@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData, type WorkSite } from '../data';
+import { CREW_STORIES } from '../ui/crewText';
 import type { Action } from './actions';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 import { storageCapacity, storageUsed } from './storage';
-import { nextResource, siteOutput, steadyState, totalWage } from './workers';
+import {
+  candidates,
+  handPower,
+  isBonded,
+  nextResource,
+  siteOutput,
+  steadyState,
+  totalWage,
+} from './workers';
 
 const data = getGameData();
 const FISH = 'worksite.fishery';
@@ -26,7 +35,7 @@ const reason = (r: ReturnType<typeof act>) =>
   r.events[0]?.type === 'action/rejected' ? r.events[0].reason : null;
 const sleep = (s: GameState) => act(s, { type: 'day/sleep' }).state;
 const crew = (n: number, siteId = FISH, days = 0) =>
-  Array.from({ length: n }, (_, i) => ({ id: i + 1, siteId, days }));
+  Array.from({ length: n }, (_, i) => ({ id: i + 1, siteId, days, who: '', heard: 0 }));
 const newbies = (n: number) => crew(n).map(() => ({ days: 0 }));
 
 describe('고용', () => {
@@ -62,7 +71,7 @@ describe('고용', () => {
     ).toBe('worker-limit');
     const s = act(g4(), hire).state;
     expect(s.player.money).toBe(100_000 - fishery.hireFee);
-    expect(s.workers.crew).toEqual([{ id: 1, siteId: FISH, days: 0 }]);
+    expect(s.workers.crew).toMatchObject([{ id: 1, siteId: FISH, days: 0, heard: 0 }]);
     const fired = act(s, { type: 'worker/fire', workerId: 1 }).state;
     expect(fired.workers.crew).toEqual([]);
     expect(reason(act(fired, { type: 'worker/fire', workerId: 1 }))).toBe('unknown-worker');
@@ -71,9 +80,66 @@ describe('고용', () => {
   });
 });
 
+describe('이름과 버릇 (M9-30f)', () => {
+  const start = g4();
+  it('날마다 다른 세 사람이 찾아오고, 온 사람만 고용할 수 있다', () => {
+    const came = candidates(start, data, FISH);
+    expect(new Set(came.map((p) => p.id)).size).toBe(3);
+    const away = data.workers.people.find((p) => !came.includes(p))!;
+    expect(reason(act(start, { type: 'worker/hire', siteId: FISH, who: away.id }))).toBe(
+      'unknown-worker',
+    );
+    const next = act(start, { type: 'worker/hire', siteId: FISH, who: came[2]!.id }).state;
+    expect(next.workers.crew[0]!.who).toBe(came[2]!.id);
+    // 이미 일하는 사람은 다시 찾아오지 않는다
+    expect(candidates(next, data, FISH)).not.toContain(came[2]);
+  });
+
+  it('사람마다 버릇이 하나씩 듣는다', () => {
+    const hand = (quirk: string) => ({
+      days: 0,
+      who: data.workers.people.find((p) => p.quirk === quirk && p.knack !== FISH)!.id,
+    });
+    const plain = { days: 0 };
+    const [loner, buddy] = [hand('loner'), hand('buddy')];
+    expect(handPower(data, FISH, [loner], loner)).toBeCloseTo(1.3);
+    expect(handPower(data, FISH, [loner, plain], loner)).toBeCloseTo(1);
+    expect(handPower(data, FISH, [buddy], buddy)).toBeCloseTo(1);
+    expect(handPower(data, FISH, [buddy, plain], buddy)).toBeCloseTo(1.12);
+    // 콧노래는 곁의 사람에게도 듣는다
+    expect(handPower(data, FISH, [hand('singer'), plain], plain)).toBeCloseTo(1.04);
+  });
+
+  it('오래 함께하면 사연을 하나씩 듣고, 다 들으면 단짝이 된다', () => {
+    const { days } = data.workers.story;
+    const at = (n: number) =>
+      g4(
+        (x) =>
+          void (x.workers.crew = [{ id: 1, siteId: FISH, days: n, who: 'crew.p02', heard: 0 }]),
+      );
+    const listen: Action = { type: 'worker/listen', workerId: 1 };
+    expect(reason(act(at(days[0]! - 1), listen))).toBe('already-done');
+    let s = at(days.at(-1)!);
+    for (const _ of days) s = act(s, listen).state;
+    const w = s.workers.crew[0]!;
+    expect(isBonded(data, w)).toBe(true);
+    expect(reason(act(s, listen))).toBe('already-done');
+    expect(handPower(data, FISH, [w], w)).toBeGreaterThan(
+      handPower(data, FISH, [w], { ...w, heard: 0 }),
+    );
+  });
+
+  it('모든 사람에게 사연이 셋씩 있다', () => {
+    for (const p of data.workers.people) expect(CREW_STORIES[p.id]).toHaveLength(3);
+  });
+});
+
 describe('생산과 일당', () => {
   it('밤마다 흔한 물건이 일터 지역 창고에 들어오고 일당이 나간다', () => {
-    const s = g4((x) => void (x.workers.crew = [...crew(2), { id: 3, siteId: VEIN, days: 0 }]));
+    const s = g4(
+      (x) =>
+        void (x.workers.crew = [...crew(2), { id: 3, siteId: VEIN, days: 0, who: '', heard: 0 }]),
+    );
     const wage = totalWage(s, data);
     const next = sleep(s);
     const report = next.lastReport!.workers!;

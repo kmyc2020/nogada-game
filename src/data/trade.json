@@ -1,0 +1,307 @@
+{
+  "grand": {
+    "cols": 4,
+    "pair": 12,
+    "clash": 8,
+    "rent": 9,
+    "stars": [
+      {
+        "guests": 130,
+        "gift": 20000
+      },
+      {
+        "guests": 160,
+        "gift": 50000
+      },
+      {
+        "guests": 185,
+        "gift": 100000
+      }
+    ],
+    "merchants": [
+      {
+        "id": "tteok",
+        "name": "떡집",
+        "emoji": "🍡",
+        "draw": 12,
+        "star": 0,
+        "look": {
+          "shirt": "#e39ab0",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "tea",
+        "name": "찻집",
+        "emoji": "🍵",
+        "draw": 11,
+        "star": 0,
+        "look": {
+          "shirt": "#6f9a5b",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "soup",
+        "name": "국밥집",
+        "emoji": "🍲",
+        "draw": 14,
+        "star": 0,
+        "look": {
+          "shirt": "#b8643c",
+          "hat": "scarf"
+        }
+      },
+      {
+        "id": "bowl",
+        "name": "그릇집",
+        "emoji": "🏺",
+        "draw": 9,
+        "star": 0,
+        "look": {
+          "shirt": "#8a6a52",
+          "hat": "straw"
+        }
+      },
+      {
+        "id": "cloth",
+        "name": "옷감집",
+        "emoji": "🧵",
+        "draw": 10,
+        "star": 0,
+        "look": {
+          "shirt": "#5f7fc0",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "shoes",
+        "name": "신발집",
+        "emoji": "👞",
+        "draw": 9,
+        "star": 0,
+        "look": {
+          "shirt": "#7a5a3a",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "yeot",
+        "name": "엿장수",
+        "emoji": "🍬",
+        "draw": 11,
+        "star": 0,
+        "look": {
+          "shirt": "#d9a03a",
+          "hat": "straw"
+        }
+      },
+      {
+        "id": "clown",
+        "name": "광대",
+        "emoji": "🎪",
+        "draw": 13,
+        "star": 0,
+        "look": {
+          "shirt": "#c0452b",
+          "hat": "scarf"
+        }
+      },
+      {
+        "id": "book",
+        "name": "책방",
+        "emoji": "📚",
+        "draw": 8,
+        "star": 1,
+        "look": {
+          "shirt": "#4a5a7a",
+          "hat": "gat",
+          "beard": true
+        }
+      },
+      {
+        "id": "fish",
+        "name": "생선 가게",
+        "emoji": "🐟",
+        "draw": 12,
+        "star": 1,
+        "look": {
+          "shirt": "#3f8fa8",
+          "hat": "straw"
+        }
+      },
+      {
+        "id": "flower",
+        "name": "꽃집",
+        "emoji": "🌸",
+        "draw": 9,
+        "star": 1,
+        "look": {
+          "shirt": "#d97aa8",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "knife",
+        "name": "칼 가는 집",
+        "emoji": "🔪",
+        "draw": 9,
+        "star": 1,
+        "look": {
+          "shirt": "#5a5f6a",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "jar",
+        "name": "장독집",
+        "emoji": "🥣",
+        "draw": 10,
+        "star": 2,
+        "look": {
+          "shirt": "#7a4a3a",
+          "hat": "scarf"
+        }
+      },
+      {
+        "id": "fan",
+        "name": "부채집",
+        "emoji": "🪭",
+        "draw": 9,
+        "star": 2,
+        "look": {
+          "shirt": "#8a5fa8",
+          "hat": "gat",
+          "beard": true
+        }
+      },
+      {
+        "id": "mask",
+        "name": "탈 가게",
+        "emoji": "👺",
+        "draw": 10,
+        "star": 2,
+        "look": {
+          "shirt": "#a83a3a",
+          "hat": "none"
+        }
+      },
+      {
+        "id": "lamp",
+        "name": "등불집",
+        "emoji": "🏮",
+        "draw": 11,
+        "star": 2,
+        "look": {
+          "shirt": "#e07a2f",
+          "hat": "none"
+        }
+      }
+    ],
+    "pairs": [
+      ["tteok", "tea"],
+      ["soup", "bowl"],
+      ["soup", "jar"],
+      ["cloth", "shoes"],
+      ["yeot", "clown"],
+      ["book", "tea"],
+      ["fish", "knife"],
+      ["fish", "jar"],
+      ["flower", "tea"],
+      ["flower", "cloth"],
+      ["fan", "book"],
+      ["fan", "clown"],
+      ["mask", "clown"],
+      ["mask", "lamp"],
+      ["lamp", "book"],
+      ["knife", "bowl"],
+      ["tteok", "yeot"],
+      ["flower", "lamp"],
+      ["shoes", "yeot"]
+    ],
+    "clashes": [
+      ["fish", "flower"],
+      ["fish", "cloth"],
+      ["book", "clown"],
+      ["book", "knife"],
+      ["soup", "cloth"],
+      ["fish", "tea"]
+    ]
+  },
+  "backing": [
+    {
+      "neighbor": "neighbor.dallae",
+      "place": "place.inn"
+    },
+    {
+      "neighbor": "neighbor.moru",
+      "place": "place.smith"
+    },
+    {
+      "neighbor": "neighbor.daepae",
+      "place": "place.workshop"
+    },
+    {
+      "neighbor": "neighbor.neoksal",
+      "place": "place.stall"
+    },
+    {
+      "neighbor": "neighbor.noeul",
+      "place": "place.ferry"
+    },
+    {
+      "neighbor": "neighbor.mulgyeol",
+      "place": "place.isl_market"
+    }
+  ],
+  "stages": [
+    {
+      "hearts": 2,
+      "money": 3000,
+      "share": 150
+    },
+    {
+      "hearts": 3,
+      "money": 12000,
+      "share": 450
+    },
+    {
+      "hearts": 4,
+      "money": 50000,
+      "share": 1500
+    }
+  ],
+  "house": {
+    "unlock": {
+      "grade": "grade.g5"
+    },
+    "branches": [
+      {
+        "region": "region.mulbitnaru",
+        "money": 20000
+      },
+      {
+        "region": "region.soljae",
+        "money": 40000
+      },
+      {
+        "region": "region.meonmul",
+        "money": 60000
+      }
+    ],
+    "volume": 60,
+    "attack": 0.25,
+    "hearts": 3,
+    "crew": {
+      "base": 0.85,
+      "level": 0.1,
+      "bond": 0.05
+    },
+    "neighbor": {
+      "base": 0.9,
+      "heart": 0.03
+    },
+    "ransom": 0.15,
+    "thanks": 0.1
+  }
+}

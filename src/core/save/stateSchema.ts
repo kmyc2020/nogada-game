@@ -26,6 +26,13 @@ const marketCellSchema = z.strictObject({
   history: z.array(finite),
 });
 
+const workerSchema = z.strictObject({
+  id: pos,
+  siteId: z.string(),
+  days: nonNeg,
+  who: z.string(),
+  heard: nonNeg,
+});
 const shopSlotSchema = z.strictObject({
   itemId: z.string(),
   quality: nonNeg,
@@ -112,6 +119,14 @@ const dayReportSchema = z.strictObject({
       made: itemQtys,
       stopped: z.array(z.string()),
       built: z.array(z.string()),
+    }),
+  ),
+  trade: z.optional(
+    z.strictObject({
+      rent: nonNeg,
+      share: nonNeg,
+      sold: z.array(z.strictObject({ to: z.string(), money: nonNeg, qty: nonNeg })),
+      held: z.array(z.strictObject({ to: z.string(), field: z.string() })),
     }),
   ),
   money: int,
@@ -395,7 +410,7 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     clerk: z.boolean(),
   }),
   workers: z.strictObject({
-    crew: z.array(z.strictObject({ id: pos, siteId: z.string(), days: nonNeg })),
+    crew: z.array(workerSchema),
     nextId: pos,
     recipes: z.record(z.string(), z.string()),
   }),
@@ -557,6 +572,33 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ),
     nextId: nonNeg,
     hives: z.array(z.strictObject({ flower: z.string(), since: nonNeg })),
+  }),
+  trade: z.strictObject({
+    stalls: z.array(z.nullable(z.string())),
+    found: z.array(z.string()),
+    stars: nonNeg,
+    backed: z.record(z.string(), nonNeg),
+    branches: z.record(
+      z.string(),
+      z.strictObject({
+        head: z.nullable(
+          z.union([
+            z.strictObject({ worker: workerSchema }),
+            z.strictObject({ neighbor: z.string() }),
+          ]),
+        ),
+        sold: nonNeg,
+      }),
+    ),
+    runs: z.record(
+      z.string(),
+      z.strictObject({
+        from: z.string(),
+        load: z.array(lotSchema),
+        held: z.nullable(z.string()),
+        saved: z.boolean(),
+      }),
+    ),
   }),
 
   ring: z.strictObject({

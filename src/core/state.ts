@@ -20,6 +20,7 @@ import { NEW_CARDS, type CardsState } from './cards';
 import { NEW_TAVERN, type TavernState } from './tavern';
 import { NEW_FEUD, type FeudState } from './feud';
 import { NEW_GROVE, type GroveState } from './grove';
+import { NEW_TRADE, type TradeDayReport, type TradeState } from './trade';
 import { NEW_GUESTS, type GuestState } from './guests';
 import { NEW_EXAMS, type ExamState } from './exams';
 import { NEW_WANDERERS, type WanderersState } from './wanderers';
@@ -31,7 +32,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 58;
+export const SAVE_VERSION = 59;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -88,6 +89,8 @@ export interface DayReport {
   pets: PetsDayReport | null;
   /** 이날 밤 설비 유지비·생산과 사업 배당 (M6-01). 아무 일도 없었으면 null */
   works: WorksDayReport | null;
+  /** 이날 밤 큰장·밑천·상단에서 들어온 것 (M9-30f). 없었으면 빠진다 */
+  trade?: TradeDayReport | undefined;
   /** 정산 뒤 현금·예금 */
   money: number;
   deposit: number;
@@ -143,6 +146,10 @@ export interface Worker {
   siteId: string;
   /** 일한 날 수(숙련 단계) */
   days: number;
+  /** 누구인지(workers.json people의 ID, M9-30f) */
+  who: string;
+  /** 들은 사연 수 */
+  heard: number;
 }
 
 /** 일터 하나의 하루 생산 */
@@ -383,6 +390,8 @@ export interface GameState {
   feud: FeudState;
   /** 뒤뜰: 과수원·목장·벌치기(M9-30e) */
   grove: GroveState;
+  /** 큰장 자리·이웃 밑천·내 상단(M9-30f) */
+  trade: TradeState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -509,6 +518,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     tavern: structuredClone(NEW_TAVERN),
     feud: structuredClone(NEW_FEUD),
     grove: structuredClone(NEW_GROVE),
+    trade: structuredClone(NEW_TRADE),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

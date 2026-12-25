@@ -112,6 +112,18 @@ import { canStore, canStoreVolume } from './storage';
 import { SETTLE_STEPS } from './settlement';
 import { canSpendHours, earn, minutesLeftOf, settleDay, spend, spendHours } from './time';
 import { innBlock, innRival } from './inn';
+import {
+  backBlock,
+  backedStage,
+  guestsOf,
+  headNeighbors,
+  isGrandOpen,
+  isHouseOpen,
+  loadRun,
+  merchantsFor,
+  sendBlock,
+  touches,
+} from './trade';
 import { wandererBlock, wandererNow, wandererOf } from './wanderers';
 import { ringBlock, ringMaster } from './ring';
 import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
@@ -120,7 +132,14 @@ import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
 import { borrowRoom, isLoanUnlocked, loanOwed } from './loan';
 import { closeShop, currentSpot, isShopUnlocked, maxShopPrice } from './shop';
-import { apprenticeRecipes, isWorkersUnlocked, maxWorkers } from './workers';
+import {
+  apprenticeRecipes,
+  candidates,
+  hasStory,
+  isBonded,
+  isWorkersUnlocked,
+  maxWorkers,
+} from './workers';
 import {
   canStoreHarvest,
   freePlots,
@@ -1698,7 +1717,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.shop.clerk = false;
     ctx.emit({ type: 'shop/clerk', hired: false });
   },
-  'worker/hire': (draft, { siteId }, ctx) => {
+  'worker/hire': (draft, { siteId, who }, ctx) => {
     const { data, before } = ctx;
     if (!isWorkersUnlocked(before, data)) return ctx.reject('locked');
     const site = data.workSiteById[siteId];
@@ -1706,13 +1725,113 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (site.unlock && !isUnlocked(before, data, site.unlock)) return ctx.reject('locked');
     if (draft.player.regionId !== site.region) return ctx.reject('wrong-region');
     if (draft.workers.crew.length >= maxWorkers(before, data)) return ctx.reject('worker-limit');
+    const came = candidates(before, data, siteId);
+    const person = who === undefined ? came[0] : came.find((p) => p.id === who);
+    if (!person) return ctx.reject('unknown-worker');
     if (draft.player.money < site.hireFee) return ctx.reject('not-enough-money');
     spend(draft, site.hireFee);
     const workerId = draft.workers.nextId;
     draft.workers.nextId += 1;
-    draft.workers.crew.push({ id: workerId, siteId, days: 0 });
+    draft.workers.crew.push({ id: workerId, siteId, days: 0, who: person.id, heard: 0 });
     draft.stats['workers.hired'] = (draft.stats['workers.hired'] ?? 0) + 1;
     ctx.emit({ type: 'worker/hired', siteId, workerId, fee: site.hireFee });
+  },
+  'grand/seat': (draft, { spot, who }, ctx) => {
+    const { data, before } = ctx;
+    const { trade } = draft;
+    if (!isGrandOpen(before, data)) return ctx.reject('locked');
+    if (!(spot in trade.stalls)) return ctx.reject('nothing-here');
+    if (who !== null && !merchantsFor(before, data).some((m) => m.id === who))
+      return ctx.reject('locked');
+    const from = who === null ? -1 : trade.stalls.indexOf(who);
+    if (from >= 0) trade.stalls[from] = trade.stalls[spot]!;
+    trade.stalls[spot] = who;
+    const near = touches(data, trade.stalls);
+    const fresh = near.filter((t) => !trade.found.includes(t.id)).map((t) => t.id);
+    trade.found.push(...fresh);
+    const guests = guestsOf(data, trade.stalls);
+    const of = (good: boolean) =>
+      near.filter((t) => t.good === good && fresh.includes(t.id)).map((t) => t.id);
+    ctx.emit({ type: 'grand/seated', pairs: of(true), clashes: of(false), guests });
+    const next = data.trade.grand.stars[trade.stars];
+    if (next && guests >= next.guests) {
+      trade.stars += 1;
+      earn(draft, next.gift);
+      ctx.emit({ type: 'grand/star', stars: trade.stars, gift: next.gift });
+    }
+  },
+  'neighbor/back': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    const block = backBlock(before, data, id);
+    if (block) return ctx.reject(block);
+    const stage = backedStage(before, id);
+    spend(draft, data.trade.stages[stage]!.money);
+    draft.trade.backed[id] = stage + 1;
+    ctx.emit({ type: 'neighbor/backed', id, stage: stage + 1 });
+  },
+  'house/open': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const { regionId } = before.player;
+    const def = data.trade.house.branches.find((b) => b.region === regionId);
+    if (!isHouseOpen(before, data) || !def) return ctx.reject('locked');
+    if (before.trade.branches[regionId]) return ctx.reject('already-done');
+    if (before.player.money < def.money) return ctx.reject('not-enough-money');
+    spend(draft, def.money);
+    draft.trade.branches[regionId] = { head: null, sold: 0 };
+    ctx.emit({ type: 'house/opened', regionId });
+  },
+  'house/head': (draft, { pick }, ctx) => {
+    const { data, before } = ctx;
+    const { regionId } = before.player;
+    const branch = draft.trade.branches[regionId];
+    if (!branch) return ctx.reject('locked');
+    const { crew } = draft.workers;
+    const back = branch.head && 'worker' in branch.head ? branch.head.worker : null;
+    const swapIn = pick && 'worker' in pick ? crew.findIndex((w) => w.id === pick.worker) : -1;
+    if (pick && 'worker' in pick && swapIn < 0) return ctx.reject('unknown-worker');
+    if (pick && 'neighbor' in pick)
+      if (!headNeighbors(before, data).some((n) => n.id === pick.neighbor))
+        return ctx.reject('locked');
+    // 돌아올 일꾼의 자리가 있어야 한다. 바꿔 앉히면 서로 자리를 바꾼다
+    if (back && swapIn < 0 && crew.length >= maxWorkers(before, data))
+      return ctx.reject('worker-limit');
+    const chosen = swapIn >= 0 ? crew.splice(swapIn, 1)[0]! : null;
+    if (back) crew.push(back);
+    branch.head = chosen
+      ? { worker: chosen }
+      : pick && 'neighbor' in pick
+        ? { neighbor: pick.neighbor }
+        : null;
+    ctx.emit({ type: 'house/headed', regionId, left: pick === null });
+  },
+  'house/send': (draft, { to, cargo }, ctx) => {
+    const { data, before } = ctx;
+    const block = sendBlock(before, data, to, cargo);
+    if (block) return ctx.reject(block);
+    for (const c of cargo)
+      if (
+        !removeFromInventory(
+          draft.inventory,
+          c.itemId,
+          c.qty,
+          (l) => l.age === c.age && l.quality === c.quality,
+        )
+      )
+        return ctx.reject('not-enough-items');
+    loadRun(draft, to, cargo);
+    ctx.emit({ type: 'house/sent', to, qty: cargo.reduce((n, c) => n + c.qty, 0) });
+  },
+  'worker/listen': (draft, { workerId }, ctx) => {
+    const worker = draft.workers.crew.find((w) => w.id === workerId);
+    if (!worker) return ctx.reject('unknown-worker');
+    if (!hasStory(ctx.data, worker)) return ctx.reject('already-done');
+    worker.heard += 1;
+    ctx.emit({
+      type: 'worker/heard',
+      workerId,
+      story: worker.heard,
+      last: isBonded(ctx.data, worker),
+    });
   },
   'worker/fire': (draft, { workerId }, ctx) => {
     const index = draft.workers.crew.findIndex((w) => w.id === workerId);

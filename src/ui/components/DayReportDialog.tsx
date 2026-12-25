@@ -14,6 +14,7 @@ import { lateText } from '../lateText';
 import { Dialog } from './Dialog';
 import { ForecastLine, HappeningLine, NightLine, SkyLine, WeatherLine } from './WorldNews';
 import { townText } from '../townText';
+import { tradeReport as tr } from '../tradeText';
 
 const t = lateText.report;
 
@@ -225,6 +226,21 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
           {report.works.stopped.map((id) => (
             <p key={id} class="notice notice--warn">
               {t.worksStopped(data.assetById[id]?.name ?? id)}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {report.trade && (
+        <div class="stack stack--tight" data-testid="report-trade">
+          {report.trade.rent > 0 && <p>🏯 {tr.rent(formatMoney(report.trade.rent))}</p>}
+          {report.trade.share > 0 && <p>🏮 {tr.share(formatMoney(report.trade.share))}</p>}
+          {report.trade.sold.map((s) => (
+            <p key={s.to}>🐂 {tr.sold(data.regionById[s.to]!.name, s.qty, formatMoney(s.money))}</p>
+          ))}
+          {report.trade.held.map((h) => (
+            <p key={h.to} class="notice notice--warn">
+              🏴 {tr.held(data.regionById[h.to]!.name, data.fieldById[h.field]!.name)}
             </p>
           ))}
         </div>

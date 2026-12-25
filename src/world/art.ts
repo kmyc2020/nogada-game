@@ -865,6 +865,46 @@ function awning(g: Ctx, x: number, y: number, w: number, h: number, color: strin
   }
 }
 
+/** 밑천을 댄 이웃 가게(M9-30f): 꽃 화분 → 등 → 금 간판 */
+export function drawBacked(g: Ctx, a: Place['art'], stage: number, now: number) {
+  const bottom = a.y + a.h;
+  for (const [i, x] of [a.x + 3, a.x + a.w - 3].entries()) {
+    box(g, x - 6, bottom - 6, 12, 9, 2, '#a8623a');
+    for (const [k, c] of ['#e8574a', '#f6d33c', '#f7b7c6'].entries()) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.arc(x - 5 + k * 5, bottom - 10 - ((k + i) % 2) * 3, 3.2, 0, 7);
+      g.fill();
+    }
+  }
+  if (stage >= 2) {
+    const y = a.y + a.h * 0.42;
+    const n = Math.max(3, Math.round(a.w / 24));
+    for (let i = 0; i < n; i++) {
+      const x = a.x + 6 + (i * (a.w - 12)) / (n - 1);
+      const dy = Math.sin(now / 480 + i) * 1.2;
+      g.fillStyle = 'rgba(255,205,100,0.35)';
+      g.beginPath();
+      g.arc(x, y + 6 + dy, 9, 0, 7);
+      g.fill();
+      g.fillStyle = i % 2 ? '#f2b441' : '#e8574a';
+      g.beginPath();
+      g.ellipse(x, y + 6 + dy, 4.5, 6, 0, 0, 7);
+      g.fill();
+    }
+  }
+  if (stage >= 3) {
+    const cx = a.x + a.w / 2;
+    box(g, cx - 19, a.y - 13, 38, 15, 3, '#8a5a1f');
+    box(g, cx - 16, a.y - 10, 32, 9, 2, '#f7d254');
+    const k = (now / 1400) % 2;
+    if (k < 1) {
+      g.fillStyle = 'rgba(255,255,255,0.75)';
+      g.fillRect(cx - 16 + k * 28, a.y - 10, 4, 9);
+    }
+  }
+}
+
 export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: string, now: number) {
   const a = place.art;
   const color = a.color ?? '#8a6a4a';

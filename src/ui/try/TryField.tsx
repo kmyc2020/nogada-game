@@ -24,7 +24,7 @@ import { isJobClosedByWeather, peakWeatherOn } from '../../core/world';
 import { reduce } from '../../core/reducer';
 import type { CargoLot } from '../../core/region';
 import { roadNow } from '../../core/road';
-import type { FieldDef, GameData, RoadEventId } from '../../data';
+import type { FieldDef, GameData } from '../../data';
 import { ROAD_EVENTS } from '../../data/schema';
 import { fillFieldProps } from '../../data/fieldProps';
 import { fieldWalk } from '../../minigames/field/map';
@@ -146,9 +146,21 @@ function outForTrade(data: GameData, event: string): GameState {
     if (met && (met === event || !gate.road!.events.some((e) => e === event))) break;
   }
   // 대숲에 없는 일(끊어진 다리)은 그 자리에 놓아 준다
-  if (ROAD_EVENTS.some((e) => e === event) && roadNow(s, data) !== event) {
+  const wanted = ROAD_EVENTS.find((e) => e === event);
+  if (wanted && roadNow(s, data) !== wanted) {
     s = structuredClone(s);
-    s.fields.days[gate.id]!.road = { id: event as RoadEventId };
+    s.fields.days[gate.id]!.road = { id: wanted };
+  }
+  // 도적에게 붙들린 내 상단의 짐 행렬(M9-30f)
+  if (event === 'caravan') {
+    s = structuredClone(s);
+    s.trade.branches['region.soljae'] = { head: { neighbor: 'neighbor.moru' }, sold: 0 };
+    s.trade.runs['region.soljae'] = {
+      from: s.player.regionId,
+      load: CARGO.map((c) => ({ ...c, cost: 0 })),
+      held: gate.id,
+      saved: false,
+    };
   }
   return s;
 }

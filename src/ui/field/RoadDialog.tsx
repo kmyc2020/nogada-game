@@ -4,6 +4,7 @@ import type { RoadEventId } from '../../data';
 import type { RoadReply } from '../../minigames/field';
 import { useGame, useGameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
+import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { text } from '../text.ko';
 
@@ -46,6 +47,7 @@ export function RoadDialog(props: {
       ...(c.gives.length > 0 ? [`${t.gives}: ${list(c.gives)}`] : []),
       // 샛길에 무엇이 있는지는 가 봐야 안다
       ...(c.gets.length > 0 && c.id !== 'look' ? [`${t.gets}: ${list(c.gets)}`] : []),
+      ...(c.money ? [`💰 ${formatMoney(c.money)}`] : []),
       ...(c.minutes > 0 ? [`⏳ ${t.minutes(c.minutes)}`] : []),
     ].filter((p) => p !== '');
     return parts.map((p) => (
@@ -62,7 +64,7 @@ export function RoadDialog(props: {
         {emoji} {title}
       </h2>
       <p>{body}</p>
-      <p class="muted small">🎒 {t.load(units)}</p>
+      {units > 0 && <p class="muted small">🎒 {t.load(units)}</p>}
       <div class="stack">
         {roadChoices(state, data).map((c) => {
           const [icon, name, note] = lookOf(event, c.id);

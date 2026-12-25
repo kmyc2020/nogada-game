@@ -8,7 +8,8 @@
 import { isOwnSky, ragingFoe, prepMul, type HuntTrace } from './hunts';
 import { practice } from './paths';
 import { gearInUse, wearByFight, type FightKind } from './repair';
-import type { DoorDef, FieldDef, GameData, RoadEventId } from '../data';
+import type { DoorDef, FieldDef, GameData } from '../data';
+import type { RoadRoll } from '../data/schema';
 import type { RejectReason } from './events';
 import { bossTired, foodHeal, trailRecord } from './explore';
 import { mushroomTrail } from './happenings';
@@ -55,7 +56,7 @@ export interface FieldDay {
   rested: boolean;
   fed: boolean;
   /** 짐을 지고 지나다 만난 일(core/road) */
-  road?: { id: RoadEventId; done?: true | undefined } | undefined;
+  road?: { id: RoadRoll; done?: true | undefined } | undefined;
 }
 
 /** 나가 있는 동안의 나들이 */

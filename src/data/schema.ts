@@ -743,6 +743,33 @@ export const workersSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** 이름과 버릇(M9-30f). 하루에 일터마다 pick명이 일을 찾아온다 */
+  pick: z.number().int().positive(),
+  /** 잘하는 일터에서 더 하는 비율 */
+  knack: z.number().positive().max(1),
+  /** 이만큼 함께 일하면 사연을 하나씩 들려준다. 다 들으면 단짝이 되어 bond만큼 더 한다 */
+  story: z.strictObject({
+    days: z.array(z.number().int().positive()).min(1),
+    bond: z.number().positive().max(1),
+  }),
+  /** 버릇: 저마다 하나. output 늘 / alone 혼자일 때 / pair 동료가 있을 때 / mates 같은 일터 모두 / wage 일당 / learn 솜씨가 느는 빠르기 */
+  quirks: z.array(
+    z.strictObject({
+      id: key,
+      emoji,
+      name,
+      desc: z.string().min(1),
+      output: z.number().optional(),
+      alone: z.number().optional(),
+      pair: z.number().optional(),
+      mates: z.number().optional(),
+      wage: z.number().optional(),
+      learn: z.number().optional(),
+    }),
+  ),
+  people: z.array(
+    z.strictObject({ id: contentId, name, knack: contentId, quirk: key, look: lookSchema }),
+  ),
   /** `{ id(worksite.*), kind, name, worker, emoji, region, unlock?, hireFee, wage, output, desc }` — `region`에 가야 고용하고, 만든 것은 그 지역 창고에 쌓인다(차면 멈춤). `output`은 새내기 한 명의 하루 생산 */
   sites: z
     .array(
@@ -766,6 +793,8 @@ export const workersSchema = z.strictObject({
     )
     .min(1),
 });
+export type CrewPerson = WorkersConfig['people'][number];
+export type CrewQuirk = WorkersConfig['quirks'][number];
 export type WorkersConfig = z.infer<typeof workersSchema>;
 export type WorkSite = WorkersConfig['sites'][number];
 
@@ -3997,7 +4026,9 @@ export const ROAD_EVENTS = [
   'child',
   'path',
 ] as const;
-export type RoadEventId = (typeof ROAD_EVENTS)[number];
+/** 숲마다 뽑는 일과, 붙들린 내 상단의 짐 행렬(M9-30f. 짐이 없어도 만난다) */
+export type RoadRoll = (typeof ROAD_EVENTS)[number];
+export type RoadEventId = RoadRoll | 'caravan';
 const minutes = z.number().int().nonnegative();
 export const fieldsSchema = z.strictObject({
   note,
@@ -5051,6 +5082,50 @@ export const groveSchema = z.strictObject({
 });
 export type GroveConfig = z.infer<typeof groveSchema>;
 
+// ── trade.json: 큰장 자리·이웃 밑천·내 상단 (M9-30f, IDEAS 15) ─────────────
+const duo = z.tuple([key, key]);
+export const tradeSchema = z.strictObject({
+  /** 큰장: 두 줄로 cols칸씩 여덟 자리. draw = 혼자 부르는 손님, star = 이 별부터 온다 */
+  grand: z.strictObject({
+    cols: z.number().int().positive(),
+    pair: z.number().positive(),
+    clash: z.number().positive(),
+    /** 손님 한 명에 밤마다 받는 자릿세 */
+    rent: money,
+    stars: z.array(z.strictObject({ guests: z.number().positive(), gift: money })).min(1),
+    merchants: z.array(
+      z.strictObject({
+        id: key,
+        name,
+        emoji,
+        draw: z.number().int().positive(),
+        star: z.number().int().nonnegative(),
+        look: lookSchema,
+      }),
+    ),
+    pairs: z.array(duo),
+    clashes: z.array(duo),
+  }),
+  backing: z.array(z.strictObject({ neighbor: contentId, place: contentId })),
+  stages: z.array(z.strictObject({ hearts: z.number().int().positive(), money, share: money })),
+  house: z.strictObject({
+    unlock: conditionSchema,
+    branches: z.array(z.strictObject({ region: contentId, money })),
+    /** 한 행렬의 부피 */
+    volume: z.number().positive(),
+    /** 도적이 나와 있는 날 붙들릴 확률 */
+    attack: z.number().min(0).max(1),
+    /** 이웃이 지점을 맡아 줄 하트 */
+    hearts: z.number().int().positive(),
+    crew: z.strictObject({ base: z.number(), level: z.number(), bond: z.number() }),
+    neighbor: z.strictObject({ base: z.number(), heart: z.number() }),
+    ransom: z.number().positive().max(1),
+    /** 구해 준 짐은 이만큼 더 받는다 */
+    thanks: z.number().nonnegative(),
+  }),
+});
+export type TradeConfig = z.infer<typeof tradeSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5187,6 +5262,7 @@ export interface RawGameData {
   tavern: unknown;
   feud: unknown;
   grove: unknown;
+  trade: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5243,5 +5319,6 @@ export const FILE_SCHEMAS = {
   tavern: tavernSchema,
   feud: feudSchema,
   grove: groveSchema,
+  trade: tradeSchema,
   ring: ringSchema,
 } as const;

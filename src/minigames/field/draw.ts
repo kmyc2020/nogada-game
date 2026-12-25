@@ -817,6 +817,23 @@ export function drawRoad(
         foeAt(g, { emoji: '', look: { shirt, hat }, arm }, x + dx, y + dy, 42, { raise });
       }
       break;
+    case 'caravan':
+      // 매여 있는 소와 짐수레, 그 앞을 막아선 도적 둘
+      shadow(g, x - 6, y + 14, 30);
+      emojiAt(g, '🐂', x + 22, y - 8, 36);
+      emojiAt(g, '📦', x - 16, y - 12, 24);
+      emojiAt(g, '📦', x - 34, y - 6, 24);
+      emojiAt(g, '📦', x - 25, y - 28, 22);
+      if (done) break;
+      for (const [dx, arm, shirt] of [
+        [-52, 'club', '#7a5c3e'],
+        [52, 'bow', '#4d6b3c'],
+      ] as const) {
+        shadow(g, x + dx, y + 24, 14);
+        const raise = 0.5 + Math.sin(now / 260 + dx) * 0.4;
+        foeAt(g, { emoji: '', look: { shirt, hat: 'scarf' }, arm }, x + dx, y + 8, 42, { raise });
+      }
+      break;
     case 'raccoons':
       for (const [dx, dy, size, at] of [
         [-30, -4, 28, 0],

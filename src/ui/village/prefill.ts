@@ -2,6 +2,7 @@
 import type { Ingredient } from '../../core/cooking';
 
 export interface Prefills {
+  travel: 'house';
   /** 솥에 미리 넣어 둘 재료 */
   pot: Ingredient[];
   /** 섞어 심을 두 작물 */

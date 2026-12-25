@@ -312,6 +312,13 @@ export type GameEvent =
   | { type: 'shop/slot-cleared'; slot: number }
   | { type: 'shop/clerk'; hired: boolean }
   | { type: 'worker/hired'; siteId: string; workerId: number; fee: number }
+  | { type: 'grand/seated'; pairs: string[]; clashes: string[]; guests: number }
+  | { type: 'grand/star'; stars: number; gift: number }
+  | { type: 'neighbor/backed'; id: string; stage: number }
+  | { type: 'house/opened'; regionId: string }
+  | { type: 'house/headed'; regionId: string; left: boolean }
+  | { type: 'house/sent'; to: string; qty: number }
+  | { type: 'worker/heard'; workerId: number; story: number; last: boolean }
   | { type: 'worker/fired'; siteId: string; workerId: number }
   | { type: 'worker/recipe-set'; siteId: string; recipeId: string | null }
   | { type: 'works/bought'; assetId: string; price: number }

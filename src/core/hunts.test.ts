@@ -427,7 +427,13 @@ describe('최종 보스 번개 이무기(M8-06b)', () => {
         const s = structuredClone(createInitialState(data, { seed: `dig${i}`, now: 0 }));
         s.player.gradeId = 'grade.g5';
         s.player.money = 100_000;
-        s.workers.crew = [1, 2, 3].map((id) => ({ id, siteId: 'worksite.vein', days: 0 }));
+        s.workers.crew = [1, 2, 3].map((id) => ({
+          id,
+          siteId: 'worksite.vein',
+          days: 0,
+          who: '',
+          heard: 0,
+        }));
         if (won) s.fields.doors[IMUGI] = 1;
         const next = reduce(s, { type: 'day/sleep' }, data).state;
         const got = (next.depots['region.soljae'] ?? []).filter((l) =>

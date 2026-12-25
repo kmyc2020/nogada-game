@@ -1996,23 +1996,51 @@ a {
   font-size: 2rem;
 }
 
-.crew {
+.crew-card {
+  position: relative;
   display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  justify-items: center;
+  padding: 6px 4px;
+  border: 2px solid #d9c39a;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: inherit;
 }
 
-.crew__one {
+.crew-card.is-on {
+  border-color: #d9772b;
+  background: #ffefd2;
+}
+
+.crew-card__talk {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-size: 1.2rem;
+}
+
+.crew-call small {
+  display: block;
+}
+
+.crew-face {
+  width: 56px;
+  height: 56px;
+}
+
+.crew-call {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 56px 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  text-align: left;
 }
 
-.crew__one > span:first-child {
-  font-size: 1.5rem;
+.crew-story {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff3d6;
 }
 
 /* ── 등급 사다리 ─────────────────────────────────────── */
@@ -3108,6 +3136,10 @@ a {
   display: block;
   width: 100%;
   aspect-ratio: 360 / 298;
+}
+
+.grand__canvas {
+  aspect-ratio: 360 / 300;
 }
 
 .grove__spot {

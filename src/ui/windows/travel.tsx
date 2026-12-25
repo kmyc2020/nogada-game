@@ -19,6 +19,8 @@ import type { GameData } from '../../data';
 import { useGameContext } from '../../store/useGame';
 import { formatKoreanNumber, formatMoney } from '../format';
 import { close } from '../router';
+import { takePrefill } from '../village/prefill';
+import { HouseView } from './house';
 import { useJobs } from '../village/jobs';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
@@ -50,7 +52,9 @@ type Way = P & { only: string | undefined };
 
 export function TravelWindow({ state, data, place }: WindowProps) {
   const only = place.window.site;
-  const [tab, setTab] = useState<'trip' | 'prices' | 'depots'>('trip');
+  const [tab, setTab] = useState<'trip' | 'prices' | 'depots' | 'house'>(() =>
+    takePrefill('travel') === 'house' ? 'house' : 'trip',
+  );
   return (
     <>
       <Tabs
@@ -58,6 +62,7 @@ export function TravelWindow({ state, data, place }: WindowProps) {
           { id: 'trip', emoji: '🐂', label: tt.tabs.trip },
           { id: 'prices', emoji: '⚖️', label: tt.tabs.prices },
           { id: 'depots', emoji: '🏚️', label: tt.tabs.depots },
+          { id: 'house', emoji: '🏮', label: '상단' },
         ]}
         value={tab}
         onChange={setTab}
@@ -65,6 +70,9 @@ export function TravelWindow({ state, data, place }: WindowProps) {
       {tab === 'trip' && <Trip key={state.player.regionId} state={state} data={data} only={only} />}
       {tab === 'prices' && <PriceCompare state={state} data={data} only={only} />}
       {tab === 'depots' && <Depots state={state} data={data} />}
+      {tab === 'house' && (
+        <HouseView key={state.player.regionId} state={state} data={data} only={only} />
+      )}
     </>
   );
 }

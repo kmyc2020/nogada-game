@@ -9,6 +9,7 @@ import { cropStep } from './farm';
 import { marketStep } from './market';
 import { questStep } from './quests';
 import { shopSalesStep, shopUpkeepStep } from './shop';
+import { tradeStep } from './trade';
 import { workersStep, workersWageStep } from './workers';
 import { worksMakeStep, worksMoneyStep } from './works';
 import { petSlotStep } from './pets';
@@ -28,6 +29,7 @@ export const SETTLE_STEPS: readonly SettleStep[] = [
   shopUpkeepStep,
   workersWageStep,
   worksMoneyStep,
+  tradeStep,
   marketStep,
   questStep,
 ];

@@ -17,7 +17,10 @@ import type { GameState } from '../../core/state';
 import type { FavorDef, GameData, NeighborDef } from '../../data';
 import { drawFigure, shadow } from '../../gfx/figure';
 import { useGame, useGameContext } from '../../store/useGame';
+import { backBlock, backedStage, shopOf } from '../../core/trade';
 import { Dialog } from '../components/Dialog';
+import { formatMoney } from '../format';
+import { BACKED, backText as tb } from '../tradeText';
 import { text } from '../text.ko';
 import { Chip, itemEmoji, lotGrade, lotName, Tile, Tiles } from '../village/kit';
 
@@ -116,6 +119,49 @@ type Talk =
   | { kind: 'helped'; favor: FavorDef; finished: boolean }
   | { kind: 'shown'; line: string };
 
+/** 가게에 밑천 대기(M9-30f, IDEAS 15다). 대 본 적이 없고 아직 멀면 말을 꺼내지 않는다 */
+function Backing(p: {
+  state: GameState;
+  data: GameData;
+  id: string;
+  onLine: (line: string) => void;
+}) {
+  const { state, data, id } = p;
+  const { game } = useGameContext();
+  const { stages } = data.trade;
+  const stage = backedStage(state, id);
+  const next = stages[stage];
+  const block = backBlock(state, data, id);
+  if (!shopOf(data, id) || (stage === 0 && block === 'locked')) return null;
+  return (
+    <section class="paper stack stack--tight" data-testid="backing">
+      <span>
+        🏮 <strong>{tb.title}</strong>{' '}
+        <span class="muted small">{tb.stage(stage, stages.length)}</span>
+      </span>
+      {stage > 0 && <span class="small up">{tb.share(formatMoney(stages[stage - 1]!.share))}</span>}
+      {!next ? (
+        <span class="muted small">{tb.full}</span>
+      ) : block === 'locked' ? (
+        <span class="muted small">{tb.needHeart(next.hearts)}</span>
+      ) : (
+        <button
+          type="button"
+          class="button"
+          disabled={block !== null}
+          onClick={() => {
+            const e = game.dispatch({ type: 'neighbor/back', id })[0];
+            if (e?.type === 'neighbor/backed') p.onLine(BACKED[id]![e.stage - 1]!);
+          }}
+          data-testid="neighbor-back"
+        >
+          {tb.give(formatMoney(next.money))} <small>{tb.share(formatMoney(next.share))}</small>
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function NeighborDialog({ id, onClose }: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
   const state = useGame((s) => s);
@@ -157,7 +203,9 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
   const heart = talk?.kind === 'heart' ? def.hearts[talk.index]! : null;
   const asking = !talk && favor !== null;
   const ready = asking && favorBlock(state, data, favor) === null;
-  const more = talk !== null && (untold !== null || favor !== null || proud.length > 0);
+  const more =
+    talk !== null &&
+    (untold !== null || favor !== null || proud.length > 0 || backBlock(state, data, id) === null);
   const bond = neighborRecord(state, id).bond;
   const toNext = data.neighbors.bond.hearts.find((min) => min > bond);
   const { reward } = def;
@@ -225,6 +273,14 @@ export function NeighborDialog({ id, onClose }: { id: string; onClose(): void })
           </Tiles>
           <p class="muted small center">{t.showHelp}</p>
         </section>
+      )}
+      {!talk && (
+        <Backing
+          state={state}
+          data={data}
+          id={id}
+          onLine={(line) => setTalk({ kind: 'shown', line })}
+        />
       )}
       <div class="button-row">
         {asking && (

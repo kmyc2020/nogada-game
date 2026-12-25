@@ -15,10 +15,11 @@ import { freshnessMultiplier, qualityMultiplier } from './market';
 import { isUnlocked, statValue } from './progression';
 import { cargoCapacity, cargoVolume, isItemKnown, seePrices } from './region';
 import { deriveRng } from './rng';
+import { heldAt, ransomOf } from './trade';
 import { STAT } from './statIds';
 import { palsFor, palUses } from './jobs/pal';
 import type { GameState, Lot } from './state';
-import { minutesLeftOf } from './time';
+import { minutesLeftOf, spend } from './time';
 
 /** 짐 없이 다음 숲까지 드는 시간(분): 걸으면 30분, 흰 범 새끼를 타면 20분(M8-06c), 천마를 타면 없다(M8-06d) */
 function bareMin(state: GameState, data: GameData): number {
@@ -92,6 +93,8 @@ export function banditsOut(state: GameState, data: GameData): boolean {
 export function openRoad(draft: GameState, data: GameData): void {
   const field = fieldNow(draft, data)!;
   const today = draft.fields.days[field.id]!;
+  // 붙들린 짐 행렬을 만나는 날에는 다른 일이 겹치지 않는다
+  if (heldAt(draft, field.id)) return;
   if (!field.road || today.road || draft.fields.out!.load.length === 0) return;
   const { day } = draft.clock;
   const rng = deriveRng(draft.meta.seed, 'road', day, 0, field.id);
@@ -111,8 +114,10 @@ export function openRoad(draft: GameState, data: GameData): void {
   if (pool.length > 0) today.road = { id: rng.pick(pool)! };
 }
 
-/** 아직 끝내지 않은 오늘의 일. 짐이 없는 사람에게는 말을 걸지 않는다 */
+/** 아직 끝내지 않은 오늘의 일. 짐이 없는 사람에게는 말을 걸지 않는다(붙들린 짐 행렬은 다르다) */
 export function roadNow(state: GameState, data: GameData): RoadEventId | null {
+  const here = state.fields.out && !state.fields.out.abyss && fieldNow(state, data);
+  if (here && heldAt(state, here.id)) return 'caravan';
   const field = state.fields.out?.load.length ? fieldNow(state, data) : null;
   const road: FieldDay['road'] = field ? state.fields.days[field.id]?.road : undefined;
   return road && !road.done ? road.id : null;
@@ -134,6 +139,8 @@ export interface RoadChoice {
   /** 내주는 것과 받는 것(화면이 미리 보여 준다) */
   gives: Qty[];
   gets: Qty[];
+  /** 내는 돈 */
+  money?: number;
 }
 
 /** 마주친 장수가 바꾸자는 것: 내 짐 가운데 값나가는 한 묶음과 장수의 물건 */
@@ -245,6 +252,14 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
         choice('drop', { gives: cheapest(road.bandits.lose) }),
         choice('round', { minutes: road.bandits.roundMin }),
       ];
+    case 'caravan': {
+      const money = ransomOf(data, heldAt(state, field.id)!.run);
+      return [
+        choice('fight', { minutes: params.fightMin }),
+        choice('pay', { money, block: state.player.money < money ? 'not-enough-money' : null }),
+        choice('pass'),
+      ];
+    }
     case 'trader': {
       const offer = traderOffer(state, data);
       return [
@@ -287,8 +302,8 @@ export function roadChoices(state: GameState, data: GameData): RoadChoice[] {
 export function roadFoe(state: GameState, data: GameData) {
   const field = fieldNow(state, data);
   const id = roadNow(state, data);
-  if (!field || (id !== 'raccoons' && id !== 'bandits')) return null;
-  const { foe, hp, damage, loot } = data.fields.road[id];
+  if (!field || (id !== 'raccoons' && id !== 'bandits' && id !== 'caravan')) return null;
+  const { foe, hp, damage, loot } = data.fields.road[id === 'raccoons' ? id : 'bandits'];
   const rng = deriveRng(state.meta.seed, 'road.foe', state.clock.day, 0, field.id);
   const items = loot
     .map((l) => ({ itemId: l.item, qty: rng.int(...l.qty) }))
@@ -308,6 +323,15 @@ function unload(draft: GameState, { itemId, qty }: Qty): boolean {
 export function takeRoad(draft: GameState, data: GameData, picked: RoadChoice): void {
   const field = fieldNow(draft, data)!;
   const out = draft.fields.out!;
+  const caravan = heldAt(draft, field.id);
+  if (caravan) {
+    if (picked.id === 'pass') return;
+    if (picked.money) spend(draft, picked.money);
+    caravan.run.held = null;
+    caravan.run.saved = true;
+    draft.stats['road.caravan'] = (draft.stats['road.caravan'] ?? 0) + 1;
+    return;
+  }
   const { id } = draft.fields.days[field.id]!.road!;
   const { road } = data.fields;
   if (picked.id === 'fix' || picked.id === 'drop') for (const g of picked.gives) unload(draft, g);

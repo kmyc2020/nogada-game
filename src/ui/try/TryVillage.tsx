@@ -1,5 +1,8 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
+import { NEW_NEIGHBOR } from '../../core/neighbors';
+import { seePrices } from '../../core/region';
+import { ENDING_FLAG } from '../../core/works';
 import { huntDoors, traceNeed } from '../../core/hunts';
 import { LORD_STAT, TRIAL_STAT } from '../../core/abyss';
 import { maxPlus } from '../../core/gear';
@@ -517,6 +520,81 @@ const PRESETS: Record<string, Preset> = {
         null,
         'prize.boat',
       ];
+    },
+  },
+  // 이야기를 들려줄 일꾼이 있는 일꾼 쉼터(M9-30f)
+  crew: {
+    place: 'place.workers',
+    prepare(s) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 300_000;
+      s.workers.crew = [
+        ['worksite.fishery', 'crew.p01', 26, 2],
+        ['worksite.fishery', 'crew.p05', 5, 0],
+        ['worksite.field', 'crew.p09', 13, 1],
+      ].map(([siteId, who, days, heard], i) => ({
+        id: i + 1,
+        siteId: siteId as string,
+        who: who as string,
+        days: days as number,
+        heard: heard as number,
+      }));
+      s.workers.nextId = 4;
+    },
+  },
+  // 다 지은 큰장. 여섯 자리에 장사꾼이 앉아 있다(M9-30f)
+  grand: {
+    place: 'place.grand',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g6';
+      s.player.money = 500_000;
+      s.clock.day = 70;
+      s.flags[ENDING_FLAG] = true;
+      const { finale } = { finale: data.works.projects.find((p) => p.finale)! };
+      s.works.projects[finale.id] = { paid: finale.money, items: {}, startedDay: 50 };
+      s.trade.stalls = ['yeot', 'tteok', 'soup', null, 'clown', 'book', 'bowl', null];
+      s.trade.found = ['clown+yeot', 'tteok+yeot', 'bowl+soup', 'book+clown'];
+    },
+  },
+  // 지점 둘과 일꾼·이웃이 있는 상단(M9-30f)
+  house: {
+    place: 'place.road',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g6';
+      s.player.money = 500_000;
+      const { hearts } = data.neighbors.bond;
+      for (const id of ['neighbor.moru', 'neighbor.dallae'])
+        s.neighbors[id] = { ...NEW_NEIGHBOR, bond: hearts[3]! };
+      s.workers.crew = [{ id: 1, siteId: 'worksite.fishery', who: 'crew.p02', days: 32, heard: 3 }];
+      s.workers.nextId = 2;
+      s.trade.branches['region.soljae'] = { head: { neighbor: 'neighbor.moru' }, sold: 8200 };
+      addToInventory(s.inventory, 'fish.mackerel', 25);
+      addToInventory(s.inventory, 'crop.cucumber', 12);
+      seePrices(s, data, 'region.soljae');
+      putPrefill('travel', 'house');
+    },
+  },
+  // 이웃 가게에 밑천을 댄 마을(M9-30f). 주막 앞에서 시작한다
+  backed: {
+    place: 'place.inn',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 500_000;
+      for (const n of data.neighbors.people)
+        s.neighbors[n.id] = {
+          ...NEW_NEIGHBOR,
+          step: n.favors.length,
+          heard: n.favors.length,
+          told: data.neighbors.bond.hearts.length,
+          bond: data.neighbors.bond.hearts[4]!,
+        };
+      s.trade.backed = {
+        'neighbor.dallae': 3,
+        'neighbor.moru': 1,
+        'neighbor.daepae': 2,
+        'neighbor.neoksal': 3,
+        'neighbor.noeul': 3,
+      };
     },
   },
   // 과일이 달린 나무 둘, 짐승 셋, 벌통 하나가 있는 뒤뜰(M9-30e)

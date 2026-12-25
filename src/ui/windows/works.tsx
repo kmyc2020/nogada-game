@@ -40,6 +40,8 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { isGrandOpen } from '../../core/trade';
+import { GrandView } from './grand';
 import { PinButton } from '../village/PinNote';
 import { townText } from '../townText';
 
@@ -55,6 +57,7 @@ export function WorksWindow({ state, data, place }: WindowProps) {
   if (site)
     return (
       <>
+        {site.finale && isGrandOpen(state, data) && <GrandView state={state} data={data} />}
         {site.finale && <Finale state={state} data={data} />}
         <Project state={state} data={data} project={site} />
       </>

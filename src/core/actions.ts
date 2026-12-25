@@ -190,7 +190,9 @@ export type Action =
   | { type: 'shop/hire' }
   | { type: 'shop/fire' }
   /** 일꾼 (M4-04, 시간을 쓰지 않음): 그 지역에 가서 고용 / 내보내기 / 공방 일손에게 시킬 레시피(null = 쉬기) */
-  | { type: 'worker/hire'; siteId: string }
+  | { type: 'worker/hire'; siteId: string; who?: string }
+  /** 일꾼의 사연을 듣는다(M9-30f) */
+  | { type: 'worker/listen'; workerId: number }
   | { type: 'worker/fire'; workerId: number }
   | { type: 'worker/recipe'; siteId: string; recipeId: string | null }
   /** 설비 (M6-01, 시간을 쓰지 않음): 사기 / 쉬게 하기·다시 돌리기 */
@@ -241,6 +243,15 @@ export type Action =
   | { type: 'grove/hive'; flower: string }
   | { type: 'grove/move'; hive: number; flower: string }
   | { type: 'grove/gather' }
+  /** 큰장 자리에 앉힌다. 다른 자리에 있던 이면 서로 바꾸고, null이면 비운다(M9-30f) */
+  | { type: 'grand/seat'; spot: number; who: string | null }
+  /** 이웃 가게에 밑천을 한 단 더 댄다 */
+  | { type: 'neighbor/back'; id: string }
+  /** 이 마을에 지점을 연다 */
+  | { type: 'house/open' }
+  /** 이 마을 지점을 맡긴다. null이면 비운다(일꾼은 쉼터로 돌아온다) */
+  | { type: 'house/head'; pick: { worker: number } | { neighbor: string } | null }
+  | { type: 'house/send'; to: string; cargo: CargoLot[] }
   /** 넉살과 장사 겨루기(M9-30c): mine·his = 그날 남긴 돈(판의 냥) */
   | { type: 'feud/enter' }
   | { type: 'feud/finish'; mine: number; his: number }

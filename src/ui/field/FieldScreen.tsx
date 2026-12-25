@@ -538,7 +538,8 @@ export function FieldScreen(props: {
             answerRoad?.({
               ...none,
               ...(reply.ok && spent),
-              kind: reply.ok ? 'done' : 'later',
+              // 두고 온 내 상단의 짐은 그 자리에서 기다린다(M9-30f)
+              kind: reply.ok && roadNow(game.getState(), data) !== 'caravan' ? 'done' : 'later',
               minutesLeft: reply.minutesLeft ?? minutesLeft,
             });
           }}

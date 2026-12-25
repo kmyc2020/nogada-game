@@ -1,6 +1,7 @@
 /** M8-08b ②: 짐을 지고 걷는 장삿길과 길에서 만나는 일 */
 import { describe, expect, it } from 'vitest';
-import { getGameData, type RoadEventId } from '../data';
+import { getGameData } from '../data';
+import type { RoadRoll } from '../data/schema';
 import type { Action } from './actions';
 import { ROAD_EVENTS } from '../data/schema';
 import type { FightResult } from './field';
@@ -54,7 +55,7 @@ const pick = (choice: string, result?: FightResult): Action => ({
   ...(result && { result }),
 });
 /** 짐을 지고 나서서 그 일을 만난 참 */
-function met(event: RoadEventId | null, cargo = [lot(FISH, 12), lot(PINE, 4)]): GameState {
+function met(event: RoadRoll | null, cargo = [lot(FISH, 12), lot(PINE, 4)]): GameState {
   const s = structuredClone(run(trader(), enter(...cargo)));
   const today = s.fields.days['field.bamboo']!;
   if (event) today.road = { id: event };

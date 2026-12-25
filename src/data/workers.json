@@ -157,5 +157,310 @@
       "output": 5,
       "desc": "견습이 솔재 창고의 광석으로 정해 준 쇠붙이를 밤사이 만듭니다. 대장간 설비가 있어야 합니다. 품질은 늘 보통입니다."
     }
+  ],
+  "pick": 3,
+  "knack": 0.15,
+  "story": {
+    "days": [4, 12, 25],
+    "bond": 0.1
+  },
+  "quirks": [
+    {
+      "id": "early",
+      "emoji": "🌅",
+      "name": "새벽 사람",
+      "desc": "남보다 먼저 일어나 10% 더 해요",
+      "output": 0.1
+    },
+    {
+      "id": "eater",
+      "emoji": "🍚",
+      "name": "밥 두 그릇",
+      "desc": "20% 더 하지만 일당도 15% 더 받아요",
+      "output": 0.2,
+      "wage": 0.15
+    },
+    {
+      "id": "singer",
+      "emoji": "🎵",
+      "name": "콧노래",
+      "desc": "같은 일터의 모두가 4% 더 해요",
+      "mates": 0.04
+    },
+    {
+      "id": "saver",
+      "emoji": "🪙",
+      "name": "소박한 살림",
+      "desc": "일당을 20% 덜 받아요",
+      "wage": -0.2
+    },
+    {
+      "id": "loner",
+      "emoji": "🍃",
+      "name": "혼자가 편함",
+      "desc": "일터에 혼자 있으면 30% 더 해요",
+      "alone": 0.3
+    },
+    {
+      "id": "buddy",
+      "emoji": "🤝",
+      "name": "붙임성",
+      "desc": "동료가 있으면 12% 더 해요",
+      "pair": 0.12
+    },
+    {
+      "id": "learner",
+      "emoji": "📖",
+      "name": "눈썰미",
+      "desc": "솜씨가 두 배로 빨리 늘어요",
+      "learn": 2
+    }
+  ],
+  "people": [
+    {
+      "id": "crew.p01",
+      "name": "갈매",
+      "knack": "worksite.fishery",
+      "quirk": "singer",
+      "look": {
+        "shirt": "#3f7f8c",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p02",
+      "name": "두레",
+      "knack": "worksite.fishery",
+      "quirk": "buddy",
+      "look": {
+        "shirt": "#c0582b",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p03",
+      "name": "만석",
+      "knack": "worksite.fishery",
+      "quirk": "eater",
+      "look": {
+        "shirt": "#5b6fa8",
+        "hat": "none",
+        "beard": true
+      }
+    },
+    {
+      "id": "crew.p04",
+      "name": "윤슬",
+      "knack": "worksite.fishery",
+      "quirk": "early",
+      "look": {
+        "shirt": "#4f9aa8",
+        "hat": "none"
+      }
+    },
+    {
+      "id": "crew.p05",
+      "name": "억새",
+      "knack": "worksite.fishery",
+      "quirk": "loner",
+      "look": {
+        "shirt": "#7a6a4a",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p06",
+      "name": "이랑",
+      "knack": "worksite.field",
+      "quirk": "early",
+      "look": {
+        "shirt": "#6b8f3c",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p07",
+      "name": "호미",
+      "knack": "worksite.field",
+      "quirk": "saver",
+      "look": {
+        "shirt": "#a8763f",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p08",
+      "name": "단비",
+      "knack": "worksite.field",
+      "quirk": "singer",
+      "look": {
+        "shirt": "#7cab6a",
+        "hat": "none"
+      }
+    },
+    {
+      "id": "crew.p09",
+      "name": "텃골",
+      "knack": "worksite.field",
+      "quirk": "eater",
+      "look": {
+        "shirt": "#8a5a3c",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p10",
+      "name": "새참",
+      "knack": "worksite.field",
+      "quirk": "buddy",
+      "look": {
+        "shirt": "#d98a4a",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p11",
+      "name": "돌쇠",
+      "knack": "worksite.vein",
+      "quirk": "eater",
+      "look": {
+        "shirt": "#6a6470",
+        "hat": "none",
+        "beard": true
+      }
+    },
+    {
+      "id": "crew.p12",
+      "name": "정님",
+      "knack": "worksite.vein",
+      "quirk": "learner",
+      "look": {
+        "shirt": "#a85a6a",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p13",
+      "name": "부싯",
+      "knack": "worksite.vein",
+      "quirk": "early",
+      "look": {
+        "shirt": "#b8642f",
+        "hat": "none",
+        "beard": true
+      }
+    },
+    {
+      "id": "crew.p14",
+      "name": "고래실",
+      "knack": "worksite.vein",
+      "quirk": "loner",
+      "look": {
+        "shirt": "#4a5a6a",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p15",
+      "name": "반디",
+      "knack": "worksite.vein",
+      "quirk": "singer",
+      "look": {
+        "shirt": "#8a8f3c",
+        "hat": "helmet"
+      }
+    },
+    {
+      "id": "crew.p16",
+      "name": "솔이",
+      "knack": "worksite.workshop",
+      "quirk": "learner",
+      "look": {
+        "shirt": "#8f6aa8",
+        "hat": "none"
+      }
+    },
+    {
+      "id": "crew.p17",
+      "name": "바늘",
+      "knack": "worksite.workshop",
+      "quirk": "saver",
+      "look": {
+        "shirt": "#c06a8a",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p18",
+      "name": "대롱",
+      "knack": "worksite.workshop",
+      "quirk": "buddy",
+      "look": {
+        "shirt": "#5f8f6a",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p19",
+      "name": "마루",
+      "knack": "worksite.workshop",
+      "quirk": "loner",
+      "look": {
+        "shirt": "#7a5a8f",
+        "hat": "none",
+        "beard": true
+      }
+    },
+    {
+      "id": "crew.p20",
+      "name": "꼼지",
+      "knack": "worksite.workshop",
+      "quirk": "early",
+      "look": {
+        "shirt": "#c99a3c",
+        "hat": "none"
+      }
+    },
+    {
+      "id": "crew.p21",
+      "name": "풀무",
+      "knack": "worksite.forge",
+      "quirk": "eater",
+      "look": {
+        "shirt": "#a8452f",
+        "hat": "none",
+        "beard": true
+      }
+    },
+    {
+      "id": "crew.p22",
+      "name": "달군",
+      "knack": "worksite.forge",
+      "quirk": "learner",
+      "look": {
+        "shirt": "#8f4a2f",
+        "hat": "scarf"
+      }
+    },
+    {
+      "id": "crew.p23",
+      "name": "차돌",
+      "knack": "worksite.forge",
+      "quirk": "saver",
+      "look": {
+        "shirt": "#5a5f6a",
+        "hat": "straw"
+      }
+    },
+    {
+      "id": "crew.p24",
+      "name": "불티",
+      "knack": "worksite.forge",
+      "quirk": "singer",
+      "look": {
+        "shirt": "#d0702f",
+        "hat": "helmet"
+      }
+    }
   ]
 }

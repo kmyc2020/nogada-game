@@ -117,7 +117,8 @@ const G4 = 'grade.g4';
 test('하트가 차면 이야기를 듣고 단골 값을 받는다', async ({ page }) => {
   const { player } = await gameState(page);
   await meetDay(page, {
-    player: { ...player, gradeId: G4, money: 5000 },
+    // 돈이 넉넉하면 밑천 이야기(M9-30f)를 하러 창이 또 열린다
+    player: { ...player, gradeId: G4, money: 500 },
     neighbors: { 'neighbor.moru': friend(9, 2) },
   });
   await expect(page.getByTestId('todo')).toContainText('모루');

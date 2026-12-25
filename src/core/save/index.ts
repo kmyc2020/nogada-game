@@ -12,6 +12,7 @@ import * as z from 'zod/mini';
 import type { GameData } from '../../data';
 import { jobSite } from '../jobs';
 import { SAVE_VERSION, type GameState } from '../state';
+import { merchantOf } from '../trade';
 import { crc32Hex, fromBase64Url, toBase64Url } from './bytes';
 import { MigrationError, migrateState, type Migration } from './migrations';
 import { gameStateSchema } from './stateSchema';
@@ -159,7 +160,10 @@ export function findStateProblems(state: GameState, data: GameData): string[] {
   }
   for (const w of state.workers.crew) {
     if (!data.workSiteById[w.siteId]) problems.push(`일터 ${w.siteId}`);
+    if (!data.workers.people.some((p) => p.id === w.who)) problems.push(`일꾼 ${w.who}`);
   }
+  for (const id of state.trade.stalls)
+    if (id && !merchantOf(data, id)) problems.push(`큰장 장사꾼 ${id}`);
   for (const [siteId, recipeId] of Object.entries(state.workers.recipes)) {
     if (!data.workSiteById[siteId] || !data.recipeById[recipeId])
       problems.push(`공방 일손 ${siteId}=${recipeId}`);

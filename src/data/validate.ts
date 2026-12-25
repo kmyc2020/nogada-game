@@ -77,6 +77,7 @@ import {
   type TavernConfig,
   type FeudConfig,
   type GroveConfig,
+  type TradeConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -210,6 +211,7 @@ export interface GameData {
   tavern: TavernConfig;
   feud: FeudConfig;
   grove: GroveConfig;
+  trade: TradeConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -290,6 +292,7 @@ const FILE_NAMES = {
   tavern: 'tavern.json',
   feud: 'feud.json',
   grove: 'grove.json',
+  trade: 'trade.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -464,6 +467,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const cards = parseFile(FILE_SCHEMAS.cards, raw.cards, FILE_NAMES.cards, issues);
   const tavern = parseFile(FILE_SCHEMAS.tavern, raw.tavern, FILE_NAMES.tavern, issues);
   const feud = parseFile(FILE_SCHEMAS.feud, raw.feud, FILE_NAMES.feud, issues);
+  const trade = parseFile(FILE_SCHEMAS.trade, raw.trade, FILE_NAMES.trade, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
@@ -519,6 +523,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !tavern ||
     !feud ||
     !grove ||
+    !trade ||
     !ring ||
     !fame ||
     !legends ||
@@ -1277,6 +1282,17 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   for (const r of regions)
     if (!r.deprecated && !maps.maps.some((m) => m.region === r.id))
       push(FILE_NAMES.maps, 'maps', `지도가 없는 지역입니다: ${r.id}`);
+
+  // workers: 사람마다 잘하는 일터와 버릇이 있는지, 이름이 겹치지 않는지(M9-30f)
+  workers.people.forEach((x, i) => {
+    const at = `people[${i}]`;
+    if (!workers.sites.some((s) => s.id === x.knack))
+      push(FILE_NAMES.workers, `${at}.knack`, `없는 일터입니다: ${x.knack}`);
+    if (!workers.quirks.some((q) => q.id === x.quirk))
+      push(FILE_NAMES.workers, `${at}.quirk`, `없는 버릇입니다: ${x.quirk}`);
+    if (workers.people.some((y, j) => j < i && (y.id === x.id || y.name === x.name)))
+      push(FILE_NAMES.workers, at, `겹치는 사람입니다: ${x.name}`);
+  });
 
   // workers: 일터 지역·생산물, 숙련 단계 순서, 철마다 나오는 것이 있는지
   const workSiteById = indexById(
@@ -2320,6 +2336,27 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // trade: 짝과 사람과 자리가 있는지
+  {
+    const file = FILE_NAMES.trade;
+    const { grand, backing, house } = trade;
+    [...grand.pairs, ...grand.clashes].flat().forEach((id) => {
+      if (!grand.merchants.some((m) => m.id === id))
+        push(file, 'grand', `없는 장사꾼입니다: ${id}`);
+    });
+    const duos = [...grand.pairs, ...grand.clashes].map((p) => [...p].sort().join('+'));
+    if (new Set(duos).size !== duos.length) push(file, 'grand', '겹치는 짝이 있습니다');
+    for (const b of backing) {
+      if (!neighbors.people.some((n) => n.id === b.neighbor))
+        push(file, 'backing', `없는 이웃입니다: ${b.neighbor}`);
+      if (!maps.maps.some((m) => m.places.some((p) => p.id === b.place)))
+        push(file, 'backing', `없는 장소입니다: ${b.place}`);
+    }
+    for (const b of house.branches)
+      if (!regions.some((r) => r.id === b.region))
+        push(file, 'house.branches', `없는 지역입니다: ${b.region}`);
+  }
+
   // grove: 나는 물건과 철이 있는지
   {
     const file = FILE_NAMES.grove;
@@ -3114,6 +3151,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       tavern,
       feud,
       grove,
+      trade,
       ring,
       fame,
       fameById,

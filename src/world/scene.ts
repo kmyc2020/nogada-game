@@ -22,6 +22,7 @@ import {
   drawGuide,
   drawLabel,
   drawNameTag,
+  drawBacked,
   drawPlace,
   drawProp,
   drawWaves,
@@ -155,7 +156,6 @@ const ACT_KEYS: Record<string, Act> = {
 const RUN_KEYS = ['ShiftLeft', 'ShiftRight'];
 /** 이만큼 가까우면 말을 걸 수 있다 */
 const TALK_REACH = 40;
-const CREW_SHIRTS = ['#c98a3a', '#5f8f7a', '#a3567a', '#6a7fb0', '#8a7a3a', '#b5533c'];
 
 /** 전설 펫을 알아보는 주민(M9-05). 그런 펫과 걸을 때 받는다 */
 let aweArt: typeof import('./awe') | null = null;
@@ -837,7 +837,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       const flat = p.art.kind === 'farm' || p.art.kind === 'spot';
       items.push({
         y: flat ? -1e5 + p.art.y : p.art.y + p.art.h - 4,
-        draw: () =>
+        draw: () => {
           drawPlace(
             g,
             p,
@@ -854,7 +854,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
             },
             season,
             now,
-          ),
+          );
+          if (st?.backed) drawBacked(g, p.art, st.backed, calm ? 0 : now);
+        },
       });
       if (p.art.kind === 'hearth')
         view.eggs.forEach((color, i) =>
@@ -889,7 +891,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         });
     }
     for (const [siteId, spots] of Object.entries(def.crews)) {
-      const n = Math.min(view.crews[siteId] ?? 0, spots.length);
+      const n = Math.min(view.crews[siteId]?.length ?? 0, spots.length);
       const site = data.workSiteById[siteId];
       for (let i = 0; i < n; i++) {
         const [x, y] = spots[i]!;
@@ -900,10 +902,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
           {
             x,
             y: y + (afloat ? Math.sin(now / 800 + i) * 2 : 0),
-            look: {
-              shirt: CREW_SHIRTS[i % CREW_SHIRTS.length]!,
-              hat: i % 3 === 1 ? 'scarf' : 'straw',
-            },
+            look: view.crews[siteId]![i]!,
             lookX: beat > 0 ? 0.7 : -0.7,
             step: afloat ? 0 : beat * 0.4,
             ...(site && { tool: site.emoji }),

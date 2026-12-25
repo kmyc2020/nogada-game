@@ -38,7 +38,8 @@ import {
 } from '../core/neighbors';
 import { hoursLeftOf } from '../core/time';
 import { firstRoundRate } from '../core/variety';
-import { crewAt } from '../core/workers';
+import { backBlock, backedStage } from '../core/trade';
+import { crewAt, personOf } from '../core/workers';
 import { eventsOn, isJobClosedByWeather, rumorsOn, weatherOn } from '../core/world';
 import type { Condition, GameData, Look, NeighborDef, Place, SkyDef } from '../data';
 import { projectActive, projectStage } from '../core/works';
@@ -54,6 +55,8 @@ export interface PlaceState {
   locked: boolean;
   /** 건물 위 풍선 그림 */
   mark: string | null;
+  /** 밑천을 댄 단계(M9-30f) */
+  backed: number;
 }
 
 export interface WorldView {
@@ -83,7 +86,7 @@ export interface WorldView {
   places: Record<string, PlaceState>;
   plots: { total: number; crops: PlotLook[] };
   /** 일터 ID → 일하는 사람 수 */
-  crews: Record<string, number>;
+  crews: Record<string, Look[]>;
   shop: { spotId: string; goods: string[]; clerk: boolean } | null;
   /** 설비·마을 사업이 보일 모습 */
   works: Record<string, WorkLook>;
@@ -323,6 +326,8 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
   const heard = favor !== null && isFavorHeard(state, def);
   const proud = showable(state, data, def).length > 0;
   const heart = untoldHeart(state, data, def) !== null;
+  // 가게에 밑천을 댈 수 있으면 창에서 이야기한다(M9-30f)
+  const back = backBlock(state, data, id) === null;
   const mark =
     heard && favorBlock(state, data, favor) === null
       ? '❗'
@@ -332,7 +337,9 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
           ? '💬'
           : proud
             ? '✨'
-            : null;
+            : back
+              ? '🏮'
+              : null;
   return {
     id,
     name,
@@ -341,7 +348,7 @@ function neighborView(state: GameState, data: GameData, def: NeighborDef): Neigh
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
-      favor || heart || proud
+      favor || heart || proud || back
         ? null
         : [...skyTalk(data, state, state.clock.day).slice(0, 1), ...lines],
   };
@@ -396,6 +403,10 @@ export function worldView(state: GameState, data: GameData): WorldView {
     const locked = isPlaceLocked(state, data, place);
     places[place.id] = {
       locked,
+      backed: backedStage(
+        state,
+        data.trade.backing.find((b) => b.place === place.id)?.neighbor ?? '',
+      ),
       mark: locked
         ? null
         : active && active.zoneId === site
@@ -449,7 +460,10 @@ export function worldView(state: GameState, data: GameData): WorldView {
         }
       : { total: 0, crops: [] },
     crews: Object.fromEntries(
-      Object.keys(map.crews).map((siteId) => [siteId, crewAt(state, siteId).length]),
+      Object.keys(map.crews).map((siteId) => [
+        siteId,
+        crewAt(state, siteId).flatMap((w) => personOf(data, w.who)?.look ?? []),
+      ]),
     ),
     shop: state.shop.spotId
       ? {
