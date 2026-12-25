@@ -83,6 +83,7 @@ import {
   type NotesConfig,
   type NightConfig,
   type FeteConfig,
+  type CourtConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -222,6 +223,7 @@ export interface GameData {
   notes: NotesConfig;
   night: NightConfig;
   fete: FeteConfig;
+  court: CourtConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -308,6 +310,7 @@ const FILE_NAMES = {
   notes: 'notes.json',
   night: 'night.json',
   fete: 'fete.json',
+  court: 'court.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -487,6 +490,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const notes = parseFile(FILE_SCHEMAS.notes, raw.notes, FILE_NAMES.notes, issues);
   const night = parseFile(FILE_SCHEMAS.night, raw.night, FILE_NAMES.night, issues);
   const fete = parseFile(FILE_SCHEMAS.fete, raw.fete, FILE_NAMES.fete, issues);
+  const court = parseFile(FILE_SCHEMAS.court, raw.court, FILE_NAMES.court, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const museum = parseFile(FILE_SCHEMAS.museum, raw.museum, FILE_NAMES.museum, issues);
@@ -549,6 +553,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !notes ||
     !night ||
     !fete ||
+    !court ||
     !ring ||
     !fame ||
     !legends ||
@@ -2443,6 +2448,17 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkEffects(f.food.effects, FILE_NAMES.fete, `list[${i}].food.effects`),
   );
 
+  // court: 바라는 이웃이 있고 서로 다르며, 마을 사업과 이름이 겹치지 않는지
+  if (!maps.maps.some((m) => m.region === court.region))
+    push(FILE_NAMES.court, 'region', '지도가 없는 지역입니다');
+  checkCondition(court.unlock, FILE_NAMES.court, 'unlock');
+  court.picks.forEach(({ id, wish }, i) => {
+    const at = `picks[${i}]`;
+    if (wish[0] === wish[1] || wish.some((w) => !neighbors.people.some((n) => n.id === w)))
+      push(FILE_NAMES.court, at, '없는 이웃이거나 같은 이웃입니다');
+    if (court.picks.findIndex((p) => p.id === id) !== i) push(FILE_NAMES.court, at, 'ID 중복');
+  });
+
   // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
   affairs.list.forEach((a, i) => {
     const file = FILE_NAMES.affairs;
@@ -3298,6 +3314,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       notes,
       night,
       fete,
+      court,
       ring,
       fame,
       fameById,

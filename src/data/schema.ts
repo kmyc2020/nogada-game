@@ -5376,6 +5376,30 @@ export const feteSchema = z.strictObject({
 });
 export type FeteConfig = z.infer<typeof feteSchema>;
 
+// ── court.json: 고을 원님과 철마다 하나 고르기 (M9-40h, IDEAS 40) ─────────
+export const courtSchema = z.strictObject({
+  note,
+  region: contentId,
+  unlock: conditionSchema,
+  /** 판결하고 이만큼 지나면 원님 자리가 또 빈다 */
+  every: count,
+  /** 다툼의 수(cases.json) */
+  cases: count,
+  /** 이만큼 판결하면 받는 집 장식 */
+  prizes: z.array(pieceSchema.extend({ after: count })),
+  /** 원님이 정하는 마을의 작은 일. after건을 판결하면 열린다 */
+  rules: z.array(z.strictObject({ id: contentId, after: count, options: z.array(key).min(2) })),
+  /** 철이 바뀔 때마다 차례로 묻는 둘 가운데 하나. wish = 그쪽을 바라는 이웃 */
+  picks: z.array(
+    z.strictObject({
+      id: contentId,
+      options: z.tuple([key, key]),
+      wish: z.tuple([contentId, contentId]),
+    }),
+  ),
+});
+export type CourtConfig = z.infer<typeof courtSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5518,6 +5542,7 @@ export interface RawGameData {
   notes: unknown;
   night: unknown;
   fete: unknown;
+  court: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5580,5 +5605,6 @@ export const FILE_SCHEMAS = {
   notes: notesSchema,
   night: nightSchema,
   fete: feteSchema,
+  court: courtSchema,
   ring: ringSchema,
 } as const;

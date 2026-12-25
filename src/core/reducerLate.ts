@@ -235,6 +235,8 @@ import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
 import { feteOn, greetBlock, isFreeGift } from './fete';
+import { isCourtOpen, judged, pickNow } from './court';
+import { caseNow } from './courtCases';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -2091,6 +2093,34 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (played) draft.fete.went[fete.id] = day;
     const prize = played && before.fete.went[fete.id] === undefined ? fete.prize.id : null;
     ctx.emit({ type: 'fete/enjoyed', id: fete.id, ate, prize });
+  },
+  'court/judge': (draft, { id, blame, way }, ctx) => {
+    const { data, before } = ctx;
+    const def = caseNow(before, data);
+    if (def?.id !== id || !def.ways[way]) return ctx.reject('nothing-here');
+    const right = def.liar === blame;
+    draft.court.cases[id] = { way, right };
+    draft.court.day = before.clock.day;
+    if (right) changeReputation(draft, data, 1);
+    const n = judged(before) + 1;
+    const prize = data.court.prizes.find((p) => p.after === n)?.id ?? null;
+    ctx.emit({ type: 'court/judged', id, right, way, prize });
+  },
+  'court/rule': (draft, { id, option }, ctx) => {
+    const { data, before } = ctx;
+    const rule = data.court.rules.find((r) => r.id === id);
+    if (!rule?.options.includes(option)) return ctx.reject('nothing-here');
+    if (!isCourtOpen(before, data) || judged(before) < rule.after) return ctx.reject('locked');
+    draft.court.rules[id] = option;
+    ctx.emit({ type: 'court/ruled', id, option });
+  },
+  'court/pick': (draft, { id, to }, ctx) => {
+    const { data, before } = ctx;
+    const pick = pickNow(before, data);
+    if (pick?.id !== id || !pick.options[to]) return ctx.reject('nothing-here');
+    if (before.player.regionId !== data.court.region) return ctx.reject('wrong-region');
+    draft.court.picks[id] = { to, day: before.clock.day };
+    ctx.emit({ type: 'court/picked', id, to, friend: pick.wish[to] });
   },
   'neighbor/greet': (draft, { id, gift }, ctx) => {
     const { data, before } = ctx;

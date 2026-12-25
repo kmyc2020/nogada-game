@@ -1,0 +1,95 @@
+{
+  "note": "고을 원님과 철마다 하나 고르기(M9-40h). unlock이 되면 every일마다 원님 자리가 비고, 앉을 때까지 기다린다. cases는 다툼의 수(cases.json과 같아야 한다). rules는 after건을 판결하면 정할 수 있는 마을의 작은 일(돈과 상관없음). picks는 철이 바뀔 때마다 차례로 묻는 둘 가운데 하나. wish는 그쪽을 바라는 이웃. 그림과 자리는 world/court.ts",
+  "region": "region.mulbitnaru",
+  "unlock": {
+    "all": [
+      {
+        "grade": "grade.g3"
+      },
+      {
+        "reputation": 15
+      }
+    ]
+  },
+  "every": 3,
+  "cases": 24,
+  "prizes": [
+    {
+      "after": 3,
+      "id": "prize.court_mallet",
+      "emoji": "🔨",
+      "name": "원님의 나무망치"
+    },
+    {
+      "after": 12,
+      "id": "prize.court_goat",
+      "emoji": "🐐",
+      "name": "점잖은 염소 인형"
+    },
+    {
+      "after": 24,
+      "id": "prize.court_sign",
+      "emoji": "⚖️",
+      "name": "'잘 들었다' 현판"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.play",
+      "after": 1,
+      "options": ["plaza", "beach", "hill"]
+    },
+    {
+      "id": "rule.lamp",
+      "after": 3,
+      "options": ["shore", "farm", "ridge"]
+    },
+    {
+      "id": "rule.fair",
+      "after": 6,
+      "options": ["kite", "flower", "cloth"]
+    }
+  ],
+  "picks": [
+    {
+      "id": "pick.rail_school",
+      "options": ["rail", "school"],
+      "wish": ["neighbor.mulgyeol", "neighbor.salpi"]
+    },
+    {
+      "id": "pick.mill_scarecrow",
+      "options": ["mill", "scarecrow"],
+      "wish": ["neighbor.daepae", "neighbor.dallae"]
+    },
+    {
+      "id": "pick.oven_snowman",
+      "options": ["oven", "snowman"],
+      "wish": ["neighbor.neoksal", "neighbor.ssuktteum"]
+    },
+    {
+      "id": "pick.sundial_cherry",
+      "options": ["sundial", "cherry"],
+      "wish": ["neighbor.moru", "neighbor.noeul"]
+    },
+    {
+      "id": "pick.swing_brook",
+      "options": ["swing", "brook"],
+      "wish": ["neighbor.dallae", "neighbor.mulgyeol"]
+    },
+    {
+      "id": "pick.sotdae_drum",
+      "options": ["sotdae", "drum"],
+      "wish": ["neighbor.noeul", "neighbor.moru"]
+    },
+    {
+      "id": "pick.feeder_chime",
+      "options": ["feeder", "chime"],
+      "wish": ["neighbor.ssuktteum", "neighbor.neoksal"]
+    },
+    {
+      "id": "pick.pinwheel_cairn",
+      "options": ["pinwheel", "cairn"],
+      "wish": ["neighbor.salpi", "neighbor.daepae"]
+    }
+  ]
+}

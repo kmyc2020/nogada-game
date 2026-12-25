@@ -8,6 +8,7 @@ import { todaysMeal } from './cooking';
 import type { RejectReason } from './events';
 import { fameTier } from './fame';
 import { selfLevel } from './growth';
+import { judged } from './court';
 import { villageChanges } from './hunts';
 import { companions, petGrade, petsOf } from './pets';
 import type { GameState } from './state';
@@ -165,6 +166,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
     ...data.fete.list.map(({ id, prize }) => ({
       ...prize,
       owned: state.fete.went[id] !== undefined,
+      price: null,
+    })),
+    ...data.court.prizes.map(({ after, ...piece }) => ({
+      ...piece,
+      owned: judged(state) >= after,
       price: null,
     })),
     ...villageChanges(state, data).map((c) => ({

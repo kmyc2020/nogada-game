@@ -224,6 +224,12 @@ export type Action =
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
+  /** 고을 원님(M9-40h, 시간을 쓰지 않음): 판결한다. blame = 거짓말한 쪽(null이면 둘 다 참말), way = 어떻게 시킬지 */
+  | { type: 'court/judge'; id: string; blame: 0 | 1 | null; way: 0 | 1 | 2 }
+  /** 원님이 마을의 작은 일을 정한다(언제든 바꾼다) */
+  | { type: 'court/rule'; id: string; option: string }
+  /** 철이 바뀔 때 마을이 묻는 둘 가운데 하나를 고른다 */
+  | { type: 'court/pick'; id: string; to: 0 | 1 }
   /** 이웃의 생일을 축하한다. gift = 늘 줄 수 있는 것(core/fete FREE_GIFTS)이나 물건 ID */
   | { type: 'neighbor/greet'; id: string; gift: string }
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */

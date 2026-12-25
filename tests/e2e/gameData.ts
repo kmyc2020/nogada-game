@@ -60,6 +60,7 @@ function load(): GameData {
     notes: read('notes.json'),
     night: read('night.json'),
     fete: read('fete.json'),
+    court: read('court.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),
