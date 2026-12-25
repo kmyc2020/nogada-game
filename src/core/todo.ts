@@ -30,7 +30,7 @@ export function ageTomorrow(state: GameState, data: GameData, age: number): numb
 /** 오늘 팔지 않으면 다음 정산에서 상하는 물건 수(모든 지역 창고) */
 export function spoilingTomorrow(state: GameState, data: GameData): number {
   let n = 0;
-  for (const lot of allStocks(state).flatMap((x) => x.lots)) {
+  for (const lot of allStocks(state).flatMap((x) => (x.away ? [] : x.lots))) {
     if (data.itemById[lot.itemId]?.perish === undefined) continue;
     if (freshnessMultiplier(data, lot.itemId, ageTomorrow(state, data, lot.age)) === 0)
       n += lot.qty;

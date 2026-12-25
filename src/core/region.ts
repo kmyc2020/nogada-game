@@ -38,15 +38,21 @@ export function draftStockAt(draft: GameState, regionId: string): Lot[] {
 }
 
 /** 물건이 있는 지역과 그 창고 전부(지금 있는 지역 먼저) */
-export function allStocks(state: GameState): { regionId: string; lots: readonly Lot[] }[] {
+export function allStocks(
+  state: GameState,
+): { regionId: string; lots: readonly Lot[]; away?: true }[] {
   return [
     { regionId: state.player.regionId, lots: state.inventory },
     ...Object.entries(state.depots).map(([regionId, lots]) => ({ regionId, lots })),
     // 지고 가는 장삿짐(core/road)과 숲의 노가다 자리에서 얻은 것
     { regionId: state.player.regionId, lots: state.fields.out?.load ?? [] },
     { regionId: state.player.regionId, lots: state.fields.out?.haul ?? [] },
-    // 길에 있는 내 상단의 짐(core/trade)
-    ...Object.entries(state.trade.runs).map(([regionId, run]) => ({ regionId, lots: run.load })),
+    // 길에 있는 내 상단의 짐(core/trade). 나이를 먹지 않는다
+    ...Object.entries(state.trade.runs).map(([regionId, run]) => ({
+      regionId,
+      lots: run.load,
+      away: true as const,
+    })),
   ];
 }
 

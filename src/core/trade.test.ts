@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import type { Action } from './actions';
+import { freshnessMultiplier } from './market';
+import { inventoryValue, stockValue } from './selectors';
+import { spoilingTomorrow } from './todo';
 import { roadChoices, roadNow } from './road';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
@@ -150,6 +153,21 @@ describe('내 상단 (M9-30f)', () => {
     expect(run(s, { type: 'house/head', pick: null }).workers.crew[0]!.days).toBe(30);
     expect(no(s, { type: 'house/open' })).toBe('already-done');
     expect(no(s, { type: 'house/head', pick: { neighbor: 'neighbor.dallae' } })).toBe('locked');
+  });
+
+  it('길에 있는 짐은 상하지 않으니 알리지 않고, 순자산에는 그대로 든다', () => {
+    const s = open('worth');
+    // 내일이면 상하는 생선
+    let age = 0;
+    while (freshnessMultiplier(data, FISH, age + 1) > 0) age++;
+    s.inventory = [{ itemId: FISH, qty: 5, age, quality: 0 }];
+    expect(spoilingTomorrow(s, data)).toBe(5);
+    const old = { itemId: FISH, qty: 5, age, quality: 0 };
+    const gone = run(s, { type: 'house/send', to: SOL, cargo: [old] });
+    expect(gone.inventory).toEqual([]);
+    expect(spoilingTomorrow(gone, data)).toBe(0);
+    expect(inventoryValue(gone, data)).toBe(stockValue(gone, data, SOL, [old]));
+    expect(inventoryValue(gone, data)).toBeGreaterThan(0);
   });
 
   it('보낸 짐은 하룻밤에 팔리거나, 길에서 붙들려 그대로 기다린다', () => {

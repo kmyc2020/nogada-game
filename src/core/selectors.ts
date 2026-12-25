@@ -12,6 +12,9 @@ export function inventoryValue(state: GameState, data: GameData): number {
   const { out } = state.fields;
   for (const lots of out ? [out.load, out.haul] : [])
     total += stockValue(state, data, state.player.regionId, lots);
+  // 길에 있는 내 상단의 짐은 닿을 마을의 값으로
+  for (const [to, run] of Object.entries(state.trade.runs))
+    total += stockValue(state, data, to, run.load);
   return total;
 }
 

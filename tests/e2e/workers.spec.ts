@@ -44,7 +44,7 @@ test('어부를 고용하면 밤에 생선이 들어오고 일당이 나간다',
 
   await visit(page, 'place.workers');
   // 솜씨에 따라 줄어드는 양이 다르다. 화면은 저장에 적힌 만큼을 보여 준다
-  const left = s.resources[FISH]! / site.resource.capacity;
+  const left = s.resources[FISH]! / (site.kind === 'gather' ? site.resource.capacity : 1);
   expect(left).toBeLessThan(0.99);
   await expect(page.getByTestId(`resource-${FISH}`)).toHaveText(`${Math.round(left * 100)}%`);
   await page.getByTestId('worker-1').click();
