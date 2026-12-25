@@ -27,8 +27,10 @@ test('큰 장날에 겨루기를 이겨 상을 받고 집에 놓는다(M8-04)', 
   await expect(page.getByTestId(`fair-go-${cook!.id}`)).toHaveCount(0);
 
   await visit(page, 'place.home');
-  await page.getByTestId('room-2').click();
+  await page.getByTestId('room-enter').click();
+  await page.getByTestId('room-decor').click();
   await page.getByTestId(cook!.prize.id).click();
-  await expect(page.getByTestId('room-2')).toHaveText(cook!.prize.emoji);
-  expect((await gameState(page)).fair.room[2]).toBe(cook!.prize.id);
+  await page.getByTestId('room-auto').click();
+  await expect(page.getByTestId(cook!.prize.id)).toContainText('놓임');
+  expect((await gameState(page)).home.put[cook!.prize.id]).toBeTruthy();
 });

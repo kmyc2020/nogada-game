@@ -4566,6 +4566,7 @@ const contestKind = z.enum(['cook', 'race', 'wrestle', 'trade']);
  * - `contests[].prep`: 준비 셋. 갖춘 만큼 판이 넉넉해진다. `field`의 명성이 맞수를 정한다.
  * - `masters[]`: 초전설 동료가 있으면 겨루는 먼 고장의 명인. `kind`가 null이면 그 철의 겨루기로, 나머지를 다 이긴 뒤에.
  * - `decor[]`: 돈으로 사는 집 꾸미개.
+ * - `home[]`: 집 넓히기(M9-40b). 마루 → 마당 → 다락 차례이고, 칸의 생김새는 core/homeRoom.ts에 있다.
  */
 export const fairSchema = z.strictObject({
   note,
@@ -4621,6 +4622,18 @@ export const fairSchema = z.strictObject({
     }),
   ),
   decor: z.array(z.strictObject({ ...pieceSchema.shape, price: money })),
+  home: z
+    .array(
+      z.strictObject({
+        ...pieceSchema.shape,
+        desc: z.string().min(1),
+        unlock: conditionSchema,
+        price: money,
+        items: z.array(z.strictObject({ item: contentId, qty: z.number().int().positive() })),
+        effects: z.array(effectSchema),
+      }),
+    )
+    .length(3),
 });
 export type FairConfig = z.infer<typeof fairSchema>;
 export type ContestDef = FairConfig['contests'][number];

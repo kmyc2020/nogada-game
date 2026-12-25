@@ -14,6 +14,7 @@ import { NEW_KITCHEN, type KitchenState } from './cooking';
 import type { GameEvent } from './events';
 import { NEW_FAME, type FameState } from './fame';
 import { NEW_FAIR, type FairState } from './fair';
+import { NEW_HOME, type HomeState } from './home';
 import { NEW_INN, type InnState } from './inn';
 import { NEW_WATCH, type WatchState } from './watchNight';
 import { NEW_CARDS, type CardsState } from './cards';
@@ -35,7 +36,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 61;
+export const SAVE_VERSION = 62;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -401,6 +402,8 @@ export interface GameState {
   note: NoteState;
   /** 도깨비 야시장(M9-30i) */
   night: NightState;
+  /** 걸어 다니는 우리 집(M9-40b) */
+  home: HomeState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -531,6 +534,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     affair: structuredClone(NO_AFFAIR),
     note: structuredClone(NO_NOTE),
     night: structuredClone(NEW_NIGHT),
+    home: structuredClone(NEW_HOME),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

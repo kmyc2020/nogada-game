@@ -12,7 +12,8 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { xpForLevel } from '../../core/growth';
 import { isNightOn } from '../../core/night';
 import { addToInventory } from '../../core/inventory';
-import { addPet, petGrade } from '../../core/pets';
+import { homeGuest } from '../../core/homeRoom';
+import { addPet, bestTeam, petGrade } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
 import { deriveRng, seedToString } from '../../core/rng';
@@ -512,17 +513,23 @@ const PRESETS: Record<string, Preset> = {
       s.player.money = 5_000_000;
       for (const id of FINALS) s.fields.doors[id] = 1;
       for (const { id } of [...data.fair.contests, ...data.fair.masters]) s.fair.wins[id] = 1;
-      s.fair.room = [
-        'prize.scale',
-        'prize.belt',
-        null,
-        null,
-        'prize.ladle',
-        null,
-        'prize.ox',
-        null,
-        'prize.boat',
-      ];
+      for (const id of ['pet.cat', 'pet.puppy', 'pet.mole'])
+        if (data.petById[id]) addPet(s, data, id);
+      s.pets.with = bestTeam(s, data);
+      s.fair.own = ['decor.cushion', 'decor.lantern', 'decor.plant'];
+      s.home.put = {
+        'prize.scale': [1, 0],
+        'prize.belt': [3, 0],
+        'prize.ladle': [1, 4],
+        'prize.ox': [5, 3],
+        'prize.boat': [5, 5],
+        'decor.cushion': [6, 4],
+      };
+      for (const { items } of data.fair.home)
+        for (const { item, qty } of items) addToInventory(s.inventory, item, qty);
+      // 친한 이웃이 놀러 온 날로 맞춘다
+      s.neighbors['neighbor.dallae'] = { step: 1, heard: 1, day: 1, bond: 5, told: 0, shown: [] };
+      while (!homeGuest(s, data)) s.clock.day += 1;
     },
   },
   // 이야기를 들려줄 일꾼이 있는 일꾼 쉼터(M9-30f)

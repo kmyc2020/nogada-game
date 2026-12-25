@@ -126,7 +126,8 @@ import {
 } from './trade';
 import { wandererBlock, wandererNow, wandererOf } from './wanderers';
 import { ringBlock, ringMaster } from './ring';
-import { fairBlock, fairLevel, fairToday, matchOf, roomPieces } from './fair';
+import { cellBlock, nextWiden, putBlock } from './homeRoom';
+import { fairBlock, fairLevel, fairToday, matchOf } from './fair';
 import { canSwap } from './fame';
 import { failQuest, isQuestBoardUnlocked, questBoard } from './quests';
 import { changeReputation } from './reputation';
@@ -2862,13 +2863,25 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     spend(draft, def.price);
     draft.fair.own.push(piece);
   },
-  'room/put': (draft, { spot, piece }, ctx) => {
+  'room/put': (draft, { piece, at }, ctx) => {
+    const block = putBlock(ctx.before, ctx.data, piece, at);
+    if (block) return ctx.reject(block);
+    if (at) draft.home.put[piece] = [at[0], at[1]];
+    else delete draft.home.put[piece];
+  },
+  'home/widen': (draft, _, ctx) => {
     const { data, before } = ctx;
-    if (before.fair.room[spot] === undefined) return ctx.reject('invalid-amount');
-    if (piece && !roomPieces(before, data).some((p) => p.id === piece && p.owned))
-      return ctx.reject('locked');
-    // 하나뿐이라 옮기면 있던 자리는 빈다
-    draft.fair.room = before.fair.room.map((x, i) => (i === spot ? piece : x === piece ? null : x));
+    const next = nextWiden(before, data);
+    if (!next) return ctx.reject('already-done');
+    if (!isUnlocked(before, data, next.unlock)) return ctx.reject('locked');
+    if (before.player.money < next.price) return ctx.reject('not-enough-money');
+    for (const { item, qty } of next.items)
+      if (!removeFromInventory(draft.inventory, item, qty)) return ctx.reject('not-enough-items');
+    spend(draft, next.price);
+    draft.home.wide += 1;
+    // 새로 생긴 문 앞과 사다리 자리에 있던 것은 거둔다
+    for (const [id, at] of Object.entries(before.home.put))
+      if (cellBlock(draft, id, at)) delete draft.home.put[id];
   },
   'neighbor/help': (draft, { id }, ctx) => {
     const { data, before } = ctx;

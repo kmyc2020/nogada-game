@@ -3874,47 +3874,121 @@ a {
   }
 }
 
-/* 집 꾸미기(M8-04) */
-.room {
-  position: relative;
+/* 걸어 다니는 우리 집(M9-40b) */
+.home-enter {
   display: grid;
-  grid-template-columns: repeat(20, 1fr);
-  grid-template-rows: 96px 92px;
-  border: 3px solid #8a5a30;
-  border-radius: 12px;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  text-align: left;
+}
+.home-enter__icon {
+  grid-row: span 2;
+  font-size: 1.7em;
+}
+.homeroom {
+  background: #4b3826;
+}
+.homeroom .play__bar {
+  background: #fbf3df;
+}
+.homeroom .play__title,
+.homeroom .play__tools .button {
+  white-space: nowrap;
+}
+.homeroom .play__tools .button {
+  padding-inline: 10px;
+}
+.homeroom .play__help {
+  color: #f3dfb9;
+}
+.homeroom__stage {
+  position: relative;
+  min-height: 0;
   overflow: hidden;
-  background: linear-gradient(#f3dfb9 0 96px, #8a5a30 96px 101px, #c98d4b 101px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.room__spot {
-  grid-column: span 4;
-  margin: 6px 4px;
-  min-height: 48px;
-  border: 2px dashed rgb(90 60 30 / 0.35);
-  border-radius: 10px;
-  background: none;
-  color: rgb(90 60 30 / 0.6);
-  font-size: 38px;
-  line-height: 1;
-  z-index: 1;
-}
-.room__spot.is-wall {
-  grid-column: span 5;
-  align-self: center;
-}
-.room__spot.is-full {
-  border-color: transparent;
-  color: #33261a;
-}
-.room__spot.is-on {
-  border: 3px solid #d0862a;
-  background: rgb(255 240 190 / 0.6);
-}
-.room__pets {
+.homeroom__act {
   position: absolute;
-  bottom: 2px;
-  right: 10px;
-  font-size: 20px;
-  pointer-events: none;
+  right: 18px;
+  bottom: 22px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: #f0a93a;
+  color: #2b1704;
+  font-size: min(0.875rem, 16px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.homeroom__act span {
+  font-size: 1.7em;
+}
+.homeroom__foot {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #fbf3df;
+}
+.homeroom__foot p {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 0.9375rem;
+}
+.homeroom__tray {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+}
+.homeroom__piece {
+  position: relative;
+  flex: 0 0 60px;
+  height: 60px;
+  padding: 0;
+  border: 2px solid #c9a673;
+  border-radius: 10px;
+  background: #fffaf0;
+  font-size: 28px;
+  line-height: 1;
+}
+.homeroom__piece small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.homeroom__piece.is-locked {
+  opacity: 0.45;
+}
+.homeroom__piece[aria-pressed='true'] {
+  border-color: #d0662a;
+  background: #ffe9a8;
+}
+@media (max-height: 460px) {
+  .homeroom__foot {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding-block: 4px;
+  }
+  .homeroom__foot p {
+    min-height: 0;
+  }
+  .homeroom__tray {
+    grid-column: span 2;
+  }
+  .homeroom__piece {
+    height: 48px;
+    font-size: 22px;
+  }
 }
 
 /* ── 갖고 싶은 것 하나 꽂기(M9-02) ───────────────────── */

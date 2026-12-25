@@ -382,9 +382,11 @@ test('맛보기: 겨루기 판과 장날의 무대, 상을 놓은 방이 열린�
   await page.goto('/?try=fairday');
   await expect(page.getByTestId('fair-masters').getByRole('button')).toHaveCount(4);
   await page.goto('/?try=room');
-  await page.getByTestId('room-0').click();
+  await page.getByTestId('room-enter').click();
+  await page.getByTestId('room-decor').click();
+  await page.getByTestId('prize.scale').click();
   await page.getByTestId('room-clear').click();
-  await expect(page.getByTestId('room-0')).toHaveText('＋');
+  await expect(page.getByTestId('prize.scale')).not.toContainText('놓임');
 });
 
 // 바탕(body)은 스크롤을 막아 두므로 고르는 화면이 스스로 굴러가야 한다. scrollIntoView는 막혀 있어도 움직여서 바퀴로 확인한다

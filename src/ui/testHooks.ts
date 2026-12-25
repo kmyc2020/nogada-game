@@ -3,6 +3,7 @@
  * E2E가 시간·실력에 흔들리지 않게 상태를 직접 조작하고, 진행 중인 미니게임에 성과를 주입해 즉시 끝낸다.
  */
 import type { GameStore } from '../store/gameStore';
+import type { HomeScene } from '../world/homeScene';
 import type { WorldHandle } from '../world/scene';
 
 export interface NogadaTestApi {
@@ -20,6 +21,8 @@ export interface NogadaTestApi {
     /** 마을에 놓인 오늘의 일의 모습 */
     happening(): ReturnType<WorldHandle['happening']>;
   };
+  /** 우리 집 방 안(M9-40b). 들어가 있지 않으면 null */
+  home(): HomeScene | null;
   minigame: {
     /** 진행 중인 미니게임 ID(없으면 null) */
     active(): string | null;
@@ -56,6 +59,12 @@ export function setActiveWorld(world: WorldHandle | null): void {
   activeWorld = world;
 }
 
+let activeHome: HomeScene | null = null;
+
+export function setActiveHome(home: HomeScene | null): void {
+  activeHome = home;
+}
+
 declare global {
   interface Window {
     __nogadaTest?: NogadaTestApi;
@@ -79,6 +88,7 @@ export function installTestHooks(game: GameStore): () => void {
       warp: (id) => activeWorld?.warp(id),
       happening: () => activeWorld?.happening() ?? null,
     },
+    home: () => activeHome,
     minigame: {
       active: () => activeMinigame?.id ?? null,
       finish(result) {

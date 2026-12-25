@@ -138,27 +138,26 @@ describe('큰 장날', () => {
 describe('집 꾸미기', () => {
   it('산 것과 받은 상만 놓고, 옮기면 있던 자리는 빈다', () => {
     const s = fairDay();
-    const [plant] = data.fair.decor;
+    const plant = data.fair.decor.find((d) => d.id === 'decor.plant');
     s.player.money = plant!.price;
     const r = run(
       s,
       { type: 'room/buy', piece: plant!.id },
-      { type: 'room/put', spot: 0, piece: plant!.id },
-      { type: 'room/put', spot: 5, piece: plant!.id },
+      { type: 'room/put', piece: plant!.id, at: [1, 0] },
+      { type: 'room/put', piece: plant!.id, at: [3, 3] },
     );
     expect(reasons(r)).toEqual([]);
     expect(r.state.player.money).toBe(0);
-    expect(r.state.fair.room.map((x) => !!x).indexOf(true)).toBe(5);
-    expect(r.state.fair.room.filter(Boolean)).toHaveLength(1);
+    expect(r.state.home.put).toEqual({ [plant!.id]: [3, 3] });
     expect(
       reasons(
         run(
           r.state,
           { type: 'room/buy', piece: plant!.id },
-          { type: 'room/put', spot: 0, piece: cook.prize.id },
-          { type: 'room/put', spot: 99, piece: null },
+          { type: 'room/put', piece: cook.prize.id, at: [1, 0] },
+          { type: 'room/put', piece: plant!.id, at: [99, 0] },
         ),
       ),
-    ).toEqual(['already-done', 'locked', 'invalid-amount']);
+    ).toEqual(['already-done', 'locked', 'no-spot']);
   });
 });

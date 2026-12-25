@@ -102,6 +102,7 @@ export type RejectReason =
   | 'unknown-work'
   | 'no-happening'
   | 'already-done'
+  | 'no-spot'
   | 'tool-lent'
   | 'same-dish'
   | 'no-favor'

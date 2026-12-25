@@ -724,7 +724,34 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     note: { id: null, held: false, day: 0, found: [] },
     night: { at: null, gone: 0, wins: 0 },
   }),
+  // v61 → v62: 걸어 다니는 우리 집(M9-40b). 아홉 자리에 놓았던 것은 비슷한 칸에 그대로 놓는다
+  61: (s) => {
+    const { room } = s.fair as { room: (string | null)[] };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 62 },
+      home: {
+        wide: 0,
+        put: Object.fromEntries(
+          room.flatMap((id, i) => (id && HOME_SPOTS[i] ? [[id, HOME_SPOTS[i]]] : [])),
+        ),
+      },
+    };
+  },
 };
+
+/** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */
+const HOME_SPOTS = [
+  [1, 0],
+  [3, 0],
+  [4, 0],
+  [6, 0],
+  [1, 4],
+  [3, 3],
+  [5, 3],
+  [6, 4],
+  [5, 5],
+];
 
 export class MigrationError extends Error {
   constructor(

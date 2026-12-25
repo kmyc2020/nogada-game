@@ -13,7 +13,7 @@ import { companions, petGrade, petsOf } from './pets';
 import type { GameState } from './state';
 import { canSpendHours } from './time';
 
-/** 집 방의 자리: 벽 넷, 바닥 다섯 */
+/** 예전 방의 자리: 벽 넷, 바닥 다섯 */
 export const ROOM_SPOTS = 9;
 
 export interface FairState {
@@ -29,7 +29,7 @@ export interface FairState {
   wins: Record<string, number>;
   /** 돈으로 산 꾸미개 */
   own: string[];
-  /** 방의 자리마다 놓은 것 */
+  /** 예전에 방의 아홉 자리에 놓았던 것. 이제는 `home.put`을 쓴다(M9-40b) */
   room: (string | null)[];
 }
 export const NEW_FAIR: FairState = {
