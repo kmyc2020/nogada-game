@@ -4,7 +4,7 @@
  */
 import type { Action } from '../core/actions';
 import type { GameEvent } from '../core/events';
-import { reduce } from '../core/reducer';
+import { reduce } from '../core/reducerBase';
 import { makeSaveFile, type SaveFile } from '../core/save';
 import type { GameState } from '../core/state';
 import type { GameData } from '../data';

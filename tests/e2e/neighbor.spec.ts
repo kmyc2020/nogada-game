@@ -1,7 +1,7 @@
 /** M8-01: 이웃 — 마을에서 만나 부탁을 듣고, 건네고, 새 능력을 쓰는지 */
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '../../src/core/state';
-import { gameState, visit } from './helpers';
+import { gameState, visit, openGame } from './helpers';
 
 const DALLAE = '@neighbor.dallae';
 const put = (page: Page, patch: Partial<GameState>) =>
@@ -20,7 +20,7 @@ const meetDay = (page: Page, more: Partial<GameState> = {}) =>
 const lot = (itemId: string, qty: number) => ({ itemId, qty, age: 0, quality: 0 });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('world')).toBeVisible();
 });
 

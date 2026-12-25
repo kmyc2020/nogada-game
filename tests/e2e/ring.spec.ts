@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 import { freshPet } from '../../src/core/pets';
 import { ringText } from '../../src/ui/ringText';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const { masters } = e2eData.ring;
 const [first, second] = masters;
 const KINDS = ['pet.puppy', 'pet.otter', 'pet.goat'];
 
 test('펫 셋을 골라 고수와 겨루고, 이기면 앞장선 펫이 재주를 배운다(M9-06)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.evaluate(
     (owned) => {
       const api = window.__nogadaTest!;

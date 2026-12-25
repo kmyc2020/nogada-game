@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { gameState, openPanel, setup } from './helpers';
+import { gameState, openPanel, setup, openGame } from './helpers';
 
 test('맛보기 대숲: 메뉴에서 열고, 숲에서 나오면 결과가 뜨고, 하던 저장은 그대로다', async ({
   page,
@@ -23,7 +23,7 @@ test('맛보기 대숲: 메뉴에서 열고, 숲에서 나오면 결과가 뜨�
 
   await page.keyboard.down('ArrowDown');
   await page.getByTestId('try-back').click();
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.waitForFunction(() => !!window.__nogadaTest);
   expect((await gameState(page)).player.money).toBe(12_345);
 });

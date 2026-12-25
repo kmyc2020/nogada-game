@@ -45,10 +45,14 @@ export function chunk<T extends object>(load: () => Promise<T>): Chunk<T> {
   };
 }
 
-/** 설명 글(data/words.ts)까지 채워진 뒤에 연다 */
+/** 설명 글(data/words.ts)이 채워지고 첫 화면 밖의 일(core/reducerLate)을 더한 뒤에 연다 */
 const worded = <T extends object>(load: () => Promise<T>) =>
   chunk(() =>
-    Promise.all([load(), import('../data/words').then((w) => w.wordsReady)]).then(([m]) => m),
+    Promise.all([
+      load(),
+      import('../data/words').then((w) => w.wordsReady),
+      import('../core/reducerLate'),
+    ]).then(([m]) => m),
   );
 export const windowsChunk = worded(() => import('./village/windows'));
 export const scenesChunk = worded(() => import('../minigames/scenes'));

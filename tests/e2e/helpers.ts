@@ -49,6 +49,12 @@ export interface Setup {
 /** 앱이 떠서 테스트 훅이 생길 때까지 기다린다(콘텐츠 데이터를 따로 받아 첫 화면이 load 뒤에 뜬다) */
 const ready = (page: Page) => page.waitForFunction(() => !!window.__nogadaTest);
 
+/** 게임을 열고 테스트 훅이 생길 때까지 기다린다 */
+export async function openGame(page: Page) {
+  await page.goto('./?test=1');
+  await ready(page);
+}
+
 /** 돈·등급·날짜·재고를 정해 둔다(그 과정은 다른 테스트가 따로 본다) */
 export async function setup(page: Page, patch: Setup) {
   await ready(page);

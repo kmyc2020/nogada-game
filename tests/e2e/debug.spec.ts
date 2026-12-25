@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { fishWithInjectedResult, gameState, openPanel } from './helpers';
+import { fishWithInjectedResult, gameState, openPanel, openGame } from './helpers';
 
 test('디버그 패널(?debug=1): 돈·물건 주기, 시세 멈추고 날 넘기기, 등급 바꾸기', async ({
   page,
 }) => {
   // ?debug 없이는 보이지 않는다
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('world')).toBeVisible();
   await expect(page.getByTestId('debug-open')).toHaveCount(0);
 

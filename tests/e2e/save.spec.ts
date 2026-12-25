@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openGame } from './helpers';
 // window.__nogadaTest 타입
 import type {} from '../../src/ui/testHooks';
 
 test('새로고침하면 자동 저장에서 이어진다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('status-day')).toHaveText('1일차');
   await page.evaluate(() => window.__nogadaTest!.dispatch({ type: 'day/sleep' }));
   await expect(page.getByTestId('status-day')).toHaveText('2일차');
@@ -16,7 +17,7 @@ test('새로고침하면 자동 저장에서 이어진다', async ({ page }) => 
 });
 
 test('행동 뒤 화면을 숨기면(앱 전환) 바로 저장된다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('status-day')).toHaveText('1일차');
   const seed = await page.evaluate(() => window.__nogadaTest!.getState().meta.seed);
   await page.evaluate(() => {

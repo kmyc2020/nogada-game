@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { innText } from '../../src/ui/fairText';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const [first, second] = e2eData.inn.rivals;
 
 test('저녁 주막에서 지면 귀띔을 듣고, 이기면 다음 장사가 나선다(M9-03)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await visit(page, 'place.inn');
   const go = page.getByTestId(`inn-go-${first!.id}`);
   await expect(go).toBeDisabled();

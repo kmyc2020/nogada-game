@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '../../src/core/state';
-import { gameState, openPanel, setup, visit, waitForMinigame } from './helpers';
+import { gameState, openPanel, setup, visit, waitForMinigame, openGame } from './helpers';
 
 // 전설·실마리 수첩·비법 2·3단·조합 사전(M8-07f). 규칙은 단위 테스트가 보고 여기서는 화면을 본다
 
 /** 맑은 가을 아침, 세 분야의 명인. change로 나머지를 정한다 */
 async function morning(page: Page, change: (s: GameState) => void = () => {}) {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, { gradeId: 'grade.g5', money: 90_000, day: 53, hour: 8, earned: 90_000 });
   await page.evaluate((src) => {
     const api = window.__nogadaTest!;

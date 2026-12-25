@@ -1,3 +1,4 @@
+import '../core/reducerLate';
 import { describe, expect, it, vi } from 'vitest';
 import { makeSaveFile, saveFileToJson } from '../core/save';
 import { createInitialState, type GameState } from '../core/state';

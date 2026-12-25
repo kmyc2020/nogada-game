@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { cardText as t } from '../../src/ui/fairText';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const { cards } = e2eData;
 
 test('저녁 주막에서 달래와 그림패를 두고, 받은 패로 묶음을 짠다(M9-20d)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.evaluate((hour) => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());

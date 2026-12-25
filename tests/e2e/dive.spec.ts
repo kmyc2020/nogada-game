@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeRound, gameState, standIn, visit, waitForMinigame } from './helpers';
+import { closeRound, gameState, standIn, visit, waitForMinigame, openGame } from './helpers';
 
 // 섬 물질(M6-04): 실제 키·손가락 입력으로 들어갔다 나온다
 
@@ -17,7 +17,7 @@ const inspect = (page: Page) =>
   page.evaluate(() => window.__nogadaTest!.minigame.inspect()) as Promise<View | null>;
 
 async function begin(page: Page) {
-  await page.goto('./?test=1');
+  await openGame(page);
   await standIn(page, 'region.meonmul');
   await visit(page, 'place.isl_dive');
   await page.getByTestId('dive-start').click();

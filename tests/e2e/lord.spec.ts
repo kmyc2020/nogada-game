@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { weatherOn } from '../../src/core/world';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const lord = e2eData.jobs.fishing.lords[0]!;
 
 test('소문대로 미끼와 하늘을 맞추면 물의 주인이 올라오고, 이기면 크기와 힘이 남는다(M9-20a)', async ({
   page,
 }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   const { meta } = await gameState(page);
   let day = 2;
   while (!lord.skies.includes(weatherOn(e2eData, meta, day).id)) day++;

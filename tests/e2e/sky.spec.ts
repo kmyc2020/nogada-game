@@ -4,12 +4,12 @@ import { e2eData } from './gameData';
 import { forecastFor, weatherLeft, weatherOn } from '../../src/core/world';
 import { text } from '../../src/ui/text.ko';
 import { windowText } from '../../src/ui/windowText';
-import { gameState, openPanel, setup } from './helpers';
+import { gameState, openPanel, setup, openGame } from './helpers';
 
 const data = e2eData;
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
 });
 
 test('장부의 달력에 지난 날씨·내일 예보·남은 카드·하늘의 날이 보인다', async ({ page }) => {

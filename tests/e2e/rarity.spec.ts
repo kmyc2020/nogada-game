@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { FishingPlan } from '../../src/core/jobs/fishing';
-import { closeRound, gameState, setup, visit, waitForMinigame } from './helpers';
+import { closeRound, gameState, setup, visit, waitForMinigame, openGame } from './helpers';
 
 // 등급과 귀한 것(M8-07a). 확률은 단위 테스트가 재고, 여기서는 꼭 나오는 판을 만들어 화면을 본다
 
@@ -18,7 +18,7 @@ const dueForRare = (page: Page) =>
   });
 
 test('확률이 보이고, 빛나는 그림자를 낚으면 귀한 것 카드와 쓰임새가 뜬다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await visit(page, 'place.dock');
   await expect(page.getByTestId('find-odds')).toContainText('레어');
   await expect(page.locator('[data-grade=epic]')).toHaveCount(0);
@@ -50,7 +50,7 @@ test('확률이 보이고, 빛나는 그림자를 낚으면 귀한 것 카드와
 });
 
 test('반짝이는 싹은 잘 돌보면 귀한 작물이 함께 열린다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, { gradeId: 'grade.g3', money: 5000, day: 6, earned: 5000 });
   await page.evaluate(() => {
     const api = window.__nogadaTest!;

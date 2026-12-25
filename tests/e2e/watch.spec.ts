@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { watchText } from '../../src/ui/fairText';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const { watch, world } = e2eData;
 const DAY = world.moon.period * 2 + world.moon.new;
 
 test('그믐 저녁에 이웃과 망루에 올라 마을을 지킨다(M9-20c)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.evaluate(
     ({ day, hour }) => {
       const api = window.__nogadaTest!;

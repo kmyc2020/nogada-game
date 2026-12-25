@@ -1,3 +1,4 @@
+import '../core/reducerLate';
 import { describe, expect, it } from 'vitest';
 import { makeSaveFile } from '../core/save';
 import { createInitialState } from '../core/state';

@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { fairText } from '../../src/ui/fairText';
 import { e2eData } from './gameData';
-import { gameState, setup, visit, waitForMinigame } from './helpers';
+import { gameState, setup, visit, waitForMinigame, openGame } from './helpers';
 
 const [cook] = e2eData.fair.contests;
 const last = e2eData.game.calendar.seasonLength;
 
 test('큰 장날에 겨루기를 이겨 상을 받고 집에 놓는다(M8-04)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, { day: last - 3 });
   await visit(page, 'place.fair');
   await expect(page.getByTestId('fair-when')).toHaveText(fairText.window.left(3, last));

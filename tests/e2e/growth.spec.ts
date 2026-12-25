@@ -1,10 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { backToVillage, fishWithInjectedResult, gameState, setup, visit } from './helpers';
+import {
+  backToVillage,
+  fishWithInjectedResult,
+  gameState,
+  setup,
+  visit,
+  openGame,
+} from './helpers';
 
 // 내 레벨과 집 거울(M8-07b). 숫자 규칙은 단위 테스트가 보고, 여기서는 화면으로 끝까지 해 본다
 
 test('한 판 하면 경험치가 차고, 레벨이 오르면 거울에서 찍고 되돌린다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, { day: 9 });
   await page.evaluate(() => {
     const api = window.__nogadaTest!;
@@ -40,7 +47,7 @@ test('한 판 하면 경험치가 차고, 레벨이 오르면 거울에서 찍�
 });
 
 test('재주를 익히면 별이 켜진다', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, {});
   await page.evaluate(() => {
     const api = window.__nogadaTest!;

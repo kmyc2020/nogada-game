@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { backToVillage, gameState, openPanel, setup } from './helpers';
+import { backToVillage, gameState, openPanel, setup, openGame } from './helpers';
 
 // 2D 마을(MV): 걷기 → 문 앞 → 들어가기, 지도, 할 일 안내, 걷는 데 시간이 들지 않음
 
@@ -11,7 +11,7 @@ const pos = (page: Page) =>
   });
 
 async function openVillage(page: Page) {
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('world')).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => window.__nogadaTest!.world.position() !== null))
@@ -170,7 +170,7 @@ test('솔재로 떠나면 솔재 마을에 서 있고, 그곳 지도가 나온�
 test('달리기: PC는 Shift를 누르고 있는 동안, 짧게 누르면 구르기. 화면 단추는 켜고 끈다', async ({
   page,
 }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.waitForFunction(() => window.__nogadaTest?.world);
   await page.evaluate(() => window.__nogadaTest!.world!.warp('place.market'));
   const pos = () => page.evaluate(() => window.__nogadaTest!.world!.position()!);

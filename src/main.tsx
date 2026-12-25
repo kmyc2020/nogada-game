@@ -54,6 +54,8 @@ Promise.all([
                                 ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
                                 : null,
   trying ? import('./data/words').then((w) => w.wordsReady) : null,
+  // 맛보기와 시험(?test=1)은 화면이 뜨자마자 무엇이든 한다. 게임은 창 묶음과 함께 받는다(ui/chunks)
+  trying || new URLSearchParams(location.search).has('test') ? import('./core/reducerLate') : null,
 ]).then(
   ([{ getGameData }, Try]) => {
     const data = getGameData();

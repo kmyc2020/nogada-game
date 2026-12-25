@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import maps from '../../src/data/maps.json' with { type: 'json' };
-import { openPanel, setup, standIn, visit } from './helpers';
+import { openPanel, setup, standIn, visit, openGame } from './helpers';
 
 /** M1 완료 기준 4: 이 해상도들에서 가로 스크롤·잘림이 없어야 한다 */
 const VIEWPORTS = [
@@ -44,7 +44,7 @@ test.describe('반응형 레이아웃', () => {
   for (const vp of VIEWPORTS) {
     test(`${vp.width}×${vp.height}: 마을과 모든 창에서 넘침 없음`, async ({ page }) => {
       await page.setViewportSize(vp);
-      await page.goto('./?test=1');
+      await openGame(page);
       await setup(page, {
         gradeId: 'grade.g4',
         money: 500_000,
@@ -72,7 +72,7 @@ test.describe('반응형 레이아웃', () => {
   for (const map of maps.maps.slice(1))
     test(`${map.region}: 모든 창에서 넘침 없음(360×640)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 640 });
-      await page.goto('./?test=1');
+      await openGame(page);
       await setup(page, { money: 500_000 });
       await standIn(page, map.region);
       await expect.poll(() => overflowReport(page), '마을').toEqual(FITS);
@@ -84,7 +84,7 @@ test.describe('반응형 레이아웃', () => {
 });
 
 test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   for (const id of [
     'open-map',
     'open-bag',
@@ -138,7 +138,7 @@ test('첫 화면이 그려지자마자 주소가 바뀌어도 그 창이 열린�
     });
     o.observe(document, { childList: true, subtree: true });
   });
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('panel-bag')).toBeVisible();
 });
 

@@ -8,6 +8,7 @@ import {
   openPanel,
   setup,
   visit,
+  openGame,
 } from './helpers';
 
 test('하루: 낚시 → 할 일 안내로 장터 → 집에서 잠자기 확인 → 정산 리포트 → 다음 날', async ({
@@ -108,7 +109,7 @@ test('처음 안내의 마지막 장에서 저장 불러오기로 갈 수 있다
 test('처음 온 사람은 할 일만 따라가도 첫날을 마친다(M7-02)', async ({ page }) => {
   const todo = page.getByTestId('todo');
   const kind = (k: string) => expect(todo).toHaveAttribute('data-kind', k);
-  await page.goto('./?test=1');
+  await openGame(page);
   await kind('first-job');
   // 세 마리가 모두 같은 물고기인 날(열에 하나쯤)에는 첫 판에 레벨이 안 오르므로 씨앗을 정해 둔다
   await page.evaluate(() => {

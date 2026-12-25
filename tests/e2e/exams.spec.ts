@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { fireTarget, startFire, stepFire, type FirePlan } from '../../src/core/cooking';
 import { examText as t } from '../../src/ui/examText';
 import { e2eData } from './gameData';
-import { gameState, visit, waitForMinigame } from './helpers';
+import { gameState, visit, waitForMinigame, openGame } from './helpers';
 
 const exam = e2eData.exams.exams.find((e) => e.id === 'exam.kitchen')!;
 
@@ -19,7 +19,7 @@ function steadyFire(plan: FirePlan) {
 }
 
 test('명장 시험을 보고 재주를 배운다(M9-20d)', async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await page.evaluate((need) => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());

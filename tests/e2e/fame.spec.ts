@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gameState, setup, visit, waitForMinigame } from './helpers';
+import { gameState, setup, visit, waitForMinigame, openGame } from './helpers';
 
 // 분야 명성·비법 행위 1단·이름 보고 온 의뢰·귀한 손님(M8-07d). 규칙은 단위 테스트가 보고 여기서는 화면을 본다
 
@@ -10,7 +10,7 @@ interface Known {
 
 /** 맑은 9일째 아침, 상회 주인. 분야마다 명성을 정한다 */
 async function morning(page: Page, known: Known = {}) {
-  await page.goto('./?test=1');
+  await openGame(page);
   await setup(page, { gradeId: 'grade.g4', money: 90_000, day: 9, hour: 8, earned: 90_000 });
   await page.evaluate((k) => {
     const api = window.__nogadaTest!;

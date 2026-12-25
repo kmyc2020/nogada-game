@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { CarryPlan } from '../../src/core/jobs/carry';
 import { loadLayout } from '../../src/minigames/carry/layout';
 import { e2eData } from './gameData';
-import { gameState, happenToday, setup, visit, waitForMinigame } from './helpers';
+import { gameState, happenToday, setup, visit, waitForMinigame, openGame } from './helpers';
 
 const owned = async (page: Page, id: string) =>
   (await gameState(page)).inventory.filter((l) => l.itemId === id).reduce((n, l) => n + l.qty, 0);
@@ -17,7 +17,7 @@ async function goThere(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./?test=1');
+  await openGame(page);
   await expect(page.getByTestId('world')).toBeVisible();
 });
 
