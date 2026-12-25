@@ -45,6 +45,8 @@ export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
       return { stop: 90, shake: 10 };
     case 'mateDown':
       return { stop: 250, shake: 10 };
+    case 'mateFlee':
+      return { stop: 90, shake: 4 };
     default:
       return null;
   }
@@ -90,6 +92,9 @@ export function hearMate(e: DuelEvent, pig: boolean): boolean {
       return true;
     case 'mateDown':
       cue('hurt', -5);
+      return true;
+    case 'mateFlee':
+      cue('dash');
       return true;
     default:
       return false;
@@ -141,6 +146,7 @@ export function createMateShow(
   let hurtAt = -1e9;
   let emberAt = 0;
   let numbers: { x: number; y: number; text: string; color: string; at: number }[] = [];
+  let flees: { i: number; at: number }[] = [];
   let warns: { i: number; at: number }[] = [];
   const acts: Act[] = pack.mates.map(() => ({
     biteAt: -1e9,
@@ -209,13 +215,21 @@ export function createMateShow(
         acts[e.i]!.hurtAt = now;
         number(e.x, e.y - 20, -e.amount, '#c92a2a');
         burst(e.x, e.y, TUFT[m.def.emoji] ?? '#d9a066', 6, 120);
-        if (low(m) && m.hp + e.amount >= m.def.maxHp * LOW) warns.push({ i: e.i, at: now });
+        // 스스로 물러날 줄 알면 재촉하지 않는다
+        if (!pack.retreat && low(m) && m.hp + e.amount >= m.def.maxHp * LOW)
+          warns.push({ i: e.i, at: now });
         break;
       }
       case 'mateDown': {
         const m = pack.mates[e.i]!;
         acts[e.i]!.downAt = now;
         acts[e.i]!.fell = { x: m.x, y: m.y };
+        break;
+      }
+      case 'mateFlee': {
+        const m = pack.mates[e.i]!;
+        flees.push({ i: e.i, at: now });
+        burst(m.x, m.y + 8, '#ffffff', 8, 130);
         break;
       }
       case 'sweep':
@@ -232,6 +246,7 @@ export function createMateShow(
     now = at;
     bornAt ??= at;
     numbers = numbers.filter((n) => now - n.at < 600);
+    flees = flees.filter((w) => now - w.at < WORD_MS);
     warns = warns.filter((w) => now - w.at < WORD_MS);
     for (const [i, m] of pack.mates.entries()) {
       const act = acts[i]!;
@@ -435,6 +450,11 @@ export function createMateShow(
     for (const w of warns) {
       const m = pack.mates[w.i]!;
       if (m.mode === 'stand') textAt(g, label('pull'), m.x, m.y - 26, 22, '#d43d3d');
+    }
+    // 함께 물러나도 글자가 겹치지 않게 저마다 펫을 따라간다
+    for (const w of flees) {
+      const m = pack.mates[w.i]!;
+      textAt(g, label('flee'), m.x, m.y - 22, 14, '#2b7fb0');
     }
     const k = (now - word.at) / WORD_MS;
     if (k >= 1) return;

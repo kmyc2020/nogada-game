@@ -149,6 +149,8 @@ const HOME = [
   { x: 46, y: 26 },
 ] as const;
 const HOME_SPEED = 170;
+/** 스스로 물러난 펫이 곁에서 숨을 고르는 시간과, 그동안 되찾는 체력 */
+export const REST = { ms: 8000, to: 0.5 } as const;
 
 export const sweepMove = (r: number) =>
   ({
@@ -166,6 +168,8 @@ export interface PackKit {
   mates: readonly { def: MateDef; hp: number; down: boolean }[];
   /** 적이 둘레를 휩쓰는가 */
   sweep: boolean;
+  /** 조련이 열렸는가: 쓰러질 한 대를 맞으면 쓰러지지 않고 스스로 물러난다 */
+  retreat?: boolean;
 }
 export interface MateOrder {
   i: number;
@@ -197,6 +201,8 @@ export interface Mate {
   slot: number;
   /** 적이 멀어져 자리를 다시 찾아가는 중 */
   going: boolean;
+  /** 스스로 물러나 숨을 고르는 중 */
+  resting: boolean;
 }
 
 export interface Opening {
@@ -214,6 +220,7 @@ export interface Opening {
 
 export interface Pack {
   mates: Mate[];
+  retreat: boolean;
   count: number;
   /** 눈치 0~1, 마지막으로 때린 때, 지금 나를 노리는가 */
   notice: number;
@@ -237,7 +244,7 @@ export interface Pack {
   /** 이번 돌진에서 이미 받았다 */
   rammed: boolean;
   lostUntil: number;
-  tally: { team: number; links: number; clean: number; down: number };
+  tally: { team: number; links: number; clean: number; down: number; fled: number };
 }
 
 /** duel.ts가 빌려주는 손 */
@@ -265,6 +272,7 @@ export type MateEvent =
   | { type: 'mateTrick'; i: number; x: number; y: number; amount: number }
   | { type: 'mateHurt'; i: number; x: number; y: number; amount: number; full: boolean }
   | { type: 'mateDown'; i: number }
+  | { type: 'mateFlee'; i: number }
   | { type: 'opening'; kind: OpenKind; links: number; i: number }
   | { type: 'team'; links: number; x: number; y: number; amount: number }
   | { type: 'whiff'; x: number; y: number }
@@ -298,8 +306,10 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         anchor: { x: 0, y: 0 },
         slot: -1,
         going: false,
+        resting: false,
       };
     }),
+    retreat: kit.retreat ?? false,
     count: 0,
     notice: 0,
     hitAt: -1e9,
@@ -315,7 +325,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     due: null,
     rammed: false,
     lostUntil: -1e9,
-    tally: { team: 0, links: 0, clean: 0, down: 0 },
+    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0 },
   };
 }
 
@@ -498,9 +508,20 @@ function hurtMate(s: DuelState, i: number, raw: number, full: boolean): void {
   m.hp = Math.max(0, m.hp - amount);
   tell(s, { type: 'mateHurt', i, x: m.x, y: m.y, amount, full });
   if (m.hp > 0) return;
-  retire(s, m, 'down');
-  pack.tally.down += 1;
-  tell(s, { type: 'mateDown', i });
+  if (pack.retreat) {
+    m.hp = 1;
+    retire(s, m, 'back');
+    m.resting = true;
+    m.readyAt = s.t + REST.ms;
+    pack.tally.fled += 1;
+    tell(s, { type: 'mateFlee', i });
+    if (!pack.mates.some((x) => x.mode === 'stand' || x.mode === 'rush'))
+      pack.lostUntil = s.t + LOST_MS;
+  } else {
+    retire(s, m, 'down');
+    pack.tally.down += 1;
+    tell(s, { type: 'mateDown', i });
+  }
   if (pack.target === i) pack.target = lookedAt(pack);
 }
 
@@ -683,6 +704,14 @@ export function stepPack(
     if (s.outcome !== 'playing') return;
     const home = m.mode === 'home' || m.mode === 'back';
     m.trickLeft = Math.max(0, m.trickLeft - dtMs * (home ? HOME_FAST : 1));
+    if (m.resting) {
+      const goal = m.def.maxHp * REST.to;
+      m.hp = Math.min(goal, m.hp + (goal * dtMs) / REST.ms);
+      if (s.t >= m.readyAt) {
+        m.hp = Math.ceil(goal);
+        m.resting = false;
+      }
+    }
     if (home) {
       const to = { x: me.x + HOME[i]!.x, y: me.y + HOME[i]!.y };
       const d = Math.hypot(to.x - m.x, to.y - m.y);

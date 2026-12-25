@@ -29,10 +29,10 @@ test('강아지를 내보내면 너구리가 그쪽을 보고, 이기면 결과�
     })
     .toBe('본다');
   await page.evaluate(() =>
-    window.__nogadaTest!.minigame.finish({ ms: 90_000, team: 7, links: 2, clean: 3, down: 0 }),
+    window.__nogadaTest!.minigame.finish({ ms: 90_000, team: 7, links: 2, clean: 3, fled: 0 }),
   );
   await expect(page.getByTestId('try-result')).toContainText('합 7번');
-  await expect(page.getByTestId('try-result')).toContainText('아무도 안 쓰러졌어요');
+  await expect(page.getByTestId('try-result')).toContainText('한 번도 안 물러났어요');
   await page.getByTestId('try-again').click();
   await expect.poll(async () => (await look(page))?.step).toBe(0);
 });

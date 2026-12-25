@@ -60,7 +60,7 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
           <br />
           {t.clean(end.clean)}
           <br />
-          {t.down(end.down)}
+          {t.fled(end.fled)}
         </p>
         <p class="muted small center">{t.note}</p>
         <div class="button-row">

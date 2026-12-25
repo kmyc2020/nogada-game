@@ -24,11 +24,11 @@ export interface PackPlan {
 }
 export interface PackResult {
   ms: number;
-  /** 합 / 가장 길게 이은 겹 / 딱 맞춰 뺀 것 / 쓰러진 펫 */
+  /** 합 / 가장 길게 이은 겹 / 딱 맞춰 뺀 것 / 스스로 물러난 것 */
   team: number;
   links: number;
   clean: number;
-  down: number;
+  fled: number;
 }
 
 const FIGHTS = [
@@ -77,7 +77,7 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
   const label = (key: string) => ctx.labels[key] ?? key;
   const calm = isCalm();
   const controls = new Controls();
-  const sum = { ms: 0, team: 0, links: 0, clean: 0, down: 0 };
+  const sum = { ms: 0, team: 0, links: 0, clean: 0, fled: 0 };
   let now = 0;
   let step = plan.from;
   let mode: Mode = 'fight';
@@ -89,8 +89,6 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
   /** 알려 준 것(저마다 한 번만)과 지금 떠 있는 글 */
   const told = new Set<string>();
   let tip: { text: string; until: number } | null = null;
-  /** '빼!'가 처음 뜬 펫과 손가락이 사라질 때 */
-  let point: { i: number; until: number } | null = null;
   let frozenUntil = 0;
   /** 모닥불: 앉을 때의 체력, 일으킨 때 */
   let rest: { from: number; risenAt: number | null; rang: boolean }[] = [];
@@ -121,7 +119,7 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
         attackMul: 1,
         bombs: 0,
         foods: [RICE, RICE],
-        pack: { mates: team, sweep: f.sweep },
+        pack: { mates: team, sweep: f.sweep, retreat: true },
       },
     };
     duel = createDuelScene(
@@ -137,7 +135,6 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
       },
     );
     tip = null;
-    point = null;
     modeAt = now;
     if (newcomer) {
       const m = duel.state.pack!.mates[last]!;
@@ -164,7 +161,7 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
     sum.team += tally.team;
     sum.links = Math.max(sum.links, tally.links);
     sum.clean += tally.clean;
-    sum.down += tally.down;
+    sum.fled += tally.fled;
     if (step === FIGHTS.length - 1) {
       ctx.finish({ ...sum });
       return;
@@ -201,10 +198,7 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
       show('back');
     }
     if (pack.notice >= NOTICE_WARN) show('notice');
-    for (const [i, m] of pack.mates.entries())
-      if (m.mode === 'stand' && m.hp < m.def.maxHp * 0.3 && tell('pull'))
-        point = { i, until: now + TIP_MS };
-    if (point && (now > point.until || pack.mates[point.i]!.mode !== 'stand')) point = null;
+    if (pack.tally.fled > 0) show('flee');
     const { foe } = s;
     if (
       foe.phase === 'windup' &&
@@ -304,9 +298,8 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
       g.fill();
       textAt(g, text, 180, y, 15, '#fff', false);
     }
-    const i = first ? 0 : point?.i;
-    if (i === undefined) return;
-    const b = controls.mateSpot(i);
+    if (!first) return;
+    const b = controls.mateSpot(0);
     const bob = calm ? 0 : Math.abs(Math.sin(now / 220)) * 8;
     // 손가락은 단추 위에서 아래를 가리킨다
     g.save();
@@ -394,7 +387,8 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
       g.arc(x, y, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hp);
       g.stroke();
     }
-    if (team.every((m) => !m.down)) textAt(g, label('unused'), 180, 385, 16, '#fff', false);
+    if (team.every((m) => !m.down) && sum.fled === 0)
+      textAt(g, label('unused'), 180, 385, 16, '#fff', false);
     const left = team.filter((m, i) => m.down && rest[i]!.risenAt === null).length;
     for (let i = 0; i < left; i++) {
       g.font = '26px system-ui, sans-serif';

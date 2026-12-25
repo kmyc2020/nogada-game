@@ -440,6 +440,30 @@ describe('맞기와 빼기와 휩쓸기', () => {
     expect(s.pack!.tally.down).toBe(1);
   });
 
+  it('㉔ 조련이 열리면 쓰러질 한 대에 스스로 물러나고, 쉬면 다시 나간다', () => {
+    const p = planOf();
+    p.kit!.pack = { ...p.kit!.pack!, retreat: true };
+    const s = calm(p, 150);
+    tired(s);
+    s.pack!.mates[0]!.hp = 1;
+    step(p, s, out(0));
+    run(p, s, 700);
+    windup(p, s, 'move.scratch', 100);
+    const all = run(p, s, 200);
+    const m = s.pack!.mates[0]!;
+    expect(types(all)).toContain('mateFlee');
+    expect(types(all)).not.toContain('mateDown');
+    expect(m.hp).toBeGreaterThan(0);
+    expect(s.pack!.tally).toMatchObject({ down: 0, fled: 1 });
+    run(p, s, 4000);
+    step(p, s, out(0));
+    expect(m.mode).toBe('home');
+    run(p, s, 4500);
+    expect(m.hp).toBe(DOG.maxHp / 2);
+    step(p, s, out(0));
+    expect(m.mode).toBe('rush');
+  });
+
   it('㉓ 휩쓸지 않는 적은 셋이 나가 있어도 안 휩쓴다', () => {
     expect(swept(false, [0, 1, 2]).s.foe.queue[0]).not.toBe(SWEEP_ID);
   });
