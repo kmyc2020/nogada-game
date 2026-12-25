@@ -947,7 +947,7 @@ interface MinigameHandle<Result> {
 
 **5단계 큰 이야기와 끝** (10~20시간)
 - [x] M9-50a 그림일기(35가)·큰 날씨 사건(34나) (v1.20.0, 저장 65 `diary`). 규칙 `core/diary`·`core/bigWeather`, 그림 `world/diaryArt`·`bigArt`, 맛보기 `?try=diary`·`big.typhoon.now`
-- [ ] M9-50b 철에만 열리는 길(34가)
+- [x] M9-50b 철에만 열리는 길(34가) (v1.21.0, 저장 69 `ways`): 여름 대숲의 뗏목·가을 너럭바위의 낙엽 굴·겨울 이끼 늪의 언 강. 규칙 `core/ways`, 판 `minigames/way`, 얼음판 `data/wayMaps.json`, 맛보기 `?try=way.raft`·`way.ice`·`way.leaf`
 - [ ] M9-50 (이야기를 짠 뒤) 첫 장날(3가) → 걸어 다니는 잔치 엔딩(7가) → 다른 출발 셋(39가)
 
 **6단계 확장팩** (13~26시간)

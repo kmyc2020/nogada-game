@@ -28,6 +28,8 @@ test('언 강을 건너 고드름 발을 얻고 숲으로 돌아온다', async (
   const s = structuredClone(await gameState(page));
   s.player.gradeId = 'grade.g5';
   s.player.regionId = 'region.soljae';
+  s.tools.owned.push('tool.weapon.sword3');
+  s.tools.equipped[data.jobs.explore.toolSlot] = 'tool.weapon.sword3';
   s.clock.day = seasons.findIndex((x) => x.id === way.season) * seasonLength + 1;
   const there = standIn(s, data, data.fieldById[way.field]!);
   for (const day of Object.values(there.fields.days)) for (const f of day.foes) f.done = true;
@@ -37,6 +39,10 @@ test('언 강을 건너 고드름 발을 얻고 숲으로 돌아온다', async (
   }, there);
   await page.reload();
   await waitForMinigame(page, FIELD);
+  // 이끼 늪 가운데의 바위 언덕을 오른쪽으로 돌아 다리로
+  await walkNear(page, { x: 400, y: 640 }, 40);
+  await walkNear(page, { x: 300, y: 960 }, 40);
+  await walkNear(page, { x: 300, y: 1165 }, 20);
   await walkNear(page, { x: way.at[0], y: way.at[1] }, 40);
   await page.keyboard.press('KeyE');
   await page.getByTestId('way-go').click();

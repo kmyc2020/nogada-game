@@ -82,5 +82,8 @@ describe.each(data.ways.list)('철에만 열리는 길: $name', (way) => {
       ...field.foes.spots,
     ];
     for (const o of others) expect(Math.hypot(o[0]! - x, o[1]! - y), String(o)).toBeGreaterThan(75);
+    // 들어서려는데 싸움이 붙지 않게 짐승이 사는 자리와는 더 떨어뜨린다
+    for (const [fx, fy] of field.foes.spots)
+      expect(Math.hypot(fx - x, fy - y)).toBeGreaterThan(130);
   });
 });
