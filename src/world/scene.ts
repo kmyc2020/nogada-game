@@ -1220,7 +1220,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     },
     act,
     retryHappening: (part) => todays.retry(part),
-    happening: () => todays.inspect(clock),
+    happening: () => todays.inspect(clock) ?? tales.inspect(clock),
     warp(id) {
       const who = walkers.find((w) => w.id && neighborGoal(w.id) === id);
       const spot = standOf(id) ?? (who ? { x: who.x + 26, y: who.y + 4 } : null);

@@ -237,6 +237,7 @@ test('이어지는 사건: 이야기를 듣고 고르면 이어지고, 끝나면
     api.replaceState(s);
   });
   await expect(page.getByTestId('todo')).toContainText('배');
+  await seen(page);
   await page.evaluate(() => window.__nogadaTest!.world.warp('@affair'));
   await page.getByTestId('act-use').click();
   await expect(page.getByTestId('affair-say')).toContainText('발목');
