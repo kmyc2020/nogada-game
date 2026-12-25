@@ -30,17 +30,21 @@ test('주막의 저녁상: 손님 말이 미리 보이고, 손으로 음식을 �
     const k = box.width / 360;
     await page.mouse.click(box.x + (b.x + b.w / 2) * k, box.y + (b.y + b.h / 2) * k);
   };
-  await press('seat-0');
-  await press('ask');
-  await press('food-2');
-  await press('serve');
-  await press('page');
-  await press('end');
-  // 첫 누름이 먹힌 뒤에 다시 누른다
   const board = () => page.evaluate(() => window.__nogadaTest!.minigame.inspect());
-  await expect.poll(board).toMatchObject({ sure: true });
-  await press('end');
-  await expect.poll(board).toMatchObject({ phase: 'over' });
+  /** 누르고, 그 누름이 먹힌 것을 본 뒤에 다음으로 간다 */
+  const steps: [string, Record<string, unknown>][] = [
+    ['seat-0', { at: 0 }],
+    ['ask', { asks: data.tavern.asks - 1 }],
+    ['food-2', { food: 2 }],
+    ['serve', { food: null }],
+    ['page', { page: 1 }],
+    ['end', { sure: true }],
+    ['end', { phase: 'over' }],
+  ];
+  for (const [id, after] of steps) {
+    await press(id);
+    await expect.poll(board).toMatchObject(after);
+  }
   // 끝난 화면을 눌러 닫는다
   await expect(async () => {
     await page.getByTestId('minigame-stage').locator('canvas').click({ timeout: 500 });

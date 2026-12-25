@@ -118,9 +118,13 @@ export function createFairScene(
         cue(board.won() ? 'won' : 'lost');
         return;
       }
-      const pressed = pad.read(input, board.buttons());
-      if (pressed) cue(plan.kind === 'wrestle' || plan.kind === 'inn' ? 'grab' : 'tap');
-      pressed?.press();
+      // 화면이 버벅이면 누름 여럿이 한꺼번에 온다. 하나씩 보아 뒤의 것을 잃지 않는다
+      for (const e of input.events) {
+        if (board.busy(now) || board.won() !== null) break;
+        const pressed = pad.read({ ...input, events: [e] }, board.buttons());
+        if (pressed) cue(plan.kind === 'wrestle' || plan.kind === 'inn' ? 'grab' : 'tap');
+        pressed?.press();
+      }
     },
     render(g, view) {
       board.draw(g, view, now);
