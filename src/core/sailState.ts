@@ -8,5 +8,7 @@ export interface SailState {
   fog: number[];
   /** 마지막으로 물건을 맞바꾼 날. 아직이면 0 */
   day: number;
+  /** 마지막으로 짐을 나른 날(뱃길 장사). 아직이면 0 */
+  cargo: number;
 }
-export const NEW_SAIL: SailState = { found: [], won: [], fog: [], day: 0 };
+export const NEW_SAIL: SailState = { found: [], won: [], fog: [], day: 0, cargo: 0 };

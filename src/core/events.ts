@@ -389,6 +389,7 @@ export type GameEvent =
   | { type: 'feast/held'; guests: string[]; first: string[] }
   /** 섬에 처음 닿았다(M9-60a) */
   | { type: 'sail/found'; isle: string }
+  | { type: 'sail/delivered'; isle: string; kept: number; money: number }
   /** 이웃의 생일을 축하했다. hearts = 오른 호감 */
   | { type: 'neighbor/greeted'; id: string; gift: string; hearts: number }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */

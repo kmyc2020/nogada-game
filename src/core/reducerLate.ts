@@ -113,7 +113,15 @@ import {
 } from './market';
 import { canStore, canStoreVolume, storageFree } from './storage';
 import { SETTLE_STEPS } from './settlement';
-import { canSpendHours, earn, minutesLeftOf, settleDay, spend, spendHours } from './time';
+import {
+  canSpendHours,
+  earn,
+  minutesLeftOf,
+  settleDay,
+  spend,
+  spendHours,
+  spendMinutes,
+} from './time';
 import { innBlock, innRival } from './inn';
 import {
   backBlock,
@@ -240,8 +248,8 @@ import { wayHere } from './ways';
 import { CASE_STARS, caseHere } from './cases';
 import { feastBlock, feastGuests, feastPrice } from './feast';
 import { FEAST } from '../data/feast';
-import { clearFog, dealBlock, dealToday, canSail } from './sail';
-import { isleById } from '../data/sail';
+import { canSail, cargoBlock, cargoPay, cargoToday, clearFog, dealBlock, dealToday } from './sail';
+import { isleById, SAIL } from '../data/sail';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
@@ -2209,6 +2217,19 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     removeFromInventory(draft.inventory, want[0], want[1], (l) => !isSpoiled(data, want[0], l.age));
     addToInventory(draft.inventory, give[0], give[1]);
     draft.sail.day = before.clock.day;
+  },
+  'sail/deliver': (draft, { isle, kept }, ctx) => {
+    const { data, before } = ctx;
+    const block = cargoBlock(before, data);
+    if (block) return ctx.reject(block);
+    const { boxes, minutes } = SAIL.cargo;
+    if (!Number.isInteger(kept) || kept < 1 || kept > boxes) return ctx.reject('invalid-result');
+    if (!cargoToday(before).some((o) => o.isle.id === isle)) return ctx.reject('nothing-here');
+    const money = cargoPay(before, data, isle, kept);
+    draft.sail.cargo = before.clock.day;
+    spendMinutes(draft, data, minutes);
+    earn(draft, money);
+    ctx.emit({ type: 'sail/delivered', isle, kept, money });
   },
   'sail/fog': (draft, { fog }, ctx) => {
     draft.sail.fog = clearFog(ctx.before.sail.fog, fog);

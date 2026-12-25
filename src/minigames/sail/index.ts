@@ -3,7 +3,7 @@
  * 시간 제한도 잃는 것도 없다. 바위에는 튕기고, 소용돌이는 빙글 돌릴 뿐이고, 고래는 밀어 준다.
  */
 import { createRng } from '../../core/rng';
-import { SEA_COLS, SEA_ROWS } from '../../core/sail';
+import { HARBOR, SEA_COLS, SEA_ROWS } from '../../core/sail';
 import { cue } from '../../audio/cue';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
@@ -12,6 +12,7 @@ import { disc, emojiAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { drawBoat, drawIsle, drawPier, drawRock, drawWhale, gull } from './art';
+import { Cargo, type CargoPlan } from './cargo';
 import { Visit, type PlanIsle } from './visit';
 
 export interface SailPlan {
@@ -19,18 +20,23 @@ export interface SailPlan {
   /** 이미 걷은 안개 */
   fog: readonly number[];
   isles: PlanIsle[];
+  /** 썰물이면 물살이 거꾸로 흐른다 */
+  ebb: boolean;
+  /** 뱃길 장사: 실은 짐 */
+  cargo?: CargoPlan;
   /** 맛보기: 이 섬 곁에서 시작한다 */
   start?: string;
 }
 export interface SailResult {
   found: number;
+  /** 짐을 내렸으면 온전한 상자 수 */
+  delivered: number | null;
 }
 type Point = { x: number; y: number };
 
 const CELL = 100;
 const W = SEA_COLS * CELL;
 const H = SEA_ROWS * CELL;
-const HARBOR = { x: 1400, y: 120 };
 const SPEED = 185;
 const GUST = 1.75;
 const GUST_MS = 1300;
@@ -39,8 +45,8 @@ const SIGHT = 235;
 const ISLE_R = 92;
 const LAND_R = 165;
 const BOAT_R = 22;
-/** 바람길: 가운데 줄을 따라 배를 밀어 준다 */
-const WINDS = [
+/** 물살: 가운데 줄을 따라 배를 밀어 준다. 밀물 때의 방향이고 썰물이면 거꾸로 */
+const LANES = [
   { x: 1650, y: 330, a: 2.6, len: 620 },
   { x: 740, y: 560, a: 1.9, len: 380 },
   { x: 2150, y: 690, a: 0.9, len: 380 },
@@ -71,6 +77,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     const clear = (p: Point, d: number) => Math.hypot(p.x - r.x, p.y - r.y) > d;
     if (isles.every((s) => clear(s, 190)) && rocks.every((s) => clear(s, 120))) rocks.push(r);
   }
+  const winds = LANES.map((s) => (plan.ebb ? { ...s, a: s.a + Math.PI } : s));
   const whale = { x: 1500, y: 1650, a: 0, face: 1, at: -1e9 };
   const fog = Array.from({ length: SEA_ROWS }, (_, r) => plan.fog[r] ?? 0);
   const open = (c: number, r: number) => ((fog[r]! / 2 ** c) & 1) === 1;
@@ -90,7 +97,9 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
   let target: Point | null = null;
   let visit: Visit | null = null;
   let over = false;
-  let big = false;
+  /** 짐을 실었으면 지도부터 펴 길을 고른다 */
+  let big = !!plan.cargo;
+  let delivered: number | null = null;
   let bumped = -1e9;
   let bumps = 0;
   let cleared = false;
@@ -102,6 +111,9 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
   const spied = new Set(isles.filter((s) => s.open).map((s) => s.def.id));
   const say = (text: string, x: number, y: number, color = '#1c5d8c') =>
     notes.push({ text, x, y, color, at: now });
+  const goal = isles.find((s) => s.def.id === plan.cargo?.to);
+  let cargo =
+    plan.cargo && goal ? new Cargo(plan.cargo, plan.seed, goal, HARBOR, { label, say }) : null;
   const near = () =>
     isles.find((s) => Math.hypot(s.x - me.x, (s.y - me.y) * 1.25) < LAND_R) ?? null;
   const cam = () => ({
@@ -117,7 +129,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     if (over) return;
     over = true;
     keepFog();
-    ctx.finish({ found: found() });
+    ctx.finish({ found: found(), delivered });
   };
 
   function clearAround() {
@@ -135,6 +147,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
   function land(isle: Isle) {
     target = null;
     me.vx = me.vy = 0;
+    if (cargo && isle === goal && unload(isle)) return;
     cue('dash');
     let gift: string | null = null;
     if (!isle.open && (ctx.report?.({ type: 'sail/find', isle: isle.def.id }) ?? { ok: true }).ok) {
@@ -166,6 +179,22 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     });
   }
 
+  /** 짐을 내리고 삯을 받는다. 배는 그대로 있으니 한 번 더 누르면 섬에 내린다 */
+  function unload(isle: Isle): boolean {
+    const { left, plan: p } = cargo!;
+    const { ok } = ctx.report?.({ type: 'sail/deliver', isle: isle.def.id, kept: left }) ?? {
+      ok: true,
+    };
+    if (!ok) return false;
+    delivered = left;
+    cargo = null;
+    cue(left === p.boxes ? 'great' : 'coin');
+    say(`${p.kind.emoji} ${left}/${p.boxes}  +${p.pay[left - 1]}`, me.x, me.y - 108, '#2b8a3e');
+    say(label(left === p.boxes ? 'whole' : 'delivered'), me.x, me.y - 78, '#2b8a3e');
+    keepFog();
+    return true;
+  }
+
   /** 통 튕긴다. 잃는 것은 없다 */
   function bounce(p: Point, r: number, loud: boolean) {
     const dx = me.x - p.x;
@@ -183,6 +212,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     if (now - bumped < 700 || into > -60) return;
     bumped = now;
     cue('thud');
+    if (loud) cargo?.hurt('rock', now, me);
     if (loud) say(label('bump').split('|')[bumps++ % 3]!, me.x, me.y - 80);
   }
 
@@ -207,7 +237,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     const k = 1 - Math.exp(-dt * (Math.hypot(x, y) > 0.15 ? 2.8 : 1.1));
     me.vx += (x * top - me.vx) * k;
     me.vy += (y * top - me.vy) * k;
-    for (const s of WINDS) {
+    for (const s of winds) {
       const [cos, sin] = [Math.cos(s.a), Math.sin(s.a)];
       const along = (me.x - s.x) * cos + (me.y - s.y) * sin;
       const side = Math.abs(-(me.x - s.x) * sin + (me.y - s.y) * cos);
@@ -325,8 +355,9 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
       if (isle && Math.hypot(target.x - isle.x, target.y - (isle.y - 40)) < 90) return land(isle);
     }
     steer(dt, { x: cmd.moveX, y: cmd.moveY, boost: cmd.dash });
+    cargo?.update(dt, now, me);
     clearAround();
-    fly(dt);
+    if (!cargo) fly(dt);
     for (const s of isles) {
       if (spied.has(s.def.id) || Math.hypot(s.x - me.x, s.y - me.y) > SIGHT + 40) continue;
       spied.add(s.def.id);
@@ -402,7 +433,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     drawPier(g);
     g.restore();
     textAt(g, label('harbor'), HARBOR.x, HARBOR.y - 62, 17, '#7a4a20');
-    for (const s of WINDS) if (seen(s, s.len)) drawWind(g, s, t);
+    for (const s of winds) if (seen(s, s.len)) drawWind(g, s, t);
     for (const s of SWIRLS) if (seen(s)) drawSwirl(g, s, t);
     for (const [i, p] of wake.entries()) {
       if (i === 0) continue;
@@ -444,6 +475,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
       g.restore();
     }
     drawFog(g, c, t);
+    if (cargo && goal) cargo.draw(g, now, calm, me, goal);
     for (const s of isles)
       if (seen(s) && spied.has(s.def.id)) {
         const name = s.open ? `${s.won ? '⭐ ' : ''}${s.def.name}` : '?';
@@ -511,6 +543,37 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
         if (open(c, r)) g.fillRect(x + c * s, y + r * s, s + 0.6, s + 0.6);
     g.fillStyle = '#c9a866';
     g.fillRect(x, y, W * k, s);
+    if (big)
+      for (const l of winds) {
+        g.save();
+        g.translate(x + l.x * k, y + l.y * k);
+        g.rotate(l.a);
+        g.strokeStyle = 'rgba(255,255,255,0.95)';
+        g.lineWidth = 4;
+        const half = (l.len * k) / 2;
+        g.beginPath();
+        g.moveTo(-half, 0);
+        g.lineTo(half, 0);
+        g.moveTo(half - 8, -7);
+        g.lineTo(half, 0);
+        g.lineTo(half - 8, 7);
+        g.stroke();
+        g.restore();
+      }
+    cargo?.drawMap(g, x, y, k, big);
+    if (cargo && goal) {
+      g.strokeStyle = '#e8590c';
+      g.lineWidth = big ? 4 : 2;
+      g.beginPath();
+      g.arc(x + goal.x * k, y + goal.y * k, big ? 21 : 8, 0, 7);
+      g.stroke();
+    }
+    if (big) {
+      textAt(g, label(plan.ebb ? 'ebb' : 'flood'), view.width / 2, y - 24, 16, '#ffffff', false);
+      const foot = y + H * k + 26;
+      if (cargo) textAt(g, label('route'), view.width / 2, foot, 15, '#ffe8a3', false);
+      textAt(g, label('fold'), view.width / 2, foot + (cargo ? 24 : 0), 14, '#ffffff', false);
+    }
     for (const i of isles) {
       const [px, py] = [x + i.x * k, y + i.y * k];
       if (i.open) {
@@ -528,6 +591,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
       g.roundRect(10, 10, 92, 32, 16);
       g.fill();
       textAt(g, `🏝️ ${found()}/${isles.length}`, 56, 27, 16, '#fff', false);
+      if (cargo && goal) cargo.drawHud(g, goal.def.name, now);
       if (now < 6000 && found() < 3) {
         g.globalAlpha = Math.min(1, (6000 - now) / 500);
         g.fillStyle = 'rgba(24,52,78,0.66)';
@@ -538,7 +602,10 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
         g.globalAlpha = 1;
       }
       controls.draw(g, {
-        attack: { on: near() !== null, title: label('land') },
+        attack: {
+          on: near() !== null,
+          title: label(cargo && near() === goal ? 'unload' : 'land'),
+        },
         dash: { on: wind >= 0.34, title: label('boost'), energy: wind },
         throw: { on: true, title: label('map') },
         eat: { on: true, title: label('home'), color: '#7a5c2e' },
@@ -552,7 +619,7 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
     render,
     currentResult: () => {
       keepFog();
-      return { found: found() };
+      return { found: found(), delivered };
     },
     inspect: () => ({
       at: { x: me.x, y: me.y },
@@ -560,13 +627,14 @@ export function createSailScene(plan: SailPlan, ctx: SceneContext<SailResult>): 
       near: near()?.def.id ?? null,
       found: found(),
       visit: visit?.inspect() ?? null,
+      cargo: cargo?.inspect() ?? null,
       stage: { ...view },
       isles: isles.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open })),
     }),
   };
 }
 
-function drawWind(g: Ctx, s: (typeof WINDS)[number], t: number) {
+function drawWind(g: Ctx, s: (typeof LANES)[number], t: number) {
   g.save();
   g.translate(s.x, s.y);
   g.rotate(s.a);

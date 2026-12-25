@@ -7,7 +7,7 @@ import { roomPieces } from './fair';
 import { addToInventory } from './inventory';
 import { reduce } from './reducer';
 import './reducerLate';
-import { canSail, clearFog, dealToday, SEA_COLS, SEA_ROWS } from './sail';
+import { canSail, cargoPay, cargoToday, clearFog, dealToday, SEA_COLS, SEA_ROWS } from './sail';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -97,5 +97,41 @@ describe('바다에 나가기', () => {
     const fog = clearFog([1, 2], [2, -4, 2 ** 40 + 8]);
     expect(fog).toHaveLength(SEA_ROWS);
     expect(fog.slice(0, 4)).toEqual([3, 2, 8, 0]);
+  });
+});
+
+describe('뱃길 장사', () => {
+  const ready = () =>
+    start((s) => {
+      s.clock.day = 7;
+      s.sail.found = SAIL.isles.map((i) => i.id);
+    });
+  it('섬 셋을 찾은 뒤부터, 가 본 섬 셋이 저마다 다른 짐을 부른다', () => {
+    const s = ready();
+    expect(cargoToday({ ...s, sail: { ...s.sail, found: ['isle.cat', 'isle.jar'] } })).toEqual([]);
+    const orders = cargoToday(s);
+    expect(new Set(orders.map((o) => o.isle.id)).size).toBe(3);
+    expect(new Set(orders.map((o) => o.kind.weak)).size).toBe(3);
+    expect(cargoToday(s)).toEqual(orders);
+  });
+  it('온전한 상자만큼 받고 한 시간이 흐르고, 하루에 한 번이다', () => {
+    const s = ready();
+    const isle = cargoToday(s)[0]!.isle.id;
+    const r = reduce(s, { type: 'sail/deliver', isle, kept: 4 }, data).state;
+    expect(r.player.money - s.player.money).toBe(cargoPay(s, data, isle, 4));
+    expect(r.clock.hour).toBe(s.clock.hour + 1);
+    expect(rejected(r, { type: 'sail/deliver', isle, kept: 4 })).toBe('already-done');
+    const other = SAIL.isles.find((i) => cargoToday(s).every((o) => o.isle !== i))!.id;
+    expect(rejected(s, { type: 'sail/deliver', isle: other, kept: 4 })).toBe('nothing-here');
+    for (const kept of [0, 6, 2.5])
+      expect(rejected(s, { type: 'sail/deliver', isle, kept })).toBe('invalid-result');
+    const late = structuredClone(s);
+    late.clock.hour = 19;
+    late.clock.minute = 30;
+    expect(rejected(late, { type: 'sail/deliver', isle, kept: 5 })).toBe('not-enough-time');
+  });
+  it('먼 섬일수록 많이 받는다', () => {
+    const s = ready();
+    expect(cargoPay(s, data, 'isle.totem', 5)).toBeGreaterThan(cargoPay(s, data, 'isle.gull', 5));
   });
 });

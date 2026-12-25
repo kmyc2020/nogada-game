@@ -61,6 +61,18 @@
       "gift": ["fish.squid", 1]
     }
   ],
+  "cargo": {
+    "minutes": 60,
+    "needs": 3,
+    "boxes": 5,
+    "far": 0.35,
+    "pay": [0, 0, 380, 850, 1700, 2800],
+    "kinds": [
+      { "id": "jar", "emoji": "🏺", "name": "간장독", "weak": "rock" },
+      { "id": "quilt", "emoji": "🧵", "name": "솜이불 보따리", "weak": "wave" },
+      { "id": "cake", "emoji": "🍡", "name": "메밀떡 상자", "weak": "imp" }
+    ]
+  },
   "deals": {
     "isle.jar": [
       { "want": ["crop.radish", 3], "give": ["craft.dried_persimmon", 1] },

@@ -784,7 +784,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   69: (s) => ({
     ...s,
     meta: { ...(s.meta as object), saveVersion: 70 },
-    sail: { found: [], won: [], fog: [], day: 0 },
+    sail: { found: [], won: [], fog: [], day: 0, cargo: 0 },
   }),
 };
 
