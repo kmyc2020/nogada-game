@@ -32,7 +32,7 @@
 | `pack` 펫 내보내기 | M9-70 | [`jobs/pack.md`](jobs/pack.md) | 없음 | PET 1~2 |
 | `cart` 수레 길 | M9-84 | 없음 | pack의 펫 규칙 | WORK 8 |
 | `grow2` 강아지 네 모습 | M9-71 | [`jobs/grow2.md`](jobs/grow2.md) | pack의 펫 규칙 | PET 5~6 |
-| `first` 첫 5분 | M9-72 | 없음 | pack의 펫 규칙 | START 2 |
+| `first` 첫 5분 | M9-72 | [`jobs/first.md`](jobs/first.md) | pack의 펫 규칙 | START 2 |
 | `pack.max`·`ult`·`breath` | M9-70b | 없음 | pack 통과 | PET 2.5, MYTHIC 5.5·6.7 |
 | `saw`·`price`, `mishap` | M9-82·83 | 없음 | cart 통과 | WORK 8 |
 | `wall` 곶감 서리 | M9-91 | 없음 | 없음 | FOLK 8.1 |
