@@ -29,8 +29,8 @@
       "emoji": "🍂",
       "season": "season.autumn",
       "field": "field.flatrock",
-      "at": [300, 1210],
-      "look": [300, 1160],
+      "at": [220, 560],
+      "look": [220, 514],
       "prize": { "id": "prize.way_leaf", "emoji": "🍁", "name": "낙엽 이불 다람쥐" }
     }
   ]
