@@ -10,3 +10,4 @@ package-lock.json
 tests/fixtures/
 app/pc/gen/
 app/pc/target/
+.claude/worktrees/

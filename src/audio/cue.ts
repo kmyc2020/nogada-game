@@ -58,7 +58,8 @@ export interface Sky {
 }
 
 export interface Speaker {
-  cue(name: Cue): void;
+  /** up: 반음 몇 개를 올리는가 */
+  cue(name: Cue, up?: number): void;
   /** 자연 소리를 지금 있는 곳에 맞춘다 */
   tune(place: Place, sky: Sky): void;
   /** 소리 설정이 바뀌었다 */
@@ -72,7 +73,7 @@ let sky: Sky = { weather: 'weather.clear', hour: 10, season: '' };
 
 const tune = () => speaker?.tune(over ?? base, sky);
 
-export const cue = (name: Cue): void => speaker?.cue(name);
+export const cue = (name: Cue, up = 0): void => speaker?.cue(name, up);
 export const refreshSound = (): void => speaker?.refresh();
 
 export function plugSpeaker(next: Speaker): void {

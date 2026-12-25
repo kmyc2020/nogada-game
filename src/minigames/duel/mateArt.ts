@@ -1,0 +1,539 @@
+/** 내보낸 펫들의 그림과 손맛(M9-70): 저마다 다른 몸짓, 펫 단추, 적의 눈, 큰 글자, 소리 */
+import { cue } from '../../audio/cue';
+import { ARENA, type DuelEvent, type DuelState } from '../../core/duel';
+import { GLOW_MS, isBehind, lookedAt, NOTICE_WARN, type Mate } from '../../core/duelMate';
+import type { Ctx } from '../../gfx/figure';
+import { drawPet } from '../../gfx/pet';
+import type { Controls } from './controls';
+import { disc, textAt } from './draw';
+import { drawFacing } from './foeBody';
+
+const TAU = Math.PI * 2;
+const WORD_MS = 650;
+/** 이보다 닳으면 빨강 */
+const LOW = 0.3;
+const FALL_MS = 500;
+/** 튀는 털의 빛깔 */
+const TUFT: Record<string, string> = { '🐶': '#d9a066', '🐐': '#f1f3f5', '🐖': '#ff922b' };
+
+/** 일어난 일마다 멈칫(ms)과 흔들림. 여기 없는 일은 싸움이 하던 대로 */
+export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
+  switch (e.type) {
+    case 'hit':
+      return e.heavy
+        ? { stop: 60, shake: 7 }
+        : e.back
+          ? { stop: 35, shake: 3 }
+          : { stop: 0, shake: 0 };
+    case 'hurt':
+      return { stop: 70, shake: 9 };
+    case 'mateIn':
+      return { stop: 40, shake: 4 };
+    case 'team':
+      return { stop: 120, shake: 12 };
+    case 'opening':
+      return e.links > 0 ? { stop: 80 + 20 * e.links, shake: 8 + 2 * e.links } : null;
+    case 'mateBack':
+      return e.clean ? { stop: 90, shake: 4 } : null;
+    case 'notice':
+      return e.level === 'turn' ? { stop: 60, shake: 4 } : null;
+    case 'mateHurt':
+      return { stop: 30, shake: 3 };
+    case 'sweep':
+      return { stop: 60, shake: 9 };
+    case 'bump':
+      return { stop: 90, shake: 10 };
+    case 'mateDown':
+      return { stop: 250, shake: 10 };
+    default:
+      return null;
+  }
+}
+
+/** 소리를 냈으면 true. 아니면 싸움의 소리표로 */
+export function hearMate(e: DuelEvent, pig: boolean): boolean {
+  switch (e.type) {
+    case 'hit':
+      if (e.burn) return false;
+      if (e.heavy) cue('heavy');
+      else cue('hit', e.back ? 1 : 0);
+      return true;
+    case 'mateIn':
+      if (pig) cue('roar');
+      else cue('tap', -4);
+      return true;
+    case 'team':
+      cue('heavy');
+      cue('bell');
+      return true;
+    case 'opening':
+      if (e.links > 0) cue('bell', 2 * e.links);
+      return true;
+    case 'mateBack':
+      if (e.clean) {
+        cue('dash');
+        cue('good');
+      }
+      return true;
+    case 'notice':
+      if (e.level === 'warn') cue('tap', -5);
+      else cue('crack');
+      return true;
+    case 'mateHurt':
+      cue('hurt', 2);
+      return true;
+    case 'sweep':
+      cue('heavy', -4);
+      return true;
+    case 'bump':
+      cue('thud');
+      return true;
+    case 'mateDown':
+      cue('hurt', -5);
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** 한 마리의 몸짓을 그리려고 적어 두는 것 */
+interface Act {
+  biteAt: number;
+  teamAt: number;
+  hurtAt: number;
+  sayAt: number;
+  /** 쓰러진 때와 그 자리 */
+  downAt: number;
+  fell: { x: number; y: number };
+  /** 딱 맞춰 뺀 때와 지나온 자리 */
+  cleanAt: number;
+  trail: { x: number; y: number; at: number }[];
+  puffAt: number;
+}
+
+export interface MateShowOptions {
+  /** 이 싸움에서 새로 온 펫(단추가 튀어나온다) */
+  fresh?: number | null;
+  /** 단추 아래에 '내보내기'·'불러들이기'를 적는다 */
+  teach?: boolean;
+}
+
+type Burst = (x: number, y: number, color: string, count: number, speed: number) => void;
+
+export function createMateShow(
+  s: DuelState,
+  r: number,
+  controls: Controls,
+  label: (key: string) => string,
+  burst: Burst,
+  calm: boolean,
+  opts: MateShowOptions = {},
+) {
+  const pack = s.pack!;
+  let now = 0;
+  let bornAt: number | null = null;
+  let word = { at: -1e9, text: '', size: 0, color: '' };
+  let teamAt = -1e9;
+  let links = { at: -1e9, n: 0 };
+  let sweptAt = { at: -1e9, x: 0, y: 0, r: 1 };
+  let alertAt = -1e9;
+  let turnedAt = -1e9;
+  let hurtAt = -1e9;
+  let emberAt = 0;
+  let numbers: { x: number; y: number; text: string; color: string; at: number }[] = [];
+  let warns: { i: number; at: number }[] = [];
+  const acts: Act[] = pack.mates.map(() => ({
+    biteAt: -1e9,
+    teamAt: -1e9,
+    hurtAt: -1e9,
+    sayAt: -1e9,
+    downAt: -1e9,
+    fell: { x: 0, y: 0 },
+    cleanAt: -1e9,
+    trail: [],
+    puffAt: 0,
+  }));
+  const out = () => pack.mates.some((m) => m.mode === 'stand' || m.mode === 'rush');
+  const low = (m: Mate) => m.mode !== 'down' && m.hp < m.def.maxHp * LOW;
+  const say = (key: string, size: number, color: string) => {
+    word = { at: now, text: label(key), size, color };
+  };
+  const number = (x: number, y: number, n: number, color: string) =>
+    numbers.push({ x, y, text: String(n), color, at: now });
+
+  function see(e: DuelEvent): void {
+    const f = s.foe;
+    switch (e.type) {
+      case 'hurt':
+        hurtAt = now;
+        break;
+      case 'mateIn':
+        alertAt = now;
+        acts[e.i]!.sayAt = now;
+        burst(e.x, e.y + 8, '#ffffff', 6, 110);
+        break;
+      case 'mateBite':
+        acts[e.i]!.biteAt = now;
+        number(f.x + (e.x < f.x ? -1 : 1) * (r + 12), f.y + 8, e.amount, '#8a6a49');
+        break;
+      case 'mateTrick':
+        acts[e.i]!.biteAt = now;
+        number(f.x + (e.x < f.x ? -1 : 1) * (r + 12), f.y + 8, e.amount, '#8a6a49');
+        burst(f.x, f.y, '#ffe066', 9, 170);
+        break;
+      case 'opening':
+        if (e.links === 0) break;
+        links = { at: now, n: e.links };
+        say(`link.${e.links}`, [0, 26, 32, 38, 38][e.links]!, '#e59a00');
+        break;
+      case 'team':
+        teamAt = now;
+        for (const [i, m] of pack.mates.entries()) if (m.mode === 'stand') acts[i]!.teamAt = now;
+        say('team', 30, '#e8590c');
+        burst(e.x, e.y, '#ffd43b', 12, 240);
+        break;
+      case 'mateBack':
+        if (e.clean) acts[e.i]!.cleanAt = now;
+        break;
+      case 'whiff':
+        say('whiff', 28, '#d43d3d');
+        break;
+      case 'topple':
+        say('topple', 30, '#d43d3d');
+        break;
+      case 'notice':
+        if (e.level === 'turn') turnedAt = now;
+        break;
+      case 'mateHurt': {
+        const m = pack.mates[e.i]!;
+        acts[e.i]!.hurtAt = now;
+        number(e.x, e.y - 20, -e.amount, '#c92a2a');
+        burst(e.x, e.y, TUFT[m.def.emoji] ?? '#d9a066', 6, 120);
+        if (low(m) && m.hp + e.amount >= m.def.maxHp * LOW) warns.push({ i: e.i, at: now });
+        break;
+      }
+      case 'mateDown': {
+        const m = pack.mates[e.i]!;
+        acts[e.i]!.downAt = now;
+        acts[e.i]!.fell = { x: m.x, y: m.y };
+        break;
+      }
+      case 'sweep':
+        sweptAt = { at: now, x: e.x, y: e.y, r: e.r };
+        burst(e.x, e.y, '#d8c7a3', 12, 220);
+        break;
+      case 'bump':
+        burst(e.x, e.y, '#c9b38c', 12, 170);
+        break;
+    }
+  }
+
+  function tick(at: number): void {
+    now = at;
+    bornAt ??= at;
+    numbers = numbers.filter((n) => now - n.at < 600);
+    warns = warns.filter((w) => now - w.at < WORD_MS);
+    for (const [i, m] of pack.mates.entries()) {
+      const act = acts[i]!;
+      act.trail = act.trail.filter((t) => now - t.at < 200);
+      act.trail.push({ x: m.x, y: m.y, at: now });
+      if (m.mode === 'rush' && now - act.puffAt > 45) {
+        act.puffAt = now;
+        burst(m.x, m.y + 8, '#ffffff', 2, 40);
+      }
+      if (m.def.rank >= 3 && m.mode === 'stand' && now - emberAt > 200) {
+        emberAt = now;
+        burst(m.x, m.y - 6, '#ff8c2b', 1, 60);
+      }
+    }
+  }
+
+  /** 발밑: 앞과 등의 고리, 겹의 고리, 휩쓴 자리 */
+  function under(g: Ctx): void {
+    const f = s.foe;
+    if (s.outcome === 'playing' && out()) drawFacing(g, f.x, f.y, r, pack.face, isBehind(s));
+    const age = now - links.at;
+    if (age < 420)
+      for (let i = 0; i <= links.n; i++) {
+        g.globalAlpha = 0.9 * (1 - age / 420);
+        g.strokeStyle = '#ffd43b';
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(f.x, f.y, r + 8 + i * 12 + age / 9, 0, TAU);
+        g.stroke();
+      }
+    const swept = (now - sweptAt.at) / 360;
+    if (swept < 1) {
+      g.globalAlpha = 0.8 * (1 - swept);
+      g.strokeStyle = '#a47148';
+      g.lineWidth = 7;
+      g.beginPath();
+      g.arc(sweptAt.x, sweptAt.y, sweptAt.r * (0.5 + swept * 0.6), 0, TAU);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  const pet = (g: Ctx, m: Mate, x: number, y: number, face: number, moving: boolean) =>
+    drawPet(g, m.def.emoji, x, y, now, {
+      size: m.def.size,
+      glow: m.def.glow,
+      rank: m.def.rank,
+      face,
+      moving,
+    });
+
+  function drawOne(g: Ctx, i: number): void {
+    const m = pack.mates[i]!;
+    const act = acts[i]!;
+    const f = s.foe;
+    const d = Math.max(1, Math.hypot(f.x - m.x, f.y - m.y));
+    const [ux, uy] = [(f.x - m.x) / d, (f.y - m.y) / d];
+    const face = f.x - m.x;
+    if (m.mode === 'down') {
+      // 굴러와 등에 업힌다. 먼저 쓰러진 놈 위에 다음 놈
+      const under = pack.mates.slice(0, i).filter((x) => x.mode === 'down').length;
+      const k = Math.min(1, (now - act.downAt) / FALL_MS);
+      g.save();
+      g.translate(
+        act.fell.x + (s.me.x - act.fell.x) * k,
+        act.fell.y + (s.me.y - 16 - under * 11 - act.fell.y) * k,
+      );
+      g.rotate(k < 1 ? k * TAU * 1.25 : Math.PI / 2);
+      g.scale(0.8, 0.8);
+      g.font = `${m.def.size}px system-ui, sans-serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#000';
+      g.fillText(m.def.emoji, 0, 0);
+      g.restore();
+      return;
+    }
+    if (m.mode === 'home' || m.mode === 'back') {
+      if (now - act.cleanAt < 400 && !calm)
+        for (const [k, t] of act.trail
+          .filter((_, j) => j % 4 === 0)
+          .slice(0, 3)
+          .entries()) {
+          g.globalAlpha = 0.2 + k * 0.12;
+          pet(g, m, t.x, t.y, s.me.x - m.x, true);
+        }
+      g.globalAlpha = 1;
+      const first = act.trail[0];
+      const walks = !!first && Math.hypot(first.x - m.x, first.y - m.y) > 3;
+      pet(g, m, m.x, m.y, m.mode === 'back' ? s.me.x - m.x : face, m.mode === 'back' || walks);
+      return;
+    }
+    if (m.mode === 'rush') {
+      const low = s.t - m.from < 60;
+      g.save();
+      g.translate(m.x, m.y + (low ? 6 : 0));
+      g.scale(1, low ? 0.7 : 1);
+      pet(g, m, 0, 0, face, !low);
+      g.restore();
+      return;
+    }
+    // 자리를 지킴: 셋이 저마다 다르게
+    let [x, y, tilt] = [m.x, m.y, 0];
+    const wave = (ms: number) => (calm ? 0 : Math.sin(now / ms));
+    const { opening } = pack;
+    if (m.def.open === 'turn') {
+      if (opening?.kind === 'turn') {
+        // 다리를 물고 늘어진다
+        x += ux * r * 0.7 + wave(45) * 2.5;
+        y += uy * r * 0.7 + 6;
+        tilt = wave(45) * 0.2;
+      } else {
+        x += -uy * wave(140) * 6;
+        y += ux * wave(140) * 6 - Math.abs(wave(140)) * 4;
+        if (now % 1200 < 300) textAt(g, label('yap'), x, y - 20, 12, '#5c4632');
+      }
+    } else if (m.def.open === 'slip') {
+      tilt = (face > 0 ? 1 : -1) * (0.22 + Math.max(0, wave(160)) * 0.1);
+      if (m.glowUntil !== null) {
+        const k = 1 - Math.max(0, m.glowUntil - s.t) / GLOW_MS;
+        const off = 40 * (k < 0.75 ? k / 0.75 : (1 - k) / 0.25);
+        x -= ux * off;
+        y -= uy * off;
+      }
+    } else {
+      const near = 9 + wave(200) * 3;
+      x += ux * near;
+      y += uy * near;
+    }
+    const lunge = (at: number, ms: number, far: number) => {
+      const k = (now - at) / ms;
+      if (k >= 1) return;
+      x += ux * far * Math.sin(k * Math.PI);
+      y += uy * far * Math.sin(k * Math.PI);
+    };
+    lunge(act.biteAt, 140, 16);
+    lunge(act.teamAt, 200, 28);
+    lunge(act.hurtAt, 200, -14);
+    if (m.glowUntil !== null) {
+      g.globalAlpha = 0.65 + 0.25 * wave(70);
+      disc(g, x, y, m.def.size * 0.85, '#ffe066');
+      g.globalAlpha = 1;
+    }
+    g.save();
+    g.translate(x, y);
+    g.rotate(tilt);
+    pet(g, m, 0, 0, face, false);
+    g.restore();
+    if (now - act.sayAt < 500) textAt(g, m.def.sound, x, y - m.def.size * 0.9, 14, '#2f6f3f');
+  }
+
+  function drawMates(g: Ctx): void {
+    const order = [...pack.mates.keys()].sort((a, b) => pack.mates[a]!.y - pack.mates[b]!.y);
+    for (const i of order) drawOne(g, i);
+  }
+
+  /** 적의 눈: 보는 쪽으로 눈동자가 가고, 흰자가 아래에서부터 주황으로 차오른다(눈치) */
+  function drawEye(g: Ctx, lift: number): void {
+    if (s.outcome !== 'playing' || !out()) return;
+    const f = s.foe;
+    const x = Math.max(ARENA.left + 16, Math.min(ARENA.right - 16, f.x));
+    const y = Math.max(ARENA.top + 4, f.y - lift - r - 26);
+    const big = now - turnedAt < 200;
+    const red = pack.onMe || big;
+    g.save();
+    g.translate(x, y);
+    if (big) g.scale(1.5, 1.5);
+    g.beginPath();
+    g.moveTo(-13, 0);
+    g.quadraticCurveTo(0, -13, 13, 0);
+    g.quadraticCurveTo(0, 13, -13, 0);
+    g.closePath();
+    g.fillStyle = '#fff';
+    g.fill();
+    g.save();
+    g.clip();
+    const full = red ? 1 : pack.notice;
+    g.fillStyle = red ? '#d43d3d' : '#f08c1a';
+    g.fillRect(-13, 6.5 - 13 * full, 26, 13 * full);
+    g.restore();
+    g.strokeStyle = '#3b2a1e';
+    g.lineWidth = 2;
+    g.stroke();
+    const looked = pack.mates[lookedAt(pack)];
+    const glance = pack.notice >= NOTICE_WARN && now % 600 < 260;
+    const at = glance || !looked ? s.me : looked;
+    const a = Math.atan2(at.y - f.y, at.x - f.x);
+    disc(g, Math.cos(a) * 5, Math.sin(a) * 2.5, 3.6, '#1f1712');
+    g.restore();
+    if (now - alertAt < 300) textAt(g, '❗', x + 26, y, 20, '#d43d3d');
+  }
+
+  /** 큰 글자는 한 번에 하나 */
+  function drawWords(g: Ctx): void {
+    for (const n of numbers) {
+      const k = (now - n.at) / 600;
+      g.globalAlpha = Math.min(1, 2 - k * 2);
+      textAt(g, n.text, n.x, n.y - k * 20, 14, n.color);
+    }
+    g.globalAlpha = 1;
+    for (const w of warns) {
+      const m = pack.mates[w.i]!;
+      if (m.mode === 'stand') textAt(g, label('pull'), m.x, m.y - 26, 22, '#d43d3d');
+    }
+    const k = (now - word.at) / WORD_MS;
+    if (k >= 1) return;
+    const f = s.foe;
+    const grow = calm ? 1 : k < 0.12 ? (k / 0.12) * 1.2 : k < 0.25 ? 1.2 - (k - 0.12) * 1.5 : 1;
+    g.globalAlpha = Math.min(1, (1 - k) * 4);
+    textAt(
+      g,
+      word.text,
+      Math.max(80, Math.min(280, f.x)),
+      Math.max(ARENA.top + 18, f.y - r - 40 - k * 10),
+      Math.max(1, word.size * grow),
+      word.color,
+    );
+    g.globalAlpha = 1;
+  }
+
+  /** 지금 큰 글자가 떠 있으면 적 이름표는 비킨다 */
+  const talking = () => now - word.at < WORD_MS;
+
+  function drawButtons(g: Ctx): void {
+    for (const [i, m] of pack.mates.entries()) {
+      const b = controls.mateSpot(i);
+      const born = opts.fresh === i && bornAt !== null ? (now - bornAt) / 300 : 1;
+      const pop = born >= 1 ? 1 : born < 0.6 ? (born / 0.6) * 1.3 : 1.3 - (born - 0.6) * 0.75;
+      const gone = m.mode === 'down';
+      const isOut = m.mode === 'stand' || m.mode === 'rush';
+      const red = low(m);
+      const beat = red && !calm ? 1 + 0.08 * Math.max(0, Math.sin((now / 1200) * TAU * 2)) : 1;
+      const hidden = [s.me, s.foe].some((v) => Math.hypot(v.x - b.x, v.y - b.y) < b.r + 14);
+      g.save();
+      g.translate(b.x, b.y);
+      g.scale(pop * beat, pop * beat);
+      const waits = m.mode !== 'down' && !isOut && s.t < m.readyAt;
+      g.globalAlpha = hidden || waits ? 0.5 : isOut || gone ? 1 : 0.85;
+      disc(g, 0, 0, b.r, gone ? '#adb5bd' : red ? '#ffd9d2' : isOut ? '#fff3bf' : '#fff6e0');
+      if (gone) {
+        textAt(g, '✕ ✕', 0, 0, 14, '#495057', false);
+        g.restore();
+        g.globalAlpha = 1;
+        continue;
+      }
+      g.lineCap = 'butt';
+      const arc = (radius: number, width: number, k: number, color: string) => {
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.beginPath();
+        g.arc(0, 0, radius, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+        g.stroke();
+      };
+      arc(b.r - 2, 5, 1, 'rgba(60,45,30,0.25)');
+      arc(b.r - 2, 5, m.hp / m.def.maxHp, red ? '#e5533d' : '#4fae5a');
+      // 빛나는 펫은 제 모습 그대로(이모지만으로는 다른 짐승으로 보인다)
+      if (m.def.rank >= 3) drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
+      else {
+        g.font = `26px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#000';
+        g.fillText(m.def.emoji, 0, 1);
+      }
+      if (m.trickLeft > 0) arc(b.r - 7, 3, 1 - m.trickLeft / m.def.trickMs, '#ffffff');
+      else {
+        disc(g, b.r * 0.72, -b.r * 0.72, 5.5, '#ffffff');
+        disc(g, b.r * 0.72, -b.r * 0.72, 4, '#f5b301');
+      }
+      g.restore();
+      g.globalAlpha = 1;
+      if (!controls.touch) {
+        disc(g, b.x - b.r * 0.8, b.y - b.r * 0.6, 8, '#3b2a1e');
+        textAt(g, String(i + 1), b.x - b.r * 0.8, b.y - b.r * 0.6, 12, '#fff', false);
+      }
+      if (opts.teach)
+        textAt(g, label(isOut ? 'callBack' : 'sendOut'), b.x, b.y + b.r + 9, 12, '#fff', false);
+    }
+  }
+
+  /** 맞으면 가장자리가 붉다 */
+  function drawEdge(g: Ctx): void {
+    const k = 1 - (now - hurtAt) / 250;
+    if (k <= 0) return;
+    g.strokeStyle = `rgba(212,61,61,${0.55 * k})`;
+    g.lineWidth = 16;
+    g.strokeRect(0, 0, 360, 640);
+  }
+
+  return {
+    see,
+    tick,
+    under,
+    drawMates,
+    drawEye,
+    drawWords,
+    drawButtons,
+    drawEdge,
+    talking,
+    out,
+    /** 합이 터지면 화면이 잠깐 당겨진다 */
+    zoom: () => (calm ? 1 : 1 + 0.04 * Math.max(0, 1 - (now - teamAt) / 200)),
+  };
+}
+export type MateShow = ReturnType<typeof createMateShow>;

@@ -1,0 +1,38 @@
+/** 펫 내보내기(M9-70)의 글 */
+const labels: Record<string, string> = {
+  team: '합!',
+  'link.1': '두 겹!',
+  'link.2': '세 겹!',
+  'link.3': '네 겹!',
+  'link.4': '다섯 겹!',
+  whiff: '헛손질!',
+  topple: '꽈당!',
+  pull: '빼!',
+  yap: '멍!',
+  sendOut: '내보내기',
+  callBack: '불러들이기',
+  lost: '다시 해 보자',
+  'tip.send': '내보내 보세요',
+  'tip.back': '등을 때려요',
+  'tip.notice': '눈치챘다! 한 발 물러나요',
+  'tip.sweep': '약한 놈만 빼세요',
+  legend: '{name} · 전설',
+  tonic: '부활약',
+  unused: '안 썼네요. 대단해요',
+  go: '가자',
+};
+
+export const packText = {
+  title: '펫 내보내기',
+  help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 펫: 단추 또는 1~3, 모두는 F · 구르기: Shift',
+  boar: '성난 멧돼지',
+  labels,
+  won: '셋이서 해냈다!',
+  team: (n: number) => `합 ${n}번`,
+  links: (n: number) => `가장 길게 이은 것 ${n}겹`,
+  clean: (n: number) => `딱 맞춰 뺀 것 ${n}번`,
+  down: (n: number) => (n ? `쓰러진 펫 ${n}마리` : '아무도 안 쓰러졌어요'),
+  again: '한 번 더',
+  home: '게임으로',
+  note: '맛보기예요. 저장되지 않아요.',
+} as const;

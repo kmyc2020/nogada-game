@@ -71,7 +71,7 @@ function calm(p: DuelPlan, gap = 60): DuelState {
 /** 재주는 아직 덜 찼다 */
 const tired = (s: DuelState) => s.pack!.mates.forEach((m) => (m.trickLeft = 1e9));
 /** 적이 그 동작을 준비하는 중 */
-function windup(p: DuelPlan, s: DuelState, move: string, ms = 600) {
+function windup(_p: DuelPlan, s: DuelState, move: string, ms = 600) {
   s.foe.queue = [move];
   s.foe.phase = 'windup';
   s.foe.from = s.t;

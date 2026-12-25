@@ -25,6 +25,7 @@ export { frostMinigame } from './frost';
 export { museumMinigame } from './museum';
 export { feteMinigame } from './fete';
 export { courtMinigame } from './court';
+export { packMinigame } from './pack';
 export { palaceMinigame } from './palace';
 export { sandMinigame } from './sand';
 export { petPlayMinigame } from './petplay';

@@ -26,6 +26,9 @@ function noiseOf(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** 지금 내는 소리의 높낮이(배) */
+let bend = 1;
+
 /** 음 하나. to까지 미끄러지고, 짧게 올랐다가 사라진다 */
 function tone(
   o: Out,
@@ -40,8 +43,8 @@ function tone(
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = more.type ?? 'sine';
-  osc.frequency.setValueAtTime(hz, t);
-  if (more.to) osc.frequency.exponentialRampToValueAtTime(more.to, t + sec);
+  osc.frequency.setValueAtTime(hz * bend, t);
+  if (more.to) osc.frequency.exponentialRampToValueAtTime(more.to * bend, t + sec);
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + (more.rise ?? 0.006));
   gain.gain.exponentialRampToValueAtTime(0.0001, t + sec);
@@ -67,8 +70,8 @@ function puff(
   src.buffer = o.noise;
   filter.type = more.type ?? 'bandpass';
   filter.Q.value = more.q ?? 1;
-  filter.frequency.setValueAtTime(hz, t);
-  if (more.to) filter.frequency.exponentialRampToValueAtTime(more.to, t + sec);
+  filter.frequency.setValueAtTime(hz * bend, t);
+  if (more.to) filter.frequency.exponentialRampToValueAtTime(more.to * bend, t + sec);
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + (more.rise ?? 0.006));
   gain.gain.exponentialRampToValueAtTime(0.0001, t + sec);
@@ -327,12 +330,14 @@ export function startSpeaker(): void {
     if (out.ctx.state !== 'running') void out.ctx.resume();
   };
 
-  const play = (name: Cue) => {
+  const play = (name: Cue, up = 0) => {
     const o = live();
     const now = performance.now();
     if (!o || now - (last[name] ?? -1e9) < (GAP[name] ?? 30)) return;
     last[name] = now;
+    bend = 2 ** (up / 12);
     CUES[name](o);
+    bend = 1;
   };
 
   setInterval(() => {

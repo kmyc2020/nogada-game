@@ -48,6 +48,8 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
+import { drawFoeBody, hasBody } from './foeBody';
+import { createMateShow, feelOf, hearMate, type MateShowOptions } from './mateArt';
 import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
 import { drawAfter, drawBlessing, drawPetShow } from './petShow';
 import { hearDuel } from './sound';
@@ -123,10 +125,16 @@ export interface DuelSceneOptions {
   controls?: Controls;
   /** 승부가 난 뒤 끝나기까지 */
   overMs?: number;
+  /** 펫 여럿을 내보내는 싸움(M9-70)의 단추 */
+  mates?: MateShowOptions;
+  /** 크게 이기는 싸움: 터지는 소리와 함께 하얗게 번쩍인다 */
+  grand?: boolean;
 }
 
 export type DuelScene = Scene<DuelResult> & {
   readonly state: DuelState;
+  /** 싸움은 멈춰 둔 채 그림의 시각만 흐른다 */
+  idle(at: number): void;
   /** 땅을 뺀 싸움(적·나·위험한 자리·글자). 필드가 숲 위의 그 자리에 옮겨 그린다 */
   paintFight(g: CanvasRenderingContext2D): void;
   /** 체력 막대와 단추, 승부 글자 */
@@ -161,6 +169,8 @@ export function createDuelScene(
   let now = 0;
   let overAt = 0;
   let finished = false;
+  /** 크게 이긴 소리를 냈다 */
+  let rang = false;
   let stopUntil = 0;
   let shake = 0;
   let foeFlash = -1e9;
@@ -215,7 +225,26 @@ export function createDuelScene(
     }
   }
 
+  const mates = s.pack
+    ? createMateShow(s, enemy.radius, controls, label, burst, calm, opts.mates)
+    : null;
+  /** 적이 땅에서 뜬 높이. 눈이 따라간다 */
+  let foeLift = 0;
+
   function show(e: DuelEvent) {
+    if (mates) {
+      // 멈칫과 흔들림은 펫 싸움의 표를 따른다. 겹치면 긴 것 하나만
+      const was = { stop: stopUntil, shake };
+      showIt(e);
+      mates.see(e);
+      const feel = feelOf(e);
+      if (!feel) return;
+      stopUntil = Math.max(was.stop, now + feel.stop);
+      shake = Math.max(was.shake, feel.shake);
+    } else showIt(e);
+  }
+
+  function showIt(e: DuelEvent) {
     switch (e.type) {
       case 'hit':
         if (e.burn) {
@@ -228,6 +257,18 @@ export function createDuelScene(
           burst(e.x, e.y, '#ffe066', 12, 200);
         }
         foeFlash = now;
+        if (mates) {
+          const color = e.back ? '#e59a00' : e.open ? '#d9480f' : '#3b3b3b';
+          note(
+            e.x + 16,
+            e.y - 12,
+            String(e.amount),
+            color,
+            (e.heavy ? 28 : 20) * (e.back ? 1.3 : 1),
+          );
+          burst(e.x, e.y, e.back ? '#ffd43b' : '#ffffff', e.heavy ? 9 : 4, e.heavy ? 190 : 120);
+          break;
+        }
         stopUntil = now + (e.heavy ? STOP_HEAVY_MS : STOP_LIGHT_MS);
         note(
           e.x + 16,
@@ -478,7 +519,13 @@ export function createDuelScene(
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
+    if (s.pack)
+      controls.mates = s.pack.mates.map((m) => ({
+        out: m.mode === 'rush' || m.mode === 'stand',
+        can: m.mode === 'home' && s.t >= m.readyAt,
+      }));
     controls.read(input, { bomb: hasBombs, pet: pet !== null });
+    mates?.tick(now);
     const dt = dtMs / 1000;
     shake = Math.max(0, shake - dt * 30);
     notes = notes.filter((n) => now - n.at < NOTE_MS);
@@ -495,6 +542,10 @@ export function createDuelScene(
       return;
     }
     if (phase === 'over') {
+      if (opts.grand && !rang && s.outcome === 'won' && now - overAt >= 300) {
+        rang = true;
+        cue('won');
+      }
       if (!finished && now - overAt >= (opts.overMs ?? OVER_MS)) {
         finished = true;
         ctx.finish(duelResult(s));
@@ -532,11 +583,15 @@ export function createDuelScene(
     }
     stepDuel(plan, s, dtMs, controls.take());
     for (const e of s.events) {
-      hearDuel(e, weapon.bow !== undefined);
+      const pig = e.type === 'mateIn' && s.pack!.mates[e.i]!.def.rank >= 3;
+      if (!mates || !hearMate(e, pig)) hearDuel(e, weapon.bow !== undefined);
       show(e);
     }
     if (s.outcome !== 'playing') {
-      cue(s.outcome === 'won' ? 'won' : 'lost');
+      if (opts.grand && s.outcome === 'won') {
+        cue('blast');
+        shake = 15;
+      } else cue(s.outcome === 'won' ? 'won' : 'lost');
       phase = 'over';
       overAt = now;
     }
@@ -1117,6 +1172,22 @@ export function createDuelScene(
     }
   }
 
+  /** 온 둘레면 동그라미, 앞만 때리면 부채꼴(M9-70) */
+  function slice(
+    g: CanvasRenderingContext2D,
+    th: { x: number; y: number; front?: number },
+    r: number,
+  ) {
+    if (th.front === undefined) {
+      g.arc(th.x, th.y, r, 0, TAU);
+      return;
+    }
+    const half = (100 * Math.PI) / 180;
+    g.moveTo(th.x, th.y);
+    g.arc(th.x, th.y, r, th.front - half, th.front + half);
+    g.closePath();
+  }
+
   function drawThreats(g: CanvasRenderingContext2D) {
     const list = threats(plan, s);
     drawCrumbled(g);
@@ -1172,12 +1243,12 @@ export function createDuelScene(
       g.lineWidth = 2;
       if (th.kind === 'circle') {
         g.beginPath();
-        g.arc(th.x, th.y, th.r, 0, Math.PI * 2);
+        slice(g, th, th.r);
         g.fill();
         g.stroke();
         // 안에서 차오르는 동그라미가 가득 차면 터진다
         g.beginPath();
-        g.arc(th.x, th.y, th.r * th.progress, 0, Math.PI * 2);
+        slice(g, th, th.r * th.progress);
         g.fill();
         // 떨어지는 것은 위에서 내려온다
         if (th.emoji) emojiAt(g, th.emoji, th.x, th.y - (1 - th.progress) ** 2 * 150, 26);
@@ -1478,6 +1549,15 @@ export function createDuelScene(
       lift = 10;
     } else if (f.phase === 'stunned') rot = Math.sin(now / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(now / 90) * 0.06;
+    const down = s.pack?.opening;
+    if (down && s.outcome === 'playing')
+      rot =
+        down.kind === 'turn'
+          ? Math.sin(now / 40) * 0.08
+          : down.kind === 'slip'
+            ? Math.sin(now / 60) * 0.35
+            : Math.PI * 0.9 * Math.min(1, (s.t - down.from) / 150);
+    foeLift = lift;
 
     // 둔갑: 가짜는 똑같이 생겼지만 그림자가 없다
     const hidden = f.phase === 'act' && move.kind === 'split' && s.outcome === 'playing';
@@ -1551,7 +1631,9 @@ export function createDuelScene(
     // 그림 문자는 대개 왼쪽을 본다 → 오른쪽을 볼 때 뒤집는다
     // 튕겨 달리거나 스쳐 가는 범은 가는 쪽을 본다
     const runs = tiger && f.phase === 'act' && (move.kind === 'charge' || !!f.dive);
-    const right = (runs ? f.vx : Math.cos(f.dir)) > 0.1;
+    const looks = s.pack ? s.pack.face : f.dir;
+    const bodied = s.pack !== null && hasBody(enemy.emoji);
+    const right = !bodied && (runs ? f.vx : Math.cos(looks)) > 0.1;
     g.scale(
       !winged && !spider && enemy.aura !== 'lump' && enemy.aura !== 'dusk' && right ? -sx : sx,
       sy,
@@ -1603,7 +1685,10 @@ export function createDuelScene(
       g.fill();
       disc(g, 0, 0, r * 0.7, '#8a6a49');
     } else if (winged) drawWinged(g);
-    else {
+    else if (bodied) {
+      const kick = down?.kind === 'fall' && !calm ? Math.sin(now / 70) : 0;
+      drawFoeBody(g, enemy.emoji, r, looks, kick);
+    } else {
       const ready = f.phase === 'windup' ? (s.t - f.from) / Math.max(1, f.until - f.from) : 0;
       foeAt(g, enemy, 0, r * 0.12, r * 2.3, {
         step: f.phase === 'gap' && !calm ? Math.sin(now / 110) : 0,
@@ -1614,7 +1699,9 @@ export function createDuelScene(
     if (now - foeFlash < 90) disc(g, f.x + dx, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');
     if (s.outcome !== 'playing') return;
 
-    const top = Math.max(ARENA.top + 8, f.y - lift - r - 20);
+    if (mates?.talking()) return;
+    const eye = mates?.out() ? 26 : 0;
+    const top = Math.max(ARENA.top + 8, f.y - lift - r - 20 - eye);
     if (foeIsCrusted(plan, s) && move.kind === 'crust') {
       // 껍질에 남은 단단함
       const x0 = clampX(f.x) - ((move.shell - 1) * 11) / 2;
@@ -1847,6 +1934,12 @@ export function createDuelScene(
     g.save();
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
+    const zoom = mates?.zoom() ?? 1;
+    if (zoom > 1) {
+      g.translate(s.foe.x, s.foe.y);
+      g.scale(zoom, zoom);
+      g.translate(-s.foe.x, -s.foe.y);
+    }
     drawMood(g);
     const inside = isSwallowed(plan, s) && s.outcome === 'playing';
     if (inside) drawBelly(g);
@@ -1858,6 +1951,7 @@ export function createDuelScene(
     drawSilks(g);
     drawSerpent(g);
     drawFlames(g);
+    mates?.under(g);
     if (s.outcome === 'playing' && !foggy) {
       drawThreats(g);
       drawGhosts(g);
@@ -1887,6 +1981,8 @@ export function createDuelScene(
       drawMe(g);
       g.restore();
     } else paintBoth(g);
+    mates?.drawMates(g);
+    mates?.drawEye(g, foeLift);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawLamps(g);
@@ -1984,6 +2080,7 @@ export function createDuelScene(
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
+    mates?.drawWords(g);
     drawStageName(g);
     g.restore();
   }
@@ -2006,6 +2103,13 @@ export function createDuelScene(
     }
     bar(g, 38, `${weapon.emoji} ${label('me')}`, s.me.hp, s.me.maxHp, '#2f9e6e');
     drawControls(g);
+    mates?.drawButtons(g);
+    mates?.drawEdge(g);
+    const flash = opts.grand && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
+    if (flash > 0) {
+      g.fillStyle = `rgba(255,255,255,${0.85 * flash})`;
+      g.fillRect(0, 0, view.width, view.height);
+    }
 
     if (phase === 'ready') {
       g.fillStyle = 'rgba(30,40,20,0.55)';
@@ -2022,6 +2126,10 @@ export function createDuelScene(
   return {
     state: s,
     update,
+    idle: (at) => {
+      now = at;
+      mates?.tick(at);
+    },
     render,
     paintFight,
     paintHud,
