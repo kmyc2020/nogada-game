@@ -30,7 +30,7 @@
 | 첫 판 | 작업 | 지시서 | 먼저 있어야 하는 것 | 설계 |
 |---|---|---|---|---|
 | `pack` 펫 내보내기 | M9-70 | [`jobs/pack.md`](jobs/pack.md) | 없음 | PET 1~2 |
-| `cart` 수레 길 | M9-84 | 없음 | pack의 펫 규칙 | WORK 8 |
+| `cart` 수레 길 | M9-84 | [`jobs/cart.md`](jobs/cart.md) | pack의 펫 규칙 | WORK 8 |
 | `grow2` 강아지 네 모습 | M9-71 | [`jobs/grow2.md`](jobs/grow2.md) | pack의 펫 규칙 | PET 5~6 |
 | `first` 첫 5분 | M9-72 | [`jobs/first.md`](jobs/first.md) | pack의 펫 규칙 | START 2 |
 | `pack.max`·`ult`·`breath` | M9-70b | 없음 | pack 통과 | PET 2.5, MYTHIC 5.5·6.7 |
@@ -55,14 +55,12 @@
 | 강아지 네 모습 그림 | `gfx/pupArt.ts` | grow2 | first, cart |
 | 펫 단추·눈·큰 글자 | `minigames/duel/mateArt.ts` | pack | first, cart, horde |
 | 소리의 높낮이 `cue(name, up)` | `audio/cue.ts`·`speaker.ts` | pack | 모두 |
-| 맞은 졸개가 볼링공이 되어 이어지기 | `minigames/horde/bowl.ts` | horde (WILD 4.1) | cart, rod, soul |
+| 맞은 졸개가 볼링공이 되어 이어지기 | `minigames/horde/bowl.ts` | cart(지시서에 꼴이 있다) | horde, rod, soul |
 | 걸어서 끌어오기·끌려가기 | `core/pull.ts` | rod나 soul 가운데 먼저 | 나머지 하나 |
 | 먹으면 바뀌는 몸 | `core/body.ts`·`gfx/body.ts` | eat (MAKE 5.4) | 버섯국(WILD 6.3), pot |
 | 들고 때리면 하는 짓 | `core/souls.ts` | soul (MAKE 2.4) | swap |
 | 머리 위 한 줄 말 | 있는 것: `world/art.ts`의 `drawBubble` | 이미 있음 | 모두 |
 | 맛보기의 틀 | 있는 것: `ui/try/TryIce.tsx`를 베낀다 | 이미 있음 | 모두 |
-
-`cart`가 `horde`보다 먼저면 볼링은 `cart`에서 만들되 자리는 위의 파일로 한다.
 
 ## 3. 적히지 않은 것의 기본값
 
