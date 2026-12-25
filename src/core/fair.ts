@@ -2,6 +2,7 @@
  * 큰 장날(M8-04, FUN §5.5): 철의 마지막 날 무대에서 그 철의 겨루기를 한다. 겨루기의 규칙은 fairPlay.ts.
  * 이긴 상과 산 꾸미개, 큰 사냥의 기념물은 집 방에 놓는다(집 꾸미기).
  */
+import sandPieces from '../data/sandPieces.json';
 import type { ContestDef, FairMaster, FairPrep, GameData } from '../data';
 import { dayInSeason, daysUntilNextSeason, seasonOf } from './calendar';
 import { todaysMeal } from './cooking';
@@ -202,6 +203,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.palace.lit >= data.fete.palace.after,
       price: null,
     },
+    ...sandPieces.map(({ water, ...piece }) => ({
+      ...piece,
+      owned: water > 0 ? state.sand.got.includes(piece.id) : state.sand.dug >= 5,
+      price: null,
+    })),
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

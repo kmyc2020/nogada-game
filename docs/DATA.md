@@ -12,6 +12,7 @@
 - `overheard.json`(이웃 둘이 나누는 말)·`feast.json`(내가 여는 잔치: 음식 갈래, 놀이·꾸밈 값, 이웃의 입맛)도 같은 까닭으로 `schema.ts` 밖이다. 형식은 `src/data/talk.ts`·`src/data/feast.ts`, 규칙은 `core/talk.ts`·`core/feast.ts`, ID 검사는 `core/feast.test.ts`
 - `sail.json`(내 배로 바다의 섬 열과 맞바꾸기, M9-60a)도 첫 화면 밖이다. 형식은 `src/data/sail.ts`, 규칙은 `core/sail.ts`, 글은 `ui/sailText.ts`, 판은 `minigames/sail`(바다 `index.ts`, 섬에 내린 뒤 `visit.ts`, 그림 `art.ts`). 섬에서 받는 집 장식만 `fete.json`의 `isles`. 맞바꾸는 두 쪽의 값은 `core/sail.test.ts`가 본다(주는 쪽이 더 비싸면 안 된다)
 - `palace.json`(바닷속 용궁, M9-60b)도 첫 화면 밖이다. 형식은 `src/data/palace.ts`, 규칙은 `core/palace.ts`, 말은 `ui/palaceText.ts`, 판은 `minigames/palace`. 다 밝히면 받는 집 장식만 `fete.json`의 `palace`
+- `sand.json`(모래 고장, M9-60c)도 첫 화면 밖이다. 형식은 `src/data/sand.ts`, 규칙은 `core/sand.ts`, 말은 `ui/sandText.ts`, 판은 `minigames/sand`. 물로 바꾸는 집 장식만 첫 화면 쪽 `sandPieces.json`
 - 모든 객체는 **정의된 필드만** 허용한다. 필드 이름 오타는 검증에서 걸린다.
 
 ## 단위

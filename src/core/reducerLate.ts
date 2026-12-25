@@ -251,6 +251,8 @@ import { FEAST } from '../data/feast';
 import { canSail, cargoBlock, cargoPay, cargoToday, clearFog, dealBlock, dealToday } from './sail';
 import { isleById, SAIL } from '../data/sail';
 import { palaceBlock } from './palace';
+import { canCarry, RUINS, sandAfter, sandBlock, sandSwap, swapBlock, wentToday } from './sand';
+import { SAND } from '../data/sand';
 import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
@@ -2248,6 +2250,33 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     };
     const prize = lit === after && before.palace.lit < after ? id : null;
     ctx.emit({ type: 'palace/helped', folk, lit, prize });
+  },
+  'sand/go': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = sandBlock(before, data);
+    if (block) return ctx.reject(block);
+    if (wentToday(before)) return;
+    spendHours(draft, data, SAND.hours);
+    draft.sand.day = before.clock.day;
+    draft.sand.did = [];
+  },
+  'sand/do': (draft, { what, score }, ctx) => {
+    const { data, before } = ctx;
+    const next =
+      wentToday(before) && !sandBlock(before, data) && sandAfter(before.sand, what, score);
+    if (!next) return ctx.reject('nothing-here');
+    draft.sand = next;
+    if (next.dug === RUINS && before.sand.dug < RUINS) changeReputation(draft, data, SAND.fame);
+  },
+  'sand/swap': (draft, { id }, ctx) => {
+    const { data, before } = ctx;
+    const block =
+      sandBlock(before, data) ?? (wentToday(before) ? swapBlock(before.sand, id) : 'nothing-here');
+    if (block) return ctx.reject(block);
+    const food = SAND.foods.some((f) => f.id === id);
+    if (food && !canCarry(before, data)) return ctx.reject('storage-full');
+    draft.sand = sandSwap(before.sand, id)!;
+    if (food) addToInventory(draft.inventory, id, 1);
   },
   'neighbor/greet': (draft, { id, gift }, ctx) => {
     const { data, before } = ctx;

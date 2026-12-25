@@ -240,6 +240,10 @@ export type Action =
   | { type: 'sail/deliver'; isle: string; kept: number }
   /** 바닷속 용궁: 이 주민의 부탁을 들어주었다(하루 한 번) */
   | { type: 'palace/help'; folk: string }
+  /** 모래 고장(M9-60c): 낙타 행렬을 따라간다(하루 첫걸음만 시간이 든다) / 그곳의 일을 마쳤다 / 물로 바꾼다 */
+  | { type: 'sand/go' }
+  | { type: 'sand/do'; what: 'well' | 'run' | 'star' | 'dig'; score?: number }
+  | { type: 'sand/swap'; id: string }
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
   /** 고을 원님(M9-40h, 시간을 쓰지 않음): 판결한다. blame = 거짓말한 쪽(null이면 둘 다 참말), way = 어떻게 시킬지 */

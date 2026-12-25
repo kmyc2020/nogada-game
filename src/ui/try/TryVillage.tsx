@@ -26,6 +26,7 @@ import { whereabouts } from '../../core/whereabouts';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { PALACE } from '../../data/palace';
+import { SAND } from '../../data/sand';
 import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
@@ -115,6 +116,21 @@ const PRESETS: Record<string, Preset> = {
         'meal.lunch_box',
       ])
         addToInventory(s.inventory, id, 4);
+    },
+  },
+  // 모래 고장(M9-60c): 솔재 길목의 낙타 행렬. full은 별자리를 넷 이은 뒤라 마지막 자리를 털 수 있다
+  sand: {
+    place: 'place.sol_road',
+    prepare(s) {
+      s.player.gradeId = 'grade.g4';
+      s.player.regionId = SAND.region;
+    },
+  },
+  'sand.full': {
+    place: 'place.sol_road',
+    prepare(s, data) {
+      PRESETS.sand!.prepare(s, data);
+      Object.assign(s.sand, { dug: 4, stars: 4, water: 30 });
     },
   },
   // 바닷속 용궁(M9-60b): 용궁 문에 들어가 본 뒤의 깊은 자리. full은 다 밝힌 마을
