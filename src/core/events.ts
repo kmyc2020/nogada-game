@@ -386,6 +386,8 @@ export type GameEvent =
   | { type: 'court/picked'; id: string; to: number; friend: string }
   /** 집에서 잔치를 열었다(M9-40g). first = 처음 다녀간 이웃 */
   | { type: 'feast/held'; guests: string[]; first: string[] }
+  /** 산호 마을이 조금 밝아졌다. prize: 다 밝혀 받은 집 장식 */
+  | { type: 'palace/helped'; folk: string; lit: number; prize: string | null }
   /** 이웃의 생일을 축하했다. hearts = 오른 호감 */
   | { type: 'neighbor/greeted'; id: string; gift: string; hearts: number }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */

@@ -5441,6 +5441,8 @@ export const feteSchema = z.strictObject({
   list: z.array(feteDefSchema).min(1),
   /** 내가 여는 잔치(core/feast)에 다녀간 이웃이 이만큼이면 받는 집 장식 */
   guestbook: pieceSchema.extend({ after: count }),
+  /** 바닷속 용궁(core/palace)에서 부탁을 이만큼 들어 산호 마을을 다 밝히면 받는 집 장식 */
+  palace: pieceSchema.extend({ after: count }),
   /** 이웃 ID와 생일 */
   birthdays: z.array(z.strictObject({ id: contentId, season: contentId, day: count })),
 });

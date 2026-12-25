@@ -185,6 +185,13 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.feast.came.length >= data.fete.guestbook.after,
       price: null,
     },
+    {
+      id: data.fete.palace.id,
+      emoji: data.fete.palace.emoji,
+      name: data.fete.palace.name,
+      owned: state.palace.lit >= data.fete.palace.after,
+      price: null,
+    },
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

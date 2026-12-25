@@ -31,6 +31,7 @@ import { storageCapacity, storageFree, storageUsed } from '../../core/storage';
 import { craftBatches, craftBlock, usableQty } from '../../core/workshop';
 import { isJobClosedByWeather, weatherOn } from '../../core/world';
 import type { GameData } from '../../data';
+import { PALACE } from '../../data/palace';
 import { readSettings } from '../../store/settings';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
@@ -53,6 +54,7 @@ import {
 } from '../village/kit';
 import { townText } from '../townText';
 import { LordPanel } from './lord';
+import { PalaceGate } from './palace';
 
 const t = text.work;
 const tj = windowText.job;
@@ -402,6 +404,7 @@ export function DiveWindow({ state, data, place }: WindowProps) {
         blockTestId="dive-storage-full"
         testId="dive-start"
       />
+      {place.id === PALACE.place && <PalaceGate state={state} data={data} />}
     </div>
   );
 }

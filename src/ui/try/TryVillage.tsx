@@ -25,6 +25,7 @@ import { weatherOn } from '../../core/world';
 import { whereabouts } from '../../core/whereabouts';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
+import { PALACE } from '../../data/palace';
 import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
@@ -114,6 +115,23 @@ const PRESETS: Record<string, Preset> = {
         'meal.lunch_box',
       ])
         addToInventory(s.inventory, id, 4);
+    },
+  },
+  // 바닷속 용궁(M9-60b): 용궁 문에 들어가 본 뒤의 깊은 자리. full은 다 밝힌 마을
+  palace: {
+    place: PALACE.place,
+    prepare(s, data) {
+      s.player.gradeId = data.grades.at(-1)!.id;
+      s.player.regionId = PALACE.region;
+      s.stats['favors.neighbor.mulgyeol'] = 3;
+      s.stats[`legends.${PALACE.legend}`] = 1;
+    },
+  },
+  'palace.full': {
+    place: PALACE.place,
+    prepare(s, data) {
+      PRESETS.palace!.prepare(s, data);
+      s.palace.lit = data.fete.palace.after;
     },
   },
   // 여러 마리가 모인 펫 가방과 정수

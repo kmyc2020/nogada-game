@@ -403,7 +403,7 @@ export const jobText = {
       start: '아래로 헤엄쳐 들어가세요',
       glow: '깊은 곳에서 무언가 빛나요!',
       gate: '깊은 곳에 용궁 문이 열렸어요. 숨을 아껴 가세요!',
-      gateOpen: '용궁 문이 열렸어요!',
+      gateOpen: '용궁 문이 열렸어요! 안에서 누가 손을 흔들어요',
       gateShut: '숨이 모자라 문이 열리지 않아요',
       glide: '물길',
       glideReady: '물길을 탈 쪽을 고르세요(숨 하나로 세 칸)',
