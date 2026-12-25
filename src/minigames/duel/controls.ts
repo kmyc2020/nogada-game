@@ -1,8 +1,9 @@
 /** 전투·탐험이 함께 쓰는 조작: 왼쪽 스틱, 오른쪽 단추, 글쇠. 마을과 자리·글쇠가 같다 */
 import { ARENA, IDLE_INPUT, type DuelInput } from '../../core/duel';
+import type { MateOrder } from '../../core/duelMate';
 import { gait, RunKey } from '../../gfx/gait';
 import { Stick, STICK_R } from '../../gfx/stick';
-import type { InputFrame, PadPointer } from '../engine/types';
+import type { InputFrame, PadKey, PadPointer } from '../engine/types';
 import { disc, textAt } from './draw';
 
 const HOME = { x: 74, y: 562 };
@@ -17,6 +18,22 @@ const BUTTONS = {
   // 스틱 바로 위(왼쪽 아래 구석). 한 번 눌러 켜고 다시 눌러 끈다
   run: { x: 40, y: 462, r: 28 },
 } as const;
+/** 펫 단추(M9-70): 공격을 가운데 둔 호 위에 다섯까지 */
+const MATES = [
+  { x: 150, y: 581 },
+  { x: 158, y: 533 },
+  { x: 181, y: 490 },
+  { x: 217, y: 456 },
+  { x: 260, y: 435 },
+] as const;
+const MATE_R = 23;
+/** 나가 있는 펫의 단추 */
+const MATE_OUT_R = 25;
+/** 그은 손가락이 옆 단추에 닿았다고 보는 덤 */
+const MATE_DRAG = 6;
+const MATE_KEYS = ['m1', 'm2', 'm3', 'm4', 'm5'] as const;
+type Role = 'stick' | ButtonId | number;
+
 /** 없으면 그 자리도 다른 뜻(공격·이동)으로 쓰는 단추 */
 export interface Extras {
   bomb: boolean;
@@ -84,7 +101,12 @@ export class Controls {
   private dy = 0;
   private readonly dragged = new Map<number, { x: number; y: number; far: boolean }>();
   private readonly stick = new Stick();
-  private readonly roles = new Map<number, 'stick' | ButtonId>();
+  private readonly roles = new Map<number, Role>();
+  /** 내보낼 수 있는 펫들. 장면이 `read` 앞에 넣어 준다. 비어 있으면 모든 것이 예전과 같다 */
+  mates: readonly { out: boolean; can: boolean }[] = [];
+  private orders: MateOrder[] = [];
+  /** 펫 단추에서 시작한 손가락: 내보내는가, 지나온 단추 */
+  private readonly drags = new Map<number, { out: boolean; seen: Set<number> }>();
   /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
   private readonly pending = new Set<ButtonId>();
 
@@ -113,13 +135,18 @@ export class Controls {
       const role = this.roleOf(p, extras);
       this.dragged.set(p.id, { x: p.startX, y: p.startY, far: false });
       this.roles.set(p.id, role);
-      if (role === 'run') gait.on = !gait.on;
+      if (typeof role === 'number') {
+        const out = !this.mates[role]!.out;
+        this.drags.set(p.id, { out, seen: new Set([role]) });
+        this.orders.push({ i: role, out });
+      } else if (role === 'run') gait.on = !gait.on;
       else if (role !== 'stick') this.pending.add(role);
     }
     for (const k of pad.keyPressed) {
       this.touch = false;
       this.started = true;
       if (k === 'dash' && this.strides) continue;
+      if (this.mates.length > 0 && this.mateKey(k)) continue;
       if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb' || k === 'pet')
         this.pending.add(k);
       else if (k === 'item') this.pending.add('eat');
@@ -130,6 +157,7 @@ export class Controls {
     for (const p of pad.pointers) {
       const d = this.dragged.get(p.id);
       if (d && Math.hypot(p.x - d.x, p.y - d.y) > TAP_MOVE) d.far = true;
+      this.sweepMates(p);
     }
     for (const [id, role] of this.roles) {
       if (alive.has(id)) continue;
@@ -137,6 +165,7 @@ export class Controls {
       if (this.roaming && role === 'stick' && d && !d.far) this.tap = { x: d.x, y: d.y };
       this.roles.delete(id);
       this.dragged.delete(id);
+      this.drags.delete(id);
     }
 
     this.attackHeld = pad.keys.has('attack');
@@ -167,6 +196,43 @@ export class Controls {
 
   move = { x: 0, y: 0 };
 
+  /** 숫자는 그 펫 하나, F는 모두. 펫과 상관없는 글쇠면 false */
+  private mateKey(k: PadKey): boolean {
+    const i = (MATE_KEYS as readonly string[]).indexOf(k);
+    if (i >= 0) {
+      const mate = this.mates[i];
+      if (mate) this.orders.push({ i, out: !mate.out });
+      return true;
+    }
+    if (k !== 'pet') return false;
+    const out = this.mates.some((m) => !m.out && m.can);
+    for (const [j, m] of this.mates.entries())
+      if (out ? !m.out && m.can : m.out) this.orders.push({ i: j, out });
+    return true;
+  }
+
+  /** 펫 단추에서 옆 펫 단추로 그으면 그것도 같은 쪽으로 */
+  private sweepMates(p: PadPointer): void {
+    const drag = this.drags.get(p.id);
+    if (!drag) return;
+    for (const i of this.mates.keys()) {
+      const b = this.mateSpot(i);
+      if (drag.seen.has(i) || Math.hypot(p.x - b.x, p.y - b.y) > b.r + MATE_DRAG) continue;
+      drag.seen.add(i);
+      this.orders.push({ i, out: drag.out });
+    }
+  }
+
+  /** 펫 단추의 자리 */
+  mateSpot(i: number): { x: number; y: number; r: number } {
+    const at = MATES[i]!;
+    return {
+      x: at.x + this.dx,
+      y: at.y + this.dy,
+      r: this.mates[i]?.out ? MATE_OUT_R : MATE_R,
+    };
+  }
+
   /** 모아 둔 누름을 꺼내고 비운다 */
   take(): DuelInput {
     const { pending } = this;
@@ -181,8 +247,10 @@ export class Controls {
       eat: pending.has('eat'),
       bomb: pending.has('bomb'),
       pet: pending.has('pet'),
+      ...(this.orders.length > 0 && { mates: this.orders }),
     };
     pending.clear();
+    this.orders = [];
     return out;
   }
 
@@ -260,8 +328,8 @@ export class Controls {
     return { x: b.x + (id === 'run' ? 0 : this.dx), y: b.y + this.dy, r: b.r };
   }
 
-  private roleOf(p: PadPointer, extras: Extras): 'stick' | ButtonId {
-    let best: ButtonId | null = null;
+  private roleOf(p: PadPointer, extras: Extras): Role {
+    let best: ButtonId | number | null = null;
     let least = BUTTON_SLACK;
     for (const id of Object.keys(BUTTONS) as ButtonId[]) {
       if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
@@ -271,7 +339,12 @@ export class Controls {
       const off = Math.hypot(p.x - b.x, p.y - b.y) - b.r;
       if (off <= least) [best, least] = [id, off];
     }
-    if (best) return best;
+    for (const i of this.mates.keys()) {
+      const b = this.mateSpot(i);
+      const off = Math.hypot(p.x - b.x, p.y - b.y) - b.r;
+      if (off <= least) [best, least] = [i, off];
+    }
+    if (best !== null) return best;
     if (this.roaming) return 'stick';
     return p.x < STICK_ZONE_X + this.dx / 2 ? 'stick' : 'attack';
   }

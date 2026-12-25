@@ -62,7 +62,19 @@ export interface PadPointer {
 }
 
 export type PadKey =
-  'up' | 'down' | 'left' | 'right' | 'attack' | 'dash' | 'throw' | 'item' | 'bomb' | 'pet';
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'attack'
+  | 'dash'
+  | 'throw'
+  | 'item'
+  | 'bomb'
+  | 'pet'
+  /** 펫을 하나씩 내보내고 불러들인다(M9-70) */
+  | MateKey;
+export type MateKey = 'm1' | 'm2' | 'm3' | 'm4' | 'm5';
 
 export interface PadFrame {
   /** 지금 화면에 닿아 있는 포인터 모두 */
