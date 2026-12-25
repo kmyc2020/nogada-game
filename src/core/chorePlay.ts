@@ -1,5 +1,5 @@
 /**
- * 짧은 일의 놀이판 열 가지(M9-30g)의 규칙. 모두 생각해서 푸는 판이고 늘 풀 수 있게 만든다.
+ * 짧은 일의 놀이판 열한 가지(M9-30g, M9-40a)의 규칙. 모두 생각해서 푸는 판이고 늘 풀 수 있게 만든다.
  * 질 일이 없다: 틀려도 다시 하면 되고, 그만두면 그날 다시 와서 할 수 있다.
  */
 import type { Rng } from './rng';
@@ -439,4 +439,73 @@ export function makeJug(rng: Rng, hard: boolean): JugSetup {
           all.push({ sizes: [a, b], goal, best });
       }
   return rng.pick(all)!;
+}
+
+// ── 거짓말 가리기(M9-40a) ───────────────────────────────────
+
+/** 한마디. is·not·either는 누가 그랬는지, true·lie는 남의 말을 두고 하는 말 */
+export type Claim =
+  | { kind: 'is' | 'not' | 'true' | 'lie'; who: number }
+  | { kind: 'either'; who: number; or: number };
+export interface TruthCase {
+  claims: Claim[];
+  /** 그런 사람과 참말을 한 사람. 이 한 쌍만 말이 된다 */
+  culprit: number;
+  honest: number;
+}
+export interface TruthSetup {
+  /** 맞혀야 하는 수 */
+  need: number;
+  cases: TruthCase[];
+}
+
+/** culprit이 그랬고 honest만 참말을 했다고 치면 그 말이 맞나 */
+const holds = (c: Claim, culprit: number, honest: number): boolean => {
+  switch (c.kind) {
+    case 'is':
+      return c.who === culprit;
+    case 'not':
+      return c.who !== culprit;
+    case 'either':
+      return c.who === culprit || c.or === culprit;
+    case 'true':
+      return c.who === honest;
+    case 'lie':
+      return c.who !== honest;
+  }
+};
+
+/** 참말이 딱 하나가 되는 (그런 사람, 참말한 사람) 모두 */
+export function truths(claims: readonly Claim[]): { culprit: number; honest: number }[] {
+  const all = claims.map((_, i) => i);
+  return all.flatMap((culprit) =>
+    all
+      .filter((honest) => claims.every((c, i) => holds(c, culprit, honest) === (i === honest)))
+      .map((honest) => ({ culprit, honest })),
+  );
+}
+
+export function makeTruth(rng: Rng, hard: boolean): TruthSetup {
+  const n = hard ? 4 : 3;
+  const need = hard ? 3 : 2;
+  const cases: TruthCase[] = [];
+  // 틀리면 다음 이야기로 넘어가므로 넉넉히 만들어 둔다
+  while (cases.length < 12) {
+    const claims = Array.from({ length: n }, (_, i): Claim => {
+      const others = shuffled(
+        [...Array(n).keys()].filter((k) => k !== i),
+        rng,
+      );
+      const roll = rng.int(0, 9);
+      // 남의 말을 두고 하는 말은 첫 이야기에는 나오지 않는다
+      if (roll >= 7 && cases.length > 0)
+        return { kind: roll === 7 ? 'true' : 'lie', who: others[0]! };
+      if (roll >= 5 && n > 3) return { kind: 'either', who: others[0]!, or: others[1]! };
+      return { kind: roll % 2 ? 'is' : 'not', who: roll < 2 ? i : others[0]! };
+    });
+    const found = truths(claims);
+    const same = new Set(claims.map((c) => JSON.stringify(c))).size < n;
+    if (found.length === 1 && !same) cases.push({ claims, ...found[0]! });
+  }
+  return { need, cases };
 }

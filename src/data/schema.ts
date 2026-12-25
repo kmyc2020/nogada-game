@@ -3205,6 +3205,7 @@ export const CHORE_BOARDS = [
   'cut',
   'knot',
   'jug',
+  'truth',
 ] as const;
 export type ChoreBoard = (typeof CHORE_BOARDS)[number];
 /** 거든 값: 선물 묶음 이름과 평판 */

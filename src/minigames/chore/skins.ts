@@ -163,4 +163,6 @@ export const SKINS: Readonly<Record<string, Skin>> = {
     tones: ['#e8b93c', '#c48f1f'],
     art: ['🪔'],
   },
+  ricecake: { ...DAY, board: '#f0dcb0', edge: '#a88b55', tones: [], art: ['🍡', 'eat'] },
+  jarbreak: { ...DAY, board: '#e6d3a3', edge: '#8a5f36', tones: [], art: ['🏺', 'break'] },
 };

@@ -188,6 +188,19 @@ const SOLVE: Record<string, (t: Table) => void> = {
       t.press(`knob-${j}`);
     }
   },
+  truth(t) {
+    type Look = { culprit: number; honest: number; right: number; need: number };
+    // 한 번 틀려도 다음 이야기로 이어진다
+    t.press(`who-${(t.look<Look>().culprit + 1) % 3}`);
+    t.press('say');
+    expect(t.look<Look>().right).toBe(0);
+    t.press('say');
+    for (const { need } = t.look<Look>(); t.look<Look>().right < need;) {
+      t.press(`who-${t.look<Look>().culprit}`);
+      t.press('say');
+      t.press('say');
+    }
+  },
   jug(t) {
     const { sizes, goal } = t.look<{ sizes: [number, number]; goal: number }>();
     const queue: { now: [number, number]; path: string[] }[] = [{ now: [0, 0], path: [] }];

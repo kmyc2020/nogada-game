@@ -15,6 +15,8 @@ import {
   makePair,
   makePipe,
   makeRope,
+  makeTruth,
+  truths,
   makeWeigh,
   suspects,
   turn,
@@ -167,5 +169,14 @@ describe('짧은 놀이판은 늘 풀 수 있다 (M9-30g)', () => {
       const s = makeJug(rng, hard);
       expect(jugBest(s.sizes, s.goal)).toBe(s.best);
       expect(s.best).toBeLessThanOrEqual(8);
+    }));
+
+  it('거짓말 가리기: 답은 하나뿐이고, 첫 이야기는 누가 그랬는지만 말한다', () =>
+    each((rng, hard) => {
+      const s = makeTruth(rng, hard);
+      expect(s.cases.length).toBeGreaterThan(s.need);
+      for (const c of s.cases)
+        expect(truths(c.claims)).toEqual([{ culprit: c.culprit, honest: c.honest }]);
+      expect(s.cases[0]!.claims.some((c) => c.kind === 'true' || c.kind === 'lie')).toBe(false);
     }));
 });

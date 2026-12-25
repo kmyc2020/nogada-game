@@ -1,5 +1,5 @@
 /**
- * 짧은 일(M9-30g): 마을 사람을 거드는 생각하는 놀이판 열 가지. 성과는 풀었는지뿐이고 고마움은 코어가 준다.
+ * 짧은 일(M9-30g): 마을 사람을 거드는 생각하는 놀이판 열한 가지. 성과는 풀었는지뿐이고 고마움은 코어가 준다.
  */
 import { cue } from '../../audio/cue';
 import {
@@ -12,6 +12,7 @@ import {
   makePair,
   makePipe,
   makeRope,
+  makeTruth,
   makeWeigh,
 } from '../../core/chorePlay';
 import { createRng } from '../../core/rng';
@@ -23,6 +24,7 @@ import { box, buttonPad, words, write, type Board, type Say } from '../fair/fram
 import { fitBoard, hookBoard, pairBoard, pipeBoard, ropeBoard } from './boards';
 import { beatBoard, cutBoard, jugBoard, knotBoard, weighBoard } from './boards2';
 import { SKINS, type Skin } from './skins';
+import { truthBoard } from './truth';
 
 export interface ChorePlan {
   board: ChoreBoard;
@@ -60,6 +62,8 @@ export function choreBoard(plan: ChorePlan, skin: Skin, say: Say): Board {
       return knotBoard(makeKnot(rng, hard), skin, say);
     case 'jug':
       return jugBoard(makeJug(rng, hard), skin, say);
+    case 'truth':
+      return truthBoard(makeTruth(rng, hard), skin, say);
   }
 }
 

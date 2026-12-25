@@ -687,6 +687,34 @@
       }
     },
     {
+      "id": "happening.ricecake",
+      "name": "꿀떡 도둑",
+      "emoji": "🍡",
+      "news": "꿀떡이 없어졌어요! 다들 한마디씩 하는데 참말은 하나래요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "truth",
+        "skin": "ricecake",
+        "pool": "food",
+        "reputation": 2
+      }
+    },
+    {
+      "id": "happening.jarbreak",
+      "name": "깨진 장독",
+      "emoji": "🏺",
+      "news": "장독이 깨졌어요. 누가 거짓말을 하는지 가려 주세요.",
+      "weight": 1.2,
+      "play": {
+        "kind": "board",
+        "board": "truth",
+        "skin": "jarbreak",
+        "pool": "craft",
+        "reputation": 2
+      }
+    },
+    {
       "id": "happening.laundry",
       "name": "날아간 빨래",
       "emoji": "🧺",
