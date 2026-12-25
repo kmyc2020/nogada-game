@@ -22,6 +22,9 @@ shot() {
   adb exec-out screencap -p >"$OUT/$1.png"
   echo "화면 $1: $(convert "$OUT/$1.png" -resize 360x -quality 45 jpg:- | base64 -w0)"
 }
+why() {
+  adb logcat -d -b main,system,crash | grep -E "nogada|FATAL|Fatal signal|has died|lowmemorykiller" | tail -60 | cut -c1-260
+}
 open
 shot first
 # 게임이 화면을 다 그리면 글이 화면 읽기 목록에 잡힌다
@@ -31,11 +34,8 @@ for _ in 1 2 3; do
   sleep 5
 done
 adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null
-adb shell pidof "$APP"
+adb shell pidof "$APP" || { why; exit 1; }
 if adb logcat -d | grep -E "FATAL EXCEPTION|CONSOLE.*(Uncaught|Error)"; then exit 1; fi
-why() {
-  adb logcat -d -b main,system,crash | grep -E "nogada|FATAL|Fatal signal|has died|lowmemorykiller" | tail -60 | cut -c1-260
-}
 # 껐다 켜도, 덮어 설치하고 켜도 열리는지
 adb shell am force-stop "$APP"
 open
