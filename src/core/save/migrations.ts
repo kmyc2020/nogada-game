@@ -665,6 +665,20 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 56 },
     tavern: { at: 0, done: 0, notes: {} },
   }),
+  // v56 → v57: 넉살과 장사 겨루기, 경매(M9-30c·d)
+  56: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 57 },
+    feud: {
+      season: 0,
+      at: 0,
+      done: 0,
+      wins: 0,
+      losses: 0,
+      won: {},
+      auction: { at: 0, done: 0, lots: [], best: 0 },
+    },
+  }),
 };
 
 export class MigrationError extends Error {

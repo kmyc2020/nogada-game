@@ -142,6 +142,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
     ...data.cards.rivals.flatMap((r) =>
       r.piece ? { ...r.piece, owned: !!state.cards.wins[r.id], price: null } : [],
     ),
+    ...data.feud.war.seasons.map(({ season, prize }) => ({
+      ...prize,
+      owned: !!state.feud.won[season],
+      price: null,
+    })),
     ...data.watch.levels.map(({ prize }, i) => ({
       ...prize,
       owned: state.watch.wins > i,

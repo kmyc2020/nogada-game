@@ -1,0 +1,72 @@
+{
+  "note": "장날 무대의 두 가지 (M9-30c·d, IDEAS 10가·10나). war = 철마다 사흘 넉살과 나란히 장사, auction = 철마다 두 번 궤짝 경매. 규칙은 core/feudPlay.ts·auctionPlay.ts. 날짜는 철의 몇째 날인지",
+  "region": "region.mulbitnaru",
+  "who": "neighbor.neoksal",
+  "war": {
+    "firstDay": 6,
+    "days": 3,
+    "toWin": 2,
+    "hours": 2,
+    "coin": 60,
+    "hearts": 3,
+    "seasons": [
+      {
+        "season": "season.spring",
+        "goods": ["🌸", "🍡", "🧺"],
+        "prize": {
+          "id": "sign.spring",
+          "emoji": "🪧",
+          "name": "봄 장터 으뜸 간판"
+        }
+      },
+      {
+        "season": "season.summer",
+        "goods": ["🍉", "🪭", "🧊"],
+        "prize": {
+          "id": "sign.summer",
+          "emoji": "🎐",
+          "name": "여름 장터 으뜸 간판"
+        }
+      },
+      {
+        "season": "season.autumn",
+        "goods": ["🌰", "🍎", "🎃"],
+        "prize": {
+          "id": "sign.autumn",
+          "emoji": "🏮",
+          "name": "가을 장터 으뜸 간판"
+        }
+      },
+      {
+        "season": "season.winter",
+        "goods": ["🧤", "🍠", "🪔"],
+        "prize": {
+          "id": "sign.winter",
+          "emoji": "🎎",
+          "name": "겨울 장터 으뜸 간판"
+        }
+      }
+    ]
+  },
+  "auction": {
+    "days": [4, 14],
+    "hours": 1,
+    "peeks": 1,
+    "afford": 8,
+    "spread": 6,
+    "pool": [
+      "ore.silver",
+      "ore.gold",
+      "gem.amethyst",
+      "gem.jade",
+      "gem.ruby",
+      "gem.star_amethyst",
+      "ore.snow_silver",
+      "gem.pearl",
+      "gem.moss_jade",
+      "ore.rainbow_gold",
+      "gem.ember_ruby",
+      "gem.black_pearl"
+    ]
+  }
+}

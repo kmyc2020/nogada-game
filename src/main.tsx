@@ -30,27 +30,29 @@ Promise.all([
           ? import('./ui/try/TryInn').then((m) => m.TryInn)
           : /^exam(\.|$)/.test(trying ?? '')
             ? import('./ui/try/TryExam').then((m) => m.TryExam)
-            : trying === 'tavern'
-              ? import('./ui/try/TryTavern').then((m) => m.TryTavern)
-              : trying === 'shop'
-                ? import('./ui/try/TryShop').then((m) => m.TryShop)
-                : /^cards(\.|$)/.test(trying ?? '')
-                  ? import('./ui/try/TryCards').then((m) => m.TryCards)
-                  : /^watch(\.|$)/.test(trying ?? '')
-                    ? import('./ui/try/TryWatch').then((m) => m.TryWatch)
-                    : /^blade(\.|$)/.test(trying ?? '')
-                      ? import('./ui/try/TryBlade').then((m) => m.TryBlade)
-                      : /^lord(\.|$)/.test(trying ?? '')
-                        ? import('./ui/try/TryLord').then((m) => m.TryLord)
-                        : /^(shield|path)(\.|$)/.test(trying ?? '')
-                          ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
-                          : /^ring(\.|$)/.test(trying ?? '')
-                            ? import('./ui/try/TryRing').then((m) => m.TryRing)
-                            : /^(own|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
-                                  trying ?? '',
-                                )
-                              ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
-                              : null,
+            : /^(feud|auction)(\.|$)/.test(trying ?? '')
+              ? import('./ui/try/TryFeud').then((m) => m.TryFeud)
+              : trying === 'tavern'
+                ? import('./ui/try/TryTavern').then((m) => m.TryTavern)
+                : trying === 'shop'
+                  ? import('./ui/try/TryShop').then((m) => m.TryShop)
+                  : /^cards(\.|$)/.test(trying ?? '')
+                    ? import('./ui/try/TryCards').then((m) => m.TryCards)
+                    : /^watch(\.|$)/.test(trying ?? '')
+                      ? import('./ui/try/TryWatch').then((m) => m.TryWatch)
+                      : /^blade(\.|$)/.test(trying ?? '')
+                        ? import('./ui/try/TryBlade').then((m) => m.TryBlade)
+                        : /^lord(\.|$)/.test(trying ?? '')
+                          ? import('./ui/try/TryLord').then((m) => m.TryLord)
+                          : /^(shield|path)(\.|$)/.test(trying ?? '')
+                            ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
+                            : /^ring(\.|$)/.test(trying ?? '')
+                              ? import('./ui/try/TryRing').then((m) => m.TryRing)
+                              : /^(own|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                                    trying ?? '',
+                                  )
+                                ? import('./ui/try/TryVillage').then((m) => m.TryVillage)
+                                : null,
   trying ? import('./data/words').then((w) => w.wordsReady) : null,
 ]).then(
   ([{ getGameData }, Try]) => {

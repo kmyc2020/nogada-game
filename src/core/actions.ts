@@ -229,6 +229,12 @@ export type Action =
   | { type: 'card/finish'; won: boolean }
   | { type: 'card/deck'; deck: Record<string, number> }
   /** 저녁 주막(M9-30b): 낸 음식을 그날 손님의 차례대로 */
+  /** 넉살과 장사 겨루기(M9-30c): mine·his = 그날 남긴 돈(판의 냥) */
+  | { type: 'feud/enter' }
+  | { type: 'feud/finish'; mine: number; his: number }
+  /** 경매(M9-30d): 궤짝마다 산 값(개). 못 샀으면 null */
+  | { type: 'auction/enter' }
+  | { type: 'auction/finish'; bids: (number | null)[] }
   | { type: 'tavern/enter' }
   | { type: 'tavern/finish'; serves: Serving[] }
   | { type: 'exam/enter'; id: string }

@@ -34,6 +34,10 @@ export interface Board {
   /** 칼 맞대기: 수첩에 적힌 초식 */
   known?(): number;
   /** 저녁 주막: 손님마다 낸 음식 */
+  /** 제목 줄 오른쪽에 적을 것 */
+  aside?(): string;
+  score?(): [number, number];
+  bids?(): (number | null)[];
   serves?(): Serving[];
   /** 달 없는 밤: 남은 마을 등불 */
   lights?(): number;

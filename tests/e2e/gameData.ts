@@ -52,6 +52,7 @@ function load(): GameData {
     cards: read('cards.json'),
     ring: read('ring.json'),
     tavern: read('tavern.json'),
+    feud: read('feud.json'),
     jobs: {
       fishing: read('jobs/fishing.json'),
       mining: read('jobs/mining.json'),

@@ -406,6 +406,24 @@ export type GameEvent =
       hearts: number;
       tip: string | null;
     }
+  /** 넉살과 하루 장사를 마쳤다(M9-30c). season = 이번에 그 철을 이겼다 */
+  | {
+      type: 'feud/finished';
+      mine: number;
+      his: number;
+      won: boolean;
+      money: number;
+      who: string;
+      season: string | null;
+      hearts: number;
+    }
+  /** 경매를 마쳤다(M9-30d). price = 산 값(개), inside = 들어 있던 개수 */
+  | {
+      type: 'auction/finished';
+      lots: { itemId: string; inside: number; price: number | null }[];
+      /** 든 것에서 낸 것을 뺀 값(냥) */
+      gain: number;
+    }
   /** 저녁 주막을 마쳤다(M9-30b). guests = 그날 손님의 차례, regular = 이번에 단골이 되었다 */
   | {
       type: 'tavern/finished';

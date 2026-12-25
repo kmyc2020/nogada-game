@@ -13,6 +13,16 @@ import {
   tavernPay,
   tavernRumor,
 } from './tavern';
+import {
+  auctionBlock,
+  auctionSeed,
+  feudBlock,
+  LOT_COUNT,
+  lotsInside,
+  MAX_SCORE,
+  pickLots,
+  warSeason,
+} from './feud';
 import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
@@ -2891,6 +2901,81 @@ const handlers: HandlerTable = {
     if (!isDeckReady(before, data, deck)) return ctx.reject('invalid-result');
     draft.cards.deck = { ...deck };
   },
+  'feud/enter': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = feudBlock(before, data);
+    if (block) return ctx.reject(block);
+    const { feud } = draft;
+    const { no } = warSeason(data, before.clock.day);
+    // 철이 바뀌면 새로 센다
+    if (feud.season !== no) Object.assign(feud, { season: no, wins: 0, losses: 0 });
+    feud.at = before.clock.day;
+    spendHours(draft, data, data.feud.war.hours);
+  },
+  'feud/finish': (draft, { mine, his }, ctx) => {
+    const { data, before } = ctx;
+    const { war, who } = data.feud;
+    const { feud } = draft;
+    if (!feud.at) return ctx.reject('nothing-here');
+    for (const n of [mine, his])
+      if (!Number.isInteger(n) || n < 0 || n > MAX_SCORE) return ctx.reject('invalid-result');
+    const { id } = warSeason(data, before.feud.at);
+    const won = mine > his;
+    feud.done = feud.at;
+    feud.at = 0;
+    if (won) feud.wins++;
+    else feud.losses++;
+    const took = won && feud.wins === war.toWin;
+    if (took) feud.won[id] = (feud.won[id] ?? 0) + 1;
+    const money = mine * war.coin;
+    earn(draft, money);
+    ctx.emit({
+      type: 'feud/finished',
+      mine,
+      his,
+      won,
+      money,
+      who,
+      season: took ? id : null,
+      hearts: took ? war.hearts : 0,
+    });
+  },
+  'auction/enter': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const block = auctionBlock(before, data);
+    if (block) return ctx.reject(block);
+    draft.feud.auction.at = before.clock.day;
+    draft.feud.auction.lots = pickLots(before, data);
+    spendHours(draft, data, data.feud.auction.hours);
+  },
+  'auction/finish': (draft, { bids }, ctx) => {
+    const { data, before } = ctx;
+    const { at, lots } = before.feud.auction;
+    if (!at) return ctx.reject('nothing-here');
+    if (
+      bids.length !== LOT_COUNT ||
+      bids.some((p) => p !== null && (!Number.isInteger(p) || p < 1))
+    )
+      return ctx.reject('invalid-result');
+    const inside = lotsInside(auctionSeed(before, at));
+    let cost = 0;
+    let gain = 0;
+    const out = lots.map((itemId, i) => {
+      const price = bids[i]!;
+      const unit = data.itemById[itemId]!.basePrice;
+      if (price !== null) {
+        cost += price * unit;
+        gain += (inside[i]! - price) * unit;
+        addToInventory(draft.inventory, itemId, inside[i]!);
+      }
+      return { itemId, inside: inside[i]!, price };
+    });
+    if (cost > before.player.money) return ctx.reject('not-enough-money');
+    spend(draft, cost);
+    const { auction } = draft.feud;
+    Object.assign(auction, { at: 0, done: at, lots: [], best: Math.max(auction.best, gain) });
+    ctx.emit({ type: 'auction/finished', lots: out, gain });
+  },
   'tavern/enter': (draft, _action, ctx) => {
     const { data, before } = ctx;
     const block = tavernBlock(before, data);
@@ -3137,6 +3222,8 @@ function befriend(before: GameState, draft: GameState, data: GameData, events: G
     else if (e.type === 'watch/finished') for (const id of e.neighbors) closer(id, e.hearts);
     else if (e.type === 'card/finished') {
       if (e.hearts > 0) closer(e.neighbor, e.hearts);
+    } else if (e.type === 'feud/finished') {
+      if (e.hearts > 0) closer(e.who, e.hearts);
     } else if (e.type === 'tavern/finished') {
       if (e.hearts > 0) closer(e.host, e.hearts);
     } else if (e.type === 'inn/finished') {

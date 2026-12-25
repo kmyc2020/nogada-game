@@ -19,6 +19,10 @@ import { tradeBoard } from './trade';
 import type { WatchSetup } from '../../core/watch';
 import { watchBoard, type WatchFace } from './watch';
 import type { InnSetup } from '../../core/innWrestle';
+import type { FeudSetup } from '../../core/feudPlay';
+import type { AuctionSetup } from '../../core/auctionPlay';
+import { feudBoard } from './feud';
+import { auctionBoard } from './auction';
 import { tavernBoard, type TavernSetup } from './tavern';
 import type { Serving } from '../../core/tavern';
 import { innBoard, wrestleBoard } from './wrestle';
@@ -62,8 +66,23 @@ export interface TavernPlan {
   kind: 'tavern';
   setup: TavernSetup;
 }
+/** 넉살과 장사 겨루기(M9-30c) */
+export interface FeudPlan {
+  kind: 'feud';
+  setup: FeudSetup;
+  rival: { name: string; look: Look };
+}
+/** 궤짝 경매(M9-30d). bidders = 신중한 이 · 허풍쟁이 · 욱하는 이 */
+export interface AuctionPlan {
+  kind: 'auction';
+  setup: AuctionSetup;
+}
 export interface FairResult {
   won: boolean;
+  /** 장사 겨루기: 그날 남긴 돈(나, 넉살) */
+  score?: [number, number];
+  /** 경매: 궤짝마다 산 값(개) */
+  bids?: (number | null)[];
   /** 저녁 주막: 손님마다 낸 음식 */
   serves?: Serving[];
   /** 칼 맞대기: 수첩에 적힌 초식(비트) */
@@ -75,7 +94,8 @@ export interface FairResult {
 const BOARDS = { cook: cookBoard, race: raceBoard, wrestle: wrestleBoard, trade: tradeBoard };
 
 export function createFairScene(
-  plan: FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan | TavernPlan,
+  plan:
+    FairPlan | InnPlan | BladePlan | WatchPlan | CardsPlan | TavernPlan | FeudPlan | AuctionPlan,
   ctx: SceneContext<FairResult>,
 ): Scene<FairResult> {
   const say = words(ctx.labels);
@@ -90,7 +110,11 @@ export function createFairScene(
             ? cardBoard(plan.setup, plan.rival.look, say, plan.tip)
             : plan.kind === 'tavern'
               ? tavernBoard(plan.setup, say)
-              : BOARDS[plan.kind](plan, plan.rival.look, say);
+              : plan.kind === 'feud'
+                ? feudBoard(plan.setup, plan.rival.look, say)
+                : plan.kind === 'auction'
+                  ? auctionBoard(plan.setup, say)
+                  : BOARDS[plan.kind](plan, plan.rival.look, say);
   const pad = buttonPad();
   let now = 0;
   let overAt: number | null = null;
@@ -98,6 +122,8 @@ export function createFairScene(
   const result = (): FairResult => ({
     won: board.won() === true,
     ...(board.known && { known: board.known() }),
+    ...(board.score && { score: board.score() }),
+    ...(board.bids && { bids: board.bids() }),
     ...(board.serves && { serves: board.serves() }),
     ...(board.lights && { lights: board.lights() }),
   });
@@ -134,8 +160,8 @@ export function createFairScene(
         g,
         plan.kind === 'watch'
           ? say('n.night', { n: plan.night })
-          : plan.kind === 'tavern'
-            ? ''
+          : plan.kind === 'tavern' || plan.kind === 'auction'
+            ? (board.aside?.() ?? '')
             : say('versus', { name: plan.rival.name }),
         348,
         19,
@@ -177,7 +203,7 @@ export function createFairScene(
       write(
         g,
         say(
-          `over.${won ? 'won' : 'lost'}${plan.kind === 'watch' || plan.kind === 'tavern' ? `.${plan.kind}` : ''}`,
+          `over.${won ? 'won' : 'lost'}${plan.kind === 'watch' || plan.kind === 'tavern' || plan.kind === 'auction' ? `.${plan.kind}` : ''}`,
         ),
         180,
         322,
@@ -197,7 +223,10 @@ export function createFairScene(
     currentResult: result,
     inspect: () => ({
       phase: overAt === null ? 'play' : 'over',
-      buttons: board.buttons().map(({ id, x, y, w, h, off }) => ({ id, x, y, w, h, off: !!off })),
+      // 움직이는 동안에는 눌러도 듣지 않는다
+      buttons: board
+        .buttons()
+        .map(({ id, x, y, w, h, off }) => ({ id, x, y, w, h, off: !!off || board.busy(now) })),
       ...board.inspect(),
     }),
   };

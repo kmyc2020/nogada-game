@@ -4949,6 +4949,39 @@ export const tavernSchema = z.strictObject({
     )
     .min(4),
 });
+// ── feud.json: 넉살과 장사 겨루기·경매 (M9-30c·d, IDEAS 10) ─────────────
+const dayNo = z.number().int().positive();
+export const feudSchema = z.strictObject({
+  note,
+  region: contentId,
+  who: contentId,
+  war: z.strictObject({
+    firstDay: dayNo,
+    days: dayNo,
+    /** 이만큼 이기면 그 철을 이긴다 */
+    toWin: dayNo,
+    hours: dayNo,
+    /** 남긴 한 냥을 이만큼으로 쳐 준다 */
+    coin: money,
+    hearts: count,
+    seasons: z.array(
+      z.strictObject({ season: contentId, goods: z.array(emoji).length(3), prize: pieceSchema }),
+    ),
+  }),
+  auction: z.strictObject({
+    days: z.array(dayNo).min(1),
+    hours: dayNo,
+    /** 하루에 속을 들여다볼 수 있는 횟수 */
+    peeks: count,
+    /** 가진 돈으로 이만큼은 살 수 있는 물건만 나온다 */
+    afford: dayNo,
+    /** 그 가운데 비싼 것부터 이만큼에서 셋을 고른다 */
+    spread: dayNo,
+    pool: z.array(contentId).min(3),
+  }),
+});
+export type FeudConfig = z.infer<typeof feudSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5083,6 +5116,7 @@ export interface RawGameData {
   exams: unknown;
   cards: unknown;
   tavern: unknown;
+  feud: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5137,5 +5171,6 @@ export const FILE_SCHEMAS = {
   exams: examsSchema,
   cards: cardsSchema,
   tavern: tavernSchema,
+  feud: feudSchema,
   ring: ringSchema,
 } as const;

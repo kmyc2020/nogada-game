@@ -10,6 +10,7 @@ import {
   skyOn,
 } from '../../core/calendar';
 import { isFairDay } from '../../core/fair';
+import { isAuctionDay, warDay } from '../../core/feud';
 import { ripeDay } from '../../core/farm';
 import { isUnlocked } from '../../core/progression';
 import type { GameState } from '../../core/state';
@@ -45,6 +46,8 @@ function dayNotes(state: GameState, data: GameData, day: number) {
     marks: [
       ...(isMarketDay(data, day) ? [{ emoji: '🎪', label: text.status.marketDay }] : []),
       ...(isFairDay(data, day) ? [{ emoji: '🎏', label: t.fair }] : []),
+      ...(warDay(data, day) >= 0 ? [{ emoji: '🪭', label: t.feud }] : []),
+      ...(isAuctionDay(data, day) ? [{ emoji: '🔨', label: t.auction }] : []),
       ...(moon ? [{ emoji: moon === 'full' ? '🌕' : '🌑', label: t.moon[moon] }] : []),
       ...(moon === 'new' && isUnlocked(state, data, { grade: data.watch.grade })
         ? [{ emoji: '🐾', label: t.night }]
