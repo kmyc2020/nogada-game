@@ -1,7 +1,7 @@
 /** 고을 원님의 다툼(M9-40h): 어느 다툼을 맡길지, 누구 말이 사실과 어긋나는지. 창·판과 함께 뒤에서 받는다 */
 import type { GameData } from '../data';
 import type { Look } from '../data/schema';
-import raw from '../data/cases.json';
+import raw from '../data/courtCases.json';
 import { courtLeft, judged } from './court';
 import { createRng } from './rng';
 import type { GameState } from './state';

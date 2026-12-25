@@ -5383,7 +5383,7 @@ export const courtSchema = z.strictObject({
   unlock: conditionSchema,
   /** 판결하고 이만큼 지나면 원님 자리가 또 빈다 */
   every: count,
-  /** 다툼의 수(cases.json) */
+  /** 다툼의 수(courtCases.json) */
   cases: count,
   /** 이만큼 판결하면 받는 집 장식 */
   prizes: z.array(pieceSchema.extend({ after: count })),
