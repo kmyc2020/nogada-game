@@ -147,15 +147,12 @@ const hasBatchim = (word: string): boolean => {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
   return c >= 0 && c < 11172 && c % 28 !== 0;
 };
-/** {name}·{pet}을 채운다. {pet:이/가}는 받침을 보고 토씨를 고르고, {+pet:이/가}는 토씨만 쓴다 */
+/** {name}·{pet}을 채운다. {pet:이/가}는 받침을 보고 토씨를 고른다 */
 const fill = (text: string, words: Record<string, string>): string =>
-  text.replace(
-    /\{(\+?)(\w+)(?::([^/}]*)\/([^}]*))?\}/g,
-    (_, only: string, key: string, a = '', b = '') => {
-      const word = words[key] ?? '';
-      return (only ? '' : word) + (hasBatchim(word) ? a : b);
-    },
-  );
+  text.replace(/\{(\w+)(?::([^/}]*)\/([^}]*))?\}/g, (_, key: string, a = '', b = '') => {
+    const word = words[key] ?? '';
+    return word + (hasBatchim(word) ? a : b);
+  });
 
 const speakerOf = (state: GameState, who: string | number): string =>
   typeof who === 'string' ? who : (WALKERS[state.player.regionId]?.[who] ?? '');
