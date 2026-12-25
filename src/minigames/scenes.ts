@@ -7,6 +7,7 @@ export { choreMinigame } from './chore';
 export { caseMinigame } from './case';
 export { wayMinigame } from './way';
 export { carryMinigame } from './carry';
+export { cartMinigame } from './cart';
 export { cookingMinigame } from './cooking';
 export { diveMinigame } from './dive';
 export { fairMinigame } from './fair';

@@ -1,0 +1,76 @@
+/** 수레 길(M9-84)의 글 */
+const labels: Record<string, string> = {
+  lost: '다시 해 보자',
+  'pass.1': '첫 길',
+  'pass.2': '둘째 길',
+  'pass.3': '셋째 길',
+  'sub.1': '강아지와 손수레',
+  'sub.2': '강아지가 자랐다',
+  'sub.3': '숯돼지가 끌고 흰 범이 지킨다',
+  // 싣는 자리
+  load: '보따리를 눌러 쌓아요',
+  total: '장에 닿으면',
+  nyang: '냥',
+  go: '가자',
+  'porter.5': '그만큼이나?',
+  'porter.7': '…난 말렸소.',
+  // 단추
+  hitDrop: '놓고 치기',
+  hit: '때리기',
+  pick: '줍기',
+  grip: '잡기',
+  run: '달리기',
+  roll: '구르기',
+  atCart: '수레',
+  atMe: '나',
+  'tip.turn': '천천히 꺾어요',
+  'tip.creak': '기운다! 천천히',
+  'tip.wait': '수레가 기다려요',
+  'tip.chase': '놓고 쫓아가요!',
+  cart: '수레',
+  two: '둘!',
+  three: '셋!',
+  growl: '으르르르',
+  yelp: '깨갱!',
+  roar: '어흥!',
+  // 삼 형제. 이름.때.판
+  'deop.out.1': '거기 서라! 짐이 무겁지?',
+  'deop.out.2': '또 너냐. 짐이 무겁지?',
+  'deop.out.3': '거기 서—',
+  'sal.pet.1': '아이고 무서워라, 강아지다!',
+  'pet.2': '이거 놔! 바지 찢어져!',
+  'kku.pet.3': '…형, 저 하얀 거 봤어?',
+  'sal.haul': '잘 먹을게!',
+  'kku.haul': '…무거워.',
+  'deop.hit.1': '아야! 장사꾼이 왜 이리 세냐!',
+  'deop.hit.2': '저번의 그 강아지 맞냐?',
+  'fly.3': '왜 저렇게 컸어어어—',
+  'after.1': '…형, 우리 집에 가자.',
+  'after.2': '다음엔 안 봐준다!',
+  late: '오늘은 이만!',
+  'boss.in': '그 종은 두고 가라!',
+  'boss.out': '저 돼지는 반칙이지!',
+  // 장
+  buy: '내가 사겠소!',
+  missing: '하나는 어디 갔소?',
+  earned: '{n}냥',
+};
+
+export const cartText = {
+  title: '수레 길',
+  help: '이동: 왼쪽 스틱 또는 WASD · 놓고 치기: Space(꾹 누르면 세게) · 줍기·잡기: E · 펫: 1 또는 F · 달리기: Shift 꾹 · 구르기: Shift 톡',
+  labels,
+  done: '장사 끝!',
+  money: (earned: readonly (number | null)[]) =>
+    earned
+      .map((n, i) => (n === null ? null : `${['첫 길', '둘째', '셋째'][i]} ${n}냥`))
+      .filter((s) => s !== null)
+      .join(' → '),
+  spilled: (n: number) => (n ? `쏟은 보따리 ${n}개` : '하나도 안 쏟았어요'),
+  regained: (n: number) => `뺏겼다 되찾은 보따리 ${n}개`,
+  gone: (n: number) => (n ? `잃은 보따리 ${n}개` : '하나도 안 잃었어요'),
+  again: '더 높이 쌓아서 다시',
+  third: '셋째 길만',
+  home: '게임으로',
+  note: '맛보기예요. 저장되지 않아요.',
+} as const;
