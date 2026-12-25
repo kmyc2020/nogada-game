@@ -8,7 +8,7 @@ const executablePath =
   process.env.PW_CHROMIUM_PATH ?? (existsSync(SESSION_CHROMIUM) ? SESSION_CHROMIUM : undefined);
 const launchOptions = executablePath ? { executablePath } : {};
 
-const PORT = 4173;
+const PORT = 4323;
 const isCI = !!process.env.CI;
 
 export default defineConfig({
