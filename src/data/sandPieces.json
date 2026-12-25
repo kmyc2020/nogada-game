@@ -1,0 +1,8 @@
+[
+  { "id": "prize.sand_glass", "emoji": "⏳", "name": "천천히 새는 모래시계", "water": 0 },
+  { "id": "prize.sand_mat", "emoji": "🟧", "name": "해 질 녘 깔개", "water": 4 },
+  { "id": "prize.sand_cactus", "emoji": "🌵", "name": "혹 난 선인장", "water": 6 },
+  { "id": "prize.sand_lamp", "emoji": "🪔", "name": "천막 등잔", "water": 8 },
+  { "id": "prize.sand_shell", "emoji": "🐚", "name": "모래에서 나온 조개", "water": 10 },
+  { "id": "prize.sand_camel", "emoji": "🐪", "name": "꾸벅 조는 나무 낙타", "water": 14 }
+]
