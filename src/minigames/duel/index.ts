@@ -2105,7 +2105,7 @@ export function createDuelScene(
     drawControls(g);
     mates?.drawButtons(g);
     mates?.drawEdge(g);
-    const flash = opts.grand && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
+    const flash = opts.grand && !calm && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
     if (flash > 0) {
       g.fillStyle = `rgba(255,255,255,${0.85 * flash})`;
       g.fillRect(0, 0, view.width, view.height);

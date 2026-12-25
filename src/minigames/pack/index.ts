@@ -102,6 +102,8 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
   }
 
   function begin(at: number, newcomer: boolean) {
+    // 승부가 난 뒤에 누른 것은 다음 싸움으로 넘기지 않는다
+    controls.take();
     step = at;
     const f = FIGHTS[at]!;
     team = fresh(at);
@@ -221,7 +223,7 @@ export function createPackScene(plan: PackPlan, ctx: SceneContext<PackResult>): 
   function hold(input: InputFrame) {
     controls.mates = duel.state.pack!.mates.map((m) => ({
       out: m.mode === 'rush' || m.mode === 'stand',
-      can: m.mode === 'home',
+      can: m.mode === 'home' && duel.state.t >= m.readyAt,
     }));
     controls.read(input, { bomb: false, pet: false });
     duel.idle(now);
