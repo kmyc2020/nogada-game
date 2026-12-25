@@ -4,6 +4,7 @@
  * 거부된 액션은 상태를 그대로 두고 'action/rejected' 이벤트 하나만 돌려준다.
  */
 import { isRegular, noteGuests } from './guests';
+import { boostEarned, cheatOn } from './cheats';
 import { outfitOf, ownedParts } from './outfit';
 import { STAT } from './statIds';
 import { produce } from 'immer';
@@ -339,7 +340,9 @@ export function finishRound(
   draft.jobs.active = null;
   // 숙련: 직접 끝낸 판 하나에 경험치 1. 소모품을 쓰지 않고 팔지도 않은 보통 판은 빠른 작업 기준으로 남긴다
   const levelBefore = masteryLevel(ctx.before, ctx.data, active.jobId);
-  draft.jobs.mastery[active.jobId] = (draft.jobs.mastery[active.jobId] ?? 0) + 1;
+  draft.jobs.mastery[active.jobId] =
+    (draft.jobs.mastery[active.jobId] ?? 0) +
+    (cheatOn(ctx.before, 'learn') ? ctx.data.game.cheats.xpMul : 1);
   const twisted = isTwisted(ctx.before, ctx.data, active.zoneId);
   if (twisted) joinHappening(draft, 0);
   if (rewards.guests) noteGuests(draft, active.day, rewards.guests);
@@ -474,7 +477,8 @@ const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;
 
 /** 한 일만큼 경험치를 더한다. 모든 행동 뒤에 지난다(M8-07b) */
 function gainXp(before: GameState, draft: GameState, data: GameData, events: GameEvent[]): void {
-  const xp = xpFrom(before, draft, data, events);
+  const mul = cheatOn(before, 'learn') ? data.game.cheats.xpMul : 1;
+  const xp = xpFrom(before, draft, data, events) * mul;
   if (xp <= 0) return;
   draft.self.xp += xp;
   events.push({ type: 'self/gained', xp });
@@ -797,6 +801,7 @@ export function reduce(state: GameState, action: Action, content: GameData): Red
     if (state.jobs.active?.field && action.type.startsWith('field/')) ctx.reject('job-in-progress');
     const next = produce(state, (draft) => {
       handler(draft, action, ctx);
+      boostEarned(state, draft, data, action.type);
       gainXp(state, draft, data, events);
       spreadFame(state, draft, data, events);
       befriend(state, draft, data, events);

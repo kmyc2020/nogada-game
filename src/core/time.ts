@@ -3,6 +3,7 @@
  * 게임 시간은 플레이 행동으로만 흐른다(실시간·오프라인 진행 없음).
  */
 import type { GameData } from '../data';
+import { cheatOn } from './cheats';
 import { mealStat } from './cooking';
 import type { GameEvent } from './events';
 import { freshnessMultiplier } from './market';
@@ -19,9 +20,11 @@ import type { DayReport, GameState, Lot } from './state';
 export const dayEndOf = (state: GameState, data: GameData): number =>
   data.game.calendar.dayEndHour + mealStat(state, data, STAT.extraHours, 0);
 
-/** 남은 활동 시간(분) */
+/** 남은 활동 시간(분). 시간을 멈추는 치트를 켜면 언제나 하루가 통째로 남는다 */
 export const minutesLeftOf = (state: GameState, data: GameData): number =>
-  Math.max(0, (dayEndOf(state, data) - state.clock.hour) * 60 - state.clock.minute);
+  cheatOn(state, 'time')
+    ? (dayEndOf(state, data) - data.game.calendar.dayStartHour) * 60
+    : Math.max(0, (dayEndOf(state, data) - state.clock.hour) * 60 - state.clock.minute);
 
 /** 남은 활동 시간(한 시간이 안 되는 끝은 뺀다) */
 export const hoursLeftOf = (state: GameState, data: GameData): number =>
@@ -35,11 +38,12 @@ export function canSpendHours(state: GameState, data: GameData, hours: number): 
 /** draft의 시각을 앞으로 돌린다. 호출 전에 canSpendHours로 확인한다 */
 export function spendHours(draft: GameState, data: GameData, hours: number): void {
   if (!canSpendHours(draft, data, hours)) throw new Error('활동 시간이 모자랍니다');
-  draft.clock.hour += hours;
+  if (!cheatOn(draft, 'time')) draft.clock.hour += hours;
 }
 
 /** 필드에서 흐르는 시간(분). 하루가 끝나는 때를 넘지 않는다. 실제로 흐른 분을 돌려준다 */
 export function spendMinutes(draft: GameState, data: GameData, minutes: number): number {
+  if (cheatOn(draft, 'time')) return 0;
   const spent = Math.min(minutes, minutesLeftOf(draft, data));
   const total = draft.clock.hour * 60 + draft.clock.minute + spent;
   draft.clock.hour = Math.floor(total / 60);

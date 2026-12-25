@@ -102,5 +102,6 @@
   "netWorth": {
     "inventoryRatio": 0.8,
     "toolBookValueRatio": 0.5
-  }
+  },
+  "cheats": { "earnMul": 10, "xpMul": 10, "attackMul": 10, "hpMul": 20, "walkMul": 1.6 }
 }

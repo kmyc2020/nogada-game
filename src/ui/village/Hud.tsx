@@ -78,7 +78,7 @@ export function StatusBar() {
           {v.points > 0 && <span class="hud__points">✨{v.points}</span>}
         </span>
         <span class="hud__chip hud__money" data-testid="status-money" aria-label={t.money}>
-          💰 {formatMoney(v.money)}
+          💰 {formatMoney(v.money < BIG ? v.money : v.money - (v.money % 10_000))}
         </span>
       </div>
       <div class="hud__row">
@@ -100,6 +100,9 @@ export function StatusBar() {
     </header>
   );
 }
+
+/** 이만큼 넘으면 상태줄에서는 만 냥 아래를 뗀다(좁은 폰). 정확한 돈은 은행과 장부에 있다 */
+const BIG = 10_000_000;
 
 const BUTTONS: readonly { panel: Panel; emoji: string }[] = [
   { panel: 'map', emoji: '🗺️' },

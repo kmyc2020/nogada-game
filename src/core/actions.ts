@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { Cheat } from './cheats';
 import type { Serving } from './tavern';
 import type { PetGearSlot } from '../data/schema';
 import type { OutfitPart, SelfStat } from '../data';
@@ -306,6 +307,10 @@ export type Action =
   /** 시세 변동을 멈추거나 다시 움직이게 한다(판매 포화 회복은 그대로) */
   | { type: 'debug/market-freeze'; frozen: boolean }
   /** 등급을 바로 바꾼다(심사·심사비 없이) */
-  | { type: 'debug/set-grade'; gradeId: string };
+  | { type: 'debug/set-grade'; gradeId: string }
+  /** 치트를 켜고 끈다(M9-32) */
+  | { type: 'debug/cheat'; id: Cheat; on: boolean }
+  /** 내 레벨을 그만큼 올린다 */
+  | { type: 'debug/level'; levels: number };
 
 export type ActionType = Action['type'];

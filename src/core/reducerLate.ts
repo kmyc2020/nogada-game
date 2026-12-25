@@ -300,7 +300,8 @@ import {
   foodXp,
   yardBlock,
 } from './pets';
-import { autoSpend, pointsLeft } from './growth';
+import { cheatFlag } from './cheats';
+import { autoSpend, levelProgress, pointsLeft, xpForLevel } from './growth';
 import { deriveRng } from './rng';
 
 /** 이긴 자리에서 펫이 따라나서면 알린다(M8-08e) */
@@ -2916,6 +2917,22 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.player.gradeId = gradeId;
     draft.meta.debugUsed = true;
     ctx.emit({ type: 'debug/applied', action: 'debug/set-grade' });
+  },
+  'debug/cheat': (draft, { id, on }, ctx) => {
+    if (on) draft.flags[cheatFlag(id)] = true;
+    else delete draft.flags[cheatFlag(id)];
+    // 숲에 나와 있으면 그 자리에서 몸이 바뀐다
+    if (id === 'strong' && draft.fields.out) draft.fields.out.hp = maxHpOf(draft, ctx.data);
+    draft.meta.debugUsed = true;
+    ctx.emit({ type: 'debug/applied', action: 'debug/cheat' });
+  },
+  'debug/level': (draft, { levels }, ctx) => {
+    if (!Number.isInteger(levels) || levels <= 0) return ctx.reject('invalid-amount');
+    const { level, got } = levelProgress(ctx.before, ctx.data);
+    draft.self.xp = xpForLevel(ctx.data, level + levels) + got;
+    if (draft.self.auto) autoSpend(draft, ctx.data);
+    draft.meta.debugUsed = true;
+    ctx.emit({ type: 'debug/applied', action: 'debug/level' });
   },
 };
 addHandlers(late);

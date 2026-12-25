@@ -137,6 +137,14 @@ export const gameSchema = z.strictObject({
     /** 도구 장부가 = 구입가 × 이 비율 */
     toolBookValueRatio: ratio,
   }),
+  /** 치트(M9-32)를 켰을 때의 배율: 버는 돈·경험치와 숙련·치는 힘·체력·걷는 빠르기 */
+  cheats: z.strictObject({
+    earnMul: positive,
+    xpMul: z.number().int().positive(),
+    attackMul: positive,
+    hpMul: positive,
+    walkMul: positive,
+  }),
 });
 export type GameConfig = z.infer<typeof gameSchema>;
 

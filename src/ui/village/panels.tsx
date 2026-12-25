@@ -49,6 +49,7 @@ import { CollectionBook } from './Collection';
 import { CombosView } from './Combos';
 import { takePrefill, type BookTab } from './prefill';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
+import { CheatPanel } from './CheatPanel';
 import { LabPanel } from './LabPanel';
 import { useEscape } from './escape';
 import { placeUnlock } from '../../world/view';
@@ -109,6 +110,12 @@ export function PanelWindow({
       return (
         <Frame emoji="🕹️" title={townText.lab.linkTitle} testId="panel-lab">
           <LabPanel />
+        </Frame>
+      );
+    case 'cheat':
+      return (
+        <Frame emoji="🪄" title={windowText.cheat.title} testId="panel-cheat">
+          <CheatPanel />
         </Frame>
       );
   }
@@ -526,6 +533,18 @@ function Menu() {
         <p class="muted">{text.intro.againHelp}</p>
         <button type="button" class="button" onClick={openIntro} data-testid="intro-again">
           {text.intro.again}
+        </button>
+      </section>
+      <section class="card stack">
+        <h2 class="card__title">🪄 {windowText.cheat.title}</h2>
+        <p class="muted">{windowText.cheat.link}</p>
+        <button
+          type="button"
+          class="button"
+          onClick={() => open({ kind: 'panel', panel: 'cheat' })}
+          data-testid="cheat-link"
+        >
+          {windowText.cheat.open}
         </button>
       </section>
       <PlayLogSection />

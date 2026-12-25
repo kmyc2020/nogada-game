@@ -892,6 +892,8 @@ a {
   right: 0;
   z-index: 10;
   display: grid;
+  /* 돈이 길어져도 화면 밖으로 밀리지 않고 장날 글이 먼저 줄어든다 */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) 0
     calc(env(safe-area-inset-left) + 6px);
@@ -4021,4 +4023,10 @@ a {
   background: #ecd9ae;
   border-color: #b98d52;
   color: #3d2a14;
+}
+
+/* 치트 창: 한 일을 늘 보이게 아래에 붙인다 */
+.cheat-said {
+  position: sticky;
+  bottom: 0;
 }

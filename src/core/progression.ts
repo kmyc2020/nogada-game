@@ -1,4 +1,5 @@
 /** 등급·능력치·해금 계산. 해금 여부는 저장하지 않고 조건으로 매번 계산한다 */
+import { cheatEffects, cheatOn } from './cheats';
 import { outfitEffects } from './outfit';
 import { soarOf } from './pets';
 import type { Condition, Effect, GameData, GradeDef } from '../data';
@@ -70,6 +71,7 @@ export function activeEffects(state: GameState, data: GameData): Effect[] {
   effects.push(...examEffects(state, data));
   const soar = soarOf(state, data)?.soar;
   if (soar) effects.push({ stat: STAT.luckMul, mul: soar.luck });
+  effects.push(...cheatEffects(state, data));
   return effects;
 }
 
@@ -132,7 +134,7 @@ export function conditionContext(state: GameState, data: GameData): ConditionCon
 }
 
 export function isUnlocked(state: GameState, data: GameData, condition: Condition): boolean {
-  return evaluateCondition(condition, conditionContext(state, data));
+  return cheatOn(state, 'open') || evaluateCondition(condition, conditionContext(state, data));
 }
 
 // ── 승급 심사 ──────────────────────────────────────────────

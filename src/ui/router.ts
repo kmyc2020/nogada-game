@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'preact/hooks';
 
 /** 장소가 아닌, 마을 위에 여는 창 */
-export const PANELS = ['map', 'bag', 'book', 'menu', 'lab'] as const;
+export const PANELS = ['map', 'bag', 'book', 'menu', 'lab', 'cheat'] as const;
 export type Panel = (typeof PANELS)[number];
 export type Route =
   { kind: 'world' } | { kind: 'at'; placeId: string } | { kind: 'panel'; panel: Panel };
