@@ -750,6 +750,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 64 },
     fete: { went: {}, ate: 0, greeted: {} },
   }),
+  // v64 → v65: 그림일기와 큰 날씨(M9-50a). 이미 해낸 일은 기록에서 날짜 없이 보인다
+  64: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 65 },
+    diary: { pages: {}, ready: {} },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

@@ -20,6 +20,7 @@ import {
 } from './grove';
 import {
   addHandlers,
+  setKeeper,
   outingOf,
   passMinutes,
   crossTo,
@@ -235,6 +236,7 @@ import { rollHappening } from './happenings';
 import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { rollNote } from './notes';
 import { feteOn, greetBlock, isFreeGift } from './fete';
+import { keepDiary } from './diary';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -3000,3 +3002,4 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   },
 };
 addHandlers(late);
+setKeeper(keepDiary);

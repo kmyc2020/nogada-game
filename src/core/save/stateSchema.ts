@@ -623,6 +623,24 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     ate: nonNeg,
     greeted: z.record(z.string(), nonNeg),
   }),
+  diary: z.strictObject({
+    pages: z.record(
+      z.string(),
+      z.strictObject({
+        day: pos,
+        hour: nonNeg,
+        weather: z.string(),
+        region: z.string(),
+        what: z.optional(z.string()),
+        wear: z.array(z.nullable(z.string())),
+        robe: z.optional(z.literal(true)),
+        pets: z.array(
+          z.strictObject({ kind: z.string(), form: nonNeg, coat: z.nullable(z.string()) }),
+        ),
+      }),
+    ),
+    ready: z.record(z.string(), nonNeg),
+  }),
 
   home: z.strictObject({
     wide: nonNeg,

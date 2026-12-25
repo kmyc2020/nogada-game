@@ -785,6 +785,13 @@ export function addHandlers(late: Omit<HandlerTable, keyof typeof early>): void 
   Object.assign(handlers, late);
 }
 
+/** 일이 끝난 뒤 덧붙여 적는 것(그림일기, M9-50a). 뒤에 받은 일들과 함께 온다 */
+type Keeper = (before: GameState, after: GameState, data: GameData) => GameState;
+let keep: Keeper = (_, after) => after;
+export const setKeeper = (next: Keeper): void => {
+  keep = next;
+};
+
 export function reduce(state: GameState, action: Action, content: GameData): ReduceResult {
   const data = withOwn(state, content);
   const events: GameEvent[] = [];
@@ -816,7 +823,7 @@ export function reduce(state: GameState, action: Action, content: GameData): Red
         if (draft.log.length > LOG_LIMIT) draft.log.splice(0, draft.log.length - LOG_LIMIT);
       }
     });
-    return { state: next, events };
+    return { state: next === state ? next : keep(state, next, data), events };
   } catch (error) {
     if (error instanceof ActionRejected) {
       return {

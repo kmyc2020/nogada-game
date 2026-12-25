@@ -50,6 +50,8 @@ import { CollectionBook } from './Collection';
 import { CombosView } from './Combos';
 import { NamesView } from './Names';
 import { nameText } from '../nameText';
+import { diaryText } from '../diaryText';
+import { chunk, ChunkWait } from '../chunks';
 import { takePrefill, type BookTab } from './prefill';
 import { Chip, conditionText, Help, Tabs, Tile, Tiles } from './kit';
 import { CheatPanel } from './CheatPanel';
@@ -266,6 +268,7 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
           { id: 'items', emoji: '📖', label: windowText.book.tabs.items },
           { id: 'calendar', emoji: '📅', label: windowText.book.tabs.calendar },
           { id: 'names', emoji: '🏷️', label: nameText.tab },
+          { id: 'diary', emoji: '📔', label: diaryText.tab },
         ]}
         value={tab}
         onChange={setTab}
@@ -278,6 +281,8 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
         <CollectionBook state={state} data={data} />
       ) : tab === 'names' ? (
         <NamesView state={state} data={data} />
+      ) : tab === 'diary' ? (
+        <Diary state={state} data={data} />
       ) : tab === 'calendar' ? (
         <Calendar state={state} data={data} />
       ) : (
@@ -285,6 +290,14 @@ function Book({ state, data }: { state: GameState; data: GameData }) {
       )}
     </Frame>
   );
+}
+
+const diaryChunk = chunk(() => import('../windows/diary'));
+/** 그림과 글이 커서 열 때 받는다(M9-50a) */
+function Diary(p: { state: GameState; data: GameData }) {
+  const diary = diaryChunk.use();
+  if (diary === null || diary === 'failed') return <ChunkWait failed={diary === 'failed'} />;
+  return <diary.DiaryView {...p} />;
 }
 
 function Ledger({ state, data }: { state: GameState; data: GameData }) {
