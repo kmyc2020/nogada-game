@@ -173,14 +173,14 @@ test('달리기: PC는 Shift를 누르고 있는 동안, 짧게 누르면 구르
   await page.goto('./?test=1');
   await page.waitForFunction(() => window.__nogadaTest?.world);
   await page.evaluate(() => window.__nogadaTest!.world!.warp('place.market'));
-  const pos = () => page.evaluate(() => window.__nogadaTest!.world!.position());
+  const pos = () => page.evaluate(() => window.__nogadaTest!.world!.position()!);
   /** 왼쪽으로 0.4초 걸은 빠르기(px/초). 화면이 버벅여도 잰 시간으로 나눈다 */
   const speed = async () => {
     await page.evaluate(() => window.__nogadaTest!.world!.warp('place.market'));
     await page.keyboard.down('a');
     await page.waitForTimeout(80);
     const v = await page.evaluate(async () => {
-      const at = () => window.__nogadaTest!.world!.position().x;
+      const at = () => window.__nogadaTest!.world!.position()!.x;
       const [x, t] = [at(), performance.now()];
       await new Promise((r) => setTimeout(r, 400));
       return ((x - at()) / (performance.now() - t)) * 1000;
