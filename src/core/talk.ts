@@ -124,7 +124,7 @@ export const WHEN: Record<string, [number, (c: Ctx, a: string, b?: string) => bo
   crew: [1, ({ state }) => state.workers.crew.length > 0],
   work: [1, ({ state, data }, a) => isBuilt(state, data, a)],
   asset: [1, ({ state }, a) => state.works.assets[a] !== undefined],
-  room: [1, ({ state }, a) => least(state.fair.room.filter(Boolean).length, a)],
+  room: [1, ({ state }, a) => least(Object.keys(state.home.put).length, a)],
   note: [1, ({ state }, a) => least(state.note.found.length, a)],
 };
 

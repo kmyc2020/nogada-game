@@ -34,7 +34,7 @@ const COUNTS: Record<string, (s: GameState, data: GameData) => number> = {
   feud: (s) => sum(s.feud.won),
   bees: (s) => s.grove.hives.length,
   trees: (s) => s.grove.trees.filter(Boolean).length,
-  room: (s) => s.fair.room.filter(Boolean).length,
+  room: (s) => Object.keys(s.home.put).length,
   hearts: (s, data) => data.neighbors.people.filter((n) => heartsOf(s, data, n.id) >= 4).length,
   pets: (s) => s.pets.owned.length,
   rookie: (s, data) => (s.player.gradeId === data.game.start.gradeId ? s.clock.day : 0),
