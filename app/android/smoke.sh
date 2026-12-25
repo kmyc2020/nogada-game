@@ -42,6 +42,7 @@ open
 shot reopen
 adb shell pidof "$APP" || { why; exit 1; }
 adb install -r "$APK"
+# 설치하자마자 열면 휴대폰이 옛 앱을 정리하면서 같이 닫는다
 sleep 10
 open
 shot update
