@@ -24,6 +24,7 @@
 | 파일 | 하는 일 | 걸음 |
 |---|---|---|
 | `src/core/souls.ts`·`souls.test.ts` 새로 | 넋의 짓 셋. 싸움터를 모르는 순수 규칙(§3) | 1, 4, 5 |
+| `src/core/pull.ts`·`pull.test.ts` 새로 | 혀가 쓰는 줄 하나. 꼴은 [`rod.md`](rod.md) §3 그대로, `light`(끌기)와 `heavy`(날아가기)만 만든다 | 4 |
 | `src/minigames/soul/smithy.ts`·`.test.ts` 새로 | 대장간의 상태 기계 | 2 |
 | `src/minigames/soul/press.ts` 새로 | 밀어 넣기 | 3 |
 | `src/minigames/soul/yard.ts` 새로 | 뒷마당과 빈터. `horde/mob.ts`에 넋을 잇는다 | 1, 4, 5 |

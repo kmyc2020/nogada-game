@@ -40,7 +40,7 @@
 | `horde` 무리 싸움 | M9-97 | [`jobs/horde.md`](jobs/horde.md) | pack의 펫 규칙 | WILD 7 |
 | `soul` 넋 무기 | M9-104 | [`jobs/soul.md`](jobs/soul.md) | horde의 졸개 | MAKE 2.4 |
 | `eat`·`mask` | M9-107·109 | [`jobs/eat.md`](jobs/eat.md)·[`mask`](jobs/mask.md) | eat은 horde의 졸개·soul의 `SoulWorld`, mask는 없음 | MAKE 5.4·6 |
-| `rod` 낚싯바늘 | M9-113 | 없음 | 없음 | END 3.7 |
+| `rod` 낚싯바늘 | M9-113 | [`jobs/rod.md`](jobs/rod.md) | horde의 졸개, soul의 줄 | END 3.7 |
 | `brag` 우기기 | M9-110 | 없음 | wall 통과가 좋다 | END 2.6 |
 | `self` 사람의 진화 | M9-87 | 없음 | `ult` | SELF 7 |
 
@@ -56,7 +56,7 @@
 | 펫 단추·눈·큰 글자 | `minigames/duel/mateArt.ts` | pack | first, cart, horde |
 | 소리의 높낮이 `cue(name, up)` | `audio/cue.ts`·`speaker.ts` | pack | 모두 |
 | 맞은 졸개가 볼링공이 되어 이어지기 | `minigames/horde/bowl.ts` | cart(지시서에 꼴이 있다) | horde, rod, soul |
-| 걸어서 끌어오기·끌려가기 | `core/pull.ts` | rod나 soul 가운데 먼저 | 나머지 하나 |
+| 걸어서 끌어오기·끌려가기 | `core/pull.ts`(꼴은 `jobs/rod.md` §3) | soul | rod |
 | 먹으면 바뀌는 몸 | `core/body.ts`·`gfx/body.ts` | eat (MAKE 5.4) | 버섯국(WILD 6.3), pot |
 | 들고 때리면 하는 짓 | `core/souls.ts` | soul (MAKE 2.4) | swap |
 | 머리 위 한 줄 말 | 있는 것: `world/art.ts`의 `drawBubble` | 이미 있음 | 모두 |
