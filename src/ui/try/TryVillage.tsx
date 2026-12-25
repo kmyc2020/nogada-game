@@ -21,6 +21,7 @@ import { awakenItems } from '../../core/gear';
 import { isLegendTime } from '../../core/legends';
 import { NEW_TRAIL } from '../../core/explore';
 import { weatherOn } from '../../core/world';
+import { whereabouts } from '../../core/whereabouts';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
 import { createGameStore } from '../../store/gameStore';
@@ -76,6 +77,41 @@ const PRESETS: Record<string, Preset> = {
       s.pets.with = [s.pets.owned[0]!.no];
       s.talk.got = ['nick.rain', 'nick.sandal', 'nick.drop'];
       s.talk.name = 'nick.rain';
+    },
+  },
+  // 이웃의 하루(M9-40g): 이웃이 다 나온 맑은 저녁. 평상의 둘에게 다가가면 나누는 말이 들린다. 지도에서 누구든 찾아간다
+  neighbors: {
+    place: '',
+    prepare(s, data) {
+      PRESETS.names!.prepare(s, data);
+      s.clock.hour = 17;
+      while (
+        weatherOn(data, s.meta, s.clock.day).id !== 'weather.clear' ||
+        !whereabouts(s, data).some((w) => w.spot.id === 'spot.bench' && w.mate)
+      )
+        s.clock.day += 1;
+      s.talk.name = null;
+    },
+  },
+  // 내가 여는 잔치(M9-40g): 이웃 여덟을 다 알고, 먹을 것이 넉넉한 집
+  feast: {
+    place: 'place.home',
+    prepare(s, data) {
+      PRESETS.names!.prepare(s, data);
+      s.stats['rounds.job.dive'] = 3;
+      for (const id of [
+        'fish.mackerel',
+        'fish.squid',
+        'crop.radish',
+        'crop.potato',
+        'herb.bellflower',
+        'crop.peach',
+        'crop.tangerine',
+        'craft.dried_persimmon',
+        'meal.spicy_stew',
+        'meal.lunch_box',
+      ])
+        addToInventory(s.inventory, id, 4);
     },
   },
   // 여러 마리가 모인 펫 가방과 정수

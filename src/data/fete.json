@@ -99,6 +99,12 @@
       }
     }
   ],
+  "guestbook": {
+    "id": "prize.feast_book",
+    "emoji": "📖",
+    "name": "손님 방명록",
+    "after": 8
+  },
   "birthdays": [
     {
       "id": "neighbor.dallae",

@@ -3,7 +3,7 @@
  * 고르는 차례: 며칠 안에 듣지 않은 말 → 오늘·어제의 일 > 철·펫·때 > 오래가는 것 > 아무 때나 → 그 안에서 난수.
  */
 import type { GameData } from '../data';
-import { nicknameById, VOICES, WALKERS } from '../data/talk';
+import { nicknameById, OVERHEARD, VOICES, WALKERS } from '../data/talk';
 import { isMarketDay, moonOn, seasonOf, skyOn } from './calendar';
 import { todaysMeal } from './cooking';
 import { dayLog, hasBeenIdle } from './dayLog';
@@ -162,6 +162,65 @@ export interface Said {
   text: string;
 }
 
+interface Line extends Said {
+  tier: number;
+  pet?: string;
+}
+/** 때가 모두 맞으면 얼마나 지금의 일인지. 안 맞으면 null */
+function fits(c: Ctx, when: string): { tier: number; pet?: string } | null {
+  let tier = 0;
+  let pet: string | undefined;
+  for (const term of when.split(' ').filter(Boolean)) {
+    const [id, a = '', ...rest] = term.split(':');
+    const [heat, on] = WHEN[id!]!;
+    if (!on(c, a, rest[0])) return null;
+    tier = Math.max(tier, heat);
+    if (id === 'pet') pet = a;
+  }
+  return { tier, ...(pet !== undefined && { pet }) };
+}
+/** 며칠 안에 듣지 않은 것 가운데 가장 지금 맞는 것. 다 들었으면 가장 오래된 것부터(again) */
+function choose<T extends Line>({ state, who }: Ctx, all: T[], again: boolean): T | null {
+  const { day } = state.clock;
+  const { said } = state.talk;
+  const fresh = all.filter((l) => said[l.key] === undefined || day - said[l.key]! >= QUIET_DAYS);
+  let pool: T[] = [];
+  if (fresh.length > 0) {
+    const top = Math.max(...fresh.map((l) => l.tier));
+    pool = fresh.filter((l) => l.tier === top);
+  } else if (again) {
+    const oldest = Math.min(...all.map((l) => said[l.key]!));
+    pool = all.filter((l) => said[l.key] === oldest);
+  }
+  const rng = createRng(state.meta.seed, 'talk', day, state.stats['odd.chat'] ?? 0, who);
+  return rng.pick(pool) ?? null;
+}
+
+/**
+ * 한자리에 있는 두 이웃이 나누는 말(M9-40g). 며칠 안에 다 들었으면 null.
+ * lines = [이웃 ID, 말]의 차례
+ */
+export function pickOverheard(
+  state: GameState,
+  data: GameData,
+  a: string,
+  b: string,
+): { key: string; lines: [string, string][] } | null {
+  const [one, two] = OVERHEARD[`${a}+${b}`] ? [a, b] : [b, a];
+  const c: Ctx = { state, data, who: one, pets: companions(state, data), ...dayLog(state) };
+  const all = [`${one}+${two}`, '*'].flatMap((key) =>
+    (OVERHEARD[key] ?? []).flatMap(([when, ...words]) => {
+      const fit = fits(c, when!);
+      const text = words.join('|');
+      return fit ? [{ key: sayKey(text), text, words, ...fit }] : [];
+    }),
+  );
+  const found = choose(c, all, false);
+  return (
+    found && { key: found.key, lines: found.words.map((w, i) => [i % 2 === 0 ? one : two, w]) }
+  );
+}
+
 /**
  * 한마디. who = 이웃 ID이거나 그 마을에서 몇째로 걷는 사람. news = 오늘의 소식(가장 알맞은 말로 친다),
  * idle = 아무 때나 하는 말. 할 말이 없으면 null.
@@ -176,39 +235,18 @@ export function pickSay(
   const speaker = speakerOf(state, who);
   const voice = VOICES[speaker];
   if (!voice) return null;
-  const { day } = state.clock;
-  const { said } = state.talk;
   const pets = companions(state, data);
   const c: Ctx = { state, data, who: speaker, pets, ...dayLog(state) };
   const plain = (tier: number) => (text: string) => ({ key: sayKey(text), text, tier });
-  const all: (Said & { tier: number; pet?: string })[] = [
+  const all: Line[] = [
     ...news.map(plain(3)),
     ...idle.map(plain(0)),
+    ...voice.lines.flatMap(([when, text]) => {
+      const fit = fits(c, when);
+      return fit ? [{ key: sayKey(text), text, ...fit }] : [];
+    }),
   ];
-  for (const [when, text] of voice.lines) {
-    const terms = when.split(' ').filter(Boolean);
-    let tier = 0;
-    let pet: string | undefined;
-    const fits = terms.every((term) => {
-      const [id, a = '', ...rest] = term.split(':');
-      const [heat, on] = WHEN[id!]!;
-      tier = Math.max(tier, heat);
-      if (id === 'pet') pet = a;
-      return on(c, a, rest[0]);
-    });
-    if (fits) all.push({ key: sayKey(text), text, tier, ...(pet !== undefined && { pet }) });
-  }
-  const fresh = all.filter((l) => said[l.key] === undefined || day - said[l.key]! >= QUIET_DAYS);
-  let pool: typeof all;
-  if (fresh.length > 0) {
-    const top = Math.max(...fresh.map((l) => l.tier));
-    pool = fresh.filter((l) => l.tier === top);
-  } else {
-    const oldest = Math.min(...all.map((l) => said[l.key]!));
-    pool = all.filter((l) => said[l.key] === oldest);
-  }
-  const rng = createRng(state.meta.seed, 'talk', day, state.stats['odd.chat'] ?? 0, speaker);
-  const line = rng.pick(pool);
+  const line = choose(c, all, true);
   if (!line) return null;
   const friend = line.pet ? pets.find((p) => p.def.id === line.pet) : pets[0];
   return {

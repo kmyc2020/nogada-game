@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { FeastPlan } from './feast';
 import type { Cheat } from './cheats';
 import type { Serving } from './tavern';
 import type { PetGearSlot } from '../data/schema';
@@ -211,8 +212,8 @@ export type Action =
   /** 이어지는 사건에서 고른다(M9-30h). step은 보고 있던 단계 */
   | { type: 'affair/pick'; step: string; pick: number }
   /** 떠내려온 쪽지(M9-30i, 시간을 쓰지 않음): 줍는다 / 여기를 파 본다 / 도로 띄워 보낸다 */
-  /** 마을 사람의 말을 들었다(M9-40d). ouch = 막대기나 돌에 맞은 비명 */
-  | { type: 'talk/heard'; key: string; ouch?: true }
+  /** 마을 사람의 말을 들었다(M9-40d). ouch = 막대기나 돌에 맞은 비명, aside = 둘이 하는 말을 엿들음 */
+  | { type: 'talk/heard'; key: string; ouch?: true; aside?: true }
   /** 새로 얻은 별명을 적는다 / 별명을 달거나 뗀다 */
   | { type: 'talk/count' }
   | { type: 'talk/name'; id: string | null }
@@ -223,6 +224,7 @@ export type Action =
   | { type: 'night/enter' }
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
+  | { type: 'feast/hold'; plan: FeastPlan }
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
   /** 이웃의 생일을 축하한다. gift = 늘 줄 수 있는 것(core/fete FREE_GIFTS)이나 물건 ID */
   | { type: 'neighbor/greet'; id: string; gift: string }

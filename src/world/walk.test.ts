@@ -62,10 +62,10 @@ describe('마을 지도 (MV-01)', () => {
       it('주민이 다니는 길과 일꾼 자리가 바다·비탈이 아니다', () => {
         for (const w of def.walkers)
           for (const [x, y] of w.path) expect(canStand(def, x, y, 4), `주민 ${x},${y}`).toBe(true);
-        for (const n of data.neighbors.people)
-          if (n.region === def.region)
-            for (const [x, y] of n.path)
-              expect(canStand(def, x, y, 4), `${n.name} ${x},${y}`).toBe(true);
+        for (const s of data.neighbors.spots)
+          if (s.region === def.region)
+            for (const [x, y] of s.at)
+              expect(canStand(def, x, y, radius), `${s.name} ${x},${y}`).toBe(true);
         for (const p of def.places)
           if (p.keeper?.pos) expect(groundAt(def, ...p.keeper.pos)).not.toBe('hill');
       });

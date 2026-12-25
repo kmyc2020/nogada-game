@@ -10,6 +10,7 @@ import {
   neighborRecord,
   talkedTo,
 } from '../../core/neighbors';
+import { whereabouts } from '../../core/whereabouts';
 import { reputationTier } from '../../core/reputation';
 import { inventoryValue, netWorth, toolBookValue } from '../../core/selectors';
 import type { GameState } from '../../core/state';
@@ -22,6 +23,7 @@ import { isShell, RELEASES } from '../../pwa/shell';
 import { writeSettings } from '../../store/settings';
 import { useGame, useGameContext } from '../../store/useGame';
 import { drawGround, drawPlace, drawProp, drawWaves } from '../../world/art';
+import { neighborGoal } from '../../world/scene';
 import { worldView } from '../../world/view';
 import { drawWork } from '../../world/works';
 import { buildInfo, formatBuildInfo } from '../buildInfo';
@@ -38,6 +40,7 @@ import { formatMoney } from '../format';
 import { close, open, type Panel } from '../router';
 import { PlayLogSection } from '../screens/PlayLogSection';
 import { SaveMenu } from '../screens/SaveMenu';
+import { walkWorldTo } from '../testHooks';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import { useOverlays } from '../uiContext';
@@ -142,6 +145,7 @@ function MapPanel(p: {
       testId="panel-map"
     >
       <MiniMap state={state} data={data} position={p.position} />
+      <WhereList state={state} data={data} />
       <p class="muted small center">{tv.map.help}</p>
       <Tiles label={tv.map.help} testId="map-places">
         {map.places.map((place) => {
@@ -161,6 +165,42 @@ function MapPanel(p: {
         })}
       </Tiles>
     </Frame>
+  );
+}
+
+/** 창을 닫고 그 이웃에게 걸어간다(지금 있는 자리로) */
+function walkToNeighbor(id: string): void {
+  close();
+  // 창이 닫혀 마을이 다시 움직이기 시작한 뒤에 걷는다
+  setTimeout(() => walkWorldTo(neighborGoal(id)), 60);
+}
+
+/** 이웃마다 지금 있는 자리. 누르면 걸어간다(M9-40g) */
+function WhereList({ state, data }: { state: GameState; data: GameData }) {
+  const list = whereabouts(state, data);
+  if (list.length === 0) return null;
+  const { neighbors } = worldView(state, data);
+  return (
+    <section class="stack stack--tight" data-testid="map-neighbors">
+      <h3 class="section-title">🤝 {windowText.where.title}</h3>
+      <Tiles label={windowText.where.title}>
+        {list.map((w) => {
+          const def = data.neighborById[w.id]!;
+          return (
+            <Tile
+              key={w.id}
+              emoji={def.emoji}
+              name={def.name}
+              sub={w.name}
+              badge={neighbors.find((n) => n.id === w.id)?.mark ?? undefined}
+              onPick={() => walkToNeighbor(w.id)}
+              testId={`find-${w.id}`}
+            />
+          );
+        })}
+      </Tiles>
+      <p class="muted small center">{windowText.where.help}</p>
+    </section>
   );
 }
 
@@ -201,6 +241,18 @@ function MiniMap(p: {
         view.seasonId,
         0,
       );
+    g.textAlign = 'center';
+    g.lineWidth = 9;
+    for (const { id, at } of view.neighbors) {
+      const { emoji, name } = p.data.neighborById[id]!;
+      g.font = '40px sans-serif';
+      g.fillText(emoji, at[0], at[1] + 8);
+      g.font = 'bold 27px sans-serif';
+      g.strokeStyle = '#fffdf6';
+      g.strokeText(name, at[0], at[1] + 36);
+      g.fillStyle = '#4a3527';
+      g.fillText(name, at[0], at[1] + 36);
+    }
     const me = p.position();
     if (me) {
       g.font = '64px sans-serif';
@@ -390,11 +442,13 @@ function Ledger({ state, data }: { state: GameState; data: GameData }) {
 function NeighborList({ state, data }: { state: GameState; data: GameData }) {
   const known = data.neighbors.people.filter((n) => talkedTo(state, n.id));
   if (known.length === 0) return <p class="muted">{tv.neighbor.met}</p>;
+  const now = whereabouts(state, data);
   return (
     <ul class="plain-list stack stack--tight">
       {known.map((n) => {
         const favor = isFavorHeard(state, n) ? currentFavor(state, n) : null;
         const done = isNeighborDone(state, n);
+        const here = now.find((w) => w.id === n.id);
         return (
           <li key={n.id} data-testid={`book-${n.id}`}>
             <strong>
@@ -413,6 +467,24 @@ function NeighborList({ state, data }: { state: GameState; data: GameData }) {
               </>
             )}
             {favor && <FavorNeeds state={state} data={data} favor={favor} />}
+            <span class="button-row">
+              <span class="muted" data-testid={`where-${n.id}`}>
+                📍{' '}
+                {here
+                  ? windowText.where.at(here.name)
+                  : windowText.where.away(data.regionById[n.region]!.name)}
+              </span>
+              {here && (
+                <button
+                  type="button"
+                  class="button"
+                  onClick={() => walkToNeighbor(n.id)}
+                  data-testid={`walk-${n.id}`}
+                >
+                  🚶 {windowText.where.go}
+                </button>
+              )}
+            </span>
           </li>
         );
       })}

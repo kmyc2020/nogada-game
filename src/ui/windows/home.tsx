@@ -36,6 +36,7 @@ import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
 import { NightNotice } from './night';
+import { FeastView } from './feast';
 import { RoomView, WidenView } from './room';
 import { ShelfView, Trophies } from './shelf';
 import { townText } from '../townText';
@@ -122,6 +123,7 @@ function Room(props: WindowProps & { onMirror(): void }) {
         </button>
       )}
       <RoomView state={state} data={data} onSleep={askSleep} onMirror={props.onMirror} />
+      <FeastView state={state} data={data} />
       <div class="chips">
         <Chip>
           ⏳{' '}

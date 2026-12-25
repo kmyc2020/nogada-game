@@ -1,15 +1,20 @@
 import { expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { NICKNAMES, VOICES, WALKERS } from '../data/talk';
+import { NICKNAMES, OVERHEARD, VOICES, WALKERS } from '../data/talk';
 import { newNicknames, nicknameCount } from './nicknames';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
-import { callOf, pickSay, QUIET_DAYS, sayKey, WHEN } from './talk';
+import { callOf, pickOverheard, pickSay, QUIET_DAYS, sayKey, WHEN } from './talk';
 import { weatherOn } from './world';
 
 const data = getGameData();
 const fresh = (): GameState => structuredClone(createInitialState(data, { seed: 'talk', now: 0 }));
-const lines = Object.values(VOICES).flatMap((v) => v.lines);
+const lines = [
+  ...Object.values(VOICES).flatMap((v) => v.lines),
+  ...Object.values(OVERHEARD).flatMap((list) =>
+    list.map(([w, ...t]) => [w!, t.join('|')] as const),
+  ),
+];
 /** 말을 걸고 들은 것으로 적는다 */
 const hear = (s: GameState, who: string | number, news: string[] = [], idle: string[] = []) => {
   const said = pickSay(s, data, who, news, idle)!;
@@ -161,4 +166,29 @@ it('비 오는 날에 한 일과 휘두른 막대기를 센다', () => {
   s = reduce(s, { type: 'talk/heard', key: '', ouch: true }, data).state;
   expect(s.stats['odd.ouch']).toBe(1);
   expect(s.talk.said).toEqual({});
+});
+
+it('두 이웃의 말(M9-40g): 누가 만나도 할 말이 있고, 며칠 안에는 되풀이하지 않는다', () => {
+  const ids = data.neighbors.people
+    .filter((n) => n.region === data.game.start.regionId)
+    .map((n) => n.id);
+  for (const a of ids)
+    for (const b of ids) {
+      if (a === b) continue;
+      let s = fresh();
+      const heard = new Set<string>();
+      for (;;) {
+        const r = pickOverheard(s, data, a, b);
+        if (!r) break;
+        expect(heard.has(r.key)).toBe(false);
+        heard.add(r.key);
+        expect(new Set(r.lines.map(([who]) => who))).toEqual(new Set([a, b]));
+        s = reduce(s, { type: 'talk/heard', key: r.key, aside: true }, data).state;
+      }
+      expect(heard.size, `${a}+${b}`).toBeGreaterThanOrEqual(1);
+      expect(s.stats['odd.chat']).toBeUndefined();
+      s = structuredClone(s);
+      s.clock.day += QUIET_DAYS;
+      expect(pickOverheard(s, data, a, b)).not.toBeNull();
+    }
 });

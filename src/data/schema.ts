@@ -3351,9 +3351,11 @@ export const neighborSchema = z.strictObject({
   title: name,
   emoji,
   look: lookSchema,
-  /** 다니는 마을과 길 */
+  /** 사는 마을과 일터(함께 있을 자리가 꽉 찼을 때도 여기에 있다) */
   region: contentId,
-  path: z.array(point).min(2),
+  work: contentId,
+  /** 아침·낮·저녁에 가는 곳(M9-40g). 여럿이면 날마다 그 가운데 하나 */
+  day: z.array(z.array(contentId).min(1)).length(3),
   /** 마을에 나타나는 때 */
   unlock: conditionSchema,
   /** 명성이 오르면 함께 좋아하는 분야(M8-07e). null이면 장사 평판을 본다 */
@@ -3403,7 +3405,7 @@ export const neighborSchema = z.strictObject({
 /*
  * neighbors.json 메모
  * - `bond`: 한 일마다 오르는 호감 — `favor`(부탁 하나), `quest`(그 이웃네 의뢰 하나), `fame`(분야 명성이 한 단 오름. 넉살은 장사 평판이 처음으로 한 단 오름), `show`(귀한 것을 처음 보여 줌). `hearts`: 하트 다섯이 차는 호감. 내려가는 일은 없다.
- * - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `path`(걸어 다니는 꺾인 점들. 점과 점 사이가 모두 걸을 수 있는 땅이어야 한다 — `walk.test.ts`가 확인), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
+ * - `people[]`: `id`(`neighbor.*`), `name`·`role`·`emoji`, `look`(옷·모자), `region`, `work`·`day`(아침·낮·저녁에 있는 자리. 고르는 규칙은 `core/whereabouts.ts`), `unlock`(만나는 조건), `later`(다음 부탁까지 하는 말), `friend`(다 들어준 뒤 하는 말).
  * - `favors[]`: `ask`(부탁), `thanks`, `needs[]`(`items` 가운데 아무거나 섞어 `qty`개. 품질은 따지지 않고 적힌 차례·오래된 것부터 낸다), `withPet`(동료와 함께), `lost`(`item`이 `site` 산길의 `❗` 길에 나온다. 그 물건은 `keep`이어야 함).
  * - `field`(분야 명성 `fame.*`, 없으면 null = 장사 평판), `loves`(보여 주면 좋아하는 물건 갈래), `clients`(이 이웃네 의뢰인. 모든 의뢰인은 이웃 꼭 하나와 이어져야 한다), `hearts[5]`(하트마다 들려주는 `text`, 셋째에는 `gift` 단골 값).
  * - `reward`: 마지막 부탁 뒤의 능력. `effects`는 능력치 효과 DSL.
@@ -3424,6 +3426,32 @@ export const neighborsSchema = z.strictObject({
     /** 하트가 차는 호감 */
     hearts: z.array(count).min(1),
   }),
+  /** 이웃의 하루(M9-40g): 때가 바뀌는 시각과, 날씨·철에 따라 자리를 옮기는 법 */
+  whereabouts: z.strictObject({
+    noon: count,
+    evening: count,
+    /** rain 날씨면 하늘이 트인 자리(open) 대신 처마(eaves) 밑으로 간다 */
+    rain: z.array(contentId),
+    eaves: contentId,
+    open: z.array(contentId),
+    /** 겨울(cold)과 heat 날씨(cool)에 바꿔 가는 자리: 원래 자리 → 새 자리 */
+    cold: z.record(contentId, contentId),
+    heat: z.array(contentId),
+    cool: z.record(contentId, contentId),
+  }),
+  /** 이웃이 있는 자리. `at`은 한 사람에 하나씩 */
+  spots: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        name,
+        /** 겨울에 부르는 이름 */
+        winter: name.optional(),
+        region: contentId,
+        at: z.array(point).min(1),
+      }),
+    )
+    .min(1),
   people: z.array(neighborSchema).min(1),
 });
 export type NeighborsConfig = z.infer<typeof neighborsSchema>;
@@ -5371,6 +5399,8 @@ export const feteSchema = z.strictObject({
   note,
   region: contentId,
   list: z.array(feteDefSchema).min(1),
+  /** 내가 여는 잔치(core/feast)에 다녀간 이웃이 이만큼이면 받는 집 장식 */
+  guestbook: pieceSchema.extend({ after: count }),
   /** 이웃 ID와 생일 */
   birthdays: z.array(z.strictObject({ id: contentId, season: contentId, day: count })),
 });
