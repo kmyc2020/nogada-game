@@ -33,7 +33,7 @@
 | `cart` 수레 길 | M9-84 | [`jobs/cart.md`](jobs/cart.md) | pack의 펫 규칙 | WORK 8 |
 | `grow2` 강아지 네 모습 | M9-71 | [`jobs/grow2.md`](jobs/grow2.md) | pack의 펫 규칙 | PET 5~6 |
 | `first` 첫 5분 | M9-72 | [`jobs/first.md`](jobs/first.md) | pack의 펫 규칙 | START 2 |
-| `pack.max`·`ult`·`breath` | M9-70b | 없음 | pack 통과 | PET 2.5, MYTHIC 5.5·6.7 |
+| `pack.max`·`ult`·`breath` | M9-70b | [`jobs/max.md`](jobs/max.md) | pack 통과 | PET 2.5, MYTHIC 5.5·6.7 |
 | `saw`·`price`, `mishap` | M9-82·83 | [`jobs/saw.md`](jobs/saw.md)·[`price`](jobs/price.md)·[`mishap`](jobs/mishap.md) | cart 통과 | WORK 8 |
 | `wall` 곶감 서리 | M9-91 | [`jobs/wall.md`](jobs/wall.md) | 없음 | FOLK 8.1 |
 | `wild` 숲의 주인 | M9-96 | [`jobs/wild.md`](jobs/wild.md) | pack의 적 그림 | WILD 2.5 |
