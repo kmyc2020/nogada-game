@@ -21,6 +21,7 @@ import { formatKoreanNumber, formatMoney } from '../format';
 import { close } from '../router';
 import { takePrefill } from '../village/prefill';
 import { HouseView } from './house';
+import { SailOpen } from './sail';
 import { useJobs } from '../village/jobs';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
@@ -68,6 +69,7 @@ export function TravelWindow({ state, data, place }: WindowProps) {
         onChange={setTab}
       />
       {tab === 'trip' && <Trip key={state.player.regionId} state={state} data={data} only={only} />}
+      {tab === 'trip' && place.id === 'place.ferry' && <SailOpen state={state} data={data} />}
       {tab === 'prices' && <PriceCompare state={state} data={data} only={only} />}
       {tab === 'depots' && <Depots state={state} data={data} />}
       {tab === 'house' && (

@@ -190,6 +190,11 @@ export function roomPieces(state: GameState, data: GameData): RoomPiece[] {
       owned: state.feast.came.length >= data.fete.guestbook.after,
       price: null,
     },
+    ...data.fete.isles.map(({ isle, ...piece }) => ({
+      ...piece,
+      owned: isle ? state.sail.found.includes(isle) : state.sail.found.length >= 10,
+      price: null,
+    })),
     ...villageChanges(state, data).map((c) => ({
       id: `trophy.${c.door}`,
       ...c.trophy,

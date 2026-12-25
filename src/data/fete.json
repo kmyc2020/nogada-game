@@ -105,6 +105,12 @@
     "name": "손님 방명록",
     "after": 8
   },
+  "isles": [
+    { "isle": "isle.cat", "id": "prize.isle_cat", "emoji": "🐈", "name": "식빵 고양이 방석" },
+    { "isle": "isle.flower", "id": "prize.isle_flower", "emoji": "🌺", "name": "늦잠꽃 화분" },
+    { "isle": "isle.totem", "id": "prize.isle_totem", "emoji": "🗿", "name": "꼬마 장승" },
+    { "isle": null, "id": "prize.isle_map", "emoji": "🗺️", "name": "열 섬 바다 지도" }
+  ],
   "birthdays": [
     {
       "id": "neighbor.dallae",
