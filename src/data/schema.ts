@@ -1588,8 +1588,48 @@ export const worldSchema = z.strictObject({
       )
       .min(1),
   }),
+  /** 큰 날씨(M9-50a, core/bigWeather): 정해진 날씨 카드에 이름만 얹는다. `lead`일 전부터 소문, 지나간 뒤 `after`일 동안 준비한 이에게 숲의 선물 */
+  big: z.strictObject({
+    region: contentId,
+    lead: z.number().int().min(1).max(5),
+    after: z.number().int().min(1).max(7),
+    /** 함께 준비하면 오르는 평판 */
+    reputation: z.number().int().min(1).max(5),
+    kinds: z
+      .array(
+        z.strictObject({
+          id: contentId,
+          name,
+          emoji,
+          season: contentId,
+          chance: ratio,
+          days: z.number().int().min(1).max(5),
+          /** 이 날씨가 days일 이어지는 때에만 온다 */
+          skies: z.array(contentId).min(1),
+          /** 일손을 찾는 사람이 선 자리와 차림, 곁에 둔 것 */
+          at: z.tuple([z.number(), z.number()]),
+          look: lookSchema,
+          things: emoji,
+          board: z.enum(['fit', 'pipe', 'knot']),
+          skin: z.string(),
+          news: z.strictObject({
+            soon: z.string().min(1).max(80),
+            now: z.string().min(1).max(80),
+            after: z.string().min(1).max(80),
+          }),
+          gift: z.strictObject({
+            field: contentId,
+            art: z.enum(['log', 'spring', 'persimmon']),
+            item: contentId,
+            qty: z.number().int().min(1).max(5),
+          }),
+        }),
+      )
+      .min(1),
+  }),
 });
 export type WorldConfig = z.infer<typeof worldSchema>;
+export type BigWeatherDef = WorldConfig['big']['kinds'][number];
 export type WeatherDef = WorldConfig['weather']['kinds'][number];
 export type SkyDef = WorldConfig['sky']['kinds'][number];
 export type EventDef = WorldConfig['events']['kinds'][number];

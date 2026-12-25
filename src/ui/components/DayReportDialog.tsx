@@ -16,6 +16,7 @@ import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { Dialog } from './Dialog';
 import {
+  BigLine,
   FeteLine,
   ForecastLine,
   HappeningLine,
@@ -284,6 +285,7 @@ export function DayReportDialog({ report, onClose }: { report: DayReport; onClos
       <WeatherLine data={data} fate={state.meta} day={report.next.day} />
       <SkyLine data={data} fate={state.meta} day={report.next.day} />
       {isLatest && <FeteLine data={data} state={state} />}
+      {isLatest && <BigLine data={data} state={state} />}
       {isLatest && <NightLine data={data} state={state} />}
       {isLatest && <HappeningLine data={data} state={state} />}
       {isLatest && <ForecastLine data={data} fate={state.meta} day={report.next.day} />}

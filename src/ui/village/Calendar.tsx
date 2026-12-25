@@ -11,6 +11,7 @@ import {
 } from '../../core/calendar';
 import { isFairDay } from '../../core/fair';
 import { isAuctionDay, warDay } from '../../core/feud';
+import { bigNow } from '../../core/bigWeather';
 import { birthdayOn, feteOn, nextFete } from '../../core/fete';
 import { isNeighborMet } from '../../core/neighbors';
 import { ripeDay } from '../../core/farm';
@@ -40,6 +41,8 @@ function dayNotes(state: GameState, data: GameData, day: number) {
   const ripe =
     day >= today ? state.farm.plantings.filter((p) => ripeDay(data, p) === day).length : 0;
   const fete = feteOn(data, day);
+  // 소문이 돌기 전에는 알 수 없다
+  const big = bigNow(data, state.meta.seed, today);
   const friend = data.neighborById[birthdayOn(data, day) ?? ''];
   const due = state.quests.active.filter((q) => q.dueDay === day).length;
   return {
@@ -50,6 +53,7 @@ function dayNotes(state: GameState, data: GameData, day: number) {
     ),
     marks: [
       ...(fete ? [{ emoji: fete.emoji, label: fete.name }] : []),
+      ...(big?.start === day ? [{ emoji: big.def.emoji, label: big.def.name }] : []),
       ...(friend && isNeighborMet(state, data, friend)
         ? [{ emoji: '🎂', label: feteText.birthday(friend.name) }]
         : []),

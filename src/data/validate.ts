@@ -743,6 +743,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     [game.calendar.seasons, 'season', FILE_NAMES.game, (i) => `calendar.seasons[${i}].id`],
     [world.weather.kinds, 'weather', FILE_NAMES.world, (i) => `weather.kinds[${i}].id`],
     [world.events.kinds, 'event', FILE_NAMES.world, (i) => `events.kinds[${i}].id`],
+    [world.big.kinds, 'big', FILE_NAMES.world, (i) => `big.kinds[${i}].id`],
     [world.rumors.sources, 'source', FILE_NAMES.world, (i) => `rumors.sources[${i}].id`],
   ];
   for (const [list, prefix, file, pathOf] of prefixChecks) {
@@ -2443,6 +2444,19 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkEffects(f.food.effects, FILE_NAMES.fete, `list[${i}].food.effects`),
   );
 
+  // world.big: 큰 날씨가 가리키는 철·날씨·필드·물건이 있는지
+  world.big.kinds.forEach((k, i) => {
+    const at = `big.kinds[${i}]`;
+    if (!game.calendar.seasons.some((s) => s.id === k.season))
+      push(FILE_NAMES.world, `${at}.season`, `없는 계절입니다: ${k.season}`);
+    for (const id of k.skies)
+      if (!world.weather.kinds.some((w) => w.id === id))
+        push(FILE_NAMES.world, `${at}.skies`, `없는 날씨입니다: ${id}`);
+    if (!fields.fields.some((f) => f.id === k.gift.field))
+      push(FILE_NAMES.world, `${at}.gift.field`, `없는 필드입니다: ${k.gift.field}`);
+    if (!itemById[k.gift.item])
+      push(FILE_NAMES.world, `${at}.gift.item`, `없는 물건입니다: ${k.gift.item}`);
+  });
   // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
   affairs.list.forEach((a, i) => {
     const file = FILE_NAMES.affairs;

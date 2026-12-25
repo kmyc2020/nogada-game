@@ -54,7 +54,7 @@ Promise.all([
                                   ? import('./ui/try/TryMuseum').then((m) => m.TryMuseum)
                                   : trying === 'diary'
                                     ? import('./ui/try/TryDiary').then((m) => m.TryDiary)
-                                    : /^((today|affair|note)\..+|note|names|night|birthday(\..+)?|fete(\..+)?|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                                    : /^((today|affair|note)\..+|note|names|night|birthday(\..+)?|fete(\..+)?|big(\..+)?|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
                                           trying ?? '',
                                         )
                                       ? import('./ui/try/TryVillage').then((m) => m.TryVillage)

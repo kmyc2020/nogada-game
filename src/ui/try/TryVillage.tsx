@@ -1,5 +1,6 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
+import { bigOfSeason } from '../../core/bigWeather';
 import { NO_HAPPENING } from '../../core/happenings';
 import { NEW_NEIGHBOR } from '../../core/neighbors';
 import { seePrices } from '../../core/region';
@@ -826,17 +827,40 @@ const feteTry = (name: string, data: GameData): Preset => {
   };
 };
 
+/** `?try=big.<typhoon|drought|harvest>[.now|.after]`: 큰 날씨가 다가온·온·지나간 마을(M9-50a) */
+const bigTry = (name: string, data: GameData): Preset => {
+  const [, id, when] = name.split('.');
+  return {
+    place: '',
+    prepare(s) {
+      const { kinds, lead } = data.world.big;
+      const want = kinds.find((k) => k.id === `big.${id}`) ?? kinds[0]!;
+      const { seasons } = data.game.calendar;
+      let nth = seasons.findIndex((x) => x.id === want.season);
+      let found = bigOfSeason(data, s.meta.seed, nth);
+      while (found?.def.id !== want.id)
+        found = bigOfSeason(data, s.meta.seed, (nth += seasons.length));
+      s.clock.day = found.start + (when === 'now' ? 0 : when === 'after' ? want.days : -(lead - 1));
+      if (when) s.diary.ready[want.id] = found.start;
+      s.happening = { ...NO_HAPPENING };
+    },
+  };
+};
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
-    (/^(fete|birthday)/.test(fieldId ?? '')
-      ? feteTry(fieldId!, data)
-      : fieldId === 'night'
-        ? nightTry
-        : (fieldId?.startsWith('affair.') ? affair : fieldId?.startsWith('note') ? noteTry : today)(
-            fieldId ?? '',
-            data,
-          ));
+    (fieldId?.startsWith('big')
+      ? bigTry(fieldId, data)
+      : /^(fete|birthday)/.test(fieldId ?? '')
+        ? feteTry(fieldId!, data)
+        : fieldId === 'night'
+          ? nightTry
+          : (fieldId?.startsWith('affair.')
+              ? affair
+              : fieldId?.startsWith('note')
+                ? noteTry
+                : today)(fieldId ?? '', data));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

@@ -368,6 +368,7 @@ export type GameEvent =
       gift: { itemId: string; qty: number } | null;
     }
   /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */
+  | { type: 'big/readied'; id: string; reputation: number }
   | { type: 'fete/enjoyed'; id: string; ate: boolean; prize: string | null }
   /** 이웃의 생일을 축하했다. hearts = 오른 호감 */
   | { type: 'neighbor/greeted'; id: string; gift: string; hearts: number }

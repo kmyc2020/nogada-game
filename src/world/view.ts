@@ -48,8 +48,16 @@ import type { PlotLook } from './art';
 import { affairHere, affairKeeps } from '../core/affairs';
 import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
+import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
 import { feteOn, isBirthday } from '../core/fete';
-import { NOTE_GOAL, AFFAIR_GOAL, HAPPENING_GOAL, patchSpot, type HappeningView } from './happening';
+import {
+  NOTE_GOAL,
+  AFFAIR_GOAL,
+  BIG_GOAL,
+  HAPPENING_GOAL,
+  patchSpot,
+  type HappeningView,
+} from './happening';
 import { daysToFair } from '../core/fair';
 import { eggsOf } from '../core/eggs';
 import { isRainbowUp, villageChanges, type VillageChange } from '../core/hunts';
@@ -62,6 +70,12 @@ export interface PlaceState {
   mark: string | null;
   /** 밑천을 댄 단계(M9-30f) */
   backed: number;
+}
+
+export interface BigView {
+  kind: string;
+  phase: BigNow['phase'];
+  ready: boolean;
 }
 
 export interface WorldView {
@@ -103,6 +117,10 @@ export interface WorldView {
   fair: number;
   /** 오늘의 명절(M9-40c). 이 마을에서 열릴 때만 */
   fete: FeteDef['kind'] | null;
+  /** 큰 날씨의 며칠과, 마을이 함께 준비했는지(M9-50a) */
+  big: BigView | null;
+  /** 일손을 찾는 사람 */
+  bigHelp: HappeningView | null;
   /** 그믐까지 남은 날(M9-20c). 멀었으면 null */
   night: number | null;
   /** 붙은 명장 시험의 수 */
@@ -318,6 +336,16 @@ function affairView(state: GameState, data: GameData): HappeningView | null {
   };
 }
 
+/** 큰 날씨: 일손을 찾는 사람 */
+function bigHelpView(state: GameState, data: GameData): HappeningView | null {
+  const big = bigToHelp(state, data);
+  if (!big) return null;
+  const { def, start } = big;
+  const [x, y] = def.at;
+  const key = `${state.meta.seed}/${def.id}/${start}`;
+  return { ...STANDING, key, kind: 'ready', emoji: def.things, x, y, look: def.look };
+}
+
 /** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
 function bottleView(state: GameState, data: GameData): HappeningView | null {
   const at = bottleAt(state, data);
@@ -401,10 +429,11 @@ function skyTalk(data: GameData, { meta }: GameState, day: number): string[] {
   ];
 }
 
-/** 명절날이면 다들 그 이야기뿐이다 */
+/** 명절날이나 큰 날씨가 가까운 날이면 다들 그 이야기뿐이다 */
 function feteTalk(data: GameData, state: GameState): string[] {
   const fete = feteOn(data, state.clock.day);
-  return fete ? [fete.news] : [];
+  const big = bigNews(state, data);
+  return [...(fete ? [fete.news] : []), ...(big ? [big] : [])];
 }
 
 function neighborView(state: GameState, data: GameData, def: NeighborDef): NeighborView {
@@ -466,6 +495,8 @@ export function todaysGoal(
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
+    const big = bigToHelp(state, data);
+    if (big) return { emoji: big.def.emoji, name: big.def.name, placeId: BIG_GOAL };
     const tale = affairHere(state, data);
     if (tale) return { emoji: tale.def.emoji, name: tale.def.name, placeId: AFFAIR_GOAL };
     return bottleAt(state, data) && { emoji: '🍾', name: data.notes.name, placeId: NOTE_GOAL };
@@ -491,6 +522,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   const active = state.jobs.active;
   const today = happeningHere(state, data);
   const night = nightNear(data, day);
+  const big = regionId === data.world.big.region ? bigNow(data, seed, day) : null;
   const fete = regionId === data.fete.region ? feteOn(data, day) : undefined;
   const places: Record<string, PlaceState> = {};
   for (const place of map.places) {
@@ -585,6 +617,8 @@ export function worldView(state: GameState, data: GameData): WorldView {
     eggs: eggsOf(state, data).map((e) => data.itemById[e.itemId]!.color ?? '#fff'),
     stele: ledgerFull(state, data),
     fete: fete?.kind ?? null,
+    big: big && { kind: big.def.id, phase: big.phase, ready: isBigReady(state, big) },
+    bigHelp: bigHelpView(state, data),
     night,
     passed: state.exams.passed.length,
     fair: fete ? data.fair.lanterns : Math.max(0, data.fair.lanterns - daysToFair(data, day)),

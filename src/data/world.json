@@ -391,5 +391,97 @@
         "falseWeight": 0.75
       }
     ]
+  },
+  "big": {
+    "region": "region.mulbitnaru",
+    "lead": 3,
+    "after": 4,
+    "reputation": 2,
+    "kinds": [
+      {
+        "id": "big.typhoon",
+        "name": "태풍",
+        "emoji": "🌀",
+        "season": "season.summer",
+        "chance": 1,
+        "days": 1,
+        "skies": ["weather.storm"],
+        "at": [700, 580],
+        "look": {
+          "shirt": "#4b6a8a",
+          "hat": "gat"
+        },
+        "things": "🪢",
+        "board": "knot",
+        "skin": "ropes",
+        "news": {
+          "soon": "큰바람이 온대요! 광장에서 지붕을 묶고 있던데, 우리 집 지붕은 벌써 들썩거려요.",
+          "now": "태풍이다! 모자 조심해요. 방금 박 노인 모자가 바다로 갔어요.",
+          "after": "태풍이 대숲에 고목을 눕혀 놓았대요. 지붕은 하나도 안 날아갔고요!"
+        },
+        "gift": {
+          "field": "field.bamboo",
+          "art": "log",
+          "item": "wood.oak",
+          "qty": 2
+        }
+      },
+      {
+        "id": "big.drought",
+        "name": "가뭄",
+        "emoji": "🏜️",
+        "season": "season.summer",
+        "chance": 1,
+        "days": 3,
+        "skies": ["weather.clear", "weather.cloudy", "weather.wind", "weather.heat"],
+        "at": [540, 572],
+        "look": {
+          "shirt": "#c98a4a",
+          "hat": "straw"
+        },
+        "things": "🪣",
+        "board": "pipe",
+        "skin": "paddy",
+        "news": {
+          "soon": "비구름이 휴가를 갔대요. 우물가에서 미리 물길을 낸다니 가 봐요.",
+          "now": "땅이 쩍쩍 갈라졌어요. 개구리가 양산을 쓰고 다닌다니까요.",
+          "after": "물길 끝 대숲에 작은 샘이 생겼대요. 버섯이 쏙쏙 올라온다던데요?"
+        },
+        "gift": {
+          "field": "field.bamboo",
+          "art": "spring",
+          "item": "herb.rain_mushroom",
+          "qty": 2
+        }
+      },
+      {
+        "id": "big.harvest",
+        "name": "풍년",
+        "emoji": "🌾",
+        "season": "season.autumn",
+        "chance": 0.6,
+        "days": 3,
+        "skies": ["weather.clear", "weather.cloudy", "weather.wind"],
+        "at": [190, 580],
+        "look": {
+          "shirt": "#8a6b3d",
+          "hat": "straw"
+        },
+        "things": "🌾",
+        "board": "fit",
+        "skin": "sheaf",
+        "news": {
+          "soon": "올해는 풍년이래요! 너무 많이 열려서 다들 울상이에요. 밭 아래에서 일손을 찾던데요.",
+          "now": "풍년이에요! 볏단이 집보다 높아요. 허수아비는 휴가 보냈대요.",
+          "after": "고맙다고 까치밥을 남겨 뒀대요. 대숲 감나무에 주렁주렁 달렸어요."
+        },
+        "gift": {
+          "field": "field.bamboo",
+          "art": "persimmon",
+          "item": "crop.persimmon",
+          "qty": 3
+        }
+      }
+    ]
   }
 }

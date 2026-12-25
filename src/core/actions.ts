@@ -223,6 +223,8 @@ export type Action =
   | { type: 'night/enter' }
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }
   /** 명절(M9-40c, 시간을 쓰지 않음): 놀고 왔다. ate = 음식을 먹었다, played = 놀이를 다 놀았다 */
+  /** 다가오는 큰 날씨를 마을과 함께 준비했다(M9-50a) */
+  | { type: 'big/ready' }
   | { type: 'fete/enjoy'; ate: boolean; played: boolean }
   /** 이웃의 생일을 축하한다. gift = 늘 줄 수 있는 것(core/fete FREE_GIFTS)이나 물건 ID */
   | { type: 'neighbor/greet'; id: string; gift: string }
