@@ -750,7 +750,8 @@ export function createFieldScene(
       boomAt = { x, y, at: now, bomb: s.def.open.by === 'bomb' };
       say(label('secretFound'), x, y - 76, 20, '#d9480f');
     }
-    s.open = true;
+    // 보자마자 열었으면 '찾았다'는 말을 또 보내지 않는다(그 거절이 꺼낸 소식을 덮는다)
+    s.open = s.seen = true;
     s.fullOn = Infinity;
     gainAll(s.loot, x, y - 16);
   }

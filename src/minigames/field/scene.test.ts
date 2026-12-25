@@ -53,6 +53,8 @@ function harness(
     hp?: number;
     start?: [number, number];
     peek?: FieldPlan['peek'];
+    /** 첫 장면에서 이미 누르고 있는 글쇠 */
+    first?: PadKey[];
     road?: Pick<FieldPlan, 'road' | 'meetRoad'>;
   } = {},
 ) {
@@ -135,7 +137,7 @@ function harness(
     step();
   };
   // 카메라가 자리를 잡은 뒤부터 누른다
-  step();
+  step(over.first);
   return { step, look, tap, sent, rejected, state: () => state, left: () => look().left };
 }
 type H = ReturnType<typeof harness>;
@@ -340,6 +342,18 @@ describe('필드: 대숲', () => {
     const h = harness({ state, start: [...store.at] });
     h.step(['item']);
     expect(h.sent.map((a) => a.type)).toContain('field/eat');
+  });
+
+  it('숨은 곳을 첫눈에 열어도 거절당하는 말을 보내지 않는다', () => {
+    const { id } = data.jobs.explore;
+    const state = hiker('spot', (s) => {
+      s.fame.points[data.fameByJob[id]!.id] = 1_000_000;
+    });
+    const store = map.secrets.find((s) => s.open.by === 'trick')!;
+    const h = harness({ state, start: [...store.at], first: ['item'] });
+    for (let i = 0; i < 5; i++) h.step([]);
+    expect(h.sent.map((a) => a.type)).toContain('field/secret');
+    expect(h.rejected).toEqual([]);
   });
 
   it('날이 저물어 못 나가면 안쪽으로 물러서고 계속 걸을 수 있다', () => {
