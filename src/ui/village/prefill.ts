@@ -6,6 +6,8 @@ export interface Prefills {
   pot: Ingredient[];
   /** 섞어 심을 두 작물 */
   mix: { cropId: string; mate: string };
+  /** 밭 창을 이 탭으로 연다 */
+  farm: 'grove';
   /** 대장간을 이 갈래로 연다 */
   smith: string;
   /** 수첩을 이 쪽으로 연다 */

@@ -111,6 +111,13 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
           : data.jobs.farmcare.fields[0]!.name,
       })),
   );
+  const { trees, animals, flowers } = data.grove;
+  add(
+    '🌳',
+    [...trees, ...animals, ...flowers].filter(
+      (x) => x.item === itemId || ('treasure' in x && x.treasure === itemId),
+    ),
+  );
   add(
     workshop.emoji,
     workshop.recipes.filter((r) => !r.deprecated && r.output.item === itemId),

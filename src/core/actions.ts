@@ -229,6 +229,18 @@ export type Action =
   | { type: 'card/finish'; won: boolean }
   | { type: 'card/deck'; deck: Record<string, number> }
   /** 저녁 주막(M9-30b): 낸 음식을 그날 손님의 차례대로 */
+  /** 뒤뜰(M9-30e): 나무·짐승·벌통. spot·hive는 자리 번호 */
+  | { type: 'grove/plant'; spot: number; kind: string }
+  | { type: 'grove/graft'; spot: number; kind: string }
+  | { type: 'grove/fell'; spot: number }
+  | { type: 'grove/buy'; kind: string; name: string | null }
+  | { type: 'grove/name'; id: number; name: string | null }
+  | { type: 'grove/part'; id: number }
+  | { type: 'grove/stroke'; id: number }
+  | { type: 'grove/feed'; id: number; itemId: string }
+  | { type: 'grove/hive'; flower: string }
+  | { type: 'grove/move'; hive: number; flower: string }
+  | { type: 'grove/gather' }
   /** 넉살과 장사 겨루기(M9-30c): mine·his = 그날 남긴 돈(판의 냥) */
   | { type: 'feud/enter' }
   | { type: 'feud/finish'; mine: number; his: number }

@@ -679,6 +679,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       auction: { at: 0, done: 0, lots: [], best: 0 },
     },
   }),
+  // v57 → v58: 뒤뜰(M9-30e)
+  57: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 58 },
+    grove: { trees: [], animals: [], nextId: 1, hives: [] },
+  }),
 };
 
 export class MigrationError extends Error {

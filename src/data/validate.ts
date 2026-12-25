@@ -76,6 +76,7 @@ import {
   type CardsConfig,
   type TavernConfig,
   type FeudConfig,
+  type GroveConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -208,6 +209,7 @@ export interface GameData {
   cards: CardsConfig;
   tavern: TavernConfig;
   feud: FeudConfig;
+  grove: GroveConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -287,6 +289,7 @@ const FILE_NAMES = {
   cards: 'cards.json',
   tavern: 'tavern.json',
   feud: 'feud.json',
+  grove: 'grove.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -461,6 +464,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const cards = parseFile(FILE_SCHEMAS.cards, raw.cards, FILE_NAMES.cards, issues);
   const tavern = parseFile(FILE_SCHEMAS.tavern, raw.tavern, FILE_NAMES.tavern, issues);
   const feud = parseFile(FILE_SCHEMAS.feud, raw.feud, FILE_NAMES.feud, issues);
+  const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
   const ring = parseFile(FILE_SCHEMAS.ring, raw.ring, FILE_NAMES.ring, issues);
@@ -514,6 +518,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !cards ||
     !tavern ||
     !feud ||
+    !grove ||
     !ring ||
     !fame ||
     !legends ||
@@ -2087,7 +2092,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         rarity.finds.some((f) => f.item === it.id) ||
         legends.legends.some((l) => l.item === it.id) ||
         hunted.has(it.id) ||
-        it.id === abyss.lord.prize;
+        it.id === abyss.lord.prize ||
+        grove.animals.some((a) => a.treasure === it.id);
       if (it.rarity && !made.has(it.id) && !wild)
         push(FILE_NAMES.items, `[${i}].rarity`, '얻을 길이 없는 귀한 것입니다');
     });
@@ -2312,6 +2318,23 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       if (!neighbors.people.some((n) => n.id === r.who))
         push(file, `rivals[${i}].who`, `없는 이웃입니다: ${r.who}`);
     });
+  }
+
+  // grove: 나는 물건과 철이 있는지
+  {
+    const file = FILE_NAMES.grove;
+    const { trees, animals, flowers } = grove;
+    for (const [path, id] of [
+      ...trees.map((x) => ['trees', x.item] as const),
+      ...animals.flatMap((x) =>
+        [x.item, ...(x.treasure ? [x.treasure] : [])].map((i) => ['animals', i] as const),
+      ),
+      ...flowers.map((x) => ['flowers', x.item] as const),
+    ])
+      if (!items.some((i) => i.id === id)) push(file, path, `없는 물건입니다: ${id}`);
+    for (const { season } of [...trees, ...flowers])
+      if (season && !game.calendar.seasons.some((s) => s.id === season))
+        push(file, 'season', `없는 철입니다: ${season}`);
   }
 
   // feud: 철마다 하나씩, 날짜가 철 안에 있고 겨루기와 경매가 겹치지 않는지, 비싸지는 차례인지
@@ -3090,6 +3113,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       cards,
       tavern,
       feud,
+      grove,
       ring,
       fame,
       fameById,

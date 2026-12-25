@@ -531,6 +531,34 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     won: z.record(z.string(), nonNeg),
     auction: z.strictObject({ at: nonNeg, done: nonNeg, lots: z.array(z.string()), best: nonNeg }),
   }),
+  grove: z.strictObject({
+    trees: z.array(
+      z.nullable(
+        z.strictObject({
+          kind: z.string(),
+          since: nonNeg,
+          grown: nonNeg,
+          graft: z.nullable(z.strictObject({ kind: z.string(), since: nonNeg })),
+        }),
+      ),
+    ),
+    animals: z.array(
+      z.strictObject({
+        id: nonNeg,
+        kind: z.string(),
+        name: z.string(),
+        love: nonNeg,
+        since: nonNeg,
+        made: nonNeg,
+        stroked: nonNeg,
+        fed: nonNeg,
+        known: z.boolean(),
+      }),
+    ),
+    nextId: nonNeg,
+    hives: z.array(z.strictObject({ flower: z.string(), since: nonNeg })),
+  }),
+
   ring: z.strictObject({
     bouts: nonNeg,
     at: z.nullable(z.strictObject({ who: z.string(), team: z.array(nonNeg) })),

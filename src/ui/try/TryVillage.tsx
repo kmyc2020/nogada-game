@@ -21,6 +21,7 @@ import { createGameStore } from '../../store/gameStore';
 import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
+import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
 import { Village } from '../village/Village';
 
@@ -516,6 +517,44 @@ const PRESETS: Record<string, Preset> = {
         null,
         'prize.boat',
       ];
+    },
+  },
+  // 과일이 달린 나무 둘, 짐승 셋, 벌통 하나가 있는 뒤뜰(M9-30e)
+  grove: {
+    place: 'place.farm',
+    prepare(s, data) {
+      s.player.money = 60_000;
+      s.stats[RECORD.earned] = 60_000;
+      // 가을이 무르익은 날
+      const day = (s.clock.day = data.game.calendar.seasonLength * 2 + 8);
+      const since = day - 3;
+      s.grove = {
+        trees: [
+          { kind: 'tree.apple', since, grown: 20, graft: null },
+          { kind: 'tree.persimmon', since, grown: 20, graft: null },
+          null,
+          { kind: 'tree.plum', since: day + 2, grown: day + 2, graft: null },
+        ],
+        animals: [
+          ['animal.hen', '콩떡', 88],
+          ['animal.goat', '몽실', 38],
+          ['animal.cow', '보리', 58],
+        ].map(([kind, name, love], i) => ({
+          id: i + 1,
+          kind: kind as string,
+          name: name as string,
+          love: love as number,
+          since,
+          made: 0,
+          stroked: 0,
+          fed: 0,
+          known: false,
+        })),
+        nextId: 4,
+        hives: [{ flower: 'flower.buckwheat', since: day - 6 }],
+      };
+      for (const c of data.farm.crops) addToInventory(s.inventory, c.item, 3);
+      putPrefill('farm', 'grove');
     },
   },
   // 방패 다섯, 무기 갈래, 전설 둘이 있는 대장간(M9-20b)

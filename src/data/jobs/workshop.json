@@ -891,6 +891,142 @@
         "qty": 1
       },
       "desc": "천 년 산삼 1개와 잣 3개로 꿀단지 1개."
+    },
+    {
+      "id": "recipe.plum_jar",
+      "name": "매실청 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.green_plum",
+          "qty": 4
+        },
+        {
+          "item": "crop.honey_rape",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "craft.plum_jar",
+        "qty": 1
+      },
+      "desc": "매실 4개와 유채꿀 1병으로 매실청 1병."
+    },
+    {
+      "id": "recipe.peach_jar",
+      "name": "복숭아 정과 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.peach",
+          "qty": 4
+        },
+        {
+          "item": "crop.honey_acacia",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "craft.peach_jar",
+        "qty": 1
+      },
+      "desc": "복숭아 4개와 아카시아꿀 1병으로 복숭아 정과 1병."
+    },
+    {
+      "id": "recipe.apple_jar",
+      "name": "사과 정과 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.apple",
+          "qty": 4
+        },
+        {
+          "item": "crop.honey_buckwheat",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "craft.apple_jar",
+        "qty": 1
+      },
+      "desc": "사과 4개와 메밀꿀 1병으로 사과 정과 1병."
+    },
+    {
+      "id": "recipe.tangerine_jar",
+      "name": "귤 정과 만들기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.tangerine",
+          "qty": 4
+        },
+        {
+          "item": "crop.honey_camellia",
+          "qty": 1
+        }
+      ],
+      "output": {
+        "item": "craft.tangerine_jar",
+        "qty": 1
+      },
+      "desc": "귤 4개와 동백꿀 1병으로 귤 정과 1병."
+    },
+    {
+      "id": "recipe.dried_persimmon",
+      "name": "곶감 말리기",
+      "facility": "slot.rack",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.persimmon",
+          "qty": 5
+        }
+      ],
+      "output": {
+        "item": "craft.dried_persimmon",
+        "qty": 2
+      },
+      "desc": "감 5개로 곶감 2줄. 두고두고 상하지 않습니다."
+    },
+    {
+      "id": "recipe.goat_cheese",
+      "name": "염소 치즈 굳히기",
+      "facility": "slot.kitchen",
+      "region": "region.mulbitnaru",
+      "unlock": {
+        "grade": "grade.g3"
+      },
+      "inputs": [
+        {
+          "item": "crop.goat_milk",
+          "qty": 3
+        }
+      ],
+      "output": {
+        "item": "craft.goat_cheese",
+        "qty": 1
+      },
+      "desc": "염소젖 3병으로 치즈 1덩이."
     }
   ]
 }

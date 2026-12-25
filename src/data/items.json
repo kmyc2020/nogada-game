@@ -2329,5 +2329,208 @@
     "rarity": "mythic",
     "keep": true,
     "note": "해 먹는 어둠이 토해 낸 해의 조각. 다 두드린 장비를 더 두드리거나, 다 자란 초전설 펫을 더 자라게 합니다"
+  },
+  {
+    "id": "crop.green_plum",
+    "name": "매실",
+    "emoji": "🟢",
+    "category": "crop",
+    "basePrice": 35,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.peach",
+    "name": "복숭아",
+    "emoji": "🍑",
+    "category": "crop",
+    "basePrice": 60,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.apple",
+    "name": "사과",
+    "emoji": "🍎",
+    "category": "crop",
+    "basePrice": 50,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.persimmon",
+    "name": "감",
+    "emoji": "🟠",
+    "category": "crop",
+    "basePrice": 45,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.tangerine",
+    "name": "귤",
+    "emoji": "🍊",
+    "category": "crop",
+    "basePrice": 50,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.hen_egg",
+    "name": "갓 낳은 달걀",
+    "emoji": "🥚",
+    "color": "#e8c9a0",
+    "category": "crop",
+    "basePrice": 30,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.goat_milk",
+    "name": "염소젖",
+    "emoji": "🥛",
+    "color": "#f4efe2",
+    "category": "crop",
+    "basePrice": 70,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.cow_milk",
+    "name": "우유",
+    "emoji": "🥛",
+    "color": "#fff8ee",
+    "category": "crop",
+    "basePrice": 140,
+    "perish": "fresh",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.gold_egg",
+    "name": "금빛 달걀",
+    "emoji": "🥚",
+    "color": "#f0b429",
+    "category": "crop",
+    "basePrice": 1500,
+    "volume": 1,
+    "tags": ["farm", "rare"],
+    "rarity": "rare",
+    "wild": true
+  },
+  {
+    "id": "crop.honey_rape",
+    "name": "유채꿀",
+    "emoji": "🍯",
+    "color": "#f6d33c",
+    "category": "crop",
+    "basePrice": 160,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.honey_acacia",
+    "name": "아카시아꿀",
+    "emoji": "🍯",
+    "color": "#f7ecc0",
+    "category": "crop",
+    "basePrice": 220,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.honey_buckwheat",
+    "name": "메밀꿀",
+    "emoji": "🍯",
+    "color": "#7a4a20",
+    "category": "crop",
+    "basePrice": 200,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.honey_camellia",
+    "name": "동백꿀",
+    "emoji": "🍯",
+    "color": "#d9584a",
+    "category": "crop",
+    "basePrice": 260,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "crop.honey_fruit",
+    "name": "과일꽃꿀",
+    "emoji": "🍯",
+    "color": "#f0a6b8",
+    "category": "crop",
+    "basePrice": 120,
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
+    "id": "craft.plum_jar",
+    "name": "매실청",
+    "emoji": "🫙",
+    "color": "#8fae3a",
+    "category": "craft",
+    "basePrice": 430,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.peach_jar",
+    "name": "복숭아 정과",
+    "emoji": "🫙",
+    "color": "#f2a07a",
+    "category": "craft",
+    "basePrice": 640,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.apple_jar",
+    "name": "사과 정과",
+    "emoji": "🫙",
+    "color": "#c9472e",
+    "category": "craft",
+    "basePrice": 560,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.tangerine_jar",
+    "name": "귤 정과",
+    "emoji": "🫙",
+    "color": "#f08c1a",
+    "category": "craft",
+    "basePrice": 640,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.dried_persimmon",
+    "name": "곶감",
+    "emoji": "🟤",
+    "category": "craft",
+    "basePrice": 165,
+    "volume": 1,
+    "tags": ["craft"]
+  },
+  {
+    "id": "craft.goat_cheese",
+    "name": "염소 치즈",
+    "emoji": "🧀",
+    "category": "craft",
+    "basePrice": 300,
+    "volume": 1,
+    "tags": ["craft"]
   }
 ]

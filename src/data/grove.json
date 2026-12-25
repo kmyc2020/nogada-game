@@ -1,0 +1,133 @@
+{
+  "note": "과수원·목장·벌치기 (M9-30e, IDEAS 13). 밭 창의 '뒤뜰'. every = 며칠마다 한 번, qty = 한 번에 몇 개, cap = 안 거두면 쌓이는 끝",
+  "unlock": {
+    "grade": "grade.g3"
+  },
+  "hours": 1,
+  "cap": 4,
+  "spots": 4,
+  "growDays": 5,
+  "trees": [
+    {
+      "id": "tree.plum",
+      "item": "crop.green_plum",
+      "name": "매실나무",
+      "season": "season.spring",
+      "price": 2000,
+      "qty": 4
+    },
+    {
+      "id": "tree.peach",
+      "item": "crop.peach",
+      "name": "복숭아나무",
+      "season": "season.summer",
+      "price": 3000,
+      "qty": 3
+    },
+    {
+      "id": "tree.apple",
+      "item": "crop.apple",
+      "name": "사과나무",
+      "season": "season.autumn",
+      "price": 2800,
+      "qty": 4
+    },
+    {
+      "id": "tree.persimmon",
+      "item": "crop.persimmon",
+      "name": "감나무",
+      "season": "season.autumn",
+      "price": 2500,
+      "qty": 4
+    },
+    {
+      "id": "tree.tangerine",
+      "item": "crop.tangerine",
+      "name": "귤나무",
+      "season": "season.winter",
+      "price": 3000,
+      "qty": 4
+    }
+  ],
+  "graftPrice": 800,
+  "pens": 6,
+  "animals": [
+    {
+      "id": "animal.hen",
+      "emoji": "🐔",
+      "name": "닭",
+      "item": "crop.hen_egg",
+      "price": 1500,
+      "every": 1,
+      "qty": 2,
+      "treasure": "crop.gold_egg"
+    },
+    {
+      "id": "animal.goat",
+      "emoji": "🐐",
+      "name": "염소",
+      "item": "crop.goat_milk",
+      "price": 3500,
+      "every": 2,
+      "qty": 2
+    },
+    {
+      "id": "animal.cow",
+      "emoji": "🐄",
+      "name": "소",
+      "item": "crop.cow_milk",
+      "price": 8000,
+      "every": 2,
+      "qty": 2
+    }
+  ],
+  "love": {
+    "stroke": 4,
+    "feed": 6,
+    "liked": 14,
+    "perHeart": 20,
+    "quality": [2, 4],
+    "treasureEvery": 10
+  },
+  "hives": 2,
+  "hivePrice": 2500,
+  "honeyEvery": 3,
+  "honeyQty": 2,
+  "beeFruit": 1,
+  "flowers": [
+    {
+      "id": "flower.rape",
+      "emoji": "🌼",
+      "name": "유채밭",
+      "item": "crop.honey_rape",
+      "season": "season.spring"
+    },
+    {
+      "id": "flower.acacia",
+      "emoji": "🌿",
+      "name": "아카시아",
+      "item": "crop.honey_acacia",
+      "season": "season.summer"
+    },
+    {
+      "id": "flower.buckwheat",
+      "emoji": "🌾",
+      "name": "메밀밭",
+      "item": "crop.honey_buckwheat",
+      "season": "season.autumn"
+    },
+    {
+      "id": "flower.camellia",
+      "emoji": "🌺",
+      "name": "동백",
+      "item": "crop.honey_camellia",
+      "season": "season.winter"
+    },
+    {
+      "id": "flower.fruit",
+      "emoji": "🌳",
+      "name": "과수원 옆",
+      "item": "crop.honey_fruit"
+    }
+  ]
+}

@@ -3,6 +3,22 @@
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
 import {
+  animalDef,
+  flowerDef,
+  fruitOn,
+  FULL_HEARTS,
+  giftOf,
+  groveGoods,
+  heartsOf,
+  honeyIn,
+  isGroveOpen,
+  likes,
+  maxLove,
+  scionsFor,
+  treeDef,
+  type Animal,
+} from './grove';
+import {
   addHandlers,
   outingOf,
   passMinutes,
@@ -495,6 +511,21 @@ function potItems(draft: GameState, picks: readonly Ingredient[], ctx: HandlerCo
       return ctx.reject('not-enough-items');
   }
   return picks.map((p) => p.itemId);
+}
+
+/** 뒤뜰에서 할 수 있는 때인지 보고 초안을 돌려준다 */
+function groveDraft(draft: GameState, ctx: HandlerContext): GameState {
+  if (!isGroveOpen(ctx.before, ctx.data)) return ctx.reject('locked');
+  if (ctx.before.player.regionId !== ctx.data.farm.region) return ctx.reject('wrong-region');
+  if (ctx.before.jobs.active) return ctx.reject('job-in-progress');
+  return draft;
+}
+
+function fonder(ctx: HandlerContext, a: Animal, love: number, liked: boolean): void {
+  const was = heartsOf(ctx.data, a);
+  a.love = Math.min(maxLove(ctx.data), a.love + love);
+  const hearts = heartsOf(ctx.data, a);
+  ctx.emit({ type: 'grove/closer', id: a.id, liked, hearts, up: hearts > was });
 }
 
 export const late: Omit<HandlerTable, keyof typeof early> = {
@@ -2290,6 +2321,131 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (before.cards.at) return ctx.reject('already-done');
     if (!isDeckReady(before, data, deck)) return ctx.reject('invalid-result');
     draft.cards.deck = { ...deck };
+  },
+  'grove/plant': (draft, { spot, kind }, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    const def = treeDef(data, kind);
+    if (!def || !Number.isInteger(spot) || spot < 0 || spot >= data.grove.spots)
+      return ctx.reject('unknown-spot');
+    if (grove.trees[spot]) return ctx.reject('no-free-plot');
+    if (before.player.money < def.price) return ctx.reject('not-enough-money');
+    spend(draft, def.price);
+    while (grove.trees.length <= spot) grove.trees.push(null);
+    const grown = before.clock.day + data.grove.growDays;
+    grove.trees[spot] = { kind, since: grown, grown, graft: null };
+  },
+  'grove/graft': (draft, { spot, kind }, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    if (!scionsFor(before, data, spot).some((t) => t.id === kind))
+      return ctx.reject('nothing-to-tend');
+    if (before.player.money < data.grove.graftPrice) return ctx.reject('not-enough-money');
+    spend(draft, data.grove.graftPrice);
+    grove.trees[spot]!.graft = { kind, since: before.clock.day };
+  },
+  'grove/fell': (draft, { spot }, ctx) => {
+    const { grove } = groveDraft(draft, ctx);
+    if (!grove.trees[spot]) return ctx.reject('nothing-here');
+    grove.trees[spot] = null;
+  },
+  'grove/buy': (draft, { kind, name }, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    const def = animalDef(data, kind);
+    if (!def) return ctx.reject('unknown-pet');
+    if (grove.animals.length >= data.grove.pens) return ctx.reject('pets-full');
+    if (before.player.money < def.price) return ctx.reject('not-enough-money');
+    spend(draft, def.price);
+    grove.animals.push({
+      id: grove.nextId++,
+      kind,
+      name: cleanName(name) ?? def.name,
+      love: 0,
+      since: before.clock.day,
+      made: 0,
+      stroked: 0,
+      fed: 0,
+      known: false,
+    });
+  },
+  'grove/name': (draft, { id, name }, ctx) => {
+    const { grove } = groveDraft(draft, ctx);
+    const a = grove.animals.find((x) => x.id === id);
+    if (!a) return ctx.reject('unknown-pet');
+    a.name = cleanName(name) ?? animalDef(ctx.data, a.kind)!.name;
+  },
+  // 이웃 농장으로 보낸다. 산 값의 반을 돌려받는다
+  'grove/part': (draft, { id }, ctx) => {
+    const { grove } = groveDraft(draft, ctx);
+    const a = grove.animals.find((x) => x.id === id);
+    if (!a) return ctx.reject('unknown-pet');
+    grove.animals = grove.animals.filter((x) => x.id !== id);
+    draft.player.money += Math.floor(animalDef(ctx.data, a.kind)!.price / 2);
+  },
+  'grove/stroke': (draft, { id }, ctx) => {
+    const { grove } = groveDraft(draft, ctx);
+    const a = grove.animals.find((x) => x.id === id);
+    if (!a) return ctx.reject('unknown-pet');
+    if (a.stroked === ctx.before.clock.day) return ctx.reject('already-done');
+    a.stroked = ctx.before.clock.day;
+    fonder(ctx, a, ctx.data.grove.love.stroke, false);
+  },
+  'grove/feed': (draft, { id, itemId }, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    const a = grove.animals.find((x) => x.id === id);
+    if (!a) return ctx.reject('unknown-pet');
+    if (a.fed === before.clock.day) return ctx.reject('already-done');
+    if (!data.farm.crops.some((c) => c.item === itemId)) return ctx.reject('pet-dislikes');
+    if (!removeFromInventory(draft.inventory, itemId, 1)) return ctx.reject('not-enough-items');
+    const liked = likes(before, data, a) === itemId;
+    a.fed = before.clock.day;
+    if (liked) a.known = true;
+    fonder(ctx, a, liked ? data.grove.love.liked : data.grove.love.feed, liked);
+  },
+  'grove/hive': (draft, { flower }, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    if (!flowerDef(data, flower)) return ctx.reject('unknown-spot');
+    if (grove.hives.length >= data.grove.hives) return ctx.reject('yard-max');
+    if (before.player.money < data.grove.hivePrice) return ctx.reject('not-enough-money');
+    spend(draft, data.grove.hivePrice);
+    grove.hives.push({ flower, since: before.clock.day });
+  },
+  // 옮기면 모으던 꿀은 두고 간다
+  'grove/move': (draft, { hive, flower }, ctx) => {
+    const { grove } = groveDraft(draft, ctx);
+    const h = grove.hives[hive];
+    if (!h || !flowerDef(ctx.data, flower) || h.flower === flower)
+      return ctx.reject('unknown-spot');
+    Object.assign(h, { flower, since: ctx.before.clock.day });
+  },
+  'grove/gather': (draft, _action, ctx) => {
+    const { data, before } = ctx;
+    const { grove } = groveDraft(draft, ctx);
+    const goods = groveGoods(before, data);
+    if (goods.length === 0) return ctx.reject('nothing-to-harvest');
+    if (!canSpendHours(before, data, data.grove.hours)) return ctx.reject('not-enough-time');
+    if (!canStoreHarvest(before, data, goods)) return ctx.reject('storage-full');
+    spendHours(draft, data, data.grove.hours);
+    for (const { itemId, qty, quality } of goods) {
+      addToInventory(draft.inventory, itemId, qty, 0, quality);
+      draft.stats[`harvested.${itemId}`] = (draft.stats[`harvested.${itemId}`] ?? 0) + qty;
+    }
+    before.grove.trees.forEach((t, i) => {
+      if (!t) return;
+      const to = grove.trees[i]!;
+      to.since = fruitOn(before, data, t).at;
+      if (t.graft) to.graft!.since = fruitOn(before, data, t.graft).at;
+    });
+    before.grove.animals.forEach((a, i) => {
+      const { n, at } = giftOf(before, data, a);
+      grove.animals[i]!.since = at;
+      if (heartsOf(data, a) === FULL_HEARTS) grove.animals[i]!.made += n;
+    });
+    before.grove.hives.forEach((h, i) => (grove.hives[i]!.since = honeyIn(before, data, h).at));
+    ctx.emit({ type: 'grove/gathered', items: goods });
   },
   'feud/enter': (draft, _action, ctx) => {
     const { data, before } = ctx;

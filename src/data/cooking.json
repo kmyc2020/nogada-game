@@ -52,10 +52,18 @@
     },
     {
       "id": "grain",
-      "name": "밥·알",
+      "name": "밥·알·젖",
       "emoji": "🍙",
       "categories": [],
-      "items": ["supply.riceball", "loot.acorn", "loot.egg"]
+      "items": [
+        "supply.riceball",
+        "loot.acorn",
+        "loot.egg",
+        "crop.hen_egg",
+        "crop.gold_egg",
+        "crop.goat_milk",
+        "crop.cow_milk"
+      ]
     }
   ],
   "tiers": [
@@ -388,7 +396,8 @@
           "fish.spotted_bass",
           "crop.frost_cabbage",
           "fish.lantern_squid",
-          "fish.black_sun_ray"
+          "fish.black_sun_ray",
+          "crop.tangerine"
         ]
       },
       {
@@ -429,7 +438,8 @@
           "herb.bell_mushroom",
           "sea.pattern_abalone",
           "fish.silver_hairtail",
-          "fish.old_ferryman"
+          "fish.old_ferryman",
+          "crop.persimmon"
         ]
       },
       {
@@ -449,7 +459,8 @@
           "herb.frost_moss",
           "herb.wild_ginseng",
           "fish.ink_porgy",
-          "herb.old_ginseng"
+          "herb.old_ginseng",
+          "crop.honey_buckwheat"
         ]
       },
       {
@@ -468,7 +479,9 @@
           "craft.spinach_namul",
           "fish.yellowtail",
           "fish.tuna",
-          "sea.star_urchin"
+          "sea.star_urchin",
+          "crop.goat_milk",
+          "crop.cow_milk"
         ]
       },
       {
@@ -486,7 +499,9 @@
           "craft.dried_radish",
           "craft.dried_rockfish",
           "herb.dried_mushroom",
-          "fish.black_porgy"
+          "fish.black_porgy",
+          "crop.hen_egg",
+          "crop.gold_egg"
         ]
       },
       {
@@ -508,7 +523,13 @@
           "crop.sun_cucumber",
           "crop.rainbow_melon",
           "fish.moon_bream",
-          "crop.red_moon_radish"
+          "crop.red_moon_radish",
+          "crop.peach",
+          "crop.apple",
+          "crop.honey_rape",
+          "crop.honey_acacia",
+          "crop.honey_camellia",
+          "crop.honey_fruit"
         ]
       },
       {
@@ -525,7 +546,8 @@
           "crop.flower_radish",
           "crop.snow_spinach",
           "herb.cloud_mushroom",
-          "herb.snow_elixir"
+          "herb.snow_elixir",
+          "crop.green_plum"
         ]
       }
     ],

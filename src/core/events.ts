@@ -406,6 +406,10 @@ export type GameEvent =
       hearts: number;
       tip: string | null;
     }
+  /** 뒤뜰에서 거뒀다(M9-30e) */
+  | { type: 'grove/gathered'; items: { itemId: string; qty: number; quality: number }[] }
+  /** 짐승과 정이 들었다. liked = 좋아하는 것을 먹었다, hearts = 지금 하트 */
+  | { type: 'grove/closer'; id: number; liked: boolean; hearts: number; up: boolean }
   /** 넉살과 하루 장사를 마쳤다(M9-30c). season = 이번에 그 철을 이겼다 */
   | {
       type: 'feud/finished';

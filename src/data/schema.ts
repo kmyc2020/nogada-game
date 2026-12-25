@@ -4982,6 +4982,75 @@ export const feudSchema = z.strictObject({
 });
 export type FeudConfig = z.infer<typeof feudSchema>;
 
+// ── grove.json: 과수원·목장·벌치기 (M9-30e, IDEAS 13) ─────────────
+export const groveSchema = z.strictObject({
+  note,
+  unlock: conditionSchema,
+  /** 모두 거두는 데 드는 시간 */
+  hours: dayNo,
+  /** 안 거두면 이만큼(번)까지만 쌓인다 */
+  cap: dayNo,
+  /** 나무 자리 */
+  spots: dayNo,
+  /** 묘목이 다 자라는 날 수 */
+  growDays: dayNo,
+  trees: z.array(
+    z.strictObject({
+      id: contentId,
+      item: contentId,
+      name,
+      season: contentId,
+      price: money,
+      /** 제철에 하루에 열리는 개수 */
+      qty: count,
+    }),
+  ),
+  graftPrice: money,
+  /** 기를 수 있는 짐승 수 */
+  pens: dayNo,
+  animals: z.array(
+    z.strictObject({
+      id: contentId,
+      emoji,
+      name,
+      item: contentId,
+      price: money,
+      every: dayNo,
+      qty: count,
+      /** 하트가 가득하면 가끔 주는 것 */
+      treasure: contentId.optional(),
+    }),
+  ),
+  love: z.strictObject({
+    /** 쓰다듬기·먹이기·좋아하는 것 먹이기로 하루에 오르는 정 */
+    stroke: count,
+    feed: count,
+    liked: count,
+    perHeart: dayNo,
+    /** 하트가 이만큼이면 품질이 한 단계씩 오른다 */
+    quality: z.array(dayNo),
+    /** 하트가 가득한 뒤 이만큼(번)마다 하나 */
+    treasureEvery: dayNo,
+  }),
+  hives: dayNo,
+  hivePrice: money,
+  honeyEvery: dayNo,
+  honeyQty: count,
+  /** 과수원 옆 벌통 하나가 나무마다 더 맺게 하는 개수 */
+  beeFruit: count,
+  flowers: z.array(
+    z.strictObject({
+      id: contentId,
+      emoji,
+      name,
+      item: contentId,
+      /** 없으면 다 자란 나무가 있는 동안 늘 핀다 */
+      season: contentId.optional(),
+    }),
+  ),
+});
+export type GroveConfig = z.infer<typeof groveSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5117,6 +5186,7 @@ export interface RawGameData {
   cards: unknown;
   tavern: unknown;
   feud: unknown;
+  grove: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5172,5 +5242,6 @@ export const FILE_SCHEMAS = {
   cards: cardsSchema,
   tavern: tavernSchema,
   feud: feudSchema,
+  grove: groveSchema,
   ring: ringSchema,
 } as const;

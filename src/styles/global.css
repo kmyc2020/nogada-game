@@ -3094,6 +3094,70 @@ a {
 }
 
 .growth,
+.grove {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 3px solid #8a5a2f;
+  border-radius: 14px;
+}
+
+.grove__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 298;
+}
+
+.grove__spot {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.grove__spot.is-on {
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: 0 0 0 2px #d9a441;
+}
+
+/* 자리를 누르면 아래 설명의 머리가 보이게 한다. 마당도 함께 보인다 */
+.grove__peek {
+  height: 0;
+  margin: 0;
+  scroll-margin-bottom: 230px;
+}
+
+.grove__ready {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d9384a;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.grove__name {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(255 249 233 / 0.85);
+  color: #4a3524;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
 .mirror__level {
   display: grid;
   grid-template-columns: auto 1fr auto;

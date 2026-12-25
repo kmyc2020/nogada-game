@@ -173,6 +173,7 @@ export function xpFrom(
       }
     } else if (e.type === 'abyss/cleared') n += floorXp(e.floor);
     else if (e.type === 'tavern/finished') n += e.hits > 0 ? xp.happening : 0;
+    else if (e.type === 'grove/gathered') n += xp.happening;
     else if (e.type === 'auction/finished') n += e.gain > 0 ? xp.happening : 0;
     else if (e.type === 'feud/finished') n += e.season ? xp.boss : e.won ? xp.happening : 0;
     else if (e.type === 'fair/finished') n += e.won ? xp.boss : xp.happening;

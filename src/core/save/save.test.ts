@@ -12,6 +12,7 @@ import { NEW_GUESTS } from '../guests';
 import { NEW_CARDS } from '../cards';
 import { NEW_TAVERN } from '../tavern';
 import { NEW_FEUD } from '../feud';
+import { NEW_GROVE } from '../grove';
 import { NEW_EXAMS } from '../exams';
 import { NEW_WATCH } from '../watchNight';
 import { reduce } from '../reducer';
@@ -498,6 +499,7 @@ describe('마이그레이션', () => {
     expect(fixtureOf(53).state.cards).toEqual(NEW_CARDS);
     expect(fixtureOf(55).state.tavern).toEqual(NEW_TAVERN);
     expect(fixtureOf(56).state.feud).toEqual(NEW_FEUD);
+    expect(fixtureOf(57).state.grove).toEqual(NEW_GROVE);
   });
 
   it('v54 저장은 까다로운 손님을 아직 못 만난 채 이어진다(M9-30a)', () => {

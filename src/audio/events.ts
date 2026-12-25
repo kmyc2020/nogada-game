@@ -31,6 +31,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'project/funded',
       'project/delivered',
       'farm/harvested',
+      'grove/gathered',
       'travel/arrived',
     ],
   ],
@@ -57,7 +58,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'bank/repaid',
     ],
   ],
-  ['item', ['field/picked', 'cook/made', 'farm/sown', 'neighbor/shown']],
+  ['item', ['field/picked', 'cook/made', 'farm/sown', 'neighbor/shown', 'grove/closer']],
   ['no', ['action/rejected']],
 ];
 

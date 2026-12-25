@@ -20,6 +20,7 @@ import {
   witherDay,
 } from '../../core/farm';
 import { hasTrick } from '../../core/fame';
+import { groveGoods, isGroveOpen } from '../../core/grove';
 import { harvestLater } from '../../core/legends';
 import { isUnlocked } from '../../core/progression';
 import { hoursLeft, itemCount } from '../../core/selectors';
@@ -47,6 +48,8 @@ import {
   type WindowProps,
   legendLines,
 } from '../village/kit';
+import { groveText } from '../groveText';
+import { GroveView } from './grove';
 import { Supplies } from './tools';
 import { townText } from '../townText';
 
@@ -59,7 +62,9 @@ export function FarmWindow({ state, data }: WindowProps) {
   const jobs = useJobs();
   const later = harvestLater(state, data);
   const [asked] = useState(() => takePrefill('mix'));
-  const [tab, setTab] = useState<'field' | 'sow' | 'moss'>(asked ? 'sow' : 'field');
+  const [tab, setTab] = useState<'field' | 'sow' | 'moss' | 'grove'>(() =>
+    asked ? 'sow' : (takePrefill('farm') ?? 'field'),
+  );
   const [cropId, setCropId] = useState<string | null>(asked?.cropId ?? null);
   const [mateId, setMateId] = useState<string | null>(asked?.mate ?? null);
   const [feed, setFeed] = useState(false);
@@ -185,10 +190,21 @@ export function FarmWindow({ state, data }: WindowProps) {
           ...(mossOpen
             ? [{ id: 'moss' as const, emoji: '🧺', label: tf.tabs.moss, badge: mossHave }]
             : []),
+          ...(isGroveOpen(state, data)
+            ? [
+                {
+                  id: 'grove' as const,
+                  emoji: '🌳',
+                  label: groveText.tab,
+                  badge: groveGoods(state, data).length,
+                },
+              ]
+            : []),
         ]}
         value={tab}
         onChange={setTab}
       />
+      {tab === 'grove' && <GroveView state={state} data={data} />}
       {tab === 'moss' && <Supplies state={state} data={data} at="farm" />}
       {tab === 'field' && (
         <>
