@@ -50,7 +50,7 @@ Promise.all([
                               ? import('./ui/try/TryDuel').then((m) => m.TryDuel)
                               : /^ring(\.|$)/.test(trying ?? '')
                                 ? import('./ui/try/TryRing').then((m) => m.TryRing)
-                                : /^(today\..+|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
+                                : /^((today|affair)\..+|own|grove|crew|grand|house|backed|forge|arms|wear|bag|posts|repair|work|gems|alloy|name|cook|promote|nursery|care|favor|fly|spa|team|legend|bonfire|egg|mythic|awaken|searoad|dragon(\.egg)?|sky(\.full)?|fairday|room|robe|sun|ledger(\.full)?)$/.test(
                                       trying ?? '',
                                     )
                                   ? import('./ui/try/TryVillage').then((m) => m.TryVillage)

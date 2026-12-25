@@ -481,7 +481,8 @@ export interface TargetCheck {
   pass: boolean;
 }
 
-export const isJudged = (t: Target, days: number) => !t.minDays || days >= t.minDays;
+export const judgedFrom = (t: Target) => Math.max(t.minDays ?? 0, t.atDay ?? 0);
+export const isJudged = (t: Target, days: number) => days >= judgedFrom(t);
 
 export function evaluate(
   data: GameData,

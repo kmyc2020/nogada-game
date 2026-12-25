@@ -714,6 +714,7 @@ TypeScript + Preact + Vite + Canvas 2D. 창·표가 많아 선언형 화면이 �
 | tsx | 개발 | Node에서 TS 시뮬레이터 실행 | |
 | prettier | 개발 | 코드 포맷 | |
 
+- 내려받는 크기: 첫 화면 코드 200KB, 콘텐츠 데이터 120KB(gzip, `check:bundle`). 콘텐츠는 2026-12-25에 100 → 120: 20단계의 놀이마다 데이터가 1~3KB씩 늘고, 한 번 받으면 저장되어 다음부터는 받지 않는다. 글은 뒤에 받는 묶음에 둔다
 - ESLint는 코드가 커지면 도입을 검토한다. 새 의존성은 이 표에 이유와 함께 추가한다.
 
 ---
@@ -927,7 +928,8 @@ interface MinigameHandle<Result> {
 - [x] M9-30e 과수원·목장·벌치기(13, v1.12.0, 저장 58 `grove`). 밭 창의 '뒤뜰' 탭. 규칙 `core/grove.ts`, 그림 `ui/windows/groveArt.ts`, 맛보기 `?try=grove`
 - [x] M9-30f 일꾼 이름과 사연(14가)·큰장 자리(15가)·밑천 대기(15다)·내 상단(15나) (v1.13.0, 저장 59 `trade`와 일꾼 `who`). 규칙 `core/workers`·`core/trade`, 수치 `trade.json`, 글 `ui/crewText`·`tradeText`, 맛보기 `?try=crew`·`grand`·`house`·`backed`·`road.caravan`
 - [x] M9-30g 짧은 일 스물네 가지(11가)와 철마다 있는 일 여덟(11다) (v1.14.0, 저장 그대로). 놀이판 규칙 `core/chorePlay.ts`, 그림 `minigames/chore/`, 글 `ui/choreText.ts`, 마을에서 하는 일 `world/happening.ts`, 맛보기 `?try=chore`·`today.<이름>`
-- [ ] M9-30h 이어지는 사건(11나) → 수수께끼(24나)·풍경 그림(24가)·야시장(33가)
+- [x] M9-30h 며칠 이어지는 사건 여섯(11나) (v1.14.1, 저장 60 `affair`). 갈래 `data/affairs.json`, 규칙 `core/affairs.ts`, 말 `ui/affairText.ts`, 창과 그림 `windows/affair*.ts(x)`, 맛보기 `?try=affair.<이름>[.<단계>]`
+- [ ] M9-30i 수수께끼(24나)·풍경 그림(24가)·야시장(33가)
 - [ ] M9-31 20단계 완성본을 GitHub Releases에서 내려받기: 안드로이드 APK와 PC 프로그램(사용자 요청, 2026-12-25). 저장은 웹판과 따로라 내보내기·가져오기를 안내한다. **끝나면 멈추고 알린다**
 
 **4단계 사람과 집** (32~63시간)

@@ -46,6 +46,7 @@ import tavern from './tavern.json';
 import feud from './feud.json';
 import grove from './grove.json';
 import trade from './trade.json';
+import affairs from './affairs.json';
 import ring from './ring.json';
 import type { RawGameData } from './schema';
 
@@ -86,6 +87,7 @@ export const rawGameData: RawGameData = {
   feud,
   grove,
   trade,
+  affairs,
   ring,
   legends,
   maps,

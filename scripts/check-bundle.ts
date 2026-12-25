@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const LIMIT_KB = 200;
-const DATA_LIMIT_KB = 100;
+const DATA_LIMIT_KB = 120;
 const dist = join(import.meta.dirname, '..', 'dist');
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const files = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'));

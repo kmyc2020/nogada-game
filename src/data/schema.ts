@@ -5179,6 +5179,53 @@ export const tradeSchema = z.strictObject({
 });
 export type TradeConfig = z.infer<typeof tradeSchema>;
 
+// ── affairs.json: 며칠 이어지는 사건 (M9-30h, IDEAS 11나) ─────────────
+const affairGood = z.strictObject({ item: contentId, qty: count });
+const affairPick = z.strictObject({
+  /** 다음 단계. now면 그날 바로, 아니면 다음 날 */
+  to: key.optional(),
+  now: z.literal(true).optional(),
+  /** 이렇게 끝난다 */
+  end: key.optional(),
+  give: affairGood.optional(),
+  /** 내는 돈(몫의 배) */
+  pay: count.optional(),
+  /** 짧은 놀이판을 풀어야 한다. skin은 그 판의 그림 */
+  board: z.enum(CHORE_BOARDS).optional(),
+  skin: key.optional(),
+});
+export type AffairPick = z.infer<typeof affairPick>;
+const affairStep = z.strictObject({ at: point, emoji, picks: z.array(affairPick).min(1).max(3) });
+export type AffairStep = z.infer<typeof affairStep>;
+const affairSchema = z.strictObject({
+  id: contentId,
+  name,
+  emoji,
+  look: lookSchema,
+  start: key,
+  steps: z.record(key, affairStep),
+  /** 끝: 돈(몫의 배)·평판·물건, 마을에 남는 것 */
+  ends: z.record(
+    key,
+    z.strictObject({
+      pay: count,
+      reputation: z.number().int().nonnegative(),
+      item: affairGood.optional(),
+      keep: z.strictObject({ emoji, at: point }).optional(),
+    }),
+  ),
+});
+export type AffairDef = z.infer<typeof affairSchema>;
+/** fromDay: 첫 사건이 생기는 날. restDays: 끝난 뒤 쉬는 날. pay: 등급마다의 돈 한 몫 */
+export const affairsSchema = z.strictObject({
+  region: contentId,
+  fromDay: count,
+  restDays: count,
+  pay: z.array(money).min(1),
+  list: z.array(affairSchema).min(1),
+});
+export type AffairsConfig = z.infer<typeof affairsSchema>;
+
 export type TavernConfig = z.infer<typeof tavernSchema>;
 export type Patron = TavernConfig['patrons'][number];
 export type PatronNeed = Patron['needs'][number];
@@ -5316,6 +5363,7 @@ export interface RawGameData {
   feud: unknown;
   grove: unknown;
   trade: unknown;
+  affairs: unknown;
   ring: unknown;
   fame: unknown;
   legends: unknown;
@@ -5373,5 +5421,6 @@ export const FILE_SCHEMAS = {
   feud: feudSchema,
   grove: groveSchema,
   trade: tradeSchema,
+  affairs: affairsSchema,
   ring: ringSchema,
 } as const;

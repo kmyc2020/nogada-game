@@ -224,3 +224,34 @@ test('창고에 자리가 없으면 판을 풀기 전에 알려 준다(M9-30g)',
   await expect(page.getByTestId('toast')).toContainText('창고');
   await expect(page.getByTestId('play')).toHaveCount(0);
 });
+
+test('이어지는 사건: 이야기를 듣고 고르면 이어지고, 끝나면 마을에 남는다', async ({ page }) => {
+  await setup(page, {
+    day: 12,
+    inventory: [{ itemId: 'supply.riceball', qty: 2, age: 0, quality: 0 }],
+  });
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.affair = { id: 'affair.boat', step: 'found', day: 12, ended: {} };
+    api.replaceState(s);
+  });
+  await expect(page.getByTestId('todo')).toContainText('배');
+  await page.evaluate(() => window.__nogadaTest!.world.warp('@affair'));
+  await page.getByTestId('act-use').click();
+  await expect(page.getByTestId('affair-say')).toContainText('발목');
+  // 창이 열린 동안 마을은 멈춘다
+  const at = () => page.evaluate(() => window.__nogadaTest!.world.position());
+  const before = await at();
+  await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('ArrowLeft');
+  expect(await at()).toEqual(before);
+  // 이어 누른 키로 모르고 고르지 않게 닫기에 초점이 있다
+  await expect(page.getByTestId('affair-close')).toBeFocused();
+  await page.getByTestId('affair-pick-0').click();
+  await expect(page.getByTestId('affair-end')).toContainText('마을에 남았어요');
+  expect((await gameState(page)).affair.ended).toEqual({ 'affair.boat': 'home' });
+  await page.getByTestId('affair-close').click();
+  await expect(page.getByTestId('affair')).toHaveCount(0);
+});

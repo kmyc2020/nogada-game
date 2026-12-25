@@ -59,6 +59,7 @@ import { cookTier } from '../src/core/fame';
 import { gemOf, gemsIn, pairOf, socketsOf } from '../src/core/gems';
 import { petLevel, treatWay, petsOf } from '../src/core/pets';
 import { playFire } from '../src/core/testing/cookBot';
+import { affairBlock, affairHere } from '../src/core/affairs';
 import { barterDeals, happeningHere, happeningParts, isTwisted } from '../src/core/happenings';
 import { playCarry } from './carryBot';
 import { playDive } from './diveBot';
@@ -1024,6 +1025,18 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
         rec.happenings += 1;
         for (const i of e.items) noteGot(i.itemId, i.qty);
       }
+    }
+  };
+
+  /** 이어지는 사건(M9-30h): 하루에 볼 수 있는 데까지, 할 수 있는 첫째 것을 고른다 */
+  const doAffair = () => {
+    for (let k = 0; k < 6; k++) {
+      const here = affairHere(state, data);
+      if (!here) return;
+      const pick = here.step.picks.findIndex((p) => !affairBlock(state, data, here.def, p));
+      if (pick < 0) return;
+      for (const e of act({ type: 'affair/pick', step: state.affair.step, pick }))
+        if (e.type === 'affair/ended') for (const i of e.items) noteGot(i.itemId, i.qty);
     }
   };
 
@@ -2152,6 +2165,7 @@ export function runOne(data: GameData, opts: RunOptions): RunRecord {
     } else {
       if (invests && state.player.regionId !== home) goHome();
       doHappening();
+      doAffair();
       doFavors();
       if (invests) eatMeal();
       acceptQuests();

@@ -600,6 +600,12 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       }),
     ),
   }),
+  affair: z.strictObject({
+    id: z.nullable(z.string()),
+    step: z.string(),
+    day: nonNeg,
+    ended: z.record(z.string(), z.string()),
+  }),
 
   ring: z.strictObject({
     bouts: nonNeg,

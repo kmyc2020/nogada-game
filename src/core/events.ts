@@ -335,6 +335,16 @@ export type GameEvent =
       items: { itemId: string; qty: number }[];
       reputation: number;
     }
+  /** 이어지는 사건(M9-30h): 다음 단계로(now면 그날 바로) / 끝났다 */
+  | { type: 'affair/moved'; id: string; step: string; now: boolean }
+  | {
+      type: 'affair/ended';
+      id: string;
+      end: string;
+      money: number;
+      items: { itemId: string; qty: number }[];
+      reputation: number;
+    }
   /** 이웃의 부탁을 들었다 / 들어줬다(step = 지금까지 들어준 수, finished = 마지막 부탁) */
   | { type: 'neighbor/heard'; id: string; step: number }
   /** 호감이 올랐다. hearts = 하트가 새로 찼으면 그 수 (M8-07e) */

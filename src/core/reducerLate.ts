@@ -228,6 +228,7 @@ import {
 import { forgetBlock, freeOwnSlot, makeOwn, OWN_FIRE, ownSlotOf, renamed } from './ownDish';
 import { isFury, isOwnSky, isSealed } from './hunts';
 import { rollHappening } from './happenings';
+import { affairBlock, affairHere, affairShare, rollAffair } from './affairs';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
 import {
@@ -347,6 +348,7 @@ function meetByFight(draft: GameState, ctx: HandlerContext, foeId: string, ownSk
 function endDay(draft: GameState, ctx: HandlerContext): void {
   for (const event of settleDay(draft, ctx.data, SETTLE_STEPS)) ctx.emit(event);
   draft.happening = rollHappening(draft, ctx.data);
+  draft.affair = rollAffair(draft, ctx.data);
 }
 
 /** 창고에서 꺼내 쓰고 쓴 것으로 적는다 */
@@ -2495,6 +2497,50 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     a.name = cleanName(name) ?? animalDef(ctx.data, a.kind)!.name;
   },
   // 이웃 농장으로 보낸다. 산 값의 반을 돌려받는다
+  'affair/pick': (draft, { step, pick }, ctx) => {
+    const { before, data } = ctx;
+    if (before.jobs.active) return ctx.reject('job-in-progress');
+    const here = affairHere(before, data);
+    const chosen = here && before.affair.step === step ? here.step.picks[pick] : undefined;
+    if (!here || !chosen) return ctx.reject('no-happening');
+    const { def } = here;
+    const block = affairBlock(before, data, def, chosen);
+    if (block) return ctx.reject(block);
+    const { give } = chosen;
+    if (give) removeFromInventory(draft.inventory, give.item, give.qty, (l) => usableLot(data, l));
+    if (chosen.pay) spend(draft, chosen.pay * affairShare(before, data));
+    const { day } = before.clock;
+    if (chosen.to) {
+      const now = !!chosen.now;
+      draft.affair = { ...before.affair, step: chosen.to, day: now ? day : day + 1 };
+      ctx.emit({ type: 'affair/moved', id: def.id, step: chosen.to, now });
+      return;
+    }
+    const end = def.ends[chosen.end!]!;
+    const money = end.pay * affairShare(before, data);
+    earn(draft, money);
+    const items = end.item ? [{ itemId: end.item.item, qty: end.item.qty }] : [];
+    for (const { itemId, qty } of items) {
+      addToInventory(draft.inventory, itemId, qty);
+      draft.stats[`found.${itemId}`] = (draft.stats[`found.${itemId}`] ?? 0) + qty;
+    }
+    const was = before.player.reputation;
+    if (end.reputation) changeReputation(draft, data, end.reputation);
+    draft.affair = {
+      id: null,
+      step: '',
+      day: day + data.affairs.restDays + 1,
+      ended: { ...before.affair.ended, [def.id]: chosen.end! },
+    };
+    ctx.emit({
+      type: 'affair/ended',
+      id: def.id,
+      end: chosen.end!,
+      money,
+      items,
+      reputation: draft.player.reputation - was,
+    });
+  },
   'grove/part': (draft, { id }, ctx) => {
     const { grove } = groveDraft(draft, ctx);
     const a = grove.animals.find((x) => x.id === id);

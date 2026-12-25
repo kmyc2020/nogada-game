@@ -711,6 +711,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v59 → v60: 며칠 이어지는 사건(M9-30h). 다음 날 아침부터 하나씩 생긴다
+  59: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 60 },
+    affair: { id: null, step: '', day: 0, ended: {} },
+  }),
 };
 
 export class MigrationError extends Error {

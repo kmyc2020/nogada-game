@@ -18,6 +18,7 @@ import { getGameData } from '../src/data';
 import {
   evaluate,
   isJudged,
+  judgedFrom,
   measureStatic,
   runShard,
   runSim,
@@ -179,7 +180,7 @@ for (const c of checks) {
   const value = Number.isFinite(c.value) ? Number(c.value.toFixed(3)) : c.value;
   console.log(`${c.pass ? '통과' : '실패'}  ${c.target.label}: ${value}`);
 }
-for (const t of skipped) console.log(`건너뜀  ${t.label}: ${t.minDays}일 이상 시뮬에서 판정`);
+for (const t of skipped) console.log(`건너뜀  ${t.label}: ${judgedFrom(t)}일 이상 시뮬에서 판정`);
 console.log(
   `시뮬 ${quick ? '빠른 모드' : '전체'}: 시드 ${options.seeds} × ${options.days}일, ${result.runs.length}회, ${seconds()}초 → sim/out/summary.md`,
 );

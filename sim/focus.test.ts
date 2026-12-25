@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../src/data';
-import { dealTasks, runSim, simTasks } from './evaluate';
+import { dealTasks, isJudged, judgedFrom, runSim, simTasks } from './evaluate';
 import { focusOptions, focusRows, perRun, spread } from './focus';
 import { profiles, targets } from './schema';
 
@@ -26,10 +26,15 @@ describe('맞춤 시뮬', () => {
   it('모든 목표를 하나씩 골라도 판정할 수 있는 설정이 나온다', () => {
     for (const t of targets) {
       const o = focusOptions([t], []);
-      expect(o.days, t.id).toBeGreaterThanOrEqual(t.minDays ?? 1);
+      expect(o.days, t.id).toBeGreaterThanOrEqual(Math.max(1, judgedFrom(t)));
       const work = (o.bots ?? []).length + (o.endings ?? []).length + (o.recoverySeeds ?? 0);
       expect(work + (o.hourlyRounds ?? 0), t.id).toBeGreaterThan(0);
     }
+  });
+
+  it('60일째 값은 60일을 돌린 시뮬에서만 판정한다', () => {
+    const t = pick('dominance.saver')[0]!;
+    expect([16, 59, 60, 80].map((d) => isJudged(t, d))).toEqual([false, false, true, true]);
   });
 
   it('값·흔들리는 범위·판마다 값을 보이고, 시드가 적으면 알린다', () => {

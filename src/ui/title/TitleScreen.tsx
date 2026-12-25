@@ -64,6 +64,7 @@ function Scenery({ data, state }: { data: GameData; state: GameState }) {
       onTarget: noop,
       onHappening: noop,
       onTrade: noop,
+      onAffair: noop,
       onNeighbor: noop,
     });
     return () => world.destroy();

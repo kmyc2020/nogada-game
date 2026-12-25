@@ -729,8 +729,22 @@ const today = (name: string, data: GameData): Preset => ({
   },
 });
 
+/** `?try=affair.<이름>[.<단계>]`: 그 이어지는 사건의 앞(M9-30h). 드는 물건은 넉넉히 준다 */
+const affair = (name: string, data: GameData): Preset => ({
+  place: '',
+  prepare(s) {
+    const [, id, step] = name.split('.');
+    const def = data.affairs.list.find((a) => a.id === `affair.${id}`) ?? data.affairs.list[0]!;
+    s.affair = { id: def.id, step: step ?? def.start, day: s.clock.day, ended: {} };
+    for (const { picks } of Object.values(def.steps))
+      for (const { give } of picks) if (give) addToInventory(s.inventory, give.item, give.qty);
+  },
+});
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
-  const preset = PRESETS[fieldId ?? ''] ?? today(fieldId ?? '', data);
+  const preset =
+    PRESETS[fieldId ?? ''] ??
+    (fieldId?.startsWith('affair.') ? affair : today)(fieldId ?? '', data);
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

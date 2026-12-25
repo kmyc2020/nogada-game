@@ -25,6 +25,7 @@ export const villageText = {
       help: '거들기',
       find: '찾았다!',
       lead: '데려가기',
+      listen: '이야기 듣기',
     },
   },
   /** 오늘의 일(M8-01) */

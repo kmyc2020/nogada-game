@@ -204,6 +204,8 @@ export type Action =
   | { type: 'project/deliver'; projectId: string; need: number; qty: number }
   /** 오늘의 일 (M8-01, 시간을 쓰지 않음): 마을에서 하는 일의 조각 하나 */
   | { type: 'happening/do'; part: number }
+  /** 이어지는 사건에서 고른다(M9-30h). step은 보고 있던 단계 */
+  | { type: 'affair/pick'; step: string; pick: number }
   /** 이웃 (M8-01, 시간을 쓰지 않음): 부탁을 듣는다 / 부탁 물건을 건넨다 */
   | { type: 'neighbor/hear'; id: string }
   | { type: 'neighbor/help'; id: string }

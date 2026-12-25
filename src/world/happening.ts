@@ -2,6 +2,7 @@
  * 마을에 놓인 오늘의 일 (M8-01): 버섯·떠돌이 장수·까치·송아지·궤짝을 그리고 움직인다.
  * 규칙과 보상은 코어(`happening/do`)가 맡고, 여기서는 손이 닿았는지만 보고 `onDo`로 알린다.
  */
+import type { Look } from '../data';
 import type { Ctx } from '../gfx/figure';
 import { drawFigure, shadow } from '../gfx/figure';
 import { drawPet } from '../gfx/pet';
@@ -21,7 +22,8 @@ export type HappeningKind =
   | 'board'
   | 'gather'
   | 'hide'
-  | 'lead';
+  | 'lead'
+  | 'tale';
 
 /** 마을 그림에 필요한 오늘의 일 */
 export interface HappeningView {
@@ -35,6 +37,8 @@ export interface HappeningView {
   done: number[];
   /** 손댈 것이 남았는지(노가다를 바꾸는 일은 아직 안 해 봤는지) */
   open: boolean;
+  /** 기다리는 사람의 차림 */
+  look?: Look;
   /** 까치가 옮겨 앉는 지붕 */
   perches: Point[];
   /** 송아지 울타리, 또는 데려다줄 깃발 */
@@ -53,11 +57,14 @@ export interface HappeningView {
 
 /** `walkTo`에 주면 오늘의 일이 있는 곳으로 간다 */
 export const HAPPENING_GOAL = '@happening';
+/** 이어지는 사건(M9-30h) */
+export const AFFAIR_GOAL = '@affair';
 
 /** 오른쪽 아래 '사용'이 하는 일 */
-export type HappeningVerb = 'pick' | 'trade' | 'hit' | 'aim' | 'help' | 'find' | 'lead';
+export type HappeningVerb = 'pick' | 'trade' | 'hit' | 'aim' | 'help' | 'find' | 'lead' | 'listen';
 /** 그 자리에서 창이나 판을 여는 일 */
-export const opensWindow = (verb: HappeningVerb): boolean => verb === 'trade' || verb === 'help';
+export const opensWindow = (verb: HappeningVerb): boolean =>
+  verb === 'trade' || verb === 'help' || verb === 'listen';
 
 export interface HappeningHost {
   map(): WalkMap;
@@ -169,6 +176,7 @@ export function createHappening(host: HappeningHost) {
     }
     const d = dist(view);
     if (kind === 'board' && d < REACH + 12 && view.open) return { verb: 'help', part: 0, d };
+    if (kind === 'tale' && d < REACH + 12) return { verb: 'listen', part: 0, d };
     if (kind === 'lead' && open(0) && !guest.on && dist(guest) < REACH + 12)
       return { verb: 'lead', part: 0, d: dist(guest) };
     if (kind === 'barter' && d < REACH + 12 && view.open) return { verb: 'trade', part: 0, d };
@@ -424,7 +432,8 @@ export function createHappening(host: HappeningHost) {
             },
           });
         }
-      if (v.kind === 'board') out.push({ y: v.y + 12, draw: () => drawAsker(g, v, now) });
+      if (v.kind === 'board' || v.kind === 'tale')
+        out.push({ y: v.y + 12, draw: () => drawAsker(g, v, now) });
       if (v.kind === 'hide') out.push(...hiders(g, v, now));
       if (v.kind === 'lead' && v.pen) {
         const { pen } = v;
@@ -551,13 +560,19 @@ function drawAsker(g: Ctx, v: HappeningView, now: number) {
   shadow(g, v.x, v.y + 13, 11);
   g.save();
   g.translate(v.x, v.y);
-  drawFigure(
-    g,
-    { shirt: '#8a6b3d', hat: 'none' },
-    { look: v.open ? Math.sin(now / 1500) : 0.8, blink: Math.sin(now / 700) > 0.985 },
-  );
+  drawFigure(g, v.look ?? { shirt: '#8a6b3d', hat: 'none' }, {
+    look: v.open ? Math.sin(now / 1500) : 0.8,
+    blink: Math.sin(now / 700) > 0.985,
+  });
   g.restore();
-  if (v.open) emoji(g, '❗', v.x, v.y - 40 + (isCalm() ? 0 : Math.sin(now / 260) * 2), 17);
+  if (v.open)
+    emoji(
+      g,
+      v.kind === 'tale' ? '💬' : '❗',
+      v.x,
+      v.y - 40 + (isCalm() ? 0 : Math.sin(now / 260) * 2),
+      17,
+    );
 }
 
 /** 아이가 숨은 덤불 */

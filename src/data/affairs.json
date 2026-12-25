@@ -1,0 +1,847 @@
+{
+  "region": "region.mulbitnaru",
+  "fromDay": 8,
+  "restDays": 5,
+  "pay": [150, 350, 900, 2200, 4500, 8000],
+  "list": [
+    {
+      "id": "affair.boat",
+      "name": "주인 없는 배",
+      "emoji": "🛶",
+      "look": {
+        "shirt": "#4f6f8a",
+        "hat": "straw",
+        "beard": true
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [600, 852],
+          "emoji": "🛶",
+          "picks": [
+            {
+              "to": "b",
+              "now": true
+            },
+            {
+              "to": "leak"
+            }
+          ]
+        },
+        "b": {
+          "at": [600, 852],
+          "emoji": "👶",
+          "picks": [
+            {
+              "to": "wife"
+            },
+            {
+              "to": "night"
+            }
+          ]
+        },
+        "leak": {
+          "at": [600, 852],
+          "emoji": "💧",
+          "picks": [
+            {
+              "to": "night",
+              "board": "fit",
+              "skin": "wall"
+            },
+            {
+              "end": "sunk"
+            }
+          ]
+        },
+        "night": {
+          "at": [804, 876],
+          "emoji": "👣",
+          "picks": [
+            {
+              "to": "found",
+              "now": true
+            },
+            {
+              "end": "fled"
+            }
+          ]
+        },
+        "wife": {
+          "at": [720, 732],
+          "emoji": "🧕",
+          "picks": [
+            {
+              "to": "found",
+              "now": true
+            },
+            {
+              "to": "lights",
+              "give": {
+                "item": "ore.coal",
+                "qty": 3
+              }
+            }
+          ]
+        },
+        "lights": {
+          "at": [804, 876],
+          "emoji": "🔥",
+          "picks": [
+            {
+              "end": "home"
+            }
+          ]
+        },
+        "found": {
+          "at": [804, 876],
+          "emoji": "🌾",
+          "picks": [
+            {
+              "end": "home",
+              "give": {
+                "item": "supply.riceball",
+                "qty": 2
+              }
+            },
+            {
+              "end": "carry"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "home": {
+          "pay": 3,
+          "reputation": 2,
+          "keep": {
+            "emoji": "⛵",
+            "at": [560, 948]
+          }
+        },
+        "carry": {
+          "pay": 2,
+          "reputation": 3,
+          "item": {
+            "item": "supply.herbtea",
+            "qty": 3
+          }
+        },
+        "sunk": {
+          "pay": 1,
+          "reputation": 0,
+          "item": {
+            "item": "junk.driftwood",
+            "qty": 6
+          }
+        },
+        "fled": {
+          "pay": 1,
+          "reputation": 0
+        }
+      }
+    },
+    {
+      "id": "affair.pup",
+      "name": "비 맞은 강아지",
+      "emoji": "🐕",
+      "look": {
+        "shirt": "#b5703f",
+        "hat": "none"
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [504, 396],
+          "emoji": "🐕",
+          "picks": [
+            {
+              "to": "trust",
+              "give": {
+                "item": "fish.goby",
+                "qty": 2
+              }
+            },
+            {
+              "to": "rope",
+              "now": true
+            },
+            {
+              "to": "track"
+            }
+          ]
+        },
+        "rope": {
+          "at": [504, 396],
+          "emoji": "🪢",
+          "picks": [
+            {
+              "to": "mine"
+            },
+            {
+              "to": "smith"
+            }
+          ]
+        },
+        "smith": {
+          "at": [792, 780],
+          "emoji": "🔨",
+          "picks": [
+            {
+              "to": "mine",
+              "now": true
+            },
+            {
+              "end": "stay"
+            }
+          ]
+        },
+        "track": {
+          "at": [396, 744],
+          "emoji": "🐾",
+          "picks": [
+            {
+              "to": "mine",
+              "board": "pair",
+              "skin": "shoes"
+            },
+            {
+              "to": "trust"
+            }
+          ]
+        },
+        "trust": {
+          "at": [504, 396],
+          "emoji": "🐕",
+          "picks": [
+            {
+              "to": "mine",
+              "now": true
+            },
+            {
+              "end": "stay"
+            }
+          ]
+        },
+        "mine": {
+          "at": [396, 252],
+          "emoji": "🪵",
+          "picks": [
+            {
+              "end": "hero",
+              "board": "fit",
+              "skin": "roof"
+            },
+            {
+              "end": "crowd"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "hero": {
+          "pay": 3,
+          "reputation": 2,
+          "item": {
+            "item": "ore.coal",
+            "qty": 8
+          },
+          "keep": {
+            "emoji": "🐕",
+            "at": [530, 736]
+          }
+        },
+        "crowd": {
+          "pay": 2,
+          "reputation": 2,
+          "item": {
+            "item": "ore.coal",
+            "qty": 6
+          },
+          "keep": {
+            "emoji": "🐕",
+            "at": [530, 736]
+          }
+        },
+        "stay": {
+          "pay": 1,
+          "reputation": 1,
+          "keep": {
+            "emoji": "🐕",
+            "at": [530, 736]
+          }
+        }
+      }
+    },
+    {
+      "id": "affair.well",
+      "name": "쓴맛 나는 우물",
+      "emoji": "🪣",
+      "look": {
+        "shirt": "#7a8f5a",
+        "hat": "scarf"
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [552, 576],
+          "emoji": "🪣",
+          "picks": [
+            {
+              "to": "bag",
+              "now": true,
+              "board": "hook",
+              "skin": "well"
+            },
+            {
+              "to": "up"
+            },
+            {
+              "to": "ask"
+            }
+          ]
+        },
+        "bag": {
+          "at": [552, 576],
+          "emoji": "🎒",
+          "picks": [
+            {
+              "to": "herb"
+            },
+            {
+              "to": "quiet"
+            }
+          ]
+        },
+        "ask": {
+          "at": [336, 588],
+          "emoji": "👂",
+          "picks": [
+            {
+              "to": "kid",
+              "now": true
+            },
+            {
+              "end": "scold"
+            }
+          ]
+        },
+        "kid": {
+          "at": [336, 588],
+          "emoji": "😢",
+          "picks": [
+            {
+              "end": "herbs",
+              "give": {
+                "item": "herb.bellflower",
+                "qty": 2
+              }
+            },
+            {
+              "end": "honest"
+            }
+          ]
+        },
+        "up": {
+          "at": [540, 252],
+          "emoji": "⛰️",
+          "picks": [
+            {
+              "to": "bag",
+              "now": true,
+              "board": "hook",
+              "skin": "well"
+            },
+            {
+              "end": "stream",
+              "board": "pipe",
+              "skin": "paddy"
+            }
+          ]
+        },
+        "herb": {
+          "at": [468, 576],
+          "emoji": "🌿",
+          "picks": [
+            {
+              "to": "kid",
+              "now": true
+            },
+            {
+              "end": "cover"
+            }
+          ]
+        },
+        "quiet": {
+          "at": [552, 576],
+          "emoji": "🎒",
+          "picks": [
+            {
+              "to": "kid",
+              "now": true
+            },
+            {
+              "end": "cover"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "herbs": {
+          "pay": 3,
+          "reputation": 2,
+          "keep": {
+            "emoji": "🌼",
+            "at": [596, 600]
+          }
+        },
+        "honest": {
+          "pay": 2,
+          "reputation": 3,
+          "item": {
+            "item": "meal.honey_pancake",
+            "qty": 1
+          },
+          "keep": {
+            "emoji": "🌼",
+            "at": [596, 600]
+          }
+        },
+        "stream": {
+          "pay": 3,
+          "reputation": 2,
+          "keep": {
+            "emoji": "⛲",
+            "at": [596, 600]
+          }
+        },
+        "scold": {
+          "pay": 1,
+          "reputation": 0
+        },
+        "cover": {
+          "pay": 1,
+          "reputation": 1,
+          "item": {
+            "item": "supply.herbtea",
+            "qty": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "affair.wall",
+      "name": "담장 다툼",
+      "emoji": "🧱",
+      "look": {
+        "shirt": "#8a5a3a",
+        "hat": "gat",
+        "beard": true
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [60, 612],
+          "emoji": "🧱",
+          "picks": [
+            {
+              "to": "measure",
+              "board": "cut",
+              "skin": "land"
+            },
+            {
+              "to": "talk",
+              "now": true
+            },
+            {
+              "to": "old"
+            }
+          ]
+        },
+        "talk": {
+          "at": [144, 612],
+          "emoji": "💬",
+          "picks": [
+            {
+              "to": "other"
+            },
+            {
+              "to": "measure"
+            }
+          ]
+        },
+        "other": {
+          "at": [60, 612],
+          "emoji": "💬",
+          "picks": [
+            {
+              "end": "party",
+              "give": {
+                "item": "supply.riceball",
+                "qty": 3
+              }
+            },
+            {
+              "end": "letter"
+            }
+          ]
+        },
+        "measure": {
+          "at": [60, 612],
+          "emoji": "📏",
+          "picks": [
+            {
+              "end": "rebuild",
+              "board": "fit",
+              "skin": "wall"
+            },
+            {
+              "end": "tree",
+              "give": {
+                "item": "junk.driftwood",
+                "qty": 3
+              }
+            },
+            {
+              "to": "talk",
+              "now": true
+            }
+          ]
+        },
+        "old": {
+          "at": [144, 612],
+          "emoji": "👴",
+          "picks": [
+            {
+              "end": "tree"
+            },
+            {
+              "to": "measure",
+              "board": "cut",
+              "skin": "land"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "party": {
+          "pay": 3,
+          "reputation": 3,
+          "keep": {
+            "emoji": "🏮",
+            "at": [170, 604]
+          }
+        },
+        "letter": {
+          "pay": 2,
+          "reputation": 2
+        },
+        "rebuild": {
+          "pay": 2,
+          "reputation": 1,
+          "item": {
+            "item": "ware.nails",
+            "qty": 2
+          }
+        },
+        "tree": {
+          "pay": 2,
+          "reputation": 3,
+          "item": {
+            "item": "crop.persimmon",
+            "qty": 4
+          },
+          "keep": {
+            "emoji": "🌳",
+            "at": [170, 604]
+          }
+        }
+      }
+    },
+    {
+      "id": "affair.letter",
+      "name": "글 모르는 할머니의 편지",
+      "emoji": "💌",
+      "look": {
+        "shirt": "#a3567a",
+        "hat": "none"
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [336, 588],
+          "emoji": "💌",
+          "picks": [
+            {
+              "to": "truth",
+              "now": true
+            },
+            {
+              "to": "peek",
+              "now": true
+            }
+          ]
+        },
+        "peek": {
+          "at": [336, 588],
+          "emoji": "📜",
+          "picks": [
+            {
+              "to": "truth",
+              "now": true
+            },
+            {
+              "to": "lie",
+              "now": true
+            }
+          ]
+        },
+        "truth": {
+          "at": [336, 588],
+          "emoji": "😢",
+          "picks": [
+            {
+              "to": "reply"
+            },
+            {
+              "to": "learn"
+            }
+          ]
+        },
+        "lie": {
+          "at": [336, 588],
+          "emoji": "😊",
+          "picks": [
+            {
+              "to": "truth",
+              "now": true
+            },
+            {
+              "to": "parcel",
+              "give": {
+                "item": "loot.fur",
+                "qty": 2
+              }
+            }
+          ]
+        },
+        "learn": {
+          "at": [336, 588],
+          "emoji": "🖌️",
+          "picks": [
+            {
+              "end": "pen",
+              "board": "beat",
+              "skin": "drum"
+            },
+            {
+              "to": "reply"
+            }
+          ]
+        },
+        "reply": {
+          "at": [492, 732],
+          "emoji": "✍️",
+          "picks": [
+            {
+              "end": "son"
+            },
+            {
+              "end": "back",
+              "pay": 2
+            }
+          ]
+        },
+        "parcel": {
+          "at": [492, 732],
+          "emoji": "🧥",
+          "picks": [
+            {
+              "end": "back"
+            },
+            {
+              "end": "secret"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "pen": {
+          "pay": 3,
+          "reputation": 3,
+          "keep": {
+            "emoji": "📮",
+            "at": [372, 704]
+          }
+        },
+        "son": {
+          "pay": 2,
+          "reputation": 2
+        },
+        "back": {
+          "pay": 3,
+          "reputation": 3,
+          "item": {
+            "item": "crop.honey_fruit",
+            "qty": 1
+          },
+          "keep": {
+            "emoji": "🏡",
+            "at": [372, 704]
+          }
+        },
+        "secret": {
+          "pay": 1,
+          "reputation": 1,
+          "item": {
+            "item": "loot.fur",
+            "qty": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "affair.thief",
+      "name": "장터 좀도둑",
+      "emoji": "🍡",
+      "look": {
+        "shirt": "#5f6f4a",
+        "hat": "helmet"
+      },
+      "start": "a",
+      "steps": {
+        "a": {
+          "at": [648, 780],
+          "emoji": "🍡",
+          "picks": [
+            {
+              "to": "clue",
+              "now": true
+            },
+            {
+              "to": "mark",
+              "board": "weigh",
+              "skin": "coin"
+            },
+            {
+              "to": "watch"
+            }
+          ]
+        },
+        "clue": {
+          "at": [648, 780],
+          "emoji": "🔎",
+          "picks": [
+            {
+              "to": "kid"
+            },
+            {
+              "end": "trap"
+            }
+          ]
+        },
+        "mark": {
+          "at": [648, 780],
+          "emoji": "⚖️",
+          "picks": [
+            {
+              "to": "kid"
+            },
+            {
+              "to": "note"
+            }
+          ]
+        },
+        "watch": {
+          "at": [792, 780],
+          "emoji": "🍡",
+          "picks": [
+            {
+              "to": "caught",
+              "now": true
+            },
+            {
+              "to": "kid",
+              "now": true
+            }
+          ]
+        },
+        "note": {
+          "at": [648, 780],
+          "emoji": "✉️",
+          "picks": [
+            {
+              "end": "friend",
+              "give": {
+                "item": "supply.riceball",
+                "qty": 4
+              }
+            },
+            {
+              "to": "kid"
+            }
+          ]
+        },
+        "caught": {
+          "at": [792, 780],
+          "emoji": "😭",
+          "picks": [
+            {
+              "to": "kid",
+              "now": true
+            },
+            {
+              "end": "trap"
+            }
+          ]
+        },
+        "kid": {
+          "at": [396, 744],
+          "emoji": "🏚️",
+          "picks": [
+            {
+              "end": "home",
+              "give": {
+                "item": "supply.herbtea",
+                "qty": 1
+              }
+            },
+            {
+              "end": "work"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "home": {
+          "pay": 3,
+          "reputation": 3,
+          "keep": {
+            "emoji": "👧",
+            "at": [684, 708]
+          }
+        },
+        "work": {
+          "pay": 2,
+          "reputation": 3,
+          "item": {
+            "item": "supply.riceball",
+            "qty": 4
+          },
+          "keep": {
+            "emoji": "👧",
+            "at": [684, 708]
+          }
+        },
+        "friend": {
+          "pay": 2,
+          "reputation": 2
+        },
+        "trap": {
+          "pay": 1,
+          "reputation": 0
+        }
+      }
+    }
+  ]
+}

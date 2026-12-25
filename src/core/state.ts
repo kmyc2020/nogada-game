@@ -20,6 +20,7 @@ import { NEW_CARDS, type CardsState } from './cards';
 import { NEW_TAVERN, type TavernState } from './tavern';
 import { NEW_FEUD, type FeudState } from './feud';
 import { NEW_GROVE, type GroveState } from './grove';
+import { NO_AFFAIR, type AffairState } from './affairs';
 import { NEW_TRADE, type TradeDayReport, type TradeState } from './trade';
 import { NEW_GUESTS, type GuestState } from './guests';
 import { NEW_EXAMS, type ExamState } from './exams';
@@ -32,7 +33,7 @@ import { NEW_RING, type RingState } from './ring';
 import type { PetsDayReport } from './postWork';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 59;
+export const SAVE_VERSION = 60;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -392,6 +393,8 @@ export interface GameState {
   grove: GroveState;
   /** 큰장 자리·이웃 밑천·내 상단(M9-30f) */
   trade: TradeState;
+  /** 며칠 이어지는 사건(M9-30h) */
+  affair: AffairState;
   /** 펫 겨루기(M9-06) */
   ring: RingState;
   /** 물의 주인(M9-20a): 낚시 자리마다 */
@@ -519,6 +522,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
     feud: structuredClone(NEW_FEUD),
     grove: structuredClone(NEW_GROVE),
     trade: structuredClone(NEW_TRADE),
+    affair: structuredClone(NO_AFFAIR),
     ring: structuredClone(NEW_RING),
     lords: structuredClone(NEW_LORDS),
     resources: {},

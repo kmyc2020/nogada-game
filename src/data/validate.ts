@@ -78,6 +78,7 @@ import {
   type FeudConfig,
   type GroveConfig,
   type TradeConfig,
+  type AffairsConfig,
   type RingConfig,
   type FieldsConfig,
   type ShopConfig,
@@ -212,6 +213,7 @@ export interface GameData {
   feud: FeudConfig;
   grove: GroveConfig;
   trade: TradeConfig;
+  affairs: AffairsConfig;
   ring: RingConfig;
   fieldById: Readonly<Record<string, FieldDef>>;
   /** 산길 ID → 그 산길이 바뀐 필드들(M8-08). 없으면 아직 산길 */
@@ -293,6 +295,7 @@ const FILE_NAMES = {
   feud: 'feud.json',
   grove: 'grove.json',
   trade: 'trade.json',
+  affairs: 'affairs.json',
   ring: 'ring.json',
   fishing: 'jobs/fishing.json',
   mining: 'jobs/mining.json',
@@ -468,6 +471,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   const tavern = parseFile(FILE_SCHEMAS.tavern, raw.tavern, FILE_NAMES.tavern, issues);
   const feud = parseFile(FILE_SCHEMAS.feud, raw.feud, FILE_NAMES.feud, issues);
   const trade = parseFile(FILE_SCHEMAS.trade, raw.trade, FILE_NAMES.trade, issues);
+  const affairs = parseFile(FILE_SCHEMAS.affairs, raw.affairs, FILE_NAMES.affairs, issues);
   const grove = parseFile(FILE_SCHEMAS.grove, raw.grove, FILE_NAMES.grove, issues);
   const watch = parseFile(FILE_SCHEMAS.watch, raw.watch, FILE_NAMES.watch, issues);
   const wanderers = parseFile(FILE_SCHEMAS.wanderers, raw.wanderers, FILE_NAMES.wanderers, issues);
@@ -524,6 +528,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     !feud ||
     !grove ||
     !trade ||
+    !affairs ||
     !ring ||
     !fame ||
     !legends ||
@@ -2345,6 +2350,40 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
   }
 
+  // affairs: 갈래가 모두 이어지고, 어느 단계에서나 가진 것 없이 고를 수 있는 길이 있는지
+  affairs.list.forEach((a, i) => {
+    const file = FILE_NAMES.affairs;
+    const seen = new Set<string>();
+    const ends = new Set<string>();
+    const queue = [a.start];
+    for (const id of queue) {
+      const step = a.steps[id];
+      const at = `list[${i}].steps.${id}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (!step) {
+        push(file, at, '없는 단계입니다');
+        continue;
+      }
+      if (step.picks.every((p) => p.give || p.pay))
+        push(file, at, '가진 것이 없어도 고를 수 있는 것이 하나는 있어야 합니다');
+      step.picks.forEach((p, j) => {
+        if (p.give) checkItemRef(p.give.item, file, `${at}.picks[${j}].give`);
+        if (!!p.to === !!p.end) push(file, `${at}.picks[${j}]`, 'to와 end 가운데 하나만 적습니다');
+        if (!!p.board !== !!p.skin) push(file, `${at}.picks[${j}]`, 'board와 skin은 함께 적습니다');
+        if (p.to) queue.push(p.to);
+        if (p.end) ends.add(p.end);
+      });
+    }
+    for (const id of Object.keys(a.steps))
+      if (!seen.has(id)) push(file, `list[${i}].steps.${id}`, '닿을 수 없는 단계입니다');
+    for (const id of new Set([...ends, ...Object.keys(a.ends)]))
+      if (!a.ends[id] || !ends.has(id))
+        push(file, `list[${i}].ends.${id}`, '끝과 고르기가 맞지 않습니다');
+    for (const [id, end] of Object.entries(a.ends))
+      if (end.item) checkItemRef(end.item.item, file, `list[${i}].ends.${id}.item`);
+  });
+
   // trade: 짝과 사람과 자리가 있는지
   {
     const file = FILE_NAMES.trade;
@@ -3161,6 +3200,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       feud,
       grove,
       trade,
+      affairs,
       ring,
       fame,
       fameById,

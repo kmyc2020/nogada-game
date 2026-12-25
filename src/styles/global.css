@@ -2886,6 +2886,27 @@ a {
   border: 2px solid #8d6b45;
   border-radius: var(--radius);
 }
+.affair__canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 176;
+  border-radius: var(--radius);
+}
+
+.affair__pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  text-align: left;
+}
+
+.talk__say p {
+  margin: 0;
+}
+
 .talk__say {
   position: relative;
   margin: 0;

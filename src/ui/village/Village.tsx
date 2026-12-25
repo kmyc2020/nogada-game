@@ -84,6 +84,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
+  const [tale, setTale] = useState(false);
   const [reading, setReading] = useState(false);
   const [talking, setTalking] = useState<string | null>(null);
   const { updateReady } = usePwa();
@@ -124,6 +125,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
           setToast(text.reject['storage-full']);
         else setTrading(true);
       },
+      onAffair: () => setTale(true),
       onNeighbor: setTalking,
     });
     world.current = w;
@@ -160,7 +162,13 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const windows = windowsChunk.use();
   const ready = windows !== null && windows !== 'failed' ? windows : null;
   const paused =
-    covered || trading || reading || talking !== null || jobs.busy || route.kind !== 'world';
+    covered ||
+    trading ||
+    tale ||
+    reading ||
+    talking !== null ||
+    jobs.busy ||
+    route.kind !== 'world';
   // 처음에는 장면이 아직 없어 뒤에 한 번 더, 그 뒤로는 창이 보이는 그 순간에 멈춘다
   useEffect(() => world.current?.setPaused(paused), [paused]);
   useLayoutEffect(() => world.current?.setPaused(paused), [paused]);
@@ -283,6 +291,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
         onAct={(a) => world.current?.act(a)}
       />
       {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
+      {tale && ready && <ready.AffairWindow onClose={() => setTale(false)} />}
       {talking && ready && <ready.NeighborDialog id={talking} onClose={() => setTalking(null)} />}
       {route.kind !== 'world' && <div class="scrim" onClick={close} aria-hidden="true" />}
       {!ready && (place || route.kind === 'panel') && <ChunkWait failed={windows === 'failed'} />}
