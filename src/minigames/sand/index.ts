@@ -19,10 +19,10 @@ import type { SandState } from '../../core/sandState';
 import { SAND } from '../../data/sand';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
-import { Stick, STICK_R } from '../../gfx/stick';
 import { sandText as t } from '../../ui/sandText';
 import { defineMinigame } from '../engine/host';
-import type { PadFrame, Scene, SceneContext, StageView } from '../engine/types';
+import { Stroll } from '../engine/stroll';
+import type { Scene, SceneContext, StageView } from '../engine/types';
 import { box, write, type Ctx } from '../fair/frame';
 import {
   drawCactus,
@@ -69,7 +69,6 @@ const W = 2320;
 const TOP = 70;
 const LOW = 250;
 const SPEED = 0.2;
-const DRAG = 14;
 const REACH = 88;
 const REST_MS = 1500;
 const NOTE_MS = 2800;
@@ -108,14 +107,16 @@ export function createSandScene(
   let note = { say: '', until: 0 };
   let round = 0;
   const said = new Map<string, number>();
-  const stick = new Stick();
-  let stickId: number | null = null;
-  let downs = new Map<number, Point>();
+  const hands = new Stroll({
+    touch: plan.touch,
+    button: () => (nearest() ? actBtn() : null),
+    act: () => talk(nearest()!),
+    tap,
+  });
   let view: StageView = { width: 360, height: 640 };
   let cam = 0;
   let sky = 200;
   let k = 1;
-  let home = { x: 74, y: 562 };
 
   const folk = (id: string) => SAND.folks.find((f) => f.id === id)!;
   const linesOf = (id: string) => (night ? folk(id).night : folk(id).day);
@@ -154,8 +155,12 @@ export function createSandScene(
     round += 1;
     board = make(`${plan.seed}/${round}`);
   }
+  /** 판이 끝난 순간 규칙에 알리고, 받은 물은 쪽지를 닫을 때 말한다 */
+  let gain = 0;
   const back = () => {
     board = null;
+    tell(t.gain(gain));
+    gain = 0;
   };
 
   function targets(): Target[] {
@@ -260,10 +265,7 @@ export function createSandScene(
                 label: t.run.do,
                 do: () =>
                   start((seed) =>
-                    createRun(seed, plan.touch, (score) => {
-                      back();
-                      tell(t.gain(did('run', score)));
-                    }),
+                    createRun(seed, plan.touch, (score) => (gain = did('run', score)), back),
                   ),
               },
               bye(),
@@ -297,12 +299,7 @@ export function createSandScene(
           {
             label: t.star.do,
             do: () =>
-              start((seed) =>
-                createStars(index, fresh, seed, () => {
-                  back();
-                  tell(t.gain(did('star')));
-                }),
-              ),
+              start((seed) => createStars(index, fresh, seed, () => (gain = did('star')), back)),
           },
           bye(),
         ],
@@ -330,13 +327,7 @@ export function createSandScene(
       choices: [
         {
           label: t.dig.do,
-          do: () =>
-            start((seed) =>
-              createDig(i, seed, plan.touch, () => {
-                back();
-                did('dig');
-              }),
-            ),
+          do: () => start((seed) => createDig(i, seed, plan.touch, () => void did('dig'), back)),
         },
         bye(),
       ],
@@ -354,55 +345,6 @@ export function createSandScene(
     goal = hit ? { x: hit.x - Math.sign(hit.x - me.x || 1) * 46, y: hit.y + 34 } : at;
   }
   const actBtn = () => ({ x: view.width - 62, y: view.height - 78, r: 42 });
-
-  /** 스틱이나 방향키가 가리키는 쪽 */
-  function read(pad: PadFrame): Point {
-    const btn = actBtn();
-    for (const p of pad.pressed) {
-      const near = nearest();
-      if (near && Math.hypot(p.x - btn.x, p.y - btn.y) < btn.r + 6) {
-        talk(near);
-        return { x: 0, y: 0 };
-      }
-      if (plan.touch && stickId === null && Math.hypot(p.x - home.x, p.y - home.y) < STICK_R + 8) {
-        stickId = p.id;
-        stick.press(p.x, p.y, home);
-      } else downs.set(p.id, { x: p.x, y: p.y });
-    }
-    const alive = new Set(pad.pointers.map((p) => p.id));
-    for (const p of pad.pointers) {
-      if (p.id === stickId) stick.move(p.x, p.y);
-      else if (
-        stickId === null &&
-        downs.has(p.id) &&
-        Math.hypot(p.x - p.startX, p.y - p.startY) > DRAG
-      ) {
-        downs.delete(p.id);
-        stickId = p.id;
-        stick.press(p.startX, p.startY);
-        stick.move(p.x, p.y);
-      }
-    }
-    if (stickId !== null && !alive.has(stickId)) letGo();
-    const rest = new Map<number, Point>();
-    for (const [id, p] of downs)
-      if (alive.has(id)) rest.set(id, p);
-      else tap(p);
-    downs = rest;
-    if (pad.keyPressed.includes('attack')) {
-      const near = nearest();
-      if (near) talk(near);
-    }
-    const key = pad.keys;
-    const x = Number(key.has('right')) - Number(key.has('left'));
-    const y = Number(key.has('down')) - Number(key.has('up'));
-    const n = Math.hypot(x, y) || 1;
-    return x || y ? { x: x / n, y: y / n } : stick.vector();
-  }
-  function letGo(): void {
-    stickId = null;
-    stick.release();
-  }
 
   function walk(dt: number, held: Point): void {
     let to = held;
@@ -433,8 +375,7 @@ export function createSandScene(
       const pad = input.pad;
       if (!pad) return;
       if (board) {
-        letGo();
-        downs.clear();
+        hands.rest();
         return board.update(dt, pad, now);
       }
       if (restAt !== null) {
@@ -450,11 +391,10 @@ export function createSandScene(
         return;
       }
       if (panel) {
-        letGo();
-        downs.clear();
+        hands.rest();
         return panel.update(pad, now);
       }
-      const held = read(pad);
+      const held = hands.read(pad);
       if (panel || board) return;
       walk(dt, held);
     },
@@ -465,12 +405,12 @@ export function createSandScene(
       const low = plan.touch ? 130 : 40;
       k = Math.max(1, Math.min(1.5, (h * 0.62) / (LOW + 40)));
       sky = h - low - (LOW + 30) * k;
-      home = { x: 74, y: h - 78 };
+      hands.home = { x: 74, y: h - 78 };
       cam = Math.max(0, Math.min(W - w / k, me.x - w / k / 2));
       camp(g, w, h);
       hud(g, w);
       if (!panel) {
-        if (plan.touch || stick.active) stick.draw(g, home);
+        hands.draw(g);
         const near = nearest();
         if (near) button(g, near.id === 'exit' ? t.look : near.label);
       }

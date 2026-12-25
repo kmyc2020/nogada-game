@@ -20,6 +20,7 @@ export { miningMinigame } from './mining';
 export { sailMinigame } from './sail';
 export { skyMinigame } from './sky';
 export { spaMinigame } from './spa';
+export { frostMinigame } from './frost';
 export { museumMinigame } from './museum';
 export { feteMinigame } from './fete';
 export { courtMinigame } from './court';

@@ -13,6 +13,7 @@
 - `sail.json`(내 배로 바다의 섬 열과 맞바꾸기, M9-60a)도 첫 화면 밖이다. 형식은 `src/data/sail.ts`, 규칙은 `core/sail.ts`, 글은 `ui/sailText.ts`, 판은 `minigames/sail`(바다 `index.ts`, 섬에 내린 뒤 `visit.ts`, 그림 `art.ts`). 섬에서 받는 집 장식만 `fete.json`의 `isles`. 맞바꾸는 두 쪽의 값은 `core/sail.test.ts`가 본다(주는 쪽이 더 비싸면 안 된다)
 - `palace.json`(바닷속 용궁, M9-60b)도 첫 화면 밖이다. 형식은 `src/data/palace.ts`, 규칙은 `core/palace.ts`, 말은 `ui/palaceText.ts`, 판은 `minigames/palace`. 다 밝히면 받는 집 장식만 `fete.json`의 `palace`
 - `sand.json`(모래 고장, M9-60c)도 첫 화면 밖이다. 형식은 `src/data/sand.ts`, 규칙은 `core/sand.ts`, 말은 `ui/sandText.ts`, 판은 `minigames/sand`. 물로 바꾸는 집 장식만 첫 화면 쪽 `sandPieces.json`
+- `frost.json`(얼음 고장의 사람·물고기·단계, M9-60d)도 첫 화면 밖이다. 형식은 `src/data/frost.ts`, 규칙은 `core/frost.ts`, 글은 `ui/frostText.ts`. 다 데우면 받는 등불만 첫 화면 쪽 `frostPiece.json`
 - 모든 객체는 **정의된 필드만** 허용한다. 필드 이름 오타는 검증에서 걸린다.
 
 ## 단위

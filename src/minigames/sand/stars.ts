@@ -32,7 +32,13 @@ export function makeSky(index: number, seed: string): Star[] {
   return stars;
 }
 
-export function createStars(index: number, fresh: boolean, seed: string, done: () => void): Board {
+export function createStars(
+  index: number,
+  fresh: boolean,
+  seed: string,
+  won: () => void,
+  done: () => void,
+): Board {
   const shape = SAND.stars[index]!;
   const stars = makeSky(index, seed);
   const joined = new Set<number>();
@@ -66,6 +72,7 @@ export function createStars(index: number, fresh: boolean, seed: string, done: (
     cue('bell');
     if (joined.size < shape.lines.length) return;
     allAt = now;
+    won();
     first = null;
     cue('great');
   }

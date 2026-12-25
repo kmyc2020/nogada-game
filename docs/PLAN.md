@@ -954,7 +954,7 @@ interface MinigameHandle<Result> {
 - [x] M9-60a 섬 찾아다니기(38가)·뱃길 장사(38나) (v1.22.0, 저장 70 `sail`): 나루터에서 배를 몬다. 규칙 `core/sail`, 판 `minigames/sail`(짐은 `cargo.ts`), 섬은 `data/sail.json`, 맛보기 `?try=sail`·`sail.cargo`·`sail.cat`
 - [x] M9-60b 바닷속 용궁(37가) (v1.23.0, 저장 71 `palace`): 용궁 문에 들어가 본 뒤 깊은 자리에서 거북을 탄다. 하루에 부탁 하나로 산호 마을이 다섯 단계로 밝아진다. 규칙 `core/palace`, 판 `minigames/palace`, 맛보기 `?try=palace`·`palace.full`
 - [x] M9-60c 모래 고장(37나) (v1.24.0, 저장 72 `sand`): 솔재 어귀에서 낙타 행렬을 따라간다(상회 주인부터). 물을 모아 좌판과 바꾸고, 밤에 별을 이으면 낮에 옛 도읍을 턴다. 규칙 `core/sand`, 판 `minigames/sand`(달리기 `run`·붓질 `dig`·별 `stars`), 맛보기 `?try=sand`·`sand.full`
-- [ ] M9-60 북쪽 얼음 고장(37다)
+- [x] M9-60d 북쪽 얼음 고장(37다) (v1.25.0, 저장 73 `frost`): 눈 고개에 가 본 뒤 솔재 어귀에서 간다. 하루에 장작 하나로 마을이 다섯 단계로 따뜻해진다. 규칙 `core/frost`, 판 `minigames/frost`(낚시 `fish`·썰매 `sled`·노래 `song`), 걷는 손은 `engine/stroll`(모래 고장과 함께 씀), 맛보기 `?try=frost`·`frost.full`
 
 ---
 

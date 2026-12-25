@@ -3,6 +3,7 @@
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
 import type { FeastPlan } from './feast';
+import type { FrostNews } from './frostState';
 import type { Cheat } from './cheats';
 import type { Serving } from './tavern';
 import type { PetGearSlot } from '../data/schema';
@@ -108,6 +109,8 @@ export type Action =
   | { type: 'pet/meet-young' }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
+  /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */
+  | { type: 'frost/did'; news: FrostNews }
   /** 전시관을 둘러봤다. 새로 찬 만큼 평판이 오른다 (M9-40e) */
   | { type: 'museum/visit' }
   /** 일터에 둔다. post가 null이면 마당으로 부른다 (M8-08f) */

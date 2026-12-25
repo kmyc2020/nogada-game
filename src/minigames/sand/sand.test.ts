@@ -74,8 +74,15 @@ function hand(board: Board) {
 
 describe('붓질과 별 잇기', () => {
   it('굳은 덩이를 두드리고 모래를 다 털면 끝난다', () => {
+    let won = 0;
     let done = 0;
-    const board = createDig(0, 'dig', false, () => (done += 1));
+    const board = createDig(
+      0,
+      'dig',
+      false,
+      () => (won += 1),
+      () => (done += 1),
+    );
     const { step, agree } = hand(board);
     for (let i = 0; i < 60; i++) step(['left', 'up']);
     for (let row = 0; row < 9; row++) {
@@ -84,6 +91,8 @@ describe('붓질과 별 잇기', () => {
     }
     expect(board.inspect().lumps).toHaveLength(0);
     expect(board.inspect().share).toBeGreaterThan(0.89);
+    // 쪽지를 닫기 전에 이미 알렸다
+    expect([won, done]).toEqual([1, 0]);
     agree();
     expect(done).toBe(1);
   });
@@ -97,8 +106,15 @@ describe('붓질과 별 잇기', () => {
           for (const q of sky.slice(i + 1))
             expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThan(APART);
       }
+      let won = 0;
       let done = 0;
-      const board = createStars(index, true, 'a', () => (done += 1));
+      const board = createStars(
+        index,
+        true,
+        'a',
+        () => (won += 1),
+        () => (done += 1),
+      );
       const { tap, agree } = hand(board);
       const stars = board.inspect().stars as { x: number; y: number }[];
       // 딴 별과는 이어지지 않는다
@@ -107,6 +123,8 @@ describe('붓질과 별 잇기', () => {
       // 같은 별을 다시 누르면 놓는다
       for (const [a, b] of shape.lines) for (const i of [a, b, b]) tap(stars[i]!);
       expect(board.inspect().lines).toHaveLength(0);
+      // 쪽지를 닫기 전에 이미 알렸다
+      expect([won, done]).toEqual([1, 0]);
       agree();
       expect(done).toBe(1);
     });

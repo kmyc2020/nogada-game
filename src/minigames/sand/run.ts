@@ -99,7 +99,12 @@ export const bottleOf = (dunes: readonly Dune[], i: number) => {
 export const catches = (r: Ride, b: { x: number; y: number }): boolean =>
   Math.hypot(r.x - b.x, r.y + 40 - b.y) < REACH;
 
-export function createRun(seed: string, touch: boolean, done: (score: number) => void): Board {
+export function createRun(
+  seed: string,
+  touch: boolean,
+  won: (score: number) => void,
+  done: () => void,
+): Board {
   const dunes = makeDunes(seed);
   const end = dunes.at(-1)!.x + 480;
   const ride = startRide();
@@ -132,14 +137,14 @@ export function createRun(seed: string, touch: boolean, done: (score: number) =>
       });
       if (ride.x < end) return;
       cue(got.size >= 8 ? 'great' : 'good');
-      const finish = () => done(got.size);
+      won(got.size);
       panel = new Panel(
         {
           who: t.title,
           say: t.end(got.size),
-          choices: [{ label: sandText.ok, do: finish }],
+          choices: [{ label: sandText.ok, do: done }],
         },
-        finish,
+        done,
         now,
       );
     },

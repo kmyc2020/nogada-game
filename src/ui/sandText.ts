@@ -27,7 +27,7 @@ export const sandText = {
   look: '들여다보기',
   close: '다음에 또 올게요',
   ok: '좋아요',
-  gain: (n: number) => (n > 0 ? `물 ${n}을 받았어요!` : ''),
+  gain: (n: number) => (n > 0 ? `물주머니에 물 +${n}!` : ''),
   well: {
     do: '물 긷기',
     done: '오늘은 다 길었어요',

@@ -21,7 +21,14 @@ interface Spot {
   y: number;
 }
 
-export function createDig(ruin: number, seed: string, touch: boolean, done: () => void): Board {
+/** won은 다 턴 순간, done은 쪽지를 닫을 때. 쪽지에서 바로 나가도 한 일이 남는다 */
+export function createDig(
+  ruin: number,
+  seed: string,
+  touch: boolean,
+  won: () => void,
+  done: () => void,
+): Board {
   const rng = createRng(seed, 'sand.dig');
   const { id, name, found } = SAND.ruins[ruin]!;
   /** 칸마다 남은 모래 */
@@ -133,6 +140,7 @@ export function createDig(ruin: number, seed: string, touch: boolean, done: () =
       if (pad.keyPressed.includes('attack')) tap(brush, now);
       if (share() >= ENOUGH && lumps.every((l) => l.left === 0)) {
         clearAt = now;
+        won();
         cue('great');
       }
     },
