@@ -848,8 +848,9 @@ function moveGuard(w: World, map: FieldWalk, dt: number): void {
   }
   if (g.mode === 'pounce') {
     if (w.t < g.until) return;
-    const i = g.on!;
-    if (i >= w.thieves.length) {
+    // 내가 먼저 날린 놈은 건너뛴다
+    const i = w.thieves.findIndex((o, n) => n >= g.on! && awake(o));
+    if (i < 0) {
       g.mode = 'walk';
       return;
     }
@@ -858,6 +859,7 @@ function moveGuard(w: World, map: FieldWalk, dt: number): void {
     // 등 뒤에서 덮친다
     Object.assign(g, { x: th.x - Math.cos(dir) * 26, y: th.y - Math.sin(dir) * 26 });
     g.face = Math.cos(dir);
+    unload(w, map, th);
     w.loot.push({ x: th.x, y: th.y, at: w.t });
     th.mode = 'fly';
     th.body = launch(dir, 700);

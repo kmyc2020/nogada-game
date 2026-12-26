@@ -12,9 +12,9 @@ export interface Prefills {
   farm: 'grove';
   /** 대장간을 이 갈래로 연다 */
   smith: string;
-  /** 수첩을 이 쪽으로 연다 */
   /** 수레로 다른 고장에 닿은 결과. 그곳 수레 터가 보여 준다 */
   cart: Extract<GameEvent, { type: 'cart/finished' }>;
+  /** 수첩을 이 쪽으로 연다 */
   book: { tab: BookTab; query?: string };
 }
 export type BookTab = 'money' | 'clues' | 'combos' | 'items' | 'calendar' | 'names' | 'diary';

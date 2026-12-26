@@ -146,3 +146,33 @@ describe('지키는 펫의 단계', () => {
     }
   });
 });
+
+it('펫이 덮치는 사이에 내가 먼저 날린 도적은 돈주머니를 한 번만 떨군다', () => {
+  const map = walkOf('field.bamboo');
+  const course = COURSES['field.bamboo']!;
+  const w = startRoad({
+    course,
+    worth: [100, 100, 100, 100],
+    power: 'sweep',
+    wagon: true,
+    grabMs: 1100,
+    sacks: true,
+    bell: false,
+  });
+  let sacks = 0;
+  for (let n = 0; n < 60 * 60 && !w.done; n++) {
+    const last = w.thieves[2]!;
+    const input = { ...IDLE };
+    if (w.raid === 'before') Object.assign(w.me, { x: w.axle.x + 30, y: w.axle.y });
+    if (last.mode === 'look' || last.mode === 'dizzy') {
+      // 막내 곁에 서서 세게 친다
+      Object.assign(w.me, { x: last.x + 20, y: last.y });
+      if (w.me.charge === null) input.attack = true;
+      input.held = w.me.charge === null || w.t - w.me.charge < 560;
+    } else Object.assign(w.me, { x: w.axle.x + 30, y: w.axle.y });
+    step(w, map, input, DT);
+    sacks += w.events.filter((e) => e.type === 'sack').length;
+  }
+  expect(w.done).toBe(true);
+  expect(sacks).toBe(3);
+});
