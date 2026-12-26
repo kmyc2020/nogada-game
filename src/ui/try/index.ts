@@ -31,6 +31,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   first: () => import('./TryFirst').then((m) => m.TryFirst),
   grow2: () => import('./TryGrow').then((m) => m.TryGrow),
   cart: () => import('./TryCart').then((m) => m.TryCart),
+  wall: () => import('./TryWall').then((m) => m.TryWall),
   way: () => import('./TryWay').then((m) => m.TryWay),
   sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),

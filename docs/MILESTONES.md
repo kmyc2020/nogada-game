@@ -31,6 +31,7 @@
 | 펫을 다 키운 끝 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=pack.max)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
 | 초전설의 큰 한 방: 시간을 멈추는 달 토끼 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ult)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
 | 초전설의 큰 한 방: 토끼를 기다렸다 쏘는 용의 숨결 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=breath), [만렙끼리](https://kmyc2020.github.io/nogada-game/?try=breath.3)) | ✅ | ✅ | ✅ | ✅ 재밌고 느낌 좋음. 더 세게 고침 | |
+| 마을 사람의 사건: 한밤의 곶감 서리 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=wall)) | ✅ | ✅ | ✅ | 기다림 | |
 | 빙판 밀치기 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ice)) | ✅ | ✅ | ✅ | 기다림 | |
 
 **첫 판들이 통과한 뒤** (재미있다고 하신 것만)
