@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filePaths, npmScripts, sectionNumbers, sectionRefs } from './check-docs';
+import { doingNow, filePaths, npmScripts, sectionNumbers, sectionRefs } from './check-docs';
 
 describe('문서 검사', () => {
   it('제목에서 절 번호를 읽는다', () => {
@@ -22,5 +22,11 @@ describe('문서 검사', () => {
     expect(
       filePaths('`docs/PLAN.md` `src/data/*.json` `tests/fixtures/v<n>.json` `src/a.ts`'),
     ).toEqual(['docs/PLAN.md', 'src/a.ts']);
+  });
+
+  it('지금 하는 일은 차례 목록에서 하나만 센다', () => {
+    const page = '## 지금 여기\n1. 🔨 가\n2. ⬜ 나\n  1부 🔨 여기\n\n## 1부\n1. 🔨 다\n';
+    expect(doingNow(page)).toBe(1);
+    expect(doingNow(page.replace('⬜', '🔨'))).toBe(2);
   });
 });

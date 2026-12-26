@@ -194,8 +194,9 @@ function fly(h: Horde, m: Mob, dt: number): void {
   if (going && !crash) return;
   m.ball = null;
   if (m.kind === 'pop') m.mode = 'fuse';
-  else if (m.kind === 'shell') {
-    // 뒤집혀 돌면서 미끄러진다
+  else if (m.kind === 'shell' && !m.spun) {
+    // 뒤집혀 돌면서 미끄러진다. 쓰러진 것은 한 번만
+    m.spun = m.hp <= 0;
     m.mode = 'spin';
     m.until = h.t + SPIN_MS;
     const a = crash ? toward(m, { x: ROOM.w / 2, y: ROOM.h / 2 }) : Math.atan2(b.vy, b.vx);

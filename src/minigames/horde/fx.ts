@@ -170,6 +170,10 @@ export function createFx() {
             i % 2 ? '#fcc2d7' : '#fff0f6',
           );
         }
+        // 가운데도 채운다: 고리만 남으면 구름으로 안 보인다
+        g.globalAlpha = (1 - q) * 0.5;
+        disc(g, c.x, c.y, far * 0.66, '#fff0f6');
+        g.globalAlpha = (1 - q) * 0.85;
         if (q < 0.25) disc(g, c.x, c.y, c.r * (0.4 + q * 2), 'rgba(255,255,255,0.8)');
       }
       rings = rings.filter((r) => now - r.at < 360);

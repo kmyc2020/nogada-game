@@ -135,3 +135,4 @@
 - [M9-96] v1.36.0(저장 그대로): 대나무를 휘어 날고 소리 듣는 멧돼지에게 쫓기다 쫓는 숲의 주인 첫 판 `?try=wild`. 규칙 `minigames/wild/leap·lord·play.ts`, 장면 `wild/index.ts`(jobs/wild.md §11)
 - [M9-96b] v1.36.1(저장 그대로): 가로 화면에서 결전 위쪽이 잘리던 것(`field/map.ts arenaCorner`를 함께 씀), PC 마우스로 겨누고 클릭 공격(`duel/controls.ts`·`duel/aim.ts`, 모든 결투), 구르기 쉼 0.9 → 0.6초와 0.22초 미리 누르기
 - [M9-96c] v1.36.2(저장 그대로): 숲에서 맞서는 멧돼지가 화면 밖 위쪽에 있던 것. 나와 멧돼지를 늘 한 화면에 담는 카메라 `wild/frame.ts`, 멀면 가장자리 표시, 결전 시작의 글이 돼지를 덮던 것과 잠깐 사라지던 것
+- [M9-97] v1.37.0(저장 그대로): 졸개 수십을 날려 줄줄이 넘어뜨리는 무리 싸움 첫 판 `?try=horde`(방 셋과 자라 어른, 방 하나만은 `horde.2`~`horde.4`). 규칙 `minigames/horde/horde·mob·me·pets·boss·play.ts`, 장면 `horde/index.ts`(jobs/horde.md §11)

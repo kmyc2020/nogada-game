@@ -151,6 +151,8 @@ export function createHordeScene(
   let drumAt = 0;
   // 버섯국
   let pot: Shroom[] = [];
+  /** 할멈이 도로 뱉은 수 */
+  let spat = 0;
   let tossed: { id: Shroom; at: number; from: Point; back: boolean }[] = [];
   let stirAt: number | null = null;
   let granny: { text: string; until: number } | null = null;
@@ -286,7 +288,8 @@ export function createHordeScene(
     const body = SOUP[key];
     stirAt = null;
     if (!body) {
-      granny = { text: label('soup.no'), until: now + 3000 };
+      // 두 번 틀리면 되는 짝을 알려 준다
+      granny = { text: label(++spat < 2 ? 'soup.no' : 'soup.tell'), until: now + 4500 };
       tossed = pot.map((id, i) => ({
         id,
         at: now + i * 120,

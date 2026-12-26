@@ -53,6 +53,12 @@ export function filePaths(source: string): string[] {
     .filter((p) => !/[*<>{}…]/.test(p));
 }
 
+/** 마일스톤의 '지금 하는 일' 차례에서 하는 중(🔨)인 것의 수. 하나여야 어디인지 보인다 */
+export function doingNow(markdown: string): number {
+  const now = markdown.split(/^## /m).find((part) => part.startsWith('지금 여기')) ?? '';
+  return [...now.matchAll(/^\d+\. 🔨/gm)].length;
+}
+
 function main(): void {
   const problems: string[] = [];
   const read = (file: string) => readFileSync(join(root, file), 'utf8');
@@ -76,6 +82,10 @@ function main(): void {
     if (kb > limit)
       problems.push(`${file}: ${kb.toFixed(0)}KB(한도 ${limit}). 끝난 일과 낡은 것을 지우세요`);
   }
+
+  const doing = doingNow(read('docs/MILESTONES.md'));
+  if (doing !== 1)
+    problems.push(`docs/MILESTONES.md: '지금 여기'에 하는 중(🔨)이 ${doing}개. 하나만 두세요`);
 
   const sections = Object.fromEntries(
     NUMBERED.map((doc) => [doc, sectionNumbers(read(`docs/${doc}.md`))]),

@@ -48,7 +48,9 @@ describe('덤비기', () => {
             hurts++;
             expect(h.t - warned.get(e.by)!).toBeGreaterThanOrEqual(480);
           }
-        for (const m of h.mobs) if (m.mode === 'ring') warned.delete(m.id);
+        // 쏜 침이 날아가는 동안은 그 예고가 살아 있다
+        for (const m of h.mobs)
+          if (m.mode === 'ring' && !h.shots.some((s) => s.by === m.id)) warned.delete(m.id);
         h.events.length = 0;
       }
       expect(hurts).toBeGreaterThan(2);
@@ -64,6 +66,37 @@ describe('덤비기', () => {
     expect(m.hp).toBe(3);
     expect(h.events.some((e) => e.type === 'tink')).toBe(true);
     m.dir = 0;
+    cut(h, h.me, 0, 1);
+    expect(m.hp).toBe(2);
+  });
+  it('쓰러진 등딱지는 한 번만 더 돌고, 자꾸 쳐도 눕는다', () => {
+    const h = quiet();
+    const m = addMob(h, 'shell', { x: 280, y: 290 }, rng());
+    m.hp = 1;
+    fillGrid(h);
+    let spins = 0;
+    for (let i = 0; i < 12 && m.mode !== 'flat'; i++) {
+      smite(h, [m.id], 2, { dir: () => i, speed: 520 });
+      let was: string = m.mode;
+      for (let t = 0; t < 700; t += DT) {
+        run(h, DT);
+        if (m.mode === 'spin' && was !== 'spin') spins++;
+        was = m.mode;
+      }
+    }
+    expect(m.mode).toBe('flat');
+    expect(spins).toBe(1);
+  });
+  it('셋 밑으로 남으면 등딱지도 겁먹어 앞을 못 막는다', () => {
+    const h = startRoom(1, rng(), 48, { powers: [], body: null });
+    run(h, DT);
+    expect(h.cowed).toBe(false);
+    Object.assign(h, { mobs: [], queue: [], waves: [] });
+    const m = addMob(h, 'shell', { x: h.me.x + 40, y: h.me.y }, rng());
+    Object.assign(m, { mode: 'ring', dir: Math.PI });
+    run(h, DT);
+    m.dir = Math.PI;
+    fillGrid(h);
     cut(h, h.me, 0, 1);
     expect(m.hp).toBe(2);
   });

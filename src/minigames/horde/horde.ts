@@ -92,6 +92,8 @@ export interface Mob {
   /** 어느 이어짐에서 이미 셌나 */
   counted: number;
   trod: number;
+  /** 쓰러진 채 한 번 돌았다: 다음에는 눕는다 */
+  spun: boolean;
   /** 튀어 오른 때(발 구르기) */
   hopAt: number;
   /** 보스가 하는 짓과 잇달아 졸개에 맞은 수 */
@@ -204,6 +206,8 @@ export type HordeEvent =
 export interface Horde {
   mobs: Mob[];
   queue: Kind[];
+  /** 방에 셋 밑으로 남아 겁먹었다 */
+  cowed: boolean;
   /** 이만큼 아래로 줄면 다음 것이 들어온다 */
   waves: { when: number; kinds: Kind[] }[];
   /** 지금 덤비는 번호. 넷까지 */
@@ -280,6 +284,7 @@ export function emptyHorde(): Horde {
   return {
     mobs: [],
     queue: [],
+    cowed: false,
     waves: [],
     turns: new Set(),
     turnAt: 1400,
@@ -338,6 +343,7 @@ export function addMob(h: Horde, kind: Kind, at: Point, rng: Rng): Mob {
     glow: 0,
     counted: 0,
     trod: 0,
+    spun: false,
     hopAt: -1e9,
     act: null,
     last: null,
@@ -403,6 +409,8 @@ function guards(h: Horde, m: Mob, o: Blow): boolean {
   if (m.kind === 'boss') {
     if (m.flipped > h.t || (m.act === 'butt' && m.mode === 'act')) return false;
   } else if (m.kind !== 'shell') return false;
+  // 셋 밑으로 남으면 겁먹어 못 막는다: 끝에 등딱지만 쫓아다니며 '팅'거리지 않게
+  else if (h.cowed) return false;
   return apart(toward(m, o.from), m.dir) <= FRONT;
 }
 

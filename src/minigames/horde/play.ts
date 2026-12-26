@@ -102,6 +102,7 @@ export const leftOf = (h: Horde): number =>
 export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): void {
   h.t += dt;
   fillGrid(h);
+  h.cowed = !h.tame && h.room !== 3 && leftOf(h) <= 3;
   stepMe(h, input, rng, dt);
   const due = h.later.filter((l) => h.t >= l.at);
   if (due.length > 0) {

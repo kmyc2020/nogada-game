@@ -51,6 +51,7 @@ const labels: Record<string, string> = {
   // 버섯국
   'soup.hi': '둘만 넣어. 많이 넣으면 넘쳐.',
   'soup.no': '그건 아직 덜 끓었어.',
+  'soup.tell': '파랑에 빨강이나 점박이를 넣어 봐.',
   'soup.big': '커진다!',
   'soup.twin': '둘이 된다!',
   'soup.fire': '불을 뿜는다!',
