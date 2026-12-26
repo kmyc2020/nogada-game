@@ -33,6 +33,7 @@ const PAD_CODES: Readonly<Record<string, PadKey>> = {
   Digit3: 'm3',
   Digit4: 'm4',
   Digit5: 'm5',
+  Digit6: 'six',
 };
 
 export const mapPadKey = (code: string): PadKey | null => PAD_CODES[code] ?? null;

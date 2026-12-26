@@ -28,6 +28,7 @@ export { museumMinigame } from './museum';
 export { feteMinigame } from './fete';
 export { courtMinigame } from './court';
 export { hordeMinigame } from './horde';
+export { eatMinigame } from './eat';
 export { flickMinigame } from './flick';
 export { soulMinigame } from './soul';
 export { packMinigame } from './pack';

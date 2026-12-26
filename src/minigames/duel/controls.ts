@@ -191,7 +191,11 @@ export class Controls {
       else if (k === 'item') this.pending.add('eat');
     }
     if (!this.strides) this.runKey.drop();
-    else if (this.runKey.set(pad.keys.has('dash'), now)) this.pending.add('dash');
+    else {
+      // 한 장이 그려지는 사이에 눌렀다 뗀 것도 톡 누른 것이다
+      if (pad.keyPressed.includes('dash')) this.runKey.set(true, now);
+      if (this.runKey.set(pad.keys.has('dash'), now)) this.pending.add('dash');
+    }
     const alive = new Set(pad.pointers.map((p) => p.id));
     for (const p of pad.pointers) {
       const d = this.dragged.get(p.id);
