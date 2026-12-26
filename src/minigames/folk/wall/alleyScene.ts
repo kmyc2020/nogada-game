@@ -222,8 +222,13 @@ export function createAlley(kit: Kit, strings: number, done: (left: number) => v
           }),
       },
     ];
-    for (const [i, p] of guards.entries()) {
-      if (!p.out) continue;
+    for (const [i, guard] of guards.entries()) {
+      if (!guard.out) continue;
+      // 나와 겹치면 옆으로 비켜 그린다: 붙잡힌 때에도 내가 보여야 한다
+      const [dx, dy] = [guard.x - me.x, guard.y - me.y];
+      const room = Math.sqrt(Math.max(0, (22 + i * 5) ** 2 - dy * dy));
+      const side = Math.abs(dx) < 3 ? (i % 2 ? 1 : -1) : Math.sign(dx);
+      const p = { ...guard, x: me.x + side * Math.max(Math.abs(dx), room) };
       things.push({
         y: p.y,
         draw: () => {

@@ -188,10 +188,12 @@ export class Controls {
     }
 
     this.attackHeld = pad.keys.has('attack');
+    this.useHeld = pad.keys.has('item');
     let stickPointer: PadPointer | null = null;
     for (const p of pad.pointers) {
       const role = this.roles.get(p.id);
       if (role === 'attack') this.attackHeld = true;
+      if (role === 'eat') this.useHeld = true;
       if (role === 'stick') stickPointer = p;
     }
     if (stickPointer) {
@@ -214,6 +216,8 @@ export class Controls {
   }
 
   move = { x: 0, y: 0 };
+  /** 들어가기 단추나 글쇠를 누르고 있나(M9-96: 대나무를 당기는 동안) */
+  useHeld = false;
 
   /** 숫자는 그 펫 하나, F는 모두. 펫과 상관없는 글쇠면 false */
   private mateKey(k: PadKey): boolean {

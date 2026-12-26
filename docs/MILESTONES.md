@@ -20,7 +20,6 @@
 | 펫과 함께 습격을 뚫는 수레 길 | ✅ | ✅ | ✅ | "괜찮았으니까 게임에 넣고", 넣은 뒤 "문제되는거 없어" | ✅ 물빛나루 고갯길 옆 '수레 터' |
 | 상대를 이겨서 여는 일, 일하다 터지는 사고 | ✅ | ✅ | | | |
 | 하늬와 곶감 서리 (네 사람의 첫 사건) | ✅ | ✅ | | | |
-| 숲의 주인에게 쫓기다가 내가 쫓기 | ✅ | ✅ | | | |
 | 수십 마리를 볼링처럼 날리는 무리 싸움 | ✅ | ✅ | | | |
 | 보스의 넋을 넣은 무기 | ✅ | ✅ | | | |
 | 먹으면 몸이 바뀌는 요리 | ✅ | ✅ | | | |
@@ -31,7 +30,8 @@
 | 펫을 다 키운 끝 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=pack.max)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
 | 초전설의 큰 한 방: 시간을 멈추는 달 토끼 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ult)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
 | 초전설의 큰 한 방: 토끼를 기다렸다 쏘는 용의 숨결 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=breath), [만렙끼리](https://kmyc2020.github.io/nogada-game/?try=breath.3)) | ✅ | ✅ | ✅ | ✅ 재밌고 느낌 좋음. 더 세게 고침 | |
-| 마을 사람의 사건: 한밤의 곶감 서리 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=wall)) | ✅ | ✅ | ✅ | 기다림 | |
+| 마을 사람의 사건: 한밤의 곶감 서리 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=wall)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
+| 숲의 주인에게 쫓기다가 내가 쫓기 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=wild)) | ✅ | ✅ | ✅ | 기다림 | |
 | 빙판 밀치기 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ice)) | ✅ | ✅ | ✅ | 기다림 | |
 
 **첫 판들이 통과한 뒤** (재미있다고 하신 것만)
