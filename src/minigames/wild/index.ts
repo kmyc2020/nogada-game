@@ -37,6 +37,7 @@ import {
   type RootLook,
 } from './art';
 import { DEEP_Y, MOUTH_Y, NEST } from './forest';
+import { edgeOf, frameAll } from './frame';
 import { LEAP } from './leap';
 import { isHunting, LORD } from './lord';
 import {
@@ -559,6 +560,7 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
     };
     controls.take();
     Object.assign(controls, { roaming: false, strides: false });
+    if (tip && tip.text !== label('tip.lost')) tip = null;
     const scene = createDuelScene(
       duelPlan,
       {
@@ -649,6 +651,17 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
     return ground;
   }
 
+  /** 맞서는 중인가. 켜지는 거리와 꺼지는 거리를 달리해 화면이 출렁이지 않게 한다 */
+  let facing = false;
+  function isFacing() {
+    const l = w.lord;
+    const shown = l && !['freeze', 'meet', 'belly'].includes(l.mode) && w.move.mode !== 'ride';
+    // 첫 장면은 소리로 듣고 피하는 판이라 가까이 왔을 때만
+    const [on, off] = act === 1 ? [420, 520] : [640, 760];
+    facing = !!shown && w.end === null && away() < (facing ? off : on);
+    return facing;
+  }
+
   /** 볼 곳과 당기는 정도 */
   function look() {
     const { me, move, lord: l } = w;
@@ -671,6 +684,11 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
     }
     if (l?.mode === 'meet')
       return { x: (l.x + me.x) / 2, y: (l.y + me.y) / 2 + 20, z: 0.86, speed: 0.07 };
+    // 둘째 장면부터는 날고 당기는 동안에도 멧돼지가 화면에서 사라지지 않는다
+    if (isFacing() && act !== 1) {
+      const to = move.mode === 'air' ? dropping(w)!.to : null;
+      return { ...frameAll(me, to ? [l!, to] : [l!], view), speed: 0.1 };
+    }
     // 아래로 날 때는 나를 덜 밀어 올린다: 위에는 안내 글, 아래에는 단추가 있다
     const mid = (to: Point) => (to.y > me.y ? 0.38 : 0.55);
     const at = aimed(w);
@@ -699,6 +717,7 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
         z: 0.9,
         speed: 0.08,
       };
+    if (facing) return { ...frameAll(me, [l!], view), speed: 0.09 };
     // 멧돼지가 가까우면 그쪽을 조금 더 보여 준다
     const lean = l && away() < 420 && l.mode !== 'belly' ? 0.2 : 0;
     return {
@@ -1148,17 +1167,21 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
     }
     for (const b of w.mobs)
       if (b.mode !== 'gone' && seen(b)) list.push({ x: b.x, y: b.y, paint: () => drawMob(g, b) });
-    if (!duel) {
+    // 새끼줄이 둘러지는 동안에도 멧돼지와 나는 그 자리에 그대로 보인다
+    const swarm = list.length;
+    if (!duel || ringed < 1) {
       for (const p of w.pals) list.push({ x: p.x, y: p.y, paint: () => drawPal(g, p) });
       if (l) list.push({ x: l.x, y: l.y, paint: () => drawLord(g) });
       if (w.move.mode !== 'air') list.push({ x: me.x, y: me.y, paint: () => drawMe(g) });
     }
+    const actors = new Set(list.slice(swarm));
     list.sort((a, b) => a.y - b.y);
     if (duel) drawRing(g, box, duel.origin, duel.from, ringed);
     for (const o of list) {
       const d = duel;
       const inside =
         d &&
+        !actors.has(o) &&
         o.x > d.origin.x &&
         o.x < d.origin.x + 360 &&
         o.y > d.origin.y + 66 &&
@@ -1318,7 +1341,10 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
       g.fill();
       if (now - duel.at >= RING_MS) duel.scene.paintHud(g, view);
     } else if (w.end === null && !staring) controls.draw(g, buttons());
-    if (tip && now < tip.until && !staring) pill(g, tip.text, duel ? 84 : 28);
+    if (!duel && !staring && w.end === null) drawWhere(g);
+    // 결전은 싸움터 위쪽에서 시작하므로 넓은 화면의 글은 아래에 둔다
+    if (tip && now < tip.until && !staring)
+      pill(g, tip.text, !duel ? 28 : view.width > view.height ? view.height - 26 : 84);
     const since = now - openedAt;
     if (since < TITLE_MS && !staring && w.lord?.mode !== 'meet') {
       g.globalAlpha = Math.min(1, since / 200, (TITLE_MS - since) / 350);
@@ -1328,6 +1354,33 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
     }
     if (since < FADE_MS) fade(g, 1 - since / FADE_MS);
     if (closing !== null) fade(g, Math.min(1, (now - closing) / FADE_MS));
+  }
+  /** 멧돼지가 화면 밖이면 가장자리에 있는 쪽을 알려 준다. 첫 장면은 쫓길 때만 */
+  function drawWhere(g: Ctx) {
+    const l = w.lord;
+    if (!l || w.move.mode === 'ride' || (act === 1 && !isHunting(l))) return;
+    const at = edgeOf(
+      {
+        x: (l.x - cam.x) * cam.z + view.width / 2,
+        y: (l.y - cam.y) * cam.z + view.height / 2,
+      },
+      view,
+    );
+    if (!at) return;
+    const color = isHunting(l) ? '#d43d3d' : '#6b4a2f';
+    g.save();
+    g.translate(at.x, at.y);
+    g.rotate(at.dir);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(31, 0);
+    g.lineTo(17, -11);
+    g.lineTo(17, 11);
+    g.fill();
+    g.restore();
+    disc(g, at.x, at.y, 21, color);
+    disc(g, at.x, at.y, 17, '#fff6e0');
+    emojiAt(g, '🐗', at.x, at.y, 22);
   }
   function fade(g: Ctx, k: number) {
     g.fillStyle = `rgba(22,26,14,${k.toFixed(3)})`;
