@@ -57,6 +57,7 @@ import { drawAfter, drawBlessing, drawPetShow } from './petShow';
 import { drawFling, drawSweat, drawTwinkle } from '../pack/bigArt';
 import { FROZEN_SKIN } from '../pack/ultArt';
 import { hearDuel } from './sound';
+import { createSoulShow } from './soulShow';
 import {
   bar,
   disc,
@@ -230,6 +231,7 @@ export function createDuelScene(
     }),
   );
   const controls = opts.controls ?? new Controls();
+  const soul = s.soul ? createSoulShow(plan, s, label) : null;
   let notes: Note[] = [];
   let sparks: Spark[] = [];
 
@@ -283,6 +285,16 @@ export function createDuelScene(
 
   function showIt(e: DuelEvent) {
     switch (e.type) {
+      case 'soul': {
+        const feel = soul!.see(e.e, now);
+        stopUntil = Math.max(stopUntil, now + feel.stop);
+        shake = Math.max(shake, feel.shake);
+        if (feel.burst) {
+          const { x, y, color, count, speed } = feel.burst;
+          burst(x, y, color, count, speed);
+        }
+        break;
+      }
       case 'awe':
         aweAt = now;
         shake = Math.max(shake, 5);
@@ -1669,7 +1681,8 @@ export function createDuelScene(
       // 전설 앞에서 바르르 떨기만 한다
       dx = calm ? 0 : Math.sin(now * 0.12) * 2.5;
       drawSweat(g, f.x + r * 0.8, f.y - r - 6, (now - aweAt) / AWE_MS);
-    } else if (f.phase === 'stunned') rot = Math.sin(beat / 130) * 0.2;
+    } else if (s.soul && s.t < s.soul.flipUntil) rot = Math.PI + Math.sin(beat / 70) * 0.16;
+    else if (f.phase === 'stunned') rot = Math.sin(beat / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(beat / 90) * 0.06;
     const down = s.pack?.opening;
     if (down && s.outcome === 'playing')
@@ -1876,19 +1889,20 @@ export function createDuelScene(
     drawHero(g, {
       glow: plan.glow ?? null,
       blade: plan.blade ?? null,
-      bare: opts.bare?.() ?? false,
+      bare: opts.bare?.() ?? (soul !== null && !s.me.swing),
       shield: plan.shield ?? null,
       path: plan.config.path?.kind ?? null,
-      me: s.me,
+      me: soul?.rushing() ? { ...s.me, moving: true, safeUntil: 0 } : s.me,
       t: s.t,
       now,
       cfg,
       weapon,
-      charge: chargeRatio(plan, s),
+      charge: soul ? 0 : chargeRatio(plan, s),
       charging: s.me.chargeAt !== null,
       hurt: now - meFlash < 120,
       down: s.outcome === 'lost',
     });
+    soul?.over(g, now);
   }
 
   function drawFriend(g: CanvasRenderingContext2D) {
@@ -2088,6 +2102,7 @@ export function createDuelScene(
     drawSerpent(g);
     drawFlames(g);
     mates?.under(g);
+    soul?.under(g, now, aimDir(), controls.move);
     if (controls.cursor && s.outcome === 'playing' && !s.hold) {
       const { reach, arc } = weapon.light;
       drawAim(g, s.me, s.me.dir, weapon.bow ? 120 : cfg.radius + reach, weapon.bow ? 0 : arc);
@@ -2251,9 +2266,10 @@ export function createDuelScene(
     drawControls(g);
     mates?.drawButtons(g, onScreen);
     mates?.drawEdge(g, view.width, view.height);
-    const flash = opts.grand && !calm && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
+    const won = opts.grand && !calm && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
+    const flash = Math.max(0.85 * won, soul?.flash(now) ?? 0);
     if (flash > 0) {
-      g.fillStyle = `rgba(255,255,255,${0.85 * flash})`;
+      g.fillStyle = `rgba(255,255,255,${flash})`;
       g.fillRect(0, 0, view.width, view.height);
     }
 

@@ -29,6 +29,7 @@ export { feteMinigame } from './fete';
 export { courtMinigame } from './court';
 export { hordeMinigame } from './horde';
 export { flickMinigame } from './flick';
+export { soulMinigame } from './soul';
 export { packMinigame } from './pack';
 export { packBreathMinigame } from './pack/breath';
 export { packMaxMinigame } from './pack/max';

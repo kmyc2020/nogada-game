@@ -31,6 +31,7 @@ import {
 } from './horde';
 import { drown, onMine, settle, stepHop, thinOut } from './ice';
 import { surface } from './iceRooms';
+import { feed } from '../soul/yard';
 import { slide } from './lands';
 import { strike } from './me';
 
@@ -62,6 +63,7 @@ export function spawn(h: Horde, rng: Rng): void {
   }
   if (h.queue.length === 0 || h.t < h.spawnAt || alive >= h.cap) return;
   if (h.floe) return surface(h, rng);
+  if (h.soul?.room === 0) return feed(h, rng);
   // 떼로 들어오는 방은 구멍 여럿에서 한꺼번에
   const { den } = h;
   const gates = den?.gates ?? HOLES;
@@ -442,7 +444,10 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
       if (h.t >= m.until) fell(h, m, 'flat', FLAT_MS);
       break;
     case 'held':
-      if (h.t >= m.until) m.mode = 'ring';
+      if (h.t < m.until) break;
+      // 물길에 쓸려 온 것은 물이 마르면 눕는다
+      if (h.soul && m.hp <= 0) fell(h, m, 'down', 500);
+      else m.mode = 'ring';
       break;
     case 'amok':
       amok(h, m, dt);

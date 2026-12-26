@@ -43,6 +43,18 @@ import {
   type MateGifts,
   type PackKit,
 } from './duelMate';
+import {
+  CLASH,
+  letGo,
+  soulChargeMs,
+  soulPace,
+  startSoul,
+  stepSoul,
+  type DuelSoul,
+  type DuelSoulEvent,
+  type SoulHands,
+  type SoulKit,
+} from './duelSoul';
 import { lifeOf, type BreathEvent } from './breath';
 import {
   crewAim,
@@ -119,6 +131,8 @@ export interface DuelKit {
   y?: number;
   /** 체력이 이 아래로는 안 내려간다: 지는 일이 없는 싸움(M9-72) */
   floor?: number;
+  /** 무기에 든 넋(M9-104). 있으면 모아치기 대신 넋의 짓이 나간다 */
+  soul?: SoulKit;
 }
 
 /** 내 스탯에서 나온 싸움 재주 (M8-07b). 뜻은 stats.json combat.* */
@@ -232,6 +246,7 @@ export type DuelEvent =
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
+  | { type: 'soul'; e: DuelSoulEvent }
   /** 무기의 갈래(M9-20b): 한 번 더 베기, 창끝, 쳐 내기, 땅울림 */
   | { type: 'flurry'; x: number; y: number; dir: number }
   | { type: 'tip'; x: number; y: number }
@@ -632,6 +647,8 @@ export interface DuelState {
   hitsTaken: number;
   /** 화면 효과용. 매 간격 비운다 */
   events: DuelEvent[];
+  /** 무기에 든 넋(M9-104). 없으면 아무것도 바뀌지 않는다 */
+  soul?: DuelSoul;
 }
 
 /** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
@@ -946,7 +963,41 @@ export const foeIsCurled = (p: DuelPlan, s: DuelState) =>
 export const chargeRatio = (p: DuelPlan, s: DuelState) =>
   s.me.chargeAt === null
     ? 0
-    : clamp((s.t - s.me.chargeAt) / (p.config.player.chargeMs * (1 - denOf(p, 'charge'))), 0, 1);
+    : clamp(
+        (s.t - s.me.chargeAt) /
+          ((s.soul ? soulChargeMs(s.soul) : p.config.player.chargeMs) * (1 - denOf(p, 'charge'))),
+        0,
+        1,
+      );
+
+/** 넋의 짓에 빌려주는 것 */
+const soulHands = (p: DuelPlan, s: DuelState): SoulHands => {
+  const { foe } = s;
+  const act = foe.phase === 'act' ? foeMove(p, s).kind : null;
+  return {
+    t: s.t,
+    me: s.me,
+    myR: p.config.player.radius,
+    foe,
+    foeR: duelEnemy(p).radius,
+    away: foeIsAway(s) || act === 'leap' || s.outcome !== 'playing',
+    // 방향이 굳은 뒤로는 이미 달리는 것으로 친다: 조금 일찍 떼도 맞받아진다
+    charging:
+      act === 'charge' ||
+      (foe.phase === 'windup' &&
+        foeMove(p, s).kind === 'charge' &&
+        s.t > foe.from + (foe.until - foe.from) * 0.6),
+    open: (x, y, r) =>
+      x >= ARENA.left + r && x <= ARENA.right - r && y >= ARENA.top + r && y <= ARENA.bottom - r,
+    wound: (mul) => wound(p, s, duelWeapon(p).heavy.damage * mul, true),
+    stun: (ms) => {
+      if (s.outcome !== 'playing') return;
+      foe.queue = foe.queue.slice(0, 1);
+      setPhase(s, 'stunned', ms);
+    },
+    tell: (e) => s.events.push({ type: 'soul', e }),
+  };
+};
 
 /** 던지는 방향들 */
 function throwAngles(move: { count: number; spread: number }, dir: number): number[] {
@@ -1476,6 +1527,7 @@ export function startDuel(p: DuelPlan): DuelState {
       : null,
     grace: { shield: 0, fury: 0, furyUntil: -1e9, revived: false },
     hold: null,
+    ...(p.kit?.soul && { soul: startSoul(p.kit.soul) }),
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
     crew: p.crew ? startCrew() : null,
     vital: null,
@@ -1759,6 +1811,24 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (well > 0 && Math.floor(s.t / WELL_MS) > Math.floor((s.t - dt * 1000) / WELL_MS))
     me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * well)));
 
+  if (s.soul && (!me.dash || s.soul.deed)) {
+    const how = stepSoul(
+      s.soul,
+      soulHands(p, s),
+      { tap: input.attackPressed, dash: input.dash, mx, my, aim: me.aim },
+      dt * 1000,
+    );
+    if (s.outcome !== 'playing') return;
+    if (how === 'busy') {
+      me.moving = false;
+      me.chargeAt = me.swing = null;
+      me.bufferedAt = me.dashBufferedAt = -1e9;
+      return;
+    }
+    // 뱉은 누름은 칼질로 넘기지 않는다
+    if (how === 'tapped') input = { ...input, attackPressed: false };
+  }
+
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
   if (input.dash) me.dashBufferedAt = s.t;
   if (s.t - me.dashBufferedAt <= DASH_BUFFER_MS && s.t >= me.dashReadyAt && !me.dash) {
@@ -1838,7 +1908,9 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     if (me.chargeAt !== null && !input.attackHeld) {
       const pull = chargeRatio(p, s);
       me.chargeAt = null;
-      if (pull >= 1) swing(p, s, true);
+      if (pull >= 1 && s.soul)
+        letGo(s.soul, soulHands(p, s), { tap: false, dash: false, mx, my, aim: me.aim });
+      else if (pull >= 1) swing(p, s, true);
       // 활은 덜 당겨도 당긴 만큼 나간다
       else if (weapon.bow && pull >= MIN_PULL) swing(p, s, false, pull);
     } else if (s.t - me.bufferedAt <= 220) {
@@ -1902,7 +1974,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
 
   // 움직임
   const busy = me.swing !== null || me.chargeAt !== null || me.guard !== null;
-  const pace = (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1);
+  const pace =
+    (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1) * (s.soul ? soulPace(s.soul) : 1);
   const speed = me.dash
     ? cfg.dash.speed
     : cfg.speed * pace * (1 + denOf(p, 'pace')) * (isMounted(s) ? p.kit!.ride!.speed : 1);
@@ -2025,7 +2098,8 @@ function swing(p: DuelPlan, s: DuelState, heavy: boolean, pull?: number): void {
 /** 지금 이 피해가 실제로 얼마나 들어가는가(빈틈·몸 말기·장비) */
 function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): number {
   const { openMul, guardMul } = p.config.player;
-  const open = foeIsOpen(p, s) ? openMul * talentsOf(p).open : 1;
+  const flipped = s.soul && s.t < s.soul.flipUntil;
+  const open = foeIsOpen(p, s) ? (flipped ? CLASH.open : openMul) * talentsOf(p).open : 1;
   return Math.max(
     1,
     Math.round(

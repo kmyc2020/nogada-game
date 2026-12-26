@@ -169,6 +169,24 @@ const BODY: Record<Small, (g: Ctx, face: Face, step: 0 | 1) => void> = {
     eyes(g, 0, -3, face, 4, 7);
     if (face !== 3) line(g, INK, 2.4, -5 + (face === 0 ? 4 : face === 2 ? -4 : 0), 6, 5, 6);
   },
+  // 짚을 훔치는 너구리
+  coon(g, face, step) {
+    const s = face === 2 ? -1 : 1;
+    const wag = step ? 3 : -3;
+    const tail = face === 1 ? [0, -14] : face === 3 ? [0, 14] : [-17 * s, 2];
+    lump(g, tail[0]! + wag * 0.5, tail[1]!, 8, 8, '#8a7a6c');
+    lump(g, tail[0]! * 1.35 + wag, tail[1]! * 1.2, 5, 5, '#3f342d');
+    for (const o of [-1, 1]) line(g, INK, 5, 6 * o, 8, 7 * o, 14 - (step ? o : -o) * 2);
+    lump(g, 0, 3, 12, 10.5, '#9c8b7b');
+    const x = face === 0 || face === 2 ? 7 * s : 0;
+    for (const o of [-1, 1]) lump(g, x + 8 * o, -16, 4, 4.4, '#6d5e52');
+    lump(g, x, -7, 11.5, 10, '#b3a190');
+    if (face === 3) return;
+    oval(g, x, -8, 10.5, 4.4, '#3f342d');
+    eyes(g, x, -8, face, 3, 5);
+    oval(g, x + (face === 1 ? 0 : 5 * s), -1, 4.4, 3.2, '#f3e8dc');
+    disc(g, x + (face === 1 ? 0 : 7 * s), -3, 2, INK);
+  },
   // 넓적한 등딱지
   shell(g, face, step) {
     const lift = step ? 3 : 0;

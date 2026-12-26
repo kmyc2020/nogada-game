@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import { kick } from './dens';
+import { chargeMs, letGo, soulPace, stepSoul } from '../soul/yard';
 import { heavyWay, helpless, isRooted, keep, leap, RIM, slam, snap, takeAim } from './ice';
 import { ICE, onIce, stepRide } from './lands';
 import {
@@ -72,7 +73,7 @@ export const IDLE: HordeInput = {
 
 const RAD = Math.PI / 180;
 /** 꾹 모으는 데 걸리는 시간 */
-export const chargeOf = (h: Horde) => SWORD.charge * h.gifts.charge;
+export const chargeOf = (h: Horde) => (h.soul ? chargeMs(h) : SWORD.charge) * h.gifts.charge;
 export const reachOf = (h: Horde) =>
   h.arm.reach *
   (h.me.grown && h.arm.id !== 'bow' ? SWORD.grown / SWORD.reach : 1) *
@@ -342,6 +343,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     if (helpless(h, dt)) return;
     takeAim(h, input);
   }
+  if (h.soul && stepSoul(h, input, dt)) return;
   const rooted = isRooted(h, input);
   const wide = Math.hypot(input.x, input.y);
   me.moving = wide > 0.15 && !me.dash && !rooted;
@@ -391,7 +393,15 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   } else if (me.moving) {
     const slow = me.swing && h.t - me.swing.at < 160 ? 0.55 : 1;
     const v =
-      (WALK * gifts.pace * (me.running ? RUN : 1) * slow * Math.min(1, wide) * dt) / 1000 / wide;
+      (WALK *
+        gifts.pace *
+        (h.soul ? soulPace(h) : 1) *
+        (me.running ? RUN : 1) *
+        slow *
+        Math.min(1, wide) *
+        dt) /
+      1000 /
+      wide;
     me.x += input.x * v;
     me.y += input.y * v;
     if (!me.swing || h.t - me.swing.at > 200) me.dir = Math.atan2(input.y, input.x);
@@ -429,7 +439,8 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   }
   if (!input.held && me.charge !== null) {
     if (h.t - me.charge >= chargeOf(h) && !me.dash) {
-      swing(0);
+      if (h.soul) letGo(h, input);
+      else swing(0);
       me.combo = 0;
     }
     me.charge = null;

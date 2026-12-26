@@ -4,8 +4,10 @@
  */
 import type { DenId } from '../../core/abyssDens';
 import type { Rng } from '../../core/rng';
+import type { SoulEvent } from '../../core/souls';
 import type { LandTrait } from '../../data/schema';
 import type { Point } from '../../world/walk';
+import type { SoulYard } from '../soul/yard';
 import { ARMS, type Arm } from './arms';
 import type { BearDo } from './bear';
 import { launch as ballOf, type Bowl } from './bowl';
@@ -25,6 +27,8 @@ export type Kind =
   /** 얼음에서만: 배밀이와 쿵이 */
   | 'belly'
   | 'thud'
+  /** 뒷마당에서만: 짚을 훔치는 너구리 */
+  | 'coon'
   | 'boss';
 export type Mode =
   | 'come'
@@ -66,6 +70,7 @@ export const KINDS: Record<
   tote: { hp: 8, speed: 45, wind: 700, r: 20, ring: [70, 118] },
   belly: { hp: 2, speed: 70, wind: 900, r: 14, ring: [80, 130] },
   thud: { hp: 5, speed: 45, wind: 1000, r: 19, ring: [70, 118] },
+  coon: { hp: 2, speed: 90, wind: 500, r: 13, ring: [60, 110] },
   boss: { hp: 60, speed: 45, wind: 900, r: 46, ring: [0, 0] },
 };
 /** 방의 크기와 둘레 벽, 졸개가 나오는 구멍 넷 */
@@ -378,6 +383,8 @@ export type HordeEvent =
   | { type: 'plop'; x: number; y: number; n: number }
   | { type: 'tilt' | 'clash'; x: number; y: number; dir: number }
   | { type: 'crackle' | 'swell' | 'sunk' | 'saved' | 'rise' | 'stomp'; x: number; y: number }
+  | { type: 'soul'; e: SoulEvent }
+  | { type: 'straw' | 'swap' | 'stolen' | 'break'; x: number; y: number }
   | { type: 'bear'; what: BearDo | 'snag' | 'miss'; x: number; y: number }
   | {
       type: 'boss';
@@ -419,6 +426,8 @@ export interface Horde {
   den: Den | null;
   /** 얼음 위의 싸움(M9-61). 없으면 보통 방 */
   floe: Floe | null;
+  /** 넋 무기의 뒷마당과 빈터(M9-104) */
+  soul: SoulYard | null;
   /** 내가 보스를 쳤을 때 더 할 일. 곰만 쓴다(여기서 bear.ts를 부르면 불러오는 차례가 꼬인다) */
   nudge: ((m: Mob, dir: number | null, heavy: boolean) => void) | null;
   /** 굴(M9-101)에서 온 것: 무기, 고른 힘, 내 한 대의 크기, 맞을 때의 배율, 한꺼번에 덤비는 수 */
@@ -522,6 +531,7 @@ export function emptyHorde(): Horde {
     chief: null,
     den: null,
     floe: null,
+    soul: null,
     nudge: null,
     arm: ARMS.sword,
     gifts: PLAIN,

@@ -19,6 +19,7 @@ import { chiefOf, TURTLE } from './chiefs';
 import { stepMe, type HordeInput } from './me';
 import { COOL, stepPets } from './pets';
 import { stepMobs, stepPools, stepShots } from './mob';
+import { stepYard } from '../soul/yard';
 
 export type Room = 0 | 1 | 2 | 3;
 const many = (kind: Kind, n: number): Kind[] => Array.from({ length: n }, () => kind);
@@ -98,7 +99,8 @@ export function startRoom(room: Room, rng: Rng, cap: number, carry: Carry): Hord
 }
 
 /** 방이 비었나: 더 나올 것도 서 있는 것도 없다 */
-export const isClear = (h: Horde): boolean => (h.den ? h.den.done : isEmpty(h));
+export const isClear = (h: Horde): boolean =>
+  h.soul ? h.soul.over : h.den ? h.den.done : isEmpty(h);
 const isEmpty = (h: Horde): boolean =>
   !h.chief &&
   h.queue.length === 0 &&
@@ -123,7 +125,7 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
   h.t += dt;
   fillGrid(h);
   if (h.floe) stepPlates(h);
-  h.cowed = !h.tame && !h.chief && !h.den && leftOf(h) <= 3;
+  h.cowed = !h.tame && !h.soul && !h.chief && !h.den && leftOf(h) <= 3;
   const was = { x: h.me.x, y: h.me.y };
   stepMe(h, input, rng, dt);
   const due = h.later.filter((l) => h.t >= l.at);
@@ -134,6 +136,7 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
   stepPets(h, input.tricks, dt);
   if (h.floe) stepIce(h);
   stepMobs(h, rng, dt);
+  if (h.soul) stepYard(h, rng, dt);
   stepShots(h, dt);
   stepPools(h);
   stepDrops(h);
