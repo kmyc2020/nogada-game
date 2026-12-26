@@ -263,7 +263,8 @@ export function drawRough(g: Ctx, course: Course): void {
   }
 }
 
-const LOOKS: Record<Thief['who'], { look: Look; sx: number; sy: number }> = {
+/** 도적 삼 형제: 맏이 덥석, 둘째 살금, 막내 꾸벅 */
+export const LOOKS: Record<Thief['who'], { look: Look; sx: number; sy: number }> = {
   deop: { look: { shirt: '#7a4f3a', hat: 'none', beard: true }, sx: 1.4, sy: 1.25 },
   sal: { look: { shirt: '#4f6b3a', hat: 'scarf' }, sx: 0.85, sy: 1.15 },
   kku: { look: { shirt: '#6a5a7a', hat: 'none' }, sx: 0.9, sy: 0.85 },
