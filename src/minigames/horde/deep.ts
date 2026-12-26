@@ -4,6 +4,7 @@ import type { Rng } from '../../core/rng';
 import { armOf } from './arms';
 import { chiefOf } from './chiefs';
 import { startDen } from './dens';
+import { RIDE, startLand } from './lands';
 import { giftsOf } from './gifts';
 import { addMob, emptyHorde, type Horde, type Kind, type PetId } from './horde';
 
@@ -44,12 +45,16 @@ const SHARE: readonly { kind: Kind; from: number; share: number }[] = [
   { kind: 'spit', from: 4, share: 0.1 },
 ];
 const DRUM = { from: 6, per: 20 } as const;
+/** 업둥이 하나가 꼬물이 넷을 업으니 다섯 몫이다 */
+const TOTE = { from: 41, per: 20 } as const;
 export function crowdOf(floor: number, count: number, rng: Rng): Kind[] {
   const all: Kind[] = SHARE.filter((s) => floor >= s.from).flatMap((s) =>
     Array.from({ length: Math.round(count * s.share) }, () => s.kind),
   );
   if (floor >= DRUM.from) for (let i = 0; i < Math.round(count / DRUM.per); i++) all.push('drum');
-  while (all.length < count) all.push('wrig');
+  const totes = floor >= TOTE.from ? Math.round(count / TOTE.per) : 0;
+  for (let i = 0; i < totes; i++) all.push('tote');
+  while (all.length + totes * RIDE.kids < count) all.push('wrig');
   for (let i = all.length - 1; i > 0; i--) {
     const j = rng.int(0, i);
     [all[i], all[j]] = [all[j]!, all[i]!];
@@ -80,6 +85,7 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
     hurt: plan.hurt,
     seats: seatsOf(plan.floor),
     auto: true,
+    land: new Set(plan.traits),
   });
   Object.assign(h.me, { hp: plan.hp, ward: gifts.ward, spare: gifts.dashes, grown: plan.grown });
   h.pets = plan.mates.map((m, i) => ({
@@ -96,6 +102,7 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
   }));
   if (plan.cleared) return h;
   if (plan.boss) {
+    startLand(h, rng);
     h.chief = chiefOf(plan.boss, CHIEF_HP);
     const boss = addMob(h, 'boss', { x: 280, y: 120 }, rng);
     boss.until = 1800;
@@ -109,8 +116,10 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
   }
   if (plan.den) {
     startDen(h, plan.den, plan.floor, plan.count, rng);
+    startLand(h, rng);
     return h;
   }
+  startLand(h, rng);
   const all = crowdOf(plan.floor, plan.count, rng);
   const first = Math.ceil(all.length * FIRST.share);
   h.queue = all.slice(0, first);

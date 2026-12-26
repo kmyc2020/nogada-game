@@ -2260,6 +2260,9 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       for (const id of b.rooms) if (!rooms.includes(id)) bad(`bands[${i}].rooms`, id);
       for (const id of b.elites) if (!enemyById[id]) bad(`bands[${i}].elites`, id);
     });
+    abyss.mixes.forEach(({ of }, i) => {
+      for (const n of of) if (!abyss.bands[n]) bad(`mixes[${i}].of`, String(n));
+    });
     for (const id of abyss.trial.foes)
       if (
         !fields.fields.some((f) =>

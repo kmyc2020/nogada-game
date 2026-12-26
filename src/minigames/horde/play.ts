@@ -12,6 +12,7 @@ import {
 } from './horde';
 import { stepDrops } from './boss';
 import { stepDen } from './dens';
+import { RIDE, stepLand } from './lands';
 import { chiefOf, TURTLE } from './chiefs';
 import { stepMe, type HordeInput } from './me';
 import { COOL, stepPets } from './pets';
@@ -103,10 +104,17 @@ const isEmpty = (h: Horde): boolean =>
   h.mobs.every((m) => m.mode === 'flat' || m.mode === 'down');
 /** 이 방에 남은 졸개 */
 export const leftOf = (h: Horde): number => (h.den ? h.den.left : crowdLeft(h));
+/** 업둥이는 업은 넷까지 다섯으로 센다 */
+const weight = (kinds: readonly Kind[]) =>
+  kinds.reduce((n, k) => n + (k === 'tote' ? 1 + RIDE.kids : 1), 0);
 const crowdLeft = (h: Horde): number =>
-  h.queue.length +
-  (h.chief ? 0 : h.waves.reduce((sum, w) => sum + w.kinds.length, 0)) +
-  h.mobs.filter((m) => m.kind !== 'boss' && m.mode !== 'flat' && m.mode !== 'down').length;
+  weight(h.queue) +
+  (h.chief ? 0 : h.waves.reduce((sum, w) => sum + weight(w.kinds), 0)) +
+  weight(
+    h.mobs
+      .filter((m) => m.kind !== 'boss' && m.mode !== 'flat' && m.mode !== 'down')
+      .map((m) => m.kind),
+  );
 
 export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): void {
   h.t += dt;
@@ -124,5 +132,6 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
   stepShots(h, dt);
   stepPools(h);
   stepDrops(h);
+  stepLand(h);
   if (h.den) stepDen(h, h.den, was, rng, dt);
 }

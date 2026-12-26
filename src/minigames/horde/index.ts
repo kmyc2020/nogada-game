@@ -66,7 +66,8 @@ import {
   type Power,
 } from './horde';
 import { chargeOf, IDLE, reachOf, roundOf, twinAt, type HordeInput } from './me';
-import { BITE, LANE } from './mob';
+import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
+import { BITE, biteOf, LANE } from './mob';
 import { FLOOD, isReady, SPIDER } from './pets';
 import { isClear, leftOf, startRoom, stepHorde, type Room } from './play';
 
@@ -580,7 +581,7 @@ export function createHordeScene(
         fx.wave(me, 170, '#b197fc', 14);
         break;
       case 'spit':
-        fx.ring('bubble', 3);
+        if (!h.land.has('blank')) fx.ring('bubble', 3);
         break;
       case 'bolt':
         fx.ring('zap');
@@ -594,6 +595,8 @@ export function createHordeScene(
         strike(e.id);
         break;
       case 'warn':
+        // 이름 없는 굴의 졸개는 소리가 없다
+        if (e.kind !== 'boss' && h.land.has('blank')) break;
         fx.ring(e.kind === 'boss' ? 'roar' : 'tap', e.kind === 'boss' ? -8 : -5);
         break;
       case 'flame':
@@ -612,6 +615,36 @@ export function createHordeScene(
         break;
       case 'gift':
         gift(e);
+        break;
+      case 'haze':
+        fx.ring('dash', 6);
+        fx.burst(e.from, '#dee7ec', 6, 90, 8);
+        fx.burst(e.to, '#dee7ec', 4, 60, 7);
+        break;
+      case 'split':
+        fx.ring('snap', 4);
+        fx.wave(e, 30, '#fff3bf', 6);
+        fx.word(e, label('split'), 17, '#fff3bf', 24);
+        break;
+      case 'spill':
+        stop(110);
+        jolt(11);
+        fx.ring('thud', -4);
+        fx.ring('good', 2);
+        fx.cloud(e, 46);
+        fx.word(e, label('spill'), 26, '#ffe066', 46);
+        hint('ride', 6000);
+        break;
+      case 'ride':
+        stop(60);
+        fx.ring('roar', 7);
+        fx.wave(e, 70, '#ffd43b', 10);
+        fx.word(e, label('ride'), 28, '#ffd43b', 52);
+        break;
+      case 'bump':
+        jolt(6);
+        fx.ring('thud', 3);
+        fx.burst(e, '#ffd43b', 5, 160, 5, true);
         break;
       case 'drop':
         jolt(4);
@@ -950,6 +983,10 @@ export function createHordeScene(
       // 처음 보는 방이니 층마다 한 번씩은 말해 준다
       if (h.den?.id === 'gold' && h.den.left === 0) hint('hole', 5000);
       if (deep.den) return void (since > 1500 && hint(`den.${deep.den}`, 6500));
+      // 땅이 바뀌고 처음 두 번만
+      const [trait] = deep.traits;
+      if (trait && !deep.boss && deep.traits.length < 2 && [0, 5].includes((deep.floor - 1) % 20))
+        return void (since > 1200 && hint(`land.${trait}`, 7000));
       if (deep.boss) return void (since > 1700 && deep.floor <= 15 && hint('chief', 6000));
       if (!fresh) return;
       if (since > 1500) hint('three', 6000);
@@ -1006,8 +1043,7 @@ export function createHordeScene(
         const q = Math.min(1, Math.max(0, 1 - (m.until - h.t) / KINDS[m.kind].wind));
         if (m.kind === 'dart') drawLane(g, m.aim, m.aim.dir, 0, LANE.long, LANE.wide, q);
         else if (m.kind === 'spit') drawLane(g, m.aim, m.aim.dir, 12, 250, 6, q);
-        else
-          drawWarn(g, m.aim, m.aim.dir, m.kind === 'shell' ? BITE.shell : BITE.wrig, BITE.half, q);
+        else drawWarn(g, m.aim, m.aim.dir, biteOf(m.kind), BITE.half, q);
       }
     }
     g.restore();
@@ -1154,20 +1190,21 @@ export function createHordeScene(
         now,
       );
     }
+    drawRiding(g, h);
     drawMe(
       g,
       {
         x: me.x,
-        y: me.y,
+        y: me.y - (me.ride ? 5 : 0),
         dir: me.dir,
         moving: me.moving,
         running: me.running,
         scale: dropAt === null ? k : k * Math.max(0.05, 1 - (now - dropAt) / DROP_MS),
         grown: me.grown,
-        roll: me.dash ? Math.min(1, (h.t - me.dash.at) / 240) : null,
+        roll: me.dash ? Math.min(1, (h.t - me.dash.at) / (240 * me.dash.far)) : null,
         swing: thrust ? null : s && { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach },
         dead: h.over === 'lost',
-        blink: h.t < me.safe && !me.dash && Math.floor(now / 70) % 2 === 0,
+        blink: h.t < me.safe && !me.dash && !me.ride && Math.floor(now / 70) % 2 === 0,
         cheer: h.over === 'won',
         hot: me.body === 'fire' || me.blazing > h.t,
       },
@@ -1243,10 +1280,9 @@ export function createHordeScene(
     frame();
     const base = g.getTransform().a;
     const k = Math.min(2, base * cam.z);
-    const tone = (deep ? Math.min(3, Math.max(0, deep.band)) : room) as Room;
-    if (ground?.k !== k || ground.room !== tone)
-      ground = { canvas: bakeRoom(k, tone), k, room: tone };
-    if (stamps?.k !== k) stamps = createStamps(k);
+    if (ground?.k !== k || ground.room !== room)
+      ground = { canvas: bakeRoom(k, room, h.land), k, room };
+    if (stamps?.k !== k) stamps = createStamps(k, h.land.has('blank'));
     const st = stamps!;
     const q = calm ? 0 : shake.k * Math.max(0, 1 - (now - shake.at) / 240);
     g.save();
@@ -1254,7 +1290,10 @@ export function createHordeScene(
     g.scale(cam.z, cam.z);
     g.translate(-cam.x + Math.sin(now * 0.9) * q, -cam.y + Math.cos(now * 1.1) * q);
     g.drawImage(ground.canvas, 0, 0, ROOM.w, ROOM.h);
+    if (h.land.has('mist')) drawHaze(g, now, calm);
+    drawIce(g, h);
     if (h.den) drawDenFloor(g, h, now, calm);
+    drawRides(g, h, now);
     fx.under(g);
     for (const p of h.pools) {
       g.globalAlpha = Math.min(1, (p.until - h.t) / 400) * 0.8;
@@ -1364,7 +1403,7 @@ export function createHordeScene(
     if (!splat) return;
     const t = now - splat.at;
     if (t > 1500) return;
-    huge ??= createStamps(6);
+    huge ??= createStamps(6, h.land.has('blank'));
     const from = {
       x: (splat.x - cam.x) * cam.z + view.width / 2,
       y: (splat.y - cam.y) * cam.z + view.height / 2,
@@ -1604,6 +1643,8 @@ export function createHordeScene(
       },
       mobs: h.mobs.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, mode: m.mode, hp: m.hp })),
       left: leftOf(h),
+      riding: h.me.ride !== null,
+      rides: h.rides.map((r) => ({ x: r.x, y: r.y })),
       den: h.den && {
         id: h.den.id,
         done: h.den.done,

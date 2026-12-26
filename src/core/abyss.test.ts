@@ -8,6 +8,7 @@ import {
   abyssCombat,
   abyssField,
   abyssStarts,
+  bandOf,
   boonOffer,
   boonSum,
   floorFoes,
@@ -132,6 +133,23 @@ describe('끝없는 굴', () => {
     expect(down.fields.out!.abyss).toMatchObject({ floor: 2, boons: [offer[0]], beaten: [] });
   });
 
+  it('땅은 스무 층마다 바뀌고, 101층부터는 둘씩 섞인다', () => {
+    const at = (floor: number) => bandOf(data, floor).traits.join('+');
+    expect([1, 20, 21, 41, 61, 81, 99].map(at)).toEqual([
+      '',
+      '',
+      'mist',
+      'split',
+      'ice',
+      'blank',
+      'blank',
+    ]);
+    const { mixes } = data.abyss;
+    const mixed = mixes.map((_, i) => at(101 + i * 20));
+    expect(new Set(mixed).size).toBe(mixes.length);
+    for (const t of mixed) expect(t.split('+')).toHaveLength(2);
+    expect(at(101 + mixes.length * 20)).toBe(mixed[0]);
+  });
   it('열 층마다 보스가 정수를 주고, 이긴 층은 다시 세지 않는다', () => {
     const { state, events } = clear(inside({ floor: 10 }));
     expect(events.find((e) => e.type === 'abyss/cleared')).toMatchObject({

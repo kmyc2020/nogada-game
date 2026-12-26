@@ -4,12 +4,14 @@
  */
 import type { DenId } from '../../core/abyssDens';
 import type { Rng } from '../../core/rng';
+import type { LandTrait } from '../../data/schema';
 import type { Point } from '../../world/walk';
 import { ARMS, type Arm } from './arms';
 import { launch as ballOf, type Bowl } from './bowl';
 import { mulOf, PLAIN, type Gifts } from './gifts';
+import { isMisty, onFell, vanish } from './lands';
 
-export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'gold' | 'boss';
+export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'gold' | 'tote' | 'boss';
 export type Mode =
   | 'come'
   | 'ring'
@@ -45,6 +47,7 @@ export const KINDS: Record<
   drum: { hp: 3, speed: 70, wind: 0, r: 13, ring: [170, 230] },
   pop: { hp: 1, speed: 50, wind: 0, r: 12, ring: [62, 112] },
   gold: { hp: 2, speed: 190, wind: 0, r: 13, ring: [180, 240] },
+  tote: { hp: 8, speed: 45, wind: 700, r: 20, ring: [70, 118] },
   boss: { hp: 60, speed: 45, wind: 900, r: 46, ring: [0, 0] },
 };
 /** 방의 크기와 둘레 벽, 졸개가 나오는 구멍 넷 */
@@ -123,6 +126,10 @@ export interface Mob {
   rooted: boolean;
   /** 북 치는 방에서 다시 일어선 수 */
   ups: number;
+  /** 땅의 짓(lands.ts): 한 번 흐려질 수 있다, 흐려진 때, 갈라져 나온 반쪽 */
+  misty: boolean;
+  hazeAt: number;
+  half: boolean;
 }
 
 export interface Me {
@@ -140,7 +147,8 @@ export interface Me {
   /** 눌러 둔 공격(멈칫·쉼 동안에도 잃지 않게) */
   wants: number;
   charge: number | null;
-  dash: { at: number; dir: number; hit: Set<number> } | null;
+  /** far: 얼음 위에서 구르면 더 멀리 */
+  dash: { at: number; dir: number; hit: Set<number>; far: number } | null;
   dashReady: number;
   dashWants: number;
   safe: number;
@@ -161,6 +169,8 @@ export interface Me {
   spare: number;
   spareAt: number;
   wellAt: number;
+  /** 업둥이의 등딱지를 탔다. hit: 또 부딪힐 수 있는 때 */
+  ride: { until: number; dir: number; hit: Map<number, number> } | null;
 }
 export interface Shot {
   kind: 'stone' | 'spit' | 'arrow';
@@ -343,6 +353,9 @@ export type HordeEvent =
   /** 고른 힘이 터졌다 */
   | { type: 'gift'; what: 'ward' | 'mist' | 'rise' | 'ripe'; x: number; y: number }
   | { type: 'drop'; x: number; y: number; r: number }
+  /** 땅의 짓과 업둥이 */
+  | { type: 'haze'; from: Point; to: Point }
+  | { type: 'split' | 'spill' | 'ride' | 'bump'; x: number; y: number }
   | {
       type: 'boss';
       what: 'flip' | BossAct | 'land' | 'bounce' | 'dead' | 'hit';
@@ -391,6 +404,10 @@ export interface Horde {
   auto: boolean;
   autoAt: number;
   zones: Zone[];
+  /** 땅의 짓, 바닥의 얼음, 탈 수 있는 등딱지 */
+  land: ReadonlySet<LandTrait>;
+  ice: (Point & { r: number; from: number; until: number })[];
+  rides: (Point & { until: number })[];
   drops: Drop[];
   cap: number;
   t: number;
@@ -450,6 +467,7 @@ export const startMe = (): Me => ({
   spare: 0,
   spareAt: 0,
   wellAt: 3000,
+  ride: null,
 });
 
 export function emptyHorde(): Horde {
@@ -484,6 +502,9 @@ export function emptyHorde(): Horde {
     auto: false,
     autoAt: 0,
     zones: [],
+    land: new Set(),
+    ice: [],
+    rides: [],
     drops: [],
     cap: 36,
     t: 0,
@@ -500,7 +521,7 @@ export function emptyHorde(): Horde {
   };
 }
 
-export function addMob(h: Horde, kind: Kind, at: Point, rng: Rng): Mob {
+export function addMob(h: Horde, kind: Kind, at: Point, rng: Pick<Rng, 'next'>): Mob {
   const [near, wide] = KINDS[kind].ring;
   const m: Mob = {
     id: h.nextId++,
@@ -539,6 +560,9 @@ export function addMob(h: Horde, kind: Kind, at: Point, rng: Rng): Mob {
     aloft: 0,
     rooted: false,
     ups: 0,
+    misty: isMisty(h, kind),
+    hazeAt: -1e9,
+    half: false,
   };
   h.mobs.push(m);
   return m;
@@ -594,6 +618,8 @@ export interface Blow {
 const FRONT = Math.PI / 3;
 /** 막을 정신이 없다 */
 const DAZED: ReadonlySet<Mode> = new Set(['spin', 'stun', 'herd', 'held', 'amok', 'dark']);
+/** 이미 붙들렸거나 날아가는 것은 흐려져 빠져나가지 못한다 */
+const CAUGHT: ReadonlySet<Mode> = new Set(['fly', 'tied', 'held', 'amok', 'dark', 'herd']);
 /** 앞에서 온 가벼운 것을 막나 */
 function guards(h: Horde, m: Mob, o: Blow): boolean {
   if (!o.light || !o.from || DAZED.has(m.mode)) return false;
@@ -644,6 +670,11 @@ export function smite(
       continue;
     }
     m.hitAt = h.t;
+    // 흐릿한 것은 가볍게는 못 맞힌다
+    if (m.misty && !launch && o.by === 'me' && !CAUGHT.has(m.mode)) {
+      vanish(h, m);
+      continue;
+    }
     if (m.mode !== 'down') m.hp -= weigh(h, m, blows, o);
     h.turns.delete(m.id);
     if (o.by !== 'ball' || !launch)
@@ -653,6 +684,17 @@ export function smite(
       if (m.rooted) link(h, m, o.by === 'pop');
     }
     if (m.rooted) continue;
+    // 업둥이는 무거워 밀리기만 하다가 넘어진다
+    if (m.kind === 'tote' && m.mode !== 'tied') {
+      if (m.hp <= 0) fell(h, m, 'flat', 0);
+      else if (launch) {
+        const dir = launch.dir(m);
+        [m.kx, m.ky] = [Math.cos(dir) * 210, Math.sin(dir) * 210];
+        m.mode = 'stun';
+        m.until = h.t + 420;
+      }
+      continue;
+    }
     if (launch) fling(h, m, launch.dir(m), launch.speed, o.ball);
     else if (m.mode === 'fly' || m.mode === 'tied') continue;
     else if (m.hp > 0 && (m.mode === 'held' || m.mode === 'amok' || m.mode === 'dark')) continue;
@@ -707,8 +749,9 @@ export function fell(h: Horde, m: Mob, mode: 'down' | 'flat', ms: number): void 
   if (mode === 'flat' && drummedUp(h, m)) return;
   if (mode === 'flat' && m.mode !== 'flat') {
     h.downed++;
-    if (m.kind === 'wrig') h.fallen.push({ x: m.x, y: m.y });
+    if (m.kind === 'wrig' && !m.half) h.fallen.push({ x: m.x, y: m.y });
     if (h.fallen.length > 8) h.fallen.shift();
+    onFell(h, m);
   }
   h.turns.delete(m.id);
   m.mode = mode;
@@ -745,7 +788,7 @@ function hitBoss(h: Horde, m: Mob, blows: number, o: Blow): void {
 /** 내가 맞는다. 때린 놈은 0.5초 붉게 빛난다 */
 export function hurtMe(h: Horde, amount: number, by: Mob | null, at: Point): void {
   const { me, gifts } = h;
-  if (h.over || h.done) return;
+  if (h.over || h.done || me.ride) return;
   if (me.dash) {
     // 아슬하게 굴러 넘었다: 다음 한 대가 세진다
     if (gifts.counter > 0 && me.ripe < h.t) {

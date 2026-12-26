@@ -4509,6 +4509,9 @@ export type FieldsConfig = z.infer<typeof fieldsSchema>;
 
 // ── abyss.json: 끝없는 굴 (M8-11a, LOOP §9.1) ──────────────
 
+/** 굴의 땅마다 졸개에게 생기는 짓 */
+const landTrait = z.enum(['mist', 'split', 'ice', 'blank']);
+export type LandTrait = z.infer<typeof landTrait>;
 /**
  * abyss.json 메모
  *
@@ -4517,7 +4520,7 @@ export type FieldsConfig = z.infer<typeof fieldsSchema>;
  * - `horde`(M9-101): 1층의 졸개 `count`에서 한 층마다 `per`씩 `most`까지, 끝자리 9는 `big`배. `bite` 졸개가 숲의 적보다 덜 아픈 몫, `pet` 펫 재주의 가장 작은 세기, `trick` 재주가 차는 시간. `show`는 처음 다섯 번 고를 때 하나는 꼭 나오는 힘.
  * - `rest.down` 한 층 내려갈 때, `rest.boss` 보스를 이겼을 때 낫는 몫. `loot` 한 층마다 전리품이 느는 몫.
  * - 적의 체력과 피해는 `power`에서 시작해 한 층마다 `grow`배가 된다.
- * - `bands[]`: 열 층마다 바뀌는 모습(끝나면 처음부터). `rooms`는 explore.json의 싸움터(적과 전리품), `elites`는 정예.
+ * - `bands[]`: `span`층마다 바뀌는 땅. `traits`는 무리 층의 졸개에게 생기는 짓(minigames/horde/lands.ts). 다 지나면 `mixes`(땅 둘을 섞은 것)가 돈다. `rooms`는 explore.json의 싸움터(적과 전리품), `elites`는 정예.
  * - `layouts[]`: 760×960 층의 바위(`blocks` x·y·w·h)와 적 자리. 내려오는 곳은 아래, 다음 계단은 위 한가운데.
  * - `bosses[]`: [몸, 넋]. 몸의 움직임에 넋의 고비가 섞인다. 다 쓰면 그때그때 고른다. `souls` 넋이 이름 앞에 붙이는 말.
  * - `boons[]`: 층마다 고르는 힘. `per`씩 `max`번까지 겹친다. `stat`의 뜻은 core/abyss.ts.
@@ -4578,10 +4581,12 @@ export const abyssSchema = z.strictObject({
       }),
     )
     .min(1),
+  span: positive.int(),
   bands: z
     .array(
       z.strictObject({
         name,
+        traits: z.array(landTrait),
         theme: z.enum(['wood', 'shore', 'mist', 'cave', 'night', 'snow']),
         props: z.array(z.enum(['rock', 'spike', 'crystal', 'bush', 'flower'])).min(1),
         rooms: z.array(contentId).min(1),
@@ -4589,6 +4594,7 @@ export const abyssSchema = z.strictObject({
       }),
     )
     .min(1),
+  mixes: z.array(z.strictObject({ name, of: z.array(z.number().int().min(0)).length(2) })).min(1),
   layouts: z
     .array(
       z.strictObject({

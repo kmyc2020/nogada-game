@@ -198,7 +198,21 @@ export const bandOf = ({ abyss }: GameData, floor: number, trial = false) =>
     ? { ...(abyss.bands[floor - 1] ?? { ...abyss.bands[0]!, theme: abyss.lord.den.theme }) }
     : isLordFloor(abyss, floor)
       ? { ...abyss.bands[0]!, ...abyss.lord.den }
-      : abyss.bands[Math.floor((floor - 1) / abyss.every) % abyss.bands.length]!;
+      : landAt(abyss, Math.floor((floor - 1) / abyss.span));
+type LandBand = AbyssConfig['bands'][number];
+/** n번째 땅. 다 지나면 둘씩 섞인 땅이 돈다 */
+function landAt({ bands, mixes }: AbyssConfig, n: number): LandBand {
+  if (n < bands.length) return bands[n]!;
+  const { name, of } = mixes[(n - bands.length) % mixes.length]!;
+  const [a, b] = of.map((i) => bands[i]!) as [LandBand, LandBand];
+  return {
+    ...a,
+    name,
+    traits: [...a.traits, ...b.traits],
+    rooms: [...a.rooms, ...b.rooms],
+    elites: [...a.elites, ...b.elites],
+  };
+}
 
 export const floorName = (data: GameData, floor: number): string => bandOf(data, floor).name;
 

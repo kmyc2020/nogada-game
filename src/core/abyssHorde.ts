@@ -3,6 +3,7 @@
  * 식은 design/jobs/abyss.md §2.1. 판에서 나는 늘 체력 100이고, 졸개는 한 대~세 대짜리다.
  */
 import type { GameData } from '../data';
+import type { LandTrait } from '../data/schema';
 import { combatOf } from '../data/foes';
 import {
   abyssOf,
@@ -34,8 +35,8 @@ export interface HordeMate {
 export interface HordeFloor {
   floor: number;
   name: string;
-  /** 땅의 차례(바닥빛) */
-  band: number;
+  /** 이 땅의 졸개에게 생기는 짓(M9-101 다) */
+  traits: readonly LandTrait[];
   count: number;
   /** 큰 무리 */
   big: boolean;
@@ -99,7 +100,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
   return {
     floor,
     name: band.name,
-    band: data.abyss.bands.indexOf(band),
+    traits: band.traits,
     count: Math.min(
       horde.most,
       Math.round((horde.count + (floor - 1) * horde.per) * (big ? horde.big : 1)),

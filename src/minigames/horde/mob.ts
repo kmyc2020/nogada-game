@@ -28,13 +28,15 @@ import {
   type Mob,
   type Shot,
 } from './horde';
+import { slide } from './lands';
 import { strike } from './me';
 
 export const TURNS = { every: 260 } as const;
 const isFar = (k: Kind) => k === 'dart' || k === 'spit';
 const fights = (k: Kind) => k !== 'drum' && k !== 'pop' && k !== 'gold' && k !== 'boss';
 /** 덥석과 집게가 닿는 거리(몸 가운데에서), 부채꼴의 반 */
-export const BITE = { wrig: 40, shell: 46, half: Math.PI / 3 } as const;
+export const BITE = { half: Math.PI / 3 } as const;
+export const biteOf = (k: Kind) => (k === 'tote' ? 54 : k === 'shell' ? 46 : 40);
 /** 날쌘이가 스치는 길 */
 export const LANE = { long: 300, wide: 12, speed: 340 } as const;
 const SPIT = { far: 260, speed: 140, r: 7 } as const;
@@ -127,7 +129,8 @@ function go(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
   if (m.kind === 'dart') return warn(h, m);
   if (m.kind === 'spit') {
     if (d < SPIT.far) return warn(h, m);
-  } else if (d < (m.kind === 'shell' ? 36 : 31) + myR(h) - 13) return warn(h, m);
+  } else if (d < (m.kind === 'tote' ? 42 : m.kind === 'shell' ? 36 : 31) + myR(h) - 13)
+    return warn(h, m);
   walk(h, m, me.x, me.y, speed * 1.35, dt);
 }
 
@@ -156,9 +159,9 @@ function act(h: Horde, m: Mob): void {
     h.events.push({ type: 'spit' });
     return;
   }
-  const reach = m.kind === 'shell' ? BITE.shell : BITE.wrig;
+  const reach = biteOf(m.kind);
   if (gap(m.aim, me) < reach + myR(h) * 0.6 && apart(toward(m.aim, me), m.aim.dir) < BITE.half)
-    hurtMe(h, HURT, m, me);
+    hurtMe(h, HURT * (m.kind === 'tote' ? 1.5 : 1), m, me);
 }
 
 /** 뻥! 둘레의 졸개를 모두 날린다 */
@@ -183,6 +186,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
   const others = near(h, m, TOUCH)
     .filter((o) => o.id !== m.id && o.mode !== 'flat' && o.mode !== 'fly' && o.mode !== 'tied')
     .map((o) => ({ id: o.id, x: o.x, y: o.y, r: KINDS[o.kind].r + 5 }));
+  const icy = slide(h, m, dt);
   const going = roll(
     b,
     m,
@@ -193,7 +197,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
       smite(h, [id], 1, { dir: () => dir, speed: 0 }, { by: 'ball', from: m, ball: next });
       if (h.powers.has('ember')) addFire(h, m, h.gifts.ember, 1500);
     },
-    h.powers.has('fist') ? 3 : 2,
+    (h.powers.has('fist') ? 3 : 2) + (icy ? 1 : 0),
   );
   const { r } = KINDS[m.kind];
   const [x, y] = [clampX(m.x, r), clampY(m.y, r)];

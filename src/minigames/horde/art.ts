@@ -2,7 +2,9 @@
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import type { Point } from '../../world/walk';
 import { disc, emojiAt, textAt } from '../duel/draw';
+import type { LandTrait } from '../../data/schema';
 import { KINDS, ROOM, TAU, type Kind, type Mob } from './horde';
+import { bakeLand, floorOf } from './landArt';
 
 type Small = Exclude<Kind, 'boss'>;
 /** 보는 쪽: 오른쪽·아래·왼쪽·위 */
@@ -22,8 +24,10 @@ const lump = (g: Ctx, x: number, y: number, rx: number, ry: number, color: strin
   oval(g, x, y, rx + 2, ry + 2, INK, turn);
   oval(g, x, y, rx, ry, color, turn);
 };
+/** 이름 없는 굴에서는 얼굴이 없다. 찍을 그림을 그리는 동안만 켠다 */
+let faceless = false;
 function eyes(g: Ctx, x: number, y: number, face: Face, size = 3.4, wide = 5) {
-  if (face === 3) return;
+  if (face === 3 || faceless) return;
   const [dx, dy] = face === 0 ? [1.4, 0] : face === 2 ? [-1.4, 0] : [0, 1.2];
   for (const s of [-1, 1]) {
     const at = x + s * wide * (face === 1 ? 1 : 0.62) + dx;
@@ -197,6 +201,30 @@ const BODY: Record<Small, (g: Ctx, face: Face, step: 0 | 1) => void> = {
     }
     eyes(g, face === 1 || face === 3 ? 0 : 6 * s, 0, face, 3.4, 4.6);
   },
+  // 꼬물이 넷을 업은 업둥이
+  tote(g, face, step) {
+    const s = face === 2 ? -1 : 1;
+    const flat = face === 0 || face === 2;
+    for (const o of [-1, 1]) lump(g, 12 * o, 8 + (step ? o : -o), 4.5, 4.5, '#74b816');
+    const head = () => {
+      const [x, y] = flat ? [18 * s, -1] : [0, face === 3 ? -9 : 9];
+      lump(g, x, y, 7.5, 7, '#94d82d');
+      eyes(g, x, y - 1, face, 2.8, 3.6);
+    };
+    if (face === 3) head();
+    lump(g, 0, 0, 18, 11, '#5c940d');
+    oval(g, 0, -3, 14, 6.5, '#82c91e');
+    for (const [x, y] of [
+      [-10, -9],
+      [10, -9],
+      [-4, -14],
+      [5, -13],
+    ] as const) {
+      lump(g, x, y - (step && x < 0 ? 1.5 : 0), 5, 4.6, '#a6d86a');
+      if (face !== 3) eyes(g, x, y - 1, 1, 1.5, 2);
+    }
+    if (face !== 3) head();
+  },
   // 우산 같은 뻥버섯
   pop(g, face, step) {
     lump(g, 0, 6, 7.5, 7, '#ffeccc');
@@ -222,7 +250,7 @@ const BODY: Record<Small, (g: Ctx, face: Face, step: 0 | 1) => void> = {
 };
 
 /** 종류마다 보는 쪽 넷 × 걸음 둘 × 보통·하얗게 */
-export function createStamps(k: number) {
+export function createStamps(k: number, blank = false) {
   const made = new Map<string, HTMLCanvasElement>();
   const stamp = (kind: Small, face: Face, step: 0 | 1, white: boolean) => {
     const key = `${kind}${face}${step}${white ? 'w' : ''}`;
@@ -232,7 +260,15 @@ export function createStamps(k: number) {
     canvas.width = canvas.height = Math.ceil(SIZE * k);
     const g = canvas.getContext('2d')!;
     g.setTransform(k, 0, 0, k, MID.x * k, MID.y * k);
+    faceless = blank;
     BODY[kind](g, face, step);
+    faceless = false;
+    if (blank) {
+      // 빛깔이 바래 저희끼리 닮았다
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = 'rgba(196,192,210,0.66)';
+      g.fillRect(-SIZE, -SIZE, SIZE * 2, SIZE * 2);
+    }
     if (white) {
       g.globalCompositeOperation = 'source-atop';
       g.fillStyle = 'rgba(255,255,255,0.88)';
@@ -243,6 +279,7 @@ export function createStamps(k: number) {
   };
   return {
     k,
+    blank,
     draw(g: Ctx, kind: Small, dir: number, step: 0 | 1, white: boolean) {
       const face = (((Math.round(dir / (Math.PI / 2)) % 4) + 4) % 4) as Face;
       g.drawImage(stamp(kind, face, step, white), -MID.x, -MID.y, SIZE, SIZE);
@@ -337,6 +374,12 @@ export function drawMob(g: Ctx, s: Stamps, m: Mob, t: number, now: number): void
     default:
       break;
   }
+  // 갈라져 나온 것은 작고, 업둥이는 크다
+  const big = m.half ? 0.7 : kind === 'tote' ? 1.4 : 1;
+  if (big !== 1) g.scale(big, big);
+  if (m.misty) g.globalAlpha *= 0.5 + Math.sin(now / 260 + m.id) * 0.12;
+  const back = t - m.hazeAt;
+  if (back < 300) g.globalAlpha *= Math.max(0.1, back / 300);
   s.draw(g, kind, m.dir, step, white);
   g.restore();
   if (m.mode === 'stun' || m.mode === 'down') {
@@ -410,7 +453,11 @@ export function drawLane(
 }
 
 /** 돌바닥과 둘레 벽, 졸개가 나오는 구멍 넷. 한 번 구워 둔다 */
-export function bakeRoom(k: number, deep: number): HTMLCanvasElement {
+export function bakeRoom(
+  k: number,
+  room: number,
+  land: ReadonlySet<LandTrait> = new Set(),
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(ROOM.w * k);
   canvas.height = Math.ceil(ROOM.h * k);
@@ -423,7 +470,7 @@ export function bakeRoom(k: number, deep: number): HTMLCanvasElement {
   g.beginPath();
   g.rect(wall, wall, ROOM.w - wall * 2, ROOM.h - wall * 2);
   g.clip();
-  const floor = ['#3b3644', '#403747', '#383a4c', '#453540'][deep] ?? '#3b3644';
+  const floor = floorOf(land) ?? ['#3b3644', '#403747', '#383a4c', '#453540'][room]!;
   g.fillStyle = floor;
   g.fillRect(0, 0, ROOM.w, ROOM.h);
   for (let row = 0, y = wall; y < ROOM.h; y += 48, row++)
@@ -437,6 +484,7 @@ export function bakeRoom(k: number, deep: number): HTMLCanvasElement {
       g.lineWidth = 2;
       g.stroke();
     }
+  bakeLand(g, land);
   // 벽 밑의 그늘
   for (const [x, y, w, h] of [
     [wall, wall, ROOM.w, 14],

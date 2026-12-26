@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import { kick } from './dens';
+import { ICE, onIce, stepRide } from './lands';
 import {
   apart,
   clampX,
@@ -204,7 +205,10 @@ export function strike(h: Horde, hit: readonly Mob[], { at, dir, n, k, sure }: S
     { by: 'me', from: at, light: !heavy, k },
   );
   // 누운 것은 덜 민다: 셋째에 함께 날릴 수 있게 곁에 남는다
-  if (!flies) for (const m of hit) push(m, toward(at, m), m.mode === 'down' ? 5 : h.arm.push);
+  if (!flies)
+    for (const m of hit)
+      if (m.hazeAt < h.t)
+        push(m, toward(at, m), m.mode === 'down' ? 5 : onIce(h, m) ? ICE.push : h.arm.push);
   if (count === 0) return;
   h.events.push({ type: 'cut', n: count, x: at.x, y: at.y, launched: flies, heavy });
   h.me.hp = Math.min(100, h.me.hp + h.gifts.leech * Math.min(5, count));
@@ -339,6 +343,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   }
   if (input.dash) me.dashWants = h.t;
 
+  if (stepRide(h, input.x, input.y, input.dash, dt)) return;
   const { gifts } = h;
   if (me.spare < gifts.dashes && h.t >= me.spareAt) {
     me.spare++;
@@ -351,8 +356,8 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
       me.spareAt = h.t + 2200 * gifts.cooldown;
     }
     const dir = wide > 0.15 ? Math.atan2(input.y, input.x) : me.dir;
-    me.dash = { at: h.t, dir, hit: new Set() };
-    me.dashReady = h.t + DASH.ms + DASH.rest * gifts.cooldown;
+    me.dash = { at: h.t, dir, hit: new Set(), far: onIce(h, me) ? ICE.dash : 1 };
+    me.dashReady = h.t + DASH.ms * me.dash.far + DASH.rest * gifts.cooldown;
     me.dashWants = -1e9;
     me.charge = null;
     h.events.push({ type: 'dash' });
@@ -368,7 +373,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
       if (h.powers.has('shoulder')) smite(h, [m.id], 1, null, { by: 'me', from: me });
       else push(m, toward(me, m), DASH.push);
     }
-    if (h.t - d.at >= DASH.ms) {
+    if (h.t - d.at >= DASH.ms * d.far) {
       if (h.powers.has('shoulder')) shoulder(h, [...d.hit], d.dir);
       me.dash = null;
       me.fresh = h.t + 1200;

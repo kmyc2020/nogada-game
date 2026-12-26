@@ -91,9 +91,11 @@
       "qty": 1
     }
   ],
+  "span": 20,
   "bands": [
     {
       "name": "무너진 갱 아래",
+      "traits": [],
       "theme": "cave",
       "props": ["rock", "spike", "crystal"],
       "rooms": ["room.cave_crab", "room.cave_octopus", "room.cave_turtle", "room.cave_bat"],
@@ -101,6 +103,7 @@
     },
     {
       "name": "안개 고인 굴",
+      "traits": ["mist"],
       "theme": "mist",
       "props": ["rock", "spike", "crystal"],
       "rooms": ["room.fog_fox", "room.fog_bat", "room.fog_hedgehog", "room.isle_snake"],
@@ -108,6 +111,7 @@
     },
     {
       "name": "달이 갇힌 굴",
+      "traits": ["split"],
       "theme": "night",
       "props": ["rock", "crystal", "flower"],
       "rooms": ["room.isle_hawk", "room.isle_snake", "room.isle_deer", "room.isle_crab"],
@@ -115,11 +119,28 @@
     },
     {
       "name": "얼어붙은 굴",
+      "traits": ["ice"],
       "theme": "snow",
       "props": ["rock", "crystal"],
       "rooms": ["room.snow_hare", "room.snow_owl", "room.snow_wolf"],
       "elites": ["foe.snowhare_chief", "foe.hawk_chief", "foe.deer_crown"]
+    },
+    {
+      "name": "이름 없는 굴",
+      "traits": ["blank"],
+      "theme": "night",
+      "props": ["rock", "spike", "crystal"],
+      "rooms": ["room.isle_deer", "room.snow_wolf", "room.snow_owl", "room.fog_hedgehog"],
+      "elites": ["foe.deer_crown", "foe.octopus_storm", "foe.hawk_chief"]
     }
+  ],
+  "mixes": [
+    { "name": "달 뜬 안개 굴", "of": [1, 2] },
+    { "name": "이름 없는 얼음 굴", "of": [3, 4] },
+    { "name": "안개가 언 굴", "of": [3, 1] },
+    { "name": "달도 이름 없는 굴", "of": [2, 4] },
+    { "name": "이름 없는 안개 굴", "of": [1, 4] },
+    { "name": "달이 언 굴", "of": [3, 2] }
   ],
   "layouts": [
     {
