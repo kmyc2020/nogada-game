@@ -67,3 +67,31 @@ test('다 키운 넷이 나가면 너구리는 별이 되고 숯덩이가 온다
   await page.getByTestId('try-again').click();
   await expect.poll(async () => (await look(page))?.step).toBe(0);
 });
+
+test('달 토끼가 시간을 멈추면 때린 것이 자국으로 쌓였다가 한 번에 들어간다 (M9-80b)', async ({
+  page,
+}) => {
+  interface Held {
+    mode: string;
+    foe: { hp: number };
+    hold: { phase: string; marks: number } | null;
+    tally: { all: number; most: number };
+  }
+  const held = async () => (await look(page)) as unknown as Held;
+  await page.goto('./?test=1&try=ult.now');
+  await expect.poll(async () => (await held())?.hold?.phase).toBe('on');
+  // 토끼가 용을 쳐도 풀릴 때까지 체력은 그대로다
+  await expect.poll(async () => (await held()).hold?.marks ?? 0).toBeGreaterThan(1);
+  expect((await held()).foe.hp).toBe(76_000);
+  await expect.poll(async () => (await held()).tally.all, { timeout: 20_000 }).toBe(1);
+  const { foe, tally } = await held();
+  expect(tally.most).toBeGreaterThan(900);
+  expect(foe.hp).toBeLessThanOrEqual(76_000 - tally.most);
+  await page.evaluate(() =>
+    window.__nogadaTest!.minigame.finish({ ms: 90_000, holds: 3, most: 14_670, turned: 28 }),
+  );
+  await expect(page.getByTestId('try-result')).toContainText('14,670');
+  await expect(page.getByTestId('try-result')).toContainText('돌려세운 불덩이 28개');
+  await page.getByTestId('try-again').click();
+  await expect.poll(async () => (await held())?.mode).toBe('enter');
+});

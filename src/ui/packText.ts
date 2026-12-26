@@ -29,6 +29,9 @@ const labels: Record<string, string> = {
   huh: '…어?',
   took: '{s}초',
   'tip.max': '모두 내보내세요',
+  'tip.hold': '하얀 단추를 꾹 눌러요',
+  'tip.holdKey': 'G 키를 눌러요',
+  dragon: '물빛 용',
   'tip.all': '꾹 누른 채 쭉 그어요 (PC는 G)',
 };
 
@@ -50,6 +53,13 @@ export const packText = {
     lump: (ms: number) => `숯덩이는 ${(ms / 1000).toFixed(1)}초`,
     all: (n: number) => `한꺼번에! ${n}번`,
     most: (n: number) => `한 번에 준 가장 큰 피해 ${n.toLocaleString('ko-KR')}`,
+  },
+  ult: {
+    title: '달을 찧는 토끼',
+    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 토끼: 단추 또는 1 · 하얀 단추: 꾹 누르거나 G · 구르기: Shift',
+    won: '물빛 용을 이겼다!',
+    most: (n: number) => `한 번에 준 가장 큰 피해 ${n.toLocaleString('ko-KR')}`,
+    turned: (n: number) => `돌려세운 불덩이 ${n}개`,
   },
   again: '한 번 더',
   home: '게임으로',

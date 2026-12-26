@@ -5,6 +5,7 @@
  * 숫자는 손으로 정한 시작값이다(docs/design/jobs/pack.md §2).
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
+import { HOLD, startHold } from './hold';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
 export type Pup = 'pup' | 'friend' | 'guard' | 'sled';
@@ -45,6 +46,8 @@ export interface MateDef {
   grown?: boolean;
   /** 큰 재주의 피해와 그림 */
   burst?: { hit: number; look: 'quake' | 'cocoon' | 'flood' | 'claws' };
+  /** 큰 재주가 시간을 멈춘다(M9-80b): 멈추는 시간, 기운이 다시 차는 시간. 기운은 때려서가 아니라 저절로 찬다 */
+  hold?: { ms: number; fillMs: number };
   /** 자란 횟수(그림) */
   form?: number;
 }
@@ -215,6 +218,32 @@ export const MAX_MATES = [
   },
 ] as const satisfies readonly MateDef[];
 
+/** 궁극진화한 달 토끼(docs/design/jobs/max.md §3.1) */
+export const MOON_MATE: MateDef = {
+  id: 'pet.moon_rabbit',
+  name: '달을 찧는 토끼',
+  emoji: '🐇',
+  sound: '쿵더쿵!',
+  maxHp: 3400,
+  bite: 330,
+  biteMs: 1100,
+  tough: 0.9,
+  keen: 460,
+  pull: 1,
+  pace: 1.2,
+  open: 'bind',
+  openMs: 3000,
+  trickMs: 8000,
+  trickHit: 1300,
+  backMs: 2000,
+  size: 48,
+  glow: '#8ea2ff',
+  rank: 4,
+  form: 3,
+  grown: true,
+  hold: { ms: 8000, fillMs: 22000 },
+};
+
 const CROUCH_MS = 60;
 const RUN = 420;
 /** 누르고 이 안에 닿는다(웅크림을 뺀 달리기, ms) */
@@ -295,7 +324,7 @@ export const sweepMove = (r: number) =>
 export const SWEEP_ID = 'move.pack_sweep';
 
 export interface PackKit {
-  mates: readonly { def: MateDef; hp: number; down: boolean }[];
+  mates: readonly { def: MateDef; hp: number; down: boolean; /** 처음의 기운 */ zeal?: number }[];
   /** 적이 둘레를 휩쓰는가 */
   sweep: boolean;
   /** 조련 고렙의 재주: 쓰러질 한 대를 맞으면 체력 1로 살아서 물러난다 */
@@ -415,6 +444,8 @@ export interface Pack {
     /** 한꺼번에!의 횟수와 한 번에 준 가장 큰 피해(M9-70b) */
     all: number;
     most: number;
+    /** 돌려세운 불덩이(M9-80b) */
+    turned: number;
   };
 }
 
@@ -466,7 +497,7 @@ const tell = (s: DuelState, e: DuelEvent) => s.events.push(e);
 
 export function startPack(kit: PackKit, me: Spot): Pack {
   return {
-    mates: kit.mates.map(({ def, hp, down }, i) => {
+    mates: kit.mates.map(({ def, hp, down, zeal }, i) => {
       const at = HOME[i]!;
       const fell = down || hp <= 0;
       const wide = def.grown ? WIDE : 1;
@@ -491,7 +522,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         guardUntil: 0,
         dashAt: 0,
         dashing: null,
-        zeal: 0,
+        zeal: zeal ?? 0,
       };
     }),
     retreat: kit.retreat ?? false,
@@ -512,7 +543,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     due: null,
     rammed: false,
     lostUntil: -1e9,
-    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0, all: 0, most: 0 },
+    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0, all: 0, most: 0, turned: 0 },
   };
 }
 
@@ -648,7 +679,11 @@ export function teamUp(
 /** 기운이 찬다. 다 자란 펫만 */
 function fill(s: DuelState, i: number, amount: number): void {
   const m = s.pack!.mates[i]!;
-  if (!m.def.grown || m.mode === 'down' || m.zeal >= 1) return;
+  if (!m.def.grown || m.def.hold || m.mode === 'down' || m.zeal >= 1) return;
+  gain(s, i, amount);
+}
+function gain(s: DuelState, i: number, amount: number): void {
+  const m = s.pack!.mates[i]!;
   m.zeal = Math.min(1, m.zeal + amount);
   if (m.zeal >= 1) tell(s, { type: 'zealFull', i });
 }
@@ -758,6 +793,8 @@ function retire(s: DuelState, m: Mate, next: 'back' | 'down'): void {
 }
 
 function hurtMate(s: DuelState, i: number, raw: number, full: boolean): void {
+  // 멈춘 동안에는 토끼도 안 다친다
+  if (s.hold) return;
   const pack = s.pack!;
   const m = pack.mates[i]!;
   const amount = Math.max(1, Math.round(raw));
@@ -991,6 +1028,18 @@ function stepSlide(s: DuelState, hands: PackHands, dtMs: number): void {
 function goBig(s: DuelState, i: number): void {
   const pack = s.pack!;
   const m = pack.mates[i];
+  if (m?.def.hold && m.zeal >= 1 && m.mode !== 'down' && !s.hold && !pack.all) {
+    m.zeal = 0;
+    startHold(s, i, m.def.hold.ms, m);
+    // 뛰어오른 채로 나와 있는 것이 된다
+    if (m.slot < 0) m.slot = 0;
+    m.resting = m.going = m.owed = false;
+    m.hp = Math.max(m.hp, m.def.maxHp * REST.to);
+    m.glowUntil = null;
+    mode(s, m, 'stand');
+    m.order = ++pack.count;
+    return;
+  }
   if (!m?.def.burst || m.zeal < 1 || m.mode === 'down') return;
   m.zeal = 0;
   const { all } = pack;
@@ -1044,6 +1093,33 @@ function stepAll(s: DuelState, hands: PackHands, dtMs: number): void {
   hands.hurtFoe(amount);
 }
 
+/** 시간이 멈춘 동안: 한가운데로 뛰어올라 찧고, 적의 앞에서 문다. 문 것도 자국이 된다. 등은 나에게 비워 둔다 */
+function stepMoon(s: DuelState, hands: PackHands, dtMs: number): void {
+  const pack = s.pack!;
+  const h = s.hold!;
+  const m = pack.mates[h.i]!;
+  const { foe } = s;
+  const { left, right, top, bottom } = hands.arena;
+  const age = s.t - h.at;
+  if (h.phase === 'leap') {
+    const k = Math.min(1, age / (HOLD.leapMs * 0.75));
+    m.x = h.from.x + ((left + right) / 2 - h.from.x) * k;
+    m.y = h.from.y + ((top + bottom) / 2 - h.from.y) * k;
+    m.biteAt = s.t + 500;
+    return;
+  }
+  m.anchor = { x: foe.x, y: foe.y };
+  const off = hands.r + STAND;
+  const to = {
+    x: clamp(foe.x + Math.cos(pack.face) * off, left + 22, right - 22),
+    y: clamp(foe.y + Math.sin(pack.face) * off, top + 22, bottom - 22),
+  };
+  m.going = !walk(m, to, (RUN * m.def.pace * dtMs) / 1000);
+  if (h.phase !== 'on' || m.going || s.t < m.biteAt) return;
+  m.biteAt = s.t + m.def.biteMs;
+  hands.hurtFoe(m.def.bite);
+}
+
 /** 한 간격. 차례를 바꾸지 않는다 */
 export function stepPack(
   s: DuelState,
@@ -1055,11 +1131,12 @@ export function stepPack(
   const { foe, me } = s;
   for (const { i, out, big } of orders) {
     if (big) goBig(s, i);
-    else if (pack.all) continue;
+    else if (pack.all || s.hold) continue;
     else if (out) send(s, i);
     else call(s, hands, i);
   }
   if (pack.all) return stepAll(s, hands, dtMs);
+  if (s.hold) return stepMoon(s, hands, dtMs);
   const off = turn(foe.dir - pack.face);
   const most = (Math.PI / TURN_MS) * dtMs;
   pack.face = turn(pack.face + clamp(off, -most, most));
@@ -1082,6 +1159,7 @@ export function stepPack(
     const home = m.mode === 'home' || m.mode === 'back';
     m.trickLeft = Math.max(0, m.trickLeft - dtMs * (home ? HOME_FAST : 1));
     if (home) fill(s, i, (ZEAL.bite * ZEAL.home * dtMs) / m.def.biteMs);
+    if (m.def.hold && m.zeal < 1) gain(s, i, dtMs / m.def.hold.fillMs);
     if (m.resting) {
       const goal = m.def.maxHp * REST.to;
       m.hp = Math.min(goal, m.hp + (goal * dtMs) / REST.ms);

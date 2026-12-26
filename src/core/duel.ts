@@ -42,6 +42,17 @@ import {
   type PackHands,
   type PackKit,
 } from './duelMate';
+import {
+  catching,
+  HOLD,
+  holdFoe,
+  release,
+  stamp,
+  stepHold,
+  turnBack,
+  type Hold,
+  type HoldEvent,
+} from './hold';
 import { createRng } from './rng';
 
 /** 싸움터(논리 px). 아래쪽은 조작 단추 자리 */
@@ -199,6 +210,7 @@ export type DuelEvent =
       back?: true;
     }
   | MateEvent
+  | HoldEvent
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
@@ -577,6 +589,8 @@ export interface DuelState {
   } | null;
   /** 내보내고 불러들이는 펫들(M9-70) */
   pack: Pack | null;
+  /** 달 토끼가 시간을 멈춘 동안(M9-80b) */
+  hold: Hold | null;
   /** 아직 밟지 않은 덫 */
   trap: { x: number; y: number } | null;
   /** 지금 보이는 급소: 적에게서 본 방향과 사라지는 시각 */
@@ -750,6 +764,12 @@ const handsOf = (p: DuelPlan, s: DuelState): PackHands => ({
   floor: (ms) => floor(p, s, ms),
   reaim: () => aimAt(p, s),
   hurtFoe: (amount) => {
+    if (s.hold) {
+      const m = s.pack!.mates[s.hold.i]!;
+      const a = Math.atan2(m.y - s.foe.y, m.x - s.foe.x);
+      const off = duelEnemy(p).radius * 0.7;
+      return stamp(s, amount, 'mate', s.foe.x + Math.cos(a) * off, s.foe.y + Math.sin(a) * off);
+    }
     s.foe.hp = Math.max(0, s.foe.hp - amount);
     if (s.foe.hp <= 0) s.outcome = 'won';
   },
@@ -771,9 +791,17 @@ const lampsBy = (s: DuelState): Spot[] =>
       : [],
   );
 
+/** 시간이 멈춘 동안 손이 닿을 만큼 가까운 불덩이(M9-80b) */
+const firesBy = (s: DuelState): Spot[] =>
+  !s.hold || !catching(s.hold)
+    ? []
+    : (s.hazards.filter(
+        (h) => h.kind === 'mark' && s.t >= h.born && Math.hypot(h.x - s.me.x, h.y - s.me.y) < 80,
+      ) as Spot[]);
+
 /** 내가 겨누는 것: 둔갑했으면 가장 가까운 것(진짜인지 모른다) */
 export const markOf = (s: DuelState): Spot =>
-  [...s.foe.twins, ...orbsBy(s), ...lampsBy(s)].reduce<Spot>(
+  [...s.foe.twins, ...orbsBy(s), ...lampsBy(s), ...firesBy(s)].reduce<Spot>(
     (near, x) =>
       Math.hypot(x.x - s.me.x, x.y - s.me.y) < Math.hypot(near.x - s.me.x, near.y - s.me.y)
         ? x
@@ -1351,6 +1379,7 @@ export function startDuel(p: DuelPlan): DuelState {
     pack: p.kit?.pack
       ? startPack(p.kit.pack, { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 })
       : null,
+    hold: null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
     vital: null,
     vitals: 0,
@@ -1383,6 +1412,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
     stepPack(s, handsOf(p, s), dtMs, input.mates ?? []);
     if ((s.outcome as DuelState['outcome']) !== 'playing') return;
   }
+  if (s.hold) return passHold(p, s, dtMs);
   if (s.pet?.burst || s.pack?.all) {
     // 터뜨리는 동안 적은 하던 채로 굳는다
     s.foe.from += dtMs;
@@ -1398,6 +1428,38 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
     if (s.outcome === 'playing' && !hiding) floor(p, s, s.me.stagger);
     s.me.stagger = 0;
   }
+}
+
+/** 시간이 멈춘 한 간격: 적과 떨어지는 것만 느리다. 다 되면 쌓인 것을 한 번에 준다 */
+function passHold(p: DuelPlan, s: DuelState, dtMs: number): void {
+  const h = s.hold!;
+  const { foe, pack } = s;
+  const { rate, ended } = stepHold(s, h, dtMs);
+  holdFoe(s, dtMs, rate);
+  if (rate > 0) {
+    const dt = (dtMs / 1000) * rate;
+    const { dir } = foe;
+    stepFoe(p, s, dt);
+    // 등 뒤로 돌아갈 수 있게 고개는 멈춰 있다
+    foe.dir = dir;
+    stepHazards(p, s, dt);
+    stepShots(p, s, dt);
+  }
+  s.me.stagger = 0;
+  if (!ended) return;
+  const amount = release(h);
+  s.hold = null;
+  s.me.safeUntil = s.t + HOLD.safeMs;
+  if (amount <= 0) return;
+  if (pack) {
+    pack.tally.all += 1;
+    pack.tally.most = Math.max(pack.tally.most, amount);
+    pack.tally.turned += h.turned.length;
+  }
+  s.events.push({ type: 'holdEnd', x: foe.x, y: foe.y, amount });
+  foe.hp = Math.max(0, foe.hp - amount);
+  if (foe.hp <= 0) s.outcome = 'won';
+  else floor(p, s, HOLD.fallMs);
 }
 
 // ── 플레이어 ────────────────────────────────────────────────
@@ -1950,6 +2012,10 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
     chip(p, s, CHIP.light);
     const curled = foeIsCurled(p, s) || foeIsCrusted(p, s);
     const amount = dealt(p, s, rock.damage, curled);
+    if (s.hold) {
+      stamp(s, amount, 'me', rock.x, rock.y);
+      return false;
+    }
     s.events.push({
       type: 'hit',
       x: rock.x,
@@ -2085,6 +2151,8 @@ function landStrike(
   shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
   knockOrb(p, s, heavy ? CHIP.heavy : CHIP.light, reached(14));
   light(p, s, reached(16));
+  // 발밑의 불덩이는 어디를 보고 치든 닿는다
+  turnBack(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 34 || reached(22)(x, y));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (
@@ -2094,7 +2162,7 @@ function landStrike(
     return;
   // 뛰어올라 있거나 숨어 있는 동안은 맞지 않는다
   if (foeIsAway(s)) return;
-  if (foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
+  if (!s.hold && foe.phase === 'act' && foeMove(p, s).kind === 'leap') return;
   const gap = d - enemy.radius - p.config.player.radius;
   const tip = gap >= strike.reach * TIP_FROM ? pathOf(p, 'tip') : 0;
   if (tip > 0) s.events.push({ type: 'tip', x: foe.x, y: foe.y });
@@ -2105,6 +2173,10 @@ function landStrike(
 function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean, dir: number) {
   const { me, foe } = s;
   const enemy = duelEnemy(p);
+  if (s.hold) {
+    const [x, y] = [foe.x - Math.cos(dir) * enemy.radius, foe.y - Math.sin(dir) * enemy.radius];
+    return stamp(s, dealt(p, s, strike.damage, false), 'me', x, y, heavy);
+  }
   unmask(p, s);
   chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   strikeVital(p, s);

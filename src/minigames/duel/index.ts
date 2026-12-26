@@ -52,6 +52,7 @@ import { drawFoeBody, hasBody } from './foeBody';
 import { createMateShow, feelOf, hearMate, type MateShowOptions } from './mateArt';
 import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
 import { drawAfter, drawBlessing, drawPetShow } from './petShow';
+import { FROZEN_SKIN } from '../pack/ultArt';
 import { hearDuel } from './sound';
 import {
   bar,
@@ -238,6 +239,8 @@ export function createDuelScene(
     : null;
   /** 적이 땅에서 뜬 높이. 눈이 따라간다 */
   let foeLift = 0;
+  /** 시간이 멎은 때(M9-80b) */
+  let stillAt = 0;
 
   function show(e: DuelEvent) {
     if (mates) {
@@ -536,6 +539,7 @@ export function createDuelScene(
       }));
     controls.read(input, { bomb: hasBombs, pet: pet !== null }, now);
     mates?.tick(now);
+    if (!s.hold) stillAt = now;
     const dt = dtMs / 1000;
     shake = Math.max(0, shake - dt * 30);
     notes = notes.filter((n) => now - n.at < NOTE_MS);
@@ -586,15 +590,17 @@ export function createDuelScene(
       const slack = i === 0 ? 0 : 8;
       if (d <= slack) continue;
       // 헤엄치듯 옆으로 조금씩 흔들린다
-      const sway = calm || i === 0 ? 0 : Math.sin(now / 120 - i * 0.7) * 0.7;
+      const sway = calm || i === 0 || s.hold ? 0 : Math.sin(now / 120 - i * 0.7) * 0.7;
       const [ux, uy] = [(to.x - v.x) / d, (to.y - v.y) / d];
       v.x += ux * (d - slack) - uy * sway;
       v.y += uy * (d - slack) + ux * sway;
     }
     stepDuel(plan, s, dtMs, controls.take());
+    // 멈춘 동안에는 내가 내는 소리만 난다
+    const held = s.hold !== null;
     for (const e of s.events) {
       const who = e.type === 'mateIn' ? s.pack!.mates[e.i]!.def : null;
-      if (!mates || !hearMate(e, who)) hearDuel(e, weapon.bow !== undefined);
+      if (!mates || !hearMate(e, who, held)) hearDuel(e, weapon.bow !== undefined);
       show(e);
     }
     if (opts.soft && s.outcome === 'won') {
@@ -1267,7 +1273,10 @@ export function createDuelScene(
         slice(g, th, th.r * th.progress);
         g.fill();
         // 떨어지는 것은 위에서 내려온다
-        if (th.emoji) emojiAt(g, th.emoji, th.x, th.y - (1 - th.progress) ** 2 * 150, 26);
+        // 멎은 것은 `ultArt`가 그린다
+        const frozen = s.hold && s.hold.phase !== 'leap';
+        if (th.emoji && !frozen)
+          emojiAt(g, th.emoji, th.x, th.y - (1 - th.progress) ** 2 * 150, 26);
       } else {
         g.save();
         g.beginPath();
@@ -1526,6 +1535,8 @@ export function createDuelScene(
   function drawFoe(g: CanvasRenderingContext2D) {
     const f = s.foe;
     const r = enemy.radius;
+    // 시간이 멎으면 적의 몸짓도 굳는다
+    const beat = s.hold ? stillAt : now;
     const move = foeMove(plan, s);
     if (foeIsAway(s)) return;
     const tiger = enemy.aura === 'tiger';
@@ -1541,44 +1552,44 @@ export function createDuelScene(
       dx = k * 120;
       rot = k * 9;
     } else if (f.phase === 'gap') {
-      lift = Math.abs(Math.sin(now / 110)) * 4;
+      lift = Math.abs(Math.sin(beat / 110)) * 4;
     } else if (f.phase === 'windup') {
       const k = Math.min(1, (now - f.from) / 200);
       sy = 1 - 0.16 * k;
       sx = 1 + 0.12 * k;
-      dx = calm ? 0 : Math.sin(now / 18) * 1.8;
+      dx = calm ? 0 : Math.sin(beat / 18) * 1.8;
     } else if (f.phase === 'act' && move.kind === 'leap') {
       const k = Math.min(1, (s.t - f.from) / Math.max(1, move.air));
       lift = Math.sin(k * Math.PI) * 70;
       sy = 1.12;
     } else if (f.phase === 'act' && move.kind === 'charge') {
-      if (move.bounces > 0 && !tiger) rot = now / 55;
+      if (move.bounces > 0 && !tiger) rot = beat / 55;
       else {
-        rot = Math.sin(now / 40) * 0.12;
+        rot = Math.sin(beat / 40) * 0.12;
         sx = 1.12;
         sy = 0.92;
       }
     } else if (f.phase === 'act' && move.kind === 'spin') {
-      rot = Math.sin(now / 60) * 0.3;
-      sx = Math.cos(now / 70) * 0.25 + 0.9;
+      rot = Math.sin(beat / 60) * 0.3;
+      sx = Math.cos(beat / 70) * 0.25 + 0.9;
     } else if (f.dive) {
       rot = tiger ? 0 : f.dir + Math.PI / 2;
       lift = 10;
-    } else if (f.phase === 'stunned') rot = Math.sin(now / 130) * 0.2;
-    else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(now / 90) * 0.06;
+    } else if (f.phase === 'stunned') rot = Math.sin(beat / 130) * 0.2;
+    else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(beat / 90) * 0.06;
     const down = s.pack?.opening;
     if (down && s.outcome === 'playing')
       rot =
         down.kind === 'turn'
-          ? Math.sin(now / 40) * 0.08
+          ? Math.sin(beat / 40) * 0.08
           : down.kind === 'slip' || down.kind === 'bind'
-            ? Math.sin(now / 60) * (down.kind === 'bind' ? 0.1 : 0.35)
+            ? Math.sin(beat / 60) * (down.kind === 'bind' ? 0.1 : 0.35)
             : Math.PI * 0.9 * Math.min(1, (s.t - down.from) / 150);
     foeLift = lift;
 
     // 둔갑: 가짜는 똑같이 생겼지만 그림자가 없다
     const hidden = f.phase === 'act' && move.kind === 'split' && s.outcome === 'playing';
-    const float = (i: number) => (calm ? 0 : Math.sin(now / 160 + i * 2) * 3);
+    const float = (i: number) => (calm ? 0 : Math.sin(beat / 160 + i * 2) * 3);
     if (hidden) {
       lift = 4 + float(0);
       for (const [i, v] of f.twins.entries()) drawBody(g, v.x, v.y - 4 - float(i + 1), v.x);
@@ -1628,9 +1639,9 @@ export function createDuelScene(
       g.restore();
       if (hot && !calm)
         for (let i = 0; i < 5; i++) {
-          const a = (i / 5) * TAU + Math.floor(now / 70) * 1.7;
+          const a = (i / 5) * TAU + Math.floor(beat / 70) * 1.7;
           const out = { x: f.x + Math.cos(a) * r * 1.9, y: f.y - lift + Math.sin(a) * r * 1.9 };
-          drawBolt(g, { x: f.x, y: f.y - lift }, out, i + Math.floor(now / 60), 2);
+          drawBolt(g, { x: f.x, y: f.y - lift }, out, i + Math.floor(beat / 60), 2);
         }
     }
     if (enemy.aura === 'imugi' || dragon) {
@@ -1643,8 +1654,13 @@ export function createDuelScene(
         s.outcome === 'playing' &&
         (moving || (f.phase === 'act' && ['spin', 'breath'].includes(move.kind)));
       const tired = foeIsOpen(plan, s) || s.outcome === 'won';
-      const look = { dir, hot, glow: f.enraged, tired, now: calm ? 0 : now };
-      drawImugi(g, coil, r, look, dragon ? dragonSkin(f.stage, enemy.aura === 'rage') : undefined);
+      const look = { dir, hot, glow: f.enraged, tired, now: calm ? 0 : beat };
+      const skin = s.hold
+        ? FROZEN_SKIN
+        : dragon
+          ? dragonSkin(f.stage, enemy.aura === 'rage')
+          : undefined;
+      drawImugi(g, coil, r, look, skin);
       g.restore();
     }
     g.save();
@@ -1665,7 +1681,7 @@ export function createDuelScene(
     } else if (spider) {
       const still = f.phase === 'windup' || f.phase === 'recover' || calm;
       drawSpider(g, r, {
-        walk: still ? 0 : now / 60,
+        walk: still ? 0 : beat / 60,
         glow: f.enraged,
         tired: foeIsOpen(plan, s) || s.outcome === 'won',
         baby: false,
@@ -1673,18 +1689,18 @@ export function createDuelScene(
     } else if (tiger) {
       const walks = f.phase === 'gap' || runs;
       drawTiger(g, r, {
-        walk: walks && !calm ? now / (runs ? 45 : 110) : 0,
+        walk: walks && !calm ? beat / (runs ? 45 : 110) : 0,
         glow: f.enraged,
         tired: foeIsOpen(plan, s) || s.outcome === 'won',
         ghost: false,
-        now: calm ? 0 : now,
+        now: calm ? 0 : beat,
       });
     } else if (enemy.aura === 'dusk') {
       const gulps = move.kind === 'leap' && !!move.swallow;
       const ready = f.phase === 'windup' ? (s.t - f.from) / (f.until - f.from) : 0;
       const bite = !gulps ? 0.15 : f.phase === 'act' ? 1 : ready;
       const tired = foeIsOpen(plan, s) || s.outcome === 'won';
-      drawDusk(g, r, { stage: f.stage, bite, tired, now: calm ? 0 : now });
+      drawDusk(g, r, { stage: f.stage, bite, tired, now: calm ? 0 : beat });
     } else if (enemy.aura === 'lump') {
       const hard = foeIsCrusted(plan, s) && move.kind === 'crust';
       const ripe = hard ? (s.t - f.from) / move.hold : 0;
@@ -1708,12 +1724,12 @@ export function createDuelScene(
       disc(g, 0, 0, r * 0.7, '#8a6a49');
     } else if (winged) drawWinged(g);
     else if (bodied) {
-      const kick = down?.kind === 'fall' && !calm ? Math.sin(now / 70) : 0;
+      const kick = down?.kind === 'fall' && !calm ? Math.sin(beat / 70) : 0;
       drawFoeBody(g, enemy.emoji, r, looks, kick);
     } else {
       const ready = f.phase === 'windup' ? (s.t - f.from) / Math.max(1, f.until - f.from) : 0;
       foeAt(g, enemy, 0, r * 0.12, r * 2.3, {
-        step: f.phase === 'gap' && !calm ? Math.sin(now / 110) : 0,
+        step: f.phase === 'gap' && !calm ? Math.sin(beat / 110) : 0,
         raise: f.phase === 'act' ? 1 : ready,
       });
     }
@@ -1721,7 +1737,7 @@ export function createDuelScene(
     if (now - foeFlash < 90) disc(g, f.x + dx, f.y - lift, r * 1.15, 'rgba(255,255,255,0.65)');
     if (s.outcome !== 'playing') return;
 
-    if (mates?.talking()) return;
+    if (mates?.talking() || s.hold) return;
     const eye = mates?.out() ? 26 : 0;
     const top = Math.max(ARENA.top + 8, f.y - lift - r - 20 - eye);
     if (foeIsCrusted(plan, s) && move.kind === 'crust') {
@@ -1735,7 +1751,7 @@ export function createDuelScene(
       textAt(g, `❗${move.name}`, clampX(f.x), top, 15, '#c92a2a');
     } else if (foeIsOpen(plan, s)) {
       for (let i = 0; i < 3; i++) {
-        const a = now / 260 + (i * Math.PI * 2) / 3;
+        const a = beat / 260 + (i * Math.PI * 2) / 3;
         g.font = '15px system-ui, sans-serif';
         g.fillStyle = '#000';
         g.fillText('⭐', f.x + Math.cos(a) * r, f.y - r - 4 + Math.sin(a) * 5);

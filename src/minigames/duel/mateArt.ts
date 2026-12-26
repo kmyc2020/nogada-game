@@ -13,6 +13,14 @@ import type { Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { BUILD, drawPup } from '../../gfx/pupArt';
 import { drawBound, drawHush, drawPass, drawRipple } from '../pack/bigArt';
+import {
+  createHoldShow,
+  drawMoonFace,
+  drawMoonRabbit,
+  drawPinned,
+  feelHold,
+  hearHold,
+} from '../pack/ultArt';
 import type { Controls } from './controls';
 import { disc, textAt } from './draw';
 import { drawFacing } from './foeBody';
@@ -74,12 +82,13 @@ export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
     case 'allEnd':
       return { stop: 200, shake: 15 };
     default:
-      return null;
+      return feelHold(e);
   }
 }
 
 /** 소리를 냈으면 true. 아니면 싸움의 소리표로 */
-export function hearMate(e: DuelEvent, who: MateDef | null): boolean {
+export function hearMate(e: DuelEvent, who: MateDef | null, held = false): boolean {
+  if (hearHold(e, held)) return true;
   switch (e.type) {
     case 'hit':
       if (e.burn) return false;
@@ -209,7 +218,9 @@ export function createMateShow(
   let warns: { i: number; at: number }[] = [];
   /** 한꺼번에!(M9-70b): 가로지르는 것들, 합한 숫자, 어두워진 정도, 땅의 고리 */
   let passes: { i: number; at: number; hitAt: number | null }[] = [];
-  let total = { at: -1e9, n: 0, x: 0, y: 0 };
+  let total = { at: -1e9, n: 0, x: 0, y: 0, size: 44, color: '#e8590c' };
+  /** 멈춘 8초(M9-80b) */
+  const held = pack.mates.some((m) => m.def.hold) ? createHoldShow(s, r, calm) : null;
   let hush = 0;
   let ripples: { x: number; y: number; at: number; color: string }[] = [];
   const acts: Act[] = pack.mates.map(() => ({
@@ -236,7 +247,12 @@ export function createMateShow(
 
   function see(e: DuelEvent): void {
     const f = s.foe;
+    held?.see(e);
     switch (e.type) {
+      case 'holdEnd':
+        total = { at: now, n: e.amount, x: e.x, y: e.y, size: 48, color: '#364fc7' };
+        burst(e.x, e.y, '#bac8ff', 24, 320);
+        break;
       case 'hurt':
         hurtAt = now;
         break;
@@ -256,7 +272,7 @@ export function createMateShow(
         break;
       }
       case 'allEnd':
-        total = { at: now, n: e.amount, x: e.x, y: e.y };
+        total = { ...total, at: now, n: e.amount, x: e.x, y: e.y };
         if (e.n > 1) say(`all.${e.n}`, 26 + e.n * 3, '#e59a00');
         burst(e.x, e.y, '#ffd43b', 24, 300);
         break;
@@ -356,6 +372,7 @@ export function createMateShow(
   }
 
   function tick(at: number): void {
+    held?.tick(at);
     hush = Math.max(0, Math.min(1, hush + ((pack.all ? 1 : -1) * (at - now)) / 200));
     now = at;
     passes = passes.filter((p) => p.hitAt === null || now - p.hitAt < 420);
@@ -383,12 +400,13 @@ export function createMateShow(
   /** 발밑: 앞과 등의 고리, 겹의 고리, 휩쓴 자리 */
   function under(g: Ctx): void {
     const f = s.foe;
+    held?.drawSky(g);
     for (const p of ripples) drawRipple(g, p.x, p.y, (now - p.at) / 400, p.color);
     if (s.outcome === 'playing')
       for (const m of pack.mates) {
         if (m.zeal < 1 || m.mode === 'down') continue;
         g.globalAlpha = calm ? 0.8 : 0.65 + 0.3 * Math.sin(now / 160);
-        g.strokeStyle = '#ffc400';
+        g.strokeStyle = m.def.hold ? '#ffffff' : '#ffc400';
         g.lineWidth = 4;
         g.beginPath();
         g.ellipse(m.x, m.y + m.def.size * 0.4, 25, 11, 0, 0, TAU);
@@ -419,9 +437,18 @@ export function createMateShow(
     g.globalAlpha = 1;
   }
 
+  /** 물 때 공이로 찧는다 */
+  const slamOf = (m: Mate) => {
+    const k = (now - acts[pack.mates.indexOf(m)]!.biteAt) / 260;
+    return k < 1 ? Math.sin(k * Math.PI) : 0;
+  };
   const pet = (g: Ctx, m: Mate, x: number, y: number, face: number, moving: boolean, puff = 1) => {
     if (m.def.pup) {
       drawPup(g, m.def.pup, x, y + 10, calm && !moving ? 0 : now, { face, moving, puff });
+      return;
+    }
+    if (m.def.hold) {
+      drawMoonRabbit(g, x, y + 16, now, { face, moving, slam: slamOf(m) });
       return;
     }
     const form = m.def.form ?? 0;
@@ -487,6 +514,7 @@ export function createMateShow(
     const d = Math.max(1, Math.hypot(f.x - m.x, f.y - m.y));
     const [ux, uy] = [(f.x - m.x) / d, (f.y - m.y) / d];
     const face = f.x - m.x;
+    if (s.hold?.i === i) return held!.drawRabbit(g, m.x, m.y + 16, m.going);
     if (m.mode === 'down') {
       // 굴러와 등에 업힌다. 먼저 쓰러진 놈 위에 다음 놈
       const under = pack.mates.slice(0, i).filter((x) => x.mode === 'down').length;
@@ -562,7 +590,7 @@ export function createMateShow(
     } else if (m.def.open === 'bind') {
       // 거미는 팽팽한 실 한 가닥으로 적을 붙잡고 있다
       y -= Math.abs(wave(260)) * 4;
-      if (f.y > 0) {
+      if (f.y > 0 && !m.def.hold) {
         g.strokeStyle = 'rgba(225,232,255,0.85)';
         g.lineWidth = 1.6;
         g.beginPath();
@@ -621,8 +649,11 @@ export function createMateShow(
 
   function drawMates(g: Ctx, back: boolean): void {
     const { opening } = pack;
-    if (!back && opening?.kind === 'bind' && s.outcome === 'playing')
-      drawBound(g, s.foe.x, s.foe.y, r, (s.t - opening.from) / 200, calm ? 0 : now);
+    if (!back && opening?.kind === 'bind' && s.outcome === 'playing') {
+      const k = (s.t - opening.from) / 200;
+      if (held) drawPinned(g, s.foe.x, s.foe.y, r, k);
+      else drawBound(g, s.foe.x, s.foe.y, r, k, calm ? 0 : now);
+    }
     // 한꺼번에!가 도는 동안 나가 있던 펫은 가로지르러 갔다
     if (hush > 0.5 && out()) return;
     const order = [...pack.mates.keys()].sort((a, b) => pack.mates[a]!.y - pack.mates[b]!.y);
@@ -631,7 +662,7 @@ export function createMateShow(
 
   /** 적의 눈: 보는 쪽으로 눈동자가 가고, 흰자가 아래에서부터 주황으로 차오른다(눈치) */
   function drawEye(g: Ctx, lift: number): void {
-    if (s.outcome !== 'playing' || !out() || pack.all || s.foe.y < 0) return;
+    if (s.outcome !== 'playing' || !out() || pack.all || s.hold || s.foe.y < 0) return;
     const f = s.foe;
     const x = Math.max(ARENA.left + 16, Math.min(ARENA.right - 16, f.x));
     const y = Math.max(ARENA.top + 4, f.y - lift - r - 26);
@@ -667,6 +698,7 @@ export function createMateShow(
 
   /** 어두운 싸움터를 하나씩 가로지르고, 끝에 합한 숫자 하나 */
   function drawAll(g: Ctx): void {
+    held?.drawOver(g);
     const at = { me: s.me, foe: s.foe, calm, now };
     for (const p of passes)
       drawPass(g, pack.mates[p.i]!.def, p.hitAt === null ? now - p.at - 200 : now - p.hitAt, at);
@@ -684,8 +716,8 @@ export function createMateShow(
       total.n.toLocaleString('ko-KR'),
       x,
       Math.max(178, total.y + 8) - age / 60,
-      44 * grow,
-      '#e8590c',
+      total.size * grow,
+      total.color,
     );
     g.globalAlpha = 1;
   }
@@ -754,7 +786,17 @@ export function createMateShow(
         0,
         0,
         b.r,
-        gone ? '#adb5bd' : gold ? '#ffd43b' : red ? '#ffd9d2' : isOut ? '#fff3bf' : '#fff6e0',
+        gone
+          ? '#adb5bd'
+          : gold
+            ? m.def.hold
+              ? '#ffffff'
+              : '#ffd43b'
+            : red
+              ? '#ffd9d2'
+              : isOut
+                ? '#fff3bf'
+                : '#fff6e0',
       );
       if (gone) {
         textAt(g, '✕ ✕', 0, 0, 14, '#495057', false);
@@ -777,8 +819,8 @@ export function createMateShow(
         const { k, tall, wide } = BUILD[m.def.pup];
         const size = 28 / Math.max(tall, wide);
         drawPup(g, m.def.pup, 0, (tall * size) / 2, 0, { k: k * size, bare: true });
-      } else if (m.def.rank >= 3)
-        drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
+      } else if (m.def.hold) drawMoonFace(g, calm ? 0 : now);
+      else if (m.def.rank >= 3) drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
       else {
         g.font = `26px system-ui, sans-serif`;
         g.textAlign = 'center';
@@ -788,7 +830,7 @@ export function createMateShow(
       }
       if (gold) {
         // 꾹 누르라고 빛살이 돈다
-        g.strokeStyle = '#fff3bf';
+        g.strokeStyle = m.def.hold ? '#ffffff' : '#fff3bf';
         g.lineWidth = 3;
         g.beginPath();
         for (let k = 0; k < 10; k++) {
@@ -797,7 +839,8 @@ export function createMateShow(
           g.lineTo(Math.cos(a) * (b.r + 7), Math.sin(a) * (b.r + 7));
         }
         g.stroke();
-      } else if (m.def.grown && m.zeal > 0) arc(b.r + 2, 3, m.zeal, '#ffc400');
+      } else if (m.def.grown && m.zeal > 0)
+        arc(b.r + 2, 3, m.zeal, m.def.hold ? '#ffffff' : '#ffc400');
       if (m.trickLeft > 0) arc(b.r - 7, 3, 1 - m.trickLeft / m.def.trickMs, '#ffffff');
       else {
         disc(g, b.r * 0.72, -b.r * 0.72, 5.5, '#ffffff');

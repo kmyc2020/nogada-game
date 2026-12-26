@@ -28,8 +28,8 @@
 | 저마다 제 말대로 우기는 잔치 | ✅ | ✅ | | | |
 | 낚싯바늘을 쓰는 다른 주인공 | ✅ | ✅ | | | |
 | 세 번 진화하는 나 | ✅ | ✅ | | | |
-| 펫을 다 키운 끝 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=pack.max)) | ✅ | ✅ | ✅ 해 보실 차례 | | |
-| 초전설의 큰 한 방 | ✅ | ✅ | | | |
+| 펫을 다 키운 끝 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=pack.max)) | ✅ | ✅ | ✅ | ✅ 재밌어 | |
+| 초전설의 큰 한 방: 시간을 멈추는 달 토끼 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ult)) | ✅ | ✅ | ✅ 해 보실 차례 | | |
 | 빙판 밀치기 ([해 보기](https://kmyc2020.github.io/nogada-game/?try=ice)) | ✅ | ✅ | ✅ | 기다림 | |
 
 **첫 판들이 통과한 뒤** (재미있다고 하신 것만)
