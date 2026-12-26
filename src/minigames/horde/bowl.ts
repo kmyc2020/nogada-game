@@ -37,13 +37,15 @@ export function roll(
   others: readonly (Point & { id: number; r: number })[],
   dt: number,
   onHit: (id: number, next: Bowl) => void,
+  /** 몇 번째까지 넘겨주나. 바위 주먹이면 하나 더 */
+  most = MAX_LINKS,
 ): boolean {
   const left = Math.max(0, 1 - b.age / BOWL_MS);
   at.x += (b.vx * left * dt) / 1000;
   at.y += (b.vy * left * dt) / 1000;
   b.turned += (b.spin * dt) / 1000;
   b.age += dt;
-  if (b.links < MAX_LINKS)
+  if (b.links < most)
     for (const o of others) {
       if (b.hit.has(o.id) || Math.hypot(o.x - at.x, o.y - at.y) > o.r + BODY) continue;
       b.hit.add(o.id);

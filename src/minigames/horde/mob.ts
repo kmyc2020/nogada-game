@@ -1,0 +1,412 @@
+/** 졸개의 움직임과 덤비는 차례표(M9-97). 한꺼번에 덤비는 것은 넷: 가까이 셋, 멀리 하나 */
+import type { Rng } from '../../core/rng';
+import { roll } from './bowl';
+import { stepBoss } from './boss';
+import {
+  addFire,
+  addMob,
+  apart,
+  clampX,
+  clampY,
+  fell,
+  FLAT_MS,
+  gap,
+  HOLES,
+  hurtMe,
+  KINDS,
+  myR,
+  near,
+  POP,
+  ROOM,
+  smite,
+  standing,
+  TAU,
+  toward,
+  type Horde,
+  type Kind,
+  type Mob,
+} from './horde';
+
+export const TURNS = { near: 3, far: 1, every: 260 } as const;
+const isFar = (k: Kind) => k === 'dart' || k === 'spit';
+const fights = (k: Kind) => k !== 'drum' && k !== 'pop' && k !== 'boss';
+/** 덥석과 집게가 닿는 거리(몸 가운데에서), 부채꼴의 반 */
+export const BITE = { wrig: 40, shell: 46, half: Math.PI / 3 } as const;
+/** 날쌘이가 스치는 길 */
+export const LANE = { long: 300, wide: 12, speed: 340 } as const;
+const SPIT = { far: 260, speed: 140, r: 7 } as const;
+const HURT = 5;
+const DRUM = { near: 200, haste: 1.5, raise: 6000 } as const;
+const GO_MS = 2600;
+const SPIN_MS = 2000;
+/** 날아가는 몸이 이웃에 닿았는지 볼 거리 */
+const TOUCH = 34;
+
+/** 구멍에서 0.25초에 하나씩 나온다 */
+export function spawn(h: Horde, rng: Rng): void {
+  const alive = h.mobs.filter((m) => m.mode !== 'flat').length;
+  const next = h.waves[0];
+  if (next && h.queue.length === 0 && alive <= next.when) {
+    h.queue.push(...next.kinds);
+    h.waves.shift();
+  }
+  if (h.queue.length === 0 || h.t < h.spawnAt || alive >= h.cap) return;
+  // 떼로 들어오는 방은 구멍 여럿에서 한꺼번에
+  const many = h.queue.length > 24 ? 3 : h.queue.length > 8 ? 2 : 1;
+  for (let i = 0; i < many && h.queue.length > 0; i++) {
+    const at = HOLES[(h.nextId + i) % HOLES.length]!;
+    addMob(
+      h,
+      h.queue.shift()!,
+      { x: at.x + rng.range(-14, 14), y: at.y + rng.range(-14, 14) },
+      rng,
+    );
+  }
+  h.spawnAt = h.t + 250;
+}
+
+function giveTurns(h: Horde): void {
+  if (h.tame || h.over || h.t < h.turnAt) return;
+  let [close, far] = [0, 0];
+  for (const m of h.mobs) if (h.turns.has(m.id)) isFar(m.kind) ? far++ : close++;
+  let best: Mob | null = null;
+  let least = Infinity;
+  for (const m of h.mobs) {
+    if (m.mode !== 'ring' || !fights(m.kind) || m.rest > h.t) continue;
+    if (isFar(m.kind) ? far >= TURNS.far : close >= TURNS.near) continue;
+    const d = gap(m, h.me);
+    if (d < least) [best, least] = [m, d];
+  }
+  if (!best) return;
+  h.turns.add(best.id);
+  best.mode = 'go';
+  best.until = h.t + GO_MS;
+  h.turnAt = h.t + TURNS.every;
+}
+
+const endTurn = (h: Horde, m: Mob, rng: Rng) => {
+  h.turns.delete(m.id);
+  m.mode = 'ring';
+  m.rest = h.t + 1200 + rng.next() * 900;
+};
+
+/** 그 점으로 걷는다. 닿았으면 참 */
+function walk(m: Mob, x: number, y: number, speed: number, dt: number): boolean {
+  const d = Math.hypot(x - m.x, y - m.y);
+  const step = (speed * dt) / 1000;
+  if (d <= step + 1) return true;
+  m.x += ((x - m.x) / d) * step;
+  m.y += ((y - m.y) / d) * step;
+  m.moving = true;
+  return false;
+}
+
+function warn(h: Horde, m: Mob): void {
+  m.mode = 'wind';
+  m.until = h.t + KINDS[m.kind].wind;
+  m.dir = toward(m, h.me);
+  m.aim = { x: m.x, y: m.y, dir: m.dir };
+  h.events.push({ type: 'warn', kind: m.kind, x: m.x, y: m.y });
+}
+
+/** 덤빌 자리까지 다가간다 */
+function go(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
+  const { me } = h;
+  const d = gap(m, me);
+  m.dir = toward(m, me);
+  if (h.t > m.until) return endTurn(h, m, rng);
+  if (m.kind === 'dart') return warn(h, m);
+  if (m.kind === 'spit') {
+    if (d < SPIT.far) return warn(h, m);
+  } else if (d < (m.kind === 'shell' ? 36 : 31) + myR(h) - 13) return warn(h, m);
+  walk(m, me.x, me.y, speed * 1.35, dt);
+}
+
+/** 예고가 끝나 덤비는 순간 */
+function act(h: Horde, m: Mob): void {
+  const { me } = h;
+  m.mode = 'act';
+  if (m.kind === 'dart') {
+    m.until = h.t + (LANE.long / LANE.speed) * 1000;
+    return;
+  }
+  m.until = h.t + 200;
+  if (m.kind === 'spit') {
+    const { dir } = m.aim;
+    h.shots.push({
+      kind: 'spit',
+      x: m.x + Math.cos(dir) * 14,
+      y: m.y + Math.sin(dir) * 14,
+      vx: Math.cos(dir) * SPIT.speed,
+      vy: Math.sin(dir) * SPIT.speed,
+      until: h.t + 4000,
+      skips: 0,
+      hit: new Set(),
+      by: m.id,
+    });
+    h.events.push({ type: 'spit' });
+    return;
+  }
+  const reach = m.kind === 'shell' ? BITE.shell : BITE.wrig;
+  if (gap(m.aim, me) < reach + myR(h) * 0.6 && apart(toward(m.aim, me), m.aim.dir) < BITE.half)
+    hurtMe(h, HURT, m, me);
+}
+
+/** 뻥! 둘레의 졸개를 모두 날린다 */
+function explode(h: Horde, m: Mob): void {
+  h.pops = { n: h.t - h.pops.at < 1000 ? h.pops.n + 1 : 1, at: h.t };
+  const at = { x: m.x, y: m.y };
+  h.events.push({ type: 'pop', ...at, nth: h.pops.n });
+  fell(h, m, 'flat', 1);
+  const ids = near(h, at, POP.r)
+    .filter((o) => o.id !== m.id)
+    .map((o) => o.id);
+  smite(h, ids, 1, { dir: (o) => toward(at, o), speed: 520 }, { by: 'pop', from: at });
+  if (gap(at, h.me) < POP.r + myR(h) * 0.5) hurtMe(h, POP.hurt, m, at);
+}
+
+function fly(h: Horde, m: Mob, dt: number): void {
+  const b = m.ball!;
+  const others = near(h, m, TOUCH)
+    .filter((o) => o.id !== m.id && o.mode !== 'flat' && o.mode !== 'fly' && o.mode !== 'tied')
+    .map((o) => ({ id: o.id, x: o.x, y: o.y, r: KINDS[o.kind].r + 5 }));
+  const going = roll(
+    b,
+    m,
+    others,
+    dt,
+    (id, next) => {
+      const dir = Math.atan2(next.vy, next.vx);
+      smite(h, [id], 1, { dir: () => dir, speed: 0 }, { by: 'ball', from: m, ball: next });
+      if (h.powers.has('ember')) addFire(h, m, 24, 1500);
+    },
+    h.powers.has('fist') ? 3 : 2,
+  );
+  const { r } = KINDS[m.kind];
+  const [x, y] = [clampX(m.x, r), clampY(m.y, r)];
+  const crash = (x !== m.x || y !== m.y) && Math.hypot(b.vx, b.vy) * (1 - b.age / 500) > 90;
+  if (crash) {
+    m.hp--;
+    const dir = Math.atan2(m.y - y, m.x - x);
+    h.events.push({ type: 'wall', x: x + Math.cos(dir) * r, y: y + Math.sin(dir) * r, dir });
+  }
+  [m.x, m.y] = [x, y];
+  if (going && !crash) return;
+  m.ball = null;
+  if (m.kind === 'pop') m.mode = 'fuse';
+  else if (m.kind === 'shell') {
+    // 뒤집혀 돌면서 미끄러진다
+    m.mode = 'spin';
+    m.until = h.t + SPIN_MS;
+    const a = crash ? toward(m, { x: ROOM.w / 2, y: ROOM.h / 2 }) : Math.atan2(b.vy, b.vx);
+    [m.kx, m.ky] = [Math.cos(a) * 150, Math.sin(a) * 150];
+    m.trod = 0;
+  } else if (m.hp <= 0) fell(h, m, 'flat', FLAT_MS);
+  else {
+    m.mode = 'stun';
+    m.until = h.t + 520;
+  }
+}
+
+function spin(h: Horde, m: Mob, dt: number): void {
+  m.x += (m.kx * dt) / 1000;
+  m.y += (m.ky * dt) / 1000;
+  const { r } = KINDS.shell;
+  if (m.x !== clampX(m.x, r)) m.kx *= -1;
+  if (m.y !== clampY(m.y, r)) m.ky *= -1;
+  [m.x, m.y] = [clampX(m.x, r), clampY(m.y, r)];
+  const slow = Math.pow(0.55, dt / 1000);
+  m.kx *= slow;
+  m.ky *= slow;
+  if (h.t > m.trod) {
+    const hit = near(h, m, r + 6).filter((o) => o.id !== m.id && standing(o) && o.mode !== 'spin');
+    if (hit.length > 0) {
+      const ids = hit.map((o) => o.id);
+      smite(h, ids, 1, { dir: (o) => toward(m, o), speed: 340 }, { by: 'ball', from: m });
+      m.trod = h.t + 120;
+    }
+  }
+  if (h.t < m.until) return;
+  if (m.hp <= 0) fell(h, m, 'flat', FLAT_MS);
+  else m.mode = 'ring';
+  m.kx = m.ky = 0;
+}
+
+/** 나를 둘러싸고 폴짝거린다. 저마다 자리가 하나씩 */
+function ring(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
+  const { me } = h;
+  if (h.t > m.shift) {
+    m.shift = h.t + 800;
+    m.slot = toward(me, m) + rng.range(-0.35, 0.35);
+  }
+  const far = m.far + myR(h) - 13;
+  const to = {
+    x: clampX(me.x + Math.cos(m.slot) * far, 14),
+    y: clampY(me.y + Math.sin(m.slot) * far, 14),
+  };
+  const off = Math.hypot(to.x - m.x, to.y - m.y);
+  if (off > 6) walk(m, to.x, to.y, off > 60 ? speed : speed * 0.5, dt);
+  m.dir = toward(m, me);
+}
+
+function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
+  if (m.kind === 'boss') return stepBoss(h, m, rng, dt);
+  const drummed =
+    m.kind !== 'drum' &&
+    h.mobs.some((o) => o.kind === 'drum' && standing(o) && gap(o, m) < DRUM.near);
+  const speed = KINDS[m.kind].speed * (drummed ? DRUM.haste : 1);
+  m.moving = false;
+  if (m.fuse > 0 && h.t >= m.fuse && m.mode !== 'flat') return explode(h, m);
+  if (m.fire > h.t && h.t > m.fireTick) {
+    m.fireTick = h.t + 500;
+    smite(h, [m.id], 1, null, { by: 'fire' });
+  }
+  if (m.kx || m.ky) {
+    if (m.mode !== 'spin' && m.mode !== 'fly') {
+      m.x += (m.kx * dt) / 1000;
+      m.y += (m.ky * dt) / 1000;
+      const slow = Math.pow(0.0003, dt / 1000);
+      m.kx *= slow;
+      m.ky *= slow;
+      if (Math.hypot(m.kx, m.ky) < 6) m.kx = m.ky = 0;
+    }
+  }
+  switch (m.mode) {
+    case 'come':
+      if (gap(m, h.me) < m.far + 30) m.mode = 'ring';
+      walk(m, h.me.x, h.me.y, speed, dt);
+      m.dir = toward(m, h.me);
+      break;
+    case 'ring':
+      ring(h, m, speed, rng, dt);
+      break;
+    case 'go':
+      go(h, m, speed, rng, dt);
+      break;
+    case 'wind':
+      if (h.t >= m.until) act(h, m);
+      break;
+    case 'act':
+      if (m.kind === 'dart') {
+        m.x = clampX(m.x + (Math.cos(m.aim.dir) * LANE.speed * dt) / 1000, 11);
+        m.y = clampY(m.y + (Math.sin(m.aim.dir) * LANE.speed * dt) / 1000, 11);
+        m.moving = true;
+        if (gap(m, h.me) < LANE.wide + myR(h)) hurtMe(h, HURT, m, h.me);
+      }
+      if (h.t >= m.until) endTurn(h, m, rng);
+      break;
+    case 'fly':
+      fly(h, m, dt);
+      break;
+    case 'spin':
+      spin(h, m, dt);
+      break;
+    case 'stun':
+      if (h.t >= m.until) m.mode = 'ring';
+      break;
+    case 'down':
+      if (h.t >= m.until) fell(h, m, 'flat', FLAT_MS);
+      break;
+    default:
+      break;
+  }
+}
+
+const GROUND = new Set(['come', 'ring', 'go', 'wind', 'stun', 'fuse', 'herd', 'down', 'act']);
+/** 졸개끼리는 반지름의 0.8배까지 겹친다. 나와 펫에게서는 비켜선다 */
+function separate(h: Horde): void {
+  for (const m of h.mobs) {
+    if (!GROUND.has(m.mode)) continue;
+    const { r } = KINDS[m.kind];
+    const tight = m.mode === 'herd' || (m.mode === 'stun' && m.until > h.t + 520) ? 0.62 : 0.8;
+    for (const o of near(h, m, r)) {
+      if (o.id <= m.id || !GROUND.has(o.mode)) continue;
+      const least = (r + KINDS[o.kind].r) * tight;
+      const d = gap(m, o);
+      if (d >= least) continue;
+      const a = d < 0.01 ? (m.id * 2.4) % TAU : toward(m, o);
+      const push = (least - d) / 2;
+      const [heavy, light] = m.kind === 'boss' ? [0, 2] : o.kind === 'boss' ? [2, 0] : [1, 1];
+      m.x -= Math.cos(a) * push * heavy;
+      m.y -= Math.sin(a) * push * heavy;
+      o.x += Math.cos(a) * push * light;
+      o.y += Math.sin(a) * push * light;
+    }
+    if (m.kind !== 'boss' && m.mode !== 'down') {
+      const shy = (p: { x: number; y: number }, least: number) => {
+        const d = gap(m, p);
+        if (d >= least || d < 0.01) return;
+        m.x += ((m.x - p.x) / d) * (least - d);
+        m.y += ((m.y - p.y) / d) * (least - d);
+      };
+      if (!h.me.dash) shy(h.me, r + myR(h) - 3);
+      if (m.mode === 'ring' || m.mode === 'come') for (const p of h.pets) shy(p, r + 12);
+    }
+    m.x = clampX(m.x, r);
+    m.y = clampY(m.y, r);
+  }
+}
+
+/** 북재비는 6초마다 쓰러진 꼬물이 하나를 일으킨다 */
+function raise(h: Horde, rng: Rng): void {
+  if (h.t < h.raiseAt) return;
+  h.raiseAt = h.t + DRUM.raise;
+  if (!h.mobs.some((m) => m.kind === 'drum' && standing(m))) return;
+  const at = h.fallen.pop();
+  if (!at) return;
+  addMob(h, 'wrig', at, rng);
+  h.events.push({ type: 'raise', ...at });
+}
+
+export function stepMobs(h: Horde, rng: Rng, dt: number): void {
+  spawn(h, rng);
+  raise(h, rng);
+  giveTurns(h);
+  // 죽은 차례는 비운다
+  for (const id of h.turns) if (!h.mobs.some((m) => m.id === id)) h.turns.delete(id);
+  for (const m of [...h.mobs]) stepMob(h, m, rng, dt);
+  separate(h);
+  h.mobs = h.mobs.filter((m) => m.mode !== 'flat' || h.t < m.until);
+}
+
+export function stepShots(h: Horde, dt: number): void {
+  h.shots = h.shots.filter((s) => {
+    s.x += (s.vx * dt) / 1000;
+    s.y += (s.vy * dt) / 1000;
+    if (h.t > s.until || s.x !== clampX(s.x, 4) || s.y !== clampY(s.y, 4)) return false;
+    if (s.kind === 'spit') {
+      if (gap(s, h.me) > SPIT.r + myR(h)) return true;
+      if (h.me.dash) return true;
+      hurtMe(h, HURT, h.mobs.find((m) => m.id === s.by) ?? null, h.me);
+      return false;
+    }
+    const m = near(h, s, 8).find((o) => !s.hit.has(o.id) && o.mode !== 'flat' && o.mode !== 'down');
+    if (!m) return true;
+    s.hit.add(m.id);
+    const from = { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 };
+    smite(h, [m.id], 1, null, { by: 'me', from, light: true });
+    if (s.skips <= 0) return false;
+    s.skips--;
+    // 다음 놈에게 튕긴다
+    const next = h.mobs
+      .filter((o) => !s.hit.has(o.id) && standing(o))
+      .sort((a, b) => gap(a, s) - gap(b, s))[0];
+    if (!next || gap(next, s) > 200) return false;
+    const [dir, v] = [toward(s, next), Math.hypot(s.vx, s.vy)];
+    [s.vx, s.vy] = [Math.cos(dir) * v, Math.sin(dir) * v];
+    return true;
+  });
+}
+
+export function stepPools(h: Horde): void {
+  h.pools = h.pools.filter((p) => {
+    if (h.t > p.tick) {
+      p.tick = h.t + 500;
+      const ids = near(h, p, p.r)
+        .filter(standing)
+        .map((m) => m.id);
+      smite(h, ids, 1, null, { by: 'fire', from: p });
+    }
+    return h.t < p.until;
+  });
+}
