@@ -980,13 +980,7 @@ interface MinigameHandle<Result> {
 ### MT 일하는 방법 다듬기 (2026-12-23 사용자 요청)
 까닭과 잰 값은 `docs/PROCESS.md`.
 
-- [x] MT-01~05 1차: 빠른 검사, 맞춤 시뮬, GitHub 여러 대로 나눠 검사, 통과한 빌드 그대로 배포, '화면 먼저' 순서
-- [x] MT-06 대화 길이 알림 훅(`.claude/hooks/session-length.mjs`): 20만 토큰을 넘거나 요약되면 Claude가 먼저 새 대화로 옮기자고 말함(MT-10에서 바꿈)
-- [x] MT-07 문서 줄이기와 `check:docs`, CLAUDE.md를 지도로(파일별 규칙은 `.claude/rules/`), DATA의 필드 설명은 `schema.ts` 주석으로
-- [x] MT-08 방법론 2차 검토: 어디서나 쓸 열 가지, 돌아보기 순서와 `npm run retro`
-- [x] MT-10 큰 것을 만드는 방법을 `big-build` 스킬로(방향 잡기, 아이디어 다루기, 필요한 부분만 보이기). 대화 길이는 자동 압축 20만에 맡기고 새 대화를 요구하지 않음(20만은 MT-11에서 거둠)
-- [x] MT-11 자동 압축을 기본값(약 40만)으로 되돌림. 까닭은 `docs/PROCESS.md`의 거둔 것 표
-- [x] MT-12 사용자가 보는 단계 목록 `docs/MILESTONES.md`를 따로 두고 여기의 끝난 곁가지는 지움(자세한 것은 HISTORY)
+- [x] MT-01~08·10~12 빠른 검사와 전체 검사 나누기, 문서 줄이기와 `check:docs`, `big-build` 스킬, 자동 압축은 기본값, 사용자가 보는 `docs/MILESTONES.md`(자세한 것은 HISTORY와 PROCESS)
 - [ ] **MT-09 바로 해 보기 주소** `?try=<이름>`: 준비된 저장을 **임시로** 열어 그 놀이 바로 앞에 세운다. 하던 저장은 읽지도 쓰지도 않는다
   - 처음 넷: 산길 싸움과 동료 / 섬 물질 / 보름날 저녁의 전설 낚시 / 부뚜막 요리와 이웃. 메뉴에서도 고를 수 있게, 화면 위에 '맛보기 — 저장 안 됨' 표시와 '내 마을로 돌아가기'
   - 만드는 길: 준비된 상태를 코어 액션으로 만들어(견본 파일을 손으로 쓰지 않음) `src/store/boot.ts`에서 저장소 대신 넣고 자동 저장을 끔. `isDebugMode`(`src/ui/components/DebugPanel.tsx`)처럼 주소를 읽음
