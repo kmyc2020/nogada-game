@@ -259,6 +259,8 @@ export interface Chief {
   acts: readonly BossAct[];
   /** 앞이 단단하다: 가벼운 치기가 앞에서 튕긴다 */
   hard: boolean;
+  /** 체력(가볍게 한 대가 1) */
+  hp: number;
   /** 덮치기를 몇 번 잇달아 하나 */
   leaps: number;
   /** 부채로 쏘는 것의 그림 */

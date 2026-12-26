@@ -64,6 +64,9 @@ const FIRST = { share: 0.6, when: 6 } as const;
 /** 큰 놈의 방: 졸개가 넷 밑으로 줄면 여섯씩 다시 */
 const GUARD = { first: 12, when: 4, more: 6, waves: 40 } as const;
 
+/** 큰 놈의 체력. 공격 셋을 두어 번씩 보고 이기는 만큼(손으로 정한 목표) */
+const CHIEF_HP = 150;
+
 export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
   const h = emptyHorde();
   h.cap = cap;
@@ -92,8 +95,10 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
   }));
   if (plan.cleared) return h;
   if (plan.boss) {
-    h.chief = chiefOf(plan.boss);
-    addMob(h, 'boss', { x: 280, y: 120 }, rng).until = 1800;
+    h.chief = chiefOf(plan.boss, CHIEF_HP);
+    const boss = addMob(h, 'boss', { x: 280, y: 120 }, rng);
+    boss.until = 1800;
+    boss.hp = CHIEF_HP;
     h.queue = crowdOf(1, GUARD.first, rng);
     h.waves = Array.from({ length: GUARD.waves }, () => ({
       when: GUARD.when,

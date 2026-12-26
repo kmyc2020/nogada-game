@@ -6,7 +6,6 @@ import { e2eData as data } from './gameData';
 import { gameState, waitForMinigame } from './helpers';
 
 const HOLE = { x: 330, y: 1266 };
-const DOWN = { x: 380, y: 200 };
 
 /** 깊은 갱도의 구멍 앞에 선다 */
 async function atHole(page: Page, won = true) {
@@ -33,7 +32,35 @@ async function clearFloor(page: Page) {
     api.flush();
   });
   await page.reload();
-  await waitForMinigame(page, FIELD);
+}
+/** 무리가 몰려오는 방(M9-101) */
+interface Den {
+  stage: string;
+  me: { x: number; y: number };
+  mobs: unknown[];
+  hole: { x: number; y: number } | null;
+}
+const den = (page: Page) =>
+  page.evaluate(
+    () => (window.__nogadaTest?.minigame.inspect() ?? null) as unknown,
+  ) as Promise<Partial<Den> | null>;
+/** 열린 구멍까지 걸어 들어간다 */
+async function downHole(page: Page) {
+  const pick = page.getByTestId('abyss-pick');
+  await expect(async () => {
+    if (await pick.isVisible()) return;
+    const s = await den(page);
+    const [dx, dy] = s?.hole ? [s.hole.x - s.me!.x, s.hole.y - s.me!.y] : [0, 0];
+    for (const [key, on] of [
+      ['KeyA', dx < -8],
+      ['KeyD', dx > 8],
+      ['KeyW', dy < -8],
+      ['KeyS', dy > 8],
+    ] as const)
+      await (on ? page.keyboard.down(key) : page.keyboard.up(key));
+    await expect(pick).toBeVisible({ timeout: 1 });
+  }).toPass({ timeout: 15_000, intervals: [40] });
+  for (const key of ['KeyA', 'KeyD', 'KeyW', 'KeyS']) await page.keyboard.up(key);
 }
 const run = async (page: Page) => (await gameState(page)).fields.out!.abyss;
 
@@ -41,10 +68,9 @@ test('층을 비우면 구멍이 열리고, 힘을 골라 다음 층으로 내�
   await atHole(page);
   await page.getByTestId('abyss-from-1').click();
   await expect.poll(async () => (await run(page))?.floor).toBe(1);
-  await waitForMinigame(page, FIELD);
+  await expect.poll(async () => (await den(page))?.stage).toBe('fight');
   await clearFloor(page);
-  await walkNear(page, DOWN, 50);
-  await page.keyboard.press('KeyE');
+  await downHole(page);
   const pick = page.getByTestId('abyss-pick');
   await expect(pick.locator('.dusk__pick')).toHaveCount(3);
   await pick.locator('.dusk__pick').first().click();
@@ -54,9 +80,9 @@ test('층을 비우면 구멍이 열리고, 힘을 골라 다음 층으로 내�
   // 새로고침해도 그 층에서 이어진다
   await page.evaluate(() => window.__nogadaTest!.flush());
   await page.reload();
-  await waitForMinigame(page, FIELD);
+  await expect.poll(async () => (await den(page))?.stage).toBe('fight');
   expect((await run(page))!.floor).toBe(2);
-  await expect.poll(async () => (await fieldView(page)).foes.length).toBeGreaterThan(2);
+  await expect.poll(async () => (await den(page))?.mobs?.length).toBeGreaterThan(2);
   await page.getByTestId('field-map').click();
   await expect(page.getByTestId('abyss-bag').locator('li')).toHaveCount(1);
 });

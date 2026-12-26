@@ -46,6 +46,7 @@ import { createFx, shout } from './fx';
 import {
   BOSS,
   CHEERS,
+  gap,
   KINDS,
   POP,
   ROOM,
@@ -513,7 +514,8 @@ export function createHordeScene(
       case 'tink':
         fx.ring('block');
         fx.word(e, label('tink'), 19, '#dee2e6', 26);
-        if (h.chief) hint('back');
+        if (h.chief?.hard && h.mobs.some((m) => m.kind === 'boss' && gap(m, e) < 90))
+          hint(deep ? 'side' : 'back');
         break;
       case 'dash':
         fx.ring('dash');
@@ -1281,7 +1283,7 @@ export function createHordeScene(
       g.fillStyle = '#4a4356';
       g.fillRect(x, 30, wide, 12);
       g.fillStyle = chief.flipped > h.t ? '#ffd43b' : '#ff6b6b';
-      g.fillRect(x, 30, (wide * Math.max(0, chief.hp)) / KINDS.boss.hp, 12);
+      g.fillRect(x, 30, (wide * Math.max(0, chief.hp)) / (h.chief?.hp ?? KINDS.boss.hp), 12);
       // 졸개 셋을 이어 맞히면 뒤집힌다
       const lit = h.t - chief.ballAt < 3000 ? chief.balls : 0;
       for (let i = 0; i < BOSS.flips; i++)

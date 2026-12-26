@@ -4,7 +4,7 @@
  * `?try=ride.<펫>`(charcoal_pig·tiny_spider·little_imugi·firebird·moon_rabbit·sky_whale)은 그 펫만 닿는 숨은 길 곁에서 탄다(M9-05 ③).
  * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고, `?try=ride.dragon`은 새끼 용과 함께(M8-06e) 대숲을 달린다.
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
- * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a).
+ * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a). 펫과 무기는 `DEEP`.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { petCare } from '../../core/petHeal';
@@ -121,8 +121,27 @@ function toughDoor({ data, field: old }: { data: GameData; field: FieldDef }) {
     field,
   };
 }
-function withTeam(s: GameState, data: GameData, id: string): void {
-  const { level, kinds, hp, nod } = teamOf(id);
+/** 굴의 무리 싸움(M9-101): `?try=abyss.층.펫.무기`. 펫 1은 숲에서 만나는 다섯, 2는 전설 다섯, 3은 초전설 다섯 */
+const DEEP = /^abyss(?:\.(\d+)(?:\.(\d))?(?:\.(\w+))?)?$/;
+const DEEP_TEAMS = [
+  { level: 40, kinds: ['puppy', 'ember_fox', 'badger', 'bee', 'crow'] },
+  { level: 60, kinds: ['white_cub', 'tiny_spider', 'little_imugi', 'charcoal_pig', 'pony'] },
+  { level: 100, kinds: ['firebird', 'moon_rabbit', 'sky_whale', 'sky_horse', 'baby_dragon'] },
+];
+function withDeep(s: GameState, data: GameData, id: string): void {
+  const [, , nth = '1', arm] = DEEP.exec(id) ?? [];
+  withTeam(s, data, DEEP_TEAMS[Number(nth) - 1] ?? DEEP_TEAMS[0]!);
+  const weapon = arm && data.toolById[`tool.weapon.${arm}6`];
+  if (!weapon) return;
+  s.tools.owned.push(weapon.id);
+  s.tools.equipped[data.jobs.explore.toolSlot] = weapon.id;
+}
+
+function withTeam(
+  s: GameState,
+  data: GameData,
+  { level, kinds, hp, nod }: Omit<(typeof TEAMS)[number], 'door'>,
+): void {
   s.pets.with = [];
   addToInventory(s.inventory, petCare.salve.item, 2);
   addToInventory(s.inventory, petCare.revive.rare, 1);
@@ -585,7 +604,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
-    if (team) withTeam(ready, data, props.fieldId!);
+    if (team) withTeam(ready, data, team);
+    if (DEEP.test(props.fieldId ?? '')) withDeep(ready, data, props.fieldId!);
     if (BOAR.test(props.fieldId ?? '')) meetBoar(ready, data, props.fieldId!);
     if (deep) ready.fields.doors['door.charcoal'] = 1;
     // 최종 보스 다섯을 모두 이긴 사람이 이어 달린다(M8-11b)
@@ -620,7 +640,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       readyForLord(s, data);
       game.replaceState(s);
     }
-    const floor = Number(props.fieldId?.replace(ABYSS, ''));
+    const floor = parseInt(props.fieldId?.replace(ABYSS, '') ?? '', 10);
     if (deep && floor > 0) {
       const s = structuredClone(game.getState());
       const picks = startPicks(data, floor);

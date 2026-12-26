@@ -91,6 +91,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
   const [foe] = floorFoes(state, data);
   const boss = floor % data.abyss.mark === 0 ? data.enemyById[foe!.foeId]! : null;
   const squad = squadNow(state, data);
+  const cheer = 1 + boonSum(state, data, 'pal');
   const { out } = state.fields;
   return {
     floor,
@@ -121,8 +122,11 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
             no: squad!.nos[i]!,
             hp: hp / def.maxHp,
             def,
-            // 재주 한 번은 졸개 두 대, 용의 숨결은 네 대다
-            k: Math.max(horde.pet, press(def.breath ? def.breath.hit / 4 : def.trickHit / 2)),
+            // 어린 펫도 '신난 동료'를 고르면 세진다. 재주 한 번은 졸개 두 대, 용의 숨결은 네 대다
+            k: Math.max(
+              horde.pet * cheer,
+              press(def.breath ? def.breath.hit / 4 : def.trickHit / 2),
+            ),
             cool: def.trickMs * horde.trick,
           },
     ),

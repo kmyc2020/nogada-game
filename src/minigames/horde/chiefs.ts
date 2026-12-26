@@ -1,5 +1,5 @@
 /** 굴의 다섯 층마다 나오는 보스 아홉(M9-101, jobs/abyss.md §2.6). 몸은 자라 어른의 틀이고 공격 셋이 저마다 다르다 */
-import type { BossAct, Chief } from './horde';
+import { KINDS, type BossAct, type Chief } from './horde';
 
 type Habit = Pick<Chief, 'acts' | 'hard' | 'leaps' | 'shot'>;
 const habit = (acts: readonly BossAct[], more: Partial<Habit> = {}): Habit => ({
@@ -21,7 +21,11 @@ const HABITS: Record<string, Habit> = {
   'foe.snowhare_chief': habit(['leap', 'slam', 'rain'], { leaps: 3 }),
 };
 export const TURTLE = 'foe.turtle_elder';
-export const chiefOf = (who: { id: string; name: string; emoji: string }): Chief => ({
+export const chiefOf = (
+  who: { id: string; name: string; emoji: string },
+  hp: number = KINDS.boss.hp,
+): Chief => ({
   ...who,
+  hp,
   ...(HABITS[who.id] ?? HABITS[TURTLE]!),
 });

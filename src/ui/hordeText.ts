@@ -68,6 +68,7 @@ const deep: Record<string, string> = {
   'gift.ripe': '빈틈!',
   'tip.mates': '펫은 알아서 재주를 써요. 단추를 누르면 바로 써요',
   'tip.chief': '졸개 셋을 날려서 맞히면 벌러덩 뒤집혀요',
+  'tip.side': '앞은 단단해요. 옆이나 뒤로 돌아가 때려요',
   'tip.hole': '구멍이 열렸어요. 걸어 들어가면 다음 층이에요',
 };
 
