@@ -97,6 +97,8 @@
 
 ## 3. 규칙의 꼴 (`src/core/pull.ts`)
 
+> soul이 이미 만들었다(`core/pull.ts`, v1.48.0). 꼴이 아래와 조금 다르다: `soul.md` §11을 본다.
+
 ```ts
 export type Heft = 'light' | 'even' | 'heavy' | 'slick' /* 미끄러짐 */;
 export interface Catch extends Point { id: number; r: number; heft: Heft; held?: string /* 팔을 든 적이 든 것 */ }

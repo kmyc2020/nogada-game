@@ -20,6 +20,7 @@ export function createBoarScene(
 ): Scene<{ clashes: number }> {
   const label = (key: string) => ctx.labels[key] ?? key;
   const controls = new Controls();
+  controls.strip = false;
   let now = 0;
   let tries = 0;
   let view = { width: 360, height: 640 } as StageView;
@@ -29,12 +30,15 @@ export function createBoarScene(
 
   function begin(): DuelScene {
     controls.take();
+    // 질 때마다 멧돼지도 지친 채로 다시 온다
+    const tired = Math.max(0.55, 1 - tries * 0.15);
     const duelPlan: DuelPlan = {
       config: plan.config,
       seed: `${plan.seed}:${tries++}`,
       enemyId: 'foe.boar',
       weaponId: `style.${HAND_OF[plan.soul]}`,
       gearId: '',
+      foe: { hp: tired, damage: 1 },
       kit: {
         hp: HP,
         maxHp: HP,

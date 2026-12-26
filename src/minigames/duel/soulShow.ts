@@ -1,6 +1,6 @@
 /** 보스 싸움에서 넋의 짓이 내는 소리·흔들림과 그림(M9-104). 넋이 있는 싸움에서만 만든다 */
 import { cue } from '../../audio/cue';
-import { chargeRatio, type DuelPlan, type DuelState } from '../../core/duel';
+import { ARENA, chargeRatio, type DuelPlan, type DuelState } from '../../core/duel';
 import type { DuelSoulEvent } from '../../core/duelSoul';
 import { isCalm } from '../../gfx/comfort';
 import {
@@ -93,7 +93,12 @@ export function createSoulShow(plan: DuelPlan, s: DuelState, label: (key: string
           (Math.hypot(stick.x, stick.y) > 0.3
             ? Math.atan2(stick.y, stick.x)
             : Math.atan2(foe.y - me.y, foe.x - me.x));
+        g.save();
+        g.beginPath();
+        g.rect(ARENA.left, ARENA.top, ARENA.right - ARENA.left, ARENA.bottom - ARENA.top);
+        g.clip();
         drawCharge(g, soul, me, dir, chargeRatio(plan, s));
+        g.restore();
       }
       const d = go();
       if (d) drawDeedUnder(g, d, me, now);
@@ -124,7 +129,9 @@ export function createSoulShow(plan: DuelPlan, s: DuelState, label: (key: string
           g.stroke();
         }
       g.globalAlpha = 1;
-      textAt(g, label('clash'), clash.x, clash.y - 58 - k * 16, 36, '#e59a00');
+      // 적의 반대쪽에: 피해 숫자와 '빈틈!'이 적 위에 뜬다
+      const y = s.foe.y < clash.y ? clash.y + 62 : clash.y - 58 - k * 16;
+      textAt(g, label('clash'), clash.x, y, 36, '#e59a00');
     },
     /** 정면으로 부딪힌 순간 화면이 하얘진다 */
     flash: (now: number) => (calm ? 0 : Math.max(0, 0.8 * (1 - (now - clash.at) / 300))),
