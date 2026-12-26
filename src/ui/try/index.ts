@@ -26,6 +26,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   ring: () => import('./TryRing').then((m) => m.TryRing),
   ice: () => import('./TryIce').then((m) => m.TryIce),
   pack: () => import('./TryPack').then((m) => m.TryPack),
+  first: () => import('./TryFirst').then((m) => m.TryFirst),
   grow2: () => import('./TryGrow').then((m) => m.TryGrow),
   cart: () => import('./TryCart').then((m) => m.TryCart),
   way: () => import('./TryWay').then((m) => m.TryWay),

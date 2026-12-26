@@ -60,6 +60,8 @@ export interface ButtonLook {
   energy?: number;
   /** 그림 아래에 붙는 작은 글(타기·내리기) */
   sub?: string;
+  /** 단추 크기의 배율: 처음 나타나 두근거릴 때(M9-72) */
+  beat?: number;
 }
 
 const COLORS: Record<ButtonId, string> = {
@@ -268,7 +270,7 @@ export class Controls {
       const b = this.button(id);
       if (look.energy !== undefined) this.drawEnergy(g, b, look.energy);
       g.globalAlpha = look.on ? 1 : 0.6;
-      disc(g, b.x, b.y, b.r, look.color ?? COLORS[id]);
+      disc(g, b.x, b.y, b.r * (look.beat ?? 1), look.color ?? COLORS[id]);
       if (look.left) {
         g.strokeStyle = '#fff';
         g.lineWidth = 3;
