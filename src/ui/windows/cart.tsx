@@ -14,7 +14,6 @@ import {
   sackOf,
   type CartRoute,
 } from '../../core/cart';
-import type { GameEvent } from '../../core/events';
 import { petLook, petName, type Pet } from '../../core/pets';
 import { deriveRng } from '../../core/rng';
 import type { GameState } from '../../core/state';
@@ -30,9 +29,11 @@ import { Dialog } from '../components/Dialog';
 import { formatMoney, withJosa } from '../format';
 import { lateText } from '../lateText';
 import { packText } from '../packText';
+import { open } from '../router';
+import { putPrefill, takePrefill, type Prefills } from '../village/prefill';
 import { Chip, itemEmoji, Tile, Tiles, useSay, type WindowProps } from '../village/kit';
 
-type Ended = Extract<GameEvent, { type: 'cart/finished' }>;
+type Ended = Prefills['cart'];
 const labels = { ...lateText.arena.labels, ...packText.labels, ...cartText.labels };
 /** 빼 두기로 한 물건과 더 싣기로 한 물건. 켜 둔 동안 기억한다 */
 const mine = new Map<string, boolean>();
@@ -110,7 +111,7 @@ export function CartWindow({ state, data }: WindowProps) {
   const { game } = useGameContext();
   const { rejected } = useSay();
   const [playing, setPlaying] = useState<{ plan: RealCart; items: string[] } | null>(null);
-  const [ended, setEnded] = useState<Ended | null>(null);
+  const [ended, setEnded] = useState<Ended | null>(() => takePrefill('cart') ?? null);
   const routes = cartRoutes(state, data);
   const carts = ownedCarts(state);
   const puller = pullerOf(state, data);
@@ -154,7 +155,12 @@ export function CartWindow({ state, data }: WindowProps) {
     });
     if (rejected(events)) return;
     const e = events.find((x) => x.type === 'cart/finished');
-    if (e?.type === 'cart/finished') setEnded(e);
+    if (e?.type !== 'cart/finished') return;
+    if (!e.to) return setEnded(e);
+    // 이 창은 떠난 고장의 것이라 닫힌다. 닿은 곳의 수레 터를 연다
+    const there = data.maps.maps.find((m) => m.region === e.to)!;
+    putPrefill('cart', e);
+    open({ kind: 'at', placeId: there.places.find((p) => p.window.type === 'cart')!.id });
   };
 
   if (!route) return null;
@@ -222,8 +228,12 @@ export function CartWindow({ state, data }: WindowProps) {
           {nameOf(data, route.to)} · {t.time(route.minutes)}
         </strong>
         <br />
-        💰 {t.worth(formatMoney(worths[routes.indexOf(route)]!))}
-        <br />
+        {items.length > 0 && (
+          <>
+            💰 {t.worth(formatMoney(worths[routes.indexOf(route)]!))}
+            <br />
+          </>
+        )}
         🌲 {t.way(route.fields.map((id) => data.fieldById[id]!.name).join(' → '))}
         <br />
         🏁 {route.to === CART_MARKET ? t.back : t.stay(nameOf(data, route.to))}

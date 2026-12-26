@@ -698,6 +698,19 @@ const PRESETS: Record<string, Preset> = {
       });
     },
   },
+  // 솔재에서 전설 펫 하나와 나루로 되돌아온다. 끌던 녀석이 도적까지 쫓는다
+  'haul.back': {
+    place: 'place.sol_cart',
+    prepare(s, data) {
+      haulGoods(s, data);
+      s.player.gradeId = 'grade.g6';
+      s.player.regionId = 'region.soljae';
+      s.tools.owned.push('tool.vehicle.handcart');
+      s.stats['cart.last'] = 2;
+      const own = addPet(s, data, 'pet.charcoal_pig', { exp: 0 });
+      s.pets.with = [own.no];
+    },
+  },
   // 다 지은 큰장. 여섯 자리에 장사꾼이 앉아 있다(M9-30f)
   grand: {
     place: 'place.grand',

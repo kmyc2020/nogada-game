@@ -82,7 +82,7 @@ export const cartText = {
 export const cartWindowText = {
   where: '어디까지 갈까요?',
   market: '고개 너머 장',
-  way: (fields: string) => `지나는 숲: ${fields}`,
+  way: (fields: string) => `지나는 길: ${fields}`,
   time: (minutes: number) =>
     minutes % 60 === 0
       ? `${minutes / 60}시간`
@@ -114,7 +114,7 @@ export const cartWindowText = {
   busy: '하던 일을 먼저 마쳐 주세요.',
   go: '수레에 싣기',
   nth: (n: number, all: number) =>
-    all > 1 ? `${all}곳 가운데 ${n}번째 숲` : '숲을 지나면 장이에요',
+    all > 1 ? `${all}곳 가운데 ${n}번째` : '여기만 지나면 장이에요',
   sub: { me: '내가 끈다', pet: (name: string) => `${name} 끈다` },
   done: '다 팔았어요!',
   turned: '되돌아왔어요',
