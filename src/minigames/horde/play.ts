@@ -10,8 +10,10 @@ import {
   type PetId,
   type Power,
 } from './horde';
+import { stepDrops } from './boss';
+import { chiefOf, TURTLE } from './chiefs';
 import { stepMe, type HordeInput } from './me';
-import { stepPets } from './pets';
+import { COOL, stepPets } from './pets';
 import { stepMobs, stepPools, stepShots } from './mob';
 
 export type Room = 0 | 1 | 2 | 3;
@@ -52,6 +54,9 @@ export function startRoom(room: Room, rng: Rng, cap: number, carry: Carry): Hord
     moving: false,
     // 하나씩 차서 처음부터 다 빛나지는 않는다
     ready: 1200 + i * 350,
+    k: 1,
+    cool: COOL[id],
+    form: 0,
     run: null,
   }));
   if (room === 0) {
@@ -79,6 +84,7 @@ export function startRoom(room: Room, rng: Rng, cap: number, carry: Carry): Hord
       many('drum', 2),
     );
   else {
+    h.chief = chiefOf({ id: TURTLE, name: '', emoji: '🐢' });
     const boss = addMob(h, 'boss', { x: 280, y: 110 }, rng);
     boss.until = 1800;
     h.queue = many('wrig', 12);
@@ -89,20 +95,20 @@ export function startRoom(room: Room, rng: Rng, cap: number, carry: Carry): Hord
 
 /** 방이 비었나: 더 나올 것도 서 있는 것도 없다 */
 export const isClear = (h: Horde): boolean =>
-  h.room !== 3 &&
+  !h.chief &&
   h.queue.length === 0 &&
   h.waves.length === 0 &&
   h.mobs.every((m) => m.mode === 'flat' || m.mode === 'down');
 /** 이 방에 남은 졸개 */
 export const leftOf = (h: Horde): number =>
   h.queue.length +
-  (h.room === 3 ? 0 : h.waves.reduce((sum, w) => sum + w.kinds.length, 0)) +
+  (h.chief ? 0 : h.waves.reduce((sum, w) => sum + w.kinds.length, 0)) +
   h.mobs.filter((m) => m.kind !== 'boss' && m.mode !== 'flat' && m.mode !== 'down').length;
 
 export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): void {
   h.t += dt;
   fillGrid(h);
-  h.cowed = !h.tame && h.room !== 3 && leftOf(h) <= 3;
+  h.cowed = !h.tame && !h.chief && leftOf(h) <= 3;
   stepMe(h, input, rng, dt);
   const due = h.later.filter((l) => h.t >= l.at);
   if (due.length > 0) {
@@ -113,4 +119,5 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
   stepMobs(h, rng, dt);
   stepShots(h, dt);
   stepPools(h);
+  stepDrops(h);
 }

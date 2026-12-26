@@ -57,10 +57,27 @@ const labels: Record<string, string> = {
   'soup.fire': '불을 뿜는다!',
 };
 
+/** 끝없는 굴의 층에서만(M9-101) */
+const deep: Record<string, string> = {
+  floor: '층',
+  big: '큰 무리다!',
+  full: '배불러요',
+  call: '얘들아!',
+  'gift.ward': '안개가 막았다',
+  'gift.rise': '아직이다!',
+  'gift.ripe': '빈틈!',
+  'tip.mates': '펫은 알아서 재주를 써요. 단추를 누르면 바로 써요',
+  'tip.chief': '졸개 셋을 날려서 맞히면 벌러덩 뒤집혀요',
+  'tip.hole': '구멍이 열렸어요. 걸어 들어가면 다음 층이에요',
+};
+
 export const hordeText = {
   title: '무리 싸움',
   help: '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기: 클릭 또는 Space, 꾹 눌렀다 놓으면 둘레를 한꺼번에 · 구르기: Shift 톡 · 돌: Q · 펫: 1~5, F는 모두',
   labels,
+  deep: { ...labels, ...deep },
+  deepHelp:
+    '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기: 클릭 또는 Space, 꾹 눌렀다 놓으면 크게 · 구르기: Shift 톡 · 돌: Q · 먹기: E · 펫: 1~5, F는 모두',
   done: '굴을 쓸어버렸어요',
   flown: (n: number) => `날린 수 ${n}`,
   best: (n: number) => `한 번에 가장 많이 ${n}`,

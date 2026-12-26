@@ -4,7 +4,9 @@
  */
 import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
+import { ARMS, type Arm } from './arms';
 import { launch as ballOf, type Bowl } from './bowl';
+import { mulOf, PLAIN, type Gifts } from './gifts';
 
 export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'boss';
 export type Mode =
@@ -23,7 +25,13 @@ export type Mode =
   | 'flat'
   | 'tied'
   /** 강아지에게 몰리는 중 */
-  | 'herd';
+  | 'herd'
+  /** 구덩이·달 자국·떠오름: 꼼짝 못 하지만 때릴 수 있다 */
+  | 'held'
+  /** 벌에 쏘여 뛰어다닌다 */
+  | 'amok'
+  /** 어둠 속에서 저희끼리 때린다 */
+  | 'dark';
 
 export const KINDS: Record<
   Kind,
@@ -56,7 +64,7 @@ export const BOSS = { ball: 4, flips: 3, flipMs: 3000, grace: 2500 } as const;
 
 export type Power = 'bolt' | 'shoulder' | 'ember' | 'echo' | 'fist' | 'sling';
 export type Body = 'big' | 'twin' | 'fire';
-export type BossAct = 'slam' | 'spin' | 'butt';
+export type BossAct = 'slam' | 'spin' | 'butt' | 'sweep' | 'leap' | 'fan' | 'rain' | 'call';
 
 export interface Mob {
   id: number;
@@ -103,6 +111,10 @@ export interface Mob {
   ballAt: number;
   flipped: number;
   bounces: number;
+  /** 내가 터뜨리는 것(터지는 불꽃): 나는 안 다친다 */
+  mine: boolean;
+  /** 이때까지 공중에 떠 있다(하늘 고래) */
+  aloft: number;
 }
 
 export interface Me {
@@ -129,9 +141,21 @@ export interface Me {
   body: Body | null;
   /** 진화한 몸: 닿기 64, 셋째 700 */
   grown: boolean;
+  /** 굴에서 고른 힘이 쓰는 것(M9-101): 남은 안개, 한 번이라도 다쳤나, 일어섰나, 불타는 동안 */
+  ward: number;
+  hurtYet: boolean;
+  risen: boolean;
+  blazing: number;
+  /** 구른 뒤 첫 한 대와, 아슬하게 피한 다음 한 대가 세지는 동안 */
+  fresh: number;
+  ripe: number;
+  /** 더 품은 구르기와 다시 차는 때 */
+  spare: number;
+  spareAt: number;
+  wellAt: number;
 }
 export interface Shot {
-  kind: 'stone' | 'spit';
+  kind: 'stone' | 'spit' | 'arrow';
   x: number;
   y: number;
   vx: number;
@@ -141,6 +165,13 @@ export interface Shot {
   skips: number;
   hit: Set<number>;
   by: number;
+  /** 화살: 몇째 치기인가(꾹은 0)와 반 폭, 되돌아온 것인가 */
+  n?: number;
+  wide?: number;
+  back?: boolean;
+  /** 보스가 쏜 것의 피해와 그림 */
+  hurt?: number;
+  look?: string;
 }
 export interface Fire {
   x: number;
@@ -167,7 +198,23 @@ export interface Prop {
   y: number;
   r: number;
 }
-export type PetId = 'pup' | 'goat' | 'hog' | 'spider' | 'imugi' | 'tiger' | 'pony';
+export type PetId =
+  | 'pup'
+  | 'goat'
+  | 'hog'
+  | 'spider'
+  | 'imugi'
+  | 'tiger'
+  | 'pony'
+  | 'badger'
+  | 'bee'
+  | 'fox'
+  | 'crow'
+  | 'phoenix'
+  | 'rabbit'
+  | 'whale'
+  | 'steed'
+  | 'dragon';
 export interface HordePet {
   id: PetId;
   x: number;
@@ -175,8 +222,47 @@ export interface HordePet {
   face: number;
   moving: boolean;
   ready: number;
+  /** 재주의 세기, 다시 차는 시간(ms), 몇 번 자랐나 */
+  k: number;
+  cool: number;
+  form: number;
   /** 부리는 중인 재주: 시작한 때, 그 재주가 쓰는 값들 */
   run: { at: number; dir: number; x: number; y: number; n: number; ids: Set<number> } | null;
+}
+/** 바닥에 남는 큰 재주의 자리: 구덩이·불 고리·어둠·달 자국·숨결 */
+export interface Zone {
+  kind: 'pit' | 'cage' | 'dark' | 'moon' | 'sky' | 'breath';
+  x: number;
+  y: number;
+  r: number;
+  dir: number;
+  from: number;
+  until: number;
+  /** 여기 걸린 것과 부른 펫의 세기 */
+  ids: Set<number>;
+  k: number;
+}
+/** 보스가 쏟아 내는 것: 원이 다 차면 떨어진다 */
+export interface Drop {
+  x: number;
+  y: number;
+  r: number;
+  from: number;
+  at: number;
+  hurt: number;
+}
+/** 다섯 층의 보스 */
+export interface Chief {
+  id: string;
+  name: string;
+  emoji: string;
+  acts: readonly BossAct[];
+  /** 앞이 단단하다: 가벼운 치기가 앞에서 튕긴다 */
+  hard: boolean;
+  /** 덮치기를 몇 번 잇달아 하나 */
+  leaps: number;
+  /** 부채로 쏘는 것의 그림 */
+  shot: string;
 }
 export type HordeEvent =
   | { type: 'swing'; n: number; x: number; y: number; dir: number; reach: number; twin: boolean }
@@ -196,9 +282,12 @@ export type HordeEvent =
   | { type: 'trick'; id: PetId; what: 'go' | 'hit' | 'end'; x: number; y: number; dir: number }
   | { type: 'warn'; kind: Kind; x: number; y: number }
   | { type: 'flame'; x: number; y: number; dir: number }
+  /** 고른 힘이 터졌다 */
+  | { type: 'gift'; what: 'ward' | 'mist' | 'rise' | 'ripe'; x: number; y: number }
+  | { type: 'drop'; x: number; y: number; r: number }
   | {
       type: 'boss';
-      what: 'flip' | 'slam' | 'spin' | 'butt' | 'bounce' | 'dead' | 'hit';
+      what: 'flip' | BossAct | 'land' | 'bounce' | 'dead' | 'hit';
       x: number;
       y: number;
     };
@@ -229,6 +318,19 @@ export interface Horde {
   /** 북재비가 일으킬 꼬물이가 쓰러진 자리 */
   fallen: Point[];
   room: 0 | 1 | 2 | 3;
+  /** 보스가 있는 방 */
+  chief: Chief | null;
+  /** 굴(M9-101)에서 온 것: 무기, 고른 힘, 내 한 대의 크기, 맞을 때의 배율, 한꺼번에 덤비는 수 */
+  arm: Arm;
+  gifts: Gifts;
+  might: number;
+  hurt: number;
+  seats: { near: number; far: number };
+  /** 펫이 스스로도 재주를 쓴다 */
+  auto: boolean;
+  autoAt: number;
+  zones: Zone[];
+  drops: Drop[];
   cap: number;
   t: number;
   nextId: number;
@@ -278,6 +380,15 @@ export const startMe = (): Me => ({
   stonesAt: 0,
   body: null,
   grown: false,
+  ward: 0,
+  hurtYet: false,
+  risen: false,
+  blazing: 0,
+  fresh: 0,
+  ripe: 0,
+  spare: 0,
+  spareAt: 0,
+  wellAt: 3000,
 });
 
 export function emptyHorde(): Horde {
@@ -301,6 +412,16 @@ export function emptyHorde(): Horde {
     trail: [],
     fallen: [],
     room: 0,
+    chief: null,
+    arm: ARMS.sword,
+    gifts: PLAIN,
+    might: 1,
+    hurt: 1,
+    seats: { near: 3, far: 1 },
+    auto: false,
+    autoAt: 0,
+    zones: [],
+    drops: [],
     cap: 36,
     t: 0,
     nextId: 1,
@@ -351,6 +472,8 @@ export function addMob(h: Horde, kind: Kind, at: Point, rng: Rng): Mob {
     ballAt: -1e9,
     flipped: 0,
     bounces: 0,
+    mine: false,
+    aloft: 0,
   };
   h.mobs.push(m);
   return m;
@@ -399,19 +522,30 @@ export interface Blow {
   light?: boolean;
   /** 날아온 몸이 넘겨준 것 */
   ball?: Bowl;
+  /** 이 한 대의 배율. 펫이면 그 펫의 세기 */
+  k?: number;
 }
 
 const FRONT = Math.PI / 3;
+/** 막을 정신이 없다 */
+const DAZED: ReadonlySet<Mode> = new Set(['spin', 'stun', 'herd', 'held', 'amok', 'dark']);
 /** 앞에서 온 가벼운 것을 막나 */
 function guards(h: Horde, m: Mob, o: Blow): boolean {
-  if (!o.light || !o.from || m.mode === 'spin' || m.mode === 'stun' || m.mode === 'herd')
-    return false;
+  if (!o.light || !o.from || DAZED.has(m.mode)) return false;
   if (m.kind === 'boss') {
-    if (m.flipped > h.t || (m.act === 'butt' && m.mode === 'act')) return false;
+    if (h.chief?.hard === false || m.flipped > h.t || (m.act === 'butt' && m.mode === 'act'))
+      return false;
   } else if (m.kind !== 'shell') return false;
   // 셋 밑으로 남으면 겁먹어 못 막는다: 끝에 등딱지만 쫓아다니며 '팅'거리지 않게
   else if (h.cowed) return false;
   return apart(toward(m, o.from), m.dir) <= FRONT;
+}
+
+/** 그 한 대의 크기. 펫은 제 세기로, 나머지는 내 힘으로 친다 */
+function weigh(h: Horde, m: Mob, blows: number, o: Blow): number {
+  const k = o.k ?? 1;
+  if (o.by === 'pet') return blows * k;
+  return blows * k * h.might * (o.by === 'me' ? mulOf(h, m, KINDS[m.kind].hp) : 1);
 }
 
 /** 때린다. 맞은 수를 돌려준다. launch가 있으면 날린다 */
@@ -436,13 +570,14 @@ export function smite(
       hitBoss(h, m, blows, o);
       continue;
     }
-    if (m.mode !== 'down') m.hp -= blows;
+    if (m.mode !== 'down') m.hp -= weigh(h, m, blows, o);
     h.turns.delete(m.id);
     if (o.by !== 'ball' || !launch)
       h.events.push({ type: 'hit', x: m.x, y: m.y, dir: o.from ? toward(o.from, m) : m.dir });
     if (m.kind === 'pop' && m.fuse === 0) m.fuse = h.t + (o.by === 'pop' ? POP.again : POP.fuse);
     if (launch) fling(h, m, launch.dir(m), launch.speed, o.ball);
     else if (m.mode === 'fly' || m.mode === 'tied') continue;
+    else if (m.hp > 0 && (m.mode === 'held' || m.mode === 'amok' || m.mode === 'dark')) continue;
     else if (m.kind === 'pop') m.mode = 'fuse';
     else if (m.hp <= 0) fell(h, m, 'down', DOWN_MS);
     else {
@@ -456,10 +591,10 @@ export function smite(
 /** 날린다. 이어진 수는 여기서만 는다 */
 export function fling(h: Horde, m: Mob, dir: number, speed: number, passed?: Bowl): void {
   const link = passed !== undefined;
-  m.ball = passed ?? ballOf(dir, speed * (h.powers.has('fist') ? 1.5 : 1));
+  m.ball = passed ?? ballOf(dir, speed * (h.powers.has('fist') ? h.gifts.far : 1));
   m.ball.hit.add(m.id);
   m.mode = 'fly';
-  m.kx = m.ky = 0;
+  m.kx = m.ky = m.aloft = 0;
   const c = h.chain;
   if (h.t > c.until) Object.assign(c, { n: 0, id: c.id + 1 });
   c.until = h.t + CHAIN_MS;
@@ -488,7 +623,7 @@ export function fell(h: Horde, m: Mob, mode: 'down' | 'flat', ms: number): void 
 function hitBoss(h: Horde, m: Mob, blows: number, o: Blow): void {
   const flipped = m.flipped > h.t;
   const raw = o.by === 'ball' ? BOSS.ball : o.by === 'pop' ? POP.boss : blows;
-  m.hp -= raw * (flipped ? 2 : 1);
+  m.hp -= weigh(h, m, raw, o) * (flipped ? 2 : 1);
   h.events.push({ type: 'boss', what: 'hit', x: m.x, y: m.y });
   if (m.hp <= 0) {
     if (h.over) return;
@@ -513,15 +648,47 @@ function hitBoss(h: Horde, m: Mob, blows: number, o: Blow): void {
 
 /** 내가 맞는다. 때린 놈은 0.5초 붉게 빛난다 */
 export function hurtMe(h: Horde, amount: number, by: Mob | null, at: Point): void {
-  const { me } = h;
-  if (h.t < me.safe || me.dash || h.over) return;
-  me.hp = Math.max(0, me.hp - amount);
+  const { me, gifts } = h;
+  if (h.over) return;
+  if (me.dash) {
+    // 아슬하게 굴러 넘었다: 다음 한 대가 세진다
+    if (gifts.counter > 0 && me.ripe < h.t) {
+      h.events.push({ type: 'gift', what: 'ripe', x: me.x, y: me.y });
+      me.ripe = h.t + 2500;
+    }
+    return;
+  }
+  if (h.t < me.safe) return;
   me.safe = h.t + SAFE_MS;
   if (by) by.glow = h.t + 500;
+  if (me.ward > 0) {
+    me.ward--;
+    h.events.push({ type: 'gift', what: gifts.mist ? 'mist' : 'ward', x: me.x, y: me.y });
+    if (!gifts.mist) return;
+    me.dashReady = 0;
+    return scatter(h, me, 130, 2);
+  }
+  const braced = gifts.steady && me.charge !== null ? 0.5 : 1;
+  me.hp = Math.max(0, me.hp - Math.min(gifts.cap, amount * h.hurt * gifts.soft * braced));
+  me.hurtYet = true;
   h.events.push({ type: 'hurt', x: at.x, y: at.y, by: by?.id ?? -1 });
   if (me.hp > 0) return;
+  if (gifts.endure > 0 && !me.risen) {
+    me.risen = true;
+    me.hp = gifts.endure * 100;
+    me.safe = h.t + (gifts.blaze ? 3000 : 1200);
+    me.blazing = gifts.blaze ? h.t + 8000 : 0;
+    h.events.push({ type: 'gift', what: 'rise', x: me.x, y: me.y });
+    return scatter(h, me, 150, 2);
+  }
   h.over = 'lost';
   h.events.push({ type: 'dead' });
+}
+/** 그 점의 둘레를 모두 바깥으로 날린다 */
+export function scatter(h: Horde, from: Point, r: number, blows: number): void {
+  const at = { x: from.x, y: from.y };
+  const ids = near(h, at, r).map((m) => m.id);
+  smite(h, ids, blows, { dir: (m) => toward(at, m), speed: 560 }, { by: 'me', from: at });
 }
 /** 내 몸의 반지름: 커지면 맞는 데도 커진다 */
 export const myR = (h: Horde) => 13 * (h.me.body === 'big' ? 1.6 : 1);

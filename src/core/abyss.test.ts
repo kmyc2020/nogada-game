@@ -102,10 +102,10 @@ describe('끝없는 굴', () => {
     expect(next.fields.out!.abyss!.floor).toBe(702);
   });
 
-  it('이정표: 열 층의 보스를 이기면 다음에 그 아래부터 시작하고, 그만큼 힘을 고르고 들어간다', () => {
+  it('이정표: 다섯 층마다의 큰 놈을 이기면 다음에 그 아래부터 시작하고, 그만큼 힘을 고르고 들어간다', () => {
     const s = atHole();
     s.fields.abyss = 27;
-    expect(abyssStarts(s, data)).toEqual([1, 11, 21]);
+    expect(abyssStarts(s, data)).toEqual([1, 6, 11, 16, 21, 26]);
     let r = act(s, { type: 'abyss/enter', floor: 21 });
     expect(r.state.fields.out!.abyss!.picks).toBe(startPicks(data, 21));
     while (r.state.fields.out!.abyss!.picks > 0)
@@ -217,7 +217,7 @@ describe('끝없는 굴', () => {
     s.fields.abyss = 98;
     expect(abyssStarts(s, data)).not.toContain(100);
     s.fields.abyss = 99;
-    expect(abyssStarts(s, data).slice(-2)).toEqual([91, 100]);
+    expect(abyssStarts(s, data).slice(-2)).toEqual([96, 100]);
   });
 
   it('이길 때마다 해 조각을 창고에 넣어 주고, 처음 이긴 것은 한 번만 알린다', () => {

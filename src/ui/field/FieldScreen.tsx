@@ -70,6 +70,10 @@ import { wandererNow } from '../../core/wanderers';
 import { WandererDialog } from './WandererDialog';
 import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
+import { hordeFloor } from '../../core/abyssHorde';
+import { seedToString } from '../../core/rng';
+import type { HordePlan } from '../../minigames/horde';
+import { hordeText } from '../hordeText';
 import { setWear } from '../../gfx/figure';
 import { windowText } from '../windowText';
 import { townText } from '../townText';
@@ -211,6 +215,24 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       .map((p) => ({ ...petLook(data, p), id: p.def.id })),
     teach: (state.stats[PACK_STAT] ?? 0) < 3,
     ...masterPlan(state, data, field),
+  };
+}
+
+/** 끝없는 굴에서 졸개가 쏟아지는 층(M9-101) */
+function deepPlan(state: GameState, data: GameData, onHole: () => void): HordePlan | null {
+  const floor = hordeFloor(state, data);
+  if (!floor) return null;
+  const pic = (id: string) => data.itemById[id]!.emoji;
+  return {
+    seed: seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!),
+    from: 0,
+    only: true,
+    deep: {
+      ...floor,
+      foodPics: floor.foods.map((f) => pic(f.itemId)),
+      lootPics: floor.loot.map(pic),
+      onHole,
+    },
   };
 }
 
@@ -363,6 +385,10 @@ export function FieldScreen(props: {
       }
     );
   }, [v.field, v.day, v.floor, v.boons, props.away, way]);
+  const horde = useMemo(
+    () => deepPlan(game.getState(), data, () => setOpen('hole')),
+    [v.field, v.day, v.floor, v.boons, v.trial],
+  );
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), TOAST_MS);
@@ -446,7 +472,10 @@ export function FieldScreen(props: {
     }
     // 굴의 보스를 이기면 기운을 차리고, 숲의 주인에게 받히면 준다. 장면의 체력도 맞춘다
     const healed =
-      action.type === 'field/lord' || events.some((e) => e.type === 'abyss/cleared' && e.essence);
+      action.type === 'field/lord' ||
+      events.some(
+        (e) => e.type === 'abyss/cleared' && (e.essence || e.floor % data.abyss.mark === 0),
+      );
     const { out } = after.fields;
     return { ok: true, minutesLeft, ...(healed && out && { hp: out.hp }) };
   }
@@ -474,7 +503,9 @@ export function FieldScreen(props: {
       ...(essence && name ? [deep.essence(name, essence.qty)] : []),
       ...(e.prize ? [deep.prize(data.itemById[e.prize.itemId]!.name, e.prize.qty)] : []),
       ...(e.first ? [deep.dawn] : []),
-      ...(e.best && e.essence ? [deep.record(e.floor), deep.milestone(e.floor + 1)] : []),
+      ...(e.best && e.floor % data.abyss.mark === 0
+        ? [deep.record(e.floor), deep.milestone(e.floor + 1)]
+        : []),
     ];
   }
 
@@ -508,6 +539,17 @@ export function FieldScreen(props: {
 
   if (!plan) return null;
   const { field } = plan.trip;
+  const sceneKey = `${v.field}/${v.day}/${v.floor}/${v.boons}`;
+  const sceneTitle = `${plan.trip.sky?.emoji ?? field.emoji} ${v.trial ? deep.trial.head(v.floor, data.abyss.trial.foes.length) : v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`;
+  const bagButton = (
+    <button type="button" class="button" onClick={() => setOpen('map')} data-testid="field-map">
+      {v.trial
+        ? `${data.abyss.trial.emoji} ${deep.trial.short}`
+        : v.floor > 0
+          ? `✨ ${deep.bagTab}`
+          : `🗺️ ${t.map}`}
+    </button>
+  );
   return (
     <>
       {way && !props.away && (
@@ -521,12 +563,12 @@ export function FieldScreen(props: {
           }}
         />
       )}
-      {!props.away && !way && (
+      {!props.away && !way && !horde && (
         <ScenePlayer
-          key={`${v.field}/${v.day}/${v.floor}/${v.boons}`}
+          key={sceneKey}
           scene={(s) => s.fieldMinigame}
           plan={plan}
-          title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.trial ? deep.trial.head(v.floor, data.abyss.trial.foes.length) : v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
+          title={sceneTitle}
           help={v.floor > 0 ? deep.help : t.help}
           labels={{
             ...wildText.field,
@@ -539,20 +581,24 @@ export function FieldScreen(props: {
           fluid
           noFinish
           hold={open !== null || v.picks > 0 || props.covered}
-          tools={
-            <button
-              type="button"
-              class="button"
-              onClick={() => setOpen('map')}
-              data-testid="field-map"
-            >
-              {v.trial
-                ? `${data.abyss.trial.emoji} ${deep.trial.short}`
-                : v.floor > 0
-                  ? `✨ ${deep.bagTab}`
-                  : `🗺️ ${t.map}`}
-            </button>
-          }
+          tools={bagButton}
+          onReport={act}
+          onInspect={(fn) => (inspect.current = fn)}
+          onFinish={() => {}}
+        />
+      )}
+      {!props.away && !way && horde && (
+        <ScenePlayer
+          key={sceneKey}
+          scene={(s) => s.hordeMinigame}
+          plan={horde}
+          title={sceneTitle}
+          help={hordeText.deepHelp}
+          labels={hordeText.deep}
+          fluid
+          noFinish
+          hold={open !== null || v.picks > 0 || props.covered}
+          tools={bagButton}
           onReport={act}
           onInspect={(fn) => (inspect.current = fn)}
           onFinish={() => {}}

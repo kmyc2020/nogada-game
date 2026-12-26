@@ -13,9 +13,10 @@ import {
   toward,
   type Horde,
   type HordePet,
-  type Mob,
   type PetId,
 } from './horde';
+import { more, move, open, ram, side, thick, told, type Trick } from './petKit';
+import { stepZones, WILD, WILD_COOL } from './petsWild';
 
 export const HERD = { ms: 2200, r: 170, front: 60, tight: 40, daze: 1000 } as const;
 const GOAT = { back: 400, far: 420, speed: 700, wide: 40, fly: 520 } as const;
@@ -25,24 +26,8 @@ export const FLOOD = { wide: 160, speed: 400 } as const;
 const TIGER = { every: 250, n: 8 } as const;
 const PONY = { come: 260, kick: 420, arc: 120, r: 90, fly: 760 } as const;
 
-type Run = NonNullable<HordePet['run']>;
-type Trick = (h: Horde, p: HordePet, run: Run, dt: number) => boolean;
-
-/** 날리고 때릴 수 있는 졸개 */
-const open = (m: Mob) => m.mode !== 'flat' && m.mode !== 'tied' && m.mode !== 'fly';
-const move = (p: HordePet, to: Point, speed: number, dt: number) => {
-  const d = gap(p, to);
-  const v = (speed * dt) / 1000;
-  if (d < 1) return;
-  if (Math.abs(to.x - p.x) > 2) p.face = Math.sign(to.x - p.x);
-  p.x += ((to.x - p.x) / d) * Math.min(d, v);
-  p.y += ((to.y - p.y) / d) * Math.min(d, v);
-  p.moving = d > 3;
-};
-const told = (h: Horde, p: HordePet, what: 'hit' | 'end', dir = 0) =>
-  h.events.push({ type: 'trick', id: p.id, what, x: p.x, y: p.y, dir });
-
 const TRICK: Record<PetId, Trick> = {
+  ...WILD,
   /** 한 바퀴 돌며 내 앞 한 점으로 몬다. 끝에는 내 한 방이 남는다 */
   pup(h, p, run, dt) {
     const age = h.t - run.at;
@@ -138,7 +123,7 @@ const TRICK: Record<PetId, Trick> = {
       const all = h.mobs
         .filter((m) => m.kind !== 'boss' && open(m) && m.mode !== 'down')
         .sort((a, b) => gap(a, h.me) - gap(b, h.me))
-        .slice(0, SPIDER.n);
+        .slice(0, more(p, SPIDER.n));
       if (all.length === 0) return true;
       for (const m of all) {
         run.ids.add(m.id);
@@ -186,7 +171,7 @@ const TRICK: Record<PetId, Trick> = {
       if (Math.abs(m.x - w.x) > FLOOD.wide / 2 && (front - m.x) * way < 0) continue;
       if (m.kind === 'boss') {
         run.ids.add(m.id);
-        smite(h, [m.id], 2, null, { by: 'pet', from: { x: w.x, y: m.y } });
+        smite(h, [m.id], 2, null, { by: 'pet', from: { x: w.x, y: m.y }, k: p.k });
         continue;
       }
       h.turns.delete(m.id);
@@ -206,7 +191,7 @@ const TRICK: Record<PetId, Trick> = {
         [m.id],
         1,
         { dir: () => back, speed: 430 },
-        { by: 'pet', from: { x: wall, y: m.y } },
+        { by: 'pet', from: { x: wall, y: m.y }, k: p.k },
       );
     }
     const done = way > 0 ? w.x > ROOM.w : w.x < 0;
@@ -227,9 +212,9 @@ const TRICK: Record<PetId, Trick> = {
       p.y = clampY(mark.y + Math.sin(behind) * 22, 14);
       p.face = Math.cos(mark.dir) < 0 ? -1 : 1;
       told(h, p, 'hit', mark.dir);
-      smite(h, [mark.id], 3, { dir: () => mark.dir, speed: 620 }, { by: 'pet', from: p });
+      smite(h, [mark.id], 3, { dir: () => mark.dir, speed: 620 }, { by: 'pet', from: p, k: p.k });
     }
-    return run.n >= TIGER.n || !mark;
+    return run.n >= more(p, TIGER.n) || !mark;
   },
   /** 내 등 뒤에서 뒷발차기 */
   pony(h, p, run, dt) {
@@ -247,32 +232,14 @@ const TRICK: Record<PetId, Trick> = {
     const ids = near(h, p, PONY.r)
       .filter((m) => open(m) && apart(toward(p, m), run.dir) < (PONY.arc * Math.PI) / 360)
       .map((m) => m.id);
-    smite(h, ids, 2, { dir: (m) => toward(p, m), speed: PONY.fly }, { by: 'pet', from: p });
+    smite(h, ids, 2, { dir: (m) => toward(p, m), speed: PONY.fly }, { by: 'pet', from: p, k: p.k });
     return false;
   },
 };
 
-/** 지나는 길의 어느 쪽에 있나(왼쪽이면 음수) */
-const side = (m: Point, p: Point, dir: number) => Math.sin(toward(p, m) - dir);
-
-/** 지나가며 닿은 것을 한 번씩 날린다 */
-function ram(
-  h: Horde,
-  p: HordePet,
-  run: Run,
-  r: number,
-  dir: (m: Mob) => number,
-  speed: number,
-): void {
-  const ids = near(h, p, r)
-    .filter((m) => open(m) && !run.ids.has(m.id))
-    .map((m) => m.id);
-  for (const id of ids) run.ids.add(id);
-  if (ids.length > 0) smite(h, ids, 2, { dir, speed }, { by: 'pet', from: p });
-}
-
 /** 다시 차는 때(ms) */
 export const COOL: Record<PetId, number> = {
+  ...WILD_COOL,
   pup: 5000,
   goat: 4000,
   hog: 5000,
@@ -282,19 +249,6 @@ export const COOL: Record<PetId, number> = {
   pony: 4000,
 };
 export const isReady = (h: Horde, p: HordePet) => !p.run && h.t >= p.ready;
-
-/** 졸개가 많은 쪽. 없으면 내가 보는 쪽 */
-function thick(h: Horde, from: Point, r: number, base: number): number {
-  let [best, most] = [base, 0];
-  for (let i = 0; i < 8; i++) {
-    const a = base + (i * Math.PI) / 4;
-    const n = h.mobs.filter(
-      (m) => open(m) && gap(m, from) < r && apart(toward(from, m), a) < 1,
-    ).length;
-    if (n > most) [best, most] = [a, n];
-  }
-  return best;
-}
 
 /** 재주를 부른다. 아직 안 찼으면 거짓 */
 export function call(h: Horde, i: number): boolean {
@@ -312,6 +266,10 @@ export function call(h: Horde, i: number): boolean {
       const n = h.mobs.filter((m) => open(m) && Math.abs(m.y - y) < HOG.wide / 2 + 8).length;
       if (n > most) [most, at] = [n, { x: 0, y }];
     }
+  }
+  if (h.gifts.buddy) {
+    me.dashReady = 0;
+    if (me.stones === 0) me.stonesAt = h.t;
   }
   p.run = { at: h.t, dir, x: at.x, y: at.y, n: 0, ids: new Set() };
   h.events.push({ type: 'trick', id: p.id, what: 'go', x: p.x, y: p.y, dir });
@@ -362,14 +320,26 @@ function stepClump(h: Horde, dt: number): void {
       inside.map((m) => m.id),
       2,
       { dir: (m) => toward(c, m), speed: 480 },
-      { by: 'pet', from: c },
+      { by: 'ball', from: c },
     );
+}
+
+/** 굴에서는 단추를 안 눌러도 된다: 다 찬 지 3.5초가 지나고 졸개가 넷 이상이면 스스로 쓴다 */
+const AUTO = { wait: 3500, crowd: 4, every: 1000 } as const;
+function alone(h: Horde): void {
+  if (!h.auto || h.over || h.t < h.autoAt || h.pets.some((p) => p.run)) return;
+  const i = h.pets.findIndex((p) => isReady(h, p) && h.t >= p.ready + AUTO.wait);
+  if (i < 0) return;
+  const boss = h.mobs.some((m) => m.kind === 'boss');
+  if (!boss && h.mobs.filter((m) => m.kind !== 'boss' && standing(m)).length < AUTO.crowd) return;
+  if (call(h, i)) h.autoAt = h.t + AUTO.every;
 }
 
 /** 부르지 않은 펫은 내 뒤를 따라다닌다. 큰 펫이 나를 가리지 않게 옆과 뒤로 벌린다 */
 const SPOT = [2.6, -2.6, 1.8, -1.8, Math.PI] as const;
 export function stepPets(h: Horde, tricks: readonly number[], dt: number): void {
   for (const i of tricks) call(h, i);
+  alone(h);
   for (const [i, p] of h.pets.entries()) {
     p.moving = false;
     if (!p.run) {
@@ -386,8 +356,9 @@ export function stepPets(h: Horde, tricks: readonly number[], dt: number): void 
     const { run } = p;
     if (!TRICK[p.id](h, p, run, dt)) continue;
     p.run = null;
-    p.ready = h.t + COOL[p.id];
+    p.ready = h.t + p.cool * h.gifts.cooldown;
     h.events.push({ type: 'trick', id: p.id, what: 'end', x: p.x, y: p.y, dir: run.dir });
   }
+  stepZones(h);
   stepClump(h, dt);
 }

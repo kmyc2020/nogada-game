@@ -4513,7 +4513,8 @@ export type FieldsConfig = z.infer<typeof fieldsSchema>;
  * abyss.json 메모
  *
  * - `at`·`hole`: 굴 입구가 있는 필드와 자리. 최종 보스를 하나라도 이기면 열린다.
- * - `floorMin` 한 층의 시간(분), `every` 보스와 이정표가 있는 층 간격, `eliteEvery` 정예가 나오는 층 간격, `picksPer` 이정표에서 시작할 때 이만큼의 층마다 힘 하나를 고르고 들어간다, `choices` 한 번에 보여 주는 힘.
+ * - `floorMin` 한 층의 시간(분), `every` 섞인 보스가 있는 층 간격, `mark` 큰 놈과 이정표가 있는 층 간격, `picksPer` 이정표에서 시작할 때 이만큼의 층마다 힘 하나를 고르고 들어간다, `choices` 한 번에 보여 주는 힘.
+ * - `horde`(M9-101): 1층의 졸개 `count`에서 한 층마다 `per`씩 `most`까지, 끝자리 9는 `big`배. `bite` 졸개가 숲의 적보다 덜 아픈 몫, `pet` 펫 재주의 가장 작은 세기, `trick` 재주가 차는 시간. `show`는 처음 다섯 번 고를 때 하나는 꼭 나오는 힘.
  * - `rest.down` 한 층 내려갈 때, `rest.boss` 보스를 이겼을 때 낫는 몫. `loot` 한 층마다 전리품이 느는 몫.
  * - 적의 체력과 피해는 `power`에서 시작해 한 층마다 `grow`배가 된다.
  * - `bands[]`: 열 층마다 바뀌는 모습(끝나면 처음부터). `rooms`는 explore.json의 싸움터(적과 전리품), `elites`는 정예.
@@ -4529,7 +4530,17 @@ export const abyssSchema = z.strictObject({
   hole: point,
   floorMin: z.number().int().positive(),
   every: z.number().int().positive(),
-  eliteEvery: z.number().int().positive(),
+  mark: z.number().int().positive(),
+  horde: z.strictObject({
+    count: positive,
+    per: positive,
+    most: z.number().int().positive(),
+    big: positive,
+    bite: positive,
+    pet: positive,
+    trick: positive,
+  }),
+  show: z.array(contentId).min(1),
   picksPer: z.number().int().positive(),
   choices: z.number().int().positive(),
   count: range(z.number().int().positive()),

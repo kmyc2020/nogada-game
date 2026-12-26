@@ -537,6 +537,8 @@ function fightDeep(
     draft.pets.essence[grade] = (draft.pets.essence[grade] ?? 0) + qty;
     healBy(draft, data, data.abyss.rest.boss);
   }
+  // 다섯 층마다의 큰 놈을 이기면 그 반만큼 낫는다
+  else if (run.floor % data.abyss.mark === 0) healBy(draft, data, data.abyss.rest.boss / 2);
   // 초최종 보스는 이길 때마다 해 조각을 토해 낸다. 배낭이 아니라 창고로 바로 간다
   const prize = isLordFloor(data.abyss, run.floor)
     ? { itemId: data.abyss.lord.prize, qty: run.floor / data.abyss.lord.every }

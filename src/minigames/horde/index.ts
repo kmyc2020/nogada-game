@@ -1,5 +1,5 @@
 /**
- * 무리 싸움 첫 판(M9-97): 방 셋과 자라 어른. 혼자 → 약한 펫 둘 → 전설 다섯. 저장도 보상도 없다.
+ * 무리 싸움(M9-97 첫 판, M9-101 굴). `plan.deep`이 없으면 저장도 보상도 없는 방 셋과 자라 어른이고, 있으면 끝없는 굴의 한 층이다.
  * 규칙은 play.ts(한 걸음)·horde.ts(한 대)·me.ts·mob.ts·boss.ts·pets.ts. 여기서는 방을 잇고 그림·소리·멈칫을 맡는다.
  */
 import { createRng } from '../../core/rng';
@@ -7,6 +7,7 @@ import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { drawPup } from '../../gfx/pupArt';
+import { drawHole } from '../field/draw';
 import type { Point } from '../../world/walk';
 import { drawAim } from '../duel/aim';
 import { Controls, type ButtonId, type ButtonLook } from '../duel/controls';
@@ -27,7 +28,20 @@ import {
   type Shroom,
   type Stamps,
 } from './art';
-import { BOSS_ACTS, BUTT, SLAM_R } from './boss';
+import { BOSS_ACTS, BUTT, FAN, LEAP, SLAM_R, SWEEP } from './boss';
+import { TURTLE } from './chiefs';
+import { startDeep, type DeepPlan } from './deep';
+import {
+  DROP_LOOK,
+  drawArrow,
+  drawBreath,
+  drawChief,
+  drawDrop,
+  drawLoot,
+  drawThrust,
+  drawZone,
+  LOOT,
+} from './deepArt';
 import { createFx, shout } from './fx';
 import {
   BOSS,
@@ -46,18 +60,21 @@ import {
   type PetId,
   type Power,
 } from './horde';
-import { IDLE, reachOf, roundOf, SWORD, twinAt, type HordeInput } from './me';
+import { chargeOf, IDLE, reachOf, roundOf, twinAt, type HordeInput } from './me';
 import { BITE, LANE } from './mob';
-import { COOL, FLOOD, isReady, SPIDER } from './pets';
+import { FLOOD, isReady, SPIDER } from './pets';
 import { isClear, leftOf, startRoom, stepHorde, type Room } from './play';
 
 export { drawCounter } from './art';
+export type { DeepPlan } from './deep';
 
 export interface HordePlan {
   seed: string;
   from: Room;
   /** 그 방 하나만 */
   only: boolean;
+  /** 끝없는 굴의 한 층 */
+  deep?: DeepPlan;
 }
 export interface HordeResult {
   ms: number;
@@ -86,7 +103,8 @@ const POWERS: Record<0 | 1, readonly { id: Power; icon: string; glow: string }[]
 };
 const SOUP: Record<string, Body> = { 'blue+red': 'big', 'blue+spot': 'twin', 'red+red': 'fire' };
 const POT = { x: 262, y: 130 } as const;
-const PET: Record<PetId, { emoji: string; size: number }> = {
+/** 첫 판의 일곱. 굴에서는 내 펫의 모습(`mateDef`)이 온다 */
+const PET: Partial<Record<PetId, { emoji: string; size: number }>> = {
   pup: { emoji: '🐶', size: 30 },
   goat: { emoji: '🐐', size: 34 },
   hog: { emoji: '🐖', size: 40 },
@@ -103,7 +121,11 @@ const KIT: Record<Room, { powers: Power[]; body: Body | null }> = {
   3: { powers: ['bolt', 'echo'], body: 'big' },
 };
 
-type Stage = 'fight' | 'clear' | 'pick' | 'soup' | 'end';
+type Stage = 'fight' | 'clear' | 'pick' | 'soup' | 'end' | 'hole';
+/** 굴: 아래로 가는 구멍과, 비운 뒤 전리품이 솟을 때까지 */
+const HOLE = { x: 280, y: 110, r: 34, away: 62 } as const;
+const SPILL_MS = 900;
+const EAT_MS = 900;
 
 export function createHordeScene(
   plan: HordePlan,
@@ -117,13 +139,14 @@ export function createHordeScene(
   controls.strides = true;
   controls.strip = false;
   controls.only = ['attack', 'dash', 'throw', 'run'];
+  const deep = plan.deep ?? null;
   const fx = createFx();
   let view: StageView = { width: 360, height: 640 };
   let now = 0;
   let room = plan.from;
   const kit = { powers: [...KIT[room].powers], body: KIT[room].body };
-  let h: Horde = startRoom(room, rng, 36, kit);
-  let stage: Stage = 'fight';
+  let h: Horde = deep ? startDeep(deep, rng, 36) : startRoom(room, rng, 36, kit);
+  let stage: Stage = deep?.cleared ? 'hole' : 'fight';
   let stageAt = 0;
   let openedAt = 0;
   let closing: { at: number; run: () => void } | null = null;
@@ -157,6 +180,19 @@ export function createHordeScene(
   let stirAt: number | null = null;
   let granny: { text: string; until: number } | null = null;
   let grewAt = -1e9;
+  // 굴
+  let foods = deep?.foods.map((f, i) => ({ heal: f.heal, pic: deep.foodPics[i]! })) ?? [];
+  let ate = 0;
+  let eatAt = -1e9;
+  /** 전리품이 솟은 때와 이미 나에게 닿은 수 */
+  let spill: { at: number; got: number } | null = null;
+  let holeAt = stage === 'hole' ? 0 : 1e9;
+  /** 구멍에서 한 번 물러났다: 다시 들어가면 창이 뜬다 */
+  let armed = true;
+  let toldLoss = false;
+  const used = new Set<PetId>();
+  // 익숙한 사람에게 층마다 같은 말을 되풀이하지 않는다
+  const fresh = !deep || deep.floor <= 2;
 
   const cam = { x: ROOM.w / 2, y: ROOM.h / 2, z: 1 };
   let ground: { canvas: HTMLCanvasElement; k: number; room: Room } | null = null;
@@ -208,6 +244,7 @@ export function createHordeScene(
   function flow() {
     if (closing) return;
     const since = now - stageAt;
+    if (deep) return delve(deep);
     if (h.over === 'lost' && stage === 'fight') {
       if (now - lostAt > 1100)
         fadeTo(() => {
@@ -247,6 +284,84 @@ export function createHordeScene(
   function leave() {
     keep();
     finish();
+  }
+
+  // ── 굴의 한 층 ──────────────────────────────────────
+
+  /** 싸움 → 전리품 → 구멍 */
+  function delve(d: DeepPlan) {
+    const since = now - stageAt;
+    if (h.over === 'lost' && stage === 'fight') {
+      if (toldLoss || now - lostAt <= 1100) return;
+      toldLoss = true;
+      tellFight(d, 'lost');
+    } else if (stage === 'fight' && (h.over === 'won' || isClear(h))) {
+      const big = h.over === 'won';
+      turn('clear');
+      slow = { until: now + (big ? 1000 : CLEAR.slow), k: big ? 0.3 : 0.4 };
+      if (!big) splat = { at: now, ...last };
+      fx.ring('bell');
+      tellFight(d, 'won');
+    } else if (stage === 'clear' && !spill && since > SPILL_MS + (h.chief ? 900 : 0)) {
+      // 싸움이 끝난 방: 쓰러진 큰 놈도 졸개도 치운다
+      for (const m of h.mobs) if (m.mode !== 'flat') fx.cloud(m, m.kind === 'boss' ? 60 : 16);
+      Object.assign(h, { over: null, chief: null, mobs: [], queue: [], waves: [], drops: [] });
+      h.shots = [];
+      h.zones = [];
+      spill = { at: now, got: 0 };
+      if (d.lootPics.length > 0) fx.ring('item');
+    } else if (stage === 'clear' && spill) {
+      const due = Math.floor((now - spill.at - LOOT.rise - LOOT.fly) / LOOT.step) + 1;
+      while (spill.got < Math.min(due, d.lootPics.length)) {
+        fx.ring('tap', spill.got++);
+        fx.burst(h.me, '#ffe066', 3, 110, 4, true);
+      }
+      if (spill.got < d.lootPics.length) return;
+      turn('hole');
+      holeAt = now;
+      spill = null;
+      fx.ring('bell');
+      fx.wave(HOLE, 90, '#b197fc', 12);
+      if (fresh) hint('hole', 5000);
+    } else if (stage === 'hole') {
+      const off = Math.hypot(h.me.x - HOLE.x, h.me.y - HOLE.y);
+      if (off > HOLE.away) armed = true;
+      if (off > HOLE.r || !armed) return;
+      armed = false;
+      d.onHole();
+    }
+  }
+  const lifeOf = (d: DeepPlan) =>
+    Math.max(1, Math.min(d.maxHp, Math.ceil((h.me.hp / 100) * d.maxHp)));
+  function tellFight(d: DeepPlan, outcome: 'won' | 'lost') {
+    const reply = ctx.report?.({
+      type: 'field/fight',
+      foe: 0,
+      result: {
+        outcome,
+        hp: outcome === 'won' ? lifeOf(d) : 0,
+        ate,
+        bombs: 0,
+        chain: h.chain.best,
+        mates: d.mates.map((m, i) => ({ no: m.no, hp: m.hp, out: used.has(h.pets[i]!.id) })),
+      },
+    });
+    ate = 0;
+    // 큰 놈을 이기면 규칙이 기운을 차리게 한다
+    if (reply?.hp !== undefined) h.me.hp = Math.min(100, (reply.hp / d.maxHp) * 100);
+  }
+  function eat() {
+    const [food] = foods;
+    if (!food || h.over || now < eatAt + EAT_MS) return;
+    if (h.me.hp >= 99.5) return void fx.word(h.me, label('full'), 17, '#dee2e6', 30);
+    if (stage === 'fight') ate++;
+    else if (ctx.report && !ctx.report({ type: 'field/eat' }).ok) return;
+    eatAt = now;
+    foods = foods.slice(1);
+    h.me.hp = Math.min(100, h.me.hp + food.heal);
+    fx.ring('eat');
+    fx.burst(h.me, '#8ce99a', 7, 130, 5);
+    fx.word(h.me, food.pic, 26, '#ffffff', 44);
   }
 
   /** 돌이나 버섯을 때렸다 */
@@ -359,7 +474,7 @@ export function createHordeScene(
         fx.burst(e, '#ffe066', 1, 120, 7, true);
         const m = h.mobs.find((o) => o.mode === 'fly' && o.x === e.x && o.y === e.y);
         if (m && m.kind !== 'boss') last = { kind: m.kind, x: m.x, y: m.y };
-        if (room === 0) hint('bowl');
+        if (room === 0 && fresh) hint('bowl');
         break;
       }
       case 'cheer':
@@ -398,7 +513,7 @@ export function createHordeScene(
       case 'tink':
         fx.ring('block');
         fx.word(e, label('tink'), 19, '#dee2e6', 26);
-        if (room === 3) hint('back');
+        if (h.chief) hint('back');
         break;
       case 'dash':
         fx.ring('dash');
@@ -444,12 +559,71 @@ export function createHordeScene(
       case 'boss':
         boss(e);
         break;
+      case 'gift':
+        gift(e);
+        break;
+      case 'drop':
+        jolt(4);
+        fx.ring('thud', 2);
+        fx.cloud(e, e.r * 0.8);
+        break;
       default:
+    }
+  }
+  /** 고른 힘이 터졌다 */
+  function gift(e: Extract<HordeEvent, { type: 'gift' }>) {
+    const { me } = h;
+    if (e.what === 'ward' || e.what === 'mist') {
+      fx.ring('block', 5);
+      fx.wave(me, e.what === 'mist' ? 130 : 40, '#c5f6fa', e.what === 'mist' ? 14 : 8);
+      fx.word(me, label('gift.ward'), 20, '#c5f6fa', 34);
+    } else if (e.what === 'rise') {
+      stop(160);
+      jolt(14);
+      fx.ring('great');
+      fx.wave(me, 130, '#ffd43b', 16);
+      fx.word(me, label('gift.rise'), 30, '#ffd43b', 54);
+    } else {
+      fx.ring('good', 5);
+      fx.wave(me, 34, '#ffe066', 6);
+      fx.word(me, label('gift.ripe'), 19, '#ffe066', 32);
+    }
+  }
+  /** 굴에서만 나오는 펫 아홉의 소리와 튀는 것 */
+  function wild(e: Extract<HordeEvent, { type: 'trick' }>) {
+    if (e.id === 'badger') {
+      jolt(6);
+      fx.ring('dig', -3);
+      fx.cloud(e, 50);
+    } else if (e.id === 'bee') fx.ring('tap', 9);
+    else if (e.id === 'fox') {
+      fx.ring('sizzle');
+      jolt(4);
+    } else if (e.id === 'crow') {
+      fx.ring('roar', 6);
+      fx.wave(e, 150, '#7048e8', 12);
+    } else if (e.id === 'phoenix') {
+      fx.ring('sizzle', 3);
+      fx.burst(e, '#ff922b', 3, 150, 6);
+    } else if (e.id === 'rabbit') {
+      stop(90);
+      fx.ring('bell', 7);
+      fx.wave({ x: ROOM.w / 2, y: ROOM.h / 2 }, 260, '#fff3bf', 10);
+    } else if (e.id === 'whale') {
+      if (e.what === 'hit') return fx.ring('splash', -5);
+      stop(110);
+      jolt(18);
+      fx.ring('blast', -6);
+      fx.wave(e, 240, '#a5d8ff', 18);
+    } else if (e.id === 'dragon') {
+      jolt(10);
+      fx.ring('blast', -2);
     }
   }
   function trick(e: Extract<HordeEvent, { type: 'trick' }>) {
     if (e.what === 'go') {
       told.add('used');
+      used.add(e.id);
       const [name, up] = (
         {
           pup: ['roar', 9],
@@ -459,6 +633,15 @@ export function createHordeScene(
           imugi: ['splash', 0],
           tiger: ['dash', 8],
           pony: ['tap', -3],
+          badger: ['dig', 0],
+          bee: ['tap', 7],
+          fox: ['dash', 3],
+          crow: ['roar', 9],
+          phoenix: ['roar', 5],
+          rabbit: ['magic', 5],
+          whale: ['roar', -7],
+          steed: ['zap', 0],
+          dragon: ['roar', -5],
         } as const
       )[e.id];
       fx.ring(name, up);
@@ -466,6 +649,7 @@ export function createHordeScene(
       if (e.id === 'imugi') jolt(5);
       return;
     }
+    if (!(e.id in PET)) return wild(e);
     if (e.what === 'end') {
       if (e.id !== 'pup') return;
       const bunch = h.mobs.filter((m) => m.mode === 'stun').length;
@@ -528,6 +712,29 @@ export function createHordeScene(
         jolt(4);
         fx.ring('heavy', -5);
         break;
+      case 'sweep':
+        jolt(8);
+        fx.ring('swing', -9);
+        break;
+      case 'leap':
+        fx.ring('dash', -3);
+        break;
+      case 'land':
+        jolt(14);
+        fx.ring('thud', -5);
+        fx.wave(e, LEAP.r, '#ffc9c9', 14);
+        fx.cloud(e, 50);
+        break;
+      case 'fan':
+        fx.ring('throw', -4);
+        break;
+      case 'rain':
+        fx.ring('roar', -3);
+        break;
+      case 'call':
+        fx.ring('roar', 2);
+        fx.word(e, label('call'), 22, '#ffc9c9', 60);
+        break;
       case 'dead':
         stop(260);
         jolt(18);
@@ -549,10 +756,19 @@ export function createHordeScene(
   function read(input: InputFrame): HordeInput | null {
     controls.mates =
       stage === 'fight' ? h.pets.map((p) => ({ out: false, can: isReady(h, p) })) : [];
+    if (deep)
+      controls.only = [
+        'attack',
+        'dash',
+        'throw',
+        'run',
+        ...(foods.length > 0 ? ['eat' as const] : []),
+      ];
     controls.read(input, { bomb: false, pet: false, aim: true }, now);
     if (now < stopUntil) return null;
     const k = controls.take();
     if (closing || stage === 'end') return IDLE;
+    if (k.eat) eat();
     const at = controls.cursor;
     return {
       x: k.moveX,
@@ -619,7 +835,13 @@ export function createHordeScene(
   function talk() {
     if (stage !== 'fight') return;
     const since = now - openedAt;
-    if (room === 0) {
+    if (deep) {
+      if (deep.boss) return void (since > 1700 && deep.floor <= 15 && hint('chief', 6000));
+      if (!fresh) return;
+      if (since > 1500) hint('three', 6000);
+      if (since > 9000 && h.pets.length > 0) hint('mates', 6000);
+      else if (since > 9000 && h.flown > 0) hint('hold', 6000);
+    } else if (room === 0) {
       if (since > 1500) hint('three', 6000);
       if (since > 9000 && h.flown > 0) hint('hold', 6000);
     } else if (room === 1) {
@@ -677,15 +899,43 @@ export function createHordeScene(
     g.restore();
   }
   function bossWarning(g: Ctx, m: Mob) {
-    if (m.mode !== 'wind' || !m.act || h.over) return;
-    const q = Math.min(1, Math.max(0, 1 - (m.until - h.t) / BOSS_ACTS[m.act].wind));
+    if (!m.act || h.over) return;
+    const leaping = m.act === 'leap';
+    if (leaping && m.mode === 'act') drawWarn(g, m.aim, 0, LEAP.r, Math.PI, 1);
+    if (m.mode !== 'wind') return;
+    const again = leaping && m.bounces < h.chief!.leaps;
+    const wind = again ? LEAP.again : BOSS_ACTS[m.act].wind;
+    const q = Math.min(1, Math.max(0, 1 - (m.until - h.t) / wind));
     if (m.act === 'slam') drawWarn(g, m, 0, SLAM_R, Math.PI, q);
     else if (m.act === 'butt') drawLane(g, m, m.dir, KINDS.boss.r - 6, BUTT.long + 6, BUTT.wide, q);
-    else drawLane(g, m, m.dir, 0, 320, KINDS.boss.r, q);
+    else if (m.act === 'sweep') drawWarn(g, m, m.dir, SWEEP.r, SWEEP.half, q);
+    else if (leaping) drawWarn(g, m.aim, 0, LEAP.r, Math.PI, q);
+    else if (m.act === 'fan')
+      for (let i = 0; i < FAN.n; i++)
+        drawLane(g, m, m.dir + (i / (FAN.n - 1) - 0.5) * 2 * FAN.half, 30, 250, 9, q);
+    else if (m.act === 'spin') drawLane(g, m, m.dir, 0, 320, KINDS.boss.r, q);
   }
 
   function drawHordePet(g: Ctx, p: HordePet) {
-    const { emoji, size } = PET[p.id];
+    const def = deep?.mates[h.pets.indexOf(p)]?.def;
+    if (def) {
+      // 평소에는 작게: 나와 졸개를 가리지 않는다. 용은 숨결을 뿜을 때 더 크다
+      const k = p.run ? 1.15 : def.size >= 30 ? 0.62 : 0.85;
+      const lift = p.id === 'phoenix' || p.id === 'crow' || p.id === 'whale' ? 8 : 0;
+      return drawPet(g, def.emoji, p.x, p.y, now, {
+        face: p.face,
+        moving: p.moving,
+        size: def.size * k,
+        lift,
+        ribbon: def.ribbon ?? null,
+        glow: def.glow,
+        form: def.form ?? 0,
+        rank: def.rank,
+        coat: def.coat ?? null,
+        ...(def.pup && { pup: def.pup }),
+      });
+    }
+    const { emoji, size } = PET[p.id]!;
     const was = g.globalAlpha;
     if (p.id === 'tiger' && p.run) g.globalAlpha = 0.85;
     if (p.id === 'pup')
@@ -753,14 +1003,26 @@ export function createHordeScene(
     const { me } = h;
     const k = h.me.body === 'big' ? 1 + Math.min(1, (now - grewAt) / 350) * 0.95 : 1;
     const s = me.swing;
+    const thrust = h.arm.id === 'spear' || h.arm.id === 'bow' ? h.arm.id : null;
     if (me.charge !== null && !me.dash && controls.attackHeld && h.t - me.charge > 140) {
-      const q = Math.min(1, (h.t - me.charge) / SWORD.charge);
+      const q = Math.min(1, (h.t - me.charge) / chargeOf(h));
+      const { heavy } = h.arm;
+      const at = controls.cursor;
+      if ('line' in heavy) {
+        const dir = at ? toward(me, toRoom(at)) : me.dir;
+        g.save();
+        g.translate(me.x, me.y);
+        g.rotate(dir);
+        g.fillStyle = q >= 1 ? 'rgba(255,224,102,0.38)' : 'rgba(255,255,255,0.2)';
+        g.fillRect(14, -heavy.wide * q, roundOf(h) * q, heavy.wide * 2 * q);
+        g.restore();
+      }
       g.strokeStyle = q >= 1 ? '#ffe066' : 'rgba(255,255,255,0.6)';
       g.lineWidth = q >= 1 ? 5 + Math.sin(now / 50) * 1.5 : 3;
       g.beginPath();
-      g.arc(me.x, me.y, roundOf(h), -Math.PI / 2, -Math.PI / 2 + TAU * q);
+      g.arc(me.x, me.y, 'line' in heavy ? 26 : roundOf(h), -Math.PI / 2, -Math.PI / 2 + TAU * q);
       g.stroke();
-      if (q >= 1) disc(g, me.x, me.y, roundOf(h), 'rgba(255,224,102,0.14)');
+      if (q >= 1 && 'round' in heavy) disc(g, me.x, me.y, roundOf(h), 'rgba(255,224,102,0.14)');
     }
     if (me.body === 'twin') {
       const t = twinAt(h);
@@ -789,14 +1051,26 @@ export function createHordeScene(
         scale: k,
         grown: me.grown,
         roll: me.dash ? Math.min(1, (h.t - me.dash.at) / 240) : null,
-        swing: s && { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach },
+        swing: thrust ? null : s && { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach },
         dead: h.over === 'lost',
         blink: h.t < me.safe && !me.dash && Math.floor(now / 70) % 2 === 0,
         cheer: h.over === 'won',
-        hot: me.body === 'fire',
+        hot: me.body === 'fire' || me.blazing > h.t,
       },
       now,
     );
+    if (thrust && s && !h.over)
+      drawThrust(g, me, { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach }, thrust, me.grown);
+    if (me.ward > 0 && stage === 'fight') {
+      // 남은 안개만큼 고리
+      g.strokeStyle = `rgba(197,246,250,${(0.5 + Math.sin(now / 300) * 0.15).toFixed(2)})`;
+      g.lineWidth = 2.5;
+      for (let i = 0; i < me.ward; i++) {
+        g.beginPath();
+        g.arc(me.x, me.y - 2, 22 + i * 5, 0, TAU);
+        g.stroke();
+      }
+    }
   }
 
   /** 돌 셋과 솥 */
@@ -855,7 +1129,9 @@ export function createHordeScene(
     frame();
     const base = g.getTransform().a;
     const k = Math.min(2, base * cam.z);
-    if (ground?.k !== k || ground.room !== room) ground = { canvas: bakeRoom(k, room), k, room };
+    const tone = (deep ? Math.min(3, Math.max(0, deep.band)) : room) as Room;
+    if (ground?.k !== k || ground.room !== tone)
+      ground = { canvas: bakeRoom(k, tone), k, room: tone };
     if (stamps?.k !== k) stamps = createStamps(k);
     const st = stamps!;
     const q = calm ? 0 : shake.k * Math.max(0, 1 - (now - shake.at) / 240);
@@ -872,6 +1148,17 @@ export function createHordeScene(
     }
     g.globalAlpha = 1;
     choices(g);
+    if (deep) {
+      if (stage === 'hole') {
+        g.save();
+        const q = Math.min(1, (now - holeAt) / 350);
+        g.translate(HOLE.x, HOLE.y);
+        g.scale(q * 0.85, q * 0.85);
+        drawHole(g, 0, 0, now, true);
+        g.restore();
+      }
+      for (const z of h.zones) if (z.kind !== 'breath') drawZone(g, z, h.t, now);
+    }
 
     // 졸개: 누운 것 → 서 있는 것 → 예고 → 펫과 나 → 날아가는 것
     const low = h.mobs.filter((m) => m.mode === 'down' || m.mode === 'flat');
@@ -884,10 +1171,17 @@ export function createHordeScene(
     up.sort((a, b) => a.y - b.y);
     for (const m of up) if (m.kind !== 'boss') drawMob(g, st, m, h.t, now);
     const chief = h.mobs.find((m) => m.kind === 'boss');
-    if (chief) drawBoss(g, chief, h.t, now, h.over === 'won');
+    if (chief && deep && h.chief?.id !== TURTLE)
+      drawChief(g, h.chief!, chief, h.t, now, {
+        dead: h.over === 'won',
+        up: chief.aloft > h.t ? Math.sin(((chief.aloft - h.t) / LEAP.fly) * Math.PI) * 90 : 0,
+      });
+    else if (chief) drawBoss(g, chief, h.t, now, h.over === 'won');
     web(g);
     warnings(g);
+    for (const d of h.drops) drawDrop(g, d, h.t, DROP_LOOK[h.chief?.id ?? ''] ?? '🪨');
     flood(g);
+    for (const z of h.zones) if (z.kind === 'breath') drawBreath(g, z, h.t, now);
     if (blame && now - blame.at < 380) {
       const t = 1 - (now - blame.at) / 380;
       g.strokeStyle = `rgba(255,70,60,${(0.85 * t).toFixed(2)})`;
@@ -901,19 +1195,24 @@ export function createHordeScene(
     for (const p of [...h.pets].sort((a, b) => a.y - b.y)) drawHordePet(g, p);
     if (controls.cursor && !h.over && !closing) {
       const at = toRoom(controls.cursor);
-      drawAim(g, h.me, toward(h.me, at), reachOf(h), SWORD.arc);
+      drawAim(g, h.me, toward(h.me, at), reachOf(h), h.arm.arc);
     }
     hero(g);
     for (const m of h.mobs) if (m.mode === 'fly') drawMob(g, st, m, h.t, now);
     for (const s of h.shots) {
       if (s.kind === 'stone') emojiAt(g, '🪨', s.x, s.y - 6, 17);
-      else {
+      else if (s.kind === 'arrow') drawArrow(g, s.x, s.y, Math.atan2(s.vy, s.vx), s.n === 0);
+      else if (s.look) {
+        disc(g, s.x, s.y, 13, 'rgba(255,60,50,0.45)');
+        emojiAt(g, s.look, s.x, s.y, 22);
+      } else {
         disc(g, s.x, s.y, 10, 'rgba(20,60,20,0.8)');
         disc(g, s.x, s.y, 8, '#a9e34b');
         disc(g, s.x - 2, s.y - 3, 2.6, '#f4fce3');
       }
     }
     fx.over(g);
+    if (deep && spill) drawLoot(g, deep.lootPics, now - spill.at, h.me);
     g.restore();
   }
 
@@ -962,7 +1261,7 @@ export function createHordeScene(
     g.fillRect(36, 15, 90, 12);
     g.fillStyle = me.hp > 30 ? '#51cf66' : '#ff6b6b';
     g.fillRect(36, 15, (90 * me.hp) / 100, 12);
-    if (stage === 'fight' && room !== 3) {
+    if (stage === 'fight' && !h.chief) {
       const text = `${label('left')} ${leftOf(h)}`;
       g.fillStyle = 'rgba(20,16,26,0.75)';
       g.beginPath();
@@ -978,7 +1277,7 @@ export function createHordeScene(
       g.beginPath();
       g.roundRect(x - 6, 8, wide + 12, 42, 12);
       g.fill();
-      textAt(g, label('room.3'), x + 34, 19, 13, '#ffe066', false);
+      textAt(g, h.chief?.name || label('room.3'), x + 44, 19, 13, '#ffe066', false);
       g.fillStyle = '#4a4356';
       g.fillRect(x, 30, wide, 12);
       g.fillStyle = chief.flipped > h.t ? '#ffd43b' : '#ff6b6b';
@@ -1011,16 +1310,17 @@ export function createHordeScene(
 
   function buttons(): Partial<Record<ButtonId, ButtonLook>> {
     const { me } = h;
-    const q = me.charge === null || !controls.attackHeld ? 0 : (h.t - me.charge) / SWORD.charge;
+    const q = me.charge === null || !controls.attackHeld ? 0 : (h.t - me.charge) / chargeOf(h);
     return {
       attack: { on: true, title: label('hit'), ...(q > 0.2 && { energy: Math.min(1, q) }) },
-      dash: { on: h.t >= me.dashReady, title: label('roll') },
+      dash: { on: h.t >= me.dashReady || me.spare > 0, title: label('roll') },
       throw: { on: me.stones > 0, title: `🪨${me.stones}` },
       run: {
         on: controls.running,
         title: label('run'),
         ...(controls.running && { color: '#2f8f5b' }),
       },
+      ...(foods[0] && { eat: { on: h.me.hp < 99.5, title: `${foods[0].pic}${foods.length}` } }),
     };
   }
   function petButtons(g: Ctx) {
@@ -1033,9 +1333,9 @@ export function createHordeScene(
       if (can) disc(g, b.x, b.y, (b.r + 5) * beat, 'rgba(255,212,59,0.55)');
       disc(g, b.x, b.y, b.r * beat, p.run ? '#ffffff' : can ? '#ffe066' : '#6d6579');
       if (p.id === 'pup') drawPup(g, 'pup', b.x, b.y + 13, 0, { face: 1, bare: true, k: 0.38 });
-      else emojiAt(g, PET[p.id].emoji, b.x, b.y, 25);
+      else emojiAt(g, (deep?.mates[i]?.def ?? PET[p.id]!).emoji, b.x, b.y, 25);
       if (!can && !p.run) {
-        const k = 1 - Math.max(0, Math.min(1, (p.ready - h.t) / COOL[p.id]));
+        const k = 1 - Math.max(0, Math.min(1, (p.ready - h.t) / (p.cool * h.gifts.cooldown)));
         g.globalAlpha = 1;
         g.strokeStyle = '#ffe066';
         g.lineWidth = 4;
@@ -1050,7 +1350,7 @@ export function createHordeScene(
         textAt(g, `${i + 1}`, b.x + 17, b.y - 17, 12, '#fff', false);
       }
       // 아직 한 번도 안 불렀으면 손가락이 가리킨다
-      if (can && i === 0 && !told.has('used'))
+      if (can && i === 0 && fresh && !told.has('used'))
         emojiAt(g, '👇', b.x, b.y - 40 + Math.sin(now / 130) * 6, 26);
     }
   }
@@ -1104,8 +1404,18 @@ export function createHordeScene(
     if (since < TITLE_MS && stage === 'fight') {
       g.globalAlpha = Math.max(0, Math.min(1, since / 200, (TITLE_MS - since) / 350));
       const y = view.height * 0.3;
-      shout(g, label(`room.${room}`), view.width / 2, y, 38, '#fff6df');
-      shout(g, label(`room.${room}.sub`), view.width / 2, y + 36, 16, '#ffe8b0');
+      const [head, sub] = deep
+        ? [
+            `${deep.floor}${label('floor')}`,
+            deep.boss
+              ? `${deep.boss.emoji} ${deep.boss.name}`
+              : deep.big
+                ? label('big')
+                : deep.name,
+          ]
+        : [label(`room.${room}`), label(`room.${room}.sub`)];
+      shout(g, head, view.width / 2, y, 38, '#fff6df');
+      shout(g, sub, view.width / 2, y + 38, deep?.boss ? 22 : 16, '#ffe8b0');
       g.globalAlpha = 1;
     }
     const dark = closing
@@ -1126,6 +1436,13 @@ export function createHordeScene(
     inspect: () => ({
       room,
       stage,
+      // 가방이 싸우는 동안 '올라가기'를 막는다
+      phase: stage === 'fight' || stage === 'clear' ? 'fight' : 'walk',
+      foods: foods.length,
+      hole: stage === 'hole' ? { x: HOLE.x, y: HOLE.y } : null,
+      arm: h.arm.id,
+      zones: h.zones.map((z) => z.kind),
+      act: h.mobs.find((m) => m.kind === 'boss')?.act ?? null,
       t: h.t,
       me: {
         x: h.me.x,

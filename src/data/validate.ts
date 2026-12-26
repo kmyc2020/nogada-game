@@ -2274,6 +2274,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     });
     for (const e of abyss.essence) if (!pets.grades[e.grade as never]) bad('essence', e.grade);
     const boonById = indexById(abyss.boons, file, (i) => `boons[${i}].id`, issues);
+    for (const id of abyss.show) if (!boonById[id]) bad('show', id);
     abyss.boons.forEach((b, i) =>
       b.pair?.forEach((id) => {
         if (!boonById[id] || boonById[id].pair)

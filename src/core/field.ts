@@ -414,6 +414,8 @@ export interface FightResult {
   bombs: number;
   /** 맞은 수. 이어 달리기의 기록이 된다(M8-11b) */
   hits?: number;
+  /** 무리 싸움(M9-101): 한 번에 가장 많이 날린 수 */
+  chain?: number;
   /** 싸운 펫의 남은 체력(0~1)과, 한 번이라도 나갔는지(M9-73) */
   mates?: readonly { no: number; hp: number; out: boolean }[];
 }
@@ -431,7 +433,7 @@ export function applyFight(
   const count = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
   if (outcome !== 'won' && outcome !== 'lost') return 'invalid-result';
   if (!count(ate, out.belt.length) || !count(bombs, out.bombs)) return 'invalid-result';
-  if (!count(result.hits ?? 0, 9999)) return 'invalid-result';
+  if (!count(result.hits ?? 0, 9999) || !count(result.chain ?? 0, 9999)) return 'invalid-result';
   if (!Number.isFinite(hp) || hp < 0 || hp > maxHpOf(draft, data)) return 'invalid-result';
   if ((outcome === 'lost') !== hp <= 0) return 'invalid-result';
   for (const m of result.mates ?? [])
@@ -446,7 +448,10 @@ export function applyFight(
   const hurt = (out.hp + healed - hp) / maxHpOf(draft, data);
   // 무기는 손에 든 그대로다. 이겨야 손에 익는다
   const style = gearInUse(draft, data, data.jobs.explore.toolSlot)?.style;
-  if (style && outcome === 'won') practice(draft, data, style, kind);
+  // 무리는 숲의 적 셋을 이긴 것과 같다
+  for (let i = result.chain === undefined ? 1 : 3; style && outcome === 'won' && i > 0; i--)
+    practice(draft, data, style, kind);
+  if (result.chain) draft.stats[CHAIN_STAT] = Math.max(draft.stats[CHAIN_STAT] ?? 0, result.chain);
   wearByFight(draft, data, { kind, lost: outcome === 'lost', hurt });
   out.hp = Math.ceil(hp);
   for (const { no, hp: left } of result.mates ?? [])
@@ -455,6 +460,8 @@ export function applyFight(
   return null;
 }
 const roundHp = (n: number) => Math.round(n * 100) / 100;
+/** 굴의 무리를 한 번에 가장 많이 날린 수 */
+export const CHAIN_STAT = 'abyss.chain';
 /** 펫을 내보내 싸운 횟수. 처음 몇 번은 어떻게 하는지 알려 준다 */
 export const PACK_STAT = 'pack.fights';
 /** 이 펫이 싸움터에 있을 수 있나: 데리고 다니거나 하늘에서 따라온다 */

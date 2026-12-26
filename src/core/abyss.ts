@@ -46,6 +46,8 @@ export const ABYSS_HOLE = [WIDTH / 2, 170] as const;
 const BOSS_AT = [WIDTH / 2, 430] as const;
 /** 없는 것(모닥불·동물)을 두는 지도 밖의 자리 */
 const NOWHERE: [number, number] = [-2000, -2000];
+/** 고른 힘이 이만큼이 될 때까지 눈에 보이는 힘을 하나 끼운다 */
+const SHOWN = 5;
 /** 섞인 보스의 이름표: `몸&넋` */
 const MIX = '&';
 
@@ -91,11 +93,14 @@ export const trialMinutes = ({ abyss }: GameData): number =>
 export const isBossRoom = (data: GameData, run: AbyssRun): boolean =>
   run.trial !== null || isBossFloor(data.abyss, run.floor);
 
-/** 시작할 수 있는 층: 1층과, 이긴 보스 바로 아래 층마다 */
-export function abyssStarts(state: GameState, { abyss: { every, lord } }: GameData): number[] {
+/** 졸개가 쏟아지는 층(M9-101). 열 층마다의 보스와 이어 달리기만 아니면 모두 */
+export const isHordeFloor = (data: GameData, run: AbyssRun): boolean => !isBossRoom(data, run);
+
+/** 시작할 수 있는 층: 1층과, 이긴 큰 놈(다섯 층마다) 바로 아래 층마다 */
+export function abyssStarts(state: GameState, { abyss: { mark, lord } }: GameData): number[] {
   const best = state.fields.abyss;
-  const n = Math.floor(best / every);
-  const marks = Array.from({ length: n }, (_, i) => (i + 1) * every + 1);
+  const n = Math.floor(best / mark);
+  const marks = Array.from({ length: n }, (_, i) => (i + 1) * mark + 1);
   const gates = Array.from(
     { length: Math.floor((best + 1) / lord.every) },
     (_, i) => (i + 1) * lord.every,
@@ -153,6 +158,12 @@ export function boonOffer(state: GameState, data: GameData): BoonDef[] {
     { length: Math.min(data.abyss.choices - (first ? 1 : 0), left.length) },
     () => left.splice(rng.int(0, left.length - 1), 1),
   ).flat();
+  // 처음 다섯은 하나라도 무리에서 눈에 보이는 힘이다(M9-101)
+  const { show } = data.abyss;
+  if (!first && run.boons.length < SHOWN && !rest.some((b) => show.includes(b.id))) {
+    const shown = rng.pick(left.filter((b) => show.includes(b.id)));
+    if (shown) rest[rest.length - 1] = shown;
+  }
   return first ? [first, ...rest] : rest;
 }
 
@@ -182,7 +193,7 @@ export function boonTalents(state: GameState, data: GameData, t: DuelTalents): D
 
 // ── 층 ─────────────────────────────────────────────────────
 
-const bandOf = ({ abyss }: GameData, floor: number, trial = false) =>
+export const bandOf = ({ abyss }: GameData, floor: number, trial = false) =>
   trial
     ? { ...(abyss.bands[floor - 1] ?? { ...abyss.bands[0]!, theme: abyss.lord.den.theme }) }
     : isLordFloor(abyss, floor)
@@ -219,7 +230,7 @@ function bossOf(state: GameState, data: GameData, run: AbyssRun): string {
   return `${body}${MIX}${rng.pick(pool)!}`;
 }
 
-/** 이 층의 적 모두(이긴 것도). 보스 층에는 보스뿐이다 */
+/** 이 층의 적 모두(이긴 것도). 보스 층에는 보스뿐이고, 무리 층은 무리 전체가 하나다 */
 export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
   const run = abyssOf(state);
   if (!run) return [];
@@ -260,8 +271,8 @@ export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
   const band = bandOf(data, floor);
   const spots = [...layoutOf(state, data, run).spots];
   const mul = (1 + (floor - 1) * abyss.loot) * (1 + boonSum(state, data, 'loot'));
-  const elite = floor % abyss.eliteEvery === 0;
-  return Array.from({ length: rng.int(...abyss.count) }, (_, index): AbyssFoe => {
+  const elite = floor % abyss.mark === 0;
+  const all = Array.from({ length: rng.int(...abyss.count) }, (_, index): AbyssFoe => {
     const at = spots.splice(rng.int(0, spots.length - 1), 1)[0]!;
     const id = rng.pick(band.rooms)!;
     const room = data.jobs.explore.sites.flatMap((s) => s.rooms).find((r) => r.id === id);
@@ -274,6 +285,10 @@ export function floorFoes(state: GameState, data: GameData): AbyssFoe[] {
       return { index, foeId: rng.pick(band.elites)!, at, ...power('elite'), loot };
     return { index, foeId: room.foe, at, ...power('foe'), loot };
   });
+  // 무리는 한 번의 싸움이다. 떨어뜨리는 것은 예전 서넛의 몫을 모은 것
+  const sum = new Map<string, number>();
+  for (const l of all.flatMap((f) => f.loot)) sum.set(l.itemId, (sum.get(l.itemId) ?? 0) + l.qty);
+  return [{ ...all[0]!, loot: [...sum].map(([itemId, qty]) => ({ itemId, qty })) }];
 }
 
 /** 이 층의 적을 모두 이겨 다음 계단이 열렸는지 */

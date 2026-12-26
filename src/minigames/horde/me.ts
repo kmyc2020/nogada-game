@@ -1,6 +1,7 @@
 /** 나의 짓(M9-97 §2.1)과 고르는 힘 여섯(§2.6), 바뀐 몸(§2.7) */
 import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
+import { covers } from './arms';
 import {
   apart,
   clampX,
@@ -67,9 +68,21 @@ export const IDLE: HordeInput = {
 };
 
 const RAD = Math.PI / 180;
+/** 꾹 모으는 데 걸리는 시간 */
+export const chargeOf = (h: Horde) => SWORD.charge * h.gifts.charge;
 export const reachOf = (h: Horde) =>
-  (h.me.grown ? SWORD.grown : SWORD.reach) * (h.me.body === 'big' ? 1.35 : 1);
-export const roundOf = (h: Horde) => SWORD.round + reachOf(h) - SWORD.reach;
+  h.arm.reach *
+  (h.me.grown && h.arm.id !== 'bow' ? SWORD.grown / SWORD.reach : 1) *
+  (h.me.body === 'big' ? 1.35 : 1);
+/** 꾹 쳤을 때 닿는 거리 */
+export const roundOf = (h: Horde) => {
+  const { heavy } = h.arm;
+  return 'round' in heavy
+    ? heavy.round + reachOf(h) - h.arm.reach
+    : heavy.line * (h.arm.id === 'bow' ? 1 : reachOf(h) / h.arm.reach);
+};
+const flyOf = (h: Horde, heavy: boolean) =>
+  heavy ? h.arm.flyHeavy : h.arm.fly * (h.me.grown ? SWORD.flyGrown / SWORD.fly : 1);
 
 /** 겨누지 않았으면 부채꼴에 가장 많이 드는 쪽. 닿는 것이 없으면 가까운 쪽 */
 export function bestDir(h: Horde): number {
@@ -88,12 +101,10 @@ export function bestDir(h: Horde): number {
   let [best, most] = [me.dir, 0];
   for (const c of close) {
     const a = toward(me, c);
-    const n = close.reduce(
-      (sum, o) => sum + (apart(toward(me, o), a) < (SWORD.arc / 2) * RAD ? 1 : 0),
-      0,
-    );
+    const n = close.reduce((sum, o) => sum + (covers(h.arm, me, a, o, false, 8) ? 1 : 0), 0);
     // 같은 수면 보던 쪽에 가까운 것
-    const score = n - apart(a, me.dir) * 0.2;
+    // 활은 많이 꿰는 것보다 코앞의 것이 먼저다
+    const score = n - apart(a, me.dir) * 0.2 - (h.arm.id === 'bow' ? gap(c, me) / 60 : 0) + 6;
     if (score > most) [best, most] = [a, score];
   }
   return best;
@@ -101,35 +112,31 @@ export function bestDir(h: Horde): number {
 
 /** 휘두른다. n: 몇째 가볍게(세게는 0) */
 export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): void {
-  const { me } = h;
   const heavy = n === 0;
   const reach = heavy ? roundOf(h) : reachOf(h);
   h.events.push({ type: 'swing', n, x: at.x, y: at.y, dir, reach, twin });
-  const within = (p: Point) =>
-    heavy || gap(p, at) < 20 || apart(toward(at, p), dir) <= (SWORD.arc / 2) * RAD;
-  const hit = near(h, at, reach).filter((m) => m.mode !== 'flat' && m.mode !== 'tied' && within(m));
-  const flies = heavy || n === 3;
-  const fast = heavy ? SWORD.flyHeavy : me.grown ? SWORD.flyGrown : SWORD.fly;
-  const count = smite(
-    h,
-    hit.map((m) => m.id),
-    heavy ? 2 : 1,
-    flies
-      ? {
-          // 부채처럼 퍼지며 난다. 세게는 사방으로
-          dir: (m) => {
-            const out = toward(at, m);
-            if (heavy) return out;
-            return dir + Math.atan2(Math.sin(out - dir), Math.cos(out - dir)) * 0.75;
-          },
-          speed: fast,
-        }
-      : null,
-    { by: 'me', from: at, light: !heavy },
-  );
-  // 누운 것은 덜 민다: 셋째에 함께 날릴 수 있게 곁에 남는다
-  if (!flies) for (const m of hit) push(m, toward(at, m), m.mode === 'down' ? 5 : SWORD.push);
-  if (count > 0) h.events.push({ type: 'cut', n: count, x: at.x, y: at.y, launched: flies, heavy });
+  // 구른 뒤 첫 한 대, 아슬하게 피한 뒤의 한 대는 세고, 짝 힘이면 몇째든 날린다
+  const { me, gifts } = h;
+  let k = heavy ? gifts.heavy : gifts.light;
+  let sure = false;
+  if (!twin && me.fresh > h.t && gifts.fang > 0) {
+    k *= (1 + gifts.fang) * (gifts.twin ? 2 : 1);
+    sure ||= gifts.twin;
+    me.fresh = 0;
+  }
+  if (!twin && me.ripe > h.t) {
+    k *= 1 + gifts.counter;
+    sure = true;
+    me.ripe = 0;
+  }
+  if (h.arm.id === 'bow') loose(h, at, dir, n, k, sure);
+  else {
+    const hit = near(h, at, reach).filter(
+      (m) => m.mode !== 'flat' && m.mode !== 'tied' && covers(h.arm, at, dir, m, heavy, 6),
+    );
+    strike(h, hit, { at, dir, n, k, sure });
+  }
+  const within = (p: Point) => covers(h.arm, at, dir, p, heavy);
   if (h.clump && gap(h.clump, at) < reach + 34 && within(h.clump) && h.clump.rolling <= h.t) {
     Object.assign(h.clump, {
       vx: Math.cos(dir) * 700,
@@ -138,24 +145,100 @@ export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): 
     });
     h.events.push({ type: 'cut', n: 1, x: at.x, y: at.y, launched: true, heavy });
   }
-  if (h.powers.has('bolt') && count > 0) bolt(h, hit);
-  if (heavy && h.powers.has('echo')) {
-    const from = { x: at.x, y: at.y };
-    h.later.push({
-      at: h.t + ECHO.after,
-      run: () => {
-        h.events.push({ type: 'echo' });
-        const ids = near(h, from, ECHO.r).map((m) => m.id);
-        smite(h, ids, 1, { dir: (m) => toward(from, m), speed: SWORD.fly }, { by: 'me', from });
-      },
-    });
-  }
+  if (heavy) h.powers.has('echo') && echo(h, at);
+  if (heavy && gifts.stop > 0)
+    for (const m of near(h, at, 200)) {
+      if (m.kind === 'boss' || (m.mode !== 'wind' && m.mode !== 'go')) continue;
+      h.turns.delete(m.id);
+      m.mode = 'stun';
+      m.until = h.t + gifts.stop;
+    }
   if (n === 3 && me.body === 'fire') flame(h, at, dir);
   if (twin) return;
   const prop = h.props
     .filter((p) => gap(p, at) < reach + p.r && within(p))
     .sort((a, b) => gap(a, at) - gap(b, at))[0];
   if (prop) h.events.push({ type: 'prop', id: prop.id });
+}
+
+interface Swing {
+  at: Point;
+  dir: number;
+  n: number;
+  k: number;
+  /** 몇째든 날린다 */
+  sure: boolean;
+}
+/** 맞은 것을 때리고 날린다. 번개·이끼·터지는 불꽃이 여기 붙는다 */
+export function strike(h: Horde, hit: readonly Mob[], { at, dir, n, k, sure }: Swing): void {
+  const heavy = n === 0;
+  const flies = heavy || n === 3 || sure;
+  const round = 'round' in h.arm.heavy;
+  // 터질 놈은 날아가기 전에 심지가 붙는다
+  if (heavy && h.gifts.burst)
+    for (const m of hit.filter((m) => m.kind !== 'boss' && m.fuse === 0).slice(0, 4)) {
+      m.fuse = h.t + 400;
+      m.mine = true;
+    }
+  const count = smite(
+    h,
+    hit.map((m) => m.id),
+    heavy ? 2 : 1,
+    flies
+      ? {
+          // 부채처럼 퍼지며 난다. 세게는 사방으로, 창과 활은 보는 쪽으로
+          dir: (m) => {
+            const out = toward(at, m);
+            if (heavy && round) return out;
+            const side = Math.atan2(Math.sin(out - dir), Math.cos(out - dir));
+            if (heavy && h.arm.id === 'bow') return dir + (side < 0 ? -0.8 : 0.8);
+            return dir + side * (h.arm.arc > 0 ? 0.75 : 0.3);
+          },
+          speed: flyOf(h, heavy),
+        }
+      : null,
+    { by: 'me', from: at, light: !heavy, k },
+  );
+  // 누운 것은 덜 민다: 셋째에 함께 날릴 수 있게 곁에 남는다
+  if (!flies) for (const m of hit) push(m, toward(at, m), m.mode === 'down' ? 5 : h.arm.push);
+  if (count === 0) return;
+  h.events.push({ type: 'cut', n: count, x: at.x, y: at.y, launched: flies, heavy });
+  h.me.hp = Math.min(100, h.me.hp + h.gifts.leech * Math.min(5, count));
+  if (h.powers.has('bolt')) bolt(h, hit);
+}
+
+/** 화살을 놓는다. 셋째는 다 뚫고, 꾹 당긴 것은 굵다 */
+function loose(h: Horde, at: Point, dir: number, n: number, k: number, sure: boolean): void {
+  const { heavy } = h.arm;
+  const fast = n === 0 ? 720 : 620;
+  h.shots.push({
+    kind: 'arrow',
+    x: at.x,
+    y: at.y,
+    vx: Math.cos(dir) * fast,
+    vy: Math.sin(dir) * fast,
+    until: h.t + ((n === 0 ? roundOf(h) : reachOf(h)) / fast) * 1000,
+    skips: n === 0 || n === 3 ? 99 : 1,
+    hit: new Set(),
+    by: 0,
+    n: sure && n > 0 ? 3 : n,
+    wide: n === 0 && 'wide' in heavy ? heavy.wide : h.arm.wide,
+    hurt: k,
+  });
+}
+
+/** 메아리: 0.25초 뒤 그 자리에서 한 번 더 크게 */
+function echo(h: Horde, at: Point): void {
+  const from = { x: at.x, y: at.y };
+  const { echo: blows, echoR } = h.gifts;
+  h.later.push({
+    at: h.t + ECHO.after,
+    run: () => {
+      h.events.push({ type: 'echo' });
+      const ids = near(h, from, echoR).map((m) => m.id);
+      smite(h, ids, blows, { dir: (m) => toward(from, m), speed: SWORD.fly }, { by: 'me', from });
+    },
+  });
 }
 
 /** 가볍게 맞으면 그만큼 밀린다 */
@@ -171,7 +254,7 @@ export function push(m: Mob, dir: number, far: number): void {
 function bolt(h: Horde, hit: readonly Mob[]): void {
   const done = new Set(hit.map((m) => m.id));
   let from: Point = hit[0]!;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < h.gifts.links; i++) {
     const next = near(h, from, 80)
       .filter((m) => !done.has(m.id) && standing(m))
       .sort((a, b) => gap(a, from) - gap(b, from))[0];
@@ -213,7 +296,7 @@ function shoulder(h: Horde, ids: readonly number[], dir: number): void {
       smite(
         h,
         ids,
-        1,
+        h.gifts.shoulder,
         { dir: () => dir + (side = -side) * 0.9, speed: SWORD.fly },
         { by: 'me', from: h.me },
       );
@@ -252,10 +335,20 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   }
   if (input.dash) me.dashWants = h.t;
 
-  if (!me.dash && h.t - me.dashWants < WANT_MS && h.t >= me.dashReady) {
+  const { gifts } = h;
+  if (me.spare < gifts.dashes && h.t >= me.spareAt) {
+    me.spare++;
+    me.spareAt = h.t + 2200 * gifts.cooldown;
+  }
+  const spare = h.t < me.dashReady && me.spare > 0;
+  if (!me.dash && h.t - me.dashWants < WANT_MS && (h.t >= me.dashReady || spare)) {
+    if (spare) {
+      me.spare--;
+      me.spareAt = h.t + 2200 * gifts.cooldown;
+    }
     const dir = wide > 0.15 ? Math.atan2(input.y, input.x) : me.dir;
     me.dash = { at: h.t, dir, hit: new Set() };
-    me.dashReady = h.t + DASH.ms + DASH.rest;
+    me.dashReady = h.t + DASH.ms + DASH.rest * gifts.cooldown;
     me.dashWants = -1e9;
     me.charge = null;
     h.events.push({ type: 'dash' });
@@ -274,17 +367,19 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     if (h.t - d.at >= DASH.ms) {
       if (h.powers.has('shoulder')) shoulder(h, [...d.hit], d.dir);
       me.dash = null;
+      me.fresh = h.t + 1200;
     }
   } else if (me.moving) {
     const slow = me.swing && h.t - me.swing.at < 160 ? 0.55 : 1;
-    const v = (WALK * (me.running ? RUN : 1) * slow * Math.min(1, wide) * dt) / 1000 / wide;
+    const v =
+      (WALK * gifts.pace * (me.running ? RUN : 1) * slow * Math.min(1, wide) * dt) / 1000 / wide;
     me.x += input.x * v;
     me.y += input.y * v;
     if (!me.swing || h.t - me.swing.at > 200) me.dir = Math.atan2(input.y, input.x);
   }
   // 보스의 몸은 못 지나간다
   for (const m of h.mobs) {
-    if (m.kind !== 'boss' || m.act === 'spin' || h.over) continue;
+    if (m.kind !== 'boss' || m.act === 'spin' || m.aloft > h.t || h.over) continue;
     const least = KINDS.boss.r + myR(h) - 2;
     const d = gap(me, m);
     if (d < least && d > 0.01) {
@@ -298,7 +393,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   const swing = (n: number) => {
     me.dir = input.aim ?? bestDir(h);
     me.swing = { at: h.t, dir: me.dir, n, reach: n === 0 ? roundOf(h) : reachOf(h) };
-    me.ready = h.t + (n === 1 || n === 2 ? SWORD.gap : SWORD.rest);
+    me.ready = h.t + (n === 1 || n === 2 ? h.arm.gap : h.arm.rest);
     me.wants = -1e9;
     cut(h, me, me.dir, n);
     if (me.body !== 'twin') return;
@@ -306,13 +401,14 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     h.later.push({ at: h.t + TWIN.late, run: () => cut(h, twinAt(h), dir, n, true) });
   };
   if (!me.dash && h.t - me.wants < WANT_MS && h.t >= me.ready) {
-    me.combo = h.t < me.comboUntil ? (me.combo % 3) + 1 : 1;
-    me.comboUntil = h.t + COMBO_MS;
-    swing(me.combo);
+    const { combo } = h.arm;
+    me.combo = h.t < me.comboUntil ? (me.combo % combo.length) + 1 : 1;
+    me.comboUntil = h.t + COMBO_MS + h.arm.gap - SWORD.gap;
+    swing(combo[me.combo - 1]!);
     me.charge = h.t;
   }
   if (!input.held && me.charge !== null) {
-    if (h.t - me.charge >= SWORD.charge && !me.dash) {
+    if (h.t - me.charge >= chargeOf(h) && !me.dash) {
       swing(0);
       me.combo = 0;
     }
@@ -322,7 +418,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   if (me.stones === 0 && h.t >= me.stonesAt) me.stones = 3;
   if (input.stone && me.stones > 0) {
     me.stones--;
-    if (me.stones === 0) me.stonesAt = h.t + STONE.rest;
+    if (me.stones === 0) me.stonesAt = h.t + STONE.rest * gifts.cooldown;
     const mark = h.mobs
       .filter((m) => m.mode !== 'flat' && m.mode !== 'down')
       .sort(
@@ -330,17 +426,20 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
           gap(a, me) - (a.kind === 'dart' ? 90 : 0) - gap(b, me) + (b.kind === 'dart' ? 90 : 0),
       )[0];
     const dir = input.aim ?? (mark ? toward(me, mark) : me.dir);
-    h.shots.push({
-      kind: 'stone',
-      x: me.x,
-      y: me.y,
-      vx: Math.cos(dir) * STONE.speed,
-      vy: Math.sin(dir) * STONE.speed,
-      until: h.t + 900,
-      skips: h.powers.has('sling') ? STONE.skips : 0,
-      hit: new Set(),
-      by: 0,
-    });
+    for (let i = 0; i < gifts.stones; i++) {
+      const a = dir + (i - (gifts.stones - 1) / 2) * 0.3;
+      h.shots.push({
+        kind: 'stone',
+        x: me.x,
+        y: me.y,
+        vx: Math.cos(a) * STONE.speed,
+        vy: Math.sin(a) * STONE.speed,
+        until: h.t + 900,
+        skips: h.powers.has('sling') ? STONE.skips : 0,
+        hit: new Set(),
+        by: 0,
+      });
+    }
     h.events.push({ type: 'stone' });
   }
 
@@ -350,6 +449,10 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
       m.trod = h.t + TREAD.every;
       smite(h, [m.id], 1, null, { by: 'me', from: me });
     }
+  if (gifts.well > 0 && h.t >= me.wellAt) {
+    me.wellAt = h.t + 3000;
+    me.hp = Math.min(100, me.hp + gifts.well);
+  }
   h.trail.push({ t: h.t, x: me.x, y: me.y, dir: me.dir, moving: me.moving });
   while (h.trail.length > 40) h.trail.shift();
 }

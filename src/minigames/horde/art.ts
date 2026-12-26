@@ -246,7 +246,10 @@ export function drawMob(g: Ctx, s: Stamps, m: Mob, t: number, now: number): void
     m.kind === 'dart' && m.mode !== 'down' && m.mode !== 'flat'
       ? 17 + Math.sin(now / 130 + m.id) * 3
       : 0;
+  // 고래가 띄운 것은 1.5초 동안 떠올라 있다
+  const up = m.aloft > t ? Math.min(1, (m.aloft - t) / 120, (1500 - (m.aloft - t)) / 350) * 46 : 0;
   const hop =
+    up +
     Math.max(0, 1 - Math.abs((t - m.hopAt - 220) / 220)) * 34 +
     (m.mode === 'ring' && !air ? Math.abs(Math.sin(now / 150 + m.id)) * 3 : 0);
   g.save();
@@ -323,6 +326,17 @@ export function drawMob(g: Ctx, s: Stamps, m: Mob, t: number, now: number): void
     textAt(g, '★', m.x + Math.cos(a) * 11, m.y - 20 + Math.sin(a) * 3, 11, '#ffd43b');
   }
   if (m.fire > t) emojiAt(g, '🔥', m.x, m.y - 16, 17);
+  if (m.mode === 'amok')
+    for (const s of [0, 2.1, 4.2])
+      emojiAt(
+        g,
+        '🐝',
+        m.x + Math.cos(now / 70 + s) * 15,
+        m.y - 12 + Math.sin(now / 50 + s) * 8,
+        13,
+      );
+  else if (m.mode === 'dark') textAt(g, '?', m.x, m.y - 22, 16, '#d0bfff');
+  else if (m.mode === 'held' && !up) disc(g, m.x, m.y + 11, 5, '#fff3bf');
 }
 
 /** 덤비기 전에 바닥에 붉게. 졸개보다 위에 그린다. q: 0 → 1 */

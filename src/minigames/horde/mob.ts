@@ -25,9 +25,11 @@ import {
   type Horde,
   type Kind,
   type Mob,
+  type Shot,
 } from './horde';
+import { strike } from './me';
 
-export const TURNS = { near: 3, far: 1, every: 260 } as const;
+export const TURNS = { every: 260 } as const;
 const isFar = (k: Kind) => k === 'dart' || k === 'spit';
 const fights = (k: Kind) => k !== 'drum' && k !== 'pop' && k !== 'boss';
 /** 덥석과 집게가 닿는 거리(몸 가운데에서), 부채꼴의 반 */
@@ -73,7 +75,7 @@ function giveTurns(h: Horde): void {
   let least = Infinity;
   for (const m of h.mobs) {
     if (m.mode !== 'ring' || !fights(m.kind) || m.rest > h.t) continue;
-    if (isFar(m.kind) ? far >= TURNS.far : close >= TURNS.near) continue;
+    if (isFar(m.kind) ? far >= h.seats.far : close >= h.seats.near) continue;
     const d = gap(m, h.me);
     if (d < least) [best, least] = [m, d];
   }
@@ -157,12 +159,14 @@ function explode(h: Horde, m: Mob): void {
   h.pops = { n: h.t - h.pops.at < 1000 ? h.pops.n + 1 : 1, at: h.t };
   const at = { x: m.x, y: m.y };
   h.events.push({ type: 'pop', ...at, nth: h.pops.n });
-  fell(h, m, 'flat', 1);
+  const { mine } = m;
+  if (mine) Object.assign(m, { fuse: 0, mine: false });
+  else fell(h, m, 'flat', 1);
   const ids = near(h, at, POP.r)
-    .filter((o) => o.id !== m.id)
+    .filter((o) => mine || o.id !== m.id)
     .map((o) => o.id);
   smite(h, ids, 1, { dir: (o) => toward(at, o), speed: 520 }, { by: 'pop', from: at });
-  if (gap(at, h.me) < POP.r + myR(h) * 0.5) hurtMe(h, POP.hurt, m, at);
+  if (!mine && gap(at, h.me) < POP.r + myR(h) * 0.5) hurtMe(h, POP.hurt, m, at);
 }
 
 function fly(h: Horde, m: Mob, dt: number): void {
@@ -178,7 +182,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
     (id, next) => {
       const dir = Math.atan2(next.vy, next.vx);
       smite(h, [id], 1, { dir: () => dir, speed: 0 }, { by: 'ball', from: m, ball: next });
-      if (h.powers.has('ember')) addFire(h, m, 24, 1500);
+      if (h.powers.has('ember')) addFire(h, m, h.gifts.ember, 1500);
     },
     h.powers.has('fist') ? 3 : 2,
   );
@@ -186,7 +190,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
   const [x, y] = [clampX(m.x, r), clampY(m.y, r)];
   const crash = (x !== m.x || y !== m.y) && Math.hypot(b.vx, b.vy) * (1 - b.age / 500) > 90;
   if (crash) {
-    m.hp--;
+    m.hp -= h.might;
     const dir = Math.atan2(m.y - y, m.x - x);
     h.events.push({ type: 'wall', x: x + Math.cos(dir) * r, y: y + Math.sin(dir) * r, dir });
   }
@@ -250,6 +254,50 @@ function ring(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
   m.dir = toward(m, me);
 }
 
+/** 벌에 쏘인 놈: 뛰어다니며 부딪히는 놈을 날린다. 저도 지치면 비틀거린다 */
+function amok(h: Horde, m: Mob, dt: number): void {
+  const { r } = KINDS[m.kind];
+  m.x += (m.kx * dt) / 1000;
+  m.y += (m.ky * dt) / 1000;
+  if (m.x !== clampX(m.x, r)) m.kx *= -1;
+  if (m.y !== clampY(m.y, r)) m.ky *= -1;
+  [m.x, m.y] = [clampX(m.x, r), clampY(m.y, r)];
+  m.dir = Math.atan2(m.ky, m.kx);
+  m.moving = true;
+  if (h.t > m.trod) {
+    const hit = near(h, m, r + 8).filter((o) => o.id !== m.id && standing(o) && o.mode !== 'amok');
+    if (hit.length > 0) {
+      m.trod = h.t + 160;
+      const ids = hit.map((o) => o.id);
+      smite(h, ids, 1, { dir: (o) => toward(m, o), speed: 420 }, { by: 'ball', from: m });
+    }
+  }
+  if (h.t < m.until) return;
+  m.kx = m.ky = 0;
+  if (m.hp <= 0) return fell(h, m, 'down', 600);
+  m.mode = 'stun';
+  m.until = h.t + 700;
+}
+/** 어둠 속: 가장 가까운 저희를 나로 안다 */
+function dark(h: Horde, m: Mob, speed: number, dt: number): void {
+  if (h.t >= m.until) {
+    m.mode = 'stun';
+    m.until = h.t + 500;
+    return;
+  }
+  const foe = near(h, m, 120)
+    .filter((o) => o.id !== m.id && standing(o))
+    .sort((a, b) => gap(a, m) - gap(b, m))[0];
+  if (!foe) return;
+  m.dir = toward(m, foe);
+  if (gap(m, foe) > KINDS[m.kind].r + KINDS[foe.kind].r + 4) walk(m, foe.x, foe.y, speed * 1.5, dt);
+  else if (h.t > m.trod) {
+    m.trod = h.t + 600;
+    const { dir } = m;
+    smite(h, [foe.id], 1, { dir: () => dir, speed: 330 }, { by: 'ball', from: m });
+  }
+}
+
 function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
   if (m.kind === 'boss') return stepBoss(h, m, rng, dt);
   const drummed =
@@ -263,7 +311,7 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
     smite(h, [m.id], 1, null, { by: 'fire' });
   }
   if (m.kx || m.ky) {
-    if (m.mode !== 'spin' && m.mode !== 'fly') {
+    if (m.mode !== 'spin' && m.mode !== 'fly' && m.mode !== 'amok') {
       m.x += (m.kx * dt) / 1000;
       m.y += (m.ky * dt) / 1000;
       const slow = Math.pow(0.0003, dt / 1000);
@@ -308,12 +356,33 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
     case 'down':
       if (h.t >= m.until) fell(h, m, 'flat', FLAT_MS);
       break;
+    case 'held':
+      if (h.t >= m.until) m.mode = 'ring';
+      break;
+    case 'amok':
+      amok(h, m, dt);
+      break;
+    case 'dark':
+      dark(h, m, speed, dt);
+      break;
     default:
       break;
   }
 }
 
-const GROUND = new Set(['come', 'ring', 'go', 'wind', 'stun', 'fuse', 'herd', 'down', 'act']);
+const GROUND = new Set([
+  'come',
+  'ring',
+  'go',
+  'wind',
+  'stun',
+  'fuse',
+  'herd',
+  'down',
+  'act',
+  'amok',
+  'dark',
+]);
 /** 졸개끼리는 반지름의 0.8배까지 겹친다. 나와 펫에게서는 비켜선다 */
 function separate(h: Horde): void {
   for (const m of h.mobs) {
@@ -370,22 +439,49 @@ export function stepMobs(h: Horde, rng: Rng, dt: number): void {
   h.mobs = h.mobs.filter((m) => m.mode !== 'flat' || h.t < m.until);
 }
 
+/** 화살이 나는 동안: 닿은 것을 꿰고, 다 꿰면 멎는다 */
+function arrow(h: Horde, s: Shot): boolean {
+  const hit = near(h, s, s.wide!).filter(
+    (o) => !s.hit.has(o.id) && o.mode !== 'flat' && o.mode !== 'tied',
+  );
+  if (hit.length === 0) return true;
+  for (const m of hit) s.hit.add(m.id);
+  const dir = Math.atan2(s.vy, s.vx);
+  const at = { x: s.x - Math.cos(dir) * 30, y: s.y - Math.sin(dir) * 30 };
+  strike(h, hit, { at, dir, n: s.n!, k: s.hurt ?? 1, sure: false });
+  s.skips -= hit.length;
+  return s.skips >= 0;
+}
+/** 물빛 용 활: 꾹 당긴 화살은 되돌아오며 한 번 더 꿴다 */
+function turnBack(h: Horde, s: Shot): boolean {
+  if (s.n !== 0 || s.back || h.gifts.back <= 0) return false;
+  s.back = true;
+  s.hit.clear();
+  s.hurt = (s.hurt ?? 1) * h.gifts.back;
+  s.until = h.t + 800;
+  [s.vx, s.vy] = [-s.vx, -s.vy];
+  return true;
+}
+
 export function stepShots(h: Horde, dt: number): void {
   h.shots = h.shots.filter((s) => {
     s.x += (s.vx * dt) / 1000;
     s.y += (s.vy * dt) / 1000;
+    if (h.t > s.until && s.kind === 'arrow') return turnBack(h, s);
     if (h.t > s.until || s.x !== clampX(s.x, 4) || s.y !== clampY(s.y, 4)) return false;
     if (s.kind === 'spit') {
       if (gap(s, h.me) > SPIT.r + myR(h)) return true;
       if (h.me.dash) return true;
-      hurtMe(h, HURT, h.mobs.find((m) => m.id === s.by) ?? null, h.me);
+      hurtMe(h, s.hurt ?? HURT, h.mobs.find((m) => m.id === s.by) ?? null, h.me);
       return false;
     }
+    if (s.kind === 'arrow') return arrow(h, s);
     const m = near(h, s, 8).find((o) => !s.hit.has(o.id) && o.mode !== 'flat' && o.mode !== 'down');
     if (!m) return true;
     s.hit.add(m.id);
     const from = { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 };
-    smite(h, [m.id], 1, null, { by: 'me', from, light: true });
+    smite(h, [m.id], 1, null, { by: 'me', from, light: true, k: h.gifts.stone });
+    if (h.gifts.daze > 0 && m.kind !== 'boss' && m.mode === 'stun') m.until = h.t + h.gifts.daze;
     if (s.skips <= 0) return false;
     s.skips--;
     // 다음 놈에게 튕긴다

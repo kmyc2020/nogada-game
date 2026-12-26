@@ -6,7 +6,17 @@
   "hole": [330, 1266],
   "floorMin": 10,
   "every": 10,
-  "eliteEvery": 5,
+  "mark": 5,
+  "horde": {
+    "count": 18,
+    "per": 0.5,
+    "most": 60,
+    "big": 1.5,
+    "bite": 0.5,
+    "pet": 0.5,
+    "trick": 0.6
+  },
+  "show": ["boon.arc", "boon.flame", "boon.brush", "boon.echo", "boon.sling", "boon.fist"],
   "picksPer": 5,
   "choices": 3,
   "count": [3, 4],
