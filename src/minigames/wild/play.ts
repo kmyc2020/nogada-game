@@ -781,13 +781,29 @@ function bowl(w: World, b: Mob, by: Bowl) {
   w.events.push({ type: 'bowl', at: { x: b.x, y: b.y }, n: w.bowled });
 }
 
+/** 다리나 바위 모서리에 걸리면 조금 옆의 트인 쪽으로 비켜 간다 */
+function around(w: World, me: World['me'], by: number): Point | null {
+  const [cx, cy] = [Math.cos(me.dir), Math.sin(me.dir)];
+  const free = (x: number, y: number) => canStand(w.big.def, x, y, w.big.radius);
+  for (let off = 4; off <= 32; off += 4)
+    for (const side of [off, -off]) {
+      const x = me.x - cy * side;
+      const y = me.y + cx * side;
+      if (!free(x, y) || !free(x + cx * 10, y + cy * 10)) continue;
+      const step = Math.min(by, off) * Math.sign(side);
+      const to = { x: me.x - cy * step, y: me.y + cx * step };
+      if (free(to.x, to.y)) return to;
+    }
+  return null;
+}
 function ride(w: World, want: number | null, push: number, dt: number) {
   const { me } = w;
   const l = w.lord!;
   if (want !== null) {
     me.dir = turnTo(me.dir, want, dt * 7);
     const by = SPEED.ride * push * dt;
-    const next = slide(w.big, me, Math.cos(me.dir) * by, Math.sin(me.dir) * by);
+    let next = slide(w.big, me, Math.cos(me.dir) * by, Math.sin(me.dir) * by);
+    if (Math.hypot(next.x - me.x, next.y - me.y) < by * 0.3) next = around(w, me, by) ?? next;
     me.moving = Math.hypot(next.x - me.x, next.y - me.y) > by * 0.2;
     me.x = next.x;
     me.y = next.y;

@@ -164,6 +164,15 @@ describe('숲의 주인 세 장면', () => {
     expect(w.bowled).toBeGreaterThanOrEqual(8);
   });
 
+  it.each([467, 480, 492])('탄 채 다리 앞에 비껴 서서(%i) 아래로만 눌러도 다리를 건넌다', (x) => {
+    const w = startWild(map, 3);
+    Object.assign(w.lord!, { mode: 'belly', x, y: 980 });
+    Object.assign(w.me, { x, y: 980, dir: Math.PI / 2 });
+    w.move = { mode: 'ride' } as typeof w.move;
+    drive(w, 4, () => (w.me.y > 1200 ? true : { mx: 0, my: 1 }));
+    expect(w.me.y).toBeGreaterThan(1200);
+  });
+
   it('받혀도 잃는 것은 산삼을 떨어뜨리는 것뿐이고, 다시 질 수 있다', () => {
     const w = startWild(map, 1);
     Object.assign(w.me, { x: 500, y: 215 });

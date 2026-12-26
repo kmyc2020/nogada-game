@@ -10,7 +10,6 @@ import type { FieldDef } from '../../data/schema';
 import type { Ctx } from '../../gfx/figure';
 import { drawBubble } from '../../world/art';
 import type { Point } from '../../world/walk';
-import { standNear } from '../wild/leap';
 import { textAt } from '../duel/draw';
 import type { ButtonId, ButtonLook } from '../duel/controls';
 import type { InputFrame, StageView } from '../engine/types';
@@ -183,12 +182,8 @@ export function createLair(
     if (!pet) w.pals = [];
     else if (!herds() || !w.pals[0])
       w.pals = [{ kind: 'tiger', x: pet.x, y: pet.y, face: 1, moving: false, scared: false }];
-    if (riding() && input.tapUse) {
-      // 산삼 곁이면 그 옆으로 뛰어내려, 누르던 채로 뽑는다
-      const root = byRoot();
-      dismount(w);
-      if (root) Object.assign(w.me, standNear(w.walk, { x: root.x - 16, y: root.y + 12 }));
-    } else {
+    if (riding() && input.tapUse) dismount(w);
+    else {
       meet();
       step(w, input, dt);
     }
@@ -298,18 +293,12 @@ export function createLair(
   }
 
   /** 지금 단추가 하는 일. 필드의 일이 먼저면 부르지 않는다 */
-  /** 타고 가다 닿은 산삼 */
-  const byRoot = () =>
-    load(w) < w.host!.hold && w.roots.find((r) => r.at === 'in' && gap(r, w.me) < PICK.reach + 30);
-
   function buttons(drops: boolean): Partial<Record<ButtonId, ButtonLook>> {
     const use = useOf(w);
     const beat = 1 + Math.max(0, Math.sin(now / 120)) * 0.1;
     const { move } = w;
     if (move.mode === 'ride')
-      return byRoot()
-        ? { eat: { on: true, title: label('use.pick'), color: COLORS.pick, beat } }
-        : { eat: { on: true, title: label('use.off'), color: '#6b6257' } };
+      return { eat: { on: true, title: label('use.off'), color: '#6b6257' } };
     const bent = move.mode === 'hug' && w.creak > 0 && !bold;
     const hit = inWhip(w);
     return {
