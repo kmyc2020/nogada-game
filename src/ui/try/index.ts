@@ -24,7 +24,6 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   shield: () => import('./TryDuel').then((m) => m.TryDuel),
   path: () => import('./TryDuel').then((m) => m.TryDuel),
   ring: () => import('./TryRing').then((m) => m.TryRing),
-  ice: () => import('./TryIce').then((m) => m.TryIce),
   breath: () => import('./TryBreath').then((m) => m.TryBreath),
   ult: () => import('./TryUlt').then((m) => m.TryUlt),
   pack: () => import('./TryPack').then((m) => m.TryPack),
