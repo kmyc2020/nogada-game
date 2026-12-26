@@ -60,7 +60,7 @@
 | 먹으면 바뀌는 몸 | `core/body.ts`·`gfx/body.ts` | eat (MAKE 5.4) | 버섯국(WILD 6.3), pot |
 | 들고 때리면 하는 짓 | `core/souls.ts` | soul (MAKE 2.4) | swap |
 | 머리 위 한 줄 말 | 있는 것: `world/art.ts`의 `drawBubble` | 이미 있음 | 모두 |
-| 맛보기의 틀 | 있는 것: `ui/try/TryIce.tsx`를 베낀다 | 이미 있음 | 모두 |
+| 맛보기의 틀 | 있는 것: `ui/try/TryHorde.tsx`를 베낀다 | 이미 있음 | 모두 |
 
 ## 3. 적히지 않은 것의 기본값
 

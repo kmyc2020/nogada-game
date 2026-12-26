@@ -25,7 +25,7 @@
 | `src/minigames/rival/saw.test.ts` 새로 | §8의 시험 | 1 |
 | `src/minigames/rival/sawScene.ts` 새로 | 장면. 360 × 640, `fluid` 아님. `defineMinigame('saw', …)` | 2~6 |
 | `src/minigames/scenes.ts`, `src/ui/try/index.ts`의 `TRIES` | 한 줄씩 | 2 |
-| `src/ui/sawText.ts`, `src/ui/try/TrySaw.tsx`(`TryIce.tsx`를 베낌) | 글과 결과 | 2, 6 |
+| `src/ui/sawText.ts`, `src/ui/try/TrySaw.tsx`(`TryHorde.tsx`를 베낌) | 글과 결과 | 2, 6 |
 
 사람은 `minigames/fair/frame.ts`의 `person`, 글은 `write`, 판은 `box`, 리본은 `ribbon`을 가져다 쓴다. 대패의 생김새는 `neighbors.json`의 `neighbor.daepae`(`shirt #a8743a`, 모자 없음).
 
