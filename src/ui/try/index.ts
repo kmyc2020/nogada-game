@@ -34,6 +34,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   wild: () => import('./TryWild').then((m) => m.TryWild),
   horde: () => import('./TryHorde').then((m) => m.TryHorde),
   ice: () => import('./TryIce').then((m) => m.TryIce),
+  flick: () => import('./TryFlick').then((m) => m.TryFlick),
   way: () => import('./TryWay').then((m) => m.TryWay),
   sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),

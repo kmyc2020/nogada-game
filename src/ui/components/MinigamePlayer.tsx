@@ -17,6 +17,7 @@ const GROUNDS: Readonly<Record<string, Place>> = {
   spa: { ground: 'snow', sea: 0 },
   frost: { ground: 'snow', sea: 0 },
   ice: { ground: 'snow', sea: 0 },
+  flick: { ground: 'snow', sea: 0 },
 };
 
 /** 열려 있는 판들. 숲에서 칼을 맞대면 숲 위에 판이 하나 더 열린다(M9-20c) */
