@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { combatOf } from '../data/foes';
 import { IDLE_INPUT, startDuel, stepDuel, type DuelPlan } from './duel';
-import { MAX_MATES, MOON_MATE, PACK_MATES, TOP_MATES } from './duelMate';
+import { MAX_MATES, MOON_MATE, PACK_MATES, TOP_MATES, type PackKit } from './duelMate';
 import { applyFight } from './field';
 import { xpForLevel } from './growth';
 import { isFighter, mateData, mateDef, squadFor, squadNow, type Me } from './mates';
-import { addPet, petOf } from './pets';
+import { nodded, winTogether } from './nod';
+import { addPet, petGrade, petOf } from './pets';
 import { createInitialState, type GameState } from './state';
 
 const data = getGameData();
@@ -30,6 +31,15 @@ const defOf = (kind: string, level: number, me = LOW, more: object = {}) => {
   const s = fresh();
   return mateDef(s, data, petOf(s, data, give(s, kind, level, more).no)!, me);
 };
+const duelWith = (enemyId: string, pack: PackKit): DuelPlan => ({
+  config,
+  seed: enemyId,
+  enemyId,
+  weaponId: 'style.sword',
+  gearId: '',
+  foe: { hp: 1, damage: 1 },
+  kit: { hp: 1e6, maxHp: 1e6, attackMul: 1, bombs: 0, foods: [], pack },
+});
 const near = (a: number, b: number, by = 0.35) => {
   expect(a / b).toBeGreaterThan(1 - by);
   expect(a / b).toBeLessThan(1 + by);
@@ -65,7 +75,12 @@ describe('세기', () => {
   });
 
   it('최종진화한 토끼는 시간을 멈추고, 용의 숨결은 강한 보스의 3할을 날린다', () => {
-    expect(defOf('pet.moon_rabbit', 1000).hold).toEqual(MOON_MATE.hold);
+    const { hold } = defOf('pet.moon_rabbit', 1000);
+    expect(hold).toMatchObject(MOON_MATE.hold!);
+    // 멈춘 동안 찍는 달 자국은 내 힘을 따라 커진다
+    const strong = defOf('pet.moon_rabbit', 1000, { light: 60, maxHp: 100 }).hold!;
+    expect(strong.mark! / hold!.mark!).toBeCloseTo(10, 1);
+    expect(strong.fire! / hold!.fire!).toBeCloseTo(10, 1);
     expect(defOf('pet.moon_rabbit', 100).hold).toBeUndefined();
     const dragon = defOf('pet.baby_dragon', 1000);
     expect(dragon.breath!.hit).toBeGreaterThan(TOP_MATES[1]!.breath!.hit * 0.9);
@@ -78,6 +93,84 @@ describe('세기', () => {
     expect(defOf('pet.puppy', 12, LOW, { form: 2 }).pup).toBe('friend');
     expect(defOf('pet.puppy', 12, LOW, { form: 2, branch: 'a' }).pup).toBe('guard');
     expect(defOf('pet.puppy', 12, LOW, { form: 2, branch: 'b' }).pup).toBe('sled');
+  });
+});
+
+describe('싸움과 마당이 같은 모습', () => {
+  it('전설부터는 마당에 적힌 레벨에 싸움에서도 자란다', () => {
+    for (const kind of Object.keys(mateData.fighters)) {
+      const { grow } = data.pets.grades[petGrade(data.petById[kind]!)];
+      for (const [i, level] of (grow ?? []).entries()) {
+        expect(defOf(kind, level - 1).form, `${kind} ${level - 1}`).toBe(i);
+        expect(defOf(kind, level).form, `${kind} ${level}`).toBe(i + 1);
+      }
+    }
+  });
+
+  it('덜 자란 용은 숨결이 짧아 가까이서 쏜다', () => {
+    const backs = [1, 30, 100].map((n) => defOf('pet.baby_dragon', n).breath!.back!);
+    expect(backs).toEqual([...backs].sort((a, b) => a - b));
+    expect(backs[0]).toBeLessThan(70);
+    expect(defOf('pet.baby_dragon', 300).breath!.back).toBeUndefined();
+  });
+});
+
+describe('용의 인정', () => {
+  const both = () => {
+    const s = fresh();
+    const [moon, dragon] = [give(s, 'pet.moon_rabbit'), give(s, 'pet.baby_dragon')];
+    return { s, moon: moon.no, dragon: dragon.no };
+  };
+
+  it('끝까지 함께 서서 열 번 이겨야 하고, 그 뒤에만 숨결을 맞춘다', () => {
+    const { s, moon, dragon } = both();
+    expect(squadFor(s, data, LOW)!.nod).toEqual([]);
+    for (let i = 1; i < mateData.nod; i++) expect(winTogether(s, [moon, dragon])).toEqual([]);
+    expect(winTogether(s, [moon])).toEqual([]);
+    expect(winTogether(s, [dragon])).toEqual([]);
+    expect(squadFor(s, data, LOW)!.nod).toEqual([]);
+    expect(winTogether(s, [moon, dragon])).toEqual([moon]);
+    expect(squadFor(s, data, LOW)!.nod).toEqual([0]);
+    // 장면은 한 번뿐이다
+    expect(winTogether(s, [moon, dragon])).toEqual([]);
+  });
+
+  it('토끼마다 따로 센다', () => {
+    const { s, moon, dragon } = both();
+    const other = give(s, 'pet.moon_rabbit').no;
+    for (let i = 0; i < mateData.nod; i++) winTogether(s, [moon, dragon]);
+    expect(nodded(s, moon)).toBe(true);
+    expect(nodded(s, other)).toBe(false);
+  });
+});
+
+describe('전설 앞의 약한 적', () => {
+  const send = (kind: string, meek: boolean) => {
+    const s0 = fresh();
+    give(s0, kind);
+    const { mates, nod, boon } = squadFor(s0, data, LOW)!;
+    const plan = duelWith('foe.boar', { mates, nod, boon, sweep: true, boss: false, meek });
+    const s = startDuel(plan);
+    const seen: { awe: number; stunned: boolean } = { awe: 0, stunned: false };
+    for (let t = 0; t < 12_000 && s.outcome === 'playing'; t += 1000 / 60) {
+      const m = s.pack!.mates[0]!;
+      const out = m.mode === 'home' && s.t >= m.readyAt;
+      const back = m.mode === 'stand';
+      stepDuel(plan, s, 1000 / 60, {
+        ...IDLE_INPUT,
+        mates: out ? [{ i: 0, out: true }] : back ? [{ i: 0, out: false }] : [],
+      });
+      if (s.events.some((e) => e.type === 'awe')) {
+        seen.awe += 1;
+        seen.stunned = s.foe.phase === 'stunned';
+      }
+    }
+    return seen;
+  };
+  it('전설이 나가면 한 싸움에 한 번 얼어붙는다', () => {
+    expect(send('pet.white_cub', true)).toEqual({ awe: 1, stunned: true });
+    expect(send('pet.puppy', true).awe).toBe(0);
+    expect(send('pet.white_cub', false).awe).toBe(0);
   });
 });
 
@@ -141,22 +234,8 @@ function fightOut(enemyId: string, kinds: readonly string[], level: number) {
   const s0 = fresh();
   for (const k of kinds) give(s0, k, level, k === 'pet.puppy' ? { form: 2, branch: 'b' } : {});
   const squad = squadFor(s0, data, LOW)!;
-  const plan: DuelPlan = {
-    config,
-    seed: `${enemyId}/${kinds.join()}`,
-    enemyId,
-    weaponId: 'style.sword',
-    gearId: '',
-    foe: { hp: 1, damage: 1 },
-    kit: {
-      hp: 1e6,
-      maxHp: 1e6,
-      attackMul: 1,
-      bombs: 0,
-      foods: [],
-      pack: { mates: squad.mates, nod: squad.nod, boon: squad.boon, sweep: true, boss: true },
-    },
-  };
+  const { mates: team, nod, boon } = squad;
+  const plan = duelWith(enemyId, { mates: team, nod, boon, sweep: true, boss: true });
   const s = startDuel(plan);
   for (let t = 0; t < 400_000 && s.outcome === 'playing'; t += 1000 / 60) {
     const mates = s.pack!.mates.flatMap((m, i) =>

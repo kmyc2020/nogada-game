@@ -8,6 +8,7 @@
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
 import { petCare } from '../../core/petHeal';
+import { MOON } from '../../core/nod';
 import { addPet, petGrade } from '../../core/pets';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
@@ -76,9 +77,11 @@ function grownPets(s: GameState, data: GameData, id: string): void {
   s.pets.with = [...nos.slice(before), ...nos.slice(0, before)];
 }
 
-/** 데리고 다니는 펫들과 싸우기(`?try=mates`, `?try=mates.3`): 어릴 때 · 자랐을 때 · 다 자란 전설들 · 다치고 쓰러진 펫 돌보기(M9-73) */
-const MATES = /^mates(?:\.(\d))?$/;
-const TEAMS: { door: string; level: number; kinds: string[]; hp?: number[] }[] = [
+/** 데리고 다니는 펫들과 싸우기(`?try=mates`, `?try=mates.3`): 어릴 때 · 자랐을 때 · 다 자란 전설들 · 다치고 쓰러진 펫 돌보기(M9-73)
+ * · 한 번만 더 함께 이기면 용이 토끼를 인정하는 셋 · 최종진화한 둘과 물빛 용 · 약한 적을 별로 만드는 다 자란 전설 넷 · 어린 용(M9-80b).
+ * 뒤에 레벨을 붙일 수 있다: `mates.8.100` */
+const MATES = /^mates(?:\.(\d)(?:\.(\d+))?)?$/;
+const TEAMS: { door: string; level: number; kinds: string[]; hp?: number[]; nod?: number }[] = [
   { door: 'boar', level: 3, kinds: ['puppy', 'goat'] },
   { door: 'boar', level: 12, kinds: ['puppy', 'goat', 'pony'] },
   {
@@ -87,10 +90,37 @@ const TEAMS: { door: string; level: number; kinds: string[]; hp?: number[] }[] =
     kinds: ['puppy', 'charcoal_pig', 'tiny_spider', 'white_cub', 'baby_dragon'],
   },
   { door: 'boar', level: 12, kinds: ['puppy', 'goat', 'pony'], hp: [0.3, 0, 1] },
+  { door: 'tiger', level: 300, kinds: ['puppy', 'moon_rabbit', 'baby_dragon'], nod: 9 },
+  { door: 'water_dragon', level: 1000, kinds: ['moon_rabbit', 'baby_dragon'], nod: 10 },
+  { door: 'boar', level: 50, kinds: ['white_cub', 'tiny_spider', 'little_imugi', 'charcoal_pig'] },
+  { door: 'charcoal', level: 12, kinds: ['puppy', 'baby_dragon'] },
 ];
-const teamOf = (id: string) => TEAMS[Number(MATES.exec(id)?.[1] ?? 1) - 1] ?? TEAMS[0]!;
+const teamOf = (id: string) => {
+  const [, nth, level] = MATES.exec(id) ?? [];
+  const team = TEAMS[Number(nth ?? 1) - 1] ?? TEAMS[0]!;
+  return level ? { ...team, level: Math.max(1, Math.min(1000, Number(level))) } : team;
+};
+/** 최종진화한 둘 앞에서는 본디 용이 두어 번 물리고 쓰러진다. 큰 재주를 보게 숨결 한 번에 3할쯤 다치는 용을 세운다 */
+const TOUGH = 90;
+function toughDoor({ data, field: old }: { data: GameData; field: FieldDef }) {
+  const doors = old.doors.map((d) =>
+    d.id === 'door.water_dragon' && d.guard
+      ? { ...d, guard: { ...d.guard, hp: d.guard.hp * TOUGH } }
+      : d,
+  );
+  const field: FieldDef = { ...old, doors };
+  const swap = (f: FieldDef) => (f.id === field.id ? field : f);
+  return {
+    data: {
+      ...data,
+      fieldById: { ...data.fieldById, [field.id]: field },
+      fields: { ...data.fields, fields: data.fields.fields.map(swap) },
+    },
+    field,
+  };
+}
 function withTeam(s: GameState, data: GameData, id: string): void {
-  const { level, kinds, hp } = teamOf(id);
+  const { level, kinds, hp, nod } = teamOf(id);
   s.pets.with = [];
   addToInventory(s.inventory, petCare.salve.item, 2);
   addToInventory(s.inventory, petCare.revive.rare, 1);
@@ -99,6 +129,7 @@ function withTeam(s: GameState, data: GameData, id: string): void {
     const own = addPet(s, data, def.id, { exp: xpForLevel(data, level) });
     own.cap = 99;
     own.hp = hp?.[i] ?? 1;
+    if (nod && def.id === MOON) s.stats[`pet.nod.${own.no}`] = nod;
     if (kind === 'puppy' && level > 10) Object.assign(own, { form: 2, branch: 'b' });
     if (!def.soar && !s.pets.with.includes(own.no)) s.pets.with.push(own.no);
   }
@@ -470,7 +501,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       ABYSS.test(props.fieldId ?? '')
         ? atAbyss(props.data)
         : MATES.test(props.fieldId ?? '')
-          ? atDoor(props.data, `door.${teamOf(props.fieldId!).door}`)
+          ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
           : HUNTER.test(props.fieldId ?? '')
             ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
             : HUNT.test(props.fieldId ?? '')
@@ -515,7 +546,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       ? 'water_dragon'
       : HUNT.test(props.fieldId ?? '')
         ? huntId(props.fieldId!)
-        : team?.door === 'charcoal'
+        : team && team.door in HUNTS
           ? team.door
           : null;
     const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
@@ -584,7 +615,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     <GameContext.Provider value={context}>
       {!ended && (
         <FieldScreen
-          brim={/^burst/.test(props.fieldId ?? '')}
+          brim={/^(burst|mates\.6)/.test(props.fieldId ?? '')}
           key={round}
           covered={false}
           onHome={(events, before) => {

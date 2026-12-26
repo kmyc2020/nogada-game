@@ -26,13 +26,15 @@ const ease = (v: number) => {
   return k * k * (3 - 2 * k);
 };
 
-function drawMeadow(g: Ctx, t: number): void {
+/** wide·tall: 360×640 바깥으로 더 보이는 폭(양옆)과 높이(위아래) */
+function drawMeadow(g: Ctx, t: number, wide: number, tall: number): void {
+  const [left, right] = [-wide, 360 + wide];
   const sky = g.createLinearGradient(0, 0, 0, 400);
   sky.addColorStop(0, '#1b2a5c');
   sky.addColorStop(0.7, '#5f6fb0');
   sky.addColorStop(1, '#f7c59f');
   g.fillStyle = sky;
-  g.fillRect(0, 0, 360, 640);
+  g.fillRect(left, -tall, right - left, 640 + tall * 2);
   disc(g, 286, 116, 58, 'rgba(255,244,214,0.16)');
   disc(g, 286, 116, 38, '#fff4d6');
   for (const [dx, dy, r] of [
@@ -41,9 +43,15 @@ function drawMeadow(g: Ctx, t: number): void {
     [14, -14, 4],
   ] as const)
     disc(g, 286 + dx, 116 + dy, r, 'rgba(214,190,140,0.5)');
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 26 + wide / 12; i++) {
     g.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t / 700 + i * 1.7));
-    disc(g, (i * 97) % 360, 20 + ((i * 53) % 230), i % 4 ? 1.1 : 1.9, '#ffffff');
+    disc(
+      g,
+      left + ((i * 97 + 1.3 * i * (wide > 0 ? 1 : 0)) % (right - left)),
+      20 + ((i * 53) % 230),
+      i % 4 ? 1.1 : 1.9,
+      '#ffffff',
+    );
   }
   g.globalAlpha = 1;
   for (const [y, h, color] of [
@@ -52,13 +60,14 @@ function drawMeadow(g: Ctx, t: number): void {
   ] as const) {
     g.fillStyle = color;
     g.beginPath();
-    g.moveTo(0, 640);
-    for (let x = 0; x <= 360; x += 12) g.lineTo(x, y - Math.abs(Math.sin(x / 57 + y)) * h);
-    g.lineTo(360, 640);
+    g.moveTo(left, 640);
+    for (let x = left; x <= right + 12; x += 12)
+      g.lineTo(x, y - Math.abs(Math.sin(x / 57 + y)) * h);
+    g.lineTo(right + 12, 640);
     g.fill();
   }
   g.fillStyle = '#4f9d69';
-  g.fillRect(0, 392, 360, 248);
+  g.fillRect(left, 392, right - left, 248 + tall);
   g.fillStyle = '#5fb27a';
   g.beginPath();
   g.ellipse(180, 440, 210, 40, 0, 0, Math.PI * 2);
@@ -66,8 +75,8 @@ function drawMeadow(g: Ctx, t: number): void {
   g.strokeStyle = '#3b8458';
   g.lineWidth = 2;
   g.beginPath();
-  for (let i = 0; i < 46; i++) {
-    const x = (i * 83) % 360;
+  for (let i = 0; i < 46 + wide / 7; i++) {
+    const x = left + ((i * 83) % (right - left));
     const y = 404 + ((i * 47) % 220);
     const lean = Math.sin(t / 600 + x) * 2;
     g.moveTo(x, y);
@@ -85,11 +94,17 @@ export function drawNod(
   line: string,
   skip: string,
   held: number,
+  { width, height } = { width: 360, height: 640 },
 ): void {
+  const zoom = Math.min(width / 360, height / 640);
+  const [wide, tall] = [(width / zoom - 360) / 2, (height / zoom - 640) / 2];
+  g.save();
+  g.scale(zoom, zoom);
+  g.translate(wide, tall);
   g.save();
   const jolt = calm ? 0 : 2 * unit(1 - (t - AT.nudge) / 260) * (t >= AT.nudge ? 1 : 0);
   g.translate(Math.sin(t) * jolt, Math.cos(t * 1.3) * jolt);
-  drawMeadow(g, t);
+  drawMeadow(g, t, wide, tall);
 
   const bow = ease((t - AT.bow) / (AT.near - AT.bow));
   const push = Math.sin(unit((t - AT.nudge + 130) / 360) * Math.PI);
@@ -175,4 +190,5 @@ export function drawNod(
     g.fillRect(140, 624, 80 * Math.min(1, held), 3);
   }
   g.globalAlpha = 1;
+  g.restore();
 }

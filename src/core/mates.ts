@@ -5,6 +5,7 @@
 import type { GameData } from '../data';
 import raw from '../data/mates.json';
 import type { MateDef, OpenKind, PackKit, Pup } from './duelMate';
+import { DRAGON, MOON, nodded } from './nod';
 import { petKit } from './petSkills';
 import {
   past,
@@ -53,11 +54,19 @@ export const mateData = raw as unknown as {
   openMs: Readonly<Record<OpenKind, number>>;
   back: Readonly<Record<PetGrade, number>>;
   size: ByGrade;
-  grow: ByGrade;
+  /** 전설부터는 `pets.json`의 grow를 쓴다. 마당에 보이는 레벨과 싸움의 모습이 같다 */
+  grow: Partial<ByGrade>;
   share: ByGrade;
   hits: ByGrade;
-  hold: { ms: number; fillMs: number };
-  breath: { seconds: readonly number[]; ms: readonly number[]; perSec: number };
+  hold: { ms: number; fillMs: number; mark: number; fire: number };
+  breath: {
+    seconds: readonly number[];
+    ms: readonly number[];
+    perSec: number;
+    back: readonly number[];
+  };
+  /** 용이 동료를 인정하기까지 함께 이긴 싸움 */
+  nod: number;
   fighters: Readonly<Record<string, Style>>;
 };
 
@@ -65,7 +74,8 @@ export const isFighter = (kind: string): boolean => kind in mateData.fighters;
 
 /** 지금 몇 번 자란 모습인가(0부터)와, 다음 모습까지 얼마나 왔나(0~1) */
 export function mateForm(data: GameData, pet: Pet): { form: number; way: number } {
-  const steps = mateData.grow[petGrade(pet.def)];
+  const grade = petGrade(pet.def);
+  const steps = data.pets.grades[grade].grow ?? mateData.grow[grade] ?? [];
   const level = petLevel(data, pet);
   // 강아지는 국을 먹어야 자란다. 레벨이 넘어도 모습은 그대로다(M9-75)
   const form =
@@ -135,7 +145,13 @@ export function mateDef(state: GameState, data: GameData, pet: Pet, me: Me): Mat
     rank,
     form,
     ...(grownUp && { grown: true }),
-    ...(still && { hold: mateData.hold }),
+    ...(still && {
+      hold: {
+        ...mateData.hold,
+        mark: Math.round(me.light * mateData.hold.mark * power),
+        fire: Math.round(me.light * mateData.hold.fire * power),
+      },
+    }),
     ...(style.burst &&
       !still &&
       rank >= 3 && { burst: { hit: Math.round(bite * mateData.burstK), look: style.burst } }),
@@ -155,18 +171,21 @@ export function mateDef(state: GameState, data: GameData, pet: Pet, me: Me): Mat
     return asPup(base, pupOf(pet), way, me, { power, rest, pace, ...more });
   }
   if (own.kind !== DRAGON) return base;
-  const { seconds, ms, perSec } = mateData.breath;
+  const { seconds, ms, perSec, back } = mateData.breath;
   const hit = Math.round(me.light * perSec * between(seconds, form, form >= 3 ? 0 : way) * power);
   return {
     ...base,
     openMs: 0,
     trickHit: 0,
     trickMs: ms[form]! * rest,
-    breath: { hit, together: form >= 4 ? 1.5 : 2.5, ...(form >= 4 && { wide: true as const }) },
+    breath: {
+      hit,
+      together: form >= 4 ? 1.5 : 2.5,
+      ...(form >= 4 && { wide: true as const }),
+      ...(back[form] && { back: back[form] }),
+    },
   };
 }
-const DRAGON = 'pet.baby_dragon';
-const MOON = 'pet.moon_rabbit';
 
 /** 강아지는 자란 모습마다 싸움법이 따로 있다(core/pups). 그 숫자는 내 한 대 6, 내 체력 100에 맞춘 것이다 */
 function asPup(
@@ -229,7 +248,7 @@ export function squadFor(state: GameState, data: GameData, me: Me): Squad | null
     nos: pets.map((p) => p.own.no),
     mates,
     // 용은 달 토끼를 인정한다(MYTHIC §5.3)
-    nod: pets.flatMap((p, i) => (p.own.kind === MOON ? [i] : [])),
+    nod: pets.flatMap((p, i) => (nodded(state, p.own.no) ? [i] : [])),
     boon: pets.find((p) => p.own.hp > 0 && p.def.trick.boon)?.def.trick.boon ?? null,
   };
 }

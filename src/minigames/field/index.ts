@@ -17,6 +17,7 @@ import { createRng } from '../../core/rng';
 import type { CombatBase, CombatEnemy, FieldsConfig, WandererDef, WayDef } from '../../data/schema';
 import { combatOf } from '../../data/foes';
 import { shadow } from '../../gfx/figure';
+import { isCalm } from '../../gfx/comfort';
 import { drawGlow } from '../../gfx/glow';
 import { drawHearts, drawPet } from '../../gfx/pet';
 import { drawGround, drawProp, drawWaves } from '../../world/art';
@@ -32,6 +33,7 @@ import {
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
 import { createMateGuide, type MateGuide } from '../duel/mateGuide';
+import { drawNod, NOD } from '../pack/nodArt';
 import { cue, setOverPlace } from '../../audio/cue';
 import { seaNear } from '../../audio/nature';
 import { bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
@@ -236,6 +238,16 @@ const FLY_MS = 900;
 const GUEST_MS = 2600;
 /** 용의 숨결이 닿아 있는 동안 */
 const BREATH_MS = 700;
+/** 용이 동료를 인정하는 장면: 이긴 뒤 숨 고르기와, 넘기려고 누르는 시간 */
+const NOD_WAIT_MS = 1200;
+const NOD_SKIP_MS = 500;
+interface Nod {
+  at: number;
+  /** 소리를 낸 데까지 */
+  cued: number;
+  held: number;
+  fresh: boolean;
+}
 /** 숨결의 빛깔: 불·안개·번개·그림자 */
 const BREATH_COLORS = ['#e8590c', '#b197fc', '#f59f00', '#5f3dc4'] as const;
 /** 먼저 때렸을 때 적이 어지러운 시간 */
@@ -369,7 +381,10 @@ export function createFieldScene(
     from: Point;
     at: number;
     meWas: Point;
+    /** 싸움이 시작될 때 용이 인정한 동료 수 */
+    nod: number;
   } | null = null;
+  let nod: Nod | null = null;
   let closing: { origin: Point; from: Point; at: number } | null = null;
   let calmUntil = 1200;
   const hintUntil = plan.hint ? 7000 : 0;
@@ -544,6 +559,7 @@ export function createFieldScene(
     const squad = plan.squad?.() ?? null;
     const riding = up && mount ? (squad?.mates.findIndex((m) => m.def.id === mount.id) ?? -1) : -1;
     const { door } = foe;
+    const grand = !!door && !door.elite;
     const duel: DuelPlan = {
       config: combat,
       seed: `${trip.seed}/${foe.door?.id ?? foe.key}`,
@@ -565,13 +581,15 @@ export function createFieldScene(
           pack: {
             mates: squad.mates.map((m, i) => {
               const kept = spirit.mates?.get(squad.nos[i]!);
-              const zeal = kept?.zeal ?? spirit.now;
+              // 용은 기운이 아니라 숨결의 쉼으로 센다
+              const zeal = m.def.breath ? 0 : (kept?.zeal ?? spirit.now);
               return { ...m, zeal, wait: m.def.breath ? (kept?.wait ?? 0) : 0 };
             }),
             nod: squad.nod,
             boon: squad.boon,
             sweep: !!door && squad.mates.length > 1,
             boss: !!door && !door.elite,
+            meek: !door,
             riding: riding < 0 ? null : riding,
           },
         }),
@@ -589,7 +607,9 @@ export function createFieldScene(
       {
         autoStart: true,
         controls,
-        overMs: 1100,
+        overMs: grand ? 1500 : 1100,
+        grand,
+        star: !door,
         mates: { fresh: null, teach: !!plan.teach && (squad?.mates.length ?? 0) < 3 },
       },
     );
@@ -610,7 +630,8 @@ export function createFieldScene(
     fight = {
       scene,
       nos: squad?.nos ?? [],
-      guide: plan.teach && squad ? createMateGuide(controls, label, told) : null,
+      guide: squad ? createMateGuide(controls, label, told, !!plan.teach) : null,
+      nod: squad?.nod.length ?? 0,
       foe,
       origin,
       from,
@@ -674,7 +695,7 @@ export function createFieldScene(
   });
 
   function endFight() {
-    const { scene, foe, origin, from, nos } = fight!;
+    const { scene, foe, origin, from, nos, nod: before } = fight!;
     const s = scene.state;
     const won = s.outcome === 'won';
     const result = {
@@ -719,6 +740,9 @@ export function createFieldScene(
     const again = !won && !!foe.door?.again;
     left = !won && !again;
     const ok = tellFight(foe, result);
+    // 용이 방금 함께 싸운 동료를 인정했다
+    if (ok && won && (plan.squad?.()?.nod.length ?? 0) > before)
+      nod = { at: now + NOD_WAIT_MS, cued: 0, held: 0, fresh: false };
     lookAfter();
     foe.mode = 'gone';
     if (again && ok) {
@@ -1353,6 +1377,24 @@ export function createFieldScene(
     cam.ready = true;
   }
 
+  /** 인정 장면. 꾹 누르면 넘어간다(앞에서 누르고 있던 손은 치지 않는다) */
+  function watch(n: Nod, dtMs: number, input: InputFrame) {
+    const age = now - n.at;
+    for (const { at, sound, tone } of NOD.cues.slice(n.cued))
+      if (age >= at) {
+        cue(sound, tone);
+        n.cued += 1;
+      }
+    const down = input.isDown;
+    n.held = down && n.fresh ? n.held + dtMs : 0;
+    n.fresh ||= !down;
+    controls.read(input, extras(), now);
+    controls.take();
+    if (age < NOD.ms && n.held < NOD_SKIP_MS) return;
+    nod = null;
+    calmUntil = now + CALM_MS;
+  }
+
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
     if (left) return;
@@ -1362,6 +1404,7 @@ export function createFieldScene(
     flies = flies.filter((f) => now - f.at < FLY_MS);
     if (closing && now - closing.at > RING_OUT_MS) closing = null;
     if (now >= listenAt) listen();
+    if (nod && now >= nod.at) return watch(nod, dtMs, input);
     if (fight) {
       stepFight(dtMs, input);
       if (fight)
@@ -1561,6 +1604,11 @@ export function createFieldScene(
 
   function render(g: Ctx, stage: StageView) {
     view = stage;
+    if (nod && now >= nod.at) {
+      const { at, held } = nod;
+      drawNod(g, now - at, isCalm(), label('nod'), label('skip'), held / NOD_SKIP_MS, stage);
+      return;
+    }
     if (!cam.ready) moveCamera(0);
     const rect = { x: cam.x, y: cam.y, w: stage.width, h: stage.height };
     g.save();
@@ -1685,6 +1733,7 @@ export function createFieldScene(
             drawPet(g, friend.emoji, at.x, at.y, now, {
               ...friend,
               ...at,
+              whole: true,
               size: riding(friend) ? 46 : 22,
               ...(riding(friend) && leap && { lift: lift() }),
             }),
@@ -1694,7 +1743,7 @@ export function createFieldScene(
         items.push({
           x: at.x,
           y: at.y + 9,
-          draw: () => drawPet(g, look.emoji, at.x, at.y, now, { ...look, ...at }),
+          draw: () => drawPet(g, look.emoji, at.x, at.y, now, { ...look, ...at, whole: true }),
         });
     const { dragon } = trip;
     if (!fight) {
@@ -1711,6 +1760,7 @@ export function createFieldScene(
           const face = blast ? blast.foe.x - skyAt.x : skyAt.face;
           drawPet(g, dragon.emoji, skyAt.x, skyAt.y, now, {
             ...dragon,
+            whole: true,
             face,
             size: 34,
             lift: 44 + Math.sin(now / 380) * 5,
@@ -1891,7 +1941,7 @@ export function createFieldScene(
     render,
     currentResult: () => null,
     inspect: () => ({
-      phase: fight ? 'fight' : 'walk',
+      phase: fight ? 'fight' : nod && now >= nod.at ? 'nod' : 'walk',
       me: fight
         ? { x: fight.scene.state.me.x + fight.origin.x, y: fight.scene.state.me.y + fight.origin.y }
         : { x: me.x, y: me.y },

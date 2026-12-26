@@ -6,7 +6,7 @@
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
 import { startBreath, stepBreath, type BreathPower, type BreathState } from './breath';
-import { HOLD, startHold } from './hold';
+import { HOLD, startHold, type HoldPower } from './hold';
 import type { PetRibbon } from './pets';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
@@ -52,7 +52,7 @@ export interface MateDef {
   /** 큰 재주의 피해와 그림 */
   burst?: { hit: number; look: 'quake' | 'cocoon' | 'flood' | 'claws' };
   /** 큰 재주가 시간을 멈춘다(M9-80b): 멈추는 시간, 기운이 다시 차는 시간. 기운은 때려서가 아니라 저절로 찬다 */
-  hold?: { ms: number; fillMs: number };
+  hold?: HoldPower;
   /** 재주가 틈이 아니라 숨결이다(M9-80b): 차면 스스로 때를 골라 쏜다. `trickMs`가 다시 차는 시간 */
   breath?: BreathPower;
   /** 자란 횟수(그림). 4는 최종진화 */
@@ -332,6 +332,8 @@ export const TOP_MATES: readonly MateDef[] = [
   },
 ];
 
+/** 전설이 나가는 순간 약한 적이 얼어붙는 시간 */
+export const AWE_MS = 800;
 const CROUCH_MS = 60;
 const RUN = 420;
 /** 누르고 이 안에 닿는다(웅크림을 뺀 달리기, ms) */
@@ -429,6 +431,8 @@ export interface PackKit {
   retreat?: boolean;
   /** 큰 적: 틈이 0.6배이고 밀리지 않는다 */
   boss?: boolean;
+  /** 약한 적: 전설이 나가면 잠깐 얼어붙는다(PET §3) */
+  meek?: boolean;
   /** 이 펫이 나를 태우고 있다(M9-05 ③). 내리면 여느 펫과 같다 */
   riding?: number | null;
   /** 초전설이 함께 있으면 늘 켜진 힘 */
@@ -518,6 +522,8 @@ export interface Pack {
   /** 숨결을 가진 펫이 있으면(M9-80b) */
   breath: BreathState | null;
   count: number;
+  /** 전설 앞에서 얼어붙을 적인가. 한 번 얼면 꺼진다 */
+  meek: boolean;
   /** 눈치 0~1, 마지막으로 때린 때, 지금 나를 노리는가 */
   notice: number;
   hitAt: number;
@@ -581,6 +587,7 @@ export interface PackHands {
 
 export type MateEvent =
   | { type: 'mateOut'; i: number }
+  | { type: 'awe' }
   | { type: 'mateIn'; i: number; x: number; y: number }
   | { type: 'mateBack'; i: number; clean: boolean }
   | { type: 'mateBite'; i: number; x: number; y: number; amount: number }
@@ -643,6 +650,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     riding: kit.riding ?? -1,
     retreat: kit.retreat ?? false,
     boss: kit.boss ?? false,
+    meek: kit.meek ?? false,
     all: null,
     breath: dragon < 0 ? null : startBreath(dragon, kit.nod ?? []),
     count: 0,
@@ -1178,7 +1186,7 @@ function goBig(s: DuelState, i: number): void {
     getOff(s, i);
     m.went = true;
     m.zeal = 0;
-    startHold(s, i, m.def.hold.ms, m);
+    startHold(s, i, m.def.hold, m);
     // 뛰어오른 채로 나와 있는 것이 된다
     if (m.slot < 0) m.slot = 0;
     m.resting = m.going = m.owed = false;
@@ -1282,8 +1290,14 @@ export function stepPack(
   for (const { i, out, big } of orders) {
     if (big) goBig(s, i);
     else if (pack.all || s.hold) continue;
-    else if (out) send(s, i);
-    else call(s, hands, i);
+    else if (out) {
+      send(s, i);
+      const m = pack.mates[i];
+      if (!pack.meek || m?.mode !== 'rush' || m.def.rank < 3) continue;
+      pack.meek = false;
+      hands.floor(AWE_MS);
+      tell(s, { type: 'awe' });
+    } else call(s, hands, i);
   }
   if (pack.all) return stepAll(s, hands, dtMs);
   if (s.hold) return stepMoon(s, hands, dtMs);

@@ -22,6 +22,8 @@ export interface PetPose {
   coat?: string | null;
   /** 강아지의 네 모습(M9-75) */
   pup?: Pup;
+  /** 걸어 다니는 자리: 끝까지 자란 용과 토끼를 제 몸으로. 단추나 작은 칸에서는 켜지 않는다 */
+  whole?: boolean;
 }
 
 /** 직접 그린 그림은 처음 필요할 때 받는다. 그때까지는 그림 문자로 */
@@ -47,6 +49,24 @@ const askPups = () => {
   );
 };
 
+/** 끝까지 자란 용과 달 토끼는 그림 문자가 아니라 제 몸으로 그린다(M9-80b) */
+export const isGrand = (emoji: string, form = 0): boolean =>
+  (emoji === '🐲' && form >= 3) || (emoji === '🐇' && form >= 4);
+type GrandArt = [
+  typeof import('../minigames/pack/breathArt'),
+  typeof import('../minigames/pack/ultArt'),
+];
+let grand: GrandArt | null = null;
+let askedGrand = false;
+const askGrand = () => {
+  if (askedGrand) return;
+  askedGrand = true;
+  Promise.all([import('../minigames/pack/breathArt'), import('../minigames/pack/ultArt')]).then(
+    (m) => (grand = m),
+    () => (askedGrand = false),
+  );
+};
+
 export function drawPet(
   g: Ctx,
   emoji: string,
@@ -64,6 +84,7 @@ export function drawPet(
     rank = 0,
     coat = null,
     pup,
+    whole = false,
   }: PetPose = {},
 ): void {
   // 자랄수록 조금 커진다. 앞을 가리지 않게 다 자라도 4분의 1만
@@ -82,6 +103,23 @@ export function drawPet(
       }
       const k = (pups.BUILD[dog].k * size) / 22;
       pups.drawPup(g, dog, x, y + base * 0.42 - lift, now, { face, moving, k });
+      return;
+    }
+  }
+  if (whole && isGrand(emoji, form)) {
+    askGrand();
+    if (grand) {
+      const [{ drawSkyDragon }, { drawMoonRabbit }] = grand;
+      if (coat) {
+        g.fillStyle = `${coat}55`;
+        g.beginPath();
+        g.ellipse(x, y - size * 0.4 - lift, size * 1.2, size, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      const at = [x, y + base * 0.42, now] as const;
+      const pose = { face, moving, lift, k: size / 30 };
+      if (emoji === '🐲') drawSkyDragon(g, ...at, { ...pose, top: form >= 4 });
+      else drawMoonRabbit(g, ...at, pose);
       return;
     }
   }

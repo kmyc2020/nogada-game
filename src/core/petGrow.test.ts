@@ -71,10 +71,10 @@ function trick(p: DuelPlan, ms: number, set?: (s: DuelState) => void) {
 }
 
 describe('자라기', () => {
-  it('전설은 100·200, 초전설은 100·300·1,000레벨에 자란다', () => {
+  it('전설은 20·50, 초전설은 30·100·300·1,000레벨에 자란다', () => {
     const forms = (id: string, levels: number[]) => levels.map((n) => petForm(data, petAt(id, n)));
-    expect(forms('pet.white_cub', [99, 100, 199, 200])).toEqual([0, 1, 1, 2]);
-    expect(forms('pet.firebird', [99, 100, 300, 999, 1000])).toEqual([0, 1, 2, 2, 3]);
+    expect(forms('pet.white_cub', [19, 20, 49, 50])).toEqual([0, 1, 1, 2]);
+    expect(forms('pet.firebird', [29, 30, 100, 300, 999, 1000])).toEqual([0, 1, 2, 3, 3, 4]);
     expect(petForm(data, petAt('pet.puppy', 100))).toBe(0);
   });
 
@@ -87,9 +87,9 @@ describe('자라기', () => {
   });
 
   it('자란 만큼만 힘이 붙고, 새끼 용의 힘은 더해진다', () => {
-    const pet = petAt('pet.firebird', 100);
+    const pet = petAt('pet.firebird', 30);
     const [first] = petGrowth(data, pet);
-    expect(petGifts(data, petAt('pet.firebird', 99))).toEqual({});
+    expect(petGifts(data, petAt('pet.firebird', 29))).toEqual({});
     expect(petGifts(data, pet)).toEqual({ [first!.gift.kind]: first!.gift.value });
     expect(petGifts(data, pet, { [first!.gift.kind]: 1 })[first!.gift.kind]).toBeCloseTo(
       first!.gift.value + 1,

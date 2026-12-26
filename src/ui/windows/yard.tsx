@@ -1,5 +1,6 @@
 /** 동료 마당(M5-05): 친해진 동물을 보고, 먹이를 주고, 함께할 펫을 고른다. 효과는 함께하는 펫만 낸다(M8-10e) */
 import { cryAgainOn, cryBlock, cryChoices } from '../../core/cry';
+import { NOD_WINS, winsWith } from '../../core/nod';
 import type { Soar } from '../../core/pets';
 import { useRef, useState } from 'preact/hooks';
 import {
@@ -204,6 +205,10 @@ function Dragon(p: { state: GameState; data: GameData; soar: Soar; onCried(): vo
   const { game } = useGameContext();
   const { say, rejected } = useSay();
   const t = ty.dragon;
+  // 한 번이라도 함께 이긴 달 토끼만 보인다
+  const bonds = petsOf(state, data)
+    .map((pet) => ({ pet, wins: Math.min(NOD_WINS, winsWith(state, pet.own.no)) }))
+    .filter((x) => x.wins > 0);
   const again = cryAgainOn(state, data);
   const rest = again > state.clock.day;
   const { called } = state.meta;
@@ -228,6 +233,11 @@ function Dragon(p: { state: GameState; data: GameData; soar: Soar; onCried(): vo
           </li>
         ))}
       </ul>
+      {bonds.map(({ pet, wins }) => (
+        <p key={pet.own.no} class="small" data-testid="dragon-nod">
+          {t.nod(petName(pet), wins, NOD_WINS)}
+        </p>
+      ))}
       <strong>📣 {t.cry}</strong>
       {now && (
         <p class="center accent" data-testid="cry-coming">

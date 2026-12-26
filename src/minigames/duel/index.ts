@@ -45,7 +45,7 @@ import {
 import { shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
-import type { MateDef } from '../../core/duelMate';
+import { AWE_MS, type MateDef } from '../../core/duelMate';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
@@ -53,6 +53,7 @@ import { drawFoeBody, hasBody } from './foeBody';
 import { createMateShow, feelOf, hearMate, type MateShowOptions } from './mateArt';
 import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
 import { drawAfter, drawBlessing, drawPetShow } from './petShow';
+import { drawFling, drawSweat, drawTwinkle } from '../pack/bigArt';
 import { FROZEN_SKIN } from '../pack/ultArt';
 import { hearDuel } from './sound';
 import {
@@ -119,6 +120,9 @@ interface Spark {
   color: string;
 }
 
+/** 별이 되기까지 날아가는 시간 */
+const FLING_MS = 650;
+
 export interface DuelSceneOptions {
   theme?: Theme;
   vary?: number;
@@ -132,6 +136,8 @@ export interface DuelSceneOptions {
   mates?: MateShowOptions;
   /** 크게 이기는 싸움: 터지는 소리와 함께 하얗게 번쩍인다. quiet면 그 뒤로 이긴 가락이 없다 */
   grand?: boolean | 'quiet';
+  /** 다 자란 전설이 나선 싸움을 이기면 적이 하늘로 날아가 별이 된다(약한 적에게만) */
+  star?: boolean;
   /** 땅 바로 위, 싸움 밑에 그릴 것(갈라진 땅) */
   ground?(g: CanvasRenderingContext2D): void;
   /** 이겨도 쓰러지지 않는다: 소리도 글자도 없이 바로 끝난다(M9-72) */
@@ -182,6 +188,11 @@ export function createDuelScene(
   let finished = false;
   /** 크게 이긴 소리를 냈다 */
   let rang = false;
+  /** 전설 앞에서 얼어붙은 때와, 별이 되었는가 */
+  let aweAt = -1e9;
+  let starred = false;
+  const flung = () =>
+    !!opts.star && s.outcome === 'won' && !!s.pack?.mates.some((m) => m.def.grown && m.went);
   let stopUntil = 0;
   let shake = 0;
   let foeFlash = -1e9;
@@ -270,6 +281,12 @@ export function createDuelScene(
 
   function showIt(e: DuelEvent) {
     switch (e.type) {
+      case 'awe':
+        aweAt = now;
+        shake = Math.max(shake, 5);
+        cue('heavy', -7);
+        cue('thud');
+        break;
       case 'hit':
         if (e.burn) {
           note(e.x - 18, e.y - 30, String(e.amount), '#f76707', 17);
@@ -349,7 +366,8 @@ export function createDuelScene(
       case 'after':
         struck = { at: now, x: e.x, y: e.y };
         shake = 12;
-        burst(e.x, e.y, pet!.glow ?? '#ffd43b', 14 + pet!.form * 6, 240);
+        // 내보낸 펫도 이어 때린다. 그때 데리고 다니는 펫 하나(`pet`)는 없다
+        burst(e.x, e.y, pet?.glow ?? '#ffd43b', 14 + (pet?.form ?? 2) * 6, 240);
         break;
       case 'brim':
         note(s.me.x, s.me.y - 46, label('brim'), '#e67700', 19);
@@ -585,6 +603,10 @@ export function createDuelScene(
       return;
     }
     if (phase === 'over') {
+      if (!starred && flung() && now - overAt >= FLING_MS) {
+        starred = true;
+        cue('bell', 12);
+      }
       if (opts.grand === true && !rang && s.outcome === 'won' && now - overAt >= 300) {
         rang = true;
         cue('won');
@@ -644,6 +666,7 @@ export function createDuelScene(
         cue('blast');
         shake = 15;
       } else cue(s.outcome === 'won' ? 'won' : 'lost');
+      if (flung()) cue('swing', 7);
       phase = 'over';
       overAt = now;
     }
@@ -1569,6 +1592,13 @@ export function createDuelScene(
     const beat = s.hold ? stillAt : now;
     const move = foeMove(plan, s);
     if (foeIsAway(s)) return;
+    if (flung()) {
+      const k = (now - overAt) / FLING_MS;
+      const star = { x: f.x > 180 ? 60 : 300, y: ARENA.top + 26 };
+      if (k < 1) drawFling(g, enemy.emoji, { x: f.x, y: f.y }, star, k);
+      else drawTwinkle(g, star, now, Math.max(0, 1 - (now - overAt - FLING_MS) / 300));
+      return;
+    }
     const tiger = enemy.aura === 'tiger';
     let lift = 0;
     let rot = 0;
@@ -1605,6 +1635,10 @@ export function createDuelScene(
     } else if (f.dive) {
       rot = tiger ? 0 : f.dir + Math.PI / 2;
       lift = 10;
+    } else if (f.phase === 'stunned' && now - aweAt < AWE_MS) {
+      // 전설 앞에서 바르르 떨기만 한다
+      dx = calm ? 0 : Math.sin(now * 0.12) * 2.5;
+      drawSweat(g, f.x + r * 0.8, f.y - r - 6, (now - aweAt) / AWE_MS);
     } else if (f.phase === 'stunned') rot = Math.sin(beat / 130) * 0.2;
     else if (f.phase === 'recover' && move.kind === 'rest') sy = 1 + Math.sin(beat / 90) * 0.06;
     const down = s.pack?.opening;

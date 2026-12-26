@@ -185,6 +185,8 @@ export type GameEvent =
   | { type: 'pet/pup-grown'; no: number; to: 'friend' | 'guard' | 'sled'; first: boolean }
   /** 자라는 데 필요한 적을 함께 이겼다 */
   | { type: 'pet/deed'; no: number; foe: string }
+  /** 용이 이 펫을 인정했다(M9-80b) */
+  | { type: 'pet/nod'; no: number }
   /** 펫이 처음 쓰러졌다. 달래가 넣어 둔 약 한 병이 나온다 */
   | { type: 'pet/first-down'; no: number; itemId: string }
   /** 물약이나 음식으로 자리가 며칠 늘었다(M8-10e) */

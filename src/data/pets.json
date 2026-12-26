@@ -74,7 +74,7 @@
       "price": 15000,
       "work": [1, 1.2, 1.4, 1.7, 2],
       "pace": 1.5,
-      "grow": [100, 200]
+      "grow": [20, 50]
     },
     "mythic": {
       "cap": 100,
@@ -100,7 +100,7 @@
       "price": 100000,
       "work": [4.5, 5.5, 6.5, 7.7, 9],
       "pace": 1.8,
-      "grow": [100, 300, 1000]
+      "grow": [30, 100, 300, 1000]
     }
   },
   "fuse": 3,
@@ -1451,6 +1451,7 @@
         }
       ],
       "grow": [
+        { "name": "따뜻한 솜털", "kind": "heal", "value": 0.05 },
         {
           "name": "불꽃 깃",
           "kind": "strike",
@@ -1556,6 +1557,7 @@
         }
       ],
       "grow": [
+        { "name": "떡메 장단", "kind": "quick", "value": 0.05 },
         {
           "name": "달떡",
           "kind": "heal",
@@ -1660,6 +1662,7 @@
         }
       ],
       "grow": [
+        { "name": "물안개", "kind": "heal", "value": 0.05 },
         {
           "name": "구름 배",
           "kind": "shield",
@@ -1778,6 +1781,7 @@
         }
       ],
       "grow": [
+        { "name": "첫 번개", "kind": "strike", "value": 1 },
         {
           "name": "바람 갈기",
           "kind": "quick",
@@ -1904,6 +1908,7 @@
         ]
       },
       "grow": [
+        { "name": "뜨거운 콧김", "kind": "fury", "value": 0.1 },
         {
           "name": "새 뿔",
           "kind": "quick",

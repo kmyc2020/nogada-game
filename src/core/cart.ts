@@ -87,7 +87,7 @@ export const pullerOf = (state: GameState, data: GameData): Pet | null =>
 export const ownedCarts = (state: GameState): CartDef[] =>
   cartData.carts.filter((c) => !c.tool || state.tools.owned.includes(c.tool));
 
-/** 자란 단계(0부터). 전설까지는 두 번, 초전설은 세 번 */
+/** 자란 단계(0부터). 전설까지는 두 번, 초전설은 네 번 */
 export function cartForm(data: GameData, pet: Pet): number {
   // 강아지는 국을 먹고 자란 모습 그대로(M9-75)
   if (pet.own.kind === 'pet.puppy') return Math.min(2, pet.own.form);

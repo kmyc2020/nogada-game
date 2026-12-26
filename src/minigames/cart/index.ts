@@ -8,7 +8,7 @@ import type { DuelPlan } from '../../core/duel';
 import { PACK_MATES, type MateDef } from '../../core/duelMate';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
-import { drawPet } from '../../gfx/pet';
+import { drawPet, isGrand, type PetPose } from '../../gfx/pet';
 import { drawBubble, drawGround, drawProp } from '../../world/art';
 import type { Point } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
@@ -108,6 +108,10 @@ interface Word {
   at: number;
 }
 type Mode = 'load' | 'road' | 'boss' | 'arrive';
+
+/** 끝까지 자란 용과 토끼는 제 몸으로 걷는다. 이미 커서 길과 나를 가리지 않게 따로 줄인다 */
+const walking = ({ emoji, form }: PetPose & { emoji: string }): PetPose =>
+  isGrand(emoji, form) ? { whole: true, size: 22 } : {};
 
 export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): Scene<CartResult> {
   const calm = isCalm();
@@ -738,6 +742,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     if (scared) g.scale(1.08, 0.78);
     drawPet(g, pet.emoji, 0, scared ? 4 : 0, now, {
       ...pet,
+      ...walking(pet),
       face: guard.face,
       moving: guard.moving && !scared,
     });
@@ -966,7 +971,12 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       list.push({
         y: p.y,
         paint: () =>
-          drawPet(g, pet.emoji, p.x, p.y, now, { ...pet, face: p.face, moving: p.moving }),
+          drawPet(g, pet.emoji, p.x, p.y, now, {
+            ...pet,
+            ...walking(pet),
+            face: p.face,
+            moving: p.moving,
+          }),
       });
     }
     const { wagon } = trip;
@@ -977,6 +987,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         paint: () =>
           drawPet(g, wagon.emoji, pig.x, pig.y, now, {
             ...wagon,
+            ...walking(wagon),
             face: Math.cos(w.dir) || 1,
             moving: w.speed > 5,
           }),

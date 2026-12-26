@@ -13,6 +13,8 @@ export interface BreathPower {
   together: number;
   /** 최종진화한 용: 줄기가 두 배로 넓어 움직이는 적도 여덟을 다 맞는다 */
   wide?: true;
+  /** 덜 자란 용은 짧게 뿜어서 이만큼만 물러선다. 없으면 `BREATH.back` */
+  back?: number;
 }
 
 export const BREATH = {
@@ -123,12 +125,17 @@ const leftOf = (s: DuelState, i: number, homeFast: number): number => {
 };
 
 /** 숨을 뿜을 자리: 적에게서 물러서되 싸움터 안에서 가장 멀리 설 수 있는 쪽 */
-function backSpot({ x, y }: Spot, foe: Spot, { r, arena }: PackHands): Spot {
+function backSpot(
+  { x, y }: Spot,
+  foe: Spot,
+  { r, arena }: PackHands,
+  back: number = BREATH.back,
+): Spot {
   const a = Math.atan2(y - foe.y, x - foe.x);
   let best = { x, y, score: -1e9 };
   for (let k = -3; k <= 4; k++) {
     const b = a + (k * Math.PI) / 4;
-    const far = r + BREATH.back;
+    const far = r + back;
     const bx = Math.max(arena.left + 34, Math.min(arena.right - 34, foe.x + Math.cos(b) * far));
     const by = Math.max(arena.top + 40, Math.min(arena.bottom - 30, foe.y + Math.sin(b) * far));
     const score = Math.min(far, Math.hypot(bx - foe.x, by - foe.y)) - Math.abs(k) * 12;
@@ -178,7 +185,7 @@ function blow(s: DuelState, hands: PackHands, b: BreathState, dtMs: number): voi
   const held = pack.opening !== null || foe.phase === 'stunned';
   const gone = held ? [] : missed(m.def.breath!);
   if (age < BREATH.inhaleMs) {
-    const to = backSpot(m, foe, hands);
+    const to = backSpot(m, foe, hands, m.def.breath!.back);
     const d = Math.hypot(to.x - m.x, to.y - m.y);
     const go = Math.min(1, (BREATH.backSpeed * dtMs) / 1000 / Math.max(1, d));
     m.x += (to.x - m.x) * go;

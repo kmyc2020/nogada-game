@@ -4,6 +4,7 @@ import { BREATH, firePhase } from '../../core/breath';
 import { ARENA, type DuelEvent, type DuelState, type Spot } from '../../core/duel';
 import type { Mate } from '../../core/duelMate';
 import { shadow, type Ctx } from '../../gfx/figure';
+import { drawPet } from '../../gfx/pet';
 import { disc } from '../duel/draw';
 
 const TAU = Math.PI * 2;
@@ -15,13 +16,15 @@ const EYE_MS = 300;
 /** 싸움터에서의 크기 */
 const SIZE = 0.88;
 
-export function hearBreath(e: DuelEvent): boolean {
+export function hearBreath(e: DuelEvent, form = 3): boolean {
   switch (e.type) {
     case 'breathIn':
       cue('dash', -7);
       return true;
     case 'breathOut':
-      cue('roar');
+      // 어린 용은 재채기다
+      if (form < 2) cue('bubble', form ? -4 : 3);
+      else cue('roar', form < 3 ? 4 : 0);
       return true;
     case 'breathHit':
       if (!e.miss) cue('hit', -8 + e.n);
@@ -52,6 +55,8 @@ export function feelBreath(e: DuelEvent, top: boolean): { stop: number; shake: n
 }
 
 export interface DragonPose {
+  /** 땅에서 뜬 높이. 그림자는 땅에 남는다 */
+  lift?: number;
   /** 몸이 보는 쪽과 고개가 보는 쪽(오른쪽이면 양수) */
   face?: number;
   head?: number;
@@ -307,7 +312,7 @@ export function drawSkyDragon(g: Ctx, x: number, y: number, now: number, o: Drag
   shadow(g, x, y, 24 * k);
   g.globalAlpha /= 0.7;
   g.save();
-  g.translate(x, y - float * k);
+  g.translate(x, y - float * k - (o.lift ?? 0));
   g.scale(k * side, k);
   const neck = headAt(bow);
   if (o.top) drawCoil(g, now, true);
@@ -458,10 +463,16 @@ interface Strip {
 export function createBreathShow(s: DuelState, r: number, calm: boolean) {
   const b = s.pack!.breath!;
   const dragon = s.pack!.mates[b.i]!;
-  const top = dragon.def.form === 4;
+  const form = dragon.def.form ?? 0;
+  const top = form === 4;
+  /** 아직 덜 자란 용: 몸은 여느 펫이고 숨결은 짧게 퍼진다(MYTHIC 5.1) */
+  const young = form < 3;
   const size = SIZE * (top ? 1.12 : 1);
   /** 최종진화하면 줄기가 두 배로 넓다 */
-  const broad = top ? 2 : 1;
+  const broad = top ? 2 : young ? [0.5, 0.7, 0.85][form]! : 1;
+  const reach = young ? [105, 165, 270][form]! : 620;
+  /** 끝으로 갈수록 퍼지는 정도 */
+  const fan = young ? [1.9, 1.7, 1.2][form]! : 1;
   let now = 0;
   let dark = 0;
   /** 고개: 지금 보는 각(느리게 따라간다) */
@@ -473,8 +484,9 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
   let blast = { at: -1e9, joint: false };
 
   const mouth = (m: Mate = dragon): Spot => {
-    const n = headAt(0);
     const face = Math.sign(s.foe.x - m.x) || 1;
+    if (young) return { x: m.x + face * m.def.size * 0.35, y: m.y + 2 };
+    const n = headAt(0);
     return { x: m.x + face * (n.x + 14) * size, y: m.y + 16 + (n.y - 1) * size };
   };
   /** 줄기의 방향: 용의 한가운데가 아니라 입에서 */
@@ -489,7 +501,7 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
   function see(e: DuelEvent): void {
     if (e.type === 'breathOut') blast = { at: now, joint: b.fire?.with != null };
     else if (e.type === 'breathEye') eyeAt = now;
-    else if (e.type === 'breathHit' && b.fire) {
+    else if (e.type === 'breathHit' && b.fire && !young) {
       const line = beam();
       if (!strips.some((v) => now - v.at < 2500 && Math.abs(v.a - line.a) < 0.2)) strips.push(line);
     } else if (e.type === 'breathEnd' && e.with !== null) broke = { at: now, x: e.x, y: e.y };
@@ -532,7 +544,7 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
     const { x, y, a } = beam();
     const grow = Math.min(1, age / 130);
     const thin = Math.min(1, (BREATH.blowMs - age) / 160);
-    const long = 620 * grow;
+    const long = reach * grow;
     const beat = calm ? 1 : 1 + Math.sin(now / 38) * 0.07;
     const wide = (joint ? 1.35 : 1) * thin * beat * broad;
     const [edge, mid] = joint ? [MOON, '#c5d0ff'] : [JADE, '#96f2d7'];
@@ -566,13 +578,13 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
     }
     g.fillStyle = edge;
     g.globalAlpha = 0.4;
-    taper(g, 48 * wide, 104 * wide, long);
+    taper(g, 48 * wide, 104 * wide * fan, long);
     g.globalAlpha = 0.95;
-    taper(g, 34 * wide, 70 * wide, long);
+    taper(g, 34 * wide, 70 * wide * fan, long);
     g.fillStyle = mid;
-    taper(g, 24 * wide, 52 * wide, long);
+    taper(g, 24 * wide, 52 * wide * fan, long);
     g.fillStyle = '#f1fff9';
-    taper(g, 14 * wide, 33 * wide, long);
+    taper(g, 14 * wide, 33 * wide * fan, long);
     // 줄기를 타고 달려가는 결
     if (!calm)
       for (let i = 0; i < 16; i++) {
@@ -614,7 +626,7 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
     if (dark > 0) {
       g.save();
       clip(g);
-      g.fillStyle = `rgba(10,20,40,${0.6 * dark})`;
+      g.fillStyle = `rgba(10,20,40,${0.6 * dark * (young ? form * 0.3 : 1)})`;
       g.fillRect(ARENA.left, ARENA.top, 400, 500);
       g.restore();
     }
@@ -647,6 +659,31 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
     const pull = phase === 'in' ? Math.min(1, age / BREATH.inhaleMs) : 0;
     // 뿜는 힘에 몸이 밀린다
     const kick = phase === 'out' && !calm ? 3 + Math.sin(now / 24) * 1.6 : pull * -4;
+    if (young) {
+      const glow = phase === 'in' ? pull : phase === 'out' ? 1 : charged * 0.6;
+      // 재채기하고 제가 놀란다
+      const jump =
+        form === 0 && phase === 'hush' && !calm ? Math.sin(((age % 400) / 400) * Math.PI) : 0;
+      const px = x - Math.cos(a) * kick * (form === 0 ? 1.8 : 1);
+      drawPet(g, m.def.emoji, px, y - 16 - jump * 16, now, {
+        size: (m.def.size / (1 + form * 0.08)) * (1 + pull * 0.16),
+        form,
+        glow: m.def.glow,
+        coat: m.def.coat ?? null,
+        ribbon: m.def.ribbon ?? null,
+        rank: m.def.rank,
+        face: f || m.mode === 'stand' ? head : face,
+        moving,
+      });
+      if (glow > 0) {
+        const at = { x: px + head * m.def.size * 0.35, y: y - 14 - jump * 16 };
+        g.globalAlpha = 0.75 * glow;
+        disc(g, at.x, at.y, 3 + 4 * glow, f && f.with !== null ? MOON : '#63e6be');
+        disc(g, at.x, at.y, 1.5 + 2 * glow, '#f1fff9');
+        g.globalAlpha = 1;
+      }
+      return;
+    }
     drawSkyDragon(g, x - Math.cos(a) * kick, y, now, {
       face: f ? head : face,
       head,

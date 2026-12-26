@@ -1173,6 +1173,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
             drawPet(g, look.emoji, at.x, at.y + 4, now, {
               ...at,
               ...look,
+              whole: true,
               ...(look.soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
             }),
         });

@@ -179,7 +179,9 @@ export function createLoading(
         });
       for (const [i, pet] of trip.guards.slice(0, 3).entries()) {
         const k = 1 + (pet.size - 24) * 0.06;
-        drawPet(g, pet.emoji, 292 - i * 46, 500 + i * 6, now, { ...pet, size: 30 * k, face: -1 });
+        // 다 자란 펫도 수레꾼과 단추를 덮지 않는다
+        const size = Math.min(30 * k, 52 / (1 + (pet.form ?? 0) * 0.08));
+        drawPet(g, pet.emoji, 292 - i * 46, 500 + i * 6, now, { ...pet, size, face: -1 });
       }
       if (layers < trip.least || trip.hint) textAt(g, label('load'), 180, 530, 15, '#3b2a1e');
       g.globalAlpha = layers >= trip.least ? 1 : 0.4;

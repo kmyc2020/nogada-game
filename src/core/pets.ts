@@ -616,7 +616,7 @@ export function rollPets(
 
 // ── 자라면 달라지는 모습과 새 힘 (M9-04) ─────────────────────
 
-/** 지금까지 자란 횟수(전설 둘, 초전설 셋까지) */
+/** 지금까지 자란 횟수(전설 둘, 초전설 넷까지) */
 export const petForm = (data: GameData, pet: Pet): number => {
   const level = petLevel(data, pet);
   return (data.pets.grades[petGrade(pet.def)].grow ?? []).filter((n) => n <= level).length;

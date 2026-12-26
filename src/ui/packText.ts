@@ -29,6 +29,7 @@ const labels: Record<string, string> = {
   huh: '…어?',
   took: '{s}초',
   'tip.max': '모두 내보내세요',
+  'tip.big': '금빛 단추를 꾹 누르면 큰 재주!',
   'tip.hold': '하얀 단추를 꾹 눌러요',
   'tip.holdKey': 'G 키를 눌러요',
   dragon: '물빛 용',

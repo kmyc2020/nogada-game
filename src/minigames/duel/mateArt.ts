@@ -112,7 +112,7 @@ export function feelOf(
 
 /** 소리를 냈으면 true. 아니면 싸움의 소리표로 */
 export function hearMate(e: DuelEvent, who: MateDef | null, held = false): boolean {
-  if (hearHold(e, held) || hearBreath(e)) return true;
+  if (hearHold(e, held) || hearBreath(e, who?.form)) return true;
   switch (e.type) {
     case 'hit':
       if (e.burn) return false;
@@ -728,6 +728,7 @@ export function createMateShow(
     const { emoji, glow, rank, form = 0, coat = null, ribbon = null } = m.def;
     drawPet(g, emoji, s.me.x, s.me.y + 6, now, {
       ...{ glow, rank, form, coat, ribbon },
+      whole: true,
       size: 46,
       face: s.foe.x - s.me.x,
       moving: s.me.moving,
@@ -917,7 +918,7 @@ export function createMateShow(
         const size = 28 / Math.max(tall, wide);
         drawPup(g, m.def.pup, 0, (tall * size) / 2, 0, { k: k * size, bare: true });
       } else if (isMoon(m.def)) drawMoonFace(g, calm ? 0 : now);
-      else if (m.def.breath) {
+      else if (m.def.breath && (m.def.form ?? 0) >= 3) {
         g.save();
         g.translate(-3, 3);
         g.scale(0.92, 0.92);

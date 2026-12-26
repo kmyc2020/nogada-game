@@ -2,6 +2,7 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
+import { winTogether } from './nod';
 import { growPup, pupBlock, rememberWin } from './pupGrow';
 import { anyHurt, cureOf, healBlock, healed, isDown, restPets } from './petHeal';
 import {
@@ -414,6 +415,7 @@ function remember(draft: GameState, ctx: HandlerContext, result: FightResult, fo
   if (result.outcome !== 'won') return;
   const stood = (result.mates ?? []).filter((m) => m.out && m.hp > 0).map((m) => m.no);
   for (const deed of rememberWin(draft, foes, stood)) ctx.emit({ type: 'pet/deed', ...deed });
+  for (const no of winTogether(draft, stood)) ctx.emit({ type: 'pet/nod', no });
 }
 
 /** 싸움의 결과를 적고, 무기의 갈래가 한 단 자랐으면 알린다(M9-20b) */

@@ -507,6 +507,7 @@ export function createHomeScene(host: HTMLElement, opts: HomeSceneOptions): Home
           }
           drawPet(g, def.emoji, p.x, p.y + 2, lying ? 0 : clock, {
             ...def,
+            whole: true,
             face: p.face,
             moving: p.mode === 'walk' && p.path.length > 0,
           });

@@ -411,7 +411,7 @@ export const windowText = {
     level: (n: number) => `Lv.${n}`,
     levelOf: (n: number, cap: number) => `Lv.${n} / ${cap}`,
     grown: '끝까지 자랐어요!',
-    /** 전설부터 세 번까지 자란다(M9-04) */
+    /** 전설은 두 번, 초전설은 네 번 자란다(M9-04·80b) */
     grow: {
       title: '자라면 얻는 힘',
       burst: '함께 쓰는 큰 재주',
@@ -439,6 +439,11 @@ export const windowText = {
       coming: (sky: string) => `내일: ${sky}`,
       cried: (sky: string) => `용이 울었어요! 내일은 ${sky}`,
       rest: (day: number) => `${day}일째에 다시 부를 수 있어요`,
+      /** 용의 인정(M9-80b) */
+      nod: (name: string, wins: number, need: number) =>
+        wins >= need
+          ? `🤝 ${withJosa(name, '을', '를')} 인정했어요. 숨결을 맞춰 쏴요`
+          : `🤝 ${withJosa(name, '과', '와')} 함께 이긴 싸움 ${wins}/${need}`,
     },
     past: '해 조각 1',
     raise: (cap: number) => `상한 Lv.${cap}로`,

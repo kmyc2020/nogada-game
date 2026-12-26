@@ -2766,7 +2766,7 @@ export const petSchema = z.strictObject({
   /** 좋아하는 것: 시장 분류 또는 물건 */
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
   /** 전설부터: 자랄 때마다(등급의 grow 레벨) 하나씩 붙는 새 힘 */
-  grow: z.array(petGift).max(3).optional(),
+  grow: z.array(petGift).max(4).optional(),
   /** 전설부터: 큰 재주(M9-05) */
   burst: petBurst.optional(),
   /** 전설부터: 하루 한 번 큰 부탁(M9-05 ②) */
@@ -2907,7 +2907,7 @@ const petGrade = z.strictObject({
   /** 걸음과 재주 부리러 달려가는 빠르기(M9-04) */
   pace: positive,
   /** 모습이 달라지고 새 힘이 붙는 레벨(M9-04) */
-  grow: z.array(z.number().int().positive()).max(3).optional(),
+  grow: z.array(z.number().int().positive()).max(4).optional(),
   /** 펫 장수에게 파는 값 */
   price: z.number().int().positive(),
   /** 일터에 두면 하는 일(일꾼 한 명 = 1). steps의 다섯 레벨 값 */

@@ -25,6 +25,17 @@ export const HOLD = {
 /** 남은 시간이 이만큼일 때 째깍 */
 const TICKS = [1000, 667, 333] as const;
 
+/** 시간을 멈추는 펫의 힘 */
+export interface HoldPower {
+  ms: number;
+  /** 곁에서 저절로 차는 시간 */
+  fillMs: number;
+  /** 달 자국 하나마다 더 터지는 피해. 누가 어떻게 때렸든 같다 */
+  mark?: number;
+  /** 돌려세운 불덩이 하나. 없으면 `HOLD.fire` */
+  fire?: number;
+}
+
 export interface HoldMark {
   /** 적의 한가운데에서 본 자리 */
   x: number;
@@ -48,6 +59,8 @@ export interface Hold {
   turned: Spot[];
   popped: number;
   ticks: number;
+  mark: number;
+  fire: number;
 }
 
 export type HoldEvent =
@@ -63,8 +76,9 @@ export type HoldEvent =
 
 const tell = (s: DuelState, e: DuelEvent) => s.events.push(e);
 
-export function startHold(s: DuelState, i: number, ms: number, from: Spot): void {
-  const base = { popped: 0, ticks: 0, marks: [], turned: [] };
+export function startHold(s: DuelState, i: number, power: HoldPower, from: Spot): void {
+  const { ms, mark = 0, fire = HOLD.fire } = power;
+  const base = { popped: 0, ticks: 0, marks: [], turned: [], mark, fire };
   s.hold = { ...base, i, from: { ...from }, phase: 'leap', at: s.t, left: ms, full: ms };
   tell(s, { type: 'holdLeap', i });
 }
@@ -83,8 +97,9 @@ export function stamp(
 ): void {
   const h = s.hold!;
   if (!catching(h)) return;
-  h.marks.push({ x: x - s.foe.x, y: y - s.foe.y, hit, by });
-  tell(s, { type: 'holdMark', x, y, hit, by, heavy });
+  const all = hit + h.mark;
+  h.marks.push({ x: x - s.foe.x, y: y - s.foe.y, hit: all, by });
+  tell(s, { type: 'holdMark', x, y, hit: all, by, heavy });
 }
 
 /** 칼이 닿은 불덩이를 적 쪽으로 돌려세운다. 하나에 한 번 */
@@ -122,8 +137,12 @@ export function holdFoe(s: DuelState, dtMs: number, rate: number): void {
 }
 
 /** 풀릴 때 한 번에 줄 피해 */
-export const release = (h: Pick<Hold, 'marks' | 'turned'>): number =>
-  Math.round((h.marks.reduce((n, v) => n + v.hit, 0) + HOLD.fire * h.turned.length) * HOLD.mul);
+export const release = ({
+  marks,
+  turned,
+  fire = HOLD.fire,
+}: Pick<Hold, 'marks' | 'turned'> & { fire?: number }): number =>
+  Math.round((marks.reduce((n, v) => n + v.hit, 0) + fire * turned.length) * HOLD.mul);
 
 /** 자국 하나가 터지는 간격. 많아도 모두 1.2초 안 */
 export const popEvery = (h: Hold): number =>

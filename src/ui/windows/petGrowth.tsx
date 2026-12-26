@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { petBurst, petGrowth, petLevel, type Pet, type PetLook } from '../../core/pets';
 import type { GameData } from '../../data';
-import { drawPet } from '../../gfx/pet';
+import { drawPet, isGrand } from '../../gfx/pet';
 import { windowText } from '../windowText';
 
 const ty = windowText.yard;
@@ -13,7 +13,16 @@ export function Portrait({ look }: { look: PetLook }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { emoji, ribbon, glow, form, rank, coat, pup } = look;
   // 다 자란 강아지는 칸을 넘칠 만큼 크다
-  const size = !pup || pup === 'pup' ? 58 : pup === 'friend' ? 50 : 42;
+  const grand = isGrand(emoji, form);
+  const size = grand
+    ? emoji === '🐲'
+      ? 26
+      : 30
+    : !pup || pup === 'pup'
+      ? 58
+      : pup === 'friend'
+        ? 50
+        : 42;
   useEffect(() => {
     const canvas = ref.current!;
     const g = canvas.getContext('2d')!;
@@ -23,8 +32,9 @@ export function Portrait({ look }: { look: PetLook }) {
     const draw = (now: number) => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, BOX, BOX);
-      drawPet(g, emoji, BOX / 2, BOX * 0.55, now, {
+      drawPet(g, emoji, BOX / 2, BOX * (grand ? 0.74 : 0.55), now, {
         size,
+        whole: true,
         ribbon,
         glow,
         form,
@@ -36,7 +46,7 @@ export function Portrait({ look }: { look: PetLook }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [emoji, ribbon, glow, form, rank, coat, pup, size]);
+  }, [grand, emoji, ribbon, glow, form, rank, coat, pup, size]);
   return <canvas ref={ref} style={{ width: `${BOX}px`, height: `${BOX}px` }} />;
 }
 
