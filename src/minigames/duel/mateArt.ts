@@ -1,6 +1,6 @@
 /** 내보낸 펫들의 그림과 손맛(M9-70): 저마다 다른 몸짓, 펫 단추, 적의 눈, 큰 글자, 소리 */
 import { cue } from '../../audio/cue';
-import { ARENA, type DuelEvent, type DuelState } from '../../core/duel';
+import { ARENA, type DuelEvent, type DuelState, type Spot } from '../../core/duel';
 import {
   GLOW_MS,
   isBehind,
@@ -278,7 +278,7 @@ export function createMateShow(
     word = { at: now, text: label(key), size, color };
   };
   const number = (x: number, y: number, n: number, color: string, size = 14) =>
-    numbers.push({ x, y, text: String(n), color, at: now, size });
+    numbers.push({ x, y, text: String(Math.max(1, Math.round(n))), color, at: now, size });
   const bitten = (e: { i: number; x: number; amount: number }) => {
     const { x, y } = s.foe;
     const side = e.x < x ? -1 : 1;
@@ -514,6 +514,8 @@ export function createMateShow(
       size: m.def.size / (1 + form * 0.08),
       form,
       glow: m.def.glow,
+      coat: m.def.coat ?? null,
+      ribbon: m.def.ribbon ?? null,
       rank: m.def.rank,
       face,
       moving,
@@ -716,7 +718,20 @@ export function createMateShow(
     // 한꺼번에!가 도는 동안 나가 있던 펫은 가로지르러 갔다
     if (hush > 0.5 && out()) return;
     const order = [...pack.mates.keys()].sort((a, b) => pack.mates[a]!.y - pack.mates[b]!.y);
-    for (const i of order) if (hides(pack.mates[i]!) === back) drawOne(g, i);
+    for (const i of order) if (i !== pack.riding && hides(pack.mates[i]!) === back) drawOne(g, i);
+  }
+
+  /** 나를 태운 펫. 등에 앉은 나보다 먼저 그린다 */
+  function drawMount(g: Ctx): void {
+    const m = pack.mates[pack.riding];
+    if (!m) return;
+    const { emoji, glow, rank, form = 0, coat = null, ribbon = null } = m.def;
+    drawPet(g, emoji, s.me.x, s.me.y + 6, now, {
+      ...{ glow, rank, form, coat, ribbon },
+      size: 46,
+      face: s.foe.x - s.me.x,
+      moving: s.me.moving,
+    });
   }
 
   /** 적의 눈: 보는 쪽으로 눈동자가 가고, 흰자가 아래에서부터 주황으로 차오른다(눈치) */
@@ -776,7 +791,15 @@ export function createMateShow(
     const age = now - total.at;
     if (age < 120 && !calm) {
       g.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 120)})`;
-      g.fillRect(ARENA.left, ARENA.top, ARENA.right - ARENA.left, ARENA.bottom - ARENA.top);
+      g.beginPath();
+      g.roundRect(
+        ARENA.left - 6,
+        ARENA.top - 6,
+        ARENA.right - ARENA.left + 12,
+        ARENA.bottom - ARENA.top + 12,
+        30,
+      );
+      g.fill();
     }
     if (age >= 1100) return;
     const grow = calm || age > 160 ? 1 : 1.5 - (age / 160) * 0.5;
@@ -834,7 +857,8 @@ export function createMateShow(
   /** 지금 큰 글자가 떠 있으면 적 이름표는 비킨다 */
   const talking = () => now - word.at < WORD_MS;
 
-  function drawButtons(g: Ctx): void {
+  /** place: 싸움터의 자리를 단추를 그리는 자리로 */
+  function drawButtons(g: Ctx, place: (p: Spot) => Spot = (p) => p): void {
     if (opts.wait?.()) return;
     for (const [i, m] of pack.mates.entries()) {
       const b = controls.mateSpot(i);
@@ -846,7 +870,9 @@ export function createMateShow(
       const gold = m.zeal >= 1 && !gone;
       const beat =
         (red || gold) && !calm ? 1 + 0.08 * Math.max(0, Math.sin((now / 1200) * TAU * 2)) : 1;
-      const hidden = [s.me, s.foe].some((v) => Math.hypot(v.x - b.x, v.y - b.y) < b.r + 14);
+      const hidden = [s.me, s.foe]
+        .map(place)
+        .some((v) => Math.hypot(v.x - b.x, v.y - b.y) < b.r + 14);
       g.save();
       g.translate(b.x, b.y);
       g.scale(pop * beat, pop * beat);
@@ -898,7 +924,11 @@ export function createMateShow(
         drawDragonHead(g, calm ? 0 : now, {}, true);
         g.restore();
       } else if (m.def.rank >= 3)
-        drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
+        drawPet(g, m.def.emoji, 0, 1, now, {
+          size: 24,
+          glow: m.def.glow,
+          coat: m.def.coat ?? null,
+        });
       else {
         g.font = `26px system-ui, sans-serif`;
         g.textAlign = 'center';
@@ -930,7 +960,8 @@ export function createMateShow(
         disc(g, b.x - b.r * 0.8, b.y - b.r * 0.6, 8, '#3b2a1e');
         textAt(g, String(i + 1), b.x - b.r * 0.8, b.y - b.r * 0.6, 12, '#fff', false);
       }
-      if (opts.teach)
+      // 위의 단추들은 아래 단추에 글이 덮여서 맨 아래 것에만 적는다
+      if (opts.teach && i === 0)
         textAt(g, label(isOut ? 'callBack' : 'sendOut'), b.x, b.y + b.r + 9, 12, '#fff', false);
     }
     // 용의 눈은 옆 단추에 가리지 않게 맨 위에
@@ -938,12 +969,12 @@ export function createMateShow(
   }
 
   /** 맞으면 가장자리가 붉다 */
-  function drawEdge(g: Ctx): void {
+  function drawEdge(g: Ctx, width = 360, height = 640): void {
     const k = 1 - (now - hurtAt) / 250;
     if (k <= 0) return;
     g.strokeStyle = `rgba(212,61,61,${0.55 * k})`;
     g.lineWidth = 16;
-    g.strokeRect(0, 0, 360, 640);
+    g.strokeRect(0, 0, width, height);
   }
 
   return {
@@ -951,6 +982,7 @@ export function createMateShow(
     tick,
     under,
     drawMates,
+    drawMount,
     drawEye,
     drawAll,
     drawWords,

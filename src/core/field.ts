@@ -410,6 +410,8 @@ export interface FightResult {
   bombs: number;
   /** 맞은 수. 이어 달리기의 기록이 된다(M8-11b) */
   hits?: number;
+  /** 싸운 펫의 남은 체력(0~1)과, 한 번이라도 나갔는지(M9-73) */
+  mates?: readonly { no: number; hp: number; out: boolean }[];
 }
 
 /** 싸움의 결과가 말이 되는지 보고 체력·먹은 것을 적는다(초안을 바꾼다). 아니면 까닭 */
@@ -428,6 +430,9 @@ export function applyFight(
   if (!count(result.hits ?? 0, 9999)) return 'invalid-result';
   if (!Number.isFinite(hp) || hp < 0 || hp > maxHpOf(draft, data)) return 'invalid-result';
   if ((outcome === 'lost') !== hp <= 0) return 'invalid-result';
+  for (const m of result.mates ?? [])
+    if (!Number.isFinite(m.hp) || m.hp < 0 || m.hp > 1 || !fights(draft, data, m.no))
+      return 'invalid-result';
   const eaten = out.belt.splice(0, ate);
   for (const id of eaten) if (!eat(id, 1)) return 'invalid-result';
   if (bombs > 0 && !eat(data.jobs.explore.params.bombItem, bombs)) return 'invalid-result';
@@ -440,8 +445,19 @@ export function applyFight(
   if (style && outcome === 'won') practice(draft, data, style, kind);
   wearByFight(draft, data, { kind, lost: outcome === 'lost', hurt });
   out.hp = Math.ceil(hp);
+  for (const { no, hp: left } of result.mates ?? [])
+    draft.pets.owned.find((p) => p.no === no)!.hp = left > 0 ? Math.max(0.01, roundHp(left)) : 0;
+  if (result.mates?.some((m) => m.out)) draft.stats[PACK_STAT] = (draft.stats[PACK_STAT] ?? 0) + 1;
   return null;
 }
+const roundHp = (n: number) => Math.round(n * 100) / 100;
+/** 펫을 내보내 싸운 횟수. 처음 몇 번은 어떻게 하는지 알려 준다 */
+export const PACK_STAT = 'pack.fights';
+/** 이 펫이 싸움터에 있을 수 있나: 데리고 다니거나 하늘에서 따라온다 */
+const fights = (state: GameState, data: GameData, no: number): boolean => {
+  const own = state.pets.owned.find((p) => p.no === no);
+  return !!own && (state.pets.with.includes(no) || !!data.petById[own.kind]!.soar);
+};
 
 /** 배낭에 넣는다(초안을 바꾼다) */
 export function intoBag(

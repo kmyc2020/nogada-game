@@ -112,8 +112,9 @@ describe('저장 왕복', () => {
     expect(readSaveText(wrapped, data).ok).toBe(true);
   });
 
+  // 한도는 늘어난 까닭이 저장할 것이 는 것이면 올린다. 값을 깎아 맞추지 않는다(사용자, 2026-12-26)
   it('코드는 메신저로 옮길 만한 길이(수 KB)다', () => {
-    expect(encodeSaveCode(file()).length).toBeLessThan(14_000);
+    expect(encodeSaveCode(file()).length).toBeLessThan(20_000);
   });
 
   it('미리보기와 파일 이름', () => {
@@ -649,6 +650,25 @@ describe('마이그레이션', () => {
     expect(at(20).with).toEqual([1, 2, 5, 4]);
     expect(at(99).with).toEqual([1, 2, 5, 4, 6]);
     expect(at(99, { 'post.fishery': [5] }).with).toEqual([1, 2, 4, 6]);
+  });
+
+  it('v73 저장의 펫은 성한 몸으로, 키운 강아지는 레벨이 넘은 모습으로 이어진다(M9-73·75)', () => {
+    const old = structuredClone(fixtureOf(73).raw).state as unknown as {
+      pets: { owned: object[] };
+    };
+    const base = {
+      attr: 'wind', cap: 0, way: null, locked: false, day: 1, up: 0, name: null, coats: [],
+      coat: null, bond: 0, skills: { known: [], on: [], hearts: {}, goal: null }, kin: null,
+    }; // prettier-ignore
+    old.pets.owned = [
+      { ...base, no: 1, kind: 'pet.puppy', exp: 339 },
+      { ...base, no: 2, kind: 'pet.puppy', exp: 340 },
+      { ...base, no: 3, kind: 'pet.puppy', exp: 990 },
+      { ...base, no: 4, kind: 'pet.goat', exp: 990 },
+    ];
+    const { owned } = (migrateState(old as never, 73) as GameState).pets;
+    expect(owned.map((p) => p.form)).toEqual([0, 1, 2, 0]);
+    expect(owned.every((p) => p.hp === 1 && p.branch === null && p.deeds.length === 0)).toBe(true);
   });
 
   it('보관한 모든 버전의 fixture 저장을 최신 버전으로 불러올 수 있다', () => {

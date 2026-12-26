@@ -159,6 +159,7 @@ export function postBlock(
   if (state.jobs.active) return 'job-in-progress';
   if (pet.def.soar) return 'already-done';
   if (postId === null) return postAt(state, no) === null ? 'already-done' : null;
+  if (pet.own.hp <= 0) return 'pet-down';
   const post = postOf(data, postId);
   if (!post) return 'unknown-worksite';
   if (!isPostOpen(state, data, post)) return 'locked';

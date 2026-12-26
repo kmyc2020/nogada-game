@@ -550,6 +550,13 @@ export function createDuelScene(
     return Math.atan2(at.y - s.me.y, at.x - s.me.x);
   }
 
+  /** 싸움터의 자리가 화면의 어디인가 */
+  function onScreen(p: Spot): Spot {
+    if (!screen || !field) return p;
+    const { x, y } = screen.inverse().multiply(field).transformPoint(new DOMPoint(p.x, p.y));
+    return { x, y };
+  }
+
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
     if (opts.mates?.wait?.()) controls.mates = [];
@@ -1795,6 +1802,7 @@ export function createDuelScene(
   const saddle = () => 17 + (s.me.moving ? Math.abs(Math.sin(now / 85)) * 5 : 0);
   function drawMe(g: CanvasRenderingContext2D) {
     if (!isMounted(s)) return paintHero(g);
+    mates?.drawMount(g);
     g.save();
     g.translate(0, -saddle());
     paintHero(g);
@@ -2175,8 +2183,8 @@ export function createDuelScene(
     }
     bar(g, 38, `${weapon.emoji} ${label('me')}`, s.me.hp, s.me.maxHp, '#2f9e6e');
     drawControls(g);
-    mates?.drawButtons(g);
-    mates?.drawEdge(g);
+    mates?.drawButtons(g, onScreen);
+    mates?.drawEdge(g, view.width, view.height);
     const flash = opts.grand && !calm && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
     if (flash > 0) {
       g.fillStyle = `rgba(255,255,255,${0.85 * flash})`;
@@ -2215,6 +2223,12 @@ export function createDuelScene(
       vital: s.vital,
       threats: threats(plan, s),
       open: foeIsOpen(plan, s),
+      mates: s.pack?.mates.map((m) => ({
+        id: m.def.id,
+        mode: m.mode,
+        hp: m.hp / m.def.maxHp,
+        zeal: m.zeal,
+      })),
     }),
   };
 }

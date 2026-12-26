@@ -40,6 +40,7 @@ import {
   type MateOrder,
   type Pack,
   type PackHands,
+  type MateGifts,
   type PackKit,
 } from './duelMate';
 import { lifeOf, type BreathEvent } from './breath';
@@ -597,6 +598,8 @@ export interface DuelState {
   } | null;
   /** 내보내고 불러들이는 펫들(M9-70) */
   pack: Pack | null;
+  /** 내보낸 펫이 나에게 준 것(M9-73) */
+  grace: { shield: number; fury: number; furyUntil: number; revived: boolean };
   /** 달 토끼가 시간을 멈춘 동안(M9-80b) */
   hold: Hold | null;
   /** 아직 밟지 않은 덫 */
@@ -783,7 +786,33 @@ const handsOf = (p: DuelPlan, s: DuelState): PackHands => ({
   },
   mul: p.foe?.damage ?? 1,
   attack: foeMove(p, s).kind !== 'rest',
+  give: (gifts) => grace(p, s, gifts),
 });
+
+/** 내보낸 펫이 재주를 부리며 나에게 주는 것. 쌓이지는 않는다 */
+function grace(p: DuelPlan, s: DuelState, { strike, fury, shield, heal }: MateGifts): void {
+  const { me, foe, grace: g } = s;
+  if (denOf(p, 'buddy') > 0) {
+    refreshDash(s);
+    me.throwReadyAt = 0;
+  }
+  if (fury) {
+    g.fury = fury;
+    g.furyUntil = s.t + FURY_MS;
+  }
+  if (shield) g.shield = Math.max(g.shield, shield);
+  if (heal && me.hp < me.maxHp) mend(s, me.maxHp * heal);
+  if (!strike) return;
+  s.events.push({ type: 'after', x: foe.x, y: foe.y });
+  handsOf(p, s).hurtFoe(
+    Math.max(1, Math.round(duelWeapon(p).heavy.damage * duelGear(p).attackMul * strike)),
+  );
+}
+function mend(s: DuelState, heal: number): void {
+  const amount = Math.min(s.me.maxHp - s.me.hp, Math.max(1, Math.ceil(heal)));
+  s.me.hp += amount;
+  s.events.push({ type: 'eat', amount });
+}
 
 /** 손이 닿을 만큼 가까운 여의주 */
 const orbsBy = (s: DuelState): Spot[] =>
@@ -1389,6 +1418,7 @@ export function startDuel(p: DuelPlan): DuelState {
     pack: p.kit?.pack
       ? startPack(p.kit.pack, { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 })
       : null,
+    grace: { shield: 0, fury: 0, furyUntil: -1e9, revived: false },
     hold: null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
     vital: null,
@@ -1419,6 +1449,10 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   stepPet(p, s, dt, input.pet);
   if (s.outcome !== 'playing') return;
   if (s.pack) {
+    const boon = p.kit!.pack!.boon;
+    // 1초마다 조금씩 찬다
+    if (boon?.kind === 'regen' && Math.floor(s.t / 1000) > Math.floor((s.t - dtMs) / 1000))
+      s.me.hp = Math.min(s.me.maxHp, s.me.hp + Math.max(1, Math.round(s.me.maxHp * boon.value)));
     stepPack(s, handsOf(p, s), dtMs, input.mates ?? []);
     if ((s.outcome as DuelState['outcome']) !== 'playing') return;
   }
@@ -1507,9 +1541,10 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   }
   const cut = fend(p, s, fromX, fromY);
   if (cut === null || s.outcome !== 'playing') return;
-  const boon = pet?.boon;
-  if (s.pet && s.pet.shield > 0) {
-    s.pet.shield -= 1;
+  const boon = pet?.boon ?? p.kit?.pack?.boon;
+  const guard = s.pet && s.pet.shield > 0 ? s.pet : s.grace;
+  if (guard.shield > 0) {
+    guard.shield -= 1;
     me.safeUntil = s.t + p.config.player.safeMs;
     s.events.push({ type: 'ward', x: me.x, y: me.y });
     return;
@@ -1542,8 +1577,8 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     me.hp = Math.max(1, Math.round(me.maxHp * talents.endure));
     me.safeUntil = s.t + (denOf(p, 'blaze') > 0 ? BLAZE_MS : p.config.player.safeMs * 1.5);
     s.events.push({ type: 'rise' });
-  } else if (boon?.kind === 'revive' && s.pet && !s.pet.revived) {
-    s.pet.revived = true;
+  } else if (boon?.kind === 'revive' && !(s.pet ?? s.grace).revived) {
+    (s.pet ?? s.grace).revived = true;
     me.hp = Math.max(1, Math.round(me.maxHp * boon.value));
     me.safeUntil = s.t + p.config.player.safeMs * 2;
     s.events.push({ type: 'revive' });
@@ -1667,7 +1702,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   if (s.t - me.dashBufferedAt <= DASH_BUFFER_MS && s.t >= me.dashReadyAt && !me.dash) {
     me.dashBufferedAt = -1e9;
     if (isMounted(s)) {
-      s.pet!.riding = false;
+      if (s.pet) s.pet.riding = false;
+      if (s.pack) s.pack.riding = -1;
       s.events.push({ type: 'dismount' });
     }
     const a = me.moving ? Math.atan2(my, mx) : Math.atan2(me.y - mark.y, me.x - mark.x);
@@ -1933,6 +1969,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
         duelGear(p).attackMul *
         denPower(p, s) *
         (s.pet && s.t < s.pet.furyUntil ? 1 + s.pet.fury : 1) *
+        (s.t < s.grace.furyUntil ? 1 + s.grace.fury : 1) *
         (isMounted(s) ? 1 + p.kit!.ride!.power : 1) *
         (s.pack ? backMul(s, open) : open) *
         (curled ? guardMul : 1),
@@ -2601,12 +2638,13 @@ function stepPet(p: DuelPlan, s: DuelState, dt: number, use: boolean): void {
 /** 탄 펫은 내 발치에 있다 */
 const MOUNT_Y = 6;
 /** 지금 등에 타고 있는지. 한 걸음에 움직이는 만큼은 떨어져 있어도 탄 것으로 본다 */
-export const isMounted = ({ pet, me }: DuelState): boolean =>
-  !!pet?.riding &&
-  !pet.rushing &&
-  !pet.burst &&
+export const isMounted = ({ pet, pack, me }: DuelState): boolean =>
   !me.dash &&
-  Math.hypot(pet.x - me.x, pet.y - MOUNT_Y - me.y) < 16;
+  ((!!pack && pack.riding >= 0) ||
+    (!!pet?.riding &&
+      !pet.rushing &&
+      !pet.burst &&
+      Math.hypot(pet.x - me.x, pet.y - MOUNT_Y - me.y) < 16));
 
 /** 재주에 이어 때리기까지와, 신난 동안(M9-04) */
 const AFTER_MS = 420;

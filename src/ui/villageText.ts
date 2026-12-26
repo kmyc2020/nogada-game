@@ -257,6 +257,8 @@ export const villageText = {
   pets: {
     friend: (name: string) => `${name}, 이제 친구예요! 마을의 동료 마당에서도 만나요.`,
     leveled: (name: string, n: number) => `${name}, 이제 Lv.${n}이에요!`,
+    /** 펫이 처음 쓰러졌다(M9-73) */
+    fell: (cure: string) => `달래가 넣어 둔 ${cure} 한 병이 있다. "너 말고 얘 거야."`,
     closer: (name: string) => `${name}, 조금 친해졌어요. 또 먹이를 주러 가요.`,
     reaped: (emoji: string, name: string) => `${emoji} ${name} 덕분에 조금 더 거뒀어요.`,
     brought: (name: string, items: string) => `${name}: ${items} 더 가져왔어요!`,

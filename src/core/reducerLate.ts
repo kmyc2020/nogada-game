@@ -2,6 +2,7 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
+import { anyHurt, cureOf, healBlock, healed, isDown, restPets } from './petHeal';
 import {
   animalDef,
   flowerDef,
@@ -326,6 +327,7 @@ import {
   widen,
   petCap,
   petOf,
+  petsOf,
   nextYard,
   rollPets,
   foodXp,
@@ -395,12 +397,24 @@ const eatFrom = (draft: GameState, data: GameData) => (itemId: string, qty: numb
   return true;
 };
 
+/** 펫이 처음 쓰러지면 달래가 보따리에 넣어 둔 부활약이 나온다(M9-73) */
+function firstDown(draft: GameState, ctx: HandlerContext): void {
+  const down = petsOf(draft, ctx.data).find((p) => isDown(p.own));
+  if (!down || draft.stats[DOWN_STAT]) return;
+  draft.stats[DOWN_STAT] = 1;
+  const itemId = cureOf(down);
+  addToInventory(draft.inventory, itemId, 1);
+  ctx.emit({ type: 'pet/first-down', no: down.own.no, itemId });
+}
+const DOWN_STAT = 'pet.down';
+
 /** 싸움의 결과를 적고, 무기의 갈래가 한 단 자랐으면 알린다(M9-20b) */
 function fought(draft: GameState, ctx: HandlerContext, ...rest: Tail<typeof applyFight>) {
   const { data } = ctx;
   const tiers = () => data.gear.paths.list.map((x) => pathTier(draft, data, x.id));
   const before = tiers();
   const wrong = applyFight(draft, data, ...rest);
+  if (!wrong) firstDown(draft, ctx);
   if (!wrong)
     tiers().forEach((tier, i) => {
       if (tier > before[i]!)
@@ -529,6 +543,7 @@ function healBy(draft: GameState, data: GameData, share: number): void {
   const out = draft.fields.out!;
   const max = maxHpOf(draft, data);
   out.hp = Math.min(max, out.hp + Math.round(max * share));
+  restPets(draft, data);
 }
 
 /** 힘 하나를 얻는다. 체력이 늘면 는 만큼 바로 낫는다 */
@@ -937,6 +952,17 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (draft.jobs.active) return ctx.reject('job-in-progress');
     draft.pets.with = bestTeam(ctx.before, ctx.data);
     ctx.emit({ type: 'pet/teamed', pets: draft.pets.with.length });
+  },
+  'pet/heal': (draft, { pet: no }, ctx) => {
+    const { data, before } = ctx;
+    const block = healBlock(before, data, no);
+    if (block) return ctx.reject(block);
+    const pet = petOf(before, data, no)!;
+    const itemId = cureOf(pet);
+    const hp = healed(pet.own);
+    removeFromInventory(draft.inventory, itemId, 1);
+    draft.pets.owned.find((p) => p.no === no)!.hp = hp;
+    ctx.emit({ type: 'pet/healed', no, itemId, hp, up: isDown(pet.own) });
   },
   'pet/tonic': (draft, _action, ctx) => {
     const block = tonicBlock(ctx.before, ctx.data);
@@ -1431,6 +1457,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       if (isOwnSky(before, data, door)) {
         passMinutes(draft, data, data.fields.hunts.sky.againMin);
         out.hp = maxHpOf(draft, data);
+        restPets(draft, data, true);
       } else comeHome(draft, ctx, true);
     }
   },
@@ -1504,9 +1531,10 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const { out, today } = outingOf(draft, ctx);
     if (today.rested) return ctx.reject('already-done');
     const max = maxHpOf(before, data);
-    if (out.hp >= max) return ctx.reject('nothing-here');
+    if (out.hp >= max && !anyHurt(before, data)) return ctx.reject('nothing-here');
     const heal = Math.min(max - out.hp, Math.round(max * data.fields.params.fireHeal));
     out.hp += heal;
+    restPets(draft, data);
     today.rested = true;
     ctx.emit({ type: 'field/rested', heal });
   },

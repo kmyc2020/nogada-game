@@ -81,7 +81,7 @@ export const canPull = (data: GameData, pet: Pet): boolean => {
 /** 수레를 끌 펫: 곁의 둘 가운데 약한 쪽. 센 녀석은 지킨다 */
 export const pullerOf = (state: GameState, data: GameData): Pet | null =>
   companions(state, data)
-    .filter((p) => canPull(data, p))
+    .filter((p) => p.own.hp > 0 && canPull(data, p))
     .sort((a, b) => guardMight(data, a) - guardMight(data, b))[0] ?? null;
 
 export const ownedCarts = (state: GameState): CartDef[] =>
@@ -89,6 +89,8 @@ export const ownedCarts = (state: GameState): CartDef[] =>
 
 /** 자란 단계(0부터). 전설까지는 두 번, 초전설은 세 번 */
 export function cartForm(data: GameData, pet: Pet): number {
+  // 강아지는 국을 먹고 자란 모습 그대로(M9-75)
+  if (pet.own.kind === 'pet.puppy') return Math.min(2, pet.own.form);
   const grade = petGrade(pet.def);
   if (grade === 'mythic') return petForm(data, pet);
   const { steps } = data.pets.grades[grade];
@@ -102,7 +104,7 @@ const might = (data: GameData, pet: Pet): number =>
 /** 짐을 지키는 펫. 싸움 펫만 나선다. 센 녀석이 앞에 */
 export const cartGuards = (state: GameState, data: GameData): Pet[] =>
   companions(state, data)
-    .filter((p) => cartData.fighters.includes(p.own.kind))
+    .filter((p) => p.own.hp > 0 && cartData.fighters.includes(p.own.kind))
     .sort((a, b) => might(data, b) - might(data, a));
 
 const guardMight = (data: GameData, pet: Pet): number =>

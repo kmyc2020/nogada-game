@@ -227,19 +227,21 @@ export function PetBag({ state, data, picked, onPick }: Props) {
               badge={
                 on
                   ? '✔'
-                  : def.soar
-                    ? '☁️'
-                    : at === 0
-                      ? ty.first
-                      : at > 0
-                        ? at < data.pets.company
-                          ? ty.with
-                          : ty.aid
-                        : post
-                          ? post.emoji
-                          : own.locked && (many || chosen)
-                            ? '🔒'
-                            : undefined
+                  : own.hp <= 0
+                    ? '🩹'
+                    : def.soar
+                      ? '☁️'
+                      : at === 0
+                        ? ty.first
+                        : at > 0
+                          ? at < data.pets.company
+                            ? ty.with
+                            : ty.aid
+                          : post
+                            ? post.emoji
+                            : own.locked && (many || chosen)
+                              ? '🔒'
+                              : undefined
               }
               selected={chosen ? on : own.no === picked}
               disabled={!!chosen && block !== null}

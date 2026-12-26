@@ -804,6 +804,27 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 73 },
     frost: { day: 0, logs: 0, fish: {}, sled: 0, song: 0 },
   }),
+  // v73 → v74: 펫이 저마다 싸우고 다친다(M9-73). 이미 키운 강아지는 레벨이 넘은 모습까지 이룬 것으로 치고, 갈래는 재료 없이 고른다(M9-75)
+  73: (s) => {
+    const pets = s.pets as { owned: { kind: string; exp: number }[] };
+    // 그때의 경험치 표에서 레벨 5와 10
+    const formOf = (p: { kind: string; exp: number }) =>
+      p.kind === 'pet.puppy' ? [340, 990].filter((n) => p.exp >= n).length : 0;
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 74 },
+      pets: {
+        ...pets,
+        owned: pets.owned.map((p) => ({
+          ...p,
+          hp: 1,
+          form: formOf(p),
+          branch: null,
+          deeds: [],
+        })),
+      },
+    };
+  },
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

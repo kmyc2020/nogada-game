@@ -473,7 +473,7 @@ function setOut(
 
 /** 필드에 나가 있는 동안 할 수 있는 일. 나머지는 마을에서만 한다 */
 const FIELD_ACTIONS =
-  /^(field|wander|abyss|self|debug|pin|note)\/|^(tool\/equip|pet\/take|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
+  /^(field|wander|abyss|self|debug|pin|note)\/|^(tool\/equip|pet\/(take|heal)|meal\/eat|ending\/see|job\/complete|job\/cancel)$/;
 
 /** 끝없는 굴에서도 되는 필드의 일. 땅 위의 것(줍기·길·이정표)은 손이 닿지 않는다 */
 const DEEP_ACTIONS = /^field\/(fight|door|eat|scroll|camp|walk)$/;

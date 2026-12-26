@@ -215,6 +215,11 @@ function petLines(
       const pet = data.petById[petId]!;
       return `${pet.emoji} ${(friend ? tp.friend : tp.closer)(pet.name)}`;
     }),
+    ...events.flatMap((e) =>
+      e.type === 'pet/first-down'
+        ? [`${data.itemById[e.itemId]!.emoji} ${tp.fell(data.itemById[e.itemId]!.name)}`]
+        : [],
+    ),
     // 한 번 나가서 여러 레벨 올랐으면 마지막 것만
     ...events.flatMap((e, i) => {
       if (e.type !== 'pet/leveled') return [];

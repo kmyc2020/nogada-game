@@ -535,6 +535,46 @@
     "note": "대장간에서 벼린다. 좋은 장비의 재료"
   },
   {
+    "id": "supply.pet_salve",
+    "name": "펫 고약",
+    "emoji": "🩹",
+    "category": "supply",
+    "basePrice": 30,
+    "volume": 1,
+    "tags": ["consumable"],
+    "note": "다친 펫에게 바른다"
+  },
+  {
+    "id": "supply.pet_revive",
+    "name": "들꽃 부활약",
+    "emoji": "💐",
+    "category": "supply",
+    "basePrice": 60,
+    "volume": 1,
+    "tags": ["consumable"],
+    "note": "쓰러진 흔한·레어 펫을 일으킨다"
+  },
+  {
+    "id": "supply.pet_revive_deep",
+    "name": "산삼 부활약",
+    "emoji": "🏺",
+    "category": "supply",
+    "basePrice": 1200,
+    "volume": 1,
+    "tags": ["consumable"],
+    "note": "쓰러진 에픽·전설 펫을 일으킨다"
+  },
+  {
+    "id": "supply.pet_revive_sky",
+    "name": "하늘 부활약",
+    "emoji": "🌌",
+    "category": "supply",
+    "basePrice": 20000,
+    "volume": 1,
+    "tags": ["consumable"],
+    "note": "쓰러진 초전설 펫을 일으킨다"
+  },
+  {
     "id": "supply.pal_tonic",
     "name": "동무 물약",
     "emoji": "🧪",

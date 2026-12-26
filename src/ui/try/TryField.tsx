@@ -7,8 +7,9 @@
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a).
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+import { petCare } from '../../core/petHeal';
 import { addPet, petGrade } from '../../core/pets';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
@@ -33,6 +34,7 @@ import { createGameStore } from '../../store/gameStore';
 import type { KeyValueStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
+import { installTestHooks } from '../testHooks';
 import { FieldScreen } from '../field/FieldScreen';
 import { lateText } from '../lateText';
 import { windowText } from '../windowText';
@@ -72,6 +74,34 @@ function grownPets(s: GameState, data: GameData, id: string): void {
   }
   const nos = s.pets.owned.map((p) => p.no);
   s.pets.with = [...nos.slice(before), ...nos.slice(0, before)];
+}
+
+/** 데리고 다니는 펫들과 싸우기(`?try=mates`, `?try=mates.3`): 어릴 때 · 자랐을 때 · 다 자란 전설들 · 다치고 쓰러진 펫 돌보기(M9-73) */
+const MATES = /^mates(?:\.(\d))?$/;
+const TEAMS: { door: string; level: number; kinds: string[]; hp?: number[] }[] = [
+  { door: 'boar', level: 3, kinds: ['puppy', 'goat'] },
+  { door: 'boar', level: 12, kinds: ['puppy', 'goat', 'pony'] },
+  {
+    door: 'charcoal',
+    level: 50,
+    kinds: ['puppy', 'charcoal_pig', 'tiny_spider', 'white_cub', 'baby_dragon'],
+  },
+  { door: 'boar', level: 12, kinds: ['puppy', 'goat', 'pony'], hp: [0.3, 0, 1] },
+];
+const teamOf = (id: string) => TEAMS[Number(MATES.exec(id)?.[1] ?? 1) - 1] ?? TEAMS[0]!;
+function withTeam(s: GameState, data: GameData, id: string): void {
+  const { level, kinds, hp } = teamOf(id);
+  s.pets.with = [];
+  addToInventory(s.inventory, petCare.salve.item, 2);
+  addToInventory(s.inventory, petCare.revive.rare, 1);
+  for (const [i, kind] of kinds.entries()) {
+    const def = data.petById[`pet.${kind}`]!;
+    const own = addPet(s, data, def.id, { exp: xpForLevel(data, level) });
+    own.cap = 99;
+    own.hp = hp?.[i] ?? 1;
+    if (kind === 'puppy' && level > 10) Object.assign(own, { form: 2, branch: 'b' });
+    if (!def.soar && !s.pets.with.includes(own.no)) s.pets.with.push(own.no);
+  }
 }
 
 /** 창을 닫으면 사라지는 설정 자리 */
@@ -439,19 +469,21 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     () =>
       ABYSS.test(props.fieldId ?? '')
         ? atAbyss(props.data)
-        : HUNTER.test(props.fieldId ?? '')
-          ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-          : HUNT.test(props.fieldId ?? '')
-            ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
-            : props.fieldId?.startsWith('door')
-              ? atDoor(props.data, props.fieldId)
-              : props.fieldId?.startsWith('odd')
-                ? atOdd(props.data, props.fieldId)
-                : props.fieldId?.startsWith('pet')
-                  ? atPet(props.data, props.fieldId)
-                  : rideOf(props.fieldId) in RIDES
-                    ? atRide(props.data, rideOf(props.fieldId))
-                    : null,
+        : MATES.test(props.fieldId ?? '')
+          ? atDoor(props.data, `door.${teamOf(props.fieldId!).door}`)
+          : HUNTER.test(props.fieldId ?? '')
+            ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
+            : HUNT.test(props.fieldId ?? '')
+              ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
+              : props.fieldId?.startsWith('door')
+                ? atDoor(props.data, props.fieldId)
+                : props.fieldId?.startsWith('odd')
+                  ? atOdd(props.data, props.fieldId)
+                  : props.fieldId?.startsWith('pet')
+                    ? atPet(props.data, props.fieldId)
+                    : rideOf(props.fieldId) in RIDES
+                      ? atRide(props.data, rideOf(props.fieldId))
+                      : null,
     [],
   );
   const data = useMemo(
@@ -478,11 +510,14 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
         createNewGame: () => outForTrade(data, trade),
       };
     const deep = ABYSS.test(props.fieldId ?? '');
+    const team = MATES.test(props.fieldId ?? '') ? teamOf(props.fieldId!) : null;
     const hunt = deep
       ? 'water_dragon'
       : HUNT.test(props.fieldId ?? '')
         ? huntId(props.fieldId!)
-        : null;
+        : team?.door === 'charcoal'
+          ? team.door
+          : null;
     const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
     const ready = outForWalk(data, field, outfit);
     // 높은 산은 눈 오는 날에 가 본다
@@ -491,6 +526,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     // 앞의 문을 이겨야 열리는 필드(얼음 폭포)
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
+    if (team) withTeam(ready, data, props.fieldId!);
     if (deep) ready.fields.doors['door.charcoal'] = 1;
     // 최종 보스 다섯을 모두 이긴 사람이 이어 달린다(M8-11b)
     if (props.fieldId === 'trial')
@@ -541,6 +577,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       createNewGame: () => outForWalk(data, field, outfit),
     };
   }, [round]);
+  useEffect(() => installTestHooks(context.game), [context]);
   const goHome = () => location.assign(location.pathname);
   const outcome = done?.trip?.lost ? 'lost' : 'home';
   return (

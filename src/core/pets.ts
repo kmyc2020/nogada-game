@@ -53,6 +53,13 @@ export interface OwnedPet {
   skills: { known: string[]; on: string[]; hearts: Record<string, number>; goal: string | null };
   /** 닮은 부모 둘의 종류. 새끼는 정수나 돈이 되지 않는다 */
   kin: [string, string] | null;
+  /** 남은 체력의 비율(M9-73). 1 = 가득, 0 = 쓰러짐(부활약을 써야 일어난다) */
+  hp: number;
+  /** 국을 먹고 자란 횟수와 고른 갈래(M9-75). 지금은 강아지만 쓴다 */
+  form: number;
+  branch: 'a' | 'b' | null;
+  /** 함께 이긴, 자라는 데 드는 적. 두 갈래의 적을 다 이겼으면 오갈 수 있다 */
+  deeds: string[];
 }
 
 /** 펫 장비 하나(M9-04 ②). on = 걸고 있는 펫의 번호 */
@@ -127,6 +134,10 @@ export const freshPet = (no: number, kind: string, attr: PetAttr, day: number): 
   bond: 0,
   skills: { known: [], on: [], hearts: {}, goal: null },
   kin: null,
+  hp: 1,
+  form: 0,
+  branch: null,
+  deeds: [],
 });
 
 export const PET_RANKS = ['common', 'rare', 'epic', 'legend', 'mythic'] as const;
@@ -260,6 +271,8 @@ export const petSlotStep: SettleStep = {
     for (const by of ['tonic', 'meal'] as const)
       if ((draft.pets.extra[by]?.until ?? Infinity) <= day) delete draft.pets.extra[by];
     draft.pets.with = draft.pets.with.slice(0, petSlots(draft, data));
+    // 자고 나면 다친 펫은 다 낫는다. 쓰러진 펫은 부활약을 먹어야 한다(M9-73)
+    for (const p of draft.pets.owned) if (p.hp > 0) p.hp = 1;
   },
 };
 
@@ -754,7 +767,7 @@ export const leadWith = (state: GameState, data: GameData, no: number): number[]
 
 /** 지금 등에 태워 주는 펫: 곁의 둘 가운데 앞선 전설 이상(M9-05 ③) */
 export const mountOf = (state: GameState, data: GameData): Pet | null =>
-  companions(state, data).find((p) => p.def.ride) ?? null;
+  companions(state, data).find((p) => p.def.ride && p.own.hp > 0) ?? null;
 
 /** 이 펫을 타면 그 숨은 길에 닿는지. 뛰어넘는 펫은 바위 울타리도 넘는다 */
 export const canReach = (ride: PetRide, way: RideWay): boolean =>

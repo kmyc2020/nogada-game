@@ -2501,6 +2501,34 @@
       "note": "밭에서 심을 때 쓴다"
     },
     {
+      "item": "supply.pet_salve",
+      "price": 80,
+      "job": "job.explore",
+      "desc": "다친 펫에게 바르면 체력이 60% 찹니다. 숲에서 걷는 동안에도 바를 수 있습니다.",
+      "unlock": { "grade": "grade.g1" }
+    },
+    {
+      "item": "supply.pet_revive",
+      "price": 150,
+      "job": "job.explore",
+      "desc": "싸우다 쓰러진 흔한 펫이나 레어 펫이 벌떡 일어납니다. 체력은 절반입니다.",
+      "unlock": { "grade": "grade.g1" }
+    },
+    {
+      "item": "supply.pet_revive_deep",
+      "price": 3000,
+      "job": "job.explore",
+      "desc": "쓰러진 에픽 펫이나 전설 펫이 벌떡 일어납니다. 체력은 절반입니다.",
+      "unlock": { "grade": "grade.g4" }
+    },
+    {
+      "item": "supply.pet_revive_sky",
+      "price": 50000,
+      "job": "job.explore",
+      "desc": "쓰러진 초전설 펫이 벌떡 일어납니다. 체력은 절반입니다.",
+      "unlock": { "grade": "grade.g5" }
+    },
+    {
       "item": "supply.pal_tonic",
       "price": 600,
       "job": "job.explore",

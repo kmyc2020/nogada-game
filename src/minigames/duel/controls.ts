@@ -15,6 +15,8 @@ const BUTTONS = {
   eat: { x: 219, y: 600, r: 36 },
   bomb: { x: 172, y: 487, r: 32 },
   pet: { x: 163, y: 554, r: 31 },
+  /** 걷는 동안 다친 펫에게 약 먹이기(M9-73) */
+  mend: { x: 250, y: 453, r: 28 },
   // 스틱 바로 위(왼쪽 아래 구석). 한 번 눌러 켜고 다시 눌러 끈다
   run: { x: 40, y: 462, r: 28 },
 } as const;
@@ -25,6 +27,8 @@ const MATES = [
   { x: 181, y: 490 },
   { x: 217, y: 456 },
   { x: 260, y: 435 },
+  // 펫이 다섯이면 화약이 여기로 온다
+  { x: 308, y: 430 },
 ] as const;
 const MATE_R = 23;
 /** 나가 있는 펫의 단추 */
@@ -40,6 +44,7 @@ type Role = 'stick' | ButtonId | number;
 export interface Extras {
   bomb: boolean;
   pet: boolean;
+  mend?: boolean;
   /** 마우스로 겨누고 눌러서 치는 곳(M9-96b). 없으면 마우스도 손가락과 같다 */
   aim?: boolean;
 }
@@ -77,6 +82,7 @@ const COLORS: Record<ButtonId, string> = {
   eat: '#7a5c2e',
   bomb: '#8f2f2f',
   pet: '#e3b34c',
+  mend: '#2b8a5e',
   run: '#6b6257',
 };
 const KEYS: Record<ButtonId, string> = {
@@ -86,6 +92,7 @@ const KEYS: Record<ButtonId, string> = {
   eat: 'E',
   bomb: 'R',
   pet: 'F',
+  mend: '1',
   run: 'Shift 꾹',
 };
 
@@ -178,6 +185,7 @@ export class Controls {
       if (k === 'up' || k === 'down' || k === 'left' || k === 'right') this.keyed = true;
       if (k === 'dash' && this.strides) continue;
       if (this.mates.length > 0 && this.mateKey(k)) continue;
+      if (k === 'm1' && extras.mend) this.pending.add('mend');
       if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb' || k === 'pet')
         this.pending.add(k);
       else if (k === 'item') this.pending.add('eat');
@@ -324,6 +332,11 @@ export class Controls {
     this.orders.push({ i, out });
   }
 
+  /** 약 먹이기를 눌렀나. `take` 앞에 묻는다 */
+  takeMend(): boolean {
+    return this.pending.delete('mend');
+  }
+
   /** 모아 둔 누름을 꺼내고 비운다 */
   take(): DuelInput {
     const { pending } = this;
@@ -369,7 +382,8 @@ export class Controls {
         g.arc(b.x, b.y, b.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - look.left));
         g.stroke();
       }
-      const size = id === 'attack' ? 20 : id === 'pet' ? 27 : look.title.length > 4 ? 12 : 15;
+      const size =
+        id === 'attack' ? 20 : id === 'pet' || id === 'mend' ? 27 : look.title.length > 4 ? 12 : 15;
       textAt(g, look.title, b.x, b.y - (this.touch && !look.sub ? 0 : 7), size, '#fff', false);
       if (look.sub) textAt(g, look.sub, b.x, b.y + 17, 12, '#fff', false);
       else if (!this.touch)
@@ -420,7 +434,10 @@ export class Controls {
   }
 
   private button(id: ButtonId) {
-    const b = BUTTONS[id];
+    const b =
+      id === 'bomb' && this.mates.length > 0
+        ? { ...MATES[this.mates.length]!, r: MATE_R + 1 }
+        : BUTTONS[id];
     // 달리기는 스틱처럼 왼쪽에 붙는다
     return { x: b.x + (id === 'run' ? 0 : this.dx), y: b.y + this.dy, r: b.r };
   }
@@ -430,7 +447,7 @@ export class Controls {
     let best: ButtonId | number | null = null;
     let least = mouse ? 0 : BUTTON_SLACK;
     for (const id of Object.keys(BUTTONS) as ButtonId[]) {
-      if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
+      if ((id === 'bomb' || id === 'pet' || id === 'mend') && !extras[id]) continue;
       if (id === 'run' && !this.strides) continue;
       if (this.only && !this.only.includes(id)) continue;
       const b = this.button(id);

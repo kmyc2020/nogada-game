@@ -54,5 +54,6 @@ export function ringBlock(
     team.some((no) => !state.pets.owned.some((p) => p.no === no))
   )
     return 'unknown-pet';
+  if (state.pets.owned.some((p) => p.hp <= 0 && team.includes(p.no))) return 'pet-down';
   return canSpendHours(state, data, data.ring.hours) ? null : 'not-enough-time';
 }

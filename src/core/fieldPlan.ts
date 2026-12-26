@@ -120,7 +120,8 @@ export function fieldTripFor(state: GameState, data: GameData): FieldTrip | null
   const { rooms } = data.trailById[field.site]!;
   const wild = blizzardAt(state, data, field);
   const buddy = companions(state, data)[1];
-  const soar = soarOf(state, data);
+  const own = soarOf(state, data);
+  const soar = own && own.own.hp > 0 ? own : null;
   const mount = mountOf(state, data);
   const mates = () =>
     today.foes.flatMap((f) => {

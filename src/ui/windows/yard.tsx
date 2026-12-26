@@ -63,6 +63,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { Heal } from './petHeal';
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { GearTab, KinTab, LookTab, Nest, SkillTab } from './petCare';
 import { Favor } from './petFavor';
@@ -388,6 +389,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
         </div>
         <p class="muted small">{pet.desc}</p>
       </div>
+      <Heal pet={mine} state={state} data={data} onHealed={hop} />
       <Tabs
         tabs={(['grow', 'skill', 'gear', 'look', 'kin'] as const).map((id) => ({
           id,

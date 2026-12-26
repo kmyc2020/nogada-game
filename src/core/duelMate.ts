@@ -7,6 +7,7 @@
 import type { DuelEvent, DuelState, Spot } from './duel';
 import { startBreath, stepBreath, type BreathPower, type BreathState } from './breath';
 import { HOLD, startHold } from './hold';
+import type { PetRibbon } from './pets';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
 export type Pup = 'pup' | 'friend' | 'guard' | 'sled';
@@ -35,6 +36,9 @@ export interface MateDef {
   backMs: number;
   size: number;
   glow: string | null;
+  /** 숨은 빛깔과, 키운 방향의 목도리(그림) */
+  coat?: string | null;
+  ribbon?: PetRibbon | null;
   rank: number;
   pup?: Pup;
   /** 스칠 때마다 되문다: 한 입의 몇 배(M9-71) */
@@ -53,6 +57,18 @@ export interface MateDef {
   breath?: BreathPower;
   /** 자란 횟수(그림). 4는 최종진화 */
   form?: number;
+  /** 재주를 부릴 때 나에게 주는 것(M9-04의 새 힘과 재주·보석) */
+  gifts?: MateGifts;
+}
+export interface MateGifts {
+  /** 이어 때리기: 내 모아치기의 몇 배 */
+  strike?: number;
+  /** 신이 나서 내 공격이 이만큼 세진다 */
+  fury?: number;
+  /** 막아 주는 횟수 */
+  shield?: number;
+  /** 최대 체력의 몇 할을 채운다 */
+  heal?: number;
 }
 
 export const PACK_MATES = {
@@ -413,6 +429,10 @@ export interface PackKit {
   retreat?: boolean;
   /** 큰 적: 틈이 0.6배이고 밀리지 않는다 */
   boss?: boolean;
+  /** 이 펫이 나를 태우고 있다(M9-05 ③). 내리면 여느 펫과 같다 */
+  riding?: number | null;
+  /** 초전설이 함께 있으면 늘 켜진 힘 */
+  boon?: { kind: 'revive' | 'regen' | 'wash'; value: number } | null;
 }
 export interface MateOrder {
   i: number;
@@ -456,6 +476,8 @@ export interface Mate {
   dashing: { dx: number; dy: number; left: number; hit: boolean } | null;
   /** 큰 재주를 쓸 기운 0~1 */
   zeal: number;
+  /** 이 싸움에 한 번이라도 나갔다 */
+  went: boolean;
 }
 
 /** 한꺼번에!가 도는 중 */
@@ -488,6 +510,8 @@ export interface Opening {
 
 export interface Pack {
   mates: Mate[];
+  /** 나를 태운 펫. 구르거나 그 펫을 내보내면 내린다. 없으면 -1 */
+  riding: number;
   retreat: boolean;
   boss: boolean;
   all: AllGo | null;
@@ -551,6 +575,8 @@ export interface PackHands {
   mul: number;
   /** 지금 동작이 때리는 것인가 */
   attack: boolean;
+  /** 펫이 재주를 부렸다. 나에게 주는 것이 있으면 준다 */
+  give(gifts: MateGifts): void;
 }
 
 export type MateEvent =
@@ -611,8 +637,10 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         dashAt: 0,
         dashing: null,
         zeal: zeal ?? 0,
+        went: false,
       };
     }),
+    riding: kit.riding ?? -1,
     retreat: kit.retreat ?? false,
     boss: kit.boss ?? false,
     all: null,
@@ -770,7 +798,7 @@ export function teamUp(
   const links = opening?.links ?? 0;
   tell(s, { type: 'team', links, x, y, amount, ...(by !== undefined && { by }) });
   for (const [i, m] of pack.mates.entries()) {
-    if (m.mode === 'stand') hands.hurtFoe(m.def.bite * TEAM_BITE);
+    if (m.mode === 'stand') hands.hurtFoe(Math.max(1, Math.round(m.def.bite * TEAM_BITE)));
     fill(s, i, ZEAL.team * (m.mode === 'stand' ? 1 : ZEAL.home));
   }
   if (opening?.kind === 'slip' && !pack.boss)
@@ -834,8 +862,10 @@ function trick(s: DuelState, hands: PackHands, i: number): void {
   m.trickLeft = m.def.trickMs;
   m.glowUntil = null;
   m.owed = false;
-  tell(s, { type: 'mateTrick', i, x: m.x, y: m.y, amount: m.def.trickHit });
-  hands.hurtFoe(m.def.trickHit);
+  const amount = Math.max(1, Math.round(m.def.trickHit));
+  tell(s, { type: 'mateTrick', i, x: m.x, y: m.y, amount });
+  hands.hurtFoe(amount);
+  if (s.outcome === 'playing') hands.give(m.def.gifts ?? {});
   if (s.outcome !== 'playing') return;
   openUp(s, hands, m.def.open, m.def.openMs, i);
   const a = Math.atan2(foe.y - m.y, foe.x - m.x);
@@ -849,11 +879,20 @@ function mode(s: DuelState, m: Mate, next: Mate['mode']): void {
   m.from = s.t;
 }
 
+/** 탄 펫이 제 할 일을 하러 가면 나는 내린다 */
+export function getOff(s: DuelState, i: number): void {
+  if (s.pack!.riding !== i) return;
+  s.pack!.riding = -1;
+  tell(s, { type: 'dismount' });
+}
+
 export function send(s: DuelState, i: number): void {
   const pack = s.pack!;
   const m = pack.mates[i];
   if (!m || m.mode !== 'home' || s.t < m.readyAt) return;
   const taken = new Set(pack.mates.filter((x) => x.slot >= 0).map((x) => x.slot));
+  getOff(s, i);
+  m.went = true;
   m.guardUntil = 0;
   m.slot = SLOTS.findIndex((_, k) => !taken.has(k));
   mode(s, m, 'rush');
@@ -934,7 +973,7 @@ export function strike(s: DuelState, hands: PackHands, damage: number, windup: n
   const graze = windup > m.def.keen;
   hurtMate(s, pack.target, damage * hands.mul * m.def.tough * (graze ? GRAZE : 1), !graze);
   if (graze && m.def.snap && m.mode === 'stand') {
-    const bite = m.def.bite * m.def.snap;
+    const bite = Math.max(1, Math.round(m.def.bite * m.def.snap));
     pack.tally.own += 1;
     tell(s, { type: 'mateSnap', i: pack.mates.indexOf(m), x: m.x, y: m.y, amount: bite });
     hands.hurtFoe(bite);
@@ -1035,7 +1074,7 @@ function stepDash(s: DuelState, hands: PackHands, i: number, dtMs: number): void
     pack.slide = { dx: run.dx, dy: run.dy, left: m.def.dash!.push, by: i };
     pack.tally.own += 1;
     tell(s, { type: 'dashed', i, x: foe.x, y: foe.y });
-    hands.hurtFoe(m.def.bite);
+    hands.hurtFoe(Math.max(1, Math.round(m.def.bite)));
   }
   if (run.left > 0) return;
   m.dashing = null;
@@ -1136,6 +1175,8 @@ function goBig(s: DuelState, i: number): void {
   const pack = s.pack!;
   const m = pack.mates[i];
   if (m?.def.hold && m.zeal >= 1 && m.mode !== 'down' && !s.hold && !pack.all) {
+    getOff(s, i);
+    m.went = true;
     m.zeal = 0;
     startHold(s, i, m.def.hold.ms, m);
     // 뛰어오른 채로 나와 있는 것이 된다
@@ -1148,6 +1189,8 @@ function goBig(s: DuelState, i: number): void {
     return;
   }
   if (!m?.def.burst || m.zeal < 1 || m.mode === 'down') return;
+  getOff(s, i);
+  m.went = true;
   m.zeal = 0;
   const { all } = pack;
   if (all) {
@@ -1224,7 +1267,7 @@ function stepMoon(s: DuelState, hands: PackHands, dtMs: number): void {
   m.going = !walk(m, to, (RUN * m.def.pace * dtMs) / 1000);
   if (h.phase !== 'on' || m.going || s.t < m.biteAt) return;
   m.biteAt = s.t + m.def.biteMs;
-  hands.hurtFoe(m.def.bite);
+  hands.hurtFoe(Math.max(1, Math.round(m.def.bite)));
 }
 
 /** 한 간격. 차례를 바꾸지 않는다 */
@@ -1284,7 +1327,10 @@ export function stepPack(
       if (m.mode === 'stand') m.going = true;
       continue;
     }
-    if (home) {
+    if (pack.riding === i) {
+      m.x = me.x;
+      m.y = me.y;
+    } else if (home) {
       const wide = m.def.grown ? WIDE : 1;
       const to = { x: me.x + HOME[i]!.x * wide, y: me.y + HOME[i]!.y * wide };
       const d = Math.hypot(to.x - m.x, to.y - m.y);

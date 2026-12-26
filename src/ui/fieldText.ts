@@ -95,6 +95,11 @@ export const fieldText = {
   ],
   labels: {
     me: '나',
+    mend: '바르기',
+    mendUp: '먹이기',
+    petMended: '한결 나아졌어요',
+    petUp: '벌떡 일어났어요!',
+    petsRested: '펫들도 다 나았어요',
     attack: '공격',
     dash: '구르기',
     run: '달리기',

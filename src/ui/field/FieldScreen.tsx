@@ -9,17 +9,28 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Action } from '../../core/actions';
 import { seasonOf } from '../../core/calendar';
 import type { GameEvent, NoteFound } from '../../core/events';
-import { doorBoss, fieldNow, scrollsLeft } from '../../core/field';
+import { doorBoss, fieldNow, PACK_STAT, scrollsLeft } from '../../core/field';
 import { fieldTripFor, type PlanDoor } from '../../core/fieldPlan';
 import { foodHeal, trailRecord } from '../../core/explore';
 import { petKit } from '../../core/petSkills';
-import { callOf, soarOf, duelPet, petOf, pickTreats } from '../../core/pets';
+import {
+  callOf,
+  soarOf,
+  duelPet,
+  petLook,
+  petName,
+  petOf,
+  petsOf,
+  pickTreats,
+} from '../../core/pets';
+import { anyHurt, cureOf, isAlong, isDown, needsCare } from '../../core/petHeal';
+import { squadNow, squadOf } from '../../core/mates';
 import type { DayReport, GameState } from '../../core/state';
 import { minutesLeftOf } from '../../core/time';
 import type { FieldDef, GameData } from '../../data';
 import { fillFieldProps } from '../../data/fieldProps';
 import type { ReportReply } from '../../minigames/engine/types';
-import type { FieldPlan, RoadReply } from '../../minigames/field';
+import type { FieldPlan, PetCareLook, RoadReply } from '../../minigames/field';
 import { isDusk, roadBlocks, roadFoe, roadNow } from '../../core/road';
 import { secretKey } from '../../core/secrets';
 import { wayHere } from '../../core/ways';
@@ -30,6 +41,8 @@ import type { FoeCard, WayDef } from '../../data/schema';
 import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
 import { fieldText } from '../fieldText';
+import { growText } from '../growText';
+import { packText } from '../packText';
 import { text } from '../text.ko';
 import {
   eggText,
@@ -96,6 +109,23 @@ function masterPlan(state: GameState, data: GameData, field: FieldDef) {
   return { wanderer: { look: here.who.look, arm: here.who.arm, at: here.at } };
 }
 
+/** 다친 펫의 모습(M9-73) */
+function careLook(state: GameState, data: GameData): PetCareLook {
+  const along = petsOf(state, data).filter((p) => isAlong(state, p));
+  const next = needsCare(state, data);
+  return {
+    down: along.filter((p) => isDown(p.own)).map((p) => p.def.id),
+    hurt: anyHurt(state, data),
+    next: next && {
+      no: next.own.no,
+      name: petName(next),
+      emoji: next.def.emoji,
+      cure: data.itemById[cureOf(next)]!.emoji,
+      up: isDown(next.own),
+    },
+  };
+}
+
 function makePlan(state: GameState, data: GameData, from: string | null): FieldPlan | null {
   const trip = fieldTripFor(state, data);
   if (!trip) return null;
@@ -156,6 +186,10 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       Object.keys(out.bag).length === 0,
     fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
     road: roadPlan(state, data, field),
+    tail: squadOf(state, data)
+      .filter((p) => !p.def.soar && state.pets.with.indexOf(p.own.no) >= data.pets.company)
+      .map((p) => ({ ...petLook(data, p), id: p.def.id })),
+    teach: (state.stats[PACK_STAT] ?? 0) < 3,
     ...masterPlan(state, data, field),
   };
 }
@@ -245,6 +279,8 @@ export function FieldScreen(props: {
     const made = base && {
       ...base,
       spirit: spirit.current,
+      squad: () => squadNow(game.getState(), data),
+      care: () => careLook(game.getState(), data),
       // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
       work: props.onWork ? base.work : null,
       joined: () => {
@@ -359,19 +395,23 @@ export function FieldScreen(props: {
                   ? [roadToast(e.event, e.choice)]
                   : e.type === 'pet/joined'
                     ? [joinedText(data, e)]
-                    : e.type === 'pet/egg'
-                      ? [eggText(data, e.itemId)]
-                      : e.type === 'pet/leveled'
-                        ? [
-                            `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
-                          ]
-                        : e.type === 'gear/skilled'
-                          ? [skilledText(data, e)]
-                          : e.type === 'gear/awakened'
-                            ? [
-                                `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
-                              ]
-                            : [],
+                    : e.type === 'pet/first-down'
+                      ? [
+                          `${data.itemById[e.itemId]!.emoji} ${text.village.pets.fell(data.itemById[e.itemId]!.name)}`,
+                        ]
+                      : e.type === 'pet/egg'
+                        ? [eggText(data, e.itemId)]
+                        : e.type === 'pet/leveled'
+                          ? [
+                              `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
+                            ]
+                          : e.type === 'gear/skilled'
+                            ? [skilledText(data, e)]
+                            : e.type === 'gear/awakened'
+                              ? [
+                                  `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
+                                ]
+                              : [],
         ),
         legendToast(data, events),
         ...deepNews(events),
@@ -455,6 +495,8 @@ export function FieldScreen(props: {
           title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.trial ? deep.trial.head(v.floor, data.abyss.trial.foes.length) : v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
           help={v.floor > 0 ? deep.help : t.help}
           labels={{
+            ...packText.labels,
+            ...growText.labels,
             ...lateText.arena.labels,
             ...t.labels,
             ...(v.trial ? deep.trial.labels : deep.labels),

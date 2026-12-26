@@ -82,6 +82,8 @@ const reject: Record<RejectReason, string> = {
   'not-last-level': '끝 레벨까지 키워야 승급할 수 있습니다.',
   'no-legend-meal': '전설 음식이 한 그릇 있어야 합니다.',
   'pet-dislikes': '이 먹이는 좋아하지 않습니다.',
+  'pet-down': '쓰러진 펫입니다. 부활약을 먹이면 일어납니다.',
+  'pet-well': '다친 데가 없습니다.',
   'pet-young': '아직 어려서 별식을 못 먹습니다. 먹이를 더 주세요.',
   'plain-meal': '귀한 음식이어야 별식이 됩니다.',
   'unknown-stat': '없는 스탯입니다.',

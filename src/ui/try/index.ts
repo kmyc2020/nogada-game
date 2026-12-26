@@ -38,7 +38,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),
 };
-const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow(?!2)|burst|abyss|trial)/;
+const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|mates|grow(?!2)|burst|abyss|trial)/;
 
 /** 준비된 마을에 세우는 것(TryVillage). 여기에도 없는 이름이면 맛보기가 아니라 게임을 연다 */
 const VILLAGE =

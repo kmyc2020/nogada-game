@@ -11,7 +11,8 @@ import { ARENA, duelWeapon, type DuelInput, type DuelPlan } from '../../core/due
 import { combatFor } from '../../core/fighter';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import type { FightResult } from '../../core/field';
-import type { DuelPet } from '../../core/pets';
+import type { DuelPet, PetLook } from '../../core/pets';
+import type { Squad } from '../../core/mates';
 import { createRng } from '../../core/rng';
 import type { CombatBase, CombatEnemy, FieldsConfig, WandererDef, WayDef } from '../../data/schema';
 import { combatOf } from '../../data/foes';
@@ -30,6 +31,7 @@ import {
 } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
 import { Controls } from '../duel/controls';
+import { createMateGuide, type MateGuide } from '../duel/mateGuide';
 import { cue, setOverPlace } from '../../audio/cue';
 import { seaNear } from '../../audio/nature';
 import { bar, drawHero, emojiAt, foeAt, textAt } from '../duel/draw';
@@ -75,6 +77,13 @@ export interface MeetInfo {
   treat: string | null;
 }
 
+/** 다친 펫(M9-73): 쓰러져 업힌 펫, 모닥불에서 나을 펫이 있나, 지금 약을 먹일 펫 */
+export interface PetCareLook {
+  down: readonly string[];
+  hurt: boolean;
+  next: { no: number; name: string; emoji: string; cure: string; up: boolean } | null;
+}
+
 export interface FieldPlan {
   trip: FieldTrip;
   params: FieldsConfig['params'];
@@ -86,7 +95,15 @@ export interface FieldPlan {
   /** 허리춤의 먹을 것(앞에서부터 먹는다) */
   foods: PackedFood[];
   /** 큰 재주의 기운(M9-05). 필드를 옮겨도 나들이 내내 이어진다 */
-  spirit?: { now: number };
+  spirit?: { now: number; mates?: Map<number, { zeal: number; wait: number }> };
+  /** 지금 함께 싸울 펫들(M9-73). 싸움이 붙을 때마다 다시 본다 */
+  squad?(): Squad | null;
+  /** 다친 펫의 모습. 걷는 동안 자주 다시 본다 */
+  care?(): PetCareLook;
+  /** 뒤를 따라 걷는 나머지 펫(앞의 둘은 fighter.pet과 trip.buddy) */
+  tail?: readonly (PetLook & { id: string })[];
+  /** 펫 내보내기를 아직 몇 번 안 해 봤다 */
+  teach?: boolean;
   items: Readonly<Record<string, { emoji: string; name: string }>>;
   /** 귀한 것의 빛깔(물건 ID별) */
   glows: Readonly<Record<string, string>>;
@@ -247,6 +264,15 @@ export function createFieldScene(
   ctx: SceneContext<FieldResult>,
 ): Scene<FieldResult> {
   const { trip, params } = plan;
+  const told = new Set<string>();
+  const WELL: PetCareLook = { down: [], hurt: false, next: null };
+  let care = plan.care?.() ?? WELL;
+  let careAt = 0;
+  const lookAfter = () => {
+    care = plan.care?.() ?? WELL;
+    careAt = now;
+  };
+  const isDown = (p: { id: string } | null) => !!p && care.down.includes(p.id);
   const { field: map, fighter } = trip;
   const { speed, sight } = params;
   const combat = combatFor(combatOf(plan.combat), fighter);
@@ -326,10 +352,17 @@ export function createFieldScene(
   };
   const petAt = { x: me.x - 26, y: me.y + 14, face: 1, moving: false };
   const buddyAt = { x: me.x - 52, y: me.y + 18, face: 1, moving: false };
+  const tail = (plan.tail ?? []).map((look, i) => ({
+    look,
+    at: { x: me.x - 26 * (i + 3), y: me.y + 16, face: 1, moving: false },
+  }));
   let path: Point[] = [];
   let aimAt: { foe: Foe } | { node: Node } | null = null;
   let fight: {
     scene: DuelScene;
+    /** 싸움터의 펫 차례대로 저장의 번호 */
+    nos: readonly number[];
+    guide: MateGuide | null;
     foe: Foe;
     origin: Point;
     from: Point;
@@ -488,7 +521,7 @@ export function createFieldScene(
 
   /** 새끼 용이 있으면 보통 적은 숨결 한 번에 전리품을 놓고 쓰러진다(M8-06e) */
   function engage(foe: Foe, first: boolean) {
-    if (!trip.dragon) return startFight(foe, first);
+    if (!trip.dragon || isDown(trip.dragon)) return startFight(foe, first);
     if (blast) return;
     blast = { foe, at: now };
     foe.moving = false;
@@ -506,6 +539,9 @@ export function createFieldScene(
 
   function startFight(foe: Foe, first: boolean) {
     const origin = placeArena(map, me, foe);
+    const squad = plan.squad?.() ?? null;
+    const riding = up && mount ? (squad?.mates.findIndex((m) => m.def.id === mount.id) ?? -1) : -1;
+    const { door } = foe;
     const duel: DuelPlan = {
       config: combat,
       seed: `${trip.seed}/${foe.door?.id ?? foe.key}`,
@@ -523,9 +559,21 @@ export function createFieldScene(
         attackMul: fighter.attackMul,
         foods,
         bombs,
-        pet,
-        energy: spirit.now,
-        ride: up && mount && pet?.id === mount.id ? mount.ride : null,
+        ...(squad && {
+          pack: {
+            mates: squad.mates.map((m, i) => {
+              const kept = spirit.mates?.get(squad.nos[i]!);
+              const zeal = kept?.zeal ?? spirit.now;
+              return { ...m, zeal, wait: m.def.breath ? (kept?.wait ?? 0) : 0 };
+            }),
+            nod: squad.nod,
+            boon: squad.boon,
+            sweep: !!door && squad.mates.length > 1,
+            boss: !!door && !door.elite,
+            riding: riding < 0 ? null : riding,
+          },
+        }),
+        ride: riding < 0 ? null : mount!.ride,
         talents: fighter.talents,
         trap: fighter.trap,
         vital: fighter.vital,
@@ -536,7 +584,12 @@ export function createFieldScene(
     const scene = createDuelScene(
       duel,
       { labels: ctx.labels, finish: () => endFight() },
-      { autoStart: true, controls, overMs: 1100 },
+      {
+        autoStart: true,
+        controls,
+        overMs: 1100,
+        mates: { fresh: null, teach: !!plan.teach && (squad?.mates.length ?? 0) < 3 },
+      },
     );
     const s = scene.state;
     s.foe.x = foe.x - origin.x;
@@ -554,6 +607,8 @@ export function createFieldScene(
     leap = null;
     fight = {
       scene,
+      nos: squad?.nos ?? [],
+      guide: plan.teach && squad ? createMateGuide(controls, label, told) : null,
       foe,
       origin,
       from,
@@ -590,6 +645,7 @@ export function createFieldScene(
       return;
     }
     const s = f.scene.state;
+    f.guide?.tick(s, now);
     f.scene.update(dtMs, input, now);
     if (!fight) return;
     // 나는 비탈과 물에 들어가지 못한다. 적은 막지 않는다(돌진은 싸움터 끝에 닿아야 멈춘다)
@@ -609,10 +665,14 @@ export function createFieldScene(
     keep(s.me, f.meWas);
   }
 
-  const extras = () => ({ bomb: trip.bombs > 0, pet: pet !== null });
+  const extras = () => ({
+    bomb: trip.bombs > 0,
+    pet: fight ? pet !== null : mount !== null,
+    mend: !fight && care.next !== null,
+  });
 
   function endFight() {
-    const { scene, foe, origin, from } = fight!;
+    const { scene, foe, origin, from, nos } = fight!;
     const s = scene.state;
     const won = s.outcome === 'won';
     const result = {
@@ -621,6 +681,13 @@ export function createFieldScene(
       ate: foods.length - s.me.food,
       bombs: bombs - s.me.bombs,
       hits: s.hitsTaken,
+      ...(s.pack && {
+        mates: s.pack.mates.map((m, i) => ({
+          no: nos[i]!,
+          hp: Math.min(1, m.hp / m.def.maxHp),
+          out: m.went,
+        })),
+      }),
     } as const;
     hp = Math.ceil(result.hp);
     foods = foods.slice(result.ate);
@@ -628,12 +695,18 @@ export function createFieldScene(
     me.x = s.me.x + origin.x;
     me.y = s.me.y + origin.y;
     me.dir = s.me.dir;
-    if (s.pet) {
-      spirit.now = s.pet.energy;
-      petAt.x = s.pet.x + origin.x;
-      petAt.y = s.pet.y + origin.y;
+    if (s.pack) {
+      // 싸우던 자리에서 그대로 따라나선다
+      spirit.mates ??= new Map();
+      for (const [i, m] of s.pack.mates.entries())
+        spirit.mates.set(nos[i]!, { zeal: m.zeal, wait: m.trickLeft });
+      const lead = s.pack.mates.find((m) => m.def.id === pet?.id);
+      if (lead) Object.assign(petAt, { x: lead.x + origin.x, y: lead.y + origin.y });
     }
+    controls.mates = [];
     fight = null;
+    // 태우고 가던 펫이 쓰러졌으면 내려선다
+    if (up && s.pack?.mates.some((m) => m.def.id === mount?.id && m.mode === 'down')) up = false;
     // 비켜서 있던 나무나 바위와 겹치면 가까운 빈 곳으로
     const f = feetOf(me);
     if (!canStand(land().def, f.x, f.y, FOOT_R) && nearestFree(land(), f) !== null)
@@ -644,6 +717,7 @@ export function createFieldScene(
     const again = !won && !!foe.door?.again;
     left = !won && !again;
     const ok = tellFight(foe, result);
+    lookAfter();
     foe.mode = 'gone';
     if (again && ok) {
       hp = maxHp;
@@ -817,7 +891,7 @@ export function createFieldScene(
     // 떼 한가운데 서 있었으면 조금 물러서서 맞선다
     const gap = foe.def.radius + cfg.radius + 24;
     if (dist(foe, me) < gap) step(bare, me, 0, foe.y + gap - me.y);
-    if (trip.dragon) foes.push(foe);
+    if (trip.dragon && !isDown(trip.dragon)) foes.push(foe);
     engage(foe, false);
   }
 
@@ -888,6 +962,13 @@ export function createFieldScene(
   /** 뒤를 졸졸 따라온다. 둘째는 첫째의 뒤에 */
   function followMe(dt: number) {
     trot(skyAt, me.x - (Math.cos(me.dir) > 0 ? -34 : 34), me.y - 6, dt * 1.8);
+    for (const [i, { at }] of tail.entries())
+      trot(
+        at,
+        me.x - Math.sign(Math.cos(me.dir) || 1) * 26 * (i + 3),
+        me.y + 14 + (i % 2) * 12,
+        dt,
+      );
     const quick = dt * (pet?.pace ?? 1);
     const quick2 = dt * (buddy?.pace ?? 1);
     const side = Math.cos(me.dir) > 0 ? -26 : 26;
@@ -899,6 +980,25 @@ export function createFieldScene(
     if (buddy && riding(buddy)) Object.assign(buddyAt, onBack());
     else trot(buddyAt, me.x + side * 2, me.y + 20, quick2);
   }
+  /** 쓰러진 펫은 내 등에 업혀 축 늘어져 있다 */
+  function carried(g: Ctx, look: PetLook, i: number) {
+    const x = me.x - Math.sign(Math.cos(me.dir) || 1) * 5;
+    const y = me.y - 6 - i * 9;
+    return {
+      x: me.x,
+      y: me.y + FEET + 0.1 + i * 0.01,
+      draw: () => {
+        g.save();
+        g.translate(x, y);
+        g.rotate(Math.PI / 2);
+        g.globalAlpha = 0.85;
+        drawPet(g, look.emoji, 0, 0, 0, { ...look, size: 18 });
+        g.restore();
+        textAt(g, '🩹', x + 9, y - 8, 11, '#fff', false);
+      },
+    };
+  }
+
   function trot(at: typeof petAt, tx: number, ty: number, dt: number) {
     const d = Math.hypot(tx - at.x, ty - at.y);
     at.moving = d > 5;
@@ -1028,7 +1128,7 @@ export function createFieldScene(
     if (!byFire && canDig()) return dig();
     const heal = byFire ? Math.round(maxHp * params.fireHeal) : (foods[0]?.heal ?? 0);
     const amount = Math.min(heal, maxHp - hp);
-    if (amount <= 0) {
+    if (amount <= 0 && !(byFire && care.hurt)) {
       if (hp >= maxHp) say(label('full'), me.x, me.y - 34, 15, '#5c5c5c');
       return;
     }
@@ -1036,7 +1136,18 @@ export function createFieldScene(
     if (byFire) fireLit = false;
     else foods = foods.slice(1);
     hp += amount;
-    say(`+${amount}`, me.x, me.y - 34, 22);
+    if (amount > 0) say(`+${amount}`, me.x, me.y - 34, 22);
+    if (byFire && care.hurt) say(label('petsRested'), me.x, me.y - 58, 15);
+    lookAfter();
+  }
+
+  /** 걷다가 바로 약 한 병 */
+  function mend() {
+    const { next } = care;
+    if (!next || !tell({ type: 'pet/heal', pet: next.no })) return;
+    cue(next.up ? 'great' : 'eat');
+    say(`${next.emoji} ${label(next.up ? 'petUp' : 'petMended')}`, me.x, me.y - 44, 17);
+    lookAfter();
   }
 
   function walk(dtMs: number, cmd: DuelInput) {
@@ -1079,7 +1190,7 @@ export function createFieldScene(
     }
     if (cmd.eat) use();
     if (fight) return;
-    if (cmd.pet && mount) hopOn();
+    if (cmd.pet && mount && (up || !isDown(mount))) hopOn();
     else if (cmd.pet && pet) say(pet.sound, petAt.x, petAt.y - 22, 17, '#2f6f3f');
     if (cmd.attackPressed || cmd.attackHeld) swing();
     if (me.swing) {
@@ -1269,6 +1380,8 @@ export function createFieldScene(
     }
     controls.read(input, extras(), now);
     if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });
+    if (now - careAt > 600) lookAfter();
+    if (controls.takeMend()) mend();
     walk(dtMs, controls.take());
     if (!fight && !left) {
       stepStones(dt);
@@ -1561,7 +1674,7 @@ export function createFieldScene(
       [pet, petAt],
       [buddy, buddyAt],
     ] as const)
-      if (!fight && friend)
+      if (!fight && friend && !isDown(friend))
         items.push({
           x: at.x,
           // 등에 탔으면 바로 뒤(아래)에 그린다
@@ -1574,8 +1687,21 @@ export function createFieldScene(
               ...(riding(friend) && leap && { lift: lift() }),
             }),
         });
+    if (!fight)
+      for (const { look, at } of tail.filter((t) => !isDown(t.look)))
+        items.push({
+          x: at.x,
+          y: at.y + 9,
+          draw: () => drawPet(g, look.emoji, at.x, at.y, now, { ...look, ...at }),
+        });
     const { dragon } = trip;
-    if (!fight && dragon && !(up && dragon.id === mount?.id))
+    if (!fight) {
+      const fallen = [pet, buddy, ...tail.map((t) => t.look), trip.dragon].filter(
+        (p) => p !== null && isDown(p),
+      );
+      for (const [i, p] of fallen.entries()) items.push(carried(g, p!, i));
+    }
+    if (!fight && dragon && !isDown(dragon) && !(up && dragon.id === mount?.id))
       items.push({
         x: skyAt.x,
         y: skyAt.y + 60,
@@ -1665,8 +1791,10 @@ export function createFieldScene(
     g.beginPath();
     g.roundRect(4, 7, 350, fight && !starting ? 54 : 30, 12);
     g.fill();
-    if (fight && !starting) fight.scene.paintHud(g, stage);
-    else paintHud(g, stage);
+    if (fight && !starting) {
+      fight.scene.paintHud(g, stage);
+      fight.guide?.draw(g, stage, fight.scene.state, now);
+    } else paintHud(g, stage);
   }
 
   /** 저녁이 될수록 어두워진다. 들어설 때는 어둠에서 밝아진다 */
@@ -1724,20 +1852,22 @@ export function createFieldScene(
       },
       eat: useLook(),
       ...(trip.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
-      ...(pet && {
+      ...(mount && {
         pet: {
-          on: true,
-          title: pet.emoji,
-          ...(mount && { sub: label(up ? 'getOff' : 'getOn') }),
-          ...(pet.bursts.length > 0 && { energy: spirit.now }),
+          on: up || !isDown(mount),
+          title: mount.emoji,
+          sub: label(up ? 'getOff' : 'getOn'),
         },
+      }),
+      ...(care.next && {
+        mend: { on: true, title: care.next.cure, sub: label(care.next.up ? 'mendUp' : 'mend') },
       }),
     });
   }
 
   function useLook() {
     const m = nearMeet();
-    if (nearFire()) return { on: hp < maxHp, title: label('rest'), color: '#c0582b' };
+    if (nearFire()) return { on: hp < maxHp || care.hurt, title: label('rest'), color: '#c0582b' };
     if (m) return { on: !!m.treat, title: label('give'), color: '#c2255c' };
     if (nearDoor()) return { on: true, title: label('knock'), color: '#8f2f2f' };
     if (nearRoad()) return { on: true, title: label('road'), color: '#7a5c2e' };

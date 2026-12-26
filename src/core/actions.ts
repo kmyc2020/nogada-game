@@ -66,6 +66,8 @@ export type Action =
   | { type: 'pet/join'; pet: number }
   | { type: 'pet/team' }
   | { type: 'pet/tonic' }
+  /** 다친 펫에게 고약을, 쓰러진 펫에게 부활약을(M9-73) */
+  | { type: 'pet/heal'; pet: number }
   | { type: 'pet/lock'; pet: number; on: boolean }
   /**
    * 펫 보내기(M8-08f): 정수로 남기거나(essence) 펫 장수에게 판다(sell).

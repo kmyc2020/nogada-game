@@ -416,7 +416,7 @@ export const windowText = {
       title: '자라면 얻는 힘',
       burst: '함께 쓰는 큰 재주',
       burstHow:
-        '싸울 때 맨 앞에 세우면, 때리고 피할 때마다 기운이 차요. 가득 차면 펫 단추를 눌러 터뜨려요.',
+        '싸울 때 때리고 피할 때마다 기운이 차요. 펫 단추가 금빛이 되면 꾹 눌러(PC는 G) 터뜨려요.',
       now: (name: string, gift: string) =>
         `${withJosa(name, '이', '가')} 훌쩍 자랐어요! 새 힘: ${gift}`,
       gift: {
@@ -458,6 +458,17 @@ export const windowText = {
     unlock: '잠금 풀기',
     partLocked: '잠가 둔 펫이에요. 잠금을 풀면 정수로 바꾸거나 팔 수 있어요.',
     partWith: '함께하는 펫이에요. 쉬게 하면 정수로 바꾸거나 팔 수 있어요.',
+    /** 다친 펫(M9-73) */
+    heal: {
+      hp: '펫 체력',
+      hurt: '다쳤어요',
+      down: '쓰러졌어요',
+      hurtHow: '자고 나면 다 나아요. 숲에서는 모닥불 곁에서 쉬어도 돼요.',
+      downHow: (cure: string) => `${cure}을 먹어야 일어나요. 그때까지 싸우거나 일하지 못해요.`,
+      give: (cure: string, n: number) => `${cure} (${n})`,
+      up: (name: string) => `${name}, 벌떡 일어났어요!`,
+      mended: (name: string) => `${name}, 한결 나아졌어요.`,
+    },
     team: {
       title: '함께하는 펫',
       next: (level: number) => `내 레벨 ${level}에 한 자리 더 열려요.`,
