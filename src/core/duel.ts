@@ -1383,7 +1383,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
     stepPack(s, handsOf(p, s), dtMs, input.mates ?? []);
     if ((s.outcome as DuelState['outcome']) !== 'playing') return;
   }
-  if (s.pet?.burst) {
+  if (s.pet?.burst || s.pack?.all) {
     // 터뜨리는 동안 적은 하던 채로 굳는다
     s.foe.from += dtMs;
     s.foe.until += dtMs;

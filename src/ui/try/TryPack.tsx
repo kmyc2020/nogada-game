@@ -1,5 +1,5 @@
 /** 맛보기: 펫 내보내기(M9-70). 주소 `?try=pack`, 둘째·셋째 싸움부터는 `?try=pack.2`·`?try=pack.3`.
- * `?try=pack.tame`은 조련 고렙: 펫이 죽지 않고 체력 1로 후퇴한다 */
+ * `?try=pack.tame`은 조련 고렙: 펫이 죽지 않고 체력 1로 후퇴한다. `?try=pack.max`는 다 키운 전설 넷 */
 import { useEffect, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -12,6 +12,7 @@ import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
 import { packText as t } from '../packText';
 import { installTestHooks } from '../testHooks';
+import { TryPackMax } from './TryPackMax';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
 const labels = { ...lateText.arena.labels, ...t.labels };
@@ -24,7 +25,7 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
       enemies: base.enemies.map((e) => (e.id === 'foe.boar' ? { ...e, name: t.boar } : e)),
     };
   });
-  const part = (fieldId ?? '').split('.')[1];
+  const [, part, more] = (fieldId ?? '').split('.');
   const from = Number(part) - 1;
   const retreat = part === 'tame';
   const [plan, setPlan] = useState<PackPlan>(() => ({
@@ -40,6 +41,8 @@ export function TryPack({ data, fieldId }: { data: GameData; fieldId?: string | 
     [],
   );
   const home = () => location.assign(location.pathname);
+  if (part === 'max')
+    return <TryPackMax data={data} from={more === '3' ? 2 : 0} seed={seed} home={home} />;
   if (!end)
     return (
       <ScenePlayer

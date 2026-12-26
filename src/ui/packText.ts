@@ -22,6 +22,14 @@ const labels: Record<string, string> = {
   tonic: '부활약',
   unused: '안 썼네요. 대단해요',
   go: '가자',
+  'all.2': '둘이서!',
+  'all.3': '셋이서!',
+  'all.4': '넷이서!',
+  giant: '성난 숯덩이',
+  huh: '…어?',
+  took: '{s}초',
+  'tip.max': '모두 내보내세요',
+  'tip.all': '꾹 누른 채 쭉 그어요 (PC는 G)',
 };
 
 export const packText = {
@@ -35,6 +43,14 @@ export const packText = {
   clean: (n: number) => `딱 맞춰 뺀 것 ${n}번`,
   down: (n: number) => (n ? `쓰러진 펫 ${n}마리` : '아무도 안 쓰러졌어요'),
   fled: (n: number) => `살아서 후퇴한 것 ${n}번`,
+  max: {
+    title: '다 키운 펫들',
+    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 펫: 단추 또는 1~4, 모두는 F · 금빛 단추: 꾹 누르면 큰 재주, 모두는 G · 구르기: Shift',
+    won: '넷이서 해치웠다!',
+    lump: (ms: number) => `숯덩이는 ${(ms / 1000).toFixed(1)}초`,
+    all: (n: number) => `한꺼번에! ${n}번`,
+    most: (n: number) => `한 번에 준 가장 큰 피해 ${n.toLocaleString('ko-KR')}`,
+  },
   again: '한 번 더',
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',

@@ -13,7 +13,15 @@ import {
   type DuelPlan,
   type DuelState,
 } from './duel';
-import { isBehind, lookedAt, PACK_MATES, SWEEP_ID, type MateDef, type OpenKind } from './duelMate';
+import {
+  isBehind,
+  lookedAt,
+  MAX_MATES,
+  PACK_MATES,
+  SWEEP_ID,
+  type MateDef,
+  type OpenKind,
+} from './duelMate';
 import { PUP_FORMS } from './pups';
 
 const config = combatOf(getGameData().combat);
@@ -574,5 +582,120 @@ describe('자란 강아지의 싸움법(M9-71)', () => {
     s.pack!.slide = { dx: 0, dy: 1, left: 60, by: 0 };
     run(p, s, 100);
     expect(s.pack!.opening).toBeNull();
+  });
+});
+
+describe('다 자란 전설 넷 (M9-70b)', () => {
+  const base = combatOf(getGameData().combat);
+  const lump = base.enemies.find((e) => e.id === 'foe.charcoal')!;
+  const config = {
+    ...base,
+    enemies: [...base.enemies, { ...lump, id: 'foe.max_lump', radius: 46, hp: 20000 }],
+  };
+  const maxPlan = (seed = 'max'): DuelPlan => ({
+    config,
+    seed,
+    enemyId: 'foe.max_lump',
+    weaponId: 'style.sword',
+    gearId: '',
+    foe: { hp: 1, damage: 1.3 },
+    kit: {
+      hp: 1e6,
+      maxHp: 1e6,
+      attackMul: 1,
+      bombs: 0,
+      foods: [],
+      pack: {
+        mates: MAX_MATES.map((def) => ({ def, hp: def.maxHp, down: false })),
+        sweep: false,
+        retreat: true,
+        boss: true,
+      },
+    },
+  });
+  const everyone = { mates: [0, 1, 2, 3].map((i) => ({ i, out: true })) };
+  const big = (...list: number[]) => ({
+    mates: list.map((i) => ({ i, out: true, big: true as const })),
+  });
+  const gold = (s: DuelState) => s.pack!.mates.forEach((m) => (m.zeal = 1));
+
+  it('② 하나만 재주를 부려도 저희끼리 합을 내고 겹을 넷까지 잇는다', () => {
+    const p = maxPlan();
+    const s = calm(p);
+    // 하나만 재주가 차 있고 나머지는 나간 뒤에 찬다
+    for (const m of s.pack!.mates.slice(1)) m.trickLeft = 800;
+    step(p, s, everyone);
+    const all = run(p, s, 4500);
+    expect(all.filter((e) => e.type === 'opening').map((e) => e.links)).toEqual([0, 1, 2, 3]);
+    expect(all.some((e) => e.type === 'team' && e.by !== undefined)).toBe(true);
+  });
+
+  it('③ 네 겹 뒤에는 적이 동작 둘을 마친 다음에야 다시 연다', () => {
+    const p = maxPlan();
+    const s = startDuel(p);
+    step(p, s, everyone);
+    until(p, s, () => s.pack!.opening?.links === 3);
+    until(p, s, () => !s.pack!.opening);
+    // 끊긴 동작도 한 번으로 치므로 규칙이 세는 것을 그대로 본다
+    let moves = 0;
+    until(p, s, () => {
+      if (!s.pack!.opening) moves = s.pack!.sinceOpen;
+      return s.pack!.opening !== null;
+    });
+    expect(s.pack!.opening).not.toBeNull();
+    expect(moves).toBeGreaterThanOrEqual(2);
+  });
+
+  it('④ 1.5초 안에 누른 것만 이어지고, 도는 동안 나는 안 다치고 적은 굳는다', () => {
+    const p = maxPlan();
+    const s = calm(p);
+    s.foe.phase = 'windup';
+    s.foe.queue = ['move.roll'];
+    s.foe.from = 0;
+    s.foe.until = 300;
+    gold(s);
+    step(p, s, big(0));
+    run(p, s, 1400);
+    expect(s.foe).toMatchObject({ phase: 'windup', hp: s.foe.maxHp });
+    step(p, s, big(1));
+    const two = until(p, s, () => !s.pack!.all);
+    expect(two).toContainEqual(expect.objectContaining({ type: 'allEnd', n: 2 }));
+    expect(s.me.hp).toBe(s.me.maxHp);
+    gold(s);
+    step(p, s, big(0));
+    const one = run(p, s, 1700);
+    expect(one).toContainEqual(expect.objectContaining({ type: 'allEnd', n: 1, amount: 360 }));
+  });
+
+  it('⑤ 넷이면 합한 피해의 두 배. 기운이 덜 찼으면 안 나간다', () => {
+    const p = maxPlan();
+    const s = calm(p);
+    step(p, s, big(0));
+    expect(s.pack!.all).toBeNull();
+    gold(s);
+    step(p, s, big(0, 1, 2, 3));
+    const all = until(p, s, () => !s.pack!.all);
+    const amount = 2 * (360 + 225 + 310 + 480);
+    expect(all).toContainEqual(expect.objectContaining({ type: 'allEnd', n: 4, amount }));
+    expect(s.foe.maxHp - s.foe.hp).toBe(amount);
+    expect(s.t).toBeLessThan(3000);
+    expect(s.pack!.mates.every((m) => m.zeal < 0.1)).toBe(true);
+  });
+
+  it('⑥ 손을 놓고 있어도 50~90초에 이긴다', () => {
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      const p = maxPlan(seed);
+      const s = startDuel(p);
+      while (s.outcome === 'playing' && s.t < 120000) {
+        const mates = s.pack!.mates.flatMap((m, i) =>
+          m.mode === 'home' && s.t >= m.readyAt ? [{ i, out: true }] : [],
+        );
+        step(p, s, { mates });
+      }
+      expect(s.outcome).toBe('won');
+      expect(s.t).toBeGreaterThan(50000);
+      expect(s.t).toBeLessThan(90000);
+      expect(s.pack!.tally.links).toBe(4);
+    }
   });
 });

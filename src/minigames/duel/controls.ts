@@ -29,6 +29,8 @@ const MATES = [
 const MATE_R = 23;
 /** 나가 있는 펫의 단추 */
 const MATE_OUT_R = 25;
+/** 금빛 단추는 이만큼 꾹 누르면 큰 재주(M9-70b) */
+const BIG_MS = 250;
 /** 그은 손가락이 옆 단추에 닿았다고 보는 덤 */
 const MATE_DRAG = 6;
 const MATE_KEYS = ['m1', 'm2', 'm3', 'm4', 'm5'] as const;
@@ -105,10 +107,15 @@ export class Controls {
   private readonly stick = new Stick();
   private readonly roles = new Map<number, Role>();
   /** 내보낼 수 있는 펫들. 장면이 `read` 앞에 넣어 준다. 비어 있으면 모든 것이 예전과 같다 */
-  mates: readonly { out: boolean; can: boolean }[] = [];
+  mates: readonly { out: boolean; can: boolean; gold?: boolean }[] = [];
   private orders: MateOrder[] = [];
   /** 펫 단추에서 시작한 손가락: 내보내는가, 지나온 단추 */
   private readonly drags = new Map<number, { out: boolean; seen: Set<number> }>();
+  /** 금빛 단추를 누른 손가락: 꾹 누르면 큰 재주, 그 전에 떼면 여느 단추와 같다 */
+  private readonly golds = new Map<
+    number,
+    { i: number; at: number; big: boolean; seen: Set<number> }
+  >();
   /** 멈칫하는 동안 누른 것을 잃지 않게 모아 둔다 */
   private readonly pending = new Set<ButtonId>();
 
@@ -138,7 +145,12 @@ export class Controls {
       this.dragged.set(p.id, { x: p.startX, y: p.startY, far: false });
       this.roles.set(p.id, role);
       if (typeof role === 'number') {
-        const out = !this.mates[role]!.out;
+        const mate = this.mates[role]!;
+        const out = !mate.out;
+        if (mate.gold) {
+          this.golds.set(p.id, { i: role, at: now, big: false, seen: new Set([role]) });
+          continue;
+        }
         this.drags.set(p.id, { out, seen: new Set([role]) });
         this.orders.push({ i: role, out });
       } else if (role === 'run') gait.on = !gait.on;
@@ -160,6 +172,7 @@ export class Controls {
       const d = this.dragged.get(p.id);
       if (d && Math.hypot(p.x - d.x, p.y - d.y) > TAP_MOVE) d.far = true;
       this.sweepMates(p);
+      this.holdGold(p, now);
     }
     for (const [id, role] of this.roles) {
       if (alive.has(id)) continue;
@@ -168,6 +181,10 @@ export class Controls {
       this.roles.delete(id);
       this.dragged.delete(id);
       this.drags.delete(id);
+      const gold = this.golds.get(id);
+      this.golds.delete(id);
+      const mate = gold && this.mates[gold.i];
+      if (mate && !gold.big) this.orders.push({ i: gold.i, out: !mate.out });
     }
 
     this.attackHeld = pad.keys.has('attack');
@@ -206,6 +223,10 @@ export class Controls {
       if (mate) this.orders.push({ i, out: !mate.out });
       return true;
     }
+    if (k === 'big') {
+      for (const [j, m] of this.mates.entries()) if (m.gold) this.big(j);
+      return true;
+    }
     if (k !== 'pet') return false;
     const out = this.mates.some((m) => !m.out && m.can);
     for (const [j, m] of this.mates.entries())
@@ -222,6 +243,29 @@ export class Controls {
       if (drag.seen.has(i) || Math.hypot(p.x - b.x, p.y - b.y) > b.r + MATE_DRAG) continue;
       drag.seen.add(i);
       this.orders.push({ i, out: drag.out });
+    }
+  }
+
+  private big(i: number): void {
+    this.orders.push({ i, out: true, big: true });
+  }
+
+  /** 금빛 단추를 꾹 누르거나 다른 금빛 단추로 그으면 큰 재주. 그은 차례대로 이어진다 */
+  private holdGold(p: PadPointer, now: number): void {
+    const gold = this.golds.get(p.id);
+    if (!gold) return;
+    if (!gold.big && now - gold.at >= BIG_MS) {
+      gold.big = true;
+      this.big(gold.i);
+    }
+    for (const [i, mate] of this.mates.entries()) {
+      const b = this.mateSpot(i);
+      if (!mate.gold || gold.seen.has(i)) continue;
+      if (Math.hypot(p.x - b.x, p.y - b.y) > b.r + MATE_DRAG) continue;
+      gold.seen.add(i);
+      if (!gold.big) this.big(gold.i);
+      gold.big = true;
+      this.big(i);
     }
   }
 

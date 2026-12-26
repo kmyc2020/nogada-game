@@ -127,8 +127,10 @@ export interface DuelSceneOptions {
   overMs?: number;
   /** 펫 여럿을 내보내는 싸움(M9-70)의 단추 */
   mates?: MateShowOptions;
-  /** 크게 이기는 싸움: 터지는 소리와 함께 하얗게 번쩍인다 */
-  grand?: boolean;
+  /** 크게 이기는 싸움: 터지는 소리와 함께 하얗게 번쩍인다. quiet면 그 뒤로 이긴 가락이 없다 */
+  grand?: boolean | 'quiet';
+  /** 땅 바로 위, 싸움 밑에 그릴 것(갈라진 땅) */
+  ground?(g: CanvasRenderingContext2D): void;
   /** 이겨도 쓰러지지 않는다: 소리도 글자도 없이 바로 끝난다(M9-72) */
   soft?: boolean;
   /** 단추를 부르는 쪽에서 정한다 */
@@ -530,8 +532,9 @@ export function createDuelScene(
       controls.mates = s.pack.mates.map((m) => ({
         out: m.mode === 'rush' || m.mode === 'stand',
         can: m.mode === 'home' && s.t >= m.readyAt,
+        gold: m.zeal >= 1 && m.mode !== 'down',
       }));
-    controls.read(input, { bomb: hasBombs, pet: pet !== null });
+    controls.read(input, { bomb: hasBombs, pet: pet !== null }, now);
     mates?.tick(now);
     const dt = dtMs / 1000;
     shake = Math.max(0, shake - dt * 30);
@@ -549,7 +552,7 @@ export function createDuelScene(
       return;
     }
     if (phase === 'over') {
-      if (opts.grand && !rang && s.outcome === 'won' && now - overAt >= 300) {
+      if (opts.grand === true && !rang && s.outcome === 'won' && now - overAt >= 300) {
         rang = true;
         cue('won');
       }
@@ -590,8 +593,8 @@ export function createDuelScene(
     }
     stepDuel(plan, s, dtMs, controls.take());
     for (const e of s.events) {
-      const pig = e.type === 'mateIn' && s.pack!.mates[e.i]!.def.rank >= 3;
-      if (!mates || !hearMate(e, pig)) hearDuel(e, weapon.bow !== undefined);
+      const who = e.type === 'mateIn' ? s.pack!.mates[e.i]!.def : null;
+      if (!mates || !hearMate(e, who)) hearDuel(e, weapon.bow !== undefined);
       show(e);
     }
     if (opts.soft && s.outcome === 'won') {
@@ -1532,6 +1535,7 @@ export function createDuelScene(
     let sy = 1;
     let dx = 0;
     if (s.outcome === 'won') {
+      if (opts.grand === 'quiet' && now - overAt > 560) return;
       const k = Math.min(1, (now - overAt) / 900);
       lift = Math.sin(k * Math.PI) * 60;
       dx = k * 120;
@@ -1567,8 +1571,8 @@ export function createDuelScene(
       rot =
         down.kind === 'turn'
           ? Math.sin(now / 40) * 0.08
-          : down.kind === 'slip'
-            ? Math.sin(now / 60) * 0.35
+          : down.kind === 'slip' || down.kind === 'bind'
+            ? Math.sin(now / 60) * (down.kind === 'bind' ? 0.1 : 0.35)
             : Math.PI * 0.9 * Math.min(1, (s.t - down.from) / 150);
     foeLift = lift;
 
@@ -1736,7 +1740,7 @@ export function createDuelScene(
         g.fillStyle = '#000';
         g.fillText('⭐', f.x + Math.cos(a) * r, f.y - r - 4 + Math.sin(a) * 5);
       }
-      textAt(g, label('open'), clampX(f.x), top - 6, 17, '#d9480f');
+      if (!s.pack?.all) textAt(g, label('open'), clampX(f.x), top - 6, 17, '#d9480f');
     } else if (f.phase === 'recover' && move.kind === 'rest') {
       textAt(g, move.name, clampX(f.x), top, 14, '#5c5c5c');
     } else if (f.enraged) {
@@ -2101,6 +2105,7 @@ export function createDuelScene(
       textAt(g, n.text, n.x, Math.max(ARENA.top, n.y - k * 26), n.size, n.color);
     }
     g.globalAlpha = 1;
+    mates?.drawAll(g);
     mates?.drawWords(g);
     drawStageName(g);
     g.restore();
@@ -2109,6 +2114,7 @@ export function createDuelScene(
   function render(g: CanvasRenderingContext2D, view: StageView) {
     drawField(g, view, opts.theme, opts.vary);
     drawRim(g);
+    opts.ground?.(g);
     paintFight(g);
     drawAir(g, view, opts.theme, now);
     paintHud(g, view);

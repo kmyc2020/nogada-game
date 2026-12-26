@@ -8,7 +8,7 @@ import type { DuelEvent, DuelState, Spot } from './duel';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
 export type Pup = 'pup' | 'friend' | 'guard' | 'sled';
-export type OpenKind = 'turn' | 'slip' | 'fall';
+export type OpenKind = 'turn' | 'slip' | 'fall' | 'bind';
 
 export interface MateDef {
   id: string;
@@ -41,6 +41,12 @@ export interface MateDef {
   guard?: { ms: number; every: number };
   /** 스치고 지나가며 민다 */
   dash?: { push: number; every: number };
+  /** 다 자란 전설(M9-70b): 저희끼리 합을 내고 잇는다. 기운이 차면 큰 재주를 쓴다 */
+  grown?: boolean;
+  /** 큰 재주의 피해와 그림 */
+  burst?: { hit: number; look: 'quake' | 'cocoon' | 'flood' | 'claws' };
+  /** 자란 횟수(그림) */
+  form?: number;
 }
 
 export const PACK_MATES = {
@@ -109,6 +115,106 @@ export const PACK_MATES = {
   },
 } satisfies Record<string, MateDef>;
 
+/** 다 자란 전설 넷(docs/design/jobs/max.md §2.1) */
+export const MAX_MATES = [
+  {
+    id: 'pet.charcoal_pig',
+    name: '가마돼지',
+    emoji: '🐖',
+    sound: '꾸르릉!',
+    maxHp: 408,
+    bite: 30,
+    biteMs: 1500,
+    tough: 0.6,
+    keen: Infinity,
+    pull: 1.5,
+    pace: 0.95,
+    open: 'fall',
+    openMs: 1800,
+    trickMs: 8000,
+    trickHit: 119,
+    backMs: 2000,
+    size: 44,
+    glow: '#ff6b1a',
+    rank: 3,
+    form: 2,
+    grown: true,
+    burst: { hit: 360, look: 'quake' },
+  },
+  {
+    id: 'pet.tiny_spider',
+    name: '베틀거미',
+    emoji: '🕷️',
+    sound: '사사삭!',
+    maxHp: 289,
+    bite: 19,
+    biteMs: 1300,
+    tough: 0.9,
+    keen: 520,
+    pull: 1,
+    pace: 1.1,
+    open: 'bind',
+    openMs: 3000,
+    trickMs: 9000,
+    trickHit: 75,
+    backMs: 2000,
+    size: 40,
+    glow: '#c9d6ff',
+    rank: 3,
+    form: 2,
+    grown: true,
+    burst: { hit: 225, look: 'cocoon' },
+  },
+  {
+    id: 'pet.little_imugi',
+    name: '구름 이무기',
+    emoji: '🐍',
+    sound: '쏴아!',
+    maxHp: 340,
+    bite: 26,
+    biteMs: 1600,
+    tough: 0.85,
+    keen: 600,
+    pull: 1.2,
+    pace: 1.05,
+    open: 'slip',
+    openMs: 2000,
+    trickMs: 9000,
+    trickHit: 104,
+    backMs: 2000,
+    size: 44,
+    glow: '#22b8cf',
+    rank: 3,
+    form: 2,
+    grown: true,
+    burst: { hit: 310, look: 'flood' },
+  },
+  {
+    id: 'pet.white_cub',
+    name: '산군',
+    emoji: '🐯',
+    sound: '어흥!',
+    maxHp: 323,
+    bite: 40,
+    biteMs: 1700,
+    tough: 0.9,
+    keen: 500,
+    pull: 0.8,
+    pace: 1.25,
+    open: 'turn',
+    openMs: 2500,
+    trickMs: 8000,
+    trickHit: 159,
+    backMs: 2000,
+    size: 44,
+    glow: '#ffe066',
+    rank: 3,
+    form: 2,
+    grown: true,
+    burst: { hit: 480, look: 'claws' },
+  },
+] as const satisfies readonly MateDef[];
+
 const CROUCH_MS = 60;
 const RUN = 420;
 /** 누르고 이 안에 닿는다(웅크림을 뺀 달리기, ms) */
@@ -137,7 +243,7 @@ const SWEEP_EVERY = 4;
 const SWEEP_HIT = 40;
 const SWEEP_REACH = 64;
 const TOPPLE_MS = 2000;
-const TEAM: Record<OpenKind, number> = { turn: 2, fall: 2.2, slip: 2 };
+const TEAM: Record<OpenKind, number> = { turn: 2, fall: 2.2, slip: 2, bind: 2 };
 const TEAM_WALL = 2.6;
 const TEAM_LINK = 0.5;
 const MAX_LINKS = 4;
@@ -147,6 +253,15 @@ const SLIDE = { trick: 110, team: 160, speed: 420, wallMs: 1000, hit: 10 } as co
 /** 스스로 재주를 쓰기 앞서 빛나는 시간과, 앞 틈 뒤에 적이 끝내야 하는 동작 */
 export const GLOW_MS = 500;
 const SELF_AFTER = 2;
+/** 저희끼리(M9-70b): 틈이 열리고 합까지, 이어 쓰기까지, 스스로 잇는 겹 */
+const AMONG = { teamMs: 300, linkMs: 550, layers: 4 } as const;
+/** 큰 적은 틈이 짧고 밀리지 않는다 */
+const BOSS_OPEN = 0.6;
+/** 기운이 차는 만큼. 곁에 있으면 절반 */
+const ZEAL = { bite: 0.015, team: 0.08, home: 0.5 } as const;
+/** 한꺼번에!: 어두워진 뒤 하나씩 가로지르고, 이만큼 안에 다음 것을 누르면 이어진다 */
+export const ALL = { darkMs: 200, everyMs: 350, crossMs: 200, tailMs: 450, linkMs: 1500 } as const;
+export const ALL_MUL = [1, 1.25, 1.6, 2] as const;
 const APART = 26;
 const EDGE = 12;
 /** 막아설 때 나에게서 적 쪽으로, 그리고 달려오는 시간 */
@@ -161,6 +276,8 @@ const HOME = [
   { x: -46, y: 26 },
   { x: 46, y: 26 },
 ] as const;
+/** 다 자란 펫은 커서 나를 가리지 않게 조금 떨어져 둘러선다 */
+const WIDE = 1.5;
 const HOME_SPEED = 170;
 /** 스스로 물러난 펫이 곁에서 숨을 고르는 시간과, 그동안 되찾는 체력 */
 export const REST = { ms: 8000, to: 0.5 } as const;
@@ -183,10 +300,14 @@ export interface PackKit {
   sweep: boolean;
   /** 조련 고렙의 재주: 쓰러질 한 대를 맞으면 체력 1로 살아서 물러난다 */
   retreat?: boolean;
+  /** 큰 적: 틈이 0.6배이고 밀리지 않는다 */
+  boss?: boolean;
 }
 export interface MateOrder {
   i: number;
   out: boolean;
+  /** 내보내기가 아니라 큰 재주 */
+  big?: true;
 }
 
 export interface Mate {
@@ -222,6 +343,21 @@ export interface Mate {
   /** 다시 스쳐 지나갈 수 있는 때와, 지금 달리는 길(hit: 적을 이미 지났다) */
   dashAt: number;
   dashing: { dx: number; dy: number; left: number; hit: boolean } | null;
+  /** 큰 재주를 쓸 기운 0~1 */
+  zeal: number;
+}
+
+/** 한꺼번에!가 도는 중 */
+export interface AllGo {
+  /** 누른 차례와 지금까지 꽂은 수 */
+  list: number[];
+  hits: number;
+  /** 다음 것이 출발할 때, 출발해서 꽂힐 때 */
+  goAt: number;
+  hitAt: number | null;
+  /** 마지막으로 누른 때 */
+  pressAt: number;
+  sum: number;
 }
 
 export interface Opening {
@@ -235,11 +371,15 @@ export interface Opening {
   lights: number;
   /** 벽에 박혔다 */
   wall: boolean;
+  /** 연 펫(-1이면 제풀에) */
+  by: number;
 }
 
 export interface Pack {
   mates: Mate[];
   retreat: boolean;
+  boss: boolean;
+  all: AllGo | null;
   count: number;
   /** 눈치 0~1, 마지막으로 때린 때, 지금 나를 노리는가 */
   notice: number;
@@ -272,6 +412,9 @@ export interface Pack {
     fled: number;
     /** 되물기·막기·밀기를 쓴 횟수(M9-71) */
     own: number;
+    /** 한꺼번에!의 횟수와 한 번에 준 가장 큰 피해(M9-70b) */
+    all: number;
+    most: number;
   };
 }
 
@@ -302,7 +445,11 @@ export type MateEvent =
   | { type: 'mateDown'; i: number }
   | { type: 'mateFlee'; i: number }
   | { type: 'opening'; kind: OpenKind; links: number; i: number }
-  | { type: 'team'; links: number; x: number; y: number; amount: number }
+  | { type: 'team'; links: number; x: number; y: number; amount: number; by?: number }
+  | { type: 'zealFull'; i: number }
+  | { type: 'allGo'; i: number }
+  | { type: 'allHit'; i: number; n: number; x: number; y: number }
+  | { type: 'allEnd'; n: number; amount: number; x: number; y: number }
   | { type: 'whiff'; x: number; y: number }
   | { type: 'topple' }
   | { type: 'sweep'; x: number; y: number; r: number }
@@ -322,12 +469,13 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     mates: kit.mates.map(({ def, hp, down }, i) => {
       const at = HOME[i]!;
       const fell = down || hp <= 0;
+      const wide = def.grown ? WIDE : 1;
       return {
         def,
         mode: fell ? 'down' : 'home',
         order: 0,
-        x: me.x + (fell ? 0 : at.x),
-        y: me.y + (fell ? 0 : at.y),
+        x: me.x + (fell ? 0 : at.x * wide),
+        y: me.y + (fell ? 0 : at.y * wide),
         hp: fell ? 0 : hp,
         from: 0,
         readyAt: 0,
@@ -343,9 +491,12 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         guardUntil: 0,
         dashAt: 0,
         dashing: null,
+        zeal: 0,
       };
     }),
     retreat: kit.retreat ?? false,
+    boss: kit.boss ?? false,
+    all: null,
     count: 0,
     notice: 0,
     hitAt: -1e9,
@@ -361,7 +512,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     due: null,
     rammed: false,
     lostUntil: -1e9,
-    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0 },
+    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0, all: 0, most: 0 },
   };
 }
 
@@ -468,18 +619,62 @@ export function teamMul(s: DuelState, heavy: boolean): number {
   if (!opening || s.t >= opening.until || opening.used) return 1;
   if (!heavy && ++opening.lights < LIGHTS) return 1;
   opening.used = true;
-  return (opening.wall ? TEAM_WALL : TEAM[opening.kind]) + TEAM_LINK * opening.links;
+  return mulOf(opening);
 }
+const mulOf = (o: Opening) => (o.wall ? TEAM_WALL : TEAM[o.kind]) + TEAM_LINK * o.links;
 
 /** 합이 났다: 나가 있는 펫이 모두 한 번 더 문다 */
-export function teamUp(s: DuelState, hands: PackHands, dir: number, amount: number): void {
+export function teamUp(
+  s: DuelState,
+  hands: PackHands,
+  dir: number,
+  amount: number,
+  by?: number,
+): void {
   const pack = s.pack!;
   const { opening, tally } = pack;
   tally.team += 1;
-  tell(s, { type: 'team', links: opening?.links ?? 0, x: s.foe.x, y: s.foe.y, amount });
-  for (const m of standing(pack)) hands.hurtFoe(m.def.bite * TEAM_BITE);
-  if (opening?.kind === 'slip')
+  const { x, y } = s.foe;
+  const links = opening?.links ?? 0;
+  tell(s, { type: 'team', links, x, y, amount, ...(by !== undefined && { by }) });
+  for (const [i, m] of pack.mates.entries()) {
+    if (m.mode === 'stand') hands.hurtFoe(m.def.bite * TEAM_BITE);
+    fill(s, i, ZEAL.team * (m.mode === 'stand' ? 1 : ZEAL.home));
+  }
+  if (opening?.kind === 'slip' && !pack.boss)
     pack.slide = { dx: Math.cos(dir), dy: Math.sin(dir), left: SLIDE.team, by: -1 };
+}
+
+/** 기운이 찬다. 다 자란 펫만 */
+function fill(s: DuelState, i: number, amount: number): void {
+  const m = s.pack!.mates[i]!;
+  if (!m.def.grown || m.mode === 'down' || m.zeal >= 1) return;
+  m.zeal = Math.min(1, m.zeal + amount);
+  if (m.zeal >= 1) tell(s, { type: 'zealFull', i });
+}
+
+/** 다 자란 펫은 내가 손을 놓고 있어도 저희끼리 합을 내고 재주를 잇는다(M9-70b) */
+function among(s: DuelState, hands: PackHands): void {
+  const pack = s.pack!;
+  const { opening, mates } = pack;
+  if (!opening || s.foe.phase === 'act') return;
+  const age = s.t - opening.from;
+  const ready = [...mates.keys()].filter((i) => {
+    const m = mates[i]!;
+    return m.def.grown && m.mode === 'stand' && !m.dashing && i !== opening.by;
+  });
+  if (!opening.used && age >= AMONG.teamMs && ready.length > 0) {
+    const i = ready.reduce((a, b) => (mates[b]!.def.bite > mates[a]!.def.bite ? b : a));
+    const m = mates[i]!;
+    const amount = Math.round(m.def.bite * mulOf(opening));
+    opening.used = true;
+    hands.hurtFoe(amount);
+    teamUp(s, hands, Math.atan2(s.foe.y - m.y, s.foe.x - m.x), amount, i);
+    if (s.outcome !== 'playing') return;
+  }
+  if (age < AMONG.linkMs || opening.links + 1 >= AMONG.layers) return;
+  const next = ready.find((i) => mates[i]!.trickLeft === 0 && mates[i]!.def.open !== opening.kind);
+  if (next !== undefined) trick(s, hands, next);
 }
 
 /** 적을 무너뜨린다. 다른 종류로 이으면 겹이 는다 */
@@ -488,8 +683,8 @@ export function openUp(s: DuelState, hands: PackHands, kind: OpenKind, ms: numbe
   const old = pack.opening && s.t < pack.opening.until ? pack.opening : null;
   const links = !old ? 0 : old.kind === kind ? old.links : Math.min(MAX_LINKS, old.links + 1);
   // 이어서 짧아지는 일은 없다
-  const until = Math.max(s.t + ms, old?.until ?? 0);
-  pack.opening = { kind, from: s.t, until, links, used: false, lights: 0, wall: false };
+  const until = Math.max(s.t + ms * (pack.boss ? BOSS_OPEN : 1), old?.until ?? 0);
+  pack.opening = { kind, from: s.t, until, links, used: false, lights: 0, wall: false, by: i };
   hands.floor(until - s.t);
   pack.tally.links = Math.max(pack.tally.links, links + 1);
   pack.acted = false;
@@ -509,7 +704,7 @@ function trick(s: DuelState, hands: PackHands, i: number): void {
   openUp(s, hands, m.def.open, m.def.openMs, i);
   const a = Math.atan2(foe.y - m.y, foe.x - m.x);
   if (m.def.open === 'turn') foe.dir = a + Math.PI;
-  if (m.def.open === 'slip')
+  if (m.def.open === 'slip' && !pack.boss)
     pack.slide = { dx: Math.cos(a), dy: Math.sin(a), left: SLIDE.trick, by: i };
 }
 
@@ -729,12 +924,19 @@ function stepStand(s: DuelState, hands: PackHands, i: number, dtMs: number): voi
     x.x += ux * push;
     x.y += uy * push;
   }
+  // 큰 적이 벽에 붙으면 다 자란 펫의 자리가 싸움터 밖이 된다
+  if (m.def.grown) {
+    const { left, right, top, bottom } = hands.arena;
+    m.x = Math.max(left + 22, Math.min(right - 22, m.x));
+    m.y = Math.max(top + 22, Math.min(bottom - 22, m.y));
+  }
   const near = Math.hypot(foe.x - m.x, foe.y - m.y) <= hands.r + STAND + BITE_SLACK;
   if (s.t >= m.biteAt && near && foe.phase !== 'act') {
     const amount = Math.max(1, Math.round(m.def.bite * (lookedAt(pack) === i ? 1 : OTHER_BITE)));
     m.biteAt = s.t + m.def.biteMs;
     tell(s, { type: 'mateBite', i, x: m.x, y: m.y, amount });
     hands.hurtFoe(amount);
+    fill(s, i, ZEAL.bite);
     if (s.outcome !== 'playing') return;
   }
   if (
@@ -785,6 +987,63 @@ function stepSlide(s: DuelState, hands: PackHands, dtMs: number): void {
   if (opening.used) hands.hurtFoe(SLIDE.hit);
 }
 
+/** 큰 재주를 누른다. 도는 중이면 뒤에 이어진다 */
+function goBig(s: DuelState, i: number): void {
+  const pack = s.pack!;
+  const m = pack.mates[i];
+  if (!m?.def.burst || m.zeal < 1 || m.mode === 'down') return;
+  m.zeal = 0;
+  const { all } = pack;
+  if (all) {
+    all.list.push(i);
+    all.pressAt = s.t;
+    return;
+  }
+  const goAt = s.t + ALL.darkMs;
+  pack.all = { list: [i], hits: 0, goAt, hitAt: null, pressAt: s.t, sum: 0 };
+}
+
+/** 하나씩 가로질러 꽂고, 다 꽂으면 합한 피해를 한 번에 준다. 그동안 적은 굳고 나는 안 맞는다 */
+function stepAll(s: DuelState, hands: PackHands, dtMs: number): void {
+  const pack = s.pack!;
+  const all = pack.all!;
+  s.me.safeUntil = Math.max(s.me.safeUntil, s.t + 400);
+  // 멈춘 동안 적의 틈과 펫의 물기도 그대로 서 있다
+  if (pack.opening) {
+    pack.opening.from += dtMs;
+    pack.opening.until += dtMs;
+  }
+  if (pack.due) pack.due.at += dtMs;
+  for (const m of pack.mates) {
+    m.biteAt += dtMs;
+    if (m.glowUntil !== null) m.glowUntil += dtMs;
+  }
+  const { x, y } = s.foe;
+  const waiting = all.list.length > all.hits;
+  if (waiting && all.hitAt === null && s.t >= all.goAt) {
+    all.hitAt = s.t + ALL.crossMs;
+    all.goAt = s.t + ALL.everyMs;
+    tell(s, { type: 'allGo', i: all.list[all.hits]! });
+  }
+  if (all.hitAt !== null && s.t >= all.hitAt) {
+    const i = all.list[all.hits]!;
+    all.hits += 1;
+    all.hitAt = null;
+    all.sum += pack.mates[i]!.def.burst!.hit;
+    tell(s, { type: 'allHit', i, n: all.hits, x, y });
+  }
+  if (all.list.length > all.hits || s.t < all.goAt - ALL.everyMs + ALL.crossMs + ALL.tailMs) return;
+  const more = pack.mates.some((m) => m.zeal >= 1 && m.mode !== 'down');
+  if (more && s.t < all.pressAt + ALL.linkMs) return;
+  const n = all.hits;
+  const amount = Math.round(all.sum * ALL_MUL[Math.min(n, ALL_MUL.length) - 1]!);
+  pack.all = null;
+  pack.tally.all += 1;
+  pack.tally.most = Math.max(pack.tally.most, amount);
+  tell(s, { type: 'allEnd', n, amount, x, y });
+  hands.hurtFoe(amount);
+}
+
 /** 한 간격. 차례를 바꾸지 않는다 */
 export function stepPack(
   s: DuelState,
@@ -794,10 +1053,13 @@ export function stepPack(
 ): void {
   const pack = s.pack!;
   const { foe, me } = s;
-  for (const { i, out } of orders) {
-    if (out) send(s, i);
+  for (const { i, out, big } of orders) {
+    if (big) goBig(s, i);
+    else if (pack.all) continue;
+    else if (out) send(s, i);
     else call(s, hands, i);
   }
+  if (pack.all) return stepAll(s, hands, dtMs);
   const off = turn(foe.dir - pack.face);
   const most = (Math.PI / TURN_MS) * dtMs;
   pack.face = turn(pack.face + clamp(off, -most, most));
@@ -814,10 +1076,12 @@ export function stepPack(
     pack.opening = null;
     pack.sinceOpen = 0;
   }
+  among(s, hands);
   for (const [i, m] of pack.mates.entries()) {
     if (s.outcome !== 'playing') return;
     const home = m.mode === 'home' || m.mode === 'back';
     m.trickLeft = Math.max(0, m.trickLeft - dtMs * (home ? HOME_FAST : 1));
+    if (home) fill(s, i, (ZEAL.bite * ZEAL.home * dtMs) / m.def.biteMs);
     if (m.resting) {
       const goal = m.def.maxHp * REST.to;
       m.hp = Math.min(goal, m.hp + (goal * dtMs) / REST.ms);
@@ -835,7 +1099,8 @@ export function stepPack(
       continue;
     }
     if (home) {
-      const to = { x: me.x + HOME[i]!.x, y: me.y + HOME[i]!.y };
+      const wide = m.def.grown ? WIDE : 1;
+      const to = { x: me.x + HOME[i]!.x * wide, y: me.y + HOME[i]!.y * wide };
       const d = Math.hypot(to.x - m.x, to.y - m.y);
       const left = Math.max(dtMs, CALL_MS - (s.t - m.from));
       const v = m.mode === 'back' ? (d / left) * 1000 : Math.max(HOME_SPEED, d * 4);

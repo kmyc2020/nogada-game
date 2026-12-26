@@ -81,6 +81,33 @@ export function drawBurst(g: G, shot: BurstShot): void {
   g.restore();
 }
 
+/** 그림만: 이름도 번쩍임도 없이 0.6초로 줄여 꽂는다(M9-70b 한꺼번에!). since: 꽂힌 뒤(앞이면 음수) */
+export const QUICK_MS = 600;
+export function drawQuick(
+  g: G,
+  look: 'quake' | 'cocoon' | 'flood' | 'claws',
+  since: number,
+  at: { me: At; foe: At; calm: boolean },
+): void {
+  const age = BURST_RISE + (since * BURST_MS) / QUICK_MS;
+  if (age < 0 || age >= BURST_MS) return;
+  const hits = since < 0 ? 0 : look === 'claws' ? 3 : 1;
+  g.save();
+  g.beginPath();
+  g.rect(ARENA.left - 8, ARENA.top - 60, W + 16, H + 68);
+  g.clip();
+  g.lineCap = g.lineJoin = 'round';
+  LOOKS[look](g, {
+    ...at,
+    big: { look, hits: 2 } as unknown as PetBurst,
+    pet: null as unknown as DuelPet,
+    age,
+    done: hits,
+    since: Math.max(0, since),
+  });
+  g.restore();
+}
+
 /** 첫 타까지 0 → 1 / 첫 타부터 끝까지 0 → 1 */
 const rise = (age: number) => clamp(age / BURST_RISE);
 const fall = (age: number) => clamp((age - BURST_RISE) / (BURST_MS - BURST_RISE));

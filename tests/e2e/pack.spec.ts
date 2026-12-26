@@ -43,3 +43,27 @@ test('강아지를 내보내면 너구리가 그쪽을 보고, 이기면 결과�
   await page.getByTestId('try-again').click();
   await expect.poll(async () => (await look(page))?.step).toBe(0);
 });
+
+test('다 키운 넷이 나가면 너구리는 별이 되고 숯덩이가 온다. 끝나면 걸린 시간이 나온다 (M9-70b)', async ({
+  page,
+}) => {
+  await page.goto('./?test=1&try=pack.max');
+  await expect.poll(async () => (await look(page))?.mode).toBe('scare');
+  await page.keyboard.press('KeyF');
+  await expect
+    .poll(async () => (await look(page)) as unknown, { timeout: 15_000 })
+    .toMatchObject({ step: 1, mode: 'fight', star: true });
+  await page.evaluate(() =>
+    window.__nogadaTest!.minigame.finish({
+      ms: 70_000,
+      lumpMs: 1200,
+      all: 2,
+      most: 2750,
+      links: 4,
+    }),
+  );
+  await expect(page.getByTestId('try-result')).toContainText('숯덩이는 1.2초');
+  await expect(page.getByTestId('try-result')).toContainText('2,750');
+  await page.getByTestId('try-again').click();
+  await expect.poll(async () => (await look(page))?.step).toBe(0);
+});

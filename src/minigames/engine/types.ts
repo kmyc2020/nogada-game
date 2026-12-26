@@ -72,6 +72,8 @@ export type PadKey =
   | 'item'
   | 'bomb'
   | 'pet'
+  /** 기운이 찬 펫 모두의 큰 재주(M9-70b) */
+  | 'big'
   /** 펫을 하나씩 내보내고 불러들인다(M9-70) */
   | MateKey;
 export type MateKey = 'm1' | 'm2' | 'm3' | 'm4' | 'm5';
