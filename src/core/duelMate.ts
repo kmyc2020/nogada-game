@@ -5,6 +5,7 @@
  * 숫자는 손으로 정한 시작값이다(docs/design/jobs/pack.md §2).
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
+import { startBreath, stepBreath, type BreathState } from './breath';
 import { HOLD, startHold } from './hold';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
@@ -48,6 +49,8 @@ export interface MateDef {
   burst?: { hit: number; look: 'quake' | 'cocoon' | 'flood' | 'claws' };
   /** 큰 재주가 시간을 멈춘다(M9-80b): 멈추는 시간, 기운이 다시 차는 시간. 기운은 때려서가 아니라 저절로 찬다 */
   hold?: { ms: number; fillMs: number };
+  /** 재주가 틈이 아니라 숨결이다(M9-80b): 차면 스스로 때를 골라 쏜다. `trickMs`가 다시 차는 시간 */
+  breath?: true;
   /** 자란 횟수(그림) */
   form?: number;
 }
@@ -244,6 +247,57 @@ export const MOON_MATE: MateDef = {
   hold: { ms: 8000, fillMs: 22000 },
 };
 
+/** 숨결 첫 판의 둘(docs/design/jobs/max.md §4.1): 두 번 자란 달 토끼와 세 번 자란 용 */
+export const BREATH_MATES = [
+  {
+    id: 'pet.moon_rabbit',
+    name: '달 토끼',
+    emoji: '🐇',
+    sound: '콩!',
+    maxHp: 490,
+    bite: 40,
+    biteMs: 1100,
+    tough: 0.9,
+    keen: 460,
+    pull: 1,
+    pace: 1.2,
+    open: 'bind',
+    openMs: 3000,
+    trickMs: 8000,
+    trickHit: 160,
+    backMs: 2000,
+    size: 34,
+    glow: '#8ea2ff',
+    rank: 4,
+    form: 2,
+    grown: true,
+  },
+  {
+    id: 'pet.baby_dragon',
+    name: '새끼 용',
+    emoji: '🐲',
+    sound: '크르릉!',
+    maxHp: 1850,
+    bite: 100,
+    biteMs: 1600,
+    tough: 0.75,
+    keen: 560,
+    pull: 1.3,
+    pace: 1,
+    open: 'slip',
+    openMs: 0,
+    trickMs: 24000,
+    trickHit: 0,
+    backMs: 2000,
+    size: 48,
+    glow: '#20c997',
+    rank: 4,
+    form: 3,
+    grown: true,
+    breath: true,
+  },
+] as const satisfies readonly MateDef[];
+
 const CROUCH_MS = 60;
 const RUN = 420;
 /** 누르고 이 안에 닿는다(웅크림을 뺀 달리기, ms) */
@@ -324,7 +378,17 @@ export const sweepMove = (r: number) =>
 export const SWEEP_ID = 'move.pack_sweep';
 
 export interface PackKit {
-  mates: readonly { def: MateDef; hp: number; down: boolean; /** 처음의 기운 */ zeal?: number }[];
+  mates: readonly {
+    def: MateDef;
+    hp: number;
+    down: boolean;
+    /** 처음의 기운 */
+    zeal?: number;
+    /** 재주가 처음 찰 때까지(ms) */
+    wait?: number;
+  }[];
+  /** 용이 인정한 동료(M9-80b) */
+  nod?: readonly number[];
   /** 적이 둘레를 휩쓰는가 */
   sweep: boolean;
   /** 조련 고렙의 재주: 쓰러질 한 대를 맞으면 체력 1로 살아서 물러난다 */
@@ -409,6 +473,8 @@ export interface Pack {
   retreat: boolean;
   boss: boolean;
   all: AllGo | null;
+  /** 숨결을 가진 펫이 있으면(M9-80b) */
+  breath: BreathState | null;
   count: number;
   /** 눈치 0~1, 마지막으로 때린 때, 지금 나를 노리는가 */
   notice: number;
@@ -446,6 +512,9 @@ export interface Pack {
     most: number;
     /** 돌려세운 불덩이(M9-80b) */
     turned: number;
+    /** 숨결의 횟수와, 그 가운데 함께 쏜 것 */
+    breaths: number;
+    joint: number;
   };
 }
 
@@ -496,8 +565,9 @@ const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const tell = (s: DuelState, e: DuelEvent) => s.events.push(e);
 
 export function startPack(kit: PackKit, me: Spot): Pack {
+  const dragon = kit.mates.findIndex((m) => m.def.breath);
   return {
-    mates: kit.mates.map(({ def, hp, down, zeal }, i) => {
+    mates: kit.mates.map(({ def, hp, down, zeal, wait }, i) => {
       const at = HOME[i]!;
       const fell = down || hp <= 0;
       const wide = def.grown ? WIDE : 1;
@@ -510,7 +580,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         hp: fell ? 0 : hp,
         from: 0,
         readyAt: 0,
-        trickLeft: 0,
+        trickLeft: wait ?? 0,
         glowUntil: null,
         owed: false,
         biteAt: 0,
@@ -528,6 +598,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     retreat: kit.retreat ?? false,
     boss: kit.boss ?? false,
     all: null,
+    breath: dragon < 0 ? null : startBreath(dragon, kit.nod ?? []),
     count: 0,
     notice: 0,
     hitAt: -1e9,
@@ -543,7 +614,19 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     due: null,
     rammed: false,
     lostUntil: -1e9,
-    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0, all: 0, most: 0, turned: 0 },
+    tally: {
+      team: 0,
+      links: 0,
+      clean: 0,
+      down: 0,
+      fled: 0,
+      own: 0,
+      all: 0,
+      most: 0,
+      turned: 0,
+      breaths: 0,
+      joint: 0,
+    },
   };
 }
 
@@ -679,7 +762,7 @@ export function teamUp(
 /** 기운이 찬다. 다 자란 펫만 */
 function fill(s: DuelState, i: number, amount: number): void {
   const m = s.pack!.mates[i]!;
-  if (!m.def.grown || m.def.hold || m.mode === 'down' || m.zeal >= 1) return;
+  if (!m.def.burst || m.mode === 'down' || m.zeal >= 1) return;
   gain(s, i, amount);
 }
 function gain(s: DuelState, i: number, amount: number): void {
@@ -696,7 +779,7 @@ function among(s: DuelState, hands: PackHands): void {
   const age = s.t - opening.from;
   const ready = [...mates.keys()].filter((i) => {
     const m = mates[i]!;
-    return m.def.grown && m.mode === 'stand' && !m.dashing && i !== opening.by;
+    return m.def.grown && !m.def.breath && m.mode === 'stand' && !m.dashing && i !== opening.by;
   });
   if (!opening.used && age >= AMONG.teamMs && ready.length > 0) {
     const i = ready.reduce((a, b) => (mates[b]!.def.bite > mates[a]!.def.bite ? b : a));
@@ -759,10 +842,13 @@ export function send(s: DuelState, i: number): void {
   tell(s, { type: 'mateOut', i });
 }
 
+/** 숨결을 쏘는 중에는 불러들이지도 다치지도 않는다 */
+const blowing = (pack: Pack, i: number) => pack.breath?.i === i && pack.breath.fire !== null;
+
 export function call(s: DuelState, hands: PackHands, i: number): void {
   const pack = s.pack!;
   const m = pack.mates[i];
-  if (!m || (m.mode !== 'rush' && m.mode !== 'stand')) return;
+  if (!m || (m.mode !== 'rush' && m.mode !== 'stand') || blowing(pack, i)) return;
   const { foe } = s;
   const clean =
     foe.phase === 'windup' &&
@@ -794,7 +880,7 @@ function retire(s: DuelState, m: Mate, next: 'back' | 'down'): void {
 
 function hurtMate(s: DuelState, i: number, raw: number, full: boolean): void {
   // 멈춘 동안에는 토끼도 안 다친다
-  if (s.hold) return;
+  if (s.hold || blowing(s.pack!, i)) return;
   const pack = s.pack!;
   const m = pack.mates[i]!;
   const amount = Math.max(1, Math.round(raw));
@@ -900,7 +986,7 @@ function barge(s: DuelState, hands: PackHands, i: number): void {
     pack.whiff = null;
     hands.reaim();
   }
-  if (m.trickLeft > 0) return;
+  if (m.trickLeft > 0 || m.def.breath) return;
   if (foe.phase === 'act') m.owed = true;
   else trick(s, hands, i);
 }
@@ -943,6 +1029,7 @@ function stepStand(s: DuelState, hands: PackHands, i: number, dtMs: number): voi
   const pack = s.pack!;
   const { foe } = s;
   const m = pack.mates[i]!;
+  if (blowing(pack, i)) return;
   if (m.dashing) return stepDash(s, hands, i, dtMs);
   if (m.owed && foe.phase !== 'act') return trick(s, hands, i);
   if (Math.hypot(foe.x - m.anchor.x, foe.y - m.anchor.y) > MOVE_AGAIN) m.going = true;
@@ -984,12 +1071,14 @@ function stepStand(s: DuelState, hands: PackHands, i: number, dtMs: number): voi
   )
     startDash(s, hands, m);
   // 스스로 쓰는 재주는 싸움이 사라지지 않게 드물다. 겹을 잇는 것은 늘 내가 누른 것뿐이다
+  if (m.def.breath) return;
   if (pack.opening) m.glowUntil = null;
   else if (m.glowUntil !== null) {
     if (s.t >= m.glowUntil && foe.phase !== 'act') trick(s, hands, i);
   } else if (
     m.trickLeft === 0 &&
-    pack.sinceOpen >= SELF_AFTER &&
+    // 용이 돌아보고 기다리면 서두른다
+    (pack.sinceOpen >= SELF_AFTER || pack.breath?.look === i) &&
     (foe.phase === 'gap' || foe.phase === 'recover') &&
     !pack.mates.some((x) => x.glowUntil !== null)
   )
@@ -1154,6 +1243,7 @@ export function stepPack(
     pack.sinceOpen = 0;
   }
   among(s, hands);
+  if (pack.breath && s.outcome === 'playing') stepBreath(s, hands, dtMs, HOME_FAST);
   for (const [i, m] of pack.mates.entries()) {
     if (s.outcome !== 'playing') return;
     const home = m.mode === 'home' || m.mode === 'back';

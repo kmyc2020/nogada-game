@@ -29,6 +29,7 @@ export { museumMinigame } from './museum';
 export { feteMinigame } from './fete';
 export { courtMinigame } from './court';
 export { packMinigame } from './pack';
+export { packBreathMinigame } from './pack/breath';
 export { packMaxMinigame } from './pack/max';
 export { packUltMinigame } from './pack/ult';
 export { palaceMinigame } from './palace';

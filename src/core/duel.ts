@@ -42,6 +42,7 @@ import {
   type PackHands,
   type PackKit,
 } from './duelMate';
+import { lifeOf, type BreathEvent } from './breath';
 import {
   catching,
   HOLD,
@@ -211,6 +212,7 @@ export type DuelEvent =
     }
   | MateEvent
   | HoldEvent
+  | BreathEvent
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
@@ -770,7 +772,7 @@ const handsOf = (p: DuelPlan, s: DuelState): PackHands => ({
       const off = duelEnemy(p).radius * 0.7;
       return stamp(s, amount, 'mate', s.foe.x + Math.cos(a) * off, s.foe.y + Math.sin(a) * off);
     }
-    s.foe.hp = Math.max(0, s.foe.hp - amount);
+    s.foe.hp = Math.max(lifeOf(s), s.foe.hp - amount);
     if (s.foe.hp <= 0) s.outcome = 'won';
   },
   mul: p.foe?.damage ?? 1,
@@ -2024,7 +2026,7 @@ function stepRocks(p: DuelPlan, s: DuelState, dt: number): void {
       heavy: false,
       open: foeIsOpen(p, s),
     });
-    f.hp = Math.max(0, f.hp - amount);
+    f.hp = Math.max(lifeOf(s), f.hp - amount);
     if (s.pack) noticeHit(s, 'stone');
     const { stoneDelay } = talentsOf(p);
     if (f.hp <= 0) s.outcome = 'won';
@@ -2202,7 +2204,7 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
   const team = s.pack ? teamMul(s, heavy) : 1;
   const amount = dealt(p, s, strike.damage * kind * flow * fang * (1 + spark + arc) * team, curled);
   if (arc > 0) arcOut(p, s);
-  foe.hp = Math.max(0, foe.hp - amount);
+  foe.hp = Math.max(lifeOf(s), foe.hp - amount);
   const hx = foe.x - Math.cos(dir) * enemy.radius * 0.5;
   const hy = foe.y - Math.sin(dir) * enemy.radius * 0.5;
   s.events.push({

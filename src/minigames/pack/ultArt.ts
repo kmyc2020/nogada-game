@@ -119,9 +119,17 @@ export function drawMoonRabbit(
   x: number,
   y: number,
   now: number,
-  o: { face?: number; moving?: boolean; slam?: number; lift?: number; k?: number; bare?: boolean },
+  o: {
+    face?: number;
+    moving?: boolean;
+    slam?: number;
+    lift?: number;
+    k?: number;
+    bare?: boolean;
+    empty?: boolean;
+  },
 ): void {
-  const { face = 1, moving = false, slam = 0, lift = 0, k = 1, bare = false } = o;
+  const { face = 1, moving = false, slam = 0, lift = 0, k = 1, bare = false, empty = false } = o;
   const hop = moving ? Math.abs(Math.sin(now / 90)) * 7 : 0;
   if (!bare) {
     shadow(g, x, y, 15 * k * (1 - Math.min(0.5, lift / 200)));
@@ -184,6 +192,7 @@ export function drawMoonRabbit(
   blob(5, -21 + breath, 2.4, 1.4, 'rgba(255,160,185,0.55)');
   // 제 키만 한 공이. 찧으면 앞으로 넘어간다
   g.save();
+  if (empty) g.globalAlpha = 0;
   g.translate(10, -13 + breath);
   g.rotate(0.18 + slam * 1.35);
   g.strokeStyle = '#4b3524';

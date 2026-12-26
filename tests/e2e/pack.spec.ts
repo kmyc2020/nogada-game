@@ -95,3 +95,42 @@ test('달 토끼가 시간을 멈추면 때린 것이 자국으로 쌓였다가 
   await page.getByTestId('try-again').click();
   await expect.poll(async () => (await held())?.mode).toBe('enter');
 });
+
+test('용이 숨결을 참고 토끼를 부르면 눈이 뜨고, 내보내면 함께 쏜다 (M9-80b)', async ({ page }) => {
+  interface Breath {
+    step: number;
+    mode: string;
+    foe: { hp: number };
+    breath: { eye: boolean };
+    tally: { joint: number; most: number };
+  }
+  const held = async () => (await look(page)) as unknown as Breath;
+  await page.goto('./?test=1&try=breath.2');
+  await expect.poll(async () => (await held())?.breath.eye, { timeout: 25_000 }).toBe(true);
+  await page.keyboard.press('Digit1');
+  await expect.poll(async () => (await held()).tally.joint).toBe(1);
+  await expect
+    .poll(async () => (await held()).tally.most, { timeout: 10_000 })
+    .toBeGreaterThan(5500);
+  await page.evaluate(() =>
+    window.__nogadaTest!.minigame.finish({ ms: 80_000, joint: 3, most: 5680 }),
+  );
+  await expect(page.getByTestId('try-result')).toContainText('함께 쏜 숨결 3번');
+  await expect(page.getByTestId('try-result')).toContainText('5,680');
+  await page.getByTestId('try-again').click();
+  await expect.poll(async () => (await held())?.step).toBe(0);
+});
+
+test('첫 숨결로 범을 이기면 용이 토끼를 인정하고, 꾹 누르면 넘어간다 (M9-80b)', async ({
+  page,
+}) => {
+  await page.goto('./?test=1&try=breath');
+  await expect.poll(async () => (await look(page))?.mode).toBe('fight');
+  await page.keyboard.press('KeyF');
+  await expect.poll(async () => (await look(page))?.mode, { timeout: 25_000 }).toBe('nod');
+  await page.keyboard.down('Space');
+  await expect
+    .poll(async () => (await look(page)) as unknown, { timeout: 4000 })
+    .toMatchObject({ step: 1, mode: 'enter' });
+  await page.keyboard.up('Space');
+});
