@@ -1,6 +1,6 @@
 /**
  * 곶감 서리의 첫 판(M9-91): 담 위의 돌쇠 → 목말 → 뒷골목 → 장독 → 둘만 아는 일.
- * 저장도 보상도 없다. 돌쇠가 누구인지는 어디에도 적지 않는다.
+ * 성과만 돌려준다. 보상은 core/folk가 맡는다. 돌쇠가 누구인지는 어디에도 적지 않는다.
  */
 import type { Ctx } from '../../../gfx/figure';
 import { defineMinigame } from '../../engine/host';
@@ -22,6 +22,8 @@ export interface WallResult {
   left: number;
   /** 가장 많이 기운 때(도) */
   most: number;
+  /** 끝까지 갔다. 도중에 그만두면 false */
+  done: boolean;
 }
 /** 뒤에서부터 해 볼 때 걸고 있는 줄 */
 const SAMPLE = 5;
@@ -31,9 +33,9 @@ export function createWallScene(plan: WallPlan, ctx: SceneContext<WallResult>): 
   const tally = { got: 0, left: 0, most: 0 };
   if (plan.from >= 2) tally.got = tally.left = SAMPLE;
   let now = 0;
-  const result = (): WallResult => ({ ms: Math.round(now), ...tally });
+  const result = (done = false): WallResult => ({ ms: Math.round(now), ...tally, done });
 
-  const last = () => (part = createLast(kit, tally.left, () => ctx.finish(result())));
+  const last = () => (part = createLast(kit, tally.left, () => ctx.finish(result(true))));
   const yard = () => (part = createYard(kit, tally.left, last));
   const alley = () =>
     (part = createAlley(kit, tally.got, (left) => {
@@ -65,7 +67,7 @@ export function createWallScene(plan: WallPlan, ctx: SceneContext<WallResult>): 
       part.render(g, view);
       g.restore();
     },
-    currentResult: result,
+    currentResult: () => result(),
     inspect: () => ({ now, ...tally, ...part.inspect() }),
   };
 }

@@ -1,0 +1,299 @@
+/**
+ * 마을 사람의 사건(M9-91)이 마을에 남기는 그림: 언덕 위 원님 댁, 밤에 담 위에서 부르는 사람, 우리 집 곁의 감나무.
+ * 뒤에서 받는다(scene.ts). 규칙과 저장은 모른다.
+ */
+import { folkData } from '../data/folk';
+import { drawFigure, shadow, type Ctx } from '../gfx/figure';
+import { DOL, drawFruit, drawString } from '../minigames/folk/wall/people';
+import { textScale } from '../gfx/comfort';
+import { FONT, type Rect } from './art';
+
+export interface FolkView {
+  /** 이 마을에 원님 댁이 있다 */
+  manor: boolean;
+  /** 담 위에서 부르는 사람을 미룬 횟수. 아무도 안 부르면 null */
+  put: number | null;
+  /** 감나무가 자란 만큼. 안 심었으면 null */
+  tree: number | null;
+}
+interface Item {
+  y: number;
+  draw(): void;
+}
+/** 원님 댁의 왼쪽 위와 크기. 언덕이라 걸어 들어갈 수 없다 */
+const M = { x: 12, y: 104, w: 150, h: 106 };
+const WALL = M.y + 76;
+const [AT_X] = folkData.wall.at;
+
+const box = (g: Ctx, color: string, x: number, y: number, w: number, h: number, r = 0) => {
+  g.fillStyle = color;
+  g.beginPath();
+  g.roundRect(x, y, w, h, r);
+  g.fill();
+};
+const dot = (g: Ctx, color: string, x: number, y: number, rx: number, ry = rx) => {
+  g.fillStyle = color;
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+};
+
+/** 기와지붕: 처마 끝이 들린 팔작지붕 */
+function tiled(g: Ctx, x: number, y: number, w: number, h: number, snow: boolean) {
+  g.fillStyle = '#3d4552';
+  g.beginPath();
+  g.moveTo(x - 9, y + h - 5);
+  g.quadraticCurveTo(x + w / 2, y + h + 5, x + w + 9, y + h - 5);
+  g.lineTo(x + w - 16, y);
+  g.lineTo(x + 16, y);
+  g.fill();
+  g.strokeStyle = '#566072';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 1; i < 12; i++) {
+    const k = i / 12;
+    g.moveTo(x + 16 + (w - 32) * k, y + 2);
+    g.lineTo(x - 9 + (w + 18) * k, y + h - 2);
+  }
+  g.stroke();
+  box(g, snow ? '#f4f8fc' : '#2c333e', x + 11, y - 4, w - 22, 7, 3);
+  if (snow) box(g, 'rgba(244,248,252,0.85)', x + 15, y + 2, w - 30, 8, 4);
+  for (const s of [x + 11, x + w - 11]) dot(g, '#2c333e', s, y - 3, 5);
+}
+
+function manor(g: Ctx, winter: boolean, lit: boolean) {
+  const { x, y, w, h } = M;
+  // 마당
+  box(g, winter ? '#e6ecf0' : '#c9b48a', x + 2, y + 44, w - 4, h - 46, 4);
+  // 본채: 벽, 기둥, 창
+  box(g, '#efe4cc', x + 14, y + 24, w - 28, 34);
+  for (let i = 0; i <= 4; i++) box(g, '#6b4630', x + 13 + i * 30, y + 24, 5, 34);
+  for (const i of [0, 2, 3]) {
+    const wx = x + 21 + i * 30;
+    box(g, lit ? '#ffd98a' : '#fbf6e6', wx, y + 33, 19, 17, 1);
+    g.strokeStyle = '#8a6040';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const k of [6, 13]) {
+      g.moveTo(wx + k, y + 33);
+      g.lineTo(wx + k, y + 50);
+    }
+    g.moveTo(wx, y + 41);
+    g.lineTo(wx + 19, y + 41);
+    g.stroke();
+  }
+  box(g, '#7a5236', x + 51, y + 31, 19, 27, 1);
+  box(g, '#9a7048', x + 10, y + 56, w - 20, 5, 1);
+  tiled(g, x + 8, y, w - 16, 28, winter);
+  // 처마에 줄줄이 매단 곶감
+  g.save();
+  g.scale(0.5, 0.5);
+  for (let i = 0; i < 9; i++) drawString(g, (x + 20 + i * 13.6) * 2, (y + 22) * 2, 0, 3);
+  g.restore();
+}
+
+/** 앞 담과 솟을대문. 담 위에 사람이 앉으므로 따로 그린다 */
+function wall(g: Ctx, winter: boolean) {
+  const { x, w } = M;
+  const bottom = M.y + M.h;
+  const gate = x + w - 34;
+  dot(g, 'rgba(50,45,20,0.2)', x + w / 2, bottom + 1, w / 2 + 6, 6);
+  box(g, '#b9a688', x, WALL, w, bottom - WALL, 2);
+  for (let i = 0; i < 30; i++) {
+    const row = i % 3;
+    const sx = x + 5 + Math.floor(i / 3) * 15 + row * 5;
+    if (sx > x + w - 9) continue;
+    dot(g, i % 2 ? '#94846c' : '#a69478', sx + 3, WALL + 10 + row * 8, 6, 3.2);
+  }
+  for (let i = 0; i < w / 8; i++) dot(g, '#3d4552', x + 4 + i * 8, WALL + 2, 4.6, 4);
+  box(g, winter ? '#f4f8fc' : '#4b5566', x - 4, WALL - 5, w + 8, 6, 3);
+  // 솟을대문
+  box(g, '#6b4630', gate - 3, WALL - 8, 32, bottom - WALL + 8, 1);
+  box(g, '#8f3f33', gate + 1, WALL, 24, bottom - WALL, 1);
+  box(g, '#5e2820', gate + 12, WALL, 2, bottom - WALL);
+  for (const dx of [8, 18]) dot(g, '#e0b64a', gate + dx, WALL + 16, 2);
+  tiled(g, gate - 6, WALL - 21, 38, 14, winter);
+}
+
+const LEAF: Record<string, readonly [string, string]> = {
+  'season.spring': ['#7fb35a', '#96c86c'],
+  'season.summer': ['#4f8f45', '#64a855'],
+  'season.autumn': ['#c9702e', '#e08d3e'],
+};
+
+/** 감나무. grown은 0 싹 ~ steps 다 자란 나무 */
+function persimmon(g: Ctx, x: number, y: number, grown: number, seasonId: string, now: number) {
+  const sway = Math.sin(now / 900) * (0.6 + grown * 0.3);
+  const [dark, light] = LEAF[seasonId] ?? ['#d8e2ea', '#f4f8fc'];
+  const bare = seasonId === 'season.winter';
+  if (grown === 0) {
+    // 흙을 덮은 자리와 떡잎 둘
+    shadow(g, x, y + 2, 9);
+    dot(g, '#7a5232', x, y, 11, 5);
+    dot(g, '#92663f', x, y - 1.5, 8, 3.4);
+    g.strokeStyle = '#6f9f48';
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(x, y - 2);
+    g.quadraticCurveTo(x + sway * 0.6, y - 9, x + sway, y - 13);
+    g.stroke();
+    for (const s of [-1, 1]) {
+      g.save();
+      g.translate(x + sway, y - 13);
+      g.rotate(s * 0.55);
+      dot(g, s < 0 ? '#7fb84e' : '#93cb60', s * 5.5, -1, 6, 3);
+      g.restore();
+    }
+    return;
+  }
+  const k = grown / folkData.tree.steps;
+  const tall = 14 + k * 26;
+  const r = 7 + k * 13;
+  shadow(g, x, y + 2, r);
+  g.strokeStyle = '#6a4a30';
+  g.lineCap = 'round';
+  g.lineWidth = 2.5 + k * 4;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.lineTo(x + sway * 0.4, y - tall);
+  g.stroke();
+  const top = y - tall - r * 0.4;
+  if (bare) {
+    g.lineWidth = 1.5 + k * 1.5;
+    g.beginPath();
+    for (const [dx, dy] of [
+      [-1, -0.5],
+      [1, -0.6],
+      [-0.5, -1],
+      [0.6, -1.1],
+    ] as const) {
+      g.moveTo(x + sway * 0.4, y - tall * 0.72);
+      g.lineTo(x + dx * r + sway, y - tall * 0.8 + dy * r);
+    }
+    g.stroke();
+    for (const s of [-1, 1])
+      dot(g, light, x + s * r * 0.75 + sway, y - tall - r * 0.35, r * 0.4, 2);
+  } else {
+    for (const [dx, dy, s, c] of [
+      [-0.62, 0.25, 0.72, dark],
+      [0.62, 0.25, 0.72, dark],
+      [0, -0.35, 0.88, light],
+    ] as const)
+      dot(g, c, x + dx * r + sway, top + dy * r, r * s);
+  }
+  // 가을에는 감이 열리고, 겨울에는 까치밥 하나가 남는다
+  const fruit = seasonId === 'season.autumn' ? grown * 2 - 1 : bare && grown > 1 ? 1 : 0;
+  for (let i = 0; i < fruit; i++) {
+    const a = i * 2.4 + 0.6;
+    drawFruit(g, x + Math.cos(a) * r * 0.8 + sway, top + Math.sin(a) * r * 0.55 + 3, 2.4 + k);
+  }
+}
+
+/** 부르는 사람이 있는 자리. 미룬 뒤에는 담 위에서 뛰며 부른다 */
+function caller(put: number, now: number) {
+  const hop = put > 0 ? Math.abs(Math.sin(now / 170)) * 15 : 0;
+  return { x: AT_X, y: WALL - 16 - hop + (put > 0 ? -2 : Math.sin(now / 420) * 0.8) };
+}
+function drawCaller(g: Ctx, put: number, now: number, heroX: number) {
+  const at = caller(put, now);
+  g.save();
+  g.translate(at.x, at.y);
+  const wave = Math.sin(now / (put > 0 ? 90 : 150));
+  // 손짓하는 손
+  g.strokeStyle = DOL.shirt;
+  g.lineWidth = 4.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(8, -2);
+  g.lineTo(14, -10 + wave * 3);
+  g.stroke();
+  dot(g, '#f7d9b9', 14.5, -12 + wave * 3, 3);
+  drawFigure(g, DOL, {
+    look: Math.max(-1, Math.min(1, (heroX - at.x) / 60)),
+    blink: Math.sin(now / 700) > 0.985,
+  });
+  g.restore();
+}
+
+interface Env {
+  now: number;
+  lit: boolean;
+  seasonId: string;
+  heroX: number;
+}
+export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: Env): Item[] {
+  const winter = seasonId === 'season.winter';
+  const out: Item[] = [];
+  if (v.tree !== null) {
+    const [x, y] = folkData.tree.at;
+    out.push({ y, draw: () => persimmon(g, x, y, v.tree!, seasonId, now) });
+  }
+  if (!v.manor) return out;
+  const front = M.y + M.h - 6;
+  out.push({ y: front - 2, draw: () => manor(g, winter, lit) });
+  // 담 뒤에서 몸을 내밀고 있다
+  if (v.put !== null) out.push({ y: front - 1, draw: () => drawCaller(g, v.put!, now, heroX) });
+  out.push({ y: front, draw: () => wall(g, winter) });
+  return out;
+}
+
+/** 어둠 위에: 창문 빛과, 빛을 받은 사람과 부르는 말 */
+export function drawFolkNight(
+  g: Ctx,
+  v: FolkView,
+  words: { quiet: string; loud: string },
+  view: Rect,
+  { now, lit, heroX }: Env,
+): void {
+  if (!v.manor || M.x > view.x + view.w || M.y > view.y + view.h || M.y + M.h < view.y) return;
+  if (lit) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, a] of [
+      [44, M.y + 42, 46, 0.3],
+      [118, M.y + 42, 52, 0.34],
+      [AT_X, WALL - 14, v.put === null ? 0 : 52, 0.3],
+    ] as const) {
+      if (r === 0) continue;
+      const glow = g.createRadialGradient(x, y, 2, x, y, r);
+      glow.addColorStop(0, `rgba(255,190,90,${a})`);
+      glow.addColorStop(1, 'rgba(255,190,90,0)');
+      g.fillStyle = glow;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.restore();
+  }
+  if (v.put === null) return;
+  if (lit) {
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, 400, WALL - 5);
+    g.clip();
+    g.globalAlpha = 0.7;
+    drawCaller(g, v.put, now, heroX);
+    g.restore();
+  }
+  // 화면 위쪽 글판에 가리지 않게 말풍선은 옆에 둔다
+  if (v.put === 0 && now % 4600 > 3300) return;
+  const text = v.put > 0 ? words.loud : words.quiet;
+  const k = textScale();
+  const [x, y, h] = [AT_X + 24, WALL - 24, 24 * k];
+  g.font = `600 ${12.5 * k}px ${FONT}`;
+  const w = g.measureText(text).width + 18;
+  g.fillStyle = '#fffdf6';
+  g.strokeStyle = '#8d6b45';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(x, y - h, w, h, 9);
+  g.stroke();
+  g.fill();
+  g.beginPath();
+  g.moveTo(x + 1, y - h * 0.62);
+  g.lineTo(x - 8, y - h * 0.3);
+  g.lineTo(x + 1, y - h * 0.25);
+  g.fill();
+  g.fillStyle = '#4a3420';
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillText(text, x + 9, y - h / 2 + 0.5);
+}

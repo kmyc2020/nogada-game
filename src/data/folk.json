@@ -1,0 +1,13 @@
+{
+  "note": "마을 사람의 사건(M9-91, design/FOLK.md). fromDay일부터 hour시가 넘으면 at에서 나를 부른다. most는 나눠 갖는 곶감 줄의 최대. tree는 우리 집 곁에 심은 감나무의 자리이고 철이 바뀔 때마다 한 뼘씩, steps번 자란다. 날과 줄 수는 손으로 정한 목표.",
+  "wall": {
+    "id": "folk.dolsoe",
+    "region": "region.mulbitnaru",
+    "fromDay": 3,
+    "hour": 18,
+    "at": [92, 216],
+    "item": "craft.dried_persimmon",
+    "most": 9
+  },
+  "tree": { "at": [531, 346], "steps": 4 }
+}

@@ -831,6 +831,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 75 },
     fields: { ...(s.fields as object), wild: {} },
   }),
+  // v75 → v76: 마을 사람의 사건(M9-91). 하던 저장도 첫 사건부터 만난다
+  75: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 76 },
+    folk: { who: {}, tree: null },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

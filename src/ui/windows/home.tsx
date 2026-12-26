@@ -36,6 +36,7 @@ import { LedgerView } from './ledger';
 import { MirrorView } from './mirror';
 import { PlatesView } from './plates';
 import { NightNotice } from './night';
+import { CallNotice } from './folk';
 import { FeastView } from './feast';
 import { RoomView, WidenView } from './room';
 import { ShelfView, Trophies } from './shelf';
@@ -91,6 +92,7 @@ function Room(props: WindowProps & { onMirror(): void }) {
   const askSleep = () => (dayOver ? sleep() : setConfirming(true));
   return (
     <div class="stack" data-testid="today">
+      <CallNotice />
       <NightNotice {...props} onSleep={askSleep} />
       {confirming ? (
         <div class="notice stack" data-testid="sleep-confirm">

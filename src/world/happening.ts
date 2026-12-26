@@ -26,6 +26,7 @@ export type HappeningKind =
   | 'tale'
   | 'case'
   | 'note'
+  | 'folk'
   | 'ready';
 
 /** 마을 그림에 필요한 오늘의 일 */
@@ -67,6 +68,8 @@ export const CASE_GOAL = '@case';
 /** 바닷가에 떠내려온 쪽지(M9-30i) */
 export const NOTE_GOAL = '@note';
 
+/** 담 위에서 부르는 사람(M9-91) */
+export const FOLK_GOAL = '@folk';
 /** 큰 날씨를 함께 준비하는 곳(M9-50a) */
 export const BIG_GOAL = '@big';
 
@@ -82,9 +85,16 @@ export type HappeningVerb =
   | 'listen'
   | 'read'
   | 'ready'
+  | 'call'
   | 'probe';
 /** 서서 기다리는 사람과 물건에게 하는 일 */
-const STANDER_VERB = { tale: 'listen', note: 'read', case: 'probe', ready: 'ready' } as const;
+const STANDER_VERB: Partial<Record<HappeningKind, HappeningVerb>> = {
+  tale: 'listen',
+  note: 'read',
+  case: 'probe',
+  ready: 'ready',
+  folk: 'call',
+};
 /** 그 자리에서 창이나 판을 여는 일 */
 export const opensWindow = (verb: HappeningVerb): boolean =>
   verb === 'trade' ||
@@ -92,6 +102,7 @@ export const opensWindow = (verb: HappeningVerb): boolean =>
   verb === 'listen' ||
   verb === 'read' ||
   verb === 'ready' ||
+  verb === 'call' ||
   verb === 'probe';
 
 export interface HappeningHost {
@@ -204,9 +215,8 @@ export function createHappening(host: HappeningHost) {
     }
     const d = dist(view);
     if (kind === 'board' && d < REACH + 12 && view.open) return { verb: 'help', part: 0, d };
-    if (kind === 'tale' || kind === 'note' || kind === 'case' || kind === 'ready') {
-      if (d < REACH + 12) return { verb: STANDER_VERB[kind], part: 0, d };
-    }
+    const stander = STANDER_VERB[kind];
+    if (stander && d < REACH + 12) return { verb: stander, part: 0, d };
     if (kind === 'lead' && open(0) && !guest.on && dist(guest) < REACH + 12)
       return { verb: 'lead', part: 0, d: dist(guest) };
     if (kind === 'barter' && d < REACH + 12 && view.open) return { verb: 'trade', part: 0, d };

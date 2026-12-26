@@ -33,6 +33,7 @@ import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
 import { CASES } from '../../core/courtCases';
+import { folkData } from '../../data/folk';
 import { installTestHooks, walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
@@ -702,6 +703,16 @@ const PRESETS: Record<string, Preset> = {
       haulGoods(s, data);
       const own = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 12) });
       s.pets.with = [own.no];
+    },
+  },
+  // 셋째 날 저녁, 집 앞. 원님 댁 담 위에서 누가 부른다(M9-91)
+  folk: {
+    place: '',
+    prepare(s) {
+      s.player.gradeId = 'grade.g1';
+      s.player.money = 300;
+      s.clock.day = folkData.wall.fromDay;
+      s.clock.hour = folkData.wall.hour + 1;
     },
   },
   // 달구지와 펫 둘. 숲 셋을 지나 솔재까지 간다

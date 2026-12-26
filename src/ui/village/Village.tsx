@@ -118,7 +118,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   const [target, setTarget] = useState<UseTarget | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [trading, setTrading] = useState(false);
-  const [tale, setTale] = useState<'affair' | 'case' | null>(null);
+  const [tale, setTale] = useState<'affair' | 'case' | 'folk' | null>(null);
   const [big, setBig] = useState(false);
   /** 쪽지 창: 펼쳐 보는 중 / 방금 파낸 것 */
   const [note, setNote] = useState<'read' | NoteFound | null>(null);
@@ -164,6 +164,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       },
       onAffair: () => setTale('affair'),
       onCase: () => setTale('case'),
+      onCall: () => setTale('folk'),
       onBig: () => setBig(true),
       onNote() {
         if (game.dispatch({ type: 'note/take' }).some((e) => e.type === 'note/taken'))
@@ -225,6 +226,15 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
   // 처음에는 장면이 아직 없어 뒤에 한 번 더, 그 뒤로는 창이 보이는 그 순간에 멈춘다
   useEffect(() => world.current?.setPaused(paused), [paused]);
   useLayoutEffect(() => world.current?.setPaused(paused), [paused]);
+
+  // 담 위에서 부르기 시작하면 한 번 알린다. 창이 열려 있으면 닫힌 뒤에
+  const heard = useRef<string | null>(null);
+  const calling = view.call?.key ?? null;
+  useEffect(() => {
+    if (!calling || paused || heard.current === calling) return;
+    heard.current = calling;
+    setToast(tv.folk.heard);
+  }, [calling, paused]);
 
   // 다른 마을에 닿으면 알린다
   useEffect(
@@ -349,6 +359,7 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
       {trading && ready && <ready.TodayDialog onClose={() => setTrading(false)} />}
       {tale === 'affair' && ready && <ready.AffairWindow onClose={() => setTale(null)} />}
       {tale === 'case' && ready && <ready.CaseWindow onClose={() => setTale(null)} />}
+      {tale === 'folk' && ready && <ready.FolkWindow onClose={() => setTale(null)} />}
       {big && ready && <ready.BigWindow onClose={() => setBig(false)} />}
       {note && ready && (
         <ready.NoteWindow found={note === 'read' ? null : note} onClose={() => setNote(null)} />

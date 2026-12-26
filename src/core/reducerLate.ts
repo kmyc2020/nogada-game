@@ -264,6 +264,8 @@ import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
+import { folkCall } from './folk';
+import { folkData } from '../data/folk';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
 import { secretFullOn, secretHere, secretKey, secretLoot, secretOpen } from './secrets';
@@ -2984,6 +2986,30 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   'note/drop': (draft, _action, ctx) => {
     if (!ctx.before.note.held) return ctx.reject('nothing-here');
     draft.note = { ...ctx.before.note, id: null, held: false, day: ctx.before.clock.day + 1 };
+  },
+  'folk/later': (draft, _action, ctx) => {
+    const call = folkCall(ctx.before);
+    if (!call) return ctx.reject('nothing-here');
+    draft.folk.who[call.id] = { step: 0, day: ctx.before.clock.day, put: call.put + 1 };
+  },
+  'folk/wall': (draft, { strings }, ctx) => {
+    const { before, data } = ctx;
+    const { item, most } = folkData.wall;
+    const call = folkCall(before);
+    if (!call) return ctx.reject('nothing-here');
+    if (!Number.isInteger(strings) || strings < 0 || strings > most)
+      return ctx.reject('invalid-result');
+    // 창고에 들어가는 만큼만 남고 나머지는 둘이 먹는다
+    const room = Math.floor(storageFree(before, data) / data.itemById[item]!.volume);
+    const got = Math.max(0, Math.min(strings, room));
+    if (got > 0) {
+      addToInventory(draft.inventory, item, got);
+      draft.stats[`found.${item}`] = (draft.stats[`found.${item}`] ?? 0) + got;
+    }
+    const { day } = before.clock;
+    draft.folk.who[call.id] = { step: 1, day, put: 0 };
+    draft.folk.tree ??= day;
+    ctx.emit({ type: 'folk/walled', got });
   },
   'night/enter': (draft, _action, ctx) => {
     const block = nightBlock(ctx.before, ctx.data);

@@ -50,6 +50,9 @@ import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
 import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
 import { caseHere } from '../core/cases';
+import { folkCall, treeGrowth } from '../core/folk';
+import { folkData } from '../data/folk';
+import type { FolkView } from './folk';
 import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
 import {
@@ -57,6 +60,7 @@ import {
   AFFAIR_GOAL,
   BIG_GOAL,
   CASE_GOAL,
+  FOLK_GOAL,
   HAPPENING_GOAL,
   patchSpot,
   type HappeningView,
@@ -147,6 +151,9 @@ export interface WorldView {
   /** 이어지는 사건의 사람(M9-30h)과, 끝난 사건이 남긴 것 */
   affair: HappeningView | null;
   probe: HappeningView | null;
+  /** 담 위에서 부르는 사람(M9-91)과, 그 일이 마을에 남긴 것 */
+  call: HappeningView | null;
+  folk: FolkView;
   /** 떠내려온 쪽지가 든 병(M9-30i)과, 쪽지를 지녀 땅을 파 볼 수 있는지 */
   bottle: HappeningView | null;
   dig: boolean;
@@ -373,6 +380,22 @@ function caseView(state: GameState, data: GameData): HappeningView | null {
   );
 }
 
+/** 담 위에서 부르는 사람(M9-91). 그림은 world/folk.ts가 맡는다 */
+function callView(state: GameState): HappeningView | null {
+  const call = folkCall(state);
+  const [x, y] = folkData.wall.at;
+  return (
+    call && {
+      ...STANDING,
+      key: `${state.meta.seed}/${call.id}/${state.clock.day}`,
+      kind: 'folk',
+      emoji: '🤫',
+      x,
+      y,
+    }
+  );
+}
+
 /** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
 function bottleView(state: GameState, data: GameData): HappeningView | null {
   const at = bottleAt(state, data);
@@ -525,6 +548,8 @@ export function todaysGoal(
   state: GameState,
   data: GameData,
 ): { emoji: string; name: string; placeId: string } | null {
+  // 부르는 사람은 그날 저녁뿐이라 맨 먼저다
+  if (folkCall(state)) return { emoji: '🤫', name: '누가 부르는 소리', placeId: FOLK_GOAL };
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
     // 이어지는 사건은 기다려 주므로 오늘의 일 다음이다
@@ -686,6 +711,12 @@ export function worldView(state: GameState, data: GameData): WorldView {
     happening: happeningView(state, data),
     affair: affairView(state, data),
     probe: caseView(state, data),
+    call: callView(state),
+    folk: {
+      manor: regionId === folkData.wall.region,
+      put: folkCall(state)?.put ?? null,
+      tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
+    },
     bottle: bottleView(state, data),
     dig: state.note.held,
     keeps:

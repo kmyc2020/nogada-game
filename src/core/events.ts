@@ -394,6 +394,8 @@ export type GameEvent =
       prize: string | null;
       gift: { itemId: string; qty: number } | null;
     }
+  /** 곶감 서리를 마쳤다(M9-91). got = 창고에 들어간 줄 */
+  | { type: 'folk/walled'; got: number }
   /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */
   | { type: 'big/readied'; id: string; reputation: number }
   /** 수상한 사건(M9-40f). first = 처음 푼 것이라 고마움을 받았다 */

@@ -13,7 +13,7 @@ import { levelProgress, pointsLeft } from '../../core/growth';
 import { currentGrade } from '../../core/progression';
 import { dayEndOf, hoursLeftOf } from '../../core/time';
 import type { TodoKind } from '../../core/todo';
-import { CASE_GOAL } from '../../world/happening';
+import { CASE_GOAL, FOLK_GOAL } from '../../world/happening';
 import { neighborToVisit, nextTodo, todaysGoal } from '../../world/view';
 import { weatherOn } from '../../core/world';
 import type { Place } from '../../data';
@@ -145,7 +145,9 @@ export function ToolBar(p: {
     const calm = !(next && URGENT.has(next.todo.kind));
     const who = neighborToVisit(s, data);
     // 사건은 풀 때까지 기다리니 기다리는 이웃이 먼저다
-    if (today && calm && !(who && today.placeId === CASE_GOAL))
+    // 밤에 부르는 사람은 하루가 끝났다는 말보다 먼저다
+    const called = today?.placeId === FOLK_GOAL && next?.todo.kind === 'day-over';
+    if (today && (called || (calm && !(who && today.placeId === CASE_GOAL))))
       return {
         kind: 'happening',
         label: `${today.emoji} ${today.name}`,

@@ -36,6 +36,7 @@ import {
   AFFAIR_GOAL,
   BIG_GOAL,
   CASE_GOAL,
+  FOLK_GOAL,
   NOTE_GOAL,
   createHappening,
   HAPPENING_GOAL,
@@ -87,7 +88,11 @@ export interface WorldOptions {
   /** 화면 위·아래를 덮는 상태줄과 단추 높이(CSS px) */
   insets: { top: number; bottom: number };
   /** 주민이 하는 말: 소문이 없을 때의 인사, 맞았을 때의 비명 */
-  words: { hello: readonly string[]; ouch: readonly string[] };
+  words: {
+    hello: readonly string[];
+    ouch: readonly string[];
+    folk: { quiet: string; loud: string };
+  };
   /** 이웃(ID)이나 그 마을에서 몇째로 걷는 사람이 할 말(M9-40d). 뒤에 받는 글이라 아직이면 null이고 list에서 한다 */
   onSay?(who: string | number, list: readonly string[]): string | null;
   /** 한자리에 있는 두 이웃이 나누는 말(M9-40g). 들려줄 것이 없으면 null */
@@ -106,6 +111,7 @@ export interface WorldOptions {
   /** 큰 날씨를 함께 준비하자는 사람에게 말을 걸었다(M9-50a) */
   onBig(): void;
   onCase(): void;
+  onCall(): void;
   /** 떠내려온 병을 주웠다 / 쪽지를 지닌 채 여기를 파 본다(M9-30i) */
   onNote(): void;
   onDig(x: number, y: number): void;
@@ -237,6 +243,20 @@ const askCourt = (then: () => void) => {
       then();
     },
     () => (askedCourt = false),
+  );
+};
+/** 원님 댁과 담 위의 사람, 감나무(M9-91) */
+let folkArt: typeof import('./folk') | null = null;
+let askedFolk = false;
+const askFolk = (then: () => void) => {
+  if (folkArt || askedFolk) return;
+  askedFolk = true;
+  import('./folk').then(
+    (m) => {
+      folkArt = m;
+      then();
+    },
+    () => (askedFolk = false),
   );
 };
 /** 이웃이 모이는 자리와 엿듣기(M9-40g) */
@@ -395,7 +415,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   function setNear() {
     near = placeNear(def, me)?.id ?? null;
     // 문 앞보다 오늘의 일이 더 가까우면 그것부터
-    const near2 = [todays, tales, bottle, bigs, probe].flatMap((t) => t.reach(me, clock) ?? []);
+    const near2 = [todays, tales, bottle, bigs, probe, calls].flatMap(
+      (t) => t.reach(me, clock) ?? [],
+    );
     const hap = near2.sort((a, b) => a.d - b.d)[0];
     const door = near ? placeOf(near)! : null;
     const doorD = door ? Math.hypot(door.at[0] - me.x, door.at[1] - me.y) : Infinity;
@@ -500,17 +522,28 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     throwAt: () => {},
   });
   probe.setView(view.probe);
+  /** 담 위에서 부르는 사람(M9-91) */
+  const calls = createHappening({
+    map: () => map,
+    onDo: () => {},
+    onTrade: opts.onCall,
+    burst: () => {},
+    throwAt: () => {},
+  });
+  calls.setView(view.call);
   const GOALS: Record<string, typeof todays> = {
     [HAPPENING_GOAL]: todays,
     [AFFAIR_GOAL]: tales,
     [CASE_GOAL]: probe,
     [NOTE_GOAL]: bottle,
     [BIG_GOAL]: bigs,
+    [FOLK_GOAL]: calls,
   };
   const useHappening = () => {
     if (target?.kind !== 'happening') return;
     const { verb } = target;
-    const who = { listen: tales, read: bottle, ready: bigs, probe }[verb as string] ?? todays;
+    const who =
+      { listen: tales, read: bottle, ready: bigs, call: calls, probe }[verb as string] ?? todays;
     who.use(me, clock);
   };
   /** 목표 이름 → 서야 할 자리 */
@@ -1035,6 +1068,19 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (courtArt)
         items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
+    if (view.folk.manor) {
+      askFolk(() => paused && draw());
+      const { folk } = view;
+      if (folkArt)
+        items.push(
+          ...folkArt.folkItems(g, opts.scenery ? { ...folk, put: null } : folk, {
+            now: calm ? 0 : now,
+            lit,
+            seasonId: view.seasonId,
+            heroX: me.x,
+          }),
+        );
+    }
     for (const { at, art } of view.changes) {
       // 무지개는 하늘에 그린다
       if (art === 'rainbow') continue;
@@ -1214,6 +1260,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     });
 
     if (opts.scenery) return;
+    folkArt?.drawFolkNight(g, view.folk, opts.words.folk, rect, {
+      now: calm ? 0 : now,
+      lit,
+      seasonId: view.seasonId,
+      heroX: me.x,
+    });
     // 이름표는 어둠 위에 그려 밤에도 읽힌다
     for (const p of def.places) {
       const box = { x: p.art.x - 40, y: p.art.y - 60, w: p.art.w + 80, h: p.art.h + 70 };
@@ -1258,6 +1310,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       ...tales.signs(me, clock),
       ...bigs.signs(me, clock),
       ...probe.signs(me, clock),
+      ...calls.signs(me, clock),
       ...bottle.signs(me, clock),
     ])
       drawBadge(rect, sign, sign.emoji);
@@ -1350,6 +1403,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
     tales.update(me, dt, clock);
     bigs.update(me, dt, clock);
     probe.update(me, dt, clock);
+    calls.update(me, dt, clock);
     bottle.update(me, dt, clock);
     setNear();
     moveCamera(dt);
@@ -1384,6 +1438,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       tales.setView(view.affair);
       bigs.setView(view.bigHelp);
       probe.setView(view.probe);
+      calls.setView(view.call);
       bottle.setView(view.bottle);
       if (!moved) placeNeighbors(view.day !== day);
       // 옆 마을로 갔거나, 날이 바뀌어 바닷길이 드러나거나 잠겼다

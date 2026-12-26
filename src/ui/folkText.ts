@@ -63,3 +63,17 @@ export const wallText = {
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',
 } as const;
+
+/** 마을에서 부를 때와 다녀온 뒤 */
+export const callText = {
+  title: '담 위에서 부르는 소리',
+  quiet: '원님 댁 담 위에 누가 엎드려 손짓한다.',
+  loud: '이번에는 담 위에서 팔짝팔짝 뛰며 부른다. 온 동네가 깨겠다.',
+  long: '3분쯤 걸려요. 게임 속 시간은 흐르지 않아요.',
+  go: '다가간다',
+  later: '나중에',
+  stored: (n: number) => `곶감 ${n}줄을 창고에 숨겼다.`,
+  full: (n: number) => `창고가 가득해 ${n}줄은 둘이서 다 먹었다.`,
+  seed: '감 씨 하나를 집 옆에 묻었다. 철이 바뀔 때마다 조금씩 자란다.',
+  close: '집으로',
+} as const;

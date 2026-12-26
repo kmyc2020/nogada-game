@@ -309,7 +309,7 @@ const PIER = { left: 463, right: 513, top: 892, bottom: 1000 };
 const PLAY: Record<string, readonly [number, number]> = {
   plaza: [628, 736],
   beach: [742, 904],
-  hill: [160, 210],
+  hill: [916, 208],
 };
 const KIDS = ['#e07a5a', '#5b8fd0'];
 
