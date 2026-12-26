@@ -23,6 +23,8 @@ import {
   petsOf,
   pickTreats,
 } from '../../core/pets';
+import { pupSteps } from '../../core/pupGrow';
+import { growText } from '../growText';
 import { anyHurt, cureOf, isAlong, isDown, needsCare } from '../../core/petHeal';
 import { squadNow, squadOf } from '../../core/mates';
 import type { DayReport, GameState } from '../../core/state';
@@ -41,7 +43,6 @@ import type { FoeCard, WayDef } from '../../data/schema';
 import { Dialog } from '../components/Dialog';
 import { lateText } from '../lateText';
 import { fieldText } from '../fieldText';
-import { growText } from '../growText';
 import { packText } from '../packText';
 import { text } from '../text.ko';
 import {
@@ -107,6 +108,20 @@ function masterPlan(state: GameState, data: GameData, field: FieldDef) {
   const here = state.fields.out?.abyss ? null : wandererNow(state, data);
   if (here?.field !== field.id) return {};
   return { wanderer: { look: here.who.look, arm: here.who.arm, at: here.at } };
+}
+
+/** 강아지가 자라는 데 필요한 적을 함께 이겼다(M9-75) */
+function deedText(
+  state: GameState,
+  data: GameData,
+  e: Extract<GameEvent, { type: 'pet/deed' }>,
+): string {
+  const pet = petOf(state, data, e.no)!;
+  return growText.real.deed(
+    petName(pet),
+    data.enemyById[e.foe]!.name,
+    pupSteps(data, pet).some((s) => s.open && s.foe === e.foe),
+  );
 }
 
 /** 다친 펫의 모습(M9-73) */
@@ -395,23 +410,25 @@ export function FieldScreen(props: {
                   ? [roadToast(e.event, e.choice)]
                   : e.type === 'pet/joined'
                     ? [joinedText(data, e)]
-                    : e.type === 'pet/first-down'
-                      ? [
-                          `${data.itemById[e.itemId]!.emoji} ${text.village.pets.fell(data.itemById[e.itemId]!.name)}`,
-                        ]
-                      : e.type === 'pet/egg'
-                        ? [eggText(data, e.itemId)]
-                        : e.type === 'pet/leveled'
-                          ? [
-                              `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
-                            ]
-                          : e.type === 'gear/skilled'
-                            ? [skilledText(data, e)]
-                            : e.type === 'gear/awakened'
-                              ? [
-                                  `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
-                                ]
-                              : [],
+                    : e.type === 'pet/deed'
+                      ? [deedText(after, data, e)]
+                      : e.type === 'pet/first-down'
+                        ? [
+                            `${data.itemById[e.itemId]!.emoji} ${text.village.pets.fell(data.itemById[e.itemId]!.name)}`,
+                          ]
+                        : e.type === 'pet/egg'
+                          ? [eggText(data, e.itemId)]
+                          : e.type === 'pet/leveled'
+                            ? [
+                                `${data.petById[e.petId]!.emoji} ${text.village.pets.leveled(callOf(game.getState(), data, e.petId), e.level)}`,
+                              ]
+                            : e.type === 'gear/skilled'
+                              ? [skilledText(data, e)]
+                              : e.type === 'gear/awakened'
+                                ? [
+                                    `🌠 ${townText.smith.awaken.won(data.toolById[e.toolId]!.awake!.name)}`,
+                                  ]
+                                : [],
         ),
         legendToast(data, events),
         ...deepNews(events),

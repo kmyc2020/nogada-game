@@ -1855,7 +1855,7 @@ export function createFieldScene(
       ...(mount && {
         pet: {
           on: up || !isDown(mount),
-          title: mount.emoji,
+          title: [pet, buddy, trip.dragon].find((p) => p?.id === mount.id)?.emoji ?? '🐾',
           sub: label(up ? 'getOff' : 'getOn'),
         },
       }),

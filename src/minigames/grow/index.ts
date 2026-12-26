@@ -1,5 +1,6 @@
 /**
  * 자라는 강아지 첫 판(M9-71): 강아지 → 길동무개 → 문지기개나 눈썰매개. 자랄 때마다 바로 싸움 하나.
+ * 진짜 게임(M9-75)에서는 `real`을 주어 솥 앞에 앉거나 그림자를 고르는 데만 쓴다.
  * 싸움은 duel, 싸움법은 core/duelMate, 네 모습은 core/pups와 gfx/pupArt에 있다. 저장도 보상도 없다.
  */
 import { cue } from '../../audio/cue';
@@ -26,6 +27,8 @@ export interface GrowPlan {
   from: 1 | 4;
   /** 지난번에 고른 갈래. 그 그림자는 흐리다 */
   tried: Branch | null;
+  /** 진짜 게임: 지금 모습에서 될 수 있는 것만 고르고, 자라면 바로 끝난다 */
+  real?: { now: Pup; open: readonly Pup[] };
 }
 export interface GrowResult {
   /** 이번에 거친 모습 */
@@ -74,9 +77,14 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
   let spent = 0;
   let mode: Mode = 'yard';
   let modeAt = 0;
-  let chapter: Chapter = plan.from === 4 ? 'pick' : 'stroll';
-  let form: Pup = plan.from === 4 ? 'friend' : 'pup';
-  const marks: Pup[] = plan.from === 4 ? ['pup', 'friend'] : ['pup'];
+  const { real } = plan;
+  let form: Pup = real?.now ?? (plan.from === 4 ? 'friend' : 'pup');
+  let chapter: Chapter = form !== 'pup' ? 'pick' : real ? 'pot' : 'stroll';
+  const marks: Pup[] = ['pup', 'friend', form].filter(
+    (f, i, all): f is Pup => (f !== 'friend' || form !== 'pup') && all.indexOf(f) === i,
+  );
+  const shades = SHADES.filter((s) => s.form !== form);
+  const isOpen = (to: Pup) => !real || real.open.includes(to);
   const forms: Pup[] = [form];
   let markAt = -1e9;
   let fight = plan.from === 4 ? 1 : 0;
@@ -107,6 +115,8 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
     controls.take();
     goal = null;
   };
+
+  if (real && chapter === 'pot') show('sit');
 
   // ── 싸움 ────────────────────────────────────────────
 
@@ -224,7 +234,7 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
       Math.hypot(me.x - p.x, me.y + 14 - p.y) <= r;
     if (chapter === 'pot') return by(BOWL) ? 'pot' : null;
     if (chapter !== 'pick') return null;
-    return SHADES.find((s) => by(s))?.form ?? null;
+    return shades.find((s) => isOpen(s.form) && by(s))?.form ?? null;
   }
 
   function startSit(to: Pup) {
@@ -283,7 +293,8 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
     }
 
     if (chapter === 'stroll' && now - modeAt >= STROLL_MS) return begin(0, true);
-    if (chapter === 'mark' && markAt > 0 && now - markAt > 900) return begin(fight + 1, true);
+    if (chapter === 'mark' && markAt > 0 && now - markAt > (real ? 1500 : 900))
+      return real ? ctx.finish({ forms: [...forms], ms: spent }) : begin(fight + 1, true);
     const what = near();
     if (!k.attackPressed || !what) return;
     startSit(what === 'pot' ? 'friend' : what);
@@ -381,8 +392,9 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
 
   /** 갈래의 그림자. 다가가면 제 짓을 되풀이한다 */
   function drawShades(g: Ctx) {
-    for (const { form: f, x, y } of SHADES) {
-      const close = Math.hypot(me.x - x, me.y + 14 - y) <= 60;
+    for (const { form: f, x, y } of shades) {
+      const open = isOpen(f);
+      const close = open && Math.hypot(me.x - x, me.y + 14 - y) <= 60;
       const glow = g.createRadialGradient(x, y - 14, 4, x, y - 14, 58);
       const warm = close ? 0.75 : 0.45;
       glow.addColorStop(0, `rgba(255,217,138,${warm})`);
@@ -394,7 +406,7 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
       const off = close && !calm ? (guards ? Math.abs(wave) * 10 : wave * 30) : 0;
       const toMe = me.x >= x ? 1 : -1;
       const face = close ? (guards ? toMe : Math.cos(now / 170) > 0 ? 1 : -1) : guards ? 1 : -1;
-      g.globalAlpha = plan.tried === f ? 0.55 : 1;
+      g.globalAlpha = plan.tried === f || !open ? 0.55 : 1;
       drawPup(g, f, x + (guards ? off * toMe : off), y, now, {
         ink: '#241a30',
         k: SHADE_K,
@@ -406,6 +418,7 @@ export function createGrowScene(plan: GrowPlan, ctx: SceneContext<GrowResult>): 
       textAt(g, PUP_FORMS[f].name, x, y - 90, 17, close ? '#d9480f' : '#3b2a1e');
       textAt(g, label(`way.${f}`), x, y - 71, 12.5, '#3b2a1e');
       if (plan.tried === f) textAt(g, label('been'), x, y + 22, 12, '#5c4632');
+      if (!open) textAt(g, `🔒 ${label(`need.${f}`)}`, x, y + 22, 12.5, '#5c4632');
     }
   }
 

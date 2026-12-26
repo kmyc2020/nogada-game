@@ -2,6 +2,7 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
+import { growPup, pupBlock, rememberWin } from './pupGrow';
 import { anyHurt, cureOf, healBlock, healed, isDown, restPets } from './petHeal';
 import {
   animalDef,
@@ -408,6 +409,13 @@ function firstDown(draft: GameState, ctx: HandlerContext): void {
 }
 const DOWN_STAT = 'pet.down';
 
+/** 나가서 싸우고 끝까지 서 있던 강아지는 이긴 적을 기억한다(M9-75) */
+function remember(draft: GameState, ctx: HandlerContext, result: FightResult, foes: string[]) {
+  if (result.outcome !== 'won') return;
+  const stood = (result.mates ?? []).filter((m) => m.out && m.hp > 0).map((m) => m.no);
+  for (const deed of rememberWin(draft, foes, stood)) ctx.emit({ type: 'pet/deed', ...deed });
+}
+
 /** 싸움의 결과를 적고, 무기의 갈래가 한 단 자랐으면 알린다(M9-20b) */
 function fought(draft: GameState, ctx: HandlerContext, ...rest: Tail<typeof applyFight>) {
   const { data } = ctx;
@@ -480,6 +488,7 @@ function fightDeep(
     return ctx.reject('nothing-here');
   const wrong = fought(draft, ctx, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
   if (wrong) return ctx.reject(wrong);
+  remember(draft, ctx, result, [foe.foeId]);
   const won = result.outcome === 'won';
   if (won) {
     run.beaten.push(index);
@@ -964,6 +973,15 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.pets.owned.find((p) => p.no === no)!.hp = hp;
     ctx.emit({ type: 'pet/healed', no, itemId, hp, up: isDown(pet.own) });
   },
+  'pet/pup': (draft, { pet: no, to }, ctx) => {
+    const block = pupBlock(ctx.before, ctx.data, no, to);
+    if (block) return ctx.reject(block);
+    const first = growPup(
+      draft.pets.owned.find((p) => p.no === no)!,
+      to,
+    );
+    ctx.emit({ type: 'pet/pup-grown', no, to, first });
+  },
   'pet/tonic': (draft, _action, ctx) => {
     const block = tonicBlock(ctx.before, ctx.data);
     if (block) return ctx.reject(block);
@@ -1371,6 +1389,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const kind = room.odd ? 'odd' : 'foe';
     const wrong = fought(draft, ctx, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
+    remember(draft, ctx, result, [room.foe]);
     const { outcome } = result;
     const won = outcome === 'won';
     passMinutes(draft, data, data.fields.params.fightMin);
@@ -1405,6 +1424,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const kind = door.guard?.rank ?? 'boss';
     const wrong = fought(draft, ctx, result, eatFrom(draft, data), kind);
     if (wrong) return ctx.reject(wrong);
+    remember(draft, ctx, result, [boss.foeId]);
     passMinutes(draft, data, data.fields.params.doorMin);
     const { outcome } = result;
     const won = outcome === 'won';
@@ -1503,6 +1523,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       if (wrong) return ctx.reject(wrong);
       const won = result.outcome === 'won';
       const foe = roadFoe(ctx.before, data)!;
+      remember(draft, ctx, result, [foe.foeId]);
       items = won ? foe.loot : [];
       passMinutes(draft, data, picked.minutes);
       ctx.emit({

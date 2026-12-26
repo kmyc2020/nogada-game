@@ -10,6 +10,7 @@
 import type { FavorsState } from './petFavor';
 import type { SkyState } from './petSky';
 import type { GameData, PetDef, PetGift, PetTrickKind } from '../data';
+import type { Pup } from './duelMate';
 import type { PetBurst, PetGearSlot, PetRide, RideWay } from '../data/schema';
 import type { RejectReason } from './events';
 import { levelForXp, selfLevel, xpForLevel } from './growth';
@@ -653,7 +654,18 @@ export interface PetLook {
   rank: number;
   /** 입은 숨은 빛깔(M9-04 ③) */
   coat: string | null;
+  /** 강아지의 네 모습(M9-75) */
+  pup?: Pup;
 }
+export const PUPPY = 'pet.puppy';
+export const pupOf = ({ own }: Pick<Pet, 'own'>): Pup =>
+  own.form <= 0
+    ? 'pup'
+    : own.form === 1 || !own.branch
+      ? 'friend'
+      : own.branch === 'a'
+        ? 'guard'
+        : 'sled';
 export const petLook = (data: GameData, pet: Pet): PetLook => ({
   emoji: pet.def.emoji,
   ribbon: petRibbon(petWay(data, pet.own)),
@@ -661,6 +673,7 @@ export const petLook = (data: GameData, pet: Pet): PetLook => ({
   form: petForm(data, pet),
   rank: PET_RANKS.indexOf(petGrade(pet.def)),
   coat: data.pets.coats.find((c) => c.id === pet.own.coat)?.color ?? null,
+  ...(pet.own.kind === PUPPY && { pup: pupOf(pet) }),
 });
 /** 그 종류로 부를 때의 이름. 함께 다니는 녀석에게 지어 준 이름이 있으면 그것 */
 export const callOf = (state: GameState, data: GameData, kind: string): string =>

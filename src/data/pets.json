@@ -106,7 +106,7 @@
   "fuse": 3,
   "again": 0.15,
   "company": 2,
-  "slots": [1, 1, 12, 20, 30, 40, 55, 70, 85, 100],
+  "slots": [1, 1, 1, 20, 30, 40, 55, 70, 85, 100],
   "extra": {
     "tonic": {
       "item": "supply.pal_tonic",

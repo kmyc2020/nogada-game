@@ -1,4 +1,5 @@
 /** 동료 그림: 그림 문자 하나를 폴짝거리게. 마을·탐험·싸움이 함께 쓴다 */
+import type { Pup } from '../core/duelMate';
 import type { PetRibbon } from '../core/pets';
 import { shadow, type Ctx } from './figure';
 
@@ -19,6 +20,8 @@ export interface PetPose {
   rank?: number;
   /** 숨은 빛깔(M9-04 ③) */
   coat?: string | null;
+  /** 강아지의 네 모습(M9-75) */
+  pup?: Pup;
 }
 
 /** 직접 그린 그림은 처음 필요할 때 받는다. 그때까지는 그림 문자로 */
@@ -30,6 +33,17 @@ const askArt = () => {
   import('./petArt').then(
     (m) => (art = m),
     () => (asked = false),
+  );
+};
+
+let pups: typeof import('./pupArt') | null = null;
+let askedPups = false;
+const askPups = () => {
+  if (askedPups) return;
+  askedPups = true;
+  import('./pupArt').then(
+    (m) => (pups = m),
+    () => (askedPups = false),
   );
 };
 
@@ -49,11 +63,28 @@ export function drawPet(
     form = 0,
     rank = 0,
     coat = null,
+    pup,
   }: PetPose = {},
 ): void {
   // 자랄수록 조금 커진다. 앞을 가리지 않게 다 자라도 4분의 1만
   const size = base * (ribbon?.size ?? 1) * (1 + form * 0.08);
   const scale = size / 22;
+  // 어린 강아지에게 입힌 숨은 빛깔은 그림 문자에 물들인 것이라 그대로 둔다
+  const dog = pup && !(coat && pup === 'pup') ? pup : null;
+  if (dog) {
+    askPups();
+    if (pups) {
+      if (coat) {
+        g.fillStyle = `${coat}55`;
+        g.beginPath();
+        g.ellipse(x, y - lift, size * 0.95, size * 0.8, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      const k = (pups.BUILD[dog].k * size) / 22;
+      pups.drawPup(g, dog, x, y + base * 0.42 - lift, now, { face, moving, k });
+      return;
+    }
+  }
   if (rank >= 3 || coat) askArt();
   const hop = moving
     ? Math.abs(Math.sin(now / 85)) * 5

@@ -230,6 +230,27 @@ const PRESETS: Record<string, Preset> = {
       for (const id of ['gem.ruby', 'gem.amethyst']) addToInventory(s.inventory, id, 2);
     },
   },
+  // 달래의 솥(M9-75): 국을 기다리는 강아지, 갈래를 고를 길동무개, 두 모습을 오가는 눈썰매개
+  pot: {
+    place: 'place.inn',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g3';
+      const boar = 'foe.boar';
+      const both = [boar, 'foe.bandit_chief', 'foe.snowwolf'];
+      for (const [level, form, branch, deeds] of [
+        [6, 0, null, [boar]],
+        [10, 1, null, both],
+        [10, 2, 'b', both],
+      ] as const)
+        Object.assign(addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, level) }), {
+          form,
+          branch,
+          deeds: [...deeds],
+        });
+      const nos = s.pets.owned.filter((p) => p.kind === 'pet.puppy').map((p) => p.no);
+      s.pets.with = nos.slice(-3);
+    },
+  },
   // 눈마루 온천(M9-04 ④). 이름과 빛깔이 있는 펫 넷과 함께
   spa: {
     place: 'place.sol_spa',

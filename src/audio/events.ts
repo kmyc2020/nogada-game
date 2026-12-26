@@ -13,6 +13,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'fame/raised',
       'mastery/leveled',
       'pet/joined',
+      'pet/pup-grown',
     ],
   ],
   ['bell', ['day/settled']],
@@ -53,7 +54,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
       'gear/gemmed',
     ],
   ],
-  ['eat', ['meal/eaten', 'pet/fed', 'pet/treated']],
+  ['eat', ['meal/eaten', 'pet/fed', 'pet/treated', 'pet/healed']],
   [
     'coin',
     [

@@ -1,4 +1,6 @@
 /** 자라는 강아지(M9-71)의 글 */
+import { withJosa } from './format';
+
 const labels: Record<string, string> = {
   yard: '주막 마당, 저녁',
   yardSub: '달래가 솥에 불을 지폈다',
@@ -12,6 +14,8 @@ const labels: Record<string, string> = {
   been: '지난번에 골랐어요',
   later: '나중에 다른 쪽도 할 수 있어요',
   ended: '다 컸다!',
+  'need.guard': '산도둑 두목을 함께 이기면',
+  'need.sled': '눈 이리를 함께 이기면',
   'tip.sit': '솥 앞에 앉아요',
   'tip.snap': '피하면 되문다',
   'tip.guard': '곁에 두면 대신 막아요',
@@ -28,6 +32,36 @@ export const growText = {
   title: '자라는 강아지',
   help: '이동: 왼쪽 스틱 또는 WASD · 때리기·앉기: 클릭·Space(꾹 누르면 세게) · 강아지: 단추 또는 1 · 구르기: Shift',
   labels,
+  /** 진짜 게임(M9-75) */
+  real: {
+    tab: '솥',
+    pot: '달래의 솥',
+    intro: '"얘 먹일 거면 말해. 한 솥 끓여 줄게."',
+    help: '이동: 왼쪽 스틱 또는 WASD(땅을 눌러도 걸어감) · 앉기: 공격 단추 또는 Space',
+    none: '강아지를 데리고 오면 달래가 국을 끓여 줍니다.',
+    title: '자라는 길',
+    now: '지금 모습',
+    level: (n: number) => `레벨 ${n}`,
+    foe: {
+      'foe.boar': '심술 멧돼지를 함께 이기기 (대숲의 돌문)',
+      'foe.bandit_chief': '산도둑 두목을 함께 이기기 (도적 소굴)',
+      'foe.snowwolf': '눈 이리를 함께 이기기 (눈마루의 눈 고개)',
+    } as Readonly<Record<string, string>>,
+    how: '단추를 눌러 내보내 싸우고, 이길 때까지 쓰러지지 않으면 함께 이긴 것입니다.',
+    where: '다 채우면 주막에서 달래가 국을 끓여 줍니다.',
+    grow: '솥 앞에 앉히기',
+    pick: '그림자 고르러 가기',
+    swap: (name: string) => `${name} 모습으로`,
+    swapped: (name: string, form: string) => `${name}: ${form} 모습이 됐어요!`,
+    grew: (name: string, form: string) => `${name}, ${form}로 자랐어요!`,
+    deed: (name: string, foe: string, ready: boolean) =>
+      `🐾 ${name}, ${withJosa(foe, '을', '를')} 함께 이겼다!${ready ? ' 주막에서 달래가 기다린다.' : ''}`,
+    ways: {
+      friend: '한 번 피할 때마다 되받아 문다',
+      guard: '내가 노려지면 달려와 대신 맞는다',
+      sled: '스치고 지나가며 적을 벽으로 밀어붙인다',
+    },
+  },
   done: '다 컸다!',
   grew: (names: readonly string[]) => names.join(' → '),
   other: '다른 갈래로도 해 보기',

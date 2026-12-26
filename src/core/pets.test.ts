@@ -193,26 +193,27 @@ describe('데리고 다니기와 마당', () => {
     expect(reason(act(s, { type: 'pet/build' }))).toBe('yard-max');
   });
 
-  it('처음에는 둘까지 함께하고, 새로 부르면 맨 앞에 서며 셋째는 마당으로 간다(M8-08e)', () => {
-    const [a, b, c] = ['pet.puppy', 'pet.goat', 'pet.magpie'].map(pet);
-    let s = befriend(befriend(befriend(fresh(), a!), b!), c!);
-    const [na, nb, nc] = [a!, b!, c!].map((p) => noOf(s, p));
+  it('처음부터 셋까지 함께하고, 새로 부르면 맨 앞에 서며 넷째는 마당으로 간다(M8-08e, M9-73)', () => {
+    const [a, b, c, d] = ['pet.puppy', 'pet.goat', 'pet.magpie', 'pet.otter'].map(pet);
+    let s = befriend(befriend(befriend(befriend(fresh(), a!), b!), c!), d!);
+    const [na, nb, nc, nd] = [a!, b!, c!, d!].map((p) => noOf(s, p));
     const take = (no: number) => (s = act(s, { type: 'pet/take', pet: no }).state).pets.with;
     expect(take(na!)).toEqual([na]);
     expect(take(nb!)).toEqual([nb, na]);
     // 싸움에는 맨 앞이 나선다
     expect(companion(s, data)!.def.id).toBe(b!.id);
     expect(take(na!)).toEqual([na, nb]);
-    expect(take(nc!)).toEqual([nc, na]);
+    expect(take(nc!)).toEqual([nc, na, nb]);
+    expect(take(nd!)).toEqual([nd, nc, na]);
     s = act(s, { type: 'pet/leave', pet: nc! }).state;
-    expect(s.pets.with).toEqual([na]);
+    expect(s.pets.with).toEqual([nd, na]);
     expect(reason(act(s, { type: 'pet/leave', pet: nc! }))).toBe('unknown-pet');
   });
 
   it('새로 얻은 펫은 빈자리가 있을 때만 바로 따라온다', () => {
     const s = fresh();
-    for (const id of ['pet.puppy', 'pet.goat', 'pet.magpie']) addPet(s, data, id);
-    expect(s.pets.with).toEqual([1, 2]);
+    for (const id of ['pet.puppy', 'pet.goat', 'pet.magpie', 'pet.otter']) addPet(s, data, id);
+    expect(s.pets.with).toEqual([1, 2, 3]);
   });
 
   it('친구가 없거나 돈이 모자라면 못 넓히고, 안 친한 동물은 못 데려간다', () => {
@@ -235,9 +236,9 @@ describe('함께하는 자리(M8-10e)', () => {
     return s;
   };
 
-  it('레벨이 오르면 둘에서 열까지 늘고, 넘치면 못 들어간다', () => {
+  it('레벨이 오르면 셋에서 열까지 늘고, 넘치면 못 들어간다', () => {
     const s = fresh();
-    expect(petSlots(s, data)).toBe(2);
+    expect(petSlots(s, data)).toBe(3);
     data.pets.slots.forEach((n, i) => {
       const open = petSlots(level(s, n), data);
       expect(open).toBeGreaterThan(i);
@@ -278,7 +279,7 @@ describe('함께하는 자리(M8-10e)', () => {
     });
     expect(reason(act(crowd(1), { type: 'pet/tonic' }))).toBe('not-enough-items');
     s = act(s, { type: 'pet/tonic' }).state;
-    expect(petSlots(s, data)).toBe(2 + tonic.add);
+    expect(petSlots(s, data)).toBe(3 + tonic.add);
     expect(reason(act(more(tonic.item, 0), { type: 'pet/tonic' }))).toBe('already-done');
     s = act(more('meal.fish_porridge', meal.minTier), {
       type: 'meal/eat',
@@ -286,12 +287,12 @@ describe('함께하는 자리(M8-10e)', () => {
       age: 0,
       quality: meal.minTier,
     }).state;
-    expect(petSlots(s, data)).toBe(2 + tonic.add + meal.add[0]!);
+    expect(petSlots(s, data)).toBe(3 + tonic.add + meal.add[0]!);
     s = act(s, { type: 'pet/team' }).state;
-    expect(s.pets.with).toHaveLength(5);
-    const first = s.pets.with.slice(0, 2);
+    expect(s.pets.with).toHaveLength(6);
+    const first = s.pets.with.slice(0, 3);
     for (let d = 1; d < tonic.days; d++) s = act(s, { type: 'day/sleep' }).state;
-    expect(s.pets.with).toHaveLength(5);
+    expect(s.pets.with).toHaveLength(6);
     s = act(s, { type: 'day/sleep' }).state;
     expect(s.pets.with).toEqual(first);
     expect(s.pets.extra).toEqual({});

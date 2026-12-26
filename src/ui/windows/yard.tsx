@@ -63,6 +63,7 @@ import {
   useSay,
   type WindowProps,
 } from '../village/kit';
+import { PupPath } from './pupPath';
 import { Heal } from './petHeal';
 import { Essences, essenceText, gradeName, PetBag, SendOff } from './petBag';
 import { GearTab, KinTab, LookTab, Nest, SkillTab } from './petCare';
@@ -463,6 +464,7 @@ function Friend(p: { pet: Pet; state: GameState; data: GameData; onSent(): void 
           <Treat pet={mine} state={state} data={data} onTreated={hop} />
           <Favor key={own.no} pet={mine} state={state} data={data} onDone={hop} />
           <SkyRide key={`sky${own.no}`} pet={mine} state={state} data={data} />
+          <PupPath pet={mine} data={data} onHappy={hop} />
           <Growth pet={mine} data={data} />
           {pet.soar && <Dragon state={state} data={data} soar={pet.soar} onCried={hop} />}
           {!pet.soar && !together && full && (

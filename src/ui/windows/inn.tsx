@@ -13,6 +13,8 @@ import { cardText, fairText, innText as t } from '../fairText';
 import { formatMoney } from '../format';
 import { Chip, Help, Tabs, useSay, type WindowProps } from '../village/kit';
 import { CardsPanel } from './cards';
+import { hasPup, PotPanel, potReady } from './pupPath';
+import { growText } from '../growText';
 import { TavernPanel } from './tavern';
 import { tavernText } from '../tavernText';
 
@@ -51,12 +53,14 @@ export const innScene = (
 
 /** 씨름판과 그림패 자리와 저녁상 */
 export function InnWindow(props: WindowProps) {
-  const [tab, setTab] = useState<'wrestle' | 'cards' | 'tavern'>(
+  const [tab, setTab] = useState<'wrestle' | 'cards' | 'tavern' | 'pot'>(
     props.state.cards.at
       ? 'cards'
-      : props.state.tavern.at === props.state.clock.day
-        ? 'tavern'
-        : 'wrestle',
+      : potReady(props.state, props.data)
+        ? 'pot'
+        : props.state.tavern.at === props.state.clock.day
+          ? 'tavern'
+          : 'wrestle',
   );
   return (
     <div class="stack">
@@ -65,6 +69,9 @@ export function InnWindow(props: WindowProps) {
           { id: 'wrestle', emoji: '🤼', label: cardText.tabs.wrestle },
           { id: 'cards', emoji: '🎴', label: cardText.tabs.cards },
           { id: 'tavern', emoji: '🍲', label: tavernText.tab },
+          ...(hasPup(props.state)
+            ? [{ id: 'pot' as const, emoji: '🐶', label: growText.real.tab }]
+            : []),
         ]}
         value={tab}
         onChange={setTab}
@@ -72,6 +79,7 @@ export function InnWindow(props: WindowProps) {
       {tab === 'wrestle' && <WrestlePanel {...props} />}
       {tab === 'cards' && <CardsPanel {...props} />}
       {tab === 'tavern' && <TavernPanel {...props} />}
+      {tab === 'pot' && <PotPanel {...props} />}
     </div>
   );
 }

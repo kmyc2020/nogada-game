@@ -54,6 +54,11 @@
       "mythic": "supply.pet_revive_sky"
     }
   },
+  "pup": {
+    "friend": { "level": 5, "foe": "foe.boar" },
+    "guard": { "level": 10, "foe": "foe.bandit_chief" },
+    "sled": { "level": 10, "foe": "foe.snowwolf" }
+  },
   "fighters": {
     "pet.puppy": {
       "body": 0.9,

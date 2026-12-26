@@ -198,15 +198,20 @@ describe('다녀오면', () => {
 });
 
 describe('지키는 펫', () => {
-  const power = (...kinds: [string, number][]) => {
-    const s = withPets(...kinds);
+  /** 강아지는 레벨이 아니라 국을 먹고 자란 모습을 따른다(M9-75) */
+  const power = (...kinds: [string, number, number?][]) => {
+    const s = withPets(...kinds.map(([kind, level]): [string, number] => [kind, level]));
+    kinds.forEach(([, , form = 0], i) => {
+      s.pets.owned.find((p) => p.no === s.pets.with[i])!.form = form;
+    });
     return cartPower(data, cartGuards(s, data));
   };
   it('자랄수록 벌벌 → 버팀 → 막아 냄 → 쓸어버림 → 절함', () => {
     expect(power()).toBe('none');
     expect(power(['pet.puppy', 1])).toBe('cower');
-    expect(power(['pet.puppy', 5])).toBe('hold');
-    expect(power(['pet.puppy', 10])).toBe('block');
+    expect(power(['pet.puppy', 10])).toBe('cower');
+    expect(power(['pet.puppy', 5, 1])).toBe('hold');
+    expect(power(['pet.puppy', 10, 2])).toBe('block');
     expect(power(['pet.white_cub', 1])).toBe('sweep');
     expect(power(['pet.firebird', 1])).toBe('bow');
   });
@@ -216,11 +221,13 @@ describe('지키는 펫', () => {
     expect(cartGuards(s, data).map((p) => p.own.kind)).toEqual(['pet.goat']);
   });
   it('강아지는 자라야 수레를 끈다', () => {
-    const pet = (level: number) => {
-      const s = withPets(['pet.puppy', level]);
-      return petOf(s, data, s.pets.with.at(-1)!)!;
+    const pet = (form: number, hp = 1) => {
+      const s = withPets(['pet.puppy', 10]);
+      const got = petOf(s, data, s.pets.with.at(-1)!)!;
+      Object.assign(got.own, { form, hp });
+      return got;
     };
-    expect(canPull(data, pet(1))).toBe(false);
-    expect(canPull(data, pet(5))).toBe(true);
+    expect(canPull(data, pet(0))).toBe(false);
+    expect(canPull(data, pet(1))).toBe(true);
   });
 });

@@ -15,6 +15,8 @@ import {
   petName,
   petOf,
   petWay,
+  PUPPY,
+  pupOf,
   soarOf,
   type Pet,
   type PetGrade,
@@ -72,16 +74,6 @@ export function mateForm(data: GameData, pet: Pet): { form: number; way: number 
   const to = steps[form];
   return { form, way: to ? Math.max(0, Math.min(1, (level - from) / (to - from))) : 0 };
 }
-export const PUPPY = 'pet.puppy';
-
-export const pupOf = ({ own }: Pet): Pup =>
-  own.form <= 0
-    ? 'pup'
-    : own.form === 1 || !own.branch
-      ? 'friend'
-      : own.branch === 'a'
-        ? 'guard'
-        : 'sled';
 
 /** 내 힘: 가볍게 한 대의 피해와 최대 체력 */
 export interface Me {
