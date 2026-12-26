@@ -41,7 +41,7 @@ const labels: Record<string, string> = {
 
 export const packText = {
   title: '펫 내보내기',
-  help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 펫: 단추 또는 1~3, 모두는 F · 구르기: Shift',
+  help: '이동: 왼쪽 스틱 또는 WASD · 때리기: 클릭·Space(꾹 누르면 세게) · 펫: 단추 또는 1~3, 모두는 F · 구르기: Shift',
   boar: '성난 멧돼지',
   labels,
   won: '셋이서 해냈다!',
@@ -52,7 +52,7 @@ export const packText = {
   fled: (n: number) => `살아서 후퇴한 것 ${n}번`,
   max: {
     title: '다 키운 펫들',
-    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 펫: 단추 또는 1~4, 모두는 F · 금빛 단추: 꾹 누르면 큰 재주, 모두는 G · 구르기: Shift',
+    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: 클릭·Space(꾹 누르면 세게) · 펫: 단추 또는 1~4, 모두는 F · 금빛 단추: 꾹 누르면 큰 재주, 모두는 G · 구르기: Shift',
     won: '넷이서 해치웠다!',
     lump: (ms: number) => `숯덩이는 ${(ms / 1000).toFixed(1)}초`,
     all: (n: number) => `한꺼번에! ${n}번`,
@@ -60,14 +60,14 @@ export const packText = {
   },
   ult: {
     title: '달을 찧는 토끼',
-    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 토끼: 단추 또는 1 · 하얀 단추: 꾹 누르거나 G · 구르기: Shift',
+    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: 클릭·Space(꾹 누르면 세게) · 토끼: 단추 또는 1 · 하얀 단추: 꾹 누르거나 G · 구르기: Shift',
     won: '물빛 용을 이겼다!',
     most: (n: number) => `한 번에 준 가장 큰 피해 ${n.toLocaleString('ko-KR')}`,
     turned: (n: number) => `돌려세운 불덩이 ${n}개`,
   },
   breath: {
     title: '용의 숨결',
-    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 토끼와 용: 단추 또는 1~2, 모두는 F · 구르기: Shift',
+    help: '이동: 왼쪽 스틱 또는 WASD · 때리기: 클릭·Space(꾹 누르면 세게) · 토끼와 용: 단추 또는 1~2, 모두는 F · 구르기: Shift',
     won: '성난 물빛 용을 이겼다!',
     joint: (n: number) => `함께 쏜 숨결 ${n}번`,
     most: (n: number, share: number) =>

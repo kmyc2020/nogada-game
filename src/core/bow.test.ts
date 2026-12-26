@@ -123,7 +123,8 @@ describe('활', () => {
     const sum = (weaponId: string) => {
       let [ms, hits] = [0, 0];
       for (const enemyId of foes)
-        for (let i = 0; i < 6; i++) {
+        // 여섯 판만 재면 비율이 0.05씩 흔들린다
+        for (let i = 0; i < 12; i++) {
           const gearId = config.gears.at(-1)!.id;
           const r = runDuel(
             { config, seed: `b${i}`, enemyId, weaponId, gearId },

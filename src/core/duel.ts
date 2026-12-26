@@ -183,6 +183,8 @@ export interface DuelInput {
   pet: boolean;
   /** 내보내거나 불러들일 펫들(M9-70) */
   mates?: readonly MateOrder[];
+  /** 마우스로 겨누는 쪽(라디안). 없으면 알아서 적을 겨눈다 */
+  aim?: number;
 }
 
 export const IDLE_INPUT: DuelInput = {
@@ -482,6 +484,10 @@ export interface DuelState {
     dashReadyAt: number;
     /** 구르기 하나하나가 돌아오는 시각(보통 하나, '두 번 구르기'면 둘) */
     dashSlots: number[];
+    /** 구르기를 누른 때. 조금 일찍 눌러도 되는 순간에 구른다 */
+    dashBufferedAt: number;
+    /** 마우스로 겨누는 쪽. 없으면 적을 알아서 겨눈다 */
+    aim: number | null;
     /** 구르는 덕에 안 맞는 시각까지 */
     rollSafeUntil: number;
     /** 이 시각까지 다음 한 대가 세다(틈새 치기) */
@@ -1307,6 +1313,8 @@ export function startDuel(p: DuelPlan): DuelState {
       dash: null,
       dashReadyAt: 0,
       dashSlots: Array.from({ length: 1 + talentsOf(p).dashes }, () => 0),
+      dashBufferedAt: -1e9,
+      aim: null,
       rollSafeUntil: 0,
       counterUntil: 0,
       fangUntil: 0,
@@ -1613,6 +1621,19 @@ function denPower(p: DuelPlan, s: DuelState): number {
 /** 구르기를 마친 뒤 첫 한 대가 센 시간 */
 const FANG_MS = 1200;
 
+/** 구르기를 이만큼 일찍 눌러도 잊지 않는다 */
+const DASH_BUFFER_MS = 220;
+/** 마우스가 적에게서 이만큼(라디안) 안이면 적을 바로 겨눈다 */
+const AIM_HELP = 0.35;
+
+/** 지금 칠 쪽: 마우스로 겨누면 그쪽, 아니면 적 쪽 */
+function facing(s: DuelState): number {
+  const { me } = s;
+  const mark = markOf(s);
+  const to = Math.atan2(mark.y - me.y, mark.x - me.x);
+  return me.aim === null || angleDiff(me.aim, to) < AIM_HELP ? to : me.aim;
+}
+
 /** 모아치기 뒤 메아리가 들어가기까지 */
 const ECHO_MS = 200;
 
@@ -1627,6 +1648,7 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   const mx = input.moveX * scale;
   const my = input.moveY * scale;
   me.moving = length > 0.15;
+  me.aim = input.aim ?? null;
 
   const food = nextFood(p, s);
   if (input.eat && food && me.hp < me.maxHp) {
@@ -1641,7 +1663,9 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     me.hp = Math.min(me.maxHp, me.hp + Math.max(1, Math.round(me.maxHp * well)));
 
   // 구르기: 움직이는 쪽으로, 서 있으면 적 반대쪽으로. 휘두르는 중에도 끊고 구를 수 있다
-  if (input.dash && s.t >= me.dashReadyAt && !me.dash) {
+  if (input.dash) me.dashBufferedAt = s.t;
+  if (s.t - me.dashBufferedAt <= DASH_BUFFER_MS && s.t >= me.dashReadyAt && !me.dash) {
+    me.dashBufferedAt = -1e9;
     if (isMounted(s)) {
       s.pet!.riding = false;
       s.events.push({ type: 'dismount' });
@@ -1791,8 +1815,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   const fade = Math.max(0, 1 - dt * 9);
   me.kx *= fade;
   me.ky *= fade;
-  // 바라보는 방향은 늘 적 쪽(조준은 알아서)
-  if (!me.swing) me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
+  // 바라보는 쪽은 적(조준은 알아서). 마우스로 겨누면 그쪽
+  if (!me.swing) me.dir = facing(s);
 
   // 적과 겹치지 않게 밀어낸다(구를 때와 적이 뛰거나 달릴 때는 지나갈 수 있다)
   const kind = foe.phase === 'act' ? foeMove(p, s).kind : null;
@@ -1823,8 +1847,7 @@ export function strikeOf(w: CombatWeapon, v: Pick<Swing, 'heavy' | 'pull'>): Com
 function loose(p: DuelPlan, s: DuelState, arrow: NonNullable<Projectile['arrow']>): void {
   const { me } = s;
   const { speed } = duelWeapon(p).bow!;
-  const mark = markOf(s);
-  me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
+  me.dir = facing(s);
   if (me.swing) me.swing.dir = me.dir;
   const [vx, vy] = [Math.cos(me.dir) * speed, Math.sin(me.dir) * speed];
   s.rocks.push({ x: me.x, y: me.y, vx, vy, damage: arrow.strike.damage, emoji: '', arrow });
@@ -1888,8 +1911,7 @@ function stepArrow(p: DuelPlan, s: DuelState, rock: Projectile): boolean {
 function swing(p: DuelPlan, s: DuelState, heavy: boolean, pull?: number): void {
   const { me } = s;
   const strike = heavy ? duelWeapon(p).heavy : duelWeapon(p).light;
-  const mark = markOf(s);
-  me.dir = Math.atan2(mark.y - me.y, mark.x - me.x);
+  me.dir = facing(s);
   me.swing = { heavy, at: s.t, dir: me.dir, done: false, ...(pull && { pull }) };
   me.chargeAt = null;
   if (strike.lunge) {

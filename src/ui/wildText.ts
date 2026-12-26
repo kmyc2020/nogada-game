@@ -57,7 +57,7 @@ const labels: Record<string, string> = {
 
 export const wildText = {
   title: '숲의 주인',
-  help: '이동: 스틱 또는 WASD · 대나무 당기기: 단추 또는 E 꾹(뒤로 밀고 놓으면 납니다) · 튕기기: K · 때리기: Space · 달리기: Shift',
+  help: '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기·튕기기: 클릭 또는 Space · 대나무: 단추 또는 E 꾹, 놓으면 납니다 · 달리기: Shift',
   labels,
   done: '숲의 주인을 타고 돌아왔어요',
   part: (n: 1 | 2 | 3) => ({ 1: '쫓기던 나', 2: '맞서던 나', 3: '타고 온 나' })[n],

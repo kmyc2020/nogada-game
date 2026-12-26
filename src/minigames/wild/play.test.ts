@@ -186,3 +186,29 @@ describe('숲의 주인 세 장면', () => {
     expect(again.map((e) => e.type)).not.toContain('scream');
   });
 });
+
+describe('마우스로 겨누기', () => {
+  it('걷는 쪽과 상관없이 가리킨 쪽을 벤다', () => {
+    const w = startWild(map, 2);
+    step(w, { ...IDLE, mx: 1, attack: true, aim: Math.PI }, DT);
+    expect(w.swing!.dir).toBe(Math.PI);
+    step(w, { ...IDLE, attack: true }, DT * 60);
+    expect(w.swing!.dir).toBe(w.me.dir);
+  });
+
+  it('대나무를 당기는 동안 가리킨 쪽으로 난다', () => {
+    const w = startWild(map, 1);
+    const pole = w.poles[13]!;
+    walkTo(w, pole);
+    const up = -Math.PI / 2;
+    drive(
+      w,
+      3,
+      () => (aimed(w)?.pull ?? 0) >= 1 || { use: true, tapUse: w.move.mode === 'walk', aim: up },
+    );
+    step(w, { ...IDLE, aim: up }, DT);
+    expect(w.move.mode).toBe('air');
+    drive(w, 3, () => w.move.mode === 'walk' || {});
+    expect(w.me.y).toBeLessThan(pole.y - 200);
+  });
+});

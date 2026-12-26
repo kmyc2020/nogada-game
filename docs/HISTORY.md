@@ -133,3 +133,4 @@
 - [M9-80b] v1.34.0(저장 그대로): 초전설의 평소 공격 2.5배와 큰 숫자·발톱 자국, 1,000레벨끼리의 셋째 싸움 `?try=breath.3`(최종진화한 용은 숨결 하나에 보스 체력의 3할 넘게)
 - [M9-91] v1.35.0(저장 그대로): 목말 타고 곶감 따기 → 뒷골목 → 장독 첫 판 `?try=wall`. 규칙 `folk/wall/ride·chase·jars.ts`, 장면 `rideScene·alleyScene·yardScene.ts`(jobs/wall.md §11)
 - [M9-96] v1.36.0(저장 그대로): 대나무를 휘어 날고 소리 듣는 멧돼지에게 쫓기다 쫓는 숲의 주인 첫 판 `?try=wild`. 규칙 `minigames/wild/leap·lord·play.ts`, 장면 `wild/index.ts`(jobs/wild.md §11)
+- [M9-96b] v1.36.1(저장 그대로): 가로 화면에서 결전 위쪽이 잘리던 것(`field/map.ts arenaCorner`를 함께 씀), PC 마우스로 겨누고 클릭 공격(`duel/controls.ts`·`duel/aim.ts`, 모든 결투), 구르기 쉼 0.9 → 0.6초와 0.22초 미리 누르기

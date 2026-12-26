@@ -26,7 +26,7 @@ const labels: Record<string, string> = {
 
 export const growText = {
   title: '자라는 강아지',
-  help: '이동: 왼쪽 스틱 또는 WASD · 때리기·앉기: Space(꾹 누르면 세게) · 강아지: 단추 또는 1 · 구르기: Shift',
+  help: '이동: 왼쪽 스틱 또는 WASD · 때리기·앉기: 클릭·Space(꾹 누르면 세게) · 강아지: 단추 또는 1 · 구르기: Shift',
   labels,
   done: '다 컸다!',
   grew: (names: readonly string[]) => names.join(' → '),

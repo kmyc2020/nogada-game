@@ -43,7 +43,7 @@ export const firstText = {
   skipNote: '건너뛰어도 강아지는 따라오고, 달래의 부탁도 그대로 받아요.',
   stay: '이어서 하기',
   haveSave: '전에 하던 저장이 있어요',
-  help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space · 구르기: Shift 톡 · 달리기: Shift 꾹 · 먹기: E · 강아지: 1',
+  help: '이동: 왼쪽 스틱 또는 WASD · 때리기: 클릭·Space · 구르기: Shift 톡 · 달리기: Shift 꾹 · 먹기: E · 강아지: 1',
   labels,
   name: '보따리',
   nameLabel: '강아지 이름',

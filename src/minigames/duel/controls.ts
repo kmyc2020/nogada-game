@@ -3,7 +3,7 @@ import { ARENA, IDLE_INPUT, type DuelInput } from '../../core/duel';
 import type { MateOrder } from '../../core/duelMate';
 import { gait, RunKey } from '../../gfx/gait';
 import { Stick, STICK_R } from '../../gfx/stick';
-import type { InputFrame, PadKey, PadPointer } from '../engine/types';
+import type { InputFrame, PadFrame, PadKey, PadPointer } from '../engine/types';
 import { disc, textAt } from './draw';
 
 const HOME = { x: 74, y: 562 };
@@ -40,6 +40,8 @@ type Role = 'stick' | ButtonId | number;
 export interface Extras {
   bomb: boolean;
   pet: boolean;
+  /** 마우스로 겨누고 눌러서 치는 곳(M9-96b). 없으면 마우스도 손가락과 같다 */
+  aim?: boolean;
 }
 /** 이보다 왼쪽을 누르면 이동 */
 const STICK_ZONE_X = 145;
@@ -47,6 +49,8 @@ const STICK_ZONE_X = 145;
 const STICK_NEAR = 24;
 /** 단추 둘레의 덤. 겹치는 곳은 가까운 단추가 받는다 */
 const BUTTON_SLACK = 14;
+/** Space로 친 뒤 마우스를 이만큼 움직이면 다시 마우스로 겨눈다 */
+const AIM_MOVE = 24;
 /** 이보다 적게 움직이고 떼면 끌기가 아니라 누름 */
 const TAP_MOVE = 12;
 
@@ -95,6 +99,14 @@ export class Controls {
   roaming = false;
   /** 달릴 수 있는 곳: 글쇠를 누르고 있으면 달리고, 짧게 눌렀다 떼면 구른다. 화면에는 달리기 단추 */
   strides = false;
+  /** 마우스로 겨누는 곳(화면 좌표). 글쇠로만 하거나 손가락이면 null */
+  cursor: { x: number; y: number } | null = null;
+  private aims = false;
+  /** 마우스로 겨누는 중인가, 마지막으로 그만둔 자리 */
+  private aiming = false;
+  private parked: { x: number; y: number } | null = null;
+  /** 글쇠로 걷는다: 스틱을 감추고 그 자리도 마우스 공격으로 듣는다 */
+  private keyed = false;
   private readonly runKey = new RunKey();
   /** 이 판에서 쓰는 단추만. 없는 단추 자리는 공격으로 듣는다 */
   only: readonly ButtonId[] | null = null;
@@ -139,8 +151,12 @@ export class Controls {
     this.tap = null;
     this.move = { x: 0, y: 0 };
     if (!pad) return;
+    this.aims = extras.aim ?? false;
+    this.point(pad, this.aims);
     for (const p of pad.pressed) {
-      this.touch = this.started = true;
+      this.started = true;
+      this.touch = !(p.mouse && extras.aim);
+      if (this.touch) this.keyed = false;
       const role = this.roleOf(p, extras);
       this.dragged.set(p.id, { x: p.startX, y: p.startY, far: false });
       this.roles.set(p.id, role);
@@ -159,6 +175,7 @@ export class Controls {
     for (const k of pad.keyPressed) {
       this.touch = false;
       this.started = true;
+      if (k === 'up' || k === 'down' || k === 'left' || k === 'right') this.keyed = true;
       if (k === 'dash' && this.strides) continue;
       if (this.mates.length > 0 && this.mateKey(k)) continue;
       if (k === 'attack' || k === 'dash' || k === 'throw' || k === 'bomb' || k === 'pet')
@@ -213,6 +230,25 @@ export class Controls {
     } else this.stick.release();
     this.move.x += (pad.keys.has('right') ? 1 : 0) - (pad.keys.has('left') ? 1 : 0);
     this.move.y += (pad.keys.has('down') ? 1 : 0) - (pad.keys.has('up') ? 1 : 0);
+  }
+
+  /** 마우스를 움직이거나 누르면 그쪽을 겨누고, Space로 치면 다시 알아서 겨눈다 */
+  private point(pad: PadFrame, on: boolean): void {
+    const at = pad.cursor;
+    if (!on || !at) {
+      this.cursor = null;
+      this.aiming = false;
+      this.parked = at ?? null;
+      return;
+    }
+    this.parked ??= at;
+    if (pad.pressed.some((p) => !p.mouse) || pad.keyPressed.includes('attack')) {
+      this.aiming = false;
+      this.parked = at;
+    }
+    const moved = Math.hypot(at.x - this.parked.x, at.y - this.parked.y) > AIM_MOVE;
+    if (moved || pad.pressed.some((p) => p.mouse)) this.aiming = true;
+    this.cursor = this.aiming ? at : null;
   }
 
   move = { x: 0, y: 0 };
@@ -319,7 +355,7 @@ export class Controls {
       g.fillStyle = 'rgba(40,60,30,0.35)';
       g.fillRect(0, ARENA.bottom + 10, 360, 640);
     }
-    if (!this.stickless) this.stick.draw(g, this.home);
+    if (!this.stickless && !this.keyed) this.stick.draw(g, this.home);
     for (const [key, look] of Object.entries(looks)) {
       const id = key as ButtonId;
       const b = this.button(id);
@@ -339,7 +375,11 @@ export class Controls {
       else if (!this.touch)
         textAt(
           g,
-          id === 'dash' && this.strides ? 'Shift 톡' : KEYS[id],
+          id === 'dash' && this.strides
+            ? 'Shift 톡'
+            : id === 'attack' && this.aims
+              ? '클릭·Space'
+              : KEYS[id],
           b.x,
           b.y + 12,
           11,
@@ -386,8 +426,9 @@ export class Controls {
   }
 
   private roleOf(p: PadPointer, extras: Extras): Role {
+    const mouse = extras.aim === true && p.mouse === true;
     let best: ButtonId | number | null = null;
-    let least = BUTTON_SLACK;
+    let least = mouse ? 0 : BUTTON_SLACK;
     for (const id of Object.keys(BUTTONS) as ButtonId[]) {
       if ((id === 'bomb' || id === 'pet') && !extras[id]) continue;
       if (id === 'run' && !this.strides) continue;
@@ -402,6 +443,12 @@ export class Controls {
       if (off <= least) [best, least] = [i, off];
     }
     if (best !== null) return best;
+    if (mouse) {
+      // 마우스는 단추와 스틱 그림 위가 아니면 어디를 눌러도 공격
+      const { home } = this;
+      const onStick = Math.hypot(p.x - home.x, p.y - home.y) <= STICK_R;
+      return onStick && !this.keyed && !this.stickless ? 'stick' : 'attack';
+    }
     if (this.roaming) return 'stick';
     return p.x < STICK_ZONE_X + this.dx / 2 ? 'stick' : 'attack';
   }

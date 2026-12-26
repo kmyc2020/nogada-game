@@ -125,6 +125,35 @@ describe('실시간 전투 규칙', () => {
     expect(s.me.dashReadyAt).toBe(until);
   });
 
+  it('구르기를 조금 일찍 눌러도 되는 순간에 저절로 구른다', () => {
+    const p = planOf();
+    const s = facing(p, 'move.snort', 'recover', 1e6, 200);
+    press(p, s, { dash: true, moveX: 1 });
+    run(p, s, s.me.dashReadyAt - s.t - 150);
+    press(p, s, { dash: true, moveX: 1 });
+    expect(run(p, s, 200).filter((e) => e.type === 'dash')).toHaveLength(1);
+    // 너무 일찍 누른 것은 잊는다
+    run(p, s, s.me.dashReadyAt - s.t - 400);
+    press(p, s, { dash: true });
+    expect(run(p, s, 500).filter((e) => e.type === 'dash')).toHaveLength(0);
+  });
+
+  it('마우스로 겨누면 그쪽을 치고, 겨누지 않으면 알아서 적을 친다', () => {
+    const p = planOf();
+    const hits = (aim?: number) => {
+      const s = facing(p, 'move.snort', 'recover', 1e6, 45);
+      press(p, s, { attackPressed: true, ...(aim !== undefined && { aim }) });
+      const dir = s.me.swing!.dir;
+      return { dir, hit: run(p, s, 200).some((e) => e.type === 'hit') };
+    };
+    // 적은 바로 위에 있다
+    const up = -Math.PI / 2;
+    expect(hits()).toEqual({ dir: up, hit: true });
+    expect(hits(Math.PI / 2)).toEqual({ dir: Math.PI / 2, hit: false });
+    // 조금 빗나가게 겨누면 적 쪽으로 맞춰 준다
+    expect(hits(up + 0.3)).toEqual({ dir: up, hit: true });
+  });
+
   it('맞을 자리를 미리 보여 주고, 그 자리에 있으면 맞고 비키면 안 맞는다', () => {
     const p = planOf();
     const stay = facing(p, 'move.tusk', 'windup', 300);

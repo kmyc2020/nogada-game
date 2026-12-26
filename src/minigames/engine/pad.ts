@@ -43,9 +43,15 @@ export class PadTracker {
   /** 눌린 글쇠 자리 → 뜻. 같은 뜻의 두 글쇠 중 하나만 떼도 풀리지 않게 자리로 센다 */
   private codes = new Map<string, PadKey>();
   private keyPressed: PadKey[] = [];
+  private cursor: { x: number; y: number } | null = null;
 
-  pointerDown(id: number, x: number, y: number): void {
-    const p = { id, x, y, startX: x, startY: y };
+  /** 마우스가 있는 곳 */
+  hover(x: number, y: number): void {
+    this.cursor = { x, y };
+  }
+
+  pointerDown(id: number, x: number, y: number, mouse = false): void {
+    const p = { id, x, y, startX: x, startY: y, ...(mouse && { mouse }) };
     this.pointers.set(id, p);
     this.pressed.push(p);
   }
@@ -84,6 +90,7 @@ export class PadTracker {
       pressed: this.pressed,
       keys: new Set(this.codes.values()),
       keyPressed: this.keyPressed,
+      ...(this.cursor && { cursor: this.cursor }),
     };
     this.pressed = [];
     this.keyPressed = [];

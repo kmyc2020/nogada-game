@@ -114,7 +114,9 @@ function runScene<Result>(
       return;
     }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    pad?.pointerDown(e.pointerId, p.x, p.y);
+    const mouse = e.pointerType === 'mouse';
+    if (mouse) pad?.hover(p.x, p.y);
+    pad?.pointerDown(e.pointerId, p.x, p.y, mouse);
     if (input.pointerDown(e.pointerId, p.x, p.y, e.timeStamp)) {
       capture(e);
     } else if (pad) capture(e);
@@ -123,6 +125,7 @@ function runScene<Result>(
   const onPointerMove = (e: PointerEvent) => {
     if (!accepts()) return;
     const p = stage.toLogical(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse') pad?.hover(p.x, p.y);
     pad?.pointerMove(e.pointerId, p.x, p.y);
     input.pointerMove(e.pointerId, p.x, p.y, e.timeStamp);
   };

@@ -362,7 +362,7 @@ export const jobText = {
       '우두머리를 처음 쫓아내면 마을에 좋은 일이 생깁니다. 그 뒤로도 다시 싸울 수 있습니다.',
     ],
     helpPointer:
-      '방향키 이동 · Space 공격 · Shift 구르기 · Q 돌 · E 사용(먹기) · R 화약 · F 동료 · Esc 멈춤',
+      '방향키 이동 · Space 공격(싸울 때는 마우스로 겨누고 클릭도) · Shift 구르기 · Q 돌 · E 사용(먹기) · R 화약 · F 동료 · Esc 멈춤',
     helpTouch: '왼쪽 스틱 이동 · 오른쪽 단추로 공격·구르기·던지기·사용',
     labels: {
       home: '마을로',

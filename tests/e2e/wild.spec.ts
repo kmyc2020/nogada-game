@@ -8,6 +8,7 @@ interface Seen {
   move: { mode: string };
   use: string | null;
   leaps: number;
+  swing: { at: number; dir: number } | null;
   lord: { mode: string } | null;
 }
 const look = (page: Page) =>
@@ -49,4 +50,26 @@ test('셋째 장면에서는 멧돼지가 나를 보고 달아나고, 끝나면 
   await expect(result).toContainText('한 번에 이어 난 수 4');
   await page.getByTestId('try-only-2').click();
   await expect.poll(async () => (await look(page))?.act).toBe(2);
+});
+
+test('PC에서는 마우스가 가리킨 쪽을 클릭으로 벤다', async ({ page, isMobile }) => {
+  test.skip(isMobile, '마우스가 있을 때만');
+  await page.goto('./?test=1&try=wild.2');
+  await expect.poll(async () => (await look(page))?.act).toBe(2);
+  const box = (await page.locator('canvas').first().boundingBox())!;
+  let last = -1;
+  for (const [x, dir] of [
+    [0.15, Math.PI],
+    [0.7, 0],
+  ] as const) {
+    // 내가 꼭 가운데에 있지는 않으므로 방향은 넉넉히 본다
+    await page.mouse.move(box.x + box.width * x, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await expect.poll(async () => (await look(page))?.swing?.at ?? -1).toBeGreaterThan(last);
+    await page.mouse.up();
+    const cut = (await look(page))!.swing!;
+    expect(Math.cos(cut.dir - dir)).toBeGreaterThan(0.5);
+    last = cut.at;
+    await page.waitForTimeout(500);
+  }
 });

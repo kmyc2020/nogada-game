@@ -86,6 +86,7 @@ import {
   textAt,
   type Theme,
 } from './draw';
+import { drawAim, toField } from './aim';
 
 /** 뒤따라오는 내 그림자의 빛깔 */
 const DARK = '#1f1838';
@@ -540,6 +541,15 @@ export function createDuelScene(
     }
   }
 
+  /** 화면과 싸움터를 그릴 때의 변환: 어느 장면에 얹혀도 마우스가 가리키는 곳을 안다 */
+  let screen: DOMMatrix | null = null;
+  let field: DOMMatrix | null = null;
+  function aimDir(): number | null {
+    if (!controls.cursor || !screen || !field) return null;
+    const at = toField(controls.cursor, screen, field);
+    return Math.atan2(at.y - s.me.y, at.x - s.me.x);
+  }
+
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
     if (opts.mates?.wait?.()) controls.mates = [];
@@ -549,7 +559,7 @@ export function createDuelScene(
         can: m.mode === 'home' && s.t >= m.readyAt,
         gold: m.zeal >= 1 && m.mode !== 'down',
       }));
-    controls.read(input, { bomb: hasBombs, pet: pet !== null }, now);
+    controls.read(input, { bomb: hasBombs, pet: pet !== null, aim: true }, now);
     mates?.tick(now);
     if (!s.hold) stillAt = now;
     const dt = dtMs / 1000;
@@ -607,7 +617,8 @@ export function createDuelScene(
       v.x += ux * (d - slack) - uy * sway;
       v.y += uy * (d - slack) + ux * sway;
     }
-    stepDuel(plan, s, dtMs, controls.take());
+    const aim = aimDir();
+    stepDuel(plan, s, dtMs, { ...controls.take(), ...(aim !== null && { aim }) });
     // 멈춘 동안에는 내가 내는 소리만 난다
     const held = s.hold !== null;
     for (const e of s.events) {
@@ -1983,6 +1994,7 @@ export function createDuelScene(
   }
 
   function paintFight(g: CanvasRenderingContext2D) {
+    field = g.getTransform();
     g.save();
     if (shake > 0 && !calm)
       g.translate(Math.sin(now * 0.9) * shake * 0.6, Math.cos(now * 1.1) * shake * 0.6);
@@ -2004,6 +2016,10 @@ export function createDuelScene(
     drawSerpent(g);
     drawFlames(g);
     mates?.under(g);
+    if (controls.cursor && s.outcome === 'playing' && !s.hold) {
+      const { reach, arc } = weapon.light;
+      drawAim(g, s.me, s.me.dir, weapon.bow ? 120 : cfg.radius + reach, weapon.bow ? 0 : arc);
+    }
     if (s.outcome === 'playing' && !foggy) {
       drawThreats(g);
       drawGhosts(g);
@@ -2149,6 +2165,7 @@ export function createDuelScene(
   }
 
   function paintHud(g: CanvasRenderingContext2D, view: StageView) {
+    screen = g.getTransform();
     bar(g, 14, enemy.name, s.foe.hp, s.foe.maxHp, '#c0582b');
     // 다음 고비가 어디인지 막대에 금으로 보인다
     for (const next of stagesOf(enemy)) {

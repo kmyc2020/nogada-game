@@ -52,7 +52,7 @@ import {
   drawWork,
   paintAir,
 } from './draw';
-import { fieldWalk, placeArena, rideWalk, type FieldWalk } from './map';
+import { arenaCorner, fieldWalk, placeArena, rideWalk, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -1225,9 +1225,7 @@ export function createFieldScene(
     let x: number;
     let y: number;
     if (fight) {
-      // 위에는 체력 막대, 세로 화면의 아래에는 단추가 있다
-      x = fight.origin.x + 180 - w / 2;
-      y = fight.origin.y + ARENA.top - (tall ? 78 + (h - 640) * 0.35 : 66 + (h - 480) / 2);
+      ({ x, y } = arenaCorner(fight.origin, view));
     } else {
       x = me.x - w / 2;
       y = me.y - h * (tall ? 0.45 : 0.52);

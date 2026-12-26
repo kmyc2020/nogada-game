@@ -76,3 +76,12 @@ export function placeArena(map: FieldMap, a: Point, b: Point): Point {
     }
   return { x: best.x - ARENA.left, y: best.y - ARENA.top };
 }
+
+/** 싸움터가 다 보이는 화면의 왼쪽 위 구석. 위에는 체력 막대, 세로 화면의 아래에는 단추가 있다 */
+export function arenaCorner(origin: Point, view: { width: number; height: number }): Point {
+  const { width: w, height: h } = view;
+  return {
+    x: origin.x + 180 - w / 2,
+    y: origin.y + ARENA.top - (h > w ? 78 + (h - 640) * 0.35 : 66 + (h - 480) / 2),
+  };
+}

@@ -13,13 +13,14 @@ import { drawPup } from '../../gfx/pupArt';
 import { drawBubble, drawGround, drawProp, drawWaves } from '../../world/art';
 import { findPath, type Point } from '../../world/walk';
 import { createDuelScene, type DuelScene } from '../duel';
+import { drawAim as drawReach } from '../duel/aim';
 import { Controls, type ButtonId, type ButtonLook } from '../duel/controls';
 import { disc, emojiAt, textAt } from '../duel/draw';
 import { drawFoeBody } from '../duel/foeBody';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { drawRing } from '../field/draw';
-import { placeArena } from '../field/map';
+import { arenaCorner, placeArena } from '../field/map';
 import {
   drawBird,
   drawBoar,
@@ -47,6 +48,7 @@ import {
   RUB_SEC,
   startWild,
   step,
+  SWORD,
   useOf,
   type Mob,
   type Pal,
@@ -431,9 +433,17 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
 
   // ── 한 걸음 ─────────────────────────────────────────
 
+  /** 마우스가 가리키는 쪽 */
+  function aimDir(): number | null {
+    const at = controls.cursor;
+    if (!at) return null;
+    const x = cam.x + (at.x - view.width / 2) / cam.z;
+    const y = cam.y + (at.y - view.height / 2) / cam.z;
+    return Math.atan2(y - w.me.y, x - w.me.x);
+  }
   function roam(dt: number, input: InputFrame) {
     controls.strides = w.move.mode !== 'hug' && w.move.mode !== 'ride';
-    controls.read(input, { bomb: false, pet: false }, now);
+    controls.read(input, { bomb: false, pet: false, aim: true }, now);
     if (now < stopUntil) return;
     const k = controls.take();
     const run: PlayInput = {
@@ -447,6 +457,7 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
       attack: k.attackPressed,
       held: k.attackHeld,
       stone: k.throw,
+      aim: aimDir(),
     };
     step(w, run, dt / 1000);
     for (const e of w.events) see(e);
@@ -642,14 +653,16 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
   function look() {
     const { me, move, lord: l } = w;
     const narrow = view.width < 520;
-    if (duel)
+    if (duel) {
+      const at = arenaCorner(duel.origin, view);
       return {
-        x: duel.origin.x + 180,
-        y: duel.origin.y + 640 - view.height / 2,
+        x: at.x + view.width / 2,
+        y: at.y + view.height / 2,
         z: 1,
         speed: 0.14,
         free: true,
       };
+    }
     if (w.end !== null && act === 1)
       return { x: 480 + (me.x - 480) * 0.55, y: 1080, z: 1, speed: 0.05 };
     if (l?.mode === 'freeze') {
@@ -740,6 +753,9 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
   }
 
   function drawMe(g: Ctx) {
+    const { aim } = w;
+    if (aim !== null && act !== 3 && !duel && w.move.mode === 'walk' && !carrying(w))
+      drawReach(g, w.me, aim, SWORD.reach, SWORD.arc);
     const { me, move: m } = w;
     if (m.mode === 'ride') {
       drawRider(g, me.x, me.y, now, gotRoots, 1, me.dir, me.moving);
@@ -1344,6 +1360,7 @@ export function createWildScene(plan: WildPlan, ctx: SceneContext<WildResult>): 
       end: w.end,
       cam: { ...cam },
       view: { ...view },
+      swing: w.swing,
       felled: felled.size,
       way: (x: number, y: number) =>
         findPath(w.move.mode === 'ride' ? w.big : w.walk, w.me, { x, y }),

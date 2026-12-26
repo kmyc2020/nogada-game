@@ -59,6 +59,8 @@ export interface PadPointer {
   readonly y: number;
   readonly startX: number;
   readonly startY: number;
+  /** 손가락이 아니라 마우스 왼쪽 단추 */
+  readonly mouse?: boolean;
 }
 
 export type PadKey =
@@ -86,6 +88,8 @@ export interface PadFrame {
   readonly keys: ReadonlySet<PadKey>;
   /** 이번 간격에 새로 눌린 키 */
   readonly keyPressed: readonly PadKey[];
+  /** 마우스가 있는 곳(누르지 않아도). 마우스를 쓴 적이 없으면 없다 */
+  readonly cursor?: { readonly x: number; readonly y: number };
 }
 
 export interface StageView {

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ARENA } from '../../core/duel';
 import { getGameData } from '../../data';
 import { canStand, findPath, groundAt } from '../../world/walk';
-import { fieldWalk, placeArena, rideWalk } from './map';
+import { arenaCorner, fieldWalk, placeArena, rideWalk } from './map';
 
 const data = getGameData();
 const pt = ([x, y]: readonly [number, number]) => ({ x, y });
@@ -81,4 +81,20 @@ describe('타고 가는 숨은 길', () => {
     expect(gap(rideWalk(f, 7))).toBeGreaterThan(14);
     expect(gap(rideWalk(f, 11, [way]))).toBeLessThan(12);
   });
+});
+
+it('어떤 화면에서도 싸움터가 위로 잘리거나 체력 막대에 가리지 않는다', () => {
+  // 폰 세로, 긴 폰, PC(가로는 높이 480), 넓은 PC, 네모난 창
+  for (const [width, height] of [
+    [360, 640],
+    [360, 780],
+    [700, 480],
+    [853, 480],
+    [700, 700],
+  ] as const) {
+    const at = arenaCorner({ x: 1000, y: 500 }, { width, height });
+    const top = 500 + ARENA.top - at.y;
+    expect(top, `${width}×${height} 위`).toBeGreaterThanOrEqual(62);
+    expect(top + ARENA.bottom - ARENA.top, `${width}×${height} 아래`).toBeLessThanOrEqual(height);
+  }
 });

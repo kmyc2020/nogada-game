@@ -3,7 +3,7 @@ import { text } from './text.ko';
 /** 마을 밖(M8-08a)의 화면 글. 뒤에서 받는 묶음에서만 쓴다(첫 화면에서 부르지 않는다) */
 export const fieldText = {
   ...text.field,
-  help: '방향키·WASD 이동(땅을 눌러도 걸어감) · Space 공격 · Shift 달리기(톡 누르면 구르기) · Q 던지기 · E 사용(먹기) · R 화약 · F 동료 · Esc 멈춤',
+  help: '방향키·WASD 이동(땅을 눌러도 걸어감) · Space 공격(싸울 때는 마우스로 겨누고 클릭도) · Shift 달리기(톡 누르면 구르기) · Q 던지기 · E 사용(먹기) · R 화약 · F 동료 · Esc 멈춤',
   tab: '나서기',
   go: '숲으로 나서기',
   map: '지도',

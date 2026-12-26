@@ -9,7 +9,7 @@
       "speed": 430,
       "ms": 190,
       "safeMs": 280,
-      "cooldownMs": 900
+      "cooldownMs": 600
     },
     "throw": {
       "damage": 5,

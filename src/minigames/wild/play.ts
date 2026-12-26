@@ -44,6 +44,8 @@ export interface PlayInput {
   attack: boolean;
   held: boolean;
   stone: boolean;
+  /** 마우스가 가리키는 쪽. 글쇠나 손가락이면 null */
+  aim: number | null;
 }
 export const IDLE: PlayInput = {
   mx: 0,
@@ -56,6 +58,7 @@ export const IDLE: PlayInput = {
   attack: false,
   held: false,
   stone: false,
+  aim: null,
 };
 
 const SPEED = { walk: 161, run: 240, ride: 230, roll: 430 } as const;
@@ -65,7 +68,16 @@ const PULL_IN = { stick: 16 * RAD, keys: 23 * RAD };
 export const PICK = { reach: 34, sec: 1.6, again: 0.4, scream: 0.9 } as const;
 export const RUB_SEC = 1.2;
 const RUB_REACH = 62;
-const SWORD = { light: 18, heavy: 50, reach: 74, wide: 86, charge: 0.55, gap: 0.3 } as const;
+export const SWORD = {
+  light: 18,
+  heavy: 50,
+  reach: 74,
+  wide: 86,
+  /** 앞의 이만큼(도)을 벤다 */
+  arc: 150,
+  charge: 0.55,
+  gap: 0.3,
+} as const;
 /** 던진 자리로 온 멧돼지가 대나무 채찍(150px) 안에 서는 거리 */
 const STONE = { far: 100, sec: 0.6 } as const;
 const KNOCK = { far: 120, sec: 0.42, dizzy: 1 } as const;
@@ -158,6 +170,8 @@ export interface World {
   stones: number;
   stone: { from: Point; to: Point; t: number } | null;
   swing: { at: number; dir: number; heavy: boolean } | null;
+  /** 마우스로 겨누는 쪽 */
+  aim: number | null;
   charge: number | null;
   safe: number;
   scream: number;
@@ -244,6 +258,7 @@ export function startWild(map: FieldMap, act: 1 | 2 | 3): World {
     stones: act === 2 ? 8 : 0,
     stone: null,
     swing: null,
+    aim: null,
     charge: null,
     safe: 0,
     scream: 0,
@@ -349,6 +364,7 @@ export function step(w: World, input: PlayInput, dt: number): void {
   w.sway = w.sway.filter((s) => w.t - s.at < 1.3);
   if (w.end !== null) w.end += dt;
   const act = w.end === null ? input : IDLE;
+  w.aim = act.aim;
   // 눈이 마주친 동안에는 멧돼지 말고 모두 느리다
   const slow = w.lord?.mode === 'freeze' ? 0.32 : 1;
   stepMe(w, act, dt * slow);
@@ -411,8 +427,8 @@ function stepMe(w: World, input: PlayInput, dt: number) {
         w.stones -= 1;
         const to = { x: me.x, y: me.y };
         for (let far = STONE.far; far > 40; far -= 20) {
-          to.x = me.x + Math.cos(me.dir) * far;
-          to.y = me.y + Math.sin(me.dir) * far;
+          to.x = me.x + Math.cos(input.aim ?? me.dir) * far;
+          to.y = me.y + Math.sin(input.aim ?? me.dir) * far;
           if (free(w, to)) break;
         }
         w.stone = { from: { x: me.x, y: me.y }, to, t: 0 };
@@ -514,9 +530,11 @@ function hug(
   }
   if (want !== null)
     m.aim = aimAt(w, pole, want + Math.PI, input.keys ? PULL_IN.keys : PULL_IN.stick);
+  // 마우스는 날아갈 쪽을 바로 가리킨다. 글쇠를 밀면 글쇠가 먼저다
+  else if (input.aim !== null) m.aim = aimAt(w, pole, input.aim, PULL_IN.stick);
   me.dir = m.aim;
   const pull = pullOf(m.held, m.chain);
-  if (input.roll && pull >= 0) return whip(w, m, pole);
+  if ((input.roll || (input.attack && !carrying(w))) && pull >= 0) return whip(w, m, pole);
   if (!input.use) {
     if (pull < 0) return settle(w);
     const chain = m.chain + 1;
@@ -657,14 +675,15 @@ function sword(w: World, input: PlayInput) {
   }
   const swing = (heavy: boolean) => {
     if (w.swing && w.t - w.swing.at < SWORD.gap) return;
-    w.swing = { at: w.t, dir: me.dir, heavy };
+    const dir = input.aim ?? me.dir;
+    w.swing = { at: w.t, dir, heavy };
     w.events.push({ type: 'swing' });
     loud(w, LOUD.walk);
     const l = w.lord;
     const reach = heavy ? SWORD.wide : SWORD.reach;
     if (l && l.mode !== 'home' && gap(l, me) < reach) {
-      const off = Math.abs(turnTo(0, Math.atan2(l.y - me.y, l.x - me.x) - me.dir, Math.PI));
-      if (heavy || off < 1.3 || gap(l, me) < 34) {
+      const off = Math.abs(turnTo(0, Math.atan2(l.y - me.y, l.x - me.x) - dir, Math.PI));
+      if (heavy || off < (SWORD.arc / 2) * RAD || gap(l, me) < 34) {
         loud(w, LOUD.hit);
         if (w.act === 2) strike(w, l, heavy ? SWORD.heavy : SWORD.light);
         else w.events.push({ type: 'hit', at: { x: l.x, y: l.y }, by: 1 });
