@@ -30,6 +30,7 @@ export { courtMinigame } from './court';
 export { hordeMinigame } from './horde';
 export { eatMinigame } from './eat';
 export { maskMinigame } from './mask';
+export { sawMinigame } from './rival/sawScene';
 export { flickMinigame } from './flick';
 export { soulMinigame } from './soul';
 export { packMinigame } from './pack';
