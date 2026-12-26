@@ -8,7 +8,7 @@ import { createRng, type Rng } from '../../core/rng';
 export const HEX = 23;
 const ROWS = 5;
 const REACH = 196;
-export const HEARTS = 3;
+export const HEARTS = 4;
 
 export interface Tile {
   x: number;
@@ -89,6 +89,8 @@ export type IceEvent =
   | { type: 'charged' }
   | { type: 'heart'; left: number }
   | { type: 'climb'; x: number; y: number; lives: number }
+  /** 빠질 뻔하다 가장자리를 붙잡음 */
+  | { type: 'grab'; x: number; y: number }
   | { type: 'call'; x: number; y: number }
   | { type: 'more' }
   | { type: 'clear' }
@@ -100,6 +102,8 @@ export interface IceInput {
   attack: boolean;
   held: boolean;
   dash: boolean;
+  /** 마우스로 겨눈 쪽(라디안). 없으면 알아서 겨눈다 */
+  aim?: number | null;
 }
 export const IDLE: IceInput = { moveX: 0, moveY: 0, attack: false, held: false, dash: false };
 
@@ -114,7 +118,15 @@ export interface World {
   bodies: Body[];
   later: Kind[][];
   hearts: number;
+  /** 이 판의 하트 수 */
+  full: number;
+  /** 같은 판을 다시 할수록 붙는 도움(0~3): 하트가 늘고 적이 느긋해진다 */
+  help: number;
   safe: number;
+  /** 가장자리를 마지막으로 붙잡은 때 */
+  grabAt: number;
+  /** 이 미끄럼이 물을 건너뛰어 얼음에 닿나 */
+  leap: boolean;
   /** 힘 모은 지(초). 안 모으면 null */
   charge: number | null;
   swing: { t: number; heavy: boolean } | null;
@@ -134,23 +146,29 @@ export interface World {
 const HERO_SPEED = 152;
 const DASH_SPEED = 440;
 export const DASH_TIME = 0.3;
-const DASH_WAIT = 0.62;
-export const CHARGE_TIME = 0.45;
+export const DASH_WAIT = 0.62;
+export const CHARGE_TIME = 0.38;
 const SWING_TIME = 0.24;
 /** 휘두르고 다시 휘두를 때까지 */
 const SWING_WAIT = 0.36;
 /** 밀린 뒤의 미끄러짐: 클수록 빨리 선다 */
 const SLIDE = 1.75;
 const COMBO_GAP = 1.5;
-export const SWEEP_TIME = 0.5;
+export const SWEEP_TIME = 0.8;
+/** 뛰어올라 내려찍기까지. 앞의 JUMP_LOCK까지만 나를 따라온다 */
+export const JUMP_TIME = 1.3;
+const JUMP_LOCK = 0.5;
+/** 가장자리를 한 번 붙잡으면 다시 붙잡을 때까지 */
+export const GRAB_WAIT = 2.6;
+export const HELP_MOST = 3;
 export const SWEEP_REACH = 84;
 
 const SPEC: Record<Kind, { r: number; mass: number; speed: number }> = {
   hero: { r: 12, mass: 1, speed: HERO_SPEED },
-  imp: { r: 13, mass: 1, speed: 86 },
+  imp: { r: 13, mass: 1, speed: 72 },
   belly: { r: 15, mass: 1.15, speed: 56 },
   stomper: { r: 20, mass: 2.6, speed: 38 },
-  giant: { r: 31, mass: 5, speed: 46 },
+  giant: { r: 31, mass: 4.4, speed: 36 },
   block: { r: 17, mass: 1.25, speed: 0 },
 };
 
@@ -242,17 +260,17 @@ const WAVES: readonly ((lap: number) => Plan)[] = [
   (lap) => ({
     hero: [0, 120],
     list: ring('imp', 3 + lap, 100, -Math.PI * 0.83),
-    later: [many('imp', 4 + lap), many('imp', 5 + lap)],
+    later: [many('imp', 3 + lap), many('imp', 4 + lap)],
   }),
   (lap) => ({
     hero: [0, 40],
     list: [
       ...ring('belly', 3 + lap, 140, -Math.PI / 2),
-      ...ring('imp', 2 + lap, 120, Math.PI * 0.2),
+      ...ring('imp', 1 + lap, 120, Math.PI * 0.2),
     ],
     later: [
-      ['belly', 'belly', ...many('imp', 3 + lap)],
-      [...many('belly', 4 + lap), 'imp', 'imp'],
+      ['belly', 'belly', ...many('imp', 2 + lap)],
+      [...many('belly', 3 + lap), 'imp'],
     ],
   }),
   (lap) => ({
@@ -267,18 +285,20 @@ const WAVES: readonly ((lap: number) => Plan)[] = [
       ...ring('belly', lap, 100, 1),
     ],
     later: [
-      ['block', 'block', ...many('imp', 6 + lap)],
-      ['block', 'block', 'belly', 'belly', ...many('imp', 5 + lap)],
+      ['block', 'block', ...many('imp', 5 + lap)],
+      ['block', 'block', 'belly', ...many('imp', 4 + lap)],
     ],
   }),
   (lap) => ({
     hero: [0, 110],
     list: [...ring('stomper', 2 + lap, 96, -Math.PI * 0.75), ...ring('imp', 3 + lap, 150, 0.3)],
-    later: [['stomper', 'stomper', 'belly', 'belly', ...many('imp', 2 + lap)]],
+    later: [['stomper', 'belly', ...many('imp', 2 + lap)]],
   }),
   (lap) => ({ hero: [0, 120], list: [['giant', 0, -80], ...ring('imp', lap * 2, 130, 0)] }),
 ];
 export const WAVE_COUNT = WAVES.length;
+/** 장사를 빠뜨려야 하는 수 */
+export const GIANT_LIVES = 3;
 
 function body(w: { next: number }, kind: Kind, x: number, y: number): Body {
   const { r, mass } = SPEC[kind];
@@ -299,12 +319,12 @@ function body(w: { next: number }, kind: Kind, x: number, y: number): Body {
     mark: null,
     hitAt: -9,
     wet: false,
-    lives: kind === 'giant' ? 4 : 1,
+    lives: kind === 'giant' ? GIANT_LIVES : 1,
     wait: 0,
   };
 }
 
-export function startWave(seed: string, wave: number, lap = 0, best = 0): World {
+export function startWave(seed: string, wave: number, lap = 0, best = 0, help = 0): World {
   const { hero, list, later } = WAVES[wave]!(lap);
   const rng = createRng(seed, wave, lap);
   const ids = { next: 1 };
@@ -317,8 +337,12 @@ export function startWave(seed: string, wave: number, lap = 0, best = 0): World 
     hero: body(ids, 'hero', hero[0], hero[1]),
     bodies: [],
     later: later ?? [],
-    hearts: HEARTS,
+    hearts: HEARTS + Math.min(help, HELP_MOST),
+    full: HEARTS + Math.min(help, HELP_MOST),
+    help: Math.min(help, HELP_MOST),
     safe: 1,
+    grabAt: -9,
+    leap: false,
     charge: null,
     swing: null,
     swingWait: 0,
@@ -365,7 +389,9 @@ function set(b: Body, mode: Mode): void {
 
 /** 벼르는 끝과 달려드는 동안은 살살 쳐서는 안 밀린다. 비켜서거나 힘껏 쳐야 한다 */
 export const braced = (w: World, b: Body): boolean =>
-  b.mode === 'rush' || b.mode === 'sweep' || (b.mode === 'aim' && b.t > aimTime(b, w.lap) * 0.45);
+  // 조무래기는 언제 쳐도 밀린다
+  b.kind !== 'imp' &&
+  (b.mode === 'rush' || b.mode === 'sweep' || (b.mode === 'aim' && b.t > aimTime(w, b) * 0.45));
 
 /** 힘껏 친 것인가 */
 const STRONG = 380;
@@ -388,13 +414,35 @@ function push(w: World, b: Body, a: number, power: number): boolean {
   return true;
 }
 
-function swing(w: World, heavy: boolean): void {
+/** 치는 쪽을 가까운 물 쪽으로(얼음덩이는 적 쪽으로) 조금 틀어 준다 */
+function bend(w: World, b: Body, way: number): number {
+  let [best, least] = [way, Infinity];
+  for (let i = -4; i <= 4; i++) {
+    const a = way + i * 0.15;
+    let far = 210;
+    if (b.kind === 'block') {
+      for (const o of w.bodies) {
+        if (o.kind === 'block' || o.mode === 'sink') continue;
+        const d = Math.hypot(o.x - b.x, o.y - b.y);
+        if (Math.abs(turn(Math.atan2(o.y - b.y, o.x - b.x) - a)) * d < 16) far = Math.min(far, d);
+      }
+    } else
+      for (let d = 20; d < far; d += 15)
+        if (!tileAt(w, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d)) far = d;
+    const cost = far + Math.abs(i) * 4;
+    if (cost < least) [best, least] = [a, cost];
+  }
+  return best;
+}
+
+function swing(w: World, heavy: boolean, at: number | null): void {
   const { hero } = w;
   const reach = heavy ? 66 : 50;
   const wide = heavy ? 1.75 : 1.15;
-  // 바라보는 쪽 가까이에 있는 것으로 조금 돌아선다
+  // 마우스로 겨누면 그쪽, 아니면 닿는 것 가운데 바라보는 쪽에 가까운 것으로 돌아선다
+  if (at !== null) hero.face = at;
   let aim: Body | null = null;
-  let least = 1.15;
+  let least = at === null ? 2.6 : 0.5;
   for (const b of w.bodies) {
     const d = Math.hypot(b.x - hero.x, b.y - hero.y) - b.r;
     const off = Math.abs(turn(Math.atan2(b.y - hero.y, b.x - hero.x) - hero.face));
@@ -411,8 +459,8 @@ function swing(w: World, heavy: boolean): void {
     const a = Math.atan2(b.y - hero.y, b.x - hero.x);
     if (Math.hypot(b.x - hero.x, b.y - hero.y) - b.r > reach) continue;
     if (Math.abs(turn(a - hero.face)) > wide || b.mode === 'sink' || b.z > 14) continue;
-    const way = hero.face + turn(a - hero.face) * 0.4;
-    if (!push(w, b, way, b.kind === 'block' ? (heavy ? 760 : 520) : heavy ? 600 : 185)) {
+    const way = bend(w, b, hero.face + turn(a - hero.face) * 0.4);
+    if (!push(w, b, way, b.kind === 'block' ? (heavy ? 760 : 520) : heavy ? 660 : 240)) {
       w.events.push({ type: 'guard', x: (b.x + hero.x) / 2, y: (b.y + hero.y) / 2 });
       continue;
     }
@@ -442,7 +490,7 @@ function heroStep(w: World, input: IceInput, dt: number): void {
   const push = Math.hypot(input.moveX, input.moveY);
   const mx = push > 1 ? input.moveX / push : input.moveX;
   const my = push > 1 ? input.moveY / push : input.moveY;
-  const stunned = hero.mode === 'slide' && hero.t < 0.34;
+  const stunned = hero.mode === 'slide' && hero.t < 0.28;
   if (hero.mode === 'slide' && !stunned && speedOf(hero) < 210) set(hero, 'walk');
   if (hero.mode === 'teeter' && hero.t > 0.3) set(hero, 'walk');
 
@@ -453,13 +501,17 @@ function heroStep(w: World, input: IceInput, dt: number): void {
     hero.vx = Math.cos(a) * DASH_SPEED;
     hero.vy = Math.sin(a) * DASH_SPEED;
     w.dash = DASH_TIME;
+    // 닿을 데에 얼음이 있을 때만 물을 건너뛴다. 없으면 가장자리에서 선다: 제 발로 빠지지 않는다
+    w.leap = [100, 118, 136].every((d) =>
+      tileAt(w, hero.x + Math.cos(a) * d, hero.y + Math.sin(a) * d),
+    );
     w.dashWait = DASH_WAIT;
     w.dashedAt = w.time;
     set(hero, 'walk');
     w.events.push({ type: 'dash', x: hero.x, y: hero.y });
   }
   if (input.attack && w.swingWait <= 0 && !stunned) {
-    swing(w, false);
+    swing(w, false, input.aim ?? null);
     w.charge = 0;
   } else if (w.charge !== null) {
     if (input.held) {
@@ -467,7 +519,7 @@ function heroStep(w: World, input: IceInput, dt: number): void {
       w.charge += dt;
       if (before < CHARGE_TIME && w.charge >= CHARGE_TIME) w.events.push({ type: 'charged' });
     } else {
-      if (w.charge >= CHARGE_TIME && !stunned) swing(w, true);
+      if (w.charge >= CHARGE_TIME && !stunned) swing(w, true, input.aim ?? null);
       w.charge = null;
     }
   } else if (input.held && !w.swing) w.charge = 0;
@@ -517,8 +569,9 @@ function walk(b: Body, a: number, speed: number, dt: number): void {
 }
 
 /** 노리는 시간. 바퀴가 돌수록 조금 짧다 */
-const aimTime = (b: Body, lap: number) =>
-  (b.kind === 'imp' ? 0.42 : b.kind === 'belly' ? 0.75 : 0.72) / (1 + lap * 0.15);
+const aimTime = (w: World, b: Body) =>
+  ((b.kind === 'imp' ? 0.85 : b.kind === 'belly' ? 1.05 : 1.1) * (1 + w.help * 0.15)) /
+  (1 + w.lap * 0.15);
 
 function foeStep(w: World, b: Body, dt: number): void {
   const { hero } = w;
@@ -526,7 +579,7 @@ function foeStep(w: World, b: Body, dt: number): void {
   const dy = hero.y - b.y;
   const d = Math.hypot(dx, dy);
   const to = Math.atan2(dy, dx);
-  const quick = 1 + w.lap * 0.15;
+  const quick = (1 + w.lap * 0.15) * (1 - w.help * 0.08);
   const drag = (k: number) => {
     b.vx *= Math.exp(-k * dt);
     b.vy *= Math.exp(-k * dt);
@@ -539,7 +592,7 @@ function foeStep(w: World, b: Body, dt: number): void {
       return;
     case 'teeter':
       drag(6);
-      if (b.t > (b.kind === 'giant' ? 1.7 : 0.8)) {
+      if (b.t > (b.kind === 'giant' ? 2.4 : 0.9)) {
         // 겨우 몸을 가눈다: 안쪽으로 한 걸음
         const a = Math.atan2(-b.y, -b.x);
         b.vx = Math.cos(a) * 80;
@@ -549,9 +602,11 @@ function foeStep(w: World, b: Body, dt: number): void {
       return;
     case 'rest':
       drag(3);
-      if (b.t > (b.kind === 'imp' ? 0.7 : b.kind === 'belly' ? 1.25 : 1)) {
+      if (
+        b.t > (b.kind === 'imp' ? 0.7 : b.kind === 'belly' ? 1.25 : b.kind === 'giant' ? 1.5 : 1)
+      ) {
         set(b, 'walk');
-        b.wait = 0.4 + w.rng.next() * 0.9;
+        b.wait = (b.kind === 'giant' ? 0.9 : 0.4) + w.rng.next() * 0.9;
       }
       return;
     case 'climb':
@@ -563,8 +618,8 @@ function foeStep(w: World, b: Body, dt: number): void {
     case 'aim': {
       drag(6);
       // 끝에 가서는 겨눈 쪽을 바꾸지 않는다: 보고 비킬 틈
-      if (b.t < aimTime(b, w.lap) * 0.65) b.face = to;
-      if (b.t < aimTime(b, w.lap)) return;
+      if (b.t < aimTime(w, b) * 0.5) b.face = to;
+      if (b.t < aimTime(w, b)) return;
       const v = (b.kind === 'imp' ? 320 : b.kind === 'belly' ? 430 : 400) * quick;
       b.vx = Math.cos(b.face) * v;
       b.vy = Math.sin(b.face) * v;
@@ -580,13 +635,12 @@ function foeStep(w: World, b: Body, dt: number): void {
       drag(6);
       if (b.t < SWEEP_TIME) return;
       w.events.push({ type: 'sweep', x: b.x, y: b.y });
-      if (d < SWEEP_REACH && w.safe <= 0 && w.dash <= 0) shove(w, to, 470);
+      if (d < SWEEP_REACH && w.safe <= 0 && w.dash <= 0) shove(w, to, 420);
       set(b, 'rest');
       return;
     case 'jump': {
-      const up = 0.5;
-      const all = b.kind === 'giant' ? 1 : 0.95;
-      if (b.t < up && !lost) b.mark = { x: hero.x, y: hero.y };
+      const all = JUMP_TIME;
+      if (b.t < JUMP_LOCK && !lost) b.mark = { x: hero.x, y: hero.y };
       const mark = b.mark!;
       const k = Math.min(1, b.t / all);
       b.z = Math.sin(k * Math.PI) * 78;
@@ -621,7 +675,7 @@ function foeStep(w: World, b: Body, dt: number): void {
       const busy = w.bodies.filter(
         (o) => o.mode === 'aim' || o.mode === 'rush' || o.mode === 'jump',
       );
-      const free = busy.length < (w.wave ? 3 : 2) + w.lap;
+      const free = busy.length < (w.wave ? 2 : 1) + w.lap;
       if (b.kind === 'imp') {
         if (d < 62 && b.wait <= 0 && free) set(b, 'aim');
         else walk(b, steer(w, b, d < 46 ? to + 1.7 : to), SPEC.imp.speed * quick, dt);
@@ -661,8 +715,9 @@ function foeStep(w: World, b: Body, dt: number): void {
 /** 내가 밀린다. 아프지는 않다. 빠지면 아프다 */
 function shove(w: World, a: number, power: number): void {
   const { hero } = w;
-  hero.vx = Math.cos(a) * power;
-  hero.vy = Math.sin(a) * power;
+  const v = power * (0.74 - w.help * 0.08);
+  hero.vx = Math.cos(a) * v;
+  hero.vy = Math.sin(a) * v;
   set(hero, 'slide');
   hero.hitAt = w.time;
   w.dash = 0;
@@ -709,7 +764,7 @@ function floor(w: World, b: Body, ox: number, oy: number): void {
   if (b.z > 14) return;
   if (tileAt(w, b.x, b.y)) return;
   const hero = b.kind === 'hero';
-  if (hero && w.dash > 0) return;
+  if (hero && w.dash > 0 && w.leap) return;
   // 나와 장사는 발끝만 걸쳐도 선다. 되돌릴 때도 같은 잣대로 본다
   const slack = hero ? 5 : b.kind === 'giant' ? 8 : 0;
   const ground = (x: number, y: number) =>
@@ -735,7 +790,16 @@ function floor(w: World, b: Body, ox: number, oy: number): void {
     return;
   }
   // 내가 빠지는 것은 밀렸을 때와 미끄러져 나갔을 때뿐이다. 휘두르다 빠지지는 않는다
-  const flung = hero && w.time - w.dashedAt < DASH_TIME + 0.12;
+  const flung = hero && w.leap && w.time - w.dashedAt < DASH_TIME + 0.12;
+  // 밀려 나가도 한 번은 가장자리를 붙잡는다. 붙잡은 지 얼마 안 되어 또 밀리면 빠진다
+  if (hero && stood && b.mode === 'slide' && w.time - w.grabAt > GRAB_WAIT) {
+    Object.assign(b, { x: ox, y: oy, vx: 0, vy: 0 });
+    set(b, 'teeter');
+    w.grabAt = w.time;
+    w.safe = Math.max(w.safe, 0.7);
+    w.events.push({ type: 'grab', x: b.x, y: b.y });
+    return;
+  }
   if (stood && !flung && (!forced || (v < 95 && b.kind !== 'block'))) {
     // 가장자리를 따라 미끄러지게 한 축씩만 되돌린다
     if (ground(b.x, oy)) {
@@ -765,8 +829,10 @@ function collide(w: World, a: Body, b: Body): void {
   const nx = dx / d;
   const ny = dy / d;
   // 얼음덩이는 부딪힐 때만 무겁다: 줄줄이 쓸고 간다
-  const ma = a.kind === 'block' ? 4.5 : a.mass;
-  const mb = b.kind === 'block' ? 4.5 : b.mass;
+  // 장사는 걸어서 떠밀리지 않는다: 힘껏 쳐야만 밀린다
+  const heft = (o: Body) => (o.kind === 'block' ? 4.5 : o.mass);
+  const ma = a.kind === 'giant' && b === w.hero ? 1e6 : heft(a);
+  const mb = b.kind === 'giant' && a === w.hero ? 1e6 : heft(b);
   a.x -= (nx * over * mb) / (ma + mb);
   a.y -= (ny * over * mb) / (ma + mb);
   b.x += (nx * over * ma) / (ma + mb);
@@ -794,7 +860,7 @@ function collide(w: World, a: Body, b: Body): void {
         -Math.sin(a0) + mine.vy / (v || 1),
         -Math.cos(a0) + mine.vx / (v || 1),
       );
-      shove(w, way, mine.kind === 'imp' ? 390 : mine.kind === 'giant' ? 560 : 470);
+      shove(w, way, mine.kind === 'imp' ? 390 : mine.kind === 'giant' ? 500 : 450);
       mine.vx *= 0.25;
       mine.vy *= 0.25;
       if (mine.mode === 'rush') set(mine, 'rest');

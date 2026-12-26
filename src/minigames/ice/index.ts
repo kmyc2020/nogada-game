@@ -5,6 +5,7 @@
 import { cue, type Cue } from '../../audio/cue';
 import { isCalm } from '../../gfx/comfort';
 import { shadow, type Ctx } from '../../gfx/figure';
+import { drawAim } from '../duel/aim';
 import { Controls } from '../duel/controls';
 import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
@@ -23,9 +24,9 @@ import {
 import {
   braced,
   DASH_TIME,
+  DASH_WAIT,
   dunksLeft,
   foesLeft,
-  HEARTS,
   IDLE,
   startWave,
   step,
@@ -109,6 +110,8 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
   /** 맞는 순간의 멈칫과 느린 순간(ms) */
   let stop = 0;
   let slow = 0;
+  /** 얼음판을 화면 어디에 어떤 크기로 그렸나: 마우스 자리를 얼음 위로 옮긴다 */
+  let spot = { s: 1, x: 0, y: 0 };
   let shake = 0;
   let punch = 0;
   let finished = false;
@@ -251,13 +254,22 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
       case 'lost':
         cue('lost');
         return;
+      case 'grab':
+        cue('block');
+        jolt(5);
+        slow = Math.max(slow, 380);
+        burst(e.x, e.y, 8, '#ffffff', { speed: 120 });
+        pop(say('grab'), e.x, e.y - 40, 22, '#c23a1e');
+        return;
       case 'heart':
         return;
     }
   }
 
+  /** 진 판을 다시 열면 도움이 하나씩 붙고, 다음 판으로 가면 없어진다 */
   function begin(wave: number): void {
-    world = startWave(plan.seed + now, wave, plan.lap, world.best);
+    const help = wave === world.wave ? world.help + 1 : 0;
+    world = startWave(plan.seed + now, wave, plan.lap, world.best, help);
     waveAt = now;
     doneAt = null;
     marks = [];
@@ -275,7 +287,7 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
   function update(dtMs: number, input: Parameters<Scene<IceResult>['update']>[1]): void {
     if (finished) return;
     now += dtMs;
-    controls.read(input, { bomb: false, pet: false });
+    controls.read(input, { bomb: false, pet: false, aim: true }, now);
     const real = dtMs / 1000;
     shake = Math.max(0, shake - real * 34);
     punch = Math.max(0, punch - real * 4);
@@ -289,6 +301,7 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
     slow = Math.max(0, slow - dtMs);
     const dt = real * pace;
     const got = controls.take();
+    const sight = aimed();
     const act: IceInput = world.done
       ? IDLE
       : {
@@ -297,6 +310,7 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
           attack: got.attackPressed,
           held: got.attackHeld,
           dash: got.dash,
+          aim: sight,
         };
     if (!world.done) played += dtMs;
     step(world, act, dt);
@@ -325,6 +339,14 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
         ctx.finish(result(true));
       }
     }
+  }
+
+  /** 마우스가 가리키는 쪽. 글쇠나 손가락이면 null: 알아서 겨눈다 */
+  function aimed(): number | null {
+    const at = controls.cursor;
+    if (!at) return null;
+    const { hero } = world;
+    return Math.atan2((at.y - spot.y) / spot.s - hero.y, (at.x - spot.x) / spot.s - hero.x);
   }
 
   /** 빠르게 미끄러진 자리에 금이 남는다 */
@@ -361,6 +383,7 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
 
   function render(g: Ctx, view: StageView): void {
     const at = place(view);
+    spot = at;
     drawWater(g, view.width, view.height, now);
     g.save();
     const k = at.s * (1 + punch * 0.035);
@@ -417,6 +440,8 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
           shadow(g, b.x - b.vx * 0.022 * i, b.y - b.vy * 0.022 * i + 8, 14 - i * 2);
         g.globalAlpha = 1;
       }
+      const sight = aimed();
+      if (sight !== null && b.mode === 'walk' && !world.done) drawAim(g, b, sight, 54, 130);
       drawMe(g, world, now);
       drawSlash(g, world);
     }
@@ -452,7 +477,7 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
     controls.place(view.width, view.height);
     controls.draw(g, {
       attack: { on: true, title: say('shove') },
-      dash: { on: world.dashWait <= 0, title: say('dash'), left: world.dashWait / 0.62 },
+      dash: { on: world.dashWait <= 0, title: say('dash'), left: world.dashWait / DASH_WAIT },
     });
   }
 
@@ -478,7 +503,8 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
   }
 
   function hud(g: Ctx, view: StageView): void {
-    for (let i = 0; i < HEARTS; i++) heart(g, 22 + i * 25, 22, i < world.hearts);
+    const gap = world.full > 4 ? 20 : 25;
+    for (let i = 0; i < world.full; i++) heart(g, 22 + i * gap, 22, i < world.hearts);
     textAt(
       g,
       say('at', { n: world.wave + 1, all: WAVE_COUNT }) +
@@ -521,7 +547,10 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
       g.fillRect(0, y - 40, w, 3);
       g.fillRect(0, y + 39, w, 3);
       textAt(g, title, w / 2, y - 10, wide ? 22 : 28, '#ffffff', false);
-      textAt(g, sub, w / 2, y + 20, wide ? 12.5 : 14.5, '#cfeaff', false);
+      // 자리가 좁으면 글을 줄여 화면 밖으로 넘치지 않게
+      g.font = '800 14.5px system-ui, sans-serif';
+      const fit = (14.5 * (w - 20)) / g.measureText(sub).width;
+      textAt(g, sub, w / 2, y + 20, Math.min(wide ? 12.5 : 14.5, fit), '#cfeaff', false);
       g.globalAlpha = 1;
     };
     if (doneAt !== null) {
@@ -542,7 +571,8 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
       }
     } else if (since < BANNER) {
       const key = `wave.${world.wave}`;
-      show(say(key), say(`${key}.sub`), '#ffd24d', Math.min(1, since * 6, (BANNER - since) * 4));
+      const sub = world.help ? say('help') : say(`${key}.sub`);
+      show(say(key), sub, '#ffd24d', Math.min(1, since * 6, (BANNER - since) * 4));
     }
   }
 
@@ -553,6 +583,9 @@ export function createIceScene(plan: IcePlan, ctx: SceneContext<IceResult>): Sce
     inspect: () => ({
       wave: world.wave,
       hearts: world.hearts,
+      help: world.help,
+      spot,
+      face: world.hero.face,
       foes: foesLeft(world),
       best: world.best,
       dashing: world.dash > 0 ? world.dash / DASH_TIME : 0,

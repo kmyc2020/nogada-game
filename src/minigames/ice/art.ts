@@ -2,6 +2,7 @@
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import {
   CHARGE_TIME,
+  JUMP_TIME,
   HEX,
   SWEEP_REACH,
   SWEEP_TIME,
@@ -592,10 +593,10 @@ export function drawBody(g: Ctx, b: Body, now: number): void {
 
 /** 곧 무엇이 올지 바닥에 미리 보인다 */
 export function drawOmen(g: Ctx, b: Body, now: number): void {
-  if (b.mode === 'aim' && b.kind !== 'imp') {
-    const len = b.kind === 'giant' ? 190 : 210;
+  if (b.mode === 'aim') {
+    const len = b.kind === 'imp' ? 112 : b.kind === 'giant' ? 190 : 210;
     const half = b.r * 0.9;
-    const k = Math.min(1, b.t / 0.7);
+    const k = Math.min(1, b.t / 0.8);
     g.save();
     g.translate(b.x, b.y);
     g.rotate(b.face);
@@ -606,7 +607,7 @@ export function drawOmen(g: Ctx, b: Body, now: number): void {
     g.fillRect(0, -half, len, half * 2);
     g.fillStyle = `rgba(255,255,255,${0.35 + k * 0.4})`;
     for (let i = 0; i < 4; i++) {
-      const x = ((now / 5 + i * 48) % (len - 20)) + 10;
+      const x = ((now / 5 + (i * len) / 4) % (len - 20)) + 10;
       g.beginPath();
       g.moveTo(x, -7);
       g.lineTo(x + 9, 0);
@@ -626,7 +627,7 @@ export function drawOmen(g: Ctx, b: Body, now: number): void {
   }
   if (b.mode === 'jump' && b.mark) {
     const r = b.kind === 'giant' ? 100 : 70;
-    const k = Math.min(1, b.t / 0.95);
+    const k = Math.min(1, b.t / JUMP_TIME);
     oval(g, b.mark.x, b.mark.y, r, r * 0.86, `rgba(232,62,52,${0.1 + k * 0.16})`);
     g.strokeStyle = '#e83e34';
     g.lineWidth = 3;

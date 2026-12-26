@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   dunksLeft,
   foesLeft,
+  GIANT_LIVES,
   HEARTS,
   IDLE,
+  JUMP_TIME,
   startWave,
   step,
   tileAt,
@@ -72,7 +74,7 @@ describe('빙판 밀치기(M9-61)', () => {
     }
   });
 
-  it('미끄러지는 동안은 물구멍을 건너뛰고, 물 위에서 멈추면 빠진다', () => {
+  it('미끄러지는 동안은 물구멍을 건너뛰고, 바깥으로 미끄러지면 가장자리에서 선다', () => {
     const over = alone();
     over.later = [];
     Object.assign(over.hero, { x: 0, y: 52 });
@@ -88,7 +90,52 @@ describe('빙판 밀치기(M9-61)', () => {
     const down: IceInput = { ...IDLE, moveY: 1 };
     step(out, { ...down, dash: true }, 1 / 60);
     for (let i = 0; i < 40; i++) step(out, down, 1 / 60);
-    expect(out.hearts).toBe(HEARTS - 1);
+    expect(out.hearts).toBe(HEARTS);
+    expect(tileAt(out, out.hero.x, out.hero.y - 6)).not.toBeNull();
+  });
+
+  it('밀려나도 한 번은 가장자리를 붙잡고, 곧바로 또 밀리면 빠진다', () => {
+    const w = alone();
+    w.later = [];
+    const shoved = () => {
+      Object.assign(w.hero, { vx: 0, vy: 300, mode: 'slide', t: 0 });
+      return run(w, 0.8);
+    };
+    Object.assign(w.hero, { x: 0, y: 150 });
+    w.bodies = [{ ...startWave('t', 0).bodies[0]!, x: 0, y: -150, mode: 'climb', t: -99 }];
+    expect(shoved().some((e) => e.type === 'grab')).toBe(true);
+    expect(w.hearts).toBe(HEARTS);
+    expect(shoved().some((e) => e.type === 'splash')).toBe(true);
+    expect(w.hearts).toBe(HEARTS - 1);
+  });
+
+  it('같은 판을 다시 할수록 하트가 늘고, 셋에서 멈춘다', () => {
+    expect([0, 1, 2, 3, 9].map((help) => startWave('t', 0, 0, 0, help).hearts)).toEqual([
+      HEARTS,
+      HEARTS + 1,
+      HEARTS + 2,
+      HEARTS + 3,
+      HEARTS + 3,
+    ]);
+  });
+
+  it('치는 쪽을 가까운 물 쪽으로 조금 틀어 준다', () => {
+    const w = startWave('t', 0);
+    const b = foe(w, 0, 100);
+    Object.assign(w.hero, { x: -40, y: 100, face: 0 });
+    step(w, { ...IDLE, attack: true }, 1 / 60);
+    expect(b.vx).toBeGreaterThan(0);
+    // 바로 옆이 아니라 더 가까운 비스듬한 아래쪽 물로
+    expect(b.vy).toBeGreaterThan(20);
+  });
+
+  it('마우스로 겨누면 그쪽을 친다', () => {
+    const w = startWave('t', 0);
+    const b = foe(w, 40, 100);
+    Object.assign(w.hero, { x: 80, y: 100, face: 0 });
+    step(w, { ...IDLE, attack: true, aim: Math.PI }, 1 / 60);
+    expect(Math.cos(w.hero.face)).toBeLessThan(-0.9);
+    expect(b.vx).toBeLessThan(0);
   });
 
   it('살살 치면 밀리기만 하고, 물 쪽으로 힘껏 치면 빠진다', () => {
@@ -109,14 +156,15 @@ describe('빙판 밀치기(M9-61)', () => {
     expect(far.done).toBe('clear');
   });
 
-  it('벼르는 끝에는 살살 쳐도 버티고, 힘껏 치면 날아간다', () => {
-    for (const [charge, moved] of [
-      [null, false],
-      [1, true],
+  it('벼르는 끝에 배밀이는 살살 쳐서는 버티고, 조무래기는 언제든 밀린다', () => {
+    for (const [kind, charge, moved] of [
+      ['belly', null, false],
+      ['belly', 1, true],
+      ['imp', null, true],
     ] as const) {
       const w = startWave('t', 0);
       const b = foe(w, 60, 100);
-      Object.assign(b, { mode: 'aim', t: 0.35 });
+      Object.assign(b, { kind, mode: 'aim', t: 0.7 });
       Object.assign(w.hero, { x: 20, y: 100, face: 0 });
       w.charge = charge;
       step(w, { ...IDLE, attack: charge === null }, 1 / 60);
@@ -143,17 +191,24 @@ describe('빙판 밀치기(M9-61)', () => {
     w.awake = true;
     const spot = { x: 80, y: 0 };
     for (let i = 0; i < 2; i++) {
-      Object.assign(b, { ...spot, vx: 0, vy: 0, mode: 'jump', t: 0.6, mark: { ...spot } });
+      Object.assign(b, {
+        ...spot,
+        vx: 0,
+        vy: 0,
+        mode: 'jump',
+        t: JUMP_TIME - 0.35,
+        mark: { ...spot },
+      });
       for (let k = 0; k < 30; k++) step(w, IDLE, 1 / 60);
     }
     expect(tileAt(w, spot.x, spot.y)).toBeNull();
   });
 
-  it('장사는 네 번 빠뜨려야 끝난다', () => {
+  it('장사는 세 번 빠뜨려야 끝난다', () => {
     const w = startWave('t', WAVE_COUNT - 1);
-    expect(dunksLeft(w)).toBe(4);
+    expect(dunksLeft(w)).toBe(GIANT_LIVES);
     const b = w.bodies[0]!;
-    for (let left = 3; left >= 0; left--) {
+    for (let left = GIANT_LIVES - 1; left >= 0; left--) {
       Object.assign(b, { x: 0, y: -400, z: 0, mode: 'slide', vx: 0, vy: -300 });
       for (let i = 0; i < 6; i++) step(w, IDLE, 1 / 60);
       expect(b.mode).toBe('sink');
