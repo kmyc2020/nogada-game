@@ -106,6 +106,7 @@ export const villageText = {
     'quest-due': (n: number) => `오늘 밤이 기한인 의뢰 (${n}건)`,
     'loan-due': () => '대출 기한이 다 됐어요',
     sell: (n: number) => `장터에서 물건 팔기 (${n}개)`,
+    'first-favor': (n: number) => `나루터에서 달래에게 줄 고기 낚기 (${n}마리 더)`,
     'first-job': () => '나루터에서 낚시하기',
     points: (n: number) => `집 거울에서 스탯 찍기 (${n}점)`,
     weapon: () => '대장간에서 무기 장만하기',

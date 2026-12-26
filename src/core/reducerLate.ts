@@ -81,7 +81,7 @@ import {
 import { RECORD, STAT } from './statIds';
 import { current } from 'immer';
 import type { DoorDef, GameData } from '../data';
-import { type GameState } from './state';
+import { isFreshStart, type GameState } from './state';
 import { capRoom, isBankUnlocked, isTermUnlocked } from './bank';
 import { addToInventory, removeFromInventory } from './inventory';
 import { itemCount } from './selectors';
@@ -309,6 +309,7 @@ import {
   tryStart,
 } from './works';
 import {
+  addPet,
   soarOf,
   feedBlock,
   treatBlock,
@@ -1113,6 +1114,14 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const own = draft.pets.owned.find((p) => p.no === pet);
     if (!own) return ctx.reject('unknown-pet');
     own.name = cleanName(name);
+  },
+  'first/meet': (draft, { name }, ctx) => {
+    if (!isFreshStart(ctx.before)) return ctx.reject('already-done');
+    const id = 'neighbor.dallae';
+    addPet(draft, ctx.data, 'pet.puppy', { locked: true }).name = cleanName(name);
+    draft.neighbors[id] = { ...NEW_NEIGHBOR, shown: [], heard: 1 };
+    draft.stats['first.met'] = 1;
+    ctx.emit({ type: 'neighbor/heard', id, step: 0 });
   },
   'pet/coat': (draft, { pet, coat }, ctx) => {
     const own = draft.pets.owned.find((p) => p.no === pet);

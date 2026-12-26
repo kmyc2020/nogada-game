@@ -184,6 +184,7 @@ const TODO_MARK: Record<Todo['kind'], string> = {
   'loan-due': '💸',
   sell: '💰',
   points: '🪞',
+  'first-favor': '🐟',
   'first-job': '❗',
   weapon: '⚒️',
   repair: '🔧',

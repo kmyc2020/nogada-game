@@ -65,6 +65,8 @@ export function setActiveHome(home: HomeScene | null): void {
   activeHome = home;
 }
 /** 맛보기가 마을이 뜬 뒤 어디로 걸어갈지 정할 때 쓴다 */
+/** 그 자리로 바로 옮긴다 */
+export const warpWorldTo = (id: string): void => activeWorld?.warp(id);
 export const walkWorldTo = (id: string): void => activeWorld?.walkTo(id);
 
 declare global {

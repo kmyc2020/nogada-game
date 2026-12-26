@@ -115,8 +115,9 @@ test('화면 단추와 창 닫기 단추의 터치 대상은 44px 이상', async
 
 test('창을 열고, 새로고침·뒤로 가기가 창 단위로 동작한다', async ({ page }) => {
   await page.goto('./');
-  // 첫 실행이라 처음 안내가 뜬다(테스트 모드가 아님)
+  // 새 게임이라 첫 5분이 뜬다(테스트 모드가 아님)
   await page.getByTestId('intro-skip').click();
+  await page.getByTestId('first-go').click();
   await page.getByTestId('open-bag').click();
   await expect(page).toHaveURL(/#\/bag$/);
   await expect(page.getByTestId('panel-bag')).toBeVisible();

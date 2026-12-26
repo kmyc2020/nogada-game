@@ -12,6 +12,7 @@ import { trailRecord } from './explore';
 import { gatesOf } from './field';
 import { fieldOfSecret, harvestLater, legendsToday } from './legends';
 import { pointsLeft } from './growth';
+import { favorCounts, neighborRecord } from './neighbors';
 import { isUnlocked, promotionBlock } from './progression';
 import { isBroken } from './repair';
 import { canDeliver, deliverableQuests } from './quests';
@@ -57,6 +58,7 @@ export type TodoKind =
   | 'quest-due'
   | 'loan-due'
   | 'sell'
+  | 'first-favor'
   | 'first-job'
   | 'weapon'
   | 'repair'
@@ -154,6 +156,7 @@ export function todos(state: GameState, data: GameData): Todo[] {
   // 만들어 둔 음식이 있는데 아직 안 먹었다
   if (canCook && !todaysMeal(state))
     add('meal', 'kitchen', state.inventory.filter((l) => dishOf(data, l.itemId)).length);
+  add('first-favor', 'fishing', firstFavorLeft(state, data));
   if (spoil === 0) add('sell', 'market', sellable);
   const started = Object.keys(state.stats).some((k) => k.startsWith('rounds.'));
   add('first-job', 'fishing', started ? 0 : 1);
@@ -176,6 +179,16 @@ export function todos(state: GameState, data: GameData): Todo[] {
   const gate = fresh && gatesOf(data, fresh.region).find((f) => f.site === fresh.id);
   add('explore', 'field', gate && armed ? 1 : 0, gate?.id);
   return out;
+}
+
+/** 첫날 달래가 시킨 고기(M9-72)가 몇 마리 남았는지. 낚은 것을 먼저 팔라고 이끌지 않게 한다 */
+function firstFavorLeft(state: GameState, data: GameData): number {
+  const def = data.neighborById['neighbor.dallae']!;
+  if (!state.stats['first.met'] || !isNewcomer(state, data)) return 0;
+  if (neighborRecord(state, def.id).step > 0) return 0;
+  const favor = def.favors[0]!;
+  const have = favorCounts(state, data, favor);
+  return favor.needs.reduce((n, need, i) => n + Math.max(0, need.qty - have[i]!), 0);
 }
 
 /** 처음 며칠(날씨·사건이 잔잔한 동안)인지: 이동안 마을이 다음에 할 일을 이끌어 준다(M7-02) */

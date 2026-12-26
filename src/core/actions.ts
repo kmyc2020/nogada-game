@@ -108,6 +108,8 @@ export type Action =
       skill: string | null;
     }
   | { type: 'pet/meet-young' }
+  /** 첫 5분이 끝났다(M9-72): 이름 지은 강아지가 따라오고, 달래의 첫 부탁을 받았다 */
+  | { type: 'first/meet'; name: string | null }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */

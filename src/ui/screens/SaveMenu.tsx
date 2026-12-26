@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
+import { isFreshStart } from '../../core/state';
 import { encodeSaveCode, exportFileName, saveFileToJson } from '../../core/save';
 import { copyText, shareOrDownload } from '../../store/browser';
 import { readSettings, writeSettings } from '../../store/settings';
@@ -7,7 +8,9 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { ImportSave, SavePreviewCard } from '../components/ImportSave';
 import { formatMoney } from '../format';
 import { lateText } from '../lateText';
+import { close } from '../router';
 import { text } from '../text.ko';
+import { useOverlays } from '../uiContext';
 
 const t = lateText.save;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -193,6 +196,7 @@ function SlotSection() {
 
 function NewGameSection() {
   const { game, slots, createNewGame } = useGameContext();
+  const { openFirst } = useOverlays();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useMessage();
   return (
@@ -217,6 +221,9 @@ function NewGameSection() {
                 }
                 game.replaceState(createNewGame());
                 setMessage(t.started);
+                if (!isFreshStart(game.getState())) return;
+                close();
+                openFirst();
               }}
             >
               {t.confirm}

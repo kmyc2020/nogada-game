@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   backToVillage,
   closeReport,
@@ -66,44 +66,78 @@ test('하루: 낚시 → 할 일 안내로 장터 → 집에서 잠자기 확인
   await expect(page.getByTestId('place-home')).toBeVisible();
 });
 
-test('첫 실행이면 처음 안내를 보여 주고, 다 보면 시작한다. 새로고침하면 다시 나오지 않는다', async ({
+/** 새 게임의 첫 5분(M9-72)이 떠서 움직이는지 */
+const inStory = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => window.__nogadaTest?.minigame.inspect() ?? null), {
+      timeout: 15_000,
+    })
+    .not.toBeNull();
+
+test('새 게임은 첫 5분부터 하고, 마치면 강아지와 주막 앞에 선다. 도중에 닫으면 다시, 마치면 안 나온다', async ({
   page,
 }) => {
   await page.goto('./?test=1&intro=1');
-  const intro = page.getByTestId('intro');
-  await expect(intro).toBeVisible();
-  await expect(page.getByTestId('intro-step')).toHaveText('1 / 2');
-  await expect(intro).toContainText('물빛나루에 오신 것을 환영합니다');
-  await page.getByTestId('intro-next').click();
-  await expect(page.getByTestId('intro-step')).toHaveText('2 / 2');
-  await expect(page.getByTestId('intro-how')).toBeVisible();
-  await page.getByRole('button', { name: '이전' }).click();
-  await expect(page.getByTestId('intro-step')).toHaveText('1 / 2');
-  await page.getByTestId('intro-next').click();
-  await page.getByTestId('intro-start').click();
-  await expect(intro).toHaveCount(0);
-  await expect(page.getByTestId('enter')).toBeVisible();
-
+  await inStory(page);
+  // 마치기 전에 닫았다 열면 처음부터 다시
   await page.evaluate(() => window.__nogadaTest!.flush());
   await page.reload();
+  await inStory(page);
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ ms: 60_000, name: '두부' }));
+  await expect(page.getByTestId('intro-skip')).toHaveCount(0);
+  await expect(page.getByTestId('enter')).toHaveAttribute('aria-label', /주막/);
+  const state = await page.evaluate(() => window.__nogadaTest!.getState());
+  expect(state.pets.owned).toMatchObject([{ kind: 'pet.puppy', name: '두부' }]);
+  expect(state.pets.with).toHaveLength(1);
+  // 달래가 시킨 고기부터 낚으러 간다
+  await expect(page.getByTestId('todo')).toHaveAttribute('data-kind', 'first-favor');
+
+  await page.reload();
   await expect(page.getByTestId('world')).toBeVisible();
-  await expect(intro).toHaveCount(0);
+  await expect(page.getByTestId('todo')).toBeVisible();
+  await expect(page.getByTestId('intro-skip')).toHaveCount(0);
 
   // 설정에서는 놀이 방법 전체를 볼 수 있다
   await openPanel(page, 'menu');
   await page.getByTestId('intro-again').click();
   await expect(page.getByTestId('intro-step')).toHaveText('1 / 4');
   await page.getByTestId('intro-skip').click();
-  await expect(intro).toHaveCount(0);
+  await expect(page.getByTestId('intro')).toHaveCount(0);
 });
 
-test('처음 안내의 마지막 장에서 저장 불러오기로 갈 수 있다', async ({ page }) => {
+test('첫 5분은 물어보고 건너뛴다. 강아지는 그대로 오고, 저장 불러오기로도 갈 수 있다', async ({
+  page,
+}) => {
   await page.goto('./?test=1&intro=1');
-  await page.getByTestId('intro-next').click();
+  await inStory(page);
+  await page.getByTestId('intro-skip').click();
+  await page.getByTestId('first-stay').click();
+  await expect(page.getByTestId('first-skip')).toHaveCount(0);
+  await inStory(page);
+  await page.getByTestId('intro-skip').click();
   await page.getByTestId('intro-load').click();
-  await expect(page.getByTestId('intro')).toHaveCount(0);
   await expect(page.getByTestId('panel-menu')).toBeVisible();
   await expect(page.getByTestId('import-code')).toBeVisible();
+  const pets = await page.evaluate(() => window.__nogadaTest!.getState().pets.owned);
+  expect(pets).toMatchObject([{ kind: 'pet.puppy' }]);
+});
+
+test('저장을 못 쓰는 브라우저에서 새 게임을 눌러도 첫 5분부터 한다', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('막힘');
+    };
+  });
+  await openGame(page);
+  await fishWithInjectedResult(page, 3);
+  await backToVillage(page);
+  await openPanel(page, 'menu');
+  await page.getByRole('button', { name: '새 게임', exact: false }).first().click();
+  await page.locator('.confirm-box .button--danger').click();
+  await inStory(page);
+  await page.getByTestId('intro-skip').click();
+  await page.getByTestId('first-go').click();
+  await expect(page.getByTestId('todo')).toHaveAttribute('data-kind', 'first-favor');
 });
 
 test('처음 온 사람은 할 일만 따라가도 첫날을 마친다(M7-02)', async ({ page }) => {

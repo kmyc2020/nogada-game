@@ -486,6 +486,13 @@ export interface NewGameOptions {
   now: number;
 }
 
+/** 아직 아무것도 하지 않은 새 게임인지: 첫 5분(M9-72)을 보여 줄 때다. 도중에 닫았다 열어도 다시 나온다 */
+export const isFreshStart = ({ clock, pets, stats }: GameState): boolean =>
+  clock.day === 1 &&
+  pets.owned.length === 0 &&
+  !stats['first.met'] &&
+  !Object.keys(stats).some((k) => k.startsWith('rounds.'));
+
 export function createInitialState(data: GameData, { seed, now }: NewGameOptions): GameState {
   const { start, calendar } = data.game;
   const equipped: Record<string, string> = {};

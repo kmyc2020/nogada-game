@@ -9,6 +9,8 @@ export interface UiOverlays {
   openIntro(): void;
   /** 큰장 잔치(엔딩) */
   openEnding(): void;
+  /** 새 게임의 첫 5분(M9-72) */
+  openFirst(): void;
 }
 
 export const UiContext = createContext<UiOverlays | null>(null);

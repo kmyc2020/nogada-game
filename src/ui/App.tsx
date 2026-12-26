@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { isFreshStart, type GameState } from '../core/state';
 import type { GameData } from '../data';
 import { bootGame, newGameState, type BootDeps, type BootResult } from '../store/boot';
 import { browserAutosaveEnv, browserStore, requestPersistentStorage } from '../store/browser';
@@ -33,11 +34,9 @@ function browserDeps(data: GameData): Omit<BootDeps, 'store'> {
 
 const inQuery = (name: string) => new URLSearchParams(location.search).has(name);
 
-/** 이 칸에 저장이 없던 첫 실행이면 처음 안내를 띄운다. E2E에서는 `intro`가 있을 때만 */
-function showIntroOnBoot(source: 'loaded' | 'new'): boolean {
-  if (source !== 'new') return false;
-  return !isTestMode() || inQuery('intro');
-}
+/** 새 게임이면 첫 5분(M9-72)부터 한다. E2E에서는 `intro`가 있을 때만 */
+const startsStory = (state: GameState): boolean =>
+  isFreshStart(state) && (!isTestMode() || inQuery('intro'));
 
 /**
  * 시작 화면부터 열까(M9-01). 저장이 하나도 없으면 바로 새 게임, 장소를 가리키는 주소면 바로 그 앞이다.
@@ -157,7 +156,7 @@ export function App({ data }: { data: GameData }) {
         createNewGame: () => newGameState(deps),
       }}
     >
-      <Village key={now.round} storageOk={boot.storageOk} firstRun={showIntroOnBoot(boot.source)} />
+      <Village key={now.round} storageOk={boot.storageOk} firstRun={startsStory(game.getState())} />
     </GameContext.Provider>
   );
 }

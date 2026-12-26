@@ -1,5 +1,6 @@
 /** 뒤에서 미리 받는 묶음: 노가다·탐험 판의 장면(M7-06) */
 export { JobGuideDialog } from '../ui/components/JobGuideDialog';
+export { FirstStart, FirstStory } from '../ui/components/FirstStory';
 export { MinigamePlayer } from '../ui/components/MinigamePlayer';
 export { SummaryDialog } from '../ui/components/RoundSummary';
 export { jobTexts } from '../ui/jobTexts';
@@ -13,7 +14,6 @@ export { diveMinigame } from './dive';
 export { fairMinigame } from './fair';
 export { farmcareMinigame } from './farmcare';
 export { fieldMinigame } from './field';
-export { firstMinigame } from './first';
 export { fishingMinigame } from './fishing';
 export { forgeMinigame } from './forge';
 export { growMinigame } from './grow';

@@ -16,10 +16,10 @@ import { jsonEqual, useGame, useGameContext } from '../../store/useGame';
 import { createWorld, type UseTarget, type WorldHandle } from '../../world/scene';
 import { worldView } from '../../world/view';
 import { IntroDialog } from '../components/IntroDialog';
-import { ChunkWait, preloadChunks, windowsChunk } from '../chunks';
+import { ChunkWait, preloadChunks, scenesChunk, windowsChunk } from '../chunks';
 import { formatMoney } from '../format';
 import { close, hashOf, open, useRoute } from '../router';
-import { setActiveWorld } from '../testHooks';
+import { setActiveWorld, warpWorldTo } from '../testHooks';
 import { text } from '../text.ko';
 import { UiContext, type UiOverlays } from '../uiContext';
 import { usePwa } from '../usePwa';
@@ -33,7 +33,8 @@ const TOAST_MS = 4500;
 
 export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun: boolean }) {
   const [report, setReport] = useState<DayReport | null>(null);
-  const [intro, setIntro] = useState<'first' | 'help' | null>(() => (firstRun ? 'first' : null));
+  const [first, setFirst] = useState(firstRun);
+  const [help, setHelp] = useState(false);
   const [ending, setEnding] = useState(false);
   const [debug] = useState(() => new URLSearchParams(location.search).get('debug') === '1');
   const windows = windowsChunk.use();
@@ -42,15 +43,16 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
   const overlays = useMemo<UiOverlays>(
     () => ({
       openReport: setReport,
-      openIntro: () => setIntro('help'),
+      openIntro: () => setHelp(true),
       openEnding: () => setEnding(true),
+      openFirst: () => setFirst(true),
     }),
     [],
   );
   return (
     <UiContext.Provider value={overlays}>
       <JobsProvider covered={!!report} onReport={setReport}>
-        <Stage storageOk={storageOk} covered={!!report || !!intro || ending} />
+        <Stage storageOk={storageOk} covered={!!report || help || first || ending} />
       </JobsProvider>
       {report &&
         (ready ? (
@@ -66,9 +68,38 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
           }}
         />
       )}
-      {intro && <IntroDialog kind={intro} onClose={() => setIntro(null)} />}
+      {help && <IntroDialog onClose={() => setHelp(false)} />}
+      {first && <FirstDay onClose={() => setFirst(false)} />}
       {debug && ready && <ready.DebugPanel />}
     </UiContext.Provider>
+  );
+}
+
+/** 새 게임의 첫 5분(M9-72). 끝나면 달래 주막 앞에 강아지와 함께 선다 */
+function FirstDay({ onClose }: { onClose(): void }) {
+  const { game, data } = useGameContext();
+  const scenes = scenesChunk.use();
+  if (scenes === null || scenes === 'failed')
+    return (
+      <div class="first-wait">
+        <ChunkWait failed={scenes === 'failed'} />
+      </div>
+    );
+  const end = (name: string) => {
+    game.dispatch({ type: 'first/meet', name });
+    game.flush();
+    onClose();
+    warpWorldTo('place.inn');
+  };
+  return (
+    <scenes.FirstStart
+      data={data}
+      onEnd={end}
+      onLoad={(name) => {
+        end(name);
+        open({ kind: 'panel', panel: 'menu' });
+      }}
+    />
   );
 }
 

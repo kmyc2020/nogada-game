@@ -162,6 +162,11 @@ export function ToolBar(p: {
     const name = item ? withJosa(data.itemById[item]!.name, '을', '를') : placeName(next.placeId);
     return { kind, label: tv.todo[kind](count, name), placeId: next.placeId };
   }, jsonEqual);
+  // 첫 5분을 마치고 마을에 선 참이다. 아직 한 판도 안 했다
+  const firstDay = useGame(
+    (s) =>
+      hint?.kind === 'first-favor' && !Object.keys(s.stats).some((k) => k.startsWith('rounds.')),
+  );
   return (
     <div class="tools">
       <div class="tools__row">
@@ -194,7 +199,7 @@ export function ToolBar(p: {
         </nav>
       </div>
       {p.children}
-      {hint?.kind === 'first-job' && !p.near && (
+      {(hint?.kind === 'first-job' || firstDay) && !p.near && (
         <p class="tools__tip" data-testid="walk-tip">
           {isTouch() ? tv.tipTouch : tv.tipPointer}
         </p>
