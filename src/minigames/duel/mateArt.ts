@@ -4,6 +4,7 @@ import { ARENA, type DuelEvent, type DuelState } from '../../core/duel';
 import { GLOW_MS, isBehind, lookedAt, NOTICE_WARN, type Mate } from '../../core/duelMate';
 import type { Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
+import { BUILD, drawPup } from '../../gfx/pupArt';
 import type { Controls } from './controls';
 import { disc, textAt } from './draw';
 import { drawFacing } from './foeBody';
@@ -47,6 +48,12 @@ export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
       return { stop: 250, shake: 10 };
     case 'mateFlee':
       return { stop: 90, shake: 4 };
+    case 'mateSnap':
+      return { stop: 25, shake: 3 };
+    case 'guarded':
+      return { stop: 70, shake: 7 };
+    case 'dashed':
+      return { stop: 40, shake: 5 };
     default:
       return null;
   }
@@ -96,6 +103,19 @@ export function hearMate(e: DuelEvent, pig: boolean): boolean {
     case 'mateFlee':
       cue('dash');
       return true;
+    case 'mateSnap':
+      cue('hit', 4);
+      return true;
+    case 'guardUp':
+      cue('dash', -3);
+      return true;
+    case 'guarded':
+      cue('block', -4);
+      return true;
+    case 'dashed':
+      cue('dash', 3);
+      cue('hit');
+      return true;
     default:
       return false;
   }
@@ -114,6 +134,10 @@ interface Act {
   cleanAt: number;
   trail: { x: number; y: number; at: number }[];
   puffAt: number;
+  /** 되문 때 / 막아선 때와 막은 때(M9-71) */
+  snapAt: number;
+  guardAt: number;
+  blockAt: number;
 }
 
 export interface MateShowOptions {
@@ -147,6 +171,9 @@ export function createMateShow(
   let emberAt = 0;
   let numbers: { x: number; y: number; text: string; color: string; at: number }[] = [];
   let flees: { i: number; at: number }[] = [];
+  /** 펫 머리 위의 짧은 말: 되물기, 막았다 */
+  let shouts: { i: number; at: number; key: string; size: number; color: string }[] = [];
+  let dashed = { at: -1e9, dx: 1, dy: 0 };
   let warns: { i: number; at: number }[] = [];
   const acts: Act[] = pack.mates.map(() => ({
     biteAt: -1e9,
@@ -158,6 +185,9 @@ export function createMateShow(
     cleanAt: -1e9,
     trail: [],
     puffAt: 0,
+    snapAt: -1e9,
+    guardAt: -1e9,
+    blockAt: -1e9,
   }));
   const out = () => pack.mates.some((m) => m.mode === 'stand' || m.mode === 'rush');
   const low = (m: Mate) => m.mode !== 'down' && m.hp < m.def.maxHp * LOW;
@@ -232,6 +262,31 @@ export function createMateShow(
         burst(m.x, m.y + 8, '#ffffff', 8, 130);
         break;
       }
+      case 'mateSnap':
+        acts[e.i]!.snapAt = now;
+        shouts.push({ i: e.i, at: now, key: 'snap', size: 14, color: '#e8590c' });
+        number(f.x + (e.x < f.x ? -1 : 1) * (r + 14), f.y - 6, e.amount, '#e8590c');
+        burst(f.x, f.y, '#ffd8a8', 5, 130);
+        break;
+      case 'guardUp': {
+        const m = pack.mates[e.i]!;
+        acts[e.i]!.guardAt = now;
+        burst(m.x, m.y + 10, '#c9b38c', 7, 110);
+        break;
+      }
+      case 'guarded':
+        acts[e.i]!.blockAt = now;
+        shouts.push({ i: e.i, at: now, key: 'guarded', size: 18, color: '#2f8f45' });
+        burst(e.x, e.y + 8, '#c9b38c', 8, 140);
+        break;
+      case 'dashed': {
+        const m = pack.mates[e.i]!;
+        const run = m.dashing;
+        dashed = { at: now, dx: run?.dx ?? 1, dy: run?.dy ?? 0 };
+        number(f.x, f.y - r - 6, m.def.bite, '#1d6fb8');
+        burst(e.x, e.y, '#e8f3fb', 9, 190);
+        break;
+      }
       case 'sweep':
         sweptAt = { at: now, x: e.x, y: e.y, r: e.r };
         burst(e.x, e.y, '#d8c7a3', 12, 220);
@@ -246,6 +301,7 @@ export function createMateShow(
     now = at;
     bornAt ??= at;
     numbers = numbers.filter((n) => now - n.at < 600);
+    shouts = shouts.filter((w) => now - w.at < WORD_MS);
     flees = flees.filter((w) => now - w.at < WORD_MS);
     warns = warns.filter((w) => now - w.at < WORD_MS);
     for (const [i, m] of pack.mates.entries()) {
@@ -289,7 +345,11 @@ export function createMateShow(
     g.globalAlpha = 1;
   }
 
-  const pet = (g: Ctx, m: Mate, x: number, y: number, face: number, moving: boolean) =>
+  const pet = (g: Ctx, m: Mate, x: number, y: number, face: number, moving: boolean, puff = 1) => {
+    if (m.def.pup) {
+      drawPup(g, m.def.pup, x, y + 10, calm && !moving ? 0 : now, { face, moving, puff });
+      return;
+    }
     drawPet(g, m.def.emoji, x, y, now, {
       size: m.def.size,
       glow: m.def.glow,
@@ -297,6 +357,52 @@ export function createMateShow(
       face,
       moving,
     });
+  };
+
+  /** 내 앞을 막아선다: 달려와 갈기를 부풀리고, 막으면 조금 밀리며 부챗살이 튄다 */
+  function drawGuard(g: Ctx, m: Mate, act: Act): void {
+    const a = Math.atan2(s.foe.y - s.me.y, s.foe.x - s.me.x);
+    const hit = now - act.blockAt;
+    const back = hit < 160 ? 5 * Math.sin((hit / 160) * Math.PI) : 0;
+    const [x, y] = [m.x - Math.cos(a) * back, m.y - Math.sin(a) * back];
+    pet(g, m, x, y, Math.cos(a), now - act.guardAt < 200, 1.15);
+    if (hit >= 180) return;
+    g.strokeStyle = `rgba(255,255,255,${1 - hit / 180})`;
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (let i = -2; i <= 2; i++) {
+      const b = a + i * 0.42;
+      const from = 22 + hit / 14;
+      g.moveTo(x + Math.cos(b) * from, y + Math.sin(b) * from);
+      g.lineTo(x + Math.cos(b) * (from + 15), y + Math.sin(b) * (from + 15));
+    }
+    g.stroke();
+  }
+
+  /** 스쳐 지나가는 중: 잔상 셋과 흰 줄 */
+  function drawDash(g: Ctx, m: Mate, act: Act): void {
+    const run = m.dashing!;
+    if (!calm) {
+      for (const [k, t] of act.trail.slice(-7).entries()) {
+        if (k % 2) continue;
+        g.globalAlpha = 0.14 + k * 0.05;
+        pet(g, m, t.x, t.y, run.dx, true);
+      }
+      g.globalAlpha = 0.8;
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (const off of [-10, 0, 10]) {
+        const [x, y] = [m.x - run.dy * off - run.dx * 24, m.y + run.dx * off - run.dy * 24];
+        g.moveTo(x, y);
+        g.lineTo(x - run.dx * 34, y - run.dy * 34);
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    pet(g, m, m.x, m.y, run.dx, true);
+  }
 
   function drawOne(g: Ctx, i: number): void {
     const m = pack.mates[i]!;
@@ -316,14 +422,19 @@ export function createMateShow(
       );
       g.rotate(k < 1 ? k * TAU * 1.25 : Math.PI / 2);
       g.scale(0.8, 0.8);
-      g.font = `${m.def.size}px system-ui, sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#000';
-      g.fillText(m.def.emoji, 0, 0);
+      if (m.def.pup) drawPup(g, m.def.pup, 0, m.def.size / 2, 0, { bare: true });
+      else {
+        g.font = `${m.def.size}px system-ui, sans-serif`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#000';
+        g.fillText(m.def.emoji, 0, 0);
+      }
       g.restore();
       return;
     }
+    if (s.t < m.guardUntil) return drawGuard(g, m, act);
+    if (m.dashing) return drawDash(g, m, act);
     if (m.mode === 'home' || m.mode === 'back') {
       if (now - act.cleanAt < 400 && !calm)
         for (const [k, t] of act.trail
@@ -355,13 +466,18 @@ export function createMateShow(
     if (m.def.open === 'turn') {
       if (opening?.kind === 'turn') {
         // 다리를 물고 늘어진다
-        x += ux * r * 0.7 + wave(45) * 2.5;
-        y += uy * r * 0.7 + 6;
-        tilt = wave(45) * 0.2;
+        // 큰 개는 적을 덮지 않게 덜 파고든다
+        const near = r * (m.def.size > 28 ? 0.05 : 0.7);
+        x += ux * near + wave(45) * 2.5;
+        y += uy * near + (m.def.pup ? 0 : 6);
+        tilt = wave(45) * (m.def.size > 28 ? 0.08 : 0.2);
+      } else if (m.def.guard) {
+        // 문지기개는 가만히 버티고 선다
       } else {
         x += -uy * wave(140) * 6;
         y += ux * wave(140) * 6 - Math.abs(wave(140)) * 4;
-        if (now % 1200 < 300) textAt(g, label('yap'), x, y - 20, 12, '#5c4632');
+        if (now % 1200 < 300)
+          textAt(g, label('yap'), x, y - Math.max(20, m.def.size * 0.95), 12, '#5c4632');
       }
     } else if (m.def.open === 'slip') {
       tilt = (face > 0 ? 1 : -1) * (0.22 + Math.max(0, wave(160)) * 0.1);
@@ -382,6 +498,12 @@ export function createMateShow(
       x += ux * far * Math.sin(k * Math.PI);
       y += uy * far * Math.sin(k * Math.PI);
     };
+    // 되물기: 옆으로 비켰다가 바로 뛰어든다
+    const snap = now - act.snapAt;
+    if (snap < 120) {
+      x += -uy * 18 * Math.sin((snap / 120) * Math.PI);
+      y += ux * 18 * Math.sin((snap / 120) * Math.PI);
+    } else lunge(act.snapAt + 120, 140, 26);
     lunge(act.biteAt, 140, 16);
     lunge(act.teamAt, 200, 28);
     lunge(act.hurtAt, 200, -14);
@@ -393,14 +515,18 @@ export function createMateShow(
     g.save();
     g.translate(x, y);
     g.rotate(tilt);
-    pet(g, m, 0, 0, face, false);
+    pet(g, m, 0, 0, face, m.going);
     g.restore();
     if (now - act.sayAt < 500) textAt(g, m.def.sound, x, y - m.def.size * 0.9, 14, '#2f6f3f');
   }
 
-  function drawMates(g: Ctx): void {
+  /** 적보다 위(뒤)에 선 큰 개는 적 뒤에 그린다. 적을 덮지 않게(M9-71) */
+  const hides = (m: Mate) =>
+    !!m.def.pup && m.def.size > 28 && m.mode === 'stand' && !m.dashing && m.y < s.foe.y - 12;
+
+  function drawMates(g: Ctx, back: boolean): void {
     const order = [...pack.mates.keys()].sort((a, b) => pack.mates[a]!.y - pack.mates[b]!.y);
-    for (const i of order) drawOne(g, i);
+    for (const i of order) if (hides(pack.mates[i]!) === back) drawOne(g, i);
   }
 
   /** 적의 눈: 보는 쪽으로 눈동자가 가고, 흰자가 아래에서부터 주황으로 차오른다(눈치) */
@@ -456,6 +582,11 @@ export function createMateShow(
       const m = pack.mates[w.i]!;
       textAt(g, label('flee'), m.x, m.y - 22, 14, '#2b7fb0');
     }
+    for (const w of shouts) {
+      const m = pack.mates[w.i]!;
+      const up = (now - w.at) / 40;
+      textAt(g, label(w.key), m.x, m.y - m.def.size * 0.9 - up, w.size, w.color);
+    }
     const k = (now - word.at) / WORD_MS;
     if (k >= 1) return;
     const f = s.foe;
@@ -508,7 +639,12 @@ export function createMateShow(
       arc(b.r - 2, 5, 1, 'rgba(60,45,30,0.25)');
       arc(b.r - 2, 5, m.hp / m.def.maxHp, red ? '#e5533d' : '#4fae5a');
       // 빛나는 펫은 제 모습 그대로(이모지만으로는 다른 짐승으로 보인다)
-      if (m.def.rank >= 3) drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
+      if (m.def.pup) {
+        const { k, tall, wide } = BUILD[m.def.pup];
+        const size = 28 / Math.max(tall, wide);
+        drawPup(g, m.def.pup, 0, (tall * size) / 2, 0, { k: k * size, bare: true });
+      } else if (m.def.rank >= 3)
+        drawPet(g, m.def.emoji, 0, 1, now, { size: 24, glow: m.def.glow });
       else {
         g.font = `26px system-ui, sans-serif`;
         g.textAlign = 'center';
@@ -552,6 +688,13 @@ export function createMateShow(
     drawEdge,
     talking,
     out,
+    /** 스쳐 지나간 쪽으로 적이 잠깐 납작해진다 */
+    squash: (): [number, number] => {
+      const k = 1 - (now - dashed.at) / 120;
+      if (k <= 0 || calm) return [1, 1];
+      const flat = Math.abs(dashed.dx) > Math.abs(dashed.dy);
+      return flat ? [1 - 0.28 * k, 1 + 0.2 * k] : [1 + 0.2 * k, 1 - 0.28 * k];
+    },
     /** 합이 터지면 화면이 잠깐 당겨진다 */
     zoom: () => (calm ? 1 : 1 + 0.04 * Math.max(0, 1 - (now - teamAt) / 200)),
   };

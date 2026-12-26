@@ -20,6 +20,7 @@ import {
   backMul,
   countMove,
   gapWalk,
+  guardTakes,
   isBehind,
   noticeHit,
   onAct,
@@ -1417,6 +1418,11 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
     }
     return;
   }
+  if (s.pack && guardTakes(s, handsOf(p, s), amount)) {
+    // 닿아 있는 동안 줄곧 맞지 않게 나와 똑같이 쉰다
+    me.safeUntil = s.t + p.config.player.safeMs;
+    return;
+  }
   const pet = p.kit?.pet;
   if (s.pet && pet && trickOn(p, s, 'dig')) {
     // 구멍으로 쏙 피한다. 한 번 쓰면 끝
@@ -2711,7 +2717,7 @@ function beginMove(p: DuelPlan, s: DuelState): void {
   const f = s.foe;
   const move = foeMove(p, s);
   f.spoiled = false;
-  if (s.pack) pickTarget(s);
+  if (s.pack) pickTarget(s, move.kind !== 'rest');
   aimAt(p, s);
   if (move.kind === 'charge') f.bounces = move.bounces;
   const slow = trickOn(p, s, 'swirl') ? 1 + (p.kit?.pet?.power ?? 0) : 1;

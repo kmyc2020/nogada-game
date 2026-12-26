@@ -26,12 +26,13 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   ring: () => import('./TryRing').then((m) => m.TryRing),
   ice: () => import('./TryIce').then((m) => m.TryIce),
   pack: () => import('./TryPack').then((m) => m.TryPack),
+  grow2: () => import('./TryGrow').then((m) => m.TryGrow),
   cart: () => import('./TryCart').then((m) => m.TryCart),
   way: () => import('./TryWay').then((m) => m.TryWay),
   sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),
 };
-const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow|burst|abyss|trial)/;
+const FIELD = /^(field|road|secret|door|hunt|odd|pet|ride|grow(?!2)|burst|abyss|trial)/;
 
 /** 준비된 마을에 세우는 것(TryVillage). 여기에도 없는 이름이면 맛보기가 아니라 게임을 연다 */
 const VILLAGE =

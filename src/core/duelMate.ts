@@ -6,6 +6,8 @@
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
 
+/** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
+export type Pup = 'pup' | 'friend' | 'guard' | 'sled';
 export type OpenKind = 'turn' | 'slip' | 'fall';
 
 export interface MateDef {
@@ -32,6 +34,13 @@ export interface MateDef {
   size: number;
   glow: string | null;
   rank: number;
+  pup?: Pup;
+  /** 스칠 때마다 되문다: 한 입의 몇 배(M9-71) */
+  snap?: number;
+  /** 내가 노려지면 와서 대신 맞는다 */
+  guard?: { ms: number; every: number };
+  /** 스치고 지나가며 민다 */
+  dash?: { push: number; every: number };
 }
 
 export const PACK_MATES = {
@@ -140,6 +149,10 @@ export const GLOW_MS = 500;
 const SELF_AFTER = 2;
 const APART = 26;
 const EDGE = 12;
+/** 막아설 때 나에게서 적 쪽으로, 그리고 달려오는 시간 */
+const GUARD = { off: 24, runMs: 200 } as const;
+/** 스치고 지나가는 빠르기와, 들이댄 뒤 첫 번째까지 */
+const DASH = { speed: 900, firstMs: 700, wallMs: 900 } as const;
 /** 곁에 있을 때의 자리(나에게서) */
 const HOME = [
   { x: -26, y: 14 },
@@ -203,6 +216,12 @@ export interface Mate {
   going: boolean;
   /** 스스로 물러나 숨을 고르는 중 */
   resting: boolean;
+  /** 다시 막아설 수 있는 때와, 지금 막아서는 끝 */
+  guardAt: number;
+  guardUntil: number;
+  /** 다시 스쳐 지나갈 수 있는 때와, 지금 달리는 길(hit: 적을 이미 지났다) */
+  dashAt: number;
+  dashing: { dx: number; dy: number; left: number; hit: boolean } | null;
 }
 
 export interface Opening {
@@ -238,13 +257,22 @@ export interface Pack {
   sinceSweep: number;
   /** 이번 동작이 준비를 마치고 실제로 나갔는가 */
   acted: boolean;
-  slide: { dx: number; dy: number; left: number } | null;
+  /** by: 민 펫 */
+  slide: { dx: number; dy: number; left: number; by: number } | null;
   /** 던진 것은 조금 뒤에 닿는다 */
   due: { at: number; damage: number; windup: number } | null;
   /** 이번 돌진에서 이미 받았다 */
   rammed: boolean;
   lostUntil: number;
-  tally: { team: number; links: number; clean: number; down: number; fled: number };
+  tally: {
+    team: number;
+    links: number;
+    clean: number;
+    down: number;
+    fled: number;
+    /** 되물기·막기·밀기를 쓴 횟수(M9-71) */
+    own: number;
+  };
 }
 
 /** duel.ts가 빌려주는 손 */
@@ -279,6 +307,10 @@ export type MateEvent =
   | { type: 'topple' }
   | { type: 'sweep'; x: number; y: number; r: number }
   | { type: 'bump'; x: number; y: number }
+  | { type: 'mateSnap'; i: number; x: number; y: number; amount: number }
+  | { type: 'guardUp'; i: number }
+  | { type: 'guarded'; i: number; x: number; y: number }
+  | { type: 'dashed'; i: number; x: number; y: number }
   | { type: 'notice'; level: 'warn' | 'turn' };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -307,6 +339,10 @@ export function startPack(kit: PackKit, me: Spot): Pack {
         slot: -1,
         going: false,
         resting: false,
+        guardAt: 0,
+        guardUntil: 0,
+        dashAt: 0,
+        dashing: null,
       };
     }),
     retreat: kit.retreat ?? false,
@@ -325,7 +361,7 @@ export function startPack(kit: PackKit, me: Spot): Pack {
     due: null,
     rammed: false,
     lostUntil: -1e9,
-    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0 },
+    tally: { team: 0, links: 0, clean: 0, down: 0, fled: 0, own: 0 },
   };
 }
 
@@ -357,11 +393,32 @@ export const backMul = (s: DuelState, open: number): number =>
   !isBehind(s) ? open : open > 1 ? Math.max(2, open) : 1.5;
 
 /** 준비를 시작할 때 노릴 것을 정한다 */
-export function pickTarget(s: DuelState): void {
+export function pickTarget(s: DuelState, attack: boolean): void {
   const pack = s.pack!;
   pack.whiff = null;
   pack.rammed = false;
   pack.target = lookedAt(pack);
+  if (pack.target >= 0 || !attack || s.foe.queue[0] === SWEEP_ID) return;
+  const i = pack.mates.findIndex(
+    (m) => m.def.guard && (m.mode === 'home' || m.mode === 'stand') && s.t >= m.guardAt,
+  );
+  const m = pack.mates[i];
+  if (!m || m.resting) return;
+  m.guardUntil = s.t + m.def.guard!.ms;
+  m.guardAt = s.t + m.def.guard!.every;
+  m.dashing = null;
+  tell(s, { type: 'guardUp', i });
+}
+
+/** 막아선 펫이 내 앞에서 대신 맞는다. 막았으면 true */
+export function guardTakes(s: DuelState, hands: PackHands, amount: number): boolean {
+  const i = s.pack!.mates.findIndex((m) => m.guardUntil > s.t);
+  const m = s.pack!.mates[i];
+  if (!m) return false;
+  s.pack!.tally.own += 1;
+  tell(s, { type: 'guarded', i, x: m.x, y: m.y });
+  hurtMate(s, i, amount * hands.mul * m.def.tough, true);
+  return true;
 }
 
 /** 눈치채고 나를 칠 때는 준비가 너무 짧지 않게 */
@@ -422,7 +479,7 @@ export function teamUp(s: DuelState, hands: PackHands, dir: number, amount: numb
   tell(s, { type: 'team', links: opening?.links ?? 0, x: s.foe.x, y: s.foe.y, amount });
   for (const m of standing(pack)) hands.hurtFoe(m.def.bite * TEAM_BITE);
   if (opening?.kind === 'slip')
-    pack.slide = { dx: Math.cos(dir), dy: Math.sin(dir), left: SLIDE.team };
+    pack.slide = { dx: Math.cos(dir), dy: Math.sin(dir), left: SLIDE.team, by: -1 };
 }
 
 /** 적을 무너뜨린다. 다른 종류로 이으면 겹이 는다 */
@@ -452,7 +509,8 @@ function trick(s: DuelState, hands: PackHands, i: number): void {
   openUp(s, hands, m.def.open, m.def.openMs, i);
   const a = Math.atan2(foe.y - m.y, foe.x - m.x);
   if (m.def.open === 'turn') foe.dir = a + Math.PI;
-  if (m.def.open === 'slip') pack.slide = { dx: Math.cos(a), dy: Math.sin(a), left: SLIDE.trick };
+  if (m.def.open === 'slip')
+    pack.slide = { dx: Math.cos(a), dy: Math.sin(a), left: SLIDE.trick, by: i };
 }
 
 function mode(s: DuelState, m: Mate, next: Mate['mode']): void {
@@ -465,6 +523,7 @@ export function send(s: DuelState, i: number): void {
   const m = pack.mates[i];
   if (!m || m.mode !== 'home' || s.t < m.readyAt) return;
   const taken = new Set(pack.mates.filter((x) => x.slot >= 0).map((x) => x.slot));
+  m.guardUntil = 0;
   m.slot = SLOTS.findIndex((_, k) => !taken.has(k));
   mode(s, m, 'rush');
   tell(s, { type: 'mateOut', i });
@@ -499,6 +558,8 @@ function retire(s: DuelState, m: Mate, next: 'back' | 'down'): void {
   m.slot = -1;
   m.glowUntil = null;
   m.owed = m.going = false;
+  m.guardUntil = 0;
+  m.dashing = null;
 }
 
 function hurtMate(s: DuelState, i: number, raw: number, full: boolean): void {
@@ -536,6 +597,12 @@ export function strike(s: DuelState, hands: PackHands, damage: number, windup: n
   if (m?.mode !== 'stand') return false;
   const graze = windup > m.def.keen;
   hurtMate(s, pack.target, damage * hands.mul * m.def.tough * (graze ? GRAZE : 1), !graze);
+  if (graze && m.def.snap && m.mode === 'stand') {
+    const bite = m.def.bite * m.def.snap;
+    pack.tally.own += 1;
+    tell(s, { type: 'mateSnap', i: pack.mates.indexOf(m), x: m.x, y: m.y, amount: bite });
+    hands.hurtFoe(bite);
+  }
   return false;
 }
 
@@ -592,6 +659,7 @@ function barge(s: DuelState, hands: PackHands, i: number): void {
   m.order = ++pack.count;
   m.anchor = { x: foe.x, y: foe.y };
   m.biteAt = s.t + m.def.biteMs;
+  m.dashAt = Math.max(m.dashAt, s.t + DASH.firstMs);
   pack.notice = Math.max(0, pack.notice - NOTICE_NEW);
   pack.onMe = false;
   tell(s, { type: 'mateIn', i, x: m.x, y: m.y });
@@ -605,10 +673,45 @@ function barge(s: DuelState, hands: PackHands, i: number): void {
   else trick(s, hands, i);
 }
 
+/** 제 자리에서 적을 지나 반대쪽 자리까지. 한가운데를 지날 때 물고 민다 */
+function startDash(s: DuelState, { r, arena }: PackHands, m: Mate): void {
+  const { foe } = s;
+  const a = Math.atan2(foe.y - m.y, foe.x - m.x);
+  const x = clamp(foe.x + Math.cos(a) * (r + STAND), arena.left + EDGE, arena.right - EDGE);
+  const y = clamp(foe.y + Math.sin(a) * (r + STAND), arena.top + EDGE, arena.bottom - EDGE);
+  const left = Math.hypot(x - m.x, y - m.y);
+  if (left < 1) return;
+  m.dashing = { dx: (x - m.x) / left, dy: (y - m.y) / left, left, hit: false };
+  m.dashAt = s.t + m.def.dash!.every;
+}
+
+function stepDash(s: DuelState, hands: PackHands, i: number, dtMs: number): void {
+  const pack = s.pack!;
+  const { foe } = s;
+  const m = pack.mates[i]!;
+  const run = m.dashing!;
+  const go = Math.min(run.left, (DASH.speed * dtMs) / 1000);
+  m.x += run.dx * go;
+  m.y += run.dy * go;
+  run.left -= go;
+  if (!run.hit && ((foe.x - m.x) * run.dx + (foe.y - m.y) * run.dy <= 0 || run.left <= 0)) {
+    run.hit = true;
+    pack.slide = { dx: run.dx, dy: run.dy, left: m.def.dash!.push, by: i };
+    pack.tally.own += 1;
+    tell(s, { type: 'dashed', i, x: foe.x, y: foe.y });
+    hands.hurtFoe(m.def.bite);
+  }
+  if (run.left > 0) return;
+  m.dashing = null;
+  m.going = false;
+  m.anchor = { x: foe.x, y: foe.y };
+}
+
 function stepStand(s: DuelState, hands: PackHands, i: number, dtMs: number): void {
   const pack = s.pack!;
   const { foe } = s;
   const m = pack.mates[i]!;
+  if (m.dashing) return stepDash(s, hands, i, dtMs);
   if (m.owed && foe.phase !== 'act') return trick(s, hands, i);
   if (Math.hypot(foe.x - m.anchor.x, foe.y - m.anchor.y) > MOVE_AGAIN) m.going = true;
   if (m.going && walk(m, seat(s, hands, m), (RUN * m.def.pace * dtMs) / 1000)) {
@@ -634,6 +737,13 @@ function stepStand(s: DuelState, hands: PackHands, i: number, dtMs: number): voi
     hands.hurtFoe(amount);
     if (s.outcome !== 'playing') return;
   }
+  if (
+    m.def.dash &&
+    near &&
+    s.t >= m.dashAt &&
+    (foe.phase === 'gap' || foe.phase === 'recover' || pack.opening)
+  )
+    startDash(s, hands, m);
   // 스스로 쓰는 재주는 싸움이 사라지지 않게 드물다. 겹을 잇는 것은 늘 내가 누른 것뿐이다
   if (pack.opening) m.glowUntil = null;
   else if (m.glowUntil !== null) {
@@ -664,7 +774,11 @@ function stepSlide(s: DuelState, hands: PackHands, dtMs: number): void {
   if (!hit) return;
   tell(s, { type: 'bump', x: foe.x, y: foe.y });
   const { opening } = pack;
-  if (!opening) return;
+  if (!opening) {
+    // 틈이 없을 때 벽에 박히면 잠깐 무너진다. 줄곧 이어지지는 않는다
+    if (pack.sinceOpen >= 1) openUp(s, hands, 'slip', DASH.wallMs, slide.by);
+    return;
+  }
   opening.until += SLIDE.wallMs;
   opening.wall = true;
   hands.floor(opening.until - s.t);
@@ -711,6 +825,14 @@ export function stepPack(
         m.hp = Math.ceil(goal);
         m.resting = false;
       }
+    }
+    if (s.t < m.guardUntil) {
+      const a = Math.atan2(foe.y - me.y, foe.x - me.x);
+      const to = { x: me.x + Math.cos(a) * GUARD.off, y: me.y + Math.sin(a) * GUARD.off };
+      const left = Math.max(dtMs, m.guardUntil - m.def.guard!.ms + GUARD.runMs - s.t);
+      walk(m, to, (Math.hypot(to.x - m.x, to.y - m.y) / left) * dtMs);
+      if (m.mode === 'stand') m.going = true;
+      continue;
     }
     if (home) {
       const to = { x: me.x + HOME[i]!.x, y: me.y + HOME[i]!.y };

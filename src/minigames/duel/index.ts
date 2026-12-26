@@ -1588,6 +1588,11 @@ export function createDuelScene(
         else drawWinged(g);
         g.restore();
       }
+    if (mates) {
+      const [x, y] = mates.squash();
+      sx *= x;
+      sy *= y;
+    }
     const winged = enemy.aura === 'wing' || enemy.aura === 'flock';
     if (enemy.aura === 'flock') {
       if (s.outcome === 'playing') drawFlock(g, f.x + dx, f.y - lift);
@@ -1962,6 +1967,7 @@ export function createDuelScene(
       drawStrands(g);
     }
     drawTrick(g);
+    mates?.drawMates(g, true);
     const shot = bigShot();
     if (shot) drawBurstBack(g, shot);
     if (shot?.big.carry && shot.age < BURST_RISE) {
@@ -1981,7 +1987,7 @@ export function createDuelScene(
       drawMe(g);
       g.restore();
     } else paintBoth(g);
-    mates?.drawMates(g);
+    mates?.drawMates(g, false);
     mates?.drawEye(g, foeLift);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);

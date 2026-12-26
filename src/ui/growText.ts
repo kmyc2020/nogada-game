@@ -1,0 +1,37 @@
+/** 자라는 강아지(M9-71)의 글 */
+const labels: Record<string, string> = {
+  yard: '주막 마당, 저녁',
+  yardSub: '달래가 솥에 불을 지폈다',
+  rooster2: '더 사나운 장닭',
+  sitDown: '앉기',
+  choose: '이쪽',
+  snap: '되물기!',
+  guarded: '막았다!',
+  'way.guard': '내 앞을 막아 준다',
+  'way.sled': '스치며 밀어붙인다',
+  been: '지난번에 골랐어요',
+  later: '나중에 다른 쪽도 할 수 있어요',
+  ended: '다 컸다!',
+  'tip.sit': '솥 앞에 앉아요',
+  'tip.snap': '피하면 되문다',
+  'tip.guard': '곁에 두면 대신 막아요',
+  'tip.sled': '벽 쪽으로 밀어붙여요',
+  'bloom.friend.1': '천천히 먹어. …어, 어어. 얘 다리 봐. 다리가 언제.',
+  'bloom.friend.2': '울긴 누가 울어. 연기야, 연기.',
+  'bloom.guard.1': '큰 솥이야. 이번엔 제대로 끓였어.',
+  'bloom.guard.2': '…너 이제 의자에는 못 앉겠다.',
+  'bloom.sled.1': '큰 솥이야. 이번엔 제대로 끓였어.',
+  'bloom.sled.2': '잠깐, 어디 가. 벌써 저기까지 갔어?',
+};
+
+export const growText = {
+  title: '자라는 강아지',
+  help: '이동: 왼쪽 스틱 또는 WASD · 때리기·앉기: Space(꾹 누르면 세게) · 강아지: 단추 또는 1 · 구르기: Shift',
+  labels,
+  done: '다 컸다!',
+  grew: (names: readonly string[]) => names.join(' → '),
+  other: '다른 갈래로도 해 보기',
+  again: '처음부터',
+  home: '게임으로',
+  note: '맛보기예요. 저장되지 않아요.',
+} as const;

@@ -13,7 +13,8 @@ import {
   type DuelPlan,
   type DuelState,
 } from './duel';
-import { isBehind, lookedAt, PACK_MATES, SWEEP_ID, type OpenKind } from './duelMate';
+import { isBehind, lookedAt, PACK_MATES, SWEEP_ID, type MateDef, type OpenKind } from './duelMate';
+import { PUP_FORMS } from './pups';
 
 const config = combatOf(getGameData().combat);
 const STEP = 1000 / 60;
@@ -21,7 +22,11 @@ const DOG = PACK_MATES['pet.puppy'];
 const GOAT = PACK_MATES['pet.goat'];
 const PIG = PACK_MATES['pet.charcoal_pig'];
 
-function planOf(enemyId = 'foe.raccoon', mates = [DOG, GOAT, PIG], sweep = false): DuelPlan {
+function planOf(
+  enemyId = 'foe.raccoon',
+  mates: MateDef[] = [DOG, GOAT, PIG],
+  sweep = false,
+): DuelPlan {
   return {
     config,
     seed: 't',
@@ -466,5 +471,108 @@ describe('맞기와 빼기와 휩쓸기', () => {
 
   it('㉓ 휩쓸지 않는 적은 셋이 나가 있어도 안 휩쓴다', () => {
     expect(swept(false, [0, 1, 2]).s.foe.queue[0]).not.toBe(SWEEP_ID);
+  });
+});
+
+describe('자란 강아지의 싸움법(M9-71)', () => {
+  const { friend, guard, sled } = PUP_FORMS;
+  /** 적이 펫을 물려고 하는 순간을 만든다 */
+  const bitten = (ms: number) => {
+    const p = planOf('foe.raccoon', [friend]);
+    const s = calm(p);
+    tired(s);
+    run(p, s, 600, out(0));
+    const hp = s.foe.hp;
+    windup(p, s, duelEnemy(p).moves.find((m) => m.kind !== 'rest')!.id, 50);
+    s.pack!.due = { at: s.t, damage: 5, windup: ms };
+    s.pack!.mates[0]!.biteAt = 1e9;
+    return { list: step(p, s), lost: hp - s.foe.hp };
+  };
+
+  it('① 스치면 한 입의 세 배로 되문다', () => {
+    const { list, lost } = bitten(friend.keen + 1);
+    expect(types(list)).toContain('mateSnap');
+    expect(lost).toBe(friend.bite * 3);
+  });
+  it('② 제대로 맞으면 되물지 못한다', () => {
+    const { list, lost } = bitten(friend.keen - 1);
+    expect(types(list)).toContain('mateHurt');
+    expect(types(list)).not.toContain('mateSnap');
+    expect(lost).toBe(0);
+  });
+
+  const charging = () => {
+    const p = planOf('foe.boar', [guard]);
+    const s = calm(p, 120);
+    s.foe.queue = ['move.charge'];
+    s.foe.until = s.t;
+    return { p, s };
+  };
+  it('③ 나를 노리면 24px 앞에 서고, 내 체력은 안 깎인다', () => {
+    const { p, s } = charging();
+    until(p, s, () => s.foe.phase === 'windup');
+    run(p, s, 300);
+    const m = s.pack!.mates[0]!;
+    expect(Math.hypot(m.x - s.me.x, m.y - s.me.y)).toBeCloseTo(24, 0);
+    expect(m.y).toBeLessThan(s.me.y);
+    const list = until(p, s, () => m.hp < guard.maxHp);
+    expect(types(list)).toContain('guarded');
+    expect(s.me.hp).toBe(1000);
+    // 닿아 있어도 한 번만
+    const { hp } = m;
+    run(p, s, 200);
+    expect(m.hp).toBe(hp);
+    expect(s.me.hp).toBe(1000);
+  });
+  it('③-2 구르는 동안에는 문지기개도 안 맞는다', () => {
+    const { p, s } = charging();
+    until(p, s, () => s.foe.phase === 'act');
+    s.me.safeUntil = s.t + 1500;
+    run(p, s, 700);
+    expect(s.pack!.mates[0]!.hp).toBe(guard.maxHp);
+  });
+  it('④ 한 번 막아선 뒤에는 쉬었다가 다시 막는다', () => {
+    const { p, s } = charging();
+    s.me.safeUntil = 1e9;
+    const ups: number[] = [];
+    for (let t = 0; t < 22_000; t += STEP) if (types(step(p, s)).includes('guardUp')) ups.push(s.t);
+    expect(ups.length).toBeGreaterThanOrEqual(2);
+    for (const [i, at] of ups.slice(1).entries())
+      expect(at - ups[i]!).toBeGreaterThanOrEqual(guard.guard!.every);
+  });
+
+  it('⑤ 스쳐 지나가면 반대쪽에 서고 적이 60px 밀린다', () => {
+    const p = planOf('foe.raccoon', [sled]);
+    const s = calm(p);
+    tired(s);
+    run(p, s, 500, out(0));
+    s.pack!.mates[0]!.biteAt = 1e9;
+    const from = { x: s.foe.x, y: s.foe.y };
+    const [side, hp] = [s.pack!.mates[0]!.y, s.foe.hp];
+    until(p, s, () => s.events.some((e) => e.type === 'dashed'));
+    run(p, s, 400);
+    expect(hp - s.foe.hp).toBe(sled.bite);
+    // 숨 고르며 조금 걷는 만큼은 다를 수 있다
+    const pushed = Math.hypot(s.foe.x - from.x, s.foe.y - from.y);
+    expect(Math.abs(pushed - 60)).toBeLessThan(2);
+    expect(side < from.y && s.pack!.mates[0]!.y > from.y).toBe(true);
+  });
+  it('⑥ 벽에 박히면 0.9초 무너지고, 바로 이어서는 안 난다', () => {
+    const p = planOf('foe.raccoon', [sled]);
+    const s = calm(p);
+    tired(s);
+    s.foe.y = ARENA.bottom - duelEnemy(p).radius - 10;
+    s.me.y = s.foe.y - 120;
+    s.pack!.sinceOpen = 1;
+    s.pack!.slide = { dx: 0, dy: 1, left: 60, by: 0 };
+    const list = run(p, s, 100);
+    expect(types(list)).toContain('bump');
+    expect(s.pack!.opening).toMatchObject({ kind: 'slip' });
+    expect(s.pack!.opening!.until - s.pack!.opening!.from).toBeCloseTo(900, 0);
+    until(p, s, () => !s.pack!.opening);
+    s.foe.y = ARENA.bottom - duelEnemy(p).radius - 10;
+    s.pack!.slide = { dx: 0, dy: 1, left: 60, by: 0 };
+    run(p, s, 100);
+    expect(s.pack!.opening).toBeNull();
   });
 });
