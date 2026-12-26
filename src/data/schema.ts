@@ -4394,6 +4394,27 @@ export const fieldsSchema = z.strictObject({
             look: point.optional(),
           })
           .optional(),
+        /**
+         * 돌아다니는 숲의 주인(M9-98). door = 그 주인이 지키는 돌문, roots = 산삼 자리, again = 뽑은 뒤 다시 나는 날수,
+         * hands·pack = 맨몸과 지게로 지는 수, price × many[진 수-1] = 넉살이 주는 돈, brew = 하나로 달이는 약,
+         * gore = 받혔을 때 잃는 최대 체력의 몫, start = 둥지의 결전을 시작하는 가장 낮은 체력,
+         * ranks = 이 초보다 오래 걸려야 이기는 상대면 사냥감·맞수·사냥꾼·형님, 더 빠르면 전설. 모두 손으로 정한 목표다
+         */
+        owner: z
+          .strictObject({
+            door: contentId,
+            roots: z.array(point).min(1),
+            again: count,
+            hands: count,
+            pack: count,
+            price: count,
+            many: z.array(positive).min(1),
+            brew: z.strictObject({ item: contentId, qty: count }),
+            gore: ratio,
+            start: ratio,
+            ranks: z.tuple([positive, positive, positive, positive]),
+          })
+          .optional(),
         /** 적이 지키는 돌문. again = 이긴 뒤 다시 열리는 날수, fee = 이정표 돌에서 바로 가는 삯 */
         doors: z.array(
           z.strictObject({

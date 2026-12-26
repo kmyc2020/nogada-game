@@ -24,6 +24,7 @@ import { STAT } from './statIds';
 import { usableLot } from './workshop';
 import { boonSum, type AbyssRun } from './abyss';
 import type { GameState, Lot } from './state';
+import type { LordRecord } from './wild';
 import { peakWeatherOn } from './world';
 
 /** 그날 나온 적 하나. at = 어슬렁거리는 자리 번호, room = explore.json의 싸움터 방 */
@@ -108,6 +109,8 @@ export interface FieldsState {
   secrets: Record<string, number>;
   /** 끝없는 굴에서 비워 본 가장 깊은 층 */
   abyss: number;
+  /** 필드 → 그 숲의 주인과 나 사이(core/wild) */
+  wild: Record<string, LordRecord>;
 }
 
 export const NEW_FIELDS: FieldsState = {
@@ -119,6 +122,7 @@ export const NEW_FIELDS: FieldsState = {
   bridges: [],
   secrets: {},
   abyss: 0,
+  wild: {},
 };
 
 /** 이 마을에서 걸어 나갈 수 있는 필드 */

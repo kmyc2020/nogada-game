@@ -825,6 +825,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v74 → v75: 돌아다니는 숲의 주인(M9-98)
+  74: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 75 },
+    fields: { ...(s.fields as object), wild: {} },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

@@ -21,6 +21,7 @@ import {
   flip,
   hurt,
   isHunting,
+  LORD,
   LOUD,
   makeLord,
   setMode,
@@ -84,6 +85,8 @@ const KNOCK = { far: 120, sec: 0.42, dizzy: 1 } as const;
 /** 셋째 장면에서 멧돼지가 알아채는 선 */
 const NOTICE_Y = 990;
 const SHY = 340;
+/** 게임 안에서 대나무 한 방: 뒤집힌 채라 두 배로 들어가 체력의 다섯에 하나 */
+const SMACK = 52;
 
 export type Move =
   | { mode: 'walk' }
@@ -149,7 +152,18 @@ export type PlayEvent =
   | { type: 'bowl'; at: Point; n: number }
   | { type: 'notice' | 'nohome' | 'saved' | 'gate' };
 
+/** 진짜 대숲 안(M9-98). 걷기·칼·돌·구르기와 다른 적은 필드가 맡고, 여기서는 대나무와 산삼과 멧돼지만 돈다 */
+export interface Host {
+  /** 한 번에 지는 산삼 수 */
+  hold: number;
+  /** 산삼이 울어도 오지 않는다(이겨서 없거나 나를 무서워한다) */
+  away: boolean;
+  /** 필드에서 난 소리. 다음 걸음에 귀로 들어간다 */
+  said: Noise[];
+}
+
 export interface World {
+  host: Host | null;
   act: 1 | 2 | 3;
   t: number;
   map: FieldMap;
@@ -236,6 +250,7 @@ export function startWild(map: FieldMap, act: 1 | 2 | 3): World {
     scared: false,
   });
   return {
+    host: null,
     act,
     t: 0,
     map,
@@ -273,9 +288,28 @@ export function startWild(map: FieldMap, act: 1 | 2 | 3): World {
   };
 }
 
+/** 진짜 대숲에 맞춘 판. 멧돼지와 산삼을 어디에 둘지는 부르는 쪽이 정한다 */
+export function hostWild(
+  map: FieldMap,
+  act: 2 | 3,
+  host: Host,
+  lord: Lord | null,
+  roots: readonly Omit<Root, 'id'>[],
+): World {
+  return {
+    ...startWild(map, act),
+    host,
+    lord,
+    roots: roots.map((r, id) => ({ ...r, id })),
+    mobs: [],
+    pals: [],
+    stones: 0,
+  };
+}
+export const load = (w: World): number => w.roots.filter((r) => r.at === 'back').length;
 export const carrying = (w: World): Root | null => w.roots.find((r) => r.at === 'back') ?? null;
 const canPick = (w: World) =>
-  w.act === 1 && !carrying(w)
+  (w.host ? load(w) < w.host.hold : w.act === 1 && !carrying(w))
     ? (w.roots.find((r) => r.at !== 'gone' && gap(r, w.me) < PICK.reach) ?? null)
     : null;
 export const nearPole = (w: World): Pole | null => {
@@ -358,7 +392,7 @@ function settle(w: World) {
 
 export function step(w: World, input: PlayInput, dt: number): void {
   w.events = [];
-  w.noises = [];
+  w.noises = w.host?.said.splice(0) ?? [];
   w.t += dt;
   w.scream = Math.max(0, w.scream - dt);
   w.sway = w.sway.filter((s) => w.t - s.at < 1.3);
@@ -370,14 +404,17 @@ export function step(w: World, input: PlayInput, dt: number): void {
   stepMe(w, act, dt * slow);
   stepStone(w, dt * slow);
   stepMobs(w, dt * slow);
-  stepPals(w, dt * slow);
+  // 진짜 대숲에서는 펫도 필드가 걸린다. 멧돼지를 몰 때만 여기서 앞을 막아 준다
+  if (!w.host || (w.lord && FLEES.includes(w.lord.mode))) stepPals(w, dt * slow);
   if (w.move.mode !== 'ride') stepBoar(w, dt);
-  chapter(w);
+  if (!w.host) chapter(w);
 }
+
+const FLEES: readonly string[] = ['meet', 'freeze', 'bolt', 'skid', 'yield', 'belly'];
 
 const loud = (w: World, reach: number, at: Point = w.me) => {
   if (at.y > MOUTH_Y) return;
-  w.noises.push({ x: at.x, y: at.y, reach: reach + (carrying(w) ? 40 : 0) });
+  w.noises.push({ x: at.x, y: at.y, reach: reach + load(w) * 40 });
 };
 
 function stepMe(w: World, input: PlayInput, dt: number) {
@@ -390,7 +427,7 @@ function stepMe(w: World, input: PlayInput, dt: number) {
   const m = w.move;
   switch (m.mode) {
     case 'walk': {
-      sword(w, input);
+      if (!w.host) sword(w, input);
       const use = useOf(w);
       if (input.tapUse && use === 'pull') {
         const pole = nearPole(w)!;
@@ -423,6 +460,7 @@ function stepMe(w: World, input: PlayInput, dt: number) {
         w.move = { mode: 'rub', t: 0 };
         return;
       }
+      if (w.host) return;
       if (input.stone && w.stones > 0 && !w.stone) {
         w.stones -= 1;
         const to = { x: me.x, y: me.y };
@@ -589,6 +627,7 @@ function whip(w: World, m: Extract<Move, { mode: 'hug' }>, pole: Pole) {
     if (over && flip(l)) {
       hit = true;
       w.events.push({ type: 'flip', at: { x: l.x, y: l.y } });
+      if (w.host) strike(w, l, SMACK);
     }
   }
   for (const b of w.mobs)
@@ -701,6 +740,19 @@ function sword(w: World, input: PlayInput) {
     w.charge = null;
   }
 }
+/** 필드의 칼이 멧돼지에게 닿았다. by는 멧돼지 체력을 520으로 본 값 */
+export function slash(w: World, by: number): void {
+  if (w.lord && w.act === 2) strike(w, w.lord, by);
+}
+export function dropOne(w: World): void {
+  const root = carrying(w);
+  if (root) drop(w, root);
+}
+export function dismount(w: World): void {
+  if (w.move.mode !== 'ride') return;
+  settle(w);
+  if (w.lord) setMode(w.lord, 'belly');
+}
 function drop(w: World, root: Root) {
   root.at = 'ground';
   root.x = w.me.x;
@@ -711,7 +763,9 @@ function scream(w: World, root: Root) {
   w.scream = PICK.scream;
   w.events.push({ type: 'scream' });
   loud(w, LOUD.all);
+  if (w.host?.away) return;
   const l = (w.lord ??= makeLord(ENTER, 1));
+  if (['limp', 'home'].includes(l.mode)) return;
   l.ear = { x: root.x, y: root.y };
   l.quiet = 0;
   setMode(l, 'rush');
@@ -742,7 +796,7 @@ function ride(w: World, want: number | null, push: number, dt: number) {
   if (me.moving && Math.floor(w.t / 0.26) !== Math.floor((w.t - dt) / 0.26))
     w.events.push({ type: 'step' });
   for (const r of w.roots)
-    if (r.at === 'in' && gap(r, me) < 36) {
+    if (r.at === 'in' && gap(r, me) < 36 && (!w.host || load(w) < w.host.hold)) {
       r.at = 'back';
       w.events.push({ type: 'root', at: { x: r.x, y: r.y } });
     }
@@ -883,7 +937,7 @@ function stepBoar(w: World, dt: number) {
       walk: w.big,
       solid: w.solid,
       poles: w.poles,
-      noises: w.noises,
+      noises: w.host && w.act === 3 ? [] : w.noises,
       me: {
         x: me.x,
         y: me.y,
@@ -899,6 +953,8 @@ function stepBoar(w: World, dt: number) {
   for (const e of events) {
     const hugged = move.mode === 'hug' && e.type === 'crash' && e.pole === move.pole;
     if (e.type !== 'gore' && !hugged) continue;
+    // 게임 안에서는 체력이 깎이니 숨 돌릴 틈을 더 준다
+    if (w.host) l.calm = LORD.calm;
     const root = carrying(w);
     if (root) drop(w, root);
     w.move = { mode: 'knock', dir: l.dir, t: 0 };

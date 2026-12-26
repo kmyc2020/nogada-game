@@ -16,6 +16,7 @@ import type { JobResult } from './jobs';
 import type { NightDeal } from './night';
 import type { CargoLot } from './region';
 import type { Pin } from './state';
+import type { BigLoad } from './wild';
 
 export type Action =
   | { type: 'tool/equip'; toolId: string }
@@ -142,7 +143,9 @@ export type Action =
    */
   /** cargo = 지고 가는 장삿짐(M8-08b ②) */
   | { type: 'field/enter'; to: string; foods: string[]; bombs: number; cargo?: CargoLot[] }
-  | { type: 'field/go'; to: string }
+  | { type: 'field/go'; to: string; big?: BigLoad }
+  /** 숲의 주인(M9-98)과 있었던 일: 처음 봤다 / 이만큼 다쳤다(0~1) / 받혔다 / 이 단계로 마주쳤다 */
+  | { type: 'field/lord'; hurt?: number; gored?: true; rank?: number }
   | { type: 'field/fight'; foe: number; result: FightResult }
   | { type: 'field/door'; door: string; result: FightResult }
   | { type: 'field/pick'; node: number }
@@ -161,7 +164,7 @@ export type Action =
   | { type: 'field/work' }
   /** 이정표 돌: 가 본 문 앞으로 바로 간다 */
   | { type: 'field/warp'; door: string; foods: string[]; bombs: number }
-  | { type: 'field/scroll' }
+  | { type: 'field/scroll'; big?: BigLoad }
   /** 끝없는 굴(M8-11a): 고른 층으로 들어가기 / 시작할 때 힘 고르기 / 힘을 하나 골라 다음 층으로 / 올라가기 */
   | { type: 'abyss/enter'; floor: number }
   | { type: 'abyss/pick'; boon: string }
@@ -172,7 +175,7 @@ export type Action =
   /** 무지개 옷을 입거나 벗는다 */
   | { type: 'self/robe'; on: boolean }
   | { type: 'field/camp' }
-  | { type: 'field/walk' }
+  | { type: 'field/walk'; big?: BigLoad }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */
   | { type: 'day/sleep' }
   /** 현재 지역 장터에 재고 한 묶음(물건·경과 일수·품질)에서 qty개를 판다 */

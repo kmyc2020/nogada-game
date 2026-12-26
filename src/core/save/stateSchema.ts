@@ -274,6 +274,16 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     bridges: z.array(z.string()),
     secrets: z.record(z.string(), nonNeg),
     abyss: nonNeg,
+    wild: z.record(
+      z.string(),
+      z.strictObject({
+        seen: pos,
+        hurt: z.number().check(z.minimum(0), z.maximum(1)),
+        day: nonNeg,
+        rank: nonNeg,
+        roots: z.array(nonNeg),
+      }),
+    ),
   }),
   pets: z.strictObject({
     owned: z.array(

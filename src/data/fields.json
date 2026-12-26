@@ -567,6 +567,23 @@
       "road": {
         "at": [517, 857],
         "events": ["raccoons", "bandits", "trader", "rain", "child", "path"]
+      },
+      "owner": {
+        "door": "door.boar",
+        "roots": [
+          [500, 200],
+          [850, 190],
+          [110, 300]
+        ],
+        "again": 7,
+        "hands": 2,
+        "pack": 3,
+        "price": 700,
+        "many": [1, 1.5, 2.2],
+        "brew": { "item": "supply.pet_revive_deep", "qty": 4 },
+        "gore": 0.22,
+        "start": 0.42,
+        "ranks": [45, 26, 10, 4]
       }
     },
     {

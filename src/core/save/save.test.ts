@@ -539,6 +539,7 @@ describe('마이그레이션', () => {
     };
     expect(at({}, null).fields).toEqual({
       abyss: 0,
+      wild: {},
       out: null,
       days: {},
       doors: {},

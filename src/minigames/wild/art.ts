@@ -435,7 +435,7 @@ const CROWD: readonly Look[] = [
 ];
 const NEOKSAL: Look = { shirt: '#8a3f7a', hat: 'gat' };
 
-/** 멧돼지를 타고 마을로 들어선다. t는 초. 돌려주는 것은 넉살의 머리 위 */
+/** 멧돼지를 타고(ride가 아니면 걸어서) 산삼을 지고 마을로 들어선다. t는 초. 돌려주는 것은 넉살의 머리 위 */
 export function drawGate(
   g: Ctx,
   w: number,
@@ -443,6 +443,7 @@ export function drawGate(
   t: number,
   now: number,
   roots: number,
+  ride = true,
 ): Point {
   const floor = h * 0.62;
   const sky = g.createLinearGradient(0, 0, 0, floor);
@@ -508,7 +509,18 @@ export function drawGate(
     drawFigure(g, CROWD[i % CROWD.length]!, { look: 1, step: Math.sin(now / 80 + i) });
     g.restore();
   }
-  drawRider(g, x, floor + 24, now, roots, 1.35);
+  if (ride) drawRider(g, x, floor + 24, now, roots, 1.35);
+  else {
+    const hop = Math.abs(Math.sin(now / 110)) * 5;
+    shadow(g, x, floor + 26, 15);
+    for (let i = roots - 1; i >= 0; i--)
+      drawRoot(g, x - 13 - (i % 2) * 9, floor - 2 - hop - i * 12, now + i * 700, 'hum');
+    g.save();
+    g.translate(x, floor + 6 - hop);
+    g.scale(1.45, 1.45);
+    drawFigure(g, HERO, { look: 1, step: Math.sin(now / 75) });
+    g.restore();
+  }
   const nx = Math.min(w - 40, x + 66);
   const ny = floor + Math.min(124, (h - floor) * 0.6);
   shadow(g, nx, ny + 14, 11);

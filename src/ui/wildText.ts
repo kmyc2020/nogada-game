@@ -12,6 +12,7 @@ const labels: Record<string, string> = {
   'use.rub': '긁기',
   'use.mount': '올라타기',
   'use.none': '당겨',
+  'use.off': '내리기',
   snap: '튕겨!',
   roll: '구르기',
   hit: '때리기',
@@ -35,6 +36,10 @@ const labels: Record<string, string> = {
   'tip.belly': '졌대요. 배를 긁어 줘요',
   'tip.ride': '스틱으로 몰아요. 마을로!',
   'tip.home': '이대로 마을까지!',
+  'tip.sign': '쿵… 이 숲에는 주인이 있나 봐요',
+  'tip.root': '산삼이다! 단추를 꾹 눌러 뽑아요',
+  'tip.full': '더는 못 져요. 마을로 가져가요',
+  'tip.den': '둥지에 웅크렸어요. 문을 두드려 결판내요',
   // 터지는 글자
   crash: '쿵!',
   gore: '으악!',
@@ -49,9 +54,13 @@ const labels: Record<string, string> = {
   'root.wide': '어… 저기 뭐 오는데요.',
   'root.shut': '눈 감았어요. 전 안 보여요.',
   'root.bye': '메롱.',
+  'root.no': '거긴 싫어요. 마을로 가요.',
   'root.1': '으아—',
   'root.2': '어, 너도?',
   'root.3': '안녕하세요.',
+  'gate.sell': '넉살에게 넘기기',
+  'gate.brew': '달여 먹이기',
+  'gate.cure': '산삼 부활약',
   neoksal: '그거 나한테 넘기게. 얼마든. 아니, 얼마는 안 되고.',
 };
 
