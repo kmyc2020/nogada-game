@@ -288,6 +288,7 @@ import {
   isFloorClear,
   startPicks,
 } from './abyss';
+import { denOf } from './abyssDens';
 import {
   applyFight,
   foodMulOf,
@@ -506,20 +507,27 @@ function fightDeep(
   const foe = floorFoes(before, data).find((f) => f.index === index);
   if (!foe || run.beaten.includes(index) || boss !== isBossRoom(data, run))
     return ctx.reject('nothing-here');
+  const den = denOf(before, data, run);
+  if ((result.gold && den !== 'gold') || (result.fell && den !== 'crumble'))
+    return ctx.reject('invalid-result');
   const wrong = fought(draft, ctx, result, eatFrom(draft, data), boss ? 'boss' : 'foe');
   if (wrong) return ctx.reject(wrong);
   remember(draft, ctx, result, [foe.foeId]);
   const won = result.outcome === 'won';
+  // 금딱지 하나마다 그 층 전리품의 4분의 1이 더 든다. 떨어졌으면 줍지 못한다
+  const loot = result.fell
+    ? []
+    : foe.loot.map((l) => ({ ...l, qty: Math.round(l.qty * (1 + (result.gold ?? 0) / 4)) }));
   if (won) {
     run.beaten.push(index);
-    intoBag(draft, data, foe.loot);
+    intoBag(draft, data, loot);
     if (boss) out.fights += 1;
   }
   ctx.emit({
     type: 'field/fought',
     foeId: foe.foeId,
     outcome: result.outcome,
-    items: won ? foe.loot : [],
+    items: won ? loot : [],
     scroll: false,
     ...(boss && { door: ABYSS_BOSS, rank: 'boss' as const }),
   });
@@ -555,6 +563,25 @@ function fightDeep(
     ...(essence && { essence: { grade: essence.grade, qty: essence.qty } }),
     ...(prize && { prize, first }),
   });
+  // 무너지는 방에서 떨어지면 힘을 고르지 못하고 바로 다음 층이다. 시간이 모자라면 비운 것으로만 친다
+  if (result.fell && minutesLeftOf(draft, data) >= data.abyss.floorMin) goDown(draft, ctx);
+}
+
+/** 한 층 아래로 */
+function goDown(draft: GameState, ctx: HandlerContext): void {
+  const { data } = ctx;
+  const run = draft.fields.out!.abyss!;
+  passMinutes(draft, data, data.abyss.floorMin);
+  run.floor += 1;
+  run.beaten = [];
+  healBy(
+    draft,
+    data,
+    run.trial === null
+      ? data.abyss.rest.down + boonSum(draft, data, 'spring')
+      : data.abyss.trial.rest,
+  );
+  ctx.emit({ type: 'abyss/entered', floor: run.floor });
 }
 
 /** 이어 달리기에서 하나를 이겼다. 다섯째면 기록을 남기고, 처음이면 무지개 옷을 입는다 */
@@ -674,15 +701,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       if (boon !== null || run.floor >= trial.foes.length) return ctx.reject('nothing-here');
     } else if (boon !== null) takeBoon(draft, ctx, boon);
     else if (boonOffer(before, data).length > 0) return ctx.reject('nothing-here');
-    passMinutes(draft, data, data.abyss.floorMin);
-    run.floor += 1;
-    run.beaten = [];
-    healBy(
-      draft,
-      data,
-      run.trial === null ? data.abyss.rest.down + boonSum(draft, data, 'spring') : trial.rest,
-    );
-    ctx.emit({ type: 'abyss/entered', floor: run.floor });
+    goDown(draft, ctx);
   },
   'abyss/up': (draft, _action, ctx) => {
     const { out } = outingOf(draft, ctx);

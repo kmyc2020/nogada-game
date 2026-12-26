@@ -18,7 +18,7 @@ export const RULE_LINES = 40;
 export const KB_LIMITS: Record<string, number> = {
   'docs/PLAN.md': 110,
   'docs/LOOP.md': 75,
-  'docs/HISTORY.md': 40,
+  'docs/HISTORY.md': 48,
   'docs/BALANCE.md': 30,
   'docs/PROCESS.md': 16,
   'docs/DATA.md': 10,

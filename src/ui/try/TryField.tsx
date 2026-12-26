@@ -17,6 +17,7 @@ import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
 import { startPicks } from '../../core/abyss';
+import { denFloor } from '../../core/abyssDens';
 import { maxPlus } from '../../core/gear';
 import { xpForLevel } from '../../core/growth';
 import { doorFoeId, gatesOf, maxHpOf, roadOf } from '../../core/field';
@@ -128,6 +129,8 @@ const DEEP_TEAMS = [
   { level: 60, kinds: ['white_cub', 'tiny_spider', 'little_imugi', 'charcoal_pig', 'pony'] },
   { level: 100, kinds: ['firebird', 'moon_rabbit', 'sky_whale', 'sky_horse', 'baby_dragon'] },
 ];
+/** 그 방이 처음 나오는 층(M9-101 나): `?try=abyss.den.pour`. 이름은 core/abyssDens.ts */
+const DEN = /^abyss\.den\.(\w+)$/;
 function withDeep(s: GameState, data: GameData, id: string): void {
   const [, , nth = '1', arm] = DEEP.exec(id) ?? [];
   withTeam(s, data, DEEP_TEAMS[Number(nth) - 1] ?? DEEP_TEAMS[0]!);
@@ -605,7 +608,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
-    if (DEEP.test(props.fieldId ?? '')) withDeep(ready, data, props.fieldId!);
+    if (DEEP.test(props.fieldId ?? '') || DEN.test(props.fieldId ?? ''))
+      withDeep(ready, data, props.fieldId!);
     if (BOAR.test(props.fieldId ?? '')) meetBoar(ready, data, props.fieldId!);
     if (deep) ready.fields.doors['door.charcoal'] = 1;
     // 최종 보스 다섯을 모두 이긴 사람이 이어 달린다(M8-11b)
@@ -640,7 +644,10 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       readyForLord(s, data);
       game.replaceState(s);
     }
-    const floor = parseInt(props.fieldId?.replace(ABYSS, '') ?? '', 10);
+    const den = DEN.exec(props.fieldId ?? '')?.[1];
+    const floor = den
+      ? denFloor(meta.seed, game.getState().clock.day, den)
+      : parseInt(props.fieldId?.replace(ABYSS, '') ?? '', 10);
     if (deep && floor > 0) {
       const s = structuredClone(game.getState());
       const picks = startPicks(data, floor);

@@ -2,13 +2,14 @@
  * 무리 싸움(M9-97)의 상태와 한 대: 나·펫·날아간 졸개·터짐이 모두 `smite` 하나로 때린다.
  * 그래야 이어진 수와 멈칫과 소리가 한 군데서 셈해진다. 시각은 ms, 길이는 px. 숫자는 손으로 정한 목표(jobs/horde.md §2)
  */
+import type { DenId } from '../../core/abyssDens';
 import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { ARMS, type Arm } from './arms';
 import { launch as ballOf, type Bowl } from './bowl';
 import { mulOf, PLAIN, type Gifts } from './gifts';
 
-export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'boss';
+export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'gold' | 'boss';
 export type Mode =
   | 'come'
   | 'ring'
@@ -43,6 +44,7 @@ export const KINDS: Record<
   spit: { hp: 2, speed: 40, wind: 800, r: 12, ring: [130, 180] },
   drum: { hp: 3, speed: 70, wind: 0, r: 13, ring: [170, 230] },
   pop: { hp: 1, speed: 50, wind: 0, r: 12, ring: [62, 112] },
+  gold: { hp: 2, speed: 190, wind: 0, r: 13, ring: [180, 240] },
   boss: { hp: 60, speed: 45, wind: 900, r: 46, ring: [0, 0] },
 };
 /** 방의 크기와 둘레 벽, 졸개가 나오는 구멍 넷 */
@@ -53,6 +55,8 @@ export const HOLES: readonly Point[] = [
   { x: 280, y: 494 },
   { x: 26, y: 260 },
 ];
+/** 아래로 가는 구멍 */
+export const EXIT = { x: 280, y: 110, r: 34, away: 62 } as const;
 export const CHAIN_MS = 900;
 /** 이만큼 이으면 글자가 뜬다 */
 export const CHEERS = [5, 10, 20, 30] as const;
@@ -115,6 +119,10 @@ export interface Mob {
   mine: boolean;
   /** 이때까지 공중에 떠 있다(하늘 고래) */
   aloft: number;
+  /** 안 밀리고 안 날아간다: 귀퉁이의 북, 버섯밭의 뻥버섯 */
+  rooted: boolean;
+  /** 북 치는 방에서 다시 일어선 수 */
+  ups: number;
 }
 
 export interface Me {
@@ -266,7 +274,55 @@ export interface Chief {
   /** 부채로 쏘는 것의 그림 */
   shot: string;
 }
+/** 굴려서 구멍을 막는 바위. plug: 막은 구멍 */
+export interface Rock extends Point {
+  vx: number;
+  vy: number;
+  turned: number;
+  plug: number | null;
+}
+/** 무너지는 방의 바닥 한 판 */
+export interface Tile {
+  x: number;
+  y: number;
+  cracks: number;
+  /** 흔들리다 꺼질 때. 0이면 아직 */
+  fallAt: number;
+  gone: boolean;
+}
+/** 할 일이 다른 방(M9-101 나). 규칙은 dens.ts */
+export interface Den {
+  id: DenId;
+  /** 남은 할 일의 수와 다 했는지 */
+  left: number;
+  done: boolean;
+  /** 졸개가 나오는 자리와 사이(ms), 늘 채워 두는 수(0이면 정해진 만큼만) */
+  gates: readonly Point[];
+  every: number;
+  most: number;
+  mouths: (Point & { open: boolean })[];
+  rocks: Rock[];
+  tiles: Tile[];
+  /** 첫째는 처음부터 켜진 화톳불 */
+  torches: (Point & { lit: boolean; warm: number })[];
+  /** 내 손의 불이 꺼지는 때 */
+  flame: number;
+  homes: Map<number, Point>;
+  /** 잡은 금딱지 */
+  got: Set<number>;
+  /** 가장자리로 밀거나 구멍 위에 선 시간 */
+  lean: number;
+  fell: boolean;
+  falls: (Point & { at: number; kind: Kind })[];
+}
 export type HordeEvent =
+  | {
+      type: 'den';
+      what:
+        'kick' | 'plug' | 'fall' | 'crack' | 'shake' | 'gone' | 'light' | 'gold' | 'beat' | 'free';
+      x: number;
+      y: number;
+    }
   | { type: 'swing'; n: number; x: number; y: number; dir: number; reach: number; twin: boolean }
   /** 휘두른 것에 맞은 수. launched면 날렸다 */
   | { type: 'cut'; n: number; x: number; y: number; launched: boolean; heavy: boolean }
@@ -324,6 +380,7 @@ export interface Horde {
   room: 0 | 1 | 2 | 3;
   /** 보스가 있는 방 */
   chief: Chief | null;
+  den: Den | null;
   /** 굴(M9-101)에서 온 것: 무기, 고른 힘, 내 한 대의 크기, 맞을 때의 배율, 한꺼번에 덤비는 수 */
   arm: Arm;
   gifts: Gifts;
@@ -418,6 +475,7 @@ export function emptyHorde(): Horde {
     fallen: [],
     room: 0,
     chief: null,
+    den: null,
     arm: ARMS.sword,
     gifts: PLAIN,
     might: 1,
@@ -479,6 +537,8 @@ export function addMob(h: Horde, kind: Kind, at: Point, rng: Rng): Mob {
     bounces: 0,
     mine: false,
     aloft: 0,
+    rooted: false,
+    ups: 0,
   };
   h.mobs.push(m);
   return m;
@@ -570,16 +630,29 @@ export function smite(
       continue;
     }
     n++;
-    m.hitAt = h.t;
     if (m.kind === 'boss') {
+      m.hitAt = h.t;
       hitBoss(h, m, blows, o);
       continue;
     }
+    // 귀퉁이의 북은 누가 치든 네 대다
+    if (m.rooted && m.kind === 'drum') {
+      if (h.t - m.hitAt < 140 && h.t > m.hitAt) continue;
+      m.hitAt = h.t;
+      h.events.push({ type: 'den', what: 'beat', x: m.x, y: m.y });
+      if (--m.hp <= 0) fell(h, m, 'flat', FLAT_MS);
+      continue;
+    }
+    m.hitAt = h.t;
     if (m.mode !== 'down') m.hp -= weigh(h, m, blows, o);
     h.turns.delete(m.id);
     if (o.by !== 'ball' || !launch)
       h.events.push({ type: 'hit', x: m.x, y: m.y, dir: o.from ? toward(o.from, m) : m.dir });
-    if (m.kind === 'pop' && m.fuse === 0) m.fuse = h.t + (o.by === 'pop' ? POP.again : POP.fuse);
+    if (m.kind === 'pop' && m.fuse === 0) {
+      m.fuse = h.t + (o.by === 'pop' ? POP.again : POP.fuse);
+      if (m.rooted) link(h, m, o.by === 'pop');
+    }
+    if (m.rooted) continue;
     if (launch) fling(h, m, launch.dir(m), launch.speed, o.ball);
     else if (m.mode === 'fly' || m.mode === 'tied') continue;
     else if (m.hp > 0 && (m.mode === 'held' || m.mode === 'amok' || m.mode === 'dark')) continue;
@@ -593,13 +666,17 @@ export function smite(
   return n;
 }
 
-/** 날린다. 이어진 수는 여기서만 는다 */
+/** 날린다 */
 export function fling(h: Horde, m: Mob, dir: number, speed: number, passed?: Bowl): void {
-  const link = passed !== undefined;
+  const linked = passed !== undefined;
   m.ball = passed ?? ballOf(dir, speed * (h.powers.has('fist') ? h.gifts.far : 1));
   m.ball.hit.add(m.id);
   m.mode = 'fly';
   m.kx = m.ky = m.aloft = 0;
+  link(h, m, linked);
+}
+/** 이어진 수에 하나 더 */
+function link(h: Horde, m: Mob, linked: boolean): void {
   const c = h.chain;
   if (h.t > c.until) Object.assign(c, { n: 0, id: c.id + 1 });
   c.until = h.t + CHAIN_MS;
@@ -608,12 +685,26 @@ export function fling(h: Horde, m: Mob, dir: number, speed: number, passed?: Bow
   c.n++;
   h.flown++;
   c.best = Math.max(c.best, c.n);
-  h.events.push({ type: 'fly', x: m.x, y: m.y, n: c.n, link });
+  h.events.push({ type: 'fly', x: m.x, y: m.y, n: c.n, link: linked });
   if ((CHEERS as readonly number[]).includes(c.n)) h.events.push({ type: 'cheer', n: c.n });
 }
 
+/** 북 치는 방: 남은 북이 많을수록 쓰러진 것이 다시 일어선다 */
+function drummedUp(h: Horde, m: Mob): boolean {
+  if (h.den?.id !== 'drums' || h.den.done || m.rooted) return false;
+  if ((m.id * 7 + m.ups * 3) % 4 >= h.den.left) return false;
+  m.ups++;
+  m.hp = KINDS[m.kind].hp;
+  m.mode = 'stun';
+  m.until = h.t + 450;
+  m.ball = null;
+  h.turns.delete(m.id);
+  h.events.push({ type: 'raise', x: m.x, y: m.y });
+  return true;
+}
 /** 벌렁 눕거나 납작해진다 */
 export function fell(h: Horde, m: Mob, mode: 'down' | 'flat', ms: number): void {
+  if (mode === 'flat' && drummedUp(h, m)) return;
   if (mode === 'flat' && m.mode !== 'flat') {
     h.downed++;
     if (m.kind === 'wrig') h.fallen.push({ x: m.x, y: m.y });

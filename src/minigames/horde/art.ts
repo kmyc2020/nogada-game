@@ -179,6 +179,24 @@ const BODY: Record<Small, (g: Ctx, face: Face, step: 0 | 1) => void> = {
     line(g, INK, 4, x + 10 * s, 6, x + 15 * s, step ? -8 : 0);
     disc(g, x + 15 * s, step ? -9 : -1, 3.6, '#ffe066');
   },
+  // 등에 금을 덕지덕지 붙인 금딱지
+  gold(g, face, step) {
+    const s = face === 2 ? -1 : 1;
+    for (const o of [-1, 1]) line(g, INK, 4, 6 * o, 7, 7 * o + (step ? 2 : -2) * o, 13);
+    lump(g, 0, 0, 14, 12, '#f5b301');
+    oval(g, -3 * s, -5, 8, 4, '#ffe27a');
+    for (const [x, y] of [
+      [-8, 3],
+      [7, -7],
+      [1, -10],
+    ] as const) {
+      g.fillStyle = INK;
+      g.fillRect(x * s - 4, y - 4, 8, 8);
+      g.fillStyle = '#ffd43b';
+      g.fillRect(x * s - 2.5, y - 2.5, 5, 5);
+    }
+    eyes(g, face === 1 || face === 3 ? 0 : 6 * s, 0, face, 3.4, 4.6);
+  },
   // 우산 같은 뻥버섯
   pop(g, face, step) {
     lump(g, 0, 6, 7.5, 7, '#ffeccc');

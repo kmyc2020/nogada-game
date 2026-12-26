@@ -13,6 +13,7 @@ import {
   isFloorClear,
   isHordeFloor,
 } from './abyss';
+import { denOf, type DenId } from './abyssDens';
 import type { DuelTalents } from './duel';
 import { fighterOf } from './fighter';
 import { foodHeal } from './explore';
@@ -38,6 +39,8 @@ export interface HordeFloor {
   count: number;
   /** 큰 무리 */
   big: boolean;
+  /** 할 일이 다른 방(M9-101 나). 그냥 무리면 null */
+  den: DenId | null;
   boss: { id: string; name: string; emoji: string } | null;
   might: number;
   hurt: number;
@@ -102,6 +105,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
       Math.round((horde.count + (floor - 1) * horde.per) * (big ? horde.big : 1)),
     ),
     big,
+    den: denOf(state, data, run),
     boss: boss && { id: boss.id, name: boss.name, emoji: boss.emoji },
     might: press(me.light),
     hurt: ((sting * horde.bite) / maxHp) * (100 / BITE),

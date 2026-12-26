@@ -416,6 +416,9 @@ export interface FightResult {
   hits?: number;
   /** 무리 싸움(M9-101): 한 번에 가장 많이 날린 수 */
   chain?: number;
+  /** 금딱지 굴에서 잡은 수(0~8), 무너지는 방에서 일부러 떨어졌나 */
+  gold?: number;
+  fell?: boolean;
   /** 싸운 펫의 남은 체력(0~1)과, 한 번이라도 나갔는지(M9-73) */
   mates?: readonly { no: number; hp: number; out: boolean }[];
 }
@@ -433,7 +436,12 @@ export function applyFight(
   const count = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
   if (outcome !== 'won' && outcome !== 'lost') return 'invalid-result';
   if (!count(ate, out.belt.length) || !count(bombs, out.bombs)) return 'invalid-result';
-  if (!count(result.hits ?? 0, 9999) || !count(result.chain ?? 0, 9999)) return 'invalid-result';
+  if (
+    !count(result.hits ?? 0, 9999) ||
+    !count(result.chain ?? 0, 9999) ||
+    !count(result.gold ?? 0, 8)
+  )
+    return 'invalid-result';
   if (!Number.isFinite(hp) || hp < 0 || hp > maxHpOf(draft, data)) return 'invalid-result';
   if ((outcome === 'lost') !== hp <= 0) return 'invalid-result';
   for (const m of result.mates ?? [])

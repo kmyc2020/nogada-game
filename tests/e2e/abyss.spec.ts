@@ -44,13 +44,14 @@ const den = (page: Page) =>
   page.evaluate(
     () => (window.__nogadaTest?.minigame.inspect() ?? null) as unknown,
   ) as Promise<Partial<Den> | null>;
-/** 열린 구멍까지 걸어 들어간다 */
-async function downHole(page: Page) {
+/** 열린 구멍까지 걸어 들어간다. at: 싸우는 동안에도 열려 있는 구멍 */
+async function downHole(page: Page, at: Den['hole'] = null) {
   const pick = page.getByTestId('abyss-pick');
   await expect(async () => {
     if (await pick.isVisible()) return;
     const s = await den(page);
-    const [dx, dy] = s?.hole ? [s.hole.x - s.me!.x, s.hole.y - s.me!.y] : [0, 0];
+    const to = s?.hole ?? at;
+    const [dx, dy] = to && s?.me ? [to.x - s.me.x, to.y - s.me.y] : [0, 0];
     for (const [key, on] of [
       ['KeyA', dx < -8],
       ['KeyD', dx > 8],
@@ -85,6 +86,23 @@ test('층을 비우면 구멍이 열리고, 힘을 골라 다음 층으로 내�
   await expect.poll(async () => (await den(page))?.mobs?.length).toBeGreaterThan(2);
   await page.getByTestId('field-map').click();
   await expect(page.getByTestId('abyss-bag').locator('li')).toHaveCount(1);
+});
+
+test('금딱지 굴: 처음부터 열린 구멍으로 그냥 내려갈 수 있다', async ({ page }) => {
+  await page.goto('/?try=abyss.den.gold&test=1');
+  await expect.poll(() => page.evaluate(() => !!window.__nogadaTest)).toBe(true);
+  // 깊은 층에서 시작하니 힘부터 고른다
+  while ((await run(page))!.picks > 0) {
+    const { picks } = (await run(page))!;
+    await page.getByTestId('abyss-pick').locator('.dusk__pick').first().click();
+    await expect.poll(async () => (await run(page))!.picks).toBe(picks - 1);
+  }
+  const { floor } = (await run(page))!;
+  await expect.poll(async () => (await den(page))?.stage).toBe('fight');
+  await downHole(page, { x: 280, y: 110 });
+  expect((await run(page))!.beaten).toEqual([0]);
+  await page.getByTestId('abyss-pick').locator('.dusk__pick').first().click();
+  await expect.poll(async () => (await run(page))?.floor).toBe(floor + 1);
 });
 
 test('최종 보스를 이기기 전에는 무엇을 해야 하는지 알려 준다', async ({ page }) => {

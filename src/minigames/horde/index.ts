@@ -4,6 +4,7 @@
  */
 import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
+import type { DenId } from '../../core/abyssDens';
 import type { Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { drawPup } from '../../gfx/pupArt';
@@ -42,14 +43,17 @@ import {
   drawZone,
   LOOT,
 } from './deepArt';
+import { denGoal, drawDark, drawDenFloor, drawDrums, drawFlame, drawRock } from './denArt';
 import { createFx, shout } from './fx';
 import {
   BOSS,
   CHEERS,
+  EXIT,
   gap,
   KINDS,
   POP,
   ROOM,
+  scatter,
   TAU,
   toward,
   type Body,
@@ -124,7 +128,20 @@ const KIT: Record<Room, { powers: Power[]; body: Body | null }> = {
 
 type Stage = 'fight' | 'clear' | 'pick' | 'soup' | 'end' | 'hole';
 /** 굴: 아래로 가는 구멍과, 비운 뒤 전리품이 솟을 때까지 */
-const HOLE = { x: 280, y: 110, r: 34, away: 62 } as const;
+const HOLE = EXIT;
+/** 무너지는 방에서 아래로 떨어지는 동안 */
+const DROP_MS = 750;
+/** 방마다 남은 할 일의 그림 */
+const DEN_PIC: Record<DenId, string> = {
+  shrooms: '🍄',
+  tops: '🦀',
+  pour: '🕳️',
+  gold: '🪙',
+  bridge: '🌉',
+  drums: '🥁',
+  crumble: '👊',
+  dark: '🔥',
+};
 const SPILL_MS = 900;
 const EAT_MS = 900;
 
@@ -186,12 +203,15 @@ export function createHordeScene(
   let ate = 0;
   let eatAt = -1e9;
   /** 전리품이 솟은 때와 이미 나에게 닿은 수 */
+  let lootPics = deep?.lootPics ?? [];
   let spill: { at: number; got: number } | null = null;
   let holeAt = stage === 'hole' ? 0 : 1e9;
   /** 구멍에서 한 번 물러났다: 다시 들어가면 창이 뜬다 */
   let armed = true;
   let toldLoss = false;
   const used = new Set<PetId>();
+  let dropAt: number | null = null;
+  let toldGone = false;
   // 익숙한 사람에게 층마다 같은 말을 되풀이하지 않는다
   const fresh = !deep || deep.floor <= 2;
 
@@ -296,12 +316,35 @@ export function createHordeScene(
       if (toldLoss || now - lostAt <= 1100) return;
       toldLoss = true;
       tellFight(d, 'lost');
+    } else if (stage === 'fight' && h.den?.fell) {
+      // 그대로 다음 층이다: 규칙이 층을 바꾸면 장면이 새로 열린다
+      turn('clear');
+      h.done = true;
+      dropAt = now;
+      fx.ring('dash', -8);
+    } else if (dropAt !== null) {
+      if (toldGone || since < DROP_MS) return;
+      toldGone = true;
+      tellFight(d, 'won');
+      dropAt = null;
+      // 저녁이라 더 못 내려가면 이 층의 구멍 앞에 남는다
+      Object.assign(h, { mobs: [], queue: [], waves: [] });
+      turn('hole');
+      holeAt = now;
     } else if (stage === 'fight' && (h.over === 'won' || isClear(h))) {
       const big = h.over === 'won';
       turn('clear');
       h.done = true;
       slow = { until: now + (big ? 1000 : CLEAR.slow), k: big ? 0.3 : 0.4 };
-      if (!big) splat = { at: now, ...last };
+      // 할 일이 다른 방은 남은 것이 놀라 흩어지며 끝난다
+      if (h.den?.got.size) {
+        // 금딱지를 잡은 만큼 더 쏟아진다
+        const all = lootPics;
+        const n = Math.round(all.length * (1 + h.den.got.size / 4));
+        lootPics = Array.from({ length: n }, (_, i) => all[i % all.length]!);
+      }
+      if (h.den) scatter(h, h.me, 520, 9);
+      else if (!big) splat = { at: now, ...last };
       fx.ring('bell');
       tellFight(d, 'won');
     } else if (stage === 'clear' && !spill && since > SPILL_MS + (h.chief ? 900 : 0)) {
@@ -311,14 +354,14 @@ export function createHordeScene(
       h.shots = [];
       h.zones = [];
       spill = { at: now, got: 0 };
-      if (d.lootPics.length > 0) fx.ring('item');
+      if (lootPics.length > 0) fx.ring('item');
     } else if (stage === 'clear' && spill) {
       const due = Math.floor((now - spill.at - LOOT.rise - LOOT.fly) / LOOT.step) + 1;
-      while (spill.got < Math.min(due, d.lootPics.length)) {
+      while (spill.got < Math.min(due, lootPics.length)) {
         fx.ring('tap', spill.got++);
         fx.burst(h.me, '#ffe066', 3, 110, 4, true);
       }
-      if (spill.got < d.lootPics.length) return;
+      if (spill.got < lootPics.length) return;
       turn('hole');
       holeAt = now;
       spill = null;
@@ -345,6 +388,8 @@ export function createHordeScene(
         ate,
         bombs: 0,
         chain: h.chain.best,
+        ...(h.den?.id === 'gold' && { gold: h.den.got.size }),
+        ...(h.den?.fell && { fell: true }),
         mates: d.mates.map((m, i) => ({ no: m.no, hp: m.hp, out: used.has(h.pets[i]!.id) })),
       },
     });
@@ -559,6 +604,9 @@ export function createHordeScene(
       case 'trick':
         trick(e);
         break;
+      case 'den':
+        den(e);
+        break;
       case 'boss':
         boss(e);
         break;
@@ -569,6 +617,66 @@ export function createHordeScene(
         jolt(4);
         fx.ring('thud', 2);
         fx.cloud(e, e.r * 0.8);
+        break;
+      default:
+    }
+  }
+  /** 할 일이 다른 방에서만 나는 일 */
+  function den(e: Extract<HordeEvent, { type: 'den' }>) {
+    switch (e.what) {
+      case 'kick':
+        stop(60);
+        jolt(7);
+        fx.ring('heavy', -4);
+        fx.burst(e, '#d0c8dd', 7, 190, 5);
+        break;
+      case 'plug':
+        stop(120);
+        jolt(14);
+        fx.ring('thud', -6);
+        fx.ring('good');
+        fx.cloud(e, 54);
+        fx.wave(e, 80, '#fff3bf', 10);
+        break;
+      case 'fall':
+        fx.ring('dash', 7);
+        break;
+      case 'crack':
+        jolt(4);
+        fx.ring('snap', -4);
+        break;
+      case 'shake':
+        jolt(7);
+        fx.ring('roar', -9);
+        break;
+      case 'gone':
+        stop(70);
+        jolt(14);
+        fx.ring('blast', -7);
+        fx.cloud(e, 60);
+        break;
+      case 'light':
+        stop(60);
+        fx.ring('sizzle');
+        fx.ring('good', 3);
+        fx.wave(e, 130, '#ffd43b', 14);
+        break;
+      case 'gold':
+        stop(70);
+        fx.ring('great', 2);
+        fx.burst(e, '#ffd43b', 16, 260, 7, true);
+        fx.word(e, label('den.gold.got'), 22, '#ffd43b', 40);
+        break;
+      case 'beat':
+        jolt(5);
+        fx.ring('knock', -5);
+        fx.burst(e, '#ff8787', 5, 170, 5);
+        break;
+      case 'free':
+        stop(150);
+        jolt(18);
+        fx.ring('blast', -5);
+        fx.wave(e, 300, '#ffd43b', 18);
         break;
       default:
     }
@@ -839,6 +947,9 @@ export function createHordeScene(
     if (stage !== 'fight') return;
     const since = now - openedAt;
     if (deep) {
+      // 처음 보는 방이니 층마다 한 번씩은 말해 준다
+      if (h.den?.id === 'gold' && h.den.left === 0) hint('hole', 5000);
+      if (deep.den) return void (since > 1500 && hint(`den.${deep.den}`, 6500));
       if (deep.boss) return void (since > 1700 && deep.floor <= 15 && hint('chief', 6000));
       if (!fresh) return;
       if (since > 1500) hint('three', 6000);
@@ -1051,7 +1162,7 @@ export function createHordeScene(
         dir: me.dir,
         moving: me.moving,
         running: me.running,
-        scale: k,
+        scale: dropAt === null ? k : k * Math.max(0.05, 1 - (now - dropAt) / DROP_MS),
         grown: me.grown,
         roll: me.dash ? Math.min(1, (h.t - me.dash.at) / 240) : null,
         swing: thrust ? null : s && { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach },
@@ -1143,6 +1254,7 @@ export function createHordeScene(
     g.scale(cam.z, cam.z);
     g.translate(-cam.x + Math.sin(now * 0.9) * q, -cam.y + Math.cos(now * 1.1) * q);
     g.drawImage(ground.canvas, 0, 0, ROOM.w, ROOM.h);
+    if (h.den) drawDenFloor(g, h, now, calm);
     fx.under(g);
     for (const p of h.pools) {
       g.globalAlpha = Math.min(1, (p.until - h.t) / 400) * 0.8;
@@ -1180,7 +1292,10 @@ export function createHordeScene(
         up: chief.aloft > h.t ? Math.sin(((chief.aloft - h.t) / LEAP.fly) * Math.PI) * 90 : 0,
       });
     else if (chief) drawBoss(g, chief, h.t, now, h.over === 'won');
+    for (const r of h.den?.rocks ?? []) if (r.plug === null) drawRock(g, r);
+    if (h.den?.id === 'drums') drawDrums(g, h);
     web(g);
+    if (h.den?.id === 'dark' && stage === 'fight') drawDark(g, h, now);
     warnings(g);
     for (const d of h.drops) drawDrop(g, d, h.t, DROP_LOOK[h.chief?.id ?? ''] ?? '🪨');
     flood(g);
@@ -1201,6 +1316,8 @@ export function createHordeScene(
       drawAim(g, h.me, toward(h.me, at), reachOf(h), h.arm.arc);
     }
     hero(g);
+    if (h.den?.id === 'dark' && stage === 'fight') drawFlame(g, h, now);
+    if (h.den && stage === 'fight') pointer(g);
     for (const m of h.mobs) if (m.mode === 'fly') drawMob(g, st, m, h.t, now);
     for (const s of h.shots) {
       if (s.kind === 'stone') emojiAt(g, '🪨', s.x, s.y - 6, 17);
@@ -1215,7 +1332,30 @@ export function createHordeScene(
       }
     }
     fx.over(g);
-    if (deep && spill) drawLoot(g, deep.lootPics, now - spill.at, h.me);
+    if (deep && spill) drawLoot(g, lootPics, now - spill.at, h.me);
+    g.restore();
+  }
+
+  /** 할 일이 멀리 있으면 내 둘레의 화살표가 가리킨다 */
+  function pointer(g: Ctx) {
+    const goal = denGoal(h);
+    if (!goal || (h.den!.id !== 'bridge' && gap(goal, h.me) < 130)) return;
+    g.save();
+    g.translate(h.me.x, h.me.y);
+    g.rotate(toward(h.me, goal));
+    g.translate(40 + Math.sin(now / 150) * 3, 0);
+    g.fillStyle = 'rgba(20,16,26,0.8)';
+    g.beginPath();
+    g.moveTo(17, 0);
+    g.lineTo(-7, -12);
+    g.lineTo(-7, 12);
+    g.fill();
+    g.fillStyle = '#ffd43b';
+    g.beginPath();
+    g.moveTo(12, 0);
+    g.lineTo(-4, -8);
+    g.lineTo(-4, 8);
+    g.fill();
     g.restore();
   }
 
@@ -1264,8 +1404,9 @@ export function createHordeScene(
     g.fillRect(36, 15, 90, 12);
     g.fillStyle = me.hp > 30 ? '#51cf66' : '#ff6b6b';
     g.fillRect(36, 15, (90 * me.hp) / 100, 12);
-    if (stage === 'fight' && !h.chief) {
-      const text = `${label('left')} ${leftOf(h)}`;
+    if (stage === 'fight' && !h.chief && deep?.den !== 'bridge') {
+      const pic = deep?.den ? DEN_PIC[deep.den] : label('left');
+      const text = `${pic} ${leftOf(h)}`;
       g.fillStyle = 'rgba(20,16,26,0.75)';
       g.beginPath();
       g.roundRect(8, 39, 76, 24, 12);
@@ -1410,22 +1551,27 @@ export function createHordeScene(
       const [head, sub] = deep
         ? [
             `${deep.floor}${label('floor')}`,
-            deep.boss
-              ? `${deep.boss.emoji} ${deep.boss.name}`
-              : deep.big
-                ? label('big')
-                : deep.name,
+            deep.den
+              ? `${DEN_PIC[deep.den]} ${label(`den.${deep.den}`)}`
+              : deep.boss
+                ? `${deep.boss.emoji} ${deep.boss.name}`
+                : deep.big
+                  ? label('big')
+                  : deep.name,
           ]
         : [label(`room.${room}`), label(`room.${room}.sub`)];
       shout(g, head, view.width / 2, y, 38, '#fff6df');
-      shout(g, sub, view.width / 2, y + 38, deep?.boss ? 22 : 16, '#ffe8b0');
+      shout(g, sub, view.width / 2, y + 38, deep?.boss || deep?.den ? 22 : 16, '#ffe8b0');
       g.globalAlpha = 1;
     }
-    const dark = closing
-      ? Math.min(1, (now - closing.at) / FADE_MS)
-      : since < FADE_MS
-        ? 1 - since / FADE_MS
-        : 0;
+    const dark =
+      dropAt !== null
+        ? Math.min(1, (now - dropAt) / DROP_MS)
+        : closing
+          ? Math.min(1, (now - closing.at) / FADE_MS)
+          : since < FADE_MS
+            ? 1 - since / FADE_MS
+            : 0;
     if (dark > 0) {
       g.fillStyle = `rgba(18,14,24,${dark.toFixed(3)})`;
       g.fillRect(0, 0, view.width, view.height);
@@ -1458,6 +1604,17 @@ export function createHordeScene(
       },
       mobs: h.mobs.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, mode: m.mode, hp: m.hp })),
       left: leftOf(h),
+      den: h.den && {
+        id: h.den.id,
+        done: h.den.done,
+        fell: h.den.fell,
+        goal: denGoal(h),
+        rocks: h.den.rocks.map((r) => ({ ...r })),
+        mouths: h.den.mouths.map((m) => ({ ...m })),
+        torches: h.den.torches.map((t) => ({ ...t })),
+        flame: h.den.flame,
+        tiles: h.den.tiles.map((t) => ({ ...t })),
+      },
       chain: { ...h.chain },
       flown: sum.flown + h.flown,
       best: Math.max(sum.best, h.chain.best),

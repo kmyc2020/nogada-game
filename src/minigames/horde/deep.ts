@@ -3,6 +3,7 @@ import type { HordeFloor } from '../../core/abyssHorde';
 import type { Rng } from '../../core/rng';
 import { armOf } from './arms';
 import { chiefOf } from './chiefs';
+import { startDen } from './dens';
 import { giftsOf } from './gifts';
 import { addMob, emptyHorde, type Horde, type Kind, type PetId } from './horde';
 
@@ -104,6 +105,10 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
       when: GUARD.when,
       kinds: crowdOf(plan.floor, GUARD.more, rng),
     }));
+    return h;
+  }
+  if (plan.den) {
+    startDen(h, plan.den, plan.floor, plan.count, rng);
     return h;
   }
   const all = crowdOf(plan.floor, plan.count, rng);

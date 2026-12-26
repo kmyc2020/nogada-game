@@ -2,6 +2,7 @@
 import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
+import { kick } from './dens';
 import {
   apart,
   clampX,
@@ -93,6 +94,8 @@ export function bestDir(h: Horde): number {
     ...h.props.map((p) => ({ x: p.x, y: p.y, solid: true })),
   ];
   if (h.clump) marks.push(h.clump);
+  for (const r of h.den?.rocks ?? [])
+    if (r.plug === null) marks.push({ x: r.x, y: r.y, solid: true });
   const close = marks.filter((m) => gap(m, me) < reach + 16);
   if (close.length === 0) {
     const next = marks.sort((a, b) => gap(a, me) - gap(b, me))[0];
@@ -145,6 +148,7 @@ export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): 
     });
     h.events.push({ type: 'cut', n: 1, x: at.x, y: at.y, launched: true, heavy });
   }
+  if (!twin) kick(h, at, dir, reach, within);
   if (heavy) h.powers.has('echo') && echo(h, at);
   if (heavy && gifts.stop > 0)
     for (const m of near(h, at, 200)) {
