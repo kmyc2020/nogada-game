@@ -39,7 +39,7 @@ const did = (events: readonly GameEvent[], what: string): boolean =>
       case 'cook':
         return e.type === 'cook/made';
       case 'travel':
-        return e.type === 'travel/arrived';
+        return e.type === 'travel/arrived' || (e.type === 'cart/finished' && e.done && !!e.to);
       case 'promote':
         return e.type === 'grade/promoted';
       case 'boss':

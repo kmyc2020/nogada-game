@@ -1,0 +1,66 @@
+{
+  "note": "수레 길(M9-84). 숫자는 손으로 정한 목표다. layers = 쌓을 수 있는 층, pull = 펫이 끄는 수레. power = 등급마다 자란 단계의 힘, foe로 나눈 값이 steps를 넘을 때마다 한 단계 세진다",
+  "carts": [
+    { "id": "hand", "name": "낡은 손수레", "emoji": "🛒", "layers": 5, "pull": false },
+    {
+      "id": "mine",
+      "name": "손수레",
+      "emoji": "🛒",
+      "layers": 7,
+      "pull": false,
+      "tool": "tool.carrier.cart"
+    },
+    {
+      "id": "wagon",
+      "name": "장사 수레",
+      "emoji": "🛞",
+      "layers": 9,
+      "pull": true,
+      "tool": "tool.vehicle.handcart"
+    },
+    {
+      "id": "ox",
+      "name": "달구지",
+      "emoji": "🐂",
+      "layers": 14,
+      "pull": true,
+      "tool": "tool.vehicle.oxcart"
+    }
+  ],
+  "least": 3,
+  "room": 4,
+  "market": { "from": "region.mulbitnaru", "field": "field.bamboo", "minutes": 120, "mul": 1.3 },
+  "road": { "mul": 1.15 },
+  "quit": 0.5,
+  "sack": { "share": 0.05, "min": 20, "most": 3 },
+  "grabMs": 1100,
+  "trade": ["fish", "crop", "craft", "herb", "sea", "ware", "wood"],
+  "fighters": [
+    "pet.puppy",
+    "pet.badger",
+    "pet.goat",
+    "pet.bee",
+    "pet.pony",
+    "pet.ember_fox",
+    "pet.crow",
+    "pet.charcoal_pig",
+    "pet.tiny_spider",
+    "pet.little_imugi",
+    "pet.white_cub",
+    "pet.firebird",
+    "pet.moon_rabbit",
+    "pet.sky_whale",
+    "pet.sky_horse",
+    "pet.baby_dragon"
+  ],
+  "pullers": { "grown": ["pet.puppy"], "any": ["pet.goat", "pet.badger", "pet.pony"] },
+  "power": {
+    "common": [0.1, 0.15, 0.25],
+    "rare": [0.15, 0.25, 0.35],
+    "epic": [0.25, 0.4, 0.55],
+    "legend": [0.5, 0.8, 1.2],
+    "mythic": [0.8, 1.15, 2.4, 6]
+  },
+  "foe": 0.2,
+  "steps": { "hold": 0.5, "block": 1, "sweep": 2, "bow": 4 }
+}

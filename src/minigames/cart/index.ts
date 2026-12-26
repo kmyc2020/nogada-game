@@ -1,11 +1,11 @@
 /**
- * 수레 길 첫 판(M9-84): 같은 대숲을 강아지 → 자란 강아지 → 숯돼지와 흰 범으로 세 번 지난다.
- * 규칙은 world.ts. 여기서는 세 판을 잇고, 그림·소리·멈칫·안내를 맡는다. 저장도 보상도 없다.
+ * 수레 길(M9-84). 첫 판은 같은 대숲을 강아지 → 자란 강아지 → 숯돼지와 흰 범으로 세 번 지나고,
+ * 게임에서는 내 물건을 싣고 숲 하나나 셋을 한 번에 지난다(trip.ts).
+ * 규칙은 world.ts. 여기서는 길을 잇고, 그림·소리·멈칫·안내를 맡는다. 돈은 코어가 센다.
  */
 import { cue } from '../../audio/cue';
 import type { DuelPlan } from '../../core/duel';
 import { PACK_MATES, type MateDef } from '../../core/duelMate';
-import type { CombatConfig, FieldDef } from '../../data/schema';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
@@ -16,7 +16,7 @@ import { Controls, type ButtonId, type ButtonLook } from '../duel/controls';
 import { disc, foeAt, textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { drawBamboo } from '../field/draw';
+import { drawBamboo, paintAir } from '../field/draw';
 import { fieldWalk } from '../field/map';
 import { createArrival, type Arrival } from './arrive';
 import { drawBundle, drawCart, drawClaw, drawRough, drawThief, topOf } from './art';
@@ -28,26 +28,20 @@ import {
   goodsOf,
   gripOf,
   hauler,
-  MUD,
-  startWorld,
+  inMud,
+  SACK,
+  startRoad,
   step,
+  unhooked,
   useOf,
-  WORTH,
   type CartEvent,
   type CartInput,
-  type Pass,
   type Thief,
   type World,
 } from './world';
+import { tasteTrips, type CartPlan, type Trip } from './trip';
 
-export interface CartPlan {
-  seed: string;
-  config: CombatConfig;
-  /** 대숲 */
-  field: FieldDef;
-  /** 몇째 길부터 */
-  from: Pass;
-}
+export type { CartPlan, RealCart, Trip, TripPet, TripRoad } from './trip';
 export interface CartResult {
   ms: number;
   /** 길마다 번 돈. 안 간 길은 null */
@@ -55,11 +49,17 @@ export interface CartResult {
   spilled: number;
   regained: number;
   lost: number;
+  /** 마지막 나들이: 끝까지 갔는가, 실었던 수, 남은 보따리의 번호, 주운 돈주머니 */
+  done: boolean;
+  loaded: number;
+  kept: number[];
+  sacks: number;
 }
 
-const SEASON = 'season.spring';
-/** 나를 화면의 이 높이에 둔다. 가는 쪽이 더 많이 보인다 */
-const EYE = { x: 180, y: 370 } as const;
+/** 나를 화면의 여기쯤 둔다. 가는 쪽이 더 많이 보이게 길을 따라 옮긴다 */
+const EYE = { x: 180, y: 315, ahead: 55 } as const;
+/** 길 끝이 지도 아래쪽이면 단추에 덮이지 않게 이만큼 더 내려다본다 */
+const UNDER = 150;
 const GROUND_PAD = 160;
 const TIP_MS = 2500;
 const SAY_MS = 2200;
@@ -90,12 +90,6 @@ const WHITE_CUB: MateDef = {
   glow: '#8fd3ff',
   rank: 3,
 };
-const PETS = {
-  1: { emoji: '🐶', size: 24, glow: null, rank: 0 },
-  2: { emoji: '🐕', size: 34, glow: null, rank: 0 },
-  3: { emoji: '🐯', size: 34, glow: '#8fd3ff', rank: 3 },
-} as const;
-
 interface Speck {
   x: number;
   y: number;
@@ -116,24 +110,38 @@ interface Word {
 type Mode = 'load' | 'road' | 'boss' | 'arrive';
 
 export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): Scene<CartResult> {
-  const label = (key: string) => ctx.labels[key] ?? key;
   const calm = isCalm();
-  const map = plan.field;
-  const walk = fieldWalk(map, 7);
+  const taste = 'from' in plan ? plan : null;
+  const trips: readonly Trip[] =
+    'from' in plan ? tasteTrips(plan.field, (key) => ctx.labels[key] ?? key) : [plan.trip];
+  let nth = taste ? taste.from - 1 : 0;
+  let trip = trips[nth]!;
+  /** 몇째 숲 */
+  let leg = 0;
+  let map = trip.roads[0]!.field;
+  let walk = fieldWalk(map, 7);
+  const label = (key: string) => trip.words?.[key] ?? ctx.labels[key] ?? key;
+  const mark = (id: number) => trip.goods[id]?.mark;
+  /** 이 나들이에서 앞 숲까지 센 것 */
+  let past = { spilled: 0, regained: 0, lost: 0, bonus: 0, ms: 0 };
+  let loaded = 0;
+  let done = false;
   const sum: CartResult = {
     ms: 0,
     earned: [null, null, null],
     spilled: 0,
     regained: 0,
     lost: 0,
+    done: false,
+    loaded: 0,
+    kept: [],
+    sacks: 0,
   };
   let now = 0;
-  let pass = plan.from;
   let mode: Mode = 'load';
   let modeAt = 0;
-  let layers = 5;
   let controls = new Controls();
-  let w: World = startWorld(pass, 5);
+  let w: World = lay([]);
   let loading: Loading | null = null;
   let arrival: Arrival | null = null;
   let duel: DuelScene | null = null;
@@ -146,6 +154,10 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
   let words: Word[] = [];
   let claws: { x: number; y: number; at: number }[] = [];
   let tracks: { x: number; y: number; dir: number; at: number }[] = [];
+  /** 덮칠 때마다 앞에 나서는 펫이 바뀐다. 나머지는 곁을 따른다 */
+  let front = 0;
+  let pals: { x: number; y: number; face: number; moving: boolean }[] = [];
+  let eye: Point | null = null;
   let hopAt = -1e9;
   let noAt = -1e9;
   let gripAt = -1e9;
@@ -157,6 +169,22 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
   /** 두목: 북소리부터 잰 때, 달아나는 자리 */
   let chief: { at: number; mode: 'in' | 'out'; x: number; y: number; drums: number } | null = null;
 
+  /** 이번 숲에 들어선다. ids = 수레에 실린 것(아래에서 위로) */
+  function lay(ids: readonly number[]): World {
+    const { course, raid } = trip.roads[leg]!;
+    return startRoad({
+      course,
+      ids,
+      worth: ids.map((id) => trip.goods[id]!.worth),
+      power: trip.guards.length > 0 ? trip.power : 'none',
+      wagon: trip.wagon !== null,
+      lone: trip.lone === true,
+      grabMs: raid ? trip.grabMs : null,
+      sacks: trip.sacks,
+      bell: trip.bell,
+    });
+  }
+
   function enter(next: Mode) {
     mode = next;
     modeAt = now;
@@ -166,16 +194,28 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     controls = new Controls();
   }
 
-  function open(at: Pass) {
-    pass = at;
-    if (at === 3) return ride(WORTH.length);
+  function open(at: number) {
+    nth = at;
+    trip = trips[at]!;
+    leg = 0;
+    past = { spilled: 0, regained: 0, lost: 0, bonus: 0, ms: 0 };
+    loaded = 0;
+    done = false;
+    if (trip.packed) return ride(trip.goods.length);
     enter('load');
-    loading = createLoading(at, at === 1 ? 0 : 3, label, ride);
+    loading = createLoading(trip, label, ride);
   }
 
-  function ride(n: number) {
-    layers = n;
-    w = startWorld(pass, layers);
+  function ride(layers: number) {
+    loaded = layers;
+    setOut(Array.from({ length: layers }, (_, i) => i));
+  }
+
+  function setOut(ids: readonly number[]) {
+    map = trip.roads[leg]!.field;
+    walk = fieldWalk(map, 7);
+    ground = null;
+    w = lay(ids);
     enter('road');
     Object.assign(controls, { roaming: true, strides: true, strip: false });
     specks = [];
@@ -186,32 +226,72 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     said = null;
     tip = null;
     chief = null;
-    if (pass === 1) show('turn');
+    front = 0;
+    eye = null;
+    pals = trip.guards.slice(1).map(() => ({ ...w.axle, face: 1, moving: false }));
     cue('good');
   }
 
+  /** 이 숲에서 잃은 것. 땅에 두고 가거나 도둑이 들고 있는 것도 잃는다 */
+  const lostHere = () =>
+    w.tally.lost + w.bundles.filter((b) => b.at === 'ground' || b.at === 'thief').length;
+
+  function passed() {
+    const { spilled, regained, bonus } = w.tally;
+    past = {
+      spilled: past.spilled + spilled,
+      regained: past.regained + regained,
+      lost: past.lost + lostHere(),
+      bonus: past.bonus + bonus,
+      ms: past.ms + Math.round(w.t),
+    };
+    if (leg < trip.roads.length - 1) {
+      leg += 1;
+      return setOut(w.stack);
+    }
+    market();
+  }
+
   function market() {
-    const goods = goodsOf(w);
-    const { tally } = w;
-    const left = w.bundles.filter((b) => b.at === 'ground' || b.at === 'thief').length;
-    sum.ms += Math.round(w.t);
-    sum.earned[pass - 1] = goods.reduce((s, o) => s + o.worth, 0) + tally.bonus;
-    sum.spilled += tally.spilled;
-    sum.regained += tally.regained;
-    sum.lost += tally.lost + left;
+    const goods = goodsOf(w).map((o) => ({ ...o, mark: mark(o.id) }));
+    done = true;
+    const bags = trip.sack
+      ? (past.bonus / SACK) *
+        trip.sack(trip.goods.slice(0, loaded).reduce((s, o) => s + o.worth, 0))
+      : past.bonus;
+    sum.ms += past.ms;
+    sum.earned[nth] = goods.reduce((s, o) => s + o.worth, 0) + bags;
+    sum.spilled += past.spilled;
+    sum.regained += past.regained;
+    sum.lost += past.lost;
     enter('arrive');
-    arrival = createArrival(goods, tally.lost + left, tally.bonus, pass === 3, label, () => {
-      if (pass === 3) ctx.finish(result());
-      else open(pass === 1 ? 2 : 3);
+    arrival = createArrival(goods, past.lost, bags, trip.bell, trip.money, label, () => {
+      if (nth === trips.length - 1) ctx.finish(result());
+      else open(nth + 1);
     });
   }
 
-  const result = (): CartResult => ({ ...sum, earned: [...sum.earned] });
+  /** 도중에 그만두면 도둑이 가져간 것만 잃는다 */
+  const result = (): CartResult => {
+    const gone = (at: string) => at === 'gone' || at === 'thief';
+    const here = w.bundles.filter((b) => !b.big);
+    const kept = done ? w.stack : here.filter((b) => !gone(b.at)).map((b) => b.id);
+    const bonus = done ? past.bonus : past.bonus + w.tally.bonus;
+    return {
+      ...sum,
+      earned: [...sum.earned],
+      done,
+      loaded,
+      kept: loaded > 0 ? [...kept] : [],
+      sacks: bonus / SACK,
+      ...(!done && loaded > 0 && { lost: sum.lost + loaded - kept.length }),
+    };
+  };
 
   function fight() {
     enter('boss');
     const duelPlan: DuelPlan = {
-      config: plan.config,
+      config: taste!.config,
       seed: `${plan.seed}:${Math.round(now)}`,
       enemyId: 'foe.bandit_chief',
       weaponId: 'style.sword',
@@ -300,7 +380,10 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       case 'spill':
         cue('thud');
         jolt(6, 60);
-        falls.set(e.id, { ...topOf({ ...w, wagon: pass === 3 }, w.stack.length), at: now });
+        falls.set(e.id, {
+          ...topOf({ ...w, wagon: trip.wagon !== null }, w.stack.length),
+          at: now,
+        });
         break;
       case 'dropped':
         falls.set(e.id, { x: e.x, y: e.y - 34, at: now });
@@ -331,12 +414,13 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         for (const th of w.thieves) burst(th.x, th.y - 10, '#6fa04a', 8, 90, 4);
         break;
       case 'out':
-        cue(pass === 3 ? 'knock' : 'roar', 4);
-        say(0, `deop.out.${pass}`);
+        cue(trip.voice === 3 ? 'knock' : 'roar', 4);
+        say(0, `deop.out.${trip.voice}`);
+        if (trip.wagon && (trip.lone || trip.power !== 'sweep')) show('clear');
         for (const th of w.thieves) burst(th.x, th.y, '#8fbf5f', 8, 130, 4);
         break;
       case 'bark':
-        cue('bite', pass === 1 ? 7 : 2);
+        cue('bite', trip.voice === 1 ? 7 : 2);
         break;
       case 'yelp':
         cue('hurt', 5);
@@ -354,7 +438,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         break;
       case 'haul':
         show('chase');
-        if (pass === 1 || once('said.haul')) say(e.i, `${at(e.i).who}.haul`, false);
+        if (trip.voice === 1 || once('said.haul')) say(e.i, `${at(e.i).who}.haul`, false);
         break;
       case 'grab':
         cue('grab');
@@ -372,7 +456,8 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         cue('hit');
         jolt(3, 30);
         burst(e.x, e.y - 8, '#ffffff', 4, 150);
-        if (at(e.i).who === 'deop' && once(`said.hit.${pass}`)) say(0, `deop.hit.${pass}`);
+        if (at(e.i).who === 'deop' && once(`said.hit.${trip.voice}`))
+          say(0, `deop.hit.${trip.voice}`);
         break;
       case 'fly':
         cue('heavy', (e.n - 1) * 2);
@@ -407,18 +492,31 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         if (e.n > 1) word(e.x, e.y - 34, e.n === 2 ? 'two' : 'three', 32, '#1c7ed6');
         else word(e.x, e.y - 40, 'roar', 30, '#1c7ed6');
         if (e.n === 2) say(-2, 'fly.3');
+        if (e.n > 1) front = (front + 1) % trip.guards.length;
         break;
       case 'sack':
         cue('coin', 3);
         burst(w.axle.x, w.axle.y - 40, '#ffd43b', 6, 110);
         break;
       case 'after': {
-        if (pass === 3) break;
-        const who = pass === 1 ? 2 : 0;
+        if (trip.voice === 3) break;
+        const who = trip.voice === 1 ? 2 : 0;
         // 날아가 버려 안 보이면 내 머리 위 말고 가까운 놈이 말한다
-        say(who, e.late ? 'late' : `after.${pass}`);
+        say(who, e.late ? 'late' : `after.${trip.voice}`);
         break;
       }
+      case 'shove':
+        cue('bite', -2);
+        break;
+      case 'bow':
+        cue('roar', -4);
+        say(0, 'deop.bow');
+        for (const th of w.thieves) burst(th.x, th.y, '#8fbf5f', 8, 130, 4);
+        break;
+      case 'push':
+        cue('great');
+        say(1, 'sal.push');
+        break;
       case 'boss':
         chief = { at: now, mode: 'in', ...BOSS_SPOT, drums: 0 };
         break;
@@ -435,7 +533,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       eat: {
         on: what !== null,
         title: label(
-          what === 'grip' || (what === null && !holding && pass !== 3) ? 'grip' : 'pick',
+          what === 'grip' || (what === null && !holding && !trip.wagon) ? 'grip' : 'pick',
         ),
       },
       ...(!holding && { dash: { on: now >= w.me.rollUntil, title: label('roll') } }),
@@ -449,7 +547,10 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
 
   function road(dt: number, input: InputFrame) {
     controls.only = Object.keys(buttons()) as ButtonId[];
-    controls.mates = [{ out: w.guard.post === 'me', can: true }];
+    controls.mates =
+      w.guard.mode === 'none' || (trip.lone && !unhooked(w))
+        ? []
+        : [{ out: w.guard.post === 'me', can: true }];
     controls.read(input, { bomb: false, pet: false }, now);
     if (now < stopUntil) return;
     const talk = chief?.mode === 'in';
@@ -466,11 +567,16 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     };
     step(w, walk, act, dt);
     for (const e of w.events) see(e);
-    if (pass === 3 && w.speed === 0 && !w.halt && w.raid !== 'on' && w.t > 1000)
+    if (trip.wagon && w.speed === 0 && !w.halt && w.raid !== 'on' && w.t > 1000)
       tip = { text: label('tip.wait'), until: now + 300 };
-    if (pass === 3 && w.raid === 'on' && w.guard.mode === 'vanish' && w.guard.until - w.t < 280)
+    if (
+      trip.voice === 3 &&
+      w.raid === 'on' &&
+      w.guard.mode === 'vanish' &&
+      w.guard.until - w.t < 280
+    )
       if (once('said.white')) say(2, 'kku.pet.3');
-    const wet = w.axle.y > MUD.y0 && w.axle.y < MUD.y1 && w.speed > 10;
+    const wet = inMud(w) && w.speed > 10;
     const last = tracks.at(-1);
     if (wet && (!last || Math.hypot(last.x - w.axle.x, last.y - w.axle.y) > 5))
       tracks.push({ ...w.axle, dir: w.dir, at: now });
@@ -496,7 +602,27 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       chief.y -= (60 * dt) / 1000;
       if (now - chief.at > 3000) chief = null;
     }
-    if (w.done) market();
+    // 숲 이름이 사라진 뒤에
+    if (trip.hint && leg === 0 && (!trip.roads[0]!.title || now - modeAt > BANNER_MS)) show('turn');
+    followPals(dt);
+    if (w.done) passed();
+  }
+
+  /** 나머지 펫은 수레 양옆 뒤를 따른다 */
+  function followPals(dt: number) {
+    const [c, s] = [Math.cos(w.dir), Math.sin(w.dir)];
+    for (const [i, p] of pals.entries()) {
+      const side = (i % 2 ? 1 : -1) * 30;
+      const back = 44 + Math.floor(i / 2) * 26;
+      const to = { x: w.axle.x - c * back + s * side, y: w.axle.y - s * back - c * side };
+      const d = Math.hypot(to.x - p.x, to.y - p.y);
+      p.moving = d > 3;
+      if (!p.moving) continue;
+      const k = Math.min(1, ((60 + d * 4) * dt) / 1000 / d);
+      if (Math.abs(to.x - p.x) > 2) p.face = to.x - p.x;
+      p.x += (to.x - p.x) * k;
+      p.y += (to.y - p.y) * k;
+    }
   }
 
   function update(dt: number, input: InputFrame, at: number) {
@@ -539,8 +665,8 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       canvas.height = Math.ceil(area.h * k);
       const c = canvas.getContext('2d')!;
       c.setTransform(k, 0, 0, k, -area.x * k, -area.y * k);
-      drawGround(c, map, SEASON, area);
-      drawRough(c);
+      drawGround(c, map, trip.season, area);
+      drawRough(c, trip.roads[leg]!.course);
       ground = { canvas, ...area, k };
     }
     const { canvas, x, y, w: gw, h: gh } = ground!;
@@ -600,8 +726,10 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
 
   function drawGuard(g: Ctx) {
     const { guard } = w;
-    if (guard.mode === 'vanish') return;
-    const pet = PETS[pass];
+    const pet = trip.guards[front];
+    if (!pet || guard.mode === 'none' || guard.mode === 'vanish') return;
+    // 멍에를 메고 있는 동안에는 끄는 모습 하나만
+    if (trip.lone && !unhooked(w)) return;
     const scared = guard.mode === 'cower';
     const x = guard.x + (scared || guard.mode === 'hang' ? Math.sin(now / 25) * 1.8 : 0);
     g.save();
@@ -636,7 +764,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       g.save();
       g.translate(th.x + sway, th.y - 34 - n * 15);
       g.rotate(sway / 16);
-      drawBundle(g, id);
+      drawBundle(g, id, 1, mark(id));
       g.restore();
     }
   }
@@ -648,7 +776,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       if (w.lift?.id === b.id) {
         // 던져 올린다
         const k = 1 - Math.max(0, w.lift.until - w.t) / 400;
-        const to = topOf({ ...w, wagon: pass === 3 }, w.stack.length);
+        const to = topOf({ ...w, wagon: trip.wagon !== null }, w.stack.length);
         x = b.x + (to.x - b.x) * k;
         y = b.y + (to.y - b.y) * k - Math.sin(k * Math.PI) * 60;
       } else {
@@ -670,7 +798,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       }
       g.save();
       g.translate(x, y);
-      drawBundle(g, b.id);
+      drawBundle(g, b.id, 1, mark(b.id));
       g.restore();
     }
     for (const l of w.loot) {
@@ -704,7 +832,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
 
   /** 화면 밖의 도둑과 수레를 가장자리에서 가리킨다 */
   function drawEdges(g: Ctx, view: Point) {
-    const mark = (p: Point, paint: () => void, color: string) => {
+    const point = (p: Point, paint: () => void, color: string) => {
       const [x, y] = [p.x - view.x, p.y - view.y];
       if (x > 8 && x < 352 && y > 20 && y < 560) return;
       const [bx, by] = [Math.min(332, Math.max(28, x)), Math.min(400, Math.max(60, y))];
@@ -728,12 +856,14 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     };
     for (const th of w.thieves)
       if (th.carry.length > 0 && th.mode !== 'gone')
-        mark(th, () => drawBundle(g, th.carry[0]!, 0.8), '#d43d3d');
+        point(th, () => drawBundle(g, th.carry[0]!, 0.8, mark(th.carry[0]!)), '#d43d3d');
     if (!w.me.holding)
-      mark(w.axle, () => textAt(g, label('cart'), 0, 0, 13, '#3b2a1e', false), '#2f6f8f');
+      point(w.axle, () => textAt(g, label('cart'), 0, 0, 13, '#3b2a1e', false), '#2f6f8f');
   }
 
   function drawPetButton(g: Ctx) {
+    const pet = trip.guards[0];
+    if (!pet || w.guard.mode === 'none' || (trip.lone && !unhooked(w))) return;
     const b = controls.mateSpot(0);
     const { guard } = w;
     const x = b.x + (now - noAt < 400 ? Math.sin((now - noAt) / 28) * 5 : 0);
@@ -748,8 +878,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     g.beginPath();
     g.arc(x, b.y, b.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * guard.hp);
     g.stroke();
-    const pet = PETS[pass];
-    if (pet.rank >= 3) drawPet(g, pet.emoji, x, b.y + 1, now, { size: 24, glow: pet.glow });
+    if ((pet.rank ?? 0) >= 3) drawPet(g, pet.emoji, x, b.y + 1, now, { ...pet, size: 24 });
     else textAt(g, pet.emoji, x, b.y + 1, 25, '#000', false);
     textAt(
       g,
@@ -775,7 +904,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       lift = 260 * (1 - Math.min(1, (t - BOSS.leap) / (BOSS.land - BOSS.leap))) ** 2;
     }
     shadow(g, chief.x, chief.y + 20, 20);
-    const card = plan.config.enemies.find((e) => e.id === 'foe.bandit_chief')!;
+    const card = taste!.config.enemies.find((e) => e.id === 'foe.bandit_chief')!;
     const go = chief.mode === 'out';
     foeAt(g, card, chief.x, chief.y - lift, 56, { step: go ? Math.sin(now / 60) : 0 });
   }
@@ -784,9 +913,17 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     const age = now - shake.at;
     const q = shake.k * Math.max(0, 1 - age / 260);
     const lean = calm ? 0 : 6 * Math.max(0, 1 - (now - nudge.at) / 300);
+    // 가는 쪽이 더 보이게. 굽이에서는 천천히 옮긴다
+    const look = {
+      x: EYE.x - Math.cos(w.dir) * EYE.ahead,
+      y: EYE.y - Math.sin(w.dir) * EYE.ahead,
+    };
+    eye ??= look;
+    eye.x += (look.x - eye.x) * 0.04;
+    eye.y += (look.y - eye.y) * 0.04;
     const cam = {
-      x: Math.max(0, Math.min(map.width - view.width, w.me.x - EYE.x)),
-      y: Math.max(0, Math.min(map.height - view.height, w.me.y - EYE.y)),
+      x: Math.max(0, Math.min(map.width - view.width, w.me.x - eye.x)),
+      y: Math.max(0, Math.min(map.height + UNDER - view.height, w.me.y - eye.y)),
     };
     // 두목이 뛰어내리는 자리를 본다
     if (chief?.mode === 'in') cam.y -= 40 * Math.min(1, (now - chief.at) / 500);
@@ -814,24 +951,32 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
         stack: w.stack,
         hop,
         tugged: w.thieves.some((th) => th.mode === 'grab' && th.clings),
-        wagon: pass === 3,
-        bell: pass === 3,
+        wagon: trip.wagon !== null,
+        bell: trip.bell,
         now,
+        mark,
       });
     // 뒤(위)에 있는 것부터
     const list: { y: number; paint: () => void }[] = [
       { y: w.axle.y, paint: cart },
       { y: w.guard.y, paint: () => drawGuard(g) },
     ];
-    if (pass === 3) {
+    for (const [i, p] of pals.entries()) {
+      const pet = trip.guards[(front + 1 + i) % trip.guards.length]!;
+      list.push({
+        y: p.y,
+        paint: () =>
+          drawPet(g, pet.emoji, p.x, p.y, now, { ...pet, face: p.face, moving: p.moving }),
+      });
+    }
+    const { wagon } = trip;
+    if (wagon && !unhooked(w)) {
       const pig = hauler(w);
       list.push({
         y: Math.max(pig.y, w.axle.y + 1),
         paint: () =>
-          drawPet(g, '🐖', pig.x, pig.y, now, {
-            size: 38,
-            glow: '#ff6b1a',
-            rank: 3,
+          drawPet(g, wagon.emoji, pig.x, pig.y, now, {
+            ...wagon,
             face: Math.cos(w.dir) || 1,
             moving: w.speed > 5,
           }),
@@ -840,7 +985,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     for (const p of map.props) {
       if (p.x < cam.x - 60 || p.x > cam.x + 420 || p.y < cam.y - 20 || p.y > cam.y + 760) continue;
       if (p.kind !== 'bamboo') {
-        list.push({ y: p.y, paint: () => drawProp(g, p, SEASON, now, 1.4) });
+        list.push({ y: p.y, paint: () => drawProp(g, p, trip.season, now, 1.4) });
         continue;
       }
       list.push({
@@ -897,7 +1042,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       textAt(g, o.text, o.x, o.y - t * 26, o.size * pop, o.color);
     }
     drawSaid(g, { ...box, y: box.y + 44 });
-    const alone = !w.me.holding && pass !== 3 && now - gripAt > 1500;
+    const alone = !w.me.holding && !trip.wagon && now - gripAt > 1500;
     if (
       alone &&
       !w.thieves.some((th) => awake(th) && Math.hypot(th.x - w.me.x, th.y - w.me.y) < 160)
@@ -911,15 +1056,17 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       g.restore();
     }
     g.restore();
+    paintAir(g, view, map, { cam, now, me: w.me, fire: null, ring: brawl ? 1 : 0 });
     drawEdges(g, cam);
     controls.draw(g, buttons());
     drawPetButton(g);
     if (tip && now < tip.until) pill(g, tip.text, 96);
     const since = now - modeAt;
-    if (w.t < BANNER_MS && since < BANNER_MS && pass === 3) {
+    const { title, sub } = trip.roads[leg]!;
+    if (w.t < BANNER_MS && since < BANNER_MS && title) {
       g.globalAlpha = Math.min(1, (BANNER_MS - since) / 300);
-      textAt(g, label(`pass.${pass}`), 180, 128, 30, '#3b2a1e');
-      textAt(g, label(`sub.${pass}`), 180, 158, 16, '#6b4520');
+      textAt(g, title, 180, 128, 30, '#3b2a1e');
+      textAt(g, sub ?? '', 180, 158, 16, '#6b4520');
       g.globalAlpha = 1;
     }
   }
@@ -938,7 +1085,7 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
       const crowd = [
         w.me,
         ...w.thieves.filter(awake),
-        topOf({ ...w, wagon: pass === 3 }, w.stack.length),
+        topOf({ ...w, wagon: trip.wagon !== null }, w.stack.length),
       ];
       for (const o of crowd)
         if (Math.abs(o.x - at.x) < 90 && Math.abs(o.y - at.y) < 100)
@@ -977,14 +1124,16 @@ export function createCartScene(plan: CartPlan, ctx: SceneContext<CartResult>): 
     }
   }
 
-  open(pass);
+  open(nth);
 
   return {
     update,
     render,
     currentResult: result,
     inspect: () => ({
-      pass,
+      pass: nth + 1,
+      leg,
+      field: map.id,
       mode,
       layers: mode === 'load' ? loading!.layers : w.stack.length,
       t: w.t,

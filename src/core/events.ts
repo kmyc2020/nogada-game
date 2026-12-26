@@ -236,6 +236,20 @@ export type GameEvent =
       /** 싣고 온 물건 수 */
       units: number;
     }
+  /** 수레 길(M9-84). to = 고개 너머 장이면 null, money = 돈주머니까지 */
+  | {
+      type: 'cart/finished';
+      from: string;
+      to: string | null;
+      done: boolean;
+      money: number;
+      sacks: number;
+      sold: { itemId: string; qty: number }[];
+      lost: { itemId: string; qty: number }[];
+      minutes: number;
+      /** 지금까지 가장 크게 번 나들이 */
+      best: boolean;
+    }
   | { type: 'day/settled'; report: DayReport }
   /** 필드(M8-08a). first = 처음 와 본 필드 */
   | { type: 'field/entered'; fieldId: string; from: string; first: boolean }

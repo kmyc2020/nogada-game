@@ -6,15 +6,16 @@ import { drawBubble } from '../../world/art';
 import { textAt } from '../duel/draw';
 import type { InputFrame, StageView } from '../engine/types';
 import { drawBundle, drawSideCart } from './art';
-import { WORTH, type Pass } from './world';
+import type { Trip } from './trip';
 
 const CART = { x: 196, y: 456 } as const;
 const PILE = { x: 62, y: 448 } as const;
 const GO = { x: 180, y: 590, w: 200, h: 56 } as const;
 const PORTER = { x: 318, y: 446 } as const;
 const HOP_MS = 300;
+/** 한 층의 높이. 많이 쌓는 수레에서는 낮아진다 */
 const ROW = 34;
-const LEAST = 3;
+const TALL = 280;
 
 export interface Loading {
   update(input: InputFrame, now: number): void;
@@ -23,22 +24,25 @@ export interface Loading {
 }
 
 export function createLoading(
-  pass: Pass,
-  start: number,
+  trip: Trip,
   label: (key: string) => string,
   go: (layers: number) => void,
 ): Loading {
+  const { goods } = trip;
+  const row = Math.min(ROW, TALL / goods.length);
+  const size = Math.max(1.15, (1.75 * row) / ROW);
+  let { start } = trip;
   let layers = 0;
   let at = -1e9;
   let shown = 0;
   let from: number | null = null;
   /** 내려놓는 중인 것 */
   let off: { id: number; at: number } | null = null;
-  const sum = () => WORTH.slice(0, layers).reduce((a, b) => a + b, 0);
-  const rowY = (i: number) => CART.y - 26 - i * ROW;
+  const sum = () => goods.slice(0, layers).reduce((a, b) => a + b.worth, 0);
+  const rowY = (i: number) => CART.y - 26 - i * row;
 
   function add(now: number) {
-    if (layers >= WORTH.length) return cue('no');
+    if (layers >= goods.length) return cue('no');
     layers += 1;
     at = now;
     cue('pick', layers * 2);
@@ -65,11 +69,12 @@ export function createLoading(
         return;
       }
       const target = sum();
-      shown += Math.sign(target - shown) * Math.min(Math.abs(target - shown), 5);
+      shown +=
+        Math.sign(target - shown) * Math.min(Math.abs(target - shown), Math.max(5, target / 40));
       const { pad } = input;
       if (!pad) return;
       const leave = () => {
-        if (layers >= LEAST) {
+        if (layers >= trip.least) {
           cue('good');
           go(layers);
         } else cue('no');
@@ -82,7 +87,9 @@ export function createLoading(
       for (const p of pad.pressed) {
         if (Math.abs(p.x - GO.x) <= GO.w / 2 && Math.abs(p.y - GO.y) <= GO.h / 2) return leave();
         const top =
-          layers > 0 && Math.abs(p.x - CART.x) < 40 && Math.abs(p.y - rowY(layers - 1)) < 18;
+          layers > 0 &&
+          Math.abs(p.x - CART.x) < 40 &&
+          Math.abs(p.y - rowY(layers - 1)) < row * 0.53;
         if (top) take(now);
         else if (p.y > 120 && p.y < 540 && p.x < 280) add(now);
       }
@@ -102,20 +109,21 @@ export function createLoading(
         g.arc(x, y, r, 0, Math.PI * 2);
         g.fill();
       }
-      textAt(g, label(`pass.${pass}`), 180, 44, 26, '#3b2a1e');
-      textAt(g, label(`sub.${pass}`), 180, 70, 15, '#6b4520');
-      textAt(g, `${label('total')} ${Math.round(shown)}${label('nyang')}`, 180, 108, 22, '#c26a00');
+      textAt(g, trip.title, 180, 44, 26, '#3b2a1e');
+      textAt(g, trip.sub, 180, 70, 15, '#6b4520');
+      textAt(g, `${label('total')} ${trip.money(Math.round(shown))}`, 180, 108, 22, '#c26a00');
 
       // 더미: 아직 안 실은 것
-      for (let i = WORTH.length - 1; i >= layers; i--) {
-        const n = WORTH.length - 1 - i;
+      for (let i = goods.length - 1; i >= layers; i--) {
+        const n = goods.length - 1 - i;
         g.save();
         g.translate(PILE.x + ((n % 3) - 1) * 30, PILE.y - Math.floor(n / 3) * 25);
-        drawBundle(g, i, 1.25);
+        drawBundle(g, i, 1.25, goods[i]!.mark);
         g.restore();
       }
       drawSideCart(g, CART.x, CART.y);
-      const wild = Math.max(0, layers - 4) * 1.1;
+      // 펫이 끄는 수레는 높이 쌓아도 덜 흔들린다
+      const wild = Math.max(0, layers - 4) * (trip.wagon ? 0.12 : 1.1);
       for (let i = 0; i < layers; i++) {
         const k = i === layers - 1 ? Math.min(1, (now - at) / HOP_MS) : 1;
         const sway = Math.sin(now / 300) * wild * (i / 6) ** 1.5 * 2.6;
@@ -126,7 +134,7 @@ export function createLoading(
           PILE.y + (y - PILE.y) * k - Math.sin(k * Math.PI) * 60,
         );
         g.rotate((sway * Math.PI) / 260);
-        drawBundle(g, i, 1.75);
+        drawBundle(g, i, size, goods[i]!.mark);
         g.restore();
       }
       if (off && now - off.at < HOP_MS) {
@@ -137,20 +145,20 @@ export function createLoading(
           CART.x + (PILE.x - CART.x) * k,
           y + (PILE.y - y) * k - Math.sin(k * Math.PI) * 40,
         );
-        drawBundle(g, off.id, 1.6);
+        drawBundle(g, off.id, size * 0.92, goods[off.id]!.mark);
         g.restore();
       }
       // 방금 올린 것의 값
       const age = (now - at) / 800;
       if (layers > 0 && age < 1) {
         g.globalAlpha = Math.min(1, (1 - age) * 2);
-        const size = 24 + layers * 2;
+        const big = 24 + Math.min(7, layers) * 2;
         textAt(
           g,
-          `+${WORTH[layers - 1]}`,
+          `+${trip.money(goods[layers - 1]!.worth)}`,
           CART.x + 64,
           rowY(layers - 1) - age * 26,
-          size,
+          big,
           '#e59a00',
         );
         g.globalAlpha = 1;
@@ -161,7 +169,7 @@ export function createLoading(
       g.scale(1.7, 1.7);
       drawFigure(g, { shirt: '#7a6a4a', hat: 'straw', beard: true }, { look: -1 });
       g.restore();
-      const word = layers >= 7 ? 'porter.7' : layers >= 5 ? 'porter.5' : null;
+      const word = trip.wagon ? null : layers >= 7 ? 'porter.7' : layers >= 5 ? 'porter.5' : null;
       if (word)
         drawBubble(g, label(word), PORTER.x - 8, PORTER.y - 50, {
           x: 0,
@@ -169,10 +177,12 @@ export function createLoading(
           w: view.width,
           h: view.height,
         });
-      if (pass === 1) drawPet(g, '🐶', 292, 500, now, { size: 30, face: -1 });
-      else drawPet(g, '🐕', 288, 494, now, { size: 48, face: -1 });
-      if (layers < LEAST || pass === 1) textAt(g, label('load'), 180, 530, 15, '#3b2a1e');
-      g.globalAlpha = layers >= LEAST ? 1 : 0.4;
+      for (const [i, pet] of trip.guards.slice(0, 3).entries()) {
+        const k = 1 + (pet.size - 24) * 0.06;
+        drawPet(g, pet.emoji, 292 - i * 46, 500 + i * 6, now, { ...pet, size: 30 * k, face: -1 });
+      }
+      if (layers < trip.least || trip.hint) textAt(g, label('load'), 180, 530, 15, '#3b2a1e');
+      g.globalAlpha = layers >= trip.least ? 1 : 0.4;
       g.fillStyle = '#f08c1a';
       g.beginPath();
       g.roundRect(GO.x - GO.w / 2, GO.y - GO.h / 2, GO.w, GO.h, 16);

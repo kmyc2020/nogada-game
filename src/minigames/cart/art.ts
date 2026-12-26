@@ -3,15 +3,16 @@ import type { Look } from '../../data/schema';
 import { drawFigure, shadow, type Ctx } from '../../gfx/figure';
 import type { Point } from '../../world/walk';
 import { textAt } from '../duel/draw';
-import { BRIDGE, DOWNHILL, MUD, STONES, UPHILL, type Thief } from './world';
+import { dirAt, middle, type Course } from './course';
+import type { Thief } from './world';
 
 const TAU = Math.PI * 2;
 export const CLOTHS = ['#c94f4f', '#3f8f6f', '#4b6a8a', '#c98a3a', '#7a4f8a'] as const;
 /** 한 층의 높이. 옆으로 밀리는 것은 11을 곱한다(막대 없이 이것만으로 기운 줄 안다) */
 const LAYER = 9;
 
-/** 매듭 묶은 보따리. 가운데가 (0,0) */
-export function drawBundle(g: Ctx, id: number, k = 1): void {
+/** 매듭 묶은 보따리. 가운데가 (0,0). mark = 안에 든 물건 */
+export function drawBundle(g: Ctx, id: number, k = 1, mark?: string): void {
   const color = CLOTHS[id % CLOTHS.length]!;
   const [w, h] = [28 * k, 20 * k];
   g.fillStyle = color;
@@ -37,6 +38,11 @@ export function drawBundle(g: Ctx, id: number, k = 1): void {
   g.beginPath();
   g.arc(0, -h / 2, 2.4 * k, 0, TAU);
   g.fill();
+  if (!mark) return;
+  g.beginPath();
+  g.arc(0, k, 8.5 * k, 0, TAU);
+  g.fill();
+  textAt(g, mark, 0, 1.5 * k, 12 * k, '#000', false);
 }
 
 export function drawBell(g: Ctx, k = 1): void {
@@ -70,6 +76,8 @@ export interface CartLook {
   wagon: boolean;
   bell: boolean;
   now: number;
+  /** 보따리에 든 물건의 그림 */
+  mark: (id: number) => string | undefined;
 }
 
 /** 수레의 맨 위 자리(던져 올린 것이 닿는 곳) */
@@ -148,7 +156,7 @@ export function drawCart(g: Ctx, c: CartLook): void {
     g.translate(p.x + tug + creak, p.y - c.hop * (1 + i * 0.12) - Math.abs(tug) * 0.8);
     const turn = (c.tilt * (i === last ? 0.5 : 0.25) * Math.PI) / 180;
     g.rotate(Math.sin(dir) * turn);
-    drawBundle(g, id);
+    drawBundle(g, id, 1, c.mark(id));
     g.restore();
   }
   if (c.wagon) {
@@ -170,52 +178,71 @@ export function drawCart(g: Ctx, c: CartLook): void {
 }
 
 /** 길 위의 것: 돌부리, 널빤지, 진창, 오르막·내리막의 쐐기 */
-export function drawRough(g: Ctx): void {
-  const mid = (r: { x0: number; x1: number; y0: number; y1: number }) => ({
-    x: (r.x0 + r.x1) / 2,
-    y: (r.y0 + r.y1) / 2,
-  });
-  const m = mid(MUD);
-  g.fillStyle = '#8a6a45';
-  g.beginPath();
-  g.ellipse(m.x, m.y, 50, 28, 0, 0, TAU);
-  g.fill();
-  g.fillStyle = '#775836';
-  for (const [x, y, r] of [
-    [-22, -6, 15],
-    [14, 6, 18],
-    [30, -9, 9],
-    [-8, 12, 9],
-  ] as const) {
+export function drawRough(g: Ctx, course: Course): void {
+  for (const zone of course.mud) {
+    const m = middle(zone);
+    g.save();
+    g.translate(m.x, m.y);
+    // 길을 가로질러 퍼진다
+    if (Math.abs(Math.cos(dirAt(course, zone))) > 0.5) g.rotate(Math.PI / 2);
+    g.fillStyle = '#8a6a45';
     g.beginPath();
-    g.ellipse(m.x + x, m.y + y, r, r * 0.5, 0, 0, TAU);
+    g.ellipse(0, 0, 50, 28, 0, 0, TAU);
     g.fill();
+    g.fillStyle = '#775836';
+    for (const [x, y, r] of [
+      [-22, -6, 15],
+      [14, 6, 18],
+      [30, -9, 9],
+      [-8, 12, 9],
+    ] as const) {
+      g.beginPath();
+      g.ellipse(x, y, r, r * 0.5, 0, 0, TAU);
+      g.fill();
+    }
+    g.restore();
   }
   g.strokeStyle = 'rgba(90,60,30,0.55)';
   g.lineWidth = 2;
-  for (let y = BRIDGE.y0 + 13; y < BRIDGE.y1; y += 13) {
+  for (const zone of course.bridges) {
     g.beginPath();
-    g.moveTo(BRIDGE.x0 + 2, y);
-    g.lineTo(BRIDGE.x1 - 2, y);
+    if (Math.abs(Math.cos(dirAt(course, zone))) > 0.5)
+      for (let x = zone.x0 + 13; x < zone.x1; x += 13) {
+        g.moveTo(x, zone.y0 + 2);
+        g.lineTo(x, zone.y1 - 2);
+      }
+    else
+      for (let y = zone.y0 + 13; y < zone.y1; y += 13) {
+        g.moveTo(zone.x0 + 2, y);
+        g.lineTo(zone.x1 - 2, y);
+      }
     g.stroke();
   }
   g.lineWidth = 4;
   g.lineJoin = 'round';
-  for (const [zone, up] of [
-    [UPHILL, true],
-    [DOWNHILL, false],
-  ] as const) {
-    const { x } = mid(zone);
-    g.strokeStyle = 'rgba(120,85,45,0.5)';
-    for (let y = zone.y0 + 16; y < zone.y1; y += 26) {
+  g.strokeStyle = 'rgba(120,85,45,0.5)';
+  // 쐐기는 높은 쪽을 가리킨다
+  for (const [zones, turn] of [
+    [course.up, 0],
+    [course.down, Math.PI],
+  ] as const)
+    for (const zone of zones) {
+      const m = middle(zone);
+      const dir = dirAt(course, zone);
+      const long = Math.abs(Math.cos(dir)) > 0.5 ? zone.x1 - zone.x0 : zone.y1 - zone.y0;
+      g.save();
+      g.translate(m.x, m.y);
+      g.rotate(dir + turn);
       g.beginPath();
-      g.moveTo(x - 13, y + (up ? 5 : -5));
-      g.lineTo(x, y + (up ? -5 : 5));
-      g.lineTo(x + 13, y + (up ? 5 : -5));
+      for (let x = -long / 2 + 16; x < long / 2; x += 26) {
+        g.moveTo(x - 5, -13);
+        g.lineTo(x + 5, 0);
+        g.lineTo(x - 5, 13);
+      }
       g.stroke();
+      g.restore();
     }
-  }
-  for (const { x, y } of STONES) {
+  for (const { x, y } of course.stones) {
     shadow(g, x, y + 4, 12);
     g.fillStyle = '#8d8a82';
     g.beginPath();
@@ -245,7 +272,8 @@ const LOOKS: Record<Thief['who'], { look: Look; sx: number; sy: number }> = {
 export function drawThief(g: Ctx, th: Thief, now: number): void {
   const { look, sx, sy } = LOOKS[th.who];
   const { mode } = th;
-  const goes = (mode === 'come' || mode === 'haul' || mode === 'flee') && !th.nap;
+  const goes =
+    (mode === 'come' || mode === 'haul' || mode === 'flee' || mode === 'push') && !th.nap;
   const pace = th.who === 'sal' ? 45 : 90;
   const step = goes ? Math.sin(now / pace) : mode === 'bit' ? Math.sin(now / 40) : 0;
   const sway = th.who === 'deop' && goes ? Math.sin(now / 90) * 3 : 0;
@@ -267,7 +295,11 @@ export function drawThief(g: Ctx, th: Thief, now: number): void {
     g.lineTo(22, -10);
     g.stroke();
   }
-  g.scale(sx, sy);
+  // 납작 엎드려 절한다 / 등을 숙이고 민다
+  const deep = mode === 'bow' ? 0.5 + Math.abs(Math.sin(now / 260)) * 0.12 : 1;
+  if (mode === 'bow') g.translate(0, 9);
+  if (mode === 'push') g.rotate(Math.cos(th.dir) * 0.35);
+  g.scale(sx * (mode === 'bow' ? 1.15 : 1), sy * deep);
   g.translate(0, nod);
   drawFigure(g, look, {
     look: Math.cos(th.dir),
@@ -275,7 +307,7 @@ export function drawThief(g: Ctx, th: Thief, now: number): void {
     blink: th.nap || (th.who === 'kku' && Math.floor(now / 160) % 3 > 0) || mode === 'fly',
   });
   g.restore();
-  if (mode === 'windup' || (th.who === 'deop' && mode !== 'fly' && mode !== 'flee')) {
+  if (mode === 'windup' || (th.who === 'deop' && !['fly', 'flee', 'bow', 'push'].includes(mode))) {
     // 몽둥이
     const k = mode === 'windup' ? 1 - Math.max(0, (th.until - now) / 700) : 0;
     g.save();
@@ -297,7 +329,7 @@ export function drawThief(g: Ctx, th: Thief, now: number): void {
     }
   }
   if (th.nap) textAt(g, 'z', th.x + 12 + Math.sin(now / 200) * 2, th.y - 30, 15, '#4b6a8a');
-  if (mode === 'flee')
+  if (mode === 'flee' || mode === 'bow')
     for (const s of [-1, 1]) {
       g.fillStyle = '#74c0fc';
       g.beginPath();

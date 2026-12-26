@@ -16,8 +16,9 @@ const BELL_CRY = 900;
 const HOLD_MS = 3000;
 const CART = { x: 92, y: 408 } as const;
 const JAR = { x: 180, y: 590, w: 150, h: 104 } as const;
-/** 동전 한 줄의 값과 한 줄에 놓이는 수 */
+/** 동전 한 줄의 값(많이 벌면 늘어난다)과 한 줄에 놓이는 수 */
 const ROW_WORTH = 60;
+const MOST_ROWS = 16.5;
 const PER_ROW = 9;
 const CROWD = [
   { x: 176, y: 262, shirt: '#8c5a8a', hat: 'none' },
@@ -34,6 +35,7 @@ export interface Good {
   id: number;
   worth: number;
   big: boolean;
+  mark?: string | undefined;
 }
 export interface Arrival {
   update(input: InputFrame, now: number): void;
@@ -46,6 +48,7 @@ export function createArrival(
   lost: number,
   bonus: number,
   pig: boolean,
+  money: (n: number) => string,
   label: (key: string) => string,
   end: () => void,
 ): Arrival {
@@ -53,8 +56,11 @@ export function createArrival(
   const small = goods.filter((o) => !o.big);
   const bell = goods.find((o) => o.big);
   const total = goods.reduce((sum, o) => sum + o.worth, 0) + bonus;
-  const bellAt = START_MS + small.length * EACH_MS + BELL_WAIT;
-  const doneAt = bell ? bellAt + BELL_CRY + 1300 : START_MS + small.length * EACH_MS + 900;
+  const each = Math.min(EACH_MS, 2800 / Math.max(1, small.length));
+  const gap = Math.min(26, 230 / Math.max(1, small.length));
+  const rowWorth = Math.max(ROW_WORTH, total / MOST_ROWS);
+  const bellAt = START_MS + small.length * each + BELL_WAIT;
+  const doneAt = bell ? bellAt + BELL_CRY + 1300 : START_MS + small.length * each + 900;
   let from: number | null = null;
   /** 건너뛴 만큼 */
   let skip = 0;
@@ -72,7 +78,7 @@ export function createArrival(
       const t = at(now);
       const press =
         (input.pad?.pressed.length ?? 0) > 0 || input.pad?.keyPressed.includes('attack');
-      while (sold < small.length && t >= START_MS + sold * EACH_MS) {
+      while (sold < small.length && t >= START_MS + sold * each) {
         cue('coin', sold);
         sold += 1;
       }
@@ -145,17 +151,17 @@ export function createArrival(
       for (const [i, o] of small.entries()) {
         if (i < sold) continue;
         g.save();
-        g.translate(CART.x, CART.y - base - (small.length - 1 - i) * 26);
-        drawBundle(g, o.id, 1.45);
+        g.translate(CART.x, CART.y - base - (small.length - 1 - i) * gap);
+        drawBundle(g, o.id, 1.45, o.mark);
         g.restore();
       }
       // 튀어 올라 손님에게 가는 것과, 돈통으로 오는 동전
       let earned = Math.min(bonus, bonus * (t / START_MS));
       for (const [i, o] of small.entries()) {
-        const age = t - START_MS - i * EACH_MS;
+        const age = t - START_MS - i * each;
         if (age < 0) continue;
         const who = CROWD[(i * 3 + 1) % CROWD.length]!;
-        const y0 = CART.y - base - (small.length - 1 - i) * 26;
+        const y0 = CART.y - base - (small.length - 1 - i) * gap;
         if (age < 300) {
           const k = age / 300;
           g.save();
@@ -164,7 +170,7 @@ export function createArrival(
             y0 + (who.y - 20 - y0) * k - Math.sin(k * Math.PI) * 90,
           );
           g.rotate(k * Math.PI * 2);
-          drawBundle(g, o.id, 1.3);
+          drawBundle(g, o.id, 1.3, o.mark);
           g.restore();
         }
         earned += o.worth * Math.min(1, Math.max(0, (age - 200) / COIN_MS));
@@ -207,7 +213,7 @@ export function createArrival(
       g.restore();
       const pop = t >= doneAt ? 1 + 0.25 * Math.max(0, 1 - (t - doneAt) / 260) : 1;
       const shown = t >= doneAt ? total : Math.round(earned);
-      textAt(g, label('earned').replace('{n}', String(shown)), 180, 74, 40 * pop, '#e59a00');
+      textAt(g, money(shown), 180, 74, 40 * pop, '#e59a00');
     },
   };
 
@@ -237,7 +243,7 @@ export function createArrival(
   }
   function jar(g: Ctx, n: number) {
     const { x, y, w, h } = JAR;
-    const rows = n / ROW_WORTH;
+    const rows = n / rowWorth;
     g.fillStyle = '#6b4520';
     g.beginPath();
     g.roundRect(x - w / 2, y - h / 2, w, h, 12);

@@ -3935,6 +3935,7 @@ export const placeWindowSchema = z.strictObject({
     'watch',
     'exams',
     'museum',
+    'cart',
   ]),
   site: contentId.optional(),
 });
@@ -3955,6 +3956,8 @@ export const placeSchema = z.strictObject({
       'bank',
       'stall',
       'cart',
+      // 끌고 나가는 수레(M9-84)
+      'wagon',
       'board',
       'gate',
       'cave',

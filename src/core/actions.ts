@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { CartReport } from './cart';
 import type { FeastPlan } from './feast';
 import type { FrostNews } from './frostState';
 import type { Cheat } from './cheats';
@@ -125,6 +126,8 @@ export type Action =
   | { type: 'grade/promote' }
   /** 다른 지역으로 떠난다(M4-01): 지금 창고에서 고른 짐을 싣고, 시간과 운임을 쓴다 */
   | { type: 'travel/go'; to: string; cargo?: CargoLot[] }
+  /** 수레 길을 마쳤다(M9-84). 판이 끝난 뒤 한 번. 떠나기 전 상태에서 다시 셈한다 */
+  | ({ type: 'cart/finish' } & CartReport)
   /**
    * 필드 (M8-08a). enter = 마을 문을 나선다(먹을 것·화약을 챙겨서), go = 이어진 필드나 마을로 걷는다,
    * fight·door = 적·우두머리와 싸운 결과, pick = 줍기, meet = 만난 동물에게 먹이, rest = 모닥불에서 쉬기,

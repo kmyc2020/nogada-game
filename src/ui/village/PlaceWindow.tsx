@@ -34,6 +34,7 @@ import { MarketWindow } from '../windows/market';
 import { ShopWindow } from '../windows/shop';
 import { SmithWindow } from '../windows/smith';
 import { ToolsWindow } from '../windows/tools';
+import { CartWindow } from '../windows/cart';
 import { TravelWindow } from '../windows/travel';
 import { WaystoneWindow } from '../windows/waystone';
 import { WorkersWindow } from '../windows/workers';
@@ -79,6 +80,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   watch: WatchWindow,
   exams: ExamsWindow,
   museum: MuseumWindow,
+  cart: CartWindow,
 };
 
 const NO_PETS: string[] = [];

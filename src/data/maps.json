@@ -426,6 +426,40 @@
           }
         },
         {
+          "id": "place.cart",
+          "name": "수레 터",
+          "emoji": "🛒",
+          "window": {
+            "type": "cart"
+          },
+          "at": [870, 556],
+          "art": {
+            "kind": "wagon",
+            "x": 842,
+            "y": 500,
+            "w": 56,
+            "h": 42
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe3b4",
+            "shelf": ["🐟", "🌾", "🪵", "🍯"]
+          },
+          "keeper": {
+            "name": "백근",
+            "look": {
+              "shirt": "#7a6a4a",
+              "hat": "straw",
+              "beard": true
+            },
+            "lines": [
+              "높이 쌓을수록 남는 장사지. 안 쏟으면 말이야.",
+              "고개 너머 장은 여기보다 후하게 쳐준다네.",
+              "도적 셋이 나온다니 손을 놓을 줄도 알아야 해."
+            ]
+          }
+        },
+        {
           "id": "place.market",
           "name": "장터",
           "emoji": "🏪",
@@ -2231,6 +2265,35 @@
           }
         },
         {
+          "id": "place.sol_cart",
+          "name": "솔재 수레 터",
+          "emoji": "🛒",
+          "window": {
+            "type": "cart"
+          },
+          "at": [304, 880],
+          "art": {
+            "kind": "wagon",
+            "x": 276,
+            "y": 822,
+            "w": 56,
+            "h": 42
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe0c0",
+            "shelf": ["🐟", "🌾", "🪵", "🍯"]
+          },
+          "keeper": {
+            "name": "수레지기",
+            "look": {
+              "shirt": "#6a7a4a",
+              "hat": "scarf"
+            },
+            "lines": ["나루까지 숲이 셋일세. 내리막을 조심하게.", "빈 수레로 돌아가면 손해 아닌가."]
+          }
+        },
+        {
           "id": "place.sol_smith",
           "name": "솔재 대장장이",
           "emoji": "⚒️",
@@ -3162,6 +3225,35 @@
             "back": "sea",
             "wall": "#5f7f96",
             "shelf": []
+          }
+        },
+        {
+          "id": "place.isl_cart",
+          "name": "섬 수레 터",
+          "emoji": "🛒",
+          "window": {
+            "type": "cart"
+          },
+          "at": [256, 698],
+          "art": {
+            "kind": "wagon",
+            "x": 228,
+            "y": 640,
+            "w": 56,
+            "h": 42
+          },
+          "scene": {
+            "back": "road",
+            "wall": "#cfe6ee",
+            "shelf": ["🐟", "🌾", "🪵", "🍯"]
+          },
+          "keeper": {
+            "name": "수레지기",
+            "look": {
+              "shirt": "#4a7a8a",
+              "hat": "straw"
+            },
+            "lines": ["굴속은 어두워. 돌부리를 잘 보게.", "뭍에서는 섬 물건이 귀하지."]
           }
         },
         {

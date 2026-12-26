@@ -58,6 +58,7 @@ const HEARD: readonly (readonly [Cue, readonly GameEvent['type'][]])[] = [
     'coin',
     [
       'market/sold',
+      'cart/finished',
       'market/bought',
       'tool/bought',
       'supply/bought',

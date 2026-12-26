@@ -33,7 +33,7 @@ import { createMemoryStore } from '../../store/storage';
 import { GameContext } from '../../store/useGame';
 import { open } from '../router';
 import { CASES } from '../../core/courtCases';
-import { walkWorldTo } from '../testHooks';
+import { installTestHooks, walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
 import { neighborGoal } from '../../world/scene';
@@ -674,6 +674,30 @@ const PRESETS: Record<string, Preset> = {
       s.workers.nextId = 4;
     },
   },
+  // 창고에 물건이 있는 장돌뱅이. 수레 터 창이 열린 채(M9-84)
+  haul: {
+    place: 'place.cart',
+    prepare(s, data) {
+      haulGoods(s, data);
+      const own = addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 12) });
+      s.pets.with = [own.no];
+    },
+  },
+  // 달구지와 펫 둘. 숲 셋을 지나 솔재까지 간다
+  'haul.pet': {
+    place: 'place.cart',
+    prepare(s, data) {
+      haulGoods(s, data);
+      s.player.gradeId = 'grade.g6';
+      s.tools.owned.push('tool.carrier.cart', 'tool.vehicle.handcart', 'tool.vehicle.oxcart');
+      s.explore['trail.grotto'] = { trips: 1, best: 4, dry: 0, wins: 1, tired: 0 };
+      s.pets.with = (['pet.goat', 'pet.badger'] as const).map((kind) => {
+        const own = addPet(s, data, kind, { exp: xpForLevel(data, 20) });
+        own.cap = 3;
+        return own.no;
+      });
+    },
+  },
   // 다 지은 큰장. 여섯 자리에 장사꾼이 앉아 있다(M9-30f)
   grand: {
     place: 'place.grand',
@@ -958,6 +982,17 @@ const courtTry = (name: string): Preset => {
   };
 };
 
+function haulGoods(s: GameState, data: GameData) {
+  s.player.gradeId = 'grade.g3';
+  s.stats['cart.last'] = 0;
+  for (const [id, n] of [
+    ['fish.mackerel', 60],
+    ['crop.cucumber', 40],
+    ['wood.pine', 30],
+  ] as const)
+    if (data.itemById[id]) addToInventory(s.inventory, id, n);
+}
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
@@ -993,6 +1028,7 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
       createNewGame: make,
     };
   }, []);
+  useEffect(() => installTestHooks(context.game), []);
   useEffect(() => {
     if (preset.place) open({ kind: 'at', placeId: preset.place });
     const { visit } = preset;

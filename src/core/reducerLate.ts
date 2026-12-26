@@ -58,6 +58,8 @@ import {
 } from './feud';
 import { newNicknames } from './nicknames';
 import { noteSaid } from './talk';
+import { cartData } from '../data/cart';
+import { CART_MARKET, cartBlock, cartRoutes, packCart, sackOf } from './cart';
 import { cardBlock, cardRival, isDeckReady } from './cards';
 import { examBlock } from './exams';
 import { giveBlock, givenNow, nextNight, WATCH_LIGHTS, watchBlock, watchLevel } from './watchNight';
@@ -1206,6 +1208,87 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       hours: plan.hours,
       fare: plan.fare,
       units,
+    });
+  },
+  'cart/finish': (draft, report, ctx) => {
+    const { data, before } = ctx;
+    const { to, cart, layers, kept, sacks, done } = report;
+    const block = cartBlock(before, data, to, cart);
+    if (block) return ctx.reject(block);
+    const route = cartRoutes(before, data).find((r) => r.to === to)!;
+    const most = cartData.carts.find((c) => c.id === cart)!.layers;
+    const loaded = packCart(before, data, route, most, report.items).slice(0, layers);
+    const whole = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    if (
+      !whole(layers, loaded.length) ||
+      layers === 0 ||
+      !whole(sacks, cartData.sack.most) ||
+      new Set(kept).size !== kept.length ||
+      !kept.every((i) => whole(i, layers - 1))
+    )
+      return ctx.reject('invalid-result');
+    const sold = done ? loaded.filter((_, i) => kept.includes(i)) : [];
+    const lost = loaded.filter((_, i) => !kept.includes(i));
+    // 도중에 돌아왔으면 안 뺏긴 것은 창고에 그대로 있다
+    for (const b of [...sold, ...lost])
+      removeFromInventory(
+        draft.inventory,
+        b.itemId,
+        b.qty,
+        (l) => l.age === b.age && l.quality === b.quality,
+      );
+    for (const b of sold) {
+      addSalePressure(draft, data, route.region, b.itemId, b.qty);
+      recordCraftSale(draft, data, b.itemId, b.qty);
+      draft.stats[`sold.${b.itemId}`] = (draft.stats[`sold.${b.itemId}`] ?? 0) + b.qty;
+    }
+    const goods = sold.reduce((n, b) => n + b.worth, 0);
+    const bags = sacks * sackOf(loaded.reduce((n, b) => n + b.worth, 0));
+    const money = goods + bags;
+    earn(draft, money);
+    const minutes = spendMinutes(
+      draft,
+      data,
+      done ? route.minutes : Math.round(route.minutes * cartData.quit),
+    );
+    const count = (id: string, n: number) => (draft.stats[id] = (draft.stats[id] ?? 0) + n);
+    count('income.market', goods);
+    count(
+      'sold.units',
+      sold.reduce((n, b) => n + b.qty, 0),
+    );
+    count('cart.tries', 1);
+    // 다음에도 그 수레에 그만큼 올려 준다
+    draft.stats['cart.last'] = cartData.carts.findIndex((c) => c.id === cart);
+    draft.stats['cart.layers'] = layers;
+    count('cart.sacks', sacks);
+    const best = done && money > (before.stats['cart.best'] ?? 0);
+    if (done) {
+      count('cart.trips', 1);
+      count('cart.earned', money);
+      if (best) draft.stats['cart.best'] = money;
+    }
+    const region = done && to !== CART_MARKET ? to : null;
+    if (region) {
+      arriveAt(draft, data, region);
+      count('travel.trips', 1);
+    }
+    const units = (list: typeof loaded) => {
+      const all = new Map<string, number>();
+      for (const b of list) all.set(b.itemId, (all.get(b.itemId) ?? 0) + b.qty);
+      return [...all].map(([itemId, qty]) => ({ itemId, qty }));
+    };
+    ctx.emit({
+      type: 'cart/finished',
+      from: before.player.regionId,
+      to: region,
+      done,
+      money,
+      sacks: bags,
+      sold: units(sold),
+      lost: units(lost),
+      minutes,
+      best,
     });
   },
   'field/go': (draft, { to }, ctx) => {

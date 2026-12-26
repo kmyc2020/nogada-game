@@ -273,6 +273,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return data.cooking.unlock;
     case 'exams':
       return { grade: data.exams.grade };
+    case 'cart':
+      return data.fieldById['field.bamboo']!.unlock;
     case 'watch':
       return { grade: data.watch.grade };
     case 'shop':

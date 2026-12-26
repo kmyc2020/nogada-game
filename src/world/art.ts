@@ -970,6 +970,36 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       }
       break;
     }
+    case 'wagon': {
+      ground();
+      // 채를 땅에 내려놓은 두 바퀴 수레와 보따리 셋
+      const deck = bottom - 20;
+      g.strokeStyle = '#7d5128';
+      g.lineWidth = 4;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(a.x + 14, deck + 5);
+      g.lineTo(a.x - 9, bottom - 1);
+      g.stroke();
+      place.scene.shelf.slice(0, 3).forEach((e, i) => {
+        const x = a.x + 16 + [0, 24, 12][i]!;
+        const y = deck - [10, 10, 25][i]!;
+        box(g, x, y, 23, 16, 5, ['#c94f4f', '#4b6a8a', '#3f8f6f'][i]!);
+        emoji(g, e, x + 11.5, y + 12, 10);
+      });
+      box(g, a.x + 8, deck, a.w - 8, 9, 3, '#a9743f');
+      for (const [r, tone] of [
+        [12, '#5b3a1c'],
+        [8.5, '#c99a5b'],
+        [3, '#5b3a1c'],
+      ] as const) {
+        g.fillStyle = tone;
+        g.beginPath();
+        g.arc(a.x + a.w / 2 + 5, bottom - 9, r, 0, 7);
+        g.fill();
+      }
+      break;
+    }
     case 'stall':
     case 'cart': {
       ground();

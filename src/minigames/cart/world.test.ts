@@ -2,19 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../../data';
 import { fieldWalk } from '../field/map';
-import {
-  HITCH,
-  IDLE,
-  onRoute,
-  ROUTE,
-  startWorld,
-  step,
-  type CartEvent,
-  type CartInput,
-  type World,
-} from './world';
+import { COURSES, onCourse } from './course';
+import { HITCH, IDLE, startWorld, step, type CartEvent, type CartInput, type World } from './world';
 
 const DT = 1000 / 60;
+const COURSE = COURSES['field.bamboo']!;
+const ROUTE = COURSE.route;
+const onRoute = (d: number) => onCourse(COURSE, d);
 const map = fieldWalk(
   getGameData().fields.fields.find((f) => f.id === 'field.bamboo')!,
   7,

@@ -2,11 +2,35 @@
  * 수레 길의 규칙(M9-84): 끌기와 기울기, 보따리, 길의 거침새, 도적 삼 형제, 지키는 펫. 그림·소리 없음.
  * 숫자는 손으로 정한 시작값이다(docs/design/jobs/cart.md §2). 거리는 px, 때는 ms, 기울기는 도.
  */
-import { slide, type Point } from '../../world/walk';
+import { canStand, CELL, nearestFree, slide, type Point } from '../../world/walk';
 import type { FieldWalk } from '../field/map';
 import { launch, roll, type Bowl } from '../horde/bowl';
+import { alongOf, COURSES, dirAt, longOf, onCourse, type Course, type Zone } from './course';
 
 export type Pass = 1 | 2 | 3;
+/**
+ * 지키는 펫이 하는 짓(WORK 4.4). 없음 / 벌벌: 두 대 맞고 달아난다 / 버팀: 물고 매달린다 /
+ * 막아 냄: 하나를 날리고 수레 앞에 버틴다 / 쓸어버림: 셋을 숲 밖으로 / 절함: 도적이 절하고 수레를 민다
+ */
+export type Power = 'none' | 'cower' | 'hold' | 'block' | 'sweep' | 'bow';
+export interface RoadSetup {
+  course: Course;
+  /** 아래에서 위로, 보따리의 값 */
+  worth: readonly number[];
+  /** 보따리의 번호. 앞 숲에서 이어 올 때만 */
+  ids?: readonly number[];
+  power: Power;
+  /** 펫이 끈다. 나는 손이 빈다 */
+  wagon: boolean;
+  /** 끄는 펫이 혼자 지키기까지 한다. 습격 동안 수레가 선다 */
+  lone?: boolean;
+  /** 도둑이 낑낑대는 시간. null이면 아무도 안 나온다 */
+  grabMs: number | null;
+  /** 내가 날린 도둑도 돈주머니를 떨군다 */
+  sacks: boolean;
+  /** 맨 아래의 큰 물건과, 마지막 굽이에서 기다리는 두목(첫 판의 셋째 길) */
+  bell: boolean;
+}
 export interface CartInput {
   mx: number;
   my: number;
@@ -56,6 +80,8 @@ export interface Thief {
     | 'bit'
     | 'fly'
     | 'flee'
+    | 'bow'
+    | 'push'
     | 'gone';
   until: number;
   hits: number;
@@ -72,19 +98,32 @@ export interface Guard {
   moving: boolean;
   post: 'cart' | 'me';
   hp: number;
-  mode: 'walk' | 'bark' | 'cower' | 'chase' | 'hang' | 'vanish' | 'pounce';
+  mode: 'walk' | 'bark' | 'cower' | 'chase' | 'hang' | 'vanish' | 'pounce' | 'none';
   until: number;
   /** 다시 물 수 있는 때 */
   next: number;
   on: number | null;
 }
 export type CartEvent =
-  | { type: 'stone' | 'plank' | 'creak' | 'rustle' | 'out' | 'bark' | 'cower' | 'no' | 'vanish' }
+  | {
+      type:
+        | 'stone'
+        | 'plank'
+        | 'creak'
+        | 'rustle'
+        | 'out'
+        | 'bark'
+        | 'cower'
+        | 'no'
+        | 'vanish'
+        | 'bow'
+        | 'push';
+    }
   | { type: 'spill' | 'pick' | 'lift' | 'lost' | 'dropped'; id: number; x: number; y: number }
   | { type: 'grip'; on: boolean }
   | { type: 'swing'; heavy: boolean }
   | { type: 'roll' | 'whack' | 'bonk' | 'yelp' | 'boss' | 'post' | 'sack' }
-  | { type: 'grab' | 'haul' | 'hang' | 'nip'; i: number }
+  | { type: 'grab' | 'haul' | 'hang' | 'nip' | 'shove'; i: number }
   | { type: 'hit'; i: number; x: number; y: number }
   | { type: 'fly'; i: number; n: number; x: number; y: number }
   | { type: 'pounce'; i: number; n: number; x: number; y: number; dir: number }
@@ -92,7 +131,10 @@ export type CartEvent =
 
 export interface World {
   t: number;
-  pass: Pass;
+  set: RoadSetup;
+  /** 습격이 벌어지는 자리: 길을 따라 간 거리, 길이 가는 쪽 */
+  ambush: { d: number; dir: number } & Point;
+  long: number;
   me: Point & {
     dir: number;
     moving: boolean;
@@ -144,34 +186,20 @@ export const SPILL_AT = 26;
 export const CREAK_AT = 20;
 export const PICK_REACH = 28;
 export const GRIP_REACH = 30;
-export const STONES: readonly Point[] = [
-  { x: 470, y: 1330 },
-  { x: 494, y: 1262 },
-  { x: 468, y: 1180 },
-];
-export const BRIDGE = { x0: 448, x1: 512, y0: 1004, y1: 1082 } as const;
-export const MUD = { x0: 430, x1: 530, y0: 905, y1: 960 } as const;
-export const UPHILL = { x0: 440, x1: 520, y0: 520, y1: 640 } as const;
-export const DOWNHILL = { x0: 612, x1: 664, y0: 140, y1: 380 } as const;
-/** 길의 가운데 줄 */
-export const ROUTE: readonly Point[] = [
-  { x: 480, y: 1440 },
-  { x: 480, y: 425 },
-  { x: 638, y: 425 },
-  { x: 638, y: 60 },
-];
-const GOAL_Y = 72;
+/** 길 끝을 이만큼 남기고 닿은 것으로 친다 */
+const GOAL = 12;
 const RUN_PULL = 1.6;
 const RUN_FREE = 1.9;
 /** 멈추고 빨라지는 데 걸리는 시간 */
 const EASE_MS = 150;
-const WAGON = { speed: 130, near: 160, far: 230, sway: 0.4 } as const;
-const RAID_Y = 900;
+const WAGON = { speed: 130, near: 160, far: 230, sway: 0.4, most: 0.74 } as const;
 const RAID_MS = 45_000;
 const RUSTLE_MS = 700;
 const GRAB_REACH = 26;
 /** 첫 길에서는 손이 빠르다. 한 번은 털려 봐야 셋째 길이 통쾌하다 */
 const GRAB_MS = { 1: 800, 2: 1200, 3: 1200 } as const;
+/** 습격 자리에서 이만큼 달아나면 놓친 것이다 */
+const LOST_AT = 470;
 export const GRAB_EVERY = 4000;
 const FAR = 200;
 const DIZZY_MS = 1600;
@@ -183,6 +211,10 @@ export const CHARGE_MS = 550;
 const SWING_MS = 420;
 const ROLL_MS = 280;
 const LIFT_MS = 400;
+/** 절한 도적들이 뒤에서 밀어 준다 */
+const PUSH = 1.35;
+const BOW_MS = 2600;
+const BLOCK_MS = 1500;
 const VANISH_MS = 500;
 const POUNCE_MS = 600;
 /** 날아가기까지 맞는 수. 맏이는 덩치라 어질하지도 않는다. 세게 한 대면 누구든 날아간다 */
@@ -191,38 +223,48 @@ const PACES = { deop: [110, 110], sal: [130, 165], kku: [110, 150] } as const;
 
 export const paceOf = (layers: number) => 150 * (1 - 0.06 * layers);
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-const inside = (p: Point, r: { x0: number; x1: number; y0: number; y1: number }) =>
-  p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+const within = (p: Point, r: Zone) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+const inside = (p: Point, list: readonly Zone[]) => list.find((z) => within(p, z));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** 길을 따라 d만큼 간 자리 */
-export function onRoute(d: number): Point {
-  let left = d;
-  for (let i = 1; i < ROUTE.length; i++) {
-    const [a, b] = [ROUTE[i - 1]!, ROUTE[i]!];
-    const len = far(a, b);
-    if (left <= len)
-      return { x: a.x + ((b.x - a.x) * left) / len, y: a.y + ((b.y - a.y) * left) / len };
-    left -= len;
-  }
-  return { ...ROUTE.at(-1)! };
-}
-export const ROUTE_LONG = ROUTE.slice(1).reduce((sum, p, i) => sum + far(ROUTE[i]!, p), 0);
-/** 둘째 굽이를 막 돈 자리 */
-const BOSS_AT = ROUTE_LONG - far(ROUTE[2]!, ROUTE[3]!);
+const BAMBOO = COURSES['field.bamboo']!;
+const POWERS = { 1: 'cower', 2: 'hold', 3: 'sweep' } as const;
+/** 첫 판의 세 길 */
+export const passSetup = (pass: Pass, layers: number): RoadSetup => ({
+  course: BAMBOO,
+  worth: WORTH.slice(0, layers),
+  power: POWERS[pass],
+  wagon: pass === 3,
+  grabMs: GRAB_MS[pass],
+  sacks: false,
+  bell: pass === 3,
+});
+export const startWorld = (pass: Pass, layers: number): World => startRoad(passSetup(pass, layers));
 
-export function startWorld(pass: Pass, layers: number): World {
-  const at = ROUTE[0]!;
-  const bundles: Bundle[] = Array.from({ length: layers }, (_, id) => ({
-    id,
-    worth: WORTH[id]!,
+export function startRoad(set: RoadSetup): World {
+  const { course, wagon } = set;
+  const at = course.route[0]!;
+  const { dir } = alongOf(course, onCourse(course, 1));
+  const back = (d: number): Point => ({
+    x: at.x - Math.cos(dir) * d,
+    y: at.y - Math.sin(dir) * d,
+  });
+  /** 길 왼쪽으로 s만큼 비켜선 자리 */
+  const aside = (p: Point, s: number): Point => ({
+    x: p.x + Math.sin(dir) * s,
+    y: p.y - Math.cos(dir) * s,
+  });
+  const raid = alongOf(course, course.raid);
+  const bundles: Bundle[] = set.worth.map((worth, i) => ({
+    id: set.ids?.[i] ?? i,
+    worth,
     at: 'cart',
     x: 0,
     y: 0,
     stolen: false,
   }));
   const stack = bundles.map((b) => b.id);
-  if (pass === 3)
+  if (set.bell)
     bundles.push({ id: 90, worth: BELL, at: 'cart', x: 0, y: 0, stolen: false, big: true });
   const thief = (who: Thief['who']): Thief => ({
     who,
@@ -239,24 +281,25 @@ export function startWorld(pass: Pass, layers: number): World {
   });
   return {
     t: 0,
-    pass,
+    set,
+    ambush: { d: raid.d, dir: raid.dir, ...course.raid },
+    long: longOf(course),
     me: {
-      x: pass === 3 ? at.x + 22 : at.x,
-      y: pass === 3 ? at.y + 30 : at.y,
-      dir: -Math.PI / 2,
+      ...(wagon ? aside(back(30), -22) : at),
+      dir,
       moving: false,
-      holding: pass !== 3,
+      holding: !wagon,
       letGoAt: -1e9,
       v: 0,
-      go: -Math.PI / 2,
+      go: dir,
       swing: null,
       charge: null,
       dizzyUntil: 0,
       rollUntil: 0,
       rollDir: 0,
     },
-    axle: { x: at.x, y: at.y + HITCH },
-    dir: -Math.PI / 2,
+    axle: back(HITCH),
+    dir,
     speed: 0,
     rolled: 0,
     tilt: 0,
@@ -267,13 +310,12 @@ export function startWorld(pass: Pass, layers: number): World {
     lift: null,
     thieves: [thief('deop'), thief('sal'), thief('kku')],
     guard: {
-      x: at.x - 24,
-      y: at.y + HITCH + 14,
+      ...aside(back(HITCH + 14), 24),
       face: 1,
       moving: false,
       post: 'cart',
       hp: 1,
-      mode: 'walk',
+      mode: set.power === 'none' ? 'none' : 'walk',
       until: 0,
       next: 0,
       on: null,
@@ -291,19 +333,29 @@ export function startWorld(pass: Pass, layers: number): World {
 }
 
 /** 수레를 끄는 자리(내 손, 판 3은 돼지) */
-export const hauler = (w: World): Point => (w.pass === 3 ? onRoute(w.rail) : w.me);
+export const hauler = (w: World): Point => (w.set.wagon ? onCourse(w.set.course, w.rail) : w.me);
 /** 놓인 손잡이의 자리 */
 export const gripOf = (w: World): Point => ({
   x: w.axle.x + Math.cos(w.dir) * HITCH,
   y: w.axle.y + Math.sin(w.dir) * HITCH,
 });
+export const inMud = (w: World): boolean => inside(w.axle, w.set.course.mud) !== undefined;
 const bundleOf = (w: World, id: number) => w.bundles.find((b) => b.id === id)!;
 export const awake = (th: Thief) =>
   th.mode !== 'hide' &&
   th.mode !== 'rustle' &&
   th.mode !== 'fly' &&
   th.mode !== 'flee' &&
+  th.mode !== 'bow' &&
+  th.mode !== 'push' &&
   th.mode !== 'gone';
+/** 펫이 끄는 수레가 멈춰 섰는가: 두목이 막았거나, 앞을 막은 도적을 펫이 못 치운다 */
+const stuck = (w: World) =>
+  w.halt ||
+  (w.raid === 'on' && w.set.power !== 'bow' && (w.set.power !== 'sweep' || w.set.lone === true));
+/** 끌던 펫이 멍에를 벗고 나서 있는가 */
+export const unhooked = (w: World) => w.set.lone === true && stuck(w) && !w.halt;
+const pushed = (w: World) => w.thieves.some((th) => th.mode === 'push');
 
 // ── 수레 ──────────────────────────────────────────────
 
@@ -313,9 +365,9 @@ export function push(w: World, dt: number): void {
   const { axle } = w;
   let spin = 0;
   // 기울이는 것은 끄는 쪽의 빠르기다. 직각으로 꺾는 참에는 축이 거의 제자리에서 돈다
-  const haul = w.pass === 3 ? (w.halt ? 0 : WAGON.speed) : w.me.v;
+  const haul = w.set.wagon ? (stuck(w) ? 0 : WAGON.speed) : w.me.v;
   w.speed = 0;
-  if (w.me.holding || w.pass === 3) {
+  if (w.me.holding || w.set.wagon) {
     const h = hauler(w);
     const d = far(h, axle);
     if (d > 0.001) {
@@ -330,15 +382,17 @@ export function push(w: World, dt: number): void {
       w.rolled += w.speed * s;
     }
   }
-  const load = (w.stack.length / 5) ** 1.8 * (w.pass === 3 ? WAGON.sway : 1);
-  w.lean += (420 * spin * (haul / 120) * load - 40 * w.tilt - 6 * w.lean) * s;
+  // 펫이 끌면 높이 쌓아도 저절로는 안 쏟는다
+  const load = (w.stack.length / 5) ** 1.8;
+  const sway = w.set.wagon ? Math.min(WAGON.most, load * WAGON.sway) : load;
+  w.lean += (420 * spin * (haul / 120) * sway - 40 * w.tilt - 6 * w.lean) * s;
   w.tilt += w.lean * s;
 }
 
 /** 돌부리와 외나무다리. was = 이번에 가기 전의 축 */
 export function rough(w: World, was: Point): void {
-  const jolt = w.stack.length / 5;
-  for (const stone of STONES) {
+  const jolt = Math.min(w.stack.length, 7) / 5;
+  for (const stone of w.set.course.stones) {
     if (far(was, stone) <= 14 || far(w.axle, stone) > 14 || w.speed <= 90) continue;
     const side = Math.sign(
       Math.cos(w.dir) * (stone.y - was.y) - Math.sin(w.dir) * (stone.x - was.x),
@@ -347,8 +401,11 @@ export function rough(w: World, was: Point): void {
     w.lean += (side || 1) * 110 * jolt;
     w.events.push({ type: 'stone' });
   }
-  if (inside(w.axle, BRIDGE) && w.speed > 110) {
-    const [a, b] = [Math.floor(was.y / 26), Math.floor(w.axle.y / 26)];
+  const bridge = inside(w.axle, w.set.course.bridges);
+  if (bridge && w.speed > 110) {
+    const wide = Math.abs(Math.cos(dirAt(w.set.course, bridge))) > 0.5;
+    const board = (p: Point) => Math.floor((wide ? p.x : p.y) / 26);
+    const [a, b] = [board(was), board(w.axle)];
     if (a !== b) {
       w.lean += b % 2 === 0 ? 45 : -45;
       w.events.push({ type: 'plank' });
@@ -358,7 +415,7 @@ export function rough(w: World, was: Point): void {
 
 function spill(w: World, map: FieldWalk): void {
   const tipping = Math.abs(w.tilt);
-  if (w.pass !== 3 && tipping > CREAK_AT && Math.floor(w.t / 250) !== Math.floor((w.t - 17) / 250))
+  if (!w.set.wagon && tipping > CREAK_AT && Math.floor(w.t / 250) !== Math.floor((w.t - 17) / 250))
     w.events.push({ type: 'creak' });
   if (tipping <= SPILL_AT || w.t - w.spilledAt < 500 || w.stack.length === 0) return;
   const b = bundleOf(w, w.stack.pop()!);
@@ -368,21 +425,32 @@ function spill(w: World, map: FieldWalk): void {
   w.tilt /= 2;
   w.lean /= 2;
   w.tally.spilled += 1;
-  drop(map, b, {
+  drop(w, map, b, {
     x: w.axle.x + Math.sin(w.dir) * side * reach,
     y: w.axle.y - Math.cos(w.dir) * side * reach,
   });
   w.events.push({ type: 'spill', id: b.id, x: b.x, y: b.y });
 }
 
-/** 땅에 놓는다. 물이나 비탈로는 굴러가지 않는다 */
-function drop(map: FieldWalk, b: Bundle, to: Point): void {
-  const { width } = map.def;
+/** 땅에 놓는다. 물이나 비탈로는 굴러가지 않는다. 내가 갈 수 있는 땅에 놓인다 */
+function drop(w: World, map: FieldWalk, b: Bundle, to: Point): void {
+  const { width, height } = map.def;
   b.at = 'ground';
   b.x = Math.min(width - 24, Math.max(24, to.x));
-  b.y = to.y;
-  if (b.y > BRIDGE.y0 - 6 && b.y < BRIDGE.y1 + 6)
-    b.x = Math.min(BRIDGE.x1 - 10, Math.max(BRIDGE.x0 + 10, b.x));
+  b.y = Math.min(height - 24, Math.max(24, to.y));
+  for (const z of w.set.course.bridges) {
+    if (!within(b, { x0: z.x0 - 80, x1: z.x1 + 80, y0: z.y0 - 80, y1: z.y1 + 80 })) continue;
+    const wide = Math.abs(Math.cos(dirAt(w.set.course, z))) > 0.5;
+    if (!wide && b.y > z.y0 - 6 && b.y < z.y1 + 6)
+      b.x = Math.min(z.x1 - 10, Math.max(z.x0 + 10, b.x));
+    if (wide && b.x > z.x0 - 6 && b.x < z.x1 + 6)
+      b.y = Math.min(z.y1 - 10, Math.max(z.y0 + 10, b.y));
+  }
+  if (canStand(map.def, b.x, b.y, 2)) return;
+  const cell = nearestFree(map, b);
+  if (cell === null) return;
+  b.x = ((cell % map.cols) + 0.5) * CELL;
+  b.y = (Math.floor(cell / map.cols) + 0.5) * CELL;
 }
 
 function backOnCart(w: World, b: Bundle): void {
@@ -409,7 +477,7 @@ function letGo(w: World): void {
 export function useOf(w: World): 'pick' | 'grip' | null {
   if (w.lift) return null;
   if (w.bundles.some((b) => b.at === 'ground' && far(b, w.me) <= PICK_REACH)) return 'pick';
-  if (w.pass !== 3 && !w.me.holding && far(gripOf(w), w.me) <= GRIP_REACH) return 'grip';
+  if (!w.set.wagon && !w.me.holding && far(gripOf(w), w.me) <= GRIP_REACH) return 'grip';
   return null;
 }
 
@@ -460,13 +528,14 @@ function fling(w: World, map: FieldWalk, i: number, body: Bowl): void {
   unload(w, map, th);
   th.mode = 'fly';
   th.body = body;
+  if (w.set.sacks) w.loot.push({ x: th.x, y: th.y, at: w.t });
   w.events.push({ type: 'fly', i, n: body.links + 1, x: th.x, y: th.y });
 }
 
 function unload(w: World, map: FieldWalk, th: Thief): void {
   for (const [n, id] of th.carry.entries()) {
     const b = bundleOf(w, id);
-    drop(map, b, { x: th.x + (n % 2 ? 16 : -8) + n * 4, y: th.y + 10 });
+    drop(w, map, b, { x: th.x + (n % 2 ? 16 : -8) + n * 4, y: th.y + 10 });
     w.events.push({ type: 'dropped', id, x: b.x, y: b.y });
   }
   th.carry = [];
@@ -487,15 +556,19 @@ function moveMe(w: World, map: FieldWalk, input: CartInput, dt: number): void {
     me.v = pace;
   } else if (me.holding) {
     let k = input.run ? RUN_PULL : 1;
-    if (inside(w.axle, MUD)) k *= 0.5;
-    if (inside(w.axle, UPHILL)) k *= 0.6;
-    if (inside(w.axle, DOWNHILL)) {
-      const back = stick && input.my > 0.35;
-      if (back || !stick) go = -Math.PI / 2;
+    const { course } = w.set;
+    if (inside(w.axle, course.mud)) k *= 0.5;
+    if (inside(w.axle, course.up)) k *= 0.6;
+    if (pushed(w)) k *= PUSH;
+    const slope = inside(w.axle, course.down);
+    if (slope) {
+      const fall = dirAt(course, slope);
+      const back = stick && input.mx * Math.cos(fall) + input.my * Math.sin(fall) < -0.35;
+      if (back || !stick) go = fall;
       k = back ? 0.5 : Math.max(1.5, k);
       stick = true;
     }
-    pace = paceOf(w.stack.length) * k * (inside(w.axle, DOWNHILL) ? 1 : Math.max(0.35, mag));
+    pace = paceOf(w.stack.length) * k * (slope ? 1 : Math.max(0.35, mag));
   } else pace = 150 * (input.run ? RUN_FREE : 1) * Math.max(0.35, mag);
   if (!stick) pace = 0;
   // 멈출 때도 빨라질 때도 0.15초. 쪽은 바로 바뀐다
@@ -526,15 +599,17 @@ function walk(p: Point & { dir: number }, to: Point, pace: number, dt: number): 
   p.y += (to.y - p.y) * k;
 }
 
-const away = (w: World) => w.pass !== 3 && !w.me.holding && far(w.me, w.axle) > FAR;
+const away = (w: World) => !w.set.wagon && !w.me.holding && far(w.me, w.axle) > FAR;
 
 function startRaid(w: World): void {
-  const { y } = w.axle;
-  const at = [
-    { x: 480, y: y - 130 },
-    { x: 330, y: y + 20 },
-    { x: 640, y: y + 20 },
-  ];
+  // 맏이는 앞을 막고 둘은 양옆에서 나온다
+  const { dir } = w.ambush;
+  const [c, s] = [Math.cos(dir), Math.sin(dir)];
+  const spot = (ahead: number, left: number) => ({
+    x: w.axle.x + c * ahead + s * left,
+    y: w.axle.y + s * ahead - c * left,
+  });
+  const at = [spot(130, 0), spot(-20, 150), spot(-20, -160)];
   w.raid = 'on';
   w.raidAt = w.t;
   for (const [i, th] of w.thieves.entries())
@@ -542,22 +617,59 @@ function startRaid(w: World): void {
   w.events.push({ type: 'rustle' });
 }
 
+/** 길을 가로질러 가까운 지도 끝으로. over = 끝을 지나 이만큼, up = 비스듬히 */
+function awayFrom(w: World, map: FieldWalk, th: Point, over: number, up: number): Point {
+  const { width, height } = map.def;
+  if (Math.abs(Math.cos(w.ambush.dir)) > 0.5)
+    return { x: th.x - up, y: th.y < w.ambush.y ? -over : height + over };
+  return { x: th.x < w.ambush.x ? -over : width + over, y: th.y - up };
+}
+function outside(w: World, map: FieldWalk, p: Point, edge: number): boolean {
+  const { width, height } = map.def;
+  const wide = Math.abs(Math.cos(w.ambush.dir)) > 0.5;
+  const [at, from, size] = wide ? [p.y, w.ambush.y, height] : [p.x, w.ambush.x, width];
+  return at <= edge || at >= size - edge || Math.abs(at - from) > LOST_AT + 8 - edge;
+}
+
 function moveThief(w: World, map: FieldWalk, i: number, dt: number): void {
   const th = w.thieves[i]!;
   const { me, guard } = w;
+  const { power } = w.set;
   const [pace, haste] = PACES[th.who];
   const over = w.t >= th.until;
   switch (th.mode) {
     case 'rustle':
       if (!over) return;
-      th.mode = w.pass === 3 ? 'look' : 'come';
+      th.mode = power === 'sweep' ? 'look' : power === 'bow' ? 'bow' : 'come';
+      th.until = power === 'bow' ? w.t + BOW_MS : w.t;
       if (i > 0) return;
-      w.events.push({ type: 'out' });
-      if (w.pass === 3) {
+      w.events.push({ type: power === 'bow' ? 'bow' : 'out' });
+      if (power === 'sweep') {
         Object.assign(guard, { mode: 'vanish', until: w.t + VANISH_MS, on: 0 });
         w.events.push({ type: 'vanish' });
       }
       return;
+    case 'bow': {
+      // 길을 비켜 주고 엎드린다. 수레가 지나가면 뒤에 붙어 민다
+      const { d, dir } = alongOf(w.set.course, th);
+      if (i === 0) {
+        const side = onCourse(w.set.course, d);
+        walk(th, { x: side.x + Math.sin(dir) * 62, y: side.y - Math.cos(dir) * 62 }, 240, dt);
+      }
+      th.dir = Math.atan2(w.axle.y - th.y, w.axle.x - th.x);
+      if (!over || alongOf(w.set.course, w.axle).d < d + 20) return;
+      if (!pushed(w)) w.events.push({ type: 'push' });
+      th.mode = 'push';
+      return;
+    }
+    case 'push': {
+      const [c, s] = [Math.cos(w.dir), Math.sin(w.dir)];
+      const left = [0, 20, -20][i]!;
+      const at = { x: w.axle.x - c * 36 + s * left, y: w.axle.y - s * 36 - c * left };
+      walk(th, at, 330, dt);
+      if (far(th, at) < 4) th.dir = w.dir;
+      return;
+    }
     case 'dizzy':
       if (over) th.mode = 'come';
       return;
@@ -581,8 +693,8 @@ function moveThief(w: World, map: FieldWalk, i: number, dt: number): void {
       return;
     case 'fly': {
       const b = th.body!;
-      if (w.pass === 3) {
-        // 흰 범의 한 방: 멎지 않고 숲 밖까지
+      if (power === 'sweep') {
+        // 펫의 한 방: 멎지 않고 숲 밖까지
         th.x += (b.vx * dt) / 1000;
         th.y += (b.vy * dt) / 1000;
         b.turned += (b.spin * dt) / 1000;
@@ -600,14 +712,13 @@ function moveThief(w: World, map: FieldWalk, i: number, dt: number): void {
       return;
     }
     case 'flee':
-      walk(th, { x: th.x < map.def.width / 2 ? -40 : map.def.width + 40, y: th.y - 40 }, 175, dt);
-      if (th.x < 0 || th.x > map.def.width || far(th, me) > 480) th.mode = 'gone';
+      walk(th, awayFrom(w, map, th, 40, 40), 175, dt);
+      if (outside(w, map, th, -8) || far(th, me) > 480) th.mode = 'gone';
       return;
     case 'haul': {
       if (napping(w, th)) return;
-      const left = th.x < map.def.width / 2;
-      walk(th, { x: left ? -20 : map.def.width + 20, y: th.y - 30 }, haste, dt);
-      if (th.x > 8 && th.x < map.def.width - 8) return;
+      walk(th, awayFrom(w, map, th, 20, 30), haste, dt);
+      if (!outside(w, map, th, 8)) return;
       for (const id of th.carry) {
         const b = bundleOf(w, id);
         b.at = 'gone';
@@ -669,7 +780,7 @@ function come(w: World, th: Thief, i: number, pace: number, dt: number): void {
   }
   if (napping(w, th)) return;
   if (
-    w.pass === 1 &&
+    w.set.power === 'cower' &&
     th.who === 'sal' &&
     guard.mode !== 'cower' &&
     far(th, guard) < 120 &&
@@ -704,7 +815,7 @@ function come(w: World, th: Thief, i: number, pace: number, dt: number): void {
     return;
   }
   th.mode = 'grab';
-  th.until = w.t + GRAB_MS[w.pass];
+  th.until = w.t + (w.set.grabMs ?? 0);
   th.clings = cart;
   w.events.push({ type: 'grab', i });
 }
@@ -714,6 +825,8 @@ function come(w: World, th: Thief, i: number, pace: number, dt: number): void {
 function moveGuard(w: World, map: FieldWalk, dt: number): void {
   const g = w.guard;
   const { me } = w;
+  const { power } = w.set;
+  if (g.mode === 'none') return;
   const go = (to: Point, pace: number) => {
     const p = { x: g.x, y: g.y, dir: 0 };
     walk(p, to, pace, dt);
@@ -741,7 +854,7 @@ function moveGuard(w: World, map: FieldWalk, dt: number): void {
       return;
     }
     const th = w.thieves[i]!;
-    const dir = [-Math.PI / 2 - 0.55, Math.PI + 0.35, -0.35][i]!;
+    const dir = w.ambush.dir + [-0.55, 1.5 * Math.PI + 0.35, Math.PI / 2 - 0.35][i]!;
     // 등 뒤에서 덮친다
     Object.assign(g, { x: th.x - Math.cos(dir) * 26, y: th.y - Math.sin(dir) * 26 });
     g.face = Math.cos(dir);
@@ -753,13 +866,40 @@ function moveGuard(w: World, map: FieldWalk, dt: number): void {
     g.until = w.t + POUNCE_MS;
     return;
   }
-  if (w.pass === 2 && g.mode === 'hang') {
+  if (g.mode === 'hang') {
     const th = w.thieves[g.on!]!;
     if (th.mode !== 'bit') Object.assign(g, { mode: 'walk', next: w.t + HANG_REST, on: null });
-    else Object.assign(g, { x: th.x + (th.x < 480 ? 13 : -13), y: th.y + 8, moving: false });
+    else Object.assign(g, { x: th.x + (th.x < w.ambush.x ? 13 : -13), y: th.y + 8, moving: false });
     return;
   }
-  if (w.pass === 2 && w.t >= g.next) {
+  if (power === 'block' && w.raid === 'on') {
+    // 처음에는 수레로 오는 둘째를 날리고, 그 뒤로는 지키는 것 곁의 놈을 밀쳐 낸다
+    const post = g.post === 'cart' ? w.axle : me;
+    const reach = g.post === 'cart' ? 74 : 130;
+    const prey = w.thieves
+      .map((th, i) => ({ th, i }))
+      .filter(({ th }) => awake(th) && th.mode !== 'dizzy' && far(th, post) < reach)
+      .sort((a, b) => far(a.th, g) - far(b.th, g))[0];
+    if (prey && w.t >= g.next) {
+      const { th, i } = prey;
+      g.mode = 'chase';
+      go(th, 360);
+      if (far(g, th) > 20) return;
+      g.next = w.t + BLOCK_MS;
+      const out = Math.atan2(th.y - post.y, th.x - post.x);
+      // 덩치 큰 맏이는 한 번에 안 날아간다
+      const first = g.on === null && th.who !== 'deop';
+      if (first) g.on = i;
+      w.events.push({ type: 'shove', i });
+      hit(w, map, i, first, out);
+      if (th.mode !== 'fly') {
+        th.x += Math.cos(out) * 34;
+        th.y += Math.sin(out) * 34;
+      }
+      return;
+    }
+  }
+  if (power === 'hold' && w.t >= g.next) {
     const prey = w.thieves
       .map((th, i) => ({ th, i }))
       .filter(({ th }) => th.mode === 'haul')
@@ -789,6 +929,12 @@ function moveGuard(w: World, map: FieldWalk, dt: number): void {
     w.events.push({ type: 'bark' });
   g.mode = alarm ? 'bark' : 'walk';
   go(g.post === 'cart' ? wheel : heel, 300);
+}
+
+/** 두목: 마지막 굽이를 막 돈 자리 */
+function bossAt(w: World): number {
+  const [a, b] = w.set.course.route.slice(-2) as [Point, Point];
+  return w.long - far(a, b);
 }
 
 // ── 한 걸음 ───────────────────────────────────────────
@@ -827,12 +973,13 @@ export function step(w: World, map: FieldWalk, input: CartInput, dt: number): vo
   }
   moveMe(w, map, input, dt);
   const was = { ...w.axle };
-  if (w.pass === 3 && !w.halt) {
-    const pushed = Math.hypot(input.mx, input.my) > 0.15;
-    if (far(me, w.axle) <= (pushed ? WAGON.far : WAGON.near)) {
+  if (w.set.wagon && !stuck(w)) {
+    const steered = Math.hypot(input.mx, input.my) > 0.15;
+    if (far(me, w.axle) <= (steered ? WAGON.far : WAGON.near)) {
       const before = w.rail;
-      w.rail = Math.min(ROUTE_LONG, w.rail + (WAGON.speed * dt) / 1000);
-      if (before < BOSS_AT && w.rail >= BOSS_AT) {
+      const pace = WAGON.speed * (pushed(w) ? PUSH : 1);
+      w.rail = Math.min(w.long, w.rail + (pace * dt) / 1000);
+      if (w.set.bell && before < bossAt(w) && w.rail >= bossAt(w)) {
         w.halt = true;
         w.events.push({ type: 'boss' });
       }
@@ -846,14 +993,15 @@ export function step(w: World, map: FieldWalk, input: CartInput, dt: number): vo
     w.lift = null;
     if (b.at === 'ground') backOnCart(w, b);
   }
-  if (w.raid === 'before' && w.axle.y < RAID_Y) startRaid(w);
+  if (w.raid === 'before' && w.set.grabMs !== null && alongOf(w.set.course, w.axle).d >= w.ambush.d)
+    startRaid(w);
   if (w.raid === 'on') {
     for (const i of w.thieves.keys()) moveThief(w, map, i, dt);
     const late = w.t - w.raidAt > RAID_MS;
     if (late)
       for (const th of w.thieves)
         if (awake(th) && th.carry.length === 0 && th.mode !== 'bit') th.mode = 'flee';
-    if (w.thieves.every((th) => th.mode === 'gone' || th.mode === 'flee')) {
+    if (w.thieves.every((th) => ['gone', 'flee', 'push'].includes(th.mode))) {
       w.raid = 'after';
       w.events.push({ type: 'after', late });
     }
@@ -865,7 +1013,9 @@ export function step(w: World, map: FieldWalk, input: CartInput, dt: number): vo
     w.events.push({ type: 'sack' });
     return false;
   });
-  w.done = w.pass === 3 ? w.rail >= ROUTE_LONG : me.holding && me.y < GOAL_Y;
+  w.done = w.set.wagon
+    ? w.rail >= w.long
+    : me.holding && w.long - alongOf(w.set.course, me).d <= GOAL;
 }
 
 /** 장에서 받는 돈: 수레에 있는 것을 위에서부터, 맨 끝이 큰 물건 */
