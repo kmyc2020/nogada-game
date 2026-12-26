@@ -10,7 +10,9 @@ import { addToInventory } from '../../core/inventory';
 import { reduce } from '../../core/reducer';
 import { addPet } from '../../core/pets';
 import { createInitialState, type GameState } from '../../core/state';
+import { xpForLevel } from '../../core/growth';
 import { minutesLeftOf } from '../../core/time';
+import { lordPlan } from '../../core/wildPlan';
 import { createFieldScene, type FieldPlan } from './index';
 import { fieldWalk, placeArena } from './map';
 
@@ -19,7 +21,7 @@ const map = data.fieldById['field.bamboo']!;
 const STEP = 1000 / 60;
 
 interface Look {
-  phase: 'walk' | 'fight';
+  phase: 'walk' | 'fight' | 'gate';
   me: { x: number; y: number };
   left: boolean;
   nodes: { x: number; y: number; taken: boolean }[];
@@ -27,6 +29,9 @@ interface Look {
   beaten: number;
   foes: { id: string; x: number; y: number; mode: string }[];
   origin: { x: number; y: number } | null;
+  big: number[];
+  lair: { rank: number; use: string | null; lord: { mode: string } | null } | null;
+  path(x: number, y: number): { x: number; y: number }[] | null;
   cam: { x: number; y: number };
   duel: {
     me: { hp: number };
@@ -57,6 +62,8 @@ function harness(
     /** 첫 장면에서 이미 누르고 있는 글쇠 */
     first?: PadKey[];
     road?: Pick<FieldPlan, 'road' | 'meetRoad'>;
+    /** 숲의 주인이 사는 숲(M9-98) */
+    lord?: boolean;
   } = {},
 ) {
   let state = over.state ?? hiker();
@@ -87,6 +94,7 @@ function harness(
     hint: true,
     fade: true,
     road: null,
+    lord: over.lord ? lordPlan(state, data, map) : null,
     ...over.road,
     ...over.dig,
   };
@@ -543,5 +551,79 @@ describe('필드: 달리기', () => {
     phone.step([], { x: 40, y: 462 });
     phone.step();
     expect(gone(harness({ hp: 999 }), ['left'])).toBeCloseTo(walk, 0);
+  });
+});
+
+describe('숲의 주인(M9-98)', () => {
+  /** 어제 이 숲에서 기척을 들은 사람. strong이면 멧돼지가 눕는다 */
+  const known = (strong: boolean, hurt = 0) =>
+    hiker('lord', (s) => {
+      s.clock.day = 8;
+      s.fields.wild[map.id] = { seen: 1, hurt, day: 8, rank: 0, roots: [] };
+      if (!strong) return;
+      s.self.xp = xpForLevel(data, 100);
+      s.self.points.might = 99;
+      s.tools.owned.push('tool.weapon.sword5');
+      s.tools.equipped['slot.weapon'] = 'tool.weapon.sword5';
+      const cub = addPet(s, data, 'pet.white_cub', { exp: xpForLevel(data, 50) });
+      s.pets.with = [cub.no];
+    });
+
+  /** 길을 따라 걷는다 */
+  function walkTo(h: H, x: number, y: number, until: () => boolean) {
+    for (let i = 0; i < 60 * 40 && !until(); i++) {
+      const { me, path } = h.look();
+      const way = path(x, y) ?? [];
+      const to = way.find((p) => Math.hypot(p.x - me.x, p.y - me.y - 12) > 8) ?? { x, y };
+      const keys: PadKey[] = [];
+      if (to.x - me.x > 5) keys.push('right');
+      if (to.x - me.x < -5) keys.push('left');
+      if (to.y - me.y - 12 > 5) keys.push('down');
+      if (to.y - me.y - 12 < -5) keys.push('up');
+      h.step(keys);
+      if (h.look().phase === 'fight') brawl(h);
+    }
+  }
+
+  it('산삼을 꾹 눌러 뽑아 지고 마을에 닿으면 장터를 지나고, 넘기면 돈이 된다', () => {
+    const { roots, price } = map.owner!;
+    // 첫 자리의 것은 멧돼지가 어귀까지 물어다 놓는다
+    const [x, y] = roots[1]!;
+    const h = harness({ state: known(true), lord: true, start: [x, y + 4] });
+    expect(h.look().lair!.rank).toBe(5);
+    h.step();
+    expect(h.look().lair!.use).toBe('pick');
+    for (let i = 0; i < 60 * 3 && h.look().big.length === 0; i++) h.step(['item']);
+    expect(h.look().big).toEqual([1]);
+    const before = h.state().player.money;
+    walkTo(h, 480, 1530, () => h.look().phase === 'gate');
+    expect(h.look().phase).toBe('gate');
+    expect(h.left()).toBe(false);
+    for (let i = 0; i < 60 * 4; i++) h.step();
+    h.step(['attack']);
+    expect(h.left()).toBe(true);
+    expect(h.sent.at(-1)).toMatchObject({ type: 'field/go', big: { spots: [1], how: 'sell' } });
+    expect(h.state().player.money - before).toBeGreaterThanOrEqual(price);
+    expect(h.rejected).toEqual([]);
+  });
+
+  it('숲에서 다친 만큼 둥지의 싸움이 덜 찬 채로 시작한다', () => {
+    const [x, y] = map.doors.find((d) => d.id === map.owner!.door)!.at;
+    const rate = (hurt: number) => {
+      const h = harness({ state: known(false, hurt), lord: true, start: [x, y + 60] });
+      for (let i = 0; i < 60 * 4 && h.look().phase === 'walk'; i++)
+        h.step(i % 20 < 4 ? ['item', 'up'] : ['up']);
+      const { foe } = h.look().duel!;
+      return foe.hp / foe.maxHp;
+    };
+    expect(rate(0)).toBe(1);
+    expect(rate(0.6)).toBeCloseTo(0.4, 1);
+  });
+
+  it('주인이 없는 숲은 예전 그대로다', () => {
+    const h = harness({ hp: 999 });
+    h.step();
+    expect(h.look().lair).toBeNull();
+    expect(h.look().big).toEqual([]);
   });
 });

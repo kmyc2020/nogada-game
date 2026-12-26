@@ -25,6 +25,8 @@ import {
 } from '../../core/pets';
 import { pupSteps, wantedFoes } from '../../core/pupGrow';
 import { growText } from '../growText';
+import { wildText } from '../wildText';
+import { lordPlan } from '../../core/wildPlan';
 import { anyHurt, cureOf, isAlong, isDown, needsCare } from '../../core/petHeal';
 import { squadNow, squadOf } from '../../core/mates';
 import type { DayReport, GameState } from '../../core/state';
@@ -202,6 +204,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       Object.keys(out.bag).length === 0,
     fade: minutesLeftOf(state, data) >= data.fields.params.crossMin,
     road: roadPlan(state, data, field),
+    lord: lordPlan(state, data, field),
     tail: squadOf(state, data)
       .filter((p) => !p.def.soar && state.pets.with.indexOf(p.own.no) >= data.pets.company)
       .map((p) => ({ ...petLook(data, p), id: p.def.id })),
@@ -437,10 +440,19 @@ export function FieldScreen(props: {
       ].filter(Boolean);
       if (news.length > 0) setToast(news.join('\n'));
     }
-    // 굴의 보스를 이기면 기운을 차린다. 장면의 체력도 맞춘다
-    const healed = events.some((e) => e.type === 'abyss/cleared' && e.essence);
+    // 굴의 보스를 이기면 기운을 차리고, 숲의 주인에게 받히면 준다. 장면의 체력도 맞춘다
+    const healed =
+      action.type === 'field/lord' || events.some((e) => e.type === 'abyss/cleared' && e.essence);
     const { out } = after.fields;
     return { ok: true, minutesLeft, ...(healed && out && { hp: out.hp }) };
+  }
+
+  /** 등에 진 산삼은 주문서로 돌아가거나 늦게 걸어 돌아가도 넉살에게 넘어간다(M9-98) */
+  function homeward(action: Action): Action {
+    const spots = (inspect.current?.()?.big ?? []) as number[];
+    if (spots.length === 0 || (action.type !== 'field/scroll' && action.type !== 'field/walk'))
+      return action;
+    return { ...action, big: { spots, how: 'sell' } };
   }
 
   function wayNews({ id, prize }: Extract<GameEvent, { type: 'field/way-done' }>): string {
@@ -513,6 +525,7 @@ export function FieldScreen(props: {
           title={`${plan.trip.sky?.emoji ?? field.emoji} ${v.trial ? deep.trial.head(v.floor, data.abyss.trial.foes.length) : v.floor > 0 ? deep.title(v.floor) : field.name} · ${t.clock(v.hour, v.minute)}`}
           help={v.floor > 0 ? deep.help : t.help}
           labels={{
+            ...wildText.field,
             ...packText.labels,
             ...growText.labels,
             ...lateText.arena.labels,
@@ -612,7 +625,7 @@ export function FieldScreen(props: {
           look={inspect.current?.() ?? null}
           onScroll={() => {
             setOpen(null);
-            act({ type: 'field/scroll' });
+            act(homeward({ type: 'field/scroll' }));
           }}
           {...(v.held && { onNote: () => setOpen('note') })}
           onClose={() => setOpen(null)}
@@ -684,7 +697,7 @@ export function FieldScreen(props: {
         <DuskDialog
           onPick={(action) => {
             setOpen(null);
-            act(action);
+            act(homeward(action));
           }}
           onClose={() => setOpen(null)}
         />

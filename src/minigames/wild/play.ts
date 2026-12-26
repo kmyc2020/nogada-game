@@ -325,8 +325,10 @@ export function useOf(w: World): 'pick' | 'pull' | 'rub' | 'mount' | null {
   if (w.move.mode === 'pick') return 'pick';
   if (w.move.mode === 'rub') return 'rub';
   if (w.move.mode !== 'walk') return null;
-  if (w.lord?.mode === 'belly' && gap(w.lord, w.me) < RUB_REACH) return w.rubbed ? 'mount' : 'rub';
+  const friend = w.lord?.mode === 'belly' && gap(w.lord, w.me) < RUB_REACH;
+  if (friend && !w.rubbed) return 'rub';
   if (canPick(w)) return 'pick';
+  if (friend) return 'mount';
   return nearPole(w) ? 'pull' : null;
 }
 /** 지금 놓으면 떨어질 자리. 아직 못 날면 가장 가까운 거리로 */

@@ -42,6 +42,7 @@ const labels: Record<string, string> = {
   'tip.den': '둥지에 웅크렸어요. 문을 두드려 결판내요',
   // 터지는 글자
   crash: '쿵!',
+  bowl: '데굴데굴!',
   gore: '으악!',
   huff: '흥!',
   whack: '따악!',
@@ -68,6 +69,12 @@ export const wildText = {
   title: '숲의 주인',
   help: '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기·튕기기: 클릭 또는 Space · 대나무: 단추 또는 E 꾹, 놓으면 납니다 · 달리기: Shift',
   labels,
+  /** 진짜 대숲에서. 다른 판의 글과 이름이 겹치지 않게 앞에 붙인다(M9-98) */
+  field: {
+    ...Object.fromEntries(Object.entries(labels).map(([k, v]) => [`wild.${k}`, v])),
+    'wild.tip.back.keys': 'E를 누른 채 마우스로 날아갈 쪽을 가리켜요. 놓으면 날아요',
+    'wild.tip.ride': '산삼을 캐러 가요! 마을까지도 태워 줘요',
+  },
   done: '숲의 주인을 타고 돌아왔어요',
   part: (n: 1 | 2 | 3) => ({ 1: '쫓기던 나', 2: '맞서던 나', 3: '타고 온 나' })[n],
   best: (n: number) => `한 번에 이어 난 수 ${n}`,

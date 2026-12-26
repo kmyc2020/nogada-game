@@ -16,6 +16,7 @@ export const lateText = {
     outcome: { home: '마을로 돌아왔습니다', lost: '쓰러졌습니다' },
     note: '맛보기라서 저장되지 않습니다. 하던 게임은 그대로 있습니다.',
     beaten: '이긴 싸움',
+    sold: '산삼 값',
     found: '주운 것',
     none: '없음',
     again: '한 번 더',

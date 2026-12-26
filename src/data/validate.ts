@@ -1069,6 +1069,12 @@ export function validateGameData(raw: RawGameData): ValidationResult {
     checkCondition(f.unlock, file, `${at}.unlock`);
     const site = trailById[f.site];
     if (!site) return push(file, `${at}.site`, `없는 탐험지입니다: ${f.site}`);
+    if (f.owner) {
+      const { door, brew } = f.owner;
+      if (!f.doors.some((d) => d.id === door))
+        push(file, `${at}.owner.door`, `이 숲에 없는 문입니다: ${door}`);
+      if (!itemById[brew.item]) push(file, `${at}.owner.brew`, `없는 물건입니다: ${brew.item}`);
+    }
     for (const [key, kind] of [
       ['foes', 'fight'],
       ['nodes', 'gather'],

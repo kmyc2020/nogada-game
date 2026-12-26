@@ -583,7 +583,7 @@
         "brew": { "item": "supply.pet_revive_deep", "qty": 4 },
         "gore": 0.22,
         "start": 0.42,
-        "ranks": [45, 26, 10, 4]
+        "ranks": [36, 24, 9, 3]
       }
     },
     {

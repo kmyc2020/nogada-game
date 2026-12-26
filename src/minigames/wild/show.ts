@@ -367,6 +367,23 @@ export function createShow(first: World, label: (key: string) => string) {
     return 0;
   }
 
+  /** 등에 진 산삼이 몸 뒤로 가는가 */
+  const isBehind = () => Math.sin(w.me.dir) > -0.2;
+  /** 등에 진 산삼들 */
+  function drawPack(g: Ctx, high = 0) {
+    const { me } = w;
+    const packed = w.roots.filter((r) => r.at === 'back');
+    const x = me.x - (Math.cos(me.dir) < 0 ? -1 : 1) * 9;
+    for (const [i, r] of packed.entries())
+      drawRoot(
+        g,
+        x + (i % 2 ? -7 : 5) * (packed.length > 1 ? 1 : 0),
+        me.y - 12 - high - i * 7,
+        now + r.id * 700,
+        rootLook(),
+      );
+  }
+
   function drawMe(g: Ctx) {
     const { aim } = w;
     if (aim !== null && w.act !== 3 && w.move.mode === 'walk' && !carrying(w))
@@ -393,18 +410,10 @@ export function createShow(first: World, label: (key: string) => string) {
       }
     }
     const fast = me.running ? 55 : 75;
-    const packed = w.roots.filter((r) => r.at === 'back');
-    const behind = Math.sin(me.dir) > -0.2;
+    const behind = isBehind();
     const back = { x: me.x - (Math.cos(me.dir) < 0 ? -1 : 1) * 9, y: me.y - 12 - high };
     const pack = () => {
-      for (const [i, r] of packed.entries())
-        drawRoot(
-          g,
-          back.x + (i % 2 ? -7 : 5) * (packed.length > 1 ? 1 : 0),
-          back.y - i * 7,
-          now + r.id * 700,
-          rootLook(),
-        );
+      drawPack(g, high);
       if (w.act === 1 && (m.mode === 'air' || m.mode === 'hug'))
         drawPup(g, 'pup', back.x, back.y + 4, now, {
           face: Math.cos(me.dir) || 1,
@@ -774,6 +783,8 @@ export function createShow(first: World, label: (key: string) => string) {
     leanOf,
     heightOf,
     drawMe,
+    drawPack,
+    isBehind,
     drawSwing,
     rootLook,
     drawLord,

@@ -12,6 +12,7 @@ import { MOON } from '../../core/nod';
 import { addPet, petGrade } from '../../core/pets';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
+import { HAULED } from '../../core/wild';
 import { addToInventory } from '../../core/inventory';
 import type { GameEvent } from '../../core/events';
 import { createInitialState, type GameState } from '../../core/state';
@@ -37,6 +38,7 @@ import { GameContext } from '../../store/useGame';
 import { Dialog } from '../components/Dialog';
 import { installTestHooks } from '../testHooks';
 import { FieldScreen } from '../field/FieldScreen';
+import { formatMoney } from '../format';
 import { lateText } from '../lateText';
 import { windowText } from '../windowText';
 
@@ -133,6 +135,32 @@ function withTeam(s: GameState, data: GameData, id: string): void {
     if (kind === 'puppy' && level > 10) Object.assign(own, { form: 2, branch: 'b' });
     if (!def.soar && !s.pets.with.includes(own.no)) s.pets.with.push(own.no);
   }
+}
+
+/** 대숲의 주인과 만나기(`?try=boar`, `?try=boar.3`): 쫓길 때 · 맞설 때 · 쫓을 때 · 눕힐 때 · 태워 줄 때의 나로 선다(M9-98) */
+const BOAR = /^boar(?:\.([1-5]))?$/;
+const BOAR_ME: { level: number; sword: number; pets: readonly (readonly [string, number])[] }[] = [
+  { level: 1, sword: 1, pets: [] },
+  { level: 20, sword: 2, pets: [['puppy', 10]] },
+  { level: 40, sword: 3, pets: [['puppy', 20]] },
+  { level: 60, sword: 3, pets: [['white_cub', 20]] },
+  { level: 100, sword: 5, pets: [['white_cub', 50]] },
+];
+function meetBoar(s: GameState, data: GameData, id: string): void {
+  const nth = Number(BOAR.exec(id)?.[1] ?? 1);
+  const { level, sword, pets } = BOAR_ME[nth - 1]!;
+  const weapon = `tool.weapon.sword${sword}`;
+  s.tools.owned.push(weapon);
+  s.tools.equipped[data.jobs.explore.toolSlot] = weapon;
+  s.self.xp = xpForLevel(data, level);
+  s.self.points.might = level - 1;
+  s.pets.with = [];
+  for (const [kind, lv] of pets)
+    s.pets.with.push(addPet(s, data, `pet.${kind}`, { exp: xpForLevel(data, lv) }).no);
+  // 어제 처음 기척을 들었다. 산삼을 지고 나와 본 것은 맞수가 된 뒤부터
+  s.clock.day = Math.max(s.clock.day, 8);
+  s.fields.wild['field.bamboo'] = { seen: 1, hurt: 0, day: 0, rank: 0, roots: [] };
+  if (nth > 1) s.stats[HAULED] = 2;
 }
 
 /** 창을 닫으면 사라지는 설정 자리 */
@@ -558,6 +586,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, props.fieldId!);
+    if (BOAR.test(props.fieldId ?? '')) meetBoar(ready, data, props.fieldId!);
     if (deep) ready.fields.doors['door.charcoal'] = 1;
     // 최종 보스 다섯을 모두 이긴 사람이 이어 달린다(M8-11b)
     if (props.fieldId === 'trial')
@@ -643,6 +672,12 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
                 ? t.none
                 : done.items.map((b) => `${data.itemById[b.itemId]!.emoji} ${b.qty}`).join('  ')}
             </dd>
+            {!!done?.money && (
+              <>
+                <dt>{t.sold}</dt>
+                <dd>{formatMoney(done.money)}</dd>
+              </>
+            )}
           </dl>
           <p class="muted small">{t.note}</p>
           <div class="button-row">

@@ -10,6 +10,7 @@ import type { FieldDef } from '../../data/schema';
 import type { Ctx } from '../../gfx/figure';
 import { drawBubble } from '../../world/art';
 import type { Point } from '../../world/walk';
+import { standNear } from '../wild/leap';
 import { textAt } from '../duel/draw';
 import type { ButtonId, ButtonLook } from '../duel/controls';
 import type { InputFrame, StageView } from '../engine/types';
@@ -57,6 +58,11 @@ export interface Walker extends Point {
   dir: number;
   moving: boolean;
 }
+/** 앞장서 멧돼지를 모는 펫 */
+export interface Herder extends Point {
+  face: number;
+  moving: boolean;
+}
 export type Lair = ReturnType<typeof createLair>;
 
 export function createLair(
@@ -64,6 +70,8 @@ export function createLair(
   map: FieldDef,
   label: (key: string) => string,
   tell: (action: Action) => boolean,
+  /** 이때까지는 필드의 첫 안내가 떠 있어 말을 아낀다 */
+  hush: () => boolean = () => false,
 ) {
   const { def, rank } = plan;
   const bold = rank >= 3;
@@ -95,6 +103,7 @@ export function createLair(
   let held: Lord | null = null;
   let told = LORD.max * (1 - plan.hurt);
   let gateAt: number | null = null;
+  let greeted = false;
   const teach = plan.teach;
   const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -108,6 +117,10 @@ export function createLair(
     const on = isHunting(l) || l.mode === 'flip' || l.mode === 'dazed';
     return away() < (on ? 620 : aloft() ? 420 : 0);
   }
+
+  /** 펫이 멧돼지를 몰고 있나 */
+  const herds = () =>
+    bold && !riding() && ['meet', 'freeze', 'bolt', 'skid'].includes(w.lord?.mode ?? '');
 
   function meet() {
     const l = w.lord;
@@ -157,19 +170,25 @@ export function createLair(
   }
 
   /** 한 걸음. me는 발밑이고, 내가 나를 움직였으면 고쳐 준다. pet은 멧돼지를 몰 펫 */
-  function tick(dt: number, at: number, me: Walker, input: PlayInput, pet: Walker | null) {
+  function tick(dt: number, at: number, me: Walker, input: PlayInput, pet: Herder | null) {
     now = at;
     show.tick(at);
-    if (now < 40) tell({ type: 'field/lord', ...(plan.at === 'here' && !bold && { rank }) });
+    if (!greeted) {
+      greeted = true;
+      tell({ type: 'field/lord', ...(plan.at === 'here' && !bold && { rank }) });
+    }
     const was = busy();
     if (!was) Object.assign(w.me, { x: me.x, y: me.y, dir: me.dir, moving: me.moving });
-    const herding =
-      bold && ['meet', 'freeze', 'bolt', 'skid', 'belly'].includes(w.lord?.mode ?? '');
+
     if (!pet) w.pals = [];
-    else if (!herding || !w.pals[0])
+    else if (!herds() || !w.pals[0])
       w.pals = [{ kind: 'tiger', x: pet.x, y: pet.y, face: 1, moving: false, scared: false }];
-    if (riding() && input.tapUse) dismount(w);
-    else {
+    if (riding() && input.tapUse) {
+      // 산삼 곁이면 그 옆으로 뛰어내려, 누르던 채로 뽑는다
+      const root = byRoot();
+      dismount(w);
+      if (root) Object.assign(w.me, standNear(w.walk, { x: root.x - 16, y: root.y + 12 }));
+    } else {
       meet();
       step(w, input, dt);
     }
@@ -178,14 +197,14 @@ export function createLair(
       if (e.type === 'gore') tell({ type: 'field/lord', gored: true });
       if (e.type === 'bolt' || e.type === 'belly') tell({ type: 'field/lord', rank });
     }
-    talk();
+    if (!hush()) talk();
     if (was || busy()) {
       me.x = w.me.x;
       me.y = w.me.y;
       me.dir = w.me.dir;
       me.moving = w.me.moving;
     }
-    if (pet && herding && w.pals[0]) {
+    if (pet && herds() && w.pals[0]) {
       const { x, y, face, moving } = w.pals[0];
       Object.assign(pet, { x, y, face, moving });
     }
@@ -279,12 +298,18 @@ export function createLair(
   }
 
   /** 지금 단추가 하는 일. 필드의 일이 먼저면 부르지 않는다 */
-  function buttons(): Partial<Record<ButtonId, ButtonLook>> {
+  /** 타고 가다 닿은 산삼 */
+  const byRoot = () =>
+    load(w) < w.host!.hold && w.roots.find((r) => r.at === 'in' && gap(r, w.me) < PICK.reach + 30);
+
+  function buttons(drops: boolean): Partial<Record<ButtonId, ButtonLook>> {
     const use = useOf(w);
     const beat = 1 + Math.max(0, Math.sin(now / 120)) * 0.1;
     const { move } = w;
     if (move.mode === 'ride')
-      return { eat: { on: true, title: label('use.off'), color: '#6b6257' } };
+      return byRoot()
+        ? { eat: { on: true, title: label('use.pick'), color: COLORS.pick, beat } }
+        : { eat: { on: true, title: label('use.off'), color: '#6b6257' } };
     const bent = move.mode === 'hug' && w.creak > 0 && !bold;
     const hit = inWhip(w);
     return {
@@ -305,7 +330,7 @@ export function createLair(
           beat: hit ? beat * 1.12 : 1,
         },
       }),
-      ...(load(w) > 0 && { attack: { on: true, title: label('drop') } }),
+      ...(drops && load(w) > 0 && { attack: { on: true, title: label('drop') } }),
     };
   }
 
@@ -389,9 +414,31 @@ export function createLair(
     over,
     buttons,
     trail: (g: Ctx | null) => show.trail(map, g),
+    herds,
     drawMe: show.drawMe,
+    drawPack: show.drawPack,
+    isBehind: show.isBehind,
     drawAim: show.drawAim,
     drawBits: show.drawBits,
+    view: (view: StageView, cam: { x: number; y: number; z: number }) => {
+      fx.view = view;
+      Object.assign(fx.cam, cam);
+    },
+    /** 시험과 봇이 들여다보는 것 */
+    peek: () => ({
+      rank,
+      act: w.act,
+      move: { ...w.move },
+      use: useOf(w),
+      aimed: aimed(w),
+      lord: w.lord && { ...w.lord, path: null },
+      poles: w.poles.map((p) => ({ ...p })),
+      roots: w.roots.map((r) => ({ ...r })),
+      leaps: w.leaps,
+      rubbed: w.rubbed,
+      felled: fx.felled.size,
+      tip: fx.tip?.text ?? null,
+    }),
     riding,
     busy,
     aloft,
@@ -406,6 +453,13 @@ export function createLair(
       if (at.y <= MOUTH_Y)
         w.host!.said.push({ x: at.x, y: at.y, reach: LOUD[kind] + load(w) * 40 });
     },
+    /** 빗나간 돌이 떨어진 자리 */
+    stone: (at: Point) => {
+      see({ type: 'stone', at: { x: at.x, y: at.y } });
+      if (at.y <= MOUTH_Y) w.host!.said.push({ x: at.x, y: at.y, reach: LOUD.stone });
+    },
+    /** 가려진 대나무를 비쳐 보이게 할 자리 */
+    at: () => (w.lord && !riding() ? w.lord : null),
     drop: () => {
       dropOne(w);
       see({ type: 'drop' });
@@ -413,7 +467,7 @@ export function createLair(
     /** 칼이 닿는 멧돼지. 무서워 달아나는 놈은 치지 않는다 */
     prey: (): Point | null => {
       const l = w.lord;
-      if (!l || bold || busy() || ['limp', 'home'].includes(l.mode)) return null;
+      if (!l || bold || busy() || load(w) > 0 || ['limp', 'home'].includes(l.mode)) return null;
       return { x: l.x, y: l.y - 18 };
     },
     hit: (damage: number) => {
@@ -428,6 +482,9 @@ export function createLair(
       if (!l || bold || ['limp', 'home', 'flip'].includes(l.mode) || gap(l, p) > DREAD) return null;
       return l;
     },
+    /** 멧돼지가 나를 알아챈 채 가까이 있다. 이때는 다른 적과 싸움이 붙지 않는다 */
+    near: (p: Point): boolean =>
+      !!w.lord && !['busy', 'limp', 'home'].includes(w.lord.mode) && gap(w.lord, p) < DREAD,
     /** 이 자리의 적을 날려 보내는 쪽 */
     fling: (p: Point): number | null => {
       const l = w.lord;
@@ -443,7 +500,8 @@ export function createLair(
       w.lord = null;
       return Math.max(def.start, left ? left.hp / LORD.max : 1 - plan.hurt);
     },
-    back: (won: boolean) => {
+    back: (door: string, won: boolean) => {
+      if (door !== def.door) return;
       if (won) w.host!.away = true;
       else w.lord ??= held;
       held = null;

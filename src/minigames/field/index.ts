@@ -10,6 +10,7 @@ import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, type DuelInput, type DuelPlan } from '../../core/duel';
 import { combatFor } from '../../core/fighter';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
+import type { LordPlan } from '../../core/wildPlan';
 import type { FightResult } from '../../core/field';
 import type { DuelPet, PetLook } from '../../core/pets';
 import type { Squad } from '../../core/mates';
@@ -56,6 +57,7 @@ import {
   drawWork,
   paintAir,
 } from './draw';
+import { createLair } from './lair';
 import { arenaCorner, fieldWalk, placeArena, rideWalk, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
@@ -155,6 +157,8 @@ export interface FieldPlan {
   /** 모닥불 곁의 떠돌이 고수(M9-20c)와 말 걸기. gone = 꺾어서 떠난다 */
   wanderer?: Pick<WandererDef, 'look' | 'arm'> & { at: readonly [number, number] };
   meetWanderer?(): Promise<{ gone: boolean; minutesLeft: number }>;
+  /** 숲의 주인(M9-98). 그런 숲이 아니면 없다 */
+  lord?: LordPlan | null;
   /** 만난 일을 물어본다. 창이 고르는 것까지 맡고, 여기서는 그 결과만 받는다 */
   meetRoad?(): Promise<RoadReply>;
 }
@@ -177,8 +181,9 @@ export interface RoadReply {
 /** 필드에는 끝이 없다. 나가고 들어오는 것은 규칙이 정한다 */
 export type FieldResult = null;
 
-/** flee·cower = 전설 펫을 보고 달아나다 주저앉아 떤다(M9-04) */
-type FoeMode = 'roam' | 'notice' | 'chase' | 'flee' | 'cower' | 'back' | 'gone';
+/** flee·cower = 전설 펫이나 숲의 주인을 보고 달아나다 주저앉아 떤다(M9-04). flung = 멧돼지에 받혀 날아가는 중 */
+type FoeMode = 'roam' | 'notice' | 'chase' | 'flee' | 'cower' | 'back' | 'flung' | 'gone';
+const FLUNG = { ms: 420, speed: 460 } as const;
 const FLEE_MS = 1500;
 
 interface Foe extends Point {
@@ -195,6 +200,8 @@ interface Foe extends Point {
   goal: Point;
   face: number;
   moving: boolean;
+  /** 무서워 달아나는 자리. 없으면 나에게서 */
+  from?: Point | null;
 }
 interface Node extends Point {
   plan: PlanNode;
@@ -206,6 +213,8 @@ interface Stone extends Point {
   vx: number;
   vy: number;
   until: number;
+  /** 맞힐 적 없이 던졌다. 떨어지는 소리가 멧돼지를 부른다 */
+  bait: boolean;
 }
 interface Fly extends Point {
   emoji: string;
@@ -258,6 +267,8 @@ const CALM_MS = 1600;
 const FIELD_SHOT = 120;
 const HAND_REACH = 70;
 const NEAR = 52;
+/** 던질 적이 없으면 돌은 이만큼 앞에 떨어진다. 그리로 온 멧돼지가 대나무 채찍 안에 선다 */
+const BAIT = 100;
 /** 길에서 만난 일이 말을 걸어 오는 거리. 길 폭을 덮어 모르고 지나치지 않게 한다 */
 const ROAD_NEAR = 84;
 /** 우두머리가 문에서 이만큼 뛰쳐나온다(싸움터가 뒤의 비탈에 걸리지 않게) */
@@ -387,11 +398,13 @@ export function createFieldScene(
   let nod: Nod | null = null;
   let closing: { origin: Point; from: Point; at: number } | null = null;
   let calmUntil = 1200;
-  const hintUntil = plan.hint ? 7000 : 0;
+  let hintUntil = plan.hint ? 7000 : 0;
   let stones: Stone[] = [];
   let flies: Fly[] = [];
   let notes: Note[] = [];
-  const cam = { x: 0, y: 0, ready: false };
+  const cam = { x: 0, y: 0, z: 1, ready: false };
+  /** 멀리 당겼던 화면이 제자리로 돌아올 때까지는 천천히 움직인다 */
+  let easeUntil = 0;
   let view: StageView = { width: 360, height: 640 };
 
   const enemyOf = (id: string) => combat.enemies.find((e) => e.id === id)!;
@@ -432,6 +445,25 @@ export function createFieldScene(
     hp = reply.hp ?? hp;
     return reply.ok;
   }
+
+  /** 숲의 주인(M9-98). 받히면 줄어든 체력을 띄운다 */
+  const lair = plan.lord
+    ? createLair(
+        plan.lord,
+        map,
+        (key) =>
+          ctx.labels[`wild.${key}.${controls.touch ? 'touch' : 'keys'}`] ?? label(`wild.${key}`),
+        (action) => {
+          const was = hp;
+          const ok = tell(action);
+          if (hp < was) say(`-${was - hp}`, me.x, me.y - 34, 22, '#c92a2a');
+          return ok;
+        },
+        () => now < hintUntil,
+      )
+    : null;
+  /** 짐을 지고 들어설 마을 */
+  let gateTo = '';
 
   /** 몸을 한 걸음 옮긴다. 막히면 미끄러진다 */
   function step(land: FieldWalk, p: Point, dx: number, dy: number) {
@@ -489,6 +521,26 @@ export function createFieldScene(
       return dist(was, f) < go * 0.2;
     };
     f.moving = false;
+    if (f.mode === 'flung') {
+      step(
+        walkable,
+        f,
+        Math.cos(f.goal.x) * FLUNG.speed * dt,
+        Math.sin(f.goal.x) * FLUNG.speed * dt,
+      );
+      if (now >= f.until) f.mode = 'cower';
+      return;
+    }
+    if (lair && !f.door && !f.road) {
+      const away = lair.fling(feetOf(f));
+      if (away !== null) return fling(f, away);
+      const dread = lair.dread(f);
+      if (dread && f.mode !== 'cower') {
+        f.mode = 'flee';
+        f.until = now + FLEE_MS;
+        f.from = dread;
+      }
+    }
     if (f.mode === 'roam' || f.mode === 'back') {
       if (f.mode === 'roam' && now > calmUntil && d < sight.notice)
         if (clearLine(walkable, feetOf(f), feetOf(me))) {
@@ -513,10 +565,12 @@ export function createFieldScene(
       f.until = now + FLEE_MS;
     } else if (f.mode === 'flee') {
       // 달아나다 막히거나 지치면 그 자리에서 떤다. 먼저 덤비지 않는다
-      const a = Math.atan2(f.y - me.y, f.x - me.x);
+      const from = f.from ?? me;
+      const a = Math.atan2(f.y - from.y, f.x - from.x);
       const to = { x: f.x + Math.cos(a) * 60, y: f.y + Math.sin(a) * 60 };
       if (now >= f.until || dist(f, home) > sight.leash || toward(to, speed.chase * 1.15))
         f.mode = 'cower';
+      if (f.mode === 'cower') f.from = null;
     } else if (f.mode === 'cower') {
       f.face = Math.sign(f.x - me.x) || f.face;
       if (d > sight.lose) f.mode = 'back';
@@ -527,11 +581,21 @@ export function createFieldScene(
         say('…', f.x, f.y - 40, 20, '#5c5c5c');
       }
     }
-    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash && !leap)
+    if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash && !leap && !wary())
       // 겁먹은 적은 부딪쳐도 내가 먼저 친다
       engage(f, f.mode === 'flee' || f.mode === 'cower');
   }
   const feetOf = (p: Point) => ({ x: p.x, y: p.y + FEET });
+  /** 대나무나 멧돼지에 매달려 있거나 멧돼지가 코앞이면 다른 적과는 싸움이 붙지 않는다 */
+  const wary = () => !!lair && (lair.busy() || lair.near(me));
+  /** 볼링핀처럼 날려 보낸다 */
+  function fling(f: Foe, dir: number) {
+    f.mode = 'flung';
+    f.until = now + FLUNG.ms;
+    f.goal = { x: dir, y: 0 };
+    cue('hit', 6);
+    say(label('wild.bowl'), f.x, f.y - 40, 18, '#d9480f');
+  }
 
   // ── 싸움 ────────────────────────────────────────────
 
@@ -619,6 +683,8 @@ export function createFieldScene(
     s.me.dir = me.dir;
     s.me.safeUntil = 500;
     s.foe.until = foe.def.gapMs + 200;
+    // 숲에서 다친 만큼 덜 찬 채로 시작한다(M9-98)
+    if (door && lair) s.foe.hp = Math.max(1, Math.round(s.foe.hp * lair.call(door.id)));
     if (first) {
       s.foe.hp = Math.max(1, s.foe.hp - Math.round(weapon.light.damage * fighter.attackMul));
       s.foe.phase = 'stunned';
@@ -690,8 +756,9 @@ export function createFieldScene(
 
   const extras = () => ({
     bomb: trip.bombs > 0,
-    pet: fight ? pet !== null : mount !== null,
-    mend: !fight && care.next !== null,
+    pet: fight ? pet !== null : mount !== null && !lair?.busy(),
+    mend: !fight && care.next !== null && !lair?.busy(),
+    aim: !fight && !!lair?.aims(),
   });
 
   function endFight() {
@@ -737,6 +804,9 @@ export function createFieldScene(
     closing = { origin, from, at: now };
     controls.roaming = controls.strides = true;
     calmUntil = now + CALM_MS;
+    if (foe.door) lair?.back(foe.door.id, won);
+    // 싸우는 소리는 멀리까지 들린다
+    else lair?.noise('hit', feetOf(me));
     const again = !won && !!foe.door?.again;
     left = !won && !again;
     const ok = tellFight(foe, result);
@@ -1002,7 +1072,7 @@ export function createFieldScene(
       Object.assign(petAt, onBack());
       return trot(buddyAt, me.x + side, me.y + 14, quick2);
     }
-    trot(petAt, me.x + side, me.y + 14, quick);
+    if (!lair?.herds()) trot(petAt, me.x + side, me.y + 14, quick);
     if (buddy && riding(buddy)) Object.assign(buddyAt, onBack());
     else trot(buddyAt, me.x + side * 2, me.y + 20, quick2);
   }
@@ -1043,14 +1113,38 @@ export function createFieldScene(
     if (!exit) return;
     const blocked = road?.must && !road.done;
     if (blocked) meetRoad();
-    left = !blocked && tell({ type: 'field/go', to: exit.to });
-    if (left) return;
-    // 못 나가면(날이 저묾) 안쪽으로 물러선다
-    const [ex, ey] = exit.at;
+    else if (lair && (lair.load() > 0 || lair.riding())) {
+      // 짐을 졌거나 탔으면 마을로 들어서는 장면부터 본다. 다른 숲으로는 못 간다
+      if (exit.at[1] > h / 2 && !exit.to.startsWith('field.')) {
+        gateTo = exit.to;
+        path = [];
+        lair.enterGate();
+        return;
+      }
+      lair.refuse();
+    } else left = tell({ type: 'field/go', to: exit.to });
+    if (!left) stepIn(exit.at);
+  }
+  /** 못 나가면(날이 저묾) 안쪽으로 물러선다 */
+  function stepIn([ex, ey]: readonly [number, number]) {
+    const { width: w, height: h } = map;
     if (ex < EDGE * 2 || ex > w - EDGE * 2) step(land(), me, ex > w / 2 ? -40 : 40, 0);
     else step(land(), me, 0, ey > h / 2 ? -40 : 40);
     path = [];
     aimAt = null;
+    lair?.put(feetOf(me));
+  }
+  /** 마을 어귀의 장면을 다 봤으면 산삼을 넘기고 나간다 */
+  function passGate(input: InputFrame) {
+    controls.read(input, extras(), now);
+    controls.take();
+    const how = lair!.gate(now, input, view);
+    if (!how) return;
+    const big = how === 'none' ? null : { spots: lair!.spots(), how };
+    left = tell({ type: 'field/go', to: gateTo, ...(big && { big }) });
+    if (left) return;
+    lair!.endGate();
+    stepIn(map.exits.find((e) => e.to === gateTo)!.at);
   }
 
   /** 활은 필드에서도 멀리서 먼저 쏜다(M9-03). 줍는 것은 다가가야 한다 */
@@ -1064,10 +1158,14 @@ export function createFieldScene(
     let best: { p: Point; hit(): void } | null = null;
     let bestD = Infinity;
     const reach = foeReach + cfg.radius;
+    const boar = lair?.prey();
+    if (boar && dist(boar, me) - 24 < reach && inSight(boar))
+      return { p: boar, hit: () => lair!.hit(weapon.light.damage * fighter.attackMul) };
     for (const f of foes) {
       const d = dist(f, me) - f.def.radius;
       if (f.mode !== 'gone' && d < reach + 10 && d < bestD && inSight(f)) {
-        best = { p: f, hit: () => engage(f, true) };
+        const beaten = () => fling(f, Math.atan2(f.y - me.y, f.x - me.x));
+        best = { p: f, hit: () => (wary() && !f.road ? beaten() : engage(f, true)) };
         bestD = d;
       }
     }
@@ -1111,6 +1209,10 @@ export function createFieldScene(
 
   /** 땅·적·덤불을 눌렀다 */
   function onTap(p: Point) {
+    if (lair?.busy()) {
+      if (lair.riding()) path = findPath(lair.world.big, feetOf(me), p) ?? [];
+      return;
+    }
     const foe = foes.find((f) => f.mode !== 'gone' && dist(f, p) < f.def.radius + 14);
     const node = nodes.find((n) => !n.taken && dist(n, p) < 26);
     aimAt = foe ? { foe } : node ? { node } : null;
@@ -1178,6 +1280,7 @@ export function createFieldScene(
 
   function walk(dtMs: number, cmd: DuelInput) {
     const dt = dtMs / 1000;
+    if (lair && inLair(dt, cmd)) return;
     let len = Math.hypot(cmd.moveX, cmd.moveY);
     let mx = cmd.moveX / Math.max(1, len);
     let my = cmd.moveY / Math.max(1, len);
@@ -1205,20 +1308,23 @@ export function createFieldScene(
         .sort((a, b) => dist(a, me) - dist(b, me))[0];
       const a = f ? Math.atan2(f.y - me.y, f.x - me.x) : me.dir;
       const { speed } = cfg.throw;
+      const bait = !f && lair !== null;
       cue('throw');
       stones.push({
         x: me.x,
         y: me.y,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
-        until: now + 700,
+        until: now + (bait ? (BAIT / speed) * 1000 : 700),
+        bait,
       });
     }
     if (cmd.eat) use();
     if (fight) return;
     if (cmd.pet && mount && (up || !isDown(mount))) hopOn();
     else if (cmd.pet && pet) say(pet.sound, petAt.x, petAt.y - 22, 17, '#2f6f3f');
-    if (cmd.attackPressed || cmd.attackHeld) swing();
+    if (cmd.attackPressed && drops()) lair!.drop();
+    else if ((cmd.attackPressed || cmd.attackHeld) && !drops()) swing();
     if (me.swing) {
       if (!me.swing.done && now >= me.swing.at + weapon.light.hitAt) {
         me.swing.done = true;
@@ -1227,12 +1333,15 @@ export function createFieldScene(
       }
       if (me.swing && now >= me.swing.at + weapon.light.duration) me.swing = null;
     }
-    const v = me.dash ? cfg.dash.speed : pace() * (me.swing ? cfg.slow : 1) * rideSpeed();
+    const v = me.dash
+      ? cfg.dash.speed
+      : pace() * (me.swing ? cfg.slow : 1) * rideSpeed() * (1 - 0.06 * (lair?.load() ?? 0));
     if (leap) flyOver();
     else
       step(land(), me, (me.dash ? me.dash.dx : mx) * v * dt, (me.dash ? me.dash.dy : my) * v * dt);
     if (up && mount?.ride.feat === 'smash') smash();
     if (me.moving && !me.swing) me.dir = Math.atan2(my, mx);
+    if (me.moving || me.dash) lair?.noise(me.dash || controls.running ? 'run' : 'walk', feetOf(me));
     for (const n of nodes) push(n.taken ? null : n, 27);
     push({ x: fireX, y: fireY }, 26);
 
@@ -1257,6 +1366,71 @@ export function createFieldScene(
     if (nearRoad() && !road!.asked) meetRoad();
     followMe(dt);
     leave();
+  }
+
+  // ── 숲의 주인(M9-98) ────────────────────────────────
+
+  /** 곁에 필드의 쓸거리가 있으면 들어가기 단추는 그것이 먼저다 */
+  const nearSpot = () =>
+    (nearFire() && (hp < maxHp || care.hurt)) ||
+    !!(nearMeet() || nearDoor() || nearRoad() || nearMaster() || nearSecret()) ||
+    !!(nearWork() || nearWay() || nearHole());
+  /** 산삼을 졌으면 공격 단추는 내려놓기다. 칠 것이 앞에 있으면 그것부터 친다 */
+  const drops = () => !!lair && lair.load() > 0 && !nearestTarget();
+  /** 마우스가 가리키는 쪽 */
+  function aimDir(): number | null {
+    const at = controls.cursor;
+    if (!at) return null;
+    return Math.atan2(at.y / cam.z + cam.y - me.y - FEET, at.x / cam.z + cam.x - me.x);
+  }
+  /** 숲의 주인의 판을 한 걸음 돌린다. 껴안고 날고 뽑고 타는 동안은 거기서 나를 움직인다 */
+  function inLair(dt: number, cmd: DuelInput): boolean {
+    const was = lair!.busy();
+    const mine = (was || !nearSpot()) && !leap;
+    let { moveX: mx, moveY: my } = cmd;
+    if (Math.hypot(mx, my) > 0.15) {
+      if (was) path = [];
+    } else if (lair!.riding() && path.length > 0) ({ x: mx, y: my } = follow());
+    const at = { ...feetOf(me), dir: me.dir, moving: me.moving };
+    if (me.dash || leap) lair!.world.safe = Math.max(lair!.world.safe, 0.08);
+    const herder = pet && !isDown(pet) && !riding(pet) ? petAt : null;
+    lair!.tick(
+      dt,
+      now,
+      at,
+      {
+        mx,
+        my,
+        keys: !controls.touch,
+        run: controls.running,
+        use: mine && controls.useHeld,
+        tapUse: mine && cmd.eat === true,
+        roll: was && cmd.dash,
+        attack: was && cmd.attackPressed,
+        held: was && cmd.attackHeld,
+        stone: false,
+        aim: aimDir(),
+      },
+      herder,
+    );
+    const busy = lair!.busy();
+    // 처음 안내가 멧돼지를 가리지 않게 걷는다
+    if (busy || lair!.near(me)) hintUntil = Math.min(hintUntil, now + 300);
+    const hugging = lair!.world.move.mode === 'hug';
+    controls.strides = !hugging && !lair!.riding();
+    controls.only = lair!.riding() ? ['eat'] : null;
+    if (!was && !busy) return false;
+    if (!was) {
+      up = false;
+      path = [];
+    }
+    Object.assign(me, { x: at.x, y: at.y - FEET, dir: at.dir, moving: at.moving });
+    me.swing = null;
+    me.dash = null;
+    aimAt = null;
+    followMe(dt);
+    if (!lair!.aloft()) leave();
+    return true;
   }
 
   // ── 타는 맛(M9-05 ③) ────────────────────────────────
@@ -1350,6 +1524,7 @@ export function createFieldScene(
         say(label('lured'), hit.x, hit.y - 44, 15, '#c92a2a');
         return false;
       }
+      if (now >= s.until && s.bait) lair?.stone(feetOf(s));
       return now < s.until;
     });
   }
@@ -1357,23 +1532,32 @@ export function createFieldScene(
   // ── 갱신 ────────────────────────────────────────────
 
   function moveCamera(dt: number) {
-    const { width: w, height: h } = view;
+    const to = !fight && lair ? lair.look(view) : null;
+    if (to) easeUntil = now + 700;
+    const z = to?.z ?? 1;
+    const w = view.width / z;
+    const h = view.height / z;
     const tall = h > w;
     let x: number;
     let y: number;
     if (fight) {
       ({ x, y } = arenaCorner(fight.origin, view));
     } else {
-      x = me.x - w / 2;
-      y = me.y - h * (tall ? 0.45 : 0.52);
+      x = (to?.x ?? me.x) - w / 2;
+      y = to ? to.y - h / 2 : me.y - h * (tall ? 0.45 : 0.52);
       const clamp = (v: number, lo: number, hi: number) =>
         lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
       x = clamp(x, -20, map.width + 20 - w);
       y = clamp(y, -56, map.height + (tall ? 150 : 40) - h);
     }
-    const k = cam.ready ? 1 - Math.exp(-dt * (fight ? 7 : 9)) : 1;
-    cam.x += (x - cam.x) * k;
-    cam.y += (y - cam.y) * k;
+    const rate = fight ? 7 : (to?.speed ?? (now < easeUntil ? 5.5 : 9));
+    const k = cam.ready ? 1 - Math.exp(-dt * rate) : 1;
+    // 배율이 바뀌어도 화면 가운데를 기준으로 움직인다
+    const [ox, oy] = [cam.x + view.width / 2 / cam.z, cam.y + view.height / 2 / cam.z];
+    cam.z += (z - cam.z) * k;
+    if (Math.abs(z - cam.z) < 0.003) cam.z = z;
+    cam.x = ox + (x + w / 2 - ox) * k - view.width / 2 / cam.z;
+    cam.y = oy + (y + h / 2 - oy) * k - view.height / 2 / cam.z;
     cam.ready = true;
   }
 
@@ -1405,6 +1589,7 @@ export function createFieldScene(
     if (closing && now - closing.at > RING_OUT_MS) closing = null;
     if (now >= listenAt) listen();
     if (nod && now >= nod.at) return watch(nod, dtMs, input);
+    if (lair?.gating()) return passGate(input);
     if (fight) {
       stepFight(dtMs, input);
       if (fight)
@@ -1424,7 +1609,10 @@ export function createFieldScene(
       return roadBurst();
     }
     controls.read(input, extras(), now);
-    if (controls.tap) onTap({ x: controls.tap.x + cam.x, y: controls.tap.y + cam.y });
+    // 세게 부딪힌 순간에는 모두 잠깐 멎는다. 누른 것은 남는다
+    if (lair?.still(now)) return moveCamera(dt);
+    if (controls.tap)
+      onTap({ x: controls.tap.x / cam.z + cam.x, y: controls.tap.y / cam.z + cam.y });
     if (now - careAt > 600) lookAfter();
     if (controls.takeMend()) mend();
     walk(dtMs, controls.take());
@@ -1492,6 +1680,39 @@ export function createFieldScene(
     g.restore();
   }
 
+  /** 숲의 주인이 있는 숲은 땅 전체를 한 번 구워 두고, 발자국과 쓰러진 대나무를 그 위에 새긴다 */
+  let whole: { canvas: HTMLCanvasElement; g: Ctx; k: number; x: number; w: number } | null = null;
+  const WHOLE = { y: -76, h: map.height + 250 };
+  function paintWhole(g: Ctx, rect: { x: number; y: number; w: number; h: number }, base: number) {
+    const k = Math.min(2, base);
+    const x = Math.min(-40, Math.floor((map.width - view.width) / 2) - 40);
+    if (whole?.k !== k || whole.x !== x) {
+      const canvas = whole?.canvas ?? document.createElement('canvas');
+      const w = map.width - x * 2;
+      canvas.width = Math.ceil(w * k);
+      canvas.height = Math.ceil(WHOLE.h * k);
+      const c = canvas.getContext('2d')!;
+      c.setTransform(k, 0, 0, k, -x * k, -WHOLE.y * k);
+      drawGround(c, map, plan.season, { x, y: WHOLE.y, w, h: WHOLE.h });
+      lair!.bake(c);
+      whole = { canvas, g: c, k, x, w };
+    }
+    const { canvas, w } = whole;
+    if (cam.z === 1 && k === base) {
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(canvas, Math.round((x - rect.x) * k), Math.round((WHOLE.y - rect.y) * k));
+      g.restore();
+      return;
+    }
+    // 당기고 미는 동안에는 보이는 데만 잘라 붙인다
+    const sx = Math.max(x, rect.x - 20);
+    const sy = Math.max(WHOLE.y, rect.y - 20);
+    const sw = Math.min(x + w, rect.x + rect.w + 20) - sx;
+    const sh = Math.min(WHOLE.y + WHOLE.h, rect.y + rect.h + 20) - sy;
+    g.drawImage(canvas, (sx - x) * k, (sy - WHOLE.y) * k, sw * k, sh * k, sx, sy, sw, sh);
+  }
+
   function paintProp(g: Ctx, p: FieldTrip['field']['props'][number]) {
     const near = fight ? null : me;
     if (p.kind !== 'bamboo') {
@@ -1504,7 +1725,9 @@ export function createFieldScene(
     const bend = d < 34 ? (Math.sign(dx) || 1) * (34 - d) * 0.5 : 0;
     // 나를 가리는 대나무는 비쳐 보인다
     const hides = Math.abs(dx) < 24 && dy > -6 && dy < 72;
-    if (hides) g.globalAlpha *= 0.5;
+    const boar = fight ? null : lair?.at();
+    const veils = boar && Math.abs(p.x - boar.x) < 28 && p.y > boar.y - 4 && p.y < boar.y + 72;
+    if (hides || veils) g.globalAlpha *= 0.5;
     drawBamboo(g, p.x, p.y, now, bend);
   }
 
@@ -1540,6 +1763,15 @@ export function createFieldScene(
       ? Math.abs(Math.sin(now / (f.mode === 'chase' || f.mode === 'flee' ? 75 : 130) + f.key)) * 5
       : 0;
     shadow(g, f.x, f.y + r * 0.8, r);
+    if (f.mode === 'flung') {
+      const q = 1 - (f.until - now) / FLUNG.ms;
+      g.save();
+      g.translate(f.x, f.y - Math.sin(q * Math.PI) * 34);
+      g.rotate(q * Math.PI * 4);
+      foeAt(g, f.def, 0, 0, r * 2.3);
+      g.restore();
+      return;
+    }
     g.save();
     const shake = f.mode === 'cower' ? Math.sin(now / 28) * 1.6 : 0;
     g.translate(f.x + shake, f.y - hop - (f.mode === 'notice' ? 5 : 0));
@@ -1594,6 +1826,15 @@ export function createFieldScene(
     g.restore();
   }
 
+  /** 매달리고 날고 타는 동안은 숲의 주인 쪽 그림으로, 아니면 여느 나와 등에 진 산삼 */
+  function paintSelf(g: Ctx) {
+    if (lair?.busy()) return lair.drawMe(g);
+    const packed = lair && lair.load() > 0 ? lair : null;
+    if (packed?.isBehind()) packed.drawPack(g);
+    paintMe(g);
+    if (packed && !packed.isBehind()) packed.drawPack(g);
+  }
+
   /** 싸움터가 그어진 정도 */
   const ringK = () =>
     fight
@@ -1609,11 +1850,27 @@ export function createFieldScene(
       drawNod(g, now - at, isCalm(), label('nod'), label('skip'), held / NOD_SKIP_MS, stage);
       return;
     }
+    if (lair?.gating()) return lair.paintGate(g, stage, !controls.touch);
     if (!cam.ready) moveCamera(0);
-    const rect = { x: cam.x, y: cam.y, w: stage.width, h: stage.height };
+    const rect = { x: cam.x, y: cam.y, w: stage.width / cam.z, h: stage.height / cam.z };
+    const base = g.getTransform().a;
     g.save();
+    if (lair) {
+      const quake = isCalm() ? 0 : lair.shake(now);
+      g.fillStyle = '#6c8a4a';
+      g.fillRect(0, 0, stage.width, stage.height);
+      g.translate(Math.sin(now * 0.9) * quake, Math.cos(now * 1.1) * quake);
+      lair.view(stage, {
+        x: cam.x + rect.w / 2,
+        y: cam.y + rect.h / 2,
+        z: cam.z,
+      });
+      lair.trail(whole?.g ?? null);
+    }
+    g.scale(cam.z, cam.z);
     g.translate(-cam.x, -cam.y);
-    paintGround(g, rect);
+    if (lair) paintWhole(g, rect, base);
+    else paintGround(g, rect);
     drawWaves(g, map, rect, now);
     const k = ringK();
     const ring = fight ?? closing;
@@ -1621,12 +1878,19 @@ export function createFieldScene(
 
     const seen = (x: number, y: number) =>
       x > rect.x - 40 && x < rect.x + rect.w + 40 && y > rect.y - 20 && y < rect.y + rect.h + 90;
+    const near = (p: Point, tall = 160) =>
+      p.x > rect.x - 80 &&
+      p.x < rect.x + rect.w + 80 &&
+      p.y > rect.y - 30 &&
+      p.y < rect.y + rect.h + tall;
     if (trip.hole && seen(...trip.hole.at)) drawHole(g, ...trip.hole.at, now, holeOpen());
     // 발끝이 아래에 있는 것을 나중에 그린다
     const items: { y: number; x: number; draw(): void; lean?: boolean }[] = [];
-    for (const p of map.props)
-      if (seen(p.x, p.y) && !broken.has(p))
+    for (const [i, p] of map.props.entries())
+      if (seen(p.x, p.y) && !broken.has(p) && !lair?.fx.felled.has(i))
         items.push({ x: p.x, y: p.y, lean: p.kind !== 'flower', draw: () => paintProp(g, p) });
+    for (const { x, y, lean, paint } of lair?.items(g, near, fight !== null) ?? [])
+      items.push({ x, y, draw: paint, ...(lean && { lean }) });
     for (const n of nodes)
       if (!n.taken && seen(n.x, n.y)) {
         const shake = now - n.shakeAt < 260 ? Math.sin((now - n.shakeAt) / 22) : 0;
@@ -1719,7 +1983,8 @@ export function createFieldScene(
       if (f.mode !== 'gone' && f !== fight?.foe && seen(f.x, f.y))
         items.push({ x: f.x, y: f.y + f.def.radius * 0.8, draw: () => paintFoe(g, f) });
     const starting = fight !== null && now - fight.at < RING_MS;
-    if (!fight) items.push({ x: me.x, y: me.y + FEET, draw: () => paintMe(g) });
+    const flying = !fight && lair?.world.move.mode === 'air';
+    if (!fight && !flying) items.push({ x: me.x, y: me.y + FEET, draw: () => paintSelf(g) });
     for (const [friend, at] of [
       [pet, petAt],
       [buddy, buddyAt],
@@ -1793,6 +2058,8 @@ export function createFieldScene(
       it.draw();
     }
     g.globalAlpha = 1;
+    if (lair && !fight) lair.drawAim(g);
+    if (flying) paintSelf(g);
     if (boomAt) {
       const q = (now - boomAt.at) / 600;
       if (q > 1) boomAt = null;
@@ -1827,6 +2094,7 @@ export function createFieldScene(
       textAt(g, n.text, n.x, n.y - q * 24, n.size, n.color);
     }
     g.globalAlpha = 1;
+    if (lair && !fight) lair.drawBits(g, rect);
     g.restore();
     paintAir(g, stage, map, {
       cam,
@@ -1838,6 +2106,7 @@ export function createFieldScene(
       deep: plan.trip.hole?.kind === 'down',
     });
     paintDusk(g, stage);
+    if (lair && !fight) lair.over(g, stage);
 
     g.fillStyle = 'rgba(28,40,20,0.5)';
     g.beginPath();
@@ -1890,6 +2159,10 @@ export function createFieldScene(
       textAt(g, label('hint2'), stage.width / 2, 104, 13, '#e6edd6', false);
       g.globalAlpha = 1;
     }
+    const wild = lair?.buttons(drops()) ?? {};
+    if (lair?.riding()) return controls.draw(g, wild);
+    const { eat, ...others } = wild;
+    const ours = lair?.busy() || !nearSpot();
     controls.draw(g, {
       attack: { on: true, title: label('attack') },
       dash: {
@@ -1902,18 +2175,20 @@ export function createFieldScene(
         title: label('run'),
         ...(controls.running && { color: '#2f8f5b' }),
       },
-      eat: useLook(),
+      eat: (ours && eat) || useLook(),
       ...(trip.bombs > 0 && { bomb: { on: false, title: `${cfg.bomb.emoji}${bombs}` } }),
-      ...(mount && {
-        pet: {
-          on: up || !isDown(mount),
-          title: [pet, buddy, trip.dragon].find((p) => p?.id === mount.id)?.emoji ?? '🐾',
-          sub: label(up ? 'getOff' : 'getOn'),
-        },
-      }),
+      ...(mount &&
+        !lair?.busy() && {
+          pet: {
+            on: up || !isDown(mount),
+            title: [pet, buddy, trip.dragon].find((p) => p?.id === mount.id)?.emoji ?? '🐾',
+            sub: label(up ? 'getOff' : 'getOn'),
+          },
+        }),
       ...(care.next && {
         mend: { on: true, title: care.next.cure, sub: label(care.next.up ? 'mendUp' : 'mend') },
       }),
+      ...others,
     });
   }
 
@@ -1941,7 +2216,7 @@ export function createFieldScene(
     render,
     currentResult: () => null,
     inspect: () => ({
-      phase: fight ? 'fight' : nod && now >= nod.at ? 'nod' : 'walk',
+      phase: fight ? 'fight' : lair?.gating() ? 'gate' : nod && now >= nod.at ? 'nod' : 'walk',
       me: fight
         ? { x: fight.scene.state.me.x + fight.origin.x, y: fight.scene.state.me.y + fight.origin.y }
         : { x: me.x, y: me.y },
@@ -1956,11 +2231,15 @@ export function createFieldScene(
       buddy: buddy?.id ?? null,
       secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
       wanderer: master && { ...masterAt },
+      path: (x: number, y: number) =>
+        findPath(lair?.riding() ? lair.world.big : land(), feetOf(me), { x, y }),
       way: plan.way ? { x: plan.way.at[0], y: plan.way.at[1] } : null,
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
       origin: fight?.origin ?? null,
-      cam: { x: cam.x, y: cam.y },
+      cam: { x: cam.x, y: cam.y, z: cam.z },
+      big: lair?.spots() ?? [],
+      lair: lair?.peek() ?? null,
       stage: { width: view.width, height: view.height },
       duel: fight?.scene.inspect?.() ?? null,
     }),
