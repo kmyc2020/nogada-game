@@ -22,7 +22,7 @@
 |---|---|
 | `src/core/abyss.ts` | `isHordeFloor`, 무리 층의 `floorFoes`는 하나(전리품을 모은 것), `mark`로 이정표, 첫 다섯 층의 `show` |
 | `src/core/abyssHorde.ts` (새) | `hordeFloor(state, data)`: 그 층에서 내 힘·적 수·보스·먹을 것을 숫자로. 순수 규칙 |
-| `src/core/field.ts` | `FightResult.swept?: {chain, flown}`. 기록은 `stats['abyss.chain']`(저장 버전은 그대로) |
+| `src/core/field.ts` | `FightResult.chain?`(한 번에 이어 날린 수). 기록은 `stats['abyss.chain']`(저장 버전은 그대로) |
 | `src/minigames/horde/deep.ts` (새) | `DeepPlan`, `startDeep`(층의 졸개 섞기) |
 | `src/minigames/horde/arms.ts` (새) | 무기 넷 |
 | `src/minigames/horde/gifts.ts` (새) | 힘 마흔이 무리에서 하는 짓의 숫자와 `mulOf` |
@@ -43,7 +43,7 @@
 |---|---|---|
 | 1·2·3·4·6·7·8 | `min(60, 18 + (층-1)÷2)` | |
 | 9 | 그 1.5배 | 이름 밑에 '큰 무리' |
-| 5 | 꼬물이 12, 넷 밑이면 여섯씩 다시 | 보스 60대(might로 깎임) |
+| 5 | 꼬물이 12, 넷 밑이면 여섯씩 다시 | 보스 체력 150(might로 깎임. 손으로 정한 목표) |
 
 섞는 비율(나머지는 꼬물이): 뻥버섯 12% · 2층부터 등딱지 14% · 3층부터 날쌘이 12% · 4층부터 침뱉이 10% · 6층부터 북재비 스물마다 하나. 처음에 6할이 나오고 서 있는 것이 여섯이 되면 나머지가 나온다.
 덤비는 수(가까이+멀리): 3+1 → 21층부터 4+2 → 61층부터 5+3.
@@ -128,14 +128,14 @@ interface HordeFloor { floor; name; band; count; big; boss: {id,name,emoji}|null
   style: string; grown: boolean; talents: DuelTalents; foods: {itemId, heal /*0~100*/}[]; mates: {no, def, k, cool}[]; cleared: boolean }
 hordeFloor(state, data): HordeFloor | null
 // minigames/horde
-interface DeepPlan extends HordeFloor { foodEmoji; loot: string[]; onHole(): void }
+interface DeepPlan extends HordeFloor { foodPics; lootPics; onHole(): void }
 startDeep(plan: DeepPlan, rng, cap): Horde
 Horde += { deep: {…}|null, arm: Arm, gifts: Gifts, might, hurt, chief: boolean, seats: {near, far} }
 ```
 `h.room === 3`으로 보던 '보스 방'은 `h.chief`로 바꾼다.
 
 ## 4. 있는 코드의 자리
-- `reducerLate.ts` `fightDeep`: 액션은 지금의 `field/fight`(foe 0) 그대로. `swept`가 있으면 기록을 적고, 보스가 있던 5층이면 `rest.boss`의 절반이 낫는다
+- `reducerLate.ts` `fightDeep`: 액션은 지금의 `field/fight`(foe 0) 그대로. `chain`이 있으면 기록을 적고, 보스가 있던 5층이면 `rest.boss`의 절반이 낫는다
 - `FieldScreen.tsx` `ScenePlayer`: `v.floor>0 && !v.trial && hordeFloor`면 다른 장면. `inspect().phase`는 싸우는 동안 `'fight'`(가방의 '올라가기'를 막는다)
 - `deepNews`: 이정표 소식은 정수가 아니라 `floor % mark === 0`일 때
 - 시험: `abyss.test.ts`의 이정표 셋, `abyss.spec.ts`의 첫 시험(필드 장면이 아니라 무리 장면), `sim/abyssBot.ts`는 `floorFoes`가 하나로 줄 뿐 그대로 돈다
@@ -154,7 +154,7 @@ Horde += { deep: {…}|null, arm: Arm, gifts: Gifts, might, hurt, chief: boolean
 2. 무기 넷과 힘 마흔. 확인: 힘마다 한 줄 시험
 3. 펫 아홉. 확인: 재주마다 졸개 열여섯 앞에서 적어도 넷이 날거나 멎는다
 4. 보스의 새 공격 다섯. 확인: 예고 동안 비키면 안 맞는다
-5. 코어: `hordeFloor`, 이정표, `show`, `swept`. 확인: `abyss.test.ts`
+5. 코어: `hordeFloor`, 이정표, `show`, `chain`. 확인: `abyss.test.ts`
 6. 장면과 `FieldScreen`. 확인: `?try=abyss`에서 1층을 비우고 2층으로, `?try=abyss.5`에서 보스. 360×640·1280×800 그림을 본다
 
 ## 9. 흔한 실패
@@ -168,7 +168,13 @@ Horde += { deep: {…}|null, arm: Arm, gifts: Gifts, might, hurt, chief: boolean
 "내 펫과 내가 고른 힘이 쓸어버리는 맛이 나나요?" 정신없다고 하시면 적 수를 0.6배, 덤비는 수를 셋으로. 두 번 고쳐도 걷는 굴이 낫다고 하시면 되돌린다(`isHordeFloor`가 늘 거짓이면 예전 굴이다).
 
 ## 11. 막힌 것
-(만들면서 적는다)
+조각 가를 만들며 배운 것(2026-12-26). 나와 다를 만들 때 견준다.
+- 맛보기 주소는 `?try=abyss.층.펫.무기`. 펫 1 숲에서 만나는 다섯 · 2 전설 다섯 · 3 초전설 다섯, 무기 `sword|spear|club|bow`
+- 보스 체력은 60으로 적었다가 150으로 올렸다. 첫 판의 60은 세 번째 방의 숫자라 굴에서 고른 힘과 만나면 몇 초에 끝났다
+- 방을 비운 순간부터 `h.done`이라 날아오던 침에 안 맞는다. 새 구멍·불처럼 나를 다치게 하는 것은 모두 `hurtMe`를 거쳐야 이것이 듣는다
+- 벽에 닿는 화살도 `turnBack`을 거친다. 방 안에 벽을 더 세우면 거기서도 그렇게 한다
+- 어린 펫의 세기는 `horde.pet`이 바닥이다. 펫을 세게 하는 힘은 이 바닥에도 곱해야 듣는다
+- 10의 배수는 예전 싸움이라 봇(`v.me`)이 못 읽는다. 무리 층(5·15·25…)으로 본다
 
 ## 12. 나와 다
 WILD §5.2~5.4의 표대로 만든다. 여기 붙는 자리: 방은 `deep.ts`의 `startDeep`이 고르고(같은 방은 다섯 층 안에 다시 안 나온다: 층 번호로 섞은 차례표), 벽과 구멍은 `Horde`에 `pits`·`dark`를 더한다. 자세한 숫자는 가를 올린 뒤 이 절에 적고 시작한다.

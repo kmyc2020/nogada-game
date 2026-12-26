@@ -10,6 +10,7 @@ import {
   addMob,
   emptyHorde,
   fillGrid,
+  hurtMe,
   toward,
   type BossAct,
   type Horde,
@@ -110,6 +111,26 @@ describe('무기 넷', () => {
   });
   it('활은 저 끝까지 닿는다', () => {
     expect(swing('bow', [[180, 0]])).toEqual([true]);
+  });
+  it('되돌아오는 화살은 벽에 닿아도 돌아와 한 번 더 꿴다', () => {
+    const hits = (back: number) => {
+      const h = quiet();
+      h.arm = ARMS.bow;
+      h.gifts = { ...PLAIN, back };
+      const m = addMob(h, 'boss', { x: 380, y: 290 }, createRng('a'));
+      m.dir = Math.PI;
+      m.flipped = 1e9;
+      fillGrid(h);
+      cut(h, h.me, 0, 0);
+      return run(h, 1800).filter((e) => e.type === 'boss' && e.what === 'hit').length;
+    };
+    expect([hits(0), hits(1)]).toEqual([1, 2]);
+  });
+  it('비운 방에서는 날아오던 침에 맞지 않는다', () => {
+    const h = quiet();
+    h.done = true;
+    hurtMe(h, 50, null, h.me);
+    expect(h.me.hp).toBe(100);
   });
   it('방망이는 둘째에, 칼은 셋째에 날린다', () => {
     const blows = (id: ArmId) => {

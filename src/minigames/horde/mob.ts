@@ -456,6 +456,7 @@ function arrow(h: Horde, s: Shot): boolean {
 function turnBack(h: Horde, s: Shot): boolean {
   if (s.n !== 0 || s.back || h.gifts.back <= 0) return false;
   s.back = true;
+  [s.x, s.y] = [clampX(s.x, 5), clampY(s.y, 5)];
   s.hit.clear();
   s.hurt = (s.hurt ?? 1) * h.gifts.back;
   s.until = h.t + 800;
@@ -467,8 +468,8 @@ export function stepShots(h: Horde, dt: number): void {
   h.shots = h.shots.filter((s) => {
     s.x += (s.vx * dt) / 1000;
     s.y += (s.vy * dt) / 1000;
-    if (h.t > s.until && s.kind === 'arrow') return turnBack(h, s);
-    if (h.t > s.until || s.x !== clampX(s.x, 4) || s.y !== clampY(s.y, 4)) return false;
+    const wall = s.x !== clampX(s.x, 4) || s.y !== clampY(s.y, 4);
+    if (h.t > s.until || wall) return s.kind === 'arrow' && turnBack(h, s);
     if (s.kind === 'spit') {
       if (gap(s, h.me) > SPIT.r + myR(h)) return true;
       if (h.me.dash) return true;

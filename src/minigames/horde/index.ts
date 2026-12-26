@@ -299,6 +299,7 @@ export function createHordeScene(
     } else if (stage === 'fight' && (h.over === 'won' || isClear(h))) {
       const big = h.over === 'won';
       turn('clear');
+      h.done = true;
       slow = { until: now + (big ? 1000 : CLEAR.slow), k: big ? 0.3 : 0.4 };
       if (!big) splat = { at: now, ...last };
       fx.ring('bell');

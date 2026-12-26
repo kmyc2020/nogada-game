@@ -299,6 +299,8 @@ export interface Horde {
   queue: Kind[];
   /** 방에 셋 밑으로 남아 겁먹었다 */
   cowed: boolean;
+  /** 방을 비웠다. 날아오던 것에 뒤늦게 맞지 않는다 */
+  done: boolean;
   /** 이만큼 아래로 줄면 다음 것이 들어온다 */
   waves: { when: number; kinds: Kind[] }[];
   /** 지금 덤비는 번호. 넷까지 */
@@ -398,6 +400,7 @@ export function emptyHorde(): Horde {
     mobs: [],
     queue: [],
     cowed: false,
+    done: false,
     waves: [],
     turns: new Set(),
     turnAt: 1400,
@@ -651,7 +654,7 @@ function hitBoss(h: Horde, m: Mob, blows: number, o: Blow): void {
 /** 내가 맞는다. 때린 놈은 0.5초 붉게 빛난다 */
 export function hurtMe(h: Horde, amount: number, by: Mob | null, at: Point): void {
   const { me, gifts } = h;
-  if (h.over) return;
+  if (h.over || h.done) return;
   if (me.dash) {
     // 아슬하게 굴러 넘었다: 다음 한 대가 세진다
     if (gifts.counter > 0 && me.ripe < h.t) {
