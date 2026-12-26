@@ -639,6 +639,7 @@ export function createFieldScene(
       gearId: '',
       foe: { hp: foe.plan.hp, damage: foe.plan.damage },
       ...(foe.plan.band && { band: foe.plan.band }),
+      ...(foe.plan.crew && { crew: true }),
       kit: {
         hp,
         maxHp,

@@ -49,6 +49,7 @@ import { AWE_MS, type MateDef } from '../../core/duelMate';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
+import { createCrewArt } from './crewArt';
 import { drawFoeBody, hasBody } from './foeBody';
 import { createMateShow, feelOf, hearMate, type MateShowOptions } from './mateArt';
 import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
@@ -252,6 +253,7 @@ export function createDuelScene(
     : null;
   /** 적이 땅에서 뜬 높이. 눈이 따라간다 */
   let foeLift = 0;
+  const crew = createCrewArt();
   /** 시간이 멎은 때(M9-80b) */
   let stillAt = 0;
 
@@ -438,6 +440,34 @@ export function createDuelScene(
         burst(e.x, e.y, '#adb5bd', 26, 260);
         shake = 12;
         break;
+      case 'crew': {
+        const { foe } = s;
+        if (e.what === 'call') {
+          note(foe.x, foe.y - 56, label('crewCall'), '#c92a2a', 26);
+          shake = 12;
+          cue('roar');
+        } else if (e.what === 'lift') cue('throw', -8);
+        else if (e.what === 'toss') cue('throw', -4);
+        else if (e.what === 'stun') {
+          note(foe.x, foe.y - 56, label('crewStun'), '#e67700', 28);
+          shake = 13;
+          stopUntil = Math.max(stopUntil, now + 90);
+          cue('heavy', -5);
+        } else if ('x' in e && e.what === 'back') {
+          note(e.x, e.y - 26, label('crewBack'), '#e67700', 26);
+          burst(e.x, e.y, '#ffe066', 22, 260);
+          stopUntil = Math.max(stopUntil, now + 90);
+          cue('bell');
+        } else if ('x' in e && e.what === 'fly') {
+          burst(e.x, e.y, '#ffffff', 5, 130);
+          cue('hit', 4);
+        } else if ('x' in e) {
+          burst(e.x, e.y, e.what === 'land' ? '#d8c7a3' : '#a6d86a', 10, 170);
+          shake = Math.max(shake, 5);
+          cue('thud', e.what === 'land' ? 0 : 5);
+        }
+        break;
+      }
       case 'snuff':
         note(e.x, e.y - 14, label(enemy.aura === 'spider' ? 'squash' : 'snuff'), '#1c7ed6', 14);
         burst(e.x, e.y, '#ced4da', 9, 120);
@@ -2073,6 +2103,7 @@ export function createDuelScene(
     }
     drawTrick(g);
     mates?.drawMates(g, true);
+    crew.draw(g, s, now, enemy.radius, false);
     const shot = bigShot();
     if (shot) drawBurstBack(g, shot);
     if (shot?.big.carry && shot.age < BURST_RISE) {
@@ -2093,6 +2124,7 @@ export function createDuelScene(
       g.restore();
     } else paintBoth(g);
     mates?.drawMates(g, false);
+    crew.draw(g, s, now, enemy.radius, true);
     mates?.drawEye(g, foeLift);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
@@ -2255,6 +2287,7 @@ export function createDuelScene(
       foe: { ...s.foe },
       trap: s.trap,
       vital: s.vital,
+      crew: s.crew && { left: s.crew.left, mobs: s.crew.mobs.map((m) => ({ ...m })) },
       threats: threats(plan, s),
       open: foeIsOpen(plan, s),
       mates: s.pack?.mates.map((m) => ({

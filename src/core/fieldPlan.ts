@@ -21,6 +21,7 @@ import {
   isAbyssOpen,
   isBossRoom,
   isFloorClear,
+  isLordFloor,
   ABYSS_HOLE,
 } from './abyss';
 import { hasTrick } from './fame';
@@ -48,6 +49,8 @@ export interface PlanFoe {
   loot: { itemId: string; qty: number }[];
   /** 부르면 달려올 부하들: 오늘 쓰러뜨리지 않은 적(M9-20c) */
   band?: string[];
+  /** 절반 남으면 졸개를 부른다(M9-101 라) */
+  crew?: boolean;
 }
 export interface PlanNode {
   index: number;
@@ -214,6 +217,7 @@ function abyssTrip(state: GameState, data: GameData, fighter: Fighter): FieldTri
           elite: false,
           hunt: null,
           again: false,
+          crew: run.trial === null && !isLordFloor(data.abyss, run.floor),
         }))
       : [],
     secrets: [],

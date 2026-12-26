@@ -45,6 +45,17 @@ import {
 } from './duelMate';
 import { lifeOf, type BreathEvent } from './breath';
 import {
+  crewAim,
+  crewThreats,
+  holdCrew,
+  knockCrew,
+  startCrew,
+  stepCrew,
+  type Crew,
+  type CrewEvent,
+  type CrewHands,
+} from './duelCrew';
+import {
   catching,
   HOLD,
   holdFoe,
@@ -81,6 +92,8 @@ export interface DuelPlan extends DuelSetup {
   foe?: { hp: number; damage: number };
   /** 두목이 부를 수 있는 부하(M9-20c): 오늘 쓰러뜨리지 않고 지나친 적들의 ID */
   band?: readonly string[];
+  /** 체력이 절반 남으면 졸개를 부른다(M9-101 라) */
+  crew?: boolean;
 }
 
 export interface DuelKit {
@@ -283,6 +296,7 @@ export type DuelEvent =
   | { type: 'unmask'; x: number; y: number; dive: boolean }
   /** 떨어뜨린 것이 터졌다 */
   | { type: 'drop'; x: number; y: number }
+  | CrewEvent
   /** 사냥꾼 비법(M8-08d): 덫에 걸림 / 급소가 보임 / 급소를 맞힘 */
   | { type: 'trapped'; x: number; y: number }
   | { type: 'spot' }
@@ -604,6 +618,8 @@ export interface DuelState {
   hold: Hold | null;
   /** 아직 밟지 않은 덫 */
   trap: { x: number; y: number } | null;
+  /** 보스 곁의 졸개(M9-101 라) */
+  crew: Crew | null;
   /** 지금 보이는 급소: 적에게서 본 방향과 사라지는 시각 */
   vital: { dir: number; until: number } | null;
   /** 지금까지 보인 급소의 수 */
@@ -789,6 +805,45 @@ const handsOf = (p: DuelPlan, s: DuelState): PackHands => ({
   give: (gifts) => grace(p, s, gifts),
 });
 
+/** 온 바닥을 덮어 피할 데가 얼마 없는 것 */
+const WIDE: ReadonlySet<Hazard['kind']> = new Set([
+  'flood',
+  'breath',
+  'lamps',
+  'tiles',
+  'noose',
+  'body',
+]);
+/** 졸개가 보스와 나를 건드리는 손 */
+function crewHands(p: DuelPlan, s: DuelState): CrewHands {
+  const { foe } = s;
+  const enemy = duelEnemy(p);
+  const { kind } = foeMove(p, s);
+  const acts = foe.phase === 'act';
+  const stings = enemy.moves.flatMap((m) => ('damage' in m ? [m.damage] : []));
+  return {
+    r: enemy.radius,
+    meR: p.config.player.radius,
+    arena: ARENA,
+    sting: stings.reduce((a, b) => a + b, 0) / Math.max(1, stings.length),
+    away: foeIsAway(s) || foe.twins.length > 0 || (acts && kind === 'leap'),
+    charging: acts && kind === 'charge',
+    busy: s.hazards.some((h) => WIDE.has(h.kind)),
+    firm: foe.twins.length > 0 || foe.dive !== null || (acts && kind === 'veil'),
+    sweeping: !!(s.pet?.burst || s.pack?.all),
+    hurtMe: (amount, x, y) => hurtMe(p, s, amount, x, y),
+    hitFoe: (mul) => {
+      const hard = foeIsCurled(p, s) || foeIsCrusted(p, s);
+      const amount = dealt(p, s, duelWeapon(p).light.damage * mul, hard);
+      foe.hp = Math.max(lifeOf(s), foe.hp - amount);
+      const open = foeIsOpen(p, s);
+      s.events.push({ type: 'hit', x: foe.x, y: foe.y, amount, heavy: mul > 2, open });
+      if (foe.hp <= 0) s.outcome = 'won';
+    },
+    floor: (ms) => floor(p, s, ms),
+  };
+}
+
 /** 내보낸 펫이 재주를 부리며 나에게 주는 것. 쌓이지는 않는다 */
 function grace(p: DuelPlan, s: DuelState, { strike, fury, shield, heal }: MateGifts): void {
   const { me, foe, grace: g } = s;
@@ -967,6 +1022,7 @@ const armAngles = (arms: number, dir: number) =>
 export const threats = (p: DuelPlan, s: DuelState): Threat[] => [
   ...hazardThreats(p, s),
   ...foeThreats(p, s),
+  ...crewThreats(s),
 ];
 
 /** 지나가는 몸통의 앞 끝 */
@@ -1421,6 +1477,7 @@ export function startDuel(p: DuelPlan): DuelState {
     grace: { shield: 0, fury: 0, furyUntil: -1e9, revived: false },
     hold: null,
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
+    crew: p.crew ? startCrew() : null,
     vital: null,
     vitals: 0,
     shots: [],
@@ -1456,8 +1513,13 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
     stepPack(s, handsOf(p, s), dtMs, input.mates ?? []);
     if ((s.outcome as DuelState['outcome']) !== 'playing') return;
   }
-  if (s.hold) return passHold(p, s, dtMs);
-  if (s.pet?.burst || s.pack?.all) {
+  if (s.hold) {
+    holdCrew(s, dtMs);
+    return passHold(p, s, dtMs);
+  }
+  const busy = stepCrew(s, dt, crewHands(p, s));
+  if ((s.outcome as DuelState['outcome']) !== 'playing') return;
+  if (s.pet?.burst || s.pack?.all || busy) {
     // 터뜨리는 동안 적은 하던 채로 굳는다
     s.foe.from += dtMs;
     s.foe.until += dtMs;
@@ -1948,6 +2010,8 @@ function swing(p: DuelPlan, s: DuelState, heavy: boolean, pull?: number): void {
   const { me } = s;
   const strike = heavy ? duelWeapon(p).heavy : duelWeapon(p).light;
   me.dir = facing(s);
+  if (me.aim === null && !duelWeapon(p).bow)
+    me.dir = crewAim(s, strike.reach + p.config.player.radius, duelEnemy(p).radius) ?? me.dir;
   me.swing = { heavy, at: s.t, dir: me.dir, done: false, ...(pull && { pull }) };
   me.chargeAt = null;
   if (strike.lunge) {
@@ -2206,6 +2270,7 @@ function landStrike(
     const off = angleDiff(Math.atan2(y - me.y, x - me.x), dir);
     return far <= strike.reach && off <= (strike.arc * Math.PI) / 360;
   };
+  if (!s.hold) knockCrew(s, dir, reached);
   popTwins(p, s, reached(enemy.radius));
   snuff(s, reached(COAL_RADIUS));
   // 밟고 선 것은 어디를 보고 치든 걷힌다

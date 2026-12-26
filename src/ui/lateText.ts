@@ -53,6 +53,8 @@ export const lateText = {
     close: '닫기',
     done: '적용했습니다.',
   },
+  /** 굴의 열 층 보스 문 앞(M9-101 라) */
+  crew: '🐛 절반 남으면 졸개를 불러요. 쳐서 보스에게 날리세요!',
   /** 두목의 문 앞(M9-20c): 휘파람에 달려올 부하 */
   band: (n: number) =>
     n > 0
@@ -371,6 +373,9 @@ export const lateText = {
       open: '지금!',
       blocked: '팅!',
       stopped: '멈칫!',
+      crewCall: '얘들아!',
+      crewStun: '비틀!',
+      crewBack: '받아쳤다!',
       angry: '화났다!',
       lastStand: '마지막 힘을 다해요!',
       fake: '가짜!',
