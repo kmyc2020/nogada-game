@@ -145,6 +145,8 @@ export interface MateShowOptions {
   fresh?: number | null;
   /** 단추 아래에 '내보내기'·'불러들이기'를 적는다 */
   teach?: boolean;
+  /** 참인 동안 단추를 아직 안 보인다. 거짓이 되면 튀어나온다(M9-72) */
+  wait?(): boolean;
 }
 
 type Burst = (x: number, y: number, color: string, count: number, speed: number) => void;
@@ -299,7 +301,7 @@ export function createMateShow(
 
   function tick(at: number): void {
     now = at;
-    bornAt ??= at;
+    if (!opts.wait?.()) bornAt ??= at;
     numbers = numbers.filter((n) => now - n.at < 600);
     shouts = shouts.filter((w) => now - w.at < WORD_MS);
     flees = flees.filter((w) => now - w.at < WORD_MS);
@@ -607,6 +609,7 @@ export function createMateShow(
   const talking = () => now - word.at < WORD_MS;
 
   function drawButtons(g: Ctx): void {
+    if (opts.wait?.()) return;
     for (const [i, m] of pack.mates.entries()) {
       const b = controls.mateSpot(i);
       const born = opts.fresh === i && bornAt !== null ? (now - bornAt) / 300 : 1;

@@ -1366,6 +1366,8 @@ export function bar(g: Ctx, y: number, title: string, v: number, max: number, co
 export interface HeroView {
   /** 입힌 쇠의 빛깔 */
   blade?: string | null;
+  /** 빈손 */
+  bare?: boolean;
   /** 무기에 박은 보석의 빛깔 */
   glow?: string | null;
   /** 무기의 갈래 */
@@ -1410,7 +1412,7 @@ export function drawHero(g: Ctx, v: HeroView): void {
   });
   g.restore();
   if (!v.down && !v.cheer) {
-    if (!me.guard) drawWeapon(g, v);
+    if (!me.guard && !v.bare) drawWeapon(g, v);
     if (v.shield) drawShield(g, v, v.shield);
   }
   g.globalAlpha = 1;

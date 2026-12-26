@@ -5,13 +5,16 @@
 import { cue } from '../../audio/cue';
 import type { RegionMap } from '../../data';
 import type { CombatConfig } from '../../data/schema';
-import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
-import { buildWalkMap, type Point } from '../../world/walk';
-import { Controls } from '../duel/controls';
+import { buildWalkMap, slide, type Point } from '../../world/walk';
+import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { shows, startChase, stepChase, type ChaseEvent, type Walk } from './chase';
+import { createInn } from './inn';
+import { createKit, type Part } from './kit';
+import { createScrap } from './scrap';
+import { createShare } from './share';
 import { createTown } from './town';
 
 export interface FirstPlan {
@@ -23,6 +26,8 @@ export interface FirstPlan {
   from: 1 | 2 | 4;
   /** 강아지 이름. 지으면 여기에 적힌다 */
   name: string;
+  /** 이름을 정했다 */
+  named: boolean;
 }
 export interface FirstResult {
   ms: number;
@@ -33,30 +38,32 @@ export interface FirstResult {
 const LAND_MS = 1300;
 const LIGHT_MS = 500;
 const FADE_MS = 400;
-/** 새 단추가 튀어나오는 시간 */
-const POP_MS = 300;
+/** 주막 앞에서 밝아지는 자리와 문 */
+const INN_ROAD: Point = { x: 150, y: 910 };
+const INN_DOOR: Point = { x: 150, y: 872 };
+const DOOR_NEAR = 20;
+const HUNGRY_MS = 1900;
 
-type Mode = 'land' | 'chase' | 'fade';
+/** way 주막 앞 길 */
+type Mode = 'land' | 'chase' | 'scrap' | 'share' | 'way' | 'inn';
 
 export function createFirstScene(
   plan: FirstPlan,
   ctx: SceneContext<FirstResult>,
 ): Scene<FirstResult> {
-  const label = (key: string) => ctx.labels[key] ?? key;
-  const calm = isCalm();
-  const controls = new Controls();
+  const kit = createKit(ctx.labels);
+  const { label, calm, controls, later, shake, beat } = kit;
   const map = buildWalkMap(plan.region, plan.walk.radius);
   const town = createTown(plan.region, label, calm);
   const chase = startChase();
   let now = 0;
   let mode: Mode = 'land';
   let modeAt = 0;
+  let part: Part | null = null;
+  /** 어두워지는 중: 다 어두워지면 할 일 */
+  let dim: { at: number; then(): void } | null = null;
   const cam: Point & { set: boolean } = { x: 0, y: 0, set: false };
-  let jolt = { at: -1e9, by: 0 };
-  /** 단추가 처음 나타난 때 */
-  const born = new Map<string, number>();
   const rung = new Set<string>();
-  let soon: { at: number; run(): void }[] = [];
 
   const go = (next: Mode) => {
     mode = next;
@@ -67,19 +74,35 @@ export function createFirstScene(
     rung.add(key);
     ring();
   };
-  const later = (ms: number, run: () => void) => soon.push({ at: now + ms, run });
-  const shake = (by: number) => (jolt = { at: now, by });
+  /** 0.4초 어두워졌다가 다음 차례에서 밝아진다 */
+  const fade = (then: () => void) => (dim ??= { at: now, then });
 
-  /** 막 나타난 단추는 튀어나와 두근거린다 */
-  function beat(key: string): number {
-    if (!born.has(key)) born.set(key, now);
-    const t = now - born.get(key)!;
-    if (t < POP_MS) {
-      const k = t / POP_MS;
-      return k < 0.6 ? (k / 0.6) * 1.2 : 1.2 - ((k - 0.6) / 0.4) * 0.2;
-    }
-    return calm ? 1 : 1 + 0.06 * (1 - Math.cos(((t - POP_MS) / 600) * Math.PI * 2));
+  function startScrap() {
+    part = createScrap(kit, plan.config, plan.seed, (end) => {
+      part = createShare(kit, end, {
+        ask: () => ctx.report?.({ type: 'first/name' } as never),
+        name: () => (plan.named ? plan.name : null),
+        done: () => fade(startWay),
+      });
+      go('share');
+    });
+    go('scrap');
   }
+  function startWay() {
+    part = null;
+    const { me, dog } = chase;
+    Object.assign(me, INN_ROAD, { moving: false, back: false, rollUntil: 0, stuckUntil: 0 });
+    Object.assign(dog, { x: INN_ROAD.x + 26, y: INN_ROAD.y + 4, mode: 'wait', has: false });
+    chase.t = Math.max(chase.t, 5000);
+    cam.set = false;
+    later(350, () => cue('bubble', -5));
+    go('way');
+  }
+  function startInn() {
+    part = createInn(kit, () => fade(() => ctx.finish(result())));
+    go('inn');
+  }
+  const result = (): FirstResult => ({ ms: Math.round(now), name: plan.name });
 
   // ── 쫓기 ────────────────────────────────────────────
 
@@ -137,7 +160,40 @@ export function createFirstScene(
       town.react(e, now);
     }
     town.step(dtMs, chase.dog, now);
-    if (chase.over) go('fade');
+    if (chase.over) fade(startScrap);
+  }
+
+  /** 주막 앞: 배가 고프다. 연기 없는 집의 문으로 간다 */
+  function stepWay(dtMs: number, input: InputFrame) {
+    const { me, dog } = chase;
+    controls.mates = [];
+    controls.roaming = true;
+    controls.strides = controls.strip = controls.stickless = false;
+    controls.only = [];
+    controls.read(input, { bomb: false, pet: false }, now);
+    const k = controls.take();
+    const len = Math.hypot(k.moveX, k.moveY);
+    me.moving = len > 0.1;
+    if (me.moving) {
+      const go = (plan.walk.speed * dtMs) / 1000 / Math.max(1, len);
+      const to = slide(map, me, k.moveX * go, k.moveY * go);
+      me.x = to.x;
+      me.y = to.y;
+      if (Math.abs(k.moveX) > 0.2) me.face = Math.sign(k.moveX);
+      me.back = k.moveY < -0.4 && Math.abs(k.moveX) < Math.abs(k.moveY);
+    }
+    const d = Math.hypot(me.x - dog.x, me.y - dog.y);
+    dog.mode = d > 34 ? 'run' : 'wait';
+    if (d > 34) {
+      const go = Math.min(d - 34, Math.max(plan.walk.speed, (d - 34) * 5) * (dtMs / 1000));
+      dog.x += ((me.x - dog.x) / d) * go;
+      dog.y += ((me.y - dog.y) / d) * go;
+      if (Math.abs(me.x - dog.x) > 3) dog.face = Math.sign(me.x - dog.x);
+    }
+    town.step(dtMs, dog, now);
+    if (Math.hypot(me.x - INN_DOOR.x, me.y - INN_DOOR.y) > DOOR_NEAR) return;
+    cue('knock');
+    fade(startInn);
   }
 
   function look(view: StageView, dtMs: number) {
@@ -156,9 +212,16 @@ export function createFirstScene(
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
-    const due = soon.filter((e) => e.at <= now);
-    soon = soon.filter((e) => e.at > now);
-    for (const e of due) e.run();
+    kit.tick(at);
+    if (dim) {
+      controls.read(input, { bomb: false, pet: false }, now);
+      controls.take();
+      if (now - dim.at < FADE_MS) return;
+      const { then } = dim;
+      dim = null;
+      then();
+      return;
+    }
     const view = { width: 360, height: 640 };
     switch (mode) {
       case 'land':
@@ -175,16 +238,28 @@ export function createFirstScene(
         stepTown(dtMs, input);
         look(view, dtMs);
         return;
-      case 'fade':
-        if (now - modeAt >= FADE_MS) ctx.finish({ ms: Math.round(now), name: plan.name });
+      case 'way':
+        stepWay(dtMs, input);
+        look(view, dtMs);
+        return;
+      default:
+        part?.update(dtMs, input);
     }
   }
 
   // ── 그리기 ──────────────────────────────────────────
 
   function drawTown(g: Ctx, view: StageView) {
-    town.draw(g, view, { x: Math.round(cam.x), y: Math.round(cam.y) }, chase, now);
-    if (mode !== 'chase') return;
+    const at = { x: Math.round(cam.x), y: Math.round(cam.y) };
+    town.draw(g, view, at, chase, now, mode === 'way');
+    if (mode === 'way') {
+      controls.draw(g, {});
+      const { me } = chase;
+      if (now - modeAt > 350 && now - modeAt < 350 + HUNGRY_MS)
+        textAt(g, label('hungry'), me.x - at.x, me.y - at.y - 34, 13, '#3b2a1e');
+      return;
+    }
+    if (mode !== 'chase' || dim) return;
     const on = shows(chase);
     controls.draw(g, {
       ...(on.dash && { dash: { on: true, title: label('roll'), beat: beat('dash') } }),
@@ -235,23 +310,29 @@ export function createFirstScene(
   }
 
   function render(g: Ctx, view: StageView) {
-    if (mode === 'land') return drawLetter(g, view);
-    const quake = calm ? 0 : jolt.by * Math.max(0, 1 - (now - jolt.at) / 260);
     g.save();
-    g.translate(Math.sin(now * 0.9) * quake, Math.cos(now * 1.1) * quake);
-    drawTown(g, view);
+    kit.quake(g);
+    if (mode === 'land') drawLetter(g, view);
+    else if (part) part.render(g, view);
+    else drawTown(g, view);
     g.restore();
-    const t = now - modeAt;
-    const dark = mode === 'fade' ? t / FADE_MS : mode === 'chase' ? 1 - t / LIGHT_MS : 0;
+    const dark = dim
+      ? (now - dim.at) / FADE_MS
+      : mode === 'land' || mode === 'share'
+        ? 0
+        : 1 - (now - modeAt) / LIGHT_MS;
     if (dark <= 0) return;
     g.fillStyle = `rgba(13,15,22,${Math.min(1, dark).toFixed(3)})`;
     g.fillRect(0, 0, view.width, view.height);
   }
 
+  if (plan.from === 2) startScrap();
+  if (plan.from === 4) startWay();
+
   return {
     update,
     render,
-    currentResult: () => ({ ms: Math.round(now), name: plan.name }),
+    currentResult: result,
     inspect: () => ({
       mode,
       now,
@@ -259,6 +340,8 @@ export function createFirstScene(
       dog: { x: chase.dog.x, y: chase.dog.y, at: chase.dog.at, mode: chase.dog.mode },
       done: { ...chase.done },
       cam: { x: cam.x, y: cam.y },
+      dim: dim !== null,
+      ...part?.inspect(),
     }),
   };
 }

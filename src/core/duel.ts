@@ -91,6 +91,8 @@ export interface DuelKit {
   /** 싸움을 시작하는 자리 */
   x?: number;
   y?: number;
+  /** 체력이 이 아래로는 안 내려간다: 지는 일이 없는 싸움(M9-72) */
+  floor?: number;
 }
 
 /** 내 스탯에서 나온 싸움 재주 (M8-07b). 뜻은 stats.json combat.* */
@@ -1451,7 +1453,7 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   const most = denOf(p, 'turtle') > 0 ? Math.ceil(me.maxHp * denOf(p, 'turtle')) : Infinity;
   const sore = weak * (1 - cut) * (p.foe?.damage ?? 1) * (duelWeapon(p).bow?.hurtMul ?? 1);
   const hurt = Math.min(most, Math.max(1, Math.round(amount * sore)));
-  me.hp = Math.max(0, me.hp - hurt);
+  me.hp = Math.max(Math.min(me.hp, p.kit?.floor ?? 0), me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
   if (!talents.steady && cut === 0) {

@@ -129,6 +129,12 @@ export interface DuelSceneOptions {
   mates?: MateShowOptions;
   /** 크게 이기는 싸움: 터지는 소리와 함께 하얗게 번쩍인다 */
   grand?: boolean;
+  /** 이겨도 쓰러지지 않는다: 소리도 글자도 없이 바로 끝난다(M9-72) */
+  soft?: boolean;
+  /** 단추를 부르는 쪽에서 정한다 */
+  buttons?(): Parameters<Controls['draw']>[1];
+  /** 아직 빈손이다 */
+  bare?(): boolean;
 }
 
 export type DuelScene = Scene<DuelResult> & {
@@ -519,7 +525,8 @@ export function createDuelScene(
 
   function update(dtMs: number, input: InputFrame, at: number) {
     now = at;
-    if (s.pack)
+    if (opts.mates?.wait?.()) controls.mates = [];
+    else if (s.pack)
       controls.mates = s.pack.mates.map((m) => ({
         out: m.mode === 'rush' || m.mode === 'stand',
         can: m.mode === 'home' && s.t >= m.readyAt,
@@ -586,6 +593,12 @@ export function createDuelScene(
       const pig = e.type === 'mateIn' && s.pack!.mates[e.i]!.def.rank >= 3;
       if (!mates || !hearMate(e, pig)) hearDuel(e, weapon.bow !== undefined);
       show(e);
+    }
+    if (opts.soft && s.outcome === 'won') {
+      phase = 'over';
+      finished = true;
+      ctx.finish(duelResult(s));
+      return;
     }
     if (s.outcome !== 'playing') {
       if (opts.grand && s.outcome === 'won') {
@@ -1748,6 +1761,7 @@ export function createDuelScene(
     drawHero(g, {
       glow: plan.glow ?? null,
       blade: plan.blade ?? null,
+      bare: opts.bare?.() ?? false,
       shield: plan.shield ?? null,
       path: plan.config.path?.kind ?? null,
       me: s.me,
@@ -1830,6 +1844,7 @@ export function createDuelScene(
   };
 
   function drawControls(g: CanvasRenderingContext2D) {
+    if (opts.buttons) return controls.draw(g, opts.buttons());
     const food = nextFood(plan, s);
     controls.draw(g, {
       attack: {

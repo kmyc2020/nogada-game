@@ -3867,6 +3867,22 @@ a {
   text-align: start;
 }
 
+/* 첫 5분의 이름 칸(M9-72): 폰의 글자판에 가리지 않게 위쪽에 */
+.first-name {
+  position: fixed;
+  inset: calc(64px + env(safe-area-inset-top)) 12px auto;
+  z-index: 110;
+  display: grid;
+  gap: 8px;
+  max-width: 340px;
+  margin-inline: auto;
+  padding: 14px;
+  border: 2px solid #8d6b45;
+  border-radius: 14px;
+  background: #fffdf6;
+  font-weight: 700;
+}
+
 /* 전설 펫의 알(M8-06c) */
 .egg {
   display: flex;

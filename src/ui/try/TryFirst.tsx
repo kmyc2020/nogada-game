@@ -25,11 +25,14 @@ export function TryFirst({ data, fieldId }: { data: GameData; fieldId?: string |
     walk: data.maps.walk,
     from,
     name: t.name,
+    named: false,
   });
   const [plan, setPlan] = useState(() => {
     const at = (fieldId ?? '').split('.')[1];
     return make(at === '2' ? 2 : at === '4' ? 4 : 1);
   });
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState<string>(t.name);
   const [end, setEnd] = useState<FirstResult | null>(null);
   useEffect(
     () =>
@@ -39,20 +42,53 @@ export function TryFirst({ data, fieldId }: { data: GameData; fieldId?: string |
   const home = () => location.assign(location.pathname);
   const again = () => {
     setEnd(null);
+    setName(t.name);
     setPlan(make(1));
+  };
+  const settle = (e: Event) => {
+    e.preventDefault();
+    // 판이 들고 있는 계획에 그대로 적어 돌려준다
+    plan.name = name.trim() || t.name;
+    plan.named = true;
+    setNaming(false);
   };
   if (!end)
     return (
-      <ScenePlayer
-        key={plan.seed}
-        scene={(s) => s.firstMinigame}
-        plan={plan}
-        labels={labels}
-        title={t.title}
-        help={t.help}
-        noFinish
-        onFinish={setEnd}
-      />
+      <>
+        <ScenePlayer
+          key={plan.seed}
+          scene={(s) => s.firstMinigame}
+          plan={plan}
+          labels={labels}
+          title={t.title}
+          help={t.help}
+          noFinish
+          onFinish={setEnd}
+          hold={naming}
+          onReport={() => {
+            setNaming(true);
+            return { ok: true };
+          }}
+        />
+        {naming && (
+          <form class="first-name" onSubmit={settle} data-testid="first-name">
+            <label for="first-name-input">🐶 {t.nameLabel}</label>
+            <div class="pet-name">
+              <input
+                id="first-name-input"
+                type="text"
+                maxLength={6}
+                value={name}
+                autocomplete="off"
+                onInput={(e) => setName(e.currentTarget.value)}
+              />
+              <button type="submit" class="button button--primary">
+                {t.nameOk}
+              </button>
+            </div>
+          </form>
+        )}
+      </>
     );
   return (
     <main class="try-pal">

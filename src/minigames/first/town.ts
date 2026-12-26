@@ -488,10 +488,10 @@ export function createTown(region: RegionMap, words: (key: string) => string, ca
     if (stuck) drawMesh(g, { x: me.x - 20, y: me.y + 18 }, { x: me.x + 20, y: me.y + 18 }, 46);
   }
 
-  function pup(g: Ctx, c: Chase, now: number) {
+  function pup(g: Ctx, c: Chase, now: number, tame: boolean) {
     const { dog } = c;
     if (!dog.has && c.t < 1200) return;
-    const run = dog.mode === 'run' || dog.mode === 'slip' || !dog.has;
+    const run = dog.mode === 'run' || dog.mode === 'slip' || (!dog.has && !tame);
     const y = dog.y + FEET;
     // 웅덩이는 훌쩍 뛰어넘는다
     const over = Math.max(0, 1 - Math.abs(dog.x - PUDDLE.x) / 70);
@@ -506,7 +506,8 @@ export function createTown(region: RegionMap, words: (key: string) => string, ca
     if (dog.has) drawBundle(g, dog.x + dog.face * 17, y - hop + 1, 0.68);
   }
 
-  function draw(g: Ctx, view: StageView, cam: Point, c: Chase, now: number, free = false) {
+  /** tame: 이름을 지은 뒤. 강아지가 짐 없이 나를 따라다닌다 */
+  function draw(g: Ctx, view: StageView, cam: Point, c: Chase, now: number, tame = false) {
     const rect: Rect = { x: cam.x, y: cam.y, w: view.width, h: view.height };
     g.save();
     g.translate(-cam.x, -cam.y);
@@ -552,11 +553,9 @@ export function createTown(region: RegionMap, words: (key: string) => string, ca
       },
       { y: c.me.y + FEET, draw: () => hero(g, c, now) },
     );
-    if (!free) {
-      items.push({ y: c.dog.y + FEET + 0.5, draw: () => pup(g, c, now) });
-      if (!c.dog.has)
-        items.push({ y: BUNDLE.y + FEET, draw: () => drawBundle(g, BUNDLE.x, BUNDLE.y + 8) });
-    }
+    items.push({ y: c.dog.y + FEET + 0.5, draw: () => pup(g, c, now, tame) });
+    if (!c.dog.has && !tame)
+      items.push({ y: BUNDLE.y + FEET, draw: () => drawBundle(g, BUNDLE.x, BUNDLE.y + 8) });
     items.sort((a, b) => a.y - b.y);
     for (const it of items) it.draw();
     smoke(g, now);

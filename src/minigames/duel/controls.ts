@@ -235,6 +235,11 @@ export class Controls {
     };
   }
 
+  /** 단추를 누른 것처럼: 펫이 스스로 나갈 때(M9-72) */
+  order(i: number, out: boolean): void {
+    this.orders.push({ i, out });
+  }
+
   /** 모아 둔 누름을 꺼내고 비운다 */
   take(): DuelInput {
     const { pending } = this;
@@ -258,13 +263,15 @@ export class Controls {
 
   /** strip: 싸움터 아래의 어두운 띠. 땅이 화면을 다 채우는 필드에서는 뺀다 */
   strip = true;
+  /** 걸을 일이 없는 장면에서는 스틱을 감춘다 */
+  stickless = false;
 
   draw(g: CanvasRenderingContext2D, looks: Partial<Record<ButtonId, ButtonLook>>): void {
     if (this.strip) {
       g.fillStyle = 'rgba(40,60,30,0.35)';
       g.fillRect(0, ARENA.bottom + 10, 360, 640);
     }
-    this.stick.draw(g, this.home);
+    if (!this.stickless) this.stick.draw(g, this.home);
     for (const [key, look] of Object.entries(looks)) {
       const id = key as ButtonId;
       const b = this.button(id);
