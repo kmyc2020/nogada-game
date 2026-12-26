@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import { kick } from './dens';
+import { heavyWay, helpless, isRooted, keep, leap, RIM, slam, snap, takeAim } from './ice';
 import { ICE, onIce, stepRide } from './lands';
 import {
   apart,
@@ -150,6 +151,7 @@ export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): 
     h.events.push({ type: 'cut', n: 1, x: at.x, y: at.y, launched: true, heavy });
   }
   if (!twin) kick(h, at, dir, reach, within);
+  if (heavy && h.floe && !twin) slam(h, dir);
   if (heavy) h.powers.has('echo') && echo(h, at);
   if (heavy && gifts.stop > 0)
     for (const m of near(h, at, 200)) {
@@ -194,6 +196,8 @@ export function strike(h: Horde, hit: readonly Mob[], { at, dir, n, k, sure }: S
           // 부채처럼 퍼지며 난다. 세게는 사방으로, 창과 활은 보는 쪽으로
           dir: (m) => {
             const out = toward(at, m);
+            // 얼음에서는 사방이 아니라 겨눈 쪽으로 다 보낸다
+            if (heavy && h.floe) return heavyWay(at, m, dir);
             if (heavy && round) return out;
             const side = Math.atan2(Math.sin(out - dir), Math.cos(out - dir));
             if (heavy && h.arm.id === 'bow') return dir + (side < 0 ? -0.8 : 0.8);
@@ -334,8 +338,13 @@ export function twinAt(h: Horde): { x: number; y: number; dir: number; moving: b
 export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void {
   const { me } = h;
   if (h.over === 'lost') return;
+  if (h.floe) {
+    if (helpless(h, dt)) return;
+    takeAim(h, input);
+  }
+  const rooted = isRooted(h, input);
   const wide = Math.hypot(input.x, input.y);
-  me.moving = wide > 0.15 && !me.dash;
+  me.moving = wide > 0.15 && !me.dash && !rooted;
   me.running = me.moving && input.run;
   if (input.attack) {
     me.wants = h.t;
@@ -356,7 +365,8 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
       me.spareAt = h.t + 2200 * gifts.cooldown;
     }
     const dir = wide > 0.15 ? Math.atan2(input.y, input.x) : me.dir;
-    me.dash = { at: h.t, dir, hit: new Set(), far: onIce(h, me) ? ICE.dash : 1 };
+    const hop = h.floe ? leap(h, dir) : { dir, far: onIce(h, me) ? ICE.dash : 1 };
+    me.dash = { at: h.t, hit: new Set(), ...hop };
     me.dashReady = h.t + DASH.ms * me.dash.far + DASH.rest * gifts.cooldown;
     me.dashWants = -1e9;
     me.charge = null;
@@ -398,9 +408,10 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
   }
   me.x = clampX(me.x, myR(h));
   me.y = clampY(me.y, myR(h));
+  if (h.floe && !me.dash) keep(h.floe, me, RIM + 2);
 
   const swing = (n: number) => {
-    me.dir = input.aim ?? bestDir(h);
+    me.dir = n === 0 && h.floe?.aim ? snap(h, h.floe.aim.dir) : (input.aim ?? bestDir(h));
     me.swing = { at: h.t, dir: me.dir, n, reach: n === 0 ? roundOf(h) : reachOf(h) };
     me.ready = h.t + (n === 1 || n === 2 ? h.arm.gap : h.arm.rest);
     me.wants = -1e9;

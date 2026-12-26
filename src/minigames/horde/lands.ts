@@ -67,7 +67,7 @@ function split(h: Horde, m: Mob): void {
 // ── 얼음 ─────────────────────────────────────────────
 export const ICE = { r: 34, ms: 14000, most: 12, first: 5, push: 50, dash: 1.6 } as const;
 export const onIce = (h: Horde, p: Point) =>
-  h.ice.length > 0 && h.ice.some((i) => gap(i, p) < i.r + 6);
+  h.floe !== null || (h.ice.length > 0 && h.ice.some((i) => gap(i, p) < i.r + 6));
 function freeze(h: Horde, p: Point): void {
   if (!h.land.has('ice') || !solid(h) || onIce(h, p)) return;
   // 처음부터 있던 것은 안 녹는다

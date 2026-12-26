@@ -12,6 +12,8 @@ import {
 } from './horde';
 import { stepDrops } from './boss';
 import { stepDen } from './dens';
+import { ease, stepIce } from './ice';
+import { stepPlates } from './iceRooms';
 import { RIDE, stepLand } from './lands';
 import { chiefOf, TURTLE } from './chiefs';
 import { stepMe, type HordeInput } from './me';
@@ -117,8 +119,10 @@ const crowdLeft = (h: Horde): number =>
   );
 
 export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): void {
+  if (h.floe) dt = ease(h, dt);
   h.t += dt;
   fillGrid(h);
+  if (h.floe) stepPlates(h);
   h.cowed = !h.tame && !h.chief && !h.den && leftOf(h) <= 3;
   const was = { x: h.me.x, y: h.me.y };
   stepMe(h, input, rng, dt);
@@ -128,6 +132,7 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
     for (const l of due) l.run();
   }
   stepPets(h, input.tricks, dt);
+  if (h.floe) stepIce(h);
   stepMobs(h, rng, dt);
   stepShots(h, dt);
   stepPools(h);

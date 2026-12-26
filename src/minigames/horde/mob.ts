@@ -1,5 +1,6 @@
 /** 졸개의 움직임과 덤비는 차례표(M9-97). 한꺼번에 덤비는 것은 넷: 가까이 셋, 멀리 하나 */
 import type { Rng } from '../../core/rng';
+import { stepBear } from './bear';
 import { roll } from './bowl';
 import { stepBoss } from './boss';
 import { inReach, nextStep } from './dens';
@@ -28,6 +29,8 @@ import {
   type Mob,
   type Shot,
 } from './horde';
+import { drown, onMine, settle, stepHop, thinOut } from './ice';
+import { surface } from './iceRooms';
 import { slide } from './lands';
 import { strike } from './me';
 
@@ -58,6 +61,7 @@ export function spawn(h: Horde, rng: Rng): void {
     h.waves.shift();
   }
   if (h.queue.length === 0 || h.t < h.spawnAt || alive >= h.cap) return;
+  if (h.floe) return surface(h, rng);
   // 떼로 들어오는 방은 구멍 여럿에서 한꺼번에
   const { den } = h;
   const gates = den?.gates ?? HOLES;
@@ -116,10 +120,16 @@ function warn(h: Horde, m: Mob): void {
   m.mode = 'wind';
   m.until = h.t + KINDS[m.kind].wind;
   m.dir = toward(m, h.me);
-  m.aim = { x: m.x, y: m.y, dir: m.dir };
+  // 쿵이는 지금 내가 선 자리를 찍는다
+  m.aim = m.kind === 'thud' ? { x: h.me.x, y: h.me.y, dir: m.dir } : { x: m.x, y: m.y, dir: m.dir };
   h.events.push({ type: 'warn', kind: m.kind, x: m.x, y: m.y });
 }
 
+/** 배밀이가 미끄러지는 길, 쿵이가 찍는 자리 */
+export const CHARGE = {
+  belly: { near: 220, speed: 330, ms: 1100, wide: 14 },
+  thud: { near: 150, r: 54, fall: 280, hurt: 10 },
+} as const;
 /** 덤빌 자리까지 다가간다 */
 function go(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
   const { me } = h;
@@ -129,6 +139,9 @@ function go(h: Horde, m: Mob, speed: number, rng: Rng, dt: number): void {
   if (m.kind === 'dart') return warn(h, m);
   if (m.kind === 'spit') {
     if (d < SPIT.far) return warn(h, m);
+  } else if (m.kind === 'belly' || m.kind === 'thud') {
+    // 다른 판에서는 안 덤빈다: 저 혼자 물로 뛰어들지 않게
+    if (d < CHARGE[m.kind].near && onMine(h, m)) return warn(h, m);
   } else if (d < (m.kind === 'tote' ? 42 : m.kind === 'shell' ? 36 : 31) + myR(h) - 13)
     return warn(h, m);
   walk(h, m, me.x, me.y, speed * 1.35, dt);
@@ -140,6 +153,11 @@ function act(h: Horde, m: Mob): void {
   m.mode = 'act';
   if (m.kind === 'dart') {
     m.until = h.t + (LANE.long / LANE.speed) * 1000;
+    return;
+  }
+  if (m.kind === 'belly' || m.kind === 'thud') {
+    m.until = h.t + (m.kind === 'belly' ? CHARGE.belly.ms : CHARGE.thud.fall);
+    if (m.kind === 'thud') m.hopAt = h.t - 100;
     return;
   }
   m.until = h.t + 200;
@@ -199,6 +217,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
     },
     (h.powers.has('fist') ? 3 : 2) + (icy ? 1 : 0),
   );
+  if (h.floe && drown(h, m)) return;
   const { r } = KINDS[m.kind];
   const [x, y] = [clampX(m.x, r), clampY(m.y, r)];
   const crash = (x !== m.x || y !== m.y) && Math.hypot(b.vx, b.vy) * (1 - b.age / 500) > 90;
@@ -333,8 +352,33 @@ function dark(h: Horde, m: Mob, speed: number, dt: number): void {
   }
 }
 
+/** 얼음에서만 나오는 둘이 덤비는 동안. 비키면 배밀이는 제가 빠진다 */
+function lunge(h: Horde, m: Mob, rng: Rng, dt: number): void {
+  const { me } = h;
+  if (m.kind === 'belly') {
+    m.x += (Math.cos(m.aim.dir) * CHARGE.belly.speed * dt) / 1000;
+    m.y += (Math.sin(m.aim.dir) * CHARGE.belly.speed * dt) / 1000;
+    m.moving = true;
+    if (gap(m, me) < CHARGE.belly.wide + myR(h)) hurtMe(h, HURT + 2, m, me);
+    if (drown(h, m)) return;
+    if (h.t >= m.until) endTurn(h, m, rng);
+    return;
+  }
+  const { fall, r, hurt } = CHARGE.thud;
+  const q = Math.min(1, Math.max(0, 1 - (m.until - h.t) / fall));
+  m.x += (m.aim.x - m.x) * q;
+  m.y += (m.aim.y - m.y) * q;
+  if (h.t < m.until) return;
+  h.events.push({ type: 'stomp', x: m.x, y: m.y });
+  if (gap(m, me) < r + myR(h) * 0.4) hurtMe(h, hurt, m, me);
+  for (const o of near(h, m, r)) if (o.id !== m.id && standing(o)) o.hopAt = h.t;
+  thinOut(h, m);
+  endTurn(h, m, rng);
+  m.rest = h.t + 2600;
+}
+
 function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
-  if (m.kind === 'boss') return stepBoss(h, m, rng, dt);
+  if (m.kind === 'boss') return h.floe ? stepBear(h, m, rng, dt) : stepBoss(h, m, rng, dt);
   const drummed =
     m.kind !== 'drum' &&
     h.mobs.some((o) => o.kind === 'drum' && standing(o) && gap(o, m) < DRUM.near);
@@ -346,13 +390,14 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
     smite(h, [m.id], 1, null, { by: 'fire' });
   }
   if (m.kx || m.ky) {
-    if (m.mode !== 'spin' && m.mode !== 'fly' && m.mode !== 'amok') {
+    if (m.mode !== 'spin' && m.mode !== 'fly' && m.mode !== 'amok' && m.mode !== 'hop') {
       m.x += (m.kx * dt) / 1000;
       m.y += (m.ky * dt) / 1000;
       const slow = Math.pow(0.0003, dt / 1000);
       m.kx *= slow;
       m.ky *= slow;
       if (Math.hypot(m.kx, m.ky) < 6) m.kx = m.ky = 0;
+      if (h.floe && drown(h, m)) return;
     }
   }
   if (m.kind === 'gold' && (m.mode === 'come' || m.mode === 'ring')) return flee(h, m, speed, dt);
@@ -378,7 +423,11 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
         m.moving = true;
         if (gap(m, h.me) < LANE.wide + myR(h)) hurtMe(h, HURT, m, h.me);
       }
+      if (m.kind === 'belly' || m.kind === 'thud') return lunge(h, m, rng, dt);
       if (h.t >= m.until) endTurn(h, m, rng);
+      break;
+    case 'hop':
+      stepHop(h, m);
       break;
     case 'fly':
       fly(h, m, dt);
@@ -448,6 +497,8 @@ function separate(h: Horde): void {
       if (!h.me.dash) shy(h.me, r + myR(h) - 3);
       if (m.mode === 'ring' || m.mode === 'come') for (const p of h.pets) shy(p, r + 12);
     }
+    // 얼음 위에서는 벽이 아니라 물이 둘레다(ice.ts의 settle)
+    if (h.floe) continue;
     m.x = clampX(m.x, r);
     m.y = clampY(m.y, r);
   }
@@ -472,6 +523,7 @@ export function stepMobs(h: Horde, rng: Rng, dt: number): void {
   for (const id of h.turns) if (!h.mobs.some((m) => m.id === id)) h.turns.delete(id);
   for (const m of [...h.mobs]) stepMob(h, m, rng, dt);
   separate(h);
+  if (h.floe) settle(h);
   h.mobs = h.mobs.filter((m) => m.mode !== 'flat' || h.t < m.until);
 }
 

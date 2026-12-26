@@ -7,11 +7,25 @@ import type { Rng } from '../../core/rng';
 import type { LandTrait } from '../../data/schema';
 import type { Point } from '../../world/walk';
 import { ARMS, type Arm } from './arms';
+import type { BearDo } from './bear';
 import { launch as ballOf, type Bowl } from './bowl';
 import { mulOf, PLAIN, type Gifts } from './gifts';
+import type { Floe } from './ice';
 import { isMisty, onFell, vanish } from './lands';
 
-export type Kind = 'wrig' | 'dart' | 'shell' | 'spit' | 'drum' | 'pop' | 'gold' | 'tote' | 'boss';
+export type Kind =
+  | 'wrig'
+  | 'dart'
+  | 'shell'
+  | 'spit'
+  | 'drum'
+  | 'pop'
+  | 'gold'
+  | 'tote'
+  /** 얼음에서만: 배밀이와 쿵이 */
+  | 'belly'
+  | 'thud'
+  | 'boss';
 export type Mode =
   | 'come'
   | 'ring'
@@ -34,7 +48,9 @@ export type Mode =
   /** 벌에 쏘여 뛰어다닌다 */
   | 'amok'
   /** 어둠 속에서 저희끼리 때린다 */
-  | 'dark';
+  | 'dark'
+  /** 얼음판으로 튀어 오르거나 건너뛰는 중 */
+  | 'hop';
 
 export const KINDS: Record<
   Kind,
@@ -48,6 +64,8 @@ export const KINDS: Record<
   pop: { hp: 1, speed: 50, wind: 0, r: 12, ring: [62, 112] },
   gold: { hp: 2, speed: 190, wind: 0, r: 13, ring: [180, 240] },
   tote: { hp: 8, speed: 45, wind: 700, r: 20, ring: [70, 118] },
+  belly: { hp: 2, speed: 70, wind: 900, r: 14, ring: [80, 130] },
+  thud: { hp: 5, speed: 45, wind: 1000, r: 19, ring: [70, 118] },
   boss: { hp: 60, speed: 45, wind: 900, r: 46, ring: [0, 0] },
 };
 /** 방의 크기와 둘레 벽, 졸개가 나오는 구멍 넷 */
@@ -356,6 +374,11 @@ export type HordeEvent =
   /** 땅의 짓과 업둥이 */
   | { type: 'haze'; from: Point; to: Point }
   | { type: 'split' | 'spill' | 'ride' | 'bump'; x: number; y: number }
+  /** 얼음 위의 싸움(ice.ts): 풍덩(이어진 수), 판이 기움, 판끼리 부딪힘 */
+  | { type: 'plop'; x: number; y: number; n: number }
+  | { type: 'tilt' | 'clash'; x: number; y: number; dir: number }
+  | { type: 'crackle' | 'swell' | 'sunk' | 'saved' | 'rise' | 'stomp'; x: number; y: number }
+  | { type: 'bear'; what: BearDo | 'snag' | 'miss'; x: number; y: number }
   | {
       type: 'boss';
       what: 'flip' | BossAct | 'land' | 'bounce' | 'dead' | 'hit';
@@ -394,6 +417,10 @@ export interface Horde {
   /** 보스가 있는 방 */
   chief: Chief | null;
   den: Den | null;
+  /** 얼음 위의 싸움(M9-61). 없으면 보통 방 */
+  floe: Floe | null;
+  /** 내가 보스를 쳤을 때 더 할 일. 곰만 쓴다(여기서 bear.ts를 부르면 불러오는 차례가 꼬인다) */
+  nudge: ((m: Mob, dir: number | null, heavy: boolean) => void) | null;
   /** 굴(M9-101)에서 온 것: 무기, 고른 힘, 내 한 대의 크기, 맞을 때의 배율, 한꺼번에 덤비는 수 */
   arm: Arm;
   gifts: Gifts;
@@ -494,6 +521,8 @@ export function emptyHorde(): Horde {
     room: 0,
     chief: null,
     den: null,
+    floe: null,
+    nudge: null,
     arm: ARMS.sword,
     gifts: PLAIN,
     might: 1,
@@ -659,6 +688,7 @@ export function smite(
     if (m.kind === 'boss') {
       m.hitAt = h.t;
       hitBoss(h, m, blows, o);
+      if (o.by === 'me') h.nudge?.(m, launch?.dir(m) ?? null, blows > 1);
       continue;
     }
     // 귀퉁이의 북은 누가 치든 네 대다
@@ -695,7 +725,12 @@ export function smite(
       }
       continue;
     }
-    if (launch) fling(h, m, launch.dir(m), launch.speed, o.ball);
+    // 쿵이는 때려서는 꿈쩍도 안 한다: 판을 엎거나 남을 날려 맞힌다
+    if (m.kind === 'thud' && launch && o.by === 'me' && blows <= 1 && m.hp > 0) {
+      h.events.push({ type: 'tink', x: m.x, y: m.y });
+      m.mode = 'stun';
+      m.until = h.t + 260;
+    } else if (launch) fling(h, m, launch.dir(m), launch.speed, o.ball);
     else if (m.mode === 'fly' || m.mode === 'tied') continue;
     else if (m.hp > 0 && (m.mode === 'held' || m.mode === 'amok' || m.mode === 'dark')) continue;
     else if (m.kind === 'pop') m.mode = 'fuse';
@@ -718,7 +753,7 @@ export function fling(h: Horde, m: Mob, dir: number, speed: number, passed?: Bow
   link(h, m, linked);
 }
 /** 이어진 수에 하나 더 */
-function link(h: Horde, m: Mob, linked: boolean): void {
+export function link(h: Horde, m: Mob, linked: boolean): void {
   const c = h.chain;
   if (h.t > c.until) Object.assign(c, { n: 0, id: c.id + 1 });
   c.until = h.t + CHAIN_MS;

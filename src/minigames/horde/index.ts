@@ -66,6 +66,18 @@ import {
   type Power,
 } from './horde';
 import { chargeOf, IDLE, reachOf, roundOf, twinAt, type HordeInput } from './me';
+import { isAiming, AIM, warmSpot } from './ice';
+import {
+  drawBear,
+  drawFloe,
+  drawIceMe,
+  drawIceWarn,
+  drawRays,
+  drawSinks,
+  drawWarmStone,
+  isUnder,
+} from './iceArt';
+import { startIce, type IceRoom } from './iceRooms';
 import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
 import { BITE, biteOf, LANE } from './mob';
 import { FLOOD, isReady, SPIDER } from './pets';
@@ -81,6 +93,8 @@ export interface HordePlan {
   only: boolean;
   /** 끝없는 굴의 한 층 */
   deep?: DeepPlan;
+  /** 얼음 위의 싸움(M9-61). `from`은 0~2의 방 */
+  ice?: boolean;
 }
 export interface HordeResult {
   ms: number;
@@ -117,6 +131,7 @@ const PET: Partial<Record<PetId, { emoji: string; size: number }>> = {
   spider: { emoji: '🕷️', size: 36 },
   imugi: { emoji: '🐍', size: 38 },
   tiger: { emoji: '🐯', size: 40 },
+  badger: { emoji: '🦡', size: 30 },
   pony: { emoji: '🐴', size: 40 },
 };
 /** 그 방부터 바로 열면 앞에서 골랐을 만한 것을 들고 시작한다 */
@@ -164,7 +179,17 @@ export function createHordeScene(
   let now = 0;
   let room = plan.from;
   const kit = { powers: [...KIT[room].powers], body: KIT[room].body };
-  let h: Horde = deep ? startDeep(deep, rng, 36) : startRoom(room, rng, 36, kit);
+  const ice = plan.ice === true;
+  /** 같은 얼음 방에서 이어 쓰러진 수, 비운 뒤의 김 나는 돌 */
+  let falls = 0;
+  let warm: Point | null = null;
+  const begin = () =>
+    ice ? startIce(room as IceRoom, rng, 36, falls) : startRoom(room, rng, h.cap, kit);
+  let h: Horde = deep
+    ? startDeep(deep, rng, 36)
+    : ice
+      ? startIce(room as IceRoom, rng, 36)
+      : startRoom(room, rng, 36, kit);
   let stage: Stage = deep?.cleared ? 'hole' : 'fight';
   let stageAt = 0;
   let openedAt = 0;
@@ -225,8 +250,10 @@ export function createHordeScene(
   // ── 방을 잇기 ───────────────────────────────────────
 
   function open(next: Room, again = false) {
+    falls = again ? falls + 1 : 0;
+    warm = null;
     room = next;
-    h = startRoom(room, rng, h.cap, kit);
+    h = begin();
     controls.take();
     fx.clear();
     stage = 'fight';
@@ -239,7 +266,8 @@ export function createHordeScene(
     tossed = [];
     stirAt = null;
     tip = again ? { text: label('tip.again'), until: now + 2200 } : null;
-    fx.ring(room === 3 ? 'roar' : 'good', room === 3 ? -6 : 0);
+    const grim = room === 3 || h.floe?.bear;
+    fx.ring(grim ? 'roar' : 'good', grim ? -6 : 0);
   }
   const fadeTo = (run: () => void) => (closing ??= { at: now, run });
   const keep = () => {
@@ -290,6 +318,7 @@ export function createHordeScene(
     if (stage === 'end' && since > 2900) return void fadeTo(leave);
     if (stage === 'clear' && since > CLEAR.all) {
       if (plan.only) return void fadeTo(leave);
+      if (ice) return thaw();
       if (room === 2) return void fadeTo(() => (keep(), open(3)));
       turn('pick');
       h.props = POWERS[room as 0 | 1].map((p, i) => ({
@@ -301,7 +330,20 @@ export function createHordeScene(
       fx.ring('dig');
       hint('pick', 9000);
     }
+    if (warm && gap(warm, h.me) < 34) {
+      fx.ring('good', 3);
+      fx.cloud(warm, 40);
+      warm = null;
+      fadeTo(() => (keep(), open((room + 1) as Room)));
+    }
     if (stage === 'soup' && stirAt !== null && now - stirAt > 1300) served();
+  }
+  /** 김 나는 돌이 솟는다 */
+  function thaw() {
+    turn('hole');
+    warm = warmSpot(h);
+    fx.ring('dig');
+    hint('warm', 9000);
   }
   function leave() {
     keep();
@@ -561,6 +603,7 @@ export function createHordeScene(
       case 'tink':
         fx.ring('block');
         fx.word(e, label('tink'), 19, '#dee2e6', 26);
+        if (h.floe) hint('thud', 6000);
         if (h.chief?.hard && h.mobs.some((m) => m.kind === 'boss' && gap(m, e) < 90))
           hint(deep ? 'side' : 'back');
         break;
@@ -613,6 +656,22 @@ export function createHordeScene(
       case 'boss':
         boss(e);
         break;
+      case 'plop':
+        fx.splash(e);
+        fx.ring('splash', Math.min(14, e.n - 1));
+        jolt(2);
+        break;
+      case 'tilt':
+      case 'clash':
+      case 'crackle':
+      case 'swell':
+      case 'sunk':
+      case 'saved':
+      case 'rise':
+      case 'stomp':
+      case 'bear':
+        cold(e);
+        break;
       case 'gift':
         gift(e);
         break;
@@ -654,6 +713,107 @@ export function createHordeScene(
       default:
     }
   }
+  /** 얼음에서만 나는 일(jobs/ice.md §7) */
+  function cold(e: Extract<HordeEvent, { x: number }>) {
+    switch (e.type) {
+      case 'tilt':
+        stop(90);
+        jolt(14);
+        fx.ring('thud', -6);
+        fx.wave(e, 150, '#ffffff', 14);
+        break;
+      case 'clash': {
+        stop(80);
+        jolt(14);
+        fx.ring('blast', -8);
+        const side = e.dir + Math.PI / 2;
+        for (const d of [-46, -16, 16, 46])
+          fx.splash({ x: e.x + Math.cos(side) * d, y: e.y + Math.sin(side) * d }, 1.2);
+        break;
+      }
+      case 'crackle':
+        stop(60);
+        jolt(8);
+        fx.ring('snap', 5);
+        fx.burst(e, '#dff3ff', 8, 170, 7, true);
+        fx.splash(e, 1.3);
+        break;
+      case 'swell':
+        fx.ring('bubble', -6);
+        hint('swell', 5000);
+        break;
+      case 'rise':
+        fx.splash(e, 0.55);
+        break;
+      case 'stomp':
+        jolt(5);
+        fx.ring('thud', -2);
+        fx.wave(e, 54, '#dff3ff', 8);
+        hint('thin', 6000);
+        break;
+      case 'sunk':
+        jolt(6);
+        fx.ring('splash', -4);
+        fx.splash(e, 1.4);
+        fx.word(e, label('sunk'), 26, '#bfe6fb', 40);
+        break;
+      case 'saved':
+        fx.ring('grab');
+        fx.splash(e, 0.8);
+        hint('saved', 3600);
+        break;
+      case 'bear':
+        bearDid(e);
+        break;
+      default:
+    }
+  }
+  function bearDid(e: Extract<HordeEvent, { type: 'bear' }>) {
+    switch (e.what) {
+      case 'throw':
+        fx.ring('throw', -5);
+        break;
+      case 'snag':
+        jolt(6);
+        fx.ring('grab', -3);
+        fx.word(e, label('snag'), 22, '#ffc9c9', 40);
+        break;
+      case 'miss':
+        fx.ring('reel', -3);
+        break;
+      case 'sweep':
+        jolt(8);
+        fx.ring('swing', -9);
+        break;
+      case 'shake':
+        jolt(10);
+        fx.ring('thud', -7);
+        break;
+      case 'teeter':
+        fx.ring('knock', 4);
+        fx.word(e, label('teeter'), 24, '#ffe066', 74);
+        hint('teeter', 3000);
+        break;
+      case 'flail':
+        fx.ring('thud', -3);
+        fx.word(e, label('flail'), 24, '#ffd43b', 74);
+        break;
+      case 'dunk':
+        stop(180);
+        jolt(18);
+        fx.ring('splash', -8);
+        fx.ring('great', 2);
+        fx.splash(e, 3);
+        fx.word(e, label('dunk'), 44, '#bfe6fb', e.y < 190 ? -56 : 80);
+        break;
+      case 'climb':
+        fx.ring('splash', -4);
+        fx.splash(e, 1.8);
+        break;
+      default:
+    }
+  }
+
   /** 할 일이 다른 방에서만 나는 일 */
   function den(e: Extract<HordeEvent, { type: 'den' }>) {
     switch (e.what) {
@@ -979,6 +1139,10 @@ export function createHordeScene(
   function talk() {
     if (stage !== 'fight') return;
     const since = now - openedAt;
+    if (ice) {
+      if (since > 1500) hint(`ice.${room}`, 7000);
+      return;
+    }
     if (deep) {
       // 처음 보는 방이니 층마다 한 번씩은 말해 준다
       if (h.den?.id === 'gold' && h.den.left === 0) hint('hole', 5000);
@@ -1015,11 +1179,16 @@ export function createHordeScene(
       long + a + b <= half * 2
         ? long / 2 + (b - a) / 2
         : Math.min(long + b - half, Math.max(half - a, v));
+    // 얼음에서는 내가 선 판이 다 보이게: 물가가 안 보이면 어디로 빠뜨릴지 모른다
+    const on = h.floe?.plates.reduce((a, b) => (gap(a, h.me) - a.r < gap(b, h.me) - b.r ? a : b));
+    const eye = on
+      ? { x: on.x + (h.me.x - on.x) * 0.22, y: on.y + (h.me.y - on.y) * 0.35 }
+      : { x: h.me.x, y: h.me.y };
     // 고르는 동안은 셋이 다 보이게 방 가운데를 잡고 나에게는 조금만 끌린다
     const picks = !wide && h.props.length > 0;
-    const x = hold(picks ? 280 + (h.me.x - 280) * 0.34 : h.me.x, hw, ROOM.w, 6, 6);
+    const x = hold(picks ? 280 + (h.me.x - 280) * 0.34 : eye.x, hw, ROOM.w, 6, 6);
     const y = hold(
-      picks ? Math.min(286, 250 + (h.me.y - 250) * 0.3) : h.me.y + (wide ? 0 : 60 / z),
+      picks ? Math.min(286, 250 + (h.me.y - 250) * 0.3) : eye.y + (wide ? 0 : 60 / z),
       hh,
       ROOM.h,
       top,
@@ -1032,10 +1201,13 @@ export function createHordeScene(
 
   function warnings(g: Ctx) {
     g.save();
-    g.beginPath();
-    g.rect(ROOM.wall, ROOM.wall, ROOM.w - ROOM.wall * 2, ROOM.h - ROOM.wall * 2);
-    g.clip();
+    if (!h.floe) {
+      g.beginPath();
+      g.rect(ROOM.wall, ROOM.wall, ROOM.w - ROOM.wall * 2, ROOM.h - ROOM.wall * 2);
+      g.clip();
+    }
     for (const m of h.mobs) {
+      if (h.floe && drawIceWarn(g, h, m)) continue;
       if (m.fuse > h.t && m.mode !== 'flat')
         drawWarn(g, m, 0, POP.r, Math.PI, Math.max(0, 1 - (m.fuse - h.t) / POP.fuse));
       if (m.kind === 'boss') bossWarning(g, m);
@@ -1280,7 +1452,7 @@ export function createHordeScene(
     frame();
     const base = g.getTransform().a;
     const k = Math.min(2, base * cam.z);
-    if (ground?.k !== k || ground.room !== room)
+    if (!ice && (ground?.k !== k || ground.room !== room))
       ground = { canvas: bakeRoom(k, room, h.land), k, room };
     if (stamps?.k !== k) stamps = createStamps(k, h.land.has('blank'));
     const st = stamps!;
@@ -1289,7 +1461,11 @@ export function createHordeScene(
     g.translate(view.width / 2, view.height / 2);
     g.scale(cam.z, cam.z);
     g.translate(-cam.x + Math.sin(now * 0.9) * q, -cam.y + Math.cos(now * 1.1) * q);
-    g.drawImage(ground.canvas, 0, 0, ROOM.w, ROOM.h);
+    if (h.floe) {
+      drawFloe(g, h, now);
+      drawSinks(g, h, st);
+      if (warm) drawWarmStone(g, warm, now, h.me);
+    } else g.drawImage(ground!.canvas, 0, 0, ROOM.w, ROOM.h);
     if (h.land.has('mist')) drawHaze(g, now, calm);
     drawIce(g, h);
     if (h.den) drawDenFloor(g, h, now, calm);
@@ -1325,7 +1501,8 @@ export function createHordeScene(
     up.sort((a, b) => a.y - b.y);
     for (const m of up) if (m.kind !== 'boss') drawMob(g, st, m, h.t, now);
     const chief = h.mobs.find((m) => m.kind === 'boss');
-    if (chief && deep && h.chief?.id !== TURTLE)
+    if (chief && h.floe) drawBear(g, h, chief, now, h.over === 'won');
+    else if (chief && deep && h.chief?.id !== TURTLE)
       drawChief(g, h.chief!, chief, h.t, now, {
         dead: h.over === 'won',
         up: chief.aloft > h.t ? Math.sin(((chief.aloft - h.t) / LEAP.fly) * Math.PI) * 90 : 0,
@@ -1354,7 +1531,9 @@ export function createHordeScene(
       const at = toRoom(controls.cursor);
       drawAim(g, h.me, toward(h.me, at), reachOf(h), h.arm.arc);
     }
-    hero(g);
+    if (h.floe) drawRays(g, h, now);
+    if (!isUnder(h)) hero(g);
+    if (h.floe) drawIceMe(g, h);
     if (h.den?.id === 'dark' && stage === 'fight') drawFlame(g, h, now);
     if (h.den && stage === 'fight') pointer(g);
     for (const m of h.mobs) if (m.mode === 'fly') drawMob(g, st, m, h.t, now);
@@ -1560,7 +1739,8 @@ export function createHordeScene(
     g.fillRect(0, 0, view.width, view.height);
     drawRoom(g);
     // 많이 이으면 둘레가 어두워지며 느려진다
-    if (now < slow.until && !calm) {
+    const easy = h.floe && isAiming(h) && h.floe.slow > 0 && h.floe.slow < AIM.most;
+    if ((now < slow.until || easy) && !calm) {
       const [w, hh] = [view.width, view.height];
       const v = g.createRadialGradient(w / 2, hh / 2, hh * 0.3, w / 2, hh / 2, hh * 0.75);
       v.addColorStop(0, 'rgba(10,6,20,0)');
@@ -1582,7 +1762,17 @@ export function createHordeScene(
       petButtons(g);
     }
     if (tip && now < tip.until)
-      pill(g, tip.text, view.width > view.height ? 24 : stage === 'fight' ? 82 : 54);
+      pill(
+        g,
+        tip.text,
+        view.width <= view.height
+          ? stage === 'fight'
+            ? 82
+            : 54
+          : h.chief && view.width < 1100
+            ? 68
+            : 24,
+      );
     const since = now - openedAt;
     if (since < TITLE_MS && stage === 'fight') {
       g.globalAlpha = Math.max(0, Math.min(1, since / 200, (TITLE_MS - since) / 350));
@@ -1643,6 +1833,14 @@ export function createHordeScene(
       },
       mobs: h.mobs.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, mode: m.mode, hp: m.hp })),
       left: leftOf(h),
+      ice: h.floe && {
+        plates: h.floe.plates.map((p) => ({ x: p.x, y: p.y, r: p.r, tilt: p.tilt !== null })),
+        sunk: h.floe.sunk !== null,
+        aim: h.floe.aim?.n ?? null,
+        warm: warm && { ...warm },
+        bear: h.floe.bear && { does: h.floe.bear.does, dir: h.floe.bear.dir },
+      },
+      falls,
       riding: h.me.ride !== null,
       rides: h.rides.map((r) => ({ x: r.x, y: r.y })),
       den: h.den && {

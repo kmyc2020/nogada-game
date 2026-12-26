@@ -60,6 +60,7 @@ export function createFx() {
   let zaps: { from: Point; to: Point; at: number }[] = [];
   let flames: (Point & { at: number; dir: number })[] = [];
   let claws: (Point & { at: number; dir: number })[] = [];
+  let splashes: (Point & { at: number; k: number })[] = [];
   const cracks: (Point & { dir: number })[] = [];
   /** 하나 이어질 때마다 반음씩 오르는 소리. 한꺼번에 나면 줄을 세워 또르르 울린다 */
   let notes: number[] = [];
@@ -108,6 +109,11 @@ export function createFx() {
     cloud(p: Point, r: number) {
       clouds.push({ x: p.x, y: p.y, at: now, r });
     },
+    /** 물기둥. k: 크기 */
+    splash(p: Point, k = 1) {
+      splashes.push({ x: p.x, y: p.y, at: now, k });
+      if (splashes.length > 30) splashes.shift();
+    },
     zap(from: Point, to: Point) {
       zaps.push({ from, to, at: now });
     },
@@ -128,6 +134,7 @@ export function createFx() {
       clouds = [];
       zaps = [];
       flames = [];
+      splashes = [];
       claws = [];
       notes = [];
       cracks.length = 0;
@@ -154,6 +161,40 @@ export function createFx() {
           );
         }
       }
+      splashes = splashes.filter((s) => now - s.at < 560);
+      for (const s of splashes) {
+        const q = (now - s.at) / 560;
+        for (const late of [0, 0.22]) {
+          const w = q - late;
+          if (w < 0) continue;
+          g.globalAlpha = Math.max(0, 1 - w * 1.2);
+          g.strokeStyle = '#e3f6ff';
+          g.lineWidth = 4 * (1 - w) * s.k;
+          g.beginPath();
+          g.ellipse(s.x, s.y + 6, (9 + w * 36) * s.k, (5 + w * 19) * s.k, 0, 0, TAU);
+          g.stroke();
+        }
+        g.globalAlpha = Math.max(0, 1 - q * q);
+        const tall = Math.sin(Math.min(1, q * 1.15) * Math.PI) * 46 * s.k;
+        g.fillStyle = '#bfe6fb';
+        g.beginPath();
+        g.moveTo(s.x - 11 * s.k, s.y + 7);
+        g.quadraticCurveTo(s.x - 3 * s.k, s.y - tall * 0.4, s.x, s.y - tall);
+        g.quadraticCurveTo(s.x + 3 * s.k, s.y - tall * 0.4, s.x + 11 * s.k, s.y + 7);
+        g.fill();
+        for (let i = 0; i < 6; i++) {
+          const a = -Math.PI / 2 + (i - 2.5) * 0.42;
+          const far = 62 * q * s.k;
+          disc(
+            g,
+            s.x + Math.cos(a) * far,
+            s.y + Math.sin(a) * far * 1.1 + 78 * q * q * s.k,
+            (i % 2 ? 3 : 4.4) * s.k * (1 - q * 0.6),
+            i % 2 ? '#ffffff' : '#bfe6fb',
+          );
+        }
+      }
+      g.globalAlpha = 1;
       clouds = clouds.filter((c) => now - c.at < 620);
       for (const c of clouds) {
         const q = (now - c.at) / 620;

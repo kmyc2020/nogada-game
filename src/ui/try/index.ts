@@ -33,6 +33,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   wall: () => import('./TryWall').then((m) => m.TryWall),
   wild: () => import('./TryWild').then((m) => m.TryWild),
   horde: () => import('./TryHorde').then((m) => m.TryHorde),
+  ice: () => import('./TryIce').then((m) => m.TryIce),
   way: () => import('./TryWay').then((m) => m.TryWay),
   sail: () => import('./TrySail').then((m) => m.TrySail),
   museum: () => import('./TryMuseum').then((m) => m.TryMuseum),

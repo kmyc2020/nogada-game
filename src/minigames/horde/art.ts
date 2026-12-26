@@ -109,6 +109,66 @@ const BODY: Record<Small, (g: Ctx, face: Face, step: 0 | 1) => void> = {
         g.fill();
       }
   },
+  // 배를 깔고 엎드린 물짐승
+  belly(g, face, step) {
+    const wag = step ? 4 : -4;
+    if (face === 0 || face === 2) {
+      const s = face === 0 ? 1 : -1;
+      g.fillStyle = INK;
+      g.beginPath();
+      g.moveTo(-12 * s, 2);
+      g.lineTo(-27 * s, -8 + wag);
+      g.lineTo(-22 * s, 2 + wag * 0.4);
+      g.lineTo(-27 * s, 9 + wag);
+      g.fill();
+      lump(g, -2 * s, 2, 17, 9.5, '#4a6fa8');
+      oval(g, 1 * s, 7, 12, 4, '#eaf4ff');
+      line(g, INK, 5, 1 * s, 7, -6 * s, 13 + wag * 0.4);
+      lump(g, 12 * s, -4, 9.5, 9, '#4a6fa8');
+      eyes(g, 13 * s, -6, face, 3.2);
+      disc(g, 21 * s, -2, 2.8, '#ff9d5c');
+      return;
+    }
+    for (const s of [-1, 1]) line(g, INK, 5, 10 * s, 2, 19 * s, 8 + wag * s * 0.6);
+    lump(g, 0, face === 1 ? -4 : 5, 13, 12, '#4a6fa8');
+    lump(g, 0, face === 1 ? 4 : -6, 11, 9.5, '#4a6fa8');
+    if (face === 3) return;
+    oval(g, 0, 9, 7, 4, '#eaf4ff');
+    eyes(g, 0, 1, face, 3.2);
+    disc(g, 0, 7, 2.8, '#ff9d5c');
+  },
+  // 머리에 눈을 인 바위 덩치
+  thud(g, face, step) {
+    const lift = step ? 2 : 0;
+    for (const s of [-1, 1]) {
+      g.fillStyle = INK;
+      g.beginPath();
+      g.roundRect(s * 9 - 6, 9 + (s > 0 ? lift : -lift), 12, 9, 4);
+      g.fill();
+    }
+    for (const [d, color] of [
+      [2.4, INK],
+      [0, '#3f8b99'],
+    ] as const) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(-19 - d, -20 - d, 38 + d * 2, 32 + d * 2, 12);
+      g.fill();
+    }
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-20, -12);
+    g.bezierCurveTo(-19, -30, 19, -30, 20, -12);
+    g.quadraticCurveTo(14, -6, 9, -12);
+    g.quadraticCurveTo(2, -5, -5, -12);
+    g.quadraticCurveTo(-14, -5, -20, -12);
+    g.fill();
+    g.stroke();
+    eyes(g, 0, -3, face, 4, 7);
+    if (face !== 3) line(g, INK, 2.4, -5 + (face === 0 ? 4 : face === 2 ? -4 : 0), 6, 5, 6);
+  },
   // 넓적한 등딱지
   shell(g, face, step) {
     const lift = step ? 3 : 0;
@@ -341,7 +401,8 @@ export function drawMob(g: Ctx, s: Stamps, m: Mob, t: number, now: number): void
       break;
     }
     case 'act':
-      if (kind !== 'dart') {
+      if (kind === 'belly') g.scale(1.25, 0.8);
+      else if (kind !== 'dart' && kind !== 'thud') {
         const q = Math.sin(Math.min(1, Math.max(0, 1 - (m.until - t) / 200)) * Math.PI);
         g.translate(Math.cos(m.dir) * 17 * q, Math.sin(m.dir) * 14 * q);
       }
@@ -422,7 +483,8 @@ export function drawWarn(
   fan(reach);
   g.fill();
   g.fillStyle = 'rgba(255,40,30,0.5)';
-  fan(reach * q);
+  // 끝자리 때문에 아주 조금 음수가 되면 그리기가 멈추고 게임이 언다
+  fan(reach * Math.max(0, q));
   g.fill();
   g.strokeStyle = '#ff5b4d';
   g.lineWidth = 2.5;
@@ -445,7 +507,7 @@ export function drawLane(
   g.fillStyle = 'rgba(255,50,40,0.26)';
   g.fillRect(from, -half, long, half * 2);
   g.fillStyle = 'rgba(255,40,30,0.5)';
-  g.fillRect(from, -half, long * q, half * 2);
+  g.fillRect(from, -half, long * Math.max(0, q), half * 2);
   g.strokeStyle = '#ff5b4d';
   g.lineWidth = 2.5;
   g.strokeRect(from, -half, long, half * 2);
