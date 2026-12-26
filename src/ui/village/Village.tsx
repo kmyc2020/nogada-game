@@ -77,7 +77,7 @@ export function Village({ storageOk, firstRun }: { storageOk: boolean; firstRun:
 
 /** 새 게임의 첫 5분(M9-72). 끝나면 달래 주막 앞에 강아지와 함께 선다 */
 function FirstDay({ onClose }: { onClose(): void }) {
-  const { game, data } = useGameContext();
+  const { data } = useGameContext();
   const scenes = scenesChunk.use();
   if (scenes === null || scenes === 'failed')
     return (
@@ -85,9 +85,7 @@ function FirstDay({ onClose }: { onClose(): void }) {
         <ChunkWait failed={scenes === 'failed'} />
       </div>
     );
-  const end = (name: string) => {
-    game.dispatch({ type: 'first/meet', name });
-    game.flush();
+  const end = () => {
     onClose();
     warpWorldTo('place.inn');
   };
@@ -95,8 +93,8 @@ function FirstDay({ onClose }: { onClose(): void }) {
     <scenes.FirstStart
       data={data}
       onEnd={end}
-      onLoad={(name) => {
-        end(name);
+      onLoad={() => {
+        end();
         open({ kind: 'panel', panel: 'menu' });
       }}
     />

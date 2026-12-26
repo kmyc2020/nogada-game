@@ -5,6 +5,7 @@ import { seedToString } from '../../core/rng';
 import type { GameData } from '../../data';
 import { combatOf } from '../../data/foes';
 import { firstMinigame, type FirstPlan, type FirstResult } from '../../minigames/first';
+import { useGameContext } from '../../store/useGame';
 import { firstText as t } from '../firstText';
 import { lateText } from '../lateText';
 import { packText } from '../packText';
@@ -92,11 +93,18 @@ export function FirstStory(p: {
 /** 새 게임의 시작: 언제든 건너뛸 수 있다. 건너뛰어도 강아지와 달래의 부탁은 그대로다 */
 export function FirstStart(p: {
   data: GameData;
-  /** 끝났다. 아직 이름을 안 지었으면 처음 이름 */
-  onEnd(name: string): void;
+  /** 끝났다. 강아지와 달래의 부탁은 이미 저장에 들어갔다 */
+  onEnd(): void;
   /** 가진 저장을 불러오러 간다 */
-  onLoad(name: string): void;
+  onLoad(): void;
 }) {
+  const { game } = useGameContext();
+  /** 아직 이름을 안 지었으면 처음 이름. 이 일의 규칙은 이 묶음과 함께 받는다(core/reducerLate) */
+  const meet = (name: string, then: () => void) => {
+    game.dispatch({ type: 'first/meet', name });
+    game.flush();
+    then();
+  };
   const [asking, setAsking] = useState(false);
   const [named, setNamed] = useState<string>(t.name);
   return (
@@ -116,7 +124,7 @@ export function FirstStart(p: {
             {t.skip}
           </button>
         }
-        onEnd={(r) => p.onEnd(r.name)}
+        onEnd={(r) => meet(r.name, p.onEnd)}
       />
       {asking && (
         <Dialog label={t.skip} testId="first-skip" onClose={() => setAsking(false)}>
@@ -135,7 +143,7 @@ export function FirstStart(p: {
             <button
               type="button"
               class="button"
-              onClick={() => p.onEnd(named)}
+              onClick={() => meet(named, p.onEnd)}
               data-testid="first-go"
             >
               {t.skip}
@@ -144,7 +152,7 @@ export function FirstStart(p: {
           <button
             type="button"
             class="button button--quiet"
-            onClick={() => p.onLoad(named)}
+            onClick={() => meet(named, p.onLoad)}
             data-testid="intro-load"
           >
             {t.haveSave}
