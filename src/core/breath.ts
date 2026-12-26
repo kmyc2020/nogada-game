@@ -5,9 +5,17 @@
 import type { DuelEvent, DuelState, Spot } from './duel';
 import type { PackHands } from './duelMate';
 
-export const BREATH = {
+/** 펫마다 다른 숨결의 힘 */
+export interface BreathPower {
   /** 여덟을 다 맞을 때의 한 방 */
-  hit: 2200,
+  hit: number;
+  /** 함께 쏠 때의 배수 */
+  together: number;
+  /** 최종진화한 용: 줄기가 두 배로 넓어 움직이는 적도 여덟을 다 맞는다 */
+  wide?: true;
+}
+
+export const BREATH = {
   hits: 8,
   /** 들이마심 → 뿜음 → 고요 */
   inhaleMs: 700,
@@ -16,7 +24,6 @@ export const BREATH = {
   /** 참는 동안 1초마다 이만큼씩 세진다 */
   patience: 0.03,
   most: 0.3,
-  together: 2.5,
   link: 0.5,
   /** 묶인 시간이 이만큼은 남아야 맞춰 쏜다 */
   boundMs: 1000,
@@ -35,8 +42,10 @@ const TURN = 5;
 const ALL_MS = BREATH.inhaleMs + BREATH.blowMs + BREATH.hushMs;
 /** 숫자가 뜨고도 잠깐 더 묶여 있다 */
 const LINGER_MS = 400;
+const missed = (p: BreathPower) => (p.wide ? [] : MISSED);
 /** 묶이지 않은 적이 숨결 하나에 받는 피해 */
-export const ALONE = (BREATH.hit * (BREATH.hits - MISSED.length)) / BREATH.hits;
+export const aloneOf = (p: BreathPower): number =>
+  (p.hit * (BREATH.hits - missed(p).length)) / BREATH.hits;
 
 export interface Friend {
   i: number;
@@ -49,14 +58,14 @@ export type Say = { do: 'fire'; with: number | null } | { do: 'hold'; look: numb
 
 /** 숨결이 찬 용의 마음. 차례를 바꾸지 않는다 */
 export function decide(
-  /** full: 숨결이 다시 차는 시간, eyeMs: 단추의 눈이 뜬 지 */
-  b: { full: number; eyeMs: number },
+  /** full: 숨결이 다시 차는 시간, eyeMs: 단추의 눈이 뜬 지, alone: 혼자 쏘면 들어가는 피해 */
+  b: { full: number; eyeMs: number; alone: number },
   /** bound: 인정한 동료가 묶은 틈의 남은 시간, by: 그 동료 */
   foe: { hp: number; bound: number; by: number | null },
   friends: readonly Friend[],
 ): Say {
   if (foe.bound > BREATH.boundMs) return { do: 'fire', with: foe.by };
-  if (foe.hp <= ALONE) return { do: 'fire', with: null };
+  if (foe.hp <= b.alone) return { do: 'fire', with: null };
   const up = friends.filter((f) => !f.down);
   if (up.length === 0) return { do: 'fire', with: null };
   const next = up.reduce((a, c) => (c.left < a.left ? c : a));
@@ -133,7 +142,8 @@ function begin(s: DuelState, hands: PackHands, b: BreathState, mate: number | nu
   const m = pack.mates[b.i]!;
   const { opening } = pack;
   const patient = Math.min(BREATH.most, (BREATH.patience * b.waited) / 1000);
-  const mul = mate === null ? 1 : BREATH.together + BREATH.link * (opening?.links ?? 0);
+  const power = m.def.breath!;
+  const mul = mate === null ? 1 : power.together + BREATH.link * (opening?.links ?? 0);
   if (mate !== null && opening) {
     // 함께 쏘는 숨결이 끝날 때까지 틈이 이어진다
     opening.until = Math.max(opening.until, s.t + ALL_MS + LINGER_MS);
@@ -142,7 +152,7 @@ function begin(s: DuelState, hands: PackHands, b: BreathState, mate: number | nu
   b.fire = {
     at: s.t,
     with: mate,
-    full: BREATH.hit * (1 + patient) * mul,
+    full: power.hit * (1 + patient) * mul,
     done: 0,
     sum: 0,
     owed: 0,
@@ -166,6 +176,7 @@ function blow(s: DuelState, hands: PackHands, b: BreathState, dtMs: number): voi
   const toFoe = Math.atan2(foe.y - m.y, foe.x - m.x);
   // 묶인 적은 여덟을 다 맞는다
   const held = pack.opening !== null || foe.phase === 'stunned';
+  const gone = held ? [] : missed(m.def.breath!);
   if (age < BREATH.inhaleMs) {
     const to = backSpot(m, foe, hands);
     const d = Math.hypot(to.x - m.x, to.y - m.y);
@@ -177,7 +188,7 @@ function blow(s: DuelState, hands: PackHands, b: BreathState, dtMs: number): voi
   }
   const beat = BREATH.blowMs / BREATH.hits;
   const n = Math.floor((age - BREATH.inhaleMs) / beat);
-  const slips = !held && MISSED.includes(Math.min(n, BREATH.hits - 1));
+  const slips = gone.includes(Math.min(n, BREATH.hits - 1));
   if (n < BREATH.hits) {
     const want = toFoe + (slips ? (n % 2 ? WIDE : -WIDE) : 0);
     const most = (TURN * dtMs) / 1000;
@@ -185,7 +196,7 @@ function blow(s: DuelState, hands: PackHands, b: BreathState, dtMs: number): voi
   }
   if (f.done === 0) tell(s, { type: 'breathOut', i: b.i });
   while (f.done < BREATH.hits && f.done <= n) {
-    const miss = !held && MISSED.includes(f.done);
+    const miss = gone.includes(f.done);
     f.done += 1;
     if (!miss) {
       const part = Math.round(f.full / BREATH.hits);
@@ -224,7 +235,11 @@ export function stepBreath(s: DuelState, hands: PackHands, dtMs: number, homeFas
   const { opening } = pack;
   const by = opening && b.nod.includes(opening.by) ? opening.by : null;
   const say = decide(
-    { full: m.def.trickMs, eyeMs: b.eyeAt === null ? 0 : s.t - b.eyeAt },
+    {
+      full: m.def.trickMs,
+      eyeMs: b.eyeAt === null ? 0 : s.t - b.eyeAt,
+      alone: aloneOf(m.def.breath!),
+    },
     { hp: s.foe.hp, bound: by === null ? 0 : opening!.until - s.t, by },
     b.nod.map((i) => {
       const { mode } = pack.mates[i]!;

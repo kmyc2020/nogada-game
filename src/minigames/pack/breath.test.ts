@@ -10,12 +10,14 @@ import {
   type DuelPlan,
   type DuelState,
 } from '../../core/duel';
-import { ALONE, BREATH } from '../../core/breath';
+import { aloneOf } from '../../core/breath';
+import { BREATH_MATES, TOP_MATES } from '../../core/duelMate';
 import { getGameData } from '../../data';
 import { combatOf } from '../../data/foes';
-import { breathConfig, breathDuel, DRAGON, RABBIT } from './breathPlan';
+import { breathConfig, breathDuel, DRAGON, RABBIT, TOP } from './breathPlan';
 
-const config = breathConfig(combatOf(getGameData().combat));
+const config = breathConfig(combatOf(getGameData().combat), '성난 물빛 용');
+const POWER = BREATH_MATES[DRAGON].breath;
 const STEP = 1000 / 60;
 const send = (...list: number[]) => ({ mates: list.map((i) => ({ i, out: true })) });
 const step = (p: DuelPlan, s: DuelState, input: Partial<DuelInput> = {}) => {
@@ -43,7 +45,7 @@ describe('숨결', () => {
     expect(all.find((e) => e.type === 'breathIn')).toMatchObject({ with: null });
     expect(all.some((e) => e.type === 'breathEye')).toBe(false);
     expect(all.filter((e) => e.type === 'breathHit' && !e.miss).length).toBeGreaterThanOrEqual(5);
-    expect(s.pack!.tally.most).toBeGreaterThanOrEqual(ALONE);
+    expect(s.pack!.tally.most).toBeGreaterThanOrEqual(aloneOf(POWER));
   });
 
   it('⑭ 토끼를 곁에 두면 눈이 뜬다. 누르면 토끼가 묶고, 여덟을 다 맞고, 두 배 반이다', () => {
@@ -59,8 +61,8 @@ describe('숨결', () => {
     expect(hits).toHaveLength(8);
     expect(hits.every((e) => !e.miss)).toBe(true);
     const end = all.find((e) => e.type === 'breathEnd')!;
-    expect(end.amount).toBeGreaterThan(BREATH.hit * BREATH.together);
-    expect(end.amount).toBeLessThan(BREATH.hit * BREATH.together * 1.3 + 8);
+    expect(end.amount).toBeGreaterThan(POWER.hit * POWER.together);
+    expect(end.amount).toBeLessThan(POWER.hit * POWER.together * 1.3 + 8);
     // 숫자가 뜰 때까지 묶여 있다
     expect(s.foe.phase).toBe('stunned');
     expect(s.pack!.tally.joint).toBe(1);
@@ -107,6 +109,8 @@ describe('숨결', () => {
 function play(at: number, seed: string, how: 'eye' | 'both') {
   const p = breathDuel(config, at, seed);
   const s = startDuel(p);
+  /** 숨결 말고 들어간 피해 */
+  let plain = 0;
   const sums: { t: number; n: number; joint: boolean }[] = [];
   while (s.outcome === 'playing' && s.t < 200000) {
     const { me, foe } = s;
@@ -136,24 +140,44 @@ function play(at: number, seed: string, how: 'eye' | 'both') {
     for (const e of s.events)
       if (e.type === 'breathEnd')
         sums.push({ t: Math.round(s.t / 1000), n: e.amount, joint: e.with !== null });
+      else if (e.type === 'hit' || e.type === 'mateBite' || e.type === 'mateTrick')
+        plain += e.amount;
   }
-  return { s, sums };
+  return { s, sums, plain: plain / s.foe.maxHp };
 }
 
-it('싸움 1은 첫 숨결로 끝나고, 싸움 2는 함께 쏜 숨결 두셋이면 1분 남짓에 끝난다', () => {
+it('싸움 1은 숨결 하나로 끝나거나 곧 끝나고, 싸움 2는 함께 쏜 숨결이 이끌며 1분 안팎에 끝난다', () => {
   for (const seed of ['a', 'b', 'c', 'd'])
     for (const how of ['eye', 'both'] as const) {
       const one = play(0, seed, how);
       expect(one.s.outcome).toBe('won');
-      expect(one.sums).toHaveLength(1);
-      expect(one.sums[0]!.joint).toBe(false);
+      expect(one.sums.map((v) => v.joint)).toEqual([false]);
+      expect(one.s.t).toBeLessThan(20_000);
       const two = play(1, seed, how);
       expect(two.s.outcome).toBe('won');
       expect(two.s.t).toBeGreaterThan(50_000);
       expect(two.s.t).toBeLessThan(80_000);
       expect(two.sums.every((v) => v.joint && v.n > 5500)).toBe(true);
       expect(two.sums.length).toBeGreaterThanOrEqual(how === 'eye' ? 3 : 2);
+      // 평소에 무는 것도 셋에 하나는 넘게 한다
+      expect(two.plain).toBeGreaterThan(0.35);
       // 토끼를 아껴 두면 마지막 숨결이 끝낸다
       if (how === 'eye') expect(two.sums.at(-1)!.t).toBe(Math.round(two.s.t / 1000));
+    }
+});
+
+it('1,000레벨: 숨결 하나가 강한 보스의 체력을 3할 넘게 날리지만 한 방에 끝내지는 않는다', () => {
+  const power = TOP_MATES[DRAGON]!.breath!;
+  for (const seed of ['a', 'b', 'c', 'd'])
+    for (const how of ['eye', 'both'] as const) {
+      const { s, sums, plain } = play(TOP, seed, how);
+      expect(s.outcome).toBe('won');
+      expect(aloneOf(power)).toBeGreaterThan(s.foe.maxHp * 0.3);
+      for (const v of sums) expect(v.n).toBeGreaterThan(s.foe.maxHp * (v.joint ? 0.45 : 0.3));
+      expect(sums[0]!.joint).toBe(true);
+      expect(sums[0]!.n).toBeLessThan(s.foe.maxHp * 0.7);
+      expect(plain).toBeGreaterThan(0.25);
+      expect(s.t).toBeGreaterThan(24_000);
+      expect(s.t).toBeLessThan(45_000);
     }
 });

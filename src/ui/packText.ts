@@ -33,6 +33,8 @@ const labels: Record<string, string> = {
   'tip.holdKey': 'G 키를 눌러요',
   dragon: '물빛 용',
   nod: '용이 달 토끼를 인정했다',
+  'dragon.top': '성난 물빛 용',
+  top: '이제 모두 1,000레벨',
   skip: '꾹 누르면 넘어가요',
   'tip.all': '꾹 누른 채 쭉 그어요 (PC는 G)',
 };
@@ -66,9 +68,10 @@ export const packText = {
   breath: {
     title: '용의 숨결',
     help: '이동: 왼쪽 스틱 또는 WASD · 때리기: Space(꾹 누르면 세게) · 토끼와 용: 단추 또는 1~2, 모두는 F · 구르기: Shift',
-    won: '물빛 용을 이겼다!',
+    won: '성난 물빛 용을 이겼다!',
     joint: (n: number) => `함께 쏜 숨결 ${n}번`,
-    most: (n: number) => `가장 큰 숨결 ${n.toLocaleString('ko-KR')}`,
+    most: (n: number, share: number) =>
+      `가장 큰 숨결 ${n.toLocaleString('ko-KR')} (보스 체력의 ${Math.round(share * 100)}%)`,
   },
   again: '한 번 더',
   home: '게임으로',

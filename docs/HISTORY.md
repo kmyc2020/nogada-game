@@ -130,3 +130,4 @@
 - [M9-70b] v1.31.0(저장 그대로): 다 키운 전설 넷 첫 판 `?try=pack.max`. 저희끼리 합·한꺼번에!(`core/duelMate.ts`), 장면 `pack/max.ts`(jobs/max.md §11)
 - [M9-80b] v1.32.0(저장 그대로): 시간을 멈추는 달 토끼 첫 판 `?try=ult`. `core/hold.ts`, 장면 `pack/ult.ts`(jobs/max.md §11)
 - [M9-80b] v1.33.0(저장 그대로): 때를 골라 쏘는 용의 숨결 첫 판 `?try=breath`. `core/breath.ts`, 장면 `pack/breath.ts`(jobs/max.md §11)
+- [M9-80b] v1.34.0(저장 그대로): 초전설의 평소 공격 2.5배와 큰 숫자·발톱 자국, 1,000레벨끼리의 셋째 싸움 `?try=breath.3`(최종진화한 용은 숨결 하나에 보스 체력의 3할 넘게)

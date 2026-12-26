@@ -1,4 +1,4 @@
-/** 맛보기: 용의 숨결(M9-80b). 주소 `?try=breath`, 둘째 싸움부터는 `?try=breath.2` */
+/** 맛보기: 용의 숨결(M9-80b). 주소 `?try=breath`, 둘째 싸움부터는 `?try=breath.2`, 1,000레벨 싸움은 `?try=breath.3` */
 import { useEffect, useState } from 'preact/hooks';
 import { seedToString } from '../../core/rng';
 import { createInitialState } from '../../core/state';
@@ -20,7 +20,7 @@ export function TryBreath({ data, fieldId }: { data: GameData; fieldId: string |
   const [plan, setPlan] = useState<BreathPlan>(() => ({
     seed: seed(),
     config: combatOf(data.combat),
-    from: fieldId === 'breath.2' ? 1 : 0,
+    from: fieldId === 'breath.3' ? 2 : fieldId === 'breath.2' ? 1 : 0,
   }));
   const [end, setEnd] = useState<BreathResult | null>(null);
   useEffect(
@@ -49,7 +49,7 @@ export function TryBreath({ data, fieldId }: { data: GameData; fieldId: string |
         <p class="center">
           {t.joint(end.joint)}
           <br />
-          {t.most(end.most)}
+          {t.most(end.most, end.share)}
         </p>
         <p class="muted small center">{packText.note}</p>
         <div class="button-row">

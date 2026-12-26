@@ -13,7 +13,14 @@ import type { Ctx } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { BUILD, drawPup } from '../../gfx/pupArt';
 import { drawBound, drawHush, drawPass, drawRipple } from '../pack/bigArt';
-import { createBreathShow, drawDragonHead, feelBreath, hearBreath } from '../pack/breathArt';
+import {
+  createBreathShow,
+  drawDragonHead,
+  drawStrike,
+  feelBreath,
+  hearBreath,
+  STRIKE_MS,
+} from '../pack/breathArt';
 import {
   createHoldShow,
   drawMoonFace,
@@ -31,6 +38,8 @@ const WORD_MS = 650;
 /** 이보다 닳으면 빨강 */
 const LOW = 0.3;
 const FALL_MS = 500;
+/** 최종진화한 달 토끼는 제 모습을 따로 그린다 */
+const isMoon = (d: MateDef) => d.id === 'pet.moon_rabbit' && d.form === 4;
 /** 튀는 털의 빛깔 */
 const TUFT: Record<string, string> = {
   '🐶': '#d9a066',
@@ -41,9 +50,23 @@ const TUFT: Record<string, string> = {
   '🐯': '#dfe4f2',
 };
 
-/** 일어난 일마다 멈칫(ms)과 흔들림. 여기 없는 일은 싸움이 하던 대로 */
-export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
+/** 초전설은 한 입도 크게 보인다. 최종진화는 더 */
+const mighty = (d: MateDef | null | undefined): 0 | 1 | 2 =>
+  !d || d.rank < 4 ? 0 : d.form === 4 ? 2 : 1;
+
+/** 일어난 일마다 멈칫(ms)과 흔들림. 여기 없는 일은 싸움이 하던 대로. who: 그 일을 한 펫 */
+export function feelOf(
+  e: DuelEvent,
+  who: MateDef | null = null,
+): { stop: number; shake: number } | null {
   switch (e.type) {
+    case 'mateBite':
+    case 'mateTrick': {
+      const might = mighty(who);
+      if (!might) return null;
+      const more = e.type === 'mateTrick' ? 2 : 0;
+      return { stop: 15 + 15 * might, shake: 2 + 2 * might + more };
+    }
     case 'hit':
       return e.heavy
         ? { stop: 60, shake: 7 }
@@ -83,7 +106,7 @@ export function feelOf(e: DuelEvent): { stop: number; shake: number } | null {
     case 'allEnd':
       return { stop: 200, shake: 15 };
     default:
-      return feelHold(e) ?? feelBreath(e);
+      return feelHold(e) ?? feelBreath(e, mighty(who) === 2);
   }
 }
 
@@ -100,6 +123,11 @@ export function hearMate(e: DuelEvent, who: MateDef | null, held = false): boole
       if (who?.sound === '사사삭!') for (let i = 0; i < 4; i++) cue('tap', i * 2);
       else if (who && who.rank >= 3) cue('roar');
       else cue('tap', -4);
+      return true;
+    case 'mateBite':
+    case 'mateTrick':
+      if (!mighty(who)) return false;
+      cue('heavy', (who?.breath ? -5 : 1) + (e.type === 'mateTrick' ? 3 : 0));
       return true;
     case 'team':
       cue('heavy');
@@ -211,7 +239,10 @@ export function createMateShow(
   let turnedAt = -1e9;
   let hurtAt = -1e9;
   let emberAt = 0;
-  let numbers: { x: number; y: number; text: string; color: string; at: number }[] = [];
+  let numbers: { x: number; y: number; text: string; color: string; at: number; size: number }[] =
+    [];
+  /** 초전설이 문 자국 */
+  let strikes: { x: number; y: number; at: number; i: number; side: number }[] = [];
   let flees: { i: number; at: number }[] = [];
   /** 펫 머리 위의 짧은 말: 되물기, 막았다 */
   let shouts: { i: number; at: number; key: string; size: number; color: string }[] = [];
@@ -224,6 +255,7 @@ export function createMateShow(
   const held = pack.mates.some((m) => m.def.hold) ? createHoldShow(s, r, calm) : null;
   /** 용의 숨결(M9-80b) */
   const breath = pack.breath ? createBreathShow(s, r, calm) : null;
+  const top = pack.breath !== null && mighty(pack.mates[pack.breath.i]!.def) === 2;
   let hush = 0;
   let ripples: { x: number; y: number; at: number; color: string }[] = [];
   const acts: Act[] = pack.mates.map(() => ({
@@ -245,8 +277,20 @@ export function createMateShow(
   const say = (key: string, size: number, color: string) => {
     word = { at: now, text: label(key), size, color };
   };
-  const number = (x: number, y: number, n: number, color: string) =>
-    numbers.push({ x, y, text: String(n), color, at: now });
+  const number = (x: number, y: number, n: number, color: string, size = 14) =>
+    numbers.push({ x, y, text: String(n), color, at: now, size });
+  const bitten = (e: { i: number; x: number; amount: number }) => {
+    const { x, y } = s.foe;
+    const side = e.x < x ? -1 : 1;
+    const { def } = pack.mates[e.i]!;
+    const might = mighty(def);
+    acts[e.i]!.biteAt = now;
+    if (!might) return number(x + side * (r + 12), y + 8, e.amount, '#8a6a49');
+    strikes.push({ x, y, at: now, i: e.i, side });
+    burst(x + side * r * 0.5, y, def.breath ? '#63e6be' : '#bac8ff', 5 + might * 4, 200);
+    const at = Math.max(46, Math.min(314, x + side * (r + 16)));
+    number(at, y - 6, e.amount, def.breath ? '#087f5b' : '#364fc7', 15 + might * 6);
+  };
 
   function see(e: DuelEvent): void {
     const f = s.foe;
@@ -255,7 +299,8 @@ export function createMateShow(
     switch (e.type) {
       case 'breathEnd': {
         const joint = e.with !== null;
-        const [size, color] = joint ? [54, '#364fc7'] : [44, '#0b7a5c'];
+        const [small, color] = joint ? ([54, '#364fc7'] as const) : ([44, '#0b7a5c'] as const);
+        const size = small + (top ? 14 : 0);
         total = { at: now, n: e.amount, x: e.x, y: e.y, size, color };
         burst(e.x, e.y, joint ? '#bac8ff' : '#96f2d7', 24, 300);
         break;
@@ -293,12 +338,10 @@ export function createMateShow(
         burst(e.x, e.y + 8, '#ffffff', 6, 110);
         break;
       case 'mateBite':
-        acts[e.i]!.biteAt = now;
-        number(f.x + (e.x < f.x ? -1 : 1) * (r + 12), f.y + 8, e.amount, '#8a6a49');
+        bitten(e);
         break;
       case 'mateTrick':
-        acts[e.i]!.biteAt = now;
-        number(f.x + (e.x < f.x ? -1 : 1) * (r + 12), f.y + 8, e.amount, '#8a6a49');
+        bitten(e);
         burst(f.x, f.y, '#ffe066', 9, 170);
         break;
       case 'opening':
@@ -391,6 +434,7 @@ export function createMateShow(
     ripples = ripples.filter((p) => now - p.at < 400);
     if (!opts.wait?.()) bornAt ??= at;
     numbers = numbers.filter((n) => now - n.at < 600);
+    strikes = strikes.filter((v) => now - v.at < STRIKE_MS);
     shouts = shouts.filter((w) => now - w.at < WORD_MS);
     flees = flees.filter((w) => now - w.at < WORD_MS);
     warns = warns.filter((w) => now - w.at < WORD_MS);
@@ -461,7 +505,7 @@ export function createMateShow(
       return;
     }
     if (m.def.breath) return breath!.drawDragon(g, m, { x, y: y + 16 }, face, moving);
-    if (m.def.hold) {
+    if (isMoon(m.def)) {
       drawMoonRabbit(g, x, y + 16, now, { face, moving, slam: slamOf(m) });
       return;
     }
@@ -714,6 +758,17 @@ export function createMateShow(
   /** 어두운 싸움터를 하나씩 가로지르고, 끝에 합한 숫자 하나 */
   function drawAll(g: Ctx): void {
     held?.drawOver(g);
+    for (const v of strikes) {
+      const { def } = pack.mates[v.i]!;
+      drawStrike(
+        g,
+        v,
+        r,
+        (now - v.at) / STRIKE_MS,
+        def.breath ? 'claw' : 'moon',
+        mighty(def) === 2,
+      );
+    }
     breath?.over(g);
     const at = { me: s.me, foe: s.foe, calm, now };
     for (const p of passes)
@@ -726,18 +781,14 @@ export function createMateShow(
     if (age >= 1100) return;
     const grow = calm || age > 160 ? 1 : 1.5 - (age / 160) * 0.5;
     g.globalAlpha = Math.min(1, (1100 - age) / 250);
-    const x = Math.max(110, Math.min(250, total.x));
+    const text = total.n.toLocaleString('ko-KR');
+    // 다섯 자리도 화면 밖으로 잘리지 않게
+    const half = Math.min(174, text.length * total.size * grow * 0.3 + 8);
+    const x = Math.max(half, Math.min(360 - half, total.x));
     // '이겼다!'(260)와 겹치면 그 위로
     const y = Math.max(178, total.y + 8);
     const clash = s.outcome === 'won' && Math.abs(y - 260) < 56;
-    textAt(
-      g,
-      total.n.toLocaleString('ko-KR'),
-      x,
-      (clash ? 204 : y) - age / 60,
-      total.size * grow,
-      total.color,
-    );
+    textAt(g, text, x, (clash ? 204 : y) - age / 60, total.size * grow, total.color);
     g.globalAlpha = 1;
   }
 
@@ -746,7 +797,8 @@ export function createMateShow(
     for (const n of numbers) {
       const k = (now - n.at) / 600;
       g.globalAlpha = Math.min(1, 2 - k * 2);
-      textAt(g, n.text, n.x, n.y - k * 20, 14, n.color);
+      const pop = calm || n.size < 20 ? 1 : 1 + 0.5 * Math.max(0, 1 - k * 5);
+      textAt(g, n.text, n.x, n.y - k * 20, n.size * pop, n.color);
     }
     g.globalAlpha = 1;
     for (const w of warns) {
@@ -838,7 +890,7 @@ export function createMateShow(
         const { k, tall, wide } = BUILD[m.def.pup];
         const size = 28 / Math.max(tall, wide);
         drawPup(g, m.def.pup, 0, (tall * size) / 2, 0, { k: k * size, bare: true });
-      } else if (m.def.hold) drawMoonFace(g, calm ? 0 : now);
+      } else if (isMoon(m.def)) drawMoonFace(g, calm ? 0 : now);
       else if (m.def.breath) {
         g.save();
         g.translate(-3, 3);

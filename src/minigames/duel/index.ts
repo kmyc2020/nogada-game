@@ -45,6 +45,7 @@ import {
 import { shadow } from '../../gfx/figure';
 import { drawPet } from '../../gfx/pet';
 import { defineMinigame } from '../engine/host';
+import type { MateDef } from '../../core/duelMate';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { cue } from '../../audio/cue';
 import { Controls } from './controls';
@@ -242,13 +243,24 @@ export function createDuelScene(
   /** 시간이 멎은 때(M9-80b) */
   let stillAt = 0;
 
+  /** 그 일을 한 펫 */
+  const doer = (e: DuelEvent): MateDef | null => {
+    const pack = s.pack;
+    if (!pack) return null;
+    if (pack.breath && (e.type === 'breathOut' || e.type === 'breathHit' || e.type === 'breathEnd'))
+      return pack.mates[pack.breath.i]!.def;
+    return e.type === 'mateIn' || e.type === 'mateBite' || e.type === 'mateTrick'
+      ? pack.mates[e.i]!.def
+      : null;
+  };
+
   function show(e: DuelEvent) {
     if (mates) {
       // 멈칫과 흔들림은 펫 싸움의 표를 따른다. 겹치면 긴 것 하나만
       const was = { stop: stopUntil, shake };
       showIt(e);
       mates.see(e);
-      const feel = feelOf(e);
+      const feel = feelOf(e, doer(e));
       if (!feel) return;
       stopUntil = Math.max(was.stop, now + feel.stop);
       shake = Math.max(was.shake, feel.shake);
@@ -599,7 +611,7 @@ export function createDuelScene(
     // 멈춘 동안에는 내가 내는 소리만 난다
     const held = s.hold !== null;
     for (const e of s.events) {
-      const who = e.type === 'mateIn' ? s.pack!.mates[e.i]!.def : null;
+      const who = doer(e);
       if (!mates || !hearMate(e, who, held)) hearDuel(e, weapon.bow !== undefined);
       show(e);
     }

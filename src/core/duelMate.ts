@@ -5,7 +5,7 @@
  * 숫자는 손으로 정한 시작값이다(docs/design/jobs/pack.md §2).
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
-import { startBreath, stepBreath, type BreathState } from './breath';
+import { startBreath, stepBreath, type BreathPower, type BreathState } from './breath';
 import { HOLD, startHold } from './hold';
 
 /** 강아지가 자란 모습(M9-71). 그림을 고르는 이름이다 */
@@ -50,8 +50,8 @@ export interface MateDef {
   /** 큰 재주가 시간을 멈춘다(M9-80b): 멈추는 시간, 기운이 다시 차는 시간. 기운은 때려서가 아니라 저절로 찬다 */
   hold?: { ms: number; fillMs: number };
   /** 재주가 틈이 아니라 숨결이다(M9-80b): 차면 스스로 때를 골라 쏜다. `trickMs`가 다시 차는 시간 */
-  breath?: true;
-  /** 자란 횟수(그림) */
+  breath?: BreathPower;
+  /** 자란 횟수(그림). 4는 최종진화 */
   form?: number;
 }
 
@@ -242,7 +242,7 @@ export const MOON_MATE: MateDef = {
   size: 48,
   glow: '#8ea2ff',
   rank: 4,
-  form: 3,
+  form: 4,
   grown: true,
   hold: { ms: 8000, fillMs: 22000 },
 };
@@ -255,7 +255,7 @@ export const BREATH_MATES = [
     emoji: '🐇',
     sound: '콩!',
     maxHp: 490,
-    bite: 40,
+    bite: 100,
     biteMs: 1100,
     tough: 0.9,
     keen: 460,
@@ -264,7 +264,7 @@ export const BREATH_MATES = [
     open: 'bind',
     openMs: 3000,
     trickMs: 8000,
-    trickHit: 160,
+    trickHit: 300,
     backMs: 2000,
     size: 34,
     glow: '#8ea2ff',
@@ -278,7 +278,7 @@ export const BREATH_MATES = [
     emoji: '🐲',
     sound: '크르릉!',
     maxHp: 1850,
-    bite: 100,
+    bite: 250,
     biteMs: 1600,
     tough: 0.75,
     keen: 560,
@@ -294,9 +294,27 @@ export const BREATH_MATES = [
     rank: 4,
     form: 3,
     grown: true,
-    breath: true,
+    breath: { hit: 2200, together: 2.5 },
   },
 ] as const satisfies readonly MateDef[];
+
+/**
+ * 1,000레벨의 둘: 최종진화한 토끼와 용. 토끼는 여기서 시간을 멈추지 않는다(숨결만 보려고).
+ * 용의 숨결은 만렙을 상대로 짠 보스(`breathPlan.ts`)의 체력을 혼자 쏴도 3할 넘게 날린다(사용자, 2026-12-26).
+ */
+const { hold: _hold, ...MOON } = MOON_MATE;
+export const TOP_MATES: readonly MateDef[] = [
+  MOON,
+  {
+    ...BREATH_MATES[1],
+    name: '하늘을 두른 용',
+    maxHp: 3570,
+    bite: 650,
+    trickMs: 20000,
+    form: 4,
+    breath: { hit: 31000, together: 1.5, wide: true },
+  },
+];
 
 const CROUCH_MS = 60;
 const RUN = 420;

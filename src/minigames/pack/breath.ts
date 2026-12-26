@@ -1,6 +1,7 @@
 /**
  * 용의 숨결 첫 판(M9-80b): 흰 그늘 범을 용이 혼자 쏘아 이기고, 달 토끼를 인정하고, 물빛 용 앞에서 둘이 맞춰 쏜다.
- * 싸움은 duel 그대로이고 저장도 보상도 없다. 둘째 싸움에서는 아무것도 가르쳐 주지 않는다.
+ * 셋째는 모두 1,000레벨: 최종진화한 둘과 나, 성난 물빛 용.
+ * 싸움은 duel 그대로이고 저장도 보상도 없다. 둘째 싸움부터는 아무것도 가르쳐 주지 않는다.
  */
 import { cue } from '../../audio/cue';
 import { firePhase } from '../../core/breath';
@@ -12,13 +13,13 @@ import { Controls } from '../duel/controls';
 import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { breathConfig, breathDuel, DRAGON } from './breathPlan';
+import { breathConfig, breathDuel, DRAGON, TOP } from './breathPlan';
 import { drawNod, NOD } from './nodArt';
 
 export interface BreathPlan {
   seed: string;
   config: CombatConfig;
-  /** 몇째 싸움부터(0~1). 둘째부터는 주소 `breath.2` */
+  /** 몇째 싸움부터(0~2). 주소 `breath.2`, `breath.3` */
   from: number;
 }
 export interface BreathResult {
@@ -26,6 +27,8 @@ export interface BreathResult {
   /** 함께 쏜 숨결 / 한 번에 준 가장 큰 피해 */
   joint: number;
   most: number;
+  /** 그것이 적의 온 체력에서 차지한 몫(0~1) */
+  share: number;
 }
 
 const ENTER_MS = 1500;
@@ -41,8 +44,8 @@ export function createBreathScene(
   const label = (key: string) => ctx.labels[key] ?? key;
   const calm = isCalm();
   const controls = new Controls();
-  const config = breathConfig(plan.config);
-  const sum: BreathResult = { ms: 0, joint: 0, most: 0 };
+  const config = breathConfig(plan.config, label('dragon.top'));
+  const sum: BreathResult = { ms: 0, joint: 0, most: 0, share: 0 };
   let now = 0;
   let step = plan.from;
   let mode: Mode = 'enter';
@@ -83,13 +86,17 @@ export function createBreathScene(
     const { tally } = s.pack!;
     sum.ms += Math.round(s.t);
     sum.joint += tally.joint;
-    sum.most = Math.max(sum.most, tally.most);
+    if (tally.most > sum.most) {
+      sum.most = tally.most;
+      sum.share = tally.most / s.foe.maxHp;
+    }
     if (s.outcome !== 'won') begin(step, false);
     else if (step === 0) {
       cued = held = 0;
       fresh = false;
       go('nod');
-    } else ctx.finish({ ...sum });
+    } else if (step < TOP) begin(step + 1, true);
+    else ctx.finish({ ...sum });
   }
 
   function nod(dtMs: number, input: InputFrame) {
@@ -116,8 +123,8 @@ export function createBreathScene(
       duel.state.foe.y = home;
       go('fight');
     }
-    // 둘째 싸움에서는 용이 먼저 스스로 뛰쳐나간다. 토끼는 곁에 남아 있다
-    if (step === 1 && !sent) controls.order(DRAGON, true);
+    // 둘째 싸움부터는 용이 먼저 스스로 뛰쳐나간다. 토끼는 곁에 남아 있다
+    if (step > 0 && !sent) controls.order(DRAGON, true);
     if (duel.state.pack!.count > 0) sent = true;
     duel.update(dtMs, input, at);
   }
@@ -154,8 +161,10 @@ export function createBreathScene(
       return;
     }
     duel.render(g, view);
-    if (mode === 'enter') textAt(g, name(), 180, 320, 44, step ? '#1864ab' : '#495057');
-    else if (step === 0 && !sent) drawTip(g);
+    if (mode === 'enter') {
+      textAt(g, name(), 180, 320, step === TOP ? 40 : 44, step ? '#1864ab' : '#495057');
+      if (step === TOP) textAt(g, label('top'), 180, 362, 20, '#e8590c');
+    } else if (step === 0 && !sent) drawTip(g);
   }
 
   begin(step, true);

@@ -40,11 +40,14 @@ export function hearBreath(e: DuelEvent): boolean {
       return false;
   }
 }
-export function feelBreath(e: DuelEvent): { stop: number; shake: number } | null {
-  if (e.type === 'breathOut') return { stop: 40, shake: 8 };
-  if (e.type === 'breathHit') return { stop: 0, shake: e.miss ? 2 : 5 };
-  if (e.type === 'breathEnd')
+/** top: 최종진화한 용 */
+export function feelBreath(e: DuelEvent, top: boolean): { stop: number; shake: number } | null {
+  if (e.type === 'breathOut') return top ? { stop: 90, shake: 14 } : { stop: 40, shake: 8 };
+  if (e.type === 'breathHit') return { stop: 0, shake: e.miss ? 2 : top ? 10 : 5 };
+  if (e.type === 'breathEnd') {
+    if (top) return e.with === null ? { stop: 260, shake: 20 } : { stop: 340, shake: 26 };
     return e.with === null ? { stop: 150, shake: 12 } : { stop: 250, shake: 18 };
+  }
   return null;
 }
 
@@ -66,6 +69,8 @@ export interface DragonPose {
   moving?: boolean;
   /** 붙잡힌 수염 끝(용의 자리에서 본, 크기를 곱하기 전) */
   whisker?: Spot | null;
+  /** 최종진화(하늘을 두른 용): 몸이 둘레를 감고, 머리 위에 구슬이 돈다 */
+  top?: boolean;
   k?: number;
 }
 
@@ -204,6 +209,95 @@ export function drawDragonHead(
   }
 }
 
+/** 제 몸이 둘레를 한 바퀴 감고 돈다. 뒤쪽 반은 몸보다 먼저, 앞쪽 반은 나중에 */
+function drawCoil(g: Ctx, now: number, back: boolean): void {
+  const many = 26;
+  const turnBy = now / 900;
+  const at = (i: number, grow: number) => {
+    const a = (i / many) * TAU * 0.86 + turnBy;
+    return {
+      x: Math.cos(a) * 35,
+      y: -15 + Math.sin(a) * 10 + Math.sin(now / 260 + i * 0.5) * 1.4,
+      r: 1.6 + 4 * Math.sin(Math.PI * Math.min(1, (i + 2) / (many * 0.8))) ** 0.7 + grow,
+      front: Math.sin(a) > 0,
+    };
+  };
+  for (const [grow, tones] of [
+    [1.5, ['#075e46', '#075e46']],
+    [0, [JADE, '#ffd43b']],
+  ] as const)
+    for (let i = 0; i < many; i++) {
+      const p = at(i, grow);
+      if (p.front !== back) disc(g, p.x, p.y, Math.max(1, p.r || 1), tones[i % 5 === 0 ? 1 : 0]);
+    }
+}
+
+/** 머리 위에서 도는 여의주 */
+function drawPearl(g: Ctx, neck: Spot, now: number, tint: string): void {
+  const a = now / 420;
+  const x = neck.x + Math.cos(a) * 13;
+  const y = neck.y - 27 + Math.sin(a) * 4;
+  g.save();
+  g.globalAlpha *= 0.35;
+  disc(g, x, y, 11 + Math.sin(now / 130) * 1.5, tint);
+  g.restore();
+  disc(g, x, y, 6.4, '#e59a00');
+  disc(g, x, y, 5.2, '#fff3bf');
+  disc(g, x - 1.6, y - 1.8, 1.8, '#ffffff');
+}
+
+export const STRIKE_MS = 300;
+/** 초전설이 문 자국: 용은 발톱 세 줄, 토끼는 공이가 찍은 초승달. k 0~1 */
+export function drawStrike(
+  g: Ctx,
+  { x, y, side }: { x: number; y: number; side: number },
+  r: number,
+  k: number,
+  look: 'claw' | 'moon',
+  top: boolean,
+): void {
+  if (k >= 1) return;
+  const big = (r + 10) * (top ? 1.45 : 1.1);
+  g.save();
+  g.translate(x, y - 4);
+  g.scale(-side, 1);
+  g.globalAlpha = Math.min(1, (1 - k) * 2);
+  g.lineCap = 'round';
+  if (look === 'claw') {
+    // 위에서 비스듬히 그어 내린다. 가운데가 굵고 끝이 가늘다
+    const reach = Math.min(1, k * 4);
+    for (const lane of top ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1])
+      for (const [color, wide] of [
+        ['#075e46', 11],
+        ['#63e6be', 7],
+        ['#ffffff', 3.4],
+      ] as const) {
+        const w = (wide * (top ? 1.3 : 1) * (1 - k * 0.6)) / 2;
+        const [ax, ay] = [-big * 0.55 + lane * 13, -big * 0.8];
+        const [bx, by] = [ax + big * 1.1 * reach, ay + big * 1.6 * reach];
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(ax, ay);
+        g.quadraticCurveTo((ax + bx) / 2 + w * 2 + 7, (ay + by) / 2 - w, bx, by);
+        g.quadraticCurveTo((ax + bx) / 2 - w * 2 + 7, (ay + by) / 2 + w, ax, ay);
+        g.fill();
+      }
+  } else {
+    const far = big * (0.55 + 0.6 * k);
+    for (const [color, wide] of [
+      ['#5b6cb8', top ? 12 : 8],
+      ['#dbe4ff', top ? 7 : 4],
+    ] as const) {
+      g.strokeStyle = color;
+      g.lineWidth = wide * (1 - k * 0.7);
+      g.beginPath();
+      g.arc(0, 0, far, -1.15, 1.15);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 /** 해와 달의 날개를 단 용. (x, y)는 발밑. 땅에 발이 안 닿는다 */
 export function drawSkyDragon(g: Ctx, x: number, y: number, now: number, o: DragonPose = {}): void {
   const { face = 1, head = face, tilt = 0, glow = 0, tint = JADE, bow = 0, k = 1 } = o;
@@ -216,6 +310,7 @@ export function drawSkyDragon(g: Ctx, x: number, y: number, now: number, o: Drag
   g.translate(x, y - float * k);
   g.scale(k * side, k);
   const neck = headAt(bow);
+  if (o.top) drawCoil(g, now, true);
   const bones = spine(now, neck);
   const ink = '#075e46';
   const flap = Math.sin(now / (o.moving ? 110 : 280));
@@ -309,6 +404,10 @@ export function drawSkyDragon(g: Ctx, x: number, y: number, now: number, o: Drag
   g.rotate(tilt);
   drawDragonHead(g, now, o);
   g.restore();
+  if (o.top) {
+    drawCoil(g, now, false);
+    drawPearl(g, neck, now, tint);
+  }
   if (o.whisker) {
     const { x: wx, y: wy } = o.whisker;
     const from = { x: neck.x + 13, y: neck.y + 3 };
@@ -359,6 +458,10 @@ interface Strip {
 export function createBreathShow(s: DuelState, r: number, calm: boolean) {
   const b = s.pack!.breath!;
   const dragon = s.pack!.mates[b.i]!;
+  const top = dragon.def.form === 4;
+  const size = SIZE * (top ? 1.12 : 1);
+  /** 최종진화하면 줄기가 두 배로 넓다 */
+  const broad = top ? 2 : 1;
   let now = 0;
   let dark = 0;
   /** 고개: 지금 보는 각(느리게 따라간다) */
@@ -372,7 +475,7 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
   const mouth = (m: Mate = dragon): Spot => {
     const n = headAt(0);
     const face = Math.sign(s.foe.x - m.x) || 1;
-    return { x: m.x + face * (n.x + 14) * SIZE, y: m.y + 16 + (n.y - 1) * SIZE };
+    return { x: m.x + face * (n.x + 14) * size, y: m.y + 16 + (n.y - 1) * size };
   };
   /** 줄기의 방향: 용의 한가운데가 아니라 입에서 */
   const beam = (): Strip => {
@@ -431,12 +534,36 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
     const thin = Math.min(1, (BREATH.blowMs - age) / 160);
     const long = 620 * grow;
     const beat = calm ? 1 : 1 + Math.sin(now / 38) * 0.07;
-    const wide = (joint ? 1.35 : 1) * thin * beat;
+    const wide = (joint ? 1.35 : 1) * thin * beat * broad;
     const [edge, mid] = joint ? [MOON, '#c5d0ff'] : [JADE, '#96f2d7'];
     g.save();
     clip(g);
     g.translate(x, y);
     g.rotate(a);
+    if (top) {
+      // 줄기에 갈라진 구름이 양옆으로 밀려난다
+      const open = Math.min(1, age / 420);
+      for (const [far, fat, color, alpha] of [
+        [1.18, 1.25, '#8fa3c8', 0.55],
+        [1, 1, '#ffffff', 0.9],
+      ] as const) {
+        g.fillStyle = color;
+        g.globalAlpha = alpha * thin;
+        g.beginPath();
+        for (let i = 0; i < 40; i++) {
+          const at = (i / 40) * 620;
+          if (at > long) break;
+          const lump = Math.abs(Math.sin(i * 1.7)) * 9 + Math.abs(Math.sin(i * 0.61)) * 8;
+          const off = (20 + 27 * (i / 40)) * wide * (0.5 + 0.5 * open) * far;
+          const size = (9 + lump + 7 * (i / 40)) * fat;
+          for (const q of [-1, 1]) {
+            g.moveTo(at + size, q * off);
+            g.arc(at, q * off, size, 0, TAU);
+          }
+        }
+        g.fill();
+      }
+    }
     g.fillStyle = edge;
     g.globalAlpha = 0.4;
     taper(g, 48 * wide, 104 * wide, long);
@@ -471,7 +598,7 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
       g.rotate(v.a);
       g.globalAlpha = 0.5 * Math.min(1, k * 2);
       g.fillStyle = blast.joint ? '#c5d0ff' : '#b2f2e0';
-      taper(g, 26, 58, 620);
+      taper(g, 26 * broad, 58 * broad, 620);
       g.globalAlpha = 0.9 * Math.min(1, k * 2);
       g.strokeStyle = '#ffffff';
       g.lineWidth = 2.5;
@@ -528,7 +655,8 @@ export function createBreathShow(s: DuelState, r: number, calm: boolean) {
       tint: f && f.with !== null ? MOON : JADE,
       mouth: phase === 'out' ? 1 : phase === 'in' ? 0.35 : 0,
       moving,
-      k: SIZE * (1 + pull * 0.12),
+      top,
+      k: size * (1 + pull * 0.12),
     });
   }
 

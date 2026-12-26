@@ -113,12 +113,36 @@ test('용이 숨결을 참고 토끼를 부르면 눈이 뜨고, 내보내면 �
     .poll(async () => (await held()).tally.most, { timeout: 10_000 })
     .toBeGreaterThan(5500);
   await page.evaluate(() =>
-    window.__nogadaTest!.minigame.finish({ ms: 80_000, joint: 3, most: 5680 }),
+    window.__nogadaTest!.minigame.finish({ ms: 80_000, joint: 3, most: 5680, share: 0.19 }),
   );
   await expect(page.getByTestId('try-result')).toContainText('함께 쏜 숨결 3번');
   await expect(page.getByTestId('try-result')).toContainText('5,680');
   await page.getByTestId('try-again').click();
   await expect.poll(async () => (await held())?.step).toBe(0);
+});
+
+test('1,000레벨의 용은 숨결 하나로 강한 보스의 체력을 3할 넘게 날린다 (M9-80b)', async ({
+  page,
+}) => {
+  interface Top {
+    step: number;
+    foe: { hp: number; maxHp: number };
+    breath: { eye: boolean };
+    tally: { most: number };
+  }
+  const held = async () => (await look(page)) as unknown as Top;
+  await page.goto('./?test=1&try=breath.3');
+  await expect.poll(async () => (await held())?.breath.eye, { timeout: 25_000 }).toBe(true);
+  expect((await held()).step).toBe(2);
+  await page.keyboard.press('Digit1');
+  await expect.poll(async () => (await held()).tally.most, { timeout: 10_000 }).toBeGreaterThan(0);
+  const { foe, tally } = await held();
+  expect(tally.most).toBeGreaterThan(foe.maxHp * 0.3);
+  expect(foe.hp).toBeGreaterThan(0);
+  await page.evaluate(() =>
+    window.__nogadaTest!.minigame.finish({ ms: 40_000, joint: 1, most: 48_152, share: 0.4815 }),
+  );
+  await expect(page.getByTestId('try-result')).toContainText('보스 체력의 48%');
 });
 
 test('첫 숨결로 범을 이기면 용이 토끼를 인정하고, 꾹 누르면 넘어간다 (M9-80b)', async ({

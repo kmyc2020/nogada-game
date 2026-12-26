@@ -1,18 +1,45 @@
-/** 용의 숨결 첫 판의 싸움 둘(M9-80b): 흰 그늘 범, 물빛 용. 숫자는 손으로 정한 목표(jobs/max.md §4.1) */
+/** 용의 숨결 첫 판의 싸움 셋(M9-80b): 흰 그늘 범, 물빛 용, 그리고 1,000레벨끼리. 숫자는 손으로 정한 목표(jobs/max.md §4.1) */
 import type { DuelPlan } from '../../core/duel';
-import { BREATH_MATES } from '../../core/duelMate';
+import { BREATH_MATES, TOP_MATES } from '../../core/duelMate';
 import type { CombatConfig } from '../../data/schema';
 
 /** 펫의 차례(단추 1·2) */
 export const RABBIT = 0;
 export const DRAGON = 1;
-const HIT = 9;
 const FOOD = { emoji: '🍙', heal: 30 };
 
-/** wait: 첫 숨결까지. nod: 용이 토끼를 인정했는가 */
+/** 1,000레벨 싸움 */
+export const TOP = 2;
+
+/** wait: 첫 숨결까지. nod: 용이 토끼를 인정했는가. me: 진화 전의 나를 1로 본 내 힘 */
 const FIGHTS = [
-  { id: 'foe.breath_tiger', from: 'foe.white_tiger', hp: 2000, wait: 9000, nod: false },
-  { id: 'foe.breath_dragon', from: 'foe.water_dragon', hp: 24000, wait: 14000, nod: true },
+  {
+    id: 'foe.breath_tiger',
+    from: 'foe.white_tiger',
+    hp: 3800,
+    hit: 9,
+    wait: 5000,
+    nod: false,
+    me: 1,
+  },
+  {
+    id: 'foe.breath_dragon',
+    from: 'foe.water_dragon',
+    hp: 30000,
+    hit: 9,
+    wait: 14000,
+    nod: true,
+    me: 1,
+  },
+  {
+    id: 'foe.breath_top',
+    from: 'foe.water_dragon',
+    hp: 100000,
+    hit: 12,
+    wait: 14000,
+    nod: true,
+    me: 15,
+  },
 ] as const;
 /** 짓을 단순하게: 펫 둘이 하는 일이 보여야 한다 */
 const ORDER: Record<string, readonly string[]> = {
@@ -20,14 +47,16 @@ const ORDER: Record<string, readonly string[]> = {
   'foe.water_dragon': ['move.embers', 'move.tail', 'move.dive', 'move.breath'],
 };
 
-export function breathConfig(config: CombatConfig): CombatConfig {
-  const mine = FIGHTS.map(({ id, from, hp }) => {
+/** top: 1,000레벨 싸움의 적 이름 */
+export function breathConfig(config: CombatConfig, top: string): CombatConfig {
+  const mine = FIGHTS.map(({ id, from, hp, hit }, i) => {
     const { rage: _r, last: _l, end: _e, ...rest } = config.enemies.find((e) => e.id === from)!;
     const order = ORDER[from]!;
     const moves = rest.moves
       .filter((m) => order.includes(m.id))
-      .map((m) => ('damage' in m ? { ...m, damage: HIT } : m));
-    return { ...rest, id, hp, moves, phrases: [{ weight: 1, moves: [...order] }] };
+      .map((m) => ('damage' in m ? { ...m, damage: hit } : m));
+    const name = i === TOP ? top : rest.name;
+    return { ...rest, id, name, hp, moves, phrases: [{ weight: 1, moves: [...order] }] };
   });
   const ids: string[] = FIGHTS.map((f) => f.id);
   return { ...config, enemies: [...config.enemies.filter((e) => !ids.includes(e.id)), ...mine] };
@@ -45,11 +74,11 @@ export function breathDuel(config: CombatConfig, step: number, seed: string): Du
     kit: {
       hp: 100,
       maxHp: 100,
-      attackMul: 1,
+      attackMul: f.me,
       bombs: 0,
       foods: [FOOD, FOOD],
       pack: {
-        mates: BREATH_MATES.map((def, i) => ({
+        mates: (step === TOP ? TOP_MATES : BREATH_MATES).map((def, i) => ({
           def,
           hp: def.maxHp,
           down: false,

@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { ALONE, BREATH, decide, type Friend } from './breath';
+import { aloneOf, BREATH, decide, type Friend } from './breath';
 
-const B = { full: 24000, eyeMs: 0 };
+const ALONE = aloneOf({ hit: 2200, together: 2.5 });
+const B = { full: 24000, eyeMs: 0, alone: ALONE };
 const FOE = { hp: 20000, bound: 0, by: null };
 const friend = (more: Partial<Friend> = {}): Friend => {
   return { i: 0, out: false, down: false, left: 0, ...more };
 };
+
+it('넓은 줄기는 움직이는 적도 다 맞힌다', () => {
+  expect(ALONE).toBe(1375);
+  expect(aloneOf({ hit: 2200, together: 2.5, wide: true })).toBe(2200);
+});
 
 describe('⑫ 용이 언제 쏘나', () => {
   it('인정한 동료가 묶었고 1초 넘게 남았으면 함께 쏜다', () => {
