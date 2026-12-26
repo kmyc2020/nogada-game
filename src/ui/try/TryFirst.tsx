@@ -16,6 +16,11 @@ import { installTestHooks } from '../testHooks';
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
 const labels = { ...lateText.arena.labels, ...packText.labels, ...t.labels };
 
+/** 마우스가 있으면 바로 쳐 넣게 커서를 둔다. 폰에서는 글자판이 저절로 튀어나오지 않게 둔다 */
+const focusOnPc = (el: HTMLInputElement | null) => {
+  if (el && document.activeElement !== el && matchMedia('(pointer: fine)').matches) el.select();
+};
+
 export function TryFirst({ data, fieldId }: { data: GameData; fieldId?: string | null }) {
   const [config] = useState(() => combatOf(data.combat));
   const make = (from: FirstPlan['from']): FirstPlan => ({
@@ -80,6 +85,7 @@ export function TryFirst({ data, fieldId }: { data: GameData; fieldId?: string |
                 maxLength={6}
                 value={name}
                 autocomplete="off"
+                ref={focusOnPc}
                 onInput={(e) => setName(e.currentTarget.value)}
               />
               <button type="submit" class="button button--primary">
