@@ -4,7 +4,7 @@
  */
 import { cue } from '../../audio/cue';
 import type { Action } from '../../core/actions';
-import { bigPay } from '../../core/wild';
+import { bigPay, type BigLoad } from '../../core/wild';
 import type { LordPlan } from '../../core/wildPlan';
 import type { FieldDef } from '../../data/schema';
 import type { Ctx } from '../../gfx/figure';
@@ -71,13 +71,15 @@ export function createLair(
   tell: (action: Action) => boolean,
   /** 이때까지는 필드의 첫 안내가 떠 있어 말을 아낀다 */
   hush: () => boolean = () => false,
+  /** 등에 진 산삼. 야영이나 노가다로 장면이 새로 열려도 이어진다 */
+  pack: BigLoad = { spots: [], how: 'sell' },
 ) {
   const { def, rank } = plan;
   const bold = rank >= 3;
   const roots: Omit<Root, 'id'>[] = def.roots.map(([x, y], i) => ({
     x,
     y,
-    at: plan.ready[i] ? 'in' : 'gone',
+    at: !plan.ready[i] ? 'gone' : pack.spots.includes(i) ? 'back' : 'in',
   }));
   function begin(): Lord | null {
     if (plan.at !== 'here') return null;
@@ -106,6 +108,7 @@ export function createLair(
   const teach = plan.teach;
   const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+  const spots = () => w.roots.filter((r) => r.at === 'back').map((r) => r.id);
   const riding = () => w.move.mode === 'ride';
   const busy = () => w.move.mode !== 'walk';
   const aloft = () => ['hug', 'air', 'hop', 'knock'].includes(w.move.mode);
@@ -203,6 +206,7 @@ export function createLair(
       const { x, y, face, moving } = w.pals[0];
       Object.assign(pet, { x, y, face, moving });
     }
+    pack.spots = spots();
     const hp = w.lord?.hp ?? told;
     if (hp < told) tell({ type: 'field/lord', hurt: Math.min(1, 1 - hp / LORD.max) });
     told = Math.min(told, hp);
@@ -433,7 +437,7 @@ export function createLair(
     aloft,
     use: () => useOf(w),
     load: () => load(w),
-    spots: () => w.roots.filter((r) => r.at === 'back').map((r) => r.id),
+    spots,
     /** 마우스로 겨누고 눌러서 칠 때: 대나무를 껴안았거나 멧돼지와 붙었을 때 */
     aims: () => w.move.mode === 'hug' || (facing() && away() < 240),
     still: (at: number) => at < fx.stopUntil,
@@ -451,6 +455,7 @@ export function createLair(
     at: () => (w.lord && !riding() ? w.lord : null),
     drop: () => {
       dropOne(w);
+      pack.spots = spots();
       see({ type: 'drop' });
     },
     /** 칼이 닿는 멧돼지. 무서워 달아나는 놈은 치지 않는다 */

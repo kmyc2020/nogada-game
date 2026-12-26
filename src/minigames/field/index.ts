@@ -10,6 +10,7 @@ import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, type DuelInput, type DuelPlan } from '../../core/duel';
 import { combatFor } from '../../core/fighter';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
+import type { BigLoad } from '../../core/wild';
 import type { LordPlan } from '../../core/wildPlan';
 import type { FightResult } from '../../core/field';
 import type { DuelPet, PetLook } from '../../core/pets';
@@ -159,6 +160,8 @@ export interface FieldPlan {
   meetWanderer?(): Promise<{ gone: boolean; minutesLeft: number }>;
   /** 숲의 주인(M9-98). 그런 숲이 아니면 없다 */
   lord?: LordPlan | null;
+  /** 등에 진 산삼과 마지막에 고른 것. 화면이 들고 있고 장면이 고쳐 쓴다 */
+  pack?: BigLoad;
   /** 만난 일을 물어본다. 창이 고르는 것까지 맡고, 여기서는 그 결과만 받는다 */
   meetRoad?(): Promise<RoadReply>;
 }
@@ -460,6 +463,7 @@ export function createFieldScene(
           return ok;
         },
         () => now < hintUntil,
+        plan.pack,
       )
     : null;
   /** 짐을 지고 들어설 마을 */
@@ -1141,6 +1145,8 @@ export function createFieldScene(
     const how = lair!.gate(now, input, view);
     if (!how) return;
     const big = how === 'none' ? null : { spots: lair!.spots(), how };
+    // 날이 저물어 못 들어가도 고른 것은 남는다
+    if (big && plan.pack) plan.pack.how = big.how;
     left = tell({ type: 'field/go', to: gateTo, ...(big && { big }) });
     if (left) return;
     lair!.endGate();

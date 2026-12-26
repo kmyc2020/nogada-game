@@ -73,3 +73,31 @@ test('PC에서는 마우스가 가리킨 쪽을 클릭으로 벤다', async ({ p
     await page.waitForTimeout(500);
   }
 });
+
+test('진짜 대숲: 어귀의 산삼을 뽑아 지고 장터로 들어가면 넉살이 값을 치른다(M9-98)', async ({
+  page,
+}) => {
+  await page.goto('./?test=1&try=boar.5');
+  const field = () =>
+    page.evaluate(() => (window.__nogadaTest?.minigame.inspect() ?? null) as unknown) as Promise<{
+      phase: string;
+      me: { y: number };
+      big: number[];
+      lair: { use: string | null } | null;
+    } | null>;
+  await expect.poll(async () => (await field())?.lair?.use !== undefined).toBe(true);
+  await page.keyboard.down('ArrowUp');
+  await expect
+    .poll(async () => (await field())?.lair?.use, { intervals: [30], timeout: 10_000 })
+    .toBe('pick');
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('KeyE');
+  await expect.poll(async () => (await field())?.big.length).toBe(1);
+  await page.keyboard.up('KeyE');
+  await page.keyboard.down('ArrowDown');
+  await expect.poll(async () => (await field())?.phase, { timeout: 15_000 }).toBe('gate');
+  await page.keyboard.up('ArrowDown');
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('try-result')).toContainText('산삼 값');
+});

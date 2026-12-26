@@ -27,6 +27,7 @@ import { pupSteps, wantedFoes } from '../../core/pupGrow';
 import { growText } from '../growText';
 import { wildText } from '../wildText';
 import { lordPlan } from '../../core/wildPlan';
+import type { BigLoad } from '../../core/wild';
 import { anyHurt, cureOf, isAlong, isDown, needsCare } from '../../core/petHeal';
 import { squadNow, squadOf } from '../../core/mates';
 import type { DayReport, GameState } from '../../core/state';
@@ -287,6 +288,8 @@ export function FieldScreen(props: {
   /** 숲에 있는 동안 오른 경험치와 명성. 돌아온 창에서 함께 보여 준다 */
   const grown = useRef<GameEvent[]>([]);
   const inspect = useRef<(() => Readonly<Record<string, unknown>> | null) | null>(null);
+  /** 등에 진 산삼(M9-98). 야영하거나 노가다를 하고 와도 남는다 */
+  const packed = useRef<BigLoad>({ spots: [], how: 'sell' });
   /** 방금 따라나선 펫. 장면이 한 번 가져간다 */
   const joined = useRef<Extract<GameEvent, { type: 'pet/joined' }> | null>(null);
   const masterAnswer = useRef<((r: { gone: boolean; minutesLeft: number }) => void) | null>(null);
@@ -298,6 +301,7 @@ export function FieldScreen(props: {
     const made = base && {
       ...base,
       spirit: spirit.current,
+      pack: packed.current,
       squad: () => squadNow(game.getState(), data),
       care: () => careLook(game.getState(), data),
       // 노가다 판을 띄울 데가 없는 맛보기에서는 자리를 숨긴다
@@ -447,12 +451,12 @@ export function FieldScreen(props: {
     return { ok: true, minutesLeft, ...(healed && out && { hp: out.hp }) };
   }
 
-  /** 등에 진 산삼은 주문서로 돌아가거나 늦게 걸어 돌아가도 넉살에게 넘어간다(M9-98) */
+  /** 등에 진 산삼은 주문서로 돌아가거나 늦게 걸어 돌아가도 어귀에서 고른 대로(안 골랐으면 넉살에게) 넘긴다(M9-98) */
   function homeward(action: Action): Action {
-    const spots = (inspect.current?.()?.big ?? []) as number[];
+    const { spots, how } = packed.current;
     if (spots.length === 0 || (action.type !== 'field/scroll' && action.type !== 'field/walk'))
       return action;
-    return { ...action, big: { spots, how: 'sell' } };
+    return { ...action, big: { spots: [...spots], how } };
   }
 
   function wayNews({ id, prize }: Extract<GameEvent, { type: 'field/way-done' }>): string {

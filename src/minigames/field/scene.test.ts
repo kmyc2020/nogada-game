@@ -12,6 +12,7 @@ import { addPet } from '../../core/pets';
 import { createInitialState, type GameState } from '../../core/state';
 import { xpForLevel } from '../../core/growth';
 import { minutesLeftOf } from '../../core/time';
+import type { BigLoad } from '../../core/wild';
 import { lordPlan } from '../../core/wildPlan';
 import { createFieldScene, type FieldPlan } from './index';
 import { fieldWalk, placeArena } from './map';
@@ -64,6 +65,7 @@ function harness(
     road?: Pick<FieldPlan, 'road' | 'meetRoad'>;
     /** 숲의 주인이 사는 숲(M9-98) */
     lord?: boolean;
+    pack?: BigLoad;
   } = {},
 ) {
   let state = over.state ?? hiker();
@@ -95,6 +97,7 @@ function harness(
     fade: true,
     road: null,
     lord: over.lord ? lordPlan(state, data, map) : null,
+    ...(over.pack && { pack: over.pack }),
     ...over.road,
     ...over.dig,
   };
@@ -605,6 +608,25 @@ describe('숲의 주인(M9-98)', () => {
     expect(h.sent.at(-1)).toMatchObject({ type: 'field/go', big: { spots: [1], how: 'sell' } });
     expect(h.state().player.money - before).toBeGreaterThanOrEqual(price);
     expect(h.rejected).toEqual([]);
+  });
+
+  it('진 산삼은 장면이 새로 열려도 등에 있고, 늦어서 못 들어가도 어귀에서 고른 것이 남는다', () => {
+    const pack: BigLoad = { spots: [1], how: 'sell' };
+    // 해가 거의 다 졌다
+    const state = structuredClone(known(true));
+    const spare = minutesLeftOf(state, data) - 10;
+    state.clock.hour += Math.floor(spare / 60);
+    state.clock.minute += spare % 60;
+    const h = harness({ state, lord: true, pack, start: [480, 1460] });
+    h.step();
+    expect(h.look().big).toEqual([1]);
+    walkTo(h, 480, 1530, () => h.look().phase === 'gate');
+    for (let i = 0; i < 60 * 4; i++) h.step();
+    h.step(['item']);
+    expect(h.rejected).toHaveLength(1);
+    expect(h.left()).toBe(false);
+    expect(h.look().phase).toBe('walk');
+    expect(pack).toEqual({ spots: [1], how: 'brew' });
   });
 
   it('숲에서 다친 만큼 둥지의 싸움이 덜 찬 채로 시작한다', () => {
