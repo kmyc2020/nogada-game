@@ -179,15 +179,15 @@ export type GameEvent =
   | { type: 'pet/treated'; petId: string; itemId: string; way: string; rank: number }
   | { type: 'pet/taken'; petId: string | null }
   | { type: 'pet/teamed'; pets: number }
-  /** 물약이나 음식으로 자리가 며칠 늘었다(M8-10e) */
   /** 약을 먹였다(M9-73). up이면 쓰러졌던 펫이 일어났다 */
   | { type: 'pet/healed'; no: number; itemId: string; hp: number; up: boolean }
-  /** 펫이 처음 쓰러졌다. 달래가 넣어 둔 약 한 병이 나온다 */
   /** 강아지가 새 모습이 됐다. first면 처음 이룬 모습 */
   | { type: 'pet/pup-grown'; no: number; to: 'friend' | 'guard' | 'sled'; first: boolean }
   /** 자라는 데 필요한 적을 함께 이겼다 */
   | { type: 'pet/deed'; no: number; foe: string }
+  /** 펫이 처음 쓰러졌다. 달래가 넣어 둔 약 한 병이 나온다 */
   | { type: 'pet/first-down'; no: number; itemId: string }
+  /** 물약이나 음식으로 자리가 며칠 늘었다(M8-10e) */
   | { type: 'pet/widened'; add: number; days: number }
   /** 따라오던 펫이 자랐다 */
   | { type: 'pet/leveled'; petId: string; level: number }

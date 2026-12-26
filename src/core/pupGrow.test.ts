@@ -4,8 +4,8 @@ import { getGameData } from '../data';
 import type { Action } from './actions';
 import { xpForLevel } from './growth';
 import { mateDef } from './mates';
-import { addPet, petLook, petOf, pupOf } from './pets';
-import { pupSteps } from './pupGrow';
+import { addPet, petLook, petOf, pupOf, roundHelp } from './pets';
+import { pupSteps, wantedFoes } from './pupGrow';
 import { reduce } from './reducer';
 import { createInitialState, type GameState } from './state';
 
@@ -100,4 +100,27 @@ describe('함께 이기기', () => {
     for (const more of [{ hp: 0 }, { out: false }])
       expect(petOf(fight(p.s, p.no, more).state, data, p.no)!.own.deeds).toEqual([]);
   });
+
+  it('데리고 다니는 강아지가 아직 못 이긴 적은 새끼 용이 넘겨준다', () => {
+    const p = pup(5, { deeds: [BOAR] });
+    expect(wantedFoes(p.s)).toEqual([CHIEF, WOLF]);
+    p.s.pets.owned[0]!.hp = 0;
+    expect(wantedFoes(p.s)).toEqual([]);
+  });
+});
+
+it('쓰러진 펫은 일을 돕지 못한다(M9-73)', () => {
+  const s = createInitialState(data, { seed: 'help', now: 0 });
+  s.pets.owned = [];
+  const own = addPet(s, data, 'pet.otter', { exp: xpForLevel(data, 10) });
+  s.pets.with = [own.no];
+  const { jobs } = data.petById['pet.otter']!.help;
+  const days = () =>
+    Array.from({ length: 40 }, (_, day) => {
+      s.clock.day = day + 1;
+      return roundHelp(s, data, jobs[0]!, '', [{ itemId: 'fish.goby', qty: 3 }], 1000).length;
+    }).reduce((a, b) => a + b);
+  expect(days()).toBeGreaterThan(0);
+  own.hp = 0;
+  expect(days()).toBe(0);
 });

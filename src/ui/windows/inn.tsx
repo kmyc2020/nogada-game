@@ -56,10 +56,10 @@ export function InnWindow(props: WindowProps) {
   const [tab, setTab] = useState<'wrestle' | 'cards' | 'tavern' | 'pot'>(
     props.state.cards.at
       ? 'cards'
-      : potReady(props.state, props.data)
-        ? 'pot'
-        : props.state.tavern.at === props.state.clock.day
-          ? 'tavern'
+      : props.state.tavern.at === props.state.clock.day
+        ? 'tavern'
+        : potReady(props.state, props.data)
+          ? 'pot'
           : 'wrestle',
   );
   return (

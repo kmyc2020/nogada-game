@@ -137,3 +137,4 @@
 - [M9-96c] v1.36.2(저장 그대로): 숲에서 맞서는 멧돼지가 화면 밖 위쪽에 있던 것. 나와 멧돼지를 늘 한 화면에 담는 카메라 `wild/frame.ts`, 멀면 가장자리 표시, 결전 시작의 글이 돼지를 덮던 것과 잠깐 사라지던 것
 - [M9-97] v1.37.0(저장 그대로): 졸개 수십을 날려 줄줄이 넘어뜨리는 무리 싸움 첫 판 `?try=horde`(방 셋과 자라 어른, 방 하나만은 `horde.2`~`horde.4`). 규칙 `minigames/horde/horde·mob·me·pets·boss·play.ts`, 장면 `horde/index.ts`(jobs/horde.md §11)
 - [M9-61b] v1.37.1(저장 그대로): 빙판 밀치기를 쉽게(사용자: "너무 어려워"). `minigames/ice/world.ts`의 `GRAB_WAIT`·`help`·`bend`·`JUMP_TIME`, 마우스 겨누기, 조무래기도 달려들 길을 붉게. 두드리기만으로는 여전히 장사를 못 이긴다(시험)
+- [M9-73·74·75] v1.38.0(저장 v74): 싸움 펫 열여섯이 모든 결투에 저마다의 싸움법으로 나간다(다섯까지). 펫 체력·쓰러짐·고약·부활약, 처음부터 셋까지 데리고 다님, 강아지가 달래의 솥에서 자라고 두 갈래를 오감. `core/mates·petHeal·pupGrow.ts`, `data/mates.json`(jobs/pack.md·grow2.md §12)

@@ -294,7 +294,9 @@ export function bestTeam(state: GameState, data: GameData): number[] {
   const busy = Object.values(state.pets.posts).flat();
   const kinds = new Set(lead.map((p) => p.own.kind));
   const rest = petsOf(state, data)
-    .filter((p) => !p.def.soar && !busy.includes(p.own.no) && !kinds.has(p.own.kind))
+    .filter(
+      (p) => p.own.hp > 0 && !p.def.soar && !busy.includes(p.own.no) && !kinds.has(p.own.kind),
+    )
     .sort(
       (a, b) =>
         PET_RANKS.indexOf(petGrade(b.def)) - PET_RANKS.indexOf(petGrade(a.def)) ||
@@ -830,6 +832,8 @@ function helpers(state: GameState, data: GameData): { pet: Pet; rate: number }[]
   const best = new Map<string, { pet: Pet; rate: number }>();
   for (const pet of petsOf(state, data)) {
     if (!state.pets.with.includes(pet.own.no) && !pet.def.soar) continue;
+    // 쓰러진 펫은 일어날 때까지 돕지 못한다(M9-73)
+    if (pet.own.hp <= 0) continue;
     const rate = helpRate(data, pet);
     const key = `${pet.def.id}/${pet.def.help.kind}`;
     if (rate > (best.get(key)?.rate ?? 0)) best.set(key, { pet, rate });

@@ -67,6 +67,16 @@ export function growPup(own: OwnedPet, to: Grown): boolean {
   return first;
 }
 
+/** 데리고 다니는 강아지가 아직 못 이겨 본, 자라는 데 필요한 적. 새끼 용도 이 싸움은 넘겨준다 */
+export const wantedFoes = (state: GameState): string[] => {
+  const pups = state.pets.owned.filter(
+    (p) => p.kind === PUPPY && p.hp > 0 && state.pets.with.includes(p.no),
+  );
+  return Object.values(NEED)
+    .map((n) => n.foe)
+    .filter((foe) => pups.some((p) => !p.deeds.includes(foe)));
+};
+
 /** 함께 이긴 적을 기억한다. 이번에 새로 기억한 강아지들 */
 export function rememberWin(draft: GameState, foes: readonly string[], nos: readonly number[]) {
   return Object.values(NEED).flatMap(({ foe }) =>

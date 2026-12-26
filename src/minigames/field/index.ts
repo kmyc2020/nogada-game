@@ -77,10 +77,11 @@ export interface MeetInfo {
   treat: string | null;
 }
 
-/** 다친 펫(M9-73): 쓰러져 업힌 펫, 모닥불에서 나을 펫이 있나, 지금 약을 먹일 펫 */
+/** 다친 펫(M9-73): 쓰러져 업힌 펫, 모닥불에서 나을 펫이 있나, 강아지가 함께 이겨야 하는 적, 지금 약을 먹일 펫 */
 export interface PetCareLook {
   down: readonly string[];
   hurt: boolean;
+  wants: readonly string[];
   next: { no: number; name: string; emoji: string; cure: string; up: boolean } | null;
 }
 
@@ -265,7 +266,7 @@ export function createFieldScene(
 ): Scene<FieldResult> {
   const { trip, params } = plan;
   const told = new Set<string>();
-  const WELL: PetCareLook = { down: [], hurt: false, next: null };
+  const WELL: PetCareLook = { down: [], hurt: false, wants: [], next: null };
   let care = plan.care?.() ?? WELL;
   let careAt = 0;
   const lookAfter = () => {
@@ -521,7 +522,8 @@ export function createFieldScene(
 
   /** 새끼 용이 있으면 보통 적은 숨결 한 번에 전리품을 놓고 쓰러진다(M8-06e) */
   function engage(foe: Foe, first: boolean) {
-    if (!trip.dragon || isDown(trip.dragon)) return startFight(foe, first);
+    if (!trip.dragon || isDown(trip.dragon) || care.wants.includes(foe.def.id))
+      return startFight(foe, first);
     if (blast) return;
     blast = { foe, at: now };
     foe.moving = false;

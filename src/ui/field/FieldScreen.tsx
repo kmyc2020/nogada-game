@@ -23,7 +23,7 @@ import {
   petsOf,
   pickTreats,
 } from '../../core/pets';
-import { pupSteps } from '../../core/pupGrow';
+import { pupSteps, wantedFoes } from '../../core/pupGrow';
 import { growText } from '../growText';
 import { anyHurt, cureOf, isAlong, isDown, needsCare } from '../../core/petHeal';
 import { squadNow, squadOf } from '../../core/mates';
@@ -131,6 +131,7 @@ function careLook(state: GameState, data: GameData): PetCareLook {
   return {
     down: along.filter((p) => isDown(p.own)).map((p) => p.def.id),
     hurt: anyHurt(state, data),
+    wants: wantedFoes(state),
     next: next && {
       no: next.own.no,
       name: petName(next),
