@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { fieldWalk } from '../minigames/field/map';
 import { riddles as words } from '../ui/noteText';
+import { makePoles } from '../minigames/wild/forest';
+import { LEAP } from '../minigames/wild/leap';
 import { buildWalkMap, canStand, findPath, placeNear } from '../world/walk';
 import { addToInventory } from './inventory';
 import { bottleAt, digAt, noteCount, rollNote } from './notes';
@@ -140,6 +142,16 @@ describe('떠내려온 쪽지 (M9-30i)', () => {
       const [x, y] = p.at;
       const end = findPath(walk, { x: def.spawn[0], y: def.spawn[1] }, { x, y })?.at(-1);
       expect(end && Math.hypot(end.x - x, end.y - y), p.id).toBeLessThan(data.notes.reach);
+    }
+  });
+
+  it('휘는 대나무 곁에는 묻지 않는다. 땅을 파려다 대나무를 껴안는다(M9-98)', () => {
+    for (const p of pictures) {
+      if (!data.fieldById[p.where]?.owner) continue;
+      for (const pole of makePoles())
+        expect(Math.hypot(pole.x - p.at[0], pole.y - p.at[1]), p.id).toBeGreaterThan(
+          LEAP.grab + 50,
+        );
     }
   });
 });
