@@ -3,13 +3,14 @@
  *
  * - 실시간 제한이 없다: 손님은 값을 부를 때까지 기다리고, 결과도 '다음 손님'을 누를 때까지 남는다.
  * - 값은 슬라이더(끌기)·−/+ 버튼·←→(1냥)·↑↓(장터 값의 5%)로 고른다. 부르기 = 버튼·Space·Enter,
- *   역제안 받기 = 버튼·F, 보내기 = 버튼·B, 마지막 값 묻기(이웃 넉살) = 버튼·T.
+ *   역제안 받기 = 버튼·F, 보내기 = 버튼·B, 마지막 값 묻기(이웃 넉살) = 버튼·T, 안 판다고 하기 = 버튼·N.
  *
  * 손님 반응·역제안·판매는 코어(applyHaggleMove)가 정한다. 여기서는 흥정 기록(moves)만 쌓는다.
  */
 import { cue } from '../../audio/cue';
 import {
   applyHaggleMove,
+  canRefuse,
   currentVisit,
   isGouge,
   isGuestHit,
@@ -57,6 +58,9 @@ export const HAGGLE_LAYOUT = {
   accept: { x: 184, y: 508, w: 164, h: 52 } as Rect,
   pass: { x: 12, y: 572, w: 120, h: 44 } as Rect,
   ask: { x: 144, y: 572, w: 204, h: 44 } as Rect,
+  /** "안 팔아!"(M9-82). 마지막 값 묻기도 있으면 오른쪽 칸을 둘이 나눈다 */
+  refuse: { x: 144, y: 572, w: 98, h: 44 } as Rect,
+  askHalf: { x: 250, y: 572, w: 98, h: 44 } as Rect,
   /** 까다로운 손님에게 부를 네 값(M9-30a) */
   tiers: [0, 1, 2, 3].map((i): Rect => ({
     x: 12 + (i % 2) * 172,
@@ -73,6 +77,9 @@ const BIG_STEP = 0.05;
 
 /** 손님이 가게에 들어와 계산대까지 걷는 시간 */
 const WALK_MS = 1300;
+
+/** "안 팔아!": 외치고, 손님이 돌아서 가다가, 멈칫하고, 되돌아온다 */
+const REFUSE_MS = { shout: 650, go: 1300, stop: 1800, back: 2500 };
 
 type Phase = 'bargain' | 'outcome' | 'done';
 
@@ -97,6 +104,22 @@ export function createHaggleScene(
   let asked = false;
   /** 떠나려던 손님을 펫이 붙잡았다(M8-08e) */
   let stayed = false;
+  /** "안 팔아!" 한 때. 손님이 되돌아올 때까지 판이 기다린다 */
+  let refusedAt: number | null = null;
+  const refusing = () =>
+    refusedAt !== null && clock - refusedAt < (isCalm() ? REFUSE_MS.shout : REFUSE_MS.back);
+  /** 돌아서 걸어간 만큼(0~1)과 보는 쪽 */
+  const strayed = (): { k: number; face: number } => {
+    if (refusedAt === null || isCalm() || !refusing()) return { k: 0, face: 1 };
+    const t = clock - refusedAt;
+    if (t < REFUSE_MS.shout) return { k: 0, face: 1 };
+    if (t < REFUSE_MS.go)
+      return { k: (t - REFUSE_MS.shout) / (REFUSE_MS.go - REFUSE_MS.shout), face: -1 };
+    if (t < REFUSE_MS.stop) return { k: 1, face: t < REFUSE_MS.stop - 200 ? -1 : 1 };
+    return { k: 1 - (t - REFUSE_MS.stop) / (REFUSE_MS.back - REFUSE_MS.stop), face: 1 };
+  };
+  const askRect = () => (plan.refuses > 0 && !fussy() ? L.askHalf : L.ask);
+  const refuseRect = () => (plan.asks > 0 ? L.refuse : L.ask);
   const pal = palActor(plan.pals);
   let clock = 0;
   /** 까다로운 손님에게 부르려는 값(tiers의 자리) */
@@ -161,6 +184,7 @@ export function createHaggleScene(
     reaction = null;
     asked = false;
     stayed = false;
+    refusedAt = null;
     tier = 1;
     cameAt = null;
     if (shown >= session.visits.length) {
@@ -210,6 +234,16 @@ export function createHaggleScene(
     if (palUses(plan, 'hint') > 0) pal.act(clock, 'hint');
   };
 
+  const refuse = () => {
+    if (!session || phase !== 'bargain' || !canRefuse(session)) return;
+    act({ kind: 'refuse' });
+    asked = false;
+    stayed = false;
+    refusedAt = clock;
+    const v = visit()!;
+    price = clampPrice(v, Math.max(price, v.counter ?? 0));
+  };
+
   function setPriceFromX(x: number) {
     const v = visit();
     if (!v) return;
@@ -246,6 +280,11 @@ export function createHaggleScene(
         if (e.type === 'tap' || e.type === 'command') cameAt = at - WALK_MS;
         continue;
       }
+      if (phase === 'bargain' && refusing()) {
+        // 되돌아오는 손님을 다 볼 때까지 다른 단추는 듣지 않는다
+        if (e.type === 'release') dragging = false;
+        continue;
+      }
       if (phase === 'bargain') {
         if (fussy() && (e.type === 'tap' || e.type === 'longpress') && !e.byKey) {
           const picked = L.tiers.findIndex((r) => inRect(r, e.x, e.y));
@@ -272,7 +311,8 @@ export function createHaggleScene(
           else if (inRect(L.offer, e.x, e.y)) offer();
           else if (inRect(L.accept, e.x, e.y)) accept();
           else if (inRect(L.pass, e.x, e.y)) pass();
-          else if (inRect(L.ask, e.x, e.y)) ask();
+          else if (plan.refuses > 0 && inRect(refuseRect(), e.x, e.y)) refuse();
+          else if (plan.asks > 0 && inRect(askRect(), e.x, e.y)) ask();
         } else if (e.type === 'longpress' && !e.byKey) {
           if (inRect(L.minus, e.x, e.y)) nudge(-bigStep());
           else if (inRect(L.plus, e.x, e.y)) nudge(bigStep());
@@ -284,6 +324,7 @@ export function createHaggleScene(
           else if (e.command === 'mark') accept();
           else if (e.command === 'tool') pass();
           else if (e.command === 'trick') ask();
+          else if (e.command === 'refuse') refuse();
         }
       } else if (phase === 'outcome') {
         if ((e.type === 'tap' || e.type === 'longpress') && (e.byKey || inRect(L.next, e.x, e.y))) {
@@ -311,6 +352,28 @@ export function createHaggleScene(
       if (fussy()) drawFussy(g, w);
       else drawBargain(g, w);
     } else drawOutcome(g, w);
+    if (refusedAt !== null && clock - refusedAt < 1100) drawShout(g, w);
+  }
+
+  /** 내가 외치는 말 */
+  function drawShout(g: CanvasRenderingContext2D, w: number) {
+    const t = clock - refusedAt!;
+    const k = isCalm() ? 1 : Math.min(1, t / 140);
+    g.save();
+    g.globalAlpha = Math.min(1, (1100 - t) / 250);
+    g.translate(w / 2, L.priceY - 6);
+    g.scale(1.7 - 0.7 * k, 1.7 - 0.7 * k);
+    g.rotate(-0.05);
+    g.font = 'bold 40px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = 8;
+    g.strokeStyle = '#ffffff';
+    g.strokeText(label('refuse'), 0, 0);
+    g.fillStyle = '#d43d3d';
+    g.fillText(label('refuse'), 0, 0);
+    g.restore();
   }
 
   function drawHud(g: CanvasRenderingContext2D, w: number) {
@@ -427,6 +490,11 @@ export function createHaggleScene(
         x = spot.x - 80 * q;
         facing = -1;
         step = q < 1 ? Math.sin(clock / 90) : 0;
+      } else if (refusing()) {
+        const { k: far, face } = strayed();
+        x = spot.x - 90 * far;
+        facing = face;
+        step = far > 0 && far < 1 ? Math.sin(clock / 90) : 0;
       }
       // 함께 온 사람
       if (c.fussy?.id === 'guest.child')
@@ -440,7 +508,7 @@ export function createHaggleScene(
       if (lot && k >= 0.62 && (phase === 'bargain' || v.status === 'sold')) {
         g.font = '24px system-ui, sans-serif';
         g.fillStyle = '#2b2b2b';
-        g.fillText(setup.items[lot.itemId]?.emoji ?? '📦', x + 30, y - 24);
+        g.fillText(setup.items[lot.itemId]?.emoji ?? '📦', x + 30 * facing, y - 24);
       }
       if (plan.insight && !c.fussy && v.status === 'bargain' && k >= 1) {
         g.font = '22px system-ui, sans-serif';
@@ -564,21 +632,26 @@ export function createHaggleScene(
       bubble(g, w, top + 40, label('closing'));
       return;
     }
-    shadow(g, 60, top + 124, 24);
+    const { k: far, face } = strayed();
+    const x = 60 - far * 74;
+    shadow(g, x, top + 124, 24);
     g.save();
-    g.translate(60, top + 90);
+    g.translate(x, top + 90);
     g.scale(2.3, 2.3);
-    drawFigure(g, c.look, { look: 1 });
+    drawFigure(g, c.look, {
+      look: face,
+      step: far > 0 && far < 1 ? Math.sin(clock / 90) : 0,
+    });
     g.restore();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = '20px system-ui, sans-serif';
     g.fillStyle = '#2b2b2b';
-    g.fillText(c.emoji, 94, top + 108);
+    g.fillText(c.emoji, x + 34 * face, top + 108);
     // 사람 보는 눈(M8-07b): 지금 부르려는 값을 어떻게 여기는지 머리 위에 보인다
     if (plan.insight && v.status === 'bargain') {
       g.font = '24px system-ui, sans-serif';
-      g.fillText(FACES[customerFace(v, price)], 60, top + 14);
+      g.fillText(FACES[customerFace(v, price)], x, top + 14);
     }
     g.font = 'bold 14px system-ui, sans-serif';
     g.fillStyle = '#2b2b2b';
@@ -621,6 +694,8 @@ export function createHaggleScene(
     if (v.status === 'passed') return label('passed');
     if (stayed && v.counter !== null)
       return label('palHold', { pal: pal.who(), counter: v.counter });
+    if (refusing()) return label(clock - refusedAt! < REFUSE_MS.stop ? 'refuse.go' : 'refuse.back');
+    if (v.begged && !reaction && !asked) return label('begged', { counter: v.counter ?? 0 });
     if (asked && v.counter !== null) return label('lastPrice', { counter: v.counter });
     if (reaction && v.counter !== null) return label(reaction, { counter: v.counter });
     if (c.fussy) return guestLines[c.fussy.id]!.moods[c.fussy.mood]!.say[c.fussy.line]!;
@@ -729,8 +804,31 @@ export function createHaggleScene(
     g.fillStyle = '#6b5b45';
     g.textAlign = 'start';
     if (plan.asks > 0)
-      button(g, L.ask, label('ask', { n: session?.asksLeft ?? 0 }), (session?.asksLeft ?? 0) > 0);
-    else g.fillText(label('marketMark'), L.pass.x + L.pass.w + 12, L.pass.y + L.pass.h / 2);
+      button(
+        g,
+        askRect(),
+        label(plan.refuses > 0 ? 'askShort' : 'ask', { n: session?.asksLeft ?? 0 }),
+        (session?.asksLeft ?? 0) > 0,
+      );
+    if (plan.refuses > 0) {
+      const r = refuseRect();
+      const ready = !!session && canRefuse(session) && !refusing();
+      button(g, r, label('refuseButton'), ready);
+      if (ready) {
+        g.strokeStyle = '#d43d3d';
+        g.lineWidth = 3;
+        g.beginPath();
+        rrect(g, r.x, r.y, r.w, r.h, 10);
+        g.stroke();
+      }
+      g.font = '13px system-ui, sans-serif';
+      g.fillStyle = ready ? '#b3261e' : '#6b5b45';
+      g.textAlign = 'end';
+      const left = (session?.refusesLeft ?? 0) > 0;
+      g.fillText(label(!left ? 'refuse.used' : ready ? 'refuse.now' : 'refuse.wait'), w - 12, 628);
+    }
+    if (plan.asks <= 0 && plan.refuses <= 0)
+      g.fillText(label('marketMark'), L.pass.x + L.pass.w + 12, L.pass.y + L.pass.h / 2);
     g.textAlign = 'start';
     g.textBaseline = 'alphabetic';
   }
@@ -814,6 +912,8 @@ export function createHaggleScene(
         qty: v?.qty ?? 0,
         counter: v?.counter ?? null,
         asksLeft: session?.asksLeft ?? 0,
+        refusesLeft: session?.refusesLeft ?? 0,
+        refusing: refusing(),
         patienceLeft: v?.patienceLeft ?? 0,
         marketPrice: v?.marketPrice ?? 0,
         gouge: !!v && isGouge(plan, { ...v, price }),

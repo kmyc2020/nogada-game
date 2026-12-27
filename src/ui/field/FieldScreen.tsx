@@ -2,6 +2,8 @@
  * 필드 화면 (M8-08a): 마을 문을 나서면 마을 위에 숲이 펼쳐진다. 나들이는 상태에 있어 새로고침해도 이어진다.
  * 장면이 알리는 일을 규칙에 넘기고, 지도와 저물녘 창을 띄운다.
  */
+import { rivalWins } from '../../core/rivals';
+import { rivalOf } from '../../data/rivals';
 import type { OpenDoor } from '../../minigames/field';
 import { heroWear } from '../../core/outfit';
 import { isGreat } from '../../core/rarity';
@@ -214,6 +216,7 @@ function makePlan(state: GameState, data: GameData, from: string | null): FieldP
       .filter((p) => !p.def.soar && state.pets.with.indexOf(p.own.no) >= data.pets.company)
       .map((p) => ({ ...petLook(data, p), id: p.def.id })),
     teach: (state.stats[PACK_STAT] ?? 0) < 3,
+    fell: rivalWins(state, rivalOf('neighbor.daepae')!) > 0,
     ...masterPlan(state, data, field),
   };
 }

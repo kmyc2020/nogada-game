@@ -5,6 +5,7 @@
  */
 import type { z } from 'zod';
 import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
+import { rivalData } from './rivals';
 import {
   FILE_SCHEMAS,
   fishingSchema,
@@ -839,7 +840,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       const ok =
         RECORD_IDS.includes(r) ||
         (kind === 'rounds' && !!jobById[id]) ||
-        (kind === 'favors' && !!neighborById[id]);
+        (kind === 'favors' && !!neighborById[id]) ||
+        rivalData.list.some((x) => x.record === r);
       if (!ok) push(file, path, `없는 기록을 참조합니다: ${r}`);
     }
   };

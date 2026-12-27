@@ -10,6 +10,7 @@ import {
   heartsOf,
   isFavorHeard,
   isNeighborDone,
+  isNeighborMet,
   neighborRecord,
   showable,
   untoldHeart,
@@ -22,6 +23,9 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { backBlock, backedStage, shopOf } from '../../core/trade';
 import { Dialog } from '../components/Dialog';
 import { BirthdayDialog } from './fete';
+import { RivalDialog } from './rival';
+import { rivalText } from '../rivalText';
+import { rivalNow } from '../../core/rivals';
 import { formatMoney } from '../format';
 import { BACKED, backText as tb } from '../tradeText';
 import { text } from '../text.ko';
@@ -32,7 +36,7 @@ const W = 132;
 const H = 118;
 
 /** 이웃의 모습. 기뻐하면 폴짝인다 */
-function Portrait({ def, happy }: { def: NeighborDef; happy: boolean }) {
+export function Portrait({ def, happy }: { def: NeighborDef; happy: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -169,18 +173,26 @@ export function NeighborDialog(p: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
   // 생일이면 축하부터(M9-40c). 하던 이야기는 그다음에
   const [cake, setCake] = useState(() => isBirthday(game.getState(), data, p.id));
+  // 아직 모르는 사이인 맞수는 겨루기부터 한다(M9-82)
+  const [duel, setDuel] = useState(
+    () =>
+      rivalNow(game.getState(), p.id) !== null &&
+      !isNeighborMet(game.getState(), data, data.neighborById[p.id]!),
+  );
   return cake ? (
     <BirthdayDialog
       def={data.neighborById[p.id]!}
       onTalk={() => setCake(false)}
       onClose={p.onClose}
     />
+  ) : duel ? (
+    <RivalDialog {...p} />
   ) : (
-    <TalkDialog {...p} />
+    <TalkDialog {...p} onDuel={() => setDuel(true)} />
   );
 }
 
-function TalkDialog({ id, onClose }: { id: string; onClose(): void }) {
+function TalkDialog({ id, onClose, onDuel }: { id: string; onClose(): void; onDuel(): void }) {
   const { game, data } = useGameContext();
   const state = useGame((s) => s);
   const def = data.neighborById[id]!;
@@ -327,6 +339,11 @@ function TalkDialog({ id, onClose }: { id: string; onClose(): void }) {
             data-testid="neighbor-more"
           >
             💬 {t.more}
+          </button>
+        )}
+        {rivalNow(state, id)?.ready && (
+          <button type="button" class="button" onClick={onDuel} data-testid="neighbor-duel">
+            {def.emoji} {rivalText.go}
           </button>
         )}
         <button

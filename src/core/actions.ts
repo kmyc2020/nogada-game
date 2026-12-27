@@ -240,6 +240,9 @@ export type Action =
   /** 마을 사람의 사건(M9-91): 오늘은 미룬다 / 곶감 서리를 마쳤다(strings = 들고 나온 줄) */
   | { type: 'folk/later' }
   | { type: 'folk/wall'; strings: number }
+  /** 맞수와 겨뤘다(M9-82). made = 이긴 나무로 만든 것(1부터). 진 것은 저녁까지 벌칙만 한다 */
+  | { type: 'rival/won'; id: string; made: number | null }
+  | { type: 'rival/lost'; id: string }
   /** 도깨비 야시장(M9-30i): 들어간다 / 나온다. won = 씨름의 결과(안 했으면 null) */
   | { type: 'night/enter' }
   | { type: 'night/finish'; deals: NightDeal[]; won: boolean | null }

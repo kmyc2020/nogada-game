@@ -1,4 +1,5 @@
 /** 담 위에서 부르는 사람(M9-91): 걸어서 닿고, 그날 저녁의 할 일 맨 앞에 뜬다 */
+import { rivalData } from '../data/rivals';
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '../core/state';
 import { mapNow } from '../core/calendar';
@@ -17,6 +18,9 @@ const evening = () => {
   return s;
 };
 
+/** 물빛나루의 맞수 둘(M9-82): 아직 만든 것도 벌칙도 없다 */
+const RIVALS = rivalData.list.map(({ id, at }) => ({ id, at, made: 0, forfeit: null }));
+
 describe('담 위에서 부르는 사람', () => {
   it('집에서 걸어가 말을 걸 수 있고, 부를 때만 그 자리에 있다', () => {
     const s = evening();
@@ -31,7 +35,7 @@ describe('담 위에서 부르는 사람', () => {
       throwAt: () => {},
     });
     const view = worldView(s, data);
-    expect(view.folk).toEqual({ manor: true, put: 0, tree: null });
+    expect(view.folk).toEqual({ manor: true, put: 0, tree: null, rivals: RIVALS });
     scene.setView(view.call);
     const [x, y] = def.spawn;
     const end = findPath(map, { x, y }, scene.stand(0)!)!.at(-1)!;
@@ -55,6 +59,11 @@ describe('담 위에서 부르는 사람', () => {
     s.folk.tree = 3;
     expect(worldView(s, data).folk.tree).toBe(0);
     s.player.regionId = 'region.soljae';
-    expect(worldView(s, data).folk).toEqual({ manor: false, put: null, tree: null });
+    expect(worldView(s, data).folk).toEqual({
+      manor: false,
+      put: null,
+      tree: null,
+      rivals: [],
+    });
   });
 });

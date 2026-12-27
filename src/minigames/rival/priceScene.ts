@@ -55,6 +55,8 @@ export interface PricePlan {
   from: Round;
   /** 배우는 손님부터 */
   learn?: boolean;
+  /** 이 한 판만 하고 끝낸다(마을에서 겨룰 때) */
+  only?: boolean;
 }
 export interface PriceResult {
   won: number;
@@ -62,6 +64,8 @@ export interface PriceResult {
   him: number;
   /** 넉살이 밑지고 판 손님(이긴 판들을 다 더함) */
   baited: number;
+  /** 진 판 */
+  lost: number;
 }
 type Phase = 'enter' | 'me' | 'think' | 'walk' | 'drop' | 'sell' | 'leave' | 'end' | 'cheer';
 
@@ -126,7 +130,13 @@ export function createPriceScene(
     shake = { at: now, k };
   };
   const losing = () => deal().his < 0;
-  const result = (): PriceResult => ({ won, me: g0.purse.me, him: g0.purse.him, baited });
+  const result = (): PriceResult => ({
+    won,
+    me: g0.purse.me,
+    him: g0.purse.him,
+    baited,
+    lost: losses,
+  });
 
   function start(round: Round, learn = false) {
     learning = learn;
@@ -292,12 +302,28 @@ export function createPriceScene(
             press: () => start(plan.from),
           },
         ];
+      if (plan.only && win)
+        return [
+          {
+            id: 'done',
+            x: 90,
+            y: 554,
+            w: 180,
+            h: 64,
+            label: L('done'),
+            tone: 'main',
+            press: leave,
+          },
+        ];
       return [
+        ...(plan.only
+          ? [{ id: 'leave', x: 22, y: 554, w: 104, h: 64, label: L('leave'), press: leave }]
+          : []),
         {
           id: win ? 'next' : 'again',
-          x: 90,
+          x: plan.only ? 138 : 90,
           y: 554,
-          w: 180,
+          w: plan.only ? 200 : 180,
           h: 64,
           label: L(win ? 'next' : 'again'),
           tone: 'main',
@@ -376,6 +402,10 @@ export function createPriceScene(
     }
     jar[s.who] = g0.purse[s.who] - s.gain + Math.round((s.gain * s.flown) / s.coins);
     if (age > 420 + 460 + s.coins * COIN_MS + 700) enter('leave');
+  }
+  function leave() {
+    done = true;
+    ctx.finish(result());
   }
   function finish() {
     if (learning) return enter('end');

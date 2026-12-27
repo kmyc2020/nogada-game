@@ -3,7 +3,15 @@
   "name": "공방 작업",
   "emoji": "🛠️",
   "unlock": {
-    "grade": "grade.g2"
+    "any": [
+      {
+        "grade": "grade.g2"
+      },
+      {
+        "record": "rivals.daepae",
+        "min": 1
+      }
+    ]
   },
   "round": {
     "hours": 1
@@ -134,7 +142,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g2"
+        "any": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -154,7 +170,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -174,7 +198,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -194,7 +226,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g2"
+        "any": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -214,7 +254,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g2"
+        "any": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -234,7 +282,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -258,7 +314,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -278,7 +342,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -298,7 +370,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -466,7 +546,15 @@
       "facility": "slot.carpentry",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g4"
+        "any": [
+          {
+            "grade": "grade.g4"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -486,7 +574,15 @@
       "facility": "slot.carpentry",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g4"
+        "any": [
+          {
+            "grade": "grade.g4"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -510,7 +606,15 @@
       "facility": "slot.carpentry",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g4"
+        "any": [
+          {
+            "grade": "grade.g4"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -754,7 +858,15 @@
       "facility": "slot.carpentry",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -778,7 +890,15 @@
       "facility": "slot.carpentry",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -802,7 +922,15 @@
       "facility": "slot.forge",
       "region": "region.soljae",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -826,7 +954,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -850,7 +986,15 @@
       "facility": "slot.forge",
       "region": "region.soljae",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -874,7 +1018,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -898,7 +1050,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -922,7 +1082,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -946,7 +1114,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -970,7 +1146,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -994,7 +1178,15 @@
       "facility": "slot.rack",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {
@@ -1014,7 +1206,15 @@
       "facility": "slot.kitchen",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.daepae",
+            "min": 1
+          }
+        ]
       },
       "inputs": [
         {

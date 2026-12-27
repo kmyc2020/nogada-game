@@ -10,6 +10,7 @@ import { isUnlocked } from '../../core/progression';
 import type { GameState, Lot } from '../../core/state';
 import { RECORD } from '../../core/statIds';
 import type { Condition, Effect, GameData, PetDef, Place, Rarity } from '../../data';
+import { rivalData } from '../../data/rivals';
 import { findChance, gradeRank, isEpicOpen, lotRarity } from '../../core/rarity';
 import {
   isLegendKnown,
@@ -435,6 +436,7 @@ export function conditionText(d: GameData, unlock: Condition): string {
   const parts: string[] = [];
   const walk = (c: Condition) => {
     if ('all' in c) c.all.forEach(walk);
+    else if ('any' in c) parts.push(c.any.map((x) => conditionText(d, x)).join(text.work.lockOr));
     else if ('grade' in c) {
       const grade = d.gradeById[c.grade];
       if (grade) parts.push(text.work.zoneLocked(grade.name));
@@ -445,6 +447,8 @@ export function conditionText(d: GameData, unlock: Condition): string {
     else if ('door' in c) parts.push(text.town.boss(foeOfDoor(d, c.door)));
     else if ('project' in c) parts.push(text.town.project(d.projectById[c.project]?.name ?? ''));
     else if ('record' in c) {
+      const rival = rivalData.list.find((r) => r.record === c.record);
+      if (rival) return void parts.push(text.work.rivalLocked(rival.name, c.min));
       const name = recordName(d, c.record);
       const amount = c.record === RECORD.earned ? formatMoney(c.min) : `${c.min}`;
       if (name) parts.push(text.work.recordLocked(name, amount));

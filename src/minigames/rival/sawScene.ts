@@ -56,12 +56,16 @@ export interface SawPlan {
   from: Round;
   /** 배우는 나무부터 */
   learn?: boolean;
+  /** 이 한 판만 하고 끝낸다(마을에서 겨룰 때) */
+  only?: boolean;
 }
 export interface SawResult {
   won: number;
   /** 꽉 잡아 끊은 콧노래 */
   holds: number;
   made: Made | null;
+  /** 진 판 */
+  lost: number;
 }
 type Phase = 'open' | 'me' | 'think' | 'raise' | 'cut' | 'fall' | 'end' | 'make' | 'grow';
 
@@ -113,6 +117,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   let learning = false;
   let knotRead = false;
   let holds = 0;
+  let lost = 0;
   let made: Made | null = null;
   let stiffUntil = -1e9;
   const dusty = { me: false, him: false };
@@ -136,7 +141,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     frozen = Math.max(frozen, now + ms);
     shake = { at: now, k };
   };
-  const result = (): SawResult => ({ won, holds, made });
+  const result = (): SawResult => ({ won, holds, made, lost });
   const roll = () => createRng(plan.seed, 'saw', game, turn);
 
   const lesson = () => (learning ? (LESSON[turn - 1] ?? null) : null);
@@ -328,12 +333,28 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
             press: () => start(plan.from, 'me'),
           },
         ];
+      if (plan.only && win)
+        return [
+          {
+            id: 'done',
+            x: 90,
+            y: 552,
+            w: 180,
+            h: 64,
+            label: L('done'),
+            tone: 'main',
+            press: leave,
+          },
+        ];
       return [
+        ...(plan.only
+          ? [{ id: 'leave', x: 22, y: 552, w: 104, h: 64, label: L('leave'), press: leave }]
+          : []),
         {
           id: win ? 'next' : 'again',
-          x: 90,
+          x: plan.only ? 138 : 90,
           y: 552,
-          w: 180,
+          w: plan.only ? 200 : 180,
           h: 64,
           label: L(win ? 'next' : 'again'),
           tone: 'main',
@@ -358,6 +379,10 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
         },
       }));
     return [];
+  }
+  function leave() {
+    done = true;
+    ctx.finish(result());
   }
   function grab() {
     const n = plot!.n;
@@ -472,6 +497,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
       won = Math.max(won, s.round);
       speak(`lost.${s.round}`, 6000);
     } else {
+      lost++;
       speak(`won.${lastBy}`, 6000);
     }
     landed = false;

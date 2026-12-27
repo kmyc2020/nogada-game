@@ -1266,6 +1266,13 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       seasonId: view.seasonId,
       heroX: me.x,
     });
+    folkArt?.drawForfeits(
+      g,
+      view.folk.rivals,
+      { me, of: (id) => people().find((w) => w.id === id) ?? null, talking: talk !== null },
+      rect,
+      calm ? 0 : now,
+    );
     // 이름표는 어둠 위에 그려 밤에도 읽힌다
     for (const p of def.places) {
       const box = { x: p.art.x - 40, y: p.art.y - 60, w: p.art.w + 80, h: p.art.h + 70 };

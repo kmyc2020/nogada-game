@@ -52,6 +52,9 @@ import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/big
 import { caseHere } from '../core/cases';
 import { folkCall, treeGrowth } from '../core/folk';
 import { folkData } from '../data/folk';
+import { madeKey, rivalNow } from '../core/rivals';
+import { rivalData } from '../data/rivals';
+import { isNeighborMet } from '../core/neighbors';
 import type { FolkView } from './folk';
 import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
@@ -493,6 +496,27 @@ function neighborView(
 ): NeighborView {
   const def = data.neighborById[id]!;
   const { name, look } = def;
+  const rival = rivalNow(state, id);
+  const duel = rival && rival.ready && !rival.done ? rival.def.emoji : null;
+  // 이긴 날과 진 날은 저녁까지 그 이야기, 쉬는 날은 다음 판 이야기(M9-82)
+  const taunt = !rival
+    ? null
+    : rival.forfeit === 'him'
+      ? rival.def.won
+      : rival.forfeit === 'me' && !duel
+        ? rival.def.lost
+        : null;
+  // 아직 모르는 사이인 맞수는 겨루기만 한다
+  if (rival && !isNeighborMet(state, data, def))
+    return {
+      id,
+      name,
+      look,
+      at,
+      mate,
+      mark: duel,
+      lines: rival.ready ? null : [...(taunt ?? rival.def.calm)],
+    };
   const favor = currentFavor(state, def);
   const lines = isNeighborDone(state, def) ? def.friend : def.later;
   const heard = favor !== null && isFavorHeard(state, def);
@@ -505,15 +529,17 @@ function neighborView(
     ? '🎂'
     : heard && favorBlock(state, data, favor) === null
       ? '❗'
-      : heart
-        ? '💗'
-        : favor && !heard
-          ? '💬'
-          : proud
-            ? '✨'
-            : back
-              ? '🏮'
-              : null;
+      : duel
+        ? duel
+        : heart
+          ? '💗'
+          : favor && !heard
+            ? '💬'
+            : proud
+              ? '✨'
+              : back
+                ? '🏮'
+                : null;
   return {
     id,
     name,
@@ -523,9 +549,10 @@ function neighborView(
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
-      cake || favor || heart || proud || back
+      cake || favor || heart || proud || back || rival?.ready
         ? null
         : [
+            ...(taunt ?? []),
             ...feteTalk(data, state),
             ...skyTalk(data, state, state.clock.day).slice(0, 1),
             ...lines,
@@ -716,6 +743,14 @@ export function worldView(state: GameState, data: GameData): WorldView {
       manor: regionId === folkData.wall.region,
       put: folkCall(state)?.put ?? null,
       tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
+      rivals: rivalData.list
+        .filter((r) => data.neighborById[r.id]?.region === regionId)
+        .map(({ id, at, record }) => ({
+          id,
+          at,
+          made: state.stats[madeKey(record)] ?? 0,
+          forfeit: rivalNow(state, id)!.forfeit,
+        })),
     },
     bottle: bottleView(state, data),
     dig: state.note.held,

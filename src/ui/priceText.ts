@@ -21,6 +21,8 @@ const labels: Record<string, string> = {
   'stop.none': '아직 못 해요',
   next: '한 판 더 하세!',
   again: '한 판 더',
+  done: '좋아!',
+  leave: '오늘은 그만',
   iwin: '이겼다!',
   ilose: '졌다…',
   sold: '팔았다!',

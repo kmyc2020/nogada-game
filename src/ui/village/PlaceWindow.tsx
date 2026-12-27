@@ -3,6 +3,7 @@ import type { FunctionComponent } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Place } from '../../data';
 import { hasSeenGuide, markGuideSeen } from '../../store/settings';
+import { LockedRival, RivalNotice } from '../windows/rival';
 import { useGame, useGameContext } from '../../store/useGame';
 import { outfitForJob } from '../../core/outfit';
 import { petsOf } from '../../core/pets';
@@ -199,6 +200,7 @@ export function PlaceWindow({ place }: { place: Place }) {
             💡 {firstTip}
           </p>
         )}
+        {!locked && <RivalNotice door={place.id} />}
         <SayContext.Provider value={api}>
           {locked && unlock ? (
             <div class="locked" data-testid="place-locked">
@@ -207,6 +209,7 @@ export function PlaceWindow({ place }: { place: Place }) {
               </span>
               <strong>{tv.locked}</strong>
               <span>{conditionText(data, unlock)}</span>
+              <LockedRival place={place.id} />
             </div>
           ) : (
             <Body state={state} data={data} place={place} />

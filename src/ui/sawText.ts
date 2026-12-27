@@ -11,6 +11,8 @@ const labels: Record<string, string> = {
   begin: '진짜로 해 보기',
   next: '다음 나무',
   again: '한 판 더',
+  done: '좋아!',
+  leave: '오늘은 그만',
   grab: '드득!',
   one: '하나는 그대로!',
   knot: '옹이!',

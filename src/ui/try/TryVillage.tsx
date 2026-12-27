@@ -715,6 +715,31 @@ const PRESETS: Record<string, Preset> = {
       s.clock.hour = folkData.wall.hour + 1;
     },
   },
+  // 첫날 낮, 장터의 넉살 앞과 공방 마당의 대패 앞(M9-82)
+  rival: { place: '', visit: 'neighbor.daepae', prepare: rookie },
+  'rival.2': { place: '', visit: 'neighbor.neoksal', prepare: rookie },
+  // 대패를 두 번 이기고 며칠 쉰 날. 통나무 셋 판
+  'rival.3': {
+    place: '',
+    visit: 'neighbor.daepae',
+    prepare(s) {
+      rookie(s);
+      s.clock.day = 20;
+      s.stats['rivals.daepae'] = 2;
+      s.stats['rivals.neoksal'] = 1;
+      s.folk.who['rivals.daepae'] = { step: 2, day: 8, put: 0 };
+      s.folk.who['rivals.neoksal'] = { step: 1, day: 8, put: 0 };
+    },
+  },
+  // 넉살을 한 번 이기고 좌판을 편다. "안 팔아!"를 할 수 있다
+  'rival.4': {
+    place: 'place.stall',
+    prepare(s) {
+      s.stats['rivals.neoksal'] = 1;
+      for (const id of ['fish.red_seabream', 'ore.gold', 'fish.rockfish'])
+        addToInventory(s.inventory, id, 8);
+    },
+  },
   // 달구지와 펫 둘. 숲 셋을 지나 솔재까지 간다
   'haul.pet': {
     place: 'place.cart',
@@ -1036,6 +1061,13 @@ function haulGoods(s: GameState, data: GameData) {
     ['wood.pine', 30],
   ] as const)
     if (data.itemById[id]) addToInventory(s.inventory, id, n);
+}
+
+/** 갓 온 첫날의 장돌뱅이 */
+function rookie(s: GameState) {
+  s.player.gradeId = 'grade.g1';
+  s.player.money = 200;
+  s.clock.day = 1;
 }
 
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {

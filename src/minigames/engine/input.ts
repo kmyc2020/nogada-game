@@ -30,6 +30,8 @@ export const DEFAULT_INPUT_CONFIG: InputConfig = {
 };
 
 export type ActionKey = 'action' | Command;
+/** 누르고 있어도 한 번만 듣는 키 */
+const ONCE = new Set<ActionKey>(['mark', 'tool', 'trick', 'refuse']);
 
 /** 키보드 → 추상 키. 다른 키는 무시한다 */
 export function mapKey(key: string): ActionKey | null {
@@ -57,6 +59,9 @@ export function mapKey(key: string): ActionKey | null {
     case 't':
     case 'T':
       return 'trick';
+    case 'n':
+    case 'N':
+      return 'refuse';
     case 'f':
     case 'F':
     case 'm':
@@ -170,7 +175,7 @@ export class InputTracker {
 
   /** repeat: 키를 누르고 있어 반복된 입력. 방향 명령만 다시 내고 나머지는 무시한다 */
   keyDown(key: ActionKey, t: number, repeat = false): void {
-    if (key !== 'action' && (!repeat || (key !== 'mark' && key !== 'tool' && key !== 'trick'))) {
+    if (key !== 'action' && (!repeat || !ONCE.has(key))) {
       this.queue.push({ kind: 'command', t, x: this.x, y: this.y, command: key });
     }
     if (repeat) return;

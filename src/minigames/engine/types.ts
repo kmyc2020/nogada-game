@@ -25,8 +25,8 @@ export type InputEvent =
   | { type: 'command'; t: number; command: Command };
 
 /** 키보드 명령. 좌우는 axis로도 들어온다 */
-/** mark: 표시(F·M), tool: 보조 도구(B — 광맥의 화약 등), trick: 비법 행위(T) */
-export type Command = 'up' | 'down' | 'left' | 'right' | 'mark' | 'tool' | 'trick';
+/** mark: 표시(F·M), tool: 보조 도구(B — 광맥의 화약 등), trick: 비법 행위(T), refuse: 안 판다고 하기(N) */
+export type Command = 'up' | 'down' | 'left' | 'right' | 'mark' | 'tool' | 'trick' | 'refuse';
 
 /** 고정 간격 한 번(1/60초)에 전달되는 입력 */
 export interface InputFrame {

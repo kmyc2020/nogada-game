@@ -175,7 +175,10 @@ export const text = {
     zoneLocked: (grade: string) => `'${grade}' 등급부터`,
     statLocked: (stat: string, min: number, unit: string) => `${stat} ${min}${unit} 이상`,
     recordLocked: (name: string, amount: string) => `${name} ${amount}`,
+    rivalLocked: (name: string, times: number) =>
+      times > 1 ? `${name} ${times === 2 ? '두' : '세'} 번 이기기` : `${name} 이기기`,
     lockJoin: ' · ',
+    lockOr: ' 또는 ',
     locked: '잠김',
     errand: '짐 일감',
     resultPay: '받은 품삯',

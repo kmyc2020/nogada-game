@@ -10,6 +10,7 @@
  * - 판 물건은 장터에 판 것처럼 판매 압력을 더한다. 그래서 장터에 많이 풀린 물건은 손님도 덜 쳐준다(포화를 피하는 통로가 아니다).
  */
 import type { GameData, Look, ShopSpot } from '../../data';
+import { rivalOf } from '../../data/rivals';
 import { isMarketDay } from '../calendar';
 import {
   freshnessMultiplier,
@@ -89,6 +90,8 @@ export interface HagglePlan {
   insight: boolean;
   /** 손님의 마지막 값을 물을 수 있는 횟수(M8-07e 이웃 넉살) */
   asks: number;
+  /** "안 팔아!" 할 수 있는 횟수(M9-82): 넉살을 이기면 배운다 */
+  refuses: number;
   /** 귀띔하거나 손님을 붙잡아 주는 펫(M8-08e) */
   pals: Pal[];
   /** 내 가게에서 보는 판(M9-30a): 가게 안 장면으로 그린다 */
@@ -102,7 +105,9 @@ export type HaggleMove =
   | { kind: 'accept' }
   | { kind: 'pass' }
   /** 마지막 값 묻기: 손님이 낼 수 있는 가장 높은 값을 역제안으로 말한다 */
-  | { kind: 'ask' };
+  | { kind: 'ask' }
+  /** "안 팔아!"(M9-82 넉살의 재주): 돌아서던 손님이 되돌아와 더 비싸게 산다 */
+  | { kind: 'refuse' };
 
 /** 미니게임 성과: 늘어놓은 묶음과 흥정 기록(차례대로) */
 export interface HaggleResult {
@@ -136,6 +141,8 @@ export interface HaggleVisit {
   price: number;
   /** 마지막 값을 물어 들었다. 읽고 부른 값으로 치지 않는다 */
   told?: true;
+  /** "안 팔아!"에 되돌아와 제 입으로 더 내겠다고 했다. 비싸게 팔아도 바가지가 아니다 */
+  begged?: true;
 }
 
 export interface HaggleSession {
@@ -151,6 +158,7 @@ export interface HaggleSession {
   current: number;
   /** 남은 마지막 값 묻기 */
   asksLeft: number;
+  refusesLeft: number;
   /** 펫이 떠나려는 손님을 붙잡은 횟수 */
   held: number;
   money: number;
@@ -326,6 +334,7 @@ export function makeHagglePlan(
     gouge: p.gouge,
     insight: statValue(state, data, STAT.haggleInsight) > 0,
     asks: statValue(state, data, STAT.haggleAsk) + palUses({ pals }, 'hint'),
+    refuses: (state.stats[rivalOf('neighbor.neoksal')!.record] ?? 0) > 0 ? 1 : 0,
     pals,
     shop: inShop,
     tiers: fussy.moods.map((m) => m.mult * priceMul),
@@ -368,10 +377,10 @@ export function guestMeetings(session: HaggleSession): GuestMeeting[] {
 /** 이 값(개당)이 바가지인지: 손님이 온 때의 장터 값의 gouge.ratio배 이상. 귀한 것을 찾아온 이에게는 없다 */
 export function isGouge(
   plan: HagglePlan,
-  visit: Pick<HaggleVisit, 'customer' | 'marketPrice' | 'price'>,
+  visit: Pick<HaggleVisit, 'customer' | 'marketPrice' | 'price' | 'begged'>,
 ) {
   const c = plan.customers[visit.customer];
-  if (c?.rareOnly || c?.fussy) return false;
+  if (c?.rareOnly || c?.fussy || visit.begged) return false;
   return visit.marketPrice > 0 && visit.price >= visit.marketPrice * plan.gouge.ratio;
 }
 
@@ -409,6 +418,7 @@ export function startHaggle(plan: HagglePlan, display: readonly HaggleLotKey[]):
     visits: [],
     current: 0,
     asksLeft: plan.asks,
+    refusesLeft: plan.refuses,
     held: 0,
     money: 0,
     done: false,
@@ -501,6 +511,17 @@ export type HaggleStep =
   | { ok: true; visit: HaggleVisit; reaction: HaggleReaction | null }
   | { ok: false; problem: string };
 
+/** "안 팔아!" 하면 낼 마음이 up배로 뛰고, 그 back만큼을 바로 부른다(손으로 정한 목표) */
+const REFUSE = { up: 1.4, back: 0.92 };
+
+/** 비싸다고 한 손님에게만 한다. 까다로운 손님은 마음을 읽어야 하니 안 된다 */
+export function canRefuse(session: HaggleSession): boolean {
+  const v = currentVisit(session);
+  return (
+    !!v && session.refusesLeft > 0 && v.offers > 0 && !session.plan.customers[v.customer]!.fussy
+  );
+}
+
 /** 값 부르기·역제안 받기·보내기 한 번. session을 고친다(거부하면 그대로) */
 export function applyHaggleMove(session: HaggleSession, move: HaggleMove): HaggleStep {
   const bad = (problem: string): HaggleStep => ({ ok: false, problem });
@@ -549,6 +570,14 @@ export function applyHaggleMove(session: HaggleSession, move: HaggleMove): Haggl
     session.asksLeft -= 1;
     visit.counter = visit.wtp;
     visit.told = true;
+  } else if (move.kind === 'refuse') {
+    if (!canRefuse(session)) return bad('안 판다고 할 때가 아님');
+    session.refusesLeft -= 1;
+    visit.wtp = Math.floor(visit.wtp * REFUSE.up);
+    visit.patienceLeft = c.patience;
+    visit.counter = Math.max(1, Math.floor(visit.wtp * REFUSE.back));
+    visit.begged = true;
+    delete visit.told;
   } else if (move.kind === 'pass') {
     visit.status = 'passed';
   } else {

@@ -6,7 +6,9 @@ import { folkData } from '../data/folk';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { DOL, drawFruit, drawString } from '../minigames/folk/wall/people';
 import { textScale } from '../gfx/comfort';
-import { FONT, type Rect } from './art';
+import { rivalOf } from '../data/rivals';
+import { drawMade, MADE } from '../minigames/rival/sawArt';
+import { drawBubble, FONT, type Rect } from './art';
 
 export interface FolkView {
   /** 이 마을에 원님 댁이 있다 */
@@ -15,6 +17,17 @@ export interface FolkView {
   put: number | null;
   /** 감나무가 자란 만큼. 안 심었으면 null */
   tree: number | null;
+  /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
+  rivals: readonly {
+    id: string;
+    at: readonly [number, number] | null;
+    made: number;
+    forfeit: 'me' | 'him' | null;
+  }[];
+}
+interface Point {
+  x: number;
+  y: number;
 }
 interface Item {
   y: number;
@@ -228,6 +241,18 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
     const [x, y] = folkData.tree.at;
     out.push({ y, draw: () => persimmon(g, x, y, v.tree!, seasonId, now) });
   }
+  for (const { at, made } of v.rivals) {
+    const id = MADE[made - 1];
+    if (!at || !id) continue;
+    const [x, y] = at;
+    out.push({
+      y,
+      draw() {
+        shadow(g, x, y + 1, 19);
+        drawMade(g, id, x, y - 18, 0.56);
+      },
+    });
+  }
   if (!v.manor) return out;
   const front = M.y + M.h - 6;
   out.push({ y: front - 2, draw: () => manor(g, winter, lit) });
@@ -296,4 +321,34 @@ export function drawFolkNight(
   g.textAlign = 'left';
   g.textBaseline = 'middle';
   g.fillText(text, x + 9, y - h / 2 + 0.5);
+}
+
+/** 겨루기에 진 쪽의 벌칙(M9-82): 저녁까지 톱밥을 이고 다니거나, 이긴 사람을 외친다 */
+export function drawForfeits(
+  g: Ctx,
+  rivals: FolkView['rivals'],
+  at: { me: Point; of(id: string): Point | null; talking: boolean },
+  view: Rect,
+  now: number,
+): void {
+  for (const r of rivals) {
+    const who = r.forfeit === 'me' ? at.me : r.forfeit === 'him' ? at.of(r.id) : null;
+    if (!who || !r.forfeit) continue;
+    const { shout } = rivalOf(r.id)!;
+    const { x, y } = who;
+    if (!shout) {
+      const bob = Math.sin(now / 160) * 0.7;
+      dot(g, '#c9914a', x, y - 21, 11, 4);
+      dot(g, '#e6bd7c', x, y - 24 + bob, 8.5, 5);
+      dot(g, '#f4d9a4', x - 1, y - 27.5 + bob, 5, 3.4);
+      // 걸을 때마다 부스러기가 흘러내린다
+      for (let i = 0; i < 3; i++) {
+        const k = (now / 900 + i / 3) % 1;
+        g.globalAlpha = 1 - k;
+        box(g, '#e6bd7c', x - 10 + i * 9 + Math.sin(k * 6 + i) * 3, y - 20 + k * 30, 2.6, 1.8);
+      }
+      g.globalAlpha = 1;
+    } else if (!at.talking && now % 5200 < 1900 && Math.hypot(x - at.me.x, y - at.me.y) < 220)
+      drawBubble(g, shout[r.forfeit], x, y - (r.forfeit === 'me' ? 28 : 50), view);
+  }
 }

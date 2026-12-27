@@ -29,6 +29,7 @@ interface Look {
   hp: number;
   beaten: number;
   foes: { id: string; x: number; y: number; mode: string }[];
+  felled: { x: number; y: number; landed: boolean }[];
   origin: { x: number; y: number } | null;
   big: number[];
   lair: { rank: number; use: string | null; lord: { mode: string } | null } | null;
@@ -66,6 +67,8 @@ function harness(
     /** 숲의 주인이 사는 숲(M9-98) */
     lord?: boolean;
     pack?: BigLoad;
+    /** 나무 넘기기를 배웠다(M9-82). 적은 이 자리에만 둔다 */
+    fell?: [number, number][];
   } = {},
 ) {
   let state = over.state ?? hiker();
@@ -76,8 +79,10 @@ function harness(
     trip.hp = over.hp;
     trip.fighter = { ...trip.fighter, maxHp: over.hp };
   }
+  if (over.fell) trip.foes = over.fell.map((at, i) => ({ ...trip.foes[i]!, at }));
   const plan: FieldPlan = {
     trip,
+    ...(over.fell && { fell: true }),
     params: data.fields.params,
     combat: data.combat,
     start: over.start ?? map.spawn,
@@ -171,6 +176,46 @@ function brawl(h: H, onStep?: () => void) {
     onStep?.();
   }
 }
+
+describe('나무 넘기기(M9-82)', () => {
+  const chop = (h: H) => {
+    h.step(['attack']);
+    for (let i = 0; i < 90; i++) h.step();
+  };
+  it('나무 앞에서 공격하면 줄에 있던 적이 깔린다. 옆에 있던 적은 그대로다', () => {
+    const h = harness({
+      start: [604, 1440],
+      fell: [
+        [720, 1390],
+        [720, 1290],
+      ],
+    });
+    h.step(['right']);
+    chop(h);
+    const { felled } = h.look();
+    expect(felled).toEqual([{ x: 640, y: 1436, landed: true }]);
+    expect(h.look().foes.map((f) => f.mode === 'gone')).toEqual([true, false]);
+    expect(h.rejected).toEqual([]);
+    expect(h.look().beaten).toBe(1);
+  });
+  it('물 위로 넘기면 다리가 된다', () => {
+    const h = harness({ start: [300, 972], fell: [] });
+    expect(h.look().path(300, 1100)!.length).toBeGreaterThan(0);
+    const around = h.look().path(300, 1100)!;
+    h.step(['down']);
+    chop(h);
+    const over = h.look().path(300, 1100)!;
+    const long = (p: { x: number; y: number }[]) =>
+      p.reduce((n, q, i) => n + (i ? Math.hypot(q.x - p[i - 1]!.x, q.y - p[i - 1]!.y) : 0), 0);
+    expect(long(over)).toBeLessThan(long(around) / 3);
+  });
+  it('안 배웠으면 아무 일도 없다', () => {
+    const h = harness({ start: [604, 1440] });
+    h.step(['up']);
+    chop(h);
+    expect(h.look().felled).toEqual([]);
+  });
+});
 
 describe('필드: 대숲', () => {
   it('싸움터는 둘을 모두 품고 비탈과 물을 피한다', () => {

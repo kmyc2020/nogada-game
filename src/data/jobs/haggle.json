@@ -3,7 +3,15 @@
   "name": "좌판 흥정",
   "emoji": "🗣️",
   "unlock": {
-    "grade": "grade.g2"
+    "any": [
+      {
+        "grade": "grade.g2"
+      },
+      {
+        "record": "rivals.neoksal",
+        "min": 1
+      }
+    ]
   },
   "round": {
     "hours": 1
@@ -151,7 +159,15 @@
       "name": "나루 장터 좌판",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g2"
+        "any": [
+          {
+            "grade": "grade.g2"
+          },
+          {
+            "record": "rivals.neoksal",
+            "min": 1
+          }
+        ]
       }
     },
     {
@@ -159,7 +175,15 @@
       "name": "골목 가게 보기",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.neoksal",
+            "min": 2
+          }
+        ]
       },
       "shop": "spot.naru_alley",
       "note": "빌린 가게에서 직접 흥정한다. 진열 칸은 가게 칸 수, 손님이 좌판보다 많다"
@@ -169,7 +193,15 @@
       "name": "큰길 가게 보기",
       "region": "region.mulbitnaru",
       "unlock": {
-        "grade": "grade.g3"
+        "any": [
+          {
+            "grade": "grade.g3"
+          },
+          {
+            "record": "rivals.neoksal",
+            "min": 2
+          }
+        ]
       },
       "shop": "spot.naru_main"
     },

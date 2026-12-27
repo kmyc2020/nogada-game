@@ -265,6 +265,7 @@ import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
 import { folkCall } from './folk';
+import { MADE_KINDS, markLost, markWon, rivalNow } from './rivals';
 import { folkData } from '../data/folk';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
 import { foodHeal, trailRecord } from './explore';
@@ -3031,6 +3032,25 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     draft.folk.who[call.id] = { step: 1, day, put: 0 };
     draft.folk.tree ??= day;
     ctx.emit({ type: 'folk/walled', got });
+  },
+  'rival/won': (draft, { id, made }, ctx) => {
+    const { before, data } = ctx;
+    const now = rivalNow(before, id);
+    if (!now?.ready || before.jobs.active) return ctx.reject('locked');
+    if (data.neighborById[id]!.region !== before.player.regionId) return ctx.reject('nothing-here');
+    const { round, done, def } = now;
+    const makes = def.at !== null && round === def.rounds;
+    if (made !== null && !(makes && Number.isInteger(made) && made > 0 && made <= MADE_KINDS))
+      return ctx.reject('invalid-result');
+    // 다 이긴 뒤의 판은 재미로만 한다. 만든 것은 바꿔 놓을 수 있다
+    if (!done) markWon(draft, now, made);
+    else if (made !== null) draft.stats[`${def.record}.made`] = made;
+    ctx.emit({ type: 'rival/beaten', id, round, first: !done });
+  },
+  'rival/lost': (draft, { id }, ctx) => {
+    const now = rivalNow(ctx.before, id);
+    if (!now?.ready || ctx.before.jobs.active) return ctx.reject('locked');
+    markLost(draft, now);
   },
   'night/enter': (draft, _action, ctx) => {
     const block = nightBlock(ctx.before, ctx.data);

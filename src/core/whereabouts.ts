@@ -5,6 +5,7 @@
 import type { GameData, NeighborsConfig } from '../data';
 import { seasonOf } from './calendar';
 import { neighborsHere } from './neighbors';
+import { isRival } from './rivals';
 import { createRng } from './rng';
 import type { GameState } from './state';
 import { weatherOn } from './world';
@@ -48,7 +49,12 @@ export function whereabouts(state: GameState, data: GameData): Whereabouts[] {
     const free = (seated[want.id]?.length ?? 0) < want.at.length;
     (seated[free ? want.id : n.work] ??= []).push(n.id);
   }
-  return here.map(({ id }) => {
+  // 아직 안 만난 맞수는 제 일터에 서 있다(M9-82)
+  const rivals = data.neighbors.people.filter(
+    (n) => isRival(n.id) && n.region === state.player.regionId && !here.includes(n),
+  );
+  for (const n of rivals) (seated[n.work] ??= []).push(n.id);
+  return [...here, ...rivals].map(({ id }) => {
     const spot = spots.find((s) => seated[s.id]?.includes(id))!;
     const ids = seated[spot.id]!;
     return {

@@ -3,6 +3,7 @@
  * 큰 사냥의 적은 `?try=hunt.ember_fox`(M8-06a).
  * `?try=ride.<펫>`(charcoal_pig·tiny_spider·little_imugi·firebird·moon_rabbit·sky_whale)은 그 펫만 닿는 숨은 길 곁에서 탄다(M9-05 ③).
  * `?try=ride`는 흰 범 새끼를(M8-06c), `?try=ride.sky`는 천마를(M8-06d) 타고, `?try=ride.dragon`은 새끼 용과 함께(M8-06e) 대숲을 달린다.
+ * `?try=field.fell`은 나무 넘기기를 배운 채 나무 앞에 선다(M9-82).
  * `?try=hunter`는 사냥꾼 비법을 다 배운 채 돌문 앞에서 시작한다.
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a). 펫과 무기는 `DEEP`.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
@@ -298,6 +299,14 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 
+/** 나무 넘기기(M9-82): 대숲 어귀의 나무 바로 아래 */
+const FELL = 'field.fell';
+function atTree(data: GameData): { data: GameData; field: FieldDef } {
+  const f = data.fieldById['field.bamboo']!;
+  const field: FieldDef = { ...f, spawn: [604, 1440] };
+  return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
+}
+
 /** 큰 사냥 맛보기(`?try=hunt.ember_fox`): 문이 열려 있고 준비 넷 가운데 셋을 갖춘 채 그 앞에 선다(M8-06a) */
 interface HuntTry {
   outfit: Outfit;
@@ -550,21 +559,23 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     () =>
       ABYSS.test(props.fieldId ?? '')
         ? atAbyss(props.data)
-        : MATES.test(props.fieldId ?? '')
-          ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
-          : HUNTER.test(props.fieldId ?? '')
-            ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-            : HUNT.test(props.fieldId ?? '')
-              ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
-              : props.fieldId?.startsWith('door')
-                ? atDoor(props.data, props.fieldId)
-                : props.fieldId?.startsWith('odd')
-                  ? atOdd(props.data, props.fieldId)
-                  : props.fieldId?.startsWith('pet')
-                    ? atPet(props.data, props.fieldId)
-                    : rideOf(props.fieldId) in RIDES
-                      ? atRide(props.data, rideOf(props.fieldId))
-                      : null,
+        : props.fieldId === FELL
+          ? atTree(props.data)
+          : MATES.test(props.fieldId ?? '')
+            ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
+            : HUNTER.test(props.fieldId ?? '')
+              ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
+              : HUNT.test(props.fieldId ?? '')
+                ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
+                : props.fieldId?.startsWith('door')
+                  ? atDoor(props.data, props.fieldId)
+                  : props.fieldId?.startsWith('odd')
+                    ? atOdd(props.data, props.fieldId)
+                    : props.fieldId?.startsWith('pet')
+                      ? atPet(props.data, props.fieldId)
+                      : rideOf(props.fieldId) in RIDES
+                        ? atRide(props.data, rideOf(props.fieldId))
+                        : null,
     [],
   );
   const data = useMemo(
@@ -608,6 +619,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
+    if (props.fieldId === FELL) ready.stats['rivals.daepae'] = 1;
     if (DEEP.test(props.fieldId ?? '') || DEN.test(props.fieldId ?? ''))
       withDeep(ready, data, props.fieldId!);
     if (BOAR.test(props.fieldId ?? '')) meetBoar(ready, data, props.fieldId!);

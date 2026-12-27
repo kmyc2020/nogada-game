@@ -58,6 +58,7 @@ import {
   drawWork,
   paintAir,
 } from './draw';
+import { bridgeOf, drawFellAim, drawFelled, FELL, treeAhead, underTree, type Felled } from './fell';
 import { createLair } from './lair';
 import { arenaCorner, fieldWalk, placeArena, rideWalk, type FieldWalk } from './map';
 
@@ -110,6 +111,8 @@ export interface FieldPlan {
   tail?: readonly (PetLook & { id: string })[];
   /** 펫 내보내기를 아직 몇 번 안 해 봤다 */
   teach?: boolean;
+  /** 나무 넘기기를 배웠다(M9-82) */
+  fell?: boolean;
   items: Readonly<Record<string, { emoji: string; name: string }>>;
   /** 귀한 것의 빛깔(물건 ID별) */
   glows: Readonly<Record<string, string>>;
@@ -328,7 +331,20 @@ export function createFieldScene(
   let leap: { from: Point; to: Point; at: number } | null = null;
   const shards: (Point & { at: number })[] = [];
   /** 싸울 때: 나무와 바위는 비켜서 있고 비탈과 물만 막는다 */
-  const bare = fieldWalk(map, FOOT_R, true);
+  let bare = fieldWalk(map, FOOT_R, true);
+  /** 이번 나들이에 넘긴 나무와, 물 위에 놓인 만큼의 땅(M9-82) */
+  const felled: Felled[] = [];
+  const bridges: FieldTrip['field']['areas'] = [];
+  /** 부순 바위·쓰러진 나무·놓인 다리에 맞춰 걸을 땅을 다시 만든다 */
+  function regrow() {
+    const now = { ...map, areas: [...map.areas, ...bridges] };
+    walkable = rideWalk(now, FOOT_R, [], broken);
+    routes = rideWalk(now, FOOT_R + 4, [], broken);
+    bare = fieldWalk(now, FOOT_R, true);
+    if (!rides || !mount) return;
+    rides.land = rideWalk(now, FOOT_R, mount.ride.pass, broken);
+    rides.paths = rideWalk(now, FOOT_R + 4, mount.ride.pass, broken);
+  }
   const rng = createRng(trip.seed, 'field');
   const controls = new Controls();
   const spirit = plan.spirit ?? { now: 0 };
@@ -1206,10 +1222,72 @@ export function createFieldScene(
     gainAll([{ itemId, qty }, ...(rare ? [{ itemId: rare, qty: 1 }] : [])], n.x, n.y);
   }
 
+  /** 지금 공격하면 넘어갈 나무. 칠 것이 앞에 있으면 그것부터 친다 */
+  function ripe() {
+    if (!plan.fell || fight || leap || up || lair?.busy() || drops() || nearestTarget())
+      return null;
+    return treeAhead(map.props, broken, feetOf(me), me.dir);
+  }
+  function fell() {
+    const tree = ripe();
+    if (!tree) return;
+    const f = feetOf(me);
+    broken.add(tree);
+    felled.push({ tree, dir: Math.atan2(tree.y - f.y, tree.x - f.x), at: now, landed: false });
+    cue('knock');
+  }
+  /** 쓰러진 나무: 줄에 있던 적이 깔리고, 물 위에 걸치면 다리가 된다 */
+  function stepFelled() {
+    for (const t of felled) {
+      if (t.landed || now - t.at < FELL.fallMs) continue;
+      t.landed = true;
+      const { tree, dir } = t;
+      const over = bridgeOf(map, tree, dir);
+      bridges.push(...over);
+      regrow();
+      cue('heavy');
+      cue(over.length > 0 ? 'splash' : 'thud');
+      for (const d of [45, 90, 125])
+        shards.push({ x: tree.x + Math.cos(dir) * d, y: tree.y + Math.sin(dir) * d, at: now });
+      say(label(over.length > 0 ? 'fell.bridge' : 'fell.down'), tree.x, tree.y - 70, 24, '#8a4b14');
+      lair?.noise('hit', tree);
+      let tough: Foe | null = null;
+      for (const f of foes) {
+        if (f.mode === 'gone' || f.mode === 'flung' || blast?.foe === f) continue;
+        if (!underTree(tree, dir, feetOf(f), f.def.radius)) continue;
+        say(label('fell.hit'), f.x, f.y - 40, 20, '#d43d3d');
+        if (wary() && !f.road) fling(f, dir);
+        else if (
+          f.door ||
+          f.road ||
+          f.def.tint ||
+          f.plan.band ||
+          f.plan.crew ||
+          care.wants.includes(f.def.id)
+        )
+          tough ??= f;
+        else {
+          f.mode = 'gone';
+          if (tellFight(f, { outcome: 'won', hp, ate: 0, bombs: 0 })) winFrom(f, f);
+        }
+      }
+      // 센 적은 반쯤 깔린 채로 싸움이 붙는다
+      if (tough) {
+        tough.plan = { ...tough.plan, hp: Math.ceil(tough.plan.hp / 2) };
+        return engage(tough, true);
+      }
+    }
+  }
+
   function swing() {
     if (me.swing || me.dash) return;
     const t = nearestTarget();
     if (t) me.dir = Math.atan2(t.p.y - me.y, t.p.x - me.x);
+    else {
+      const f = feetOf(me);
+      const tree = ripe();
+      if (tree) me.dir = Math.atan2(tree.y - f.y, tree.x - f.x);
+    }
     me.swing = { heavy: false, at: now, dir: me.dir, done: false };
     cue(weapon.bow ? 'bow' : 'swing');
   }
@@ -1335,7 +1413,9 @@ export function createFieldScene(
     if (me.swing) {
       if (!me.swing.done && now >= me.swing.at + weapon.light.hitAt) {
         me.swing.done = true;
-        nearestTarget()?.hit();
+        const target = nearestTarget();
+        if (target) target.hit();
+        else fell();
         if (fight) return;
       }
       if (me.swing && now >= me.swing.at + weapon.light.duration) me.swing = null;
@@ -1499,8 +1579,7 @@ export function createFieldScene(
     }
     if (!any) return;
     cue('crack');
-    walkable = rideWalk(map, FOOT_R, [], broken);
-    routes = rideWalk(map, FOOT_R + 4, [], broken);
+    regrow();
   }
   /** 불새와 용: 구르면 곁의 적이 달아난다 */
   function scareAll() {
@@ -1623,6 +1702,7 @@ export function createFieldScene(
     if (now - careAt > 600) lookAfter();
     if (controls.takeMend()) mend();
     walk(dtMs, controls.take());
+    if (!fight && !left) stepFelled();
     if (!fight && !left) {
       stepStones(dt);
       for (const f of foes) {
@@ -1883,6 +1963,12 @@ export function createFieldScene(
     const ring = fight ?? closing;
     if (ring) drawRing(g, rect, ring.origin, ring.from, k);
 
+    // 넘길 나무 앞에 서면 쓰러질 자리가 보인다
+    const tree = fight ? null : ripe();
+    if (tree) {
+      const f = feetOf(me);
+      drawFellAim(g, tree, Math.atan2(tree.y - f.y, tree.x - f.x), isCalm() ? 0 : now);
+    }
     const seen = (x: number, y: number) =>
       x > rect.x - 40 && x < rect.x + rect.w + 40 && y > rect.y - 20 && y < rect.y + rect.h + 90;
     const near = (p: Point, tall = 160) =>
@@ -1896,6 +1982,14 @@ export function createFieldScene(
     for (const [i, p] of map.props.entries())
       if (seen(p.x, p.y) && !broken.has(p) && !lair?.fx.felled.has(i))
         items.push({ x: p.x, y: p.y, lean: p.kind !== 'flower', draw: () => paintProp(g, p) });
+    for (const t of felled)
+      if (near(t.tree, 220))
+        items.push({
+          x: t.tree.x,
+          y: t.landed ? t.tree.y - 60 : t.tree.y,
+          lean: true,
+          draw: () => drawFelled(g, t, plan.season, now, isCalm()),
+        });
     for (const { x, y, lean, paint } of lair?.items(g, near, fight !== null) ?? [])
       items.push({ x, y, draw: paint, ...(lean && { lean }) });
     for (const n of nodes)
@@ -2065,6 +2159,9 @@ export function createFieldScene(
       it.draw();
     }
     g.globalAlpha = 1;
+    if (tree && felled.length === 0) {
+      textAt(g, label('fell.tip'), tree.x, tree.y - 74, 15, '#8a4b14');
+    }
     if (lair && !fight) lair.drawAim(g);
     if (flying) paintSelf(g);
     if (boomAt) {
@@ -2240,6 +2337,7 @@ export function createFieldScene(
       wanderer: master && { ...masterAt },
       path: (x: number, y: number) =>
         findPath(lair?.riding() ? lair.world.big : land(), feetOf(me), { x, y }),
+      felled: felled.map((t) => ({ x: t.tree.x, y: t.tree.y, landed: t.landed })),
       way: plan.way ? { x: plan.way.at[0], y: plan.way.at[1] } : null,
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
       foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),

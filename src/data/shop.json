@@ -1,6 +1,14 @@
 {
   "unlock": {
-    "grade": "grade.g3"
+    "any": [
+      {
+        "grade": "grade.g3"
+      },
+      {
+        "record": "rivals.neoksal",
+        "min": 2
+      }
+    ]
   },
   "spots": [
     {
