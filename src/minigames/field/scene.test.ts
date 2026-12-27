@@ -199,12 +199,12 @@ describe('나무 넘기기(M9-82)', () => {
     expect(h.look().beaten).toBe(1);
   });
   it('물 위로 넘기면 다리가 된다', () => {
-    const h = harness({ start: [300, 972], fell: [] });
-    expect(h.look().path(300, 1100)!.length).toBeGreaterThan(0);
-    const around = h.look().path(300, 1100)!;
-    h.step(['down']);
+    const h = harness({ start: [240, 1106], fell: [] });
+    expect(h.look().path(240, 996)!.length).toBeGreaterThan(0);
+    const around = h.look().path(240, 996)!;
+    h.step(['up']);
     chop(h);
-    const over = h.look().path(300, 1100)!;
+    const over = h.look().path(240, 996)!;
     const long = (p: { x: number; y: number }[]) =>
       p.reduce((n, q, i) => n + (i ? Math.hypot(q.x - p[i - 1]!.x, q.y - p[i - 1]!.y) : 0), 0);
     expect(long(over)).toBeLessThan(long(around) / 3);

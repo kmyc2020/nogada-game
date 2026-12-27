@@ -303,7 +303,9 @@ function atDoor(data: GameData, id: string): { data: GameData; field: FieldDef }
 const FELL = 'field.fell';
 function atTree(data: GameData): { data: GameData; field: FieldDef } {
   const f = data.fieldById['field.bamboo']!;
-  const field: FieldDef = { ...f, spawn: [604, 1440] };
+  // 곁의 밤송이는 치운다. 공격이 그것부터 줍는다
+  const nodes = { ...f.nodes, spots: f.nodes.spots.filter(([x]) => x !== 600) };
+  const field: FieldDef = { ...f, nodes, spawn: [604, 1440] };
   return { data: { ...data, fieldById: { ...data.fieldById, [f.id]: field } }, field };
 }
 

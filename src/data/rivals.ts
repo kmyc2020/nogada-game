@@ -1,5 +1,5 @@
 /** 일마다 겨루는 맞수(M9-82). 마을이 첫 화면에서 보므로 작게 둔다 */
-import rivals from './rivals.json';
+import rivals from './rivals.json' with { type: 'json' };
 
 export interface RivalDef {
   /** 이웃의 ID */
