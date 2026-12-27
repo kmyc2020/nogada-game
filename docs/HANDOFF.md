@@ -47,25 +47,19 @@ GitHub 저장소 kmyc2020/nogada-game 을 이어서 작업해 줘. 한국어 존
 - **전투 펫만** 싸움에 나간다. 결제·광고·뽑기·실시간 대기·도박, 다른 상업 게임의 이름·그림은 안 된다
 - 사용자에게 놀라는 대목을 미리 말하지 않는다(지시서 §10에 적힌 물음만)
 
-## 3. 남은 일곱과 맡겨도 되는지
+## 3. 남은 여섯과 맡겨도 되는지
 
 맡길 때는 쉬운 것부터 이 차례로 한다(MILESTONES의 차례와 다르다). `정한 범위`는 처음 넣을 때 여기까지만 한다는 뜻이다. 설계의 나머지는 사용자가 해 본 뒤에 한다.
 
 | 차례 | 놀이 | 맡기기 | 까닭 |
 |---|---|---|---|
-| 1 | 끌려가는 배 M9-83 | **맡겨도 됨** | 규칙·물고기·시험이 끝났다. 장면을 낚시에 품는 일만 남음 |
+| 1 | 끌려가는 배 M9-83 | ✅ 끝남(v1.56.0) | 정한 것은 `jobs/mishap.md` §12 |
 | 2 | 얼음 알까기 M9-117 | **맡겨도 됨** | 판이 홀로 서고 성과가 알 하나뿐. 가장 쉽다 |
 | 3 | 도적 옷 M9-109 | **맡겨도 됨** | 소굴 땅을 그대로 쓴다. 입고 벗는 칸 하나를 저장 |
-| 4 | 넋 무기 M9-105 | 잘하는 AI에게만 | 저장·대장간·모든 싸움에 닿는다. 1~3을 잘 끝낸 AI에게만 |
+| 4 | 넋 무기 M9-105 | 잘하는 AI에게만 | 저장·대장간·모든 싸움에 닿는다. 2~3을 잘 끝낸 AI에게만 |
 | 5 | 먹으면 바뀌는 몸 M9-107 | 맡기지 않음 | 숲(`field`)과 보스(`duel`)에는 몸이 붙을 자리가 아직 없다. 자리를 새로 짜야 한다 |
 | 6 | 우기는 잔치 M9-111 | 맡기지 않음 | 앞에 와야 할 이야기(넉살의 넷째 사건과 끝)가 아직 없다 |
 | 7 | 얼음 위의 싸움 M9-61 | 맡기지 않음 | 넣을 고장 자체를 새로 짓는 일이다 |
-
-### 3.1 끌려가는 배
-- **끝난 것**: `src/core/jobs/mishap.ts`(언제·누가·값·검사·기록)와 시험, `fishing.ts`의 `FishingPlan.mishap`·`FishingResult.mishap`, `jobs/index.ts`의 보상, `fishing.json`·`items.json`의 물고기 셋
-- **`minigames/fishing/index.ts`**: `castIndex >= plan.mishap.cast`이고 아직 안 일어났고 감는 중(`reeling`, 진행 0.3 넘음)이면 `dark` 3초(장력 멈춤, "꾹: 계속 감기 · 떼기: 놓아주기"). 1초 넘게 떼면 `gone` 3.2초 뒤 감던 고기를 이어 감는다(`let`). 계속 감으면 `createMishapScene`(`from: 2`)을 안에 품어 `update`·`render`를 넘기고 그쪽의 `finish`를 가로챈다. 이기면(`won`) 그 던지기는 빈손이고 남은 던지기를 이어 한다. 세 번 뒤집히면(`lost`) 판이 끝난다. `who: 'friend'`는 싸움 없이 잉어를 던져 주고 간다(`visit`, 3.6초). 도중에 '지금 끝내기'는 `let`. 성과는 `mishapValid`를 지켜야 한다(이긴 던지기에는 catch 없음, 지면 모든 catch가 그 앞)
-- **`minigames/mishap/index.ts`**: 인자 `who`·`soft`·`lives`·`pet`. `small` 기운 55, 날뛰기 없음, 작게 / `big` 80 / `master`·`brother` 100(맛보기 그대로). 바위 사이는 `startDrag(rng, falls + soft, …)`. 전에 진 놈은 머리에 내 노가 꽂힌 채 온다(`soft > 0`). 펫은 데리고 있는 펫을 `gfx/pet.ts drawPet`으로, 없으면 그리지도 단추를 두지도 않는다. 맛보기의 강아지는 그대로
-- **글**: `ui/jobTexts.ts`의 낚시 글에 `mishapText.labels`(앞에 `m.`)와 `how.*`를 합친다. **결과 창**: `ui/village/jobs.tsx finishFishing`에 구경값 한 줄(사건 `job/completed`의 `money`를 쓴다. 다시 셈하지 않는다)과 졌을 때 도움말 한 줄
 
 ### 3.2 얼음 알까기
 - 판 `minigames/flick/`(`FlickPlan { seed, from, won, only }` → `FlickResult { won }`), 설계 ICE §9
