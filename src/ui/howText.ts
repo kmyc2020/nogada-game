@@ -2,7 +2,7 @@
  * 처음 할 때 판을 멈추고 까는 설명(engine/lesson.ts). 이름은 장면이 부르는 `ctx.teach('이름')`과 같다.
  * `.pc`는 마우스·글쇠로 하는 사람에게. 한 장에 무엇을 하나 / 어떻게 하나 / 이기는 요령까지만
  */
-const common = { 'how.ok': '알겠어요', 'how.off': '설명 끄기' };
+export const common = { 'how.ok': '알겠어요', 'how.off': '설명 끄기' };
 
 export const how = {
   mishap: {

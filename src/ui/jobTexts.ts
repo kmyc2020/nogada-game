@@ -1,4 +1,5 @@
 /** 노가다 판의 글(안내·조작·판 속 말). 판 묶음과 함께 받는다(M9-20). 결과 글만 text.ko에 있다 */
+import { mishapLabels } from './mishapText';
 export const jobText = {
   fishing: {
     title: '나루 낚시',
@@ -46,6 +47,14 @@ export const jobText = {
       rushWarn: '크게 버팁니다 — 손을 떼세요!',
       rush: '버티는 중 — 떼고 기다리기',
       found: '✨ {fish} 낚았다! ✨',
+      strange: '물이 이상하다…',
+      dark: '꾹 누르기: 계속 감기 · 떼기: 놓아주기',
+      darkFriend: '무언가 올라온다…',
+      yank: '어? …어어?!',
+      gone: '커다란 그림자가 발밑을 지나갔다…',
+      visit: '터줏대감이 놀러 왔어요!',
+      visitSay: '뻐끔.',
+      ...mishapLabels,
       chum: '🥣 밑밥 뿌리기',
       chumCost: '미끼 하나로 고기 모으기',
       chumming: '밑밥을 뿌려 고기를 모읍니다',

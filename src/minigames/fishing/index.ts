@@ -6,7 +6,7 @@
  * 판 계획(어종·입질 대기·건드림·고기 힘 무늬)은 코어가 정하고, 여기서는 플레이해서 성과만 만든다.
  * 판정 수치는 계획(plan.params·plan.rod)에서 읽는다. 여기 있는 상수는 연출용이다.
  */
-import { cue } from '../../audio/cue';
+import { cue, setOverPlace } from '../../audio/cue';
 import { isGreat } from '../../core/rarity';
 import {
   biteWaitSec,
@@ -21,15 +21,36 @@ import {
   type FishingPlan,
   type FishingResult,
 } from '../../core/jobs/fishing';
+import type { MishapEnd } from '../../core/jobs/mishap';
 import { createRng, type Rng } from '../../core/rng';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { drawGlow } from '../../gfx/glow';
 import { fitFont } from '../../gfx/words';
+import { textAt } from '../duel/draw';
 import { inRect, type Rect } from '../engine/grid';
 import { defineMinigame } from '../engine/host';
 import { palActor } from '../engine/pal';
 import { palUses } from '../../core/jobs/pal';
+import { createMishapScene, type MishapResult } from '../mishap';
+import {
+  DARK_MS,
+  drawMoored,
+  drawPassing,
+  drawTroubled,
+  drawVisit,
+  drawYank,
+  GONE_MS,
+  LET_MS,
+  NOTICE_MS,
+  VISIT_MS,
+  YANK_MS,
+} from './trouble';
 import type { InputEvent, InputFrame, Scene, SceneContext, StageView } from '../engine/types';
+
+/** 끌려가는 판에서 이만큼 뒤집히면 진다 */
+const LIVES = 3;
+/** 나루의 소리(MinigamePlayer의 GROUNDS와 같다) */
+const SHORE = { ground: 'shore', sea: 1 } as const;
 
 /** 연출 시간(ms) */
 const FLY_MS = 450;
@@ -83,6 +104,19 @@ type Phase =
     }
   | { kind: 'outcome'; outcome: Outcome; until: number; fish?: FishingCatchOption };
 
+/** 감던 줄을 멈춰 두고 일어나는 사고(M9-83) */
+interface Trouble {
+  kind: 'dark' | 'gone' | 'visit' | 'yank';
+  since: number;
+  /** 손을 떼고 있은 시간 */
+  loose: number;
+  /** 놓아준 때의 어두움 0~1 */
+  deep: number;
+}
+/** 고기가 이만큼 끌려오면 물이 검어진다. 너무 센 고기는 끌려오지 않으니 조금 뒤에 */
+const DARK_AT = 0.3;
+const DARK_STRONG_MS = 400;
+
 /** 힘 게이지: 0에서 올라 1을 찍고 내려오는 삼각파 */
 export function castGauge(elapsedMs: number, cycleSec: number): number {
   const p = (elapsedMs / (cycleSec * 1000)) % 1;
@@ -94,6 +128,7 @@ export function createFishingScene(
   ctx: SceneContext<FishingResult>,
 ): Scene<FishingResult> {
   const { params, rod } = plan;
+  const friendly = plan.mishap?.who === 'friend';
   const result: FishingResult = {
     ...EMPTY_FISHING_RESULT,
     catches: [],
@@ -127,6 +162,7 @@ export function createFishingScene(
     ...result,
     catches: result.catches.map((c) => ({ ...c })),
     ...(chums.length > 0 && { chums: [...chums] }),
+    ...((trouble || inner) && { mishap: { end: mishapEnd()!, at: castIndex } }),
   });
 
   const end = (outcome: Outcome, at: number, fish?: FishingCatchOption) => {
@@ -137,6 +173,105 @@ export function createFishingScene(
     phase = fish
       ? { kind: 'outcome', outcome, until: at + OUTCOME_MS, fish }
       : { kind: 'outcome', outcome, until: at + OUTCOME_MS };
+  };
+
+  let trouble: Trouble | null = null;
+  /** 줄을 멈춘 때 */
+  let darkFrom = 0;
+  /** 끌려가는 판. 그동안 낚시는 멈춰 있다 */
+  let inner: { scene: Scene<MishapResult>; from: number; over: MishapResult | null } | null = null;
+
+  /** 사고의 끝을 적는다. 도중에 판을 끝내면 줄을 놓은 것 */
+  const mishapEnd = (): MishapEnd | null => {
+    if (inner) {
+      const r = inner.over ?? inner.scene.currentResult();
+      return r.won ? 'won' : r.lost ? 'lost' : 'let';
+    }
+    if (!trouble) return null;
+    return plan.mishap!.who === 'friend' ? 'visit' : 'let';
+  };
+
+  /** 물이 검어질 때인지 */
+  const startTrouble = () => {
+    const m = plan.mishap;
+    if (!m || trouble || inner || result.mishap || castIndex < m.cast) return;
+    // 귀한 고기를 감는 중에는 끼어들지 않는다
+    if (phase.kind !== 'reeling' || isFind(phase.fish)) return;
+    if (phase.tooStrong ? now - phase.since < DARK_STRONG_MS : phase.progress < DARK_AT) return;
+    trouble = { kind: 'dark', since: now, loose: 0, deep: 0 };
+    darkFrom = now;
+    setOverPlace({ ground: 'cave', sea: 0 });
+  };
+
+  /** 멈춰 둔 고기를 이어 감는다. 장력은 가운데로 */
+  const resume = (since: number) => {
+    result.mishap = { end: mishapEnd()!, at: castIndex };
+    trouble = null;
+    setOverPlace(SHORE);
+    if (phase.kind !== 'reeling') return;
+    const gone = now - since;
+    phase.since += gone;
+    phase.nextSwitch += gone;
+    phase.tension = (plan.safeLow + plan.safeHigh) / 2;
+    phase.slackMs = 0;
+    phase.onButton = false;
+  };
+
+  const dragOff = () => {
+    const m = plan.mishap!;
+    if (m.who === 'friend') return;
+    trouble = null;
+    const mine = Object.entries(ctx.labels).flatMap(([k, v]) =>
+      k.startsWith('m.') ? [[k.slice(2), v] as const] : [],
+    );
+    const box: NonNullable<typeof inner> = { scene: null!, from: now, over: null };
+    box.scene = createMishapScene(
+      { seed: m.seed, from: 2, who: m.who, soft: m.soft, lives: LIVES, pet: m.pet },
+      {
+        finish: (r) => (box.over ??= r),
+        ...(m.first && ctx.teach && { teach: ctx.teach }),
+        labels: Object.fromEntries(mine),
+      },
+    );
+    inner = box;
+  };
+
+  const updateTrouble = (dtMs: number, input: InputFrame) => {
+    if (!trouble) return;
+    const age = now - trouble.since;
+    if (trouble.kind === 'dark') {
+      if (plan.mishap!.who === 'friend') {
+        if (age < DARK_MS / 2) return;
+        trouble = { kind: 'visit', since: now, loose: 0, deep: 0 };
+        setOverPlace(SHORE);
+        cue('splash');
+        return;
+      }
+      trouble.loose = input.isDown || age < NOTICE_MS ? 0 : trouble.loose + dtMs;
+      if (trouble.loose > LET_MS)
+        trouble = { kind: 'gone', since: now, loose: 0, deep: Math.min(1, age / DARK_MS) };
+      else if (age > DARK_MS && trouble.loose === 0) {
+        trouble = { kind: 'yank', since: now, loose: 0, deep: 1 };
+        cue('swing');
+      }
+    } else if (trouble.kind === 'yank') {
+      if (age > YANK_MS) dragOff();
+    } else if (age > (trouble.kind === 'gone' ? GONE_MS : VISIT_MS)) resume(darkFrom);
+  };
+
+  const updateInner = (dtMs: number, input: InputFrame) => {
+    if (!inner) return;
+    inner.scene.update(dtMs, input, now - inner.from);
+    if (!inner.over) return;
+    const end = mishapEnd()!;
+    result.mishap = { end, at: castIndex };
+    inner = null;
+    setOverPlace(SHORE);
+    // 큰 놈이 삼켰으니 이 던지기는 빈손이고, 뒤집혔으면 판이 여기서 끝난다
+    if (end === 'lost' || baitLeft() <= 0) {
+      finished = true;
+      ctx.finish(snapshot());
+    } else phase = { kind: 'ready' };
   };
 
   let fetched = 0;
@@ -318,6 +453,9 @@ export function createFishingScene(
   return {
     update(dtMs, input, t) {
       now = t;
+      if (finished) return;
+      if (inner) return updateInner(dtMs, input);
+      if (trouble) return updateTrouble(dtMs, input);
       for (const e of input.events) onEvent(e);
       if (phase.kind === 'chumming' && now - phase.start >= CHUM_MS) phase = { kind: 'ready' };
       if (phase.kind === 'flying' && now - phase.start >= FLY_MS)
@@ -325,6 +463,7 @@ export function createFishingScene(
       if (phase.kind === 'waiting' && now >= phase.biteAt) hearBite(phase.biteAt);
       if (phase.kind === 'bite' && now > phase.biteAt + rod.hookWindowMs) end('missed', now);
       updateReel(dtMs, input);
+      startTrouble();
       if (phase.kind === 'outcome' && now >= phase.until) {
         if (baitLeft() > 0) phase = { kind: 'ready' };
         else if (!finished) {
@@ -335,14 +474,17 @@ export function createFishingScene(
     },
 
     render(g, view) {
+      if (inner) return inner.scene.render(g, view);
       drawScene(g, view);
+      if (trouble) drawTrouble(g, view, trouble);
       drawHud(g, view);
     },
 
     currentResult: snapshot,
 
     inspect: () => ({
-      phase: phase.kind,
+      phase: inner ? 'mishap' : (trouble?.kind ?? phase.kind),
+      inner: inner?.scene.inspect?.() ?? null,
       now,
       castIndex,
       distance,
@@ -391,6 +533,22 @@ export function createFishingScene(
   /** 지금 던질 찌가 바람에 밀리는 정도(+ 멀리, - 가까이). 바람이 없으면 0 */
   function windNow(): number {
     return plan.casts[isBefore() ? castIndex + 1 : castIndex]?.gust ?? 0;
+  }
+
+  function drawTrouble(g: CanvasRenderingContext2D, view: StageView, t: Trouble) {
+    const spot = bobberPos();
+    const age = now - t.since;
+    if (t.kind === 'visit') return drawVisit(g, age, now, SHORE_Y, label('visitSay'));
+    const k =
+      t.kind === 'dark'
+        ? Math.min(1, age / DARK_MS)
+        : t.kind === 'yank'
+          ? 1
+          : Math.max(0, t.deep - age / 1500);
+    drawTroubled(g, spot, k, t.loose / LET_MS, now, view.width, view.height, SHORE_Y);
+    if (t.kind === 'gone') drawPassing(g, spot, age, now, SHORE_Y);
+    if (t.kind === 'yank') return drawYank(g, spot, age, now, SHORE_Y);
+    if (t.kind === 'dark') textAt(g, label('strange'), view.width / 2, 122, 28, '#ffffff', false);
   }
 
   /** 바람결과 깃발: 깃발이 날리는 쪽으로, 길게 날릴수록 많이 밀린다 */
@@ -545,18 +703,22 @@ export function createFishingScene(
     }
 
     // 낚시하는 주인공
-    shadow(g, 50, SHORE_Y + 8, 24);
-    g.save();
-    g.translate(50, SHORE_Y - 26);
-    g.scale(2.3, 2.3);
-    drawFigure(g, HERO, { look: 1 });
-    g.restore();
-    g.strokeStyle = '#5a4630';
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(66, SHORE_Y - 22);
-    g.lineTo(ROD_TIP.x, ROD_TIP.y);
-    g.stroke();
+    const flung = trouble?.kind === 'yank';
+    if (!flung) {
+      drawMoored(g, SHORE_Y, now);
+      shadow(g, 50, SHORE_Y + 8, 24);
+      g.save();
+      g.translate(50, SHORE_Y - 26);
+      g.scale(2.3, 2.3);
+      drawFigure(g, HERO, { look: 1 });
+      g.restore();
+      g.strokeStyle = '#5a4630';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(66, SHORE_Y - 22);
+      g.lineTo(ROD_TIP.x, ROD_TIP.y);
+      g.stroke();
+    }
 
     pal.draw(
       g,
@@ -575,7 +737,7 @@ export function createFishingScene(
     drawWind(g, view);
     const k = phase.kind;
     if (k === 'chumming') drawChum(g, (now - phase.start) / CHUM_MS);
-    if (isBefore()) return;
+    if (isBefore() || flung) return;
     // 줄과 찌
     let { x, y } = bobberPos();
     if (k === 'flying') {
@@ -694,7 +856,7 @@ export function createFishingScene(
     g.fillText(emojis, 16, 32);
 
     // 장력·진행
-    if (phase.kind === 'reeling') {
+    if (phase.kind === 'reeling' && !trouble) {
       const p = phase;
       const barX = 16;
       const barW = w - 32;
@@ -737,7 +899,7 @@ export function createFishingScene(
     }
 
     // 밑밥 뿌리기: 미끼 하나를 써서 고기를 모은다
-    const button = chumReady() ? 'chum' : slackReady() ? 'slack' : null;
+    const button = trouble ? null : chumReady() ? 'chum' : slackReady() ? 'slack' : null;
     if (button) {
       const b = CHUM_BUTTON;
       g.fillStyle = '#fff3d6';
@@ -773,6 +935,7 @@ export function createFishingScene(
   }
 
   function messageFor(): string {
+    if (trouble) return label(trouble.kind === 'dark' && friendly ? 'darkFriend' : trouble.kind);
     switch (phase.kind) {
       case 'chumming':
         return label('chumming');
@@ -801,4 +964,4 @@ export function createFishingScene(
   }
 }
 
-export const fishingMinigame = defineMinigame('job.fishing', createFishingScene);
+export const fishingMinigame = defineMinigame('job.fishing', createFishingScene, { pad: true });

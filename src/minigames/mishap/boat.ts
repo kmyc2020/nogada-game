@@ -43,13 +43,15 @@ export interface Drag {
   rows: Row[];
   /** 이미 지나친 줄 */
   passed: number;
+  /** 마지막에 날뛰는 놈인지 */
+  wild: boolean;
   t: number;
   end: 'caught' | 'sunk' | null;
 }
 export type DragEvent = { type: 'bump' | 'graze' | 'pass' | 'caught' | 'sunk'; x: number };
 
 /** ease: 뒤집힌 횟수. 그만큼 문이 넓어진다. tired: 하던 데부터 */
-export function startDrag(rng: Rng, ease = 0, tired = 100): Drag {
+export function startDrag(rng: Rng, ease = 0, tired = 100, wild = true): Drag {
   const rows: Row[] = [];
   const wide = Math.min(48, ease * 16);
   let y = 420;
@@ -72,6 +74,7 @@ export function startDrag(rng: Rng, ease = 0, tired = 100): Drag {
     shove: 0,
     rows,
     passed: 0,
+    wild,
     t: 0,
     end: null,
   };
@@ -85,7 +88,7 @@ export function stepDrag(d: Drag, steer: number, pull: boolean, dt: number): Dra
   d.t += dt;
   const how = pull ? PULL : SLACK;
   const most = ((PULL.v - SLACK.v) / SHIFT_S) * s;
-  const goal = how.v + (d.tired < RAGE.at ? RAGE.v : 0);
+  const goal = how.v + (d.wild && d.tired < RAGE.at ? RAGE.v : 0);
   d.v += Math.max(-most, Math.min(most, goal - d.v));
   d.at += d.v * s;
   d.x = clamp(d.x + (Math.max(-1, Math.min(1, steer)) * how.side + d.shove) * s);

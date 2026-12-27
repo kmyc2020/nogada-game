@@ -215,6 +215,11 @@ export const text = {
     cancel: '그만두기',
     resultTitle: '방금 판 결과',
     resultNothing: '아무것도 낚지 못했습니다.',
+    mishap: {
+      won: '구경꾼들이 구경값을 던져 주었습니다.',
+      lost: '배가 뒤집혀 바구니를 놓쳤습니다. 노는 그놈이 가져갔습니다.',
+      visit: '터줏대감이 잉어를 주고 갔습니다.',
+    },
     resultCasts: '던진 횟수',
     resultStrokes: '곡괭이질',
     strokesValue: (used: number, total: number) => `${used} / ${total}번`,

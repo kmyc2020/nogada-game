@@ -1,6 +1,8 @@
 /** 끌려가는 배(M9-83)의 그림: 흐르는 물과 바위, 위에서 본 배, 배만 한 잉어, 나루 */
 import { drawFigure, HERO, type Ctx } from '../../gfx/figure';
 import { drawPup } from '../../gfx/pupArt';
+import { drawPet } from '../../gfx/pet';
+import type { PetLook } from '../../core/pets';
 import type { Look } from '../../data/schema';
 import { disc, emojiAt } from '../duel/draw';
 import { person } from '../fair/frame';
@@ -33,6 +35,30 @@ const line = (g: Ctx, color: string, width: number, points: readonly number[]) =
   g.moveTo(points[0]!, points[1]!);
   for (let i = 2; i < points.length; i += 2) g.lineTo(points[i]!, points[i + 1]!);
   g.stroke();
+};
+/** 함께 탄 녀석. 진짜 판에서는 데리고 다니는 펫, 맛보기에서는 강아지. y는 발밑 */
+export function drawMate(
+  g: Ctx,
+  x: number,
+  y: number,
+  now: number,
+  k: number,
+  o: { face: number; moving?: boolean; sit?: boolean; nod?: number },
+  look?: PetLook,
+) {
+  if (!look) return drawPup(g, 'pup', x, y, now, { ...o, k, bare: true });
+  const size = k * 110;
+  drawPet(g, look.emoji, x, y - size * 0.42, now, {
+    ...look,
+    size,
+    face: o.face,
+    moving: o.moving ?? false,
+  });
+}
+/** 지난번에 그놈 머리에 꽂고 온 내 노 */
+const stuckOar = (g: Ctx, x: number, y: number) => {
+  line(g, '#7a5230', 5, [x, y, x + 20, y - 46]);
+  oval(g, x + 23, y - 53, 6, 13, '#c79b66', 0.4);
 };
 /** 되풀이되는 세로 자리 */
 const loop = (v: number, span: number) => ((v % span) + span) % span;
@@ -143,8 +169,8 @@ export interface BoatPose {
   rod?: number;
   /** 노: 든 쪽(라디안)과 휘두른 정도 0~1 */
   oar?: { face: number; swing: number };
-  /** 강아지가 보는 쪽과 뛴 높이. 없으면 배에 없다 */
-  dog?: { face: number; hop: number; sleep?: boolean };
+  /** 함께 탄 녀석이 보는 쪽과 뛴 높이. 없으면 배에 없다 */
+  dog?: { face: number; hop: number; sleep?: boolean; look?: PetLook };
   look?: number;
   back?: boolean;
   arms?: boolean;
@@ -199,14 +225,8 @@ export function drawBoat(g: Ctx, o: BoatPose, now: number) {
     line(g, '#24150c', 3, [s * 19, y, s * 11, y + 6, s * 14, y + 13, s * 4, y + 20]);
   }
   if (o.dog) {
-    const { face, hop, sleep } = o.dog;
-    drawPup(g, 'pup', 0, -21 - hop, now, {
-      face,
-      k: 0.19,
-      bare: true,
-      sit: true,
-      nod: sleep ? 0.5 : 0,
-    });
+    const { face, hop, sleep, look } = o.dog;
+    drawMate(g, 0, -21 - hop, now, 0.19, { face, sit: true, nod: sleep ? 0.5 : 0 }, look);
     if (sleep) {
       const q = (now / 1600) % 1;
       g.globalAlpha = 1 - q;
@@ -322,7 +342,7 @@ export function drawBeast(
   g: Ctx,
   x: number,
   y: number,
-  o: { turn: number; tired: number; beat: number; dark?: boolean },
+  o: { turn: number; tired: number; beat: number; dark?: boolean; k?: number; oar?: boolean },
   now: number,
 ) {
   const { tired } = o;
@@ -330,6 +350,7 @@ export function drawBeast(
   g.save();
   g.translate(x, y);
   g.rotate(o.turn + (tired > 0.9 ? Math.sin(now / 300) * 0.16 : 0));
+  if (o.k) g.scale(o.k, o.k);
   const ink = o.dark ? 'rgba(10,28,44,0.62)' : `rgba(12,34,52,${0.6 - tired * 0.2})`;
   // 꼬리
   g.save();
@@ -362,6 +383,7 @@ export function drawBeast(
     line(g, GOLD_DARK, 4, [0, -26 - tired * 14, 0, 12 + tired * 12]);
     g.restore();
   }
+  if (o.oar) stuckOar(g, 0, -46);
   g.restore();
   if (tired > 0.85)
     for (let i = 0; i < 4; i++) {
@@ -417,7 +439,16 @@ export function drawHead(
   g: Ctx,
   x: number,
   y: number,
-  o: { up: number; look: number; hurt: boolean; gape: number; bitten: boolean },
+  o: {
+    up: number;
+    look: number;
+    hurt: boolean;
+    gape: number;
+    bitten: boolean;
+    k?: number;
+    oar?: boolean;
+    mate?: PetLook;
+  },
   now: number,
 ) {
   oval(g, x, y + 22, 62, 21, 'rgba(255,255,255,0.6)');
@@ -426,7 +457,9 @@ export function drawHead(
   g.rect(x - 90, y - 120, 180, 146);
   g.clip();
   g.translate(x, y + (1 - o.up) * 84 + Math.sin(now / 260) * 2);
+  if (o.k) g.scale(o.k, o.k);
   if (o.hurt) g.scale(1.14, 0.84);
+  if (o.oar) stuckOar(g, 14, -38);
   oval(g, 0, 0, 45, 47, GOLD);
   oval(g, 0, 22, 34, 24, '#f0d08c');
   g.strokeStyle = GOLD_DARK;
@@ -469,14 +502,18 @@ export function drawHead(
     }
   g.restore();
   if (o.bitten)
-    drawPup(g, 'pup', x + 40, y - 6 + Math.sin(now / 60) * 4, now, {
-      face: -1,
-      k: 0.24,
-      bare: true,
-    });
+    drawMate(
+      g,
+      x + 40 * (o.k ?? 1),
+      y - 6 + Math.sin(now / 60) * 4,
+      now,
+      0.24,
+      { face: -1 },
+      o.mate,
+    );
 }
-/** 뒤집힌 배와 헤엄치는 강아지 */
-export function drawCapsized(g: Ctx, x: number, y: number, now: number) {
+/** 뒤집힌 배와 헤엄치는 녀석. mate가 null이면 나 혼자 */
+export function drawCapsized(g: Ctx, x: number, y: number, now: number, mate?: PetLook | null) {
   const b = Math.sin(now / 300) * 4;
   oval(g, x, y + 10, 66, 24, 'rgba(255,255,255,0.4)');
   g.save();
@@ -501,7 +538,7 @@ export function drawCapsized(g: Ctx, x: number, y: number, now: number) {
   drawFigure(g, HERO, { blink: true });
   g.restore();
   for (const s of [-1, 0, 1]) line(g, '#5f8a3e', 4, [mx + s * 8, my - 40, mx + s * 12, my - 26]);
-  drawPup(g, 'pup', mx - 38, my + 10, now, { face: 1, k: 0.32, bare: true, moving: true });
+  if (mate !== null) drawMate(g, mx - 38, my + 10, now, 0.32, { face: 1, moving: true }, mate);
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.8)';
   g.lineWidth = 3;

@@ -21,7 +21,8 @@ import { deriveRng, seedToString } from '../../core/rng';
 import { awakenItems } from '../../core/gear';
 import { isLegendTime } from '../../core/legends';
 import { NEW_TRAIL } from '../../core/explore';
-import { weatherOn } from '../../core/world';
+import { mishapFor } from '../../core/jobs/mishap';
+import { isJobClosedByWeather, weatherOn } from '../../core/world';
 import { whereabouts } from '../../core/whereabouts';
 import { createInitialState, type GameState } from '../../core/state';
 import type { GameData } from '../../data';
@@ -56,6 +57,24 @@ const FINALS = [
   'door.white_tiger',
   'door.water_dragon',
 ];
+
+/** 낚시하다 끌려간 적이 이만큼 있는 사람 */
+function troubled(won: number, seen: Record<string, number> = {}) {
+  return (s: GameState, data: GameData) => {
+    addPet(s, data, 'pet.puppy', { exp: 0, locked: true });
+    s.stats['rounds.job.fishing'] = 5;
+    for (const [k, v] of Object.entries({ won, quiet: 9, ...seen }))
+      s.stats[`mishap.fish.${k}`] = v;
+    // 나루가 열리고 두 번째 던지기에서 일어나는 날로. 새것까지 1분 안에 닿게
+    const { id, round } = data.jobs.fishing;
+    const soon = () => {
+      const active = { jobId: id, zoneId: 'zone.dock', day: s.clock.day, hour: s.clock.hour };
+      const jobs = { ...s.jobs, active } as GameState['jobs'];
+      return mishapFor({ ...s, jobs }, data, round.casts)?.cast === 1;
+    };
+    while (isJobClosedByWeather(data, s.meta, s.clock.day, id) || !soon()) s.clock.day += 1;
+  };
+}
 
 const PRESETS: Record<string, Preset> = {
   // 마을 사람의 말과 별명(M9-40d): 이웃이 다 나온 비 오는 마을. 엉뚱한 기록이 많아 별명이 몇 개 생겨 있다
@@ -718,6 +737,11 @@ const PRESETS: Record<string, Preset> = {
   // 첫날 낮, 장터의 넉살 앞과 공방 마당의 대패 앞(M9-82)
   rival: { place: '', visit: 'neighbor.daepae', prepare: rookie },
   'rival.2': { place: '', visit: 'neighbor.neoksal', prepare: rookie },
+  // 나루 낚시에서 꼭 물이 검어지는 날(M9-83): 처음 만나는 작은 놈, 터줏대감, 놀러 온 터줏대감, 그 아우
+  drag: { place: 'place.dock', prepare: troubled(0) },
+  'drag.2': { place: 'place.dock', prepare: troubled(2, { met: 2 }) },
+  'drag.3': { place: 'place.dock', prepare: troubled(3, { met: 3 }) },
+  'drag.4': { place: 'place.dock', prepare: troubled(3, { met: 4, visit: 1, sore: 1 }) },
   // 대패를 두 번 이기고 며칠 쉰 날. 통나무 셋 판
   'rival.3': {
     place: '',

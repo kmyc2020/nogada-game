@@ -68,7 +68,7 @@ export function MinigamePlayer<Plan, Result>(props: PlayerProps<Plan, Result>) {
     const host = stageRef.current;
     if (!host) return;
     const { module, plan, labels } = initial.current;
-    const ground = GROUNDS[module.id];
+    const ground = GROUNDS[module.id.replace('job.', '')];
     if (ground) setOverPlace(ground);
     const stage = createStage(host, { fluid: initial.current.fluid ?? false });
     const handle = module.mount(stage, plan, {

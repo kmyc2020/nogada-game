@@ -6,6 +6,7 @@ import {
   type FishingPlan,
   type FishingResult,
 } from '../../core/jobs/fishing';
+import type { MishapWho } from '../../core/jobs/mishap';
 import { addPet } from '../../core/pets';
 import { createInitialState } from '../../core/state';
 import type { InputEvent, InputFrame } from '../engine/types';
@@ -222,5 +223,49 @@ describe('낚시 장면', () => {
     const greedy = play(rich, hunter(false));
     expect(greedy.catches.some((c) => c.itemId === rich.find!.itemId)).toBe(false);
     expect(greedy.broke).toBeGreaterThan(0);
+  });
+});
+
+describe('낚시하다 끌려가기(M9-83)', () => {
+  const troubled = (who: MishapWho): FishingPlan => ({
+    ...plan,
+    mishap: { cast: 1, who, seed: 'x', first: false, soft: 0, pet: null },
+  });
+  /** 물이 검어지면 하던 대로 쥐거나(hold) 놓는다 */
+  const bot =
+    (hold: boolean, seen: string[] = []): Bot =>
+    (v, down) => {
+      if (seen.at(-1) !== v.phase) seen.push(v.phase as string);
+      return v.phase === 'dark' ? hold : skilled(0.3)(v, down);
+    };
+
+  it('놓아주면 그림자가 지나가고 감던 고기를 이어 감는다', () => {
+    const seen: string[] = [];
+    const p = troubled('small');
+    const r = play(p, bot(false, seen));
+    expect(r.mishap).toEqual({ end: 'let', at: 1 });
+    expect(seen.slice(seen.indexOf('dark')).slice(0, 3)).toEqual(['dark', 'gone', 'reeling']);
+    expect(seen.filter((x) => x === 'dark')).toHaveLength(1);
+    expect(r.catches.map((c) => c.castIndex)).toContain(1);
+    expect(r.casts).toBe(p.casts.length);
+    expect(checkFishingResult(p, r)).toEqual({ ok: true });
+  });
+
+  it('계속 감으면 끌려가고, 세 번 뒤집히면 판이 거기서 끝난다', () => {
+    const p = troubled('master');
+    const r = play(p, bot(true));
+    expect(r.mishap).toEqual({ end: 'lost', at: 1 });
+    expect(r.casts).toBe(2);
+    expect(checkFishingResult(p, r)).toEqual({ ok: true });
+  });
+
+  it('아는 사이가 된 터줏대감은 쥐든 놓든 다녀가기만 한다', () => {
+    for (const hold of [true, false]) {
+      const p = troubled('friend');
+      const r = play(p, bot(hold));
+      expect(r.mishap).toEqual({ end: 'visit', at: 1 });
+      expect(r.casts).toBe(p.casts.length);
+      expect(checkFishingResult(p, r)).toEqual({ ok: true });
+    }
   });
 });

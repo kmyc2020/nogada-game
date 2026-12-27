@@ -6,7 +6,7 @@ import { setOverPlace } from '../../audio/cue';
 import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
-import { drawPup } from '../../gfx/pupArt';
+import type { FishingMishap } from '../../core/jobs/mishap';
 import { drawBubble } from '../../world/art';
 import { Controls } from '../duel/controls';
 import { textAt } from '../duel/draw';
@@ -28,6 +28,7 @@ import {
   drawHarbor,
   drawHead,
   drawLine,
+  drawMate,
   drawNoeulBoat,
   drawRow,
   drawWater,
@@ -52,15 +53,33 @@ export type MishapFrom = 1 | 2 | 3;
 export interface MishapPlan {
   seed: string;
   from: MishapFrom;
+  /** 여기부터는 진짜 낚시에서 터졌을 때만. 누가 물었나 */
+  who?: Exclude<FishingMishap['who'], 'friend'>;
+  /** 전에 진 횟수: 바위 사이가 넓어지고 놈은 그때의 노를 꽂고 온다 */
+  soft?: number;
+  /** 이만큼 뒤집히면 판이 끝난다 */
+  lives?: number;
+  /** 함께 탄 펫. null이면 혼자 */
+  pet?: FishingMishap['pet'];
 }
+/** 놈마다의 기운, 크기, 실은 길이와 배가 가라앉는 정도. 기운이 적으면 날뛰지도 않는다 */
+const KINDS = {
+  small: { tired: 55, k: 0.62, wild: false, len: 104, sunk: 0.35 },
+  big: { tired: 80, k: 0.82, wild: true, len: 156, sunk: 0.7 },
+  master: { tired: 100, k: 1, wild: true, len: 214, sunk: 1 },
+  brother: { tired: 100, k: 1, wild: true, len: 214, sunk: 1 },
+} as const;
 export interface MishapResult {
   won: boolean;
   /** 끌려간 시간 */
   ms: number;
   /** 물에 빠진 횟수 */
   falls: number;
+  /** 기회를 다 쓰고 뒤집혔다 */
+  lost?: boolean;
 }
-type Phase = 'fish' | 'gone' | 'launch' | 'drag' | 'near' | 'side' | 'sunk' | 'home' | 'let';
+type Phase =
+  'fish' | 'gone' | 'launch' | 'drag' | 'near' | 'side' | 'sunk' | 'lost' | 'home' | 'let';
 /** 낚시의 걸음: 기다림 → 입질 → 감기 → (첫 고기는 배로) / 둘째는 검은 물 */
 type Cast = 'wait' | 'nibble' | 'reel' | 'leap' | 'rest' | 'under';
 
@@ -81,6 +100,12 @@ export function createMishapScene(
   ctx: SceneContext<MishapResult>,
 ): Scene<MishapResult> {
   const L = words(ctx.labels);
+  const kind = KINDS[plan.who ?? 'master'];
+  const soft = plan.soft ?? 0;
+  const alone = plan.pet === null;
+  const mate = plan.pet?.look;
+  /** 놈마다 다른 말이 있으면 그것 */
+  const mine = (key: string) => (`${key}.${plan.who}` in ctx.labels ? `${key}.${plan.who}` : key);
   const calm = isCalm();
   const fx = createFx();
   const rng = createRng(plan.seed, 'mishap');
@@ -104,8 +129,9 @@ export function createMishapScene(
   let lets = 0;
   let pulls = 0;
 
-  let d: Drag = startDrag(rng);
+  const setOff = (tired: number = kind.tired) => startDrag(rng, falls + soft, tired, kind.wild);
   let falls = 0;
+  let d: Drag = setOff();
   let dragMs = 0;
   let pull = false;
   let tilt = 0;
@@ -142,7 +168,7 @@ export function createMishapScene(
     castAt = t;
   };
   const speak = (key: string, x: number | null, y: number, ms = 2400) =>
-    (say = { text: L(`say.${key}`), until: now + ms, x, y });
+    (say = { text: L(mine(`say.${key}`)), until: now + ms, x, y });
   const hint = (key: string) => {
     if (told.has(key) || (tip && now < tip.until)) return;
     told.add(key);
@@ -152,7 +178,12 @@ export function createMishapScene(
     frozen = Math.max(frozen, now + ms);
     shake = { at: now, k };
   };
-  const result = (): MishapResult => ({ won: s.end === 'landed', ms: Math.round(dragMs), falls });
+  const result = (): MishapResult => ({
+    won: s.end === 'landed',
+    ms: Math.round(dragMs),
+    falls,
+    ...(phase === 'lost' && { lost: true }),
+  });
   const finish = () => {
     if (done) return;
     done = true;
@@ -254,7 +285,7 @@ export function createMishapScene(
     fx.splash({ x: DOCK.x, y: DOCK.y + 30 }, 1.6);
     speak('huh', null, 0, 1900);
     tip = null;
-    d = startDrag(rng);
+    d = setOff();
     enter('launch');
   }
 
@@ -280,7 +311,7 @@ export function createMishapScene(
     const was = d.x;
     const row = d.rows[d.passed]!;
     // 새 문이 다가오면 강아지가 빈 쪽을 보고 짖는다
-    if (barked !== d.passed && row.y - d.at < 230) {
+    if (!alone && barked !== d.passed && row.y - d.at < 230) {
       barked = d.passed;
       barkAt = now;
       if (d.passed % 2 === 0) fx.ring('bite', 9);
@@ -322,14 +353,14 @@ export function createMishapScene(
       reelAt = now + 150;
       fx.ring('reel', Math.round((100 - d.tired) / 9));
     }
-    if (!raged && d.tired < RAGE.at) {
+    if (!raged && d.wild && d.tired < RAGE.at) {
       raged = true;
       shake = { at: now, k: 8 };
       fx.ring('roar', -3);
       fx.word({ x: 180, y: 190 }, L('rage'), 32, '#ffd43b', 0);
     }
     if (duckAt === null && d.passed === 3) duckAt = d.at;
-    if (noeulAt === null && d.tired < 64) {
+    if (noeulAt === null && d.tired < kind.tired * 0.64) {
       noeulAt = d.at;
       told.add('noeul');
     }
@@ -351,7 +382,7 @@ export function createMishapScene(
     fx.clear();
     say = null;
     if (sunkIn === 'drag') {
-      d = startDrag(rng, falls, Math.min(100, d.tired + 12));
+      d = setOff(Math.min(kind.tired, d.tired + 12));
       barked = -1;
       duckAt = null;
       noeulAt = told.has('noeul') ? -1e9 : null;
@@ -410,7 +441,7 @@ export function createMishapScene(
           fx.burst(h, '#ffd43b', n >= HITS ? 18 : 10, 200 + n * 40, 7, true);
           fx.burst(h, '#f0d08c', 7, 130, 4);
           fx.word({ x: n >= HITS ? HULL.x : h.x, y: h.y }, L(`hit${n}`), 26 + n * 6, '#ffd43b', 46);
-          if (n === 1) {
+          if (n === 1 && !alone) {
             hint('dog');
             if (s.bite === 'ready') ctx.teach?.('dog', controls.spot('pet'));
           }
@@ -451,11 +482,11 @@ export function createMishapScene(
     if (done) return;
     now = at;
     fx.tick(now);
-    controls.only = phase === 'side' ? ['attack', 'pet'] : ['attack'];
+    controls.only = phase === 'side' && !alone ? ['attack', 'pet'] : ['attack'];
     controls.stickless = phase !== 'drag' && phase !== 'side' && phase !== 'near';
-    controls.read(input, { bomb: false, pet: phase === 'side', aim: true }, now);
+    controls.read(input, { bomb: false, pet: phase === 'side' && !alone, aim: true }, now);
     const c = controls.take();
-    kept = { hit: kept.hit || c.attackPressed, dog: kept.dog || c.pet };
+    kept = { hit: kept.hit || c.attackPressed, dog: kept.dog || (c.pet && !alone) };
     if (now < frozen) return;
     t += dt;
     const taken = kept;
@@ -488,7 +519,16 @@ export function createMishapScene(
         if (s.end === 'landed') enter('home');
         return;
       case 'sunk':
+        if (falls >= (plan.lives ?? Infinity)) {
+          if (age < 1100) return;
+          enter('lost');
+          setOverPlace({ ground: 'shore', sea: 0.7 });
+          return speak('lost', 112, 168, 4000);
+        }
         if (age > 1200 || (age > 500 && taken.hit)) retry();
+        return;
+      case 'lost':
+        if (age > 3400 || (age > 1200 && taken.hit)) finish();
         return;
       case 'home':
         return home(age, taken.hit);
@@ -509,7 +549,7 @@ export function createMishapScene(
       shake = { at: now, k: 7 };
       fx.ring('splash');
       fx.ring('great', 3);
-      fx.word({ x: 180, y: 480 }, L('carp'), 38, '#ffd43b', 0);
+      fx.word({ x: 180, y: 480 }, L(mine('carp')), 38, '#ffd43b', 0);
       speak('pier', 180, 176, 3200);
     }
     if (homed === 2 && q > 5700) {
@@ -521,6 +561,12 @@ export function createMishapScene(
 
   // ── 그리기 ──────────────────────────────────────────
 
+  const fishLook = { k: kind.k, oar: soft > 0 };
+  /** 함께 탄 녀석이 있으면 배에 앉힌다 */
+  const aboard = (dog: { face: number; hop: number }) =>
+    alone ? {} : { dog: { ...dog, ...(mate && { look: mate }) } };
+
+  const sank = () => phase === 'sunk' || phase === 'lost';
   /** 배 옆의 말풍선 자리. 줄을 가리지 않게 넓은 쪽으로 비킨다 */
   function besideBoat() {
     const run = phase === 'launch' ? ease((t - since) / 900) : 1;
@@ -536,12 +582,14 @@ export function createMishapScene(
     g.translate(Math.sin(now * 0.9) * q, Math.cos(now * 1.1) * q - lift);
     const homing = phase === 'home' && t - since > HOME_AT;
     if (homing) harbor(g, view);
-    else if (phase === 'side' || phase === 'home' || (phase === 'sunk' && sunkIn === 'side'))
+    else if (phase === 'side' || phase === 'home' || (sank() && sunkIn === 'side'))
       sideView(g, view);
     else if (phase === 'fish' || phase === 'gone' || phase === 'let') pond(g, view);
     else river(g, view);
     if (homing) fx.over(g);
     g.restore();
+    // 노을이 배를 저어 건지러 온다
+    if (phase === 'lost') drawNoeulBoat(g, -60 + 150 * ease((t - since) / 700), 226, now);
     if (say && now < say.until)
       drawBubble(g, say.text, say.x ?? besideBoat().x, say.x === null ? besideBoat().y : say.y, {
         x: 0,
@@ -549,16 +597,33 @@ export function createMishapScene(
         w: view.width,
         h: view.height,
       });
-    if (tip && now < tip.until && phase !== 'sunk') textAt(g, tip.text, 180, 60, 22, '#3b2a1e');
+    if (plan.lives && phase !== 'home') {
+      // 몇 번 더 뒤집혀도 되는지
+      const left = Math.max(0, plan.lives - falls);
+      textAt(
+        g,
+        `${L('lives')} ${'●'.repeat(left)}${'○'.repeat(plan.lives - left)}`,
+        180,
+        24,
+        16,
+        '#3b2a1e',
+      );
+    }
+    if (tip && now < tip.until && !sank()) textAt(g, tip.text, 180, 60, 22, '#3b2a1e');
     if (phase === 'drag' || phase === 'side' || phase === 'near') buttons(g);
   }
   function buttons(g: Ctx) {
     const onSide = phase === 'side';
     controls.draw(g, {
       attack: { on: phase !== 'near', title: L(onSide ? 'oar' : 'pull') },
-      ...(onSide && {
-        pet: { on: s.bite === 'ready', title: '🐶', ...(s.bite === 'rest' && { left: 0.99 }) },
-      }),
+      ...(onSide &&
+        !alone && {
+          pet: {
+            on: s.bite === 'ready',
+            title: mate?.emoji ?? '🐶',
+            ...(s.bite === 'rest' && { left: 0.99 }),
+          },
+        }),
     });
   }
   /** 낚시할 때는 가까이서 본다. 튀어 나가면 물러선다 */
@@ -691,20 +756,26 @@ export function createMishapScene(
       if (y < view.height + 60) {
         drawNoeulBoat(g, 316, y, now);
         if (y > 40 && y < 430)
-          drawBubble(g, L('say.master'), 292, y - 40, { x: 0, y: 0, w: W, h: view.height });
+          drawBubble(g, L(mine('say.master')), 292, y - 40, { x: 0, y: 0, w: W, h: view.height });
       }
     }
-    const tired = 1 - d.tired / 100;
+    const tired = 1 - d.tired / kind.tired;
     const f = fishAt();
-    const drawn = phase === 'sunk' ? ease(age / 900) : 0;
+    const drawn = phase === 'lost' ? 1 : phase === 'sunk' ? ease(age / 900) : 0;
     const by = BOAT_Y - AHEAD + (launching ? (1 - run) * 190 : 0) - drawn * 260;
     const fy = by + nearing * 220;
     const fx0 = launching ? 180 : f.x + nearing * 70;
-    drawBeast(g, fx0, fy, { turn: f.turn * (1 - nearing), tired, beat }, now);
+    drawBeast(
+      g,
+      fx0,
+      fy,
+      { turn: f.turn * (1 - nearing), tired, beat, k: kind.k, oar: soft > 0 },
+      now,
+    );
     const x = launching ? 180 : d.x;
     const y = launching ? DOCK.y + (BOAT_Y - DOCK.y) * run : BOAT_Y;
-    if (phase === 'sunk') {
-      drawCapsized(g, Math.max(110, Math.min(236, x)), y - 40, now);
+    if (sank()) {
+      drawCapsized(g, Math.max(110, Math.min(236, x)), y - 40, now, alone ? null : mate);
       fx.over(g);
       g.restore();
       return;
@@ -723,7 +794,7 @@ export function createMishapScene(
         spray: ((pull ? 1 : 0.35) + (raged ? 0.15 : 0)) * run * (1 - nearing),
         rod: bend,
         back: true,
-        dog: { face: way, hop: bark ? Math.abs(Math.sin(now / 80)) * 6 : 0 },
+        ...aboard({ face: way, hop: bark ? Math.abs(Math.sin(now / 80)) * 6 : 0 }),
       },
       now,
     );
@@ -732,7 +803,7 @@ export function createMishapScene(
       drawLine(g, { x: x + tp.x, y: y + tp.y }, { x: fx0, y: fy + 30 }, pull ? 1 : 0.15);
     }
     if (bark && Math.abs(next.gap - d.x) > 24)
-      textAt(g, L('bark'), d.x + way * 46, BOAT_Y - 50, 20, '#3b2a1e');
+      textAt(g, plan.pet?.sound ?? L('bark'), d.x + way * 46, BOAT_Y - 50, 20, '#3b2a1e');
     fx.over(g);
     g.restore();
   }
@@ -750,8 +821,8 @@ export function createMishapScene(
     g.scale(ZOOM, ZOOM);
     g.translate(-HULL.x, -HULL.y);
     const h = headAt();
-    if (phase === 'sunk') {
-      drawCapsized(g, HULL.x, HULL.y - 30, now);
+    if (sank()) {
+      drawCapsized(g, HULL.x, HULL.y - 30, now, alone ? null : mate);
       fx.over(g);
       return g.restore();
     }
@@ -762,7 +833,7 @@ export function createMishapScene(
         g.save();
         g.translate(h.x, h.y);
         g.rotate(0.15);
-        drawCarp(g, 0, 6 + Math.sin(now / 300) * 3, 150, 0);
+        drawCarp(g, 0, 6 + Math.sin(now / 300) * 3, 150 * kind.k, 0);
         g.restore();
         return;
       }
@@ -777,6 +848,7 @@ export function createMishapScene(
             hurt: true,
             gape: 0.8,
             bitten: false,
+            ...fishLook,
           },
           now,
         );
@@ -794,6 +866,8 @@ export function createMishapScene(
             hurt: false,
             gape: s.mode === 'ram' ? 1 : 0.4 + Math.sin(now / 160) * 0.3,
             bitten: s.bite === 'rest' && s.rest === 2,
+            ...fishLook,
+            ...(mate && { mate }),
           },
           now,
         );
@@ -811,12 +885,11 @@ export function createMishapScene(
           oar: { face, swing: over ? 0 : swing < 1 ? Math.max(0.01, swing) : 0 },
           look: Math.cos(face),
           back: Math.sin(face) < -0.6,
-          ...(!(s.bite === 'rest' && s.rest === 2 && s.mode === 'up') && {
-            dog: {
+          ...(!(s.bite === 'rest' && s.rest === 2 && s.mode === 'up') &&
+            aboard({
               face: Math.cos(s.angle) >= 0 ? 1 : -1,
               hop: s.mode === 'boil' || over ? Math.abs(Math.sin(now / 80)) * 6 : 0,
-            },
-          }),
+            })),
         },
         now,
       );
@@ -856,22 +929,19 @@ export function createMishapScene(
         x: 180,
         y: y + bob,
         k: 1.7,
-        sunk: 1,
+        sunk: kind.sunk,
         spray: 0.12 * (1 - k),
         cracks: 0,
         arms: q > 2300,
       },
       now,
     );
-    drawCarp(g, 180, y + bob + 54, 214, q > 2300 ? now / 160 : 0);
-    drawPupOn(g, 226, y + bob + 34);
+    drawCarp(g, 180, y + bob + 54, kind.len, q > 2300 ? now / 160 : 0);
+    if (!alone) drawMate(g, 226, y + bob + 34, now, 0.32, { face: -1, sit: true }, mate);
     if (q < 350) {
       g.fillStyle = `rgba(20,24,40,${1 - q / 350})`;
       g.fillRect(-60, -60, W + 120, view.height + 120);
     }
-  }
-  function drawPupOn(g: Ctx, x: number, y: number) {
-    drawPup(g, 'pup', x, y, now, { face: -1, k: 0.32, bare: true, sit: true });
   }
 
   setOverPlace({ ground: 'shore', sea: 0.7 });

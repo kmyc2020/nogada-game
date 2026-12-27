@@ -76,6 +76,9 @@ export function itemSources(data: GameData, itemId: string): { emoji: string; na
       ),
     ),
   );
+  // 낚시하다 끌려가서 건진 것(M9-83)은 어느 자리에서나
+  if (Object.values(fishing.mishap?.who ?? {}).some((w) => w.item === itemId))
+    add(fishing.emoji, [fishing]);
   add(
     mining.emoji,
     mining.layers.filter((l) =>

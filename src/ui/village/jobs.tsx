@@ -504,8 +504,16 @@ export function JobsProvider(props: {
       else if (g.hit) cheers.push(`🎯 ${text.village.plates.guestHit(name)}`);
     }
     cheers.push(...firstLine(data, done), ...fameLines(events));
+    // 끌려가는 배에서 이기고 받은 구경값(M9-83)
+    const purse = done.jobId === data.jobs.fishing.id && done.money;
     setSummary({
       ...base,
+      ...(purse && {
+        details: [
+          { label: t.resultPay, value: formatMoney(purse), testid: 'round-pay' },
+          ...base.details,
+        ],
+      }),
       ...(cheers.length > 0 && { cheers }),
       legend: legendLines(data, events, done.omen),
       jobId: done.jobId,
@@ -530,6 +538,7 @@ export function JobsProvider(props: {
       r,
       {
         nothing: t.resultNothing,
+        ...(r.mishap && r.mishap.end !== 'let' && { tip: t.mishap[r.mishap.end] }),
         details: [
           { label: t.resultCasts, value: r.casts, testid: 'round-casts' },
           {

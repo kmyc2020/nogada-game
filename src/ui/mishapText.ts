@@ -1,4 +1,6 @@
 /** 끌려가는 배 첫 판(M9-83)의 글 */
+import { common, how } from './howText';
+
 const labels: Record<string, string> = {
   pull: '당겨!',
   oar: '노!',
@@ -28,6 +30,29 @@ const labels: Record<string, string> = {
   'say.lost': '살았으면 됐네. 노는 두고 왔나?',
   'say.let': '잘했네. 저건 놓는 거야. …한 번쯤은 잡아 보고 싶었지만.',
 };
+
+/** 진짜 낚시에서 터졌을 때 더하는 글(M9-83 ②). 놈마다 다른 말은 이름 뒤에 `.누구`를 붙인다 */
+const byWho: Record<string, string> = {
+  lives: '남은 기회',
+  'carp.small': '팔뚝만 한 잉어!',
+  'carp.big': '나만 한 잉어!',
+  'say.master.small': '어이, 뭘 물었기에 배가 뛰나?',
+  'say.master.big': '그놈 크다! 바위 조심하게!',
+  'say.master.brother': '터줏대감네 아우다! 성질이 더 급하네!',
+  'say.pier.small': '허, 낚시가 아니라 사냥이구먼.',
+  'say.pier.big': '자네만 하네. 누가 누굴 잡은 겐가?',
+  'say.pier.brother': '형님이 보고 웃겠구먼.',
+};
+
+const { 'how.fish': _f, 'how.fish.pc': _p, ...lessons } = how.mishap;
+/** 나루 낚시의 글에 얹는 것. 끌려가는 판의 글은 앞에 `m.`을 붙이고, 설명에는 함께 다니는 펫을 부른다 */
+export const mishapLabels: Readonly<Record<string, string>> = Object.fromEntries([
+  ...Object.entries({ ...labels, ...byWho }).map(([k, v]) => [`m.${k}`, v]),
+  ...Object.entries({ ...common, ...lessons }).map(([k, v]) => [
+    k,
+    v.replace('강아지를', '함께 온 펫을'),
+  ]),
+]);
 
 export const mishapText = {
   title: '평범한 낚시',
