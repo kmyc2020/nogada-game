@@ -8,7 +8,7 @@ import { drawBubble } from '../../world/art';
 import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { box, buttonPad, ease, ribbon, write, type Btn, type Ctx } from '../fair/frame';
+import { box, buttonPad, ease, ribbon, words, write, type Btn, type Ctx } from '../fair/frame';
 import { drawPoint, drawTeach, skipButton } from '../fair/teach';
 import { createFx } from '../horde/fx';
 import {
@@ -85,7 +85,7 @@ const RING_MS = 380;
 const INK = '#3b2a1e';
 
 export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Scene<SawResult> {
-  const L = (key: string) => ctx.labels[key] ?? key;
+  const L = words(ctx.labels);
   const calm = isCalm();
   const fx = createFx();
   const pad = buttonPad();
@@ -302,7 +302,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
           w: 150,
           h: 64,
           label: L('hold'),
-          sub: '●'.repeat(s.holds.me),
+          sub: L('times', { n: s.holds.me }),
           tone: 'warn',
           press: grab,
         },
@@ -695,6 +695,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
       const me = s.turn === 'me' && phase !== 'cut' ? true : phase === 'cut' && cut.side === 'me';
       textAt(g, L(me ? 'me' : 'him'), 180, 30, 24, me ? '#2f6f8f' : '#a8743a');
       if (won < s.round && !learning) ribbon(g, L('goal'), 52);
+      if (!learning) counts(g);
     } else if (phase === 'fall' || phase === 'end') {
       const win = s.winner === 'me';
       textAt(g, L(win ? 'iwin' : 'ilose'), 180, 56, 38, win ? '#e59a00' : '#d43d3d');
@@ -727,6 +728,24 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     }
     if (tip && !over) drawTeach(g, tip, { x: 180, y: 497 });
     if (learning) teach(g);
+  }
+  /** 꽉 잡기가 서로 몇 번 남았는지. 아낄지 쓸지는 이것을 보고 정한다 */
+  function counts(g: Ctx) {
+    const tag = (x: number, key: string, n: number) => {
+      box(g, x, 86, 160, 28, n > 0 ? '#fff6e0' : '#d9cdb8', n > 0 ? '#f08c1a' : '#a8977c', 10);
+      write(g, L(key), x + 12, 100, 15, n > 0 ? INK : '#8a7a62', 'left');
+      write(
+        g,
+        n > 0 ? L('times', { n }) : L('spent'),
+        x + 148,
+        100,
+        15,
+        n > 0 ? '#c25a00' : '#8a7a62',
+        'right',
+      );
+    };
+    tag(14, 'mine', s.holds.me);
+    if (s.round > 1) tag(186, 'his', s.holds.him);
   }
   function teach(g: Ctx) {
     if (phase === 'end') return void drawTeach(g, L('teach.end'), { x: 180, y: 90 });
