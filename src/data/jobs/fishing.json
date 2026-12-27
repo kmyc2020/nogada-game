@@ -10,6 +10,17 @@
     "casts": 5,
     "hours": 1
   },
+  "mishap": {
+    "chance": 0.33,
+    "sure": 3,
+    "who": {
+      "small": { "item": "fish.arm_carp", "share": 0.2, "least": 60 },
+      "big": { "item": "fish.man_carp", "share": 0.4, "least": 200 },
+      "master": { "item": "fish.boat_carp", "share": 1, "least": 600 },
+      "brother": { "item": "fish.boat_carp", "share": 0.4, "least": 300 },
+      "friend": { "item": "fish.arm_carp", "share": 0, "least": 0 }
+    }
+  },
   "params": {
     "castCycleSec": 1.4,
     "biteWaitSec": [1.5, 4.5],

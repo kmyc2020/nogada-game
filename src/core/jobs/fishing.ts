@@ -15,6 +15,7 @@ import { computeStats, statValue } from '../progression';
 import { canLand, isGreat, rollFind, type Find } from '../rarity';
 import { deriveRng } from '../rng';
 import type { GameState } from '../state';
+import { mishapFor, mishapValid, type FishingMishap, type MishapDone } from './mishap';
 import { palsFor, palUses, type Pal } from './pal';
 import { STAT } from '../statIds';
 import { hoursLeftOf } from '../time';
@@ -82,6 +83,8 @@ export interface FishingPlan {
   twin?: true;
   /** 놓친 고기를 물어 오는 펫(M8-08e) */
   pals: Pal[];
+  /** 낚시하다 터지는 사고(M9-83) */
+  mishap?: FishingMishap;
 }
 
 export interface FishingCatch {
@@ -107,6 +110,8 @@ export interface FishingResult {
   bait?: string | null;
   /** 던지지 않고 밑밥으로 뿌린 차례들(M8-07d) */
   chums?: number[];
+  /** 사고가 터졌으면 어떻게 끝났는지(M9-83) */
+  mishap?: MishapDone;
 }
 
 export const EMPTY_FISHING_RESULT: FishingResult = {
@@ -128,7 +133,10 @@ export function fishingPlanFor(
   if (!active || active.jobId !== config.id) return null;
   const { zoneId, day, hour, dark } = active;
   const plan = makeFishingPlan(state, data, zoneId, day, hour, bait, dark);
-  return active.night || dark ? { ...plan, night: true } : plan;
+  if (active.night || dark) return { ...plan, night: true };
+  // 전설을 노리는 판에는 끼어들지 않는다
+  const mishap = isGreat(plan.find?.grade) ? undefined : mishapFor(state, data, plan.casts.length);
+  return mishap ? { ...plan, mishap } : plan;
 }
 
 /** 노을의 밤배(M8-07e): 해가 진 뒤 하루에 한 번, 시간을 쓰지 않고 낚시 한 판을 더 한다 */
@@ -518,6 +526,8 @@ export function checkFishingResult(plan: FishingPlan, result: unknown): FishingR
     if (c.itemId === plan.find?.itemId) taken = true;
     last = index;
   }
+  const at = catches.map((c) => (c as FishingCatch).castIndex);
+  if (!mishapValid(plan, casts, at, r.mishap)) return bad('일어날 수 없는 사고');
   return { ok: true };
 }
 

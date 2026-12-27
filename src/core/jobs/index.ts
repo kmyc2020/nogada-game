@@ -14,6 +14,7 @@ import {
   type FishingPlan,
   type FishingResult,
 } from './fishing';
+import { mishapPurse, mishapStats } from './mishap';
 import {
   checkMiningResult,
   miningPlanFor,
@@ -122,7 +123,12 @@ const fishing: JobRules = {
     if (bait !== null && !canUseBait(state, data, bait)) return null;
     const plan = fishingPlanFor(state, data, bait);
     if (!plan || !checkFishingResult(plan, result).ok) return null;
-    const items = fishingRewards(plan, result as FishingResult);
+    const { mishap: end } = result as FishingResult;
+    // 배가 뒤집히면 이 판에서 낚은 것을 놓친다
+    const items = end?.end === 'lost' ? new Map() : fishingRewards(plan, result as FishingResult);
+    const { who } = plan.mishap ?? {};
+    const big = who && (end?.end === 'won' || end?.end === 'visit') ? who : null;
+    if (big) items.set(data.jobs.fishing.mishap.who[big].item, 1);
     const { zoneId, day, hour } = state.jobs.active!;
     // 귀한 고기 미끼는 전설을 낚았을 때만, 가짜 미끼는 줄이 끊어졌을 때만 닳는다(M8-07f, M8-09a)
     const def = bait ? baitDef(data, bait)! : null;
@@ -133,7 +139,8 @@ const fishing: JobRules = {
         : !def!.lose || (result as FishingResult).broke > 0);
     return {
       items,
-      money: 0,
+      money: big ? mishapPurse(state, data, big) : 0,
+      stats: mishapStats(state, end),
       ...(spent && {
         consume: new Map([[bait, 1]]),
         consumeFilter: (lot: Lot) => usableLot(data, lot),

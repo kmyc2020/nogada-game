@@ -880,6 +880,42 @@
     "tags": ["sea", "isle", "rare"]
   },
   {
+    "id": "fish.arm_carp",
+    "name": "팔뚝만 한 잉어",
+    "emoji": "🐟",
+    "color": "#c98a3a",
+    "category": "fish",
+    "basePrice": 150,
+    "volume": 3,
+    "tags": ["sea", "rare"],
+    "wild": true,
+    "note": "배를 끌고 달아날 만큼 힘이 좋은 잉어. 물통 속에서도 펄떡거린다"
+  },
+  {
+    "id": "fish.man_carp",
+    "name": "사람만 한 잉어",
+    "emoji": "🐟",
+    "color": "#b5722a",
+    "category": "fish",
+    "basePrice": 700,
+    "volume": 6,
+    "tags": ["sea", "rare"],
+    "wild": true,
+    "note": "나란히 서면 키를 재 보고 싶어지는 잉어. 물통 두 개를 이어 담았다"
+  },
+  {
+    "id": "fish.boat_carp",
+    "name": "배만 한 잉어",
+    "emoji": "🐟",
+    "color": "#e0a92e",
+    "category": "fish",
+    "basePrice": 5000,
+    "volume": 12,
+    "tags": ["sea", "rare"],
+    "wild": true,
+    "note": "실으면 배가 반쯤 가라앉는다. 이마에 이끼가 자란다"
+  },
+  {
     "id": "fish.tuna",
     "name": "다랑어",
     "emoji": "🐟",

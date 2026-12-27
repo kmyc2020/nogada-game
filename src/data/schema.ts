@@ -913,6 +913,15 @@ export const fishingSchema = z.strictObject({
     casts: z.number().int().positive(),
     hours: z.number().int().positive(),
   }),
+  /** 끌려가는 배(M9-83, 손으로 정한 목표): `chance` 한 판에 터질 확률, `sure` 이만큼 그냥 지났으면 반드시, `who` 무는 놈마다 얻는 것과 구경값(하루 벌이의 `share`, 적어도 `least`냥) */
+  mishap: z.strictObject({
+    chance: ratio,
+    sure: count,
+    who: z.record(
+      z.enum(['small', 'big', 'master', 'brother', 'friend']),
+      z.strictObject({ item: contentId, share: ratio, least: z.number().int().nonnegative() }),
+    ),
+  }),
   /** 미니게임 판정 수치(던지기 주기, 입질 대기, 건드림 횟수, 이른 챔질 때 입질이 늦어지는 시간(`earlyPressDelaySec`), 장력 증감, 안전 구간, 진행 속도, 느슨함 허용 시간, 고기가 당기는 세기(`pullPerPowerPerSec`, 힘 1당)·잠잠한 시간(`pullCalmSec`)·당기는 시간(`pullSurgeSec`), 큰 고기 감속(`progressSlowPerPower`)). 구간 값은 `[최소, 최대]` */
   params: z.strictObject({
     /** 던지기 힘 게이지가 한 번 오르내리는 시간(초) */
