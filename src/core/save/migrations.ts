@@ -837,6 +837,19 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 76 },
     folk: { who: {}, tree: null },
   }),
+  // v76 → v77: 두목을 이미 이겼다면 옷장에 넣되 저절로 입히지 않는다.
+  76: (s) => {
+    const { doors } = s.fields as { doors: Record<string, number> };
+    return {
+      ...s,
+      meta: { ...(s.meta as object), saveVersion: 77 },
+      outfit: {
+        ...(s.outfit as object),
+        guise: null,
+        guises: (doors['door.bandit_chief'] ?? 0) > 0 ? ['bandit'] : [],
+      },
+    };
+  },
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

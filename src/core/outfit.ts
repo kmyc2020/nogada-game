@@ -61,6 +61,7 @@ export interface HeroWear {
 }
 export function heroWear(state: GameState, data: GameData, robe: boolean): HeroWear {
   const { hat, top, feet } = state.outfit.worn;
+  if (state.outfit.guise === 'bandit') return { shirt: '#4a4038', trim: '#302824' };
   const body = outfitOf(data, top)?.look;
   return {
     robe,

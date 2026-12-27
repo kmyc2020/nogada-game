@@ -40,6 +40,7 @@ export type Action =
   /** 일옷 한 가지를 사서 바로 입는다(M9-20b) */
   | { type: 'outfit/buy'; setId: string; part: OutfitPart }
   /** 가진 것을 한 번에 갈아입는다. null이면 모두 벗는다 */
+  | { type: 'outfit/guise'; guise: 'bandit' | null }
   | { type: 'outfit/wear'; setId: string | null }
   | { type: 'outfit/auto'; on: boolean }
   /** 무기 종류마다 갈래를 고른다. 언제든 바꾼다(M9-20b) */

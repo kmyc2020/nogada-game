@@ -1,4 +1,5 @@
 /** M9-109: 도적 옷 첫 판. 옷을 입고 문 앞에 서면 문이 열리고 절을 받는다. 달아나기부터 열면 쫓기고 솥뚜껑이 울린다 */
+import { waitForMinigame } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 interface Seen {
@@ -37,4 +38,30 @@ test('달아나기부터 열면 쫓기고, 치면 솥뚜껑이 울린다', async
   await expect.poll(async () => (await look(page))?.mode ?? null).toBe('run');
   await page.keyboard.press('Space');
   await expect.poll(async () => (await look(page))!.lidReady, { intervals: [50] }).toBe(false);
+});
+
+test('일옷 위에 걸치고 벗는다. 이끼 늪에서 옷을 입고 들어가면 바로 잠입한다', async ({ page }) => {
+  await page.goto('./?test=1&try=wear');
+  await page.getByTestId('tab-wear').click();
+  const button = page.getByTestId('guise');
+  const outfit = () => page.evaluate(() => window.__nogadaTest!.getState().outfit);
+  const before = await outfit();
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await outfit()).toEqual({ ...before, guise: 'bandit' });
+  await button.click();
+  expect(await outfit()).toEqual(before);
+  await page.goto('./?test=1&how=0&try=field.mask');
+  await waitForMinigame(page, 'field.walk');
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', /이끼 늪/);
+  await page.keyboard.down('KeyA');
+  await expect.poll(async () => (await look(page))?.worn).toBe(true);
+  await page.keyboard.up('KeyA');
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', '도적 옷');
+  await page.getByTestId('play-pause').click();
+  await page.getByTestId('play-finish').click();
+  await expect(page.getByTestId('play')).toHaveAttribute('aria-label', /이끼 늪/);
+  const s = await page.evaluate(() => window.__nogadaTest!.getState());
+  expect(s.stats['mask.day']).toBe(s.clock.day);
+  expect(s.outfit.guise).toBe('bandit');
 });

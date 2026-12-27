@@ -77,6 +77,8 @@ import {
 import { BARREL, clings, RUN, type RunEvent } from './run';
 
 export interface MaskPlan {
+  /** 본편에서는 이미 옷을 걸쳤고 들키면 이 날의 잠입은 끝난다. */
+  dressed?: boolean;
   seed: string;
   field: FieldDef;
   from: 'start' | 'room' | 'run';
@@ -111,6 +113,7 @@ export function createMaskScene(plan: MaskPlan, ctx: SceneContext<MaskResult>): 
   Object.assign(controls, { roaming: true, strides: true, strip: false });
   const fx = createFx();
   const s = openMask(plan.from);
+  if (plan.dressed) s.worn = true;
   let view: StageView = { width: 360, height: 640 };
   let now = 0;
   let done = false;
@@ -146,9 +149,9 @@ export function createMaskScene(plan: MaskPlan, ctx: SceneContext<MaskResult>): 
     ms: Math.round(now),
     bows: s.bows,
     throws: s.throws,
-    lid: s.lid,
+    lid: plan.dressed ? done && s.mode === 'meet' : s.lid,
   });
-  if (plan.from === 'start') hint('wear');
+  if (plan.from === 'start') hint(plan.dressed ? 'den' : 'wear');
   if (plan.from === 'run') restart(s, rng);
 
   // ── 한 걸음 ──────────────────────────────────────────
@@ -353,6 +356,11 @@ export function createMaskScene(plan: MaskPlan, ctx: SceneContext<MaskResult>): 
         fx.cloud(me, 26);
         return;
       case 'land':
+        if (plan.dressed) {
+          done = true;
+          ctx.finish(result());
+          return;
+        }
         jolt(8);
         fx.ring('thud');
         dusty(LAND, 24);

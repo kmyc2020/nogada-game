@@ -1244,6 +1244,11 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     }
     ctx.emit({ type: 'flick/prize', first, item: full ? null : item, full });
   },
+  'outfit/guise': (draft, { guise }, ctx) => {
+    if (draft.jobs.active || draft.fields.out) return ctx.reject('job-in-progress');
+    if (guise !== null && !draft.outfit.guises.includes(guise)) return ctx.reject('tool-not-owned');
+    draft.outfit.guise = guise;
+  },
   'spa/heard': (draft) => {
     draft.pets.spa += 1;
   },
@@ -1436,6 +1441,17 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       return ctx.reject('not-enough-time');
     if (data.fieldById[to]) {
       if (!isUnlocked(ctx.before, data, data.fieldById[to].unlock)) return ctx.reject('locked');
+      // 잠입은 성공해도 쫓겨나도 들어온 이끼 늪 길목에서 끝난다.
+      if (
+        to === 'field.den' &&
+        draft.outfit.guise === 'bandit' &&
+        draft.outfit.guises.includes('bandit')
+      ) {
+        if (draft.stats['mask.day'] === draft.clock.day) return ctx.emit({ type: 'guise/used' });
+        draft.stats['mask.day'] = draft.clock.day;
+        passMinutes(draft, data, crossMinOf(draft, data, to));
+        return ctx.emit({ type: 'guise/enter' });
+      }
       return crossTo(draft, ctx, to);
     }
     const from = draft.player.regionId;
@@ -1521,6 +1537,10 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (fury) draft.fields.furies[doorId] = (before.fields.furies[doorId] ?? 0) + 1;
     if (won) {
       draft.fields.doors[doorId] = draft.clock.day;
+      if (doorId === 'door.bandit_chief' && !draft.outfit.guises.includes('bandit')) {
+        draft.outfit.guises.push('bandit');
+        ctx.emit({ type: 'guise/found' });
+      }
       // 숲의 주인은 졌다. 다시 나올 때는 멀쩡하다(M9-98)
       if (field.owner?.door === doorId)
         draft.fields.wild[field.id] = {

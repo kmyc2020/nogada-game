@@ -585,7 +585,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     [],
   );
   const spot = secret && Object.values(data.fieldById).find((f) => f.spawn === f.secrets[0]?.at);
-  const fieldId = (spot || near?.field)?.id ?? props.fieldId;
+  const disguised = props.fieldId === 'field.mask';
+  const fieldId = disguised ? 'field.mossbog' : ((spot || near?.field)?.id ?? props.fieldId);
   const trade = fieldId?.startsWith('road') ? fieldId.slice('road.'.length) : null;
   const field = data.fieldById[fieldId ?? ''] ?? data.fields.fields[0]!;
   const [round, setRound] = useState(0);
@@ -614,6 +615,11 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
           : null;
     const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
     const ready = outForWalk(data, field, outfit);
+    if (disguised) {
+      ready.fields.doors['door.bandit_chief'] = ready.clock.day;
+      ready.outfit.guises = ['bandit'];
+      ready.outfit.guise = 'bandit';
+    }
     // 높은 산은 눈 오는 날에 가 본다
     const { clock, meta } = ready;
     while (field.high && peakWeatherOn(data, meta, clock.day).id !== 'weather.snow') clock.day += 1;
@@ -685,6 +691,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     <GameContext.Provider value={context}>
       {!ended && (
         <FieldScreen
+          arrive={disguised ? 'field.den' : null}
           brim={/^(burst|mates\.6)/.test(props.fieldId ?? '')}
           key={round}
           covered={false}

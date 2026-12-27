@@ -19,6 +19,7 @@ const labels: Record<string, string> = {
   under: '쏙!',
   clang: '우지끈!',
   hush: '쉿…',
+  'tip.den': '소굴 안에서 달래의 솥뚜껑을 찾아요',
   'tip.wear': '입어 보세요',
   'tip.fetch': '강아지가 옷을!',
   'tip.hum': '에헴 하면 또 절해요',
@@ -57,6 +58,14 @@ const labels: Record<string, string> = {
 
 export const maskText = {
   title: '도적 옷',
+  found: '자루에서 도적 옷을 찾았어요! 옷장에서 걸쳐 보세요.',
+  wear: '도적 옷 걸치기',
+  remove: '도적 옷 벗기',
+  about: '일옷 위에 걸치고 이끼 늪에서 도적 소굴로 가면 하루 한 번 몰래 들어가요.',
+  used: '오늘은 이미 다녀왔어요. 싸우려면 옷장에서 도적 옷을 벗어요.',
+  caught: '들켰어요! 소굴 밖으로 쫓겨났어요.',
+  left: '소굴에서 나왔어요.',
+
   help: '이동: 스틱 또는 WASD · 달리기: Shift 꾹 · 구르기: Shift 톡 · 입기·에헴·집기: E · 인사: 그림 단추 또는 ← ↓ → · 뎅!: 클릭 또는 Space',
   labels,
   done: '솥뚜껑을 찾아왔다!',

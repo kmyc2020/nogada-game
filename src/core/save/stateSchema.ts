@@ -193,6 +193,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     fused: z.record(z.string(), z.string()),
   }),
   outfit: z.strictObject({
+    guise: z.nullable(z.literal('bandit')),
+    guises: z.array(z.literal('bandit')).check(z.maxLength(1)),
     owned: z.array(z.string()),
     worn: z.strictObject({
       hat: z.optional(z.string()),

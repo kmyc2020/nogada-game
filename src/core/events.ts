@@ -157,6 +157,9 @@ export type GameEvent =
   | { type: 'gear/repaired'; toolId: string; price: number; byHand?: boolean; keen?: boolean }
   | { type: 'gear/broke'; toolId: string }
   | { type: 'outfit/bought'; setId: string; part: OutfitPart; price: number }
+  | { type: 'guise/found' }
+  | { type: 'guise/enter' }
+  | { type: 'guise/used' }
   | { type: 'outfit/worn'; setId: string | null }
   | { type: 'gear/pathed'; pathId: string }
   /** 갈래가 한 단 자랐다 */

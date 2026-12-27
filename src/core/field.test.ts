@@ -15,6 +15,9 @@ import {
 import { fieldTripFor } from './fieldPlan';
 import { foodValue, addPet } from './pets';
 import { statValue } from './progression';
+import { outfitEffects } from './outfit';
+import { MIGRATIONS } from './save/migrations';
+import { makeSaveFile, readSaveText, saveFileToJson } from './save';
 import { reduce } from './reducer';
 import { itemCount } from './selectors';
 import { createInitialState, type GameState } from './state';
@@ -363,6 +366,54 @@ describe('숲길로 옆 마을까지 (M8-08b)', () => {
     return s;
   };
   const from = (to: string): Action => ({ type: 'field/enter', to, foods: [], bombs: 0 });
+
+  it('첫날 소굴 두목을 꺾고 돌아와 일옷 위에 걸치면 하루 한 번 잠입한다', () => {
+    const start = trader();
+    const dress: Action = { type: 'outfit/guise', guise: 'bandit' };
+    expect(no(start, dress)).toBe('tool-not-owned');
+    const path = [enter(), go(flat.id), go('field.mossbog')];
+    const den = run(start, ...path, go('field.den'));
+    expect(den.fields.out?.at).toBe('field.den');
+    const beat = run(den, {
+      type: 'field/door',
+      door: 'door.bandit_chief',
+      result: won(den.fields.out!.hp),
+    });
+    expect(beat.outfit.guises).toEqual(['bandit']);
+    expect(beat.outfit.guise).toBeNull();
+    const town = run(beat, go('field.mossbog'), go(flat.id), go(bamboo.id), go(home));
+    const dressed = run(town, dress);
+    expect(outfitEffects(dressed, data)).toEqual(outfitEffects(town, data));
+    expect(run(dressed, { type: 'outfit/guise', guise: null }).outfit).toEqual(town.outfit);
+    const loaded = readSaveText(saveFileToJson(makeSaveFile(dressed, '1.58.0', 1)), data);
+    expect(loaded).toMatchObject({ ok: true, file: { state: { outfit: { guise: 'bandit' } } } });
+    const bog = run(dressed, ...path);
+    const sneak = act(bog, go('field.den'));
+    expect(sneak.events).toContainEqual({ type: 'guise/enter' });
+    expect(sneak.state.fields.out?.at).toBe('field.mossbog');
+    expect(sneak.state.player.money).toBe(bog.player.money);
+    const again = act(sneak.state, go('field.den'));
+    expect(again.events).toContainEqual({ type: 'guise/used' });
+    expect(again.state.clock).toEqual(sneak.state.clock);
+    const tomorrow = run(sneak.state, { type: 'field/camp' });
+    expect(act(tomorrow, go('field.den')).events).toContainEqual({ type: 'guise/enter' });
+  });
+
+  it('예전 저장에서는 두목을 이긴 사람의 옷장에만 넣는다', () => {
+    for (const day of [0, 1]) {
+      const outfit = { owned: ['wear.fisher/hat'], worn: { hat: 'wear.fisher' }, auto: false };
+      const old = {
+        meta: { saveVersion: 76 },
+        fields: { doors: { 'door.bandit_chief': day } },
+        outfit,
+      };
+      expect(MIGRATIONS[76]!(old).outfit).toEqual({
+        ...outfit,
+        guise: null,
+        guises: day ? ['bandit'] : [],
+      });
+    }
+  });
 
   it('길의 차례는 어느 필드에서 봐도 같고, 샛길은 갈라지는 곳 뒤에 온다', () => {
     const names = (id: string) => roadOf(data, id).map((r) => (r.side ? `(${r.id})` : r.id));

@@ -14,6 +14,7 @@ import type { GameData, OutfitDef, OutfitPart } from '../../data';
 import { drawFigure, HERO, shadow } from '../../gfx/figure';
 import { useGameContext } from '../../store/useGame';
 import { formatMoney } from '../format';
+import { maskText } from '../maskText';
 import { townText } from '../townText';
 import { conditionText, effectText, useSay } from '../village/kit';
 
@@ -44,6 +45,34 @@ function useDress() {
   return (setId: string | null) => rejected(game.dispatch({ type: 'outfit/wear', setId }));
 }
 
+function Guise({ state }: { state: GameState }) {
+  const { game } = useGameContext();
+  const { rejected } = useSay();
+  if (!state.outfit.guises.includes('bandit')) return null;
+  return (
+    <article class="notice stack">
+      <strong>🏴 {maskText.title}</strong>
+      <span class="small">{maskText.about}</span>
+      <button
+        type="button"
+        class="button"
+        data-testid="guise"
+        aria-pressed={!!state.outfit.guise}
+        onClick={() =>
+          rejected(
+            game.dispatch({
+              type: 'outfit/guise',
+              guise: state.outfit.guise ? null : 'bandit',
+            }),
+          )
+        }
+      >
+        {state.outfit.guise ? maskText.remove : maskText.wear}
+      </button>
+    </article>
+  );
+}
+
 export function Wardrobe({ state, data }: { state: GameState; data: GameData }) {
   const { game } = useGameContext();
   const { say, rejected } = useSay();
@@ -56,6 +85,7 @@ export function Wardrobe({ state, data }: { state: GameState; data: GameData }) 
   return (
     <section class="stack" data-testid="wardrobe">
       <p class="muted small center">{t.lead}</p>
+      <Guise state={state} />
       <AutoDress state={state} />
       {data.outfits.map((set) => {
         const job = data.jobById[set.job]!;
@@ -153,6 +183,7 @@ export function Closet({ state, data }: { state: GameState; data: GameData }) {
   return (
     <section class="stack stack--tight" data-testid="closet">
       <h3 class="section-title">👕 {t.closet}</h3>
+      <Guise state={state} />
       {mine.length === 0 ? (
         <p class="muted small">{t.none}</p>
       ) : (

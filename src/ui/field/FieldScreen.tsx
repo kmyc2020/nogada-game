@@ -73,6 +73,8 @@ import { WandererDialog } from './WandererDialog';
 import { AbyssBag, AbyssGate, AbyssPick, TrialNext } from './AbyssDialog';
 import { abyssCombat, abyssOf, boonOffer, wearsRobe } from '../../core/abyss';
 import { hordeFloor } from '../../core/abyssHorde';
+import { maskText } from '../maskText';
+import { withHow } from '../howText';
 import { seedToString } from '../../core/rng';
 import type { HordePlan } from '../../minigames/horde';
 import { hordeText } from '../hordeText';
@@ -304,6 +306,7 @@ export function FieldScreen(props: {
     'map' | 'way' | 'dusk' | 'road' | 'master' | 'hole' | 'pin' | 'note' | { peek: PlanDoor } | null
   >(late ? 'dusk' : null);
   /** 철에만 열리는 길을 가는 중(M9-50b). 숲은 내려 두었다가 그 앞에서 다시 연다 */
+  const [mask, setMask] = useState<{ seed: string; first: boolean } | null>(null);
   const [way, setWay] = useState<WayDef | null>(null);
   /** 방금 파낸 쪽지의 상자(M9-30i) */
   const dugUp = useRef<NoteFound | null>(null);
@@ -387,7 +390,7 @@ export function FieldScreen(props: {
         },
       }
     );
-  }, [v.field, v.day, v.floor, v.boons, props.away, way]);
+  }, [v.field, v.day, v.floor, v.boons, props.away, way, mask]);
   const horde = useMemo(
     () => deepPlan(game.getState(), data, () => setOpen('hole')),
     [v.field, v.day, v.floor, v.boons, v.trial],
@@ -423,6 +426,18 @@ export function FieldScreen(props: {
       else setToast(text.reject[no.reason]);
       return { ok: false, minutesLeft };
     }
+    if (events.some((e) => e.type === 'guise/used')) {
+      setToast(maskText.used);
+      return { ok: false, minutesLeft };
+    }
+    if (events.some((e) => e.type === 'guise/enter')) {
+      from.current = 'field.den';
+      setMask({
+        seed: seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!),
+        first: !before.stats['mask.day'],
+      });
+      return { ok: true, minutesLeft };
+    }
     const settled = events.find((e) => e.type === 'day/settled');
     if (settled?.type === 'day/settled') props.onReport(settled.report);
     if (!after.fields.out)
@@ -436,6 +451,7 @@ export function FieldScreen(props: {
       if (!soon && !racing(after) && isDusk(after, data)) setOpen('dusk');
       // 한꺼번에 온 소식은 한 칸에 모아 서로 덮지 않게 한다
       const news = [
+        events.some((e) => e.type === 'guise/found') ? maskText.found : '',
         ...events.flatMap((e) =>
           e.type === 'field/way-done'
             ? [wayNews(e)]
@@ -566,7 +582,27 @@ export function FieldScreen(props: {
           }}
         />
       )}
-      {!props.away && !way && !horde && (
+      {mask && (
+        <ScenePlayer
+          scene={(s) => s.maskMinigame}
+          plan={{
+            seed: mask.seed,
+            field: data.fieldById['field.den']!,
+            from: 'start',
+            dressed: true,
+          }}
+          labels={withHow(maskText.labels, 'mask', mask.first)}
+          title={maskText.title}
+          help={maskText.help}
+          fluid
+          onFinish={(r) => {
+            setMask(null);
+            setToast(r.lid ? maskText.done : r.throws ? maskText.caught : maskText.left);
+            if (isDusk(game.getState(), data)) setOpen('dusk');
+          }}
+        />
+      )}
+      {!props.away && !way && !horde && !mask && (
         <ScenePlayer
           key={sceneKey}
           scene={(s) => s.fieldMinigame}

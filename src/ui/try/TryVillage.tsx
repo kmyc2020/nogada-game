@@ -905,6 +905,8 @@ const PRESETS: Record<string, Preset> = {
     prepare(s) {
       s.player.gradeId = 'grade.g5';
       s.player.money = 200_000;
+      s.fields.doors['door.bandit_chief'] = s.clock.day;
+      s.outfit.guises = ['bandit'];
       s.outfit.owned = ['hat', 'top', 'feet'].map((x) => `wear.fisher/${x}`);
       s.outfit.worn = { hat: 'wear.fisher', top: 'wear.fisher', feet: 'wear.fisher' };
     },

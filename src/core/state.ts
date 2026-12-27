@@ -48,7 +48,7 @@ import type { PetsDayReport } from './postWork';
 import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 76;
+export const SAVE_VERSION = 77;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -341,7 +341,13 @@ export interface GameState {
     fused: Record<string, string>;
   };
   /** 일옷(M9-20b): 산 것(`옷 ID/자리`), 입은 것(자리 → 옷 ID), 일하러 들어갈 때 저절로 갈아입기 */
-  outfit: { owned: string[]; worn: { [P in OutfitPart]?: string | undefined }; auto: boolean };
+  outfit: {
+    guise: 'bandit' | null;
+    guises: 'bandit'[];
+    owned: string[];
+    worn: { [P in OutfitPart]?: string | undefined };
+    auto: boolean;
+  };
   /** 탐험 (M5-04): 탐험지 ID → 다녀온 기록 */
   explore: Record<string, TrailRecord>;
   /** 마을 밖 필드 (M8-08a) */
@@ -526,7 +532,7 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       skill: {},
       fused: {},
     },
-    outfit: { owned: [], worn: {}, auto: true },
+    outfit: { guise: null, guises: [], owned: [], worn: {}, auto: true },
     explore: {},
     fields: structuredClone(NEW_FIELDS),
     pets: {
