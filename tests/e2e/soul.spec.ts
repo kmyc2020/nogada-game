@@ -15,14 +15,14 @@ const look = (page: Page) =>
   ) as Promise<Seen | null>;
 
 test('넋 무기는 대장간에서 시작한다', async ({ page }) => {
-  await page.goto('./?test=1&try=soul');
+  await page.goto('./?test=1&how=0&try=soul');
   await expect.poll(async () => (await look(page))?.mode ?? null).toBe('forge');
 });
 
 test('빈터에서 창으로 바꿔 들고 넋의 짓을 쓴 뒤, 그 창을 들고 멧돼지와 싸운다', async ({
   page,
 }) => {
-  await page.goto('./?test=1&try=soul.3');
+  await page.goto('./?test=1&how=0&try=soul.3');
   await expect.poll(async () => (await look(page))?.soul?.id ?? null).toBe('tusk');
   await expect
     .poll(

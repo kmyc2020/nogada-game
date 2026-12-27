@@ -140,6 +140,7 @@ export function createMaskScene(plan: MaskPlan, ctx: SceneContext<MaskResult>): 
     if (told.has(key)) return;
     told.add(key);
     tip = { text: label(`tip.${key}`), until: now + TIP_MS };
+    ctx.teach?.(key, key === 'lid' ? controls.spot('attack') : undefined);
   };
   const result = (): MaskResult => ({
     ms: Math.round(now),
@@ -216,6 +217,8 @@ export function createMaskScene(plan: MaskPlan, ctx: SceneContext<MaskResult>): 
     kept = {};
     for (const e of s.events) react(e);
     s.events = [];
+    if (s.mode === 'greet') ctx.teach?.('greet', { ...cardAt(1), r: 60 });
+    if (s.snore && s.mode === 'walk') ctx.teach?.('room');
     if (s.snore?.phase === 'loud' && s.t - snoredAt > 880) {
       snoredAt = s.t;
       fx.ring('magic', -14);

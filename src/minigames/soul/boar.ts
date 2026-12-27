@@ -64,6 +64,7 @@ export function createBoarScene(
     // 무엇을 할 수 있는지 읽을 틈
     scene.state.foe.until += tries === 1 ? 1200 : 500;
     tip = { text: label(`tip.boar.${plan.soul}`), until: now + TIP_MS };
+    ctx.teach?.(`boar.${plan.soul}`);
     return scene;
   }
 

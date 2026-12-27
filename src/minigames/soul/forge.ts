@@ -98,10 +98,12 @@ export function createForgeScene(
   const stop = (ms: number) => (stopUntil = Math.max(stopUntil, now + ms));
   const say = (key: string, who: 'moru' | 'soul' = 'moru', ms = 1700) =>
     (word = { text: label(key), who, until: now + ms });
-  const hint = (key: string, ms = 2500) => {
+  const onView = (p: { x: number; y: number }) => ({ x: at0().x + p.x, y: at0().y + p.y });
+  const hint = (key: string, ms = 2500, at?: { x: number; y: number }) => {
     if (told.has(key)) return;
     told.add(key);
     tip = { text: label(key), until: now + ms };
+    ctx.teach?.(key.replace('Key', ''), at && { ...onView(at), r: 44 });
   };
   const turn = (next: typeof mode) => {
     mode = next;
@@ -113,6 +115,7 @@ export function createForgeScene(
     switch (e.type) {
       case 'hail':
         say('moru.hail', 'moru', 2300);
+        ctx.teach?.('hail', { ...onView(FORGE.anvil), r: 48 });
         fx.ring('good', -3);
         break;
       case 'tell':
@@ -140,7 +143,7 @@ export function createForgeScene(
         fx.ring('crack', 2);
         fx.wave(FORGE.anvil, 74, '#ffe066', 9);
         fx.burst(e, '#ffd43b', 12, 250, 7, true);
-        hint('tip.hit');
+        hint('tip.hit', 2500, s.soul);
         break;
       case 'dent':
         stop(e.heavy ? 70 : 20);
@@ -161,11 +164,11 @@ export function createForgeScene(
         break;
       case 'pan':
         fx.ring('great');
-        hint('tip.lift', 6000);
+        hint('tip.lift', 6000, s.soul);
         break;
       case 'lift':
         fx.ring('grab');
-        hint('tip.anvil', 5000);
+        hint('tip.anvil', 5000, FORGE.anvil);
         break;
       case 'door':
         bumpAt = now;

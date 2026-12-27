@@ -11,6 +11,7 @@ import { createGameStore } from '../../store/gameStore';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { eatText as t } from '../eatText';
+import { withHow } from '../howText';
 import { installTestHooks } from '../testHooks';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -71,6 +72,8 @@ export function TryEat({ data, fieldId }: { data: GameData; fieldId?: string | n
     const at = (fieldId ?? '').split('.')[1] as BodyId;
     return { seed: seed(), body: BODY_IDS.includes(at) ? at : null };
   });
+  /** 처음 여는 판에서만 설명이 나온다 */
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<EatResult | null>(null);
   useEffect(
     () =>
@@ -84,7 +87,7 @@ export function TryEat({ data, fieldId }: { data: GameData; fieldId?: string | n
         key={plan.seed}
         scene={(s) => s.eatMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'eat', first)}
         title={t.title}
         help={t.help}
         fluid
@@ -107,6 +110,7 @@ export function TryEat({ data, fieldId }: { data: GameData; fieldId?: string | n
             class="button button--primary"
             onClick={() => {
               setEnd(null);
+              setFirst(false);
               setPlan({ seed: seed(), body: null });
             }}
             data-testid="try-again"

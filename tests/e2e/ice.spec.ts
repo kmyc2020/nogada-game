@@ -39,7 +39,7 @@ test('꾹 눌렀다 놓으면 판이 기울고, 다 빠뜨린 뒤 김 나는 돌
   // 그리다가 멈추면 화면이 언다: 까닭이 바로 보이게
   const broken: string[] = [];
   page.on('pageerror', (e) => broken.push(e.message));
-  await page.goto('./?test=1&try=ice');
+  await page.goto('./?test=1&how=0&try=ice');
   await expect.poll(async () => (await look(page))?.stage ?? null).toBe('fight');
   await page.keyboard.down('Space');
   await expect.poll(async () => (await look(page))?.ice.aim ?? null).not.toBeNull();
@@ -65,7 +65,7 @@ test('꾹 눌렀다 놓으면 판이 기울고, 다 빠뜨린 뒤 김 나는 돌
 });
 
 test('곰의 방이 바로 열리고, 끝 화면에서 판 하나만 다시 연다', async ({ page }) => {
-  await page.goto('./?test=1&try=ice.3');
+  await page.goto('./?test=1&how=0&try=ice.3');
   await expect.poll(async () => (await look(page))?.ice.bear?.does ?? null).toBe('walk');
   await expect.poll(async () => (await look(page))?.ice.bear?.does).not.toBe('walk');
   await page.evaluate(() =>

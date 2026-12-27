@@ -437,6 +437,11 @@ export class Controls {
     g.stroke();
   }
 
+  /** 설명이 가리킬 자리 */
+  spot(id: ButtonId): { x: number; y: number; r: number } {
+    const b = this.button(id);
+    return { x: b.x, y: b.y, r: b.r + 6 };
+  }
   private button(id: ButtonId) {
     const b =
       id === 'bomb' && this.mates.length > 0

@@ -13,7 +13,7 @@ const look = (page: Page) =>
   ) as Promise<Seen | null>;
 
 test('꾹 눌러 감고 있으면 끌려간다', async ({ page }) => {
-  await page.goto('./?test=1&try=mishap');
+  await page.goto('./?test=1&how=0&try=mishap');
   await expect
     .poll(async () => (await look(page))?.phase ?? null, { timeout: 15_000 })
     .toBe('fish');
@@ -23,7 +23,7 @@ test('꾹 눌러 감고 있으면 끌려간다', async ({ page }) => {
 });
 
 test('뱃전에서 솟은 머리를 누르면 맞는다', async ({ page }) => {
-  await page.goto('./?test=1&try=mishap.3');
+  await page.goto('./?test=1&how=0&try=mishap.3');
   await expect
     .poll(async () => (await look(page))?.phase ?? null, { timeout: 15_000 })
     .toBe('side');

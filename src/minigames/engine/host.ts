@@ -4,6 +4,7 @@
  */
 import { gameSpeed } from '../../gfx/comfort';
 import { DEFAULT_INPUT_CONFIG, InputTracker, mapKey } from './input';
+import { Lessons } from './lesson';
 import { mapPadKey, PadTracker } from './pad';
 import { FixedStepper } from './stepper';
 import type {
@@ -46,6 +47,7 @@ function runScene<Result>(
   let paused = false;
   let destroyed = false;
   let raf = 0;
+  let ready = false;
 
   const finish = (value: Result) => {
     if (result || destroyed) return;
@@ -54,8 +56,14 @@ function runScene<Result>(
     for (const cb of finishListeners) cb(value);
   };
 
+  const lessons = new Lessons(opts.labels ?? {});
+  lessons.touch = matchMedia('(pointer: coarse)').matches;
+
   const scene = create({
     finish,
+    teach: (key, at) => {
+      if (lessons.teach(key, performance.now(), at)) calmHands();
+    },
     report: (action) => opts.onReport?.(action) ?? { ok: true },
     labels: opts.labels ?? {},
   });
@@ -67,19 +75,31 @@ function runScene<Result>(
   const pad = usePad ? new PadTracker() : null;
   const stepper = new FixedStepper(undefined, undefined, gameSpeed());
 
+  // 장면을 만드는 동안에도 설명을 부를 수 있어 그때는 아직 손이 없다
+  function calmHands() {
+    if (!ready) return;
+    input.reset();
+    pad?.reset();
+  }
+  ready = true;
+
   const render = () => {
     stage.beginFrame();
     scene.render(stage.ctx, stage);
+    lessons.draw(stage.ctx, stage, performance.now());
   };
 
   const frame = (now: number) => {
     raf = 0;
     if (paused || result || destroyed) return;
-    stepper.advance(now, (step) => {
-      const frame = input.drain(step.realEnd, step.toSim);
-      scene.update(stepper.stepMs, pad ? { ...frame, pad: pad.read() } : frame, stepper.simTime);
-      return !result;
-    });
+    // 설명을 읽는 동안 판의 시각은 가지 않는다
+    if (lessons.open) stepper.syncTo(now);
+    else
+      stepper.advance(now, (step) => {
+        const frame = input.drain(step.realEnd, step.toSim);
+        scene.update(stepper.stepMs, pad ? { ...frame, pad: pad.read() } : frame, stepper.simTime);
+        return !result && !lessons.open;
+      });
     render();
     if (!result) raf = requestAnimationFrame(frame);
   };
@@ -108,6 +128,12 @@ function runScene<Result>(
   const onPointerDown = (e: PointerEvent) => {
     if (!accepts()) return;
     const p = stage.toLogical(e.clientX, e.clientY);
+    lessons.touch = e.pointerType !== 'mouse';
+    if (lessons.open) {
+      if (lessons.press(p, stage, performance.now())) calmHands();
+      e.preventDefault();
+      return;
+    }
     if (e.pointerType === 'mouse' && e.button === 2) {
       input.secondary(p.x, p.y, e.timeStamp);
       e.preventDefault();
@@ -146,6 +172,11 @@ function runScene<Result>(
     if (!key && !padKey) return;
     if (!accepts() || isFormTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
+    lessons.touch = false;
+    if (lessons.open) {
+      if (key === 'action' && !e.repeat && lessons.next(performance.now())) calmHands();
+      return;
+    }
     if (padKey) pad?.keyDown(e.code);
     if (key) input.keyDown(key, e.timeStamp, e.repeat);
   };
@@ -199,7 +230,10 @@ function runScene<Result>(
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     finishNow: (value) => finish(value === undefined ? scene.currentResult() : value),
-    inspect: () => scene.inspect?.() ?? null,
+    inspect: () => {
+      const seen = scene.inspect?.() ?? null;
+      return lessons.open ? { ...seen, teaching: lessons.open.key } : seen;
+    },
     destroy() {
       if (destroyed) return;
       destroyed = true;

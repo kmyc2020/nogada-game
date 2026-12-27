@@ -25,19 +25,35 @@ export function wrap(g: Ctx, text: string, wide: number): string[] {
   return lines;
 }
 
+/** 줄 수는 그대로 두고 줄 길이를 고르게: 낱말 하나만 남는 줄이 없게 한다 */
+function even(g: Ctx, part: string, wide: number): string[] {
+  let best = wrap(g, part, wide);
+  for (let w = wide - 8; w > wide / 2; w -= 8) {
+    const next = wrap(g, part, w);
+    if (next.length > best.length) break;
+    best = next;
+  }
+  return best;
+}
+
 /** 설명 종이. 그린 높이를 돌려준다 */
 export function drawTeach(
   g: Ctx,
   text: string,
-  o: { x: number; y: number; w?: number; step?: readonly [number, number] | null },
+  o: { x: number; y: number; w?: number; step?: readonly [number, number] | null; gap?: number },
 ): number {
   const w = o.w ?? 336;
   g.font = `bold 17px ${FONT}`;
-  const lines = wrap(g, text, w - 32);
-  const h = lines.length * LINE + 22;
+  const gap = o.gap ?? 0;
+  const lines = text
+    .split('\n')
+    .flatMap((part, i) => even(g, part, w - 32).map((line) => ({ line, drop: i * gap })));
+  const h = lines.length * LINE + 22 + (lines.at(-1)?.drop ?? 0);
   box(g, o.x - w / 2, o.y + 3, w, h, 'rgba(40,24,10,0.3)', undefined, 14);
   box(g, o.x - w / 2, o.y, w, h, '#fff6e0', '#e59a00', 14);
-  lines.forEach((line, i) => write(g, line, o.x, o.y + 11 + LINE * (i + 0.5), 17, INK));
+  lines.forEach(({ line, drop }, i) =>
+    write(g, line, o.x, o.y + 11 + drop + LINE * (i + 0.5), 17, INK),
+  );
   if (o.step) {
     const [at, all] = o.step;
     for (let i = 0; i < all; i++) {

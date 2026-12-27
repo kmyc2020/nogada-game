@@ -117,6 +117,8 @@ export interface SceneContext<Result> {
   finish(result: Result): void;
   /** 판이 끝나기 전에 일어난 일을 알리고 답을 받는다(필드). 받는 쪽이 없으면 모두 된 것으로 친다 */
   report?(action: Action): ReportReply;
+  /** 처음 하는 것 앞에서 판을 멈추고 설명 한 장(`how.이름`)을 편다. 한 번만, 글이 없으면 그냥 지나간다 */
+  teach?(key: string, at?: { x: number; y: number; r?: number }): void;
   /** 화면에 그릴 문구(UI 문구는 text.ko.ts에서 넘겨받는다) */
   readonly labels: Readonly<Record<string, string>>;
 }

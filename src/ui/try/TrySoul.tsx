@@ -10,6 +10,7 @@ import { createGameStore } from '../../store/gameStore';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { soulText as t } from '../soulText';
+import { withHow } from '../howText';
 import { installTestHooks } from '../testHooks';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -26,6 +27,8 @@ export function TrySoul({ data, fieldId }: { data: GameData; fieldId?: string | 
     const at = Number((fieldId ?? '').split('.')[1]) - 1;
     return make(at === 1 || at === 2 || at === 3 ? at : 0);
   });
+  /** 처음 여는 판에서만 설명이 나온다 */
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<SoulResult | null>(null);
   useEffect(
     () =>
@@ -34,6 +37,7 @@ export function TrySoul({ data, fieldId }: { data: GameData; fieldId?: string | 
   );
   const go = (next: SoulPlan) => {
     setEnd(null);
+    setFirst(false);
     setPlan(next);
   };
   const home = () => location.assign(location.pathname);
@@ -43,7 +47,7 @@ export function TrySoul({ data, fieldId }: { data: GameData; fieldId?: string | 
         key={plan.seed}
         scene={(s) => s.soulMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'soul', first)}
         title={t.title}
         help={t.help}
         fluid

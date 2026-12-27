@@ -22,7 +22,7 @@ async function hold(page: Page, key: string, till: (s: Seen) => boolean) {
 }
 
 test('도적 옷을 입으면 문이 열리고 줄지어 절한다', async ({ page }) => {
-  await page.goto('./?test=1&try=mask');
+  await page.goto('./?test=1&how=0&try=mask');
   await expect.poll(async () => (await look(page))?.mode ?? null).toBe('walk');
   await hold(page, 'KeyA', (s) => s.me.x < 830);
   await page.keyboard.press('KeyE');
@@ -33,7 +33,7 @@ test('도적 옷을 입으면 문이 열리고 줄지어 절한다', async ({ pa
 });
 
 test('달아나기부터 열면 쫓기고, 치면 솥뚜껑이 울린다', async ({ page }) => {
-  await page.goto('./?test=1&try=mask.3');
+  await page.goto('./?test=1&how=0&try=mask.3');
   await expect.poll(async () => (await look(page))?.mode ?? null).toBe('run');
   await page.keyboard.press('Space');
   await expect.poll(async () => (await look(page))!.lidReady, { intervals: [50] }).toBe(false);

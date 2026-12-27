@@ -558,6 +558,7 @@ export function createHordeScene(
     if (told.has(key)) return;
     told.add(key);
     tip = { text: label(`tip.${key}`), until: now + ms };
+    ctx.teach?.(key);
   };
   let lostAt = 0;
 
@@ -706,6 +707,7 @@ export function createHordeScene(
       case 'swap':
         fx.ring('grab', 3);
         fx.wave(e, 40, '#ffffff', 6);
+        ctx.teach?.(`swap.${h.soul!.id}`);
         break;
       case 'break':
         stop(60);

@@ -9,6 +9,7 @@ import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { hordeText as h } from '../hordeText';
 import { iceText as t } from '../iceText';
+import { withHow } from '../howText';
 import { installTestHooks } from '../testHooks';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -21,6 +22,8 @@ export function TryIce({ data, fieldId }: { data: GameData; fieldId?: string | n
     const at = ROOMS.find((r) => `${r + 1}` === (fieldId ?? '').split('.')[1]);
     return make(at ?? 0);
   });
+  /** 처음 여는 판에서만 설명이 나온다 */
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<HordeResult | null>(null);
   useEffect(
     () =>
@@ -29,6 +32,7 @@ export function TryIce({ data, fieldId }: { data: GameData; fieldId?: string | n
   );
   const go = (from: Room, only = false) => {
     setEnd(null);
+    setFirst(false);
     setPlan(make(from, only));
   };
   const home = () => location.assign(location.pathname);
@@ -38,7 +42,7 @@ export function TryIce({ data, fieldId }: { data: GameData; fieldId?: string | n
         key={plan.seed}
         scene={(s) => s.hordeMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'ice', first)}
         title={t.title}
         help={t.help}
         fluid

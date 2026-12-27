@@ -140,7 +140,8 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
   const hint = (key: string) => {
     if (told.has(key)) return;
     told.add(key);
-    tip = { text: L(key), until: now + 2600 };
+    // 내 차례는 기다려 주니 안내도 둘 때까지 남는다
+    tip = { text: L(key), until: Infinity };
   };
   const lay = () => {
     board = setUp(deck, FOES[foe()].stones);
@@ -438,6 +439,18 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
     lay();
   };
 
+  /** 처음 하는 것은 판을 멈추고 알려 준다 */
+  function learn() {
+    if (phase === 'pick') ctx.teach?.('pick');
+    if (phase !== 'me') return;
+    const f = frameOf(view);
+    const s = stone(chosen);
+    ctx.teach?.('pull', { x: f.ox + s.x * f.k, y: f.oy + s.y * f.k, r: s.r * f.k + 10 });
+    if (!before || leftOf(board, 0) >= leftOf(before, 0)) return;
+    const b = buttons().find((o) => o.id === 'undo');
+    if (b) ctx.teach?.('undo', { x: b.x + b.w / 2, y: b.y + b.h / 2, r: b.w / 2 + 6 });
+  }
+
   deal();
   open();
 
@@ -535,6 +548,7 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
       now = t;
       fx.tick(now);
       control(dtMs, input);
+      if (now - since > 500) learn();
       if (phase === 'roll') roll(dtMs);
       else if (phase === 'look' && now - since > LOOK_MS) {
         cue('reel');

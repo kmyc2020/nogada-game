@@ -166,6 +166,7 @@ export function createMishapScene(
     const age = t - castAt;
     switch (cast) {
       case 'wait':
+        if (age > 500) ctx.teach?.('fish', { ...CAST, r: 40 });
         if (age > (caught ? 1100 : 1400)) {
           step('nibble');
           pulls = 0;
@@ -409,7 +410,10 @@ export function createMishapScene(
           fx.burst(h, '#ffd43b', n >= HITS ? 18 : 10, 200 + n * 40, 7, true);
           fx.burst(h, '#f0d08c', 7, 130, 4);
           fx.word({ x: n >= HITS ? HULL.x : h.x, y: h.y }, L(`hit${n}`), 26 + n * 6, '#ffd43b', 46);
-          if (n === 1) hint('dog');
+          if (n === 1) {
+            hint('dog');
+            if (s.bite === 'ready') ctx.teach?.('dog', controls.spot('pet'));
+          }
           break;
         }
         case 'miss':
@@ -468,6 +472,7 @@ export function createMishapScene(
         if (age > 900) enter('drag');
         return;
       case 'drag':
+        ctx.teach?.('drag', controls.spot('attack'));
         return drag(dt, input);
       case 'near':
         tilt *= 0.9;
@@ -478,6 +483,7 @@ export function createMishapScene(
         }
         return;
       case 'side':
+        ctx.teach?.('side');
         side(dt, input, taken);
         if (s.end === 'landed') enter('home');
         return;

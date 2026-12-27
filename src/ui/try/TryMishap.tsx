@@ -9,6 +9,7 @@ import { createGameStore } from '../../store/gameStore';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { mishapText as t } from '../mishapText';
+import { withHow } from '../howText';
 import { installTestHooks } from '../testHooks';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -18,6 +19,8 @@ export function TryMishap({ data, fieldId }: { data: GameData; fieldId?: string 
     const at = Number((fieldId ?? '').split('.')[1]);
     return { seed: seed(), from: (at === 2 || at === 3 ? at : 1) as MishapFrom };
   });
+  /** 처음 여는 판에서만 설명이 나온다 */
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<MishapResult | null>(null);
   useEffect(() => {
     installTestHooks(createGameStore(data, createInitialState(data, { seed: 'mishap', now: 0 })));
@@ -26,6 +29,7 @@ export function TryMishap({ data, fieldId }: { data: GameData; fieldId?: string 
   const home = () => location.assign(location.pathname);
   const go = (from: MishapFrom) => {
     setEnd(null);
+    setFirst(false);
     setPlan({ seed: seed(), from });
   };
   if (!end)
@@ -34,7 +38,7 @@ export function TryMishap({ data, fieldId }: { data: GameData; fieldId?: string 
         key={plan.seed}
         scene={(s) => s.mishapMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'mishap', first)}
         title={t.title}
         help={t.help}
         noFinish

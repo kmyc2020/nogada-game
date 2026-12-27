@@ -15,7 +15,7 @@ const look = (page: Page) =>
 test('솥에 셋을 던지면 몸이 바뀌고, 구르면 공이 되고, 끝내면 입어 본 몸이 나온다', async ({
   page,
 }) => {
-  await page.goto('./?test=1&try=eat');
+  await page.goto('./?test=1&how=0&try=eat');
   await expect.poll(async () => (await look(page))?.pot?.stage ?? null).toBe('pick');
   // 던진 것이 날아가는 동안에는 셋까지만 받는다. 바뀔 때까지 누른다
   await expect

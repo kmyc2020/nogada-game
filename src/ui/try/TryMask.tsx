@@ -10,6 +10,7 @@ import { createGameStore } from '../../store/gameStore';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
 import { maskText as t } from '../maskText';
+import { withHow } from '../howText';
 import { installTestHooks } from '../testHooks';
 
 const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
@@ -43,6 +44,8 @@ export function TryMask({ data, fieldId }: { data: GameData; fieldId?: string | 
       from: at === '2' ? 'room' : at === '3' ? 'run' : 'start',
     };
   });
+  /** 처음 여는 판에서만 설명이 나온다 */
+  const [first, setFirst] = useState(true);
   const [end, setEnd] = useState<MaskResult | null>(null);
   useEffect(
     () =>
@@ -56,7 +59,7 @@ export function TryMask({ data, fieldId }: { data: GameData; fieldId?: string | 
         key={plan.seed}
         scene={(s) => s.maskMinigame}
         plan={plan}
-        labels={t.labels}
+        labels={withHow(t.labels, 'mask', first)}
         title={t.title}
         help={t.help}
         fluid
@@ -79,6 +82,7 @@ export function TryMask({ data, fieldId }: { data: GameData; fieldId?: string | 
             class="button button--primary"
             onClick={() => {
               setEnd(null);
+              setFirst(false);
               setPlan({ ...plan, seed: seed(), from: 'start' });
             }}
             data-testid="try-again"

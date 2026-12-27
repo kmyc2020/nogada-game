@@ -30,7 +30,7 @@ async function press(page: Page, id: string) {
 }
 
 test('당겼다 놓으면 맞은 알이 빠지고, 상대가 둔 뒤 한 수 무를 수 있다', async ({ page }) => {
-  await page.goto('./?test=1&try=flick');
+  await page.goto('./?test=1&how=0&try=flick');
   await expect.poll(async () => (await look(page))?.phase ?? null).toBe('me');
   const s = (await look(page))!;
   const at = await on(
@@ -50,7 +50,7 @@ test('당겼다 놓으면 맞은 알이 빠지고, 상대가 둔 뒤 한 수 무
 });
 
 test('딴 알이 있으면 자리의 알을 바꾸고 시작한다', async ({ page }) => {
-  await page.goto('./?test=1&try=flick.3');
+  await page.goto('./?test=1&how=0&try=flick.3');
   await expect.poll(async () => (await look(page))?.phase ?? null).toBe('pick');
   const kinds = async () => (await look(page))!.stones.filter((s) => !s.side).map((s) => s.kind);
   expect([...(await kinds())].sort()).toEqual(['bouncy', 'clear', 'clear', 'clear', 'flat']);
