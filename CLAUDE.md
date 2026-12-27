@@ -14,6 +14,7 @@
 | `docs/design/BUILD.md`와 맡은 지시서(`docs/design/jobs/`) | M9-61~116을 만들 때 **이 둘만**. 적힌 대로 만들고 고르거나 바꾸지 않는다. 지시서가 없으면 `high` 이상에서 먼저 쓴다(BUILD §4) |
 | `docs/LOOP.md` · `docs/FUN.md` | 새 놀이를 만들 때 FUN §4, 나머지는 그 절만 |
 | `docs/IDEAS.md` | M9에서 맡은 칸(`17가` 꼴)만. 사용자가 고른 것이 무엇인지 있다 |
+| `docs/HANDOFF.md` | 다른 AI가 '게임에 넣기'를 이어받을 때. 넣기가 하나 끝나면 §3 표도 고친다 |
 | `docs/PROCESS.md` | 일하는 방법을 바꾸거나 돌아볼 때 |
 | `docs/DATA.md` · `BALANCE.md` · `HISTORY.md` | 필요할 때 검색만 |
 
