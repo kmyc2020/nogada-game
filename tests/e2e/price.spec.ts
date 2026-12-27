@@ -23,7 +23,16 @@ const press = async (page: Page, id: string) => {
 test('손님을 당기고, 놓으면 팔리고, 다음 손님이 온다', async ({ page }) => {
   await page.goto('./?test=1&try=price');
   const phase = async () => (await look(page))?.phase ?? null;
-  await expect.poll(phase, { timeout: 15_000 }).toBe('me');
+  const mine = () => expect.poll(phase, { timeout: 15_000 }).toBe('me');
+  // 배우는 손님: 시킨 것만 눌린다. 하나 해 보고 건너뛴다
+  await mine();
+  await press(page, 'cut');
+  expect((await look(page))!.mine).toBe(45);
+  await press(page, 'gift');
+  await expect.poll(async () => (await look(page))!.mine).toBe(25);
+  await press(page, 'skip');
+  await mine();
+  expect((await look(page))!.mine).toBe(45);
   // 첫 수에는 놓을 수 없다
   await press(page, 'stop');
   expect((await look(page))!.phase).toBe('me');

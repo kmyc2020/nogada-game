@@ -351,16 +351,16 @@ function mug(g: Ctx, face: Face, s: number, brow: boolean) {
 }
 
 /** 분필로 적은 남은 결 수. 한 번 진 뒤부터 */
-export function drawChalk(g: Ctx, n: number, x: number, y: number) {
+export function drawChalk(g: Ctx, n: number | string, x: number, y: number, w = 36) {
   g.fillStyle = '#3f4a45';
   g.strokeStyle = '#8d6239';
   g.lineWidth = 3;
   g.beginPath();
-  g.roundRect(x - 18, y - 15, 36, 30, 5);
+  g.roundRect(x - w / 2, y - 15, w, 30, 5);
   g.fill();
   g.stroke();
   g.fillStyle = '#ffffff';
-  g.font = '700 20px system-ui, sans-serif';
+  g.font = '700 18px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(String(n), x, y + 1);

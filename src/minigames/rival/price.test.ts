@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, type Rng } from '../../core/rng';
 import {
-  BIG,
   bluffs,
   holder,
   hooked,
   MOVES,
   neoksal,
   play,
+  LESSON,
+  PULL,
   settle,
-  SMALL,
   sold,
+  startLesson,
   startPrice,
   winner,
   type Deal,
@@ -19,7 +20,6 @@ import {
 } from './price';
 
 const deal = (over: Partial<Deal> = {}): Deal => ({
-  likes: 'gift',
   x: 0,
   mine: 45,
   his: 45,
@@ -33,9 +33,8 @@ const deal = (over: Partial<Deal> = {}): Deal => ({
 });
 /** 손님을 내 쪽에 붙드는 가장 싼 당기기 */
 const hold = (d: Deal): { move: Move; cost: number } | null => {
-  const small: Move = d.likes === 'gift' ? 'cut' : 'gift';
-  if (d.x + SMALL.step >= 0) return { move: small, cost: SMALL.cost };
-  return d.x + BIG.step >= 0 ? { move: d.likes, cost: BIG.cost } : null;
+  if (d.x + PULL.cut.step >= 0) return { move: 'cut', cost: PULL.cut.cost };
+  return d.x + PULL.gift.step >= 0 ? { move: 'gift', cost: PULL.gift.cost } : null;
 };
 /** 부채는 안 보고 내 돈만 챙긴다 */
 const careful = (d: Deal): Move => {
@@ -76,7 +75,31 @@ function rate(round: Round, mine: Mine, n = 1000) {
 }
 
 describe('값 싸움', () => {
-  it('좋아하는 것은 20냥에 두 걸음, 아닌 것은 10냥에 한 걸음', () => {
+  it('깎기는 늘 10냥에 한 칸, 덤은 늘 20냥에 두 칸. 몇째 손님이든, 밑지고 있든 똑같다', () => {
+    for (const round of [1, 2] as const)
+      for (const from of startPrice(round, createRng('same')).deals)
+        for (const mine of [45, 5, -30])
+          for (const [move, cost, step] of [
+            ['cut', 10, 1],
+            ['gift', 20, 2],
+          ] as const) {
+            const d = { ...from, turn: 'me' as const, mine };
+            play(d, move);
+            expect([d.x, d.mine]).toEqual([step, mine - cost]);
+          }
+  });
+  it('배우는 손님: 시키는 대로 하면 넉살이 밑지고 판다', () => {
+    const g = startLesson();
+    const d = g.deals[0]!;
+    for (const m of LESSON) {
+      play(d, m);
+      if (!sold(d)) play(d, 'gift');
+    }
+    expect(sold(d)).toBe('him');
+    expect(settle(g)).toBe(-15);
+    expect(winner(g)).toBe('me');
+  });
+  it('당기면 차례가 넘어가고 참을성이 준다', () => {
     const d = deal();
     play(d, 'gift');
     expect([d.x, d.mine, d.left, d.turn]).toEqual([2, 25, 8, 'him']);
@@ -94,7 +117,7 @@ describe('값 싸움', () => {
     expect(sold(deal({ x: -3 }))).toBe('him');
   });
   it('두 번 이어 깎으면 넉살은 덤을 얹는다. 같은 손님에게 두 번은 아니다', () => {
-    const d = deal({ likes: 'cut' });
+    const d = deal();
     for (let i = 0; i < 3; i++) play(d, 'cut');
     expect(hooked(d)).toBe(true);
     expect(neoksal(d, 1, createRng('a'))).toBe('gift');
@@ -112,7 +135,7 @@ describe('값 싸움', () => {
   });
   it('마구 당기면 지고, 내 돈만 챙기면 반반, 부채를 읽으면 넉넉히 이긴다', () => {
     expect(rate(1, (_, rng) => rng.pick(MOVES)!).won).toBeLessThan(0.25);
-    expect(rate(1, (d) => d.likes).won).toBeLessThan(0.15);
+    expect(rate(1, () => 'gift').won).toBeLessThan(0.15);
     const plain = rate(1, careful).won;
     expect(plain).toBeGreaterThan(0.45);
     expect(plain).toBeLessThan(0.7);

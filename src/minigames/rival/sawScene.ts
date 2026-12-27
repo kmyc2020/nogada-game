@@ -9,14 +9,17 @@ import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { box, buttonPad, ease, ribbon, write, type Btn, type Ctx } from '../fair/frame';
+import { drawPoint, drawTeach, skipButton } from '../fair/teach';
 import { createFx } from '../horde/fx';
 import {
   cutBy,
   leftAll,
   leftIn,
+  LESSON,
   most,
   pins,
   reach,
+  startLesson,
   startSaw,
   stuck,
   think,
@@ -51,6 +54,8 @@ import {
 export interface SawPlan {
   seed: string;
   from: Round;
+  /** 배우는 나무부터 */
+  learn?: boolean;
 }
 export interface SawResult {
   won: number;
@@ -104,13 +109,15 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   let lastBy = 0;
   let dust = 0;
   let won = plan.from - 1;
-  let lostOnce = false;
+  /** 배우는 나무를 켜는 중. knotRead: 옹이 설명을 읽었다 */
+  let learning = false;
+  let knotRead = false;
   let holds = 0;
   let made: Made | null = null;
   let stiffUntil = -1e9;
   const dusty = { me: false, him: false };
   let say: { text: string; until: number } | null = null;
-  let tip: { text: string; until: number } | null = null;
+  let tip: string | null = null;
   const told = new Set<string>();
   let done = false;
 
@@ -120,10 +127,10 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   };
   const speak = (key: string, ms = 2400) => (say = { text: L(`say.${key}`), until: now + ms });
   const hint = (key: string) => {
-    // 앞의 안내가 아직 보이면 다음 차례로 미룬다
-    if (told.has(key) || (tip && now < tip.until)) return;
+    // 안내는 켤 때까지 남는다. 앞의 것이 보이면 다음 차례로 미룬다
+    if (learning || told.has(key) || tip) return;
     told.add(key);
-    tip = { text: L(`tip.${key}`), until: now + 2600 };
+    tip = L(`tip.${key}`);
   };
   const jolt = (ms: number, k: number) => {
     frozen = Math.max(frozen, now + ms);
@@ -132,17 +139,22 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   const result = (): SawResult => ({ won, holds, made });
   const roll = () => createRng(plan.seed, 'saw', game, turn);
 
-  function start(round: Round, first: Side) {
+  const lesson = () => (learning ? (LESSON[turn - 1] ?? null) : null);
+  function start(round: Round, first: Side, learn = false) {
+    if (learning) dusty.me = dusty.him = false;
+    learning = learn;
+    tip = null;
+    say = null;
     game++;
     turn = 0;
-    s = startSaw(round, first);
+    s = learn ? startLesson() : startSaw(round, first);
     front = 0;
     frontAt = -1e9;
     dust = 0;
     plot = null;
     drag = null;
     fx.clear();
-    speak(String(round), 3000);
+    if (!learn) speak(String(round), 3000);
     enter('open');
   }
   function nextTurn() {
@@ -155,12 +167,13 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     if (s.turn === 'me') {
       plot = null;
       enter('me');
-      hint('pull');
+      if (s.pinned) hint('pin');
       if (s.logs.length > 1) hint('log');
+      hint('pull');
       const log = s.logs[front]!;
       if (log.knots.some((k) => k > log.cut && k <= log.cut + 3)) hint('knot');
     } else {
-      plot = think(s, roll());
+      plot = learning ? { log: 0, n: lesson()!.n, hum: false } : think(s, roll());
       // 콧노래는 말풍선에 가리지 않게
       if (plot.hum) say = null;
       bring(plot.log);
@@ -175,6 +188,12 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   }
   /** 켠다. 규칙은 바로 돌고 톱은 따라간다 */
   function slice(n: Count, held: boolean) {
+    // 배우는 동안에는 시킨 만큼만 켜진다
+    if (s.turn === 'me' && learning && n !== lesson()!.n) {
+      keyN = 0;
+      felt = 0;
+      return fx.ring('no');
+    }
     const log = s.logs[front]!;
     const side = s.turn;
     const from = log.cut;
@@ -249,6 +268,26 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
   }
 
   function buttons(): Btn[] {
+    if (!learning) return choices();
+    return [...choices(), skipButton(L('skip'), () => start(plan.from, 'me'))];
+  }
+  function choices(): Btn[] {
+    if (learning && phase === 'think' && turn === 2 && !knotRead)
+      return [
+        {
+          id: 'ok',
+          x: 90,
+          y: 552,
+          w: 180,
+          h: 64,
+          label: L('ok'),
+          tone: 'main',
+          press: () => {
+            knotRead = true;
+            since = t;
+          },
+        },
+      ];
     if (phase === 'raise' && s.holds.me > 0 && !grabbed)
       return [
         {
@@ -269,12 +308,26 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
           w: 150,
           h: 64,
           label: L('go'),
+          off: learning,
           tone: 'main',
           press: () => slice(plot!.n, false),
         },
       ];
     if (phase === 'end') {
       const win = s.winner === 'me';
+      if (learning)
+        return [
+          {
+            id: 'next',
+            x: 90,
+            y: 552,
+            w: 180,
+            h: 64,
+            label: L('begin'),
+            tone: 'main',
+            press: () => start(plan.from, 'me'),
+          },
+        ];
       return [
         {
           id: win ? 'next' : 'again',
@@ -315,7 +368,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     fx.ring('crack', 5);
     fx.word({ x: MAT.x, y: bladeY() }, L(n === 1 ? 'one' : 'grab'), n === 1 ? 24 : 32, '#ffd43b');
     jolt(110, 5);
-    if (n > 1) speak('held', 2200);
+    if (n > 1 && !learning) speak('held', 2200);
     slice(n, true);
   }
 
@@ -327,7 +380,10 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     fx.tick(now);
     if (now >= frozen) t += dt;
     const age = t - since;
-    const hit = pad.read(input, buttons());
+    // 켜는 글쇠가 '건너뛰기'를 누르지 않게
+    const keys =
+      phase === 'me' && input.events.some((e) => e.type === 'command' || ('byKey' in e && e.byKey));
+    const hit = keys ? null : pad.read(input, buttons());
     if (hit) {
       hit.press();
       return;
@@ -340,7 +396,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
         mine(input);
         break;
       case 'think':
-        if (age < 620) break;
+        if (age < 620 || (learning && turn === 2 && !knotRead)) break;
         enter('raise');
         fx.ring('swing', -6);
         if (plot!.n > 1 && s.holds.me > 0) hint('hold');
@@ -389,7 +445,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
       fx.ring('knock', -6);
       fx.word({ x: MAT.x, y: bladeY() }, L('knot'), 26, '#ff922b');
       jolt(90, 6);
-      speak(`knot.${cut.side}`, 2300);
+      if (!learning) speak(`knot.${cut.side}`, 2300);
     }
     if (s.winner) return drop();
     if (leftIn(s.logs[cut.log]!) === 0) {
@@ -397,7 +453,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
       fx.burst({ x: MAT.x, y: MAT.y + 40 }, '#e3bd77', 12, 200, 4);
       shake = { at: now, k: 6 };
     }
-    if (cut.side === 'him' && pins(s, roll())) {
+    if (cut.side === 'him' && !learning && pins(s, roll())) {
       fx.ring('thud', 5);
       speak('pin', 2200);
     }
@@ -411,11 +467,11 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     fx.word({ x: MAT.x, y: 250 }, L('fall'), 46, '#ffd43b', 20);
     fx.burst({ x: MAT.x, y: MAT.y + 60 }, '#f0cf8c', 22, 260, 5);
     dusty[win ? 'him' : 'me'] = true;
-    if (win) {
+    if (learning) say = null;
+    else if (win) {
       won = Math.max(won, s.round);
       speak(`lost.${s.round}`, 6000);
     } else {
-      lostOnce = true;
       speak(`won.${lastBy}`, 6000);
     }
     landed = false;
@@ -482,8 +538,11 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
       });
     people(g, y, sx);
     if (over) slab(g, r, log.rings, log.knots, age);
-    if (lostOnce && !over) {
-      drawChalk(g, leftIn(log), MAT.x, FLOOR - 6);
+    if (!over) {
+      const n = leftIn(log);
+      const cutting = lit();
+      const text = `${L('left')} ${n}${cutting > 0 ? ` → ${n - cutting}` : ''}`;
+      drawChalk(g, text, MAT.x, FLOOR - 6, cutting > 0 ? 142 : 104);
     }
     fx.over(g);
     if (phase === 'grow' && made) {
@@ -508,7 +567,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
         lit: 0,
         turn: 0,
       });
-      if (lostOnce) drawChalk(g, leftIn(log), p.x, 226);
+      drawChalk(g, leftIn(log), p.x, 226);
     }
   }
   function people(g: Ctx, blade: number, sx: number) {
@@ -609,7 +668,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     if (!over) {
       const me = s.turn === 'me' && phase !== 'cut' ? true : phase === 'cut' && cut.side === 'me';
       textAt(g, L(me ? 'me' : 'him'), 180, 30, 24, me ? '#2f6f8f' : '#a8743a');
-      if (won < s.round) ribbon(g, L('goal'), 52);
+      if (won < s.round && !learning) ribbon(g, L('goal'), 52);
     } else if (phase === 'fall' || phase === 'end') {
       const win = s.winner === 'me';
       textAt(g, L(win ? 'iwin' : 'ilose'), 180, 56, 38, win ? '#e59a00' : '#d43d3d');
@@ -640,7 +699,25 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
         rect,
       );
     }
-    if (tip && now < tip.until && !over) textAt(g, tip.text, 180, 520, 20, INK);
+    if (tip && !over) drawTeach(g, tip, { x: 180, y: 497 });
+    if (learning) teach(g);
+  }
+  function teach(g: Ctx) {
+    if (phase === 'end') return void drawTeach(g, L('teach.end'), { x: 180, y: 90 });
+    const list = buttons();
+    const at = phase === 'open' ? 1 : turn;
+    let key: string | null = null;
+    if (phase === 'open' || phase === 'me') key = String(at);
+    else if (phase === 'think' && turn === 2 && !knotRead) key = 'knot';
+    else if (phase === 'raise') key = String(turn);
+    if (key) drawTeach(g, L(`teach.${key}`), { x: 180, y: 66, step: [at, LESSON.length] });
+    const b = list.find((o) => o.id === 'ok' || o.id === 'hold');
+    if (b) drawPoint(g, b.x + b.w / 2, b.y, now);
+    else if (phase === 'me' && drag === null) {
+      // 끄는 시늉: 시킨 자리까지 갔다가 다시
+      const k = ease(Math.min(1, ((now % 1500) / 1500) * 1.3));
+      drawPoint(g, 98 + STOPS[lesson()!.n - 1]! * k, 552, now);
+    }
   }
   /** 끈 만큼이 보이는 자: 세 자리에서 '톡' 걸린다 */
   function rail(g: Ctx, n: number) {
@@ -674,7 +751,7 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     });
   }
 
-  start(plan.from, 'me');
+  start(plan.from, 'me', plan.learn);
   return {
     update,
     render,
@@ -682,6 +759,8 @@ export function createSawScene(plan: SawPlan, ctx: SceneContext<SawResult>): Sce
     inspect: () => ({
       ...result(),
       phase,
+      learning,
+      step: turn,
       round: s.round,
       turn: s.turn,
       left: leftAll(s),

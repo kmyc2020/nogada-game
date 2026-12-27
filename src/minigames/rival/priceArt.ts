@@ -4,7 +4,7 @@ import { drawFigure, HERO, type Ctx } from '../../gfx/figure';
 import { noise } from '../../world/art';
 import { disc } from '../duel/draw';
 import { box, FONT, person, write } from '../fair/frame';
-import type { Move, Side } from './price';
+import type { Side } from './price';
 
 const TAU = Math.PI * 2;
 const INK = '#3b2a1e';
@@ -376,7 +376,6 @@ export interface GuestView {
   hop: number;
   step: number;
   face: number;
-  likes: Move;
   /** 남은 참을성. null이면 안 그린다 */
   beans: number | null;
   /** 산 물건을 들었다 */
@@ -404,24 +403,6 @@ export function drawGuest(g: Ctx, o: GuestView, now: number) {
       3.6,
       o.beans <= 3 ? '#d9480f' : '#5d7a3f',
     );
-  // 좋아하는 것
-  const by = o.y - 78 - o.hop + Math.sin(now / 420) * 2;
-  box(g, o.x - 22, by - 19, 44, 38, '#ffffff', '#b59a72', 14);
-  disc(g, o.x + 6, by + 25, 3.4, '#ffffff');
-  if (o.likes === 'gift') bundle(g, o.x, by + 3, 1.45);
-  else {
-    coin(g, o.x - 6, by + 2, 9);
-    g.strokeStyle = '#2f8f4a';
-    g.lineWidth = 3.4;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(o.x + 12, by - 8);
-    g.lineTo(o.x + 12, by + 9);
-    g.moveTo(o.x + 7, by + 4);
-    g.lineTo(o.x + 12, by + 10);
-    g.lineTo(o.x + 17, by + 4);
-    g.stroke();
-  }
 }
 
 /** 두 좌판 사이의 말풍선. 손님도 얼굴도 가리지 않는다 */

@@ -7,7 +7,8 @@ import { isCalm } from '../../gfx/comfort';
 import { textAt } from '../duel/draw';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
-import { buttonPad, ease, person, words, write, type Btn, type Ctx } from '../fair/frame';
+import { drawPoint, drawTeach, skipButton } from '../fair/teach';
+import { box, buttonPad, ease, person, words, write, type Btn, type Ctx } from '../fair/frame';
 import { createFx } from '../horde/fx';
 import {
   bluffs,
@@ -15,14 +16,16 @@ import {
   giftsOf,
   holder,
   hooked,
+  LESSON,
   MOVES,
   neoksal,
   play,
   PRICE,
   priceOf,
-  pullOf,
+  PULL,
   settle,
   sold,
+  startLesson,
   startPrice,
   winner,
   type Move,
@@ -50,6 +53,8 @@ import {
 export interface PricePlan {
   seed: string;
   from: Round;
+  /** 배우는 손님부터 */
+  learn?: boolean;
 }
 export interface PriceResult {
   won: number;
@@ -96,10 +101,12 @@ export function createPriceScene(
   const jar = { me: 0, him: 0 };
   let jarHit = { side: 'me' as Side, at: -1e9 };
   let say: { text: string; until: number; side: Side; big: boolean } | null = null;
-  let tip: { text: string; until: number } | null = null;
+  let tip: string | null = null;
   const told = new Set<string>();
   let worst: { at: number; gain: number } | null = null;
   let done = false;
+  /** 배우는 손님을 받는 중 */
+  let learning = false;
 
   const deal = () => g0.deals[Math.min(g0.at, g0.deals.length - 1)]!;
   const enter = (next: Phase) => {
@@ -109,9 +116,10 @@ export function createPriceScene(
   const speak = (key: string, ms = 2400, side: Side = 'him', big = false) =>
     (say = { text: L(`say.${key}`), until: now + ms, side, big });
   const hint = (key: string) => {
-    if (told.has(key) || (tip && now < tip.until)) return;
+    if (told.has(key) || tip) return;
     told.add(key);
-    tip = { text: L(`tip.${key}`), until: now + 2800 };
+    // 누를 때까지 남는다
+    tip = L(`tip.${key}`);
   };
   const jolt = (ms: number, k: number) => {
     frozen = Math.max(frozen, now + ms);
@@ -120,14 +128,16 @@ export function createPriceScene(
   const losing = () => deal().his < 0;
   const result = (): PriceResult => ({ won, me: g0.purse.me, him: g0.purse.him, baited });
 
-  function start(round: Round) {
+  function start(round: Round, learn = false) {
+    learning = learn;
     game++;
     rng = createRng(plan.seed, 'price', game);
-    g0 = startPrice(round, rng);
+    g0 = learn ? startLesson() : startPrice(round, rng);
     jar.me = jar.him = 0;
     worst = null;
     fx.clear();
-    speak(String(round), 2800);
+    say = null;
+    if (!learn) speak(String(round), 2800);
     guestIn();
   }
   function guestIn() {
@@ -142,13 +152,13 @@ export function createPriceScene(
     const d = deal();
     if (d.turn === 'me') {
       enter('me');
-      hint(d.likes);
+      if (learning) return;
       if (fast) hint(losing() ? 'fan' : 'brow');
       else if (d.last) hint('stop');
       return;
     }
     thinkMs = rng.int(700, 1050);
-    folded = hooked(d);
+    folded = !learning && hooked(d);
     if (folded) {
       fx.ring('knock', 6);
       speak('fold', 1800);
@@ -167,7 +177,7 @@ export function createPriceScene(
       play(d, move);
       return enter('drop');
     }
-    const { cost } = pullOf(d, move);
+    const { cost } = PULL[move];
     from = d.x;
     play(d, move);
     to = d.x;
@@ -211,7 +221,7 @@ export function createPriceScene(
     enter('sell');
     if (who === 'him') {
       if (gain < 0) {
-        baited++;
+        if (!learning) baited++;
         jolt(120, 7);
         fx.ring('lost', 8);
         fx.word({ x: 180, y: 220 }, L('bad'), 42, '#ffd43b', 20);
@@ -245,11 +255,16 @@ export function createPriceScene(
         off: !by,
       };
     }
-    const { cost, step } = pullOf(d, m);
-    if (d.mine < cost) return { sub: L('minus'), tone: 'warn' };
-    return { sub: L(step === 2 ? 'big' : 'small'), tone: 'plain' };
+    return { sub: L(`do.${m}`), tone: d.mine < PULL[m].cost ? 'warn' : 'plain' };
   }
+  /** 배우는 손님: 지금 시키는 것. 그것만 눌린다 */
+  const asked = () => (learning && phase === 'me' ? LESSON[deal().log.length / 2]! : null);
   function buttons(): Btn[] {
+    if (!learning) return choices();
+    return [...choices(), skipButton(L('skip'), () => start(plan.from), { x: 137, y: 74 })];
+  }
+  function choices(): Btn[] {
+    const only = asked();
     if (phase === 'me')
       return MOVES.map((m, i) => ({
         id: m,
@@ -259,10 +274,24 @@ export function createPriceScene(
         h: 68,
         label: L(m),
         ...subOf(m),
+        ...(only && m !== only ? { off: true } : {}),
         press: () => act(m),
       }));
     if (phase === 'end') {
       const win = winner(g0) === 'me';
+      if (learning)
+        return [
+          {
+            id: 'next',
+            x: 90,
+            y: 554,
+            w: 180,
+            h: 64,
+            label: L('begin'),
+            tone: 'main',
+            press: () => start(plan.from),
+          },
+        ];
       return [
         {
           id: win ? 'next' : 'again',
@@ -299,7 +328,7 @@ export function createPriceScene(
         if (age > 1000) turn();
         break;
       case 'think':
-        if (age > thinkMs) act(neoksal(deal(), g0.round, rng));
+        if (age > thinkMs) act(learning ? 'gift' : neoksal(deal(), g0.round, rng));
         break;
       case 'walk': {
         const n = Math.max(1, Math.round(Math.abs(to - from)));
@@ -349,6 +378,7 @@ export function createPriceScene(
     if (age > 420 + 460 + s.coins * COIN_MS + 700) enter('leave');
   }
   function finish() {
+    if (learning) return enter('end');
     const win = winner(g0) === 'me';
     if (win) {
       won = Math.max(won, g0.round);
@@ -412,8 +442,27 @@ export function createPriceScene(
     if (say && now < say.until) drawTalk(g, say.text, say.side, say.big);
     if (phase === 'end' && winner(g0) === 'him' && age > 900) drawTalk2(g);
     head(g, over);
-    pad.draw(g, buttons());
+    const list = buttons();
+    pad.draw(g, list);
+    if (phase === 'me')
+      for (const b of list)
+        if (b.tone === 'warn') {
+          box(g, b.x + 22, b.y - 13, b.w - 44, 24, '#d43d3d', '#fff6e0', 12);
+          write(g, L('minus'), b.x + b.w / 2, b.y - 1, 14, '#ffffff');
+        }
+    teach(g, list);
     g.restore();
+  }
+  function teach(g: Ctx, list: readonly Btn[]) {
+    if (!learning) return;
+    if (phase === 'end') return void drawTeach(g, L('teach.end'), { x: 180, y: 128 });
+    const only = asked();
+    const at = Math.floor(deal().log.length / 2);
+    if (phase === 'sell' || phase === 'leave' || phase === 'drop') return;
+    const key = only ? `teach.${at + 1}` : deal().log.length === 0 ? 'teach.1' : null;
+    if (key) drawTeach(g, L(key), { x: 180, y: 128, step: [at + 1, LESSON.length] });
+    const b = list.find((o) => o.id === only);
+    if (b) drawPoint(g, b.x + b.w / 2, b.y, now);
   }
   function drawTalk2(g: Ctx) {
     // 진 벌칙: 내 입으로 크게
@@ -423,6 +472,7 @@ export function createPriceScene(
     g.globalAlpha = 1;
   }
   function head(g: Ctx, over: boolean) {
+    if (over && learning) return;
     if (over) {
       const win = winner(g0) === 'me';
       textAt(g, L(win ? 'iwin' : 'ilose'), 180, 40, 36, win ? '#e59a00' : '#d43d3d');
@@ -433,8 +483,15 @@ export function createPriceScene(
       const mine = phase === 'walk' ? !me : me;
       textAt(g, L(mine ? 'me' : 'him'), 180, 30, 24, mine ? '#2f6f8f' : '#8a3f7a');
     }
-    write(g, L('guest', { n: Math.min(3, g0.at + (sale ? 0 : 1)) }), 180, 56, 15, '#5b4634');
-    if (tip && now < tip.until) textAt(g, tip.text, 180, 184, 20, '#3b2a1e');
+    write(
+      g,
+      learning ? L('trial') : L('guest', { n: Math.min(3, g0.at + (sale ? 0 : 1)) }),
+      180,
+      56,
+      15,
+      '#5b4634',
+    );
+    if (tip) drawTeach(g, tip, { x: 180, y: 160 });
   }
   function crowd(g: Ctx, age: number) {
     // 지나가던 셋이 돌아본다
@@ -484,7 +541,6 @@ export function createPriceScene(
         hop,
         step,
         face,
-        likes: d.likes,
         beans: phase === 'me' || phase === 'think' || phase === 'walk' ? d.left : null,
         bag: !!sale && (phase === 'leave' || age > 400),
         mood:
@@ -560,7 +616,7 @@ export function createPriceScene(
     }
   }
 
-  start(plan.from);
+  start(plan.from, plan.learn);
   return {
     update,
     render,
@@ -578,7 +634,7 @@ export function createPriceScene(
         left: d.left,
         last: d.last,
         holds: holder(d),
-        likes: d.likes,
+        learning,
         fast,
         sale: sale && { who: sale.who, gain: sale.gain },
         winner: winner(g0),

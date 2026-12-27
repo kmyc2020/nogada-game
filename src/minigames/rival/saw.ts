@@ -46,6 +46,21 @@ export const startSaw = (round: Round, first: Side): Saw => ({
   pinned: false,
   winner: null,
 });
+/**
+ * 배우는 나무. 내가 셋(옹이에 걸려 둘) → 대패 셋(꽉 잡아 둘) → 셋을 켜서 넷 남기기 → 대패 둘 → 둘을 켜서 끝.
+ * 끌기·옹이·꽉 잡기·넷 남기기를 한 번씩 손으로 해 본다
+ */
+export const startLesson = (): Saw => ({
+  ...startSaw(1, 'me'),
+  logs: [{ rings: 11, knots: [2], cut: 0 }],
+});
+export const LESSON: readonly { who: Side; n: Count; held: boolean }[] = [
+  { who: 'me', n: 3, held: false },
+  { who: 'him', n: 3, held: true },
+  { who: 'me', n: 3, held: false },
+  { who: 'him', n: 2, held: false },
+  { who: 'me', n: 2, held: false },
+];
 export const other = (s: Side): Side => (s === 'me' ? 'him' : 'me');
 export const leftIn = (log: Log): number => log.rings - log.cut;
 export const leftAll = (s: Saw): number => s.logs.reduce((n, l) => n + leftIn(l), 0);

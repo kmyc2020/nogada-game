@@ -4,8 +4,10 @@ import {
   cutBy,
   leftAll,
   leftIn,
+  LESSON,
   pins,
   reach,
+  startLesson,
   startSaw,
   think,
   wins,
@@ -56,6 +58,16 @@ const rate = (round: Round, way: Way, n = 2000) =>
   Array.from({ length: n }, (_, i) => play(round, way, i)).filter(Boolean).length / n;
 
 describe('톱질 겨루기', () => {
+  it('배우는 나무: 시키는 대로 켜면 옹이·꽉 잡기·넷 남기기를 거쳐 이긴다', () => {
+    const s = startLesson();
+    const left = LESSON.map((l) => {
+      expect(s.turn).toBe(l.who);
+      cutBy(s, 0, l.n, l.held);
+      return leftAll(s);
+    });
+    expect(left).toEqual([9, 7, 4, 2, 0]);
+    expect(s.winner).toBe('me');
+  });
   it('옹이와 끝에서 선다', () => {
     const { logs } = startSaw(1, 'me');
     expect(reach({ ...logs[0]!, cut: 7 }, 3)).toBe(9);

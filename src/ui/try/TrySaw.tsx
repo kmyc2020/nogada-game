@@ -16,7 +16,11 @@ const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
 export function TrySaw({ data, fieldId }: { data: GameData; fieldId?: string | null }) {
   const [plan, setPlan] = useState<SawPlan>(() => {
     const at = Number((fieldId ?? '').split('.')[1]);
-    return { seed: seed(), from: (at === 2 || at === 3 ? at : 1) as Round };
+    return {
+      seed: seed(),
+      from: (at === 2 || at === 3 ? at : 1) as Round,
+      learn: at !== 2 && at !== 3,
+    };
   });
   const [end, setEnd] = useState<SawResult | null>(null);
   useEffect(

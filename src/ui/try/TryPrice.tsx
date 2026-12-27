@@ -16,7 +16,7 @@ const seed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
 export function TryPrice({ data, fieldId }: { data: GameData; fieldId?: string | null }) {
   const [plan, setPlan] = useState<PricePlan>(() => {
     const at = Number((fieldId ?? '').split('.')[1]);
-    return { seed: seed(), from: (at === 2 ? 2 : 1) as Round };
+    return { seed: seed(), from: (at === 2 ? 2 : 1) as Round, learn: at !== 2 };
   });
   const [end, setEnd] = useState<PriceResult | null>(null);
   useEffect(
