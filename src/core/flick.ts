@@ -19,8 +19,9 @@ export function flickPrize(state: GameState, id: SpaFoe) {
 
 /** 온천 문과 같은 조건으로 판과 보상을 연다. */
 export function canFlick(state: GameState, data: GameData) {
-  const site = data.placeById['place.sol_spa']!.window.site!;
+  const { site } = data.placeById['place.sol_spa']!.window;
   return (
+    !!site &&
     state.player.regionId === flickData.region &&
     isUnlocked(state, data, data.fieldById[site]!.unlock)
   );
