@@ -48,6 +48,8 @@ export interface FlickPlan {
   only: boolean;
 }
 export interface FlickResult {
+  /** 이미 가진 알로 다시 이긴 경우와 그만둔 경우를 구별한다. */
+  victory: boolean;
   won: Kind[];
 }
 
@@ -327,7 +329,7 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
     if (id === 'next') {
       const prize = FOES[foe()].prize;
       if (!won.includes(prize)) won.push(prize);
-      if (plan.only || at === ORDER.length - 1) return ctx.finish({ won: [...won] });
+      if (plan.only || at === ORDER.length - 1) return ctx.finish({ victory: true, won: [...won] });
       at++;
       deal();
     }
@@ -525,7 +527,9 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
     g.fill();
     g.stroke();
     textAt(g, L(win ? 'win' : 'lose'), x, y - 84, 30, win ? '#e59a00' : '#5b6b86');
-    if (win) {
+    if (win && plan.only && L('rematch')) {
+      textAt(g, L('rematch'), x, y - 16, 17, TIP);
+    } else if (win) {
       const prize = FOES[foe()].prize;
       drawStone(g, { x: x - 100, y: y - 18, r: 28, kind: prize, side: 0, now, id: 0 });
       g.textAlign = 'left';
@@ -710,7 +714,7 @@ function createScene(plan: FlickPlan, ctx: SceneContext<FlickResult>): Scene<Fli
       for (const b of buttons()) drawButton(g, b);
     },
 
-    currentResult: () => ({ won: [...won] }),
+    currentResult: () => ({ victory: phase === 'over' && isWin(), won: [...won] }),
     inspect() {
       const f = frameOf(view);
       const spot = (s: Stone) => ({

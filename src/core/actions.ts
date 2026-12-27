@@ -2,6 +2,7 @@
  * 게임 상태를 바꾸는 유일한 수단. UI·시뮬레이터가 dispatch한다.
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
+import type { SpaFoe } from '../data/flick';
 import type { CartReport } from './cart';
 import type { FeastPlan } from './feast';
 import type { FrostNews } from './frostState';
@@ -116,6 +117,8 @@ export type Action =
   /** 첫 5분이 끝났다(M9-72): 이름 지은 강아지가 따라오고, 달래의 첫 부탁을 받았다 */
   | { type: 'first/meet'; name: string | null }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
+  | { type: 'flick/start' }
+  | { type: 'flick/won'; id: SpaFoe }
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */
   | { type: 'frost/did'; news: FrostNews }

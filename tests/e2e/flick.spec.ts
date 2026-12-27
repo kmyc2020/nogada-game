@@ -1,4 +1,5 @@
 /** M9-117: 얼음 알까기 첫 판. 당겼다 놓으면 상대 알이 빠지고, 한 수 무르고, 알을 바꿔 시작한다 */
+import { openPanel, setup } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 interface Spot {
@@ -60,4 +61,37 @@ test('딴 알이 있으면 자리의 알을 바꾸고 시작한다', async ({ pa
   await expect.poll(async () => (await kinds())[0]).toBe('flat');
   await press(page, 'start');
   await expect.poll(async () => (await look(page))!.phase).toBe('me');
+});
+
+test('온천에서 둘 중 한 명과 둔다. 그만두면 상이 없고 딴 알은 다음 상대에게 쓴다', async ({
+  page,
+}) => {
+  await openPanel(page, 'map', 'test=1&how=0');
+  await setup(page, { gradeId: 'grade.g4' });
+  await page.getByTestId('go-place.road').click();
+  await page.getByTestId('trip-go').click();
+  await expect(page.getByTestId('world')).toHaveAttribute('data-region', 'region.soljae');
+  await openPanel(page, 'map');
+  await page.getByTestId('go-place.sol_spa').click();
+  await expect(page.getByTestId('place-locked')).toContainText('큰상인');
+  await setup(page, { gradeId: 'grade.g5' });
+  await page.getByTestId('flick-open').click();
+  await page.getByTestId('flick-granpa').click();
+  await expect.poll(async () => (await look(page))?.phase).toBe('me');
+  await page.getByTestId('play-pause').click();
+  await page.getByTestId('play-finish').click();
+  await expect(page.getByTestId('flick-granpa')).toBeVisible();
+  expect(
+    await page.evaluate(() => window.__nogadaTest!.getState().stats['flick.granpa']),
+  ).toBeUndefined();
+  await page.getByTestId('flick-granpa').click();
+  await expect.poll(async () => (await look(page))?.phase).toBe('me');
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ victory: true, won: ['flat'] }));
+  await page.getByTestId('flick-open').click();
+  await expect(page.getByTestId('flick-granpa')).toContainText('도라지');
+  await page.getByTestId('flick-kid').click();
+  await expect.poll(async () => (await look(page))?.phase).toBe('pick');
+  expect((await look(page))!.stones.filter((s) => s.kind === 'flat')).toHaveLength(1);
+  await press(page, 'start');
+  await expect.poll(async () => (await look(page))?.phase).toBe('me');
 });

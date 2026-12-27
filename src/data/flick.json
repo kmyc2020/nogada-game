@@ -1,0 +1,8 @@
+{
+  "region": "region.soljae",
+  "gift": "herb.bellflower",
+  "foes": [
+    { "id": "granpa", "stone": "flat" },
+    { "id": "kid", "stone": "bouncy" }
+  ]
+}

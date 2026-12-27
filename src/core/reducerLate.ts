@@ -2,6 +2,8 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
+import { flickData } from '../data/flick';
+import { canFlick, flickPrize, flickStones } from './flick';
 import { winTogether } from './nod';
 import { bigPay, bigValid, goredTo, HAULED, hurtNow, wildOf, type BigLoad } from './wild';
 import { growPup, pupBlock, rememberWin } from './pupGrow';
@@ -1224,6 +1226,23 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const { nest } = draft.pets;
     if (!nest || nest.day > draft.clock.day) return ctx.reject('nothing-here');
     ctx.emit({ type: 'pet/born', pet: hatchNest(draft, ctx.data, nest).no });
+  },
+  'flick/start': (draft, _, ctx) => {
+    if (!canFlick(ctx.before, ctx.data)) return ctx.reject('nothing-here');
+    draft.stats['flick.played'] = 1;
+    if (flickStones(ctx.before).length) draft.stats['flick.picked'] = 1;
+  },
+  'flick/won': (draft, { id }, ctx) => {
+    if (!canFlick(ctx.before, ctx.data) || !flickData.foes.some((f) => f.id === id))
+      return ctx.reject('nothing-here');
+    const { record, daily, wins, first, item } = flickPrize(ctx.before, id);
+    draft.stats[record] = wins + 1;
+    const full = !!item && !canStore(draft, ctx.data, item, 1);
+    if (item && !full) {
+      addToInventory(draft.inventory, item, 1);
+      draft.stats[daily] = draft.clock.day;
+    }
+    ctx.emit({ type: 'flick/prize', first, item: full ? null : item, full });
   },
   'spa/heard': (draft) => {
     draft.pets.spa += 1;

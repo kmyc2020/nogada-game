@@ -397,6 +397,7 @@ export type GameEvent =
   /** 곶감 서리를 마쳤다(M9-91). got = 창고에 들어간 줄 */
   | { type: 'folk/walled'; got: number }
   /** 맞수를 이겼다(M9-82). round = 몇째 판, first = 처음 이긴 판(다 이긴 뒤의 재미 판이면 false) */
+  | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
   | { type: 'rival/beaten'; id: string; round: number; first: boolean; gifts: string[] }
   /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */
   | { type: 'big/readied'; id: string; reputation: number }

@@ -3,7 +3,8 @@
  * 1단계: 파일별 zod 스키마(형식)  2단계: 교차참조(없는 ID, 중복, 분류 규칙, 순서·순환, 코어 필수 능력치).
  * 순수 함수라 게임·시뮬레이터·검증 스크립트·테스트가 같이 쓴다.
  */
-import type { z } from 'zod';
+import { z } from 'zod';
+import { flickData } from './flick';
 import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
 import { rivalData } from './rivals';
 import {
@@ -592,6 +593,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
 
   const itemById = indexById(items, FILE_NAMES.items, (i) => `[${i}].id`, issues);
   const regionById = indexById(regions, FILE_NAMES.regions, (i) => `[${i}].id`, issues);
+  const flick = z
+    .object({
+      region: z.string(),
+      gift: z.string(),
+      foes: z.tuple([
+        z.object({ id: z.literal('granpa'), stone: z.literal('flat') }),
+        z.object({ id: z.literal('kid'), stone: z.literal('bouncy') }),
+      ]),
+    })
+    .safeParse(flickData);
+  if (!flick.success) push('flick.json', 'foes', flick.error.message);
+  if (!regionById[flickData.region]) push('flick.json', 'region', '없는 온천 지역입니다');
+  if (!itemById[flickData.gift]) push('flick.json', 'gift', '없는 알까기 보상입니다');
+
   const gradeById = indexById(grades, FILE_NAMES.grades, (i) => `[${i}].id`, issues);
   const slotById = indexById(toolsFile.slots, FILE_NAMES.tools, (i) => `slots[${i}].id`, issues);
   const toolById = indexById(toolsFile.tools, FILE_NAMES.tools, (i) => `tools[${i}].id`, issues);
