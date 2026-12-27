@@ -948,7 +948,7 @@ interface MinigameHandle<Result> {
 **5단계 큰 이야기와 끝** (10~20시간)
 - [x] M9-50a 그림일기(35가)·큰 날씨 사건(34나) (v1.20.0, 저장 65 `diary`). 규칙 `core/diary`·`core/bigWeather`, 그림 `world/diaryArt`·`bigArt`, 맛보기 `?try=diary`·`big.typhoon.now`
 - [x] M9-50b 철에만 열리는 길(34가) (v1.21.0, 저장 69 `ways`): 여름 대숲의 뗏목·가을 너럭바위의 낙엽 굴·겨울 이끼 늪의 언 강. 규칙 `core/ways`, 판 `minigames/way`, 얼음판 `data/wayMaps.json`, 맛보기 `?try=way.raft`·`way.ice`·`way.leaf`
-- [ ] M9-50(3가·7가·39가)은 M9-110~116이 대신한다: M9-110 우기기 첫 판 `?try=brag` → M9-111·112 잔칫날 / M9-113 낚싯바늘 첫 판 `?try=rod` → M9-114~116 다른 출발 셋 (`design/END.md`)
+- [ ] M9-50(3가·7가·39가)은 M9-110~116이 대신한다: M9-110 우기기 첫 판 `?try=brag`(v1.54.0에 보임) → M9-111·112 잔칫날 / M9-113 낚싯바늘 첫 판 `?try=rod` → M9-114~116 다른 출발 셋 (`design/END.md`)
 
 **6단계 확장팩 — 지워지는 마을** (설계 `docs/STORY.md`)
 - 처음 만든 넷(M9-60a~d, v1.22.0~v1.25.0, 저장 70~73 `sail`·`palace`·`sand`·`frost`)은 **재미없다는 판정**(사용자, 2026-12-25)으로 문을 닫는다. 까닭: 이야기보다 먼저 만들었고, 권할 때 쓴 취지(펫·날씨·요리·보스와 엮기)를 하나도 지키지 않았고, 실패도 얻는 것도 없었다. 저장 칸과 받은 장식은 남기고 그림은 새로 짓는 데 쓴다
