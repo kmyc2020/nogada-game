@@ -226,6 +226,13 @@ const PINS: readonly (readonly [number, number])[] = [
   [520, 1330],
 ];
 
+/** 내가 걷는 땅, 멧돼지가 걷는 땅, 멧돼지가 들이받는 것 */
+export const wildWalks = (map: FieldMap) => ({
+  walk: fieldWalk(map, 7),
+  big: fieldWalk(map, 20, true),
+  solid: fieldWalk(map, 14),
+});
+
 export function startWild(map: FieldMap, act: 1 | 2 | 3): World {
   const at = act === 3 ? { x: 480, y: 1130 } : START;
   const mob = (kind: Mob['kind'], x: number, y: number, id: number, pin = false): Mob => ({
@@ -254,9 +261,7 @@ export function startWild(map: FieldMap, act: 1 | 2 | 3): World {
     act,
     t: 0,
     map,
-    walk: fieldWalk(map, 7),
-    big: fieldWalk(map, 20, true),
-    solid: fieldWalk(map, 14),
+    ...wildWalks(map),
     poles: makePoles(),
     sway: [],
     me: { ...at, dir: -Math.PI / 2, moving: false, running: false },

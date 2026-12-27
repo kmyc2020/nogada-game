@@ -149,7 +149,12 @@ describe('승급 심사', () => {
           zones: ['zone.breakwater', 'mine.pinepass', 'stall.ferry_market', 'trail.backhill'],
           // G2에서 열리는 도구는 데이터가 정한다
           tools: data.tools
-            .filter((t) => 'grade' in t.unlock && t.unlock.grade === 'grade.g2')
+            // 등급이 아니라 맞수를 이겨도 열리는 도구(M9-82)는 any 안에 등급이 있다
+            .filter(({ unlock }) =>
+              ('any' in unlock ? unlock.any : [unlock]).some(
+                (u) => 'grade' in u && u.grade === 'grade.g2',
+              ),
+            )
             .map((t) => t.id),
           features: ['term'],
           stats: [{ statId: 'bank.depositCap', from: 5000, to: 30_000 }],

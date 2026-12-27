@@ -151,7 +151,8 @@ export function createHaggleScene(
     !plan.shop || isCalm() ? 1 : Math.min(1, (clock - (cameAt ?? clock)) / WALK_MS);
   const priceRange = (v: HaggleVisit) => ({
     lo: Math.max(1, Math.floor(v.marketPrice * plan.priceMin)),
-    hi: Math.max(2, Math.ceil(v.marketPrice * plan.priceMax)),
+    // 되돌아온 손님이 부른 값까지는 늘 닿는다
+    hi: Math.max(2, Math.ceil(v.marketPrice * plan.priceMax), v.begged ? (v.counter ?? 0) : 0),
   });
   const clampPrice = (v: HaggleVisit, p: number) => {
     const { lo, hi } = priceRange(v);

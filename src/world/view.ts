@@ -549,7 +549,7 @@ function neighborView(
     mark,
     // 오늘이 하늘의 날이거나 가까우면 그 이야기부터 한다
     lines:
-      cake || favor || heart || proud || back || rival?.ready
+      cake || favor || heart || proud || back || duel
         ? null
         : [
             ...(taunt ?? []),

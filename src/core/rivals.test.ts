@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { getGameData } from '../data';
 import { rivalData } from '../data/rivals';
+import type { Action } from './actions';
+import { NEW_NEIGHBOR } from './neighbors';
 import { isUnlocked } from './progression';
 import { reduce } from './reducer';
 import { rivalNow } from './rivals';
 import { createInitialState } from './state';
+import { worldView } from '../world/view';
 import { whereabouts } from './whereabouts';
 
 const data = getGameData();
@@ -40,9 +43,39 @@ describe('맞수(M9-82)', () => {
     s = win(s, DAE, 2).state;
     expect(s.stats['rivals.daepae.made']).toBe(2);
     const again = win(s, DAE, 3);
-    expect(again.events).toContainEqual({ type: 'rival/beaten', id: DAE, round: 3, first: false });
+    expect(again.events).toContainEqual({
+      type: 'rival/beaten',
+      id: DAE,
+      round: 3,
+      first: false,
+      gifts: [],
+    });
     expect(again.state.stats['rivals.daepae']).toBe(3);
     expect(again.state.stats['rivals.daepae.made']).toBe(3);
+  });
+  it('첫날에 이겨도 받은 건조대와 칼로 곧장 공방과 대숲에 간다', () => {
+    const s = fresh();
+    const { state, events } = win(s);
+    const gifts = rivalData.list[0]!.gifts!;
+    expect(events).toContainEqual({ type: 'rival/beaten', id: DAE, round: 1, first: true, gifts });
+    for (const g of gifts) expect(state.tools.equipped[data.toolById[g]!.slot]).toBe(g);
+    const enter: Action = { type: 'field/enter', to: 'field.bamboo', foods: [], bombs: 0 };
+    expect(reduce(s, enter, data).state.fields.out).toBeNull();
+    expect(reduce(state, enter, data).state.fields.out).not.toBeNull();
+    // 이미 쓰는 것이 있으면 그대로 두고, 둘째 판부터는 주지 않는다
+    const own = structuredClone(s);
+    own.tools.owned.push('tool.weapon.bow1');
+    own.tools.equipped['slot.weapon'] = 'tool.weapon.bow1';
+    expect(win(own).state.tools.equipped['slot.weapon']).toBe('tool.weapon.bow1');
+    expect(win(after(state, 6)).events).toContainEqual(expect.objectContaining({ gifts: [] }));
+  });
+  it('다 이긴 맞수는 여느 이웃처럼 마을에서 말한다', () => {
+    let s = fresh();
+    s.neighbors[DAE!] = { ...NEW_NEIGHBOR, heard: 1 };
+    for (let i = 0; i < 3; i++) s = after(win(s, DAE, i === 2 ? 1 : null).state, 6);
+    const now = rivalNow(s, DAE!)!;
+    expect(now).toMatchObject({ done: true, ready: true });
+    expect(worldView(s, data).neighbors.find((n) => n.id === DAE)!.mark).not.toBe(now.def.emoji);
   });
   it('지면 잃는 것 없이 바로 다시 겨룬다', () => {
     const s = fresh();

@@ -895,9 +895,7 @@
       "tier": 1,
       "desc": "대나무 발을 엮은 건조대입니다. 공방에서 건어물·무말랭이를 한 판에 한 묶음씩 말릴 수 있게 됩니다.",
       "price": 1500,
-      "unlock": {
-        "grade": "grade.g2"
-      },
+      "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "workshop.rackBatch",
@@ -935,9 +933,7 @@
       "tier": 1,
       "desc": "솥 하나 걸린 부엌입니다. 공방에서 김치·오이지·나물·전을 한 판에 한 묶음씩 만들 수 있게 됩니다.",
       "price": 3500,
-      "unlock": {
-        "grade": "grade.g3"
-      },
+      "unlock": { "any": [{ "grade": "grade.g3" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "workshop.kitchenBatch",
@@ -1112,9 +1108,7 @@
       "tier": 1,
       "desc": "톱과 대패를 갖춘 작업대입니다. 물빛나루 공방에서 나무 세간을 한 판에 두 묶음씩 만들 수 있게 됩니다.",
       "price": 12000,
-      "unlock": {
-        "grade": "grade.g4"
-      },
+      "unlock": { "any": [{ "grade": "grade.g4" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "workshop.carpentryBatch",
@@ -1157,9 +1151,7 @@
       "tier": 1,
       "desc": "여러 번 빠르게 벱니다. 처음 쓰기 좋습니다.",
       "price": 800,
-      "unlock": {
-        "grade": "grade.g2"
-      },
+      "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "combat.attack",
@@ -1363,9 +1355,7 @@
       "tier": 1,
       "desc": "멀리서 찌릅니다. 웅크린 적도 모아 찌르면 뚫습니다.",
       "price": 800,
-      "unlock": {
-        "grade": "grade.g2"
-      },
+      "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "combat.attack",
@@ -1775,9 +1765,7 @@
       "tier": 1,
       "desc": "버들가지를 휘어 만든 활입니다. 손이 느려도 멀리서 쏘면 됩니다.",
       "price": 800,
-      "unlock": {
-        "grade": "grade.g2"
-      },
+      "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
       "effects": [
         {
           "stat": "combat.attack",

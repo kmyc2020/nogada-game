@@ -14,6 +14,8 @@ export interface RivalDef {
   use: string;
   /** 이긴 나무로 만든 것을 놓는 자리 */
   at: readonly [number, number] | null;
+  /** 첫 판을 이기면 주는 도구. 그 자리에 쓰는 것이 이미 있으면 주지 않는다 */
+  gifts?: readonly string[];
   /** 내가 이긴 날, 진 날, 쉬는 날, 다 이긴 뒤에 하는 말 */
   won: readonly string[];
   lost: readonly string[];

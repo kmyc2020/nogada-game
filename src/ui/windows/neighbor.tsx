@@ -172,13 +172,10 @@ function Backing(p: {
 export function NeighborDialog(p: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
   // 생일이면 축하부터(M9-40c). 하던 이야기는 그다음에
-  const [cake, setCake] = useState(() => isBirthday(game.getState(), data, p.id));
+  const met = isNeighborMet(game.getState(), data, data.neighborById[p.id]!);
+  const [cake, setCake] = useState(() => met && isBirthday(game.getState(), data, p.id));
   // 아직 모르는 사이인 맞수는 겨루기부터 한다(M9-82)
-  const [duel, setDuel] = useState(
-    () =>
-      rivalNow(game.getState(), p.id) !== null &&
-      !isNeighborMet(game.getState(), data, data.neighborById[p.id]!),
-  );
+  const [duel, setDuel] = useState(() => !met && rivalNow(game.getState(), p.id) !== null);
   return cake ? (
     <BirthdayDialog
       def={data.neighborById[p.id]!}

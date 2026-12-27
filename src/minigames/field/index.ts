@@ -341,6 +341,7 @@ export function createFieldScene(
     walkable = rideWalk(now, FOOT_R, [], broken);
     routes = rideWalk(now, FOOT_R + 4, [], broken);
     bare = fieldWalk(now, FOOT_R, true);
+    lair?.regrow({ ...now, props: now.props.filter((p) => !broken.has(p)) });
     if (!rides || !mount) return;
     rides.land = rideWalk(now, FOOT_R, mount.ride.pass, broken);
     rides.paths = rideWalk(now, FOOT_R + 4, mount.ride.pass, broken);
@@ -1251,7 +1252,7 @@ export function createFieldScene(
         shards.push({ x: tree.x + Math.cos(dir) * d, y: tree.y + Math.sin(dir) * d, at: now });
       say(label(over.length > 0 ? 'fell.bridge' : 'fell.down'), tree.x, tree.y - 70, 24, '#8a4b14');
       lair?.noise('hit', tree);
-      let tough: Foe | null = null;
+      const tough: Foe[] = [];
       for (const f of foes) {
         if (f.mode === 'gone' || f.mode === 'flung' || blast?.foe === f) continue;
         if (!underTree(tree, dir, feetOf(f), f.def.radius)) continue;
@@ -1265,17 +1266,15 @@ export function createFieldScene(
           f.plan.crew ||
           care.wants.includes(f.def.id)
         )
-          tough ??= f;
+          tough.push(f);
         else {
           f.mode = 'gone';
           if (tellFight(f, { outcome: 'won', hp, ate: 0, bombs: 0 })) winFrom(f, f);
         }
       }
       // 센 적은 반쯤 깔린 채로 싸움이 붙는다
-      if (tough) {
-        tough.plan = { ...tough.plan, hp: Math.ceil(tough.plan.hp / 2) };
-        return engage(tough, true);
-      }
+      for (const f of tough) f.plan = { ...f.plan, hp: Math.ceil(f.plan.hp / 2) };
+      if (tough[0]) return engage(tough[0], true);
     }
   }
 
@@ -2340,7 +2339,7 @@ export function createFieldScene(
       felled: felled.map((t) => ({ x: t.tree.x, y: t.tree.y, landed: t.landed })),
       way: plan.way ? { x: plan.way.at[0], y: plan.way.at[1] } : null,
       road: road && { id: road.id, x: road.x, y: road.y, done: road.done },
-      foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode })),
+      foes: foes.map((f) => ({ id: f.def.id, x: f.x, y: f.y, mode: f.mode, hp: f.plan.hp })),
       origin: fight?.origin ?? null,
       cam: { x: cam.x, y: cam.y, z: cam.z },
       big: lair?.spots() ?? [],

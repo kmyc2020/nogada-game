@@ -28,7 +28,7 @@ interface Look {
   nodes: { x: number; y: number; taken: boolean }[];
   hp: number;
   beaten: number;
-  foes: { id: string; x: number; y: number; mode: string }[];
+  foes: { id: string; x: number; y: number; mode: string; hp: number }[];
   felled: { x: number; y: number; landed: boolean }[];
   origin: { x: number; y: number } | null;
   big: number[];
@@ -69,6 +69,8 @@ function harness(
     pack?: BigLoad;
     /** 나무 넘기기를 배웠다(M9-82). 적은 이 자리에만 둔다 */
     fell?: [number, number][];
+    /** 넘어뜨릴 적을 모두 센 적으로 */
+    tough?: true;
   } = {},
 ) {
   let state = over.state ?? hiker();
@@ -80,6 +82,7 @@ function harness(
     trip.fighter = { ...trip.fighter, maxHp: over.hp };
   }
   if (over.fell) trip.foes = over.fell.map((at, i) => ({ ...trip.foes[i]!, at }));
+  if (over.tough) for (const foe of trip.foes) foe.crew = true;
   const plan: FieldPlan = {
     trip,
     ...(over.fell && { fell: true }),
@@ -197,6 +200,22 @@ describe('나무 넘기기(M9-82)', () => {
     expect(h.look().foes.map((f) => f.mode === 'gone')).toEqual([true, false]);
     expect(h.rejected).toEqual([]);
     expect(h.look().beaten).toBe(1);
+  });
+  it('센 적이 둘 깔리면 둘 다 반만 남는다', () => {
+    const h = harness({
+      hp: 9999,
+      start: [604, 1440],
+      fell: [
+        [716, 1390],
+        [722, 1394],
+      ],
+      tough: true,
+    });
+    const full = h.look().foes.map((f) => f.hp);
+    h.step(['right']);
+    chop(h);
+    expect(h.look().duel).not.toBeNull();
+    expect(h.look().foes.map((f) => f.hp)).toEqual(full.map((n) => Math.ceil(n / 2)));
   });
   it('물 위로 넘기면 다리가 된다', () => {
     const h = harness({ start: [240, 1106], fell: [] });

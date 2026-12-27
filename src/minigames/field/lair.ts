@@ -32,6 +32,7 @@ import {
   type Host,
   type PlayInput,
   type Root,
+  wildWalks,
 } from '../wild/play';
 import { createShow, type Item } from '../wild/show';
 
@@ -406,6 +407,8 @@ export function createLair(
     items,
     over,
     buttons,
+    /** 쓰러진 나무와 새로 놓인 다리에 맞춰 멧돼지가 다닐 땅도 다시 만든다(M9-82) */
+    regrow: (now: FieldDef) => Object.assign(w, wildWalks(now)),
     trail: (g: Ctx | null) => show.trail(map, g),
     herds,
     drawMe: show.drawMe,

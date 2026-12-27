@@ -3045,7 +3045,15 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     // 다 이긴 뒤의 판은 재미로만 한다. 만든 것은 바꿔 놓을 수 있다
     if (!done) markWon(draft, now, made);
     else if (made !== null) draft.stats[`${def.record}.made`] = made;
-    ctx.emit({ type: 'rival/beaten', id, round, first: !done });
+    // 열린 공방과 숲을 바로 써 볼 수 있게, 빈 자리에만 채워 준다
+    const gifts = (now.won === 0 ? (def.gifts ?? []) : []).filter(
+      (g) => !before.tools.equipped[data.toolById[g]!.slot],
+    );
+    for (const g of gifts) {
+      if (!draft.tools.owned.includes(g)) draft.tools.owned.push(g);
+      draft.tools.equipped[data.toolById[g]!.slot] = g;
+    }
+    ctx.emit({ type: 'rival/beaten', id, round, first: !done, gifts });
   },
   'rival/lost': (draft, { id }, ctx) => {
     const now = rivalNow(ctx.before, id);

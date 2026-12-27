@@ -38,6 +38,8 @@ export const rivalText = {
   more: '며칠 뒤에 더 센 판으로 다시 부른대요.',
   end: '이제 둘도 없는 친구예요. 심심하면 또 겨뤄요.',
   notice: (name: string) => `${name} 목소리다! "이봐, 이번엔 안 져. 한 판 더 해!"`,
+  gave: (name: string) => `${name}의 선물`,
+  again: (name: string) => `재미로 한 판: ${name}`,
   meet: (name: string) => `${name}에게 가기`,
   who: {
     'neighbor.daepae': {

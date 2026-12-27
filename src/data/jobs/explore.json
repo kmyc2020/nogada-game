@@ -2,9 +2,7 @@
   "id": "job.explore",
   "name": "탐험",
   "emoji": "🧭",
-  "unlock": {
-    "grade": "grade.g2"
-  },
+  "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
   "toolSlot": "slot.weapon",
   "round": {
     "hours": 3
@@ -100,9 +98,7 @@
       "emoji": "⛰️",
       "theme": "wood",
       "region": "region.mulbitnaru",
-      "unlock": {
-        "grade": "grade.g2"
-      },
+      "unlock": { "any": [{ "grade": "grade.g2" }, { "record": "rivals.daepae", "min": 1 }] },
       "desc": "장닭과 너구리가 어슬렁거리는 산길입니다. 끝에는 심술 멧돼지가 버티고 있습니다.",
       "rare": "loot.tusk",
       "rooms": [

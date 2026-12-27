@@ -123,6 +123,20 @@ describe('흥정 장면', () => {
     }
   });
 
+  it('"안 팔아!"로 되돌아온 손님이 부른 값까지 막대가 닿는다(M9-82)', () => {
+    const setup = setupFor();
+    // 장터 값도 못 부르는 짧은 막대
+    setup.plan = { ...setup.plan, refuses: 1, startPrice: 1, priceMax: 0.8 };
+    setup.plan.customers = setup.plan.customers.map((c) => ({ ...c, mult: 0.7 }));
+    const h = harness(setup);
+    h.tapAt(L.offer);
+    h.tapAt(L.ask);
+    const { counter, price, marketPrice, refusesLeft } = h.info() as Record<string, number>;
+    expect(refusesLeft).toBe(0);
+    expect(counter!).toBeGreaterThan(marketPrice! * 0.8);
+    expect(price!).toBeGreaterThanOrEqual(counter!);
+  });
+
   it('끝까지 하면 결과가 코어 검증을 통과하고, 장면의 판 돈과 재생 결과가 같다', () => {
     for (const hour of [8, 11, 15]) {
       const h = harness(setupFor(hour));

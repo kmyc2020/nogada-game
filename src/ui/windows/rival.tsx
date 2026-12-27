@@ -19,7 +19,7 @@ import { Portrait } from './neighbor';
 /** 창이 닫히고 마을이 다시 움직인 뒤에 걷는다 */
 const walkLater = (goal: string) => setTimeout(() => walkWorldTo(goal), 60);
 
-type End = { round: number; first: boolean } | 'lost';
+type End = { round: number; first: boolean; gifts: string[] } | 'lost';
 
 export function RivalDialog({ id, onClose }: { id: string; onClose(): void }) {
   const { game, data } = useGameContext();
@@ -37,7 +37,7 @@ export function RivalDialog({ id, onClose }: { id: string; onClose(): void }) {
       const e = game
         .dispatch({ type: 'rival/won', id, made })
         .find((x) => x.type === 'rival/beaten');
-      if (e?.type === 'rival/beaten') return setEnd({ round: e.round, first: e.first });
+      if (e?.type === 'rival/beaten') return setEnd(e);
     } else if (r.lost > 0) {
       game.dispatch({ type: 'rival/lost', id });
       return setEnd('lost');
@@ -115,6 +115,16 @@ export function RivalDialog({ id, onClose }: { id: string; onClose(): void }) {
             </strong>
             <span>{w.skill.how}</span>
           </section>
+        )}
+        {end.gifts.length > 0 && (
+          <p class="center" data-testid="rival-gifts">
+            🎁 {t.gave(def.name)}:{' '}
+            <strong>
+              {end.gifts
+                .map((g) => `${data.toolById[g]!.emoji} ${data.toolById[g]!.name}`)
+                .join(' · ')}
+            </strong>
+          </p>
         )}
         {end.first && <p class="muted center">{t.forfeit[id]}</p>}
         {end.first && (
@@ -200,11 +210,20 @@ export function RivalDialog({ id, onClose }: { id: string; onClose(): void }) {
 export function RivalNotice({ door }: { door: string }) {
   const { data } = useGameContext();
   const def = rivalData.list.find((r) => r.door === door);
+  const [open, setOpen] = useState(false);
   const calls = useGame((s) => {
     const now = def ? rivalNow(s, def.id) : null;
-    return !!now && now.won > 0 && !now.done && now.ready;
+    return !now || now.won === 0 || !now.ready ? null : now.done ? 'fun' : 'call';
   });
   if (!def || !calls || data.neighborById[def.id] === undefined) return null;
+  if (open) return <RivalDialog id={def.id} onClose={() => setOpen(false)} />;
+  // 다 이긴 맞수는 마을에서 여느 이웃처럼 말하고, 재미로 겨루기는 여기서 연다
+  if (calls === 'fun')
+    return (
+      <button type="button" class="button" onClick={() => setOpen(true)} data-testid="rival-fun">
+        {def.emoji} {t.again(def.name)}
+      </button>
+    );
   return (
     <section class="notice stack stack--tight" data-testid="rival-notice">
       <strong>
