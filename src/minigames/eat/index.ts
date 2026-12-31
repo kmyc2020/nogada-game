@@ -2,8 +2,7 @@
  * 먹으면 바뀌는 몸 첫 판(M9-107, docs/design/jobs/eat.md): 솥에 셋을 던져 먹고, 바뀐 몸으로 마을과 숲을 논다.
  * 저장도 보상도 없다. 규칙은 core/body.ts와 play.ts·town.ts, 여기서는 잇고 소리·멈칫을 맡는다.
  */
-import type { Cue } from '../../audio/cue';
-import { BODY_IDS, BOOM, PUFF, type BodyEvent, type BodyId } from '../../core/body';
+import { BODY_IDS, type BodyEvent, type BodyId } from '../../core/body';
 import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
@@ -16,6 +15,7 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, PadFrame, Scene, SceneContext, StageView } from '../engine/types';
 import { createStamps, drawMob, drawWarn, type Stamps } from '../horde/art';
 import { createFx } from '../horde/fx';
+import { drawFumes, showBody } from './bodyShow';
 import { gap, KINDS, toward, type HordeEvent } from '../horde/horde';
 import { SWORD } from '../horde/me';
 import { BITE, biteOf } from '../horde/mob';
@@ -24,7 +24,6 @@ import {
   drawBell,
   drawBowl,
   drawBrew,
-  drawFumes,
   drawHearth,
   drawHero,
   drawInn,
@@ -309,71 +308,9 @@ export function createEatScene(plan: EatPlan, ctx: SceneContext<EatResult>): Sce
     }
   }
   function body(e: BodyEvent) {
-    const { at } = e;
-    switch (e.type) {
-      case 'roll': {
-        const id = s.me.body;
-        const [name, up]: [Cue, number] =
-          id === 'puff'
-            ? ['swing', -5]
-            : id === 'toot'
-              ? ['bubble', -9]
-              : id === 'ice'
-                ? ['ice1', 0]
-                : id === 'fire'
-                  ? ['sizzle', 3]
-                  : ['dash', id === 'dough' ? 4 : 0];
-        fx.ring(name, up);
-        if (id === 'toot') {
-          jolt(2);
-          fx.word(at, label('toot'), 24, '#e6d94f', 24);
-        }
-        if (id === 'fire') fx.flame({ x: at.x, y: at.y + 4 }, e.dir + Math.PI);
-        if (id === 'puff') fx.cloud(at, 20);
-        return;
-      }
-      case 'bounce':
-        stop(20);
-        jolt(4);
-        fx.ring('thud', Math.min(9, (e.n - 1) * 3));
-        fx.wave(at, 24, '#ffffff', 5);
-        fx.burst(at, '#fffaf0', 6, 150, 5);
-        return;
-      case 'slam':
-        stop(60);
-        jolt(9);
-        fx.ring('heavy');
-        fx.wave(at, PUFF.slam + 12, '#fff3bf', 11);
-        fx.word(at, label('sit'), 26, '#ffd43b');
-        return;
-      case 'land':
-        fx.ring('thud', 6);
-        return;
-      case 'back':
-        fx.ring('bubble', 6);
-        fx.burst(at, '#ffffff', 5, 90, 4);
-        return;
-      case 'shed':
-        stop(30);
-        jolt(5);
-        fx.ring('throw');
-        fx.word(at, label('peel'), 26, '#ffd43b');
-        fx.burst(at, '#f5a614', 10, 190, 5);
-        return;
-      case 'breath':
-        fx.flame({ x: at.x, y: at.y }, e.dir);
-        fx.ring('blast', 5);
-        jolt(3);
-        return;
-      case 'boom':
-        stop(90);
-        jolt(12);
-        fx.ring('blast');
-        fx.wave(at, BOOM.r, '#ff922b', 14);
-        fx.wave(at, BOOM.r * 0.6, '#ffe066', 9);
-        fx.burst(at, '#ff922b', 16, 260, 7, true);
-        fx.word(at, label('boom'), 34, '#ff922b', 20);
-    }
+    const feel = showBody(fx, e, s.me.body);
+    if (feel.stop > 0) stop(feel.stop);
+    if (feel.shake > 0) jolt(feel.shake);
   }
   /** 졸개 판의 좌표는 숲만큼 밀려 있다 */
   function crew(e: HordeEvent) {
@@ -466,7 +403,7 @@ export function createEatScene(plan: EatPlan, ctx: SceneContext<EatResult>): Sce
     drawTrails(g, s, now);
     warn(g);
     things(g, stamps);
-    drawFumes(g, s, now);
+    drawFumes(g, s.trails, s.t, now);
     drawSwing(g, s);
     if (controls.cursor && !pot && s.t >= s.me.heldUntil && !s.me.move)
       drawAim(g, s.me, aimed() ?? s.me.dir, SWORD.reach, 110);

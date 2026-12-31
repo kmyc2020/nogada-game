@@ -16,6 +16,19 @@ import type {
 } from '../data/schema';
 import type { DenStat } from './denStats';
 import type { DuelPet, PetGifts } from './pets';
+import type { BodyId } from './body';
+import {
+  hitBody,
+  lightOf,
+  paceIn,
+  rollBody,
+  startBody,
+  stepGround,
+  stepRoll,
+  type BodyHands,
+  type DuelBody,
+  type DuelBodyEvent,
+} from './duelBody';
 import {
   backMul,
   countMove,
@@ -134,6 +147,8 @@ export interface DuelKit {
   floor?: number;
   /** 무기에 든 넋(M9-104). 있으면 모아치기 대신 넋의 짓이 나간다 */
   soul?: SoulKit;
+  /** 먹고 바뀐 몸(M9-107) */
+  body?: BodyId;
 }
 
 /** 내 스탯에서 나온 싸움 재주 (M8-07b). 뜻은 stats.json combat.* */
@@ -248,6 +263,7 @@ export type DuelEvent =
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
   | { type: 'soul'; e: DuelSoulEvent }
+  | { type: 'body'; e: DuelBodyEvent }
   /** 무기의 갈래(M9-20b): 한 번 더 베기, 창끝, 쳐 내기, 땅울림 */
   | { type: 'flurry'; x: number; y: number; dir: number }
   | { type: 'tip'; x: number; y: number }
@@ -650,6 +666,7 @@ export interface DuelState {
   events: DuelEvent[];
   /** 무기에 든 넋(M9-104). 없으면 아무것도 바뀌지 않는다 */
   soul?: DuelSoul;
+  body?: DuelBody;
 }
 
 /** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
@@ -970,6 +987,45 @@ export const chargeRatio = (p: DuelPlan, s: DuelState) =>
         0,
         1,
       );
+
+/** 바뀐 몸에 빌려주는 것 */
+const bodyHands = (p: DuelPlan, s: DuelState): BodyHands => {
+  const { foe } = s;
+  const { light } = duelWeapon(p);
+  const dirTo = () => Math.atan2(foe.y - s.me.y, foe.x - s.me.x);
+  return {
+    t: s.t,
+    me: s.me,
+    myR: p.config.player.radius,
+    foe,
+    foeR: duelEnemy(p).radius,
+    away:
+      foeIsAway(s) ||
+      (foe.phase === 'act' && foeMove(p, s).kind === 'leap' && !s.hold) ||
+      s.outcome !== 'playing',
+    room: ARENA,
+    flames: [
+      ...s.me.flames.map((f) => ({ x: f.x, y: f.y, r: FLAME_RADIUS })),
+      ...(foe.burn ? [{ x: foe.x, y: foe.y, r: duelEnemy(p).radius }] : []),
+    ],
+    wound: (mul) => landOn(p, s, { ...light, damage: light.damage * mul, push: 0 }, false, dirTo()),
+    stun: (ms) => {
+      if (s.outcome !== 'playing' || foe.phase === 'stunned') return;
+      foe.queue = foe.queue.slice(0, 1);
+      setPhase(s, 'stunned', ms);
+    },
+    burn: (ms) => {
+      const left = Math.round(ms / BURN_MS);
+      const damage = Math.max(1, Math.round(light.damage * duelGear(p).attackMul * BODY_BURN));
+      // 이미 더 뜨겁게 타고 있으면 그대로
+      if (foe.burn && foe.burn.left * foe.burn.damage >= left * damage) return;
+      foe.burn = { left, at: foe.burn?.at ?? s.t + BURN_MS, damage };
+    },
+    tell: (e) => s.events.push({ type: 'body', e }),
+  };
+};
+/** 입에서 나온 불이 한 번 태울 때마다 가볍게의 이만큼 */
+const BODY_BURN = 0.2;
 
 /** 넋의 짓에 빌려주는 것 */
 const soulHands = (p: DuelPlan, s: DuelState): SoulHands => {
@@ -1549,6 +1605,7 @@ export function startDuel(p: DuelPlan): DuelState {
     grace: { shield: 0, fury: 0, furyUntil: -1e9, revived: false },
     hold: null,
     ...(p.kit?.soul && { soul: startSoul(p.kit.soul) }),
+    ...(p.kit?.body && { body: startBody(p.kit.body, { x: 180, y: 0 }) }),
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
     crew: p.crew ? startCrew() : null,
     vital: null,
@@ -1698,7 +1755,9 @@ function hurtMe(p: DuelPlan, s: DuelState, amount: number, fromX: number, fromY:
   me.hp = Math.max(Math.min(me.hp, p.kit?.floor ?? 0), me.hp - hurt);
   s.hitsTaken += 1;
   me.safeUntil = s.t + p.config.player.safeMs;
-  if (!talents.steady && cut === 0) {
+  // 꿀은 무엇에 맞든 들러붙고, 찰떡은 늘어나기만 한다
+  const pushed = !s.body || hitBody(s.body, bodyHands(p, s), { x: fromX, y: fromY });
+  if (pushed && !talents.steady && cut === 0) {
     me.chargeAt = null;
     me.swing = null;
     const a = Math.atan2(me.y - fromY, me.x - fromX);
@@ -1872,7 +1931,33 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
     me.swing = null;
     me.chargeAt = null;
     s.events.push({ type: 'dash' });
+    if (s.body) {
+      // 바뀐 몸의 구르기는 저마다 다른 때에 멎는다(core/duelBody)
+      me.dash.until = Infinity;
+      rollBody(s.body, bodyHands(p, s), a);
+    }
+  } else if (s.body?.move && me.dash) {
+    const tap = input.dash;
+    if (tap) me.dashBufferedAt = -1e9;
+    const over = stepRoll(s.body, bodyHands(p, s), { mx, my, tap }, dt * 1000);
+    if (s.body.id === 'dough')
+      brush(
+        p,
+        s,
+        me.dir,
+        (size) => (x, y) => Math.hypot(x - me.x, y - me.y) < cfg.radius + size + 4,
+      );
+    if (s.outcome !== 'playing') return;
+    if (over) {
+      me.dash.until = s.t;
+      // 쉬는 것은 멎은 때부터 센다
+      const slot = me.dashSlots.indexOf(Math.max(...me.dashSlots));
+      me.dashSlots[slot] = s.t + cfg.dash.cooldownMs * talents.cooldown - cfg.dash.ms;
+      me.dashReadyAt = Math.min(...me.dashSlots);
+    }
   }
+  if (s.body) stepGround(s.body, bodyHands(p, s));
+  if (s.outcome !== 'playing') return;
   if (me.dash && s.t >= me.dash.until) {
     me.dash = null;
     if (talents.fang > 0) me.fangUntil = s.t + FANG_MS;
@@ -1923,6 +2008,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
         landStrike(p, s, strike, heavy, dir);
         if (s.outcome === 'playing') afterSwing(p, s, strike, heavy, dir);
       }
+      if (s.body && s.outcome === 'playing' && me.swing && !me.swing.heavy)
+        lightOf(s.body, bodyHands(p, s), me.swing.dir);
       if (s.outcome !== 'playing') return;
     }
     if (me.swing && s.t >= me.swing.at + strike.duration) me.swing = null;
@@ -1998,12 +2085,16 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
   // 움직임
   const busy = me.swing !== null || me.chargeAt !== null || me.guard !== null;
   const pace =
-    (busy ? cfg.slow : 1) * (onSilk(s) ? SILK_SLOW : 1) * (s.soul ? soulPace(s.soul) : 1);
+    (busy ? cfg.slow : 1) *
+    (onSilk(s) ? SILK_SLOW : 1) *
+    (s.soul ? soulPace(s.soul) : 1) *
+    (s.body ? paceIn(s.body, me) : 1);
   const speed = me.dash
     ? cfg.dash.speed
     : cfg.speed * pace * (1 + denOf(p, 'pace')) * (isMounted(s) ? p.kit!.ride!.speed : 1);
-  const vx = me.dash ? me.dash.dx : mx;
-  const vy = me.dash ? me.dash.dy : my;
+  // 바뀐 몸의 구르기는 제가 움직인다
+  const vx = s.body?.move ? 0 : me.dash ? me.dash.dx : mx;
+  const vy = s.body?.move ? 0 : me.dash ? me.dash.dy : my;
   me.x += (vx * speed + me.kx) * dt;
   me.y += (vy * speed + me.ky) * dt;
   const fade = Math.max(0, 1 - dt * 9);

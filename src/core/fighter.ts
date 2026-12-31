@@ -14,6 +14,8 @@ import { shapeMods, toolShape, withShape } from './forge';
 import { pathFor, withPath, type PathPower } from './paths';
 import { gemGlow } from './gems';
 import { soulKit } from './soulGear';
+import type { BodyId } from './body';
+import { bodyToday } from './mealBody';
 import type { SoulKit } from './duelSoul';
 import type { GameState } from './state';
 import { STAT } from './statIds';
@@ -29,6 +31,8 @@ export interface Fighter {
   path: PathPower | null;
   /** 무기에 든 넋(M9-105). 모아치기가 그 보스의 짓이 된다 */
   soul: SoulKit | null;
+  /** 먹고 바뀐 몸(M9-107). 구르기가 그 몸대로 바뀐다 */
+  body: BodyId | null;
   /** 입힌 쇠의 빛깔(M8-09b) */
   blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
@@ -90,6 +94,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       far: (shape?.reach ?? 1) * (path?.def.heavy.reach ?? 1),
       quick: (trait?.mods.charge ?? 1) * (path?.def.charge ?? 1),
     }),
+    body: bodyToday(state),
     // 깨어난 무기는 제 빛을 낸다(M8-06d)
     blade: isAwake(state, weapon.id)
       ? gradeColor(data, 'mythic')

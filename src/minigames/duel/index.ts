@@ -58,6 +58,8 @@ import { drawFling, drawSweat, drawTwinkle } from '../pack/bigArt';
 import { FROZEN_SKIN } from '../pack/ultArt';
 import { hearDuel } from './sound';
 import { createSoulShow } from './soulShow';
+import { drawBodied, drawFumes, drawTrails, showBody } from '../eat/bodyShow';
+import { createFx } from '../horde/fx';
 import {
   bar,
   disc,
@@ -232,6 +234,9 @@ export function createDuelScene(
   );
   const controls = opts.controls ?? new Controls();
   const soul = s.soul ? createSoulShow(plan, s, label) : null;
+  /** 먹고 바뀐 몸(M9-107)이 튀기는 것과, 공이 마지막으로 튕긴 때 */
+  const bodyFx = s.body ? createFx() : null;
+  let bounce = { at: -1e9, dir: 0 };
   let notes: Note[] = [];
   let sparks: Spark[] = [];
 
@@ -293,6 +298,13 @@ export function createDuelScene(
           const { x, y, color, count, speed } = feel.burst;
           burst(x, y, color, count, speed);
         }
+        break;
+      }
+      case 'body': {
+        if (e.e.type === 'bounce') bounce = { at: s.t, dir: e.e.dir };
+        const feel = showBody(bodyFx!, e.e, s.body!.id);
+        stopUntil = Math.max(stopUntil, now + feel.stop);
+        shake = Math.max(shake, feel.shake);
         break;
       }
       case 'awe':
@@ -1889,7 +1901,26 @@ export function createDuelScene(
     drawHero(g, {
       glow: plan.glow ?? null,
       blade: plan.blade ?? null,
-      bare: opts.bare?.() ?? (soul !== null && !s.me.swing),
+      bare: s.body?.move ? true : (opts.bare?.() ?? (soul !== null && !s.me.swing)),
+      ...(s.body && {
+        wear: (figure: () => void) =>
+          drawBodied(
+            g,
+            {
+              x: s.me.x,
+              y: s.me.y,
+              dir: s.me.dir,
+              moving: s.me.moving,
+              body: s.body!.id,
+              move: s.body!.move,
+              t: s.t,
+              now,
+              hurt: now - meFlash,
+              bounce,
+            },
+            figure,
+          ),
+      }),
       shield: plan.shield ?? null,
       path: plan.config.path?.kind ?? null,
       me: soul?.rushing() ? { ...s.me, moving: true, safeUntil: 0 } : s.me,
@@ -1902,7 +1933,7 @@ export function createDuelScene(
       hurt: now - meFlash < 120,
       down: s.outcome === 'lost',
     });
-    soul?.over(g, now);
+    if (!s.body?.move) soul?.over(g, now);
   }
 
   function drawFriend(g: CanvasRenderingContext2D) {
@@ -2103,6 +2134,7 @@ export function createDuelScene(
     drawFlames(g);
     mates?.under(g);
     soul?.under(g, now, aimDir(), controls.move);
+    if (s.body) drawTrails(g, s.body.trails, s.t, now);
     if (controls.cursor && s.outcome === 'playing' && !s.hold) {
       const { reach, arc } = weapon.light;
       drawAim(g, s.me, s.me.dir, weapon.bow ? 120 : cfg.radius + reach, weapon.bow ? 0 : arc);
@@ -2141,6 +2173,9 @@ export function createDuelScene(
     mates?.drawMates(g, false);
     crew.draw(g, s, now, enemy.radius, true);
     mates?.drawEye(g, foeLift);
+    if (s.body) drawFumes(g, s.body.trails, s.t, now);
+    bodyFx?.tick(now);
+    bodyFx?.over(g);
     if (foggy) {
       drawFog(g, s.me, fog, now, foeStage(plan, s)?.fog);
       drawLamps(g);

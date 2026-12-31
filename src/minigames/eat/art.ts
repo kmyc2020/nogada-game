@@ -1,10 +1,11 @@
 /** 먹으면 바뀌는 몸(M9-107)의 그림: 땅, 종, 바닥에 남는 것, 나와 강아지, 솥. 좌표는 땅의 것 */
 import type { BodyId } from '../../core/body';
-import { drawBall, dress } from '../../gfx/body';
+import { dress } from '../../gfx/body';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { drawPup } from '../../gfx/pupArt';
 import { drawGround, drawPlace } from '../../world/art';
 import { disc, emojiAt } from '../duel/draw';
+import { drawBodied, drawTrails as trails, FEET } from './bodyShow';
 import {
   FENCES,
   H,
@@ -30,8 +31,6 @@ const TAU = Math.PI * 2;
 const ink = '#3b2a1e';
 /** 마당 흙빛. 땅 밖까지 이어 칠한다 */
 export const YARD = '#dcc393';
-/** 발은 걷는 자리보다 이만큼 아래 */
-const FEET = 13;
 
 const LANDS = {
   width: W,
@@ -200,7 +199,7 @@ export function drawBell(g: Ctx, b: Bell, now: number, t: number): void {
   g.restore();
 }
 
-/** 바닥에 남은 것: 얼음길·구름·불, 그리고 못의 물결 */
+/** 못의 물결과 바닥에 남은 것 */
 export function drawTrails(g: Ctx, s: Eat, now: number): void {
   g.strokeStyle = 'rgba(255,255,255,0.4)';
   g.lineWidth = 2;
@@ -214,44 +213,7 @@ export function drawTrails(g: Ctx, s: Eat, now: number): void {
     g.quadraticCurveTo(x + 15, y + 4, x + 20, y);
   }
   g.stroke();
-  const ice = s.trails.filter((q) => q.kind === 'ice');
-  for (const [r, color] of [
-    [2, '#8fc9e8'],
-    [0, '#d9f2ff'],
-  ] as const)
-    for (const q of ice) {
-      const k = Math.min(1, (q.until - s.t) / 500);
-      disc(g, q.x, q.y + 6, Math.max(0, q.r * (0.35 + 0.65 * k) + r), color);
-    }
-  g.fillStyle = 'rgba(255,255,255,0.9)';
-  for (const [i, q] of ice.entries())
-    if (i % 3 === 0) g.fillRect(q.x - 5, q.y + 2 + (i % 2) * 5, 9, 1.6);
-  for (const q of s.trails) {
-    if (q.kind === 'fire')
-      for (let i = 0; i < 3; i++)
-        emojiAt(g, '🔥', q.x + (i - 1) * 13, q.y + 2 + Math.sin(now / 60 + i) * 3, 19);
-  }
-}
-/** 노란 구름은 사람보다 위에 */
-export function drawFumes(g: Ctx, s: Eat, now: number): void {
-  for (const q of s.trails) {
-    if (q.kind !== 'fume') continue;
-    const age = s.t - q.at;
-    const k = Math.min(1, age / 160);
-    g.globalAlpha = Math.max(0, Math.min(0.62, (q.until - s.t) / 500));
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + now / 1400;
-      disc(
-        g,
-        q.x + Math.cos(a) * q.r * 0.6 * k,
-        q.y + Math.sin(a) * q.r * 0.5 * k,
-        q.r * 0.42 * k,
-        i % 2 ? '#e3d96b' : '#cfc451',
-      );
-    }
-    disc(g, q.x, q.y, q.r * 0.5 * k, '#e9e08a');
-    g.globalAlpha = 1;
-  }
+  trails(g, s.trails, s.t, now);
 }
 
 /** 늘 타는 모닥불과 젖은 장작더미, 솥과 물동이 */
@@ -354,37 +316,24 @@ export function drawHero(g: Ctx, s: Eat, w: Town, now: number): void {
     x = me.back.x + (x - me.back.x) * back;
     y = me.back.y + (y - me.back.y) * back;
   }
-  const hurt = s.t - me.hurtAt;
   const lift =
     (m?.lift ?? 0) + pose.lift + (back < 1 ? Math.sin(back * Math.PI) * 16 : 0) + partyHop(s);
   const face = Math.cos(me.dir) < 0 ? -1 : 1;
-  const fly = m?.body === 'puff';
-  if (!m || m.body !== 'dough')
-    shadow(g, x, y + FEET, Math.max(4, (fly ? 15 : 12) * (1 - lift / 110)));
-  if (m?.body === 'dough') {
-    shadow(g, x, y + FEET, 13);
-    const since = s.t - me.bounceAt;
-    const k = Math.max(0, 1 - since / 130);
-    g.save();
-    g.translate(x, y - Math.abs(Math.sin((s.t - m.at) / 90)) * 7);
-    drawBall(g, 15, ((s.t - m.at) / 1000) * 15 * face, { dir: me.bounceDir, k });
-    g.restore();
-    return;
-  }
-  g.save();
-  g.translate(x, y + FEET - lift);
-  const on = me.body === 'honey' ? under(x, y) : null;
-  // 벽에서는 옆으로 누워 걷는다
-  if (on === 'hill' || on === 'house' || on === 'rock') {
-    g.translate(0, -12);
-    g.rotate(Math.abs(Math.cos(me.dir)) > 0.5 ? -face * 0.35 : -Math.PI / 2 + 0.25);
-    g.translate(0, 12);
-  }
-  if (me.body === 'dough' && hurt < 300) {
-    const k = 1 + 0.6 * Math.cos((hurt / 300) * Math.PI * 0.5);
-    g.scale(k, 1 / Math.sqrt(k));
-  }
-  if (pose.stretch) {
+  const figure = () =>
+    drawFigure(g, HERO, {
+      step: me.moving ? Math.sin(now / (me.running ? 48 : 66)) : 0,
+      look: Math.cos(me.dir),
+      back: Math.sin(me.dir) < -0.75 && !m,
+    });
+  const twist = () => {
+    const on = me.body === 'honey' ? under(x, y) : null;
+    // 벽에서는 옆으로 누워 걷는다
+    if (on === 'hill' || on === 'house' || on === 'rock') {
+      g.translate(0, -12);
+      g.rotate(Math.abs(Math.cos(me.dir)) > 0.5 ? -face * 0.35 : -Math.PI / 2 + 0.25);
+      g.translate(0, 12);
+    }
+    if (!pose.stretch) return;
     const { dir, k } = pose.stretch;
     g.translate(0, -18);
     g.rotate(dir);
@@ -392,30 +341,25 @@ export function drawHero(g: Ctx, s: Eat, w: Town, now: number): void {
     g.scale(k, 1 / Math.sqrt(k));
     g.rotate(-dir);
     g.translate(0, 18);
-  }
-  if (fly) {
-    const k = 1.12 + Math.min(0.42, m.lift / 90);
-    g.rotate(Math.sin(now / 210) * 0.12);
-    g.scale(k, k * 0.94);
-  }
-  if (m && (m.body === 'ice' || m.body === 'honey' || m.body === null || m.body === 'fire')) {
-    g.translate(0, -12);
-    if (m.body === 'ice') g.rotate(face * 1.35);
-    else g.rotate(face * Math.min(1, m.gone / m.far) * TAU);
-    g.translate(0, 12);
-  }
-  if (m?.body === 'toot') g.rotate(face * 0.5);
-  dress(g, me.body, { tall: 44, wide: 27, moving: me.moving, face }, now, () => {
-    g.save();
-    g.translate(0, -FEET);
-    drawFigure(g, HERO, {
-      step: me.moving ? Math.sin(now / (me.running ? 48 : 66)) : 0,
-      look: Math.cos(me.dir),
-      back: Math.sin(me.dir) < -0.75 && !m,
-    });
-    g.restore();
-  });
-  g.restore();
+  };
+  drawBodied(
+    g,
+    {
+      x,
+      y,
+      dir: me.dir,
+      moving: me.moving,
+      body: me.body,
+      move: m,
+      t: s.t,
+      now,
+      lift: lift - (m?.lift ?? 0),
+      hurt: s.t - me.hurtAt,
+      bounce: { at: me.bounceAt, dir: me.bounceDir },
+    },
+    figure,
+    twist,
+  );
 }
 
 export function drawPuppy(g: Ctx, s: Eat, now: number): void {

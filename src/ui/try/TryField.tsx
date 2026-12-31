@@ -8,6 +8,7 @@
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a). 펫과 무기는 `DEEP`.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+import { BODY_IDS, type BodyId } from '../../core/body';
 import { petCare } from '../../core/petHeal';
 import { MOON } from '../../core/nod';
 import { addPet, petGrade } from '../../core/pets';
@@ -478,6 +479,10 @@ function withSoul(s: GameState, data: GameData, fieldId: string): void {
   s.gear.soulOf[id] = soul.id;
 }
 
+/** 먹고 바뀐 몸으로 대숲의 우두머리 앞에(M9-107): `?try=ate.puff` */
+const ATE = /^ate\.?/;
+const ateOf = (id: string): BodyId => BODY_IDS.find((b) => b === id.replace(ATE, '')) ?? 'dough';
+
 /** 끝없는 굴 맛보기: 용의 갑옷과 칼을 갖추고 무너진 갱의 구멍 앞에 선다(M8-11a) */
 const ABYSS = /^(abyss|trial)\.?/;
 function atAbyss(data: GameData): { data: GameData; field: FieldDef } {
@@ -589,19 +594,21 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
             : HUNTER.test(props.fieldId ?? '')
               ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-              : SOULED.test(props.fieldId ?? '')
-                ? atDoor(props.data, soulOf(props.data, props.fieldId!).door)
-                : HUNT.test(props.fieldId ?? '')
-                  ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
-                  : props.fieldId?.startsWith('door')
-                    ? atDoor(props.data, props.fieldId)
-                    : props.fieldId?.startsWith('odd')
-                      ? atOdd(props.data, props.fieldId)
-                      : props.fieldId?.startsWith('pet')
-                        ? atPet(props.data, props.fieldId)
-                        : rideOf(props.fieldId) in RIDES
-                          ? atRide(props.data, rideOf(props.fieldId))
-                          : null,
+              : ATE.test(props.fieldId ?? '')
+                ? atDoor(props.data, 'door.boar')
+                : SOULED.test(props.fieldId ?? '')
+                  ? atDoor(props.data, soulOf(props.data, props.fieldId!).door)
+                  : HUNT.test(props.fieldId ?? '')
+                    ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
+                    : props.fieldId?.startsWith('door')
+                      ? atDoor(props.data, props.fieldId)
+                      : props.fieldId?.startsWith('odd')
+                        ? atOdd(props.data, props.fieldId)
+                        : props.fieldId?.startsWith('pet')
+                          ? atPet(props.data, props.fieldId)
+                          : rideOf(props.fieldId) in RIDES
+                            ? atRide(props.data, rideOf(props.fieldId))
+                            : null,
     [],
   );
   const data = useMemo(
@@ -652,6 +659,8 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
     if (SOULED.test(props.fieldId ?? '')) withSoul(ready, data, props.fieldId!);
+    if (ATE.test(props.fieldId ?? ''))
+      ready.kitchen.body = { day: ready.clock.day, id: ateOf(props.fieldId!) };
     if (props.fieldId === FELL) ready.stats['rivals.daepae'] = 1;
     if (DEEP.test(props.fieldId ?? '') || DEN.test(props.fieldId ?? ''))
       withDeep(ready, data, props.fieldId!);

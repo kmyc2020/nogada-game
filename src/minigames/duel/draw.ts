@@ -1391,6 +1391,8 @@ export interface HeroView {
   down?: boolean;
   /** 만세(제자리에서 폴짝) */
   cheer?: boolean;
+  /** 바뀐 몸(M9-107)이 입혀 그린다. 그림자와 구르는 모습도 그쪽이 한다 */
+  wear?: (figure: () => void) => void;
 }
 
 export function drawHero(g: Ctx, v: HeroView): void {
@@ -1400,17 +1402,22 @@ export function drawHero(g: Ctx, v: HeroView): void {
   if (t < me.safeUntil && !me.dash && t - me.safeUntil + cfg.safeMs > 0)
     if (Math.floor(now / 70) % 2 === 0) g.globalAlpha = 0.45;
   const step = me.moving && !me.dash ? Math.sin(now / 65) : 0;
-  shadow(g, me.x, me.y + r, r);
-  g.save();
-  g.translate(me.x, me.y - (v.cheer ? Math.abs(Math.sin(now / 170)) * 14 : 0));
-  if (me.dash) g.rotate((1 - (me.dash.until - t) / cfg.dash.ms) * Math.PI * 2);
-  if (v.down) g.rotate(Math.PI / 2);
-  drawFigure(g, HERO, {
-    step,
-    look: Math.cos(me.dir),
-    ...(v.hurt && { flash: '#ff8787' }),
-  });
-  g.restore();
+  const figure = () =>
+    drawFigure(g, HERO, {
+      step,
+      look: Math.cos(me.dir),
+      ...(v.hurt && { flash: '#ff8787' }),
+    });
+  if (v.wear && !v.down) v.wear(figure);
+  else {
+    shadow(g, me.x, me.y + r, r);
+    g.save();
+    g.translate(me.x, me.y - (v.cheer ? Math.abs(Math.sin(now / 170)) * 14 : 0));
+    if (me.dash) g.rotate((1 - (me.dash.until - t) / cfg.dash.ms) * Math.PI * 2);
+    if (v.down) g.rotate(Math.PI / 2);
+    figure();
+    g.restore();
+  }
   if (!v.down && !v.cheer) {
     if (!me.guard && !v.bare) drawWeapon(g, v);
     if (v.shield) drawShield(g, v, v.shield);
