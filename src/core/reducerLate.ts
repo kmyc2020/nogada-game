@@ -2,8 +2,8 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
-import { flickData } from '../data/flick';
-import { canFlick, flickPrize, flickStones } from './flick';
+import { canRiver, riverFish, riverMarks, riverWins } from './river';
+import { canFlick, flickFoes, flickPrize, flickStones } from './flick';
 import { winTogether } from './nod';
 import { bigPay, bigValid, goredTo, HAULED, hurtNow, wildOf, type BigLoad } from './wild';
 import { growPup, pupBlock, rememberWin } from './pupGrow';
@@ -1248,7 +1248,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (flickStones(ctx.before).length) draft.stats['flick.picked'] = 1;
   },
   'flick/won': (draft, { id }, ctx) => {
-    if (!canFlick(ctx.before, ctx.data) || !flickData.foes.some((f) => f.id === id))
+    if (!canFlick(ctx.before, ctx.data) || !flickFoes(ctx.before).some((f) => f.id === id))
       return ctx.reject('nothing-here');
     const { record, daily, wins, first, item } = flickPrize(ctx.before, id);
     draft.stats[record] = wins + 1;
@@ -1258,6 +1258,21 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       draft.stats[daily] = draft.clock.day;
     }
     ctx.emit({ type: 'flick/prize', first, item: full ? null : item, full });
+  },
+  'river/start': (draft, { room }, ctx) => {
+    if (!canRiver(ctx.before, ctx.data, room)) return ctx.reject('nothing-here');
+    draft.stats[riverMarks.toldKey(room)] = 1;
+  },
+  'river/won': (draft, { room }, ctx) => {
+    if (!canRiver(ctx.before, ctx.data, room)) return ctx.reject('nothing-here');
+    const wins = riverWins(ctx.before, room);
+    draft.stats[riverMarks.wonKey(room)] = wins + 1;
+    // 곰을 처음 이긴 날은 곰이 상이다. 다음부터 하루 한 번 그날 낚은 것을 준다
+    const item = room === 2 ? riverFish(ctx.before) : null;
+    const full = !!item && !canStore(draft, ctx.data, item, 1);
+    if (item && !full) addToInventory(draft.inventory, item, 1);
+    if (room === 2 && !full) draft.stats[riverMarks.DAILY] = draft.clock.day;
+    ctx.emit({ type: 'river/prize', first: wins === 0, item: full ? null : item, full });
   },
   'outfit/guise': (draft, { guise }, ctx) => {
     if (draft.jobs.active || draft.fields.out) return ctx.reject('job-in-progress');

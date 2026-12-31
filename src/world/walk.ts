@@ -43,6 +43,7 @@ const SOLID_ART = new Set<Place['art']['kind']>([
   'waystone',
   'stage',
   'spa',
+  'ice',
   'ring',
   'tower',
   'masters',

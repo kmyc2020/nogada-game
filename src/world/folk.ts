@@ -3,6 +3,7 @@
  * 뒤에서 받는다(scene.ts). 규칙과 저장은 모른다.
  */
 import { folkData } from '../data/folk';
+import { riverData, type RiverJunk } from '../data/river';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { DOL, drawFruit, drawString } from '../minigames/folk/wall/people';
 import { textScale } from '../gfx/comfort';
@@ -22,6 +23,8 @@ export interface FolkView {
   silly: number;
   /** 장터에 걸린 잔치 장부 첫 장: 내 말대로면 true. 아직이면 null */
   page: boolean | null;
+  /** 언 강가에서 낚시하는 곰의 줄 끝에 걸린 것. 아직 안 왔으면 null */
+  bear: RiverJunk | null;
   /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
   rivals: readonly {
     id: string;
@@ -207,6 +210,89 @@ function persimmon(g: Ctx, x: number, y: number, grown: number, seasonId: string
   }
 }
 
+/** 얼음에 앉아 낚시하는 곰. 이따금 줄을 들어 올려 보면 물고기가 아니다 */
+function angler(g: Ctx, x: number, y: number, junk: RiverJunk, now: number) {
+  const beat = (now % 7000) / 7000;
+  // 뒤의 4할 동안 줄을 들고 들여다본다
+  const up = beat < 0.6 ? 0 : Math.min(1, (beat - 0.6) / 0.06, (1 - beat) / 0.06);
+  const fur = '#9a6238';
+  const dark = '#7d4a2a';
+  g.lineCap = 'round';
+  shadow(g, x, y + 16, 21);
+  dot(g, dark, x - 9, y + 14, 8, 5);
+  dot(g, dark, x + 11, y + 14, 8, 5);
+  dot(g, fur, x, y + 2, 19, 17);
+  dot(g, '#e3bd8d', x + 4, y + 5, 11, 11);
+  // 낚싯대와 줄
+  const tip = { x: x + 47, y: y - 20 - up * 16 };
+  const hole = { x: x + 47, y: y + 3 };
+  g.strokeStyle = '#6b4630';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(x + 16, y + 3);
+  g.quadraticCurveTo(x + 34, y - 8 - up * 8, tip.x, tip.y);
+  g.stroke();
+  const end = hole.y - up * 23 + (up ? 0 : Math.sin(now / 300) * 1.5);
+  g.strokeStyle = 'rgba(50,60,70,0.75)';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(tip.x, tip.y);
+  g.lineTo(tip.x, end);
+  g.stroke();
+  if (up > 0.2) {
+    g.save();
+    g.translate(tip.x + Math.sin(now / 130) * 1.6, end);
+    catchArt(g, junk);
+    g.restore();
+  } else dot(g, '#e0573a', tip.x, end, 2.6);
+  // 팔
+  g.strokeStyle = fur;
+  g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(x + 8, y - 2);
+  g.lineTo(x + 19, y + 2 - up * 2);
+  g.stroke();
+  // 머리와 털모자. 걸린 것을 보면 고개가 갸웃한다
+  g.save();
+  g.translate(x + 2, y - 17);
+  g.rotate(up * 0.24);
+  for (const s of [-1, 1]) dot(g, fur, s * 11, -8, 5);
+  dot(g, fur, 0, 0, 14.5, 12.5);
+  dot(g, '#f1d3a8', 5, 4.5, 7, 5);
+  dot(g, '#2a1c14', 7, 2, 2.8, 2);
+  for (const s of [-1, 1]) {
+    dot(g, '#ffffff', 4 + s * 6, -2, 2.8);
+    dot(g, '#2a1c14', 4.8 + s * 6, -2 + (up ? -0.6 : 0.8), 1.5);
+  }
+  dot(g, '#3f5f8a', 0, -10.5, 11, 5.5);
+  box(g, '#e9eef4', -11.5, -10, 23, 4.6, 2.3);
+  dot(g, '#e9eef4', 0, -16.5, 3.4);
+  g.restore();
+}
+function catchArt(g: Ctx, junk: RiverJunk) {
+  if (junk === 'boot') {
+    box(g, '#5a4632', -4, 0, 8, 12, 2);
+    box(g, '#5a4632', -4, 8, 14, 6, 3);
+    box(g, '#3b2d20', -4, 12.5, 14, 2.5, 1);
+    box(g, '#7a6248', -5, 0, 10, 3, 1.5);
+  } else if (junk === 'tofu') {
+    box(g, '#fffdf2', -10, 1, 20, 13, 2);
+    box(g, '#e6dfc8', -10, 11, 20, 3, 1.5);
+    g.strokeStyle = '#e6dfc8';
+    g.lineWidth = 1;
+    g.beginPath();
+    for (const dx of [-3.5, 3.5]) {
+      g.moveTo(dx, 1);
+      g.lineTo(dx, 12);
+    }
+    g.stroke();
+  } else {
+    dot(g, '#2b2b33', 0, 9, 13, 3.6);
+    box(g, '#2b2b33', -6.5, 0, 13, 9, 3);
+    box(g, '#8a3f3f', -6.5, 5.5, 13, 2.5);
+  }
+}
+
 /** 부르는 사람이 있는 자리. 미룬 뒤에는 담 위에서 뛰며 부른다 */
 function caller(put: number, now: number) {
   const hop = put > 0 ? Math.abs(Math.sin(now / 170)) * 15 : 0;
@@ -371,6 +457,11 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
   if (v.tree !== null) {
     const [x, y] = folkData.tree.at;
     out.push({ y, draw: () => persimmon(g, x, y, v.tree!, seasonId, now) });
+  }
+  if (v.bear) {
+    const [x, y] = riverData.seat;
+    const junk = v.bear;
+    out.push({ y: y + 18, draw: () => angler(g, x, y, junk, now) });
   }
   for (const { at, made } of v.rivals) {
     const id = MADE[made - 1];

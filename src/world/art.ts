@@ -1237,6 +1237,69 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'ice': {
+      // 언 강: 두꺼운 얼음과 눈 둑, 금과 낚시 구멍
+      const pool = (dx: number, dy: number, k: number, c: string) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(cx + dx, a.y + a.h / 2 + dy, (a.w / 2) * k, (a.h / 2) * k, 0, 0, 7);
+        g.fill();
+      };
+      pool(0, 4, 1.06, '#8fa3b2');
+      pool(0, 0, 1.06, '#f4f9fd');
+      pool(0, 1, 0.94, '#7fb6d2');
+      pool(0, -1, 0.92, '#bfe2f2');
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = 2;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (const [x, y, w] of [
+        [-30, -12, 16],
+        [-22, -7, 9],
+        [14, -16, 13],
+        [-12, 17, 15],
+      ] as const) {
+        g.moveTo(cx + x, a.y + a.h / 2 + y);
+        g.lineTo(cx + x + w, a.y + a.h / 2 + y - 5);
+      }
+      g.stroke();
+      // 둘레에 솟은 얼음 덩이
+      for (const [x, y, k] of [
+        [-49, 10, 0.8],
+        [-42, -1, 1.2],
+        [-31, -10, 0.9],
+        [33, -11, 0.8],
+        [43, -3, 1.3],
+        [50, 9, 0.8],
+      ] as const) {
+        const [px, py] = [cx + x, a.y + 24 + y];
+        for (const [c, l, r] of [
+          ['#8fc3dd', 0, 7],
+          ['#e8f6fd', -7, 0],
+        ] as const) {
+          g.fillStyle = c;
+          g.beginPath();
+          g.moveTo(px + l * k, py + 2);
+          g.lineTo(px - k, py - 17 * k);
+          g.lineTo(px + r * k, py + 3);
+          g.fill();
+        }
+      }
+      const [hx, hy] = [cx + 21, a.y + 38];
+      g.fillStyle = '#f4f9fd';
+      g.beginPath();
+      g.ellipse(hx, hy, 12, 7, 0, 0, 7);
+      g.fill();
+      g.fillStyle = '#1f4058';
+      g.beginPath();
+      g.ellipse(hx, hy, 9, 4.8, 0, 0, 7);
+      g.fill();
+      g.fillStyle = 'rgba(191,226,242,0.6)';
+      g.beginPath();
+      g.ellipse(hx - 2, hy - 1 + Math.sin(now / 500), 4, 1.2, 0, 0, 7);
+      g.fill();
+      break;
+    }
     case 'spa': {
       // 돌을 두른 탕에서 김이 오른다
       const [rx, ry, cy] = [a.w / 2 - 6, a.h * 0.3, bottom - a.h * 0.34];

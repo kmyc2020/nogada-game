@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { flickData } from './flick';
+import { riverData } from './river';
 import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
 import { rivalData } from './rivals';
 import {
@@ -600,12 +601,29 @@ export function validateGameData(raw: RawGameData): ValidationResult {
       foes: z.tuple([
         z.object({ id: z.literal('granpa'), stone: z.literal('flat') }),
         z.object({ id: z.literal('kid'), stone: z.literal('bouncy') }),
+        z.object({ id: z.literal('bear'), stone: z.literal('ember') }),
       ]),
     })
     .safeParse(flickData);
   if (!flick.success) push('flick.json', 'foes', flick.error.message);
   if (!regionById[flickData.region]) push('flick.json', 'region', '없는 온천 지역입니다');
   if (!itemById[flickData.gift]) push('flick.json', 'gift', '없는 알까기 보상입니다');
+
+  const river = z
+    .strictObject({
+      region: z.string(),
+      place: z.string(),
+      rooms: z.literal(3),
+      fish: z.array(z.string()).min(1),
+      junk: z.array(z.enum(['boot', 'tofu', 'hat'])).min(1),
+      seat: z.tuple([z.number(), z.number()]),
+    })
+    .safeParse(riverData);
+  if (!river.success) push('river.json', '', river.error.message);
+  if (!regionById[riverData.region]) push('river.json', 'region', '없는 지역입니다');
+  riverData.fish.forEach((id, i) => {
+    if (!itemById[id]) push('river.json', `fish[${i}]`, `없는 물건입니다: ${id}`);
+  });
 
   const gradeById = indexById(grades, FILE_NAMES.grades, (i) => `[${i}].id`, issues);
   const slotById = indexById(toolsFile.slots, FILE_NAMES.tools, (i) => `slots[${i}].id`, issues);
@@ -1302,8 +1320,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           push(file, `${path}.window.site`, `마지막 사업(finale)이 아닙니다: ${site}`);
         return;
       }
-      // 온천은 그 숲이 열리면 함께 열린다
-      if (type === 'field' || type === 'spa') {
+      // 온천과 언 강은 그 숲이 열리면 함께 열린다
+      if (type === 'field' || type === 'spa' || type === 'river') {
         // 숲은 두 마을에서 드나들 수 있다. 이 마을로 난 길이 있으면 된다
         const field = fieldById[site ?? ''];
         if (!field) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);

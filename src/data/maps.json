@@ -1881,6 +1881,8 @@
           "w": 270,
           "h": 34
         },
+        { "kind": "road", "x": 171, "y": 205, "w": 34, "h": 72 },
+        { "kind": "road", "x": 171, "y": 262, "w": 172, "h": 30 },
         {
           "kind": "road",
           "x": 441,
@@ -2361,6 +2363,15 @@
           }
         },
         {
+          "id": "place.sol_river",
+          "name": "언 강",
+          "emoji": "🧊",
+          "window": { "type": "river", "site": "field.snowpass" },
+          "at": [188, 226],
+          "art": { "kind": "ice", "x": 138, "y": 152, "w": 100, "h": 60 },
+          "scene": { "back": "road", "wall": "#cfe3f0", "shelf": [] }
+        },
+        {
           "id": "place.sol_waystone",
           "name": "이정표 돌",
           "emoji": "🗿",
@@ -2537,11 +2548,7 @@
           "x": 113,
           "y": 151
         },
-        {
-          "kind": "pine",
-          "x": 213,
-          "y": 162
-        },
+        { "kind": "pine", "x": 262, "y": 128 },
         {
           "kind": "pine",
           "x": 14,
@@ -2567,11 +2574,7 @@
           "x": 49,
           "y": 203
         },
-        {
-          "kind": "pine",
-          "x": 204,
-          "y": 203
-        },
+        { "kind": "pine", "x": 276, "y": 212 },
         {
           "kind": "pine",
           "x": 58,

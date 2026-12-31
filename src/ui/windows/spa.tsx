@@ -1,6 +1,6 @@
 /** 눈마루 온천(M9-04 ④): 펫과 몸을 담그거나 얼음 알까기를 한다 */
 import { useState } from 'preact/hooks';
-import { flickPrize, flickStones } from '../../core/flick';
+import { flickFoes, flickPrize, flickStones } from '../../core/flick';
 import { flickData } from '../../data/flick';
 import { seedToString } from '../../core/rng';
 import type { FlickPlan } from '../../minigames/flick';
@@ -37,7 +37,7 @@ export function SpaWindow({ state, data }: WindowProps) {
     return (
       <div class="stack center" data-testid="flick-choose">
         <p class="notice">{ft.choose}</p>
-        {flickData.foes.map(({ id, stone }, from) => {
+        {flickFoes(state).map(({ id, stone }, from) => {
           const { first, item } = flickPrize(state, id);
           return (
             <button

@@ -3,6 +3,7 @@
   "gift": "herb.bellflower",
   "foes": [
     { "id": "granpa", "stone": "flat" },
-    { "id": "kid", "stone": "bouncy" }
+    { "id": "kid", "stone": "bouncy" },
+    { "id": "bear", "stone": "ember" }
   ]
 }

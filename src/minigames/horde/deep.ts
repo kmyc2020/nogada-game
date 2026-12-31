@@ -1,5 +1,5 @@
 /** 끝없는 굴의 한 층(M9-101 가). 숫자는 core/abyssHorde.ts, 여기서는 그 숫자로 방을 연다 */
-import type { HordeFloor } from '../../core/abyssHorde';
+import type { HordeFloor, HordeMate } from '../../core/abyssHorde';
 import type { Rng } from '../../core/rng';
 import { armOf } from './arms';
 import { chiefOf } from './chiefs';
@@ -8,7 +8,7 @@ import { RIDE, startLand } from './lands';
 import { giftsOf } from './gifts';
 import { ate } from '../eat/ate';
 import { wield } from '../soul/wield';
-import { addMob, emptyHorde, type Horde, type Kind, type PetId } from './horde';
+import { addMob, emptyHorde, type Horde, type HordePet, type Kind, type PetId } from './horde';
 
 /** 굴에서 부르는 펫: 저장의 ID → 판의 이름 */
 export const PET_OF: Record<string, PetId> = {
@@ -29,6 +29,20 @@ export const PET_OF: Record<string, PetId> = {
   'pet.sky_horse': 'steed',
   'pet.baby_dragon': 'dragon',
 };
+
+/** 내 싸움 펫 하나를 판에 세운다 */
+export const petIn = (h: Horde, m: HordeMate, i: number, ready: number): HordePet => ({
+  id: PET_OF[m.def.id]!,
+  x: h.me.x + (i - 1) * 30,
+  y: h.me.y + 40,
+  face: 1,
+  moving: false,
+  ready,
+  k: m.k,
+  cool: m.cool,
+  form: m.def.form ?? 0,
+  run: null,
+});
 
 /** 진짜 굴에서 이 장면을 띄울 때 넘기는 것 */
 export interface DeepPlan extends HordeFloor {
@@ -92,18 +106,7 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
   if (plan.soul) h.soul = wield(plan.soul);
   if (plan.body) h.ate = ate(plan.body);
   Object.assign(h.me, { hp: plan.hp, ward: gifts.ward, spare: gifts.dashes, grown: plan.grown });
-  h.pets = plan.mates.map((m, i) => ({
-    id: PET_OF[m.def.id]!,
-    x: h.me.x + (i - 1) * 30,
-    y: h.me.y + 40,
-    face: 1,
-    moving: false,
-    ready: 1500 + i * 700,
-    k: m.k,
-    cool: m.cool,
-    form: m.def.form ?? 0,
-    run: null,
-  }));
+  h.pets = plan.mates.map((m, i) => petIn(h, m, i, 1500 + i * 700));
   if (plan.cleared) return h;
   if (plan.boss) {
     startLand(h, rng);

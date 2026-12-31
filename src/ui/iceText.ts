@@ -1,4 +1,5 @@
 /** 얼음 위의 싸움(M9-61)의 글. 나머지는 무리 싸움의 글을 그대로 쓴다 */
+import { withJosa } from './format';
 import { hordeText } from './hordeText';
 
 const labels: Record<string, string> = {
@@ -29,9 +30,33 @@ const labels: Record<string, string> = {
 
 export const iceText = {
   title: '얼음 위의 싸움',
-  help: '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기: 클릭 또는 Space, 꾹 눌렀다 놓으면 판이 기운다 · 구르기: Shift 톡 · 돌: Q · 펫: 1~2',
+  help: '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기: 클릭 또는 Space, 꾹 눌렀다 놓으면 판이 기운다 · 구르기: Shift 톡 · 돌: Q · 펫: 숫자 글쇠',
   labels,
   done: '곰이 낚시를 접었어요',
   only: '판 하나만 다시',
   room: (n: number) => ['판 하나', '판 셋', '갈고리 곰'][n]!,
+  river: {
+    intro: '얼음판 위에 꼬물이들이 우글거려요. 판째 엎어 물에 쏟아요.',
+    friend: '곰이 구멍 앞에 앉아 낚싯줄만 들여다보고 있어요.',
+    with: (names: string) => `${withJosa(names, '과', '와')} 함께 가요`,
+    alone: '데리고 온 싸움 펫이 없어요. 혼자서도 할 수 있어요',
+    unarmed: '무기가 있어야 해요. 대장장이에게 들렀다 와요',
+    rest: {
+      soul: '무기의 넋은 얼음 위에서 쉬어요',
+      body: '바뀐 몸도 얼음 위에서는 그대로 서 있어요',
+    },
+    bearSub: '구멍을 옮겨 다니며 낚싯대를 휘둘러요',
+    shut: '앞의 판을 이기면 열려요',
+    won: '이겼어요',
+    fish: (name: string) => `오늘 이기면 ${name} 하나`,
+    eaten: '오늘 낚은 것은 받았어요',
+    open: (n: number) => `이겼어요! 다음은 ${['', '판 셋', '갈고리 곰'][n]!}`,
+    again: '이겼어요!',
+    bear: '이겼어요! 곰이 강가에 눌러앉아 낚시를 해요. 온천에 가면 알까기도 두자고 해요.',
+    got: (name: string) => `이겼어요! 곰이 ${name} 하나를 내밀어요.`,
+    full: '창고가 가득 찼어요. 비우고 다시 이기면 받을 수 있어요.',
+    aloneSaved: '혼자 기어올라 왔어요. 빠져도 괜찮아요',
+    aloneHelp:
+      '이동: 스틱 또는 WASD · 겨누기: 마우스 · 때리기: 클릭 또는 Space, 꾹 눌렀다 놓으면 판이 기운다 · 구르기: Shift 톡 · 돌: Q',
+  },
 } as const;

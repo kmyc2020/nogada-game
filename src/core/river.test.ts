@@ -1,0 +1,71 @@
+import { expect, it } from 'vitest';
+import { getGameData } from '../data';
+import { riverData, type RiverRoom } from '../data/river';
+import { flickFoes } from './flick';
+import { reduce } from './reducer';
+import { bearFriend, riverFish, riverOpen, riverTold } from './river';
+import { riverKit } from './riverKit';
+import { makeSaveFile, readSaveText, saveFileToJson } from './save';
+import { createInitialState, type GameState } from './state';
+
+const data = getGameData();
+const won = (s: GameState, room: RiverRoom) => reduce(s, { type: 'river/won', room }, data);
+const qty = (s: GameState) =>
+  s.inventory.filter((x) => riverData.fish.includes(x.itemId)).reduce((n, x) => n + x.qty, 0);
+function arrive() {
+  const fresh = createInitialState(data, { seed: 'river', now: 0 });
+  const s = reduce(fresh, { type: 'debug/set-grade', gradeId: 'grade.g4' }, data).state;
+  const trip = reduce(s, { type: 'travel/go', to: riverData.region }, data).state;
+  expect(won(trip, 0).state).toEqual(trip);
+  return reduce(trip, { type: 'debug/set-grade', gradeId: 'grade.g5' }, data).state;
+}
+
+it('첫날 상태에서 큰상인이 되면 첫 판부터 차례로 열리고, 곰을 이기면 온천에 알까기 상대로 온다', () => {
+  const s = arrive();
+  expect([0, 1, 2].map((r) => riverOpen(s, r as RiverRoom))).toEqual([true, false, false]);
+  expect(won(s, 1).state).toEqual(s);
+  expect(flickFoes(s).map((f) => f.id)).toEqual(['granpa', 'kid']);
+  expect(reduce(s, { type: 'flick/won', id: 'bear' }, data).state).toEqual(s);
+  const told = reduce(s, { type: 'river/start', room: 0 }, data).state;
+  expect([riverTold(s, 0), riverTold(told, 0), riverTold(told, 1)]).toEqual([false, true, false]);
+  const end = won(won(won(told, 0).state, 1).state, 2);
+  expect(end.events).toContainEqual({ type: 'river/prize', first: true, item: null, full: false });
+  expect(bearFriend(end.state)).toBe(true);
+  expect(flickFoes(end.state).map((f) => f.id)).toEqual(['granpa', 'kid', 'bear']);
+  expect(end.state.clock).toEqual(s.clock);
+  expect(end.state.player.money).toBe(s.player.money);
+  const saved = readSaveText(saveFileToJson(makeSaveFile(end.state, '1.63.0', 1)), data);
+  expect(saved.ok && bearFriend(saved.file.state)).toBe(true);
+});
+
+it('곰은 다음 날부터 하루 한 마리씩 그날 낚은 것을 주고, 창고가 차면 몫이 남는다', () => {
+  let s = won(won(won(arrive(), 0).state, 1).state, 2).state;
+  expect(riverFish(s)).toBeNull();
+  expect(qty(won(s, 2).state)).toBe(qty(s));
+  s = reduce(s, { type: 'day/sleep' }, data).state;
+  const fish = riverFish(s)!;
+  expect(data.itemById[fish]).toBeDefined();
+  const one = won(s, 2);
+  expect(one.events).toContainEqual({ type: 'river/prize', first: false, item: fish, full: false });
+  expect(qty(one.state)).toBe(qty(s) + 1);
+  expect(qty(won(one.state, 2).state)).toBe(qty(s) + 1);
+  const stuffed = structuredClone(s);
+  stuffed.inventory.push({ itemId: fish, qty: 999999, age: 0, quality: 0 });
+  const r = won(stuffed, 2);
+  expect(r.events).toContainEqual({ type: 'river/prize', first: false, item: null, full: true });
+  expect(riverFish(r.state)).toBe(fish);
+});
+
+it('들고 가는 힘은 해 본 판보다 약해지지 않고 두 배를 넘지 않는다', () => {
+  const s = structuredClone(arrive());
+  expect(riverKit(s, data)).toBeNull();
+  const arms = data.tools.filter((t) => t.slot === data.gear.forge.slot);
+  expect(arms.length).toBeGreaterThan(3);
+  for (const { id } of arms) {
+    s.tools.equipped[data.gear.forge.slot] = id;
+    const kit = riverKit(s, data)!;
+    expect(kit.might).toBeGreaterThanOrEqual(1);
+    expect(kit.might).toBeLessThanOrEqual(2);
+    expect(kit.hurt).toBeLessThanOrEqual(1);
+  }
+});

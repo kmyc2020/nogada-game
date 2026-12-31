@@ -3957,6 +3957,7 @@ export const placeWindowSchema = z.strictObject({
     'fair',
     'inn',
     'spa',
+    'river',
     'ring',
     'watch',
     'exams',
@@ -3999,6 +4000,8 @@ export const placeSchema = z.strictObject({
       'waystone',
       'stage',
       'spa',
+      // 언 강: 얼음판과 낚시 구멍
+      'ice',
       'ring',
       'tower',
       'masters',

@@ -59,7 +59,7 @@ GitHub 저장소 kmyc2020/nogada-game 을 이어서 작업해 줘. 한국어 존
 | 4 | 넋 무기 M9-105 | ✅ 끝남(v1.59.0) | 넋 셋. 정한 것은 `jobs/soul.md` §12 |
 | 5 | 먹으면 바뀌는 몸 M9-107 | ✅ 끝남(v1.60.0) | 몸 여섯. 정한 것은 `jobs/eat.md` §12 |
 | 6 | 우기는 잔치 M9-111 | ✅ 첫 장 끝남(v1.61.0) | 넉살의 장. 정한 것은 `jobs/brag.md` §12. 나머지 장은 이야기의 끝 뒤 |
-| 7 | 얼음 위의 싸움 M9-61 | 맡기지 않음 | 넣을 고장 자체를 새로 짓는 일이다 |
+| 7 | 얼음 위의 싸움 M9-61 | ✅ 끝남(v1.63.0) | 솔재의 언 강. 정한 것은 `jobs/ice.md` §12 |
 
 ### 3.2 얼음 알까기
 - 판 `minigames/flick/`(`FlickPlan { seed, from, won, only }` → `FlickResult { won, victory }`), 설계 ICE §9

@@ -80,6 +80,8 @@ import {
   isUnder,
 } from './iceArt';
 import { startIce, type IceRoom } from './iceRooms';
+import { startRiver } from './river';
+import type { RiverKit } from '../../core/riverKit';
 import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
 import { BITE, biteOf, LANE } from './mob';
 import { FLOOD, isReady, SPIDER } from './pets';
@@ -107,7 +109,7 @@ export interface HordePlan {
   /** 끝없는 굴의 한 층 */
   deep?: DeepPlan;
   /** 얼음 위의 싸움(M9-61). `from`은 0~2의 방 */
-  ice?: boolean;
+  ice?: true | RiverKit;
   /** 넋 무기(M9-104)의 뒷마당(0)과 빈터(1). `from`이 그 방이고 하나만 한다 */
   soul?: { pick: SoulId; hand?: HandId };
 }
@@ -117,6 +119,8 @@ export interface HordeResult {
   flown: number;
   best: number;
   from: Room;
+  /** 끝까지 이기고 나왔다. 그만두었으면 거짓 */
+  won?: boolean;
   /** 넋 무기: 저마다 들고 있던 시간과 마지막에 든 것 */
   soul?: { held: Record<SoulId, number>; last: SoulId };
 }
@@ -198,18 +202,23 @@ export function createHordeScene(
   let now = 0;
   let room = plan.from;
   const kit = { powers: [...KIT[room].powers], body: KIT[room].body };
-  const ice = plan.ice === true;
+  const ice = !!plan.ice;
+  /** 언 강에 들고 온 진짜 무기와 펫 */
+  const mine = plan.ice && plan.ice !== true ? plan.ice : null;
+  const freeze = (): Horde =>
+    mine
+      ? startRiver(room as IceRoom, rng, 36, falls, mine)
+      : startIce(room as IceRoom, rng, 36, falls);
   /** 같은 얼음 방에서 이어 쓰러진 수, 비운 뒤의 김 나는 돌 */
   let falls = 0;
   let warm: Point | null = null;
-  const begin = () =>
-    ice ? startIce(room as IceRoom, rng, 36, falls) : startRoom(room, rng, h.cap, kit);
+  const begin = () => (ice ? freeze() : startRoom(room, rng, h.cap, kit));
   let h: Horde = plan.soul
     ? startYard(room as YardRoom, 36, plan.soul.pick, plan.soul.hand)
     : deep
       ? startDeep(deep, rng, 36)
       : ice
-        ? startIce(room as IceRoom, rng, 36)
+        ? freeze()
         : startRoom(room, rng, 36, kit);
   let stage: Stage = deep?.cleared ? 'hole' : 'fight';
   let stageAt = 0;
@@ -306,6 +315,7 @@ export function createHordeScene(
     flown: sum.flown + h.flown,
     best: Math.max(sum.best, h.chain.best),
     from: plan.from,
+    won: stage === 'clear' || stage === 'end',
     ...(h.yard && { soul: { held: { ...h.yard.held }, last: h.soul!.id } }),
   });
   const turn = (next: Stage) => {
@@ -1409,7 +1419,7 @@ export function createHordeScene(
   }
 
   function drawHordePet(g: Ctx, p: HordePet) {
-    const def = deep?.mates[h.pets.indexOf(p)]?.def;
+    const def = (deep ?? mine)?.mates[h.pets.indexOf(p)]?.def;
     if (def) {
       // 평소에는 작게: 나와 졸개를 가리지 않는다. 용은 숨결을 뿜을 때 더 크다
       const k = p.run ? 1.15 : def.size >= 30 ? 0.62 : 0.85;

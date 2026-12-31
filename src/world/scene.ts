@@ -1110,7 +1110,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (courtArt)
         items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
-    if (view.folk.manor) {
+    if (view.folk.manor || view.folk.bear) {
       askFolk(() => paused && draw());
       const { folk } = view;
       if (folkArt)
@@ -1136,7 +1136,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         continue;
       const st = view.places[p.id];
       const mine = !!view.shop && p.window.type === 'shop' && p.window.site === view.shop.spotId;
-      const flat = p.art.kind === 'farm' || p.art.kind === 'spot';
+      const flat = ['farm', 'spot', 'ice'].includes(p.art.kind);
       items.push({
         y: flat ? -1e5 + p.art.y : p.art.y + p.art.h - 4,
         draw: () => {

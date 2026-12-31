@@ -41,6 +41,7 @@ describe('담 위에서 부르는 사람', () => {
       tree: null,
       silly: 0,
       page: null,
+      bear: null,
       rivals: RIVALS,
     });
     scene.setView(view.call);
@@ -72,6 +73,7 @@ describe('담 위에서 부르는 사람', () => {
       tree: null,
       silly: 0,
       page: null,
+      bear: null,
       rivals: [],
     });
   });

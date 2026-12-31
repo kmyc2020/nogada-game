@@ -57,6 +57,8 @@ import { rivalData } from '../data/rivals';
 import type { BodyId } from '../core/body';
 import { bodyToday } from '../core/mealBody';
 import { isNeighborMet } from '../core/neighbors';
+import { riverData } from '../data/river';
+import { bearFriend, riverJunk } from '../core/river';
 import type { FolkView } from './folk';
 import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
@@ -303,6 +305,7 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     case 'bank':
       return data.bank.deposit.unlock;
     case 'spa':
+    case 'river':
     case 'field':
       return data.fieldById[site!]!.unlock;
     case 'travel':
@@ -760,6 +763,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       silly: regionId === folkData.stall.region ? sillyStall(state) : 0,
       page: state.folk.pages[FIRST_PAGE]?.mine ?? null,
       tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
+      bear: regionId === riverData.region && bearFriend(state) ? riverJunk(state.clock.day) : null,
       rivals: rivalData.list
         .filter((r) => data.neighborById[r.id]?.region === regionId)
         .map(({ id, at, record }) => ({

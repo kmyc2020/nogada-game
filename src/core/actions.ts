@@ -3,6 +3,7 @@
  * 작업이 늘면 종류를 추가하고 reducer.ts의 처리기 표에 등록한다.
  */
 import type { SpaFoe } from '../data/flick';
+import type { RiverRoom } from '../data/river';
 import type { CartReport } from './cart';
 import type { FeastPlan } from './feast';
 import type { FrostNews } from './frostState';
@@ -125,6 +126,9 @@ export type Action =
   /** 온천의 얼음 알까기(M9-117) */
   | { type: 'flick/start' }
   | { type: 'flick/won'; id: SpaFoe }
+  /** 언 강의 얼음 위의 싸움(M9-61). 설명은 방마다 처음 한 번 */
+  | { type: 'river/start'; room: RiverRoom }
+  | { type: 'river/won'; room: RiverRoom }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */

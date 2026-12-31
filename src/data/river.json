@@ -1,0 +1,16 @@
+{
+  "region": "region.soljae",
+  "place": "place.sol_river",
+  "rooms": 3,
+  "fish": [
+    "fish.arm_carp",
+    "fish.goby",
+    "fish.squid",
+    "fish.arm_carp",
+    "fish.mackerel",
+    "fish.arm_carp",
+    "fish.yellowtail"
+  ],
+  "junk": ["boot", "tofu", "hat"],
+  "seat": [162, 187]
+}

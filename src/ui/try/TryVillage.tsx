@@ -40,6 +40,8 @@ import { FIRST_PAGE, STALL_TALE } from '../../core/folk';
 import { installTestHooks, walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
+import { riverMarks } from '../../core/river';
+import { RIVER_ROOMS, riverData } from '../../data/river';
 import { neighborGoal } from '../../world/scene';
 import { Village } from '../village/Village';
 
@@ -77,6 +79,28 @@ function troubled(won: number, seen: Record<string, number> = {}) {
     while (isJobClosedByWeather(data, s.meta, s.clock.day, id) || !soon()) s.clock.day += 1;
   };
 }
+
+/** 언 강 앞. won이면 곰까지 이긴 다음 날 */
+const riverTry = (won: boolean): Preset => ({
+  place: riverData.place,
+  prepare(s, data) {
+    s.player.gradeId = 'grade.g5';
+    s.player.regionId = riverData.region;
+    s.self.xp = xpForLevel(data, 40);
+    for (const id of ['tool.weapon.sword4', 'tool.armor.vest4']) {
+      s.tools.owned.push(id);
+      s.tools.equipped[data.toolById[id]!.slot] = id;
+    }
+    for (const id of ['pet.puppy', 'pet.goat', 'pet.badger'])
+      addPet(s, data, id, { exp: xpForLevel(data, 40), locked: true });
+    s.pets.with = s.pets.owned.map((p) => p.no);
+    if (won)
+      for (const r of RIVER_ROOMS) {
+        s.stats[riverMarks.wonKey(r)] = 1;
+        s.stats[riverMarks.toldKey(r)] = 1;
+      }
+  },
+});
 
 const PRESETS: Record<string, Preset> = {
   // 마을 사람의 말과 별명(M9-40d): 이웃이 다 나온 비 오는 마을. 엉뚱한 기록이 많아 별명이 몇 개 생겨 있다
@@ -287,6 +311,9 @@ const PRESETS: Record<string, Preset> = {
       s.pets.owned[2]!.coats = ['coat.blossom'];
     },
   },
+  // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰을 이긴 뒤
+  river: riverTry(false),
+  'river.bear': riverTry(true),
   // 하늘 날기(M9-05 ③): 불새·하늘 고래·천마·새끼 용 가운데 하나를 골라 난다
   fly: {
     place: 'place.yard',

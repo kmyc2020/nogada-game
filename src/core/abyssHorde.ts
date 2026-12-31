@@ -66,13 +66,13 @@ export interface HordeFloor {
   cleared: boolean;
 }
 
-const mean = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+export const mean = (list: readonly number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 /** 센 것이 너무 헐겁게, 약한 것이 너무 질기게 느껴지지 않게 눌러 준다 */
-const PRESS = 0.75;
+export const PRESS = 0.75;
 /** 숲의 적 하나는 스무 대쯤에 쓰러진다. 졸개의 한 대는 그 한 대다 */
-const HITS = 20;
+export const HITS = 20;
 /** 졸개가 한 번 무는 피해(판의 숫자) */
-const BITE = 5;
+export const BITE = 5;
 
 export function hordeFloor(state: GameState, data: GameData): HordeFloor | null {
   const run = abyssOf(state);
