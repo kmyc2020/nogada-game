@@ -334,6 +334,14 @@ export function createDuelScene(
           burst(e.x, e.y, '#ffe066', 12, 200);
         }
         foeFlash = now;
+        if (e.silver) {
+          // 칼의 숫자와 안 겹치게 왼쪽 위에
+          note(e.x - 26, e.y - 30, String(e.amount), e.open ? '#d9480f' : '#1864ab', 30);
+          burst(e.x, e.y, '#a5d8ff', 12, 230);
+          stopUntil = Math.max(stopUntil, now + STOP_LIGHT_MS);
+          shake = Math.max(shake, 4);
+          break;
+        }
         if (mates) {
           const color = e.back ? '#e59a00' : e.open ? '#d9480f' : '#3b3b3b';
           note(

@@ -40,7 +40,14 @@ export function drawMoon(
 }
 /** 날아가는 쪽으로 볼록하다. 돌아올 때는 돌면서 온다 */
 export const drawFlying = (g: Ctx, m: Moon, mine: boolean, now: number, calm: boolean): void =>
-  drawMoon(g, m.x, m.y, Math.atan2(m.dy, m.dx) + (m.back && !calm ? now / 60 : 0), mine);
+  drawMoon(
+    g,
+    m.x,
+    m.y,
+    Math.atan2(m.dy, m.dx) + (m.back && !calm ? now / 60 : 0),
+    mine,
+    m.r / MOON.r,
+  );
 
 export function drawHalo(g: Ctx, h: Halo, mine: boolean): void {
   const r = haloR(h);

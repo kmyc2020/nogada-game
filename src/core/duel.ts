@@ -275,6 +275,8 @@ export type DuelEvent =
       open: boolean;
       burn?: true;
       spark?: true;
+      /** 초승달이나 둥근 달이 벴다(M9-89) */
+      silver?: true;
       /** 등을 맞혔다(M9-70) */
       back?: true;
     }
@@ -1554,7 +1556,7 @@ const evoHands = (p: DuelPlan, s: DuelState): EvoHands => ({
   wound: (damage) =>
     s.hold
       ? stamp(s, dealt(p, s, damage, false), 'me', s.foe.x, s.foe.y)
-      : wound(p, s, damage, false),
+      : wound(p, s, damage, false, true),
   sweep: (at, r) => {
     if (!s.hold) sweepCrew(s, at, r);
   },
@@ -2361,14 +2363,14 @@ function burnFoe(s: DuelState): void {
 }
 
 /** 바로 들어가는 피해(구르며 베기). 웅크린 적에게는 덜 들어간다 */
-function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void {
+function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean, silver = false): void {
   const f = s.foe;
   unmask(p, s);
   chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   const amount = dealt(p, s, damage, foeIsCurled(p, s) || foeIsCrusted(p, s));
   const open = foeIsOpen(p, s);
   f.hp = Math.max(lifeOf(s), f.hp - amount);
-  s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open });
+  s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open, ...(silver && { silver }) });
   if (f.hp <= 0) s.outcome = 'won';
 }
 

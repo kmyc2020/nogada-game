@@ -45,9 +45,12 @@ const press = (p: DuelPlan, s: DuelState, ms: number) => [
 ];
 
 describe('진화한 나', () => {
-  it('초승달은 붙어서 베면 칼과 함께 1.6배, 멀면 갈 때와 올 때 0.6배', () => {
-    const dealt = (gap: number) => {
-      const p = evolved();
+  it('날리기만 해도 진화 전 칼질의 두 배가 넘고, 붙어서 베면 세 배 반이 넘는다', () => {
+    const plain = (): DuelPlan => {
+      const { evo: _evo, ...kit } = planOf().kit!;
+      return { ...planOf(), kit };
+    };
+    const dealt = (gap: number, p = evolved()) => {
       const s = startDuel(p);
       put(s, gap, 'gap', 9e9);
       s.foe.phase = 'recover';
@@ -59,9 +62,14 @@ describe('진화한 나', () => {
     };
     const near = dealt(40);
     const far = dealt(120);
-    expect(far).toBeGreaterThan(0);
-    expect(near / far).toBeGreaterThan(2);
-    expect(near / far).toBeLessThan(3.4);
+    const before = dealt(40, plain());
+    expect(before).toBeGreaterThan(0);
+    expect(far / before).toBeGreaterThan(2);
+    expect(near / before).toBeGreaterThan(3.5);
+    // 기운이 아직 없는 무기도 두 배가 넘게 세진다
+    const p = evolved();
+    const club = { ...p, kit: { ...p.kit!, evo: { level: 1 as const, moon: false } } };
+    expect(dealt(40, club) / before).toBeGreaterThan(2);
   });
 });
 

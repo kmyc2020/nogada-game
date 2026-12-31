@@ -483,8 +483,9 @@ function withSoul(s: GameState, data: GameData, fieldId: string): void {
   s.gear.soulOf[id] = soul.id;
 }
 
-/** 진화한 칼로(M9-89): `?try=silver` 대숲, `.boar` 우두머리 앞, `.leak` 진화 전에 샐 때. `abyss.silver`는 굴 */
+/** 진화한 칼로(M9-89): `?try=silver` 대숲, `.boar` 우두머리 앞, `.dragon` 물빛 용 앞, `.leak` 진화 전에 샐 때. `abyss.silver`는 굴 */
 const SILVER = /^silver\b|\.silver$/;
+const SILVER_DRAGON = 'silver.dragon';
 function withSilver(s: GameState, data: GameData, fieldId: string): void {
   const slot = data.jobs.explore.toolSlot;
   const { tier } = data.toolById[s.tools.equipped[slot]!]!;
@@ -495,6 +496,9 @@ function withSilver(s: GameState, data: GameData, fieldId: string): void {
   const leaks = fieldId.endsWith('.leak');
   s.self.xp = xpForLevel(data, leaks ? level - 1 : level);
   if (!leaks) s.stats[EVO_STAT.done] = 1;
+  // 그 레벨까지 온 사람답게 점수를 찍는다. 첫 칼과 맨몸이면 진화해도 티가 안 난다
+  s.self.points.might = 50;
+  s.self.points.body = level - 2 - 50;
 }
 
 /** 먹고 바뀐 몸으로 대숲의 냇가에(M9-107): `?try=ate.ice`. 뒤에 `.boar`를 붙이면 우두머리 앞 */
@@ -617,9 +621,11 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             : HUNTER.test(props.fieldId ?? '')
               ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
               : ATE.test(props.fieldId ?? '') || props.fieldId?.startsWith('silver')
-                ? props.fieldId!.endsWith('.boar')
-                  ? atDoor(props.data, 'door.boar')
-                  : atBrook(props.data)
+                ? props.fieldId === SILVER_DRAGON
+                  ? atDoor(props.data, huntDoor('water_dragon'))
+                  : props.fieldId!.endsWith('.boar')
+                    ? atDoor(props.data, 'door.boar')
+                    : atBrook(props.data)
                 : SOULED.test(props.fieldId ?? '')
                   ? atDoor(props.data, soulOf(props.data, props.fieldId!).door)
                   : HUNT.test(props.fieldId ?? '')
@@ -661,14 +667,20 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
       };
     const deep = ABYSS.test(props.fieldId ?? '');
     const team = MATES.test(props.fieldId ?? '') ? teamOf(props.fieldId!) : null;
-    const hunt = deep
-      ? 'water_dragon'
-      : HUNT.test(props.fieldId ?? '')
-        ? huntId(props.fieldId!)
-        : team && team.door in HUNTS
-          ? team.door
-          : null;
-    const outfit = hunt ? HUNTS[hunt]!.outfit : outfitFor(field);
+    const silver = SILVER.test(props.fieldId ?? '');
+    const hunt =
+      deep || props.fieldId === SILVER_DRAGON
+        ? 'water_dragon'
+        : HUNT.test(props.fieldId ?? '')
+          ? huntId(props.fieldId!)
+          : team && team.door in HUNTS
+            ? team.door
+            : null;
+    const outfit = hunt
+      ? HUNTS[hunt]!.outfit
+      : silver
+        ? HUNTS.water_dragon!.outfit
+        : outfitFor(field);
     const ready = outForWalk(data, field, outfit);
     if (disguised) {
       ready.fields.doors['door.bandit_chief'] = ready.clock.day;
@@ -683,7 +695,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
     if (SOULED.test(props.fieldId ?? '')) withSoul(ready, data, props.fieldId!);
-    if (SILVER.test(props.fieldId ?? '')) withSilver(ready, data, props.fieldId!);
+    if (silver) withSilver(ready, data, props.fieldId!);
     if (ATE.test(props.fieldId ?? ''))
       ready.kitchen.body = { day: ready.clock.day, id: ateOf(props.fieldId!) };
     if (props.fieldId === FELL) ready.stats['rivals.daepae'] = 1;

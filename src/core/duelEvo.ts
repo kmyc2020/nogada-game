@@ -84,10 +84,12 @@ export type EvoEvent =
 
 /** 손으로 정한 목표 숫자들 */
 export const EVO = {
-  moon: 0.3,
-  halo: 0.6,
-  /** 깨어난 뒤 모든 피해 */
+  /** 초승달은 스칠 때마다 칼질 한 번만큼, 둥근 달은 모아치기의 한 배 반 */
+  moon: 1,
+  halo: 1.5,
+  /** 깨어난 뒤 모든 피해. 기운이 아직 없는 무기(창·방망이·활)는 bare */
   power: 1.25,
+  bare: 2.5,
   read: 2,
   mimic: { after: 300, ms: 240, far: 130, rest: 4000, window: 900 },
   foeOut: 200,
@@ -101,7 +103,7 @@ export const EVO = {
     near: 52,
     apart: 170,
     daze: 1800,
-    first: 10,
+    first: 5,
   },
 } as const;
 const FOE = 1;
@@ -148,7 +150,9 @@ const clampIn = (p: Spot, r: number, b: Box): Spot => ({
 /** 깨어나기 전에는 이 아래로 안 내려간다 */
 export const wakeFloor = (s: DuelState): number =>
   s.evo && s.evo.level === 0 && s.evo.wakeAt > 0 ? Math.ceil(s.foe.maxHp * s.evo.wakeAt) : 0;
-export const evoPower = (s: DuelState): number => (s.evo && s.evo.level > 0 ? EVO.power : 1);
+export const mightOf = (evo: { level: number; moon?: boolean } | null | undefined): number =>
+  !evo || evo.level === 0 ? 1 : evo.moon === false ? EVO.bare : EVO.power;
+export const evoPower = (s: DuelState): number => mightOf(s.evo);
 /** 따라 구른 자리를 읽고 놓은 세게 */
 export function readMul(s: DuelState, heavy: boolean): number {
   if (!s.evo || !heavy || s.t > s.evo.readUntil) return 1;
@@ -250,7 +254,7 @@ export function stepEvo(s: DuelState, h: EvoHands, dt: number) {
     const bodies = o.mine ? (h.away ? [] : [foeBody]) : [myBody];
     const home = o.m.home === null ? null : o.mine ? me : foe;
     const out = stepMoon(o.m, { home, bodies, box: h.box }, dt);
-    if (o.mine) h.sweep(o.m, MOON.r);
+    if (o.mine) h.sweep(o.m, o.m.r);
     if (out.hits.length > 0) {
       if (o.mine) {
         h.wound(o.damage);
@@ -375,9 +379,9 @@ export function stepWake(s: DuelState, h: EvoHands, pressed: boolean, dt: number
   me.swing = { heavy: false, at: s.t, dir: me.dir, done: true };
   me.safeUntil = Math.max(me.safeUntil, s.t + 1000);
   evo.moons.push({
-    m: throwMoon(me, me.dir, 'me', Math.max(MOON.out, h.foeR + EVO.wake.apart)),
+    m: throwMoon(me, me.dir, 'me', Math.max(MOON.mine.out, h.foeR + EVO.wake.apart)),
     mine: true,
-    // 깨어나며 처음 놓는 초승달은 열 배로 아프다
+    // 깨어나며 처음 놓는 초승달은 다섯 배로 아프다
     damage: h.light * EVO.moon * EVO.wake.first,
   });
   foe.phase = 'stunned';

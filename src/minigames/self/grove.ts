@@ -20,7 +20,7 @@ export const GROVE = {
   heavy: { reach: 46, arc: 360, at: 90, ms: 420, charge: 550 },
   foe: { hp: 4, r: 12, speed: 80, reach: 26, windup: 500, rest: 900 },
   /** 칼, 초승달 한 번 지나감, 둥근 달 */
-  hurt: { blade: 6, moon: 2.25, halo: 12 },
+  hurt: { blade: 6, moon: 6, halo: 12 },
   leak: { swing: 9, off: (35 * Math.PI) / 180, gaze: 800, self: 2200 },
   first: [2, 2, 2],
   last: [6, 10, 16, 24, 34],

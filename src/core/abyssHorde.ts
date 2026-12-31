@@ -20,7 +20,7 @@ import type { BodyId } from './body';
 import type { SoulKit } from './duelSoul';
 import { fighterOf } from './fighter';
 import { foodHeal } from './explore';
-import { EVO, type EvoKit } from './duelEvo';
+import { mightOf, type EvoKit } from './duelEvo';
 import { maxHpOf } from './field';
 import { meNow, squadNow } from './mates';
 import type { MateDef } from './duelMate';
@@ -117,7 +117,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
     big,
     den: denOf(state, data, run),
     boss: boss && { id: boss.id, name: boss.name, emoji: boss.emoji },
-    might: press(me.light * (fighter.evo?.level ? EVO.power : 1)),
+    might: press(me.light * mightOf(fighter.evo)),
     hurt: ((sting * horde.bite) / maxHp) * (100 / BITE),
     hp: Math.min(100, (out!.hp / maxHp) * 100),
     maxHp,

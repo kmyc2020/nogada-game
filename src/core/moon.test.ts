@@ -23,10 +23,10 @@ function fly(m: Moon, home: { x: number; y: number }, bodies: Body[] = [], walk 
 }
 
 describe('초승달', () => {
-  it('160px 나갔다가 손으로 돌아오고, 갈 때와 올 때 한 번씩 맞는다', () => {
+  it('200px 나갔다가 손으로 돌아오고, 갈 때와 올 때 한 번씩 맞는다', () => {
     const me = { x: 100, y: 300 };
     const out = fly(throwMoon(me, 0, 'me'), { ...me }, [{ id: 7, x: 200, y: 300, r: 12 }]);
-    expect(Math.max(...out.path.map((q) => q.x))).toBeCloseTo(100 + MOON.out, 0);
+    expect(Math.max(...out.path.map((q) => q.x))).toBeCloseTo(100 + MOON.mine.out, 0);
     expect(out.hits).toEqual([7, 7]);
     expect(out.ms).toBeGreaterThan(600);
     expect(out.ms).toBeLessThan(1300);
@@ -67,8 +67,8 @@ describe('둥근 달', () => {
       if (out.done) return hits;
     }
   };
-  it('내 것은 붙은 것부터 130까지 한 번씩 맞힌다', () => {
-    const at = [5, 60, 125, 170].map((x, id) => ({ id, x, y: 0, r: 12 }));
+  it('내 것은 붙은 것부터 160까지 한 번씩 맞힌다', () => {
+    const at = [5, 60, 155, 200].map((x, id) => ({ id, x, y: 0, r: 12 }));
     expect(ring(throwHalo({ x: 0, y: 0 }, HALO), at)).toEqual([0, 1, 2]);
   });
   it('그림자의 것은 40 안에 붙어 있으면 안 맞는다', () => {

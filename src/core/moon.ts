@@ -17,6 +17,7 @@ export interface Box {
   bottom: number;
 }
 export interface Moon extends Point {
+  r: number;
   dx: number;
   dy: number;
   /** 나간 거리와, 거기까지 나가면 돌아서는 거리 */
@@ -36,6 +37,8 @@ export const MOON = {
   speed: 560,
   slow: 0.8,
   least: 0.25,
+  /** 진화한 내가 던지는 것은 더 크고 멀리 간다 */
+  mine: { r: 34, out: 200 },
   /** 손에 드는 거리 */
   grab: 14,
   /** 벽에 튕기고 나서 더 가는 거리 */
@@ -46,8 +49,9 @@ export const throwMoon = (
   from: Point,
   dir: number,
   home: Moon['home'],
-  out: number = MOON.out,
+  out: number = home === 'me' ? MOON.mine.out : MOON.out,
 ): Moon => ({
+  r: home === 'me' ? MOON.mine.r : MOON.r,
   x: from.x,
   y: from.y,
   dx: Math.cos(dir),
@@ -112,7 +116,7 @@ export function stepMoon(
   }
   const hits: number[] = [];
   for (const b of w.bodies) {
-    if (m.hit.has(b.id) || Math.hypot(b.x - m.x, b.y - m.y) > b.r + MOON.r) continue;
+    if (m.hit.has(b.id) || Math.hypot(b.x - m.x, b.y - m.y) > b.r + m.r) continue;
     m.hit.add(b.id);
     hits.push(b.id);
   }
@@ -128,7 +132,7 @@ export interface Halo extends Point {
   hollow: boolean;
   hit: Set<number>;
 }
-export const HALO = { from: 30, to: 130, ms: 350 } as const;
+export const HALO = { from: 30, to: 160, ms: 350 } as const;
 export const throwHalo = (
   at: Point,
   o: { from: number; to: number; ms: number; hollow?: boolean } = HALO,
