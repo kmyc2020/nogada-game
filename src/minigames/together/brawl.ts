@@ -118,6 +118,8 @@ export interface Brawl {
   soups: number;
   over: boolean;
   next: number;
+  /** 싸움 앞의 연습. 배울 것을 할 때까지 판이 기다린다(drill.ts) */
+  drill: boolean;
 }
 export type BrawlEvent =
   | { type: 'swing' }
@@ -150,6 +152,7 @@ export interface BrawlInput {
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const toward = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
 const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+export const pushesOf = (s: Brawl): number => (s.drill ? 4 : BRAWL.stuck * 2);
 export const doorOf = (s: Brawl): Point => ({ x: s.w / 2, y: 0 });
 /** 달래가 서는 자리 셋 */
 const spots = (s: Brawl): Point[] => [
@@ -190,36 +193,48 @@ export function startBrawl(w: number, h: number, wave = 0): Brawl {
     soups: 0,
     over: false,
     next: 1,
+    drill: false,
   };
   Object.assign(s.dallae, spots(s)[0]);
   return s;
 }
+export function addFoe(s: Brawl, who: Who, i = 0): Foe {
+  const { r, left } = BODY[who];
+  const foe: Foe = {
+    id: s.next++,
+    who,
+    r,
+    x: s.w / 2,
+    y: -30 - i * 60,
+    mode: 'enter',
+    at: s.t,
+    taps: 0,
+    hurtAt: -1e9,
+    left,
+    passes: 0,
+    vx: 0,
+    vy: 0,
+    to: 'wall',
+    dir: Math.PI / 2,
+    coolUntil: s.t + 1800 + i * 1200,
+    spin: 0,
+    face: 1,
+  };
+  s.foes.push(foe);
+  return foe;
+}
 function enter(s: Brawl, out: BrawlEvent[]): void {
   WAVES[s.wave]!.forEach((who, i) => {
-    const { r, left } = BODY[who];
-    s.foes.push({
-      id: s.next++,
-      who,
-      r,
-      x: s.w / 2,
-      y: -30 - i * 60,
-      mode: 'enter',
-      at: s.t,
-      taps: 0,
-      hurtAt: -1e9,
-      left,
-      passes: 0,
-      vx: 0,
-      vy: 0,
-      to: 'wall',
-      dir: Math.PI / 2,
-      coolUntil: s.t + 1800 + i * 1200,
-      spin: 0,
-      face: 1,
-    });
+    addFoe(s, who, i);
     out.push({ type: 'enter', who });
   });
 }
+/** 연습에서는 내가 붉은 길을 벗어날 때까지 달려들지 않는다 */
+const inLane = (s: Brawl, f: Foe): boolean => {
+  const [x, y] = [s.me.x - f.x, s.me.y - f.y];
+  const along = x * Math.cos(f.dir) + y * Math.sin(f.dir);
+  return along > 0 && Math.abs(y * Math.cos(f.dir) - x * Math.sin(f.dir)) < f.r + 16;
+};
 const keepIn = (s: Brawl, p: Point, r: number): boolean => {
   const x = Math.max(BRAWL.wall + r, Math.min(s.w - BRAWL.wall - r, p.x));
   const y = Math.max(BRAWL.wall + r, Math.min(s.h - BRAWL.wall - r, p.y));
@@ -355,6 +370,7 @@ function stepFoe(s: Brawl, f: Foe, dt: number, out: BrawlEvent[]): void {
       if (f.y > 62 + f.r) go(f, 'walk', s.t);
       return;
     case 'walk': {
+      if (s.drill) return;
       const d = gap(f, me);
       if (s.foes.some((o) => o.mode === 'stuck')) {
         // 낀 형님을 멀찍이서 보며 발만 구른다
@@ -392,6 +408,7 @@ function stepFoe(s: Brawl, f: Foe, dt: number, out: BrawlEvent[]): void {
       return;
     }
     case 'wind':
+      if (s.drill && inLane(s, f)) f.at = Math.max(f.at, s.t - 500);
       if (age < BRAWL.wind) return;
       go(f, 'charge', s.t);
       f.vx = Math.cos(f.dir) * BRAWL.chargeSpeed;
@@ -414,7 +431,7 @@ function stepFoe(s: Brawl, f: Foe, dt: number, out: BrawlEvent[]): void {
       }
       return;
     case 'dizzy':
-      if (age < BRAWL.dizzy) return;
+      if (age < BRAWL.dizzy || s.drill) return;
       f.coolUntil = s.t + 1200;
       go(f, 'walk', s.t);
       return;
@@ -476,7 +493,7 @@ function stepFoe(s: Brawl, f: Foe, dt: number, out: BrawlEvent[]): void {
       s.pushes++;
       f.hurtAt = s.dallae.hitAt = s.t;
       out.push({ type: 'push', at: { x: f.x, y: f.y }, n: s.pushes, by: 'dallae' });
-      if (s.pushes >= BRAWL.stuck * 2) leave(s, f, 'dallae', out);
+      if (s.pushes >= pushesOf(s)) leave(s, f, 'dallae', out);
       return;
     case 'flee': {
       if (age < 700) return;
@@ -512,6 +529,7 @@ function stepDallae(s: Brawl, dt: number, rng: Rng): void {
   const waits = s.foes.some((f) => ['dizzy', 'fly', 'back'].includes(f.mode));
   dallae.ready = waits;
   dallae.moving = false;
+  if (s.drill && !waits) return;
   // 누가 어질하면 멈춰 서서 국자를 든다
   if (waits) {
     dallae.moveAt = s.t + 900;
@@ -538,9 +556,10 @@ export function stepBrawl(s: Brawl, input: BrawlInput, real: number, rng: Rng): 
   if (s.over) return out;
   const { me } = s;
   const was = s.slow;
-  s.slow = s.foes.some((f) => f.mode === 'back' && gap(f, me) < BRAWL.near);
+  s.slow = s.foes.some((f) => f.mode === 'back' && gap(f, me) < (s.drill ? BRAWL.bat : BRAWL.near));
   if (s.slow && !was) out.push({ type: 'near' });
-  const ms = real * (s.slow ? BRAWL.slow : 1);
+  // 연습에서는 되돌아온 놈이 코앞에서 멈춰 기다린다
+  const ms = real * (s.slow ? (s.drill ? 0 : BRAWL.slow) : 1);
   const dt = ms / 1000;
   s.t += ms;
   if (s.nextAt !== null && s.t >= s.nextAt) {
@@ -576,7 +595,7 @@ export function stepBrawl(s: Brawl, input: BrawlInput, real: number, rng: Rng): 
     .filter((f) => f.mode === 'dizzy' && gap(f, me) < BRAWL.reach + f.r)
     .sort((a, b) => gap(a, me) - gap(b, me))[0];
   s.line = mark ? aim(s, mark, input) : null;
-  if (s.nextAt === null && s.foes.length > 0 && s.foes.every((f) => f.mode === 'out')) {
+  if (!s.drill && s.nextAt === null && s.foes.length > 0 && s.foes.every((f) => f.mode === 'out')) {
     s.foes = [];
     if (s.wave + 1 < WAVES.length) {
       s.wave++;

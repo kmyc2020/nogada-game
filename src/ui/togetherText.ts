@@ -3,6 +3,10 @@ export const brawlText = {
   title: '달래와 씨름꾼 쫓아내기',
   help: '클릭으로 치기 · 마우스로 날릴 쪽 겨누기 · 방향키로 걷기 · Shift로 구르기',
   labels: {
+    go: '해 볼게요',
+    skip: '건너뛰기',
+    drill: '연습 {n} / {of}',
+    well: '잘했어요!',
     hit: '치기',
     send: '날려!',
     bat: '받아쳐!',
@@ -48,6 +52,7 @@ export const brawlText = {
   score: (sec: number, best: number, falls: number) =>
     `${sec}초 · 가장 길게 주고받기 ${best}번 · 넘어짐 ${falls}번`,
   parts: ['처음부터', '맏형부터'],
+  again: '연습부터 다시',
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',
 } as const;

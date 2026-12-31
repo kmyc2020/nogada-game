@@ -11,18 +11,18 @@ import { installTestHooks } from '../testHooks';
 import { brawlText as t } from '../togetherText';
 
 export function TryTogether({ data, fieldId }: { data: GameData; fieldId?: string | null }) {
-  const [round, setRound] = useState<{ n: number; plan: BrawlPlan }>(() => {
+  const [round, setRound] = useState<{ n: number; plan: BrawlPlan; how: boolean }>(() => {
     const at = Number((fieldId ?? '').split('.')[1]);
-    return { n: 0, plan: { from: at === 2 || at === 3 ? at - 1 : 0, seed: 'try0' } };
+    return { n: 0, how: true, plan: { from: at === 2 || at === 3 ? at - 1 : 0, seed: 'try0' } };
   });
   const [end, setEnd] = useState<BrawlResult | null>(null);
   useEffect(() => {
     installTestHooks(createGameStore(data, createInitialState(data, { seed: 'brawl', now: 0 })));
   }, []);
   const home = () => location.assign(location.pathname);
-  const go = (from: number) => {
+  const go = (from: number, how = false) => {
     setEnd(null);
-    setRound({ n: round.n + 1, plan: { from, seed: `try${round.n + 1}` } });
+    setRound({ n: round.n + 1, how, plan: { from, seed: `try${round.n + 1}` } });
   };
   if (!end)
     return (
@@ -30,7 +30,7 @@ export function TryTogether({ data, fieldId }: { data: GameData; fieldId?: strin
         key={round.n}
         scene={(s) => s.brawlMinigame}
         plan={round.plan}
-        labels={withHow(t.labels, 'brawl', round.n === 0)}
+        labels={withHow(t.labels, 'brawl', round.how)}
         title={t.title}
         help={t.help}
         fluid
@@ -61,6 +61,9 @@ export function TryTogether({ data, fieldId }: { data: GameData; fieldId?: strin
               {name}
             </button>
           ))}
+          <button type="button" class="button" onClick={() => go(0, true)} data-testid="try-drill">
+            {t.again}
+          </button>
           <button type="button" class="button" onClick={home} data-testid="try-back">
             {t.home}
           </button>
