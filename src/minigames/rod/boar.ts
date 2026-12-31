@@ -215,7 +215,10 @@ function stepRide(s: Hunt, input: RodInput, dt: number) {
   }
   if (s.rides >= 3 && s.slaps >= BOAR.need) {
     s.ride = null;
-    me.y = boar.y + 40;
+    me.x = boar.x + (boar.x > FIELD.w / 2 ? -62 : 62);
+    me.y = boar.y + 14;
+    me.look = boar.x > me.x ? 1 : -1;
+    boar.dir = me.look > 0 ? Math.PI : 0;
     Object.assign(me, inside(me));
     mode(s, 'sit');
     s.events.push({ type: 'sit' });

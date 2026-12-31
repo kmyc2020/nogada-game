@@ -8,13 +8,17 @@ import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { RodInput } from './hook';
 import { createKit, ease, type Part } from './kit';
+import { createBoarScene } from './boarScene';
+import { createBroomScene } from './broomScene';
+import { createDenScene } from './denScene';
 import { createRoofScene } from './roofScene';
-import type { Kind } from './roofs';
 
 export type PartNo = 1 | 2 | 3 | 4;
 export interface RodPlan {
   seed: string;
   from: PartNo;
+  /** 그 장면만 */
+  only?: boolean;
 }
 export interface RodResult {
   ms: number;
@@ -30,12 +34,12 @@ export interface RodResult {
 export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Scene<RodResult> {
   const kit = createKit(ctx);
   const rng = createRng(plan.seed, plan.from);
-  const bag = new Set<Kind | string>();
+  const bag = new Set<string>();
   let casts = 0;
-  const hats = 0;
+  let hats = 0;
   let over = false;
   let no: PartNo = plan.from;
-  let fade = -1e9;
+  let fade = 0;
   let part: Part = open(no);
 
   function open(n: PartNo): Part {
@@ -43,7 +47,11 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
     kit.cam.z = 0;
     kit.hush();
     kit.fx.clear();
-    return createRoofScene(kit, rng);
+    fade = kit.now;
+    // 목도리는 소굴에서 얻는다. 뒤부터 시작하면 이미 두르고 있다
+    kit.scarf ||= n > 2;
+    const make = [createRoofScene, createDenScene, createBoarScene, createBroomScene][n - 1]!;
+    return make(kit, rng);
   }
   const result = (): RodResult => ({
     ms: Math.round(kit.now),
@@ -58,7 +66,8 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
     kit.now = now;
     kit.fx.tick(now);
     const next = kit.read(input, part);
-    kit.teach('hook', kit.controls.spot('throw'));
+    // 어두운 화면이 걷힌 뒤에. 뒤 장면은 저마다 제 설명이 있다
+    if (no === 1 && now - fade > 500) kit.teach('hook', kit.controls.spot('throw'));
     if (now < kit.stopUntil) {
       // 멈칫하는 동안 누른 것을 잃지 않는다
       for (const id of ['dash', 'attack', 'hook'] as const) if (next[id]) kept[id] = true;
@@ -69,8 +78,13 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
     if (!part.done) return;
     for (const id of (part.peek().bag as string[] | undefined) ?? []) bag.add(id);
     casts += part.hook.casts;
+    hats += (part.peek().tries as number | undefined) ?? 0;
+    if (no < 4 && !plan.only) {
+      part = open((no + 1) as PartNo);
+      return;
+    }
     over = true;
-    ctx.finish(result());
+    ctx.finish({ ...result(), hats, casts });
   }
   function render(g: Ctx, view: StageView) {
     kit.view = view;
@@ -95,7 +109,6 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
     }
     if (!part.done) kit.controls.draw(g, kit.looks(part));
   }
-  fade = 0;
   return {
     update,
     render,

@@ -3804,6 +3804,24 @@ a {
 
 /* 맛보기: 펫과 함께 일해 보기 */
 /* body가 스크롤을 막으므로 여기서 굴린다 */
+/* 낚은 것들이 줄에 매달린다 */
+.rod-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  max-width: 300px;
+  margin: 8px auto;
+  padding-top: 6px;
+  border-top: 2px solid #a5813f;
+  font-size: 22px;
+}
+.rod-line span {
+  opacity: 0.35;
+}
+.rod-line .rod-line__on {
+  opacity: 1;
+}
 .try-pal {
   display: grid;
   align-content: start;

@@ -31,6 +31,8 @@ export interface Bug extends Point {
   vx: number;
   vy: number;
   slot: number;
+  /** 몇째로 물에 빠졌나 */
+  nth: number;
   moving: boolean;
 }
 export type Dodge = 'tilt' | 'bend' | 'brush';
@@ -69,13 +71,14 @@ export function openBroom(rng: Rng): Broom {
       id: i,
       kind: i % 5 === 4 ? 'shell' : 'wrig',
       mode: 'come',
-      at: 1400 + i * 110,
+      at: 300 + i * 90,
       dir: -Math.PI / 2,
       vx: 0,
       vy: 0,
       x: 50 + rng.next() * 340,
-      y: BANK.h + 40 + rng.next() * 30,
+      y: BANK.h + 150 + rng.next() * 40,
       slot: rng.next() * Math.PI * 2,
+      nth: 0,
       moving: true,
     });
   return {
@@ -237,7 +240,8 @@ function stepBugs(s: Broom, dt: number) {
         if (b.x > BANK.river + 14) drown(s, b);
         break;
       case 'swim':
-        b.y += 34 * k;
+        // 먼저 빠진 것이 앞서가 줄이 된다
+        b.y += (34 + (30 - b.nth) * 2.6) * k;
         b.x += Math.sin(s.t / 300 + b.id) * 6 * k;
         break;
       default:
@@ -251,8 +255,9 @@ function stepBugs(s: Broom, dt: number) {
 function drown(s: Broom, b: Bug) {
   s.wet += 1;
   b.mode = 'swim';
+  b.nth = s.wet;
   b.at = s.t;
-  b.x = BANK.river + 18 + (b.id % 4) * 9;
+  b.x = BANK.river + (s.wet % 2 ? 22 : 48);
   s.events.push({ type: 'plop', n: s.wet, x: b.x, y: b.y });
 }
 function stepHim(s: Broom, dt: number) {

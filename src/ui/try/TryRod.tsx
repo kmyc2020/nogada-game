@@ -22,9 +22,9 @@ export function TryRod({ data, fieldId }: { data: GameData; fieldId?: string | n
     return () => setOverPlace(null);
   }, []);
   const home = () => location.assign(location.pathname);
-  const go = (from: PartNo) => {
+  const go = (from: PartNo, only = false) => {
     setEnd(null);
-    setRound({ n: round.n + 1, plan: { seed: `rod${round.n + 1}`, from } });
+    setRound({ n: round.n + 1, plan: { seed: `rod${round.n + 1}`, from, only } });
   };
   if (!end)
     return (
@@ -44,26 +44,45 @@ export function TryRod({ data, fieldId }: { data: GameData; fieldId?: string | n
     <main class="try-pal">
       <Dialog label={t.title} testId="try-result" onClose={home}>
         <h2 class="dialog__title center">🪝 {t.done}</h2>
+        <div class="rod-line" aria-hidden="true">
+          {Object.entries(t.catches).map(([id, icon]) => (
+            <span key={id} class={end.bag.includes(id) ? 'rod-line__on' : ''}>
+              {end.bag.includes(id) ? icon : '🪝'}
+            </span>
+          ))}
+        </div>
         <p class="center">
           {t.time(Math.round(end.ms / 1000))}
           {t.casts(end.casts)}
+          {end.at === 4 && ` · ${t.hats(end.hats)}`}
         </p>
         <p class="muted small center">{t.note}</p>
+        <div class="button-row">
+          <button
+            type="button"
+            class="button button--primary"
+            onClick={() => go(1)}
+            data-testid="try-again"
+          >
+            {t.again}
+          </button>
+          <button type="button" class="button" onClick={home} data-testid="try-back">
+            {t.home}
+          </button>
+        </div>
+        <p class="small center">{t.only}</p>
         <div class="button-row">
           {t.parts.map((name, i) => (
             <button
               key={name}
               type="button"
-              class={i === 0 ? 'button button--primary' : 'button'}
-              onClick={() => go((i + 1) as PartNo)}
+              class="button"
+              onClick={() => go((i + 1) as PartNo, true)}
               data-testid={`try-from-${i + 1}`}
             >
               {name}
             </button>
           ))}
-          <button type="button" class="button" onClick={home} data-testid="try-back">
-            {t.home}
-          </button>
         </div>
       </Dialog>
     </main>

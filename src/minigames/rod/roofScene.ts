@@ -1,17 +1,9 @@
 /** 첫 장면을 화면에 잇는다: 규칙은 roofs, 그림은 roofArt, 여기서는 소리와 카메라 */
 import type { Rng } from '../../core/rng';
 import type { Ctx } from '../../gfx/figure';
-import {
-  drawArrows,
-  drawBeam,
-  drawGlow,
-  drawKid,
-  drawLine,
-  drawSweep,
-  rodTip,
-  type KidPose,
-} from './art';
-import { HOOK, type HookEvent } from './hook';
+import { drawKid, rodTip, type KidPose } from './art';
+import type { HookEvent } from './hook';
+import { drawRig, kidPose } from './rig';
 import { clampTo, type Kit, type Part } from './kit';
 import {
   bakeVillage,
@@ -80,7 +72,6 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
   const s = openRoofs();
   const { fx, label } = kit;
   let ground: { canvas: HTMLCanvasElement; k: number } | null = null;
-  let arrows = 0;
   let sweeping = false;
   let hits = 0;
 
@@ -102,7 +93,7 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
         hookSound(kit, e.e, s.me);
         const c = 'c' in e.e ? e.e.c : null;
         if (e.e.type === 'hooked' && c?.heft === 'even') {
-          arrows += 1;
+          kit.arrows += 1;
           hits = 0;
           kit.teach('swing');
         }
@@ -163,27 +154,11 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
   }
 
   function pose(): KidPose {
-    const { me, hook } = s;
-    const { line } = hook;
-    const zip = line?.stage === 'zip';
-    const cast = hook.aim ?? (line ? Math.atan2(line.tip.y - me.y, line.tip.x - me.x) : null);
     const hop = s.hop
       ? Math.sin(Math.min(1, (s.t - s.hop.at) / s.hop.ms) * Math.PI) * s.hop.high
       : 0;
-    const past = s.t - me.swungAt;
-    return {
-      look: me.look,
-      moving: me.moving,
-      running: me.running,
-      back: Math.sin(me.dir) < -0.8 && !line,
-      lift: zip ? 14 : hop,
-      fly: zip ? line.dir : s.hang ? 0 : null,
-      spin: me.dash ? ((s.t - me.dash.at) / 280) * Math.PI * 2 : 0,
-      swing: past < 240 ? past / 240 : null,
-      hat: s.hatOn,
-      dizzy: s.t < me.stun,
-      cast,
-    };
+    const p = kidPose(s.me, s.hook, s.t);
+    return { ...p, lift: p.lift || hop, fly: p.fly ?? (s.hang ? 0 : null), hat: s.hatOn };
   }
   const part = {
     s,
@@ -234,7 +209,7 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
     draw(g: Ctx) {
       const k = Math.min(2, g.getTransform().a);
       if (!ground || Math.abs(ground.k - k) > 0.2) ground = { canvas: bakeVillage(k), k };
-      g.fillStyle = '#b8b45f';
+      g.fillStyle = '#b9b266';
       g.fillRect(-200, -300, LAND.width + 500, 900);
       g.fillStyle = '#4f94b8';
       g.fillRect(-200, LAND.river, LAND.width + 500, 400);
@@ -288,28 +263,27 @@ export function createRoofScene(kit: Kit, rng: Rng): Part & { s: Roofs } {
             : isPerson({ kind } as never)
               ? 14
               : 4;
-      if (hook.aim !== null) {
-        drawBeam(g, me, hook.aim, HOOK.reach, HOOK.half);
-        const [cx, sy] = [Math.cos(hook.aim), Math.sin(hook.aim)];
-        for (const c of catchable(s)) {
-          const [dx, dy] = [c.x - me.x, c.y - me.y];
-          const along = dx * cx + dy * sy;
-          if (along > 0 && along < HOOK.reach && Math.abs(dy * cx - dx * sy) < c.r + HOOK.half + 4)
-            drawGlow(g, c, now, lift(s.things[c.id]!.kind));
-        }
-      } else if (hook.pick) drawGlow(g, hook.pick, now, lift(s.things[hook.pick.id]!.kind));
-      if (hook.line) {
-        const kind = hook.line.caught[0] && s.things[hook.line.caught[0].id]!.kind;
-        if (hook.line.stage === 'swing') drawSweep(g, me, hook.line, 16);
-        drawLine(g, hook.line, rodTip(me, p), kind ? lift(kind) : 8);
-        if (hook.line.stage === 'taut' && arrows <= 2) drawArrows(g, me, hook.line.dir, now);
-      }
+      drawRig(g, kit, {
+        me,
+        hook,
+        tip: rodTip(me, p),
+        list: catchable(s),
+        lift: (id) => lift(s.things[id]!.kind),
+      });
     },
     over(g: Ctx, view: { width: number; height: number }) {
       const past = s.t - s.blind;
       if (past < BLIND) {
         const o = s.things[s.float ?? 0]!;
-        drawBlind(g, view.width, view.height, 1 - past / BLIND, o.hue, kit.now);
+        const { cam } = kit;
+        drawBlind(
+          g,
+          view.width / 2 + (s.me.x - cam.x) * cam.z,
+          view.height / 2 + (s.me.y - 24 - cam.y) * cam.z,
+          1 - past / BLIND,
+          o.hue,
+          kit.now,
+        );
       }
       if (s.hidAt !== null) {
         const q = (s.t - s.hidAt - (HIDE - 2800)) / 2600;

@@ -173,3 +173,31 @@ describe('지붕 마을', () => {
     }
   });
 });
+
+describe('마을의 길', () => {
+  it('땅 어디에서든 나루까지 걸어갈 수 있다', () => {
+    const step = 4;
+    const key = (x: number, y: number) => `${x},${y}`;
+    const seen = new Set<string>();
+    const start = ground(DOCK);
+    const list = [{ x: Math.round(start.x / step) * step, y: Math.round(start.y / step) * step }];
+    while (list.length > 0) {
+      const { x, y } = list.pop()!;
+      if (seen.has(key(x, y)) || blocked(x, y)) continue;
+      seen.add(key(x, y));
+      for (const [a, b] of [
+        [step, 0],
+        [-step, 0],
+        [0, step],
+        [0, -step],
+      ] as const)
+        list.push({ x: x + a, y: y + b });
+    }
+    const cut: string[] = [];
+    for (let x = 0; x <= LAND.width; x += step)
+      for (let y = 0; y <= LAND.height; y += step)
+        if (!blocked(x, y) && !seen.has(key(x, y))) cut.push(key(x, y));
+    expect(seen.size).toBeGreaterThan(1000);
+    expect(cut).toEqual([]);
+  });
+});

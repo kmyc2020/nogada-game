@@ -518,25 +518,35 @@ export const plants = (g: Ctx, add: (y: number, draw: () => void) => void, now: 
   ] as const)
     add(y, () => drawProp(g, { kind, x, y } as never, SEASON, now, 1.2));
 };
-/** 눈앞을 덮은 빨래 */
-export function drawBlind(g: Ctx, w: number, h: number, k: number, hue: number, now: number) {
+/** 뒤집어쓴 빨래: 나와 둘레를 덮고 화면 가장자리는 보인다 */
+export function drawBlind(g: Ctx, x: number, y: number, k: number, hue: number, now: number) {
   g.save();
-  g.globalAlpha = Math.min(1, k * 4) * 0.94;
+  g.translate(x, y);
+  g.rotate(Math.sin(now / 120) * 0.06);
+  const pop = Math.min(1, (1 - k) * 8, k * 6);
+  g.scale(pop, pop);
+  const [w, h] = [118, 104];
+  g.beginPath();
+  g.moveTo(-w * 0.8, -h);
+  g.quadraticCurveTo(0, -h * 1.25, w * 0.8, -h);
+  g.quadraticCurveTo(w * 1.15, 0, w, h * 0.8);
+  for (let i = 4; i >= 0; i--)
+    g.quadraticCurveTo(
+      -w + (w * 2 * (i + 0.5)) / 5,
+      h * (i % 2 ? 1.1 : 0.72) + Math.sin(now / 70 + i) * 6,
+      -w + (w * 2 * i) / 5,
+      h * 0.8,
+    );
+  g.quadraticCurveTo(-w * 1.15, 0, -w * 0.8, -h);
   g.fillStyle = CLOTH[hue % 4]!;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.lineTo(w, 0);
-  const low = h * (0.72 + 0.1 * Math.sin(now / 90));
-  g.lineTo(w, low);
-  for (let i = 6; i >= 0; i--)
-    g.quadraticCurveTo((w * (i + 0.5)) / 6, low + (i % 2 ? 26 : -8), (w * i) / 6, low);
   g.fill();
-  g.strokeStyle = 'rgba(90,60,50,0.18)';
-  g.lineWidth = 10;
+  g.strokeStyle = 'rgba(90,60,50,0.22)';
+  g.lineWidth = 7;
+  g.lineCap = 'round';
   g.beginPath();
-  for (let i = 1; i < 6; i++) {
-    g.moveTo((w * i) / 6, 0);
-    g.quadraticCurveTo((w * i) / 6 + 14, low / 2, (w * i) / 6 - 6, low - 20);
+  for (const i of [-2, -1, 1, 2]) {
+    g.moveTo(i * 26, -h * 0.7);
+    g.quadraticCurveTo(i * 34, 0, i * 40, h * 0.6);
   }
   g.stroke();
   g.restore();

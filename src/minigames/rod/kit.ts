@@ -5,7 +5,6 @@ import { drawBubble } from '../../world/art';
 import type { Point } from '../../world/walk';
 import type { ButtonId, ButtonLook } from '../duel/controls';
 import { Controls } from '../duel/controls';
-import { textAt } from '../duel/draw';
 import type { InputFrame, SceneContext, StageView } from '../engine/types';
 import { createFx } from '../horde/fx';
 import type { Hook, RodInput } from './hook';
@@ -59,6 +58,10 @@ export function createKit<R>(ctx: SceneContext<R>) {
     label,
     now: 0,
     stopUntil: 0,
+    /** 옆으로 밀라는 화살을 보인 수 */
+    arrows: 0,
+    /** 소굴에서 얻은 목도리 */
+    scarf: false,
     /** 지금 화면이 보는 곳. 마우스가 가리키는 땅을 잴 때 쓴다 */
     cam: { x: 0, y: 0, z: 0 } as Cam,
     view: { width: 360, height: 640 } as StageView,
@@ -78,12 +81,17 @@ export function createKit<R>(ctx: SceneContext<R>) {
     },
     bubbles(g: Ctx, box: Box, mouth: Part['mouth']) {
       says = says.filter((o) => kit.now < o.until);
-      for (const o of says) {
+      const shown: { text: string; x: number; y: number }[] = [];
+      // 나중 말부터. 겹쳐서 글을 가릴 먼저 한 말은 잠깐 숨긴다
+      for (const o of [...says].reverse()) {
         const at = mouth(o.who);
         if (!at || at.x < box.x - 90 || at.x > box.x + box.w + 90) continue;
         const x = Math.min(box.x + box.w - 20, Math.max(box.x + 20, at.x));
-        drawBubble(g, o.text, x, Math.min(box.y + box.h - 20, Math.max(box.y + 60, at.y)), box);
+        const y = Math.min(box.y + box.h - 20, Math.max(box.y + 60, at.y));
+        if (shown.some((q) => Math.abs(q.x - x) < 190 && Math.abs(q.y - y) < 48)) continue;
+        shown.push({ text: o.text, x, y });
       }
+      for (const o of shown) drawBubble(g, o.text, o.x, o.y, box);
     },
     /** 화면의 점 → 땅의 점 */
     land(p: Point): Point {
@@ -153,9 +161,6 @@ export function createKit<R>(ctx: SceneContext<R>) {
         run: { on: controls.running, title: label('run') },
       };
       return Object.fromEntries(part.buttons.map((id) => [id, all[id]!]));
-    },
-    note(g: Ctx, text: string) {
-      textAt(g, text, kit.view.width / 2, 92, 17, '#fff6e0');
     },
   };
   return kit;
