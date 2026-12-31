@@ -161,7 +161,10 @@ export function Souls(p: { tool: ToolDef; state: GameState; data: GameData; onDo
               ? soulText.labels
               : fresh
                 ? withHow(soulText.labels, 'soul', true)
-                : withOne(soulText.labels, 'soul', [`hail.${plan.soul}`, `soul.0.${plan.soul}`])),
+                : withOne(soulText.labels, 'soul', [
+                    plan.soul === 'tusk' ? 'hail' : `hail.${plan.soul}`,
+                    `soul.0.${plan.soul}`,
+                  ])),
             forged: named(plan.def),
           }}
           title={t.title}
