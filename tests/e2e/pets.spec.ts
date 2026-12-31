@@ -132,7 +132,7 @@ test('펫 가방: 초성으로 찾고, 여럿을 정수로 바꾸고, 합쳐서 
   await page.goto('/?try=bag');
   await expect(page.getByTestId('pet-bag')).toBeVisible();
   const bag = page.getByTestId('pet-bag');
-  await expect(bag.locator('.tile')).toHaveCount(28);
+  await expect(bag.locator('.tile')).toHaveCount(29);
   await page.getByTestId('bag-search').fill('ㄷㄷㅈ');
   await expect(bag.locator('.tile')).toHaveCount(3);
   // 하나는 잠겨 있어 둘만 고를 수 있다
