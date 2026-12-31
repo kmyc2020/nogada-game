@@ -58,6 +58,7 @@ import {
   drawWork,
   paintAir,
 } from './draw';
+import { createBodied } from './bodied';
 import { bridgeOf, drawFellAim, drawFelled, FELL, treeAhead, underTree, type Felled } from './fell';
 import { createLair } from './lair';
 import { arenaCorner, fieldWalk, placeArena, rideWalk, type FieldWalk } from './map';
@@ -204,6 +205,8 @@ interface Foe extends Point {
   /** 지금 모습이 끝나는 시각(놀람·쉬기) */
   until: number;
   goal: Point;
+  /** 이때까지 얼음에 자빠져 있다(M9-107) */
+  slipped: number;
   face: number;
   moving: boolean;
   /** 무서워 달아나는 자리. 없으면 나에게서 */
@@ -325,8 +328,8 @@ export function createFieldScene(
     paths: rideWalk(map, FOOT_R + 4, mount.ride.pass),
   };
   let up = mount !== null;
-  const land = () => (up && rides ? rides.land : walkable);
-  const paths = () => (up && rides ? rides.paths : routes);
+  const land = () => (up && rides ? rides.land : (bodied?.land() ?? walkable));
+  const paths = () => (up && rides ? rides.paths : (bodied?.paths() ?? routes));
   const broken = new Set<(typeof map.props)[number]>();
   let leap: { from: Point; to: Point; at: number } | null = null;
   const shards: (Point & { at: number })[] = [];
@@ -341,6 +344,7 @@ export function createFieldScene(
     walkable = rideWalk(now, FOOT_R, [], broken);
     routes = rideWalk(now, FOOT_R + 4, [], broken);
     bare = fieldWalk(now, FOOT_R, true);
+    bodied?.regrow(now, broken);
     lair?.regrow({ ...now, props: now.props.filter((p) => !broken.has(p)) });
     if (!rides || !mount) return;
     rides.land = rideWalk(now, FOOT_R, mount.ride.pass, broken);
@@ -439,6 +443,7 @@ export function createFieldScene(
     mode: 'roam',
     until: 300 + key * 400,
     goal: { x: of.at[0], y: of.at[1] },
+    slipped: -1e9,
     face: key % 2 ? 1 : -1,
     moving: false,
   });
@@ -453,6 +458,33 @@ export function createFieldScene(
   }));
   const [meetX, meetY] = map.meets.at;
   const [fireX, fireY] = map.fire;
+
+  /** 먹고 바뀐 몸(M9-107): 타고 있지 않을 때의 걷기와 구르기 */
+  const bodied = fighter.body
+    ? createBodied(fighter.body, {
+        map,
+        r: FOOT_R,
+        feet: FEET,
+        me,
+        bugs: () =>
+          foes
+            .filter((f) => f.mode !== 'gone' && f.mode !== 'flung')
+            .map((f) => ({ id: f.key, x: f.x, y: f.y, r: f.def.radius })),
+        bump: (id) => {
+          const f = foes.find((v) => v.key === id);
+          if (f && now > calmUntil && !wary()) engage(f, true);
+        },
+        slip: (id, ms) => {
+          const f = foes.find((v) => v.key === id);
+          if (f && now > f.slipped + 900) f.slipped = now + ms;
+        },
+        shoo: (id, from) => {
+          const f = foes.find((v) => v.key === id);
+          if (!f || f.door || f.road || f.def.tint || f.mode === 'flee') return;
+          Object.assign(f, { mode: 'flee', until: now + FLEE_MS, from: { x: from.x, y: from.y } });
+        },
+      })
+    : null;
 
   const say = (text: string, x: number, y: number, size = 18, color = '#2b8a3e') =>
     notes.push({ text, x, y, size, color, at: now });
@@ -542,6 +574,12 @@ export function createFieldScene(
       return dist(was, f) < go * 0.2;
     };
     f.moving = false;
+    // 얼음을 밟고 자빠졌다. 그동안 치면 먼저 친 것이다
+    if (now < f.slipped) {
+      if (d < f.def.radius + cfg.radius && now > calmUntil && !me.dash && !leap && !wary())
+        engage(f, true);
+      return;
+    }
     if (f.mode === 'flung') {
       step(
         walkable,
@@ -717,6 +755,7 @@ export function createFieldScene(
     }
     const from = { x: (me.x + foe.x) / 2, y: (me.y + foe.y) / 2 };
     leap = null;
+    bodied?.stop();
     fight = {
       scene,
       nos: squad?.nos ?? [],
@@ -1378,11 +1417,23 @@ export function createFieldScene(
       len = Math.hypot(mx, my);
     }
     me.moving = len > 0.15;
-    if (cmd.dash && now >= me.dashReadyAt && !leap) {
+    if (bodied) {
+      const over = bodied.step(dtMs, now, { mx, my, tap: cmd.dash === true });
+      if (fight || blast) return;
+      if (over && me.dash) {
+        me.dash = null;
+        me.dashReadyAt = now + cfg.dash.cooldownMs * fighter.talents.cooldown;
+      }
+      bodied.floor(now, fireLit ? [{ x: fireX, y: fireY, r: 20 }] : []);
+    }
+    if (cmd.dash && now >= me.dashReadyAt && !leap && !bodied?.rolling()) {
       const a = me.moving ? Math.atan2(my, mx) : me.dir;
-      if (!(up && mount?.ride.feat === 'leap' && jump(a, mount.ride.hop ?? 1)))
+      if (bodied && !up) {
+        me.dash = { until: Infinity, dx: 0, dy: 0 };
+        bodied.roll(a);
+      } else if (!(up && mount?.ride.feat === 'leap' && jump(a, mount.ride.hop ?? 1)))
         me.dash = { until: now + cfg.dash.ms, dx: Math.cos(a), dy: Math.sin(a) };
-      cue('dash');
+      if (!bodied?.rolling()) cue('dash');
       me.dashReadyAt = now + cfg.dash.cooldownMs * fighter.talents.cooldown;
       if (up && mount?.ride.feat === 'scare') scareAll();
     }
@@ -1423,12 +1474,17 @@ export function createFieldScene(
     }
     const v = me.dash
       ? cfg.dash.speed
-      : pace() * (me.swing ? cfg.slow : 1) * rideSpeed() * (1 - 0.06 * (lair?.load() ?? 0));
+      : pace() *
+        (up ? 1 : (bodied?.pace() ?? 1)) *
+        (me.swing ? cfg.slow : 1) *
+        rideSpeed() *
+        (1 - 0.06 * (lair?.load() ?? 0));
+    // 구르는 바뀐 몸은 스스로 움직인다. 여기서 또 걸으면 물 위에서 물가로 끌려온다
     if (leap) flyOver();
-    else
+    else if (!bodied?.rolling())
       step(land(), me, (me.dash ? me.dash.dx : mx) * v * dt, (me.dash ? me.dash.dy : my) * v * dt);
     if (up && mount?.ride.feat === 'smash') smash();
-    if (me.moving && !me.swing) me.dir = Math.atan2(my, mx);
+    if (me.moving && !me.swing && !bodied?.rolling()) me.dir = Math.atan2(my, mx);
     if (me.moving || me.dash) lair?.noise(me.dash || controls.running ? 'run' : 'walk', feetOf(me));
     for (const n of nodes) push(n.taken ? null : n, 27);
     push({ x: fireX, y: fireY }, 26);
@@ -1512,6 +1568,7 @@ export function createFieldScene(
       up = false;
       path = [];
     }
+    if (bodied?.rolling()) bodied.stop();
     Object.assign(me, { x: at.x, y: at.y - FEET, dir: at.dir, moving: at.moving });
     me.swing = null;
     me.dash = null;
@@ -1540,9 +1597,11 @@ export function createFieldScene(
     if (leap) return;
     if (up) {
       const f = feetOf(me);
-      if (!canStand(walkable.def, f.x, f.y, FOOT_R))
+      if (!canStand((bodied?.land() ?? walkable).def, f.x, f.y, FOOT_R))
         return say(label('noLand'), me.x, me.y - 44, 15, '#5c5c5c');
     }
+    bodied?.stop();
+    me.dash = null;
     up = !up;
     path = [];
     aimAt = null;
@@ -1593,7 +1652,7 @@ export function createFieldScene(
   }
 
   function push(p: Point | null, r: number) {
-    if (!p || leap) return;
+    if (!p || leap || bodied?.rolling()) return;
     const d = dist(me, p);
     if (d >= r) return;
     const a = d > 0.01 ? Math.atan2(me.y - p.y, me.x - p.x) : Math.PI / 2;
@@ -1861,15 +1920,19 @@ export function createFieldScene(
       return;
     }
     g.save();
+    // 얼음에 자빠져 발을 구른다
+    const down = now < f.slipped;
     const shake = f.mode === 'cower' ? Math.sin(now / 28) * 1.6 : 0;
     g.translate(f.x + shake, f.y - hop - (f.mode === 'notice' ? 5 : 0));
     g.scale(f.face > 0 ? -1 : 1, 1);
+    if (down) g.rotate(1.25 + Math.sin(now / 60) * 0.12);
     const step = f.moving ? Math.sin(now / (f.mode === 'chase' ? 75 : 130) + f.key) : 0;
     foeAt(g, f.def, 0, r * 0.12, r * 2.3, { step, raise: f.mode === 'chase' ? 0.8 : 0 });
     g.restore();
     const top = f.y - r - 18;
     if (f.def.tint && f.mode === 'roam') textAt(g, f.def.name, f.x, top, 14, '#5b3d8a');
     if (fight) emojiAt(g, '👀', f.x, top, 14);
+    else if (down) emojiAt(g, '💫', f.x, top, 17);
     else if (f.mode === 'notice') textAt(g, '❗', f.x, top - 4, 24, '#c92a2a');
     else if (f.mode === 'chase') emojiAt(g, '💢', f.x + r, top + 8, 16);
     else if (f.mode === 'flee') emojiAt(g, '💦', f.x - f.face * r, top + 8, 17);
@@ -1901,7 +1964,7 @@ export function createFieldScene(
     if (up && !fight)
       g.translate(0, -17 - (me.moving && !leap ? Math.abs(Math.sin(now / 85)) * 5 : 0) - lift());
     drawHero(g, {
-      me: up ? { ...me, dash: null } : me,
+      me: up || bodied ? { ...me, dash: null } : me,
       t: now,
       now,
       cfg,
@@ -1910,6 +1973,7 @@ export function createFieldScene(
       blade: fighter.blade,
       shield: fighter.shield,
       path: fighter.path?.def.kind ?? null,
+      ...(bodied && !up && { wear: (figure: () => void) => bodied.wear(g, figure, now) }),
     });
     g.restore();
   }
@@ -1964,6 +2028,7 @@ export function createFieldScene(
     const ring = fight ?? closing;
     if (ring) drawRing(g, rect, ring.origin, ring.from, k);
 
+    if (!fight) bodied?.under(g);
     // 넘길 나무 앞에 서면 쓰러질 자리가 보인다
     const tree = fight ? null : ripe();
     if (tree) {
@@ -2165,6 +2230,7 @@ export function createFieldScene(
     }
     if (lair && !fight) lair.drawAim(g);
     if (flying) paintSelf(g);
+    if (!fight) bodied?.over(g, now);
     if (boomAt) {
       const q = (now - boomAt.at) / 600;
       if (q > 1) boomAt = null;
@@ -2333,6 +2399,7 @@ export function createFieldScene(
       nodes: nodes.map((n) => ({ x: n.x, y: n.y, taken: n.taken })),
       pet: pet?.id ?? null,
       up,
+      body: bodied?.peek() ?? null,
       buddy: buddy?.id ?? null,
       secrets: secrets.map((s) => ({ id: s.def.id, x: s.x, y: s.y, open: s.open, seen: s.seen })),
       wanderer: master && { ...masterAt },

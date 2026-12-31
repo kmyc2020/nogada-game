@@ -482,9 +482,13 @@ function withSoul(s: GameState, data: GameData, fieldId: string): void {
   s.gear.soulOf[id] = soul.id;
 }
 
-/** 먹고 바뀐 몸으로 대숲의 우두머리 앞에(M9-107): `?try=ate.puff` */
-const ATE = /^ate\.?/;
-const ateOf = (id: string): BodyId => BODY_IDS.find((b) => b === id.replace(ATE, '')) ?? 'dough';
+/** 먹고 바뀐 몸으로 대숲의 냇가에(M9-107): `?try=ate.ice`. 뒤에 `.boar`를 붙이면 우두머리 앞 */
+const ATE = /^ate\b/;
+const ateOf = (id: string): BodyId => BODY_IDS.find((b) => b === id.split('.')[1]) ?? 'dough';
+function atBrook(data: GameData): { data: GameData; field: FieldDef } {
+  const field: FieldDef = { ...data.fieldById['field.bamboo']!, spawn: [330, 1120] };
+  return { data: { ...data, fieldById: { ...data.fieldById, [field.id]: field } }, field };
+}
 
 /** 끝없는 굴 맛보기: 용의 갑옷과 칼을 갖추고 무너진 갱의 구멍 앞에 선다(M8-11a) */
 const ABYSS = /^(abyss|trial)\.?/;
@@ -598,7 +602,9 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             : HUNTER.test(props.fieldId ?? '')
               ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
               : ATE.test(props.fieldId ?? '')
-                ? atDoor(props.data, 'door.boar')
+                ? props.fieldId!.endsWith('.boar')
+                  ? atDoor(props.data, 'door.boar')
+                  : atBrook(props.data)
                 : SOULED.test(props.fieldId ?? '')
                   ? atDoor(props.data, soulOf(props.data, props.fieldId!).door)
                   : HUNT.test(props.fieldId ?? '')

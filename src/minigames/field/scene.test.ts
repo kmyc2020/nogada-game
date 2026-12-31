@@ -713,3 +713,21 @@ describe('숲의 주인(M9-98)', () => {
     expect(h.look().big).toEqual([]);
   });
 });
+
+/** 먹으면 바뀌는 몸(M9-107): 냇가에서 위로 한 번 구른다 */
+describe('바뀐 몸으로 숲을 걷는다', () => {
+  const roll = (body: 'puff' | 'toot' | 'dough' | null) => {
+    const state = hiker('bodied', (s) => {
+      if (body) s.kitchen.body = { day: s.clock.day, id: body };
+    });
+    const h = harness({ state, start: [330, 1085], hp: 500 });
+    for (let i = 0; i < 150; i++) h.step(i === 5 ? ['up', 'dash'] : ['up']);
+    return h.look().me.y;
+  };
+  it('뻥튀기와 방귀는 냇물을 날아 넘고, 여느 몸과 찰떡은 못 넘는다', () => {
+    expect(roll('puff')).toBeLessThan(1000);
+    expect(roll('toot')).toBeLessThan(1000);
+    expect(roll('dough')).toBeGreaterThan(1050);
+    expect(roll(null)).toBeGreaterThan(1050);
+  });
+});
