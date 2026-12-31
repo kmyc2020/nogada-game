@@ -96,6 +96,10 @@ const deep: Record<string, string> = {
   'tip.land.ice': '얼음 쪽으로 날리면 멀리 미끄러져요',
   'tip.land.blank': '소리가 없어요. 바닥의 붉은 자리를 봐요',
   'tip.ride': '등딱지를 밟으면 타고 달려요. 다 날려 버려요!',
+  // 넋 무기(M9-105)
+  dizzy: '핑…',
+  'tip.soul.spit': '톡! 뱉어요',
+  'tip.soul.ride': '물길에서 굴러 보세요',
   'tip.hole': '구멍이 열렸어요. 걸어 들어가면 다음 층이에요',
 };
 

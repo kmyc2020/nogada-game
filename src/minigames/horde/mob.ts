@@ -63,7 +63,7 @@ export function spawn(h: Horde, rng: Rng): void {
   }
   if (h.queue.length === 0 || h.t < h.spawnAt || alive >= h.cap) return;
   if (h.floe) return surface(h, rng);
-  if (h.soul?.room === 0) return feed(h, rng);
+  if (h.yard?.room === 0) return feed(h, rng);
   // 떼로 들어오는 방은 구멍 여럿에서 한꺼번에
   const { den } = h;
   const gates = den?.gates ?? HOLES;

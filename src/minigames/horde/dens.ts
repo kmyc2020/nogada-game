@@ -4,6 +4,7 @@
  */
 import type { DenId } from '../../core/abyssDens';
 import type { Rng } from '../../core/rng';
+import { carried } from '../../core/souls';
 import type { Point } from '../../world/walk';
 import {
   addMob,
@@ -404,13 +405,19 @@ function drop(h: Horde, d: Den, m: Mob): void {
   tell(h, 'fall', m);
 }
 const LOOSE = new Set(['stun', 'down', 'spin', 'herd', 'fuse', 'amok']);
+/** 넋의 짓에 붙들린 것은 들려 있고, 물길에 쓸리는 것은 떠밀려 떨어진다 */
+const gripped = (h: Horde, m: Mob) =>
+  m.mode === 'held' && !!h.soul?.deed && carried(h.soul.deed).includes(m.id);
+const swept = (h: Horde, m: Mob) =>
+  m.mode === 'held' && !m.rooted && !!h.soul?.streams.some((s) => s.wet.has(m.id));
 function ground(h: Horde, d: Den, was: Point, dt: number): void {
   for (const m of h.mobs) {
     if (m.mode === 'flat' || m.mode === 'fly' || m.mode === 'tied' || m.aloft > h.t) continue;
     if (m.kind === 'dart' && m.mode !== 'stun' && m.mode !== 'down') continue;
+    if (gripped(h, m)) continue;
     const at = footing(d, m, 0);
     if (!at) continue;
-    if (LOOSE.has(m.mode) || Math.hypot(m.kx, m.ky) > 20) drop(h, d, m);
+    if (LOOSE.has(m.mode) || swept(h, m) || Math.hypot(m.kx, m.ky) > 20) drop(h, d, m);
     else [m.x, m.y] = [at.x, at.y];
   }
   for (const p of h.pets) {

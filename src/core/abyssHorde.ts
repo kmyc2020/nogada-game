@@ -16,6 +16,7 @@ import {
 } from './abyss';
 import { denOf, type DenId } from './abyssDens';
 import type { DuelTalents } from './duel';
+import type { SoulKit } from './duelSoul';
 import { fighterOf } from './fighter';
 import { foodHeal } from './explore';
 import { maxHpOf } from './field';
@@ -49,6 +50,8 @@ export interface HordeFloor {
   hp: number;
   maxHp: number;
   style: string;
+  /** 무기에 든 넋(M9-105) */
+  soul: SoulKit | null;
   /** 깨운 전설 무기 */
   grown: boolean;
   talents: DuelTalents;
@@ -113,6 +116,7 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
     hp: Math.min(100, (out!.hp / maxHp) * 100),
     maxHp,
     style: fighter.weaponId,
+    soul: fighter.soul,
     grown: !!fighter.glow,
     talents: fighter.talents,
     wide: boonSum(state, data, 'range') > 0,

@@ -91,7 +91,8 @@ import {
   drawDeedUnder,
   drawStream,
 } from '../soul/deedArt';
-import { LEA, startYard, worldOf, type YardRoom } from '../soul/yard';
+import { farMul, worldOf } from '../soul/wield';
+import { LEA, startYard, type YardRoom } from '../soul/yard';
 import { isClear, leftOf, startRoom, stepHorde, type Room } from './play';
 
 export { drawCounter } from './art';
@@ -302,7 +303,7 @@ export function createHordeScene(
     flown: sum.flown + h.flown,
     best: Math.max(sum.best, h.chain.best),
     from: plan.from,
-    ...(h.soul && { soul: { held: { ...h.soul.held }, last: h.soul.id } }),
+    ...(h.yard && { soul: { held: { ...h.yard.held }, last: h.soul!.id } }),
   });
   const turn = (next: Stage) => {
     stage = next;
@@ -323,7 +324,7 @@ export function createHordeScene(
     }
     if (stage === 'fight' && isClear(h)) {
       // 빈터는 단추를 눌러 떠난다: 쓰러뜨린 것이 아니다
-      if (h.soul && (room === 1 || h.flown === 0)) return void fadeTo(leave);
+      if (h.yard && (room === 1 || h.flown === 0)) return void fadeTo(leave);
       turn('clear');
       slow = { until: now + CLEAR.slow, k: 0.4 };
       splat = { at: now, ...last };
@@ -805,7 +806,7 @@ export function createHordeScene(
         jolt(2);
         fx.ring('snap', e.n);
         fx.burst(e.at, '#ff8fa0', 5, 150, 4);
-        hint('spit', 5000);
+        if (fresh) hint('soul.spit', 5000);
         break;
       case 'zip':
         fx.ring('snap', -3);
@@ -822,6 +823,14 @@ export function createHordeScene(
           4,
         );
         break;
+      case 'big':
+        stop(90);
+        jolt(12);
+        fx.ring('thud', -4);
+        fx.ring('blast', -6);
+        fx.wave(e.at, 70, '#ffffff', 12);
+        fx.burst(e.at, '#ffd43b', 9, 260, 7, true);
+        break;
       case 'whiff':
         fx.ring('no', -3);
         break;
@@ -831,7 +840,7 @@ export function createHordeScene(
           const p = e.path[Math.floor((e.path.length - 1) * i)];
           if (p) fx.burst(p, '#d8f1ff', 5, 150, 4);
         }
-        hint('ride', 6000);
+        if (fresh) hint('soul.ride', 6000);
         break;
       case 'ride':
         fx.ring('splash', 5);
@@ -1209,7 +1218,7 @@ export function createHordeScene(
       attack: k.attackPressed,
       held: k.attackHeld,
       dash: k.dash,
-      stone: k.throw && !h.soul,
+      stone: k.throw && !h.yard,
       tricks: (k.mates ?? []).filter((m) => m.out).map((m) => m.i),
     };
   }
@@ -1221,13 +1230,13 @@ export function createHordeScene(
     h: 46,
   });
   function calls(input: InputFrame) {
-    if (room !== 1 || h.soul!.over || h.t < 1500 || closing) return;
+    if (room !== 1 || h.yard!.over || h.t < 1500 || closing) return;
     const b = callAt();
     const on = input.pad?.pressed.some(
       (p) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.h / 2,
     );
     if (!on && !input.pad?.keyPressed.includes('item')) return;
-    h.soul!.over = true;
+    h.yard!.over = true;
     fx.ring('roar', -4);
   }
 
@@ -1236,7 +1245,7 @@ export function createHordeScene(
     fx.tick(now);
     controls.place(view.width, view.height);
     h.cap = view.width < 520 ? 36 : 48;
-    if (h.soul) calls(input);
+    if (h.yard) calls(input);
     const run = read(input);
     if (closing && now - closing.at > FADE_MS) {
       const { run: next } = closing;
@@ -1284,9 +1293,9 @@ export function createHordeScene(
   function talk() {
     if (stage !== 'fight') return;
     const since = now - openedAt;
-    if (h.soul) {
-      if (since > 1500 && h.soul.uses.tusk + h.soul.uses.tongue + h.soul.uses.scale === 0)
-        hint(`soul.${room}`, 6000);
+    if (h.yard) {
+      const { tusk, tongue, scale } = h.yard.uses;
+      if (since > 1500 && tusk + tongue + scale === 0) hint(`soul.${room}`, 6000);
       return;
     }
     if (ice) {
@@ -1485,7 +1494,7 @@ export function createHordeScene(
       g.beginPath();
       g.rect(0, 0, ROOM.w, ROOM.h);
       g.clip();
-      drawCharge(g, h.soul, me, dir, (h.t - me.charge) / chargeOf(h));
+      drawCharge(g, { ...h.soul, far: farMul(h) }, me, dir, (h.t - me.charge) / chargeOf(h));
       g.restore();
     } else if (me.charge !== null && !me.dash && controls.attackHeld && h.t - me.charge > 140) {
       const q = Math.min(1, (h.t - me.charge) / chargeOf(h));
@@ -1626,7 +1635,7 @@ export function createHordeScene(
     const k = Math.min(2, base * cam.z);
     if (!ice && (ground?.k !== k || ground.room !== room))
       ground = {
-        canvas: h.soul ? bakeYard(k, room as YardRoom) : bakeRoom(k, room, h.land),
+        canvas: h.yard ? bakeYard(k, room as YardRoom) : bakeRoom(k, room, h.land),
         k,
         room,
       };
@@ -1646,11 +1655,9 @@ export function createHordeScene(
     drawIce(g, h);
     if (h.den) drawDenFloor(g, h, now, calm);
     drawRides(g, h, now);
-    if (h.soul) {
-      for (const s of h.soul.streams) drawStream(g, s, h.t, now);
-      for (const r of h.soul.racks)
-        drawRack(g, r, r.soul === h.soul.id, label(`arm.${r.soul}`), now);
-    }
+    for (const s of h.soul?.streams ?? []) drawStream(g, s, h.t, now);
+    for (const r of h.yard?.racks ?? [])
+      drawRack(g, r, r.soul === h.soul!.id, label(`arm.${r.soul}`), now);
     fx.under(g);
     for (const p of h.pools) {
       g.globalAlpha = Math.min(1, (p.until - h.t) / 400) * 0.8;
@@ -1680,10 +1687,10 @@ export function createHordeScene(
       if (m) disc(g, m.x, m.y + 10, KINDS[m.kind].r + 6, 'rgba(255,60,50,0.55)');
     }
     up.sort((a, b) => a.y - b.y);
-    for (const b of h.soul?.blocks ?? []) drawBlock(g, b);
+    for (const b of h.yard?.blocks ?? []) drawBlock(g, b);
     for (const m of up) if (m.kind !== 'boss') drawMob(g, st, m, h.t, now);
-    for (const m of up) if (h.soul?.loaded.has(m.id)) drawArmful(g, m);
-    for (const b of h.soul?.bales ?? []) drawBale(g, b);
+    for (const m of up) if (h.yard?.loaded.has(m.id)) drawArmful(g, m);
+    for (const b of h.yard?.bales ?? []) drawBale(g, b);
     const chief = h.mobs.find((m) => m.kind === 'boss');
     if (chief && h.floe) drawBear(g, h, chief, now, h.over === 'won');
     else if (chief && deep && h.chief?.id !== TURTLE)
@@ -1824,7 +1831,7 @@ export function createHordeScene(
     g.restore();
   }
   function hud(g: Ctx) {
-    if (h.soul) return yardHud(g);
+    if (h.yard) return yardHud(g);
     const { me } = h;
     // 체력
     g.fillStyle = 'rgba(20,16,26,0.75)';
@@ -1890,7 +1897,7 @@ export function createHordeScene(
     return {
       attack: { on: true, title: label('hit'), ...(q > 0.2 && { energy: Math.min(1, q) }) },
       dash: { on: h.t >= me.dashReady || me.spare > 0, title: label('roll') },
-      ...(!h.soul && { throw: { on: me.stones > 0, title: `🪨${me.stones}` } }),
+      ...(!h.yard && { throw: { on: me.stones > 0, title: `🪨${me.stones}` } }),
       run: {
         on: controls.running,
         title: label('run'),
@@ -1983,7 +1990,7 @@ export function createHordeScene(
           ? stage === 'fight'
             ? 82
             : 54
-          : (h.chief && view.width < 1100) || h.soul?.room === 1
+          : (h.chief && view.width < 1100) || h.yard?.room === 1
             ? 68
             : 24,
       );
@@ -2052,10 +2059,11 @@ export function createHordeScene(
         stage: h.soul.deed?.stage ?? null,
         stuck: h.soul.deed?.stuck.length ?? 0,
         streams: h.soul.streams.length,
-        stolen: h.soul.stolen,
-        bales: h.soul.bales.map((b) => ({ ...b })),
-        racks: h.soul.racks.map((r) => ({ ...r })),
-        call: room === 1 ? callAt() : null,
+        riding: h.soul.ride !== null,
+        stolen: h.yard?.stolen ?? 0,
+        bales: (h.yard?.bales ?? []).map((b) => ({ ...b })),
+        racks: (h.yard?.racks ?? []).map((r) => ({ ...r })),
+        call: h.yard && room === 1 ? callAt() : null,
       },
       ice: h.floe && {
         plates: h.floe.plates.map((p) => ({ x: p.x, y: p.y, r: p.r, tilt: p.tilt !== null })),

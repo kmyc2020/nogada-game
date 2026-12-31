@@ -48,8 +48,8 @@ const labels: Record<string, string> = {
   'tip.boar.tusk': '달려올 때 마주 들이받아요!',
   'tip.boar.tongue': '꾹 눌렀다 떼면 날아가 받아요',
   'tip.boar.scale': '달려오는 길에 물을 뿌려요!',
-  'tip.spit': '톡! 뱉어요',
-  'tip.ride': '물길에서 굴러 보세요',
+  'tip.soul.spit': '톡! 뱉어요',
+  'tip.soul.ride': '물길에서 굴러 보세요',
 };
 
 export const soulText = {

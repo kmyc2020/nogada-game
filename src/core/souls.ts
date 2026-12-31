@@ -18,6 +18,8 @@ export interface SoulBody extends Point {
   big: boolean;
   /** 바위·통나무 */
   still: boolean;
+  /** 박혀 있어 붙지도 막지도 않는다: 지나가며 때리기만 한다 */
+  pass?: boolean;
 }
 export type SoulEvent =
   | { type: 'go' | 'zip' | 'spit' | 'flop' | 'whiff' | 'ride' | 'slash'; at: Point; dir: number }
@@ -180,6 +182,9 @@ export function startDeed(
   return d;
 }
 
+/** 지금 붙들고 있는 것들 */
+export const carried = (d: Deed): number[] =>
+  d.stage === 'go' && d.line ? d.line.caught.map((c) => c.id) : d.stuck;
 /** 걷거나 칠 수 있는 동안인가 */
 export const isFree = (d: Deed | null): boolean =>
   !d || d.stage === 'done' || d.stage === 'after' || d.stage === 'hold' || isSlack(d);
@@ -283,6 +288,10 @@ function ram(w: SoulWorld, d: Deed, input: DeedInput, t: number, dt: number): bo
       const deep = me.r + b.r + 8 + (b.big ? 0 : nose * 0.8);
       if (along < -b.r || along > deep || Math.abs(off) > TUSK.half * size + b.r * 0.6) continue;
       d.hit.add(b.id);
+      if (b.pass) {
+        w.hurt(b.id, 1);
+        continue;
+      }
       if (b.big) {
         const end = TUSK.wallNear + b.r;
         const wall = !w.open(b.x + cos * end, b.y + sin * end, 1);
@@ -397,12 +406,16 @@ function lick(w: SoulWorld, d: Deed, input: DeedInput, t: number, dt: number): b
     // 구르기는 그대로 구른다
     return !drop;
   }
+  const was = { ...l.tip };
   const how = stepLine(
     l,
     {
       me,
       catches: () =>
-        w.bodies().map((b) => ({ ...b, heft: b.big || b.still ? 'heavy' : 'light' }) as const),
+        w
+          .bodies()
+          .filter((b) => !b.pass)
+          .map((b) => ({ ...b, heft: b.big || b.still ? 'heavy' : 'light' }) as const),
       open: (x, y) => w.open(x, y, 1),
       move: (id, p) => w.move(id, p.x, p.y),
       moveMe: (p) => {
@@ -417,6 +430,16 @@ function lick(w: SoulWorld, d: Deed, input: DeedInput, t: number, dt: number): b
     t,
     dt,
   );
+  // 박힌 것은 혀끝이 스치면 맞는다
+  for (const b of w.bodies()) {
+    if (!b.pass || d.hit.has(b.id) || l.stage === 'reel') continue;
+    const [dx, dy] = [l.tip.x - was.x, l.tip.y - was.y];
+    const q = ((b.x - was.x) * dx + (b.y - was.y) * dy) / (dx * dx + dy * dy || 1);
+    const k = Math.min(1, Math.max(0, q));
+    if (gap(b, { x: was.x + dx * k, y: was.y + dy * k }) > b.r + TONGUE.half) continue;
+    d.hit.add(b.id);
+    w.hurt(b.id, 1);
+  }
   if (how === 'hooked') {
     const c = l.caught.at(-1);
     if (l.stage === 'zip') {
@@ -514,6 +537,7 @@ export function flow(w: SoulWorld, streams: Stream[], t: number, dt: number): St
         s.wet.add(b.id);
         w.hurt(b.id, 1);
       }
+      if (b.pass) continue;
       w.stagger(b.id, 'slip', 140);
       if (i >= end - 1) continue;
       const to = s.path[Math.min(end, i + 3)]!;

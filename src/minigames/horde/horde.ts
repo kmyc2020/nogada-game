@@ -7,6 +7,7 @@ import type { Rng } from '../../core/rng';
 import type { SoulEvent } from '../../core/souls';
 import type { LandTrait } from '../../data/schema';
 import type { Point } from '../../world/walk';
+import type { SoulArm } from '../soul/wield';
 import type { SoulYard } from '../soul/yard';
 import { ARMS, type Arm } from './arms';
 import type { BearDo } from './bear';
@@ -426,8 +427,10 @@ export interface Horde {
   den: Den | null;
   /** 얼음 위의 싸움(M9-61). 없으면 보통 방 */
   floe: Floe | null;
+  /** 손에 든 넋 무기(M9-104·105). 없으면 보통 무기 */
+  soul: SoulArm | null;
   /** 넋 무기의 뒷마당과 빈터(M9-104) */
-  soul: SoulYard | null;
+  yard: SoulYard | null;
   /** 내가 보스를 쳤을 때 더 할 일. 곰만 쓴다(여기서 bear.ts를 부르면 불러오는 차례가 꼬인다) */
   nudge: ((m: Mob, dir: number | null, heavy: boolean) => void) | null;
   /** 굴(M9-101)에서 온 것: 무기, 고른 힘, 내 한 대의 크기, 맞을 때의 배율, 한꺼번에 덤비는 수 */
@@ -532,6 +535,7 @@ export function emptyHorde(): Horde {
     den: null,
     floe: null,
     soul: null,
+    yard: null,
     nudge: null,
     arm: ARMS.sword,
     gifts: PLAIN,
@@ -672,7 +676,7 @@ function guards(h: Horde, m: Mob, o: Blow): boolean {
 }
 
 /** 그 한 대의 크기. 펫은 제 세기로, 나머지는 내 힘으로 친다 */
-function weigh(h: Horde, m: Mob, blows: number, o: Blow): number {
+export function weigh(h: Horde, m: Mob, blows: number, o: Blow): number {
   const k = o.k ?? 1;
   if (o.by === 'pet') return blows * k;
   return blows * k * h.might * (o.by === 'me' ? mulOf(h, m, KINDS[m.kind].hp) : 1);

@@ -3,7 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import { kick } from './dens';
-import { chargeMs, letGo, soulPace, stepSoul } from '../soul/yard';
+import { chargeMs, letGo, soulPace, stepSoul } from '../soul/wield';
 import { heavyWay, helpless, isRooted, keep, leap, RIM, slam, snap, takeAim } from './ice';
 import { ICE, onIce, stepRide } from './lands';
 import {
@@ -116,25 +116,51 @@ export function bestDir(h: Horde): number {
   return best;
 }
 
+/** 구른 뒤 첫 한 대, 아슬하게 피한 뒤의 한 대는 세고, 짝 힘이면 몇째든 날린다 */
+export function primed(h: Horde, k: number, twin = false): { k: number; sure: boolean } {
+  const { me, gifts } = h;
+  let sure = false;
+  if (twin) return { k, sure };
+  if (me.fresh > h.t && gifts.fang > 0) {
+    k *= (1 + gifts.fang) * (gifts.twin ? 2 : 1);
+    sure ||= gifts.twin;
+    me.fresh = 0;
+  }
+  if (me.ripe > h.t) {
+    k *= 1 + gifts.counter;
+    sure = true;
+    me.ripe = 0;
+  }
+  return { k, sure };
+}
+/** 실에 묶인 공을 굴린다 */
+export function launchClump(h: Horde, at: Point, dir: number, heavy: boolean): void {
+  if (!h.clump || h.clump.rolling > h.t) return;
+  Object.assign(h.clump, {
+    vx: Math.cos(dir) * 700,
+    vy: Math.sin(dir) * 700,
+    rolling: h.t + 1000,
+  });
+  h.events.push({ type: 'cut', n: 1, x: at.x, y: at.y, launched: true, heavy });
+}
+/** 세게 친 자리의 둘레에서 덤비려던 것이 비틀거린다 */
+export function halt(h: Horde, at: Point): void {
+  if (h.gifts.stop <= 0) return;
+  for (const m of near(h, at, 200)) {
+    if (m.kind === 'boss' || (m.mode !== 'wind' && m.mode !== 'go')) continue;
+    h.turns.delete(m.id);
+    m.mode = 'stun';
+    m.until = h.t + h.gifts.stop;
+  }
+}
+
 /** 휘두른다. n: 몇째 가볍게(세게는 0) */
 export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): void {
   const heavy = n === 0;
   const reach = heavy ? roundOf(h) : reachOf(h);
   h.events.push({ type: 'swing', n, x: at.x, y: at.y, dir, reach, twin });
-  // 구른 뒤 첫 한 대, 아슬하게 피한 뒤의 한 대는 세고, 짝 힘이면 몇째든 날린다
   const { me, gifts } = h;
-  let k = heavy ? gifts.heavy : gifts.light;
-  let sure = false;
-  if (!twin && me.fresh > h.t && gifts.fang > 0) {
-    k *= (1 + gifts.fang) * (gifts.twin ? 2 : 1);
-    sure ||= gifts.twin;
-    me.fresh = 0;
-  }
-  if (!twin && me.ripe > h.t) {
-    k *= 1 + gifts.counter;
-    sure = true;
-    me.ripe = 0;
-  }
+  const { k, sure } = primed(h, heavy ? gifts.heavy : gifts.light, twin);
   if (h.arm.id === 'bow') loose(h, at, dir, n, k, sure);
   else {
     const hit = near(h, at, reach).filter(
@@ -143,24 +169,11 @@ export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): 
     strike(h, hit, { at, dir, n, k, sure });
   }
   const within = (p: Point) => covers(h.arm, at, dir, p, heavy);
-  if (h.clump && gap(h.clump, at) < reach + 34 && within(h.clump) && h.clump.rolling <= h.t) {
-    Object.assign(h.clump, {
-      vx: Math.cos(dir) * 700,
-      vy: Math.sin(dir) * 700,
-      rolling: h.t + 1000,
-    });
-    h.events.push({ type: 'cut', n: 1, x: at.x, y: at.y, launched: true, heavy });
-  }
+  if (h.clump && gap(h.clump, at) < reach + 34 && within(h.clump)) launchClump(h, at, dir, heavy);
   if (!twin) kick(h, at, dir, reach, within);
   if (heavy && h.floe && !twin) slam(h, dir);
   if (heavy) h.powers.has('echo') && echo(h, at);
-  if (heavy && gifts.stop > 0)
-    for (const m of near(h, at, 200)) {
-      if (m.kind === 'boss' || (m.mode !== 'wind' && m.mode !== 'go')) continue;
-      h.turns.delete(m.id);
-      m.mode = 'stun';
-      m.until = h.t + gifts.stop;
-    }
+  if (heavy) halt(h, at);
   if (n === 3 && me.body === 'fire') flame(h, at, dir);
   if (twin) return;
   const prop = h.props
@@ -241,7 +254,7 @@ function loose(h: Horde, at: Point, dir: number, n: number, k: number, sure: boo
 }
 
 /** 메아리: 0.25초 뒤 그 자리에서 한 번 더 크게 */
-function echo(h: Horde, at: Point): void {
+export function echo(h: Horde, at: Point): void {
   const from = { x: at.x, y: at.y };
   const { echo: blows, echoR } = h.gifts;
   h.later.push({
@@ -264,7 +277,7 @@ export function push(m: Mob, dir: number, far: number): void {
 }
 
 /** 번지는 번개: 옆의 셋에게 뛴다 */
-function bolt(h: Horde, hit: readonly Mob[]): void {
+export function bolt(h: Horde, hit: readonly Mob[]): void {
   const done = new Set(hit.map((m) => m.id));
   let from: Point = hit[0]!;
   for (let i = 0; i < h.gifts.links; i++) {
