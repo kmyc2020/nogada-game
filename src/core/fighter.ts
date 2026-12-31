@@ -13,6 +13,8 @@ import { gearInUse } from './repair';
 import { shapeMods, toolShape, withShape } from './forge';
 import { pathFor, withPath, type PathPower } from './paths';
 import { gemGlow } from './gems';
+import { soulKit } from './soulGear';
+import type { SoulKit } from './duelSoul';
 import type { GameState } from './state';
 import { STAT } from './statIds';
 
@@ -25,6 +27,8 @@ export interface Fighter {
   shape: ReturnType<typeof shapeMods>;
   /** 고른 갈래(M9-20b) */
   path: PathPower | null;
+  /** 무기에 든 넋(M9-105). 모아치기가 그 보스의 짓이 된다 */
+  soul: SoulKit | null;
   /** 입힌 쇠의 빛깔(M8-09b) */
   blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
@@ -73,12 +77,19 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
   // 활은 두 손으로 쏘므로 방패를 들지 못한다
   const twoHands = !!data.combat.weapons.find((w) => w.id === weapon.style)?.bow;
   const shield = stats[STAT.combatGuard]! > 0 && !twoHands;
+  const trait = traitOf(state, data, weapon.id);
+  const shape = shapeMods(data, toolShape(state, weapon.id));
+  const path = pathFor(state, data, weapon.style);
   return {
     shield: shield ? (state.tools.equipped['slot.shield'] ?? null) : null,
     weaponId: weapon.style,
-    trait: traitOf(state, data, weapon.id),
-    shape: shapeMods(data, toolShape(state, weapon.id)),
-    path: pathFor(state, data, weapon.style),
+    trait,
+    shape,
+    path,
+    soul: soulKit(state, data, weapon, {
+      far: (shape?.reach ?? 1) * (path?.def.heavy.reach ?? 1),
+      quick: (trait?.mods.charge ?? 1) * (path?.def.charge ?? 1),
+    }),
     // 깨어난 무기는 제 빛을 낸다(M8-06d)
     blade: isAwake(state, weapon.id)
       ? gradeColor(data, 'mythic')

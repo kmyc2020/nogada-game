@@ -48,7 +48,7 @@ import type { PetsDayReport } from './postWork';
 import { NEW_TALK, type TalkState } from './talkState';
 import type { WorksDayReport, WorksState } from './works';
 
-export const SAVE_VERSION = 77;
+export const SAVE_VERSION = 78;
 
 /** 꽂아 둔 것(M9-02): 만들 도구 / 강화할 장비 / 깨울 전설 / 지을 사업 / 사귈 펫 */
 export interface Pin {
@@ -339,6 +339,10 @@ export interface GameState {
     skill: Record<string, number>;
     /** 합친 전설(M9-20b): 힘을 받은 도구 ID → 힘을 내준 도구 ID */
     fused: Record<string, string>;
+    /** 대장간에서 이긴 넋(M9-105): 넋 ID → 이긴 날 */
+    souls: Record<string, number>;
+    /** 넋이 든 무기: 도구 ID → 넋 ID */
+    soulOf: Record<string, string>;
   };
   /** 일옷(M9-20b): 산 것(`옷 ID/자리`), 입은 것(자리 → 옷 ID), 일하러 들어갈 때 저절로 갈아입기 */
   outfit: {
@@ -531,6 +535,8 @@ export function createInitialState(data: GameData, { seed, now }: NewGameOptions
       path: {},
       skill: {},
       fused: {},
+      souls: {},
+      soulOf: {},
     },
     outfit: { guise: null, guises: [], owned: [], worn: {}, auto: true },
     explore: {},

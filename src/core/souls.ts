@@ -57,6 +57,8 @@ export interface Deed {
   hit: Set<number>;
   line: Line | null;
   safe: boolean;
+  /** 닿는 거리 */
+  far: number;
 }
 export interface Stream {
   path: Point[];
@@ -138,8 +140,22 @@ export function wayOf(w: SoulWorld, stick: Point, aim: number | null, face: numb
   return best;
 }
 
-export function startDeed(w: SoulWorld, soul: SoulId, hand: HandId, dir: number, t: number): Deed {
-  const { reach, hold } = HANDS[hand];
+/** 두드린 길이와 갈래가 늘린 닿는 거리의 배율까지 */
+export function farOf(soul: SoulId, hand: HandId, far = 1): number {
+  const { reach } = HANDS[hand];
+  if (soul === 'tongue') return TONGUE.far * (hand === 'spear' ? reach : 1) * far;
+  return (soul === 'tusk' ? TUSK.far : SCALE.far) * reach * far;
+}
+
+export function startDeed(
+  w: SoulWorld,
+  soul: SoulId,
+  hand: HandId,
+  dir: number,
+  t: number,
+  more = 1,
+): Deed {
+  const { hold } = HANDS[hand];
   const d: Deed = {
     soul,
     hand,
@@ -152,9 +168,10 @@ export function startDeed(w: SoulWorld, soul: SoulId, hand: HandId, dir: number,
     hit: new Set(),
     line: null,
     safe: soul !== 'scale',
+    far: farOf(soul, hand, more),
   };
   if (soul === 'tongue') {
-    const far = TONGUE.far * (hand === 'spear' ? reach : 1);
+    const { far } = d;
     d.line = cast(w.me, dir, far, (far / TONGUE.ms) * 1000, t, hold);
     d.safe = false;
   }
@@ -232,8 +249,8 @@ function ram(w: SoulWorld, d: Deed, input: DeedInput, t: number, dt: number): bo
     if (t >= d.until) finish(d);
     return true;
   }
-  const { reach, size } = HANDS[d.hand];
-  const far = TUSK.far * reach;
+  const { size } = HANDS[d.hand];
+  const { far } = d;
   let left = Math.min((TUSK.speed * dt) / 1000, far - d.gone);
   const [cos, sin] = [Math.cos(d.dir), Math.sin(d.dir)];
   while (left > 0.01) {
@@ -439,9 +456,16 @@ function lick(w: SoulWorld, d: Deed, input: DeedInput, t: number, dt: number): b
 // ── 비늘 ─────────────────────────────────────────────
 
 /** 물길을 낸다. 가운데가 제멋대로 휘고, 벽이나 바위에서 끊긴다 */
-export function pour(w: SoulWorld, hand: HandId, dir: number, bend: number, t: number): Stream {
-  const { reach, size } = HANDS[hand];
-  const far = SCALE.far * reach;
+export function pour(
+  w: SoulWorld,
+  hand: HandId,
+  dir: number,
+  bend: number,
+  t: number,
+  more = 1,
+): Stream {
+  const { size } = HANDS[hand];
+  const far = farOf('scale', hand, more);
   const [cos, sin] = [Math.cos(dir), Math.sin(dir)];
   const path: Point[] = [];
   const rocks = w.bodies().filter((b) => b.still);

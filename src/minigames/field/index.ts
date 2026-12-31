@@ -683,6 +683,7 @@ export function createFieldScene(
         talents: fighter.talents,
         trap: fighter.trap,
         vital: fighter.vital,
+        ...(fighter.soul && { soul: fighter.soul }),
         x: me.x - origin.x,
         y: me.y - origin.y,
       },

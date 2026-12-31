@@ -13,6 +13,8 @@ import {
   rideOn,
   SCALE,
   startDeed,
+  TONGUE,
+  TUSK,
   stepDeed,
   wayOf,
   type Deed,
@@ -27,6 +29,9 @@ import {
 export interface SoulKit {
   id: SoulId;
   hand: HandId;
+  /** 버릇·갈래·두드린 모양이 바꾼 닿는 거리와 모으는 시간의 배율(M9-105). 없으면 1 */
+  far?: number;
+  quick?: number;
 }
 export interface DuelSoul extends SoulKit {
   deed: Deed | null;
@@ -39,6 +44,9 @@ export interface DuelSoul extends SoulKit {
   flipUntil: number;
   slipReady: number;
   clashes: number;
+  /** 한 번 뗀 짓에 무기의 힘은 한 번만 따라 나온다 / 여의주도 한 번만 깎인다 */
+  rung: boolean;
+  knocked: boolean;
 }
 /** 싸움에서만 나는 일이 하나 있다: 같은 짓끼리 쾅 */
 export type DuelSoulEvent = SoulEvent | { type: 'clash'; at: Point; dir: number };
@@ -58,6 +66,8 @@ export const startSoul = (kit: SoulKit): DuelSoul => ({
   flipUntil: -1e9,
   slipReady: 0,
   clashes: 0,
+  rung: false,
+  knocked: false,
 });
 
 /** 싸움이 빌려주는 것 */
@@ -67,12 +77,16 @@ export interface SoulHands {
   myR: number;
   foe: Point;
   foeR: number;
+  /** 겨누지 않았을 때 보는 것: 적, 또는 더 가까운 가짜·등불·여의주 */
+  mark: Point;
   /** 뛰어올랐거나 숨어서 닿지 않는다 */
   away: boolean;
   charging: boolean;
   open(x: number, y: number, r: number): boolean;
   wound(mul: number): void;
   stun(ms: number): void;
+  /** 넋의 짓이 처음 맞은 자리에서 무기의 힘(메아리·불길·갈래)이 이어 나온다 */
+  ring(): void;
   tell(e: DuelSoulEvent): void;
 }
 export interface SoulInput {
@@ -82,7 +96,7 @@ export interface SoulInput {
   my: number;
   aim: number | null;
 }
-export const soulChargeMs = (s: SoulKit): number => HANDS[s.hand].chargeMs;
+export const soulChargeMs = (s: SoulKit): number => HANDS[s.hand].chargeMs * (s.quick ?? 1);
 export const soulPace = (s: DuelSoul): number => paceOf(s.deed);
 
 function worldOf(s: DuelSoul, h: SoulHands): SoulWorld {
@@ -95,7 +109,10 @@ function worldOf(s: DuelSoul, h: SoulHands): SoulWorld {
     bodies: () =>
       h.away ? [] : [{ id: FOE, x: foe.x, y: foe.y, r: h.foeR, big: true, still: false }],
     open: h.open,
-    hurt: (_id, mul) => h.wound(mul),
+    hurt: (_id, mul) => {
+      h.wound(mul);
+      ring(s, h);
+    },
     grip: () => {},
     move: () => {},
     fling: () => {},
@@ -106,20 +123,47 @@ function worldOf(s: DuelSoul, h: SoulHands): SoulWorld {
       else if (h.t >= s.slipReady) h.stun(SLIP.ms);
       else return;
       s.slipReady = h.t + SLIP.rest;
+      ring(s, h);
     },
     tell: h.tell,
   };
 }
 
+function ring(s: DuelSoul, h: SoulHands): void {
+  if (s.rung) return;
+  s.rung = true;
+  h.ring();
+}
+
+/** 넋의 짓이 지금 쓸고 있는 자리인가. 크기 size인 것이 (x, y)에 있을 때. 쓸고 있지 않으면 null */
+export function sweepOf(s: DuelSoul, me: Point, myR: number): ((size: number) => Reach) | null {
+  const d = s.deed;
+  const near = (path: readonly Point[], half: number) => (size: number) => (x: number, y: number) =>
+    path.some((p) => gap(p, { x, y }) <= half + size);
+  if (s.ride) return near([me], myR + 14);
+  if (!d) return null;
+  if (d.soul === 'scale')
+    return d.stage === 'go' ? near(s.streams.at(-1)!.path, SCALE.width / 2) : null;
+  if (d.stage === 'slash') return near([me], TUSK.slashR);
+  if (d.stage !== 'go') return null;
+  if (!d.line) return near([me], myR + TUSK.half * HANDS[d.hand].size);
+  const { tip } = d.line;
+  return near([me, { x: (me.x + tip.x) / 2, y: (me.y + tip.y) / 2 }, tip], TONGUE.half * 2);
+}
+type Reach = (x: number, y: number) => boolean;
+
 /** 모은 것을 뗐다 */
 export function letGo(s: DuelSoul, h: SoulHands, input: SoulInput): void {
   const w = worldOf(s, h);
-  const dir = wayOf(w, { x: input.mx, y: input.my }, input.aim, h.me.dir);
+  const at = Math.atan2(h.mark.y - h.me.y, h.mark.x - h.me.x);
+  const still = Math.hypot(input.mx, input.my) <= 0.3;
+  const dir = wayOf(w, { x: input.mx, y: input.my }, input.aim ?? (still ? at : null), h.me.dir);
   h.me.dir = dir;
-  s.deed = startDeed(w, s.id, s.hand, dir, h.t);
+  s.deed = startDeed(w, s.id, s.hand, dir, h.t, s.far);
+  s.rung = s.knocked = false;
   if (s.id !== 'scale') return;
   s.bends = -s.bends;
-  s.streams.push(pour(w, s.hand, dir, s.bends, h.t));
+  s.streams.push(pour(w, s.hand, dir, s.bends, h.t, s.far));
   if (s.streams.length > SCALE.streams) s.streams.shift();
 }
 
@@ -175,6 +219,7 @@ export function stepSoul(
     });
     if (on) {
       s.ride = { s: on, hit: new Set() };
+      s.knocked = false;
       h.tell({ type: 'ride', at: { x: me.x, y: me.y }, dir: me.dir });
       return 'busy';
     }

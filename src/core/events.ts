@@ -165,6 +165,8 @@ export type GameEvent =
   /** 갈래가 한 단 자랐다 */
   | { type: 'gear/skilled'; pathId: string; tier: number }
   | { type: 'gear/fused'; toolId: string; guestId: string | null; price: number }
+  /** 무기의 넋이 바뀌었다(M9-105). won = 대장간에서 막 이겼다 */
+  | { type: 'gear/souled'; toolId: string; soulId: string | null; won: boolean }
   | { type: 'gear/alloyed'; toolId: string; alloyId: string; price: number }
   | { type: 'gear/awakened'; toolId: string; by: 'item' | 'boss' }
   | { type: 'gear/engraved'; toolId: string; traitId: string; price: number }
@@ -399,8 +401,9 @@ export type GameEvent =
     }
   /** 곶감 서리를 마쳤다(M9-91). got = 창고에 들어간 줄 */
   | { type: 'folk/walled'; got: number }
-  /** 맞수를 이겼다(M9-82). round = 몇째 판, first = 처음 이긴 판(다 이긴 뒤의 재미 판이면 false) */
+  /** 온천 알까기를 이겼다(M9-117). full = 창고가 차서 선물을 못 받았다 */
   | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
+  /** 맞수를 이겼다(M9-82). round = 몇째 판, first = 처음 이긴 판(다 이긴 뒤의 재미 판이면 false) */
   | { type: 'rival/beaten'; id: string; round: number; first: boolean; gifts: string[] }
   /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */
   | { type: 'big/readied'; id: string; reputation: number }

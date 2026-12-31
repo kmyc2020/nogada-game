@@ -50,6 +50,7 @@ import {
   soulPace,
   startSoul,
   stepSoul,
+  sweepOf,
   type DuelSoul,
   type DuelSoulEvent,
   type SoulHands,
@@ -980,7 +981,8 @@ const soulHands = (p: DuelPlan, s: DuelState): SoulHands => {
     myR: p.config.player.radius,
     foe,
     foeR: duelEnemy(p).radius,
-    away: foeIsAway(s) || act === 'leap' || s.outcome !== 'playing',
+    mark: markOf(s),
+    away: foeIsAway(s) || (act === 'leap' && !s.hold) || s.outcome !== 'playing',
     // 방향이 굳은 뒤로는 이미 달리는 것으로 친다: 조금 일찍 떼도 맞받아진다
     charging:
       act === 'charge' ||
@@ -989,7 +991,26 @@ const soulHands = (p: DuelPlan, s: DuelState): SoulHands => {
         s.t > foe.from + (foe.until - foe.from) * 0.6),
     open: (x, y, r) =>
       x >= ARENA.left + r && x <= ARENA.right - r && y >= ARENA.top + r && y <= ARENA.bottom - r,
-    wound: (mul) => wound(p, s, duelWeapon(p).heavy.damage * mul, true),
+    // 지금 모아치기에 걸린 것이 그대로 듣는다. 밀치지만 않는다
+    wound: (mul) => {
+      const { heavy } = duelWeapon(p);
+      // 창끝 갈래: 닿는 거리의 끝에서 맞혔으면
+      const d = s.soul?.deed;
+      const gone = d?.line ? Math.hypot(foe.x - d.line.from.x, foe.y - d.line.from.y) : d?.gone;
+      const tip = d && gone! >= d.far * TIP_FROM ? pathOf(p, 'tip') : 0;
+      if (tip > 0) s.events.push({ type: 'tip', x: foe.x, y: foe.y });
+      const strike = { ...heavy, damage: heavy.damage * mul * (1 + tip), push: 0 };
+      landOn(p, s, strike, true, Math.atan2(foe.y - s.me.y, foe.x - s.me.x));
+    },
+    ring: () => {
+      if (s.outcome !== 'playing') return;
+      const { heavy } = duelWeapon(p);
+      const { heavyEcho, flame } = talentsOf(p);
+      const dir = Math.atan2(foe.y - s.me.y, foe.x - s.me.x);
+      if (heavyEcho > 0) s.me.echo = { at: s.t + ECHO_MS, dir };
+      if (flame > 0) leaveFlame(s, foe.x, foe.y);
+      afterSwing(p, s, heavy, true, dir);
+    },
     stun: (ms) => {
       if (s.outcome !== 'playing') return;
       foe.queue = foe.queue.slice(0, 1);
@@ -1819,6 +1840,8 @@ function stepMe(p: DuelPlan, s: DuelState, dt: number, input: DuelInput): void {
       dt * 1000,
     );
     if (s.outcome !== 'playing') return;
+    const sweep = sweepOf(s.soul, me, cfg.radius);
+    if (sweep) sweepThings(p, s, sweep);
     if (how === 'busy') {
       me.moving = false;
       me.chargeAt = me.swing = null;
@@ -2330,6 +2353,26 @@ function afterSwing(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: bool
   }
 }
 
+/** 적 말고 싸움터에 놓인 것들에 닿았다: 졸개·가짜·불씨·거미줄·등불·돌려세울 불덩이 */
+function brush(p: DuelPlan, s: DuelState, dir: number, reached: SweepReach): void {
+  const { me } = s;
+  if (!s.hold) knockCrew(s, dir, reached);
+  popTwins(p, s, reached(duelEnemy(p).radius));
+  snuff(s, reached(COAL_RADIUS));
+  // 밟고 선 것은 어디를 보고 치든 걷힌다
+  shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
+  light(p, s, reached(16));
+  // 발밑의 불덩이는 어디를 보고 치든 닿는다
+  turnBack(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 34 || reached(22)(x, y));
+}
+type SweepReach = (size: number) => (x: number, y: number) => boolean;
+/** 넋의 짓이 지나간 자리(M9-105) */
+function sweepThings(p: DuelPlan, s: DuelState, reached: SweepReach): void {
+  brush(p, s, s.me.dir, reached);
+  const { soul } = s;
+  if (soul && !soul.knocked) soul.knocked = knockOrb(p, s, CHIP.heavy, reached(14));
+}
+
 function landStrike(
   p: DuelPlan,
   s: DuelState,
@@ -2344,15 +2387,8 @@ function landStrike(
     const off = angleDiff(Math.atan2(y - me.y, x - me.x), dir);
     return far <= strike.reach && off <= (strike.arc * Math.PI) / 360;
   };
-  if (!s.hold) knockCrew(s, dir, reached);
-  popTwins(p, s, reached(enemy.radius));
-  snuff(s, reached(COAL_RADIUS));
-  // 밟고 선 것은 어디를 보고 치든 걷힌다
-  shear(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 40 || reached(20)(x, y));
+  brush(p, s, dir, reached);
   knockOrb(p, s, heavy ? CHIP.heavy : CHIP.light, reached(14));
-  light(p, s, reached(16));
-  // 발밑의 불덩이는 어디를 보고 치든 닿는다
-  turnBack(s, (x, y) => Math.hypot(x - me.x, y - me.y) < 34 || reached(22)(x, y));
   const d = Math.hypot(foe.x - me.x, foe.y - me.y);
   if (d - enemy.radius - p.config.player.radius > strike.reach) return;
   if (

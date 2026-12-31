@@ -1280,5 +1280,34 @@
       }
     ]
   },
-  "fuse": { "slot": "slot.weapon", "tier": 7, "moneyRatio": 0.3 }
+  "fuse": { "slot": "slot.weapon", "tier": 7, "moneyRatio": 0.3 },
+  "souls": [
+    {
+      "id": "soul.tusk",
+      "kit": "tusk",
+      "door": "door.boar",
+      "name": "엄니",
+      "emoji": "🐗",
+      "word": "심술 난",
+      "desc": "앞으로 들이받아 졸개를 쓸고 벽에 박습니다."
+    },
+    {
+      "id": "soul.tongue",
+      "kit": "tongue",
+      "door": "door.toad",
+      "name": "혀",
+      "emoji": "🐸",
+      "word": "날름대는",
+      "desc": "혀를 쏘아 졸개를 물고, 큰 놈에게는 내가 날아갑니다."
+    },
+    {
+      "id": "soul.scale",
+      "kit": "scale",
+      "door": "door.imugi",
+      "name": "비늘",
+      "emoji": "🐍",
+      "word": "젖은",
+      "desc": "물길을 냅니다. 적은 미끄러지고, 나는 구르면 타고 갑니다."
+    }
+  ]
 }

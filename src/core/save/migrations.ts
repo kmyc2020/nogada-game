@@ -850,6 +850,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
       },
     };
   },
+  // v77 → v78: 넋 무기(M9-105). 얻은 넋은 이긴 보스에서 알아내므로 빈 채로 둔다. 모아치기는 그대로다
+  77: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 78 },
+    gear: { ...(s.gear as object), souls: {}, soulOf: {} },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

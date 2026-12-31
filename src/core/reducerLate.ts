@@ -198,6 +198,7 @@ import {
   takeRoad,
 } from './road';
 import { pathTier } from './paths';
+import { putSoul, soulBlock } from './soulGear';
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
   alloyBlock,
@@ -868,6 +869,19 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       if (draft.tools.equipped[slot] === guestId) draft.tools.equipped[slot] = toolId;
     } else delete draft.gear.fused[toolId];
     ctx.emit({ type: 'gear/fused', toolId, guestId, price });
+  },
+  'gear/soul-won': (draft, { toolId, soulId }, ctx) => {
+    const block = soulBlock(ctx.before, ctx.data, toolId, soulId, true);
+    if (block) return ctx.reject(block);
+    draft.gear.souls[soulId] = draft.clock.day;
+    putSoul(draft, toolId, soulId);
+    ctx.emit({ type: 'gear/souled', toolId, soulId, won: true });
+  },
+  'gear/soul': (draft, { toolId, soulId }, ctx) => {
+    const block = soulBlock(ctx.before, ctx.data, toolId, soulId);
+    if (block) return ctx.reject(block);
+    putSoul(draft, toolId, soulId);
+    ctx.emit({ type: 'gear/souled', toolId, soulId, won: false });
   },
   'gear/forge': (draft, { toolId, strikes, keep }, ctx) => {
     const { data, before } = ctx;

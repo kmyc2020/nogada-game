@@ -1670,6 +1670,13 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   for (const w of combat.weapons)
     if (!gear.paths.list.some((x) => x.style === w.id))
       push(FILE_NAMES.gear, 'paths.list', `갈래가 없는 무기입니다: ${w.id}`);
+  gear.souls.forEach((x, i) => {
+    const at = `souls[${i}]`;
+    if (gear.souls.findIndex((y) => y.id === x.id || y.door === x.door) !== i)
+      push(FILE_NAMES.gear, at, `넋이나 그 주인이 겹칩니다: ${x.id}`);
+    if (!fields.fields.some((f) => f.doors.some((d) => d.id === x.door)))
+      push(FILE_NAMES.gear, `${at}.door`, `없는 문입니다: ${x.door}`);
+  });
   if (gear.paths.tiers.some((t, i) => i > 0 && t <= gear.paths.tiers[i - 1]!))
     push(FILE_NAMES.gear, 'paths.tiers', '단계마다 익힘이 늘어나야 합니다');
   gear.smiths.forEach((x, i) => {

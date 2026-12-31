@@ -4,8 +4,8 @@
  */
 import {
   HANDS,
+  farOf,
   SCALE,
-  TONGUE,
   TUSK,
   type Deed,
   type HandId,
@@ -127,19 +127,20 @@ export function drawStream(g: Ctx, s: Stream, t: number, now: number): void {
 /** 모으는 동안: 떼면 어디로 갈지 */
 export function drawCharge(
   g: Ctx,
-  s: { id: SoulId; hand: HandId },
+  s: { id: SoulId; hand: HandId; far?: number },
   me: Point,
   dir: number,
   q: number,
 ): void {
   const full = q >= 1;
-  const { reach, size } = HANDS[s.hand];
+  const { size } = HANDS[s.hand];
+  const long = farOf(s.id, s.hand, s.far);
   g.save();
   g.translate(me.x, me.y);
   g.rotate(dir);
   g.globalAlpha = full ? 1 : 0.55;
   if (s.id === 'tusk') {
-    const far = TUSK.far * reach * Math.min(1, q);
+    const far = long * Math.min(1, q);
     const half = TUSK.half * size;
     g.fillStyle = full ? 'rgba(88,184,255,0.34)' : 'rgba(255,255,255,0.22)';
     g.beginPath();
@@ -150,11 +151,11 @@ export function drawCharge(
     g.lineTo(12, half);
     g.fill();
   } else if (s.id === 'tongue') {
-    const far = TONGUE.far * (s.hand === 'spear' ? reach : 1);
+    const far = long;
     for (let i = 1; i <= 7; i++)
       disc(g, 14 + ((far - 14) * i * Math.min(1, q)) / 7, 0, i === 7 ? 8 : 4.5, TONGUE_C);
   } else {
-    const far = SCALE.far * reach * Math.min(1, q);
+    const far = long * Math.min(1, q);
     g.fillStyle = full ? 'rgba(116,199,242,0.5)' : 'rgba(255,255,255,0.22)';
     g.beginPath();
     g.roundRect(8, (-SCALE.width * size) / 2, Math.max(1, far - 8), SCALE.width * size, 18);

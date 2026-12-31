@@ -337,6 +337,8 @@ describe('마이그레이션', () => {
       path: {},
       skill: {},
       fused: {},
+      souls: {},
+      soulOf: {},
     });
     expect(state.explore).toEqual({});
   });

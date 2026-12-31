@@ -2504,6 +2504,20 @@ export const gearSchema = z.strictObject({
       )
       .min(2),
   }),
+  /** 무기에 넣는 보스의 넋(M9-105). kit은 core/souls.ts의 짓, word는 넋이 든 무기의 이름 앞에 붙는다 */
+  souls: z
+    .array(
+      z.strictObject({
+        id: contentId,
+        kit: z.enum(['tusk', 'tongue', 'scale']),
+        door: contentId,
+        name,
+        emoji,
+        word: name,
+        desc: z.string().min(1),
+      }),
+    )
+    .min(1),
   /** 보석 박기(M8-09b). 규칙은 core/gems.ts */
   gems: z.strictObject({
     note,
@@ -2546,6 +2560,7 @@ export const gearSchema = z.strictObject({
 export type GearConfig = z.infer<typeof gearSchema>;
 export type TraitDef = GearConfig['engrave']['traits'][number];
 export type ForgeConfig = GearConfig['forge'];
+export type SoulDef = GearConfig['souls'][number];
 export type AlloyDef = GearConfig['alloys']['list'][number];
 export type GemNature = GearConfig['gems']['natures'][number];
 export type GemPair = GearConfig['gems']['pairs'][number];

@@ -5,6 +5,7 @@ import {
   duelWeapon,
   foeIsOpen,
   IDLE_INPUT,
+  NO_TALENTS,
   startDuel,
   stepDuel,
   type DuelEvent,
@@ -99,6 +100,88 @@ describe('보스 싸움에서 넋의 짓 (M9-104 §4)', () => {
     expect(soulsOf(events)).toEqual(expect.arrayContaining(['zip', 'big']));
     expect(s.foe.hp).toBeLessThan(s.foe.maxHp);
     expect(Math.hypot(s.me.x - s.foe.x, s.me.y - s.foe.y)).toBeLessThan(80);
+  });
+
+  describe('무기에 걸린 힘이 넋의 짓에도 듣는다 (M9-105)', () => {
+    const ram = (
+      tune: (p: DuelPlan) => void,
+      phase: DuelState['foe']['phase'] = 'recover',
+      soul: SoulKit = TUSK,
+    ) => {
+      const p = planOf(soul);
+      p.config = structuredClone(config);
+      p.kit!.talents = { ...NO_TALENTS };
+      tune(p);
+      const s = meet(p, 'move.snort', phase, 4000);
+      s.me.y = 300;
+      return { p, s, events: [...letGo(p, s, 760), ...run(p, s, 700)] };
+    };
+    const hits = (events: DuelEvent[]) => events.filter((e) => e.type === 'hit');
+
+    it('맞는 순간 메아리·불길이 한 번만 따라 나온다', () => {
+      const plain = ram(() => {});
+      const { p, s, events } = ram((p) => {
+        p.kit!.talents!.heavyEcho = 0.5;
+        p.kit!.talents!.flame = 0.2;
+      });
+      expect(hits(plain.events)).toHaveLength(1);
+      expect(events.filter((e) => e.type === 'hit' && e.heavy)).toHaveLength(2);
+      expect(s.me.flames).toHaveLength(1);
+      expect(duelWeapon(p).heavy.damage).toBeGreaterThan(0);
+    });
+
+    it('준비하던 것을 멈추고, 불이 붙고, 땅이 울린다', () => {
+      const stop = ram((p) => (p.kit!.talents!.heavyStop = 600), 'windup');
+      expect(stop.events.some((e) => e.type === 'interrupt')).toBe(true);
+      const burn = ram((p) => (p.config.burn = 0.5));
+      expect(burn.s.foe.burn?.left).toBeGreaterThan(0);
+      const quake = ram((p) => (p.config.path = { kind: 'quake', power: 0.4 }));
+      expect(quake.events.some((e) => e.type === 'quake')).toBe(true);
+    });
+
+    it('헛치면 아무것도 따라 나오지 않는다', () => {
+      const p = planOf(TUSK);
+      p.kit!.talents = { ...NO_TALENTS, heavyEcho: 0.5, flame: 0.2 };
+      const s = meet(p, 'move.snort', 'recover', 4000);
+      s.me.y = 300;
+      run(p, s, 760, { attackHeld: true });
+      const events = [...run(p, s, STEP / 2, { aim: 0 }), ...run(p, s, 700)];
+      expect(hits(events)).toHaveLength(0);
+      expect(s.me.flames).toHaveLength(0);
+    });
+
+    it('지나간 자리의 불씨가 꺼진다', () => {
+      const p = planOf(TUSK);
+      const s = meet(p, 'move.snort', 'recover', 4000);
+      s.me.y = 330;
+      s.hazards.push({
+        kind: 'coal',
+        id: 1,
+        born: 0,
+        x: 180,
+        y: 250,
+        vx: 0,
+        vy: 0,
+        until: 1e9,
+        r: 11,
+        speed: 0,
+        heal: 0,
+        damage: 1,
+        emoji: '🔥',
+      });
+      const events = [...letGo(p, s, 760), ...run(p, s, 500)];
+      expect(events.some((e) => e.type === 'snuff')).toBe(true);
+    });
+
+    it('두드린 길이만큼 멀리 간다', () => {
+      const far = (kit: SoulKit) => {
+        const p = planOf(kit);
+        const s = meet(p, 'move.snort', 'recover', 4000);
+        letGo(p, s, 760);
+        return s.soul!.deed!.far;
+      };
+      expect(far({ ...TUSK, far: 1.2 })).toBeCloseTo(far(TUSK) * 1.2);
+    });
   });
 
   it('⑭ 넋이 없으면 모아치기가 그대로 나간다', () => {

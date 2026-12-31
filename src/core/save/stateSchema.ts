@@ -191,6 +191,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
     path: z.record(z.string(), z.string()),
     skill: z.record(z.string(), nonNeg),
     fused: z.record(z.string(), z.string()),
+    souls: z.record(z.string(), pos),
+    soulOf: z.record(z.string(), z.string()),
   }),
   outfit: z.strictObject({
     guise: z.nullable(z.literal('bandit')),

@@ -39,14 +39,19 @@ export type Action =
   | { type: 'gear/engrave'; toolId: string; traitId: string }
   /** 일옷 한 가지를 사서 바로 입는다(M9-20b) */
   | { type: 'outfit/buy'; setId: string; part: OutfitPart }
-  /** 가진 것을 한 번에 갈아입는다. null이면 모두 벗는다 */
+  /** 도적 옷으로 꾸민다(M9-109). null이면 벗는다 */
   | { type: 'outfit/guise'; guise: 'bandit' | null }
+  /** 가진 것을 한 번에 갈아입는다. null이면 모두 벗는다 */
   | { type: 'outfit/wear'; setId: string | null }
   | { type: 'outfit/auto'; on: boolean }
   /** 무기 종류마다 갈래를 고른다. 언제든 바꾼다(M9-20b) */
   | { type: 'gear/path'; pathId: string }
   /** 전설 둘의 힘을 합친다. guestId가 null이면 도로 나눈다(M9-20b) */
   | { type: 'gear/fuse'; toolId: string; guestId: string | null }
+  /** 대장간에서 넋을 이겨 이 무기에 밀어 넣었다(M9-105) */
+  | { type: 'gear/soul-won'; toolId: string; soulId: string }
+  /** 이긴 넋을 이 무기로 옮긴다. null이면 뺀다. 공짜다 */
+  | { type: 'gear/soul'; toolId: string; soulId: string | null }
   /**
    * 달구고 두드리기(M9-20a): 친 차례대로 모양을 다시 계산한다. 값은 늘 내고,
    * keep이 아니면 있던 모양을 그대로 둔다
@@ -117,9 +122,10 @@ export type Action =
   | { type: 'pet/meet-young' }
   /** 첫 5분이 끝났다(M9-72): 이름 지은 강아지가 따라오고, 달래의 첫 부탁을 받았다 */
   | { type: 'first/meet'; name: string | null }
-  /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
+  /** 온천의 얼음 알까기(M9-117) */
   | { type: 'flick/start' }
   | { type: 'flick/won'; id: SpaFoe }
+  /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */
   | { type: 'frost/did'; news: FrostNews }
