@@ -34,6 +34,10 @@ export const how = {
   soul: {
     'how.hail':
       '멧돼지 넋이 쇠받침을 들이받게 해요.\n쇠받침 바로 앞에 서 있다가, 달려오면 옆으로 비켜요.\n쇠받침 뒤에 숨으면 안 덤벼요.',
+    'how.hail.tongue':
+      '두꺼비 넋의 혀가 달군 쇠받침에 붙게 해요.\n쇠받침 바로 앞에 서 있다가, 혀를 쏘면 옆으로 비켜요.\n쇠받침 뒤에 숨으면 안 쏴요.',
+    'how.hail.scale':
+      '이무기 넋은 물길을 내고 그 위로 달려들어요.\n화덕 바로 앞에 서 있다가, 물길이 오면 옆으로 비켜요.\n물길이 화덕에 닿으면 끊겨서 넋이 나뒹굴어요. 쇠받침은 안 통해요.',
     'how.tip.hit':
       '어질어질한 동안 다가가 두들겨요!\n꾹 눌렀다 떼면 세 배로 세요. 세 번 납작해지면 전병이 돼요.',
     'how.tip.door':
@@ -45,8 +49,12 @@ export const how = {
       '넋이 칼 속에서 꿈틀거려요.\n불룩 솟은 데를 바로 눌러 밀어 넣어요. 세 번이면 돼요.',
     'how.tip.push.pc':
       '넋이 칼 속에서 꿈틀거려요.\n불룩 솟은 데를 클릭해 밀어 넣어요. 세 번이면 돼요.',
-    'how.soul.0':
+    'how.soul.0.tusk':
       '너구리가 짚을 훔치러 와요.\n공격을 꾹 눌렀다 떼면 들이받아요. 앞에 있는 놈들을 다 붙이고 벽까지 가서 박아요.',
+    'how.soul.0.tongue':
+      '너구리가 짚을 훔치러 와요.\n공격을 꾹 눌렀다 떼면 혀가 나가 물어 와요. 문 채로 공격을 톡 누르면 뱉어 날려요.',
+    'how.soul.0.scale':
+      '너구리가 짚을 훔치러 와요.\n공격을 꾹 눌렀다 떼면 물길이 나가 놈들이 미끄러져요. 물길 위에서 구르면 다 치고 지나가요.',
     'how.soul.1':
       '무기 셋을 마음대로 써 보는 곳이에요. 안 죽어요.\n꽂힌 무기 앞에 서면 바꿔 들어요. 들 때마다 쓰는 법을 알려 줄게요.\n다 놀았으면 멧돼지를 불러요.',
     'how.swap.tusk': '엄니 칼: 꾹 눌렀다 떼면 들이받아 벽까지 밀어 박아요.',
@@ -108,4 +116,21 @@ export function withHow(
 ): Readonly<Record<string, string>> {
   const on = first && new URLSearchParams(location.search).get('how') !== '0';
   return on ? { ...labels, ...common, ...how[id] } : labels;
+}
+
+/** 이름 하나만 까는 설명. 틀은 이미 아는 사람에게 달라진 것만 */
+export function withOne(
+  labels: Readonly<Record<string, string>>,
+  id: keyof typeof how,
+  names: readonly string[],
+): Readonly<Record<string, string>> {
+  const all = withHow({}, id, true);
+  return {
+    ...labels,
+    ...Object.fromEntries(
+      Object.entries(all).filter(
+        ([k]) => k in common || names.some((n) => k.startsWith(`how.${n}`)),
+      ),
+    ),
+  };
 }

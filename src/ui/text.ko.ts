@@ -359,6 +359,8 @@ export const text = {
           : `${trace}! (${found}/${need}) ${field}의 큰 돌문이 열렸습니다. 큰 사냥에 나설 수 있습니다!`,
       trait: (name: string) => `새 버릇을 배웠습니다: ${name}. 대장간에서 무기에 새길 수 있습니다.`,
       change: (name: string, desc: string) => `${name}: ${desc}`,
+      soul: (name: string) =>
+        `${name} 넋이 단지 속에서 덜컹거립니다. 대장간에 가져가면 무기에 넣을 수 있습니다.`,
       legend: (names: string) => `이제 대장간에서 만들 수 있습니다: ${names}`,
     },
   },

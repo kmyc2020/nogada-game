@@ -371,6 +371,7 @@ export const lateText = {
       won: '이겼다!',
       lost: '으악!',
       open: '지금!',
+      clash: '쾅!!',
       blocked: '팅!',
       stopped: '멈칫!',
       crewCall: '얘들아!',

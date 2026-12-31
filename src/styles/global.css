@@ -2969,6 +2969,49 @@ a {
 .trait__emoji {
   font-size: 1.6rem;
 }
+.soul {
+  padding: 8px 10px;
+  border: 2px solid var(--line, #d8c49a);
+  border-radius: 14px;
+}
+.soul.is-on {
+  border-color: #e67700;
+}
+.soul__swing {
+  grid-column: 1 / -1;
+}
+.soul-call {
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.35;
+}
+.soul-talk {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #ffd98a 28%, transparent);
+}
+.soul-jar {
+  display: inline-block;
+  animation: soul-jar 2.4s infinite;
+}
+@keyframes soul-jar {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  75%,
+  85% {
+    transform: rotate(-12deg);
+  }
+  80%,
+  90% {
+    transform: rotate(12deg);
+  }
+}
 
 .sockets {
   display: flex;

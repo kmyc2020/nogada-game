@@ -490,6 +490,9 @@ function huntLines(data: GameData, events: readonly GameEvent[]): string[] {
     const change = door?.guard?.hunt?.change;
     const makes = data.tools.filter((x) => !x.deprecated && x.made?.door === e.door);
     return [
+      ...data.gear.souls
+        .filter((x) => x.door === e.door)
+        .map((x) => `${x.emoji} ${th.soul(x.name)}`),
       ...data.gear.engrave.traits
         .filter((x) => x.from?.door === e.door && !x.from?.fury)
         .map((x) => `${x.emoji} ${th.trait(x.name)}`),

@@ -2,12 +2,12 @@
 import { drawFigure, shadow, type Ctx } from '../../gfx/figure';
 import { drawPup } from '../../gfx/pupArt';
 import { disc, textAt } from '../duel/draw';
-import { stars } from './deedArt';
+import type { HandId, SoulId } from '../../core/souls';
+import { drawGhost, tongue, type GhostLook } from './ghostArt';
 import { FORGE, KNEAD, SPOTS, TALL, type Knead, type Smithy, type Tool } from './smithy';
 
 const TAU = Math.PI * 2;
 const INK = '#1d1613';
-const GHOST_C = '#7fd4ff';
 const RED = '#ff5a4a';
 const MORU: Parameters<typeof drawFigure>[1] = { shirt: '#6b3f2a', hat: 'scarf' };
 
@@ -141,17 +141,19 @@ export function drawMoru(g: Ctx, now: number, bump: number, wave: boolean): void
   g.restore();
 }
 
+/** 여기로 꾀어라 */
+function callRing(g: Ctx, x: number, y: number, r: number, now: number): void {
+  g.strokeStyle = `rgba(255,190,90,${(0.55 + Math.sin(now / 90) * 0.35).toFixed(2)})`;
+  g.lineWidth = 5;
+  g.beginPath();
+  g.ellipse(x, y, r + 16, (r + 16) * 0.62, 0, 0, TAU);
+  g.stroke();
+}
 /** 쇠받침은 검은 T자, 윗면이 벌겋다. hop: 튀어 오른 높이 */
 export function drawAnvil(g: Ctx, now: number, hop: number, call: boolean): void {
   const { x, y, r } = FORGE.anvil;
   shadow(g, x, y + 20, 32);
-  if (call) {
-    g.strokeStyle = `rgba(255,190,90,${(0.55 + Math.sin(now / 90) * 0.35).toFixed(2)})`;
-    g.lineWidth = 5;
-    g.beginPath();
-    g.ellipse(x, y + 12, r + 16, (r + 16) * 0.62, 0, 0, TAU);
-    g.stroke();
-  }
+  if (call) callRing(g, x, y + 12, r, now);
   g.save();
   g.translate(x, y - hop);
   g.fillStyle = '#2b2a30';
@@ -180,8 +182,9 @@ export function drawAnvil(g: Ctx, now: number, hop: number, call: boolean): void
   g.fillRect(-20, -19, 34, 2);
   g.restore();
 }
-export function drawHearth(g: Ctx, now: number): void {
+export function drawHearth(g: Ctx, now: number, call = false): void {
   const { x, y, r } = FORGE.fire;
+  if (call) callRing(g, x, y + 6, r, now);
   shadow(g, x, y + 14, r + 2);
   disc(g, x, y, r + 2, INK);
   disc(g, x, y, r - 1, '#5d5560');
@@ -295,6 +298,7 @@ export function drawTool(g: Ctx, t: Tool): void {
 /** 덤벼 올 길: 붉은 띠가 차오른다 */
 export function drawPath(g: Ctx, s: Smithy, q: number): void {
   const { soul } = s;
+  const w = s.kind === 'tongue' ? 11 : 17;
   g.save();
   g.beginPath();
   g.rect(FORGE.left, FORGE.top, FORGE.right - FORGE.left, FORGE.bottom - FORGE.top);
@@ -302,150 +306,12 @@ export function drawPath(g: Ctx, s: Smithy, q: number): void {
   g.translate(soul.x, soul.y);
   g.rotate(soul.dir);
   g.fillStyle = 'rgba(255,90,74,0.22)';
-  g.fillRect(0, -17, 420, 34);
+  g.fillRect(0, -w, 420, w * 2);
   g.fillStyle = 'rgba(255,90,74,0.38)';
-  g.fillRect(0, -17 * q, 420, 34 * q);
+  g.fillRect(0, -w * q, 420, w * 2 * q);
   g.restore();
 }
 
-export interface GhostLook {
-  tall: number;
-  dir: number;
-  mood: 'mad' | 'dizzy' | 'what' | 'puff' | 'door';
-  burning: boolean;
-  /** 떠는 정도 0~1 */
-  shiver: number;
-  fast: boolean;
-  /** 맞은 뒤 지난 ms: 고무처럼 되튄다 */
-  hit: number;
-}
-/** 화난 멧돼지 넋. 납작해질수록 볼이 옆으로 퍼진다 */
-export function drawGhost(g: Ctx, x: number, y: number, now: number, o: GhostLook): void {
-  const side = Math.cos(o.dir) < 0 ? -1 : 1;
-  const bounce =
-    o.hit < 260 ? Math.sin((o.hit / 260) * Math.PI * 2) * -0.28 * (1 - o.hit / 260) : 0;
-  const tall = Math.max(0.1, o.tall * (1 + bounce));
-  const wide = 1 / Math.sqrt(Math.max(0.3, tall)) - bounce * 0.4;
-  shadow(g, x, y + 17, 19 * wide);
-  g.save();
-  g.translate(x + Math.sin(now / 16) * o.shiver * 2.5, y + 17);
-  if (o.burning)
-    disc(g, 0, -18, 34, `rgba(255,120,40,${(0.35 + Math.sin(now / 60) * 0.12).toFixed(2)})`);
-  g.scale(side * wide, tall);
-  g.translate(0, -19);
-  // 꼬리 같은 연기 셋
-  for (let i = 0; i < 3; i++) {
-    const w = Math.sin(now / 170 + i * 1.6) * 5;
-    g.globalAlpha = 0.5 - i * 0.13;
-    disc(g, -19 - i * (o.fast ? 15 : 9), 3 + w, 9 - i * 2, o.burning ? '#ff922b' : GHOST_C);
-  }
-  g.globalAlpha = 0.86;
-  g.fillStyle = o.burning ? '#ffa94d' : GHOST_C;
-  g.strokeStyle = o.burning ? '#a33c08' : '#1f6e9c';
-  g.lineWidth = 2.6;
-  g.beginPath();
-  g.ellipse(0, 0, 21, 18, 0, 0, TAU);
-  g.fill();
-  g.stroke();
-  // 갈기
-  g.fillStyle = o.burning ? '#ffe066' : '#d8f1ff';
-  g.beginPath();
-  for (let i = 0; i < 4; i++) {
-    g.moveTo(-13 + i * 7, -14 - (i % 2) * 2);
-    g.lineTo(-13 + i * 7 + (Math.sin(now / 120 + i) * 2 - 3), -26);
-    g.lineTo(-7 + i * 7, -15);
-  }
-  g.fill();
-  g.globalAlpha = 1;
-  // 귀
-  g.fillStyle = o.burning ? '#e8590c' : '#4fb0de';
-  for (const e of [-6, 9]) {
-    g.beginPath();
-    g.moveTo(e - 4, -14);
-    g.lineTo(e, -23);
-    g.lineTo(e + 5, -13);
-    g.fill();
-  }
-  // 코와 엄니
-  g.fillStyle = '#b9e8ff';
-  g.strokeStyle = '#1f6e9c';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.ellipse(17, 4, 8, 7, 0, 0, TAU);
-  g.fill();
-  g.stroke();
-  disc(g, 16, 4, 1.7, '#1f6e9c');
-  disc(g, 20, 4, 1.7, '#1f6e9c');
-  g.fillStyle = '#ffffff';
-  for (const t of [9, 21]) {
-    g.beginPath();
-    g.moveTo(t - 3, 10);
-    g.quadraticCurveTo(t + 3, 8, t + 5, -3);
-    g.quadraticCurveTo(t + 7, 9, t, 13);
-    g.fill();
-    g.stroke();
-  }
-  // 눈
-  for (const e of [0, 11]) {
-    if (o.mood === 'dizzy') {
-      g.strokeStyle = '#0d3c58';
-      g.lineWidth = 1.8;
-      g.beginPath();
-      for (let a = 0; a < 9; a += 0.4)
-        g.lineTo(e + Math.cos(a + now / 90) * a * 0.55, -5 + Math.sin(a + now / 90) * a * 0.55);
-      g.stroke();
-      continue;
-    }
-    disc(g, e, -5, o.mood === 'what' ? 5.4 : 4.2, '#ffffff');
-    disc(g, e + (o.mood === 'what' ? 0 : 1.2), -5, o.mood === 'what' ? 1.8 : 2.3, '#0d2c42');
-    if (o.mood === 'what') continue;
-    g.strokeStyle = '#0d3c58';
-    g.lineWidth = 3;
-    g.lineCap = 'round';
-    g.beginPath();
-    if (o.mood === 'puff') {
-      g.moveTo(e - 5, -9);
-      g.lineTo(e + 5, -9);
-    } else {
-      g.moveTo(e - 5, e ? -7 : -12);
-      g.lineTo(e + 5, e ? -12 : -7);
-    }
-    g.stroke();
-  }
-  g.restore();
-  if (o.mood === 'dizzy') stars(g, { x, y: y + 8 - 18 * o.tall }, now);
-}
-/** 세 번 납작해진 전병. 파닥거린다 */
-export function drawPancake(g: Ctx, x: number, y: number, now: number, k = 1): void {
-  const flap = Math.sin(now / 55);
-  g.save();
-  g.translate(x, y);
-  g.scale(k, k);
-  g.rotate(flap * 0.12);
-  g.fillStyle = GHOST_C;
-  g.strokeStyle = '#1f6e9c';
-  g.lineWidth = 2.6;
-  g.beginPath();
-  g.moveTo(-34, flap * 7);
-  g.quadraticCurveTo(-16, -9 - flap * 4, 0, -7);
-  g.quadraticCurveTo(16, -9 - flap * 4, 34, flap * 7);
-  g.quadraticCurveTo(16, 9 - flap * 3, 0, 9);
-  g.quadraticCurveTo(-16, 9 - flap * 3, -34, flap * 7);
-  g.fill();
-  g.stroke();
-  g.strokeStyle = '#0d3c58';
-  g.lineWidth = 2.4;
-  for (const e of [-9, 9]) {
-    g.beginPath();
-    g.moveTo(e - 4, -3);
-    g.lineTo(e + 4, 2);
-    g.moveTo(e + 4, -3);
-    g.lineTo(e - 4, 2);
-    g.stroke();
-  }
-  disc(g, 0, 4, 3.4, '#b9e8ff');
-  g.restore();
-}
 /** 내 손의 망치. k: 모은 정도 */
 export function drawHammer(
   g: Ctx,
@@ -510,7 +376,14 @@ export const alarm = (g: Ctx, x: number, y: number, now: number): void =>
   textAt(g, '!', x, y + Math.sin(now / 60) * 2, 34, RED);
 
 /** 졌을 때: 넋이 지붕에 앉아 혀를 내민다 */
-export function drawRoof(g: Ctx, w: number, h: number, ms: number, now: number): void {
+export function drawRoof(
+  g: Ctx,
+  w: number,
+  h: number,
+  ms: number,
+  now: number,
+  kind: SoulId,
+): void {
   g.fillStyle = '#243250';
   g.fillRect(0, 0, w, h);
   disc(g, w * 0.78, h * 0.16, 26, '#ffeec2');
@@ -540,6 +413,7 @@ export function drawRoof(g: Ctx, w: number, h: number, ms: number, now: number):
   house(w / 2, 1.2, '#a58f70');
   const RUN = 1900;
   const mad: GhostLook = {
+    kind,
     tall: 1,
     dir: 0,
     mood: 'puff',
@@ -563,17 +437,67 @@ export function drawRoof(g: Ctx, w: number, h: number, ms: number, now: number):
   const y = ground - 128 + Math.sin(now / 160) * 2;
   drawGhost(g, w / 2, y, now, { ...mad, fast: false });
   // 메롱
-  g.fillStyle = '#ff8fa0';
-  g.strokeStyle = '#a33c55';
-  g.lineWidth = 2;
+  tongue(g, w / 2 + (kind === 'tusk' ? 16 : 13), y + 11, 17 + Math.sin(now / 90) * 4);
+}
+
+/** 무기의 몸. 불룩거리는 자리 셋(SPOTS)이 저마다 가장자리에 온다 */
+function ironBody(g: Ctx, hand: HandId): void {
   g.beginPath();
-  g.roundRect(w / 2 + 11, y + 11, 11, 17 + Math.sin(now / 90) * 4, [0, 0, 6, 6]);
+  if (hand === 'spear') {
+    g.moveTo(112, 300);
+    g.quadraticCurveTo(130, 262, 184, 260);
+    g.quadraticCurveTo(262, 262, 324, 300);
+    g.quadraticCurveTo(262, 338, 184, 340);
+    g.quadraticCurveTo(130, 338, 112, 300);
+  } else if (hand === 'club') {
+    g.moveTo(104, 280);
+    g.quadraticCurveTo(140, 262, 190, 260);
+    g.lineTo(270, 254);
+    g.quadraticCurveTo(312, 258, 314, 300);
+    g.quadraticCurveTo(312, 342, 270, 346);
+    g.lineTo(190, 340);
+    g.quadraticCurveTo(140, 338, 104, 320);
+  } else {
+    g.moveTo(92, 262);
+    g.lineTo(268, 262);
+    g.quadraticCurveTo(300, 270, 320, 300);
+    g.quadraticCurveTo(290, 330, 262, 338);
+    g.lineTo(92, 338);
+  }
+  g.closePath();
   g.fill();
   g.stroke();
 }
-
-/** 가로로 누운 칼. 넋이 속에서 불룩거린다. 가운데가 (180, 300), 길이 280 */
-export function drawKnead(g: Ctx, k: Knead, now: number, done: number, key: string | null): void {
+function grip(g: Ctx, hand: HandId): void {
+  g.strokeStyle = INK;
+  g.lineWidth = 4;
+  const bar = (x: number, y: number, w: number, h: number, r: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+    g.fill();
+    g.stroke();
+  };
+  if (hand === 'sword') {
+    bar(78, 246, 16, 108, 6, '#c98a2b');
+    bar(34, 284, 46, 32, 8, '#5b3a24');
+  } else if (hand === 'spear') {
+    bar(-20, 289, 124, 22, 4, '#a9713f');
+    bar(100, 280, 18, 40, 5, '#c98a2b');
+  } else {
+    bar(24, 285, 82, 30, 8, '#5b3a24');
+    bar(16, 279, 14, 42, 6, '#c98a2b');
+  }
+}
+/** 가로로 누운 무기. 넋이 속에서 불룩거린다. 가운데가 (180, 300), 길이 280 */
+export function drawKnead(
+  g: Ctx,
+  k: Knead,
+  now: number,
+  done: number,
+  key: string | null,
+  hand: HandId = 'sword',
+): void {
   const bulge = SPOTS[k.spot]!;
   const old = SPOTS[k.from]!;
   const q = Math.min(1, (k.t - k.at) / KNEAD.move);
@@ -592,15 +516,7 @@ export function drawKnead(g: Ctx, k: Knead, now: number, done: number, key: stri
   g.strokeStyle = INK;
   g.lineWidth = 4;
   g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(92, 262);
-  g.lineTo(268, 262);
-  g.quadraticCurveTo(300, 270, 320, 300);
-  g.quadraticCurveTo(290, 330, 262, 338);
-  g.lineTo(92, 338);
-  g.closePath();
-  g.fill();
-  g.stroke();
+  ironBody(g, hand);
   if (done <= 0) {
     // 몸 안의 불룩과 그 속의 얼굴
     const r = KNEAD.r * (0.82 + Math.sin(now / 110) * 0.08) * (0.7 + q * 0.3);
@@ -630,19 +546,7 @@ export function drawKnead(g: Ctx, k: Knead, now: number, done: number, key: stri
       textAt(g, key, at.x, at.y - r - 20, 17, '#ffffff', false);
     }
   }
-  // 손잡이
-  g.fillStyle = '#c98a2b';
-  g.strokeStyle = INK;
-  g.lineWidth = 4;
-  g.beginPath();
-  g.roundRect(78, 246, 16, 108, 6);
-  g.fill();
-  g.stroke();
-  g.fillStyle = '#5b3a24';
-  g.beginPath();
-  g.roundRect(34, 284, 46, 32, 8);
-  g.fill();
-  g.stroke();
+  grip(g, hand);
   if (done > 0) {
     // 칼등에 눈이 떴다 감긴다
     const eye = done < 0.25 ? done / 0.25 : done < 0.75 ? 1 : (1 - done) / 0.25;

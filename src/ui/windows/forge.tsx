@@ -12,6 +12,7 @@ import {
   type Strike,
 } from '../../core/forge';
 import { toolName } from '../../core/gear';
+import { soulIn } from '../../core/soulGear';
 import type { GameState } from '../../core/state';
 import type { GameData, ToolDef } from '../../data';
 import type { ForgePlan } from '../../minigames/forge';
@@ -25,10 +26,12 @@ import { townText } from '../townText';
 import { Chip, useSay } from '../village/kit';
 import { Needs } from './tools';
 
-/** 모양 말을 붙인 무기 이름 */
+/** 든 넋과 모양 말을 붙인 무기 이름 */
 export function shapedName(state: GameState, data: GameData, tool: ToolDef, shape?: Shape): string {
   const word = shapeWord(data, shape ?? toolShape(state, tool.id));
-  return word ? `${word} ${toolName(state, tool)}` : toolName(state, tool);
+  return [soulIn(state, data, tool.id)?.word, word, toolName(state, tool)]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** 모양이 붙인 힘 */

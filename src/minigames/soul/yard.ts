@@ -75,12 +75,18 @@ const SHOVE = 40;
 
 const many = (kind: Kind, n: number): Kind[] => Array.from({ length: n }, () => kind);
 
-export function startYard(room: YardRoom, cap: number, pick: SoulId = 'tusk'): Horde {
+/** hand가 없으면 그 넋이 꽂혀 있던 무기 */
+export function startYard(
+  room: YardRoom,
+  cap: number,
+  pick: SoulId = 'tusk',
+  hand?: HandId,
+): Horde {
   const h = emptyHorde();
   h.room = room;
   h.cap = cap;
   h.hurt = 0;
-  const rack = RACKS.find((r) => r.soul === pick)!;
+  const rack = { ...RACKS.find((r) => r.soul === pick)!, ...(hand && { hand }) };
   h.soul = wield({ id: rack.soul, hand: rack.hand });
   h.yard = {
     room,

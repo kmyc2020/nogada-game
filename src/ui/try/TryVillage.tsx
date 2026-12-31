@@ -734,6 +734,20 @@ const PRESETS: Record<string, Preset> = {
       s.clock.hour = folkData.wall.hour + 1;
     },
   },
+  // 우두머리 셋을 이기고 돌아온 마을 대장간. 넋 셋이 단지에서 덜컹거린다(M9-105)
+  smithy: {
+    place: 'place.smith',
+    prepare(s, data) {
+      s.player.gradeId = 'grade.g5';
+      s.player.money = 50_000;
+      for (const x of data.gear.souls) s.fields.doors[x.door] = 1;
+      for (const style of ['style.club', 'style.spear', 'style.sword']) {
+        const { id, slot } = data.tools.find((x) => x.style === style && x.tier === 2)!;
+        s.tools.owned.push(id);
+        s.tools.equipped[slot] = id;
+      }
+    },
+  },
   // 첫날 낮, 장터의 넉살 앞과 공방 마당의 대패 앞(M9-82)
   rival: { place: '', visit: 'neighbor.daepae', prepare: rookie },
   'rival.2': { place: '', visit: 'neighbor.neoksal', prepare: rookie },

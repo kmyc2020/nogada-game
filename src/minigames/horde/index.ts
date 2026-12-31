@@ -3,7 +3,7 @@
  * 규칙은 play.ts(한 걸음)·horde.ts(한 대)·me.ts·mob.ts·boss.ts·pets.ts. 여기서는 방을 잇고 그림·소리·멈칫을 맡는다.
  */
 import { createRng } from '../../core/rng';
-import { wayOf, type SoulEvent, type SoulId } from '../../core/souls';
+import { wayOf, type HandId, type SoulEvent, type SoulId } from '../../core/souls';
 import { isCalm } from '../../gfx/comfort';
 import type { DenId } from '../../core/abyssDens';
 import type { Ctx } from '../../gfx/figure';
@@ -108,7 +108,7 @@ export interface HordePlan {
   /** 얼음 위의 싸움(M9-61). `from`은 0~2의 방 */
   ice?: boolean;
   /** 넋 무기(M9-104)의 뒷마당(0)과 빈터(1). `from`이 그 방이고 하나만 한다 */
-  soul?: { pick: SoulId };
+  soul?: { pick: SoulId; hand?: HandId };
 }
 export interface HordeResult {
   ms: number;
@@ -202,7 +202,7 @@ export function createHordeScene(
   const begin = () =>
     ice ? startIce(room as IceRoom, rng, 36, falls) : startRoom(room, rng, h.cap, kit);
   let h: Horde = plan.soul
-    ? startYard(room as YardRoom, 36, plan.soul.pick)
+    ? startYard(room as YardRoom, 36, plan.soul.pick, plan.soul.hand)
     : deep
       ? startDeep(deep, rng, 36)
       : ice
@@ -1295,7 +1295,8 @@ export function createHordeScene(
     const since = now - openedAt;
     if (h.yard) {
       const { tusk, tongue, scale } = h.yard.uses;
-      if (since > 1500 && tusk + tongue + scale === 0) hint(`soul.${room}`, 6000);
+      if (since > 1500 && tusk + tongue + scale === 0)
+        hint(room === 0 ? `soul.0.${h.soul!.id}` : 'soul.1', 6000);
       return;
     }
     if (ice) {

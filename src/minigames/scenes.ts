@@ -35,7 +35,7 @@ export { mishapMinigame } from './mishap';
 export { bragMinigame } from './brag';
 export { priceMinigame } from './rival/priceScene';
 export { flickMinigame } from './flick';
-export { soulMinigame } from './soul';
+export { smithMinigame, soulMinigame } from './soul';
 export { packMinigame } from './pack';
 export { packBreathMinigame } from './pack/breath';
 export { packMaxMinigame } from './pack/max';

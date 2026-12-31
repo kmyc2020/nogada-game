@@ -1,9 +1,11 @@
 /**
- * 대장간(M9-104, 지시서 §2.2): 멧돼지 넋을 꾀어 쇠받침에 박게 하고, 어질한 동안 두들겨 납작하게.
+ * 대장간(M9-104, 지시서 §2.2): 넋을 꾀어 어질하게 하고, 어질한 동안 두들겨 납작하게.
+ * 넋마다 어질하게 하는 법이 다르다(MAKE §2.3): 엄니는 쇠받침에 박고, 혀는 달군 쇠에 붙고, 비늘은 물길이 화덕에 끊긴다.
  * 세 번 납작해지면 집어다 쇠받침에 올린다. 나는 안 다친다. 문이 세 번 박히면 진다.
  * 그림과 소리는 모른다. 일어난 일은 `events`에 쌓인다.
  */
 import type { Rng } from '../../core/rng';
+import type { SoulId } from '../../core/souls';
 import type { Point } from '../../world/walk';
 
 /** 손으로 정한 목표 숫자들 */
@@ -52,6 +54,10 @@ export const GHOST = {
   hail: 1500,
   throwAt: 260,
 } as const;
+/** 혀: 뻗는 빠르기, 다시 말리는 빠르기, 끝의 크기, 쇠에 붙어 딸려 가는 빠르기 */
+export const LASH = { out: 620, back: 900, r: 8, zip: 640 } as const;
+/** 물길: 뻗는 빠르기, 굵기, 남아 있는 시간 */
+export const POUR = { out: 560, r: 13, ms: 2600 } as const;
 /** 납작 한 단계마다의 높이 */
 export const TALL = [1, 0.7, 0.45, 0.15] as const;
 
@@ -60,6 +66,9 @@ export type Does =
   | 'sidle'
   | 'aim'
   | 'charge'
+  | 'lash'
+  | 'zip'
+  | 'pour'
   | 'rest'
   | 'tipWalk'
   | 'tipAim'
@@ -87,6 +96,7 @@ export interface Tool extends Point {
 export type ForgeEvent = Point &
   (
     | { type: 'hail' | 'snort' | 'clang' | 'bonk' | 'stuck' | 'what' | 'fire' | 'pan' | 'lift' }
+    | { type: 'lash' | 'burnt' | 'pour' | 'steam' | 'slip' }
     | { type: 'won' | 'lost' | 'swing' | 'roll' | 'kick' | 'hurt' | 'huff' | 'spit' | 'thump' }
     | { type: 'tell'; what: 'charge' | 'tip' | 'door' }
     | { type: 'dent'; n: number; heavy: boolean; ping: boolean }
@@ -103,7 +113,26 @@ export interface ForgeInput {
   dash: boolean;
   pick: boolean;
 }
+/** 뻗은 혀. 무엇을 노렸나에 따라 닿은 뒤가 다르다 */
+export interface Lash extends Point {
+  dir: number;
+  stage: 'out' | 'stuck' | 'back';
+  aim: 'me' | 'thing' | 'door' | 'tool';
+}
+export interface Pour {
+  from: Point;
+  to: Point;
+  dir: number;
+  /** 화덕에 닿아 김이 되었나 */
+  steam: boolean;
+  /** 다 뻗었나 */
+  full: boolean;
+  until: number;
+}
 export interface Smithy {
+  kind: SoulId;
+  lash: Lash | null;
+  pour: Pour | null;
   t: number;
   losses: number;
   me: Point & {
@@ -159,12 +188,17 @@ export function offLine(p: Point, a: Point, b: Point): number {
   const k = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
   return Math.hypot(a.x + dx * k - p.x, a.y + dy * k - p.y);
 }
+/** 넋을 꾀어 갈 자리: 비늘만 화덕이다 */
+export const lureOf = (kind: SoulId) => (kind === 'scale' ? FORGE.fire : FORGE.anvil);
 export const isShaded = (from: Point, to: Point) => offLine(FORGE.anvil, from, to) < GHOST.shade;
 /** 하는 일의 차례 */
 const ORDER = ['charge', 'tip', 'charge', 'door'] as const;
 
-export function startSmithy(losses = 0): Smithy {
+export function startSmithy(losses = 0, kind: SoulId = 'tusk'): Smithy {
   return {
+    kind,
+    lash: null,
+    pour: null,
     t: 0,
     losses,
     me: {
@@ -374,6 +408,7 @@ function go(s: Smithy, does: Does, ms: number): void {
   s.soul.at = s.t;
   s.soul.until = s.t + ms;
   if (does === 'stuck' || does === 'dizzy') s.soul.took = 0;
+  if (does === 'flap' || does === 'what') curl(s);
 }
 const pace = (s: Smithy) => (s.t < s.soul.burning ? FORGE.fire.haste : 1);
 
@@ -403,7 +438,11 @@ function next(s: Smithy): void {
   s.turn++;
   if (what === 'tip') {
     const left = (['tub', 'rack'] as const).filter((id) => !s.tipped.has(id));
-    const id = left.sort((a, b) => gap(soul, FORGE[a]) - gap(soul, FORGE[b]))[0];
+    // 혀는 집어 던질 연장부터 쏟는다
+    const id =
+      s.kind === 'tongue'
+        ? left.at(-1)
+        : left.sort((a, b) => gap(soul, FORGE[a]) - gap(soul, FORGE[b]))[0];
     if (id) {
       soul.thing = id;
       // 쇠받침이 막지 않는 자리에서 들이받는다
@@ -432,35 +471,128 @@ function walk(s: Smithy, to: Point, dt: number, k = 1): boolean {
   return false;
 }
 
-/** 곧게 들이받는다. 무엇에 닿았나 */
 type Bump = 'anvil' | 'fire' | 'door' | 'wall' | Thing | null;
-function rush(s: Smithy, speed: number, dt: number): Bump {
-  const { soul } = s;
-  const v = (speed * pace(s) * dt) / 1000;
+/** 그쪽으로 가는 둥근 것이 무엇에 닿았나. 벽을 넘었으면 벽에 붙인다 */
+function touch(s: Smithy, p: Point, dir: number, r: number): Bump {
+  for (const id of ['anvil', 'fire', 'tub', 'rack'] as const) {
+    if ((id === 'tub' || id === 'rack') && s.tipped.has(id)) continue;
+    const o = FORGE[id];
+    // 스쳐 멀어지는 것은 부딪힌 것이 아니다
+    if (gap(p, o) < o.r + r && Math.cos(toward(p, o) - dir) > 0.1) return id;
+  }
+  const { door } = FORGE;
+  if (p.y <= FORGE.top + r && Math.sin(dir) < 0) {
+    p.y = FORGE.top + r;
+    return Math.abs(p.x - door.x) < door.half + 6 ? 'door' : 'wall';
+  }
+  if (
+    (p.x <= FORGE.left + r && Math.cos(dir) < 0) ||
+    (p.x >= FORGE.right - r && Math.cos(dir) > 0) ||
+    (p.y >= FORGE.bottom - r && Math.sin(dir) > 0)
+  )
+    return 'wall';
+  return null;
+}
+/** 곧게 나아간다. 무엇에 닿았나. each는 한 걸음마다 먼저 보는 것 */
+function shoot<T>(
+  s: Smithy,
+  p: Point,
+  dir: number,
+  v: number,
+  r: number,
+  each: () => T | null = () => null,
+): Bump | T {
   const n = Math.max(1, Math.ceil(v / 5));
   for (let i = 0; i < n; i++) {
-    soul.x += (Math.cos(soul.dir) * v) / n;
-    soul.y += (Math.sin(soul.dir) * v) / n;
-    for (const id of ['anvil', 'fire', 'tub', 'rack'] as const) {
-      if ((id === 'tub' || id === 'rack') && s.tipped.has(id)) continue;
-      const o = FORGE[id];
-      const a = toward(soul, o);
-      // 스쳐 멀어지는 것은 부딪힌 것이 아니다
-      if (gap(soul, o) < o.r + GHOST.r && Math.cos(a - soul.dir) > 0.1) return id;
-    }
-    const { door } = FORGE;
-    if (soul.y <= FORGE.top + GHOST.r && Math.sin(soul.dir) < 0) {
-      soul.y = FORGE.top + GHOST.r;
-      return Math.abs(soul.x - door.x) < door.half + 6 ? 'door' : 'wall';
-    }
-    if (
-      (soul.x <= FORGE.left + GHOST.r && Math.cos(soul.dir) < 0) ||
-      (soul.x >= FORGE.right - GHOST.r && Math.cos(soul.dir) > 0) ||
-      (soul.y >= FORGE.bottom - GHOST.r && Math.sin(soul.dir) > 0)
-    )
-      return 'wall';
+    p.x += (Math.cos(dir) * v) / n;
+    p.y += (Math.sin(dir) * v) / n;
+    const hit = each() ?? touch(s, p, dir, r);
+    if (hit) return hit;
   }
   return null;
+}
+/** 곧게 들이받는다 */
+const rush = (s: Smithy, speed: number, dt: number): Bump =>
+  shoot<never>(s, s.soul, s.soul.dir, (speed * pace(s) * dt) / 1000, GHOST.r);
+
+/** 혀를 뻗는다 */
+function lick(s: Smithy, aim: Lash['aim']): void {
+  const { soul } = s;
+  s.lash = { x: soul.x, y: soul.y, dir: soul.dir, stage: 'out', aim };
+  s.events.push({ type: 'lash', x: soul.x, y: soul.y });
+  go(s, 'lash', 1500);
+}
+const curl = (s: Smithy) => {
+  if (s.lash) s.lash.stage = 'back';
+};
+/** 혀끝이 나아간다. 나·연장·물건·문·쇠받침 가운데 먼저 닿은 것 */
+function stepLash(s: Smithy, rng: Rng, dt: number): void {
+  const { me, soul } = s;
+  const l = s.lash!;
+  const v = (LASH.out * pace(s) * dt) / 1000;
+  const hit = shoot<'me' | Tool>(s, l, l.dir, v, LASH.r, () => {
+    if (!me.dash && s.t >= me.star && gap(me, l) < ME.r + LASH.r - 5) return 'me';
+    return (l.aim === 'tool' && s.tools.find((t) => !t.foul && gap(t, l) < LASH.r + 8)) || null;
+  });
+  if (hit === null) {
+    if (s.t < soul.until) return;
+    curl(s);
+    return go(s, 'rest', GHOST.rest);
+  }
+  if (hit === 'me') {
+    // 혀에 붙어 끌려가다 떨어진다
+    curl(s);
+    hurt(s, l.dir + Math.PI);
+    return go(s, 'rest', GHOST.rest);
+  }
+  if (typeof hit === 'object') {
+    curl(s);
+    return hurl(s, hit);
+  }
+  if (hit === 'anvil') {
+    l.stage = 'stuck';
+    s.events.push({ type: 'burnt', x: l.x, y: l.y });
+    return go(s, 'zip', 900);
+  }
+  if (hit === 'door') {
+    l.stage = 'stuck';
+    land(s, hit, rng);
+    return;
+  }
+  curl(s);
+  land(s, hit, rng);
+}
+
+/** 물길을 뻗는다. 넋은 다 뻗은 뒤에 그 위로 미끄러진다 */
+function spill(s: Smithy): void {
+  const { soul } = s;
+  const from = { x: soul.x, y: soul.y };
+  s.pour = { from, to: { ...from }, dir: soul.dir, steam: false, full: false, until: 1e9 };
+  s.events.push({ type: 'pour', ...from });
+  go(s, 'pour', 1500);
+}
+function stepPour(s: Smithy, dt: number): void {
+  const w = s.pour!;
+  const hit = shoot<never>(s, w.to, w.dir, (POUR.out * dt) / 1000, POUR.r);
+  if (!hit && s.t < s.soul.until) return;
+  w.full = true;
+  w.until = s.t + POUR.ms;
+  if (hit === 'fire') {
+    w.steam = true;
+    s.events.push({ type: 'steam', ...w.to });
+  }
+  go(s, 'charge', 1600);
+}
+
+/** 연장을 나에게 던진다 */
+function hurl(s: Smithy, t: Tool): void {
+  const { me, soul } = s;
+  const a = toward(t, me);
+  const [vx, vy] = [Math.cos(a) * GHOST.throwAt, Math.sin(a) * GHOST.throwAt];
+  Object.assign(t, { foul: true, vx, vy });
+  soul.dir = toward(soul, me);
+  s.events.push({ type: 'spit', x: soul.x, y: soul.y });
+  go(s, 'rest', GHOST.rest);
 }
 function tip(s: Smithy, id: Thing, rng: Rng): void {
   const o = FORGE[id];
@@ -488,7 +620,12 @@ function tip(s: Smithy, id: Thing, rng: Rng): void {
 function land(s: Smithy, hit: Bump, rng: Rng): void {
   const { soul } = s;
   const at = { x: soul.x, y: soul.y };
-  if (hit === 'anvil') {
+  // 비늘은 쇠받침에 안 박힌다. 휘감고 미끄러질 뿐이다
+  if (hit === 'anvil' && s.kind === 'scale') {
+    s.events.push({ type: 'slip', ...at });
+    return go(s, 'rest', GHOST.rest);
+  }
+  if (hit === (s.kind === 'scale' ? 'fire' : 'anvil')) {
     const long = s.losses >= 2 ? GHOST.dizzyEasy : GHOST.dizzy;
     go(s, 'dizzy', long * (s.t < soul.burning ? 2 : 1));
     s.events.push({ type: 'clang', ...at });
@@ -562,9 +699,27 @@ function stepSoul(s: Smithy, rng: Rng, dt: number): void {
         soul.y -= (Math.sin(soul.dir) * 90 * dt) / 1000;
         keep(s, soul, GHOST.r);
       }
-      if (due) go(s, 'charge', 1600);
+      if (!due) break;
+      if (s.kind === 'tongue') lick(s, 'me');
+      else if (s.kind === 'scale') spill(s);
+      else go(s, 'charge', 1600);
       break;
     }
+    case 'lash':
+      stepLash(s, rng, dt);
+      break;
+    case 'zip': {
+      // 쇠에 붙은 혀에 제 몸이 딸려 간다
+      soul.dir = toward(soul, FORGE.anvil);
+      const hit = rush(s, LASH.zip, dt);
+      if (!hit && !due) break;
+      curl(s);
+      land(s, 'anvil', rng);
+      break;
+    }
+    case 'pour':
+      stepPour(s, dt);
+      break;
     case 'charge': {
       const hit = rush(s, GHOST.charge, dt);
       if (!me.dash && s.t >= me.star && gap(me, soul) < GHOST.r + ME.r - 7) {
@@ -593,7 +748,10 @@ function stepSoul(s: Smithy, rng: Rng, dt: number): void {
       break;
     case 'tipAim':
       soul.dir = toward(soul, FORGE[soul.thing!]);
-      if (due) go(s, 'tipGo', 900);
+      if (due) {
+        if (s.kind === 'tongue') lick(s, 'thing');
+        else go(s, 'tipGo', 900);
+      }
       break;
     case 'tipGo': {
       const hit = rush(s, GHOST.charge, dt);
@@ -603,16 +761,13 @@ function stepSoul(s: Smithy, rng: Rng, dt: number): void {
     case 'bite': {
       const t = s.tools.filter((x) => !x.foul).sort((a, b) => gap(a, soul) - gap(b, soul))[0];
       if (!t || due) return go(s, 'rest', 300);
+      if (s.kind === 'tongue') {
+        soul.dir = toward(soul, t);
+        if (s.t - soul.at > GHOST.tell.tip) lick(s, 'tool');
+        break;
+      }
       if (!walk(s, t, dt, 1.4) && gap(soul, t) > 16) break;
-      const a = toward(soul, me);
-      Object.assign(t, {
-        foul: true,
-        vx: Math.cos(a) * GHOST.throwAt,
-        vy: Math.sin(a) * GHOST.throwAt,
-      });
-      soul.dir = a;
-      s.events.push({ type: 'spit', x: soul.x, y: soul.y });
-      go(s, 'rest', GHOST.rest);
+      hurl(s, t);
       break;
     }
     case 'doorWalk':
@@ -623,7 +778,10 @@ function stepSoul(s: Smithy, rng: Rng, dt: number): void {
       break;
     case 'doorAim':
       soul.dir = toward(soul, FORGE.door);
-      if (due) go(s, 'doorGo', 1200);
+      if (due) {
+        if (s.kind === 'tongue') lick(s, 'door');
+        else go(s, 'doorGo', 1200);
+      }
       break;
     case 'doorGo': {
       const hit = rush(s, GHOST.gate, dt);
@@ -632,7 +790,10 @@ function stepSoul(s: Smithy, rng: Rng, dt: number): void {
     }
     case 'stuck':
     case 'dizzy':
-      if (due) go(s, 'rest', 350);
+      if (due) {
+        curl(s);
+        go(s, 'rest', 350);
+      }
       break;
     default:
   }
@@ -694,6 +855,17 @@ export function stepSmithy(s: Smithy, input: ForgeInput, rng: Rng, dt: number): 
   stepMe(s, input, rng, dt);
   if (s.over) return;
   stepSoul(s, rng, dt);
+  if (s.lash?.stage === 'back') {
+    const l = s.lash;
+    const v = (LASH.back * dt) / 1000;
+    if (gap(l, s.soul) <= v + 6) s.lash = null;
+    else {
+      const a = toward(l, s.soul);
+      l.x += Math.cos(a) * v;
+      l.y += Math.sin(a) * v;
+    }
+  }
+  if (s.pour && s.t > s.pour.until) s.pour = null;
   stepTools(s, dt);
 }
 

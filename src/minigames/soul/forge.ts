@@ -1,5 +1,6 @@
 /** 대장간 장면(M9-104 §2.2·2.3): 넋을 쇠받침에 박게 하고 두들겨 칼에 밀어 넣는다 */
 import { createRng } from '../../core/rng';
+import type { HandId, SoulId } from '../../core/souls';
 import { isCalm } from '../../gfx/comfort';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
 import { Controls, type ButtonId, type ButtonLook } from '../duel/controls';
@@ -11,12 +12,10 @@ import {
   drawAnvil,
   drawDoor,
   drawFloor,
-  drawGhost,
   drawHammer,
   drawHearth,
   drawKnead,
   drawMoru,
-  drawPancake,
   drawPath,
   drawPuddle,
   drawRoof,
@@ -27,10 +26,12 @@ import {
   talk,
   tallOf,
 } from './forgeArt';
+import { drawGhost, drawLash, drawPancake, drawPour } from './ghostArt';
 import {
   FORGE,
   GHOST,
   KNEAD,
+  lureOf,
   ME,
   push,
   SPOTS,
@@ -46,6 +47,14 @@ import {
 export interface ForgeResult {
   /** 문이 뚫려 다시 한 수 */
   losses: number;
+  /** 무기에 다 밀어 넣었나 */
+  won: boolean;
+}
+export interface SmithyPlan {
+  seed: string;
+  /** 누구의 넋을 어느 무기에. 없으면 엄니를 칼에 */
+  soul?: SoulId;
+  hand?: HandId;
 }
 const ROOF_MS = 3000;
 const DONE_MS = 1700;
@@ -54,11 +63,16 @@ const KEYS: readonly PadKey[] = ['up', 'down', 'right'];
 const ARROWS = ['↑', '↓', '→'];
 
 export function createForgeScene(
-  plan: { seed: string },
+  plan: SmithyPlan,
   ctx: SceneContext<ForgeResult>,
 ): Scene<ForgeResult> {
   const calm = isCalm();
-  const label = (key: string) => ctx.labels[key] ?? key;
+  const kind = plan.soul ?? 'tusk';
+  const hand = plan.hand ?? 'sword';
+  /** 넋마다 다른 글이 있으면 그것 */
+  const own = (key: string) => (ctx.labels[`${key}.${kind}`] ? `${key}.${kind}` : key);
+  const label = (key: string) => ctx.labels[own(key)] ?? key;
+  const lure = lureOf(kind);
   const rng = createRng(plan.seed, 1);
   const controls = new Controls();
   controls.strides = true;
@@ -67,7 +81,7 @@ export function createForgeScene(
   const fx = createFx();
   let view: StageView = { width: 360, height: 640 };
   let now = 0;
-  let s: Smithy = startSmithy();
+  let s: Smithy = startSmithy(0, kind);
   let losses = 0;
   let mode: 'forge' | 'roof' | 'knead' = 'forge';
   let modeAt = 0;
@@ -115,7 +129,7 @@ export function createForgeScene(
     switch (e.type) {
       case 'hail':
         say('moru.hail', 'moru', 2300);
-        ctx.teach?.('hail', { ...onView(FORGE.anvil), r: 48 });
+        ctx.teach?.(kind === 'tusk' ? 'hail' : `hail.${kind}`, { ...onView(lure), r: 48 });
         fx.ring('good', -3);
         break;
       case 'tell':
@@ -138,12 +152,38 @@ export function createForgeScene(
       case 'clang':
         stop(120);
         jolt(12);
-        hopAt = now;
-        fx.ring('bell', -2);
+        if (kind === 'scale') fx.ring('splash', -2);
+        else {
+          hopAt = now;
+          fx.ring('bell', -2);
+        }
         fx.ring('crack', 2);
-        fx.wave(FORGE.anvil, 74, '#ffe066', 9);
+        fx.wave(lure, 74, '#ffe066', 9);
         fx.burst(e, '#ffd43b', 12, 250, 7, true);
         hint('tip.hit', 2500, s.soul);
+        break;
+      case 'lash':
+        fx.ring('throw', 5);
+        break;
+      case 'burnt':
+        stop(60);
+        jolt(6);
+        fx.ring('sizzle', 4);
+        say('soul.burnt', 'soul', 1100);
+        fx.burst(e, '#ff922b', 10, 200, 5);
+        break;
+      case 'pour':
+        fx.ring('splash', 4);
+        break;
+      case 'steam':
+        fx.ring('sizzle', -2);
+        say('soul.steam', 'soul', 1000);
+        for (const i of [-1, 0, 1]) fx.cloud({ x: e.x + i * 16, y: e.y - 8 }, 18);
+        break;
+      case 'slip':
+        fx.ring('bubble', -2);
+        fx.splash(e, 0.8);
+        say('moru.slip', 'moru', 2000);
         break;
       case 'dent':
         stop(e.heavy ? 70 : 20);
@@ -282,7 +322,7 @@ export function createForgeScene(
     if (finishedAt !== null) {
       if (now - finishedAt > DONE_MS && !done) {
         done = true;
-        ctx.finish({ losses });
+        ctx.finish({ losses, won: true });
       }
       return;
     }
@@ -367,13 +407,27 @@ export function createForgeScene(
         shadow(g, soul.x, soul.y + 14, 30);
         disc(g, soul.x, soul.y + 6, 38 + Math.sin(now / 120) * 4, 'rgba(255,224,102,0.28)');
       }
-      drawPancake(g, soul.x, soul.y + 6 - hop, now);
+      drawPancake(g, soul.x, soul.y + 6 - hop, now, kind);
       return;
     }
-    const fast = ['charge', 'tipGo', 'doorGo'].includes(soul.does);
+    const fast = ['charge', 'zip', 'tipGo', 'doorGo'].includes(soul.does);
     const aims = ['aim', 'tipAim', 'doorAim'].includes(soul.does);
     const q = aims ? (s.t - soul.at) / (soul.until - soul.at) : 0;
-    drawGhost(g, soul.x, soul.y - (soul.does === 'stuck' ? 6 : 0), now, {
+    // 두꺼비는 폴짝폴짝 다닌다
+    const leap =
+      kind === 'tongue' && ['roam', 'sidle', 'tipWalk', 'doorWalk'].includes(soul.does)
+        ? Math.abs(Math.sin(now / 150)) * 11
+        : 0;
+    if (s.lash)
+      drawLash(
+        g,
+        s.lash,
+        { x: soul.x + Math.cos(soul.dir) * 12, y: soul.y + 2 },
+        now,
+        soul.does === 'zip',
+      );
+    drawGhost(g, soul.x, soul.y - leap - (soul.does === 'stuck' ? 6 : 0), now, {
+      kind,
       tall: tallOf(soul.flat),
       dir: soul.does === 'stuck' && Math.sin(now / 70) > 0 ? Math.PI - soul.dir : soul.dir,
       mood:
@@ -393,32 +447,35 @@ export function createForgeScene(
     });
   }
 
+  const hailing = () =>
+    word?.who === 'moru' && word.text === label('moru.hail') && now < word.until;
   function drawForge(g: Ctx) {
     const { soul } = s;
     drawFloor(g);
     drawDoor(g, s.cracks, s.over === 'lost');
-    drawWindow(g, now, ['aim', 'charge'].includes(soul.does));
+    drawWindow(g, now, ['aim', 'charge', 'lash', 'pour'].includes(soul.does));
     drawPuddle(g, s.wet - s.t, now);
     if (soul.does === 'aim') drawPath(g, s, Math.min(1, (s.t - soul.at) / (soul.until - soul.at)));
     if (soul.does === 'doorAim') drawPath(g, s, Math.min(1, (s.t - soul.at) / GHOST.tell.door));
+    if (s.pour) drawPour(g, s.pour, s.t, now);
     fx.under(g);
-    drawHearth(g, now);
+    const call = hailing() || !told.has('tip.hit');
+    drawHearth(g, now, call && kind === 'scale');
     drawTub(g, s.tipped.has('tub'));
     drawShelf(g, s.tipped.has('rack'));
     const hq = (now - hopAt) / 420;
-    const hail = word?.who === 'moru' && word.text === label('moru.hail') && now < word.until;
     const rows = [
       {
         y: FORGE.anvil.y,
         draw: () =>
-          drawAnvil(g, now, hq < 1 ? Math.sin(hq * Math.PI) * 30 : 0, hail || !told.has('tip.hit')),
+          drawAnvil(g, now, hq < 1 ? Math.sin(hq * Math.PI) * 30 : 0, call && kind !== 'scale'),
       },
       { y: soul.y, draw: () => drawSoul(g) },
       { y: s.me.y, draw: () => drawMe(g) },
     ].sort((a, b) => a.y - b.y);
     if (s.over !== 'lost') {
       const b = Math.max(0, 1 - (now - bumpAt) / 300);
-      drawMoru(g, now, b, hail);
+      drawMoru(g, now, b, hailing());
     }
     for (const t of s.tools) drawTool(g, t);
     for (const r of rows) r.draw();
@@ -474,7 +531,7 @@ export function createForgeScene(
         controls.take();
         if (now - modeAt > ROOF_MS || skip) {
           losses++;
-          s = startSmithy(losses);
+          s = startSmithy(losses, kind);
           s.hailed = true;
           turn('forge');
           say('moru.again', 'moru', 2600);
@@ -490,7 +547,7 @@ export function createForgeScene(
       g.fillStyle = '#1b1418';
       g.fillRect(0, 0, view.width, view.height);
       if (mode === 'roof') {
-        drawRoof(g, view.width, view.height, now - modeAt, now);
+        drawRoof(g, view.width, view.height, now - modeAt, now, kind);
         return;
       }
       const o = at0();
@@ -501,7 +558,7 @@ export function createForgeScene(
       if (mode === 'forge') drawForge(g);
       else {
         const end = finishedAt === null ? 0 : Math.min(1, (now - finishedAt) / DONE_MS + 0.01);
-        drawKnead(g, knead!, now, end, controls.touch ? null : ARROWS[knead!.spot]!);
+        drawKnead(g, knead!, now, end, controls.touch ? null : ARROWS[knead!.spot]!, hand);
         fx.over(g);
         if (end > 0) {
           shout(g, label('forged'), 180, 200, 30, '#ffe8a3');
@@ -530,7 +587,7 @@ export function createForgeScene(
         g.globalAlpha = 1;
       }
     },
-    currentResult: () => ({ losses }),
+    currentResult: () => ({ losses, won: finishedAt !== null }),
     inspect: () => ({
       mode,
       t: s.t,
@@ -540,6 +597,9 @@ export function createForgeScene(
       me: { ...s.me },
       soul: { ...s.soul },
       tools: s.tools.length,
+      kind,
+      lash: s.lash && { ...s.lash },
+      pour: s.pour && { ...s.pour },
       knead: knead && {
         spot: knead.spot,
         done: knead.done,

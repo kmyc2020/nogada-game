@@ -42,6 +42,7 @@ import {
 } from '../../core/repair';
 import { hoursLeftOf } from '../../core/time';
 import { facilityBatch } from '../../core/workshop';
+import { soulIn } from '../../core/soulGear';
 import type { GameState } from '../../core/state';
 import type { AlloyDef, Effect, GameData, ToolDef } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -64,6 +65,7 @@ import {
 import { Awaken } from './awaken';
 import { Fuse, Paths } from './paths';
 import { Forge, shapedName } from './forge';
+import { RestlessSouls, Souls } from './soul';
 import { Gems, gemText, gemTools } from './gems';
 import { isWorkMade, Needs, Shelves, Supplies } from './tools';
 
@@ -109,6 +111,7 @@ export function SmithWindow({ state, data }: WindowProps) {
   return (
     <>
       <QuickRepair state={state} data={data} />
+      {tab === 'slot.weapon' && <RestlessSouls state={state} data={data} />}
       <Tabs
         tabs={[
           { id: 'slot.weapon', emoji: '🗡️', label: ts.tabs.weapon },
@@ -459,6 +462,7 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
   const power = gearPower(data, tool, plus, quality, own);
   const trait = traitOf(state, data, tool.id);
   const alloy = alloyOf(state, data, tool.id);
+  const soul = soulIn(state, data, tool.id);
   const price = toolPrice(state, data, tool);
   const next = owned ? upgradeCost(state, data, tool, plus) : null;
   // 다 두드린 뒤에는 해 조각이 있을 때만
@@ -522,6 +526,11 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             {pairOf(data, gemsIn(state, tool.id))?.pair.name}
           </Chip>
         )}
+        {soul && (
+          <Chip tone="good" testId="gear-soul">
+            {soul.emoji} {soul.name}
+          </Chip>
+        )}
         {alloy && (
           <Chip testId="gear-alloy">
             {alloy.emoji} {alloy.name}
@@ -581,6 +590,9 @@ function GearPanel({ tool, state, data }: { tool: ToolDef; state: GameState; dat
             <p class="muted small center" data-testid="gear-block">
               {ts.blocks[upBlock] ?? text.reject[upBlock]}
             </p>
+          )}
+          {tool.slot === data.gear.forge.slot && (
+            <Souls key={`soul.${tool.id}`} tool={tool} state={state} data={data} onDone={hammer} />
           )}
           {tool.slot === data.gear.forge.slot && (
             <Paths tool={tool} state={state} data={data} onDone={hammer} />
