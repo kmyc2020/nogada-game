@@ -35,6 +35,7 @@ export { mishapMinigame } from './mishap';
 export { rodMinigame } from './rod';
 export { selfMinigame } from './self';
 export { sledMinigame } from './sled';
+export { ridgeMinigame } from './ridge';
 export { bragMinigame } from './brag';
 export { priceMinigame } from './rival/priceScene';
 export { flickMinigame } from './flick';
