@@ -211,7 +211,7 @@ export function createBodied(id: BodyId, host: BodiedHost) {
       told.add(id);
       hintAt ||= at;
       if (at - hintAt > HINT_MS) hintAt = null;
-      else textAt(g, bodyHints[id], me.x, me.y - 46, 15, '#fff3bf');
+      else textAt(g, bodyHints[id], me.x, me.y - 46, 15, '#7a3e0c');
     },
     /** 바뀐 몸의 나 */
     wear(g: Ctx, figure: () => void, at: number) {
