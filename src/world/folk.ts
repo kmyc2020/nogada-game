@@ -35,6 +35,8 @@ export interface FolkView {
   /** 동굴 앞에 매달린 박쥐, 강 밑을 맴도는 빛 */
   bat: boolean;
   smelt: boolean;
+  /** 몸이 뒤바뀐 채 능선에서 내려온 눈거인 */
+  giant: boolean;
   /** 썰매 터 앞의 눈사람. 아직 안 내려가 봤으면 null */
   snowman: SnowmanLook | null;
   /** 막둥이가 다녀온 뒤의 나루(M9-113). 아직 안 갔으면 null */
@@ -278,6 +280,54 @@ function perched(g: Ctx, x: number, y: number, awake: boolean, now: number) {
   g.lineTo(0, 19.5);
   g.fill();
   g.restore();
+}
+
+/** 머리를 맨 밑에 깔고 쌓인 눈거인. 눈만 나를 따라온다 */
+function mixedGiant(g: Ctx, x: number, y: number, toHero: number, now: number) {
+  const sway = Math.sin(now / 620) * 1.2;
+  shadow(g, x, y + 1, 20);
+  const ball = (dx: number, dy: number, r: number) => {
+    dot(g, '#7f9cc4', x + dx, y + dy, r + 1.4);
+    dot(g, '#ffffff', x + dx, y + dy, r);
+    dot(g, '#dfe9f5', x + dx + r * 0.2, y + dy + r * 0.4, r * 0.7, r * 0.45);
+  };
+  ball(0, -11, 12);
+  const look = Math.max(-1, Math.min(1, toHero / 60)) * 1.8;
+  for (const s of [-1, 1]) dot(g, '#2f3640', x + s * 4.6 + look, y - 12, 1.8);
+  g.strokeStyle = '#2f3640';
+  g.lineWidth = 1.8;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    g.moveTo(x + s * 7.5, y - 17);
+    g.lineTo(x + s * 2.6, y - 15.5);
+  }
+  g.stroke();
+  g.fillStyle = '#ef8432';
+  g.beginPath();
+  g.moveTo(x - 2 + look, y - 9);
+  g.lineTo(x + 2 + look, y - 9);
+  g.lineTo(x + look * 2, y - 4.5);
+  g.fill();
+  ball(sway * 0.5, -36, 17);
+  for (const s of [-1, 1]) dot(g, '#8a5a34', x + s * 7 + sway * 0.5, y - 23, 5.5, 3.6);
+  // 배는 맨 위에. 팔도 거기 붙어 있다
+  g.strokeStyle = '#6b4a32';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    g.moveTo(x + s * 11 + sway, y - 62);
+    g.lineTo(x + s * 25 + sway, y - 70 + Math.sin(now / 300 + s) * 3);
+  }
+  g.stroke();
+  ball(sway, -61, 13.5);
+  g.strokeStyle = '#d9480f';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(x - 9 + sway, y - 69);
+  g.quadraticCurveTo(x + sway, y - 65, x + 9 + sway, y - 69);
+  g.stroke();
+  for (const dy of [-61, -55]) dot(g, '#2f3640', x + sway, y + dy, 1.6);
 }
 
 /** 언 강 밑을 천천히 도는 큰 빙어의 빛 */
@@ -631,6 +681,10 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX, hero
   if (v.smelt) {
     const [x, y] = riverData.seat;
     out.push({ y: y - 30, draw: () => underlight(g, x + 26, y - 6, now) });
+  }
+  if (v.giant) {
+    const [x, y] = riverData.ridge.seat;
+    out.push({ y, draw: () => mixedGiant(g, x, y, heroX - x, now) });
   }
   if (v.snowman) {
     const [x, y] = sledData.snowman;

@@ -3986,6 +3986,7 @@ export const placeWindowSchema = z.strictObject({
     'spa',
     'river',
     'icecave',
+    'ridge',
     'sled',
     'rod',
     'ring',
@@ -4034,6 +4035,8 @@ export const placeSchema = z.strictObject({
       'ice',
       // 얼음 동굴의 입
       'icecave',
+      // 눈보라 능선: 뾰족한 눈 봉우리
+      'ridge',
       // 눈 고개 썰매 터: 눈 더미와 세워 둔 썰매
       'sled',
       // 막둥이의 배: 모래에 걸친 배와 줄을 맨 두 기둥

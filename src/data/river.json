@@ -26,6 +26,19 @@
     ],
     "perch": [278, 176]
   },
+  "ridge": {
+    "place": "place.sol_ridge",
+    "gifts": [
+      "herb.pine_nut",
+      "ore.snow_silver",
+      "herb.frost_moss",
+      "gem.star_amethyst",
+      "herb.deodeok",
+      "ore.silver",
+      "gem.jade"
+    ],
+    "seat": [690, 316]
+  },
   "smelt": {
     "gifts": [
       "gem.pearl",

@@ -3,7 +3,15 @@ import { getGameData } from '../data';
 import { riverData, type IceSite, type RiverRoom } from '../data/river';
 import { flickFoes } from './flick';
 import { reduce } from './reducer';
-import { batFriend, bearFriend, smeltFriend, riverFish, riverOpen, riverTold } from './river';
+import {
+  batFriend,
+  bearFriend,
+  giantFriend,
+  smeltFriend,
+  riverFish,
+  riverOpen,
+  riverTold,
+} from './river';
 import { riverKit } from './riverKit';
 import { makeSaveFile, readSaveText, saveFileToJson } from './save';
 import { createInitialState, type GameState } from './state';
@@ -91,4 +99,24 @@ it('얼음 동굴도 차례로 열리고, 곰과 박쥐를 다 이겨야 큰 빙
   expect(count(go(end.state, 'smelt', 0).state, gift)).toBe(count(end.state, gift));
   s = reduce(end.state, { type: 'day/sleep' }, data).state;
   expect(riverFish(s, 'cave')).not.toBeNull();
+});
+
+it('눈보라 능선은 무기 없이도 차례로 열리고, 눈거인은 다음 날부터 하루 하나씩 준다', () => {
+  const go = (s: GameState, room: RiverRoom) =>
+    reduce(s, { type: 'river/won', site: 'ridge', room }, data);
+  let s = arrive();
+  expect(go(s, 2).state).toEqual(s);
+  s = go(go(s, 0).state, 1).state;
+  expect(giantFriend(s)).toBe(false);
+  s = go(s, 2).state;
+  expect([giantFriend(s), riverFish(s, 'ridge'), riverOpen(s, 0, 'smelt')]).toEqual([
+    true,
+    null,
+    false,
+  ]);
+  s = reduce(s, { type: 'day/sleep' }, data).state;
+  const gift = riverFish(s, 'ridge')!;
+  const end = go(s, 2);
+  expect(end.events).toContainEqual({ type: 'river/prize', first: false, item: gift, full: false });
+  expect(riverFish(end.state, 'ridge')).toBeNull();
 });

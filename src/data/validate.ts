@@ -624,12 +624,22 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         gifts: z.array(z.string()).min(1),
         perch: z.tuple([z.number(), z.number()]),
       }),
+      ridge: z.strictObject({
+        place: z.string(),
+        gifts: z.array(z.string()).min(1),
+        seat: z.tuple([z.number(), z.number()]),
+      }),
       smelt: z.strictObject({ gifts: z.array(z.string()).min(1) }),
     })
     .safeParse(riverData);
   if (!river.success) push('river.json', '', river.error.message);
   if (!regionById[riverData.region]) push('river.json', 'region', '없는 지역입니다');
-  for (const id of [...riverData.fish, ...riverData.cave.gifts, ...riverData.smelt.gifts])
+  for (const id of [
+    ...riverData.fish,
+    ...riverData.cave.gifts,
+    ...riverData.ridge.gifts,
+    ...riverData.smelt.gifts,
+  ])
     if (!itemById[id]) push('river.json', 'gifts', `없는 물건입니다: ${id}`);
 
   const sled = z
@@ -1360,7 +1370,7 @@ export function validateGameData(raw: RawGameData): ValidationResult {
         return;
       }
       // 온천과 언 강과 썰매 터는 그 숲이 열리면 함께 열린다
-      if (['field', 'spa', 'river', 'icecave', 'sled'].includes(type)) {
+      if (['field', 'spa', 'river', 'icecave', 'ridge', 'sled'].includes(type)) {
         // 숲은 두 마을에서 드나들 수 있다. 이 마을로 난 길이 있으면 된다
         const field = fieldById[site ?? ''];
         if (!field) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);

@@ -1237,6 +1237,43 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'ridge': {
+      // 눈보라 능선: 뾰족한 봉우리와 비스듬히 오르는 길, 꼭대기에서 날리는 눈
+      const k = a.h / 114;
+      const face = (c: string, ...p: number[]) => {
+        g.fillStyle = c;
+        g.beginPath();
+        for (let i = 0; i < p.length; i += 2) g.lineTo(cx + p[i]!, bottom + p[i + 1]! * k);
+        g.fill();
+      };
+      face('#8ea9cc', -29, 2, -17, -44, -9, -62, 1, -112, 10, -72, 19, -48, 29, 2);
+      face('#dfeaf6', -29, 2, -17, -44, -9, -62, 1, -112, 3, -70, -3, -40, 2, 2);
+      face('#ffffff', -13, -53, -9, -62, 1, -112, 10, -72, 14, -61, 7, -66, 2, -56, -5, -64);
+      g.strokeStyle = '#f7fbff';
+      g.lineWidth = 5;
+      g.lineCap = g.lineJoin = 'round';
+      g.beginPath();
+      for (const [x, y] of [
+        [0, 1],
+        [13, -14],
+        [-12, -30],
+        [9, -46],
+        [-3, -58],
+      ] as const)
+        g.lineTo(cx + x, bottom + y * k);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      for (let i = 0; i < 4; i++) {
+        const q = (now / 1500 + i / 4) % 1;
+        const y = bottom - 106 * k + i * 6 + Math.sin(q * 6 + i) * 2;
+        g.moveTo(cx + 4 + q * 26, y);
+        g.lineTo(cx + 12 + q * 28, y - 2);
+      }
+      g.stroke();
+      break;
+    }
     case 'icecave': {
       // 얼음 동굴의 입: 푸른 얼음 바위, 캄캄한 속, 처마의 고드름
       const top = a.y;

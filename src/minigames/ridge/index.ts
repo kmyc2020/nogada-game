@@ -3,6 +3,7 @@
  * 규칙은 ball.ts·giant.ts, 그림은 art.ts. 지시서는 docs/design/jobs/ridge.md
  */
 import { setOverPlace } from '../../audio/cue';
+import type { Pup } from '../../core/duelMate';
 import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
@@ -52,6 +53,8 @@ export interface RidgePlan {
   /** 몇째 방부터 */
   from: RidgeRoom;
   seed: string;
+  /** 곁에서 뛰는 강아지의 모습 */
+  pup?: Pup;
 }
 export interface RidgeResult {
   ms: number;
@@ -61,6 +64,8 @@ export interface RidgeResult {
   /** 가장 컸을 때의 반지름 */
   best: number;
   won: boolean;
+  /** 이번에 넘은 방의 수 */
+  passed: number;
 }
 type Phase = 'roll' | 'through' | 'end';
 const THROUGH_MS = 1300;
@@ -125,6 +130,7 @@ export function createRidgeScene(
     eaten: eaten + s.eaten,
     best: Math.round(Math.max(best, s.best)),
     won,
+    passed: s.room - plan.from + (s.over ? 1 : 0),
   });
   const finish = () => {
     if (done) return;
@@ -457,7 +463,11 @@ export function createRidgeScene(
     things.push({
       y: pup.y,
       draw: () =>
-        drawPup(g, 'pup', pup.x, pup.y, now, { k: 0.3, face: pup.face, moving: pup.moving }),
+        drawPup(g, plan.pup ?? 'pup', pup.x, pup.y, now, {
+          k: 0.3,
+          face: pup.face,
+          moving: pup.moving,
+        }),
     });
     if (b) {
       if (b.on.length) things.push({ y: b.y + 30, draw: () => drawGiant(g, s, b, now) });

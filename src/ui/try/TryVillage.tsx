@@ -108,6 +108,23 @@ const riverTry = (won: boolean, cave = won): Preset => ({
   },
 });
 
+/** 눈보라 능선 어귀. done이면 눈거인을 이긴 다음 날 */
+const peakTry = (done: boolean): Preset => ({
+  place: riverData.ridge.place,
+  prepare(s, data) {
+    s.player.gradeId = 'grade.g5';
+    s.player.regionId = riverData.region;
+    s.self.xp = xpForLevel(data, 40);
+    addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 20), locked: true });
+    s.pets.with = s.pets.owned.map((p) => p.no);
+    if (!done) return;
+    for (const r of RIVER_ROOMS) {
+      s.stats[riverMarks.wonKey(r, 'ridge')] = 1;
+      s.stats[riverMarks.toldKey(r, 'ridge')] = 1;
+    }
+  },
+});
+
 /** 썰매 터 앞. done이면 머리에 넷을 얹고 내려온 뒤 */
 const hillTry = (done: boolean): Preset => ({
   place: sledData.place,
@@ -369,6 +386,9 @@ const PRESETS: Record<string, Preset> = {
   'river.bear': riverTry(true),
   // 얼음 동굴(M9-62 나)
   icecave: riverTry(false, true),
+  // 눈보라 능선(M9-64 나). peak.after는 눈거인을 이긴 다음 날
+  peak: peakTry(false),
+  'peak.after': peakTry(true),
   // 어부네 막둥이(M9-113 나): 낚싯바늘을 쓰는 아이. kid.after는 다 낚고 온 다음
   kid: kidTry(false),
   'kid.after': kidTry(true),

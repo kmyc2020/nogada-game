@@ -86,6 +86,6 @@ describe('눈보라 능선의 그림', () => {
       scene.update(16.7, input, i * 16.7);
       if (i % 3 === 0) scene.render(g, { width, height } as never);
     }
-    expect(end).toMatchObject({ won: true });
+    expect(end).toMatchObject({ won: true, passed: 3 });
   });
 });

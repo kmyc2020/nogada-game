@@ -1,4 +1,4 @@
-/** 언 강(M9-61 나)과 얼음 동굴·큰 빙어(M9-62)의 이긴 기록. stats에만 적으니 저장 버전은 그대로다. 첫 화면에서도 부르니 가볍게 둔다 */
+/** 언 강(M9-61 나)과 얼음 동굴·큰 빙어(M9-62)·눈보라 능선(M9-64 나)의 이긴 기록. stats에만 적으니 저장 버전은 그대로다. 첫 화면에서도 부르니 가볍게 둔다 */
 import type { GameData } from '../data';
 import { riverData, type IceSite, type RiverJunk, type RiverRoom } from '../data/river';
 import { isUnlocked } from './progression';
@@ -21,6 +21,8 @@ export const riverOpen = (state: GameState, room: RiverRoom, site: IceSite = 'ri
 export const bearFriend = (state: GameState) => riverWins(state, 2) > 0;
 /** 박쥐가 동굴 앞에 매달려 잔다 */
 export const batFriend = (state: GameState) => riverWins(state, 2, 'cave') > 0;
+/** 눈거인이 제멋대로 쌓인 채 마을에 내려와 서 있다 */
+export const giantFriend = (state: GameState) => riverWins(state, 2, 'ridge') > 0;
 /** 큰 빙어의 빛이 강 밑을 돈다 */
 export const smeltFriend = (state: GameState) => riverWins(state, 0, 'smelt') > 0;
 /** 하루 한 번 겨루는 방 */

@@ -8,14 +8,14 @@
 
 ```
 본편과 더한 것 (1~22단계)          ✅ 끝
-새 놀이 스물셋                    ✅ 끝. 모두 게임에 들어감
-남은 것 서른일곱                   🔨 1번 하는 중
+새 놀이 스물넷                    ✅ 끝. 모두 게임에 들어감
+남은 것 서른일곱                   🔨 2번 하는 중
 ```
 
 ### 가. 얼음 고장과 달래
 
-1. 🔨 **눈보라 능선 맛보기**: 눈덩이에 올라타 굴려 적을 붙이며 키우기. 보스는 눈거인. **만들었고 해 보시는 중** · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=ridge) <!-- M9-64a, ICE 4.3 -->
-2. ⬜ **능선을 게임에 넣고, 큰 빙어의 마지막 고비 만들기** <!-- M9-62 -->
+1. ✅ **눈보라 능선**: 맛보기와 게임에 넣기까지 끝 <!-- M9-64a·b -->
+2. 🔨 **큰 빙어의 마지막 고비**: 삼켜진 뱃속을 간지럽혀 뒤집고, 흰 담비를 구해 나오기 <!-- M9-62d -->
 3. ⬜ **새로 짠 첫 한 시간**: 달래와 함께하는 일 열 가지로 정이 들기 <!-- M9-76 -->
 4. ⬜ **첫 이레에 네 사람 만나기**: 넉살·솔깃·하늬·콩알 <!-- M9-92 -->
 5. ⬜ **달래가 사라지는 아침** <!-- M9-65 -->
@@ -77,7 +77,7 @@
 
 ---
 
-## 끝난 것: 새 놀이 스물셋 (모두 게임에 있음)
+## 끝난 것: 새 놀이 스물넷 (모두 게임에 있음)
 
 <details>
 <summary>눌러서 펼치기: 어디서 나오는지와 바로 해 보는 주소</summary>
@@ -107,6 +107,7 @@
 | 세 번 진화하는 나 | 레벨 100이 되면 집 거울 · [거울](https://kmyc2020.github.io/nogada-game/?try=mirror) · [진화한 칼로 싸우기](https://kmyc2020.github.io/nogada-game/?try=silver.boar) · [첫 판](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) · 둘째·셋째는 14번에서 |
 | 새 얼음 고장의 우두머리, 큰 빙어 | 갈고리 곰과 메아리 박쥐를 다 이기면 솔재 '언 강' · [언 강](https://kmyc2020.github.io/nogada-game/?try=river.bear) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=ice.boss) · [둘째 고비부터](https://kmyc2020.github.io/nogada-game/?try=ice.boss.2) |
 | 얼음 동굴: 벽에 튕겨 쓸어버리고, 보스를 공처럼 튕기기 | 큰상인이 되면 솔재 '얼음 동굴' · [얼음 동굴](https://kmyc2020.github.io/nogada-game/?try=icecave) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=ice.cave) · [캄캄한 방](https://kmyc2020.github.io/nogada-game/?try=ice.cave.2) · [메아리 박쥐](https://kmyc2020.github.io/nogada-game/?try=ice.cave.3) |
+| 눈보라 능선: 눈덩이에 올라타 적을 붙이며 키우고, 눈거인의 몸을 빼앗기 | 큰상인이 되면 솔재 언덕 오른쪽 '눈보라 능선' · [마을에서](https://kmyc2020.github.io/nogada-game/?try=peak) · [바로 굴리기](https://kmyc2020.github.io/nogada-game/?try=ridge) |
 
 </details>
 

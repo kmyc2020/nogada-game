@@ -1921,11 +1921,12 @@
           "w": 38,
           "h": 101
         },
+        { "kind": "road", "x": 588, "y": 205, "w": 34, "h": 100 },
         {
           "kind": "road",
           "x": 360,
           "y": 268,
-          "w": 207,
+          "w": 262,
           "h": 38
         }
       ],
@@ -2416,6 +2417,15 @@
           }
         },
         {
+          "id": "place.sol_ridge",
+          "name": "눈보라 능선",
+          "emoji": "☃️",
+          "window": { "type": "ridge", "site": "field.snowpass" },
+          "at": [605, 224],
+          "art": { "kind": "ridge", "x": 582, "y": 116, "w": 44, "h": 90 },
+          "scene": { "back": "road", "wall": "#cfdcee", "shelf": [] }
+        },
+        {
           "id": "place.sol_waystone",
           "name": "이정표 돌",
           "emoji": "🗿",
@@ -2529,8 +2539,8 @@
         },
         {
           "kind": "pine",
-          "x": 602,
-          "y": 98
+          "x": 520,
+          "y": 96
         },
         {
           "kind": "pine",

@@ -17,7 +17,9 @@ import { smeltText } from '../smeltText';
 import { useSay, type WindowProps } from '../village/kit';
 
 const t = iceText.river;
-type Step = { site: IceSite; room: RiverRoom };
+/** 능선은 제 창(ridge.tsx)이 있다 */
+type Site = Exclude<IceSite, 'ridge'>;
+type Step = { site: Site; room: RiverRoom };
 /** 곳마다 다른 글. 나머지 글은 함께 쓴다 */
 const AT = {
   river: { text: iceText, how: 'ice', pic: '🐻', name: iceText.room, words: t.words },
@@ -30,7 +32,7 @@ const AT = {
     words: smeltText.words,
   },
 } as const;
-const steps = (site: IceSite): Step[] => RIVER_ROOMS.map((room) => ({ site, room }));
+const steps = (site: Site): Step[] => RIVER_ROOMS.map((room) => ({ site, room }));
 const HERE = {
   river: [...steps('river'), { site: 'smelt', room: 0 } as const],
   cave: steps('cave'),

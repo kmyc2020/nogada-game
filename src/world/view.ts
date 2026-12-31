@@ -59,7 +59,7 @@ import { evoShown } from '../core/evolve';
 import { bodyToday } from '../core/mealBody';
 import { isNeighborMet } from '../core/neighbors';
 import { riverData } from '../data/river';
-import { batFriend, bearFriend, riverJunk, smeltFriend } from '../core/river';
+import { batFriend, bearFriend, giantFriend, riverJunk, smeltFriend } from '../core/river';
 import { sledData } from '../data/sled';
 import { snowman } from '../core/sled';
 import { rodData } from '../data/rod';
@@ -317,6 +317,7 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
     case 'spa':
     case 'river':
     case 'icecave':
+    case 'ridge':
     case 'sled':
     case 'field':
       return data.fieldById[site!]!.unlock;
@@ -779,6 +780,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       bear: regionId === riverData.region && bearFriend(state) ? riverJunk(state.clock.day) : null,
       bat: regionId === riverData.region && batFriend(state),
       smelt: regionId === riverData.region && smeltFriend(state),
+      giant: regionId === riverData.region && giantFriend(state),
       snowman: regionId === sledData.region ? snowman(state) : null,
       dock: regionId === rodData.region ? dockLook(state) : null,
       rivals: rivalData.list
