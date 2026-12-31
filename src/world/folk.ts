@@ -5,6 +5,10 @@
 import { folkData } from '../data/folk';
 import { riverData, type RiverJunk } from '../data/river';
 import { sledData } from '../data/sled';
+import { CATCHES, rodData } from '../data/rod';
+import type { DockLook } from '../core/rod';
+import { drawCaught } from '../minigames/rod/catchArt';
+import { drawSweeper } from '../minigames/rod/wildArt';
 import type { SnowmanLook } from '../core/sled';
 import { drawHats } from '../minigames/sled/art';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
@@ -30,6 +34,8 @@ export interface FolkView {
   bear: RiverJunk | null;
   /** 썰매 터 앞의 눈사람. 아직 안 내려가 봤으면 null */
   snowman: SnowmanLook | null;
+  /** 막둥이가 다녀온 뒤의 나루(M9-113). 아직 안 갔으면 null */
+  dock: DockLook | null;
   /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
   rivals: readonly {
     id: string;
@@ -494,11 +500,42 @@ function picture(g: Ctx, mine: boolean) {
   g.restore();
 }
 
+/** 막둥이의 배에 맨 줄 둘. 낚은 것이 차례대로 제자리에 걸린다. 다 걸리면 깃발 */
+function catches(g: Ctx, bag: DockLook['bag'], now: number) {
+  const [x, y] = rodData.boat;
+  // 닭은 왼쪽 기둥 위에 올라앉는다
+  if (bag.includes('chicken')) drawCaught(g, 'chicken', x - 66, y - 53, now);
+  CATCHES.filter((id) => id !== 'chicken').forEach((id, i) => {
+    if (!bag.includes(id)) return;
+    const row = i < 6 ? 0 : 1;
+    const k = ((i % 6) + 0.5) / 6;
+    drawCaught(g, id, x - 63 + k * 126, y - 50 + row * 25 + Math.sin(k * Math.PI) * 5, now);
+  });
+  if (bag.length < CATCHES.length) return;
+  const wave = Math.sin(now / 260) * 2;
+  g.strokeStyle = '#6b4630';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(x + 66, y - 50);
+  g.lineTo(x + 66, y - 88);
+  g.stroke();
+  for (const [i, c] of ['#e0573a', '#f5b301', '#3f8f86'].entries()) {
+    g.fillStyle = c;
+    g.beginPath();
+    g.moveTo(x + 66, y - 88 + i * 8);
+    g.quadraticCurveTo(x + 50, y - 90 + i * 8 + wave, x + 32, y - 86 + i * 8 + wave);
+    g.lineTo(x + 32, y - 78 + i * 8 + wave);
+    g.quadraticCurveTo(x + 50, y - 82 + i * 8 + wave, x + 66, y - 80 + i * 8);
+    g.fill();
+  }
+}
+
 interface Env {
   now: number;
   lit: boolean;
   seasonId: string;
   heroX: number;
+  heroY: number;
 }
 export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: Env): Item[] {
   const winter = seasonId === 'season.winter';
@@ -516,6 +553,24 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
     const [x, y] = sledData.snowman;
     const look = v.snowman;
     out.push({ y, draw: () => snowman(g, x, y, look, now) });
+  }
+  if (v.dock) {
+    const { bag, sweeper } = v.dock;
+    // 배 바로 앞에
+    out.push({ y: rodData.boat[1] + 1, draw: () => catches(g, bag, now) });
+    if (sweeper) {
+      const [x, y] = rodData.sweeper;
+      const beat = (now % 1500) / 700;
+      out.push({
+        y,
+        draw: () =>
+          drawSweeper(g, { x, y }, now, {
+            walk: false,
+            stroke: beat < 1 ? beat : null,
+            dodge: null,
+          }),
+      });
+    }
   }
   for (const { at, made } of v.rivals) {
     const id = MADE[made - 1];
@@ -545,10 +600,14 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
 export function drawFolkNight(
   g: Ctx,
   v: FolkView,
-  words: { quiet: string; loud: string },
+  words: { quiet: string; loud: string; feet: string; swept: string },
   view: Rect,
-  { now, lit, heroX }: Env,
+  { now, lit, heroX, heroY }: Env,
 ): void {
+  // 비질하는 사람은 가까이 가면 한마디 한다
+  const [sx, sy] = rodData.sweeper;
+  if (v.dock?.sweeper && Math.hypot(heroX - sx, heroY - sy) < 90)
+    drawBubble(g, now % 9000 < 4500 ? words.feet : words.swept, sx, sy - 44, view);
   if (!v.manor || M.x > view.x + view.w || M.y > view.y + view.h || M.y + M.h < view.y) return;
   if (lit) {
     g.save();

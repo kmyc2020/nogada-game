@@ -778,6 +778,20 @@
           }
         },
         {
+          "id": "place.kidboat",
+          "name": "막둥이의 배",
+          "emoji": "🪝",
+          "window": { "type": "rod" },
+          "at": [690, 886],
+          "art": { "kind": "skiff", "x": 616, "y": 906, "w": 148, "h": 66 },
+          "scene": { "back": "sea", "wall": "#bfe0ea", "shelf": [] },
+          "keeper": {
+            "name": "막둥이",
+            "look": { "shirt": "#3f8f86", "hat": "none" },
+            "lines": ["…저거, 낚아도 돼요?", "길보다 지붕이 빨라요.", "안 낚이는 건 없어요."]
+          }
+        },
+        {
           "id": "place.breakwater",
           "name": "방파제 끝",
           "emoji": "🌊",

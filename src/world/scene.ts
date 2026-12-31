@@ -91,7 +91,7 @@ export interface WorldOptions {
   words: {
     hello: readonly string[];
     ouch: readonly string[];
-    folk: { quiet: string; loud: string };
+    folk: { quiet: string; loud: string; feet: string; swept: string };
   };
   /** 이웃(ID)이나 그 마을에서 몇째로 걷는 사람이 할 말(M9-40d). 뒤에 받는 글이라 아직이면 null이고 list에서 한다 */
   onSay?(who: string | number, list: readonly string[]): string | null;
@@ -1110,7 +1110,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (courtArt)
         items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
-    if (view.folk.manor || view.folk.bear || view.folk.snowman) {
+    if (view.folk.manor || view.folk.bear || view.folk.snowman || view.folk.dock) {
       askFolk(() => paused && draw());
       const { folk } = view;
       if (folkArt)
@@ -1120,6 +1120,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
             lit,
             seasonId: view.seasonId,
             heroX: me.x,
+            heroY: me.y,
           }),
         );
     }
@@ -1324,6 +1325,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       lit,
       seasonId: view.seasonId,
       heroX: me.x,
+      heroY: me.y,
     });
     folkArt?.drawForfeits(
       g,

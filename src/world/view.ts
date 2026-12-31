@@ -61,6 +61,8 @@ import { riverData } from '../data/river';
 import { bearFriend, riverJunk } from '../core/river';
 import { sledData } from '../data/sled';
 import { snowman } from '../core/sled';
+import { rodData } from '../data/rod';
+import { dockLook } from '../core/rod';
 import type { FolkView } from './folk';
 import { courtCalls, courtView, type CourtView } from '../core/court';
 import { feteOn, isBirthday } from '../core/fete';
@@ -294,6 +296,8 @@ export function placeUnlock(data: GameData, place: Place): Condition | null {
       return { grade: data.exams.grade };
     case 'cart':
       return data.fieldById['field.bamboo']!.unlock;
+    case 'rod':
+      return data.neighborById[rodData.neighbor]!.unlock;
     case 'watch':
       return { grade: data.watch.grade };
     case 'shop':
@@ -768,6 +772,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
       tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
       bear: regionId === riverData.region && bearFriend(state) ? riverJunk(state.clock.day) : null,
       snowman: regionId === sledData.region ? snowman(state) : null,
+      dock: regionId === rodData.region ? dockLook(state) : null,
       rivals: rivalData.list
         .filter((r) => data.neighborById[r.id]?.region === regionId)
         .map(({ id, at, record }) => ({

@@ -1,31 +1,49 @@
-/** M9-113: 낚싯바늘 첫 판. 바늘을 던져 줄이 나가고, 끝나면 한 장면만 다시 할 수 있다 */
+/** 막둥이의 배(M9-113 나): 낚시에 익으면 열리고, 그만둔 장면부터 이어지고, 낚은 것이 남는다. 판의 셈은 단위 시험이 본다 */
 import { expect, test, type Page } from '@playwright/test';
+import { openPanel, setup } from './helpers';
 
-interface Seen {
-  no: number;
-  stage: string | null;
-  bag: string[];
-}
-const look = (page: Page) =>
-  page.evaluate(
-    () => (window.__nogadaTest?.minigame.inspect() ?? null) as unknown,
-  ) as Promise<Seen | null>;
+const playing = (page: Page) =>
+  expect.poll(() => page.evaluate(() => !!window.__nogadaTest?.minigame.inspect?.())).toBe(true);
+const stat = (page: Page, key: string) =>
+  page.evaluate((k) => window.__nogadaTest!.getState().stats[k] ?? 0, key);
 
-test('바늘로 하나 낚고, 결과에서 한 장면만 다시 한다', async ({ page }) => {
-  await page.goto('./?test=1&how=0&try=rod.2');
-  await expect.poll(async () => (await look(page))?.no).toBe(2);
-  await page.keyboard.press('KeyQ');
-  await expect.poll(async () => (await look(page))!.stage).not.toBeNull();
-  await page.evaluate(() =>
-    window.__nogadaTest!.minigame.finish({
-      ms: 60_000,
-      bag: ['key', 'lid'],
-      casts: 7,
-      hats: 2,
-      at: 4,
-    }),
-  );
-  await expect(page.getByTestId('try-result')).toContainText('60초');
-  await page.getByTestId('try-from-3').click();
-  await expect.poll(async () => (await look(page))?.no).toBe(3);
+test('막둥이의 배: 멈춘 장면부터 이어지고, 끝까지 가면 장면을 골라 다시 한다', async ({ page }) => {
+  await openPanel(page, 'map', 'test=1&how=0');
+  await setup(page, {});
+  await page.getByTestId('go-place.kidboat').click();
+  await expect(page.getByTestId('place-locked')).toBeVisible();
+  await page.evaluate(() => {
+    const api = window.__nogadaTest!;
+    const s = structuredClone(api.getState());
+    s.stats['rounds.job.fishing'] = 5;
+    api.replaceState(s);
+  });
+
+  await page.getByTestId('rod-go').click();
+  await playing(page);
+  await page.getByTestId('play-pause').click();
+  await page.getByTestId('play-finish').click();
+  await expect(page.getByTestId('rod-go')).toBeVisible();
+  expect(await stat(page, 'rod.done')).toBe(0);
+
+  const end = (at: number, ended: boolean, bag: string[]) =>
+    page.evaluate(
+      (r) => window.__nogadaTest!.minigame.finish({ ms: 9000, casts: 9, hats: 0, ...r }),
+      {
+        at,
+        ended,
+        bag,
+      },
+    );
+  await page.getByTestId('rod-go').click();
+  await playing(page);
+  await end(2, false, ['fan']);
+  await expect(page.getByTestId('rod-go')).toContainText('소굴부터');
+  await page.getByTestId('rod-go').click();
+  await playing(page);
+  await end(4, true, ['key', 'candy']);
+  await expect(page.getByTestId('rod-end')).toContainText('2가지');
+  await expect(page.getByTestId('rod-count')).toContainText('3 / 13');
+  await expect(page.getByTestId('rod-part-3')).toBeVisible();
+  expect(await stat(page, 'rod.done')).toBe(1);
 });

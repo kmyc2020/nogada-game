@@ -4,6 +4,7 @@
  */
 import type { SpaFoe } from '../data/flick';
 import type { RiverRoom } from '../data/river';
+import type { CatchId, RodPart } from '../data/rod';
 import type { HatKind } from '../data/sled';
 import type { CartReport } from './cart';
 import type { FeastPlan } from './feast';
@@ -133,6 +134,8 @@ export type Action =
   /** 눈 고개 썰매(M9-63). 끝까지 내려간 것만 적는다 */
   | { type: 'sled/start' }
   | { type: 'sled/landed'; bumps: number; hats: HatKind[] }
+  /** 막둥이의 하루(M9-113)에서 돌아왔다. at = 닿은 장면, ended = 그만두지 않고 마쳤다 */
+  | { type: 'rod/back'; at: RodPart; ended: boolean; bag: CatchId[] }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */

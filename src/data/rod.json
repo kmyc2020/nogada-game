@@ -1,0 +1,16 @@
+{
+  "region": "region.mulbitnaru",
+  "place": "place.kidboat",
+  "neighbor": "neighbor.noeul",
+  "finds": [
+    "sea.conch",
+    "junk.old_sandal",
+    "sea.urchin",
+    "junk.driftwood",
+    "sea.abalone",
+    "sea.seaweed",
+    "gem.jade"
+  ],
+  "boat": [690, 960],
+  "sweeper": [566, 898]
+}

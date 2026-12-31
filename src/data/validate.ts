@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { flickData } from './flick';
 import { riverData } from './river';
+import { rodData } from './rod';
 import { sledData } from './sled';
 import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
 import { rivalData } from './rivals';
@@ -638,6 +639,24 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (!regionById[sledData.region]) push('sled.json', 'region', '없는 지역입니다');
   sledData.finds.forEach((id, i) => {
     if (!itemById[id]) push('sled.json', `finds[${i}]`, `없는 물건입니다: ${id}`);
+  });
+
+  const rod = z
+    .strictObject({
+      region: z.string(),
+      place: z.string(),
+      neighbor: z.string(),
+      finds: z.array(z.string()).min(1),
+      boat: z.tuple([z.number(), z.number()]),
+      sweeper: z.tuple([z.number(), z.number()]),
+    })
+    .safeParse(rodData);
+  if (!rod.success) push('rod.json', '', rod.error.message);
+  if (!regionById[rodData.region]) push('rod.json', 'region', '없는 지역입니다');
+  if (!neighbors.people.some((n) => n.id === rodData.neighbor))
+    push('rod.json', 'neighbor', '없는 이웃입니다');
+  rodData.finds.forEach((id, i) => {
+    if (!itemById[id]) push('rod.json', `finds[${i}]`, `없는 물건입니다: ${id}`);
   });
 
   const gradeById = indexById(grades, FILE_NAMES.grades, (i) => `[${i}].id`, issues);

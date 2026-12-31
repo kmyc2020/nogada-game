@@ -4,6 +4,7 @@
  */
 import { createRng } from '../../core/rng';
 import type { Ctx } from '../../gfx/figure';
+import type { CatchId, RodPart } from '../../data/rod';
 import { defineMinigame } from '../engine/host';
 import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
 import type { RodInput } from './hook';
@@ -13,7 +14,7 @@ import { createBroomScene } from './broomScene';
 import { createDenScene } from './denScene';
 import { createRoofScene } from './roofScene';
 
-export type PartNo = 1 | 2 | 3 | 4;
+export type PartNo = RodPart;
 export interface RodPlan {
   seed: string;
   from: PartNo;
@@ -23,18 +24,20 @@ export interface RodPlan {
 export interface RodResult {
   ms: number;
   /** 낚은 것들 */
-  bag: string[];
+  bag: CatchId[];
   casts: number;
   /** 모자를 노린 수 */
   hats: number;
   /** 어디까지 갔나 */
   at: PartNo;
+  /** 그만두지 않고 마쳤나 */
+  ended: boolean;
 }
 
 export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Scene<RodResult> {
   const kit = createKit(ctx);
   const rng = createRng(plan.seed, plan.from);
-  const bag = new Set<string>();
+  const bag = new Set<CatchId>();
   let casts = 0;
   let hats = 0;
   let over = false;
@@ -55,10 +58,11 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
   }
   const result = (): RodResult => ({
     ms: Math.round(kit.now),
-    bag: [...bag, ...((part.peek().bag as string[] | undefined) ?? [])],
+    bag: [...bag, ...((part.peek().bag as CatchId[] | undefined) ?? [])],
     casts: casts + part.hook.casts,
     hats,
     at: no,
+    ended: over,
   });
   let kept: Partial<RodInput> = {};
   function update(dt: number, input: InputFrame, now: number) {
@@ -76,7 +80,7 @@ export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Sce
     part.step({ ...next, ...kept }, dt);
     kept = {};
     if (!part.done) return;
-    for (const id of (part.peek().bag as string[] | undefined) ?? []) bag.add(id);
+    for (const id of (part.peek().bag as CatchId[] | undefined) ?? []) bag.add(id);
     casts += part.hook.casts;
     hats += (part.peek().tries as number | undefined) ?? 0;
     if (no < 4 && !plan.only) {

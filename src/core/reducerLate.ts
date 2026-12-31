@@ -3,6 +3,7 @@
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
 import { canRiver, riverFish, riverMarks, riverWins } from './river';
+import { canRod, goodBag, packBag, rodAt, rodBag, rodDone, rodFind, rodMarks } from './rod';
 import { canSled, goodHats, packHats, sledBest, sledFind, sledMarks, sledRides } from './sled';
 import { canFlick, flickFoes, flickPrize, flickStones } from './flick';
 import { winTogether } from './nod';
@@ -1295,6 +1296,29 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       draft.stats[sledMarks.DAILY] = draft.clock.day;
     }
     ctx.emit({ type: 'sled/prize', item: full ? null : item, full, best, first: rides === 0 });
+  },
+  'rod/back': (draft, { at, ended, bag }, ctx) => {
+    if (!canRod(ctx.before, ctx.data) || ![1, 2, 3, 4].includes(at) || !goodBag(bag))
+      return ctx.reject('nothing-here');
+    const had = rodBag(ctx.before);
+    const done = rodDone(ctx.before);
+    draft.stats[rodMarks.BAG] = packBag([...had, ...bag]);
+    const home = ended && at === 4;
+    if (home) draft.stats[rodMarks.DONE] = done + 1;
+    else if (!done) draft.stats[rodMarks.AT] = Math.max(at, rodAt(ctx.before));
+    const item = ended ? rodFind(ctx.before) : null;
+    const full = !!item && !canStore(draft, ctx.data, item, 1);
+    if (item && !full) {
+      addToInventory(draft.inventory, item, 1);
+      draft.stats[rodMarks.DAILY] = draft.clock.day;
+    }
+    ctx.emit({
+      type: 'rod/prize',
+      item: full ? null : item,
+      full,
+      fresh: rodBag(draft).length - had.length,
+      first: home && !done,
+    });
   },
   'outfit/guise': (draft, { guise }, ctx) => {
     if (draft.jobs.active || draft.fields.out) return ctx.reject('job-in-progress');

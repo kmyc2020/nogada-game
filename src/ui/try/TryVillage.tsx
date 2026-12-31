@@ -43,6 +43,8 @@ import { fillLedger } from './fillLedger';
 import { riverMarks } from '../../core/river';
 import { RIVER_ROOMS, riverData } from '../../data/river';
 import { sledData } from '../../data/sled';
+import { CATCHES, rodData } from '../../data/rod';
+import { packBag, rodMarks } from '../../core/rod';
 import { packHats, sledMarks } from '../../core/sled';
 import { neighborGoal } from '../../world/scene';
 import { Village } from '../village/Village';
@@ -116,6 +118,17 @@ const hillTry = (done: boolean): Preset => ({
     if (!done) return;
     s.stats[sledMarks.TOLD] = s.stats[sledMarks.RIDES] = s.stats[sledMarks.BEST] = 1;
     s.stats[sledMarks.HATS_ON] = packHats(['nest', 'snow', 'bucket', 'fish']);
+  },
+});
+
+/** 막둥이의 배 앞. done이면 끝까지 다녀와 거의 다 낚은 뒤 */
+const kidTry = (done: boolean): Preset => ({
+  place: rodData.place,
+  prepare(s) {
+    s.stats['rounds.job.fishing'] = 5;
+    if (!done) return;
+    s.stats[rodMarks.DONE] = 1;
+    s.stats[rodMarks.BAG] = packBag(CATCHES);
   },
 });
 
@@ -331,6 +344,9 @@ const PRESETS: Record<string, Preset> = {
   // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰을 이긴 뒤
   river: riverTry(false),
   'river.bear': riverTry(true),
+  // 어부네 막둥이(M9-113 나): 낚싯바늘을 쓰는 아이. kid.after는 다 낚고 온 다음
+  kid: kidTry(false),
+  'kid.after': kidTry(true),
   // 썰매 터(M9-63 나): 강아지와 눈 고개를 내려간다. hill.after는 한 번도 안 부딪히고 내려온 다음
   hill: hillTry(false),
   'hill.after': hillTry(true),

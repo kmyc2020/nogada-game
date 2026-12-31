@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { setOverPlace } from '../../audio/cue';
 import { createInitialState } from '../../core/state';
 import type { GameData } from '../../data';
+import type { CatchId } from '../../data/rod';
 import type { PartNo, RodPlan, RodResult } from '../../minigames/rod';
 import { createGameStore } from '../../store/gameStore';
 import { ScenePlayer } from '../chunks';
@@ -45,7 +46,7 @@ export function TryRod({ data, fieldId }: { data: GameData; fieldId?: string | n
       <Dialog label={t.title} testId="try-result" onClose={home}>
         <h2 class="dialog__title center">🪝 {t.done}</h2>
         <div class="rod-line" aria-hidden="true">
-          {Object.entries(t.catches).map(([id, icon]) => (
+          {(Object.entries(t.catches) as [CatchId, string][]).map(([id, icon]) => (
             <span key={id} class={end.bag.includes(id) ? 'rod-line__on' : ''}>
               {end.bag.includes(id) ? icon : '🪝'}
             </span>

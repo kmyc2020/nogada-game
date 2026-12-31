@@ -1,4 +1,6 @@
 /** 낚싯바늘 첫 판(M9-113)의 글. 막둥이는 말이 거의 없다 */
+import type { CatchId } from '../data/rod';
+
 export const rodText = {
   title: '어부네 막둥이',
   help: '방향키로 걷기 · 마우스로 겨누고 Q로 바늘 던지기(꾹 누르면 천천히 겨누기) · 클릭으로 치기 · Shift 꾹 달리기, 톡 구르기',
@@ -55,8 +57,25 @@ export const rodText = {
     sash: '🎗️',
     boar: '🐗',
     candy: '🍬',
-  } as Record<string, string>,
+  } as Record<CatchId, string>,
   hats: (n: number) => `모자를 노린 수 ${n}`,
   home: '게임으로',
   note: '맛보기예요. 저장되지 않아요.',
+  /** 물빛나루의 막둥이네 배 */
+  place: {
+    intro: '노을네 막둥이예요. 낚싯바늘을 빙글빙글 돌리며 지붕만 올려다보고 있어요.',
+    line: '막둥이가 낚은 것이 배의 줄에 걸려 있어요.',
+    first: '나루에 못 보던 사람이 비질을 하고 있어요.',
+    all: '줄이 가득 찼어요! 배에 만선 깃발이 올랐어요.',
+    go: '막둥이가 되어 보기',
+    on: (part: string) => `이어서 하기: ${part}부터`,
+    more: '처음부터 또 하기',
+    only: '한 장면만',
+    find: '한 장면을 마치면 물에서 건진 것을 하나 줘요',
+    found: '오늘 건진 것은 받았어요. 내일 또 있어요',
+    count: (n: number, all: number) => `낚은 것 ${n} / ${all}`,
+    fresh: (n: number) => `처음 낚은 것 ${n}가지를 줄에 걸었어요.`,
+    got: (name: string) => `막둥이가 물에서 건진 것을 줬어요: ${name} 하나`,
+    full: '창고가 가득 차 막둥이가 건진 것을 못 받았어요. 비우고 다시 오면 있어요.',
+  },
 } as const;

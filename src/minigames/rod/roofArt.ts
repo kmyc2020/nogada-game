@@ -169,7 +169,7 @@ export function drawPoles(g: Ctx) {
   g.quadraticCurveTo(320, 108, 354, 100);
   g.stroke();
 }
-function cloth(g: Ctx, x: number, y: number, hue: number, now: number, k = 1) {
+export function cloth(g: Ctx, x: number, y: number, hue: number, now: number, k = 1) {
   const s = Math.sin(now / 320 + hue) * 2.5;
   g.fillStyle = CLOTH[hue % 4]!;
   g.strokeStyle = 'rgba(70,50,40,0.45)';
@@ -183,7 +183,13 @@ function cloth(g: Ctx, x: number, y: number, hue: number, now: number, k = 1) {
   g.fill();
   g.stroke();
 }
-function hen(g: Ctx, o: Thing, y: number, now: number, mad: boolean) {
+export function hen(
+  g: Ctx,
+  o: Pick<Thing, 'x' | 'look' | 'mode' | 'vx' | 'id'>,
+  y: number,
+  now: number,
+  mad: boolean,
+) {
   const flap = o.mode !== 'rest' ? Math.sin(now / 38) : 0;
   const peck = o.mode === 'rest' && !o.vx ? Math.max(0, Math.sin(now / 170 + o.id)) * 3 : 0;
   g.save();
@@ -237,7 +243,7 @@ function tofu(g: Ctx, x: number, y: number) {
   box(g, x - 7, y - 11, 14, 11, 2, '#e8dfc8');
   box(g, x - 7, y - 12, 14, 6, 2, '#fffdf4');
 }
-function nest(g: Ctx, x: number, y: number, now: number, full: boolean) {
+export function nest(g: Ctx, x: number, y: number, now: number, full: boolean) {
   g.fillStyle = '#6b4a2c';
   g.beginPath();
   g.ellipse(x, y, 14, 7, 0, 0, TAU);
@@ -256,7 +262,7 @@ function nest(g: Ctx, x: number, y: number, now: number, full: boolean) {
   star(g, x - 4, y - 4, 5 * k + 2);
   disc(g, x + 4, y - 2, 3, '#f2c14e');
 }
-function chime(g: Ctx, o: Thing, hung: boolean, now: number) {
+export function chime(g: Ctx, o: Point, hung: boolean, now: number) {
   const a = Math.sin(now / (hung ? 90 : 700)) * (hung ? 0.5 : 0.12);
   g.save();
   g.translate(o.x, o.y - 22);
@@ -294,6 +300,11 @@ function kite(g: Ctx, o: Thing, now: number) {
   g.save();
   g.translate(o.x + s, o.y - 6);
   g.rotate(s * 0.03);
+  kiteBody(g);
+  g.restore();
+}
+/** 방패연의 몸 */
+export function kiteBody(g: Ctx) {
   box(g, -15, -19, 30, 38, 2, '#fff6e0');
   g.fillStyle = '#e03131';
   g.fillRect(-15, -19, 30, 8);
@@ -303,7 +314,6 @@ function kite(g: Ctx, o: Thing, now: number) {
   g.strokeStyle = '#5c3d12';
   g.lineWidth = 1.4;
   g.strokeRect(-15, -19, 30, 38);
-  g.restore();
 }
 /** 걸 것 하나. 사람은 people에서 */
 export function drawThing(g: Ctx, s: Roofs, o: Thing, now: number) {

@@ -1300,6 +1300,44 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       g.fill();
       break;
     }
+    case 'skiff': {
+      // 막둥이의 배: 모래에 걸친 배, 이불, 줄을 맨 기둥 둘. 줄에 걸린 것은 folk.ts가 그린다
+      const y = bottom - 12;
+      g.fillStyle = 'rgba(20,50,70,0.22)';
+      g.beginPath();
+      g.ellipse(cx, bottom - 1, a.w / 2 + 3, 9, 0, 0, Math.PI * 2);
+      g.fill();
+      for (const s of [-1, 1]) box(g, cx + s * 66 - 2.5, a.y, 5, a.h - 8, 2, '#7a5232');
+      g.strokeStyle = '#fff6e0';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      for (const dy of [4, 29]) {
+        g.moveTo(cx - 66, a.y + dy);
+        g.quadraticCurveTo(cx, a.y + dy + 10, cx + 66, a.y + dy);
+      }
+      g.stroke();
+      g.fillStyle = '#8a5f34';
+      g.beginPath();
+      g.moveTo(cx - 74, y - 14);
+      g.quadraticCurveTo(cx, y + 3, cx + 74, y - 14);
+      g.quadraticCurveTo(cx + 52, y + 13, cx, y + 13);
+      g.quadraticCurveTo(cx - 52, y + 13, cx - 74, y - 14);
+      g.fill();
+      g.strokeStyle = '#6b4520';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx - 62, y - 4);
+      g.quadraticCurveTo(cx, y + 10, cx + 62, y - 4);
+      g.stroke();
+      g.fillStyle = '#d98a9a';
+      g.beginPath();
+      g.moveTo(cx + 8, y - 1);
+      g.quadraticCurveTo(cx + 12, y - 13, cx + 32, y - 13);
+      g.quadraticCurveTo(cx + 52, y - 14, cx + 56, y - 6);
+      g.quadraticCurveTo(cx + 32, y + 3, cx + 8, y - 1);
+      g.fill();
+      break;
+    }
     case 'sled': {
       // 썰매 터: 눈 둔덕과 그 위에 비탈 쪽으로 걸친 썰매, 표지 깃대
       const mound = (dx: number, dy: number, rx: number, ry: number, c: string) => {

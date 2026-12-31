@@ -3984,6 +3984,7 @@ export const placeWindowSchema = z.strictObject({
     'spa',
     'river',
     'sled',
+    'rod',
     'ring',
     'watch',
     'exams',
@@ -4030,6 +4031,8 @@ export const placeSchema = z.strictObject({
       'ice',
       // 눈 고개 썰매 터: 눈 더미와 세워 둔 썰매
       'sled',
+      // 막둥이의 배: 모래에 걸친 배와 줄을 맨 두 기둥
+      'skiff',
       'ring',
       'tower',
       'masters',
