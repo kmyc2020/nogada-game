@@ -1,4 +1,5 @@
 /** 주막(M9-03): 저녁마다 버릇이 다른 장사 열둘을 한 명씩 꺾어 올라가는 씨름판 */
+import { TodaysBody } from './mealBody';
 import { useState } from 'preact/hooks';
 import type { GameEvent } from '../../core/events';
 import { innBlock, innEdge, innRival, innRung, innTips, nextRival } from '../../core/inn';
@@ -64,6 +65,7 @@ export function InnWindow(props: WindowProps) {
   );
   return (
     <div class="stack">
+      <TodaysBody state={props.state} />
       <Tabs
         tabs={[
           { id: 'wrestle', emoji: '🤼', label: cardText.tabs.wrestle },

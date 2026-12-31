@@ -1,6 +1,7 @@
 /** 맛보기: 마을의 창 (M8-08f). 주소 `?try=bag`처럼 이름으로 연다.
  * 그 창을 해 볼 만한 저장을 메모리에만 만들고, 마을을 띄운 뒤 창을 열어 둔다. 하던 저장은 건드리지 않는다 */
 import { bigOfSeason } from '../../core/bigWeather';
+import { BODY_IDS } from '../../core/body';
 import { NO_HAPPENING } from '../../core/happenings';
 import { NEW_NEIGHBOR } from '../../core/neighbors';
 import { seePrices } from '../../core/region';
@@ -476,6 +477,17 @@ const PRESETS: Record<string, Preset> = {
       for (const { items } of data.cooking.own.tastes)
         for (const id of items.slice(0, 3)) addToInventory(s.inventory, id, 3);
       s.kitchen.tasted = data.cooking.own.tastes.slice(0, 4).map((x) => x.items[0]!);
+    },
+  },
+  // 먹으면 바뀌는 몸(M9-107): 재료가 넉넉한 부뚜막. 이웃이 다 나온 맑은 저녁이라 바뀐 몸으로 나가 볼 수 있다
+  body: {
+    place: 'place.kitchen',
+    prepare(s, data) {
+      PRESETS.neighbors!.prepare(s, data);
+      s.player.gradeId = 'grade.g5';
+      for (const { items, body } of data.cooking.own.tastes)
+        if (body) addToInventory(s.inventory, items[0]!, 9);
+      if (s.pets.owned.length === 0) addPet(s, data, 'pet.puppy', { exp: 0, locked: true });
     },
   },
   // 이름난 요리사의 부뚜막. 비법 쪽지 몇 장과 재료가 있고, 두 그릇을 먹을 수 있다
@@ -1110,22 +1122,33 @@ function rookie(s: GameState) {
   s.clock.day = 1;
 }
 
+/** 벌써 바뀐 몸으로 마을에 선다: `?try=body.puff` */
+const bodyTry = (id: string): Preset => ({
+  place: '',
+  prepare(s, data) {
+    PRESETS.body!.prepare(s, data);
+    s.kitchen.body = { day: s.clock.day, id: BODY_IDS.find((b) => id.endsWith(b)) ?? 'dough' };
+  },
+});
+
 export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string | null }) {
   const preset =
     PRESETS[fieldId ?? ''] ??
-    (fieldId?.startsWith('big')
-      ? bigTry(fieldId, data)
-      : /^(fete|birthday)/.test(fieldId ?? '')
-        ? feteTry(fieldId!, data)
-        : fieldId?.startsWith('court')
-          ? courtTry(fieldId)
-          : fieldId === 'night'
-            ? nightTry
-            : (fieldId?.startsWith('affair.')
-                ? affair
-                : fieldId?.startsWith('note')
-                  ? noteTry
-                  : today)(fieldId ?? '', data));
+    (fieldId?.startsWith('body.')
+      ? bodyTry(fieldId)
+      : fieldId?.startsWith('big')
+        ? bigTry(fieldId, data)
+        : /^(fete|birthday)/.test(fieldId ?? '')
+          ? feteTry(fieldId!, data)
+          : fieldId?.startsWith('court')
+            ? courtTry(fieldId)
+            : fieldId === 'night'
+              ? nightTry
+              : (fieldId?.startsWith('affair.')
+                  ? affair
+                  : fieldId?.startsWith('note')
+                    ? noteTry
+                    : today)(fieldId ?? '', data));
   const context = useMemo(() => {
     const make = () => {
       const seed = seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);

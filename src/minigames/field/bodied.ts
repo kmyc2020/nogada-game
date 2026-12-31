@@ -20,12 +20,18 @@ import {
 } from '../../core/body';
 import type { SoulBody } from '../../core/souls';
 import { canStand, groundAt, type Point } from '../../world/walk';
+import { bodyHints } from '../../ui/bodyText';
+import { textAt } from '../duel/draw';
 import { drawBodied, drawFumes, drawTrails, showBody } from '../eat/bodyShow';
 import { createFx } from '../horde/fx';
 import { rideWalk, type FieldMap, type FieldWalk } from './map';
 
 type Ctx = CanvasRenderingContext2D;
 type Prop = FieldMap['props'][number];
+
+/** 이번에 켠 뒤로 이미 알려 준 몸 */
+const told = new Set<BodyId>();
+const HINT_MS = 7000;
 
 /** 몸이 막히는 데를 보는 반지름 */
 const DIRS = 16;
@@ -77,6 +83,9 @@ export interface BodiedHost {
   bump(id: number): void;
   slip(id: number, ms: number): void;
   shoo(id: number, from: Point): void;
+  /** 숲이 아닌 데(마을)의 땅과, 지금 벽을 타고 있는지 */
+  ground?(gait: Gait): FieldWalk;
+  wall?(): boolean;
 }
 
 export function createBodied(id: BodyId, host: BodiedHost) {
@@ -97,11 +106,12 @@ export function createBodied(id: BodyId, host: BodiedHost) {
     const key = `${g.over}${g.climb}${g.onWater}${pad}`;
     const was = lands.get(key);
     if (was) return was;
-    const made = gaitWalk(map, r + pad, g, broken);
+    const made = host.ground?.(g) ?? gaitWalk(map, r + pad, g, broken);
     lands.set(key, made);
     return made;
   };
   const walk = gaitOf(id);
+  let hintAt = told.has(id) ? null : 0;
 
   /** 규칙은 발이 닿는 데를 본다 */
   const world: BodyWorld = {
@@ -141,6 +151,7 @@ export function createBodied(id: BodyId, host: BodiedHost) {
     rolling: () => move !== null,
     pace: () => walk.pace * (id === 'ice' && onIce(trails, world.me) ? ICE.pace : 1),
     roll(dir: number) {
+      hintAt = null;
       move = startMove(world, id, dir, now);
     },
     /** 구르기가 끊겼다(싸움이 붙거나 올라탔다). 설 수 없는 데면 가까운 땅으로 */
@@ -187,7 +198,7 @@ export function createBodied(id: BodyId, host: BodiedHost) {
     under(g: Ctx) {
       // 자취의 높이는 발이라 그림의 기준(몸)보다 아래다
       g.save();
-      g.translate(0, -6);
+      g.translate(0, 7 - feet);
       drawTrails(g, trails, now, now);
       g.restore();
       fx.under(g);
@@ -196,6 +207,11 @@ export function createBodied(id: BodyId, host: BodiedHost) {
       drawFumes(g, trails, now, at);
       fx.tick(at);
       fx.over(g);
+      if (hintAt === null) return;
+      told.add(id);
+      hintAt ||= at;
+      if (at - hintAt > HINT_MS) hintAt = null;
+      else textAt(g, bodyHints[id], me.x, me.y - 46, 15, '#fff3bf');
     },
     /** 바뀐 몸의 나 */
     wear(g: Ctx, figure: () => void, at: number) {
@@ -208,7 +224,8 @@ export function createBodied(id: BodyId, host: BodiedHost) {
         lift = Math.sin(k * Math.PI) * 16;
       }
       const face = Math.cos(me.dir) < 0 ? -1 : 1;
-      const steep = id === 'honey' && !move && groundAt(map, x, y + feet) === 'hill';
+      const steep =
+        id === 'honey' && !move && (host.wall?.() ?? groundAt(map, x, y + feet) === 'hill');
       drawBodied(
         g,
         { x, y, dir: me.dir, moving: me.moving, body: id, move, t: now, now: at, lift, bounce },
@@ -222,6 +239,7 @@ export function createBodied(id: BodyId, host: BodiedHost) {
         },
       );
     },
+    slick: (p: Point) => onIce(trails, p),
     peek: () => ({ id, rolling: move !== null, trails: trails.length }),
   };
 }

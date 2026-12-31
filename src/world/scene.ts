@@ -134,6 +134,8 @@ export interface WorldHandle {
   retryHappening(part: number): void;
   /** 테스트용: 오늘의 일의 모습 */
   happening(): Readonly<Record<string, unknown>> | null;
+  /** 테스트용: 바뀐 몸 */
+  body(): Readonly<Record<string, unknown>> | null;
   destroy(): void;
 }
 
@@ -259,6 +261,17 @@ const askFolk = (then: () => void) => {
     () => (askedFolk = false),
   );
 };
+/** 먹고 바뀐 몸(M9-107). 바뀐 날에만 받는다 */
+let bodyArt: typeof import('./bodied') | null = null;
+let askedBody = false;
+const askBody = () => {
+  if (bodyArt || askedBody) return;
+  askedBody = true;
+  import('./bodied').then(
+    (m) => (bodyArt = m),
+    () => (askedBody = false),
+  );
+};
 /** 이웃이 모이는 자리와 엿듣기(M9-40g) */
 let gatherArt: typeof import('./gather') | null = null;
 const LEGEND = PET_RANKS.indexOf('legend');
@@ -271,6 +284,22 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   let map: WalkMap = buildWalkMap(def, cfg.radius);
   let walkers: Walker[] = [];
   let awe: import('./awe').Awe | null = null;
+  let worn: import('./bodied').TownBody | null = null;
+  /** 오늘의 몸에 맞춘다. 돌아왔는데 길이 없는 데면 마을 어귀로 */
+  function wearBody() {
+    const id = opts.scenery ? null : view.body;
+    if (id) askBody();
+    if (worn?.id === (id ?? undefined) && worn?.def === def) return;
+    const was = worn;
+    if (was?.def === def) was.stop();
+    worn = id && bodyArt ? bodyArt.createTownBody(id, { def, r: cfg.radius, me }) : null;
+    if (!was || id || was.def !== def) return;
+    stop();
+    const [x, y] = def.spawn;
+    Object.assign(me, slide(map, me, 0, 0));
+    if (!findPath(map, { x, y }, me)) Object.assign(me, { x, y });
+  }
+  const footing = () => worn?.land() ?? map;
   const [startX, startY] =
     (opts.outside && def.places.find((p) => p.window.type === 'field')?.at) || def.spawn;
   const me = { x: startX, y: startY, lookX: 0.4, dir: 0.4, back: false, moving: false };
@@ -569,8 +598,15 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (!roll) acts.swing(me.dir, clock);
     } else if (kind === 'throw') {
       if (!roll && !todays.aim(me, clock)) acts.throwStone(me, me.dir, clock);
-    } else if (clock >= rollReadyAt) {
+    } else if (worn?.rolling()) worn.drop(clock);
+    else if (clock >= rollReadyAt) {
       stop();
+      if (worn) {
+        worn.roll(me.dir, clock);
+        me.moving = true;
+        rollReadyAt = clock + cfg.roll.cooldownMs;
+        return;
+      }
       roll = {
         from: clock,
         until: clock + cfg.roll.ms,
@@ -584,7 +620,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   }
 
   function go(to: Point, enter: string | null) {
-    const found = findPath(map, me, to);
+    const found = findPath(footing(), me, to);
     if (!found) return;
     path = found;
     goal = enter;
@@ -737,10 +773,16 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       dy += KEYS[k]![1];
     }
     const n = Math.hypot(dx, dy);
+    if (worn?.rolling()) {
+      worn.step(dt, clock, { x: dx, y: dy });
+      me.moving = true;
+      return;
+    }
+    const quick = worn?.pace() ?? 1;
     if (n > 0) {
-      const pace = run.running ? cfg.runMul : cfg.pushMul;
+      const pace = (run.running ? cfg.runMul : cfg.pushMul) * quick;
       const dist = cfg.speed * view.walkMul * pace * Math.max(0.35, Math.min(1, n)) * dt;
-      const next = slide(map, me, (dx / n) * dist, (dy / n) * dist);
+      const next = slide(footing(), me, (dx / n) * dist, (dy / n) * dist);
       me.moving = Math.hypot(next.x - me.x, next.y - me.y) > dist * 0.1;
       me.x = next.x;
       me.y = next.y;
@@ -753,7 +795,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving = false;
       return;
     }
-    let left = cfg.speed * view.walkMul * (running || run.running ? cfg.runMul : 1) * dt;
+    let left = cfg.speed * view.walkMul * (running || run.running ? cfg.runMul : 1) * quick * dt;
     me.moving = true;
     while (left > 0 && path.length > 0) {
       const p = path[0]!;
@@ -1187,41 +1229,56 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
             }),
         });
       });
-    for (const w of people())
+    for (const w of people()) {
+      const pose = worn?.pose(w, now);
       addPerson(items, {
         x: w.x,
-        y: w.y - acts.hop(w, now) - (awe?.hop(w, now) ?? 0),
+        y: w.y - acts.hop(w, now) - (awe?.hop(w, now) ?? 0) - (pose?.hop ?? 0),
+        ...(pose?.tilt && { spin: pose.tilt }),
         look: w.look,
         lookX: w.lookX,
         step: w.moving ? Math.sin(now / 110) : 0,
       });
-    addPerson(items, {
-      x: me.x,
-      y: me.y,
-      look: HERO,
-      lookX: me.lookX,
-      back: me.back && me.moving,
-      step:
-        me.moving && !roll
-          ? Math.sin(now / (run.running || (running && path.length) ? 55 : 75))
-          : 0,
-      ...(roll && {
-        spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
-      }),
-    });
+    }
+    const step =
+      me.moving && !roll ? Math.sin(now / (run.running || (running && path.length) ? 55 : 75)) : 0;
+    const back = me.back && me.moving;
+    const suit = worn;
+    if (suit)
+      items.push({
+        y: suit.high() ? Infinity : me.y + 12,
+        draw: () => suit.hero(g, () => drawFigure(g, HERO, { look: me.lookX, step, back }), now),
+      });
+    else
+      addPerson(items, {
+        x: me.x,
+        y: me.y,
+        look: HERO,
+        lookX: me.lookX,
+        back,
+        step,
+        ...(roll && {
+          spin: ((now - roll.from) / cfg.roll.ms) * Math.PI * 2 * (roll.dx < 0 ? -1 : 1),
+        }),
+      });
     view.pets.forEach((look, i) => {
       const at = pets[i];
       if (at)
         items.push({
           // 새끼 용은 머리 위 하늘에서 따라온다(M8-06e)
           y: at.y + (look.soars ? 60 : 9),
-          draw: () =>
-            drawPet(g, look.emoji, at.x, at.y + 4, now, {
-              ...at,
-              ...look,
-              whole: true,
-              ...(look.soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
-            }),
+          draw() {
+            const pet = () =>
+              drawPet(g, look.emoji, at.x, at.y + 4, now, {
+                ...at,
+                ...look,
+                whole: true,
+                ...(look.soars && { size: 34, moving: false, lift: 44 + Math.sin(now / 380) * 5 }),
+              });
+            // 데리고 다니는 펫도 같은 것을 먹었다. 하늘에 있는 용만 빼고
+            if (worn && !look.soars) worn.pet(g, at, 22, now, pet);
+            else pet();
+          },
         });
     });
     if (acts.swinging()) items.push({ y: me.y + 12.5, draw: () => acts.drawSwing(g, me, now) });
@@ -1244,7 +1301,9 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
         },
       });
     items.sort((a, b) => a.y - b.y);
+    worn?.under(g, now);
     for (const it of items) it.draw();
+    worn?.over(g, now);
     acts.drawBits(g, now);
     if (view.big && !calm) bigArt?.drawBigAir(g, view.big, rect, now);
     if (view.fete && !calm) feteArt?.drawFeteAir(g, view.fete, rect, now);
@@ -1405,6 +1464,8 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       gather ??= gatherArt.createGather(opts.onOverhear);
       talk = gather.update(me, walkers, view.neighbors, talk, clock);
     }
+    wearBody();
+    if (worn) talk = worn.update(people(), talk, clock);
     acts.update(me, dt, clock);
     todays.update(me, dt, clock);
     tales.update(me, dt, clock);
@@ -1519,6 +1580,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (paused) draw();
     },
     position: () => ({ x: me.x, y: me.y, moving: me.moving, regionId: view.regionId, near }),
+    body: () => worn?.peek() ?? null,
     destroy() {
       paused = true;
       if (raf) cancelAnimationFrame(raf);

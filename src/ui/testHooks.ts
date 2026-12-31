@@ -20,6 +20,7 @@ export interface NogadaTestApi {
     warp(placeId: string): void;
     /** 마을에 놓인 오늘의 일의 모습 */
     happening(): ReturnType<WorldHandle['happening']>;
+    body(): ReturnType<WorldHandle['body']>;
   };
   /** 우리 집 방 안(M9-40b). 들어가 있지 않으면 null */
   home(): HomeScene | null;
@@ -91,6 +92,7 @@ export function installTestHooks(game: GameStore): () => void {
       walkTo: (id) => activeWorld?.walkTo(id),
       warp: (id) => activeWorld?.warp(id),
       happening: () => activeWorld?.happening() ?? null,
+      body: () => activeWorld?.body() ?? null,
     },
     home: () => activeHome,
     minigame: {

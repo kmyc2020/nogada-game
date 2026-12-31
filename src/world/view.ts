@@ -54,6 +54,8 @@ import { folkCall, treeGrowth } from '../core/folk';
 import { folkData } from '../data/folk';
 import { madeKey, rivalNow } from '../core/rivals';
 import { rivalData } from '../data/rivals';
+import type { BodyId } from '../core/body';
+import { bodyToday } from '../core/mealBody';
 import { isNeighborMet } from '../core/neighbors';
 import type { FolkView } from './folk';
 import { courtCalls, courtView, type CourtView } from '../core/court';
@@ -94,6 +96,8 @@ export interface WorldView {
   outAt: string | null;
   /** 걷는 빠르기 배율(M8-07b 날램) */
   walkMul: number;
+  /** 오늘 먹은 것으로 바뀐 몸(M9-107) */
+  body: BodyId | null;
   day: number;
   hour: number;
   seasonId: string;
@@ -655,6 +659,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     regionId,
     outAt: state.fields.out?.at ?? null,
     walkMul: statValue(state, data, STAT.walkSpeed),
+    body: bodyToday(state),
     day,
     hour: state.clock.hour,
     seasonId: seasonOf(data, day).id,
