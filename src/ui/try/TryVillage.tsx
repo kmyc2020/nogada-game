@@ -36,6 +36,7 @@ import { GameContext } from '../../store/useGame';
 import { open } from '../router';
 import { CASES } from '../../core/courtCases';
 import { folkData } from '../../data/folk';
+import { FIRST_PAGE, STALL_TALE } from '../../core/folk';
 import { installTestHooks, walkWorldTo } from '../testHooks';
 import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
@@ -746,6 +747,42 @@ const PRESETS: Record<string, Preset> = {
       s.clock.hour = folkData.wall.hour + 1;
     },
   },
+  // 둘째 날, 넉살이 부른다. 좌판을 들고 튀는 그날(M9-111)
+  'folk.stall': {
+    place: '',
+    visit: folkData.stall.neighbor,
+    prepare(s) {
+      s.player.money = 60;
+      s.clock.day = folkData.stall.fromDay;
+    },
+  },
+  // 그날에서 이틀 뒤 저녁, 넉살이 할머니 장부를 들고 왔다
+  'folk.page': {
+    place: '',
+    visit: folkData.stall.neighbor,
+    prepare(s) {
+      const { id, fromDay, rest, hour } = folkData.stall;
+      s.player.money = 300;
+      s.clock.day = fromDay + rest;
+      s.clock.hour = hour;
+      s.folk.who[id] = { step: 1, day: fromDay, put: 0 };
+      s.folk.who[folkData.wall.id] = { step: 1, day: 3, put: 0 };
+      s.folk.tales[STALL_TALE] = { day: fromDay, won: true };
+    },
+  },
+  // 다 우스워진 넉살의 좌판과 장터에 걸린 그림
+  'folk.silly': {
+    place: '',
+    prepare(s) {
+      const { id, silly } = folkData.stall;
+      s.player.gradeId = 'grade.g2';
+      s.player.money = 3000;
+      s.clock.day = 3 + silly;
+      s.folk.who[id] = { step: 2, day: 5, put: 0 };
+      s.folk.tales[STALL_TALE] = { day: 2, won: true };
+      s.folk.pages[FIRST_PAGE] = { day: 5, mine: false, seen: [] };
+    },
+  },
   // 우두머리 셋을 이기고 돌아온 마을 대장간. 넋 셋이 단지에서 덜컹거린다(M9-105)
   smithy: {
     place: 'place.smith',
@@ -1156,6 +1193,9 @@ export function TryVillage({ data, fieldId }: { data: GameData; fieldId: string 
       s.player.gradeId = 'grade.g3';
       s.player.money = 30_000;
       s.clock.day = 30;
+      // 넉살의 부름이 다른 맛보기에 끼어들지 않게 마친 것으로 둔다(M9-111)
+      if (!fieldId?.startsWith('folk.'))
+        s.folk.who[folkData.stall.id] = { step: 2, day: 1, put: 0 };
       preset.prepare(s, data);
       return s;
     };

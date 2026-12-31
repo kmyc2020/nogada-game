@@ -50,7 +50,7 @@ import { bottleAt } from '../core/notes';
 import { isNightOn } from '../core/night';
 import { bigNews, bigNow, bigToHelp, isBigReady, type BigNow } from '../core/bigWeather';
 import { caseHere } from '../core/cases';
-import { folkCall, treeGrowth } from '../core/folk';
+import { FIRST_PAGE, folkCall, sillyStall, stallCalls, treeGrowth } from '../core/folk';
 import { folkData } from '../data/folk';
 import { madeKey, rivalNow } from '../core/rivals';
 import { rivalData } from '../data/rivals';
@@ -391,16 +391,16 @@ function caseView(state: GameState, data: GameData): HappeningView | null {
 function callView(state: GameState): HappeningView | null {
   const call = folkCall(state);
   const [x, y] = folkData.wall.at;
-  return (
-    call && {
-      ...STANDING,
-      key: `${state.meta.seed}/${call.id}/${state.clock.day}`,
-      kind: 'folk',
-      emoji: '🤫',
-      x,
-      y,
-    }
-  );
+  return call?.id === folkData.wall.id
+    ? {
+        ...STANDING,
+        key: `${state.meta.seed}/${call.id}/${state.clock.day}`,
+        kind: 'folk',
+        emoji: '🤫',
+        x,
+        y,
+      }
+    : null;
 }
 
 /** 떠내려온 쪽지: 물가에서 까딱거리는 병 */
@@ -500,6 +500,9 @@ function neighborView(
 ): NeighborView {
   const def = data.neighborById[id]!;
   const { name, look } = def;
+  // 할 이야기가 있어 부르고 있다(M9-111)
+  if (id === folkData.stall.neighbor && stallCalls(state))
+    return { id, name, look, at, mate, mark: '📣', lines: null };
   const rival = rivalNow(state, id);
   const duel = rival && rival.ready && !rival.done ? rival.def.emoji : null;
   // 이긴 날과 진 날은 저녁까지 그 이야기, 쉬는 날은 다음 판 이야기(M9-82)
@@ -580,6 +583,12 @@ export function todaysGoal(
   data: GameData,
 ): { emoji: string; name: string; placeId: string } | null {
   // 부르는 사람은 그날 저녁뿐이라 맨 먼저다
+  if (stallCalls(state))
+    return {
+      emoji: '📣',
+      name: '넉살이 부르는 소리',
+      placeId: `@${folkData.stall.neighbor}`,
+    };
   if (folkCall(state)) return { emoji: '🤫', name: '누가 부르는 소리', placeId: FOLK_GOAL };
   const def = happeningHere(state, data);
   if (!def || isHappeningDone(state, data)) {
@@ -655,6 +664,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
   }
   const soar = soarOf(state, data);
   const beside = state.pets.with.slice(0, data.pets.company);
+  const call = callView(state);
   return {
     regionId,
     outAt: state.fields.out?.at ?? null,
@@ -743,10 +753,12 @@ export function worldView(state: GameState, data: GameData): WorldView {
     happening: happeningView(state, data),
     affair: affairView(state, data),
     probe: caseView(state, data),
-    call: callView(state),
+    call,
     folk: {
       manor: regionId === folkData.wall.region,
-      put: folkCall(state)?.put ?? null,
+      put: call && folkCall(state)!.put,
+      silly: regionId === folkData.stall.region ? sillyStall(state) : 0,
+      page: state.folk.pages[FIRST_PAGE]?.mine ?? null,
       tree: regionId === folkData.wall.region ? treeGrowth(state, data) : null,
       rivals: rivalData.list
         .filter((r) => data.neighborById[r.id]?.region === regionId)

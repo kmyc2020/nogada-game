@@ -250,6 +250,9 @@ export type Action =
   /** 마을 사람의 사건(M9-91): 오늘은 미룬다 / 곶감 서리를 마쳤다(strings = 들고 나온 줄) */
   | { type: 'folk/later' }
   | { type: 'folk/wall'; strings: number }
+  /** 넉살과 좌판을 들고 튀었다 / 할머니 장부 첫 장을 적었다(M9-111). seen = 들은 말 */
+  | { type: 'folk/stall'; won: boolean }
+  | { type: 'folk/page'; mine: boolean; seen: string[] }
   /** 맞수와 겨뤘다(M9-82). made = 이긴 나무로 만든 것(1부터). 진 것은 저녁까지 벌칙만 한다 */
   | { type: 'rival/won'; id: string; made: number | null }
   | { type: 'rival/lost'; id: string }

@@ -229,11 +229,12 @@ function Stage({ storageOk, covered }: { storageOk: boolean; covered: boolean })
 
   // 담 위에서 부르기 시작하면 한 번 알린다. 창이 열려 있으면 닫힌 뒤에
   const heard = useRef<string | null>(null);
-  const calling = view.call?.key ?? null;
+  const stall = view.neighbors.some((n) => n.mark === '📣');
+  const calling = view.call?.key ?? (stall ? `stall/${view.day}` : null);
   useEffect(() => {
     if (!calling || paused || heard.current === calling) return;
     heard.current = calling;
-    setToast(tv.folk.heard);
+    setToast(stall ? tv.folk.drum : tv.folk.heard);
   }, [calling, paused]);
 
   // 다른 마을에 닿으면 알린다

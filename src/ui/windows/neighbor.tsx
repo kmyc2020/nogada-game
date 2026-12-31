@@ -23,8 +23,11 @@ import { useGame, useGameContext } from '../../store/useGame';
 import { backBlock, backedStage, shopOf } from '../../core/trade';
 import { Dialog } from '../components/Dialog';
 import { BirthdayDialog } from './fete';
+import { BragCall } from './brag';
 import { RivalDialog } from './rival';
 import { rivalText } from '../rivalText';
+import { stallCalls } from '../../core/folk';
+import { folkData } from '../../data/folk';
 import { rivalNow } from '../../core/rivals';
 import { formatMoney } from '../format';
 import { BACKED, backText as tb } from '../tradeText';
@@ -176,6 +179,9 @@ export function NeighborDialog(p: { id: string; onClose(): void }) {
   const [cake, setCake] = useState(() => met && isBirthday(game.getState(), data, p.id));
   // 아직 모르는 사이인 맞수는 겨루기부터 한다(M9-82)
   const [duel, setDuel] = useState(() => !met && rivalNow(game.getState(), p.id) !== null);
+  // 할 이야기가 있어 부른 것이면 그것부터(M9-111)
+  const [calls] = useState(() => p.id === folkData.stall.neighbor && stallCalls(game.getState()));
+  if (calls) return <BragCall onClose={p.onClose} />;
   return cake ? (
     <BirthdayDialog
       def={data.neighborById[p.id]!}

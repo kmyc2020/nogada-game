@@ -85,9 +85,15 @@ export interface BragPlan {
   from: 1 | 2 | 3 | 4;
   /** 앞 판에서 들은 말 */
   seen: readonly string[];
+  /** 이 대목만 하고 끝낸다(게임에 넣은 판) */
+  only?: boolean;
+  /** 그날의 진짜 승패(M9-111). 참말은 이것으로 가린다 */
+  won?: boolean;
 }
 export interface BragResult {
   ms: number;
+  /** 그날에 이겼나 */
+  day: boolean | null;
   market: boolean | null;
   road: boolean | null;
   boast: { count: number; tool: Tool } | null;
@@ -131,7 +137,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
   let climb: Climb = openClimb();
   let chase: Chase = openChase();
   let boast: Boast | null = null;
-  const day: Day = { won: true };
+  const day: Day = { won: plan.won ?? true };
   let talk: Talk<Day | null> | null = null;
   let teller: { look: Look; fan: boolean } = { look: NEOKSAL, fan: true };
   /** 말 하나의 결과를 보여 주는 1초 */
@@ -139,6 +145,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
   let upAt = 0;
   let caughtAll = 0;
   let deniedAll = 0;
+  let first: boolean | null = null;
   let market: boolean | null = null;
   let road: boolean | null = null;
   let wrote: { count: number; tool: Tool } | null = null;
@@ -168,6 +175,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
     (line = { who, text: label(key), until: now + ms });
   const result = (): BragResult => ({
     ms: Math.round(now),
+    day: first,
     market,
     road,
     boast: wrote,
@@ -175,6 +183,11 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
     caught: caughtAll,
     seen: [...seen],
   });
+
+  function end() {
+    done = true;
+    ctx.finish(result());
+  }
 
   // ── 대목 잇기 ─────────────────────────────────────────
 
@@ -427,18 +440,21 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
         const won = e.side === 'me';
         fx.ring(won ? 'great' : 'lost');
         if (won) fx.burst(me, '#ffd43b', 16, 210, 7, true);
-        const first = stage === 'day';
-        speak('him', `${first ? 'day' : 'day2'}.${won ? 'won' : 'lost'}`, 2600);
-        if (first) {
-          day.won = won;
+        const that = stage === 'day';
+        speak('him', `${that ? 'day' : 'day2'}.${won ? 'won' : 'lost'}`, 2600);
+        if (that) {
+          day.won = first = won;
           if (won) {
             fx.word({ x: me.x, y: me.y - 26 }, label('coin'), 24, '#ffd43b', 34);
             fx.ring('coin', 7);
           }
-          coda = { at: now + 2700, go: () => show(NEOKSAL, 'day2.open', startAgain) };
+          coda = {
+            at: now + 2700,
+            go: () => (plan.only ? end() : show(NEOKSAL, 'day2.open', startAgain)),
+          };
         } else {
           market = won;
-          coda = { at: now + 2700, go: toShoe };
+          coda = { at: now + 2700, go: () => (plan.only ? end() : toShoe()) };
         }
         return;
       }
@@ -580,10 +596,7 @@ export function createBragScene(plan: BragPlan, ctx: SceneContext<BragResult>): 
                   top.ring('great');
                   coda = {
                     at: now + 2400,
-                    go: () => {
-                      done = true;
-                      ctx.finish(result());
-                    },
+                    go: end,
                   };
                 },
               };

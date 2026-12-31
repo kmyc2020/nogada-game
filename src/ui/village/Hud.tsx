@@ -146,7 +146,8 @@ export function ToolBar(p: {
     const who = neighborToVisit(s, data);
     // 사건은 풀 때까지 기다리니 기다리는 이웃이 먼저다
     // 밤에 부르는 사람은 하루가 끝났다는 말보다 먼저다
-    const called = today?.placeId === FOLK_GOAL && next?.todo.kind === 'day-over';
+    const called =
+      (today?.placeId === FOLK_GOAL || today?.emoji === '📣') && next?.todo.kind === 'day-over';
     if (today && (called || (calm && !(who && today.placeId === CASE_GOAL))))
       return {
         kind: 'happening',

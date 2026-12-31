@@ -8,6 +8,10 @@ async function playSomeDays(page: Page) {
   await expect(page.getByTestId('save-menu')).toBeVisible();
   await page.evaluate(() => {
     const t = window.__nogadaTest!;
+    const s = structuredClone(t.getState());
+    // 넉살의 부름(M9-111)은 할 일 맨 앞에 선다. 그 시험은 ledger-page가 하고 여기서는 마친 것으로 둔다
+    s.folk.who['folk.neoksal'] = { step: 2, day: 1, put: 0 };
+    t.replaceState(s);
     t.dispatch({ type: 'bank/deposit', amount: 150 });
     t.dispatch({ type: 'day/sleep' });
     t.dispatch({ type: 'day/sleep' });

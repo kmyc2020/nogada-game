@@ -401,6 +401,9 @@ export type GameEvent =
     }
   /** 곶감 서리를 마쳤다(M9-91). got = 창고에 들어간 줄 */
   | { type: 'folk/walled'; got: number }
+  /** 좌판 들고 튀기가 끝났다(M9-111). paid = 튕겨 준 엿값 / 장부에 적었다. mine = 지금 걸린 그림이 내 말대로 */
+  | { type: 'folk/stalled'; paid: number }
+  | { type: 'folk/paged'; mine: boolean }
   /** 온천 알까기를 이겼다(M9-117). full = 창고가 차서 선물을 못 받았다 */
   | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
   /** 맞수를 이겼다(M9-82). round = 몇째 판, first = 처음 이긴 판(다 이긴 뒤의 재미 판이면 false) */

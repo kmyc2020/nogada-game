@@ -62,6 +62,8 @@ export async function setup(page: Page, patch: Setup) {
   await page.evaluate((p) => {
     const api = window.__nogadaTest!;
     const s = structuredClone(api.getState());
+    // 넉살의 부름(M9-111)은 할 일 맨 앞에 선다. 그 시험은 ledger-page가 하고 여기서는 마친 것으로 둔다
+    s.folk.who['folk.neoksal'] = { step: 2, day: 1, put: 0 };
     if (p.gradeId) s.player.gradeId = p.gradeId;
     if (p.money !== undefined) s.player.money = p.money;
     if (p.day !== undefined) s.clock.day = p.day;
@@ -100,6 +102,7 @@ export const skipDays = async (page: Page, days: number) => {
     s.happening.id = null;
     s.affair.id = null;
     s.note.id = null;
+    s.folk.who['folk.neoksal'] = { step: 2, day: 1, put: 0 };
     api.replaceState(s);
   }, days);
 };
@@ -118,6 +121,7 @@ export const happenToday = async (
       // 날씨가 맑은 날로 정한다(비바람이면 낚시를 못 한다)
       s.meta.seed = 'shot';
       s.clock.day = 9;
+      s.folk.who['folk.neoksal'] = { step: 2, day: 1, put: 0 };
       s.happening = { id: `happening.${id as string}`, gift: 0, rank: 1, done: [], recent: [] };
       Object.assign(s.player, player);
       api.replaceState(s);

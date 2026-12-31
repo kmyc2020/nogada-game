@@ -38,6 +38,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { townText } from '../townText';
+import { BragWall } from './brag';
 
 const t = townText.market;
 const tm = windowText.market;
@@ -81,6 +82,7 @@ export function MarketWindow({ state, data }: WindowProps) {
           {tm.room(used, cap)}
         </Chip>
       </div>
+      {tab === 'news' && <BragWall />}
       {tab === 'sell' && <Sell state={state} data={data} />}
       {tab === 'buy' && <Buy state={state} data={data} />}
       {tab === 'price' && <PriceBoard state={state} data={data} />}

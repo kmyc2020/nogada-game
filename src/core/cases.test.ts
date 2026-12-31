@@ -20,6 +20,8 @@ function known(): GameState {
   s.clock.day = 30;
   s.happening.id = null;
   s.stats['reputation.best'] = 1e9;
+  // 넉살의 부름(M9-111)은 할 일 맨 앞에 선다. 여기서는 마친 것으로 둔다
+  s.folk.who['folk.neoksal'] = { step: 2, day: 1, put: 0 };
   for (const n of data.neighbors.people)
     s.neighbors[n.id] = { ...NEW_NEIGHBOR, shown: [], heard: 1 };
   return s;

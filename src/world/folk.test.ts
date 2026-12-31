@@ -35,7 +35,14 @@ describe('담 위에서 부르는 사람', () => {
       throwAt: () => {},
     });
     const view = worldView(s, data);
-    expect(view.folk).toEqual({ manor: true, put: 0, tree: null, rivals: RIVALS });
+    expect(view.folk).toEqual({
+      manor: true,
+      put: 0,
+      tree: null,
+      silly: 0,
+      page: null,
+      rivals: RIVALS,
+    });
     scene.setView(view.call);
     const [x, y] = def.spawn;
     const end = findPath(map, { x, y }, scene.stand(0)!)!.at(-1)!;
@@ -63,6 +70,8 @@ describe('담 위에서 부르는 사람', () => {
       manor: false,
       put: null,
       tree: null,
+      silly: 0,
+      page: null,
       rivals: [],
     });
   });

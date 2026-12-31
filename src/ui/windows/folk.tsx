@@ -1,7 +1,8 @@
 /** 마을 사람이 나를 부를 때의 창(M9-91): 다가갈지 고르고, 판을 하고, 가져온 것을 본다. 규칙은 core/folk */
 import { useState } from 'preact/hooks';
-import { folkCall } from '../../core/folk';
+import { folkCall, stallCalls } from '../../core/folk';
 import { FOLK_GOAL } from '../../world/happening';
+import { neighborGoal } from '../../world/scene';
 import { folkData } from '../../data/folk';
 import type { WallPlan, WallResult } from '../../minigames/folk/wall';
 import { useGame, useGameContext } from '../../store/useGame';
@@ -96,17 +97,23 @@ export function FolkWindow({ onClose }: { onClose(): void }) {
 /** 집 창의 알림: 자려는데 밖에서 부른다 */
 export function CallNotice() {
   const call = useGame((s) => folkCall(s) !== null);
+  const stall = useGame(stallCalls);
   if (!call) return null;
   return (
     <section class="notice stack stack--tight" data-testid="folk-notice">
-      <strong>🤫 {text.village.folk.home}</strong>
+      <strong>
+        {stall ? '📣' : '🤫'} {text.village.folk.home}
+      </strong>
       <button
         type="button"
         class="button"
         onClick={() => {
           close();
           // 창이 닫히고 마을이 다시 움직인 뒤에 걷는다
-          setTimeout(() => walkWorldTo(FOLK_GOAL), 60);
+          setTimeout(
+            () => walkWorldTo(stall ? neighborGoal(folkData.stall.neighbor) : FOLK_GOAL),
+            60,
+          );
         }}
         data-testid="folk-out"
       >

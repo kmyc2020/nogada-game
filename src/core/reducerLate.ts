@@ -268,7 +268,7 @@ import { feteOn, greetBlock, isFreeGift } from './fete';
 import { keepDiary } from './diary';
 import { isCourtOpen, judged, pickNow } from './court';
 import { caseNow } from './courtCases';
-import { folkCall } from './folk';
+import { FIRST_PAGE, folkCall, STALL_TALE, stallCalls, WALL_TALE } from './folk';
 import { MADE_KINDS, markLost, markWon, rivalNow } from './rivals';
 import { folkData } from '../data/folk';
 import { fairDeals, nightBlock, nightRival, wrestleGift } from './night';
@@ -3075,13 +3075,14 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   'folk/later': (draft, _action, ctx) => {
     const call = folkCall(ctx.before);
     if (!call) return ctx.reject('nothing-here');
-    draft.folk.who[call.id] = { step: 0, day: ctx.before.clock.day, put: call.put + 1 };
+    const step = ctx.before.folk.who[call.id]?.step ?? 0;
+    draft.folk.who[call.id] = { step, day: ctx.before.clock.day, put: call.put + 1 };
   },
   'folk/wall': (draft, { strings }, ctx) => {
     const { before, data } = ctx;
     const { item, most } = folkData.wall;
     const call = folkCall(before);
-    if (!call) return ctx.reject('nothing-here');
+    if (call?.id !== folkData.wall.id) return ctx.reject('nothing-here');
     if (!Number.isInteger(strings) || strings < 0 || strings > most)
       return ctx.reject('invalid-result');
     // 창고에 들어가는 만큼만 남고 나머지는 둘이 먹는다
@@ -3094,7 +3095,35 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const { day } = before.clock;
     draft.folk.who[call.id] = { step: 1, day, put: 0 };
     draft.folk.tree ??= day;
+    draft.folk.tales[WALL_TALE] = { day, won: true, n: strings };
     ctx.emit({ type: 'folk/walled', got });
+  },
+  'folk/stall': (draft, { won }, ctx) => {
+    const { before } = ctx;
+    const { id, pay } = folkData.stall;
+    if (!stallCalls(before) || before.folk.tales[STALL_TALE]) return ctx.reject('nothing-here');
+    const { day } = before.clock;
+    draft.folk.who[id] = { step: 1, day, put: 0 };
+    draft.folk.tales[STALL_TALE] = { day, won };
+    const paid = won ? pay : 0;
+    draft.player.money += paid;
+    ctx.emit({ type: 'folk/stalled', paid });
+  },
+  'folk/page': (draft, { mine, seen }, ctx) => {
+    const { before } = ctx;
+    const past = before.folk.pages[FIRST_PAGE];
+    const first = stallCalls(before) && before.folk.tales[STALL_TALE] !== undefined;
+    // 한 번 적은 장은 언제든 다시 우긴다. 내 말대로 적은 것은 져도 그대로다
+    if (before.jobs.active || !(past || first)) return ctx.reject('nothing-here');
+    const { day } = before.clock;
+    if (first) draft.folk.who[folkData.stall.id] = { step: 2, day, put: 0 };
+    const now = mine || (past?.mine ?? false);
+    draft.folk.pages[FIRST_PAGE] = {
+      day: past?.day ?? day,
+      mine: now,
+      seen: [...new Set([...(past?.seen ?? []), ...seen])].slice(0, 40),
+    };
+    ctx.emit({ type: 'folk/paged', mine: now });
   },
   'rival/won': (draft, { id, made }, ctx) => {
     const { before, data } = ctx;

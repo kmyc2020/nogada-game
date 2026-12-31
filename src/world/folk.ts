@@ -7,6 +7,7 @@ import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { DOL, drawFruit, drawString } from '../minigames/folk/wall/people';
 import { textScale } from '../gfx/comfort';
 import { rivalOf } from '../data/rivals';
+import { drawPicture } from '../minigames/brag/art';
 import { drawMade, MADE } from '../minigames/rival/sawArt';
 import { drawBubble, FONT, type Rect } from './art';
 
@@ -17,6 +18,10 @@ export interface FolkView {
   put: number | null;
   /** 감나무가 자란 만큼. 안 심었으면 null */
   tree: number | null;
+  /** 내 좌판 위에 세운 넉살의 좌판이 우스워진 만큼(0 = 없음) */
+  silly: number;
+  /** 장터에 걸린 잔치 장부 첫 장: 내 말대로면 true. 아직이면 null */
+  page: boolean | null;
   /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
   rivals: readonly {
     id: string;
@@ -228,6 +233,132 @@ function drawCaller(g: Ctx, put: number, now: number, heroX: number) {
   g.restore();
 }
 
+/** 내 좌판(place.stall)의 지붕 위에 기둥을 세우고 앉힌 넉살의 좌판(M9-111). 날마다 하나씩 더 붙는다 */
+const S = { x: 805, foot: 703, top: 606 };
+function silly(g: Ctx, n: number, now: number) {
+  const { x, foot, top } = S;
+  const sway = Math.sin(now / 700) * 1.2;
+  g.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    box(g, '#7a5232', x + s * 54 - 3, top, 6, foot - top, 2);
+    box(g, '#5e3e26', x + s * 54 - 5, foot - 5, 10, 6, 2);
+  }
+  // 다리 사이를 잇는 마루와 자주 천
+  box(g, '#a9743f', x - 62, top - 2, 124, 9, 3);
+  box(g, '#8a3f7a', x - 62, top + 5, 124, 7);
+  for (let i = 0; i < 13; i++) dot(g, '#8a3f7a', x - 57 + i * 9.5, top + 12, 4.8, 4);
+  for (const [dx, c] of [
+    [-40, '#f08c1a'],
+    [-31, '#e8741a'],
+    [30, '#5f9f4f'],
+    [40, '#74b060'],
+  ] as const)
+    dot(g, c, x + dx, top - 7, 6);
+  // 간판
+  const sign = (sx: number, sy: number, w: number, word: string, tilt: number) => {
+    g.save();
+    g.translate(sx, sy);
+    g.rotate(tilt + (sway * Math.PI) / 360);
+    box(g, '#6b4520', -w / 2 - 1.5, -8.5, w + 3, 17, 3);
+    box(g, '#fff6e0', -w / 2, -7, w, 14, 2);
+    g.fillStyle = '#6a2f5c';
+    g.font = `700 10px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(word, 0, 0.5);
+    g.restore();
+  };
+  if (n >= 2)
+    for (const [dx, dy, w, word, tilt] of [
+      [-60, 24, 30, '더 쌈', -0.2],
+      [60, 26, 30, '진짜', 0.22],
+      [-58, 46, 38, '옆집 말고', 0.12],
+      [60, 48, 34, '여기요', -0.14],
+      [-59, 68, 28, '위로', -0.1],
+      [59, 70, 38, '위를 보게', 0.16],
+      [0, 24, 34, '아니 위', 0.05],
+    ] as const)
+      sign(x + dx, top + dy, w, word, tilt);
+  if (n >= 6) {
+    // 하늘에 띄운 부채 모양 연
+    const [kx, ky] = [x - 34 + sway * 5, top - 76 + sway * 2];
+    g.strokeStyle = 'rgba(90,70,50,0.7)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(x - 50, top);
+    g.quadraticCurveTo(x - 64, top - 40, kx, ky + 12);
+    g.stroke();
+    fan(g, kx, ky + 12, 22, '#d9688a');
+  }
+  if (n >= 4) fan(g, x + 40, top - 2, 34 + sway, '#b0559c');
+  if (n >= 3) {
+    // 북 치는 원숭이 인형
+    const hit = Math.sin(now / 130);
+    const mx = x + 14;
+    dot(g, '#8a5a34', mx, top - 12, 7, 9);
+    dot(g, '#8a5a34', mx, top - 26, 7.5, 7);
+    for (const s of [-1, 1]) dot(g, '#c99a6c', mx + s * 7.5, top - 27, 3);
+    dot(g, '#e8c49a', mx, top - 24.5, 5, 4.6);
+    for (const s of [-1, 1]) dot(g, '#2f2118', mx + s * 2, top - 26, 1);
+    dot(g, '#c94f4f', mx, top - 33, 5, 2.6);
+    box(g, '#c94f4f', mx - 9, top - 14, 18, 11, 3);
+    dot(g, '#fff0d0', mx, top - 14, 9, 3.2);
+    g.strokeStyle = '#8a5a34';
+    g.lineWidth = 2.6;
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(mx + s * 7, top - 17);
+      g.lineTo(mx + s * 5, top - 16 - (s * hit > 0 ? 7 : 1));
+      g.stroke();
+    }
+  }
+  if (n >= 5) {
+    // 기둥 사이에 건 등 줄
+    for (let i = 0; i < 6; i++) {
+      const k = i / 5;
+      const ly = top + 17 + Math.sin(k * Math.PI) * 9;
+      dot(g, i % 2 ? '#f5b301' : '#e0573a', x - 48 + k * 96, ly + 4, 4.2, 5);
+      box(g, '#6b4520', x - 50 + k * 96, ly - 2, 4, 2);
+    }
+  }
+  sign(x - 14, top - 20, 40, '넉살네', -0.03);
+}
+function fan(g: Ctx, x: number, y: number, r: number, color: string) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(x, y);
+  g.arc(x, y, r, -Math.PI * 0.9, -Math.PI * 0.1);
+  g.fill();
+  g.strokeStyle = 'rgba(255,246,224,0.8)';
+  g.lineWidth = 1.2;
+  g.beginPath();
+  for (let i = 1; i < 6; i++) {
+    const a = -Math.PI * (0.9 - i * 0.133);
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  g.stroke();
+}
+/** 장터 곁의 받침에 세운 그림. 이기면 그날 그대로, 지면 넉살의 말대로 */
+function picture(g: Ctx, mine: boolean) {
+  const [x, y] = folkData.stall.picture;
+  shadow(g, x, y + 1, 20);
+  g.strokeStyle = '#6b4520';
+  g.lineWidth = 3.5;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    g.moveTo(x + s * 6, y - 60);
+    g.lineTo(x + s * 17, y);
+  }
+  g.stroke();
+  g.save();
+  g.translate(x - 20, y - 62);
+  g.scale(0.4, 0.4);
+  drawPicture(g, { kind: 'market', won: mine });
+  g.restore();
+}
+
 interface Env {
   now: number;
   lit: boolean;
@@ -253,6 +384,9 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
       },
     });
   }
+  if (v.silly > 0) out.push({ y: S.foot, draw: () => silly(g, v.silly, now) });
+  if (v.page !== null && v.manor)
+    out.push({ y: folkData.stall.picture[1], draw: () => picture(g, v.page!) });
   if (!v.manor) return out;
   const front = M.y + M.h - 6;
   out.push({ y: front - 2, draw: () => manor(g, winter, lit) });
