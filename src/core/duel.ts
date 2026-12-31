@@ -71,6 +71,25 @@ import {
 } from './duelSoul';
 import { lifeOf, type BreathEvent } from './breath';
 import {
+  EVO,
+  evoPower,
+  evoSwing,
+  isWaking,
+  readMul,
+  riseBehind,
+  startEvo,
+  startHalo,
+  startVolley,
+  stepEvo,
+  stepWake,
+  strikeBehind,
+  wakeFloor,
+  type DuelEvo,
+  type EvoEvent,
+  type EvoHands,
+  type EvoKit,
+} from './duelEvo';
+import {
   crewAim,
   crewThreats,
   holdCrew,
@@ -92,6 +111,7 @@ import {
   type Hold,
   type HoldEvent,
 } from './hold';
+import { MOON } from './moon';
 import { createRng } from './rng';
 
 /** 싸움터(논리 px). 아래쪽은 조작 단추 자리 */
@@ -149,6 +169,8 @@ export interface DuelKit {
   soul?: SoulKit;
   /** 먹고 바뀐 몸(M9-107) */
   body?: BodyId;
+  /** 진화한 나(M9-87) */
+  evo?: EvoKit;
 }
 
 /** 내 스탯에서 나온 싸움 재주 (M8-07b). 뜻은 stats.json combat.* */
@@ -259,6 +281,7 @@ export type DuelEvent =
   | MateEvent
   | HoldEvent
   | BreathEvent
+  | EvoEvent
   | { type: 'blocked'; x: number; y: number }
   | { type: 'hurt'; x: number; y: number; amount: number }
   | { type: 'swing'; heavy: boolean }
@@ -667,6 +690,8 @@ export interface DuelState {
   /** 무기에 든 넋(M9-104). 없으면 아무것도 바뀌지 않는다 */
   soul?: DuelSoul;
   body?: DuelBody;
+  /** 진화한 나(M9-87) */
+  evo?: DuelEvo;
 }
 
 /** 무기에 새긴 버릇을 얹은 싸움 규칙(M8-01). 버릇이 없으면 그대로 */
@@ -715,6 +740,8 @@ export type Threat =
       progress: number;
       /** 이쪽 앞만 때린다(rad, M9-70) */
       front?: number;
+      /** 이 안쪽은 안전하다(M9-87) */
+      hole?: number;
       /** 떨어지는 것이나 고인 것이면 그 그림과 차례 */
       emoji?: string;
       hazard?: number;
@@ -964,7 +991,8 @@ export function foeIsOpen(p: DuelPlan, s: DuelState): boolean {
 }
 
 /** 안개에 숨어 아직 덮쳐 오지 않았다. 싸움터 밖이라 맞지 않는다 */
-export const foeIsAway = (s: DuelState) => s.foe.dive !== null && s.t < s.foe.dive.at;
+export const foeIsAway = (s: DuelState) =>
+  s.evo?.under === true || (s.foe.dive !== null && s.t < s.foe.dive.at);
 
 /** 배 속에 갇혔는가(M8-11a) */
 export const isSwallowed = (p: DuelPlan, s: DuelState) =>
@@ -1403,6 +1431,8 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
     const half = duelEnemy(p).radius;
     return [{ kind: 'lane', x: f.x, y: f.y, dx: f.vx, dy: f.vy, half, length: 600, progress }];
   }
+  if (move.kind === 'moons' || move.kind === 'halo' || move.kind === 'behind')
+    return evoThreats(p, s, move, progress);
   if (move.kind === 'yank') {
     const { half, length } = move;
     return f.phase === 'act'
@@ -1489,6 +1519,36 @@ function foeThreats(p: DuelPlan, s: DuelState): Threat[] {
     ];
   return [];
 }
+
+/** 그림자가 노리는 곳(M9-87) */
+function evoThreats(p: DuelPlan, s: DuelState, move: CombatMove, progress: number): Threat[] {
+  const { foe: f, me } = s;
+  if (move.kind === 'moons') {
+    const [dx, dy] = [Math.cos(f.dir), Math.sin(f.dir)];
+    return [
+      { kind: 'lane', x: f.x, y: f.y, dx, dy, half: MOON.r, length: EVO.foeOut + 20, progress },
+    ];
+  }
+  if (move.kind === 'halo')
+    return f.phase === 'act'
+      ? []
+      : [{ kind: 'circle', x: f.x, y: f.y, r: move.radius, hole: move.from, progress }];
+  if (move.kind !== 'behind') return [];
+  if (f.phase === 'windup')
+    return [{ kind: 'circle', x: me.x, y: me.y, r: duelEnemy(p).radius + 8, progress }];
+  const warn = clamp((s.t - f.from) / Math.max(1, f.until - f.from), 0, 1);
+  return [{ kind: 'circle', x: f.x, y: f.y, r: move.radius, progress: warn, front: f.dir }];
+}
+const evoHands = (p: DuelPlan, s: DuelState): EvoHands => ({
+  myR: p.config.player.radius,
+  foeR: duelEnemy(p).radius,
+  box: ARENA,
+  light: duelWeapon(p).light.damage,
+  away: foeIsAway(s),
+  idle: s.foe.phase === 'gap',
+  hurtMe: (damage, from) => hurtMe(p, s, damage, from.x, from.y),
+  wound: (damage) => wound(p, s, damage, false),
+});
 
 function pickPhrase(p: DuelPlan, s: DuelState): void {
   const enemy = duelEnemy(p);
@@ -1605,6 +1665,7 @@ export function startDuel(p: DuelPlan): DuelState {
     grace: { shield: 0, fury: 0, furyUntil: -1e9, revived: false },
     hold: null,
     ...(p.kit?.soul && { soul: startSoul(p.kit.soul) }),
+    ...(p.kit?.evo && { evo: startEvo(p.kit.evo) }),
     ...(p.kit?.body && { body: startBody(p.kit.body, { x: 180, y: 0 }) }),
     trap: p.kit?.trap ? { x: p.kit.x ?? midX, y: p.kit.y ?? ARENA.bottom - 70 } : null,
     crew: p.crew ? startCrew() : null,
@@ -1617,6 +1678,7 @@ export function startDuel(p: DuelPlan): DuelState {
     hitsTaken: 0,
     events: [],
   };
+  if (p.kit?.evo?.from) s.foe.hp = Math.round(foeHp * p.kit.evo.from);
   pickPhrase(p, s);
   return s;
 }
@@ -1625,6 +1687,7 @@ export function startDuel(p: DuelPlan): DuelState {
 export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInput): void {
   s.events = [];
   if (s.outcome !== 'playing') return;
+  if (isWaking(s)) return stepWake(s, evoHands(p, s), input.attackPressed, dtMs);
   s.t += dtMs;
   const dt = dtMs / 1000;
   const burst = s.pet?.burst;
@@ -1658,6 +1721,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   springTrap(p, s);
   showVital(p, s);
   stepShots(p, s, dt);
+  if (s.evo) stepEvo(s, evoHands(p, s), dtMs);
   if (s.me.stagger > 0) {
     // 숨었다 나왔다 하며 덮치던 것은 멈추지 않는다
     const hiding = s.foe.dive !== null || (s.foe.phase === 'act' && foeMove(p, s).kind === 'veil');
@@ -2219,6 +2283,7 @@ function dealt(p: DuelPlan, s: DuelState, damage: number, curled: boolean): numb
     Math.round(
       damage *
         duelGear(p).attackMul *
+        evoPower(s) *
         denPower(p, s) *
         (s.pet && s.t < s.pet.furyUntil ? 1 + s.pet.fury : 1) *
         (s.t < s.grace.furyUntil ? 1 + s.grace.fury : 1) *
@@ -2291,7 +2356,7 @@ function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void 
   chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   const amount = dealt(p, s, damage, foeIsCurled(p, s) || foeIsCrusted(p, s));
   const open = foeIsOpen(p, s);
-  f.hp = Math.max(0, f.hp - amount);
+  f.hp = Math.max(wakeFloor(s), f.hp - amount);
   s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open });
   if (f.hp <= 0) s.outcome = 'won';
 }
@@ -2403,6 +2468,7 @@ const pathOf = (p: DuelPlan, kind: PathKind): number =>
 /** 휘두른 뒤에 갈래의 힘이 따라온다: 칼바람, 땅울림, 날아오는 것 쳐 내기 */
 function afterSwing(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean, dir: number) {
   const { me, foe } = s;
+  evoSwing(s, heavy, dir, strike.damage);
   const wave = heavy ? pathOf(p, 'wave') : 0;
   if (wave > 0) {
     const [cx, cy] = [Math.cos(dir), Math.sin(dir)];
@@ -2526,7 +2592,7 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
   const spark = !heavy && me.hits % SPARK_EVERY === 0 ? (p.config.spark ?? 0) : 0;
   const { arc } = talentsOf(p);
   const kind = 1 + denOf(p, heavy ? 'heavy' : 'light');
-  const team = s.pack ? teamMul(s, heavy) : 1;
+  const team = (s.pack ? teamMul(s, heavy) : 1) * readMul(s, heavy);
   const amount = dealt(p, s, strike.damage * kind * flow * fang * (1 + spark + arc) * team, curled);
   if (arc > 0) arcOut(p, s);
   foe.hp = Math.max(lifeOf(s), foe.hp - amount);
@@ -2542,6 +2608,7 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
     ...(spark > 0 && { spark: true }),
     ...(s.pack && isBehind(s) && { back: true }),
   });
+  if (s.evo && s.evo.level > 0) s.events.push({ type: 'moonHit', x: hx, y: hy, both: true });
   if (s.pack) {
     noticeHit(s, heavy ? 'heavy' : 'light');
     if (team > 1) teamUp(s, handsOf(p, s), dir, amount);
@@ -3047,6 +3114,7 @@ function ram(p: DuelPlan, s: DuelState, def: DuelPet): void {
 // ── 적 ──────────────────────────────────────────────────────
 
 function setPhase(s: DuelState, phase: DuelState['foe']['phase'], ms: number): void {
+  if (s.evo && phase !== 'act') s.evo.under = false;
   if (phase !== 'act') {
     s.foe.twins = [];
     s.foe.dive = null;
@@ -3125,6 +3193,7 @@ function beginMove(p: DuelPlan, s: DuelState): void {
   const slow = trickOn(p, s, 'swirl') ? 1 + (p.kit?.pet?.power ?? 0) : 1;
   const windup = move.windup * slow;
   setPhase(s, 'windup', s.pack ? windupOf(s, windup, move.kind !== 'rest') : windup);
+  if (move.kind === 'behind' && s.evo) s.evo.under = true;
 }
 
 function touchMe(
@@ -3168,7 +3237,10 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
   const move = foeMove(p, s);
   if (f.phase === 'windup') {
     // 돌진·던지기는 준비의 앞 60% 동안만 따라 겨눈다 → 방향이 굳은 뒤 비켜날 시간이 남는다
-    if (['charge', 'throw', 'yank'].includes(move.kind) && s.t < f.from + move.windup * 0.6)
+    if (
+      ['charge', 'throw', 'yank', 'moons'].includes(move.kind) &&
+      s.t < f.from + move.windup * 0.6
+    )
       aim(p, s);
     if (s.t >= f.until) startAct(p, s, move);
     return;
@@ -3259,6 +3331,7 @@ function stepFoe(p: DuelPlan, s: DuelState, dt: number): void {
             s.events.push({ type: 'drop', x, y });
             touchMe(p, s, move.damage, x, y, move.radius);
           }
+        if (move.kind === 'behind') strikeBehind(s, move, evoHands(p, s));
         if (move.kind === 'crust') {
           s.events.push({ type: 'blast', x: f.x, y: f.y, r: move.radius });
           touchMe(p, s, move.damage, f.x, f.y, move.radius);
@@ -3326,6 +3399,19 @@ function startAct(p: DuelPlan, s: DuelState, move: CombatMove): void {
     case 'spin':
     case 'gust':
       setPhase(s, 'act', move.hold);
+      return;
+    case 'moons':
+      startVolley(s, move);
+      // 셋이 다 돌아온 뒤에야 빈틈이 난다
+      setPhase(s, 'act', move.every * (move.count - 1) + EVO.back);
+      return;
+    case 'halo':
+      startHalo(s, move);
+      setPhase(s, 'recover', move.recover);
+      return;
+    case 'behind':
+      riseBehind(s, evoHands(p, s));
+      setPhase(s, 'act', EVO.behind.warn);
       return;
     case 'split':
       setPhase(s, 'act', move.hold);

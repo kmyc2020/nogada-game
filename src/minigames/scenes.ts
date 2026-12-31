@@ -33,6 +33,7 @@ export { maskMinigame } from './mask';
 export { sawMinigame } from './rival/sawScene';
 export { mishapMinigame } from './mishap';
 export { rodMinigame } from './rod';
+export { selfMinigame } from './self';
 export { sledMinigame } from './sled';
 export { bragMinigame } from './brag';
 export { priceMinigame } from './rival/priceScene';

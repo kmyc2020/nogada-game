@@ -58,6 +58,7 @@ import { drawFling, drawSweat, drawTwinkle } from '../pack/bigArt';
 import { FROZEN_SKIN } from '../pack/ultArt';
 import { hearDuel } from './sound';
 import { createSoulShow } from './soulShow';
+import { createEvoShow, isEvoEvent } from './evoShow';
 import { drawBodied, drawFumes, drawTrails, showBody } from '../eat/bodyShow';
 import { createFx } from '../horde/fx';
 import {
@@ -234,6 +235,7 @@ export function createDuelScene(
   );
   const controls = opts.controls ?? new Controls();
   const soul = s.soul ? createSoulShow(plan, s, label) : null;
+  const evo = s.evo ? createEvoShow(plan, s, controls, label, calm) : null;
   /** 먹고 바뀐 몸(M9-107)이 튀기는 것과, 공이 마지막으로 튕긴 때 */
   const bodyFx = s.body ? createFx() : null;
   let bounce = { at: -1e9, dir: 0 };
@@ -289,6 +291,14 @@ export function createDuelScene(
   }
 
   function showIt(e: DuelEvent) {
+    if (isEvoEvent(e)) {
+      const feel = evo!.see(e);
+      stopUntil = Math.max(stopUntil, now + feel.stop);
+      shake = Math.max(shake, feel.shake);
+      if (e.type === 'read') note(e.x, e.y - 52, label('read'), '#1864ab', 26);
+      if (e.type === 'moonHit' && e.both) burst(e.x, e.y, '#ffa94d', 8, 190);
+      return;
+    }
     switch (e.type) {
       case 'soul': {
         const feel = soul!.see(e.e, now);
@@ -639,6 +649,7 @@ export function createDuelScene(
         gold: m.zeal >= 1 && m.mode !== 'down',
       }));
     controls.read(input, { bomb: hasBombs, pet: pet !== null, aim: true }, now);
+    evo?.tick(now);
     mates?.tick(now);
     if (!s.hold) stillAt = now;
     const dt = dtMs / 1000;
@@ -1311,13 +1322,15 @@ export function createDuelScene(
       g.arc(th.x, th.y, r, 0, TAU);
       return;
     }
-    const half = (100 * Math.PI) / 180;
+    const half = ((evo ? 60 : 100) * Math.PI) / 180;
     g.moveTo(th.x, th.y);
     g.arc(th.x, th.y, r, th.front - half, th.front + half);
     g.closePath();
   }
 
   function drawThreats(g: CanvasRenderingContext2D) {
+    // 깨어나는 동안에는 아무것도 나를 치지 않는다
+    if (s.evo?.wake && s.evo.wake.phase !== 'done') return;
     const list = threats(plan, s);
     drawCrumbled(g);
     // 어둠은 맨 밑에 깐다. 나중에 그리면 붉은 예고를 덮는다
@@ -1373,11 +1386,21 @@ export function createDuelScene(
       if (th.kind === 'circle') {
         g.beginPath();
         slice(g, th, th.r);
+        if (th.hole) {
+          // 안쪽은 비워 둔다: 붙어 있으면 안 맞는다
+          g.moveTo(th.x + th.hole, th.y);
+          g.arc(th.x, th.y, th.hole, 0, TAU, true);
+        }
         g.fill();
         g.stroke();
         // 안에서 차오르는 동그라미가 가득 차면 터진다
         g.beginPath();
-        slice(g, th, th.r * th.progress);
+        if (th.hole) {
+          const r = th.hole + (th.r - th.hole) * th.progress;
+          g.arc(th.x, th.y, r, 0, TAU);
+          g.moveTo(th.x + th.hole, th.y);
+          g.arc(th.x, th.y, th.hole, 0, TAU, true);
+        } else slice(g, th, th.r * th.progress);
         g.fill();
         // 떨어지는 것은 위에서 내려온다
         // 멎은 것은 `ultArt`가 그린다
@@ -1640,6 +1663,7 @@ export function createDuelScene(
   }
 
   function drawFoe(g: CanvasRenderingContext2D) {
+    if (evo && enemy.emoji === '👤') return evo.drawFoe(g, now - foeFlash < 90);
     const f = s.foe;
     const r = enemy.radius;
     // 시간이 멎으면 적의 몸짓도 굳는다
@@ -1898,8 +1922,9 @@ export function createDuelScene(
     g.restore();
   }
   function paintHero(g: CanvasRenderingContext2D) {
+    evo?.tails(g);
     drawHero(g, {
-      glow: plan.glow ?? null,
+      glow: evo?.glow() ?? plan.glow ?? null,
       blade: plan.blade ?? null,
       bare: s.body?.move ? true : (opts.bare?.() ?? (soul !== null && !s.me.swing)),
       ...(s.body && {
@@ -2021,10 +2046,13 @@ export function createDuelScene(
         title: label(plan.kit?.talents?.shield ? 'guard' : 'throw'),
         ...(plan.kit?.talents?.shield && { color: s.me.guard ? '#e0a92e' : '#3d6b8a' }),
       },
-      eat: {
-        on: food !== null && s.me.hp < s.me.maxHp,
-        title: `${food?.emoji ?? plan.config.food.emoji}${s.me.food}`,
-      },
+      // 진화 싸움에는 먹을 것이 없다
+      ...(!s.evo && {
+        eat: {
+          on: food !== null && s.me.hp < s.me.maxHp,
+          title: `${food?.emoji ?? plan.config.food.emoji}${s.me.food}`,
+        },
+      }),
       ...(hasBombs && {
         bomb: { on: s.me.bombs > 0, title: `${cfg.bomb.emoji}${s.me.bombs}` },
       }),
@@ -2134,6 +2162,7 @@ export function createDuelScene(
     drawFlames(g);
     mates?.under(g);
     soul?.under(g, now, aimDir(), controls.move);
+    evo?.under(g);
     if (s.body) drawTrails(g, s.body.trails, s.t, now);
     if (controls.cursor && s.outcome === 'playing' && !s.hold) {
       const { reach, arc } = weapon.light;
@@ -2275,6 +2304,7 @@ export function createDuelScene(
     g.globalAlpha = 1;
     mates?.drawAll(g);
     mates?.drawWords(g);
+    evo?.drawWake(g, () => drawMe(g));
     drawStageName(g);
     g.restore();
   }
@@ -2302,7 +2332,7 @@ export function createDuelScene(
     mates?.drawButtons(g, onScreen);
     mates?.drawEdge(g, view.width, view.height);
     const won = opts.grand && !calm && s.outcome === 'won' ? 1 - (now - overAt) / 400 : 0;
-    const flash = Math.max(0.85 * won, soul?.flash(now) ?? 0);
+    const flash = Math.max(0.85 * won, soul?.flash(now) ?? 0, evo?.flash() ?? 0);
     if (flash > 0) {
       g.fillStyle = `rgba(255,255,255,${flash})`;
       g.fillRect(0, 0, view.width, view.height);

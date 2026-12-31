@@ -2033,10 +2033,35 @@ const duelMoveSchema = z.discriminatedUnion('kind', [
     stun: ms,
     damage,
   }),
+  /** 나를 닮은 그림자의 짓 셋(M9-87, `core/duelEvo.ts`): 돌아오는 초승달 count개를 every마다 */
+  z.strictObject({
+    kind: z.literal('moons'),
+    ...moveBase,
+    count: positive.int().max(6),
+    every: ms,
+    damage,
+  }),
+  /** 둥근 달: 고리가 from에서 radius까지 spread 동안 번진다. from 안에 붙어 있으면 안 맞는다 */
+  z.strictObject({
+    kind: z.literal('halo'),
+    ...moveBase,
+    from: positive,
+    radius: positive,
+    spread: ms,
+    damage,
+  }),
+  /** 등 뒤에서: 물속으로 사라졌다가 내 등 뒤에 솟아 부채꼴 arc도로 벤다 */
+  z.strictObject({
+    kind: z.literal('behind'),
+    ...moveBase,
+    radius: positive,
+    arc: z.number().min(10).max(360),
+    damage,
+  }),
 ]);
 const duelPhrase = z.strictObject({
   weight: positive,
-  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기), `tiles`(차례로 터지는 바닥), `noose`(조여 오는 올가미), `band`(남은 부하 부르기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
+  /** `kind`별 행동: `swipe`(둘레 후려치기), `throw`(던지기), `leap`(뛰어 덮치기), `charge`(돌진, `bounces`번 튕김), `rest`(쉬기 = 빈틈), `curl`(몸 말기), `rain`(떨어뜨리기), `ring`(퍼지는 고리), `spin`(줄기 돌리기), `split`(둔갑), `flood`(온통 덮기), `veil`(숨어서 덮치기), `gust`(맞바람), `web`(번개 그물), `sweep`(장막), `shade`(그림자 밟기), `crust`(굳기), `brood`(불씨 흩뿌리기), `squeeze`(조이기), `silk`(거미줄 깔기), `strand`(줄 튕기기), `yank`(실로 잡아당기기), `orb`(여의주 띄우기), `echo`(그림자 떼어 놓기), `moon`(달 이지러뜨리기), `breath`(기둥을 세우고 온통 휩쓸기), `whirl`(소용돌이로 끌어당기기), `lamps`(등불을 켜서 어둠 버티기), `tiles`(차례로 터지는 바닥), `noose`(조여 오는 올가미), `band`(남은 부하 부르기), `moons`(돌아오는 초승달), `halo`(번지는 둥근 달), `behind`(등 뒤에서 솟기). `windup`은 맞을 자리를 보여 주는 준비 시간 */
   moves: z.array(contentId).min(1).max(6),
 });
 /** 고비: 체력이 below 이하이면 enter를 한 번 하고(고비를 여는 큰 공격) 그 뒤로 phrases를 쓴다 */

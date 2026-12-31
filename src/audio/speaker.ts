@@ -284,6 +284,7 @@ export function startSpeaker(): void {
   let nature: Nature | null = null;
   const last: Partial<Record<Cue, number>> = {};
 
+  let hushed = false;
   const live = () => (out && out.ctx.state === 'running' ? out : null);
 
   const mix = () => {
@@ -294,9 +295,9 @@ export function startSpeaker(): void {
     const volume = SOUND_VOLUME[comfort().sound];
     o.effects.gain.setTargetAtTime(volume, ctx.currentTime, 0.05);
     o.nature.gain.setTargetAtTime(
-      comfort().nature ? volume * NATURE_VOLUME : 0,
+      comfort().nature && !hushed ? volume * NATURE_VOLUME : 0,
       ctx.currentTime,
-      0.3,
+      hushed ? 0.03 : 0.3,
     );
     for (const bed of Object.keys(BEDS) as Bed[]) {
       const want = nature?.beds[bed] ?? 0;
@@ -342,7 +343,7 @@ export function startSpeaker(): void {
 
   setInterval(() => {
     const o = live();
-    if (!o || !nature || !comfort().nature) return;
+    if (!o || !nature || !comfort().nature || hushed) return;
     for (const [name, every] of Object.entries(nature.calls) as [Call, number][])
       if (Math.random() < TICK_MS / 1000 / every) CALLS[name](o);
   }, TICK_MS);
@@ -367,6 +368,10 @@ export function startSpeaker(): void {
     cue: play,
     tune(place: Place, sky: Sky) {
       nature = natureOf(place, sky);
+      mix();
+    },
+    hush(on: boolean) {
+      hushed = on;
       mix();
     },
     refresh() {

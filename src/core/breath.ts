@@ -4,6 +4,7 @@
  */
 import type { DuelEvent, DuelState, Spot } from './duel';
 import type { PackHands } from './duelMate';
+import { wakeFloor } from './duelEvo';
 
 /** 펫마다 다른 숨결의 힘 */
 export interface BreathPower {
@@ -110,7 +111,8 @@ export const startBreath = (i: number, nod: readonly number[]): BreathState => {
   return { i, nod, waited: 0, look: null, eyeAt: null, thinkAt: 0, fire: null };
 };
 /** 숨결이 도는 동안 적의 체력은 1 아래로 내려가지 않는다. 끝의 숫자 하나가 쓰러뜨린다 */
-export const lifeOf = (s: DuelState): number => (s.pack?.breath?.fire ? 1 : 0);
+export const lifeOf = (s: DuelState): number =>
+  Math.max(s.pack?.breath?.fire ? 1 : 0, wakeFloor(s));
 export const firePhase = (f: Fire, t: number): 'in' | 'out' | 'hush' =>
   t - f.at < BREATH.inhaleMs ? 'in' : t - f.at < BREATH.inhaleMs + BREATH.blowMs ? 'out' : 'hush';
 

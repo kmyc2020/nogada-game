@@ -40,6 +40,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   saw: () => import('./TrySaw').then((m) => m.TrySaw),
   brag: () => import('./TryBrag').then((m) => m.TryBrag),
   rod: () => import('./TryRod').then((m) => m.TryRod),
+  self: () => import('./TrySelf').then((m) => m.TrySelf),
   sled: () => import('./TrySled').then((m) => m.TrySled),
   mishap: () => import('./TryMishap').then((m) => m.TryMishap),
   price: () => import('./TryPrice').then((m) => m.TryPrice),
