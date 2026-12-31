@@ -56,6 +56,22 @@ describe('굴의 펫 열여섯', () => {
     expect(h.pets[0]!.run).toBeNull();
     expect(h.pets[0]!.ready).toBeGreaterThan(0);
   });
+
+  it('흰 담비: 보스만 남으면 멀리 있어도 보스 발밑에서 솟는다', () => {
+    const h = quiet();
+    [h.me.x, h.me.y] = [280, 420];
+    const boss = addMob(h, 'boss', { x: 280, y: 130 }, createRng('b'));
+    boss.hp = 1000;
+    const pet = { id: 'weasel' as const, x: 280, y: 440, face: 1, moving: false, ready: 0 };
+    h.pets = [{ ...pet, k: 1, cool: 4000, form: 0, run: null }];
+    let first = true;
+    run(h, 3000, () => {
+      const tricks = first ? [0] : [];
+      first = false;
+      return { tricks };
+    });
+    expect(boss.hp).toBeLessThan(1000);
+  });
 });
 
 describe('굴의 보스', () => {

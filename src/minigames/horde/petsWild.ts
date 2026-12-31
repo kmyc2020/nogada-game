@@ -111,7 +111,9 @@ export const WILD: Record<
     const age = h.t - run.at - run.n * (HOLE.under + HOLE.up);
     const r = broad(p, HOLE.r);
     if (run.dir === 0) {
-      const at = bunch(h, r);
+      // 졸개가 없으면 보스 발밑으로
+      const rest = h.mobs.filter((m) => m.kind !== 'boss' && open(m));
+      const at = rest.length > 0 ? bunch(h, r) : (h.mobs.find((m) => m.kind === 'boss') ?? h.me);
       [run.x, run.y, run.dir] = [clampX(at.x, 30), clampY(at.y, 30), 1];
     }
     if (run.dir === 1) {
