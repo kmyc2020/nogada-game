@@ -80,7 +80,7 @@ import {
   isUnder,
 } from './iceArt';
 import { startIce, type IceRoom } from './iceRooms';
-import { startRiver } from './river';
+import { equip } from './river';
 import { startSmelt } from './smelt';
 import { startCave, MID, type CaveRoom } from './cave';
 import { drawBat, drawGloom, drawIceReady, drawIcicles } from './caveArt';
@@ -215,14 +215,14 @@ export function createHordeScene(
   const ice = !!plan.ice;
   /** 언 강에 들고 온 진짜 무기와 펫 */
   const mine = plan.ice && plan.ice !== true ? plan.ice : null;
-  const freeze = (): Horde =>
-    plan.smelt
+  const freeze = (): Horde => {
+    const cold = plan.smelt
       ? startSmelt(room === 0 ? 1 : 2, rng, 36, falls)
       : plan.cave
         ? startCave(room as CaveRoom, rng, 36, falls)
-        : mine
-          ? startRiver(room as IceRoom, rng, 36, falls, mine)
-          : startIce(room as IceRoom, rng, 36, falls);
+        : startIce(room as IceRoom, rng, 36, falls);
+    return mine ? equip(cold, mine) : cold;
+  };
   /** 같은 얼음 방에서 이어 쓰러진 수, 비운 뒤의 김 나는 돌 */
   let falls = 0;
   let warm: Point | null = null;

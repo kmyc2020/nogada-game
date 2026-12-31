@@ -32,6 +32,9 @@ export interface FolkView {
   page: boolean | null;
   /** 언 강가에서 낚시하는 곰의 줄 끝에 걸린 것. 아직 안 왔으면 null */
   bear: RiverJunk | null;
+  /** 동굴 앞에 매달린 박쥐, 강 밑을 맴도는 빛 */
+  bat: boolean;
+  smelt: boolean;
   /** 썰매 터 앞의 눈사람. 아직 안 내려가 봤으면 null */
   snowman: SnowmanLook | null;
   /** 막둥이가 다녀온 뒤의 나루(M9-113). 아직 안 갔으면 null */
@@ -219,6 +222,77 @@ function persimmon(g: Ctx, x: number, y: number, grown: number, seasonId: string
     const a = i * 2.4 + 0.6;
     drawFruit(g, x + Math.cos(a) * r * 0.8 + sway, top + Math.sin(a) * r * 0.55 + 3, 2.4 + k);
   }
+}
+
+/** 동굴 처마에 거꾸로 매달려 자는 메아리 박쥐. 다가가면 한쪽 눈을 뜬다 */
+function perched(g: Ctx, x: number, y: number, awake: boolean, now: number) {
+  const sway = Math.sin(now / 900) * 0.07;
+  g.save();
+  g.translate(x, y);
+  g.rotate(sway);
+  g.scale(1.15, 1.15);
+  g.strokeStyle = '#ffb84d';
+  g.lineWidth = 2.4;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const s of [-3, 3]) {
+    g.moveTo(s, -2);
+    g.lineTo(s, 5);
+  }
+  g.stroke();
+  // 접은 날개
+  dot(g, '#2b2233', 0, 15, 12.5, 14);
+  dot(g, '#6f5da6', 0, 15, 11, 12.5);
+  g.fillStyle = '#9d8ad0';
+  g.beginPath();
+  g.moveTo(-3, 5);
+  g.lineTo(3, 5);
+  g.lineTo(0, 26);
+  g.fill();
+  dot(g, '#9d8ad0', 0, 26, 9, 7.5);
+  g.fillStyle = '#9d8ad0';
+  g.beginPath();
+  for (const s of [-1, 1]) {
+    g.moveTo(s * 2, 30);
+    g.lineTo(s * 10, 41);
+    g.lineTo(s * 9, 26);
+  }
+  g.fill();
+  for (const s of [-1, 1]) {
+    if (awake && s > 0) {
+      dot(g, '#ffffff', s * 4, 27, 3.4, 3.4);
+      dot(g, '#2b2233', s * 4, 27, 1.6, 1.6);
+    } else {
+      g.strokeStyle = '#2b2233';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(s * 2, 27);
+      g.lineTo(s * 6.5, 27);
+      g.stroke();
+    }
+  }
+  g.fillStyle = '#ffb84d';
+  g.beginPath();
+  g.moveTo(-2.2, 23.5);
+  g.lineTo(2.2, 23.5);
+  g.lineTo(0, 19.5);
+  g.fill();
+  g.restore();
+}
+
+/** 언 강 밑을 천천히 도는 큰 빙어의 빛 */
+function underlight(g: Ctx, x: number, y: number, now: number) {
+  const a = now / 2600;
+  const [px, py] = [x + Math.cos(a) * 30, y + Math.sin(a) * 13];
+  for (const [r, k] of [
+    [16, 0.16],
+    [10, 0.26],
+    [5, 0.6],
+  ] as const) {
+    g.globalAlpha = k + Math.sin(now / 400) * 0.05;
+    dot(g, '#ffb84d', px, py, r * 1.5, r * 0.75);
+  }
+  g.globalAlpha = 1;
 }
 
 /** 얼음에 앉아 낚시하는 곰. 이따금 줄을 들어 올려 보면 물고기가 아니다 */
@@ -537,7 +611,7 @@ interface Env {
   heroX: number;
   heroY: number;
 }
-export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: Env): Item[] {
+export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX, heroY }: Env): Item[] {
   const winter = seasonId === 'season.winter';
   const out: Item[] = [];
   if (v.tree !== null) {
@@ -548,6 +622,15 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
     const [x, y] = riverData.seat;
     const junk = v.bear;
     out.push({ y: y + 18, draw: () => angler(g, x, y, junk, now) });
+  }
+  if (v.bat) {
+    const [x, y] = riverData.cave.perch;
+    const near = Math.hypot(heroX - x, heroY - y - 50) < 70;
+    out.push({ y: y + 42, draw: () => perched(g, x, y, near, now) });
+  }
+  if (v.smelt) {
+    const [x, y] = riverData.seat;
+    out.push({ y: y - 30, draw: () => underlight(g, x + 26, y - 6, now) });
   }
   if (v.snowman) {
     const [x, y] = sledData.snowman;

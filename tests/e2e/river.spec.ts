@@ -44,4 +44,21 @@ test('언 강: 그만두면 안 열리고, 이기면 다음 판이, 곰을 이�
     await expect.poll(() => stat(page, `river.${n - 1}`)).toBe(1);
   }
   await expect(page.getByTestId('river')).toContainText('낚싯줄');
+
+  // 동굴의 박쥐까지 이겨야 강 밑의 큰 빙어가 나온다
+  await expect(page.getByTestId('smelt-1')).toBeDisabled();
+  await openPanel(page, 'map');
+  await page.getByTestId('go-place.sol_icecave').click();
+  for (const n of [1, 2, 3]) {
+    await page.getByTestId(`cave-${n}`).click();
+    await playing(page);
+    await page.evaluate(() => window.__nogadaTest!.minigame.finish({ won: true }));
+    await expect.poll(() => stat(page, `cave.${n - 1}`)).toBe(1);
+  }
+  await openPanel(page, 'map');
+  await page.getByTestId('go-place.sol_river').click();
+  await page.getByTestId('smelt-1').click();
+  await playing(page);
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ won: true }));
+  await expect.poll(() => stat(page, 'smelt.0')).toBe(1);
 });

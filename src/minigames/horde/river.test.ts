@@ -9,7 +9,9 @@ import { gap } from './horde';
 import { dry } from './ice';
 import { IDLE } from './me';
 import { isClear, stepHorde } from './play';
-import { startRiver } from './river';
+import { equip, startRiver } from './river';
+import { startCave } from './cave';
+import { startSmelt } from './smelt';
 
 const DT = 1000 / 60;
 const mate = (id: string): HordeMate =>
@@ -64,5 +66,72 @@ describe.each([0, 1, 2] as const)('방 %i', (room) => {
   });
   it.each(Object.keys(PET_OF))('%s와 함께', (id) => {
     expect(play(room, 'sword', [id], 1.4)).toMatchObject(good);
+  });
+});
+
+/** 동굴과 큰 빙어: 내 무기와 펫을 들고 가도 멈추지 않고 끝난다. 보스가 박히거나 퍼덕일 때만 꾹 친다 */
+function deeper(site: 'cave' | 'smelt', room: 0 | 1 | 2, style: string, pets: readonly string[]) {
+  const rng = createRng(`${site}${room}${style}${pets.join()}`);
+  const kit = {
+    might: 1.4,
+    hurt: 1,
+    style,
+    talents: NO_TALENTS,
+    grown: false,
+    mates: pets.map(mate),
+  };
+  let falls = 0;
+  const begin = () =>
+    equip(
+      site === 'cave' ? startCave(room, rng, 36, falls) : startSmelt(room ? 2 : 1, rng, 36, falls),
+      kit,
+    );
+  let h = begin();
+  let t = 0;
+  let wild = false;
+  for (; t < 240_000 && !isClear(h) && h.over !== 'won'; t += DT) {
+    if (h.over === 'lost') {
+      falls++;
+      h = begin();
+    }
+    const chief = h.mobs.find((m) => m.kind === 'boss');
+    const does = h.floe!.cave?.bat?.does ?? h.floe!.smelt?.does;
+    const open = chief && ['stuck', 'dizzy', 'flop', 'full'].includes(does ?? '');
+    const foe = open
+      ? chief
+      : h.mobs
+          .filter((m) => m.kind !== 'boss' && !['flat', 'fly', 'down'].includes(m.mode))
+          .sort((a, b) => gap(a, h.me) - gap(b, h.me))[0];
+    const d = foe ? gap(foe, h.me) : 0;
+    const go = foe && d > (open ? 70 : 44);
+    const beat = t % 1600;
+    stepHorde(
+      h,
+      {
+        ...IDLE,
+        x: go ? (foe.x - h.me.x) / d : 0,
+        y: go ? (foe.y - h.me.y) / d : 0,
+        attack: beat < DT || (beat > 1100 && beat < 1100 + DT),
+        held: beat < 850,
+      },
+      rng,
+      DT,
+    );
+    h.events.length = 0;
+    wild ||= ![h.me.x, h.me.y, ...h.mobs.flatMap((m) => [m.x, m.y])].every(Number.isFinite);
+  }
+  return { done: isClear(h) || h.over === 'won', wild };
+}
+describe.each([
+  ['cave', 0],
+  ['cave', 1],
+  ['cave', 2],
+  ['smelt', 0],
+] as const)('%s 방 %i', (site, room) => {
+  it.each(Object.keys(ARMS))('%s 하나만 들고 혼자서도 끝난다', (style) => {
+    expect(deeper(site, room, style, [])).toEqual({ done: true, wild: false });
+  });
+  it.each(Object.keys(PET_OF))('%s와 함께', (id) => {
+    expect(deeper(site, room, 'sword', [id])).toEqual({ done: true, wild: false });
   });
 });

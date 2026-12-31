@@ -1,6 +1,8 @@
 import raw from './river.json' with { type: 'json' };
 
 export type RiverRoom = 0 | 1 | 2;
+/** 언 강 · 얼음 동굴 · 강 밑의 큰 빙어(방은 0 하나) */
+export type IceSite = 'river' | 'cave' | 'smelt';
 /** 곰의 낚싯줄 끝에 물고기 대신 걸려 있는 것 */
 export type RiverJunk = 'boot' | 'tofu' | 'hat';
 export const riverData = raw as unknown as {
@@ -12,5 +14,9 @@ export const riverData = raw as unknown as {
   junk: readonly RiverJunk[];
   /** 곰이 마을에서 앉아 있는 자리 */
   seat: readonly [number, number];
+  /** 얼음 동굴: 박쥐가 그날 주워 모은 것과 거꾸로 매달린 자리 */
+  cave: { place: string; gifts: readonly string[]; perch: readonly [number, number] };
+  /** 큰 빙어가 그날 뱉는 것 */
+  smelt: { gifts: readonly string[] };
 };
 export const RIVER_ROOMS: readonly RiverRoom[] = [0, 1, 2];

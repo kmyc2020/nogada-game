@@ -8,14 +8,12 @@ import type { Horde } from './horde';
 import { startIce, type IceRoom } from './iceRooms';
 import { COOL } from './pets';
 
-export function startRiver(
-  room: IceRoom,
-  rng: Rng,
-  cap: number,
-  falls: number,
-  kit: Pick<RiverKit, 'might' | 'hurt' | 'style' | 'talents' | 'grown' | 'mates'>,
-): Horde {
-  const h = startIce(room, rng, cap, falls);
+type Kit = Pick<RiverKit, 'might' | 'hurt' | 'style' | 'talents' | 'grown' | 'mates'>;
+export const startRiver = (room: IceRoom, rng: Rng, cap: number, falls: number, kit: Kit): Horde =>
+  equip(startIce(room, rng, cap, falls), kit);
+
+/** 막 연 얼음 판에 내 것을 들려 준다 */
+export function equip(h: Horde, kit: Kit): Horde {
   const { gifts, powers } = giftsOf(kit.talents, false);
   h.gifts = gifts;
   for (const p of powers) h.powers.add(p);

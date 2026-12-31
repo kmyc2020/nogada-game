@@ -84,9 +84,9 @@ function troubled(won: number, seen: Record<string, number> = {}) {
   };
 }
 
-/** 언 강 앞. won이면 곰까지 이긴 다음 날 */
-const riverTry = (won: boolean): Preset => ({
-  place: riverData.place,
+/** 언 강이나 얼음 동굴 앞. won이면 곰과 박쥐까지 이긴 다음 날 */
+const riverTry = (won: boolean, cave = won): Preset => ({
+  place: cave && !won ? riverData.cave.place : riverData.place,
   prepare(s, data) {
     s.player.gradeId = 'grade.g5';
     s.player.regionId = riverData.region;
@@ -99,10 +99,11 @@ const riverTry = (won: boolean): Preset => ({
       addPet(s, data, id, { exp: xpForLevel(data, 40), locked: true });
     s.pets.with = s.pets.owned.map((p) => p.no);
     if (won)
-      for (const r of RIVER_ROOMS) {
-        s.stats[riverMarks.wonKey(r)] = 1;
-        s.stats[riverMarks.toldKey(r)] = 1;
-      }
+      for (const site of ['river', 'cave'] as const)
+        for (const r of RIVER_ROOMS) {
+          s.stats[riverMarks.wonKey(r, site)] = 1;
+          s.stats[riverMarks.toldKey(r, site)] = 1;
+        }
   },
 });
 
@@ -341,9 +342,11 @@ const PRESETS: Record<string, Preset> = {
       s.pets.owned[2]!.coats = ['coat.blossom'];
     },
   },
-  // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰을 이긴 뒤
+  // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰과 박쥐를 이긴 뒤(큰 빙어가 열림)
   river: riverTry(false),
   'river.bear': riverTry(true),
+  // 얼음 동굴(M9-62 나)
+  icecave: riverTry(false, true),
   // 어부네 막둥이(M9-113 나): 낚싯바늘을 쓰는 아이. kid.after는 다 낚고 온 다음
   kid: kidTry(false),
   'kid.after': kidTry(true),

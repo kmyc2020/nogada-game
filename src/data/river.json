@@ -12,5 +12,29 @@
     "fish.yellowtail"
   ],
   "junk": ["boot", "tofu", "hat"],
-  "seat": [162, 187]
+  "seat": [162, 187],
+  "cave": {
+    "place": "place.sol_icecave",
+    "gifts": [
+      "gem.amethyst",
+      "ore.snow_silver",
+      "gem.jade",
+      "gem.star_amethyst",
+      "gem.amethyst",
+      "gem.ruby",
+      "gem.moss_jade"
+    ],
+    "perch": [278, 176]
+  },
+  "smelt": {
+    "gifts": [
+      "gem.pearl",
+      "fish.grouper",
+      "ware.brass_bowl",
+      "gem.coral",
+      "fish.man_carp",
+      "ware.silver_pin",
+      "fish.tuna"
+    ]
+  }
 }

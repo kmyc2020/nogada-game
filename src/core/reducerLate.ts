@@ -2,7 +2,7 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
-import { canRiver, riverFish, riverMarks, riverWins } from './river';
+import { canRiver, lastRoom, riverFish, riverMarks, riverWins } from './river';
 import { canRod, goodBag, packBag, rodAt, rodBag, rodDone, rodFind, rodMarks } from './rod';
 import { canSled, goodHats, packHats, sledBest, sledFind, sledMarks, sledRides } from './sled';
 import { canFlick, flickFoes, flickPrize, flickStones } from './flick';
@@ -1261,19 +1261,19 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     }
     ctx.emit({ type: 'flick/prize', first, item: full ? null : item, full });
   },
-  'river/start': (draft, { room }, ctx) => {
-    if (!canRiver(ctx.before, ctx.data, room)) return ctx.reject('nothing-here');
-    draft.stats[riverMarks.toldKey(room)] = 1;
+  'river/start': (draft, { room, site = 'river' }, ctx) => {
+    if (!canRiver(ctx.before, ctx.data, room, site)) return ctx.reject('nothing-here');
+    draft.stats[riverMarks.toldKey(room, site)] = 1;
   },
-  'river/won': (draft, { room }, ctx) => {
-    if (!canRiver(ctx.before, ctx.data, room)) return ctx.reject('nothing-here');
-    const wins = riverWins(ctx.before, room);
-    draft.stats[riverMarks.wonKey(room)] = wins + 1;
-    // 곰을 처음 이긴 날은 곰이 상이다. 다음부터 하루 한 번 그날 낚은 것을 준다
-    const item = room === 2 ? riverFish(ctx.before) : null;
+  'river/won': (draft, { room, site = 'river' }, ctx) => {
+    if (!canRiver(ctx.before, ctx.data, room, site)) return ctx.reject('nothing-here');
+    const wins = riverWins(ctx.before, room, site);
+    draft.stats[riverMarks.wonKey(room, site)] = wins + 1;
+    const last = room === lastRoom(site);
+    const item = last ? riverFish(ctx.before, site) : null;
     const full = !!item && !canStore(draft, ctx.data, item, 1);
     if (item && !full) addToInventory(draft.inventory, item, 1);
-    if (room === 2 && !full) draft.stats[riverMarks.DAILY] = draft.clock.day;
+    if (last && !full) draft.stats[riverMarks.dayKey(site)] = draft.clock.day;
     ctx.emit({ type: 'river/prize', first: wins === 0, item: full ? null : item, full });
   },
   'sled/start': (draft, _action, ctx) => {

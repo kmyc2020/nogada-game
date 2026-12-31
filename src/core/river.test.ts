@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { getGameData } from '../data';
-import { riverData, type RiverRoom } from '../data/river';
+import { riverData, type IceSite, type RiverRoom } from '../data/river';
 import { flickFoes } from './flick';
 import { reduce } from './reducer';
-import { bearFriend, riverFish, riverOpen, riverTold } from './river';
+import { batFriend, bearFriend, smeltFriend, riverFish, riverOpen, riverTold } from './river';
 import { riverKit } from './riverKit';
 import { makeSaveFile, readSaveText, saveFileToJson } from './save';
 import { createInitialState, type GameState } from './state';
@@ -68,4 +68,27 @@ it('들고 가는 힘은 해 본 판보다 약해지지 않고 두 배를 넘지
     expect(kit.might).toBeLessThanOrEqual(2);
     expect(kit.hurt).toBeLessThanOrEqual(1);
   }
+});
+
+it('얼음 동굴도 차례로 열리고, 곰과 박쥐를 다 이겨야 큰 빙어가 나온다', () => {
+  const go = (s: GameState, site: IceSite, room: RiverRoom) =>
+    reduce(s, { type: 'river/won', site, room }, data);
+  let s = arrive();
+  expect([0, 1, 2].map((r) => riverOpen(s, r as RiverRoom, 'cave'))).toEqual([true, false, false]);
+  for (const r of [0, 1, 2] as const) s = go(s, 'cave', r).state;
+  expect([batFriend(s), bearFriend(s), riverOpen(s, 0, 'smelt')]).toEqual([true, false, false]);
+  expect(go(s, 'smelt', 0).state).toEqual(s);
+  for (const r of [0, 1, 2] as const) s = go(s, 'river', r).state;
+  // 박쥐는 다음 날부터 주운 것을 주고, 큰 빙어는 처음부터 뱉는다
+  expect([riverFish(s, 'cave'), riverOpen(s, 0, 'smelt')]).toEqual([null, true]);
+  const gift = riverFish(s, 'smelt')!;
+  const count = (x: GameState, id: string) =>
+    x.inventory.filter((i) => i.itemId === id).reduce((n, i) => n + i.qty, 0);
+  const end = go(s, 'smelt', 0);
+  expect(end.events).toContainEqual({ type: 'river/prize', first: true, item: gift, full: false });
+  expect(count(end.state, gift)).toBe(count(s, gift) + 1);
+  expect(smeltFriend(end.state)).toBe(true);
+  expect(count(go(end.state, 'smelt', 0).state, gift)).toBe(count(end.state, gift));
+  s = reduce(end.state, { type: 'day/sleep' }, data).state;
+  expect(riverFish(s, 'cave')).not.toBeNull();
 });

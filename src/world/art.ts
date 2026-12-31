@@ -1237,6 +1237,90 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
     case 'lot':
       drawGrand(g, place.art, look.work ?? 'none', now);
       return;
+    case 'icecave': {
+      // 얼음 동굴의 입: 푸른 얼음 바위, 캄캄한 속, 처마의 고드름
+      const top = a.y;
+      const face = (c: string, ...p: number[]) => {
+        g.fillStyle = c;
+        g.beginPath();
+        for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!);
+        g.fill();
+      };
+      const [l, r] = [a.x, a.x + a.w];
+      face(
+        '#8fc3dd',
+        l - 7,
+        bottom,
+        l,
+        top + 26,
+        l + 15,
+        top + 4,
+        cx + 5,
+        top - 8,
+        r - 8,
+        top + 9,
+        r + 2,
+        top + 32,
+        r + 7,
+        bottom,
+      );
+      face(
+        '#bfe2f2',
+        l - 7,
+        bottom,
+        l,
+        top + 26,
+        l + 15,
+        top + 4,
+        l + 21,
+        top + 28,
+        l + 10,
+        bottom,
+      );
+      face(
+        '#e8f6fd',
+        l + 15,
+        top + 4,
+        cx + 5,
+        top - 8,
+        r - 8,
+        top + 9,
+        cx + 7,
+        top + 17,
+        l + 21,
+        top + 28,
+      );
+      g.fillStyle = '#1f4274';
+      g.beginPath();
+      g.moveTo(cx - 20, bottom);
+      g.lineTo(cx - 20, top + 40);
+      g.arc(cx, top + 40, 20, Math.PI, 0);
+      g.lineTo(cx + 20, bottom);
+      g.fill();
+      for (const [x, k] of [
+        [-15, 9],
+        [-8, 14],
+        [9, 12],
+        [15, 8],
+      ] as const)
+        face(
+          '#e8f6fd',
+          cx + x - 3.5,
+          top + 25 + Math.abs(x) * 0.5,
+          cx + x + 3.5,
+          top + 25 + Math.abs(x) * 0.5,
+          cx + x,
+          top + 25 + k + Math.abs(x) * 0.5,
+        );
+      for (const [x, k] of [
+        [l - 4, 1],
+        [r + 3, 1.3],
+      ] as const) {
+        face('#74b6dd', x - 6 * k, bottom + 3, x, bottom - 20 * k, x + 6 * k, bottom + 3);
+        face('#e8f6fd', x - 6 * k, bottom + 3, x, bottom - 20 * k, x - 1, bottom + 3);
+      }
+      break;
+    }
     case 'ice': {
       // 언 강: 두꺼운 얼음과 눈 둑, 금과 낚시 구멍
       const pool = (dx: number, dy: number, k: number, c: string) => {
