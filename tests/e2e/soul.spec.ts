@@ -59,3 +59,37 @@ test('빈터에서 창으로 바꿔 들고 넋의 짓을 쓴 뒤, 그 창을 들
     .toBe(520);
   expect((await look(page))!.pick).toBe('tongue');
 });
+
+test('대장간에서 넋을 이기면 무기에 들고 이름이 바뀐다. 다른 무기로 옮기고 뺀다(M9-105)', async ({
+  page,
+}) => {
+  const sword = 'tool.weapon.sword2';
+  const spear = 'tool.weapon.spear2';
+  const soulOf = () => page.evaluate(() => window.__nogadaTest!.getState().gear.soulOf);
+  const fight = async (won: boolean) => {
+    await page.getByTestId('fight-soul.tusk').click();
+    await expect.poll(async () => (await look(page))?.mode ?? null).toBe('forge');
+    await page.evaluate(
+      (won) => window.__nogadaTest!.minigame.finish({ losses: won ? 0 : 1, won }),
+      won,
+    );
+  };
+  await page.goto('./?test=1&how=0&try=smithy');
+  await page.getByTestId(`gear-${sword}`).click();
+  await page.getByTestId('souls-restless').click();
+  await expect(page.getByTestId('souls')).toBeInViewport();
+  // 이기지 못하고 나오면 잃는 것도 얻는 것도 없다
+  await fight(false);
+  expect(await soulOf()).toEqual({});
+  await fight(true);
+  await expect.poll(soulOf).toEqual({ [sword]: 'soul.tusk' });
+  await expect(page.getByTestId('gear-panel')).toContainText('심술 난');
+  await expect(page.getByTestId('soul-swing')).toBeVisible();
+
+  await page.getByTestId(`gear-${spear}`).click();
+  await page.getByTestId('put-soul.tusk').click();
+  await expect.poll(soulOf).toEqual({ [spear]: 'soul.tusk' });
+  await page.getByTestId('put-soul.tusk').click();
+  await expect.poll(soulOf).toEqual({});
+  await expect(page.getByTestId('gear-panel')).not.toContainText('심술 난');
+});

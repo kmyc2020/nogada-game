@@ -456,6 +456,28 @@ function readyForHunt(s: GameState, data: GameData, hunt: string): void {
   s.kitchen.meal = { day: s.clock.day, itemId: meal, tier: 1 };
 }
 
+/** 넋을 넣은 무기를 들고 우두머리 앞에(M9-105): `?try=souled.tongue`. 엄니는 칼, 혀는 창, 비늘은 방망이 */
+const SOULED = /^souled\.?/;
+const SOUL_HANDS: Record<string, string> = { tusk: 'sword', tongue: 'spear', scale: 'club' };
+const soulOf = (data: GameData, id: string) =>
+  data.gear.souls.find((x) => x.kit === id.replace(SOULED, '')) ?? data.gear.souls[0]!;
+
+function withSoul(s: GameState, data: GameData, fieldId: string): void {
+  const soul = soulOf(data, fieldId);
+  const slot = data.jobs.explore.toolSlot;
+  const { tier } = data.toolById[s.tools.equipped[slot]!]!;
+  const style = `style.${SOUL_HANDS[soul.kit]}`;
+  const { id } = data.tools.find((x) => x.style === style && x.tier === tier)!;
+  if (!s.tools.owned.includes(id)) s.tools.owned.push(id);
+  s.tools.equipped[slot] = id;
+  s.fields.doors[soul.door] = 1;
+  // 이긴 문이 다시 열리고 길이 막히지 않은 날로
+  s.clock.day = 10;
+  while (isJobClosedByWeather(data, s.meta, s.clock.day, data.jobs.explore.id)) s.clock.day += 1;
+  s.gear.souls[soul.id] = s.clock.day;
+  s.gear.soulOf[id] = soul.id;
+}
+
 /** 끝없는 굴 맛보기: 용의 갑옷과 칼을 갖추고 무너진 갱의 구멍 앞에 선다(M8-11a) */
 const ABYSS = /^(abyss|trial)\.?/;
 function atAbyss(data: GameData): { data: GameData; field: FieldDef } {
@@ -567,17 +589,19 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
             : HUNTER.test(props.fieldId ?? '')
               ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-              : HUNT.test(props.fieldId ?? '')
-                ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
-                : props.fieldId?.startsWith('door')
-                  ? atDoor(props.data, props.fieldId)
-                  : props.fieldId?.startsWith('odd')
-                    ? atOdd(props.data, props.fieldId)
-                    : props.fieldId?.startsWith('pet')
-                      ? atPet(props.data, props.fieldId)
-                      : rideOf(props.fieldId) in RIDES
-                        ? atRide(props.data, rideOf(props.fieldId))
-                        : null,
+              : SOULED.test(props.fieldId ?? '')
+                ? atDoor(props.data, soulOf(props.data, props.fieldId!).door)
+                : HUNT.test(props.fieldId ?? '')
+                  ? atDoor(props.data, huntDoor(huntId(props.fieldId!)))
+                  : props.fieldId?.startsWith('door')
+                    ? atDoor(props.data, props.fieldId)
+                    : props.fieldId?.startsWith('odd')
+                      ? atOdd(props.data, props.fieldId)
+                      : props.fieldId?.startsWith('pet')
+                        ? atPet(props.data, props.fieldId)
+                        : rideOf(props.fieldId) in RIDES
+                          ? atRide(props.data, rideOf(props.fieldId))
+                          : null,
     [],
   );
   const data = useMemo(
@@ -627,6 +651,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     for (const id of doorsIn(field.unlock)) ready.fields.doors[id] = 1;
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
+    if (SOULED.test(props.fieldId ?? '')) withSoul(ready, data, props.fieldId!);
     if (props.fieldId === FELL) ready.stats['rivals.daepae'] = 1;
     if (DEEP.test(props.fieldId ?? '') || DEN.test(props.fieldId ?? ''))
       withDeep(ready, data, props.fieldId!);
