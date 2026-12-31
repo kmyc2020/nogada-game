@@ -39,6 +39,7 @@ const TRIES: Record<string, () => Promise<unknown>> = {
   mask: () => import('./TryMask').then((m) => m.TryMask),
   saw: () => import('./TrySaw').then((m) => m.TrySaw),
   brag: () => import('./TryBrag').then((m) => m.TryBrag),
+  rod: () => import('./TryRod').then((m) => m.TryRod),
   sled: () => import('./TrySled').then((m) => m.TrySled),
   mishap: () => import('./TryMishap').then((m) => m.TryMishap),
   price: () => import('./TryPrice').then((m) => m.TryPrice),

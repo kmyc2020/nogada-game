@@ -1,0 +1,106 @@
+/**
+ * 낚싯바늘 첫 판(M9-113, docs/design/jobs/rod.md): 어부네 막둥이. 저장도 보상도 없다.
+ * 장면 넷을 차례로 잇는다. 저마다의 규칙·그림은 제 파일에 있다.
+ */
+import { createRng } from '../../core/rng';
+import type { Ctx } from '../../gfx/figure';
+import { defineMinigame } from '../engine/host';
+import type { InputFrame, Scene, SceneContext, StageView } from '../engine/types';
+import type { RodInput } from './hook';
+import { createKit, ease, type Part } from './kit';
+import { createRoofScene } from './roofScene';
+import type { Kind } from './roofs';
+
+export type PartNo = 1 | 2 | 3 | 4;
+export interface RodPlan {
+  seed: string;
+  from: PartNo;
+}
+export interface RodResult {
+  ms: number;
+  /** 낚은 것들 */
+  bag: string[];
+  casts: number;
+  /** 모자를 노린 수 */
+  hats: number;
+  /** 어디까지 갔나 */
+  at: PartNo;
+}
+
+export function createRodScene(plan: RodPlan, ctx: SceneContext<RodResult>): Scene<RodResult> {
+  const kit = createKit(ctx);
+  const rng = createRng(plan.seed, plan.from);
+  const bag = new Set<Kind | string>();
+  let casts = 0;
+  const hats = 0;
+  let over = false;
+  let no: PartNo = plan.from;
+  let fade = -1e9;
+  let part: Part = open(no);
+
+  function open(n: PartNo): Part {
+    no = n;
+    kit.cam.z = 0;
+    kit.hush();
+    kit.fx.clear();
+    return createRoofScene(kit, rng);
+  }
+  const result = (): RodResult => ({
+    ms: Math.round(kit.now),
+    bag: [...bag, ...((part.peek().bag as string[] | undefined) ?? [])],
+    casts: casts + part.hook.casts,
+    hats,
+    at: no,
+  });
+  let kept: Partial<RodInput> = {};
+  function update(dt: number, input: InputFrame, now: number) {
+    if (over) return;
+    kit.now = now;
+    kit.fx.tick(now);
+    const next = kit.read(input, part);
+    kit.teach('hook', kit.controls.spot('throw'));
+    if (now < kit.stopUntil) {
+      // 멈칫하는 동안 누른 것을 잃지 않는다
+      for (const id of ['dash', 'attack', 'hook'] as const) if (next[id]) kept[id] = true;
+      return;
+    }
+    part.step({ ...next, ...kept }, dt);
+    kept = {};
+    if (!part.done) return;
+    for (const id of (part.peek().bag as string[] | undefined) ?? []) bag.add(id);
+    casts += part.hook.casts;
+    over = true;
+    ctx.finish(result());
+  }
+  function render(g: Ctx, view: StageView) {
+    kit.view = view;
+    kit.controls.place(view.width, view.height);
+    const to = part.aim(view);
+    const k = kit.calm || kit.cam.z === 0 ? 1 : 0.14;
+    Object.assign(kit.cam, {
+      x: ease(kit.cam.x, to.x, k),
+      y: ease(kit.cam.y, to.y, k),
+      z: ease(kit.cam.z || to.z, to.z, k * 0.6),
+    });
+    kit.world(g, kit.cam, (box) => {
+      part.draw(g, box);
+      kit.fx.over(g);
+      kit.bubbles(g, box, part.mouth);
+    });
+    part.over?.(g, view);
+    const dark = 1 - (kit.now - fade) / 500;
+    if (dark > 0) {
+      g.fillStyle = `rgba(12,14,30,${Math.min(1, dark)})`;
+      g.fillRect(0, 0, view.width, view.height);
+    }
+    if (!part.done) kit.controls.draw(g, kit.looks(part));
+  }
+  fade = 0;
+  return {
+    update,
+    render,
+    currentResult: result,
+    inspect: () => ({ no, ...part.peek(), stage: part.hook.line?.stage ?? null }),
+  };
+}
+export const rodMinigame = defineMinigame<RodPlan, RodResult>('rod', createRodScene, { pad: true });
