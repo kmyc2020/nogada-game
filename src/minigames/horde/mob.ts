@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import { stepBear } from './bear';
 import { roll } from './bowl';
 import { stepBoss } from './boss';
+import { stepSmelt } from './smelt';
 import { inReach, nextStep } from './dens';
 import {
   addFire,
@@ -380,7 +381,10 @@ function lunge(h: Horde, m: Mob, rng: Rng, dt: number): void {
 }
 
 function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
-  if (m.kind === 'boss') return h.floe ? stepBear(h, m, rng, dt) : stepBoss(h, m, rng, dt);
+  if (m.kind === 'boss') {
+    if (h.floe?.smelt) return stepSmelt(h, m, rng, dt);
+    return h.floe ? stepBear(h, m, rng, dt) : stepBoss(h, m, rng, dt);
+  }
   const drummed =
     m.kind !== 'drum' &&
     h.mobs.some((o) => o.kind === 'drum' && standing(o) && gap(o, m) < DRUM.near);

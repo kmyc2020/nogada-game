@@ -15,14 +15,14 @@
 7. ✅ 눈사태 썰매(19번)를 진짜 게임에 넣기: 솔재의 '썰매 터'로 열었습니다
 8. ✅ 낚싯바늘을 쓰는 다른 주인공(20번)을 진짜 게임에 넣기: 물빛나루 바닷가 '막둥이의 배'로 열었습니다
 9. 👀 '세 번 진화하는 나'(21번)의 맛보기를 만들어 보임. 말씀을 기다리는 중
-10. 🔨 **새 얼음 고장 1장 짓기**: 큰 빙어와 동굴의 맛보기 → 이어 붙여 게임에 넣기
+10. 🔨 **새 얼음 고장 1장 짓기**: 큰 빙어 맛보기는 만들어 보임(말씀 기다림) → 동굴과 능선의 맛보기 → 이어 붙여 게임에 넣기
 
 ```
 1~17단계  본편                      ✅ 끝. 지금 놀 수 있음
 18~22단계 더한 것                   ✅ 끝
 23단계    재미를 다시 짠 큰 업데이트
   설계    무엇이 재미인지 정하기      ✅ 끝
-  1부    새 놀이를 하나씩 맛보기로   (맛보기 20 / 21)
+  1부    새 놀이를 하나씩 맛보기로   (맛보기 22 / 22)
   2부    재미있던 것을 진짜 게임에   ✅ 통과한 열아홉이 들어감
   3부    새 고장들과 이야기의 끝     ⬜
 ```
@@ -54,6 +54,7 @@
 | 19 | 눈사태에 쫓기는 썰매 (새 얼음 고장의 첫 장면) | ✅ 게임에 들어감 | 큰상인이 되면 솔재 언덕 왼쪽 끝 '썰매 터' · [썰매 터](https://kmyc2020.github.io/nogada-game/?try=hill) · [바로 타기](https://kmyc2020.github.io/nogada-game/?try=sled) · [언 개울](https://kmyc2020.github.io/nogada-game/?try=sled.2) · [둔덕](https://kmyc2020.github.io/nogada-game/?try=sled.3) · [벼랑](https://kmyc2020.github.io/nogada-game/?try=sled.4) |
 | 20 | 낚싯바늘을 쓰는 다른 주인공 | ✅ 게임에 들어감 | 낚시를 다섯 판 하면 물빛나루 바닷가 '막둥이의 배' · [막둥이의 배](https://kmyc2020.github.io/nogada-game/?try=kid) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=rod) · [소굴](https://kmyc2020.github.io/nogada-game/?try=rod.2) · [멧돼지](https://kmyc2020.github.io/nogada-game/?try=rod.3) · [물가](https://kmyc2020.github.io/nogada-game/?try=rod.4) |
 | 21 | 세 번 진화하는 나 | 👀 만들어 보임, 말씀 기다림 | [열기](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
+| 22 | 새 얼음 고장의 우두머리, 큰 빙어 | 👀 만들어 보임, 말씀 기다림 | [열기](https://kmyc2020.github.io/nogada-game/?try=ice.boss) · [둘째 고비부터](https://kmyc2020.github.io/nogada-game/?try=ice.boss.2) |
 
 ✅ 게임에 들어감 · 🎈 재미있다고 하셨고 아직 맛보기 주소에서만 됨(진짜 게임에는 없음) · 🔧 고칠 것 있음 · 👀 만들어 보임, 말씀 기다림 · 🔨 지금 하는 중 · ⬜ 아직
 

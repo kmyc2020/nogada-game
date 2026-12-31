@@ -8,6 +8,7 @@ import { gap, KINDS, TAU, toward, type Horde, type Mob } from './horde';
 import { THIN, TILT, type Floe, type Plate } from './ice';
 import { CLASH } from './iceRooms';
 import { CHARGE } from './mob';
+import { drawBank, drawDeep, smeltWarn } from './smeltArt';
 
 const INK = '#2b2233';
 /** 같은 씨에는 늘 같은 0~1 */
@@ -165,10 +166,12 @@ function thin(g: Ctx, p: Point, i: number): void {
 export function drawFloe(g: Ctx, h: Horde, now: number): void {
   const f = h.floe!;
   water(g, now);
+  if (f.smelt) drawBank(g, h, now);
   f.plates.forEach((p, i) => plate(g, p, i, h.t));
   f.thin.forEach((p, i) => thin(g, p, i));
   for (const o of f.holes) hole(g, o.x, o.y, o.r, o.until - h.t);
   swell(g, h, f);
+  if (f.smelt) drawDeep(g, h, now);
 }
 /** 부딪히기 전의 물결과, 떨어질 가장자리 */
 function swell(g: Ctx, h: Horde, f: Floe): void {
@@ -298,6 +301,10 @@ export function drawIceWarn(g: Ctx, h: Horde, m: Mob): boolean {
     return true;
   }
   if (m.kind !== 'boss') return false;
+  if (h.floe!.smelt) {
+    smeltWarn(g, h);
+    return true;
+  }
   const b = h.floe!.bear!;
   const q = Math.min(1, (h.t - b.at) / Math.max(1, b.until - b.at));
   if (b.does === 'hook') drawLane(g, m, b.dir, 40, BEAR.long - 40, BEAR.wide, q);
@@ -475,7 +482,7 @@ export function drawIceMe(g: Ctx, h: Horde): void {
   const f = h.floe!;
   const { me } = h;
   const boss = h.mobs.find((m) => m.kind === 'boss');
-  if (f.reel && boss) rope(g, { x: boss.x, y: boss.y - 8 }, me);
+  if (f.reel && boss && f.bear) rope(g, { x: boss.x, y: boss.y - 8 }, me);
   if (f.sunk) {
     const { from } = f.sunk;
     const pet = h.pets[f.sunk.pet];

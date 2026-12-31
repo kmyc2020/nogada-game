@@ -171,3 +171,4 @@
 - [M9-113] v1.64.0: 낚싯바늘 첫 판 `?try=rod`. 단추 하나로 낚고 날아가고 휘두르는 어부네 막둥이, 이어지는 네 장면. `minigames/rod/`, `core/pull.ts`(jobs/rod.md §11)
 - [M9-63] v1.66.0(저장 그대로): 솔재에 썰매 터. 내가 얹고 온 것을 눈사람이 쓴다. `core/sled.ts`(jobs/sled.md §8)
 - [M9-113] v1.67.0(저장 그대로): 물빛나루에 막둥이의 배. 낚은 것 열셋이 배의 줄에 걸리고, 끝까지 가면 싸리가 나루를 쓴다. `core/rod.ts`(jobs/rod.md §12)
+- [M9-62] v1.68.0: 큰 빙어 첫 판 고비 둘 `?try=ice.boss`. 얼음 밑의 빛을 졸개들 밑으로 꾀고, 벌린 입에 아무거나 쳐 넣는다. `horde/smelt·smeltArt.ts`(jobs/smelt.md §11)

@@ -6,6 +6,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import type { Bear } from './bear';
+import type { Smelt } from './smelt';
 import {
   addMob,
   fell,
@@ -72,6 +73,8 @@ export interface Floe {
   /** 코끝의 고드름이 녹는 때 */
   coldUntil: number;
   bear: Bear | null;
+  /** 큰 빙어의 못(M9-62) */
+  smelt: Smelt | null;
 }
 
 export const TILT = { ms: 1100, rest: 2400, gain: 900, top: 420 } as const;
@@ -98,6 +101,7 @@ export const emptyFloe = (): Floe => ({
   reel: null,
   coldUntil: 0,
   bear: null,
+  smelt: null,
 });
 export const plateOf = (x: number, y: number, r: number): Plate => ({
   x,

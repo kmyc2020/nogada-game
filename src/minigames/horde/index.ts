@@ -81,6 +81,8 @@ import {
 } from './iceArt';
 import { startIce, type IceRoom } from './iceRooms';
 import { startRiver } from './river';
+import { startSmelt } from './smelt';
+import { drawFill, drawSmelt, drawSwallow } from './smeltArt';
 import type { RiverKit } from '../../core/riverKit';
 import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
 import { BITE, biteOf, LANE } from './mob';
@@ -110,6 +112,8 @@ export interface HordePlan {
   deep?: DeepPlan;
   /** 얼음 위의 싸움(M9-61). `from`은 0~2의 방 */
   ice?: true | RiverKit;
+  /** 큰 빙어(M9-62). `ice`와 함께 켠다. `from` 0은 발밑의 빛, 1은 벌린 입 */
+  smelt?: boolean;
   /** 넋 무기(M9-104)의 뒷마당(0)과 빈터(1). `from`이 그 방이고 하나만 한다 */
   soul?: { pick: SoulId; hand?: HandId };
 }
@@ -206,9 +210,11 @@ export function createHordeScene(
   /** 언 강에 들고 온 진짜 무기와 펫 */
   const mine = plan.ice && plan.ice !== true ? plan.ice : null;
   const freeze = (): Horde =>
-    mine
-      ? startRiver(room as IceRoom, rng, 36, falls, mine)
-      : startIce(room as IceRoom, rng, 36, falls);
+    plan.smelt
+      ? startSmelt(room === 0 ? 1 : 2, rng, 36, falls)
+      : mine
+        ? startRiver(room as IceRoom, rng, 36, falls, mine)
+        : startIce(room as IceRoom, rng, 36, falls);
   /** 같은 얼음 방에서 이어 쓰러진 수, 비운 뒤의 김 나는 돌 */
   let falls = 0;
   let warm: Point | null = null;
@@ -296,7 +302,7 @@ export function createHordeScene(
     tossed = [];
     stirAt = null;
     tip = again ? { text: label('tip.again'), until: now + 2200 } : null;
-    const grim = room === 3 || h.floe?.bear;
+    const grim = room === 3 || h.floe?.bear || h.floe?.smelt;
     fx.ring(grim ? 'roar' : 'good', grim ? -6 : 0);
   }
   const fadeTo = (run: () => void) => (closing ??= { at: now, run });
@@ -344,8 +350,11 @@ export function createHordeScene(
       fx.ring('bell');
       return;
     }
+    // 고비가 넘어가면 져도 거기서부터다
+    if (h.floe?.smelt) room = h.room as Room;
     if (stage === 'fight' && h.over === 'won') {
       turn('end');
+      if (h.floe?.smelt) return;
       slow = { until: now + 1000, k: 0.3 };
       return;
     }
@@ -705,6 +714,7 @@ export function createHordeScene(
       case 'rise':
       case 'stomp':
       case 'bear':
+      case 'smelt':
         cold(e);
         break;
       case 'soul':
@@ -920,6 +930,85 @@ export function createHordeScene(
         break;
       case 'bear':
         bearDid(e);
+        break;
+      case 'smelt':
+        smeltDid(e);
+        break;
+      default:
+    }
+  }
+  function smeltDid(e: Extract<HordeEvent, { type: 'smelt' }>) {
+    const over = h.floe!.smelt!.belly;
+    switch (e.what) {
+      case 'glow':
+        fx.ring('bubble', -7);
+        break;
+      case 'burst':
+        stop(120);
+        jolt(20);
+        fx.ring('blast', -6);
+        fx.ring('splash', -7);
+        fx.splash(e, 3.4);
+        fx.wave(e, 110, '#dff3ff', 14);
+        fx.burst(e, '#dff3ff', 12, 260, 8, true);
+        break;
+      case 'land':
+        stop(60);
+        jolt(12);
+        fx.ring('thud', -7);
+        fx.wave(e, 90, '#ffffff', 12);
+        fx.word(e, label(over ? 'over' : 'flop'), 28, '#ffe066', 84);
+        if (over) hint('over', 3000);
+        else hint('flop', 3000);
+        break;
+      case 'bonk':
+        stop(140);
+        jolt(16);
+        fx.ring('thud', -4);
+        fx.ring('good', 2);
+        fx.burst(e, '#ffffff', 14, 240, 9, true);
+        fx.cloud(e, 50);
+        fx.word(e, label('bonk'), 40, '#ffe066', e.y < 170 ? -60 : 60);
+        break;
+      case 'slip':
+        fx.ring('splash', -3);
+        fx.splash(e, 1.6);
+        break;
+      case 'part':
+        jolt(18);
+        fx.ring('roar', -9);
+        hint('smelt.1', 6500);
+        break;
+      case 'rise':
+        fx.ring('splash', -5);
+        fx.splash(e, 2.2);
+        hint('smelt.1', 6500);
+        break;
+      case 'suck':
+        fx.ring('roar', -5);
+        break;
+      case 'gulp':
+        jolt(3);
+        fx.ring('eat', Math.min(12, e.n));
+        fx.word(e, `${Math.min(5, e.n)}`, 24, '#ffd8a8', e.y < 170 ? -50 : 60);
+        break;
+      case 'spit':
+        jolt(8);
+        fx.ring('bubble', 4);
+        fx.word(e, label('spit'), 30, '#bfe6fb', e.y < 170 ? -56 : 60);
+        hint('spit', 4000);
+        break;
+      case 'full':
+        stop(180);
+        jolt(14);
+        fx.ring('great', -3);
+        break;
+      case 'last':
+        jolt(18);
+        fx.ring('roar', -11);
+        break;
+      case 'end':
+        fx.ring('eat', -9);
         break;
       default:
     }
@@ -1320,6 +1409,10 @@ export function createHordeScene(
       return;
     }
     if (ice) {
+      if (plan.smelt) {
+        if (since > 1500) hint('smelt.0', 6000);
+        return;
+      }
       if (since > 1500) hint(`ice.${room}`, 7000);
       return;
     }
@@ -1364,6 +1457,14 @@ export function createHordeScene(
     const eye = on
       ? { x: on.x + (h.me.x - on.x) * 0.22, y: on.y + (h.me.y - on.y) * 0.35 }
       : { x: h.me.x, y: h.me.y };
+    // 큰 빙어가 못가로 입을 내밀면 그쪽을 비춘다. 나는 늘 화면 안에
+    const maw = h.floe?.smelt;
+    if (on && maw && ['rise', 'suck', 'shut', 'full', 'last'].includes(maw.does)) {
+      const near = (v: number, me: number, half: number) =>
+        Math.min(me + half, Math.max(me - half, v));
+      eye.x = near(on.x + (maw.spot.x - on.x) * 0.36, h.me.x, Math.max(0, hw - 40));
+      eye.y = near(on.y + (maw.spot.y - on.y) * 0.3, h.me.y, Math.max(0, hh - 90));
+    }
     // 고르는 동안은 셋이 다 보이게 방 가운데를 잡고 나에게는 조금만 끌린다
     const picks = !wide && h.props.length > 0;
     const x = hold(picks ? 280 + (h.me.x - 280) * 0.34 : eye.x, hw, ROOM.w, 6, 6);
@@ -1733,7 +1834,8 @@ export function createHordeScene(
     for (const m of up) if (h.yard?.loaded.has(m.id)) drawArmful(g, m);
     for (const b of h.yard?.bales ?? []) drawBale(g, b);
     const chief = h.mobs.find((m) => m.kind === 'boss');
-    if (chief && h.floe) drawBear(g, h, chief, now, h.over === 'won');
+    if (chief && h.floe?.smelt) drawSmelt(g, h, chief, now, st);
+    else if (chief && h.floe) drawBear(g, h, chief, now, h.over === 'won');
     else if (chief && deep && h.chief?.id !== TURTLE)
       drawChief(g, h.chief!, chief, h.t, now, {
         dead: h.over === 'won',
@@ -1907,6 +2009,7 @@ export function createHordeScene(
       g.fillRect(x, 30, wide, 12);
       g.fillStyle = chief.flipped > h.t ? '#ffd43b' : '#ff6b6b';
       g.fillRect(x, 30, (wide * Math.max(0, chief.hp)) / (h.chief?.hp ?? KINDS.boss.hp), 12);
+      if (h.floe?.smelt) return drawFill(g, h, x + wide - 9, 19);
       // 졸개 셋을 이어 맞히면 뒤집힌다
       const lit = h.t - chief.ballAt < 3000 ? chief.balls : 0;
       for (let i = 0; i < BOSS.flips; i++)
@@ -2036,6 +2139,8 @@ export function createHordeScene(
             ? 68
             : 24,
       );
+    if (stage === 'end' && h.floe?.smelt)
+      drawSwallow(g, view.width, view.height, now - stageAt, label('gulp'));
     const since = now - openedAt;
     if (since < TITLE_MS && stage === 'fight') {
       g.globalAlpha = Math.max(0, Math.min(1, since / 200, (TITLE_MS - since) / 350));
@@ -2112,6 +2217,13 @@ export function createHordeScene(
         sunk: h.floe.sunk !== null,
         aim: h.floe.aim?.n ?? null,
         warm: warm && { ...warm },
+        smelt: h.floe.smelt && {
+          does: h.floe.smelt.does,
+          part: h.floe.smelt.part,
+          spot: { ...h.floe.smelt.spot },
+          light: { ...h.floe.smelt.light },
+          eaten: h.floe.smelt.eaten.length,
+        },
         bear: h.floe.bear && { does: h.floe.bear.does, dir: h.floe.bear.dir },
       },
       falls,
