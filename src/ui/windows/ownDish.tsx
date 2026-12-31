@@ -23,6 +23,7 @@ import {
   tastePairs,
   tastesIn,
 } from '../../core/ownDish';
+import { potBody } from '../../core/mealBody';
 import { useGameContext } from '../../store/useGame';
 import { ScenePlayer } from '../chunks';
 import { Dialog } from '../components/Dialog';
@@ -43,6 +44,7 @@ import {
   type WindowProps,
 } from '../village/kit';
 import { windowText } from '../windowText';
+import { BodyLine } from './mealBody';
 import { Effects } from './mealEffects';
 
 const t = windowText.kitchen;
@@ -181,6 +183,7 @@ export function OwnDishes({ state, data }: WindowProps) {
                   ))}
                 </div>
               )}
+              <BodyLine body={potBody(data, ids)} plain />
               {noRoom && <p class="notice">{to.noRoom}</p>}
               <div class="button-row">
                 {slot >= 0 && (

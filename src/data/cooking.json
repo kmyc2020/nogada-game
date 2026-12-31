@@ -385,6 +385,7 @@
           "stat": "fishing.extraCasts",
           "add": [0.4, 0.5, 0.8, 1.2, 1.6]
         },
+        "body": "ice",
         "items": [
           "fish.goby",
           "fish.horse_mackerel",
@@ -429,6 +430,7 @@
           "stat": "combat.hp",
           "add": [3, 6, 10, 16, 23]
         },
+        "body": "dough",
         "items": [
           "fish.rockfish",
           "fish.black_rockfish",
@@ -472,6 +474,7 @@
           "stat": "carry.payMul",
           "mul": [1.04, 1.07, 1.12, 1.17, 1.24]
         },
+        "body": "puff",
         "items": [
           "herb.pine_nut",
           "loot.egg",
@@ -493,6 +496,7 @@
           "stat": "haggle.priceMul",
           "mul": [1.015, 1.025, 1.04, 1.06, 1.085]
         },
+        "body": "toot",
         "items": [
           "supply.riceball",
           "crop.potato",
@@ -513,6 +517,7 @@
           "stat": "luck.all",
           "add": [0.4, 0.7, 1.1, 1.7, 2.4]
         },
+        "body": "honey",
         "items": [
           "crop.melon",
           "crop.cabbage",
@@ -552,6 +557,18 @@
           "herb.snow_elixir",
           "crop.green_plum"
         ]
+      },
+      {
+        "id": "hot",
+        "name": "매운",
+        "emoji": "🌶️",
+        "way": "way.strong",
+        "effect": {
+          "stat": "combat.attack",
+          "mul": [1.02, 1.03, 1.05, 1.08, 1.12]
+        },
+        "body": "fire",
+        "items": ["crop.chili"]
       }
     ],
     "pairs": [

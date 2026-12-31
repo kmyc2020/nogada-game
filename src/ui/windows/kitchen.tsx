@@ -1,5 +1,6 @@
 /** 부뚜막(M8-02b): 재료 셋을 솥에 넣고 불을 봐서 음식을 만들고, 하루에 하나 먹는다 */
 import { useState } from 'preact/hooks';
+import type { BodyId } from '../../core/body';
 import { canSwap } from '../../core/fame';
 import { secretPicks } from '../../core/combos';
 import {
@@ -24,6 +25,7 @@ import {
 import { eggsOf, mealAttr, type Egg } from '../../core/eggs';
 import type { GameEvent } from '../../core/events';
 import { isSpoiled } from '../../core/market';
+import { brewOf, potBody } from '../../core/mealBody';
 import { itemCount } from '../../core/selectors';
 import type { GameData, SecretDish } from '../../data';
 import { useGameContext } from '../../store/useGame';
@@ -33,6 +35,7 @@ import { formatMoney } from '../format';
 import { text } from '../text.ko';
 import { windowText } from '../windowText';
 import { Effects } from './mealEffects';
+import { BodyLine, TodaysBody } from './mealBody';
 import { OwnDishes } from './ownDish';
 import { putPrefill, takePrefill } from '../village/prefill';
 import {
@@ -154,6 +157,7 @@ function Cook({ state, data }: WindowProps) {
           <Effects data={data} itemId={meal.itemId} tier={meal.tier} />
         </div>
       ))}
+      <TodaysBody state={state} />
       {eggs.map((egg) => (
         <div key={egg.itemId} class="egg" data-testid={egg.itemId} data-bowls={egg.bowls}>
           <span class={`egg__shell is-${egg.bowls}`} aria-hidden="true">
@@ -196,6 +200,7 @@ function Cook({ state, data }: WindowProps) {
             say(t.egg.ate(egg.bowls + 1));
           }}
           blocked={(id) => eatBlock(state, data, id) !== null || busy}
+          bodyOf={(id) => brewOf(state, id)}
           onEat={eat}
         />
       )}
@@ -235,6 +240,13 @@ function Cook({ state, data }: WindowProps) {
               : t.tierUp(tiers[low]!.name, tiers[high]!.name)}
           </span>
           {known && <Effects data={data} itemId={dish.item} tier={low} />}
+          <BodyLine
+            body={potBody(
+              data,
+              pot.map((p) => p.itemId),
+            )}
+            plain
+          />
           {canSwap(state, data) && (
             <SwapPicker data={data} pot={pot} swap={swap} onChange={setSwap} />
           )}
@@ -376,6 +388,9 @@ function Cook({ state, data }: WindowProps) {
             </p>
           ))}
           <Effects data={data} itemId={made.itemId} tier={made.tier} />
+          <p class="center">
+            <BodyLine body={brewOf(state, made.itemId)} />
+          </p>
           <div class="button-row">
             <button
               type="button"
@@ -468,6 +483,7 @@ function Meals(p: {
   lots: { itemId: string; age: number; quality: number; qty: number }[];
   data: GameData;
   blocked(itemId: string): boolean;
+  bodyOf(itemId: string): BodyId | null;
   eggs: Egg[];
   onGive(egg: Egg, meal: Ingredient): void;
   onEat(meal: Ingredient): void;
@@ -503,6 +519,7 @@ function Meals(p: {
           testId="meal-panel"
         >
           <Effects data={data} itemId={lot.itemId} tier={lot.quality} />
+          <BodyLine body={p.bodyOf(lot.itemId)} />
           <button
             type="button"
             class="button button--primary button--go"

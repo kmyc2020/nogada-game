@@ -12,6 +12,8 @@ const nonNeg = z.int().check(z.nonnegative());
 const pos = z.int().check(z.positive());
 const finite = z.number().check(z.refine(Number.isFinite, '유한한 수여야 합니다'));
 
+const bodyId = z.enum(['fire', 'dough', 'puff', 'ice', 'honey', 'toot']);
+
 const lotSchema = z.strictObject({
   itemId: z.string(),
   qty: pos,
@@ -476,6 +478,8 @@ export const gameStateSchema: z.ZodMiniType<GameState> = z.strictObject({
       ),
     ),
     tasted: z.array(z.string()),
+    brews: z.record(z.string(), bodyId),
+    body: z.nullable(z.strictObject({ day: int, id: bodyId })),
   }),
   finds: z.record(z.string(), nonNeg),
   self: z.strictObject({

@@ -3609,6 +3609,8 @@ export const cookingSchema = z.strictObject({
         emoji,
         way: contentId,
         effect: tierEffect,
+        /** 이 맛이 가장 진하면 바뀌는 몸(core/body.ts). 없으면 여느 몸 */
+        body: z.enum(['fire', 'dough', 'puff', 'ice', 'honey', 'toot']).optional(),
         items: z.array(contentId).min(1),
       }),
     ),

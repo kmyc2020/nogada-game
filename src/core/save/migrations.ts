@@ -856,6 +856,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     meta: { ...(s.meta as object), saveVersion: 78 },
     gear: { ...(s.gear as object), souls: {}, soulOf: {} },
   }),
+  // v78 → v79: 먹으면 바뀌는 몸(M9-107). 끓여 둔 그릇은 여느 몸 그대로다
+  78: (s) => ({
+    ...s,
+    meta: { ...(s.meta as object), saveVersion: 79 },
+    kitchen: { ...(s.kitchen as object), brews: {}, body: null },
+  }),
 };
 
 /** 창에서 고르던 아홉 자리(벽 넷, 바닥 다섯)가 옮겨 갈 [칸, 줄] */

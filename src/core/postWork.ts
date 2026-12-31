@@ -7,6 +7,7 @@ import { picksValue, tierFor, dishFor, groupOf, type Ingredient } from './cookin
 import { applyCare, findOpens, hasGreenhouse, harvestYield, witherDay } from './farm';
 import { addToInventory, removeFromInventory } from './inventory';
 import { addSalePressure, quoteSale } from './market';
+import { noteBrew } from './mealBody';
 import { hasWork, isPlainLot, orderOf, postCrew, postPower } from './posts';
 import { soarOf } from './pets';
 import { isUnlocked } from './progression';
@@ -134,6 +135,12 @@ function cook(night: Night, dishId: string): void {
     const stock = draftStockAt(draft, post.region);
     for (const p of picks)
       removeFromInventory(stock, p.itemId, 1, (l) => l.age === p.age && l.quality === p.quality);
+    noteBrew(
+      draft,
+      data,
+      dishId,
+      picks.map((p) => p.itemId),
+    );
     store(night, dishId, 1, tier);
   }
 }

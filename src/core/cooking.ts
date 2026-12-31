@@ -6,6 +6,7 @@
  * - 음식은 하루에 하나 먹고, 그날 내내 능력치가 오른다(`mealEffects`).
  */
 import type { DishDef, Effect, GameData, GroupDef, SecretDish } from '../data';
+import type { BodyId } from './body';
 import { cookTier, fameTier, fameTitle } from './fame';
 import { selfStat } from './growth';
 import { palsFor, palUses } from './jobs/pal';
@@ -26,6 +27,10 @@ export interface KitchenState {
   own: ({ name: string; emoji: string; items: string[] } | null)[];
   /** 내 요리에 넣어 봐서 맛을 아는 재료 */
   tasted: string[];
+  /** 음식 → 마지막 솥이 정한 몸(M9-107). 규칙은 core/mealBody */
+  brews: Record<string, BodyId>;
+  /** 먹고 바뀐 몸. 그날만 간다 */
+  body: { day: number; id: BodyId } | null;
 }
 export interface EatenMeal {
   day: number;
@@ -38,6 +43,8 @@ export const NEW_KITCHEN: KitchenState = {
   second: null,
   own: [],
   tasted: [],
+  brews: {},
+  body: null,
 };
 
 /** 고른 재료 하나(창고의 묶음에서 하나) */

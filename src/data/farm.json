@@ -121,6 +121,15 @@
       "seedPrice": 120,
       "yield": [4, 6],
       "desc": "김장철 배추. 가을·겨울에 심습니다."
+    },
+    {
+      "id": "crop.chili",
+      "item": "crop.chili",
+      "seasons": ["season.spring", "season.summer", "season.autumn"],
+      "growthDays": 4,
+      "seedPrice": 50,
+      "yield": [5, 7],
+      "desc": "매운 고추. 솥에 셋을 넣고 먹으면 입에서 불이 납니다."
     }
   ]
 }

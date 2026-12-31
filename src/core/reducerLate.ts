@@ -199,6 +199,7 @@ import {
 } from './road';
 import { pathTier } from './paths';
 import { putSoul, soulBlock } from './soulGear';
+import { bodyToday, brewOf, noteBrew } from './mealBody';
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
   alloyBlock,
@@ -2638,6 +2639,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       kitchen.own[slot] = makeOwn(data, ids);
     }
     for (const id of ids) if (!kitchen.tasted.includes(id)) kitchen.tasted.push(id);
+    noteBrew(draft, data, item, ids);
     const bowls = serve(draft, ctx, item, tier);
     draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
     ctx.emit({ type: 'cook/made', itemId: item, tier, score, bowls, fresh: known < 0 });
@@ -2674,6 +2676,7 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     }
     const bowls = serve(draft, ctx, item, tier);
     draft.kitchen.known[item] = Math.max(known ?? 0, tier);
+    noteBrew(draft, data, item, ids);
     draft.stats['cooked.meals'] = (draft.stats['cooked.meals'] ?? 0) + 1;
     ctx.emit({
       type: 'cook/made',
@@ -2701,6 +2704,9 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const bowl = { day: before.clock.day, itemId, tier: quality };
     if (todaysMeal(before)) draft.kitchen.second = bowl;
     else draft.kitchen.meal = bowl;
+    // 몸이 없는 음식을 둘째로 먹으면 첫 그릇의 몸이 그대로 간다
+    const body = brewOf(before, itemId);
+    if (body) draft.kitchen.body = { day: before.clock.day, id: body };
     draft.stats['meals.eaten'] = (draft.stats['meals.eaten'] ?? 0) + 1;
     ctx.emit({ type: 'meal/eaten', itemId, tier: quality });
     const add = mealSlots(data, quality);
@@ -2709,6 +2715,10 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
       widen(draft, 'meal', add, days);
       ctx.emit({ type: 'pet/widened', add, days });
     }
+  },
+  'meal/water': (draft, _, ctx) => {
+    if (!bodyToday(ctx.before)) return ctx.reject('already-done');
+    draft.kitchen.body = null;
   },
   'fair/enter': (draft, { who }, ctx) => {
     const { data, before } = ctx;

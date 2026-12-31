@@ -184,6 +184,22 @@ export const windowText = {
         '귀한 비법일수록 요리사로 이름이 나야 끓일 수 있어요.',
       ],
     },
+    /** 먹으면 바뀌는 몸(M9-107) */
+    body: {
+      turns: (name: string) => `먹으면 ${name}!`,
+      now: (name: string) => `오늘의 몸: ${name}`,
+      none: '이 솥을 먹으면 몸은 그대로예요.',
+      water: '물 한 바가지 (몸만 되돌리기)',
+      back: '휴. 몸이 돌아왔어요. 음식의 힘은 그대로예요.',
+      list: {
+        fire: { emoji: '🔥', name: '불 뿜는 몸', desc: '세 번째 공격마다 입에서 불이 나와요.' },
+        dough: { emoji: '🍡', name: '찰떡 몸', desc: '구르면 공이 되어 벽에 튕기며 다 쳐요.' },
+        puff: { emoji: '🍿', name: '뻥튀기 몸', desc: '구르면 둥둥 떠요. 다시 누르면 엉덩방아.' },
+        ice: { emoji: '🧊', name: '얼음 몸', desc: '걸은 자리가 얼어요. 물 위도 걸어요.' },
+        honey: { emoji: '🍯', name: '꿀 몸', desc: '벽을 타고, 나를 때린 졸개가 붙어요.' },
+        toot: { emoji: '💨', name: '방귀 몸', desc: '구르기가 뿡! 두 배로 멀리 가요.' },
+      },
+    },
     /** 내 요리(M9-20a) */
     own: {
       tab: '내 요리',

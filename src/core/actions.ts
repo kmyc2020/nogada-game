@@ -361,6 +361,8 @@ export type Action =
    */
   | { type: 'cook/make'; picks: Ingredient[]; result: CookResult | null; swap?: Swap }
   | { type: 'meal/eat'; itemId: string; age: number; quality: number }
+  /** 물 한 바가지: 바뀐 몸만 돌아온다(M9-107) */
+  | { type: 'meal/water' }
   /** 내 요리(M9-20a): 맛을 섞어 끓이기(result가 null이면 맡기기. 지어 본 것만) / 이름과 그림 붙이기 / 지우기 */
   | { type: 'cook/own'; picks: Ingredient[]; result: CookResult | null }
   | { type: 'cook/name'; slot: number; name: string; emoji: string }

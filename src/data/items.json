@@ -286,6 +286,16 @@
     "tags": ["farm"]
   },
   {
+    "id": "crop.chili",
+    "name": "고추",
+    "emoji": "🌶️",
+    "category": "crop",
+    "basePrice": 60,
+    "perish": "produce",
+    "volume": 1,
+    "tags": ["farm"]
+  },
+  {
     "id": "craft.dried_mackerel",
     "name": "말린 고등어",
     "emoji": "🐟",
