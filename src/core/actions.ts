@@ -130,6 +130,7 @@ export type Action =
   | { type: 'flick/won'; id: SpaFoe }
   /** 언 강의 얼음 위의 싸움(M9-61). 설명은 방마다 처음 한 번 */
   | { type: 'river/start'; room: RiverRoom; site?: IceSite }
+  | { type: 'river/gulped'; room: RiverRoom }
   | { type: 'river/won'; room: RiverRoom; site?: IceSite }
   /** 눈 고개 썰매(M9-63). 끝까지 내려간 것만 적는다 */
   | { type: 'sled/start' }

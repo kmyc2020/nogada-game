@@ -31,6 +31,7 @@ import {
 } from '../pack/ultArt';
 import type { Controls } from './controls';
 import { disc, textAt } from './draw';
+import { drawHole, drawKit, drawMound, KIT } from '../../gfx/kitArt';
 import { drawFacing } from './foeBody';
 
 const TAU = Math.PI * 2;
@@ -38,11 +39,21 @@ const WORD_MS = 650;
 /** 이보다 닳으면 빨강 */
 const LOW = 0.3;
 const FALL_MS = 500;
+/** 흰 담비가 적 발밑에서 솟아 제 자리로 내려앉기까지. 적도 그동안 떠 있다(M9-62e) */
+export const POP_MS = 560;
+/** 담비가 솟아 띄운 적의 높이 */
+export const popped = (s: DuelState): number => {
+  const down = s.pack?.opening;
+  if (down?.kind !== 'fall' || s.pack!.mates[down.by]?.def.emoji !== KIT) return 0;
+  const k = (s.t - down.from) / POP_MS;
+  return k < 1 ? Math.sin(Math.max(0, k) * Math.PI) * 84 : 0;
+};
 /** 최종진화한 달 토끼는 제 모습을 따로 그린다 */
 const isMoon = (d: MateDef) => d.id === 'pet.moon_rabbit' && d.form === 4;
 /** 튀는 털의 빛깔 */
 const TUFT: Record<string, string> = {
   '🐶': '#d9a066',
+  [KIT]: '#ffffff',
   '🐐': '#f1f3f5',
   '🐖': '#ff922b',
   '🕷️': '#b7a6dc',
@@ -206,6 +217,9 @@ interface Act {
   snapAt: number;
   guardAt: number;
   blockAt: number;
+  /** 솟은 때와 그 구멍(흰 담비) */
+  popAt: number;
+  hole: { x: number; y: number };
 }
 
 export interface MateShowOptions {
@@ -271,6 +285,8 @@ export function createMateShow(
     snapAt: -1e9,
     guardAt: -1e9,
     blockAt: -1e9,
+    popAt: -1e9,
+    hole: { x: 0, y: 0 },
   }));
   const out = () => pack.mates.some((m) => m.mode === 'stand' || m.mode === 'rush');
   const low = (m: Mate) => m.mode !== 'down' && m.hp < m.def.maxHp * LOW;
@@ -342,6 +358,10 @@ export function createMateShow(
         break;
       case 'mateTrick':
         bitten(e);
+        if (pack.mates[e.i]!.def.emoji === KIT) {
+          Object.assign(acts[e.i]!, { popAt: now, hole: { x: f.x, y: f.y + r * 0.7 } });
+          burst(f.x, f.y + r * 0.7, '#8a6448', 16, 260);
+        }
         burst(f.x, f.y, '#ffe066', 9, 170);
         break;
       case 'opening':
@@ -458,6 +478,10 @@ export function createMateShow(
     const f = s.foe;
     held?.drawSky(g);
     breath?.under(g);
+    for (const a of acts) {
+      const age = now - a.popAt;
+      if (age < 1700) drawHole(g, a.hole.x, a.hole.y, Math.min(1, (1700 - age) / 300), r * 0.8);
+    }
     for (const p of ripples) drawRipple(g, p.x, p.y, (now - p.at) / 400, p.color);
     if (s.outcome === 'playing')
       for (const m of pack.mates) {
@@ -567,6 +591,34 @@ export function createMateShow(
     pet(g, m, m.x, m.y, run.dx, true);
   }
 
+  /** 흰 담비: 나가면 바로 땅속으로 들어가 흙더미로 달리고, 재주가 터지면 적 발밑에서 솟는다 */
+  function drawBurrow(g: Ctx, m: Mate, act: Act): boolean {
+    const face = s.foe.x - m.x;
+    if (m.mode === 'rush') {
+      const k = (s.t - m.from) / 90;
+      if (k >= 1) drawMound(g, m.x, m.y + 8, calm ? 0 : now, m.def.size * 0.62);
+      else pet(g, m, m.x, m.y - Math.sin(k * Math.PI) * 14, face, true);
+      return true;
+    }
+    if (m.glowUntil !== null && m.glowUntil - s.t < 330) {
+      // 스스로 쓸 때는 적 밑으로 파고든다
+      const k = 1 - Math.max(0, m.glowUntil - s.t) / 330;
+      const y = m.y + 8 + (s.foe.y + r * 0.7 - m.y - 8) * k;
+      drawMound(g, m.x + (s.foe.x - m.x) * k, y, calm ? 0 : now, m.def.size * 0.62);
+      return true;
+    }
+    const k = (now - act.popAt) / POP_MS;
+    if (k >= 1) return false;
+    const x = act.hole.x + (m.x - act.hole.x) * k;
+    const y = act.hole.y + (m.y - act.hole.y) * k - Math.sin(k * Math.PI) * 74;
+    g.save();
+    g.translate(x, y);
+    g.rotate(calm ? 0 : (face > 0 ? 1 : -1) * k * TAU);
+    pet(g, m, 0, 0, face, true, 1.15);
+    g.restore();
+    return true;
+  }
+
   function drawOne(g: Ctx, i: number): void {
     const m = pack.mates[i]!;
     const act = acts[i]!;
@@ -587,6 +639,8 @@ export function createMateShow(
       g.rotate(k < 1 ? k * TAU * 1.25 : Math.PI / 2);
       g.scale(0.8, 0.8);
       if (m.def.pup) drawPup(g, m.def.pup, 0, m.def.size / 2, 0, { bare: true });
+      else if (m.def.emoji === KIT)
+        drawKit(g, 0, { moving: false, face: 1, k: (m.def.size / 22) * 0.56 });
       else {
         g.font = `${m.def.size}px system-ui, sans-serif`;
         g.textAlign = 'center';
@@ -615,6 +669,7 @@ export function createMateShow(
       pet(g, m, m.x, m.y, m.mode === 'back' ? s.me.x - m.x : face, m.mode === 'back' || walks);
       return;
     }
+    if (m.def.emoji === KIT && drawBurrow(g, m, act)) return;
     if (m.mode === 'rush') {
       const low = s.t - m.from < 60;
       g.save();
@@ -923,6 +978,11 @@ export function createMateShow(
         g.translate(-3, 3);
         g.scale(0.92, 0.92);
         drawDragonHead(g, calm ? 0 : now, {}, true);
+        g.restore();
+      } else if (m.def.emoji === KIT) {
+        g.save();
+        g.translate(1, 11);
+        drawKit(g, 0, { moving: false, face: 1, k: 0.7 });
         g.restore();
       } else if (m.def.rank >= 3)
         drawPet(g, m.def.emoji, 0, 1, now, {

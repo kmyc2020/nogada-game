@@ -86,7 +86,7 @@ function troubled(won: number, seen: Record<string, number> = {}) {
 }
 
 /** 언 강이나 얼음 동굴 앞. won이면 곰과 박쥐까지 이긴 다음 날 */
-const riverTry = (won: boolean, cave = won): Preset => ({
+const riverTry = (won: boolean, cave = won, gulped = false): Preset => ({
   place: cave && !won ? riverData.cave.place : riverData.place,
   prepare(s, data) {
     s.player.gradeId = 'grade.g5';
@@ -105,6 +105,7 @@ const riverTry = (won: boolean, cave = won): Preset => ({
           s.stats[riverMarks.wonKey(r, site)] = 1;
           s.stats[riverMarks.toldKey(r, site)] = 1;
         }
+    if (gulped) s.stats[riverMarks.GULPED] = 3;
   },
 });
 
@@ -384,6 +385,8 @@ const PRESETS: Record<string, Preset> = {
   // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰과 박쥐를 이긴 뒤(큰 빙어가 열림)
   river: riverTry(false),
   'river.bear': riverTry(true),
+  // 삼켜진 채, 뱃속의 마지막 방부터. 나오면 흰 담비를 얻는다(M9-62e)
+  'river.belly': riverTry(true, true, true),
   // 얼음 동굴(M9-62 나)
   icecave: riverTry(false, true),
   // 눈보라 능선(M9-64 나). peak.after는 눈거인을 이긴 다음 날

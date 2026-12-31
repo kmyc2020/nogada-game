@@ -110,11 +110,13 @@ function exhibitsOf(state: GameState, data: GameData, def: MuseumRoomDef): Exhib
         name: p.name,
         glow: null,
         have: knewPet(state, p.id),
-        from: p.meet
-          ? [data.trailById[p.meet.site]!]
-          : (p.from?.foes ?? []).flatMap(
-              (id) => data.combat.enemies.find((e) => e.id === id) ?? [],
-            ),
+        from: p.rescue
+          ? [{ emoji: '🐟', name: p.rescue.hint }]
+          : p.meet
+            ? [data.trailById[p.meet.site]!]
+            : (p.from?.foes ?? []).flatMap(
+                (id) => data.combat.enemies.find((e) => e.id === id) ?? [],
+              ),
       });
   return out;
 }

@@ -54,4 +54,11 @@ export const canRiver = (
   site: IceSite = 'river',
 ) => atRiver(state, data) && riverOpen(state, room, site);
 
-export const riverMarks = { wonKey, toldKey, dayKey } as const;
+/** 삼켜진 채 그만두면 다음에는 뱃속의 그 방부터다(M9-62e). 삼켜지지 않았으면 null */
+const GULPED = 'smelt.in';
+export const bellyAt = (state: GameState): RiverRoom | null =>
+  state.stats[GULPED] ? ((state.stats[GULPED] - 1) as RiverRoom) : null;
+/** 뱃속에서 구해 오는 펫 */
+export const KIT_PET = 'pet.white_weasel';
+
+export const riverMarks = { wonKey, toldKey, dayKey, GULPED } as const;

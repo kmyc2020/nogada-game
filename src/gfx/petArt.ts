@@ -1,5 +1,6 @@
 /** 전설·초전설 펫의 그림과 자란 모습. 커서 뒤에서 받는다(gfx/pet) */
 import type { Ctx } from './figure';
+import { drawKit, KIT } from './kitArt';
 
 const blob = (g: Ctx, color: string, x: number, y: number, rx: number, ry: number, turn = 0) => {
   g.fillStyle = color;
@@ -275,6 +276,10 @@ const drawBabyDragon = (g: Ctx, now: number): void => {
   blob(g, '#343a56', -13.1, 6.7, 2, 2.2);
 };
 ART['🐲'] = drawBabyDragon;
+ART[KIT] = (g, now) => {
+  g.translate(-1, 9);
+  drawKit(g, now, { moving: false, face: -1, k: 0.56 });
+};
 
 // ── 자라면 달라지는 모습 (M9-04) ─────────────────────────────
 

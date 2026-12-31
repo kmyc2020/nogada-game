@@ -1002,6 +1002,45 @@
       ]
     },
     {
+      "id": "pet.white_weasel",
+      "name": "흰 담비",
+      "emoji": "🐿️",
+      "sound": "낑!",
+      "rarity": "epic",
+      "attr": "earth",
+      "rescue": {
+        "hint": "솔재의 언 강 밑, 큰 빙어가 뭔가를 삼켰대요"
+      },
+      "likes": {
+        "categories": [],
+        "items": ["loot.egg", "supply.riceball", "supply.worm"]
+      },
+      "field": "mine",
+      "desc": "큰 빙어의 뱃속에서 데리고 나왔습니다. 구멍만 보면 들어가고, 꼭 엉뚱한 데서 나옵니다.",
+      "trick": {
+        "kind": "dig",
+        "name": "구멍 드나들기",
+        "desc": "땅을 파고들어 적 발밑에서 솟습니다. 다음 공격 한 번도 피하게 합니다.",
+        "cooldownMs": [9000, 8700, 8400, 8100, 7800],
+        "ms": [12000, 12500, 13000, 13500, 14000],
+        "power": [1, 1, 1, 1, 1]
+      },
+      "help": {
+        "kind": "boost",
+        "jobs": ["job.mining"],
+        "desc": "좁은 틈까지 드나들어, 광맥에서 캔 것이 두 배로 늘어납니다.",
+        "rate": [1, 1.1, 1.2, 1.35, 1.5]
+      },
+      "play": [
+        {
+          "job": "job.mining",
+          "trick": "burrow",
+          "uses": 3,
+          "desc": "시작할 때 안전한 칸 셋을 미리 파 둡니다."
+        }
+      ]
+    },
+    {
       "id": "pet.charcoal_pig",
       "name": "숯돼지",
       "emoji": "🐖",
@@ -2213,6 +2252,17 @@
         {
           "stat": "luck.epicMul",
           "mul": 1.3
+        }
+      ]
+    },
+    {
+      "pets": ["pet.white_weasel", "pet.puppy"],
+      "name": "뱃속 동무",
+      "desc": "같이 삼켜졌던 사이라, 어디든 앞다퉈 파고듭니다.",
+      "effects": [
+        {
+          "stat": "mining.extraStrokes",
+          "add": 3
         }
       ]
     },

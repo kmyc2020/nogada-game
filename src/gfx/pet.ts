@@ -123,7 +123,7 @@ export function drawPet(
       return;
     }
   }
-  if (rank >= 3 || coat) askArt();
+  if (rank >= 3 || coat || emoji === '🐿️') askArt();
   const hop = moving
     ? Math.abs(Math.sin(now / 85)) * 5
     : Math.max(0, Math.sin(now / 520 + x)) * 1.5;

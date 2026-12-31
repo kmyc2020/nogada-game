@@ -2,7 +2,7 @@
  * 창·판·필드에서만 하는 일들. 첫 화면을 가볍게 하려고 나눴다: src/ui/chunks.tsx가 창·판·필드 묶음과 함께 받는다.
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
-import { canRiver, lastRoom, riverFish, riverMarks, riverWins } from './river';
+import { canRiver, KIT_PET, lastRoom, riverFish, riverMarks, riverWins } from './river';
 import { canRod, goodBag, packBag, rodAt, rodBag, rodDone, rodFind, rodMarks } from './rod';
 import { canSled, goodHats, packHats, sledBest, sledFind, sledMarks, sledRides } from './sled';
 import { canFlick, flickFoes, flickPrize, flickStones } from './flick';
@@ -325,6 +325,7 @@ import {
 } from './works';
 import {
   addPet,
+  knewPet,
   soarOf,
   feedBlock,
   treatBlock,
@@ -1276,6 +1277,10 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (!canRiver(ctx.before, ctx.data, room, site)) return ctx.reject('nothing-here');
     draft.stats[riverMarks.toldKey(room, site)] = 1;
   },
+  'river/gulped': (draft, { room }, ctx) => {
+    if (!canRiver(ctx.before, ctx.data, 0, 'smelt')) return ctx.reject('nothing-here');
+    draft.stats[riverMarks.GULPED] = room + 1;
+  },
   'river/won': (draft, { room, site = 'river' }, ctx) => {
     if (!canRiver(ctx.before, ctx.data, room, site)) return ctx.reject('nothing-here');
     const wins = riverWins(ctx.before, room, site);
@@ -1285,7 +1290,17 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     const full = !!item && !canStore(draft, ctx.data, item, 1);
     if (item && !full) addToInventory(draft.inventory, item, 1);
     if (last && !full) draft.stats[riverMarks.dayKey(site)] = draft.clock.day;
-    ctx.emit({ type: 'river/prize', first: wins === 0, item: full ? null : item, full });
+    // 뱃속에서 나왔다. 흰 담비는 처음 한 번만 따라온다. 뱃속이 생기기 전에 이긴 저장도 다음에 얻는다
+    const kit = site === 'smelt' && !knewPet(ctx.before, KIT_PET);
+    if (site === 'smelt') draft.stats[riverMarks.GULPED] = 0;
+    if (kit) addPet(draft, ctx.data, KIT_PET, { locked: true });
+    ctx.emit({
+      type: 'river/prize',
+      first: wins === 0,
+      item: full ? null : item,
+      full,
+      ...(kit && { kit }),
+    });
   },
   'sled/start': (draft, _action, ctx) => {
     if (!canSled(ctx.before, ctx.data)) return ctx.reject('nothing-here');

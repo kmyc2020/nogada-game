@@ -5,6 +5,9 @@ import { flickFoes } from './flick';
 import { reduce } from './reducer';
 import {
   batFriend,
+  bellyAt,
+  KIT_PET,
+  riverMarks,
   bearFriend,
   giantFriend,
   smeltFriend,
@@ -93,7 +96,13 @@ it('얼음 동굴도 차례로 열리고, 곰과 박쥐를 다 이겨야 큰 빙
   const count = (x: GameState, id: string) =>
     x.inventory.filter((i) => i.itemId === id).reduce((n, i) => n + i.qty, 0);
   const end = go(s, 'smelt', 0);
-  expect(end.events).toContainEqual({ type: 'river/prize', first: true, item: gift, full: false });
+  expect(end.events).toContainEqual({
+    type: 'river/prize',
+    first: true,
+    item: gift,
+    full: false,
+    kit: true,
+  });
   expect(count(end.state, gift)).toBe(count(s, gift) + 1);
   expect(smeltFriend(end.state)).toBe(true);
   expect(count(go(end.state, 'smelt', 0).state, gift)).toBe(count(end.state, gift));
@@ -119,4 +128,26 @@ it('눈보라 능선은 무기 없이도 차례로 열리고, 눈거인은 다�
   const end = go(s, 2);
   expect(end.events).toContainEqual({ type: 'river/prize', first: false, item: gift, full: false });
   expect(riverFish(end.state, 'ridge')).toBeNull();
+});
+
+it('삼켜진 방을 기억하고, 흰 담비는 처음 한 번만 따라온다. 뱃속이 없던 때 이긴 저장도 다음에 얻는다', () => {
+  const s = structuredClone(arrive());
+  expect(reduce(s, { type: 'river/gulped', room: 0 }, data).state).toEqual(s);
+  for (const site of ['river', 'cave'] as const)
+    for (const r of [0, 1, 2] as const) s.stats[riverMarks.wonKey(r, site)] = 1;
+  s.stats['smelt.0'] = 4;
+  expect(bellyAt(s)).toBeNull();
+  const inside = reduce(s, { type: 'river/gulped', room: 1 }, data).state;
+  expect(bellyAt(inside)).toBe(1);
+  const out = reduce(inside, { type: 'river/won', site: 'smelt', room: 0 }, data);
+  const kits = (x: GameState) => x.pets.owned.filter((p) => p.kind === KIT_PET);
+  expect([bellyAt(out.state), kits(out.state).length]).toEqual([null, 1]);
+  expect(out.events).toContainEqual(expect.objectContaining({ first: false, kit: true }));
+  const gone = structuredClone(out.state);
+  gone.pets.owned = gone.pets.owned.filter((p) => p.kind !== KIT_PET);
+  gone.stats[`pets.sent.${KIT_PET}`] = 1;
+  for (const x of [out.state, gone]) {
+    const next = reduce(x, { type: 'river/won', site: 'smelt', room: 0 }, data);
+    expect(kits(next.state)).toHaveLength(kits(x).length);
+  }
 });

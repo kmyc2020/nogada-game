@@ -2,6 +2,7 @@
  * 무리 싸움(M9-97 첫 판, M9-101 굴). `plan.deep`이 없으면 저장도 보상도 없는 방 셋과 자라 어른이고, 있으면 끝없는 굴의 한 층이다.
  * 규칙은 play.ts(한 걸음)·horde.ts(한 대)·me.ts·mob.ts·boss.ts·pets.ts. 여기서는 방을 잇고 그림·소리·멈칫을 맡는다.
  */
+import { drawKit, drawMound } from '../../gfx/kitArt';
 import { createRng } from '../../core/rng';
 import { wayOf, type HandId, type SoulEvent, type SoulId } from '../../core/souls';
 import { isCalm } from '../../gfx/comfort';
@@ -1257,7 +1258,8 @@ export function createHordeScene(
       fx.word(me, label('gift.ripe'), 19, '#ffe066', 32);
     }
   }
-  /** 굴에서만 나오는 펫 아홉의 소리와 튀는 것 */
+  let popAt = -1e9;
+  /** 굴에서만 나오는 펫 열의 소리와 튀는 것 */
   function wild(e: Extract<HordeEvent, { type: 'trick' }>) {
     if (e.id === 'badger') {
       jolt(6);
@@ -1267,6 +1269,14 @@ export function createHordeScene(
     else if (e.id === 'fox') {
       fx.ring('sizzle');
       jolt(4);
+    } else if (e.id === 'weasel') {
+      popAt = h.t;
+      stop(40);
+      jolt(8);
+      fx.ring('dig', 2);
+      fx.ring('knock', 4);
+      fx.cloud(e, 58);
+      fx.wave(e, 90, '#d9b38c', 12);
     } else if (e.id === 'crow') {
       fx.ring('roar', 6);
       fx.wave(e, 150, '#7048e8', 12);
@@ -1305,6 +1315,7 @@ export function createHordeScene(
           bee: ['tap', 7],
           fox: ['dash', 3],
           crow: ['roar', 9],
+          weasel: ['dig', 5],
           phoenix: ['roar', 5],
           rabbit: ['magic', 5],
           whale: ['roar', -7],
@@ -1650,11 +1661,14 @@ export function createHordeScene(
   }
 
   function drawHordePet(g: Ctx, p: HordePet) {
+    if (p.id === 'weasel' && p.run && p.run.dir < 2)
+      return drawMound(g, p.x, p.y + 8, now, 18 + p.form * 2);
     const def = (deep ?? mine)?.mates[h.pets.indexOf(p)]?.def;
     if (def) {
       // 평소에는 작게: 나와 졸개를 가리지 않는다. 용은 숨결을 뿜을 때 더 크다
       const k = p.run ? 1.15 : def.size >= 30 ? 0.62 : 0.85;
-      const lift = p.id === 'phoenix' || p.id === 'crow' || p.id === 'whale' ? 8 : 0;
+      const leap = p.id === 'weasel' && p.run ? Math.max(0, 1 - (h.t - popAt) / 230) * 34 : 0;
+      const lift = p.id === 'phoenix' || p.id === 'crow' || p.id === 'whale' ? 8 : leap;
       return drawPet(g, def.emoji, p.x, p.y, now, {
         face: p.face,
         moving: p.moving,
@@ -2206,7 +2220,12 @@ export function createHordeScene(
       if (can) disc(g, b.x, b.y, (b.r + 5) * beat, 'rgba(255,212,59,0.55)');
       disc(g, b.x, b.y, b.r * beat, p.run ? '#ffffff' : can ? '#ffe066' : '#6d6579');
       if (p.id === 'pup') drawPup(g, 'pup', b.x, b.y + 13, 0, { face: 1, bare: true, k: 0.38 });
-      else emojiAt(g, (deep?.mates[i]?.def ?? PET[p.id]!).emoji, b.x, b.y, 25);
+      else if (p.id === 'weasel') {
+        g.save();
+        g.translate(b.x + 1, b.y + 10);
+        drawKit(g, 0, { moving: false, face: 1, k: 0.7 });
+        g.restore();
+      } else emojiAt(g, (deep?.mates[i]?.def ?? PET[p.id]!).emoji, b.x, b.y, 25);
       if (!can && !p.run) {
         const k = 1 - Math.max(0, Math.min(1, (p.ready - h.t) / (p.cool * h.gifts.cooldown)));
         g.globalAlpha = 1;

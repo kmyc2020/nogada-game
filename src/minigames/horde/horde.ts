@@ -257,6 +257,7 @@ export type PetId =
   | 'bee'
   | 'fox'
   | 'crow'
+  | 'weasel'
   | 'phoenix'
   | 'rabbit'
   | 'whale'

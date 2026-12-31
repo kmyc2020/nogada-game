@@ -6,6 +6,7 @@ import type { Pup } from '../../core/duelMate';
 import { createRng } from '../../core/rng';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
+import { drawKit } from '../../gfx/kitArt';
 import { drawPup } from '../../gfx/pupArt';
 import { drawBubble } from '../../world/art';
 import type { Point } from '../../world/walk';
@@ -21,7 +22,6 @@ import {
   drawBody,
   drawHero,
   drawIce,
-  drawKit,
   drawLake,
   drawPeek,
   drawRoom,

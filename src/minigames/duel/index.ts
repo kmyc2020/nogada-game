@@ -51,7 +51,7 @@ import { cue } from '../../audio/cue';
 import { Controls } from './controls';
 import { createCrewArt } from './crewArt';
 import { drawFoeBody, hasBody } from './foeBody';
-import { createMateShow, feelOf, hearMate, type MateShowOptions } from './mateArt';
+import { createMateShow, feelOf, hearMate, popped, type MateShowOptions } from './mateArt';
 import { carryLift, drawBurst, drawBurstBack, type BurstShot } from './petBurst';
 import { drawAfter, drawBlessing, drawPetShow } from './petShow';
 import { drawFling, drawSweat, drawTwinkle } from '../pack/bigArt';
@@ -1736,6 +1736,7 @@ export function createDuelScene(
           : down.kind === 'slip' || down.kind === 'bind'
             ? Math.sin(beat / 60) * (down.kind === 'bind' ? 0.1 : 0.35)
             : Math.PI * 0.9 * Math.min(1, (s.t - down.from) / 150);
+    if (s.outcome === 'playing') lift = Math.max(lift, popped(s));
     foeLift = lift;
 
     // 둔갑: 가짜는 똑같이 생겼지만 그림자가 없다

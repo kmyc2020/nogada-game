@@ -24,6 +24,7 @@ export const PET_OF: Record<string, PetId> = {
   'pet.bee': 'bee',
   'pet.ember_fox': 'fox',
   'pet.crow': 'crow',
+  'pet.white_weasel': 'weasel',
   'pet.firebird': 'phoenix',
   'pet.moon_rabbit': 'rabbit',
   'pet.sky_whale': 'whale',

@@ -137,6 +137,17 @@
       "open": "bind",
       "trickMs": 12000
     },
+    "pet.white_weasel": {
+      "body": 1,
+      "tooth": 0.45,
+      "biteMs": 1200,
+      "tough": 1,
+      "keen": 480,
+      "pull": 1,
+      "pace": 1.35,
+      "open": "fall",
+      "trickMs": 9000
+    },
     "pet.charcoal_pig": {
       "body": 1.2,
       "tooth": 1.1,

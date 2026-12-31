@@ -12,10 +12,15 @@ import { bossName, Chip, Detail, itemEmoji, lotGrade, Meter, Tile, Tiles } from 
 const t = lateText.collection;
 
 /** 이 동물을 만나는 곳, 또는 이기면 따라오는 정예들 */
-const petFrom = (data: GameData, { meet, from }: PetDef): { emoji: string; name: string }[] =>
-  meet
-    ? [data.trailById[meet.site]!]
-    : (from?.foes ?? []).map((id) => data.combat.enemies.find((e) => e.id === id)!);
+const petFrom = (
+  data: GameData,
+  { meet, from, rescue }: PetDef,
+): { emoji: string; name: string }[] =>
+  rescue
+    ? [{ emoji: '🐟', name: rescue.hint }]
+    : meet
+      ? [data.trailById[meet.site]!]
+      : (from?.foes ?? []).map((id) => data.combat.enemies.find((e) => e.id === id)!);
 
 export function CollectionBook({ state, data }: { state: GameState; data: GameData }) {
   const [picked, setPicked] = useState<string | null>(null);

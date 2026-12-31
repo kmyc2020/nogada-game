@@ -120,7 +120,7 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
   if (pin.kind === 'pet') {
     const pet = data.petById[pin.id];
     if (!pet) return null;
-    const { emoji, name, meet, from, soar } = pet;
+    const { emoji, name, meet, from, rescue, soar } = pet;
     const needs: PinNeed[] = meet
       ? [
           {
@@ -148,7 +148,9 @@ export function pinView(state: GameState, data: GameData, pin: Pin): PinView | n
               name: '',
               have: 0,
               need: 1,
-              from: (from?.foes ?? []).map((id) => data.enemyById[id]!),
+              from: rescue
+                ? [{ emoji: '🐟', name: rescue.hint }]
+                : (from?.foes ?? []).map((id) => data.enemyById[id]!),
             },
           ];
     return { emoji, name, done: hasPet(state, pet.id), needs };

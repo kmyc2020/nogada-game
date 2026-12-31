@@ -125,7 +125,7 @@ export function YardWindow({ state, data }: WindowProps) {
             emoji={giftsOf(state, d.id) > 0 ? d.emoji : '❔'}
             name={ty.unmet}
             grade={d.rarity && gradeLook(data, d.rarity)}
-            sub={d.meet ? `❤️ ${giftsOf(state, d.id)}/${d.meet.gifts}` : '⚔️'}
+            sub={d.meet ? `❤️ ${giftsOf(state, d.id)}/${d.meet.gifts}` : d.rescue ? '🐟' : '⚔️'}
             tone="muted"
             selected={d.id === picked}
             onPick={() => setPicked(d.id)}
@@ -146,6 +146,18 @@ export function YardWindow({ state, data }: WindowProps) {
 
 function Stranger({ pet, state, data }: { pet: PetDef; state: GameState; data: GameData }) {
   const bond = giftsOf(state, pet.id);
+  if (pet.rescue)
+    return (
+      <Detail
+        emoji="❔"
+        grade={pet.rarity && gradeLook(data, pet.rarity)}
+        title={ty.unmet}
+        testId="pet-rescue"
+        still
+      >
+        <p class="center">🐟 {pet.rescue.hint}</p>
+      </Detail>
+    );
   if (!pet.meet) return <Wild pet={pet} state={state} data={data} />;
   const trail = data.trailById[pet.meet.site]!;
   return (

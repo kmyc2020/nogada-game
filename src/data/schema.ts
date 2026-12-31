@@ -2812,6 +2812,8 @@ export const petSchema = z.strictObject({
       egg: contentId.optional(),
     })
     .optional(),
+  /** 이야기에서 구해 오는 펫(M9-62e): 사귀지도 이기지도 않는다. hint = 아직 모를 때의 실마리 */
+  rescue: z.strictObject({ hint: z.string().min(1).max(40) }).optional(),
   /** 좋아하는 것: 시장 분류 또는 물건 */
   likes: z.strictObject({ categories: z.array(key), items: z.array(contentId) }),
   /** 전설부터: 자랄 때마다(등급의 grow 레벨) 하나씩 붙는 새 힘 */

@@ -214,48 +214,6 @@ function gill(g: Ctx, at: number, does: string, now: number): void {
   g.restore();
 }
 
-/** 흰 담비. 원점은 발밑, 오른쪽을 본다 */
-export function drawKit(g: Ctx, now: number, o: { moving: boolean; face: number; k?: number }) {
-  g.save();
-  g.scale(o.face * (o.k ?? 1), o.k ?? 1);
-  const hop = o.moving ? Math.abs(Math.sin(now / 75)) * 6 : 0;
-  const bend = o.moving ? Math.sin(now / 75) * 5 : 0;
-  g.translate(0, -hop);
-  // 꼬리 끝만 까맣다
-  for (const [wide, color] of [
-    [9, INK],
-    [5.5, '#ffffff'],
-  ] as const) {
-    g.strokeStyle = color;
-    g.lineWidth = wide;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-14, -8);
-    g.quadraticCurveTo(-25, -10, -29, -20 + Math.sin(now / 200) * 3);
-    g.stroke();
-  }
-  disc(g, -29, -20 + Math.sin(now / 200) * 3, 4.6, INK);
-  g.strokeStyle = INK;
-  g.lineWidth = 4;
-  for (const x of [-12, -7, 8, 12]) {
-    g.beginPath();
-    g.moveTo(x, -6);
-    g.lineTo(x + bend * (x < 0 ? -0.5 : 0.5), 0);
-    g.stroke();
-  }
-  oval(g, -1, -9 - Math.abs(bend) * 0.6, 18, 8.5, INK);
-  oval(g, -1, -9 - Math.abs(bend) * 0.6, 15.8, 6.3, '#ffffff');
-  for (const x of [9, 17]) disc(g, x, -26, 4.4, INK);
-  for (const x of [9, 17]) disc(g, x, -26, 2.4, '#ffc9d6');
-  oval(g, 14, -19, 10.5, 9, INK);
-  oval(g, 14, -19, 8.4, 7, '#ffffff');
-  const shut = now % 2600 < 110;
-  if (shut) oval(g, 16, -20, 2.4, 0.8, INK);
-  else disc(g, 16, -20, 2.3, INK);
-  if (!shut) disc(g, 16.8, -20.8, 0.8, '#ffffff');
-  disc(g, 22.5, -18, 1.9, '#ff8787');
-  g.restore();
-}
 export function drawIce(g: Ctx, r: number): void {
   const at = [0, 1, 2, 3, 4, 5].map((i) => {
     const a = (i / 6) * TAU + 0.3;

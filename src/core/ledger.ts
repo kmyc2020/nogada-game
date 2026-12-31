@@ -113,12 +113,12 @@ const ROWS: Record<LedgerId, Row> = {
         f.secrets.map((x) => ({ done: secretOpen(state, x), left: f.name })),
       ),
   },
-  // 전설부터는 속성을 여럿 지녀 한 칸이다
+  // 전설부터는 속성을 여럿 지녀 한 칸이다. 구해 온 펫은 하나뿐이라 역시 한 칸
   pet: {
     emoji: '🐾',
     cells: (state, data) =>
       data.pets.pets.flatMap((p) =>
-        p.from?.egg
+        p.from?.egg || p.rescue
           ? [{ done: metAttr(state, p.id), left: p.name }]
           : data.pets.attrs.map((a) => ({
               done: metAttr(state, p.id, a.id),

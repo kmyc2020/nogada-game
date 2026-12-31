@@ -21,6 +21,8 @@ export const PIT = { r: 62, n: 8, dig: 350, ms: 4000 } as const;
 const BEE = { n: 8, every: 90, ms: 3000, speed: 260 } as const;
 export const CAGE = { r: 130, ms: 5000, burn: 500 } as const;
 const DARK = { r: 230, wait: 300, ms: 4000 } as const;
+/** 땅속으로 `under`, 솟아 있기 `up` */
+export const HOLE = { r: 66, n: 3, under: 330, up: 230, speed: 1300, fly: 430 } as const;
 const RAIN = { ms: 1600, r: 34, burn: 2500, every: 90 } as const;
 const MOON = { wait: 450, ms: 3000 } as const;
 export const WHALE = { wait: 250, up: 1500 } as const;
@@ -103,6 +105,31 @@ export const WILD: Record<
       dt,
     );
     return age > 500;
+  },
+  /** 땅을 파고들어 가장 많이 모인 발밑에서 솟는다. 세 번 드나들며 위의 것을 사방으로 날린다 */
+  weasel(h, p, run, dt) {
+    const age = h.t - run.at - run.n * (HOLE.under + HOLE.up);
+    const r = broad(p, HOLE.r);
+    if (run.dir === 0) {
+      const at = bunch(h, r);
+      [run.x, run.y, run.dir] = [clampX(at.x, 30), clampY(at.y, 30), 1];
+    }
+    if (run.dir === 1) {
+      move(p, run, HOLE.speed, dt);
+      if (age < HOLE.under) return false;
+      [p.x, p.y, run.dir] = [run.x, run.y, 2];
+      told(h, p, 'hit');
+      const ids = near(h, p, r)
+        .filter(open)
+        .map((m) => m.id);
+      const spot = { x: p.x, y: p.y };
+      const dir = (m: Mob) => (gap(m, spot) < 4 ? m.id * 2.4 : toward(spot, m));
+      smite(h, ids, 2, { dir, speed: HOLE.fly }, { by: 'pet', from: spot, k: p.k });
+    }
+    if (age < HOLE.under + HOLE.up) return false;
+    run.n++;
+    run.dir = 0;
+    return run.n >= HOLE.n + p.form;
   },
   /** 깃털로 어둠을 드리운다. 나를 못 보고 저희끼리 때린다 */
   crow(h, p, run, dt) {
@@ -289,6 +316,7 @@ export const WILD_COOL = {
   bee: 6000,
   fox: 5400,
   crow: 7200,
+  weasel: 5400,
   phoenix: 4800,
   rabbit: 4800,
   whale: 6000,

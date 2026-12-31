@@ -100,6 +100,7 @@ const TEAMS: { door: string; level: number; kinds: string[]; hp?: number[]; nod?
   { door: 'water_dragon', level: 1000, kinds: ['moon_rabbit', 'baby_dragon'], nod: 10 },
   { door: 'boar', level: 50, kinds: ['white_cub', 'tiny_spider', 'little_imugi', 'charcoal_pig'] },
   { door: 'charcoal', level: 12, kinds: ['puppy', 'baby_dragon'] },
+  { door: 'boar', level: 15, kinds: ['puppy', 'white_weasel'] },
 ];
 const teamOf = (id: string) => {
   const [, nth, level] = MATES.exec(id) ?? [];
@@ -131,6 +132,7 @@ const DEEP_TEAMS = [
   { level: 40, kinds: ['puppy', 'ember_fox', 'badger', 'bee', 'crow'] },
   { level: 60, kinds: ['white_cub', 'tiny_spider', 'little_imugi', 'charcoal_pig', 'pony'] },
   { level: 100, kinds: ['firebird', 'moon_rabbit', 'sky_whale', 'sky_horse', 'baby_dragon'] },
+  { level: 40, kinds: ['white_weasel'] },
 ];
 /** 그 방이 처음 나오는 층(M9-101 나): `?try=abyss.den.pour`. 이름은 core/abyssDens.ts */
 const DEN = /^abyss\.den\.(\w+)$/;

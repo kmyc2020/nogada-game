@@ -3,15 +3,24 @@
  * 이기면 다음 판이 열리고, 곰과 박쥐는 하루 한 번 저희가 모은 것을 준다. 둘을 다 이기면 강 밑의 큰 빙어가 나온다
  */
 import { useState } from 'preact/hooks';
-import { petName, petOf, soarOf } from '../../core/pets';
+import { knewPet, petName, petOf, soarOf } from '../../core/pets';
 import { seedToString } from '../../core/rng';
-import { lastRoom, riverFish, riverOpen, riverTold, riverWins } from '../../core/river';
+import {
+  bellyAt,
+  KIT_PET,
+  lastRoom,
+  riverFish,
+  riverOpen,
+  riverTold,
+  riverWins,
+} from '../../core/river';
 import { riverKit, type RiverKit } from '../../core/riverKit';
 import { RIVER_ROOMS, type IceSite, type RiverRoom } from '../../data/river';
 import { useGameContext } from '../../store/useGame';
+import { bellyText } from '../bellyText';
 import { caveText } from '../caveText';
 import { ScenePlayer } from '../chunks';
-import { withOne } from '../howText';
+import { withHow, withOne } from '../howText';
 import { iceText } from '../iceText';
 import { smeltText } from '../smeltText';
 import { useSay, type WindowProps } from '../village/kit';
@@ -32,6 +41,7 @@ const AT = {
     words: smeltText.words,
   },
 } as const;
+const newSeed = () => seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!);
 const steps = (site: Site): Step[] => RIVER_ROOMS.map((room) => ({ site, room }));
 const HERE = {
   river: [...steps('river'), { site: 'smelt', room: 0 } as const],
@@ -52,13 +62,26 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
       })
     | null
   >(null);
+  /** 큰 빙어에게 삼켜졌다(M9-62e). 담비를 구한 뒤로는 함께 삼켜져 마지막 방만 */
+  const [belly, setBelly] = useState<{ from: RiverRoom; seed: string; teach: boolean } | null>(
+    null,
+  );
   const kit = riverKit(state, data);
+  const pup = kit?.mates.find((m) => m.def.pup)?.def.pup;
   const names = (kit?.mates ?? []).flatMap(({ no }) => {
     const pet = petOf(state, data, no) ?? soarOf(state, data);
     return pet ? [petName(pet)] : [];
   });
+  const swallow = () => {
+    const again = knewPet(state, KIT_PET);
+    const at = bellyAt(state);
+    const from = (at ?? (again ? 2 : 0)) as RiverRoom;
+    setBelly({ from, seed: newSeed(), teach: !again && at === null });
+    if (at === null) game.dispatch({ type: 'river/gulped', room: from });
+  };
   const go = ({ site, room }: Step) => {
     if (!kit) return;
+    if (site === 'smelt' && bellyAt(state) !== null) return swallow();
     const { text, how } = AT[site];
     const alone = kit.mates.length === 0 && { 'tip.saved': t.aloneSaved };
     const labels = { ...text.labels, ...alone };
@@ -69,7 +92,7 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
       site,
       room,
       kit,
-      seed: seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!),
+      seed: newSeed(),
       labels: riverTold(state, room, site) ? labels : withOne(labels, how, some),
     });
     game.dispatch({ type: 'river/start', site, room });
@@ -81,15 +104,17 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
     if (!e) return;
     const { words, name } = AT[site];
     say(
-      e.full
-        ? t.full
-        : e.item
-          ? words.got(data.itemById[e.item]!.name)
-          : !e.first
-            ? words.again
-            : room === lastRoom(site)
-              ? words.first
-              : t.open(name(room + 1)),
+      e.kit
+        ? smeltText.words.kit
+        : e.full
+          ? t.full
+          : e.item
+            ? words.got(data.itemById[e.item]!.name)
+            : !e.first
+              ? words.again
+              : room === lastRoom(site)
+                ? words.first
+                : t.open(name(room + 1)),
     );
   };
   const { words } = AT[here];
@@ -125,19 +150,40 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
             <span class="small">
               {!open
                 ? w.shut
-                : last && wins > 0
-                  ? gift
-                    ? t.fish(data.itemById[gift]!.name)
-                    : w.eaten
-                  : wins > 0
-                    ? t.won
-                    : last
-                      ? w.sub
-                      : text.labels[`room.${room}.sub`]}
+                : site === 'smelt' && bellyAt(state) !== null
+                  ? smeltText.words.inside
+                  : last && wins > 0
+                    ? gift
+                      ? t.fish(data.itemById[gift]!.name)
+                      : w.eaten
+                    : wins > 0
+                      ? t.won
+                      : last
+                        ? w.sub
+                        : text.labels[`room.${room}.sub`]}
             </span>
           </button>
         );
       })}
+      {belly && (
+        <ScenePlayer
+          scene={(s) => s.bellyMinigame}
+          plan={{ from: belly.from, seed: belly.seed, ...(pup && { pup }) }}
+          labels={withHow(bellyText.labels, 'belly', belly.teach)}
+          title={bellyText.title}
+          help={bellyText.help}
+          fluid
+          onFinish={({ won: out, passed }) => {
+            setBelly(null);
+            if (out) won({ site: 'smelt', room: 0 });
+            else if (passed > 0)
+              game.dispatch({
+                type: 'river/gulped',
+                room: Math.min(2, belly.from + passed) as RiverRoom,
+              });
+          }}
+        />
+      )}
       {play && (
         <ScenePlayer
           scene={(s) => s.hordeMinigame}
@@ -155,7 +201,9 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
           fluid
           onFinish={({ won: done }) => {
             setPlay(null);
-            if (done) won(play);
+            if (!done) return;
+            if (play.site === 'smelt') swallow();
+            else won(play);
           }}
         />
       )}

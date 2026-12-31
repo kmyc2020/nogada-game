@@ -60,5 +60,21 @@ test('언 강: 그만두면 안 열리고, 이기면 다음 판이, 곰을 이�
   await page.getByTestId('smelt-1').click();
   await playing(page);
   await page.evaluate(() => window.__nogadaTest!.minigame.finish({ won: true }));
+  // 삼켜져 뱃속으로 이어진다. 그만두면 그 방부터 다시
+  await expect.poll(() => stat(page, 'smelt.in')).toBe(1);
+  await playing(page);
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ won: false, passed: 1 }));
+  await expect.poll(() => stat(page, 'smelt.in')).toBe(2);
+  await expect(page.getByTestId('smelt-1')).toContainText('뱃속');
+  await page.getByTestId('smelt-1').click();
+  await playing(page);
+  await page.evaluate(() => window.__nogadaTest!.minigame.finish({ won: true, passed: 2 }));
   await expect.poll(() => stat(page, 'smelt.0')).toBe(1);
+  const kits = () =>
+    page.evaluate(
+      () =>
+        window.__nogadaTest!.getState().pets.owned.filter((p) => p.kind === 'pet.white_weasel')
+          .length,
+    );
+  expect(await kits()).toBe(1);
 });

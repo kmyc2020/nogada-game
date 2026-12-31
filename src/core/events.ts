@@ -407,7 +407,7 @@ export type GameEvent =
   /** 온천 알까기를 이겼다(M9-117). full = 창고가 차서 선물을 못 받았다 */
   | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
   /** 언 강의 방을 이겼다. item = 곰이 그날 낚은 물고기 */
-  | { type: 'river/prize'; first: boolean; item: string | null; full: boolean }
+  | { type: 'river/prize'; first: boolean; item: string | null; full: boolean; kit?: true }
   /** 썰매로 끝까지 내려갔다. item = 강아지가 파낸 것, best = 가장 덜 부딪힌 판을 새로 씀 */
   | { type: 'sled/prize'; item: string | null; full: boolean; best: boolean; first: boolean }
   /** 막둥이가 돌아왔다. item = 물에서 건져 준 것, fresh = 처음 낚은 것의 수, first = 처음 끝까지 갔다 */

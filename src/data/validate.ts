@@ -1891,11 +1891,11 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   pets.pets.forEach((pet, i) => {
     const at = `pets[${i}]`;
     const { meet, from } = pet;
-    if (!meet === !from)
+    if ([meet, from, pet.rescue].filter(Boolean).length !== 1)
       push(
         FILE_NAMES.pets,
         at,
-        '만나는 곳(meet)과 이겨서 얻는 곳(from) 가운데 하나만 있어야 합니다',
+        '만나는 곳(meet)·이겨서 얻는 곳(from)·구해 오는 곳(rescue) 가운데 하나만 있어야 합니다',
       );
     if (meet) {
       if (!trailById[meet.site])

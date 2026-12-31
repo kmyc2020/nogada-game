@@ -353,7 +353,7 @@ describe('등급과 레벨(M8-08e)', () => {
     const epic = data.pets.pets.filter((x) => x.rarity === 'epic');
     const bosses = data.jobs.explore.sites.map((x) => x.boss.foe);
     for (const foe of bosses)
-      expect(epic.filter((p) => p.from!.foes.includes(foe))).toHaveLength(1);
+      expect(epic.filter((p) => p.from?.foes.includes(foe))).toHaveLength(1);
     const s = fresh();
     expect(petChance(s, data, 'foe.boar')).toMatchObject({
       def: { id: 'pet.ember_fox' },
