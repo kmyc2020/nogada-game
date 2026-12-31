@@ -165,3 +165,4 @@
 - [M9-105] v1.59.0(저장 78): 보스의 넋을 넣은 무기. 멧돼지·두꺼비·이무기를 이긴 넋을 대장간에서 이겨 칼·창·방망이에 넣으면 숲·보스·굴에서 모아치기가 그 보스의 짓이 된다. `core/soulGear.ts`, `minigames/soul/`(jobs/soul.md §12)
 - [M9-107] v1.60.0(저장 79): 먹으면 바뀌는 몸 여섯. 끓인 맛대로 몸이 정해져 그날 하루 보스·숲·굴·마을에서 그 몸으로 구르고 걷는다. 물 한 바가지로 되돌린다. `core/mealBody·duelBody.ts`, `eat/ate.ts`, `field/bodied.ts`, `world/bodied.ts`(jobs/eat.md §12)
 - [M9-111] v1.61.0(저장 80): 우기는 잔치의 첫 장. 둘째 날부터 넉살이 불러 좌판 들고 튀기, 이틀 뒤 저녁에 장부를 들고 와 우기기. 좌판이 엿새 동안 우스워지고 그림이 장터에. 겪은 일 기록 `folk.tales`·장부 `folk.pages`. 첫 화면 한도 200→210KB(jobs/brag.md §12)
+- [M9-63] v1.62.0: 눈사태 썰매 첫 판 `?try=sled`. 강아지가 보는 빈 쪽으로 타고 내려간다. `minigames/sled/`(jobs/sled.md §7)
