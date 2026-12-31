@@ -9,6 +9,7 @@
 import type { Action } from '../../core/actions';
 import { ARENA, duelWeapon, type DuelInput, type DuelPlan } from '../../core/duel';
 import { combatFor } from '../../core/fighter';
+import { createSteps, drawTails, SILVER } from '../../gfx/silver';
 import type { FieldTrip, PlanDoor, PlanFoe, PlanNode } from '../../core/fieldPlan';
 import type { BigLoad } from '../../core/wild';
 import type { LordPlan } from '../../core/wildPlan';
@@ -460,6 +461,8 @@ export function createFieldScene(
   const [fireX, fireY] = map.fire;
 
   /** 먹고 바뀐 몸(M9-107): 타고 있지 않을 때의 걷기와 구르기 */
+  /** 진화한 모습(M9-89) */
+  const silver = fighter.evo?.level && !fighter.evo.plain ? createSteps() : null;
   const bodied = fighter.body
     ? createBodied(fighter.body, {
         map,
@@ -723,6 +726,7 @@ export function createFieldScene(
         vital: fighter.vital,
         ...(fighter.soul && { soul: fighter.soul }),
         ...(fighter.body && { body: fighter.body }),
+        ...(fighter.evo && { evo: fighter.evo }),
         x: me.x - origin.x,
         y: me.y - origin.y,
       },
@@ -1963,13 +1967,14 @@ export function createFieldScene(
     g.save();
     if (up && !fight)
       g.translate(0, -17 - (me.moving && !leap ? Math.abs(Math.sin(now / 85)) * 5 : 0) - lift());
+    if (silver && !bodied) drawTails(g, me.x, me.y, me.dir, now);
     drawHero(g, {
       me: up || bodied ? { ...me, dash: null } : me,
       t: now,
       now,
       cfg,
       weapon,
-      glow: fighter.glow,
+      glow: fighter.glow ?? (silver ? SILVER : null),
       blade: fighter.blade,
       shield: fighter.shield,
       path: fighter.path?.def.kind ?? null,
@@ -2029,6 +2034,8 @@ export function createFieldScene(
     if (ring) drawRing(g, rect, ring.origin, ring.from, k);
 
     if (!fight) bodied?.under(g);
+    if (silver && !fight && !up) silver.walk(me.x, me.y, now);
+    silver?.draw(g, now);
     // 넘길 나무 앞에 서면 쓰러질 자리가 보인다
     const tree = fight ? null : ripe();
     if (tree) {

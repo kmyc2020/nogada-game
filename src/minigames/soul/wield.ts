@@ -2,6 +2,7 @@
  * 무리 싸움에서 넋의 짓을 쓴다(M9-104·105, docs/design/jobs/soul.md §2.4·§12). 넋의 규칙은 core/souls.ts.
  * 여기는 졸개 판의 `SoulWorld`와, 무기에 걸린 힘(메아리·번개·터지는 불꽃)을 넋의 짓에도 듣게 하는 일을 맡는다.
  */
+import { silverSwing } from '../horde/silver';
 import type { SoulKit } from '../../core/duelSoul';
 import {
   carried,
@@ -282,6 +283,8 @@ export function stepSoul(h: Horde, input: HordeInput, dt: number): boolean {
     if (s.id === 'tusk' && d.stage !== 'go' && d.hit.size > 0) ring(h, me, mobsOf(h, d.hit));
     if (d.safe) me.safe = h.t + 1;
     if (d.stage === 'hold') me.dir = d.dir;
+    // 넋의 짓이 끝난 자리에서 둥근 달이 이어 터진다(M9-89)
+    if (d.stage === 'done') silverSwing(h, true, me.dir);
     if (d.stage === 'done') s.deed = null;
     if (!isFree(d)) {
       me.moving = false;

@@ -6,6 +6,7 @@ import type { DuelEvent, DuelState, Spot } from './duel';
 import type { CombatMove } from '../data/schema';
 import {
   HALO,
+  haloR,
   MOON,
   stepHalo,
   stepMoon,
@@ -23,6 +24,12 @@ export interface EvoKit {
   wakeAt?: number;
   /** 적이 이 비율의 체력으로 시작한다(다시 할 때) */
   from?: number;
+  /** false면 힘만 세지고 초승달은 안 나간다(칼이 아닌 무기) */
+  moon?: boolean;
+  /** 아직 진화 전인데 힘이 샌다: 가볍게 몇 번에 한 번 */
+  leak?: number;
+  /** 진화한 모습을 감췄다 */
+  plain?: true;
 }
 export interface FlyingMoon {
   m: Moon;
@@ -40,6 +47,11 @@ type BehindMove = Extract<CombatMove, { kind: 'behind' }>;
 export interface DuelEvo {
   level: 0 | 1;
   wakeAt: number;
+  moon: boolean;
+  leak: number;
+  plain: boolean;
+  /** 새는 것을 세는 가볍게의 수 */
+  lights: number;
   moons: FlyingMoon[];
   halos: Ripple[];
   volley: { left: number; at: number; move: Volley } | null;
@@ -58,7 +70,7 @@ export interface DuelEvo {
   } | null;
 }
 export type EvoEvent =
-  | { type: 'moon'; mine: boolean }
+  | { type: 'moon'; mine: boolean; leak?: true }
   | { type: 'moonBack' }
   | { type: 'moonHit'; x: number; y: number; both: boolean }
   | { type: 'halo'; x: number; y: number; mine: boolean }
@@ -98,6 +110,10 @@ const ME = 2;
 export const startEvo = (kit: EvoKit): DuelEvo => ({
   level: kit.level,
   wakeAt: kit.wakeAt ?? 0,
+  moon: kit.moon ?? true,
+  leak: kit.leak ?? 0,
+  plain: kit.plain ?? false,
+  lights: 0,
   moons: [],
   halos: [],
   volley: null,
@@ -119,6 +135,8 @@ export interface EvoHands {
   idle: boolean;
   hurtMe(damage: number, from: Spot): void;
   wound(damage: number): void;
+  /** 내 것이 지나간 자리의 졸개를 쓸어 낸다 */
+  sweep(at: Spot, r: number): void;
 }
 
 const tell = (s: DuelState, e: DuelEvent) => s.events.push(e);
@@ -140,10 +158,23 @@ export function readMul(s: DuelState, heavy: boolean): number {
 }
 export const isWaking = (s: DuelState) => !!s.evo?.wake && s.evo.wake.phase !== 'done';
 
+/** 새는 힘은 겨눈 데로 안 간다(±35도). 셀 때마다 고르게 흩어진다 */
+export const strayOf = (n: number): number => (((n * 0.618) % 1) - 0.5) * ((70 * Math.PI) / 180);
+
 /** 휘두른 뒤: 가볍게는 초승달, 세게는 둥근 달 */
 export function evoSwing(s: DuelState, heavy: boolean, dir: number, damage: number) {
   const { evo, me } = s;
-  if (!evo || evo.level === 0) return;
+  if (!evo?.moon) return;
+  if (evo.level === 0) {
+    if (heavy || evo.leak === 0 || ++evo.lights % evo.leak !== 0) return;
+    evo.moons.push({
+      m: throwMoon(me, dir + strayOf(evo.lights), null),
+      mine: true,
+      damage: damage * EVO.moon,
+    });
+    tell(s, { type: 'moon', mine: true, leak: true });
+    return;
+  }
   if (heavy) {
     evo.halos.push({ h: throwHalo(me, HALO), mine: true, damage: damage * EVO.halo });
     tell(s, { type: 'halo', x: me.x, y: me.y, mine: true });
@@ -217,20 +248,23 @@ export function stepEvo(s: DuelState, h: EvoHands, dt: number) {
   evo.moons = evo.moons.filter((o) => {
     if (s.outcome !== 'playing') return true;
     const bodies = o.mine ? (h.away ? [] : [foeBody]) : [myBody];
-    const out = stepMoon(o.m, { home: o.mine ? me : foe, bodies, box: h.box }, dt);
+    const home = o.m.home === null ? null : o.mine ? me : foe;
+    const out = stepMoon(o.m, { home, bodies, box: h.box }, dt);
+    if (o.mine) h.sweep(o.m, MOON.r);
     if (out.hits.length > 0) {
       if (o.mine) {
         h.wound(o.damage);
         tell(s, { type: 'moonHit', x: o.m.x, y: o.m.y, both: false });
       } else h.hurtMe(o.damage, o.m);
     }
-    if (out.done && o.mine) tell(s, { type: 'moonBack' });
+    if (out.done && o.mine && o.m.home) tell(s, { type: 'moonBack' });
     return !out.done;
   });
   evo.halos = evo.halos.filter((o) => {
     if (s.outcome !== 'playing') return true;
     const bodies = o.mine ? (h.away ? [] : [foeBody]) : [{ ...myBody, r: 0 }];
     const out = stepHalo(o.h, bodies, dt);
+    if (o.mine) h.sweep(o.h, haloR(o.h));
     if (out.hits.length > 0) {
       if (o.mine) h.wound(o.damage);
       else h.hurtMe(o.damage, o.h);

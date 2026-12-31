@@ -11,6 +11,7 @@ import type { DuelBodyEvent } from '../../core/duelBody';
 import type { Ate } from '../eat/ate';
 import type { SoulArm } from '../soul/wield';
 import type { SoulYard } from '../soul/yard';
+import type { Silver, SilverEvent } from './silver';
 import { ARMS, type Arm } from './arms';
 import type { BearDo } from './bear';
 import type { CaveTell } from './cave';
@@ -389,6 +390,7 @@ export type HordeEvent =
   | { type: 'tilt' | 'clash'; x: number; y: number; dir: number }
   | { type: 'crackle' | 'swell' | 'sunk' | 'saved' | 'rise' | 'stomp'; x: number; y: number }
   | { type: 'soul'; e: SoulEvent }
+  | SilverEvent
   | { type: 'body'; e: DuelBodyEvent }
   | { type: 'straw' | 'swap' | 'stolen' | 'break'; x: number; y: number }
   | { type: 'smelt'; what: SmeltTell; x: number; y: number; n: number }
@@ -436,6 +438,8 @@ export interface Horde {
   floe: Floe | null;
   /** 손에 든 넋 무기(M9-104·105). 없으면 보통 무기 */
   soul: SoulArm | null;
+  /** 진화한 칼의 초승달(M9-89) */
+  silver: Silver | null;
   /** 먹고 바뀐 몸(M9-107). 없으면 여느 몸 */
   ate: Ate | null;
   /** 넋 무기의 뒷마당과 빈터(M9-104) */
@@ -544,6 +548,7 @@ export function emptyHorde(): Horde {
     den: null,
     floe: null,
     soul: null,
+    silver: null,
     ate: null,
     yard: null,
     nudge: null,

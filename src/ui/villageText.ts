@@ -108,6 +108,7 @@ export const villageText = {
   },
   todo: {
     ending: () => '큰장 잔치에 가기',
+    evolve: () => '🌙 집 거울이 빛나요',
     legend: (_n: number, name: string) => `⭐ 오늘은 ${name} 만나기 좋은 날`,
     spoil: (n: number) => `내일 상하는 물건 ${n}개 팔기`,
     'quest-ready': (n: number) => `의뢰 물건 가져다주기 (${n}건)`,

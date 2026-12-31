@@ -15,6 +15,7 @@ import { xpForLevel } from '../../core/growth';
 import { isNightOn } from '../../core/night';
 import { addToInventory } from '../../core/inventory';
 import { homeGuest } from '../../core/homeRoom';
+import { EVO_STAT } from '../../core/evolve';
 import { addPet, bestTeam, petGrade } from '../../core/pets';
 import { arrangePosts } from '../../core/posts';
 import { RECORD } from '../../core/statIds';
@@ -133,7 +134,28 @@ const kidTry = (done: boolean): Preset => ({
   },
 });
 
+/** 거울이 깨어나는 레벨의 나(M9-89). leak = 그 앞에서 힘이 샐 때, after = 진화한 뒤 */
+const mirrorTry = (at: 'leak' | 'ready' | 'after'): Preset => ({
+  place: 'place.home',
+  prepare(s, data) {
+    s.player.gradeId = 'grade.g5';
+    const { level } = data.level.evolve;
+    s.self.xp = xpForLevel(data, at === 'leak' ? level - 2 : level);
+    s.self.auto = true;
+    for (const id of ['tool.weapon.sword4', 'tool.armor.vest4']) {
+      s.tools.owned.push(id);
+      s.tools.equipped[data.toolById[id]!.slot] = id;
+    }
+    addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 40), locked: true });
+    s.pets.with = s.pets.owned.map((p) => p.no);
+    if (at === 'after') s.stats[EVO_STAT.done] = 1;
+  },
+});
+
 const PRESETS: Record<string, Preset> = {
+  mirror: mirrorTry('ready'),
+  'mirror.leak': mirrorTry('leak'),
+  'mirror.after': mirrorTry('after'),
   // 마을 사람의 말과 별명(M9-40d): 이웃이 다 나온 비 오는 마을. 엉뚱한 기록이 많아 별명이 몇 개 생겨 있다
   names: {
     place: '',

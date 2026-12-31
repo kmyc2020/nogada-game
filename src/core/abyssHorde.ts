@@ -20,6 +20,7 @@ import type { BodyId } from './body';
 import type { SoulKit } from './duelSoul';
 import { fighterOf } from './fighter';
 import { foodHeal } from './explore';
+import { EVO, type EvoKit } from './duelEvo';
 import { maxHpOf } from './field';
 import { meNow, squadNow } from './mates';
 import type { MateDef } from './duelMate';
@@ -55,6 +56,8 @@ export interface HordeFloor {
   soul: SoulKit | null;
   /** 먹고 바뀐 몸(M9-107) */
   body: BodyId | null;
+  /** 진화한 힘, 또는 새는 힘(M9-89) */
+  evo: EvoKit | null;
   /** 깨운 전설 무기 */
   grown: boolean;
   talents: DuelTalents;
@@ -114,13 +117,14 @@ export function hordeFloor(state: GameState, data: GameData): HordeFloor | null 
     big,
     den: denOf(state, data, run),
     boss: boss && { id: boss.id, name: boss.name, emoji: boss.emoji },
-    might: press(me.light),
+    might: press(me.light * (fighter.evo?.level ? EVO.power : 1)),
     hurt: ((sting * horde.bite) / maxHp) * (100 / BITE),
     hp: Math.min(100, (out!.hp / maxHp) * 100),
     maxHp,
     style: fighter.weaponId,
     soul: fighter.soul,
     body: fighter.body,
+    evo: fighter.evo,
     grown: !!fighter.glow,
     talents: fighter.talents,
     wide: boonSum(state, data, 'range') > 0,

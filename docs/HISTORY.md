@@ -174,3 +174,4 @@
 - [M9-62] v1.68.0: 큰 빙어 첫 판 고비 둘 `?try=ice.boss`. 얼음 밑의 빛을 졸개들 밑으로 꾀고, 벌린 입에 아무거나 쳐 넣는다. `horde/smelt·smeltArt.ts`(jobs/smelt.md §11)
 - [M9-62b] v1.69.0: 얼음 동굴 첫 판 `?try=ice.cave`. 맞은 놈이 벽에 튕기며 쓸고, 캄캄한 방을 쿵 울려 밝히고, 박힌 박쥐를 공처럼 튕긴다. `horde/cave·bat·caveArt.ts`(jobs/cave.md §11)
 - [M9-62c] v1.70.0(저장 그대로): 솔재에 얼음 동굴, 언 강에 큰 빙어. `core/river.ts`가 곳만 바꿔 셋을 함께 맡는다(jobs/cave.md·smelt.md §12)
+- [M9-89a] v1.71.0(저장 그대로, `stats`에만): 레벨 100이면 집 거울이 빛나고 그림자를 이기면 1차 진화. 칼의 초승달·둥근 달이 숲·보스·굴에서. `core/evolve.ts`(jobs/self.md §12)

@@ -7,6 +7,7 @@ import { wayOf, type HandId, type SoulEvent, type SoulId } from '../../core/soul
 import { isCalm } from '../../gfx/comfort';
 import type { DenId } from '../../core/abyssDens';
 import type { Ctx } from '../../gfx/figure';
+import { createSteps, drawTails } from '../../gfx/silver';
 import { drawPet } from '../../gfx/pet';
 import { drawPup } from '../../gfx/pupArt';
 import { drawHole } from '../field/draw';
@@ -84,6 +85,7 @@ import { equip } from './river';
 import { startSmelt } from './smelt';
 import { startCave, MID, type CaveRoom } from './cave';
 import { drawBat, drawGloom, drawIceReady, drawIcicles } from './caveArt';
+import { drawFlying, drawHalo } from '../self/art';
 import { drawFill, drawSmelt, drawSwallow } from './smeltArt';
 import type { RiverKit } from '../../core/riverKit';
 import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
@@ -728,6 +730,11 @@ export function createHordeScene(
         break;
       case 'soul':
         soul(e.e);
+        break;
+      case 'silver':
+        if (e.what === 'halo') fx.ring('magic', 4);
+        else if (e.what !== 'back') fx.ring('swing', 5);
+        if (e.what === 'leak') fx.ring('snap', 5);
         break;
       case 'body': {
         if (e.e.type === 'bounce') bounce = { at: h.t, dir: e.e.dir };
@@ -1725,6 +1732,9 @@ export function createHordeScene(
     if (c.rolling === 0) emojiAt(g, '👇', c.x, c.y - 48 + Math.sin(now / 130) * 5, 24);
   }
 
+  const prints = createSteps();
+  /** 진화한 모습(M9-89) */
+  const silverLook = () => !!h.silver?.kit.level && !h.silver.kit.plain && !h.ate;
   function hero(g: Ctx) {
     const { me } = h;
     const k = h.me.body === 'big' ? 1 + Math.min(1, (now - grewAt) / 350) * 0.95 : 1;
@@ -1779,6 +1789,7 @@ export function createHordeScene(
     }
     drawRiding(g, h);
     if (deed) drawDeedUnder(g, deed, me, now);
+    if (silverLook() && !me.dash && h.over !== 'lost') drawTails(g, me.x, me.y, me.dir, now);
     drawMe(
       g,
       {
@@ -1923,6 +1934,11 @@ export function createHordeScene(
     for (const r of h.yard?.racks ?? [])
       drawRack(g, r, r.soul === h.soul!.id, label(`arm.${r.soul}`), now);
     if (h.ate) drawTrails(g, h.ate.trails, h.t, now);
+    for (const o of h.silver?.halos ?? []) drawHalo(g, o, true);
+    if (silverLook()) {
+      prints.walk(h.me.x, h.me.y, now);
+      prints.draw(g, now);
+    }
     fx.under(g);
     for (const p of h.pools) {
       g.globalAlpha = Math.min(1, (p.until - h.t) / 400) * 0.8;
@@ -1998,6 +2014,7 @@ export function createHordeScene(
     if (h.den?.id === 'dark' && stage === 'fight') drawFlame(g, h, now);
     if (h.den && stage === 'fight') pointer(g);
     for (const m of h.mobs) if (m.mode === 'fly') drawMob(g, st, m, h.t, now);
+    for (const m of h.silver?.moons ?? []) drawFlying(g, m, true, now, isCalm());
     for (const s of h.shots) {
       if (s.kind === 'stone') emojiAt(g, '🪨', s.x, s.y - 6, 17);
       else if (s.kind === 'arrow') drawArrow(g, s.x, s.y, Math.atan2(s.vy, s.vx), s.n === 0);

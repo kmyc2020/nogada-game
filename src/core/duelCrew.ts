@@ -164,6 +164,12 @@ export function knockCrew(
     }
   }
 }
+/** 초승달이나 둥근 달이 지나간 자리의 졸개를 날린다(M9-89) */
+export function sweepCrew(s: DuelState, at: Spot, r: number): void {
+  for (const m of s.crew?.mobs ?? [])
+    if (stands(m) && gap(m, at) <= r + CREW.r)
+      fling(s, m, toward(s.me, m), CREW.fly.help, CREW.fly.speed);
+}
 /** 겨누지 않고 칠 때: 보스가 안 닿으면 닿는 졸개 쪽을 본다 */
 export function crewAim(s: DuelState, reach: number, foeR: number): number | null {
   if (!s.crew || gap(s.me, s.foe) - foeR <= reach) return null;

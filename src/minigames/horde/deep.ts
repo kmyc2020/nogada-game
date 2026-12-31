@@ -8,6 +8,7 @@ import { RIDE, startLand } from './lands';
 import { giftsOf } from './gifts';
 import { ate } from '../eat/ate';
 import { wield } from '../soul/wield';
+import { silverOf } from './silver';
 import { addMob, emptyHorde, type Horde, type HordePet, type Kind, type PetId } from './horde';
 
 /** 굴에서 부르는 펫: 저장의 ID → 판의 이름 */
@@ -104,6 +105,7 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
     land: new Set(plan.traits),
   });
   if (plan.soul) h.soul = wield(plan.soul);
+  if (plan.evo) h.silver = silverOf(plan.evo);
   if (plan.body) h.ate = ate(plan.body);
   Object.assign(h.me, { hp: plan.hp, ward: gifts.ward, spare: gifts.dashes, grown: plan.grown });
   h.pets = plan.mates.map((m, i) => petIn(h, m, i, 1500 + i * 700));

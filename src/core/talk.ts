@@ -2,6 +2,7 @@
  * 마을 사람의 말(M9-40d, IDEAS 27가). 사람마다 말투가 있고, 지금 맞는 말부터 한다.
  * 고르는 차례: 며칠 안에 듣지 않은 말 → 오늘·어제의 일 > 철·펫·때 > 오래가는 것 > 아무 때나 → 그 안에서 난수.
  */
+import { evoShown } from './evolve';
 import type { GameData } from '../data';
 import { nicknameById, OVERHEARD, VOICES, WALKERS } from '../data/talk';
 import { isMarketDay, moonOn, seasonOf, skyOn } from './calendar';
@@ -119,6 +120,7 @@ export const WHEN: Record<string, [number, (c: Ctx, a: string, b?: string) => bo
       return a === 'bad' ? now === 0 : now >= tiers.findIndex((t) => t.id === a);
     },
   ],
+  evolved: [2, ({ state }) => evoShown(state)],
   rich: [1, ({ state }) => state.player.money + state.bank.deposit >= 1_000_000],
   shop: [1, ({ state }) => state.shop.spotId !== null],
   crew: [1, ({ state }) => state.workers.crew.length > 0],

@@ -3764,6 +3764,8 @@ export const levelSchema = z.strictObject({
   note,
   /** 다음 레벨까지 = base + perLevel × 지금 레벨 */
   next: z.strictObject({ base: count, perLevel: count }),
+  /** 거울이 빛나는 레벨과, 그 앞에서 힘이 새는 때: [이 레벨부터, 가볍게 몇 번에 한 번] */
+  evolve: z.strictObject({ level: count, leak: z.array(z.tuple([count, count])) }),
   xp: z.strictObject({
     /** 못한 판 ~ 잘한 판 */
     round: z.tuple([count, count]),

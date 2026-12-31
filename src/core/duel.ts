@@ -83,7 +83,6 @@ import {
   stepEvo,
   stepWake,
   strikeBehind,
-  wakeFloor,
   type DuelEvo,
   type EvoEvent,
   type EvoHands,
@@ -94,6 +93,7 @@ import {
   crewThreats,
   holdCrew,
   knockCrew,
+  sweepCrew,
   startCrew,
   stepCrew,
   type Crew,
@@ -1544,10 +1544,20 @@ const evoHands = (p: DuelPlan, s: DuelState): EvoHands => ({
   foeR: duelEnemy(p).radius,
   box: ARENA,
   light: duelWeapon(p).light.damage,
-  away: foeIsAway(s),
+  // 뛰어올랐거나 둔갑한 동안에는 지나친다
+  away:
+    foeIsAway(s) ||
+    s.foe.twins.length > 0 ||
+    (!s.hold && s.foe.phase === 'act' && foeMove(p, s).kind === 'leap'),
   idle: s.foe.phase === 'gap',
   hurtMe: (damage, from) => hurtMe(p, s, damage, from.x, from.y),
-  wound: (damage) => wound(p, s, damage, false),
+  wound: (damage) =>
+    s.hold
+      ? stamp(s, dealt(p, s, damage, false), 'me', s.foe.x, s.foe.y)
+      : wound(p, s, damage, false),
+  sweep: (at, r) => {
+    if (!s.hold) sweepCrew(s, at, r);
+  },
 });
 
 function pickPhrase(p: DuelPlan, s: DuelState): void {
@@ -1708,6 +1718,7 @@ export function stepDuel(p: DuelPlan, s: DuelState, dtMs: number, input: DuelInp
   }
   if (s.hold) {
     holdCrew(s, dtMs);
+    if (s.evo) stepEvo(s, evoHands(p, s), dtMs);
     return passHold(p, s, dtMs);
   }
   const busy = stepCrew(s, dt, crewHands(p, s));
@@ -2356,7 +2367,7 @@ function wound(p: DuelPlan, s: DuelState, damage: number, heavy: boolean): void 
   chip(p, s, heavy ? CHIP.heavy : CHIP.light);
   const amount = dealt(p, s, damage, foeIsCurled(p, s) || foeIsCrusted(p, s));
   const open = foeIsOpen(p, s);
-  f.hp = Math.max(wakeFloor(s), f.hp - amount);
+  f.hp = Math.max(lifeOf(s), f.hp - amount);
   s.events.push({ type: 'hit', x: f.x, y: f.y, amount, heavy, open });
   if (f.hp <= 0) s.outcome = 'won';
 }
@@ -2608,7 +2619,8 @@ function landOn(p: DuelPlan, s: DuelState, strike: CombatStrike, heavy: boolean,
     ...(spark > 0 && { spark: true }),
     ...(s.pack && isBehind(s) && { back: true }),
   });
-  if (s.evo && s.evo.level > 0) s.events.push({ type: 'moonHit', x: hx, y: hy, both: true });
+  if (s.evo && s.evo.level > 0 && s.evo.moon)
+    s.events.push({ type: 'moonHit', x: hx, y: hy, both: true });
   if (s.pack) {
     noticeHit(s, heavy ? 'heavy' : 'light');
     if (team > 1) teamUp(s, handsOf(p, s), dir, amount);

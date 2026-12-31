@@ -25,7 +25,7 @@ export interface RiverKit extends Pick<
 > {
   mates: HordeMate[];
   /** 얼음 위에서는 쓰지 않는 것: 판을 엎는 단추와 겹친다 */
-  resting: { soul: boolean; body: boolean };
+  resting: { soul: boolean; body: boolean; evo: boolean };
 }
 
 /** 무기가 없으면 null */
@@ -53,7 +53,11 @@ export function riverKit(state: GameState, data: GameData): RiverKit | null {
     style: fighter.weaponId,
     talents: fighter.talents,
     grown: !!fighter.glow,
-    resting: { soul: fighter.soul !== null, body: fighter.body !== null },
+    resting: {
+      soul: fighter.soul !== null,
+      body: fighter.body !== null,
+      evo: !!fighter.evo?.level,
+    },
     mates: (squad?.mates ?? []).flatMap(({ def, hp, down }, i) =>
       down
         ? []

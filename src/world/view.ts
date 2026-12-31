@@ -55,6 +55,7 @@ import { folkData } from '../data/folk';
 import { madeKey, rivalNow } from '../core/rivals';
 import { rivalData } from '../data/rivals';
 import type { BodyId } from '../core/body';
+import { evoShown } from '../core/evolve';
 import { bodyToday } from '../core/mealBody';
 import { isNeighborMet } from '../core/neighbors';
 import { riverData } from '../data/river';
@@ -104,6 +105,8 @@ export interface WorldView {
   walkMul: number;
   /** 오늘 먹은 것으로 바뀐 몸(M9-107) */
   body: BodyId | null;
+  /** 진화한 모습(M9-89) */
+  silver: boolean;
   day: number;
   hour: number;
   seasonId: string;
@@ -193,6 +196,7 @@ export interface NeighborView {
 const TODO_MARK: Record<Todo['kind'], string> = {
   ending: '🎆',
   legend: '⭐',
+  evolve: '🌙',
   spoil: '⏰',
   'quest-ready': '🎁',
   promote: '⭐',
@@ -681,6 +685,7 @@ export function worldView(state: GameState, data: GameData): WorldView {
     outAt: state.fields.out?.at ?? null,
     walkMul: statValue(state, data, STAT.walkSpeed),
     body: bodyToday(state),
+    silver: evoShown(state),
     day,
     hour: state.clock.hour,
     seasonId: seasonOf(data, day).id,

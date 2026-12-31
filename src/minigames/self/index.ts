@@ -45,7 +45,10 @@ export interface SelfPlan {
   seed: string;
   config: CombatConfig;
   words: ShadowWords;
-  from: 'first' | 'wake' | 'last';
+  /** 'shadow' = 대숲과 거울은 봤으니 그림자부터 */
+  from: 'first' | 'shadow' | 'wake' | 'last';
+  /** 그림자의 체력을 어디까지 깎아 봤나(0~1) */
+  best?: number;
 }
 export interface SelfResult {
   ms: number;
@@ -53,6 +56,10 @@ export interface SelfResult {
   cuts: number;
   /** 한 번 휘둘러 가장 많이 벤 수 */
   most: number;
+  /** 그림자를 이겼다 */
+  won: boolean;
+  /** 그림자의 체력을 가장 많이 깎았을 때 남은 것(0~1). 못 만났으면 null */
+  left: number | null;
 }
 const FADE = 500;
 const LOOK_MS = 5000;
@@ -69,7 +76,7 @@ export function createSelfScene(plan: SelfPlan, ctx: SceneContext<SelfResult>): 
   const weapon = weapons.find((w) => w.id === 'style.sword')!;
   let now = 0;
   let view: StageView = { width: 360, height: 640 } as StageView;
-  let part: SelfPart = plan.from === 'first' ? 'first' : plan.from === 'wake' ? 'shadow' : 'last';
+  let part: SelfPart = plan.from === 'first' ? 'first' : plan.from === 'last' ? 'last' : 'shadow';
   let partAt = 0;
   let going: { to: SelfPart | 'end'; at: number } | null = null;
   let stopUntil = 0;
@@ -85,7 +92,8 @@ export function createSelfScene(plan: SelfPlan, ctx: SceneContext<SelfResult>): 
   let cutRun = { n: 0, at: -1e9 };
   let tip: { text: string; until: number } | null = null;
   /** 그림자의 체력을 어디까지 깎아 봤나(다시 할 때) */
-  let best = 1;
+  let best = plan.best ?? 1;
+  let [won, met] = [false, false];
   let duel: DuelScene | null = null;
   let tries = 0;
   const told = new Set<string>();
@@ -131,7 +139,10 @@ export function createSelfScene(plan: SelfPlan, ctx: SceneContext<SelfResult>): 
       cam = { x: grove.me.x, y: grove.me.y, z: 1 };
       hush = false;
     }
-    if (next === 'shadow') fightAgain();
+    if (next === 'shadow') {
+      met = true;
+      fightAgain();
+    }
   }
   function fightAgain() {
     const from = plan.from === 'wake' ? SHADOW.wake : best < SHADOW.again ? SHADOW.again : 1;
@@ -140,7 +151,10 @@ export function createSelfScene(plan: SelfPlan, ctx: SceneContext<SelfResult>): 
       {
         labels: ctx.labels,
         finish: () => {
-          if (scene.state.outcome === 'won') return go('look');
+          if (scene.state.outcome === 'won') {
+            [won, best] = [true, 0];
+            return go('look');
+          }
           const { foe } = scene.state;
           best = Math.min(best, foe.hp / foe.maxHp);
           tip = { text: label('again'), until: now + 2600 };
@@ -509,8 +523,12 @@ export function createSelfScene(plan: SelfPlan, ctx: SceneContext<SelfResult>): 
   // ── 잇기 ────────────────────────────────────────────
 
   open(part);
+  /** 싸우다 그만둬도 깎은 데까지는 남는다 */
+  const leftNow = () => (part === 'shadow' && duel ? duel.state.foe.hp / duel.state.foe.maxHp : 1);
   const result = (): SelfResult => ({
     ms: Math.round(now),
+    won: won || (part === 'shadow' && duel?.state.outcome === 'won'),
+    left: met ? Math.min(best, leftNow()) : null,
     ...(grove && part === 'last' ? grove.score() : { kills: 0, cuts: 0, most: 0 }),
   });
 

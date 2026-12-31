@@ -62,7 +62,7 @@ export function createEvoShow(
   let endAt = 0;
   const walked = { me: { x: s.me.x, y: s.me.y }, foe: { x: s.foe.x, y: s.foe.y } };
 
-  const evolved = () => evo.level > 0;
+  const evolved = () => evo.level > 0 && !evo.plain;
   const step = (who: 'me' | 'foe', at: Spot) => {
     const was = walked[who];
     if (Math.hypot(at.x - was.x, at.y - was.y) < 22) return;
@@ -75,16 +75,22 @@ export function createEvoShow(
     switch (e.type) {
       case 'moon':
         cue('swing', e.mine ? 5 : -5);
+        // 새는 것은 나도 놀란다
+        if (e.leak) {
+          bladeAt = now;
+          cue('snap', 5);
+          return { stop: 30, shake: 3 };
+        }
         if (!e.mine) foeSwing = { heavy: false, at: s.t, dir: s.foe.dir, done: true };
         break;
       case 'moonBack':
         bladeAt = now;
-        cue('tap', 7);
+        if (mirror) cue('tap', 7);
         break;
       case 'moonHit':
         if (!e.both) break;
         cue('heavy', -6);
-        return { stop: 40, shake: 3 };
+        return { stop: mirror ? 40 : 25, shake: mirror ? 3 : 2 };
       case 'halo':
         cue('magic', e.mine ? 4 : -6);
         if (!e.mine) foeSwing = { heavy: true, at: s.t, dir: s.foe.dir, done: true };
@@ -265,6 +271,8 @@ export function createEvoShow(
   return {
     see,
     evolved,
+    /** 물 위의 그림자와 싸우는 판 */
+    mirror,
     tick(at: number) {
       now = at;
       if (s.outcome === 'playing') endAt = at;
@@ -296,7 +304,8 @@ export function createEvoShow(
     },
     drawFoe,
     tails(g: Ctx) {
-      if (evolved()) drawTails(g, s.me.x, s.me.y, s.me.dir, now, Math.min(1, (now - wokeAt) / 500));
+      if (evolved() && !s.body)
+        drawTails(g, s.me.x, s.me.y, s.me.dir, now, Math.min(1, (now - wokeAt) / 500));
     },
     glow: () => (evolved() || (evo.wake && beats > 0) || now - bladeAt < 100 ? SILVER : null),
     drawWake,

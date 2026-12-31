@@ -1,13 +1,22 @@
 /** 집 거울 (M8-07b): 거울 속 나를 가운데 두고 스탯 다섯을 둘레에서 눌러 찍는다 */
 import { Closet } from './wardrobe';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { levelProgress, pointsLeft } from '../../core/growth';
+import { hushNature, setOverPlace } from '../../audio/cue';
+import { canEvolve, evoOf, evoShown, leakOf, shadowLeft } from '../../core/evolve';
+import { levelProgress, pointsLeft, selfLevel } from '../../core/growth';
+import { seedToString } from '../../core/rng';
 import type { GameState } from '../../core/state';
 import type { GameData, SelfStat } from '../../data';
+import { combatOf } from '../../data/foes';
 import { isCalm } from '../../gfx/comfort';
 import { trialWins, wearsRobe } from '../../core/abyss';
 import { drawFigure, HERO, shadow, type Ctx } from '../../gfx/figure';
+import { drawTails } from '../../gfx/silver';
+import type { SelfPlan } from '../../minigames/self';
 import { useGameContext } from '../../store/useGame';
+import { ScenePlayer } from '../chunks';
+import { withHow } from '../howText';
+import { selfText } from '../selfText';
 import { text } from '../text.ko';
 import { Help, Meter, useSay } from '../village/kit';
 
@@ -25,9 +34,19 @@ const angle = (i: number) => -Math.PI / 2 + (i * Math.PI * 2) / 5;
 const reach = (points: number) => 40 + 44 * Math.sqrt(Math.min(1, points / FULL));
 
 function drawMirror(g: Ctx, data: GameData, state: GameState, now: number, picked: SelfStat) {
+  const ready = canEvolve(state, data);
   const { stats } = data.level;
   const { points } = state.self;
   g.clearRect(0, 0, W, H);
+  if (ready) {
+    // 깨어난 거울: 테 둘레로 빛이 숨을 쉰다
+    const r = 118 + 7 * Math.sin(now / 420);
+    const halo = g.createRadialGradient(CX, CY, 70, CX, CY, r);
+    halo.addColorStop(0, 'rgba(150, 205, 255, 0.95)');
+    halo.addColorStop(1, 'rgba(150, 205, 255, 0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, W, H);
+  }
   // 거울: 나무 테와 유리
   g.fillStyle = '#7a5231';
   g.beginPath();
@@ -38,9 +57,8 @@ function drawMirror(g: Ctx, data: GameData, state: GameState, now: number, picke
   g.ellipse(CX, CY, 87, 93, 0, 0, 7);
   g.fill();
   const glass = g.createLinearGradient(CX - 60, CY - 80, CX + 50, CY + 80);
-  glass.addColorStop(0, '#eaf6fa');
-  glass.addColorStop(0.5, '#c8e3ec');
-  glass.addColorStop(1, '#a9cfdc');
+  const tones = ready ? ['#31406e', '#1d2950', '#131b38'] : ['#eaf6fa', '#c8e3ec', '#a9cfdc'];
+  tones.forEach((c, i) => glass.addColorStop(i / 2, c));
   g.fillStyle = glass;
   g.beginPath();
   g.ellipse(CX, CY, 80, 86, 0, 0, 7);
@@ -85,8 +103,106 @@ function drawMirror(g: Ctx, data: GameData, state: GameState, now: number, picke
   g.save();
   g.translate(CX, CY + 6 + Math.sin(now / 500) * 1.2);
   g.scale(2, 2);
+  if (evoShown(state)) drawTails(g, 0, 0, Math.PI / 2, now);
   drawFigure(g, HERO, { look: Math.sin(now / 1700) * 0.5, blink: now % 3600 > 3480 });
   g.restore();
+}
+
+const te = selfText.mirror;
+/** 이만큼 앞서부터 거울이 깨어날 레벨을 알려 준다 */
+const SOON = 50;
+
+/** 거울이 깨어나는 자리(M9-89 가): 그 앞 → 빛나는 거울 → 깨어난 뒤 */
+function Evolve({ state, data }: { state: GameState; data: GameData }) {
+  const { game } = useGameContext();
+  const { rejected, say } = useSay();
+  const [plan, setPlan] = useState<SelfPlan | null>(null);
+  const { level: at, leak } = data.level.evolve;
+  const done = evoOf(state) > 0;
+  const left = shadowLeft(state);
+  useEffect(() => {
+    if (!plan) return;
+    setOverPlace({ ground: 'night', sea: 0 });
+    return () => {
+      hushNature(false);
+      setOverPlace(null);
+    };
+  }, [plan]);
+  const go = (from: SelfPlan['from']) =>
+    setPlan({
+      seed: seedToString(crypto.getRandomValues(new Uint32Array(1))[0]!),
+      config: combatOf(data.combat),
+      words: selfText.words,
+      from,
+      ...(left !== null && { best: left }),
+    });
+  const every = leakOf(state, data);
+  if (!done && !canEvolve(state, data)) {
+    if (selfLevel(state, data) < SOON) return null;
+    const line = te.leak[leak.findIndex(([, n]) => n === every)];
+    return (
+      <p class="muted small center" data-testid="evolve-soon">
+        {line && <strong>{line} </strong>}
+        {te.soon(at)}
+      </p>
+    );
+  }
+  const button = (label: string, id: string, onClick: () => void, first = false) => (
+    <button
+      type="button"
+      class={first ? 'button button--primary' : 'button'}
+      onClick={onClick}
+      data-testid={id}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <section class="stack center" data-testid="evolve">
+      <strong>{done ? te.done : te.ready}</strong>
+      {done ? (
+        <>
+          <div class="button-row">
+            {button(te.grove, 'evolve-grove', () => go('last'))}
+            {button(te.wake, 'evolve-wake', () => go('wake'))}
+            {button(evoShown(state) ? te.plainOff : te.plainOn, 'evolve-plain', () =>
+              rejected(game.dispatch({ type: 'self/plain', on: evoShown(state) })),
+            )}
+          </div>
+          <p class="muted small">{te.doneSub}</p>
+        </>
+      ) : (
+        <>
+          <div class="button-row button-row--big">
+            {left === null
+              ? button(te.enter, 'evolve-go', () => go('first'), true)
+              : button(te.again, 'evolve-go', () => go('shadow'), true)}
+            {left !== null && button(te.whole, 'evolve-whole', () => go('first'))}
+          </div>
+          <p class="muted small">{left !== null && left < 1 ? te.left(left * 100) : te.hard}</p>
+        </>
+      )}
+      {plan && (
+        <ScenePlayer
+          scene={(s) => s.selfMinigame}
+          plan={plan}
+          labels={withHow(selfText.labels, 'self', !done && left === null)}
+          title={selfText.title}
+          help={selfText.help}
+          fluid
+          onFinish={(r) => {
+            setPlan(null);
+            if (done) return;
+            if (r.left === null) return say(te.walked);
+            const { won } = r;
+            const share = Math.min(100, Math.max(0, Math.ceil(r.left * 100)));
+            if (!rejected(game.dispatch({ type: 'self/shadow', won, left: share })))
+              say(won ? te.won : te.kept);
+          }}
+        />
+      )}
+    </section>
+  );
 }
 
 export function MirrorView({ state, data }: { state: GameState; data: GameData }) {
@@ -137,6 +253,7 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
         <Meter value={got} max={need} label={t.xp} tone="good" />
         <span class="muted">{t.toNext(need - got)}</span>
       </div>
+      {evoOf(state) === 0 && <Evolve state={state} data={data} />}
       <div class="mirror">
         <canvas ref={canvas} class="mirror__canvas" aria-hidden="true" />
         {data.level.stats.map((s, i) => (
@@ -230,6 +347,7 @@ export function MirrorView({ state, data }: { state: GameState; data: GameData }
           </button>
         )}
       </div>
+      {evoOf(state) > 0 && <Evolve state={state} data={data} />}
       <Closet state={state} data={data} />
       <Help>
         <p>{t.help}</p>

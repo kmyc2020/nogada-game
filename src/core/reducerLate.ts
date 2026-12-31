@@ -201,6 +201,7 @@ import {
 } from './road';
 import { pathTier } from './paths';
 import { putSoul, soulBlock } from './soulGear';
+import { canEvolve, EVO_STAT, evoOf } from './evolve';
 import { bodyToday, brewOf, noteBrew } from './mealBody';
 import { gemBlock, gemsIn, gemUse, pairOf, pairRecord } from './gems';
 import {
@@ -691,6 +692,16 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
   'self/robe': (draft, { on }, ctx) => {
     if (trialWins(ctx.before) === 0) return ctx.reject('locked');
     draft.stats[TRIAL_STAT.robe] = on ? 1 : 0;
+  },
+  'self/shadow': (draft, { won, left }, ctx) => {
+    if (!canEvolve(ctx.before, ctx.data)) return ctx.reject('locked');
+    if (!Number.isInteger(left) || left < 0 || left > 100) return ctx.reject('invalid-result');
+    draft.stats[EVO_STAT.shadow] = Math.min(draft.stats[EVO_STAT.shadow] ?? 100, left);
+    if (won) draft.stats[EVO_STAT.done] = 1;
+  },
+  'self/plain': (draft, { on }, ctx) => {
+    if (evoOf(ctx.before) === 0) return ctx.reject('locked');
+    draft.stats[EVO_STAT.plain] = on ? 1 : 0;
   },
   'abyss/pick': (draft, { boon }, ctx) => {
     const run = outingOf(draft, ctx).out.abyss;

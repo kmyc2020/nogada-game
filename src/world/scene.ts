@@ -10,6 +10,7 @@ import { PET_RANKS } from '../core/pets';
 import type { GameData, Look, Place, RegionMap } from '../data';
 import { isCalm } from '../gfx/comfort';
 import { HERO } from '../gfx/figure';
+import { createSteps, drawTails } from '../gfx/silver';
 import { drawPet } from '../gfx/pet';
 import { quality } from '../gfx/quality';
 import { RunKey } from '../gfx/gait';
@@ -302,6 +303,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
   const footing = () => worn?.land() ?? map;
   const [startX, startY] =
     (opts.outside && def.places.find((p) => p.window.type === 'field')?.at) || def.spawn;
+  const silver = createSteps();
   const me = { x: startX, y: startY, lookX: 0.4, dir: 0.4, back: false, moving: false };
   /** 따라오는 동료: 내가 지나온 길을 조금 뒤에서 밟는다 */
   /** 뒤따르는 펫이 서 있는 자리. 앞에 선 순서대로 */
@@ -1245,6 +1247,12 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       me.moving && !roll ? Math.sin(now / (run.running || (running && path.length) ? 55 : 75)) : 0;
     const back = me.back && me.moving;
     const suit = worn;
+    if (view.silver && !opts.scenery && !suit) {
+      if (!roll) silver.walk(me.x, me.y, now);
+      items.push({ y: -Infinity, draw: () => silver.draw(g, now) });
+      const dir = me.moving ? Math.atan2(me.back ? -1 : 0.4, me.lookX || 0.4) : me.dir;
+      items.push({ y: me.y + 11.9, draw: () => drawTails(g, me.x, me.y, dir, now) });
+    }
     if (suit)
       items.push({
         y: suit.high() ? Infinity : me.y + 12,

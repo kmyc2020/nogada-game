@@ -1322,7 +1322,7 @@ export function createDuelScene(
       g.arc(th.x, th.y, r, 0, TAU);
       return;
     }
-    const half = ((evo ? 60 : 100) * Math.PI) / 180;
+    const half = ((evo?.mirror ? 60 : 100) * Math.PI) / 180;
     g.moveTo(th.x, th.y);
     g.arc(th.x, th.y, r, th.front - half, th.front + half);
     g.closePath();
@@ -1663,7 +1663,7 @@ export function createDuelScene(
   }
 
   function drawFoe(g: CanvasRenderingContext2D) {
-    if (evo && enemy.emoji === '👤') return evo.drawFoe(g, now - foeFlash < 90);
+    if (evo?.mirror) return evo.drawFoe(g, now - foeFlash < 90);
     const f = s.foe;
     const r = enemy.radius;
     // 시간이 멎으면 적의 몸짓도 굳는다
@@ -1924,7 +1924,8 @@ export function createDuelScene(
   function paintHero(g: CanvasRenderingContext2D) {
     evo?.tails(g);
     drawHero(g, {
-      glow: evo?.glow() ?? plan.glow ?? null,
+      // 박은 보석과 깨운 무기의 빛이 먼저다
+      glow: (evo?.mirror ? evo.glow() : null) ?? plan.glow ?? evo?.glow() ?? null,
       blade: plan.blade ?? null,
       bare: s.body?.move ? true : (opts.bare?.() ?? (soul !== null && !s.me.swing)),
       ...(s.body && {
@@ -2047,7 +2048,7 @@ export function createDuelScene(
         ...(plan.kit?.talents?.shield && { color: s.me.guard ? '#e0a92e' : '#3d6b8a' }),
       },
       // 진화 싸움에는 먹을 것이 없다
-      ...(!s.evo && {
+      ...(!evo?.mirror && {
         eat: {
           on: food !== null && s.me.hp < s.me.maxHp,
           title: `${food?.emoji ?? plan.config.food.emoji}${s.me.food}`,

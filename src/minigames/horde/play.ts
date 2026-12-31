@@ -22,6 +22,7 @@ import { stepMe, type HordeInput } from './me';
 import { COOL, stepPets } from './pets';
 import { stepMobs, stepPools, stepShots } from './mob';
 import { stepYard } from '../soul/yard';
+import { stepSilver } from './silver';
 
 export type Room = 0 | 1 | 2 | 3;
 const many = (kind: Kind, n: number): Kind[] => Array.from({ length: n }, () => kind);
@@ -135,6 +136,7 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
     h.later = h.later.filter((l) => h.t < l.at);
     for (const l of due) l.run();
   }
+  stepSilver(h, dt);
   stepPets(h, input.tricks, dt);
   if (h.floe?.cave) stepCave(h, dt);
   else if (h.floe) stepIce(h);

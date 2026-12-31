@@ -195,6 +195,10 @@ export type Action =
   | { type: 'abyss/trial' }
   /** 무지개 옷을 입거나 벗는다 */
   | { type: 'self/robe'; on: boolean }
+  /** 거울 속 그림자와 싸우고 왔다(M9-89). left = 그림자에게 남은 체력을 백으로 */
+  | { type: 'self/shadow'; won: boolean; left: number }
+  /** 진화한 모습을 감추거나 드러낸다 */
+  | { type: 'self/plain'; on: boolean }
   | { type: 'field/camp' }
   | { type: 'field/walk'; big?: BigLoad }
   /** 하루를 끝내고 정산한다. 남은 시간과 상관없이 언제든 할 수 있다 */

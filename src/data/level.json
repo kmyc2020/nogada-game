@@ -1,6 +1,16 @@
 {
   "note": "내 레벨과 스탯 (M8-07b, LOOP §4.1). next = 다음 레벨까지 base + perLevel × 지금 레벨. xp = 한 일마다 얻는 경험치(round는 못한 판~잘한 판, quest는 등급 순서마다 perGrade씩 오름). stats[].per = 한 점마다(mul이면 배율에, add면 값에 더함, cap은 더하는 양의 끝). talents = 그 점수에 닿으면 생기는 재주. 능력치 뜻은 stats.json",
   "next": { "base": 60, "perLevel": 10 },
+  "evolve": {
+    "level": 100,
+    "leak": [
+      [85, 12],
+      [88, 10],
+      [91, 8],
+      [94, 6],
+      [97, 4]
+    ]
+  },
   "xp": {
     "round": [10, 15],
     "quick": 4,

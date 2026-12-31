@@ -16,8 +16,8 @@
 8. ✅ 낚싯바늘을 쓰는 다른 주인공(20번)을 진짜 게임에 넣기: 물빛나루 바닷가 '막둥이의 배'로 열었습니다
 9. ✅ 얼음 동굴(23번) 맛보기 만들기
 10. ✅ 큰 빙어(22번)와 얼음 동굴(23번)을 진짜 게임에 넣기: 솔재의 '얼음 동굴'과 '언 강'으로 열었습니다
-11. 🔨 **'세 번 진화하는 나'(21번)를 진짜 게임에 넣기**
-12. ⬜ 새 얼음 고장 1장 짓기: 눈보라 능선 맛보기 → 이야기로 이어 붙이기
+11. ✅ '세 번 진화하는 나'(21번)의 첫 진화를 진짜 게임에 넣기: 레벨 100이 되면 집 거울이 빛납니다
+12. 🔨 **새 얼음 고장 1장 짓기: 눈보라 능선 맛보기 → 이야기로 이어 붙이기**
 
 내려받는 판(안드로이드 앱·윈도우 프로그램)은 버전이 오를 때마다 저절로 올라갑니다: <https://github.com/kmyc2020/nogada-game/releases/latest>
 
@@ -27,7 +27,7 @@
 23단계    재미를 다시 짠 큰 업데이트
   설계    무엇이 재미인지 정하기      ✅ 끝
   1부    새 놀이를 하나씩 맛보기로   (맛보기 23 / 23)
-  2부    재미있던 것을 진짜 게임에   ✅ 통과한 스물하나가 들어감
+  2부    재미있던 것을 진짜 게임에   ✅ 통과한 스물셋이 모두 들어감
   3부    새 고장들과 이야기의 끝     ⬜
 ```
 
@@ -57,7 +57,7 @@
 | 18 | 저마다 제 말대로 우기는 잔치 | ✅ 넉살의 장이 게임에 들어감 (솔깃과 내 허풍은 아직 [맛보기](https://kmyc2020.github.io/nogada-game/?try=brag)) | 둘째 날부터 넉살이 부름 · [좌판 들고 튀기](https://kmyc2020.github.io/nogada-game/?try=folk.stall) · [우기기](https://kmyc2020.github.io/nogada-game/?try=folk.page) |
 | 19 | 눈사태에 쫓기는 썰매 (새 얼음 고장의 첫 장면) | ✅ 게임에 들어감 | 큰상인이 되면 솔재 언덕 왼쪽 끝 '썰매 터' · [썰매 터](https://kmyc2020.github.io/nogada-game/?try=hill) · [바로 타기](https://kmyc2020.github.io/nogada-game/?try=sled) · [언 개울](https://kmyc2020.github.io/nogada-game/?try=sled.2) · [둔덕](https://kmyc2020.github.io/nogada-game/?try=sled.3) · [벼랑](https://kmyc2020.github.io/nogada-game/?try=sled.4) |
 | 20 | 낚싯바늘을 쓰는 다른 주인공 | ✅ 게임에 들어감 | 낚시를 다섯 판 하면 물빛나루 바닷가 '막둥이의 배' · [막둥이의 배](https://kmyc2020.github.io/nogada-game/?try=kid) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=rod) · [소굴](https://kmyc2020.github.io/nogada-game/?try=rod.2) · [멧돼지](https://kmyc2020.github.io/nogada-game/?try=rod.3) · [물가](https://kmyc2020.github.io/nogada-game/?try=rod.4) |
-| 21 | 세 번 진화하는 나 | 🎈 재미있다고 하심, 넣을 차례 | [열기](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
+| 21 | 세 번 진화하는 나 | ✅ 첫 진화가 게임에 들어감 (둘째·셋째는 뒤에) | 레벨 100이 되면 집 거울 · [거울](https://kmyc2020.github.io/nogada-game/?try=mirror) · [진화한 칼로 싸우기](https://kmyc2020.github.io/nogada-game/?try=silver.boar) · [첫 판](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
 | 22 | 새 얼음 고장의 우두머리, 큰 빙어 | ✅ 게임에 들어감 | 갈고리 곰과 메아리 박쥐를 다 이기면 솔재 '언 강' · [언 강](https://kmyc2020.github.io/nogada-game/?try=river.bear) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=ice.boss) · [둘째 고비부터](https://kmyc2020.github.io/nogada-game/?try=ice.boss.2) |
 | 23 | 얼음 동굴: 벽에 튕겨 쓸어버리고, 보스를 공처럼 튕기기 | ✅ 게임에 들어감 | 큰상인이 되면 솔재 '얼음 동굴' · [얼음 동굴](https://kmyc2020.github.io/nogada-game/?try=icecave) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=ice.cave) · [캄캄한 방](https://kmyc2020.github.io/nogada-game/?try=ice.cave.2) · [메아리 박쥐](https://kmyc2020.github.io/nogada-game/?try=ice.cave.3) |
 
@@ -86,7 +86,8 @@
 - [ ] 첫 한 시간: 네 사람을 만나고, 달래와 정이 들고, 달래가 사라짐
 - [ ] 네 사람(넉살·솔깃·하늬·콩알)의 사건 열여섯, 위기 때 뛰어들기, 함께 살기
 - [ ] 나머지 펫 저마다의 싸움법, 숲마다 다른 다니는 법, 새로 짠 끝없는 굴
-- [ ] 세 번 진화하는 나
+- [x] 세 번 진화하는 나의 첫 진화: 레벨 100에 집 거울. 이기면 칼에서 초승달이 나감
+- [ ] 둘째·셋째 진화와 창·방망이·활의 기운
 
 ## 23단계 3부: 새 고장들과 이야기의 끝
 

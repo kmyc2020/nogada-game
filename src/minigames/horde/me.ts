@@ -22,6 +22,7 @@ import {
   type Horde,
   type Mob,
 } from './horde';
+import { silverSwing } from './silver';
 
 export const SWORD = {
   reach: 46,
@@ -460,6 +461,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     me.ready = h.t + (n === 1 || n === 2 ? h.arm.gap : h.arm.rest);
     me.wants = -1e9;
     cut(h, me, me.dir, n);
+    silverSwing(h, n === 0, me.dir);
     if (h.ate && n > 0) ateLight(h, me.dir);
     if (me.body !== 'twin') return;
     const dir = rng.chance(1 / 3) ? me.dir + rng.range(1.6, 4.6) : me.dir;

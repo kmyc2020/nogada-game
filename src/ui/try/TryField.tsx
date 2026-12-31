@@ -8,6 +8,7 @@
  * 끝없는 굴은 `?try=abyss`(구멍 앞), `?try=abyss.10`처럼 층을 주면 그 층에서 바로 시작한다(M8-11a). 펫과 무기는 `DEEP`.
  * 특이한 적은 `?try=odd.silver_raccoon`(`explore.json`의 `room.odd_…`).
  * `?try=road`는 짐을 지고 솔재로 가는 길이고, `?try=road.bridge`처럼 만날 일을 고를 수도 있다. 진짜 규칙을 메모리에서만 돌려 저장을 건드리지 않는다 */
+import { EVO_STAT } from '../../core/evolve';
 import { BODY_IDS, type BodyId } from '../../core/body';
 import { petCare } from '../../core/petHeal';
 import { MOON } from '../../core/nod';
@@ -482,6 +483,20 @@ function withSoul(s: GameState, data: GameData, fieldId: string): void {
   s.gear.soulOf[id] = soul.id;
 }
 
+/** 진화한 칼로(M9-89): `?try=silver` 대숲, `.boar` 우두머리 앞, `.leak` 진화 전에 샐 때. `abyss.silver`는 굴 */
+const SILVER = /^silver\b|\.silver$/;
+function withSilver(s: GameState, data: GameData, fieldId: string): void {
+  const slot = data.jobs.explore.toolSlot;
+  const { tier } = data.toolById[s.tools.equipped[slot]!]!;
+  const { id } = data.tools.find((x) => x.style === 'style.sword' && x.tier === tier)!;
+  if (!s.tools.owned.includes(id)) s.tools.owned.push(id);
+  s.tools.equipped[slot] = id;
+  const { level } = data.level.evolve;
+  const leaks = fieldId.endsWith('.leak');
+  s.self.xp = xpForLevel(data, leaks ? level - 1 : level);
+  if (!leaks) s.stats[EVO_STAT.done] = 1;
+}
+
 /** 먹고 바뀐 몸으로 대숲의 냇가에(M9-107): `?try=ate.ice`. 뒤에 `.boar`를 붙이면 우두머리 앞 */
 const ATE = /^ate\b/;
 const ateOf = (id: string): BodyId => BODY_IDS.find((b) => b === id.split('.')[1]) ?? 'dough';
@@ -601,7 +616,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
             ? toughDoor(atDoor(props.data, `door.${teamOf(props.fieldId!).door}`))
             : HUNTER.test(props.fieldId ?? '')
               ? atDoor(props.data, `door.${props.fieldId!.replace(HUNTER, '') || 'boar'}`)
-              : ATE.test(props.fieldId ?? '')
+              : ATE.test(props.fieldId ?? '') || props.fieldId?.startsWith('silver')
                 ? props.fieldId!.endsWith('.boar')
                   ? atDoor(props.data, 'door.boar')
                   : atBrook(props.data)
@@ -668,6 +683,7 @@ export function TryField(props: { data: GameData; fieldId: string | null }) {
     if (hunt) readyForHunt(ready, data, hunt);
     if (team) withTeam(ready, data, team);
     if (SOULED.test(props.fieldId ?? '')) withSoul(ready, data, props.fieldId!);
+    if (SILVER.test(props.fieldId ?? '')) withSilver(ready, data, props.fieldId!);
     if (ATE.test(props.fieldId ?? ''))
       ready.kitchen.body = { day: ready.clock.day, id: ateOf(props.fieldId!) };
     if (props.fieldId === FELL) ready.stats['rivals.daepae'] = 1;

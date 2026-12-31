@@ -10,6 +10,7 @@ import {
   type DuelPlan,
   type DuelState,
 } from '../../core/duel';
+import { throwHalo } from '../../core/moon';
 import { aloneOf } from '../../core/breath';
 import { BREATH_MATES, TOP_MATES } from '../../core/duelMate';
 import { getGameData } from '../../data';
@@ -102,6 +103,20 @@ describe('숨결', () => {
     expect(m.mode).toBe('stand');
     expect(all.filter((e) => e.type === 'breathEnd')).toHaveLength(1);
     expect(all.filter((e) => e.type === 'breathHit')).toHaveLength(8);
+  });
+
+  it('숨결 중에 초승달이 닿아도 적은 숫자가 뜰 때 끝난다(M9-89)', () => {
+    const { p: base } = open(1);
+    const p: DuelPlan = { ...base, kit: { ...base.kit!, evo: { level: 1 } } };
+    const s = startDuel(p);
+    step(p, s, send(DRAGON));
+    until(p, s, () => s.pack!.breath!.eyeAt !== null);
+    step(p, s, send(RABBIT));
+    until(p, s, () => s.pack!.breath!.fire !== null);
+    s.foe.hp = 2;
+    s.evo!.halos.push({ h: throwHalo(s.foe), mine: true, damage: 50 });
+    const all = until(p, s, () => s.outcome === 'won');
+    expect(all.filter((e) => e.type === 'breathEnd')).toHaveLength(1);
   });
 });
 

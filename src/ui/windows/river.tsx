@@ -98,6 +98,7 @@ function IceWindow({ state, data, here }: WindowProps & { here: 'river' | 'cave'
         {!kit ? t.unarmed : names.length > 0 ? t.with(names.join(', ')) : t.alone}
       </p>
       {kit?.resting.soul && <p class="muted small">{t.rest.soul}</p>}
+      {kit?.resting.evo && <p class="muted small">{t.rest.evo}</p>}
       {kit?.resting.body && <p class="muted small">{t.rest.body}</p>}
       {HERE[here].map((step) => {
         const { site, room } = step;

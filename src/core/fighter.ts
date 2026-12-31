@@ -17,6 +17,8 @@ import { soulKit } from './soulGear';
 import type { BodyId } from './body';
 import { bodyToday } from './mealBody';
 import type { SoulKit } from './duelSoul';
+import type { EvoKit } from './duelEvo';
+import { evoKit } from './evolve';
 import type { GameState } from './state';
 import { STAT } from './statIds';
 
@@ -33,6 +35,8 @@ export interface Fighter {
   soul: SoulKit | null;
   /** 먹고 바뀐 몸(M9-107). 구르기가 그 몸대로 바뀐다 */
   body: BodyId | null;
+  /** 진화한 힘, 또는 새는 힘(M9-89) */
+  evo: EvoKit | null;
   /** 입힌 쇠의 빛깔(M8-09b) */
   blade: string | null;
   /** 박은 보석의 빛깔(M8-09b) */
@@ -95,6 +99,7 @@ export function fighterOf(state: GameState, data: GameData): Fighter | null {
       quick: (trait?.mods.charge ?? 1) * (path?.def.charge ?? 1),
     }),
     body: bodyToday(state),
+    evo: evoKit(state, data, weapon.style),
     // 깨어난 무기는 제 빛을 낸다(M8-06d)
     blade: isAwake(state, weapon.id)
       ? gradeColor(data, 'mythic')
