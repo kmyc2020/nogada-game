@@ -45,6 +45,7 @@ import {
   LOOT,
 } from './deepArt';
 import { denGoal, drawDark, drawDenFloor, drawDrums, drawFlame, drawRock } from './denArt';
+import { drawBodied, drawFumes, drawTrails, showBody } from '../eat/bodyShow';
 import { createFx, shout } from './fx';
 import {
   BOSS,
@@ -191,6 +192,8 @@ export function createHordeScene(
   controls.only = plan.soul ? ['attack', 'dash', 'run'] : ['attack', 'dash', 'throw', 'run'];
   const deep = plan.deep ?? null;
   const fx = createFx();
+  /** 찰떡 공이 마지막으로 튕긴 때 */
+  let bounce = { at: -1e9, dir: 0 };
   let view: StageView = { width: 360, height: 640 };
   let now = 0;
   let room = plan.from;
@@ -697,6 +700,13 @@ export function createHordeScene(
       case 'soul':
         soul(e.e);
         break;
+      case 'body': {
+        if (e.e.type === 'bounce') bounce = { at: h.t, dir: e.e.dir };
+        const feel = showBody(fx, e.e, h.ate!.id);
+        if (feel.stop > 0) stop(feel.stop);
+        if (feel.shake > 0) jolt(feel.shake);
+        break;
+      }
       case 'straw':
         fx.burst(e, '#f0c95a', 9, 150, 4);
         fx.ring('snap', -2);
@@ -1551,12 +1561,31 @@ export function createHordeScene(
         blink: h.t < me.safe && !busy && !me.dash && !me.ride && Math.floor(now / 70) % 2 === 0,
         cheer: h.over === 'won',
         hot: me.body === 'fire' || me.blazing > h.t,
+        ...(h.ate && {
+          wear: (figure: () => void, lift: number) =>
+            drawBodied(
+              g,
+              {
+                x: me.x,
+                y: me.y - (me.ride ? 5 : 0),
+                dir: me.dir,
+                moving: me.moving,
+                body: h.ate!.id,
+                move: h.ate!.move,
+                t: h.t,
+                now,
+                lift,
+                bounce,
+              },
+              figure,
+            ),
+        }),
       },
       now,
     );
     if (thrust && s && !h.over)
       drawThrust(g, me, { age: h.t - s.at, dir: s.dir, n: s.n, reach: s.reach }, thrust, me.grown);
-    if (h.soul && !(s && h.t - s.at < 200)) {
+    if (h.soul && !h.ate?.move && !(s && h.t - s.at < 200)) {
       // 손에 든 것이 늘 보인다
       g.save();
       const left = Math.cos(me.dir) < 0 ? -1 : 1;
@@ -1659,6 +1688,7 @@ export function createHordeScene(
     for (const s of h.soul?.streams ?? []) drawStream(g, s, h.t, now);
     for (const r of h.yard?.racks ?? [])
       drawRack(g, r, r.soul === h.soul!.id, label(`arm.${r.soul}`), now);
+    if (h.ate) drawTrails(g, h.ate.trails, h.t, now);
     fx.under(g);
     for (const p of h.pools) {
       g.globalAlpha = Math.min(1, (p.until - h.t) / 400) * 0.8;
@@ -1741,6 +1771,7 @@ export function createHordeScene(
         disc(g, s.x - 2, s.y - 3, 2.6, '#f4fce3');
       }
     }
+    if (h.ate) drawFumes(g, h.ate.trails, h.t, now);
     fx.over(g);
     if (deep && spill) drawLoot(g, lootPics, now - spill.at, h.me);
     g.restore();

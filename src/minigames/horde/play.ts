@@ -1,5 +1,6 @@
 /** 무리 싸움의 한 걸음과 방 넷(M9-97 §2.4) */
 import type { Rng } from '../../core/rng';
+import { afterAte } from '../eat/ate';
 import {
   addMob,
   emptyHorde,
@@ -142,4 +143,5 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
   stepDrops(h);
   stepLand(h);
   if (h.den) stepDen(h, h.den, was, rng, dt);
+  if (h.ate) afterAte(h);
 }

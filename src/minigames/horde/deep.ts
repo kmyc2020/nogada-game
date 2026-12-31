@@ -6,6 +6,7 @@ import { chiefOf } from './chiefs';
 import { startDen } from './dens';
 import { RIDE, startLand } from './lands';
 import { giftsOf } from './gifts';
+import { ate } from '../eat/ate';
 import { wield } from '../soul/wield';
 import { addMob, emptyHorde, type Horde, type Kind, type PetId } from './horde';
 
@@ -89,6 +90,7 @@ export function startDeep(plan: HordeFloor, rng: Rng, cap: number): Horde {
     land: new Set(plan.traits),
   });
   if (plan.soul) h.soul = wield(plan.soul);
+  if (plan.body) h.ate = ate(plan.body);
   Object.assign(h.me, { hp: plan.hp, ward: gifts.ward, spare: gifts.dashes, grown: plan.grown });
   h.pets = plan.mates.map((m, i) => ({
     id: PET_OF[m.def.id]!,

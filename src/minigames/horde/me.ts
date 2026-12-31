@@ -3,6 +3,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import { kick } from './dens';
+import { ateLight, atePace, ownRoll, rollAte, stepAte } from '../eat/ate';
 import { chargeMs, letGo, soulPace, stepSoul } from '../soul/wield';
 import { heavyWay, helpless, isRooted, keep, leap, RIM, slam, snap, takeAim } from './ice';
 import { ICE, onIce, stepRide } from './lands';
@@ -365,7 +366,8 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     me.wants = h.t;
     me.charge = null;
   }
-  if (input.dash) me.dashWants = h.t;
+  // 떠 있는 동안의 누름은 엉덩방아다
+  if (input.dash && !h.ate?.move) me.dashWants = h.t;
 
   if (stepRide(h, input.x, input.y, input.dash, dt)) return;
   const { gifts } = h;
@@ -385,20 +387,29 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     me.dashReady = h.t + DASH.ms * me.dash.far + DASH.rest * gifts.cooldown;
     me.dashWants = -1e9;
     me.charge = null;
-    h.events.push({ type: 'dash' });
+    if (h.ate) rollAte(h, dir);
+    else h.events.push({ type: 'dash' });
   }
+  // 업둥이에 오르거나 하여 구르기가 끊겼다
+  if (h.ate && !me.dash) h.ate.move = null;
   if (me.dash) {
     const d = me.dash;
     const v = (DASH.far / DASH.ms) * dt;
-    me.x += Math.cos(d.dir) * v;
-    me.y += Math.sin(d.dir) * v;
-    for (const m of near(h, me, myR(h) + 8)) {
+    // 바뀐 몸은 제가 구르고 제때 멎는다
+    const over = h.ate ? stepAte(h, input, dt) : false;
+    if (!h.ate) {
+      me.x += Math.cos(d.dir) * v;
+      me.y += Math.sin(d.dir) * v;
+    }
+    const passed = h.ate && ownRoll(h.ate) ? [] : near(h, me, myR(h) + 8);
+    for (const m of passed) {
       if (d.hit.has(m.id) || !standing(m)) continue;
       d.hit.add(m.id);
       if (h.powers.has('shoulder')) smite(h, [m.id], 1, null, { by: 'me', from: me });
       else push(m, toward(me, m), DASH.push);
     }
-    if (h.t - d.at >= DASH.ms * d.far) {
+    if (h.ate ? over : h.t - d.at >= DASH.ms * d.far) {
+      if (h.ate) me.dashReady = h.t + DASH.rest * gifts.cooldown;
       if (h.powers.has('shoulder')) shoulder(h, [...d.hit], d.dir);
       me.dash = null;
       me.fresh = h.t + 1200;
@@ -409,6 +420,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
       (WALK *
         gifts.pace *
         (h.soul ? soulPace(h) : 1) *
+        (h.ate ? atePace(h) : 1) *
         (me.running ? RUN : 1) *
         slow *
         Math.min(1, wide) *
@@ -439,6 +451,7 @@ export function stepMe(h: Horde, input: HordeInput, rng: Rng, dt: number): void 
     me.ready = h.t + (n === 1 || n === 2 ? h.arm.gap : h.arm.rest);
     me.wants = -1e9;
     cut(h, me, me.dir, n);
+    if (h.ate && n > 0) ateLight(h, me.dir);
     if (me.body !== 'twin') return;
     const dir = rng.chance(1 / 3) ? me.dir + rng.range(1.6, 4.6) : me.dir;
     h.later.push({ at: h.t + TWIN.late, run: () => cut(h, twinAt(h), dir, n, true) });

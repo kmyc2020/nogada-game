@@ -7,6 +7,8 @@ import type { Rng } from '../../core/rng';
 import type { SoulEvent } from '../../core/souls';
 import type { LandTrait } from '../../data/schema';
 import type { Point } from '../../world/walk';
+import type { DuelBodyEvent } from '../../core/duelBody';
+import type { Ate } from '../eat/ate';
 import type { SoulArm } from '../soul/wield';
 import type { SoulYard } from '../soul/yard';
 import { ARMS, type Arm } from './arms';
@@ -385,6 +387,7 @@ export type HordeEvent =
   | { type: 'tilt' | 'clash'; x: number; y: number; dir: number }
   | { type: 'crackle' | 'swell' | 'sunk' | 'saved' | 'rise' | 'stomp'; x: number; y: number }
   | { type: 'soul'; e: SoulEvent }
+  | { type: 'body'; e: DuelBodyEvent }
   | { type: 'straw' | 'swap' | 'stolen' | 'break'; x: number; y: number }
   | { type: 'bear'; what: BearDo | 'snag' | 'miss'; x: number; y: number }
   | {
@@ -429,6 +432,8 @@ export interface Horde {
   floe: Floe | null;
   /** 손에 든 넋 무기(M9-104·105). 없으면 보통 무기 */
   soul: SoulArm | null;
+  /** 먹고 바뀐 몸(M9-107). 없으면 여느 몸 */
+  ate: Ate | null;
   /** 넋 무기의 뒷마당과 빈터(M9-104) */
   yard: SoulYard | null;
   /** 내가 보스를 쳤을 때 더 할 일. 곰만 쓴다(여기서 bear.ts를 부르면 불러오는 차례가 꼬인다) */
@@ -535,6 +540,7 @@ export function emptyHorde(): Horde {
     den: null,
     floe: null,
     soul: null,
+    ate: null,
     yard: null,
     nudge: null,
     arm: ARMS.sword,

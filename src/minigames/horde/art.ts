@@ -896,11 +896,20 @@ export interface HeroLook {
   odd?: boolean;
   cheer?: boolean;
   hot?: boolean;
+  /** 바뀐 몸(M9-107)이 입혀 그린다 */
+  wear?: (figure: () => void, lift: number) => void;
 }
 export function drawMe(g: Ctx, v: HeroLook, now: number): void {
   const k = v.scale ?? 1;
   const jump = v.cheer ? Math.abs(Math.sin(now / 150)) * 16 : 0;
-  shadow(g, v.x, v.y + 13, 12 * k);
+  const figure = () =>
+    drawFigure(g, v.odd ? { ...HERO, shirt: '#a66a2f' } : HERO, {
+      step: v.moving ? Math.sin(now / (v.running ? 48 : 66)) : 0,
+      look: Math.cos(v.dir),
+      back: Math.sin(v.dir) < -0.75 && !v.dead,
+    });
+  const wear = v.dead || k !== 1 ? undefined : v.wear;
+  if (!wear) shadow(g, v.x, v.y + 13, 12 * k);
   if (v.grown && !v.odd) {
     // 등 뒤의 금빛 띠
     for (const s of [-1, 1]) {
@@ -922,17 +931,16 @@ export function drawMe(g: Ctx, v: HeroLook, now: number): void {
   }
   g.save();
   if (v.blink) g.globalAlpha = 0.45;
-  g.translate(v.x, v.y + 14 - 14 * k - jump);
-  g.scale(k, k);
-  if (v.roll !== null && v.roll !== undefined)
-    g.rotate(v.roll * TAU * (Math.cos(v.dir) < 0 ? -1 : 1));
-  if (v.dead) g.rotate(Math.PI / 2);
-  if (v.odd) g.rotate(Math.sin(now / 210) * 0.16);
-  drawFigure(g, v.odd ? { ...HERO, shirt: '#a66a2f' } : HERO, {
-    step: v.moving ? Math.sin(now / (v.running ? 48 : 66)) : 0,
-    look: Math.cos(v.dir),
-    back: Math.sin(v.dir) < -0.75 && !v.dead,
-  });
+  if (wear) wear(figure, jump);
+  else {
+    g.translate(v.x, v.y + 14 - 14 * k - jump);
+    g.scale(k, k);
+    if (v.roll !== null && v.roll !== undefined)
+      g.rotate(v.roll * TAU * (Math.cos(v.dir) < 0 ? -1 : 1));
+    if (v.dead) g.rotate(Math.PI / 2);
+    if (v.odd) g.rotate(Math.sin(now / 210) * 0.16);
+    figure();
+  }
   g.restore();
   const s = v.swing;
   if (!s || s.age > 210 || v.dead) return;

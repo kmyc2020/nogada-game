@@ -136,6 +136,9 @@ const DEN = /^abyss\.den\.(\w+)$/;
 function withDeep(s: GameState, data: GameData, id: string): void {
   const [, , nth = '1', arm] = DEEP.exec(id) ?? [];
   withTeam(s, data, DEEP_TEAMS[Number(nth) - 1] ?? DEEP_TEAMS[0]!);
+  // 무기 대신 몸 이름을 주면 바뀐 몸으로 들어간다(M9-107)
+  const body = BODY_IDS.find((b) => b === arm);
+  if (body) s.kitchen.body = { day: s.clock.day, id: body };
   const weapon = arm && data.toolById[`tool.weapon.${arm}6`];
   if (!weapon) return;
   s.tools.owned.push(weapon.id);
