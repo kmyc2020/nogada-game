@@ -1,8 +1,10 @@
 /** 졸개의 움직임과 덤비는 차례표(M9-97). 한꺼번에 덤비는 것은 넷: 가까이 셋, 멀리 하나 */
 import type { Rng } from '../../core/rng';
 import { stepBear } from './bear';
+import { stepBat } from './bat';
 import { roll } from './bowl';
 import { stepBoss } from './boss';
+import { bank, bankSpin, CAVE, carom } from './cave';
 import { stepSmelt } from './smelt';
 import { inReach, nextStep } from './dens';
 import {
@@ -220,7 +222,8 @@ function fly(h: Horde, m: Mob, dt: number): void {
     },
     (h.powers.has('fist') ? 3 : 2) + (icy ? 1 : 0),
   );
-  if (h.floe && drown(h, m)) return;
+  if (h.floe?.cave) bank(h, m, b);
+  else if (h.floe && drown(h, m)) return;
   const { r } = KINDS[m.kind];
   const [x, y] = [clampX(m.x, r), clampY(m.y, r)];
   const crash = (x !== m.x || y !== m.y) && Math.hypot(b.vx, b.vy) * (1 - b.age / 500) > 90;
@@ -239,7 +242,7 @@ function fly(h: Horde, m: Mob, dt: number): void {
     m.mode = 'spin';
     m.until = h.t + SPIN_MS;
     const a = crash ? toward(m, { x: ROOM.w / 2, y: ROOM.h / 2 }) : Math.atan2(b.vy, b.vx);
-    const v = tops(h) ? 270 : 150;
+    const v = tops(h) ? 270 : h.floe?.cave ? CAVE.spin : 150;
     [m.kx, m.ky] = [Math.cos(a) * v, Math.sin(a) * v];
     m.trod = 0;
   } else if (m.hp <= 0) fell(h, m, 'flat', FLAT_MS);
@@ -253,6 +256,7 @@ function spin(h: Horde, m: Mob, dt: number): void {
   m.x += (m.kx * dt) / 1000;
   m.y += (m.ky * dt) / 1000;
   const { r } = KINDS.shell;
+  if (h.floe?.cave) bankSpin(h, m);
   if (m.x !== clampX(m.x, r)) m.kx *= -1;
   if (m.y !== clampY(m.y, r)) m.ky *= -1;
   [m.x, m.y] = [clampX(m.x, r), clampY(m.y, r)];
@@ -382,6 +386,7 @@ function lunge(h: Horde, m: Mob, rng: Rng, dt: number): void {
 
 function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
   if (m.kind === 'boss') {
+    if (h.floe?.cave) return stepBat(h, m, rng, dt);
     if (h.floe?.smelt) return stepSmelt(h, m, rng, dt);
     return h.floe ? stepBear(h, m, rng, dt) : stepBoss(h, m, rng, dt);
   }
@@ -427,6 +432,7 @@ function stepMob(h: Horde, m: Mob, rng: Rng, dt: number): void {
         m.x = clampX(m.x + (Math.cos(m.aim.dir) * LANE.speed * dt) / 1000, 11);
         m.y = clampY(m.y + (Math.sin(m.aim.dir) * LANE.speed * dt) / 1000, 11);
         m.moving = true;
+        if (h.floe) drown(h, m);
         if (gap(m, h.me) < LANE.wide + myR(h)) hurtMe(h, HURT, m, h.me);
       }
       if (m.kind === 'belly' || m.kind === 'thud') return lunge(h, m, rng, dt);
@@ -565,7 +571,13 @@ export function stepShots(h: Horde, dt: number): void {
   h.shots = h.shots.filter((s) => {
     s.x += (s.vx * dt) / 1000;
     s.y += (s.vy * dt) / 1000;
-    const wall = s.x !== clampX(s.x, 4) || s.y !== clampY(s.y, 4);
+    const cave = h.floe?.cave && h.floe;
+    // 동굴에서는 내 돌도 벽에 튕긴다
+    if (cave && s.kind === 'stone') carom(cave, s, s, 4);
+    const wall =
+      (cave && gap(cave.plates[0]!, s) > cave.plates[0]!.r) ||
+      s.x !== clampX(s.x, 4) ||
+      s.y !== clampY(s.y, 4);
     if (h.t > s.until || wall) return s.kind === 'arrow' && turnBack(h, s);
     if (s.kind === 'spit') {
       if (gap(s, h.me) > SPIT.r + myR(h)) return true;

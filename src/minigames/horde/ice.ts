@@ -6,6 +6,7 @@ import type { Rng } from '../../core/rng';
 import type { Point } from '../../world/walk';
 import { covers } from './arms';
 import type { Bear } from './bear';
+import type { Cave } from './cave';
 import type { Smelt } from './smelt';
 import {
   addMob,
@@ -49,6 +50,8 @@ export interface Ray {
   to: Point;
   wet: boolean;
   nth: number;
+  /** 동굴에서 얼음덩이와 박쥐가 갈 길 */
+  big?: 'block' | 'bat';
 }
 export interface Floe {
   plates: Plate[];
@@ -75,6 +78,10 @@ export interface Floe {
   bear: Bear | null;
   /** 큰 빙어의 못(M9-62) */
   smelt: Smelt | null;
+  /** 얼음 동굴(M9-62b): 둘레가 물이 아니라 벽이다 */
+  cave: Cave | null;
+  /** 동굴의 하얀 길. 없으면 물에 빠뜨리는 길(여기서 cave.ts를 부르면 불러오는 차례가 꼬인다) */
+  look: ((dir: number) => { rays: Ray[]; n: number; worth: number }) | null;
 }
 
 export const TILT = { ms: 1100, rest: 2400, gain: 900, top: 420 } as const;
@@ -102,6 +109,8 @@ export const emptyFloe = (): Floe => ({
   coldUntil: 0,
   bear: null,
   smelt: null,
+  cave: null,
+  look: null,
 });
 export const plateOf = (x: number, y: number, r: number): Plate => ({
   x,
@@ -167,6 +176,10 @@ export function plunge(h: Horde, m: Mob): void {
 /** 물 위에 있으면 빠진다 */
 export function drown(h: Horde, m: Mob): boolean {
   if (dry(h.floe!, m)) return false;
+  if (h.floe!.cave) {
+    keep(h.floe!, m, RIM);
+    return false;
+  }
   plunge(h, m);
   return true;
 }
@@ -256,8 +269,9 @@ function ray(h: Horde, from: Point, dir: number, far: number, seen: Set<number>)
   return { to, wet: false, hit: null };
 }
 /** 그쪽으로 치면 누가 어디로 가고 몇이 빠지나 */
-export function foresee(h: Horde, dir: number): { rays: Ray[]; n: number } {
+export function foresee(h: Horde, dir: number): { rays: Ray[]; n: number; worth: number } {
   const f = h.floe!;
+  if (f.look) return f.look(dir);
   const { me } = h;
   const rays: Ray[] = [];
   const wet = new Set<number>();
@@ -284,27 +298,27 @@ export function foresee(h: Horde, dir: number): { rays: Ray[]; n: number } {
       if (ray(h, m, dir, slideFar, ALL).wet) wet.add(m.id);
     }
   }
-  return { rays, n: wet.size };
+  return { rays, n: wet.size, worth: wet.size };
 }
 /** 누구에게도 안 막힌다 */
 const ALL = { has: () => true } as unknown as Set<number>;
 
 /** 겨누지 않은 사람에게는 가장 많이 빠지는 쪽. 보던 쪽을 조금 더 친다 */
 export function bestIce(h: Horde): number {
-  let [best, most] = [h.me.dir, foresee(h, h.me.dir).n + 0.5];
+  let [best, most] = [h.me.dir, foresee(h, h.me.dir).worth + 0.5];
   for (let i = 0; i < AIM.look; i++) {
     const a = (i / AIM.look) * TAU;
-    const { n } = foresee(h, a);
-    if (n > most) [best, most] = [a, n];
+    const { worth } = foresee(h, a);
+    if (worth > most) [best, most] = [a, worth];
   }
   return best;
 }
 /** 놓는 순간 가까이에 더 많이 빠지는 쪽이 있으면 붙는다 */
 export function snap(h: Horde, dir: number): number {
-  let [best, most] = [dir, foresee(h, dir).n];
+  let [best, most] = [dir, foresee(h, dir).worth];
   for (const d of [-0.5, 0.5, -1, 1]) {
-    const { n } = foresee(h, dir + d * AIM.snap);
-    if (n > most) [best, most] = [dir + d * AIM.snap, n];
+    const { worth } = foresee(h, dir + d * AIM.snap);
+    if (worth > most) [best, most] = [dir + d * AIM.snap, worth];
   }
   return best;
 }
@@ -417,7 +431,10 @@ export function helpless(h: Horde, dt: number): boolean {
   me.x += (f.shove.vx * dt) / 1000;
   me.y += (f.shove.vy * dt) / 1000;
   me.dash = null;
-  if (!dry(f, me)) sinkMe(h);
+  if (f.cave && !dry(f, me, RIM + 2)) {
+    keep(f, me, RIM + 2);
+    f.shove = null;
+  } else if (!dry(f, me)) sinkMe(h);
   else if (h.t >= f.shove.until) f.shove = null;
   return true;
 }
@@ -438,7 +455,7 @@ export function climb(h: Horde, kind: Kind, plate: number, a: number, rng: Rng):
   const m = addMob(h, kind, from, rng);
   const deep = p.r - KINDS[kind].r - 8 - rng.next() * 22;
   hop(h, m, { x: p.x + Math.cos(a) * deep, y: p.y + Math.sin(a) * deep }, plate);
-  h.events.push({ type: 'rise', ...from });
+  if (!h.floe!.cave) h.events.push({ type: 'rise', ...from });
   return m;
 }
 export function stepHop(h: Horde, m: Mob): void {

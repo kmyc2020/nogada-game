@@ -1,6 +1,7 @@
 /** 얼음 위의 싸움의 방 셋(jobs/ice.md §2): 익히기·뒤집기·갈고리 곰 */
 import type { Rng } from '../../core/rng';
 import { startBear } from './bear';
+import { toughen } from './cave';
 import { emptyHorde, gap, toward, type Horde, type HordePet, type Kind } from './horde';
 import { climb, emptyFloe, movePlate, plateOf, shakeOff } from './ice';
 import { COOL } from './pets';
@@ -87,7 +88,8 @@ export function surface(h: Horde, rng: Rng): void {
   const on = others.length > 0 ? rng.pick(others)! : 0;
   // 내 코앞에서는 안 나온다
   const a = toward(f.plates[on]!, h.me) + Math.PI + rng.range(-2.2, 2.2);
-  climb(h, h.queue.shift()!, on, a, rng);
+  const m = climb(h, h.queue.shift()!, on, a, rng);
+  if (f.cave) toughen(m);
   h.spawnAt = h.t + EVERY;
 }
 

@@ -14,15 +14,19 @@
 6. ✅ 통과한 11~18번을 하나씩 진짜 게임에 넣기: 여덟 모두 들어갔습니다. 얼음 위의 싸움(11번)은 새 얼음 고장을 기다리지 않고 솔재의 '언 강'으로 먼저 열었습니다
 7. ✅ 눈사태 썰매(19번)를 진짜 게임에 넣기: 솔재의 '썰매 터'로 열었습니다
 8. ✅ 낚싯바늘을 쓰는 다른 주인공(20번)을 진짜 게임에 넣기: 물빛나루 바닷가 '막둥이의 배'로 열었습니다
-9. 👀 '세 번 진화하는 나'(21번)의 맛보기를 만들어 보임. 말씀을 기다리는 중
-10. 🔨 **새 얼음 고장 1장 짓기**: 큰 빙어 맛보기는 만들어 보임(말씀 기다림) → 동굴과 능선의 맛보기 → 이어 붙여 게임에 넣기
+9. ✅ 얼음 동굴(23번) 맛보기 만들기
+10. 🔨 **큰 빙어(22번)와 얼음 동굴(23번)을 진짜 게임에 넣기**: 솔재에 엽니다
+11. ⬜ '세 번 진화하는 나'(21번)를 진짜 게임에 넣기
+12. ⬜ 새 얼음 고장 1장 짓기: 눈보라 능선 맛보기 → 이야기로 이어 붙이기
+
+내려받는 판(안드로이드 앱·윈도우 프로그램)은 버전이 오를 때마다 저절로 올라갑니다: <https://github.com/kmyc2020/nogada-game/releases/latest>
 
 ```
 1~17단계  본편                      ✅ 끝. 지금 놀 수 있음
 18~22단계 더한 것                   ✅ 끝
 23단계    재미를 다시 짠 큰 업데이트
   설계    무엇이 재미인지 정하기      ✅ 끝
-  1부    새 놀이를 하나씩 맛보기로   (맛보기 22 / 22)
+  1부    새 놀이를 하나씩 맛보기로   (맛보기 23 / 23)
   2부    재미있던 것을 진짜 게임에   ✅ 통과한 열아홉이 들어감
   3부    새 고장들과 이야기의 끝     ⬜
 ```
@@ -53,8 +57,9 @@
 | 18 | 저마다 제 말대로 우기는 잔치 | ✅ 넉살의 장이 게임에 들어감 (솔깃과 내 허풍은 아직 [맛보기](https://kmyc2020.github.io/nogada-game/?try=brag)) | 둘째 날부터 넉살이 부름 · [좌판 들고 튀기](https://kmyc2020.github.io/nogada-game/?try=folk.stall) · [우기기](https://kmyc2020.github.io/nogada-game/?try=folk.page) |
 | 19 | 눈사태에 쫓기는 썰매 (새 얼음 고장의 첫 장면) | ✅ 게임에 들어감 | 큰상인이 되면 솔재 언덕 왼쪽 끝 '썰매 터' · [썰매 터](https://kmyc2020.github.io/nogada-game/?try=hill) · [바로 타기](https://kmyc2020.github.io/nogada-game/?try=sled) · [언 개울](https://kmyc2020.github.io/nogada-game/?try=sled.2) · [둔덕](https://kmyc2020.github.io/nogada-game/?try=sled.3) · [벼랑](https://kmyc2020.github.io/nogada-game/?try=sled.4) |
 | 20 | 낚싯바늘을 쓰는 다른 주인공 | ✅ 게임에 들어감 | 낚시를 다섯 판 하면 물빛나루 바닷가 '막둥이의 배' · [막둥이의 배](https://kmyc2020.github.io/nogada-game/?try=kid) · [바로 하기](https://kmyc2020.github.io/nogada-game/?try=rod) · [소굴](https://kmyc2020.github.io/nogada-game/?try=rod.2) · [멧돼지](https://kmyc2020.github.io/nogada-game/?try=rod.3) · [물가](https://kmyc2020.github.io/nogada-game/?try=rod.4) |
-| 21 | 세 번 진화하는 나 | 👀 만들어 보임, 말씀 기다림 | [열기](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
-| 22 | 새 얼음 고장의 우두머리, 큰 빙어 | 👀 만들어 보임, 말씀 기다림 | [열기](https://kmyc2020.github.io/nogada-game/?try=ice.boss) · [둘째 고비부터](https://kmyc2020.github.io/nogada-game/?try=ice.boss.2) |
+| 21 | 세 번 진화하는 나 | 🎈 재미있다고 하심, 넣을 차례 | [열기](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
+| 22 | 새 얼음 고장의 우두머리, 큰 빙어 | 🎈 재미있다고 하심, 넣을 차례 | [열기](https://kmyc2020.github.io/nogada-game/?try=ice.boss) · [둘째 고비부터](https://kmyc2020.github.io/nogada-game/?try=ice.boss.2) |
+| 23 | 얼음 동굴: 벽에 튕겨 쓸어버리고, 보스를 공처럼 튕기기 | 👀 만들어 보임 | [열기](https://kmyc2020.github.io/nogada-game/?try=ice.cave) · [캄캄한 방](https://kmyc2020.github.io/nogada-game/?try=ice.cave.2) · [메아리 박쥐](https://kmyc2020.github.io/nogada-game/?try=ice.cave.3) |
 
 ✅ 게임에 들어감 · 🎈 재미있다고 하셨고 아직 맛보기 주소에서만 됨(진짜 게임에는 없음) · 🔧 고칠 것 있음 · 👀 만들어 보임, 말씀 기다림 · 🔨 지금 하는 중 · ⬜ 아직
 
@@ -105,7 +110,7 @@
 | 18 | 세이브 여러 개, 씨름판, 활, 효과음, 펫 키우기와 겨루기, 타고 날기 | v1.1~1.5 |
 | 19 | 내 요리, 벼리기, 물의 주인, 방패, 무기 갈래, 옷, 도적 소굴, 떠돌이 고수, 명장 시험, 그림패 | v1.6~1.9 |
 | 20 | 내 가게와 저녁 주막, 넉살과 장사 겨루기, 과수원과 목장, 상단, 며칠 사건, 앱 내려받기, 치트 | v1.10~1.16 |
-| 21 | 세 번 진화하는 나 | 👀 만들어 보임, 말씀 기다림 | [열기](https://kmyc2020.github.io/nogada-game/?try=self) · [그림자 끝부터](https://kmyc2020.github.io/nogada-game/?try=self.wake) · [뒤의 대숲](https://kmyc2020.github.io/nogada-game/?try=self.grove) |
+| 21 | 이웃의 말 440줄과 별명, 집 안 걷기, 명절과 생일, 전시관, 수상한 사건, 원님, 내가 여는 잔치 | v1.17~1.20 |
 | 22 | 그림일기, 큰 날씨 사건, 철에만 열리는 길 셋 | v1.20~1.21 |
 
 - 21단계에 남았던 이웃 이야기와 혼인, 22단계에 남았던 잔치와 다른 출발은 **23단계에서 새로 짠 것**으로 합니다

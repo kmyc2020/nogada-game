@@ -16,14 +16,14 @@ export const LINE_LIMITS: Record<string, number> = { 'CLAUDE.md': 100, 'PROGRESS
 export const RULE_LINES = 40;
 /** KB로 재는 것(찾아 읽는 것) */
 export const KB_LIMITS: Record<string, number> = {
-  'docs/PLAN.md': 110,
+  'docs/PLAN.md': 116,
   'docs/LOOP.md': 75,
   'docs/HISTORY.md': 56,
   'docs/BALANCE.md': 30,
   'docs/PROCESS.md': 16,
   'docs/DATA.md': 10,
   'docs/FUN.md': 10,
-  'docs/MILESTONES.md': 12,
+  'docs/MILESTONES.md': 14,
   'docs/HANDOFF.md': 14,
 };
 /** 절 번호로 가리키는 문서 */

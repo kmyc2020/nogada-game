@@ -13,6 +13,7 @@ import type { SoulArm } from '../soul/wield';
 import type { SoulYard } from '../soul/yard';
 import { ARMS, type Arm } from './arms';
 import type { BearDo } from './bear';
+import type { CaveTell } from './cave';
 import type { SmeltTell } from './smelt';
 import { launch as ballOf, type Bowl } from './bowl';
 import { mulOf, PLAIN, type Gifts } from './gifts';
@@ -391,6 +392,7 @@ export type HordeEvent =
   | { type: 'body'; e: DuelBodyEvent }
   | { type: 'straw' | 'swap' | 'stolen' | 'break'; x: number; y: number }
   | { type: 'smelt'; what: SmeltTell; x: number; y: number; n: number }
+  | { type: 'cave'; what: CaveTell; x: number; y: number; n: number }
   | { type: 'bear'; what: BearDo | 'snag' | 'miss'; x: number; y: number }
   | {
       type: 'boss';

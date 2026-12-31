@@ -4,6 +4,7 @@ import type { Point } from '../../world/walk';
 import { disc, emojiAt, textAt } from '../duel/draw';
 import { drawLane, drawWarn, type Stamps } from './art';
 import { BEAR, type Bear } from './bear';
+import { caveWarn, drawCave, drawCaveRays } from './caveArt';
 import { gap, KINDS, TAU, toward, type Horde, type Mob } from './horde';
 import { THIN, TILT, type Floe, type Plate } from './ice';
 import { CLASH } from './iceRooms';
@@ -165,6 +166,7 @@ function thin(g: Ctx, p: Point, i: number): void {
 /** 졸개보다 아래에 깔리는 모두 */
 export function drawFloe(g: Ctx, h: Horde, now: number): void {
   const f = h.floe!;
+  if (f.cave) return drawCave(g, h, now);
   water(g, now);
   if (f.smelt) drawBank(g, h, now);
   f.plates.forEach((p, i) => plate(g, p, i, h.t));
@@ -232,6 +234,7 @@ export function drawSinks(g: Ctx, h: Horde, st: Stamps): void {
 
 /** 세게 치면 갈 하얀 길과, 빠질 수 */
 export function drawRays(g: Ctx, h: Horde, now: number): void {
+  if (h.floe!.cave) return drawCaveRays(g, h, now);
   const { aim } = h.floe!;
   if (!aim) return;
   g.save();
@@ -301,6 +304,10 @@ export function drawIceWarn(g: Ctx, h: Horde, m: Mob): boolean {
     return true;
   }
   if (m.kind !== 'boss') return false;
+  if (h.floe!.cave) {
+    caveWarn(g, h);
+    return true;
+  }
   if (h.floe!.smelt) {
     smeltWarn(g, h);
     return true;

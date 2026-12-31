@@ -12,6 +12,7 @@ import {
   type Power,
 } from './horde';
 import { stepDrops } from './boss';
+import { stepCave } from './cave';
 import { stepDen } from './dens';
 import { ease, stepIce } from './ice';
 import { stepPlates } from './iceRooms';
@@ -135,7 +136,8 @@ export function stepHorde(h: Horde, input: HordeInput, rng: Rng, dt: number): vo
     for (const l of due) l.run();
   }
   stepPets(h, input.tricks, dt);
-  if (h.floe) stepIce(h);
+  if (h.floe?.cave) stepCave(h, dt);
+  else if (h.floe) stepIce(h);
   stepMobs(h, rng, dt);
   if (h.yard) stepYard(h, rng, dt);
   stepShots(h, dt);

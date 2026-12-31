@@ -82,6 +82,8 @@ import {
 import { startIce, type IceRoom } from './iceRooms';
 import { startRiver } from './river';
 import { startSmelt } from './smelt';
+import { startCave, MID, type CaveRoom } from './cave';
+import { drawBat, drawGloom, drawIceReady, drawIcicles } from './caveArt';
 import { drawFill, drawSmelt, drawSwallow } from './smeltArt';
 import type { RiverKit } from '../../core/riverKit';
 import { drawHaze, drawIce, drawRides, drawRiding } from './landArt';
@@ -114,6 +116,8 @@ export interface HordePlan {
   ice?: true | RiverKit;
   /** 큰 빙어(M9-62). `ice`와 함께 켠다. `from` 0은 발밑의 빛, 1은 벌린 입 */
   smelt?: boolean;
+  /** 얼음 동굴(M9-62b): ice와 함께 켠다 */
+  cave?: boolean;
   /** 넋 무기(M9-104)의 뒷마당(0)과 빈터(1). `from`이 그 방이고 하나만 한다 */
   soul?: { pick: SoulId; hand?: HandId };
 }
@@ -133,6 +137,8 @@ const TITLE_MS = 1700;
 const FADE_MS = 380;
 const TIP_MS = 4200;
 const CLEAR = { slow: 600, all: 1700 } as const;
+/** 벽에 튕길 때마다 한 음씩 오르는 얼음 소리 */
+const ICY = ['ice0', 'ice1', 'ice2', 'ice3', 'ice4'] as const;
 const PICK_AT = { pick: 210, soup: 300 } as const;
 const POWERS: Record<0 | 1, readonly { id: Power; icon: string; glow: string }[]> = {
   0: [
@@ -212,9 +218,11 @@ export function createHordeScene(
   const freeze = (): Horde =>
     plan.smelt
       ? startSmelt(room === 0 ? 1 : 2, rng, 36, falls)
-      : mine
-        ? startRiver(room as IceRoom, rng, 36, falls, mine)
-        : startIce(room as IceRoom, rng, 36, falls);
+      : plan.cave
+        ? startCave(room as CaveRoom, rng, 36, falls)
+        : mine
+          ? startRiver(room as IceRoom, rng, 36, falls, mine)
+          : startIce(room as IceRoom, rng, 36, falls);
   /** 같은 얼음 방에서 이어 쓰러진 수, 비운 뒤의 김 나는 돌 */
   let falls = 0;
   let warm: Point | null = null;
@@ -302,7 +310,7 @@ export function createHordeScene(
     tossed = [];
     stirAt = null;
     tip = again ? { text: label('tip.again'), until: now + 2200 } : null;
-    const grim = room === 3 || h.floe?.bear || h.floe?.smelt;
+    const grim = room === 3 || h.floe?.bear || h.floe?.smelt || h.floe?.cave?.bat;
     fx.ring(grim ? 'roar' : 'good', grim ? -6 : 0);
   }
   const fadeTo = (run: () => void) => (closing ??= { at: now, run });
@@ -647,7 +655,7 @@ export function createHordeScene(
       case 'tink':
         fx.ring('block');
         fx.word(e, label('tink'), 19, '#dee2e6', 26);
-        if (h.floe) hint('thud', 6000);
+        if (h.floe) hint(h.floe.cave ? 'shell' : 'thud', 6000);
         if (h.chief?.hard && h.mobs.some((m) => m.kind === 'boss' && gap(m, e) < 90))
           hint(deep ? 'side' : 'back');
         break;
@@ -715,6 +723,7 @@ export function createHordeScene(
       case 'stomp':
       case 'bear':
       case 'smelt':
+      case 'cave':
         cold(e);
         break;
       case 'soul':
@@ -934,6 +943,109 @@ export function createHordeScene(
       case 'smelt':
         smeltDid(e);
         break;
+      case 'cave':
+        caveDid(e);
+        break;
+      default:
+    }
+  }
+  function caveDid(e: Extract<HordeEvent, { type: 'cave' }>) {
+    const bat = h.mobs.find((m) => m.kind === 'boss');
+    switch (e.what) {
+      case 'ping':
+        jolt(2);
+        fx.ring(ICY[Math.min(4, e.n)]!, Math.max(0, e.n - 4) * 2);
+        fx.burst(e, '#dff6ff', 4, 130, 6, true);
+        break;
+      case 'kick':
+        if (e.n === 0) {
+          fx.ring('knock', 6);
+          break;
+        }
+        stop(90);
+        jolt(10);
+        fx.ring('heavy', -3);
+        fx.burst(e, '#e3f6ff', 9, 220, 5);
+        fx.wave(e, 60, '#ffffff', 9);
+        hint('block', 4500);
+        break;
+      case 'bonk':
+        jolt(5);
+        fx.ring('thud', 3);
+        fx.ring('snap', 6);
+        fx.burst(e, '#bfe8f8', 7, 180, 5);
+        break;
+      case 'ring':
+        stop(60);
+        jolt(8);
+        fx.ring('bell', -5);
+        break;
+      case 'icicle':
+        stop(30);
+        jolt(7);
+        fx.ring('crack', 4);
+        fx.burst(e, '#dff6ff', 10, 230, 6);
+        fx.wave(e, 46, '#ffffff', 7);
+        break;
+      case 'hang':
+        fx.ring('dash', -7);
+        break;
+      case 'plunge':
+        stop(60);
+        jolt(10);
+        fx.ring('thud', -3);
+        fx.burst(e, '#dff6ff', 8, 190, 5);
+        fx.word(e, label('stuck'), 26, '#ffe066', 74);
+        hint('stuck', 5000);
+        break;
+      case 'launch':
+        stop(e.n ? 110 : 160);
+        jolt(16);
+        fx.ring('great', e.n * 2);
+        fx.ring('bow', -6);
+        fx.wave(e, 90, '#ffe066', 12);
+        break;
+      case 'bounce':
+        stop(40);
+        jolt(10);
+        fx.ring('heavy', e.n * 2);
+        fx.burst(e, '#ffe066', 9, 240, 7, true);
+        fx.word(e, label('boing'), 24, '#ffffff', 20);
+        break;
+      case 'smash':
+        stop(120);
+        jolt(18);
+        fx.ring('blast', -4);
+        fx.ring('crack');
+        fx.cloud(e, 60);
+        fx.burst(e, '#bfe8f8', 18, 330, 8);
+        fx.word(e, label('smash'), 36, '#bfe6fb', 60);
+        break;
+      case 'regrow':
+        fx.ring('ice3', 2);
+        fx.wave(e, 40, '#dff6ff', 5);
+        break;
+      case 'dizzy':
+        fx.ring('reel', 4);
+        break;
+      case 'swell':
+        fx.ring('bubble', -8);
+        hint('cry', 5000);
+        break;
+      case 'cry':
+        jolt(6);
+        fx.ring('roar', 7);
+        break;
+      case 'again':
+        fx.ring('roar', 14);
+        break;
+      case 'who': {
+        // 벽 너머의 메아리는 멀고 작게
+        const far = e.n % 2 === 1;
+        const at = far || !bat ? { x: h.me.x, y: Math.max(MID.y - 210, h.me.y - 190) } : bat;
+        fx.word(at, label(e.n < 2 ? 'who' : 'me'), far ? 19 : 27, far ? '#d9b8ff' : '#ffffff', 60);
+        break;
+      }
       default:
     }
   }
@@ -1413,7 +1525,7 @@ export function createHordeScene(
         if (since > 1500) hint('smelt.0', 6000);
         return;
       }
-      if (since > 1500) hint(`ice.${room}`, 7000);
+      if (since > 1500) hint(`${plan.cave ? 'cave' : 'ice'}.${room}`, 7000);
       return;
     }
     if (deep) {
@@ -1447,7 +1559,7 @@ export function createHordeScene(
     cam.z = z;
     const [hw, hh] = [view.width / 2 / z, view.height / 2 / z];
     // 폰에서는 위에 글, 아래에 단추가 있어 그만큼 더 밀 수 있다
-    const [top, low] = wide ? [6, 6] : [84 / z, 176 / z];
+    const [top, low] = wide ? [6, 6] : [(h.floe?.cave ? 150 : 84) / z, 176 / z];
     const hold = (v: number, half: number, long: number, a: number, b: number) =>
       long + a + b <= half * 2
         ? long / 2 + (b - a) / 2
@@ -1464,6 +1576,13 @@ export function createHordeScene(
         Math.min(me + half, Math.max(me - half, v));
       eye.x = near(on.x + (maw.spot.x - on.x) * 0.36, h.me.x, Math.max(0, hw - 40));
       eye.y = near(on.y + (maw.spot.y - on.y) * 0.3, h.me.y, Math.max(0, hh - 90));
+    }
+    // 박쥐가 위로 뜨면 체력 줄 뒤에 숨지 않게 그쪽으로 조금 따라간다
+    const bat = h.floe?.cave?.bat && h.mobs.find((m) => m.kind === 'boss');
+    if (bat && !wide) {
+      const up = Math.max(0, h.me.y - (bat.y - 70));
+      eye.y = Math.max(h.me.y - Math.max(0, hh - 100), eye.y - up * 0.42);
+      eye.x += (bat.x - eye.x) * 0.3;
     }
     // 고르는 동안은 셋이 다 보이게 방 가운데를 잡고 나에게는 조금만 끌린다
     const picks = !wide && h.props.length > 0;
@@ -1482,7 +1601,11 @@ export function createHordeScene(
 
   function warnings(g: Ctx) {
     g.save();
-    if (!h.floe) {
+    if (h.floe?.cave) {
+      g.beginPath();
+      g.arc(MID.x, MID.y, h.floe.plates[0]!.r, 0, Math.PI * 2);
+      g.clip();
+    } else if (!h.floe) {
       g.beginPath();
       g.rect(ROOM.wall, ROOM.wall, ROOM.w - ROOM.wall * 2, ROOM.h - ROOM.wall * 2);
       g.clip();
@@ -1834,7 +1957,9 @@ export function createHordeScene(
     for (const m of up) if (h.yard?.loaded.has(m.id)) drawArmful(g, m);
     for (const b of h.yard?.bales ?? []) drawBale(g, b);
     const chief = h.mobs.find((m) => m.kind === 'boss');
-    if (chief && h.floe?.smelt) drawSmelt(g, h, chief, now, st);
+    if (h.floe?.cave) {
+      if (chief) drawBat(g, h, chief, now);
+    } else if (chief && h.floe?.smelt) drawSmelt(g, h, chief, now, st);
     else if (chief && h.floe) drawBear(g, h, chief, now, h.over === 'won');
     else if (chief && deep && h.chief?.id !== TURTLE)
       drawChief(g, h.chief!, chief, h.t, now, {
@@ -1846,7 +1971,9 @@ export function createHordeScene(
     if (h.den?.id === 'drums') drawDrums(g, h);
     web(g);
     if (h.den?.id === 'dark' && stage === 'fight') drawDark(g, h, now);
+    if (h.floe?.cave && stage === 'fight') drawGloom(g, h, now);
     warnings(g);
+    if (h.floe?.cave) drawIcicles(g, h, now);
     for (const d of h.drops) drawDrop(g, d, h.t, DROP_LOOK[h.chief?.id ?? ''] ?? '🪨');
     flood(g);
     for (const z of h.zones) if (z.kind === 'breath') drawBreath(g, z, h.t, now);
@@ -1995,6 +2122,7 @@ export function createHordeScene(
       g.roundRect(8, 39, 76, 24, 12);
       g.fill();
       textAt(g, text, 46, 51, 14, '#fff', false);
+      if (h.floe?.cave) drawIceReady(g, h, 90, 40);
     }
     const chief = h.mobs.find((m) => m.kind === 'boss');
     if (chief && !h.over) {
@@ -2224,6 +2352,14 @@ export function createHordeScene(
           light: { ...h.floe.smelt.light },
           eaten: h.floe.smelt.eaten.length,
         },
+        bat: h.floe.cave?.bat && {
+          does: h.floe.cave.bat.does,
+          spot: { ...h.floe.cave.bat.spot },
+          base: h.floe.cave.bat.cries[0]?.base ?? h.floe.cave.bat.base,
+          cries: h.floe.cave.bat.cries.length,
+          since: h.t - h.floe.cave.bat.at,
+        },
+        blocks: h.floe.cave?.blocks.map((b) => ({ x: b.x, y: b.y })) ?? [],
         bear: h.floe.bear && { does: h.floe.bear.does, dir: h.floe.bear.dir },
       },
       falls,

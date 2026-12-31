@@ -58,6 +58,7 @@ const VILLAGE =
 
 export function loadTry(name: string): Promise<Try | null> {
   if (FIELD.test(name)) return import('./TryField').then((m) => m.TryField);
+  if (/^ice\.cave(\.|$)/.test(name)) return import('./TryCave').then((m) => m.TryCave);
   if (/^ice\.boss(\.|$)/.test(name)) return import('./TrySmelt').then((m) => m.TrySmelt);
   const load = TRIES[name.split('.')[0]!];
   if (load) return load() as Promise<Try>;

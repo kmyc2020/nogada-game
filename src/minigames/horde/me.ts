@@ -6,6 +6,7 @@ import { kick } from './dens';
 import { ateLight, atePace, ownRoll, rollAte, stepAte } from '../eat/ate';
 import { chargeMs, letGo, soulPace, stepSoul } from '../soul/wield';
 import { heavyWay, helpless, isRooted, keep, leap, RIM, slam, snap, takeAim } from './ice';
+import { hitsBlock, resound, strikeBlocks } from './cave';
 import { ICE, onIce, stepRide } from './lands';
 import {
   apart,
@@ -172,7 +173,10 @@ export function cut(h: Horde, at: Point, dir: number, n: number, twin = false): 
   const within = (p: Point) => covers(h.arm, at, dir, p, heavy);
   if (h.clump && gap(h.clump, at) < reach + 34 && within(h.clump)) launchClump(h, at, dir, heavy);
   if (!twin) kick(h, at, dir, reach, within);
-  if (heavy && h.floe && !twin) slam(h, dir);
+  if (h.floe?.cave) {
+    if (!twin) strikeBlocks(h, at, dir, heavy, (b) => hitsBlock(h, at, dir, reach, b, heavy));
+    if (heavy && !twin) resound(h);
+  } else if (heavy && h.floe && !twin) slam(h, dir);
   if (heavy) h.powers.has('echo') && echo(h, at);
   if (heavy) halt(h, at);
   if (n === 3 && me.body === 'fire') flame(h, at, dir);
@@ -227,7 +231,12 @@ export function strike(h: Horde, hit: readonly Mob[], { at, dir, n, k, sure }: S
   if (!flies)
     for (const m of hit)
       if (m.hazeAt < h.t)
-        push(m, toward(at, m), m.mode === 'down' ? 5 : onIce(h, m) ? ICE.push : h.arm.push);
+        push(
+          m,
+          toward(at, m),
+          // 동굴은 덜 민다: 첫 톡에 꾹이 닿는 데서 벗어나지 않게
+          m.mode === 'down' ? 5 : onIce(h, m) && !h.floe?.cave ? ICE.push : h.arm.push,
+        );
   if (count === 0) return;
   h.events.push({ type: 'cut', n: count, x: at.x, y: at.y, launched: flies, heavy });
   h.me.hp = Math.min(100, h.me.hp + h.gifts.leech * Math.min(5, count));

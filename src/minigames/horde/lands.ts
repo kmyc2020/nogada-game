@@ -77,7 +77,7 @@ function freeze(h: Horde, p: Point): void {
 /** 얼음 위를 나는 동안은 절반만 느려진다 */
 export const slide = (h: Horde, m: Mob, dt: number) => {
   if (!m.ball || !onIce(h, m)) return false;
-  m.ball.age = Math.max(0, m.ball.age - dt * 0.55);
+  m.ball.age = Math.max(0, m.ball.age - dt * (h.floe?.cave ? 0.7 : 0.55));
   return m.ball.age < BOWL_MS;
 };
 
