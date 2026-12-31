@@ -1,0 +1,14 @@
+{
+  "region": "region.soljae",
+  "place": "place.sol_sled",
+  "finds": [
+    "herb.pine_nut",
+    "ore.silver",
+    "herb.deodeok",
+    "herb.frost_moss",
+    "herb.pine_nut",
+    "gem.amethyst",
+    "herb.dried_mushroom"
+  ],
+  "snowman": [132, 250]
+}

@@ -19,6 +19,7 @@ import { InnWindow } from '../windows/inn';
 import { RingWindow } from '../windows/ring';
 import { SpaWindow } from '../windows/spa';
 import { RiverWindow } from '../windows/river';
+import { SledWindow } from '../windows/sled';
 import { FarmWindow } from '../windows/farm';
 import { FieldWindow } from '../windows/field';
 import { HallWindow } from '../windows/hall';
@@ -79,6 +80,7 @@ const WINDOWS: Record<Place['window']['type'], FunctionComponent<WindowProps>> =
   inn: InnWindow,
   spa: SpaWindow,
   river: RiverWindow,
+  sled: SledWindow,
   ring: RingWindow,
   watch: WatchWindow,
   exams: ExamsWindow,

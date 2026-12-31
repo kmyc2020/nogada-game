@@ -4,6 +4,7 @@
  */
 import type { SpaFoe } from '../data/flick';
 import type { RiverRoom } from '../data/river';
+import type { HatKind } from '../data/sled';
 import type { CartReport } from './cart';
 import type { FeastPlan } from './feast';
 import type { FrostNews } from './frostState';
@@ -129,6 +130,9 @@ export type Action =
   /** 언 강의 얼음 위의 싸움(M9-61). 설명은 방마다 처음 한 번 */
   | { type: 'river/start'; room: RiverRoom }
   | { type: 'river/won'; room: RiverRoom }
+  /** 눈 고개 썰매(M9-63). 끝까지 내려간 것만 적는다 */
+  | { type: 'sled/start' }
+  | { type: 'sled/landed'; bumps: number; hats: HatKind[] }
   /** 온천에서 이웃의 이야기를 끝까지 들었다. 상은 없다 */
   | { type: 'spa/heard' }
   /** 북쪽 얼음 고장에서 막 한 일(M9-60d). 돈도 시간도 들지 않는다 */

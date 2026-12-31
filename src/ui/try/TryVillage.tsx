@@ -42,6 +42,8 @@ import { putPrefill } from '../village/prefill';
 import { fillLedger } from './fillLedger';
 import { riverMarks } from '../../core/river';
 import { RIVER_ROOMS, riverData } from '../../data/river';
+import { sledData } from '../../data/sled';
+import { packHats, sledMarks } from '../../core/sled';
 import { neighborGoal } from '../../world/scene';
 import { Village } from '../village/Village';
 
@@ -99,6 +101,21 @@ const riverTry = (won: boolean): Preset => ({
         s.stats[riverMarks.wonKey(r)] = 1;
         s.stats[riverMarks.toldKey(r)] = 1;
       }
+  },
+});
+
+/** 썰매 터 앞. done이면 머리에 넷을 얹고 내려온 뒤 */
+const hillTry = (done: boolean): Preset => ({
+  place: sledData.place,
+  prepare(s, data) {
+    s.player.gradeId = 'grade.g5';
+    s.player.regionId = sledData.region;
+    s.self.xp = xpForLevel(data, 40);
+    addPet(s, data, 'pet.puppy', { exp: xpForLevel(data, 20), locked: true });
+    s.pets.with = s.pets.owned.map((p) => p.no);
+    if (!done) return;
+    s.stats[sledMarks.TOLD] = s.stats[sledMarks.RIDES] = s.stats[sledMarks.BEST] = 1;
+    s.stats[sledMarks.HATS_ON] = packHats(['nest', 'snow', 'bucket', 'fish']);
   },
 });
 
@@ -314,6 +331,9 @@ const PRESETS: Record<string, Preset> = {
   // 언 강(M9-61 나): 진짜 무기와 싸움 펫 셋으로 얼음 위의 싸움. river.bear는 곰을 이긴 뒤
   river: riverTry(false),
   'river.bear': riverTry(true),
+  // 썰매 터(M9-63 나): 강아지와 눈 고개를 내려간다. hill.after는 한 번도 안 부딪히고 내려온 다음
+  hill: hillTry(false),
+  'hill.after': hillTry(true),
   // 하늘 날기(M9-05 ③): 불새·하늘 고래·천마·새끼 용 가운데 하나를 골라 난다
   fly: {
     place: 'place.yard',

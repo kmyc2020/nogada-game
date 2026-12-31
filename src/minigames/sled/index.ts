@@ -3,6 +3,8 @@
  * 규칙과 길은 run.ts, 그림은 art.ts. 지시서는 docs/design/jobs/sled.md
  */
 import { setOverPlace } from '../../audio/cue';
+import type { Pup } from '../../core/duelMate';
+import type { HatKind } from '../../data/sled';
 import { isCalm } from '../../gfx/comfort';
 import type { Ctx } from '../../gfx/figure';
 import { drawBubble } from '../../world/art';
@@ -46,13 +48,14 @@ import {
   startRun,
   stepRun,
   AIR,
-  type HatKind,
   type Part,
 } from './run';
 
 export interface SledPlan {
   /** 몇째 고비부터 */
   from: Part;
+  /** 앞자리에 탄 강아지의 지금 모습. 안 적으면 어린 강아지 */
+  pup?: Pup;
 }
 export interface SledResult {
   ms: number;
@@ -83,6 +86,7 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
   controls.strip = false;
   controls.only = ['dash'];
   const r = startRun(plan.from);
+  const pup = plan.pup ?? 'pup';
   let now = 0;
   /** 느려지는 시간 */
   let t = 0;
@@ -409,7 +413,8 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
     drawSleeper(g, c, now, r.y > BEAR.y + 130);
     const riding = () => {
       const { x, y } = me();
-      if (r.digUntil > 0) return drawBuried(g, x, y, 1 - (r.digUntil - r.t) / BURY_MS, r.hats, now);
+      if (r.digUntil > 0)
+        return drawBuried(g, x, y, 1 - (r.digUntil - r.t) / BURY_MS, r.hats, now, pup);
       const big = inAir(r) && r.downAt - r.upAt >= AIR.big;
       const barking = r.t - bark.at < 700 && r.t > 0;
       const look = nextLook();
@@ -426,6 +431,7 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
           dangle: big,
           hurt: r.t < r.hurtUntil && r.t > 0,
           hats: r.hats,
+          pup,
         },
         now,
       );
@@ -512,6 +518,7 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
         hurt: false,
         hats: r.hats,
         hug: huggedAt >= 0,
+        pup,
       },
       now,
     );
@@ -527,6 +534,7 @@ export function createSledScene(plan: SledPlan, ctx: SceneContext<SledResult>): 
       lick: age > 900 && age < 3700,
       plop: Math.max(0, (age - 3600) / 300),
       awake: age > 1300,
+      pup,
     });
     if (age < 900) {
       g.fillStyle = `rgba(255,255,255,${1 - age / 900})`;

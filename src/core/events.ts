@@ -408,6 +408,8 @@ export type GameEvent =
   | { type: 'flick/prize'; first: boolean; item: string | null; full: boolean }
   /** 언 강의 방을 이겼다. item = 곰이 그날 낚은 물고기 */
   | { type: 'river/prize'; first: boolean; item: string | null; full: boolean }
+  /** 썰매로 끝까지 내려갔다. item = 강아지가 파낸 것, best = 가장 덜 부딪힌 판을 새로 씀 */
+  | { type: 'sled/prize'; item: string | null; full: boolean; best: boolean; first: boolean }
   /** 맞수를 이겼다(M9-82). round = 몇째 판, first = 처음 이긴 판(다 이긴 뒤의 재미 판이면 false) */
   | { type: 'rival/beaten'; id: string; round: number; first: boolean; gifts: string[] }
   /** 명절을 함께 놀았다(M9-40c). prize = 처음이라 받은 집 장식 */

@@ -169,3 +169,4 @@
 - [M9-61b] v1.63.0(저장 그대로): 솔재에 언 강. 얼음 위의 싸움을 진짜 내 무기와 싸움 펫으로. 이긴 곰은 강가에서 낚시하고 온천 알까기에 온다. `core/river·riverKit.ts`, `horde/river.ts`(jobs/ice.md §12)
 - [M9-87] v1.65.0: 세 번 진화하는 나 첫 판 1부 `?try=self`(jobs/self.md §11)
 - [M9-113] v1.64.0: 낚싯바늘 첫 판 `?try=rod`. 단추 하나로 낚고 날아가고 휘두르는 어부네 막둥이, 이어지는 네 장면. `minigames/rod/`, `core/pull.ts`(jobs/rod.md §11)
+- [M9-63] v1.66.0(저장 그대로): 솔재에 썰매 터. 내가 얹고 온 것을 눈사람이 쓴다. `core/sled.ts`(jobs/sled.md §8)

@@ -1,10 +1,15 @@
 /** 눈사태 썰매(M9-63)의 그림: 눈 비탈과 나무, 언 개울, 둔덕, 하얀 벽, 썰매에 탄 나와 강아지, 휩쓸린 곰 */
+import type { Pup } from '../../core/duelMate';
+import type { HatKind } from '../../data/sled';
 import { drawFigure, HERO, type Ctx } from '../../gfx/figure';
-import { drawPup } from '../../gfx/pupArt';
+import { BUILD, drawPup } from '../../gfx/pupArt';
 import { disc } from '../duel/draw';
-import { BEAR, EDGE, HALF, halfAt, PARTS, RAMPS, SNOWMAN, type HatKind, type Row } from './run';
+import { BEAR, EDGE, HALF, halfAt, PARTS, RAMPS, SNOWMAN, type Row } from './run';
 
 const TAU = Math.PI * 2;
+/** 어린 강아지에 맞춘 크기 k를 자란 모습에. 다 자라도 내가 가리지 않을 만큼만 크다 */
+const FRONT: Record<Pup, number> = { pup: 1, friend: 0.9, guard: 0.76, sled: 0.7 };
+const grown = (pup: Pup, k: number) => k * (BUILD[pup].k / BUILD.pup.k) * FRONT[pup];
 const SHADE = 'rgba(70,105,160,0.28)';
 /** 자리마다 늘 같은 0~1 */
 const speck = (a: number, b = 0) => {
@@ -556,6 +561,7 @@ export interface RiderPose {
   hats: readonly HatKind[];
   /** 끌어안음 */
   hug?: boolean;
+  pup: Pup;
 }
 export function drawRider(g: Ctx, o: RiderPose, now: number): void {
   const lift = o.up * 74;
@@ -593,7 +599,12 @@ export function drawRider(g: Ctx, o: RiderPose, now: number): void {
     g.save();
     g.translate(6, -16);
     g.rotate(-0.9 + Math.sin(now / 70) * 0.22);
-    drawPup(g, 'pup', 0, -14, now, { k: 0.26, face: -1, moving: true, bare: true });
+    drawPup(g, o.pup, 0, -14, now, {
+      k: grown(o.pup, 0.26),
+      face: -1,
+      moving: true,
+      bare: true,
+    });
     g.restore();
   }
   g.save();
@@ -614,8 +625,8 @@ export function drawRider(g: Ctx, o: RiderPose, now: number): void {
   drawHats(g, o.hats, now, o.lean * -5 + Math.sin(now / 160) * 0.8, o.up);
   g.restore();
   if (!o.dangle)
-    drawPup(g, 'pup', 0, 24 - (o.bark ? Math.abs(Math.sin(now / 70)) * 5 : 0), now, {
-      k: 0.24,
+    drawPup(g, o.pup, 0, 24 - (o.bark ? Math.abs(Math.sin(now / 70)) * 5 : 0), now, {
+      k: grown(o.pup, 0.24),
       face: o.dog || -1,
       sit: !o.bark,
       bare: true,
@@ -630,6 +641,7 @@ export function drawBuried(
   q: number,
   hats: readonly HatKind[],
   now: number,
+  pup: Pup,
 ) {
   const pop = Math.max(0, (q - 0.75) / 0.25);
   g.save();
@@ -640,7 +652,7 @@ export function drawBuried(
   g.restore();
   for (let i = 0; i < 7; i++)
     disc(g, x - 45 + i * 15, y + 16 + (i % 2) * 5, 17 - pop * 6, i % 2 ? '#e3edf8' : '#ffffff');
-  drawPup(g, 'pup', x + 40, y + 24, now, { k: 0.32, face: -1, moving: true });
+  drawPup(g, pup, x + 40, y + 24, now, { k: grown(pup, 0.32), face: -1, moving: true });
   for (let i = 0; i < 5; i++) {
     const f = (now / 330 + i / 5) % 1;
     disc(g, x + 48 + f * 44, y + 14 - Math.sin(f * Math.PI) * 38, 5 * (1 - f * 0.5), '#ffffff');
@@ -661,7 +673,7 @@ export function drawLanding(
   w: number,
   h: number,
   now: number,
-  o: { hats: readonly HatKind[]; lick: boolean; plop: number; awake: boolean },
+  o: { hats: readonly HatKind[]; lick: boolean; plop: number; awake: boolean; pup: Pup },
 ) {
   const sky = g.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#b6cbe4');
@@ -696,8 +708,8 @@ export function drawLanding(
   drawFigure(g, HERO, { blink: !o.awake, look: o.lick ? 0.7 : 0 });
   drawHats(g, o.hats, now, 0);
   g.restore();
-  drawPup(g, 'pup', x + 50, y - 6 - (o.lick ? Math.abs(Math.sin(now / 110)) * 5 : 0), now, {
-    k: 0.5,
+  drawPup(g, o.pup, x + 50, y - 6 - (o.lick ? Math.abs(Math.sin(now / 110)) * 5 : 0), now, {
+    k: grown(o.pup, 0.5),
     face: -1,
     nod: o.lick ? 0.3 + Math.sin(now / 90) * 0.12 : 0,
     moving: o.lick,

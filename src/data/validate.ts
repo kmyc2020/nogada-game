@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { flickData } from './flick';
 import { riverData } from './river';
+import { sledData } from './sled';
 import { REQUIRED_STAT_IDS, RECORD_IDS } from '../core/statIds';
 import { rivalData } from './rivals';
 import {
@@ -623,6 +624,20 @@ export function validateGameData(raw: RawGameData): ValidationResult {
   if (!regionById[riverData.region]) push('river.json', 'region', '없는 지역입니다');
   riverData.fish.forEach((id, i) => {
     if (!itemById[id]) push('river.json', `fish[${i}]`, `없는 물건입니다: ${id}`);
+  });
+
+  const sled = z
+    .strictObject({
+      region: z.string(),
+      place: z.string(),
+      finds: z.array(z.string()).min(1),
+      snowman: z.tuple([z.number(), z.number()]),
+    })
+    .safeParse(sledData);
+  if (!sled.success) push('sled.json', '', sled.error.message);
+  if (!regionById[sledData.region]) push('sled.json', 'region', '없는 지역입니다');
+  sledData.finds.forEach((id, i) => {
+    if (!itemById[id]) push('sled.json', `finds[${i}]`, `없는 물건입니다: ${id}`);
   });
 
   const gradeById = indexById(grades, FILE_NAMES.grades, (i) => `[${i}].id`, issues);
@@ -1320,8 +1335,8 @@ export function validateGameData(raw: RawGameData): ValidationResult {
           push(file, `${path}.window.site`, `마지막 사업(finale)이 아닙니다: ${site}`);
         return;
       }
-      // 온천과 언 강은 그 숲이 열리면 함께 열린다
-      if (type === 'field' || type === 'spa' || type === 'river') {
+      // 온천과 언 강과 썰매 터는 그 숲이 열리면 함께 열린다
+      if (['field', 'spa', 'river', 'sled'].includes(type)) {
         // 숲은 두 마을에서 드나들 수 있다. 이 마을로 난 길이 있으면 된다
         const field = fieldById[site ?? ''];
         if (!field) push(file, `${path}.window.site`, `없는 자리입니다: ${site ?? '(비어 있음)'}`);

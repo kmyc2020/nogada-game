@@ -1300,6 +1300,61 @@ export function drawPlace(g: Ctx, place: Place, look: PlaceLook, seasonId: strin
       g.fill();
       break;
     }
+    case 'sled': {
+      // 썰매 터: 눈 둔덕과 그 위에 비탈 쪽으로 걸친 썰매, 표지 깃대
+      const mound = (dx: number, dy: number, rx: number, ry: number, c: string) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(cx + dx, bottom + dy, rx, ry, 0, Math.PI, 0);
+        g.fill();
+      };
+      mound(3, 2, a.w / 2 + 3, 46, '#c3d3e4');
+      mound(-2, 1, a.w / 2, 44, '#f4f9fd');
+      mound(-24, 2, 17, 17, '#ffffff');
+      mound(27, 2, 15, 13, '#e3edf7');
+      g.strokeStyle = '#b9cbdf';
+      g.lineWidth = 2;
+      g.lineCap = 'round';
+      // 내려간 자국 두 줄
+      g.beginPath();
+      for (const s of [-5, 5]) {
+        g.moveTo(cx + 10 + s, bottom - 28);
+        g.quadraticCurveTo(cx + 13 + s, bottom - 12, cx + 6 + s, bottom + 1);
+      }
+      g.stroke();
+      g.save();
+      g.translate(cx + 7, bottom - 37);
+      g.rotate(0.16);
+      g.strokeStyle = '#7a4a26';
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.moveTo(-20, 6);
+      g.lineTo(18, 6);
+      g.quadraticCurveTo(27, 5, 25, -4);
+      g.moveTo(-12, 5);
+      g.lineTo(-12, -2);
+      g.moveTo(10, 5);
+      g.lineTo(10, -2);
+      g.stroke();
+      box(g, -20, -5, 38, 5, 2, '#9a6330');
+      box(g, -20, -8, 38, 5, 2, '#c98a4b');
+      g.restore();
+      // 깃대와 천
+      g.strokeStyle = '#6b4630';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(a.x + 13, bottom - 6);
+      g.lineTo(a.x + 13, a.y - 4);
+      g.stroke();
+      const wave = Math.sin(now / 300) * 2;
+      g.fillStyle = '#3f6fa8';
+      g.beginPath();
+      g.moveTo(a.x + 14, a.y - 4);
+      g.quadraticCurveTo(a.x + 25, a.y - 7 + wave, a.x + 36, a.y + 3 + wave);
+      g.lineTo(a.x + 14, a.y + 11);
+      g.fill();
+      break;
+    }
     case 'spa': {
       // 돌을 두른 탕에서 김이 오른다
       const [rx, ry, cy] = [a.w / 2 - 6, a.h * 0.3, bottom - a.h * 0.34];

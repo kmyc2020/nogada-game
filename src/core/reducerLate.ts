@@ -3,6 +3,7 @@
  * 첫 화면 코드에서 부르는 일은 reducerBase.ts의 early에 둔다(scripts/first-screen.test.ts가 지킨다).
  */
 import { canRiver, riverFish, riverMarks, riverWins } from './river';
+import { canSled, goodHats, packHats, sledBest, sledFind, sledMarks, sledRides } from './sled';
 import { canFlick, flickFoes, flickPrize, flickStones } from './flick';
 import { winTogether } from './nod';
 import { bigPay, bigValid, goredTo, HAULED, hurtNow, wildOf, type BigLoad } from './wild';
@@ -1273,6 +1274,27 @@ export const late: Omit<HandlerTable, keyof typeof early> = {
     if (item && !full) addToInventory(draft.inventory, item, 1);
     if (room === 2 && !full) draft.stats[riverMarks.DAILY] = draft.clock.day;
     ctx.emit({ type: 'river/prize', first: wins === 0, item: full ? null : item, full });
+  },
+  'sled/start': (draft, _action, ctx) => {
+    if (!canSled(ctx.before, ctx.data)) return ctx.reject('nothing-here');
+    draft.stats[sledMarks.TOLD] = 1;
+  },
+  'sled/landed': (draft, { bumps, hats }, ctx) => {
+    if (!canSled(ctx.before, ctx.data) || !Number.isInteger(bumps) || bumps < 0 || !goodHats(hats))
+      return ctx.reject('nothing-here');
+    const old = sledBest(ctx.before);
+    const best = old === null || bumps < old;
+    const rides = sledRides(ctx.before);
+    draft.stats[sledMarks.RIDES] = rides + 1;
+    draft.stats[sledMarks.HATS_ON] = packHats(hats);
+    if (best) draft.stats[sledMarks.BEST] = bumps + 1;
+    const item = sledFind(ctx.before);
+    const full = !!item && !canStore(draft, ctx.data, item, 1);
+    if (item && !full) {
+      addToInventory(draft.inventory, item, 1);
+      draft.stats[sledMarks.DAILY] = draft.clock.day;
+    }
+    ctx.emit({ type: 'sled/prize', item: full ? null : item, full, best, first: rides === 0 });
   },
   'outfit/guise': (draft, { guise }, ctx) => {
     if (draft.jobs.active || draft.fields.out) return ctx.reject('job-in-progress');

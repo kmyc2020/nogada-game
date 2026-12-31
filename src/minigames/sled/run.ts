@@ -2,6 +2,8 @@
  * 눈사태 썰매(M9-63)의 규칙과 길. 화면도 난수도 모른다: 길은 손으로 놓았다(지시서 `jobs/sled.md`).
  * 뒤에서 하얀 벽이 따라오고, 부딪히면 벽이 다가온다. 벽에 덮여도 그 자리에서 이어 간다
  */
+import { HATS_MAX, type HatKind } from '../../data/sled';
+
 export const HALF = 152;
 const SLED_R = 11;
 const SPEED = { snow: 260, ice: 280, tuck: 1.25, hurt: 0.5 } as const;
@@ -33,7 +35,6 @@ export interface Row {
   w: number;
   items: { x: number; r: number }[];
 }
-export type HatKind = 'snow' | 'nest' | 'bucket' | 'fish';
 
 /** 빈 문 말고는 다 막힌 줄 */
 function wallRow(y: number, kind: RowKind, gap: number, w: number, r: number): Row {
@@ -147,7 +148,7 @@ export function heightOf(r: Run): number {
 /** 머리가 넘치지 않게 다섯까지. 눈은 둘까지만 쌓여, 뒤에 얹히는 우스운 것의 자리가 남는다 */
 function wear(r: Run, hat: HatKind): void {
   const same = r.hats.filter((h) => h === hat).length;
-  if (r.hats.length < 5 && same < (hat === 'snow' ? 2 : 1)) r.hats.push(hat);
+  if (r.hats.length < HATS_MAX && same < (hat === 'snow' ? 2 : 1)) r.hats.push(hat);
 }
 function fly(r: Run, ms: number): void {
   r.upAt = r.t;

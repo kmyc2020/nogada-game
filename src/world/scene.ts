@@ -1110,7 +1110,7 @@ export function createWorld(host: HTMLElement, opts: WorldOptions): WorldHandle 
       if (courtArt)
         items.push(...courtArt.courtItems(g, view.court, calm ? 0 : now, lit, view.marketDay));
     }
-    if (view.folk.manor || view.folk.bear) {
+    if (view.folk.manor || view.folk.bear || view.folk.snowman) {
       askFolk(() => paused && draw());
       const { folk } = view;
       if (folkArt)

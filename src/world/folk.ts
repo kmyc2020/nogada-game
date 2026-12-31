@@ -4,6 +4,9 @@
  */
 import { folkData } from '../data/folk';
 import { riverData, type RiverJunk } from '../data/river';
+import { sledData } from '../data/sled';
+import type { SnowmanLook } from '../core/sled';
+import { drawHats } from '../minigames/sled/art';
 import { drawFigure, shadow, type Ctx } from '../gfx/figure';
 import { DOL, drawFruit, drawString } from '../minigames/folk/wall/people';
 import { textScale } from '../gfx/comfort';
@@ -25,6 +28,8 @@ export interface FolkView {
   page: boolean | null;
   /** 언 강가에서 낚시하는 곰의 줄 끝에 걸린 것. 아직 안 왔으면 null */
   bear: RiverJunk | null;
+  /** 썰매 터 앞의 눈사람. 아직 안 내려가 봤으면 null */
+  snowman: SnowmanLook | null;
   /** 이 마을의 맞수(M9-82): 이긴 나무로 만든 것(없으면 0)과 오늘 저녁까지 벌칙을 하는 쪽 */
   rivals: readonly {
     id: string;
@@ -269,6 +274,50 @@ function angler(g: Ctx, x: number, y: number, junk: RiverJunk, now: number) {
   dot(g, '#e9eef4', 0, -16.5, 3.4);
   g.restore();
 }
+/** 눈사람. 내가 썰매에서 마지막에 얹고 온 것을 쓰고 있다 */
+function snowman(g: Ctx, x: number, y: number, { hats, flag }: SnowmanLook, now: number) {
+  shadow(g, x, y + 1, 19);
+  g.lineCap = 'round';
+  // 가지 팔. 오른팔이 깃발을 든다
+  g.strokeStyle = '#6b4a32';
+  g.lineWidth = 2.6;
+  g.beginPath();
+  g.moveTo(x - 13, y - 20);
+  g.lineTo(x - 26, y - 30);
+  g.moveTo(x + 13, y - 20);
+  g.lineTo(x + 25, y - 28);
+  g.stroke();
+  if (flag) {
+    const wave = Math.sin(now / 260) * 2;
+    g.beginPath();
+    g.moveTo(x + 25, y - 14);
+    g.lineTo(x + 25, y - 58);
+    g.stroke();
+    g.fillStyle = '#e0573a';
+    g.beginPath();
+    g.moveTo(x + 26, y - 58);
+    g.quadraticCurveTo(x + 36, y - 60 + wave, x + 47, y - 52 + wave);
+    g.quadraticCurveTo(x + 36, y - 48 + wave, x + 26, y - 44);
+    g.fill();
+  }
+  dot(g, '#d3e0ee', x, y - 11, 18, 14);
+  dot(g, '#ffffff', x - 1, y - 13, 17, 13);
+  dot(g, '#d3e0ee', x, y - 34, 13);
+  dot(g, '#ffffff', x - 1, y - 35, 12);
+  for (const s of [-1, 1]) dot(g, '#2f3640', x + s * 4.5, y - 37, 1.7);
+  g.fillStyle = '#ef8432';
+  g.beginPath();
+  g.moveTo(x - 1, y - 35);
+  g.lineTo(x + 11, y - 32);
+  g.lineTo(x - 1, y - 30.5);
+  g.fill();
+  for (const dy of [-18, -11]) dot(g, '#2f3640', x, y + dy, 1.5);
+  if (!hats.length) return;
+  g.save();
+  g.translate(x, y - 20);
+  drawHats(g, hats, now, Math.sin(now / 700) * 0.6);
+  g.restore();
+}
 function catchArt(g: Ctx, junk: RiverJunk) {
   if (junk === 'boot') {
     box(g, '#5a4632', -4, 0, 8, 12, 2);
@@ -462,6 +511,11 @@ export function folkItems(g: Ctx, v: FolkView, { now, lit, seasonId, heroX }: En
     const [x, y] = riverData.seat;
     const junk = v.bear;
     out.push({ y: y + 18, draw: () => angler(g, x, y, junk, now) });
+  }
+  if (v.snowman) {
+    const [x, y] = sledData.snowman;
+    const look = v.snowman;
+    out.push({ y, draw: () => snowman(g, x, y, look, now) });
   }
   for (const { at, made } of v.rivals) {
     const id = MADE[made - 1];
